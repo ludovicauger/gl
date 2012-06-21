@@ -14,10 +14,9 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTWOTL   ,N2DINI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIVP     ,NVLAG    ,NWLAG    ,BETADT   ,LSIDG    ,&
- & VESL     ,LADVF    ,LIMPF    ,RCMSLP0  ,LELTRA   ,LSETTLS  
+ & VESL     ,LADVF    ,LIMPF    ,RCMSLP0  ,LELTRA   ,LSETTLST ,LSETTLS  
 USE YOMGEM   , ONLY : RSTRET
 
-#ifdef DOC
 
 !**** *LACDYNSHW* - Semi-Lagrangian scheme. - 2-D shallow-water model.
 !                   Computation of the t and t-dt useful quantities
@@ -125,17 +124,17 @@ USE YOMGEM   , ONLY : RSTRET
 
 !     Modifications.
 !     --------------
-!        Original : 98-08-05
-!        Modified 99-01-05 by C.Temperton (option NVLAG=2 added)
-!        K. YESSAD 15-11-1999:
-!         - rewrite SL3TL like SL2TL.
-!         - Eulerian treatment of orography for NVLAG=-2 also.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 04-02-03 by C.Temperton (bugfix: set T1 fields to zero)
-!        Modified 06-02-06 by C.Temperton (bugfixes for 2TL and orography)
+!   Original : 98-08-05
+!   Modified 99-01-05 by C.Temperton (option NVLAG=2 added)
+!   K. YESSAD 15-11-1999:
+!    - rewrite SL3TL like SL2TL.
+!    - Eulerian treatment of orography for NVLAG=-2 also.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   Modified 04-02-03 by C.Temperton (bugfix: set T1 fields to zero)
+!   Modified 06-02-06 by C.Temperton (bugfixes for 2TL and orography)
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -307,7 +306,7 @@ IF (LTWOTL) THEN
       PURL0(KSTART:KPROF)=PUT0(KSTART:KPROF)
       PVRL0(KSTART:KPROF)=PVT0(KSTART:KPROF)
     ELSE
-      IF (LSETTLS) THEN
+      IF (LSETTLST) THEN
         PURL0(KSTART:KPROF)=2.0_JPRB*PUT0(KSTART:KPROF)-PUT9(KSTART:KPROF)
         PVRL0(KSTART:KPROF)=2.0_JPRB*PVT0(KSTART:KPROF)-PVT9(KSTART:KPROF)
       ELSE
@@ -318,7 +317,7 @@ IF (LTWOTL) THEN
       ENDIF
     ENDIF
   ENDIF
-  IF (LSETTLS) THEN
+  IF (LSETTLST) THEN
     PURL(KSTART:KPROF)=PUT0(KSTART:KPROF)
     PVRL(KSTART:KPROF)=PVT0(KSTART:KPROF)
   ELSE

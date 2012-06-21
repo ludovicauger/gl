@@ -1,7 +1,10 @@
 ---------------------
 Output to stdout was:
 ---------------------
- test AMD_DataStructure
+ test AMD_HDR_DataStructure
+ structure is initialised
+ structure is deleted
+ test AMD_BRC_DataStructure
  structure is initialised
  structure is deleted
 ---------------------

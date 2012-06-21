@@ -158,19 +158,19 @@ DO JK=1,KLEV
     ZFUNC=EXP(-ZSCAV(JL,JK)*ZBETA*PTSPHY)                     ! N.D.       (N.D.)
 
 !-- original
-!!    ZDX = PAERO(JL,JK)*(ZFUNC - 1._JPRB)	              ! in kg cm-3
-!!    PTAERO(JL,JK) = PTAERI(JL,JK)+ZDX/PTSPHY		      ! in kg cm-3 s-1
+!!    ZDX = PAERO(JL,JK)*(ZFUNC - 1._JPRB)                    ! in kg cm-3
+!!    PTAERO(JL,JK) = PTAERI(JL,JK)+ZDX/PTSPHY                ! in kg cm-3 s-1
 !!    PFAERO(JL) = PFAERO(JL) - ZDX &
 !!      & / RNAVO * ZMASSE*1.E03_JPRB*ZDZ/PTSPHY               ! in kg m-2 s-1
 
-!!    ZDX = PAERO(JL,JK)*(ZFUNC - 1._JPRB)	              ! in kg kg-1
+!!    ZDX = PAERO(JL,JK)*(ZFUNC - 1._JPRB)                    ! in kg kg-1
 
 !    ZDX = ZAERI(JL,JK)*(ZFUNC - 1._JPRB)                    ! in kg kg-1
 
     ZDX = ZAERI(JL,JK)*(ZFUNC - 1._JPRB) * PCLCOV(JL,JK)      ! in kg kg-1
 
     PTAERO(JL,JK) = PTAERI(JL,JK) + ZDX/PTSPHY                ! in kg kg-1 s-1
-    	
+
 !-- factor ZMASSE/RNAVO =1.
 
     PFAERO(JL) = PFAERO(JL) - ZDX/PTSPHY * ZDP/RG             ! in kg m-2 s-1

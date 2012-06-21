@@ -1,32 +1,32 @@
 !
-Subroutine rttov_errorhandling (Err_unit, verbosity_level)
+Subroutine rttov_errorhandling (Err_unit, verbosity_level, print_checkinput_warnings)
 
   ! Description:
-  ! Handling of error messages. 
-  ! Error messages will be sent on the optional unit number errunit. 
+  ! Handling of error messages.
+  ! Error messages will be sent on the optional unit number errunit.
   !      Default is the value defined in the module for constants.
   !
-  ! The levels of verbosity are 
+  ! The levels of verbosity are
   !  0 = no error messages output
   !  1 = FATAL errors only printed. these are errors which
-  !      mean that profile should be aborted (e.g. unphysical 
+  !      mean that profile should be aborted (e.g. unphysical
   !      profile input)
   !  2 = WARNING errors only printed. Errors which can allow
-  !      the computation to continue but the results may be 
+  !      the computation to continue but the results may be
   !      suspect (e.g. profile outside basis profile limits)
   !  3 = INFORMATION messages which inform the user about
   !      the computation
   !
   ! Copyright:
   !
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   !
@@ -35,7 +35,8 @@ Subroutine rttov_errorhandling (Err_unit, verbosity_level)
   !
   ! History:
   ! Version    Date       Comment
-  !  1.0    10/03/2003   Original code (P Brunel) 
+  !  1.0    10/03/2003   Original code (P Brunel)
+  !  1.1    07/12/2007   add argument for control of checkinput warnings P.B.
   !
   ! Code Description:
   !   FORTRAN 90, following AAPP standards
@@ -46,27 +47,32 @@ Subroutine rttov_errorhandling (Err_unit, verbosity_level)
   ! Modules used:
   !
   Use rttov_const, Only :   &
-       & errorstatus_info    ,&
-       & errorstatus_success ,&
-       & errorstatus_fatal   ,&
-       & errorstatus_warning ,&
-       & ErrorStatus_text,    &
-       & NerrorStatus,        &
-       & default_err_unit 
+        & errorstatus_info    ,&
+        & errorstatus_success ,&
+        & errorstatus_fatal   ,&
+        & errorstatus_warning ,&
+        & ErrorStatus_text,    &
+        & NerrorStatus,        &
+        & default_err_unit 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use rttov_global, Only: &
-       & verbose_message,     &
-       & err_init,            &
-       & error_unit 
+        & verbose_message,     &
+        & err_init,            &
+        & error_unit,          & 
+        & verbose_checkinput_warnings
 
   Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
   !
   ! Subroutine arguments
   !   Scalar arguments with intent(in):
   Integer(Kind=jpim), Intent (in) :: Err_Unit       ! Logical error unit
-  Integer(Kind=jpim), Intent (in) :: verbosity_level     
+  Integer(Kind=jpim), Intent (in) :: verbosity_level
+  Logical, Optional,  Intent (in) :: print_checkinput_warnings
+!INTF
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -77,7 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   ! According to the user defined verbosity level
   ! defines the verbose flag for each error level
   ! Default is to output all messages
-IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORHANDLING',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORHANDLING',0_jpim,ZHOOK_HANDLE)
   Select Case ( verbosity_level )
   Case ( 0_jpim )
      verbose_message( errorstatus_success ) = .false.
@@ -114,9 +120,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORHANDLING',0,ZHOOK_HANDLE)
      error_unit = default_err_unit
   EndIf
 
+  If(present (print_checkinput_warnings) ) Then
+    verbose_checkinput_warnings = print_checkinput_warnings
+  EndIf
+
   ! setup initialisation flag
   ! This flag is tested by errorreprt subroutine
   err_init = .true.
-IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORHANDLING',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORHANDLING',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_errorhandling

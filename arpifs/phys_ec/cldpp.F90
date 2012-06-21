@@ -1,21 +1,25 @@
 SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV,&
- & PAPHM1 , PA    , PL     , PI,&
+ & PAPHM1 , PAPM1 , PA     , PL     , PI     , PT , &
+ & PGELAT , PGELAM , &
  & PCC    , PCH   , PCL    , PCM    , PCT,&
  & PCLC   , PQIWP , PQLWP )  
 
-!**** *CLDPP*  - COMPUTES CLOUD COVER AND LIQUID WATER PATH
+!**** *CLDPP*  - COMPUTES CLOUD COVER DIAGNOSTICS
 
 !     PURPOSE.
 !     --------
-!         THIS ROUTINE COMPUTES CLOUD AMOUNTS FOR THE POSTPROCESSING
-!         AND LIQUID WATER PATH, CLOUD WATER AND CLOUD ICE CONTENTS
-!         REQUIRED BY THE RADIATION SCHEME FOR THE COMPUTATION 
-!         OF THE FLUXES. INPUT ARE THE LIQUID WATER CONTENT AND CLOUD 
-!         FRACTION CALCULATED IN CLOUDSC IN THE PREVIOUS TIME STEP
+!         This routine computes cloud amounts for the postprocessing
+!         (Total/High/Medium/Low) from the 3D array of cloud fraction
+!         using specified cloud overlap assumptions.
+!         It also applies numerical security checks on the 3D arrays of
+!         cloud fraction, cloud water and cloud ice contents
+!         required by the radiation scheme for the computation 
+!         of the fluxes. The inputs are cloud fraction and water contents
+!         calculated in CLOUDSC in the previous time step.
 
 !**   INTERFACE.
 !     ----------
-!              *CLDPP* IS CALLED FROM *CALLPAR*
+!              *CLDPP* IS CALLED FROM *CALLPAR*, *RADPAR* and *CALLPARAD*
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -40,10 +44,14 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV,&
 
 !     INPUT PARAMETERS (REAL)
 
-!    *PAPRSM1*      PRESSURE ON HALF-LEVELS (T-1)                  PA
+!    *PAPHM1*       PRESSURE ON HALF-LEVELS (T-1)                  PA
+!    *PAPM1*        PRESSURE ON FULL-LEVELS (T-1)                  PA
 !    *PA*           FRACTIONAL CLOUD COVER (T-1)
 !    *PL*           LIQUID WATER CONTENT (T-1) (IN GRID VOLUME)   KG/KG
 !    *PI*           ICE WATER CONTENT (T-1) (IN GRID VOLUME)      KG/KG
+!    *PT*           POTENTIAL TEMPERATURE (T-1)                     K
+!    *PGELAT*       LATITUDE                                      RADIANS
+!    *PGELAM*       LONGITUDE                                     RADIANS
 
 !     OUTPUT PARAMETERS (REAL)
 
@@ -79,26 +87,45 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        R.Forbes      15-Oct-2007 Add MCICA generalised overlap option
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOECLD   , ONLY : RETAHB   ,RETAMB   ,REPSEC
-USE YOERDI   , ONLY : REPCLC
+USE PARKIND1  ,ONLY : JPIM    ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
+USE YOMCT3    ,ONLY : NSTEP
+USE YOMDYN    ,ONLY : TSTEP
+USE YOMRIP    ,ONLY : NINDAT
+USE YOMCST    ,ONLY : RDAY    ,RPI
+USE YOECLD    ,ONLY : RETAHB  ,RETAMB  ,REPSEC  ,RDECORR_CF
+USE YOERDI    ,ONLY : REPCLC
+USE YOERAD    ,ONLY : NMcICA
+USE RANDOM_NUMBERS  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
 
 IMPLICIT NONE
 
+! PARAMETER
+
+
+REAL(KIND=JPRB), PARAMETER :: &
+ & M2KM  = 1.0_JPRB/1000.0_JPRB, & ! Convert meters to kilometers
+ & CUT   = 0.001_JPRB          , & ! Cutoff for cloud amount    
+ & RG    = 9.80665_JPRB        , & ! Gravitational acceleration,   (M s-2)
+ & RGASD = 287.05_JPRB             ! Gas constant for dry air (J K-1 kg-1)
+ 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCC(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCL(KLON) 
@@ -107,66 +134,342 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCT(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQIWP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLWP(KLON,KLEV) 
+
+
 !     -----------------------------------------------------------------
 
-!*       0.1   ARGUMENTS.
-!              ----------
+!*       0.1   LOCAL VARIABLES
+!              ---------------
 
-INTEGER(KIND=JPIM) :: JK, JL
+INTEGER(KIND=JPIM) :: JK, JL, I      ! Loop indices
+INTEGER(KIND=JPIM) :: I_LOCT(KLON)   ! Indicator for total cloud cover
+INTEGER(KIND=JPIM) :: I_LOCH(KLON)   ! Indicator for high cloud cover
+INTEGER(KIND=JPIM) :: I_LOCM(KLON)   ! Indicator for medium cloud cover
+INTEGER(KIND=JPIM) :: I_LOCL(KLON)   ! Indicator for low cloud cover
+INTEGER(KIND=JPIM) :: I_TOP(KLON)    ! Index of top most cloud layer
+INTEGER(KIND=JPIM) :: I_BASE(KLON)   ! Index of lowest cloud layer
+INTEGER(KIND=JPIM) :: ISEED, ITIM, IDAY  ! Random number seed variables
 
+LOGICAL :: LLMAXRAN        ! .T. = Used Maximum-Random overlap assumption 
 LOGICAL :: LLH, LLL, LLM
+LOGICAL :: LL_CLDT(KLON)
+LOGICAL :: LL_CLDH(KLON)   
+LOGICAL :: LL_CLDM(KLON)   
+LOGICAL :: LL_CLDL(KLON)  
 
-REAL(KIND=JPRB) :: ZZETA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZZETA                 ! Eta level
+REAL(KIND=JPRB) :: ZZETAR                ! Reciprocal of eta level
+REAL(KIND=JPRB) :: ZTMP                  ! Temporary
+REAL(KIND=JPRB) :: ZROG                  ! R/G
+REAL(KIND=JPRB) :: ZRPI                  ! Reciprocal of Pi
+REAL(KIND=JPRB) :: ZM(KLON,KLEV)         ! Depth of layer
+REAL(KIND=JPRB) :: ZLC_CF(KLON,KLEV)     ! 3D array of decorrelation scale
+REAL(KIND=JPRB) :: ZALPHA(KLON,KLEV)     ! Calculated overlap randomness
+REAL(KIND=JPRB) :: ZGLAT(KLON)           ! Latitude in degrees
+REAL(KIND=JPRB) :: ZGLON(KLON)           ! Longitude in degrees
+  
+! Random number vectors
+REAL(KIND=JPRB) :: ZX(KLON)
+REAL(KIND=JPRB) :: ZX1(KLON)
+REAL(KIND=JPRB) :: ZX2(KLON)
 
-!     -----------------------------------------------------------------
+! Random number vectors
+REAL(KIND=JPRB) :: ZZX (KLEV)
+REAL(KIND=JPRB) :: ZZX1(KLEV)
+REAL(KIND=JPRB) :: ZZX2(KLEV)
 
-!*         1.     SET LEVEL BOUNDARIES FOR CLOUD TYPES
-!                 AND INITIALIZE
-!                 ------------------------------------
+TYPE(randomNumberStream) :: YL_RANDOM_STREAM
+
+! Parameters
+INTEGER(KIND=JPIM), PARAMETER :: JPX_LOC=100      ! Number of sub-columns
+
+! Include variables for random number seed/generator
+#include "fcttim.h"
+#include "setran.intfb.h"
+! ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CLDPP',0,ZHOOK_HANDLE)
-DO JL=KIDIA,KFDIA
-  PCLC(JL,1)=MIN(MAX(PA(JL,1),REPCLC),1.0_JPRB-REPCLC)
-  PCT(JL)=1.0_JPRB-PCLC(JL,1)
-  PCH(JL)=1.0_JPRB-PCLC(JL,1)
-  PCM(JL)=1.0_JPRB
-  PCL(JL)=1.0_JPRB
-  PCC(JL)=0.0_JPRB
-ENDDO
 
-!          2.     CALCULATE LIQUID WATER PATH, CLOUD WATER AND
-!                 ICE CONTENT AND CLOUD FRACTIONS
-!                 -----------------------------------------------
+! Cloud overlap algorithm options:
+! NMcICA == 0   Old version of maximum-random cloud overlap 
+! NMcICA == 1   MCICA cloud generator with maximum-random overlap
+! NMcICA == 2   MCICA cloud generator with generalised overlap 
 
-DO JK=2,KLEV
+
+IF (NMcICA == 0) THEN
+
+!-----------------------------------------------------------------------
+
+!                  Computationally efficient
+!      1.    Maximum-Random cloud overlap assumption  
+!                (Geleyn and Hollingsworth, 1979)
+!-----------------------------------------------------------------------
+! This algorithm assumes MAXIMUM overlap between layers within a vertically 
+! continuous cloud when there when there is no cloud fraction minimum. 
+! If there is a minimum, cloud overlap has a random component.
+! The algorithm assumes RANDOM overlap between vertically separated clouds.
+! NOTE: This particular formulation will completely miss low and medium 
+! level cloud if a cloud crosses the high/medium/low boundaries and is 
+! decreasing with decreasing height !
+
+  ! Initialise arrays
   DO JL=KIDIA,KFDIA
-    PCLC(JL,JK)=MIN(MAX(PA(JL,JK),REPCLC),1.0_JPRB-REPCLC)
-    ZZETA=PAPHM1(JL,JK)/PAPHM1(JL,KLEV+1)
-    LLL=ZZETA > RETAMB
-    LLM=ZZETA <= RETAMB.AND.ZZETA >= RETAHB
-    LLH=ZZETA < RETAHB
-    IF(PA(JL,JK-1) < 1.0_JPRB-REPSEC) THEN
-      PCT(JL)=PCT(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))&
-       & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
-
-      IF(LLH)&
-       & PCH(JL)=PCH(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))&
-       & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
-
-      IF(LLM)&
-       & PCM(JL)=PCM(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))     &
-       & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
-
-      IF(LLL)&
-       & PCL(JL)=PCL(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))    &
-       & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
-    ENDIF
+    PCLC(JL,1) = MIN(MAX(PA(JL,1),REPCLC),1.0_JPRB-REPCLC)
+    PCT(JL)    = 1.0_JPRB-PCLC(JL,1)
+    PCH(JL)    = 1.0_JPRB-PCLC(JL,1)
+    PCM(JL)    = 1.0_JPRB
+    PCL(JL)    = 1.0_JPRB
+    PCC(JL)    = 0.0_JPRB
   ENDDO
-ENDDO
+
+  DO JK=2,KLEV
+    DO JL=KIDIA,KFDIA
+      ZZETA = PAPHM1(JL,JK)/PAPHM1(JL,KLEV+1)
+      LLL = ZZETA > RETAMB
+      LLM = ZZETA <= RETAMB.AND.ZZETA >= RETAHB
+      LLH = ZZETA < RETAHB
+      IF(PA(JL,JK-1) < 1.0_JPRB-REPSEC) THEN
+        PCT(JL)=PCT(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1)))    &
+         & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
+
+        IF(LLH)&
+         & PCH(JL)=PCH(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1))) &
+         & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
+
+        IF(LLM)&
+         & PCM(JL)=PCM(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1))) &
+         & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
+
+        IF(LLL)&
+         & PCL(JL)=PCL(JL)*(1.0_JPRB-MAX(PA(JL,JK),PA(JL,JK-1))) &
+         & /(1.0_JPRB-MIN(PA(JL,JK-1),1.0_JPRB-REPSEC))  
+      ENDIF
+    ENDDO
+  ENDDO 
+
+  DO JL=KIDIA,KFDIA
+    PCT(JL) = 1.0_JPRB-PCT(JL)
+    PCH(JL) = 1.0_JPRB-PCH(JL)
+    PCM(JL) = 1.0_JPRB-PCM(JL)
+    PCL(JL) = 1.0_JPRB-PCL(JL)
+  ENDDO
+
+
+ELSEIF (NMcICA == 1 .OR. NMcICA == 2) THEN
+
+!-----------------------------------------------------------------------
+
+!        2.     Generalised Cloud Overlap using McICA Generator  
+
+!-----------------------------------------------------------------------
+! Function of maximum overlap and random overlap
+! Maximum-random is a special case of the generalised overlap
+
+  IF (NMcICA == 1) LLMAXRAN = .True.   ! Maximum-random overlap
+  IF (NMcICA == 2) LLMAXRAN = .False.  ! Generalised overlap
+  
+  ! ---------------------------------------------------------------
+  ! Initialize cloud indicator arrays
+  DO JL = KIDIA, KFDIA
+    I_LOCT(JL) = 0
+    I_LOCH(JL) = 0
+    I_LOCM(JL) = 0
+    I_LOCL(JL) = 0
+    LL_CLDT(JL) = .FALSE.
+    LL_CLDH(JL) = .FALSE.
+    LL_CLDM(JL) = .FALSE.
+    LL_CLDL(JL) = .FALSE.
+  ENDDO
+
+  ! ---------------------------------------------------------------
+  ! Create a random number seed from date, time, latitude and longitude
+
+  ! Get the starting day and number of minutes since start
+  IDAY = NDD(NINDAT)
+  ITIM = NINT(NSTEP*TSTEP/60._JPRB)
+
+!  ! Calculate latitude and longitude of each point
+!  ZRPI=1.0_JPRB/RPI
+!  DO JL=KIDIA,KFDIA
+!    ZGLON(JL) = PGELAM(JL)*180._JPRB*ZRPI
+!    ZGLAT(JL) = PGELAT(JL)*180._JPRB*ZRPI
+!  ENDDO
+
+  ! Calculate random number seed
+  ISEED = ITIM+IDAY
+  CALL SETRAN ( ISEED, YL_RANDOM_STREAM )
+  
+!  DO JL=KIDIA,KFDIA
+!    ISEED = NINT( ZGLON(JL)+ZGLAT(JL)+ITIM+IDAY )
+!    CALL SETRAN ( ISEED, YL_RANDOM_STREAM(JL) )
+!  ENDDO
+
+  ! ---------------------------------------------------------------
+  ! Set decorrelation depth for cloud fraction overlap
+  ! e.g. Hogan and Illingworth (2000)
+
+  ! The following code sets the cloud overlap decorrelation scale to 
+  ! a constant for all points. The same code appears in the radiation
+  ! code in routine For consistency with the radiation scheme, should define ZLC_CF
+  ! (PRLC_CF in MCICA_CLD_GEN) in only one place. Then calculate 
+  ! ZALPHA just once and pass in to this routine.....
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZLC_CF(JL,JK) = RDECORR_CF
+    ENDDO
+  ENDDO
+
+  ! Compute the heights of mid-layers
+  ZROG=RGASD/RG    
+  DO JK = 1, KLEV-1
+    DO JL = KIDIA, KFDIA
+      ZZETAR = PAPM1(JL,JK+1)/PAPM1(JL,JK)
+      ZM(JL,JK) = ZROG*0.5*(PT(JL,JK)+PT(JL,JK+1))*LOG(ZZETAR)*M2KM
+    ENDDO
+  ENDDO
+
+  ! Calculate overlap factors ZALPHA for cloud fraction 
+  ! based on layer midpoint distances and decorrelation depths 
+  ! ZM = Full-level (layer midpoint) altitude  (km)
+  ! ZLC_CF = cloud overlap decorrelation depth scale (km)
+  DO JK=1,KLEV-1
+    DO JL = KIDIA, KFDIA ! loop over all points
+      ZTMP = ZM(JL,JK) / ZLC_CF(JL,JK)
+      ZALPHA(JL,JK) = EXP(-1.*ZTMP)
+    ENDDO ! JL
+  ENDDO ! JK
+
+  ! ---------------------------------------------------------------
+  ! Calculate top and bottom cloudy layers for each grid column 
+
+  ! Find uppermost cloudy layer
+  DO JL = KIDIA, KFDIA
+    DO JK = 1,KLEV
+      I_TOP(JL) = JK
+      IF (PA(JL,JK) > CUT) EXIT
+    ENDDO ! JK
+  ENDDO ! JL
+
+
+  ! Find lowermost cloudy layer
+  DO JL = KIDIA, KFDIA
+    DO JK=KLEV,1,-1
+      I_BASE(JL) = JK
+      IF (PA(JL,JK) > CUT) THEN
+        EXIT
+      ENDIF
+    ENDDO ! JK
+  ENDDO ! JL
+
+  ! ---------------------------------------------------------------
+  ! Loop over sub-columns to sample a distribution of cloud/nocloud 
+  ! profiles based on probabilities.
+
+  DO I = 1,JPX_LOC
+
+    ! Set up three different arrays of uncorrelated random numbers
+    CALL UNIFORM_DISTRIBUTION (ZZX(1:KLEV) , YL_RANDOM_STREAM )
+    CALL UNIFORM_DISTRIBUTION (ZZX1(1:KLEV), YL_RANDOM_STREAM )
+    CALL UNIFORM_DISTRIBUTION (ZZX2(1:KLEV), YL_RANDOM_STREAM )
+
+    ! Generate all subcolumns for latitude chain
+    DO JL = KIDIA, KFDIA
+      DO JK = I_TOP(JL), I_BASE(JL)
+
+        ! If at the top of the cloud initialise with a random number
+        IF (JK == I_TOP(JL)) THEN
+          ZX(JL) = ZZX(JK)
+        ENDIF
+
+        ZX1(JL) = ZZX1(JK)
+        ZX2(JL) = ZZX2(JK)
+
+        IF (LLMAXRAN) THEN
+          ! Maximum-random overlap
+          IF (ZX(JL) <= 1.0_JPRB - PA(JL,JK-1)) THEN ! It is clear above
+            ZX(JL) = ZX1(JL) * (1.0_JPRB - PA(JL,JK-1))
+          ENDIF
+        ELSE
+          ! Generalized overlap based on a decorrelation scale, whether
+          ! vertically continuous or separated clouds
+          ! (For random overlap between vertically separated clouds
+          !  include .OR. PA(JL,JK) < REPSEC)
+          IF (ZX1(JL) > ZALPHA(JL,JK-1)) ZX(JL) = ZX2(JL)
+        ENDIF
+
+        ! If ZX < cloud fraction in this cell then generate cloud
+        IF (ZX(JL) > 1.0_JPRB - PA(JL,JK)) THEN 
+          ! Determine whether this grid point is in the High, Medium 
+          ! or Low cloud category
+          ZZETA = PAPHM1(JL,JK)/PAPHM1(JL,KLEV+1)
+          LLL = ZZETA > RETAMB
+          LLM = ZZETA <= RETAMB.AND.ZZETA >= RETAHB
+          LLH = ZZETA < RETAHB
+          ! Set cloudy indicators
+          LL_CLDT(JL)         = .TRUE.
+          IF(LLH) LL_CLDH(JL) = .TRUE.
+          IF(LLM) LL_CLDM(JL) = .TRUE.
+          IF(LLL) LL_CLDL(JL) = .TRUE.
+        ENDIF
+
+      ENDDO                ! JK
+    ENDDO              ! JL
+
+    ! Need to check if a cloudy subcolumn was generated and set
+    ! Total/High/Medium/Low cloud indicators as appropriate
+    DO JL = KIDIA, KFDIA
+      IF (LL_CLDT(JL)) THEN
+        I_LOCT(JL)  = I_LOCT(JL) + 1
+        LL_CLDT(JL) = .FALSE.
+      ENDIF
+      IF (LL_CLDH(JL)) THEN
+        I_LOCH(JL)  = I_LOCH(JL) + 1
+        LL_CLDH(JL) = .FALSE.
+      ENDIF
+      IF (LL_CLDM(JL)) THEN
+        I_LOCM(JL)  = I_LOCM(JL) + 1
+        LL_CLDM(JL) = .FALSE.
+      ENDIF
+      IF (LL_CLDL(JL)) THEN
+        I_LOCL(JL)  = I_LOCL(JL) + 1
+        LL_CLDL(JL) = .FALSE.
+      ENDIF
+    ENDDO
+
+  ENDDO                  ! I, number of sub-columns
+
+  ! The number of cloudy subcolumns generated divided by 
+  ! the total number of subcolumns gives the cloud fraction for
+  ! each cloud category
+  
+  DO JL = KIDIA, KFDIA
+    PCT(JL) = FLOAT(I_LOCT(JL)) / FLOAT(JPX_LOC)
+    PCH(JL) = FLOAT(I_LOCH(JL)) / FLOAT(JPX_LOC)
+    PCM(JL) = FLOAT(I_LOCM(JL)) / FLOAT(JPX_LOC)
+    PCL(JL) = FLOAT(I_LOCL(JL)) / FLOAT(JPX_LOC)
+    PCC(JL) = 0.0_JPRB
+  ENDDO ! JL
+  
+ENDIF ! on NMcICA
+
+
+!-----------------------------------------------------------------------
+
+!        3.     Array security for radiation scheme
+
+!-----------------------------------------------------------------------
+! Set arrays for radiation scheme removing inconsistencies due to 
+! numerical truncation, i.e.: 
+!  Cloud Fraction must be between 0.0 and 1.0 and 
+!  LWP and IWP are 0.0 if there is no cloud
+! Note: These checks could be separated from the above cloud cover 
+! diagnostic code in the future. The adjoint/TL calls to this routine 
+! or the equivalent only require the following security check code.
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
+    PCLC(JL,JK)=MIN(MAX(PA(JL,JK),REPCLC),1.0_JPRB-REPCLC)
     IF(PCLC(JL,JK) > REPCLC) THEN
       PQLWP(JL,JK)=PL(JL,JK)
       PQIWP(JL,JK)=PI(JL,JK)
@@ -177,12 +480,6 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-DO JL=KIDIA,KFDIA
-  PCT(JL)=1.0_JPRB-PCT(JL)
-  PCH(JL)=1.0_JPRB-PCH(JL)
-  PCM(JL)=1.0_JPRB-PCM(JL)
-  PCL(JL)=1.0_JPRB-PCL(JL)
-ENDDO
 
 !     ------------------------------------------------------------------
 

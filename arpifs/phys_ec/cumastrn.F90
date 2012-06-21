@@ -19,7 +19,7 @@ SUBROUTINE CUMASTRN &
 
 !     M.TIEDTKE      E.C.M.W.F.     1986/1987/1989
 !     D.GREGORY      E.C.M.W.F.     1996
-!     P.BECHTOLD     E.C.M.W.F.     2005
+!     P.BECHTOLD     E.C.M.W.F.     2005/2007
 
 !     PURPOSE
 !     -------
@@ -199,6 +199,10 @@ SUBROUTINE CUMASTRN &
 !                        correction for detrainment rates P.Bechtold
 !             05-11-22 : Mods for coarser/finer physics D.Salmond + M.Hortal
 !             06-02-11 : Enable TQ implicit               P.Bechtold
+!             07-06-01 : Only single updraught call with  P.Bechtold
+!                        scaling, convective turnover time
+!                        scale, contain momentum computations
+!                        in cumastrn
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -308,8 +312,8 @@ REAL(KIND=JPRB) :: ZTAU(KLON)  ! adjustment time
 ! scaling factor for momentum and tracer massflux
 REAL(KIND=JPRB) :: ZMFS(KLON),  ZMFUUS(KLON,KLEV), ZMFDUS(KLON,KLEV) ,&
                   &             ZMFUDR(KLON,KLEV), ZMFDDR(KLON,KLEV) ,&
-            & ZMFUUB(KLON), ZMFUVB(KLON), ZMFDUB(KLON), ZMFDVB(KLON) ,&
-            & ZMF_SHAL(KLON)
+                  & ZMFUUB(KLON), ZMFUVB(KLON),&
+                  & ZMF_SHAL(KLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuascn.intfb.h"
@@ -360,6 +364,7 @@ CALL CUININ &
 
 CALL CUBASEN &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & LDLAND,&
  & ZTENH,    ZQENH,    PGEOH,    PAPH,&
  & PQHFL,    PAHFS,    PSSTRU,   PSSTRV,   PVERVEL,&
  & PTEN,     PQEN,     PGEO,&
@@ -791,7 +796,6 @@ ELSE
         ZMFUS(JL,JK)=ZMFUS(JL,JK)*ZMFS(JL)
         ZMFUQ(JL,JK)=ZMFUQ(JL,JK)*ZMFS(JL)
         ZMFUL(JL,JK)=ZMFUL(JL,JK)*ZMFS(JL)
-        ZLGLAC(JL,JK)=ZLGLAC(JL,JK)*ZMFS(JL)
         ZDMFUP(JL,JK)=ZDMFUP(JL,JK)*ZMFS(JL)
         ZDMFEN(JL,JK)=ZDMFEN(JL,JK)*ZMFS(JL)
         PLUDE(JL,JK)=PLUDE(JL,JK)*ZMFS(JL)
@@ -808,6 +812,15 @@ ENDIF
 !                  RESET LDCUM TO FALSE-> FLUXES SET TO ZERO IN CUFLXN
 !                  ---------------------------------------------------
 
+!                 exclude pathological KTYPE=2 KCBOT=KCTOP=KLEV-1
+
+!                 exclude pathological convective points
+DO JL=KIDIA,KFDIA
+  IF(KTYPE(JL)==2.AND.KCBOT(JL)==KCTOP(JL).AND.KCBOT(JL)>=KLEV-1) THEN
+    LDCUM(JL)=.FALSE.
+    KTYPE(JL)=0
+  ENDIF
+ENDDO
 
 !                  turn off shallow convection if stratocumulus PBL type
 DO JL=KIDIA,KFDIA
@@ -1090,8 +1103,6 @@ IF(LMFDUDV) THEN
         IK=JK-1
         ZMFUUB(JL)=ZMFUUS(JL,JK)*(ZUU(JL,JK)-PUEN(JL,IK))
         ZMFUVB(JL)=ZMFUUS(JL,JK)*(ZVU(JL,JK)-PVEN(JL,IK))
-        ZMFDUB(JL)=ZMFDUS(JL,JK)*(ZUD(JL,JK)-PUEN(JL,IK))
-        ZMFDVB(JL)=ZMFDUS(JL,JK)*(ZVD(JL,JK)-PVEN(JL,IK))
       ENDIF
     ENDDO
 
@@ -1188,11 +1199,11 @@ IF ( LMFTRAC .AND. KTRAC>0 ) THEN
 ! check and correct mass fluxes for CFL criterium
 
   ZMFS(:)=1.0_JPRB
-  IF(RMFSOLCT<=0.5_JPRB) THEN
+  IF(RMFSOLCT<=3.0_JPRB) THEN
     DO JK=2,KLEV
       DO JL=KIDIA,KFDIA
         IF(LLDCUM(JL).AND.JK>=KCTOP(JL)) THEN
-          ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*0.8*ZCONS
+          ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*1.0_JPRB*ZCONS
           IF(PMFU(JL,JK)>ZMFMAX) &
            & ZMFS(JL)=MIN(ZMFS(JL),ZMFMAX/PMFU(JL,JK))  
         ENDIF

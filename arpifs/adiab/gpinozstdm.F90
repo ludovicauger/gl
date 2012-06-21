@@ -8,7 +8,9 @@ USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,NTOZ3D
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : MY_REGION_NS   ,MY_REGION_EW   ,NONL     ,NFRSTLAT ,&
  & NLSTLAT  ,NPTRFLOFF  
-USE YOMOZODM , ONLY : TOZ2DDM  ,TOZ3DBDM
+USE YOMOZO   , ONLY : TOZ2DL   ,TOZ3DBL 
+
+! ----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -16,14 +18,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKOZO(NPROMA,NFLEVG*NVCLIS) 
-!     Ozone arrays
-!     ------------
 
-!     Subgrid surface temperature
-!     ---------------------------
-
-!     --- CHAMPS DE CONSTANTES EN ALTITUDE ---
-!     --- UPPER AIR CONSTANTS FIELDS ---
+! ----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IGRILAT(NGPTOT)
 
@@ -31,7 +27,12 @@ INTEGER(KIND=JPIM) :: ICH, ILAT, IROF, IROFST, ISTART, ISTOP, JFLEV,&
  & JGL, JLON, JROF, JVCLI  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ----------------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('GPINOZSTDM',0,ZHOOK_HANDLE)
+
+! ----------------------------------------------------------------------------
+
 IROF=0
 DO JGL=1,NLSTLAT(MY_REGION_NS)-NFRSTLAT(MY_REGION_NS)+1
   DO JLON=1,NONL(NPTRFLOFF+JGL,MY_REGION_EW)
@@ -49,7 +50,7 @@ IF (NTOZ3D == 1) THEN
       ICH=(JVCLI-1)*NFLEVG+JFLEV
       IROF=IROFST
       DO JROF=ISTART,ISTOP
-        PKOZO(JROF,ICH)=TOZ3DBDM(IROF,ICH)
+        PKOZO(JROF,ICH)=TOZ3DBL(IROF,ICH)
         IROF=IROF+1
       ENDDO
     ENDDO
@@ -63,12 +64,14 @@ IF (NTOZ2D == 1) THEN
       IROF=IROFST
       DO JROF=ISTART,ISTOP
         ILAT=IGRILAT(IROF)
-        PKOZO(JROF,ICH)=TOZ2DDM(ILAT,ICH)
+        PKOZO(JROF,ICH)=TOZ2DL(ILAT,ICH)
         IROF=IROF+1
       ENDDO
     ENDDO
   ENDDO
 ENDIF
+
+! ----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPINOZSTDM',1,ZHOOK_HANDLE)
 END SUBROUTINE GPINOZSTDM

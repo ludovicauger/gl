@@ -17,10 +17,9 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIVP     ,NVLAG    ,NWLAG    ,BETADT   ,LSIDG    ,&
- & VESL     ,LIMPF    ,RCMSLP0  ,LELTRA   ,LSETTLS  
+ & VESL     ,LIMPF    ,RCMSLP0  ,LELTRA   ,LSETTLST ,LSETTLS  
 USE YOMGEM   , ONLY : RSTRET
 
-#ifdef DOC
 
 !**** *LACDYNSHWAD* - Semi-Lagrangian scheme. - 2-D shallow-water model.
 !                     Computation of the t and t-dt useful quantities
@@ -146,14 +145,14 @@ USE YOMGEM   , ONLY : RSTRET
 
 !     Modifications.
 !     --------------
-!        Original : 98-12-30
-!        Modified 99-01-06 by C.Temperton (NVLAG=1,2, NWLAG=2 added)
-!        Modified 99-01-06 by C.Temperton (LADVF option added)
-!        Modified 99-01-22 by C.Temperton (non-LELTRA options added)
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   Original : 98-12-30
+!   Modified 99-01-06 by C.Temperton (NVLAG=1,2, NWLAG=2 added)
+!   Modified 99-01-06 by C.Temperton (LADVF option added)
+!   Modified 99-01-22 by C.Temperton (non-LELTRA options added)
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -391,7 +390,7 @@ ENDIF
 IF (LTWOTL) THEN
 
 ! * 2TL SL scheme.
-  IF (LSETTLS) THEN
+  IF (LSETTLST) THEN
     PUT0(KSTART:KPROF)=PUT0(KSTART:KPROF)+PURL(KSTART:KPROF)
     PVT0(KSTART:KPROF)=PVT0(KSTART:KPROF)+PVRL(KSTART:KPROF)
   ELSE
@@ -410,7 +409,7 @@ IF (LTWOTL) THEN
       PUT0(KSTART:KPROF)=PUT0(KSTART:KPROF)+PURL0(KSTART:KPROF)
       PVT0(KSTART:KPROF)=PVT0(KSTART:KPROF)+PVRL0(KSTART:KPROF)
     ELSE
-      IF (LSETTLS) THEN
+      IF (LSETTLST) THEN
         PUT0(KSTART:KPROF)=PUT0(KSTART:KPROF)+2.0_JPRB*PURL0(KSTART:KPROF)
         PVT0(KSTART:KPROF)=PVT0(KSTART:KPROF)+2.0_JPRB*PVRL0(KSTART:KPROF)
         PUT9(KSTART:KPROF)=PUT9(KSTART:KPROF)-PURL0(KSTART:KPROF)

@@ -7,6 +7,7 @@
 !
 ! modifications:
 !  July 2007 : A.Alias ajout du traitement de la grille de GAUSS
+!  June 2008 : Y.Seity codage sur 4 chiffres de l'echeance du AROMOUT
 
 USE MODD_PARAMETERS, ONLY : XUNDEF
 USE MODD_IO_SURF_ARO, ONLY : NCOUNT_TAG, COUT, COUTFILE, NMASDEV,    &
@@ -61,7 +62,7 @@ IF (KYPROC == 1) THEN
 !
   IF (CFILETYPE=='LFI') THEN
     IOUT=KFREQFS
-    WRITE (YNUMBER,FMT="('.',I3.3)") IOUT
+    WRITE (YNUMBER,FMT="('.',I4.3)") IOUT
     YFMFILE=ADJUSTL('AROMOUT_'//YNUMBER)
 
     CALL FMOPEN(YFMFILE,'NEW',COUT,0,1,5,ININAR,IRESP)

@@ -1,6 +1,6 @@
 !      
 Subroutine rttov_integratesource_tl (&        
-     & nwp_levels,    &! in
+     & nlevels,       &! in
      & nchannels,     &! in
      & nprofiles,     &! in
      & lprofiles,     &! in
@@ -51,6 +51,7 @@ Subroutine rttov_integratesource_tl (&
   !  1.2       03/2004   Added polarimetry   (R. Saunders)
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
+  !  1.5       11/2007   RTTOV9 version      (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -65,7 +66,6 @@ Subroutine rttov_integratesource_tl (&
        & profile_scatt_aux    ,&
        & geometry_Type 
 
-  USE YOMLUN , ONLY: NULOUT, NULERR  
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 
   Use parkind1, Only : jpim     ,jprb
@@ -73,34 +73,36 @@ Subroutine rttov_integratesource_tl (&
   Implicit None
 
 !* Subroutine arguments:
-  Integer (Kind=jpim), Intent (in) :: nwp_levels                                 ! Number of levels
-  Integer (Kind=jpim), Intent (in) :: nprofiles                                  ! Number of profiles
-  Integer (Kind=jpim), Intent (in) :: nchannels                                  ! Number of channels*profiles=radiances
-  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)                      ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: nlevels               ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (profile_scatt_aux), Intent(in) :: scatt_aux                              ! Auxiliary profile variables for RTTOV_SCATT
-  Type (profile_scatt_aux), Intent(in) :: scatt_aux_tl                           ! Auxiliary profile variables for RTTOV_SCATT
-  Type (geometry_Type),     Intent(in) :: angles (nprofiles)                     ! Zenith angles  
+  Type (profile_scatt_aux), Intent(in) :: scatt_aux         ! Auxiliary profile variables for RTTOV_SCATT
+  Type (profile_scatt_aux), Intent(in) :: scatt_aux_tl      ! Auxiliary profile variables for RTTOV_SCATT
+  Type (geometry_Type),     Intent(in) :: angles (nprofiles)! Zenith angles  
 
-  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nwp_levels) :: dp       ! D+ for boundary conditions
-  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nwp_levels) :: dm       ! D- for boundary conditions
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_do     ! Downward source terms 
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_up     ! Upward source terms
-  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nwp_levels) :: dp_tl    ! D+ for boundary conditions
-  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nwp_levels) :: dm_tl    ! D- for boundary conditions
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_do_tl  ! Downward source terms 
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_up_tl  ! Upward source terms
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dp       ! D+ for boundary conditions
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dm       ! D- for boundary conditions
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_do     ! Downward source terms 
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_up     ! Upward source terms
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dp_tl    ! D+ for boundary conditions
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dm_tl    ! D- for boundary conditions
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_do_tl  ! Downward source terms 
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_up_tl  ! Upward source terms
+
+!INTF
 
 !* Local variables
-  Real    (Kind=jprb), dimension (nwp_levels) :: ja   , jb   , jc   , jd   , aa   , bb   , cp   , cm   , ztmp
-  Real    (Kind=jprb), dimension (nwp_levels) :: ja_tl, jb_tl, jc_tl, jd_tl, aa_tl, bb_tl, cp_tl, cm_tl, ztmp_tl
+  Real    (Kind=jprb), dimension (nlevels) :: ja   , jb   , jc   , jd   , aa   , bb   , cp   , cm   , ztmp
+  Real    (Kind=jprb), dimension (nlevels) :: ja_tl, jb_tl, jc_tl, jd_tl, aa_tl, bb_tl, cp_tl, cm_tl, ztmp_tl
   Integer (Kind=jpim) :: iprof, ichan
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_TL',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_TL',0_jpim,ZHOOK_HANDLE)
 
 !* Channels * Profiles      
   do ichan = 1, nchannels
@@ -274,6 +276,6 @@ Subroutine rttov_integratesource_tl (&
      end where 
   end do
   
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_TL',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_TL',1_jpim,ZHOOK_HANDLE)
 
 End subroutine rttov_integratesource_tl

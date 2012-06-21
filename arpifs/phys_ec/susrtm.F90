@@ -39,7 +39,7 @@ DELWAVE( :) = (/&
 ! This mapping from 224 to 112 points has been carefully selected to
 ! minimize the effect on the resulting fluxes and cooling rates, and
 ! caution should be used if the mapping is modified.
-!
+
 ! JPGPT   The total number of new g-points (NGPT)
 ! NGC     The number of new g-points in each band
 ! NGS     The cumulative sum of new g-points for each band

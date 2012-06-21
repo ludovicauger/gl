@@ -30,28 +30,31 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !     -------
 !
       INTEGER(KIND=JPIM), PARAMETER :: JSUP   =     9, &
-                              JSEC0  =     3, &
-			      JSEC1  =    40, &
-			      JSEC2  =    64, &
-			      JSEC3  =     4, &
-                              JSEC4  =     2, &
-			      JELEM  = 20000, &
-			      JSUBS  =   400, &
-			      JCVAL  =   150, &
-			      JBUFL  =  8192, &
-                              JBPW   =    32, &
-			      JTAB   =  1000, &
-			      JCTAB  =   120, &
-			      JCTST  =  1800, &
-			      JCTEXT =  1200, &
-                              JWORK  = 80000, &
-			      JKEY   =    46, &
-			      JBYTE  = 80000
+                              JSEC0  =     3,  &
+			      JSEC1  =    40,  &
+                              JSEC2old=   64,  &
+			      JSEC2  =  4096,  &
+			      JSEC3  =     4,  &
+                              JSEC4  =     2,  &
+			      JELEM  = 20000,  &
+			      JSUBS  =   400,  &
+			      JCVAL  =   150,  &
+			      JBUFL  =8192,  &
+                              JBPW   =    32,  &
+			      JTAB   =  3000,  &
+			      JCTAB  =   120,  &
+			      JCTST  =  1800,  &
+			      JCTEXT =  1200,  &
+                              JWORK  =80000, &
+			      JKEY   =    46,  &
+			      JBYTE  =80000
 
 !     INTEGER_M, PARAMETER :: KELEM =   153
       INTEGER(KIND=JPIM), PARAMETER :: KELEM = 20000
       INTEGER(KIND=JPIM), PARAMETER :: KVALS = 80000
+      INTEGER(KIND=JPIM), PARAMETER :: KVALSS= 80000                      
       INTEGER(KIND=JPIM), PARAMETER :: KDLEN =     3
+      REAL(KIND=JPRB)   , parameter      :: rvind=1.7E38_JPRB
  
       INTEGER(KIND=JPIM) :: KBUFF(JBUFL)
       INTEGER(KIND=JPIM) :: ikey(46)      
@@ -60,7 +63,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       INTEGER(KIND=JPIM) :: KBUFR(JBUFL)
       INTEGER(KIND=JPIM) :: KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
       INTEGER(KIND=JPIM) :: KSUPS(JSUP) 
-      INTEGER(KIND=JPIM) :: KSEC2S(JSEC2),KSEC0S(JSEC0),KSEC1S(JSEC1),KSEC4S(JSEC4)
+      INTEGER(KIND=JPIM) :: KSEC2S(JSEC2old),KSEC0S(JSEC0),KSEC1S(JSEC1),KSEC4S(JSEC4)
+      INTEGER(KIND=JPIM) :: KSEC2S1(JSEC2)
       INTEGER(KIND=JPIM) :: KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4),KSEC3S(JSEC3)
       INTEGER(KIND=JPIM) :: KEY  (JKEY),KREQ(2)
 
@@ -70,7 +74,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       INTEGER(KIND=JPIM) :: KTDLSTS(JELEM)
       INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(JELEM*4)
       INTEGER(KIND=JPIM) :: IPOS(20),XALT,ICHAN
-      INTEGER(KIND=JPIM) :: KVALSS                       
       
       
       INTEGER(KIND=JPIM) :: SSMI,SSMI_LINE_THIN,SSMI_FOV_THIN,SSMI_DTLIM,&
@@ -79,11 +82,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
                    AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM,&
                    AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
      
-      INTEGER(KIND=JPIM) :: IUNIT, OUNIT, NVIND, N, IRET, IERR, KBUFL,KBUFLS, KERR, KEL,KELS, KTDLEN,KTDLENS, KTDEXL, NPASS, IK
+      INTEGER(KIND=JPIM) :: IUNIT, OUNIT, ISUNIT, NVIND, N, IRET, IERR, KBUFL
+      INTEGER(KIND=JPIM) :: KBUFLS, KERR, KEL,KELS, KTDLEN,KTDLENS, KTDEXL, NPASS, IK
       INTEGER(KIND=JPIM) :: ISAT, ISSI, IHOUR, IFOV, LINE, IOK, IE, IWLEN, KRET, I ,IX,ISUF
       
       
-      REAL(KIND=JPRB) :: RVIND, EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
+      REAL(KIND=JPRB) :: EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
 
 
       INTEGER(KIND=JPIM) :: LAST_SCAN, LAST_IORB, LAST_IFOV, IORBIT ,ICT,IREAD
@@ -105,9 +109,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       print*,'SSMI  ', SSMI_LINE_THIN,SSMI_FOV_THIN,SSMI_DTLIM
       IUNIT = 1
       OUNIT = 2
+      ISUNIT = 40
 
 !* INITIALIZE CONSTANTS AND VARIABLES.
-      RVIND = 1.7E+38
       XMISS = 1.0E+38
       nvind = 2147483647
       eps = 10.E-10
@@ -150,13 +154,20 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       END IF
 
       IF (KSUP(6) > 1) THEN
-         KEL = JWORK / KSUP (6)
+         KEL = KVALS / KSUP (6)
          CALL BUFREX (KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
                       KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+         IF(IERR.NE.0) THEN
+            CALL EXIT(2)
+         END IF
       ELSE 
          KEL = KELEM
          CALL BUFREX (KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2,KSEC3,KSEC4,&
                       KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+         IF(IERR.NE.0) THEN
+            CALL EXIT(2)
+         END IF
+
       ENDIF
 
       CALL BUSEL (KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
@@ -231,64 +242,85 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
          NPASS = NPASS + 1 
 	 
          IF (IREAD == 0) THEN
-	     OPEN (40, FILE = 'ssmi_tovs1c_buf', FORM = 'UNFORMATTED')
-	     READ (40) KBUFLS,KBUFFS,KSUPS,&
-	             & KSEC0S,KSEC1S,KSEC2S,KSEC3S,KSEC4S, &
-                     & KELS,CNAMESS,CUNITSS,KVALSS,VALUESS,&
-	             & CVALSS,KTDLENS,KTDLSTS,KTDEXL,KTDEXP
-             CLOSE (40)
+             ! Read template TOVS file
+             IRET=0
+             CALL PBOPEN (ISUNIT,'ssmi_tovs1c_buf','r',IRET)
+
+             IF(IRET == -1) STOP 'open failed'
+             IF(IRET == -2) STOP 'Invalid file name'
+             IF(IRET == -3) STOP 'Invalid open mode specified'
+
+             KBUFL = 0
+             IRET  = 0
+             CALL PBBUFR (ISUNIT,KBUFFS,JBYTE,KBUFLS,IRET) 
+
+             CALL BUS012 (KBUFLS,KBUFFS,KSUPS,KSEC0S,KSEC1S,KSEC2S,KERR)
+
+             IF (KSUPS(6) > 1) THEN
+               KELS = JWORK / KSUPS (6)
+               CALL BUFREX (KBUFLS,KBUFFS,KSUPS,KSEC0S,KSEC1S,&
+                &           KSEC2S,KSEC3S,KSEC4S,             &
+                &           KELS,CNAMESS,CUNITSS,KVALSS,VALUESS,CVALSS,IERR)
+             ELSE 
+               KELS = KELEM
+               CALL BUFREX (KBUFLS,KBUFFS,KSUPS,KSEC0S,KSEC1S,&
+                &           KSEC2S,KSEC3S,KSEC4S,             &
+                &           KELS,CNAMESS,CUNITSS,KVALSS,VALUESS,CVALSS,IERR)
+             ENDIF
+
+             CALL BUSEL (KTDLENS,KTDLSTS,KTDEXL,KTDEXP,KERR)
+
 	     IREAD = 1
          ENDIF		     
 
-         DO IE=1,KELS
-            VALUESS((IK-1)*KELS+IE)=VALUESS(IE)
-         ENDDO
+         VALUESS(7)=VALUES((IK-1)*KEL+1)
+         VALUESS(9)=VALUES((IK-1)*KEL+2)
+         VALUESS(11)=VALUES((IK-1)*KEL+3)
+         VALUESS(25)=RVIND                   
+         VALUESS(26)=RVIND                   
+         VALUESS(27)=RVIND                   
+         VALUESS(28)=RVIND                   
+         VALUESS(8)=6                    
+         VALUESS(38)=1                    
+         VALUESS(44)=2                    
+         VALUESS(50)=3                    
+         VALUESS(56)=4                    
+         VALUESS(62)=5                    
+         VALUESS(68)=6                    
+         VALUESS(74)=7                    
+         VALUESS(12)=VALUES((IK-1)*KEL+4)
 	 
-       VALUESS((IK-1)*KELS+7)=VALUES((IK-1)*KEL+1)
-       VALUESS((IK-1)*KELS+9)=VALUES((IK-1)*KEL+2)
-       VALUESS((IK-1)*KELS+11)=VALUES((IK-1)*KEL+3)
-       VALUESS((IK-1)*KELS+25)=0                   
-       VALUESS((IK-1)*KELS+26)=0                   
-       VALUESS((IK-1)*KELS+27)=0                   
-       VALUESS((IK-1)*KELS+28)=0                   
-       VALUESS((IK-1)*KELS+8)=6                    
-       VALUESS((IK-1)*KELS+38)=1                    
-       VALUESS((IK-1)*KELS+44)=2                    
-       VALUESS((IK-1)*KELS+50)=3                    
-       VALUESS((IK-1)*KELS+56)=4                    
-       VALUESS((IK-1)*KELS+62)=5                    
-       VALUESS((IK-1)*KELS+68)=6                    
-       VALUESS((IK-1)*KELS+74)=7                    
-       VALUESS((IK-1)*KELS+12)=VALUES((IK-1)*KEL+4)
-    DO i=1,8
-       VALUESS((IK-1)*KELS+15+i)=VALUES((IK-1)*KEL+4+i)
-    enddo
-       VALUESS((IK-1)*KELS+43)=VALUES((IK-1)*KEL+15)
-       VALUESS((IK-1)*KELS+49)=VALUES((IK-1)*KEL+16)
-       VALUESS((IK-1)*KELS+55)=VALUES((IK-1)*KEL+17)
-       VALUESS((IK-1)*KELS+61)=VALUES((IK-1)*KEL+18)
-       VALUESS((IK-1)*KELS+67)=VALUES((IK-1)*KEL+19)
-       VALUESS((IK-1)*KELS+73)=VALUES((IK-1)*KEL+20)
-       VALUESS((IK-1)*KELS+79)=VALUES((IK-1)*KEL+21)
-       do i=80,150
-       VALUESS((IK-1)*KELS+i)=VALUESS(13)
-       enddo
-
-!     print * ,' satid ',(IK-1)*KELS+1,(IK-1)*KEL+7,(VALUES((IK-1)*KEL+I),I=1,1)
-         DO IE=1,KELS
-            XVALUESS((NPASS-1)*KELS+IE)=VALUESS((IK-1)*KELS+IE)
+         DO I=1,8
+            VALUESS(15+I)=VALUES((IK-1)*KEL+4+I)
          ENDDO
+    
+         VALUESS(43)=VALUES((IK-1)*KEL+15)
+         VALUESS(49)=VALUES((IK-1)*KEL+16)
+         VALUESS(55)=VALUES((IK-1)*KEL+17)
+         VALUESS(61)=VALUES((IK-1)*KEL+18)
+         VALUESS(67)=VALUES((IK-1)*KEL+19)
+         VALUESS(73)=VALUES((IK-1)*KEL+20)
+         VALUESS(79)=VALUES((IK-1)*KEL+21)
+	 
+         DO I=80,150
+            VALUESS(I)=  VALUESS(13)
+         ENDDO
+
+         DO IE=1,KELS
+            XVALUESS((NPASS-1)*KELS+IE)=VALUESS(IE)
+         ENDDO
+
     if(npass == 1)then
 !          6. pack bufr message back into bufr.
                !--------------------------------
       ikey(1)=24
       ikey(2)=2
       ikey(3)=ksec1s(7)
-      ikey(4)=VALUESS((IK-1)*KELS+16)
-      ikey(5)=VALUESS((IK-1)*KELS+17)
-      ikey(6)=VALUESS((IK-1)*KELS+18)
-      ikey(7)=VALUESS((IK-1)*KELS+19)
-      ikey(8)=VALUESS((IK-1)*KELS+20)
+      ikey(4)=VALUESS(16)
+      ikey(5)=VALUESS(17)
+      ikey(6)=VALUESS(18)
+      ikey(7)=VALUESS(19)
+      ikey(8)=VALUESS(20)
       ikey(9)=0
       zlon1=-180.
       zlon2=180.
@@ -303,12 +335,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       do  i =1,9
       ikey(15+i )=ichar('1')
       enddo
-      ikey(26)=VALUESS((IK-1)*KELS+18)
-      ikey(30)=VALUESS((IK-1)*KELS+18)
-      ikey(27)=VALUESS((IK-1)*KELS+19)
-      ikey(31)=VALUESS((IK-1)*KELS+19)
-      ikey(28)=VALUESS((IK-1)*KELS+20)
-      ikey(32)=VALUESS((IK-1)*KELS+20)
+      ikey(26)=VALUESS(18)
+      ikey(30)=VALUESS(18)
+      ikey(27)=VALUESS(19)
+      ikey(31)=VALUESS(19)
+      ikey(28)=VALUESS(20)
+      ikey(32)=VALUESS(20)
       ikey(29)=0
       ikey(33)=0
       ikey(46)=70
@@ -324,6 +356,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       
       ENDDO   
 
+      KSEC2S1(1)=52
       KSEC3(3)=NPASS
       KSEC1(6)=3     
       KSEC1(7)=55    
@@ -334,7 +367,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       KDATA(2)=0
       KDATA(3)=0
       ikey(14)=npass
-      call bupkey(ikey,ksec1s,ksec2s,ierr)
+!     call bupkey(ikey,ksec1s,ksec2s,ierr)  orig
+      call bupkey(ikey,ksec1s,ksec2s1,ierr)
       IWLEN=4
 !     print*,'output pack contains:',NPASS,' subs: len=',KEL
 !     print*,' '
@@ -343,13 +377,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       IF(NPASS.GT.0) THEN
 !     print*,'atovs               :',NPASS,' subs: len=',KELS
 
-      CALL BUFREN( KSEC0,KSEC1,KSEC2S,KSEC3,KSEC4S,&
+      IERR=0
+      CALL BUFREN( KSEC0,KSEC1,KSEC2S1,KSEC3,KSEC4S,&
                   KTDLENS,KTDLSTS,KDLEN,KDATA,KELS,&
-                  KVALSS,XVALUESS,CVALSS,KBUFL,KBUFR,KERR) 
-      IF (KERR /= 0) THEN
-        print*,'BUFR_SCREEN: Call to BUFREN failed.'
-        CALL EXIT (2)
-      ENDIF
+                  KVALSS,XVALUESS,CVALSS,KBUFL,KBUFR,IERR) 
+      IF(IERR.GT.0) CALL EXIT(2)
       CALL PBWRITE(OUNIT,KBUFR,KBUFL*IWLEN,KRET)
       ENDIF
 

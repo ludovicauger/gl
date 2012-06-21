@@ -28,6 +28,8 @@ module L2B_PCD_ADS
   !     20-Mar-2007 J. de Kloe     filling M_Meas now during initialisation
   !                                (as was already done in all other datasets)
   !     24-Jul-2007 J. de Kloe     added L1B_Invalid_Num_Mie_Peaks parameter
+  !     16-Jan-2008 J. de Kloe     phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used
 !  USE DirectBinaryIO, only: write_zero_bytes_bin_file, &
@@ -50,7 +52,6 @@ module L2B_PCD_ADS
   USE ErrorHandler, only: no_error, error_programming, error_allocate,&
                           error_writing_file
   USE LunManager, only: fileunit_stdout, get_filename
-  USE numerics,   only: i_
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   !  #]
   !  #[ parameter and type definitions
@@ -512,9 +513,9 @@ contains
                                              prefix,error_flag)
     !  #[
     TYPE(L1B_Mie_Meas_Bin_Scr_Type), intent(in)  :: Bin_Scr    ! input
-    integer(i_),                     intent(in)  :: fileunit   ! input
+    integer,                         intent(in)  :: fileunit   ! input
     character(len=*),                intent(in)  :: prefix     ! input
-    integer(i_),                     intent(out) :: error_flag ! output
+    integer,                         intent(out) :: error_flag ! output
     
     ! local variables
     character(len=maxlen_IntAuc)      :: str_IntAuc
@@ -559,9 +560,9 @@ contains
     !  #[
     !  Writes L1B_Mie_Meas_Bin_Screening in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                     intent(in)  :: fileunit
+    integer,                         intent(in)  :: fileunit
     TYPE(L1B_Mie_Meas_Bin_Scr_Type), intent(in)  :: Bin_Scr
-    integer(i_),                     intent(out) :: error_flag 
+    integer,                         intent(out) :: error_flag 
 
     !-----------------------------------
     ! writing the Bin_Screening elements
@@ -587,9 +588,9 @@ contains
     !  #[
     !  J. de Kloe  03-01-2006 Original Code. 
     !  P. Poli     10-01-2006 Mods in line with Write_L1B_Mie_Meas_Bin
-    integer(i_),                     intent(in)    :: fileunit
+    integer,                         intent(in)    :: fileunit
     TYPE(L1B_Mie_Meas_Bin_Scr_Type), intent(inout) :: Bin_Screening
-    integer(i_),                     intent(out)   :: error_flag
+    integer,                         intent(out)   :: error_flag
 
     !-----------------------------------
     ! Reading the Bin_Screening elements
@@ -635,9 +636,9 @@ contains
                                              prefix,error_flag)
     !  #[
     TYPE(L1B_Rayl_Meas_Bin_Scr_Type), intent(in)  :: Bin_Scr    ! input
-    integer(i_),                      intent(in)  :: fileunit   ! input
+    integer,                          intent(in)  :: fileunit   ! input
     character(len=*),                 intent(in)  :: prefix     ! input
-    integer(i_),                      intent(out) :: error_flag ! output
+    integer,                          intent(out) :: error_flag ! output
 
     ! local variables
     character(len=maxlen_IntAuc)      :: str_IntAuc
@@ -682,9 +683,9 @@ contains
     !  #[
     !  Writes L1B_Rayl_Meas_Bin_Screening in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                      intent(in)  :: fileunit
+    integer,                          intent(in)  :: fileunit
     TYPE(L1B_Rayl_Meas_Bin_Scr_Type), intent(in)  :: Bin_Screening
-    integer(i_),                      intent(out) :: error_flag 
+    integer,                          intent(out) :: error_flag 
 
     !-----------------------------------
     ! writing the Bin_Screening elements
@@ -709,9 +710,9 @@ contains
   subroutine Read_L1B_Rayl_Meas_Bin_Scr(fileunit,Bin_Screening,error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code. 
-    integer(i_),                      intent(in)    :: fileunit
+    integer,                          intent(in)    :: fileunit
     TYPE(L1B_Rayl_Meas_Bin_Scr_Type), intent(inout) :: Bin_Screening
-    integer(i_),                      intent(out)   :: error_flag
+    integer,                          intent(out)   :: error_flag
 
     !-----------------------------------
     ! Reading the Bin_Screening elements
@@ -738,10 +739,10 @@ contains
     !  #[
     TYPE(L1B_Mie_Meas_Screening_Type), intent(out) :: Mie_Meas ! output
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -780,7 +781,7 @@ contains
     !  #[
     TYPE(L1B_Mie_Meas_Screening_Type), intent(in) :: Mie_Meas
 
-    integer(i_) :: r,s
+    integer :: r,s
 
     print *,"   ...%Meas_QC       = ",Mie_Meas%Meas_QC
     print *,"   ...%Meas_QC_Flags = ",Mie_Meas%Meas_QC_Flags
@@ -804,13 +805,13 @@ contains
                                            PrintAll,error_flag)
     !  #[
     TYPE(L1B_Mie_Meas_Screening_Type), intent(in)  :: Mie_Meas   ! input
-    integer(i_),                       intent(in)  :: fileunit   ! input
+    integer,                           intent(in)  :: fileunit   ! input
     character(len=*),                  intent(in)  :: prefix     ! input
     logical,                           intent(in)  :: PrintAll   ! input
-    integer(i_),                       intent(out) :: error_flag ! output
+    integer,                           intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_) :: r,s,step
+    integer                           :: r,s,step
     character(len=maxlen_IntAuc)      :: str_IntAuc
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=2)                  :: str_cntr
@@ -874,7 +875,8 @@ contains
     c_bytesize = 2*c_bytelen_IntAuc + 1 ! spare_byte
     IF (associated(Mie_Meas%Bin_Screening)) THEN
        c_bytesize = c_bytesize + &
-            size(Mie_Meas%Bin_Screening)*GetByteSize_L1B_Mie_MeasBin_Scr()
+            int(size(Mie_Meas%Bin_Screening)*&
+                GetByteSize_L1B_Mie_MeasBin_Scr(),IntAl)
     END IF
 
     ! typical sizes
@@ -886,12 +888,12 @@ contains
     !  #[
     !  Writes L1B_Mie_Meas_Screening in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                       intent(in)  :: fileunit
+    integer,                           intent(in)  :: fileunit
     TYPE(L1B_Mie_Meas_Screening_Type), intent(in)  :: Mie_Meas
-    integer(i_),                       intent(out) :: error_flag 
+    integer,                           intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !------------------------------
     ! writing the Mie_Meas elements
@@ -934,12 +936,12 @@ contains
   subroutine Read_L1B_Mie_Meas_Screening(fileunit,Mie_Meas,error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code.
-    integer(i_),                       intent(in)    :: fileunit
+    integer,                           intent(in)    :: fileunit
     TYPE(L1B_Mie_Meas_Screening_Type), intent(inout) :: Mie_Meas
-    integer(i_),                       intent(out)   :: error_flag
+    integer,                           intent(out)   :: error_flag
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !-----------------------------------
     ! Reading the Mie_Meas elements
@@ -984,10 +986,10 @@ contains
     !  #[
     TYPE(L1B_Rayl_Meas_Screening_Type), intent(out) :: Rayl_Meas ! output
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag     ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -1026,7 +1028,7 @@ contains
     !  #[
     TYPE(L1B_Rayl_Meas_Screening_Type), intent(in) :: Rayl_Meas
 
-    integer(i_) :: r,s
+    integer :: r,s
 
     print *,"   ...%Meas_QC       = ",Rayl_Meas%Meas_QC
     print *,"   ...%Meas_QC_Flags = ",Rayl_Meas%Meas_QC_Flags
@@ -1050,13 +1052,13 @@ contains
                                             PrintAll,error_flag)
     !  #[
     TYPE(L1B_Rayl_Meas_Screening_Type), intent(in)  :: Rayl_Meas  ! input
-    integer(i_),                        intent(in)  :: fileunit   ! input
+    integer,                            intent(in)  :: fileunit   ! input
     character(len=*),                   intent(in)  :: prefix     ! input
     logical,                            intent(in)  :: PrintAll   ! input
-    integer(i_),                        intent(out) :: error_flag ! output
+    integer,                            intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_) :: r,s,step
+    integer                           :: r,s,step
     character(len=maxlen_IntAuc)      :: str_IntAuc
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=2)                  :: str_cntr
@@ -1120,8 +1122,8 @@ contains
     c_bytesize = 2*c_bytelen_IntAuc + 1 ! spare_byte
     IF (associated(Rayl_Meas%Bin_Screening)) THEN
        c_bytesize = c_bytesize + &
-            size(Rayl_Meas%Bin_Screening)*&
-            GetByteSize_L1B_RaylMeasBin_Scr()
+            int(size(Rayl_Meas%Bin_Screening)*&
+                GetByteSize_L1B_RaylMeasBin_Scr(),IntAl)
     END IF
 
     ! typical sizes
@@ -1133,12 +1135,12 @@ contains
     !  #[
     !  Writes L1B_Rayleigh_Meas_Screening in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                        intent(in)  :: fileunit
+    integer,                            intent(in)  :: fileunit
     TYPE(L1B_Rayl_Meas_Screening_Type), intent(in)  :: Rayl_Meas
-    integer(i_),                        intent(out) :: error_flag 
+    integer,                            intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !-------------------------------
     ! writing the Rayl_Meas elements
@@ -1182,12 +1184,12 @@ contains
   subroutine Read_L1B_Rayl_Meas_Screening(fileunit,Rayl_Meas,error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code
-    integer(i_),                        intent(in)    :: fileunit
+    integer,                            intent(in)    :: fileunit
     TYPE(L1B_Rayl_Meas_Screening_Type), intent(inout) :: Rayl_Meas
-    integer(i_),                        intent(out)   :: error_flag
+    integer,                            intent(out)   :: error_flag
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !-----------------------------------
     ! Reading the Rayl_Meas elements
@@ -1248,9 +1250,9 @@ contains
                                           prefix,error_flag)
     !  #[
     TYPE(L1B_MRC_Screening_Type), intent(in)  :: MRC_Screening ! input
-    integer(i_),                  intent(in)  :: fileunit      ! input
+    integer,                      intent(in)  :: fileunit      ! input
     character(len=*),             intent(in)  :: prefix        ! input
-    integer(i_),                  intent(out) :: error_flag    ! output
+    integer,                      intent(out) :: error_flag    ! output
 
     ! local variable
     character(len=maxlen_IntAuc)      :: str_IntAuc
@@ -1290,12 +1292,12 @@ contains
     !  #[
     !  Writes L1B_MRC_Screening in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                    intent(in)  :: fileunit
+    integer,                        intent(in)  :: fileunit
     TYPE(L1B_MRC_Screening_Type),   intent(in)  :: MRC_Screening
-    integer(i_),                    intent(out) :: error_flag 
+    integer,                        intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-----------------------------------
     ! writing the MRC_Screening elements
@@ -1322,12 +1324,12 @@ contains
   subroutine Read_L1B_MRC_Screening(fileunit,MRC_Screening,error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code.
-    integer(i_),                     intent(in)  :: fileunit
+    integer,                       intent(in)  :: fileunit
     TYPE(L1B_MRC_Screening_Type),  intent(inout) :: MRC_Screening
-    integer(i_),                     intent(out) :: error_flag
+    integer,                       intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-----------------------------------
     ! Reading the MRC_Screening elements
@@ -1372,9 +1374,9 @@ contains
                                           prefix,error_flag)
     !  #[
     TYPE(L1B_RRC_Screening_Type), intent(in)  :: RRC_Screening ! input
-    integer(i_),                  intent(in)  :: fileunit      ! input
+    integer,                      intent(in)  :: fileunit      ! input
     character(len=*),             intent(in)  :: prefix        ! input
-    integer(i_),                  intent(out) :: error_flag    ! output
+    integer,                      intent(out) :: error_flag    ! output
 
     ! local variable
     character(len=maxlen_IntAuc)      :: str_IntAuc
@@ -1414,12 +1416,12 @@ contains
     !  #[
     !  Writes L1B_RRC_Screening in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                    intent(in)  :: fileunit
+    integer,                        intent(in)  :: fileunit
     TYPE(L1B_RRC_Screening_Type),   intent(in)  :: RRC_Screening
-    integer(i_),                    intent(out) :: error_flag 
+    integer,                        intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-----------------------------------
     ! writing the RRC_Screening elements
@@ -1446,12 +1448,12 @@ contains
   subroutine Read_L1B_RRC_Screening(fileunit,RRC_Screening,error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code.
-    integer(i_),                     intent(in)  :: fileunit
+    integer,                       intent(in)    :: fileunit
     TYPE(L1B_RRC_Screening_Type),  intent(inout) :: RRC_Screening
-    integer(i_),                     intent(out) :: error_flag
+    integer,                       intent(out)   :: error_flag
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-----------------------------------
     ! Reading the RRC_Screening elements
@@ -1496,9 +1498,9 @@ contains
                                           prefix,error_flag)
     !  #[
     TYPE(L1B_ZWC_Screening_Type), intent(in)  :: ZWC_Screening ! input
-    integer(i_),                  intent(in)  :: fileunit      ! input
+    integer,                      intent(in)  :: fileunit      ! input
     character(len=*),             intent(in)  :: prefix        ! input
-    integer(i_),                  intent(out) :: error_flag    ! output
+    integer,                      intent(out) :: error_flag    ! output
 
     ! local variable
     character(len=maxlen_IntAuc)      :: str_IntAuc
@@ -1538,12 +1540,12 @@ contains
     !  #[
     !  Writes L1B_ZWC_Screening in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                    intent(in)  :: fileunit
-    TYPE(L1B_ZWC_Screening_Type),   intent(in)  :: ZWC_Screening
-    integer(i_),                    intent(out) :: error_flag 
+    integer,                      intent(in)  :: fileunit
+    TYPE(L1B_ZWC_Screening_Type), intent(in)  :: ZWC_Screening
+    integer,                      intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-----------------------------------
     ! writing the ZWC_Screening elements
@@ -1570,12 +1572,12 @@ contains
   subroutine Read_L1B_ZWC_Screening(fileunit,ZWC_Screening,error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code.
-    integer(i_),                     intent(in)  :: fileunit
+    integer,                       intent(in)    :: fileunit
     TYPE(L1B_ZWC_Screening_Type),  intent(inout) :: ZWC_Screening
-    integer(i_),                     intent(out) :: error_flag
+    integer,                       intent(out)   :: error_flag
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-----------------------------------
     ! Reading the ZWC_Screening elements
@@ -1620,9 +1622,9 @@ contains
                                           prefix,error_flag)
     !  #[
     TYPE(L1B_RBC_Screening_Type), intent(in)  :: RBC_Screening ! input
-    integer(i_),                  intent(in)  :: fileunit      ! input
+    integer,                      intent(in)  :: fileunit      ! input
     character(len=*),             intent(in)  :: prefix        ! input
-    integer(i_),                  intent(out) :: error_flag    ! output
+    integer,                      intent(out) :: error_flag    ! output
 
     ! local variable
     character(len=maxlen_IntAuc)      :: str_IntAuc
@@ -1662,12 +1664,12 @@ contains
     !  #[
     !  Writes L1B_RBC_Screening in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                    intent(in)  :: fileunit
+    integer,                        intent(in)  :: fileunit
     TYPE(L1B_RBC_Screening_Type),   intent(in)  :: RBC_Screening
-    integer(i_),                    intent(out) :: error_flag 
+    integer,                        intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-----------------------------------
     ! writing the RBC_Screening elements
@@ -1694,12 +1696,12 @@ contains
   subroutine Read_L1B_RBC_Screening(fileunit,RBC_Screening,error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code.
-    integer(i_),                     intent(in)  :: fileunit
+    integer,                       intent(in)    :: fileunit
     TYPE(L1B_RBC_Screening_Type),  intent(inout) :: RBC_Screening
-    integer(i_),                     intent(out) :: error_flag
+    integer,                       intent(out)   :: error_flag
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-----------------------------------
     ! Reading the RBC_Screening elements
@@ -1731,10 +1733,10 @@ contains
     TYPE(L1B_Input_Screening_Type), intent(out) :: L1B_Input_Scr ! output
     integer(IntAs), intent(in)  :: N_Meas0        ! input
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag     ! output
 
     ! local variable
-    integer(i_) :: m, AllocStatus
+    integer :: m, AllocStatus
 
     error_flag = no_error
 
@@ -1779,7 +1781,7 @@ contains
     TYPE(L1B_Input_Screening_Type), intent(inout) :: L1B_Input_Scr
 
     ! local variable
-    integer(i_) :: m
+    integer :: m
 
     IF (associated(L1B_Input_Scr%Mie_Meas)) THEN
        DO m=1,size(L1B_Input_Scr%Mie_Meas)
@@ -1801,7 +1803,7 @@ contains
     TYPE(L1B_Input_Screening_Type), intent(in) :: L1B_Input_Scr
 
     ! local variable
-    integer(i_) :: m, s
+    integer :: m, s
 
     print *,"   L1B_Input_Scr%Obs_Screening        = ",&
          L1B_Input_Scr%Obs_Screening
@@ -1856,13 +1858,13 @@ contains
                                             prefix,PrintAll,error_flag)
     !  #[
     TYPE(L1B_Input_Screening_Type), intent(in)  :: L1B_Input_Scr ! input
-    integer(i_),                    intent(in)  :: fileunit      ! input
+    integer,                        intent(in)  :: fileunit      ! input
     character(len=*),               intent(in)  :: prefix        ! input
     logical,                        intent(in)  :: PrintAll      ! input
-    integer(i_),                    intent(out) :: error_flag    ! output
+    integer,                        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: m, s, step
+    integer :: m, s, step
     character(len=maxlen_IntAuc)      :: str_IntAuc
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=2)                  :: str_cntr
@@ -1993,14 +1995,14 @@ contains
     integer(IntAuc),                intent(in) :: N_Meas_to_write
 
     ! local variable
-    integer(i_) :: s, error_flag
+    integer :: s, error_flag
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
-    c_bytesize = 6*c_bytelen_IntAuc + &
+    c_bytesize = int(6*c_bytelen_IntAuc,IntAl) + &
                  GetByteSize_L1B_MRC_Screening() + &
                  GetByteSize_L1B_RRC_Screening() + &
                  GetByteSize_L1B_ZWC_Screening() + &
-                 GetByteSize_L1B_RBC_Screening() + 20 ! spare_bytes
+                 GetByteSize_L1B_RBC_Screening() + 20_IntAl ! spare_bytes
 
     IF (associated(L1B_Input_Scr%Mie_Meas)) THEN
        s = size(L1B_Input_Scr%Mie_Meas)
@@ -2052,14 +2054,14 @@ contains
     !  P. Poli     10-01-2006 Removed placeholders. Put actual writing in place
     !                         From L2B QC tables v0.2 03-01-2005
     
-    integer(i_),                    intent(in)  :: fileunit        ! input
+    integer,                        intent(in)  :: fileunit        ! input
     TYPE(L1B_Input_Screening_Type), intent(in)  :: L1B_Input_Scr   ! input
     integer(IntAuc),                intent(in)  :: N_Meas_to_write ! input
-    integer(i_),                    intent(out) :: error_flag      ! output
+    integer,                        intent(out) :: error_flag      ! output
 
     ! local variables
-    integer(i_) :: nr_spare_bytes
-    integer(i_) :: i,s
+    integer :: nr_spare_bytes
+    integer :: i,s
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     !-----------------------------------
@@ -2180,12 +2182,12 @@ contains
              L1B_Input_Scr, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code
-    integer(i_),                    intent(in)   :: fileunit
+    integer,                        intent(in)   :: fileunit
     TYPE(L1B_Input_Screening_Type), intent(inout):: L1B_Input_Scr
-    integer(i_),                    intent(out)  :: error_flag
+    integer,                        intent(out)  :: error_flag
 
     ! local variable
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
 
     !-----------------------------------
     ! reading the L1B_Input_Scr elements
@@ -2303,9 +2305,9 @@ contains
                                              prefix,error_flag)
     !  #[
     TYPE(L2B_AMD_Collocations_Type), intent(in)  :: L2B_AMD_Collocations
-    integer(i_),                     intent(in)  :: fileunit   ! input
+    integer,                         intent(in)  :: fileunit   ! input
     character(len=*),                intent(in)  :: prefix     ! input
-    integer(i_),                     intent(out) :: error_flag ! output
+    integer,                         intent(out) :: error_flag ! output
 
     ! local variables
     character(len=maxlen_IntAuc)      :: str_IntAuc
@@ -2357,12 +2359,12 @@ contains
     !  #[
     !  Writes L2B_AMD_Collocations in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                     intent(in)  :: fileunit
+    integer,                         intent(in)  :: fileunit
     TYPE(L2B_AMD_Collocations_Type), intent(in)  :: L2B_AMD_Collocations
-    integer(i_),                     intent(out) :: error_flag 
+    integer,                         intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !------------------------------------------
     ! writing the L2B_AMD_Collocations elements
@@ -2394,12 +2396,12 @@ contains
        L2B_AMD_Collocations,error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),                     intent(in)    :: fileunit
+    integer,                         intent(in)    :: fileunit
     TYPE(L2B_AMD_Collocations_Type), intent(inout) :: L2B_AMD_Collocations
-    integer(i_),                     intent(out)   :: error_flag 
+    integer,                         intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !------------------------------------------
     ! reading the L2B_AMD_Collocations elements
@@ -2432,10 +2434,10 @@ contains
     !  #[
     TYPE(L2B_AMD_Screening_Type), intent(out) :: L2B_AMD_Screening
     integer(IntAs), intent(in)  :: N_Meas0        ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: m, AllocStatus
+    integer :: m, AllocStatus
 
     error_flag = no_error
 
@@ -2477,7 +2479,7 @@ contains
     TYPE(L2B_AMD_Screening_Type), intent(in) :: L2B_AMD_Screening
 
     ! local variable
-    integer(i_) :: m, s
+    integer :: m, s
 
     print *,"   ...%L2B_AMD_Screening_QC       = ",&
          L2B_AMD_Screening%L2B_AMD_Screening_QC
@@ -2508,13 +2510,13 @@ contains
                                           prefix,PrintAll,error_flag)
     !  #[
     TYPE(L2B_AMD_Screening_Type), intent(in)  :: L2B_AMD_Screening
-    integer(i_),                  intent(in)  :: fileunit   ! input
+    integer,                      intent(in)  :: fileunit   ! input
     character(len=*),             intent(in)  :: prefix     ! input
     logical,                      intent(in)  :: PrintAll   ! input
-    integer(i_),                  intent(out) :: error_flag ! output
+    integer,                      intent(out) :: error_flag ! output
 
     ! local variable
-    integer(i_) :: m, s, step
+    integer :: m, s, step
     character(len=maxlen_IntAuc)      :: str_IntAuc
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
     character(len=2)                  :: str_cntr
@@ -2581,7 +2583,7 @@ contains
     integer(IntAuc),              intent(in) :: N_Meas_to_write
 
     ! local variables
-    integer(i_) :: s, error_flag
+    integer :: s, error_flag
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     c_bytesize = 2*c_bytelen_IntAuc + 20 ! spare_bytes
@@ -2610,18 +2612,19 @@ contains
   subroutine Write_L2B_AMD_Screening(fileunit, &
              L2B_AMD_Screening, N_Meas_to_write, error_flag)
     !  #[
+
     !  Writes the L2B_AMD_Screening in binary format
     !  J. de Kloe  03-01-2006 Original Code
     !  P. Poli     10-01-2006 Removed placeholders. Put actual writing in place
     !                         From L2B QC tables v0.2 03-01-2005
     
-    integer(i_),                  intent(in)  :: fileunit          ! input
+    integer,                      intent(in)  :: fileunit          ! input
     TYPE(L2B_AMD_Screening_Type), intent(in)  :: L2B_AMD_Screening ! input
     integer(IntAuc),              intent(in)  :: N_Meas_to_write   ! input
-    integer(i_),                  intent(out) :: error_flag        ! output
+    integer,                      intent(out) :: error_flag        ! output
 
     ! local variables
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     !---------------------------------------
@@ -2679,16 +2682,17 @@ contains
     return
 
   end subroutine Write_L2B_AMD_Screening
+
     !  #]
   subroutine Read_L2B_AMD_Screening(fileunit, L2B_AMD_Screening, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code
-    integer(i_),                  intent(in)    :: fileunit
+    integer,                      intent(in)    :: fileunit
     TYPE(L2B_AMD_Screening_Type), intent(inout) :: L2B_AMD_Screening
-    integer(i_),                  intent(out)   :: error_flag
+    integer,                      intent(out)   :: error_flag
 
     ! local variable
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
 
     !---------------------------------------
     ! reading the L2B_AMD_Screening elements
@@ -2761,9 +2765,9 @@ contains
                                             fileunit,prefix,error_flag)
     !  #[
     TYPE(L2B_Mie_Bin_Classific_Type), intent(in)  :: L2B_Mie_Bin_Classific
-    integer(i_),                      intent(in)  :: fileunit   ! input
+    integer,                          intent(in)  :: fileunit   ! input
     character(len=*),                 intent(in)  :: prefix     ! input
-    integer(i_),                      intent(out) :: error_flag ! output
+    integer,                          intent(out) :: error_flag ! output
 
     ! local variables
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
@@ -2817,12 +2821,12 @@ contains
     !  Writes L2B_Mie_Meas_Bin_Classification or
     !         L2B_Mie_Obs_Bin_Classification in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                      intent(in)  :: fileunit
+    integer,                          intent(in)  :: fileunit
     TYPE(L2B_Mie_Bin_Classific_Type), intent(in)  :: L2B_Mie_Bin_Classific
-    integer(i_),                      intent(out) :: error_flag 
+    integer,                          intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-------------------------------------------
     ! writing the L2B_Mie_Bin_Classific elements
@@ -2858,12 +2862,12 @@ contains
              L2B_Mie_Bin_Classific, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),                      intent(in)    :: fileunit
+    integer,                          intent(in)    :: fileunit
     TYPE(L2B_Mie_Bin_Classific_Type), intent(inout) :: L2B_Mie_Bin_Classific
-    integer(i_),                      intent(out)   :: error_flag 
+    integer,                          intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-------------------------------------------
     ! reading the L2B_Mie_Bin_Classific elements
@@ -2901,10 +2905,10 @@ contains
     !  #[
     TYPE(L2B_Mie_Meas_Classific_Type), intent(out) :: L2B_Mie_Meas_Classific
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -2942,7 +2946,7 @@ contains
     !  #[
     TYPE(L2B_Mie_Meas_Classific_Type), intent(in) :: L2B_Mie_Meas_Classific
 
-    integer(i_) :: r,s
+    integer :: r,s
 
     IF (associated(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)) THEN
        ! get the size of the array
@@ -2967,13 +2971,13 @@ contains
                                         fileunit,prefix,PrintAll,error_flag)
     !  #[
     TYPE(L2B_Mie_Meas_Classific_Type), intent(in)  :: L2B_Mie_Meas_Classific
-    integer(i_),                       intent(in)  :: fileunit   ! input
+    integer,                           intent(in)  :: fileunit   ! input
     character(len=*),                  intent(in)  :: prefix     ! input
     logical,                           intent(in)  :: PrintAll   ! input
-    integer(i_),                       intent(out) :: error_flag ! output
+    integer,                           intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)      :: r,s,step
+    integer          :: r,s,step
     character(len=2) :: str_cntr
 
     IF (associated(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)) THEN
@@ -3021,8 +3025,8 @@ contains
     c_bytesize = 1 ! spare_byte
     IF (associated(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)) THEN
        c_bytesize = c_bytesize + &
-            size(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)*&
-            GetByteSize_L2B_Mie_Bin_Class()
+            int(size(L2B_Mie_Meas_Classific%L2B_Mie_Meas_Bin_Classific)*&
+                GetByteSize_L2B_Mie_Bin_Class(),IntAl)
     END IF
 
     ! typical sizes
@@ -3035,12 +3039,12 @@ contains
     !  #[
     !  Writes L2B_Mie_Meas_Classification in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                       intent(in)  :: fileunit
+    integer,                           intent(in)  :: fileunit
     TYPE(L2B_Mie_Meas_Classific_Type), intent(in)  :: L2B_Mie_Meas_Classific
-    integer(i_),                       intent(out) :: error_flag 
+    integer,                           intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! writing the L2B_Mie_Meas_Classific elements
@@ -3072,12 +3076,12 @@ contains
              L2B_Mie_Meas_Classific, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),                       intent(in)    :: fileunit
+    integer,                           intent(in)    :: fileunit
     TYPE(L2B_Mie_Meas_Classific_Type), intent(inout) :: L2B_Mie_Meas_Classific
-    integer(i_),                       intent(out)   :: error_flag 
+    integer,                           intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! reading the L2B_Mie_Meas_Classific elements
@@ -3111,10 +3115,10 @@ contains
     !  #[
     TYPE(L2B_Mie_Obs_Classific_Type), intent(out) :: L2B_Mie_Obs_Classific
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -3154,7 +3158,7 @@ contains
     !  #[
     TYPE(L2B_Mie_Obs_Classific_Type), intent(in) :: L2B_Mie_Obs_Classific
 
-    integer(i_) :: r,s
+    integer :: r,s
 
     print *,"       ...%flag       = ",L2B_Mie_Obs_Classific%flag
     IF (associated(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)) THEN
@@ -3180,13 +3184,13 @@ contains
                                             prefix,PrintAll,error_flag)
     !  #[
     TYPE(L2B_Mie_Obs_Classific_Type), intent(in)  :: L2B_Mie_Obs_Classific
-    integer(i_),                      intent(in)  :: fileunit   ! input
+    integer,                          intent(in)  :: fileunit   ! input
     character(len=*),                 intent(in)  :: prefix     ! input
     logical,                          intent(in)  :: PrintAll   ! input
-    integer(i_),                      intent(out) :: error_flag ! output
+    integer,                          intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)                  :: r,s,step
+    integer                      :: r,s,step
     character(len=2)             :: str_cntr
     character(len=maxlen_IntAuc) :: str_IntAuc
 
@@ -3239,8 +3243,8 @@ contains
     c_bytesize = c_bytelen_IntAuc + 1 ! spare_byte
     IF (associated(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)) THEN
        c_bytesize = c_bytesize + &
-            size(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)*&
-            GetByteSize_L2B_Mie_Bin_Class()
+            int(size(L2B_Mie_Obs_Classific%L2B_Mie_Obs_Bin_Classific)*&
+                GetByteSize_L2B_Mie_Bin_Class(),IntAl)
     END IF
 
     ! typical sizes
@@ -3253,12 +3257,12 @@ contains
     !  #[
     !  Writes L2B_Mie_Obs_Classification in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                      intent(in)  :: fileunit
+    integer,                          intent(in)  :: fileunit
     TYPE(L2B_Mie_Obs_Classific_Type), intent(in)  :: L2B_Mie_Obs_Classific
-    integer(i_),                      intent(out) :: error_flag 
+    integer,                          intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! writing the L2B_Mie_Obs_Classific elements
@@ -3294,12 +3298,12 @@ contains
              L2B_Mie_Obs_Classific, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),                      intent(in)    :: fileunit
+    integer,                          intent(in)    :: fileunit
     TYPE(L2B_Mie_Obs_Classific_Type), intent(inout) :: L2B_Mie_Obs_Classific
-    integer(i_),                      intent(out)   :: error_flag 
+    integer,                          intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! reading the L2B_Mie_Obs_Classific elements
@@ -3339,10 +3343,10 @@ contains
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
     integer(IntAs), intent(in)  :: N_Meas0        ! input
     integer(IntAs), intent(in)  :: N_Obs_Mie_Max0     ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: m,o, AllocStatus
+    integer :: m,o, AllocStatus
 
     error_flag = no_error
 
@@ -3393,7 +3397,7 @@ contains
     TYPE(Mie_Classification_QC_Type), intent(out) :: Mie_Classification_QC
     
     ! local variables
-    integer(i_) :: m, o
+    integer :: m, o
 
     IF (associated(Mie_Classification_QC%L2B_Mie_Meas_Classific)) THEN
        DO m=1,size(Mie_Classification_QC%L2B_Mie_Meas_Classific)
@@ -3417,7 +3421,7 @@ contains
     !  #[
     TYPE(Mie_Classification_QC_Type), intent(in) :: Mie_Classification_QC
 
-    integer(i_) :: m,s
+    integer :: m,s
 
     print *,"Mie_Classification_QC%L2B_Mie_Meas_Classific%..."
     IF (associated(Mie_Classification_QC%L2B_Mie_Meas_Classific)) THEN
@@ -3461,13 +3465,13 @@ contains
                                          prefix,PrintAll,error_flag)
     !  #[
     TYPE(Mie_Classification_QC_Type), intent(in)  :: Mie_Classification_QC
-    integer(i_),                      intent(in)  :: fileunit   ! input
+    integer,                          intent(in)  :: fileunit   ! input
     character(len=*),                 intent(in)  :: prefix     ! input
     logical,                          intent(in)  :: PrintAll   ! input
-    integer(i_),                      intent(out) :: error_flag ! output
+    integer,                          intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)      :: m,s,step
+    integer          :: m,s,step
     character(len=2) :: str_cntr
 
     IF (associated(Mie_Classification_QC%L2B_Mie_Meas_Classific)) THEN
@@ -3536,7 +3540,7 @@ contains
     integer(IntAuc),                  intent(in) :: N_Obs_Mie_to_write
 
     ! local variable
-    integer(i_) :: s, error_flag
+    integer :: s, error_flag
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     c_bytesize = 20 ! spare_bytes
@@ -3591,16 +3595,16 @@ contains
     !  P. Poli     10-01-2006 Removed placeholders. Put actual writing in place
     !                         From L2B QC tables v0.2 03-01-2005
     
-    integer(i_),       intent(in) :: fileunit              ! input
+    integer,           intent(in) :: fileunit              ! input
     TYPE(Mie_Classification_QC_Type),&
                        intent(in) :: Mie_Classification_QC ! input
     integer(IntAuc),   intent(in) :: N_Meas_to_write       ! input
-!    integer(i_),       intent(in) :: M_Mie0 ! renamed to:
+!    integer,           intent(in) :: M_Mie0 ! renamed to:
     integer(IntAuc),   intent(in) :: N_Obs_Mie_to_write    ! input
-    integer(i_),       intent(out):: error_flag            ! output
+    integer,           intent(out):: error_flag            ! output
 
     ! local variable
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     !----------------------------------------
@@ -3684,13 +3688,13 @@ contains
              Mie_Classification_QC, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code
-    integer(i_),    intent(in)    :: fileunit              ! input
+    integer,        intent(in)    :: fileunit              ! input
     TYPE(Mie_Classification_QC_Type),&
                     intent(inout) :: Mie_Classification_QC ! input
-    integer(i_),    intent(out)   :: error_flag            ! output
+    integer,        intent(out)   :: error_flag            ! output
 
     ! local variable
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
 
     !----------------------------------------
     ! writing the Mie_Classification elements
@@ -3773,9 +3777,9 @@ contains
                                              fileunit,prefix,error_flag)
     !  #[
     TYPE(L2B_Rayl_Bin_Classific_Type), intent(in)  :: L2B_Rayl_Bin_Classific
-    integer(i_),                       intent(in)  :: fileunit   ! input
+    integer,                           intent(in)  :: fileunit   ! input
     character(len=*),                  intent(in)  :: prefix     ! input
-    integer(i_),                       intent(out) :: error_flag ! output
+    integer,                           intent(out) :: error_flag ! output
 
     ! local variables
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
@@ -3829,12 +3833,12 @@ contains
     !  #[
     !  Writes L2B_Rayl_Obs_Bin_Classification in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                       intent(in)  :: fileunit
+    integer,                           intent(in)  :: fileunit
     TYPE(L2B_Rayl_Bin_Classific_Type), intent(in)  :: L2B_Rayl_Bin_Classific
-    integer(i_),                       intent(out) :: error_flag 
+    integer,                           intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-------------------------------------------
     ! writing the L2B_Rayl_Bin_Classific elements
@@ -3870,12 +3874,12 @@ contains
              L2B_Rayl_Bin_Classific, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),                       intent(in)    :: fileunit
+    integer,                           intent(in)    :: fileunit
     TYPE(L2B_Rayl_Bin_Classific_Type), intent(inout) :: L2B_Rayl_Bin_Classific
-    integer(i_),                       intent(out)   :: error_flag 
+    integer,                           intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !-------------------------------------------
     ! reading the L2B_Rayl_Bin_Classific elements
@@ -3913,10 +3917,10 @@ contains
     !  #[
     TYPE(L2B_Rayl_Meas_Classific_Type), intent(out) :: L2B_Rayl_Meas_Classific
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag     ! output
+    integer,        intent(out) :: error_flag     ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -3954,7 +3958,7 @@ contains
     !  #[
     TYPE(L2B_Rayl_Meas_Classific_Type), intent(in) :: L2B_Rayl_Meas_Classific
 
-    integer(i_) :: r,s
+    integer :: r,s
 
     IF (associated(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)) THEN
        ! get the size of the array
@@ -3979,13 +3983,13 @@ contains
                                          fileunit,prefix,PrintAll,error_flag)
     !  #[
     TYPE(L2B_Rayl_Meas_Classific_Type), intent(in)  :: L2B_Rayl_Meas_Classific
-    integer(i_),                        intent(in)  :: fileunit   ! input
+    integer,                            intent(in)  :: fileunit   ! input
     character(len=*),                   intent(in)  :: prefix     ! input
     logical,                            intent(in)  :: PrintAll   ! input
-    integer(i_),                        intent(out) :: error_flag ! output
+    integer,                            intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)      :: r,s,step
+    integer          :: r,s,step
     character(len=2) :: str_cntr
 
     IF (associated(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)) THEN
@@ -4033,8 +4037,8 @@ contains
     c_bytesize = 1 ! spare_byte
     IF (associated(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)) THEN
        c_bytesize = c_bytesize + &
-            size(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)*&
-            GetByteSize_L2B_Rayl_Bin_Class()
+            int(size(L2B_Rayl_Meas_Classific%L2B_Rayl_Meas_Bin_Classific)*&
+                GetByteSize_L2B_Rayl_Bin_Class(),IntAl)
     END IF
 
     ! typical sizes
@@ -4047,12 +4051,12 @@ contains
     !  #[
     !  Writes L2B_Rayl_Meas_Classification in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                        intent(in)  :: fileunit
+    integer,                            intent(in)  :: fileunit
     TYPE(L2B_Rayl_Meas_Classific_Type), intent(in)  :: L2B_Rayl_Meas_Classific
-    integer(i_),                        intent(out) :: error_flag 
+    integer,                            intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! writing the L2B_Rayl_Meas_Classific elements
@@ -4084,12 +4088,12 @@ contains
              L2B_Rayl_Meas_Classific, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),                       intent(in)    :: fileunit
+    integer,                           intent(in)    :: fileunit
     TYPE(L2B_Rayl_Meas_Classific_Type),intent(inout) :: L2B_Rayl_Meas_Classific
-    integer(i_),                       intent(out)   :: error_flag 
+    integer,                           intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! reading the L2B_Rayl_Meas_Classific elements
@@ -4123,10 +4127,10 @@ contains
     !  #[
     TYPE(L2B_Rayl_Obs_Classific_Type), intent(out) :: L2B_Rayl_Obs_Classific
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -4166,7 +4170,7 @@ contains
     !  #[
     TYPE(L2B_Rayl_Obs_Classific_Type), intent(in) :: L2B_Rayl_Obs_Classific
 
-    integer(i_) :: r,s
+    integer :: r,s
 
     print *,"       ...%flag       = ",L2B_Rayl_Obs_Classific%flag
     IF (associated(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)) THEN
@@ -4192,13 +4196,13 @@ contains
                                        fileunit,prefix,PrintAll,error_flag)
     !  #[
     TYPE(L2B_Rayl_Obs_Classific_Type), intent(in) :: L2B_Rayl_Obs_Classific
-    integer(i_),                      intent(in)  :: fileunit   ! input
+    integer,                          intent(in)  :: fileunit   ! input
     character(len=*),                 intent(in)  :: prefix     ! input
     logical,                          intent(in)  :: PrintAll   ! input
-    integer(i_),                      intent(out) :: error_flag ! output
+    integer,                          intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)      :: r,s,step
+    integer          :: r,s,step
     character(len=2) :: str_cntr
     character(len=maxlen_IntAuc) :: str_IntAuc
 
@@ -4251,8 +4255,8 @@ contains
     c_bytesize = c_bytelen_IntAuc + 1 ! spare_byte
     IF (associated(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)) THEN
        c_bytesize = c_bytesize + &
-            size(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)*&
-            GetByteSize_L2B_Rayl_Bin_Class()
+            int(size(L2B_Rayl_Obs_Classific%L2B_Rayl_Obs_Bin_Classific)*&
+                GetByteSize_L2B_Rayl_Bin_Class(),IntAl)
     END IF
 
     ! typical sizes
@@ -4265,12 +4269,12 @@ contains
     !  #[
     !  Writes L2B_Rayl_Obs_Classification in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                       intent(in)  :: fileunit
+    integer,                           intent(in)  :: fileunit
     TYPE(L2B_Rayl_Obs_Classific_Type), intent(in)  :: L2B_Rayl_Obs_Classific
-    integer(i_),                       intent(out) :: error_flag 
+    integer,                           intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     error_flag = no_error
 
@@ -4308,12 +4312,12 @@ contains
              L2B_Rayl_Obs_Classific, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),                       intent(in)    :: fileunit
+    integer,                           intent(in)    :: fileunit
     TYPE(L2B_Rayl_Obs_Classific_Type), intent(inout) :: L2B_Rayl_Obs_Classific
-    integer(i_),                       intent(out)   :: error_flag 
+    integer,                           intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! reading the L2B_Rayl_Obs_Classific elements
@@ -4353,10 +4357,10 @@ contains
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
     integer(IntAs), intent(in)  :: N_Meas0        ! input
     integer(IntAs), intent(in)  :: N_Obs_Rayleigh_Max0     ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: m,o, AllocStatus
+    integer :: m,o, AllocStatus
 
     error_flag = no_error
 
@@ -4407,7 +4411,7 @@ contains
     TYPE(Rayl_Classification_QC_Type), intent(out) :: Rayl_Classification_QC
     
     ! local variables
-    integer(i_) :: m, o
+    integer :: m, o
 
     IF (associated(Rayl_Classification_QC%L2B_Rayl_Meas_Classific)) THEN
        DO m=1,size(Rayl_Classification_QC%L2B_Rayl_Meas_Classific)
@@ -4431,7 +4435,7 @@ contains
     !  #[
     TYPE(Rayl_Classification_QC_Type), intent(in) :: Rayl_Classification_QC
 
-    integer(i_) :: m,s
+    integer :: m,s
 
     print *,"Rayl_Classification_QC%L2B_MRayl_eas_Classific%..."
     IF (associated(Rayl_Classification_QC%L2B_Rayl_Meas_Classific)) THEN
@@ -4475,14 +4479,14 @@ contains
                                           prefix,PrintAll,error_flag)
     !  #[
     TYPE(Rayl_Classification_QC_Type), intent(in)  :: Rayl_Classification_QC
-    integer(i_),                       intent(in)  :: fileunit   ! input
+    integer,                           intent(in)  :: fileunit   ! input
     character(len=*),                  intent(in)  :: prefix     ! input
     logical,                           intent(in)  :: PrintAll   ! input
-    integer(i_),                       intent(out) :: error_flag ! output
+    integer,                           intent(out) :: error_flag ! output
 
 
     ! local variables
-    integer(i_)      :: m,s,step
+    integer          :: m,s,step
     character(len=2) :: str_cntr
 
     IF (associated(Rayl_Classification_QC%L2B_Rayl_Meas_Classific)) THEN
@@ -4551,7 +4555,7 @@ contains
     integer(IntAuc),                   intent(in) :: N_Obs_Rayleigh_to_write
 
     ! local variables
-    integer(i_) :: s, error_flag
+    integer :: s, error_flag
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     c_bytesize = 20 ! spare_bytes
@@ -4606,15 +4610,15 @@ contains
     !  P. Poli     10-01-2006 Removed placeholders. Put actual writing in place
     !                         From L2B QC tables v0.2 03-01-2005
     
-    integer(i_),           intent(in) :: fileunit                 ! input
+    integer,               intent(in) :: fileunit                 ! input
     TYPE(Rayl_Classification_QC_Type),&
                            intent(in)  :: Rayl_Classification_QC  ! input
     integer(IntAuc),       intent(in)  :: N_Meas_to_write         ! input
     integer(IntAuc),       intent(in)  :: N_Obs_Rayleigh_to_write ! input
-    integer(i_),           intent(out):: error_flag               ! output
+    integer,               intent(out):: error_flag               ! output
 
     ! local variable
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     !---------------------------------------------
@@ -4696,13 +4700,13 @@ contains
              Rayl_Classification_QC, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code
-    integer(i_),       intent(in)    :: fileunit               ! input
+    integer,           intent(in)    :: fileunit               ! input
     TYPE(Rayl_Classification_QC_Type),&
                        intent(inout) :: Rayl_Classification_QC ! input
-    integer(i_),       intent(out)   :: error_flag             ! output
+    integer,           intent(out)   :: error_flag             ! output
 
     ! local variable
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
 
     !---------------------------------------------
     ! reading the Rayleigh_Classification elements
@@ -4806,9 +4810,9 @@ contains
                                        fileunit,prefix,error_flag)
     !  #[
     TYPE(Obs_Mie_Bin_QC_Type), intent(in)  :: Obs_Mie_Bin_QC
-    integer(i_),               intent(in)  :: fileunit   ! input
+    integer,                   intent(in)  :: fileunit   ! input
     character(len=*),          intent(in)  :: prefix     ! input
-    integer(i_),               intent(out) :: error_flag ! output
+    integer,                   intent(out) :: error_flag ! output
 
     ! local variables
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
@@ -4910,12 +4914,12 @@ contains
     !  #[
     !  Writes Obs_Mie_Bin_QC in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(Obs_Mie_Bin_QC_Type), intent(in)  :: Obs_Mie_Bin_QC
-    integer(i_),               intent(out) :: error_flag 
+    integer,                   intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !------------------------------------
     ! writing the Obs_Mie_Bin_QC elements
@@ -4983,12 +4987,12 @@ contains
              Obs_Mie_Bin_QC, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),               intent(in)    :: fileunit
+    integer,                   intent(in)    :: fileunit
     TYPE(Obs_Mie_Bin_QC_Type), intent(inout) :: Obs_Mie_Bin_QC
-    integer(i_),               intent(out)   :: error_flag 
+    integer,                   intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !------------------------------------
     ! reading the Obs_Mie_Bin_QC elements
@@ -5057,10 +5061,10 @@ contains
     !  #[
     TYPE(Obs_Mie_QC_Type), intent(out) :: Obs_Mie_QC ! output
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -5096,7 +5100,7 @@ contains
     !  #[
     TYPE(Obs_Mie_QC_Type), intent(in) :: Obs_Mie_QC
 
-    integer(i_) :: r,s
+    integer :: r,s
 
     IF (associated(Obs_Mie_QC%Obs_Mie_Bin_QC)) THEN
        ! get the size of the array
@@ -5117,13 +5121,13 @@ contains
                                    prefix,PrintAll,error_flag)
     !  #[
     TYPE(Obs_Mie_QC_Type), intent(in)  :: Obs_Mie_QC
-    integer(i_),           intent(in)  :: fileunit   ! input
+    integer,               intent(in)  :: fileunit   ! input
     character(len=*),      intent(in)  :: prefix     ! input
     logical,               intent(in)  :: PrintAll   ! input
-    integer(i_),           intent(out) :: error_flag ! output
+    integer,               intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)      :: r,s,step
+    integer          :: r,s,step
     character(len=2) :: str_cntr
 
     IF (associated(Obs_Mie_QC%Obs_Mie_Bin_QC)) THEN
@@ -5168,7 +5172,8 @@ contains
     c_bytesize = 1 ! spare_byte
     IF (associated(Obs_Mie_QC%Obs_Mie_Bin_QC)) THEN
        c_bytesize = c_bytesize + &
-            size(Obs_Mie_QC%Obs_Mie_Bin_QC)*GetByteSize_Obs_Mie_Bin_QC()
+            int(size(Obs_Mie_QC%Obs_Mie_Bin_QC)*&
+                GetByteSize_Obs_Mie_Bin_QC(),IntAl)
     END IF
 
     ! typical sizes
@@ -5180,12 +5185,12 @@ contains
     !  #[
     !  Writes Obs_Mie_QC in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),           intent(in)  :: fileunit
+    integer,               intent(in)  :: fileunit
     TYPE(Obs_Mie_QC_Type), intent(in)  :: Obs_Mie_QC
-    integer(i_),           intent(out) :: error_flag 
+    integer,               intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! writing the Obs_Mie_QC elements
@@ -5215,12 +5220,12 @@ contains
   subroutine Read_Obs_Mie_QC(fileunit, Obs_Mie_QC, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),           intent(in)    :: fileunit
+    integer,               intent(in)    :: fileunit
     TYPE(Obs_Mie_QC_Type), intent(inout) :: Obs_Mie_QC
-    integer(i_),           intent(out)   :: error_flag 
+    integer,               intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! writing the Obs_Mie_QC elements
@@ -5254,10 +5259,10 @@ contains
     TYPE(Mie_Processing_QC_Type), intent(out) :: Mie_Processing_QC ! output
     integer(IntAs), intent(in)  :: N_Obs_Mie_Max0     ! input
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: o, AllocStatus
+    integer :: o, AllocStatus
 
     error_flag = no_error
 
@@ -5287,7 +5292,7 @@ contains
     TYPE(Mie_Processing_QC_Type), intent(inout) :: Mie_Processing_QC
 
     ! local variable
-    integer(i_) :: O
+    integer :: O
 
     IF (associated(Mie_Processing_QC%Obs_Mie_QC)) THEN
        DO O=1,size(Mie_Processing_QC%Obs_Mie_QC)
@@ -5303,7 +5308,7 @@ contains
     TYPE(Mie_Processing_QC_Type), intent(in) :: Mie_Processing_QC
 
     ! local variable
-    integer(i_) :: o, s
+    integer :: o, s
 
     IF (associated(Mie_Processing_QC%Obs_Mie_QC)) THEN
        ! get the size of the array
@@ -5327,13 +5332,13 @@ contains
                                           prefix,PrintAll,error_flag)
     !  #[
     TYPE(Mie_Processing_QC_Type), intent(in)  :: Mie_Processing_QC
-    integer(i_),                  intent(in)  :: fileunit   ! input
+    integer,                      intent(in)  :: fileunit   ! input
     character(len=*),             intent(in)  :: prefix     ! input
     logical,                      intent(in)  :: PrintAll   ! input
-    integer(i_),                  intent(out) :: error_flag ! output
+    integer,                      intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)                  :: o, s, step
+    integer                      :: o, s, step
     character(len=2)             :: str_cntr
     character(len=maxlen_IntAuc) :: str_IntAuc
 
@@ -5389,7 +5394,7 @@ contains
     integer(IntAuc),              intent(in) :: N_Obs_Mie_to_write
 
     ! local variable
-    integer(i_) :: s, error_flag
+    integer :: s, error_flag
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     c_bytesize = 1*c_bytelen_IntAuc + 20 ! spare_bytes
@@ -5427,13 +5432,13 @@ contains
     !  P. Poli     10-01-2006 Removed placeholders. Put actual writing in place
     !                         From L2B QC tables v0.2 03-01-2005
     
-    integer(i_),                  intent(in)  :: fileunit           ! input
+    integer,                      intent(in)  :: fileunit           ! input
     TYPE(Mie_Processing_QC_Type), intent(in)  :: Mie_Processing_QC  ! input
     integer(IntAuc),              intent(in)  :: N_Obs_Mie_to_write ! input
-    integer(i_),                  intent(out) :: error_flag         ! output
+    integer,                      intent(out) :: error_flag         ! output
 
     ! local variables
-    integer(i_) :: i, s, nr_spare_bytes
+    integer :: i, s, nr_spare_bytes
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     !---------------------------------------
@@ -5491,12 +5496,12 @@ contains
              Mie_Processing_QC, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code
-    integer(i_),                  intent(in)   :: fileunit
+    integer,                      intent(in)   :: fileunit
     TYPE(Mie_Processing_QC_Type), intent(inout):: Mie_Processing_QC
-    integer(i_),                  intent(out)  :: error_flag
+    integer,                      intent(out)  :: error_flag
 
     ! local variable
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
 
     !---------------------------------------
     ! reading the Mie_Processing_QC elements
@@ -5589,9 +5594,9 @@ contains
                                             prefix,error_flag)
     !  #[
     TYPE(Obs_Rayleigh_Bin_QC_Type), intent(in)  :: Obs_Rayleigh_Bin_QC
-    integer(i_),                    intent(in)  :: fileunit   ! input
+    integer,                        intent(in)  :: fileunit   ! input
     character(len=*),               intent(in)  :: prefix     ! input
-    integer(i_),                    intent(out) :: error_flag ! output
+    integer,                        intent(out) :: error_flag ! output
 
    ! local variables
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
@@ -5692,12 +5697,12 @@ contains
     !  #[
     !  Writes Obs_Rayleigh_Bin_QC in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                    intent(in)  :: fileunit
+    integer,                        intent(in)  :: fileunit
     TYPE(Obs_Rayleigh_Bin_QC_Type), intent(in)  :: Obs_Rayleigh_Bin_QC
-    integer(i_),                    intent(out) :: error_flag 
+    integer,                        intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !------------------------------------
     ! writing the Obs_Rayleigh_Bin_QC elements
@@ -5757,12 +5762,12 @@ contains
              Obs_Rayleigh_Bin_QC, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),                    intent(in)    :: fileunit
+    integer,                        intent(in)    :: fileunit
     TYPE(Obs_Rayleigh_Bin_QC_Type), intent(inout) :: Obs_Rayleigh_Bin_QC
-    integer(i_),                    intent(out)   :: error_flag 
+    integer,                        intent(out)   :: error_flag 
 
     ! local variable
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     !------------------------------------
     ! reading the Obs_Rayleigh_Bin_QC elements
@@ -5825,10 +5830,10 @@ contains
     !  #[
     TYPE(Obs_Rayleigh_QC_Type), intent(out) :: Obs_Rayleigh_QC ! output
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -5865,7 +5870,7 @@ contains
     !  #[
     TYPE(Obs_Rayleigh_QC_Type), intent(in) :: Obs_Rayleigh_QC
 
-    integer(i_) :: r,s
+    integer :: r,s
 
     IF (associated(Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC)) THEN
        ! get the size of the array
@@ -5890,13 +5895,13 @@ contains
                                         prefix,PrintAll,error_flag)
     !  #[
     TYPE(Obs_Rayleigh_QC_Type), intent(in) :: Obs_Rayleigh_QC
-    integer(i_),           intent(in)  :: fileunit   ! input
+    integer,               intent(in)  :: fileunit   ! input
     character(len=*),      intent(in)  :: prefix     ! input
     logical,               intent(in)  :: PrintAll   ! input
-    integer(i_),           intent(out) :: error_flag ! output
+    integer,               intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)      :: r,s,step
+    integer          :: r,s,step
     character(len=2) :: str_cntr
 
     IF (associated(Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC)) THEN
@@ -5942,8 +5947,8 @@ contains
     c_bytesize = 1 ! spare_byte
     IF (associated(Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC)) THEN
        c_bytesize = c_bytesize + &
-            size(Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC)*&
-            GetByteSize_Obs_Rayleigh_Bin_QC()
+            int(size(Obs_Rayleigh_QC%Obs_Rayleigh_Bin_QC)*&
+                GetByteSize_Obs_Rayleigh_Bin_QC(),IntAl)
     END IF
 
     ! typical sizes
@@ -5955,12 +5960,12 @@ contains
     !  #[
     !  Writes Obs_Rayleigh_QC in binary format
     !  P. Poli     09-01-2006 Original Code
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     TYPE(Obs_Rayleigh_QC_Type), intent(in)  :: Obs_Rayleigh_QC
-    integer(i_),                intent(out) :: error_flag 
+    integer,                    intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: i, s, nr_spare_bytes
+    integer :: i, s, nr_spare_bytes
 
     !--------------------------------------------
     ! writing the Obs_Rayleigh_QC elements
@@ -5991,12 +5996,12 @@ contains
              Obs_Rayleigh_QC, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original Code
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     TYPE(Obs_Rayleigh_QC_Type), intent(inout) :: Obs_Rayleigh_QC
-    integer(i_),                intent(out) :: error_flag 
+    integer,                    intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: s, i, nr_spare_bytes
+    integer :: s, i, nr_spare_bytes
 
     !--------------------------------------------
     ! reading the Obs_Rayleigh_QC elements
@@ -6031,10 +6036,10 @@ contains
          intent(out) :: Rayleigh_Processing_QC         ! output
     integer(IntAs), intent(in)  :: N_Obs_Rayleigh_Max0 ! input
     integer(IntAs), intent(in)  :: N_Range_Gates0      ! input
-    integer(i_),    intent(out) :: error_flag          ! output
+    integer,        intent(out) :: error_flag          ! output
 
     ! local variable
-    integer(i_) :: o, AllocStatus
+    integer :: o, AllocStatus
 
     error_flag = no_error
 
@@ -6065,7 +6070,7 @@ contains
     TYPE(Rayleigh_Processing_QC_Type), intent(inout) :: Rayleigh_Processing_QC
 
     ! local variable
-    integer(i_) :: o
+    integer :: o
 
     IF (associated(Rayleigh_Processing_QC%Obs_Rayleigh_QC)) THEN
        DO o=1,size(Rayleigh_Processing_QC%Obs_Rayleigh_QC)
@@ -6082,7 +6087,7 @@ contains
     TYPE(Rayleigh_Processing_QC_Type), intent(in) :: Rayleigh_Processing_QC
 
     ! local variable
-    integer(i_) :: o, s
+    integer :: o, s
 
     IF (associated(Rayleigh_Processing_QC%Obs_Rayleigh_QC)) THEN
        ! get the size of the array
@@ -6109,13 +6114,13 @@ contains
                                            prefix,PrintAll,error_flag)
     !  #[
     TYPE(Rayleigh_Processing_QC_Type), intent(in)  :: Rayleigh_Processing_QC
-    integer(i_),                       intent(in)  :: fileunit   ! input
+    integer,                           intent(in)  :: fileunit   ! input
     character(len=*),                  intent(in)  :: prefix     ! input
     logical,                           intent(in)  :: PrintAll   ! input
-    integer(i_),                       intent(out) :: error_flag ! output
+    integer,                           intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)                  :: o, s, step
+    integer                      :: o, s, step
     character(len=2)             :: str_cntr
     character(len=maxlen_IntAuc) :: str_IntAuc
 
@@ -6174,7 +6179,7 @@ contains
     integer(IntAuc),                   intent(in) :: N_Obs_Rayleigh_to_write
 
     ! local variable
-    integer(i_) :: s, error_flag
+    integer :: s, error_flag
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     c_bytesize = 1*c_bytelen_IntAuc + 20 ! spare_bytes
@@ -6214,14 +6219,14 @@ contains
     !  P. Poli     10-01-2006 Removed placeholders. Put actual writing in place
     !                         From L2B QC tables v0.2 03-01-2005
     
-    integer(i_),     intent(in)  :: fileunit                ! input
+    integer,         intent(in)  :: fileunit                ! input
     TYPE(Rayleigh_Processing_QC_Type), &
                      intent(in)  :: Rayleigh_Processing_QC  ! input
     integer(IntAuc), intent(in)  :: N_Obs_Rayleigh_to_write ! input
-    integer(i_),     intent(out) :: error_flag              ! output
+    integer,         intent(out) :: error_flag              ! output
 
     ! local variable
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
     character(len=maxlen_IntAuc) :: str1_IntAuc, str2_IntAuc
 
     !---------------------------------------
@@ -6279,12 +6284,12 @@ contains
              Rayleigh_Processing_QC, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code
-    integer(i_),                      intent(in)    :: fileunit
+    integer,                          intent(in)    :: fileunit
     TYPE(Rayleigh_Processing_QC_Type),intent(inout) :: Rayleigh_Processing_QC
-    integer(i_),                      intent(out)   :: error_flag
+    integer,                          intent(out)   :: error_flag
 
     ! local variable
-    integer(i_) :: i,s,nr_spare_bytes
+    integer :: i,s,nr_spare_bytes
 
     !---------------------------------------
     ! reading the Rayleigh_Processing_QC elements
@@ -6341,7 +6346,7 @@ contains
     integer(IntAs),         intent(in)  :: N_Obs_Mie_Max0      ! input
     integer(IntAs),         intent(in)  :: N_Obs_Rayleigh_Max0 ! input
     integer(IntAs),         intent(in)  :: N_Range_Gates0      ! input
-    integer(i_),            intent(out) :: error_flag   ! output
+    integer,                intent(out) :: error_flag   ! output
 
     error_flag = no_error
 
@@ -6449,10 +6454,10 @@ contains
                                     PrintAll,error_flag)
     !  #[
     TYPE(L2B_PCD_ADS_type), pointer     :: L2B_PCD_ADS
-    integer(i_),            intent(in)  :: fileunit   ! input
+    integer,                intent(in)  :: fileunit   ! input
     character(len=*),       intent(in)  :: prefix     ! input
     logical,                intent(in)  :: PrintAll   ! input
-    integer(i_),            intent(out) :: error_flag ! output
+    integer,                intent(out) :: error_flag ! output
 
     ! local variable
     character(len=maxlen_IntAs) :: str_IntAs
@@ -6566,15 +6571,15 @@ contains
     !   P. Poli    10-01-2006   Replaced placeholders by actual writing
     !   P. Poli    30-01-2006   Added N_Meas_Actual, N_Obs_*_Actual
 
-    integer(i_),                intent(in)  :: fileunit                ! input
+    integer,                    intent(in)  :: fileunit                ! input
     TYPE(L2B_PCD_ADS_type),     pointer     :: L2B_PCD_ADS             ! input
     integer(IntAuc),            intent(in)  :: N_Meas_to_write         ! input
     integer(IntAuc),            intent(in)  :: N_Obs_Mie_to_write      ! input
     integer(IntAuc),            intent(in)  :: N_Obs_Rayleigh_to_write ! input
-    integer(i_),                intent(out) :: error_flag ! output
+    integer,                    intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     error_flag = no_error
     IF (.not. associated(L2B_PCD_ADS)) THEN
@@ -6646,12 +6651,12 @@ contains
     !  #[
     !   P. Poli    10-01-2006   Original code
     !   P. Poli    30-01-2006   Added N_Meas, N_Obs_*_Actual
-    integer(i_),            intent(in)  :: fileunit
+    integer,                intent(in)  :: fileunit
     TYPE(L2B_PCD_ADS_type), pointer     :: L2B_PCD_ADS
-    integer(i_),            intent(out) :: error_flag
+    integer,                intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_spare_bytes
+    integer :: nr_spare_bytes
 
     error_flag = no_error
     IF (.not. associated(L2B_PCD_ADS)) THEN
@@ -6744,7 +6749,7 @@ contains
     TYPE(L2B_PCD_ADS_Type), pointer       :: PCD_ADS
     integer(IntAs),         intent(in)    :: N_Obs_Mie_Actual0
     integer(IntAs),         intent(in)    :: N_Obs_Rayleigh_Actual0
-    integer(i_),            intent(out)   :: error_flag
+    integer,                intent(out)   :: error_flag
 
     error_flag = no_error
     IF (.not.(associated(PCD_ADS))) THEN

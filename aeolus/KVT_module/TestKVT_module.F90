@@ -5,6 +5,7 @@ program TestKVT_module
   !
   !     Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_
   !
   !  #]
   !  #[ Modules used
@@ -14,7 +15,6 @@ program TestKVT_module
                         read_kvt_string, read_spare_kvt_string
   ! support modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_ ! , r_, i8_
   USE LunManager, only: get_lun, free_lun
   USE ErrorHandler, only: no_error, error_reading_file,&
                           error_writing_file, error_opening_file, &
@@ -25,12 +25,8 @@ program TestKVT_module
   !  #[ Variable declarations
   implicit none
   character(len=256)        :: filename
-  integer(i_)               :: fileunit
-  integer(i_)               :: error_flag
-!  integer(i_)               :: int_val
-!  integer(i_), dimension(3) :: int_array
-!  real(r_)                  :: real_val
-!  real(r_),    dimension(3) :: real_array
+  integer                   :: fileunit
+  integer                   :: error_flag
   character(len=256)        :: expected_name
   character(len=256)        :: value
   character(len=256)        :: phys_unit

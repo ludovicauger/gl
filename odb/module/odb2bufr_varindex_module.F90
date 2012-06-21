@@ -87,13 +87,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !   scatt_body table
 !   ----------------
 
-    INTEGER(KIND=JPIM), parameter ::  scatt_bodylen=13
+    INTEGER(KIND=JPIM), parameter ::  scatt_bodylen=15
     character(len=64) , dimension(scatt_bodylen) :: scatt_bodyname
     INTEGER(KIND=JPIM)         , dimension(scatt_bodylen) :: scatt_bodyidx
     INTEGER(KIND=JPIM)                                    :: m_azimuth, m_incidence, m_Kp, m_invresid
     INTEGER(KIND=JPIM)                                    :: m_dirskill, m_mpc
     INTEGER(KIND=JPIM)                                    :: m_kp_qf, m_sigma0_qf, m_sigma0_sm, m_soilmoist_sd
     INTEGER(KIND=JPIM)                                    :: m_soilmoist_cf, m_soilmoist_pf, m_land_fraction
+    INTEGER(KIND=JPIM)                                    :: m_wetland_fraction, m_topo_complex
 
 !   scatt table
 !   -----------

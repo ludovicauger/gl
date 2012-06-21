@@ -1,8 +1,6 @@
 Subroutine rttov_calcbt_tl( &
-      & nfrequencies,    &! in
       & nchannels,       &! in
       & channels,        &! in
-      & polarisations,   &! in
       & coeffs,          &! in
       & rad,             &! in
       & rad_tl          ) 
@@ -51,6 +49,8 @@ Subroutine rttov_calcbt_tl( &
   !                      based on BRIGV of previous RTTOV versions
   ! 1.1    02/01/2003  Comments added (R Saunders)
   ! 1.2    08/01/2004  Polarisation added (S English)
+  ! 1.3    29/03/2005  Add end of header comment (J. Cameron)
+  ! 1.4    05/02/2007  Remove polarisation (R Saunders)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -60,118 +60,118 @@ Subroutine rttov_calcbt_tl( &
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
-
+  Use rttov_const, Only :     &
+        & sensor_id_po        
   Use rttov_types, only : &
         & rttov_coef     ,&
         & radiance_type 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
   !subroutine arguments:
-  Integer(Kind=jpim), Intent(in)         :: nfrequencies
   Integer(Kind=jpim), Intent(in)         :: nchannels
-  Integer(Kind=jpim), Intent(in)         :: channels(nfrequencies)
-  Integer(Kind=jpim), Intent(in)         :: polarisations(nchannels,3)
+  Integer(Kind=jpim), Intent(in)         :: channels(nchannels)
   Type(rttov_coef),    Intent(in)    :: coeffs
   Type(radiance_Type), Intent(in)    :: rad  ! rad%total rad%clear
   Type(radiance_Type), Intent(inout) :: rad_tl
     ! input  rad_tl%total  and rad_tl%clear
     ! output rad_tl%bt     and rad_tl%bt_clear
 
+!INTF
+
   !local variables:
-  Real(Kind=jprb) :: tstar
-  Real(Kind=jprb) :: tstar_tl
+  Real(Kind=jprb) :: tstar,tstar1,tstar2
+  Real(Kind=jprb) :: tstar_tl, tstar1_tl,tstar2_tl
   Real(Kind=jprb) :: radtotal, radclear
-  Real(Kind=jprb) :: coeffs_ff_bcs_chan
-  Integer(Kind=jpim) :: chan,i,npol,ipol,ipz
+  Integer(Kind=jpim) :: chan,i,pol_id
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  !-------------------------------------------------------------------------------
+  !- End of header --------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_TL',0,ZHOOK_HANDLE)
-  Do i = 1, nfrequencies
+IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_TL',0_jpim,ZHOOK_HANDLE)
+ If (coeffs % id_sensor /= sensor_id_po )Then    ! All no polarimetric sensors   
+  Do i = 1, nchannels
      chan = channels(i)
-     ipol = polarisations(i, 1)
-     npol = polarisations(i, 3)
-
-! Opt NEC
-     coeffs_ff_bcs_chan = 1.d0 / coeffs%ff_bcs(chan)
-
-
-! ipz=1
-      ! total radiance
+      ! Clear+cloudy radiance
       ! T star for direct model
-      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(ipol)
-      radtotal = rad%total(ipol)
+      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
+      radtotal = rad%total(i)
       ! TL
       tstar_tl = coeffs%planck1(chan) * tstar**2 /&
           & ( coeffs%planck2(chan) * radtotal * ( radtotal + coeffs%planck1(chan) ))&
-          & * rad_tl%total(ipol) 
-      rad_tl%bt(ipol) = tstar_tl * coeffs_ff_bcs_chan
-      !clear radiance
-      ! T star for direct model
-      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(ipol)
-      radclear = rad%clear(ipol)
-      ! TL
-      tstar_tl = coeffs%planck1(chan) * tstar**2 /&
-          & ( coeffs%planck2(chan) * radclear * ( radclear + coeffs%planck1(chan) ))&
-          & * rad_tl%clear(ipol) 
-      rad_tl%bt_clear(ipol) = tstar_tl * coeffs_ff_bcs_chan
-
-     if (npol .ge.2) then
-
-! ipz=2
-      ! total radiance
-      ! T star for direct model
-      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(ipol+1)
-      radtotal = rad%total(ipol+1)
-      ! TL
-      tstar_tl = coeffs%planck1(chan) * tstar**2 /&
-          & ( coeffs%planck2(chan) * radtotal * ( radtotal + coeffs%planck1(chan) ))&
-          & * rad_tl%total(ipol+1) 
-      rad_tl%bt(ipol+1) = tstar_tl * coeffs_ff_bcs_chan
-      !clear radiance
-      ! T star for direct model
-      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(ipol+1)
-      radclear = rad%clear(ipol+1)
-      ! TL
-      tstar_tl = coeffs%planck1(chan) * tstar**2 /&
-          & ( coeffs%planck2(chan) * radclear * ( radclear + coeffs%planck1(chan) ))&
-          & * rad_tl%clear(ipol+1) 
-      rad_tl%bt_clear(ipol+1) = tstar_tl * coeffs_ff_bcs_chan
-
-     if (npol .ge.3) then
-
-     Do ipz = 3, npol
-      ! total radiance
-      ! T star for direct model
-      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(ipol+ipz-1)
-      radtotal = rad%total(ipol+ipz-1)
-          tstar = tstar + coeffs%ff_bcs(chan) * 0.5*(rad%bt(ipol) + rad%bt(ipol+1))
-          radtotal = radtotal + 0.5*(rad%total(ipol) + rad%total(ipol+1))
-      ! TL
-      tstar_tl = coeffs%planck1(chan) * tstar**2 /&
-          & ( coeffs%planck2(chan) * radtotal * ( radtotal + coeffs%planck1(chan) ))&
-          & * rad_tl%total(ipol+ipz-1) 
-      rad_tl%bt(ipol+ipz-1) = tstar_tl * coeffs_ff_bcs_chan
+          & * rad_tl%total(i) 
+      rad_tl%bt(i) = tstar_tl / coeffs%ff_bcs(chan)
 
       !clear radiance
       ! T star for direct model
-      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(ipol+ipz-1)
-      radclear = rad%clear(ipol+ipz-1)
-         tstar = tstar + coeffs%ff_bcs(chan) * 0.5*(rad%bt_clear(ipol) + rad%bt_clear(ipol+1))
-         radclear = radclear + 0.5*(rad%clear(ipol) + rad%clear(ipol+1))
+      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
+      radclear = rad%clear(i)
       ! TL
       tstar_tl = coeffs%planck1(chan) * tstar**2 /&
           & ( coeffs%planck2(chan) * radclear * ( radclear + coeffs%planck1(chan) ))&
-          & * rad_tl%clear(ipol+ipz-1) 
-      rad_tl%bt_clear(ipol+ipz-1) = tstar_tl * coeffs_ff_bcs_chan
-     End Do
-    EndIf
-   EndIf
+          & * rad_tl%clear(i) 
+      rad_tl%bt_clear(i) = tstar_tl / coeffs%ff_bcs(chan)
   End Do
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_TL',1,ZHOOK_HANDLE)
+ Else  ! Special case for polarimetric radiometers
+! Add average of 1st two elements of Stokes vector to differences in
+! 3rd/4th before conversion to BT and subtract after conversion
+ Do i = 1, nchannels
+     chan = channels(i)
+     pol_id = coeffs % fastem_polar(chan) + 1_jpim
+
+     If (pol_id == 6_jpim)Then     ! 3rd stoke element
+       tstar1 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt(i-2) + rad%bt(i-1))
+       tstar2 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt_clear(i-2)+rad%bt_clear(i-1))
+       radtotal = rad%total(i) + 0.5*(rad%total(i-2) + rad%total(i-1))
+       radclear = rad%clear(i) + 0.5*(rad%clear(i-2) + rad%clear(i-1))
+ 
+       tstar1_tl = coeffs%planck1(chan) * tstar1**2 /&
+          & ( coeffs%planck2(chan) * radtotal * ( radtotal + coeffs%planck1(chan) ))&
+          & * rad_tl%total(i) 
+       rad_tl%bt(i) = tstar1_tl / coeffs%ff_bcs(chan)
+       tstar2_tl = coeffs%planck1(chan) * tstar2**2 /&
+          & ( coeffs%planck2(chan) * radclear * ( radclear + coeffs%planck1(chan) ))&
+          & * rad_tl%clear(i) 
+       rad_tl%bt_clear(i) = tstar2_tl / coeffs%ff_bcs(chan)
+
+     ElseIf(pol_id == 7_jpim)Then  ! 4th stoke element
+       tstar1 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt(i-3) + rad%bt(i-2))
+       tstar2 = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * 0.5_jprb*(rad%bt_clear(i-3)+rad%bt_clear(i-2))
+       radtotal = rad%total(i) + 0.5*(rad%total(i-3) + rad%total(i-2))
+       radclear = rad%clear(i) + 0.5*(rad%clear(i-3) + rad%clear(i-2))
+ 
+       tstar1_tl = coeffs%planck1(chan) * tstar1**2 /&
+          & ( coeffs%planck2(chan) * radtotal * ( radtotal + coeffs%planck1(chan) ))&
+          & * rad_tl%total(i) 
+       rad_tl%bt(i) = tstar1_tl / coeffs%ff_bcs(chan)
+       tstar2_tl = coeffs%planck1(chan) * tstar2**2 /&
+          & ( coeffs%planck2(chan) * radclear * ( radclear + coeffs%planck1(chan) ))&
+          & * rad_tl%clear(i) 
+       rad_tl%bt_clear(i) = tstar2_tl / coeffs%ff_bcs(chan)
+
+     Else                          ! 1st/2nd stoke elements
+      ! Clear+cloudy radiance
+      ! T star for direct model
+      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
+      radtotal = rad%total(i)
+      ! TL
+      tstar_tl = coeffs%planck1(chan) * tstar**2 /&
+          & ( coeffs%planck2(chan) * radtotal * ( radtotal + coeffs%planck1(chan) ))&
+          & * rad_tl%total(i) 
+      rad_tl%bt(i) = tstar_tl / coeffs%ff_bcs(chan)
+      !clear radiance
+      ! T star for direct model
+      tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
+      radclear = rad%clear(i)
+      ! TL
+      tstar_tl = coeffs%planck1(chan) * tstar**2 /&
+          & ( coeffs%planck2(chan) * radclear * ( radclear + coeffs%planck1(chan) ))&
+          & * rad_tl%clear(i) 
+      rad_tl%bt_clear(i) = tstar_tl / coeffs%ff_bcs(chan)
+     EndIf
+  End Do
+ Endif
+IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_TL',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_calcbt_tl

@@ -21,6 +21,15 @@ module WriteRBCdata
   !    07-Jun-2007 J. de Kloe  adapted to changed xml interface
   !    20-Jul-2007 J. de Kloe  added call to xml_tree_set_schema()
   !    30-Jul-2007 J. de Kloe  adapt to changed interface of Fill_FH_Items
+  !    18-Oct-2007 J. de Kloe  adapt to changed interface of Fill_MPH_Items
+  !    05-Nov-2007 J. de Kloe  added setting of the xml namespace
+  !    07-Dec-2007 J. de Kloe  adapted to changed FH/MPH interface
+  !    16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !    21-Jan-2008 J. de kloe  added workaround in call to Write_MPH_to_KVT
+  !                            to not change the fileformat for now.
+  !    21-Feb-2008 J. de Kloe  removed the workaround again since it was
+  !                            caused by a misunderstanding on L1B side
+  !    22-Feb-2008 D. Tan      Change Ref_Doc value
   !
   !  #]
   !  #[ Modules used:
@@ -30,10 +39,15 @@ module WriteRBCdata
                                GetByteSize_RBC_DataStruct_KVT, &
                                GetByteSize_RBC_DS, Write_RBC_DS
   USE FixedHeader, only: Init_FH, Copy_FH_to_xml_tree, &
-                         Fill_FH_Items, file_type_RBC
+                         Fill_FH_Items, file_type_AuxRBC, &
+                         maxlen_file_type, maxlen_file_description, &
+                         maxlen_notes, maxlen_creator, &
+                         maxlen_creator_version, maxlen_system
   USE MainProductHeader, only: Init_MPH, Copy_MPH_to_xml_tree, &
                                Write_MPH_to_KVT, Fill_MPH_items, &
-                               GetByteSize_MPH_KVT
+                               GetByteSize_MPH_KVT, &
+                               maxlen_Product, maxlen_Ref_Doc, &
+                               maxlen_Software_Ver
   USE RBC_SPH, only: Copy_RBC_SPH_to_xml_tree, Write_RBC_SPH_to_KVT, &
                      maxlen_SPH_Descriptor, maxlen_Ref_RBC_Suite, &
                      Fill_RBC_SPH_items, Init_RBC_SPH, &
@@ -46,15 +60,15 @@ module WriteRBCdata
 
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
-       xml_tree_create_header, delete_xml_tree, ee_h_name, xml_tree_set_schema
+       xml_tree_create_header, delete_xml_tree, ee_h_name, &
+       xml_tree_set_namespace, uri_ns_header
 
   USE KVT_module, only: max_str_len, Init_KVT_module
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             BigEndian, write_zero_bytes_bin_file
 
-
-  USE Numerics, only: i_, i4_, i8_, r8_ !, r_, i2_, i1_
+  USE Numerics, only: r8_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, & ! error_reading_file,&
                           error_writing_file, error_allocate
@@ -70,6 +84,8 @@ module WriteRBCdata
 !                              InitDateTime, IncrementDateTime, &
 !                              TestDateTime, &
 !                              DateTime2String, GetCurrentDateTime
+  USE AeolusConstants, only: software_version_L2BP => software_version, &
+                             iodd_version_AuxRBC, Ref_Doc_AuxRBC
 
   !  #]  
   !  #[ Parameter/Variable/Type declarations
@@ -125,6 +141,7 @@ contains
     character(len=256) :: filename_hdr
     character(len=256) :: filename_dbl
     character(len=256) :: path
+    character(len=256) :: xml_namespace_RBC
 
     ! general xml items
     TYPE(xml_node_type), pointer :: xml_tree
@@ -176,6 +193,7 @@ contains
     ! <Earth_Explorer_File><\Earth_Explorer_File>
 
     ! allocate and init the datastructure
+    nullify(xml_tree)
     call create_xml_tree(xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -183,11 +201,15 @@ contains
     call xml_tree_create_header(xml_tree, ee_h_name, error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! define which schema reference should be used
-    ! (this call must be done after the call to xml_tree_create_header()
-    !  otherwise the simple_xml version cannot retrieve the needed 
-    !  node_name of the root tag)
-    call xml_tree_set_schema(xml_tree,"AUX_RBC_HDR.xsd",error_flag)
+    !example: xmlns="http://www.esa.int/schemas/ae/AUX_RBC_L2_01.01"
+    !uri_ns_header       ! defined in xml_module
+    !file_type_AuxRBC    ! defined in FixedHeader
+    !iodd_version_AuxRBC ! defined in AeolusConstants
+    xml_namespace_RBC = trim(uri_ns_header)//trim(file_type_AuxRBC)//&
+                        "_"//trim(iodd_version_AuxRBC)
+
+    ! define which xml namespace should be used
+    call xml_tree_set_namespace(xml_tree,xml_namespace_RBC,error_flag)
     IF (error_flag .ne. no_error) return
 
     ! fill all FH items in the xml tree
@@ -240,13 +262,10 @@ contains
     character(len=256), intent(in)    :: filename_dbl
 
     ! local variables
-    integer(i_)       :: fileunit!, AllocStatus
-    !integer(i_)       :: nr_of_zero_bytes
-    ! From JdK, ReadL1Bfile_DBL:
-    ! "the g95 has a bug if this is not a 4 byte integer
-    ! so force it for now to be 4byte"
-    integer(i4_)       :: pos_start, pos_end
-    integer(i4_)       :: nbytes_written, nbytes_expected
+    integer           :: fileunit!, AllocStatus
+    !integer           :: nr_of_zero_bytes
+    integer           :: pos_start, pos_end
+    integer           :: nbytes_written, nbytes_expected
     
     error_flag = no_error
 
@@ -320,7 +339,7 @@ contains
   subroutine Fill_RBC_Headers(RBC, & ! the data struct to be filled
        file_class, &                                      ! FH inputs
        validity_start_datetime, validity_stop_datetime, & ! FH inputs
-       file_version, which_system, &                      ! FH inputs
+       file_version, system, &                            ! FH inputs
        proc_stage, proc_center, product_err, &            ! MPH inputs
        Num_P, Num_T, Num_F, Num_FP, Num_fd, Num_RR, &     ! SPH inputs
        P_min, P_max, T_min, T_max, &                      ! SPH inputs
@@ -339,8 +358,8 @@ contains
     character(len=*),   intent(in)   :: file_class
     TYPE(DateTimeType), intent(in)   :: validity_start_datetime
     TYPE(DateTimeType), intent(in)   :: validity_stop_datetime
-    integer(i_),        intent(in)   :: file_version
-    integer(i_),        intent(in)   :: which_system
+    integer,            intent(in)   :: file_version
+    character(len=*),   intent(in)   :: system
     ! inputs needed to fill the MPH
     character(len=1),   intent(in)   :: proc_stage
     character(len=*),   intent(in)   :: proc_center    
@@ -370,15 +389,22 @@ contains
     real(FAdoxy),       intent(in)  :: Average_Error_FP_Response_B
 
     ! success or fail ?
-    integer(i_),        intent(out)  :: error_flag
+    integer,            intent(out)  :: error_flag
     
     ! local variables
-    integer(i_)        :: AllocStatus
+    integer                                :: AllocStatus
     
     ! used to fill the FH (filled with constants below)
-    character(len=256) :: file_type, file_description, notes
+    character(len=maxlen_file_type)        :: file_type
+    character(len=maxlen_file_description) :: file_description
+    character(len=maxlen_notes)            :: notes
+    character(len=maxlen_creator)          :: creator
+    character(len=maxlen_creator_version)  :: creator_version
     
     ! used to fill the MPH
+    character(len=maxlen_Product)      :: product
+    character(len=maxlen_Ref_Doc)      :: ref_doc
+    character(len=maxlen_Software_Ver) :: software_version
     integer(IntAd) :: tot_size
     integer(IntAl) :: sph_size, num_DSD, num_data_sets
     
@@ -415,12 +441,14 @@ contains
     ! where the code is executed, to full them here
     file_description = "RBC look-up table file"
     notes            = "Room for some"//newline//"additional remarks"
-    file_type        = file_type_RBC
-    
+    file_type        = file_type_AuxRBC
+    creator          = "L2BP"
+    creator_version  = software_version_L2BP
+
     call Fill_FH_items(RBC%FH, &
+         file_description, notes, file_class, file_type, &
          validity_start_datetime, validity_stop_datetime, &
-         file_description, notes, file_class, file_type, file_version, &
-         which_system, error_flag)
+         file_version, system, creator, creator_version, error_flag)
     IF (error_flag .ne. no_error) return
     
     print *,'Handle_RBC_Headers: Filled FH'
@@ -436,6 +464,13 @@ contains
     call Init_MPH(RBC%MPH, error_flag)
     IF (error_flag .ne. no_error) return
     
+    product = RBC%FH%File_Name
+    !proc_stage       = defined in the calling program
+    ref_doc          = Ref_Doc_AuxRBC
+    !proc_center      = defined in the calling program
+    software_version = software_version_L2BP
+    !product_err      = defined in the calling program
+
     ! these are constants for the RBC filetype
     ! see L2B IODD V1.0, sec. 5.2
     tot_size      = GetByteSize_RBC_DataStruct_KVT(RBC) ! = 33774184
@@ -443,8 +478,11 @@ contains
     num_DSD       = 2_IntAl
     num_data_sets = 1_IntAl
     
-    call Fill_MPH_items(RBC%MPH, RBC%FH%File_Name, proc_stage, proc_center, &
-         product_err, tot_size, sph_size, num_dsd, num_data_sets, error_flag)
+    call Fill_MPH_items(RBC%MPH, product, proc_stage, ref_doc, proc_center, &
+                        software_version, product_err, tot_size, &
+                        sph_size, num_dsd, num_data_sets, &
+                        validity_start_datetime, validity_stop_datetime, &
+                        error_flag)
     IF (error_flag .ne. no_error) return
     
     print *,'Handle_RBC_Headers: Filled MPH'
@@ -495,7 +533,8 @@ contains
     DS_Name    = RBC_DS_Name_RBC_ADS ! = "Rayleigh_Brillouin_ADS      "
     ! WARNING: in the L2B datafile it is "R" but here it is "A" !
     DS_Type    = RBC_DS_Type_RBC_ADS ! "A" 
-    Ds_Offset  = GetByteSize_MPH_KVT()+GetByteSize_RBC_SPH_KVT() ! = 1865
+    Ds_Offset  = GetByteSize_MPH_KVT() + &
+                 GetByteSize_RBC_SPH_KVT() ! = 1865
     Num_Dsr    = 1_IntAl
     Dsr_Size   = GetByteSize_RBC_DS(RBC%RBC_DS) ! = 33771990
     

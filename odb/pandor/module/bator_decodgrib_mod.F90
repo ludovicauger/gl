@@ -239,11 +239,11 @@ NAMELIST / NAMMODE / NBMODE,CCNMODE,NMODEDES
 !-----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEV',0,ZHOOK_HANDLE)
-WRITE(NULOUT,*) "====>> BATOR_DECODGRIB"
+WRITE(BATOUT,*) "====>> BATOR_DECODGRIB"
 
 nbchannels=8
 iflg=32783  ! rdbflag@body  num 1 2 3 4 9
-NULNAM=14
+BATNAM=14
 
 !-----------------------------------------------------------
 
@@ -252,21 +252,21 @@ cgrid = 'SPACEMS08'   ! MSG grid (defined in &NAMGRID)
 ! Grid size
 call rgb_init(iret)
 if (iret < 0) then
-  write(NULOUT,801) iret; STOP 1
+  write(BATOUT,801) iret; STOP 1
 endif
 call rgb_getparam(cgrid,2,nbfovtot,iret)
 if (iret < 0) then
-  write(NULOUT,802) iret; STOP 1
+  write(BATOUT,802) iret; STOP 1
 endif
 call rgb_getparam(cgrid,3,nbscantot,iret)
 if (iret < 0) then
-  write(NULOUT,803) iret; STOP 1
+  write(BATOUT,803) iret; STOP 1
 endif
 
 nbfov = int(nbfovtot/NFREQ_SEV)
 nbscan = int(nbscantot/NFREQ_SEV)
 allocate (values(nbfov,nbscan,nbfic))
-write(NULOUT,101) nbfov,nbscan,NFREQ_SEV
+write(BATOUT,101) nbfov,nbscan,NFREQ_SEV
 
 !* Initialisations
 !------------------
@@ -300,29 +300,29 @@ ctparam(15) = 'LON'     ! Longitude
 ctparam(16) = 'AZISAT'  ! Azimuth
 ctparam(17) = 'ZENSAT'  ! Zenithal angle
 
-write(NULOUT,201)
-write(NULOUT,202) iret
-write(NULOUT,203) cgrid,iopzon
-write(NULOUT,204) itcorsg(1:6)
-write(NULOUT,205) cmodl,0
-write(NULOUT,206) itdatdeb(:)
+write(BATOUT,201)
+write(BATOUT,202) iret
+write(BATOUT,203) cgrid,iopzon
+write(BATOUT,204) itcorsg(1:6)
+write(BATOUT,205) cmodl,0
+write(BATOUT,206) itdatdeb(:)
 
 !* Reading of the sat number in RGB namelist
 !-------------------------------------------
-OPEN (UNIT=NULNAM,FILE='namelist_rgb',STATUS='OLD',FORM='FORMATTED',IOSTAT=ierr)
+OPEN (UNIT=BATNAM,FILE='namelist_rgb',STATUS='OLD',FORM='FORMATTED',IOSTAT=ierr)
 IF ( ierr.NE.0) THEN
-  WRITE(NULOUT,*) 'BATOR_DECODGRIB:  ERROR , namelist_rgb file can not been opened'
+  WRITE(BATOUT,*) 'BATOR_DECODGRIB:  ERROR , namelist_rgb file can not been opened'
   RETURN
 ENDIF
 NMODEDES = -1
-READ (UNIT=NULNAM,NML=NAMMODE,IOSTAT=IERR)
+READ (UNIT=BATNAM,NML=NAMMODE,IOSTAT=IERR)
 DO iloop=1,NBMODE
   IF (trim(CCNMODE(iloop))=='AMS08') isat=iloop
 ENDDO
 nsatid=NMODEDES(isat,3)
-WRITE(NULOUT,*) "  *** NSATID:",nsatid
+WRITE(BATOUT,*) "  *** NSATID:",nsatid
 WRITE(csatid,'(i2)') nsatid
-CLOSE(NULNAM)
+CLOSE(BATNAM)
 
 ! lecture des donnees sur grib
 !-------------------------------------------------------------------------
@@ -335,13 +335,13 @@ do jfic=1,nbfic
   if (allocated(ptab)) deallocate(ptab)
   allocate(ptab(nbfovtot, nbscantot, 1))
 
-  write(NULOUT,301) jfic,ctparam(jfic),ctniv(jfic),itnivau(jfic)
+  write(BATOUT,301) jfic,ctparam(jfic),ctniv(jfic),itnivau(jfic)
   call wdhdat(inbdat, cgrid, iopzon, itcorsg, cmodl, itdatdeb, itdatfin, &
   & itdtime, 0.0, ctparam(jfic), ctniv(jfic), itnivau(jfic),   &
             & ptab, nbfovtot, nbscantot, 1, iret)
 
   if (iret < 0) then
-    write(NULOUT,804) jfic; STOP 1
+    write(BATOUT,804) jfic; STOP 1
   endif
 
   do jfov=NFREQ_SEV,nbfovtot,NFREQ_SEV
@@ -352,14 +352,14 @@ do jfic=1,nbfic
 
 enddo
 
-write(NULOUT,*); write(NULOUT,401); write(NULOUT,402)
-write(NULOUT,403) values(10,10,14),values(10,10,15)
-write(NULOUT,404) values(10,10,16),values(10,10,17)
-write(NULOUT,405) values(10,10,1),values(10,10,2),values(10,10,3),values(10,10,4), &
+write(BATOUT,*); write(NULOUT,401); write(NULOUT,402)
+write(BATOUT,403) values(10,10,14),values(10,10,15)
+write(BATOUT,404) values(10,10,16),values(10,10,17)
+write(BATOUT,405) values(10,10,1),values(10,10,2),values(10,10,3),values(10,10,4), &
   &               values(10,10,5),values(10,10,6),values(10,10,7),values(10,10,8)
-write(NULOUT,406) int(values(10,10,10)),int(values(10,10,12))
-write(NULOUT,407) int(values(10,10,11)),int(values(10,10,13))
-write(NULOUT,401); write(NULOUT,*)
+write(BATOUT,406) int(values(10,10,10)),int(values(10,10,12))
+write(BATOUT,407) int(values(10,10,11)),int(values(10,10,13))
+write(BATOUT,401); write(NULOUT,*)
 
 ! ecriture pour bator
 !-------------------------------------------------------------------------
@@ -468,7 +468,7 @@ nbchannels=8
 iflg=32783  ! rdbflag@body  num 1 2 3 4 9
 
 ! Namelist parameters 
-WRITE(NULOUT,*) "NFREQ_SEV=",NFREQ_SEV,"NLON_GRIB=",NLON_GRIB,"NLAT_GRIB=",NLAT_GRIB
+WRITE(BATOUT,*) "NFREQ_SEV=",NFREQ_SEV,"NLON_GRIB=",NLON_GRIB,"NLAT_GRIB=",NLAT_GRIB
 nomfic='GRIB.sevb'
 nbfovtot=NLON_GRIB
 nbscantot=NLAT_GRIB
@@ -479,7 +479,7 @@ nbfov = int(nbfovtot/NFREQ_SEV)
 nbscan = int(nbscantot/NFREQ_SEV)
 if (allocated(values)) deallocate(values)
 allocate (values(nbfov,nbscan,nbfic))
-write(NULOUT,101) nbfov,nbscan,NFREQ_SEV
+write(BATOUT,101) nbfov,nbscan,NFREQ_SEV
 if (allocated(ptab)) deallocate(ptab)
 allocate(ptab(nbfovtot,nbscantot,nbfic))
 call decodegrib(nomfic,nbfovtot,nbscantot,ptab)
@@ -493,14 +493,14 @@ do jfic=1,nbfic
   enddo
 enddo
 
-write(NULOUT,*); write(NULOUT,401); write(NULOUT,402)
-write(NULOUT,403) values(10,10,14),values(10,10,15)
-write(NULOUT,404) values(10,10,16),values(10,10,17)
-write(NULOUT,405) values(10,10,1),values(10,10,2),values(10,10,3),values(10,10,4), &
+write(BATOUT,*); write(NULOUT,401); write(NULOUT,402)
+write(BATOUT,403) values(10,10,14),values(10,10,15)
+write(BATOUT,404) values(10,10,16),values(10,10,17)
+write(BATOUT,405) values(10,10,1),values(10,10,2),values(10,10,3),values(10,10,4), &
   &               values(10,10,5),values(10,10,6),values(10,10,7),values(10,10,8)
-write(NULOUT,406) int(values(10,10,10)),int(values(10,10,12))
-write(NULOUT,407) int(values(10,10,11)),int(values(10,10,13))
-write(NULOUT,401); write(NULOUT,*)
+write(BATOUT,406) int(values(10,10,10)),int(values(10,10,12))
+write(BATOUT,407) int(values(10,10,11)),int(values(10,10,13))
+write(BATOUT,401); write(NULOUT,*)
 
 ! ecriture pour bator
 !-------------------------------------------------------------------------

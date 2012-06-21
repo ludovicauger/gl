@@ -3,9 +3,6 @@ subroutine plotcov(js,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplotbias)
    ! Generate an autocovariance plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
 
-   ! Modifications
-   !  20080215 P. Poli       Add support for IASI
-
 use globvar
 use general
 use obsdata

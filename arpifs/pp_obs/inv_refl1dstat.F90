@@ -1,5 +1,5 @@
 SUBROUTINE INV_REFL1DSTAT(KDLEN,KDBDY,KLEN,KHORIZ,KDCOUNT,KCOUNT,KPNLV,PTF5,PQF5,&
- & ZREFL2D,PGEOPF5,PPRESF5,KDPP)
+ & PREFL2D,PGEOPF5,PPRESF5,KDPP)
 
 ! SUBROUTINE INVERSION_REFL1D contains baysian inversion of reflectivities 
 ! by using model profiles in the neighboring of the obervation
@@ -21,13 +21,13 @@ INTEGER(KIND=JPIM),INTENT(IN),DIMENSION(KLEN) :: KCOUNT
 INTEGER(KIND=JPIM),INTENT(IN),DIMENSION(KDLEN,KDBDY) :: KPNLV
 
 REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,1:NFLEVG,KHORIZ)     :: PTF5,PQF5
-REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,KDCOUNT,KDPP,KHORIZ)      :: ZREFL2D
+REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,KDCOUNT,KDPP,KHORIZ)      :: PREFL2D
 
 REAL(KIND=JPRB),              DIMENSION(KDLEN,KDCOUNT,KHORIZ)      :: ZHU
 REAL(KIND=JPRB),               DIMENSION(KDLEN,KDCOUNT) :: ZREHU, PPRESPIX
 REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,NFLEVG,KHORIZ)       :: PGEOPF5, PPRESF5
 REAL(KIND=JPRB)               :: ZHOOK_HANDLE
-REAL(KIND=JPRB)               :: XSIG, ZEXP, ZDENOM, ZZCOEF, ZZCOEFINTP
+REAL(KIND=JPRB)               :: ZXSIG, ZEXP, ZDENOM, ZZCOEF, ZZCOEFINTP
 
 INTEGER(KIND=JPIM) :: JLEN,JCOUNT,JJCOUNT,JK,JPROF,JI  
 INTEGER(KIND=JPIM) :: IBODY, IIBODY,ICOUNT
@@ -40,7 +40,7 @@ IF (LHOOK) CALL DR_HOOK('INV_REFL1DSTAT',0,ZHOOK_HANDLE)
 !*********************************************************
 
 ZREHU(:,:)=0._JPRB
-XSIG = 0.2_JPRB
+ZXSIG = 0.2_JPRB
 
 !********************************************************
 !  Inversion of reflectivities                          *
@@ -88,14 +88,14 @@ DO JLEN=1,KLEN ! loop over obs columns
                      IIBODY = MLNKH2B(JLEN)+ KPNLV(JLEN,JJCOUNT)-1
                      IF (ROBODY(IIBODY,MDBVAR)/=RMDI) THEN
                      ZEXP = ZEXP + (ROBODY(IIBODY,MDBVAR)-&
-                            & ZREFL2D(JLEN,JJCOUNT,1,JPROF))**2
+                            & PREFL2D(JLEN,JJCOUNT,1,JPROF))**2
                      ENDIF
                   ENDDO ! loop for zexp
                  IF (JPROF==25)  WRITE(NULOUT,*)"ZEXP vaut,obsvalue,refl2d",&
-                       & ZEXP,ROBODY(IBODY,MDBVAR),ZREFL2D(JLEN,JCOUNT,1,JPROF)
+                       & ZEXP,ROBODY(IBODY,MDBVAR),PREFL2D(JLEN,JCOUNT,1,JPROF)
 
                   IF (KCOUNT(JLEN)/=0) THEN
-                          ZEXP = ZEXP/XSIG**2/KCOUNT(JLEN)
+                          ZEXP = ZEXP/ZXSIG**2/KCOUNT(JLEN)
                   ENDIF
                   ZREHU(JLEN,JCOUNT)= ZREHU(JLEN,JCOUNT) + &
                   & ZHU(JLEN,JCOUNT,JPROF)*ZEXP

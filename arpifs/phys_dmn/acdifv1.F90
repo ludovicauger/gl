@@ -67,7 +67,7 @@ SUBROUTINE ACDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PXPTKEROV  : MULTIPLICATEUR "ANTI-FIBRILLATION" DE PTKEROV
 
 ! - 2D (0:KLEV) from acptke.
-!
+
 !  PTKETILD    :  value of the P-TKE estimated from the equilibrium.
 !  PKERV       :  coefficient of the auto-diffusion of P-TKE.
 !  PTAUITKE    :  dissipation term of the P-TKE equation.

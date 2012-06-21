@@ -1,5 +1,5 @@
 ! Library:phys $Id: hlvcbr.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
       subroutine hlvcbr(                           &
      &           knhor  ,   knlev  ,    kstart ,   & 
@@ -16,7 +16,7 @@
      &           pdcwdt ,   pdicedt,    pdtkedt,   &
      &           pstdif ,   pstddif,    cdoneup    )
 !     -------------------------------------------------------------
-!
+
 !     PURPOSE: (*) 
 !     --------     
 !     Routine that performs the computation of the turbulent fluxes
@@ -44,90 +44,90 @@
 !     CHANGE 5) Solving the diffusion equation has been changed.
 !     The original version did not incorporate density changes,
 !     and leaks about 5-10 % of surface fluxes
-!
+
 !  ---------------------------------------------------------------
 !  AUTHORS:
-!
+
 !  2006/06/01    Bent H. Sass 
 !  Release of recoded F90 scheme
-!
+
 !  2005/01/30    Bent H. Sass 
 !  Modest tuning of turbulence scheme for a revised STRACO scheme 
-!
+
 !  2004/11/08    SanderTijm
 !  Less stable mixing, as per Newsletter 46 "Tuning CBR"
-!
+
 !  2004/09/20    LauraRontu
 !  zmix_help capped to 5 instead of 10
-!
+
 !  2004/06/28    GerardCats
 !  Correct error in calculation of Richardson number
-!
+
 !  2004/03/29    ColinJones
 !  Revised stable mixing
-!
+
 !  2003/06/23    ColinJones
 !  Revert to version 6.1.0
-!
+
 !  2003/06/02    ColinJones
 !  increased mixing in stable conditions
-!
+
 !  2002/03/11    GLenderink
 !  Reformulation in conserved quantitities
-!
+
 !  2001/09/24    WimDeRooy
 !  Geert Lenderink's modifications
-!
+
 !  2000/11/13    KalleEerola
 !  Further removal of unnecessary printing
-!
+
 !  2000/05/22    BentHSass
 !  Introduce a semi-implicit treatment of TKE dissipation.
-!
+
 !  1999/11/15    LauraRontu
 !  Remove some printout 
-!
+
 !  1999/09/20    JoanCuxart
 !  Corrections to surface moisture and momentum fluxes
-!
+
 !  1999:         JoanCuxart 
 !  Original scheme  
-!
+
 !  ---------------------------------------------------------------------
 !  DESCRIPTION:
-!
+
 !  Main routine of the scheme. It performs the computation of
 !  the turbulent fluxes and gives the corresponding tendencies to
 !  the prognostic variables.
-!
+
 !  The present version of the scheme computes dry turbulence, though
 !  the scheme is prepared for an easy jump to a moist turbulence scheme.
-!
-!
+
+
 !  REFERENCES:
-!
+
 !  J.Cuxart, P.Bougeault and Jean-Luc Redelsperger, Jan 2000
 !  A turbulence scheme allowing for mesoscale and large-eddy simulations
 !  Quarterly Journal of the Royal Meteorological Society, pp 1
-!
+
 !  J.Calvo, J.Cuxart and P.Kallberg:
 !  Implementation of an E-L turbulence scheme in the HIRLAM model.
 !  Submitted to Monthly Weather Review.
-!
+
 !  De Rooy, 2000: Experiences with the HIRLAM including the CBR scheme.
 !  Hirlam Newsletter No. 35
-!
+
 !  Lenderink, De Rooy, 2000: A robust mixing length formulation for a
 !  TKE-l turbulence scheme. Hirlam newsletter No. 36
-!
+
 !     ----------------------------------------------------------------
 !     INTERFACE  :  subroutine 'VCBR' is called 
 !     ------------  from subroutine 'PHYS'
-!
-!
+
+
 !     EXTERNAL SUBROUTINES:  TRIDIAG
 !     ----------------------     
-!
+
 !     ==================================================================
 !     1. Declarations. 
 !     ==================================================================
@@ -492,11 +492,11 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 
 !     2.6  TKE at the ground level (similarity formula)
 !     ------------------------------------------------------
-!
+
 !       some small changes in the similarity formula
 !       3.75 --> 3.3
 !       and back to 3.75 again (27-02-2004)
-!
+
 !       tke(i,nlev+1)=F(surf fluxes)
 !       e*=Au*+Bw*, A=3.3,B=0 cas estable;
 !                   A=3.3+(-Z/L)**2/3, B=0.2 inestable
@@ -505,7 +505,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !                  Zi= height where e < 0.01
 !                  w*=w*(zi,wth_surf)
 !                  L=L(zi,u*,w*)
-!
+
 !     2.7   Use the pbl that is already available in input
 !     ----------------------------------------------------
       do i=kstart,kstop
@@ -554,7 +554,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !     ----------------------------------------------------------------
 !     Here the conservative variables for the moist non-precipitating
 !     processes are defined.
-!
+
       do ik=1,knlev
         do i=kstart,kstop
 
@@ -651,9 +651,9 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
       do i=kstart,kstop
         zgbuoy(i,1) = zgbuoy(i,2)
       enddo
-!
+
 !     Add computation Richardson number
-!
+
       do ik=1,knlev-1
         do i=kstart,kstop 
           zgri(i,ik+1) = zgbuoy(i,ik+1) / max(0.1_jprb ,            &
@@ -673,7 +673,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 
 !     3. Computation of the mixing length
 !     -----------------------------------------------------------------
-!
+
 !     Compute a simple quadratic length scale
 !     this is a preliminary code, which gives a "quadratic" lengthscale
 !     according to 1/zmixquad = 1/zmixup + 1/zmixdw
@@ -872,7 +872,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !        ------------------------------------------------
 !     5. Turbulent fluxes and values of variables at t+1
 !        ------------------------------------------------
-!
+
 !    The diffusion equation is solved implicitly in time.
 !    The solver is not yet optimal; small errors may result
 !    from the balance between explicit processes and the
@@ -1017,7 +1017,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !     -------------------------------
 !     Traditionally cloud water is not diffused in the case 
 !     of a moist CBR scheme. 
-!
+
 !     Cloud water/ice parameters
 !     ----------------
       do j=1,kcdnst
@@ -1072,11 +1072,11 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
  
 !     6. Turbulent fluxes  (half levels)
 !     ----------------------------------
-!
+
 ! Here the turbulent fluxes of heat and water are reconstructed at
 ! present for their use within the TKE equation (buoyancy term).
 ! They are consistently computed according to the values at t+1.
-!
+
 ! When the moist scheme will be installed in the reference system,
 ! in this section, the fluxes, variances and correlations of the
 ! conservatives variables will be computed for the option of the
@@ -1106,7 +1106,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 
 !     7. Evolution of TKE
 !     -------------------
-!
+
 !     Computation shear production
 
       do ik=knlev,2,-1
@@ -1126,7 +1126,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 
 !    NB: the above modifications are not
 !        tested with a prognostic surface tke
-!
+
 !    Buoyancy production
 
       do ik=knlev-1,1,-1

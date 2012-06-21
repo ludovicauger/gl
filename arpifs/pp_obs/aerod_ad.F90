@@ -1,7 +1,7 @@
 SUBROUTINE AEROD_AD(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PTF,PAEROD_HAT)  
 
 !**** *AEROD_AD* - Adjoint operator routine for aerosol optical depth observations.
-!
+
 !     A. Benedetti             ECMWF          2005/03/31
 !     Based on J.-J. Morcrette's developments for aersol optical depth forward modelling.  
 
@@ -11,14 +11,14 @@ SUBROUTINE AEROD_AD(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PTF,PAEROD_HAT)
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL AEROD_AD(KDLEN,ILEN,IMXCOUNT,IDF,ZTF5,ZTF,ZXPP)  
 !     WHERE KDLEN            = First dimension: Max number of observations, this set (INPUT)
-!	    KLEN             = Number of aerosol optcal depth observations (INPUT)
-!	    PTF5             = Temperature on full levels (INPUT)
-!	    PTF              = Temperature perturbation (INOUT)
-!	    PAEROD_HAT       = Aerosol optical depth perturbation (INOUT)  
-!
+!           KLEN             = Number of aerosol optcal depth observations (INPUT)
+!           PTF5             = Temperature on full levels (INPUT)
+!           PTF              = Temperature perturbation (INOUT)
+!           PAEROD_HAT       = Aerosol optical depth perturbation (INOUT)  
+
 !     
 !     AEROD_AD is called from HOPAD
 

@@ -1,16 +1,17 @@
 SUBROUTINE SRTM_SRTM_224GP_MCICA &
- & ( KIDIA , KFDIA  , KLON  , KLEV  , KSW , KCOLS , KCLDLY ,&
- &   PAER  , PALBD  , PALBP , PAPH  , PAP , &
- &   PTS   , PTH    , PT    ,&
- &   PQ    , PCCO2  , POZN  , PRMU0 ,&
- &   PFRCL , PTAUC  , PASYC , POMGC ,&
- &   PFSUX , PFSUC  , PFUVF , PFUVC ,PPARF, PPARCF, PSUDU &
+ & ( KIDIA, KFDIA, KLON , KLEV , KSW  , KCOLS , KCLDLY ,&
+ &   PAER , PALBD, PALBP, PAPH , PAP  , &
+ &   PTS  , PTH  , PT   ,&
+ &   PQ   , PCO2 , PCH4 , PN2O , PNO2 , POZN  , PRMU0 ,&
+ &   PFRCL, PTAUC, PASYC, POMGC,&
+ &   PFSUX, PFSUC, PFUVF, PFUVC, PPARF, PPARCF, PSUDU &
  & )  
 
 !-- interface to RRTM_SW
 !     JJMorcrette 030225
 !     JJMorcrette 20050110  McICA version
 !     JJMorcrette 20070614  bug-fix for solar duration
+!     JJMorcrette 20071015  3D fields of CO2, CH4, N2O and NO2
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,7 +47,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2(KLON,KLEV), PCH4(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PN2O(KLON,KLEV), PNO2(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POZN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMU0(KLON)
 
@@ -108,11 +110,11 @@ REAL(KIND=JPRB) :: ZAVGDRO               ! Avogadro's number (molecules/mole)
 REAL(KIND=JPRB) :: ZGRAVIT               ! Gravitational acceleration (cm/sec2)
 REAL(KIND=JPRB) :: ZAMM(KIDIA:KFDIA)
 
-REAL(KIND=JPRB) :: RAMW                  ! Molecular weight of water vapor (g/mol)
-REAL(KIND=JPRB) :: RAMCO2                ! Molecular weight of carbon dioxide (g/mol)
-REAL(KIND=JPRB) :: RAMO                  ! Molecular weight of ozone (g/mol)
-REAL(KIND=JPRB) :: RAMCH4                ! Molecular weight of methane (g/mol)
-REAL(KIND=JPRB) :: RAMN2O                ! Molecular weight of nitrous oxide (g/mol)
+REAL(KIND=JPRB) :: ZRAMW                  ! Molecular weight of water vapor (g/mol)
+REAL(KIND=JPRB) :: ZRAMCO2                ! Molecular weight of carbon dioxide (g/mol)
+REAL(KIND=JPRB) :: ZRAMO                  ! Molecular weight of ozone (g/mol)
+REAL(KIND=JPRB) :: ZRAMCH4                ! Molecular weight of methane (g/mol)
+REAL(KIND=JPRB) :: ZRAMN2O                ! Molecular weight of nitrous oxide (g/mol)
 
 ! Atomic weights for conversion from mass to volume mixing ratios; these
 !  are the same values used in ECRT to assure accurate conversion to vmr
@@ -126,17 +128,17 @@ data ZAMC11 / 137.3686_JPRB   /
 data ZAMC12 / 120.9140_JPRB   /
 data ZAVGDRO/ 6.02214E23_JPRB /
 data ZGRAVIT/ 9.80665E02_JPRB /
-data RAMW   /  0.05550_JPRB   /
-data RAMCO2 /  0.02272_JPRB   /
-data RAMO   /  0.02083_JPRB   /
-data RAMCH4 /  0.06233_JPRB    /
-data RAMN2O /  0.02272_JPRB    /
+data ZRAMW   /  0.05550_JPRB   /
+data ZRAMCO2 /  0.02272_JPRB   /
+data ZRAMO   /  0.02083_JPRB   /
+data ZRAMCH4 /  0.06233_JPRB    /
+data ZRAMN2O /  0.02272_JPRB    /
 
 
 !REAL(KIND=JPRB) :: ZCLEAR, ZCLOUD, ZTOTCC
 REAL(KIND=JPRB) :: ZEPSEC
 
-INTEGER(KIND=JPIM) :: IOVLP
+INTEGER(KIND=JPIM) :: IOVLP, IC, ICOUNT, INDEX(KIDIA:KFDIA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -153,6 +155,15 @@ ZONEMINUS=1.0_JPRB -  ZEPSEC
 ZADJI0 = RII0 / RI0
 !-- overlap: 1=max-ran, 2=maximum, 3=random   N.B.: irrelevant in McICA version
 IOVLP=3
+
+IC=0
+DO JL = KIDIA, KFDIA
+  IF (PRMU0(JL) > 0.0_JPRB) THEN
+    IC=IC+1
+    INDEX(IC)=JL
+  ENDIF
+ENDDO
+ICOUNT=IC
 
 ICLDATM  = 1
 INFLAG   = 2
@@ -185,20 +196,18 @@ PPARCF(KIDIA:KFDIA)=0._JPRB
 
 DO J1=1,35
   DO J2=1,KLEV
-    DO JL = KIDIA, KFDIA
-      IF (PRMU0(JL) > 0.0_JPRB) THEN
-        ZWKL(JL,J1,J2)=0.0_JPRB 
-      ENDIF
+    DO IC=1,ICOUNT
+      JL=INDEX(IC)
+      ZWKL(JL,J1,J2)=0.0_JPRB 
     ENDDO
   ENDDO
 ENDDO
 
-DO JL = KIDIA, KFDIA
-  IF (PRMU0(JL) > 0.0_JPRB) THEN
-    ZTBOUND(JL)=PTS(JL)
-    ZPZ(JL,0) = paph(JL,klev+1)*0.01_JPRB
-    ZTZ(JL,0) = pth (JL,klev+1)
-  ENDIF
+DO IC=1,ICOUNT
+  JL=INDEX(IC)
+  ZTBOUND(JL)=PTS(JL)
+  ZPZ(JL,0) = paph(JL,klev+1)*0.01_JPRB
+  ZTZ(JL,0) = pth (JL,klev+1)
 ENDDO
 
 !ZCLEAR=1.0_JPRB
@@ -206,29 +215,27 @@ ENDDO
 !ZTOTCC=0.0_JPRB
 
 DO JK = 1, KLEV
-  DO JL = KIDIA, KFDIA
-    IF (PRMU0(JL) > 0.0_JPRB) THEN
-      ZPAVEL(JL,JK) = pap(JL,KLEV-JK+1) *0.01_JPRB
-      ZTAVEL(JL,JK) = pt (JL,KLEV-JK+1)
-      ZPZ(JL,JK)    = paph(JL,KLEV-JK+1) *0.01_JPRB
-      ZTZ(JL,JK)    = pth (JL,KLEV-JK+1)
-      ZWKL(JL,1,JK) = pq(JL,KLEV-JK+1)  *ZAMD*RAMW
-      ZWKL(JL,2,JK) = pcco2             *ZAMD*RAMCO2
-      ZWKL(JL,3,JK) = pozn(JL,KLEV-JK+1)*ZAMD*RAMO
-      ZWKL(JL,4,JK) = rn2o              *ZAMD*RAMN2O
-      ZWKL(JL,6,JK) = rch4              *ZAMD*RAMCH4
-      ZAMM(JL) = (1-ZWKL(JL,1,JK))*ZAMD + ZWKL(JL,1,JK)*ZAMW
-      ZCOLDRY(JL,JK) = (ZPZ(JL,JK-1)-ZPZ(JL,JK))*1.E3_JPRB*ZAVGDRO/(ZGRAVIT*ZAMM(JL)*(1+ZWKL(JL,1,JK)))
-    ENDIF
+  DO IC=1,ICOUNT
+    JL=INDEX(IC)
+    ZPAVEL(JL,JK) = pap(JL,KLEV-JK+1) *0.01_JPRB
+    ZTAVEL(JL,JK) = pt (JL,KLEV-JK+1)
+    ZPZ(JL,JK)    = paph(JL,KLEV-JK+1) *0.01_JPRB
+    ZTZ(JL,JK)    = pth (JL,KLEV-JK+1)
+    ZWKL(JL,1,JK) = pq(JL,KLEV-JK+1)  *ZAMD*ZRAMW
+    ZWKL(JL,2,JK) = PCO2(JL,KLEV-JK+1)*ZAMD*ZRAMCO2
+    ZWKL(JL,3,JK) = pozn(JL,KLEV-JK+1)*ZAMD*ZRAMO
+    ZWKL(JL,4,JK) = PN2O(JL,KLEV-JK+1)*ZAMD*ZRAMN2O
+    ZWKL(JL,6,JK) = PCH4(JL,KLEV-JK+1)*ZAMD*ZRAMCH4
+    ZAMM(JL) = (1-ZWKL(JL,1,JK))*ZAMD + ZWKL(JL,1,JK)*ZAMW
+    ZCOLDRY(JL,JK) = (ZPZ(JL,JK-1)-ZPZ(JL,JK))*1.E3_JPRB*ZAVGDRO/(ZGRAVIT*ZAMM(JL)*(1+ZWKL(JL,1,JK)))
   ENDDO
 ENDDO
 
 DO IMOL=1,ITMOL
   DO JK=1,KLEV
-    DO JL = KIDIA, KFDIA
-      IF (PRMU0(JL) > 0.0_JPRB) THEN
-        ZWKL(JL,IMOL,JK)=ZCOLDRY(JL,JK)* ZWKL(JL,IMOL,JK)
-      ENDIF
+    DO IC=1,ICOUNT
+      JL=INDEX(IC)
+      ZWKL(JL,IMOL,JK)=ZCOLDRY(JL,JK)* ZWKL(JL,IMOL,JK)
     ENDDO
   ENDDO
 ENDDO
@@ -247,11 +254,10 @@ CALL SRTM_SETCOEF &
 !- call the radiation transfer routine
 
 DO JSW=1,KSW
-  DO JL = KIDIA, KFDIA
-    IF (PRMU0(JL) > 0.0_JPRB) THEN
-      ZALBD(JL,JSW)=PALBD(JL,JSW)
-      ZALBP(JL,JSW)=PALBP(JL,JSW)
-    ENDIF
+  DO IC=1,ICOUNT
+    JL=INDEX(IC)
+    ZALBD(JL,JSW)=PALBD(JL,JSW)
+    ZALBP(JL,JSW)=PALBP(JL,JSW)
   ENDDO
 ENDDO
 
@@ -260,38 +266,36 @@ ENDDO
 IF (NAER == 0) THEN
   DO JSW=1,KSW
     DO JK=1,KLEV
-      DO JL = KIDIA, KFDIA
-        IF (PRMU0(JL) > 0.0_JPRB) THEN
-          ZTAUA(JL,JK,JSW)= 0.0_JPRB
-          ZASYA(JL,JK,JSW)= 0.0_JPRB
-          ZOMGA(JL,JK,JSW)= 1.0_JPRB
-        ENDIF
+      DO IC=1,ICOUNT
+        JL=INDEX(IC)
+        ZTAUA(JL,JK,JSW)= 0.0_JPRB
+        ZASYA(JL,JK,JSW)= 0.0_JPRB
+        ZOMGA(JL,JK,JSW)= 1.0_JPRB
       ENDDO
     ENDDO
   ENDDO
 ELSE
   DO JSW=1,KSW
     DO JK=1,KLEV
-      DO JL = KIDIA, KFDIA
-        IF (PRMU0(JL) > 0.0_JPRB) THEN
-          IK=KLEV+1-JK
-          ZTAUA(JL,JK,JSW)=0.0_JPRB
-          ZASYA(JL,JK,JSW)=0.0_JPRB
-          ZOMGA(JL,JK,JSW)=0.0_JPRB
+      DO IC=1,ICOUNT
+        JL=INDEX(IC)
+        IK=KLEV+1-JK
+        ZTAUA(JL,JK,JSW)=0.0_JPRB
+        ZASYA(JL,JK,JSW)=0.0_JPRB
+        ZOMGA(JL,JK,JSW)=0.0_JPRB
 !CDIR UNROLL=6
-          DO JAE=1,6
-            ZTAUA(JL,JK,JSW)=ZTAUA(JL,JK,JSW)+RSRTAUA(JSW,JAE)*PAER(JL,JAE,IK)
-            ZOMGA(JL,JK,JSW)=ZOMGA(JL,JK,JSW)+RSRTAUA(JSW,JAE)*PAER(JL,JAE,IK) &
-             & *RSRPIZA(JSW,JAE)  
-            ZASYA(JL,JK,JSW)=ZASYA(JL,JK,JSW)+RSRTAUA(JSW,JAE)*PAER(JL,JAE,IK) &
-             & *RSRPIZA(JSW,JAE)*RSRASYA(JSW,JAE)  
-          ENDDO
-          IF (ZOMGA(JL,JK,JSW) /= 0.0_JPRB) THEN
-            ZASYA(JL,JK,JSW)=ZASYA(JL,JK,JSW)/ZOMGA(JL,JK,JSW)
-          ENDIF
-          IF (ZTAUA(JL,JK,JSW) /= 0.0_JPRB) THEN
-            ZOMGA(JL,JK,JSW)=ZOMGA(JL,JK,JSW)/ZTAUA(JL,JK,JSW)
-          ENDIF
+        DO JAE=1,6
+          ZTAUA(JL,JK,JSW)=ZTAUA(JL,JK,JSW)+RSRTAUA(JSW,JAE)*PAER(JL,JAE,IK)
+          ZOMGA(JL,JK,JSW)=ZOMGA(JL,JK,JSW)+RSRTAUA(JSW,JAE)*PAER(JL,JAE,IK) &
+           & *RSRPIZA(JSW,JAE)  
+          ZASYA(JL,JK,JSW)=ZASYA(JL,JK,JSW)+RSRTAUA(JSW,JAE)*PAER(JL,JAE,IK) &
+           & *RSRPIZA(JSW,JAE)*RSRASYA(JSW,JAE)  
+        ENDDO
+        IF (ZOMGA(JL,JK,JSW) /= 0.0_JPRB) THEN
+          ZASYA(JL,JK,JSW)=ZASYA(JL,JK,JSW)/ZOMGA(JL,JK,JSW)
+        ENDIF
+        IF (ZTAUA(JL,JK,JSW) /= 0.0_JPRB) THEN
+          ZOMGA(JL,JK,JSW)=ZOMGA(JL,JK,JSW)/ZTAUA(JL,JK,JSW)
         ENDIF
       ENDDO
     ENDDO
@@ -299,24 +303,22 @@ ELSE
 ENDIF
 
 DO JK=1,KLEV+1
-  DO JL = KIDIA, KFDIA
-    IF (PRMU0(JL) > 0.0_JPRB) THEN
-      ZBBCU(JL,JK)=0.0_JPRB
-      ZBBCD(JL,JK)=0.0_JPRB
-      ZBBFU(JL,JK)=0.0_JPRB
-      ZBBFD(JL,JK)=0.0_JPRB
-    ENDIF
+  DO IC=1,ICOUNT
+    JL=INDEX(IC)
+    ZBBCU(JL,JK)=0.0_JPRB
+    ZBBCD(JL,JK)=0.0_JPRB
+    ZBBFU(JL,JK)=0.0_JPRB
+    ZBBFD(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
 
-DO JL = KIDIA, KFDIA
-  IF (PRMU0(JL) > 0.0_JPRB) THEN
-    ZFUVF(JL)=0.0_JPRB
-    ZFUVC(JL)=0.0_JPRB
-    ZPARF(JL)=0.0_JPRB
-    ZPARCF(JL)=0.0_JPRB     
-    ZSUDU(JL)=0.0_JPRB
-  ENDIF
+DO IC=1,ICOUNT
+  JL=INDEX(IC)
+  ZFUVF(JL)=0.0_JPRB
+  ZFUVC(JL)=0.0_JPRB
+  ZPARF(JL)=0.0_JPRB
+  ZPARCF(JL)=0.0_JPRB     
+  ZSUDU(JL)=0.0_JPRB
 ENDDO
 
 CALL SRTM_SPCVRT_MCICA &
@@ -333,27 +335,25 @@ CALL SRTM_SPCVRT_MCICA &
  & ZBBFD   , ZBBFU    , ZBBCD  , ZBBCU , ZFUVF , ZFUVC, ZPARF, ZPARCF, ZSUDU )
 
 DO JK=1,KLEV+1
-  DO JL = KIDIA, KFDIA
-    IF (PRMU0(JL) > 0.0_JPRB) THEN
-      PFSUC(JL,1,JK)=ZADJI0 * ZBBCU(JL,JK)
-      PFSUC(JL,2,JK)=ZADJI0 * ZBBCD(JL,JK)
-      PFSUX(JL,1,JK)=ZADJI0 * ZBBFU(JL,JK)
-      PFSUX(JL,2,JK)=ZADJI0 * ZBBFD(JL,JK)
-    ENDIF
+  DO IC=1,ICOUNT
+    JL=INDEX(IC)
+    PFSUC(JL,1,JK)=ZADJI0 * ZBBCU(JL,JK)
+    PFSUC(JL,2,JK)=ZADJI0 * ZBBCD(JL,JK)
+    PFSUX(JL,1,JK)=ZADJI0 * ZBBFU(JL,JK)
+    PFSUX(JL,2,JK)=ZADJI0 * ZBBFD(JL,JK)
   ENDDO
 ENDDO
-DO JL = KIDIA, KFDIA
-  IF (PRMU0(JL) > 0.0_JPRB) THEN
-    PFUVF(JL) =ZADJI0 * ZFUVF(JL)
-    PFUVC(JL) =ZADJI0 * ZFUVC(JL)
-    PPARF(JL) =ZADJI0 * ZPARF(JL)
-    PPARCF(JL)=ZADJI0 * ZPARCF(JL)
-    PSUDU(JL) =ZADJI0 * ZSUDU(JL)
-  ENDIF
+DO IC=1,ICOUNT
+  JL=INDEX(IC)
+  PFUVF(JL) =ZADJI0 * ZFUVF(JL)
+  PFUVC(JL) =ZADJI0 * ZFUVC(JL)
+  PPARF(JL) =ZADJI0 * ZPARF(JL)
+  PPARCF(JL)=ZADJI0 * ZPARCF(JL)
+  PSUDU(JL) =ZADJI0 * ZSUDU(JL)
 ENDDO
 
 DO JK=1,KLEV+1
-  DO JL = KIDIA, KFDIA
+  DO JL=KIDIA,KFDIA
     IF (PRMU0(JL) <= 0.0_JPRB) THEN
       PFSUC(JL,1,JK)=0.0_JPRB
       PFSUC(JL,2,JK)=0.0_JPRB
@@ -362,7 +362,7 @@ DO JK=1,KLEV+1
     ENDIF
   ENDDO
 ENDDO
-DO JL = KIDIA, KFDIA
+DO JL=KIDIA,KFDIA
   IF (PRMU0(JL) <= 0.0_JPRB) THEN
     PFUVF(JL) =0.0_JPRB
     PFUVC(JL) =0.0_JPRB

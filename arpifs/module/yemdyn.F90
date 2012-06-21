@@ -13,7 +13,7 @@ SAVE
 ! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
 ! RDIVORE  : for diffusion of vorticity.
 ! RDIDIVE  : for diffusion of divergence.
-! RDITE	   : for diffusion of temperature.
+! RDITE    : for diffusion of temperature.
 ! RDIGFLE  : for diffusion of GFL vars.
 ! RDIPDE   : for diffusion of pressure departure (NH).
 ! RDIVDE   : for diffusion of vertical divergence (NH).

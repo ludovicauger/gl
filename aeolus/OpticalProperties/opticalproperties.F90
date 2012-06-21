@@ -46,12 +46,16 @@ module OpticalProperties
   !                          scattering ratio from data
   !   05-Oct-2006 J. de Kloe added use of the WorkingDataStructure
   !   23-Oct-2006 D. Tan     Use of WorkingDataStructure for old L2B-working
+  !   28-Aug-2007 D. Tan     Use of WorkingDataStructure for old L1B-working
+  !   04-Sep-2007 P. Poli    change L1B_DataType to L1B_BRC_DataType
+  !   02-Oct-2007 J. de Kloe added code to use RBC file in stead of 
+  !                          the custom binary RayCalib file
+  !   16-Jan-2008 J. de Kloe phase out integer kind i_
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L1B_DataStructure, only: L1B_DataType, &
-                               L1B_RayleighRangeGateType
+  USE L1B_DataStructure, only: L1B_BRC_DataType
   USE L2B_Proc_Settings, only: PartExt_Method_Undefined, &
                                PartExt_Method_Old, PartExt_Method_Iterative, &
                                MolExt_Method_Undefined,&
@@ -65,10 +69,11 @@ module OpticalProperties
                            WD_MieRangeGateType      => MieRangeGateType,&
                            WD_RayleighRangeGateType => RayleighRangeGateType
 
-  !support modules
+  !support modules 
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE AeolusConstants, only: lambda,pi
   USE LunManager, only: get_lun, free_lun
-  USE Numerics, only: i_, r8_, r_, real2int, &
+  USE Numerics, only: r8_, real2int, &
                       missing_int, missing_real, &
                       missing_indicator_real, missing_indicator_integer
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
@@ -78,9 +83,12 @@ module OpticalProperties
   USE MolScat,  only: InitMolScatModule,calc_molecular_extinction, &
                       calc_molecular_backscatter, get_ref_mol_scat
         
-  USE LUT_RayCalib_handling, only: Load_LUT_RayCalib, LUT_RayCalib_Intpol, &
-                                   Unload_LUT_RayCalib
+!  USE LUT_RayCalib_handling, only: Load_LUT_RayCalib, Unload_LUT_RayCalib
+!  USE LUT_RayCalib_handling, only: LUT_RayCalib_Intpol
+  USE LUT_RayCalib_handling, only: copy_RBC_AB_data, Unload_RBC_AB_data
+  USE LUT_RayCalib_handling, only: LUT_RBC_Intpol
   USE EE_CFI_Datatypes, only: IntAuc, IntAs
+  USE rbc_datastructure, only: RBC_DataType
 
   !  #]
   !  #[ Parameter/Variable/Type declarations
@@ -89,19 +97,21 @@ module OpticalProperties
 
   ! this parameter is just to prevent dividing by zero, so its 
   ! actual value is not very important
-  real(r_) :: Rayleigh_signal_level_too_low = 1.0e-30
+  real(r8_), parameter :: Rayleigh_signal_level_too_low = 1.0e-30_r8_
 
   ! the default verbosity setting is Error (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]
 contains
   !------------------------------------------
-  subroutine InitOpticalProperties(PartExt_Method, error_flag,ChoosenVerbosity)
+  subroutine InitOpticalProperties(PartExt_Method, &
+                                   error_flag,ChoosenVerbosity,RBC)
     !  #[
-    integer(i_),       intent(in)  :: PartExt_Method   ! input
-    integer(i_),       intent(out) :: error_flag       ! output
-    integer, optional, intent(in)  :: ChoosenVerbosity ! optional input
+    integer,            intent(in)  :: PartExt_Method   ! input
+    integer,            intent(out) :: error_flag       ! output
+    integer,  optional, intent(in)  :: ChoosenVerbosity ! optional input
+    TYPE(RBC_DataType), optional, intent(in)  :: RBC    ! optional input
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
     
@@ -111,41 +121,56 @@ contains
     IF (PartExt_Method .eq. PartExt_Method_Iterative) THEN
        ! this loads the C1 calibration LUT, needed to calculate the
        ! expected FP signal from p and T
-       call Load_LUT_RayCalib(error_flag)
+       !call Load_LUT_RayCalib(error_flag)
+       !if (error_flag .ne. no_error) return
+
+       ! replaced by use of the RBC table
+       IF (present(RBC)) THEN
+          call copy_RBC_AB_data(RBC,error_flag)
+          if (error_flag .ne. no_error) return
+       ELSE
+          call logmsg(log_error,"ERROR in InitOpticalProperties: "//&
+               "the optional RBC parameter should be supplied when "//&
+               "PartExt_Method_Iterative is used")
+          error_flag = error_programming
+          return
+       END IF
     END IF
 
   end subroutine InitOpticalProperties
       !  #]
   subroutine CloseOpticalProperties
     !  #[
-    ! free the memory used by the C1 calibration LUT
-    call Unload_LUT_RayCalib
+!    ! free the memory used by the C1 calibration LUT
+!    call Unload_LUT_RayCalib
+
+    call Unload_RBC_AB_data
 
   end subroutine CloseOpticalProperties
     !  #]
   subroutine Match_Mie_And_Rayleigh_Bins(WorkingData, error_flag)
     !  #[
     TYPE(WorkingDataType), intent(inout) :: WorkingData    ! input/output
-    integer(i_),           intent(out)   :: error_flag     ! output
+    integer,               intent(out)   :: error_flag     ! output
 
     ! local variables
     integer(IntAs)          :: m,a_r,a_m !, N_meas
-    !integer(i_)            :: nr_of_BRCs_in_file
-    !integer(i_)            :: nr_of_measurements_in_file
-    !integer(i_)            :: nr_of_range_gates_in_file
+    !integer                :: nr_of_BRCs_in_file
+    !integer                :: nr_of_measurements_in_file
+    !integer                :: nr_of_range_gates_in_file
     !character(len=10)      :: dummyline
     !real(r_), dimension(7) :: data
     TYPE(WD_MieRangeGateType), pointer      :: WD_MieRangeGate
     TYPE(WD_RayleighRangeGateType), pointer :: WD_RayleighRangeGate
     real(r8_)   :: Rayleigh_start, Rayleigh_end, Mie_start, Mie_end, eps
     real(r8_)   :: Rayleigh_rangegate_size, Mie_rangegate_size
-    integer(i_) :: bin1, bin2
+    integer     :: bin1, bin2
     logical     :: both_tests_should_pass, test1_passed, test2_passed, &
                    tests_passed
 
     ! limit the amount of error/warning prints in case of trouble
-    integer(i_), parameter :: Max_Num_Printed_Errors = 25
-    integer(i_),      save :: Num_Printed_Errors = 0
+    integer,     parameter :: Max_Num_Printed_Errors = 25
+    integer,     save      :: Num_Printed_Errors = 0
 
     error_flag = no_error
     eps = 1. ! allow for 1 [m] inaccuracy in rangebin definition
@@ -505,7 +530,7 @@ contains
     END DO meas_loop
 
 !    ! copy rangegate pointers from meas 1 to all next measurements
-!    meas_loop: DO m=2,L1B%nr_of_measurements
+!    meas_loop: DO m=2,WorkingData%nr_of_measurements
 !       rangegate_loop9: DO a_r=1,L1B%RayleighMeas(m)%nr_of_range_gates
           !  #[ check and copy Rayleigh pointers
 !          RayleighRangeGate1 => L1B%RayleighMeas(1)%RangeGate(a_r)
@@ -575,11 +600,11 @@ contains
                              MolExt_Method, PartExt_Method, error_flag, &
                              use_lite_test_data, calibr_on_upper_bin)
     !  #[
-    TYPE(L1B_DataType),   intent(in)    :: L1B                 ! input
+    TYPE(L1B_BRC_DataType),   intent(in):: L1B                 ! input
     TYPE(WorkingDataType),intent(inout) :: WorkingData         ! input/output
-    integer(i_),          intent(in)    :: MolExt_Method       ! input
-    integer(i_),          intent(in)    :: PartExt_Method      ! input
-    integer(i_),          intent(out)   :: error_flag          ! output
+    integer,              intent(in)    :: MolExt_Method       ! input
+    integer,              intent(in)    :: PartExt_Method      ! input
+    integer,              intent(out)   :: error_flag          ! output
     logical,optional,     intent(in)    :: use_lite_test_data  ! optional input
     logical,optional,     intent(in)    :: calibr_on_upper_bin ! optional input
 
@@ -619,18 +644,18 @@ contains
   subroutine Calc_Extinction_Iterative(L1B, WorkingData, error_flag, &
                                        MolExt_Method, calibr_on_upper_bin)
     !  #[
-    TYPE(L1B_DataType), intent(in)    :: L1B                 ! input
+    TYPE(L1B_BRC_DataType), intent(in):: L1B                 ! input
     TYPE(WorkingDataType), intent(inout) :: WorkingData      ! input/output
-    integer(i_),        intent(out)   :: error_flag          ! output
-    integer(i_),        intent(in)    :: MolExt_Method       ! input
+    integer,            intent(out)   :: error_flag          ! output
+    integer,            intent(in)    :: MolExt_Method       ! input
     logical,optional,   intent(in)    :: calibr_on_upper_bin ! input
 
     ! local variables
-    logical :: do_calibr_on_upper_bin
-    logical :: cross_talk
-!    integer(i_) :: nr_of_measurements ! not used at the moment
-    integer(i_) :: m,r,rr,cross_talk_rangegate,nbins
-    integer(i_) :: fileunit1, fileunit2
+    logical     :: do_calibr_on_upper_bin
+    logical     :: cross_talk
+!    integer     :: nr_of_measurements ! not used at the moment
+    integer     :: m,r,rr,cross_talk_rangegate,nbins
+    integer     :: fileunit1, fileunit2
     real(r8_)   :: FP_molOnly_exp_signal_level ! FP (mol-only)expected value
     real(r8_)   :: FP_exp_signal_level ! FP expected value
     real(r8_)   :: FP_obs_signal_level ! FP observed value
@@ -689,7 +714,7 @@ contains
 !intentional?
 ! JK: no, this is just a hack to make runtime shorter during testing
 
-!    nr_of_measurements = L1B%nr_of_measurements
+!    nr_of_measurements = WorkingData%nr_of_measurements
     measloop: DO m=1, 1 !nr_of_measurements
        !  #[
 
@@ -725,7 +750,7 @@ contains
        ! Rangegateloop1 below stops halfway the profile due to missing data
        tau_particle_rangegate(:) = missing_indicator_real
        
-       Rangegateloop1: DO r=1, L1B%RayleighMeas(m)%nr_of_range_gates
+       Rangegateloop1: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
           !  #[
 
           !  Fabry-Perot expected signal
@@ -744,7 +769,7 @@ contains
    
           ! Fabry-Perot measured signal (sum of channels A and B from L1B)
           FP_obs_signal_level = &
-               L1B%RayleighMeas(m)%RangeGate(r)%obs_signal_level
+               WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
 
           ! this statement is just to be able to export missing to the
           ! temp. outputfile in case FP_molOnly_exp_signal_level is missing
@@ -965,8 +990,8 @@ contains
 
              ! rangeGateCenter is only used in the writestatement below
              ! and nowhere else inside this loop.
-             rangeGateTop    = L1B%RayleighMeas(m)%RangeGate(r)%alt_end
-             rangeGateBot    = L1B%RayleighMeas(m)%RangeGate(r)%alt_start
+             rangeGateTop    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
+             rangeGateBot    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
              rangeGateCenter = (rangeGateTop+rangeGateBot)/2.
 
              write(fileunit1,'(i2,1x,i5,1x,2(F8.3,1x),2(E10.4,1x))') &
@@ -1036,12 +1061,12 @@ contains
        trans_part_above = 1.
        WorkingData%RayleighMeas(m)%RangeGate(:)%extinction = missing_indicator_real
 
-       Rangegateloop2: DO r=1, L1B%RayleighMeas(m)%nr_of_range_gates
+       Rangegateloop2: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
           !  #[
           ! why check this element? it is not used here ...
           !IF (missing_real(WorkingData%RayleighMeas(m)%RangeGate(r)%P))goto 222
        
-          incAngle = L1B%RayleighMeas(m)%RangeGate(r)%IncAngle
+          incAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%IncAngle
           !  Check the value
           if (incAngle .eq. 0.) then
              !print*,'Assuming incidence angle of 37.56 degrees'
@@ -1052,12 +1077,12 @@ contains
 !       and fill it only once (in Copy_L1B_fields2WorkingArrays)
           cos_incidence_angle = cos(incAngle)
    
-          rangeGateTop    = L1B%RayleighMeas(m)%RangeGate(r)%alt_end
-          rangeGateBot    = L1B%RayleighMeas(m)%RangeGate(r)%alt_start
+          rangeGateTop    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
+          rangeGateBot    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
           rangeGateCenter = (rangeGateTop+rangeGateBot)/2.
        
-          rangegate_size = (L1B%RayleighMeas(m)%RangeGate(r)%alt_end - &
-                            L1B%RayleighMeas(m)%RangeGate(r)%alt_start)/&
+          rangegate_size = (WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end - &
+                            WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start)/&
                            cos_incidence_angle
           
           !tau_this_rangegate=&
@@ -1065,7 +1090,7 @@ contains
    
           ! Fabry-Perot observed signal
           FP_obs_signal_level = &
-               L1B%RayleighMeas(m)%RangeGate(r)%obs_signal_level
+               WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
    
           IF (missing_real(trans_part_above)          .or. &
               missing_real(tau_particle_rangegate(r)) .or. &
@@ -1118,7 +1143,7 @@ contains
 stop 1
 
        ! activated for debugging only:
-       Rangegateloop3: DO r=1, L1B%RayleighMeas(m)%nr_of_range_gates
+       Rangegateloop3: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
           print "(a,i2,2(a,es10.3e2))","r=",r,&
                " beta_mol=",&
                WorkingData%RayleighMeas(m)%RangeGate(r)%calc_mol_backscatter,&
@@ -1172,19 +1197,19 @@ stop 1
     USE AeolusConstants, only: lambda,pi
 !    USE MolScat, only: get_ref_mol_scat
     
-    TYPE(L1B_DataType), intent(in)        :: L1B ! input
+    TYPE(L1B_BRC_DataType), intent(in)    :: L1B ! input
     TYPE(WorkingDataType), intent(inout)  :: WorkingData ! input/output
-    integer(i_),        intent(in)        :: m   ! measurement number
-    integer(i_),        intent(out)       :: error_flag ! output
+    integer,            intent(in)        :: m   ! measurement number
+    integer,            intent(out)       :: error_flag ! output
     real(r8_),dimension(24),intent(out)   :: FP_Molecules_Only
     real(r8_),          intent(out)       :: &
          calibration_and_solid_angle ! FP Calibration constant
-    integer(i_),        intent(in)        :: MolExt_Method       ! input
+    integer,            intent(in)        :: MolExt_Method       ! input
     logical,optional,   intent(in)        :: calibr_on_upper_bin ! input
 
     ! local variables
     logical :: do_calibr_on_upper_bin
-    integer(i_) :: r
+    integer     :: r
     real(r8_)   :: FP_obs_signal_level ! FP observed value
     real(r8_)   :: FP_exp_signal_level ! FP expected value
     real(r8_)   :: cos_incidence_angle,sin_incidence_angle
@@ -1207,7 +1232,7 @@ stop 1
     calibration_and_solid_angle = missing_indicator_real
     attenuation_above           = missing_indicator_real
     
-    Rangegateloop1: DO r=1, L1B%RayleighMeas(m)%nr_of_range_gates
+    Rangegateloop1: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
        ! init on the rangegate level
        FP_Molecules_Only(r) = missing_indicator_real
        WorkingData%RayleighMeas(m)%RangeGate(r)%attenuation_above    = &
@@ -1220,7 +1245,7 @@ stop 1
     IF (present(calibr_on_upper_bin)) &
          do_calibr_on_upper_bin = calibr_on_upper_bin
 
-    Rangegateloop2: DO r=1, L1B%RayleighMeas(m)%nr_of_range_gates
+    Rangegateloop2: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
        !  #[ calculate the extinction for the Rayleigh rangebins
 
        ! Estimate p and T from simple model given range gate center altitude
@@ -1228,13 +1253,13 @@ stop 1
        !          WorkingData%RayleighMeas(m)%RangeGate(r)%calc_mol_backscatter = &
        !               L1B%RayleighMeas(m)%RangeGate(r)%temp_mol_backscatter
         
-       rangeGateTop    = L1B%RayleighMeas(m)%RangeGate(r)%alt_end
-       rangeGateBot    = L1B%RayleighMeas(m)%RangeGate(r)%alt_start
+       rangeGateTop    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
+       rangeGateBot    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
        rangeGateCenter = (rangeGateTop+rangeGateBot)/2._r8_
    
-       satRange = L1B%RayleighMeas(m)%RangeGate(r)%satRange
-       incAngle = L1B%RayleighMeas(m)%RangeGate(r)%IncAngle
-       aziAngle = L1B%RayleighMeas(m)%RangeGate(r)%AziAngle
+       satRange = WorkingData%RayleighMeas(m)%RangeGate(r)%satRange
+       incAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%IncAngle
+       aziAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%AziAngle
        !
        ! GJM 26/4/2006
        ! Current L1B contains zeros for incidence and azimuth angles
@@ -1327,7 +1352,8 @@ stop 1
        IF (       .not. missing_real(PresshPa)  &
             .and. .not. missing_real(freq_wind) &
             .and. .not. missing_real(Temp)       ) THEN
-          call LUT_RayCalib_Intpol(Temp,PresshPa,freq_wind,RayCal,error_flag)
+!          call LUT_RayCalib_Intpol(Temp,PresshPa,freq_wind,RayCal,error_flag)
+          call LUT_RBC_Intpol(Temp,PresshPa,freq_wind,RayCal,error_flag)
           if (error_flag .ne. no_error) return
        ELSE
           RayCal = missing_indicator_real
@@ -1344,14 +1370,14 @@ stop 1
        
        ! this happens if a rangebin contains no data
        ! (only for the 23 layer testfile for now)
-       IF (missing_real(L1B%RayleighMeas(m)%RangeGate(r)%alt_end)) &
+       IF (missing_real(WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end)) &
             cycle Rangegateloop2
 
        ! we don't check the other geolocation data yet, and assume they will
        ! always be valid when using a proper L1B input file.
 
-       rangegate_size = (L1B%RayleighMeas(m)%RangeGate(r)%alt_end - &
-                         L1B%RayleighMeas(m)%RangeGate(r)%alt_start)/&
+       rangegate_size = (WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end - &
+                         WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start)/&
                         cos_incidence_angle
 
        IF (missing_real(mol_sigma)) cycle Rangegateloop2
@@ -1367,7 +1393,7 @@ stop 1
 
        ! Measured FP signal from L1B
        FP_obs_signal_level = &
-            L1B%RayleighMeas(m)%RangeGate(r)%obs_signal_level
+            WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
 
        IF (missing_real(FP_obs_signal_level)) cycle Rangegateloop2
 
@@ -1484,8 +1510,8 @@ stop 1
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
 
     ! local variables
-    integer(i_) :: nr_of_measurements, m,r
-    integer(i_) :: rrb1, rrb2
+    integer     :: nr_of_measurements, m,r
+    integer     :: rrb1, rrb2
 !    real(r8_)   :: eps
     real(r8_)   :: rayleigh_part_above_mie
     real(r8_)   :: rayleigh_part_below_mie
@@ -1770,22 +1796,22 @@ stop 1
     !  #[
 
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
-    integer(i_),           intent(out)   :: error_flag ! output
+    integer,               intent(out)   :: error_flag ! output
     logical,optional,      intent(in)    :: use_lite_test_data  ! input
     logical,optional,      intent(in)    :: calibr_on_upper_bin ! input
 
     ! local variables
-    logical :: do_use_lite_test_data
-    logical :: do_calibr_on_upper_bin
-    integer(i_) :: nr_of_measurements, m,r
-    real(r8_)   :: Rayleigh_exp_signal_level ! expected value
-    real(r8_)   :: Rayleigh_obs_signal_level ! observed value
-    real(r8_)   :: signal_fraction ! correction for spectrometer
-    real(r8_)   :: cos_incidence_angle
-    real(r8_)   :: rangegate_size
-    real(r8_)   :: attenuation_above
-    real(r8_)   :: tau_this_rangegate
-    real(r8_)   :: sigma, alt_mid
+    logical   :: do_use_lite_test_data
+    logical   :: do_calibr_on_upper_bin
+    integer   :: nr_of_measurements, m,r
+    real(r8_) :: Rayleigh_exp_signal_level ! expected value
+    real(r8_) :: Rayleigh_obs_signal_level ! observed value
+    real(r8_) :: signal_fraction ! correction for spectrometer
+    real(r8_) :: cos_incidence_angle
+    real(r8_) :: rangegate_size
+    real(r8_) :: attenuation_above
+    real(r8_) :: tau_this_rangegate
+    real(r8_) :: sigma, alt_mid
 
     ! this should be imported from the calibration datasets
     ! but for now calculate it in here
@@ -2031,9 +2057,9 @@ stop 1
   subroutine Calc_BackscatterRatio(L1B,WorkingData,error_flag,&
                                    Method,FallbackMethod)
     !  #[ generic routine to get backscatter
-    TYPE(L1B_DataType),    intent(in)    :: L1B            ! input
+    TYPE(L1B_BRC_DataType),    intent(in):: L1B            ! input
     TYPE(WorkingDataType), intent(inout) :: WorkingData    ! input/output
-    integer(i_),           intent(out)   :: error_flag     ! output
+    integer,               intent(out)   :: error_flag     ! output
     integer(IntAuc),       intent(in)    :: Method         ! input
     integer(IntAuc),       intent(in)    :: FallbackMethod ! input
 
@@ -2108,17 +2134,17 @@ stop 1
   subroutine Calc_BackscRatio_Comp_US(WorkingData, error_flag, fallback)
     !  #[ get backscatter by comparing Mie/Rayl.Usefull Signal
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
-    integer(i_),           intent(out)   :: error_flag  ! output
+    integer,               intent(out)   :: error_flag  ! output
     logical, optional,     intent(in)    :: fallback    ! optional input
 
     ! local variables
-    integer(i_) :: nr_of_measurements, m, r, r_m
-    integer(i_) :: mrb1, mrb2
-    real(r8_)   :: FP_obs_signal_level
-    real(r8_)   :: Mie_obs_signal_level
-    real(r8_)   :: Cal_Factor_Mie
-    real(r8_)   :: Cal_Factor_Rayleigh
-    logical     :: fill_missing_only
+    integer   :: nr_of_measurements, m, r, r_m
+    integer   :: mrb1, mrb2
+    real(r8_) :: FP_obs_signal_level
+    real(r8_) :: Mie_obs_signal_level
+    real(r8_) :: Cal_Factor_Mie
+    real(r8_) :: Cal_Factor_Rayleigh
+    logical   :: fill_missing_only
 
     fill_missing_only = .false.
     IF (present(fallback)) THEN
@@ -2234,14 +2260,14 @@ stop 1
   subroutine Copy_Mie_BackscRatio_from_L1B(L1B, WorkingData, &
                                            error_flag, fallback)
     !  #[ copy the Mie backscatter from the L1B result
-    TYPE(L1B_DataType),    intent(in)    :: L1B         ! input
+    TYPE(L1B_BRC_DataType),    intent(in):: L1B         ! input
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
-    integer(i_),           intent(out)   :: error_flag  ! output
+    integer,               intent(out)   :: error_flag  ! output
     logical, optional,     intent(in)    :: fallback    ! optional input
 
     ! local variables
-    integer(i_) :: nr_of_measurements, m, r
-    logical     :: fill_missing_only
+    integer :: nr_of_measurements, m, r
+    logical :: fill_missing_only
 
     fill_missing_only = .false.
     IF (present(fallback)) THEN
@@ -2249,7 +2275,7 @@ stop 1
     END IF
 
     error_flag = no_error
-    nr_of_measurements = L1B%nr_of_measurements
+    nr_of_measurements = WorkingData%nr_of_measurements
     measloop: DO m=1, nr_of_measurements
        Rangegateloop: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
           !  #[ copy backscatter ratio for the Mie rangebins
@@ -2289,9 +2315,9 @@ stop 1
     TYPE(WorkingDataType), intent(inout)    :: WorkingData ! input/output
 
     ! local variables
-    integer(i_) :: nr_of_measurements, m, r, r2
-    integer(i_) :: rrb1, rrb2, count
-    real(r8_)   :: sum
+    integer   :: nr_of_measurements, m, r, r2
+    integer   :: rrb1, rrb2, count
+    real(r8_) :: sum
 
     nr_of_measurements = WorkingData%nr_of_measurements
     measloop: DO m=1, nr_of_measurements
@@ -2358,14 +2384,14 @@ stop 1
                    ! (it stays missing)
                 END IF
                 
-                print *,"m,r=",m,r
-                print *,"rrb1,rrb2=",rrb1,rrb2
-                print *,"count = ", count," sum = ",sum
-                print *,"averaged backscatter ratios: ",&
-                     WorkingData%RayleighMeas(m)%RangeGate(rrb1:rrb2)%backscatter_ratio
-                print *,"from rayleigh range bins ",rrb1," upto",rrb2
-                print *,"to mie rangebin ",r
-                print *,"resulting value = ",sum/count
+                !print *,"m,r=",m,r
+                !print *,"rrb1,rrb2=",rrb1,rrb2
+                !print *,"count = ", count," sum = ",sum
+                !print *,"averaged backscatter ratios: ",&
+                !     WorkingData%RayleighMeas(m)%RangeGate(rrb1:rrb2)%backscatter_ratio
+                !print *,"from rayleigh range bins ",rrb1," upto",rrb2
+                !print *,"to mie rangebin ",r
+                !print *,"resulting value = ",sum/count
 
              END IF matching_rangebins1
           END IF OnlyMie
@@ -2383,9 +2409,9 @@ stop 1
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
 
     ! local variables
-    integer(i_) :: nr_of_measurements, m, m2, r
-    integer(i_) :: mrb1, mrb2, count
-    real(r8_)   :: sum
+    integer   :: nr_of_measurements, m, m2, r
+    integer   :: mrb1, mrb2, count
+    real(r8_) :: sum
 
     nr_of_measurements = WorkingData%nr_of_measurements
     measloop: DO m=1, nr_of_measurements
@@ -2495,16 +2521,16 @@ stop 1
                                         m,r,PrintClass) result(txt)
     !  #[
     TYPE(WorkingDataType), intent(in) :: WorkingData ! input
-    integer(i_),           intent(in) :: m           ! input
-    integer(i_),           intent(in) :: r           ! input
+    integer,               intent(in) :: m           ! input
+    integer,               intent(in) :: r           ! input
     logical,  optional,    intent(in) :: PrintClass  ! optional input
     character(len=38)              :: txt ! result
  
     ! local variables
-    integer(i_) :: rayl_class
-    real(r8_)   :: rayl_ext, rayl_backsc
-    integer(i_) :: rayl_alt_start, rayl_alt_end
-    logical     :: do_PrintClass 
+    integer   :: rayl_class
+    real(r8_) :: rayl_ext, rayl_backsc
+    integer   :: rayl_alt_start, rayl_alt_end
+    logical   :: do_PrintClass 
 
     do_PrintClass = .false.
     IF (present(PrintClass)) do_PrintClass = PrintClass
@@ -2532,16 +2558,16 @@ stop 1
   function ConstructMieLevelString(WorkingData,m,r,PrintClass) result(txt)
     !  #[
     TYPE(WorkingDataType), intent(in) :: WorkingData ! input
-    integer(i_),           intent(in) :: m           ! input
-    integer(i_),           intent(in) :: r           ! input
+    integer,               intent(in) :: m           ! input
+    integer,               intent(in) :: r           ! input
     logical,  optional,    intent(in) :: PrintClass  ! optional input
     character(len=38)              :: txt ! result
  
     ! local variables
-    integer(i_) :: mie_class
-    real(r8_)   :: mie_ext, mie_backsc
-    integer(i_) :: mie_alt_start, mie_alt_end
-    logical     :: do_PrintClass 
+    integer   :: mie_class
+    real(r8_) :: mie_ext, mie_backsc
+    integer   :: mie_alt_start, mie_alt_end
+    logical   :: do_PrintClass 
 
     do_PrintClass = .false.
     IF (present(PrintClass)) do_PrintClass = PrintClass
@@ -2570,14 +2596,14 @@ stop 1
   subroutine PrintBackscatterRatio(WorkingData,Meas_Nr,PrintClass)
     !  #[
     TYPE(WorkingDataType), intent(in) :: WorkingData ! input
-    integer(i_),           intent(in) :: Meas_Nr     ! input
+    integer,               intent(in) :: Meas_Nr     ! input
     logical,  optional,    intent(in) :: PrintClass  ! optional input
 
     ! local variables
-    integer(i_) :: mrb1, mrb2, r_m, r, last_mie_rangebin_printed
+    integer           :: mrb1, mrb2, r_m, r, last_mie_rangebin_printed
     character(len=38) :: txt_Rayleigh
     character(len=38) :: txt_Mie
-    logical     :: do_PrintClass 
+    logical           :: do_PrintClass 
 
     ! remember which Mie rangebin was last printed along with a corresponding
     ! Rayleigh rangebin, in order to be able to print excess Mie rangebins

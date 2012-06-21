@@ -1,19 +1,19 @@
 SUBROUTINE radtrbad (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
-                       & ppres, ptpp5, pqpp5, pts5, &
+                       & ppres, pzpp5, pqpp5, pts5, &
                        & pus5, pvs5, pnvang, klev, kvisnir, plat, plon, pomf, &
                        & pbias)  
 !-----------------------------------------------------------------------
 !   RADTRBAD - Adjoint of radiative transfer bias
-!
+
 !   Purpose. 
 !   --------
 !   Compute radiative transfer bias based on a linear predictor model.
-!
+
 !   Interface.
 !   ----------
 !   CALL SUBROUTINE radtrbad (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
-!                               & ppres, ptpp5, pqpp5, pts5, klev, pbias )
-!
+!                               & ppres, pzpp5, pqpp5, pts5, klev, pbias )
+
 !   Input arguments: 
 !      kset     = Number (numero) of the obs set to be treated
 !      kgrp     = satgrp_table index
@@ -23,7 +23,7 @@ SUBROUTINE radtrbad (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !      kdlen    = first dimension: maximum number of obs
 !      klen     = actual number of obs (profiles)
 !      ppres    = pressure levels
-!      ptpp5    = model temperatures
+!      pzpp5    = model geopotential
 !      pqpp5    = model humidities
 !      pts5     = model surface temperatures
 !      pus5     = model surface u-wind
@@ -37,18 +37,18 @@ SUBROUTINE radtrbad (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !              
 !   Output arguments:
 !      pbias    = bias estimates
-!
+
 !   Implicit input:  
 !      YVARBC
-!
+
 !   Externals.
 !   ----------
 !      biaspred - calculates bias predictors
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
@@ -82,7 +82,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: ppobs(kdlen,kmxcount) 
 INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: ppres(kdlen,klev) 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: ptpp5(kdlen,klev) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pzpp5(kdlen,klev) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pqpp5(kdlen,klev) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pts5(kdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pus5(kdlen)
@@ -96,14 +96,14 @@ REAL(KIND=JPRB)   ,INTENT(INOUT):: pbias(kdlen,kmxcount)
 
 ! Local arrays
 
-REAL(KIND=JPRB), ALLOCATABLE   :: zpred(:,:)           ! predictor values
-INTEGER(KIND=JPIM)             :: ipred(1:JPMXNPRED+1) ! predictor selection
-LOGICAL                        :: LLMASK(0:JPMXNPRED)  ! mask on bias update
+REAL(KIND=JPRB)    :: zpred(0:JPMXNPRED,KLEN)     ! predictor values
+INTEGER(KIND=JPIM) :: ipred(1:JPMXNPRED+1) ! predictor selection
+LOGICAL            :: LLMASK(0:JPMXNPRED)  ! mask on bias update
 
 ! Etc.
 
 INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix
-INTEGER(KIND=JPIM) :: isensor, ichannl, inparam, inpred
+INTEGER(KIND=JPIM) :: isensor, ichannl, inparam
 REAL(KIND=JPRB)    :: znormalize, zalpha
 REAL(KIND=JPRB)    :: ZMAX
 REAL(KIND=JPRB)    :: zhook_handle
@@ -125,10 +125,8 @@ ENDIF
 
 ! Precompute all predictors that may be needed
 ! -----------------------------
-inpred = JPMXNPRED
-ALLOCATE(zpred(0:inpred,klen))
-CALL biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
-            &  pts5, pus5, pvs5, pnvang, klev, inpred, zpred)
+CALL biaspred (kset,kdlen, klen, ppres, pzpp5, pqpp5, &
+            &  pts5, pus5, pvs5, pnvang, klev, jpmxnpred, zpred)
 
 ! For each channel, search the data and compute the bias
 ! ------------------------------------------------------
@@ -184,11 +182,11 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
               & YVARBC(ix)%APARCOM(1:inparam,kset)   &
               & + pbias(ipf,ibd)*zpred(ipred(1:inparam),ipf)
           ELSE
-!
+
 ! For bit reproducible sum we do sum's in 64-bit integers - to guard
 ! against integer overflow we check in reals first. The reals have
 ! been scaled by 10**6 before summing.
-!
+
             ZMAX=2*(1024_JPIB**6-1)
             DO II=1,inparam
               IF(LLMASK(II))THEN
@@ -213,7 +211,6 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
 
 ENDDO
 
-DEALLOCATE(zpred)
 IF (lhook) CALL dr_hook('RADTRBAD',1,zhook_handle)
 
 END SUBROUTINE radtrbad

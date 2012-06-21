@@ -4,6 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMRIP   , ONLY : RTIMST
 USE YOMCST   , ONLY : RDAY
+USE YOMLUN    ,ONLY : NULOUT, NULNAM
 
 !**** *BLEND*  - program for blending two aladin files
 ! before running this program copy fnam1 onto fname3!
@@ -53,6 +54,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 namelist/namblend/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN,L_SPEC_HYDRO,L_SPEC_NH,L_Q,L_Q_SPEC, &
                  & LOPEZ,LAROME,L_TKE,L_NOCHKDAT
 
+#include "setinidyncore.intfb.h"
 #include "echien.intfb.h"
 #include "sucst.intfb.h"
 #include "updcal.intfb.h"
@@ -86,6 +88,7 @@ L_NOCHKDAT=.FALSE.
 ! reading namelist (file names and nsign to have adding or subtracting)
 
 read (4,namblend)
+
 
 
 
@@ -130,9 +133,9 @@ ENDIF
 
 write(*,*) 'L_NOCHKDAT= ', L_NOCHKDAT
 if (L_NOCHKDAT ) then
-write(*,*) "L_NOCHKDAT=.TRUE., differences of dates between files will be &
-& shown but won't cause a fatal error"
-end if
+  write(*,*) "L_NOCHKDAT=.TRUE., differences of dates between files will be &
+   & shown but won't cause a fatal error"
+endif
 
 
 CALL FADIES(IREP,11,IDATEF1)
@@ -156,7 +159,17 @@ ENDIF
 
 IUDATE=IDATEF1(1)*10000+IDATEF1(2)*100+IDATEF1(3)
 
-CALL SUCST(6,IUDATE,IUSSSS,0)
+OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904)
+CALL SETINIDYNCORE          ! yomdyncore
+CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
+CLOSE(NULNAM)
+GO TO 500
+
+904  CONTINUE
+WRITE(NULOUT,'(''blend : namelist - erreur d overture fort.4'')')
+STOP 1
+
+500 CONTINUE
 
 ZVT1 = RTIMST
 
@@ -184,7 +197,7 @@ ID=NDD(IUDATE)
 IM=NMM(IUDATE)
 IA=NCCAA(IUDATE)
 
-ZVT2 = RTIME(IA,IM,ID,IUSSSS)
+ZVT2 = RTIME(IA,IM,ID,IUSSSS,RDAY)
 
 CALL FADIES(IREP,13,IDATEF3)
 
@@ -212,7 +225,7 @@ ID=NDD(IUDATE)
 IM=NMM(IUDATE)
 IA=NCCAA(IUDATE)
 
-ZVT3 = RTIME(IA,IM,ID,IUSSSS)
+ZVT3 = RTIME(IA,IM,ID,IUSSSS,RDAY)
 
 write(*,*) 'validity times:'
 
@@ -1142,4 +1155,4 @@ CALL fairme(IREP,13,'KEEP')
 
 IF (LHOOK) CALL DR_HOOK('BLEND',1,ZHOOK_HANDLE)
 
-END
+END PROGRAM BLEND

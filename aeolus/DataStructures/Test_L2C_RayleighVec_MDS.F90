@@ -9,6 +9,7 @@ program TestL2C_RayleighVec_MDS
   !     Modifications:
   !      04-Jul-2006 David Tan  Original version
   !      05-Mar-2007 J. de Kloe added tests for the new GetBytesize functions
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_
   !
   !  #]
   !  #[ modules used
@@ -21,26 +22,16 @@ program TestL2C_RayleighVec_MDS
                                  Get_ByteSize_L2B_RaylVec_Prof, &
                                  Get_ByteSize_L2C_RaylVec_MDS
   USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAuc
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error  
-!  USE L2B_SummaryVarsMod, only: L2B_SummaryVars_Type, Init_L2B_SummaryVars
   !  #]
   !  #[ variables
   implicit none
   TYPE(L2C_RayleighVec_MDS_type), pointer :: test_L2C_RayleighVec_MDS
-  integer(i_) :: error_flag
-!  TYPE(L2B_SummaryVars_Type)       :: L2B_SummaryVars
-
+  integer        :: error_flag
   integer(IntAl) :: c_bytesize
   !  #]
   !  #[ program code
   nullify(test_L2C_RayleighVec_MDS)
-
-!  call Init_L2B_SummaryVars(L2B_SummaryVars,error_flag)
-!  IF (error_flag .ne. no_error) THEN
-!     print *,"error reported by Init_L2B_SummaryVars"
-!     stop
-!  ENDIF
 
   print *,"first try, before allocating this MDS"
   print *,"(this should trigger an error...)"

@@ -14,13 +14,14 @@ CREATE VIEW black_robhdr_7 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          abnob, mapomm,                // r/o
          body.len,                     // r/o
-	     obstype,                  // r/o
+	     obstype,                      // r/o
          codetype,                     // r/o
          insttype@hdr,                 // r/o
+         retrsource,                   // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
-	     date,                     // r/o
-	     time,                     // r/o
+	     date,                         // r/o
+	     time,                         // r/o
          status  UPDATED,              // possibly updated (in ECMA)
          blacklist  UPDATED,           // possibly updated (in ECMA)
          instrument_type@reo3,         // r/o
@@ -30,6 +31,7 @@ CREATE VIEW black_robhdr_7 AS
          solar_elevation,              // r/o
          cloud_cover,                  // r/o
          cloud_top_press,              // r/o
+         surface_type_indicator,       // r/o
          stalt,                        // r/o
          lat, lon,                     // r/o
          modoro,                       // r/o

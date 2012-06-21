@@ -10,7 +10,7 @@ SUBROUTINE gpscalc_refrac2dTL(K_NLEV,        &
  & P_REFRAC_PRIME)  
 
 !**** *gpscalc_refracTL* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -20,7 +20,7 @@ SUBROUTINE gpscalc_refrac2dTL(K_NLEV,        &
 
 !**   INTERFACE
 !     ---------
-!
+
 !     CALL gpscalc_refrac2dTL
 !     (K_NLEV,pres,pres_prime,P_TEMP,P_TEMP_PRIME,P_Q,P_Q_PRIME,P_REFRAC,P_REFRAC_PRIME)  
 !     WHERE K_NLEV         = number of full model levels
@@ -32,8 +32,8 @@ SUBROUTINE gpscalc_refrac2dTL(K_NLEV,        &
 !           P_Q_PRIME      = perturbed  specific humidity on full model levels
 !           P_REFRAC       = refractivity on full model levels 
 !           P_REFRAC_PRIME = perturbed refractivity on full model levels 
-!
-!
+
+
 !     gpscalc_refracTL is called from gpsro_tl
 
 !**   METHOD

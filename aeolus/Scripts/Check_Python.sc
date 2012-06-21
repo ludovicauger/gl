@@ -14,6 +14,10 @@ if ( $status != 0) then
   exit
 endif
 
+# remark: removing it explicitely is needed in case the user has
+# set the noclobber variable, which prohibits overwriting existing
+# files by redirected output.
+\rm -f python_version_file.txt
 
 # version information seems to be written to stderr
 # so using var = `python -V` seems not to work ...

@@ -72,13 +72,13 @@ if ( any(ireptyp==(/1,3,9,11,13,19,21,140,164/)) ) then
 !      Otherwise to zero.
 
 ! SCAT data has no coordinate
-elseif (any(ireptyp==(/122,136,137/) )) then
+elseif (any(ireptyp==(/122,136,137,139/) )) then
   zverco(:)=0.
 
 ! SSM/I or TRMM or ATOVS or GEOS data : 
 !                     Tb coordinate is channel index = offset wrt 1st Tb
 !                     one-offs (TPW, ql, wind...) coordinate is zero
-elseif (any(ireptyp==(/127,255,54,55,57,89,189/) )) then
+elseif (any(ireptyp==(/127,255,54,55,57,89,189,240,129,59/) )) then
   do jj=1,nbmess
     ico=icode(idxdat(jj),1)
     if (ico==12062) then

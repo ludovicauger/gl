@@ -32,7 +32,7 @@ USE YOMSEKF  , ONLY : T2M_FG, TD2M_FG, VOL_SM_FG, NSLAY, N_SEKF_PT
 !     ----------
 !        *CALL* *STORE_SEKF_CV(...)
 
-!        Explicit arguments :	   None
+!        Explicit arguments :      None
 !        --------------------
 
 !        Implicit arguments :      None
@@ -55,7 +55,7 @@ USE YOMSEKF  , ONLY : T2M_FG, TD2M_FG, VOL_SM_FG, NSLAY, N_SEKF_PT
 
 !     Modifications.
 !     --------------
-!
+
 !     ------------------------------------------------------------------
 #endif
 

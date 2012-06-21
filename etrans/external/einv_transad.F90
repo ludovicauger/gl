@@ -173,8 +173,10 @@ INTEGER(KIND=JPIM) :: IF_SC2_G,IF_SC3A_G2,IF_SC3A_G3,IF_SC3B_G2,IF_SC3B_G3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
-! Set current resolution
 IF (LHOOK) CALL DR_HOOK('EINV_TRANSAD',0,ZHOOK_HANDLE)
+CALL GSTATS(1809,0)
+
+! Set current resolution
 CALL ESET_RESOL(KRESOL)
 
 ! Set defaults
@@ -585,6 +587,7 @@ IF(IF_SC3B_G3 > 0) THEN
     CALL ABORT_TRANS('EINV_TRANSAD:PGP3B MISSING')
   ENDIF
 ENDIF
+CALL GSTATS(1809,1)
 
 !     ------------------------------------------------------------------
 

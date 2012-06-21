@@ -1,5 +1,5 @@
 ! Library:phys $Id: hltridiag.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
 subroutine hltridiag(knhor,      knlev,     kstart,  &
      &               kstop,      pvarm,     pa,      &
@@ -11,25 +11,25 @@ subroutine hltridiag(knhor,      knlev,     kstart,  &
 !                 
 !     Solves a tridiagonal system of equations. 
 !     Conceived for a variable 'pvarm' at a full level
-!
+
 !     The standard version of this scheme is designed for a flux
 !     boundary condition at the surface level, but
 !     this routine also is suitable for solving a system with
 !     a zero (value) boundary condition (like for the horizontal wind)
 !     In that case pc(nlev) has to be nonzero, and contains K
 !     in surface layer.
-!
-!
+
+
 !     ------------------------------------------------------------------
 !     INTERFACE  :  subroutine 'hltridiag' is called 
 !     ------------  from subroutine 'hlvcbr'        
-!
+
 !     EXTERNAL SUBROUTINES:  none
 !     ----------------------     
-!
+
 !     AUTHOR:   Original version from Joan Cuxart 1999-09-20 
 !               Update   version from B.H.Sass    2005-09-26
-!
+
 !     ==================================================================
 !     1. Declarations. 
 !     ==================================================================

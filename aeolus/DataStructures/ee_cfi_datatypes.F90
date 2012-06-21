@@ -43,6 +43,19 @@ module EE_CFI_Datatypes
   !                            added subroutine CheckWithinTimeRange()
   !     31-Jul-2007 J. de Kloe added missing handlers for several DateTime
   !                            subroutines and functions
+  !     13-Nov-2007 J. de Kloe changed xml datetime format to have
+  !                            microsecond precision
+  !     14-Nov-2007 J. de Kloe introduced missing string values
+  !                            missing_DateTime_XML and missing_DateTime_KVT
+  !     08-Jan-2008 J. de Kloe added subroutine GetIntAc
+  !     09-Jan-2008 J. de Kloe changed the XML/KVT missing string
+  !                            values for DateTime
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !     21-Feb-2008 J. de Kloe made workarounds in the DateTime xml handling
+  !                            explicit with workaround switches
+  !     26-Feb-2008 P. Poli    Added SetIntAc_or_missing
+  !                            Removed int1_2txt from generic int2txt
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -73,7 +86,7 @@ module EE_CFI_Datatypes
        read_IntAul_from_buffbin_file => read_uns_int4_from_buffbin_file, &
        read_IntAd_from_buffbin_file  => read_int8_from_buffbin_file,     &
        read_FAdoxy_from_buffbin_file => read_real8_from_buffbin_file
-  USE numerics, only: i8_, i4_, i2_, i1_, i_, r8_, r4_, r_, missing_real,&
+  USE numerics, only: i8_, i4_, i2_, i1_, r8_, r4_, missing_real,&
                       missing_indicator_integer_i2_, &
                       missing_indicator_integer_i4_, &
                       missing_indicator_integer_i8_, &
@@ -138,24 +151,26 @@ module EE_CFI_Datatypes
   !  #]
 
   !  #[ allowed lengths for Boolean
-  integer(i_), parameter :: c_bytelen_Bool = 1
-  integer(i_), parameter :: maxlen_BoolXML = 5 ! allowed values are: True/False
-  integer(i_), parameter :: maxlen_BoolKVT = 1 ! allowed values are: 1/0
+
+  integer(IntAl), parameter :: c_bytelen_Bool = 1
+  integer, parameter :: maxlen_BoolXML = 5 ! allowed values are: True/False
+  integer, parameter :: maxlen_BoolKVT = 1 ! allowed values are: 1/0
+
   !  #]
   !  #[ allowed integer string lengths, ranges and formats
 
   ! lengths needed to convert to strings       ! example/valid range
-  integer(i_), parameter :: maxlen_IntAuc = 4  !           0 ...   +255
-  integer(i_), parameter :: maxlen_IntAc  = 4  !        -128 ...   +127
-  integer(i_), parameter :: maxlen_IntAus = 6  !           0 ... +65535
-  integer(i_), parameter :: maxlen_IntAs  = 6  !      -32768 ... +32767
-  integer(i_), parameter :: maxlen_IntAul = 11 !           0 ... +4294967295
-  integer(i_), parameter :: maxlen_IntAl  = 11 ! -2147483648 ... +2147483647
-  integer(i_), parameter :: maxlen_IntAd  = 21 ! -9223372036854775808 ...
+  integer, parameter :: maxlen_IntAuc = 4  !           0 ...   +255
+  integer, parameter :: maxlen_IntAc  = 4  !        -128 ...   +127
+  integer, parameter :: maxlen_IntAus = 6  !           0 ... +65535
+  integer, parameter :: maxlen_IntAs  = 6  !      -32768 ... +32767
+  integer, parameter :: maxlen_IntAul = 11 !           0 ... +4294967295
+  integer, parameter :: maxlen_IntAl  = 11 ! -2147483648 ... +2147483647
+  integer, parameter :: maxlen_IntAd  = 21 ! -9223372036854775808 ...
   ! should this not be 20 ???????????????      !        +9223372036854775807 
 
   ! IntAuc used for storing flags
-  integer(i_), parameter :: maxlen_IntAucFlags = 8  ! FFFFFFFF ... TTTTTTTT
+  integer, parameter :: maxlen_IntAucFlags = 8  ! FFFFFFFF ... TTTTTTTT
 
   ! allowed integer ranges
   integer(IntAuc), parameter :: minval_IntAuc =      0
@@ -203,49 +218,59 @@ module EE_CFI_Datatypes
 
   ! to compose the DataSetDescriptors we need the size of these datatypes
   ! when written in c-format to the binary file, so specify them here:
-  integer(i_), parameter :: c_bytelen_IntAuc = 1
-  integer(i_), parameter :: c_bytelen_IntAc  = 1
-  integer(i_), parameter :: c_bytelen_IntAus = 2
-  integer(i_), parameter :: c_bytelen_IntAs  = 2
-  integer(i_), parameter :: c_bytelen_IntAul = 4
-  integer(i_), parameter :: c_bytelen_IntAl  = 4
-  integer(i_), parameter :: c_bytelen_IntAd  = 8
+  integer(IntAl), parameter :: c_bytelen_IntAuc = 1
+  integer(IntAl), parameter :: c_bytelen_IntAc  = 1
+  integer(IntAl), parameter :: c_bytelen_IntAus = 2
+  integer(IntAl), parameter :: c_bytelen_IntAs  = 2
+  integer(IntAl), parameter :: c_bytelen_IntAul = 4
+  integer(IntAl), parameter :: c_bytelen_IntAl  = 4
+  integer(IntAl), parameter :: c_bytelen_IntAd  = 8
 
   !  #]
   !  #[ allowed length for DateTime
+
   ! lengths for string representations of each type
-  integer(i_), parameter :: maxlen_DateTime_XML      = 23
-  integer(i_), parameter :: maxlen_DateTime_KVT      = 27
-  integer(i_), parameter :: maxlen_DateTime_JobOrder = 21
+  integer, parameter :: maxlen_DateTime_XML      = 30
+  integer, parameter :: maxlen_DateTime_XML_old  = 23
+  integer, parameter :: maxlen_DateTime_KVT      = 27
+  integer, parameter :: maxlen_DateTime_JobOrder = 21
   ! note that this joborder datetime length is redefined in
   ! joborder_datastructure.F90. Using that one here would mean
   ! a dependency for ee_cfi_datatypes on that module, which is not
   ! very desired right now.
   ! format "YYYYMMDD_HHMMSSSSSSSS"
 
-! temporary addition to keep compatible with old datastructures
-  integer(i_), parameter :: maxlen_DateTime = 27
-  integer(i_), parameter :: c_bytelen_DateTime = &
+  ! use these missing strings to fill missing fields in our files, rather 
+  ! than "[missing]" to prevent complaints from ESA that we are using
+  ! "invalid" strings that they cannot parse with their validation tools
+  character(len=*), parameter :: missing_DateTime_XML = ""
+!      "UTC=1970-01-01T00:00:00.000000"
+  character(len=*), parameter :: missing_DateTime_KVT = &
+       "                           "
+!      "01-JAN-1970 00:00:00.000000"
+
+  integer(IntAl), parameter :: c_bytelen_DateTime = &
        c_bytelen_IntAl + 2*c_bytelen_IntAul ! = 3*4=12
+
   !  #]
   !  #[ allowed real string lengths, ranges and formats
 
   ! lengths needed to convert to strings        ! example
-  integer(i_), parameter :: maxlen_FAdo06  = 8  !     +.123456
-  integer(i_), parameter :: maxlen_FAdo14  = 7  !    +3.4567
-  integer(i_), parameter :: maxlen_FAdo22  = 6  !   +23.45
-  integer(i_), parameter :: maxlen_FAdo31  = 6  !  +123.4
-  integer(i_), parameter :: maxlen_FAdo32  = 7  !  +123.45
-  integer(i_), parameter :: maxlen_FAdo36  = 11 !  +123.456789
-  integer(i_), parameter :: maxlen_FAdo56  = 13 ! +12345.123456
-  integer(i_), parameter :: maxlen_FAdo41  = 7  ! +1234.5
-  integer(i_), parameter :: maxlen_FAdo46  = 12 ! +1234.567123
-  integer(i_), parameter :: maxlen_FAdo73  = 12 !     +.123456
+  integer, parameter :: maxlen_FAdo06  = 8  !     +.123456
+  integer, parameter :: maxlen_FAdo14  = 7  !    +3.4567
+  integer, parameter :: maxlen_FAdo22  = 6  !   +23.45
+  integer, parameter :: maxlen_FAdo31  = 6  !  +123.4
+  integer, parameter :: maxlen_FAdo32  = 7  !  +123.45
+  integer, parameter :: maxlen_FAdo36  = 11 !  +123.456789
+  integer, parameter :: maxlen_FAdo56  = 13 ! +12345.123456
+  integer, parameter :: maxlen_FAdo41  = 7  ! +1234.5
+  integer, parameter :: maxlen_FAdo46  = 12 ! +1234.567123
+  integer, parameter :: maxlen_FAdo73  = 12 !     +.123456
   ! the MDA L1B_iodd document (version 2, 6-5-2005)
   ! does not specify the values for xy, just the total field
   ! width of 15, so I'll need this next one too
-  integer(i_), parameter :: maxlen_FAdoxy         = 15 !
-  integer(i_), parameter :: maxlen_FAdoxy_full    = 25 !
+  integer, parameter :: maxlen_FAdoxy         = 15 !
+  integer, parameter :: maxlen_FAdoxy_full    = 25 !
 
   ! allowed real ranges
   real(r8_), parameter :: minval_FAdo06  =   -0.999999_r8_
@@ -280,7 +305,7 @@ module EE_CFI_Datatypes
 
   ! to compose the DataSetDescriptors we need the size of these datatypes
   ! when written in c-format to the binary file, so specify them here:
-  integer(i_), parameter :: c_bytelen_FAdoxy = 8
+  integer(IntAl), parameter :: c_bytelen_FAdoxy = 8
 
   !  #]
 
@@ -295,7 +320,7 @@ module EE_CFI_Datatypes
   END INTERFACE
   ! overload the function int2txt
   INTERFACE int2txt
-     module procedure int1_2txt, int2_2txt, int4_2txt, int8_2txt
+     module procedure int2_2txt, int4_2txt, int8_2txt
   END INTERFACE
   !  #]
   !  #[ Module interface
@@ -305,9 +330,10 @@ contains
   !---------------------------------------
   subroutine GetIntAuc(str_value,value,error_flag)
     !  #[
+
     character(len=maxlen_IntAuc), intent(in)  :: str_value
     integer(IntAuc),              intent(out) :: value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variable
     integer :: ios
@@ -345,12 +371,56 @@ contains
     return
 
   end subroutine GetIntAuc
+
+    !  #]
+  subroutine GetIntAc(str_value,value,error_flag)
+    !  #[
+    character(len=maxlen_IntAc), intent(in)  :: str_value
+    integer(IntAc),              intent(out) :: value
+    integer,                     intent(out) :: error_flag
+
+    ! local variable
+    integer :: ios
+    character(len=256) :: error_text
+
+    error_flag = no_error
+
+    read(str_value,*,iostat=ios) value
+    IF (ios .ne. 0) THEN
+       call logmsg(log_error,"ERROR in GetIntAc: "//&
+            "Conversion from string to type IntAc failed"//&
+            "for string: ["//trim(str_value)//"]",&
+             SignalFatalError = .true.,FatalError=error_reading_file)
+       value = missing_indicator_IntAc
+       return
+    END IF
+
+    ! check: see if value falls within allowed range
+    IF ( (value .lt. minval_IntAc) .or. (value .gt. maxval_IntAc)) THEN
+! This is an experiment for transforming the error prints that we
+! have in this file into proper calls to the logmsg() function.
+! Note that the FatalError needs to be checked later in the program
+! since this GetIntAc function will always return with a value,
+! although it maybe missing in case of trouble.
+! JK. 15-feb-2007
+       write(error_text,"(a,i4,a,i4,a,i4)") &
+            "value out of range in: GetIntAc(), value = ",value,&
+            "allowed range: ",minval_IntAc," ... ",maxval_IntAc
+       call logmsg(log_error,"ERROR in GetIntAc: "//trim(error_text),&
+            SignalFatalError = .true.,FatalError=error_reading_file)
+       value = missing_indicator_IntAc
+       return
+    END IF
+
+    return
+
+  end subroutine GetIntAc
     !  #]
   subroutine GetIntAus(str_value,value,error_flag)
     !  #[
     character(len=maxlen_IntAus), intent(in)  :: str_value
     integer(IntAus),              intent(out) :: value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variable
     integer :: ios
@@ -383,10 +453,10 @@ contains
     !  #[
     character(len=maxlen_IntAs), intent(in)  :: str_value
     integer(IntAs),              intent(out) :: value
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: ios
+    integer :: ios
 
     error_flag = no_error
 
@@ -415,7 +485,7 @@ contains
     !  #[
     character(len=maxlen_IntAul), intent(in)  :: str_value
     integer(IntAul),              intent(out) :: value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variable
     integer :: ios
@@ -448,10 +518,10 @@ contains
     !  #[
     character(len=maxlen_IntAl), intent(in)  :: str_value
     integer(IntAl),              intent(out) :: value
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: ios
+    integer :: ios
 
     error_flag = no_error
 
@@ -480,10 +550,10 @@ contains
     !  #[
     character(len=maxlen_IntAd), intent(in)  :: str_value
     integer(IntAd),              intent(out) :: value
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: ios
+    integer :: ios
 
     error_flag = no_error
 
@@ -550,7 +620,7 @@ contains
     !  #[
     integer(IntAuc),              intent(in)  :: value
     character(len=maxlen_IntAuc), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -580,7 +650,7 @@ contains
     !  #[
     integer(IntAc),              intent(in)  :: value
     character(len=maxlen_IntAc), intent(out) :: str_value
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -621,7 +691,7 @@ contains
 
     integer(IntAus),              intent(in)  :: value
     character(len=maxlen_IntAus), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -650,9 +720,9 @@ contains
     !  #]
   subroutine SetIntAs(value,str_value,error_flag)
     !  #[
-    integer(IntAs),                intent(in)  :: value
+    integer(IntAs),              intent(in)  :: value
     character(len=maxlen_IntAs), intent(out) :: str_value
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -693,7 +763,7 @@ contains
     !  #[
     integer(IntAul),              intent(in)  :: value
     character(len=maxlen_IntAul), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -723,7 +793,7 @@ contains
     !  #[
     integer(IntAl),              intent(in)  :: value
     character(len=maxlen_IntAl), intent(out) :: str_value
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -767,7 +837,7 @@ contains
     !  #[
     integer(IntAd),              intent(in)  :: value
     character(len=maxlen_IntAd), intent(out) :: str_value
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -794,11 +864,29 @@ contains
   end subroutine SetIntAd
     !  #]
 
+  subroutine SetIntAc_or_missing(value,str_value,error_flag)
+    !  #[
+    integer(IntAc),              intent(in)  :: value
+    character(len=maxlen_IntAc), intent(out) :: str_value
+    integer,                     intent(out) :: error_flag
+
+    error_flag = no_error
+
+    str_value(:)=' '
+    IF (value .eq. missing_indicator_IntAc) THEN
+       str_value = "[mi]"
+    ELSE
+       call SetIntAc(value,str_value,error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+
+  end subroutine SetIntAc_or_missing
+    !  #]
   subroutine SetIntAus_or_missing(value,str_value,error_flag)
     !  #[
     integer(IntAus),              intent(in)  :: value
     character(len=maxlen_IntAus), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -818,7 +906,7 @@ contains
     !  #[
     integer(IntAs),              intent(in)  :: value
     character(len=maxlen_IntAs), intent(out) :: str_value
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -838,7 +926,7 @@ contains
     !  #[
     integer(IntAul),              intent(in)  :: value
     character(len=maxlen_IntAul), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -858,7 +946,7 @@ contains
     !  #[
     integer(IntAl),              intent(in)  :: value
     character(len=maxlen_IntAl), intent(out) :: str_value
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -880,10 +968,10 @@ contains
 
     integer(IntAuc),                   intent(in)  :: value
     character(len=maxlen_IntAucFlags), intent(out) :: str_value
-    integer(i_),                       intent(out) :: error_flag
+    integer,                           intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: bit
+    integer :: bit
 
     error_flag = no_error
 
@@ -919,10 +1007,10 @@ contains
   subroutine SetFAdoxy(value,x,y,str_value,error_flag)
     !  #[
     real(FAdoxy),     intent(in)  :: value
-    integer(i_),      intent(in)  :: x ! ndigits before .
-    integer(i_),      intent(in)  :: y ! ndigits after  .
+    integer,          intent(in)  :: x ! ndigits before .
+    integer,          intent(in)  :: y ! ndigits after  .
     character(len=*), intent(out) :: str_value
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
     real(FAdoxy) :: tmp_value, min_value, max_value, eps
@@ -996,7 +1084,7 @@ contains
     !  #[
     real(FAdoxy),                 intent(in)  :: value
     character(len=maxlen_FAdo06), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variable
     real(FAdoxy) :: tmp_value
@@ -1035,7 +1123,7 @@ contains
     !  #[
     real(FAdoxy),                 intent(in)  :: value
     character(len=maxlen_FAdo22), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variable
     real(FAdoxy) :: tmp_value
@@ -1073,7 +1161,7 @@ contains
     !  #[
     real(FAdoxy),                 intent(in)  :: value
     character(len=maxlen_FAdo32), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variable
     real(FAdoxy) :: tmp_value
@@ -1111,7 +1199,7 @@ contains
     !  #[
     real(FAdoxy),                 intent(in)  :: value
     character(len=maxlen_FAdo36), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variable
     real(FAdoxy) :: tmp_value
@@ -1149,7 +1237,7 @@ contains
     !  #[
     real(FAdoxy),                 intent(in)  :: value
     character(len=maxlen_FAdo46), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variable
     real(FAdoxy) :: tmp_value
@@ -1187,7 +1275,7 @@ contains
     !  #[
     real(FAdoxy),                 intent(in)  :: value
     character(len=maxlen_FAdo73), intent(out) :: str_value
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variable
     real(FAdoxy) :: tmp_value
@@ -1229,10 +1317,10 @@ contains
     !  #[
     character(len=*), intent(in)   :: str_value
     real(FAdoxy),     intent(out)  :: value
-    integer(i_),      intent(out)  :: error_flag    
+    integer,          intent(out)  :: error_flag    
 
     ! local variable
-    integer(i_) :: ios
+    integer :: ios
 
     read(str_value,*,iostat=ios) value
     IF (ios .ne. 0) goto 999
@@ -1257,11 +1345,11 @@ contains
     !  #[
     real(FAdoxy),     intent(in)  :: value
     character(len=*), intent(out) :: str_value
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variable
     character(len=50) :: temp_string
-    integer(i_)       :: needed_length
+    integer           :: needed_length
 
     error_flag = no_error
 
@@ -1314,7 +1402,7 @@ contains
     !
     character(len=*),  intent(inout) :: str_value
     logical,           intent(in)    :: flag_plus_or_minus
-    integer(i_),       intent(out)   :: error_flag
+    integer,           intent(out)   :: error_flag
     logical, optional, intent(in)    :: no_digits_before_point
 
     ! local variable
@@ -1367,8 +1455,8 @@ contains
     character(len=len(str_value_in)) :: str_value_out
 
     ! local variables
-    integer(i_) :: pos,ls
-    logical     :: exit_loop
+    integer :: pos, ls
+    logical :: exit_loop
 
     ! copy input to output first
     str_value_out = str_value_in
@@ -1771,7 +1859,7 @@ contains
   subroutine SetDateTime(DateTime,y,mon,d,h,min,s)
     !  #[
     TYPE(DateTimeType), intent(out) :: DateTime
-    integer(i_), intent(in) :: y,mon,d,h,min
+    integer,   intent(in) :: y,mon,d,h,min
     real(r8_), intent(in) :: s
 
     ! local variables
@@ -1803,7 +1891,7 @@ contains
   subroutine TestDateTime(DateTime,error_flag)
     !  #[ test the validity if the provided date and time 
     TYPE(DateTimeType), intent(in)  :: DateTime
-    integer(i_),        intent(out) :: error_flag
+    integer,            intent(out) :: error_flag
 
     ! local variables
     type(date_type) :: date
@@ -1898,7 +1986,7 @@ contains
        time_step = missing_indicator_real_r8
     end if
 
-    ! calc. howmany seconds should be added to datetime1 to get datetime2
+    ! calc. how many seconds should be added to datetime1 to get datetime2
     time_step = &
          24._r8_*60*60*(datetime2%daycount     - datetime1%daycount) + &
                        (datetime2%seconds      - datetime1%seconds ) + &
@@ -2029,20 +2117,33 @@ contains
 
   end function Get_Time_from_DateTime
     !  #]
-  function DateTime2String(DateTime,sep_date,sep_time) result(datetimestring)
+  function DateTime2String(DateTime,sep_date,sep_time,&
+                           round_floor,round_ceil) result(datetimestring)
     !  #[ 
     TYPE(DateTimeType), intent(in) :: DateTime       ! inout
     character(len=19)              :: datetimestring ! result
     character(len=1), optional, intent(in) :: sep_date ! optional separator
     character(len=1), optional, intent(in) :: sep_time ! optional separator
+    logical,          optional, intent(in) :: round_floor ! howto round micro-
+    logical,          optional, intent(in) :: round_ceil  ! seconds (up/down)
 
     ! local variables
     type(date_type)   :: date
     type(time_type)   :: time
     character(len=10) :: datestring
     character(len=8)  :: timestring
+    logical           :: return_missing
+
+    return_missing = .false.
+    if (present(round_floor) .and. present(round_ceil)) then
+       return_missing=.true. ! programming error !
+    end if
 
     if (DateTimeMissing(DateTime)) then
+       return_missing=.true. ! datetime seems missing
+    end if
+
+    if (return_missing) then
        if (present(sep_date)) then
           datestring = "00"//sep_date//"00"//sep_date//"0000"
        else
@@ -2059,6 +2160,21 @@ contains
 
     date = Get_Date_from_DateTime(DateTime)
     time = Get_Time_from_DateTime(DateTime)
+
+    ! round downwards to whole seconds (needed for FH%Validity_Period fields)
+    if (present(round_floor)) then
+       if (round_floor) then
+          time%second = floor(time%second)
+       end if
+    end if
+
+    ! round upwards to whole seconds (needed for FH%Validity_Period fields)
+    if (present(round_ceil)) then
+       if (round_ceil) then
+          call increment_datetime(date,time,1._r8_)
+          time%second = floor(time%second)
+       end if
+    end if
 
     IF (present(sep_date)) THEN
        datestring = date2string_sep(date,sep_date)
@@ -2116,7 +2232,7 @@ contains
 
     intdate = convert_date_to_int(date)
     daycount = conv_date_to_daycount(intdate)
-    DateTime%daycount = daycount - daycount_20000101
+    DateTime%daycount = int(daycount - daycount_20000101,IntAl)
     
   end subroutine Set_Date_in_DateTime
     !  #]
@@ -2136,9 +2252,9 @@ contains
     !  #]
   subroutine write_DateTime_to_unbuffbinfile(fileunit,DateTime,error_flag)
     !  #[
-    integer(i_),        intent(in)  :: fileunit
+    integer,            intent(in)  :: fileunit
     TYPE(DateTimeType), intent(in)  :: DateTime
-    integer(i_),        intent(out) :: error_flag
+    integer,            intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -2155,7 +2271,7 @@ contains
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     TYPE(DateTimeType),      intent(in)  :: DateTime
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -2175,7 +2291,7 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     TYPE(DateTimeType), intent(in)  :: DateTime
-    integer(i_),        intent(out) :: error_flag
+    integer,            intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -2190,9 +2306,9 @@ contains
     !  #]
   subroutine read_DateTime_from_bin_file(fileunit,DateTime,error_flag)
     !  #[
-    integer(i_),        intent(in)  :: fileunit
-    TYPE(DateTimeType), intent(out)  :: DateTime
-    integer(i_),        intent(out) :: error_flag
+    integer,            intent(in)  :: fileunit
+    TYPE(DateTimeType), intent(out) :: DateTime
+    integer,            intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -2205,34 +2321,29 @@ contains
 
   end subroutine read_DateTime_from_bin_file
     !  #]
-  function Construct_XML_DateTime(DateTime,workaround) result(DateTime_XML)
+  function Construct_XML_DateTime(DateTime) result(DateTime_XML)
     !  #[
     TYPE(DateTimeType),    intent(in)  :: DateTime
-    logical, optional,     intent(in)  :: workaround
     character(len=maxlen_DateTime_XML) :: DateTime_XML ! result
 
     ! local variables
-    TYPE(date_type) :: date ! as defined in DateTimeMod
-    TYPE(time_type) :: time ! as defined in DateTimeMod
+    TYPE(date_type)  :: date ! as defined in DateTimeMod
+    TYPE(time_type)  :: time ! as defined in DateTimeMod
     character(len=4) :: Year
     character(len=2) :: Month_XML
     character(len=2) :: Day
     character(len=2) :: Hour
     character(len=2) :: Minute
-    character(len=2) :: Seconds_XML
-    ! remark: the XML datetime format has no room for milliseconds !
-    logical :: use_workaround
+    character(len=9) :: Seconds_XML
 
-    ! example XML DateTime: UTC=2007-10-02T00:00:01
-    !                       12345678901234567890123
+    ! example XML DateTime: UTC=2007-10-02T00:00:01.123456
+    !                       123456789012345678901234567890
     !
-    ! Warning: the current XML implementation used in the L1BP/E2S
-    ! is not correct and uses:
-    ! example XML DateTime: 2007-10-02T00:00:01
-    !                       1234567890123456789
-
-    use_workaround = .false.
-    if (present(workaround)) use_workaround = workaround
+    ! Warning: the current XML implementation uses microsecond presision
+    ! but earlier versions of the different processors used second presision!
+    !
+    ! NOTE that the FH fields that have only seconds precision are
+    ! filled using the DateTime2String function
 
     ! init
     DateTime_XML(:) = ' '
@@ -2241,7 +2352,7 @@ contains
 
     IF (DateTime%daycount .eq. minval_IntAl) THEN
        ! handler for missing dates
-       DateTime_XML = "[missing]"
+       DateTime_XML = missing_DateTime_XML
        return
     END IF
 
@@ -2255,17 +2366,14 @@ contains
 
     write(Hour,       "(i2.2)") time%hour
     write(Minute,     "(i2.2)") time%minute
-    write(Seconds_XML,"(i2.2)") floor(time%second)
+    write(Seconds_XML,"(f9.6)") time%second
 
-    IF (use_workaround) THEN
-       write(DateTime_XML,"(a4,'-',a2,'-',a2,'T',a2,':',a2,':',a2)") &
-            Year, Month_XML, Day, Hour, Minute, Seconds_XML
-    ELSE
-       write(DateTime_XML,"('UTC=',a4,'-',a2,'-',a2,'T',a2,':',a2,':',a2)") &
-            Year, Month_XML, Day, Hour, Minute, Seconds_XML
-    END IF
+    ! check if the Seconds_XML has a leading space, and if so, replace it
+    ! with a zero
+    if (Seconds_XML(1:1) .eq. ' ') Seconds_XML(1:1) = '0'
 
-    !print *,"DateTime_XML = ",DateTime_XML
+    write(DateTime_XML,"('UTC=',a4,'-',a2,'-',a2,'T',a2,':',a2,':',a9)") &
+          Year, Month_XML, Day, Hour, Minute, Seconds_XML
 
   end function Construct_XML_DateTime
     !  #]
@@ -2275,15 +2383,15 @@ contains
     character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! result
 
     ! local variables
-    TYPE(date_type) :: date ! as defined in DateTimeMod
-    TYPE(time_type) :: time ! as defined in DateTimeMod
+    TYPE(date_type)  :: date ! as defined in DateTimeMod
+    TYPE(time_type)  :: time ! as defined in DateTimeMod
     character(len=4) :: Year
     character(len=3) :: Month_KVT
     character(len=2) :: Day
     character(len=2) :: Hour
     character(len=2) :: Minute
     character(len=9) :: Seconds_KVT
-    ! remark: the KVT datetime format stores milliseconds as well
+    ! remark: the KVT datetime format stores microseconds as well
 
     ! example KVT DateTime: 02-OCT-2007 00:00:01.999816
     !                       123456789012345678901234567
@@ -2295,7 +2403,7 @@ contains
 
     IF (DateTime%daycount .eq. minval_IntAl) THEN
        ! handler for missing dates
-       DateTime_KVT = "[missing]"
+       DateTime_KVT = missing_DateTime_KVT
        return
     END IF
 
@@ -2350,7 +2458,7 @@ contains
     TYPE(DateTimeType):: DateTime ! result
 
     ! local variables
-    integer(i_) :: ios
+    integer          :: ios
     TYPE(date_type)  :: date ! as defined in DateTimeMod
     TYPE(time_type)  :: time ! as defined in DateTimeMod
     logical          :: CorrectFormat
@@ -2360,7 +2468,7 @@ contains
     character(len=2) :: Hour
     character(len=2) :: Minute
     character(len=9) :: Seconds_KVT
-    ! remark: the KVT datetime format stores milliseconds as well
+    ! remark: the KVT datetime format stores microseconds as well
 
     ! example KVT DateTime: 02-OCT-2007 00:00:01.999816
     !                       123456789012345678901234567
@@ -2370,9 +2478,12 @@ contains
     call init_date(date)
     call init_time(time)
 
+    ! return when datetime is missing
+    IF (trim(DateTime_KVT) .eq. trim(missing_DateTime_KVT)) return
+
     ! allow empty DateTime fields (which need no conversion!)
     ! this will happen a lot during development of the L2BP
-    IF (len_trim(DateTime_KVT) .eq. 0) return
+    !IF (len_trim(DateTime_KVT) .eq. 0) return
 
     Day         = DateTime_KVT(1:2)
     Month_KVT   = DateTime_KVT(4:6)
@@ -2448,84 +2559,97 @@ contains
     call Set_Time_in_DateTime(DateTime,time)
 
   end function Convert_KVT_to_Num_DateTime
-
     !  #]
-  function Convert_XML_to_Num_DateTime(DateTime_XML,workaround) &
+  function Convert_XML_to_Num_DateTime(DateTime_XML,WorkaroundMicroSeconds) &
        result(DateTime)
     !  #[
-
     character(len=maxlen_DateTime_XML), intent(in) :: DateTime_XML
-    logical, optional,     intent(in)  :: workaround
-    TYPE(DateTimeType):: DateTime ! result
+    TYPE(DateTimeType)                             :: DateTime ! result
+    logical, optional,                  intent(in) :: WorkaroundMicroSeconds
 
     ! local variables
-    integer(i_)      :: ios
+    integer          :: ios
     TYPE(date_type)  :: date ! as defined in DateTimeMod
     TYPE(time_type)  :: time ! as defined in DateTimeMod
     logical          :: CorrectFormat
-    logical          :: use_workaround
-    integer(i_)      :: temp_seconds
     character(len=4) :: Year
     character(len=2) :: Month_XML
     character(len=2) :: Day
     character(len=2) :: Hour
     character(len=2) :: Minute
-    character(len=2) :: Seconds_XML
-    ! remark: the XML datetime format has no room for milliseconds !
+    character(len=9) :: Seconds_XML
+    logical          :: old_format
 
-    ! example XML DateTime: UTC=2007-10-02T00:00:01
+    ! remark: the XML datetime format also uses microseconds now !
+    ! to allow using the old style without microseconds,
+    ! use the WorkaroundMicroSeconds flag
+
+    ! example XML DateTime: UTC=2007-10-02T00:00:01.123456
+    !                       123456789012345678901234567890
+
+    ! example old format:   UTC=1970-01-01T00:00:00
     !                       12345678901234567890123
-    !
-    ! Warning: the current XML implementation used in the L1BP/E2S
-    ! is not correct and uses:
-    ! example XML DateTime: 2007-10-02T00:00:01
-    !                       1234567890123456789
-
-    use_workaround = .false.
-    if (present(workaround)) use_workaround = workaround
 
     ! init
     call InitDateTime(DateTime)
     call init_date(date)
     call init_time(time)
 
+    old_format=.false.
+    if (present(WorkaroundMicroSeconds)) &
+         old_format = WorkaroundMicroSeconds
+
+    ! return when datetime is missing
+    ! note that the xml missing indicator currently is just an empty
+    ! string, so having the old or the new format does not make
+    ! any difference here.
+    IF (trim(DateTime_XML) .eq. trim(missing_DateTime_XML)) return
+
     ! allow empty DateTime fields (which need no conversion!)
     ! this will happen a lot during development of the L2BP
-    IF (len_trim(DateTime_XML) .eq. 0) return
+    !IF (len_trim(DateTime_XML) .eq. 0) return
 
+    Year        = DateTime_XML(5:8)
+    Month_XML   = DateTime_XML(10:11)
+    Day         = DateTime_XML(13:14)
+    Hour        = DateTime_XML(16:17)
+    Minute      = DateTime_XML(19:20)
+    if (old_format) then
+       Seconds_XML = DateTime_XML(22:23)//".000000"
+    else
+       Seconds_XML = DateTime_XML(22:30)
+    end if
 
-    IF (use_workaround) THEN
-       Year        = DateTime_XML(1:4)
-       Month_XML   = DateTime_XML(6:7)
-       Day         = DateTime_XML(9:10)
-       Hour        = DateTime_XML(12:13)
-       Minute      = DateTime_XML(15:16)
-       Seconds_XML = DateTime_XML(18:19)
+    CorrectFormat = .true.
 
-       CorrectFormat = .true.
-       ! check '-' and 'T' and ':'
-       IF (DateTime_XML(5:5) .ne. '-') CorrectFormat = .false.
-       IF (DateTime_XML(8:8) .ne. '-') CorrectFormat = .false.
-       IF (DateTime_XML(11:11) .ne. 'T') CorrectFormat = .false.
-       IF (DateTime_XML(14:14) .ne. ':') CorrectFormat = .false.
-       IF (DateTime_XML(17:17) .ne. ':') CorrectFormat = .false.
-    ELSE
-       Year        = DateTime_XML(5:8)
-       Month_XML   = DateTime_XML(10:11)
-       Day         = DateTime_XML(13:14)
-       Hour        = DateTime_XML(16:17)
-       Minute      = DateTime_XML(19:20)
-       Seconds_XML = DateTime_XML(22:23)
+    ! check the string length
+    if (old_format) then
+       ! workaround.
+       ! many old input files are still in use (mainly L1B)
+       ! which use the convention of having NO microseconds
+       ! in the xml fields. For now, silently allow this, and fill
+       ! the microseconds with zeros
+       if (len_trim(DateTime_XML) .ne. maxlen_DateTime_XML_old) then
+          CorrectFormat = .false.
+          goto 111
+       end if
+    else
+       if (len_trim(DateTime_XML) .ne. maxlen_DateTime_XML) then
+          CorrectFormat = .false.
+          goto 111
+       end if
+    end if
 
-       CorrectFormat = .true.
-       ! check "UTC=", '-' and 'T' and ':'
-       IF (DateTime_XML(1:4)   .ne. "UTC=") CorrectFormat = .false.
-       IF (DateTime_XML(9:9)   .ne. '-'   ) CorrectFormat = .false.
-       IF (DateTime_XML(12:12) .ne. '-'   ) CorrectFormat = .false.
-       IF (DateTime_XML(15:15) .ne. 'T'   ) CorrectFormat = .false.
-       IF (DateTime_XML(18:18) .ne. ':'   ) CorrectFormat = .false.
-       IF (DateTime_XML(21:21) .ne. ':'   ) CorrectFormat = .false.
-    END IF
+    ! check "UTC=", '-' and 'T' and ':'
+    IF (DateTime_XML(1:4)   .ne. "UTC=") CorrectFormat = .false.
+    IF (DateTime_XML(9:9)   .ne. '-'   ) CorrectFormat = .false.
+    IF (DateTime_XML(12:12) .ne. '-'   ) CorrectFormat = .false.
+    IF (DateTime_XML(15:15) .ne. 'T'   ) CorrectFormat = .false.
+    IF (DateTime_XML(18:18) .ne. ':'   ) CorrectFormat = .false.
+    IF (DateTime_XML(21:21) .ne. ':'   ) CorrectFormat = .false.
+    if (.not. old_format) then
+       IF (DateTime_XML(24:24) .ne. '.'   ) CorrectFormat = .false.
+    end if
 
     ! check if the numbers are really numbers
     IF (verify(Year,       "0123456789") .ne. 0) CorrectFormat = .false.
@@ -2533,10 +2657,7 @@ contains
     IF (verify(Day,        "0123456789") .ne. 0) CorrectFormat = .false.
     IF (verify(Hour,       "0123456789") .ne. 0) CorrectFormat = .false.
     IF (verify(Minute,     "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Seconds_XML,"0123456789") .ne. 0) CorrectFormat = .false.
-
-!    Seconds_XML
-!    Month_XML
+    IF (verify(Seconds_XML,"0123456789.") .ne. 0) CorrectFormat = .false.
 
     read(Day,        "(i2)",iostat=ios) date%day
     IF (ios .ne. 0) goto 999
@@ -2548,9 +2669,8 @@ contains
     IF (ios .ne. 0) goto 999
     read(Minute,     "(i2)",iostat=ios) time%minute
     IF (ios .ne. 0) goto 999
-    read(Seconds_XML,"(i2)",iostat=ios) temp_seconds
+    read(Seconds_XML,"(f9.6)",iostat=ios) time%second
     IF (ios .ne. 0) goto 999
-    time%second = 1._r8_*temp_seconds
 
     goto 111
 
@@ -2564,7 +2684,12 @@ contains
     IF (.not. CorrectFormat) THEN
        print *,"ERROR in Convert_XML_to_Num_DateTime()"
        print *,"Could not interpret XML DateTime string, since it does"
-       print *,"not conform to the definition: <UTC=YYYY-MM-DDDTHH:MM:SS>"
+       if (old_format) then
+          print *,"not conform to the definition: <UTC=YYYY-MM-DDTHH:MM:SS>"
+       else
+          print *,"not conform to the definition: "//&
+               "<UTC=YYYY-MM-DDTHH:MM:SS.UUUUUU>"
+       end if
        print *,"DateTime_XML = ",trim(DateTime_XML)
        ! leave the DateTime value missing
        return
@@ -2573,20 +2698,15 @@ contains
     call Set_Date_in_DateTime(DateTime,date)
     call Set_Time_in_DateTime(DateTime,time)
 
-    ! no microseconds for XML, so explicitely set this field to zero
-    DateTime%microseconds = 0._r8_
-
   end function Convert_XML_to_Num_DateTime
-
     !  #]
   function Convert_JobOrd_to_Num_DateTime(DateTime_JobOrder) result(DateTime)
     !  #[
-
     character(len=maxlen_DateTime_JobOrder), intent(in) :: DateTime_JobOrder
     TYPE(DateTimeType):: DateTime ! result
 
     ! local variables
-    integer(i_) :: ios
+    integer          :: ios
     TYPE(date_type)  :: date ! as defined in DateTimeMod
     TYPE(time_type)  :: time ! as defined in DateTimeMod
     logical          :: CorrectFormat
@@ -2598,7 +2718,7 @@ contains
     character(len=2) :: Minute
     character(len=8) :: Seconds
     integer(i8_)     :: microseconds
-    ! remark: the KVT datetime format stores milliseconds as well
+    ! remark: the KVT datetime format stores microseconds as well
 
     ! example JobOrder DateTime: <Start>20060907_221155059000</Start>
     !                                   123456789012345678901 = 21 chars
@@ -2674,425 +2794,44 @@ contains
     call Set_Time_in_DateTime(DateTime,time)
 
   end function Convert_JobOrd_to_Num_DateTime
-
     !  #]
-
-  ! long version
-  function Convert_XML_to_KVT_DateTime(DateTime_XML,workaround) &
-       result(DateTime_KVT)
+  function Convert_KVT_to_XML_DateTime(DateTime_KVT) result(DateTime_XML)
     !  #[
-
-    character(len=maxlen_DateTime_XML) :: DateTime_XML ! len = 23
-    character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! len = 27
-    logical, optional, intent(in) :: workaround
-
-    ! local variables
-    character(len=4) :: Year
-    character(len=2) :: Month_XML
-    character(len=3) :: Month_KVT
-    character(len=2) :: Day
-    character(len=2) :: Hour
-    character(len=2) :: Minute
-    character(len=2) :: Seconds_XML
-    character(len=9) :: Seconds_KVT
-    logical :: CorrectFormat
-    logical :: use_workaround
-
-    ! example XML DateTime: UTC=2007-10-02T00:00:01
-    !                       12345678901234567890123
-    !
-    ! Warning: the current XML implementation is not correct and uses:
-    ! example XML DateTime: 2007-10-02T00:00:01
-    !                       1234567890123456789
-    !
-    ! example KVT DateTime: 02-OCT-2007 00:00:01.999816
-    !                       123456789012345678901234567
-
-    use_workaround = .false.
-    if (present(workaround)) use_workaround = workaround
-
-    ! init
-    DateTime_KVT(:) = ' '
-    
-    ! allow empty DateTime fields (which need no conversion!)
-    ! this will happen a lot during development of the L2BP
-    IF (len_trim(DateTime_XML) .eq. 0) return
-
-    IF (use_workaround) THEN
-       Year        = DateTime_XML(1:4)
-       Month_XML   = DateTime_XML(6:7)
-       Day         = DateTime_XML(9:10)
-       Hour        = DateTime_XML(12:13)
-       Minute      = DateTime_XML(15:16)
-       Seconds_XML = DateTime_XML(18:19)
-
-       CorrectFormat = .true.
-       ! check '-' and 'T' and ':'
-       IF (DateTime_XML(5:5) .ne. '-') CorrectFormat = .false.
-       IF (DateTime_XML(8:8) .ne. '-') CorrectFormat = .false.
-       IF (DateTime_XML(11:11) .ne. 'T') CorrectFormat = .false.
-       IF (DateTime_XML(14:14) .ne. ':') CorrectFormat = .false.
-       IF (DateTime_XML(17:17) .ne. ':') CorrectFormat = .false.
-    ELSE
-       Year        = DateTime_XML(5:8)
-       Month_XML   = DateTime_XML(10:11)
-       Day         = DateTime_XML(13:14)
-       Hour        = DateTime_XML(16:17)
-       Minute      = DateTime_XML(19:20)
-       Seconds_XML = DateTime_XML(22:23)
-
-       CorrectFormat = .true.
-       ! check "UTC=", '-' and 'T' and ':'
-       IF (DateTime_XML(1:4)   .ne. "UTC=") CorrectFormat = .false.
-       IF (DateTime_XML(9:9)   .ne. '-'   ) CorrectFormat = .false.
-       IF (DateTime_XML(12:12) .ne. '-'   ) CorrectFormat = .false.
-       IF (DateTime_XML(15:15) .ne. 'T'   ) CorrectFormat = .false.
-       IF (DateTime_XML(18:18) .ne. ':'   ) CorrectFormat = .false.
-       IF (DateTime_XML(21:21) .ne. ':'   ) CorrectFormat = .false.
-    END IF
-
-    ! check if the numbers are really numbers
-    IF (verify(Year,       "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Month_XML,  "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Day,        "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Hour,       "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Minute,     "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Seconds_XML,"0123456789") .ne. 0) CorrectFormat = .false.
-
-    Seconds_KVT = Seconds_XML//".000000"
-    select case(Month_XML)
-    case("01")
-       Month_KVT = "JAN"
-    case("02")
-       Month_KVT = "FEB"
-    case("03")
-       Month_KVT = "MAR"
-    case("04")
-       Month_KVT = "APR"
-    case("05")
-       Month_KVT = "MAY"
-    case("06")
-       Month_KVT = "JUN"
-    case("07")
-       Month_KVT = "JUL"
-    case("08")
-       Month_KVT = "AUG"
-    case("09")
-       Month_KVT = "SEP"
-    case("10")
-       Month_KVT = "OCT"
-    case("11")
-       Month_KVT = "NOV"
-    case("12")
-       Month_KVT = "DEC"
-    case default
-       CorrectFormat = .false.
-    end select
-
-    IF (.not. CorrectFormat) THEN
-       print *,"ERROR in Convert_XML_to_KVT_DateTime()"
-       print *,"Could not interpret XML DateTime string, since it does"
-       print *,"not conform to the definition: <UTC=YYYY-MM-DDDTHH:MM:SS>"
-       print *,"DateTime_XML = ",trim(DateTime_XML)
-       DateTime_KVT = "ConversionError"
-       return
-    END IF
-
-    write(DateTime_KVT,"(a2,'-',a3,'-',a4,1x,a2,':',a2,':',a9)") &
-         Day, Month_KVT, Year, Hour, Minute, Seconds_KVT
-
-    !print *,"DateTime_XML = ",DateTime_XML
-    !print *,"DateTime_KVT = ",DateTime_KVT
-
-  end function Convert_XML_to_KVT_DateTime
-
-    !  #]
-
-
-! NOT USED AT THE MOMENT:
-
-  ! written by Paul; rounds to whole seconds !
-!  subroutine Convert_DateTime_to_XMLKVT(Date,Time, &
-!                                      DateTime_XML,DateTime_KVT,workaround)
-    !  #[ generate XML and/or KVT DateTime strings from Date and Time
-
-!    !  29-11-2005  Poli    Original code.
-!    TYPE(date_type), intent(in) :: date
-!    TYPE(time_type), intent(in) :: time
-!    character(len=maxlen_DateTime_KVT), optional, intent(out) :: DateTime_KVT
-!    character(len=maxlen_DateTime_XML), optional, intent(out) :: DateTime_XML
-!    logical, optional, intent(in) :: workaround
-!
-!    ! local variables
-!    character(len=4) :: Year
-!    character(len=2) :: Month_XML
-!    character(len=3) :: Month_KVT
-!    character(len=2) :: Day
-!    character(len=2) :: Hour
-!    character(len=2) :: Minute
-!    character(len=2) :: Seconds_XML
-!    character(len=9) :: Seconds_KVT
-!    logical :: CorrectFormat
-!    logical :: use_workaround
-!
-!    ! example XML DateTime: UTC=2007-10-02T00:00:01
-!    !                       12345678901234567890123
-!    !
-!    ! Warning: the current XML implementation is not correct and uses:
-!    ! example XML DateTime: 2007-10-02T00:00:01
-!    !                       1234567890123456789
-!    !
-!    ! example KVT DateTime: 02-OCT-2007 00:00:01.999816
-!    !                       123456789012345678901234567
-!
-!    use_workaround = .false.
-!    if (present(workaround)) use_workaround = workaround
-!
-!    CorrectFormat=.true.
-!
-!    IF (present(DateTime_XML)) DateTime_XML(:) = ' '
-!    IF (present(DateTime_KVT)) DateTime_KVT(:) = ' '
-!
-!    write(Year,"(i4.4)") Date%Year
-!    write(Month_XML,"(i2.2)") Date%Month
-!    write(Day,"(i2.2)") Date%Day
-!    write(Hour,"(i2.2)") Time%Hour
-!    write(Minute,"(i2.2)") Time%Minute
-!    write(Seconds_XML,"(i2.2)") floor(Time%Second)
-!   
-!    ! check if the numbers are really numbers
-!    IF (verify(Year,       "0123456789") .ne. 0) CorrectFormat = .false.
-!    IF (verify(Month_XML,  "0123456789") .ne. 0) CorrectFormat = .false.
-!    IF (verify(Day,        "0123456789") .ne. 0) CorrectFormat = .false.
-!    IF (verify(Hour,       "0123456789") .ne. 0) CorrectFormat = .false.
-!    IF (verify(Minute,     "0123456789") .ne. 0) CorrectFormat = .false.
-!    IF (verify(Seconds_XML,"0123456789") .ne. 0) CorrectFormat = .false.
-!
-!    Seconds_KVT = Seconds_XML//".000000"
-!    select case(Month_XML)
-!    case("01")
-!       Month_KVT = "JAN"
-!    case("02")
-!       Month_KVT = "FEB"
-!    case("03")
-!       Month_KVT = "MAR"
-!    case("04")
-!       Month_KVT = "APR"
-!    case("05")
-!       Month_KVT = "MAY"
-!    case("06")
-!       Month_KVT = "JUN"
-!    case("07")
-!       Month_KVT = "JUL"
-!    case("08")
-!       Month_KVT = "AUG"
-!    case("09")
-!       Month_KVT = "SEP"
-!    case("10")
-!       Month_KVT = "OCT"
-!    case("11")
-!       Month_KVT = "NOV"
-!    case("12")
-!       Month_KVT = "DEC"
-!    case default
-!       CorrectFormat = .false.
-!    end select
-!
-!    IF (.not. CorrectFormat) THEN
-!       print *,"ERROR in Convert_DateTime_to_XMLKVT()"
-!       print *,"Could not interpret DateTime string, since it does"
-!       print *,"not conform to the definition:"
-!       print *,"Date = ",Date
-!       print *,"Time = ",Time
-!       IF (present(DateTime_KVT)) DateTime_KVT = "ConversionError"
-!       IF (present(DateTime_XML)) DateTime_XML = "ConversionError"
-!       return
-!    END IF
-!
-!    IF (present(DateTime_XML)) THEN
-!       IF (use_workaround) THEN
-!          write(DateTime_XML,"(a4,'-',a2,'-',a2,'T',a2,':',a2,':',a2)") &
-!               Year, Month_XML, Day, Hour, Minute, Seconds_XML
-!       ELSE
-!          write(DateTime_XML,"('UTC=',a4,'-',a2,'-',a2,'T',a2,':',a2,':',a2)")&
-!               Year, Month_XML, Day, Hour, Minute, Seconds_XML
-!       ENDIF
-!    ENDIF
-!
-!    IF (present(DateTime_KVT)) &
-!       write(DateTime_KVT,"(a2,'-',a3,'-',a4,1x,a2,':',a2,':',a9)") &
-!            Day, Month_KVT, Year, Hour, Minute, Seconds_KVT
-!    
-!  end subroutine Convert_DateTime_to_XMLKVT
-
-    !  #]
-
-
-  ! long version  
-  function Convert_KVT_to_XML_DateTime(DateTime_KVT,workaround) &
-       result(DateTime_XML)
-    !  #[
-
-    !  Modifications:
-    !  28-11-2005   Poli    Fixed bug in if condition
-    character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! len = 27
-    character(len=maxlen_DateTime_XML) :: DateTime_XML ! len = 23
-    logical, optional, intent(in) :: workaround
-
-    ! local variables
-    character(len=4) :: Year
-    character(len=2) :: Month_XML
-    character(len=3) :: Month_KVT
-    character(len=2) :: Day
-    character(len=2) :: Hour
-    character(len=2) :: Minute
-    character(len=2) :: Seconds_XML
-    character(len=9) :: Seconds_KVT
-    logical :: CorrectFormat
-    logical :: use_workaround
-
-    ! example XML DateTime: UTC=2007-10-02T00:00:01
-    !                       12345678901234567890123
-    !
-    ! Warning: the current XML implementation is not correct and uses:
-    ! example XML DateTime: 2007-10-02T00:00:01
-    !                       1234567890123456789
-    !
-    ! example KVT DateTime: 02-OCT-2007 00:00:01.999816
-    !                       123456789012345678901234567
-
-    use_workaround = .false.
-    if (present(workaround)) use_workaround = workaround
-
-    ! init
-    DateTime_XML(:) = ' '
-    
-    ! allow empty DateTime fields (which need no conversion!)
-    ! this will happen a lot during development of the L2BP
-    IF (len_trim(DateTime_KVT) .eq. 0) return
-
-    Day         = DateTime_KVT(1:2)
-    Month_KVT   = DateTime_KVT(4:6)
-    Year        = DateTime_KVT(8:11)
-    Hour        = DateTime_KVT(13:14)
-    Minute      = DateTime_KVT(16:17)
-    Seconds_KVT = DateTime_KVT(19:27)
-
-    CorrectFormat = .true.
-    ! check '-', ' ', '.' and ':'
-    IF (DateTime_KVT(3:3)   .ne. '-'   ) CorrectFormat = .false.
-    IF (DateTime_KVT(7:7)   .ne. '-'   ) CorrectFormat = .false.
-    IF (DateTime_KVT(12:12) .ne. ' '   ) CorrectFormat = .false.
-    IF (DateTime_KVT(15:15) .ne. ':'   ) CorrectFormat = .false.
-    IF (DateTime_KVT(18:18) .ne. ':'   ) CorrectFormat = .false.
-    IF (DateTime_KVT(21:21) .ne. '.'   ) CorrectFormat = .false.
-
-    ! check if the numbers are really numbers
-    IF (verify(Year,       "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Day,        "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Hour,       "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Minute,     "0123456789") .ne. 0) CorrectFormat = .false.
-    IF (verify(Seconds_KVT,"0123456789.") .ne. 0) CorrectFormat = .false.
-
-    ! truncate the seconds to an integer nr of seconds
-    Seconds_XML = Seconds_KVT(1:2)
-
-    select case(Month_KVT)
-    case("JAN")
-       Month_XML = "01"
-    case("FEB")
-       Month_XML = "02"
-    case("MAR")
-       Month_XML = "03"
-    case("APR")
-       Month_XML = "04"
-    case("MAY")
-       Month_XML = "05"
-    case("JUN")
-       Month_XML = "06"
-    case("JUL")
-       Month_XML = "07"
-    case("AUG")
-       Month_XML = "08"
-    case("SEP")
-       Month_XML = "09"
-    case("OCT")
-       Month_XML = "10"
-    case("NOV")
-       Month_XML = "11"
-    case("DEC")
-       Month_XML = "12"
-    case default
-       CorrectFormat = .false.
-    end select
-
-    IF (.not. CorrectFormat) THEN
-       print *,"ERROR in Convert_KVT_to_XML_DateTime()"
-       print *,"Could not interpret KVT DateTime string, since it does"
-       print *,"not conform to the definition: <DD-MMM-YYYY HH:MM:SS.SSSSSS>"
-       print *,"DateTime_KVT = ",trim(DateTime_KVT)
-       print *,"Year = ",Year," Month_XML = ",Month_XML," Day = ",Day
-       print *,"Hour = ",Hour," Minute = ",Minute," Seconds_XML = ",Seconds_XML
-       DateTime_XML = "ConversionError"
-       return
-    END IF
-
-    IF (use_workaround) THEN
-       write(DateTime_XML,"(a4,'-',a2,'-',a2,'T',a2,':',a2,':',a2)") &
-            Year, Month_XML, Day, Hour, Minute, Seconds_XML
-    ELSE
-       write(DateTime_XML,"('UTC=',a4,'-',a2,'-',a2,'T',a2,':',a2,':',a2)") &
-            Year, Month_XML, Day, Hour, Minute, Seconds_XML
-    END IF
-
-    !print *,"DateTime_XML = ",DateTime_XML
-    !print *,"DateTime_KVT = ",DateTime_KVT
-
-end function Convert_KVT_to_XML_DateTime
-
-    !  #]
-
-! short version, to replace the long version above
-  function Convert_KVT_to_XML_DateTime2(DateTime_KVT,workaround) &
-       result(DateTime_XML)
-    !  #[
-    character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! len = 27
-    character(len=maxlen_DateTime_XML) :: DateTime_XML ! len = 23
-    logical, optional, intent(in) :: workaround
+    character(len=maxlen_DateTime_KVT), intent(in) :: DateTime_KVT ! len = 27
+    character(len=maxlen_DateTime_XML) :: DateTime_XML ! result    ! len = 30 
 
     ! local variable
     TYPE(DateTimeType)  :: DateTime
 
     DateTime     = Convert_KVT_to_Num_DateTime(DateTime_KVT)
-    DateTime_XML = Construct_XML_DateTime(DateTime,workaround)
+    DateTime_XML = Construct_XML_DateTime(DateTime)
 
-  end function Convert_KVT_to_XML_DateTime2
+  end function Convert_KVT_to_XML_DateTime
     !  #]
-
-! short version, to replace the long version above
-  function Convert_XML_to_KVT_DateTime2(DateTime_XML,workaround) &
+  function Convert_XML_to_KVT_DateTime(DateTime_XML,WorkaroundMicroSeconds) &
        result(DateTime_KVT)
     !  #[
-    character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! len = 27
-    character(len=maxlen_DateTime_XML) :: DateTime_XML ! len = 23
-    logical, optional, intent(in) :: workaround
+    character(len=maxlen_DateTime_XML), &
+                            intent(in) :: DateTime_XML ! len = 30 (or 23)
+    character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! result    ! len = 27
+    logical, optional,      intent(in) :: WorkaroundMicroSeconds
 
     ! local variable
     TYPE(DateTimeType)  :: DateTime
 
-    DateTime     = Convert_XML_to_Num_DateTime(DateTime_XML,workaround)
+    DateTime     = Convert_XML_to_Num_DateTime(DateTime_XML, &
+                                               WorkaroundMicroSeconds)
     DateTime_KVT = Construct_KVT_DateTime(DateTime)
 
-  end function Convert_XML_to_KVT_DateTime2
+  end function Convert_XML_to_KVT_DateTime
     !  #]
-
   subroutine Fillblanks(chain)
     !  #[
     ! This subroutine fills blanks with zeroes
     ! P. Poli 24/11/2005.
     character (len=*) :: chain
     
-    integer(i_) :: ipos
+    integer :: ipos
     
     do ipos=1,len_trim(chain)
        if (chain(ipos:ipos) .eq. ' ') chain(ipos:ipos)='0'

@@ -1,66 +1,88 @@
-
-    subroutine rttov_scatt_setupindex (nprofiles, n_chan, coef, nchannels, &        
-                                     & lsprofiles, frequencies)
+subroutine rttov_scatt_setupindex (&
+  & nprofiles,  &  ! number of profiles
+  & n_chan,     &  ! number of channels 
+  & coef,       &  ! coef structure read in from rttov coef file
+  & nchannels,  &  ! number of calculated channels
+  & channels,   &  ! channel numbers
+  & lprofiles,  &  ! array, profile number for each "channel"
+  & frequencies)   ! array, frequency number for each "channel"
                             
-!**** Set indices for frequencies, lsprofiles for RTTOV-8 (SCATT)
+! Set indices for frequencies, lsprofiles and lsprofiles2 for RTTOVSCATT
+! See RTTOV User guide for definitions of all these variables.
 
-!     P. Bauer   ECMWF    May 2005
+! P. Bauer, P. Lopez, E. Moreau, D. Salmond   ECMWF    May 2004
 
-!     1. Set up indices for profiles/frequencies
+! 1. Set up indices for profiles/channels
 
-!     RTTOV_SCATT_SETUPINDEX is called from MWAVE_OBSOP_RTTOV(_TL)(_AD)
+! RTTOV_SCATT_SETUPINDEX is called from ONEDVAR_OBSOP_RTTOV, ONEDVAR_OBSOP_RTTOV_GRAD
 
-!     Modifications:
-!
+! Modifications:
+
+! 10/10/2006 Chris O'Dell : Made to work for any sensor (removed SSM/I hardcoding).
+!                         : Changed the way lsprofiles2 is assigned to be slightly 
+!                         : more general. Changed order of passed variables for 
+!                         : style consistency.
+! 11/11/2007 Alan Geer    : RTTOV9 version, cleaned.
 
 !* KIND     
-    use parkind1   , only: jpim, jprb
-    use yomhook    , only: lhook , dr_hook
-   
-    use rttov_const, only : npolar_return, npolar_compute, &
-                          & inst_id_ssmi
-    use rttov_types, only : rttov_coef   
-        
-    implicit none
-    
-    integer (kind=jpim), intent ( in) :: nprofiles
-    integer (kind=jpim), intent ( in) :: nchannels
-    integer (kind=jpim), intent ( in) :: n_chan (nprofiles)
-    
-    type   (rttov_coef), intent ( in) :: coef   
-    
-    integer (kind=jpim), intent (out), dimension (nchannels)    :: lsprofiles    
-    integer (kind=jpim), intent (out), dimension (nchannels)    :: frequencies
+use parkind1,    only : jpim, jprb
+use rttov_const, only : npolar_compute
+use rttov_types, only : rttov_coef   
 
-    integer (kind=jpim) :: i_prof, i_chan, j_chan, i_freq, i_polid, i_pol
-                                              
-    real(kind=jprb) :: zhook_handle
-    
-    if (lhook) call dr_hook('RTTOV_SCATT_SETUPINDEX',0,zhook_handle)
-  
+implicit none
+
+integer (kind=jpim), intent ( in) :: nprofiles
+integer (kind=jpim), intent ( in) :: n_chan 
+type   (rttov_coef), intent ( in) :: coef 
+integer (kind=jpim), intent ( in) :: nchannels
+
+integer (kind=jpim), intent (out), dimension (nchannels) :: channels  
+integer (kind=jpim), intent (out), dimension (nchannels) :: lprofiles   
+integer (kind=jpim), intent (out), dimension (nchannels) :: frequencies
+
+!INTF
+
+integer (kind=jpim) :: i_prof, i_chan, j_chan, i_freq, polid, i_pol, nch
+integer (kind=jpim) :: old_polid
+real (kind=jprb)    :: cwn, old_cwn
+!- End of header ------------------------------------------------------
+
 !* Set index arrays
-    j_chan = 0
-    
-    do i_prof = 1, nprofiles    
-       do i_chan = 1, n_chan (i_prof)
-          i_polid = coef % fastem_polar (i_chan) + 1
-          
-          do i_pol = 1, npolar_compute (i_polid)
-             frequencies (j_chan + i_pol) = i_chan
-             lsprofiles  (j_chan + i_pol) = i_prof
-          
-             if (coef % id_comp_lvl < 8 .and. coef % id_inst == inst_id_ssmi) then
-                 if (i_chan == 1 .or. i_chan == 2) frequencies (j_chan + i_pol) = 1
-                 if (i_chan == 3                 ) frequencies (j_chan + i_pol) = 2
-                 if (i_chan == 4 .or. i_chan == 5) frequencies (j_chan + i_pol) = 3
-                 if (i_chan == 6 .or. i_chan == 7) frequencies (j_chan + i_pol) = 4         
-             endif
-           enddo
-          j_chan = j_chan + npolar_compute (i_polid)
-      enddo
-    enddo
-    
-    if (lhook) call dr_hook('RTTOV_SCATT_SETUPINDEX',1,zhook_handle)
-  
-    end subroutine rttov_scatt_setupindex
+j_chan = 0  ! counter to store calculated channels
+old_cwn = 0.0_jprb
+old_polid = -1
+
+do i_prof = 1, nprofiles
+  i_freq = 0
+  do i_chan = 1, n_chan
+   
+    polid = coef % fastem_polar (i_chan) + 1 ! polarisation ID of this channel
+    cwn = coef % ff_cwn(i_chan)
+
+    ! Below is a test to see if this channel represents a new frequency.
+    ! The following 3 conditions must all hold in order to be same frequency as 
+    ! previous channel:
+    !   1) Same central wave number as previous channel
+    !   2) Polarization ID eq 4 or 5 (single V or H polarisation only)
+    !   3) Polarization ID different from last channel
+    if ( (cwn /= old_cwn) .or. &
+      & ((polid /= 4) .and. (polid /= 5)) .or. (polid == old_polid) ) then  
+
+      i_freq = i_freq + 1
+
+    endif
+
+    ! Profile and frequency number for each calculated channel
+    j_chan = j_chan + 1
+    channels    (j_chan) = i_chan
+    frequencies (j_chan) = i_freq
+    lprofiles   (j_chan) = i_prof	     	               
+
+    old_polid = polid
+    old_cwn = cwn
+
+  end do
+end do 
+
+end subroutine rttov_scatt_setupindex
 

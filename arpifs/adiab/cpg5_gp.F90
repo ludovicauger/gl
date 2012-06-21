@@ -30,7 +30,7 @@ SUBROUTINE CPG5_GP( &
  & PRPRE95,PRPP95,PRRED95, &
  & PLHU95,PLHV95, &
  & PHI95,PHIF95,PCP95,PR95, &
- & PGPNH5,&
+ & PGPPC5,&
  & PQS,PQS1,PTS,PTS1,PSNS, &
  & PSD_VF5, &
  & PQCHA5L,PQCHA5M, &
@@ -45,7 +45,7 @@ SUBROUTINE CPG5_GP( &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NPROMM   ,NFGPNH  
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NPROMM   ,NFGPPC
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMCT0   , ONLY : LRUBC    ,LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_OLD  ,&
  & LPC_FULL
@@ -60,7 +60,7 @@ USE YOMIOP   , ONLY : NG3D95   ,NG2D95   ,NG2DS5
 USE YOPHLC   , ONLY : LSPHLC
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 USE YOMGMV   , ONLY : YT5
-USE PTRGPNH  , ONLY : MGPNH_Y5 ,MGPNH_GL5,MGPNH_GM5,MGPNH_RR5,MGPNH_WW5
+USE PTRGPNH  , ONLY : MGPPCO_Y5,MGPPCO_GL5,MGPPCO_GM5,MGPPCO_RR5,MGPPCO_WW5
 USE SURFACE_FIELDS, ONLY : YSD_VFD
 USE TRAJECTORY, ONLY: GET_TRAJ_SFC
 
@@ -187,7 +187,7 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC
 !        PHIF95    : geopotential height "gz" at t-dt on layers.
 !        PCP95     : "cp" at t-dt.
 !        PR95      : air constant "R" at t-dt.
-!        PGPNH5    : buffer containing some fields used only in the NH model.
+!        PGPPC5    : buffer containing some fields used in the PC schemes.
 !        PQS       : surface specific humidity at t or t-dt accord. to ltwotl.
 !        PQS1      : surface specific humidity at t+dt.
 !        PTS       : surface temperature at t or t-dt accord. to ltwotl.
@@ -239,15 +239,14 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC
 !   Original : 08 Jul 2004
 !   06-Jan-2005 K. Yessad: old GPGRP renamed into GPGRP_OLD.
 !   31-Mar-2005 K. Yessad: new GPGRP.
-!        M.Hamrud  15-Jan-2006  Revised GPRCP
-!    S. Ivatek-S.  10-Apr-2007  Initialisation NEC
-!    S. Ivatek-S.  17-Apr-2007  Over dimensioning of PGPNH5 to NFGPNH+1,
+!   M.Hamrud  15-Jan-2006  Revised GPRCP
+!   S. Ivatek-S.  10-Apr-2007  Initialisation NEC
+!   S. Ivatek-S.  17-Apr-2007  Over dimensioning of PGPNH5 to NFGPNH+1,
 !                          boundary checking problem if NFGPNH=0 bf
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !------------------------------------------------------------------
 
 IMPLICIT NONE
-
-!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -326,7 +325,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI95(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCP95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH5(NPROMA,NFGPNH+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPPC5(NPROMA,NFGPPC+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQS1(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTS(NPROMM) 
@@ -370,7 +369,7 @@ REAL(KIND=JPRB) :: ZLNNHPREF5L(NPROMNH,NFLEVG)! zon cmp grad(PNHPRE5F)/PNHPRE5F
 REAL(KIND=JPRB) :: ZLNNHPREF5M(NPROMNH,NFLEVG)! mer cmp grad(PNHPRE5F)/PNHPRE5F
 REAL(KIND=JPRB) :: ZSGRTS5L(NPROMNH)         ! cf. PSGRT5L but at the surface
 REAL(KIND=JPRB) :: ZSGRTS5M(NPROMNH)         ! cf. PSGRT5M but at the surface
-REAL(KIND=JPRB) :: ZNHPPI5(NPROMA,NFLEVG)   ! "pre/prehyd" on layers (time t).
+REAL(KIND=JPRB) :: ZNHPPI5(NPROMA,NFLEVG)    ! "pre/prehyd" on layers (time t).
 
 REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZDUMSPT(NPROMA)
@@ -403,9 +402,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPG5_GP',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('CPG5_GP',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CPG5_GP') CALL ABOR1('CPG5_GP: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -445,7 +447,7 @@ ENDIF
 !*       1.2    Initialization of NHS traj array (iteration)
 !               --------------------------------------------
 
-IF (LNHDYN) PGPNH5(:,:)=1.0_JPRB
+IF (LNHDYN.AND.LPC_OLD) PGPPC5(:,:)=1.0_JPRB
 
 !*       1.2.1  Read stored model trajectory at t-dt.
 
@@ -482,8 +484,8 @@ IF ((NCURRENT_ITER > 0 .AND. LPC_OLD).AND.LTRAJNH) THEN
   IITFIELDS=13*NFLEVG+1
   CALL RDITTRAJM(NSTEP,KST,KEND,KSTGLO,KPCT,IITFIELDS,&
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MT),&
-   & PGMV5(1,1,YT5%MSVD),PGPNH5(1,MGPNH_Y5),PGPNH5(1,MGPNH_RR5),&
-   & PGPNH5(1,MGPNH_GL5),PGPNH5(1,MGPNH_GM5),PGPNH5(1,MGPNH_WW5),&
+   & PGMV5(1,1,YT5%MSVD),PGPPC5(1,MGPPCO_Y5),PGPPC5(1,MGPPCO_RR5),&
+   & PGPPC5(1,MGPPCO_GL5),PGPPC5(1,MGPPCO_GM5),PGPPC5(1,MGPPCO_WW5),&
    & PGMV5(1,1,YT5%MVOR),PGMV5(1,1,YT5%MDIV),&
    & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL),PGMV5S(1,YT5%MSP))
 
@@ -584,7 +586,14 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PQ=PGFL5(1,1,YQ%MP5),&
    & PCP=PCP5,PR=PR5,PKAP=PKAP5)
 
-!*       3.1.4  Compute quantities for NH model.
+!*       3.1.4  Computations of RT and its derivatives
+
+  CALL GPRT(LSPRT,NPROMA,KST,KEND,NFLEVG,RD,RV,PR5,&
+   & PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),&
+   & PGMV5(1,1,YT5%MTM),PGFL5(1,1,YQ%MP5L),PGFL5(1,1,YQ%MP5M),&
+   & PRT5,PRT5L,PRT5M,'GPRT')
+
+!*       3.1.5  Compute quantities for NH model.
 
   IF (LNHDYN) THEN
     CALL ABOR1(' CPG5_GP: NH model not yet coded for AD and TL ')
@@ -598,7 +607,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     PRNHPPI5(1:NPROMA,1:NFLEVG)=1.0_JPRB
   ENDIF
 
-!*       3.1.5  Solve continuity equation
+!*       3.1.6  Solve continuity equation
 !               and compute some vertical velocities.
 
   CALL GPCTY(LLVERCOR,NPROMA,IPROMVC,KST,KEND,NFLEVG,VDELB,VBH,&
@@ -609,13 +618,6 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & ZDUM_LLVERCOR,ZDUM_LLVERCOR,ZDUM_LLVERCOR,&
    & PEVEL5,PVVEL5,PSDIV5,PSDVBC5,ZDIVP5,PRPREF5,&
    & 'GPCTY')
-
-!*       3.1.6  Computations of RT and its derivatives
-
-  CALL GPRT(LSPRT,NPROMA,KST,KEND,NFLEVG,RD,RV,PR5,&
-   & PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),&
-   & PGMV5(1,1,YT5%MTM),PGFL5(1,1,YQ%MP5L),PGFL5(1,1,YQ%MP5M),&
-   & PRT5,PRT5L,PRT5M,'GPRT')
 
 !*       3.1.7  Integrate Hydrostatics
 !               Computes the geopotential height "gz" and its gradient.
@@ -666,7 +668,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PRT5,PRT5L,PRT5M,PRDELP5,PRE5L,PRE5M,PRTGR5, &
    & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPHPL5L,PALPHPL5M, &
    & ZDELNHPRE5,ZLNNHPREF5L,ZLNNHPREF5M, &
-   & ZNHPPI5,PRNHPPI5,PQCHA5L,PQCHA5M, &
+   & PRNHPPI5,PQCHA5L,PQCHA5M, &
    & PGPH5L,PGPH5M,PHI5FL,PHI5FM, &
    & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM, &
    ! --- OUTPUT ---------------------------------------------------------------
@@ -709,7 +711,7 @@ IF (.NOT.LTWOTL) THEN
        &PCP=PCP95,PR=PR95)
     ENDIF
 
-!*       3.2.4  Compute quantities for NH model.
+!*       3.2.5  Compute quantities for NH model.
 
     IF(LNHDYN.AND.LSIMPH) THEN
       DO JLEV=1,NFLEVG
@@ -762,7 +764,7 @@ ENDIF
 
 IF (LNHDYN .AND. NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
   CALL GPHLUV(NPROMA,KST,KEND, &
-   & PGPNH5(1,MGPNH_WW5),PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
+   & PGPPC5(1,MGPPCO_WW5),PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
    & PLHU5,PLHV5,&
    & 'GPHLUV')
 ENDIF

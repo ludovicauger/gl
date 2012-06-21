@@ -46,20 +46,21 @@ SUBROUTINE WRSPECA
 
 !     Modifications.
 !     --------------
-!        Original : 01-04-17 from suspeca
-!        Modified 02-03-08 C. Fischer - rescaling of new NH variables
-!        Modified 02-09-30 P. Smolikova - rescaling of d4 in NH
-!    R. El Khatib : 03-08-05 gfl+remove dummies since it it called only here.
-!        O.Spaniel    : 03-04-15 cleaning-see interface wrspeca.h
-!    R. El Khatib : 03-04-17 Cleanups
-!        Modified 03-05-01 A. Bogatchev - check sizes and gnhpdvdconv
-!        G. Hello : supress the call to gnhpdvdconv
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P.Termonia: 03-09-01 writing RMCUFFP
-!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
-!      Y. Bouteloup : 05-10-18 YCVGQ not write even it is spectral
-!      Y. Seity     : 23-06 2006: remove YCVGQ specificities and replace by more
-!                     general tests on LREQOUT
+!   Original : 01-04-17 from suspeca
+!   Modified 02-03-08 C. Fischer - rescaling of new NH variables
+!   Modified 02-09-30 P. Smolikova - rescaling of d4 in NH
+!   R. El Khatib : 03-08-05 gfl+remove dummies since it it called only here.
+!   O.Spaniel    : 03-04-15 cleaning-see interface wrspeca.h
+!   R. El Khatib : 03-04-17 Cleanups
+!   Modified 03-05-01 A. Bogatchev - check sizes and gnhpdvdconv
+!   G. Hello : supress the call to gnhpdvdconv
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   P.Termonia: 03-09-01 writing RMCUFFP
+!   D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!   Y. Bouteloup : 05-10-18 YCVGQ not write even it is spectral
+!   Y. Seity     : 23-06 2006: remove YCVGQ specificities and replace by more
+!                  general tests on LREQOUT
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,7 +81,7 @@ USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
  & YFASP    ,YFAUGEO  ,YFAVGEO  ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
  & YFAFSP5
 USE YOMVAR   , ONLY : LTWGRA
-USE YOMDYNA  , ONLY : NVDVAR, LGWADV
+USE YOMDYNA  , ONLY : LNHX
 USE YOMSENS  , ONLY : LGRVOL
 USE YOMGEM   , ONLY : NGPTOT   ,VP00
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC   
@@ -192,7 +193,7 @@ IF (I3DINI == 0) THEN
   IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG + NCUFNR
 ENDIF
 ! Take out the "X" part of divergence when set
-IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+IF (LNHX) THEN
   IFLDSPG = IFLDSPG - NFLEVG
 ENDIF
 ! Remore Spectral GFL not Required in output

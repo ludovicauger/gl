@@ -45,8 +45,11 @@ SUBROUTINE SUOBS
 !     N. Bormann 21/09/2001 : Introduce call to SUAMV to set up AMV/SATOBs
 !     A. Dethof  24/04/2003 : Introduce call to SUREO3 
 !     N. Bormann 23/12/2004 : Introduce call to SULIMB to set up LIMB obs
+
+!     G. Radnoti 20060320   : Introduec SUOBSCOR to set up obs error correlation
 !     C. Payan   13/04/2007 : LMKCMARPL becomes a 2D array
 !     R. El Khatib 31-Aug-2007 : initialize NVCGLPC
+!     K. Scipal  10/04/2008 : Introduce call to ASCATSM_CDFPAR to set up ASCAT soil moisture obs.
 
 !     ------------------------------------------------------------------
 
@@ -69,11 +72,11 @@ USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT, LMKCMARPL_OPENMP, &
   &                                 LRSTBIAS_ODB
 USE YOMMP    , ONLY : MYPROC
 USE YOMMKODB , ONLY : LSCATINT ,L_SCAT_BIASSIG ,NBIASCOR &
- & ,L_NEW_T_BIAS ,L_NEW_RH_BIAS
+ & ,L_NEW_T_BIAS ,L_NEW_RH_BIAS, LASCATSM
 USE YOMDB    , ONLY : NPOOLS_ECMA
 USE MPL_MODULE , ONLY : MPL_END
 USE YOMOML
-
+USE YOMCOSJO   , ONLY : LOBSCOR,LOBSCORDIAG
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IANCDY &
@@ -121,7 +124,9 @@ END INTERFACE
 #include "suvnmb.intfb.h"
 #include "windaux.intfb.h"
 #include "writeoba.intfb.h"
+#include "ascatsm_cdfpar.intfb.h"
 
+#include "suobscor.intfb.h"
 !     ------------------------------------------------------------------
 !*       1.       PRE-SET OBSERVATION PROCESSING
 !                 ------------------------------
@@ -185,6 +190,8 @@ IF(ANY(LMKCMARPL))  THEN
     WRITE(NULOUT,'(''        SCAT PROCESSING '')')
     CALL FLUSH(NULOUT)
     CALL INIERSCA(NBIASCOR)
+    !*        1.4.1 before getting into the ODB, read parameters for the ASCAT soil moisture transformation
+    IF (LASCATSM) CALL ascatsm_cdfpar
   ENDIF
   WRITE(NULOUT,'(''        SSMI PROCESSING '')')
   CALL FLUSH(NULOUT)
@@ -284,6 +291,7 @@ IF (LECFIO) THEN
           SWEEP_LOOP: DO JSWEEP=1,I_NSWEEP
             JS1 = ISWEEP(JSWEEP)
             JS2 = ISWEEP(JSWEEP+1) - 1
+            CALL GSTATS(1237,0)
 !$OMP PARALLEL PRIVATE(JSLOT, ITSLOT, ZHOOK_TS_LOOP)
             IF (LHOOK) CALL DR_HOOK('MKCMARPL>TS_LOOP',0,ZHOOK_TS_LOOP)
 !$OMP DO SCHEDULE(DYNAMIC,1)
@@ -294,6 +302,7 @@ IF (LECFIO) THEN
 !$OMP END DO
             IF (LHOOK) CALL DR_HOOK('MKCMARPL>TS_LOOP',1,ZHOOK_TS_LOOP)
 !$OMP END PARALLEL
+            CALL GSTATS(1237,1)
           ENDDO SWEEP_LOOP
           DEALLOCATE(ISWEEP)
         ENDIF
@@ -390,7 +399,8 @@ ENDIF
 !*       2.7      Set-up for ozone bias correction
 
 CALL SUREO3
-
+!*      2.8       Set-up for observation error correlation
+IF (LOBSCOR .OR. LOBSCORDIAG) CALL SUOBSCOR
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBS

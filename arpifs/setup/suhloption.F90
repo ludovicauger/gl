@@ -1,42 +1,42 @@
 !options xopt(noeval)
 subroutine suhloption(kulout)
-!
+
 !**** *suhloption* 
-!
+
 !     PURPOSE
 !     --------
-!
+
 !       INITIALIZE  YHLOPTION
-!
+
 !**   INTERFACE
 !     ---------
 !       *CALL* *SUHLOPTION(KULOUT)
-!
+
 !     EXPLICIT ARGUMENTS :
 !     --------------------
 !       KULOUT : LOGICAL UNIT FOR THE OUTPUT
-!
+
 !     IMPLICIT ARGUMENTS :
 !     --------------------
 !       YHLOPTION
-!
+
 !     METHOD
 !     ------
 !       IRRELEVANT
-!
+
 !     EXTERNAL:
 !     ---------
 !       NONE. 
-!
+
 !     REFERENCE
 !     ---------
 !         -
-!
+
 !     AUTHOR.
 !     -------
 !      BENT H. SASS
 !      ORIGINAL : 01/09 2005
-!
+
 !     ------------------------------------------------------------------
 use parkind1  ,only : jpim    ,jprb
 use yomhook   ,only : lhook   ,dr_hook
@@ -62,45 +62,45 @@ real(kind=jprb)                  :: zhook_handle
 !        1.1   SET IMPLICIT DEFAULT VALUES
 
 if (lhook) call dr_hook('suhloption',0,zhook_handle)
-!
+
 lhl     = .false.
 lhlorig = .false. 
 lhltend = .false. 
 hlprt   = 0_jpim
-!
+
 do jlev=1,jscheme
   hloption(jlev)=-1
 enddo
-!
-!
+
+
 ! -----------------------------------------------------------
 !*       2.    Modify default values.
 !              ----------------------
-!
+
 call posnam(nulnam,'NAMHLOPT')
 read(nulnam,NAMHLOPT)
 ! -----------------------------------------------------------
-!
+
 !*       3.    Print final values.
 !              -------------------
 if( hlprt > 0_jpim) then
-!
+
   write (unit=kulout,fmt='('' yhloption '')')
   write (unit=kulout,fmt='('' lhl =     '',L2  )') lhl
   write (unit=kulout,fmt='('' lhlorig = '',L2  )') lhlorig
   write (unit=kulout,fmt='('' lhltend = '',L2  )') lhltend
   write (unit=kulout,fmt='('' hlprt =   '',i3 )')  hlprt
-!
+
   do jlev=1,jscheme
     write (unit=kulout,fmt='('' hloption(jlev)= '', i3 )') &
     & hloption(jlev) 
   enddo
-!
+
 endif
 ! --------------------------------------------------------------   
 !*       4.    control
 !              -------
-!
+
 !   INFORMATION ON PROCESSES:
 !   
 !   PROCES 1: RADIATION
@@ -123,10 +123,10 @@ endif
 !                    Rasch-Kristjansson stratiform part ) 
 !   HLOPTION(2) =5 ( STRACO scheme without deep convection )
 ! 
-!
+
 !   PROCES 3: TURBULENCE
 !   ------------------------------------------------------------
-!
+
 !   HLOPTION(3) <0 ( Turbulence processes switched off )
 !   HLOPTION(3) =0 ( HIRLAM turbulence scheme not used )
 !   HLOPTION(3) =1 ( Holtslag scheme )
@@ -136,21 +136,21 @@ endif
 !   PROCES 4: SURFACE PARAMETERIZATION SCHEME 
 !             (currently no scheme implemented) 
 !   -------------------------------------------------------
-!
+
 !   HLOPTION(4) =0 ( HIRLAM surface scheme not used )
 ! 
 !   -------------------------------------------------------
     WRITE(KULOUT,*) ' ================================= '
     WRITE(KULOUT,*) ' HIRLAM PHYSICS SCHEME DIAGNOSTICS '  
     WRITE(KULOUT,*) ' ================================= '
-!
+
 !   PRINT WARNING IF THE TENDENCY SWITCH IS TRUE (LHLTEND =TRUE)
 !   WHILE ONE OF THE HIRLAM PROCESSES (RADIATION, TURBULENCE 
 !   OR CONDENSATION/CONVECTION) IS NOT SWITCHED ON. THIS 
 !   IMPLIES IN THE PRESENT IMPLEMENTATION THAT THE FULL HIRLAM  
 !   PHYSICS TENDENCIES ARE NOT ACCUMULATED IN SUBROUTINE
 !   HL_CPTEND. 
-!
+
     IF( (LHLTEND).AND.((HLOPTION(1) <= 0).OR.(HLOPTION(1) > 1) ) ) &
  & WRITE(KULOUT,*) ' WARNING: HLOPTION(1) should be 1 if LHLTEND=T '
     IF( (LHLTEND).AND.((HLOPTION(2) <= 0).OR.(HLOPTION(2) > 5) ) ) &
@@ -163,7 +163,7 @@ endif
     WRITE(KULOUT,'(1X,A)') ' SUHLOPTION: LPHSPSH requires flux interface '
     CALL ABOR1('SUHLOPTION: LPHSPSH requires flux interface')
   ENDIF
-!
+
 IF( HLPRT > 1 ) THEN 
 ! ====================================================================
   IF( HLOPTION(1) < 0_JPIM ) THEN
@@ -247,12 +247,12 @@ IF( HLPRT > 1 ) THEN
   ENDIF 
 ! ----------------------------------------------------------------
   DO JLEV=5,JSCHEME
-!
+
     IF( HLOPTION(JLEV) > 0_JPIM ) THEN
       WRITE(KULOUT,*) ' HIRLAM PHYSICS PROCES NUMBER = ', JLEV
       WRITE(KULOUT,*) ' CHOSEN HIRLAM SCHEME SPECIFICATION NOT SUPPORTED '
     ENDIF
-!
+
   ENDDO
 ! -----
 ENDIF 

@@ -16,11 +16,11 @@
  start of inspect_luns
   lun           -1  does NOT exist
   lun            0  is open
-  lun            0  has a name: 
+  lun            0  has a name: stderr
   lun            5  is open
-  lun            5  has a name: 
+  lun            5  has a name: stdin
   lun            6  is open
-  lun            6  has a name: 
+  lun            6  has a name: stdout
   lun           32  is open
   lun           32  has a name: TestLunManager.F90
  end of inspect_luns

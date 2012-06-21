@@ -344,7 +344,7 @@ DO JK = 1 , KLEV
 !         ZALND=900.
 !         ZD=0.43
 !         ZNTOT=-2.10E-04*ZALND*ZALND+0.568*ZALND-27.9
-!      END IF
+!      ENDIF
 !      ZNUM=3.*ZLWC*(1.+3.*ZD*ZD)**2
 !      ZDEN=4*RPI*ZNTOT*(1.+ZD*ZD)**3
 !      ZRADLP(JL)=(ZNUM/ZDEN)**0.333
@@ -465,7 +465,7 @@ ENDDO
 !        CALL RADGEO ( KIDIA,KFDIA,KLON
 !    S               , ZLAT, ZLON
 !    S               , ZVIEW                     )
-!     END IF
+!     ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -57,6 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugridua.intfb.h"
 #include "sugridug.intfb.h"
 #include "sugridug1.intfb.h"
+#include "sugridug2.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -78,8 +79,10 @@ ELSE
 
   IF ( N3DINI == 0 ) THEN
     CALL SUGRIDUG(KFILE)
-  ELSE
+  ELSEIF( N3DINI == 1 ) THEN
     CALL SUGRIDUG1
+  ELSE
+    CALL SUGRIDUG2(N3DINI, KFILE)
   ENDIF
 
 ENDIF

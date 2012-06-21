@@ -29,9 +29,10 @@
 !         CALL BUPRT
 !         CALL BUUKEY
 !
-!     AUTHOR.
-!     -------
-!      
+!     MODS
+!     ----     
+! 
+!     03-Aug-2007   Alan Geer     Increase speed 8x  
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       REAL    (KIND=JPRB), DIMENSION (7)      :: ZTB
@@ -39,9 +40,10 @@
       
       REAL    (KIND=JPRB) :: ZLAT, ZLON
       INTEGER (KIND=JPIM) :: ISSMI_LINE_THIN, ISSMI_FOV_THIN, ISSMI_DTLIM
-      INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, IEL, IK, IC, IE
+      INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
-    
+      INTEGER (KIND=JPIM) :: I_IN, I_OUT
+
 !* get scan-bias data (241:F-8 ...249:F-16)
       OPEN (10, FILE = 'scanbias.ssmi', FORM = 'FORMATTED', STATUS = 'OLD')  
       DO ISAT = 241, 249
@@ -95,6 +97,8 @@
                      
                  CALL BUFREX (KBUFL, KBUFF, KSUP, KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                             & IEL, CNAMES, CUNITS, KVALS, VALUES, CVALS, IERR)
+                 IF(IERR.NE.0) CALL EXIT(2)
+            
 
                  CALL BUSEL (KTDLEN, KTDLST, KTDEXL, KTDEXP, JERR)
                  IF (JERR /= 0) CALL EXIT (2)
@@ -114,16 +118,16 @@
                        VALUES ((IK-1)*IEL+15+(IC-1)) = ZTB (IC) - ZSCANBIAS (ISAT,IC,IFOV)
                     ENDDO
  
-                    ! Surface Flag Codes (013040)
-                    ! 0 : Land
-                    ! 1 : Reserved
-                    ! 2 : Near Coast
-                    ! 3 : Ice
-                    ! 4 : Possible Ice
-                    ! 5 : Ocean
-                    ! 6 : Coast
-                    ! 7-14 : Reserved
-                    ! 7 : Missing Value 
+ 		   ! Surface Flag Codes (013040)
+		   ! 0 : Land
+		   ! 1 : Reserved
+		   ! 2 : Near Coast
+		   ! 3 : Ice
+		   ! 4 : Possible Ice
+		   ! 5 : Ocean
+		   ! 6 : Coast
+		   ! 7-14 : Reserved
+		   ! 7 : Missing Value 
                     
                     IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
                     &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
@@ -134,19 +138,27 @@
                     &   MOD (ISCAN,ISSMI_LINE_THIN) == 0      .AND. &
                     &   MOD (IFOV ,ISSMI_FOV_THIN ) == 0) THEN         
 !                        VALUES((IK-1)*IEL+1) = 244
-                        DO IE = 1, IEL
-                           ZVALUES (I_SUBSET*IEL+IE)=VALUES((IK-1)*IEL+IE)
-                        ENDDO
-                        I_SUBSET = I_SUBSET + 1                    
+
+                      ! Copy this observation into the output message. Testing showed 
+                      ! that the copying of the mostly empty and very large VALUES 
+                      ! array was by far the slowest part of this code. For speed we 
+                      ! copy only the part actually containing data elements. 
+                      I_IN      = (IK-1)*IEL + 1
+                      I_OUT     = I_SUBSET*KTDEXL + 1  
+                      ZVALUES (I_OUT : I_OUT+KTDEXL-1) = VALUES (I_IN : I_IN+KTDEXL-1)                
+
+                      I_SUBSET = I_SUBSET + 1    
+                
                    ENDIF
                 ENDDO   
 
                 IF (I_SUBSET > 0) THEN
                    KSEC3 (3) = I_SUBSET
-                   KSEC2 (14)= 248
+		   KSEC2 (14)= 248
                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
-                              &  KTDLEN, KTDLST, KDLEN, KDATA, IEL,&
+                              &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
+                   IF(JERR.GT.0) CALL EXIT(2)
                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
                 ENDIF
              ELSE

@@ -1,6 +1,7 @@
 subroutine plotrmsbias(js,js2,inbin,cbin,zvaly,ztop,zbot,ztick,xdim,ydim, &
-                       yamtitle,xampop,zgap,ldairs,ldiasi,lgps,lradarwindelvaz, &
-                       ldplotbias,ldplotchannel,ldplotchannel2)
+                       yamtitle,xampop,zgap,ldairs,lgps,ldiasi,lradarwindelvaz, &
+                       ldplotbias,ldplotchannel,ldplotchannel2,itrim,itrimloc,itrim2,itrimloc2,&
+                       ztrimvaly,ztrimvaly2)
 
    ! Generate the 'bias' part of a classic rms plot for stat no.js
 
@@ -20,7 +21,7 @@ implicit none
 
 integer, intent(in) :: js,js2   ! index of soft stat to plot
 integer, intent(in) :: inbin    ! number of vertical bins
-character (len=7), intent(in) :: cbin(inbin) ! pressure or bin name string
+character (len=9), intent(in) :: cbin(inbin) ! pressure or bin name string
 real, intent(in) :: ztop,zbot   ! top and bottom vertical limits
 real, intent(in) :: ztick       ! tick interval for vertical 
 real, intent(in) :: zvaly(inbin)    ! y-axis values (computed by plotrms)
@@ -30,21 +31,31 @@ real, intent(in) :: yamtitle   ! amount of Y space dedicated to title
 real, intent(in) :: xampop     ! amount of X space dedicated to population
 real, intent(in) :: zgap       ! amount of x & y space used as margin
 logical, intent(in) :: ldairs  ! True if AIRS data is plotted
-logical, intent(in) :: ldiasi  ! True if IASI data is plotted
 logical, intent(in) :: lgps    ! True if GPS data is plotted
+logical, intent(in) :: ldiasi   ! True if IASI data is plotted
 logical, intent(in) :: lradarwindelvaz ! True if radar wind by azimuth and elevation is plotted
 logical, intent(in) :: ldplotbias    ! True if bias curves are plotted
 logical, intent(in) :: ldplotchannel(inbin)  ! True if channels are included in plot
 logical, intent(in) :: ldplotchannel2(inbin) ! True if channels are included in plot(overlay)
+integer, intent(in) :: itrim    ! number of vertical bins for IASI
+integer, intent(in) :: itrimloc(inbin)  ! pointer to the IASI channels to be plotted on the curves (computed by plotrms)
+integer, intent(in) :: itrim2   ! number of vertical bins for IASI (overlay)
+integer, intent(in) :: itrimloc2(inbin)  ! pointer to the IASI channels to be plotted on the curves (computed by plotrms) (overlay)
+real, intent(in) :: ztrimvaly(itrim)    ! y-axis values for IASI (computed by plotrms)
+real, intent(in) :: ztrimvaly2(itrim2)    ! y-axis values for IASI (computed by plotrms) (overlay)
+real ztrimvalx(itrim)    ! x-axis values for IASI (computed here)
+real ztrimvalx2(itrim2)  ! x-axis values for IASI (computed here) (overlay)
 
 real zval,xmin,xmax,xint,xunit    ! min,max,interval,unit for x-axes
 integer, parameter :: itmpop=1    ! item from which the population is printed
 logical lisol                     ! true if any data is isolated
 logical lscale                    ! plot scaled x-units
 character (len=8) :: cscale       ! Text unit for x-axis
-logical llbufr,llsquareroot,llsquarerootfound
-integer jp,jp2,jitm,ipop,ipb,ipa,ipopb,ipopa,ival
+logical llbufr,llsquareroot,llsquarerootfound,llobsvalue,llobsvaluefound
+logical llmean,llmeanfound
+integer jp,jp2,jitm,ipop,ipb,ipa,ipopb,ipopa,itm2loc,itmval,istyle,i2style,ival
 integer ithick1, ithick2 ! Thickness of lines: general and AIRS
+integer iprev, jj, itrimbias ! Used for IASI plots
 character (len=10) clplstyle1,clplstyle2 ! Style of lines: general and AIRS
 character (len=15) clplcolour1,clplcolour2 ! Style of lines: general and AIRS
 character (len=8) chaxiscolour
@@ -55,16 +66,26 @@ real zvalxzero(2),zvalyzero(2)     ! zero line
 
              ! Find absolute min and max values for x-axis definition
 
-xmin=0.
+if (lfloatxaxis) then
+  xmin=huge(xmin)
+else
+  xmin=0.
+endif
 xmax=0.
 llsquarerootfound=.false.
+llobsvaluefound=.false.
+llmeanfound=.false.
 do jitm=1,sta(js)%nbitm
-  llsquareroot=.false.
-  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
-  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
-  if (ifbkloc(sta(js)%itm(jitm))==isigoest.or. &
-   &  ifbkloc(sta(js)%itm(jitm))==isigbest.or. &
-   &  ifbkloc(sta(js)%itm(jitm))==isigaest) llsquareroot=.true.
+  if ((sta(js)%itm(jitm)==ibcor_item .or. (sta(js)%itm(jitm)==ibcctrl_item)).and..not.ldplotbias) cycle
+  if (sta(js)%itm(jitm)==idval_item .and..not.lplotobs) cycle
+  llsquareroot=(sta(js)%itm(jitm)==isigoest_item  .or. &
+             &  sta(js)%itm(jitm)==isigbest_item  .or. &
+             &  sta(js)%itm(jitm)==isigaest_item  .or. &
+             &  sta(js)%itm(jitm)==irsigoest_item .or. &
+             &  sta(js)%itm(jitm)==irsigbest_item .or. &
+             &  sta(js)%itm(jitm)==irsigaest_item)
+  llobsvalue=(sta(js)%itm(jitm)==idval_item)
+  llmean=any(sta(js)%itm(jitm)==(/iqi1_item,iqi3_item/))
   do jp=1,inbin
     ipop=sta(js)%pop(jp,1,1,jitm)
     if (lradarwindelvaz) then
@@ -73,7 +94,7 @@ do jitm=1,sta(js)%nbitm
         IF (sta(js)%pop(jp,jp2,1,jitm) >= 1) &
           ipop=ipop+sta(js)%pop(jp,jp2,1,jitm)
       ENDDO
-    ENDIF
+    endif
     if (ipop>=minpop .and. ipop>0 .and. ldplotchannel(jp)) then
       zval=sta(js)%stat(jp,1,1,jitm,idxavg)/float(ipop)
       if (llsquareroot) zval=sqrt(max(zval,0.))
@@ -93,34 +114,38 @@ do jitm=1,sta(js)%nbitm
     endif
   enddo
   llsquarerootfound=llsquarerootfound.or.llsquareroot
+  llobsvaluefound=llobsvaluefound.or.llobsvalue
+  llmeanfound=llmeanfound.or.llmean
 enddo
              ! Take overlay field values into account
 if (loverlay) then
-  do jitm=1,sta2(js2)%nbitm
-    llsquareroot=.false.
-    if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
-    if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
-    if (ifbkloc(sta(js)%itm(jitm))==isigoest.or. &
-     &  ifbkloc(sta(js)%itm(jitm))==isigbest.or. &
-     &  ifbkloc(sta(js)%itm(jitm))==isigaest) llsquareroot=.true.
+  do jitm=1,sta(js)%nbitm
+    itmval=sta(js)%itm(jitm)
+    itm2loc=sta(js)%itm2loc(jitm)
+    if (itm2loc==nindef) cycle
+    if ((itmval==ibcor_item .or. itmval==ibcctrl_item).and..not.ldplotbias) cycle
+    if (itmval==idval_item .and..not.lplotobs) cycle
+    llsquareroot=(itmval==isigoest_item  .or. itmval==isigbest_item  .or. &
+               &  itmval==isigaest_item  .or. itmval==irsigoest_item .or. &
+               &  itmval==irsigbest_item .or. itmval==irsigaest_item)
     do jp=1,inbin
-      ipop=sta2(js2)%pop(jp,1,1,jitm)
+      ipop=sta2(js2)%pop(jp,1,1,itm2loc)
       if (lradarwindelvaz) then
         ipop=0
         DO jp2=1,sta2(js2)%nbbin2
-          IF (sta2(js2)%pop(jp,jp2,1,jitm) >= 1) &
-            ipop=ipop+sta2(js2)%pop(jp,jp2,1,jitm)
+          IF (sta2(js2)%pop(jp,jp2,1,itm2loc) >= 1) &
+            ipop=ipop+sta2(js2)%pop(jp,jp2,1,itm2loc)
         ENDDO
-      ENDIF
+      endif
       if (ipop>=minpop .and. ipop>0 .and. ldplotchannel2(jp)) then
-        zval=sta2(js2)%stat(jp,1,1,jitm,idxavg)/float(ipop)
+        zval=sta2(js2)%stat(jp,1,1,itm2loc,idxavg)/float(ipop)
         if (llsquareroot) zval=sqrt(max(zval,0.))
         if (lradarwindelvaz) then
           zval=0.
           ival=0
           DO jp2=1,sta2(js2)%nbbin2
-            IF (sta2(js2)%pop(jp,jp2,1,jitm) >= 1) THEN
-              zval=zval+sta2(js2)%stat(jp,jp2,1,jitm,idxavg)/float(sta2(js2)%pop(jp,jp2,1,jitm))
+            IF (sta2(js2)%pop(jp,jp2,1,itm2loc) >= 1) THEN
+              zval=zval+sta2(js2)%stat(jp,jp2,1,itm2loc,idxavg)/float(sta2(js2)%pop(jp,jp2,1,itm2loc))
               ival=ival+1
             ENDIF
           ENDDO
@@ -133,8 +158,12 @@ if (loverlay) then
   enddo
 endif
 if (xmin==xmax) xmax=xmin+0.9 ! security
-xmax=max(abs(xmin),abs(xmax))
-xmin=-xmax             ! make sure the bias interval is symmetric around zero
+if (xmin==huge(xmin)) xmin=xmax-0.9 ! security
+if (.not.lfloatxaxis) then
+  xmax=max(abs(xmin),abs(xmax))
+  xmin=-xmax             ! make sure the bias interval is symmetric around zero
+endif
+
 
 xminactual=xmin
 xmaxactual=xmax
@@ -171,16 +200,16 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
     xmax=2.
     xint=0.5
   elseif (lgps) then
-    xmin=-3.
-    xmax=3.
-    xint=1.
+    xmin=-0.02
+    xmax=0.02
+    xint=0.01
   elseif (sta(js)%par(1)==195) then     ! radar wind
     xmin=-4.
     xmax=4.
     xint=1.
-  elseif (ldairs.or.ldiasi) then  ! AIRS or IASI Tb bias
+  elseif (ldairs) then  ! AIRS Tb bias
     if (MOD(sta(js)%flagsel,20)==5.or.MOD(sta(js)%flagsel,20)==10.or.MOD(sta(js)%flagsel,20)==11) then 
-      xmin=-1.                            ! AIRS or IASI used or cloud cleared
+      xmin=-1.                            ! AIRS used or cloud cleared
       xmax=1.
       xint=0.2
     elseif (MOD(sta(js)%flagsel,20)==9) then
@@ -188,7 +217,7 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
       xmax=4.
       xint=1.0
     else           
-      xmin=-25.                           ! AIRS or IASI cloudy data limits
+      xmin=-25.                           ! AIRS cloudy data limits
       xmax=5.
       xint=5.0
     endif
@@ -220,21 +249,21 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
 endif
 
 chaxiscolour='BLACK'
-if (lfixflex) then
 
-  ! If some values fall outside the fixed plotting ranges change the
-  ! scale and plot them red to make people aware of this
+! If some values fall outside the fixed plotting ranges change the
+! scale and plot them red to make people aware of this
 
-  if (xminactual.lt.xmin .or. xmaxactual.gt.xmax) then
-    xmin=xminactual
-    xmax=xmaxactual
-    call defaxis(xmin,xmax,xint,xunit)
-    chaxiscolour='RED'
-  endif
+if (xminactual.lt.xmin .or. xmaxactual.gt.xmax .or. lfloatxaxis) then
+  xmin=xminactual
+  xmax=xmaxactual
+  call defaxis(xmin,xmax,xint,xunit)
+  if (lwarning) chaxiscolour='RED'
 endif
 
 !Plot scaled x-variable as default. Ignore if scaling is 1.
-if (xunit==1.) then
+!!if (xunit>=1. .and. xunit<=100.) then
+if (xunit>=0.1 .and. xunit<=100.) then
+  xunit=1.
   lscale=.false.
 else
   lscale=.true.
@@ -242,7 +271,6 @@ else
   xmax=xmax/xunit
   xint=xint/xunit
 endif
-
 if (llsquarerootfound) xmin=0.
 
 !  Shrink X space by a bit more than xdim*zgap, Y space by 2*ydim*zgap .
@@ -288,9 +316,13 @@ call psetc('AXIS_TICK_LABEL','OFF')
 call psetr('AXIS_TITLE_HEIGHT',ydim*zgap/3.)
 if (sta(js)%ispeed) then
   call psetc('AXIS_TITLE_TEXT','BIAS OF SPEED')
+elseif (sta(js)%idirec) then
+  call psetc('AXIS_TITLE_TEXT','BIAS OF DIRECTION')
 elseif (sta(js)%isvect) then
   call psetc('AXIS_TITLE_TEXT','AVERAGE SPEED')
-elseif (llsquarerootfound) then
+elseif (llobsvalue) then
+  call psetc('AXIS_TITLE_TEXT','OBS.VALUE')
+elseif (llsquarerootfound .or. llmean) then
   call psetc('AXIS_TITLE_TEXT','MEAN')
 elseif (lradarwindelvaz) then
   call psetc('AXIS_TITLE_TEXT','Mean BIAS')
@@ -305,6 +337,8 @@ if (lscale) then
     write(cscale,'(F4.2)') xunit
   elseif (xunit >= 0.001  .and. xunit < 0.01) then
     write(cscale,'(F5.3)') xunit
+  elseif (xunit >= 0.0001  .and. xunit < 0.001) then
+    write(cscale,'(F6.4)') xunit
   else
     write(cscale,'(e7.1)') xunit
   endif
@@ -339,38 +373,42 @@ call psetr('AXIS_MIN_VALUE',zbot)
 call paxis
 
 ! curve = one per item
+istyle=0
+i2style=0
 do jitm=1,sta(js)%nbitm
-  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
-  llsquareroot=.false.
-  if (sta(js)%itm(jitm)==8 .and..not.lplotobs) cycle
-  if (ifbkloc(sta(js)%itm(jitm))==isigoest.or. &
-   &  ifbkloc(sta(js)%itm(jitm))==isigbest.or. &
-   &  ifbkloc(sta(js)%itm(jitm))==isigaest) llsquareroot=.true.
+  itmval=sta(js)%itm(jitm)
+  if ((itmval==ibcor_item .or. itmval==ibcctrl_item).and..not.ldplotbias) cycle
+  if (itmval==idval_item .and..not.lplotobs) cycle
+  llsquareroot=(itmval==isigoest_item  .or. itmval==isigbest_item  .or. &
+             &  itmval==isigaest_item  .or. itmval==irsigoest_item .or. &
+             &  itmval==irsigbest_item .or. itmval==irsigaest_item)
   call psetr('GRAPH_X_SUPPRESS_ABOVE',zhuge/2.)
   call psetc('GRAPH_MISSING_DATA_MODE','IGNORE')
   call psetc('GRAPH_TYPE','CURVE')
   call pset1r('GRAPH_CURVE_Y_VALUES',zvaly,inbin)
   !                        overlayed curves if applicable
-  if (loverlay .and. jitm <= sta2(js2)%nbitm) then
+  itm2loc=sta(js)%itm2loc(jitm)
+  if (loverlay .and. itm2loc <= sta2(js2)%nbitm) then
+    if (itm2loc==nindef) cycle
     do jp=1,inbin
-      ipop=sta2(js2)%pop(jp,1,1,jitm)
+      ipop=sta2(js2)%pop(jp,1,1,itm2loc)
       if (lradarwindelvaz) then
         ipop=0
         DO jp2=1,sta2(js2)%nbbin2
-          IF (sta2(js2)%pop(jp,jp2,1,jitm) >= 1) &
-            ipop=ipop+sta2(js2)%pop(jp,jp2,1,jitm)
+          IF (sta2(js2)%pop(jp,jp2,1,itm2loc) >= 1) &
+            ipop=ipop+sta2(js2)%pop(jp,jp2,1,itm2loc)
         ENDDO
-      ENDIF
+      endif
       zvalx(jp)=zhuge
       if(ipop>=minpop .and. ldplotchannel2(jp)) then
-        zvalx(jp)= sta2(js2)%stat(jp,1,1,jitm,idxavg)/(float(ipop)*xunit)
+        zvalx(jp)=sta2(js2)%stat(jp,1,1,itm2loc,idxavg)/(float(ipop)*xunit)
         if (llsquareroot) zvalx(jp)=sqrt(max(zvalx(jp)*xunit,0.))/xunit
         if (lradarwindelvaz) then
           zvalx(jp)=0.
           ival=0
           DO jp2=1,sta2(js2)%nbbin2
-            IF (sta2(js2)%pop(jp,jp2,1,jitm) >= 1) THEN
-              zvalx(jp)=zvalx(jp)+sta2(js2)%stat(jp,jp2,1,jitm,idxavg)/float(sta2(js2)%pop(jp,jp2,1,jitm))
+            IF (sta2(js2)%pop(jp,jp2,1,itm2loc) >= 1) THEN
+              zvalx(jp)=zvalx(jp)+sta2(js2)%stat(jp,jp2,1,itm2loc,idxavg)/float(sta2(js2)%pop(jp,jp2,1,itm2loc))
               ival=ival+1
             ENDIF
           ENDDO
@@ -378,25 +416,40 @@ do jitm=1,sta(js)%nbitm
         endif
       endif
     enddo
-    if (ldairs.or.ldiasi) then
-      ithick2    = iplthick_airs(max(1,size(iplthick_airs)-jitm+1))
-      clplstyle2 = cplstyle_airs(max(1,size(cplstyle_airs)-jitm+1))
-      clplcolour2=cplcolour_airs(max(1,size(cplcolour_airs)-jitm+1 ))
+    i2style=i2style+1
+    if (ldairs .or. ldiasi) then
+      ithick2    = iplthick_airs(max(1,size(iplthick_airs)-i2style+1))
+      clplstyle2 = cplstyle_airs(max(1,size(cplstyle_airs)-i2style+1))
+      clplcolour2=cplcolour_airs(max(1,size(cplcolour_airs)-i2style+1 ))
     elseif (lgps) then
-      ithick2    = iplthick_gps(max(1,size(iplthick_gps)-jitm+1))
-      clplstyle2 = cplstyle_gps(max(1,size(cplstyle_gps)-jitm+1))
-      clplcolour2=cplcolour_gps(max(1,size(cplcolour_gps)-jitm+1 ))
+      ithick2    = iplthick_gps(max(1,size(iplthick_gps)-i2style+1))
+      clplstyle2 = cplstyle_gps(max(1,size(cplstyle_gps)-i2style+1))
+      clplcolour2=cplcolour_gps(max(1,size(cplcolour_gps)-i2style+1 ))
     else
-      ithick2    = iplthick(max(1,size(iplthick)-jitm+1))
-      clplstyle2 = cplstyle(max(1,size(cplstyle)-jitm+1))
-      clplcolour2=cplcolour(max(1,size(cplcolour)-jitm+1))
+      ithick2    = iplthick(max(1,size(iplthick)-i2style+1))
+      clplstyle2 = cplstyle(max(1,size(cplstyle)-i2style+1))
+      clplcolour2=cplcolour(max(1,size(cplcolour)-i2style+1))
     endif
     call psetc('GRAPH_SYMBOL','OFF')
     call psetc('LEGEND','OFF')
     call psetc('GRAPH_LINE_STYLE',clplstyle2)
     call pseti('GRAPH_LINE_THICKNESS',ithick2)
     call psetc('GRAPH_LINE_COLOUR',clplcolour2)
-    call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
+
+    if (ldiasi) then 
+      itrimbias=0
+      do jj=1,inbin
+        if ( itrimloc2(jj) > 0 ) then
+          itrimbias=itrimbias+1
+          ztrimvalx2(itrimbias)=zvalx(itrimloc2(jj))
+        endif
+      enddo
+      if (itrimbias .ne. itrim2) call abor1('plotrmsbias: inconsistent number of channel plotted in plotrms and plotrmsbias')
+      call pset1r('GRAPH_CURVE_X_VALUES',ztrimvalx2,itrim2)
+      call pset1r('GRAPH_CURVE_Y_VALUES',ztrimvaly2,itrim2)
+    else
+      call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
+    endif
     call pgraph
 
     ! Plot symbols at isolated levels if any
@@ -454,10 +507,10 @@ do jitm=1,sta(js)%nbitm
         IF (sta(js)%pop(jp,jp2,1,jitm) >= 1) &
           ipop=ipop+sta(js)%pop(jp,jp2,1,jitm)
       ENDDO
-    ENDIF
+    endif
     zvalx(jp)=zhuge
     if (ipop>=minpop .and. ldplotchannel(jp)) then
-      zvalx(jp)= sta(js)%stat(jp,1,1,jitm,idxavg)/(float(ipop)*xunit)
+      zvalx(jp)=sta(js)%stat(jp,1,1,jitm,idxavg)/(float(ipop)*xunit)
       if (llsquareroot) zvalx(jp)=sqrt(max(zvalx(jp)*xunit,0.))/xunit
       if (lradarwindelvaz) then
         zvalx(jp)=0.
@@ -472,28 +525,43 @@ do jitm=1,sta(js)%nbitm
       endif
     endif
   enddo
-  if (ldairs.or.ldiasi) then
-    ithick1    = iplthick_airs(min(jitm,size(iplthick_airs)))
-    clplstyle1 = cplstyle_airs(min(jitm,size(iplthick_airs)))
-    clplcolour1=cplcolour_airs(min(jitm,size(iplthick_airs)))
+  istyle=istyle+1
+  if (ldairs .or. ldiasi) then
+    ithick1    = iplthick_airs(min(istyle,size(iplthick_airs)))
+    clplstyle1 = cplstyle_airs(min(istyle,size(iplthick_airs)))
+    clplcolour1=cplcolour_airs(min(istyle,size(iplthick_airs)))
   elseif (lgps) then
-    ithick1    = iplthick_gps(min(jitm,size(iplthick_gps)))
-    clplstyle1 = cplstyle_gps(min(jitm,size(iplthick_gps)))
-    clplcolour1=cplcolour_gps(min(jitm,size(iplthick_gps)))
+    ithick1    = iplthick_gps(min(istyle,size(iplthick_gps)))
+    clplstyle1 = cplstyle_gps(min(istyle,size(iplthick_gps)))
+    clplcolour1=cplcolour_gps(min(istyle,size(iplthick_gps)))
   else
-    ithick1    = iplthick(min(jitm,size(iplthick)))
-    clplstyle1 = cplstyle(min(jitm,size(iplthick)))
-    clplcolour1=cplcolour(min(jitm,size(iplthick)))
+    ithick1    = iplthick(min(istyle,size(iplthick)))
+    clplstyle1 = cplstyle(min(istyle,size(iplthick)))
+    clplcolour1=cplcolour(min(istyle,size(iplthick)))
   endif
   call psetc('GRAPH_SYMBOL','OFF')
   call psetc('LEGEND','OFF')
   call psetc('GRAPH_LINE_STYLE',clplstyle1)
   call pseti('GRAPH_LINE_THICKNESS',ithick1)
   call psetc('GRAPH_LINE_COLOUR',clplcolour1)
-  call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
+  if (ldiasi) then 
+    itrimbias=0
+    do jj=1,inbin
+      if ( itrimloc(jj) > 0 ) then
+        itrimbias=itrimbias+1
+        ztrimvalx(itrimbias)=zvalx(itrimloc(jj))
+      endif
+    enddo
+    if (itrimbias .ne. itrim) call abor1('plotrmsbias: inconsistent number of channel plotted in plotrms and plotrmsbias')
+    call pset1r('GRAPH_CURVE_X_VALUES',ztrimvalx,itrim)
+    call pset1r('GRAPH_CURVE_Y_VALUES',ztrimvaly,itrim)
+  else
+    call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
+  endif
   call pgraph
 
-  ! main symbols
+  if (.not.ldiasi) then
+  ! Main curve
   lisol=.false.
   do jp=1,inbin
     if (ldplotchannel(jp)) then
@@ -516,8 +584,9 @@ do jitm=1,sta(js)%nbitm
           IF (sta(js)%pop(ipa,jp2,1,jitm) >= 1) &
             ipopa=ipopa+sta(js)%pop(ipa,jp2,1,jitm)
         ENDDO
-      ENDIF
-      if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
+      endif
+      if ( ipop>=minpop .and. ipopb<minpop .and. ipopa<minpop .and. &
+       &  itrimloc(jp)<0 ) then
         lisol=.true.
       else
         zvalx(jp)=zhuge
@@ -526,7 +595,7 @@ do jitm=1,sta(js)%nbitm
       zvalx(jp)=zhuge
     endif
   enddo
-  if (lisol.and.lplotisol) then
+  if (lisol.and.lplotisol.and..true.) then
     call psetc('GRAPH_SYMBOL','ON')
     call psetc('LEGEND','OFF')
     call penqc('GRAPH_LINE_COLOUR',clplcolour1)
@@ -536,6 +605,7 @@ do jitm=1,sta(js)%nbitm
     call psetc('GRAPH_MISSING_DATA_MODE','IGNORE')
     call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
     call pgraph
+  endif
   endif
 
 enddo

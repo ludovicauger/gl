@@ -221,7 +221,7 @@ IF (KFLDIOL > 0) THEN ! I should receive fields
       ENDDO
     ENDIF
   ENDDO
-!
+
   IF (LELAM)  THEN
     DO JFLD=1,KFLDIOL
       ZSPEC2=0.0_JPRB   ! Tableau intermediaire pour ne pas ecraser PSPECG

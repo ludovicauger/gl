@@ -16,12 +16,12 @@ SELECT
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   5        6          7          8         9   
-  lores@update_1, hires@update_1, lores@update[min(2,$nmxupd)],
+  final@update_1, hires@update[min(2,$nmxupd)], final@update[min(2,$nmxupd)],
 //   10              11               12
   fg_check_1, fg_check_2, biascorr, statid, biasctrl,
 //   13          14         15        16      17
-  solar_elevation, press_rl,
-//   18              19
+  solar_elevation@reo3, press_rl,
+//   18                     19
 // --------- Integer part of sql request -------------
   codetype, sensor, time, date, 
 //   20      21      22    23  

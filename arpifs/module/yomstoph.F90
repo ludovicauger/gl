@@ -23,6 +23,7 @@ SAVE
 !                   same random number (in degrees)
 !      LSTOPH     : .T. to add stochastic diabatic tendencies
 !      RSTOPHx    : matrix of random numbers for variables x=U,V,T,Q
+!      SQRTCORR   : sqrt of vertical correlation matrix for SPBS perturbations
 
 !      LFORCENL   : add perturbations to model tendencies during forecast
 !                   period NFORCESTART and NFORCEEND (in hours)
@@ -54,6 +55,11 @@ SAVE
 !      ADLATSTOPH_CA   : Gridsize of cellular automaton in zonal direction
 !      ADLONSTOPH_CA   : Gridsize of cellular automaton in meridional direction
 !      LSTOPH_SPBS     : .T. to add spectral backscatter streamfunction perturbations
+!      LSTOPH_JBCOR    : .T. to make SPBS perturbations vertically correlated similar to Jb statistics for vorticity
+!      LSTOPH_UNCORR   : .T. to make SPBS perturbations vertically uncorrelated 
+!      LSTOPH_UNIFORM  : .T. to make SPBS perturbations uniformly distributed, instead 
+!                        of Gaussian distributed
+
 
 
 REAL(KIND=JPRB),ALLOCATABLE:: RSTOPHU(:)
@@ -62,6 +68,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: RSTOPHT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSTOPHQ(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSTOPHCA(:)
 
+REAL(KIND=JPRB),ALLOCATABLE:: SQRTCORR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SPSTREAM(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SPG_AMP(:)
 REAL(KIND=JPRB),ALLOCATABLE:: PSMOOTH(:)
@@ -99,7 +106,7 @@ REAL(KIND=JPRB) :: ADLATSTOPH_CA
 REAL(KIND=JPRB) :: ADLONSTOPH_CA
 
 LOGICAL :: LSTOPH
-LOGICAL :: LSTOPH_SPBS,LEXTRAFIELDS
+LOGICAL :: LSTOPH_SPBS,LEXTRAFIELDS,LSTOPH_JBCOR,LSTOPH_UNCORR,LSTOPH_UNIFORM
 LOGICAL :: LSTOPH_CASBS
 LOGICAL :: LFORCENL
 

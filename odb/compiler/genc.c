@@ -5162,7 +5162,7 @@ genc(Boolean views_only)
 
     {
       int numeric = 0;
-      const char *vstr = codb_versions_(NULL, NULL, &numeric);
+      const char *vstr = codb_versions_(NULL, NULL, &numeric, NULL);
       ODB_fprintf(cfp,"\n/* Software revision : %s (%d) */\n", vstr, numeric);
     }
     NL(1);

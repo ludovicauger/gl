@@ -1,14 +1,15 @@
 SUBROUTINE SRTM_SRTM_224GP &
- & ( KIDIA , KFDIA  , KLON  , KLEV  , KSW , KOVLP ,&
- &   PAER  , PALBD  , PALBP , PAPH  , PAP ,&
- &   PTS   , PTH    , PT    ,&
- &   PQ    , PCCO2  , POZN  , PRMU0 ,&
- &   PFRCL , PTAUC  , PASYC , POMGC ,&
- &   PALBT , PFSUX  , PFSUC , PFUVF , PSUDU  &
+ & ( KIDIA, KFDIA, KLON , KLEV , KSW  , KOVLP ,&
+ &   PAER , PALBD, PALBP, PAPH , PAP  ,&
+ &   PTS  , PTH  , PT   ,&
+ &   PQ   , PCO2 , PCH4 , PN2O , PNO2 , POZN  , PRMU0 ,&
+ &   PFRCL, PTAUC, PASYC, POMGC,&
+ &   PALBT, PFSUX, PFSUC, PFUVF, PSUDU &
  & )  
 
 !-- interface to RRTM_SW
 !     JJMorcrette 030225
+!     JJMorcrette 20071015 3D fields of CO2, CH4, N2O and NO2
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,7 +41,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2(KLON,KLEV),PCH4(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PN2O(KLON,KLEV),PNO2(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POZN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMU0(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRCL(KLON,KLEV)     ! bottom to top
@@ -195,11 +197,11 @@ DO JK = 1, KLEV
       Z_TAVEL(JL,JK) = pt (JL,KLEV-JK+1)
       Z_PZ(JL,JK)    = paph(JL,KLEV-JK+1)*0.01_JPRB
       Z_TZ(JL,JK)    = pth (JL,KLEV-JK+1)
-      Z_WKL(JL,1,JK) = pq(JL,KLEV-JK+1)  *Z_AMD/Z_AMW
-      Z_WKL(JL,2,JK) = pcco2             *Z_AMD/Z_AMCO2
-      Z_WKL(JL,3,JK) = pozn(JL,KLEV-JK+1)*Z_AMD/Z_AMO
-      Z_WKL(JL,4,JK) = rn2o              *Z_AMD/Z_AMN2O
-      Z_WKL(JL,6,JK) = rch4              *Z_AMD/Z_AMCH4
+      Z_WKL(JL,1,JK) = PQ(JL,KLEV-JK+1)  *Z_AMD/Z_AMW
+      Z_WKL(JL,2,JK) = PCO2(JL,KLEV-JK+1)*Z_AMD/Z_AMCO2
+      Z_WKL(JL,3,JK) = POZN(JL,KLEV-JK+1)*Z_AMD/Z_AMO
+      Z_WKL(JL,4,JK) = PN2O(JL,KLEV-JK+1)*Z_AMD/Z_AMN2O
+      Z_WKL(JL,6,JK) = PCH4(JL,KLEV-JK+1)*Z_AMD/Z_AMCH4
       Z_AMM(JL) = (1-Z_WKL(JL,1,JK))*Z_AMD + Z_WKL(JL,1,JK)*Z_AMW
       Z_COLDRY(JL,JK) = (Z_PZ(JL,JK-1)-Z_PZ(JL,JK))*1.E3_JPRB*Z_AVGDRO/(Z_GRAVIT*Z_AMM(JL)*(1+Z_WKL(JL,1,JK)))
 

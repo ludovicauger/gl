@@ -2,8 +2,6 @@
 Output to stdout was:
 ---------------------
  testing module: ProfileInterpolate
- calculating spline coefficients ...
- done calculating spline coefficients ...
  REALACC(12)
  integrated pressure between 0 and 40 km:     759412852.3182814     
  averaged pressure between 0 and 40 km:     18985.32130795703     
@@ -39,8 +37,6 @@ Output to stdout was:
     73.51413427561837       p3 =     72.19902754977311     
  wanted_z=    50000.00000000000       p1 =     81.96139408915693       p2 =  
     86.41166077738517       p3 =     82.09921209337003     
- calculating spline coefficients ...
- done calculating spline coefficients ...
  WARNING: requested z-value is outside defined scene
  and extrapolation is disabled for this profile ...
  for profile: artificial_profile6
@@ -140,16 +136,26 @@ Output to stdout was:
  profile%interpolation_type     =             1
  profile%extrapolation_type_up   =             0
  profile%extrapolation_type_down =             0
- profile%max_extrapolation_z     =    1.6999999760721817E+038
- profile%min_extrapolation_z     =    1.6999999760721817E+038
+ profile%max_extrapolation_z     =  1.7E+38
+ profile%min_extrapolation_z     =  1.7E+38
  profile%z_scale_down            =     1.000000000000000     
  profile%z_scale_up              =     1.000000000000000     
  profile%IsDirectionData         =   F
- profile%DirectionJump           =    1.6999999760721817E+038
+ profile%DirectionJump           =  1.7E+38
  profile%name                    = artificial_profile6
  profile%verbosity               =             2
  ENDREALACC
  succesfully called convert_log_to_normal()
+ starting missing profile test
+ REALACC(12)
+ wanted_z =  0.5  val1 =  1.7E+38
+ wanted_z =  1.5  val1 =  1.7E+38
+ ENDREALACC
+ starting single point profile test
+ REALACC(12)
+ wanted_z =    0.5000000000000000       val1 =     5.000000000000000     
+ wanted_z =  1.5  val1 =  1.7E+38
+ ENDREALACC
  test ended successfully
 ---------------------
 Output to stderr was:

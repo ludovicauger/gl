@@ -89,6 +89,8 @@ SAVE
 
 ! NGRBEMIS - 124 Surface Longwave emissivity # has replaced NGRB212
 
+! NGRBETAD - 077 Etadot
+
 ! NGRBAT   - 127 Atmospheric tide
 ! NGRBBV   - 128 Budget values
 ! NGRBZ    - 129 Geopotential (at the surface orography)
@@ -227,21 +229,21 @@ SAVE
 ! NGRBAERMR13 - 013 aerosol mixing ratio 13
 ! NGRBAERMR14 - 014 aerosol mixing ratio 14
 ! NGRBAERMR15 - 015 aerosol mixing ratio 15
-! NGRBAERGN01 - 016 aerosol gain acc. 1		2D
-! NGRBAERGN02 - 017 aerosol gain acc. 2		2D
-! NGRBAERGN03 - 018 aerosol gain acc. 3		2D
-! NGRBAERGN04 - 019 aerosol gain acc. 4		2D
-! NGRBAERGN05 - 020 aerosol gain acc. 5		2D
-! NGRBAERGN06 - 021 aerosol gain acc. 6		2D
-! NGRBAERGN07 - 022 aerosol gain acc. 7		2D
-! NGRBAERGN08 - 023 aerosol gain acc. 8		2D
-! NGRBAERGN09 - 024 aerosol gain acc. 9		2D
-! NGRBAERGN10 - 025 aerosol gain acc. 10	2D
-! NGRBAERGN11 - 026 aerosol gain acc. 11	2D
-! NGRBAERGN12 - 027 aerosol gain acc. 12	2D
-! NGRBAERGN13 - 028 aerosol gain acc. 13	2D
-! NGRBAERGN14 - 029 aerosol gain acc. 14	2D
-! NGRBAERGN15 - 030 aerosol gain acc. 15	2D
+! NGRBAERGN01 - 016 aerosol gain acc. 1 2D
+! NGRBAERGN02 - 017 aerosol gain acc. 2 2D
+! NGRBAERGN03 - 018 aerosol gain acc. 3 2D
+! NGRBAERGN04 - 019 aerosol gain acc. 4 2D
+! NGRBAERGN05 - 020 aerosol gain acc. 5 2D
+! NGRBAERGN06 - 021 aerosol gain acc. 6 2D
+! NGRBAERGN07 - 022 aerosol gain acc. 7 2D
+! NGRBAERGN08 - 023 aerosol gain acc. 8 2D
+! NGRBAERGN09 - 024 aerosol gain acc. 9 2D
+! NGRBAERGN10 - 025 aerosol gain acc. 10 2D
+! NGRBAERGN11 - 026 aerosol gain acc. 11 2D
+! NGRBAERGN12 - 027 aerosol gain acc. 12 2D
+! NGRBAERGN13 - 028 aerosol gain acc. 13 2D
+! NGRBAERGN14 - 029 aerosol gain acc. 14 2D
+! NGRBAERGN15 - 030 aerosol gain acc. 15 2D
 
 ! NGRB_BCBF   - 031 black carbon biog.      clim2D 
 ! NGRB_BCFF   - 032 black carbon fossil     clim2D
@@ -251,20 +253,20 @@ SAVE
 ! NGRB_SO2H   - 036 sulphate high-level     clim2D
 ! NGRB_VOLC   - 037 volcanic continuous     clim2D
 ! NGRB_VOLE   - 038 volcanic explosive      clim2D
-! NGRB_SOA    - 039 secondary organic 	    clim2D
-! NGRB_BCGF   - 040 black carbon GFED 		2D
-! NGRB_OMGF   - 041 organic matter GFED 	2D
+! NGRB_SOA    - 039 secondary organic       clim2D
+! NGRB_BCGF   - 040 black carbon GFED           2D
+! NGRB_OMGF   - 041 organic matter GFED         2D
 ! NGRB_SOGF   - 042 sulphate GFED               2D 
 
-! NGRBAERLS13 - 043 aerosol loss acc. 13	2D
-! NGRBAERLS14 - 044 aerosol loss acc. 14	2D
-! NGRBAERLS15 - 045 aerosol loss acc. 15	2D
+! NGRBAERLS13 - 043 aerosol loss acc. 13        2D
+! NGRBAERLS14 - 044 aerosol loss acc. 14        2D
+! NGRBAERLS15 - 045 aerosol loss acc. 15        2D
 ! NGRBAERPR   - 046 aerosol precursor mixing ratio 
 ! NGRBAERSM   - 047 small aerosols mixing ratio 
 ! NGRBAERLG   - 048 large aerosols mixing ratio 
 ! NGRBAODPR   - 049 aerosol precursor opt.depth 2D
-! NGRBAODSM   - 050 small aerosols opt. depth	2D
-! NGRBAODLG   - 051 large aerosols opt. depth	2D
+! NGRBAODSM   - 050 small aerosols opt. depth   2D
+! NGRBAODLG   - 051 large aerosols opt. depth   2D
 ! NGRBAERDEP  - 052 dust emission potential clim2D 
 ! NGRBAERLTS  - 053 lifting threshold speed clim2D
 ! NGRBAERSCC  - 054 soli clay content       clim2D
@@ -274,6 +276,7 @@ SAVE
 ! NGRBGHG(JPGHG)   - 210061 GHG1: Carbon dioxide
 !                  - 210062 GHG2: Methane
 !                  - 210063 GHG3: Nitrous oxide
+! NGRBLRCH4        - 210071 CH4 loss rate because of reaction with OH
 ! NGRBTCGHG(JPGHG) - 210064 Total column GHG1: Carbon Dioxide
 !                  - 210065 Total column GHG2: Methane
 !                  - 210066 Total column GHG3: Nitrous Oxide
@@ -282,21 +285,30 @@ SAVE
 ! NGRBCO2O         - 210067 CO2 - ocean flux
 ! NGRBCO2B         - 210068 CO2 - biosphere flux
 ! NGRBCO2A         - 210069 CO2 - anthropogenic emissions
-! NGRBCO2F         - 210080 CO2 - biomass burning
-!
-!---------------------------------------------------
-! NGRBGRG(JPGRG)   - 210121 GRG1: Nitrogen dioxide
-!                  - 210122 GRG2: Sulphur dioxide
-!                  - 210123 GRG3: Carbon monoxide
-!                  - 210124 GRG4: Formaldehyde
+! NGRBCO2F         - 210080 CO2 - fire emissions
+! NGRBCH4AG        - 210070 CH4 surface fluxes - aggregated field
+! NGRBCH4F         - 210082 CH4 - fire emissions
 
-! NGRBTCGRG(JPGRG) - 210125 Total column GRG1: Nitrogen dioxide
+!---------------------------------------------------
+! NGRBGRG(JPGRG)   - 210129 GRG1: NOx Nitrogen oxides
+!                  - (210121 GRG1: NO2 Nitrogen dioxide)
+!                  - 210122 GRG2: SO2 Sulphur dioxide
+!                  - 210123 GRG3: CO Carbon monoxide
+!                  - 210124 GRG4: HCHO Formaldehyde
+!                  - 210203 GRG5: GO3 GEMS Ozone
+
+! NGRBTCGRG(JPGRG) - 210130 Total column GRG1: Nitrogen oxides
+!                  - (210125 Total column GRG1: Nitrogen dioxide)
 !                  - 210126 Total column GRG2: Sulphur dioxide
 !                  - 210127 Total column GRG3: Carbon monoxide
 !                  - 210128 Total column GRG4: Formaldehyde
-
-!                  - 210203 GRG5: Ozone
 !                  - 210206 Total column GRG5: GEMS Ozone
+! NGRBGRGSFC(JPGRG)   - 210101 GRG1: NOx Nitrogen oxides SFC flux
+!                     - 210102 GRG2: SO2 Sulphur dioxide SFC flux
+!                  - 210103 GRG3: CO Carbon monoxide SFC flux 
+!                  - 210104 GRG4: HCHO Formaldehyde SFC flux
+!                  - 210105 GRG5: GO3 GEMS Ozone SFC flux
+
 
 ! NGRBTRAC(JPTRAC)  - 210182 TRAC2: SF6
 !                   - 210181 TRAC1: Radon
@@ -413,6 +425,7 @@ INTEGER(KIND=JPIM) :: NGRBCAPE = 59
 INTEGER(KIND=JPIM) :: NGRBPV   = 60
 
 INTEGER(KIND=JPIM) :: NGRBSDFOR= 74
+INTEGER(KIND=JPIM) :: NGRBETAD = 77
 INTEGER(KIND=JPIM) :: NGRBTCLW = 78
 INTEGER(KIND=JPIM) :: NGRBTCIW = 79
 ! LARPEGE
@@ -664,6 +677,10 @@ INTEGER(KIND=JPIM) :: NGRBCO2O = 210067
 INTEGER(KIND=JPIM) :: NGRBCO2B = 210068
 INTEGER(KIND=JPIM) :: NGRBCO2A = 210069
 INTEGER(KIND=JPIM) :: NGRBCO2F = 210080
+INTEGER(KIND=JPIM) :: NGRBCH4AG = 210070
+INTEGER(KIND=JPIM) :: NGRBCH4F = 210082
+
+INTEGER(KIND=JPIM) :: NGRBLRCH4 = 210071
 
 !---------------------------------------------------
 
@@ -677,11 +694,16 @@ INTEGER(KIND=JPIM), DIMENSION(JPGHG) :: NGRBTCGHG = (/&
 INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTCTRAC = (/&
  & 210183, 210184/)
 
-INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBGRG = (/&
- & 210121, 210122, 210123, 210124, 210203/)
 
-INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBTCGRG = (/&
- & 210125, 210126, 210127, 210128, 210206/)
 
+!INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBGRGSFC = (/&
+! & 210101, 210102, 210103, 210104, 210105/)
+
+! naj nl ext - values com from namelist YGRG_NL
+INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBGRG 
+
+INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBTCGRG 
+
+INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBGRGSFC 
 !     ------------------------------------------------------------------
 END MODULE YOMGRB

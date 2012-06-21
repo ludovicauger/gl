@@ -4,19 +4,43 @@
     A schema to define the structure of the L2B product header file
 
     Modifications:
-    J. de Kloe  27-Apr-2007 initial version
+      J. de Kloe  27-Apr-2007 initial version
+      J. de Kloe  22-Jan-2008 added targetNamespace attribute to root tag
+      J. de Kloe  23-Jan-2008 changed include into import, added ee:
+                              to all items imported from EE_DataTypes.xsd
+                              added fh: to all items imported from
+                              FixedHeader.xsd
+                              added mph: to all items imported from
+                              MainProductHeader.xsd
+
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-            elementFormDefault="qualified">
+           xmlns:ee="http://www.esa.int/schemas/ae/EEdataTypes"
+           xmlns:fh="http://www.esa.int/schemas/ae/FixedHeader"
+           xmlns:mph="http://www.esa.int/schemas/ae/MainProductHeader"
+           xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.32"
+           targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.32"
+           elementFormDefault="qualified" attributeFormDefault="unqualified">
+
+<!-- include the schema definition for the standard Earth Explorer types -->
+<xs:import namespace="http://www.esa.int/schemas/ae/EEdataTypes"
+           schemaLocation="EE_DataTypes.xsd"/>
+
+<!-- include the schema definition for the DataSetDescriptor -->
+<!-- note that this namespace is only indirectly used here, but it seems
+     required to import it anyway -->
+<xs:import namespace="http://www.esa.int/schemas/ae/DataSetDescriptor"
+           schemaLocation="DataSetDescriptor.xsd"/>
 
 <!-- include the schema definition for the FixedProductHeader -->
-<xs:include schemaLocation="FixedHeader.xsd"/>
+<xs:import namespace="http://www.esa.int/schemas/ae/FixedHeader"
+           schemaLocation="FixedHeader.xsd"/>
 
 <xs:element name="Earth_Explorer_File">
   <xs:complexType>
     <xs:sequence>
-      <xs:element ref="Earth_Explorer_Header"/>
-      <xs:element ref="Data_Block"/>
+      <xs:element ref="l2bauxpar:Earth_Explorer_Header"/>
+      <xs:element ref="l2bauxpar:Data_Block"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element> <!-- "Earth_Explorer_File" -->
@@ -25,11 +49,11 @@
 <xs:element name="Earth_Explorer_Header">
   <xs:complexType>
     <xs:sequence>
-      <xs:element ref="Fixed_Header"/>
+      <xs:element ref="fh:Fixed_Header"/>
       <xs:element name="Variable_Header">
         <xs:complexType>
           <xs:sequence>
-            <xs:element name="Software_Ver" type="String"/>
+            <xs:element name="Software_Ver" type="ee:String"/>
           </xs:sequence>
         </xs:complexType>
       </xs:element> <!-- "Variable_Header" -->
@@ -44,10 +68,10 @@
       <xs:element name="Level_2B_Proc_Params">
         <xs:complexType>
           <xs:sequence>
-            <xs:element ref="FH_Default_Fields"/>
-            <xs:element ref="MPH_Default_Fields"/>
-            <xs:element ref="WVM_Params"/>
-            <xs:element ref="Screening_Params"/>
+            <xs:element ref="l2bauxpar:FH_Default_Fields"/>
+            <xs:element ref="l2bauxpar:MPH_Default_Fields"/>
+            <xs:element ref="l2bauxpar:WVM_Params"/>
+            <xs:element ref="l2bauxpar:Screening_Params"/>
           </xs:sequence>
         </xs:complexType>
       </xs:element> <!-- Data Block -->
@@ -65,15 +89,15 @@
 <xs:element name="FH_Default_Fields">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="File_Description" type="String"        />
-      <xs:element name="Notes"            type="StringOrEmpty" />
-      <xs:element name="Mission"          type="String"        />
-      <xs:element name="Mission_Id"       type="String"        />
-      <xs:element name="File_Class"       type="String"        />
-      <xs:element name="File_Version"     type="IntAs"         />
-      <xs:element name="System"           type="String"        />
-      <xs:element name="Creator"          type="String"        />
-      <xs:element name="Creator_Version"  type="String"        />
+      <xs:element name="File_Description" type="ee:String"        />
+      <xs:element name="Notes"            type="ee:StringOrEmpty" />
+      <xs:element name="Mission"          type="ee:String"        />
+      <xs:element name="Mission_Id"       type="ee:String"        />
+      <xs:element name="File_Class"       type="ee:String"        />
+      <xs:element name="File_Version"     type="ee:IntAs"         />
+      <xs:element name="System"           type="ee:String"        />
+      <xs:element name="Creator"          type="ee:String"        />
+      <xs:element name="Creator_Version"  type="ee:String"        />
     </xs:sequence>
   </xs:complexType>
 </xs:element> <!-- FH_Default_Fields -->
@@ -81,11 +105,11 @@
 <xs:element name="MPH_Default_Fields">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Ref_Doc"          type="String"        />
-      <xs:element name="Software_Ver"     type="String"        />
+      <xs:element name="Ref_Doc"          type="ee:String"        />
+      <xs:element name="Software_Ver"     type="ee:String"        />
 <!-- NOTE: we have a bug in our IODD versus our example files here.
      The IODD says Centre, but the examplefiles give Center in the next tag -->
-      <xs:element name="Proc_Center"      type="String"        />
+      <xs:element name="Proc_Center"      type="ee:String"        />
     </xs:sequence>
   </xs:complexType>
 </xs:element> <!-- MPH_Default_Fields -->
@@ -93,12 +117,12 @@
 <xs:element name="WVM_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="File_Type"                 type="String"        />
-      <xs:element name="Sph_Descriptor"            type="String"        />
+      <xs:element name="File_Type"                 type="ee:String"        />
+      <xs:element name="Sph_Descriptor"            type="ee:String"        />
       <xs:element name="Warmup_Pulse_Min_Height">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -113,7 +137,7 @@
       <xs:element name="Rangebin_Mismatch_Tolerance">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -125,19 +149,19 @@
           </xs:simpleContent>
         </xs:complexType>
       </xs:element>
-      <xs:element name="Line_of_Sight_Wind_Flag"                     type="Boolean"/>
-      <xs:element name="Mie_Ground_Correction_Weighting_Factor"      type="FAdoxy"/>
-      <xs:element name="Rayleigh_Ground_Correction_Weighting_Factor" type="FAdoxy"/>
-      <xs:element name="N_Obs_Mie_Max"                               type="IntAuc"/>
-      <xs:element name="N_Obs_Rayleigh_Max"                          type="IntAuc"/>
-      <xs:element ref="Classification_Params"/>
-      <xs:element ref="Optical_Properties_Params"/>
-      <xs:element ref="Error_Quantifier_Params"/>
-      <xs:element ref="Common_Processing_Params"/>
-      <xs:element ref="RBC_Algorithm_Params"/>
-      <xs:element ref="AMD_Matchup_Params"/>
-      <xs:element ref="CLM_Matchup_Params"/>
-      <xs:element name="Spare"                                       type="Spare"/>
+      <xs:element name="Line_of_Sight_Wind_Flag"                     type="ee:Boolean"/>
+      <xs:element name="Mie_Ground_Correction_Weighting_Factor"      type="ee:FAdoxy"/>
+      <xs:element name="Rayleigh_Ground_Correction_Weighting_Factor" type="ee:FAdoxy"/>
+      <xs:element name="N_Obs_Mie_Max"                               type="ee:IntAuc"/>
+      <xs:element name="N_Obs_Rayleigh_Max"                          type="ee:IntAuc"/>
+      <xs:element ref="l2bauxpar:Classification_Params"/>
+      <xs:element ref="l2bauxpar:Optical_Properties_Params"/>
+      <xs:element ref="l2bauxpar:Error_Quantifier_Params"/>
+      <xs:element ref="l2bauxpar:Common_Processing_Params"/>
+      <xs:element ref="l2bauxpar:RBC_Algorithm_Params"/>
+      <xs:element ref="l2bauxpar:AMD_Matchup_Params"/>
+      <xs:element ref="l2bauxpar:CLM_Matchup_Params"/>
+      <xs:element name="Spare"                                       type="ee:Spare"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element> <!-- WVM_Params -->
@@ -145,11 +169,11 @@
 <xs:element name="Classification_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Classification_Type_Mie"             type="Enum" />  
-      <xs:element name="Classification_Type_Rayleigh"        type="Enum" />  
-      <xs:element name="List_of_BackscatterRatio_Thresholds" type="BackscThreshListType"/>
-      <xs:element name="List_of_Extinction_Thresholds"       type="ExtThreshListType"/>
-      <xs:element name="Spare"                               type="Spare" />  
+      <xs:element name="Classification_Type_Mie"             type="ee:Enum" />  
+      <xs:element name="Classification_Type_Rayleigh"        type="ee:Enum" />  
+      <xs:element name="List_of_BackscatterRatio_Thresholds" type="l2bauxpar:BackscThreshListType"/>
+      <xs:element name="List_of_Extinction_Thresholds"       type="l2bauxpar:ExtThreshListType"/>
+      <xs:element name="Spare"                               type="ee:Spare" />  
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -159,11 +183,11 @@
     <xs:element name="BackscatterRatio_Threshold" minOccurs="2" maxOccurs="unbounded">
       <xs:complexType>
         <xs:sequence>
-          <xs:element name="Threshold_Value" type="FAdoxy" />
+          <xs:element name="Threshold_Value" type="ee:FAdoxy" />
           <xs:element name="Altitude">
             <xs:complexType>
               <xs:simpleContent>
-                <xs:extension base="FAdoxy">
+                <xs:extension base="ee:FAdoxy">
                   <xs:attribute name="unit" use="required">
                     <xs:simpleType>
                       <xs:restriction base="xs:string">
@@ -179,7 +203,7 @@
       </xs:complexType>
     </xs:element>
   </xs:sequence>
-  <xs:attribute name="count" use="required" type="IntAul"/>
+  <xs:attribute name="count" use="required" type="ee:IntAul"/>
 </xs:complexType>
 
 <xs:complexType name="ExtThreshListType">
@@ -190,7 +214,7 @@
           <xs:element name="Threshold_Value">
             <xs:complexType>
               <xs:simpleContent>
-                <xs:extension base="FAdoxy">
+                <xs:extension base="ee:FAdoxy">
                   <xs:attribute name="unit" use="required">
                     <xs:simpleType>
                       <xs:restriction base="xs:string">
@@ -209,7 +233,7 @@
           <xs:element name="Altitude">
             <xs:complexType>
               <xs:simpleContent>
-                <xs:extension base="FAdoxy">
+                <xs:extension base="ee:FAdoxy">
                   <xs:attribute name="unit" use="required">
                     <xs:simpleType>
                       <xs:restriction base="xs:string">
@@ -225,15 +249,15 @@
       </xs:complexType>
     </xs:element>
   </xs:sequence>
-  <xs:attribute name="count" use="required" type="IntAul"/>
+  <xs:attribute name="count" use="required" type="ee:IntAul"/>
 </xs:complexType>
 
 <xs:element name="Optical_Properties_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="ScatRatio_Method"  type="Enum"  />  
-      <xs:element name="ScatRatio_Method2" type="Enum"  />  
-      <xs:element name="Spare"             type="Spare" />  
+      <xs:element name="ScatRatio_Method"  type="ee:Enum"  />  
+      <xs:element name="ScatRatio_Method2" type="ee:Enum"  />  
+      <xs:element name="Spare"             type="ee:Spare" />  
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -241,9 +265,9 @@
 <xs:element name="Error_Quantifier_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="ErrorQuantMethod_Mie"      type="Enum"  />  
-      <xs:element name="ErrorQuantMethod_Rayleigh" type="Enum"  />  
-      <xs:element name="Spare"                     type="Spare" />  
+      <xs:element name="ErrorQuantMethod_Mie"      type="ee:Enum"  />  
+      <xs:element name="ErrorQuantMethod_Rayleigh" type="ee:Enum"  />  
+      <xs:element name="Spare"                     type="ee:Spare" />  
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -251,9 +275,9 @@
 <xs:element name="Common_Processing_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element ref="Mie_PCD_Params"/>  
-      <xs:element ref="Mie_Core_Algorithm_Params"/>  
-      <xs:element ref="Corrupt_Data_Detection_Params"/>  
+      <xs:element ref="l2bauxpar:Mie_PCD_Params"/>  
+      <xs:element ref="l2bauxpar:Mie_Core_Algorithm_Params"/>  
+      <xs:element ref="l2bauxpar:Corrupt_Data_Detection_Params"/>  
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -261,8 +285,8 @@
 <xs:element name="Mie_PCD_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Alpha_Correction" type="FAdoxy"/>
-      <xs:element name="Summation_Index"  type="IntAul"/>
+      <xs:element name="Alpha_Correction" type="ee:FAdoxy"/>
+      <xs:element name="Summation_Index"  type="ee:IntAul"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -270,18 +294,18 @@
 <xs:element name="Mie_Core_Algorithm_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="SNR_Threshold"                         type="FAdoxy"/>
-      <xs:element name="Start_FWHM"                            type="FAdoxy"/>
-      <xs:element name="Residual_Error_Threshold"              type="FAdoxy"/>
-      <xs:element name="Max_Iterations_Lorentz_Fit"            type="IntAuc"/>
-      <xs:element name="FWHM_Upper_Threshold"                  type="FAdoxy"/>
-      <xs:element name="FWHM_Lower_Threshold"                  type="FAdoxy"/>
-      <xs:element name="Peak_Height_Upper_Threshold"           type="FAdoxy"/>
-      <xs:element name="Peak_Height_Lower_Threshold"           type="FAdoxy"/>
-      <xs:element name="Peak_Location_Threshold"               type="FAdoxy"/>
-      <xs:element name="Nonlinear_Optimization_Threshold"      type="FAdoxy"/>
-      <xs:element name="Max_Iterations_Nonlinear_Optimization" type="IntAul"/>
-      <xs:element name="Num_Spectral_Sub_Samples"              type="IntAul"/>
+      <xs:element name="SNR_Threshold"                         type="ee:FAdoxy"/>
+      <xs:element name="Start_FWHM"                            type="ee:FAdoxy"/>
+      <xs:element name="Residual_Error_Threshold"              type="ee:FAdoxy"/>
+      <xs:element name="Max_Iterations_Lorentz_Fit"            type="ee:IntAuc"/>
+      <xs:element name="FWHM_Upper_Threshold"                  type="ee:FAdoxy"/>
+      <xs:element name="FWHM_Lower_Threshold"                  type="ee:FAdoxy"/>
+      <xs:element name="Peak_Height_Upper_Threshold"           type="ee:FAdoxy"/>
+      <xs:element name="Peak_Height_Lower_Threshold"           type="ee:FAdoxy"/>
+      <xs:element name="Peak_Location_Threshold"               type="ee:FAdoxy"/>
+      <xs:element name="Nonlinear_Optimization_Threshold"      type="ee:FAdoxy"/>
+      <xs:element name="Max_Iterations_Nonlinear_Optimization" type="ee:IntAul"/>
+      <xs:element name="Num_Spectral_Sub_Samples"              type="ee:IntAul"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -292,7 +316,7 @@
       <xs:element name="Max_Signal_Derivative">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="IntAus">
+            <xs:extension base="ee:IntAus">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -307,7 +331,7 @@
       <xs:element name="Pixel_Saturation_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="IntAus">
+            <xs:extension base="ee:IntAus">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -326,8 +350,8 @@
 <xs:element name="RBC_Algorithm_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Do_Mie_Decontamination"   type="Boolean"/>
-      <xs:element name="Spare"                    type="Spare"/>
+      <xs:element name="Do_Mie_Decontamination"   type="ee:Boolean"/>
+      <xs:element name="Spare"                    type="ee:Spare"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -335,11 +359,11 @@
 <xs:element name="AMD_Matchup_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Matchup_Method"        type="Enum"/>
+      <xs:element name="Matchup_Method"        type="ee:Enum"/>
       <xs:element name="Max_Allowed_Time_Diff">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="IntAul">
+            <xs:extension base="ee:IntAul">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -354,7 +378,7 @@
       <xs:element name="Max_Allowed_Distance">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="IntAul">
+            <xs:extension base="ee:IntAul">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -366,7 +390,7 @@
           </xs:simpleContent>
         </xs:complexType>
       </xs:element>
-      <xs:element name="Spare"                 type="Spare"/>
+      <xs:element name="Spare"                 type="ee:Spare"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -374,8 +398,8 @@
 <xs:element name="CLM_Matchup_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Matchup_Method"        type="Enum"/>
-      <xs:element name="Spare"                 type="Spare"/>
+      <xs:element name="Matchup_Method"        type="ee:Enum"/>
+      <xs:element name="Spare"                 type="ee:Spare"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -383,9 +407,9 @@
 <xs:element name="Screening_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element ref="L1B_Screening_Params"/>  
-      <xs:element ref="L2B_AMD_Screening_Params"/>  
-      <xs:element name="Spare" type="Spare"/>
+      <xs:element ref="l2bauxpar:L1B_Screening_Params"/>  
+      <xs:element ref="l2bauxpar:L2B_AMD_Screening_Params"/>  
+      <xs:element name="Spare" type="ee:Spare"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element> <!-- Screening_Params -->
@@ -393,9 +417,9 @@
 <xs:element name="L1B_Screening_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element ref="L1B_Obs_Screening_Params"/>  
-      <xs:element ref="L1B_Mie_Meas_Screening_Params"/>  
-      <xs:element ref="L1B_Rayleigh_Meas_Screening_Params"/>  
+      <xs:element ref="l2bauxpar:L1B_Obs_Screening_Params"/>  
+      <xs:element ref="l2bauxpar:L1B_Mie_Meas_Screening_Params"/>  
+      <xs:element ref="l2bauxpar:L1B_Rayleigh_Meas_Screening_Params"/>  
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -403,12 +427,12 @@
 <xs:element name="L1B_Obs_Screening_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="L1B_Laser_Freq_Unlocked_Threshold"      type="IntAl"/>  
-      <xs:element name="L1B_Ref_Pulses_Unlocked_Threshold"      type="IntAl"/>  
+      <xs:element name="L1B_Laser_Freq_Unlocked_Threshold"      type="ee:IntAl"/>  
+      <xs:element name="L1B_Ref_Pulses_Unlocked_Threshold"      type="ee:IntAl"/>  
       <xs:element name="L1B_Laser_Freq_Offset_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -423,7 +447,7 @@
       <xs:element name="L1B_Laser_UV_Energy_Threshold">  
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -438,7 +462,7 @@
       <xs:element name="L1B_Laser_Freq_Offs_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -453,7 +477,7 @@
       <xs:element name="L1B_Laser_UV_Energy_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -468,7 +492,7 @@
       <xs:element name="L1B_Mie_Mean_Emit_Freq_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -483,7 +507,7 @@
       <xs:element name="L1B_Mie_Mean_Emit_Freq_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -498,7 +522,7 @@
       <xs:element name="L1B_Mie_Emit_Freq_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -513,7 +537,7 @@
       <xs:element name="L1B_Rayleigh_Mean_Emit_Freq_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -528,7 +552,7 @@
       <xs:element name="L1B_Rayleigh_Mean_Emit_Freq_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -543,7 +567,7 @@
       <xs:element name="L1B_Rayleigh_Emit_Freq_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -555,16 +579,16 @@
           </xs:simpleContent>
         </xs:complexType>
       </xs:element>  
-      <xs:element name="L1B_Sat_Not_on_Target_Threshold"        type="IntAl"/>  
-      <xs:element name="L1B_Mie_Corrupt_Threshold"              type="IntAl"/>  
-      <xs:element name="L1B_Rayleigh_Corrupt_Threshold"         type="IntAl"/>  
-      <xs:element name="L1B_Mie_Ref_Pulses_Corrupt_Threshold"   type="IntAl"/>  
-      <xs:element name="L1B_Rayl_Ref_Pulses_Corrupt_Threshold"  type="IntAl"/>  
-      <xs:element name="L1B_Mie_Invalid_Meas_Threshold"         type="IntAl"/>  
-      <xs:element name="L1B_Mie_Invalid_Ref_Pulses_Threshold"   type="IntAl"/>  
-      <xs:element name="L1B_Rayl_Invalid_Meas_Threshold"        type="IntAl"/>  
-      <xs:element name="L1B_Rayl_Invalid_Ref_Pulses_Threshold"  type="IntAl"/>  
-      <xs:element name="Spare"                 type="Spare"/>
+      <xs:element name="L1B_Sat_Not_on_Target_Threshold"        type="ee:IntAl"/>  
+      <xs:element name="L1B_Mie_Corrupt_Threshold"              type="ee:IntAl"/>  
+      <xs:element name="L1B_Rayleigh_Corrupt_Threshold"         type="ee:IntAl"/>  
+      <xs:element name="L1B_Mie_Ref_Pulses_Corrupt_Threshold"   type="ee:IntAl"/>  
+      <xs:element name="L1B_Rayl_Ref_Pulses_Corrupt_Threshold"  type="ee:IntAl"/>  
+      <xs:element name="L1B_Mie_Invalid_Meas_Threshold"         type="ee:IntAl"/>  
+      <xs:element name="L1B_Mie_Invalid_Ref_Pulses_Threshold"   type="ee:IntAl"/>  
+      <xs:element name="L1B_Rayl_Invalid_Meas_Threshold"        type="ee:IntAl"/>  
+      <xs:element name="L1B_Rayl_Invalid_Ref_Pulses_Threshold"  type="ee:IntAl"/>  
+      <xs:element name="Spare"                                  type="ee:Spare"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -572,11 +596,11 @@
 <xs:element name="L1B_Mie_Meas_Screening_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold" type="IntAl"/>  
+      <xs:element name="L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold" type="ee:IntAl"/>  
       <xs:element name="L1B_Avg_Laser_Freq_Offset_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -591,7 +615,7 @@
       <xs:element name="L1B_Avg_Laser_Freq_Offset_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -606,7 +630,7 @@
       <xs:element name="L1B_Avg_UV_Energy_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -621,7 +645,7 @@
       <xs:element name="L1B_Avg_UV_Energy_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -636,7 +660,7 @@
       <xs:element name="L1B_Laser_Freq_Offset_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -651,7 +675,7 @@
       <xs:element name="L1B_UV_Energy_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -666,7 +690,7 @@
       <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -681,7 +705,7 @@
       <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -696,7 +720,7 @@
       <xs:element name="L1B_Mie_Mean_Emitted_Freq_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -711,7 +735,7 @@
       <xs:element name="L1B_Mie_Mean_Emitted_Freq_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -726,7 +750,7 @@
       <xs:element name="L1B_Mie_Emitted_Freq_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -741,7 +765,7 @@
       <xs:element name="L1B_Meas_Reference_Pulse_FWHM_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -756,7 +780,7 @@
       <xs:element name="L1B_Meas_Reference_Pulse_FWHM_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -768,16 +792,16 @@
           </xs:simpleContent>
         </xs:complexType>
       </xs:element>  
-      <xs:element name="L1B_ScatteringRatio_Min"            type="FAdoxy"/>  
-      <xs:element name="L1B_ScatteringRatio_Max"            type="FAdoxy"/>  
-      <xs:element name="L1B_Mie_SNR_Threshold"              type="FAdoxy"/>
+      <xs:element name="L1B_ScatteringRatio_Min"            type="ee:FAdoxy"/>  
+      <xs:element name="L1B_ScatteringRatio_Max"            type="ee:FAdoxy"/>  
+      <xs:element name="L1B_Mie_SNR_Threshold"              type="ee:FAdoxy"/>
 <!-- NOTE: the remark "unitless" in the unit field of the IODD for the above element may be removed -->
       <xs:element name="Mie_Ground_Bin_Thickness_Threshold">
 <!-- NOTE: the type "FAdo40" is not very usefull in an xml file, 
            for the above element it is better just to use FAdoxy -->
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -792,7 +816,7 @@
       <xs:element name="Max_Signal_Derivative">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="IntAs">
+            <xs:extension base="ee:IntAs">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -807,7 +831,7 @@
       <xs:element name="Pixel_Saturation_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="IntAs">
+            <xs:extension base="ee:IntAs">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -819,7 +843,7 @@
           </xs:simpleContent>
         </xs:complexType>
       </xs:element>  
-      <xs:element name="Spare" type="Spare"/>
+      <xs:element name="Spare" type="ee:Spare"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -827,11 +851,11 @@
 <xs:element name="L1B_Rayleigh_Meas_Screening_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold" type="IntAl"/>  
+      <xs:element name="L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold" type="ee:IntAl"/>  
       <xs:element name="L1B_Avg_Laser_Freq_Offset_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -846,7 +870,7 @@
       <xs:element name="L1B_Avg_Laser_Freq_Offset_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -861,7 +885,7 @@
       <xs:element name="L1B_Avg_UV_Energy_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -876,7 +900,7 @@
       <xs:element name="L1B_Avg_UV_Energy_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -891,7 +915,7 @@
       <xs:element name="L1B_Laser_Freq_Offset_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -906,7 +930,7 @@
       <xs:element name="L1B_UV_Energy_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -921,7 +945,7 @@
       <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -936,7 +960,7 @@
       <xs:element name="L1B_Vel_of_Att_Uncertainty_Error_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -951,7 +975,7 @@
       <xs:element name="L1B_Rayleigh_Mean_Emitted_Freq_Min">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -966,7 +990,7 @@
       <xs:element name="L1B_Rayleigh_Mean_Emitted_Freq_Max">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -981,7 +1005,7 @@
       <xs:element name="L1B_Rayleigh_Emitted_Freq_Stdev_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -993,16 +1017,16 @@
           </xs:simpleContent>
         </xs:complexType>
       </xs:element>  
-      <xs:element name="L1B_Rayleigh_SNR_Min" type="FAdoxy"/>
+      <xs:element name="L1B_Rayleigh_SNR_Min" type="ee:FAdoxy"/>
 <!-- NOTE: the remark "unitless" in the unit field of the IODD for the above element may be removed -->
-      <xs:element name="L1B_Rayleigh_SNR_Max" type="FAdoxy"/>
+      <xs:element name="L1B_Rayleigh_SNR_Max" type="ee:FAdoxy"/>
 <!-- NOTE: the remark "unitless" in the unit field of the IODD for the above element may be removed -->
       <xs:element name="Rayleigh_Ground_Bin_Thickness_Threshold">
 <!-- NOTE: the type "FAdo40" is not very usefull in an xml file, 
            for the above element it is better just to use FAdoxy -->
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="FAdoxy">
+            <xs:extension base="ee:FAdoxy">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -1017,7 +1041,7 @@
       <xs:element name="Pixel_Saturation_Threshold">
         <xs:complexType>
           <xs:simpleContent>
-            <xs:extension base="IntAs">
+            <xs:extension base="ee:IntAs">
               <xs:attribute name="unit" use="required">
                 <xs:simpleType>
                   <xs:restriction base="xs:string">
@@ -1029,7 +1053,7 @@
           </xs:simpleContent>
         </xs:complexType>
       </xs:element>  
-      <xs:element name="Spare" type="Spare"/>
+      <xs:element name="Spare" type="ee:Spare"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -1037,69 +1061,58 @@
 <xs:element name="L2B_AMD_Screening_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="L2B_AMD_p_min">
-        <xs:complexType>
-          <xs:simpleContent>
-            <xs:extension base="FAdoxy">
-              <xs:attribute name="unit" use="required">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:pattern value="Pa"/>
-                  </xs:restriction>
-                </xs:simpleType>
-              </xs:attribute>
-            </xs:extension>
-          </xs:simpleContent>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="L2B_AMD_p_max">
-        <xs:complexType>
-          <xs:simpleContent>
-            <xs:extension base="FAdoxy">
-              <xs:attribute name="unit" use="required">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:pattern value="Pa"/>
-                  </xs:restriction>
-                </xs:simpleType>
-              </xs:attribute>
-            </xs:extension>
-          </xs:simpleContent>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="L2B_AMD_T_min">
-        <xs:complexType>
-          <xs:simpleContent>
-            <xs:extension base="FAdoxy">
-              <xs:attribute name="unit" use="required">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:pattern value="K"/>
-                  </xs:restriction>
-                </xs:simpleType>
-              </xs:attribute>
-            </xs:extension>
-          </xs:simpleContent>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="L2B_AMD_T_max">
-        <xs:complexType>
-          <xs:simpleContent>
-            <xs:extension base="FAdoxy">
-              <xs:attribute name="unit" use="required">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:pattern value="K"/>
-                  </xs:restriction>
-                </xs:simpleType>
-              </xs:attribute>
-            </xs:extension>
-          </xs:simpleContent>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="Spare"                 type="Spare"/>
+      <xs:element name="L2B_AMD_p_min" type="l2bauxpar:PressureValue"/>
+      <xs:element name="L2B_AMD_p_max" type="l2bauxpar:PressureValue"/>
+      <xs:element name="L2B_AMD_T_min" type="l2bauxpar:TemperatureValue"/>
+      <xs:element name="L2B_AMD_T_max" type="l2bauxpar:TemperatureValue"/>
+      <xs:element name="Spare"         type="ee:Spare"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
+
+<!-- definition of additional data types, which reduces the nr of lines
+     needed to define this file dramatically -->
+
+<xs:complexType name="PixelValue">
+  <xs:simpleContent>
+    <xs:extension base="ee:IntAs">
+      <xs:attribute name="unit" use="required">
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:pattern value="PixelLevel"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+    </xs:extension>
+  </xs:simpleContent>
+</xs:complexType>
+
+<xs:complexType name="PressureValue">
+  <xs:simpleContent>
+    <xs:extension base="ee:FAdoxy">
+      <xs:attribute name="unit" use="required">
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:pattern value="Pa"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+    </xs:extension>
+  </xs:simpleContent>
+</xs:complexType>
+
+<xs:complexType name="TemperatureValue">
+  <xs:simpleContent>
+    <xs:extension base="ee:FAdoxy">
+      <xs:attribute name="unit" use="required">
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:pattern value="K"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+    </xs:extension>
+  </xs:simpleContent>
+</xs:complexType>
 
 </xs:schema>

@@ -1,16 +1,22 @@
 program Testprog_AuxClim_SPH
-
+  !  #[ Description
+  !     a simple test program to test the auxclim_sph module
+  !     created by: J. de Kloe, KNMI
+  !
+  !     Modifications:
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_
+  !
+  !  #]
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AuxClim_SPH, only: AuxClim_SPH_type, Init_AuxClim_SPH, &
                          Print_AuxClim_SPH, GetByteSize_AuxClim_SPH_KVT,&
                          Fill_AuxClim_SPH_items,Delete_AuxClim_SPH
   USE ErrorHandler, only: no_error, program_abort
-  USE Numerics, only: i_
 
   implicit none
 
   TYPE(AuxClim_SPH_type), pointer :: test_AuxClim_SPH
-  integer(i_) :: error_flag, size
+  integer :: error_flag, size
 
   error_flag = no_error
   nullify(test_AuxClim_SPH)

@@ -23,6 +23,8 @@ CREATE VIEW satbody_scat AS
          soilmoist_cf@scatt_body, // r/o
          soilmoist_pf@scatt_body, // r/o
          land_fraction@scatt_body,// r/o
+         wetland_fraction@scatt_body,// r/o
+         topo_complex@scatt_body,    // r/o
 
     FROM timeslot_index, index, hdr, sat, scatt, scatt_body
    WHERE obstype = $scatt

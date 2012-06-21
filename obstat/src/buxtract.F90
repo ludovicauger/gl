@@ -205,16 +205,11 @@ if ((ireptyp==51).or.(ireptyp==53)) then   ! for TOVS/RTOVS and old geostat rads
   if (zcloud==rindef) zcloud=0.  ! security
   iinst=100*nint(zsatid)+nint(zcloud)
   if (iinst==0) iinst=nindef
-elseif (any(ireptyp==(/54,55,57/))) then  ! for 1C radiances (ATOVS/AIRS)
+elseif (any(ireptyp==(/54,55,57,59/))) then  ! for 1C radiances (ATOVS/AIRS)
                                                 ! both old&new bufr codes
   if (zsatid==rindef) zsatid=0.   ! security
-  if (zsensor==rindef) then
-    if (ireptyp==57) then
-      zsensor=11. ! AIRS sensor not defined in BUFR - Dirty fix
-    else
-      zsensor=0. ! security
-    endif
-  endif
+  if (zsensor==rindef) zsensor=0.   ! security
+  if (ireptyp==57) zsensor=11. ! AIRS sensor not defined in BUFR - Dirty fix
   iinst=100*nint(zsatid)+nint(zsensor)
   if (iinst==0) then
     iinst=nindef
@@ -229,7 +224,7 @@ elseif (ireptyp==206) then                     ! reo3 type o3, q, T retrievals
   iinst=1000000*nint(zsatid)+1000*nint(zsensor)+nint(zmethod)
 elseif (ireptyp==250) then
   iinst= 1000.*nint(zsatid) + nint(zsensor)  ! for gpsro
-elseif (any(ireptyp==(/122,127,136,137,65/))) then ! scat,ssm/i,satem
+elseif (any(ireptyp==(/122,127,136,137,139,65/))) then ! scat,ssm/i,satem
   iinst=nint(zsatid) ! for scat, ssm/i and satem.
 elseif (any(ireptyp==(/82,83,85,86,87/))) then ! old-style satobs
   if (zsatid==rindef) zsatid=0.   ! security
@@ -462,6 +457,15 @@ loopappli : do jk=2,iapp
       mfbmess(jj,idsta)=0
       mfbmess(jj,idevt)=0
     enddo
+    do jj=1,nbmess
+      ico=icode(idxdat(jj),jk)
+      zva=zval(idxdat(jj),jk)
+      if (zva/=rindef) then
+        if (ico==33234)  mfbmess(jj,idsta)=int(zva)
+        if (ico==33236)  mfbmess(jj,idevt)=int(zva)
+      endif
+    enddo
+
 
   endif  ! end elseif(...) on feedback data
 enddo loopappli
@@ -475,7 +479,7 @@ if (.not.llbufr) call abor1( &
  & 'buextract: This routine should only be called if cobsformat==BUFR')
 
 if (nbmess>=4) then               ! expect U1,V1,U2,V2
-  if (any(int(rfbmess(1,irtyp))==(/122,136,137/))) then    ! with type=SCAT
+  if (any(mfbmess(1,irtyp)==(/122,136,137,139/))) then    ! with type=SCAT
     if ( (int(rfbmess(1,idtyp))==11192).and.(int(rfbmess(2,idtyp))==11193).and.  &
          (int(rfbmess(3,idtyp))==11192).and.(int(rfbmess(4,idtyp))==11193) ) then
       zu1=rfbmess(1,iandp)
@@ -485,13 +489,13 @@ if (nbmess>=4) then               ! expect U1,V1,U2,V2
       if ((zu1/=rindef).and.(zv1/=rindef).and. &
           (zu2/=rindef).and.(zv2/=rindef)) then
         if ( (zu1*zu1+zv1*zv1).gt.(zu2*zu2+zv2*zv2) ) then
-!          ! wind 2 is best, mark datum flag bit 10 to record it.
-           if (iverb>1) print*,'select scat wind 2'
+!         ! wind 2 is best, mark datum flag bit 10 to record it.
+          if (iverb>1) print*,'select scat wind 2'
           mfbmess(3,idevt)=ibset( mfbmess(3,idevt),31-10 )
           mfbmess(4,idevt)=ibset( mfbmess(4,idevt),31-10 )
         else
-!          ! wind 1 is best, mark datum flag bit 10 to record it.
-           if (iverb>2) print*,'select scat wind 1'
+!         ! wind 1 is best, mark datum flag bit 10 to record it.
+          if (iverb>2) print*,'select scat wind 1'
           mfbmess(1,idevt)=ibset( mfbmess(1,idevt),31-10 )
           mfbmess(2,idevt)=ibset( mfbmess(2,idevt),31-10 )
         endif
@@ -554,7 +558,7 @@ if (1==0) then
     !if((rfbmess(jj,idpre)==9.).and.(rfbmess(jj,iandp)/=rindef)) iverb=5
   enddo
   
-  !print *,'buxtract message subtyp,messlen=',int(rfbmess(1,irtyp)),nbmess
+  !print *,'buxtract message subtyp,messlen=',mfbmess(1,irtyp),nbmess
   !do jj=1,nbmess
   !  print*,'  datatyp,status=',rfbmess(jj,idtyp),mfbmess(jj,idsta)
     ! Throw an exception if U and V status are different

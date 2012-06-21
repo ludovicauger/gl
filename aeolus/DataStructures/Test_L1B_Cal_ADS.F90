@@ -4,7 +4,8 @@ program Test_L1B_Cal_ADS
   !     created:     21-02-2006, by: P. Poli, Meteo France
   !
   !     Modifications:
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
+  !      12-May-2006 D. Tan     Null use of ParKind1 module
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_
   !
   !  #]
 
@@ -14,7 +15,7 @@ program Test_L1B_Cal_ADS
 
   implicit none
 
-  integer(i_) :: error_flag
+  integer :: error_flag
   TYPE(L1B_Cal_ADS_type), pointer :: Cal_ADS
 
   print *,"testing L1B_Cal_ADS"

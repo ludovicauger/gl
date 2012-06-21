@@ -3,7 +3,7 @@
 #                                          #
 #    written by:  Jos de Kloe/David Tan    #
 #    created:     17-Feb-2005              #
-#    last change: 08-May-2007              #
+#    last change: 21-Sep-2007              #
 #------------------------------------------#
 TARGETS = all clean test cleantest ee2bufr ee2bufrtest help
 SHELL   = /bin/sh
@@ -17,6 +17,8 @@ MAKEFILE_NAME = Makefile.aeolus
 # also exclude the ee_cfi_software, Scripts,
 # Matlab_Tools and TempObjectsDir directories, 
 # which need no compilation (for now).
+# Also exclude the schemas directory,
+# and the external directory which for now is for compilation in NWP centres only.
 # also exclude the support and main directories
 # and manually place them first and last in the list
 # because all modules should be independant, and may only depend on the
@@ -28,10 +30,10 @@ MAKEFILE_NAME = Makefile.aeolus
 # no longer excluded: BUFR_install, BUFR_file_handling, BUFR_tables
 # Potential TODO: shell variable to control exclusion of BUFR_* directories
 #
-SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | cut -d/ -f1`
+SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | grep -v external | cut -d/ -f1`
 
 
-SUBDIRS2 = support $(SUBDIRS1) main
+SUBDIRS2 = support $(SUBDIRS1) main Application_Client_Example
 
 all: Makeoptions Systemsettings xml_module Preproc_module
 	@chmod a+x ./Scripts/Set_Permissions

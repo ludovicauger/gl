@@ -42,21 +42,60 @@ module L2BC_DataStructure
   !      30-Jul-2007 J. de Kloe renamed Fill_L2BC_MPH to 
   !                             Fill_Remaining_L2BC_MPH_Items
   !                             and removed L1B dependancy
+  !      03-Sep-2007 P. Poli    Introduced L2BC_Headers.
+  !                             Modified routines Fill_L2BC_FH, 
+  !                             Fill_Remaining_L2BC_MPH_Items, Fill_L2BC_SPH, 
+  !                             AsciiWrite_L2BC_DataStructure, 
+  !                             Init_L2BC_DataStructure split in two 
+  !                             (Init_L2BC_HDR_DataStructure and 
+  !                             Init_L2BC_BRC_DataStructure), 
+  !                             Delete_L2BC_DataStructure split in two 
+  !                             (Delete_L2BC_HDR_DataStructure and 
+  !                             Delete_L2BC_BRC_DataStructure). 
+  !                             Allocation of FH,MPH,SPH now done in 
+  !                             Init_L2BC_HDR_DataStructure, to ensure 
+  !                             symmetry with Delete_L2BC_HDR_DataStructure. 
+  !                             Added routines Print_L2BC_HDR_DataStructure 
+  !                             and Print_L2BC_BRC_DataStructure 
+  !                             (replacing Print_L2BC_DataStructure). 
+  !                             Split L2BC_DataType in two parts: 
+  !                             L2BC_HDR_DataType and L2BC_BRC_DataType
+  !      10-Oct-2007 J. de Kloe adapted subroutine Fill_L2BC_FH() to use
+  !                             the FH_Default_Fields defined in AuxPar
+  !                             and reorganised the print/AsciiWrite routines.
+  !      18-Oct-2007 J. de Kloe adapted Fill_Remaining_L2BC_MPH_Items to use
+  !                             the MPH_Default_Fields defined in AuxPar
+  !      19-Oct-2007 P. Poli    removed FH,MPH,SPH from L2BC_BRC_DataType
+  !      06-Dec-2007 J. de Kloe changed systemstr/running_at parameters
+  !                             to reflect allowed values, see SPR 28
+  !      06-Dec-2007 J. de Kloe changed Fill_Remaining_L2BC_MPH_Items
+  !                             to allow also filling of sensing_start/stop
+  !                             and to allow filling MPH.Proc_Center with
+  !                             the JobOrder.Processing_Station field
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !      17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
+  !
   !  #]
   !  #[ modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, Print_FH, Fill_FH_items, &
-                         running_at_LOCAL_MET_INST, file_type_L2B_N, &
-                         file_type_L2C_N, AsciiWrite_FH
-  USE MainProductHeader, only: MPH_type, Fill_MPH_items, AsciiWrite_MPH
+                         file_type_L2B_N, file_type_L2C_N, AsciiWrite_FH, &
+                         maxlen_file_type, &
+                         systemstr_ECMWF_IFS,      systemstr_ESRIN_REPR, &
+                         systemstr_LOCAL_MET_INST, systemstr_ACMF
+  USE MainProductHeader, only: MPH_type, Fill_MPH_items, AsciiWrite_MPH, &
+                               Init_MPH, Print_MPH, maxlen_Ref_Doc, &
+                               maxlen_Product, maxlen_Proc_Stage, &
+                               maxlen_Proc_Center, maxlen_Software_Ver
   USE L2BC_DS_Settings, only: set_L2BC_string
   USE L2BC_SPH, only: L2BC_SPH_type, Init_L2BC_SPH, Fill_L2BC_SPH_items, &
                       Delete_L2BC_SPH, AsciiWrite_L2BC_SPH, &
-                      Num_DSD_L2B, Num_DSD_L2C, Num_DS_L2B, Num_DS_L2C
+                      Num_DSD_L2B, Num_DSD_L2C, Num_DS_L2B, Num_DS_L2C, &
+                      Print_L2BC_SPH
   USE L2B_Geoloc_ADS, only: L2B_Geoloc_ADS_type, Init_L2B_Geoloc_ADS, &
                          Init_L2B_Geoloc_ADS_module, &
-                         Delete_L2B_Geoloc_ADS, Print_L2B_Geoloc_ADS, &
+                         Delete_L2B_Geoloc_ADS, &
                          AsciiWrite_L2B_Geoloc_ADS
   USE L2B_PCD_ADS, only: L2B_PCD_ADS_type, Init_L2B_PCD_ADS, &
                          Delete_L2B_PCD_ADS, Print_L2B_PCD_ADS, &
@@ -78,7 +117,6 @@ module L2BC_DataStructure
   ! to be moved into the Rayleigh_MDS and Mie_MDS
   USE L2B_parameters, only: not_yet_classified, Obs_Type_undefined, &
                             Obs_Type_cloudy_returns, Obs_Type_clear_returns
-  USE L1B_DataStructure, only: L1B_DataType
 
   ! L2C-related modules
   USE L2C_AssimPCD_ADS, only: L2C_AssimPCD_ADS_type, Init_L2C_AssimPCD_ADS, &
@@ -93,18 +131,22 @@ module L2BC_DataStructure
                                  Print_L2C_RayleighVec_MDS,  &
                                  AsciiWrite_L2C_RaylVec_MDS
   USE Meas_Map, only: Meas_Map_Type
+  USE L2B_AuxPar_DataStructure, only: FH_Default_Fields_Type, &
+                                      MPH_Default_Fields_Type
+  USE L2B_Proc_Settings, only: L2BP_Settings_type
 
   ! support modules
   USE EE_CFI_Datatypes, only: DateTimeType,& 
                               InitDateTime, SetDateTime, PrintDateTime, &
                               IntAuc, IntAs, IntAd, IntAl, IntAus
-  USE numerics, only: i_, i2_, i4_, r_, r8_, missing_indicator_real
-  USE ErrorHandler, only: no_error, error_programming, error_allocate
-!  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-!                              VerbosityReport, print_verbosity_setting
+  USE numerics, only: r8_, missing_indicator_real
+  USE ErrorHandler, only: no_error, error_programming, error_allocate, &
+                          error_reading_file
   USE Compiler_Features, only: newline
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE AeolusConstants, only: N_range_gates
+  USE AeolusConstants, only: software_version_L2BP => software_version
+  USE LunManager, only: fileunit_stdout
 
   !  #]
   !  #[ Parameter and data type definitions
@@ -149,7 +191,7 @@ module L2BC_DataStructure
      ! the following are the classification outputs
      !
      ! can be: cloud, no_cloud (later also: dust? or others?)
-     integer(i_) :: class 
+     integer :: class 
      ! note, since at this point, it is not yet sure that the Mie and
      ! Rayleigh range-bin definitions will be identical, both should
      ! be classified separately.
@@ -165,7 +207,7 @@ module L2BC_DataStructure
      ! this type packs all elements of data that describe a Mie measurement,
      ! i.e. a vertical profile of MieRangeGateType elements
      !
-     integer(i_) :: nr_of_range_gates
+     integer :: nr_of_range_gates
      TYPE(L2B_MieRangeGateType), dimension(:), pointer :: RangeGate
   END TYPE L2B_MieMeasurementType
      !  #]
@@ -224,7 +266,7 @@ module L2BC_DataStructure
      ! the following are the classification outputs
      !
      ! can be: cloud, no_cloud (later also: dust? or others?)
-     integer(i_) :: class 
+     integer :: class 
      ! note, since at this point, it is not yet sure that the Mie and
      ! Rayleigh range-bin definitions will be identical, both should
      ! be classified separately.
@@ -239,7 +281,7 @@ module L2BC_DataStructure
      ! this type packs all elements of data that describe a Rayleigh 
      ! measurement, i.e. a vertical profile of RayleighRangeGateType elements
      !
-     integer(i_) :: nr_of_range_gates
+     integer :: nr_of_range_gates
      TYPE(L2B_RayleighRangeGateType), dimension(:), pointer :: RangeGate
   END TYPE L2B_RayleighMeasurementType
      !  #]
@@ -282,24 +324,17 @@ module L2BC_DataStructure
      ! from the array of measurement profiles, for a single class
      ! like no_cloud, or cloud-points
      !
-     integer(i_) :: observation_type
-     integer(i_) :: nr_of_range_gates
+     integer :: observation_type
+     integer :: nr_of_range_gates
      TYPE(L2B_ObsRangeGateType), dimension(:), pointer :: RangeGate
   END TYPE L2B_ObservationType
      !  #]
 
 ! end of working arrays definition
 
-  TYPE L2BC_DataType
+  TYPE L2BC_HDR_DataType
      !  #[
 
-     ! this defines the nr of measurements in the current BRC
-     integer(i_) :: nr_of_measurements
-     !
-     ! this defines all observations in the current BRC
-     integer(i_) :: nr_of_observations
-     TYPE(L2B_ObservationType), dimension(:), pointer :: Obs
-     !
      ! datastructures used to construct the L2B output file
      logical :: FH_is_available 
      logical :: MPH_is_available 
@@ -307,6 +342,21 @@ module L2BC_DataStructure
      TYPE(FH_type),       pointer :: FH
      TYPE(MPH_type),      pointer :: MPH
      TYPE(L2BC_SPH_type), pointer :: SPH
+     !
+  END TYPE L2BC_HDR_DataType
+
+     !  #]
+
+  TYPE L2BC_BRC_DataType
+     !  #[
+
+     ! this defines the nr of measurements in the current BRC
+     integer :: nr_of_measurements
+     !
+     ! this defines all observations in the current BRC
+     integer :: nr_of_observations
+     TYPE(L2B_ObservationType), dimension(:), pointer :: Obs
+     !
      !
      ! the 4 attached L2B-datasets
      TYPE(L2B_Geoloc_ADS_type),   pointer :: Geoloc_ADS
@@ -332,38 +382,14 @@ module L2BC_DataStructure
      TYPE(L2C_MieVec_MDS_type),      pointer :: Mie_VecWind_MDS
      TYPE(L2C_RayleighVec_MDS_type), pointer :: Rayleigh_VecWind_MDS
 
-  END TYPE L2BC_DataType
-
+  END TYPE L2BC_BRC_DataType
      !  #]
-
-  !  #]
-  !  #[ Variables
-  ! the default verbosity setting is Err (as silent as possible)
-!  integer(i_), private, save :: LocalVerbosity = VerbosityError
 
   !  #]
   !  #[ Module interface
   !     everything is public in this module
   !  #]
 contains
-  !---------------------------------------------
-!  subroutine Init_L2BC_DataStructure_module !(ChoosenVerbosity)
-    !  #[
-!    ! Poli   Jan 2006    Original code
-!    integer(i_), intent(in), optional :: ChoosenVerbosity
-!
-!    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-!
-!    IF (LocalVerbosity .ge. VerbosityReport) THEN
-!       print *,"L2BC_Datastructure module has been initialised"
-!       call print_verbosity_setting(LocalVerbosity,&
-!                                    ModuleName="L2BC_DataStructure")
-!    END IF
-!
-!    call Init_L2B_Geoloc_ADS_module!(ChoosenVerbosity=LocalVerbosity)
-!
-!  end subroutine Init_L2BC_DataStructure_module
-    !  #]
   !---------------------------------------------
   subroutine Init_L2B_ObsRangeGate(ObsRangegate)
     !  #[
@@ -391,11 +417,11 @@ contains
   subroutine Init_L2B_Observation(Obs,nr_of_range_gates,error_flag)
     !  #[
     TYPE(L2B_ObservationType), intent(out) :: Obs     ! output
-    integer(i_), intent(in)  :: nr_of_range_gates ! input
-    integer(i_), intent(out) :: error_flag        ! output
+    integer, intent(in)  :: nr_of_range_gates ! input
+    integer, intent(out) :: error_flag        ! output
 
     ! local variables
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     error_flag = no_error
     Obs%observation_type = Obs_Type_undefined
@@ -421,23 +447,71 @@ contains
   end subroutine Delete_L2B_Observation
     !  #]
   !---------------------------------------------
-  subroutine Init_L2BC_DataStructure(L2BC, N_Meas0, &
-              N_Obs_Mie0, N_Obs_Rayleigh0, N_Range_Gates0, &
-              error_flag, L2C_flag, Init_Headers)
+  subroutine Init_L2BC_HDR_DataStructure(L2BC_Headers, error_flag)
     !  #[
-    TYPE(L2BC_DataType), intent(out) :: L2BC            ! output
-    integer(i_),         intent(in)  :: N_Meas0         ! input
-    integer(IntAuc),     intent(in)  :: N_Obs_Mie0      ! input
-    integer(IntAuc),     intent(in)  :: N_Obs_Rayleigh0 ! input
-    integer(i_),         intent(in)  :: N_Range_Gates0  ! input
-    integer(i_),         intent(out) :: error_flag      ! output
-    logical,   optional, intent(in)  :: L2C_flag        ! optional input
-    logical,   optional, intent(in)  :: Init_Headers    ! optional input
+    TYPE(L2BC_HDR_DataType),  intent(out) :: L2BC_Headers      ! output
+    integer,                  intent(out) :: error_flag        ! output
+
+    ! local variables
+    integer :: AllocStatus
+
+    ! USAGE of this init subroutine:
+    ! The main L2B_processor should call this init routine only once!
+
+    ! init
+    error_flag = no_error
+
+    L2BC_Headers%FH_is_available = .false.
+    nullify(L2BC_Headers%FH)
+    allocate(L2BC_Headers%FH ,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation failure in subroutine Init_L2BC_HDR_DataStructure"
+       error_flag = error_allocate
+       return
+    END IF
+    call Init_FH(L2BC_Headers%FH,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    L2BC_Headers%MPH_is_available = .false.
+    nullify(L2BC_Headers%MPH)
+    allocate(L2BC_Headers%MPH,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation failure in subroutine Init_L2BC_HDR_DataStructure"
+       error_flag = error_allocate
+       return
+    END IF
+    call Init_MPH(L2BC_Headers%MPH,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    L2BC_Headers%SPH_is_available = .false.
+    nullify(L2BC_Headers%SPH)
+    allocate(L2BC_Headers%SPH,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation failure in subroutine Init_L2BC_HDR_DataStructure"
+       error_flag = error_allocate
+       return
+    END IF
+    call Init_L2BC_SPH(L2BC_Headers%SPH,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Init_L2BC_HDR_DataStructure
+    !  #]
+  !---------------------------------------------
+  subroutine Init_L2BC_BRC_DataStructure(L2BC, N_Meas0, &
+              N_Obs_Mie0, N_Obs_Rayleigh0, N_Range_Gates0, &
+              error_flag, L2C_flag)
+    !  #[
+    TYPE(L2BC_BRC_DataType), intent(out) :: L2BC            ! output
+    integer,         intent(in)  :: N_Meas0         ! input
+    integer(IntAuc), intent(in)  :: N_Obs_Mie0      ! input
+    integer(IntAuc), intent(in)  :: N_Obs_Rayleigh0 ! input
+    integer,         intent(in)  :: N_Range_Gates0  ! input
+    integer,         intent(out) :: error_flag      ! output
+    logical,optional,intent(in)  :: L2C_flag        ! optional input
 
     ! local variable
-    integer(i_) :: i, AllocStatus, N_Obs0
-    logical     :: L2C_flag_local
-    logical     :: Do_Init_Headers
+    integer :: i, AllocStatus, N_Obs0
+    logical :: L2C_flag_local
 
     ! USAGE of this init subroutine:
     ! The main L2B_processor calls this init routine twice!
@@ -449,30 +523,23 @@ contains
     ! 2) In L2BP_primary the dimensioning of all substructures is done
     !    by a second call to this init routine. Now N_Meas0, N_Obs_Mie0, 
     !    N_Obs_Rayleigh0, N_Range_Gates0 should all have proper values.
-    !    In this call also Init_Headers should be set to false.
-    !    This is needed because the main program fills the FH and MPH 
-    !    for the first L1B BRC, even if it is not processed!
-    !    The first L2B BRC may be produced using a later L1B BRC, and 
-    !    should not nullify the FH and MPH pointers! otherwise these
-    !    memory blocks are lost, and the program crashes when it tries
-    !    to use elements from it (i.e. when writing the product file)
 
     ! interpret optional arugment(s)
     L2C_flag_local=.false.
     IF (present(L2C_flag)) L2C_flag_local=L2C_flag
 
-    Do_Init_Headers=.true.
-    IF (present(Init_Headers)) Do_Init_Headers=Init_Headers
-
     ! init
     error_flag = no_error
 
-    ! init module verbosity level
-!    call Init_L2BC_Datastructure_module(ChoosenVerbosity=VerbosityError)
-    
-    ! init the module datastructure
-
     N_Obs0 = N_Obs_Mie0 + N_Obs_Rayleigh0
+
+    ! just copy this to the saved variable
+    L2BC%nr_of_measurements = N_Meas0
+
+    ! just copy this to the saved variable
+    L2BC%nr_of_observations =  N_Obs0
+
+    ! init the module datastructure
 
     IF (N_Obs0 .gt. 0) THEN
        allocate(L2BC%Obs(N_Obs0),STAT=AllocStatus)
@@ -485,26 +552,11 @@ contains
        nullify(L2BC%Obs)
     END IF
 
-    ! just copy this to the saved variable
-    L2BC%nr_of_measurements = N_Meas0
-
-    ! just copy this to the saved variable
-    L2BC%nr_of_observations =  N_Obs0
-
     IF (N_Obs0 .gt. 0) THEN
        DO i=1,N_Obs0
           call Init_L2B_Observation(L2BC%Obs(i),N_Range_Gates0,error_flag)
           IF (error_flag .ne. no_error) return
        END DO
-    END IF
-
-    IF (Do_Init_Headers) THEN
-       L2BC%FH_is_available = .false.
-       nullify(L2BC%FH)
-       L2BC%MPH_is_available = .false.
-       nullify(L2BC%MPH)
-       L2BC%SPH_is_available = .false.
-       nullify(L2BC%SPH)
     END IF
 
     ! the 4 attached datasets
@@ -541,7 +593,7 @@ contains
             int(N_Meas0,IntAs), int(N_Obs_Rayleigh0,IntAs), &
             int(N_Range_Gates0,IntAs), error_flag)
        IF (error_flag .ne. no_error) return
-       
+
        call Init_L2B_Mie_MDS(L2BC%Mie_MDS, &
             int(N_Meas0,IntAs), int(N_Obs_Mie0,IntAs), &
             int(N_Range_Gates0,IntAs), error_flag)
@@ -562,7 +614,7 @@ contains
        
        L2C_Case: IF (L2C_flag_local) THEN
           ! print *,'DT-Debug: initializing L2C-related datasets'
-          
+
           allocate(L2BC%Assim_PCD_ADS,       &
                L2BC%Mie_VecWind_MDS,     &
                L2BC%Rayleigh_VecWind_MDS,&
@@ -597,39 +649,55 @@ contains
        END IF L2C_Case ! L2C_flag_local
     END IF NullifyDataSets
 
-  end subroutine Init_L2BC_DataStructure
+  end subroutine Init_L2BC_BRC_DataStructure
     !  #]
-  subroutine Delete_L2BC_DataStructure(L2BC, L2C_flag)
+  subroutine Delete_L2BC_HDR_DataStructure(L2BC_Headers)
     !  #[
-    TYPE(L2BC_DataType), intent(inout) :: L2BC ! input/output
+    TYPE(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers ! input/output
+    ! (contents will be deallocated after this routine)
+
+    ! clean up the header datastructures
+
+    IF (associated(L2BC_Headers%FH)) THEN
+       deallocate(L2BC_Headers%FH )
+    ENDIF
+    IF (associated(L2BC_Headers%MPH)) THEN
+       deallocate(L2BC_Headers%MPH)
+    ENDIF
+    IF (associated(L2BC_Headers%SPH)) THEN
+       call Delete_L2BC_SPH(L2BC_Headers%SPH)
+       deallocate(L2BC_Headers%SPH)
+    ENDIF
+
+  end subroutine Delete_L2BC_HDR_DataStructure
+    !  #]
+  subroutine Delete_L2BC_BRC_DataStructure(L2BC, L2C_flag)
+    !  #[
+
+    TYPE(L2BC_BRC_DataType), intent(inout) :: L2BC ! input/output
     ! (contents will be deallocated after this routine)
 
     ! this flag is not really necessary, and could be removed. JK
     logical,     optional, intent(in)  :: L2C_flag
 
     ! local variables
-    integer(i_) :: i
-    logical     :: L2C_flag_local
+    integer :: i
+    logical :: L2C_flag_local
 
     ! interpret optional arugment(s)
     L2C_flag_local=.false.
     IF (present(L2C_flag)) L2C_flag_local=L2C_flag
 
-    ! Delete sub-structures
+    ! Delete binary data sub-structures
 
     IF (associated(L2BC%Obs)) THEN
-       DO i=1,L2BC%nr_of_observations
-          call Delete_L2B_Observation(L2BC%Obs(i))
-       END DO
-       deallocate(L2BC%Obs)
+       IF (L2BC%nr_of_observations > 0) THEN
+          DO i=1,L2BC%nr_of_observations
+             call Delete_L2B_Observation(L2BC%Obs(i))
+          END DO
+          deallocate(L2BC%Obs)
+       ENDIF
     END IF
-
-    ! clean up the header datastructures
-    IF (associated(L2BC%SPH)) call Delete_L2BC_SPH(L2BC%SPH)
-
-    IF (associated(L2BC%FH)) deallocate(L2BC%FH)
-    IF (associated(L2BC%MPH)) deallocate(L2BC%MPH)
-    IF (associated(L2BC%SPH)) deallocate(L2BC%SPH)
 
     ! clean up the L2B-related datasets
     IF (associated(L2BC%Geoloc_ADS)) &
@@ -677,11 +745,12 @@ contains
            deallocate(L2BC%Rayleigh_VecWind_MDS)
     END IF ! L2C_flag_local
 
-  end subroutine Delete_L2BC_DataStructure
+  end subroutine Delete_L2BC_BRC_DataStructure
+
     !  #]
   subroutine Empty_L2BC_BinaryDatasets(L2BC)
     !  #[
-    TYPE(L2BC_DataType), intent(inout) :: L2BC ! input/output
+    TYPE(L2BC_BRC_DataType), intent(inout) :: L2BC ! input/output
     ! (contents will be deallocated after this routine)
 
     ! do not clean up the header datastructures
@@ -717,107 +786,83 @@ contains
 
   end subroutine Empty_L2BC_BinaryDatasets
     !  #]
-  subroutine Print_L2BC_DataStructure(L2BC, error_flag, L2C_flag)
+  subroutine Print_L2BC_HDR_DataStructure(L2BC_Headers, prefix, &
+                                          error_flag, L2C_flag)
     !  #[ ascii output to screen
+    TYPE(L2BC_HDR_DataType), intent(in)  :: L2BC_Headers  ! input
+    character(len=*),        intent(in)  :: prefix        ! input
+    integer,                 intent(out) :: error_flag    ! output
+    logical,   optional,     intent(in)  :: L2C_flag      ! optional input
 
-    TYPE(L2BC_DataType), intent(in) :: L2BC       ! input
-    integer(i_),        intent(out) :: error_flag ! output
-    logical,  optional,  intent(in) :: L2C_flag
+    call AsciiWrite_L2BC_HDR_DataStruct(L2BC_Headers, &
+                                        fileunit_stdout, prefix, &
+                                        error_flag, L2C_flag)
 
-    ! local variables
-    logical            :: L2C_flag_local
-    character(len=3)   :: L2BC_string
-    logical            :: associated_L2C_dataset
-    character(len=9)   :: prefix ! TODO: pass in as argument
-    logical            :: PrintAll ! TODO: pass in as argument
+  end subroutine Print_L2BC_HDR_DataStructure
+    !  #]
+  subroutine Print_L2BC_BRC_DataStructure(L2BC, prefix, &
+                     PrintAll,error_flag, &
+                     WriteGeoloc,WritePCD,WriteMie,WriteRayleigh,&
+                     L2C_flag,&
+                     WriteAssimPCD,WriteMieVecWind,WriteRaylVecWind)
+    !  #[ ascii output to screen
+    TYPE(L2BC_BRC_DataType), intent(in)  :: L2BC ! input
+    character(len=*),    intent(in)  :: prefix        ! input
+    logical,             intent(in)  :: PrintAll      ! input
+    integer,             intent(out) :: error_flag    ! output
+    logical,             intent(in)  :: WriteGeoloc   ! input
+    logical,             intent(in)  :: WritePCD      ! input
+    logical,             intent(in)  :: WriteMie      ! input
+    logical,             intent(in)  :: WriteRayleigh ! input
+    logical,   optional, intent(in)  :: L2C_flag         ! optional input
+    logical,   optional, intent(in)  :: WriteAssimPCD    ! optional input
+    logical,   optional, intent(in)  :: WriteMieVecWind  ! optional input
+    logical,   optional, intent(in)  :: WriteRaylVecWind ! optional input
 
-    ! Interpret optional argument(s)
-    L2C_flag_local=.false.
-    IF (present(L2C_flag)) L2C_flag_local=L2C_flag
+    call AsciiWrite_L2BC_BRC_DataStruct(L2BC, fileunit_stdout, prefix, &
+                     PrintAll,error_flag, &
+                     WriteGeoloc,WritePCD,WriteMie,WriteRayleigh,&
+                     L2C_flag,&
+                     WriteAssimPCD,WriteMieVecWind,WriteRaylVecWind)
 
-    L2BC_string=set_L2BC_string(L2C_flag_local)
+  end subroutine Print_L2BC_BRC_DataStructure
+    !  #]
+  subroutine AsciiWrite_L2BC_HDR_DataStruct(L2BC_Headers, fileunit, prefix, &
+                     error_flag, L2C_flag)
+    !  #[ ascii output to a file
+    TYPE(L2BC_HDR_DataType), intent(in)  :: L2BC_Headers  ! input
+    integer,             intent(in)  :: fileunit      ! input
+    character(len=*),    intent(in)  :: prefix        ! input
+    integer,             intent(out) :: error_flag    ! output
+    logical,   optional, intent(in)  :: L2C_flag         ! optional input
 
     ! init
-    prefix = "" ! TODO: omit when passed in as argument
-    PrintAll = .false. ! TODO: omit when passed in as argument
-
     error_flag = no_error
-    
-    print *,"=============================="
-    print *,"contents of "//L2BC_string//" datastructure:"
-    print *,"=============================="
 
-    print *,"...%nr_of_measurements = ",L2BC%nr_of_measurements
-    !TYPE(L2B_MieMeasurementType),      dimension(:), pointer :: MieMeas
-    !TYPE(L2B_RayleighMeasurementType), dimension(:), pointer :: RayleighMeas
+    call AsciiWrite_FH(L2BC_Headers%FH, fileunit,&
+                       prefix=trim(prefix)//"%FH",error_flag=error_flag)
+    IF(error_flag .ne. no_error) return
+    call AsciiWrite_MPH(L2BC_Headers%MPH,fileunit,&
+                        prefix=trim(prefix)//"%MPH",error_flag=error_flag)
+    IF(error_flag .ne. no_error) return
+    call AsciiWrite_L2BC_SPH(L2BC_Headers%SPH,fileunit,&
+                             prefix=trim(prefix)//"%SPH",&
+                             error_flag=error_flag,L2C_flag=L2C_flag)
+    IF(error_flag .ne. no_error) return
 
-    print *,"...%nr_of_observations = ",L2BC%nr_of_observations
-    !TYPE(L2B_ObservationType), dimension(:), pointer :: Obs
-
-    print *,"...%FH_is_available    = ",L2BC%FH_is_available 
-    print *,"...%MPH_is_available   = ",L2BC%MPH_is_available 
-    print *,"...%SPH_is_available   = ",L2BC%SPH_is_available 
-    !TYPE(FH_type),       pointer :: FH
-    !TYPE(MPH_type),      pointer :: MPH
-    !TYPE(L2BC_SPH_type), pointer :: SPH
-
-    ! the 4 attached datasets
-    !TYPE(L2B_Geoloc_ADS_type),   pointer :: Geoloc_ADS
-    !TYPE(L2B_PCD_ADS_type),      pointer :: PCD_ADS
-
-    print *,"...%Geoloc_ADS%..."
-    call Print_L2B_Geoloc_ADS(L2BC%Geoloc_ADS, error_flag)
-    print *,"...%PCD_ADS%..."
-    call Print_L2B_PCD_ADS(L2BC%PCD_ADS)
-    print *,"...%Mie_MDS%..."
-    call Print_L2B_Mie_MDS(L2BC%Mie_MDS, error_flag)
-    print *,"...%Rayleigh_MDS%..."
-    call Print_L2B_Rayleigh_MDS(L2BC%Rayleigh_MDS, error_flag)
-
-    associated_L2C_dataset=associated(L2BC%Assim_PCD_ADS).or.&
-                           associated(L2BC%Mie_VecWind_MDS).or.&
-                           associated(L2BC%Rayleigh_VecWind_MDS)
-
-    IF ( (.not.L2C_flag_local) .and.  associated_L2C_dataset) THEN
-       print *,"Error: L2C-datasets should not exist for"//&
-               " L2B-datastructure in subroutine Print_L2BC_DataStructure"
-       error_flag = error_programming
-       return
-    END IF
-
-    IF (L2C_flag_local) THEN
-       call Print_L2C_AssimPCD_ADS(L2BC%Assim_PCD_ADS,&
-                                   trim(prefix)//"%Assim_PCD_ADS",&
-                                   PrintAll, error_flag)
-       if (error_flag .ne. no_error) return
-
-       call Print_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS,&
-                                   error_flag, PrintAll)
-       if (error_flag .ne. no_error) return
-
-       call Print_L2C_RayleighVec_MDS(L2BC%Rayleigh_VecWind_MDS,&
-                                   error_flag, PrintAll)
-       if (error_flag .ne. no_error) return
-
-    ENDIF
-
-  end subroutine Print_L2BC_DataStructure
-
+  end subroutine AsciiWrite_L2BC_HDR_DataStruct
     !  #]
-  subroutine AsciiWrite_L2BC_DataStructure(L2BC, fileunit, prefix, &
+  subroutine AsciiWrite_L2BC_BRC_DataStruct(L2BC, fileunit, prefix, &
                      PrintAll,error_flag, &
-                     WriteHeaders,&
                      WriteGeoloc,WritePCD,WriteMie,WriteRayleigh,&
                      L2C_flag,&
                      WriteAssimPCD,WriteMieVecWind,WriteRaylVecWind)
     !  #[ ascii output to a file
-
-    TYPE(L2BC_DataType), intent(in)  :: L2BC          ! input
-    integer(i_),         intent(in)  :: fileunit      ! input
+    TYPE(L2BC_BRC_DataType), intent(in)  :: L2BC ! input
+    integer,             intent(in)  :: fileunit      ! input
     character(len=*),    intent(in)  :: prefix        ! input
     logical,             intent(in)  :: PrintAll      ! input
-    integer(i_),         intent(out) :: error_flag    ! output
-    logical,             intent(in)  :: WriteHeaders  ! input
+    integer,             intent(out) :: error_flag    ! output
     logical,             intent(in)  :: WriteGeoloc   ! input
     logical,             intent(in)  :: WritePCD      ! input
     logical,             intent(in)  :: WriteMie      ! input
@@ -849,33 +894,7 @@ contains
     if (present(WriteMieVecWind))  do_WriteMieVecWind  = WriteMieVecWind
     if (present(WriteRaylVecWind)) do_WriteRaylVecWind = WriteRaylVecWind
 
-    !write(fileunit,"(a)") "=================================="
-    !write(fileunit,"(a)") "contents of the "//trim(prefix)//" datastructure:"
-    !write(fileunit,"(a)") "=================================="
-
-! not printing any working structure elements
-
-    !print *,"...%nr_of_measurements = ",L2B%nr_of_measurements
-    !TYPE(L2B_MieMeasurementType),      dimension(:), pointer :: MieMeas
-    !TYPE(L2B_RayleighMeasurementType), dimension(:), pointer :: RayleighMeas
-
-    !print *,"...%nr_of_observations = ",L2B%nr_of_observations
-    !TYPE(L2B_ObservationType), dimension(:), pointer :: Obs
-
-    IF (WriteHeaders) THEN
-       call AsciiWrite_FH(L2BC%FH, fileunit,prefix=trim(prefix)//"%FH",&
-                          error_flag=error_flag)
-       IF(error_flag .ne. no_error) return
-       call AsciiWrite_MPH(L2BC%MPH,fileunit,prefix=trim(prefix)//"%MPH",&
-                           error_flag=error_flag)
-       IF(error_flag .ne. no_error) return
-       call AsciiWrite_L2BC_SPH(L2BC%SPH,fileunit,prefix=trim(prefix)//"%SPH",&
-                                error_flag=error_flag,L2C_flag=L2C_flag)
-       IF(error_flag .ne. no_error) return
-    END IF
-
     ! the 4 attached L2B datasets
-
     IF (WriteGeoloc) THEN
        call AsciiWrite_L2B_Geoloc_ADS(L2BC%Geoloc_ADS, fileunit, &
                                       prefix=trim(prefix)//"%Geoloc_ADS",&
@@ -949,22 +968,21 @@ contains
        END IF
     END IF
 
-  end subroutine AsciiWrite_L2BC_DataStructure
-
+  end subroutine AsciiWrite_L2BC_BRC_DataStruct
     !  #]
   subroutine AsciiWrite_L2BC_hlos_Data(L2BC, Fileunit, error_flag, &
                                        WriteMie, WriteRayleigh, L2C_flag)
     !  #[ ascii output to a file
 
-    TYPE(L2BC_DataType), intent(in)  :: L2BC          ! input
-    integer(i_),         intent(in)  :: Fileunit      ! input
-    integer(i_),         intent(out) :: error_flag    ! output
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2BC          ! input
+    integer,             intent(in)  :: Fileunit      ! input
+    integer,             intent(out) :: error_flag    ! output
     logical,             intent(in)  :: WriteMie      ! input
     logical,             intent(in)  :: WriteRayleigh ! input
     logical,  optional,  intent(in)  :: L2C_flag      ! optional input
 
     ! local variables
-    integer(i_) :: o
+    integer            :: o
     logical            :: L2C_flag_local
     !character(len=3)   :: L2BC_string ! not yet used
     logical            :: associated_L2C_dataset
@@ -1030,7 +1048,7 @@ contains
 
     IF ( (.not.L2C_flag_local) .and.  associated_L2C_dataset) THEN
       print *,"Error: L2C-datasets should not exist for"//&
-              " L2B-datastructure in subroutine Print_L2BC_DataStructure"
+              " L2B-datastructure in subroutine AsciiWrite_L2BC_hlos_Data"
       error_flag = error_programming
       return
    END IF
@@ -1055,8 +1073,8 @@ contains
                           error_flag)
     !  #[ 
     ! *** gather some statistics from the Mie DS
-    TYPE(L2BC_DataType), dimension(:), pointer :: L2B ! input
-    integer(IntAus), intent(in)  :: Num_L2B_BRCs      ! input
+    TYPE(L2BC_BRC_DataType), dimension(:), pointer :: L2B ! input
+    integer,         intent(in)  :: Num_L2B_BRCs          ! input
     integer(IntAuc), intent(out) :: M_Mie0                        ! output
     integer(IntAus), intent(out) :: Num_Valid_Mie_Profiles        ! output
     integer(IntAus), intent(out) :: Num_Clear_Mie_Profiles        ! output
@@ -1139,7 +1157,7 @@ contains
              DO r=1,N_range_gates
                 valid = Mie_Profile%Height_Bin(r)% Validity_Flag
                 IF (valid) THEN
-                   Num_Valid_Obs_L2B_Mie = Num_Valid_Obs_L2B_Mie + 1
+                   Num_Valid_Obs_L2B_Mie = Num_Valid_Obs_L2B_Mie + 1_IntAus
                 END IF
 
                 ! loop over the L1B bins used to construct this Obs.bin
@@ -1172,7 +1190,7 @@ contains
                 END DO GroundDetLoop
              END DO
              IF (ground_present) THEN
-                Num_Profiles_Surface_Mie = Num_Profiles_Surface_Mie + 1
+                Num_Profiles_Surface_Mie = Num_Profiles_Surface_Mie + 1_IntAus
              END IF
              !  #]
           END DO ObsLoop
@@ -1226,8 +1244,8 @@ contains
                           error_flag)
     !  #[ 
     ! *** gather some statistics from the Rayleigh DS
-    TYPE(L2BC_DataType), dimension(:), pointer :: L2B ! input
-    integer(i4_),    intent(in)  :: Num_L2B_BRCs      ! input
+    TYPE(L2BC_BRC_DataType), dimension(:), pointer :: L2B ! input
+    integer,         intent(in)  :: Num_L2B_BRCs                  ! input
     integer(IntAuc), intent(out) :: M_Rayleigh0                   ! output
     integer(IntAus), intent(out) :: Num_Valid_Rayleigh_Profiles   ! output
     integer(IntAus), intent(out) :: Num_Clear_Rayleigh_Profiles   ! output
@@ -1237,10 +1255,10 @@ contains
     integer(IntAus), intent(out) :: Num_Invalid_Meas_Prof_L2B_Ray ! output
     integer(IntAus), intent(out) :: Num_Invalid_Meas_Bins_L2B_Ray ! output
     integer(IntAus), intent(out) :: Num_Valid_Obs_L2B_Ray         ! output
-    integer(i_),     intent(out) :: error_flag                    ! output
+    integer,         intent(out) :: error_flag                    ! output
     
     ! local variables
-    integer(i_)        :: iBRC, Obs_Type, o
+    integer :: iBRC, Obs_Type, o
 
     ! init 
     error_flag = no_error
@@ -1296,72 +1314,114 @@ contains
 
   end subroutine GetStatisticsL2BRayleighDS
     !  #]
-  subroutine Fill_L2BC_FH(L2BC, DateTimeStart, DateTimeStop, error_flag, &
-                          L2C_flag)
+  subroutine Fill_L2BC_FH(L2BC_Headers, FH_Default_Fields, &
+                          L2BP_Settings, DateTimeStart, DateTimeStop, &
+                          error_flag, L2C_flag)
   !  #[
-    TYPE(L2BC_DataType), dimension(:), pointer :: L2BC ! updated
+    TYPE(L2BC_HDR_DataType),      intent(inout) :: L2BC_Headers ! updated
+    TYPE(FH_Default_Fields_Type), intent(in) :: FH_Default_Fields ! input
+    TYPE(L2BP_Settings_type),     intent(in) :: L2BP_Settings
     TYPE(DateTimeType), intent(in)  :: DateTimeStart ! struct(YYYY,MM,DD)
     TYPE(DateTimeType), intent(in)  :: DateTimeStop  ! struct(YYYY,MM,DD)
-    integer(i_),        intent(out) :: error_flag    ! output
+    integer,            intent(out) :: error_flag    ! output
     logical,  optional, intent(in)  :: L2C_flag
 
     ! this routine allocates and fills fixed header
     ! for the first L2BC datastructure in the array of L2BC datastructures
     
     ! local variables
-    integer(i_)        :: AllocStatus
     logical            :: L2C_flag_local
+    integer            :: int_File_Version
 
     ! used to fill the FH
-    character(len=256) :: file_description, notes, file_class, file_type
-    integer(i_)        :: file_version=1,which_system=running_at_LOCAL_MET_INST
+    character(len=256) :: file_type
+! no longer used
+    !character(len=256) :: file_description, notes, file_class
+
+! this one is now imported from FH_Default_Fields
+!    integer, parameter :: file_version=1,
+! this one is filled used the JobOrder processing_station field
+!    integer, parameter :: which_system
 
     error_flag = no_error
     
     L2C_flag_local=.false.
     IF (present(L2C_flag)) L2C_flag_local=L2C_flag
-    
-    allocate(L2BC(1)%FH,STAT=AllocStatus)
-    IF (AllocStatus.ne. 0) THEN
-       print *,"Allocation problem in: Fill_L2BC_Headers()"
-       error_flag = error_allocate
-       return
-    END IF
-    
-    call Init_FH(L2BC(1)%FH, error_flag)
-    IF (error_flag .ne. no_error) return
-    
-    IF (L2C_flag_local) THEN
-       file_description = "Level 2C Product"
-    ELSE
-       file_description = "Level 2B Product"
-    END IF
 
-    notes            = "Room for some"//newline//"additional remarks"
-    file_class       = "TEST"
+! this one is now imported from FH_Default_Fields   
+!    IF (L2C_flag_local) THEN
+!       file_description = "Level 2C Product"
+!    ELSE
+!       file_description = "Level 2B Product"
+!    END IF
+
+! these 2 are now imported from FH_Default_Fields   
+!    notes            = "Room for some"//newline//"additional remarks"
+!    file_class       = "TEST"
+
     IF (L2C_flag_local) THEN
        file_type        = file_type_L2C_N ! N=Nominal
     ELSE
        file_type        = file_type_L2B_N ! N=Nominal
     END IF
 
-    call Fill_FH_items(L2BC(1)%FH, DateTimeStart, DateTimeStop, &
-             file_description, notes, file_class, file_type, &
-             file_version, which_system, error_flag)
+    ! convert this string to an integer, since the fill routine
+    ! needs an integer as input 
+    read(FH_Default_Fields%File_Version,"(i4)",err=999) int_File_Version
+
+! obsolete. See SPR 28
+    ! double check to make sure the software version defined in the 
+    ! aeolusconstants.F90 is identical to the one used in the AuxPar
+    ! FH_Default_Fields.
+!    IF (software_version_L2BP .ne. FH_Default_Fields%Creator_Version) THEN
+!       call logmsg(log_warn,"WARNING in Fill_L2BC_FH: "//&
+!            "the AuxPar input file specifies the software_version in "//&
+!            "FH_Default_Fields%Creator_Version as "//&
+!            trim(FH_Default_Fields%Creator_Version)//&
+!            " while the current software "//&
+!            "has version "//trim(software_version_L2BP)//". Ignoring the "//&
+!            "AuxPar value, and using "//trim(software_version_L2BP)//&
+!            " instead")
+!    END IF
+
+    call  Fill_FH_items(L2BC_Headers%FH, &
+              file_description    = FH_Default_Fields%File_Description, &
+              notes               = L2BP_Settings%Notes, &
+              file_class          = L2BP_Settings%File_Class, &
+              file_type           = file_type, &
+              ValidityPeriodStart = DateTimeStart, &
+              ValidityPeriodStop  = DateTimeStop, &
+              file_version        = int_File_Version, &
+              system              = L2BP_Settings%System, &
+              creator             = L2BP_Settings%Creator, &
+              creator_version     = L2BP_Settings%Creator_Version, &
+              error_flag          = error_flag)
     IF (error_flag .ne. no_error) return
     print *,'Fill_L2BC_Headers: Filled FH'
 
+    return
+
+999 call logmsg(log_error,"Error in Fill_L2BC_FH: "//&
+                "Could not convert File_Version string to an integer")
+    error_flag = error_reading_file
+    return
+
   end subroutine Fill_L2BC_FH
   !  #]
-  subroutine Fill_Remaining_L2BC_MPH_Items(L2BC, error_flag, L2C_flag)
+  subroutine Fill_Remaining_L2BC_MPH_Items(MPH, FH, L2BP_Settings, &
+                                           MPH_Default_Fields,&
+                                           DateTimeStart, DateTimeStop, &
+                                           error_flag, L2C_flag)
   !  #[
 
-    TYPE(L2BC_DataType), dimension(:), pointer     :: L2BC
-    ! NOTE that L2BC(1)%FH is an input for this routine
-    ! and L2BC(1)%MPH is the output for this routine.
-    ! Not very pretty, but it works for now ...
-    integer(i_),                       intent(out) :: error_flag 
-    logical,                 optional, intent(in)  :: L2C_flag
+    TYPE(MPH_type),                pointer     :: MPH ! struct to be filled
+    TYPE(FH_type),                 intent(in)  :: FH  ! input
+    TYPE(L2BP_Settings_type),      intent(in)  :: L2BP_Settings
+    TYPE(MPH_Default_Fields_Type), intent(in)  :: MPH_Default_Fields
+    TYPE(DateTimeType), intent(in)  :: DateTimeStart ! struct(YYYY,MM,DD)
+    TYPE(DateTimeType), intent(in)  :: DateTimeStop  ! struct(YYYY,MM,DD)
+    integer,                       intent(out) :: error_flag 
+    logical,             optional, intent(in)  :: L2C_flag
 
     ! this routine fills the MPH items that have not yet been copied
     ! from the L1B MPH (by subroutine Fill_L2B_MPH_From_L1B_MPH)
@@ -1371,9 +1431,11 @@ contains
     logical            :: L2C_flag_local
     
     ! used to fill the MPH
-    character(len=256) :: product
-    character(len=1)   :: proc_stage
-    character(len=256) :: proc_center
+    character(len=maxlen_Product)      :: product
+    character(len=maxlen_Proc_Stage)   :: proc_stage
+    character(len=maxlen_Ref_Doc)      :: ref_doc
+    character(len=maxlen_Proc_Center)  :: proc_center
+    character(len=maxlen_Software_Ver) :: software_version_auxpar
     logical            :: product_err
     integer(IntAd)     :: tot_size
     integer(IntAl)     :: sph_size
@@ -1385,32 +1447,70 @@ contains
     L2C_flag_local=.false.
     IF (present(L2C_flag)) L2C_flag_local=L2C_flag
    
-    product       = L2BC(1)%FH%File_Name
-    proc_stage    = "T"     ! to be moved into L2B_Proc_Settings.F90
+    product          = FH%File_Name
+    proc_stage       = "T"     ! to be moved into L2B_Proc_Settings.F90
     ! proc_stage might be: N (near-real-time), R (reprocessing) or T (test)
-    proc_center   = "L2_MF" ! to be moved into L2B_Proc_Settings.F90
+    ref_doc          = MPH_Default_Fields%Ref_Doc
+
+    !Acquisition_Station is filled by copying the L1B value
+    ! Spare 1
+
+    ! use the JobOrder.Processing_Station field as required by SPR 28
+    proc_center             = L2BP_Settings%System
+    ! Proc_Time ! is filled using computer clock
+    software_version_auxpar = MPH_Default_Fields%Software_Ver
+    ! Spare 2
+
+    ! Sensing_Start/Stop are copied from the L1B values
+    ! but we need to redefine this in case only a selection
+    ! of the L1B BRC's is processed.
+    
+    ! Spare 3
+
+    ! all items between spare 3 and 6 are copied over from L1B
+
+    ! Spare 6
+
     product_err   = .false. ! assume no errors are reported
+! TODO: investigate what type of errors could be reported here
     tot_size      = 0_IntAd ! to be filled later
     sph_size      = 0_IntAl ! to be filled later
     
     ! Pre-set the number of DSDs and attached datasets
     IF (L2C_flag_local) THEN
        num_DSD       = int(Num_DSD_L2C,IntAl)
+       ! Dsd_Size is a constant for EE files
        num_data_sets = int(Num_DS_L2C, IntAl)
     ELSE
        num_DSD       = int(Num_DSD_L2B,IntAl)
+       ! Dsd_Size is a constant for EE files
        num_data_sets = int(Num_DS_L2B, IntAl)
     ENDIF
 
-    call Fill_MPH_items(L2BC(1)%MPH, product, proc_stage, proc_center, &
-         product_err, tot_size, sph_size, num_DSD, num_data_sets, error_flag)
+    ! double check to make sure the software_version specified in the
+    ! AuxPar MPH_Default_Fields%Software_Ver field is equal to
+    ! the version defined in AeolusConstants
+    if (trim(software_version_auxpar) .ne. trim(software_version_L2BP)) then
+       call logmsg(log_warn,"WARNING in Fill_Remaining_L2BC_MPH_Items: "//&
+            "the AuxPar input file specifies the software_version in "//&
+            "MPH_Default_Fields%Software_Ver as "//&
+            trim(software_version_auxpar)//" while the current software "//&
+            "has version "//trim(software_version_L2BP)//". Ignoring the "//&
+            "AuxPar value, and using "//trim(software_version_L2BP)//&
+            " instead")
+    end if
+
+    call Fill_MPH_items(MPH, product, proc_stage, ref_doc, proc_center, &
+                        software_version_L2BP, product_err, &
+                        tot_size, sph_size, num_DSD, num_data_sets, &
+                        DateTimeStart, DateTimeStop, error_flag)
     IF (error_flag .ne. no_error) return
     print *,'Fill_L2BC_Headers: Filled MPH'
 
   end subroutine Fill_Remaining_L2BC_MPH_Items
 
   !  #]
-  subroutine Fill_L2BC_SPH(L2BC, Num_L2B_BRCs, &
+  subroutine Fill_L2BC_SPH(L2BC_Headers, Num_L2B_BRCs, &
        lat_start, lat_stop, lon_start, lon_stop, &
        Sat_Track, M_Mie0, M_Rayleigh0, M_Meas0, &
        Num_Valid_Mie_Profiles,        Num_Valid_Rayleigh_Profiles,   &
@@ -1431,8 +1531,8 @@ contains
        L2C_flag,&
        Num_Invalid_Obs_L2C_Mie,       Num_Invalid_Obs_L2C_Ray)
   !  #[
-    TYPE(L2BC_DataType), dimension(:), pointer :: L2BC  ! input/output
-    integer(IntAus), intent(in)  :: Num_L2B_BRCs        ! input
+    TYPE(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers  ! input/output
+    integer,         intent(in)  :: Num_L2B_BRCs        ! input
     integer(IntAl),  intent(in)  :: lat_start, lat_stop ! input
     integer(IntAl),  intent(in)  :: lon_start, lon_stop ! input
     real(r8_),       intent(in)  :: Sat_Track           ! input
@@ -1501,7 +1601,6 @@ contains
     !                         now to Fill_L2BC_SPH.
     
     ! local variables
-    integer(i_)        :: AllocStatus
     logical            :: L2C_flag_local
 
     ! used to fill the SPH
@@ -1512,16 +1611,6 @@ contains
     L2C_flag_local=.false.
     IF (present(L2C_flag)) L2C_flag_local=L2C_flag
 
-    allocate(L2BC(1)%SPH,STAT=AllocStatus)
-    IF (AllocStatus.ne. 0) THEN
-       print *,"Allocation problem in: Fill_L2BC_Headers()"
-       error_flag = error_allocate
-       return
-    END IF
-    
-    call Init_L2BC_SPH(L2BC(1)%SPH, error_flag)
-    IF (error_flag .ne. no_error) return
-    
     IF (L2C_flag_local) THEN
        SPH_Descriptor = "AEOLUS_L2C_SPECIFIC_HEADER"
     ELSE
@@ -1531,10 +1620,10 @@ contains
     ! there is just one call now for this fill function,
     ! so all optional inputs should be converted back now into
     ! normal input parameters.
-    call Fill_L2BC_SPH_items(L2BC(1)%SPH, &
-         SPH_Descriptor, Num_L2B_BRCs,            &
-         lat_start, lon_start, lat_stop, lon_stop,&
-         Sat_Track, M_Mie0, M_Rayleigh0, M_Meas0, &
+    call Fill_L2BC_SPH_items(L2BC_Headers%SPH,     &
+         SPH_Descriptor, int(Num_L2B_BRCs,IntAus), &
+         lat_start, lon_start, lat_stop, lon_stop, &
+         Sat_Track, M_Mie0, M_Rayleigh0, M_Meas0,  &
          Num_Valid_Mie_Profiles,        Num_Valid_Rayleigh_Profiles,   &
          Num_Clear_Mie_Profiles,        Num_Clear_Rayleigh_Profiles,   &
          Num_Cloud_Mie_Profiles,        Num_Cloud_Rayleigh_Profiles,   &
@@ -1560,5 +1649,4 @@ contains
   end subroutine Fill_L2BC_SPH
   !  #]
   !---------------------------------------------
-
 end module L2BC_DataStructure

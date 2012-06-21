@@ -18,7 +18,9 @@ SUBROUTINE SURFEXCDRIVERSTL  ( &
  & , PSSRFLTI5, PQSTI5 , PDQSTI5 , PCPTSTI5 &
  & , PCFHTI5  , PCFQTI5, PCSATTI5, PCAIRTI5 &
 ! output data, non-tiled - trajectory
- & , PCFMLEV5, PEVAPSNW5 &
+ & , PCFMLEV5 &
+ & , PKMFL5  , PKHFL5  , PKQFL5 &
+ & , PEVAPSNW5 &
  & , PZ0MW5  , PZ0HW5    , PZ0QW5, PCPTSPP5, PQSAPP5, PBUOMPP5 &
 ! input data, non-tiled
  & , PUMLEV  , PVMLEV    , PTMLEV, PQMLEV  , PAPHMS , PGEOMLEV, PCPTGZLEV &
@@ -67,6 +69,7 @@ USE SURFEXCDRIVERSTL_CTL_MOD
 !    M. Janiskova       ECMWF June 2005   
 
 !  REVISION HISTORY:
+!    M. Janiskova       Oct.2007   Kinematic fluxes included
 
 !  INTERFACE: 
 
@@ -79,7 +82,7 @@ USE SURFEXCDRIVERSTL_CTL_MOD
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
-!      KSOTY    :    SOIL TYPE                                        (1-6)
+!      KSOTY    :    SOIL TYPE                                        (1-7)
 
 !  Reals (In):
 !      PTSTEP   :    Timestep
@@ -153,6 +156,9 @@ USE SURFEXCDRIVERSTL_CTL_MOD
 !  Trajectory  Perturbation  Description                               Unit
 !  PCFMLEV5    PCFMLEV       PROP. TO EXCH. COEFF. FOR MOMENTUM        ????
 !                             (C-STAR IN DOC.) (SURFACE LAYER ONLY)
+!  PKMFL5      ---           Kinematic momentum flux                   ????
+!  PKHFL5      ---           Kinematic heat flux                       ????
+!  PKQFL5      ---           Kinematic moisture flux                   ????
 !  PEVAPSNW5   PEVAPSNW      Evaporation from snow under forest        kgm-2s-1
 !  PZ0MW5      PZ0MW         Roughness length for momentum,WMO station m
 !  PZ0HW5      PZ0HW         Roughness length for heat, WMO station    m
@@ -232,6 +238,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFQTI5(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTI5(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI5(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV5(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL5(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHFL5(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKQFL5(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW5(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0MW5(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0HW5(:)
@@ -506,6 +515,18 @@ IF(UBOUND(PCFMLEV5,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVERSTL: PCFMLEV5 TOO SHORT!')
 ENDIF
 
+IF(UBOUND(PKMFL5,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERS: PKMFL5 TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PKHFL5,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERS: PKHFL5 TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PKQFL5,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERS: PKQFL5 TOO SHORT!')
+ENDIF
+
 IF(UBOUND(PEVAPSNW5,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVERSTL: PEVAPSNW5 TOO SHORT!')
 ENDIF
@@ -751,7 +772,9 @@ CALL SURFEXCDRIVERSTL_CTL( &
  & , PZ0M5    , PZ0H5    &
  & , PSSRFLTI5, PQSTI5   , PDQSTI5 , PCPTSTI5 &
  & , PCFHTI5  , PCFQTI5  , PCSATTI5, PCAIRTI5 &
- & , PCFMLEV5 , PEVAPSNW5 &
+ & , PCFMLEV5 &
+ & , PKMFL5   , PKHFL5   , PKQFL5 &
+ & , PEVAPSNW5 &
  & , PZ0MW5   , PZ0HW5   , PZ0QW5  , PCPTSPP5 , PQSAPP5, PBUOMPP5 &
  & , PUMLEV   , PVMLEV   , PTMLEV  , PQMLEV   , PAPHMS , PGEOMLEV, PCPTGZLEV &
  & , PTSKM1M  , PSSRFL   &

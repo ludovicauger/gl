@@ -4,10 +4,9 @@
  Verbosity settings in module RBC_DataStructure is set to:
  ==> print everything
  Reading RBC header file...
- the xml file was successfully read
  ===================
 <?xml version="1.0"?>
-<Earth_Explorer_Header>
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_RBC_L2_01.20">
   <Fixed_Header>
     <File_Name>AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001</File_Name>
     <File_Description>RBC look-up table file</File_Description>
@@ -22,33 +21,33 @@ additional remarks</Notes>
     </Validity_Period>
     <File_Version>0001</File_Version>
     <Source>
-      <System>C_PDS</System>
+      <System>LOCAL</System>
       <Creator>L2BP</Creator>
-      <Creator_Version>01.31</Creator_Version>
-        <Creation_Date>UTC=2006-08-22T10:55:20</Creation_Date>
+      <Creator_Version>01.33</Creator_Version>
+      <Creation_Date>UTC=2007-11-16T19:01:00</Creation_Date>
     </Source>
   </Fixed_Header>
   <Variable_Header>
     <Main_Product_Header>
       <Product>AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001</Product>
       <Proc_Stage>T</Proc_Stage>
-      <Ref_Doc>See L2B TN2.1, sec.4.4</Ref_Doc>
+      <Ref_Doc>RBC IODD Iss. 01.20</Ref_Doc>
       <Spare_1>
 </Spare_1>
       <Acquisition_Station></Acquisition_Station>
-      <Proc_Center>KNMI</Proc_Center>
-        <Proc_Time>UTC=2006-08-22T10:55:20</Proc_Time>
-      <Software_Ver>01.31</Software_Ver>
+      <Proc_Center>LOCAL</Proc_Center>
+      <Proc_Time>UTC=2007-11-16T19:01:00.141000</Proc_Time>
+      <Software_Ver>01.33</Software_Ver>
       <Spare_2>
 </Spare_2>
-      <Sensing_Start></Sensing_Start>
-      <Sensing_Stop></Sensing_Stop>
+      <Sensing_Start>UTC=2001-03-12T12:34:56.000000</Sensing_Start>
+      <Sensing_Stop>UTC=2002-03-12T12:34:55.999000</Sensing_Stop>
       <Spare_3>
 </Spare_3>
       <Phase>X</Phase>
       <Cycle>255</Cycle>
       <Rel_Orbit>32767</Rel_Orbit>
-      <Abs_Orbit>32767</Abs_Orbit>
+      <Abs_Orbit>65535</Abs_Orbit>
       <State_Vector_Time></State_Vector_Time>
       <Delta_UT1>.999999</Delta_UT1>
       <X_Position>9999999.999</X_Position>
@@ -80,7 +79,7 @@ additional remarks</Notes>
 </Spare_7>
     </Main_Product_Header>
     <Specific_Product_Header>
-      <SPH_Descriptor>RBC look-up table file</SPH_Descriptor>
+      <Sph_Descriptor>RBC look-up table file</Sph_Descriptor>
       <Spare_1>
 </Spare_1>
       <Ref_RBC_Suite>Test RBC suite</Ref_RBC_Suite>
@@ -152,24 +151,24 @@ RBC%FH%File_Type                      = AUX_RBC_L2
 RBC%FH%Validity_Period%Validity_Start = UTC=2001-03-12T12:34:56
 RBC%FH%Validity_Period%Validity_Stop  = UTC=2002-03-12T12:34:56
 RBC%FH%File_Version                   = 0001
-RBC%FH%Source%System                  = C_PDS
+RBC%FH%Source%System                  = LOCAL
 RBC%FH%Source%Creator                 = L2BP
-RBC%FH%Source%Creator_Version         = 01.31
-RBC%FH%Source%Creation_Date           = UTC=2006-08-22T10:55:20
+RBC%FH%Source%Creator_Version         = 01.33
+RBC%FH%Source%Creation_Date           = UTC=2007-11-16T19:01:00
 RBC%MPH%Product             = AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001
 RBC%MPH%Proc_Stage          = T
-RBC%MPH%Ref_Doc             = See L2B TN2.1, sec.4.4
+RBC%MPH%Ref_Doc             = RBC IODD Iss. 01.20
 RBC%MPH%Acquisition_Station = [empty]
-RBC%MPH%Proc_Center         = KNMI
-RBC%MPH%Proc_Time           = 22-AUG-2006 10:55:20.000000
-RBC%MPH%Software_Ver        = 01.31
-RBC%MPH%Sensing_Start       = [empty]
-RBC%MPH%Sensing_Stop        = [empty]
+RBC%MPH%Proc_Center         = LOCAL
+RBC%MPH%Proc_Time           = 16-NOV-2007 19:01:00.141000
+RBC%MPH%Software_Ver        = 01.33
+RBC%MPH%Sensing_Start       = 12-MAR-2001 12:34:56.000000
+RBC%MPH%Sensing_Stop        = 12-MAR-2002 12:34:55.999000
 RBC%MPH%Phase               = X
 RBC%MPH%Cycle               = 255
 RBC%MPH%Rel_Orbit           = 32767
-RBC%MPH%Abs_Orbit           = 32767
-RBC%MPH%State_Vector_Time   = [empty]
+RBC%MPH%Abs_Orbit           = 65535
+RBC%MPH%State_Vector_Time   = [missing]
 RBC%MPH%Delta_UT1           = .999999
 RBC%MPH%X_Position          = 9999999.999
 RBC%MPH%Y_Position          = 9999999.999
@@ -178,10 +177,10 @@ RBC%MPH%X_Velocity          = 9999.999999
 RBC%MPH%Y_Velocity          = 9999.999999
 RBC%MPH%Z_Velocity          = 9999.999999
 RBC%MPH%Vector_Source       = [empty]
-RBC%MPH%UTC_SBT_Time        = [empty]
+RBC%MPH%UTC_SBT_Time        = [missing]
 RBC%MPH%Sat_Binary_Time     = 4294967295
 RBC%MPH%Clock_Step          = 4294967295
-RBC%MPH%Leap_Utc            = [empty]
+RBC%MPH%Leap_Utc            = [missing]
 RBC%MPH%Leap_Sign           = 127
 RBC%MPH%Leap_Err            = 0
 RBC%MPH%Product_Err         = 0
@@ -190,7 +189,7 @@ RBC%MPH%Sph_Size            = 1398
 RBC%MPH%Num_Dsd             = 2
 RBC%MPH%Dsd_Size            = 288
 RBC%MPH%Num_Data_Sets       = 1
- RBC%SPH%RBC_Descriptor = RBC look-up table file
+ RBC%SPH%Sph_Descriptor = RBC look-up table file
  RBC%SPH%Ref_RBC_Suite  = Test RBC suite
  RBC%SPH%Num_P          = 23
  RBC%SPH%Num_T          = 161

@@ -129,6 +129,7 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,CDCONF,KOPLEV,PXLEV,&
 !    G. Hello     : 05-01-28 snow, graupel and tke (and rain too !)
 !    G. Hello     : 06-08-31 simulated reflectivities
 !    G. Hello     : 07-02 thetav
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !    Y. Seity     : 20-Dec-2007 hail
 !    R. El Khatib : 05-May-2008 Bugfixes on recent developments
 !     ------------------------------------------------------------------
@@ -137,6 +138,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSVX2
+USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMFPC   , ONLY : NFPCLI   ,LFPRH100 ,FPBL     ,LFPQ     ,NFPCAPE
 USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
@@ -145,6 +147,7 @@ USE YOMGEM   , ONLY : VAH      ,VBH      , VDELB, VC
 USE YOMSTA   , ONLY : RDTDZ1   ,NLEXTRAP ,STPRE
 USE YOMCST   , ONLY : RG       ,RATM     ,RTT
 USE YOMVPOS  , ONLY : QFPTYPE
+USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMAFN   , ONLY : TFP_SP   ,TFP_LNSP ,TFP_U    ,TFP_V    ,TFP_T    ,&
  & TFP_Z    ,TFP_Q    ,TFP_W    ,TFP_S    ,TFP_CLF  ,TFP_O3MX ,&
  & TFP_HU   ,TFP_TH   ,TFP_THPW ,TFP_ETH  ,TFP_WND  ,TFP_P    ,&
@@ -454,6 +457,10 @@ IF (LHOOK) CALL DR_HOOK('ENDPOS',0,ZHOOK_HANDLE)
 
 !*       0.    PREPARATIONS 
 !              ------------
+
+IF (LRWSDLR) THEN
+  WRITE (NULOUT,*) ' ENDPOS: not properly adapted for LRWSDLR=T!!'
+ENDIF
 
 LL_CLF  = QFPTYPE%LL(TFP_CLF%ICOD)
 LL_ETH  = QFPTYPE%LL(TFP_ETH%ICOD)

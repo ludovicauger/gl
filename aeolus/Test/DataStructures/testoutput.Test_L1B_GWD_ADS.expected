@@ -5,7 +5,7 @@ Output to stdout was:
  initialising
  printing datastructure: 
  GWD_ADS%...
- ...%start_of_obs_datetime: [missing]                  
+ ...%start_of_obs_datetime: 
  ...%Mie_ground_corr_velocity        = [missing]    
  ...%Rayleigh_ground_corr_velocity   = [missing]    
  ...%updated_Mie_ground_corr_vel     =   F

@@ -7,7 +7,11 @@ program TestWriteAuxClimData
   !     Modifications:
   !     01-Aug-2006 J. de Kloe  added routine to fill the struct with data
   !     30-Jul-2007 J. de Kloe  adapt to changed interface of Fill_FH_Items
-  !
+  !     14-Nov-2007 J. de Kloe  subtracted 1 millisecond from timestep
+  !     07-Dec-2007 J. de Kloe  adapted to FH/MPH interface changes
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !     25-Feb-2008 D. Tan      Proc_Center from FixedHeader.System
+  !     25-Feb-2008 J. de Kloe  merged in comments for same fix
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -21,12 +25,14 @@ program TestWriteAuxClimData
                                    Print_AuxClim_DataStructure
   USE AuxClim_SPH, only: maxlen_AuxClim_Ref_Name
 
-  USE FixedHeader,  only: running_at_LOCAL_MET_INST
+  USE FixedHeader,  only: systemstr_LOCAL_MET_INST, &
+                          maxlen_file_class, maxlen_system
+  USE MainProductHeader, only: maxlen_Proc_Stage, maxlen_Proc_Center
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, program_abort, error_allocate, &
                           error_programming
-  USE Numerics, only: i_, r8_
+  USE Numerics, only: r8_
   USE EE_CFI_Datatypes, only: &
        DateTimeType, Construct_KVT_DateTime, PrintDateTime, SetDateTime, &
        IntAs, IntAl, FAdoxy, maxlen_DateTime_KVT, IncrementDateTime
@@ -35,20 +41,20 @@ program TestWriteAuxClimData
   implicit none
 
   ! used to fill the FH
-  character(len=256) :: file_class
-  TYPE(DateTimeType) :: validity_start_datetime
-  TYPE(DateTimeType) :: validity_stop_datetime
-  real(FAdoxy)       :: validity_period 
-  integer(i_)        :: file_version
-  integer(i_)        :: which_system
+  character(len=maxlen_file_class) :: file_class
+  TYPE(DateTimeType)               :: validity_start_datetime
+  TYPE(DateTimeType)               :: validity_stop_datetime
+  real(FAdoxy)                     :: validity_period 
+  integer                          :: file_version
+  character(len=maxlen_system)     :: system
   ! used to fill the MPH
-  character(len=1)   :: proc_stage
-  character(len=6)   :: proc_center
+  character(len=maxlen_Proc_Stage)  :: proc_stage
+  character(len=maxlen_Proc_Center) :: proc_center
   logical            :: product_err
   ! used to fill the SPH
   character(len=maxlen_AuxClim_Ref_Name) :: AuxClim_Ref_Name
   ! others
-  integer(i_)            :: error_flag, AllocStatus
+  integer                :: error_flag, AllocStatus
   TYPE(AuxClim_DataType) :: AuxClim
   character(len=maxlen_DateTime_KVT) :: DateTimeString
   !  #]
@@ -97,10 +103,15 @@ program TestWriteAuxClimData
   ! set some test values for FH input
   file_class = "TEST"
   file_version = 1
-  which_system = running_at_LOCAL_MET_INST !running_at_CORE_PDS
-  call SetDateTime(validity_start_datetime,2001,03,12,12,34,56.78_FAdoxy)
-  validity_period = (10*365+2)*24*60*60 ! 10 years in seconds
+  system = systemstr_LOCAL_MET_INST
+  call SetDateTime(validity_start_datetime,2001,03,12,12,34,56.0_FAdoxy)
+  validity_period = 1._R8_*(10*365+2)*24*60*60 - 0.001 ! 10 years in seconds
   ! +2 days is added because there are 2 leap years in this period !
+  
+  ! NOTE: subtract 1 millisecond to make sure the ceil() returns
+  ! with the proper time here, otherwise the ceil() used to get
+  ! FH%Validity_Period%Validity_Stop might return with 1 more
+  ! due to machine inaccuracy ! (And this makes the result not portable!)
 
   validity_stop_datetime = validity_start_datetime
   call IncrementDateTime(validity_stop_datetime,validity_period)
@@ -108,7 +119,10 @@ program TestWriteAuxClimData
   ! set some test values for MPH input
   ! proc_stage might be: N (near-real-time), R (reprocessing) or T (test)
   proc_stage  = "T"     ! indicating this is a only testfile
-  proc_center = "KNMI"  ! the location where this file was produced
+  proc_center = system(1:maxlen_Proc_Center)
+                        ! the location where this file was produced
+                        ! Copy (possibly truncated) of FixedHeader system
+                        ! (new requirement in spr 28)
   product_err = .false. ! no errors in this test product
 
   ! some test prints
@@ -126,7 +140,7 @@ program TestWriteAuxClimData
   call Fill_AuxClim_Headers(AuxClim, &
        file_class, &                                      ! FH inputs
        validity_start_datetime, validity_stop_datetime, & ! FH inputs
-       file_version, which_system, &                      ! FH inputs
+       file_version, system, &                            ! FH inputs
        proc_stage, proc_center, product_err, &            ! MPH inputs
        AuxClim_Ref_Name, &                                ! SPH inputs
        error_flag)

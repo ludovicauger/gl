@@ -25,6 +25,7 @@ SUBROUTINE CAIN(YDVAZX)
 !        C.Soci        07-Oct-2004 set Im coef for n=0 to 0 moved in SPECIMZERO 
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
+!        A.Dethof      23-Jan-2007 Add GEMS GRG fields    
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -34,7 +35,7 @@ USE YOMCT0  , ONLY: NCONF, LELAM
 USE YOMMP   , ONLY: NPSP, NBSETLEV
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMGFL  , ONLY: GFL
-USE YOM_YGFL, ONLY: YQ, YO3, YGHG, NGHG
+USE YOM_YGFL, ONLY: YQ, YO3, YGHG, NGHG, YGRG, NGRG
 USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
 USE YOMDIMO , ONLY: NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YSCALP
@@ -50,7 +51,7 @@ USE YOMTS, ONLY : TSCVX
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj, jghg
+INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj, jghg, jgrg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 
@@ -131,6 +132,18 @@ IF (YDVAZX%linitcv) THEN
         ENDDO
         CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+      ENDIF
+    ENDDO
+    DO JGRG=1,NGRG
+      IF (YGRG(JGRG)%LGP) THEN
+        DO js=1,NSPEC2
+          DO jl=1,NFLEVL
+            ii=ii+1
+            ZSP(jl,js)=YDVAZX%initcv(ii)
+          ENDDO
+        ENDDO
+        CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
       ENDIF
     ENDDO
     DEALLOCATE(ZSP)

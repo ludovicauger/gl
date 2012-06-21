@@ -215,9 +215,11 @@ VIEWS=\
 	caviso_robody \
 	cavodk_robhdr \
 	cavodk_robody \
+	get_soe_reo3 \
 	hop_canari_robhdr \
 	hop_canari_robody \
 	mobhdrca_obsort \
+	numpool_radar \
 	obsortca_body \
 	obsortca_errstat \
 	obsortca_hdr2body \
@@ -227,6 +229,7 @@ VIEWS=\
 	robhdrca_obsort \
 	satbody_radar \
 	sathdr_radar \
+	sathdr_screen_aeolus_sat \
 	obsort_hdr2radar_body \
 	new_thinn_robody_9 \
 	new_thinn_robhdr_9 \

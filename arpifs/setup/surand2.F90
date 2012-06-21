@@ -50,7 +50,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSTOPH , ONLY : LSTOPH, ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT, RSTOPHQ, & 
  &  LSTOPH_CASBS, RSTOPHCA, ADLATSTOPH_CA, ADLONSTOPH_CA, PCELL, PWGHT, & 
- &  LSTOPH_SPBS,SPSTREAM,SPG_AMP,ALPHA, NMINFORC,NMAXFORC, NFRSTOPH
+ &  LSTOPH_SPBS,SPSTREAM,SPG_AMP,ALPHA, NMINFORC,NMAXFORC, NFRSTOPH, LSTOPH_JBCOR, &
+ &  SQRTCORR, LSTOPH_UNIFORM, LSTOPH_UNCORR
+
 
 USE YOMGC    , ONLY : GELAM     , GELAT
 USE YOMGEM   , ONLY : NGPTOT
@@ -59,9 +61,12 @@ USE RANDOM_STREAMS, ONLY  : YD_RANDOM_STREAM_STOCHPHYS, YD_RANDOM_STREAM_STOCHPH
 
 !    ------- more variables for spectral backscatter
 
-USE YOMDIM    ,ONLY : NSMAX,   NSPEC2G, NFLEVL,   NUMP 
-USE YOMLAP   , ONLY : NASM0    , MYMS 
-USE YOMMPG   , ONLY : NDIM0G ! NDIM0G    : Defines partitioning of global spectral fields among PEs
+USE YOMDIM    ,ONLY : NSMAX,   NSPEC2G, NFLEVL,   NUMP, NFLEVG
+USE YOMLAP    ,ONLY : NASM0    , MYMS 
+USE YOMLUN, ONLY : NULOUT
+USE YOMMP     ,ONLY : MYLEVS
+USE YOMMPG    ,ONLY : NDIM0G ! NDIM0G    : Defines partitioning of global spectral fields among PEs
+
 
 !     ------------------------------------------------------------------
 
@@ -69,13 +74,15 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGLPTSU(:,:), ZGLPTSV(:,:), ZGLPTST(:,:),ZGLPTSQ(:,:)
-REAL(KIND=JPRB) :: Z, ZCONV, ZEPS, ZLAT, ZLON
-INTEGER(KIND=JPIM) :: ILATBOX, ILONBOX, JROF, J, IIP, JJP 
+REAL(KIND=JPRB) :: Z, ZCONV, ZEPS, ZLAT, ZLON, ZRAND_NOS_RE, ZRAND_NOS_IM
+INTEGER(KIND=JPIM) :: ILATBOX, ILONBOX, JROF, J, IIP, JJP, JGL
 
 !     ----------------variables for spectral backscatter
 
-INTEGER(KIND=JPIM) :: ILEV, IM, IN, JMLOC, JN, IJSE, INDSP2G_RE, INDSP2G_IM
-REAL(KIND=JPRB), DIMENSION(NSPEC2G) :: ZRAND_NOS ! global spectral field of random numbers 
+INTEGER(KIND=JPIM) :: ILEV, IM, IN, JMLOC, JN, IJSE, INDSP2G_RE, INDSP2G_IM, ILEVG, ILEVGPTR
+REAL(KIND=JPRB), ALLOCATABLE :: ZRAND_NOS(:)  ! Either one or NFLEVG global spectral field of random numbers, 
+!                                               dependent on LSTOPH_UNCORR
+REAL(KIND=JPRB) :: ZSTDEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "ca.intfb.h"
@@ -166,38 +173,88 @@ IF (LSTOPH_SPBS) THEN
 !*    3.0 SPECTRAL BACKSCATTER
 !     ------------------------
 
-!     3.1 UPDATE MARKOV CHAIN OF SPECTRAL WAVENUMBERS
-!     -----------------------------------------------
+  IF (.NOT.LSTOPH_JBCOR.AND..NOT.LSTOPH_UNCORR) THEN
+    ! Same random number is used for all vertical levels (fully correlated)
+    ALLOCATE(ZRAND_NOS(NSPEC2G))
+  ELSE
+    ! Different random numbers used for each vertical level (uncorrelated)
+    ! Jb-style correlations may be introduced by setting LSTOPH_JBCOR=.T.
+    ALLOCATE(ZRAND_NOS(NFLEVG*NSPEC2G))
+  ENDIF
 
-CALL UNIFORM_DISTRIBUTION(ZRAND_NOS,YD_RANDOM_STREAM_STOCHPHYS_SPBS)
+  !     3.1 UPDATE MARKOV CHAIN OF SPECTRAL WAVENUMBERS
+  !     -----------------------------------------------
+  IF (LSTOPH_UNIFORM) THEN
+    CALL UNIFORM_DISTRIBUTION(ZRAND_NOS,YD_RANDOM_STREAM_STOCHPHYS_SPBS)
+  ELSE
+    CALL GAUSSIAN_DISTRIBUTION(ZRAND_NOS,YD_RANDOM_STREAM_STOCHPHYS_SPBS)
+    ! Change standard deviation of Gaussian distribution to be similar to
+    ! standard deviation for a uniform distribution (st.dev=sqrt(1/12.))
+    ZSTDEV=SQRT(1./12.)
+    IF (KSTEP == 0)  &
+     & WRITE(NULOUT,*) ' Standard deviation for Gaussian random distribution: ',ZSTDEV
+    ZRAND_NOS(:)=ZSTDEV*ZRAND_NOS(:)
+  ENDIF
 
-DO ILEV=1,NFLEVL
-DO JMLOC=1,NUMP !Number of spectral waves handled by this processor
-  IM=MYMS(JMLOC) !actual wave numbers handled by this processor (confiremd: goes from 1-NSMAX)
-   DO JN=IM,NSMAX
-    IJSE=NASM0(IM)+2*(JN-IM) ! NASM0(0:NSMAX)  : address in a spectral array of (m, n=m)
-     IF ((JN>=NMINFORC).and.(JN<=NMAXFORC) ) THEN
-       INDSP2G_RE = NDIM0G(IM)+(JN-IM)*2
-       INDSP2G_IM = NDIM0G(IM)+(JN-IM)*2+1
+!$OMP  PARALLEL DO SCHEDULE(STATIC) &
+!$OMP& PRIVATE(ILEV,ILEVG,ILEVGPTR,JMLOC,IM,JN,IJSE) &
+!$OMP& PRIVATE(INDSP2G_RE,INDSP2G_IM,ZRAND_NOS_RE,ZRAND_NOS_IM,JGL)
+  DO ILEV=1,NFLEVL
+    ILEVG=MYLEVS(ILEV)   ! To assure perturbations are reproducible if NFLEVL is changed
+    ILEVGPTR=(ILEVG-1)*NSPEC2G
+    DO JMLOC=1,NUMP !Number of spectral waves handled by this processor
+      IM=MYMS(JMLOC) !actual wave numbers handled by this processor (confiremd: goes from 1-NSMAX)
+      DO JN=IM,NSMAX
+        IJSE=NASM0(IM)+2*(JN-IM) ! NASM0(0:NSMAX)  : address in a spectral array of (m, n=m)
+        IF ((JN>=NMINFORC).and.(JN<=NMAXFORC) ) THEN
+          INDSP2G_RE = NDIM0G(IM)+(JN-IM)*2
+          INDSP2G_IM = NDIM0G(IM)+(JN-IM)*2+1
 
-       SPSTREAM(ILEV,IJSE)  = (1._JPRB-ALPHA)*SPSTREAM(ILEV,IJSE)  + &
-         &                    SPG_AMP(JN)*(ZRAND_NOS(INDSP2G_RE)-0.5)
-       SPSTREAM(ILEV,IJSE+1)= (1._JPRB-ALPHA)*SPSTREAM(ILEV,IJSE+1) + &
-         &                    SPG_AMP(JN)*(ZRAND_NOS(INDSP2G_IM)-0.5)
-     ELSE
-       SPSTREAM(ILEV,IJSE)=0.0
-       SPSTREAM(ILEV,IJSE+1)=0.0
-     ENDIF
-     IF (IM==0) THEN 
-       SPSTREAM(ILEV,IJSE+1)=0 ! set imginary part of M=0 to zero
-     ENDIF
-   ENDDO   
+          ZRAND_NOS_RE=0.0
+          ZRAND_NOS_IM=0.0
+          IF (LSTOPH_UNCORR) THEN
+            DO JGL=1,ILEVG
+              ZRAND_NOS_RE=ZRAND_NOS(ILEVGPTR+INDSP2G_RE)
+              ZRAND_NOS_IM=ZRAND_NOS(ILEVGPTR+INDSP2G_IM)
+            ENDDO
+          ELSE
+            IF (LSTOPH_JBCOR) THEN
+              DO JGL=1,ILEVG
+                ZRAND_NOS_RE=ZRAND_NOS_RE+ZRAND_NOS((JGL-1)*NSPEC2G+INDSP2G_RE)* &
+                 & SQRTCORR(JGL,ILEVG)
+                ZRAND_NOS_IM=ZRAND_NOS_IM+ZRAND_NOS((JGL-1)*NSPEC2G+INDSP2G_IM)* &
+                 & SQRTCORR(JGL,ILEVG)
+              ENDDO
+            ELSE
+              ZRAND_NOS_RE=ZRAND_NOS(INDSP2G_RE)
+              ZRAND_NOS_IM=ZRAND_NOS(INDSP2G_IM)
+            ENDIF
+          ENDIF
+          IF (LSTOPH_UNIFORM) THEN
+            ZRAND_NOS_RE=ZRAND_NOS_RE-0.5
+            ZRAND_NOS_IM=ZRAND_NOS_IM-0.5
+          ENDIF
 
 
-ENDDO
-ENDDO
+          SPSTREAM(ILEV,IJSE)  = (1._JPRB-ALPHA)*SPSTREAM(ILEV,IJSE)  + &
+            &                    SPG_AMP(JN)*ZRAND_NOS_RE
+          SPSTREAM(ILEV,IJSE+1)= (1._JPRB-ALPHA)*SPSTREAM(ILEV,IJSE+1) + &
+            &                    SPG_AMP(JN)*ZRAND_NOS_IM
+        ELSE
+          SPSTREAM(ILEV,IJSE)=0.0
+          SPSTREAM(ILEV,IJSE+1)=0.0
+        ENDIF
+        IF (IM==0) THEN
+          SPSTREAM(ILEV,IJSE+1)=0 ! set imginary part of M=0 to zero
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
 
-ENDIF 
+  DEALLOCATE(ZRAND_NOS)
+
+ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURAND2',1,ZHOOK_HANDLE)

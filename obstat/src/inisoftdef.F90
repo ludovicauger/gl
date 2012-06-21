@@ -6,11 +6,6 @@ subroutine inisoftdef(idx)
 ! Implicit arguments : contents of module statsoft
 !                        are filled and the statdef arrays are allocated.
 
-  ! Modifications (starting with cycle 33t0)
-  ! 20080212 P. Poli          Add ASCAT support
-  ! 20080215 P. Poli          Add IASI support
-  ! 20080425 P. Poli          Add RADAR support
-
 use globvar
 use general
 use obsdata
@@ -22,11 +17,10 @@ implicit none
 integer, intent(in) :: idx         ! index of stat structure item to load
 character (len=40)  :: ckey        ! string holding input keyword
 character (len=60)  :: carea       ! string holding area def
-character (len=80)  :: cline       ! string holding area def
+character (len=128) :: cline       ! string holding area def
 logical lfound                     ! true if areaname found in table
 logical llbufr                     ! true if data is in BUFR format
 logical llairs                     ! true if data is NASA-1 (AIRS)
-logical lliasi                     ! true if data is IASI
 integer jj,jk,inb,jl1,jl2,iodbpartype,iins,ilayer_t, ilayer_b
 integer iauxcodetype(100),iauxodbcodetype(100)
 integer iauxnbtyp,iodbnbtyp,idimmin,idimmax
@@ -68,6 +62,7 @@ if (sta(idx)%kind==7) then  ! only dummy initializations needed for pagebreak.
   sta(idx)%coorditem=nindef
   sta(idx)%coorditem2=nindef
   sta(idx)%ispeed=.false.
+  sta(idx)%idirec=.false.
   sta(idx)%isvect=.false.
   sta(idx)%iswild=.false.
   sta(idx)%irhum=.false.
@@ -77,6 +72,8 @@ if (sta(idx)%kind==7) then  ! only dummy initializations needed for pagebreak.
   sta(idx)%sizebin2=rindef
   sta(idx)%refval2=rindef
   sta(idx)%nbbin2=0
+  sta(idx)%lowerrange=rindef
+  sta(idx)%upperrange=rindef
   sta(idx)%nbtyp=1
   sta(idx)%nbpar=1
   sta(idx)%nbitm=1
@@ -113,6 +110,13 @@ if (inb<4) then   ! area specified by string
   sta(idx)%areatag=carea
   if ((trim(carea)=='InRSmask' .or. trim(carea)=='OutRSmask') .and. .not.lrsmaskfile)  & 
   call abor1('inisoftdef: areas InRSmask/OutRSmask require radiosonde_mask file')
+  if (trim(carea)=='InRSmask') then
+    sta(idx)%areanumber=1
+  elseif (trim(carea)=='OutRSmask') then
+    sta(idx)%areanumber=2
+  else
+    sta(idx)%areanumber=0
+  endif
 else  ! area specified by numerical N/S/E/W after the key
   sta(idx)%areatag='??? '
   if (inb==4) then   ! no layer
@@ -189,6 +193,11 @@ else
   sta(idx)%nbtyp=iauxnbtyp
   allocate( sta(idx)%typ(sta(idx)%nbtyp) )   ! list of types BUFR style
   sta(idx)%typ(1:sta(idx)%nbtyp)=iauxcodetype(1:sta(idx)%nbtyp)
+  if (lwrbufrtypes) then
+   sta(idx)%nbbufrtyp=iauxnbtyp
+   allocate( sta(idx)%bufrtyp(sta(idx)%nbtyp) )   ! BUFR style list of types
+   sta(idx)%bufrtyp(1:sta(idx)%nbbufrtyp)=iauxcodetype(1:sta(idx)%nbtyp)
+  endif
 endif
 
 if (iverb>3) print*,'inisoftdef: processing spec: params'
@@ -244,6 +253,8 @@ sta(idx)%nbitm=inb-1
 if ( (sta(idx)%nbitm<1).or.(sta(idx)%nbitm>100) ) &
   call abor1('Error inisoftdef: impossible nb items')
 allocate( sta(idx)%itm(sta(idx)%nbitm) )   ! list of items
+allocate( sta(idx)%itm2loc(sta(idx)%nbitm))
+sta(idx)%itm2loc(:)=nindef
 read(cline,err=992,end=992,fmt=*) ckey, &
   (sta(idx)%itm(jk),jk=1,sta(idx)%nbitm)
 if (lupdstat) then
@@ -257,13 +268,13 @@ if (lupdstat) then
 endif
 
 if (iverb>3) print*,'inisoftdef: processing spec: instrument'
-read(iunit,err=992,end=992,fmt='(a80)') cline
+read(iunit,err=992,end=992,fmt='(a128)') cline
 read(cline,err=992,end=992,fmt=*) ckey
 if (ckey/='instrument=') call abor1('inisoft:bad instrument spec')
 call countlist(cline,inb)
 sta(idx)%nbins=inb-1
 if ( (sta(idx)%nbins<1).or.(sta(idx)%nbins>100) ) &
-  call abor1('Error inisoftdef: impossible nb instruments')
+  call abor1('Error inisoftdef: impossible number of instruments')
 allocate( sta(idx)%instrum(sta(idx)%nbins) )   ! list of instruments
 read(cline,err=992,end=992,fmt=*) ckey, &
   (sta(idx)%instrum(jk),jk=1,sta(idx)%nbins)
@@ -271,12 +282,84 @@ sta(idx)%iswild=.false.
 if(sta(idx)%instrum(1)==888.) sta(idx)%iswild=.true.
 
 
+if (iverb>3) print*,'inisoftdef: processing optional spec: datastream'
+sta(idx)%nbstreams=0
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='datastream=') then
+  read(iunit,err=992,end=992,fmt='(a128)') cline
+  read(cline,err=992,end=992,fmt=*) ckey
+  call countlist(cline,inb)
+  sta(idx)%nbstreams=inb-1
+  if ( (sta(idx)%nbstreams<1).or.(sta(idx)%nbstreams>100) ) &
+    call abor1('Error inisoftdef: impossible number of streams')
+  allocate( sta(idx)%streams(sta(idx)%nbstreams) )   ! list of streams
+  read(cline,err=992,end=992,fmt=*) ckey, &
+    (sta(idx)%streams(jk),jk=1,sta(idx)%nbstreams)
+endif
+
+
 if (iverb>3) print*,'inisoftdef: processing spec: flagfilter'
 read(iunit,err=992,end=992,fmt=*) ckey, &
   sta(idx)%flagsel
 if (ckey/='flagfilter=') call abor1('inisoft:bad flagfilter spec')
 
+
 ! Optional part 
+
+! Quality indicator limits for SATOB QI1 and QI3 (values in range 0-100%)
+
+! Defaults cover the whole 0-100% range
+sta(idx)%qi1limits(1)=0.    
+sta(idx)%qi1limits(2)=100.
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='qi1limits=') then
+  read(iunit,err=992,end=992,fmt=*) ckey, (sta(idx)%qi1limits(jk),jk=1,2)
+  if (lupdstat) then
+    do jk=1,2
+      if ( sta(idx)%qi1limits(jk) < 0. .or. sta(idx)%qi1limits(jk) > 100. ) then
+        print*,'inisoftdef: qi1limits outside 0-100% range',sta(idx)%qi1limits(1:2)
+        call abor1('Error inisoftdef: qi1limits outside 0-100 range item list')
+      endif
+    enddo
+  endif
+endif
+sta(idx)%qi3limits(1)=0.    
+sta(idx)%qi3limits(2)=100.
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='qi3limits=') then
+  read(iunit,err=992,end=992,fmt=*) ckey, (sta(idx)%qi3limits(jk),jk=1,2)
+  if (lupdstat) then
+    do jk=1,2
+      if ( sta(idx)%qi3limits(jk) < 0. .or. sta(idx)%qi3limits(jk) > 100. ) then
+        print*,'inisoftdef: qi3limits outside 0-100% range',sta(idx)%qi3limits(1:2)
+        call abor1('Error inisoftdef: qi3limits outside 0-100 range item list')
+      endif
+    enddo
+  endif
+endif
+
+
+! Percentage of clear pixels for GEOS radiances (values in range 0-100%)
+
+! Defaults cover the whole 0-100% range
+sta(idx)%pclear(1)=0.    
+sta(idx)%pclear(2)=100.
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='pclear=') then
+  read(iunit,err=992,end=992,fmt=*) ckey, (sta(idx)%pclear(jk),jk=1,2)
+  if (lupdstat) then
+    do jk=1,2
+      if ( sta(idx)%pclear(jk) < 0. .or. sta(idx)%pclear(jk) > 100. ) then
+        print*,'inisoftdef: pclear outside 0-100% range',sta(idx)%pclear(1:2)
+        call abor1('Error inisoftdef: pclear outside 0-100 range item list')
+      endif
+    enddo
+  endif
+endif
 
 
 ! Additional kind-specific information
@@ -397,21 +480,17 @@ endif
 
 
 iins=sta(idx)%instrum(1) ! instrument type
-llairs=.false.
-lliasi=.false.
 if  (iins==78411) then
   llairs=.true.
-elseif (iins==416) then
-  lliasi=.true.
+else
+  llairs=.false.
 endif 
 
 loffset(idx)=0.  ! secure default
 if (sta(idx)%vmin>sta(idx)%vmax) call abor1('Error inisoftdef:impossible layer')
 if (sta(idx)%vmin /= -abs(rindef)) then
   if (llairs) then
-    loffset(idx)=mairsindex(nint(sta(idx)%vmin))-1  ! offset wrt 1st channel
-  elseif (lliasi) then
-    loffset(idx)=miasiindex(nint(sta(idx)%vmin))-1  ! offset wrt 1st channel
+    loffset(idx)=maxval(mairsindex(:nint(sta(idx)%vmin)))-1   ! offset wrt 1st channel
   elseif (sta(idx)%typ(1)==206) then 
     ! For ozone we write layer number, not pressure value
     ilayer_t=0   ! default
@@ -532,9 +611,8 @@ if (ckey=='nbbin3=') then
     endif
     if (sta(idx)%vmin /= -abs(rindef)) then
       if (llairs) then
-        sta(idx)%nbbin3=mairsindex(nint(sta(idx)%vmax))-mairsindex(nint(sta(idx)%vmin))+1
-      elseif (lliasi) then
-        sta(idx)%nbbin3=miasiindex(nint(sta(idx)%vmax))-miasiindex(nint(sta(idx)%vmin))+1
+        sta(idx)%nbbin3=minval(mairsindex(nint(sta(idx)%vmax):),mairsindex(nint(sta(idx)%vmax):)>0) - &
+             loffset(idx)
       elseif (sta(idx)%typ(1)==206) then 
         ilayer_b=0   ! default
         satpidloop_b: do jj=1,isatpnbids
@@ -572,6 +650,17 @@ if (ckey=='coorditem3=') then
     call abor1('Error inisoftdef: you need a nonzero sizebin2 to use coorditem3.')
 endif
 
+sta(idx)%lowerrange=rindef
+sta(idx)%upperrange=rindef
+sta(idx)%obsrange=.false.
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='obsrange=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: obsrange'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%lowerrange,sta(idx)%upperrange
+  sta(idx)%obsrange=.true.
+endif
+
 sta(idx)%odswrite='n'  ! secure default
 read(iunit,err=992,end=992,fmt=*) ckey
 backspace(iunit)
@@ -583,6 +672,19 @@ if (ckey=='odswrite=') then
     print*,'inisoftdef: read odswrite=',sta(idx)%odswrite
     print*,'inisoftdef: it should be either y or n.'
     call abor1('Error inisoftdef: unrecognized odswrite')
+  endif
+endif
+
+sta(idx)%verifyrs='n'  ! secure default
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='verifyRS=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: verifyRS'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%verifyrs
+  if ( .not.(sta(idx)%verifyrs=='y'.or.sta(idx)%verifyrs=='n') ) then
+    print*,'inisoftdef: read verifyRS=',sta(idx)%verifyrs
+    print*,'inisoftdef: it should be either y or n.'
+    call abor1('Error inisoftdef: unrecognized verifyRS')
   endif
 endif
 
@@ -612,18 +714,20 @@ if ( (sta(idx)%north<-90.).or.(sta(idx)%north>90.).or. &
        call abor1('Error inisoftdef: impossible domain definition')
 endif
 
-if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>31) ) then
+if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>33) ) then
   print*,'inisoftdef: read flagfilter=',sta(idx)%flagsel
-  print*,'inisoftdef: it should be between 1 and 31 (1=active,2=all,..).'
+  print*,'inisoftdef: it should be between 1 and 33 (1=active,2=all,..).'
   call abor1('Error inisoftdef: unrecognized flagfilter')
 endif
 
 
 ! Wind vectors are processed :
 !   as speeds if param=(U,V) or (U10m,V10m)
+!   as direction if param=(U,U) or (U10m,U10m)
 !   as vectors if param=(V,U) or (V10m,U10m)
 
 sta(idx)%ispeed=.false.
+sta(idx)%idirec=.false.
 sta(idx)%isvect=.false.
 sta(idx)%irhum=.false.
 if ((sta(idx)%nbpar==2)) then
@@ -631,6 +735,9 @@ if ((sta(idx)%nbpar==2)) then
     if     ( ((sta(idx)%par(1)==11003).and.(sta(idx)%par(2)==11004)).or. &
              ((sta(idx)%par(1)==11192).and.(sta(idx)%par(2)==11193)) ) then
       sta(idx)%ispeed=.true.
+    elseif ( ((sta(idx)%par(1)==11003).and.(sta(idx)%par(2)==11003)).or. &
+             ((sta(idx)%par(1)==11192).and.(sta(idx)%par(2)==11192)) ) then
+      sta(idx)%idirec=.true.
     elseif ( ((sta(idx)%par(1)==11004).and.(sta(idx)%par(2)==11003)).or. &
              ((sta(idx)%par(1)==11193).and.(sta(idx)%par(2)==11192)) ) then
       sta(idx)%isvect=.true.
@@ -643,6 +750,10 @@ if ((sta(idx)%nbpar==2)) then
              ((sta(idx)%par(1)==   41).and.(sta(idx)%par(2)==   42)).or. &
              ((sta(idx)%par(1)==  125).and.(sta(idx)%par(2)==  124)) ) then
       sta(idx)%ispeed=.true.
+    elseif ( ((sta(idx)%par(1)==    3).and.(sta(idx)%par(2)==    3)).or. &
+             ((sta(idx)%par(1)==   41).and.(sta(idx)%par(2)==   41)).or. &
+             ((sta(idx)%par(1)==  125).and.(sta(idx)%par(2)==  125)) ) then
+      sta(idx)%idirec=.true.
     elseif ( ((sta(idx)%par(1)==    4).and.(sta(idx)%par(2)==    3)).or. &
              ((sta(idx)%par(1)==   42).and.(sta(idx)%par(2)==   41)).or. &
              ((sta(idx)%par(1)==  124).and.(sta(idx)%par(2)==  125)) ) then

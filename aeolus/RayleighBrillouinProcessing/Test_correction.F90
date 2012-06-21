@@ -14,16 +14,16 @@ PROGRAM TEST_CORRECTION
   ! subroutine correction
   !
   ! History
-  !     13/06/2005  Paul Poli, METEO FRANCE   Original code
-  !     28/09/2005  Added dwind/dT, dwind/dP
-  !     04/11/2005  J. de Kloe, KNMI,
-  !                 simplified by adding all subroutines together
-  !                 in a single module named TentiSpectrum
-  !     23-Dec-2005  D. Tan, ECMWF, Add dwind/dR
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     13-Jun-2005 Paul Poli, METEO FRANCE   Original code
+  !     28-Sep-2005 Paul Poli  Added dwind/dT, dwind/dP
+  !     04-Nov-2005 J. de Kloe simplified by adding all subroutines together
+  !                            in a single module named TentiSpectrum
+  !     23-Dec-2005 D. Tan     Add dwind/dR
+  !     12-May-2006 D. Tan     Null use of ParKind1 module
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics,      only: i_,r8_,missing_indicator_real_r8
+  USE Numerics,      only: r8_,missing_indicator_real_r8
   USE ErrorHandler,  only: no_error, program_abort
   USE TentiSpectrum, only: READ_TENTISPECTRUM, READ_TRANS, READ_GRID, &
                            CORRECTION
@@ -32,17 +32,17 @@ PROGRAM TEST_CORRECTION
 
   ! variables needed to load up the tables
   character(len=100) :: filename_transi,filename_spec,filename_grid
-  integer(i_)                              :: nfreq,nP,nT,nfr,nRR,nfd
+  integer                                  :: nfreq,nP,nT,nfr,nRR,nfd
   real(r8_), dimension(:), allocatable     :: freq,T1,T2, &
                                               Pgrid,Tgrid,freqtmp, &
                                               RR0,fd
   real(r8_), dimension(:,:,:), allocatable :: spec,Fcalib
   ! variables needed to test the subroutine correction
-  integer(i_)                              :: i,n
+  integer                                  :: i,n
   real(r8_), allocatable, dimension(:)     :: Pmod,Tmod,RRmes,rho,&
                                               corr0,corr0dR,corr0dT,&
                                               corr0dP,corr0drho
-  integer(i_)                              :: error_flag
+  integer                                  :: error_flag
 
   ! load up tables
 

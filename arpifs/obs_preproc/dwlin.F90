@@ -204,12 +204,12 @@ CALL OBINSTP(ZLAT,ZLON,ISTID,&
 ! Trial REMOVE of Sec 2.2 for CY30R1
 !! Overwrite INSTYP with satinst@hdr
 !INSTYP=MOBHDR(KPILP,MDB_SATINST_AT_HDR)
-!
+
 !!*          2.2         SET INSTRUMENT TYPE INTO OBSERVATION
 !!                       CHARACTERISTICS
-!
+
 !MOBHDR(KPILP,MDB_INSTTYPE_AT_HDR) = INSTYP
-!
+
 !!*          2.2b         SET CODE TYPE INTO OBSERVATION
 !!                       CHARACTERISTICS
 !! Only required if ODB has something different from NDWLPCD

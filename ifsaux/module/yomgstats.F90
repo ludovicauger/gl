@@ -16,6 +16,7 @@ SAVE
 ! LSYNCSTATS - TRUE for syncronization (call to barrier) at the 
 !              start of timing event
 ! LDETAILED_STATS - TRUE for more detail in output
+! LXML_STATS - TRUE for stats output in XML
 ! LSTATS_OMP - TRUE for gathering timing statistics on OpenMP regions
 !                 1001-1999
 ! LSTATS_COMMS - TRUE for gathering detailed timing of Message passing
@@ -44,6 +45,8 @@ SAVE
 ! TVCPULCALL - as TIMELCALL but for vector CPU time
 ! TIME_LAST_CALL - last time GSTATS was called
 ! TIME_START - used for recording parallel startup time
+!
+! NSWITCHVAL - for detecting overlapping counters
 
 
 LOGICAL :: LSTATS = .TRUE.
@@ -53,6 +56,7 @@ LOGICAL :: LSTATS_MEM = .FALSE.
 LOGICAL :: LSTATS_ALLOC = .FALSE.
 LOGICAL :: LSTATSCPU = .TRUE.
 LOGICAL :: LSYNCSTATS = .FALSE.
+LOGICAL :: LXML_STATS = .FALSE.
 LOGICAL :: LDETAILED_STATS = .TRUE.
 LOGICAL :: LBARRIER_STATS = .FALSE.
 LOGICAL :: LTRACE_STATS = .FALSE.
@@ -63,6 +67,7 @@ INTEGER(KIND=JPIM),PARAMETER :: JPMAXSTAT=2500
 INTEGER(KIND=JPIM),PARAMETER :: JPOBCOUNT_BASE=201
 INTEGER(KIND=JPIM) :: NTRACE_STATS=0
 INTEGER(KIND=JPIM) :: NCALLS(0:JPMAXSTAT)
+INTEGER(KIND=JPIM) :: NSWITCHVAL(0:JPMAXSTAT)
 INTEGER(KIND=JPIM) :: NCALLS_TOTAL=0
 INTEGER(KIND=JPIM),ALLOCATABLE :: NCALL_TRACE(:)
 

@@ -182,6 +182,7 @@ echo "BUFR_TABLE_DIR   = ${BUFR_TABLE_DIR}"   >> ${file}
 cd main
 
 # some extra sanity checks
+if ( "${USE_EE_CFI}" == "1" ) then
 if (-e "${EE_DIR}") then
   #echo "command: ls -l ${EE_DIR}"
   #ls -l ${EE_DIR}
@@ -217,5 +218,6 @@ else
   echo "building of the ee_cfi_wrapper module will fail"
   echo "use the ./use_simple_xml script to tell the software"
   echo "that it should build without ee_cfi_software"
+endif
 endif
 

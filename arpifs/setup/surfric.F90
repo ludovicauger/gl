@@ -50,7 +50,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRFRIC
-USE YOMDYN   , ONLY : RKRF
+USE YOMDYN   , ONLY : RKRF, NMAXLEVRF
 
 !     ------------------------------------------------------------------
 
@@ -76,6 +76,7 @@ IF (LHOOK) CALL DR_HOOK('SURFRIC',0,ZHOOK_HANDLE)
 !   and not completely consistent with the other cases
 !   for lvertfe,ndlnpr,laprxpk.
 
+NMAXLEVRF=0
 IF(LRFRIC) THEN
   ZRFHH=7._JPRB
   ZRFP0=1.E+5_JPRB
@@ -93,6 +94,7 @@ IF(LRFRIC) THEN
       ZPRESH(JLEV)=VAH(JLEV)+VBH(JLEV)*VP00
       ZPRS=0.5_JPRB*(ZPRESH(JLEV)+ZPRESH(JLEV-1))
       IF(ZPRS < ZRFPLM) then
+        NMAXLEVRF=JLEV
         RKRF(JLEV)=(1.0_JPRB-TANH((ZRFZ1-ZRFHH*LOG(ZRFP0/ZPRS))/ZRFH))/ZRFTAU
       ENDIF
     ENDDO

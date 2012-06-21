@@ -1,12 +1,12 @@
 !
 Subroutine rttov_mieproc_tl (&        
-     & nwp_levels,        &! in
+     & nlevels,           &! in
      & nchannels,         &! in
      & nprofiles,         &! in
      & frequencies,       &! in
      & lprofiles,         &! in
-     & cld_profiles,      &! in
-     & cld_profiles_tl,   &! in
+     & profiles,          &! in
+     & profiles_tl,       &! in
      & coef_rttov,        &! in
      & coef_scatt,        &! in
      & scatt_aux,         &! inout
@@ -45,6 +45,9 @@ Subroutine rttov_mieproc_tl (&
   !  1.0       09/2002   Initial version     (P. Bauer, E. Moreau)
   !  1.1       05/2003   RTTOV7.3 compatible (F. Chevallier)
   !  1.2       11/2004   Clean-up            (P. Bauer)
+  !  1.3       10/2006   Introduce interpolation to zero for scatt coeffs 
+  !                      for small LWC (U.O'Keeffe). Cleaner version (A. Geer)
+  !  1.4       11/2007   RTTOV9 version      (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -56,13 +59,12 @@ Subroutine rttov_mieproc_tl (&
   ! Modules used:
   ! Imported Type Definitions:
   
-  USE YOMLUN , ONLY: NULOUT, NULERR  
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   
   Use rttov_types, Only :      &
        & rttov_coef           ,&
        & profile_scatt_aux    ,&
-       & profile_cloud_Type   ,&
+       & profile_Type   ,&
        & rttov_scatt_coef     
 
   Use parkind1, Only : jpim     ,jprb
@@ -70,23 +72,26 @@ Subroutine rttov_mieproc_tl (&
   Implicit None
 
 !* Subroutine arguments:
-  Integer (Kind=jpim), Intent (in) :: nwp_levels                             ! Number of NWP levels
-  Integer (Kind=jpim), Intent (in) :: nchannels                              ! Number of channels*profiles=radiances
-  Integer (Kind=jpim), Intent (in) :: nprofiles                              ! Number of profiles
-  Integer (Kind=jpim), Intent (in) :: frequencies (nchannels)                ! Frequency indices
-  Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels)                ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: nlevels                 ! Number of  levels
+  Integer (Kind=jpim), Intent (in) :: nchannels               ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent (in) :: nprofiles               ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
+  Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
 
-  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles    (nprofiles)  ! Cloud profiles on NWP levels
-  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles_tl (nprofiles)  ! Cloud profiles on NWP levels
-  Type (rttov_coef),          Intent (in)    :: coef_rttov                   ! RTTOV Coefficients
-  Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt                   ! RTTOV_SCATT Coefficients
-  Type (profile_scatt_aux),   Intent (inout) :: scatt_aux                    ! Auxiliary profile variables
-  Type (profile_scatt_aux),   Intent (inout) :: scatt_aux_tl                 ! Auxiliary profile variables
+  Type (profile_Type),      Intent (in)    :: profiles    (nprofiles) ! profiles 
+  Type (profile_Type),      Intent (in)    :: profiles_tl (nprofiles) ! profiles 
+  Type (rttov_coef),        Intent (in)    :: coef_rttov              ! RTTOV Coefficients
+  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt              ! RTTOV_SCATT Coefficients
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux               ! Auxiliary profile variables
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_tl            ! Auxiliary profile variables
+
+!INTF
 
 !* Local variables:
   Integer (Kind=jpim) :: iwc, itemp, itype, ichan, ifreq, iprof, ilayer
   Real    (Kind=jprb) :: wc   , temp   ,  kp   , ap   , gp   , s_k   , s_a   , s_g   , zln10     
   Real    (Kind=jprb) :: wc_tl, temp_tl,  kp_tl, ap_tl, gp_tl, s_k_tl, s_a_tl, s_g_tl  
+  Real    (Kind=jprb) :: cont, cont_tl, cont_min, offset_t               
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -95,54 +100,60 @@ Subroutine rttov_mieproc_tl (&
   if (lhook) call dr_hook('RTTOV_MIEPROC_TL',0,zhook_handle)
 
   zln10 = log (10.0_JPRB)
+  cont_min = 10.0_JPRB ** ( (1.0_JPRB + coef_scatt % offset_water) / coef_scatt % scale_water )
 
 !* Loops over channels, levels, hydrometeor types
   nchan_loop: do ichan = 1, nchannels
      iprof = lprofiles   (ichan)     
      ifreq = frequencies (ichan)  
     
-     nlayer_loop: do ilayer = 1, nwp_levels
+     nlayer_loop: do ilayer = 1, nlevels
         ntype_loop: do itype = 1, coef_scatt % nhydro - 1
 
            wc_tl = 0.0_JPRB
            wc    = 0.0_JPRB
-           
+
            select case (itype)
            case (1_jpim)
-              if (scatt_aux % rain (iprof,ilayer) > 0.0_JPRB) then
-                 wc    = coef_scatt % scale_water * log10 (scatt_aux % rain (iprof,ilayer)) - coef_scatt % offset_water
-                 wc_tl = coef_scatt % scale_water * scatt_aux_tl % rain (iprof,ilayer) / &
-                  &(zln10 * scatt_aux % rain (iprof,ilayer))  
-              endif
-              temp = cld_profiles(iprof) % t(ilayer) - coef_scatt % offset_temp_rain
+              cont     = scatt_aux % rain (iprof,ilayer)
+              cont_tl  = scatt_aux_tl % rain (iprof,ilayer)
+              offset_t = coef_scatt % offset_temp_rain
            case (2_jpim)
-              if (scatt_aux % sp   (iprof,ilayer) > 0.0_JPRB) then
-                 wc    = coef_scatt % scale_water * log10 (scatt_aux % sp   (iprof,ilayer))  - coef_scatt % offset_water
-                 wc_tl = coef_scatt % scale_water * scatt_aux_tl % sp   (iprof,ilayer) / &
-                  &(zln10 * scatt_aux % sp   (iprof,ilayer))  
-              endif
-              temp = cld_profiles(iprof) % t(ilayer) - coef_scatt % offset_temp_sp
+              cont     = scatt_aux % sp  (iprof,ilayer) 
+              cont_tl  = scatt_aux_tl % sp (iprof,ilayer)
+              offset_t = coef_scatt % offset_temp_sp
            case (3_jpim)
-              if (scatt_aux % clw  (iprof,ilayer) > 0.0_JPRB) then
-                 wc    = coef_scatt % scale_water * log10 (scatt_aux % clw   (iprof,ilayer)) - coef_scatt % offset_water
-                 wc_tl = coef_scatt % scale_water * scatt_aux_tl % clw  (iprof,ilayer) / &
-                  &(zln10 * scatt_aux % clw  (iprof,ilayer))  
-              endif
-              temp = cld_profiles(iprof) % t(ilayer) - coef_scatt % offset_temp_liq
+              cont     = scatt_aux % clw (iprof,ilayer) 
+              cont_tl  = scatt_aux_tl % clw (iprof,ilayer)
+              offset_t = coef_scatt % offset_temp_liq
            case (4_jpim)
-              if (scatt_aux % ciw  (iprof,ilayer) > 0.0_JPRB) then
-                 wc    = coef_scatt % scale_water * log10 (scatt_aux % ciw   (iprof,ilayer)) - coef_scatt % offset_water
-                 wc_tl = coef_scatt % scale_water * scatt_aux_tl % ciw  (iprof,ilayer) / &
-                  &(zln10 * scatt_aux % ciw  (iprof,ilayer))  
-              endif
-              temp = cld_profiles(iprof) % t(ilayer) - coef_scatt % offset_temp_ice
+              cont     = scatt_aux % ciw (iprof,ilayer)
+              cont_tl  = scatt_aux_tl % ciw (iprof,ilayer)
+              offset_t = coef_scatt % offset_temp_ice
+           case (5_jpim)
+              cont     = scatt_aux % totalice (iprof,ilayer)
+              cont_tl  = scatt_aux_tl % totalice (iprof,ilayer)
+              offset_t = coef_scatt % offset_temp_totalice
            end select
-           
+                      
 !* nearest index for Mie-table: LWC/IWC
+           if (cont >= cont_min) then 
+             wc    = coef_scatt % scale_water * log10 (cont) - coef_scatt % offset_water
+             wc_tl = coef_scatt % scale_water * cont_tl / (zln10 * cont)   
+           else if (cont < cont_min .and. cont > 0.0_JPRB) then
+             wc    = cont / cont_min
+             wc_tl = cont_tl / cont_min
+           else
+             wc    = 0.0_JPRB
+             wc_tl = 0.0_JPRB
+           endif
+
            iwc = floor (wc)
            if (iwc > coef_scatt % mwc - 1) iwc = coef_scatt % mwc - 1
                     
 !* nearest index for Mie-table: T (w/o melting layer)
+           temp = profiles (iprof) % t (ilayer) - offset_t
+
            itemp = anint (temp)
            if (itemp <                      1) itemp = 1
            if (itemp > coef_scatt % mtemp - 1) itemp = coef_scatt % mtemp - 1
@@ -161,12 +172,23 @@ Subroutine rttov_mieproc_tl (&
               gp    = coef_scatt % asp (ifreq,itype,itemp,iwc) + s_g * (wc - iwc)
               gp_tl = s_g * wc_tl                                          
            else
-              kp    = 1.0E-10_JPRB                             
-              ap    = 0.0_JPRB               
-              gp    = 0.0_JPRB               
-              kp_tl = 0.0_JPRB               
-              ap_tl = 0.0_JPRB               
-              gp_tl = 0.0_JPRB               
+              ! For small water contents, interpolate linearly to zero 
+	      s_k   = coef_scatt % ext (ifreq,itype,itemp,1) 
+	      s_a   = coef_scatt % ssa (ifreq,itype,itemp,1) 
+	      s_g   = coef_scatt % asp (ifreq,itype,itemp,1) 	
+          	   
+              kp  = min( s_k * wc, 1E-10_JPRB )              
+              if (kp > 1E-10_JPRB) then
+                kp_tl = s_k * wc_tl 
+              else 
+                kp_tl = 0.0_JPRB  
+              endif
+
+              ap    = s_a * wc 
+              ap_tl = s_a * wc_tl	
+      
+              gp    = s_g * wc 
+              gp_tl = s_g * wc_tl          
            endif
            
            scatt_aux    % ext (ichan,ilayer) = scatt_aux    % ext (ichan,ilayer) + kp
@@ -182,7 +204,7 @@ Subroutine rttov_mieproc_tl (&
      enddo nlayer_loop
   enddo nchan_loop
 
-  do ilayer = 1, nwp_levels
+  do ilayer = 1, nlevels
      where (scatt_aux    % asm (:,ilayer) > 0.0_JPRB) 
             scatt_aux_tl % asm (:,ilayer) = scatt_aux_tl % asm (:,ilayer) / scatt_aux % ssa (:,ilayer) &
                                         & - scatt_aux_tl % ssa (:,ilayer) * scatt_aux % asm (:,ilayer) &

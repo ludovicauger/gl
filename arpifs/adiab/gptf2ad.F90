@@ -60,6 +60,7 @@ SUBROUTINE GPTF2AD(&
 !   Modified : 98-11-20 M.Charron (Included NH variables)
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -183,16 +184,16 @@ ELSE
     ENDIF
     IF(LNHDYN) THEN
       DO JL=KST,KEN
-        PGMV(JL,JK,YT0%MSPD) =PGMV(JL,JK,YT0%MSPD)+REPSM2*PGMV(JL,JK,YT9%MSPD)
-        PGMV(JL,JK,YT0%MSVD) =PGMV(JL,JK,YT0%MSVD)+REPSM2*PGMV(JL,JK,YT9%MSVD)
+        PGMV(JL,JK,YT0%MSPD) =PGMV(JL,JK,YT0%MSPD)+REPS2*PGMV(JL,JK,YT9%MSPD)
+        PGMV(JL,JK,YT0%MSVD) =PGMV(JL,JK,YT0%MSVD)+REPS2*PGMV(JL,JK,YT9%MSVD)
         PGMV(JL,JK,YT0%MSPDL)=PGMV(JL,JK,YT0%MSPDL) &
-         & +REPSM2*PGMV(JL,JK,YT9%MSPDL)
+         & +REPS2*PGMV(JL,JK,YT9%MSPDL)
         PGMV(JL,JK,YT0%MSVDL)=PGMV(JL,JK,YT0%MSVDL) &
-         & +REPSM2*PGMV(JL,JK,YT9%MSVDL)
+         & +REPS2*PGMV(JL,JK,YT9%MSVDL)
         PGMV(JL,JK,YT0%MSPDM)=PGMV(JL,JK,YT0%MSPDM) &
-         & +REPSM2*PGMV(JL,JK,YT9%MSPDM)
+         & +REPS2*PGMV(JL,JK,YT9%MSPDM)
         PGMV(JL,JK,YT0%MSVDM)=PGMV(JL,JK,YT0%MSVDM) &
-         & +REPSM2*PGMV(JL,JK,YT9%MSVDM)
+         & +REPS2*PGMV(JL,JK,YT9%MSVDM)
       ENDDO
     ENDIF
   ENDDO

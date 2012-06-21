@@ -29,18 +29,20 @@
 !         CALL BUPRT
 !         CALL BUUKEY
 !
-!     AUTHOR.
-!     -------
-!      
+!     MODS
+!     ----     
+! 
+!     03-Aug-2007   Alan Geer     Increase speed 8x  
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
       REAL    (KIND=JPRB) :: ZLAT, ZLON, ZDUM ,ZSURF, ZRAIN
       INTEGER  IY,IM,ID,IH,IMN,IDAY,ITIME
       INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN
-      INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC, IE
+      INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
       INTEGER (KIND=JPIM) :: NCHAN, ISENS, IOFF,  IORB
+      INTEGER (KIND=JPIM) :: I_IN, I_OUT
     
 !*  set parameters for pre-screening
       IUNIT  = 1
@@ -88,6 +90,7 @@
                      
                  CALL BUFREX (KBUFL, KBUFF, KSUP, KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                             & IEL, CNAMES, CUNITS, KVALS, VALUES, CVALS, IERR)
+                 IF(IERR.NE.0) CALL EXIT(2)
 
                  CALL BUSEL (KTDLEN, KTDLST, KTDEXL, KTDEXP, JERR)
                  IF (JERR /= 0) CALL EXIT (2)
@@ -134,9 +137,14 @@
                         if(J_SUBSET .lt. 5 ) &
                           & write( 6,'(5i10,62f12.2)')J_SUBSET, isat,iday,ih,itime,iscan,ifov,zlat,zlon,zsurf,zrain
           
-                        DO IE = 1, IEL
-                           ZVALUES (I_SUBSET*IEL+IE)=VALUES((IK-1)*IEL+IE)
-                        ENDDO
+                        ! Copy this observation into the output message. Testing showed 
+                        ! that the copying of the mostly empty and very large VALUES 
+                        ! array was by far the slowest part of this code. For speed we 
+                        ! copy only the part actually containing data elements. 
+                        I_IN      = (IK-1)*IEL + 1
+                        I_OUT     = I_SUBSET*KTDEXL + 1  
+                        ZVALUES (I_OUT : I_OUT+KTDEXL-1) = VALUES (I_IN : I_IN+KTDEXL-1)                
+
                         I_SUBSET = I_SUBSET + 1                    
                       ENDIF
 
@@ -148,8 +156,9 @@
                 IF (I_SUBSET > 0) THEN
                    KSEC3 (3) = I_SUBSET
                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
-                              &  KTDLEN, KTDLST, KDLEN, KDATA, IEL,&
+                              &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
+                   IF(JERR.GT.0) CALL EXIT(2)
                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
                 ELSE
                    J_SUBSET = J_SUBSET + 1

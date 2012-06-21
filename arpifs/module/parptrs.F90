@@ -22,7 +22,7 @@ INTEGER(KIND=JPIM),parameter:: NPAOB=8
 INTEGER(KIND=JPIM),parameter:: NSCATT=9
 INTEGER(KIND=JPIM),parameter:: NTOVS=10
 !INTEGER(KIND=JPIM),parameter:: NRADAR=13
-!
+
 !CHARACTER (LEN = 6),PARAMETER :: COBT(JPMXOTP)=(/'SYNOP ','AIREP ','SATOB ','DRIBU ', &
 ! & 'TEMP  ','PILOT ','TOVS  ','PAOB  ', &
 ! & 'SCATT ','RAWRAD','xxx   ','xxx   ','RADAR '/)  

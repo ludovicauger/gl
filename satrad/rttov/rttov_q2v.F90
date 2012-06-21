@@ -1,10 +1,10 @@
 !
 Subroutine rttov_q2v (&
-      & h2o_unit,  &! in
-      & h2o,       &! in
-      & gaz_id,    &! in
-      & q_gaz,     &! in
-      & v_gaz     ) ! inout 
+       & h2o_unit,  &! in
+       & h2o,       &! in
+       & gaz_id,    &! in
+       & q_gaz,     &! in
+       & v_gaz     ) ! inout 
   !
   ! Description:
   !   Conversion of specific concentration to volume mixing ratio gases.
@@ -13,14 +13,14 @@ Subroutine rttov_q2v (&
   !
   ! Copyright:
   !
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   !
@@ -41,27 +41,28 @@ Subroutine rttov_q2v (&
   ! Modules used:
   ! Imported Parameters:
   Use rttov_const, Only :   &
-       & mair                ,&
-       & mh2o                ,&
-       & mo3                 ,&
-       & mco2                ,&
-       & mn2o                ,&
-       & mco                 ,&
-       & mch4                ,&
-       & gas_id_mixed        ,&
-       & gas_id_watervapour  ,&
-       & gas_id_ozone        ,&
-       & gas_id_wvcont       ,&
-       & gas_id_co2          ,&
-       & gas_id_n2o          ,&
-       & gas_id_co           ,&
-       & gas_id_ch4          ,&
-       & gas_unit_specconc   ,&
-       & gas_unit_ppmv 
+        & mair                ,&
+        & mh2o                ,&
+        & mo3                 ,&
+        & mco2                ,&
+        & mn2o                ,&
+        & mco                 ,&
+        & mch4                ,&
+        & gas_id_mixed        ,&
+        & gas_id_watervapour  ,&
+        & gas_id_ozone        ,&
+        & gas_id_wvcont       ,&
+        & gas_id_co2          ,&
+        & gas_id_n2o          ,&
+        & gas_id_co           ,&
+        & gas_id_ch4          ,&
+        & gas_unit_specconc   ,&
+        & gas_unit_ppmv 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
   Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
 
   ! Subroutine arguments
@@ -72,13 +73,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
                                     ! (see gaz id codes in module rttov_const)
   Real(Kind=jprb)    , Intent (in) :: h2o      ! Water Vapour content in unit h2o_unit
 
-  Integer(Kind=jpim) , Intent (in) :: gaz_id   ! Gaz identification number 
+  Integer(Kind=jpim) , Intent (in) :: gaz_id   ! Gaz identification number
                                     ! (see gaz id codes in module rttov_const)
   Real(Kind=jprb)    , Intent (in)   :: q_gaz  ! specific concentration for gaz (kg/kg)
   Real(Kind=jprb)    , Intent (inout):: v_gaz  ! volume mixing ratio for gaz (ppmv)
 
 
-
+!INTF
 
   ! Local parameter
   Real(Kind=jprb), Parameter :: eps = mh2o / mair
@@ -93,11 +94,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
 
   ! Calculate volume mixing ratio (no unit: v/v) for Water Vapour
-IF (LHOOK) CALL DR_HOOK('RTTOV_Q2V',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_Q2V',0_jpim,ZHOOK_HANDLE)
   If( h2o_unit == gas_unit_specconc ) then
      v_h2o = h2o / (eps * (1-h2o) + h2o)
   Else If( h2o_unit == gas_unit_ppmv ) then
-     v_h2o = h2o * 1.e-06_JPRB 
+     v_h2o = h2o * 1.e-06_JPRB
   Else
      v_h2o = 0._JPRB
   End If
@@ -135,12 +136,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_Q2V',0,ZHOOK_HANDLE)
      v_gaz = q_gaz * Mwet / Mch4 * 1.e+06_JPRB
 
   Case Default
-     v_gaz = 0._JPRB        
+     v_gaz = 0._JPRB
 
   End Select
+IF (LHOOK) CALL DR_HOOK('RTTOV_Q2V',1_jpim,ZHOOK_HANDLE)
 
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_Q2V',1,ZHOOK_HANDLE)
 
 
 End Subroutine rttov_q2v

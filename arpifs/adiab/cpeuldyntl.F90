@@ -1,23 +1,15 @@
 SUBROUTINE CPEULDYNTL(CDCONF,&
- & KSTART,KPROF,PDT,&
- & PUT0,PVT0,PTT0,PVORT0,PDIVT0,&
- & PUT0L,PVT0L,PTT0L,PTT0M,&
- & PSPT0L,PSPT0M,&
+ & KST,KPROF,PDT,&
  & PGFL,&
- & PUT9,PVT9,&
- & PDIVT9,PTT9L,PTT9M,PSPT9L,PSPT9M,&
  & PRCORI,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,PVVEL,PSGRTL,PSGRTM,&
  & PRES0,PRDELP,PKAP,&
- & PUT1,PVT1,PTT1,PSPT1,PGFLT1,&
- & PUSIC,PVSIC,PTSIC,PSPSIC,&
- & PUT5,PVT5,PTT5,PVORT5,PDIVT5,&
- & PUT5L,PVT5L,PTT5L,PTT5M,&
- & PGFL5,&
- & PSDVBC5,PEVEL5,PVVEL5,PRES5,PRDELP5,PKAP5,&
+ & PGFLT1,PGMVT1,PGMVT1S,PGMV,PGMVS,&
+ & PB2,&
+ & PGMV5,PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRES5,PRDELP5,PKAP5,&
  & CDLOCK)  
 
-
-!**** *CPEULDYNTL* - tangent linear dynamic grid point calculations for Eulerian model.
+!**** *CPEULDYNTL* - tangent linear dynamic grid point calculations
+!                    for Eulerian model.
 
 !     Purpose.
 !     --------
@@ -38,30 +30,10 @@ SUBROUTINE CPEULDYNTL(CDCONF,&
 
 !        INPUT (OTHER THAN "...5" VARIABLES):
 !          CDCONF  - "stepo" configuration for grid-point calculations.
-!          KSTART  - first element of work.
+!          KST     - first element of work.
 !          KPROF   - depth of work.
 !          PDT     - SL2TL or first timestep: timestep; otherwise 2*timestep.
-!          PUT0    - U-component of the wind at t.
-!          PVT0    - V-component of the wind at t.
-!          PTT0    - temperature at t.
-!          PVORT0  - vorticity at t.
-!          PDIVT0  - divergence at t.
-!          PUT0L   - zonal derivative of U-wind at t.
-!          PVT0L   - zonal derivative of V-wind at t.
-!          PTT0L   - zonal derivative of T at t.
-!          PTT0M   - meridian derivative of T at t.
-!          PSPT0L  - zonal derivative of ps/ln(ps) at t.
-!          PSPT0M  - meridian derivative of ps/ln(ps) at t.
 !          PGFL    - GFL variables at t and t-dt.
-!          PUT9    - U-wind at t-dt.
-!          PVT9    - V-wind at t-dt.
-!          PDIVT9  - divergence at t-dt.
-!          PTT9L   - zonal derivative of the t-dt temperature.
-!          PTT9M   - meridian derivative of the t-dt temperature.
-!          PSPT9L  - zonal derivative of the pressure
-!                    prognostic variable at t-dt (ps or ln(ps)).
-!          PSPT9M  - meridian derivative of the pressure
-!                    prognostic variable at t-dt (ps or ln(ps)).
 !          PRCORI  - Coriolis parameter 2.OMEGA .
 !          PGM     - mapping factor.
 !          PRATATH - curvature term Cy = dm/dy (used when plane).
@@ -80,39 +52,23 @@ SUBROUTINE CPEULDYNTL(CDCONF,&
 !          PKAP    - R/CP at t.
 
 !        INPUT/OUTPUT:
-!          PUT1    - t+dt term for the U-wind equation.
-!                    (as input contains the non lagged physics).
-!          PVT1    - t+dt term for the V-wind equation.
-!                    (as input contains the non lagged physics).
-!          PTT1    - t+dt term for the temperature equation.
-!                    (as input contains the non lagged physics).
-!          PSPT1   - t+dt term for the continuity equation.
-!                    (as input contains the non lagged physics).
 !          PGFLT1  - t+dt term for the GFL equations. 
-!                    (as input contains the non lagged physics).
+!          PGMVT1  - GMV variables at t+dt.
+!          PGMVT1S - GMVS variables at t+dt.
+!          PGMV    - GMV variables at t and t-dt.
+!          PGMVS   - GMVS variables at t and t-dt.
 
 !        OUTPUT:
-!          PUSIC   - SI correction for U-wind equation.
-!          PVSIC   - SI correction for V-wind equation.
-!          PTSIC   - SI correction for temperature equation.
-!          PSPSIC  - SI correction for continuity equation.
+!          PB2     - "SLBUF2" buffer.
 
 !        INPUT "...5" VARIABLES:
-!          PUT5    - U-component of the wind (trajectory).
-!          PVT5    - V-component of the wind (trajectory).
-!          PTT5    - temperature (trajectory).
-!          PVORT5  - vorticity (trajectory).
-!          PDIVT5  - divergence (trajectory).
-!          PUT5L   - zonal derivative of U-wind (trajectory).
-!          PVT5L   - zonal derivative of V-wind (trajectory).
-!          PTT5L   - zonal derivative of T (trajectory).
-!          PTT5M   - meridian derivative of T (trajectory).
+!          PGMV5   - GMV variables (trajectory).
 !          PGFL5   - GFL variables (trajectory).
 !          PSDVBC5 - vertical integral of divergence which appears in the RHS
 !                    on continuity equation, including the "lrubc" and
 !                    "delta m=1" contribution of (ETADOT DP/DETA).
 !          PEVEL5  - ETADOT dP/dETA (trajectory).
-!          PVVEL5  - omega/P a t.
+!          PVVEL5  - omega/P a t (trajectory).
 !          PRES5   - pressure on an interlayer (trajectory).
 !          PRDELP5 - 1/(pressure depth of layers) (trajectory).
 !          PKAP5   - R/CP (trajectory).
@@ -136,34 +92,36 @@ SUBROUTINE CPEULDYNTL(CDCONF,&
 
 !     Modifications.
 !     --------------
-!      -- name = CPDYNTL --
-!        Original : 90-03-22
-!        Modified : 91-11-01 F Rabier (U V Formulation)
-!        Modified : 92-07-08 V.Ducrocq (introduction of a new curvature term
-!         in the U equation and KGL1 KGL2 PRATATX in the call)
-!        Modified : MARCH 1994 by K. YESSAD: semi-implicit scheme with
-!                   not reduced divergence.
-!        Modified : 96-02-02 L.Isaksen Message Passing option added
-!        Modified : 98-01-08 E. Holm (Ozone included)
-!        Modified 99-09-17 by C. Temperton : add LIMPF option
-!        Modified 99-11-15 by K. YESSAD:
-!         - replace "psdiv" by "psdvbc" already containing the "lrubc"
-!           and "delta m=1" contribution for term (ETADOT DP/DETA).
-!         - some cleaning (comments, put dummy arguments in a more logical way,
-!           remove useless dummy arguments).
-!        Modified 01-01-17 by C. Temperton : add LSPRT option
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      -- name = CPEULDYNTL --
-!        K.Yessad     : 20-03-2006: update according to the direct code
-!          routine CPEULDYN and rename it into CPEULDYNTL. 
-!        M.Jidane  08-04-2006 : Reintro of R dep. on q variables under key
+!   -- name = CPDYNTL --
+!   Original : 90-03-22
+!   Modified : 91-11-01 F Rabier (U V Formulation)
+!   Modified : 92-07-08 V.Ducrocq (introduction of a new curvature term
+!    in the U equation and KGL1 KGL2 PRATATX in the call)
+!   Modified : MARCH 1994 by K. YESSAD: semi-implicit scheme with
+!              not reduced divergence.
+!   Modified : 96-02-02 L.Isaksen Message Passing option added
+!   Modified : 98-01-08 E. Holm (Ozone included)
+!   Modified 99-09-17 by C. Temperton : add LIMPF option
+!   Modified 99-11-15 by K. YESSAD:
+!    - replace "psdiv" by "psdvbc" already containing the "lrubc"
+!      and "delta m=1" contribution for term (ETADOT DP/DETA).
+!    - some cleaning (comments, put dummy arguments in a more logical way,
+!      remove useless dummy arguments).
+!   Modified 01-01-17 by C. Temperton : add LSPRT option
+!   R. El Khatib : 01-08-07 Pruning options
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   -- name = CPEULDYNTL --
+!   K.Yessad     : 20-03-2006: update according to the direct code
+!    routine CPEULDYN and rename it into CPEULDYNTL. 
+!   M.Jidane  08-04-2006 : Reintro of R dep. on q variables under key
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG  ,NPROMA
+USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMCT0   , ONLY : LRFRIC  ,LSPRT   ,LRUBC    ,LNHDYN   ,LPC_FULL
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDYN   , ONLY : BETADT  ,RKRF    ,LIMPF    ,LSIDG    ,LDRY_ECMWF
@@ -171,34 +129,18 @@ USE YOMGEM   , ONLY : RSTRET
 USE YOMCST   , ONLY : RD       ,RV      ,RETV
 USE YOMPHY   , ONLY : NDPSFI
 USE YOM_YGFL , ONLY : YGFL    ,YGFLC    ,YQ
+USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
+USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0M(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0L(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9M(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9L(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATH(NPROMA) 
@@ -212,24 +154,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSIC(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSIC(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSIC(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSIC(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT5L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT5L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
@@ -257,7 +188,7 @@ REAL(KIND=JPRB) :: ZTT0M (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTT5L (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTT5M (NPROMA,NFLEVG)
 
-REAL(KIND=JPRB) :: ZBDT, ZED, ZED5
+REAL(KIND=JPRB) :: ZFM, ZBDT, ZED, ZED5
 
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -296,6 +227,13 @@ ENDIF
 !*       1.    INTERMEDIATE QUANTITIES FOR EQUATIONS RHS
 !              -----------------------------------------
 
+! ky: not fully consistent with the direct code but consistent with the
+!     cy33 version of cpeuldyntl.F90.
+ZFM = 0.5_JPRB
+
+! dimension for calls to SI routines
+IPROFS=KPROF-KST+1
+
 !     ------------------------------------------------------------------
 
 !*       2.    VERTICAL ADVECTION.
@@ -305,53 +243,53 @@ ENDIF
 !   Layers 1 to nflevg-1.
 
 DO JLEV=1,NFLEVG-1
-  DO JROF=KSTART,KPROF
+  DO JROF=KST,KPROF
     ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
     ZED5=PDT*0.5_JPRB*PEVEL5(JROF,JLEV)
 
-    PUT1(JROF,JLEV  )=PUT1(JROF,JLEV  )+&
-     & (PUT0(JROF,JLEV  )-PUT0(JROF,JLEV+1))&
-     & *ZED5*PRDELP5(JROF,JLEV  )+&
-     & (PUT5(JROF,JLEV  )-PUT5(JROF,JLEV+1))&
-     & *ZED*PRDELP5(JROF,JLEV  )+&
-     & (PUT5(JROF,JLEV  )-PUT5(JROF,JLEV+1))&
-     & *ZED5*PRDELP(JROF,JLEV  )  
-    PUT1(JROF,JLEV+1)=PUT1(JROF,JLEV+1)+&
-     & (PUT0(JROF,JLEV  )-PUT0(JROF,JLEV+1))&
+    PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)+&
+     & (PGMV(JROF,JLEV,YT0%MU)-PGMV(JROF,JLEV+1,YT0%MU))&
+     & *ZED5*PRDELP5(JROF,JLEV)+&
+     & (PGMV5(JROF,JLEV,YT5%MU)-PGMV5(JROF,JLEV+1,YT5%MU))&
+     & *ZED*PRDELP5(JROF,JLEV)+&
+     & (PGMV5(JROF,JLEV,YT5%MU)-PGMV5(JROF,JLEV+1,YT5%MU))&
+     & *ZED5*PRDELP(JROF,JLEV)  
+    PGMVT1(JROF,JLEV+1,YT1%MU)=PGMVT1(JROF,JLEV+1,YT1%MU)+&
+     & (PGMV(JROF,JLEV,YT0%MU)-PGMV(JROF,JLEV+1,YT0%MU))&
      & *ZED5*PRDELP5(JROF,JLEV+1)+&
-     & (PUT5(JROF,JLEV  )-PUT5(JROF,JLEV+1))&
+     & (PGMV5(JROF,JLEV,YT5%MU)-PGMV5(JROF,JLEV+1,YT5%MU))&
      & *ZED *PRDELP5(JROF,JLEV+1)+&
-     & (PUT5(JROF,JLEV  )-PUT5(JROF,JLEV+1))&
+     & (PGMV5(JROF,JLEV,YT5%MU)-PGMV5(JROF,JLEV+1,YT5%MU))&
      & *ZED5*PRDELP (JROF,JLEV+1)  
 
-    PVT1(JROF,JLEV  )=PVT1(JROF,JLEV  )+&
-     & (PVT0(JROF,JLEV  )-PVT0(JROF,JLEV+1))&
-     & *ZED5*PRDELP5(JROF,JLEV  )+&
-     & (PVT5(JROF,JLEV  )-PVT5(JROF,JLEV+1))&
-     & *ZED*PRDELP5(JROF,JLEV  )+&
-     & (PVT5(JROF,JLEV  )-PVT5(JROF,JLEV+1))&
-     & *ZED5*PRDELP(JROF,JLEV  )  
-    PVT1(JROF,JLEV+1)=PVT1(JROF,JLEV+1)+&
-     & (PVT0(JROF,JLEV  )-PVT0(JROF,JLEV+1))&
+    PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)+&
+     & (PGMV(JROF,JLEV,YT0%MV)-PGMV(JROF,JLEV+1,YT0%MV))&
+     & *ZED5*PRDELP5(JROF,JLEV)+&
+     & (PGMV5(JROF,JLEV,YT5%MV)-PGMV5(JROF,JLEV+1,YT5%MV))&
+     & *ZED*PRDELP5(JROF,JLEV)+&
+     & (PGMV5(JROF,JLEV,YT5%MV)-PGMV5(JROF,JLEV+1,YT5%MV))&
+     & *ZED5*PRDELP(JROF,JLEV)  
+    PGMVT1(JROF,JLEV+1,YT1%MV)=PGMVT1(JROF,JLEV+1,YT1%MV)+&
+     & (PGMV(JROF,JLEV,YT0%MV)-PGMV(JROF,JLEV+1,YT0%MV))&
      & *ZED5*PRDELP5(JROF,JLEV+1)+&
-     & (PVT5(JROF,JLEV  )-PVT5(JROF,JLEV+1))&
+     & (PGMV5(JROF,JLEV,YT5%MV)-PGMV5(JROF,JLEV+1,YT5%MV))&
      & *ZED *PRDELP5(JROF,JLEV+1)+&
-     & (PVT5(JROF,JLEV  )-PVT5(JROF,JLEV+1))&
+     & (PGMV5(JROF,JLEV,YT5%MV)-PGMV5(JROF,JLEV+1,YT5%MV))&
      & *ZED5*PRDELP (JROF,JLEV+1)  
 
-    PTT1(JROF,JLEV  )=PTT1(JROF,JLEV  )+&
-     & (PTT0(JROF,JLEV  )-PTT0(JROF,JLEV+1))&
-     & *ZED5*PRDELP5(JROF,JLEV  )+&
-     & (PTT5(JROF,JLEV  )-PTT5(JROF,JLEV+1))&
-     & *ZED*PRDELP5(JROF,JLEV  )+&
-     & (PTT5(JROF,JLEV  )-PTT5(JROF,JLEV+1))&
-     & *ZED5*PRDELP(JROF,JLEV  )  
-    PTT1(JROF,JLEV+1)=PTT1(JROF,JLEV+1)+&
-     & (PTT0(JROF,JLEV  )-PTT0(JROF,JLEV+1))&
+    PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)+&
+     & (PGMV(JROF,JLEV,YT0%MT)-PGMV(JROF,JLEV+1,YT0%MT))&
+     & *ZED5*PRDELP5(JROF,JLEV)+&
+     & (PGMV5(JROF,JLEV,YT5%MT)-PGMV5(JROF,JLEV+1,YT5%MT))&
+     & *ZED*PRDELP5(JROF,JLEV)+&
+     & (PGMV5(JROF,JLEV,YT5%MT)-PGMV5(JROF,JLEV+1,YT5%MT))&
+     & *ZED5*PRDELP(JROF,JLEV)  
+    PGMVT1(JROF,JLEV+1,YT1%MT)=PGMVT1(JROF,JLEV+1,YT1%MT)+&
+     & (PGMV(JROF,JLEV,YT0%MT)-PGMV(JROF,JLEV+1,YT0%MT))&
      & *ZED5*PRDELP5(JROF,JLEV+1)+&
-     & (PTT5(JROF,JLEV  )-PTT5(JROF,JLEV+1))&
+     & (PGMV5(JROF,JLEV,YT5%MT)-PGMV5(JROF,JLEV+1,YT5%MT))&
      & *ZED *PRDELP5(JROF,JLEV+1)+&
-     & (PTT5(JROF,JLEV  )-PTT5(JROF,JLEV+1))&
+     & (PGMV5(JROF,JLEV,YT5%MT)-PGMV5(JROF,JLEV+1,YT5%MT))&
      & *ZED5*PRDELP (JROF,JLEV+1)  
 
   ENDDO
@@ -360,23 +298,23 @@ ENDDO
 DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%LADV) THEN
     DO JLEV=1,NFLEVG-1
-      DO JROF=KSTART,KPROF
+      DO JROF=KST,KPROF
         ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
         ZED5=PDT*0.5_JPRB*PEVEL5(JROF,JLEV)
-        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1 )=PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)+&
-         & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP )-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
-         & *ZED5*PRDELP5(JROF,JLEV  )+&
-         & (PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5))&
-         & *ZED*PRDELP5(JROF,JLEV  )+&
-         & (PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5))&
-         & *ZED5*PRDELP(JROF,JLEV  )  
-        PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
-         & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP  )-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
-         & *ZED5*PRDELP5(JROF,JLEV+1)+&
-         & (PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5 )-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5))&
-         & *ZED *PRDELP5(JROF,JLEV+1)+&
-         & (PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5 )-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5))&
-         & *ZED5*PRDELP (JROF,JLEV+1)  
+        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)&
+         & +(PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
+         & *ZED5*PRDELP5(JROF,JLEV)+(&
+         & PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5)&
+         & )*ZED*PRDELP5(JROF,JLEV)+(&
+         & PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5)&
+         & )*ZED5*PRDELP(JROF,JLEV)  
+        PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)&
+         & +(PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
+         & *ZED5*PRDELP5(JROF,JLEV+1)+(&
+         & PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5)&
+         & )*ZED*PRDELP5(JROF,JLEV+1)+(&
+         & PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5)-PGFL5(JROF,JLEV+1,YGFLC(JGFL)%MP5)&
+         & )*ZED5*PRDELP(JROF,JLEV+1)  
       ENDDO
     ENDDO
   ENDIF
@@ -395,67 +333,90 @@ ENDDO
 ! *  Convert gradients of 'TV' to gradients of T if necessary.
 !    If no gradient of Q approximate (for EUL NMI - still needed??)
 
+!        3.0     Trajectory code to compute ZR5, ZTT5L, ZTT5M.
+
 IF (LSPRT) THEN
   DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       ZR5(JROF,JLEV)=RD+(RV-RD)*PGFL5(JROF,JLEV,YQ%MP5)
     ENDDO
+    IF (YQ%LCDERS) THEN
+      DO JROF=KST,KPROF
+        ZTT5L(JROF,JLEV)= &
+         & RD*(PGMV5(JROF,JLEV,YT5%MTL)-RETV*PGMV5(JROF,JLEV,YT5%MT)&
+         & *PGFL5(JROF,JLEV,YQ%MP5L))/ZR5(JROF,JLEV)  
+        ZTT5M(JROF,JLEV)= &
+         & RD*(PGMV5(JROF,JLEV,YT5%MTM)-RETV*PGMV5(JROF,JLEV,YT5%MT)&
+         & *PGFL5(JROF,JLEV,YQ%MP5M))/ZR5(JROF,JLEV)  
+      ENDDO
+    ELSE
+      DO JROF=KST,KPROF
+        ZTT5L(JROF,JLEV)=RD*PGMV5(JROF,JLEV,YT5%MTL)/ZR5(JROF,JLEV)
+        ZTT5M(JROF,JLEV)=RD*PGMV5(JROF,JLEV,YT5%MTM)/ZR5(JROF,JLEV)
+      ENDDO
+    ENDIF
+  ENDDO
+ELSE
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZTT5L(JROF,JLEV)=PGMV5(JROF,JLEV,YT5%MTL)
+      ZTT5M(JROF,JLEV)=PGMV5(JROF,JLEV,YT5%MTM)
+    ENDDO
+  ENDDO
+ENDIF
+
+!        3.1     TL code.
+
+IF (LSPRT) THEN
+  DO JLEV=1,NFLEVG
     IF (.NOT. LDRY_ECMWF) THEN
-      DO JROF=KSTART,KPROF
+      DO JROF=KST,KPROF
         ZR0(JROF,JLEV)=(RV-RD)*PGFL(JROF,JLEV,YQ%MP)
       ENDDO
     ENDIF
   ENDDO
   DO JLEV=1,NFLEVG
     IF (YQ%LCDERS) THEN
-      DO JROF=KSTART,KPROF
-        ZTT5L(JROF,JLEV)=RD*(PTT5L(JROF,JLEV)-RETV*PTT5(JROF,JLEV)&
-         & *PGFL5(JROF,JLEV,YQ%MP5L))/ZR5(JROF,JLEV)  
-        ZTT5M(JROF,JLEV)=RD*(PTT5M(JROF,JLEV)-RETV*PTT5(JROF,JLEV)&
-         & *PGFL5(JROF,JLEV,YQ%MP5M))/ZR5(JROF,JLEV)  
-        ZTT0L(JROF,JLEV)=RD*( &
-         & +((PTT0L(JROF,JLEV)-RETV*(PTT5(JROF,JLEV)*PGFL(JROF,JLEV,YQ%MPL)&
-         & +PTT0(JROF,JLEV)*PGFL5(JROF,JLEV,YQ%MP5L)))/ZR5(JROF,JLEV)))  
-        ZTT0M(JROF,JLEV)=RD*( &
-         & +((PTT0M(JROF,JLEV)-RETV*(PTT5(JROF,JLEV)*PGFL(JROF,JLEV,YQ%MPM)&
-         & +PTT0(JROF,JLEV)*PGFL5(JROF,JLEV,YQ%MP5M)))/ZR5(JROF,JLEV)))  
+      DO JROF=KST,KPROF
+        ZTT0L(JROF,JLEV)=RD*(+((PGMV(JROF,JLEV,YT0%MTL) &
+         & -RETV*(PGMV5(JROF,JLEV,YT5%MT)*PGFL(JROF,JLEV,YQ%MPL)&
+         & +PGMV(JROF,JLEV,YT0%MT)*PGFL5(JROF,JLEV,YQ%MP5L)))/ZR5(JROF,JLEV)))  
+        ZTT0M(JROF,JLEV)=RD*(+((PGMV(JROF,JLEV,YT0%MTM) &
+         & -RETV*(PGMV5(JROF,JLEV,YT5%MT)*PGFL(JROF,JLEV,YQ%MPM)&
+         & +PGMV(JROF,JLEV,YT0%MT)*PGFL5(JROF,JLEV,YQ%MP5M)))/ZR5(JROF,JLEV)))  
       ENDDO
       IF (.NOT. LDRY_ECMWF) THEN
-        DO JROF=KSTART,KPROF
+        DO JROF=KST,KPROF
           ZTT0L(JROF,JLEV)=ZTT0L(JROF,JLEV)&
-            & +RD*(-(PTT5L(JROF,JLEV)-RETV*PTT5(JROF,JLEV)&
+            & +RD*(-(PGMV5(JROF,JLEV,YT5%MTL)-RETV*PGMV5(JROF,JLEV,YT5%MT)&
             & *PGFL5(JROF,JLEV,YQ%MP5L))*ZR0(JROF,JLEV)&
             & /(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)))
           ZTT0M(JROF,JLEV)=ZTT0M(JROF,JLEV)&
-            & +RD*(-(PTT5M(JROF,JLEV)-RETV*PTT5(JROF,JLEV)&
+            & +RD*(-(PGMV5(JROF,JLEV,YT5%MTM)-RETV*PGMV5(JROF,JLEV,YT5%MT)&
             & *PGFL5(JROF,JLEV,YQ%MP5M))*ZR0(JROF,JLEV)&
             & /(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)))
         ENDDO
       ENDIF
     ELSE
-      DO JROF=KSTART,KPROF
-        ZTT5L(JROF,JLEV)=RD*PTT5L(JROF,JLEV)/ZR5(JROF,JLEV)
-        ZTT5M(JROF,JLEV)=RD*PTT5M(JROF,JLEV)/ZR5(JROF,JLEV)
-        ZTT0L(JROF,JLEV)=RD*(PTT0L(JROF,JLEV)/ZR5(JROF,JLEV))
-        ZTT0M(JROF,JLEV)=RD*(PTT0M(JROF,JLEV)/ZR5(JROF,JLEV))
+      DO JROF=KST,KPROF
+        ZTT0L(JROF,JLEV)=RD*(PGMV(JROF,JLEV,YT0%MTL)/ZR5(JROF,JLEV))
+        ZTT0M(JROF,JLEV)=RD*(PGMV(JROF,JLEV,YT0%MTM)/ZR5(JROF,JLEV))
       ENDDO
       IF (.NOT. LDRY_ECMWF) THEN
-        DO JROF=KSTART,KPROF
-          ZTT0L(JROF,JLEV)=ZTT0L(JROF,JLEV)+RD*&
-           & (-PTT5L(JROF,JLEV)*ZR0(JROF,JLEV)/(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)))
-          ZTT0M(JROF,JLEV)=ZTT0M(JROF,JLEV)+RD*&
-           & (-PTT5M(JROF,JLEV)*ZR0(JROF,JLEV)/(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)))
+        DO JROF=KST,KPROF
+          ZTT0L(JROF,JLEV)=ZTT0L(JROF,JLEV)+RD*(-PGMV5(JROF,JLEV,YT5%MTL) &
+           & *ZR0(JROF,JLEV)/(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)))
+          ZTT0M(JROF,JLEV)=ZTT0M(JROF,JLEV)+RD*(-PGMV5(JROF,JLEV,YT5%MTM) &
+           & *ZR0(JROF,JLEV)/(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)))
         ENDDO
       ENDIF
     ENDIF
   ENDDO
 ELSE
   DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      ZTT5L(JROF,JLEV)=PTT5L(JROF,JLEV)
-      ZTT5M(JROF,JLEV)=PTT5M(JROF,JLEV)
-      ZTT0L(JROF,JLEV)=PTT0L(JROF,JLEV)
-      ZTT0M(JROF,JLEV)=PTT0M(JROF,JLEV)
+    DO JROF=KST,KPROF
+      ZTT0L(JROF,JLEV)=PGMV(JROF,JLEV,YT0%MTL)
+      ZTT0M(JROF,JLEV)=PGMV(JROF,JLEV,YT0%MTM)
     ENDDO
   ENDDO
 ENDIF
@@ -468,34 +429,34 @@ ENDIF
 ! * U,V,T,GFL:
 
 DO JLEV=1,NFLEVG
-  DO JROF=KSTART,KPROF
+  DO JROF=KST,KPROF
 
-    PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-     & +PDT* ((PVORT5(JROF,JLEV)+PRCORI(JROF))*PVT0(JROF,JLEV)&
-     & +PVORT0(JROF,JLEV)*PVT5(JROF,JLEV)&
-     & -PVT5(JROF,JLEV)*PVT0L(JROF,JLEV)&
-     & -PVT0(JROF,JLEV)*PVT5L(JROF,JLEV)&
-     & -PUT5(JROF,JLEV)*PUT0L(JROF,JLEV)&
-     & -PUT0(JROF,JLEV)*PUT5L(JROF,JLEV)&
+    PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)&
+     & +PDT* ((PGMV5(JROF,JLEV,YT5%MVOR)+PRCORI(JROF))*PGMV(JROF,JLEV,YT0%MV)&
+     & +PGMV(JROF,JLEV,YT0%MVOR)*PGMV5(JROF,JLEV,YT5%MV)&
+     & -PGMV5(JROF,JLEV,YT5%MV)*PGMV(JROF,JLEV,YT0%MVL)&
+     & -PGMV(JROF,JLEV,YT0%MV)*PGMV5(JROF,JLEV,YT5%MVL)&
+     & -PGMV5(JROF,JLEV,YT5%MU)*PGMV(JROF,JLEV,YT0%MUL)&
+     & -PGMV(JROF,JLEV,YT0%MU)*PGMV5(JROF,JLEV,YT5%MUL)&
      & +PKENE(JROF,JLEV)*PRATATX(JROF)&
      & )  
 
-    PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-     & +PDT* (-PDIVT5(JROF,JLEV)*PVT0(JROF,JLEV)&
-     & -PDIVT0(JROF,JLEV)*PVT5(JROF,JLEV)&
-     & -PRCORI(JROF)*PUT0(JROF,JLEV)&
-     & -PUT5(JROF,JLEV)*PVT0L(JROF,JLEV)&
-     & -PUT0(JROF,JLEV)*PVT5L(JROF,JLEV)&
-     & +PVT5(JROF,JLEV)*PUT0L(JROF,JLEV)&
-     & +PVT0(JROF,JLEV)*PUT5L(JROF,JLEV)&
+    PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)&
+     & +PDT* (-PGMV5(JROF,JLEV,YT5%MDIV)*PGMV(JROF,JLEV,YT0%MV)&
+     & -PGMV(JROF,JLEV,YT0%MDIV)*PGMV5(JROF,JLEV,YT5%MV)&
+     & -PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
+     & -PGMV5(JROF,JLEV,YT5%MU)*PGMV(JROF,JLEV,YT0%MVL)&
+     & -PGMV(JROF,JLEV,YT0%MU)*PGMV5(JROF,JLEV,YT5%MVL)&
+     & +PGMV5(JROF,JLEV,YT5%MV)*PGMV(JROF,JLEV,YT0%MUL)&
+     & +PGMV(JROF,JLEV,YT0%MV)*PGMV5(JROF,JLEV,YT5%MUL)&
      & -PKENE(JROF,JLEV)*PRATATH(JROF)&
      & )  
 
-    PTT1(JROF,JLEV)=PTT1(JROF,JLEV)&
-     & -PDT*(ZTT0L(JROF,JLEV)*PUT5(JROF,JLEV)&
-     & +ZTT5L(JROF,JLEV)*PUT0(JROF,JLEV)&
-     & +ZTT0M(JROF,JLEV)*PVT5(JROF,JLEV)&
-     & +ZTT5M(JROF,JLEV)*PVT0(JROF,JLEV))
+    PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)&
+     & -PDT*(ZTT0L(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MU)&
+     & +ZTT5L(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU)&
+     & +ZTT0M(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MV)&
+     & +ZTT5M(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV))
 
   ENDDO
 ENDDO
@@ -503,13 +464,13 @@ ENDDO
 DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%LCDERS .AND. YGFLC(JGFL)%LADV) THEN
     DO JLEV=1,NFLEVG
-      DO JROF=KSTART,KPROF
+      DO JROF=KST,KPROF
         PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&
          & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)-PDT* &
-         & (PGFL(JROF,JLEV,YGFLC(JGFL)%MPL)*PUT5(JROF,JLEV)&
-         & +PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5L)*PUT0(JROF,JLEV)&
-         & +PGFL(JROF,JLEV,YGFLC(JGFL)%MPM)*PVT5(JROF,JLEV)&
-         & +PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5M)*PVT0(JROF,JLEV))  
+         & (PGFL(JROF,JLEV,YGFLC(JGFL)%MPL)*PGMV5(JROF,JLEV,YT5%MU)&
+         & +PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5L)*PGMV(JROF,JLEV,YT0%MU)&
+         & +PGFL(JROF,JLEV,YGFLC(JGFL)%MPM)*PGMV5(JROF,JLEV,YT5%MV)&
+         & +PGFL5(JROF,JLEV,YGFLC(JGFL)%MP5M)*PGMV(JROF,JLEV,YT0%MV))  
       ENDDO
     ENDDO
   ENDIF
@@ -520,6 +481,9 @@ ENDDO
 !*       5.    SEMI-IMPLICIT CORRECTION.
 !              -------------------------
 
+! ky: part 5 is purely linear and normally should be identical to part 5
+!     of cpeuldyn.F90, for the blocks which are not under LSPRT.
+
 ZBDT=0.0_JPRB
 IF(CDCONF == 'A')THEN
   ZBDT=BETADT
@@ -527,63 +491,76 @@ ELSEIF(CDCONF == 'E')THEN
   ZBDT=0.0_JPRB
 ENDIF
 
+!        5.1     Prepare input arrays for SI calculations
+
+! * GMV variables:
+
 DO JLEV=1,NFLEVG
-  DO JROF=KSTART,KPROF
-    IF (LSIDG) THEN
-      ZSID(JROF,JLEV)=(PDIVT9(JROF,JLEV)-2.0_JPRB*PDIVT0(JROF,JLEV))
-    ELSE
-      ZSID(JROF,JLEV)=(PDIVT9(JROF,JLEV)-2.0_JPRB*PDIVT0(JROF,JLEV))&
-       & * RSTRET * RSTRET /(PGM(JROF)*PGM(JROF))  
-    ENDIF
-    ZSITL(JROF,JLEV)=PTT9L(JROF,JLEV)-2*PTT0L(JROF,JLEV)
-    ZSITM(JROF,JLEV)=PTT9M(JROF,JLEV)-2*PTT0M(JROF,JLEV)
+  IF (LSIDG) THEN
+    DO JROF=KST,KPROF
+      ZSID(JROF,JLEV)=PGMV(JROF,JLEV,YT9%MDIV)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MDIV)
+    ENDDO
+  ELSE
+    DO JROF=KST,KPROF
+      ZSID(JROF,JLEV)= &
+       & (PGMV(JROF,JLEV,YT9%MDIV)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MDIV))&
+       & *RSTRET*RSTRET/(PGM(JROF)*PGM(JROF))  
+    ENDDO
+  ENDIF
+  DO JROF=KST,KPROF
+    ZSITL(JROF,JLEV)=PGMV(JROF,JLEV,YT9%MTL)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MTL)
+    ZSITM(JROF,JLEV)=PGMV(JROF,JLEV,YT9%MTM)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MTM)
   ENDDO
 ENDDO
 
-DO JROF=KSTART,KPROF
-  ZSISPL(JROF)=PSPT9L(JROF)-2*PSPT0L(JROF)
-  ZSISPM(JROF)=PSPT9M(JROF)-2*PSPT0M(JROF)
+! * GMVS variables:
+DO JROF=KST,KPROF
+  ZSISPL(JROF)=PGMVS(JROF,YT9%MSPL)-2.0_JPRB*PGMVS(JROF,YT0%MSPL)
+  ZSISPM(JROF)=PGMVS(JROF,YT9%MSPM)-2.0_JPRB*PGMVS(JROF,YT0%MSPM)
 ENDDO
 
-IPROFS=KPROF-KSTART+1
-CALL SITNU(NPROMA,1,ZSID(KSTART,1),ZSIT(KSTART,1),ZSISP(KSTART),IPROFS)
-CALL SIGAM(NPROMA,1,ZSIDL(KSTART,1),ZSITL(KSTART,1),ZSISPL(KSTART),IPROFS)
-CALL SIGAM(NPROMA,1,ZSIDM(KSTART,1),ZSITM(KSTART,1),ZSISPM(KSTART),IPROFS)
+!        5.2     Do SI calculations
+!                This should match what is in LASSIE/LANHSI
+
+CALL SITNU(NPROMA,1,ZSID(KST,1),ZSIT(KST,1),ZSISP(KST),IPROFS)
+CALL SIGAM(NPROMA,1,ZSIDL(KST,1),ZSITL(KST,1),ZSISPL(KST),IPROFS)
+CALL SIGAM(NPROMA,1,ZSIDM(KST,1),ZSITM(KST,1),ZSISPM(KST),IPROFS)
 
 IF (LIMPF) THEN
   DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       ZSIDL(JROF,JLEV)=ZSIDL(JROF,JLEV) &
-       & -PRCORI(JROF)*(PVT9(JROF,JLEV)-2.0_JPRB*PVT0(JROF,JLEV))  
+       & -PRCORI(JROF)*(PGMV(JROF,JLEV,YT9%MV)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MV))
       ZSIDM(JROF,JLEV)=ZSIDM(JROF,JLEV) &
-       & +PRCORI(JROF)*(PUT9(JROF,JLEV)-2.0_JPRB*PUT0(JROF,JLEV))  
+       & +PRCORI(JROF)*(PGMV(JROF,JLEV,YT9%MU)-2.0_JPRB*PGMV(JROF,JLEV,YT0%MU))
     ENDDO
   ENDDO
 ENDIF
-
-DO JLEV=1,NFLEVG
-  DO JROF=KSTART,KPROF
-    PUSIC(JROF,JLEV)= -ZBDT*ZSIDL(JROF,JLEV)*PDT*0.5_JPRB
-    PVSIC(JROF,JLEV)= -ZBDT*ZSIDM(JROF,JLEV)*PDT*0.5_JPRB
-    PTSIC(JROF,JLEV)= -ZBDT*ZSIT(JROF,JLEV)*PDT*0.5_JPRB
-  ENDDO
-ENDDO
-
-DO JROF=KSTART,KPROF
-  PSPSIC(JROF)= -ZBDT*ZSISP(JROF)*PDT*0.5_JPRB
-ENDDO
 
 ! * For "spectral RT" option, adjust semi-implicit term in
 !   T-equation to compensate for later multiplication by R/Rd
-!   N.B. I had to simplify a bit here!
 
 IF (LSPRT) THEN
   DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      PTSIC(JROF,JLEV)=RD*PTSIC(JROF,JLEV)/ZR5(JROF,JLEV)
+    DO JROF=KST,KPROF
+      ZSIT(JROF,JLEV)=RD*ZSIT(JROF,JLEV)/ZR5(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
+
+!        5.3     Fill PB2(MSLB2[X]SI) arrays
+
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KPROF
+    PB2(JROF,MSLB2USI-1+JLEV)=-ZBDT*ZSIDL(JROF,JLEV)*PDT*ZFM
+    PB2(JROF,MSLB2VSI-1+JLEV)=-ZBDT*ZSIDM(JROF,JLEV)*PDT*ZFM
+    PB2(JROF,MSLB2TSI-1+JLEV)=-ZBDT*ZSIT(JROF,JLEV)*PDT*ZFM
+  ENDDO
+ENDDO
+
+DO JROF=KST,KPROF
+  PB2(JROF,MSLB2SPSI)= -ZBDT*ZSISP(JROF)*PDT*ZFM
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -591,7 +568,8 @@ ENDIF
 !              ---------------------------------
 
 !nyc IF (LPC_FULL) THEN
-!nyc   Not yet coded!
+!nyc   Not yet coded, but should be identical to part 6 of CPEULDYN
+!nyc   (except for code under LSPRT) because this is linear code!
 !nyc ENDIF
 
 !     ------------------------------------------------------------------
@@ -600,29 +578,30 @@ ENDIF
 !              -----------------------------------------------------
 
 DO JLEV=1,NFLEVG
-  DO JROF=KSTART,KPROF
-    PUT1(JROF,JLEV)=PUT1(JROF,JLEV)-PDT*PSGRTL(JROF,JLEV)
-    PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-PDT*PSGRTM(JROF,JLEV)
-    PTT1(JROF,JLEV)=PTT1(JROF,JLEV)&
-     & +PDT*PKAP(JROF,JLEV)*PTT5(JROF,JLEV)*PVVEL5(JROF,JLEV)&
-     & +PDT*PKAP5(JROF,JLEV)*PTT0(JROF,JLEV)*PVVEL5(JROF,JLEV)&
-     & +PDT*PKAP5(JROF,JLEV)*PTT5(JROF,JLEV)*PVVEL(JROF,JLEV)  
+  DO JROF=KST,KPROF
+    PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)-PDT*PSGRTL(JROF,JLEV)
+    PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)-PDT*PSGRTM(JROF,JLEV)
+    PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)&
+     & +PDT*PKAP(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)*PVVEL5(JROF,JLEV)&
+     & +PDT*PKAP5(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MT)*PVVEL5(JROF,JLEV)&
+     & +PDT*PKAP5(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)*PVVEL(JROF,JLEV)  
   ENDDO
 ENDDO
 
 ! * Rayleigh friction:
 IF(LRFRIC) THEN
   DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)-PDT*RKRF(JLEV)*PUT0(JROF,JLEV)
+    DO JROF=KST,KPROF
+      PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU) &
+       & -PDT*RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MU)
     ENDDO
   ENDDO
 ENDIF
 
-PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
- & -PDT*PSDVBC (KSTART:KPROF,NFLEVG)/PRES5(KSTART:KPROF,NFLEVG)&
- & +PDT*PSDVBC5(KSTART:KPROF,NFLEVG)*PRES0(KSTART:KPROF,NFLEVG)&
- & /(PRES5(KSTART:KPROF,NFLEVG)*PRES5(KSTART:KPROF,NFLEVG))  
+PGMVT1S(KST:KPROF,YT1%MSP)=PGMVT1S(KST:KPROF,YT1%MSP)&
+ & -PDT*PSDVBC (KST:KPROF,NFLEVG)/PRES5(KST:KPROF,NFLEVG)&
+ & +PDT*PSDVBC5(KST:KPROF,NFLEVG)*PRES0(KST:KPROF,NFLEVG)&
+ & /(PRES5(KST:KPROF,NFLEVG)*PRES5(KST:KPROF,NFLEVG))  
 
 !     ------------------------------------------------------------------
 

@@ -42,8 +42,7 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in ReadL2
  pos_start=         7087
  trying to read the binary Mie_MDS nr.             1
  pos_start=        17607
- Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
  Read_Meas_Map: N_Meas=            8
  Read_Meas_Map: N_Range_Bins=           24
  trying to read the binary Rayleigh_MDS nr.             1
@@ -67,8 +66,7 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in ReadL2
  pos_start=        12347
  trying to read the binary Mie_MDS nr.             2
  pos_start=        18201
- Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
  Read_Meas_Map: N_Meas=            8
  Read_Meas_Map: N_Range_Bins=           24
  trying to read the binary Rayleigh_MDS nr.             2

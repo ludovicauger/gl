@@ -5,11 +5,11 @@ MODULE INDEXFIND
 !     Find position of value in array. Like Fortran functions
 !     MINLOC and MAXLOC, INTLOC and REALOC assume lower bound
 !     index is 1.
-!
+
 !   Author
 !   ------
 !     Yannick Tremolet
-!
+
 !   Modifications
 !   -------------
 !     Original    23-Aug-04

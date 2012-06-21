@@ -1,14 +1,20 @@
 program TestDataSetDescriptor
-
+  !  #[ Description
+  !     a simple test program to test the datasetdescriptor module
+  !     created by: J. de Kloe, KNMI
+  !
+  !     Modifications: 
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
+  !  #] 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
                                GetByteSize_DSD_KVT
   USE ErrorHandler, only: no_error, program_abort
-  USE Numerics, only: i_
 
   implicit none
   TYPE(DSD_type), pointer :: test_DSD
-  integer(i_) :: error_flag, size
+  integer :: error_flag, size
 
   nullify(test_DSD)
 

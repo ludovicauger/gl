@@ -10,7 +10,7 @@ SUBROUTINE gpscalc_alpha2d(kobs,   & ! no.of observations
                          & palpha)    ! 2d bending angles. 
 
 !**** *gpscalc_alpha2d* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a GRAS-SAF routine.   
 
@@ -20,9 +20,9 @@ SUBROUTINE gpscalc_alpha2d(kobs,   & ! no.of observations
 
 !**   INTERFACE
 !     ---------
-!
+
 !     CALL gpscalc_alpha2d(....)    
-!
+
 !     WHERE kobs   =  number of observed bending angles 
 !           klev   =  number of vertical levels
 !           khoriz =  number of horizontal locations
@@ -33,8 +33,8 @@ SUBROUTINE gpscalc_alpha2d(kobs,   & ! no.of observations
 !           pnr    =  nr product 
 !           pa_path= impact parameter at end points of ray path
 !           paloha  = bending angle values 
-!
-!
+
+
 !     gpscalc_alpha2d is called from gpsro_op2d
 
 !**   METHOD
@@ -65,9 +65,9 @@ USE YOMCST   , ONLY : RPI
 
 IMPLICIT NONE
 
-!
+
 ! subroutine args. 
-!
+
 
 INTEGER(KIND=JPIM), INTENT(IN)  :: kobs           ! size of ob. vector
 INTEGER(KIND=JPIM), INTENT(IN)  :: klev           ! no. of refractivity levels
@@ -80,9 +80,9 @@ REAL(KIND=JPRB),    INTENT(IN)  :: pnr(klev,khoriz)       ! index * radius produ
 REAL(KIND=JPRB),    INTENT(OUT) :: pa_path(kobs,2)        
 REAL(KIND=JPRB),    INTENT(OUT) :: palpha(kobs) ! 2d bending angles 
        
-!
+
 ! local variables
-!
+
 
 INTEGER(KIND=JPIM) :: i,in,ibot,jbot,ikbot,iside,ik,ikp1
 INTEGER(KIND=JPIM) :: icen
@@ -105,9 +105,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA2D',0,ZHOOK_HANDLE)
 
-!
+
 ! the central profile icen
-!
+
 
 icen = khoriz/2 + 1
 
@@ -115,9 +115,9 @@ ztheta_tan = REAL(icen-1)*pdsep
 ztheta_min = -ztheta_tan
 ztheta_max =  ztheta_tan
 
-!
+
 ! cannot integrate through super refracting layer
-!
+
 
 jbot = 1
 
@@ -150,16 +150,16 @@ DO in = 1,khoriz
 
 ENDDO
 
-!
+
 ! set the outputs to missing
-!
+
 
 palpha(:)=RMDI
 pa_path(:,:)= RMDI
 
-!
+
 ! now calculate the bending angles
-!
+
 
 zRoot_halfPI = SQRT(0.5_JPRB*RPI)
 
@@ -177,7 +177,7 @@ DO in=1,kobs
 
    ENDDO
  
-!
+
 !  initialise bending angle value   
 !   
 
@@ -212,9 +212,9 @@ DO in=1,kobs
             ztlow = 0.0_JPRB
             ztup = SQRT(zkval*(znr_up-zavar))
 
-!
+
 ! calculate the horizontal gradient - for the impact parameter change
-!
+
    
             IF (iside == 1) THEN  ! LEO side 
     
@@ -234,9 +234,9 @@ DO in=1,kobs
      
          ELSE
 
-!
+
 ! not the first level
-!
+
 
             ik=INT((ztheta + ztheta_tan)/pdsep)+1
             ik = MIN(MAX(1,ik),khoriz-1)
@@ -271,9 +271,9 @@ DO in=1,kobs
             IF (znr_up > zavar) &    
              & ztup = SQRT(zkval*(znr_up-zavar))
   
-!
+
 ! calculate the horizontal gradient - for the impact parameter change
-!
+
 
             zdn_dtheta = 0.0_JPRB
    
@@ -284,9 +284,9 @@ DO in=1,kobs
          
          ENDIF
 
-!
+
 ! the bending over the element of path 
-!
+
 
          IF (i == klev-1) THEN 
  
@@ -305,15 +305,15 @@ DO in=1,kobs
          zdalpha = 1.0E-6_JPRB*zRoot_halfPI*SQRT(zavar*zkval)* &
           & zref_low*EXP(zkval*(znr_low-zavar))*zdiff_erf
 
-!
+
 ! total bending angle on current side
-!
+
 
          zalpha_half(iside) = zalpha_half(iside) + zdalpha
 
-!
+
 ! change in angle made with local radius vector
-!
+
 
          zthi_up  = ASIN(MIN(1.0_JPRB,zavar/znr_up))
          zdthi = zthi_up - zthi_low
@@ -322,21 +322,21 @@ DO in=1,kobs
  
          zthi_low = zthi_up
  
-!
+
 ! change in angular position in plane
-!
+
         
          zdtheta = zdalpha - zdthi  ! (dthi is always -ve, )
  
 ! 
 ! radius and sinthi value used for path-length calculation, ds = rad_over_sinthi*dtheta.
-!
+
                            
          zrad    = 0.5_JPRB*(pradius(i,ik)+pradius(i+1,ik))
          zsinthi = 0.5_JPRB*zavar*(1.0_JPRB/pnr(i,ik) + 1.0_JPRB/pnr(i+1,ik))
          zrad_over_sinthi = zrad/zsinthi
 
-!
+
 ! element of path
 ! 
          zds = zrad_over_sinthi*zdtheta

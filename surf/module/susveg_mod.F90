@@ -46,7 +46,6 @@ USE SRFROOTFR_MOD
 !     P.Viterbo                   24/10/2004  surf library
 !     P. Viterbo       ECMWF      09/06/2005  move in surf vob
 !     A. BELJAARS      ECMWF      03/12/05    roughness length tables for TOFD
-!     R. El Khatib 08-Feb-2007 protect a possible subscript error on RVROOTSA
 !     ------------------------------------------------------------------
 
 #endif
@@ -242,7 +241,7 @@ RVZ0M(2)=0.02_JPRB     ! Short Grass
 RVZ0M(3)=2.00_JPRB     ! Evergreen Needleleaf Trees
 RVZ0M(4)=2.00_JPRB     ! Deciduous Needleleaf Trees
 RVZ0M(5)=2.00_JPRB     ! Deciduous Broadleaf Trees
-RVZ0M(6)=4.00_JPRB     ! Evergreen Broadleaf Trees
+RVZ0M(6)=2.00_JPRB     ! Evergreen Broadleaf Trees
 RVZ0M(7)=0.10_JPRB     ! Tall Grass
 RVZ0M(8)=0.013_JPRB    ! Desert                    # Masson et al.
 RVZ0M(9)=0.05_JPRB     ! Tundra

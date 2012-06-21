@@ -17,6 +17,7 @@ type strucstatsoft
                                       !   5=time profile
                                       !   6=autocovariance
   character (len=1) :: odswrite       ! write ODS file? ('y' or 'n')
+  character (len=1) :: verifyrs       ! Also filter on verify radiosondfe list ('y' or 'n')
   real :: north,south,east,west       ! area limits
   real :: vmin,vmax             ! min (included) and max (excluded) vert coords
   integer :: flagsel                  ! flag filter selector code
@@ -29,16 +30,25 @@ type strucstatsoft
                                       !   7=is blacklisted
                                       !   8=is failed
                                       !   9=is not fg-rejected
+                                      !  10=is not rejected data
+                                      !  11=is passive and active
+                                      !  12=is good reo3 data
+  real :: qi1limits(2)          ! SATOB quality indicator 1 minimum and maximum limits in percentage (0-100%)
+  real :: qi3limits(2)          ! SATOB quality indicator 3 minimum and maximum limits in percentage (0-100%)
+  real :: pclear(2)             ! Clear pixels for GEOS radiances minimum and maximum limits in percentage (0-100%)
   integer :: nbtyp,nbpar,nbins,nbitm  ! number of types,params,instruments,
                                       ! items (999=any)
   integer :: nbchannels               ! number of channels included in statistics
+  integer :: nbstreams               ! number of datastreams (NESDIS, EARS, ..)
   integer :: nbbufrtyp                ! number of BUFR types
   integer, dimension(:), pointer :: typ       ! selected types
   integer, dimension(:), pointer :: bufrtyp   ! selected types as BUFR
   integer, dimension(:), pointer :: par       ! selected parameters
   integer, dimension(:), pointer :: bufrpar   ! selected parameters as BUFR
   integer, dimension(:), pointer :: instrum   ! selected instruments
+  integer, dimension(:), pointer :: streams   ! selected datastreams (optional)
   integer, dimension(:), pointer :: itm       ! selected items (index in rfbk)
+  integer, dimension(:), pointer :: itm2loc   ! selected location of similar overlay item
   logical, dimension(:), pointer :: channel   ! selected channels
   real, dimension(:,:,:,:,:), pointer :: stat     ! actual statistics
               ! the stat index meaning depends on the kind.
@@ -64,6 +74,8 @@ type strucstatsoft
                       ! default=0 (optional)
   real :: refval2  ! for second dimension (optional)
   real :: refval3  ! for third dimension (optional)
+  real :: lowerrange ! lower range for observed values to be considered for statistics
+  real :: upperrange ! upper range for observed values to be considered for statistics
   integer :: nbbin  ! number of bins (optional for histogram or rmsplot)
                     !   for histogram : default=40
                     !   for rmsplot : if specified, triggers stratification
@@ -75,11 +87,14 @@ type strucstatsoft
                         !this is an index in rfbk                  
   integer :: coorditem2 !for second dimension (optional)
   integer :: coorditem3 !for third dimension (optional)
+  integer :: areanumber   ! number associated with specific area name (to avoid string comparison)
   character (len=40) :: areatag      ! area name string if available
   logical :: ispeed    ! true if speed of vector is considered
+  logical :: idirec    ! true if speed of vector is considered
   logical :: isvect    ! true if vector departures are considered
   logical :: iswild    ! true if the statdef is a wildcard (i.e. instrum=888)
   logical :: irhum     ! true if relative humidity is considered
+  logical :: obsrange  ! true if only a statistics for range of observed values is to be considered
 end type strucstatsoft
 
 ! main softstat storage
@@ -122,10 +137,9 @@ integer, allocatable :: ipointer_set2(:)
 integer, allocatable :: mairsindex(:)   ! index to the available AIRS channels
 integer, allocatable :: mairschannel(:) ! channel number of the available AIRS channels
 real,    allocatable :: airsfreq(:)     ! Frequency of available AIRS channels
-integer, allocatable :: miasiindex(:)   ! index to the available IASI channels
-integer, allocatable :: miasichannel(:) ! channel number of the available IASI channels
-real,    allocatable :: iasifreq(:)     ! Frequency of available IASI channels
 logical lrsmaskfile                     ! .T. if radio_sonde mask is available and read in
+logical lverifysondefile                ! .T. if list of verify radiosondes is available
+integer, allocatable :: nverifysonde(:)  ! List of  verify radiosonde statids
 integer              :: irsmask(360,181) ! Mask (0/1)of the radiosondes locations
 end module statsoft
 

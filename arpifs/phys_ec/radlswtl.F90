@@ -1195,7 +1195,7 @@ IF (NINHOM == 1) THEN
 !-- scaling of NeuroNet cloud optical thickness (already done)
 
 !-- scaling of RRTM cloud optical thickness (no TL code available)
-!
+
 !  DO JRTM=1,16
 !    DO JK=1,KLEV
 !      DO JL=KIDIA,KFDIA

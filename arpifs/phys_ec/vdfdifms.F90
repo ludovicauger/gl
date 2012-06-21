@@ -13,7 +13,7 @@ SUBROUTINE VDFDIFMS (KIDIA, KFDIA, KLON, KLEV, KTOP,&
 !     DERIVED FROM VDIFF (CY34) BY
 !     A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
 !     MODIFIED A BELJAARS   E.C.M.W.F.    17-11-02 Turb. Orogr. Drag  
-!
+
 !     PURPOSE
 !     -------
 

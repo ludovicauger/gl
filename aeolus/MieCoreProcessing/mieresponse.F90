@@ -23,6 +23,8 @@ module MieResponse
   !                               loss problems with explicit type conversions
   !       08-Nov-2006 P. Poli     Added printouts when error_flag/=0
   !       14-Feb-2007 P. Poli     Remove tobs correction (now done in L1bP)
+  !       03-Dec-2007 P. Poli     Re-introduce tobs correction (not done in L1bP)
+  !       17-Jan-2008 J. de Kloe  changed all real constants to FAdoxy type
   !       
   !---------------------------------------------------
   !  #]
@@ -37,16 +39,17 @@ module MieResponse
   implicit none
 
   ! module parameters
-  real(FAdoxy), parameter :: alpha =  1.
-  real(FAdoxy), parameter :: beta =  0.5
-  real(FAdoxy), parameter :: gamma =  2.
+  real(FAdoxy),    parameter :: alpha =  1._FAdoxy
+  real(FAdoxy),    parameter :: beta =  0.5_FAdoxy
+  real(FAdoxy),    parameter :: gamma =  2._FAdoxy
   integer(IntAuc), parameter :: numACCDCols = 20
   integer(IntAuc), parameter :: numUsefulACCDCols = 16
-  real(FAdoxy), parameter :: ZeroEpsilon = 0.0000000000001
+  integer(IntAuc), parameter :: spectrometer_index_offset = 2
+  real(FAdoxy),    parameter :: ZeroEpsilon = 0.0000000000001_FAdoxy
 
   ! module variables
   real(FAdoxy), save, dimension(1:numACCDCols) :: accdLocal
-  real(FAdoxy), save                           :: miny = 0.0
+  real(FAdoxy), save                           :: miny = 0.0_FAdoxy
   real(FAdoxy), save                           :: maxy
   integer(IntAuc), save, dimension(1)          :: maxj
   real(FAdoxy), save, dimension(1)             :: com
@@ -60,27 +63,29 @@ contains
                                 FWHMLoThresh, PeakHeightUpThresh, &
                                 PeakHeightLoThresh, PeakLocThresh, &
                                 NonLinOptThresh, MaxItNonLinOpt, &
-                                NumSpecSubSamp, accd, PeakLoc, FWHM, &
+                                NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
                                 Offset, OffsetSub, &
                                 PeakHeight, ValFlag, ResErr, &
                                 isMeas, NumIt, error_flag)
     !  #[
+
     ! A routine to process a single accd line in 8 steps as described
     ! in AE.TN.DLR.ACS-L1B.100306. 
     
     ! interface
-    integer, intent(in) :: ChoosenVerbosity                              ! input
-    real(FAdoxy), intent(in) :: StartFWHM,ResErrThresh,FWHMUpThresh      ! input
-    real(FAdoxy), intent(in) :: FWHMLoThresh, PeakHeightUpThresh         ! input
-    real(FAdoxy), intent(in) :: PeakHeightLoThresh,PeakLocThresh         ! input
-    real(FAdoxy), intent(in) :: NonLinOptThresh                          ! input
+    integer,        intent(in) :: ChoosenVerbosity                       ! input
+    real(FAdoxy),   intent(in) :: StartFWHM,ResErrThresh,FWHMUpThresh    ! input
+    real(FAdoxy),   intent(in) :: FWHMLoThresh, PeakHeightUpThresh       ! input
+    real(FAdoxy),   intent(in) :: PeakHeightLoThresh,PeakLocThresh       ! input
+    real(FAdoxy),   intent(in) :: NonLinOptThresh                        ! input
     integer(IntAs), intent(in) :: MaxItLorFit                            ! input
     integer(IntAs), intent(in) :: MaxItNonLinOpt,NumSpecSubSamp          ! input
+    real(FAdoxy), intent(in), dimension(1:numUsefulACCDCols) :: tobs     ! input
     real(FAdoxy), intent(in), dimension(1:numACCDCols) :: accd           ! input
-    logical, intent(in) :: isMeas                                        ! input
-    real(FAdoxy), intent(out):: PeakLoc,FWHM,Offset,OffsetSub, &
-                                PeakHeight,ResErr    ! output
-    logical, intent(out)  :: ValFlag                                     ! output
+    logical,        intent(in) :: isMeas                                 ! input
+    real(FAdoxy),   intent(out) :: PeakLoc,FWHM,Offset,OffsetSub, &
+                                   PeakHeight,ResErr                     ! output
+    logical,        intent(out) :: ValFlag                               ! output
     integer(IntAs), intent(out) :: NumIt                                 ! output
     integer(IntAs), intent(out) :: error_flag                            ! output
 
@@ -95,13 +100,13 @@ contains
        print *, "ENDREALACC"
     END IF    
     IF ( isNearZero(SUM(accd)) .OR. &
+         isNearZero(SUM(tobs)) .OR. &
          (NumSpecSubSamp .LE. 0)) THEN
-       print *,"ERROR:mieresponse: sum(accd) is near zero or NumSpecSubSamp<0"
+       print *,"ERROR:mieresponse: sum(accd) or sum(tobs) is near zero or NumSpecSubSamp<0"
        error_flag = error_programming
        return
     END IF
     
-
     ValFlag = .false.
 
     ! step 1
@@ -114,7 +119,18 @@ contains
        print *, "ENDREALACC"
     END IF        
 
-    ! step 2 : tobs correction. Removed as this is now done in L1bP
+    ! step 2 : tobs correction
+    IF (isMeas) THEN
+       call ObscurationCorrection(tobs)
+
+       ! Check step 2
+       IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+          print *, "step 2"
+          print *, "REALACC(12)"
+          print *, "accdLocal           = ", accdLocal
+          print *, "ENDREALACC"
+       END IF
+    END IF
 
     ! step 3
     call CorrectBackground()
@@ -123,7 +139,7 @@ contains
        print *, "step 3"
        print *, "REALACC(12)"
        print *, "accdLocal           = ", accdLocal
-       print *, "MINY    = ", miny
+       print *, "MINY                = ", miny
        print *, "ENDREALACC"
     END IF 
 
@@ -142,9 +158,9 @@ contains
        print *, "step 4"
        print *, "REALACC(12)"
        print *, "accdLocal           = ", accdLocal
-       print *, "MAXY    = ", maxy
-       print *, "MAXJ    = ", maxj
-       print *, "ENDREALACC"        
+       print *, "MAXY                = ", maxy
+       print *, "MAXJ                = ", maxj
+       print *, "ENDREALACC"
     END IF 
 
     ! step 5
@@ -154,7 +170,7 @@ contains
        print *, "step 5"
        print *, "REALACC(12)"
        print *, "accdLocal           = ", accdLocal
-       print *, "COM    = ", com
+       print *, "COM                 = ", com
        print *, "ENDREALACC"
     END IF 
 
@@ -170,7 +186,7 @@ contains
     ! But as the L2B team needs this algorithm, we add 3.0 add correct for -1.0
     ! outside.
 
-    PeakLoc = SUM(com) + 3.0
+    PeakLoc = SUM(com) + 3.0_FAdoxy
 
 
     ! step 7
@@ -179,7 +195,7 @@ contains
          (peakHeightLocal .LT. PeakHeightUpThresh)     .AND. &
          (FWHMLoThresh .LT. FWHM)                      .AND. & 
          (FWHM .LT. FWHMUpThresh)                      .AND. &
-         (PeakDiff .LT. PeakLocThresh) )                  THEN
+         (PeakDiff .LT. PeakLocThresh)                        ) THEN
 
        ValFlag = .true.
     END IF
@@ -194,11 +210,12 @@ contains
     END IF 
 
     ! step 8
-    Offset = offsetLocal + miny
+    Offset     = offsetLocal + miny
     PeakHeight = peakHeightLocal * maxy
     error_flag = no_error
 
   end subroutine ComputeMieResponse
+
     !  #] 
 
   function isNearZero(value) result(isZero)
@@ -212,10 +229,11 @@ contains
 
     isZero = .false.
 
-    IF ((value .EQ. 0.0) .OR. &
+    IF ((value .EQ. 0.0_FAdoxy) .OR. &
         (ABS(value) .LT. ZeroEpsilon)) THEN
       isZero = .true.
     END IF
+
   end function isNearZero
     !  #] 
 
@@ -228,32 +246,32 @@ contains
     real(FAdoxy), intent(in), dimension(1:numACCDCols) :: accd      ! input
     real(FAdoxy), intent(out)                          :: offsetSub ! output
 
-!    ! local variables
-!    real(FAdoxy) :: offsetSub
+    ! no local variables
 
     ! Calculate offset using pixels 19, 20 
-    offsetSub = (accd(19) + accd(20)) / 2.0
+    offsetSub = (accd(19) + accd(20)) / 2.0_FAdoxy
 
     ! Subtract offset and fill local accd
     accdLocal = accd - offsetSub
-   
+    ! Note that accdLocal is a global module parameter
+
   end subroutine OffsetSubtraction
     !  #]
 
-! Poli: commented out routine to do tobs correction, as this is now done in L1bP
-!  subroutine ObscurationCorrection(tobs)
-!    !  #[
-!    ! A routine to correct the tripod obscuration as described 
-!    ! in DPM, ADM-MA-52-1800.
-!    
-!    ! interface 
-!    real(FAdoxy), intent(in), dimension(1:numUsefulACCDCols) :: tobs      ! input 
-!
-!    ! Correct obscuration
-!    accdLocal(3:18) = accdLocal(3:18) / tobs
-! 
-!  end subroutine ObscurationCorrection 
-!    !  #]
+  subroutine ObscurationCorrection(tobs)
+    !  #[
+    ! A routine to correct the tripod obscuration as described 
+    ! in DPM, ADM-MA-52-1800.
+    
+    ! interface 
+    real(FAdoxy), intent(in), dimension(1:numUsefulACCDCols) :: tobs      ! input 
+
+    ! Correct obscuration
+    accdLocal(3:18) = accdLocal(3:18)/tobs
+    ! Note that accdLocal is a global module parameter
+ 
+  end subroutine ObscurationCorrection 
+    !  #]
 
   subroutine CorrectBackground()
     !  #[
@@ -266,6 +284,7 @@ contains
 
     ! Correct background
     accdLocal(3:18) = accdLocal(3:18) - miny    
+    ! Note that accdLocal is a global module parameter
  
   end subroutine CorrectBackground
     !  #]
@@ -277,6 +296,9 @@ contains
 
     ! interface 
     integer(IntAs), intent(out) :: error_flag                            ! output
+
+    ! init
+    error_flag = no_error
 
     ! Find maximum
     maxy = MAXVAL(accdLocal(3:18))
@@ -290,6 +312,7 @@ contains
 
     ! Correct background
     accdLocal(3:18) = accdLocal(3:18) / maxy    
+    ! Note that accdLocal is a global module parameter
  
   end subroutine DivideByLargest
     !  #]
@@ -303,10 +326,12 @@ contains
     ! maxj is at position 3 or 18
     accdLocal(2)  = accdLocal(18)
     accdLocal(19) = accdLocal(3)
+    ! Note that accdLocal is a global module parameter
 
     ! Calculate weighted mean
-    com =  ( (maxj-1) * accdLocal(maxj-1) + maxj * accdLocal(maxj) + &
-           (maxj+1) * accdLocal(maxj+1) ) /  &
+    com =  ( (maxj-1) * accdLocal(maxj-1) + &
+              maxj    * accdLocal(maxj)   + &
+             (maxj+1) * accdLocal(maxj+1)    ) /  &
          (accdLocal(maxj-1) + accdLocal(maxj) + accdLocal(maxj+1) )
  
   end subroutine FindStartPeakLoc
@@ -320,36 +345,37 @@ contains
 
     
     ! interface
-    real(FAdoxy)    :: x_i, peakHeight, FWHM, offset, y_j  ! input
-    integer(IntAs) :: NumSpecSubSamp                      ! input
-    integer(IntAuc) :: j, k                                ! input 
-    integer, intent(in) :: ChoosenVerbosity             ! input  
-    real(FAdoxy)    :: f_j                                 ! result  
+    real(FAdoxy),    intent(in) :: x_i, peakHeight, FWHM, offset, y_j ! input
+    integer(IntAs),  intent(in) :: NumSpecSubSamp                     ! input
+    integer(IntAuc), intent(in) :: j                                  ! input 
+    integer,         intent(in) :: ChoosenVerbosity                   ! input  
+    real(FAdoxy)                :: f_j                                ! result  
 
     ! local variables 
+    integer(IntAuc)                           :: k
     real(FAdoxy)                              :: numerator, denominator, denominator_base
     real(FAdoxy), dimension(1:NumSpecSubSamp) :: subsamples  
     real(FAdoxy)                              :: k_real, NumSpecSubSamp_real
 
     ! for every subsample do
     NumSpecSubSamp_real = NumSpecSubSamp
-    numerator = peakHeight * FWHM * FWHM
-    denominator_base = x_i  - j + 0.5 + 1.0/(2.0 * NumSpecSubSamp)
+    numerator           = peakHeight * FWHM * FWHM
+    denominator_base    = x_i  - j + 0.5_FAdoxy + &
+                          1.0_FAdoxy/(2.0_FAdoxy * NumSpecSubSamp)
 
     DO k = 1,NumSpecSubSamp 
        ! calculate fraction        
        k_real = k
-       denominator =  denominator_base - (k_real/NumSpecSubSamp_real) 
+       denominator   =  denominator_base - (k_real/NumSpecSubSamp_real) 
 
-       subsamples(k) = numerator / (4.0 * denominator * denominator + FWHM * FWHM)  
+       subsamples(k) = numerator / &
+                       (4.0_FAdoxy * denominator * denominator + FWHM * FWHM)  
 
- 
        ! add & subtract
        subsamples(k) = subsamples(k) + offset - y_j 
-     
     END DO
 
-    f_j =  (1.0 / NumSpecSubSamp) *  SUM(subsamples)
+    f_j =  (1.0_FAdoxy / NumSpecSubSamp) *  SUM(subsamples)
      
   end function SubSamplesf_j 
     !  #] 
@@ -360,22 +386,21 @@ contains
     ! in AE.TN.DLR.ACS-L1B.100306.
     
     ! interface
-    real(FAdoxy), intent(in)    :: x_i, StartFWHM             ! input 
+    real(FAdoxy),   intent(in) :: x_i, StartFWHM             ! input 
     integer(IntAs), intent(in) :: NumSpecSubSamp             ! input 
-    integer, intent(in)      :: ChoosenVerbosity           ! input  
-    real(FAdoxy)                :: residual                   ! result 
+    integer,        intent(in) :: ChoosenVerbosity           ! input  
+    real(FAdoxy)               :: residual                   ! result 
 
     ! local variables
     real(FAdoxy)                              :: x_i_local
     real(FAdoxy), dimension(1:numACCDCols)    :: squares
-!    real(FAdoxy), dimension(1:NumSpecSubSamp) :: subsamples ! never used
     integer(IntAuc)                           :: j
-       ! To be able to compare results with the C++ version, in which arrays
-      ! start with index 0, the com is shifted to the left
-      ! by three pixels before TargetFunc is called. But this Fortran routine
-      ! calculates starting from position 3, so now let's shift it back 
-      ! by three pixels
-    x_i_local = x_i + 3.0
+    ! To be able to compare results with the C++ version, in which arrays
+    ! start with index 0, the com is shifted to the left
+    ! by three pixels before TargetFunc is called. But this Fortran routine
+    ! calculates starting from position 3, so now let's shift it back 
+    ! by three pixels
+    x_i_local = x_i + 3.0_FAdoxy
 
     !loop over array position j in accdLocal
     DO j = 3,18
@@ -398,12 +423,12 @@ contains
     ! of AE.TN.DLR.ACS-L1B.100306.
     
     ! interface
-    real(FAdoxy)           :: ResErrThresh,StartFWHM, NonLinOptThresh         ! input 
-    integer(IntAs)        :: MaxItNonLinOpt, NumSpecSubSamp             ! input  
-    integer(IntAs)        :: MaxItLorFit                                ! input 
-    integer, intent(in) :: ChoosenVerbosity                           ! input
-    real(FAdoxy), intent(out):: FWHM,ResErr                              ! output
-    integer(IntAs), intent(out) :: NumIt                                ! output
+    real(FAdoxy),   intent(in)  :: ResErrThresh,StartFWHM, NonLinOptThresh ! input 
+    integer(IntAs), intent(in)  :: MaxItNonLinOpt, NumSpecSubSamp          ! input  
+    integer(IntAs), intent(in)  :: MaxItLorFit                             ! input 
+    integer,        intent(in)  :: ChoosenVerbosity                        ! input
+    real(FAdoxy),   intent(out) :: FWHM,ResErr                             ! output
+    integer(IntAs), intent(out) :: NumIt                                   ! output
 
     ! local variables
     real(FAdoxy), dimension(1:numACCDCols)    :: fieldf_j, fieldf_jsquare, f_jy_j
@@ -416,15 +441,15 @@ contains
     real(FAdoxy)                              :: tmpResError, tmpFWHM, tmpcom                    
 
  
-    dummy1 = 1.0
-    dummy0 = 0.0
+    dummy1 = 1.0_FAdoxy
+    dummy0 = 0.0_FAdoxy
     DO j = 3,18
       fieldf_j(j)  = SubSamplesf_j(SUM(com), dummy1, StartFWHM, dummy0, dummy0, &
                                    NumSpecSubSamp, j, ChoosenVerbosity)
     END DO
 
     ! Loop over alternating linear/non-linear approach
-    tmpResError = 1.0
+    tmpResError = 1.0_FAdoxy
     NumIt = 0_IntAs
     tmpFWHM = StartFWHM
 
@@ -432,14 +457,14 @@ contains
     ! To be able to compare reults with the C++ version, in which arrays
     ! start with index 0, the com is shifted to the left
     ! by three pixels.
-    com = com - 3.0
+    com = com - 3.0_FAdoxy
 
     DO WHILE ((tmpResError .GT. ResErrThresh) .AND. &
               (NumIt .LE. MaxItLorFit))
 
       ! calculate f_j for every pixel; f_j is coded to
       ! work on original com position, so (locally) add 3.0  
-      tmpcom = SUM(com)  + 3.0
+      tmpcom = SUM(com)  + 3.0_FAdoxy
       DO j = 3,18
       fieldf_j(j)  = SubSamplesf_j(tmpcom, dummy1, tmpFWHM, dummy0, dummy0, &
                                    NumSpecSubSamp, j, ChoosenVerbosity)
@@ -454,10 +479,10 @@ contains
 
     
       ! solve linear equation
-      peakHeightLocal = (16.0 * sumy_jf_j - sumf_j * sumy_j) / &
-                        (16.0 * sumf_jsquare - sumf_j *  sumf_j)
+      peakHeightLocal = (16.0_FAdoxy * sumy_jf_j - sumf_j * sumy_j) / &
+                        (16.0_FAdoxy * sumf_jsquare - sumf_j *  sumf_j)
     
-      offsetLocal = (sumy_j / 16.0) - (sumf_j / 16.0)*peakHeightLocal 
+      offsetLocal = (sumy_j / 16.0_FAdoxy) - (sumf_j / 16.0_FAdoxy)*peakHeightLocal 
       IF (ChoosenVerbosity .ge. VerbosityReport) THEN
          print *, "Solution linear equation "
          print *, "REALACC(12)"
@@ -470,10 +495,10 @@ contains
 
       vertices(1,1) = SUM(com)
       vertices(1,2) = tmpFWHM
-      vertices(2,1) = 1.1 * SUM(com)
+      vertices(2,1) = 1.1_FAdoxy * SUM(com)
       vertices(2,2) = tmpFWHM
       vertices(3,1) = SUM(com)
-      vertices(3,2) = 1.1 * tmpFWHM
+      vertices(3,2) = 1.1_FAdoxy * tmpFWHM
 
       funcvalues(1) = TargetFunc(vertices(1,1), vertices(1,2), NumSpecSubSamp, ChoosenVerbosity)
       funcvalues(2) = TargetFunc(vertices(2,1), vertices(2,2), NumSpecSubSamp, ChoosenVerbosity)
@@ -518,11 +543,11 @@ contains
     ! Nelder/Mead algorithm
     
     ! interface 
-    integer(IntAs), intent(in)                       :: MaxItNonLinOpt, NumSpecSubSamp  ! input 
-    real(FAdoxy), intent(in)                          :: NonLinOptThresh                 ! input  
-    integer, intent(in)                            :: ChoosenVerbosity                ! input 
-    real(FAdoxy), dimension(1:3,1:2), intent(inout)   :: vertices                        ! inout
-    real(FAdoxy), dimension(1:3), intent(inout)       :: funcvalues                      ! inout
+    integer(IntAs), intent(in) :: MaxItNonLinOpt, NumSpecSubSamp  ! input 
+    real(FAdoxy),   intent(in) :: NonLinOptThresh                 ! input  
+    integer,        intent(in) :: ChoosenVerbosity                ! input 
+    real(FAdoxy), dimension(1:3,1:2), intent(inout) :: vertices   ! input/output
+    real(FAdoxy), dimension(1:3),     intent(inout) :: funcvalues ! input/output
 
     ! local variables 
     integer(IntAuc)               :: good, worse, worst, conv, it 
@@ -607,8 +632,8 @@ contains
     ! worse is the remaining position
     
     ! interface
-    real(FAdoxy), dimension(1:3), intent(in)    :: funcvalues           ! input
-    integer(IntAuc), intent(out)                :: good, worse, worst   ! output
+    real(FAdoxy), dimension(1:3), intent(in)  :: funcvalues           ! input
+    integer(IntAuc),              intent(out) :: good, worse, worst   ! output
    
     good  = SUM(INT(MINLOC(funcvalues),IntAuc))
     worst = SUM(INT(MAXLOC(funcvalues),IntAuc))
@@ -628,16 +653,16 @@ contains
     ! Check convergence of simplex
     
     ! interface
-    real(FAdoxy), dimension(1:3), intent(in)              :: funcvalues       ! input 
-    integer(IntAuc), intent(in)                           :: good, worst      ! input 
-    real(FAdoxy), intent(in)                              :: NonLinOptThresh  ! input    
-    integer(IntAuc)                                       :: conv             ! result 
+    real(FAdoxy), dimension(1:3), intent(in) :: funcvalues       ! input 
+    integer(IntAuc),              intent(in) :: good, worst      ! input 
+    real(FAdoxy),                 intent(in) :: NonLinOptThresh  ! input    
+    integer(IntAuc)                          :: conv             ! result 
 
     ! local variables
-    real(FAdoxy)                                          :: optimized
+    real(FAdoxy)                             :: optimized
 
-    optimized = 2.0 * ABS(funcvalues(worst) - funcvalues(good))/ &
-                      (ABS(funcvalues(worst)) + ABS(funcvalues(good)))
+    optimized = 2.0_FAdoxy * ABS(funcvalues(worst)  -     funcvalues(good))/ &
+                            (ABS(funcvalues(worst)) + ABS(funcvalues(good)))
     IF (optimized .LT. NonLinOptThresh) THEN
        conv = 1
     ELSE
@@ -653,11 +678,11 @@ contains
     ! better vertices.
     
     ! interface
-    real(FAdoxy), dimension(1:3,1:2), intent(in)  :: vertices                   ! input
-    integer(IntAuc), intent(in)                   :: good, worse, worst         ! input
-    real(FAdoxy), dimension(1:2), intent(out)     :: reflected                  ! output
+    real(FAdoxy), dimension(1:3,1:2), intent(in)  :: vertices           ! input
+    integer(IntAuc),                  intent(in)  :: good, worse, worst ! input
+    real(FAdoxy), dimension(1:2),     intent(out) :: reflected          ! output
 
-    reflected =  (vertices(worse,:) + vertices(good,:)) / 2.0
+    reflected =  (vertices(worse,:) + vertices(good,:)) / 2.0_FAdoxy
     reflected =  reflected + ( reflected - vertices(worst,:))
     
   end subroutine reflectVertice
@@ -669,12 +694,12 @@ contains
     ! better vertices.
     
     ! interface
-    real(FAdoxy), dimension(1:3,1:2), intent(in)    :: vertices      ! input
-    integer(IntAuc), intent(in)                     :: good, worse, worst         ! input
-    real(FAdoxy), dimension(1:2), intent(out)       :: extended      ! output
+    real(FAdoxy), dimension(1:3,1:2), intent(in)  :: vertices           ! input
+    integer(IntAuc),                  intent(in)  :: good, worse, worst ! input
+    real(FAdoxy), dimension(1:2),     intent(out) :: extended           ! output
  
-    extended = (vertices(worse,:) + vertices(good,:)) / 2.0 
-    extended = extended + 2.0 * ( vertices(worst,:) - extended)
+    extended = (vertices(worse,:) + vertices(good,:)) / 2.0_FAdoxy
+    extended = extended + 2.0_FAdoxy * ( vertices(worst,:) - extended)
     
   end subroutine extendVertice
     !  #] 
@@ -685,16 +710,15 @@ contains
     ! better vertices.
     
     ! interface
-    real(FAdoxy), dimension(1:3,1:2), intent(in)    :: vertices      ! input
-    integer(IntAuc), intent(in)                     :: good, worse, worst         ! input
-    real(FAdoxy), dimension(1:2), intent(out)       :: contracted    ! output
+    real(FAdoxy), dimension(1:3,1:2), intent(in)  :: vertices           ! input
+    integer(IntAuc),                  intent(in)  :: good, worse, worst ! input
+    real(FAdoxy), dimension(1:2),     intent(out) :: contracted         ! output
    
-    contracted = (vertices(worse,:) + vertices(good,:)) / 2.0 
-    contracted = contracted + 0.5 * (vertices(worst,:) - contracted)
+    contracted = (vertices(worse,:) + vertices(good,:)) / 2.0_FAdoxy
+    contracted = contracted + 0.5_FAdoxy * (vertices(worst,:) - contracted)
     
   end subroutine contractVertice
     !  #] 
-    
   !-----------------------------------
 end module MieResponse
 

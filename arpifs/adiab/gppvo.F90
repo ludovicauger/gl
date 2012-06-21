@@ -1,17 +1,16 @@
 !OCL  NOEVAL
-SUBROUTINE GPPVO(LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
- & PRESF,PRDELP,PKAP,PRCORI,PRCORIC,&
- & PVCRSSAF,PVCASRSF,&
+SUBROUTINE GPPVO(KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
+ & PRESF,PRDELP,PKAP,PRCORI,&
  & PVOR,PU,PV,PT,PTM,PTL,PSP,PSPM,PSPL,PVO,PTETA,&
- & CDLOCK)  
+ & LDVERCOR,LDRWSDLW,LDRWSDLR,PRCORIC,PVCRSSAF,PVCASRSF)  
 
 !**** *GPPVO* - COMPUTES POTENTIAL VORTICITY AND POTENTIAL TEMPERATURE.
 
 !     PURPOSE.
 !     --------
 
-!      Computes potential temperature and potential vorticity on model layers
-!      (full levels).
+!      Computes potential temperature and potential vorticity at model
+!      full levels.
 !      Computes the horizontal derivatives of the potential temperature,
 !      and the absolute vorticity as intermediate variables.
 
@@ -25,11 +24,11 @@ SUBROUTINE GPPVO(LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 !      - "R" is the air constant (including moisture effects)
 !      - "cp" is the constant pressure calorific capacity for moist air.
 
-!      Discretisation on layer "l" of "pteta" follows:
+!      Discretisation at full level "l" of "pteta" follows:
 
 !       pteta[l] = T[l] ( prehyd[l] / 100000Pa )**( R[l] / cp[l] )
 
-!      Discretisation on layer "l" of "rssavnabla pteta" follows
+!      Discretisation at full level "l" of "rssavnabla pteta" follows
 !      (horizontal derivatives of (R/cp) are assumed to be negligible):
 
 !       (rssavnabla pteta)[l] = pteta[l] * 
@@ -48,7 +47,7 @@ SUBROUTINE GPPVO(LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 !       zeta_abs = zeta + f
 !      where "zeta" is the (geographic) relative vorticity and "f" is the
 !      Coriolis parameter.
-!      When relaxing the thin layer hypothetis this routine actually
+!      When relaxing the thin layer hypothesis this routine actually
 !      enters the semi-reduced relative vorticity
 !       (rs/a) zeta = M**2 zeta'
 !      and the code computes the geographic quantity "zeta_abs" on layers,
@@ -75,11 +74,12 @@ SUBROUTINE GPPVO(LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 !      and the "2 Omega cos(theta)" term disappears.
 
 !      "PV" is discretised on layers.
-!      Vertical derivatives ( d X / d prehyd ) are discretised on layer "l" 
+!      Vertical derivatives ( d X / d prehyd ) are discretised at full level "l"
 !      as follows (X = (rs/a)U; (rs/a)V or "pteta"):
 !       ( d X / d prehyd )[l] = 0.5 (X[l+1]-X[l-1])/(Delta prehyd)[l]
 !       ( d X / d prehyd )[l=1] = (X[l=2]-X[l=1])/(Delta prehyd)[l=1]
 !       ( d X / d prehyd )[l=L] = (X[l=L]-X[l=L-1])/(Delta prehyd)[l=L]
+!      This discretisation is always done in finite differences.
 !      For X = (rs/a)U and (rs/a)V the choice which has been done is to
 !      directly discretise vertically them, and not to compute separately
 !      vertical derivatives for "U", "V" and "rs", using the relation
@@ -97,28 +97,24 @@ SUBROUTINE GPPVO(LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 !        * INPUT:
-!          LDVERCOR        : .T./.F.: thin layer hypothesis relaxed/applied
 !          KPROMA          : horizontal dimensioning
 !          KPROMVC         : hor. dimension for arrays used only if "lvercor=T".
 !          KSTART to KPROF : depth of work
 !          KFLEV           : number of levels
-!          PRESF           : hydrostatic pressure "prehyd" on full levels
-!          PRDELP          : 1/[Delta prehyd] on full levels
-!          PKAP            : "kappa=R/cp" on full levels
+!          PRESF           : hydrostatic pressure "prehyd" at full levels
+!          PRDELP          : 1/[Delta prehyd] at full levels
+!          PKAP            : "kappa=R/cp" at full levels
 !                            (previously computed by GPRCP)
 !          PRCORI          : Coriolis parameter "f=2 Omega sin(theta)"
-!          PRCORIC         : "2 Omega cos(theta)"
-!          PVCRSSAF        : "rs/a" on full levels
-!          PVCASRSF        : "a/rs" on full levels
 !          PVOR            : semi-reduced relative vorticity
-!                            "(rs/a) zeta = (M**2 zeta')" on full levels
-!          PU              : U-component of the horizontal wind, on full levels
-!          PV              : V-component of the horizontal wind, on full levels
-!          PT              : temperature on full levels
+!                            "(rs/a) zeta = (M**2 zeta')" at full levels
+!          PU              : U-component of the horizontal wind, at full levels
+!          PV              : V-component of the horizontal wind, at full levels
+!          PT              : temperature at full levels
 !          PTM             : merid grad of temperature "(rssavnabla T).vec(j)"
-!                            on full levels
+!                            at full levels
 !          PTL             : zonal grad of temperature "(rssavnabla T).vec(i)"
-!                            on full levels
+!                            at full levels
 !          PSP             : surface hydrostatic pressure "prehyds"
 !          PSPM            : meridian gradient of surface hydrostatic pressure
 !                            "(rssavnabla prehyds).vec(j)"
@@ -126,12 +122,16 @@ SUBROUTINE GPPVO(LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 !                            "(rssavnabla prehyds).vec(i)"
 
 !        * OUTPUT:
-!          PVO             : geographic potential vorticity "PV" on full levels
-!          PTETA           : potential temperature "pteta" on full levels
+!          PVO             : geographic potential vorticity "PV" at full levels
+!          PTETA           : potential temperature "pteta" at full levels
 
-!        * INPUT:
-!          CDLOCK          : contains the name of the current subroutine;
-!                            is used to check the number of dummy arguments.
+!        * OPTIONAL INPUT:
+!          LDVERCOR        : key for White and Bromley deep-layer eqns.
+!          LDRWSDLW        : key for Wood and Staniforth deep-layer eqns (w)
+!          LDRWSDLR        : key for Wood and Staniforth deep-layer eqns (metr)
+!          PRCORIC         : "2 Omega cos(theta)"
+!          PVCRSSAF        : "rs/a" at full levels (LVERCOR=T)
+!          PVCASRSF        : "a/rs" at full levels (LVERCOR=T)
 
 !        IMPLICIT ARGUMENTS :  CONSTANTS FROM YOMCST,YOMGEM.
 !        --------------------
@@ -155,12 +155,13 @@ SUBROUTINE GPPVO(LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 88-02-04
-!        Modified by K. YESSAD (METEO-FRANCE CNRM/GMAP) 03/03/92.
-!        Modification by K. YESSAD (AUGUST 2000):
-!         - relaxation of thin layer hypothesis.
-!         - correction of some false or ambiguous comments, add comments.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   ORIGINAL : 88-02-04
+!   Modified by K. YESSAD (METEO-FRANCE CNRM/GMAP) 03/03/92.
+!   Modification by K. YESSAD (AUGUST 2000):
+!    - relaxation of thin layer hypothesis.
+!    - correction of some false or ambiguous comments, add comments.
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -169,22 +170,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG       ,RATM
 USE YOMGEM   , ONLY : VBH
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-LOGICAL           ,INTENT(IN)    :: LDVERCOR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORIC(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAF(KPROMVC,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRSF(KPROMVC,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,KFLEV) 
@@ -196,30 +194,63 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVO(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTETA(KPROMA,KFLEV) 
-CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDVERCOR 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLW
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRCORIC(KPROMA) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PVCRSSAF(KPROMVC,KFLEV) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PVCASRSF(KPROMVC,KFLEV) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZTETAL(KPROMA,KFLEV),ZTETAM(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZPRESL(KPROMA,KFLEV),ZPRESM(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZUZ(KPROMA,KFLEV),ZVZ(KPROMA,KFLEV),ZTETAZ(KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
+LOGICAL :: LLVERCOR,LLRWSDLW,LLRWSDLR
 
 REAL(KIND=JPRB) :: ZGS2, ZGS2DP, ZGSDPB, ZGSDPT, ZKSPRES, ZUSPT, ZUSRATM, ZVBF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
 IF (LHOOK) CALL DR_HOOK('GPPVO',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'GPPVO') CALL ABOR1('GPPVO: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-!*       1.    COMPUTES PRESSURE W-E AND N-S DERIVATIVES.
+!*       1.    PRELIMINARY CALCULATIONS.
+!              -------------------------
+
+LLVERCOR=.FALSE.
+LLRWSDLW=.FALSE.
+LLRWSDLR=.FALSE.
+IF (PRESENT(LDVERCOR)) LLVERCOR=LDVERCOR
+IF (PRESENT(LDRWSDLW)) LLRWSDLW=LDRWSDLW
+IF (PRESENT(LDRWSDLR)) LLRWSDLR=LDRWSDLR
+
+IF ((LLVERCOR.OR.LDRWSDLW).AND.(.NOT.PRESENT(PRCORIC))) THEN
+  CALL ABOR1(' GPPVO 1a: Missing input optional PRCORIC')
+ENDIF
+IF (LLVERCOR.AND.(.NOT.PRESENT(PVCRSSAF))) THEN
+  CALL ABOR1(' GPPVO 1b: Missing input optional PVCRSSAF')
+ENDIF
+IF (LLVERCOR.AND.(.NOT.PRESENT(PVCASRSF))) THEN
+  CALL ABOR1(' GPPVO 1c: Missing input optional PVCASRSF')
+ENDIF
+IF (LLRWSDLR) THEN
+  ! ky: for the time being GPPVO is called only in POS, in a "thin layer"
+  !     piece of code.
+  CALL ABOR1(' GPPVO 1d: LRWSDLR code not yet provided')
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       2.    COMPUTES PRESSURE W-E AND N-S DERIVATIVES.
 !              ------------------------------------------
 
 DO JLEV=1,KFLEV
@@ -232,7 +263,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!*       2. COMPUTES POTENTIAL TEMPERATURE AND ITS W-E AND N-S DERIVATIVE.
+!*       3. COMPUTES POTENTIAL TEMPERATURE AND ITS W-E AND N-S DERIVATIVE.
 !           --------------------------------------------------------------
 
 ZUSRATM=1.0_JPRB/RATM
@@ -251,14 +282,14 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!*       3.    COMPUTES VERTICAL GRADIENTS.
+!*       4.    COMPUTES VERTICAL GRADIENTS.
 !              ----------------------------
 
 !     --- LEVELS 2 TO KFLEV-1 ----
 
 ZGS2 = RG*0.5_JPRB
 
-IF (LDVERCOR) THEN
+IF (LLVERCOR) THEN
   DO JLEV=2,KFLEV-1
     DO JROF=KSTART,KPROF
       ZGS2DP=ZGS2*PRDELP(JROF,JLEV)
@@ -282,7 +313,7 @@ ENDIF
 
 !     --- LEVELS 1 AND KFLEV ----
 
-IF (LDVERCOR) THEN
+IF (LLVERCOR) THEN
   DO JROF=KSTART,KPROF
     ZGSDPT=RG*PRDELP(JROF,1)
     ZUZ(JROF,1)=(PVCRSSAF(JROF,2)*PU(JROF,2)&
@@ -312,10 +343,10 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.    COMPUTES POTENTIAL VORTICITY.
+!*       5.    COMPUTES POTENTIAL VORTICITY.
 !              -----------------------------
 
-IF (LDVERCOR) THEN
+IF (LLVERCOR) THEN
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
       PVO(JROF,JLEV)=&
@@ -323,8 +354,7 @@ IF (LDVERCOR) THEN
        & +PVCASRSF(JROF,JLEV)*PVCASRSF(JROF,JLEV)&
        & *ZVZ(JROF,JLEV)*ZTETAL(JROF,JLEV)&
        & -PVCASRSF(JROF,JLEV)*PVCASRSF(JROF,JLEV)&
-       & *ZUZ(JROF,JLEV)*ZTETAM(JROF,JLEV)&
-       & +PRCORIC(JROF)*PVCASRSF(JROF,JLEV)*ZTETAM(JROF,JLEV)  
+       & *ZUZ(JROF,JLEV)*ZTETAM(JROF,JLEV)
     ENDDO
   ENDDO
 ELSE
@@ -336,6 +366,25 @@ ELSE
        & -ZUZ(JROF,JLEV)*ZTETAM(JROF,JLEV)  
     ENDDO
   ENDDO
+ENDIF
+
+! * Add 'RCORIC' term when relevant:
+IF (LLVERCOR) THEN
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PVO(JROF,JLEV)=PVO(JROF,JLEV) &
+       & +PRCORIC(JROF)*PVCASRSF(JROF,JLEV)*ZTETAM(JROF,JLEV)
+    ENDDO
+  ENDDO
+ELSEIF (LLRWSDLW.AND.(.NOT.LLRWSDLR)) THEN
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PVO(JROF,JLEV)=PVO(JROF,JLEV)+PRCORIC(JROF)*ZTETAM(JROF,JLEV)
+    ENDDO
+  ENDDO
+ELSEIF (LLRWSDLW.AND.LLRWSDLR) THEN
+  ! Not yet coded.
+  ! PVO=PVO+PRCORIC*(a/r)*ZTETAM
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -11,13 +11,14 @@ MODULE Compiler_Features
   !    created:     04-04-2007
   !
   ! Modifications:
+  !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
   ! 
   !---------------------------------------------------
 
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_,i4_
+  USE Numerics, only: i4_
   !  #]
   !  #[ Variables and parameters
   IMPLICIT NONE
@@ -33,7 +34,7 @@ CONTAINS
   function iargc_aeolus() result(nargs)
     !  #[
     ! Points to the routine which returns the number of arguments
-    integer (i_) :: nargs
+    integer :: nargs
     !  #[ Interfaces
     ! specify explicit interface for the fortran extension iargc()
     interface

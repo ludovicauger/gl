@@ -80,19 +80,19 @@ subroutine onedvar_raintb ( kstart, kend, &
 !     6. Calculating AN-equivalent TB's, analyzed TCWV and error (by fit)
 
 !     ONEDVAR_RAINTB is called from EC_PHYS, ONEDVAR_RAINTB_HLP. It is called twice:
-!
+
 !     1. On the first trajectory of the 4D-var minimisation, when
 !        the 1D-Var retrieval is run.
-!
+
 !     2. On the final trajectory of the 4D-Var minimisation, when
 !        TBs are calculated from the analysis state. No retrieval is done.
 
 !     ifail = 0 => OK; Any bits set = passive obs or failure
 !     ifail = -1 reserved as an initialisation value to indicate coding errors
 
-!
+
 !     Modifications:
-!
+
 !     A. Geer     4-Apr-2006   Add 10m wind to control vector; check Tb analysis
 !                              departures; new bitwise failure codes (ifail)
 !     A. Geer    23-Oct-2006   Check M1QN3 minimisation, info to ODB   
@@ -103,6 +103,7 @@ subroutine onedvar_raintb ( kstart, kend, &
 !     C. O'Dell  15-Jan-2007   Finalize code changes for multiple sensors
 !     A. Geer    06-Mar-2007   More code changes for multiple sensors. Calculate 4D-analysed 
 !                              Tb and also use the 3D rain fields. Tidy code. 
+!     A. Geer    12-Nov-2007   Relax FG departure limits
 
 !**** MODULES
 use yomlun   , only: nulerr
@@ -115,13 +116,13 @@ use yomhook      , only: lhook,   dr_hook
 
 !* IFS
 use yomdim       , only: nflevg, nproma  
-use yomcst       , only: rg
+use yomcst       , only: rg, rpi
 
 !* 1D-VAR
 use paronedvar, only: n_max, nmax_channels, n_mode, rq_min
 use yomonedvar, only: lerain_anerr, lerain_lintest, ran_err, rcor_t, &
  &  rcor_q, rlimit_inc, rsig_uv10, rlimit_an_dep, rconvergence, repsg_max, &
- &  onedvar_id, stream1d_passive, lerain_adjtest, &
+ &  rlimit_err, onedvar_id, stream1d_passive, lerain_adjtest, &
  &  ifail_sensor, ifail_tcwv_increment, ifail_an_tb_depar, ifail_tb_increment, &
  &  ifail_cost_function, ifail_no_convergence, ifail_minim_failed, &
  &  ifail_no_iterations, ifail_clear, ifail_passive, lerain_clearsky, &
@@ -212,6 +213,7 @@ integer (kind=jpim) :: isat
 logical :: ll_essl, ll_depar, llxz_allocated, lly_allocated, llxy_allocated
 logical :: llcontinue_clearsky
 integer (kind=jpim) :: iminim_mode  
+real (kind=jprb), dimension (nproma,nmax_channels) :: ztb_fg_3d_clear
  
 !* 1D-VAR   
 real (kind=jprb), allocatable, dimension (:)   :: zwork                                     ! for Lapack subroutine
@@ -269,7 +271,7 @@ iproma     = nproma
 llxz_allocated = .FALSE.
 lly_allocated = .FALSE.
 llxy_allocated = .FALSE.
-i1d_z  = 7 * nflevg + 13  ! lots of other stuff, including skin temperature
+i1d_z  = 7 * nflevg + 14  ! lots of other stuff, including skin temperature
 
 ! Initialise 4D-Var and 1D-Var observation output. Used by hdepart.F90 and in 
 ! other places even when the 1D-Var retrieval failed: these must be 
@@ -283,6 +285,7 @@ ptb_an (kstart:kend,:) = RMDI
 ptb_er (kstart:kend,:) = RMDI     
 ptb_bi (kstart:kend,:) = RMDI     
 ptb_fg_3d (kstart:kend,:) = RMDI             
+ztb_fg_3d_clear (kstart:kend,:) = RMDI            
 
 ! Initialise 1D-Var specific output
 kit_dv (kstart:kend) = 0 
@@ -379,6 +382,8 @@ do i_prof = kstart, kend  ! loop over active profiles
    &      p_sfc(i_prof)    , &   ! in:  pressure @ sfc
    &      pt_sfc(i_prof)   , &   ! in:  skin temperature @ sfc
    &      pzen_obs(i_prof) , &   ! in:  zenith angle [degrees]   
+   &      zlat_obs_rad     , &   ! in:  observation longitude [radians]   
+   &      zlon_obs_rad     , &   ! in:  observation latitude [radians]   
    &      ptb_obs(i_prof,1:i1d_y), &   ! in: observed radiances 
    &      p_fg(i_prof,:)   , &   ! out: pressure profile FG
    &      zph_fg(i_prof,:) , &   ! out: half-pressure profile FG
@@ -393,6 +398,7 @@ do i_prof = kstart, kend  ! loop over active profiles
    &      ptb_bi(i_prof,1:i1d_y) , &   ! out: TB bias array
    &      ptb_fg(i_prof,1:i1d_y) , &   ! out: TB first-guess array
    &      ptb_fg_3d(i_prof,1:i1d_y), &   ! out: TB first-guess array
+   &      ztb_fg_3d_clear(i_prof,1:i1d_y), &   ! out: TB clear sky 3D
    &      kid_dv(i_prof))        ! out: onedvar failure code
 
   ! Skip profile if it failed sanity checks on T and q profile
@@ -547,6 +553,9 @@ do i_prof = kstart, kend  ! loop over active profiles
   else
     z1d_x_xt(7*nflevg+13) = onedvar_id(isat) % zenangle
   endif
+
+  ! Latitude, converted into degrees
+  z1d_x_xt (7*nflevg+14        ) = zlat_obs_rad * 180.0_JPRB / rpi
       
   !* set observations, inverse of observation error covariance matrix (diagonal)
   z1d_r     (:,:) = 0.0_JPRB
@@ -747,7 +756,7 @@ do i_prof = kstart, kend  ! loop over active profiles
     !* check Tb departures
     zdtb_norm = 0.0
     do jy = 1, i1d_y
-      if (onedvar_id(isat)%robs_err(jy) < 50.0_JPRB) zdtb_norm = zdtb_norm + &
+      if (onedvar_id(isat)%robs_err(jy) < rlimit_err) zdtb_norm = zdtb_norm + &
         & abs (z1d_y_an (jy) - z1d_y (jy)) / (3.0_JPRB * sqrt( z1d_r (jy,jy)))
     enddo
 

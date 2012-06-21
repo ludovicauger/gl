@@ -446,7 +446,7 @@ IF(NGRG > 0) THEN
   
   IF(ICON /= 0) THEN
     DO JL=1,NFLEVG
-      WRITE(NULOUT,'(1X,I3,2X,5(F22.13,x))')&
+      WRITE(NULOUT,'(1X,I3,2X,5(F24.13,x))')&
        & JL,SQRT(ZCONGRG(JL,1:JPGRG) /ICON)
     ENDDO
   ENDIF
@@ -506,7 +506,7 @@ IF(NGRG > 0) THEN
    & ,YGRG_NL(1:JPGRG)%cname
   IF(ISUR /= 0) THEN
     DO JL=1,NFLEVG
-      WRITE(NULOUT,'(1X,I3,2X,5(F22.13,x))')&
+      WRITE(NULOUT,'(1X,I3,2X,5(F24.13,x))')&
        & JL,SQRT(ZSURGRG(JL,1:JPGRG) /ISUR)
     ENDDO
   ENDIF
@@ -565,7 +565,7 @@ IF(NGRG >0) THEN
    & ,YGRG_NL(1:JPGRG)%cname
   IF(ITOV /= 0) THEN
     DO JL=1,NFLEVG
-      WRITE(NULOUT,'(1X,I3,2X,5(F22.13,x))')&
+      WRITE(NULOUT,'(1X,I3,2X,5(F24.13,x))')&
        & JL,SQRT(ZTOVGRG(JL,1:JPGRG) /ITOV)
     ENDDO
   ENDIF

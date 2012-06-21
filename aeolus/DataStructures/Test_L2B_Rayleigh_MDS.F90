@@ -1,4 +1,12 @@
 program TestL2B_Rayleigh_MDS
+  !  #[ Description
+  !     a simple test program to test the l2b_rayleigh_mds module
+  !     created by: J. de Kloe, KNMI 
+  !
+  !     Modifications: 
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
+  !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Rayleigh_MDS, only: L2B_Rayleigh_MDS_type, Init_L2B_Rayleigh_MDS, &
@@ -7,14 +15,13 @@ program TestL2B_Rayleigh_MDS
                               Get_ByteSize_Rayleigh_Profile, &
                               Get_ByteSize_L2B_Rayleigh_MDS
   USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAuc
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error  
 
   !  #]
   !  #[ variables
   implicit none
   TYPE(L2B_Rayleigh_MDS_type), pointer :: test_L2B_Rayleigh_MDS
-  integer(i_) :: error_flag
+  integer :: error_flag
 
   integer(IntAl) :: c_bytesize
   !  #]

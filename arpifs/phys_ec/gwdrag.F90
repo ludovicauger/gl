@@ -319,7 +319,7 @@ DO JK=1,KLEV
         PSOTEU(JL,JK)=0.0_JPRB
         PSOTEV(JL,JK)=0.0_JPRB
       ENDIF
-		
+
     ENDIF
   ENDDO
 ENDDO

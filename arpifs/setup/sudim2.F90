@@ -21,7 +21,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
  & NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,&
  & NFPPYX   ,NFPPYE   ,NRLEVX   ,NPROMNH  ,LVOR     ,&
  & LADER    ,LUVDER   ,LSPT     ,&
- & NPROMVC
+ & NPROMVC  ,NPROMDLW ,NPROMDLR ,NPROMDLR2,NPROMDLG
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,&
@@ -39,7 +39,7 @@ USE YOMGRB   , ONLY : NGRBQ, NGRBO3, NGRBCLWC, NGRBCIWC, NGRBCC, &
                     & NGRBGP2, NGRBGP3
 USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YL,YI,YA
-USE YOMDYNA  , ONLY : LNHX
+USE YOMDYNA  , ONLY : LNHX     ,LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG
 
 !**** *SUDIM2* - Setting up of the dimensioning of the model
 
@@ -244,6 +244,7 @@ USE YOMDYNA  , ONLY : LNHX
 !   20-Feb-2005 J. Vivoda     GWADV scheme for PC_FULL (d3,d4)
 !        M. Drusch     22-Jan-2007 introduce nconf 302
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -373,9 +374,30 @@ IF(LVERCOR) THEN
 ELSE
   NPROMVC=1
 ENDIF
+IF(LRWSDLW) THEN
+  NPROMDLW=NPROMA
+ELSE
+  NPROMDLW=1
+ENDIF
+IF(LRWSDLR) THEN
+  NPROMDLR=NPROMA
+ELSE
+  NPROMDLR=1
+ENDIF
+IF(LRWSDLR2) THEN
+  NPROMDLR2=NPROMA
+ELSE
+  NPROMDLR2=1
+ENDIF
+IF(LRWSDLG) THEN
+  NPROMDLG=NPROMA
+ELSE
+  NPROMDLG=1
+ENDIF
 NDLSM=NDLSUR-1
 !     RESTORE THE NAMELIST WILL "NPROMA=NPROMB"
 IF(LLAEQB)NPROMB=NPROMA
+
 WRITE(NULOUT,'('' COLLOCATION GRID DIMENSIONING '')')
 WRITE(UNIT=NULOUT,FMT='('' NDGLG ='',I6,'' NDGNH ='',I6,&
  & '' NDGSUR='',I6,'' NDGSAG ='',I6,'' NDGENG ='',I6,/,&
@@ -390,8 +412,11 @@ WRITE(UNIT=NULOUT,FMT='('' NDGLG ='',I6,'' NDGNH ='',I6,&
  & NDGLG ,NDGNH ,NDGSUR,NDGSAG,NDGENG,NDLON ,NDSUR1,NDLSUR,NDLSM,&
  & NDGUNG,NDGUXG,NDLUNG,NDLUXG,NPROMA,NPROMM,&
  & NPROMNH,NPROMB,NPROMC,NPROMVC  
+WRITE(UNIT=NULOUT,FMT='('' NPROMDLW ='',I6,'' NPROMDLR ='',I6,&
+ & '' NPROMDLR2 ='',I6,'' NPROMDLG ='',I6)')&
+ & NPROMDLW,NPROMDLR,NPROMDLR2,NPROMDLG
 
-!     check that Eulerian scheme is not being used on linear grid
+!*       2.3 check that Eulerian scheme is not being used on linear grid
 
 IF( .NOT.LELAM )THEN
   LLGRID=NSMAX > (NDLON+3)/3

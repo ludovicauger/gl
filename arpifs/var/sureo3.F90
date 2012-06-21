@@ -57,6 +57,7 @@ SUBROUTINE SUREO3
 !     A suite of parameters is set between "&reo3_thin_in" and "/",
 !     in the usual FORTRAN-90 namelist way. These parameters are:
 !     isensor            : The (BUFR) sensor ID of the data affected.
+!     ivarno             : The (ODB) varno ID of the data affected.
 !     zmind              : Size of first (small) thinning box (in degrees)
 !     zrind              : Size of second (bigger) thinning box (in degrees)
 
@@ -72,14 +73,17 @@ SUBROUTINE SUREO3
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE yom_reo3_bcor, ONLY : reo3_bc_info,o3bc_info,nbc_info,jpmax_nam_len, jpmax_npreds
+USE yom_reo3_bcor, ONLY : reo3_bc_info,o3bc_info,ch4bc_info,nbc_info, &
+&  nch4bc_info, jpmax_nam_len, jpmax_npreds
 USE yom_reo3_thin, ONLY : reo3_thin_info,o3thin_info,n_reo3_thin_info
 USE YOMTVRAD , ONLY : SATGRP_TABLE
 USE YOMCOCTP , ONLY : NSTRO3
 USE yomlun   , ONLY : nulout
 USE yomana   , ONLY : nandat
-USE YOMVAR   , ONLY : lreo3_bcor
+USE YOMVAR   , ONLY : lreo3_bcor, lch4_bcor
 USE YOMOBS   , ONLY : LREO3THIN_NO_SQ
+USE GRG_PHOTOLYSIS , ONLY : FINT
+USE YOM_YGFL, ONLY : NGRG
 USE YOMDB
 
 IMPLICIT NONE
@@ -87,12 +91,15 @@ IMPLICIT NONE
 ! Local parameters
 INTEGER(KIND=JPIM), PARAMETER  :: iutmp=77
 CHARACTER(LEN=9) :: clreo3_bcor='bcor_reo3',clreo3_thin='thin_reo3'
+CHARACTER(LEN=8) :: clch4_bcor='bcor_ch4'
 
 ! Local variables
 TYPE(reo3_bc_info), ALLOCATABLE, DIMENSION(:)   :: YL_TMP_O3BC_INFO ! Temporary 
 !                                                         storage for bcor info
 TYPE(reo3_thin_info), ALLOCATABLE, DIMENSION(:) :: YL_TMP_o3thin_INFO ! Temporary 
 !                                                         storage for thinning info
+TYPE(reo3_bc_info), ALLOCATABLE, DIMENSION(:)   :: YL_TMP_CH4BC_INFO ! Temporary 
+!                                                         storage for bcor info
 INTEGER(KIND=JPIM)           :: istat                   ! I/O status
 INTEGER(KIND=JPIM)           :: idate_start, idate_end  ! YYYYMMDD read in
 INTEGER(KIND=JPIM)           :: jcor, jthin             ! counter
@@ -100,6 +107,7 @@ CHARACTER(LEN=256)           :: cldum
 LOGICAL                      :: llfileok
 LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_reo3_info
 LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_o3thin_info
+LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_ch4_info
 
 ! Namelist variables
 INTEGER(KIND=JPIM)           :: isensor       ! SENSOR for which bcor is valid
@@ -112,15 +120,22 @@ REAL(KIND=JPRB), &
  & DIMENSION(jpmax_nam_len)  :: zpred_min     ! Min pred value to use  
 REAL(KIND=JPRB), &
  & DIMENSION(jpmax_nam_len)  :: zpred_max     ! Max pred value to use  
+INTEGER(KIND=JPIM)           :: ivarno        ! varno ID for which thinning is valid
 REAL(KIND=JPRB)              :: zmind         ! size of first thinning box in degrees    
 REAL(KIND=JPRB)              :: zfind         ! size of 2nd thinning box in degrees    
 REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 !                                                for bcor
 
+!GRG photolysis info file
+CHARACTER(LEN=10) :: clgrg_fint='grg_fintwb'
+
 NAMELIST  /reo3_bcor_in/  isat_id,isensor,ipreds,clpred_names, &
  & zpred_min,zpred_max,clbcor_inst  
 
-NAMELIST  /reo3_thin_in/  isensor,zmind,zfind
+NAMELIST  /reo3_thin_in/  isensor,ivarno,zmind,zfind
+
+NAMELIST  /ch4_bcor_in/  isat_id,isensor,ivarno,ipreds,clpred_names, &
+ & zpred_min,zpred_max,clbcor_inst  
 
 #include "openmp_obs.h"
 
@@ -312,7 +327,7 @@ ELSE
 ENDIF
 
 n_reo3_thin_info = 10   ! Maximum number of satellite/sensor combinations 
-                  ! for thinning 
+                        ! for thinning 
 ALLOCATE(yl_tmp_o3thin_info(n_reo3_thin_info))
 ALLOCATE(llgood_o3thin_info(n_reo3_thin_info))
 llgood_o3thin_info = .FALSE.
@@ -340,6 +355,7 @@ DO jthin = 1,n_reo3_thin_info
 !       2.2.3 Store values
 
   YL_TMP_o3thin_INFO(jthin)%sensor  = isensor
+  YL_TMP_o3thin_INFO(jthin)%varno   = ivarno
   YL_TMP_o3thin_INFO(jthin)%rmind   = zmind
   YL_TMP_o3thin_INFO(jthin)%rfind   = zfind
 
@@ -347,6 +363,12 @@ ENDDO
 CLOSE(iutmp)
 
 !       2.3   Store reo3 thinning info in final place
+
+IF(COUNT(llgood_o3thin_info) > n_reo3_thin_info )THEN
+    WRITE(nulout,*) 'ERROR SUREO3: n_reo3_thin_info too small, = ',n_reo3_thin_info
+    WRITE(nulout,*) 'ERROR SUREO3: Increase value of n_reo3_thin_info in sureo3.'
+    CALL ABOR1('SUREO3: n_reo3_thin_info too small.')
+ENDIF
 
 n_reo3_thin_info = COUNT(llgood_o3thin_info)
 
@@ -367,11 +389,194 @@ WRITE(nulout,*) '================================'
 
 DO jthin=1,n_reo3_thin_info
   WRITE(nulout,*) 'Sensor      : ', o3thin_info(jthin)%sensor
+  WRITE(nulout,*) 'Varno       : ', o3thin_info(jthin)%varno
   WRITE(nulout,*) 'First thinning box size: ', o3thin_info(jthin)%rmind
   WRITE(nulout,*) 'Second thinning box size: ', o3thin_info(jthin)%rfind
 
   WRITE(nulout,*) '-----------------------------------------------------'
 ENDDO
+
+!       3.0   Read file with infor for GRG photolysis calculations
+!       -----------------------------------------------------------
+
+IF (NGRG > 0) THEN
+  llfileok=.false.
+  INQUIRE(FILE=TRIM(clgrg_fint),EXIST=llfileok )
+
+  IF(.NOT. llfileok)THEN
+    WRITE(nulout,*) 'ERROR SUREO3: Cannot read GRG file '//TRIM(clgrg_fint)
+    CALL ABOR1('SUREO3: FILE grg_fintwb does not exist.')
+  ELSE
+    WRITE(nulout,*) 'INFO SUREO3: Opening GRG file '//TRIM(clgrg_fint) 
+    OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
+     & FILE=TRIM(clgrg_fint))
+    READ(iutmp,*) fint
+    CLOSE(iutmp)
+    WRITE(nulout,*) 'INFO SUREO3: Finished reading GRG file '//TRIM(clgrg_fint) 
+  ENDIF
+ENDIF
+
+
+!*      4.  READ file with reo3 bias correction information
+!       ---------------------------------------------------
+
+!       4.1 Open file and set up
+   
+IF(.NOT. lch4_bcor) THEN
+  WRITE(nulout,*) 'INFO SUREO3: No bias correction for CH4.'
+  nch4bc_info = 0
+  GO TO 3
+ENDIF
+
+INQUIRE(FILE=TRIM(clch4_bcor),EXIST=llfileok )
+
+IF(.NOT. llfileok)THEN
+  WRITE(nulout,*) 'ERROR SUREO3: Cannot read file '//TRIM(clch4_bcor) 
+  WRITE(nulout,*) 'No bias correction applied for CH4.'
+  nch4bc_info = 0
+  GO TO 3
+ELSE
+  WRITE(nulout,*) 'INFO SUREO3: Opening '//TRIM(clch4_bcor)
+  OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
+   & FILE=TRIM(clch4_bcor))  
+ENDIF
+
+nch4bc_info = 10     ! Maximum number of satellite/sensor combinations 
+      ! with bias correction
+ALLOCATE(YL_TMP_CH4BC_INFO(nch4bc_info))
+ALLOCATE(llgood_ch4_info(nch4bc_info))
+llgood_ch4_info = .FALSE.
+
+WRITE(nulout,*) 'INFO SUREO3: Reading CH4 bias correction info for ',nandat
+
+!       4.2   Read the correction file
+
+DO jcor = 1,nch4bc_info 
+  ipreds = 0
+  isat_id = -1
+
+!       4.2.1  Read the namelist part 
+
+  istat=0
+  READ(UNIT=iutmp, NML=ch4_bcor_in, IOSTAT=istat)
+  IF (istat /= 0) THEN
+    EXIT
+  ENDIF
+
+!       4.2.2  Check that methane data from this satellite actually exist
+  
+  llgood_ch4_info(jcor) = ANY(satgrp_table%codetype == NSTRO3  .AND.  &
+   & satgrp_table%bufrid   == isat_id .AND.  &
+   & satgrp_table%sensor   == isensor)   
+
+!       4.2.3 Store values
+
+  YL_TMP_CH4BC_INFO(jcor)%sat_id      = isat_id
+  YL_TMP_CH4BC_INFO(jcor)%sensor      = isensor
+  YL_TMP_CH4BC_INFO(jcor)%varno       = ivarno
+  IF( ipreds > jpmax_npreds ) THEN
+    WRITE(nulout,*) 'ERROR SUREO3: Too many predictors used: ipreds, max:', &
+     & ipreds, jpmax_npreds  
+    WRITE(nulout,*) 'No CH4 bias correction done for sensor, satid',  &
+     & isensor,isat_id  
+    llgood_ch4_info(jcor) = .FALSE.
+    CYCLE
+  ENDIF
+  YL_TMP_CH4BC_INFO(jcor)%npreds                = ipreds 
+  YL_TMP_CH4BC_INFO(jcor)%pred_name(1:ipreds)   = clpred_names(1:ipreds)
+  YL_TMP_CH4BC_INFO(jcor)%pred_min(1:ipreds)    = zpred_min(1:ipreds)
+  YL_TMP_CH4BC_INFO(jcor)%pred_max(1:ipreds)    = zpred_max(1:ipreds)
+  YL_TMP_CH4BC_INFO(jcor)%bcor_inst             = clbcor_inst
+
+  IF (ipreds > 0) THEN
+!       4.2.4  Search for next "REGRESSIONS" keyword
+
+    DO 
+      READ(UNIT = iutmp,FMT='(A20)',IOSTAT = istat) cldum
+      IF(istat < 0) THEN
+        WRITE(nulout,*) 'ERROR SUREO3: Missing BEGIN REGRESSIONS.'
+        WRITE(nulout,*) 'No CH4 bias correction done for sensor, satid',  &
+         & isensor,isat_id        
+        llgood_ch4_info(jcor) = .FALSE.
+        EXIT
+      ENDIF
+      IF(TRIM(cldum) == 'BEGIN REGRESSIONS') EXIT
+      IF(TRIM(cldum) == 'END REGRESSIONS') THEN
+        istat = 1
+        EXIT
+      ENDIF
+    ENDDO
+
+    IF(istat < 0) THEN
+      EXIT
+    ENDIF
+    IF(istat == 1) THEN
+      WRITE(nulout,*) 'INFO SUREO3: END REGRESSIONS before BEGIN REGRESSIONS.'
+      WRITE(nulout,*) 'No CH4 bias correction done for isensor, satid',  &
+       & isensor,isat_id  
+      llgood_ch4_info(jcor) = .FALSE.
+      CYCLE
+    ENDIF
+
+!       4.2.5  Read the coefficients
+
+    DO 
+      READ(UNIT = iutmp,FMT='(A256)',IOSTAT = istat) cldum
+      IF(TRIM(cldum) == 'END REGRESSIONS' .OR. istat < 0) THEN
+        WRITE(nulout,*) 'INFO SUREO3: No coefficients for ',nandat
+        WRITE(nulout,*) 'No CH4 bias correction done for sensor, satid',  &
+         & isensor,isat_id  
+        llgood_ch4_info(jcor) = .FALSE.
+        EXIT
+      ENDIF
+      READ(cldum,FMT=*) idate_start, idate_end, &
+       & YL_TMP_CH4BC_INFO(jcor)%coef(0:ipreds)  
+      IF( idate_start < nandat .AND. idate_end >= nandat)  EXIT
+    ENDDO
+  ENDIF
+ENDDO
+CLOSE(iutmp)
+
+!       4.3   Throw out unsuccessful or superflous date
+!             Store ch4 bias correction info in final place
+
+nch4bc_info = COUNT(llgood_ch4_info)
+
+IF( nch4bc_info == 0 )THEN
+  WRITE(nulout,*) 'INFO SUREO3: No bias correction provided for currently used satellites and sensors'
+  GO TO 3 
+ENDIF
+
+ALLOCATE(ch4bc_info(nch4bc_info))
+ch4bc_info = PACK(YL_TMP_CH4BC_INFO, MASK = llgood_ch4_info)
+DEALLOCATE(YL_TMP_CH4BC_INFO,llgood_ch4_info)
+
+!       4.5   Give overview of information read
+
+WRITE(nulout,*) 'CH4 bias correction information'
+WRITE(nulout,*) '================================'
+
+DO jcor=1,nch4bc_info
+  WRITE(nulout,*) 'Satellite ID: ', ch4bc_info(jcor)%sat_id
+  WRITE(nulout,*) 'Sensor      : ', ch4bc_info(jcor)%sensor
+  WRITE(nulout,*) 'Varno       : ', ch4bc_info(jcor)%varno
+  WRITE(nulout,*) 'Number of predictors: ', ch4bc_info(jcor)%npreds
+  WRITE(nulout,*) 'Name of predictors: ', ch4bc_info(jcor)%pred_name
+  WRITE(nulout,*) 'Min val. of pred.   ', ch4bc_info(jcor)%pred_min
+  WRITE(nulout,*) 'Max val. of pred.   ', ch4bc_info(jcor)%pred_max
+  WRITE(nulout,*) 'Name of indep. inst: ', ch4bc_info(jcor)%bcor_inst
+
+  IF(ch4bc_info(jcor)%npreds > 0)THEN
+    WRITE(nulout,FMT='(10(A12,1x))') ' Intercept',     &
+     & ADJUSTR(ch4bc_info(jcor)%pred_name(1:ch4bc_info(jcor)%npreds))  
+    WRITE(nulout,FMT='(10(F12.6,1x))') &
+     & ch4bc_info(jcor)%coef(0:ch4bc_info(jcor)%npreds)  
+  ENDIF
+  WRITE(nulout,*) '-----------------------------------------------------'
+ENDDO
+
+3 CONTINUE
+
 
 IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
 

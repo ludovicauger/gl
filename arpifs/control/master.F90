@@ -13,6 +13,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: I
 
 #include "cnt0.intfb.h"
+#include "couplo4_inimpi.intfb.h"
+#include "couplo4_endmpi.intfb.h"
+
+! OASIS4 interface has to be initialized before any DR_HOOK call.
+CALL COUPLO4_INIMPI
 
 IF (LHOOK) CALL DR_HOOK('MASTER',0,ZHOOK_HANDLE)
 !$OMP PARALLEL DO PRIVATE(I),SCHEDULE(STATIC,1)
@@ -27,4 +32,8 @@ CALL OML_INIT_LOCK(MAB_LOCK(1))
 CALL CNT0
 
 IF (LHOOK) CALL DR_HOOK('MASTER',1,ZHOOK_HANDLE)
+
+! OASIS4 interface has to be finalised after last DR_HOOK call.
+CALL COUPLO4_ENDMPI
+
 END PROGRAM MASTER

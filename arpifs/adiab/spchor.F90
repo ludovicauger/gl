@@ -4,7 +4,7 @@ SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 
 USE YOMCST   , ONLY : RA
-USE YOMCT0   , ONLY : NCONF    ,LNHDYN
+USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LSPBSBAL
 USE YOMCT3   , ONLY : LSPC_FROM_DI, NSTEP
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
  &                    NS3D     ,NPROMA   
@@ -15,6 +15,7 @@ USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    FLCCRI   ,RFREIN   ,LFREIN 
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMJG    , ONLY : LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
  &                    RLAPIN
 USE YOMSTOPH , ONLY : LSTOPH_SPBS, LSTOPH_CASBS, GPSTREAM, & 
@@ -152,6 +153,12 @@ REAL(KIND=JPRB) :: ZSPDELDIV(NFLEVL,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPTOTDISS(NFLEVL,KSTA:KEND)  ! spectral coeffs of total dissipation
 REAL(KIND=JPRB) :: ZSPSTREAM(NFLEVL,KSTA:KEND)  ! spectral coeffs of streamfunction tendency
 
+REAL(KIND=JPRB) :: ZZP(NFLEVL,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSPVORPERT(NFLEVL,KSTA:KEND) 
+REAL(KIND=JPRB) :: ZSPDIVBALPERT(NFLEVL,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSPDIVOMEGAPERT(NFLEVL,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSPTPERT(NFLEVL,KSTA:KEND) 
+REAL(KIND=JPRB) :: ZSPSPPERT(KSTA:KEND) 
 !     ------------------------------------------------------------------
 INTERFACE
 #include "inv_trans.h"
@@ -159,6 +166,10 @@ INTERFACE
 END INTERFACE
 
 #include "mxturhd.intfb.h"
+#include "balnonlintl.intfb.h"
+#include "balvert.intfb.h"
+#include "balomegatl.intfb.h"
+
 
 !     ------------------------------------------------------------------
 
@@ -249,7 +260,6 @@ IF (NCONF == 1 &
 
     IF (CDCONF == 'A') THEN
       IF (LSTOPH_SPBS.OR.LSTOPH_CASBS.AND.(MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
-
         ! k.y.: these direct spectral transforms should be moved under
         !       STEPO -> TRANSDIRH -> (new) TRANSDIR_STOPH in the future,
         !       SPCHOR is not the right place to put spectral transforms!
@@ -658,18 +668,45 @@ IF (NCONF == 1 &
 !*        2.B   STOCHASTIC PHYSICS: PART AFTER MAIN HORIZONTAL DIFFUSION.
 !               ---------------------------------------------------------
 
-    IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS)) THEN
 
+    IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
       ZCON1= RA**(-2)
 
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP)
         DO JLEV=1,NFLEVL
-          ZSPDELVOR(JLEV,JSP) = SLDISSFAC*(PSPVOR(JLEV,JSP) - ZSPDELVOR(JLEV,JSP))
-          ZSPDELDIV(JLEV,JSP) = SLDISSFAC*(PSPDIV(JLEV,JSP) - ZSPDELDIV(JLEV,JSP))
-          PSPVOR(JLEV,JSP)    = PSPVOR(JLEV,JSP) - ZSPSTREAM(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+          ZSPDELVOR(JLEV,JSP)    = SLDISSFAC*(PSPVOR(JLEV,JSP) - ZSPDELVOR(JLEV,JSP))
+          ZSPDELDIV(JLEV,JSP)    = SLDISSFAC*(PSPDIV(JLEV,JSP) - ZSPDELDIV(JLEV,JSP))
+          ZSPVORPERT(JLEV,JSP)   = -ZSPSTREAM(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
         ENDDO
       ENDDO
+
+      IF (LSPBSBAL) THEN
+        IF (LJB_NONLINEAR_BALANCE) THEN
+!                           In         In     out
+          CALL BALNONLINTL (ZSPVORPERT,PSPVOR,ZZP)
+!                      In                  out                  out
+          CALL BALVERT(ZZP,LDJBBAL=.FALSE.,PSPDIV=ZSPDIVBALPERT,PSPT=ZSPTPERT, &
+!                      out
+                     & PSPSP=ZSPSPPERT)
+        ENDIF
+        IF (LJB_OMEGA_BALANCE) THEN
+          IF (.NOT.LJB_NONLINEAR_BALANCE) ZSPTPERT(:,:)=0.0_JPRB
+!                          In         In       In     In   Out
+          CALL BALOMEGATL (ZSPVORPERT,ZSPTPERT,PSPVOR,PSPT,ZSPDIVOMEGAPERT)
+        ENDIF
+
+        IF (LJB_NONLINEAR_BALANCE) THEN
+          PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVBALPERT(:,:)
+          PSPT(:,:)   = PSPT(:,:)   + ZSPTPERT(:,:)
+          PSPSP(:)    = PSPSP(:)    + ZSPSPPERT(:)
+        ENDIF
+        IF (LJB_OMEGA_BALANCE) THEN
+          PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVOMEGAPERT(:,:)
+        ENDIF
+      ENDIF
+
+      PSPVOR(:,:) = PSPVOR(:,:) + ZSPVORPERT(:,:)
 
     ENDIF
 
@@ -878,8 +915,7 @@ ENDIF
 ! every NFRSTOPH_SPBS timestep
 ! get the gridpoint increment fields of u and v due to horizontal diffusion
 IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND. (MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
-  CALL INV_TRANS(PSPVOR=ZSPDELVOR,PSPDIV=ZSPDELDIV,KPROMA=NPROMA,&
-                 &KVSETUV=NBSETLEV,PGP=GPDIFF)
+  CALL INV_TRANS(PSPVOR=ZSPDELVOR,PSPDIV=ZSPDELDIV,KPROMA=NPROMA,KVSETUV=NBSETLEV,PGP=GPDIFF)
 
   ! transform smoothed total dissipation field back to gridpoint space
   CALL INV_TRANS(PSPSCALAR=ZSPTOTDISS,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTOTDISS_SMOOTH)

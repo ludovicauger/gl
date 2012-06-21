@@ -2,13 +2,14 @@ subroutine onedvar_read_sat_error(yd_oneid, kfile_id)
 
 ! This IFS subroutine will read in the observation errors 
 !  for the 1dvar for a specific sensor.
-!
+
 ! ONEDVAR_READ_SAT_BIAS is called by ONEDVAR_SETUP
-!
+
 ! Original Code: 13/10/2006  Chris O'Dell
-!
+
 ! Modifications:
 
+! 24-Aug-2007   Alan Geer   Read a channel/sat dependent departure threshold
 
 !**** Modules
 use parkind1  , only: jpim, jprb
@@ -39,7 +40,7 @@ if (lhook) call dr_hook ('ONEDVAR_READ_SAT_ERROR',0,zhook_handle)
 ifileid = 10
 if (present(kfile_id)) ifileid = kfile_id
 
-!* Construct bias file name.
+!* Construct file name.
 instrument(1) = yd_oneid % satseries
 instrument(2) = yd_oneid % satid 
 instrument(3) = yd_oneid % sensid
@@ -50,7 +51,7 @@ If ( ioerr /= 0 ) Then
   Return
 Endif
 
-!* Open bias file
+!* Open file
 ioerr = 0
 open (ifileid, file = trim(clerrname), status = 'old', iostat = ioerr)
 if (ioerr /= 0) then
@@ -59,10 +60,11 @@ if (ioerr /= 0) then
   return
 endif
 
-!* Read bias correction coefficients 
+!* Read error and FG deparutre thresholds
 read (ifileid,*) ! read header line
 do ichan = 1, yd_oneid % nchannels
-  read (ifileid,*) ichannel_number, yd_oneid % robs_err(ichan)
+  read (ifileid,*) ichannel_number, yd_oneid % robs_err(ichan), &
+     &     yd_oneid % rlimit_dep(ichan)
 enddo
 close (ifileid)
 

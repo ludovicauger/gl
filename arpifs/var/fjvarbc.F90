@@ -1,31 +1,31 @@
 SUBROUTINE fjvarbc ( pfjpcost, pcvparam, pcvgrad, kncvparam )
 !-----------------------------------------------------------------------
 !   FJVARBC - Cost associated with variational bias parameters
-!
+
 !   Purpose.
 !   --------
 !   Calculates contribution to the cost function and gradient of the
 !   control vector parameters associated with variational bias correction
-!
+
 !   Interface.
 !   ----------
 !   CALL fjvarbc ( pfjpcost, pcvparam, pcvgrad, kncvparam )
-!
+
 !   Input arguments:
 !      pcvparam  = parameter segment of the control vector
 !      kncvparam = length of pcvparam
-!
+
 !   Output arguments:
 !      pfjpcost  = cost associated with the background term
 !      pcvgrad   = gradient of pfjpcost wrt the control parameters
-!
+
 !   Implicit input:
 !      YVARBC
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
@@ -84,18 +84,18 @@ DO jg = 1, NOBGROUP
       ENDIF
     ENDDO
 
-!   Cost contribution for this group is zdb^T * zdb 
+!   Cost contribution for this group is 1/2 * zdb^T * zdb 
 !   ---------------------------------------------------
-    pfjpcost = pfjpcost + SUM(zdb(1:inparam)*zdb(1:inparam))
+    pfjpcost = pfjpcost + 0.5_JPRB*SUM(zdb(1:inparam)*zdb(1:inparam))
 
-!   Gradient contribution for this group is 2 * (B^-1/2 * L^-1)^T * zdb
+!   Gradient contribution for this group is  (B^-1/2 * L^-1)^T * zdb
 !   -------------------------------------------------------------------
     DO jp = 1, inparam
       bkgerr = YVARBC(jg)%BKGERR(jp)
       IF (bkgerr>0) zdb(jp) = zdb(jp)/bkgerr
     ENDDO
     DO jp = 1, inparam
-      zfjpgrad(jp) = 2.0*SUM(YVARBC(jg)%ACVARIN(jp,:)*zdb(1:inparam))
+      zfjpgrad(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:)*zdb(1:inparam))
     ENDDO
 
     pcvgrad(ibeg:iend) = zfjpgrad(1:inparam)

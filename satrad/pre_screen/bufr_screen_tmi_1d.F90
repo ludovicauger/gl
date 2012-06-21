@@ -28,18 +28,20 @@
 !         CALL BUPRT
 !         CALL BUUKEY
 !
-!     AUTHOR.
-!     -------
-!      
+!     MODS
+!     ----     
+! 
+!     03-Aug-2007   Alan Geer     Increase speed 8x  
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
       REAL    (KIND=JPRB) :: ZLAT, ZLON, ZDUM, ZT10H, ZANG
       INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN
-      INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC, IE
+      INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
       INTEGER (KIND=JPIM) :: ISENS, IOFF, IHOUR, IORB
       LOGICAL             :: LREJECT    
+      INTEGER (KIND=JPIM) :: I_IN, I_OUT
 
 !*  set parameters for pre-screening
       IUNIT  = 1
@@ -136,9 +138,14 @@
 		    &   ZT10H < 200.0                         .AND. & ! Simple Ocean Check
                     &   .NOT. LREJECT  ) THEN   
 		          
-                        DO IE = 1, IEL
-                           ZVALUES (I_SUBSET*IEL+IE)=VALUES((IK-1)*IEL+IE)
-                        ENDDO
+                        ! Copy this observation into the output message. Testing showed 
+                        ! that the copying of the mostly empty and very large VALUES 
+                        ! array was by far the slowest part of this code. For speed we 
+                        ! copy only the part actually containing data elements. 
+                        I_IN      = (IK-1)*IEL + 1
+                        I_OUT     = I_SUBSET*KTDEXL + 1  
+                        ZVALUES (I_OUT : I_OUT+KTDEXL-1) = VALUES (I_IN : I_IN+KTDEXL-1)                
+
                         I_SUBSET = I_SUBSET + 1                    
                     ENDIF
                 ENDDO   
@@ -147,7 +154,7 @@
                    KSEC3 (3) = I_SUBSET
 		   KSEC1 (6) = 12  ! for 1d-var path
                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
-                              &  KTDLEN, KTDLST, KDLEN, KDATA, IEL,&
+                              &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
 		ELSE

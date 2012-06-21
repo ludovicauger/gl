@@ -38,7 +38,6 @@
  ===== detect and print variable sizes ======
 var_type nr_of_bytes range precision
       di           4     9
-       i           4     9
      i1_           1     2
      i2_           2     4
      i4_           4     9
@@ -46,15 +45,14 @@ var_type nr_of_bytes range precision
       dr           4    37         6
       s_           4    37         6
       l_           4    37         6
-      r_           4    37         6
      r4_           4    37         6
      r8_           8   307        15
     char           1
  ===== dB conversion test ======
  REALACC(6)
- input test number:           1.2300001E-04
- converted to dB:             -39.10095    
- converted back to a real:    1.2299998E-04
+ input test number:         0.000123
+ converted to dB:           -39.100948885606016
+ converted back to a real:  0.00012300000000000004
  ENDREALACC
  ===== Nan detection test ======
  REALACC(6)

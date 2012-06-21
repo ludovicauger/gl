@@ -131,6 +131,7 @@ SUBROUTINE CUASCN &
 !             03-08-28 : Clean-up detrainment rates         P.BECHTOLD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        J.Hague       08-Dec-2005 Tuning: LLFLAG indexing
+!             07-06-01 : Organized entrainment based on RH  P.BECHTOLD
 
 !----------------------------------------------------------------------
 
@@ -220,6 +221,8 @@ REAL(KIND=JPRB) :: Z_CLCRIT, Z_CLDMAX, Z_CPRC2, Z_CWDRAG, Z_CWIFRAC, ZALFAW,&
 REAL(KIND=JPRB) ::  ZCHANGE,ZXS,ZXE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL :: LKLAB(KLON)
+
 #include "cuadjtq.intfb.h"
 #include "cubasmcn.intfb.h"
 #include "cuentr.intfb.h"
@@ -265,22 +268,33 @@ ENDDO
 ! note that liquid water and kinetic energy at cloud base is 
 ! preserved from cubase
 
+DO JL=KIDIA,KFDIA
+  LKLAB(JL)=.false.
+  IF(.NOT.LDCUM(JL).OR.KTYPE(JL) == 3) LKLAB(JL)=.true.
+ENDDO
+
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     IF (JK /= KCBOT(JL)) then 
       PLU(JL,JK)=0.0_JPRB
     ENDIF
     PKINEU(JL,JK)=0.0_JPRB
+  ENDDO
+  DO JL=KIDIA,KFDIA
     PMFU(JL,JK)=0.0_JPRB
     PMFUS(JL,JK)=0.0_JPRB
     PMFUQ(JL,JK)=0.0_JPRB
     PMFUL(JL,JK)=0.0_JPRB
+  ENDDO
+  DO JL=KIDIA,KFDIA
     PLUDE(JL,JK)=0.0_JPRB
     PLGLAC(JL,JK)=0.0_JPRB
     PDMFUP(JL,JK)=0.0_JPRB
     ZLRAIN(JL,JK)=0.0_JPRB
+  ENDDO
+  DO JL=KIDIA,KFDIA
     ZBUO(JL,JK)=0.0_JPRB
-    IF(.NOT.LDCUM(JL).OR.KTYPE(JL) == 3) KLAB(JL,JK)=0
+    IF( LKLAB(JL) ) KLAB(JL,JK)=0
     IF(.NOT.LDCUM(JL).AND.PAPH(JL,JK) < 4.E4_JPRB) KCTOP0(JL)=JK
     PDMFEN(JL,JK)=0.0_JPRB
     PMFUDE_RATE(JL,JK)=0.0_JPRB
@@ -561,7 +575,9 @@ DO JK=KLEV-1,3,-1
 
           IF(ZBUO(JL,JK) > -0.2_JPRB.AND.KLAB(JL,JK+1) == 2) THEN
             IKB=KCBOT(JL)
-            ZOENTR(JL)=-ENTRORG*(MIN(1.0_JPRB,PQEN(JL,JK-1)/PQSEN(JL,JK-1))-1.0_JPRB)*&
+         !  ZOENTR(JL)=-ENTRORG*(MIN(1.0_JPRB,PQEN(JL,JK-1)/PQSEN(JL,JK-1))-1.0_JPRB)*&
+         !    &(PGEOH(JL,JK-1)-PGEOH(JL,JK))*MIN(1.0_JPRB,PQSEN(JL,JK)/PQSEN(JL,IKB))**3
+            ZOENTR(JL)=ENTRORG*(0.3_JPRB-(MIN(1.0_JPRB,PQEN(JL,JK-1)/PQSEN(JL,JK-1))-1.0_JPRB))*&
               &(PGEOH(JL,JK-1)-PGEOH(JL,JK))*MIN(1.0_JPRB,PQSEN(JL,JK)/PQSEN(JL,IKB))**3
             ZOENTR(JL)=MIN(0.4_JPRB,ZOENTR(JL))*PMFU(JL,JK)
           ELSE

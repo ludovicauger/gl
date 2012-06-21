@@ -1,0 +1,2 @@
+./difftool --necsx1 testfile_necsx1.txt testfile_regular.txt
+------------------------------------------

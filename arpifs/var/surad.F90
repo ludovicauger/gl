@@ -67,8 +67,14 @@ SUBROUTINE SURAD
 !     Antje Dethof   : 05-May-09 Introduce GRG
 !     A. Benedetti   : 2005-Mar-22 Add MODIS sensors for aerosol optical depth 
 !     V. C. Bechtold : 30-09-05 Add NOAA-18 and ozone seviri sensor from METEOSAT-8 (msg)
+!     Antje Dethof   : 20-02_2006 For reo3 data: use satid, codetype, sensor
+!                                 and retrype info to get a unique list.
+!                                 Data with averaging kernel info sorted into
+!                                 seperate set.
 !     T. Auligne     : 10-01-07 No reading of old bias files if running VarBC 
 !     Rossana Dragani: 200701   Add OMI on AURA
+!     Rossana Dragani: 200803   Update MLS on AURA to comply with the WMO definitions
+!     Peter Bauer    : 200712   Add MERIS on ENVISAT
 !     V. Guidard     : 23-02-07 Add IASI
 !     ------------------------------------------------------------------
 
@@ -85,9 +91,10 @@ USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
  & MKSERIES ,MKSATID  ,MKSUBTYPE,MBSUBTYPE,&
  & TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,CHSERIES,&
  & NSATOBGRP,SATOBGRP_TABLE,&
+ & LRTCALC_HRETR,LCLD_RTCALC_ASSIM,LCLD_RTCALC_SCREEN,&
  & MSENSOR_CHANCOUNT  , MXSENSOR  ,&
  & MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
- & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI, &
+ & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI, NSENSOR_MERIS, &
  & MSENSOR_AIRS, MSENSOR_IASI, M__NumAIRSChans, M__NumIASIChans, &
  & AIRSCHAN, IASICHAN
 ! BEN do not use for now, MSENSOR_MODIS
@@ -152,7 +159,7 @@ NSATGRP=0
 JOT(NSATEM)%size=0
 
 !     1.1.1 ODB is asked to deliver a unique list of
-!           satid, codetype and sensor, for obstype=satem.
+!           satid, codetype, sensor, and retrtype for obstype=satem.
 
 CALL GSTATS(1784,0)
 CALL GETDB('GETSATID', 0, IRET, INFO, 0, ZINFO,0,&
@@ -168,14 +175,28 @@ IF(IRET > 0) THEN
 ENDIF
 DO J=2,IRET
   ICDTYP=ROBSU(J,MDB_CODETYPE_AT_HDR)
-  IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
-     & ICDTYP                    /= ICDTYP_LAST .OR. &
-     & ROBSU(J,MDBSSIA)          /= ROBSU(ILEN,MDBSSIA) ) THEN  
-    ILEN=ILEN+1
-    ROBSU(ILEN,MDB_SATID_AT_SAT)=ROBSU(J,MDB_SATID_AT_SAT)
-    ROBSU(ILEN,MDB_CODETYPE_AT_HDR)    =ROBSU(J,MDB_CODETYPE_AT_HDR)
-    ROBSU(ILEN,MDBSSIA)         =ROBSU(J,MDBSSIA)
-    ICDTYP_LAST                 =ROBSU(ilen,MDB_CODETYPE_AT_HDR)
+  IF (ICDTYP == NSTRO3 ) THEN
+    IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
+       & ICDTYP                  /= ICDTYP_LAST .OR. &
+       & ROBSU(J,MDBSSIA)        /= ROBSU(ILEN,MDBSSIA) .OR. &
+       & ROBSU(J,MDB_RETRTYPE_AT_HDR) /= ROBSU(ILEN,MDB_RETRTYPE_AT_HDR)) THEN
+      ILEN=ILEN+1
+      ROBSU(ILEN,MDB_SATID_AT_SAT)=ROBSU(J,MDB_SATID_AT_SAT)
+      ROBSU(ILEN,MDB_RETRTYPE_AT_HDR)    =ROBSU(J,MDB_RETRTYPE_AT_HDR)
+      ROBSU(ILEN,MDB_CODETYPE_AT_HDR)    =ROBSU(J,MDB_CODETYPE_AT_HDR)
+      ROBSU(ILEN,MDBSSIA)         =ROBSU(J,MDBSSIA)
+      ICDTYP_LAST                 =ROBSU(ilen,MDB_CODETYPE_AT_HDR)
+    ENDIF
+  ELSE
+    IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
+       & ICDTYP                    /= ICDTYP_LAST .OR. &
+       & ROBSU(J,MDBSSIA)          /= ROBSU(ILEN,MDBSSIA) ) THEN
+      ILEN=ILEN+1
+      ROBSU(ILEN,MDB_SATID_AT_SAT)=ROBSU(J,MDB_SATID_AT_SAT)
+      ROBSU(ILEN,MDB_CODETYPE_AT_HDR)    =ROBSU(J,MDB_CODETYPE_AT_HDR)
+      ROBSU(ILEN,MDBSSIA)         =ROBSU(J,MDBSSIA)
+      ICDTYP_LAST                 =ROBSU(ilen,MDB_CODETYPE_AT_HDR)
+    ENDIF
   ENDIF
 ENDDO
 NSATGRP=ILEN
@@ -213,7 +234,14 @@ do j=1,ISATGRP_DIM
   ENDIF
   ISATIDLIST(j,1)=ISATID
   ISATIDLIST(j,2)=ICDTYP
-  WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2),ISENSOR
+  IF (ICDTYP == NSTRO3) THEN
+    SATGRP_TABLE(J)%retrtype = ROBSU(j,MDB_RETRTYPE_AT_HDR)
+    WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2),ISENSOR,&
+     & SATGRP_TABLE(J)%retrtype
+  ELSE
+    SATGRP_TABLE(J)%retrtype     = -9
+    WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2),ISENSOR
+  ENDIF
 
   SATGRP_TABLE(J)%bufrid   = ISATID
   SATGRP_TABLE(J)%codetype = ICDTYP
@@ -228,11 +256,12 @@ do j=1,ISATGRP_DIM
   SATGRP_TABLE(J)%rtsubtype_ix = -9
   SATGRP_TABLE(J)%nrtchannels  = -9
 
-  IF(ICDTYP /= NGTHRB .AND. ICDTYP /=NSSMI) THEN
-    SATGRP_TABLE(J)%rtcoef_pos   = -9            ! No RT required
+  IF(ICDTYP /= NGTHRB .AND. ICDTYP /= NSSMI) THEN
+    SATGRP_TABLE(J)%rtcoef_pos = -9                 ! No RT required
+  ELSEIF (ICDTYP == NSSMI .AND. ISENSOR == NSENSOR_MERIS) THEN
+    SATGRP_TABLE(J)%rtcoef_pos = -9                 ! No RT required for MERIS TCWV
   ELSE
     SATGRP_TABLE(J)%rtcoef_pos=j
-
     IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
       WRITE(IU,*)'***ERROR IN SURAD: ISENSOR=',ISENSOR,&
        & ' OUT OF RANGE IN SATGRP_TABLE(J): J,bufrid,codetype=',&
@@ -240,6 +269,9 @@ do j=1,ISATGRP_DIM
       LLABORT = .TRUE.
       CYCLE
     ENDIF
+    SATGRP_TABLE(J)%cld_rtcalc_screen=LRTCALC_HRETR(ISENSOR) .AND. &
+     &  LCLD_RTCALC_SCREEN(ISENSOR)
+    SATGRP_TABLE(J)%cld_rtcalc_assim=LCLD_RTCALC_ASSIM(ISENSOR)
   ENDIF
 
 enddo
@@ -258,7 +290,11 @@ do J=1,NSATGRP
 
 ! Ozone layer data
   IF(ICDTYP == NSTRO3) THEN
-    JOT(NSATEM)%jost(J)%sname(1:12)='O3/GEMS'
+    IF(SATGRP_TABLE(J)%retrtype == 1) THEN
+      JOT(NSATEM)%jost(J)%sname(1:7)='GRG AK '
+    ELSE
+      JOT(NSATEM)%jost(J)%sname(1:7)='O3/GEMS'
+    ENDIF
     IX=ISRCHEQ(JPNWMO,ISATWMO(1,1),1,ISATID)
     IF(IX <= JPNWMO) THEN
       SATGRP_TABLE(J)%rtid=ISATWMO(IX,2)
@@ -276,7 +312,7 @@ do J=1,NSATGRP
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SBUV    '
     ELSEIF(SATGRP_TABLE(J)%sensor == 170) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GOME    '
-    ELSEIF(SATGRP_TABLE(J)%sensor == 386) THEN
+    ELSEIF(SATGRP_TABLE(J)%sensor == 387 .or. SATGRP_TABLE(J)%sensor == 386) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MLS     '
     ELSEIF(SATGRP_TABLE(J)%sensor == 161) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MIPAS'
@@ -288,14 +324,34 @@ do J=1,NSATGRP
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SCIA'
     ELSEIF(SATGRP_TABLE(J)%sensor == 394) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=OMI'
+    ELSEIF(SATGRP_TABLE(J)%sensor == 220) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GOME2'
 ! BEN - add sensor for MODIS AEROSOL OPTICAL DEPTH
     ELSEIF(SATGRP_TABLE(J)%sensor == 113) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MODIS    '
     ELSEIF(SATGRP_TABLE(J)%sensor == 207) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SEVIRI'
+    ELSEIF(SATGRP_TABLE(J)%sensor == 221) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=IASI'
     ENDIF 
   ENDIF
-enddo
+
+!* TCWV data other than MW 1D-Var
+  IF (ICDTYP == NSSMI .AND. SATGRP_TABLE(J)%sensor == NSENSOR_MERIS) THEN
+    JOT(NSATEM)%jost(J)%sname(1:12)='ENVISAT'
+        
+    SATGRP_TABLE(J)%rtid=ISATID
+ 
+    WRITE(JOT(NSATEM)%jost(J)%sname(8:11),'(I3)') SATGRP_TABLE(J)%rtid
+    
+    JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
+    WRITE(JOT(NSATEM)%jost(J)%sname(25:28),'(I4)') SATGRP_TABLE(J)%sensor
+    
+    IF(SATGRP_TABLE(J)%sensor == 174) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MERIS'
+    ENDIF
+  ENDIF
+ENDDO
 
 ! List which AMV/SATOB satellites need RT calculations
 DO J=1,NSATOBGRP
@@ -398,7 +454,11 @@ DO JISERIES = 1,MNSERIES
   ENDDO
 ENDDO
 
-IF(MNSERIES /= 0) CALL RTSETUP
+IF(MNSERIES /= 0)THEN
+ CALL GSTATS(1766,0)
+ CALL RTSETUP
+ CALL GSTATS(1766,1)
+ENDIF
 
 DO J=1,ISATGRP_DIM
   ISENSOR=SATGRP_TABLE(J)%sensor
@@ -489,7 +549,7 @@ IF (lvarbc) THEN
 ENDIF
 
 do j=1,NSATGRP
-  WRITE(IU,'(1x,2A,8(/A,I7))')&
+  WRITE(IU,'(1x,2A,8(/A,I7),2(/A,L1))')&
    & ' JOT-sname: ',JOT(NSATEM)%jost(min(j,NSATGRP))%sname,&
    & ' SATGRP_TABLE%satgroup: ',  SATGRP_TABLE(J)%satgroup,&
    & '             %codetype: ',  SATGRP_TABLE(J)%codetype,&
@@ -498,7 +558,9 @@ do j=1,NSATGRP
    & '             %rtid: ',      SATGRP_TABLE(J)%rtid,&
    & '             %rtsubtype: ', SATGRP_TABLE(J)%rtsubtype,&
    & '             %rtcoef_pos: ',SATGRP_TABLE(J)%rtcoef_pos,&
-   & '             %rtseries: ',  SATGRP_TABLE(J)%rtseries    
+   & '             %rtseries: ',  SATGRP_TABLE(J)%rtseries,&    
+   & '             %cld_rtcalc_screen:',SATGRP_TABLE(J)%cld_rtcalc_screen,&
+   & '             %cld_rtcalc_assim:',SATGRP_TABLE(J)%cld_rtcalc_assim
   IF(SATGRP_TABLE(J)%nrtchannels > 0 ) THEN
     WRITE(IU,'(1x,1(A,I7,/),A,15(30I5/))')&
      & '            %nrtchannels: ',SATGRP_TABLE(J)%nrtchannels,&

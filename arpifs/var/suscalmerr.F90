@@ -3,11 +3,11 @@ SUBROUTINE SUSCALMERR(YDSCALP)
 !     Purpose:
 !     --------
 !       Define the inner product for model error control variable.
-!
+
 !     Author.
 !     -------
 !       Y. Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       Original 17-Mar-2004

@@ -12,8 +12,6 @@ USE YOMLAP   , ONLY : NSE0L    ,RLAPDI   ,RLAPIN   ,MYMS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
 
-#ifdef DOC
-
 !**** *SUNHHEG*   - Initialize the solver of the Helmholz equation
 !                   for NH model.
 
@@ -52,10 +50,9 @@ USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
 
 !     Modifications.
 !     --------------
-!     K. Yessad 15-May-2006: memory optimisations for stretched geometry
-
+!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -102,7 +99,7 @@ ILUX=NSPEC
 
 IF (LSLAG) THEN
   IF (LTWOTL) THEN
-    ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)
+    ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)*BETADT
   ELSE
     ZBETADT=(1.0_JPRB+VESL)*BETADT
   ENDIF

@@ -83,6 +83,7 @@ END INTERFACE
 !     Get the grid definition
 
 IF (LHOOK) CALL DR_HOOK('TRANSDIR_WAVELETAD',0,ZHOOK_HANDLE)
+CALL GSTATS(2002,0)
 IF (KSCALE==0 .OR. .NOT.LJBWAVELET) THEN
   IGPTOT = NGPTOT 
   IRESOL = 1
@@ -189,8 +190,10 @@ ENDDO
 !     Transform to grid space
 
 ZGP(:,:,:) = 0.0_JPRB
+CALL GSTATS(2002,2)
 CALL DIR_TRANSAD (PSPSCALAR=ZSP(:,:), PGP=ZGP(:,:,:), KRESOL=IRESOL, &
  & KPROMA=NPROMA, KVSETSC=IVSETSC(:))  
+CALL GSTATS(2002,3)
 
 !     Copy from ZGP into output arrays
 
@@ -200,6 +203,7 @@ PGP2(:,1:NVA2D,:) = ZGP(:,NFLEVG*NVA3D+1:NFLEVG*NVA3D+NVA2D,:)
 DEALLOCATE (ZGP)
 DEALLOCATE (ZSP)
 DEALLOCATE (IVSETSC)
+CALL GSTATS(2002,1)
 
 !     ------------------------------------------------------------------
 

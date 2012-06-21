@@ -1,9 +1,7 @@
 subroutine calcairspop(js,js2,itmpop,zbot,ztop,zbinsize,loverlay,inbin, &
-                       inbinpop,cpop,cpop2,ldairs,ldiasi)
+                       inbinpop,cpop,cpop2,ldairs)
 
-! Accumulate airs, iasi or GPS populaion statistics according to wavenumber bands or channel number band
-
-!  20080214 P. Poli       Add support for IASI
+! Accumulate airs or GPS populaion statistics according to wavenumber bands or channel number band
 
 use statsoft
 
@@ -13,14 +11,13 @@ integer, intent(in) :: js,js2,itmpop
 real, intent(in) :: zbot,ztop,zbinsize
 logical, intent(in) :: loverlay
 integer, intent(in) :: inbin,inbinpop  
-character (len=9), intent(out) :: cpop(inbinpop),cpop2(inbinpop)
+character (len=20), intent(out) :: cpop(inbinpop),cpop2(inbinpop)
 logical, intent(in) :: ldairs
-logical, intent(in) :: ldiasi
 
 ! Local variables
 
 integer ipopbin(inbinpop),ipopbin2(inbinpop)
-integer jp,jbin,ibin
+integer jp,jbin,ibin,inumbdiff
 real zval
 
 ipopbin(:)=0
@@ -29,9 +26,6 @@ ipopbin2(:)=0
 do jp=1,inbin
   if (ldairs) then
     zval=airsfreq(jp)
-    ibin=nint((zval-zbot)/zbinsize+1.000001)
-  elseif (ldiasi) then
-    zval=iasifreq(jp)
     ibin=nint((zval-zbot)/zbinsize+1.000001)
   else
     zval=jp
@@ -45,10 +39,20 @@ do jp=1,inbin
   if (loverlay) ipopbin2(ibin)=ipopbin2(ibin)+sta2(js2)%pop(jp,1,1,itmpop)
 enddo
 
+cpop2(:)=' '
 do jbin=1,inbinpop
-  write(cpop(jbin),'(i9)') ipopbin(jbin)
+  write(cpop(jbin),'(i10)') ipopbin(jbin)
   ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
-  if(loverlay) write(cpop2(jbin),'(sp,i9)') ipopbin(jbin)-ipopbin2(jbin)
+  if(loverlay) then
+    inumbdiff=ipopbin(jbin)-ipopbin2(jbin)
+    if (inumbdiff > 0) then
+      write(cpop2(jbin),'(A,sp,i10)') '!CLBLACK!',inumbdiff
+    elseif (inumbdiff < 0) then
+      write(cpop2(jbin),'(A,sp,i10)') '!CLRED!',inumbdiff 
+    else
+      cpop2(jbin)='  '
+    endif
+  endif
 enddo
 
 end

@@ -12,10 +12,10 @@
  ==> N_Obs_Actual =  0
  Sorry, Obs_Nr             1  was not (yet) defined
  Nothing to print.
- TestWriteL2BCdata: initializing L2BC(1) headers
+ TestWriteL2BCdata: initializing L2BC_Headers
  Fill_L2BC_Headers: Filled FH
  Fill_L2BC_Headers: Filled MPH
- TestWriteL2BCdata: initialized L2BC(1) Headers
+ TestWriteL2BCdata: initialized L2BC_Headers
  TestWriteL2BCdata: Processing BRC #             2  ==============
  TestWriteL2BCdata: initialized L2BC(            2 )
  ==> N_Obs_Actual =  0
@@ -41,11 +41,11 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinary
  WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            1
  Write_Meas_Map: N_Meas=            8
  Write_Meas_Map: N_Range_Bins=           24
- Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =       0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
  WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            2
  Write_Meas_Map: N_Meas=            8
  Write_Meas_Map: N_Range_Bins=           24
- Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =       0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 0
  WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            1
  Write_Meas_Map: N_Meas=            8
  Write_Meas_Map: N_Range_Bins=           24

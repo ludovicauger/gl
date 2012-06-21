@@ -44,7 +44,7 @@ USE YOS_CST   , ONLY : RDAY
 ! PTS    : REAL     : SURFACE TEMPERATURE
 ! PWND   : REAL     : WIND INTENSITY AT LOWEST LEVEL
 ! PWS1   : REAL     : TOP LAYER SOIL MOISTURE CONTENT
-! KSOTY  : INTEGER  : SOIL TYPE                           (1-6)
+! KSOTY  : INTEGER  : SOIL TYPE                           (1-7)
 ! PFRTI  : REAL     : TILE FRACTIONS                      (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
 !            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
@@ -198,7 +198,6 @@ DO JL=KIDIA,KFDIA
   IF(LEVGEN)THEN
     IF (KSOTY(JL)> 0_JPIM) THEN
       JS=KSOTY(JL)
-!     JS=2
       ZWCP=1.0_JPRB/(RWCAPM(JS)-RWPWPM(JS))
       ZPROP = MAX(0.0_JPRB,MIN(1.0_JPRB,(PWS1(JL)-RWPWPM(JS))*ZWCP ) )
     ELSE

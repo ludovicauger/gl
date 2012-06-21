@@ -8,14 +8,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LVERCOR
 USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
+USE YOMDYNA  , ONLY : LRWSDLW
 USE YOMDYN   , ONLY : LADVF    ,LADVFW
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
- & RLON0R   ,REBETA   ,RHSUD    ,RMERCAT  ,RESBETA  ,&
- & RECBETA  
+ & RLON0R   ,REBETA   ,RHSUD    ,RMERCAT  ,RESBETA  ,RECBETA  
 USE YOMJFH   , ONLY : N_VMASS
-#ifdef DOC
+
 !**** *ELARCHE  -  semi-Lagrangian scheme:
 !                  research of (lat,lon) coordinates of the
 !                  origin point
@@ -114,11 +114,9 @@ USE YOMJFH   , ONLY : N_VMASS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    R. El Khatib : 04-08-04 Modified message if MASS library activated.
 !     -----------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -133,8 +131,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRM(KPROMA,KFLEV) 
-! * INPUT/OUTPUT:
-! * OUTPUT:
+
+! ----------------------------------------------------------------------
+
 LOGICAL :: LLCOMPUTE_OMVAK_O
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
@@ -145,14 +144,19 @@ REAL(KIND=JPRB) :: ZAA, ZCODLAM, ZCOPHI, ZCOSCO, ZCOSLAT, ZCOSLON,&
  & ZSINLON, ZSINSI, ZXP, ZXX, ZYP, ZYY  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+! ----------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ELARCHE',0,ZHOOK_HANDLE)
 
 ! ----------------------------------------------------------------------
 
 !        0. Initialization.
 !        ------------------
 ! Protection against use of MASS library vector routines
-IF (LHOOK) CALL DR_HOOK('ELARCHE',0,ZHOOK_HANDLE)
 IF(N_VMASS > 0) THEN
   CALL ABOR1(' ELARCHE: ALADIN DOES NOT SUPPORT YET THE MASS LIBRARY ROUTINES')
 ENDIF
@@ -160,8 +164,8 @@ ENDIF
 ZDLUN   = REAL(NDLUNG,JPRB)
 ZDGUN   = REAL(NDGUNG,JPRB)
 
-LLCOMPUTE_OMVAK_O= &
- & (((.NOT.LVERCOR).AND.LADVF).OR.(LVERCOR.AND.(LADVF.OR.LADVFW)))  
+LLCOMPUTE_OMVAK_O=((.NOT.(LVERCOR.OR.LRWSDLW)).AND.LADVF)&
+ & .OR.((LVERCOR.OR.LRWSDLW).AND.(LADVF.OR.LADVFW))
 
 ! ----------------------------------------------------------------------
 

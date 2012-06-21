@@ -1,0 +1,143 @@
+ L2B_Path_and_FileName = AE_TEST_ALD_U_N_2B_20071002T000002_20071002T000040_0001
+ Path                  = 
+ L2B_FileName          = AE_TEST_ALD_U_N_2B_20071002T000002_20071002T000040_0001
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+ Read_L2BC_SPH_from_KVT: reading and comparing L2B SPH-KVT
+ items with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geolocation_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Product_Confidence_Data_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Mie_HLOSwind_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Rayleigh_HLOSwind_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_1B_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aux_Met_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_RBC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Clim_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Cal_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_2B_Proc_Params DSD with the XML items in memory
+ -------------------------------------------------
+ DSD order is OK
+ DS distance check OK
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B file headers
+ Num_BRC =  2
+ trying to read the binary Geoloc_ADS nr.  1
+ trying to read the binary PCD_ADS nr.  1
+ pos_start= 11393
+ trying to read the binary Mie_MDS nr.  1
+ pos_start= 103671
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas= 67
+ Read_Meas_Map: N_Range_Bins= 24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
+ trying to read the binary Rayleigh_MDS nr.  1
+ pos_start= 113861
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas= 67
+ Read_Meas_Map: N_Range_Bins= 24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B DSR 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully added dummy L2C DSR 1
+ trying to read the binary Geoloc_ADS nr.  2
+ trying to read the binary PCD_ADS nr.  2
+ pos_start= 57532
+ trying to read the binary Mie_MDS nr.  2
+ pos_start= 108766
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
+ Read_Meas_Map: N_Meas= 67
+ Read_Meas_Map: N_Range_Bins= 24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
+ trying to read the binary Rayleigh_MDS nr.  2
+ pos_start= 119340
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas= 67
+ Read_Meas_Map: N_Range_Bins= 24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B DSR 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully added dummy L2C DSR 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully read L2B file: AE_TEST_ALD_U_N_2B_20071002T000002_20071002T000040_0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Filling L2C specific header fields
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Succesfully filled L2C specific header fields
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Writing L2C product file
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCfile: Writing L2C output file...
+ WriteL2BCtoBinaryFile: writing L2C data to binary file: 
+ ./AE_TEST_ALD_U_N_2C_20071002T000002_20071002T000040_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinaryFile: writing MPH
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinaryFile: writing SPH
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0002
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC # 1
+ WriteL2BCtoBinaryFile: writing PCD_ADS for BRC # 2
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC # 1
+ Write_Meas_Map: N_Meas= 67
+ Write_Meas_Map: N_Range_Bins= 24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
+ WriteL2BCtoBinaryFile: writing Mie_MDS for BRC # 2
+ Write_Meas_Map: N_Meas= 67
+ Write_Meas_Map: N_Range_Bins= 24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC # 1
+ Write_Meas_Map: N_Meas= 67
+ Write_Meas_Map: N_Range_Bins= 24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual = 1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
+ WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC # 2
+ Write_Meas_Map: N_Meas= 67
+ Write_Meas_Map: N_Range_Bins= 24
+ Write_L2B_Rayleigh_MDS: Rayleigh_MDS%N_Obs_Actual = 1
+ Write_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC # 1
+ Write_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 24
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) = 24
+ WriteL2BCtoBinaryFile: writing Assim_PCD_ADS for BRC # 2
+ Write_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 24
+ Write_L2C_Rayl_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) = 24
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC # 1
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =  0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =  1
+ Write_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 24
+ WriteL2BCtoBinaryFile: writing Mie_VecWind_MDS for BRC # 2
+ Write_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =  0
+ Write_L2C_MieVec_MDS: N_Obs_Mie_to_write      =  1
+ Write_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC # 1
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual = 0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      = 1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 24
+ WriteL2BCtoBinaryFile: writing Rayleigh_VecWind_MDS for BRC # 2
+ Write_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual = 0
+ Write_L2C_RayleighVec_MDS: N_Obs_Rayleigh_to_write      = 1
+ Write_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 24
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[1]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[2]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[3]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[4]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[5]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[6]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[7]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[8]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[9]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[10]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[11]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[12]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[13]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[14]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[15]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully written productfile: AE_TEST_ALD_U_N_2C_20071002T000002_20071002T000040_0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Size of binary productfile was:       138592 bytes
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully writing L2C product file named: AE_TEST_ALD_U_N_2C_20071002T000002_20071002T000040_0001

@@ -37,6 +37,7 @@ SUBROUTINE HVNMTLT(KMXVAR,CDLV,KVARL,PLAYL)
 !     A. Dethof       12-May-05: Introduce GRG information
 !     R. Engelen      20-Jun-06: Introduce GHG information
 !     T. Montmerle    09-Oct-07: Introduce Doppler radar information
+!     K. Scipal       10-Sep-07: Introduced ASCAT soil moisture
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +49,8 @@ USE YOMCOSJO , ONLY : NVAR_T,NVAR_Z,NVAR_U,NVAR_DZ,NVAR_H,&
  & NVAR_TCW,NVAR_Q,NVAR_TO3,NVAR_FFS,NVAR_APD,NVAR_RO,&
  & NVAR_HLS,NVAR_AOD,&
  & NVAR_LRA,NVAR_GHG,CVAR_GHG,NVAR_GRG,CVAR_GRG,NVAR_RFL,&
- & NVAR_COD,NVAR_RAO,NVAR_RFA,NVAR_ODA,NVAR_DOW
+ & NVAR_COD,NVAR_RAO,NVAR_RFA,NVAR_ODA,NVAR_DOW,&
+ & NVAR_SM, NVAR_SMN
 
 IMPLICIT NONE
 
@@ -190,9 +192,12 @@ KVARL(84)=NVAR_GRG(5)
 PLAYL(84,1:2)=(/-1.0_JPRB,1.0_JPRB/)
 
 ! GHG variables
-CDLV(89)=CVAR_GHG(1)
-KVARL(89)=NVAR_GHG(1)
-PLAYL(89,1:2)=(/-1.0_JPRB,1.0_JPRB/)
+CDLV(91)=CVAR_GHG(1)
+KVARL(91)=NVAR_GHG(1)
+!PLAYL(91,1:2)=(/-1.0_JPRB,1.0_JPRB/)
+CDLV(92)=CVAR_GHG(2)
+KVARL(92)=NVAR_GHG(2)
+!PLAYL(92,1:2)=(/-1.0_JPRB,1.0_JPRB/)
 
 CDLV(85)='COD'
 KVARL(85)=NVAR_COD
@@ -202,6 +207,11 @@ CDLV(87)='RFA'
 KVARL(87)=NVAR_RFA
 CDLV(88)='ODA'
 KVARL(88)=NVAR_ODA
+
+CDLV(90)='SM '
+KVARL(90)=NVAR_SM
+CDLV(91)='SMN'
+KVARL(91)=NVAR_SMN
 
 CDLV(93)='DOW'
 KVARL(93)=NVAR_DOW

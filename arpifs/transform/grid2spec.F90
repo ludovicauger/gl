@@ -3,11 +3,11 @@ SUBROUTINE GRID2SPEC(YDGP,YDSP)
 !   Purpose
 !   -------
 !     Spectral transform from grid point fields to spectral fields.
-!
+
 !   Author
 !   ------
 !     Y. Tremolet
-!
+
 !   Modifications
 !   -------------
 !     Original   19-Jan-04

@@ -157,6 +157,7 @@
 !     LOPAOB                            L       PAOB
 !     LCD180                            L       PAOB (CODE 180)
 !     LSCATT                            L       SCATTEROMETER
+!     LASCATSM                          L       ASCAT Soil Moisture
 !     LCD008                            L       SCATT. (CODE 8)
 !     LCD122                            L       SCATT. (CODE 122)
 !     LCD210SC                          L       SCATT. (CODE 210)
@@ -167,7 +168,6 @@
 !     LCD250                            L       LIMB RADIANCES (CODE 251)
 
 !NMKCMVSE(JPMXVAR,JPMXOCT,JPMXOTP), NTHINSCA, NBIASCOR, NOSORTSL,*
- 
 !     L_LAND_PS_BIAS                    L       LAND SYNOP PS BIAS CORRECTION SWITCH
 !     L_SHIP_PS_BIAS                    L       SHIP SYNOP PS BIAS CORRECTION SWITCH
 !     L_METAR_PS_BIAS                   L       METAR SYNOP PS BIAS CORRECTION SWITCH
@@ -203,7 +203,7 @@ NAMELIST/NAMMKODB/&
 &LSATEM, LCD086, LCD186, LCD185, LCD184, LCD206, LCD200, LCD201,&
 &        LCD202, LCD210, LCD211, LCD212, LCD215,&
 &LOPAOB, LCD180,&
-&LSCATT, LCD008, LCD122, LCD210SC, LCD300, LCD301,&
+&LSCATT, LASCATSM, LCD008, LCD122, LCD210SC, LCD300, LCD301,&
 &LALIMB, LCD250, LCD251,&
 &L_LAND_PS_BIAS, L_SHIP_PS_BIAS, L_METAR_PS_BIAS, L_DRIBU_PS_BIAS,&
 &L_SCAT_BIASSIG

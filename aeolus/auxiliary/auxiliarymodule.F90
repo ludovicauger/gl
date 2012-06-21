@@ -22,82 +22,109 @@ module AuxiliaryModule
   !           cc@aeolus_auxmet, clwc@aeolus_auxmet, ciwc@aeolus_auxmet, \\
   !           timeslot@timeslot_index, tslot@index, \\
   !           date@hdr, time@hdr, \\
-  !           andate@desc, antime@desc
+  !           andate@desc, antime@desc, \\
+  !           error_t@aeolus_auxmet, error_rh@aeolus_auxmet, \\
+  !           error_p@aeolus_auxmet, aeolus_hdrflag@aeolus_hdr
   !      FROM hdr, sat, aeolus_hdr, aeolus_auxmet, \\
   !           timeslot_index, index, desc
   !  ORDERBY tslot, seqno, ptop
   ! ;
-  !      FROM hdr, sat, aeolus_hdr, aeolus_auxmet
-  !  ORDERBY seqno, ptop
-  ! ;
 
   !  #]
   !  #[ Modifications:
-  !      J. de Kloe  25-Feb-2005 Original version.
-  !      D. Tan      17-Mar-2005 Read from aux data from ODB rpt.
-  !      J. de Kloe  22-Apr-2005 added the error handling module
-  !      D. Tan      03-May-2005 Print lat and lon for each profile
-  !      D. Tan      09-May-2005 Limit which profiles are printed
-  !      J. de Kloe  20-May-2005 added the write_aux_met_data routine
-  !      J. de Kloe  31-May-2005 added simple_xml module
-  !      D. Tan      21-Jun-2005 Convert geopotential to geop.height
-  !      D. Tan      21-Jun-2005 Take profile lat/lon from data file.
-  !      D. Tan      22-Jun-2005 Calculate profile date/time from tslot@index.
-  !      D. Tan      05-Aug-2005 Read AMD from EE binary file (one profile).
-  !      D. Tan      26-Aug-2005 Allow skipping of profiles when reading ODB rpt.
-  !      J. de Kloe  30-Aug-2005 added REALACC/ENDREALACC to the output
-  !      J. de Kloe  27-Sep-2005 moved L2B_AMD_SPH to its own module
-  !      D. Tan      19-Oct-2005 No workaround for AMD_FH.
-  !      J. de Kloe  24-Nov-2005 changed timestep to r8_ type
-  !      J. de Kloe  03-Jan-2006 small xml-module interface change
-  !      J. de Kloe  11-Jan-2006 added use of the new DateTime type
-  !      P. Poli     25-Jan-2006 modified GetAuxiliaryData: added KNMI metdb reading
-  !      D. Tan      31-Jan-2006 Additional parameters in Profile_Type.
-  !      D. Tan      03-Feb-2006 Convertor RawProfile_to_AMD_DataStructure
-  !      D. Tan      10-Feb-2006 Merge fixes
-  !      D. Tan,     14-Feb-2006 Rename file_type_AMD with _20060131
-  !      J. de Kloe  20-Feb-2006 Corrected handling of missing numbers
+  !      25-Feb-2005 J. de Kloe  Original version.
+  !      17-Mar-2005 D. Tan      Read from aux data from ODB rpt.
+  !      22-Apr-2005 J. de Kloe  added the error handling module
+  !      03-May-2005 D. Tan      Print lat and lon for each profile
+  !      09-May-2005 D. Tan      Limit which profiles are printed
+  !      20-May-2005 J. de Kloe  added the write_aux_met_data routine
+  !      31-May-2005 J. de Kloe  added simple_xml module
+  !      21-Jun-2005 D. Tan      Convert geopotential to geop.height
+  !      21-Jun-2005 D. Tan      Take profile lat/lon from data file.
+  !      22-Jun-2005 D. Tan      Calculate profile date/time from tslot@index.
+  !      05-Aug-2005 D. Tan      Read AMD from EE binary file (one profile).
+  !      26-Aug-2005 D. Tan      Allow skipping of profiles when reading 
+  !                              ODB rpt.
+  !      30-Aug-2005 J. de Kloe  added REALACC/ENDREALACC to the output
+  !      27-Sep-2005 J. de Kloe  moved L2B_AMD_SPH to its own module
+  !      19-Oct-2005 D. Tan      No workaround for AMD_FH.
+  !      24-Nov-2005 J. de Kloe  changed timestep to r8_ type
+  !      03-Jan-2006 J. de Kloe  small xml-module interface change
+  !      11-Jan-2006 J. de Kloe  added use of the new DateTime type
+  !      25-Jan-2006 P. Poli     modified GetAuxiliaryData: added KNMI 
+  !                              metdb reading
+  !      31-Jan-2006 D. Tan      Additional parameters in Profile_Type.
+  !      03-Feb-2006 D. Tan      Convertor RawProfile_to_AMD_DataStructure
+  !      10-Feb-2006 D. Tan      Merge fixes
+  !      14-Feb-2006 D. Tan,     Rename file_type_AMD with _20060131
+  !      20-Feb-2006 J. de Kloe  Corrected handling of missing numbers
   !                              and adapted to changed Fill_MPH_items()
-  !      D. Tan      27-Feb-2006 Trap negative rh and cc
-  !      J. de Kloe  02-Mar-2006 adapted to changed XML_module
-  !      D. Tan      06-Mar-2006 Profile_type r8_ precision
-  !      D. Tan      10-Mar-2006 Read ODB variables into r8_ precision
-  !      D. Tan      30-Mar-2006 Introduce fill_off_nadir flag.
-  !      D. Tan      07-Apr-2006 Surface geopotential converted to metres
+  !      27-Feb-2006 D. Tan      Trap negative rh and cc
+  !      02-Mar-2006 J. de Kloe  adapted to changed XML_module
+  !      06-Mar-2006 D. Tan      Profile_type r8_ precision
+  !      10-Mar-2006 D. Tan      Read ODB variables into r8_ precision
+  !      30-Mar-2006 D. Tan      Introduce fill_off_nadir flag.
+  !      07-Apr-2006 D. Tan      Surface geopotential converted to metres
   !                              + 1st Convertor AMD_DataStructure_to_RawProfile
-  !      D. Tan      12-May-2006 Null use of ParKind1 module
-  !      J. de Kloe  31-Jul-2006 renamed set_file_pointer to SetFilePointer
-  !      J. de Kloe  07-Aug-2006 added delete routine for L2B_AMD_SPH
-  !      P. Poli     17-Aug-2006 Removed obsolete variables
-  !      P. Ploi     04-Sep-2006 P. Poli     Fixed inconsistencies in (P,z)nom/base/top
+  !      12-May-2006 D. Tan      Null use of ParKind1 module
+  !      31-Jul-2006 J. de Kloe  renamed set_file_pointer to SetFilePointer
+  !      07-Aug-2006 J. de Kloe  added delete routine for L2B_AMD_SPH
+  !      17-Aug-2006 P. Poli     Removed obsolete variables
+  !      04-Sep-2006 P. Poli     Fixed inconsistencies in (P,z)nom/base/top
   !                              in routine GetAuxiliaryData
-  !      D. Tan      17-Apr-2007 Remove obsolete routines WriteAuxMetData,
+  !      17-Apr-2007 D. Tan      Remove obsolete routines WriteAuxMetData,
   !                              WriteAMDtoBinaryFile (non-public),
   !                              ReadRawAMD_DBL,
   !                              GetRawAuxiliaryDataEEformat,
   !                              and obsolete file_type_AMD_20060131.
-  !      D. Tan      03-May-2007 TestPrintAuxiliaryData with non-pointer argument
-  !      D. Tan      29-May-2007 Move Copy_AMD_to_WorkingData() and
+  !      03-May-2007 D. Tan      TestPrintAuxiliaryData with non-pointer 
+  !                              argument
+  !      29-May-2007 D. Tan      Move Copy_AMD_to_WorkingData() and
   !                              subsidiary routines from l2bp_module, and
   !                              hence remove AMD_DataStructure_to_RawProfile.
-  !      P. Poli     06-Jun-2007 Fix memory leak: add routine Delete_Profile 
+  !      06-Jun-2007 P. Poli     Fix memory leak: add routine Delete_Profile 
   !                              Remove variable knmi_z_1 (not set, not used)
-  !      J. de Kloe  26-Jun-2007 added some prints for dummy variables that are set but
-  !                              never used (except for stepping over unused parts of the
-  !                              input file), to prevent the g95 compiler from printing
+  !      26-Jun-2007 J. de Kloe  added some prints for dummy variables that are
+  !                              set but never used (except for stepping over 
+  !                              unused parts of the input file), to prevent
+  !                              the g95 compiler from printing
   !                              warnings about them.
+  !      28-Jun-2007 J. de kloe  Split GetAuxiliaryData in 2 parts. One 
+  !                              containing code to handle ECMWF's ODB input 
+  !                              (name remains GetAuxiliaryData)
+  !                              and one to handle KNMI ascii input named 
+  !                              GetAuxiliaryDataKnmi(). Removed the conversion
+  !                              to the 60 levels used by the ODB output, since
+  !                              our code should be robust enough to use 
+  !                              different numbers of vertical levels
+  !                              (not yet finished due to other priorities)
+  !      02-Aug-2007 J. de Kloe  finished the above splitting of the 
+  !                              GetAuxiliaryData
+  !                              routine. Code is in working order again.
+  !      06-Aug-2007 D. Tan      Revert p and T interpolation pending further
+  !                              study
+  !      07-Aug-2007 D. Tan      Tidy column indexing in GetAuxiliaryData
+  !      07-Aug-2007 D. Tan      New interface to GetAuxiliaryData which
+  !                              returns multiple profiles
+  !      09-Aug-2007 D. Tan      Extended format for ODB rpt files - 4 new 
+  !                              columns
+  !      10-Aug-2007 D. Tan      Pass num_model_layers as GetAuxiliaryData arg.
+  !      04-Sep-2007 P. Poli     change L1B_DataType to L1B_BRC_DataType
+  !      19-Oct-2007 P. Poli     split AMD_DataType in two parts:
+  !                              AMD_HDR_DataType and AMD_BRC_DataType
+  !      26-Oct-2007 J. de Kloe  made DateTimeType public to allow compilation
+  !                              with g95 -std=f95
+  !      12-Nov-2007 J. de Kloe  removed several not needed items from 
+  !                              the line: use xml_module 
+  !      16-Jan-2008 J. de Kloe  phase out integer kind i_ and real kind r_
+  !      17-Jan-2008 J. de Kloe  removed a last few 64bit incompatibilities
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE FixedHeader, only: FH_type, Init_FH, Fill_FH_items, &
-                         Copy_FH_to_xml_tree, Get_FH_from_xml_tree
-  USE MainProductHeader, only: MPH_type, Init_MPH, Fill_MPH_items, &
-                         Copy_MPH_to_xml_tree, Get_MPH_from_xml_tree
-  USE L2B_AMD_SPH, only: L2B_AMD_SPH_type, Init_L2B_AMD_SPH, &
-                         Print_L2B_AMD_SPH, Fill_L2B_AMD_SPH_items, &
-                         Copy_L2B_AMD_SPH_to_xml_tree,&
-                         Get_L2B_AMD_SPH_from_xml_tree
+  USE FixedHeader, only: FH_type
+  USE MainProductHeader, only: MPH_type
+  USE L2B_AMD_SPH, only: L2B_AMD_SPH_type
   USE EE_CFI_Datatypes, only: DateTimeType,SetDateTime, IncrementDateTime, &
                          InitDateTime,&
                          TestDateTime, write_DateTime_to_bin_file, &
@@ -110,22 +137,23 @@ module AuxiliaryModule
 
  ! define the default integer and real to be used by the module
   USE Compiler_Features, only: newline
-  USE Numerics, only: i_, r_, i8_, i4_, r8_, r4_, missing_indicator_real
+  USE Numerics, only: i8_, i4_, r8_, missing_indicator_real
   USE LunManager, only: get_lun, free_lun
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, error_reading_file,&
                           error_opening_file, error_allocate, &
                           error_programming
-  USE Interp1, only: finterp1, interpolate
+!  USE Interp1, only: finterp1, interpolate
+
+  USE ProfileInterpolate,only: ProfileInterpolate_type => profile_type, &
+       ProfileInterpolate_Init_Profile => init_profile, &
+       interpolate, &
+       ProfileInterpolateDeleteProfile => delete_profile, &
+       interp_type_log, extrap_type_log, interp_type_spline, &
+       extrap_type_edgeval
+
   USE XML_module, only: Init_XML
-!       xml_node_type, &
-!       max_str_len, create_xml_tree, delete_xml_tree,&
-!       xml_set_fixed_header, &
-!       xml_tree_create_header, &
-!       xml_tree_write, &
-!       xml_load_file, xml_tree_print, &
-!       xml_node_get_string
 
   USE KVT_module, only: write_kvt_string, Init_KVT_module
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
@@ -142,13 +170,13 @@ module AuxiliaryModule
                         BigEndian
 
   ! define the AMD_DataStructure
-  USE AMD_DataStructure, only: AMD_DataType
+  USE AMD_DataStructure, only: AMD_BRC_DataType
   USE AMD_Geoloc_ADS,    only: AMD_Geoloc_ADS_Type
   USE AMD_Met_MDS,       only: AMD_met_MDS_Type
   USE L2B_AMD_SPH,       only: Delete_L2B_AMD_SPH
 
   ! define the L1B_DataStructure
-  USE L1B_DataStructure, only: L1B_DataType
+  USE L1B_DataStructure, only: L1B_BRC_DataType
 
   ! define the Working_DataStructure
   USE Working_DataStructure, only: WorkingDataType, &
@@ -167,7 +195,7 @@ module AuxiliaryModule
   TYPE profile_type
      real(r8_)                        :: lat
      real(r8_)                        :: lon
-     TYPE(DateTimeType)              :: datetime
+     TYPE(DateTimeType)               :: datetime
 
      ! Meteorological surface parameters
      real(r8_)                        :: us
@@ -176,7 +204,7 @@ module AuxiliaryModule
      real(r8_)                        :: err_ps
      real(r8_)                        :: zs
 
-     integer(i_)                     :: nlevels
+     integer                          :: nlevels
      ! will we define z compared to the geoid ? In that way we can
      ! just copy it from the model output (if I remember correctly).
      real(r8_), dimension(:), pointer :: z
@@ -205,9 +233,12 @@ module AuxiliaryModule
      ! Provisional parameters.
      ! Geoid may be removed if present in L1B.
 
-! TODO: type should be changed into r8_ !!!!!!
-     real(r_)                        :: geoid_ground_level
-     real(r_)                        :: ellipsoid_ground_level
+     real(r8_)                       :: geoid_ground_level
+     real(r8_)                       :: ellipsoid_ground_level
+
+     logical                         :: Computed_L1B_Location
+     logical                         :: OffNadir
+
   END TYPE profile_type
 
   ! the default verbosity setting is Err (as silent as possible)
@@ -225,9 +256,9 @@ module AuxiliaryModule
   ! to this module
   ! public parameters
   ! public types
-  public :: profile_type
+  public :: profile_type,DateTimeType
   ! public functions/subroutines
-  public :: InitAuxiliaryModule, GetAuxiliaryData, &
+  public :: InitAuxiliaryModule, GetAuxiliaryData, GetAuxiliaryDataKnmi, &
             TestPrintAuxiliaryData, DeallocAuxiliaryData, &
             RawProfile_to_AMD_DataStructure, Copy_AMD_to_RawProfile,&
             Init_Profile, Delete_Profile, Copy_AMD_to_WorkingData
@@ -257,73 +288,70 @@ contains
 
   end subroutine InitAuxiliaryModule
     !  #]
-  subroutine GetAuxiliaryData( &
-  ! lat1,lon1,datetime,  & ! input
-  ! lat2,lon2,timestep,  & ! input
-                               in_file,             & ! input
-                               num_profiles_to_skip,& ! input
-                               nprofiles,profiles,  & ! output
-                               error_flag,          & ! output
-                               knmi_file,           & ! optional input
-                               num_knmi_profiles_to_skip_in) ! optional input
+  subroutine update_odbrpt_read_parameters(col_start, col_end, col_width)
+    !  #[
+    integer,           intent(inout) :: col_start
+    integer,           intent(inout) :: col_end
+    integer,           intent(in)    :: col_width
+
+    col_start = col_end + 1
+    col_end   = col_end + col_width
+
+  end subroutine update_odbrpt_read_parameters
+    !  #]
+  subroutine GetAuxiliaryData( in_file,             & ! input
+                               num_model_layers,    & ! input
+                               num_ecmwf_profiles,  & ! input
+                               nprofiles, profiles, & ! output
+                               error_flag           ) ! output
     !  #[
 
-    ! reads NWP data either from ODB ascii file of from KNMI ascii file
+    ! TODO:    Clearly we need to do some cleaning-up here
+
+    ! reads NWP data from ODB ascii file
     ! WARNING: u,v elements are not yet available in the ODB file
     ! (are set to NULL) so these remain missing for now.
 
-    ! if knmi_file is specified, the ODB is read in order to get
-    ! the lat, lon, and time stamps, while the KNMI file is read
-    ! to get T and P
-
-! WARNING: lat1,lat2,lon1,lon2 are not used anymore in this code
-!          should they be removed ??
-
-    ! inputs
-!    real(r_),        intent(in) :: lat1     ! in degrees
-!    real(r_),        intent(in) :: lon1     ! in degrees
-!    TYPE(DateTimeType), intent(in) :: datetime ! struct
-!    real(r_),        intent(in) :: lat2     ! in degrees
-!    real(r_),        intent(in) :: lon2     ! in degrees
-!    real(r8_),       intent(in) :: timestep ! in seconds    
-    character(len=*),intent(in) :: in_file  ! filename for reading input ODB data
-    integer(i_),     intent(in) :: num_profiles_to_skip
-
-    ! optional inputs
-    character(len=*),intent(in), optional :: knmi_file ! filename for reading KNMI data
-    integer(i_),     intent(in), optional :: num_knmi_profiles_to_skip_in
+    ! filename used for reading input ODB data
+    character(len=*),intent(in) :: in_file
+    integer,         intent(in) :: num_model_layers
+    integer,         intent(in) :: num_ecmwf_profiles
 
     ! outputs
-    integer(i_),                  intent(out) :: nprofiles 
-    TYPE(profile_type), dimension(:), pointer :: profiles
-    integer(i_),                  intent(out) :: error_flag
+    integer,                          intent(out) :: nprofiles
+    TYPE(profile_type), dimension(:), pointer     :: profiles
+    integer,                          intent(out) :: error_flag
     
     ! local variables
-!    TYPE(DateTimeType) :: datetime_mid
-    integer(i_)     :: AllocStatus
-    integer(i_)     :: nlevels
-    integer(i_)     :: ios
+    integer     :: AllocStatus
+    integer     :: nlevels
+    integer     :: ios
 
-    integer(i_)     :: i_profiles_skipped
-    
+    integer     :: i
+
     ! For reading ODB report file
-    character(len=431) :: data_line
-    integer(i_)     :: in_unit, knmi_unit
-    character       :: dummy_character
+    integer, parameter          :: len_dataline = 525
+    character(len=len_dataline) :: data_line
+    integer          :: in_unit
+    character        :: dummy_character
     
-    integer(i_)     :: ncols, dummy_integer, nrows
-    integer(i_)     :: ilevel, n_model_levels
+    integer          :: col_start
+    integer          :: col_end
+    integer          :: col_width
+
+    integer          :: ncols, dummy_integer, nrows
+    integer          :: ilevel
     
-    integer(i_)     :: seqno
+    integer          :: seqno
     real(r8_)        :: lat_at_hdr, lon_at_hdr
     real(r8_)        :: lat_at_auxmet, lon_at_auxmet
-    integer(i_)     :: model_level
-    real(r8_)        :: ptop, pbase, pnom
-    real(r8_)        :: ztop, zbase, znom
+    integer          :: model_level
+    real(r8_)        :: ptop, pnom
+    real(r8_)        :: ztop, znom
     real(r8_)        :: u, v
     real(r8_)        :: t
     real(r8_)        :: err_t
-    real(r8_)        :: rh ! set as RMDI for now
+    real(r8_)        :: rh
     real(r8_)        :: err_rh
     real(r8_)        :: q
     real(r8_)        :: cc, clwc, ciwc
@@ -331,46 +359,40 @@ contains
     real(r8_)        :: ps, zs
     real(r8_)        :: u10, v10
 
-    real(r8_)       :: err_ps = missing_indicator_real
+    real(r8_)        :: err_ps
+
+    integer, parameter                :: len_hdrflag_string = 32
+    character(len=len_hdrflag_string) :: hdrflag_string_ref
+    character(len=len_hdrflag_string) :: hdrflag_string
     
-    integer(i_)         :: print_level, read_statement_number 
+    integer          :: print_level, read_statement_number 
     
     real(r8_), parameter :: Rg = 9.80665 ! Would be appended with _JPRB in IFS
                                  ! Later, move to a universal parameter module
 
     TYPE(DateTimeType) :: datetime_analysis ! struct
     TYPE(DateTimeType) :: datetime_timeslot ! struct
-    real(r8_)        :: time_change  ! in seconds    
-    real(r_)         :: slot_seconds ! in seconds    
-    integer(i_)      :: tslot_at_index
-    integer(i_)      :: tslot_analysis
-
-    integer(i_)      :: ibin, n_knmi_profiles, n_knmi_levels, &
-                        n_knmi_levels_valid, num_knmi_profiles_to_skip
-    integer(i_)      :: knmi_hs_1,knmi_he_1
-    real(r_)         :: knmi_P_1,knmi_T_1
-    real(r_), allocatable, dimension(:) :: knmi_z,knmi_P,knmi_T, &
-                        knmi_z_out,knmi_z_out_base,knmi_z_out_top, &
-                        knmi_P_out,knmi_P_out_base,knmi_P_out_top, &
-                        knmi_T_out
-    logical          :: flag_KNMI_entry_to_read
-
-    character(len=12) :: an_date_string
-    character(len=12) :: an_time_string
-    character(len=150):: astuff150
-    character(len=150):: test150
-    integer   :: an_year, an_month, an_day
-    integer   :: an_hour, an_minute
-    real(r8_) :: an_second
+    real(r8_)          :: time_change  ! in seconds    
+    integer            :: slot_seconds ! in seconds    
+    integer            :: tslot_at_index
+    integer            :: tslot_analysis
+    character(len=12)  :: an_date_string
+    character(len=12)  :: an_time_string
+    integer            :: an_year, an_month, an_day
+    integer            :: an_hour, an_minute
+    real(r8_)          :: an_second
 
 !   The following values should be set in a setup routine.
 !   They are assimilation dependent.
-!
+
     slot_seconds   = 1800 ! 30 minute timeslots
-    tslot_analysis = 7 ! assuming 12 hour 4d-var, early delivery system and 30 minute timeslots
+    tslot_analysis = 7 ! assuming 12 hour 4d-var, early delivery system 
+                       ! and 30 minute timeslots
 
     ! init
     error_flag = no_error
+    ! init to suppres a g95 warning about uninitialised use of this var
+    nlevels = num_model_layers 
 
     ! define for which model levels some test data should be printed
     ! when the verbosity settings allow it (0=surface, 1=upper air)
@@ -391,24 +413,6 @@ contains
     END IF
     print *,"opening aux met datafile: ",trim(in_file)
     open( UNIT=in_unit, FILE=in_file, FORM='formatted', status="old", err=998)
-
-    ! open KNMI file, if required
-    num_knmi_profiles_to_skip=0_i_
-    IF (present(knmi_file)) THEN
-       IF (present(num_knmi_profiles_to_skip_in)) &
-       & num_knmi_profiles_to_skip=num_knmi_profiles_to_skip_in
-       knmi_unit = get_lun()
-       IF (knmi_unit .lt. 0) THEN
-          ! no fileunits available, so report an error
-          error_flag = error_opening_file
-          return
-       END IF
-       print *,"GetAuxiliaryData: opening aux met KNMI datafile: "
-       print *,trim(knmi_file)
-       open( UNIT=knmi_unit, FILE=knmi_file, FORM='formatted', status="old", err=998)
-    ENDIF
-   
-    n_model_levels = 60
 
     !---------------------------
     ! read ODB file first lines
@@ -440,310 +444,104 @@ contains
     read( in_unit, '(A)', iostat=ios ) dummy_character
     IF (ios .ne. 0) goto 997
        
-    !-----------------------------------------
-    ! read KNMI file first lines, if required
-    !-----------------------------------------
-
-    IF (present(knmi_file)) THEN
-       ! read the comment lines and verify that the file format is as expected
-       ! check format for line definition 1
-       read( knmi_unit, '(A150)', iostat=ios ) astuff150
-       IF (ios .ne. 0) goto 997
-       DO WHILE (astuff150(1:9) .ne. '# format:')
-          read( knmi_unit, '(A150)', iostat=ios ) astuff150
-          IF (ios .ne. 0) goto 997
-       END DO
-       IF (astuff150(1:20) .ne. '# format: (i3,1x,i3)') THEN
-          print *,"GetAuxiliaryData: expected format: (i3,1x,i3)"
-          print *,"GetAuxiliaryData: found    "//astuff150(3:len_trim(astuff150))
-          error_flag = error_reading_file
-          return
-       ENDIF
-       ! check format for line definition 2
-       read( knmi_unit, '(A150)', iostat=ios ) astuff150
-       IF (ios .ne. 0) goto 997
-       DO WHILE (astuff150(1:9) .ne. '# format:')
-          read( knmi_unit, '(A150)', iostat=ios ) astuff150
-          IF (ios .ne. 0) goto 997
-       END DO
-       test150 = "# format: (f8.2,1x,f8.2,1x,f6.1,1x,es10.3e2,1x,f6.3,"//&
-                 "1x,f6.3,1x,i1,1x,i4,1x,i2,1x,i2,1x,i2,1x,i2,1x,f5.2)"
-       IF (astuff150(1:104) .ne. test150(1:104) ) THEN
-          print *,"GetAuxiliaryData: expected format: "//trim(test150)
-          print *,"GetAuxiliaryData: found "//trim(astuff150(3:))
-          error_flag = error_reading_file
-          return
-       ENDIF
-       ! check format for line definition 3
-       read( knmi_unit, '(A150)', iostat=ios ) astuff150
-       IF (ios .ne. 0) goto 997
-       DO WHILE (astuff150(1:9) .ne. '# format:')
-          read( knmi_unit, '(A150)', iostat=ios ) astuff150
-          IF (ios .ne. 0) goto 997
-       END DO
-       test150 = "# format: (i6,1x,i6,1x,f6.1,1x,f5.1,1x,f5.1,1x,f5.1,1x,"//&
-                 "f5.1,1x,f5.1,1x,es10.3e2,1x,es10.3e2,1x,es10.3e2,1x,"//&
-                 "es10.3e2,1x,es10.3e2,1x,es10.3e2)"
-       IF (astuff150(1:140) .ne. test150(1:140)) THEN
-          print *,"GetAuxiliaryData: expected format: "//trim(test150)
-          print *,"GetAuxiliaryData: found "//trim(astuff150(3:))
-          error_flag = error_reading_file
-          return
-       ENDIF
-       DO WHILE (astuff150(1:1) .eq. '#')
-          read( knmi_unit, '(A150)', iostat=ios ) astuff150
-          IF (ios .ne. 0) goto 997
-       END DO
-       ! read definition line 1
-       read( astuff150, *, iostat=ios ) n_knmi_profiles, n_knmi_levels
-       IF (ios .ne. 0) goto 997
-       print '(A,I5)',"GetAuxiliaryData: n_knmi_profiles =",n_knmi_profiles
-       print '(A,I5)',"GetAuxiliaryData: n_knmi_levels   =",n_knmi_levels
-       ! now ready to read records, allocate knmi profile memory structure
-       allocate (knmi_z(n_knmi_levels), &
-               & knmi_P(n_knmi_levels), &
-               & knmi_T(n_knmi_levels),STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) goto 999
-       allocate (knmi_z_out(n_model_levels), &
-               & knmi_z_out_base(n_model_levels), &
-               & knmi_z_out_top(n_model_levels), &
-               & knmi_P_out(n_model_levels), &
-               & knmi_P_out_base(n_model_levels), &
-               & knmi_P_out_top(n_model_levels), &
-               & knmi_T_out(n_model_levels),STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) goto 999
-       DO ibin=1,n_model_levels
-          knmi_z_out(ibin)=REAL(ibin,r_)*400._r_
-          knmi_z_out_base(ibin)=knmi_z_out(ibin)-200._r_
-          knmi_z_out_top(ibin) =knmi_z_out(ibin)+200._r_
-       ENDDO
-    ENDIF
-
     !-------------------------
     ! allocate profile
     !-------------------------
     !  #[ initialisations and allocations
 
-    flag_KNMI_entry_to_read=.false.
-
-    ! allocate and fill 1 profile as test
-    nprofiles = 1
-    allocate(profiles(1),STAT=AllocStatus)
+    ! allocate multiple profile
+    nprofiles = num_ecmwf_profiles
+    allocate(profiles(nprofiles),STAT=AllocStatus)
     IF (AllocStatus .ne. 0) goto 999
-    
-    ! set the lat,lon position to the middle of the track
-    ! (assume a simple average will do for now, if we need a
-    !  more fancy method we can make a special module for it later)
-!    profiles(1)%lat = (lat1+lat2)/2
-!    profiles(1)%lon = (lon1+lon2)/2
-    ! The lat and lon for the profile are read in below from the
-    ! data file.
-    ! Any mismatch between the input position and the parameters
-    ! lat1, lon1, lat2, lon2 should be tested elsewhere.
-   
-!    ! test the validity if the provided date and time 
-!    call TestDateTime(datetime,error_flag)
-!       
-!    ! construct a date-time stamp in the middle of
-!    ! (date,time) and (date,time+timestep)
-!    datetime_mid = datetime
-!    call IncrementDateTime(datetime_mid,timestep/2)
-       
-!    profiles(1)%datetime = datetime_mid
-    
+
+    ! allocate profiles needed to fill all AMD file fields
+    DO i=1,nprofiles
+
     ! The date and time for the profile are deduced below from the
     ! data file.
     ! Any mismatch between the input position and the parameters
     ! date_mid, time_mid should be tested elsewhere.
          
     ! fill the atmospheric profiles with data
-    nlevels = n_model_levels 
-    profiles(1)%nlevels = nlevels
+    nlevels = num_model_layers 
+    profiles(i)%nlevels = nlevels
     
-    allocate(profiles(1)%z(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%T_nom(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%P_nom(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-
-    ! Further profile parameters
-    
-    allocate(profiles(1)%P_base(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%P_top(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%z_base(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-
-    allocate(profiles(1)%z_top(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%err_T(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-
-    allocate(profiles(1)%u(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%v(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%rh(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%err_rh(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-
-    allocate(profiles(1)%q(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%cc(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-    
-    allocate(profiles(1)%clwc(nlevels),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-
-    allocate(profiles(1)%ciwc(nlevels),STAT=AllocStatus)
+    allocate(profiles(i)%z(     nlevels), &
+             profiles(i)%T_nom( nlevels), &
+             profiles(i)%P_nom( nlevels), &
+             profiles(i)%P_base(nlevels), &
+             profiles(i)%P_top( nlevels), &
+             profiles(i)%z_base(nlevels), &
+             profiles(i)%z_top( nlevels), &
+             profiles(i)%err_T( nlevels), &
+             profiles(i)%u(     nlevels), &
+             profiles(i)%v(     nlevels), &
+             profiles(i)%rh(    nlevels), &
+             profiles(i)%err_rh(nlevels), &
+             profiles(i)%q(     nlevels), &
+             profiles(i)%cc(    nlevels), &
+             profiles(i)%clwc(  nlevels), &
+             profiles(i)%ciwc(  nlevels), STAT=AllocStatus)
     IF (AllocStatus .ne. 0) goto 999
     
     ! fill the geoid/ellipsoid fields
-    profiles(1)%geoid_ground_level     = 123.45
-    profiles(1)%ellipsoid_ground_level = 456.78
+    profiles(i)%geoid_ground_level     = 123.45
+    profiles(i)%ellipsoid_ground_level = 456.78
 
+    END DO
     !  #]
 
-    write(6,*) 'Number of profiles to skip =', num_profiles_to_skip
+    profile_loop: DO i = 1, num_ecmwf_profiles
+       write(6,*) 'Reading profile number ', i
 
-    !--------------------------------------
-    ! skip lines in KNMI file, if required
-    !--------------------------------------
-    IF (present(knmi_file)) THEN
-       flag_KNMI_entry_to_read=.TRUE.
-       IF (num_knmi_profiles_to_skip .ge. 1) THEN
-          !  #[ skip some profiles if needed, and read data for 1 profile 
-          DO i_profiles_skipped = 0, num_knmi_profiles_to_skip
-             write(6,*) 'KNMI profiles skipped so far =', i_profiles_skipped
-             print *,"GetAuxiliaryData: reading KNMI profile"
-             ! read line definition 1
-             read( knmi_unit, '(A150)', iostat=ios ) astuff150
-             IF (ios .ne. 0) goto 997
-             !read( astuff150(1:len_trim(astuff150)),'(f8.2,1x,f8.2)',iostat=ios) lat_at_hdr,lon_at_hdr
-             !IF (ios .ne. 0) goto 997
-             n_knmi_levels_valid=0_i_
-             ! read entire profile
-             DO ibin=1,n_knmi_levels
-                read( knmi_unit, '(A150)', iostat=ios ) astuff150
-                IF (ios .ne. 0) goto 997
-                read( astuff150(1:len_trim(astuff150)),'(i6,1x,i6,1x,f6.1,1x,f5.1)',iostat=ios) &
-                  & knmi_hs_1,knmi_he_1,knmi_P_1,knmi_T_1
-                IF (ios .ne. 0) goto 997
-                IF (knmi_hs_1.ge.0 .or. knmi_he_1.ge.0 .or. &
-                  & knmi_P_1.gt.0.  .or. knmi_T_1.gt.0.) THEN
-                   n_knmi_levels_valid=n_knmi_levels_valid+1_i_
-                   knmi_z(n_knmi_levels_valid)=(REAL(knmi_hs_1,r_)+REAL(knmi_he_1,r_))/2._r_
-                   knmi_P(n_knmi_levels_valid)=knmi_P_1*100._r_  ! convert to hPa
-                   knmi_T(n_knmi_levels_valid)=knmi_T_1
-                ENDIF
-             ENDDO
-          ENDDO
-          !  #]
-          ! no need to read the next KNMI profile, it has already been read.
-          flag_KNMI_entry_to_read=.FALSE.
-       ENDIF
-    ENDIF
-
-    DO i_profiles_skipped = 0, num_profiles_to_skip
-       write(6,*) 'Profiles skipped so far = ', i_profiles_skipped
-
-       !--------------------------------
-       ! read KNMI profile, if required
-       !--------------------------------
-       !  #[ 
-
-       IF ( i_profiles_skipped .eq. num_profiles_to_skip .and. &
-          & present(knmi_file)) then
-
-          IF (flag_KNMI_entry_to_read) THEN
-             !  #[ read one profile
-             print *,"GetAuxiliaryData: reading KNMI profile"
-             ! read line definition 1
-             read( knmi_unit, '(A150)', iostat=ios ) astuff150
-             IF (ios .ne. 0) goto 997
-             !read( astuff150(1:len_trim(astuff150)),'(f8.2,1x,f8.2)',iostat=ios) lat_at_hdr,lon_at_hdr
-             !IF (ios .ne. 0) goto 997
-             n_knmi_levels_valid=0_i_
-             ! read entire profile
-             DO ibin=1,n_knmi_levels
-                read( knmi_unit, '(A150)', iostat=ios ) astuff150
-             IF (ios .ne. 0) goto 997
-                read( astuff150(1:len_trim(astuff150)),'(i6,1x,i6,1x,f6.1,1x,f5.1)',iostat=ios) &
-                  & knmi_hs_1,knmi_he_1,knmi_P_1,knmi_T_1
-             IF (ios .ne. 0) goto 997
-                IF (knmi_hs_1.ge.0 .or. knmi_he_1.ge.0 .or. &
-                  & knmi_P_1.gt.0.  .or. knmi_T_1.gt.0.) THEN
-                   n_knmi_levels_valid=n_knmi_levels_valid+1_i_
-                   knmi_z(n_knmi_levels_valid)=(REAL(knmi_hs_1,r_)+REAL(knmi_he_1,r_))/2._r_
-                   knmi_P(n_knmi_levels_valid)=knmi_P_1*100._r_  ! convert to hPa
-                   knmi_T(n_knmi_levels_valid)=knmi_T_1
-                ENDIF
-             ENDDO
-             !  #]
-          ENDIF
-
-          print *,"GetAuxiliaryData: n_knmi_levels_valid",n_knmi_levels_valid
-          ! spline from KNMI levels to ODB levels
-          knmi_P_out=REAL(finterp1(REAL(knmi_z(1:n_knmi_levels_valid),r8_), &
-                              REAL(knmi_P(1:n_knmi_levels_valid),r8_), &
-                              REAL(knmi_z_out(1:n_model_levels),r8_)),r_)
-          knmi_P_out_base=REAL(finterp1(REAL(knmi_z(1:n_knmi_levels_valid),r8_), &
-                              REAL(knmi_P(1:n_knmi_levels_valid),r8_), &
-                              REAL(knmi_z_out_base(1:n_model_levels),r8_)),r_)
-          knmi_P_out_top =REAL(finterp1(REAL(knmi_z(1:n_knmi_levels_valid),r8_), &
-                              REAL(knmi_P(1:n_knmi_levels_valid),r8_), &
-                              REAL(knmi_z_out_top (1:n_model_levels),r8_)),r_)
-          knmi_T_out=REAL(finterp1(REAL(knmi_z(1:n_knmi_levels_valid),r8_), &
-                              REAL(knmi_T(1:n_knmi_levels_valid),r8_), &
-                              REAL(knmi_z_out(1:n_model_levels),r8_)),r_)
-
-          ! the next KNMI profile will have to be read
-          flag_KNMI_entry_to_read=.TRUE.
-       ENDIF
-
-       !  #]
-
-       !  #[
        DO ilevel = 0, nlevels
 
           ! read one line in ODB file
           read_statement_number = 7
-          read( in_unit, '(A431)', iostat=ios ) data_line
+          read( in_unit, '(A)', iostat=ios ) data_line
           IF (ios .ne. 0) goto 997
 
-          if ( i_profiles_skipped .eq. num_profiles_to_skip ) then
-             !  #[ read a profile
+             !  #[ read a profile layer from data_line
+
+             ! Initialize the column boundaries
+             col_start = 0
+             col_end   = 0
 
              ! split the line in substrings, and convert these to numbers
              read_statement_number = 8
-             read( data_line(  1: 14), *, iostat=ios ) seqno
+             col_width = 14
+             call update_odbrpt_read_parameters(col_start, col_end, col_width)
+             read( data_line(col_start:col_end), *, iostat=ios ) seqno
              IF (ios .ne. 0) goto 997
+
              read_statement_number = 9
-             read( data_line( 15: 34), *, iostat=ios ) lat_at_hdr
+             col_width = 20
+             call update_odbrpt_read_parameters(col_start, col_end, col_width)
+             read( data_line(col_start:col_end), *, iostat=ios ) lat_at_hdr
              IF (ios .ne. 0) goto 997
+
              read_statement_number = 10
-             read( data_line( 35: 54), *, iostat=ios ) lon_at_hdr
+             col_width = 20
+             call update_odbrpt_read_parameters(col_start, col_end, col_width)
+             read( data_line(col_start:col_end), *, iostat=ios ) lon_at_hdr
              IF (ios .ne. 0) goto 997
+
              read_statement_number = 11
-             read( data_line( 55: 74), *, iostat=ios ) lat_at_auxmet
+             col_width = 20
+             call update_odbrpt_read_parameters(col_start, col_end, col_width)
+             read( data_line(col_start:col_end), *, iostat=ios ) lat_at_auxmet
              IF (ios .ne. 0) goto 997
+
              read_statement_number = 12
-             read( data_line( 75: 94), *, iostat=ios ) lon_at_auxmet
+             col_width = 20
+             call update_odbrpt_read_parameters(col_start, col_end, col_width)
+             read( data_line(col_start:col_end), *, iostat=ios ) lon_at_auxmet
              IF (ios .ne. 0) goto 997
+
              read_statement_number = 13
-             read( data_line( 95:114), *, iostat=ios ) model_level
+             col_width = 20
+             call update_odbrpt_read_parameters(col_start, col_end, col_width)
+             read( data_line(col_start:col_end), *, iostat=ios ) model_level
              IF (ios .ne. 0) goto 997
           
              ! a test print
@@ -754,9 +552,6 @@ contains
                    write(6,*) ' Model level = ',model_level
                    write(6,*) '  lat_at_hdr    = ', lat_at_hdr
                    write(6,*) '  lon_at_hdr    = ', lon_at_hdr
-          ! removed these two from display since we do not save them
-          !        write(6,*) '  lat_at_auxmet = ', lat_at_auxmet
-          !        write(6,*) '  lon_at_auxmet = ', lon_at_auxmet
                 end if
              END IF
             
@@ -764,73 +559,133 @@ contains
                 !  #[ Proper layers, i.e. not surface
              
                 read_statement_number = 14
-                read( data_line(115:134), *, iostat=ios ) ptop
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) ptop
                 IF (ios .ne. 0) goto 997
+
                 read_statement_number = 15
-                read( data_line(135:154), *, iostat=ios ) pnom
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) pnom
                 IF (ios .ne. 0) goto 997
+
                 read_statement_number = 16
-                read( data_line(155:174), *, iostat=ios ) ztop
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) ztop
                 IF (ios .ne. 0) goto 997
+
                 read_statement_number = 17
-                read( data_line(175:194), *, iostat=ios ) znom
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) znom
                 IF (ios .ne. 0) goto 997
 
 !       u and v are NULL
 !                read_statement_number = 18
-!                read( data_line(195:214), *, iostat=ios ) u
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+!                read( data_line(col_start:col_end), *, iostat=ios ) u
 !                IF (ios .ne. 0) goto 997
 !                read_statement_number = 19
-!                read( data_line(215:234), *, iostat=ios ) v
+                 col_width = 20
+                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
+!                read( data_line(col_start:col_end), *, iostat=ios ) v
 !                IF (ios .ne. 0) goto 997
 !                u=0.
 !                v=0.
                 u = missing_indicator_real
-                v = missing_indicator_real                    
+                v = missing_indicator_real
+
                 read_statement_number = 20
-                read( data_line(235:254), *, iostat=ios ) t
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) t
                 IF (ios .ne. 0) goto 997
+
 !      
 !       RH is NULL
+!       for elwl.  TODO: read non-null when input_rpt upgraded to etpm or later.
 !                read_statement_number = 21
-!                read( data_line(255:274), *, iostat=ios ) rh
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+!                read( data_line(col_start:col_end), *, iostat=ios ) rh
 !                IF (ios .ne. 0) goto 997
-!                rh=0.
                 rh = missing_indicator_real
 
                 read_statement_number = 22
-                read( data_line(275:294), *, iostat=ios ) q
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) q
                 IF (ios .ne. 0) goto 997
+
                 read_statement_number = 23
-                read( data_line(295:314), *, iostat=ios ) cc
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) cc
                 IF (ios .ne. 0) goto 997
+
                 read_statement_number = 24
-                read( data_line(315:334), *, iostat=ios ) clwc
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) clwc
                 IF (ios .ne. 0) goto 997
+
                 read_statement_number = 25
-                read( data_line(335:354), *, iostat=ios ) ciwc
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) ciwc
                 IF (ios .ne. 0) goto 997
    
-                err_T  = 0.8_r4_ ! Kelvin
-                err_rh = 0.4_r4_ ! 40% error in RH
+                ! Skip columns of 16 + 13 + 4 * 12
+                col_width = 16 + 13 + 4 * 12
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+
+                read_statement_number = 251
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) err_T
+                IF (ios .ne. 0) goto 997
+
+                read_statement_number = 252
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) err_rh
+                IF (ios .ne. 0) goto 997
              
+!      
+!       err_ps is NULL for non-surface layers
+                read_statement_number = 253
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+!                read( data_line(col_start:col_end), *, iostat=ios ) err_ps
+!                IF (ios .ne. 0) goto 997
+                err_ps = missing_indicator_real
+
+                ! Skip 2 blank characters
+                read_statement_number = 254
+                col_width = 2
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+
+                ! Take the aeolus_hdrflag as a character string
+                col_width = len_hdrflag_string
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                hdrflag_string = data_line(col_start:col_end)
+
+                if ( ilevel .eq. 0 ) then
+                   hdrflag_string_ref = hdrflag_string
+                else
+                   if (hdrflag_string_ref .ne. hdrflag_string) then
+                      print *,'GetAuxiliaryData: unexpected change in '//&
+                              'aeolus_hdrflag at model_level ', model_level
+                      print *,'GetAuxiliaryData: hdrflag expected '//hdrflag_string_ref
+                      print *,'GetAuxiliaryData: hdrflag found    '//hdrflag_string
+                   end if
+                end if
+
                 ! Convert from geopotential to geopotential height
                 znom = znom / Rg
-
-                ! use KNMI values, if required
-                IF (present(knmi_file)) THEN
-                   znom = knmi_z_out(n_model_levels-model_level+1)
-                   zbase= knmi_z_out_base(n_model_levels-model_level+1) * Rg
-                   ztop = knmi_z_out_top (n_model_levels-model_level+1) * Rg
-                   t    = knmi_T_out(n_model_levels-model_level+1)
-                   pnom = knmi_P_out(n_model_levels-model_level+1)
-                   pbase= knmi_P_out_base(n_model_levels-model_level+1)
-                   ptop = knmi_P_out_top (n_model_levels-model_level+1)
-                   if ( model_level .eq. n_model_levels ) then
-                           profiles(1)%z_base( model_level ) = zbase / Rg
-                           profiles(1)%P_base( model_level ) = pbase
-                   endif
-               ENDIF
 
                if( print_level .ge. 1 ) then
                    IF (LocalVerbosity .ge. VerbosityReport) THEN
@@ -852,78 +707,146 @@ contains
              
                 ! copy the data to the profile struct for later use
      
-                profiles(1)%z(     model_level ) = znom
-                profiles(1)%T_nom( model_level ) = t
-                profiles(1)%P_nom( model_level ) = pnom
+                profiles(i)%z(     model_level ) = znom
+                profiles(i)%T_nom( model_level ) = t
+                profiles(i)%P_nom( model_level ) = pnom
              
-                if ( model_level .gt. 1 ) profiles(1)%P_base( model_level - 1 ) = ptop
-                profiles(1)%P_top ( model_level ) = ptop
+                if ( model_level .gt. 1 ) profiles(i)%P_base( model_level - 1 ) = ptop
+                profiles(i)%P_top ( model_level ) = ptop
 
-                if ( model_level .gt. 1 ) profiles(1)%z_base( model_level - 1 ) = ztop / Rg
-                profiles(1)%z_top ( model_level ) = ztop / Rg
+                if ( model_level .gt. 1 ) profiles(i)%z_base( model_level - 1 ) = ztop / Rg
+                profiles(i)%z_top ( model_level ) = ztop / Rg
           
-                profiles(1)%err_T( model_level ) = err_T
-                profiles(1)%u( model_level ) = u
-                profiles(1)%v( model_level ) = v
-                profiles(1)%rh( model_level ) = rh
-                profiles(1)%err_rh( model_level ) = err_rh
-                profiles(1)%q( model_level ) = q
-                profiles(1)%cc( model_level ) = cc
-                profiles(1)%clwc( model_level ) = clwc
-                profiles(1)%ciwc( model_level ) = ciwc
+                profiles(i)%err_T( model_level ) = err_T
+                profiles(i)%u( model_level ) = u
+                profiles(i)%v( model_level ) = v
+                profiles(i)%rh( model_level ) = rh
+                profiles(i)%err_rh( model_level ) = err_rh
+                profiles(i)%q( model_level ) = q
+                profiles(i)%cc( model_level ) = cc
+                profiles(i)%clwc( model_level ) = clwc
+                profiles(i)%ciwc( model_level ) = ciwc
                 !  #]
              else
                 !  #[ model level eq 0, so we are on the surface 
    
                 read_statement_number = 26
-                read( data_line(115:134), *, iostat=ios ) ps
-                IF (ios .ne. 0) goto 997
-                read_statement_number = 27
-                read( data_line(155:174), *, iostat=ios ) zs
-                IF (ios .ne. 0) goto 997
-                read_statement_number = 28
-                read( data_line(195:214), *, iostat=ios ) u10
-                IF (ios .ne. 0) goto 997
-                read_statement_number = 29
-                read( data_line(215:234), *, iostat=ios ) v10
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) ps
                 IF (ios .ne. 0) goto 997
 
+                ! Skip pnom column
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+
+                read_statement_number = 27
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) zs
+                IF (ios .ne. 0) goto 997
+
+                ! Skip znom column
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+
+                read_statement_number = 28
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) u10
+                IF (ios .ne. 0) goto 997
+
+                read_statement_number = 29
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) v10
+                IF (ios .ne. 0) goto 997
+
+                ! Skip 6 columns of 20 = 120
+                col_width = 20 * 6
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+
 !                read_statement_number = 30
-!                read( data_line(355:370), *, iostat=ios ) timeslot_at_timeslotindex
+                col_width = 16
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+!                read( data_line(col_start:col_end), *, iostat=ios ) timeslot_at_timeslotindex
 !                IF (ios .ne. 0) goto 997
    
                 read_statement_number = 31
-                read( data_line(371:383), *, iostat=ios ) tslot_at_index
+                col_width = 13
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) tslot_at_index
                 IF (ios .ne. 0) goto 997
 
-!                obs_date_string = data_line(384:395)
-!                obs_time_string = data_line(396:407)
+                col_width = 12
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+!                obs_date_string = data_line(col_start:col_end)
+                col_width = 12
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+!                obs_time_string = data_line(col_start:col_end)
 
-                an_date_string = data_line(408:419)
-                an_time_string = data_line(420:431)
-      
+                col_width = 12
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                an_date_string = data_line(col_start:col_end)
+
                 read_statement_number = 36
-                read( an_date_string( 5: 8), *, iostat=ios ) an_year
+                read( an_date_string(1:col_width), '(4X,I4,I2,I2)', iostat=ios ) &
+                   an_year, an_month, an_day
                 IF (ios .ne. 0) goto 997
-                read_statement_number = 37
-                read( an_date_string( 9:10), *, iostat=ios ) an_month
-                IF (ios .ne. 0) goto 997
-                read_statement_number = 38
-                read( an_date_string(11:12), *, iostat=ios ) an_day
-                IF (ios .ne. 0) goto 997
+
+                col_width = 12
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                an_time_string = data_line(col_start:col_end)
+
                 read_statement_number = 39
-                read( an_time_string( 5: 8), *, iostat=ios ) an_hour
-                IF (ios .ne. 0) goto 997
-                read_statement_number = 40
-                read( an_time_string( 9:10), *, iostat=ios ) an_minute
-                IF (ios .ne. 0) goto 997
-                read_statement_number = 41
-                read( an_time_string(11:12), *, iostat=ios ) an_second
+                read( an_time_string(1:col_width), '(6X,I2,I2,F2.0)', iostat=ios ) &
+                   an_hour, an_minute, an_second
                 IF (ios .ne. 0) goto 997
 
                 call SetDateTime(datetime_analysis,&
                                  an_year,an_month,an_day,&
                                  an_hour,an_minute,an_second)
+
+!       err_T is NULL for surface layers
+                read_statement_number = 451
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+!                read( data_line(col_start:col_end), *, iostat=ios ) err_T
+!                IF (ios .ne. 0) goto 997
+
+!       err_rh is NULL for surface layers
+                read_statement_number = 452
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+!                read( data_line(col_start:col_end), *, iostat=ios ) err_rh
+!                IF (ios .ne. 0) goto 997
+
+                read_statement_number = 453
+                col_width = 20
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                read( data_line(col_start:col_end), *, iostat=ios ) err_ps
+                IF (ios .ne. 0) goto 997
+
+                ! Skip 2 blank characters
+                read_statement_number = 454
+                col_width = 2
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+
+                ! Take the aeolus_hdrflag as a character string
+                col_width = len_hdrflag_string
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+                hdrflag_string = data_line(col_start:col_end)
+
+                if ( ilevel .eq. 0 ) then
+                   hdrflag_string_ref = hdrflag_string
+                else
+                   if (hdrflag_string_ref .ne. hdrflag_string) then
+                      print *,'GetAuxiliaryData: unexpected change in '//&
+                              'aeolus_hdrflag at model_level ', model_level
+                      print *,'GetAuxiliaryData: hdrflag expected '//hdrflag_string_ref
+                      print *,'GetAuxiliaryData: hdrflag found    '//hdrflag_string
+                   end if
+                end if
 
                 ! Display these even though we do not save them in profiles
                 ! for debugging purposes
@@ -939,8 +862,8 @@ contains
                   endif
                 END IF
                 
-                profiles(1)%lat = lat_at_hdr
-                profiles(1)%lon = lon_at_hdr
+                profiles(i)%lat = lat_at_hdr
+                profiles(i)%lon = lon_at_hdr
    
    
                 ! construct a date-time stamp from the analysis and timeslot 
@@ -953,41 +876,33 @@ contains
    
                 call IncrementDateTime(datetime_timeslot,time_change)
       
-                profiles(1)%datetime = datetime_timeslot
+                profiles(i)%datetime = datetime_timeslot
 
                 ! Meteorological surface parameters
-                profiles(1)%us = u10
-                profiles(1)%vs = v10
-                profiles(1)%ps = ps
-                profiles(1)%err_ps = err_ps
-                profiles(1)%zs = zs / Rg ! geopotential converted to metres
+                profiles(i)%us = u10
+                profiles(i)%vs = v10
+                profiles(i)%ps = ps
+                profiles(i)%err_ps = err_ps
+                profiles(i)%zs = zs / Rg ! geopotential converted to metres
 
-                IF (.not.(present(knmi_file))) THEN
-                   profiles(1)%P_base(nlevels) = ps
-                   profiles(1)%z_base(nlevels) = zs / Rg
-                ENDIF
+                profiles(i)%P_base(nlevels) = ps
+                profiles(i)%z_base(nlevels) = zs / Rg
              !  #]
              endif
-             !  #]             
-          endif ! i_profiles_skipped .eq. num_profiles_to_skip       
+             !  #]
 
        END DO ! ilevel
-       !  #]
 
-    END DO ! i_profiles_skipped
+       ! Use hdrflag_string_ref to set flags in profiles(i)
+       ! Bit settings defined in geodetic2simulobs.ksh
+       profiles(i)%Computed_L1B_Location = ( hdrflag_string_ref(31:31) .eq. '1' )
+       profiles(i)%OffNadir              = ( hdrflag_string_ref(32:32) .eq. '0' )
+
+    END DO profile_loop
 
     ! Close input file
     close( in_unit )
     call free_lun(in_unit)
-
-    IF (present(knmi_file)) THEN
-       close( knmi_unit )
-       call free_lun(knmi_unit)
-       deallocate(knmi_z,knmi_P,knmi_T,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) goto 999
-       deallocate(knmi_z_out,knmi_P_out,knmi_T_out,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) goto 999
-    ENDIF
 
     return
     !  #[ error handlers 
@@ -1016,10 +931,420 @@ contains
 999 print *,"ERROR: allocation failure in: get_auxiliary_data"
     error_flag = error_allocate
     return
+
     !  #]
   end subroutine GetAuxiliaryData
     !  #]
+  subroutine GetAuxiliaryDataKnmi(knmi_file,           & ! input
+                                  nprofiles, profiles, & ! output
+                                  error_flag)            ! output
+    !  #[
+    ! reads NWP data from a KNMI ascii file
 
+    ! inputs
+    ! filename for reading input KNMI data
+    character(len=*),intent(in) :: knmi_file  
+
+    ! outputs
+    integer,                      intent(out) :: nprofiles 
+    TYPE(profile_type), dimension(:), pointer :: profiles
+    integer,                      intent(out) :: error_flag
+    
+    ! local variables
+    integer   :: AllocStatus, ios, i, file_unit
+    integer   :: n_knmi_levels, n_knmi_profiles, prof, l
+    integer   :: hs,he
+    real(r8_) :: P,T,u,v,w
+    integer   :: mask,year,month,day,hour,minute   
+    real(r8_) :: lat,lon,orogr,beta_g, B, albedo, second
+    real(r8_) :: wanted_z_base, wanted_z_mid, wanted_z_top
+    real(r8_) :: wanted_z_surface
+    TYPE(DateTimeType) :: datetime_profile
+    character(len=150) :: astuff150
+    character(len=150) :: test150
+
+    ! to enable interpolation using the ProfileInterpolate module
+    type(ProfileInterpolate_type), dimension(:), pointer :: Interp_P
+    type(ProfileInterpolate_type), dimension(:), pointer :: Interp_T
+    type(ProfileInterpolate_type), dimension(:), pointer :: Interp_u
+    type(ProfileInterpolate_type), dimension(:), pointer :: Interp_v
+    type(ProfileInterpolate_type), dimension(:), pointer :: Interp_w
+
+    real(r8_), allocatable, dimension(:) :: knmi_z_base, knmi_z_mid, knmi_z_top
+    real(r8_), allocatable, dimension(:) :: knmi_p
+    real(r8_), allocatable, dimension(:) :: knmi_T
+    real(r8_), allocatable, dimension(:) :: knmi_u
+    real(r8_), allocatable, dimension(:) :: knmi_v
+    real(r8_), allocatable, dimension(:) :: knmi_w
+
+    ! init
+    error_flag = no_error
+    nprofiles = 0
+    nullify(Interp_P)
+    nullify(Interp_T)
+    nullify(Interp_u)
+    nullify(Interp_v)
+    nullify(Interp_w)
+
+    !  #[ open KNMI file
+    file_unit = get_lun()
+    IF (file_unit .lt. 0) THEN
+       ! no fileunits available, so report an error
+       error_flag = error_opening_file
+       return
+    END IF
+    open(unit=file_unit,file=knmi_file,form='formatted',status="old", err=998)
+    !  #]
+    ! read KNMI file first lines
+    ! read the comment lines and verify that the file format is as expected
+    !  #[ check format for line definition 1
+    read( file_unit, '(A150)', iostat=ios ) astuff150
+    IF (ios .ne. 0) goto 997
+    DO WHILE (astuff150(1:9) .ne. '# format:')
+       read( file_unit, '(A150)', iostat=ios ) astuff150
+       IF (ios .ne. 0) goto 997
+    END DO
+
+    ! note that the format changed 27-jun-2007 to accomodate
+    ! use of more than 999 profiles per scene (needed for Lite scenes
+    ! at 0.5km hor. resolution, which have 1600 profiles !)
+    IF ( (astuff150(1:20) .ne. '# format: (i3,1x,i3)') .and. &
+         (astuff150(1:20) .ne. '# format: (i4,1x,i3)')       ) THEN
+       print *,"ERROR in GetAuxiliaryDataKnmi: "
+       print *,"expected format: (i3,1x,i3) or"
+       print *,"expected format: (i4,1x,i3)"
+       print *,"but found       "//astuff150(3:len_trim(astuff150))
+       error_flag = error_reading_file
+       return
+    ENDIF
+    !  #]
+    !  #[ check format for line definition 2
+    read( file_unit, '(A150)', iostat=ios ) astuff150
+    IF (ios .ne. 0) goto 997
+    DO WHILE (astuff150(1:9) .ne. '# format:')
+       read( file_unit, '(A150)', iostat=ios ) astuff150
+       IF (ios .ne. 0) goto 997
+    END DO
+    test150 = "# format: (f8.2,1x,f8.2,1x,f6.1,1x,es10.3e2,1x,f6.3,"//&
+              "1x,f6.3,1x,i1,1x,i4,1x,i2,1x,i2,1x,i2,1x,i2,1x,f5.2)"
+    IF (astuff150(1:104) .ne. test150(1:104) ) THEN
+       print *,"ERROR in GetAuxiliaryData:"
+       print *,"expected format: "//trim(test150)
+       print *,"but found:       "//trim(astuff150(3:))
+       error_flag = error_reading_file
+       return
+    ENDIF
+    !  #]
+    !  #[ check format for line definition 3
+
+    read( file_unit, '(A150)', iostat=ios ) astuff150
+    IF (ios .ne. 0) goto 997
+    DO WHILE (astuff150(1:9) .ne. '# format:')
+       read( file_unit, '(A150)', iostat=ios ) astuff150
+       IF (ios .ne. 0) goto 997
+    END DO
+    test150 = "# format: (i6,1x,i6,1x,f6.1,1x,f5.1,1x,f5.1,1x,f5.1,1x,"//&
+              "f5.1,1x,f5.1,1x,es10.3e2,1x,es10.3e2,1x,es10.3e2,1x,"//&
+              "es10.3e2,1x,es10.3e2,1x,es10.3e2)"
+    IF (astuff150(1:140) .ne. test150(1:140)) THEN
+       print *,"ERROR in GetAuxiliaryData:"
+       print *,"expected format: "//trim(test150)
+       print *,"but found:       "//trim(astuff150(3:))
+       error_flag = error_reading_file
+       return
+    ENDIF
+
+    !  #]
+    !  #[ skip all remaining commented lines, and read the first data line
+    DO WHILE (astuff150(1:1) .eq. '#')
+       read( file_unit, '(A150)', iostat=ios ) astuff150
+       IF (ios .ne. 0) goto 997
+    END DO
+    !  #]
+    !  #[ read definition line 1
+    ! note that astuff150 now contains data, read by the list 
+    ! read statement executed in the above loop
+    read( astuff150, *, iostat=ios ) n_knmi_profiles, n_knmi_levels
+    IF (ios .ne. 0) goto 997
+    print *,"GetAuxiliaryDataKnmi: n_knmi_profiles =",n_knmi_profiles
+    print *,"GetAuxiliaryDataKnmi: n_knmi_levels   =",n_knmi_levels
+    !  #]
+    !  #[ initialisations and allocations of the temporary arrays
+
+    ! allocate profiles to hold the available knmi ascii data
+    allocate (knmi_z_base(n_knmi_levels), &
+              knmi_z_mid( n_knmi_levels), &
+              knmi_z_top( n_knmi_levels), &
+              knmi_p(     n_knmi_levels), &
+              knmi_T(     n_knmi_levels), &
+              knmi_u(     n_knmi_levels), &
+              knmi_v(     n_knmi_levels), &
+              knmi_w(     n_knmi_levels), &
+              STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) goto 999
+    
+    allocate(Interp_P(n_knmi_profiles),&
+             Interp_T(n_knmi_profiles),&
+             Interp_u(n_knmi_profiles),&
+             Interp_v(n_knmi_profiles),&
+             Interp_w(n_knmi_profiles), &
+             STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) goto 999
+    !  #]
+    
+    readloop: DO prof=1, n_knmi_profiles
+       !  #[  read a KNMI ascii profiles
+       print *,"GetAuxiliaryDataKnmi: reading KNMI profile: ",prof
+       !  #[ read surface and ancillary information line 
+       astuff150(:) = ' '
+       read(file_unit, '(A150)', iostat=ios ) astuff150
+       IF (ios .ne. 0) goto 997
+       read(astuff150,'(f8.2,1x,f8.2,1x,f6.1,1x,es10.3e2,'//&
+            '1x,f6.3,1x,f6.3,1x,i1,1x,i4,1x,i2,1x,i2,1x,i2,'//&
+            '1x,i2,1x,f5.2)',iostat=ios) &
+            lat, lon, orogr, beta_g, B, albedo,&
+            mask, year, month, day, hour, minute, second
+       IF (ios .ne. 0) goto 997
+       !  #]
+       !  #[ read entire profile
+       DO l=1,n_knmi_levels
+          astuff150(:) = ' '
+          read(file_unit, '(A150)', iostat=ios ) astuff150
+          IF (ios .ne. 0) goto 997
+          read(astuff150,'(2(i6,1x),f6.1,1x,4(f5.1,1x))',iostat=ios) &
+               hs,he,P,T,u,v,w
+          IF (ios .ne. 0) goto 997
+
+          knmi_z_base(l) = hs
+          knmi_z_top(l)  = he
+          knmi_z_mid(l)  = (hs+he)*0.5_r8_ ! take the bin center
+          knmi_P(l)      = P*100._r8_  ! convert Pa to hPa
+          knmi_T(l)      = T
+          knmi_u(l)      = u
+          knmi_v(l)      = v
+          knmi_w(l)      = w
+
+          ! handle missing values
+          ! hs,he should never be missing
+          if (knmi_P(l) .lt. -998.0_r8_) knmi_P(l) = missing_indicator_real
+          if (knmi_T(l) .lt.  -98.0_r8_) knmi_T(l) = missing_indicator_real
+          if (knmi_u(l) .gt.  998.0_r8_) knmi_u(l) = missing_indicator_real
+          if (knmi_v(l) .gt.  998.0_r8_) knmi_v(l) = missing_indicator_real
+          if (knmi_w(l) .gt.  998.0_r8_) knmi_w(l) = missing_indicator_real
+          
+       ENDDO
+       !  #]
+       !  #[ convert knmi data to ProfileInterpolate datastructures
+
+       call ProfileInterpolate_Init_Profile(Interp_P(prof),&
+            knmi_z_mid,knmi_P,n_knmi_levels,&
+            "pressure profile",&
+            error_flag,SkipMissingData=.true.,&
+            interpolation_type=interp_type_log,&
+            extrapolation_type_down=extrap_type_log,&
+            extrapolation_type_up=extrap_type_log)
+       if (error_flag .ne. no_error) then
+          print *,"GetAuxiliaryDataKnmi: initialising Interp_P profile failed"
+          return
+       end if
+
+       call ProfileInterpolate_Init_Profile(Interp_T(prof),&
+            knmi_z_mid,knmi_T,n_knmi_levels,&
+            "temperature profile",&
+            error_flag,SkipMissingData=.true.,&
+            interpolation_type=interp_type_spline,&
+            extrapolation_type_down=extrap_type_edgeval,&
+            extrapolation_type_up=extrap_type_edgeval)
+       if (error_flag .ne. no_error) then
+          print *,"GetAuxiliaryDataKnmi: initialising Interp_T profile failed"
+          return
+       end if
+
+       call ProfileInterpolate_Init_Profile(Interp_u(prof),&
+            knmi_z_mid,knmi_u,n_knmi_levels,&
+            "wind u-component profile",&
+            error_flag,SkipMissingData=.true.,&
+            interpolation_type=interp_type_spline,&
+            extrapolation_type_down=extrap_type_edgeval,&
+            extrapolation_type_up=extrap_type_edgeval)
+       if (error_flag .ne. no_error) then
+          print *,"GetAuxiliaryDataKnmi: initialising Interp_u profile failed"
+          return
+       end if
+
+       call ProfileInterpolate_Init_Profile(Interp_v(prof),&
+            knmi_z_mid,knmi_v,n_knmi_levels,&
+            "wind v-component profile",&
+            error_flag,SkipMissingData=.true.,&
+            interpolation_type=interp_type_spline,&
+            extrapolation_type_down=extrap_type_edgeval,&
+            extrapolation_type_up=extrap_type_edgeval)
+       if (error_flag .ne. no_error) then
+          print *,"GetAuxiliaryDataKnmi: initialising Interp_v profile failed"
+          return
+       end if
+
+       call ProfileInterpolate_Init_Profile(Interp_w(prof),&
+            knmi_z_mid,knmi_w,n_knmi_levels,&
+            "wind w-component profile",&
+            error_flag,SkipMissingData=.true.,&
+            interpolation_type=interp_type_spline,&
+            extrapolation_type_down=extrap_type_edgeval,&
+            extrapolation_type_up=extrap_type_edgeval)
+       if (error_flag .ne. no_error) then
+          print *,"GetAuxiliaryDataKnmi: initialising Interp_w profile failed"
+          return
+       end if
+
+       !  #]
+
+       !  #]
+    END DO readloop
+
+    ! Close input file
+    close(file_unit)
+    call free_lun(file_unit)
+
+    !  #[ initialisations and allocations of the output arrays
+
+    ! allocate 1 profile
+    nprofiles = n_knmi_profiles
+    allocate(profiles(nprofiles),STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) goto 999
+
+    ! allocate profiles needed to fill all AMD file fields
+    DO i=1,nprofiles
+       allocate(profiles(i)%z(     n_knmi_levels), &
+                profiles(i)%z_base(n_knmi_levels), &
+                profiles(i)%z_top( n_knmi_levels), &
+                profiles(i)%T_nom( n_knmi_levels), &
+                profiles(i)%P_nom( n_knmi_levels), &
+                profiles(i)%P_base(n_knmi_levels), &
+                profiles(i)%P_top( n_knmi_levels), &
+                profiles(i)%err_T( n_knmi_levels), &
+                profiles(i)%u(     n_knmi_levels), &
+                profiles(i)%v(     n_knmi_levels), &
+                profiles(i)%rh(    n_knmi_levels), &
+                profiles(i)%err_rh(n_knmi_levels), &
+                profiles(i)%q(     n_knmi_levels), &
+                profiles(i)%cc(    n_knmi_levels), &
+                profiles(i)%clwc(  n_knmi_levels), &
+                profiles(i)%ciwc(  n_knmi_levels), STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) goto 999
+    END DO
+    !  #]
+
+    ! fill the profile structure
+    fillloop: DO prof=1, n_knmi_profiles
+       level_loop: DO l=1,n_knmi_levels
+          !  #[
+          wanted_z_base = knmi_z_base(l)
+          wanted_z_mid  = knmi_z_mid(l)
+          wanted_z_top  = knmi_z_top(l)
+
+          profiles(prof)%z(     l) = wanted_z_mid
+          profiles(prof)%T_nom( l) = interpolate(Interp_T(prof),wanted_z_mid)
+          profiles(prof)%P_nom( l) = interpolate(Interp_P(prof),wanted_z_mid)
+
+          profiles(prof)%P_base(l) = interpolate(Interp_P(prof),wanted_z_base)
+          profiles(prof)%P_top( l) = interpolate(Interp_P(prof),wanted_z_top)
+          profiles(prof)%z_base(l) = wanted_z_base
+          profiles(prof)%z_top( l) = wanted_z_top
+          profiles(prof)%err_T( l) = 0.8_r8_ ! Kelvin
+
+          profiles(prof)%u(     l) = interpolate(Interp_u(prof),wanted_z_mid)
+          profiles(prof)%v(     l) = interpolate(Interp_v(prof),wanted_z_mid)
+          profiles(prof)%rh(    l) = missing_indicator_real
+          profiles(prof)%err_rh(l) = missing_indicator_real
+          profiles(prof)%q(     l) = missing_indicator_real
+          profiles(prof)%cc(    l) = missing_indicator_real
+          profiles(prof)%clwc(  l) = missing_indicator_real
+          profiles(prof)%ciwc(  l) = missing_indicator_real
+          !  #]
+       END DO level_loop
+       !  #[ fill the surface items
+
+       call SetDateTime(datetime_profile,&
+                        year,month,day,hour,minute,second)
+       wanted_z_surface     = orogr
+       profiles(prof)%lat      = lat
+       profiles(prof)%lon      = lon
+       profiles(prof)%datetime = datetime_profile
+       profiles(prof)%us       = interpolate(Interp_u(prof),wanted_z_surface)
+       profiles(prof)%vs       = interpolate(Interp_v(prof),wanted_z_surface)
+       profiles(prof)%ps       = interpolate(Interp_P(prof),wanted_z_surface)
+       profiles(prof)%err_ps   = missing_indicator_real
+       profiles(prof)%zs       = wanted_z_surface
+       profiles(prof)%nlevels  = n_knmi_levels
+       ! fill the geoid/ellipsoid fields
+       profiles(prof)%geoid_ground_level     = 123.45 ! dummy values
+       profiles(prof)%ellipsoid_ground_level = 456.78 ! dummy values
+       
+    !  #]
+    END DO fillloop
+
+    !  #[ clean up after the work is done
+    deallocate(knmi_z_base,knmi_z_mid,knmi_z_top)
+    deallocate(knmi_p,knmi_T)
+    deallocate(knmi_u,knmi_v,knmi_w)
+
+    IF (associated(Interp_P)) THEN
+       DO i=1,size(Interp_P)
+          call ProfileInterpolateDeleteProfile(Interp_P(i))
+       END DO
+       deallocate(Interp_P)
+    END IF
+    IF (associated(Interp_T)) THEN
+       DO i=1,size(Interp_T)
+          call ProfileInterpolateDeleteProfile(Interp_T(i))
+       END DO
+       deallocate(Interp_T)
+    END IF
+    IF (associated(Interp_u)) THEN
+       DO i=1,size(Interp_u)
+          call ProfileInterpolateDeleteProfile(Interp_u(i))
+       END DO
+       deallocate(Interp_u)
+    END IF
+    IF (associated(Interp_v)) THEN
+       DO i=1,size(Interp_v)
+          call ProfileInterpolateDeleteProfile(Interp_v(i))
+       END DO
+       deallocate(Interp_v)
+    END IF
+    IF (associated(Interp_w)) THEN
+       DO i=1,size(Interp_w)
+          call ProfileInterpolateDeleteProfile(Interp_w(i))
+       END DO
+       deallocate(Interp_w)
+    END IF
+    !  #]
+    return
+    !  #[ error handlers 
+
+    ! print warning and report the error in case a read statement failed
+997 print *,"Could not properly read inputfile: ",trim(knmi_file)
+    ! printing of these dummy variables suppresses several warnings about 
+    ! variables that are set but never used, when compiling with g95, and
+    ! since these print may also be usefull for debugging, I added them here
+    print *,"beta_g, B, albedo, mask = ",beta_g, B, albedo, mask
+    print *,"astuff150 = ["//trim(astuff150)//"]"
+
+    error_flag = error_reading_file
+    return
+
+    ! print warning and report the error in case the file could not be opened
+998 print *,"Could not open inputfile: ",trim(knmi_file)
+    error_flag = error_opening_file
+    return
+
+    ! print a warning and report the error in case of allocation problems
+999 print *,"ERROR: allocation failure in: GetAuxiliaryDataKnmi"
+    error_flag = error_allocate
+    return
+    !  #]
+  end subroutine GetAuxiliaryDataKnmi
+    !  #]
   subroutine TestPrintAuxiliaryData(RawProfile)
     !  #[
     ! inputs
@@ -1027,7 +1352,7 @@ contains
     ! outputs none
 
     ! local variables
-    integer(i_) :: i,j,nelements
+    integer :: i,j,nelements
 
     ! generate some testprints
 
@@ -1068,12 +1393,13 @@ contains
     !  #]
   subroutine Init_Profile(profile,n_model_layers,error_flag)
     !  #[
+
     TYPE(profile_type), intent(out) :: profile ! output
-    integer(IntAus),    intent(in)  :: n_model_layers
+    integer,            intent(in)  :: n_model_layers
     integer,            intent(out) :: error_flag
 
     ! local variables
-    integer(i_)     :: AllocStatus
+    integer :: AllocStatus
 
     error_flag = no_error
 
@@ -1104,6 +1430,8 @@ contains
     nullify(profile%ciwc)
     profile%geoid_ground_level     = missing_indicator_real
     profile%ellipsoid_ground_level = missing_indicator_real
+    profile%Computed_L1B_Location  = .false.
+    profile%OffNadir               = .false.
 
     profile%nlevels = n_model_layers
 
@@ -1126,13 +1454,11 @@ contains
     END IF
 
   end subroutine Init_Profile
+
     !  #]
-  subroutine Delete_Profile(profile,error_flag)
+  subroutine Delete_Profile(profile)
     !  #[
     TYPE(profile_type), intent(inout) :: profile
-    integer,            intent(out)   :: error_flag
-
-    error_flag = no_error
 
     IF (associated(profile%z)) deallocate(profile%z)
     IF (associated(profile%P_nom)) deallocate(profile%P_nom)
@@ -1163,7 +1489,7 @@ contains
     ! side effect: the profiles will be deallocated after this call
 
     ! local variables
-    integer(i_) :: i
+    integer :: i
 
     IF (.not. associated(profiles)) THEN
        IF (LocalVerbosity .ge. VerbosityWarn) THEN
@@ -1174,188 +1500,15 @@ contains
        return
     END IF
 
-    ! first deallocate the z, T_nom and P_nom arrays inside the profiles-struct
-    DO i=1,size(profiles)
-       IF (associated(profiles(i)%z)) THEN
-         deallocate(profiles(i)%z)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the z array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
+    if (associated(profiles)) then
+       DO i=1,size(profiles)
+          call Delete_Profile(profiles(i))
+       END DO
 
-       IF (associated(profiles(i)%T_nom)) THEN
-          deallocate(profiles(i)%T_nom)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the T_nom array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%P_nom)) THEN
-          deallocate(profiles(i)%P_nom)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the P_nom array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%P_base)) THEN
-          deallocate(profiles(i)%P_base)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the P_base array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%P_top)) THEN
-          deallocate(profiles(i)%P_top)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the P_top array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%Z_base)) THEN
-          deallocate(profiles(i)%Z_base)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the Z_base array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%Z_top)) THEN
-          deallocate(profiles(i)%Z_top)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the Z_top array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%err_T)) THEN
-          deallocate(profiles(i)%err_T)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the err_T array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%u)) THEN
-          deallocate(profiles(i)%u)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the u array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%v)) THEN
-          deallocate(profiles(i)%v)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the v array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%rh)) THEN
-          deallocate(profiles(i)%rh)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the rh array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%err_rh)) THEN
-          deallocate(profiles(i)%err_rh)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the err_rh array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%q)) THEN
-          deallocate(profiles(i)%q)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the q array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%cc)) THEN
-          deallocate(profiles(i)%cc)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the cc array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%clwc)) THEN
-          deallocate(profiles(i)%clwc)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the clwc array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-
-       IF (associated(profiles(i)%ciwc)) THEN
-          deallocate(profiles(i)%ciwc)
-       ELSE
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in dealloc_auxiliary_data:"
-             print *,"for profile ",i
-             print *,"==> the ciwc array seems not associated to any memory"
-             print *,"nothing to do, continuing ..."
-          END IF
-       END IF
-    END DO
-
-    ! then deallocate the struct itself
-    deallocate(profiles)
-    nullify(profiles)
+       ! then deallocate the struct itself
+       deallocate(profiles)
+       nullify(profiles)
+    end if
 
   end subroutine DeallocAuxiliaryData
 
@@ -1373,13 +1526,13 @@ contains
     TYPE(profile_type), intent(in) :: RawProfile
 
     ! outputs
-    TYPE(AMD_DataType), intent(inout) :: AMD
+    TYPE(AMD_BRC_DataType), intent(inout) :: AMD
     integer,            intent(out)   :: error_flag
 
     ! local variables
     TYPE(AMD_Geoloc_ADS_Type), pointer :: Geoloc_ADS_selected
     TYPE(AMD_Met_MDS_Type),    pointer ::    Met_MDS_selected
-    integer(IntAus)                    :: i_layer
+    integer                            :: i_layer
     real(r8_)                          :: rh_positive, cc_positive
 
     error_flag = no_error
@@ -1451,24 +1604,32 @@ contains
     !  #[
 
     logical           ,     intent(in)    :: from_off_nadir_flag ! input
-    TYPE(AMD_DataType),     intent(in)    :: AMD_DSR             ! input
-    TYPE(L1B_DataType),     intent(in)    :: L1B
+    TYPE(AMD_BRC_DataType), intent(in)    :: AMD_DSR             ! input
+    TYPE(L1B_BRC_DataType), intent(in)    :: L1B
     TYPE(WorkingDataType),  intent(inout) :: WorkingData ! input (for the altitudes)
                                                          ! output (working data)
-    integer(i_),            intent(out)   :: error_flag
+    integer,                intent(out)   :: error_flag
 
     ! local variables
-    TYPE(profile_type)                  :: raw_profile
-    integer(IntAus)                     :: n_model_layers
+    TYPE(profile_type) :: raw_profile
+    integer            :: n_model_layers      ! input
 
     error_flag = no_error
 
-    !-------------------------------------
-    ! Determine the number of model layers
-    !-------------------------------------
-    call GetIntAus(AMD_DSR%SPH%Num_of_Model_Layers, n_model_layers, error_flag)
-    IF (error_flag .ne. no_error) return
-    ! print *, "n_model_layers =", n_model_layers
+    ! determine n_model_layers
+    n_model_layers = 0
+    IF (associated(AMD_DSR%Met_MDS_off_nadir%Met_Layer)) &
+       n_model_layers=maxval((/n_model_layers,size(AMD_DSR%Met_MDS_off_nadir%Met_Layer)/))
+    IF (associated(AMD_DSR%Met_MDS_nadir%Met_Layer)) &
+       n_model_layers=maxval((/n_model_layers,size(AMD_DSR%Met_MDS_nadir%Met_Layer)/))
+
+    IF (n_model_layers < 1) THEN
+       print *,"ERROR: maxval((/size(AMD_DSR%Met_MDS_off_nadir%Met_Layer), "
+       print *,"                size(AMD_DSR%Met_MDS_nadir%Met_Layer)/))"
+       print *,"n_model_layers < 1 inside Copy_AMD_to_WorkingData!!!"
+       error_flag = error_programming
+       return
+    ENDIF
 
     call Init_Profile(raw_profile,n_model_layers,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1482,8 +1643,7 @@ contains
                                 WorkingData, error_flag)
     IF ( error_flag .ne. no_error ) return
 
-    call Delete_Profile(raw_profile,error_flag)
-    IF ( error_flag .ne. no_error ) return
+    call Delete_Profile(raw_profile)
 
   end subroutine Copy_AMD_to_WorkingData
 
@@ -1492,16 +1652,16 @@ contains
                                     RawProfile, error_flag)
     !  #[
     logical           ,     intent(in)    :: from_off_nadir_flag ! input
-    TYPE(AMD_DataType),     intent(in)    :: AMD_DSR             ! input
+    TYPE(AMD_BRC_DataType), intent(in)    :: AMD_DSR             ! input
 
     TYPE(profile_type), intent(out)   :: RawProfile          ! output
-    integer(i_),            intent(out)   :: error_flag          ! output
+    integer,            intent(out)   :: error_flag          ! output
 
     ! local variables
     TYPE(AMD_Geoloc_ADS_type), pointer :: AMD_Geoloc_ADS_Selected
     TYPE(AMD_Met_MDS_type),    pointer :: AMD_Met_MDS_Selected
-    integer(IntAus) :: i_layer, n_model_layers
-    integer(i_)        :: n_raw_profiles ! only needed for testoutput preservation
+    integer :: i_layer, n_model_layers
+    integer :: n_raw_profiles ! only needed for testoutput preservation
 
     error_flag = no_error
 
@@ -1565,37 +1725,114 @@ contains
                                      WorkingData, error_flag)
 
     !  #[
-    TYPE(profile_type), intent(in)    :: raw_profile
-    TYPE(L1B_DataType),     intent(in)    :: L1B
+    TYPE(profile_type),     intent(in)    :: raw_profile
+    TYPE(L1B_BRC_DataType), intent(in)    :: L1B
     TYPE(WorkingDataType),  intent(inout) :: WorkingData ! input (for the altitudes)
                                                          ! output (working data)
-    integer(i_),            intent(out)   :: error_flag
+    integer,                intent(out)   :: error_flag
 
     ! local variables
     TYPE(WD_MieRangeGateType),      pointer :: WD_MieRangeGate 
     TYPE(WD_RayleighRangeGateType), pointer :: WD_RayleighRangeGate 
-    integer(i_) :: m, r
+    integer :: m, r
 
     ! this is no longer a parameter, but the actual value, 
     ! read from the L1B file, and used for dimensioning the Working datastructure
-    integer(i_) :: N_meas
-    integer(i_) :: N_range_gates
+    integer   :: N_meas
+    integer   :: N_range_gates
     real(r8_) :: altitude_mid_wgs84, geoid_above_wgs84 ! Both relative to WGS84
     real(r8_) :: altitude_mid                          ! Relative to geoid
 
+    ! to enable interpolation using the ProfileInterpolate module
+    type(ProfileInterpolate_type) :: Interp_P_nom
+    type(ProfileInterpolate_type) :: Interp_T_nom
+    type(ProfileInterpolate_type) :: Interp_u
+    type(ProfileInterpolate_type) :: Interp_v
+
+! init
     error_flag = no_error
     N_meas = size(WorkingData%MieMeas)
     N_range_gates = size(WorkingData%MieMeas(1)%RangeGate) ! 24 ! current used nr of gates    
-
-!print *,"testjos: inside Interp_RawProf_to_WorkingData()"
-!print *,"testjos: N_meas        = ",N_meas
-!print *,"testjos: N_range_gates = ",N_range_gates
-!print *,"testjos: "
 
     ! Get the geoid offset from L1B data for conversion of
     ! L1B altitudes to NWP geopotential height in interpolations
     !
     geoid_above_wgs84 = L1B%Geoloc_ADS%Obs_Geoloc%Geoid_Separation_of_Height_Bin
+
+    IF (.not. associated(raw_profile%z)) THEN
+       print *,"ERROR in Interp_RawProf_to_WorkingData():"
+       print *,"raw_profile%z seems not associated, so no NWP data is"
+       print *," available! or if they were, vertical interpolation "
+       print *,"is impossible....."
+       error_flag = error_programming
+       return
+    END IF
+
+    IF (.not. associated(raw_profile%P_nom)) THEN
+       print *,"ERROR in Interp_RawProf_to_WorkingData():"
+       print *,"raw_profile%P_nom seems not associated..."
+       error_flag = error_programming
+       return
+    END IF
+
+    IF (.not. associated(raw_profile%T_nom)) THEN
+       print *,"ERROR in Interp_RawProf_to_WorkingData():"
+       print *,"raw_profile%T_nom seems not associated..."
+       error_flag = error_programming
+       return       
+    END IF
+
+    IF (.not. associated(raw_profile%u)) THEN
+       print *,"ERROR in Interp_RawProf_to_WorkingData():"
+       print *,"raw_profile%u seems not associated..."
+       error_flag = error_programming
+       return
+    END IF
+
+    IF (.not. associated(raw_profile%v)) THEN
+       print *,"ERROR in Interp_RawProf_to_WorkingData():"
+       print *,"raw_profile%v seems not associated..."
+       error_flag = error_programming
+       return
+    END IF
+
+    call ProfileInterpolate_Init_Profile(Interp_P_nom,&
+         raw_profile%z,raw_profile%P_nom,raw_profile%nlevels,&
+         "pressure profile",&
+         error_flag,SkipMissingData=.true.,&
+         interpolation_type=interp_type_spline)
+! TODO: document sensitivity to inter/extra-polation_type in TN4.1
+! TODO: make such choices part of AUX_PAR_2B?
+!         interpolation_type=interp_type_log,&
+!         extrapolation_type_down=extrap_type_log,&
+!         extrapolation_type_up=extrap_type_log)
+
+    call ProfileInterpolate_Init_Profile(Interp_T_nom,&
+         raw_profile%z,raw_profile%T_nom,raw_profile%nlevels,&
+         "temperature profile",&
+         error_flag,SkipMissingData=.true.,&
+         interpolation_type=interp_type_spline)
+! TODO: unrevert when updates to expected outputs and sensitivity checked
+! TODO: make such choices part of AUX_PAR_2B?
+!         interpolation_type=interp_type_spline,&
+!         extrapolation_type_down=extrap_type_edgeval,&
+!         extrapolation_type_up=extrap_type_edgeval)
+
+    call ProfileInterpolate_Init_Profile(Interp_u,&
+         raw_profile%z,raw_profile%u,raw_profile%nlevels,&
+         "u-component profile",&
+         error_flag,SkipMissingData=.true.,&
+         interpolation_type=interp_type_spline,&
+         extrapolation_type_down=extrap_type_edgeval,&
+         extrapolation_type_up=extrap_type_edgeval)
+
+    call ProfileInterpolate_Init_Profile(Interp_v,&
+         raw_profile%z,raw_profile%v,raw_profile%nlevels,&
+         "v-component profile",&
+         error_flag,SkipMissingData=.true.,&
+         interpolation_type=interp_type_spline,&
+         extrapolation_type_down=extrap_type_edgeval,&
+         extrapolation_type_up=extrap_type_edgeval)
 
     meas_loop: DO m=1,N_meas
        rangegate_loop: DO r=1,N_range_gates
@@ -1612,60 +1849,11 @@ contains
                 WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end      )/2._r8_
           altitude_mid = altitude_mid_wgs84 - geoid_above_wgs84 ! Now above geoid
 
-          IF (.not. associated(raw_profile%z)) THEN
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%z seems not associated, so no NWP data is available!"
-             print *,"or if they were, vertical interpolation is impossible....."
-             error_flag = error_programming
-             return
-          END IF
 
-          IF (associated(raw_profile%P_nom)) THEN
-             WD_RayleighRangeGate%p = interpolate(raw_profile%z,raw_profile%P_nom,altitude_mid)
-          ELSE
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%P_nom seems not associated, so no p data is available!"
-             print *,"marking it as missing for now"
-             WD_RayleighRangeGate%p = missing_indicator_real
-          END IF
-
-          IF (associated(raw_profile%T_nom)) THEN
-             WD_RayleighRangeGate%T = interpolate(raw_profile%z,raw_profile%T_nom,altitude_mid)
-          ELSE
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%T_nom seems not associated, so no T data is available!"
-             print *,"marking it as missing for now"
-             WD_RayleighRangeGate%T = missing_indicator_real
-          END IF
-
-          IF (associated(raw_profile%u)) THEN
-             WD_RayleighRangeGate%u = interpolate(raw_profile%z,raw_profile%u,    altitude_mid)
-          ELSE
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%u seems not associated, so no u data is available!"
-             print *,"marking it as missing for now"
-             WD_RayleighRangeGate%u = missing_indicator_real
-          END IF
-
-          IF (associated(raw_profile%v)) THEN
-             WD_RayleighRangeGate%v = interpolate(raw_profile%z,raw_profile%v,    altitude_mid)
-          ELSE
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%v seems not associated, so no v data is available!"
-             print *,"marking it as missing for now"
-             WD_RayleighRangeGate%v = missing_indicator_real
-          END IF
-
-!          RayleighRangeGate%SatRange = missing_indicator_real
-!          RayleighRangeGate%IncAngle = missing_indicator_real
-!          RayleighRangeGate%AziAngle = missing_indicator_real
-
-!          print *,"testjos: r = ",r
-!          print *,"testjos: altitude_mid = ",altitude_mid
-!          print *,"testjos: p = ",RayleighRangeGate%p
-!          print *,"testjos: T = ",RayleighRangeGate%T
-!          print *,"testjos: u = ",RayleighRangeGate%u
-!          print *,"testjos: v = ",RayleighRangeGate%v
+          WD_RayleighRangeGate%p = interpolate(Interp_P_nom,altitude_mid)
+          WD_RayleighRangeGate%T = interpolate(Interp_T_nom,altitude_mid)
+          WD_RayleighRangeGate%u = interpolate(Interp_u,    altitude_mid)
+          WD_RayleighRangeGate%v = interpolate(Interp_v,    altitude_mid)
 
           !=============================================================
           ! copy the needed Mie data
@@ -1676,67 +1864,21 @@ contains
                 WorkingData%MieMeas(m)%RangeGate(r)%alt_end     )/2._r8_
           altitude_mid = altitude_mid_wgs84 - geoid_above_wgs84 ! Now above geoid
 
-          IF (.not. associated(raw_profile%z)) THEN
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%z seems not associated, so no NWP data is available!"
-             print *,"or if they were, vertical interpolation is impossible....."
-             error_flag = error_programming
-             return
-          END IF
-
-          IF (associated(raw_profile%P_nom)) THEN
-             WD_MieRangeGate%p = interpolate(raw_profile%z,raw_profile%P_nom,altitude_mid)
-          ELSE
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%P_nom seems not associated, so no p data is available!"
-             print *,"marking it as missing for now"
-             WD_MieRangeGate%p = missing_indicator_real
-          END IF
-
-          IF (associated(raw_profile%T_nom)) THEN
-             WD_MieRangeGate%T = interpolate(raw_profile%z,raw_profile%T_nom,altitude_mid)
-          ELSE
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%T_nom seems not associated, so no T data is available!"
-             print *,"marking it as missing for now"
-             WD_MieRangeGate%T = missing_indicator_real
-          END IF
-
-          IF (associated(raw_profile%u)) THEN
-             WD_MieRangeGate%u = interpolate(raw_profile%z,raw_profile%u,    altitude_mid)
-          ELSE
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%u seems not associated, so no u data is available!"
-             print *,"marking it as missing for now"
-             WD_MieRangeGate%u = missing_indicator_real
-          END IF
-
-          IF (associated(raw_profile%v)) THEN
-             WD_MieRangeGate%v = interpolate(raw_profile%z,raw_profile%v,    altitude_mid)
-          ELSE
-             print *,"ERROR in Interp_RawProf_to_WorkingData():"
-             print *,"raw_profile%v seems not associated, so no v data is available!"
-             print *,"marking it as missing for now"
-             WD_MieRangeGate%v = missing_indicator_real
-          END IF
-
-!          WD_MieRangeGate%SatRange = missing_indicator_real
-!          WD_MieRangeGate%IncAngle = missing_indicator_real
-!          WD_MieRangeGate%AziAngle = missing_indicator_real
-
-!          print *,"testjos: r = ",r
-!          print *,"testjos: altitude_mid = ",altitude_mid
-!          print *,"testjos: p = ",WD_MieRangeGate%p
-!          print *,"testjos: T = ",WD_MieRangeGate%T
-!          print *,"testjos: u = ",WD_MieRangeGate%u
-!          print *,"testjos: v = ",WD_MieRangeGate%v
+          WD_MieRangeGate%p = interpolate(Interp_P_nom,altitude_mid)
+          WD_MieRangeGate%T = interpolate(Interp_T_nom,altitude_mid)
+          WD_MieRangeGate%u = interpolate(Interp_u,    altitude_mid)
+          WD_MieRangeGate%v = interpolate(Interp_v,    altitude_mid)
 
        END DO rangegate_loop
     END DO meas_loop
 
-  end subroutine Interp_RawProf_to_WorkingData
+    
+    call ProfileInterpolateDeleteProfile(Interp_P_nom)
+    call ProfileInterpolateDeleteProfile(Interp_T_nom)
+    call ProfileInterpolateDeleteProfile(Interp_u)
+    call ProfileInterpolateDeleteProfile(Interp_v)
 
+  end subroutine Interp_RawProf_to_WorkingData
     !  #]
   !------------------------------------------
-
 end module AuxiliaryModule

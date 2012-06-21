@@ -7,7 +7,7 @@
       <_fromDatabase label="From Database">false</_fromDatabase>
     </dbPersistent>
     <_orderId label="Order Id">5</_orderId>
-    <_orderType label="Order Type">OFFL</_orderType>
+    <_orderType label="Order Type">RPRO</_orderType>
     <_orderTypeSet>true</_orderTypeSet>
     <_status label="Status">ELIGIBLE</_status>
     <_statusSet>true</_statusSet>
@@ -57,7 +57,7 @@
     <_creationDateSet>true</_creationDateSet>
     <_priority label="Priority">0</_priority>
     <_prioritySet>true</_prioritySet>
-    <_processorVersion label="Processor Version">01.31</_processorVersion>
+    <_processorVersion label="Processor Version">01.33</_processorVersion>
     <_processorVersionSet>true</_processorVersionSet>
     <_processorConfiguration label="Processor Configuration">&lt;null&gt;</_processorConfiguration>
     <_processorConfigurationSet>false</_processorConfigurationSet>
@@ -110,10 +110,10 @@
       <File_Type>AUX_RBC_L2</File_Type>
       <List_Of_Files count="1">
         <File>
-          <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001.DBL</File_Name>
+          <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL</File_Name>
           <Time_Interval>
-            <Start>2006-07-03T12:00:00.000000</Start>
-            <Stop>2006-07-03T23:59:59.000000</Stop>
+            <Start>2007-10-03T12:34:56.000000</Start>
+            <Stop>2008-10-02T12:34:56.000000</Stop>
           </Time_Interval>
         </File>
       </List_Of_Files>

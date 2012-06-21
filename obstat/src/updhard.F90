@@ -71,8 +71,8 @@ loopdata : do jj=1,nbdata
 
   ! for scat select the correct ambiguity
 
-  if (llbufr.and.(ityp==122.or.ityp==136.or.ityp==137).or. &
-      .not.llbufr.and.(ityp==122.or.ityp==300.or.ityp==301)) then 
+  if (llbufr.and.(ityp==122.or.ityp==139.or.ityp==136.or.ityp==137).or. &
+      .not.llbufr.and.(ityp==122.or.ityp==139.or.ityp==300.or.ityp==301)) then 
 
     if (mfbk(jj,idevt)/=nindef) then
       idatumevent=mfbk(jj,idevt)
@@ -109,6 +109,7 @@ loopdata : do jj=1,nbdata
       iorall(jk)=ior( iorall(jk),transfer(rfbk(jj,jk),iorall(jk)) )
     endif
   enddo
+  ! count all non-indef items in mfbk 
   do jk=nbfbk_real+1,nbfbk_real+nbfbk_int
     if (mfbk(jj,jk)/=nindef) then
       ictitem(jk)=ictitem(jk)+1
@@ -132,7 +133,7 @@ loopdata : do jj=1,nbdata
     inbtpi=inbtpi+1
     if (iverb>3) print*,'updhard: allocating new tpi, index=',inbtpi
     if (iverb>3) print*,'updhard: new tpi triplet=',ityp,ipar,iins
-    if (inbtpi>itpimax) call abor1('uphard: dimension itpimax is too small')
+    if (inbtpi>itpimax) call abor1('updhard: dimension itpimax is too small')
     idxtpi=inbtpi
     itpi(idxtpi,idxtyp)=ityp
     itpi(idxtpi,idxpar)=ipar

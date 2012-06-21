@@ -1,5 +1,6 @@
 subroutine onedvar_obsop (ksat, kproma, k1d_x, k1d_y, k1d_z, &      
-                       &  p1d_x5, p1d_x_xt5, p1d_y, ld1d_physics)
+                       &  p1d_x5, p1d_x_xt5, p1d_y, ld1d_physics, &
+                       &  p1d_y_clear, pcfrac)
 
 !**** Observation operator for 
 !     1D-Var in clouds/precipitation for SSM/I radiances 
@@ -15,10 +16,11 @@ subroutine onedvar_obsop (ksat, kproma, k1d_x, k1d_y, k1d_z, &
 !                                  ONEDVAR_SCREEN, ONEDVAR_LINTEST
 
 !     Modifications:
-!
+
 !     A. Geer     22-Mar-2006  Add 10m wind to control vector
 !     A. Geer     05-Feb-2007  Add option to bypass the linear physics
-!     C. O'Dell   Dec-2006  Slight changes necessary for multiple sensors
+!     C. O'Dell      Dec-2006  Slight changes necessary for multiple sensors
+!     A. Geer     11-Nov-2007  RTTOV9 compatible
 
 !**** MODULES      
 
@@ -39,10 +41,13 @@ real    (kind=jprb), intent    (in), dimension (kproma,k1d_x) :: p1d_x5
 real    (kind=jprb), intent (inout), dimension (kproma,k1d_z) :: p1d_x_xt5
 real    (kind=jprb), intent   (out), dimension (kproma,k1d_y) :: p1d_y   
 logical,             intent    (in), optional                 :: ld1d_physics
+! Optional diagnostic variables
+real    (kind=jprb), intent   (out), optional, dimension (kproma,k1d_y) :: p1d_y_clear  
+real    (kind=jprb), intent   (out), optional, dimension (kproma)       :: pcfrac  
    
 !* OTHER                      
 integer (kind=jpim) :: i_lev, i_print, i_flevg, i_proma
-integer (kind=jpim) :: ifrequencies,ichannels,ibtout
+integer (kind=jpim) :: ichannels
 real    (kind=jprb), dimension (kproma,nflevg+1) :: zphys_ph5
 real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_rfl5, zphys_sfl5, zphys_tet5, zphys_teq5  
 real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_cwc5, zphys_cic5, zphys_cc5, zphys_t5
@@ -50,6 +55,8 @@ real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_q5, zphys_p5
 real    (kind=jprb), dimension (kproma)          :: zphys_ps5 , zphys_sh5 , zphys_lh5, zphys_us5, zphys_vs5   
 real    (kind=jprb), dimension (kproma)          :: zphys_crf5, zphys_srf5, z_sfc 
 logical :: lluse_1d_physics
+real    (kind=jprb), dimension (kproma,k1d_y) :: z1d_y_clear  
+real    (kind=jprb), dimension (kproma)       :: zcfrac
            
 ! adjustment variables
 real (kind=jprb) :: zhook_handle
@@ -138,21 +145,22 @@ if (lluse_1d_physics) then
 
 endif
                                             
-!* RTTOVSCATT-interface
-! Note that we call this and not the native rttov_setupchan because
-!  rttov_setupchan requires rtcoef as an input, but IFS cannot directly
-!  access this variable.
- call rttov_setupchan_scatt (ksat, k1d_y, kproma, ifrequencies, ichannels, ibtout) 
- 
- call onedvar_obsop_rttov (ksat, &
- &  k1d_x, k1d_y, k1d_z, &       
- &  ifrequencies, ichannels, ibtout , &
- &  i_flevg, kproma    , &       ! in: levels, profiles
- &  p1d_x5             , &       ! in: control variable
- &  p1d_x_xt5          , &       ! in: extra fields
- &  zphys_p5           , &       ! in: pressure
- &  zphys_ph5          , &       ! in: pressure at i/f
- &  p1d_y)                       ! out: radiances
+ichannels = k1d_y * kproma
+
+call onedvar_obsop_rttov (ksat, &
+&  k1d_x, k1d_y, k1d_z, &       
+&  ichannels,       &
+&  i_flevg, kproma, &   ! in: levels, profiles
+&  p1d_x5,          &   ! in: control variable
+&  p1d_x_xt5,       &   ! in: extra fields
+&  zphys_p5,        &   ! in: pressure
+&  zphys_ph5,       &   ! in: pressure at i/f
+&  p1d_y,           &   ! out: radiances 
+&  z1d_y_clear,     &   ! out: clear sky radiances (diagnostics only)
+&  zcfrac)              ! out: cloud fraction used in 2-IC (diagnostics only)
+
+if ( present(p1d_y_clear) ) p1d_y_clear = z1d_y_clear
+if ( present(pcfrac) )      pcfrac      = zcfrac
 
 if (lhook) call dr_hook ('ONEDVAR_OBSOP',1,zhook_handle) 
 

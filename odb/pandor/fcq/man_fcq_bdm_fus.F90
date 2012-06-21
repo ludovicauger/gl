@@ -12,55 +12,65 @@ USE FCQODB_MODULE
 
       IMPLICIT  LOGICAL(L)
 
-      INTEGER          , POINTER :: IAMEND1    (:)
-      INTEGER          , POINTER :: IPRESS11   (:)
-      INTEGER          , POINTER :: IPRESS12   (:)
-      INTEGER          , POINTER :: IPRESS13   (:)
-      INTEGER          , POINTER :: ICQ_1      (:,:)
-      INTEGER          , POINTER :: ILELA_1    (:,:)
-      INTEGER          , POINTER :: IADR1      (:)
-      INTEGER          , POINTER :: ILECRI1    (:)
-      INTEGER          , POINTER :: IAMEND2    (:)
-      INTEGER          , POINTER :: IPRESS21   (:)
-      INTEGER          , POINTER :: IPRESS22   (:)
-      INTEGER          , POINTER :: IPRESS23   (:)
-      INTEGER          , POINTER :: ICQ_2      (:,:)
-      INTEGER          , POINTER :: ILELA_2    (:,:)
-      INTEGER          , POINTER :: IADR2      (:)
-      REAL             , POINTER :: ZLAT1      (:)
-      REAL             , POINTER :: ZLON1      (:)
-      REAL             , POINTER :: ZLAT2      (:)
-      REAL             , POINTER :: ZLON2      (:)
-      CHARACTER (14)   , POINTER :: CLDAT1     (:)
-      CHARACTER (10)   , POINTER :: CLSID1     (:)
-      CHARACTER (14)   , POINTER :: CLDAT2     (:)
-      CHARACTER (10)   , POINTER :: CLSID2     (:)
-      INTEGER          , POINTER :: IWORK      (:)
-      INTEGER          , POINTER :: INDEX      (:)
-      INTEGER (KIND=8) , POINTER :: ISUITE     (:)
+      INTEGER          , ALLOCATABLE :: IAMEND1    (:)
+      INTEGER          , ALLOCATABLE :: IPRESS11   (:)
+      INTEGER          , ALLOCATABLE :: IPRESS12   (:)
+      INTEGER          , ALLOCATABLE :: IPRESS13   (:)
+      INTEGER          , ALLOCATABLE :: ICQ_1      (:,:)
+      INTEGER          , ALLOCATABLE :: ILELA_1    (:,:)
+      INTEGER          , ALLOCATABLE :: IADR1      (:)
+      INTEGER          , ALLOCATABLE :: ILECRI1    (:)
+      INTEGER          , ALLOCATABLE :: IAMEND2    (:)
+      INTEGER          , ALLOCATABLE :: IPRESS21   (:)
+      INTEGER          , ALLOCATABLE :: IPRESS22   (:)
+      INTEGER          , ALLOCATABLE :: IPRESS23   (:)
+      INTEGER          , ALLOCATABLE :: ICQ_2      (:,:)
+      INTEGER          , ALLOCATABLE :: ILELA_2    (:,:)
+      INTEGER          , ALLOCATABLE :: IADR2      (:)
+      REAL             , ALLOCATABLE :: ZLAT1      (:)
+      REAL             , ALLOCATABLE :: ZLON1      (:)
+      REAL             , ALLOCATABLE :: ZLAT2      (:)
+      REAL             , ALLOCATABLE :: ZLON2      (:)
+      CHARACTER(LEN=14), ALLOCATABLE :: CLDAT1     (:)
+      CHARACTER(LEN=10), ALLOCATABLE :: CLSID1     (:)
+      CHARACTER(LEN=14), ALLOCATABLE :: CLDAT2     (:)
+      CHARACTER(LEN=10), ALLOCATABLE :: CLSID2     (:)
+      INTEGER          , ALLOCATABLE :: IWORK      (:)
+      INTEGER          , ALLOCATABLE :: IINDEX      (:)
+      INTEGER (KIND=8) , ALLOCATABLE :: ISUITE     (:)
       INTEGER , ALLOCATABLE      :: I_ECR_CPL  (:)
       INTEGER , ALLOCATABLE      :: I_ECR_PRO  (:)
-      CHARACTER (30) :: chaine
+      CHARACTER(LEN=30) :: chaine
 
-      INTEGER (KIND=8)           :: INBATOT,INBAPRO
+      INTEGER (KIND=8) :: INBATOT,INBAPRO
 
-      LOGICAL   LLFIC2,LLPRINT
-      CHARACTER CLFLAG1*5,CLFLAG2*5,CLMESB1*20,CLMESB2*20
-      CHARACTER CLM1*20,CLM2*20,CLTM(30)*20,CLTYM(30)*20
-      CHARACTER CLDATE1*14,CLDATE2*14,CLIGNE*55
-      CHARACTER CLDAT*16,CLSID*12,CLDATB*19,CLSIDB*15
-      CHARACTER CLLAT*12,CLLON*12
+      LOGICAL   :: LLFIC2,LLPRINT
 
-      INTEGER   INBART1,INBART2,ILAT2,IND_1_2
-      INTEGER   ICQ(30),ILELA(30),ITEST(30)
-      INTEGER   ICQ_N(30),ILELA_N(30)
-      INTEGER   IDLAT1(36),IFLAT1(36)
-      INTEGER   INBO(30,3)
-      REAL      ZDLAT(36),ZFLAT(36)
+      CHARACTER(LEN=5)  :: CLFLAG1, CLFLAG2
+      CHARACTER(LEN=12) :: CLSID, CLLAT, CLLON
+      CHARACTER(LEN=14) :: CLDATE1, CLDATE2
+      CHARACTER(LEN=15) :: CLSIDB
+      CHARACTER(LEN=16) :: CLDAT
+      CHARACTER(LEN=19) :: CLDATB
+      CHARACTER(LEN=20) :: CLMESB1, CLMESB2, CLM1, CLM2
+      CHARACTER(LEN=55) :: CLIGNE
+
+      CHARACTER(LEN=20), ALLOCATABLE :: CLTM(:), CLTYM(:)
+
+      INTEGER   INBART1,INBART2,ILAT2,IND_1_2, INBVAL
+
+      INTEGER, ALLOCATABLE :: ICQ(:), ILELA(:), ITEST(:), ICQ_N(:), ILELA_N(:)
+      INTEGER, ALLOCATABLE :: IDLAT1(:), IFLAT1(:), INBO(:,:)
+      REAL, ALLOCATABLE    :: ZDLAT(:), ZFLAT(:)
+      
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-      integer inbval
       IF (LHOOK) CALL DR_HOOK('MAN_FCQ_BDM_FUS',0,ZHOOK_HANDLE)
+
+      ALLOCATE(CLTM(30),CLTYM(30))
+      ALLOCATE(ICQ(30),ILELA(30),ITEST(30),ICQ_N(30),ILELA_N(30))
+      ALLOCATE(IDLAT1(36),IFLAT1(36),INBO(30,3))
+      ALLOCATE(ZDLAT(36),ZFLAT(36))
 
       LLFIC2  = .TRUE.
       LLPRINT = .FALSE.
@@ -134,17 +144,17 @@ USE FCQODB_MODULE
       OPEN (3,FILE='FCQ_BDM_RED_P',STATUS='NEW',FORM='FORMATTED', &
      &      IOSTAT=IRENE)
 
-      IF ( IGOR.NE.0 ) THEN
+      IF ( IGOR /= 0 ) THEN
         WRITE (NULOUT,101) IGOR
         STOP
       ENDIF
 
-      IF ( IVAN.NE.0 ) THEN
+      IF ( IVAN /= 0 ) THEN
         WRITE (NULOUT,102) IVAN
         STOP
       ENDIF
 
-      IF ( IRENE.NE.0 ) THEN
+      IF ( IRENE /= 0 ) THEN
         WRITE (NULOUT,103) IRENE
         STOP
       ENDIF
@@ -163,7 +173,7 @@ USE FCQODB_MODULE
 
   READ (1,*,END=205) chaine
   READ (2,*,END=204) chaine
- 200  READ (1,*,END=205) CLFLAG1,CLMESB1,CLDATE1,INBART1,inbval
+ 200  READ (1,*,END=205) CLFLAG1,CLMESB1,CLDATE1,INBART1,INBVAL
 
       ALLOCATE ( ZLAT1(INBART1)            )
       ALLOCATE ( ZLON1(INBART1)            )
@@ -199,21 +209,19 @@ USE FCQODB_MODULE
 
       DO J=1,INBART1
         READ (1,*) ZLAT1(J),ZLON1(J),CLDAT1(J),CLSID1(J), &
-     &             IAMEND1(J),ICQ_N(1:inbval),ILELA_N(1:inbval)
+     &             IAMEND1(J),ICQ_N(1:INBVAL),ILELA_N(1:INBVAL)
         IPRESS11(J) = ICQ_N(1)
         IPRESS12(J) = ICQ_N(2)
         IPRESS13(J) = ICQ_N(3)
-        DO JJ=1,inbval
-          ICQ_1(J,JJ)   = ICQ_N(JJ)
-          ILELA_1(J,JJ) = ILELA_N(JJ)
-        ENDDO
+        ICQ_1(J,1:INBVAL) = ICQ_N(1:INBVAL)
+        ILELA_1(J,1:INBVAL) = ILELA_N(1:INBVAL)
       ENDDO
 
       IF ( LLFIC2 ) THEN
-        READ (2,*,END=204) CLFLAG2,CLMESB2,CLDATE2,INBART2,inbval
-        WRITE (3,401) CLFLAG2,CLMESB2,CLDATE2,INBART2,inbval
+        READ (2,*,END=204) CLFLAG2,CLMESB2,CLDATE2,INBART2,INBVAL
+        WRITE (3,401) CLFLAG2,CLMESB2,CLDATE2,INBART2,INBVAL
       ENDIF
-      IF ( CLMESB1.NE.CLMESB2 ) THEN
+      IF ( CLMESB1 /= CLMESB2 ) THEN
         LLFIC2 = .FALSE.
       ELSE
         LLFIC2 = .TRUE.
@@ -234,7 +242,7 @@ USE FCQODB_MODULE
       ALLOCATE ( ILELA_2(INBART2,30)  )
 
       ALLOCATE ( IWORK(INBART1)            )
-      ALLOCATE ( INDEX(INBART1)            )
+      ALLOCATE ( IINDEX(INBART1)            )
       ALLOCATE ( ISUITE(INBART1)           )
 
       IF ( LLPRINT ) THEN
@@ -250,7 +258,7 @@ USE FCQODB_MODULE
         WRITE (NULOUT,202) 'ICQ_2     ',SIZE(ICQ_2   ),SHAPE(ICQ_2   )
         WRITE (NULOUT,202) 'ILELA_2   ',SIZE(ILELA_2 ),SHAPE(ILELA_2 )
         WRITE (NULOUT,202) 'IWORK     ',SIZE(IWORK   ),SHAPE(IWORK   )
-        WRITE (NULOUT,202) 'INDEX     ',SIZE(INDEX   ),SHAPE(INDEX   )
+        WRITE (NULOUT,202) 'IINDEX     ',SIZE(IINDEX   ),SHAPE(IINDEX   )
         WRITE (NULOUT,202) 'ISUITE    ',SIZE(ISUITE  ),SHAPE(ISUITE  )
         WRITE (NULOUT,203)
       ENDIF
@@ -265,14 +273,12 @@ USE FCQODB_MODULE
 
       DO J=1,INBART2
         READ (2,*) ZLAT2(J),ZLON2(J),CLDAT2(J),CLSID2(J), &
-     &             IAMEND2(J),ICQ_N(1:inbval),ILELA_N(1:inbval)
+     &             IAMEND2(J),ICQ_N(1:INBVAL),ILELA_N(1:INBVAL)
         IPRESS21(J) = ICQ_N(1)
         IPRESS22(J) = ICQ_N(2)
         IPRESS23(J) = ICQ_N(3)
-        DO JJ=1,inbval
-          ICQ_2(J,JJ)   = ICQ_N(JJ)
-          ILELA_2(J,JJ) = ILELA_N(JJ)
-        ENDDO
+        ICQ_2(J,1:INBVAL) = ICQ_N(1:INBVAL)
+        ILELA_2(J,1:INBVAL) = ILELA_N(1:INBVAL)
       ENDDO
 
 !  tri par latitudes croissantes
@@ -282,15 +288,15 @@ USE FCQODB_MODULE
         ISUITE(J) = J + NINT((ZLAT1(J)+90.)*10.)*1000000
       ENDDO
       IMODE = 0
-      CALL MAN_ORDERS(IMODE,IWORK,ISUITE,INDEX,INBART1)
+      CALL MAN_ORDERS(IMODE,IWORK,ISUITE,IINDEX,INBART1)
       DO J=1,INBART1
-        IMODE=ISUITE(INDEX(J))
+        IMODE=ISUITE(IINDEX(J))
         IADR1(J) = MOD( IMODE , 1000000 )
       ENDDO
       DO J=1,INBART1
         JJ = IADR1(J)
         I = INT(ZLAT1(JJ)+90.)/5 + 1
-        IF ( IDLAT1(I).EQ.0 ) IDLAT1(I) = J
+        IF ( IDLAT1(I) == 0 ) IDLAT1(I) = J
         IFLAT1(I) = J
       ENDDO
 
@@ -298,9 +304,9 @@ USE FCQODB_MODULE
         ISUITE(J) = J + NINT((ZLAT2(J)+90.)*10.)*1000000
       ENDDO
       IMODE = 0
-      CALL MAN_ORDERS(IMODE,IWORK,ISUITE,INDEX,INBART2)
+      CALL MAN_ORDERS(IMODE,IWORK,ISUITE,IINDEX,INBART2)
       DO J=1,INBART2
-        IMODE=ISUITE(INDEX(J))
+        IMODE=ISUITE(IINDEX(J))
         IADR2(J) = MOD( IMODE , 1000000 )
       ENDDO
 
@@ -312,9 +318,9 @@ USE FCQODB_MODULE
 
       IND = 0
       DO J=1,30
-        IF ( trim(CLMESB2).EQ.trim(CLTYM(J)) ) IND = J
+        IF ( trim(CLMESB2) == trim(CLTYM(J)) ) IND = J
       ENDDO
-      IF ( IND.EQ.0 ) THEN
+      IF ( IND == 0 ) THEN
         WRITE (NULOUT,206) CLMESB2,CLTYM
         STOP
       ENDIF
@@ -324,45 +330,45 @@ USE FCQODB_MODULE
         IND_1_2 = 0
         DO JI1=IDLAT1(ILAT2),IFLAT1(ILAT2)
           J1 = IADR1(JI1)
-          IF ( ITEST(IND).EQ.1 ) THEN
-            IF ( ZLAT1(J1).EQ.ZLAT2(J2)       .AND.  &
-     &           ZLON1(J1).EQ.ZLON2(J2)       .AND. &
-     &           CLDAT1(J1).EQ.CLDAT2(J2)     .AND. &
-     &           CLSID1(J1).EQ.CLSID2(J2)     .AND. &
-     &           IAMEND1(J1).EQ.IAMEND2(J2)         ) THEN
+          IF ( ITEST(IND) == 1 ) THEN
+            IF ( ZLAT1(J1) == ZLAT2(J2)       .AND.  &
+     &           ZLON1(J1) == ZLON2(J2)       .AND. &
+     &           CLDAT1(J1) == CLDAT2(J2)     .AND. &
+     &           CLSID1(J1) == CLSID2(J2)     .AND. &
+     &           IAMEND1(J1) == IAMEND2(J2)         ) THEN
               ILECRI1(J1) = 1
               IND_1_2     = J1
             ENDIF
-          ELSE IF ( ITEST(IND).EQ.2 ) THEN
-            IF ( ZLAT1(J1).EQ.ZLAT2(J2)       .AND.  &
-     &           ZLON1(J1).EQ.ZLON2(J2)       .AND. &
-     &           CLDAT1(J1).EQ.CLDAT2(J2)     .AND. &
-     &           CLSID1(J1).EQ.CLSID2(J2)     .AND. &
-     &           IAMEND1(J1).EQ.IAMEND2(J2)   .AND. &
-     &           IPRESS11(J1).EQ.IPRESS21(J2)       ) THEN
+          ELSE IF ( ITEST(IND) == 2 ) THEN
+            IF ( ZLAT1(J1) == ZLAT2(J2)       .AND.  &
+     &           ZLON1(J1) == ZLON2(J2)       .AND. &
+     &           CLDAT1(J1) == CLDAT2(J2)     .AND. &
+     &           CLSID1(J1) == CLSID2(J2)     .AND. &
+     &           IAMEND1(J1) == IAMEND2(J2)   .AND. &
+     &           IPRESS11(J1) == IPRESS21(J2)       ) THEN
               ILECRI1(J1) = 1
               IND_1_2     = J1
             ENDIF
-          ELSE IF ( ITEST(IND).EQ.3 ) THEN
-            IF ( ZLAT1(J1).EQ.ZLAT2(J2)       .AND.  &
-     &           ZLON1(J1).EQ.ZLON2(J2)       .AND. &
-     &           CLDAT1(J1).EQ.CLDAT2(J2)     .AND. &
-     &           CLSID1(J1).EQ.CLSID2(J2)     .AND. &
-     &           IAMEND1(J1).EQ.IAMEND2(J2)   .AND. &
-     &           IPRESS11(J1).EQ.IPRESS21(J2) .AND. &
-     &           IPRESS12(J1).EQ.IPRESS22(J2)       ) THEN
+          ELSE IF ( ITEST(IND) == 3 ) THEN
+            IF ( ZLAT1(J1) == ZLAT2(J2)       .AND.  &
+     &           ZLON1(J1) == ZLON2(J2)       .AND. &
+     &           CLDAT1(J1) == CLDAT2(J2)     .AND. &
+     &           CLSID1(J1) == CLSID2(J2)     .AND. &
+     &           IAMEND1(J1) == IAMEND2(J2)   .AND. &
+     &           IPRESS11(J1) == IPRESS21(J2) .AND. &
+     &           IPRESS12(J1) == IPRESS22(J2)       ) THEN
               ILECRI1(J1) = 1
               IND_1_2     = J1
             ENDIF
-          ELSE IF ( ITEST(IND).EQ.4 ) THEN
-            IF ( ZLAT1(J1).EQ.ZLAT2(J2)       .AND.  &
-     &           ZLON1(J1).EQ.ZLON2(J2)       .AND. &
-     &           CLDAT1(J1).EQ.CLDAT2(J2)     .AND. &
-     &           CLSID1(J1).EQ.CLSID2(J2)     .AND. &
-     &           IAMEND1(J1).EQ.IAMEND2(J2)   .AND. &
-     &           IPRESS11(J1).EQ.IPRESS21(J2) .AND. &
-     &           IPRESS12(J1).EQ.IPRESS22(J2) .AND. &
-     &           IPRESS13(J1).EQ.IPRESS23(J2)       ) THEN
+          ELSE IF ( ITEST(IND) == 4 ) THEN
+            IF ( ZLAT1(J1) == ZLAT2(J2)       .AND.  &
+     &           ZLON1(J1) == ZLON2(J2)       .AND. &
+     &           CLDAT1(J1) == CLDAT2(J2)     .AND. &
+     &           CLSID1(J1) == CLSID2(J2)     .AND. &
+     &           IAMEND1(J1) == IAMEND2(J2)   .AND. &
+     &           IPRESS11(J1) == IPRESS21(J2) .AND. &
+     &           IPRESS12(J1) == IPRESS22(J2) .AND. &
+     &           IPRESS13(J1) == IPRESS23(J2)       ) THEN
               ILECRI1(J1) = 1
               IND_1_2     = J1
             ENDIF
@@ -370,24 +376,22 @@ USE FCQODB_MODULE
         ENDDO
         ICQ_N   = 99
         ILELA_N = -1
-        IF ( IND_1_2.NE.0 ) THEN
-          DO JJ=1,inbval
-            IF ( ICQ_2(J2,JJ).NE.99 ) THEN
+        IF ( IND_1_2 /= 0 ) THEN
+          DO JJ=1,INBVAL
+            IF ( ICQ_2(J2,JJ) /= 99 ) THEN
               ICQ_N(JJ) = ICQ_2(J2,JJ)
             ELSE
               ICQ_N(JJ) = ICQ_1(IND_1_2,JJ)
             ENDIF
-            IF ( ILELA_2(J2,JJ).NE.-1 ) THEN
+            IF ( ILELA_2(J2,JJ) /= -1 ) THEN
               ILELA_N(JJ) = ILELA_2(J2,JJ)
             ELSE
               ILELA_N(JJ) = ILELA_1(IND_1_2,JJ)
             ENDIF
           ENDDO
         ELSE
-          DO JJ=1,inbval
-            ICQ_N(JJ) = ICQ_2(J2,JJ)
-            ILELA_N(JJ) = ILELA_2(J2,JJ)
-          ENDDO
+          ICQ_N(1:INBVAL) = ICQ_2(J2,1:INBVAL)
+          ILELA_N(1:INBVAL) = ILELA_2(J2,1:INBVAL)
         ENDIF
         CLDATB       = " '                '"
         CLSIDB       = " '            '"
@@ -397,7 +401,7 @@ USE FCQODB_MODULE
         CLSIDB(3:14) = CLSID2(J2)
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT2(J2)
         WRITE (CLLON(2:11),'(F10.5)') ZLON2(J2)
-        WRITE (3,*) CLLAT,CLLON,CLDATB,CLSIDB,IAMEND2(J2),ICQ_N(1:inbval),ILELA_N(1:inbval)
+        WRITE (3,*) CLLAT,CLLON,CLDATB,CLSIDB,IAMEND2(J2),ICQ_N(1:INBVAL),ILELA_N(1:INBVAL)
       ENDDO
 
       DEALLOCATE ( ZLAT2    )
@@ -413,7 +417,7 @@ USE FCQODB_MODULE
       DEALLOCATE ( ILELA_2  )
 
       DEALLOCATE ( IWORK    )
-      DEALLOCATE ( INDEX    )
+      DEALLOCATE ( IINDEX    )
       DEALLOCATE ( ISUITE   )
 
 !  initialisation du tableau I_ECR_CPL
@@ -424,9 +428,7 @@ USE FCQODB_MODULE
       ALLOCATE ( I_ECR_PRO(INBAPRO)  )
 
       IF ( ALLOCATED( I_ECR_CPL ) ) THEN
-        DO J=1,INBATOT
-          I_ECR_PRO(J) = I_ECR_CPL(J)
-        ENDDO
+        I_ECR_PRO(1:INBATOT) = I_ECR_CPL(1:INBATOT)
         DEALLOCATE( I_ECR_CPL )
       ENDIF
 
@@ -436,9 +438,7 @@ USE FCQODB_MODULE
 
       INBATOT = INBATOT + INBART1
       ALLOCATE ( I_ECR_CPL(INBATOT)  )
-      DO J=1,INBAPRO
-        I_ECR_CPL(J) = I_ECR_PRO(J)
-      ENDDO
+      I_ECR_CPL(1:INBAPRO) = I_ECR_PRO(1:INBAPRO)
       DEALLOCATE( I_ECR_PRO )
 
       DEALLOCATE ( ZLAT1    )
@@ -477,17 +477,17 @@ USE FCQODB_MODULE
       OPEN (3,FILE='FCQ_BDM_FUS',STATUS='NEW',FORM='FORMATTED', &
      &      IOSTAT=IRENE)
 
-      IF ( IGOR.NE.0 ) THEN
+      IF ( IGOR /= 0 ) THEN
         WRITE (NULOUT,301)
         STOP
       ENDIF
 
-      IF ( IVAN.NE.0 ) THEN
+      IF ( IVAN /= 0 ) THEN
         WRITE (NULOUT,302)
         STOP
       ENDIF
 
-      IF ( IRENE.NE.0 ) THEN
+      IF ( IRENE /= 0 ) THEN
         WRITE (NULOUT,303)
         STOP
       ENDIF
@@ -511,31 +511,32 @@ USE FCQODB_MODULE
       CLSIDB = " '            '"
 
       READ (1,'(a30)',END=402) chaine ;  WRITE (3,'(a30)') chaine
- 400  READ (1,*,END=402) CLFLAG1,CLMESB1,CLDATE1,INBART1,inbval
-      WRITE (3,401) CLFLAG1,CLMESB1,CLDATE1,INBART1,inbval
+ 400  READ (1,*,END=402) CLFLAG1,CLMESB1,CLDATE1,INBART1,INBVAL
+      WRITE (3,401) CLFLAG1,CLMESB1,CLDATE1,INBART1,INBVAL
  401  FORMAT('  ''',A5,''' ''',A20,''' ''',A14,'''  ',I10,i8)
       INTM         = INTM + 1
       CLTM(INTM)   = CLMESB1
       INBO(INTM,1) = INBART1
       DO J=1,INBART1
-        READ (1,*) ZLATF,ZLONF,CLDAT,CLSID,IAMEND,ICQ(1:inbval),ILELA(1:inbval)
+        READ (1,*) ZLATF,ZLONF,CLDAT,CLSID,IAMEND,ICQ(1:INBVAL),ILELA(1:INBVAL)
         INBALU = INBALU + 1
-        IF ( I_ECR_CPL(INBALU).EQ.0 ) THEN
+        IF ( I_ECR_CPL(INBALU) == 0 ) THEN
           CLDATB(3:18) = CLDAT
           CLSIDB(3:14) = CLSID
           CLLAT        = " 9999.99999 "
           CLLON        = " 9999.99999 "
           WRITE (CLLAT(2:11),'(F10.5)') ZLATF
           WRITE (CLLON(2:11),'(F10.5)') ZLONF
-          WRITE (3,*) CLLAT,CLLON,CLDATB,CLSIDB,IAMEND,ICQ(1:inbval),ILELA(1:inbval)
+          WRITE (3,*) CLLAT,CLLON,CLDATB,CLSIDB,IAMEND,ICQ(1:INBVAL),&
+                    & ILELA(1:INBVAL)
           INBO(INTM,3) = INBO(INTM,3) + 1
         ENDIF
       ENDDO
 
       IF ( LLFIC2 ) then
-	READ (2,*,END=400) CLFLAG2,CLMESB2,CLDATE2,INBART2,inbval
+        READ (2,*,END=400) CLFLAG2,CLMESB2,CLDATE2,INBART2,INBVAL
       endif
-      IF ( CLMESB1.NE.CLMESB2 ) THEN
+      IF ( CLMESB1 /= CLMESB2 ) THEN
         LLFIC2 = .FALSE.
       ELSE
         LLFIC2 = .TRUE.
@@ -543,21 +544,24 @@ USE FCQODB_MODULE
       IF ( LLFIC2 ) THEN
         INBO(INTM,2) = INBART2
         DO J=1,INBART2
-          READ (2,*) ZLATF,ZLONF,CLDAT,CLSID,IAMEND,ICQ(1:inbval),ILELA(1:inbval)
+          READ (2,*) ZLATF,ZLONF,CLDAT,CLSID,IAMEND,ICQ(1:INBVAL),&
+                   & ILELA(1:INBVAL)
           CLDATB(3:18) = CLDAT
           CLSIDB(3:14) = CLSID
           CLLAT        = " 9999.99999 "
           CLLON        = " 9999.99999 "
           WRITE (CLLAT(2:11),'(F10.5)') ZLATF
           WRITE (CLLON(2:11),'(F10.5)') ZLONF
-          WRITE (3,*) CLLAT,CLLON,CLDATB,CLSIDB,IAMEND,ICQ(1:inbval),ILELA(1:inbval)
+          WRITE (3,*) CLLAT,CLLON,CLDATB,CLSIDB,IAMEND,ICQ(1:INBVAL),&
+                    & ILELA(1:INBVAL)
           INBO(INTM,3) = INBO(INTM,3) + 1
         ENDDO
       ENDIF
 
-      IF ( INBO(INTM,1).GT.INBO(INTM,3) ) THEN
+      IF ( INBO(INTM,1) > INBO(INTM,3) ) THEN
         DO JJ=INBO(INTM,3)+1,INBO(INTM,1)
-          WRITE (3,*) CLLAT,CLLON,CLDATB,CLSIDB,IAMEND,ICQ(1:inbval),ILELA(1:inbval)
+          WRITE (3,*) CLLAT,CLLON,CLDATB,CLSIDB,IAMEND,ICQ(1:INBVAL),&
+                    & ILELA(1:INBVAL)
         ENDDO
       ENDIF
 
@@ -570,11 +574,25 @@ USE FCQODB_MODULE
 !--------------------------------------------------------------------------
 
       WRITE (NULOUT,502)
-      DO J=1,inbval
-        IF ( INBO(J,1).NE.0 )  &
-     &    WRITE (NULOUT,503) CLTM(J),INBO(J,1),INBO(J,2),INBO(J,3)
+      DO J=1,INBVAL
+        IF ( INBO(J,1) /= 0 ) THEN
+          WRITE (NULOUT,503) CLTM(J),INBO(J,1),INBO(J,2),INBO(J,3)
+        ENDIF
       ENDDO
       WRITE (NULOUT,504)
+
+      DEALLOCATE(CLTM)
+      DEALLOCATE(CLTYM)
+      DEALLOCATE(ICQ)
+      DEALLOCATE(ILELA)
+      DEALLOCATE(ITEST)
+      DEALLOCATE(ICQ_N)
+      DEALLOCATE(ILELA_N)
+      DEALLOCATE(IDLAT1)
+      DEALLOCATE(IFLAT1)
+      DEALLOCATE(INBO)
+      DEALLOCATE(ZDLAT)
+      DEALLOCATE(ZFLAT)
 
       IF (LHOOK) CALL DR_HOOK('MAN_FCQ_BDM_FUS',0,ZHOOK_HANDLE)
 
@@ -586,4 +604,4 @@ USE FCQODB_MODULE
      &       7X,30('*'),//)
 
       RETURN
-      END
+      END SUBROUTINE MAN_FCQ_BDM_FUS

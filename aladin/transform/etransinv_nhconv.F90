@@ -5,7 +5,6 @@ SUBROUTINE ETRANSINV_NHCONV(&
  & PQ,PQL,PQM,PL,PLL,PLM,PI,PIL,PIM,PR,PS,PG &
  &)
 
-#ifdef DOC
 !* ETRANSINV_NHCONV - Conversion of NH variables (model to file and vice-versa)
 !                     Inverse transforms for ALADIN
 
@@ -57,22 +56,20 @@ SUBROUTINE ETRANSINV_NHCONV(&
 ! Modifications
 ! -------------
 !   13-Oct-2005 K. Yessad       : B-level parallelisation.
+!   07-Dec-2007 K. Yessad       : Phi-gw NH model.
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
-USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
+USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_PDVD ,LNH_GEOGW
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPW      , &
  &                    SPS      ,SPSPD    ,SPSVD    ,SPSP     ,SPUB     , &
  &                    SPVB
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
-
-USE YOMLUN   , ONLY : NULOUT
 
 !------------------------------------------------------------------------------
 
@@ -122,43 +119,60 @@ IF (LHOOK) CALL DR_HOOK('ETRANSINV_NHCONV',0,ZHOOK_HANDLE)
 !* 1. TRANSFORM SPECTRAL FIELDS TO GRID POINT SPACE
 !     ---------------------------------------------
 
-write (nulout,*)
-write (nulout,*) ' Entering ETRANSINV_NHCONV '
-write (nulout,*)
-call flush(nulout)
-
 !  1.1 GMV variables
 
-! * vorticity, divergence, wind
-IF ( NVDVAR == 4 ) CALL ESPEUV(SPVOR,SPDIV,SPUB,SPVB,PU,PV,NFLSUR,NFLEVG,1)
+IF (LNH_PDVD) THEN
 
-! * temperature
-IF ( NVDVAR == 4 ) THEN
+  ! * vorticity, divergence, wind
+  IF ( NVDVAR == 4 ) CALL ESPEUV(SPVOR,SPDIV,SPUB,SPVB,PU,PV,NFLSUR,NFLEVG,1)
+
+  ! * temperature
+  IF ( NVDVAR == 4 ) THEN
+    CALL ESPEREE_DER(NFLSUR,NFLEVG,SPT,PT,PTL,PTM)
+  ELSEIF ( NVDVAR == 3 ) THEN
+    CALL ESPEREE(NFLSUR,NFLEVG,SPT,PT)
+  ENDIF
+
+  ! * NH pressure departure variable
+  IF ( NVDVAR == 4 ) THEN
+    CALL ESPEREE_DER(NFLSUR,NFLEVG,SPSPD,PSPD,PSPDL,PSPDM)
+  ELSEIF ( NVDVAR == 3 ) THEN
+    CALL ESPEREE(NFLSUR,NFLEVG,SPSPD,PSPD)
+  ENDIF
+
+  ! * NH vertical divergence variable
+  CALL ESPEREE(NFLSUR,NFLEVG,SPSVD,PSVD)
+
+ELSEIF (LNH_GEOGW) THEN
+
+  ! * vorticity, divergence, wind
+  CALL ESPEUV(SPVOR,SPDIV,SPUB,SPVB,PU,PV,NFLSUR,NFLEVG,1)
+
+  ! * temperature
   CALL ESPEREE_DER(NFLSUR,NFLEVG,SPT,PT,PTL,PTM)
-ELSEIF ( NVDVAR == 3 ) THEN
-  CALL ESPEREE(NFLSUR,NFLEVG,SPT,PT)
-ENDIF
 
-! * NH pressure departure variable
-IF ( NVDVAR == 4 ) THEN
+  ! * NH pressure departure variable
   CALL ESPEREE_DER(NFLSUR,NFLEVG,SPSPD,PSPD,PSPDL,PSPDM)
-ELSEIF ( NVDVAR == 3 ) THEN
-  CALL ESPEREE(NFLSUR,NFLEVG,SPSPD,PSPD)
-ENDIF
 
-! * NH vertical divergence variable
-CALL ESPEREE(NFLSUR,NFLEVG,SPSVD,PSVD)
+  ! * NH vertical divergence variable
+  CALL ESPEREE(NFLSUR,NFLEVG,SPSVD,PSVD)
+
+ENDIF
 
 
 !  1.2 GMVS variables
 
 ! * surface pressure
-IF ( NPDVAR == 2 ) THEN
-  IF ( NVDVAR == 4 ) THEN
-    CALL ESPEREE_DER(1,1,SPSP,PSP,PSPL,PSPM)
-  ELSEIF ( NVDVAR == 3 ) THEN
-    CALL ESPEREE(1,1,SPSP,PSP)
+IF (LNH_PDVD) THEN
+  IF ( NPDVAR == 2 ) THEN
+    IF ( NVDVAR == 4 ) THEN
+      CALL ESPEREE_DER(1,1,SPSP,PSP,PSPL,PSPM)
+    ELSEIF ( NVDVAR == 3 ) THEN
+      CALL ESPEREE(1,1,SPSP,PSP)
+    ENDIF
   ENDIF
+ELSEIF (LNH_GEOGW) THEN
+  CALL ESPEREE_DER(1,1,SPSP,PSP,PSPL,PSPM)
 ENDIF
 
 
@@ -167,7 +181,7 @@ ENDIF
 ! remark: this part has to be rewritten in the future with
 !  "global treatment of GFL".
 
-IF ( NVDVAR == 4 ) THEN
+IF ( (LNH_PDVD.AND.NVDVAR == 4).OR.LNH_GEOGW ) THEN
 
   ! * specific humidity
   IF (YQ%LSP) THEN
@@ -202,11 +216,6 @@ IF ( NVDVAR == 4 ) THEN
   PG(1:NGPTOT,1:NFLEVG) =0.0_JPRB
 
 ENDIF ! NVDVAR
-
-write (nulout,*)
-write (nulout,*) ' Exiting ETRANSINV_NHCONV '
-write (nulout,*)
-call flush(nulout)
 
 !------------------------------------------------------------------------------
 

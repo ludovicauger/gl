@@ -19,7 +19,6 @@ USE YOMPHY2  , ONLY : TSPHY
 USE YOMSLPHY , ONLY : NVTEND
 USE YOM_YGFL , ONLY : YGFL
 
-#ifdef DOC
 !**** *EC_PHYS_LSLPHY* - Grid point calculations: get EC physical tendencies.
 
 !     Purpose.
@@ -78,14 +77,13 @@ USE YOM_YGFL , ONLY : YGFL
 
 !     Modifications.
 !     --------------
-!      Original : 01-08-13
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   Original : 01-08-13
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDLFSTEP 
@@ -93,22 +91,28 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTPHY
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PULP9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVLP9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLP9(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLLP9(NPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLLP9(NPROMA,NFLSA:NFLEN,YGFL%NUMFLDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSAVTEND(NPROMA,NFLEVG,NVTEND) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSLP(NPROMA,NFLEVG,YGFL%NDIMSLP) 
 CHARACTER(LEN=14) ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gpaddslphy.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EC_PHYS_LSLPHY',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('EC_PHYS_LSLPHY',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'EC_PHYS_LSLPHY')&
  & CALL ABOR1('EC_PHYS_LSLPHY: BAD NUMBER OF ARGUMENTS!')  
 
@@ -120,7 +124,7 @@ ENDIF
 
 CALL GPADDSLPHY(LDLFSTEP,KST,KEND,TSPHY,&
  & PSAVTEND,PGFLSLP,&
- & PULP9(1,1),PVLP9(1,1),PTLP9(1,1),PGFLLP9(1,1))  
+ & PULP9(1,1),PVLP9(1,1),PTLP9(1,1),PGFLLP9)  
 
 !     ------------------------------------------------------------------
 

@@ -127,23 +127,23 @@ END TYPE BufrOrder_Type
 INTEGER(KIND=JPIM), PARAMETER :: JSUP =     9,  &
                         JSEC0=     3,  &
                         JSEC1=    40,  &
-                        JSEC2=    64,  &
+                        JSEC2=  4096,  &
                         JSEC3=     4,  &
                         JSEC4=     2,  &
-                        JELEM= 20000,  &
+                        JELEM=160000,  &
                         JSUBS=   400,  &
                         JCVAL=   150,  &
                         JBUFL=  64000, &
                         JBPW =    32,  &
-                        JTAB =  1000,  &
+                        JTAB =  3000,  &
                         JCTAB=   120,  &
                         JCTST=  1800,  &
                         JCTEXT= 1200,  &
-                        JWORK= 360000, &
+                        JWORK=4096000, &
                         JKEY=     46,  &
                         JBYTE= 80000
  
-INTEGER(KIND=JPIM), PARAMETER :: KELEM= 40000
+INTEGER(KIND=JPIM), PARAMETER :: KELEM= 4000
 INTEGER(KIND=JPIM), PARAMETER :: KVALS= 360000
 INTEGER(KIND=JPIM), PARAMETER :: KDLEN=     2
 
@@ -155,14 +155,14 @@ INTEGER(KIND=JPIM) :: KEY  (JKEY),KREQ(2)
  
 REAL(KIND=JPRB) :: VALUES(KVALS),XVALUES(KVALS),VALUE(KVALS),VALS(KVALS),RQV(KELEM)
       
-INTEGER(KIND=JPIM) :: KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM)
-INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(JELEM*4)
+INTEGER(KIND=JPIM) :: KTDLST(KELEM),KTDEXP(KELEM),KRQ(KELEM)
+INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(KELEM*4)
 
 INTEGER(KIND=JPIM) :: IE, IRET, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, IWLEN, &
              KRET, I , IK
 
-CHARACTER*64 CNAMES(KELEM),CBOXN(JELEM*4)
-CHARACTER*24 CUNITS(KELEM),CBOXU(JELEM*4)
+CHARACTER*64 CNAMES(KELEM),CBOXN(KELEM*4)
+CHARACTER*24 CUNITS(KELEM),CBOXU(KELEM*4)
 CHARACTER*80 CVALS(KVALS)
 CHARACTER*80 CVAL(KVALS)
       
@@ -364,13 +364,16 @@ read_loop : DO WHILE (IRET == 0)
   END IF
 
   IF(KSUP(6).GT.1) THEN
-    KEL=JWORK/KSUP(6)
+    KEL=KVALS/KSUP(6)
+    IF(KEL.GT.KELEM) KEL=KELEM
     CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
                 KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+    IF(IERR.NE.0) CALL EXIT(2)
   ELSE 
     KEL=KELEM
     CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
                 KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+    IF(IERR.NE.0) CALL EXIT(2)
   END IF
 
   CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
@@ -726,7 +729,8 @@ read_loop2 : DO WHILE (IRET == 0)
     CYCLE read_loop2
   END IF
   IF(KSUP(6).GT.1) THEN
-    KEL=JWORK/KSUP(6)
+    KEL=KVALS/KSUP(6)
+    IF(KEL.GT.KELEM) KEL=KELEM
     CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
                 KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
   ELSE 
@@ -743,14 +747,19 @@ read_loop2 : DO WHILE (IRET == 0)
   !------------------------------------------
   NPASS=0
   subsets2 : DO IK=1,KSUP(6)
-    IF (Current % Index < 1 .OR. Current % Index > mdatsat .OR. &
-        Current % ITime < 0 .OR. Current % ITime > 23      .OR. &
+    IF (Current % ITime < 0 .OR. Current % ITime > 23      .OR. &
         Current % ISat  < 0 .OR. Current % ISat > nsat) THEN
       WRITE(0,*) 'Linked list error!'
       CALL ABOR1('Linked list is not right!')
     END IF
-    Current % LKeep = Current % LKeep .AND. &
-                      lsel(Current % Index,Current % ITime,Current % ISat)
+ 
+    IF (Current % Index < 1 .OR. Current % Index > mdatsat) THEN
+      Current % LKeep = .false.
+    ELSE
+      Current % LKeep = Current % LKeep .AND. &
+                        lsel(Current % Index,Current % ITime,Current % ISat)
+    END IF
+
     ict=ict+1
     IF(Current % LKeep)THEN
       NPASS=NPASS+1       ! good messages per message block
@@ -790,6 +799,7 @@ read_loop2 : DO WHILE (IRET == 0)
     CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
                  KTDLEN,KTDLST,KDLEN,KDATA,KEL,&
                  KVALS,XVALUES,CVALS,KBUFL,KBUFR,KERR) 
+    IF(KERR.GT.0) CALL EXIT(2)
     CALL PBWRITE(OUNIT,KBUFR,KBUFL*IWLEN,KRET)
   ENDIF
 

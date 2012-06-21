@@ -1,8 +1,8 @@
 ! Library:phys $Id: hlcondcv.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
  subroutine  hlcondcv (                               &
-!
+
 ! scalars and logicals 
  &                     kcall,     knhor,    knlev,    &
  &                     kstart,    kstop,    kstep,    &
@@ -11,7 +11,7 @@
  &                     pu,        pv,       pt,       &
  &                     pq,        pcw,      pcice,    &  
  &                     pqampli,   ptke,               &
-!
+
 ! diagnostic fields
  &                     ptotcov,   pahyb,    pbhyb,    & 
  &                     ppf,       pdpf,     pdqdtin,  &
@@ -47,7 +47,7 @@
 !     ------------------------------------------------------------------
 !     INTERFACE  : subroutine 'condcv' is called from subroutine 'conds'
 !     ------------
-!
+
 !     INPUT      :  (from argument list)
 !     ------------
 !       pdqdtin   input forcing specific humidity tendency from dynamics 
@@ -86,62 +86,62 @@
 !                 convection scheme
 !       pzbu      averarage buoyancy '(tc -t)/t)' in the
 !                 convective 'entity'
-!
+
 !       pzdptop   pressure thickness (Pa) of the top detrainment 
 !                 zone of a convective entity where convective 
 !                 buoyancy force is negative. 
-!
+
 !       pzcptop   vertical mean of the specific heat capacity 
 !                 in the top detrainment zone (J/(kg K)).
-!
+
 !       pzcpcld   vertical mean of the specific heat capacity  
 !                 in the convective cloud layers with a positive 
 !                 buoyancy (J/(Kg K)). 
-!
+
 !       pzten     parameterized heat flux (W/m2) at the cloud
 !                 top down to the cloud, as a result of mixing 
 !                 warm dry air into the cloud. 
-!
+
 !       pztentop  Heating rate (K/s) in the top detrainment zone
 !                 due to inflow of cloudy air from below.
-!
+
 !       pztencld  Heating rate (K/s) in the convective cloud layers
 !                 due to the entrainment process of dry air above cloud. 
-!
+
 !       pzqen     parameterized flux of specific humidity 
 !                 ( Kg w)/( m2 * s), at the convective cloud top  
 !                 as a result of moisture exchange between the           
 !                 active convective cloud and the detrainment zone.
-!
+
 !       pzqentop  Moistening rate (Kg water)/( Kg a * s) 
 !                 in the detrainment zone due to the flux `wqen'.
-!
+
 !       pzqencld  Moistening rate (Kg water)/( Kg a * s) 
 !                 in the convective cloud due to the flux `wqen'.
-!
+
 !       pzqcen    parameterized flux of specific cloud condensate 
 !                 ( Kg w)/( m2 * s), at the convective cloud top
 !                 as a result of moisture exchange between the
 !                 active convective cloud and the detrainment zone.
-!
+
 !       pzqcetop  cloud condensate moistening rate
 !                 (Kg water)/( Kg a * s)
 !                 in the detrainment zone due to the flux `wqcen'.
-!
+
 !       pzqcecld  cloud condensate moistening rate 
 !                 (Kg water)/( Kg a * s)
 !                 in the convective cloud due to the flux `wqcen'.
-!
+
 !       pzimfac   factor designed for semi-implicit treatment
 !                 of shallow convection effects.
-!
-!
+
+
 !       pztet     potential temperature.
-!
+
 !       pzcoefh   coefficient for heat transport used in the 
 !                 context of shallow convection. 
 !                    
-!
+
 !     OUTPUT     :  ( new output or modified input) 
 !     ------------
 !       pzldcp(jl,jk)  (1/cp)*"latent heat" as a function of
@@ -155,12 +155,12 @@
 !       pztp           provisional value of temperature
 !       pzcwp          provisional value of specific cloud water
 !       pzcicep        provisional value of specific ice
-!
+
 !       pzwt           total cloud condensate value
 ! 
 !       pztc           cloud parcel temperature
 !       pzqc           cloud parcel specific humidity
-!
+
 !       pdifcs        convective temperature tendency associated with 
 !                     transport processes
 !                     (disregarding precipitation and condensation processes) 
@@ -179,17 +179,17 @@
 !       pfccqn        convective tendency for specific humidity (normally negative)
 !                     associated with the convective ice condensation
 !                     (disregarding precipitation)
-!
+
 !     EXTERNAL SUBROUTINES:  none
 !     ---------------------     
-!
+
 !     AUTHOR:       Bent H. Sass, (DMI),
 !     -------       based on research during the HIRLAM I-V projects.
-!
+
 !     MODIFICATIONS:   
 !     --------------  
 !     Original version for ALADIN/ARPEGE: 2004-08-31.
-!
+
 !     ================================================================
 !     1. Declarations. 
 !     ================================================================
@@ -326,7 +326,7 @@ real(kind=jprb)  ::   zhook_handle
 !     =============================================================
 !     2. Initialize various constants and arrays including labels
 !     =============================================================
-!
+
 !     2.1 local constants   
 !     -------------------
 !     'zceva'   is a coefficient for cloud water evaporation
@@ -509,10 +509,10 @@ real(kind=jprb)  ::   zhook_handle
       enddo 
 
 !     =================================================================
-!
+
 !     3.  First step towards determining labels and arrays used in the
 !         convective parameterization. This involves air parcel lifting.
-!
+
 !     'klab(jl,jk)'   identifies all model layers participating  
 !                     in convection, including the top 'detraining' 
 !                     layers where the convective cloud is negatively
@@ -521,7 +521,7 @@ real(kind=jprb)  ::   zhook_handle
 !                     convective `entity' must have the same value 
 !                     of this label `klab' counting the convective 
 !                     entity . 
-!
+
 !     'klabcv(jl,jk)' is a convective label. Convective cloud layers 
 !                     are first assigned a value of klabcv(jl,jk)=2,
 !                     and possibly a final value of 3. Convective
@@ -530,13 +530,13 @@ real(kind=jprb)  ::   zhook_handle
 !                     value of 4. Finally the detraining cloud
 !                     level(s) at top where the cloud is dissipating 
 !                     has 'klabcv'=-1.
-!
+
 !     'klabc(jl,jk)'  is a label assigned a value of 1 in all convec-
 !                     tive layers of the convective entities except
 !                     the detraining top layers (with 'klabcv'=-1).
 !                     A value of 0 for `klabc' is assigned for all
 !                     layers that have not an assigned value of 1. 
-!
+
 !     ================================================================= 
 
       do jl=kstart,kstop
@@ -679,7 +679,7 @@ real(kind=jprb)  ::   zhook_handle
           endif
 
 !         Buoyancy check 
-!
+
 !         Update cloud parcel condensate as a result
 !         of condensation and evaporation during
 !         air parcel ascent. 
@@ -921,19 +921,19 @@ real(kind=jprb)  ::   zhook_handle
         enddo
       enddo
 !     ===================================================================
-!
+
 !     4.  Last steps towards determining labels and arrays used in the
 !         convective parameterization. The model layers are investigated 
 !         `from top to bottom'
-!
+
 !         (*) Some re-arrangement of the label values of 'klabcv' is  
 !             enabled in order to make the vertical structure of 
 !             convective clouds coherent (the value of klabcv is in
 !             some cases changed from 1 to 2). 
-!
+
 !         (*) Then a value `klabcv=3' can be assigned to the top cloud  
 !             layer of a convective entity provided that
-!
+
 !            i) 'klabcv' has already been assigned a value of 2 
 !         
 !           ii) the vertical integral of moisture accession over 
@@ -942,17 +942,17 @@ real(kind=jprb)  ::   zhook_handle
 !         If the top cloud layer convective label 'klabcv' is set to 3 
 !         the convective indicator 'klabc' is set to 1, which means 
 !         that the convective entity is finally classified as being active.
-!
+
 !     (*) Secondly, the label 'klabcv' is adjusted to a value of 3 in other
 !         layers below the cloud top provided that the appropriate
 !         conditions are met as mentioned above for the top layer.
-!
+
 ! 
 !     (*) Thirdly it is assured that all layers below the detrainment
 !          zone of the convective entity have a value `klabc'=1. 
-!
+
 !     ====================================================================
-!
+
 !        The label 'klabcv' above a level with a value of 
 !        2 should also be 2 and not +1 which may happen 
 !        in rare circumstances. 
@@ -1056,12 +1056,12 @@ real(kind=jprb)  ::   zhook_handle
 !           do final computation of convective work arrays
 !           for traditional convection based on a moisture
 !           budget closure.
-!
+
 !           i) buoyancy 'pzbu' is averaged over all layers 
 !              including convective sub-cloud layers)
 !           ii) other parameters are to be averaged  
 !               over the total convective cloud depth. 
-!
+
 !           Computation of moistening parameter 'wbfrac'
 !           ('beta'-parameter in KUO-type of schemes). 
 !           It is noted that this parameter is difficult 
@@ -1077,7 +1077,7 @@ real(kind=jprb)  ::   zhook_handle
 !           experiences, but increases moistening as the model 
 !           resolution gets very high.
 !           -----------------------------------------------------
-!
+
             iklab=klab(jl,jk)
             pzqac(jl,iklab)=pzqac(jl,iklab)/(pzdpcld(jl,iklab) +zsec)
             pztcdif(jl,iklab)=pztcdif(jl,iklab)/ &
@@ -1101,7 +1101,7 @@ real(kind=jprb)  ::   zhook_handle
 !         values must be done before redistributing moisture 
 !         due to convection in the convective 'entities'.
 !     =============================================================
-!
+
       if( kcall == 1 ) then 
 !     =====================
       do jk=1,knlev
@@ -1257,7 +1257,7 @@ real(kind=jprb)  ::   zhook_handle
 !     Final preparation of variables connected to
 !     the detrainment mixing. Updates due to the detrainment
 !     mixing above clouds are included. 
-!
+
       do jk=2,knlev
         jkm1=jk-1
 
@@ -1314,7 +1314,7 @@ real(kind=jprb)  ::   zhook_handle
 
 !         ----------------------------------------------------------
           endif
-!
+
           if( (klabcv(jl,jk) == 2).or.(klabcv(jl,jk) == 3) ) then 
 !         ----------------------------------------------------------
             pztencld(jl,jk)=pzten(jl,iklab)*gravit/ &

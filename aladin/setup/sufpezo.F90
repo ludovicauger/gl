@@ -11,7 +11,6 @@ USE YOMFPEZO , ONLY : EFPGM    ,EFPNORX  ,EFPNORY  ,NFPSTAE  ,NFPEL    , &
  & NEFPEND  
 USE YOMMP    , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-#ifdef DOC
 
 !**** *SUFPEZO*  - Setup of variables related to postprocessing on EZONE ;
 !                - Biperiodicization of map-factor and compass (Full-POS)
@@ -37,7 +36,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 
 !     EXTERNALS.
 !     ----------
-!     Calls FPBIPER
+!     Calls FPBIPERE
 
 !     REFERENCE.
 !     ----------
@@ -55,8 +54,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 !        R. El Khatib 00-10-24 LDLAMBUF=>biperiodicisation of map factor
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -81,8 +80,11 @@ INTEGER(KIND=JPIM) :: IDIM, IFIELDS, IFPROMEL, IND, IND1, IND2,&
 CHARACTER(LEN=39) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTERFACE
+#include "fpbipere.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "fpbiper.intfb.h"
 #include "posnam.intfb.h"
 
 #include "namfpezo.h"
@@ -99,7 +101,7 @@ IF (LDLAMBUF) THEN
 
   IFIELDS=JPFLD
   IDIM=NFPRGPG
-  CALL FPBIPER(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELDS,IDIM,ZGPBI)
+  CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELDS,IDIM,ZGPBI,0)
 
   PFPGM  (1:NFPRGPG)=ZGPBI(1:NFPRGPG,1)
   PFPNORX(1:NFPRGPG)=ZGPBI(1:NFPRGPG,2)
@@ -210,7 +212,7 @@ ELSE
 
     IFIELDS=JPFLD
     IDIM=NFPRGPG+NFPEG
-    CALL FPBIPER(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELDS,IDIM,ZGPBI)
+    CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELDS,IDIM,ZGPBI,0)
 
     IND1=1
     IND2=1

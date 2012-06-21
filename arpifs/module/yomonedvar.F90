@@ -13,8 +13,6 @@ real (kind=jprb), allocatable:: rcor_r (:,:)                               ! B f
           
 real    (kind=jprb) :: rlimit_rr                     ! rr limit for fg            [kg/m^2/s^1]
 real    (kind=jprb) :: rlimit_sf                     ! snow fraction limit        []
-real    (kind=jprb) :: rlimit_dtb                    ! tb37v-tb37h limit for obs  [K]
-real    (kind=jprb) :: rlimit_dep                    ! FG-departure check limit   [K]
 real    (kind=jprb) :: rlimit_an_dep                 ! AN-departure growth limit  []
 real    (kind=jprb) :: rlimit_inc                    ! TCWV increment check limit []
 real    (kind=jprb) :: rlimit_ls                     ! land-sea fraction limit    []
@@ -23,21 +21,26 @@ real    (kind=jprb) :: rlimit_sd                     ! search distance limit    
 real    (kind=jprb) :: rconvergence                  ! convergence target         []
 real    (kind=jprb) :: repsg_max                     ! convergence limit          []
 
+! TB limit (in K) beyond which instrument errors are considered
+! to indicate a non-assimilated channel. 
+real    (kind=jprb) :: rlimit_err ! [K]
+ 
 real    (kind=jprb) :: rsig_uv10                     ! Assumed 10m wind BG err std. dev.[m/s^1]
 real    (kind=jprb) :: ran_err                       ! AN error fraction of BG error for TCWV
 integer (kind=jpim) :: n_satsens                     ! Number of sensors used in 1dvar
 logical :: lerain_anerr, lerain_lintest, lerain_adjtest, lerain_lb, lerain_clearsky
 
 type onedvar_ids
-     integer (kind=jpim) :: bufr_id   ! satellite buffer ID e.g., 241=F08, 249=SSMIS, etc.
-     integer (kind=jpim) :: satseries ! satellite series number.  e.g., NOAA=1, DMSP=2, etc.
-     integer (kind=jpim) :: satid     ! satellite platform ID.  e.g. NOAA-17=17, F-15=15.
-     integer (kind=jpim) :: sensid    ! Sensor ID.  e.g., SSMI=6, TMI=9, AMSUA=3.
-     integer (kind=jpim) :: nchannels ! No of channels on sensor.  E.g., SSMI=7, AMSUB=5.
-     integer (kind=jpim) :: stream1d  ! Which 1DVar obs stream to use for this sensor     
-     real    (kind=jprb) :: robs_err  (nmax_channels) ! 1sigma error for each channel, O+F
-     real    (kind=jprb) :: robs_bias (nmax_channels,0:npred_bias) ! bias correction coefficients
-     real    (kind=jprb) :: zenangle  ! Zenith Angle (degrees) for sensor
+  integer (kind=jpim) :: bufr_id   ! satellite buffer ID e.g., 241=F08, 249=SSMIS, etc.
+  integer (kind=jpim) :: satseries ! satellite series number.  e.g., NOAA=1, DMSP=2, etc.
+  integer (kind=jpim) :: satid     ! satellite platform ID.  e.g. NOAA-17=17, F-15=15.
+  integer (kind=jpim) :: sensid    ! Sensor ID.  e.g., SSMI=6, TMI=9, AMSUA=3.
+  integer (kind=jpim) :: nchannels ! No of channels on sensor.  E.g., SSMI=7, AMSUB=5.
+  integer (kind=jpim) :: stream1d  ! Which 1DVar obs stream to use for this sensor     
+  real    (kind=jprb) :: robs_err  (nmax_channels) ! 1sigma error for each channel, O+F
+  real    (kind=jprb) :: rlimit_dep (nmax_channels) ! FG departure limit
+  real    (kind=jprb) :: robs_bias (nmax_channels,0:npred_bias) ! bias correction coefficients
+  real    (kind=jprb) :: zenangle  ! Zenith Angle (degrees) for sensor
 end type onedvar_ids
 
 type (onedvar_ids) :: onedvar_id (nmax_satsens)  ! Sensor Information Array
@@ -82,5 +85,5 @@ integer (kind=jpim), parameter :: &
  & ifail_latitude      = 19, & ! latitude bounds
  & ifail_tsfc_ice      = 20, & ! Tsfc < 275K or sea-ice
  & ifail_obs_tb_bounds = 21    ! Obs Tb outside bounds
- 
+
 end module yomonedvar

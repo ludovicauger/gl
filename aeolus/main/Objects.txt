@@ -1,0 +1,3 @@
+DEP_MAIN = ../main/
+OBJECTS_MAIN = \
+   $(DEP_MAIN)l2bp_module.o

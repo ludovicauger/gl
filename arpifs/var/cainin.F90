@@ -24,6 +24,7 @@ SUBROUTINE CAININ(YDVAZX)
 !        Y.Tremolet    27-Jul-2004 Improve model error
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
+!        A.Dethof      23-Jan-2007 Add GEMS GRG fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -31,7 +32,7 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMDIM  , ONLY: NSPEC2, NFLEVL, NPROMA, NS3D
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMGFL  , ONLY : GFL
-USE YOM_YGFL, ONLY : YQ, YO3, YGHG, NGHG
+USE YOM_YGFL, ONLY : YQ, YO3, YGHG, NGHG, YGRG, NGRG
 USE YOMMP   , ONLY: NPSP, NBSETLEV
 USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
 USE YOMDIMO , ONLY: NOBNTV
@@ -47,7 +48,7 @@ USE YOMTS, ONLY: TSCVX
 
 IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj, jghg
+INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj, jghg, jgrg
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -114,6 +115,18 @@ IF (YDVAZX%linitcv) THEN
       IF (YGHG(JGHG)%LGP) THEN
         CALL DIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+        DO js=1,NSPEC2
+          DO jl=1,NFLEVL
+            ii=ii+1
+            YDVAZX%initcv(ii)=ZSP(jl,js)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
+    DO JGRG=1,NGRG
+      IF (YGRG(JGRG)%LGP) THEN
+        CALL DIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
         DO js=1,NSPEC2
           DO jl=1,NFLEVL
             ii=ii+1

@@ -11,7 +11,7 @@ SUBROUTINE CPG_ZERO_AD( &
  & PRE9,PDELP9,PHI9,&
  & PRTR0,PGRAWL,PGRAWM,PLHU0,PLHV0,PLHU9,PLHV9,&
  & PRE0L,PRE0M,&
- & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0,PGPNH, &
+ & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0,PGPPC, &
  ! ---------------------------------------------------------------------------
  ! - INPUT-TEST:
  & CDLOCK)  
@@ -20,7 +20,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LPC_FULL
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPNH
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMSIMPHL, ONLY : LSIMPH
 
@@ -52,7 +52,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !*    OUTPUT:
 !     -------
-!        PRT0L to PGPNH: see GPG_END_AD, CPG_DYN_AD or CPG_GP_AD for comments.
+!        PRT0L to PGPPC: see GPG_END_AD, CPG_DYN_AD or CPG_GP_AD for comments.
 
 !     INPUT-TEST:
 !     -----------
@@ -79,10 +79,11 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !     Modifications.
 !     --------------
-!        Original : 12-Jul-2004
-!        K. Yessad: 10-Apr-2006 Move some zeroing from CPG_END_AD.
-!        S. Ivatek-S: 17-Apr-2007 Over dimensioning of PGPNH to NFGPNH+1,
+!   Original : 12-Jul-2004
+!   K. Yessad: 10-Apr-2006 Move some zeroing from CPG_END_AD.
+!   S. Ivatek-S: 17-Apr-2007 Over dimensioning of PGPNH to NFGPNH+1,
 !                           boundary checking problem if NFGPNH=0 bf
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -137,7 +138,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRRED0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW0(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPPC(NPROMA,NFGPPC+1)
 CHARACTER(LEN=11) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -201,7 +202,7 @@ IF (LNHDYN) THEN
   PLHV0(KST:KEND,0:NFLEVG)=0.0_JPRB
 ENDIF
 
-PGPNH(KST:KEND,1:NFGPNH+1)=0.0_JPRB
+PGPPC(KST:KEND,1:NFGPPC+1)=0.0_JPRB
 PRE0L(KST:KEND)=0.0_JPRB
 PRE0M(KST:KEND)=0.0_JPRB
 

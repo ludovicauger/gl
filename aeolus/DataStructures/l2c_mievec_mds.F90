@@ -18,6 +18,8 @@ module L2C_MieVec_MDS
   !     15-Mar-2007 J. de Kloe  removed use of SummaryVars
   !     19-Mar-2007 J. de Kloe  added AsciiWrite routines
   !     23-Apr-2007 J. de Kloe  phase out fillwithzero code
+  !     09-Jan-2007 J. de Kloe  added check for missing_DateTime_KVT
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
@@ -32,7 +34,7 @@ module L2C_MieVec_MDS
        write_IntAs_to_bin_file, &
        read_IntAc_from_bin_file, &
        write_IntAc_to_bin_file, &
-       InitDateTime, &
+       InitDateTime, DateTimeMissing, &
        write_DateTime_to_bin_file, &
        read_DateTime_from_bin_file, &
        c_bytelen_Bool, c_bytelen_IntAs, &
@@ -41,7 +43,6 @@ module L2C_MieVec_MDS
        read_SpareBytes_from_bin_file
 
   USE L2B_parameters, only: Obs_Type_undefined, GetObsTypeText
-  USE Numerics, only: i_ ! i2_, i4_, i8_, r_, i_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
   USE DirectBinaryIO, only: write_logical1_to_bin_file, &
@@ -139,7 +140,7 @@ contains
   subroutine Print_L2C_Height_Bin_VecWind(L2C_Height_Bin_VecWind, error_flag)
     !  #[
     TYPE(L2C_Height_Bin_VecWind_type), intent(in)  :: L2C_Height_Bin_VecWind
-    integer(i_),                       intent(out) :: error_flag    ! output
+    integer,                           intent(out) :: error_flag    ! output
 
     ! local variables
     character(len=maxlen_IntAs)  :: str_IntAs
@@ -179,9 +180,9 @@ contains
     !  #[
     TYPE(L2C_Height_Bin_VecWind_type), &
                       intent(in)  :: L2C_Height_Bin_VecWind ! input
-    integer(i_),      intent(in)  :: fileunit               ! input
+    integer,          intent(in)  :: fileunit               ! input
     character(len=*), intent(in)  :: prefix                 ! input
-    integer(i_),      intent(out) :: error_flag             ! output
+    integer,          intent(out) :: error_flag             ! output
 
     ! local variables
     character(len=maxlen_IntAs)  :: str_IntAs
@@ -237,12 +238,12 @@ contains
   subroutine Write_L2C_Height_Bin_VecWind(fileunit, &
              L2C_Height_Bin_VecWind, error_flag)
     !  #[
-    integer(i_),                       intent(in)  :: fileunit
+    integer,                           intent(in)  :: fileunit
     TYPE(L2C_Height_Bin_VecWind_type), intent(in)  :: L2C_Height_Bin_VecWind
-    integer(i_),                       intent(out) :: error_flag
+    integer,                           intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -279,12 +280,12 @@ contains
              L2C_Height_Bin_VecWind, error_flag)
     !  #[
 
-    integer(i_),               intent(in)  :: fileunit
+    integer,                           intent(in)  :: fileunit
     TYPE(L2C_Height_Bin_VecWind_type), intent(inout):: L2C_Height_Bin_VecWind
-    integer(i_),               intent(out) :: error_flag
+    integer,                           intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -352,7 +353,7 @@ contains
   subroutine Print_MieVec_Height_Bin(MieVec_Height_Bin, error_flag)
     !  #[
     TYPE(L2C_Height_Bin_VecWind_type), intent(in)  :: MieVec_Height_Bin
-    integer(i_),                       intent(out) :: error_flag    ! output
+    integer,                           intent(out) :: error_flag    ! output
 
     call Print_L2C_Height_Bin_VecWind(MieVec_Height_Bin, error_flag)
 
@@ -363,9 +364,9 @@ contains
     !  #[
     TYPE(L2C_Height_Bin_VecWind_type), &
                       intent(in)  :: MieVec_Height_Bin ! input
-    integer(i_),      intent(in)  :: fileunit          ! input
+    integer,          intent(in)  :: fileunit          ! input
     character(len=*), intent(in)  :: prefix            ! input
-    integer(i_),      intent(out) :: error_flag        ! output
+    integer,          intent(out) :: error_flag        ! output
 
     call AsciiWrite_L2C_HghtBin_VecWind(MieVec_Height_Bin, &
                                         fileunit, prefix, error_flag)
@@ -375,9 +376,9 @@ contains
   subroutine Write_L2C_MieVec_HeightBin(fileunit, &
              MieVec_Height_Bin, error_flag)
     !  #[
-    integer(i_),                       intent(in)  :: fileunit
+    integer,                           intent(in)  :: fileunit
     TYPE(L2C_Height_Bin_VecWind_type), intent(in)  :: MieVec_Height_Bin
-    integer(i_),                       intent(out) :: error_flag
+    integer,                           intent(out) :: error_flag
 
     call  Write_L2C_Height_Bin_VecWind(fileunit, &
              MieVec_Height_Bin, error_flag)
@@ -387,9 +388,9 @@ contains
   subroutine Read_L2C_MieVec_Height_Bin(fileunit, &
              MieVec_Height_Bin, error_flag)
     !  #[
-    integer(i_),               intent(in)  :: fileunit
+    integer,                           intent(in)  :: fileunit
     TYPE(L2C_Height_Bin_VecWind_type), intent(inout):: MieVec_Height_Bin
-    integer(i_),               intent(out) :: error_flag
+    integer,                           intent(out) :: error_flag
 
     call  Read_L2C_Height_Bin_VecWind(fileunit, &
              MieVec_Height_Bin, error_flag)
@@ -412,10 +413,10 @@ contains
     !  #[
     TYPE(MieVec_Profile_type), intent(out) :: MieVec_Profile ! output
     integer(IntAs),            intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),               intent(out) :: error_flag     ! output
+    integer,                   intent(out) :: error_flag     ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -452,10 +453,10 @@ contains
   subroutine Print_MieVec_Profile(MieVec_Profile, error_flag)
     !  #[
     TYPE(MieVec_Profile_type), intent(in)  :: MieVec_Profile ! input
-    integer(i_),               intent(out) :: error_flag     ! output
+    integer,                   intent(out) :: error_flag     ! output
 
     ! local variables
-    integer(i_) :: r, s
+    integer :: r, s
 
     error_flag = no_error
 
@@ -483,13 +484,13 @@ contains
                                        prefix, PrintAll, error_flag)
     !  #[
     TYPE(MieVec_Profile_type), intent(in)  :: MieVec_Profile ! input
-    integer(i_),               intent(in)  :: fileunit       ! input
+    integer,                   intent(in)  :: fileunit       ! input
     character(len=*),          intent(in)  :: prefix         ! input
     logical,                   intent(in)  :: PrintAll       ! input
-    integer(i_),               intent(out) :: error_flag     ! output
+    integer,                   intent(out) :: error_flag     ! output
 
     ! local variables
-    integer(i_) :: r, s, step
+    integer            :: r, s, step
     character(len=256) :: ObsTypeText
     character(len=2)   :: str_cntr
 
@@ -537,12 +538,12 @@ contains
   subroutine Write_L2C_MieVec_Profile(fileunit, &
              MieVec_Profile, error_flag)
     !  #[
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(MieVec_Profile_type), intent(in)  :: MieVec_Profile
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer :: r, s, nr_of_zero_bytes
 
     error_flag = no_error
     IF (.not.(associated(MieVec_Profile%Height_Bin_VecWind))) THEN
@@ -585,12 +586,12 @@ contains
              MieVec_Profile, error_flag)
     !  #[
 
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(MieVec_Profile_type), intent(inout):: MieVec_Profile
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer :: r, s, nr_of_zero_bytes
 
     error_flag = no_error
     IF (.not.(associated(MieVec_Profile%Height_Bin_VecWind))) THEN
@@ -639,8 +640,8 @@ contains
                  36_IntAl ! 36 spare bytes
     IF (associated(MieVec_Profile%Height_Bin_VecWind)) THEN
        c_bytesize = c_bytesize + &
-            size(MieVec_Profile%Height_Bin_VecWind)*&
-            Get_ByteSize_L2B_MieVec_H_Bin()
+            int(size(MieVec_Profile%Height_Bin_VecWind)*&
+                Get_ByteSize_L2B_MieVec_H_Bin(),IntAl)
     END IF
 
     ! typical sizes
@@ -656,10 +657,10 @@ contains
     integer(IntAs),            intent(in)  :: N_Meas0        ! input
     integer(IntAs),            intent(in)  :: N_Obs_Max_Mie0 ! input
     integer(IntAs),            intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),               intent(out) :: error_flag     ! output
+    integer,                   intent(out) :: error_flag     ! output
 
     ! local variable
-    integer(i_) :: p, AllocStatus
+    integer :: p, AllocStatus
 
     error_flag = no_error
 
@@ -704,7 +705,7 @@ contains
     TYPE(L2C_MieVec_MDS_type), pointer :: MieVec_MDS
 
     ! local variable
-    integer(i_) :: p
+    integer :: p
 
     IF (.not. associated(MieVec_MDS)) return
     
@@ -725,7 +726,7 @@ contains
     integer(IntAuc),           intent(in) :: N_Mie_Obs_to_write ! input
 
     ! local variable
-    integer(i_) :: s
+    integer :: s
 
     c_bytesize = 0
     IF (.not. associated(MieVec_MDS)) return
@@ -756,13 +757,13 @@ contains
   !---------------------------------------------------------------------
   subroutine Print_L2C_MieVec_MDS(MieVec_MDS,error_flag,PrintAll)
     !  #[
-    TYPE(L2C_MieVec_MDS_type), pointer       :: MieVec_MDS
-    integer(i_),                 intent(out) :: error_flag       ! output
-    logical, optional,           intent(in)  :: PrintAll
+    TYPE(L2C_MieVec_MDS_type), pointer     :: MieVec_MDS
+    integer,                   intent(out) :: error_flag       ! output
+    logical, optional,         intent(in)  :: PrintAll
 
     ! local variables
-    integer(i_)       :: p, s, step
-    logical           :: do_PrintAll
+    integer                            :: p, s, step
+    logical                            :: do_PrintAll
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     error_flag = no_error
@@ -778,7 +779,12 @@ contains
     END IF
 
     ! print the date and time
-    DateTimeString = Construct_KVT_DateTime(MieVec_MDS%start_of_obs_datetime)
+    if (DateTimeMissing(MieVec_MDS%start_of_obs_datetime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = &
+            Construct_KVT_DateTime(MieVec_MDS%start_of_obs_datetime)
+    end if
     print *,"...%Start_of_Obs_DateTime: "//trim(DateTimeString)
     print *,"...%N_Meas       = ",MieVec_MDS%N_Meas
     ! Poli: keeping the following line otherwise all expected outputs have to be
@@ -813,13 +819,13 @@ contains
                                        error_flag)
     !  #[
     TYPE(L2C_MieVec_MDS_type), pointer     :: MieVec_MDS ! input
-    integer(i_),               intent(in)  :: fileunit   ! input
+    integer,                   intent(in)  :: fileunit   ! input
     character(len=*),          intent(in)  :: prefix     ! input
     logical,                   intent(in)  :: PrintAll   ! input
-    integer(i_),               intent(out) :: error_flag ! output
+    integer,                   intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)                        :: p, s, step
+    integer                            :: p, s, step
     character(len=maxlen_DateTime_KVT) :: str_DateTime
     character(len=maxlen_IntAs)        :: str_IntAs
     character(len=2)                   :: str_cntr
@@ -833,7 +839,11 @@ contains
        return
     END IF
 
-    str_DateTime = Construct_KVT_DateTime(MieVec_MDS%start_of_obs_datetime)
+    if (DateTimeMissing(MieVec_MDS%start_of_obs_datetime)) then
+       str_DateTime = "[missing]"
+    else
+       str_DateTime = Construct_KVT_DateTime(MieVec_MDS%start_of_obs_datetime)
+    end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%start_of_obs_datetime = "//trim(str_DateTime)
 
@@ -884,13 +894,13 @@ contains
 !  subroutine Print_L2C_MieVec_wind_profile(MieVec_MDS,error_flag,Obs_Nr)
     !  #[
 !
-!    TYPE(L2C_MieVec_MDS_type), pointer       :: MieVec_MDS
-!    integer(i_),                 intent(out) :: error_flag       ! output
-!    integer(i_),                 intent(in)  :: Obs_Nr
+!    TYPE(L2C_MieVec_MDS_type), pointer     :: MieVec_MDS
+!    integer,                   intent(out) :: error_flag       ! output
+!    integer,                   intent(in)  :: Obs_Nr
 !
 !    ! local variables
-!    integer(i_)                  :: Bin, Nr_Bins
-!    character(len=maxlen_IntAs)  :: str_IntAs
+!    integer                     :: Bin, Nr_Bins
+!    character(len=maxlen_IntAs) :: str_IntAs
 !
 !    error_flag = no_error
 !
@@ -901,13 +911,13 @@ contains
                                   N_Obs_Mie_to_write,error_flag)
     !  #[
 
-    integer(i_),               intent(in)  :: fileunit           ! input
+    integer,                   intent(in)  :: fileunit           ! input
     TYPE(L2C_MieVec_MDS_type), pointer     :: MieVec_MDS         ! input
     integer(IntAuc),           intent(in)  :: N_Obs_Mie_to_write ! input
-    integer(i_),               intent(out) :: error_flag         ! output
+    integer,                   intent(out) :: error_flag         ! output
 
     ! local variables
-    integer(i_)       :: p, s
+    integer :: p, s
 
     !--------------------------------
     ! writing the MieVec MDS elements
@@ -961,12 +971,12 @@ contains
     !  #]
   subroutine Read_L2C_MieVec_MDS(fileunit,MieVec_MDS,error_flag)
     !  #[
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(L2C_MieVec_MDS_type), pointer     :: MieVec_MDS
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variables
-    integer(i_)       :: p, s
+    integer                            :: p, s
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     !--------------------------------
@@ -986,7 +996,12 @@ contains
                       MieVec_MDS%Start_of_Obs_DateTime,error_flag)
 
     print *,"Read_L2C_MieVec_MDS: Start_of_Obs_DateTime is: "
-    DateTimeString = Construct_KVT_DateTime(MieVec_MDS%Start_of_Obs_DateTime)
+    if (DateTimeMissing(MieVec_MDS%Start_of_Obs_DateTime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = &
+            Construct_KVT_DateTime(MieVec_MDS%Start_of_Obs_DateTime)
+    end if
     print *,DateTimeString
 
     call read_IntAs_from_bin_file(fileunit,MieVec_MDS%N_Meas,error_flag)

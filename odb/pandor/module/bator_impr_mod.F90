@@ -22,37 +22,37 @@ USE YOMCST, ONLY : RG
  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('BATOR_IMPRINIT',0,ZHOOK_HANDLE)
-write (NULOUT,1001)
+write (BATOUT,1001)
 do J=1,JPNVS
-  write (NULOUT,1002) (REF_STAT(J,JJ),JJ=1,6)
+  write (BATOUT,1002) (REF_STAT(J,JJ),JJ=1,6)
 enddo
-write (NULOUT,1010)
-write (NULOUT,1011)
-write (NULOUT,1012) ECTERO(NSYNOP,1,1,1)/RG,ECTERO(NSYNOP,1,39,1), &
+write (BATOUT,1010)
+write (BATOUT,1011)
+write (BATOUT,1012) ECTERO(NSYNOP,1,1,1)/RG,ECTERO(NSYNOP,1,39,1), &
  & ECTERO(NSYNOP,1,41,1),ECTERO(NSYNOP,1,58,1)
-write (NULOUT,1013) ECTERO(NSYNOP,2,1,1)/RG,ECTERO(NSYNOP,2,39,1), &
+write (BATOUT,1013) ECTERO(NSYNOP,2,1,1)/RG,ECTERO(NSYNOP,2,39,1), &
  & ECTERO(NSYNOP,1,41,1),ECTERO(NSYNOP,2,58,1),ECTERO(NSYNOP,2,11,1)
-write (NULOUT,1020)
-write (NULOUT,1021) ECTERO(NAIREP,1,3,:)
-write (NULOUT,1022) ECTERO(NAIREP,1,2,:)
-write (NULOUT,1030)
-write (NULOUT,1031) ECTERO(NSATOB,1,3,:)
-write (NULOUT,1032) ECTERO(NSATOB,2,3,:)
-write (NULOUT,1033) ECTERO(NSATOB,3,3,:)
-write (NULOUT,1034) ECTERO(NSATOB,4,3,:)
-write (NULOUT,1035) ECTERO(NSATOB,5,3,:)
-write (NULOUT,1040)
-write (NULOUT,1041) ECTERO(NDRIBU,1,1,1)/RG,ECTERO(NDRIBU,1,39,1), &
+write (BATOUT,1020)
+write (BATOUT,1021) ECTERO(NAIREP,1,3,:)
+write (BATOUT,1022) ECTERO(NAIREP,1,2,:)
+write (BATOUT,1030)
+write (BATOUT,1031) ECTERO(NSATOB,1,3,:)
+write (BATOUT,1032) ECTERO(NSATOB,2,3,:)
+write (BATOUT,1033) ECTERO(NSATOB,3,3,:)
+write (BATOUT,1034) ECTERO(NSATOB,4,3,:)
+write (BATOUT,1035) ECTERO(NSATOB,5,3,:)
+write (BATOUT,1040)
+write (BATOUT,1041) ECTERO(NDRIBU,1,1,1)/RG,ECTERO(NDRIBU,1,39,1), &
  ECTERO(NDRIBU,1,41,1),ECTERO(NDRIBU,1,11,1)
-write (NULOUT,1050)
-write (NULOUT,1051) ECTERO(NTEMP,1,1,:)/RG
-write (NULOUT,1052) ECTERO(NTEMP,1,2,:)
-write (NULOUT,1053) ECTERO(NTEMP,1,3,:)
-write (NULOUT,1054) ECTERO(NTEMP,1,29,1:10)
-write (NULOUT,1060)
-write (NULOUT,1061) ECTERO(NPILOT,1,3,:)
-write(NULOUT,1070)
-write(NULOUT,1071) ECTERO(NPAOB,1,1,1:4)
+write (BATOUT,1050)
+write (BATOUT,1051) ECTERO(NTEMP,1,1,:)/RG
+write (BATOUT,1052) ECTERO(NTEMP,1,2,:)
+write (BATOUT,1053) ECTERO(NTEMP,1,3,:)
+write (BATOUT,1054) ECTERO(NTEMP,1,29,1:10)
+write (BATOUT,1060)
+write (BATOUT,1061) ECTERO(NPILOT,1,3,:)
+write(BATOUT,1070)
+write(BATOUT,1071) ECTERO(NPAOB,1,1,1:4)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_IMPRINIT',1,ZHOOK_HANDLE)
 RETURN
@@ -130,11 +130,11 @@ IF (LHOOK) CALL DR_HOOK('BATOR_IMPRBLACK',0,ZHOOK_HANDLE)
 
 do jaction=-1,0
   if (jaction ==0) then
-    write(NULOUT,101)
+    write(BATOUT,101)
   else
-    write(NULOUT,102)
+    write(BATOUT,102)
   endif     
-  write(NULOUT,10)
+  write(BATOUT,10)
   do jl=1,sum(NBLNLOC)
     if (LN_LOC(jl)%iaction /= jaction) cycle
     iecr=1 ; chprod='' ; chvarno=''
@@ -142,25 +142,25 @@ do jaction=-1,0
     if (LN_LOC(jl)%ivarno > 0) write(chvarno,'(i3)') LN_LOC(jl)%ivarno
     write(chaine,201) LN_LOC(jl)%iotp,LN_LOC(jl)%icodmes, &
       &  LN_LOC(jl)%cident, chprod, chvarno
-    if (chaine /= chaine0) write(NULOUT,*) chaine
+    if (chaine /= chaine0) write(BATOUT,*) chaine
     chaine0=chaine
     if (LN_LOC(jl)%code /= '') then
       select case (LN_LOC(jl)%code)
       case ('')
-        write(NULOUT,203) LN_LOC(jl)%code,LN_LOC(jl)%vref(1:inb)
+        write(BATOUT,203) LN_LOC(jl)%code,LN_LOC(jl)%vref(1:inb)
       case ('ZONA','ZONB','ZONC')
-        write(NULOUT,202) LN_LOC(jl)%code,int(LN_LOC(jl)%vref(1:4))
+        write(BATOUT,202) LN_LOC(jl)%code,int(LN_LOC(jl)%vref(1:4))
       case ('PROF')
         inb=LN_LOC(jl)%vref(1)
         write(cformat,20) inb,inb+1 
-        write(NULOUT,cformat) LN_LOC(jl)%code,int(LN_LOC(jl)%vref(2:1+inb+inb+1))
+        write(BATOUT,cformat) LN_LOC(jl)%code,int(LN_LOC(jl)%vref(2:1+inb+inb+1))
       case ('TOVS')
         do j=1,20
           if (LN_LOC(jl)%vref(j) == 0) exit
         enddo
         inb=j-1
         write(cformat,30) inb
-        write(NULOUT,cformat) LN_LOC(jl)%code,int(LN_LOC(jl)%vref(1:inb))
+        write(BATOUT,cformat) LN_LOC(jl)%code,int(LN_LOC(jl)%vref(1:inb))
       end select
     endif
   enddo
@@ -199,86 +199,86 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !xcharacter :: 
 IF (LHOOK) CALL DR_HOOK('BATOR_IMPRDATA',0,ZHOOK_HANDLE)
 
-write(NULOUT,100) 
+write(BATOUT,100) 
 ! impression synop
 if (ktnbtot(NSYNOP,1) > 0) then
-  write(NULOUT,101) 'synop ', ktnbtot(NSYNOP,1)
-  write(NULOUT,102) 'synop de surface    ',ktnbtot(NSYNOP,2)
-  write(NULOUT,102) 'synop ship          ',ktnbtot(NSYNOP,3)
-  write(NULOUT,102) 'synor               ',ktnbtot(NSYNOP,4)
-  write(NULOUT,102) 'radome              ',ktnbtot(NSYNOP,5)
-  write(NULOUT,102) 'gps sol             ',ktnbtot(NSYNOP,6)
-  write(NULOUT,102) 'autres              ',ktnbtot(NSYNOP,1)-sum(ktnbtot(NSYNOP,2:6))
+  write(BATOUT,101) 'synop ', ktnbtot(NSYNOP,1)
+  write(BATOUT,102) 'synop de surface    ',ktnbtot(NSYNOP,2)
+  write(BATOUT,102) 'synop ship          ',ktnbtot(NSYNOP,3)
+  write(BATOUT,102) 'synor               ',ktnbtot(NSYNOP,4)
+  write(BATOUT,102) 'radome              ',ktnbtot(NSYNOP,5)
+  write(BATOUT,102) 'gps sol             ',ktnbtot(NSYNOP,6)
+  write(BATOUT,102) 'autres              ',ktnbtot(NSYNOP,1)-sum(ktnbtot(NSYNOP,2:6))
 endif
 ! impression airep
 if (ktnbtot(NAIREP,1) > 0) then
-  write(NULOUT,101) 'airep ', ktnbtot(NAIREP,1)
-  write(NULOUT,102) 'airep               ',ktnbtot(NAIREP,2)
-  write(NULOUT,102) 'amdar               ',ktnbtot(NAIREP,3)
-  write(NULOUT,102) 'acar                ',ktnbtot(NAIREP,4)
-  write(NULOUT,102) 'autres              ',ktnbtot(NAIREP,1)-sum(ktnbtot(NAIREP,2:6))
+  write(BATOUT,101) 'airep ', ktnbtot(NAIREP,1)
+  write(BATOUT,102) 'airep               ',ktnbtot(NAIREP,2)
+  write(BATOUT,102) 'amdar               ',ktnbtot(NAIREP,3)
+  write(BATOUT,102) 'acar                ',ktnbtot(NAIREP,4)
+  write(BATOUT,102) 'autres              ',ktnbtot(NAIREP,1)-sum(ktnbtot(NAIREP,2:6))
 endif
 ! impression satob
 if (ktnbtot(NSATOB,1) > 0) then
-  write(NULOUT,101) 'satob ', ktnbtot(NSATOB,1)
-  write(NULOUT,102) 'satob               ',ktnbtot(NSATOB,2)
-  write(NULOUT,102) 'haute resolution    ',ktnbtot(NSATOB,3)
-  write(NULOUT,102) 'amv                 ',ktnbtot(NSATOB,4)
-  write(NULOUT,102) 'autres              ',ktnbtot(NSATOB,1)-sum(ktnbtot(NSATOB,2:6))
+  write(BATOUT,101) 'satob ', ktnbtot(NSATOB,1)
+  write(BATOUT,102) 'satob               ',ktnbtot(NSATOB,2)
+  write(BATOUT,102) 'haute resolution    ',ktnbtot(NSATOB,3)
+  write(BATOUT,102) 'amv                 ',ktnbtot(NSATOB,4)
+  write(BATOUT,102) 'autres              ',ktnbtot(NSATOB,1)-sum(ktnbtot(NSATOB,2:6))
 endif
 ! impression dribu
 if (ktnbtot(NDRIBU,1) > 0) then
-  write(NULOUT,101) 'dribu ', ktnbtot(NDRIBU,1)
-  write(NULOUT,102) 'dribu/buoy          ',ktnbtot(NDRIBU,2)
-  write(NULOUT,102) 'bathy               ',ktnbtot(NDRIBU,3)
-  write(NULOUT,102) 'tesac               ',ktnbtot(NDRIBU,4)
-  write(NULOUT,102) 'autres              ',ktnbtot(NDRIBU,1)-sum(ktnbtot(NDRIBU,2:6))
+  write(BATOUT,101) 'dribu ', ktnbtot(NDRIBU,1)
+  write(BATOUT,102) 'dribu/buoy          ',ktnbtot(NDRIBU,2)
+  write(BATOUT,102) 'bathy               ',ktnbtot(NDRIBU,3)
+  write(BATOUT,102) 'tesac               ',ktnbtot(NDRIBU,4)
+  write(BATOUT,102) 'autres              ',ktnbtot(NDRIBU,1)-sum(ktnbtot(NDRIBU,2:6))
 endif
 ! impression temp
 if (ktnbtot(NTEMP,1) > 0) then
-  write(NULOUT,101) 'temp  ', ktnbtot(NTEMP,1)
-  write(NULOUT,102) 'temp                ',ktnbtot(NTEMP,2)
-  write(NULOUT,102) 'temp ship           ',ktnbtot(NTEMP,3)
-  write(NULOUT,102) 'temp mobile         ',ktnbtot(NTEMP,4)
-  write(NULOUT,102) 'temp drop           ',ktnbtot(NTEMP,5)
-  write(NULOUT,102) 'autres              ',ktnbtot(NTEMP,1)-sum(ktnbtot(NTEMP,2:6))
+  write(BATOUT,101) 'temp  ', ktnbtot(NTEMP,1)
+  write(BATOUT,102) 'temp                ',ktnbtot(NTEMP,2)
+  write(BATOUT,102) 'temp ship           ',ktnbtot(NTEMP,3)
+  write(BATOUT,102) 'temp mobile         ',ktnbtot(NTEMP,4)
+  write(BATOUT,102) 'temp drop           ',ktnbtot(NTEMP,5)
+  write(BATOUT,102) 'autres              ',ktnbtot(NTEMP,1)-sum(ktnbtot(NTEMP,2:6))
 endif
 ! impression pilot
 if (ktnbtot(NPILOT,1) > 0) then
-  write(NULOUT,101) 'pilot ', ktnbtot(NPILOT,1)
-  write(NULOUT,102) 'pilot               ',ktnbtot(NPILOT,2)
-  write(NULOUT,102) 'pilot ship          ',ktnbtot(NPILOT,3)
-  write(NULOUT,102) 'profileur           ',ktnbtot(NPILOT,4)
-  write(NULOUT,102) 'profileur euro.     ',ktnbtot(NPILOT,5)
-  write(NULOUT,102) 'pilot mobile        ',ktnbtot(NPILOT,6)
-  write(NULOUT,102) 'autres              ',ktnbtot(NPILOT,1)-sum(ktnbtot(NPILOT,2:6))
+  write(BATOUT,101) 'pilot ', ktnbtot(NPILOT,1)
+  write(BATOUT,102) 'pilot               ',ktnbtot(NPILOT,2)
+  write(BATOUT,102) 'pilot ship          ',ktnbtot(NPILOT,3)
+  write(BATOUT,102) 'profileur           ',ktnbtot(NPILOT,4)
+  write(BATOUT,102) 'profileur euro.     ',ktnbtot(NPILOT,5)
+  write(BATOUT,102) 'pilot mobile        ',ktnbtot(NPILOT,6)
+  write(BATOUT,102) 'autres              ',ktnbtot(NPILOT,1)-sum(ktnbtot(NPILOT,2:6))
 endif
 ! impression satem
 if (ktnbtot(NSATEM,1) > 0) then
-  write(NULOUT,101) 'satem ', ktnbtot(NSATEM,1)
-  write(NULOUT,102) 'divers              ',ktnbtot(NSATEM,2)
-  write(NULOUT,102) 'airs                ',ktnbtot(NSATEM,3)
-  write(NULOUT,102) 'ssmi                ',ktnbtot(NSATEM,4)
-  write(NULOUT,102) 'autres              ',ktnbtot(NSATEM,1)-sum(ktnbtot(NSATEM,2:6))
+  write(BATOUT,101) 'satem ', ktnbtot(NSATEM,1)
+  write(BATOUT,102) 'divers              ',ktnbtot(NSATEM,2)
+  write(BATOUT,102) 'airs                ',ktnbtot(NSATEM,3)
+  write(BATOUT,102) 'ssmi                ',ktnbtot(NSATEM,4)
+  write(BATOUT,102) 'autres              ',ktnbtot(NSATEM,1)-sum(ktnbtot(NSATEM,2:6))
 endif
 ! impression paob
 if (ktnbtot(NPAOB,1) > 0) then
-  write(NULOUT,101) 'paob  ', ktnbtot(NPAOB,1)
+  write(BATOUT,101) 'paob  ', ktnbtot(NPAOB,1)
 endif
 ! impression scatt
 if (ktnbtot(NSCATT,1) > 0) then
-  write(NULOUT,101) 'scatt ', ktnbtot(NSCATT,1)
+  write(BATOUT,101) 'scatt ', ktnbtot(NSCATT,1)
 endif
 ! impression radar
 if (ktnbtot(NRADAR,1) > 0) then
-  write(NULOUT,101) 'radar ', ktnbtot(NRADAR,1)
+  write(BATOUT,101) 'radar ', ktnbtot(NRADAR,1)
 endif
 ! impression limb
 if (ktnbtot(NLIMB,1) > 0) then
-  write(NULOUT,101) 'limb ', ktnbtot(NLIMB,1)
+  write(BATOUT,101) 'limb ', ktnbtot(NLIMB,1)
 endif
 ! impression globale
-write(NULOUT,103) sum(ktnbtot(1:JPNOTP,1))
+write(BATOUT,103) sum(ktnbtot(1:JPNOTP,1))
 
 
 ! Formats

@@ -14,6 +14,7 @@ program get_dmsprainy_odb
 ! Version    Date      Name
 ! ---------- --------- ----
 ! Original   20050221  Gerald van der Grijn 
+!            20080424  Mohamed DAHOUI: introduction of AMSRE, TMI and SSMIS 
 !
 !===============================================================================
 !
@@ -67,9 +68,6 @@ program get_dmsprainy_odb
     iseqno         = 25                 !/
     
   INTEGER, PARAMETER :: &
-    nchans=7           ,& ! Number of expected FOV
-    too_few=7          ,& ! Minimum amount of channels that is still acceptable
-    too_many=7         ,& ! Maximum amount of channels that is still acceptable
     iunit=60           ,&
     mxsat=32
 
@@ -86,6 +84,7 @@ program get_dmsprainy_odb
   INTEGER narg              ! Number of command line arguments
   INTEGER jsat              ! Number of satellites
   INTEGER dumsat
+  INTEGER nchans, too_few, too_many
   INTEGER,DIMENSION(mxsat)  :: satellite=-999   ! Satellite IDs
 
   REAL :: slat, slat_n      ! Needed for latitude check 
@@ -219,6 +218,13 @@ pools: DO poolno=1, npools
             ! Set up start for the next FOV (must increment by at least 1)
             !----------------------------------------------
 !           nchans = data4(iobs,ichannels)   (is hardcoded for this routine)
+            if ( satellite(j) == 249 ) nchans = 24
+            if ( satellite(j) == 246 .or. satellite(j) == 247 .or. satellite(j) == 248 ) nchans = 7
+            if ( satellite(j) == 784 ) nchans = 12
+            if ( satellite(j) == 282 ) nchans = 9
+            too_few=nchans
+            too_many=nchans
+
             IF(nchans > 0)THEN                      ! Set up start of next fov (must increment by at least 1) 
                 next_fov = iobs + nchans             
             ELSE 
@@ -251,6 +257,17 @@ pools: DO poolno=1, npools
                     END DO lat_check
 		 END IF checks
 
+         if ( satellite(j) == 246 .or. satellite(j) == 247 .or. satellite(j) == 248 &
+            &   .or. satellite(j) == 784 .or. satellite(j) == 282 ) then
+              if (data4(iobs,i1dvar) /= 0) good_data=.false.
+         endif
+!  for data monitored passively (e.g. SSMIS in cy33r1) the 1d-var status has the value 262144 for data passing the QC
+!  The following three lines must be deleted if data are assimilated actively or for any change of the value 262144
+         if ( satellite(j) == 249 ) then
+              if (data4(iobs,i1dvar) /= 262144) good_data=.false.
+         endif
+
+
                 !----------------------------------------------
                 ! Write out data if checks are passed
                 !----------------------------------------------
@@ -266,7 +283,12 @@ pools: DO poolno=1, npools
                     ! Write "header" data for this FOV
                     !----------------------------------------------
         	    obs_date = data8(iobs, idate)
-                    write(iunit+j) obs_date, data4(iobs, 2:isurface)
+
+               if ( satellite(j) == 249 .OR. satellite(j) == 784 .OR. satellite(j) == 282 ) then
+                    data4(iobs,isurface)=5    ! temporary solution (for cy33r1). The odb typesurf variable will      
+               endif                          ! be initialised proporly in the forthcoming cycles  
+
+               write(iunit+j) obs_date, data4(iobs, 2:isurface)
 	    
         	    !----------------------------------------------
                     ! Write channel dependant data for this FOV

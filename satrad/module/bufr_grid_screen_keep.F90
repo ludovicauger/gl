@@ -1,0 +1,163 @@
+!--------------------------------------------------------------------------
+! Module to maintain the list of observations to be kept by
+! BUFR_GRID_SCREEN, and providing functions that create it, 
+! add to it, or check that a observation is on the list.
+!
+! Currently the list is a based in a memory-intensive array of size 
+! (grid points * timeslots * limit). Most of this is unused. 
+! If memory becomes a problem, a more efficient approach would 
+! use an intermediate lookup or hash table.
+
+! 01-Aug-2007  Alan Geer     For BUFR grid pre-screening   
+
+!--------------------------------------------------------------------------
+
+MODULE BUFR_GRID_SCREEN_KEEP
+
+USE PARKIND1,      ONLY: JPIS, JPIM, JPRM
+USE YOMLUN_IFSAUX, ONLY: NULERR 
+
+IMPLICIT NONE
+
+! Information on the observations we want to keep. Smaller
+! integers and reals used where possible to save space.
+TYPE YKEEP  
+  INTEGER (KIND=JPIS) :: IINSTRUMENT  
+  INTEGER (KIND=JPIM) :: IMESSAGE
+  INTEGER (KIND=JPIM) :: ISUBSET   
+  REAL    (KIND=JPRM) :: ZDISTANCE
+END TYPE 
+
+TYPE(YKEEP), ALLOCATABLE, PRIVATE :: YM_KEEP(:,:,:)
+
+INTEGER(KIND = JPIM), PRIVATE :: MPTS, MTIMESLOT, MLIMIT
+
+CONTAINS
+
+!--------------------------------------------------------------------------
+! Create a list of observations to keep: allocate storage and initialise
+! distance to maximum possible.
+
+! Inputs define the dimensions of the grid:
+
+!  KPTS      - number of grid points (a single dimension 
+!              representing 2D gaussian grid)
+!  KTIMESLOT - number of timeslots
+!  KLIMIT    - number of observations allowed per timeslot 
+
+!--------------------------------------------------------------------------
+
+SUBROUTINE BEGINKEEP( KPTS, KTIMESLOT, KLIMIT)
+
+INTEGER (KIND=JPIM), INTENT(IN) :: KPTS, KTIMESLOT, KLIMIT
+
+INTEGER (KIND=JPIM) :: ISTAT
+
+! Allocate storage for the details of the observations we want to keep
+ALLOCATE( YM_KEEP( KPTS, KTIMESLOT, KLIMIT), STAT=ISTAT )
+IF ( ISTAT /= 0 ) THEN
+
+  ! NB on the supercomputer, we'll be MEMKILLED before even reaching this point!
+  WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP: Cannot allocate memory for keep array. Try increasing'
+  WRITE(NULERR,*) 'job memory, or perhaps reducing array size, e.g. by increasing the timeslot length.'
+  CALL EXIT(5)
+
+ENDIF
+
+! Initialise with a maximum distance to start with. 
+YM_KEEP(:,:,:)%ZDISTANCE   = 1.0E20_JPRM
+YM_KEEP(:,:,:)%IINSTRUMENT = 0 
+YM_KEEP(:,:,:)%IMESSAGE    = 0
+YM_KEEP(:,:,:)%ISUBSET     = 0 
+ 
+MPTS      = KPTS
+MTIMESLOT = KTIMESLOT
+MLIMIT    = KLIMIT
+
+END SUBROUTINE
+
+!--------------------------------------------------------------------------
+! Deallocates storage after use
+!--------------------------------------------------------------------------
+
+SUBROUTINE ENDKEEP( )
+
+DEALLOCATE( YM_KEEP )
+
+END SUBROUTINE
+
+!--------------------------------------------------------------------------
+! Decide if a new observation should go on the keep list. This is 
+! the place to add rules such as "prioritise instrument X" etc...
+
+! Inputs:
+!
+!   KPT       - index on grid
+!   KTIMESLOT - timeslot index
+!   YD_NEW    - a new observation
+!
+!--------------------------------------------------------------------------
+
+SUBROUTINE FIND_BEST( KPT, KTIMESLOT, YD_NEW)
+
+INTEGER (KIND=JPIM), INTENT(IN) :: KPT, KTIMESLOT
+TYPE(YKEEP),         INTENT(IN) :: YD_NEW
+
+INTEGER (KIND=JPIM) :: IMAXLOC_RET(1)
+
+IF (KPT > MPTS .OR. KPT < 1 .OR. KTIMESLOT > MTIMESLOT .OR. KTIMESLOT < 1) THEN
+  WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP - FIND_BEST: SUBSCRIPT OUT OF RANGE', &
+     &  MPTS, MTIMESLOT
+  CALL EXIT(5)
+ENDIF
+
+IF (ANY( YM_KEEP( KPT, KTIMESLOT, : )%ZDISTANCE > YD_NEW%ZDISTANCE)) THEN
+
+  ! Observation is closer than some already on the keep list, so
+  ! keep the new observation instead.
+  IMAXLOC_RET = MAXLOC( YM_KEEP( KPT, KTIMESLOT, : )%ZDISTANCE )
+  YM_KEEP( KPT, KTIMESLOT, IMAXLOC_RET(1) ) = YD_NEW  
+
+ENDIF
+
+END SUBROUTINE
+
+!-----------------------------------------------------------------------------
+! Determine if an observation is on the keep list. Inputs as for FIND_BEST 
+
+! Returns - TRUE if this observation is on the keep list, FALSE otherwise
+!-----------------------------------------------------------------------------
+
+FUNCTION KEEP_OBS( KPT, KTIMESLOT, YD_NEW)
+
+INTEGER (KIND=JPIM), INTENT(IN) :: KPT, KTIMESLOT
+TYPE (YKEEP),        INTENT(IN) :: YD_NEW
+
+LOGICAL  :: KEEP_OBS
+
+INTEGER (KIND=JPIM) :: IOBS
+
+KEEP_OBS = .FALSE.
+
+IF (KPT > MPTS .OR. KPT < 1 .OR. KTIMESLOT > MTIMESLOT .OR. KTIMESLOT < 1) THEN
+  WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP - KEEP_OBS: SUBSCRIPT OUT OF RANGE', &
+     &  MPTS, MTIMESLOT
+  CALL EXIT(6)
+ENDIF
+
+DO IOBS = 1, MLIMIT
+
+  IF( YM_KEEP(KPT, KTIMESLOT, IOBS)%IINSTRUMENT == YD_NEW%IINSTRUMENT .AND. &
+   &  YM_KEEP(KPT, KTIMESLOT, IOBS)%IMESSAGE    == YD_NEW%IMESSAGE    .AND. &
+   &  YM_KEEP(KPT, KTIMESLOT, IOBS)%ISUBSET     == YD_NEW%ISUBSET ) THEN
+
+    KEEP_OBS = .TRUE.
+    EXIT
+
+  ENDIF
+
+ENDDO
+
+END FUNCTION
+
+END MODULE

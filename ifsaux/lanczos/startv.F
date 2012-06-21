@@ -2,6 +2,7 @@
 #ifndef SGI
 
       USE control_vectors
+      USE YOMLCZ, ONLY: NLANTYPE
 C
 C     .... This routine delivers a starting vector in R and returns |R|;
 C     .... it returns ZERO if range is spanned or if no starting vector
@@ -37,6 +38,7 @@ C     .. External Functions ..
       EXTERNAL                         DDOT, RANDOM
 C     .. External Subroutines ..
       EXTERNAL                         DAXPY, OPK, OPM, STORE
+      EXTERNAL                         OPK_OBSCOR, OPM_OBSCOR
 C     .. Intrinsic Functions ..
       INTRINSIC                        SQRT
 C     .. Data statements ..
@@ -57,24 +59,32 @@ C
                R(I) = HARVEST - 0.5
    20       CONTINUE
          END IF
+         IF (NLANTYPE < 99) THEN
+           CALL ALLOCATE_CTLVEC(ZVAZY)
+           CALL ALLOCATE_CTLVEC(ZVAZH)
 
-         CALL ALLOCATE_CTLVEC(ZVAZY)
-         CALL ALLOCATE_CTLVEC(ZVAZH)
-
-         ZVAZY = R(1:N)
-         CALL OPM(ZVAZY,ZVAZH)
+           ZVAZY = R(1:N)
+           CALL OPM(ZVAZY,ZVAZH)
 C
 C     ....    apply operator to put R in range (essential if M singular)
 C
-         CALL OPK(ZVAZH,ZVAZY)
-         CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZY, N, R(1:N))
+           CALL OPK(ZVAZH,ZVAZY)
+           CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZY, N, R(1:N))
 
-         CALL OPM(ZVAZY,ZVAZH)
-         NQN=NQ(3)+N-1
-         CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(3):NQN))
+           CALL OPM(ZVAZY,ZVAZH)
+           NQN=NQ(3)+N-1
+           CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(3):NQN))
 
-         CALL DEALLOCATE_CTLVEC(ZVAZY)
-         CALL DEALLOCATE_CTLVEC(ZVAZH)
+           CALL DEALLOCATE_CTLVEC(ZVAZY)
+           CALL DEALLOCATE_CTLVEC(ZVAZH)
+         ELSE
+           CALL OPM_OBSCOR(N,R,R(NQ(3)))
+C
+C     ....    apply operator to put R in range (essential if M singular)
+C
+           CALL OPK_OBSCOR(N,R(NQ(3)),R)
+           CALL OPM_OBSCOR(N,R,R(NQ(3)))
+         ENDIF
 C
          RNM2 = DDOT(N,R,1,R(NQ(3)),1)
          IF (RNM2.EQ.ZERO) THEN
@@ -86,18 +96,20 @@ C
                   T = -DDOT(N,R(NQ(3)),1,WRK,1)
                   CALL DAXPY(N,T,WRK,1,R,1)
    40          CONTINUE
+               IF (NLANTYPE < 99) THEN
+                 CALL ALLOCATE_CTLVEC(ZVAZY)
+                 CALL ALLOCATE_CTLVEC(ZVAZH)
 
-               CALL ALLOCATE_CTLVEC(ZVAZY)
-               CALL ALLOCATE_CTLVEC(ZVAZH)
+                 ZVAZY = R(1:N)
+                 CALL OPM(ZVAZY,ZVAZH)
+                 NQN=NQ(3)+N-1
+                 CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(3):NQN))
 
-               ZVAZY = R(1:N)
-               CALL OPM(ZVAZY,ZVAZH)
-               NQN=NQ(3)+N-1
-               CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(3):NQN))
-
-               CALL DEALLOCATE_CTLVEC(ZVAZY)
-               CALL DEALLOCATE_CTLVEC(ZVAZH)
-
+                 CALL DEALLOCATE_CTLVEC(ZVAZY)
+                 CALL DEALLOCATE_CTLVEC(ZVAZH)
+               ELSE
+                 CALL OPM_OBSCOR(N,R,R(NQ(3))) 
+               ENDIF
                T = DDOT(N,R(NQ(3)),1,R,1)
 C              %bgn%
                IF (MSGLVL.GE.1) THEN

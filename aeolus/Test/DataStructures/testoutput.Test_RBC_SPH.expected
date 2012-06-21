@@ -4,7 +4,7 @@ Output to stdout was:
  ERROR in Init_RBC_SPH():
  The pointer to this RBC_SPH seems not associated !!
  [pointer to RBC_SPH is not associated so nothing to print]
- Test_RBC_SPH%RBC_Descriptor = [empty]
+ Test_RBC_SPH%Sph_Descriptor = [empty]
  Test_RBC_SPH%Ref_RBC_Suite  = [empty]
  Test_RBC_SPH%Num_P          = [empty]
  Test_RBC_SPH%Num_T          = [empty]

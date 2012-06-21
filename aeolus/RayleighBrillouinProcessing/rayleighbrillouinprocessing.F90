@@ -13,19 +13,21 @@ module RayleighBrillouinProcessing
   !     by J. de Kloe, KNMI, 09-11-2005
   !
   !     Modifications:
-  !        23-Dec-2005 David Tan      Add in output derivative of wind w.r.t R.
-  !        11-Apr-2006 Paul Poli      Added routine to load RBC data into memory,
-  !                                   removed previous variables T1,T2 etc..
-  !                                   and replaced them by variable RBC
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !     17-Aug-2006  P. Poli      Removed obsolete variables
-  !     30-Jul-2007  P. Poli      Remove variable RBC to make dataflow explicit
-  !
+  !     23-Dec-2005 David Tan  Add in output derivative of wind w.r.t R.
+  !     11-Apr-2006 Paul Poli  Added routine to load RBC data into memory,
+  !                            removed previous variables T1,T2 etc..
+  !                            and replaced them by variable RBC
+  !     12-May-2006 D. Tan     Null use of ParKind1 module
+  !     17-Aug-2006 P. Poli    Removed obsolete variables
+  !     30-Jul-2007 P. Poli    Remove variable RBC to make dataflow explicit
+  !     16-Oct-2007 P. Poli    Change RBC default date
+  !     18-Oct-2007 J. de Kloe added a nullify statement and fixed some intents
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_
   !  #]
   !  #[ modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics,        only: i_, r8_
+  USE Numerics,        only: r8_
 !  USE AeolusConstants, only:
 !  USE Arraytools,      only:
 !  USE LunManager,      only:
@@ -52,7 +54,7 @@ module RayleighBrillouinProcessing
 !
 !  ! the following variables are used in the call to correction() 
 !  ! and are not very usefull to the user, so I hide them inhere
-!  integer(i_), save :: nfreq,nP,nT,nfr,nRR,nfd
+!  integer, save :: nfreq,nP,nT,nfr,nRR,nfd
 
   !  define what the valid range is for the RRmes input
   real(r8_), parameter ::  RRmes_threshold = 0.5_r8_
@@ -69,19 +71,28 @@ contains
 
     ! interface
     TYPE(RBC_DataType), intent(inout) :: RBC ! input/output
-    real(r8_) :: Pmod_in,Tmod_in,RRmes_in,rho_in     ! input
-    real(r8_) :: corr0_out, corr0dR_out, corr0dT_out ! output
-    real(r8_) :: corr0dP_out,corr0drho_out           ! output
-    integer(i_), intent(out) :: error_flag 
+    real(r8_), intent(in)  :: Pmod_in,Tmod_in,RRmes_in,rho_in     ! input
+    real(r8_), intent(out) :: corr0_out, corr0dR_out, corr0dT_out ! output
+    real(r8_), intent(out) :: corr0dP_out,corr0drho_out           ! output
+    integer,   intent(out) :: error_flag 
 
     ! local variables
-    integer(i_) :: AllocStatus
+    integer :: AllocStatus
     real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho     ! input
     real(r8_), dimension(:), pointer :: corr0, corr0dR, corr0dT ! output
     real(r8_), dimension(:), pointer :: corr0dP,corr0drho       ! output
 
     ! init and check
     error_flag = no_error
+
+    ! remark: these nullify statements suppress warnings like
+    !     Variable 'corr0' at (1) is used but not set
+    ! which are produced by recent g95 versions on this code.
+    ! JK. 18-10-2007
+
+    nullify(Pmod,Tmod,RRmes,rho)
+    nullify(corr0, corr0dR, corr0dT)
+    nullify(corr0dP,corr0drho)
 
     ! Setup the datastructures to be able to call the Rayl_Brill_Proc()
     ! subroutine defined below
@@ -124,12 +135,12 @@ contains
     real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho     ! input
     real(r8_), dimension(:), pointer :: corr0, corr0dR, corr0dT ! output
     real(r8_), dimension(:), pointer :: corr0dP,corr0drho       ! output
-    integer(i_), intent(out) :: error_flag 
+    integer, intent(out) :: error_flag 
 
     ! local variables
     character(len=256) :: filename ! without extension
 !    character(len=100) :: filename_transi,filename_spec,filename_grid
-    integer(i_) :: n_RayleighBrillouin
+    integer :: n_RayleighBrillouin
 
     ! init and check
     error_flag = no_error
@@ -155,7 +166,7 @@ contains
     IF (.not.associated(RBC%RBC_DS)) THEN
 
        filename(:) = ' '
-       filename = 'AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001'
+       filename = 'AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001'
        call Load_Rayl_Brill_Tables(RBC, filename, error_flag)
        if (error_flag .ne. no_error) return
 
@@ -178,8 +189,8 @@ contains
   !  #[
 
   TYPE(RBC_DataType), intent(out) :: RBC
-  character(len=*),  intent(in) :: filename ! without extension
-  integer(i_),       intent(out):: error_flag
+  character(len=*),   intent(in) :: filename ! without extension
+  integer,            intent(out):: error_flag
 
     error_flag = no_error
 

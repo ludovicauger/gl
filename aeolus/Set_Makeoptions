@@ -12,8 +12,9 @@
 # 
 # Written by: J. de Kloe, based on the script used in the 
 #                         KNMI scatterometry software GENSCAT
-# Last change: 18-Apr-2007
+# Last change: 23 Jan 2008
 #
+# 23 Jan 2008  P. Poli    Mods for NEC SX
 ##############################################################
 
 ##############################################################
@@ -47,6 +48,10 @@ echo "hostname seems to be: $HOSTNAME"
     #
 
 set LOGNAME = `logname | tr '[a-z]' '[A-Z]'`
+if ($LOGNAME == "") then
+    # logname may return no value from a batch compilation job
+    set LOGNAME = $USER
+endif
 echo "logname seems to be: $LOGNAME"
     # tested for users:
     # kloedej@bhw034
@@ -242,7 +247,18 @@ case "LINUX":
     # getarg() and iargc() which give portability problems !!!
     # Since on all other compilers the external keyword (or an explicit
     # interface) is needed before getargc and iargc can be used ....
-    set F90FLAGS = "${F90FLAGS} -std=f95 "    
+    #
+    set F90FLAGS = "${F90FLAGS} -std=f95 "
+    #
+    # the following additional g95 options may be swithced on 
+    # during debugging/development (add them manually to the Makeoptions file):
+    # (several of them may be contained in -Wall, but I don't know which)
+    # -Wimplicit-none -Wimplicit-interface -Wline-truncation 
+    # -Wmissing-intent -Wobsolescent -Wuninitialized -Wunused-internal-procs 
+    # -Wunused-vars -Wunused-types -Wunset-vars -Wunused-module-vars 
+    # -Wunused-module-procs -Wunused-parameter -Wprecision-loss 
+    # -C -fbounds-check
+    # [note that this gives a huge amount of warnings currently, 20070905]
     
     # some experimental debugging additions
     set F90FLAGS = "${F90FLAGS} -fbounds-check -freal=nan -ftrace=full "
@@ -306,7 +322,16 @@ case "LINUX":
     # (maybe only applicable to ifort8?)
     set F90FLAGS = "${F90FLAGS} -assume byterecl "
   endif
+
+  # settings for the sxmpif90 compiler
+  if ( ${F90} == "sxmpif90" ) then
+    # set the check bounds flag
+    set F90FLAGS = '-C hopt -C ssafe -C vsafe -pi auto line=500 -dwW '
+    set CFLAGS   = "-C vopt -pvctl loopcnt=1000000 "
+  endif
+
   breaksw
+
 case "OSF1":
   set ECHOTABCMD = "/usr/bin/echo"
   # set the little endian switch and code optimalisation
@@ -388,21 +413,21 @@ switch ($OSNAME)
 case "LINUX":
   switch ($F90)
   case "f95":
-    # the exception is the Nagware f95 compiler, which needs a workaround
-    # for the iargc() and getarg() routines. All other compilers use the 
-    # generic setting
-    set CMP_EXT=f95
-    breaksw
+  # the exception is the Nagware f95 compiler, which needs a workaround
+  # for the iargc() and getarg() routines. All other compilers use the 
+  # generic setting
+  set CMP_EXT=f95
+  breaksw
   #case "pgf90":
   #case "g95":
   case "ifort":
-    # another one that needs special treatment
-    set CMP_EXT=ifort
-    breaksw
+  # another one that needs special treatment
+  set CMP_EXT=ifort
+  breaksw
   case "gfortran":
-    # another one that needs special treatment
-    set CMP_EXT=gfortran
-    breaksw
+  # another one that needs special treatment
+  set CMP_EXT=gfortran
+  breaksw
   endsw
   breaksw
 case "AIX":
@@ -415,10 +440,28 @@ case "SUNOS":
 endsw
 
 ##############################################################
+# restore the path settings
+##############################################################
+
+#echo "enabling path settings ..."
+set    path = "${SAVESETPATH}"
+setenv PATH   "${SAVESETENVPATH}"
+
+# NOTE that the following \rm command will not function anymore,
+# unless you restore the path settings first.
+# This should be okay, since all tests have been issued above
+# and all that's left to do is give the bunch of echo commands
+
+##############################################################
 # then build the Makeoptions file
 ##############################################################
 
 set file = "Makeoptions"
+
+# remark: removing it explicitely is needed in case the user has
+# set the noclobber variable, which prohibits overwriting existing
+# files by redirected output.
+\rm -f ${file}
 
 echo "# This Makeoptions file is ment to be included in every Makefile"       > ${file}
 echo "# in the aeolus L2BP tree, and the application trees that use aeolus L2BP"     >> ${file}
@@ -527,12 +570,4 @@ echo ""                                                                      >> 
 echo "# Fortran77 compile command"                                           >> ${file}
 echo ".f.o .F.o:"                                                            >> ${file}
 ${ECHOTABCMD} '\t$(F77) $(F77FLAGS) $(MYF77FLAGS) $(INC) -c $<'              >> ${file}
-
-##############################################################
-# restore the path settings
-##############################################################
-
-#echo "enabling path settings ..."
-set    path = "${SAVESETPATH}"
-setenv PATH   "${SAVESETENVPATH}"
 

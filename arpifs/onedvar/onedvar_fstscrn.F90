@@ -2,16 +2,9 @@ subroutine onedvar_fstscrn(ksens_id, k1d_y, ptb_obs, pslat_obs, psea_ice, &
   &  pland_sea, pt_sfc, kid_dv)
 
 ! *ONEDVAR_FSTSCRN* - ONEDVAR FAST SCREENING CHECK
-!
-! PURPOSE.   ONEDVAR SCREENING
+
+! PURPOSE.   INITIAL ONEDVAR SCREENING
 ! --------
-!
-! Performs a simple test on MW radiances over ocean to make a rough
-! estimate of the cloud liquid water path (LWP).  
-! LWP > 0.01 kg/m^2 is considered to be possibly rain-affected
-! and hence passes the LD_PROF3 test.  If the 37V channel is close
-! enough to the 37H channel, this is another possible
-! indicator of rain (this is the LD_PROF4 test).
 !          
 ! Called by ONEDVAR_SCREEN and ONEDVAR_RAINTB_SET
 
@@ -21,7 +14,7 @@ subroutine onedvar_fstscrn(ksens_id, k1d_y, ptb_obs, pslat_obs, psea_ice, &
 
 ! MODIFICATIONS.
 ! --------------
-! None.
+! 15-Sept-2007    Alan Geer     Merged cloud screening tests with clear sky stream
 
 use parkind1  , only: jpim, jprb
 use yomhook   , only: lhook, dr_hook
@@ -33,7 +26,7 @@ implicit none
 ! Input/Output Parameters
 integer(kind=jpim), intent(in) :: ksens_id  ! The sensor ID number.  Eg, SSM/I=6, TMI=17.
 integer(kind=jpim), intent(in) :: k1d_y     ! Number of Channels for this sensor   
-real(kind=jprb), intent(in), dimension (k1d_y) :: ptb_obs ! Observed TBs for one profile.   
+real(kind=jprb), intent(in) :: ptb_obs(k1d_y) ! Observed TBs for one profile.   
 real(kind=jprb), intent(in) :: pslat_obs    ! Sine of Latitude
 real(kind=jprb), intent(in) :: psea_ice     ! Sea-ice fraction (0=No Sea Ice)
 real(kind=jprb), intent(in) :: pland_sea    ! Land-sea fraction (1=Land)
@@ -41,12 +34,13 @@ real(kind=jprb), intent(in) :: pt_sfc       ! Surface Temperature (Kelvin)
 integer(kind=jpim), intent(inout) :: kid_dv ! Failure code
 
 ! Local Variables
-real    (kind=jprb) :: zhook_handle
-logical             :: llcloud
-integer(kind=jpim)  :: i_chan
+real(kind=jprb)    :: zhook_handle
+integer(kind=jpim) :: i_chan
+real(kind=jprb)    :: zlwp
+logical            :: ll_d37, ll_lwp
 
-!* INTERFACES
-#include "onedvar_cloudtest.intfb.h"
+!* External functions
+logical, external :: mwimager_cloud
 
 if (lhook) call dr_hook('onedvar_fstscrn',0,zhook_handle)
 
@@ -72,8 +66,7 @@ if (pland_sea == 0.0_jprb) then
   endif
 
   ! LWP over-ocean test
-  call onedvar_cloudtest(ksens_id, k1d_y, ptb_obs, llcloud)
-  if (.not. llcloud) then
+  if (.not. mwimager_cloud(k1d_y, ptb_obs, ksens_id, zlwp, ll_d37, ll_lwp) ) then
     kid_dv = ibset(kid_dv, ifail_clear)
   endif
 

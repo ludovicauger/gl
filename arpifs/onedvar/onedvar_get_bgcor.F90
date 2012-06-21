@@ -11,7 +11,7 @@ subroutine onedvar_get_bgcor (knproc, kmyproc, kerror, kfile_id)
 !     ONEDVAR_GET_BGCOR is called from RTSETUP
 
 !     Modifications:
-!
+
 
 !**** Modules
 

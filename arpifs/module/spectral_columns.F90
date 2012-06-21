@@ -3,11 +3,11 @@ MODULE SPECTRAL_COLUMNS
 !   Purpose.
 !   --------
 !     Provide data type to handle columns of spectral coefs.
-!
+
 !   Author.
 !   -------
 !     Yannick Tremolet
-!
+
 !   Modifications.
 !   -------------- 
 !     Original    02-Mar-04  

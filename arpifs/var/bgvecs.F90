@@ -123,9 +123,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "weak_constraint_tl.intfb.h"
 #include "add_moderr_tl.intfb.h"
-!==============================================================
-#include "spnorm.intfb.h"
-!==============================================================
 
 !     ------------------------------------------------------------------
 
@@ -205,14 +202,6 @@ IF (NBGVECS > 0) THEN
         CALL ADD_MODERR_TL(SPMODERR(iweak),GPMODERR(iweak))
       ENDIF
     ENDIF
-
-
-!===========================================================
-write (nulout,*) 'in bgvecs, after chavarin: jb norms are:'
-CALL SPECTRAL_NORM(SPJB,'BGVECS Jb')
-write (nulout,*) 'in bgvecs, after chavarin: SPA norms are:'
-CALL SPNORM(0)
-!===========================================================
 
 !--- Integrate TL model, and call obs. operators.
     IF(LBGM) THEN

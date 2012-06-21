@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<Earth_Explorer_File xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="Dummy_Schema.xsd">
+<Earth_Explorer_File>
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>CS_CCCC_TTTTTTTTTT_yyyymmddThhmmss_YYYYMMDDTHHMMSS_vvvv</File_Name>

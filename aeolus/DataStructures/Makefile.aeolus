@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/D.Tan        #
 #    created:     11-Jul-2005              #
-#    last change: 24-Apr-2007              #
+#    last change: 07-Dec-2007              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -86,10 +86,11 @@ OBJECTS_L1B = l1b_datastructure.o \
 OBJECTS_L2B = l2bc_datastructure.o l2b_pcd_ads.o l2b_geoloc_ads.o \
               l2b_mie_mds.o l2b_rayleigh_mds.o \
               l2c_assimpcd_ads.o l2c_mievec_mds.o l2c_rayleighvec_mds.o \
-              l2bc_sph.o l2bc_ds_settings.o meas_map.o 
+              l2bc_sph.o l2bc_ds_settings.o meas_map.o \
+              l2b_auxpar_datastructure.o l2b_auxpar_sph.o
 OBJECTS1    = $(DEP_OBJECTS) $(OBJECTS_L1B) $(OBJ_HEADERS)
 OBJECTS2    = $(DEP_OBJECTS) $(OBJECTS_L2B) $(OBJECTS_L1B) $(OBJ_HEADERS) \
-              l2b_parameters.o
+              l2b_parameters.o l2b_proc_settings.o joborder_datastructure.o
 OBJECTS3    = $(DEP_OBJECTS) $(OBJ_HEADERS) l1b_geoloc_ads.o
 OBJECTS4    = $(DEP_OBJECTS) $(OBJ_HEADERS) l1b_pcd_ads.o
 OBJECTS5    = $(DEP_OBJECTS) $(OBJ_HEADERS) l1b_gwd_ads.o
@@ -145,6 +146,7 @@ OBJECTS36   = $(DEP_OBJECTS) $(OBJECTS_XML) joborder_datastructure.o
 OBJECTS37   = $(DEP_OBJECTS) working_datastructure.o l2b_parameters.o \
               $(OBJECTS_L1B)  $(OBJ_HEADERS)
 OBJECTS38   = $(DEP_OBJECTS) l2bc_ds_settings.o
+OBJECTS_MISC= virtual_das.o
 
 # make the executable programs when make is used without options
 all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  $(EXECUTABLE4)  \
@@ -156,7 +158,7 @@ all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  $(EXECUTABLE4)  \
      $(EXECUTABLE25) $(EXECUTABLE26) $(EXECUTABLE27) $(EXECUTABLE28) \
      $(EXECUTABLE29) $(EXECUTABLE30) $(EXECUTABLE31) $(EXECUTABLE32) \
      $(EXECUTABLE33) $(EXECUTABLE34) $(EXECUTABLE35) $(EXECUTABLE36) \
-     $(EXECUTABLE37) $(EXECUTABLE38)
+     $(EXECUTABLE37) $(EXECUTABLE38) $(OBJECTS_MISC)
 
 # link the 1st executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -508,8 +510,10 @@ l1b_datastructure.o: l1b_datastructure.F90 \
 
 l2bc_datastructure.o: l2bc_datastructure.F90 \
                       l2b_pcd_ads.o l2b_geoloc_ads.o \
-                      l2b_mie_mds.o l2b_rayleigh_mds.o l2bc_sph.o l2bc_ds_settings.o \
-                      l2c_assimpcd_ads.o l2c_mievec_mds.o l2c_rayleighvec_mds.o \
+                      l2b_mie_mds.o l2b_rayleigh_mds.o \
+                      l2bc_sph.o l2bc_ds_settings.o \
+                      l2c_assimpcd_ads.o l2c_mievec_mds.o l2b_proc_settings.o \
+                      l2c_rayleighvec_mds.o l2b_auxpar_datastructure.o \
                       $(OBJ_HEADERS) $(DEP_OBJECTS)
 
 l1b_geoloc_ads.o: l1b_geoloc_ads.F90 $(DEP_OBJECTS) $(OBJ_HEADERS)
@@ -604,6 +608,11 @@ auxclim_sph.o: auxclim_sph.F90 datasetdescriptor.o \
 
 joborder_datastructure.o: joborder_datastructure.F90 \
                           $(DEP_OBJECTS) $(OBJECTS_XML)
+
+virtual_das.o: virtual_das.F90 \
+               $(DEP_OBJECTS) $(OBJECTS_XML) \
+               $(OBJ_HEADERS) \
+	       $(OBJECTS_L1B) $(OBJECTS_L2B) \
 
 working_datastructure.o: working_datastructure.F90 $(DEP_OBJECTS) \
                          $(OBJECTS_L1B) $(OBJ_HEADERS) l2b_parameters.o

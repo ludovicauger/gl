@@ -9,7 +9,7 @@ SUBROUTINE RTL_HOP_1D_TL(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,     &
 !**** *RTL_HOP_1D_TL* - Top level observation operator for RTLIMB (TL)
 
 !     N. BORMANN              ECMWF          09/11/04
-!
+
 !     PURPOSE
 !     -------
 !        Treats one set of observations, performing the following tasks:
@@ -66,17 +66,17 @@ SUBROUTINE RTL_HOP_1D_TL(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,     &
 !           PLNPR5   =          "     Log of the ratio of pressure 
 !           PALPH5   =          "     coefficients of the hydrostatics 
 !           PXPP     = Output values
-!
+
 !        RTL_HOP_1D_TL IS CALLED FROM HOPTL
-!
+
 !**   METHOD
 !     ------
-!
+
 !**   EXTERNALS
 !     ---------
 !     PPOBSA/TL     - Interpolation in vertical
 !     RTLIMB_HAT_TL - RTLIMB radiative transfer model
-!
+
 !**   MODIFICATIONS
 !     -------------
 !        N.Bormann     05/12/08   Bugfixes

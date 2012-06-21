@@ -51,8 +51,11 @@ SAVE
 ! NPROMNH: working dimension for non hydrostatic
 ! NPROMP : working dimension for physics computations
 ! NPROMV : working dimension for variational gridpoint fields
-! NPROMVC: working dimension for some additional grid-point arrays
-!          used only when "lvercor=.T.".
+! NPROMVC: working dimension for some g.p. arrays used only when LVERCOR=T
+! NPROMDLW : working dimension for some g.p. arrays used only when LRWSDLW=T
+! NPROMDLR : working dimension for some g.p. arrays used only when LRWSDLR=T
+! NPROMDLR2: working dimension for some g.p. arrays used only when LRWSDLR2=T
+! NPROMDLG : working dimension for some g.p. arrays used only when LRWSDLG=T
 ! NGPBLKS: number of grid point NPROMA-blocks.
 ! LOPTPROMA : .TRUE. NPROMA will be optimised
 !           : .FALSE. NPROMA will not be optimised (forced by
@@ -91,6 +94,10 @@ INTEGER(KIND=JPIM) :: NPROMNH
 INTEGER(KIND=JPIM) :: NPROMP
 INTEGER(KIND=JPIM) :: NPROMV
 INTEGER(KIND=JPIM) :: NPROMVC
+INTEGER(KIND=JPIM) :: NPROMDLW
+INTEGER(KIND=JPIM) :: NPROMDLR
+INTEGER(KIND=JPIM) :: NPROMDLR2
+INTEGER(KIND=JPIM) :: NPROMDLG
 INTEGER(KIND=JPIM) :: NGPBLKS
 LOGICAL :: LOPTPROMA
 
@@ -124,7 +131,7 @@ INTEGER(KIND=JPIM) :: NFLEN
 ! NFPPYE : as long as SUPP is called after SUDIM/SUALLO,
 !            NFPPYE = 1, if LMDYPP = .FALSE. (after SUALLO)
 !            NFPPYE = NFPPYX if LMDYPP = .TRUE., but it could become more flex
-! NFGPNH : number of (3D) fields in non hydrostatic gridpoint
+! NFGPPC : number of (2D) fields in PC gridpoint buffer GPPCBUF
 ! NS3D   : number of 3D fields in spectral space
 ! NS2D   : number of 2D fields in spectral space
 ! NS1D   : number of 1D fields in spectral space (for Aladin consistency -CF)
@@ -138,7 +145,7 @@ INTEGER(KIND=JPIM) :: NFC2D
 INTEGER(KIND=JPIM) :: NPPM
 INTEGER(KIND=JPIM) :: NFPPYX
 INTEGER(KIND=JPIM) :: NFPPYE
-INTEGER(KIND=JPIM) :: NFGPNH
+INTEGER(KIND=JPIM) :: NFGPPC
 INTEGER(KIND=JPIM) :: NS3D
 INTEGER(KIND=JPIM) :: NS2D
 INTEGER(KIND=JPIM) :: NS1D
@@ -219,9 +226,11 @@ INTEGER(KIND=JPIM) :: NUMTP
 ! NRLEVX: dimension of NVAUTF in YOMGEM.
 ! NUNDEFLD: index value for unused/undefined fields (default=-9999)
 !         : should be set to 1 when using compiler subscript checking
+! NTOTFNUDG : number of fields when grid point nudging
 
 INTEGER(KIND=JPIM) :: NRLEVX
 INTEGER(KIND=JPIM) :: NUNDEFLD
+INTEGER(KIND=JPIM) :: NTOTFNUDG
 
 !     ------------------------------------------------------------------
 END MODULE YOMDIM

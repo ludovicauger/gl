@@ -75,7 +75,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     Modified by D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !     Modified by D. Giard : 02-12-16 Importing an orography with a reduced 
-!            		              spectral resolution (from R. EL Khatib)
+!                                     spectral resolution (from R. EL Khatib)
 !     Modified by D. Giard : 05-04-04 Update and cleaning
 !     ------------------------------------------------------------------
 

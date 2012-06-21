@@ -25,13 +25,20 @@ subroutine odbread(kmaxread)
 ! istid is statid@hdr (only usable if rfbk is 64-bit)
 ! ibcctrl is biasctrl@body
 ! isoe is solar_elevation@reo3  ! Only available in the reo3 sql
+! ireo3qc is quality_retrieval@reo3  ! Only available in the reo3 sql
 ! ifov is fov@atovs             ! Only available in the tovs sql
-! ian_sens is an_sens_obs 
+! icldcover is cloudcover@atovs ! Only available in the tovs sql
+! iqi1@satob                    ! Only available in the satob sql
+! iqi3@satob                    ! Only available in the satob sql
+! press_rl                      ! pclear only available in the geos sql
+! isonde_type                   ! Only available in the default sql
+! iansens is an_sens_obs 
 ! integer flag  part:
 ! irtyp is codetype@hdr
 ! irins is generated below using codetype@hdr and sensor@hdr
 ! irtim is time@hdr
 ! idate is date@hdr
+! idatastream is datastream@sat   ! Only available in the tovs/AMV sql
 ! idsta is status@body , shifted
 ! irsta is status@hdr  , shifted
 ! irevt is event1@hdr  , shifted
@@ -60,7 +67,7 @@ integer, intent(in)  :: kmaxread
 
 !     Local variables
 integer jrep,jdat,isatid,ista,iend
-integer rc,idim,ipool,nrows,ncols,jj,jlayer,ihandle,ifbkpart
+integer rc,idim,ipool,nrows,ncols,jj,jlayer,ihandle,ifbkpart,nc
 save ihandle
 integer indata,inrep,iobscodetype
 integer i_twindow, i_refdate, i_reftime, i_refdt(2), i_sign, i_len
@@ -77,8 +84,13 @@ integer ibody_chunk, ibody_min, ibody_max, ibody_limit, idummy
 integer iinstrodb,jpool,iobscount,inbdata,isens,iinst,iprod_type
 logical llodbtobufr
 real(kind=8), allocatable :: odbdata(:,:)
+character(len=64), allocatable :: colname(:)
 integer(kind=4), allocatable :: idtfix(:,:)
-integer :: fast_physproc, xfast
+integer :: fast_physproc, xfast, isqltype, isonde_type
+integer isondesql,iradcurvsql,iretrtypesql,iscanlinesql,icloudcoversql
+logical llsonde_type,llradcurv,llretrtype,llscanline,llcloudcover
+integer ireo3prodtypesql
+logical llreo3prodtype
 fast_physproc(xfast) = mod(xfast-1,nproc)+1
 
 ! Method: we fit as many whole reports as we can into rfbk,
@@ -90,25 +102,37 @@ iobscount=0
 
 ioccult=0
 
-if (trim(ctovsornot)=='tovs' .or. trim(ctovsornot)=='TOVS') then
-  clodbview='obstat_tovs'
-elseif (trim(ctovsornot)=='reo3' .or. trim(ctovsornot)=='REO3') then
-  clodbview='obstat_reo3'
-elseif (trim(ctovsornot)=='gpsro' .or. trim(ctovsornot)=='GPSRO') then
-  clodbview='obstat_gpsro'
-elseif (trim(ctovsornot)=='radwd' .or. trim(ctovsornot)=='RADWD') then
-  clodbview='obstat_radwd'
+clodbview='obstat_'//trim(ctovsornot)
+if (trim(ctovsornot)=='not_tovs') then
+  clodbview='obstat'
+  isqltype=0
+elseif (trim(ctovsornot)=='tovs') then
+  isqltype=1
+elseif (trim(ctovsornot)=='reo3') then
+  isqltype=2
+elseif (trim(ctovsornot)=='gpsro') then
+  isqltype=3
+elseif (trim(ctovsornot)=='satob') then
+  isqltype=4
+elseif (trim(ctovsornot)=='geos') then
+  isqltype=5
+elseif (trim(ctovsornot)=='tovs_skin') then
+  isqltype=6
+elseif (trim(ctovsornot)=='radwd') then
+  isqltype=7
 elseif (lera40) then
   clodbview='obstat_era40'
+  isqltype=99
 else
-  clodbview='obstat'
+  isqltype=0
 endif
 if (lslimsql) then
   clodbview=trim(clodbview)//'_slim'
 endif
 
 ihandle = ODB_open(odbfiletype, 'READONLY', ntotchunk)
-print*,'odbread: sql used=',clodbview, '   number of pools=',ntotchunk
+if (myproc==1) print*,'odbread: sql used=',clodbview, &
+ & '   number of pools=',ntotchunk
 !!--call getmemstat(6,'After ODB_open()')
 rc=ODB_addview(ihandle, clodbview)
 
@@ -160,9 +184,49 @@ else ! disable use of time window altogether
   print *,'Use of time window disabled'
 endif
 
+nc= ODB_getnames(ihandle,clodbview,'name')
+allocate(colname(nc))
+colname(:)=' '
+nc = ODB_getnames(ihandle,clodbview,'name',colname)
+
+llsonde_type=.false.
+llradcurv=.false.
+llretrtype=.false.
+llscanline=.false.
+llcloudcover=.false.
+llreo3prodtype=.false.
+
+if (myproc==1) write(6,*) ' '
+if (myproc==1) write(6,*) ' odb sql request for this run:'
+do jj=1,nc
+  if (myproc==1) write(6,*) jj,trim(colname(jj))
+
+  select case(trim(colname(jj)))
+    case('sonde_type@hdr')
+      llsonde_type=.true.
+      isondesql=jj
+    case('radcurv@hdr')
+      llradcurv=.true.
+      iradcurvsql=jj
+    case('retrtype@hdr')
+      llretrtype=.true.
+      iretrtypesql=jj
+    case('scanline@atovs')
+      llscanline=.true.
+      iscanlinesql=jj
+    case('cldcover@atovs')
+      llcloudcover=.true.
+      icloudcoversql=jj
+    case('product_type@reo3')
+      llreo3prodtype=.true.
+      ireo3prodtypesql=jj
+  end select
+enddo
+
+
 call util_igetenv('OBSTAT_BODY_CHUNK', -1, ibody_chunk) 
 if (ibody_chunk <= 0) ibody_chunk = -1 ! i.e. ALL in one go
-print *,'OBSTAT_BODY_CHUNK=',ibody_chunk
+if (myproc==1) print *,'OBSTAT_BODY_CHUNK=',ibody_chunk
 
 pool_loop: do jpool=1,ntotchunk
   ibody_max = 0
@@ -174,24 +238,6 @@ pool_loop: do jpool=1,ntotchunk
   if (fast_physproc(jpool) /= myproc) cycle pool_loop
 
   ! Get ODB view.
-  
-  !print *,'odbread: call ODB_select, pool no.=',jpool
-
-!-- obsolete, since codb_allow_time_error(1) was called
-!  if (LL_use_twindow) then
-!    rc = ODB_select(ihandle,'fix_date_and_time', nrows, ncols, nra=idim, poolno=jpool)
-!    if (nrows > 0 .and. ncols == 2) then
-!      allocate(idtfix(idim,0:ncols))
-!      rc = ODB_get(ihandle,'fix_date_and_time', idtfix, nrows, ncols, poolno=jpool)
-!      do jj=1,nrows
-!        if (idtfix(jj,2) >= 60) idtfix(jj,2) = 59 ! A quick fix: force seconds to be 59
-!      enddo
-!      !-- the following does *NOT* go to disk, but memory, since dbase is READONLY
-!      rc = ODB_put(ihandle,'fix_date_and_time', idtfix, nrows, ncols, poolno=jpool)
-!      rc = ODB_cancel(ihandle,'fix_date_and_time', poolno=jpool)
-!      deallocate(idtfix)
-!    endif
-!  endif ! if (LL_use_twindow)
 
  100  continue
   if (ibody_chunk > 0) then
@@ -203,10 +249,10 @@ pool_loop: do jpool=1,ntotchunk
   endif
 
   rc = ODB_select(ihandle,clodbview, indata, ncols, nra=idim, poolno=jpool)
-  print *,'odbread: total number of data/columns for chunk no. ',jpool,&
-    '  ',indata,ncols,idim,ibody_min,ibody_max
+  if (myproc==1) print *,'odbread: number of data/columns for chunk no. ',jpool,&
+    '  ',indata,ncols,idim
   if (indata == 0 .and. ibody_chunk == -1) goto 999
-  
+
   ! Prepare mfbk/rfbk arrays, enlarging as required.
   if (.not.allocated(odbdata)) allocate (odbdata(nfbkdim,0:ncols))
   if (.not.allocated(rfbk)) allocate (rfbk(nfbkdim,nbfbk_real))
@@ -214,7 +260,7 @@ pool_loop: do jpool=1,ntotchunk
   if (.not.allocated(chstid)) allocate (chstid(nfbkdim))
   if (indata>nfbkdim) then
     nfbkdim=indata*1.2
-    if (jpool>1) print*,'odbread: enlarging mfbk/rfbk/chstid/odbdata to ',nfbkdim
+    if (jpool>1 .and. myproc==1) print*,'odbread: enlarging mfbk/rfbk/chstid/odbdata to ',nfbkdim
     deallocate(rfbk)
     deallocate(mfbk)
     deallocate(chstid)
@@ -245,7 +291,6 @@ pool_loop: do jpool=1,ntotchunk
   odbdata(1:indata,idflg) = int(odbdata(1:indata,idflg))            ! anflag@body
   odbdata(1:indata,idevt) = ishft(int(odbdata(1:indata,idevt)),1)   ! event1@body
 
-  
   ! convert lat/lon to degrees
   
   if (.not.lslimsql) then
@@ -253,7 +298,6 @@ pool_loop: do jpool=1,ntotchunk
     odbdata(1:indata,irlon) = odbdata(1:indata,irlon)*180./rpi
   endif
 
-  
   inbdata=indata
   iskip=1
   
@@ -275,26 +319,39 @@ pool_loop: do jpool=1,ntotchunk
       ! Convert from old codetype numbering convention used for ERA40 to new style naming
       if (iobscodetype==54) iobscodetype=210
     endif
-    
 
 !   Auxiliary sql values only used in odbread.F90 are at the end of the request
 !   instrument type,  retrieval type, area type and scanline
 !   are new words in ODB and will be used here, and only here, as such
     ifbkpart=nbfbk_real+nbfbk_int
-    if (trim(ctovsornot)=='tovs' .or. trim(ctovsornot)=='TOVS') then
-      zscanline        =odbdata(jj,ifbkpart+1)
-    else
-      zscanline = 0.
+    ! Only for tovs and optional: scanline@atovs
+    zscanline = 0.
+    if (isqltype==1 .or. isqltype==6) then
+      if (llscanline) zscanline= odbdata(jj,iscanlinesql)
+      if (llcloudcover .and. odbdata(jj,icloudcoversql)> 99.99)  &
+        & odbdata(jj,icloudcoversql)=rindef
     endif
-    if (trim(ctovsornot)=='reo3' .or. trim(ctovsornot)=='REO3') then
-      iprod_type =nint(odbdata(jj,ifbkpart+1))
+    ! Only for reo3
+    if (llreo3prodtype) then
+      iprod_type =nint(odbdata(jj,ireo3prodtypesql))
     else
       iprod_type = 0
     endif
-    if (trim(ctovsornot)=='gpsro' .or. trim(ctovsornot)=='GPSRO') then
+    ! Sonde type only available for conv and still optional
+    if (isqltype==0 .and. llsonde_type) then
+      isonde_type =nint(odbdata(jj,isondesql))
+    else
+      isonde_type = 0
+    endif
+    ! Modify pressure coordinate for gpsro
+    if (isqltype==3 .or. iobscodetype==250) then
       ! Subtract radius of earth from radio occultation observations
-      ! The unit is still changed to nearest km
-      zradcurv=odbdata(jj,ifbkpart+1)
+      ! The unit is converted to unit [km]
+      if (llradcurv) then
+        zradcurv=odbdata(jj,iradcurvsql)
+      else
+        zradcurv=rindef
+      endif
       if (abs(zradcurv) <= 0.99*abs(rindef) .and.  &
        &  abs(odbdata(jj,idpre)) <= 0.99*abs(rindef)) then
         odbdata(jj,idpre)=nint((odbdata(jj,idpre)-zradcurv)*0.001)
@@ -302,18 +359,22 @@ pool_loop: do jpool=1,ntotchunk
         odbdata(jj,idpre)=rindef
       endif
 
-      ! Determine if it is a rising or setting occultation
-      iretrtype=odbdata(jj,ifbkpart+2)
-      if (abs(iretrtype) >= 0.99*abs(rindef) .or. iretrtype == 0 ) then
-        ioccult=0
-      else
-        if (btest(iretrtype,13)) then
-          ! Rising occultation
-          ioccult=1
-        else
-          ! Setting occultation
+      if (llretrtype) then
+        ! Determine if it is a rising or setting occultation
+        iretrtype=odbdata(jj,iretrtypesql)
+        if (abs(iretrtype) >= 0.99*abs(rindef) .or. iretrtype == 0 ) then
           ioccult=0
+        else
+          if (btest(iretrtype,13)) then
+            ! Rising occultation
+            ioccult=1
+          else
+            ! Setting occultation
+            ioccult=0
+          endif
         endif
+      else
+        ioccult=0
       endif
     endif
 
@@ -333,16 +394,17 @@ pool_loop: do jpool=1,ntotchunk
   
     if (iobscodetype==212.or.iobscodetype==210..or.iobscodetype==52.or. &
      &  iobscodetype==122.or.iobscodetype==300.or.iobscodetype==301.or. &
-     &  iobscodetype==139.or. &
-     &  iobscodetype==215.or.iobscodetype==200.or. &
+     &  iobscodetype==139.or.iobscodetype==215.or.iobscodetype==200.or. &
      &  iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90  ) then
       if (isatid<0) then
-        call abor1('error: non-numeric satellite ID')
+        isatid=0
+        !! call abor1('error: non-numeric satellite ID')
       endif
     endif
   
     iinst=99999  ! means 'no instrument'
     isens=int(odbdata(jj,irins))   ! sensor@hdr  (or satinst@hdr for gpsro)
+    if (abs(isens) == nindef) isens=0
   
     jlayer=0
 
@@ -352,23 +414,25 @@ pool_loop: do jpool=1,ntotchunk
     elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
                                    !                and sensor (0=hirs 1=msu 2=ssu 3=amsu-a)
   
-      if ( any(isatid==(/52,54,55,56,252,253,254,255,256/)) ) then 
+      if ( any(isatid==(/50,51,52,54,55,56,171,252,253,254,255,256/)) ) then 
         iinst=isatid
       else
         iinst=100*isatid+isens
-        if (zscanline.ge.8000. .and. zscanline.lt.0.99*abs(rindef)) then
-          iinst=iinst+100000   ! Graeme: EARS data is detected by scanline>8000
+        if (.not.ldatastream) then
+          if (zscanline.ge.8000. .and. zscanline.lt.0.99*abs(rindef)) then
+            iinst=iinst+100000   ! Graeme: EARS data is detected by scanline>8000
+          endif
         endif
       endif
     elseif ( any(iobscodetype==(/122,139,300,301,215,200/)) ) then
       iinst=isatid    ! for scat, ssm/i and satem.
     elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then 
       if(isens.ge.100) then
-!for MSG the computational Method is expanded by indicating the  channel_number
-!(=100*channel_number + computational Method)
+        !for MSG the computational Method is expanded by indicating the  channel_number
+        !(=100*channel_number + computational Method)
         iinst=isatid*1000+isens
       else
-!same treatement as before
+        !same treatement as before
         iinst=isatid*10+isens
       endif
     elseif (iobscodetype==206) then   ! Ozone
@@ -376,8 +440,10 @@ pool_loop: do jpool=1,ntotchunk
     elseif (iobscodetype==187) then
       iinst= 99 * 1000 + isens  ! for DWL
     elseif (iobscodetype==250) then
-!      iinst= isatid * 10000 + isens*10 + ioccult ! for gpsro
-      iinst= isatid
+      iinst= isatid * 10000 + isens*10 + ioccult ! for gpsro
+    elseif ( any(iobscodetype==(/35,36,37/)) ) then    ! for TEMP store sondetype
+      iinst=isonde_type
+      if (abs(iinst) == nindef) iinst=99999
     elseif (iobscodetype==2) then
       iinst=isens
     else
@@ -386,23 +452,27 @@ pool_loop: do jpool=1,ntotchunk
   
     odbdata(jj,irins)=iinst
   
-    ! Compute the current datum index (used for SATEM indexing) based on lat/lon
+
+    if ( iobscodetype==211 .or. iobscodetype==86) then 
+      ! Compute the current datum index (used for SATEM indexing) based on lat/lon
   
-    jlayer=jlayer+1
-    if(jj>1)then
-      if ( (odbdata(jj,irlat)/=odbdata(jj-1,irlat)).or. &
-           (odbdata(jj,irlat)/=odbdata(jj-1,irlat)) )      jlayer=1
+      jlayer=jlayer+1
+      if(jj>1)then
+        if ( (odbdata(jj,irlat)/=odbdata(jj-1,irlat)).or. &
+             (odbdata(jj,irlon)/=odbdata(jj-1,irlon)) )      jlayer=1
+      endif
+  
+      ! Doctor vertical coordinate for some obstypes
+      select case(iobscodetype)
+        case(211)    ! RTOVS/AMSU indexed from 28 to 42
+          if(isatid==206)  odbdata(jj,idpre) = odbdata(jj,idpre) - 27.
+          ! SATEMs are indexed by layer
+          if(odbdata(jj,idtyp)==57) odbdata(jj,idpre) = jlayer  !! Is this in the right place??
+        case(86)    ! SATEMs are indexed by layer
+          odbdata(jj,idpre) = jlayer
+      end select
+
     endif
-  
-    ! Doctor vertical coordinate for some obstypes
-    select case(iobscodetype)
-      case(211)    ! RTOVS/AMSU indexed from 28 to 42
-        if(isatid==206)  odbdata(jj,idpre) = odbdata(jj,idpre) - 27.
-        ! SATEMs are indexed by layer
-        if(odbdata(jj,idtyp)==57) odbdata(jj,idpre) = jlayer
-      case(86)    ! SATEMs are indexed by layer
-        odbdata(jj,idpre) = jlayer
-    end select
   
     ! Another dirty trick required! 
     ! TEMP/PILOT lowest level winds may be treated as 10 metre wind in ODB
@@ -457,7 +527,9 @@ enddo pool_loop
 ! EOF condition: close ODB neatly.
 
 !!--call getmemstat(6,'Before ODB_close()')
-print *,'odbread: call ODB_close'
+if (myproc==1) print *,'odbread: call ODB_close'
 rc = ODB_close(ihandle)
 
 end subroutine odbread
+
+ 

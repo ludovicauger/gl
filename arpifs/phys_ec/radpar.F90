@@ -381,9 +381,14 @@ CALL SATUR  (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
 
 IF (LEDCLD) THEN
   IF(LEPCLD) THEN
+    ! This call could probably be removed in the future, as PCCC etc.
+    ! are only used for some diagnostic prints from the radiation scheme
     CALL  CLDPP &
      & ( KIDIA , KFDIA , KLON   , KTDIA , KLEV,&
-     & PAPRS , PA    , PL     , PI,&
+     & PAPRS , PAPRSF, PA    , PL     , PI    , PT,&
+! Following line should be PGELAT,PGELAM, but not available in this 
+! routine and make little difference to the random number generator. 
+     & PGEMU, PGEMU,&
      & PCCC  , PHCC  , PLCC   , PMCC  , PTCC,&
      & PNEB  , PQICE , PQLI )  
 !or  ELSEIF (LENCLD2) THEN
@@ -400,7 +405,10 @@ IF (LEDCLD) THEN
     ENDDO
     CALL  CLDPP &
      & ( KIDIA , KFDIA , KLON   , KTDIA , KLEV,&
-     & PAPRS , ZPA   , ZPL    , ZPI,&
+     & PAPRS , PAPRSF, ZPA   , ZPL    , ZPI   , PT,&
+! Following line should be PGELAT,PGELAM, but not available in this 
+! routine and make little difference to the random number generator. 
+     & PGEMU, PGEMU,&
      & PCCC  , PHCC  , PLCC   , PMCC  , PTCC,&
      & PNEB  , PQICE , PQLI )      
   ELSE

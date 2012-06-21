@@ -1,5 +1,3 @@
-! todo: remove all error prints, replace by logmsg()
-
 module L2B_Mie_MDS
   !  #[ Documentation
   !
@@ -32,6 +30,12 @@ module L2B_Mie_MDS
   !      12-Mar-2007 J. de Kloe updated GetByteSize routine
   !      15-Mar-2007 J. de Kloe remove use of SummaryVars
   !      23-Apr-2007 J. de Kloe phase out fillwithzero code
+  !      10-Oct-2007 J. de Kloe use AsciiWrite within Print routines
+  !      10-Oct-2007 J. de Kloe replaced all print statements with logmsg calls
+  !      09-Jan-2008 J. de Kloe added missing checks for DateTime in 
+  !                             AsciiWrite_L2B_Mie_MDS
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -43,7 +47,7 @@ module L2B_Mie_MDS
        IntAul, maxlen_IntAul, SetIntAul, c_bytelen_IntAul, &
        IntAl, &
        c_bytelen_Bool,   &
-       DateTimeType,Construct_KVT_DateTime, &
+       DateTimeType,Construct_KVT_DateTime, DateTimeMissing, &
        InitDateTime, maxlen_DateTime_KVT, c_bytelen_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
        write_IntAuc_to_bin_file, read_IntAuc_from_bin_file, &
@@ -60,12 +64,13 @@ module L2B_Mie_MDS
                       Count_Nr_Points_On_Level, &
                       Write_Meas_Map, Read_Meas_Map, &
                       Get_ByteSize_Meas_Map
-  USE Numerics, only: i_, i2_, i4_, i8_, r_, i_
   USE LunManager, only: fileunit_stdout
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
   USE DirectBinaryIO, only: write_logical1_to_bin_file, &
                             read_logical1_from_bin_file
+  USE Logging, only: Init_Logging, logmsg, &
+                     log_debug,log_info,log_progress,log_warn,log_error
   !  #]
   !  #[ type definitions
 
@@ -166,38 +171,14 @@ contains
 
   end subroutine Init_Mie_Height_Bin
     !  #]
-  subroutine Print_Mie_Height_Bin(Mie_Height_Bin, error_flag)
+  subroutine Print_Mie_Height_Bin(Mie_Height_Bin, prefix, error_flag)
     !  #[
-    TYPE(Mie_Height_Bin_type), intent(in)  :: Mie_Height_Bin
-    integer(i_),               intent(out) :: error_flag    ! output
+    TYPE(Mie_Height_Bin_type), intent(in)  :: Mie_Height_Bin ! input
+    character(len=*),          intent(in)  :: prefix         ! input
+    integer,                   intent(out) :: error_flag     ! output
 
-    ! local variables
-    character(len=maxlen_IntAs)  :: str_IntAs
-    character(len=maxlen_IntAus) :: str_IntAus
-    character(len=maxlen_IntAul) :: str_IntAul
-
-    error_flag = no_error
-
-    if (Mie_Height_Bin%Validity_Flag) then
-       print *,"    ...%Validity_Flag                   = Valid"
-    else
-       print *,"    ...%Validity_Flag                   = Not Valid"
-    endif
-
-    call SetIntAs(Mie_Height_Bin%Mie_Wind_Velocity,&
-                  str_IntAS,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Mie_Wind_Velocity          = ",str_IntAs
-
-    call SetIntAus(Mie_Height_Bin%Mie_Error_Quantifier,&
-                  str_IntAus,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Mie_Error_Quantifier       = ",str_IntAus
-
-    call SetIntAul(Mie_Height_Bin%Integration_Length,&
-                  str_IntAul,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%Integration_Length              = ",str_IntAul
+    call AsciiWrite_Mie_Height_Bin(Mie_Height_Bin, fileunit_stdout, prefix,&
+                                   error_flag)
 
   end subroutine Print_Mie_Height_Bin
     !  #]
@@ -205,9 +186,9 @@ contains
                                        error_flag)
     !  #[
     TYPE(Mie_Height_Bin_type), intent(in)  :: Mie_Height_Bin ! input
-    integer(i_),               intent(in)  :: fileunit       ! input
+    integer,                   intent(in)  :: fileunit       ! input
     character(len=*),          intent(in)  :: prefix         ! input
-    integer(i_),               intent(out) :: error_flag     ! output
+    integer,                   intent(out) :: error_flag     ! output
 
     ! local variables
     character(len=maxlen_IntAs)  :: str_IntAs
@@ -248,8 +229,8 @@ contains
 
     return
 
-999 print *,"ERROR in AsciiWrite_Mie_Height_Bin:"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_Mie_Height_Bin: "//&
+                          "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -259,9 +240,9 @@ contains
              Mie_Height_Bin, error_flag)
     !  #[
     ! 28-11-2005 P. Poli  Original code. From TN2.1 v1.2 06-09-2005
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(Mie_Height_Bin_type), intent(in)  :: Mie_Height_Bin
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -283,7 +264,7 @@ contains
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Write_L2B_Mie_Height_Bin"
+998 call logmsg(log_error,"ABORTING subroutine Write_L2B_Mie_Height_Bin")
     return
 
     end subroutine Write_L2B_Mie_Height_Bin
@@ -292,9 +273,9 @@ contains
              Mie_Height_Bin, error_flag)
     !  #[
     ! 28-11-2005 P. Poli  Original code. From TN2.1 v1.2 06-09-2005
-    integer(i_),               intent(in)    :: fileunit
+    integer,                   intent(in)    :: fileunit
     TYPE(Mie_Height_Bin_type), intent(inout) :: Mie_Height_Bin
-    integer(i_),               intent(out)   :: error_flag
+    integer,                   intent(out)   :: error_flag
 
     error_flag = no_error
 
@@ -316,7 +297,7 @@ contains
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_L2B_Mie_Height_Bin"
+998 call logmsg(log_error,"ABORTING subroutine Read_L2B_Mie_Height_Bin")
     return
 
   end subroutine Read_L2B_Mie_Height_Bin
@@ -341,10 +322,10 @@ contains
     !  #[
     TYPE(Mie_Profile_type), intent(out) :: Mie_Profile    ! output
     integer(IntAs),         intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),            intent(out) :: error_flag     ! output
+    integer,                intent(out) :: error_flag     ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -356,7 +337,8 @@ contains
     ELSE
        allocate(Mie_Profile%Height_Bin(N_Range_Gates0),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_Mie_Profile"
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+                                "Init_Mie_Profile")
           error_flag = error_allocate
           return
        END IF
@@ -377,33 +359,15 @@ contains
 
   end subroutine Delete_Mie_Profile
     !  #]
-  subroutine Print_Mie_Profile(Mie_Profile, error_flag)
+  subroutine Print_Mie_Profile(Mie_Profile, prefix, PrintAll, error_flag)
     !  #[
     TYPE(Mie_Profile_type), intent(in)  :: Mie_Profile ! input
-    integer(i_),                 intent(out) :: error_flag       ! output
+    character(len=*),       intent(in)  :: prefix      ! input
+    logical,                intent(in)  :: PrintAll    ! input
+    integer,                intent(out) :: error_flag  ! output
 
-    ! local variables
-    integer(i_) :: r, s
-
-    error_flag = no_error
-
-    print *,"Mie_Profile%Obs_Type = ",&
-         trim(GetObsTypeText(Mie_Profile%Obs_Type))
-
-    IF (associated(Mie_Profile%Height_Bin)) THEN
-       ! get the sizes of the array
-       s = size(Mie_Profile%Height_Bin)
-       print "(a,i2,a)","    ==> size(Mie_Profile%Height_Bin) = ",s,&
-                        " [printing first and last one]"
-       DO r=1,s,s-1
-          print "('    Mie_Profile%Height_Bin(',i2.2,')%...')",r
-          call Print_Mie_Height_Bin(&
-               Mie_Profile%Height_Bin(r),error_flag)
-          if (error_flag .ne. no_error) return
-       END DO
-    ELSE
-       print *,"    Mie_Profile%Height_Bin(:) [seems not associated]"
-    END IF
+    call AsciiWrite_Mie_Profile(Mie_Profile, fileunit_stdout, &
+                                prefix, PrintAll, error_flag)
 
   end subroutine Print_Mie_Profile
     !  #]
@@ -411,13 +375,13 @@ contains
                                     prefix, PrintAll, error_flag)
     !  #[
     TYPE(Mie_Profile_type), intent(in)  :: Mie_Profile ! input
-    integer(i_),            intent(in)  :: fileunit    ! input
+    integer,                intent(in)  :: fileunit    ! input
     character(len=*),       intent(in)  :: prefix      ! input
     logical,                intent(in)  :: PrintAll    ! input
-    integer(i_),            intent(out) :: error_flag  ! output
+    integer,                intent(out) :: error_flag  ! output
 
     ! local variables
-    integer(i_)        :: r, s, step
+    integer            :: r, s, step
     character(len=256) :: ObsTypeText
     character(len=2)   :: str_cntr
 
@@ -434,8 +398,6 @@ contains
           step = 1
        ELSE
           step = s-1
-          !print "(a,i2,a)","    ==> size(Mie_Profile%Height_Bin) = ",s,&
-          !                 " [printing first and last one]"
        END IF
        DO r=1,s,step
           write(str_cntr,"(i2.2)",err=998) r
@@ -450,13 +412,13 @@ contains
 
     return
 
-998 print *,"conversion error in AsciiWrite_Mie_Profile:"
-    print *,"could not convert the counter ",r," to a string .."
+998 call logmsg(log_error,"conversion error in AsciiWrite_Mie_Profile: "//&
+                "could not convert the counter r to a string ..")
     error_flag = error_writing_file
     return
 
-999 print *,"ERROR in AsciiWrite_Mie_Profile:"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_Mie_Profile: "//&
+                "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -466,17 +428,18 @@ contains
              Mie_Profile, error_flag)
     !  #[
     ! 25-11-2005 P. Poli  Original code. From TN2.1 v1.2 06-09-2005
-    integer(i_),            intent(in)  :: fileunit
+    integer,                intent(in)  :: fileunit
     TYPE(Mie_Profile_type), intent(in)  :: Mie_Profile
-    integer(i_),            intent(out) :: error_flag
+    integer,                intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer          :: r, s, nr_of_zero_bytes
+    character(len=6) :: txt
 
     error_flag = no_error
     IF (.not.(associated(Mie_Profile%Height_Bin))) THEN
-       print *,"ERROR in Write_L2B_Mie_Profile():"
-       print *,"The pointer to this Mie_Profile seems not associated !!"
+       call logmsg(log_error,"ERROR in Write_L2B_Mie_Profile(): "//&
+            "The pointer to this Mie_Profile seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -492,20 +455,25 @@ contains
 
     ! get the size of the array
     s = size(Mie_Profile%Height_Bin)
-    print *,"Write_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =",s
+    write(txt,"(i6)",err=999) s
+    call logmsg(log_info,"Write_L2B_Mie_Profile: "//&
+                "size(Mie_Profile%Height_Bin) ="//trim(adjustl(txt)))
     DO r=1,s
        call Write_L2B_Mie_Height_Bin(fileunit, &
                                      Mie_Profile%Height_Bin(r), error_flag)
        if (error_flag .ne. no_error) goto 998
     END DO
 
-    !print *,"done with Write_L2B_Mie_Profile"
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Write_L2B_Mie_Profile"
+998 call logmsg(log_error,"ABORTING subroutine Write_L2B_Mie_Profile")
+    return
+
+999 call logmsg(log_error,"ERROR in Write_L2B_Mie_Profile: "//&
+                          "could not convert integer s to a string ...")
     return
 
   end subroutine Write_L2B_Mie_Profile
@@ -514,17 +482,18 @@ contains
              Mie_Profile, error_flag)
     !  #[
     ! 10-01-2006 P. Poli  Original code. From TN2.1 v1.2 06-09-2005
-    integer(i_),            intent(in)  :: fileunit
+    integer,                intent(in)  :: fileunit
     TYPE(Mie_Profile_type), intent(inout):: Mie_Profile
-    integer(i_),            intent(out) :: error_flag
+    integer,                intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer          :: r, s, nr_of_zero_bytes
+    character(len=6) :: txt
 
     error_flag = no_error
     IF (.not.(associated(Mie_Profile%Height_Bin))) THEN
-       print *,"ERROR in Read_L2B_Mie_MDS():"
-       print *,"The pointer to this Mie_Profile seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_L2B_Mie_MDS(): "//&
+                "The pointer to this Mie_Profile seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -540,7 +509,9 @@ contains
 
     ! get the size of the array
     s = size(Mie_Profile%Height_Bin)
-    print *,"Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =",s
+    write(txt,"(i6)",err=999) s
+    call logmsg(log_info,"Read_L2B_Mie_Profile: "//&
+                "size(Mie_Profile%Height_Bin) ="//trim(adjustl(txt)))
     DO r=1,s
        call Read_L2B_Mie_Height_Bin(fileunit, &
             Mie_Profile%Height_Bin(r), error_flag)
@@ -552,7 +523,11 @@ contains
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_L2B_Mie_Profile"
+998 call logmsg(log_error,"ABORTING subroutine Read_L2B_Mie_Profile")
+    return
+
+999 call logmsg(log_error,"ERROR in Read_L2B_Mie_Profile: "//&
+                          "could not convert integer s to a string ...")
     return
 
   end subroutine Read_L2B_Mie_Profile
@@ -566,7 +541,8 @@ contains
                  36_IntAl ! 36 spare bytes
     IF (associated(Mie_Profile%Height_Bin)) THEN
        c_bytesize = c_bytesize + &
-            size(Mie_Profile%Height_Bin)*Get_ByteSize_L2B_Mie_Height_Bin()
+            int(size(Mie_Profile%Height_Bin)*&
+                Get_ByteSize_L2B_Mie_Height_Bin(),IntAl)
     END IF
 
     ! typical sizes
@@ -583,19 +559,19 @@ contains
     !     P. Poli    02-12-2005    Saving N_Obs_Max in L2B_SummaryVars%M_Mie
     !     P. Poli    26-01-2006    Removed N_Obs_Max from Mie_MDS
     TYPE(L2B_Mie_MDS_type), pointer     :: Mie_MDS  ! input/output
-    integer(IntAs),              intent(in)  :: N_Meas0        ! input
-    integer(IntAs),              intent(in)  :: N_Obs_Max_Mie0     ! input
-    integer(IntAs),              intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),                 intent(out) :: error_flag    ! output
+    integer(IntAs),         intent(in)  :: N_Meas0        ! input
+    integer(IntAs),         intent(in)  :: N_Obs_Max_Mie0     ! input
+    integer(IntAs),         intent(in)  :: N_Range_Gates0 ! input
+    integer,                intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: p, AllocStatus
+    integer :: p, AllocStatus
 
     error_flag = no_error
 
     IF (.not. associated(Mie_MDS)) THEN
-       print *,"ERROR in Init_L2B_Mie_MDS: "
-       print *,"pointer Mie_MDS seems not associated !!!"
+       call logmsg(log_error,"ERROR in Init_L2B_Mie_MDS: "//&
+                   "pointer Mie_MDS seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -611,7 +587,8 @@ contains
 
     allocate(Mie_MDS%Map_of_L1B_Measurements_Used,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine Init_L2B_Mie_MDS"
+       call logmsg(log_error,"Allocation failure in subroutine "//&
+                   "Init_L2B_Mie_MDS")
        error_flag = error_allocate
        return
     END IF
@@ -626,7 +603,8 @@ contains
        allocate(Mie_MDS%Mie_Profile(N_Obs_Max_Mie0),&
                 STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L2B_Mie_MDS"
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+                      "Init_L2B_Mie_MDS")
           error_flag = error_allocate
           return
        END IF
@@ -645,7 +623,7 @@ contains
     TYPE(L2B_Mie_MDS_type), pointer :: Mie_MDS
 
     ! local variable
-    integer(i_) :: p
+    integer :: p
 
     IF (.not. associated(Mie_MDS)) return
     
@@ -667,11 +645,11 @@ contains
   function get_Mie_nr_of_cloud_points(Mie_MDS,r) result(n)
     !  #[
     TYPE(L2B_Mie_MDS_type), pointer :: Mie_MDS ! input
-    integer(i_), intent(in) :: r ! input
-    integer(i_)             :: n ! result
+    integer, intent(in) :: r ! input
+    integer             :: n ! result
 
     ! local variable
-    integer(i_) :: o, Obs_Type
+    integer :: o, Obs_Type
 
     n = -1
     IF (.not. associated(Mie_MDS)) return
@@ -692,11 +670,11 @@ contains
   function get_Mie_nr_of_clear_points(Mie_MDS,r) result(n)
     !  #[
     TYPE(L2B_Mie_MDS_type), pointer :: Mie_MDS ! input
-    integer(i_), intent(in) :: r ! input
-    integer(i_)             :: n ! result
+    integer, intent(in) :: r ! input
+    integer             :: n ! result
 
     ! local variable
-    integer(i_) :: o, Obs_Type
+    integer :: o, Obs_Type
 
     n = -1
     IF (.not. associated(Mie_MDS)) return
@@ -715,69 +693,15 @@ contains
   end function get_Mie_nr_of_clear_points
     !  #]
   !---------------------------------------------------------------------
-  subroutine Print_L2B_Mie_MDS(Mie_MDS,error_flag,PrintAll)
+  subroutine Print_L2B_Mie_MDS(Mie_MDS,prefix,PrintAll,error_flag)
     !  #[
+    TYPE(L2B_Mie_MDS_type), pointer     :: Mie_MDS    ! input
+    character(len=*),       intent(in)  :: prefix     ! input
+    logical,                intent(in)  :: PrintAll   ! input
+    integer,                intent(out) :: error_flag ! output
 
-    TYPE(L2B_Mie_MDS_type), pointer     :: Mie_MDS
-    integer(i_),                 intent(out) :: error_flag       ! output
-    logical, optional,           intent(in)  :: PrintAll
-
-    ! local variables
-    integer(i_)       :: p, s, step
-    logical           :: do_PrintAll
-    character(len=maxlen_DateTime_KVT) :: DateTimeString
-
-    error_flag = no_error
-
-    do_PrintAll = .false.
-    IF (present(PrintAll)) do_PrintAll = PrintAll
-
-    IF (associated(Mie_MDS)) THEN
-       print *,"Mie_MDS%..."
-    ELSE
-       print *,"Mie_MDS [seems not associated]"
-       return
-    END IF
-
-    ! print the date and time
-    DateTimeString = Construct_KVT_DateTime(Mie_MDS%start_of_obs_datetime)
-    print *,"...%Start_of_Obs_DateTime: "//trim(DateTimeString)
-         
-    print *,"...%N_Meas       = ",Mie_MDS%N_Meas
-    ! Poli: keeping the following line otherwise all expected outputs have to be
-    ! changed....
-!    print *,"...%N_Obs_Max    = ",Mie_MDS%N_Obs_Max
-    print *,"...%N_Obs_Max    = ",size(Mie_MDS%Mie_Profile)
-    print *,"...%N_Obs_Actual = ",Mie_MDS%N_Obs_Mie_Actual
-    print *,"...%P            = ",Mie_MDS%P
-
-    IF (associated(Mie_MDS%Map_of_L1B_Measurements_Used)) THEN
-       call Print_Meas_Map(Mie_MDS%Map_of_L1B_Measurements_Used)
-! printing of the weights is not yet implemented
-    ELSE
-       print *,"...%Map_of_L1B_Measurements_Used [seems not associated]"
-    END IF
-
-    IF (associated(Mie_MDS%Mie_Profile)) THEN
-       s = Mie_MDS%N_Obs_Mie_Actual
-
-       IF (do_PrintAll .or. (s .le. 1) ) THEN
-          step=1
-          print "(a,i2)"," ==> N_Obs_Actual = ",s
-       ELSE
-          step = s-1
-          print "(a,i2,a)",&
-               " ==> N_Obs_Actual = ",s," [printing first and last one]"
-       END IF
-
-       DO p=1,s,step
-          print "(' ...%Mie_Profile(',i2.2,')%...')",p
-          call Print_Mie_Profile(&
-                   Mie_MDS%Mie_Profile(p), error_flag)
-       END DO
-    ELSE
-       print *,"...%Mie_Profile(:) = [NOT ASSOCIATED]"
-    END IF
+    call AsciiWrite_L2B_Mie_MDS(Mie_MDS,fileunit_stdout,prefix,PrintAll,&
+                                error_flag)
 
   end subroutine Print_L2B_Mie_MDS
     !  #]
@@ -785,13 +709,13 @@ contains
                                     error_flag)
     !  #[
     TYPE(L2B_Mie_MDS_type), pointer     :: Mie_MDS    ! input
-    integer(i_),            intent(in)  :: fileunit   ! input
+    integer,                intent(in)  :: fileunit   ! input
     character(len=*),       intent(in)  :: prefix     ! input
     logical,                intent(in)  :: PrintAll   ! input
-    integer(i_),            intent(out) :: error_flag ! output
+    integer,                intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)                        :: p, s, step
+    integer                            :: p, s, step
     character(len=maxlen_DateTime_KVT) :: str_DateTime
     character(len=maxlen_IntAs)        :: str_IntAs
     character(len=2)                   :: str_cntr
@@ -799,13 +723,17 @@ contains
     error_flag = no_error
 
     IF (.not. associated(Mie_MDS)) THEN
-       print *,"Error in AsciiWrite_L2B_Mie_MDS():"
-       print *,"Mie_MDS [seems not associated]"
+       call logmsg(log_error,"Error in AsciiWrite_L2B_Mie_MDS(): "//&
+                   "Mie_MDS [seems not associated]")
        error_flag = error_programming
        return
     END IF
 
-    str_DateTime = Construct_KVT_DateTime(Mie_MDS%start_of_obs_datetime)
+    if (DateTimeMissing(Mie_MDS%start_of_obs_datetime)) then
+       str_DateTime = "[missing]"
+    else
+       str_DateTime = Construct_KVT_DateTime(Mie_MDS%start_of_obs_datetime)
+    end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%start_of_obs_datetime = "//trim(str_DateTime)
 
@@ -840,8 +768,6 @@ contains
           step = 1
        ELSE
           step = s-1
-          !print "(a,i2,a)",&
-          !     " ==> N_Obs_Actual = ",s," [printing first and last one]"
        END IF
        DO p=1,s,step
           write(str_cntr,"(i2.2)",err=998) p
@@ -857,13 +783,13 @@ contains
 
     return
 
-998 print *,"conversion error in AsciiWrite_L2B_Mie_MDS:"
-    print *,"could not convert the counter ",p," to a string .."
+998 call logmsg(log_error,"conversion error in AsciiWrite_L2B_Mie_MDS: "//&
+                "could not convert the counter p to a string ..")
     error_flag = error_writing_file
     return
 
-999 print *,"ERROR in AsciiWrite_L2B_Mie_MDS:"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_Mie_MDS: "//&
+                "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -872,8 +798,8 @@ contains
   subroutine Print_L2B_Mie_hlos_profile(Mie_MDS,error_flag,Obs_Nr)
     !  #[
     TYPE(L2B_Mie_MDS_type), pointer     :: Mie_MDS
-    integer(i_),            intent(out) :: error_flag ! output
-    integer(i_),            intent(in)  :: Obs_Nr
+    integer,                intent(out) :: error_flag ! output
+    integer,                intent(in)  :: Obs_Nr
 
     call AsciiWrite_L2B_Mie_hlos_profile(Mie_MDS,error_flag,&
                                          Obs_Nr, fileunit_stdout)
@@ -884,30 +810,31 @@ contains
                                              Obs_Nr, Fileunit)
     !  #[
     TYPE(L2B_Mie_MDS_type), pointer     :: Mie_MDS
-    integer(i_),            intent(out) :: error_flag ! output
-    integer(i_),            intent(in)  :: Obs_Nr
-    integer(i_),            intent(in)  :: Fileunit
+    integer,                intent(out) :: error_flag ! output
+    integer,                intent(in)  :: Obs_Nr
+    integer,                intent(in)  :: Fileunit
 
     ! local variables
-    integer(i_)                  :: Bin, Nr_Bins
+    integer                      :: Bin, Nr_Bins
     character(len=maxlen_IntAs)  :: str_IntAs
     character(len=1)             :: Validity_Flag
 
     error_flag = no_error
 
     IF (.not. associated(Mie_MDS)) THEN
-       print *,"ERROR: Mie_MDS [seems not associated]"
+       call logmsg(log_error,"ERROR: Mie_MDS [seems not associated]")
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(Mie_MDS%Mie_Profile)) THEN
-       print *,"ERROR: Mie_MDS%Mie_Profile [seems not associated]"
+       call logmsg(log_error,"ERROR: Mie_MDS%Mie_Profile "//&
+                   "[seems not associated]")
        error_flag = error_programming
        return
     END IF
    
-    write(Fileunit,"(a,i2)") " ==> N_Obs_Actual = ",Mie_MDS%N_Obs_Mie_Actual    
+    write(Fileunit,"(a,i2)") " ==> N_Obs_Actual = ",Mie_MDS%N_Obs_Mie_Actual
     IF (Obs_Nr .gt. Mie_MDS%N_Obs_Mie_Actual) THEN
        write(Fileunit,*) "Sorry, Obs_Nr ",Obs_Nr," was not (yet) defined"
        write(Fileunit,*) "Nothing to print."
@@ -943,14 +870,15 @@ contains
     ! 10-01-2005 P. Poli Modified writing of DateTime. Now calls ymd2julian
     ! 23-feb-2007 J. de Kloe removed L2B_SummaryVars
 
-    integer(i_),            intent(in)  :: fileunit           ! input
+    integer,                intent(in)  :: fileunit           ! input
     TYPE(L2B_Mie_MDS_type), pointer     :: Mie_MDS            ! input
     integer(IntAuc),        intent(in)  :: N_Meas_to_write    ! input
     integer(IntAuc),        intent(in)  :: N_Obs_Mie_to_write ! input
-    integer(i_),            intent(out) :: error_flag         ! output
+    integer,                intent(out) :: error_flag         ! output
 
     ! local variables
-    integer(i_)       :: p, s
+    integer          :: p, s
+    character(len=6) :: txt1, txt2
 
     !------------------------------
     ! writing the Mie MDS elements
@@ -958,8 +886,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(Mie_MDS)) THEN
-       print *,"ERROR in Write_L2B_Mie_MDS():"
-       print *,"The pointer to this Mie_MDS seems not associated !!"
+       call logmsg(log_error,"ERROR in Write_L2B_Mie_MDS(): "//&
+                   "The pointer to this Mie_MDS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -989,44 +917,58 @@ contains
     ! This simplifies both the reading and writing routines a lot
 
     s = size(Mie_MDS%Mie_Profile)
+    write(txt1,"(i6)",err=995) N_Obs_Mie_to_write
+    write(txt2,"(i6)",err=996) s
     IF (N_Obs_Mie_to_write .gt.s) THEN
-       print *,"ERROR in Write_L2B_Mie_MDS():"
-       print *,"invalid value for N_Obs_Mie_to_write: ",N_Obs_Mie_to_write
-       print *,"max. possible value is: size(Mie_MDS%Mie_Profile) = ",s
+       call logmsg(log_error,"ERROR in Write_L2B_Mie_MDS(): "//&
+            "invalid value for N_Obs_Mie_to_write: "//trim(adjustl(txt1))//&
+            " max. possible value is: size(Mie_MDS%Mie_Profile) = "//&
+            trim(adjustl(txt2)))
        error_flag = error_programming
        return
     END IF
 
-
-    print *,"Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =",Mie_MDS%N_Obs_Mie_Actual
+    write(txt1,"(i6)",err=997) Mie_MDS%N_Obs_Mie_Actual
+    call logmsg(log_info,"Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = "//&
+                trim(adjustl(txt1)))
     DO p=1,N_Obs_Mie_to_write
        call Write_L2B_Mie_Profile(fileunit,Mie_MDS%Mie_Profile(p),error_flag)
        IF (error_flag .ne. no_error) goto 998
     ENDDO
-
-    !print *,"Write_L2B_Mie_MDS: done with Write_L2B_Mie_MDS"
 
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Write_L2B_Mie_MDS"
+995 call logmsg(log_error,"ERROR in Write_L2B_Mie_MDS: Could not convert "//&
+         "integer N_Obs_Mie_to_write to a string.")
+    return
+
+996 call logmsg(log_error,"ERROR in Write_L2B_Mie_MDS: Could not convert "//&
+         "integer s to a string")
+    return
+
+997 call logmsg(log_error,"ERROR in Write_L2B_Mie_MDS: Could not convert "//&
+         "integer Mie_MDS%N_Obs_Mie_Actual to a string")
+    return
+
+998 call logmsg(log_error,"ABORTING subroutine Write_L2B_Mie_MDS")
     return
 
   end subroutine Write_L2B_Mie_MDS
-
     !  #]
   subroutine Read_L2B_Mie_MDS(fileunit,Mie_MDS,error_flag)
     !  #[
     ! 10-01-2005 P. Poli Original code.
-    integer(i_),            intent(in)  :: fileunit
+    integer,                intent(in)  :: fileunit
     TYPE(L2B_Mie_MDS_type), pointer     :: Mie_MDS
-    integer(i_),            intent(out) :: error_flag
+    integer,                intent(out) :: error_flag
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     ! local variables
-    integer(i_)       :: p, s
+    integer          :: p, s
+    character(len=6) :: txt
 
     !------------------------------
     ! writing the Mie MDS elements
@@ -1034,8 +976,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(Mie_MDS)) THEN
-       print *,"ERROR in Read_L2B_Mie_MDS():"
-       print *,"The pointer to this Mie_MDS seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_L2B_Mie_MDS(): "//&
+                   "The pointer to this Mie_MDS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -1044,9 +986,13 @@ contains
     call read_DateTime_from_bin_file(fileunit,&
                       Mie_MDS%Start_of_Obs_DateTime,error_flag)
 
-    print *,"Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: "
-    DateTimeString = Construct_KVT_DateTime(Mie_MDS%Start_of_Obs_DateTime)
-    print *,DateTimeString
+    if (DateTimeMissing(Mie_MDS%Start_of_Obs_DateTime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = Construct_KVT_DateTime(Mie_MDS%Start_of_Obs_DateTime)
+    end if
+    call logmsg(log_info,"Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: "//&
+                DateTimeString)
 
     call read_IntAs_from_bin_file(fileunit,Mie_MDS%N_Meas,error_flag)
     IF (error_flag .ne. no_error) goto 998
@@ -1066,22 +1012,27 @@ contains
     ! so we have to check for that before requesting its size
     IF (associated(Mie_MDS%Mie_Profile)) THEN
        s = size(Mie_MDS%Mie_Profile)
-       print *,"Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =",&
-            Mie_MDS%N_Obs_Mie_Actual
+       write(txt,"(i6)",err=999) Mie_MDS%N_Obs_Mie_Actual
+       call logmsg(log_info,"Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual ="//&
+                   trim(adjustl(txt)))
        DO p=1,s
           call Read_L2B_Mie_Profile(fileunit,Mie_MDS%Mie_Profile(p),error_flag)
           IF (error_flag .ne. no_error) goto 998
        ENDDO
     END IF
 
-    !print *,"Read_L2B_Mie_MDS: done with Read_L2B_Mie_MDS"
-
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_L2B_Mie_MDS"
+998 call logmsg(log_error,"ABORTING subroutine Read_L2B_Mie_MDS")
+    return
+
+999 call logmsg(log_error,"conversion error in Read_L2B_Mie_MDS: "//&
+                "could not convert the integer Mie_MDS%N_Obs_Mie_Actual "//&
+                "to a string ..")
+    error_flag = error_writing_file
     return
 
   end subroutine Read_L2B_Mie_MDS
@@ -1095,7 +1046,8 @@ contains
     integer(IntAuc), intent(in) :: N_Obs_Mie_to_write
 
     ! local variable
-    integer(i_) :: s
+    integer          :: s
+    character(len=6) :: txt1, txt2
 
     c_bytesize = 0
     IF (.not. associated(Mie_MDS)) return
@@ -1114,10 +1066,12 @@ contains
     IF (associated(Mie_MDS%Mie_Profile)) THEN
        s = size(Mie_MDS%Mie_Profile)
        IF (N_Obs_Mie_to_write .gt. s) THEN
-          print *,"WARNING in Get_ByteSize_L2B_Mie_MDS()"
-          print *,"invalid value for N_Obs_Mie_to_write: ",N_Obs_Mie_to_write
-          print *,"max. possible value is: size(Mie_MDS%Mie_Profile) = ",s
-          print *,"Get_ByteSize result will be useless...."
+          write(txt1,"(i6)",err=998) N_Obs_Mie_to_write
+          write(txt2,"(i6)",err=999) s
+          call logmsg(log_warn,"WARNING in Get_ByteSize_L2B_Mie_MDS(): "//&
+               "invalid value for N_Obs_Mie_to_write: "//trim(adjustl(txt1))//&
+               "max. possible value is: size(Mie_MDS%Mie_Profile) = "//&
+               trim(adjustl(txt2))//" Get_ByteSize result will be useless....")
        END IF
 
        c_bytesize = c_bytesize + N_Obs_Mie_to_write * &
@@ -1127,6 +1081,19 @@ contains
     ! typical sizes
     ! memory size = 20 + 6 + 9648 + 5*434 + = 11844 bytes
     ! file   size = 12 + 6 + 4824 + 5*217 + =  5927 bytes
+
+    return
+
+998 call logmsg(log_warn,"conversion problem in Get_ByteSize_L2B_Mie_MDS: "//&
+                "could not convert the integer N_Obs_Mie_to_write "//&
+                "to a string ... Get_ByteSize result will be useless....")
+    return
+
+999 call logmsg(log_warn,"conversion problem in Get_ByteSize_L2B_Mie_MDS: "//&
+                "could not convert the integer s "//&
+                "to a string ... Get_ByteSize result will be useless....")
+    return
+
   end function Get_ByteSize_L2B_Mie_MDS
     !  #]
   !---------------------------------------------------------------------

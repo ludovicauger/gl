@@ -32,6 +32,8 @@ module ProfileInterpolate
   !    25-Jul-2006 J. de Kloe bugfix: added initialisation for
   !                           IsDirectionData and DirectionJump fields
   !    06-Oct-2006 J. de Kloe added extra NaN/Inf checks on wanted_z
+  !    16-Oct-2007 J. de Kloe added handling for cases with zero or 1
+  !                           valid datapoints in the profile
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
@@ -42,6 +44,7 @@ module ProfileInterpolate
        is_NaN, is_PosInf, is_NegInf
   !  #]
   !  #[ Variables, types and parameters
+
   IMPLICIT NONE
 
   ! define a canary parameter, which helps tracking the mistake
@@ -106,7 +109,6 @@ contains
                           SkipMissingData,        & ! optional input
                           verbosity               ) ! optional input
     !  #[
-
     type(profile_type),      intent(out) :: profile
     real(r8_), dimension(:), intent(in)  :: z
     real(r8_), dimension(:), intent(in)  :: data
@@ -127,7 +129,7 @@ contains
 
     ! local variables
     integer :: AllocStatus, i, j, counter, n_valid_points
-    logical :: do_SkipMissingData
+    logical :: do_SkipMissingData, descending
 
     error_flag = no_error
 
@@ -145,30 +147,42 @@ contains
              n_valid_points = n_valid_points+1
           END IF
        END DO
-       print *,"n_valid_points = ",n_valid_points,&
-            " n_missing_data_points = ",size-n_valid_points
+       !print *,"n_valid_points = ",n_valid_points,&
+       !     " n_missing_data_points = ",size-n_valid_points
     END IF
 
-    allocate(profile%z(n_valid_points),stat=AllocStatus)
-    if (AllocStatus .ne. 0) then
-       print *,"allocation problem in init_profile() (z)"
-       print *,"for profile: "//trim(profile%name)
-       error_flag = error_allocate
-       return
-    endif
-
-    allocate(profile%data(n_valid_points),stat=AllocStatus)
-    if (AllocStatus .ne. 0) then
-       print *,"allocation problem in init_profile() (data)"
-       print *,"for profile: "//trim(profile%name)
-       error_flag = error_allocate
-       return
-    endif
+    IF (n_valid_points .eq. 0) THEN
+       ! we have no valid data at all in this case
+       nullify(profile%z,profile%data)
+    ELSE
+       allocate(profile%z(n_valid_points),stat=AllocStatus)
+       if (AllocStatus .ne. 0) then
+          print *,"allocation problem in init_profile() (z)"
+          print *,"for profile: "//trim(profile%name)
+          error_flag = error_allocate
+          return
+       endif
+       
+       allocate(profile%data(n_valid_points),stat=AllocStatus)
+       if (AllocStatus .ne. 0) then
+          print *,"allocation problem in init_profile() (data)"
+          print *,"for profile: "//trim(profile%name)
+          error_flag = error_allocate
+          return
+       endif
+    END IF
 
     profile%size = n_valid_points
 
     ! check whether the profile is descending or ascending
-    if (z(1) .gt. z(2)) then
+    descending = .false.
+    if (size .gt. 1) then
+       if (z(1) .gt. z(2)) then
+          descending = .true.
+       end if
+    end if
+
+    if (descending) then
        ! profile seems to be descending, so reverse it to make
        ! the remainder of this module simpeler
 
@@ -216,25 +230,31 @@ contains
     nullify(profile%b,profile%c,profile%d)
 
     if(profile%interpolation_type .eq. interp_type_spline) then
-       allocate(profile%b(n_valid_points),&
-                profile%c(n_valid_points),&
-                profile%d(n_valid_points),stat=AllocStatus)
-       if (AllocStatus .ne. 0) then
-          print *,"allocation problem in init_profile() (a,b,c)"
-          print *,"for profile: "//trim(profile%name)
-          error_flag = error_allocate
-          return
-       endif
-       ! calculate the spline coefficients. This needs to be done only once.
-       print *,"calculating spline coefficients ..."
-       call Spline_Init(n_valid_points,&
-            profile%z,profile%data,&
-            profile%b,profile%c,profile%d,error_flag)
-       IF (error_flag .ne. no_error) return
-       print *,"done calculating spline coefficients ..."
-       !print *,"b=",profile%b
-       !print *,"c=",profile%c
-       !print *,"d=",profile%d
+       IF (n_valid_points .le. 1) THEN
+          ! we have not enough valid data in this case
+          ! to do a usefull spline interpolation
+          nullify(profile%b,profile%c,profile%d)
+       ELSE
+          allocate(profile%b(n_valid_points),&
+                   profile%c(n_valid_points),&
+                   profile%d(n_valid_points),stat=AllocStatus)
+          if (AllocStatus .ne. 0) then
+             print *,"allocation problem in init_profile() (a,b,c)"
+             print *,"for profile: "//trim(profile%name)
+             error_flag = error_allocate
+             return
+          endif
+          ! calculate the spline coefficients. This needs to be done only once.
+          !print *,"calculating spline coefficients ..."
+          call Spline_Init(n_valid_points,&
+                           profile%z,profile%data,&
+                           profile%b,profile%c,profile%d,error_flag)
+          IF (error_flag .ne. no_error) return
+          !print *,"done calculating spline coefficients ..."
+          !print *,"b=",profile%b
+          !print *,"c=",profile%c
+          !print *,"d=",profile%d
+       END IF
     endif
 
     profile%extrapolation_type_up = extrap_type_none ! set the default
@@ -336,7 +356,6 @@ contains
     profile%struct_was_properly_initialised = profile_canary
     
   end subroutine init_profile
-
     !  #]
   subroutine delete_profile(profile)
     !  #[
@@ -400,9 +419,13 @@ contains
     print *,"profile%last_used_z            = ",profile%last_used_z
     print *,"profile%interpolation_type     = ",profile%interpolation_type
     if (profile%interpolation_type .eq. interp_type_spline) then
-       DO i=1,profile%size
-          print *,"b = ",profile%b(i),"c = ",profile%c(i),"d = ",profile%d(i)
-       END DO
+       IF (associated(profile%b)) THEN
+          DO i=1,size(profile%b)
+             print *,"b = ",profile%b(i),"c = ",profile%c(i),"d = ",profile%d(i)
+          END DO
+       ELSE
+          print *,"b,c,d = [not associated]"
+       END IF
     end if
     print *,"profile%extrapolation_type_up   = ",&
              profile%extrapolation_type_up
@@ -420,7 +443,6 @@ contains
     print *,"ENDREALACC"
 
   end subroutine print_profile
-
     !  #]
   subroutine convert_log_to_normal(profile, error_flag, below_this_is_zero)
     !  #[
@@ -453,6 +475,7 @@ contains
           profile%data(i) = 10._r8_**profile%data(i)
        END IF
     END DO
+
   end subroutine convert_log_to_normal
     !  #]
   subroutine correct_bias(profile, bias, error_flag)
@@ -518,6 +541,14 @@ contains
        return
     end if
 
+    ! this may happen if all input values are missing,
+    ! combined with the SkipMissingData flag
+    if ( (.not. associated(profile%z)   ) .or. &
+         (.not. associated(profile%data))      ) then
+       value = missing_indicator_real
+       return
+    end if
+
     ! if this is not the first call for this profile, start at the 
     ! previously found SceneLevel. This will probably save a lot of work
     ! because this routine is probably called many times with a monotonic
@@ -546,10 +577,25 @@ contains
     extrapolation_z_sq         = .false. ! set to default
 
     if (ScanningDirection .eq. scanning_upward) then
+       !  #[
        ! ascend up the scene levels untill the requested level is
        ! in between this scene level and the next scene level
        uploop: DO 
           !print *,"uploop: SceneLevel=",SceneLevel
+          IF (profile%size .eq. 1) THEN
+             IF (wanted_z .gt. profile%z(1)) THEN
+                ! this 2 forces the code to enter the upwards block below
+                ! the level is set to 1 afterwards, so it doesn't hurt
+                SceneLevel = 2 
+             ELSE
+                ! this 0 forces the code to enter the downwards block below
+                ! the level is set to 1 afterwards, so it doesn't hurt
+                SceneLevel = 0
+             END IF
+             ! OK, correct SceneLevel found
+             exit uploop
+          END IF
+
           IF ( (wanted_z .ge. profile%z(SceneLevel  ) ) .and. &
                (wanted_z .le. profile%z(SceneLevel+1) )       ) THEN
              ! OK, correct SceneLevel found
@@ -567,70 +613,31 @@ contains
              exit uploop
           END IF
           
-          IF (SceneLevel .gt. profile%size-1) THEN
-             ! we are extrapolating upwards
-             extrapolation_copy_edgeval = .false.
-             extrapolation_z_sq = .false.
-             select case(profile%extrapolation_type_up)
-             case(extrap_type_none)
-                if (profile%verbosity .ge. InterpolateVerbosityWarn) then
-                   print *,"WARNING: requested z-value is outside defined scene"
-                   print *,"and extrapolation is disabled for this profile ..."
-                   print *,"profile: "//trim(profile%name)
-                   print *,"returning with missing value"
-                end if
-                value = missing_indicator_real
-                return
-             case(extrap_type_linear)
-                SceneLevel = profile%size-1
-             case(extrap_type_log)
-                SceneLevel = profile%size-1
-             case(extrap_type_z_sq)
-                ! setting this is needed for the saving of the level
-                SceneLevel = profile%size-1
-                extrapolation_z_sq = .true.
-             case(extrap_type_edgeval)
-                ! setting this is needed for the saving of the level
-                SceneLevel = profile%size-1
-                extrapolation_copy_edgeval = .true.
-             case default
-                print *,"ERROR: unknown extrapolation type ..."
-                print *,"for profile: "//trim(profile%name)
-                value = missing_indicator_real
-                return
-             end select
-
-             ! check if we are not outside the allowed range for extrapolation
-             if (.not. missing_real(profile%max_extrapolation_z)) then
-                if (wanted_z .gt. profile%max_extrapolation_z) then
-                   if (profile%verbosity .ge. InterpolateVerbosityWarn) then
-                      print *,"WARNING in interpolate()"
-                      print *,"wanted_z = ",wanted_z,&
-                           " is above the allowed maximum"
-                      print *,"height for extrapolating this profile"
-                      print *,"max_extrapolation_z = ",&
-                           profile%max_extrapolation_z
-                      print *,"for profile: "//trim(profile%name)
-                      print *,"returning with missing value"
-                   end if
-                   value = missing_indicator_real
-                   return
-                end if
-             end if
-             
-             ! OK, the action to be performed is known now, so exit the loop
-             exit uploop
-             
-          END IF
-          
+          IF (SceneLevel .gt. profile%size-1) exit uploop
        END DO uploop
+       !  #]
     end if
 
     if (ScanningDirection .eq. scanning_downward) then
+       !  #[
        ! descend down the scene levels untill the requested level is
        ! in between this scene level and the next scene level
        downloop: DO 
           !print *,"downloop: SceneLevel=",SceneLevel
+          IF (profile%size .eq. 1) THEN
+             IF (wanted_z .gt. profile%z(1)) THEN
+                ! this 2 forces the code to enter the upwards block below
+                ! the level is set to 1 afterwards, so it doesn't hurt
+                SceneLevel = 2 
+             ELSE
+                ! this 0 forces the code to enter the downwards block below
+                ! the level is set to 1 afterwards, so it doesn't hurt
+                SceneLevel = 0
+             END IF
+             ! OK, correct SceneLevel found
+             exit downloop
+          END IF
+
           IF ( (wanted_z .ge. profile%z(SceneLevel  ) ) .and. &
                (wanted_z .le. profile%z(SceneLevel+1) )       ) THEN
              ! OK, correct SceneLevel found
@@ -642,62 +649,120 @@ contains
              SceneLevel = SceneLevel - 1
           END IF
 
-          IF (SceneLevel .lt. 1) THEN
-             extrapolation_copy_edgeval = .false.
-             extrapolation_z_sq = .false.
-             select case(profile%extrapolation_type_down)
-             case(extrap_type_none)
+          if (SceneLevel .lt. 1) exit downloop
+       END DO downloop
+       !  #]
+    end if
+
+    upwards: IF (SceneLevel .gt. profile%size-1) THEN
+       !  #[ we are extrapolating upwards
+       extrapolation_copy_edgeval = .false.
+       extrapolation_z_sq = .false.
+       select case(profile%extrapolation_type_up)
+       case(extrap_type_none)
+          if (profile%verbosity .ge. InterpolateVerbosityWarn) then
+             print *,"WARNING: requested z-value is outside defined scene"
+             print *,"and extrapolation is disabled for this profile ..."
+             print *,"profile: "//trim(profile%name)
+             print *,"returning with missing value"
+          end if
+          value = missing_indicator_real
+          return
+       case(extrap_type_linear)
+          SceneLevel = profile%size-1
+       case(extrap_type_log)
+          SceneLevel = profile%size-1
+       case(extrap_type_z_sq)
+          ! setting this is needed for the saving of the level
+          SceneLevel = profile%size-1
+          extrapolation_z_sq = .true.
+       case(extrap_type_edgeval)
+          ! setting this is needed for the saving of the level
+          SceneLevel = profile%size-1
+          extrapolation_copy_edgeval = .true.
+       case default
+          print *,"ERROR: unknown extrapolation type ..."
+          print *,"for profile: "//trim(profile%name)
+          value = missing_indicator_real
+          return
+       end select
+       
+       ! check if we are not outside the allowed range for extrapolation
+       if (.not. missing_real(profile%max_extrapolation_z)) then
+          if (wanted_z .gt. profile%max_extrapolation_z) then
+             if (profile%verbosity .ge. InterpolateVerbosityWarn) then
+                print *,"WARNING in interpolate()"
+                print *,"wanted_z = ",wanted_z,&
+                     " is above the allowed maximum"
+                print *,"height for extrapolating this profile"
+                print *,"max_extrapolation_z = ",&
+                     profile%max_extrapolation_z
+                print *,"for profile: "//trim(profile%name)
+                print *,"returning with missing value"
+             end if
+             value = missing_indicator_real
+             return
+          end if
+       end if
+       !  #]
+    ELSE
+       downwards: IF (SceneLevel .lt. 1) THEN
+          !  #[ we are extrapolating downwards
+          extrapolation_copy_edgeval = .false.
+          extrapolation_z_sq = .false.
+          select case(profile%extrapolation_type_down)
+          case(extrap_type_none)
+             if (profile%verbosity .ge. InterpolateVerbosityWarn) then
+                print *,"WARNING: requested z-value is outside defined scene"
+                print *,"and extrapolation is disabled for this profile ..."
+                print *,"for profile: "//trim(profile%name)
+                print *,"returning with missing value"
+             end if
+             value = missing_indicator_real
+             return
+          case(extrap_type_linear)
+             SceneLevel = 1
+          case(extrap_type_log)
+             SceneLevel = 1
+          case(extrap_type_z_sq)
+             ! setting this is needed for the saving of the level
+             SceneLevel = 1
+             extrapolation_z_sq = .true.
+          case(extrap_type_edgeval)
+             ! setting this is needed for the saving of the level
+             SceneLevel = 1
+             extrapolation_copy_edgeval = .true.
+          case default
+             print *,"ERROR: unknown extrapolation type ..."
+             print *,"for profile: "//trim(profile%name)
+             value = missing_indicator_real
+             return
+          end select
+          
+          ! check if we are not outside the allowed range for extrapolation
+          if (.not. missing_real(profile%min_extrapolation_z)) then
+             if (wanted_z .lt. profile%min_extrapolation_z) then
                 if (profile%verbosity .ge. InterpolateVerbosityWarn) then
-                   print *,"WARNING: requested z-value is outside defined scene"
-                   print *,"and extrapolation is disabled for this profile ..."
+                   print *,"WARNING in interpolate()"
+                   print *,"wanted_z = ",wanted_z,&
+                        " is below the allowed minimum"
+                   print *,"height for extrapolating this profile"
+                   print *,"min_extrapolation_z = ",&
+                        profile%min_extrapolation_z
                    print *,"for profile: "//trim(profile%name)
                    print *,"returning with missing value"
                 end if
                 value = missing_indicator_real
                 return
-             case(extrap_type_linear)
-                SceneLevel = 1
-             case(extrap_type_log)
-                SceneLevel = 1
-             case(extrap_type_z_sq)
-                ! setting this is needed for the saving of the level
-                SceneLevel = 1
-                extrapolation_z_sq = .true.
-             case(extrap_type_edgeval)
-                ! setting this is needed for the saving of the level
-                SceneLevel = 1
-                extrapolation_copy_edgeval = .true.
-             case default
-                print *,"ERROR: unknown extrapolation type ..."
-                print *,"for profile: "//trim(profile%name)
-                value = missing_indicator_real
-                return
-             end select
-
-             ! check if we are not outside the allowed range for extrapolation
-             if (.not. missing_real(profile%min_extrapolation_z)) then
-                if (wanted_z .lt. profile%min_extrapolation_z) then
-                   if (profile%verbosity .ge. InterpolateVerbosityWarn) then
-                      print *,"WARNING in interpolate()"
-                      print *,"wanted_z = ",wanted_z,&
-                           " is below the allowed minimum"
-                      print *,"height for extrapolating this profile"
-                      print *,"min_extrapolation_z = ",&
-                           profile%min_extrapolation_z
-                      print *,"for profile: "//trim(profile%name)
-                      print *,"returning with missing value"
-                   end if
-                   value = missing_indicator_real
-                   return
-                end if
              end if
-             
-             ! OK, the action to be performed is known now, so exit the loop
-             exit downloop
+          end if
+          !  #]
+       END IF downwards
+    END IF upwards
 
-          END IF
-       END DO downloop
-    end if
+    ! if we have just a single valid datapoint, interpolation
+    ! is not possible, and only 2 types of extrapolation are possible
+    if (profile%size .eq. 1) SceneLevel = 1
 
     ! ok, the requested level is found now
 
@@ -706,6 +771,7 @@ contains
     profile%last_used_z     = wanted_z
 
     if (extrapolation_copy_edgeval) then
+       !  #[
        ! this is the simplest extrapolation case,
        ! just copy the edge value of the profile
 
@@ -725,14 +791,22 @@ contains
           return
        end if
 
+       ! if we have just a single valid datapoint, just copy it
+       if (profile%size .eq. 1) then
+          value = profile%data(1)
+          return
+       end if
+
        ! this point should never be reached
        print *,"ERROR: programming error in interpolate() !!!!"
        print *,"ERROR: for profile: "//trim(profile%name)
        value = missing_indicator_real
        return
+       !  #]
     end if
 
     if (extrapolation_z_sq) then
+       !  #[
        ! the extra z-check is needed for a profile with just 2 defined points
        ! because then size-1 .eq. 1
        if ( (SceneLevel .eq. 1)         .and. &
@@ -766,10 +840,37 @@ contains
           value = profile%data(profile%size)/(1._r8_+factor*factor)
           return
        end if
+       
+       ! exception in case we have just a single valid datapoint
+       if (profile%size .eq. 1) then
+          ! if the edge value is missing, the extrapolated value should 
+          ! be missing too
+          IF ( missing_real(profile%data(1))) THEN
+             value = missing_indicator_real
+             return
+          END IF
+
+          ! sign doesn't matter, because factor is squared below,
+          ! so this works both upward and downward.
+          delta_z = profile%z(1) - wanted_z
+
+          factor = delta_z/profile%z_scale_up
+          value = profile%data(profile%size)/(1._r8_+factor*factor)
+          return
+       end if
 
        ! this point should never be reached
        print *,"programming error in interpolate() !!!!"
        print *,"for profile: "//trim(profile%name)
+       value = missing_indicator_real
+       return
+       !  #]
+    end if
+
+    ! after this point all extrapolations use 2 or more points
+    ! so if we have just one valid point, there is nothing more
+    ! to do than reporting missing ...
+    if (profile%size .eq. 1) then
        value = missing_indicator_real
        return
     end if
@@ -794,6 +895,7 @@ contains
 
     select case (profile%interpolation_type)
     case(interp_type_linear)
+       !  #[
        ! calculate the data delta
        delta_data = data_above - data_below ! data difference
 
@@ -810,7 +912,9 @@ contains
 
        ! do the actual interpolation
        value =  data_below + (wanted_z - z_below)*delta_data/delta_z
+       !  #]
     case(interp_type_log)
+       !  #[
        log_data_below = LOG10(data_below)
        log_data_above = LOG10(data_above)
 
@@ -831,17 +935,22 @@ contains
        
        ! and convert to the normal nonlog value
        value = 10._r8_**log_value
+       !  #]
     case(interp_type_spline)
+       !  #[
        dx=wanted_z-z_below
        value = data_below + dx*(          profile%b(SceneLevel) + &
                                  dx*(     profile%c(SceneLevel) + &
                                       dx* profile%d(SceneLevel)    ) )
+       !  #]
     case default
+       !  #[
        print *,"ERROR in interpolate()"
        print *,"unknown interpolation type: ",profile%interpolation_type
        print *,"for profile: "//trim(profile%name)
        value = missing_indicator_real
        return
+       !  #]
     end select
 
   end function interpolate
@@ -968,7 +1077,9 @@ contains
        return
     end if
 
-    min_alt = profile%z(1)
+    min_alt = missing_indicator_real
+    IF (associated(profile%z)) min_alt = profile%z(1)
+
     return
 
   end function get_min_alt_profile
@@ -987,7 +1098,9 @@ contains
        return
     end if
 
-    max_alt = profile%z(profile%size)
+    max_alt = missing_indicator_real
+    if (associated(profile%z)) max_alt = profile%z(profile%size)
+
     return
 
   end function get_max_alt_profile

@@ -1,25 +1,20 @@
 SUBROUTINE LANHSIB( &
  ! --- INPUT ------------------------------------------------------------------
- & KSTART,KPROF,&
- & PBT,PBDT,PXIDT,PESGP,&
- & PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0,PSDIV0,&
- & PNHXT0,PGMVNHXT9,& 
+ & KST,KPROF,PBT,PBDT,PESGP,&
+ & PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0,PSDIV0,PNHXT0,& 
+ ! --- INPUT-OUTPUT -----------------------------------------------------------
+ & PGMV,PB1, &
  ! --- OUTPUT -----------------------------------------------------------------
- & PUSI  ,PVSI  ,PTSI  ,PVWVSI, PSPDSI, PSPSI,&
- ! --- INPUT-TEST -------------------------------------------------------------
- & CDLOCK)  
+ & PB2)
 
 !**** *LANHSIB*   Semi-Lagrangian scheme.
-!                Computation of linear terms used in the semi-implicit scheme. 
-!                Non hydrostatic scheme.
+!        Storage and memory transfers for linear terms.
+!        NH-PDVD model with LGWADV=T.
 
 !     Purpose.
 !     --------
-!        Computation of linear terms used in the semi-implicit scheme
-!        for U,V (momentum) equation, T (temperature) equation,
-!        ps or ln(ps) (continuity) equation, P-hat (rescaled pressure
-!        departure) equation and d (rescaled "pseudo" vertical divergence)
-!        equation.
+!        Storage and memory transfers for linear terms.
+!        NH-PDVD model with LGWADV=T.
 
 !**   Interface.
 !     ----------
@@ -29,13 +24,12 @@ SUBROUTINE LANHSIB( &
 !        --------------------
 
 !        INPUT:
-!          KSTART   - first element of work.
+!          KST      - first element of work.
 !          KPROF    - depth of work.
 !          PBT      - PDTS2*BETADT (BETADT is in YOMDYN).
 !          PBDT     - PBT if semi-implicit scheme with unreduced
 !                        divergence, PBT*(c**2/GM**2) if semi-implicit
 !                        scheme with reduced divergence.
-!          PXIDT    - second order decentering factor
 !          PESGP    - first  order decentering factor
 !          PGAGT0L  - semi-implicit term at time t for U-wind equation.
 !          PGAGT0M  - semi-implicit term at time t for V-wind equation.
@@ -44,15 +38,13 @@ SUBROUTINE LANHSIB( &
 !          PLPD0    - semi-implicit term at time t for "d-hat" equation.
 !          PSDIV0   - semi-implicit term at time t for "ln(pi_s)" equation.
 !          PNHXT0   - "Xterm" on layers at t.
-!          PGMVNHXT9- "Xterm" on layers at t-dt (from GMV buffer).
-!          P[X]SI   - Part of the t semi-implicit term evaluated
-!                     at the final point 
+
+!        INPUT-OUTPUT:
+!          PGMV     - GMV variables.
+!          PB1      - SLBUF1 buffer for interpolations.
 
 !        OUTPUT:
-
-!        INPUT-TEST:
-!          CDLOCK   - contains the name of the current subroutine;
-!                     is used to check the number of dummy arguments.
+!          PB2      - SLBUF2 buffer.
 
 !        Implicit arguments :
 !        --------------------
@@ -75,25 +67,31 @@ SUBROUTINE LANHSIB( &
 
 !     Modifications.
 !     --------------
-!      Original : Feb 2005
-!      N. Wedi and K. Yessad (Nov 2007): ND4SYS to improve NH model stability
+!   Original : Feb 2005
+!   N. Wedi and K. Yessad (Nov 2007): ND4SYS to improve NH model stability
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1 ,ONLY : JPIM     ,JPRB
 USE YOMHOOK  ,ONLY : LHOOK    ,DR_HOOK
+USE YOMCT3   ,ONLY : NSTEP
 USE YOMDYNA  ,ONLY : NVDVAR   ,ND4SYS
-USE YOMDYN   ,ONLY : NCURRENT_ITER
-USE YOMDIM   ,ONLY : NFLEVG   ,NPROMA  ,NPROMNH
+USE YOMDYN   ,ONLY : XIDT     ,LSLINLC2 ,LSLINL   ,NCURRENT_ITER
+USE YOMDIM   ,ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFLSA
+USE YOMGMV   ,ONLY : NDIMGMV  ,YT9 
+USE YOMSC2   ,ONLY : NFLDSLB1 ,NFLDSLB2
+USE PTRSLB1  ,ONLY : MSLB1U9_SI,MSLB1V9_SI,MSLB1T9_SI,MSLB1VD9_SI,MSLB1PD9_SI,&
+ & MSLB1C9_SI
+USE PTRSLB2  ,ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI,MSLB2VDSI,MSLB2SPSI
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBDT(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXIDT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0M(NPROMA,NFLEVG) 
@@ -102,23 +100,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDS0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLPD0(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV0(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVNHXT9(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSI(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSI(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSI(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDSI(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVWVSI(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSI(NPROMA) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2)
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
+REAL(KIND=JPRB)    :: ZBT,ZBDT(NPROMA) 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -126,85 +116,128 @@ IF (LHOOK) CALL DR_HOOK('LANHSIB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+!     1. SEMI-IMPLICIT LINEAR MODEL CORRECTED WITH TIME STEP AND
+!       CENTERING FACTORS
+!     ----------------------------------------------------------
 
-IF(CDLOCK /= 'LANHSIB') CALL ABOR1('LANHSIB: BAD NUMBER OF ARGUMENTS!')
-
-!     ------------------------------------------------------------------
-
-!     SEMI-IMPLICIT LINEAR MODEL CORRECTED WITH TIME STEP AND
-!     DECENTERING FACTORS
-!     ------------------------------------------------------------------
+IF (XIDT > 0.0_JPRB)THEN
+  ZBT=(1.0_JPRB+XIDT)*PBT
+  ZBDT(KST:KPROF)=(1.0_JPRB+XIDT)*PBDT(KST:KPROF)
+ELSE
+  ZBT=PBT
+  ZBDT(KST:KPROF)=PBDT(KST:KPROF)
+ENDIF
 
 ! * multiplication by time step
 DO JLEV = 1,NFLEVG
-  DO JROF = KSTART,KPROF
-    PUSI(JROF,JLEV)=PBT*PGAGT0L(JROF,JLEV)
-    PVSI(JROF,JLEV)=PBT*PGAGT0M(JROF,JLEV)
-    PTSI(JROF,JLEV)=PBDT(JROF)*PTOD0(JROF,JLEV)
-    PSPDSI(JROF,JLEV)=PBDT(JROF)*PSPDS0(JROF,JLEV)
-    PVWVSI(JROF,JLEV)=PBT*PLPD0(JROF,JLEV)
+  DO JROF = KST,KPROF
+    PB2(JROF,MSLB2USI-1+JLEV)=ZBT*PGAGT0L(JROF,JLEV)
+    PB2(JROF,MSLB2VSI-1+JLEV)=ZBT*PGAGT0M(JROF,JLEV)
+    PB2(JROF,MSLB2TSI-1+JLEV)=ZBDT(JROF)*PTOD0(JROF,JLEV)
+    PB2(JROF,MSLB2PDSI-1+JLEV)=ZBDT(JROF)*PSPDS0(JROF,JLEV)
+    PB2(JROF,MSLB2VDSI-1+JLEV)=ZBT*PLPD0(JROF,JLEV)
   ENDDO
 ENDDO
-DO JROF = KSTART,KPROF
-  PSPSI(JROF)=PBDT(JROF)*PSDIV0(JROF)
+DO JROF = KST,KPROF
+  PB2(JROF,MSLB2SPSI)=ZBDT(JROF)*PSDIV0(JROF)
 ENDDO
 
-! decentering factor
-IF(PXIDT > 0.0_JPRB)THEN
-  DO JROF = KSTART,KPROF
-    PSPSI(JROF)=(1.0_JPRB+PXIDT)*PSPSI(JROF)
+! * first-order decentering factor
+IF(PESGP > 1.0_JPRB)THEN
+  DO JROF = KST,KPROF
+    PB2(JROF,MSLB2SPSI)=PESGP*PB2(JROF,MSLB2SPSI)
   ENDDO
-ELSE
-  DO JROF = KSTART,KPROF
-    PSPSI(JROF)=PESGP*PSPSI(JROF)
+  DO JLEV=1,NFLEVG
+    DO JROF = KST,KPROF
+      PB2(JROF,MSLB2USI-1+JLEV)=PESGP*PB2(JROF,MSLB2USI-1+JLEV)
+      PB2(JROF,MSLB2VSI-1+JLEV)=PESGP*PB2(JROF,MSLB2VSI-1+JLEV)
+      PB2(JROF,MSLB2TSI-1+JLEV)=PESGP*PB2(JROF,MSLB2TSI-1+JLEV)
+      PB2(JROF,MSLB2PDSI-1+JLEV)=PESGP*PB2(JROF,MSLB2PDSI-1+JLEV)
+      PB2(JROF,MSLB2VDSI-1+JLEV)=PESGP*PB2(JROF,MSLB2VDSI-1+JLEV)
+    ENDDO
   ENDDO
 ENDIF
 
-! * decentering correction
-IF(PXIDT > 0.0_JPRB)THEN
-
-  DO JLEV=1,NFLEVG
-    DO JROF = KSTART,KPROF
-      PUSI(JROF,JLEV)=(1.0_JPRB+PXIDT)*PUSI(JROF,JLEV)
-      PVSI(JROF,JLEV)=(1.0_JPRB+PXIDT)*PVSI(JROF,JLEV)
-      PTSI(JROF,JLEV)=(1.0_JPRB+PXIDT)*PTSI(JROF,JLEV)
-      PSPDSI(JROF,JLEV)=(1.0_JPRB+PXIDT)*PSPDSI(JROF,JLEV)
-      PVWVSI(JROF,JLEV)=(1.0_JPRB+PXIDT)*PVWVSI(JROF,JLEV)
-    ENDDO
-  ENDDO
-
-ELSE
-
-  DO JLEV=1,NFLEVG
-    DO JROF = KSTART,KPROF
-      PUSI(JROF,JLEV)=PESGP*PUSI(JROF,JLEV)
-      PVSI(JROF,JLEV)=PESGP*PVSI(JROF,JLEV)
-      PTSI(JROF,JLEV)=PESGP*PTSI(JROF,JLEV)
-      PSPDSI(JROF,JLEV)=PESGP*PSPDSI(JROF,JLEV)
-      PVWVSI(JROF,JLEV)=PESGP*PVWVSI(JROF,JLEV)
-    ENDDO
-  ENDDO
-
-ENDIF
-
-! * add x-term to the equation for 
+! * add NHX-term to the equation for 
+!   (K.Y.: I have serious doubts about the multiplication of NHX by PESGP).
 IF( NVDVAR == 4 )THEN
-
   IF (ND4SYS==1 .OR. (ND4SYS==2 .AND. NCURRENT_ITER==0)) THEN
     DO JLEV=1,NFLEVG
-      DO JROF = KSTART,KPROF
-        PVWVSI(JROF,JLEV)=PVWVSI(JROF,JLEV)+PESGP*PNHXT0(JROF,JLEV)
+      DO JROF = KST,KPROF
+        PB2(JROF,MSLB2VDSI-1+JLEV)=PB2(JROF,MSLB2VDSI-1+JLEV) &
+         & +PESGP*PNHXT0(JROF,JLEV)
       ENDDO
     ENDDO
   ELSEIF (ND4SYS==2 .AND. NCURRENT_ITER>0) THEN
     DO JLEV=1,NFLEVG
-      DO JROF = KSTART,KPROF
-        PVWVSI(JROF,JLEV)=PVWVSI(JROF,JLEV)+PESGP*PGMVNHXT9(JROF,JLEV)
+      DO JROF = KST,KPROF
+        PB2(JROF,MSLB2VDSI-1+JLEV)=PB2(JROF,MSLB2VDSI-1+JLEV) &
+         & +PESGP*PGMV(JROF,JLEV,YT9%MNHX)
       ENDDO
     ENDDO
   ENDIF
+ENDIF
 
+!     ------------------------------------------------------------------
+
+!     2. FILL PB1 WHEN REQUIRED 
+!     -------------------------
+
+! If NSTEP <= 0, values at t-dt are equal to values a 't', what is added in PB1
+! is simply 0 in this case.
+IF (NSTEP > 0 .AND. NCURRENT_ITER==0) THEN
+  ! * Put 0.5 Dt betadt (Lin(t)-Lin(t-dt)) if XIDT=0 in PB1
+  !   Put 0.5 Dt (1+XIDT) betadt (Lin(t)-Lin(t-dt)) in PB1 if XIDT>0
+  IF (LSLINLC2) THEN
+    DO JLEV = 1,NFLEVG
+      DO JROF = KST,KPROF
+        PB1(JROF,MSLB1C9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1C9_SI+JLEV-NFLSA) &
+         & +ZBDT(JROF)*PSDIV0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL_SI)
+      ENDDO
+    ENDDO
+  ENDIF
+  IF (LSLINL) THEN
+    DO JLEV = 1,NFLEVG
+      DO JROF = KST,KPROF
+        PB1(JROF,MSLB1U9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1U9_SI+JLEV-NFLSA) &
+         & + ZBT*PGAGT0L(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MUNL_SI)
+        PB1(JROF,MSLB1V9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1V9_SI+JLEV-NFLSA) &
+         & + ZBT*PGAGT0M(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MVNL_SI)
+        PB1(JROF,MSLB1T9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1T9_SI+JLEV-NFLSA) &
+         & + ZBDT(JROF)*PTOD0(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MTNL_SI)
+        PB1(JROF,MSLB1PD9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1PD9_SI+JLEV-NFLSA) &
+         & + ZBDT(JROF)*PSPDS0(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MSPDNL_SI)
+        PB1(JROF,MSLB1VD9_SI+JLEV-NFLSA)=PB1(JROF,MSLB1VD9_SI+JLEV-NFLSA) &
+         & + ZBT*PLPD0(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MSVDNL_SI)
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!     3. SAVE 't' VALUES WHEN REQUIRED 
+!     --------------------------------
+
+! * Save 't' values of linear terms (with 'beta Dt' but without uncentering
+!   factor) when required:
+IF (LSLINLC2 .AND. NCURRENT_ITER==0) THEN
+  DO JLEV = 1,NFLEVG
+    DO JROF = KST,KPROF
+      PGMV(JROF,JLEV,YT9%MSPNL_SI)=ZBDT(JROF)*PSDIV0(JROF)
+    ENDDO
+  ENDDO
+ENDIF
+IF (LSLINL .AND. NCURRENT_ITER==0) THEN
+  DO JLEV = 1,NFLEVG
+    DO JROF = KST,KPROF
+      PGMV(JROF,JLEV,YT9%MUNL_SI)=ZBT*PGAGT0L(JROF,JLEV)
+      PGMV(JROF,JLEV,YT9%MVNL_SI)=ZBT*PGAGT0M(JROF,JLEV)
+      PGMV(JROF,JLEV,YT9%MTNL_SI)=ZBDT(JROF)*PTOD0(JROF,JLEV)
+      PGMV(JROF,JLEV,YT9%MSPDNL_SI)=ZBDT(JROF)*PSPDS0(JROF,JLEV)
+      PGMV(JROF,JLEV,YT9%MSVDNL_SI)=ZBT*PLPD0(JROF,JLEV)
+    ENDDO
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------

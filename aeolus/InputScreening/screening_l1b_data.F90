@@ -46,11 +46,15 @@ module screening_l1b_data
   !                             the error_flag in a proper way as well.
   !                             Added checking of the error_flag in many places
   !                             Added a number of folding marks
+  ! 07-Aug-2007 D. Tan          Fix SPR#20 (extra underscores)
+  ! 04-Sep-2007 P. Poli         change L1B_DataType to L1B_BRC_DataType
+  ! 16-Jan-2008 J. de Kloe      phase out integer kind i_
+  ! 
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L1B_DataStructure, only: L1B_DataType !, L1B_SPH_type
+  USE L1B_DataStructure, only: L1B_BRC_DataType !, L1B_SPH_type
   USE L2B_PCD_ADS, only: L1B_Input_Screening_type, &
                          L1B_File_OK, L1B_Laser_Freq_Unlocked, &
                          L1B_Ref_Pulses_Unlocked,L1B_Sat_Not_on_Target, &
@@ -97,7 +101,7 @@ module screening_l1b_data
                               maxlen_IntAl,&
                               IntAuc
   USE AeolusConstants, only: N_range_gates
-  USE Numerics, only: i_, r8_, missing_real8
+  USE Numerics, only: r8_, missing_real8
   USE ErrorHandler, only: no_error, error_programming
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
 
@@ -116,8 +120,8 @@ module screening_l1b_data
   ! (i.e. changing one of the input parameters of the function) is bad 
   ! coding practice and should be avoided.
   type CheckResultType
-     logical     :: CheckOK
-     integer(i_) :: error_flag
+     logical :: CheckOK
+     integer :: error_flag
   end type CheckResultType
 
   ! make all module contents private, unless explicitely stated otherwise
@@ -148,13 +152,13 @@ contains
     TYPE(L1B_Input_Screening_type),  intent(inout) :: L1B_Screening
     TYPE(L1B_Screening_Params_type), intent(in)    :: L1B_Screening_Params
     character(31),                   intent(in)    :: screening_type
-    integer(i_),                     intent(out)   :: error_flag
+    integer,                         intent(out)   :: error_flag
 
     ! local variables
     integer(IntAl)          :: val_IntAl, val_IntAl_thr
     real(FAdoxy)            :: val_FAdoxy, val_FAdoxy_thr
     real(FAdoxy)            :: val_FAdoxy_min, val_FAdoxy_max
-    integer(i_)             :: r,nmeas,m
+    integer                 :: r,nmeas,m
     character(len=70)       :: string_param
     character(len=50)       :: meas_string,bin_string
     logical                 :: val_logical
@@ -542,9 +546,9 @@ contains
 !       val_FAdoxy     = L1B_PCD_ADS%Observation_PCD%Obs_Alt_Bin_PCD(r)%&
 !                        scattering_ratio
 !       val_FAdoxy_min = L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%&
-!                        L1B_ScatteringRatio_Min
+!                        L1B_Scattering_Ratio_Min
 !       val_FAdoxy_max = L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%&
-!                        L1B_ScatteringRatio_Max
+!                        L1B_Scattering_Ratio_Max
 !
 !       string_param  = "scattering_ratio, Obs bin "//trim(bin_string)
 !       ThresholdCheckOK=ThresholdCheck_FAdoxy(val_FAdoxy,string_param,&
@@ -846,9 +850,9 @@ contains
           val_FAdoxy     = L1B_PCD_ADS%Measurement_PCD(m)%&
                            Meas_Alt_Bin_PCD(r)%scattering_ratio
           val_FAdoxy_min = L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%&
-                           L1B_ScatteringRatio_Min
+                           L1B_Scattering_Ratio_Min
           val_FAdoxy_max = L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%&
-                           L1B_ScatteringRatio_Max
+                           L1B_Scattering_Ratio_Max
 
 ! REMARK: we should only set the rho_ok flag here when we actually use the 
 !         scattering_ratio from the L1B Mie processing !!!
@@ -1172,11 +1176,11 @@ contains
     !  #[
     ! this routine screens L1B input values and writes
     ! the results to the L2B_PCD_ADS%L1B_Screening_Params data structure
-    TYPE(L1B_DataType),              intent(inout) :: L1B
+    TYPE(L1B_BRC_DataType),          intent(inout) :: L1B
     TYPE(WorkingDataType),           intent(inout) :: WorkingData
     TYPE(L1B_Input_Screening_type),  intent(inout) :: L1B_Screening
     TYPE(L1B_Screening_Params_type), intent(in)    :: L1B_Screening_Params
-    integer(i_),                     intent(out)   :: error_flag
+    integer,                         intent(out)   :: error_flag
     
     ! local variable
     character(31)   :: screening_type

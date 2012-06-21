@@ -10,6 +10,7 @@ use globvar
 use obsdata
 use statsoft
 use bufrcodes
+use general
 use msgpass
 
 implicit none
@@ -22,18 +23,28 @@ real xsize,ysize             ! actual size of each plot
 real xnext,ynext             ! actual size of next plot
 character ctypar*100         ! plot comment string with type and area name
 character cpif*100           ! plot comment string with param,instrum & flagsel name
-character ctyp*50,carea*50,cpar*50,cins*50,cinsx*50,cflagsel*50,clayer*30
+character clqi*100           ! plot comment string with quality indicators for SATOB
+character clrange*100        ! plot comment string with obs range limiters
+character ctyp*50,carea*80,cpar*50,cins*128,cinsx*50,cflagsel*50,clayer*30
+character clstream*50
+character (len=9), allocatable :: cbinlower(:) ! pressure or bin name string
+character (len=9), allocatable :: cbinupper(:) ! pressure or bin name string
                            ! work strings:type,area,param,inst,flagsel names
 logical lpublish             ! to activate EPS publishing options
                              ! i.e. no frames, no title, one plot per A4 page
 integer js,jk,ityp,ipar,iins,ipoptot,is2,ji,iprinst
+integer ibufrtyp,ibufrpar,jj,isb,istream
 logical lloverlay_save, llfirstplot
-logical llairs,lliasi, llplotbias
+logical llairs, lliasi, llplotbias, llqi1found, llpreslayer, llbufr
+real zbin
+
 
 if (myproc > 1) return
 if (insdef==0) return
 print*, '-----------------------------------------------------------------'
-print*, '--------- PLOT OF SOFT STATS ------------------------------------'
+print*, '--------- Produce plot of soft stats ----------------------------'
+
+llbufr=(cobsformat=='BUFR')
 
       ! Select type of layout
       ! & Preset plot size for each plot type.
@@ -116,7 +127,7 @@ loopstat : do js=1,insdef
     is2=js
   endif
   if ( .not.lplotglobal .and. sta(js)%areatag == 'GLOBE' ) then
-    print*, 'plotsoft: Not Plotting GLOBE stats no.',js
+    !!print*, 'plotsoft: Not Plotting GLOBE stats no.',js
     cycle
   endif
   if ( (ipoptot==0).and. .not.(lplotempty) ) then
@@ -148,11 +159,24 @@ loopstat : do js=1,insdef
   cinsx=''
   ! Allow printing text for up to iprinst instruments
   iprinst=2
+  iprinst=99
   do ji=1,min(iprinst,sta(js)%nbins)
     iins=sta(js)%instrum(ji)
-    do jk=1,size(iinstcode)
-      if (iinstcode(jk)==iins) cinsx=cinstname(jk)
-    enddo
+    if ( any(ityp==(/35,36,37/)) ) then
+      if (iins==999) then
+        cinsx=''
+      else
+        if (iins<1000) then
+          write(cinsx,'(i3)') iins
+        else
+          write(cinsx,'(i5)') iins
+        endif
+      endif
+    else
+      do jk=1,size(iinstcode)
+        if (iinstcode(jk)==iins) cinsx=cinstname(jk)
+      enddo
+    endif
     if (ji==1) then
       cins=trim(cinsx)
     elseif (ji==2 .and. sta(js)%nbins==2) then
@@ -169,14 +193,91 @@ loopstat : do js=1,insdef
     carea=sta(js)%areatag
   endif
   if ((sta(js)%vmin/=-abs(rindef)).or.(sta(js)%vmax/=abs(rindef))) then
-    if (ipar==12062 .or. ipar==12063 .or. ityp==250) then
-      write(clayer,'('' channel range='',i6,''/'',i6)' ) &
-       nint(sta(js)%vmin),nint(sta(js)%vmax)
+    if (.not.llbufr.and.sta(js)%par(1)==119 .or. &
+         llbufr.and.(sta(js)%par(1)==12062.or.sta(js)%par(1)==12063) &
+         .or. ityp==250) then    ! Tb rms
+      if (nint(sta(js)%vmin)==nint(sta(js)%vmax)) then
+        if (nint(sta(js)%vmax)<100) then
+          write(clayer,'(''   Channel='',i2)' ) nint(sta(js)%vmin)
+        else
+          write(clayer,'(''   Channel='',i6)' ) nint(sta(js)%vmin)
+        endif
+      else
+        if (nint(sta(js)%vmax)<100) then
+          write(clayer,'(''   Channel range='',i2,''/'',i2)' ) &
+           nint(sta(js)%vmin),nint(sta(js)%vmax)
+        else
+          write(clayer,'(''   Channel range='',i6,''/'',i6)' ) &
+           nint(sta(js)%vmin),nint(sta(js)%vmax)
+        endif
+      endif
     else
-      write(clayer,'('' layer='',i6,''/'',i6)' ) &
-       nint(sta(js)%vmin),nint(sta(js)%vmax)
+
+      if (lwrbufrtypes.and..not.llbufr) then
+        ibufrtyp=iodb2bufrtyp(ityp)
+        ibufrpar=sta(js)%bufrpar(1)
+      else
+        ibufrtyp=ityp
+        ibufrpar=ipar
+      endif
+
+      llpreslayer=.false.
+      if (ibufrtyp==206) then
+        ! If required for ozone we write layer number, not pressure value
+        if (allocated(cbinlower)) deallocate(cbinlower)
+        allocate(cbinlower(isatpnbids))
+        cbinlower(:)=' '
+        if (allocated(cbinupper)) deallocate(cbinupper)
+        allocate(cbinupper(isatpnbids))
+        cbinupper(:)=' '
+        do jj=1,isatpnbids
+          if (isatpinstrid(jj)==iins) then
+            if (isatpparam(jj)==ibufrpar .or. isatpparam(jj)==99999) then
+              llpreslayer=.true.
+              isb=isatpbin(jj)
+              if (isb < 1 .or. isb > isatpnbids) call abor1('plotsoft: Illegal preslayer bin')
+              zbin=satplower(jj)
+              if (abs(zbin-nint(zbin))<0.01) then
+                write(cbinlower(isb),'(I6)') nint(zbin)
+              else
+                write(cbinlower(isb),'(F8.1)') zbin
+              endif
+              zbin=satpupper(jj)
+              if (abs(zbin-nint(zbin))<0.01) then
+                write(cbinupper(isb),'(I6)') nint(zbin)
+              else
+                write(cbinupper(isb),'(F8.1)') zbin
+              endif
+            endif
+          endif
+        enddo
+      endif
+  
+      if (nint(sta(js)%vmin)==nint(sta(js)%vmax)) then
+        if (nint(sta(js)%vmin)<100) then
+          write(clayer,'(''   Layer='',i2)' ) nint(sta(js)%vmin)
+        else
+          write(clayer,'(''   Layer='',i6)' ) nint(sta(js)%vmin)
+        endif
+      else
+        if (nint(sta(js)%vmax)<100) then
+          write(clayer,'(''   Layers='',i2,''-'',i2)' ) &
+           nint(sta(js)%vmin),nint(sta(js)%vmax)
+        else
+          write(clayer,'(''   Layers='',i6,''-'',i6)' ) &
+           nint(sta(js)%vmin),nint(sta(js)%vmax)
+        endif
+      endif
     endif
     carea=trim(carea)//clayer
+
+    if (llpreslayer) then
+      carea=trim(carea)//'  (' // trim(cbinlower(nint(sta(js)%vmin))) &
+        & //' - ' // trim(cbinupper(nint(sta(js)%vmax))) // ' Pa )' 
+    endif
+    if (allocated(cbinlower)) deallocate(cbinlower)
+    if (allocated(cbinupper)) deallocate(cbinupper)
+
   endif
      
   ! WARNING : these tests must be kept consistent with updsoft
@@ -203,10 +304,14 @@ loopstat : do js=1,insdef
       cflagsel='not rejected'
     case(11,31)
       cflagsel='active and passive'
+    case(12,32)
+      cflagsel='good data'
+    case(13,33)
+      cflagsel='fg rejected but not bl'
     case default
       cflagsel='(unknown flag filter)'
   end select
-  if (sta(js)%flagsel >= 21 .and. sta(js)%flagsel <= 31) then
+  if (sta(js)%flagsel >= 21 .and. sta(js)%flagsel <= 33) then
     cflagsel=trim(cflagsel)//' +/-1h30'
   endif
 
@@ -216,14 +321,66 @@ loopstat : do js=1,insdef
     ctypar=sta(js)%comment
   endif
 
+  if (sta(js)%nbstreams>0) then
+    do jj=1,sta(js)%nbstreams
+      istream=sta(js)%streams(jj)
+      if (allocated(idatastreamcode)) then
+        do jk=1,size(idatastreamcode)
+          if (idatastreamcode(jk)==istream) &
+           & ctypar=trim(cdatastreamname(jk))// ' ' // trim(ctypar)
+        enddo
+      else
+        write(clstream,'(A,I1)') 'Stream',istream
+        ctypar=trim(clstream)//' ' //ctypar
+      endif
+    enddo
+  endif
   if (sta(js)%ispeed) then
     ctypar=trim(ctypar)//'speed  '//trim(carea)
+    cpif=trim(cflagsel)//' wind data '//trim(cins)
+  elseif (sta(js)%idirec) then
+    ctypar=trim(ctypar)//'direction  '//trim(carea)
+    cpif=trim(cflagsel)//' wind data '//trim(cins)
   elseif (sta(js)%isvect) then
     ctypar=trim(ctypar)//'vector  '//trim(carea)
+    cpif=trim(cflagsel)//' wind data '//trim(cins)
   else
     ctypar=trim(ctypar)//'  '//trim(carea)
+    cpif=trim(cflagsel)//' '//trim(cpar)//' '//trim(cins)
   endif
-  cpif=trim(cflagsel)//' '//trim(cpar)//' '//trim(cins)
+
+  if (sta(js)%obsrange) then
+    if (abs(sta(js)%lowerrange*10.-nint(sta(js)%lowerrange*10.))<0.001) then
+      write(clrange,'( ''    Stats for obs values in range: ['',g8.1,'' ;'',g8.1,''['' )' ) &
+       sta(js)%lowerrange,  sta(js)%upperrange
+    else
+      write(clrange,'( ''    Stats for obs values in range: ['',g12.5,'' ;'',g12.5,''['' )' ) &
+       sta(js)%lowerrange,  sta(js)%upperrange
+    endif
+    cpif=trim(cpif)//trim(clrange)
+  endif
+
+  if (sta(js)%qi1limits(1)/=0. .or. sta(js)%qi1limits(2)/=100.) then
+    write(clqi,'( ''  QI with fg: ['',f5.1,'' ;'',f5.1,'']'' )' ) &
+       sta(js)%qi1limits(1),  sta(js)%qi1limits(2) 
+    cpif=trim(cpif)//trim(clqi)
+    llqi1found=.true.
+  else
+    llqi1found=.false.
+  endif
+
+  if (sta(js)%qi3limits(1)/=0. .or. sta(js)%qi3limits(2)/=100.) then
+    write(clqi,'( ''  QI without fg: ['',f5.1,'' ;'',f5.1,'']'' )' ) &
+       sta(js)%qi3limits(1),  sta(js)%qi3limits(2) 
+    if (llqi1found) cpif=trim(cpif)//'   and '
+    cpif=trim(cpif)//trim(clqi)
+  endif
+
+  if (sta(js)%pclear(1)/=0. .or. sta(js)%pclear(2)/=100.) then
+    write(clqi,'( ''   Percentage of clear pixels: ['',f5.1,'' ;'',f5.1,'']'' )' ) &
+       sta(js)%pclear(1),  sta(js)%pclear(2) 
+    cpif=trim(cpif)//trim(clqi)
+  endif
 
   ! Then, branch to the appropriate specific plot routine.
   ! The layout is done manually because MAGICS just doesn't cut it.
@@ -264,39 +421,35 @@ loopstat : do js=1,insdef
   lloverlay_save=loverlay
   loverlay=loverlay .and. is2 > 0
 
-  llairs=.false.
-  lliasi=.false.
-  if  (iins==78411) then
-    llairs=.true.
-  elseif  (iins==416) then
-    lliasi=.true.
-  endif 
-  llplotbias= (lplotbias .and. .not.(llairs.or.lliasi)) .or. (lplotairsbias .and. (llairs.or.lliasi))
+  llairs=(iins==78411)
+  lliasi=(iins==416)
+  llplotbias= (lplotbias .and. .not.(llairs.or.lliasi)) .or. &
+            & (lplotairsbias .and. llairs) .or. (lplotiasibias .and. lliasi)
   select case (sta(js)%kind)
     case(1)
-      !!print*, 'plotsoft: generate rms plot for soft stat no.',js
+      if (iverb>2) print*, 'plotsoft: generate rms plot for soft stat no.',js
       call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
       call pnew('PAGE')
     case(2)
-      !!print*, 'plotsoft: generate histogram plot for soft stat no.',js
-      call plothis(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,lplothistbias)
+      if (iverb>2) print*, 'plotsoft: generate histogram plot for soft stat no.',js
+      call plothis(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,lplothistbias,loghistogram)
       call pnew('PAGE')
     case(3)
-      !!print*, 'plotsoft: generate usage chart plot for soft stat no.',js
+      if (iverb>2) print*, 'plotsoft: generate usage chart plot for soft stat no.',js
       call plotusage(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
       call pnew('PAGE')
     case(4)
       ! Nothing to plot for obs listing
     case(5)
-      !!print*, 'plotsoft: generate timeprofile plot for soft stat no.',js
+      if (iverb>2) print*, 'plotsoft: generate timeprofile plot for soft stat no.',js
       call plotime(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
       call pnew('PAGE')
     case(6)
-      !!print*, 'plotsoft: generate autocov plot for soft stat no.',js
+      if (iverb>2) print*, 'plotsoft: generate autocov plot for soft stat no.',js
       call plotcov(js,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
       call pnew('PAGE')
     case(7)
-      !!print*, 'plotsoft: pagebreak'
+      if (iverb>2) print*, 'plotsoft: pagebreak'
       xsize=0.
       ysize=0.
       if (clayout=='A3') then

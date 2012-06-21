@@ -25,6 +25,8 @@ PROGRAM sat_overview_hist_plot
 !            20030804   G. v/d Grijn: Adapted to cope with 20 plots on one page
 !            20040729   Antje Dethof: Added new mode o3knmi
 !            20060926   Rossana Dragani: Added new mode o3msg
+!            20071114   Niels Bormann: Added PACRARS, DBAMV
+!            20080225   Mohamed DAHOUI : implementation of a dynamical scaling (activated by LAutoScale in panel_plot routine)
 !
 !===============================================================================
 !
@@ -34,7 +36,7 @@ PROGRAM sat_overview_hist_plot
 ! Module used:    
 !-------------------------------------------------------------------------------
 
-USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+USE  mod_sat_common
 
 ! Local parameters, scalars, arrays:
 !-------------------------------------------------------------------------------
@@ -53,7 +55,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     maxsurf=4           ,&! maximal number of surface types for one single measurement
     nsurf=1             ,&! only 1 surface per channel allowed here
     maxarea=20          ,&! maximal number of bands/areas for history file output
-    maxflag=20          ,&! maximal number of flag types for history file output
+!    maxflag=20          ,&! maximal number of flag types for history file output
     max_alldata_flag=10 ,&! maximal number of flag types for history file output
     maxfields=10        ,&! 
     maxncf=10           ,&! maximum number of netcdf files allowed in one call
@@ -132,8 +134,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   LOGICAL, ALLOCATABLE :: &
     mask(:)
 !AIRS temporary fix for wavelength 
-  INTEGER  :: airs_channels(maxchan)            ! channel numbers - out of 2,378  
-  REAL  :: airs_wavelengths(maxchan)            !    "    wavelengths (microns) 
+  INTEGER  :: hsris_channels(maxchan)            ! channel numbers - out of 2,378  
+  REAL  :: hsris_wavelengths(maxchan)            !    "    wavelengths (microns) 
   REAL  :: wave_sel                             ! chosen wavelength (microns) 
 
 ! 4. Variables for plotting
@@ -227,9 +229,12 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   READ(*,plot,END=13)
 13 CONTINUE
 !  WRITE(*,plot)
-  if ( TRIM(mode) == 'airs' ) then 
-    call set_airs_channels( airs_channels, airs_wavelengths, maxchan, 122 )
-  end if
+
+if ( TRIM(mode) == 'airs' ) then
+    call set_hsris_channels( 7, hsris_channels, hsris_wavelengths, airs_chan_num, 122 )
+else if ( TRIM(mode) == 'iasi' ) then 
+    call set_hsris_channels( 16, hsris_channels, hsris_wavelengths, iasi_chan_num, 122 )
+end if
 
 !-------------------------------------------------------------------------------
 ! Section 1.2: Set up the date information
@@ -498,8 +503,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
      ist=INDEX(TRIM(ctitle),'from')
      IF(TRIM(mode)=='geos') &
          ctitle1=(TRIM(ctitle(:ist+4)))//' Geostationary Satellites'
-     IF((TRIM(mode)=='noaa') .OR. (TRIM(mode)=='dmsp') .OR. (TRIM(mode)=='ears')&
-        .OR. TRIM(mode)=='amsre' .OR. TRIM(mode)=='tmi'.OR. TRIM(mode)=='ssmis' )&
+     IF((TRIM(mode)=='noaa') .OR. (TRIM(mode)=='dmsp') .OR. (TRIM(mode)=='ears').OR. (TRIM(mode)=='pacrars')&
+        .OR. TRIM(mode)=='amsre' .OR. TRIM(mode)=='tmi' .OR. TRIM(mode)=='ssmis')&
          ctitle1=(TRIM(ctitle(:ist+4)))//' Polar-orbiting Satellites'
   ENDIF
 
@@ -534,7 +539,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
         IF (plot_flag == 1) cdata='All data'
         IF (plot_flag == 2) THEN 
-          IF(TRIM(mode) == 'airs') THEN
+          IF(TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') THEN
             cdata='Clear data'
           ELSE 
             cdata='Active data'
@@ -571,7 +576,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !-------------------------------------------------------------------------------
      isel=isel_chan(ichan)
 ! print *, isel, ichan, isel_chan(ichan)
-     if (TRIM(mode) == 'airs') then  !for AIRS use array index to get scaling (set out of 324, not 2377)
+     if (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') then  !for AIRS use array index to get scaling (set out of 324, not 2377)
        chan_index = ind_chan(ichan) 
      else 
        chan_index = isel 
@@ -602,9 +607,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
      chold=" "
      chold2=" "
      SELECT CASE (TRIM(mode))
-     CASE('airs')
-       forall (jj=1:maxchan,  airs_channels(jj) == isel ) 
-         wave_sel = airs_wavelengths(jj)
+     CASE('airs','iasi')
+       forall (jj=1:maxchan,  hsris_channels(jj) == isel ) 
+         wave_sel = hsris_wavelengths(jj)
        end forall
        write(chold,'(F7.3)') wave_sel
        chold2 = "\\HG0.7\\ \\CLGREY\\" 
@@ -696,7 +701,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
          PRINT*,'sat_overview_hist_plot: Need to code title details for satid ',satid
       ENDIF
 
-     CASE('noaa','ears')
+     CASE('noaa','ears','pacrars')
        IF      (satid == 222) THEN
           chold='AQUA-'
        ELSE IF (satid == 209) THEN
@@ -718,9 +723,29 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        IF (sensor == 002) WRITE(chan_title,'(a,a,i2)') TRIM(chold),'S',isel  !SSU
        IF (sensor == 003) WRITE(chan_title,'(a,a,i2)') TRIM(chold),'AA',isel !AMSU-A
        IF (sensor == 004) WRITE(chan_title,'(a,a,i2)') TRIM(chold),'AB',isel !AMSU-B
+       
+     CASE('tmi')
+       IF      (satid == 282) THEN
+          chold='TRMM-'
+       ELSE
+           PRINT*,'sat_overview_hist_plot: Need to code title details for satid ',satid
+       ENDIF
 
-     CASE('dmsp')
-       IF      (satid == 248) THEN
+       IF (sensor == 009) WRITE(chan_title,'(a,a,i2)') TRIM(chold),'TMI',isel
+
+     CASE('amsre')
+       IF      (satid == 784) THEN
+          chold='AQ-'
+       ELSE
+           PRINT*,'sat_overview_hist_plot: Need to code title details for satid ',satid
+       ENDIF
+
+       IF (sensor == 017) WRITE(chan_title,'(a,a,i2)') TRIM(chold),'AMSRE',isel
+
+     CASE('dmsp','ssmis')
+       IF      (satid == 249) THEN
+          chold='F16-'
+       ELSE IF (satid == 248) THEN
           chold='F15-'
        ELSE IF (satid == 247) THEN
           chold='F14-'
@@ -730,7 +755,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
            PRINT*,'sat_overview_hist_plot: Need to code title details for satid ',satid
        ENDIF
 
-       IF (sensor == 006) WRITE(chan_title,'(a,a,i2)') TRIM(chold),'SS',isel  !SSMI
+       IF (sensor == 006 .or. sensor == 010) WRITE(chan_title,'(a,a,i2)') TRIM(chold),'SS',isel  !SSMI
 
 
 !---------------------------------------------------
@@ -743,7 +768,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !        WRITE(chan_title,'(a,i2,a)') 'Level = ',isel,', '//TRIM(ctop)//' hPa'
         WRITE(chan_title,'(a)') TRIM(ctop)
         ctitle2=TRIM(cdata)
-     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
+     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
         WRITE(chan_title,'(a)') TRIM(chpres)
         ctitle2=TRIM(cdata)
 !----------------------------------------------------
@@ -825,7 +850,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
                        cstart,cend,times,cdata                   ,&
                        ctitle1,ctitle2,ctitle3,chan_title        ,&
                        y_tit,red_chan,noverview,firstnumpanel)
-       
+
        noverview=noverview+1  !move on to next plot
   
      ENDDO   ! for cycling through area
@@ -1902,7 +1927,7 @@ SUBROUTINE mag_hist_plot(MODE,ndates,nlines,npanels,array,clegend  ,&
 
 IMPLICIT NONE
 
-  REAL, INTENT(IN) :: &
+  REAL, INTENT(INOUT) :: &
     array(ndates,nlines,npanels) ,&!
     cint(npanels),cmin(npanels),cmax(npanels) 
 
@@ -2127,7 +2152,7 @@ PRINT*,'noverview=',noverview
       CALL PSETC('TEXT_LINE_4',&
          'Departures: blue = uncorrected, red = bias corrected @TEXT_CHARACTER_2@1 SD (dots)')
      IF (type_plot == 2) THEN 
-       IF(TRIM(mode) == 'airs') THEN
+       IF(TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') THEN
          CALL PSETC('TEXT_LINE_4','Numbers:  pink = displayed, blue = total, red = clear, green = used')
        ELSE 
          CALL PSETC('TEXT_LINE_4','Numbers:  pink = displayed, blue = total, red = active, green = used')
@@ -2179,9 +2204,9 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   IMPLICIT NONE
 
   INTEGER, INTENT(IN) :: ndates,ncurves
-  REAL,    INTENT(IN) :: z(ndates,ncurves)
-  REAL,    INTENT(IN) :: xpos,ypos,ymin,ymax
-  REAL,    INTENT(IN) :: tick
+  REAL,    INTENT(INOUT) :: z(ndates,ncurves)
+  REAL,    INTENT(IN) :: xpos,ypos
+  REAL,    INTENT(INOUT) :: tick, ymin,ymax
 
   CHARACTER(LEN=*),INTENT(IN):: MODE,clegend(ncurves)
   CHARACTER(LEN=*),INTENT(IN):: ccolor(ncurves),cstyle(ncurves)
@@ -2193,6 +2218,8 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   CHARACTER(LEN=19)    :: czz2(2)
   INTEGER              :: i,space
   LOGICAL              :: mask(ndates,ncurves)
+  LOGICAL              :: LAutoScale
+  REAL                 :: SCF
 
   REAL :: zz1(2)
 
@@ -2203,7 +2230,9 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
 PRINT*,'In subroutine panel_plot'
 
    mask=.true.
+   LAutoScale=.true.
    WHERE (z == default) mask=.false.
+   WHERE (abs(z) .gt. 1.E+6) mask=.false. ! Deal with unset parameters
    zmin=MINVAL(z,MASK=mask)
    zmax=MAXVAL(z,MASK=mask)
    PRINT *,'panel_plot : time range : ',cstart,cend
@@ -2214,6 +2243,91 @@ PRINT*,'In subroutine panel_plot'
    PRINT *,cstyle(1:ncurves)
    PRINT*, 'xpos=',xpos
    PRINT*, 'ypos=',ypos
+
+   IF (ABS(zmin)>1E12 .OR. ABS(zmax)>1E12) THEN ! GvdG This is a temporary setting to avoid failure when using zmin/zmax to determine scaling
+      zmin=0
+      zmax=0
+   ENDIF
+
+!---------------------------
+!  Autoscaling
+!---------------------------
+   IF ( LAutoScale ) THEN
+      IF ( ABS(ZMAX) .GT. 3.E+38 .AND. ABS(ZMIN) .GT. 3.E+38 ) THEN
+          PRINT *, "No statistics found"
+      ELSEIF ( ABS(ZMAX) .LT. 1000 ) THEN
+
+!         Factor for the definition of upper and lower limits
+!         ---------------------------------------------------
+
+          IF ( ABS(ZMAX) .LT. 1. ) THEN
+             SCF=1.5
+          ELSE
+             SCF=1.2
+          ENDIF
+
+          IF ( ZMAX .LT. 0. ) THEN
+             YMAX=0.
+          ELSEIF ( ZMAX .LT. 0.5 ) THEN
+             YMAX=0.5
+          ELSEIF ( ZMAX .GE. 0.5 .AND. ZMAX .LE. 1. ) THEN
+             YMAX=1.
+          ELSE
+             YMAX=NINT(SCF*ZMAX)+1
+          ENDIF
+          IF ( ZMIN .LT. 0. ) THEN
+             IF ( ZMIN .GT. -0.5 ) THEN
+                 YMIN=-0.5
+             ELSEIF ( ZMIN .GE. -1. .AND. ZMIN .LE. -0.5 ) THEN
+                 YMIN=-1.
+             ELSE
+                 YMIN=NINT(SCF*ZMIN)
+             ENDIF
+          ELSEIF ( ZMIN .GE. 0. ) THEN
+             YMIN=NINT(ZMIN/SCF)
+          ENDIF
+
+!         Definition of Y-Axis resolution
+!         -------------------------------
+
+          TICK=(YMAX-YMIN)/5
+          IF ( TICK .GT. 0.1 .AND. TICK .LE. 0.2 ) THEN
+               TICK=0.2
+          ELSEIF ( TICK .GT. 0.2 .AND. TICK .LT. 1. ) THEN
+               TICK=0.5
+          ELSEIF ( TICK .GE. 1. .AND. TICK .LT. 2. ) THEN
+             TICK=1
+          ELSEIF ( TICK .GE. 2. .AND. TICK .LT. 4. ) THEN
+             TICK=2
+          ELSEIF ( TICK .GE. 4. .AND. TICK .LT. 10. ) THEN
+             TICK=5
+          ELSEIF ( TICK .GE. 10. .AND. TICK .LT. 20. ) THEN
+             TICK=10
+          ELSEIF ( TICK .GE. 20.) THEN
+             TICK=20
+          ENDIF
+
+!     Appropriate scaling for observations counts (generally high values)
+
+      ELSE
+          SCF=1.05
+          YMAX=10**(INT(LOG10(SCF*ZMAX)))
+          YMAX=(1+INT(ABS(ZMAX)/YMAX))*YMAX
+
+          IF ( YMAX/ZMAX .GT. 4. ) THEN
+                YMAX=YMAX/4
+          ELSEIF ( YMAX/ZMAX .GT. 2. ) THEN
+                YMAX=YMAX/2
+          ENDIF
+
+          YMIN=0.
+
+          TICK=YMAX/5
+      ENDIF
+   ENDIF
+
+!  End Autoscaling
+!-------------------------------
 
  
 ! x-axis details
@@ -2249,8 +2363,8 @@ PRINT*,'In subroutine panel_plot'
   CALL PSETC('AXIS_ORIENTATION','VERTICAL')
   CALL PSETC('AXIS_POSITION','LEFT')
   CALL PSETC('AXIS_TYPE','REGULAR')
-  CALL PSETR('AXIS_MIN_VALUE',ymin)
-  CALL PSETR('AXIS_MAX_VALUE',ymax)
+  CALL PSETR('AXIS_MIN_VALUE',ymin) ! was ymin GvdG
+  CALL PSETR('AXIS_MAX_VALUE',ymax) ! was ymax GvdG
   CALL PSETC('AXIS_TICK','ON')
   CALL PSETR('AXIS_TICK_INTERVAL',tick)
   CALL PSETC('AXIS_TICK_LABEL_TYPE','NUMBER')
@@ -2275,8 +2389,8 @@ PRINT*,'In subroutine panel_plot'
 
   CALL PSETI('AXIS_TICK_LABEL_FREQUENCY',1)
   CALL PSETC('AXIS_TICK_LABEL_QUALITY','MEDIUM')
-  CALL PSETC('AXIS_MINOR_TICK','OFF')
-  CALL PSETI('AXIS_MINOR_TICK_COUNT',1)
+  CALL PSETC('AXIS_MINOR_TICK','ON') ! was off GvdG
+  CALL PSETI('AXIS_MINOR_TICK_COUNT',3) ! was 1 GvdG
 
   CALL PSETC('AXIS_GRID','ON')                    ! Gridding Lines
   CALL PSETC('AXIS_GRID_COLOUR','GREY')
@@ -2341,18 +2455,20 @@ PRINT*,'In subroutine panel_plot'
 
     CALL PSETC('GRAPH_SYMBOL','OFF')
     CALL PSETC('GRAPH_CURVE_METHOD','STRAIGHT')
-    CALL PSETR('GRAPH_Y_SUPPRESS_BELOW',ymin)
-    CALL PSETR('GRAPH_Y_SUPPRESS_ABOVE',ymax)
+    CALL PSETR('GRAPH_Y_SUPPRESS_BELOW',zmin) ! was ymin GvdG
+    CALL PSETR('GRAPH_Y_SUPPRESS_ABOVE',zmax) ! was ymax GvdG
 
 
     IF (      (TRIM(MODE) == 'geos')  & 
          .OR. (TRIM(MODE) == 'noaa')  &
 	 .OR. (TRIM(MODE) == 'ears')  &
-         .OR. (TRIM(MODE) == 'dmsp')  & 
-         .OR. (TRIM(MODE) == 'ssmis') & 
-         .OR. (TRIM(MODE) == 'amsre') & 
-         .OR. (TRIM(MODE) == 'tmi')   & 
-         .OR. (TRIM(MODE) == 'airs')    )   THEN
+         .OR. (TRIM(MODE) == 'pacrars') &
+         .OR. (TRIM(MODE) == 'dmsp')  &
+	 .OR. (TRIM(MODE) == 'ssmis') &
+	 .OR. (TRIM(MODE) == 'amsre') &
+         .OR. (TRIM(MODE) == 'tmi')   &
+         .OR. (TRIM(MODE) == 'airs')  &
+         .OR. (TRIM(MODE) == 'iasi') )   THEN
       CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')  ! set missing data to white 
                                                       !   space in radiance departures
                                                       !    geos only
@@ -2379,65 +2495,5 @@ PRINT*,'In subroutine panel_plot'
 
   RETURN
   END SUBROUTINE panel_plot
-
-  SUBROUTINE   set_airs_channels( airs_channels, airs_wavelengths,  airs_chan_num, chan_io_unit )
-!-------------------------------------------------------------------------------
-!
-! Description:
-!   Read in the numbers of the AIRS channels in the 324 subset stored in ODB and
-!   at the same time store the wavelength for each. (AIRS has 2,378 channels in total)
-!   Output as two arrays 
-!   Required by odb_datin_airs to assign data to correct slots. 
-!                                       
-! Author : Jonathan Smith 
-!
-! History:
-! Version    Date       Name
-! ---------- ---------- ----
-! initial    20030403   sts / Jonathan Smith 
-!===============================================================================
-
-! Declarations:
-IMPLICIT NONE
-!===============================================================================
-  INTEGER, INTENT(INOUT)  :: airs_channels(:)           ! channel numbers - out of 2,378  
-  REAL,    INTENT(INOUT)  :: airs_wavelengths(:)        !    "    wavelengths (microns) 
-  INTEGER, INTENT(IN)   :: airs_chan_num,   &   ! number of AIRS channels to be read in 
-                           chan_io_unit  
-
-! internal variables 
-  REAL :: x2
-  INTEGER               :: chanall, chan_count,  x1,           &        ! loop counter
-                           number324,       &   ! leading index out of 324 (not required)
-                           io_err
-  CHARACTER (LEN=40), PARAMETER  :: channel_file = 'airs_ch'
-
-! Begin Subroutine set_airs_channels 
-!-------------------------------------------------------------------------------
-    PRINT *, 'Opening AIRS channel data file : unit=', chan_io_unit, '##', channel_file, '##' 
-    OPEN( chan_io_unit, file=channel_file, form='formatted', status='old', action='read', iostat=io_err )
-    print *, io_err
-    do chan_count=1,airs_chan_num
-      ! print*, chan_count 
-      READ( chan_io_unit, FMT='(2I8,F12.4)' ) number324, x1, x2 
-      ! print *, number324,  x1, x2
-      airs_channels(chan_count) = x1 
-      airs_wavelengths(chan_count) = x2   
-    end do 
-    CLOSE( chan_io_unit )
-    IF (io_err /= 0) THEN 
-      FORALL (chanall=1:airs_chan_num)
-        airs_channels(chanall) = -9999
-        airs_wavelengths(chanall) = -9999.
-      END FORALL 
-      PRINT *, 'I/O error for AIRS channel data in', channel_file, ' and unit ', chan_io_unit 
-    ELSE 
-      PRINT *, 'AIRS channel data read in and closed unit ', chan_io_unit     
-    END IF
-  RETURN
-!-------------------------------------------------------------------------------
-END SUBROUTINE set_airs_channels
-
-
 
 END PROGRAM sat_overview_hist_plot

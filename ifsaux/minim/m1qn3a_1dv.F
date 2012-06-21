@@ -49,7 +49,7 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
       integer n,impres,io,mode,niter,nsim,m,jmin,jmax,ifail        
       real    x(n),f,g(n),dxmin,df1,epsg,d(n),gg(n),
      /     diag(n),aux(n),
-     /     alpha(m),ybar(n,1),sbar(n,1)        
+     /     alpha(m),ybar(n,n),sbar(n,n)
       external prosca,ctonb_1dv,ctcab_1dv
 c
 c         variables locales

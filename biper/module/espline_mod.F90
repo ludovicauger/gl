@@ -7,7 +7,8 @@ SUBROUTINE ESPLINE(KDLUN,KDLON,KDGUN,KDGL,KDLUX,KDGUX,KSTART,&
 !   --------
 !     Make spline extension.
 
-!    *CALL* *ESPLINE*(...)
+!    *CALL* *ESPLINE(KDLUN,KDLON,KDGUN,KDGL,KDLUX,KDGUX,KSTART,KDLSM,
+!    S  KDGSA,KDGEN,KNUBI,PWORK,PALFA,LDBIX,LDBIY,KDAD)
 
 !      externals :
 !      ----------
@@ -40,24 +41,20 @@ SUBROUTINE ESPLINE(KDLUN,KDLON,KDGUN,KDGL,KDLUX,KDGUX,KSTART,&
 !     LDBIX : .TRUE. biperiodicisation in x  ( and vice versa )
 !     LDBIY : .TRUE. biperiodicisation in y  ( and vice versa )
 !     KDAD  : 1 for test of biperiodic.
-
 !      references :
 !      ----------
 
 !      author :
 !      ------
-!       Michal Batka and Radmila Bubnova ( B & B )
-
-!      modifications :
-!      -------------
+!          Michal Batka and Radmila Bubnova ( B & B )
+!      modification :
+!      Checked 95-06-04 :  F90-LD
 !      J.Vivoda 03-2002 2D model fix
 !      A. Stanesic  : 28-03-08: KDADD - test of externalized biper.
-!      -------------------------------------------------------------
+!      -----------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-!      -------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -77,23 +74,24 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALFA
 LOGICAL           ,INTENT(IN)    :: LDBIX 
 LOGICAL           ,INTENT(IN)    :: LDBIY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDAD 
-
-!      -------------------------------------------------------------
-
 LOGICAL :: LLBIX
 LOGICAL :: LLBIY
+
+!      arrays :
+!     --------
 INTEGER(KIND=JPIM) :: IENDX, IENDY, JFL, JLAT, JLON, IA
+
 REAL(KIND=JPRB) :: ZA, ZB, ZC, ZD, ZEPSA, ZEPSB, ZJ, ZK, ZKP1,&
  & ZLAM, ZLAMB, ZM1, ZM2, ZMM, ZNY  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!      -------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ESPLINE',0,ZHOOK_HANDLE)
-!      -------------------------------------------------------------
+!     local arrays :
+!     ------------
 
 !*         1. Spline   Extension.
 !             -------------------
 
+IF (LHOOK) CALL DR_HOOK('ESPLINE',0,ZHOOK_HANDLE)
 LLBIX=LDBIX
 LLBIY=LDBIY
 
@@ -142,7 +140,9 @@ DO JFL = 1, KNUBI
     ZC  = 0.5_JPRB * ZM1
     ZD  = (ZM2 - ZM1)/(6._JPRB*ZK)
 
+
     DO JLON=KDLUX+1,KDLON+KDAD
+
       ZJ  = REAL(JLON - KDLUX,JPRB)
       PWORK(JLON,JFL,JLAT) = ZA + ZJ * (ZB + ZJ * (ZC + ZD * ZJ))
     ENDDO 
@@ -152,6 +152,7 @@ DO JFL = 1, KNUBI
   ZKP1 = ZK + 1
   ZLAM = ZK/ZKP1
   ZNY  = PALFA/ZKP1
+
 
   DO JLON=KDLUN,IENDY+KDAD
 
@@ -176,14 +177,15 @@ DO JFL = 1, KNUBI
     ZD  = (ZM2 - ZM1)/(6._JPRB*ZK)
 
     DO JLAT=KDGUX+1,KDGL+KDAD
+
       ZJ = REAL(JLAT - KDGUX,JPRB)
+
       PWORK(JLON,JFL,JLAT) = ZA +ZJ*(ZB +ZJ*(ZC + ZJ * ZD))
     ENDDO 
   ENDDO 
 
 ENDDO
 
-!      -------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPLINE',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPLINE
 END MODULE ESPLINE_MOD

@@ -1,6 +1,6 @@
 !****************************************************************
 SUBROUTINE limb_plane(plat,plon,pazim1,kobtype,kprof,plat_2d,plon_2d,kerror)
-!
+
 ! Routine to calculate a series of points to define the viewing
 ! plane for a limb instrument, given the latitude and longitude
 ! of the sub-tangent point, the angle pazim1 between the plane and
@@ -13,10 +13,10 @@ SUBROUTINE limb_plane(plat,plon,pazim1,kobtype,kprof,plat_2d,plon_2d,kerror)
 ! and
 !  cos(pazim1) = DOT_PRODUCT(normalised vector orthogonal to longitude plane,
 !                            normalised vector orthogonal to viewing plane)
-!
+
 ! Conventions: pazim1 clockwise (ie eastward is positive)
 !              theta  positive is northward if pazim1 is between -90 and 90 deg
-!
+
 ! Niels Bormann, 11 March 2004
 !-------------------------------------------------------------
 
@@ -29,8 +29,8 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB), INTENT(IN)     :: plat      ! Lat of sub-tangent pt [deg]
 REAL(KIND=JPRB), INTENT(IN)     :: plon      ! Lon of sub-tangent pt [deg]
-REAL(KIND=JPRB), INTENT(IN)     :: pazim1    ! Angle [deg to north] of                                                   ! viewing plane, positive                                                  ! is eastward						  
-INTEGER(KIND=JPIM), INTENT(IN)  :: kobtype   ! Number of points						  
+REAL(KIND=JPRB), INTENT(IN)     :: pazim1    ! Angle [deg to north] of                                                   ! viewing plane, positive                                                  ! is eastward
+INTEGER(KIND=JPIM), INTENT(IN)  :: kobtype   ! Number of points 
 INTEGER(KIND=JPIM), INTENT(IN)  :: kprof     ! Number of points                                                              ! to calculat
 REAL(KIND=JPRB), INTENT(OUT)    :: plat_2d(kprof)   ! Lats of points [deg] 
 REAL(KIND=JPRB), INTENT(OUT)    :: plon_2d(kprof)   ! Lons of points [deg]

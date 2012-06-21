@@ -4,19 +4,20 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
+USE YOMCT0   , ONLY : LNHDYN   ,LSLAG    ,LTWOTL
+USE YOMDYNA  , ONLY : LNH_GEOGW
 USE YOMDYN   , ONLY : SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,&
  & TDT      ,BETADT   ,SITIME   ,VESL     ,XIDT     ,LSIDG
 USE YOMLAP   , ONLY : NSE0L    ,RLAPDI   ,RLAPIN   ,MYMS
 USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
 
 !**** *SUHEG*   - Initialize the solver of the Helmholz equation
 
 !     Purpose.    Initialize the solver of the Helmholz equation
 !     --------    in the semi-implicit, in case of stretching and
 !                 use of geographical divergence (LSIDG=.T.).
+!                 - Hydrostatic model
+!                 - Phi-gw NH model
 
 !**   Interface.
 !     ----------
@@ -27,7 +28,6 @@ USE YOMLUN   , ONLY : NULOUT
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMDYN
 
 !     Method.
 !     -------
@@ -35,8 +35,6 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     Externals.
 !     ----------
-!          Calls SUHER, SUHES, SUHEGB1.
-!          Called by SUDYN.
 
 !     Reference.
 !     ----------
@@ -48,20 +46,19 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     Modifications.
 !     --------------
-!       M. Tolstykh 31-08-94  Variable decentering option for semi-Lag. scheme
-!       K. YESSAD (MARCH 1995):
+!   M. Tolstykh 31-08-94  Variable decentering option for semi-Lag. scheme
+!   K. YESSAD (MARCH 1995):
 !          - Optimisation in case of variable decentering.
 !          - Remove of IMSL routines.
 !          - As precaution put 0 in Helmholtz operators before computations
 !            in order to replace uninitialised parts of them by zeros.
-!       L. Isaksen 05-05-96  NFLEV --> NFLEVG
-!       Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!       C. Temperton 97-02-24: modified first timestep when XIDT>0
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!       K. Yessad 15-May-2006: memory optimisations for stretched geometry
-
+!   L. Isaksen 05-05-96  NFLEV --> NFLEVG
+!   Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
+!   C. Temperton 97-02-24: modified first timestep when XIDT>0
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -72,6 +69,7 @@ REAL(KIND=JPRB) :: ZES(NFLEVG,0:NSMAX)
 REAL(KIND=JPRB) :: ZFS(NFLEVG,0:NSMAX)
 
 INTEGER(KIND=JPIM) :: ILUX, IS0, ISE, JL, JN, JSE, IM, JMLOC
+LOGICAL :: LLCOMPSIHEG
 
 REAL(KIND=JPRB) :: ZBETADT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -86,23 +84,34 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUHEG',0,ZHOOK_HANDLE)
 
 !      ----------------------------------------------------------------
-IF(SITIME /= TDT)THEN
 
+IF((.NOT.LNHDYN) .AND. (SITIME /= TDT))THEN
+  SITIME=TDT
+  LLCOMPSIHEG=.TRUE.
   WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
    & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
-   & ,' REDUCED DIVERGENCE (LSIDG=.T.).'  
-  SITIME=TDT
+   & ,' REDUCED DIVERGENCE (LSIDG=.T.): HYDROSTATIC MODEL'  
+ELSEIF (LNHDYN .AND. LNH_GEOGW) THEN
+  ! in this case SITIME has been already updated in the caller.
+  ! (cf. SUNHHEG).
+  LLCOMPSIHEG=.TRUE.
+  WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
+   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
+   & ,' REDUCED DIVERGENCE (LSIDG=.T.): Phi-gw NH MODEL'  
+ELSE
+  LLCOMPSIHEG=.FALSE.
+ENDIF
 
-!*       1.    INITIALIZE HELMHOLTZ EQUATION SOLVER IF CONSTANT DECENTERING.
-!              -------------------------------------------------------------
+IF(LLCOMPSIHEG)THEN
 
-  WRITE(NULOUT,*) '        CONSTANT DECENTERING.'
+!*       1.    INITIALIZE HELMHOLTZ EQUATION SOLVER.
+!              -------------------------------------
 
   ILUX=NSPEC
 
   IF (LSLAG) THEN
     IF (LTWOTL) THEN
-      ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)
+      ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)*BETADT
     ELSE
       ZBETADT=(1.0_JPRB+VESL)*BETADT
     ENDIF

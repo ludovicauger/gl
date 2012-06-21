@@ -5,11 +5,11 @@ SUBROUTINE SQRTQINAD(YDSPERR)
 !        Apply adjoint of inverse of SQRT(Q) matrix to model error
 !        control variable.
 !        This subroutine is going from physical space to control space.
-!
+
 !     Author.
 !     -------
 !        Y. Tremolet
-!
+
 !     Modifications.
 !     --------------
 !        Original 06-Oct-2003

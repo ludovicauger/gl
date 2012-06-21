@@ -29,7 +29,7 @@ SUBROUTINE EBALNONLIN (PVOR,PZZP)
 !        Original : 2002-01-17 Mike Fisher 
 !        2003-01-10 Mike Fisher : Corrected a bug in the calculation of v.grad(v)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        02-Dec-2005	Ghislain Faure : adaptation for Aladin
+!        02-Dec-2005   Ghislain Faure : adaptation for Aladin
 
 !------------------------------------------------------------------
 

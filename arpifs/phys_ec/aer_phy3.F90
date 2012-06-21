@@ -1,40 +1,40 @@
 SUBROUTINE AER_PHY3 &
  &( KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV , KSTART, KSTEP, &
- &  KTRAC  , KAERO  , KFLDX2 , &
- &  PEXTR2 , &
+ &  KTRAC  , KAERO  , KFLDX  , KFLDX2 , KLEVX, &
+ &  PEXTRA , PEXTR2 , &
  &  PRS1   , PRSF1  , PAEROP , PCAERO , PDZ  , PCEN  , &
  &  PFPLCL , PFPLCN , PFPLSL , PFPLSN , &
  &  PAP    , PIP    , PLP    , PLU    , PQP  , PTP   , PTENC  , PCFLX , &
- &  PAERDDP, PAERSDM, PAERSRC, &
+ &  PAERDDP, PAERSDM, PAERSRC, PTAUAER, &
  &  PAERODDF,PTSPHY )      
 
 !**** *AER_PHY3* - ROUTINE DEALING WITH THE FINAL AEROSOL COMPUTATIONS:
 !                  SCAVENGING, MASS DIAGNOSTICS, AEROSOL-PERTURBED RADIANCES
 
 !      JJ.MORCRETTE , ECMWF
-!
-!
+
+
 !**   INTERFACE.
 !     ----------
 !          *AER_PHY3* IS CALLED FROM *CALLPAR*.
-!
+
 ! INPUTS:
 ! -------
 
 ! OUTPUTS:
 ! --------
-!
+
 !     EXTERNALS.
 !     ----------
 !          *AER_CGROWTH*, *AER_SCAVIN*, *AER_SCAVBC*, *AER_BDGTMSS*, *AER_SIXS*
-!
+
 !     MODIFICATIONS.
 !     -------------
 !          Original: JJ.Morcrette, 20060220  
-!
+
 !     SWITCHES.
 !     --------
-!
+
 !     MODEL PARAMETERS
 !     ----------------
 
@@ -43,9 +43,9 @@ SUBROUTINE AER_PHY3 &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERSRC, ONLY : LEPAERO  ,NTYPAER
-USE YOEAERATM, ONLY : LAERSCAV ,LAER6SDIA,LAERHYGRO, &
- & LAERNGAT, LAERCLIMG, LAERCLIMZ
+USE YOEAERSRC, ONLY : LEPAERO  ,NMAXTAER , NTAER     ,NTYPAER
+USE YOEAERATM, ONLY : LAERSCAV,LAER6SDIA,LAERHYGRO, &
+ & LAERNGAT, LAERCLIMG, LAERCLIMZ, NXT3DAER
 USE YOM_YGFL , ONLY : NAERO, NACTAERO
 USE YOEDBUG  , ONLY : KSTPDBG, NSTPDBG
 USE YOMCST   , ONLY : RD, RG
@@ -59,9 +59,9 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KTDIA, KLEV
 INTEGER(KIND=JPIM),INTENT(IN) :: KSTART, KSTEP
 INTEGER(KIND=JPIM),INTENT(IN) :: KTRAC
 INTEGER(KIND=JPIM),INTENT(IN) :: KAERO(NAERO)
-INTEGER(KIND=JPIM),INTENT(IN) :: KFLDX2
+INTEGER(KIND=JPIM),INTENT(IN) :: KFLDX, KFLDX2, KLEVX
 
-REAL(KIND=JPRB),INTENT(INOUT) :: PEXTR2(KLON,KFLDX2)
+REAL(KIND=JPRB),INTENT(INOUT) :: PEXTRA(KLON,KLEVX,KFLDX),PEXTR2(KLON,KFLDX2)
 
 REAL(KIND=JPRB),INTENT(IN)    :: PRSF1(KLON,KLEV), PRS1(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PAP(KLON,KLEV)  , PIP(KLON,KLEV)  , PLP(KLON,KLEV)    , PLU(KLON,KLEV)
@@ -73,17 +73,17 @@ REAL(KIND=JPRB),INTENT(IN)    :: PAERDDP(KLON,NACTAERO), PAERSDM(KLON,NACTAERO),
 REAL(KIND=JPRB),INTENT(IN)    :: PTSPHY
 
 REAL(KIND=JPRB),INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC)
-!REAL(KIND=JPRB),INTENT(OUT)   :: PAERODDF(KLON,NACTAERO,6)
 REAL(KIND=JPRB),INTENT(OUT)   :: PAERODDF(KLON,NACTAERO,7)
-
+REAL(KIND=JPRB),INTENT(OUT)   :: PTAUAER(KLON,KLEV,6)
 
 !*   0.5    LOCAL VARIABLES
 !           ---------------
 
 
-INTEGER(KIND=JPIM) :: JAER, JK, JL
-INTEGER(KIND=JPIM) :: IFLAG, IWHAT, IWAVL
-INTEGER(KIND=JPIM) :: ISBC1, ISBC2, ISOM1, ISOM2, ISCAV, IEXTR2
+INTEGER(KIND=JPIM) :: JAER, JK, JL, JTAER, JWAVL
+INTEGER(KIND=JPIM) :: IAER, ICAER, IENAER, IEX3D, IFLAG, ISTAER, ITAER, IWHAT, INWAVL, ITWAVL(17)
+INTEGER(KIND=JPIM) :: INBSS, INBDU, INBOM, INBBC, INBSU, INBST
+INTEGER(KIND=JPIM) :: ISBC1, ISBC2, ISOM1, ISOM2, ISCAV, IEXTR2, ISHIFT1
 LOGICAL :: LLPRINT
 
 REAL(KIND=JPRB) :: ZAEROK(KLON,KLEV,NACTAERO), ZTAEROK(KLON,KLEV,NACTAERO)
@@ -100,14 +100,16 @@ REAL(KIND=JPRB) :: ZITBCPHO(KLON,KLEV),ZITOMPHO(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQSAT(KLON,KLEV), ZRHCL(KLON,KLEV), ZRHO(KLON,KLEV)
 REAL(KIND=JPRB) :: ZTAER(KLON,KLEV), ZTAERI(KLON,KLEV)
 REAL(KIND=JPRB) :: ZTAERO(KLON,KLEV,NACTAERO), ZTENV(KLON)
+REAL(KIND=JPRB) :: ZTYPDDP(KLON)   , ZTYPSDM(KLON)    , ZTYPSCC(KLON)    , ZTYPSCL(KLON)
+REAL(KIND=JPRB) :: ZTYPNGT(KLON)   , ZTYPMSS(KLON)    , ZTYPSRC(KLON)    , ZTYPTAU(KLON)
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZAERMSS(:,:,:),ZAERMSST(:,:), &
-  & ZAERTAU(:,:,:),ZAERTAUT(:,:),ZAERTAUI(:), &
+REAL(KIND=JPRB), ALLOCATABLE :: ZAERMSS(:,:,:),ZAERMSST(:,:), ZAERTAUO(:,:) ,&
+  & ZAERTAU(:,:,:),ZAERTAUT(:,:,:),ZAERTAUI(:,:), ZAERTAUB(:,:,:),ZAERTAUA(:,:),ZAERTAUF(:,:),&
   & ZAERSCC(:,:)  ,ZAERSCL(:,:) ,ZAERNGT(:,:)
 
 REAL(KIND=JPRB) :: ZCLWAT, ZEPSCOV, ZEPSWAT
+LOGICAL :: LLANSTORE
 
-#include "abor1.intfb.h"
 #include "aer_unit_conv.intfb.h"
 #include "satur.intfb.h"
 #include "aer_cgrowth.intfb.h"
@@ -142,20 +144,24 @@ ZEPSWAT=1.E-18_JPRB
 ALLOCATE( ZAERMSS(KLON,KLEV,NACTAERO) )
 ALLOCATE( ZAERMSST(KLON,NACTAERO) )
 ALLOCATE( ZAERTAU(KLON,KLEV,NACTAERO) )
-ALLOCATE( ZAERTAUT(KLON,NACTAERO) )
-ALLOCATE( ZAERTAUI(KLON) )
+ALLOCATE( ZAERTAUT(KLON,NACTAERO,17)  )
+ALLOCATE( ZAERTAUI(KLON,17) )
+ALLOCATE( ZAERTAUB(KLON,NACTAERO,17)  )
+ALLOCATE( ZAERTAUA(KLON,17) )
+ALLOCATE( ZAERTAUF(KLON,17) )
+ALLOCATE( ZAERTAUO(KLON,KLEV) )
 ALLOCATE( ZAERSCC(KLON,NACTAERO) )
 ALLOCATE( ZAERSCL(KLON,NACTAERO) )
 ALLOCATE( ZAERNGT(KLON,NACTAERO) )
 
-ZAERMSS(:,:,:)=0._JPRB
-ZAERMSST(:,:) =0._JPRB
-ZAERTAU(:,:,:)=0._JPRB
-ZAERTAUT(:,:) =0.-JPRB
-ZAERTAUI(:)   =0._JPRB
-ZAERSCC(:,:)  =0._JPRB
-ZAERSCL(:,:)  =0._JPRB
-ZAERNGT(:,:)  =0._JPRB
+ZAERMSS(:,:,:) =0._JPRB
+ZAERMSST(:,:)  =0._JPRB
+ZAERTAU(:,:,:) =0._JPRB
+ZAERTAUT(:,:,:)=0.-JPRB
+ZAERTAUI(:,:)  =0._JPRB
+ZAERSCC(:,:)   =0._JPRB
+ZAERSCL(:,:)   =0._JPRB
+ZAERNGT(:,:)   =0._JPRB
 
 DO JAER=1,NACTAERO
   DO JK=1,KLEV
@@ -271,7 +277,7 @@ IF (LAERSCAV) THEN
 !        ZAER(JL,JK)=ZAEROK(JL,JK,JAER)
 !        ZTAERI(JL,JK)=ZTAEROK(JL,JK,JAER)
         ZTAER(JL,JK) =0._JPRB
-!
+
         ZCLWAT = MAX(0._JPRB, PLP(JL,JK)+PIP(JL,JK))
         IF (ZCLWAT > ZEPSWAT .AND. PAP(JL,JK) > ZEPSCOV) THEN
           ZAP(JL,JK)    =PAP(JL,JK)
@@ -403,15 +409,13 @@ ENDIF
 
 IF (LAERNGAT) THEN
   DO JAER=1,NACTAERO
-!    IF (LDSLPHY) THEN
-!    ELSE
+
       DO JK=1,KLEV
         DO JL=KIDIA,KFDIA
           ZAER(JL,JK)  =PAEROP(JL,JK,JAER)
           ZTAERI(JL,JK)=PTENC(JL,JK,KAERO(JAER))
         ENDDO
       ENDDO
-!    ENDIF
 
     CALL AER_NEGAT &
       & ( KIDIA   , KFDIA , KLON , KLEV, &
@@ -427,6 +431,7 @@ IF (LAERNGAT) THEN
     DO JL=KIDIA,KFDIA
       ZAERNGT(JL,JAER)=ZAERNEG(JL,KLEV)
     ENDDO
+
   ENDDO
 
   PTENC(KIDIA:KFDIA,1:KLEV,KAERO(1):KAERO(NACTAERO)) = ZTAERO(KIDIA:KFDIA,1:KLEV,1:NACTAERO)
@@ -437,29 +442,60 @@ ENDIF
 
 
 
-
 !*         2.      VERTICALLY INTEGRATED MASS AND TOTAL OPTICAL DEPTH
 !                  -------------------------------------------------- 
+
+ITWAVL(:)=0
 
 IF (LAERCLIMG .OR. LAERCLIMZ) THEN
 ! BEN
   IWHAT=2
-  IWAVL=8
+  INWAVL=1
+  ITWAVL(1)=8
 ELSEIF (LEPAERO) THEN
   IWHAT=0
-  IWAVL=8
+!  INWAVL=7
+!  ITWAVL(1)=8
+!  ITWAVL(2)=5
+!  ITWAVL(3)=10
+!  ITWAVL(4)=13
+!  ITWAVL(5)=14
+!  ITWAVL(6)=15
+!  ITWAVL(7)=16
+
+  INWAVL = 17
+  ITWAVL( 1)= 8
+  ITWAVL( 2)= 1
+  ITWAVL( 3)= 2
+  ITWAVL( 4)= 3
+  ITWAVL( 5)= 4
+  ITWAVL( 6)= 5
+  ITWAVL( 7)= 6
+  ITWAVL( 8)= 7
+  ITWAVL( 9)= 9
+  ITWAVL(10)=10
+  ITWAVL(11)=11
+  ITWAVL(12)=12
+  ITWAVL(13)=13
+  ITWAVL(14)=14
+  ITWAVL(15)=15
+  ITWAVL(16)=16
+  ITWAVL(17)=17
+
 ENDIF
-!
+
 !-- Caution: if LEPAERO=.T., PAEROP is in kg kg-1 and  ZCAERO is in kg cm-3 
-! optical thicknesses can be computed over the 14 following wavelengths:
+! optical thicknesses can be computed over the 17 following wavelengths:
+ 
+!-- version 17 channels
 ! (340)(380)400 440 469 500 532 550 645 670 800 858 865(1020)1240 1640 2130 
 !                   ---         ---     ---         ---      ---- ---- ---- MODIS
 !  ---  ---     xxx     ---             xxx         xxx xxxx                AERONET
 
 CALL AER_BDGTMSS &
-  & ( KIDIA, KFDIA , KLON  , KLEV, NACTAERO, IWHAT, IWAVL, KSTART, KSTEP, &
-  &   PRS1 , PAEROP, PCAERO, PDZ , ZRHCL, PCFLX, &
-  &   ZAERMSS, ZAERMSST, ZAERTAU , ZAERTAUT, ZAERTAUI &
+  & ( KIDIA, KFDIA , KLON  , KLEV, NACTAERO, IWHAT, INWAVL, ITWAVL, KSTART, KSTEP, &
+  &   PRS1 , PAEROP, PCAERO, PDZ , ZRHCL, &
+  &   ZAERMSS, ZAERMSST, ZAERTAU , ZAERTAUT, ZAERTAUI, ZAERTAUB, ZAERTAUA, ZAERTAUF, ZAERTAUO &
   & )
 
 ! WRITE(NULERR,FMT='(''aer_phy3 after aer_bdgtmss'')')
@@ -467,24 +503,281 @@ CALL AER_BDGTMSS &
 !*         3.      STORE VARIOUS AEROSOL DIAGNOSTICS AND SURFACE FIELDS
 !                  ---------------------------------------------------- 
 
-IF(KFLDX2 < NAERO) THEN
- WRITE(NULOUT,*) 'AER_PHY3: NOT ENOUGH EXTRA SURFACE FIELDS ALLOCATED - ABORTING!!!'
- CALL ABOR1('AER_PHY3: NOT ENOUGH EXTRA SURFACE FIELDS ALLOCATED')
+
+IEX3D = NXT3DAER+1
+DO JL=KIDIA,KFDIA
+  PEXTRA(JL,1,IEX3D)=PEXTRA(JL,1,IEX3D) + ZAERTAUI(JL,1) * TSTEP
+ENDDO
+
+! WRITE(NULERR,FMT='(''aer_phy3 after filling PEXTRA(1)=TauTot(0.55um)'')')
+
+
+PTAUAER(:,:,:)=0._JPRB
+
+INBSS=NTYPAER(1)
+INBDU=NTYPAER(1)+NTYPAER(2)
+INBOM=NTYPAER(1)+NTYPAER(2)+NTYPAER(3)
+INBBC=NTYPAER(1)+NTYPAER(2)+NTYPAER(3)+NTYPAER(4)
+INBSU=NTYPAER(1)+NTYPAER(2)+NTYPAER(3)+NTYPAER(4)+NTYPAER(5)
+INBST=NTYPAER(1)+NTYPAER(2)+NTYPAER(3)+NTYPAER(4)+NTYPAER(5)+NTYPAER(7)
+
+IF (NTYPAER(1) /= 0) THEN
+  DO IAER=1,INBSS 
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PTAUAER(JL,JK,1)=PTAUAER(JL,JK,1)+ZAERTAU(JL,JK,IAER)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
+IF (NTYPAER(2) /= 0) THEN
+  DO IAER=INBSS+1,INBDU 
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PTAUAER(JL,JK,2)=PTAUAER(JL,JK,2)+ZAERTAU(JL,JK,IAER)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
+IF (NTYPAER(3) /= 0) THEN
+  DO IAER=INBDU+1,INBOM 
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PTAUAER(JL,JK,3)=PTAUAER(JL,JK,3)+ZAERTAU(JL,JK,IAER)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
+IF (NTYPAER(4) /= 0) THEN
+  DO IAER=INBOM+1,INBBC 
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PTAUAER(JL,JK,4)=PTAUAER(JL,JK,4)+ZAERTAU(JL,JK,IAER)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
+IF (NTYPAER(5) /= 0) THEN
+  DO IAER=INBBC+1,INBSU 
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PTAUAER(JL,JK,5)=PTAUAER(JL,JK,5)+ZAERTAU(JL,JK,IAER)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
+IF (NTYPAER(7) /= 0) THEN
+  DO IAER=INBSU+1,INBST 
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PTAUAER(JL,JK,6)=PTAUAER(JL,JK,6)+ZAERTAU(JL,JK,IAER)
+      ENDDO
+    ENDDO
+  ENDDO
 ENDIF
 
-! store total optical depth
+ISHIFT1 = 1
+
+LLANSTORE=  .TRUE.
+IF (LLANSTORE) THEN
+!-- new storage of various aerosol sources, fluxes and optical thickness
+! -- watch out: if SS3+DU3+2OM+2BC+1SU = 11 aerosols * 8 diagnostics = 88 quantities
+!    will work only for 91-level model
+
+IF (KLEV == 91) THEN
+
+  DO JAER=1,NACTAERO
+    IEXTR2 = ISHIFT1 + (JAER-1)*8
+    DO JL=KIDIA,KFDIA
+!-- store source flux
+      PEXTRA(JL,IEXTR2+1,IEX3D) = PEXTRA(JL,IEXTR2+1,IEX3D) + PAERSRC(JL,JAER) * TSTEP 
+!-- store dry deposition flux
+      PEXTRA(JL,IEXTR2+2,IEX3D) = PEXTRA(JL,IEXTR2+2,IEX3D) + PAERDDP(JL,JAER) * TSTEP        
+!-- store sedimentation flux
+      PEXTRA(JL,IEXTR2+3,IEX3D) = PEXTRA(JL,IEXTR2+3,IEX3D) + PAERSDM(JL,JAER) * TSTEP        
+!-- store wet deposition flux (in-cloud+ below cloud) for large-scale precipitation
+      PEXTRA(JL,IEXTR2+4,IEX3D) = PEXTRA(JL,IEXTR2+4,IEX3D) + ZAERSCL(JL,JAER) * TSTEP        
+!-- store wet deposition flux (in-cloud+ below cloud) for convective precipitation
+      PEXTRA(JL,IEXTR2+5,IEX3D) = PEXTRA(JL,IEXTR2+5,IEX3D) + ZAERSCC(JL,JAER) * TSTEP        
+!-- store vertically integrated negative correction 
+      PEXTRA(JL,IEXTR2+6,IEX3D) = PEXTRA(JL,IEXTR2+6,IEX3D) + ZAERNGT(JL,JAER) * TSTEP        
+!-- store vertically integrated optical thickness at 550 nm per bin
+      PEXTRA(JL,IEXTR2+7,IEX3D) = PEXTRA(JL,IEXTR2+7,IEX3D) + ZAERTAUT(JL,JAER,1) * TSTEP   
+!-- store vertically integrated mass 
+      PEXTRA(JL,IEXTR2+8,IEX3D) = PEXTRA(JL,IEXTR2+8,IEX3D) + ZAERMSST(JL,JAER) * TSTEP
+    ENDDO
+  ENDDO
+
+ELSE
+
+! if 60-level model, use the old system
+
+!-- if NACTAERO <= 3 store separately sources and contributions to sinks as 2-D extra fields
+
+  IF (NACTAERO <= 3) THEN
+
+!-- store source flux
+    DO JAER=1,NACTAERO
+      IEXTR2=ISHIFT1+(JAER-1)*8
+      DO JL=KIDIA,KFDIA
+!-- store source flux
+        PEXTRA(JL,IEXTR2+1,IEX3D)=PEXTRA(JL,IEXTR2+1,IEX3D) + PAERSRC(JL,JAER) * TSTEP
+!-- store dry deposition flux
+        PEXTRA(JL,IEXTR2+2,IEX3D)=PEXTRA(JL,IEXTR2+2,IEX3D) + PAERDDP(JL,JAER) * TSTEP        
+!-- store sedimentation flux
+        PEXTRA(JL,IEXTR2+3,IEX3D)=PEXTRA(JL,IEXTR2+3,IEX3D) + PAERSDM(JL,JAER) * TSTEP        
+!-- store wet deposition flux (in-cloud+ below cloud) for large-scale precipitation
+        PEXTRA(JL,IEXTR2+4,IEX3D)=PEXTRA(JL,IEXTR2+4,IEX3D) + ZAERSCL(JL,JAER) * TSTEP        
+!-- store wet deposition flux (in-cloud+ below cloud) for convective precipitation
+        PEXTRA(JL,IEXTR2+5,IEX3D)=PEXTRA(JL,IEXTR2+5,IEX3D) + ZAERSCC(JL,JAER) * TSTEP        
+!-- store vertically integrated negative correction 
+        PEXTRA(JL,IEXTR2+6,IEX3D)=PEXTRA(JL,IEXTR2+6,IEX3D) + ZAERNGT(JL,JAER) * TSTEP        
+!-- store vertically optical thickness per bin
+        PEXTRA(JL,IEXTR2+7,IEX3D)=PEXTRA(JL,IEXTR2+7,IEX3D) + ZAERTAUT(JL,JAER,1) * TSTEP   
+!-- store vertically integrated mass 
+        PEXTRA(JL,IEXTR2+8,IEX3D)=PEXTRA(JL,IEXTR2+8,IEX3D) + ZAERMSST(JL,JAER) * TSTEP
+      ENDDO
+    ENDDO
+
+!-- store optical thickness for individual aerosol type (summing the optical 
+!       thickness from individual bins) 
+!   store between 1+8*NACTAERO+1 and 1+8*NACTAERO+nTYP  
+    ICAER=0
+    IENAER=0
+    DO JTAER=1,NMAXTAER
+      IF (NTYPAER(JTAER) /= 0) THEN
+        ICAER=ICAER+1
+        ITAER=NTYPAER(JTAER)
+        IENAER=IENAER+ITAER
+        ISTAER=IENAER-ITAER+1
+        DO JL=KIDIA,KFDIA
+          ZTYPTAU(JL)=0._JPRB
+        ENDDO
+        DO JAER=ISTAER,IENAER
+          DO JL=KIDIA,KFDIA
+            ZTYPTAU(JL)=ZTYPTAU(JL)+ZAERTAUT(JL,JAER,1)
+          ENDDO
+        ENDDO
+        IEXTR2=ISHIFT1 + 8*NACTAERO + ICAER
+        DO JL=KIDIA,KFDIA
+          PEXTRA(JL,IEXTR2,IEX3D)=PEXTRA(JL,IEXTR2,IEX3D)+ZTYPTAU(JL) * TSTEP      
+        ENDDO
+      ENDIF
+    ENDDO
+
+  ELSE 
+
+!-- store the total for individual aerosol type, but summed over NTYPAER bins, of: 
+!       source flux
+!       dry deposition flux
+!       sedimentation flux
+!       wet deposition flux (in-cloud+ below cloud) for large-scale precipitation
+!       wet deposition flux (in-cloud+ below cloud) for convective precipitation
+!       correction to negative concentration
+!       optical thickness
+!       vertically integrated mass
+ 
+!   store between 1+1 and 1+(8*NTYPAER(active))  
+    ICAER=0
+    IENAER=0
+    DO JTAER=1,NMAXTAER
+      IF (NTYPAER(JTAER) /= 0) THEN
+        ICAER=ICAER+1
+        ITAER=NTYPAER(JTAER)
+        IENAER=IENAER+ITAER
+        ISTAER=IENAER-ITAER+1
+        DO JL=KIDIA,KFDIA
+          ZTYPSRC(JL)=0._JPRB
+          ZTYPDDP(JL)=0._JPRB
+          ZTYPSDM(JL)=0._JPRB
+          ZTYPSCL(JL)=0._JPRB
+          ZTYPSCC(JL)=0._JPRB
+          ZTYPNGT(JL)=0._JPRB
+          ZTYPTAU(JL)=0._JPRB
+          ZTYPMSS(JL)=0._JPRB
+        ENDDO
+        DO JAER=ISTAER,IENAER
+          DO JL=KIDIA,KFDIA
+            ZTYPSRC(JL)=ZTYPSRC(JL)+PAERSRC(JL,JAER)
+            ZTYPDDP(JL)=ZTYPDDP(JL)+PAERDDP(JL,JAER)
+            ZTYPSDM(JL)=ZTYPSDM(JL)+PAERSDM(JL,JAER)
+            ZTYPSCL(JL)=ZTYPSCL(JL)+ZAERSCL(JL,JAER)
+            ZTYPSCC(JL)=ZTYPSCC(JL)+ZAERSCC(JL,JAER)
+            ZTYPNGT(JL)=ZTYPNGT(JL)+ZAERNGT(JL,JAER)
+            ZTYPTAU(JL)=ZTYPTAU(JL)+ZAERTAUT(JL,JAER,1)
+            ZTYPMSS(JL)=ZTYPMSS(JL)+ZAERMSST(JL,JAER)
+          ENDDO
+        ENDDO
+
+        IF ( NTAER <= 3 ) THEN  
+!        WRITE(NULERR,FMT='(''aer_phy3 for NTAER < 3'')')
+  
+!-- store 8 terms: works only if at most 2 aerosol types whatever the number of bins (store 16+1 fields)
+!-- store the 8 terms: the total for individual aerosol type, but summed over NTYPAER bins, of: 
+!       source flux
+!       dry deposition flux
+!       sedimentation flux
+!       wet deposition flux (in-cloud+ below cloud) for large-scale precipitation
+!       wet deposition flux (in-cloud+ below cloud) for convective precipitation
+!       optical thickness
+!       vertically integrated mass
+ 
+          IEXTR2=ISHIFT1 + (ICAER-1)*8
+          DO JL=KIDIA,KFDIA
+            PEXTRA(JL,IEXTR2+1,IEX3D)=PEXTRA(JL,IEXTR2+1,IEX3D)+ZTYPSRC(JL) * TSTEP
+            PEXTRA(JL,IEXTR2+2,IEX3D)=PEXTRA(JL,IEXTR2+2,IEX3D)+ZTYPDDP(JL) * TSTEP      
+            PEXTRA(JL,IEXTR2+3,IEX3D)=PEXTRA(JL,IEXTR2+3,IEX3D)+ZTYPSDM(JL) * TSTEP
+            PEXTRA(JL,IEXTR2+4,IEX3D)=PEXTRA(JL,IEXTR2+4,IEX3D)+ZTYPSCL(JL) * TSTEP
+            PEXTRA(JL,IEXTR2+5,IEX3D)=PEXTRA(JL,IEXTR2+5,IEX3D)+ZTYPSCC(JL) * TSTEP
+            PEXTRA(JL,IEXTR2+6,IEX3D)=PEXTRA(JL,IEXTR2+6,IEX3D)+ZTYPNGT(JL) * TSTEP
+            PEXTRA(JL,IEXTR2+7,IEX3D)=PEXTRA(JL,IEXTR2+7,IEX3D)+ZTYPTAU(JL) * TSTEP
+            PEXTRA(JL,IEXTR2+8,IEX3D)=PEXTRA(JL,IEXTR2+8,IEX3D)+ZTYPMSS(JL) * TSTEP
+          ENDDO
+
+        ELSEIF ( NTAER <= 8 ) THEN
+!-- store 4 terms: works for up to 4 aerosol types whatever the number of bins
+! source, [dry dep+sedim + scav large-scale + scav convect+negat.correction], opt thickness, total mass
+!        WRITE(NULERR,FMT='(''aer_phy3 for NTAER < 8'')')
+          IEXTR2=ISHIFT1 + (ICAER-1)*4
+          DO JL=KIDIA,KFDIA
+            PEXTRA(JL,IEXTR2+1,IEX3D)=PEXTRA(JL,IEXTR2+1,IEX3D)+ZTYPSRC(JL) * TSTEP
+            PEXTRA(JL,IEXTR2+2,IEX3D)=PEXTRA(JL,IEXTR2+2,IEX3D)+ &
+              & ( ZTYPDDP(JL) + ZTYPSDM(JL) + ZTYPSCL(JL) + ZTYPSCC(JL) + ZTYPNGT(JL) ) * TSTEP
+            PEXTRA(JL,IEXTR2+3,IEX3D)=PEXTRA(JL,IEXTR2+3,IEX3D)+ZTYPTAU(JL) * TSTEP
+            PEXTRA(JL,IEXTR2+4,IEX3D)=PEXTRA(JL,IEXTR2+4,IEX3D)+ZTYPMSS(JL) * TSTEP
+          ENDDO
+        ENDIF
+
+      ENDIF
+    ENDDO
+  ENDIF
+
+ENDIF
+
+
+!-- store total and absorption optical thicknesses over 17 shortwave channels in another 3D-extra field
+
+ISHIFT1 = 0
+IEX3D = NXT3DAER+2
+
 DO JL=KIDIA,KFDIA
-  PEXTR2(JL,1)=PEXTR2(JL,1) + ZAERTAUI(JL) * TSTEP
-ENDDO
-!-- store optical thickness for individual aerosol type 
-IEXTR2 = 0
-DO JAER=1,NACTAERO
- IEXTR2=1+JAER
- DO JL=KIDIA,KFDIA
-  PEXTR2(JL,IEXTR2)=PEXTR2(JL,IEXTR2)+ ZAERTAUT(JL,JAER)* TSTEP
- ENDDO
+  DO JWAVL=1,INWAVL    
+    PEXTRA(JL,ISHIFT1+JWAVL         ,IEX3D)=PEXTRA(JL,ISHIFT1+JWAVL           ,IEX3D) + ZAERTAUI(JL,JWAVL) * TSTEP
+    PEXTRA(JL,ISHIFT1+JWAVL  +INWAVL,IEX3D)=PEXTRA(JL,ISHIFT1+JWAVL  +INWAVL+1,IEX3D) + ZAERTAUA(JL,JWAVL) * TSTEP
+    PEXTRA(JL,ISHIFT1+JWAVL+2*INWAVL,IEX3D)=PEXTRA(JL,ISHIFT1+JWAVL+2*INWAVL+1,IEX3D) + ZAERTAUF(JL,JWAVL) * TSTEP
+  ENDDO
 ENDDO
 
+IEX3D = NXT3DAER+3
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PEXTRA(JL,JK,IEX3D)=PEXTRA(JL,JK,IEX3D) + ZAERTAUO(JL,JK) * TSTEP
+  ENDDO
+ENDDO
+
+ENDIF
+
+! WRITE(NULERR,FMT='(''aer_phy3 after filling PEXTRA(1, 2, and 3) '')')
 !*         5.       STORE ALL AEROSOL VERTICALLY INTEGRATED FLUXES
 !                   ----------------------------------------------
 
@@ -496,7 +789,7 @@ DO JAER=1,NACTAERO
     PAERODDF(JL,JAER,4)=ZAERSCL(JL,JAER)
     PAERODDF(JL,JAER,5)=ZAERSCC(JL,JAER)
     PAERODDF(JL,JAER,6)=ZAERNGT(JL,JAER)
-    PAERODDF(JL,JAER,7)=ZAERTAUT(JL,JAER)
+    PAERODDF(JL,JAER,7)=ZAERTAUT(JL,JAER,1)
   ENDDO
 ENDDO
 
@@ -517,6 +810,10 @@ DEALLOCATE( ZAERMSST )
 DEALLOCATE( ZAERTAU )
 DEALLOCATE( ZAERTAUT )
 DEALLOCATE( ZAERTAUI ) 
+DEALLOCATE( ZAERTAUB )
+DEALLOCATE( ZAERTAUA ) 
+DEALLOCATE( ZAERTAUF ) 
+DEALLOCATE( ZAERTAUO ) 
 DEALLOCATE( ZAERSCC )
 DEALLOCATE( ZAERSCL )
 DEALLOCATE( ZAERNGT )

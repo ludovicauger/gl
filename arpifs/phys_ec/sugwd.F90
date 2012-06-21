@@ -51,6 +51,7 @@ USE YOEPHY   , ONLY : LEPHYS
 USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,GVCRIT   ,&
  & GKDRAG   ,GKWAKE   ,GHMAX    ,GRAHILO  ,GSIGCR   ,&
  & GSSEC    ,GTSEC    ,GVSEC    ,NGWDLIM  ,GTENLIM  
+USE YOMDYNCORE, ONLY : LDYNCORE
 
 IMPLICIT NONE
 
@@ -132,7 +133,9 @@ ENDDO
 ! * Reset NGWDLIM in order to have NGWDLIM+1 < 1 if ECMWF physics is not called,
 !   because the following test on PVBH(NGWDLIM+1) must NEVER generate an
 !   abor1 when ECMWF physics is not called.
-IF (.NOT.LEPHYS) NGWDLIM=0
+IF( LDYNCORE.OR..NOT.LEPHYS ) THEN
+  NGWDLIM=0
+ENDIF
 
 WRITE(KULOUT,*) ' SUGWD: NGWDLIM=',NGWDLIM
 

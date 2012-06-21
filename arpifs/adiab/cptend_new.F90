@@ -275,9 +275,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ------------------------------------------------------------------
 ! intermediate CPTEND version made for acpluie_prog and Luc's scheme
 ! ------------------------------------------------------------------
-!
+
 ! the following assumptions are made:
-!
+
 ! * Lopez scheme uses both QR and QS as prognostic variable
 ! * the diffusive fluxes (for qv, qi, ql and s) have a turbulent 
 !   and convective component

@@ -80,7 +80,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !                     library. Set K_VMASS=0 to use standard functions
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
-!      KSOTY    :    SOIL TYPE                                        (1-6)
+!      KSOTY    :    SOIL TYPE                                        (1-7)
 
 !    Reals (In):
 !      PTSTEP   :    Timestep

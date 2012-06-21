@@ -21,6 +21,8 @@ module L2C_AssimPCD_ADS
   !     15-Mar-2007 J. de Kloe  removed use of SummaryVars
   !     23-Apr-2007 J. de Kloe  phase out fillwithzero code
   !     26-Jun-2007 J. de Kloe  remove some unused variables
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -43,7 +45,6 @@ module L2C_AssimPCD_ADS
   USE LunManager, only: fileunit_stdout
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE Numerics, only: i_, r8_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
   !  #]
@@ -208,14 +209,14 @@ module L2C_AssimPCD_ADS
      !  #]
 
   ! the default verbosity setting is Err (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]
 contains
   !---------------------------------------------
   subroutine Init_L2C_AssimPCD_ADS_Module(ChoosenVerbosity)
     !  #[
-    integer(i_), intent(in), optional :: ChoosenVerbosity
+    integer, intent(in), optional :: ChoosenVerbosity
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
 
@@ -236,7 +237,7 @@ contains
   subroutine Init_L2B_Input_Screening(L2B_Input_Scr, error_flag)
     !  #[
     TYPE(L2B_Input_Screening_Type), intent(out) :: L2B_Input_Scr ! output
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,                        intent(out) :: error_flag    ! output
 
     error_flag = no_error
 
@@ -263,10 +264,10 @@ contains
                                       PrintAll,error_flag)
     !  #[
     TYPE(L2B_Input_Screening_type), intent(in)  :: L2B_Input_Screening ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
-    character(len=*),         intent(in)  :: prefix           ! input
-    logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                        intent(in)  :: fileunit            ! input
+    character(len=*),               intent(in)  :: prefix              ! input
+    logical,                        intent(in)  :: PrintAll            ! input
+    integer,                        intent(out) :: error_flag          ! output
 
     ! local variables
     character(len=maxlen_IntAuc)    :: str_IntAuc
@@ -316,7 +317,7 @@ contains
 
     c_bytesize =   c_bytelen_IntAuc + &
                  5*c_bytelen_IntAuc + &
-                 20 ! spare_bytes
+                 20_IntAl ! spare_bytes
 
     ! typical sizes
     ! memory size = 1+5    =  6 bytes
@@ -328,12 +329,12 @@ contains
     !  #[
     !  Writes the L2B_Input_Screening in binary format
     
-    integer(i_),                    intent(in)  :: fileunit      ! input
+    integer,                        intent(in)  :: fileunit      ! input
     TYPE(L2B_Input_Screening_Type), intent(in)  :: L2B_Input_Scr ! input
-    integer(i_),                    intent(out) :: error_flag    ! output
+    integer,                        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! writing the L2B_Input_Scr elements
@@ -394,12 +395,12 @@ contains
   subroutine Read_L2B_Inp_Screening(fileunit, &
              L2B_Input_Scr, error_flag)
     !  #[
-    integer(i_),                    intent(in)  :: fileunit
+    integer,                        intent(in)  :: fileunit
     TYPE(L2B_Input_Screening_Type), intent(inout):: L2B_Input_Scr
-    integer(i_),                    intent(out) :: error_flag
+    integer,                        intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! reading the L2B_Input_Scr elements
@@ -491,10 +492,10 @@ contains
     !  #[
     TYPE(HLOS_Observation_Errors_type), intent(in) :: &
                                              HLOS_Observation_Errors ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
     character(len=maxlen_IntAs )    :: str_IntAs
@@ -540,9 +541,9 @@ contains
     integer(IntAl) :: c_bytesize ! result
 
     c_bytesize = 0
-    c_bytesize = c_bytesize + 3 * c_bytelen_IntAus ! 3 types of error
-    c_bytesize = c_bytesize +     c_bytelen_IntAs  ! estimated_obs_bias
-    c_bytesize = c_bytesize + 20               ! Spare_1
+    c_bytesize = c_bytesize + 3_IntAl * c_bytelen_IntAus ! 3 types of error
+    c_bytesize = c_bytesize +           c_bytelen_IntAs  ! estimated_obs_bias
+    c_bytesize = c_bytesize + 20_IntAl                   ! Spare_1
 
   end function GetByteSize_HLOS_Obs_Errors
     !  #]
@@ -551,13 +552,13 @@ contains
     !  #[
     !  Writes the HLOS_Observation_Errors in binary format
     
-    integer(i_), intent(in)  :: fileunit      ! input
+    integer,     intent(in)  :: fileunit      ! input
     TYPE(HLOS_Observation_Errors_Type), &
                  intent(in)  :: HLOS_Observation_Errors ! input
-    integer(i_), intent(out) :: error_flag    ! output
+    integer,     intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! writing the HLOS_Observation_Errors elements
@@ -606,13 +607,13 @@ contains
   subroutine Read_HLOS_Observation_Errors(fileunit, &
              HLOS_Observation_Errors, error_flag)
     !  #[
-    integer(i_), intent(in)    :: fileunit
+    integer,     intent(in)    :: fileunit
     TYPE(HLOS_Observation_Errors_Type), &
                  intent(inout) :: HLOS_Observation_Errors
-    integer(i_), intent(out)   :: error_flag
+    integer,     intent(out)   :: error_flag
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! reading the HLOS_Observation_Errors elements
@@ -689,10 +690,10 @@ contains
     !  #[
     TYPE(Assimilation_Model_PCD_type), intent(in) :: &
                                              Assimilation_Model_PCD ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
     character(len=25)               :: str_FAdoxy
@@ -770,7 +771,7 @@ contains
     c_bytesize = c_bytesize + c_bytelen_IntAs  ! Analysis_hlos
     c_bytesize = c_bytesize + c_bytelen_IntAus ! Zonal_Wind_brackground_error
     c_bytesize = c_bytesize + c_bytelen_IntAus ! Meridional_Wind_brackground_error
-    c_bytesize = c_bytesize + 20               ! Spare_1
+    c_bytesize = c_bytesize + 20_IntAl         ! Spare_1
 
   end function GetByteSize_Assim_Model_PCD
     !  #]
@@ -779,13 +780,13 @@ contains
     !  #[
     !  Writes the Assimilation_Model_PCD in binary format
     
-    integer(i_), intent(in)  :: fileunit      ! input
+    integer,     intent(in)  :: fileunit      ! input
     TYPE(Assimilation_Model_PCD_Type), &
                  intent(in)  :: Assimilation_Model_PCD ! input
-    integer(i_), intent(out) :: error_flag    ! output
+    integer,     intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! writing the Assimilation_Model_PCD elements
@@ -850,13 +851,13 @@ contains
   subroutine Read_Assimilation_Model_PCD(fileunit, &
              Assimilation_Model_PCD, error_flag)
     !  #[
-    integer(i_), intent(in)   :: fileunit
+    integer,     intent(in)   :: fileunit
     TYPE(Assimilation_Model_PCD_Type), &
                  intent(inout):: Assimilation_Model_PCD
-    integer(i_), intent(out)  :: error_flag
+    integer,     intent(out)  :: error_flag
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! reading the Assimilation_Model_PCD elements
@@ -949,10 +950,10 @@ contains
                                       PrintAll,error_flag)
     !  #[
     TYPE(L2B_Mie_Obs_Screening_type), intent(in)  :: L2B_Mie_Obs_Screening ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
     character(len=maxlen_IntAuc)    :: str_IntAuc
@@ -985,7 +986,7 @@ contains
     c_bytesize = 0
     c_bytesize = c_bytesize + c_bytelen_IntAuc ! L2B_Mie_Obs_QC
     c_bytesize = c_bytesize + c_bytelen_IntAuc ! L2B_Mie_Obs_QC_Flags
-    c_bytesize = c_bytesize + 16               ! Spare_1
+    c_bytesize = c_bytesize + 16_IntAl         ! Spare_1
 
   end function GetByteSize_L2B_Mie_Obs_Scr
     !  #]
@@ -994,13 +995,13 @@ contains
     !  #[
     !  Writes the L2B_Mie_Obs_Screening in binary format
     
-    integer(i_), intent(in)  :: fileunit              ! input
+    integer,     intent(in)  :: fileunit              ! input
     TYPE(L2B_Mie_Obs_Screening_Type), &
                  intent(in)  :: L2B_Mie_Obs_Screening ! input
-    integer(i_), intent(out) :: error_flag            ! output
+    integer,     intent(out) :: error_flag            ! output
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! writing the L2B_Mie_Obs_Screening elements
@@ -1037,13 +1038,13 @@ contains
   subroutine Read_L2B_Mie_Obs_Screening(fileunit, &
              L2B_Mie_Obs_Screening, error_flag)
     !  #[
-    integer(i_), intent(in)   :: fileunit
+    integer,     intent(in)   :: fileunit
     TYPE(L2B_Mie_Obs_Screening_Type), &
                  intent(inout):: L2B_Mie_Obs_Screening
-    integer(i_), intent(out)  :: error_flag
+    integer,     intent(out)  :: error_flag
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! reading the L2B_Mie_Obs_Screening elements
@@ -1102,10 +1103,10 @@ contains
                                       PrintAll,error_flag)
     !  #[
     TYPE(L2C_Mie_Bin_QC_type),intent(in)  :: L2C_Mie_Bin_QC   ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
     ! none for now
@@ -1140,7 +1141,7 @@ contains
     c_bytesize = 0
     c_bytesize = c_bytesize + GetByteSize_L2B_Mie_Obs_Scr()
     c_bytesize = c_bytesize + GetByteSize_Assim_Model_PCD()
-    c_bytesize = c_bytesize + 10 ! spare_bytes
+    c_bytesize = c_bytesize + 10_IntAl ! spare_bytes
 
     ! typical sizes
     ! memory size = 18+64   =  82 bytes
@@ -1151,12 +1152,12 @@ contains
   subroutine Write_L2C_Mie_Bin_QC(fileunit, &
              L2C_Mie_Bin_QC, error_flag)
     !  #[
-    integer(i_),                  intent(in)  :: fileunit      ! input
+    integer,                      intent(in)  :: fileunit      ! input
     TYPE(L2C_Mie_Bin_QC_Type), intent(in)  :: L2C_Mie_Bin_QC ! input
-    integer(i_),                  intent(out) :: error_flag    ! output
+    integer,                      intent(out) :: error_flag    ! output
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -1183,12 +1184,12 @@ contains
   subroutine Read_L2C_Mie_Bin_QC(fileunit, &
              L2C_Mie_Bin_QC, error_flag)
     !  #[
-    integer(i_),                  intent(in)  :: fileunit
+    integer,                      intent(in)  :: fileunit
     TYPE(L2C_Mie_Bin_QC_Type), intent(inout):: L2C_Mie_Bin_QC
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -1222,10 +1223,10 @@ contains
     !  #[
     TYPE(L2C_Mie_Quality_Params_Type), intent(out) :: L2C_Mie_Quality_Params ! output
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -1254,7 +1255,7 @@ contains
     TYPE(L2C_Mie_Quality_Params_Type), intent(inout) :: L2C_Mie_Quality_Params
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     IF (associated(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC)) THEN
        DO i=1,size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC)
@@ -1272,13 +1273,13 @@ contains
                                       PrintAll,error_flag)
     !  #[
     TYPE(L2C_Mie_Quality_Params_type), intent(in)  :: L2C_Mie_Quality_Params ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer :: i,s,step
     character(len=maxlen_IntAuc)   :: str_IntAuc
     character(len=2)               :: str_cntr
 
@@ -1327,10 +1328,10 @@ contains
     !  #[
     integer(IntAl) :: c_bytesize ! result
     TYPE(L2C_Mie_Quality_Params_Type), intent(in) :: L2C_Mie_Quality_Params
-    integer(i_), optional,        intent(in) :: M_Mie0
+    integer,     optional,        intent(in) :: M_Mie0
 
     ! local variables
-    integer(i_) :: s
+    integer :: s
 
     c_bytesize = 1*c_bytelen_IntAuc + &
                  36_IntAl ! 36 spare bytes
@@ -1341,7 +1342,7 @@ contains
        ELSE
           s = size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC)
        ENDIF
-       c_bytesize = c_bytesize + s * GetByteSize_L2C_Mie_Bin_QC()
+       c_bytesize = c_bytesize + int(s*GetByteSize_L2C_Mie_Bin_QC(),IntAl)
     END IF
 
     ! typical sizes
@@ -1352,13 +1353,13 @@ contains
   subroutine Write_L2C_Mie_Quality_Params(fileunit, &
              L2C_Mie_Quality_Params,error_flag)
     !  #[
-    integer(i_), intent(in)  :: fileunit               ! input
+    integer,     intent(in)  :: fileunit               ! input
     TYPE(L2C_Mie_Quality_Params_Type), &
                  intent(in)  :: L2C_Mie_Quality_Params ! input
-    integer(i_), intent(out) :: error_flag             ! output
+    integer,     intent(out) :: error_flag             ! output
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer :: r, s, nr_of_zero_bytes
 
     !---------------------------------------
     ! writing the L2C_Mie_Quality_Params elements
@@ -1405,13 +1406,13 @@ contains
   subroutine Read_L2C_Mie_Quality_Params(fileunit, &
              L2C_Mie_Quality_Params, error_flag)
     !  #[
-    integer(i_),                  intent(in)  :: fileunit
+    integer,                      intent(in)  :: fileunit
     TYPE(L2C_Mie_Quality_Params_Type), intent(inout):: L2C_Mie_Quality_Params
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes
-    integer(i_) :: r, s
+    integer :: nr_of_zero_bytes
+    integer :: r, s
 
     !---------------------------------------
     ! reading the L2C_Mie_Quality_Params elements
@@ -1486,10 +1487,10 @@ contains
                                       PrintAll,error_flag)
     !  #[
     TYPE(L2B_Rayleigh_Obs_Screening_type), intent(in)  :: L2B_Rayleigh_Obs_Screening ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
     character(len=maxlen_IntAuc)    :: str_IntAuc
@@ -1522,7 +1523,7 @@ contains
     c_bytesize = 0
     c_bytesize = c_bytesize + c_bytelen_IntAuc ! L2B_Rayleigh_Obs_QC
     c_bytesize = c_bytesize + c_bytelen_IntAuc ! L2B_Rayleigh_Obs_QC_Flags
-    c_bytesize = c_bytesize + 16               ! Spare_1
+    c_bytesize = c_bytesize + 16_IntAl         ! Spare_1
 
   end function GetByteSize_L2B_Rayl_Obs_Scr
     !  #]
@@ -1531,13 +1532,13 @@ contains
     !  #[
     !  Writes the L2B_Rayleigh_Obs_Screening in binary format
     
-    integer(i_), intent(in)  :: fileunit                   ! input
+    integer,     intent(in)  :: fileunit                   ! input
     TYPE(L2B_Rayleigh_Obs_Screening_Type), &
                  intent(in)  :: L2B_Rayleigh_Obs_Screening ! input
-    integer(i_), intent(out) :: error_flag                 ! output
+    integer,     intent(out) :: error_flag                 ! output
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! writing the L2B_Rayleigh_Obs_Screening elements
@@ -1574,13 +1575,13 @@ contains
   subroutine Read_L2B_Rayleigh_Obs_Screening(fileunit, &
              L2B_Rayleigh_Obs_Screening, error_flag)
     !  #[
-    integer(i_), intent(in)   :: fileunit
+    integer,     intent(in)   :: fileunit
     TYPE(L2B_Rayleigh_Obs_Screening_Type), &
                  intent(inout):: L2B_Rayleigh_Obs_Screening
-    integer(i_), intent(out)  :: error_flag
+    integer,     intent(out)  :: error_flag
 
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     !-----------------------------------
     ! reading the L2B_Rayleigh_Obs_Screening elements
@@ -1639,10 +1640,10 @@ contains
                                       PrintAll,error_flag)
     !  #[
     TYPE(L2C_Rayleigh_Bin_QC_type),intent(in)  :: L2C_Rayleigh_Bin_QC   ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
     ! none for now
@@ -1677,7 +1678,7 @@ contains
     c_bytesize = 0
     c_bytesize = c_bytesize + GetByteSize_L2B_Rayl_Obs_Scr()
     c_bytesize = c_bytesize + GetByteSize_Assim_Model_PCD()
-    c_bytesize = c_bytesize + 10 ! spare_bytes
+    c_bytesize = c_bytesize + 10_IntAl ! spare_bytes
 
     ! typical sizes
     ! memory size = 18+64   =  82 bytes
@@ -1688,12 +1689,12 @@ contains
   subroutine Write_L2C_Rayleigh_Bin_QC(fileunit, &
              L2C_Rayleigh_Bin_QC, error_flag)
     !  #[
-    integer(i_),                  intent(in)  :: fileunit      ! input
+    integer,                      intent(in)  :: fileunit      ! input
     TYPE(L2C_Rayleigh_Bin_QC_Type), intent(in)  :: L2C_Rayleigh_Bin_QC ! input
-    integer(i_),                  intent(out) :: error_flag    ! output
+    integer,                      intent(out) :: error_flag    ! output
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -1724,12 +1725,12 @@ contains
   subroutine Read_L2C_Rayleigh_Bin_QC(fileunit, &
              L2C_Rayleigh_Bin_QC, error_flag)
     !  #[
-    integer(i_),                  intent(in)  :: fileunit
+    integer,                      intent(in)  :: fileunit
     TYPE(L2C_Rayleigh_Bin_QC_Type), intent(inout):: L2C_Rayleigh_Bin_QC
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -1763,10 +1764,10 @@ contains
     !  #[
     TYPE(L2C_Rayl_Quality_Params_Type), intent(out) :: L2C_Rayleigh_Quality_Params ! output
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -1795,7 +1796,7 @@ contains
     TYPE(L2C_Rayl_Quality_Params_Type), intent(inout) :: L2C_Rayleigh_Quality_Params
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     IF (associated(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC)) THEN
        DO i=1,size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC)
@@ -1813,13 +1814,13 @@ contains
                                       PrintAll,error_flag)
     !  #[
     TYPE(L2C_Rayl_Quality_Params_Type), intent(in)  :: L2C_Rayleigh_Quality_Params ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer                        :: i,s,step
     character(len=maxlen_IntAuc)   :: str_IntAuc
     character(len=2)               :: str_cntr
 
@@ -1868,10 +1869,10 @@ contains
     !  #[
     integer(IntAl) :: c_bytesize ! result
     TYPE(L2C_Rayl_Quality_Params_Type), intent(in) :: L2C_Rayleigh_Quality_Params
-    integer(i_), optional,        intent(in) :: M_Rayleigh0
+    integer,     optional,        intent(in) :: M_Rayleigh0
 
     ! local variables
-    integer(i_) :: s
+    integer :: s
 
     c_bytesize = 1*c_bytelen_IntAuc + &
                  36_IntAl ! 36 spare bytes
@@ -1882,7 +1883,7 @@ contains
        ELSE
           s = size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC)
        ENDIF
-       c_bytesize = c_bytesize + s * GetByteSize_L2C_Rayleigh_Bin_QC()
+       c_bytesize = c_bytesize + int(s*GetByteSize_L2C_Rayleigh_Bin_QC(),IntAl)
     END IF
 
     ! typical sizes
@@ -1893,13 +1894,13 @@ contains
   subroutine Write_L2C_Rayl_Quality_Params(fileunit, &
              L2C_Rayleigh_Quality_Params, error_flag)
     !  #[
-    integer(i_), intent(in)  :: fileunit                    ! input
+    integer,     intent(in)  :: fileunit                    ! input
     TYPE(L2C_Rayl_Quality_Params_Type), &
                  intent(in)  :: L2C_Rayleigh_Quality_Params ! input
-    integer(i_), intent(out) :: error_flag                  ! output
+    integer,     intent(out) :: error_flag                  ! output
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer :: r, s, nr_of_zero_bytes
 
     !---------------------------------------
     ! writing the L2C_Rayleigh_Quality_Params elements
@@ -1946,13 +1947,13 @@ contains
   subroutine Read_L2C_Rayl_Quality_Params(fileunit, &
              L2C_Rayleigh_Quality_Params, error_flag)
     !  #[
-    integer(i_),                  intent(in)  :: fileunit
+    integer,                      intent(in)  :: fileunit
     TYPE(L2C_Rayl_Quality_Params_Type), intent(inout):: L2C_Rayleigh_Quality_Params
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes
-    integer(i_) :: r, s
+    integer :: nr_of_zero_bytes
+    integer :: r, s
 
     !---------------------------------------
     ! reading the L2C_Rayleigh_Quality_Params elements
@@ -2010,10 +2011,10 @@ contains
     integer(IntAs),         intent(in)  :: N_Obs_Mie_Max0     ! input
     integer(IntAs),         intent(in)  :: N_Obs_Rayleigh_Max0     ! input
     integer(IntAs),         intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),            intent(out) :: error_flag    ! output
+    integer,                intent(out) :: error_flag    ! output
 
     ! local variables
-    integer(i_) :: o, AllocStatus
+    integer :: o, AllocStatus
 
     error_flag = no_error
 
@@ -2075,7 +2076,7 @@ contains
     TYPE(L2C_AssimPCD_ADS_type), pointer :: L2C_AssimPCD_ADS
 
     ! local variables
-    integer(i_) :: i
+    integer :: i
 
     IF (.not. associated(L2C_AssimPCD_ADS)) return
 
@@ -2105,7 +2106,7 @@ contains
     TYPE(L2C_AssimPCD_ADS_Type), pointer:: L2C_AssimPCD_ADS
     character(len=*),       intent(in)  :: prefix           ! input
     logical,                intent(in)  :: PrintAll         ! input
-    integer(i_),            intent(out) :: error_flag       ! output
+    integer,                intent(out) :: error_flag       ! output
 
     call AsciiWrite_L2C_AssimPCD_ADS(L2C_AssimPCD_ADS,fileunit_stdout,prefix,&
                                        PrintAll,error_flag)
@@ -2116,13 +2117,13 @@ contains
                                          PrintAll,error_flag)
     !  #[
     TYPE(L2C_AssimPCD_ADS_type), pointer:: L2C_AssimPCD_ADS
-    integer(i_),            intent(in)  :: fileunit         ! input
+    integer,                intent(in)  :: fileunit         ! input
     character(len=*),       intent(in)  :: prefix           ! input
     logical,                intent(in)  :: PrintAll         ! input
-    integer(i_),             intent(out) :: error_flag       ! output
+    integer,                 intent(out) :: error_flag       ! output
 
     ! local variables
-    integer(i_) :: i, s, step
+    integer :: i, s, step
     character(len=maxlen_IntAs)    :: str_IntAs
     character(len=2)               :: str_cntr
 
@@ -2222,7 +2223,7 @@ contains
     integer(IntAuc), optional,   intent(in) :: M_Rayleigh0
 
     ! local variables
-    integer(i_) :: s
+    integer :: s
 
     c_bytesize = 0
     IF (.not. associated(L2C_AssimPCD_ADS)) return
@@ -2241,7 +2242,7 @@ contains
        ELSE
           s = size(L2C_AssimPCD_ADS%L2C_Mie_Quality_Params)
        ENDIF
-       c_bytesize = c_bytesize + s *&
+       c_bytesize = c_bytesize + int(s,IntAl) *&
             GetByteSize_L2C_Mie_Qual_Params(&
                         L2C_AssimPCD_ADS%L2C_Mie_Quality_Params(1))
     END IF
@@ -2252,12 +2253,12 @@ contains
        ELSE
           s = size(L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params)
        ENDIF
-       c_bytesize = c_bytesize + s *&
+       c_bytesize = c_bytesize + int(s,IntAl) *&
             GetByteSize_L2C_Ray_Qual_Params(&
                         L2C_AssimPCD_ADS%L2C_Rayleigh_Quality_Params(1))
     END IF
 
-    c_bytesize = c_bytesize + 20 ! spare_bytes
+    c_bytesize = c_bytesize + 20_IntAl ! spare_bytes
 
     ! typical sizes
     ! memory size = ?+?+?+??+?????+?????+ 0 = ????? bytes
@@ -2274,14 +2275,14 @@ contains
     !   P. Poli    10-01-2006   Replaced placeholders by actual writing
     !   P. Poli    30-01-2006   Added N_Meas, N_Obs_*_Actual
 
-    integer(i_),             intent(in)  :: fileunit                ! input
+    integer,                 intent(in)  :: fileunit                ! input
     TYPE(L2C_AssimPCD_ADS_type), pointer :: L2C_AssimPCD_ADS        ! input
     integer(IntAuc),         intent(in)  :: N_Obs_Mie_to_write      ! input
     integer(IntAuc),         intent(in)  :: N_Obs_Rayleigh_to_write ! input
-    integer(i_),             intent(out) :: error_flag     ! output
+    integer,                 intent(out) :: error_flag     ! output
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes, o
+    integer :: nr_of_zero_bytes, o
 
     error_flag = no_error
     IF (.not. associated(L2C_AssimPCD_ADS)) THEN
@@ -2338,12 +2339,12 @@ contains
     !  #]
   subroutine Read_L2C_AssimPCD_ADS(fileunit,L2C_AssimPCD_ADS,error_flag)
     !  #[
-    integer(i_),            intent(in)  :: fileunit
+    integer,                intent(in)  :: fileunit
     TYPE(L2C_AssimPCD_ADS_type), pointer:: L2C_AssimPCD_ADS
-    integer(i_),            intent(out) :: error_flag
+    integer,                intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_zero_bytes, o
+    integer :: nr_of_zero_bytes, o
 
     error_flag = no_error
     IF (.not. associated(L2C_AssimPCD_ADS)) THEN

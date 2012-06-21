@@ -10,15 +10,18 @@ program Test_Rayl_Br_Proc
   ! subroutine Rayl_Brill_Proc()
   !
   ! History
-  !     13/06/2005  Paul Poli, METEO FRANCE   Original code
-  !     28/09/2005  Added dwind/dT, dwind/dP
-  !     04/11/2005  J. de Kloe, KNMI,
-  !                 simplified by adding all subroutines together
-  !                 in a single module named TentiSpectrum
-  !     09/11/2005  J. de Kloe, KNMI, simplified the interface
-  !     23-Dec-2005  D. Tan, ECMWF, Add dwind/dR
+  !     13-Jun-2005  Paul Poli METEO FRANCE   Original code
+  !     28-Sep-2005  Paul Poli    Added dwind/dT, dwind/dP
+  !     04-Nov-2005  J. de Kloe   simplified by adding all subroutines together
+  !                               in a single module named TentiSpectrum
+  !     09-Nov-2005  J. de Kloe   simplified the interface
+  !     23-Dec-2005  D. Tan       Add dwind/dR
   !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     30-Jul-2007  P. Poli Make RBC dataflow explicit
+  !     18-Oct-2007  J. de Kloe   added a nullify statement
+  !     19-Dec-2007  P. Poli      added a nullify statement
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -26,21 +29,25 @@ program Test_Rayl_Br_Proc
   USE RayleighBrillouinProcessing, only: Rayl_Brill_Proc,&
                                          Unload_Rayl_Brill_Tables
 
-  USE Numerics,      only: i_,r8_,missing_indicator_real_r8
+  USE Numerics,      only: r8_,missing_indicator_real_r8
   USE ErrorHandler,  only: no_error, program_abort
   !  #]
   !  #[ variables
   implicit none
 
   ! variables needed to test the subroutine correction
-  integer(i_)                          :: i,n
-  real(r8_), dimension(:), pointer     :: Pmod,Tmod,RRmes,rho,&
-                                          corr0,corr0dR,corr0dT,&
-                                          corr0dP,corr0drho
-  integer(i_)                          :: error_flag
-  TYPE(RBC_DataType)                   :: RBC         ! input/output
+  integer                          :: i,n
+  real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho,&
+                                      corr0,corr0dR,corr0dT,&
+                                      corr0dP,corr0drho
+  integer                          :: error_flag
+  TYPE(RBC_DataType)               :: RBC         ! input/output
   !  #]
   !  #[ program code
+  ! init 
+  nullify(Pmod,Tmod,RRmes,rho,corr0,corr0dR,corr0dT,corr0dP,corr0drho)
+  nullify(RBC%RBC_DS)
+
   ! setup input profiles
   n=3
   allocate(Pmod(n),Tmod(n),RRmes(n),rho(n))

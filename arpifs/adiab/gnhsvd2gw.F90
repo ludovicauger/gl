@@ -45,10 +45,12 @@ SUBROUTINE GNHSVD2GW( &
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
 !   25-Jan-2005 K. Yessad  Cleanings, more modularisation.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
+USE YOMDYNA  , ONLY : LNH_GEOGW,LRWSDLR
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VC       ,VDELB
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -96,6 +98,7 @@ REAL(KIND=JPRB) :: ZDVER (NPROMA,   NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
+#include "abor1.intfb.h"
 #include "gnhpre.intfb.h"
 #include "gpgw.intfb.h"
 #include "gppref.intfb.h"
@@ -107,6 +110,13 @@ REAL(KIND=JPRB) :: ZDVER (NPROMA,   NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GNHSVD2GW',0,ZHOOK_HANDLE)
 
 ! -----------------------------------------------------------------------------
+
+IF (LNH_GEOGW) THEN
+  CALL ABOR1('GNHSVD2GW: should not be called for Phi-gw NH model')
+ENDIF
+IF (LRWSDLR) THEN
+  CALL ABOR1('GNHSVD2GW: LRWSDLR not yet coded')
+ENDIF
 
 ! convert ln(prehyds) to prehyds
 DO JROF = KST, KEND
@@ -131,7 +141,7 @@ ENDIF
 
 ! transform "dver" into "gw"
 CALL GPGW( &
- & NFLEVG,NPROMA,KST,KEND,.FALSE., &
+ & NFLEVG,NPROMA,KST,KEND,.FALSE.,.FALSE., &
  & POROGL,POROGM,ZLNPR,ZALPH,PUS,PVS, &
  & PT,ZDVER,ZRNHPPI, &
  & ZGWH,ZGWF &

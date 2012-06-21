@@ -1,4 +1,4 @@
-SUBROUTINE dot_product_ctlvec(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
+SUBROUTINE DOT_PRODUCT_CTLVEC(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
   & prod6,ldnorm)
 
 !   Purpose.
@@ -472,7 +472,7 @@ IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC',1,ZHOOK_HANDLE)
 CONTAINS
 ! ------------------------------------------------------------------
 
-SUBROUTINE pack_loc_ms(ydspec,psp1,psp2,prodms)
+SUBROUTINE PACK_LOC_MS(ydspec,psp1,psp2,prodms)
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
 REAL(KIND=JPRB), INTENT(IN)  :: psp1(:), psp2(:)
@@ -572,11 +572,11 @@ ENDIF
 CALL GSTATS(1054,1)
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_MS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE pack_loc_ms
+END SUBROUTINE PACK_LOC_MS
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE pack_all_ms(ydspec,pallms,prodsp,kdisp,ldnorm)
+SUBROUTINE PACK_ALL_MS(ydspec,pallms,prodsp,kdisp,ldnorm)
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
 REAL(KIND=JPRB), INTENT(IN) :: pallms(:)
@@ -636,11 +636,11 @@ prodsp(:) = prodsp(:) + zallms(:,0)
 IF (ALLOCATED(zallms)) DEALLOCATE(zallms)
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_ALL_MS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE pack_all_ms
+END SUBROUTINE PACK_ALL_MS
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE sum_all_levs(ydspec,prodlevs,kdisp,prod)
+SUBROUTINE SUM_ALL_LEVS(ydspec,prodlevs,kdisp,prod)
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
 REAL(KIND=JPRB), INTENT(IN) :: prodlevs(:)
@@ -686,11 +686,11 @@ ENDIF
 IF (ALLOCATED(zprod3)) DEALLOCATE(zprod3)
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_LEVS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE sum_all_levs
+END SUBROUTINE SUM_ALL_LEVS
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE pack_loc_tovs(P_TOVSCV1,P_TOVSCV2,prods)
+SUBROUTINE PACK_LOC_TOVS(P_TOVSCV1,P_TOVSCV2,prods)
 
 REAL(KIND=JPRB), INTENT(IN) :: P_TOVSCV1(NVATOVLEN*NVATOVV), P_TOVSCV2(NVATOVLEN*NVATOVV)
 REAL(KIND=JPRB), INTENT(OUT) :: prods(:)
@@ -719,10 +719,10 @@ ENDIF
 CALL GSTATS(1942,1)
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_TOVS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE pack_loc_tovs
+END SUBROUTINE PACK_LOC_TOVS
 
 
-SUBROUTINE pack_loc_ts(P_TSCV1,P_TSCV2,prods)
+SUBROUTINE PACK_LOC_TS(P_TSCV1,P_TSCV2,prods)
 REAL(KIND=JPRB), INTENT(IN) :: P_TSCV1(NOBNTV), P_TSCV2(NOBNTV)
 REAL(KIND=JPRB), INTENT(OUT) :: prods(:)
 INTEGER(KIND=JPIM) :: ii
@@ -736,12 +736,12 @@ DO ii=1,NOBNTV
 ENDDO
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_TS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE pack_loc_ts
+END SUBROUTINE PACK_LOC_TS
 
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE pack_more_tovs(precvd,pallw,kdisp)
+SUBROUTINE PACK_MORE_TOVS(precvd,pallw,kdisp)
 
 REAL(KIND=JPRB), INTENT(IN) :: precvd(:)
 REAL(KIND=JPRB), INTENT(OUT) :: pallw(:)
@@ -773,9 +773,9 @@ ELSE
 ENDIF
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_MORE_TOVS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE pack_more_tovs
+END SUBROUTINE PACK_MORE_TOVS
 
-SUBROUTINE pack_more_ts(precvd,pallw,kdisp)
+SUBROUTINE PACK_MORE_TS(precvd,pallw,kdisp)
                                                                                                                    
 REAL(KIND=JPRB), INTENT(IN) :: precvd(:)
 REAL(KIND=JPRB), INTENT(OUT) :: pallw(:)
@@ -791,13 +791,13 @@ pallw(:)=0.0_JPRB
   ENDDO
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_MORE_TS',1,ZHOOK_HANDLE)
                                                                                                                    
-END SUBROUTINE pack_more_ts
+END SUBROUTINE PACK_MORE_TS
 
 
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE sum_all_tovs(precvd,kdisp,prod)
+SUBROUTINE SUM_ALL_TOVS(precvd,kdisp,prod)
 
 REAL(KIND=JPRB), INTENT(IN) :: precvd(:)
 REAL(KIND=JPRB), INTENT(OUT) :: prod
@@ -834,9 +834,9 @@ ELSE
 ENDIF
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_TOVS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE sum_all_tovs
+END SUBROUTINE SUM_ALL_TOVS
 
-SUBROUTINE sum_all_ts(precvd,kdisp,prod)
+SUBROUTINE SUM_ALL_TS(precvd,kdisp,prod)
 
 REAL(KIND=JPRB), INTENT(IN) :: precvd(:)
 REAL(KIND=JPRB), INTENT(OUT) :: prod
@@ -860,7 +860,7 @@ END SUBROUTINE SUM_ALL_TS
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE pack_loc_lam(ydspec,psp1d1,psp1d2,prods)
+SUBROUTINE PACK_LOC_LAM(ydspec,psp1d1,psp1d2,prods)
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
 REAL(KIND=JPRB), INTENT(IN) :: psp1d1(:), psp1d2(:)
@@ -882,8 +882,8 @@ DO jf=1,ydspec%ns1d
 ENDDO
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_LAM',1,ZHOOK_HANDLE)
 
-END SUBROUTINE pack_loc_lam
+END SUBROUTINE PACK_LOC_LAM
 
 ! ------------------------------------------------------------------
 
-END SUBROUTINE dot_product_ctlvec
+END SUBROUTINE DOT_PRODUCT_CTLVEC

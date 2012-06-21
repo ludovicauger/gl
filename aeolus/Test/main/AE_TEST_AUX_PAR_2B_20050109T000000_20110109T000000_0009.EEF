@@ -15,8 +15,10 @@ D. Tan             24-Jul-2006   L1B_Meas_Reference_Pulse_FWHM_Min/Max+Matchup
 J. de Kloe         08-Aug-2006   Adapted to settings needed for test 9 in main
 J. de Kloe         27-Oct-2006   added 2 extra Matchup switches
 D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
+D. Tan             07-Aug-2007   Fix SPR#20 (extra underscores)
+D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
 =========================================================================-->
-<Earth_Explorer_File>
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.32">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_TEST_AUX_PAR_2B_20050109T000000_20110109T000000_0009</File_Name>
@@ -31,7 +33,7 @@ D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
       </Validity_Period>
       <File_Version>0001</File_Version>
       <Source>
-        <System>Aeolus L2BP</System>
+        <System>LOCAL</System>
         <Creator>Aeolus L2BP</Creator>
         <Creator_Version>01.00</Creator_Version>
         <Creation_Date>UTC=2005-03-25T11:15:00</Creation_Date>
@@ -39,39 +41,39 @@ D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
     </Fixed_Header>
     <Variable_Header>
       <Main_Product_Header>
-        <Product>AE_TEST_ALD_U_N_2B_20071009T112132_005857200_003184054</Product>
+        <Product>AE_TEST_AUX_PAR_2B_20050109T000000_20110109T000000_0009</Product>
         <Proc_Stage>N</Proc_Stage>
-        <Ref_Doc>REF_DOC_</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 01.32</Ref_Doc>
         <Spare_1></Spare_1>
-        <Acquisition_Station>Kiruna</Acquisition_Station>
-        <Proc_Center>Esrin</Proc_Center>
-        <Proc_Time>UTC=2007-10-09T11:39:53</Proc_Time>
+        <Acquisition_Station></Acquisition_Station>
+        <Proc_Center>LOCAL</Proc_Center>
+        <Proc_Time>UTC=2007-10-09T11:39:53.000000</Proc_Time>
         <Software_Ver>ADM_L2BP/1.00</Software_Ver>
         <Spare_2></Spare_2>
-        <Sensing_Start>UTC=2007-10-09T11:21:32</Sensing_Start>
-        <Sensing_Stop>UTC=2007-10-09T12:59:08</Sensing_Stop>
+        <Sensing_Start></Sensing_Start>
+        <Sensing_Stop></Sensing_Stop>
         <Spare_3></Spare_3>
-        <Phase>1</Phase>
-        <Cycle>+001</Cycle>
-        <Rel_Orbit>+00004</Rel_Orbit>
-        <Abs_Orbit>+00004</Abs_Orbit>
-        <State_Vector_Time>UTC=2007-10-09T10:58:21</State_Vector_Time>
-        <Delta_UT1 unit="s">+0.00000</Delta_UT1>
-        <X_Position unit="m">+1447391.437</X_Position>
-        <Y_Position unit="m">-5122336.333</Y_Position>
-        <Z_Position unit="m">-4196827.744</Z_Position>
-        <X_Velocity unit="m/s">+0133.921642</X_Velocity>
-        <Y_Velocity unit="m/s">-4830.254485</Y_Velocity>
-        <Z_Velocity unit="m/s">+5948.370843</Z_Velocity>
-        <Vector_Source>GP</Vector_Source>
+        <Phase>X</Phase>
+        <Cycle>+000</Cycle>
+        <Rel_Orbit>+00000</Rel_Orbit>
+        <Abs_Orbit>+00000</Abs_Orbit>
+        <State_Vector_Time></State_Vector_Time>
+        <Delta_UT1 unit="s">+.000000</Delta_UT1>
+        <X_Position unit="m">+0000000.000</X_Position>
+        <Y_Position unit="m">+0000000.000</Y_Position>
+        <Z_Position unit="m">+0000000.000</Z_Position>
+        <X_Velocity unit="m/s">+0000.000000</X_Velocity>
+        <Y_Velocity unit="m/s">+0000.000000</Y_Velocity>
+        <Z_Velocity unit="m/s">+0000.000000</Z_Velocity>
+        <Vector_Source></Vector_Source>
         <Spare_4></Spare_4>
-        <Utc_Sbt_Time>UTC=2007-10-09T15:05:21</Utc_Sbt_Time>
+        <Utc_Sbt_Time></Utc_Sbt_Time>
         <Sat_Binary_Time>+0000000000</Sat_Binary_Time>
         <Clock_Step unit="ps">+0000000000</Clock_Step>
         <Spare_5></Spare_5>
-        <Leap_Utc>UTC=2007-10-09T15:05:21</Leap_Utc>
-        <Leap_Sign>+001</Leap_Sign>
-        <Leap_Err>true</Leap_Err>
+        <Leap_Utc></Leap_Utc>
+        <Leap_Sign>+000</Leap_Sign>
+        <Leap_Err>false</Leap_Err>
         <Spare_6></Spare_6>
         <Product_Err>false</Product_Err>
         <Tot_Size unit="bytes">+619001</Tot_Size>
@@ -110,19 +112,19 @@ D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
     <Level_2B_Proc_Params>
       <FH_Default_Fields>
         <File_Description>Level 2B Product</File_Description>
-        <Notes>File used for L2B testing</Notes>
+        <Notes>obsolete</Notes>
         <Mission>Aeolus</Mission>
         <Mission_Id>AE</Mission_Id>
-        <File_Class>TEST</File_Class>
+        <File_Class>obsolete</File_Class>
         <File_Version>0001</File_Version>
-        <System>Aeolus L2BP</System>
-        <Creator>Aeolus L2BP</Creator>
-        <Creator_Version>01.00</Creator_Version>
+        <System>obsolete</System>
+        <Creator>obsolete</Creator>
+        <Creator_Version>obsolete</Creator_Version>
       </FH_Default_Fields>
       <MPH_Default_Fields>
-        <Ref_Doc>REF_DOC_</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 01.32</Ref_Doc>
         <Software_Ver>AE_L2BP_V1.0</Software_Ver>
-        <Proc_Center>Met-PF</Proc_Center>
+        <Proc_Center>obsolete</Proc_Center>
       </MPH_Default_Fields>
       <WVM_Params>
         <File_Type>ALD_U_N_2B</File_Type>
@@ -176,17 +178,17 @@ D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
           </Mie_PCD_Params>
           <Mie_Core_Algorithm_Params>
             <SNR_Threshold>8.0</SNR_Threshold>
-            <Start_FWHM>5.1</Start_FWHM>
-            <Residual_Error_Threshold>0.001</Residual_Error_Threshold>
+            <Start_FWHM unit="ACCD pixel">5.1</Start_FWHM>
+            <Residual_Error_Threshold unit="A.U.">0.001</Residual_Error_Threshold>
             <Max_Iterations_Lorentz_Fit>30</Max_Iterations_Lorentz_Fit>
-            <FWHM_Upper_Threshold>2.0</FWHM_Upper_Threshold>
-            <FWHM_Lower_Threshold>1.7</FWHM_Lower_Threshold>
-            <Peak_Height_Upper_Threshold>1.6</Peak_Height_Upper_Threshold>
-            <Peak_Height_Lower_Threshold>0.9</Peak_Height_Lower_Threshold>
-            <Peak_Location_Threshold>1.0</Peak_Location_Threshold>
-            <Nonlinear_Optimization_Threshold>0.01</Nonlinear_Optimization_Threshold>
-            <Max_Iterations_Nonlinear_Optimization>20</Max_Iterations_Nonlinear_Optimization>
-            <Num_Spectral_Sub_Samples>5</Num_Spectral_Sub_Samples>
+            <FWHM_Upper_Threshold unit="ACCD pixel">2.0</FWHM_Upper_Threshold>
+            <FWHM_Lower_Threshold unit="ACCD pixel">1.7</FWHM_Lower_Threshold>
+            <Peak_Height_Upper_Threshold unit="ACCD counts">1.6</Peak_Height_Upper_Threshold>
+            <Peak_Height_Lower_Threshold unit="ACCD counts">0.9</Peak_Height_Lower_Threshold>
+            <Peak_Location_Threshold unit="ACCD pixel">1.0</Peak_Location_Threshold>
+            <Nonlinear_Optimization_Threshold unit="A.U.">0.01</Nonlinear_Optimization_Threshold>
+            <Max_Iterations_Nonlinear_Optimization unit="A.U.">20</Max_Iterations_Nonlinear_Optimization>
+            <Num_Spectral_Sub_Samples unit="A.U.">5</Num_Spectral_Sub_Samples>
           </Mie_Core_Algorithm_Params>
           <Corrupt_Data_Detection_Params>
             <Max_Signal_Derivative unit="PixelLevel">65534</Max_Signal_Derivative>
@@ -250,8 +252,8 @@ D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
             <L1B_Mie_Emitted_Freq_Stdev_Threshold unit="GigaHertz">0.0</L1B_Mie_Emitted_Freq_Stdev_Threshold>
             <L1B_Meas_Reference_Pulse_FWHM_Min unit="PixelIndex">0.0</L1B_Meas_Reference_Pulse_FWHM_Min>
             <L1B_Meas_Reference_Pulse_FWHM_Max unit="PixelIndex">16.0</L1B_Meas_Reference_Pulse_FWHM_Max>
-            <L1B_ScatteringRatio_Min>1.0</L1B_ScatteringRatio_Min>
-            <L1B_ScatteringRatio_Max>100.0</L1B_ScatteringRatio_Max>
+            <L1B_Scattering_Ratio_Min>1.0</L1B_Scattering_Ratio_Min>
+            <L1B_Scattering_Ratio_Max>100.0</L1B_Scattering_Ratio_Max>
             <L1B_Mie_SNR_Threshold>0.0</L1B_Mie_SNR_Threshold>
             <Mie_Ground_Bin_Thickness_Threshold unit="m">0.0</Mie_Ground_Bin_Thickness_Threshold>
             <Max_Signal_Derivative unit="PixelLevel">0</Max_Signal_Derivative>

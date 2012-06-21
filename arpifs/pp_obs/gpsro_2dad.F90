@@ -3,7 +3,7 @@ SUBROUTINE gpsro_2dAD(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
                   & P_GEOPF5,P_GEOPF5_HAT,P_ZXPP_HAT)  
 
 !**** *gpsro_AD* - Operator routine for gps radio occultation observations.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -13,23 +13,23 @@ SUBROUTINE gpsro_2dAD(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL gpsro_2dad(...)  
 !     WHERE KDLEN            = First dimension: Max number of observations, this set (INPUT)
 !           KDBDY            = Second dimension: Max number of bodies, this set (INPUT)
 !           K_IMXCOUNT       = Maximum number of bending angles per body (INPUT)
-!	    klen             = Number of bodies (number of bending angle profiles) (INPUT)
-!	    K_IVNMRQ         = Identifier of variable type (INPUT)
-!	    presf5           = Pressure on full levels (INPUT)
+!           klen             = Number of bodies (number of bending angle profiles) (INPUT)
+!           K_IVNMRQ         = Identifier of variable type (INPUT)
+!           presf5           = Pressure on full levels (INPUT)
 !           presf5_HAT       = Adjoint pressure on full levels (INOUT) 
-!	    P_TF5            = Temperature on full levels (INPUT)
-!	    P_TF5_HAT        = Adjoint temperature on full levels (INOUT)
-!	    P_QF5            = Specific humidity on full levels (INPUT)
-!	    P_QF5_HAT        = Adjoint specific humidity on full levels (INOUT)
-!	    P_GEOPF5         = Geopotential on full levels (INPUT)
-!	    P_GEOPF5_HAT     = Adjoint Geopotential on full levels (INOUT)
-!	    P_ZXPP_HAT       = Adjoint bending angle values (INOUT)  
-!
+!           P_TF5            = Temperature on full levels (INPUT)
+!           P_TF5_HAT        = Adjoint temperature on full levels (INOUT)
+!           P_QF5            = Specific humidity on full levels (INPUT)
+!           P_QF5_HAT        = Adjoint specific humidity on full levels (INOUT)
+!           P_GEOPF5         = Geopotential on full levels (INPUT)
+!           P_GEOPF5_HAT     = Adjoint Geopotential on full levels (INOUT)
+!           P_ZXPP_HAT       = Adjoint bending angle values (INOUT)  
+
 !     
 !     gpsro_AD is called from HOPAD
 

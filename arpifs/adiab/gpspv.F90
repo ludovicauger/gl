@@ -96,7 +96,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0M(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9M(NPROMA) 
-CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 

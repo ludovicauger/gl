@@ -269,6 +269,25 @@ case ('@ERRSTAT')
   NROWS_ROBODY=inrow
   NCOLS_ROBODY=incol
 
+case ('@REO3_BODY')
+  cltable = '@reo3_body'
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(ROBODY)) then
+    deallocate(ROBODY)
+    nullify(ROBODY)
+  endif
+  if (llget) ildrow = inra
+  allocate(ROBODY(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, ROBODY, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else
+    ROBODY(:,:) = 0
+  endif
+  NROWS_ROBODY=inrow
+  NCOLS_ROBODY=incol
+
 case ('@UPDATE')
   CALL append_num(cltable, '@update_', kset)
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)

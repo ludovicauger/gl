@@ -1,25 +1,27 @@
-INTERFACE
-Subroutine rttov_iniedd_tl (&
- & nwp_levels,&
- & nchannels ,&
- & nprofiles ,&
- & lprofiles ,&
- & angles ,&
- & coef_scatt,&
- & scatt_aux,&
- & scatt_aux_tl) 
- Use rttov_types, Only :&
- & geometry_Type ,&
- & rttov_scatt_coef ,&
- & profile_scatt_aux 
- Use parkind1, Only : jpim ,jprb
- Integer (Kind=jpim), Intent (in) :: nwp_levels
- Integer (Kind=jpim), Intent (in) :: nprofiles
- Integer (Kind=jpim), Intent (in) :: nchannels
- Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)
- Type (geometry_Type), Intent (in) :: angles (nprofiles)
- Type (rttov_scatt_coef), Intent (in) :: coef_scatt
- Type (profile_scatt_aux), Intent (inout) :: scatt_aux
- Type (profile_scatt_aux), Intent (inout) :: scatt_aux_tl
-End subroutine rttov_iniedd_tl
-END INTERFACE
+Interface
+Subroutine rttov_iniedd_tl (&        
+     & nlevels,       &! in
+     & nchannels ,    &! in
+     & nprofiles ,    &! in
+     & lprofiles ,    &! in
+     & angles    ,    &! in
+     & coef_scatt,    &! in
+     & scatt_aux,     &! inout
+     & scatt_aux_tl)   ! inout 
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+  Use rttov_types, Only :    &
+       & geometry_Type        ,&
+       & rttov_scatt_coef     ,&
+       & profile_scatt_aux 
+  Use parkind1, Only : jpim     ,jprb
+  Implicit None
+  Integer (Kind=jpim), Intent (in) :: nlevels               ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of radiances
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
+  Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles
+  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt         ! RTTOV_SCATT Coefficients
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux          ! Auxiliary profile variables
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_tl       ! Auxiliary profile variables
+End Subroutine
+End Interface

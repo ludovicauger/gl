@@ -1,10 +1,13 @@
 !+ Fast radiative transfer model.
 !
-SUBROUTINE RTTOV_EC &
-     & (knch,knpf, klenpf, ppres, pangl, pangs,  ksurf, ksat, knchpf      ,   &
-     & kchan, kprof, pav, psav, pssv, pcv, pemis, ifail, prad, ptb, radov, &
-     & rado, tau, tausfc, lcloud, &
-     & nfrequencies, nchannels, nbtout)
+SUBROUTINE RTTOV_EC( &
+     & errorstatus, ksat, nchannels, nprofiles, nlevels,       &
+     & channels, lprofiles,                                    &
+     & ppres,pav, psav, pssv, ksurf, emissivity, pcv,          &
+     & pzenith, pazimuth, psolzenith, psolazimuth, plat, porog,&
+     & lcloud, linterp,                                        &
+     & ptbclr, pradclr, ptbtot, pradtot, pradcld, pradcldlev,  &
+     & tau, tausfc, lretr_emis_tskin, pobs, pvarout)
 !
 !    This software was developed within the context of 
 !    the EUMETSAT Satellite Application Facility on 
@@ -48,14 +51,15 @@ SUBROUTINE RTTOV_EC &
 !        12/05/2004  Allocate arrays automatically - for perfomance (J Hague)
 !        17/05/2006  Fix bug in polarisation indexing (N Bormann)
 !        16/11/2006  Output surface emissivity (S Kobayashi)
-!        17/05/2006  Fix bug in polarisation indexing (N Bormann)
+!        24/08/2006  Change input_emissivity dimension to nfrequencies" in
+!                    order to match incoming pemis shape (E Sevault)
 !        25/08/2006  Extract test/loop for target assigment for NEC (E Sevault)
+!        09/08/2007  Revamp for RTTOV-9 (N. Bormann)
 !
 ! Code Description:
 !   Language:          Fortran 90.
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
-!     31/01/2001  More cloud computations. stored in radov (F. Chevallier)
 ! Declarations:
 ! Modules used:
 !
@@ -63,13 +67,30 @@ SUBROUTINE RTTOV_EC &
      & errorstatus_fatal   ,&
      & errorstatus_warning ,&
      & errorstatus_success ,&
-     & sensor_id_mw        ,&
-     & npolar_return
+     & q_mixratio_to_ppmv  ,&
+     & o3_mixratio_to_ppmv ,&
+     & co2_mixratio_to_ppmv,&
+     & n2o_mixratio_to_ppmv,&
+     & ch4_mixratio_to_ppmv,&
+     & co_mixratio_to_ppmv, &
+     & watertype_ocean_water,&
+     & ncldtyp,             &
+     & rgp,                 &
+     & rm,                  &
+     & tcosmic,             &
+     & o3min,               &
+     & co2min,              &
+     & comin,               &
+     & n2omin,              &
+     & ch4min,              &
+     & clwmin
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use rttov_types, only : &
     & rttov_coef     ,&
+    & rttov_coef_scatt_ir,&
+    & rttov_optpar_ir, &
     & profile_type   ,&
     & transmission_type  ,&
     & radiance_type 
@@ -77,140 +98,116 @@ SUBROUTINE RTTOV_EC &
   USE MOD_CPARAM, ONLY : &
   ! Imported Scalar Variables with intent (in):
   & njpnsat  ,   &! Total max sats to be used
-  & njplev   ,   &! No. of pressure levels
   & njpnav   ,   &! No. of profile variables
   & njpnsav  ,   &! No. of surface air variables
   & njpnssv  ,   &! No. of skin variables
   & njpncv   ,   &! No. of cloud variables
-  & q_mixratio_to_ppmv  ,&
-  & o3_mixratio_to_ppmv ,&
-  & co2_mixratio_to_ppmv ,&
-  & coef 
+  & coef     ,   &
+  & coef_scatt_ir,&
+  & optp     
+
   !
   Use parkind1, Only : jpim     ,jprb
+  USE YOMANCS  , ONLY : RMDI
 
   IMPLICIT NONE
 
+#include "rttov_calcbt_basic.h"
+#include "rttov_calcrad_basic.h"
 #include "rttov_direct.h"
-#include "rttov_errorhandling.h"
 
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-
-  Integer(Kind=jpim) , INTENT(in) :: knch(knpf)     ! Number of channels
-  Integer(Kind=jpim) , INTENT(in) :: knpf           ! Number of profiles
-  Integer(Kind=jpim) , INTENT(in) :: klenpf         ! Length of input  profile vectors 
-  Integer(Kind=jpim) , INTENT(in) :: ksat           ! Satellite index (see rttvi)
-  Integer(Kind=jpim) , INTENT(in) :: knchpf         ! Number of input  channels   
-                                                    !    (= channels used * profiles) 
-  Integer(Kind=jpim), INTENT(in)  :: nbtout
-  Integer(Kind=jpim), INTENT(in)  :: nchannels      ! Number of internal radiances
-  Integer(Kind=jpim), INTENT(in)  :: nfrequencies   ! Number of output frequencies
-  LOGICAL, INTENT(in) :: lcloud          ! switch for cloud computations
+  Integer(Kind=jpim) , INTENT(in) :: ksat        ! Satellite index (see rttvi)
+  Integer(Kind=jpim), INTENT(in)  :: nchannels   ! Number of radiances
+  Integer(Kind=jpim) , INTENT(in) :: nprofiles   ! Number of profiles
+  Integer(Kind=jpim) , INTENT(in) :: nlevels     ! Number of input levels
 
   ! Array  arguments with intent(in):
-  Integer(Kind=jpim) , INTENT(in) :: kchan(knchpf)    ! Channel indices
-  Integer(Kind=jpim) , INTENT(in) :: kprof(knchpf)    ! Profiles indices
-  Integer(Kind=jpim) , INTENT(in) :: ksurf(knpf)      ! Surface type index
-  Real(Kind=jprb)    , INTENT(in) :: ppres(njplev)    ! Pressure levels (hpa) of 
+  Integer(Kind=jpim) , INTENT(in) :: channels(nchannels) ! Channel indices
+  Integer(Kind=jpim) , INTENT(in) :: lprofiles(nchannels)! Profile indices
+  Real(Kind=jprb)    , INTENT(in) :: ppres(nlevels,nprofiles)! Pressure levels (hpa) of 
                                          !   atmospheric profile vectors
 
+  Real(Kind=jprb) , INTENT(in)    :: pav(nlevels,njpnav+2,nprofiles)! Atmosp. profile variables
+  Real(Kind=jprb) , INTENT(in)    :: psav(njpnsav,nprofiles)    ! Surface air variables
+  Real(Kind=jprb) , INTENT(in)    :: pssv(njpnssv,nprofiles)    ! Surface skin variables
+  Integer(Kind=jpim) , INTENT(in) :: ksurf(nprofiles)      ! Surface type index
+  Real(Kind=jprb) , INTENT(in)    :: pcv(njpncv,nprofiles)      ! Cloud variables
+  Real(Kind=jprb) , INTENT(in)    :: pzenith(nprofiles)! Local satellite zenith angle (deg)
+  Real(Kind=jprb) , INTENT(in)    :: pazimuth(nprofiles)! Local satellite azimuth angle (deg)
+  Real(Kind=jprb) , INTENT(in)    :: psolzenith(nprofiles)! Solar zenith angle (deg)
+  Real(Kind=jprb) , INTENT(in)    :: psolazimuth(nprofiles)! Solar azimuth angle (deg)
 
-  Real(Kind=jprb) , INTENT(in)    :: pangl(knpf)    ! Satellite local zenith angle (deg)
-  Real(Kind=jprb) , INTENT(in)    :: pangs(knpf)    ! Solar zenith angle at surface (deg)
-  Real(Kind=jprb) , INTENT(in)    :: pav(njplev,njpnav,knpf)! Atmosp. profile variables
-  Real(Kind=jprb) , INTENT(in)    :: psav(njpnsav,knpf)    ! Surface air variables
-  Real(Kind=jprb) , INTENT(in)    :: pssv(njpnssv,knpf)    ! Surface skin variables
-  Real(Kind=jprb) , INTENT(in)    :: pcv(njpncv,knpf)      ! Cloud variables
+  Real(Kind=jprb) , INTENT(in)    :: plat(nprofiles)   ! Latitude [deg]
+  Real(Kind=jprb) , INTENT(in)    :: porog(nprofiles)  ! Orography [m]
 
-  ! Array  arguments with intent(inout):
-  Real(Kind=jprb) , INTENT(inout) :: pemis(knchpf      )         !  surface emissivities
 
-  ! Scalar arguments with intent(out):
+  LOGICAL, INTENT(in) :: lcloud      ! switch for cloud computations
+  LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
+
+  ! Array arguments with intent(inout):
+  Real(Kind=jprb) , INTENT(inout) :: emissivity(nchannels)!  surface emissivities
 
   ! Array  arguments with intent(out):
-  Integer(Kind=jpim) , INTENT(out) :: ifail(knpf,njpnsat)  !  return flag 
-              !     0 = input profile OK
-              ! 11-19 = outside profile limits
-              !    11 =  temp profile
-              !    12 =  specific humidity profile
-              !    13 =  ozone profile
-              !    14 =  surface temp profile
-              !    15 =  surface specific humidity profile
-              !    16 =  surface wind 
-              ! 20-29 = unphysical profile 
-              !    20 =  input pressure levels wrong
-              !    21 =  temp profile
-              !    22 =  specific humidity profile
-              !    23 =  ozone profile
-              !    24 =  surface temp profile
-              !    25 =  surface specific humidity profile
-              !    26 =  surface wind 
-              !    27 =  surface pressure
+  Integer(Kind=jpim) , INTENT(out):: errorstatus(nprofiles)  !  return flag 
 
-  Real(Kind=jprb) , INTENT(out)    :: prad(knchpf      )         ! radiances (mw/cm-1/ster/sq.m)
-  Real(Kind=jprb) , INTENT(out)    :: ptb(knchpf      )          ! brightness temperatures (K)
-  Real(Kind=jprb) , INTENT(out)    :: rado(knchpf      )         ! overcast radiance at given
+  Real(Kind=jprb) , INTENT(out)   :: ptbclr(nchannels)! clear brightness temperatures (K)
+  Real(Kind=jprb) , INTENT(out)   :: pradclr(nchannels)! clear radiances (mw/cm-1/ster/sq.m)
+  Real(Kind=jprb) , INTENT(out)   :: ptbtot(nchannels)! total brightness temperatures (K)
+  Real(Kind=jprb) , INTENT(out)   :: pradtot(nchannels)!total radiance mw/m2/sr/cm-1
+  Real(Kind=jprb) , INTENT(out)   :: pradcld(nchannels) ! 100% cloudy radiance at given
                                                 !   cloud top in mw/m2/sr/cm-1
-  Real(Kind=jprb) , INTENT(out)    :: radov(knchpf      ,2*njplev+2) 
-    ! RT quantities for possible cloud computations outside RTTOV, 
-    !   in mw/m2/sr/cm-1 :
-    ! radov (:,1:njplev)          : overcast radiance at given cloud top 
-    ! radov (:,njplev+1,2*njplev) : contribution to radiance of
-    !                               downward cloud emission at given cloud top 
-    ! radov (:,2*njplev+1)        : clear-sky radiance without reflection term
-    ! radov (:,2*njplev+2)        : reflected clear-sky downwelling radiance 
+  Real(Kind=jprb) , INTENT(out)   :: pradcldlev(nchannels,nlevels) 
+    ! 100% cloudy radiance for each level
 
-  Real(Kind=jprb) , INTENT(out)    :: tau(knchpf      ,njplev)  ! transmittance from each 
+  Real(Kind=jprb) , INTENT(out)    :: tau(nchannels,nlevels)  ! transmittance from each 
                                                 !   standard pressure level
-  Real(Kind=jprb) , INTENT(out)    :: tausfc(knchpf      )      ! transmittance from surface
+  Real(Kind=jprb) , INTENT(out)    :: tausfc(nchannels)      ! transmittance from surface
+  Real(Kind=jprb) , INTENT(in)     :: pobs(nchannels) !   Observed TB
+  Real(Kind=jprb) , INTENT(out)    :: pvarout(4,nchannels)
+  Logical, INTENT(in)   :: lretr_emis_tskin  ! switch for emis/tskin retrievals
 
 
+! Local variables:
 
+  Type( rttov_coef ), pointer        :: coef_pt          ! coefficients 
+  Type(rttov_coef_scatt_ir), pointer :: coef_scatt_ir_pt !
+  Type(rttov_optpar_ir), pointer     :: optp_pt          ! 
 
-! Local arrays:
-
-  Type( rttov_coef ), pointer :: coef_pointer         ! coefficients 
-  Type(profile_type)          :: profiles(knpf)
+  Type(profile_type)          :: profiles(nprofiles)
   Type(radiance_type)         :: radiance
   Type(transmission_type)     :: transmission
 
+  Integer(Kind=jpim) :: j,ilev, iprof
 
-  Integer(Kind=jpim) :: errorstatus(knpf)
-  Integer(Kind=jpim) :: i,ibtout,jch,nch,j,jpol,ilev
-
-  Integer(Kind=jpim) :: polarisations (nchannels, 3)
-  Integer(Kind=jpim) :: channels      (nfrequencies)
-  Integer(Kind=jpim) :: lprofiles     (nfrequencies)
-
-  Real(Kind=jprb)    :: pol_id                                   
-
-  Real(Kind=jprb)    :: emissivity       (nchannels)
-  Real(Kind=jprb)    :: input_emissivity (nchannels)
-
-  Character (len=8)               :: NameOfRoutine = 'rttov_ec'
+  Character (len=80) :: errMessage  
+  Character (len=8)  :: NameOfRoutine = 'rttov_ec'
 
   Logical :: calcemis  (nchannels)
+  Logical :: addsun  
+  Logical :: addaerosl
 
 
-  Real(Kind=jprb), target :: p__p   (coef(ksat)%nlevels,knpf)
-  Real(Kind=jprb), target :: p__t   (coef(ksat)%nlevels,knpf)
-  Real(Kind=jprb), target :: p__q   (coef(ksat)%nlevels,knpf)
-  Real(Kind=jprb), target :: p__o3  (coef(ksat)%nlevels,knpf)
-  Real(Kind=jprb), target :: p__co2 (coef(ksat)%nlevels,knpf)
-  Real(Kind=jprb), target :: p__clw (coef(ksat)%nlevels,knpf)
+  Real(Kind=jprb), target :: p__p   (nlevels,nprofiles)
+  Real(Kind=jprb), target :: p__t   (nlevels,nprofiles)
+  Real(Kind=jprb), target :: p__q   (nlevels,nprofiles)
+  Real(Kind=jprb), target :: p__o3  (nlevels,nprofiles)
+  Real(Kind=jprb), target :: p__co2 (nlevels,nprofiles)
+  Real(Kind=jprb), target :: p__clw (nlevels,nprofiles)
+  Real(Kind=jprb), target :: p__co  (nlevels,nprofiles)
+  Real(Kind=jprb), target :: p__ch4 (nlevels,nprofiles)
+  Real(Kind=jprb), target :: p__n2o (nlevels,nprofiles)
 
-  Real(Kind=jprb), target :: t__tau_surf         (nchannels)
-  Real(Kind=jprb), target :: t__tau_layer        (coef(ksat)%nlevels, nchannels)
-  Real(Kind=jprb), target :: t__od_singlelayer   (coef(ksat)%nlevels, nchannels)
+  Real(Kind=jprb), Allocatable, Target :: p__cloud (:,:,:)
+  Real(Kind=jprb), Allocatable, Target :: p__cfrac (:,:,:)
 
-  Real(Kind=jprb), target :: r__overcast         (coef(ksat)%nlevels, nchannels)
-  Real(Kind=jprb), target :: r__downcld          (coef(ksat)%nlevels, nchannels)
-  Real(Kind=jprb), target :: r__clear_out        (nbtout)
-  Real(Kind=jprb), target :: r__out              (nbtout)
-  Real(Kind=jprb), target :: r__out_clear        (nbtout)
-  Real(Kind=jprb), target :: r__total_out        (nbtout)
+
+  Real(Kind=jprb), target :: t__tau_total        (nchannels)
+  Real(Kind=jprb), target :: t__tau_layers       (nlevels, nchannels)
+
+  Real(Kind=jprb), target :: r__overcast         (nlevels, nchannels)
   Real(Kind=jprb), target :: r__clear            (nchannels)
   Real(Kind=jprb), target :: r__cloudy           (nchannels)
   Real(Kind=jprb), target :: r__total            (nchannels)
@@ -219,6 +216,16 @@ SUBROUTINE RTTOV_EC &
   Real(Kind=jprb), target :: r__upclear          (nchannels)
   Real(Kind=jprb), target :: r__dnclear          (nchannels)
   Real(Kind=jprb), target :: r__reflclear        (nchannels)
+  Real(Kind=jprb), target :: r__up               (nlevels, nchannels)
+  Real(Kind=jprb), target :: r__down             (nlevels, nchannels)
+  Real(Kind=jprb), target :: r__surf             (nlevels, nchannels)
+
+  Real(Kind=jprb)         :: tbcosmic(nchannels)
+  Real(Kind=jprb)         :: radcosmic(nchannels)
+  Real(Kind=jprb)         :: radobs(nchannels)
+  Real(Kind=jprb)         :: radskin(nchannels)
+  Real(Kind=jprb)         :: ee, em, ss, ss1, ss2, em1, em2, rup, rdn, rco, rts, rtb, trans,tttt
+  Integer(Kind=jpim) :: inearestlev_surf(nprofiles)
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -226,7 +233,7 @@ SUBROUTINE RTTOV_EC &
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_EC',0,ZHOOK_HANDLE)
 
-    errorstatus(:)  = 0
+  errorstatus(:)  = 0
 
   !  The terms "constant" and "variable" are employed here in the sense used 
   !  in variational analysis, i.e. an input variable is a parameter with
@@ -235,15 +242,25 @@ SUBROUTINE RTTOV_EC &
   !
   !
   !
-  coef_pointer => coef(ksat)
+  coef_pt          => coef(ksat)
+  coef_scatt_ir_pt => coef_scatt_ir(ksat)
+  optp_pt          => optp(ksat)
+
+  If ( .Not. linterp .And. coef_pt%nlevels /= nlevels ) Then
+    errorstatus(:) = errorstatus_fatal
+    Write( errMessage, &
+     & '( "Number of input levels differs from coef file for ",i4,i4,i4)' ) &
+     & coef_pt%id_platform,coef_pt%id_sat,coef_pt%id_inst
+    Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)    
+    IF (LHOOK) CALL DR_HOOK('RTTOV_EC',1,ZHOOK_HANDLE)
+
+    Return
+  End If
 
 
-  ! total number of channels
-  ! Memory allocation for RTTOV_Direct
-  !-----------------------------------
+  ! allocate model profiles atmospheric arrays with model levels dimension
 
-  Do j = 1, knpf
-     ! allocate model profiles atmospheric arrays with model levels dimension
+  Do j = 1, nprofiles
      profiles(j) % p   => p__p  (:,j)
      profiles(j) % t   => p__t  (:,j)
      profiles(j) % q   => p__q  (:,j)
@@ -251,62 +268,209 @@ SUBROUTINE RTTOV_EC &
      profiles(j) % clw => p__clw(:,j)
   End Do
 
-  if(coef(ksat) % nco2 > 0) then
-    Do j = 1, knpf
+  If ( lcloud ) Then
+    Allocate(p__cloud(ncldtyp, nlevels, nprofiles))
+    Allocate(p__cfrac(ncldtyp, nlevels, nprofiles))
+    Do j = 1, nprofiles
+      profiles(j) % cloud    => p__cloud(:,:,j)
+      profiles(j) % cfrac    => p__cfrac(:,:,j)
+      profiles(j) % cld_data = .True.
+      profiles(j) % idg = 4   ! IW -> eff diameter using McFarquar et al (2003)
+      profiles(j) % ish = 2   ! Ice crystal shape: Aggregates
+    End Do
+  Else
+    Do j = 1, nprofiles
+      profiles(j) % cld_data = .False.
+    End Do
+  End If
+
+  If(coef_pt % nco2 > 0) Then
+    Do j = 1, nprofiles
        profiles(j) % co2 => p__co2(:,j)
     End Do
-  endif
+  Endif
+  If(coef_pt % nn2o > 0) Then
+    Do j = 1, nprofiles
+       profiles(j) % n2o => p__n2o(:,j)
+    End Do
+  Endif
+  If(coef_pt % nco > 0) Then
+    Do j = 1, nprofiles
+       profiles(j) % co => p__co(:,j)
+    End Do
+  Endif
+  If(coef_pt % nch4 > 0) Then
+    Do j = 1, nprofiles
+       profiles(j) % ch4 => p__ch4(:,j)
+    End Do
+  Endif
 
-  Do j = 1, knpf
-     profiles(j) % nlevels =  coef(ksat) % nlevels 
-     profiles(j) % p    (:) = ppres(:)
+
+  ! Fill upper air data
+
+  Do j = 1, nprofiles
+     profiles(j) % nlevels = nlevels 
+     profiles(j) % p    (:) = ppres(:,j)
      profiles(j) % t    (:) = pav(:,1,j)
      profiles(j) % q    (:) = pav(:,2,j) * q_mixratio_to_ppmv
      profiles(j) % o3   (:) = pav(:,3,j) * o3_mixratio_to_ppmv
-     profiles(j) % clw  (:) = pav(:,4,j)
-     if(coef(ksat) % nco2 > 0) then
-       if(njpnav < 5) then
-         profiles(j) % co2  (:) = 377.0_JPRB
-       else
-         profiles(j) % co2  (:) = pav(:,5,j) * co2_mixratio_to_ppmv
-       endif
-     endif
+     ! Reset to 2*o3min ("2*" in order to avoid round-off errors when
+     ! RTTOV interpolation is used)
+     Where( profiles(j) % o3 (:) < 2._JPRB*o3min ) &
+      &           profiles(j) % o3 (:) = 2._JPRB*o3min
+     Where( pav(:,4,j) > clwmin)
+       profiles(j) % clw  (:) = pav(:,4,j)
+     ElseWhere
+       profiles(j) % clw  (:) = clwmin
+     End Where
+
      profiles(j) % ozone_data = .true.
-     if(coef(ksat) % nco2 > 0) then
-       profiles(j) % co2_data   = .true.
-     else
-       profiles(j) % co2_data   = .false.
-     endif
      profiles(j) % clw_data   = profiles(j) % clw(1) > 0.0_JPRB
+    
+     If ( lcloud ) Then
+       profiles(j) % cloud = 0.0_JPRB
+       profiles(j) % cfrac = 0.0_JPRB
+
+       If(ksurf(j) == 1)Then
+         ! Maritime stratus
+         Where(pav(:,4,j) > 1.0E-10_JPRB) 
+           profiles(j) % cloud(2,:) = (pav(:,4,j) * profiles(j) % p (:)*100._JPRB * rm)/&
+            &       (rgp * profiles(j) % t (:))*1000._JPRB
+           profiles(j) % cfrac(2,:) = Max(0._JPRB,Min(1._JPRB,pav(:,6,j)))
+         End Where
+       Else
+         ! Continental stratus
+         Where(pav(:,4,j) > 1.0E-10_JPRB)
+           profiles(j) % cloud(1,:) = (pav(:,4,j) * profiles(j) % p (:)*100._JPRB * rm)/&
+            &       (rgp * profiles(j) % t (:))*1000._JPRB
+           profiles(j) % cfrac(1,:) = Max(0._JPRB,Min(1._JPRB,pav(:,6,j)))
+         End Where
+       End If
+
+       ! Cirrus
+       ! As long as RTTOV can't deal with mixed phase in one layer, use ice only where
+       ! it is just ice
+       Where(pav(:,5,j) > 1.0E-10_JPRB .And. pav(:,4,j) <= 1.0E-10_JPRB)
+         profiles(j) % cloud(6,:) = (pav(:,5,j) * profiles(j) % p (:)*100._JPRB * rm) /&
+          &       (rgp * profiles(j) % t (:))*1000._JPRB
+         profiles(j) % cfrac(6,:) = Max(0._JPRB,Min(1._JPRB,pav(:,6,j)))
+       End Where
+     End If
+
+     If(coef_pt % nco2 > 0) Then
+       If(njpnav < 5) Then
+         profiles(j) % co2  (:) = 377.0_JPRB
+       Else
+         profiles(j) % co2  (:) = pav(:,7,j) * co2_mixratio_to_ppmv
+         Where( profiles(j) % co2(:) < 2._JPRB*co2min) &
+          &     profiles(j) % co2  (:) = 2._JPRB*co2min
+       Endif
+       profiles(j) % co2_data   = .true.
+     Else
+       profiles(j) % co2_data   = .false.
+     Endif
+
+     If(coef_pt % nn2o > 0) Then
+       If(njpnav < 6) Then
+         errorstatus(:) = errorstatus_fatal
+         Write( errMessage, &
+          & '( "Coef file needs N2O for ",i4,i4,i4)' ) &
+          & coef_pt%id_platform,coef_pt%id_sat,coef_pt%id_inst
+         Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+         IF (LHOOK) CALL DR_HOOK('RTTOV_EC',1,ZHOOK_HANDLE)
+
+         Return
+       Else
+         profiles(j) % n2o  (:) = pav(:,8,j) * n2o_mixratio_to_ppmv
+         Where( profiles(j) % n2o(:) < 2._JPRB*n2omin) &
+          &     profiles(j) % n2o  (:) = 2._JPRB*n2omin
+       Endif
+       profiles(j) % n2o_data   = .true.
+     Else
+       profiles(j) % n2o_data   = .false.
+     Endif
+
+     If(coef_pt % nch4 > 0) Then
+       If(njpnav < 7) Then
+         errorstatus(:) = errorstatus_fatal
+         Write( errMessage, &
+          & '( "Coef file needs CH4 for ",i4,i4,i4)' ) &
+          & coef_pt%id_platform,coef_pt%id_sat,coef_pt%id_inst
+         Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+         IF (LHOOK) CALL DR_HOOK('RTTOV_EC',1,ZHOOK_HANDLE)
+
+         Return
+       Else
+         profiles(j) % ch4  (:) = pav(:,9,j) * ch4_mixratio_to_ppmv
+         Where( profiles(j) % ch4(:) < 2._JPRB*ch4min) &
+          &     profiles(j) % ch4  (:) = 2._JPRB*ch4min
+       Endif
+       profiles(j) % ch4_data   = .true.
+     Else
+       profiles(j) % ch4_data   = .false.
+     Endif
+
+     If(coef_pt % nco > 0) Then
+       If(njpnav < 8) Then
+         errorstatus(:) = errorstatus_fatal
+         Write( errMessage, &
+          & '( "Coef file needs CO for ",i4,i4,i4)' ) &
+          & coef_pt%id_platform,coef_pt%id_sat,coef_pt%id_inst
+         Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+         IF (LHOOK) CALL DR_HOOK('RTTOV_EC',1,ZHOOK_HANDLE)
+
+         Return
+       Else
+         profiles(j) % co  (:) = pav(:,10,j) * co_mixratio_to_ppmv
+         Where( profiles(j) % co(:) < 2._JPRB*comin) &
+           &    profiles(j) % co  (:) = 2._JPRB*comin
+       Endif
+       profiles(j) % co_data   = .true.
+     Else
+       profiles(j) % co_data   = .false.
+     Endif
+
+     ! Fill surface data
+
      profiles(j) % s2m % t = psav(1,j)
      profiles(j) % s2m % q = psav(2,j) * q_mixratio_to_ppmv
      profiles(j) % s2m % p = psav(3,j)
      profiles(j) % s2m % u = psav(4,j)
      profiles(j) % s2m % v = psav(5,j)
-     profiles(j) % skin % t       = pssv(1,j)
-     !       profiles(j) % skin % fastem  = pssv(2:6,j)
+     profiles(j) % s2m % o = pav(nlevels,3,j) * o3_mixratio_to_ppmv ! doesn't seem to be used 
+     profiles(j) % s2m % wfetc = 100.0_JPRB ! used for solar computations only
+
+     profiles(j) % skin % t = pssv(1,j)
      profiles(j) % skin % fastem(1)  = 0.0_JPRB
      profiles(j) % skin % fastem(2)  = 0.0_JPRB
      profiles(j) % skin % fastem(3)  = 0.0_JPRB
      profiles(j) % skin % fastem(4)  = 0.0_JPRB
      profiles(j) % skin % fastem(5)  = 0.0_JPRB
-     profiles(j) % skin % surftype= ksurf(j)
+     profiles(j) % skin % surftype   = ksurf(j)
+     profiles(j) % skin % watertype  = watertype_ocean_water ! doesn't get used
+
+     ! Fill cloud and other data
+
      profiles(j) % ctp            = pcv(1,j)
      profiles(j) % cfraction      = pcv(2,j)
-     profiles(j) % zenangle       = pangl(j)
-     profiles(j) % azangle        =  0.0_JPRB
+
+     profiles(j) % zenangle       = pzenith(j)
+     profiles(j) % azangle        = pazimuth(j)
+     profiles(j) % sunzenangle    = psolzenith(j)
+     profiles(j) % sunazangle     = psolazimuth(j)
+
+     profiles(j) % latitude       = plat(j)
+     profiles(j) % elevation      = porog(j)/1000.0_JPRB   ! km
+
+     profiles(j) % addsolar  = .False.
+     profiles(j) % addrefrac = .False.  ! Could set to true, but effect small
+     profiles(j) % aer_data = .False.
+     profiles(j) % addwatrcl = .False.
   End Do
 
-  transmission % tau_surf       => t__tau_surf
-  transmission % tau_layer      => t__tau_layer
-  transmission % od_singlelayer => t__od_singlelayer
+  transmission % tau_total       => t__tau_total
+  transmission % tau_layers      => t__tau_layers
 
-  radiance % overcast    => r__overcast
-  radiance % downcld     => r__downcld
-  radiance % clear_out   => r__clear_out
-  radiance % out         => r__out
-  radiance % out_clear   => r__out_clear
-  radiance % total_out   => r__total_out
   radiance % clear       => r__clear
   radiance % cloudy      => r__cloudy
   radiance % total       => r__total
@@ -315,21 +479,10 @@ SUBROUTINE RTTOV_EC &
   radiance % upclear     => r__upclear
   radiance % dnclear     => r__dnclear
   radiance % reflclear   => r__reflclear
-
-     ! Build the list of channels/profiles indices
-  input_emissivity(:) = pemis(:)
-  Call rttov_setupindex_ec (nfrequencies, kchan, nchannels, coef(ksat ),  &
-   & input_emissivity,polarisations,emissivity)
-  !
-
-  ! save input values of emissivities for all calculations
-  ! calculate emissivity where the input emissivity value is less than 0.01
-  !  calcemis(:) = emissivity(:) < 0.01_JPRB
-
-  ! initialise downwelling radiance in case of 
-  ! "not cloudy" calculation condition
-  radiance % downcld(:,:) = 0._JPRB
-
+  radiance % overcast    => r__overcast
+  radiance % up          => r__up
+  radiance % down        => r__down
+  radiance % surf        => r__surf
 
   Do j = 1,nchannels
      calcemis(j) = .false.
@@ -337,71 +490,116 @@ SUBROUTINE RTTOV_EC &
      If( emissivity(j)  < .01_JPRB ) calcemis(j) = .true.
   End Do
 
-
-
+  addsun    = .False.
+  addaerosl = .False.
   call rttov_direct( &
-   & errorstatus,    &! out
-   & nfrequencies,   &! in
-   & nchannels,      &! in
-   & nbtout,         &! in 
-   & knpf,           &! in
-   & kchan,          &! in
-   & polarisations,  &! in
-   & kprof,          &! in
-   & profiles,       &! in
-   & coef_pointer,   &! in
-   & lcloud,         &! in
-   & calcemis,      &! in
-   & emissivity,     &! inout
-   & transmission,   &! out
-   & radiance  )      ! inout 
+      & errorstatus,     &! out
+      & nprofiles,       &! in
+      & nchannels,       &! in
+      & channels,        &! in
+      & lprofiles,       &! in
+      & linterp,         &! in
+      & profiles,        &! in 
+      & coef_pt,         &! in
+      & coef_scatt_ir_pt,&! in
+      & optp_pt,         &! in
+      & addsun,          &! in
+      & addaerosl,       &! in
+      & lcloud,          &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & transmission,    &! inout
+      & radiance )        ! inout 
 
-  Do j = 1, knpf
-     If( errorstatus(j) == errorstatus_fatal ) then
-        ifail(j,:) = 20 ! unphysical profile 
-     Else If( errorstatus(j) == errorstatus_warning ) then
-        ifail(j,:) = 11 ! outside profile limits 
-     Else
-        ifail(j,:) = 0
-     End If
+
+  ! Prepare output
+
+  ptbclr  = radiance % bt_clear
+  pradclr = radiance % clear
+
+  ptbtot  = radiance % bt
+  pradtot = radiance % total
+
+  pradcld = radiance % cloudy
+
+  tausfc = transmission % tau_total
+  Do ilev = 1 , nlevels
+    pradcldlev(:,ilev ) = radiance % overcast (ilev,:)
+    tau(:,ilev)         = transmission % tau_layers(ilev,:)
   End Do
 
-  ptb(:)   = radiance % out(:)
+  If ( lcloud ) Then
+    Deallocate(p__cloud)
+    Deallocate(p__cfrac)
+  End If
 
-  If( coef(ksat) % id_sensor == sensor_id_mw) then
-     Do j=1,nchannels
-        jpol = polarisations(j,2)
-        prad(jpol)  = radiance % total(j)
-        rado(jpol)  = radiance % cloudy(j)
-        tausfc(jpol) = transmission % tau_surf(j)
+  ! Emissivity / skin temperature retrievals
 
-        radov(jpol,2*njplev+2)         = radiance % reflclear(j)
-        radov(jpol,2*njplev+1)         = radiance % upclear  (j)
+  If ( lretr_emis_tskin ) Then
+    Do j = 1,nprofiles
+      inearestlev_surf(j:j) = Maxloc(profiles(j) % p, &
+       &                        profiles(j) % p < profiles(j) % s2m % p) + 1
+   If (inearestlev_surf(j) > nlevels) inearestlev_surf(j) = nlevels
+    End Do
 
-        Do ilev = 1 , njplev 
-           radov(jpol,ilev    )           = radiance % overcast (ilev,j)
-           radov(jpol,njplev+ilev      )  = radiance % downcld  (ilev,j)
-           tau(jpol,ilev)                 = transmission % tau_layer(ilev,j)
-        End Do
-     End Do
-  Else
-     Do j=1,nfrequencies
-        prad(j)  = radiance % total(j)
-        rado(j)  = radiance % cloudy(j)
-        tausfc(j) = transmission % tau_surf(j)
-        
-        radov(j,2*njplev+2)         = radiance % reflclear(j)
-        radov(j,2*njplev+1)         = radiance % upclear  (j)
+    tbcosmic = tcosmic
+    Call rttov_calcrad_basic( &
+        & nchannels,      &! in
+        & channels,       &! in
+        & coef_pt,        &! in
+        & tbcosmic,       &! in
+        & radcosmic )      ! out
 
-        Do ilev = 1 , njplev
-           radov(j,ilev    )           = radiance % overcast (ilev,j)
-           radov(j,njplev+ilev      )  = radiance % downcld  (ilev,j)
-           tau(j,ilev)                 = transmission % tau_layer(ilev,j)
-        End Do
-     End Do
-  Endif
+    Call rttov_calcrad_basic( &
+        & nchannels,      &! in
+        & channels,       &! in
+        & coef_pt,        &! in
+        & pobs,           &! in
+        & radobs )         ! out
 
-  pemis(:)=emissivity(:)
+    Do j = 1,nchannels
+      iprof = lprofiles(j)
+      ee    = emissivity(j)
+      trans = tausfc(j)
+      rco   = radcosmic(j)
+      rts   = radiance % surf(inearestlev_surf(iprof),j)
+      rup   = radiance % upclear(j) - ee * trans * rts
+      rdn   = radiance % dnclear(j)
+      rtb   = radobs(j)
+
+      If ((trans.gt.0.5)) Then 
+         ss1=(rtb-((1-ee)*trans*rdn)-rup-((1-ee)*trans*trans*rco))
+         ss2=ee*trans
+         em1=rtb-rup-rdn*trans-(rco*trans*trans)
+         em2=(rts-rdn-(rco*trans))*trans
+         If (em2.ne.0) Then
+            em=em1/em2
+         Else
+            em=RMDI
+         Endif
+         If (ss2.ne.0) Then
+            ss=ss1/ss2
+         Else
+            ss=RMDI
+         Endif
+       Else
+         ss=RMDI
+         em=RMDI
+       Endif
+
+       radskin(j) = ss 
+       pvarout(2,j) = em
+       pvarout(3,j) = ee
+       pvarout(4,j) = trans
+    End Do
+
+    Call rttov_calcbt_basic( &
+      & nchannels,      &! in
+      & channels,       &! in
+      & coef_pt,        &! in
+      & radskin,        &! in
+      & pvarout(1,:)  ) ! out
+  EndIf
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_EC',1,ZHOOK_HANDLE)
 

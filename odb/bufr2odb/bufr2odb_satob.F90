@@ -156,12 +156,12 @@ INTEGER(KIND=JPIM)                 :: f_001032h
 INTEGER(KIND=JPIM)                                :: val
 INTEGER(KIND=JPIM), parameter                     :: number_of_variables=5
 
-INTEGER(KIND=JPIM), dimension(25)                 :: B_header_idx
-INTEGER(KIND=JPIM), dimension(25)                 :: B_header=(/001007, 002023, 002252, 004001, 004002, &
+INTEGER(KIND=JPIM), dimension(26)                 :: B_header_idx
+INTEGER(KIND=JPIM), dimension(26)                 :: B_header=(/001007, 002023, 002252, 004001, 004002, &
  & 004003, 004004, 004005, 004006, 005001, &
  & 006001, 005002, 006002, 011001, 011002, &
  & 012001, 007002, 007003, 007004, 010004, &
- & 002221, 002222, 007024, 012193, 002197/) 
+ & 002221, 002222, 007024, 012193, 002197, 001031/) 
 
 INTEGER(KIND=JPIM), dimension( 4)                 :: B_index
 INTEGER(KIND=JPIM), dimension( 4)                 :: B_list=(/ 010004, 012001, 011001, 011002/)
@@ -195,6 +195,9 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
 INTEGER(KIND=JPIM)              , intent(inout) :: kerr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! External function
+
+REAL(KIND=JPRB) :: DATASTREAM
 
 !--------------------------------------------------------------------------------------
 
@@ -250,6 +253,19 @@ ENDIF
 
 call busel(ktdlen,ktdlst,ktdexl,ktdexp,ierr)
 if(ierr /= 0) call bexit(2)
+do i=1,ktdexl
+if(ktdexp(i) == 002020) ktdexp(i)=002196
+if(ktdexp(i) == 002028) ktdexp(i)=002221
+if(ktdexp(i) == 002029) ktdexp(i)=002222
+if(ktdexp(i) == 002152) ktdexp(i)=002252
+if(ktdexp(i) == 002153) ktdexp(i)=002197
+if(ktdexp(i) == 002154) ktdexp(i)=002198
+if(ktdexp(i) == 012071) ktdexp(i)=012193
+if(ktdexp(i) == 002163) ktdexp(i)=002231
+if(ktdexp(i) == 002164) ktdexp(i)=002232
+if(ktdexp(i) == 033035) ktdexp(i)=033252
+if(ktdexp(i) == 033036) ktdexp(i)=033253
+end do
 
 !   Print section zero of bufr message.
 !    -----------------------------------
@@ -1379,6 +1395,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
 
   sat(iobs,k_satid              ) = ibst
+  sat(iobs,k_gen_centre         ) = vals(B_header_idx(26))
+  sat(iobs,k_gen_subcentre      ) = ksec1(16)
+  sat(iobs,k_datastream         ) = datastream(hdr(iobs,i_bufrtype),&
+   &   hdr(iobs,i_subtype),sat(iobs,k_gen_centre),sat(iobs,k_gen_subcentre),&
+   &   sat(iobs,k_satid))
 
   if(i == 1 ) then
     sat(iobs,k_satob           ) = satob_offset
@@ -1393,6 +1414,15 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   if(B_header_idx(2) /= 0 ) then
     satob(iobs,idx_satob%l_comp_method   ) = vals(B_header_idx(2))
+    if(ksec1(15) > 6) then
+!Bufr code table 002023 changed for version of master table > 6
+!IFS expect old code values
+       if(satob(iobs,idx_satob%l_comp_method   ) == 3) then
+          satob(iobs,idx_satob%l_comp_method   ) =0
+       elseif(satob(iobs,idx_satob%l_comp_method   ) == 7) then
+          satob(iobs,idx_satob%l_comp_method   ) =3
+       end if
+    end if
 
 ! map comp. method=8 (reserved value) to 1 = IR as 3.9um IR winds are meant by NOAA/NESDIS
 ! satobfreq.F90 is changed:channel number will be added to the computational method 
@@ -1403,9 +1433,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
 
 ! update of the computational Method for satellites with more than one channel per band (computational Method)
-      CALL SATOBFREQ(ibst,vals(B_header_idx(25)),ID_FREQ)
-      satob(iobs,idx_satob%l_comp_method   )=satob(iobs,idx_satob%l_comp_method   )+ &
-      ID_FREQ*100
+      if(ksec1(7) == 87 ) then
+        CALL SATOBFREQ(ibst,vals(B_header_idx(25)),ID_FREQ)
+        satob(iobs,idx_satob%l_comp_method   )=satob(iobs,idx_satob%l_comp_method   )+ &
+        ID_FREQ*100
+      endif
   else
     satob(iobs,idx_satob%l_comp_method   ) =  nvind
   ENDIF
@@ -1445,6 +1477,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
          satob(iobs,idx_satob%l_QI_3          ) = nvind
       endif 
       if(satob(iobs,idx_satob%l_dataproc) ==  34) then !JMA
+         satob(iobs,idx_satob%l_QI_1          ) = vals(B_header_idx(14)+1*klen)
+         satob(iobs,idx_satob%l_QI_2          ) = nvind
+         satob(iobs,idx_satob%l_QI_3          ) = vals(B_header_idx(14)+4*klen)
+      endif 
+      if(satob(iobs,idx_satob%l_dataproc) ==  39) then !CMA
          satob(iobs,idx_satob%l_QI_1          ) = vals(B_header_idx(14)+1*klen)
          satob(iobs,idx_satob%l_QI_2          ) = nvind
          satob(iobs,idx_satob%l_QI_3          ) = vals(B_header_idx(14)+4*klen)

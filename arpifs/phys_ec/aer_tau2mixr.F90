@@ -22,7 +22,7 @@ SUBROUTINE AER_TAU2MIXR &
 !     --------
 !       produce mass mixing ratio profile from profile of optical thickness 
 !       at 550 nm given from the old aerosol climatology
-!
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

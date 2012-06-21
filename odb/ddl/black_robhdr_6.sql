@@ -22,6 +22,7 @@ CREATE VIEW black_robhdr_6 AS
 	     time,                     // r/o
          status  UPDATED,              // possibly updated (in ECMA)
      	 blacklist  UPDATED,           // possibly updated (in ECMA)
+	 sensor,                       // r/o
          stalt,                        // r/o
          lat, lon,                     // r/o
          modoro,                       // r/o

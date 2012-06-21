@@ -13,9 +13,9 @@ SUBROUTINE AER_SDUST &
 
 !* INPUTS:
 !  -------
-! PSCC   (KLON)        : Soil clay content	             (%)
-! PDEP   (KLON)        : Dust emission potential 	     (kg s2 m-5)
-! PLTS   (KLON)        : Lifting threshold speed	     (m s-1)
+! PSCC   (KLON)        : Soil clay content                   (%)
+! PDEP   (KLON)        : Dust emission potential             (kg s2 m-5)
+! PLTS   (KLON)        : Lifting threshold speed             (m s-1)
 ! PLSM   (KLON)        : Land-sea mask
 ! PPRECS (KLON)        : Precip in soil
 ! PT     (KLON,KLEV)   : Temperature

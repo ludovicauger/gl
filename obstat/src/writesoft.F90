@@ -4,9 +4,6 @@ subroutine writesoft(lhuman)
 !   argument lhuman : .f. -> raw dump to ascii file
 !                     .t. -> beautified printout for human eyes on stdout
 
-! Modifications
-!  20080215 P. Poli         Add support for IASI
-
 use globvar
 use obsdata
 use statsoft
@@ -21,15 +18,15 @@ integer iout,js,ji,jp,jp2,jp3,jc,ipop,jbin,ibin,ityp,ipar,iins,iins_nf,itypbufr,
 integer lastitm,lastipar,lastiins_nf,lastflagsel,lastityp,lastjc 
 real zpop,zlo,zhi,zlast,zave,zrms,zchan
 
-logical :: llbufr,llairs,lliasi,lldata
+logical :: llbufr,llairs,lldata
 logical loddbin          ! true if the histogram has an odd number of bins
 
 character (len=40)   :: cfmt      ! format string for writing of data
 
 if (myproc > 1) return
 if (insdef==0) return
-print*,'-----------------------------------------------------------------'
-print*,'--------- OBS SOFT STATISTICS SUMMARY ---------------------------'
+!!print*,'-----------------------------------------------------------------'
+!!print*,'--------- OBS SOFT STATISTICS SUMMARY ---------------------------'
 
 if (lhuman) then
   iout=6           ! Fortran unit of stdout
@@ -37,7 +34,7 @@ else
   iout=iunit
   if (lwritestat) then
     open(iout,file=cstatoutFname,form='formatted')
-    print*,' Writing to file : ',trim(cstatoutFname)
+    print*,' Writing soft statistics to file : ',trim(cstatoutFname)
     if (lwmobufr) then
       write(iout,'(a)') '#obstat version 3'
     else
@@ -75,7 +72,34 @@ loopstat : do js=1,insdef
   else
     itypbufr=sta(js)%bufrtyp(1)
   endif
+ ! parameter type (well, the first in the list, really)
+ ! but we take proper account for derived types like wind speed
   ipar=sta(js)%par(1)  ! parameter type (well, the first in the list, really)
+  if (sta(js)%ispeed) then
+    if (ipar == 3) then
+      ipar=1001
+    else 
+      ipar=1002
+    endif
+  elseif (sta(js)%idirec) then
+    if (ipar == 3) then
+      ipar=1003
+    else 
+      ipar=1004
+    endif
+    ipar=1002
+  elseif (sta(js)%isvect) then
+    if (ipar == 3) then
+      ipar=1005
+    else 
+      ipar=1006
+    endif
+    ipar=1003
+  elseif (sta(js)%irhum) then
+    ipar=1007
+  else
+    ipar=sta(js)%par(1)  ! parameter type (well, the first in the list, really)
+  endif
   if (llbufr) then
     iparbufr=ipar
   else
@@ -84,16 +108,14 @@ loopstat : do js=1,insdef
 
   iins=sta(js)%instrum(1) ! instrument type
 
-  llairs=.false.
-  lliasi=.false.
   if  (iins==78411) then
     llairs=.true.
-  elseif (iins==416) then
-    lliasi=.true.
+  else
+    llairs=.false.
   endif 
 
   if (lgeowrite) then  
-    if (any(itypbufr==(/54,55,57/))) then ! For TOVS, ATOVS, AIRS and IASI
+    if (any(itypbufr==(/54,55,57/))) then ! For TOVS, ATOVS and AIRS
       iins_nf=mod(iins,100)*1000+iins/100*1000000
     else
       iins_nf=iins
@@ -147,15 +169,6 @@ loopstat : do js=1,insdef
                 else
                   cfmt='(f7.4,i9,4(1x,g14.4))'
                 endif
-              elseif (lliasi) then
-              ! IASI frequencies written instead of channel number.
-              ! observed values are printed with higher accuracy
-                zchan=iasifreq(jp)
-                if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
-                  cfmt='(f7.4,i9,4(1x,g14.6))'
-                else
-                  cfmt='(f7.4,i9,4(1x,g14.4))'
-                endif
               else
                 zchan=float(jp)
                 if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
@@ -200,8 +213,6 @@ loopstat : do js=1,insdef
         do jp3=1,max(1,sta(js)%nbbin3)
           if (llairs) then
             jc=mairschannel(jp3+loffset(js))
-          elseif (lliasi) then
-            jc=miasichannel(jp3+loffset(js))
           else
             jc=jp3+loffset(js)
           endif
@@ -215,7 +226,7 @@ loopstat : do js=1,insdef
                   if (sta(js)%itm(ji).ne.lastitm .or. ipar.ne.lastipar .or. &
                     &  iins_nf.ne.lastiins_nf .or. jc.ne.lastjc .or. &
                     &  sta(js)%flagsel.ne.lastflagsel .or. ityp.ne.lastityp) then
-                     write(igeoid,'(a,i2,1x,i5,1x,i10.10,1x,i10,1x,i2,1x,i3,2F6.2)') &
+                     write(igeoid,'(a,i5,1x,i5,1x,i10.10,1x,i10,1x,i2,1x,i3,2F6.2)') &
                        ' Data follows for ', &
                        sta(js)%itm(ji),ipar,iins_nf,jc,sta(js)%flagsel,ityp, &
                        sta(js)%sizebin,sta(js)%sizebin2
@@ -303,7 +314,7 @@ loopstat : do js=1,insdef
         if (jbin==sta(js)%nbbin) zhi=0.999e9
 
         if (sta(js)%pop(jbin,1,1,ji)>0) &
-         write(iout,'(i2,1x,i12,2(1x,g14.4))') jbin,sta(js)%pop(jbin,1,1,ji),zlo,zhi
+         write(iout,'(i3,1x,i12,2(1x,g14.4))') jbin,sta(js)%pop(jbin,1,1,ji),zlo,zhi
       enddo
       if (.not.lhuman) write(iout,'(''END STATITEM'',i3)') ji
       if (lhuman) write(iout,'(1x)')

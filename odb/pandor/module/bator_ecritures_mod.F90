@@ -62,7 +62,7 @@ iobs0=int(sum(ITNBOPO(0:kpool-1)))
 info(1) = ITNBOPO(kpool)
 info(2) = NUMPOOL
 call getatdb('@HDR',-1,info,2)  ! allocate ROBHDR
-if(mctx_debug_proc > 0) write(NULOUT,*) 'HDR : ROBHDR(',info(1),',',ubound(ROBHDR,2),')'
+if(mctx_debug_proc > 0) write(BATOUT,*) 'HDR : ROBHDR(',info(1),',',ubound(ROBHDR,2),')'
 do j=1,ITNBOPO(kpool)
   jobs=iobs0+j
   iotp    = int(ZENT(jobs,NCIOTP))
@@ -198,7 +198,7 @@ call putatdb('@HDR',-1,info,2)
 info(1) = inbosat
 info(2) = NUMPOOL
 call getatdb('@SAT',-1,info,2)  ! allocate SATHDR
-if(mctx_debug_proc > 0) write(NULOUT,*) 'SAT : SATHDR(',info(1),',',ubound(SATHDR,2),')'
+if(mctx_debug_proc > 0) write(BATOUT,*) 'SAT : SATHDR(',info(1),',',ubound(SATHDR,2),')'
 SATHDR(:,:)=0
 iobsat=0
 do j=1,ITNBOPO(kpool)
@@ -259,7 +259,7 @@ if (info(1) > 0) then
   info(2) = NUMPOOL
   info(3) = NSATOB
   call getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATHDR-satob : SATHDR(',info(1),',',ubound(SATHDR,2),')'
+  if(mctx_debug_proc > 0) write(BATOUT,*) 'SATHDR-satob : SATHDR(',info(1),',',ubound(SATHDR,2),')'
   josat=0
   SATHDR(:,:) = 0
   boucle_obs_satob : do j=1,ITNBOPO(kpool)
@@ -298,7 +298,7 @@ if ( KTNBDATA(kpool,NSATEM,2)+KTNBDATA(kpool,NSATEM,3) > 0) then
   info(2) = NUMPOOL
   info(3) = NGTHRB*100 + NSATEM
   call getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATHDR-ngthrb : SATHDR(',info(1),',',ubound(SATHDR,2),')'
+  if(mctx_debug_proc > 0) write(BATOUT,*) 'SATHDR-ngthrb : SATHDR(',info(1),',',ubound(SATHDR,2),')'
   SATHDR(:,:)=0
   josat=0
   boucle_obs_ngthrb : do j=1,ITNBOPO(kpool)
@@ -362,7 +362,7 @@ if ( KTNBDATA(kpool,NSCATT,1) > 0) then
   info(2) = NUMPOOL
   info(3) = NSCATT
   call getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATHDR-scatt : SATHDR(',info(1),',',ubound(SATHDR,2),')'
+  if(mctx_debug_proc > 0) write(BATOUT,*) 'SATHDR-scatt : SATHDR(',info(1),',',ubound(SATHDR,2),')'
   josat=0
   SATHDR(:,:) = 0
   boucle_obs_scatt : do j=1,ITNBOPO(kpool)
@@ -387,7 +387,7 @@ if ( KTNBDATA(kpool,NSATEM,4) > 0) then
   info(2) = NUMPOOL
   info(3) = NSSMI*100 + NSATEM
   call getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATHDR-ssmi : SATHDR(',info(1),',',ubound(SATHDR,2),')'
+  if(mctx_debug_proc > 0) write(BATOUT,*) 'SATHDR-ssmi : SATHDR(',info(1),',',ubound(SATHDR,2),')'
   josat=0
   SATHDR(:,:) = 0
   boucle_obs_ssmi : do j=1,ITNBOPO(kpool)
@@ -413,7 +413,7 @@ endif
    info(2) = NUMPOOL
    info(3) = NRADAR
    call getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
-   if(mctx_debug_proc > 0) write(NULOUT,*) 'SATHDR-radar : SATHDR(',ubound(SATHDR,1)-1,',',ubound(SATHDR,2),')'
+   if(mctx_debug_proc > 0) write(BATOUT,*) 'SATHDR-radar : SATHDR(',ubound(SATHDR,1)-1,',',ubound(SATHDR,2),')'
    josat=0
    SATHDR(:,:) = 0
    boucle_ref_radar : do j=1,info(1)
@@ -437,7 +437,7 @@ if ( KTNBDATA(kpool,NRADAR,1) > 0) then
   info(2) = NUMPOOL
   info(3) = 1*100 + NRADAR
   call getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATHDR-radar : SATHDR(',ubound(SATHDR,1)-1,',',ubound(SATHDR,2),')'
+  if(mctx_debug_proc > 0) write(BATOUT,*) 'SATHDR-radar : SATHDR(',ubound(SATHDR,1)-1,',',ubound(SATHDR,2),')'
   josat=0
   SATHDR(:,:) = 0
   boucle_obs_radar : do j=1,ITNBOPO(kpool)
@@ -457,7 +457,7 @@ if ( KTNBDATA(kpool,NLIMB,1) > 0) then
   info(2) = NUMPOOL
   info(3) = NLIMB
   call getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATHDR-limb : SATHDR(',info(1),',',ubound(SATHDR,2),')'
+  if(mctx_debug_proc > 0) write(BATOUT,*) 'SATHDR-limb : SATHDR(',info(1),',',ubound(SATHDR,2),')'
   SATHDR(:,:) = 0
   call putatdb('@SATHDR',-1,info,3)
 endif
@@ -502,7 +502,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_ECRBODY',0,ZHOOK_HANDLE)
 info(1)=INBWAG      ! nb de wagons   
 info(2) = NUMPOOL
 call getatdb('@BODY',-1,info,2)  ! allocate ROBODY
-if(mctx_debug_proc > 0) write(NULOUT,*) 'BODY : ROBODY(',info(1),',',ubound(ROBODY,2),')' 
+if(mctx_debug_proc > 0) write(BATOUT,*) 'BODY : ROBODY(',info(1),',',ubound(ROBODY,2),')' 
 
 ROBODY(1:INBWAG,:) = 0
 ROBODY(1:INBWAG,MDBPRL) = RABSO
@@ -874,7 +874,7 @@ boucle_obs_body : do j=1,ITNBOPO(kpool)
     else
       ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
       ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
-      write (NULOUT,401) int(ZENT(jobs,NCIOTP)),jobs,iovnm
+      write (BATOUT,401) int(ZENT(jobs,NCIOTP)),jobs,iovnm
     endif
   enddo boucle_wagon_body
   iw0 = iw0 + inlv  
@@ -906,7 +906,7 @@ if (inlv > 0) then
   info(2) = NUMPOOL
   info(3) = NSCATT
   call getatdb('@SATBODY',-1,info,3)  ! allocate SATBODY
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATBODY-scatt : SATBODY(',info(1),',',ubound(SATBODY,2),')'
+  if(mctx_debug_proc > 0) write(BATOUT,*) 'SATBODY-scatt : SATBODY(',info(1),',',ubound(SATBODY,2),')'
   iwagon=0 ; jw0=0
   SATBODY(:,:)=0 
   boucle_body_scatt : do j=1,ITNBOPO(kpool)
@@ -952,7 +952,7 @@ if (inlv > 0) then
   info(2) = NUMPOOL
   info(3) = 1*100 + NRADAR
   call getatdb('@SATBODY',-1,info,3)  ! allocate SATBODY
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATBODY-radar : SATBODY(',ubound(SATBODY,1)-1,',',ubound(SATBODY,2),')'
+  if(mctx_debug_proc > 0) write(BATOUT,*) 'SATBODY-radar : SATBODY(',ubound(SATBODY,1)-1,',',ubound(SATBODY,2),')'
   iwagon=0; jw0=0
   SATBODY(:,:)=0 
   boucle_body_radar : do j=1,ITNBOPO(kpool)
@@ -989,7 +989,7 @@ if (inlv > 0) then
   info(2) = NUMPOOL
   info(3) = NGTHRB*100 + NSATEM
   call getatdb('@SATBODY',-1,info,3)  ! allocate SATBODY
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATBODY-atovs : SATBODY(',ubound(SATBODY,1)-1,',',ubound(SATBODY,2),')'
+  if(mctx_debug_proc > 0) write(BATOUT,*) 'SATBODY-atovs : SATBODY(',ubound(SATBODY,1)-1,',',ubound(SATBODY,2),')'
   SATBODY(:,:)=0 
   call putatdb('@SATBODY',-1,info,3)
 endif
@@ -1044,7 +1044,7 @@ enddo
 info(1)=INBWAG    ! nb total de wagons  
 info(2) = NUMPOOL
 call getatdb('@ERRSTAT',-1,info,2)  ! allocate ROBODY
-if(mctx_debug_proc > 0) write(NULOUT,*) 'ERRSTAT : ROBODY(',info(1),',',ubound(ROBODY,2),')'
+if(mctx_debug_proc > 0) write(BATOUT,*) 'ERRSTAT : ROBODY(',info(1),',',ubound(ROBODY,2),')'
 
 ! - 3 - init RER,PER defaut et FOE/OER vnumb(63)
 !-------------------------------------------------
@@ -1194,7 +1194,7 @@ call putatdb('@DESC',-1,info,2)
 info(1) = NLENCD1 + NLENCD2
 info(2) = NUMPOOL
 call getatdb('@DDRS',-1,info,2)  ! allocate ROBDDR
-if(mctx_debug_proc > 0) write(NULOUT,*) 'DDRS : ROBDDR(',info(1),',',ubound(ROBDDR,2),')'
+if(mctx_debug_proc > 0) write(BATOUT,*) 'DDRS : ROBDDR(',info(1),',',ubound(ROBDDR,2),')'
 ROBDDR(1:NLENCD1,MDB_DDRNO_AT_DDRS) = 1
 ROBDDR(NLENCD1+1:NLENCD1+NLENCD2,MDB_DDRNO_AT_DDRS) = 2
 do j=1,NLENCD1

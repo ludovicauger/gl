@@ -29,6 +29,7 @@ CREATE VIEW black_robhdr_4 AS
          solar_zenith,                 // r/o
          stalt,                        // r/o
          lat, lon,                     // r/o
+         sea_ice  UPDATED,              // possibly updated
          modoro,                       // r/o
          statid,                       // r/o
          predictor[1:16] UPDATED,      // possibly updated

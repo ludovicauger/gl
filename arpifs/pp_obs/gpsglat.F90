@@ -1,7 +1,7 @@
 FUNCTION gpsglat(P_LAT_IN_DEG)
 
 !**** *gpsglat* - calculates g value at a given latitude.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -11,7 +11,7 @@ FUNCTION gpsglat(P_LAT_IN_DEG)
 
 !**   INTERFACE
 !     ---------
-!
+
 !     gpsglat(P_LAT_IN_DEG) 
 !     WHERE P_LAT_IN_DEG   = latitude in degrees.
 !     

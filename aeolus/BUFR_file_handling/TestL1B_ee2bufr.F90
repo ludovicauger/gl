@@ -1,25 +1,23 @@
 program TestL1B_ee2bufr
-!---------------------------------
-! Documentation:
-! - program to test L1B_ee2bufr
-!   print decoded BUFR subsets for comparison
-!
-! - written by: M. Rohn (ECMWF)
-!
-! - created    : 13-Dec-2005
-!
-! Modifications:
-!
-!    14-Dec-2006 D. Tan     REALACC(6) for data after section 3
-!
-!---------------------------------
-
+  !---------------------------------
+  !  #[ Documentation:
+  ! - program to test L1B_ee2bufr
+  !   print decoded BUFR subsets for comparison
+  !
+  ! - written by: M. Rohn (ECMWF)
+  !
+  ! - created    : 13-Dec-2005
+  !
+  ! Modifications:
+  !
+  !    14-Dec-2006 D. Tan     REALACC(6) for data after section 3
+  !    16-Jan-2008 J. de Kloe phase out integer kind i_
+  !  #]
+  !---------------------------------
   ! --- declarations
-
-  ! Modules used
+  !  #[ Modules used
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE Numerics, only: i_
 
   USE L1B_BufrUtil, only: r8_, rvind, &
                           jsec0, jsec1, jsec2, jsec3, jsec4, kelem, kvals, &
@@ -34,8 +32,8 @@ program TestL1B_ee2bufr
                           NELEMENTS_L1B_OBS, &
                           NELEMENTS_L1B_MEAS
 
-
-  ! variables
+  !  #]
+  !  #[ variables
   implicit none
 
   ! constants
@@ -48,29 +46,27 @@ program TestL1B_ee2bufr
   integer ::             ksup(JSUP)
   integer  ::            ktdexp(kelem)
 
-  integer(i_) :: error_flag, &
-                 i, istring, ivalue, &
-                 no_element_start, &
-                 no_element_end, &
-                 imeasurement, &
-                 nr_of_arguments, &
-                 iunit_bufr, &
-                 imessage, &
-                 isubset, &
-                 kbufr_size_byte, &
-                 kbufr_size_word, &
-                 ktdexp_size 
+  integer :: error_flag, &
+             i, istring, ivalue, &
+             no_element_start, &
+             no_element_end, &
+             imeasurement, &
+             nr_of_arguments, &
+             iunit_bufr, &
+             imessage, &
+             isubset, &
+             kbufr_size_byte, &
+             kbufr_size_word, &
+             ktdexp_size 
 
 
   character(len=256) :: filename, &      ! without extension
                         filename_bufr, & ! with    extension 
                         carg
 
-
-
+  !  #]
   ! --- main
-
-  ! 1.0 init
+  !  #[ 1.0 init
   nr_of_arguments = iargc_aeolus()
   IF (nr_of_arguments .ne. 3) THEN
      print *,"Usage: TestL1B_ee2bufr <filename[without extension]> <no-message> <no-subset>"
@@ -84,9 +80,8 @@ program TestL1B_ee2bufr
 
   call getarg_aeolus(3,carg)
   read (carg, '(I4)', iostat=error_flag) isubset
-
-
-  ! 2.0 open file
+  !  #]
+  !  #[ 2.0 open file
   filename_bufr = trim( filename )//".BUFR"
 
   call pbopen(iunit_bufr,filename_bufr,'R',error_flag)
@@ -95,9 +90,8 @@ program TestL1B_ee2bufr
     stop 2
 !    call exit(2)
   end if
-
-
-  ! 3.0 read requested message
+  !  #]
+  !  #[ 3.0 read requested message
   do i=1,imessage
     call pbbufr(iunit_bufr, kbufr, JBYTE, kbufr_size_byte, error_flag)
     if(error_flag.lt.0) then
@@ -106,9 +100,8 @@ program TestL1B_ee2bufr
 !      call exit(2)
     end if
   enddo
-
-
-  ! 4.0 decode message
+  !  #]
+  !  #[ 4.0 decode message
   kbufr_size_word = kbufr_size_byte / 4 + 1
 
   ! 4.1 sections
@@ -136,9 +129,8 @@ program TestL1B_ee2bufr
     stop 2
 !    call exit(2)
   end if
-
-
-  ! 5.0 print 
+  !  #]
+  !  #[ 5.0 print 
 
   ! 5.1 section 0
   call buprs0(ksec0)
@@ -263,20 +255,18 @@ program TestL1B_ee2bufr
   end do
 
   write(*, *) "ENDREALACC"
-
-  ! 6.0 close file
+  !  #]
+  !  #[ 6.0 close file
   call pbclose(iunit_bufr,error_flag)
   if(error_flag.ne.0) then
     print*,'Close error on ', filename_bufr
     stop 2
 !    call exit(2)
   end if
-
-
-  ! 7.0 format definition
+  !  #]
+  !  #[ 7.0 format definition
 100 format(i6, " ", a64, " ", a20, " ", e20.10 )
 101 format(i6, " ", a64, " ", a20, " ", " MISSING " )
 102 format(i6, " ", a64, " ", a20, " ", a64 )
-
-
+  !  #]
 end program TestL1B_ee2bufr

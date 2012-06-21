@@ -3,11 +3,11 @@ SUBROUTINE PRT_CONV_DIAGS
 !     Purpose.
 !     --------
 !        Print convergence diagnostics.
-!
+
 !     Author.
 !     -------
 !        Y.Tremolet
-!
+
 !     Modifications.
 !     --------------
 !        Original : 03-Nov-2004

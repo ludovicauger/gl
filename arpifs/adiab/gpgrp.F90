@@ -6,14 +6,13 @@ SUBROUTINE GPGRP( &
  & PRT,PRTL,PRTM,PRDELP,PREL,PREM,PRTGR, &
  & PLNPR,PLNPRL,PLNPRM,PALPH,PALPHPLL,PALPHPLM, &
  & PDELNHPRE,PLNNHPREFL,PLNNHPREFM, &
- & PNHPPI,PRNHPPI,PQCHAL,PQCHAM, &
+ & PRNHPPI,PQCHAL,PQCHAM, &
  & PHIHL,PHIHM,PHIFL,PHIFM, &
  & PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM, &
  ! --- OUTPUT ----------------------------------------------------------------
  & PSGRTL,PSGRTM,PSGRTSL,PSGRTSM, &
- ! --- INPUT-TEST ------------------------------------------------------------
- & CDLOCK &
- & )  
+ ! --- INPUT-TEST + OPTIONAL -------------------------------------------------
+ & CDLOCK,LDRWSDLR,PRDLR)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -22,11 +21,12 @@ USE YOMCT0   , ONLY : LNHDYN
 USE YOMCST   , ONLY : RD
 USE YOMGEM   , ONLY : VRDETAH
 USE YOMCVER  , ONLY : LVERTFE
+USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 
 !**** *GPGRP* - Computation of the pressure gradient force term used in the
 !               RHS of the horizontal wind equation in both NH and
 !               hydrostatic models.
-!               This term is computed on model layers.
+!               This term is computed at full levels.
 
 !     Purpose.
 !     --------
@@ -44,20 +44,16 @@ USE YOMCVER  , ONLY : LVERTFE
 !        Some additional terms containing "mu" and "grad[mu]" appear.
 !        This option is available in the hydrostatic model only.
 
-!     3/ This new simplified version of GPGRP treats both NH and hydrostatic
-!        models, and:
-!        - the calculation of "grad(delta)" and "grad(alpha)" has been taken
-!          out from GPGRP to be done in GPGRXYB.
-!        - the calculation of "grad[gz]" has been taken out from GPGRP
-!          to be done in GPGRGEO.
-!        - the NH model also requires the calculation of the surface
-!          pressure gradient force term: one currently assumes that it
-!          is equal to the pressure gradient force term at the full level
-!          number l=NFLEVG
-         
-!        This routine replaces the old version of GPGRP (now renamed into
-!        GPGRP_OLD) and GNHGRP.
+!     3/ Deep layer equations according to (Wood and Staniforth, 2003)
+!        for NH model (LRWSDLR=T).
+!        The pressure gradient force term writes:
+!          - (r**2/a**2) (d pre/d presim) grad[gr] - RT grad[pre]/pre
+!        In this case quantities based on hydrostatic pressure now contain
+!         quantities based on "presim", with d(presim)/d(prehyd)=r**2/a**2.
 
+!     4/ This new simplified version of GPGRP treats both NH and hydrostatic
+!        models.
+         
 !**   Interface.
 !     ----------
 !        *CALL* *GPGRP(...)
@@ -92,7 +88,6 @@ USE YOMCVER  , ONLY : LVERTFE
 !           PDELNHPRE   : [Delta pre] on layers
 !           PLNNHPREFL  : zonal component of "[rssavnabla pre]/pre" on layers
 !           PLNNHPREFM  : merid component of "[rssavnabla pre]/pre" on layers
-!           PNHPPI      : (pre/prehyd) at full levels
 !           PRNHPPI     : (prehyd/pre) at full levels
 !           PQCHAL      : zonal comp of "grad (log(pre/prehyd))" at full levels
 !           PQCHAM      : merid comp of "grad (log(pre/prehyd))" at full levels
@@ -117,6 +112,11 @@ USE YOMCVER  , ONLY : LVERTFE
 !           CDLOCK      : contains the name of the current subroutine;
 !                         is used to check the number of dummy arguments.
 
+!         * OPTIONAL INPUT:
+!           LDRWSDLR    : key for metric terms in Wood and Staniforth DL eqns
+!           PRDLR       : array containing "r/a", "a/r", "grad(r/a)".
+
+
 !        Implicit arguments :   None.
 !        --------------------
 
@@ -137,20 +137,21 @@ USE YOMCVER  , ONLY : LVERTFE
 
 !     Modifications.
 !     --------------
-!        Original : 91-11-01
-!        Modified : 94-10-11 by Radmila Bubnova: correction in the case
+!   Original : 91-11-01
+!   Modified : 94-10-11 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
-!        Modified by K. YESSAD (AUGUST 2000):
+!   Modified by K. YESSAD (AUGUST 2000):
 !         - correct false or ambiguous comments.
 !         - add comments.
 !         - relaxation of thin layer hypothesis.
 !         - new way of coding to isolate the quantities
 !           "rssavnabla alpha + log prehyd" and "rssavnabla delta" which
 !           are the only ones depending on "ndlnpr".
-!        00-12-18 C. Fischer : merge karim's ldvercor with ecmwf's lvertfe
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad         Dec-2004 Complete rewriting.
-!        J. Vovoda and K. Yessad (Oct 2007): VFE in NH model
+!   00-12-18 C. Fischer : merge karim's ldvercor with ecmwf's lvertfe
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   K.Yessad         Dec-2004 Complete rewriting.
+!   J. Vovoda and K. Yessad (Oct 2007): VFE in NH model
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -178,7 +179,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPLM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELNHPRE(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREFL(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREFM(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPPI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRNHPPI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAL(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAM(KPROMNH,KFLEV) 
@@ -197,6 +197,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTSL(KPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTSM(KPROMNH) 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
 
 !     ------------------------------------------------------------------
 
@@ -206,19 +208,17 @@ REAL(KIND=JPRB) :: ZDPRESDPREHYD(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZLNPREFL(KPROMA,KFLEV),ZLNPREFM(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,KFLEV)
 
-REAL(KIND=JPRB) :: ZIN(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZDX(KPROMA,KFLEV)
-
 INTEGER(KIND=JPIM) :: JLEV, JROF
+LOGICAL :: LLRWSDLR
 
 REAL(KIND=JPRB) :: ZVCRDMUSTSF, ZVCRDMUSTSFL, ZVCRDMUSTSFM
+REAL(KIND=JPRB) :: ZFAC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "verint.intfb.h"
-#include "verder.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -230,6 +230,15 @@ IF (LHOOK) CALL DR_HOOK('GPGRP',0,ZHOOK_HANDLE)
 
 IF(CDLOCK /= 'GPGRP') CALL ABOR1('GPGRP: BAD NUMBER OF ARGUMENTS!')
 
+IF (PRESENT(LDRWSDLR)) THEN
+  LLRWSDLR=LDRWSDLR
+ELSE
+  LLRWSDLR=.FALSE.
+ENDIF
+IF (LLRWSDLR.AND.(.NOT.PRESENT(PRDLR))) THEN
+  CALL ABOR1('GPGRP: if LRWSDLR=T, PRDLR should be present')
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF THE PRESSURE GRADIENT TERM.
@@ -239,29 +248,13 @@ IF(CDLOCK /= 'GPGRP') CALL ABOR1('GPGRP: BAD NUMBER OF ARGUMENTS!')
 
 IF (LNHDYN) THEN
 
-  ! * Calculation of "d pre / d prehyd" at full levels:
-  !   Calculation is done using:
-  !   d pre / d prehyd = pre/prehyd + d ((pre-prehyd)/prehyd)/ d (log(prehyd))
-  IF (LVERTFE) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZIN(JROF,JLEV)=PNHPPI(JROF,JLEV)-1.0_JPRB
-      ENDDO
+  ! * Calculation of "d pre / d prehyd" at full levels (LRWSDLR=F)
+  !   or "d pre / d presim" at full levels (LRWSDLR=T):
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      ZDPRESDPREHYD(JROF,JLEV)=PDELNHPRE(JROF,JLEV)*PRDELP(JROF,JLEV)
     ENDDO
-    CALL VERDER(KPROMA,KSTART,KPROF,KFLEV,ZIN,ZDX)
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZDPRESDPREHYD(JROF,JLEV)=PNHPPI(JROF,JLEV) &
-         & +ZDX(JROF,JLEV)/(PLNPR(JROF,JLEV)*VRDETAH(JLEV))
-      ENDDO
-    ENDDO
-  ELSE
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZDPRESDPREHYD(JROF,JLEV)=PDELNHPRE(JROF,JLEV)*PRDELP(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
+  ENDDO
 
   ! * Calculation of "[rssavnabla pre]/pre" at full levels:
   DO JLEV=1,KFLEV
@@ -288,7 +281,7 @@ ENDIF
 
 ! * WE NOW COMPUTE THE PRESSURE GRADIENT TERM:
 
-IF (LVERTFE) THEN
+IF (LVERTFE.AND.(.NOT.LLRWSDLR)) THEN
 
   ! * The pressure gradient term is directly computed on layers in
   !   this case and no quantity at half layers is computed.
@@ -308,8 +301,6 @@ IF (LVERTFE) THEN
   ENDDO
 
   IF (LDVERCOR.AND.(.NOT.LNHDYN)) THEN
-    ! --- this part has not yet been validated ---
-
     ! * Compute the increment containing "mu" and "rssavnabla mu"
     !   and add it to (PSGRTL,PSGRTM).
     DO JLEV=1,KFLEV
@@ -342,14 +333,14 @@ IF (LVERTFE) THEN
         ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
         PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV) &
          & -ZVCRDMUSTSF*PRTGR(JROF,JLEV)*PREL(JROF)
-        PSGRTM(JROF,JLEV)=PSGRTL(JROF,JLEV) &
+        PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV) &
          & -ZVCRDMUSTSF*PRTGR(JROF,JLEV)*PREM(JROF)
       ENDDO
     ENDDO
 
   ENDIF
 
-ELSE
+ELSEIF((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)) THEN
 
   ! * The pressure gradient term calculation requires some
   !   calculations on half levels.
@@ -497,6 +488,27 @@ ELSE
     ENDDO
 
   ENDIF
+
+ELSEIF(LLRWSDLR) THEN
+
+  ! * The pressure gradient term calculation requires some
+  !   calculations on half levels.
+  !   The specific treatment done for the case 
+  !   ((.NOT.LVERTFE).AND.(.NOT.LLRWSDLR)), which exhibit hydrostatic
+  !   contributions and anhydrostatic departures, is not retained here
+  !   because additional metric terms make no longer convenient
+  !   this discretisation. The discretisation done here is the
+  !   simplest one, close to the one done for VFE+.NOT.LLRWSDLR.
+
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      ZFAC=PRDLR(JROF,JLEV,JP_RSAF)*PRDLR(JROF,JLEV,JP_RSAF)
+      PSGRTL(JROF,JLEV)=ZFAC*ZDPRESDPREHYD(JROF,JLEV)*PHIFL(JROF,JLEV) &
+       & +PRT(JROF,JLEV)*ZLNPREFL(JROF,JLEV)
+      PSGRTM(JROF,JLEV)=ZFAC*ZDPRESDPREHYD(JROF,JLEV)*PHIFM(JROF,JLEV) &
+       & +PRT(JROF,JLEV)*ZLNPREFM(JROF,JLEV)
+    ENDDO
+  ENDDO
 
 ENDIF
 

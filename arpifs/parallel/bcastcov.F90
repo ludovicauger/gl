@@ -3,11 +3,11 @@ SUBROUTINE BCASTCOV(klev,ksmax,pcovt,pcovv,pcovd,pcovq,pcovo,kproc)
 !     Purpose:
 !     --------
 !       Broadcast model error covariance data to all processors.
-!
+
 !     Author.
 !     -------
 !       Y. Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       Original 12-May-2004

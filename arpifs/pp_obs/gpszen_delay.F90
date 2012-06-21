@@ -5,13 +5,13 @@ SUBROUTINE GPSZEN_DELAY(KDLEN,KLEN,KDCOUNT,KCOUNT,&
  &                      PZHD_DELAY,PZWD_DELAY)
 
 ! Observation operator to calculate Atmospheric Path Delay
-!
+
 ! INPUT: KDLEN,KLEN,KDCOUNT,KCOUNT,KDPP
 !        PRESH5,PGEOH5,PTF5,PQF5,POROGOB,PRESOB
 ! OUTPUT: PZEN_DELAY             : ZTD in meters
 !         PZHD_DELAY (OPTIONAL)  : ZHD in meters
 !         PZWD_DELAY (OPTIONAL)  : ZWD in meters
-!
+
 !  xx/xx/2004  S.B. Healy      Original code
 !  23/11/2004  P. Poli         Removed ODB calls
 !  20/01/2006  P. Poli         Added ZHD and ZWD as optional outputs
@@ -50,7 +50,7 @@ IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAY',0,ZHOOK_HANDLE)
 
 ! 1. initialise the variables 
 ! ratio of water-vapour mass/dry-air mass
-			
+
 ZEPSILON = RMV/RMD
 PZEN_DELAY(:,:,:) = 0.0_JPRB 
 
@@ -67,12 +67,12 @@ ENDIF
 
 !-------------------------------------------------------------------------
 
-!
+
 ! assume that the refractivity varies exponentially between 
 ! the half-levels, as a function of geopotential height. Also assume
 ! the vertical integral of refrac.(N) w.r.t geopotential height ~= 
 ! integral w.r.t. geometric height.     
-!
+
 DO JDATA = 1,KDCOUNT
   DO JLEV = 0,NFLEVG-1
     ILEVP1 = JLEV+1
@@ -125,4 +125,4 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAY',1,ZHOOK_HANDLE)
-END SUBROUTINE GPSZEN_DELAY			 
+END SUBROUTINE GPSZEN_DELAY

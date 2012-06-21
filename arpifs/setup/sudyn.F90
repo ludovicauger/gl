@@ -234,6 +234,7 @@ SUBROUTINE SUDYN(KULOUT)
 !   K. Yessad Aug-2007: allow to relax the C1 constraint (NDLNPR=0) in NH
 !   M. Drusch     22-Jan-2007 introduce nconf 302
 !   J. Vivoda and K. Yessad Oct-2007: VFE for NH model
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -248,10 +249,10 @@ USE YOMGEM   , ONLY : VAH      ,NSTTYP   ,RSTRET   ,NGPTOT   ,VP00     ,RNLGINC
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LNHDYN   ,&
  & LELAM    ,LSITRIC  ,NSTOP    ,LRUBC    ,LVERCOR  ,LPC_OLD  ,LPC_NESC ,&
- & LPC_FULL ,N2DINI
+ & LPC_NESCT,LPC_FULL ,N2DINI   ,LPC_CHEAP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYNA  , ONLY : LSLHD    ,LGWADV   ,LRDBBC   ,LSLHD_W  ,LSLHD_T  ,&
- & LSLHD_SPD,LSLHD_SVD
+ & LSLHD_SPD,LSLHD_SVD,LNH_PDVD ,LNH_GEOGW,LRWSDLW  ,LRWSDLR  ,NPDVAR
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
  & NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,NSITER   ,&
  & NSREFDH  ,NDLNPR   ,TSTEP    ,TDT      ,REPS1    ,REPS2    ,REPSP1   ,&
@@ -270,19 +271,21 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
  & VCAK     ,VCTR     ,VCPR     ,LADVFW   ,RW2TLFF  ,SLHDA0   ,SLHDA    ,&
  & SLHDB    ,SLHDD0   ,ALPHINT  ,GAMMAX0  ,GAMMAX   ,SLHDKMAX ,LSTRHD   ,&
  & LSIDG    ,RDAMPHDS ,SDRED    ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,RDAMPDIVS,&
- & RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,LPC_XIDT ,NITERHELM,&
- & LSL_UNLPHY_F,NCOMP_CVGQ ,LDRY_ECMWF,LRHDI_LASTITERPC
+ & RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,LPC_XIDT ,NITERHELM,LSETTLST ,&
+ & LSL_UNLPHY_F,NCOMP_CVGQ ,LDRY_ECMWF,LRHDI_LASTITERPC       ,LSLINLC1 ,&
+ & LSLINLC2 ,LSLINL   ,NITPRHS  ,RC_PD1
 USE YOMCST   , ONLY : RD
 USE YOMJG    , ONLY : LJBENER  ,SIBI
 USE YOMPPC   , ONLY : LMOVPH
 USE YOMWM    , ONLY : FTHSOR
 USE YOEPHY   , ONLY : NEPHYS_PCFULL
-USE YOMMASS  , ONLY : GMASSI   ,GMASS0   ,GMASS9   ,LMASCOR  ,LMASPRT
+USE YOMMASS  , ONLY : LMASDRY, LMASCOR, GMASSI
 USE YOMINI   , ONLY : NEINI
 USE YOMDFI   , ONLY : RTDFI, NSTDFI
 USE YOMVAR   , ONLY : LJCDFI
 USE YOMCVER  , ONLY : LVERTFE  ,LSVTSM   ,LRNHC1   ,LVFE_LAPL,LVFE_LAPL_BC,&
- & LVFE_X_TERM,LVFE_GW,LVFE_Z_TERM,LVFE_GWMPA
+ & LVFE_X_TERM,LVFE_GW,LVFE_Z_TERM,LVFE_GWMPA,LVFE_DERIB,LVFE_DBCS,LVFE_DBCT,&
+ & LVFE_DELNHPRE
 USE YOMPONG  , ONLY : NSPONGE
 USE TRAJECTORY, ONLY: TSTEP_TRAJ, NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01, &
  & NSMAX_BACKGR02, NSMAX_BACKGR03
@@ -291,6 +294,8 @@ USE YOMSLD   , ONLY : SLHDP
 USE YOM_YGFL , ONLY : YQ       ,YQ_NL    ,YCVGQ
 USE YOMCT3    ,ONLY : LRECALL_SUHDF_IN_CNT4
 USE YOMGC    , ONLY : GM
+USE YOEWCOU  , ONLY : LWCOU
+USE YOMLDDH  , ONLY : LSDDH
 USE TESTVAR  , ONLY : SETUP_TESTVAR
 
 !     ------------------------------------------------------------------
@@ -306,8 +311,6 @@ LOGICAL :: LL2D
 LOGICAL :: LL2TLFFX_NOVC
 LOGICAL :: LL2TLFFX_VC
 LOGICAL :: LL2TLFFX
-LOGICAL :: LL2TLNOANT
-LOGICAL :: LL3TLSLI
 LOGICAL :: LLN2HYD
 LOGICAL :: LL2DPLANE
 LOGICAL :: LLSTRSG ! .T. => spherical stretched geometry.
@@ -339,6 +342,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "susmap.intfb.h"
 #include "suspgm.intfb.h"
 #include "susta.intfb.h"
+#include "sustadlr.intfb.h"
 #include "sutstep.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -611,21 +615,16 @@ ELSE
   RFREIN=2.2_JPRB
 ENDIF
 
-!*       1.06  Control of mass correction.
-
-LMASCOR=.FALSE.
-GMASSI=0._JPRB
-GMASS0=0._JPRB
-GMASS9=0._JPRB
-
 !*       1.07  Dynamical quantities:
 !         - SI scheme: BETADT,REFGEO,SIPR,SITR,SITRA,NITERHELM,LRNHC1
 !         - Coriolis term: LADVF,LIMPF
-!         - Advec scheme, SL traj: LELTRA,RW2TLFF,LSETTLS,NITMP,RCMSLP0,LSVTSM
+!         - Advec scheme, SL traj: LELTRA,RW2TLFF,LSETTLST,LSETTLS,NITMP,
+!           RCMSLP0,LSVTSM
 !         - Uncentering: XIDT,VESL
 !         - 2D NH model: LLN2HYD
 !         - Discretisation of eqns in SL scheme: N[X]LAG
 !         - Place of computing the unlagged physics in the TL/AD: LSL_UNLPHY_F
+!         - Change of variable: RC_PD1
 
 REFGEO=100000._JPRB
 
@@ -639,12 +638,14 @@ IF (LECMWF) THEN
     LADVF=.FALSE.
     RW2TLFF=0.0_JPRB
     LIMPF=.TRUE.
+    LSETTLST=LTWOTL
     LSETTLS=LTWOTL
     NITMP=2
   ELSE
     XIDT=0.05_JPRB
     LELTRA=.FALSE.
     RW2TLFF=1.0_JPRB
+    LSETTLST=LTWOTL
     LSETTLS=LTWOTL
     IF(LSLAG.AND.LTWOTL) THEN
       LIMPF=.TRUE.
@@ -653,7 +654,7 @@ IF (LECMWF) THEN
       LIMPF=.FALSE.
       LADVF=.TRUE.
     ENDIF
-    IF (LSETTLS.AND.(NCONF == 1.OR.NCONF == 302)) THEN
+    IF (LSETTLST.AND.(NCONF == 1.OR.NCONF == 302)) THEN
       NITMP=3
     ELSE
       NITMP=2
@@ -665,22 +666,37 @@ IF (LECMWF) THEN
   ELSE
     RCMSLP0=0._JPRB
   ENDIF
-  ! * defaults consistent with XIDT > 0.
-  IF (LSLAG.AND.LTWOTL) THEN
-    ! * for models with top in the mesosphere (above 1hPa)
-    IF (0.5_JPRB*VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
-      SITR=350._JPRB
-      SIPR=100000._JPRB
-      XIDT=0._JPRB
+  IF (LNHDYN) THEN
+    IF (LSLAG.AND.LTWOTL) THEN
+      ! * for models with top in the mesosphere (above 1hPa)
+      IF (0.5_JPRB*VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
+        SITR=350._JPRB
+      ELSE
+        SITR=300._JPRB
+      ENDIF
     ELSE
       SITR=300._JPRB
-      SIPR=100000._JPRB
     ENDIF
-    SITRA=50._JPRB
+    SIPR=85000._JPRB
+    SITRA=100._JPRB
+    XIDT=0._JPRB
   ELSE
-    SITR=300._JPRB
+    IF (LSLAG.AND.LTWOTL) THEN
+      ! * for models with top in the mesosphere (above 1hPa)
+      IF (0.5_JPRB*VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
+        SITR=350._JPRB
+        SIPR=100000._JPRB
+        XIDT=0._JPRB
+      ELSE
+        SITR=300._JPRB
+        SIPR=100000._JPRB
+      ENDIF
+    ELSE
+      SITR=300._JPRB
+      SIPR=80000._JPRB
+    ENDIF
+    ! ky: SITRA is not used in this case.
     SITRA=SITR
-    SIPR=80000._JPRB
   ENDIF
 ELSE
   LIMPF=.FALSE.
@@ -690,6 +706,7 @@ ELSE
     ! * SL2TL scheme, 3D model.
     LADVF=.TRUE.
     RW2TLFF=1._JPRB
+    LSETTLST=.TRUE.
     LSETTLS=.TRUE.
     NITMP=3
     RCMSLP0=1._JPRB
@@ -702,6 +719,7 @@ ELSE
     ! * SL2TL scheme, 2D model.
     LADVF=.TRUE.
     RW2TLFF=0._JPRB
+    LSETTLST=.TRUE.
     LSETTLS=.TRUE.
     NITMP=3
     RCMSLP0=1._JPRB
@@ -715,25 +733,27 @@ ELSE
     ! * SL3TL scheme.
     LADVF=.FALSE.
     RW2TLFF=0._JPRB
+    LSETTLST=.FALSE.
     LSETTLS=.FALSE.
     NITMP=3
     RCMSLP0=1._JPRB
     XIDT=0._JPRB
     VESL=0.1_JPRB
     SITR=350._JPRB
-    SITRA=SITR
+    SITRA=100._JPRB
     SIPR=100000._JPRB
   ELSE
     ! * Eulerian scheme.
     LADVF=.FALSE.
     RW2TLFF=0._JPRB
+    LSETTLST=.FALSE.
     LSETTLS=.FALSE.
     NITMP=0
     RCMSLP0=0._JPRB
     XIDT=0._JPRB
     VESL=0._JPRB
     SITR=300._JPRB
-    SITRA=SITR
+    SITRA=100._JPRB
     SIPR=80000._JPRB
   ENDIF
 ENDIF
@@ -760,6 +780,12 @@ ENDIF
 
 NITERHELM=0
 LRNHC1=.FALSE.
+
+IF (LNHDYN.AND.(NPDVAR==2).AND.LRWSDLR) THEN
+  RC_PD1=1.0_JPRB
+ELSE
+  RC_PD1=0.0_JPRB
+ENDIF
 
 !*       1.08  Semi-Lagrangian interpolators for GMV and GMVS variables.
 !              - Quasi-monotonic interpolations: LQM[X], LQMH[X].
@@ -823,7 +849,11 @@ LVFE_LAPL_BC=LVERTFE.AND.LNHDYN
 LVFE_X_TERM=LVERTFE
 LVFE_GW=LVERTFE
 LVFE_Z_TERM=LVERTFE.AND.LNHDYN
+LVFE_DELNHPRE=LVERTFE.AND.LNHDYN
 LVFE_GWMPA=.FALSE.
+LVFE_DERIB=.FALSE.
+LVFE_DBCS=.FALSE.
+LVFE_DBCT=.FALSE.
 
 !*       1.12  Deep-layer equation model.
 
@@ -832,10 +862,28 @@ IF (LVERCOR) THEN
   VCAK=1._JPRB
   VCTR=288.15_JPRB
   LADVFW=(LADVF.OR.LIMPF)
+ELSEIF (LRWSDLW.AND.(.NOT.LRWSDLR)) THEN
+  VCAK=0._JPRB
+  VCTR=0._JPRB
+  LADVFW=.FALSE.
+ELSEIF (LRWSDLW.AND.LRWSDLR) THEN
+  VCAK=0._JPRB
+  VCTR=0._JPRB
+  LADVFW=(LADVF.OR.LIMPF)
+ELSEIF ((.NOT.LRWSDLW).AND.LRWSDLR) THEN
+  VCAK=0._JPRB
+  VCTR=0._JPRB
+  LADVFW=.FALSE.
 ELSE
   VCAK=0._JPRB
   VCTR=0._JPRB
   LADVFW=.FALSE.
+ENDIF
+
+IF (LRWSDLR) THEN
+  NITPRHS=8
+ELSE
+  NITPRHS=0
 ENDIF
 
 !*       1.13 Physical fields for animation.
@@ -851,23 +899,27 @@ ENDIF
 IF (LECMWF) THEN
   IF(LSLAG.AND.(NCONF == 1.OR.NCONF == 302).AND.(.NOT.LVERTFE) &
    & .AND.(.NOT.LNHDYN)) THEN
+    !! NLEVVF=1
+    !! ! apply vertical filter only for levels above about 5hPa
+    !! IVERFLT: DO JLEV=1,NFLEVG
+    !!   IF(0.5_JPRB*(VAH(JLEV-1)+VAH(JLEV)) >= 500.0_JPRB) THEN
+    !!     NLEVVF=JLEV
+    !!     EXIT IVERFLT
+    !!   ENDIF
+    !! ENDDO IVERFLT
+    !! IF(NLEVVF > 1) THEN
+    !!   LVERFLT=.TRUE.
+    !!   REPSVFVO=0.005_JPRB
+    !!   REPSVFDI=0.01_JPRB
+    !! ELSE
+    !!   LVERFLT=.FALSE.
+    !!   REPSVFVO=0.0_JPRB
+    !!   REPSVFDI=0.0_JPRB
+    !! ENDIF
+    LVERFLT=.FALSE.
+    REPSVFVO=0.0_JPRB
+    REPSVFDI=0.0_JPRB
     NLEVVF=1
-    ! apply vertical filter only for levels above about 5hPa
-    IVERFLT: DO JLEV=1,NFLEVG
-      IF(0.5_JPRB*(VAH(JLEV-1)+VAH(JLEV)) >= 500.0_JPRB) THEN
-        NLEVVF=JLEV
-        EXIT IVERFLT
-      ENDIF
-    ENDDO IVERFLT
-    IF(NLEVVF > 1) THEN
-      LVERFLT=.TRUE.
-      REPSVFVO=0.005_JPRB
-      REPSVFDI=0.01_JPRB
-    ELSE
-      LVERFLT=.FALSE.
-      REPSVFVO=0.0_JPRB
-      REPSVFDI=0.0_JPRB
-    ENDIF
   ELSE
     LVERFLT=.FALSE.
     REPSVFVO=0.0_JPRB
@@ -898,12 +950,15 @@ NCOMP_CVGQ=0
 
 !*       1.17  Miscellaneous quantities.
 
+LMASCOR = .FALSE.
+LMASDRY = .FALSE.
+GMASSI  = 0.0_JPRB
 IF (LECMWF) THEN
   LDRY_ECMWF=.TRUE.
   VNORM = 0.04_JPRB
 ELSE
   LDRY_ECMWF=.FALSE.
-  VNORM = 1._JPRB
+  VNORM = 1._JPRB  
 ENDIF
 
 IF (LELAM) THEN
@@ -976,11 +1031,6 @@ IF(LLN2HYD) THEN
 ENDIF
 
 !*       3.04  Semi-implicit scheme reference profiles.
-
-IF (.NOT.LTWOTL) THEN
-  ! * Overwrite SITRA by SITR.
-  SITRA=SITR
-ENDIF
 
 SIRPRG=RD*SITR
 SIRPRN=1.0_JPRB/SIPR
@@ -1129,7 +1179,8 @@ ENDIF
 
 !*       3.07  Advection, SL scheme, Coriolis term.
 !         - Coriolis term: LADVF,LIMPF
-!         - Advec scheme, SL traj: LELTRA,RW2TLFF,LSETTLS,NITMP,RCMSLP0,LSVTSM
+!         - Advec scheme, SL traj: LELTRA,RW2TLFF,LSETTLST,LSETTLS,NITMP,
+!           RCMSLP0,LSVTSM
 !         - Discretisation of eqns in SL scheme: N[X]LAG
 !         - Option LSITRIC in the SI scheme.
 
@@ -1148,6 +1199,11 @@ IF (LL2D) THEN
     WRITE(KULOUT,*) '2D MODEL. NWLAG MUST BE 2 OR 3.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
+  ! * Use LSETTLST=T when not coded?
+  IF (LSETTLST.AND..NOT.LTWOTL) THEN
+    WRITE(KULOUT,*) 'LSETTLST ONLY WORKS WITH LTWOTL'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
   ! * Use LSETTLS=T when not coded?
   IF (LSETTLS.AND..NOT.(NWLAG == 3.AND.NVLAG == 3.AND.LTWOTL)) THEN
     WRITE(KULOUT,*) 'LSETTLS ONLY WORKS WITH LTWOTL and NWLAG=NVLAG=3'
@@ -1158,10 +1214,10 @@ IF (LL2D) THEN
     WRITE(KULOUT,*) 'LADVF and LIMPF CANNOT BOTH BE TRUE.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-  IF (LTWOTL.AND..NOT.(LADVF.OR.LIMPF)) THEN
-    WRITE(KULOUT,*) 'FOR 2TL, LADVF OR LIMPF MUST BE TRUE.'
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
+  ! IF ((LTWOTL.AND..NOT.LPC_FULL).AND..NOT.(LADVF.OR.LIMPF)) THEN
+  !   WRITE(KULOUT,*) 'FOR 2TL, LADVF OR LIMPF MUST BE TRUE IF NO PC SCHEME.'
+  !   CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ! ENDIF
   IF (LIMPF.AND.(NSTTYP /= 1.OR.LLSTRSG)) THEN
     WRITE(KULOUT,*) 'LIMPF CANNOT BE USED WITH TILTING OR',' STRETCHING.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
@@ -1200,26 +1256,40 @@ ELSE
     WRITE(KULOUT,*) '3D MODEL. NSVDLAG MUST BE BETWEEN 2 AND 3.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
+  ! * Use LSETTLST=T when not coded?
+  IF (LSETTLST.AND..NOT.LTWOTL) THEN  
+    WRITE(KULOUT,*) 'LSETTLST ONLY WORKS WITH LTWOTL=T'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
   ! * Use LSETTLS=T when not coded?
   IF (LSETTLS.AND..NOT.(NWLAG == 3.AND.NTLAG == 3.AND.NVLAG == 3 &
      & .AND.LTWOTL)) THEN  
-    WRITE(KULOUT,*) 'LSETTLS ONLY WORKS WITH NWLAG=NTLAG=NVLAG=3'
+    WRITE(KULOUT,*) 'LSETTLS ONLY WORKS WITH NWLAG=NTLAG=NVLAG=3, LTWOTL=T'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
   IF (LNHDYN.AND.LSETTLS.AND..NOT.(NSPDLAG == 3.AND.NSVDLAG == 3 &
      & .AND.LTWOTL)) THEN  
-    WRITE(KULOUT,*) 'LSETTLS ONLY WORKS WITH NSPDLAG=NSVDLAG=3'
+    WRITE(KULOUT,*) 'LSETTLS ONLY WORKS WITH NSPDLAG=NSVDLAG=3, LTWOTL=T'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
+  ! * Use .NOT.(LPC_NESC.OR.LSETTLS)=T when not coded?
+  IF (LGWADV.AND.LSLAG.AND.LTWOTL.AND.(.NOT.(LPC_NESC.OR.LSETTLS))) THEN
+    ! * Use SL2TL scheme with LPC_NESC=F and LSETTLS=F when LGWADV=true?
+    WRITE(KULOUT,*) ' LGWADV=T requires LPC_NESC=T or LSETTLS=T in the SL2TL.'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+    ! The not coded cases require additional interpolations for linear terms.
+    ! LSETTLS=(SETTLS for total terms, NESC for linear terms).
   ENDIF
   ! *  Proper use of LADVF/LIMPF?
   IF (LADVF.AND.LIMPF) THEN
     WRITE(KULOUT,*) 'LADVF and LIMPF CANNOT BOTH BE TRUE.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-  IF ((LTWOTL.AND..NOT.(LADVF.OR.LIMPF)).AND..NOT.LL2DPLANE) THEN
-    WRITE(KULOUT,*) 'FOR 2TL, LADVF OR LIMPF MUST BE TRUE.'
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
+  ! IF ((LTWOTL.AND..NOT.LPC_FULL).AND..NOT.(LADVF.OR.LIMPF).AND..NOT.LL2DPLANE)&
+  !  & THEN
+  !   WRITE(KULOUT,*) 'FOR 2TL, LADVF OR LIMPF MUST BE TRUE IF NO PC SCHEME.'
+  !   CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ! ENDIF
   IF (LIMPF.AND.(NSTTYP /= 1.OR.LLSTRSG)) THEN
     WRITE(KULOUT,*) 'LIMPF CANNOT BE USED WITH TILTING OR',' STRETCHING.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
@@ -1240,15 +1310,12 @@ ENDIF
 !*       3.08  Check settings of BETADT and XIDT.
 
 ! Reset VESL to zero when XIDT is non zero.
-! Reset BETADT to 1 for SL2TL if a value different from 1 has been
-!  specified in the namelist.
 ! Set LPC_XIDT according to XIDT and LPC_FULL.
 IF (LL2D) THEN
   XIDT=0._JPRB
   IF(N2DINI == 11) BETADT=0.0_JPRB
 ELSE
   IF (LSLAG.AND.LTWOTL) THEN
-    BETADT=1._JPRB
     IF (XIDT > 0.0_JPRB) THEN
       WRITE(KULOUT,*) ' SUDYN: NON-ZERO XIDT IS REQUESTED,',&
        & ' SO VESL IS RESET TO ZERO.'  
@@ -1266,21 +1333,36 @@ ENDIF
 
 LPC_XIDT=LPC_FULL.AND.(XIDT > 0.0_JPRB)
 
-!*       3.09  RW2TLFF.
+!*       3.09  Deep-layer equations.
+
+! Check consistency of "VCAK", "VCTR" and LADVFW.
+! LVERCOR = .TRUE.  ==> no additional change.
+! LVERCOR = .FALSE. ==> VCAK and VCTR are reset to zero.
+! LVERCOR=LRWSDLW=F ==> LADVFW is reset to .FALSE.
+IF (.NOT.LVERCOR) THEN
+  VCAK=0._JPRB
+  VCTR=0._JPRB
+ENDIF
+IF (.NOT.(LVERCOR.OR.(LRWSDLW.AND.LRWSDLR))) THEN
+  LADVFW=.FALSE.
+ENDIF
+
+IF (.NOT.LRWSDLR) NITPRHS=0
+
+!*       3.10  RW2TLFF.
 
 !      Check RW2TLFF and reset if necessary; compute L2TLFF:
 !      Refined computation of 2*Omega*Vec*r can be activated only if:
-!      - 3TL SLI scheme, LADVF=.T. or 2TL SL scheme, LADVF=.T. if LVERCOR=.F.
-!        3TL SLI scheme, (LADVF=.T. or LADVFW=.T.) or
-!        2TL SLI scheme, (LADVF=.T. or LADVFW=.T.) if LVERCOR=.T.
+!      - Semi-Lagrangian scheme.
+!      - LADVF=T or LADVFW=T.
 !      - NWLAG=3.
 
-LL2TLFFX_NOVC=(RW2TLFF > 0._JPRB).AND.(.NOT.LVERCOR).AND.LADVF
-LL2TLFFX_VC=(RW2TLFF > 0._JPRB).AND.LVERCOR.AND.(LADVF.OR.LADVFW)
+LL2TLFFX_NOVC= &
+ & (RW2TLFF > 0._JPRB).AND.(.NOT.(LVERCOR.OR.LRWSDLW.OR.LRWSDLR)).AND.LADVF
+LL2TLFFX_VC= &
+ & (RW2TLFF > 0._JPRB).AND.(LVERCOR.OR.LRWSDLW.OR.LRWSDLR).AND.(LADVF.OR.LADVFW)
 LL2TLFFX=LL2TLFFX_NOVC.OR.(LL2TLFFX_VC.AND.(NCONF == 1.OR.NCONF == 302))
-LL3TLSLI=LSLAG.AND.(.NOT.LTWOTL)
-LL2TLNOANT=LSLAG.AND.LTWOTL
-IF ((LL3TLSLI.OR.LL2TLNOANT).AND.(NWLAG == 3).AND.LL2TLFFX) THEN
+IF (LSLAG.AND.(NWLAG == 3).AND.LL2TLFFX) THEN
   ! * cases where l2tlff=.true. is available and asked for.
   IF (NCONF == 1.OR.NCONF == 302) THEN
     ! - case where l2tlff=.true. and all values of rw2tlff are available.
@@ -1297,7 +1379,7 @@ ELSE
   RW2TLFF=0.0_JPRB
 ENDIF
 
-!*       3.10  VNORM.
+!*       3.11  VNORM.
 
 ! * Use negative value or zero value for VNORM?
 IF (VNORM <= 0.0_JPRB) THEN
@@ -1307,16 +1389,41 @@ IF (VNORM <= 0.0_JPRB) THEN
   CALL ABOR1('SUDYN : ABOR1 CALLED')
 ENDIF
 
-!*       3.11  ICI (PC) schemes.
+!*       3.12  ICI (PC) schemes.
 
-! *  Use LPC_NESC when not available?
-IF( LPC_NESC.AND..NOT.LPC_FULL )THEN
-  WRITE(KULOUT,*) 'LPC_NESC (nonetrapolating scheme)', &
+! *  Use LPC_NESCT,LPC_NESC when not available?
+IF( (LPC_NESCT.OR.LPC_NESC).AND..NOT.LPC_FULL )THEN
+  WRITE(KULOUT,*) 'LPC_NESCT or LPC_NESC (nonetrapolating scheme)', &
    & ' HAS MEANING ONLY WITH PC SCHEME LPC_FULL'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+IF( LPC_NESCT.AND.LSETTLST )THEN
+  WRITE(KULOUT,*) 'LPC_NESCT cannot be used with LSETTLST'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 IF( LPC_NESC.AND.LSETTLS )THEN
   WRITE(KULOUT,*) 'LPC_NESC cannot be used with LSETTLS'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+! *  Use LPC_CHEAP when not available?
+IF( LPC_CHEAP.AND..NOT.LPC_FULL )THEN
+  WRITE(KULOUT,*) 'LPC_CHEAP (cheap PC_FULL scheme)', &
+   & ' HAS MEANING ONLY WITH PC SCHEME LPC_FULL'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+IF( LPC_CHEAP.AND..NOT.LSLAG )THEN
+  WRITE(KULOUT,*) 'LPC_CHEAP IS CODED ONLY IN THE SL SCHEME'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+IF( LPC_CHEAP.AND..NOT.LPC_NESC )THEN
+  ! LPC_CHEAP is not coded for extrapolating schemes in the eqns RHS 
+  !  (for LPC_NESC=F interpolated quantities are not the same ones
+  !  at the predictor and corrector steps, and the LPC_CHEAP code
+  !  currently assumes that they are identical; changes are to be expected
+  !  at least in lattex.F90, lattex_dnt.F90, lattes.F90, lavabo.F90,
+  !  lapineb.F90, larcinb.F90, suslb.F90, ptrslb1.F90 due to additional
+  !  SL interpolations to code in the predictor step).
+  WRITE(KULOUT,*) 'LPC_CHEAP WITH .NOT.LPC_NESC not yet coded'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 ! * Use "not yet coded" LPC_XIDT=true when LGWADV=true?
@@ -1375,7 +1482,7 @@ IF ((NSITER>0).AND.(.NOT.LTWOTL.AND.LSLAG).AND.LPC_FULL) THEN
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 
-!*       3.12  NH dynamics.
+!*       3.13  NH dynamics.
 
 ! * Use LRUBC in spherical geometry or improper options for LRUBC?
 IF (LRUBC) THEN
@@ -1399,30 +1506,47 @@ LVFE_LAPL_BC=(LVERTFE.AND.LNHDYN).AND.LVFE_LAPL_BC
 LVFE_X_TERM=LVERTFE.AND.LVFE_X_TERM
 LVFE_GW=LVERTFE.AND.LVFE_GW
 LVFE_Z_TERM=(LVERTFE.AND.LNHDYN).AND.LVFE_Z_TERM
+LVFE_DELNHPRE=(LVERTFE.AND.LNHDYN).AND.LVFE_DELNHPRE
 LVFE_GWMPA=LVERTFE.AND.LVFE_GWMPA
+LVFE_DERIB=LVERTFE.AND.LVFE_DERIB
+LVFE_DBCS=LVERTFE.AND.LVFE_DBCS
+LVFE_DBCT=LVERTFE.AND.LVFE_DBCT
 
-! * Check that we have not LVFE_LAPL=T, LVFE_LAPL_BC=T, LVFE_GW=T 
-!   if LGWADV=T (not yet coded).
-IF (LGWADV.AND.(LVFE_LAPL.OR.LVFE_LAPL_BC.OR.LVFE_GW)) THEN
-  WRITE(KULOUT,*) 'If LGWADV=T, LVFE_LAPL,LVFE_LAPL_BC,LVFE_GW should be F'
+! * Reset the LVFE_... keys to T if LVERTFE=T and LNH_GEOGW=T.
+!   (remark: some of them are not used in this case but they are reset
+!   to .T. for safety).
+!   LVFE_DELNHPRE is not reset (can be set to F or T). 
+IF (LNH_GEOGW.AND.LVERTFE) THEN
+  LVFE_LAPL=.TRUE.
+  LVFE_LAPL_BC=.TRUE.
+  LVFE_X_TERM=.TRUE.
+  LVFE_GW=.TRUE.
+  LVFE_Z_TERM=.TRUE.
+ENDIF
+
+! * Set-up the LSLINL.. variables
+! Separate linear from other terms in continuity equation
+LSLINLC1=LNHDYN.AND.LNH_PDVD.AND.(LVERTFE.AND.LRNHC1)
+LSLINLC2=LNHDYN.AND.LNH_PDVD.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
+! Separate linear from other terms in other equations
+LSLINL=LNHDYN.AND.LNH_PDVD.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
+
+! * Check that we have not LVFE_LAPL=T, LVFE_LAPL_BC=T if LGWADV=T.
+IF (LGWADV.AND.(LVFE_LAPL.OR.LVFE_LAPL_BC)) THEN
+  WRITE(KULOUT,*) 'If LGWADV=T, LVFE_LAPL,LVFE_LAPL_BC should be F'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 
-!*       3.13  Deep-layer equations.
-
-! Check consistency of "VCAK", "VCTR" and LADVFW with "LVERCOR".
-! LVERCOR = .TRUE.  ==> no additional change.
-! LVERCOR = .FALSE. ==> VCAK and VCTR are reset to zero.
-!                       LADVFW is reset to .FALSE.
-IF (.NOT.LVERCOR) THEN
-  VCAK=0._JPRB
-  VCTR=0._JPRB
-  LADVFW=.FALSE.
+! * If LVFE_DBCS=T or LVFE_DBCT=T, LVFE_DERIB should be F.
+IF ((LVFE_DBCS.OR.LVFE_DBCT).AND.LVFE_DERIB) THEN
+  WRITE(KULOUT,*) 'If (LVFE_DBCS.OR.LVFE_DBCT)=T, LVFE_DERIB should be F'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
-
-!*       3.14  Mass conservation.
-
-LMASPRT=LMASCOR
+! * If LVFE_DERIB=T, LVFE_DBCS and LVFE_DBCT should be F.
+IF (LVFE_DERIB.AND.(LVFE_DBCS.OR.LVFE_DBCT)) THEN
+  WRITE(KULOUT,*) 'If LVFE_DERIB=T, LVFE_DBCS and LVFE_DBCT should be F'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
 
 !*       3.15  Moisture convergence.
 
@@ -1482,6 +1606,7 @@ ENDIF
 !              -------------------------------
 
 CALL SUSTA
+IF(LRWSDLR) CALL SUSTADLR
 
 !     ------------------------------------------------------------------
 
@@ -1601,6 +1726,7 @@ WRITE(UNIT=KULOUT,FMT='('' LIMPF = '',L2)') LIMPF
 WRITE(UNIT=KULOUT,FMT='('' LADVF = '',L2)') LADVF
 WRITE(UNIT=KULOUT,FMT='('' RW2TLFF = '',E14.8)') RW2TLFF
 WRITE(UNIT=KULOUT,FMT='('' L2TLFF = '',L2)') L2TLFF
+WRITE(UNIT=KULOUT,FMT='('' LSETTLST = '',L2)') LSETTLST
 WRITE(UNIT=KULOUT,FMT='('' LSETTLS = '',L2)') LSETTLS
 WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
 WRITE(UNIT=KULOUT,FMT='('' RCMSLP0 ='',E14.8)') RCMSLP0
@@ -1623,6 +1749,7 @@ WRITE(UNIT=KULOUT,FMT='('' VCPR ='',E14.8)') VCPR
 WRITE(UNIT=KULOUT,FMT='('' VCAK ='',E14.8)') VCAK
 WRITE(UNIT=KULOUT,FMT='('' VCTR ='',E14.8)') VCTR
 WRITE(UNIT=KULOUT,FMT='('' LADVFW = '',L2)') LADVFW
+WRITE(UNIT=KULOUT,FMT='('' NITPRHS = '',I8)') NITPRHS
 WRITE(UNIT=KULOUT,FMT='('' NVSEPC = '',I8,'' NVSEPL = '',I8)') NVSEPC, NVSEPL
 WRITE(UNIT=KULOUT,FMT='('' LSVTSM = '',L2)') LSVTSM
 IF (LSLHD) THEN
@@ -1659,15 +1786,30 @@ WRITE(UNIT=KULOUT,FMT='('' LVFE_LAPL_BC = '',L2)') LVFE_LAPL_BC
 WRITE(UNIT=KULOUT,FMT='('' LVFE_X_TERM = '',L2)') LVFE_X_TERM
 WRITE(UNIT=KULOUT,FMT='('' LVFE_GW = '',L2)') LVFE_GW
 WRITE(UNIT=KULOUT,FMT='('' LVFE_Z_TERM = '',L2)') LVFE_Z_TERM
+WRITE(UNIT=KULOUT,FMT='('' LVFE_DELNHPRE = '',L2)') LVFE_DELNHPRE
 WRITE(UNIT=KULOUT,FMT='('' LVFE_GWMPA = '',L2)') LVFE_GWMPA
+WRITE(UNIT=KULOUT,FMT='('' LVFE_DERIB = '',L2)') LVFE_DERIB
+WRITE(UNIT=KULOUT,FMT='('' LVFE_DBCS = '',L2)') LVFE_DBCS
+WRITE(UNIT=KULOUT,FMT='('' LVFE_DBCT = '',L2)') LVFE_DBCT
+WRITE(UNIT=KULOUT,FMT='('' LSLINLC1 = '',L2)') LSLINLC1
+WRITE(UNIT=KULOUT,FMT='('' LSLINLC2 = '',L2)') LSLINLC2
+WRITE(UNIT=KULOUT,FMT='('' LSLINL = '',L2)') LSLINL
+WRITE(UNIT=KULOUT,FMT='('' RC_PD1 = '',E14.8)') RC_PD1
 
 !     ------------------------------------------------------------------
 
 !*       9.    INITIALIZE SEMI-IMPLICIT AND VERTICAL NORMAL MODES.
 !              ---------------------------------------------------
 
-IF ((NSTOP > 0.OR.NEINI /= 0).AND.(NFLEVG > 1)) THEN
+! ky: In the 3D model, when NSTOP=0, the setup of the SI scheme should be
+!     called each time we need to call CPG at instant 0 (for example to do
+!     diagnostics). This is the case for example if LSDDH=T.
+!     The test should be consistent with CNT4 code.
 
+IF ( ((NSTOP > 0).OR.(NEINI /= 0).OR.(NSTOP==0.AND.LSDDH).OR. &
+ & (NSTOP==0.AND.LWCOU)).AND.(NFLEVG > 1) ) THEN
+
+  ! Setup of the SI scheme for 3D models.
   IF (LNHDYN) THEN
     SITIME=-1.0_JPRB
     CALL SUNHSI(KULOUT,.TRUE.)
@@ -1677,13 +1819,12 @@ IF ((NSTOP > 0.OR.NEINI /= 0).AND.(NFLEVG > 1)) THEN
 
 ELSEIF(NSTOP > 0.OR.NEINI /= 0) THEN
 
+  ! Setup of the SI scheme for 2D models.
   SIVP(1)=REFGEO
-
   IF (LSIDG) THEN
     SITIME=-1.0_JPRB
     CALL SUHEG
   ENDIF
-
   SIBI(1,1)=1.0_JPRB/SIVP(1)
 
 ENDIF

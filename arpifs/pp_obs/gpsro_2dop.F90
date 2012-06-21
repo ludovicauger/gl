@@ -2,7 +2,7 @@
                   & P_TF5,P_QF5,P_GEOPF5,P_ZXPP)  
 
 !**** *gpsro_op* - Operator routine for gps radio occultation observations.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -12,19 +12,19 @@
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL gpsro_op(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,P_TF5,P_QF5,P_GEOPF5,P_ZXPP)  
 !     WHERE KDLEN      = First dimension: Max number of observations, this set (INPUT)
 !           KDBDY      = Second dimension: Max number of bodies, this set (INPUT)
 !           K_IMXCOUNT = Maximum number of bending angles per body (INPUT)
-!	    klen       = Number of bodies (number of bending angle profiles) (INPUT)
-!	    K_IVNMRQ   = Identifier of variable type (INPUT)
-!	    presf5     = Pressure on full levels (INPUT)
-!	    P_TF5      = Temperature on full levels (INPUT)
-!	    P_QF5      = Specific humidity on full levels (INPUT)
-!	    P_GEOPF5   = Geopotential on full levels (INPUT)
-!	    P_ZXPP     = Bending angle values (OUTPUT)  
-!
+!           klen       = Number of bodies (number of bending angle profiles) (INPUT)
+!           K_IVNMRQ   = Identifier of variable type (INPUT)
+!           presf5     = Pressure on full levels (INPUT)
+!           P_TF5      = Temperature on full levels (INPUT)
+!           P_QF5      = Specific humidity on full levels (INPUT)
+!           P_GEOPF5   = Geopotential on full levels (INPUT)
+!           P_ZXPP     = Bending angle values (OUTPUT)  
+
 !     
 !     gpsro_op is called from HOP
 
@@ -184,7 +184,7 @@ DO i = 1, klen
    & Z_NR)  
    
 ! calculate the bending angles
- 	
+ 
   CALL gpscalc_alpha2d(K_IMXCOUNT, &
    & ivert,      &
    & KHORIZ,     &

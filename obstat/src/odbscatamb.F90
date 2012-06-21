@@ -2,9 +2,6 @@ subroutine odbscatamb(podb,kfbkdim,kcols,kindata,pindef)
 
 ! Select the 'correct' SCAT ambiguous wind.
 
-  ! Modifications (starting with cycle 33t0)
-  ! 20080212 P. Poli         Add support for ASCAT
-
 use obsdata, only : irtyp, idtyp, idevt, iandp, idsta, irlon, irlat
 use globvar, only : iverb
 
@@ -16,60 +13,115 @@ real,         intent(in)    :: pindef
 
 !     Local variables
 
-integer iskip,jj,icodetype
-real zu1,zu2,zv1,zv2
+integer jj,jl,inum,iminloc,icodetype
+integer, parameter :: jpmaxnumwinds=4
+integer iposu(jpmaxnumwinds), iposv(jpmaxnumwinds),iu,iv
+real zu1,zv1,zu(jpmaxnumwinds),zv(jpmaxnumwinds),zdiffmin,zdiff
+real zlatprev,zlonprev,zlat,zlon
+logical llnew
 
 
-iskip=1
+zlatprev=-9999.
+zlonprev=-9999.
+iposu(:)=-9999
+iposv(:)=-9999
+zu(:)=-9999.
+zv(:)=-9999.
+llnew=.true.
+inum=0
 
 do jj=1,kindata
 
   icodetype=int(podb(jj,irtyp))
 
   ! Set an event to mark the best SCAT ambiguous wind as used, the other as rejected.
-  iskip=iskip-1
-  if (iskip.gt.0) cycle
 
   if (icodetype==122.or.icodetype==139.or.icodetype==300.or.icodetype==301) then    ! with type=SCAT
-!   original case: 2 active solutions EXACTLY permitted, none has the status rejected, selection of the closer wind
-    if ((podb(jj  ,idtyp)==125).and.(podb(jj+1,idtyp)==124).and. &
-        (podb(jj+2,idtyp)==125).and.(podb(jj+3,idtyp)==124).and. &
-        (podb(jj,irlat)==podb(jj+2,irlat)).and.(podb(jj,irlon)==podb(jj+2,irlon)).and. &
-        (btest(int(podb(jj  ,idsta)),31-30)).and.(btest(int(podb(jj+2,idsta)),31-30)).and. &
-        (.not.btest(int(podb(jj  ,idsta)),31-28)).and..not.(btest(int(podb(jj+2,idsta)),31-28))) then
+    ! Data is stored 125 foolowed by 124 for scat data.
+    ! We handle a set of u/v together
+    if  (podb(jj  ,idtyp)==124) cycle 
+    if ((podb(jj  ,idtyp)==125).and.(podb(jj+1,idtyp)==124)) then 
+      ! Only consider active scat wind data
+      if (.not.btest(int(podb(jj  ,idsta)),31-30)) cycle
       zu1=podb(jj  ,iandp)
       zv1=podb(jj+1,iandp)
-      zu2=podb(jj+2,iandp)
-      zv2=podb(jj+3,iandp)
-      if ((zu1/=pindef).and.(zv1/=pindef).and. &
-          (zu2/=pindef).and.(zv2/=pindef)) then
-        if ( (zu1*zu1+zv1*zv1).gt.(zu2*zu2+zv2*zv2) ) then
-!          ! wind 2 is closer to the analysis, i.e. best. Mark it
-          if (iverb>2) print*,'select scat wind 2',jj,zu1,zv1,zu2,zv2
-          podb(jj+2,idevt)=real(ibset(int(podb(jj+2,idevt)),31-10))
-          podb(jj+3,idevt)=real(ibset(int(podb(jj+3,idevt)),31-10))
-
+      if ((zu1.eq.pindef).or.(zv1.eq.pindef)) cycle
+      zlat=podb(jj,irlat)
+      zlon=podb(jj,irlon)
+      if ((zlat.eq.zlatprev .and. zlon.eq.zlonprev).or.llnew) then
+        llnew=.false.
+        zlatprev=zlat
+        zlonprev=zlon
+        inum=inum+1
+        zu(inum)=zu1
+        zv(inum)=zv1
+        iposu(inum)=jj
+        iposv(inum)=jj+1
+      else
+        llnew=.true.
+      endif
+      if (llnew) then
+        if (inum.eq.0) then
+          zu(:)=-9999.
+          zv(:)=-9999.
+          cycle 
         else
-!          ! wind 1 is closer to the analysis, i.e. best
-          if (iverb>2) print*,'select scat wind 1',jj,zu1,zv1,zu2,zv2
-          podb(jj  ,idevt)=real(ibset(int(podb(jj  ,idevt)),31-10))
-          podb(jj+1,idevt)=real(ibset(int(podb(jj+1,idevt)),31-10))
-
+          ! Find wind vector imong the inum at same lat/lon closest to analysis
+          zdiffmin=999999. 
+          iminloc=0
+          do jl=1,inum
+            zdiff=zu(jl)*zu(jl)+zv(jl)*zv(jl)
+            if (zdiff.lt.zdiffmin) then
+              iminloc=jl
+              zdiffmin=zdiff
+            endif
+          enddo
+          if (iminloc.eq.0.or.iminloc>jpmaxnumwinds) then
+            write(6,*) 'odbscatamb: iminloc, jpmaxnumwinds ',iminloc,jpmaxnumwinds
+            call abor1('odbscatamb: Error in distance calc')
+          endif
+          iu=iposu(iminloc)
+          iv=iposv(iminloc)
+          ! wind at iminloc is closest to the analysis, i.e. best. Mark it
+          if (iverb>2) print*,'select scat wind ',iu,iv,zu(iminloc),zv(iminloc)
+          podb(iu,idevt)=real(ibset(int(podb(iu,idevt)),31-10))
+          podb(iv,idevt)=real(ibset(int(podb(iv,idevt)),31-10))
+          zu(:)=-9999.
+          zv(:)=-9999.
+          inum=1
+          zu(inum)=zu1
+          zv(inum)=zv1
+          iposu(inum)=jj
+          iposv(inum)=jj+1
         endif
       endif
-      iskip=4
-!   new case>=CY33: the closer wind is active ONLY, the others (1 or more) is(are) also flagged rejected
-!   these can be a-priori not active too (to test in a next future)
-!   that allows an infinity of likely solutions
-    elseif ((podb(jj  ,idtyp)==125).and.(podb(jj+1,idtyp)==124)) then
-      if (.not.btest(int(podb(jj  ,idsta)),31-30)) cycle
-      if (btest(int(podb(jj  ,idsta)),31-28)) cycle
-      podb(jj  ,idevt)=real(ibset(int(podb(jj  ,idevt)),31-10))
-      podb(jj+1,idevt)=real(ibset(int(podb(jj+1,idevt)),31-10))
-      iskip=2 ! skip to the 2 following bodies (u and v) (actually, optional)
     endif
   endif
 enddo
+if (inum.gt.0) then
+
+          ! Find wind vector imong the inum at same lat/lon closest to analysis
+          zdiffmin=999999. 
+          iminloc=0
+          do jl=1,inum
+            zdiff=zu(jl)*zu(jl)+zv(jl)*zv(jl)
+            if (zdiff.lt.zdiffmin) then
+              iminloc=jl
+              zdiffmin=zdiff
+            endif
+          enddo
+          if (iminloc.eq.0.or.iminloc>jpmaxnumwinds) then
+            write(6,*) 'odbscatamb: iminloc, jpmaxnumwinds ',iminloc,jpmaxnumwinds
+            call abor1('odbscatamb: Error in distance calc')
+          endif
+          iu=iposu(iminloc)
+          iv=iposv(iminloc)
+          ! wind at iminloc is closest to the analysis, i.e. best. Mark it
+          if (iverb>2) print*,'select scat wind ',iu,iv,zu(iminloc),zv(iminloc)
+          podb(iu,idevt)=real(ibset(int(podb(iu,idevt)),31-10))
+          podb(iv,idevt)=real(ibset(int(podb(iv,idevt)),31-10))
+
+endif
 
 end subroutine odbscatamb
  

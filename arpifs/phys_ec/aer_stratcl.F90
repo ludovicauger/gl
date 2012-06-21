@@ -47,7 +47,7 @@ SUBROUTINE AER_STRATCL &
 !     MODIFICATIONS.
 !     --------------
 !     JJMorcrette  E.C.M.W.F.   20061120
-!
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

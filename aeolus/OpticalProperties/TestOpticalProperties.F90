@@ -10,6 +10,11 @@ program TestOpticalProperties
   !     05-Oct-2006 J. de Kloe   added use of WorkingDataType
   !     23-Oct-2006 D. Tan       Use of WorkingDataType for old L2B-working
   !     24-Apr-2007 J. de Kloe   phase out the SummaryVars code
+  !     28-Aug-2007 D. Tan       Phase out obsolete init routine.
+  !     03-Sep-2007 P. Poli      Modified calls to Init_L1B_ and Delete_L1B_
+  !     04-Sep-2007 P. Poli      change L1B_DataType to L1B_BRC_DataType
+  !     16-Jan-2008 J. de Kloe   phase out integer kind i_
+  !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -29,9 +34,8 @@ program TestOpticalProperties
 
   USE LiteDataModule, only: Fill_WorkingData_With_Lite_Data
   ! a routine to define the globally used L1B data struct
-  USE L1B_DataStructure, only: L1B_DataType, Init_L1B_DataStructure, &
-                               Init_L1B_Working_Arrays, &
-                               Delete_L1B_DataStructure
+  USE L1B_DataStructure, only: L1B_BRC_DataType, Init_L1B_BRC_DataStructure, &
+                               Delete_L1B_BRC_DataStructure
   USE L1B_PCD_ADS, only: Init_L1B_PCD_ADS, Delete_L1B_PCD_ADS
   USE Working_Datastructure, only: WorkingDataType,InitWorkingData, &
                                    DeleteWorkingData !, PrintWorkingData
@@ -40,7 +44,7 @@ program TestOpticalProperties
   ! support modules
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
-  USE numerics, only: r8_, i_
+  USE numerics, only: r8_
   USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options, &
                           program_abort
 
@@ -51,30 +55,30 @@ program TestOpticalProperties
 
   ! variables
   character(len=256) :: filename
-  integer(i_)        :: error_flag
-  integer(i_)        :: nr_BRCs_available
-  integer(i_)        :: read_which_BRC
-!  integer(i_)        :: AllocStatus
-  integer(i_)        :: N_meas, r, m
-  integer(i_)        :: nr_of_arguments, current_argument_nr
+  integer            :: error_flag
+  integer            :: nr_BRCs_available
+  integer            :: read_which_BRC
+!  integer            :: AllocStatus
+  integer            :: N_meas, r, m
+  integer            :: nr_of_arguments, current_argument_nr
   character(len=256) :: current_argument
   character(len=256) :: scatteringratio_type
   integer(IntAuc)    :: ScatRatio_Method, ScatRatio_Method2
   character(len=256) :: molext_type
-  integer(i_)        :: MolExt_Method
+  integer            :: MolExt_Method
   character(len=256) :: partext_type
-  integer(i_)        :: PartExt_Method
+  integer            :: PartExt_Method
   real(r8_)          :: alt_mid
 
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
-  integer(i_),     parameter :: N_meas_max    = 67 ! max used nr of meas.
-  integer(i_),     parameter :: N_range_gates = 24 ! current used nr of gates
+  integer,         parameter :: N_meas_max    = 67 ! max used nr of meas.
+  integer,         parameter :: N_range_gates = 24 ! current used nr of gates
   integer(IntAuc), parameter :: N_Obs_Mie_Max      = 4
   integer(IntAuc), parameter :: N_Obs_Rayleigh_Max = 4
 
   ! a struct to hold all necessary data for the processor
-  TYPE(L1B_DataType), save   :: L1B
+  TYPE(L1B_BRC_DataType), save   :: L1B
   TYPE(WorkingDataType)      :: WorkingData
 
   !  #]
@@ -215,9 +219,9 @@ program TestOpticalProperties
   END DO
 
   ! initialise the modules used by the program
-  call Init_L1B_DataStructure(L1B, error_flag)
+  call Init_L1B_BRC_DataStructure(L1B, error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L1B_DataStructure")
+       call program_abort(error_flag,"Init_L1B_BRC_DataStructure")
 
   call InitOpticalProperties(PartExt_Method, error_flag,&
                              ChoosenVerbosity=VerbosityError)
@@ -232,7 +236,6 @@ program TestOpticalProperties
 
   ! fill the L1B scattering_ratio field with dummy data, to be able 
   ! to run the test on it
-  L1B%nr_of_measurements = N_Meas
   DO m=1,N_meas
      DO r=1,N_range_gates
         L1B%PCD_ADS%Measurement_PCD(m)%&
@@ -318,7 +321,7 @@ program TestOpticalProperties
 
   ! free allocated memory when done
   call Delete_L1B_PCD_ADS(L1B%PCD_ADS)
-  call Delete_L1B_DataStructure(L1B)
+  call Delete_L1B_BRC_DataStructure(L1B)
   call DeleteWorkingData(WorkingData)
   call CloseOpticalProperties
 

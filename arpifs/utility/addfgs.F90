@@ -3,11 +3,11 @@ SUBROUTINE ADDFGS
 !     Purpose
 !     -------
 !       Add the first guess to model state
-!
+
 !     Author
 !     ------
 !       Y. Tremolet
-!
+
 !     Modifications
 !     -------------
 !       31-Oct-03: Original

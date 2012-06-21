@@ -24,7 +24,6 @@ USE YOMTVRAD , ONLY : TOVSCVX
 USE YOMGEM   , ONLY : VAH      ,VBH
 USE IOSTREAM , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP , MY_REGION_NS, MY_REGION_EW
-USE ESTIM_PARAM, ONLY: ESTPARAM
 !  USE MODEL_ERROR, ONLY: SPMODERR,NCOMP_MODERR 
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
@@ -86,6 +85,8 @@ USE YOMTS    , ONLY : TSCVX
 !        K.Yessad : Oct 2006: remove scories of old (d0,P0) NH code.
 !        S.Ivatek-S. 10-Apr-2007 bf NFLEVG --> NFLEVL
 !        V.Guidard     21-Sep-2007 Add VarBC
+!        S.Martinez    03-Jun-2008 Remove all references to ESTIM_PARAM
+!                                  and ESTPARAM
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -142,11 +143,11 @@ SPJB=1.0_JPRB
 
 IF(LTOVSCV) TOVSCVX(:,:)=1.0_JPRB
 IF (LTSCV) TSCVX(:)=1.0_JPRB
-IF (.NOT.LVARBC) THEN
-  DO JJ=1,NVAPARAM
-    ESTPARAM(JJ)=1.0_JPRB
-  ENDDO
-ENDIF
+!IF (.NOT.LVARBC) THEN
+!  DO JJ=1,NVAPARAM
+!    ESTPARAM(JJ)=1.0_JPRB
+!  ENDDO
+!ENDIF
 ZSIQR=1.E-5_JPRB
 
 IF (LVARBC) THEN

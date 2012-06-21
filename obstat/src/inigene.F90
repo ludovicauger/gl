@@ -3,6 +3,7 @@ subroutine inigene
 !  Read the General configuration file to set up utility arrays
 
 use globvar
+use msgpass
 use general
 
 implicit none
@@ -19,7 +20,8 @@ real, allocatable    :: readsatplower(:), readsatpupper(:)
 integer, allocatable :: ireadsatpbin(:), ireadsatpparam(:), ireadsatpnbinstr(:), &
                         ireadsatpinstr(:,:)
 
-print*,'inigene: opening general config file, name=',trim(cgenecfgFname)
+if (myproc==1) &
+ print*,'inigene: opening general config file, name=',trim(cgenecfgFname)
 open(iunit,file=cgenecfgFname)
 
 isatpnbids=0     ! Default
@@ -32,7 +34,7 @@ loopblocks : do
 
   if (cline(1:6)=='BEGIN ') then                  ! start of a block
     cline=cline(7:)
-    print*,'inigene: parsing config block named ',trim(cline)
+    if (iverb>0) print*,'inigene: parsing config block named ',trim(cline)
     read(iunit,fmt='(a40)',end=992,err=999) cfmt
     if (iverb>2) print*,'inigene: read format=',cfmt
     select case (cline)
@@ -133,8 +135,10 @@ loopblocks : do
 enddo loopblocks
 
 991 continue
-print*,'inigene: bufr codes set up ok from config file, name=',trim(cgenecfgFname)
-print*,' '
+if (myproc==1) then
+  print*,'inigene: bufr/odb codes set up ok from config file, name=',trim(cgenecfgFname)
+  print*,' '
+endif
 return
 992 call abor1('inigene:block not closed in config file')
 993 call abor1('inigene:problem on formatted internal string read')

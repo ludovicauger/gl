@@ -38,8 +38,17 @@ module FixedHeader
   !   06-Jun-2007 J. de Kloe added path_in parameter to the subroutines
   !                          Get_FH_from_xml_tree() and Copy_FH_to_xml_tree()
   !   30-Jul-2007 J. de Kloe changed the interface to Fill_FH_Items
+  !   05-Nov-2007 J. de Kloe renamed file_type_RBC to file_type_AuxRBC
+  !   13-Nov-2007 J. de Kloe added file_type_L1B_N and file_type_AuxPar
+  !   13-Nov-2007 J. de Kloe adapted to round to floor/ceil when filling
+  !                          FH%Validity_Period and FH%Source%Creation_Date
+  !   06-Dec-2007 J. de Kloe adapted to new allowed values for systemstr* 
+  !                          see SPR 28 for details, and changed interface
+  !                          for Fill_FH_items
+  !   09-Jan-2008 J. de Kloe added check for missing_DateTime_KVT
+  !                          in AsciiWrite_FH routine
+  !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
-
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -52,10 +61,10 @@ module FixedHeader
                           error_reading_file, error_writing_file
   USE EE_CFI_Datatypes, only: DateTimeType, &
                               InitDateTime, IncrementDateTime, &
-                              TestDateTime, &
+                              TestDateTime, missing_DateTime_KVT, &
                               DateTime2String, GetCurrentDateTime
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-  USE Numerics, only: i_, r8_
+  USE Numerics, only: r8_
   USE LunManager, only: fileunit_stdout
   USE AeolusConstants, only: software_version
   !  #]
@@ -67,8 +76,15 @@ module FixedHeader
 
   ! allowed filetypes
 
+! TODO: add some python script to check these filetypes with the ones in
+!       ../ThinLayer/TaskTable.AE_L1B_L2B_WIND.xml
+!       to ensure consistency of the software
+
   ! for Aux. Met. Data files
   character(len=10), parameter :: file_type_AMD     = "AUX_MET_12"
+
+  ! for Nominal L1B input files
+  character(len=10), parameter :: file_type_L1B_N   = "ALD_U_N_1B"
 
   ! for Nominal L2B output files
   character(len=10), parameter :: file_type_L2B_N   = "ALD_U_N_2B"
@@ -89,58 +105,58 @@ module FixedHeader
 !  character(len=10), parameter :: file_type_L2C_T   = "ALD_U_T_2C"
 
   ! for the auxiliary files
-  character(len=10), parameter :: file_type_RBC     = "AUX_RBC_L2"
+  character(len=10), parameter :: file_type_AuxPar  = "AUX_PAR_2B"
+  character(len=10), parameter :: file_type_AuxRBC  = "AUX_RBC_L2"
   character(len=10), parameter :: file_type_AuxClim = "AUX_CLM_L2"
   character(len=10), parameter :: file_type_AuxCal  = "AUX_CAL_L2"
 
-  ! possible values for the which_system setting used by
-  ! the write_aux_met_data subroutine
-  integer, parameter :: running_at_ECMWF_IFS      = 1
-  integer, parameter :: running_at_ESRIN_REPR     = 2
-  integer, parameter :: running_at_LOCAL_MET_INST = 3
-  integer, parameter :: running_at_CORE_PDS       = 4
-
   ! max length for systemstr is 12 characters
-  character(len=6), parameter :: systemstr_ECMWF_IFS      = "L2_PAF"
-  character(len=6), parameter :: systemstr_ESRIN_REPR     = "REPR"
+  ! changed to values mentioned in SPR 28
+  character(len=6), parameter :: systemstr_ECMWF_IFS      = "L2PF"
+  character(len=6), parameter :: systemstr_ESRIN_REPR     = "LTA"
   character(len=6), parameter :: systemstr_LOCAL_MET_INST = "LOCAL"
-  character(len=6), parameter :: systemstr_CORE_PDS       = "C_PDS"
+  character(len=6), parameter :: systemstr_ACMF           = "ACMF"
 
-  ! L2_PAF if file was generated at ECMWF (or L2PF ??)
-  ! (TN2.2, p.26, table 3, item 1, gives "L2PF")
-  ! (TN2.1, p.14, fig.1,  gives "L2_PAF")
-  ! PDS    if file was generated after reprocessing at ESRIN
-  ! LOCAL  if file was generated at any other Met. Institute, for example KNMI
+  ! L2PF  if file was generated at ECMWF
+  ! LTA   if file was generated after reprocessing at ESRIN
+  ! ACMF  if file was generated at ACMF
+  ! LOCAL if file was generated at any other Met. Institute, for example KNMI
 
-  ! Note: max_str_len is the max string length that both xml modules
-  ! can handle, but the file format specification limits the allowed
-  ! lengths to smaller string, as specified below:
-  ! (see TN2.1, sectie 4.3, table 5.)
-
+  ! NOTE!!!
+  ! The following maxlen parameters are NOT restrictive! Even if they
+  ! are mentioned in the IODD, we may alter them, since FH is only written 
+  ! to xml files, there is no limit to their lengths, the value in the IODD
+  ! is just an indication of what the length might be. 
+  ! However, since we need to define a length inside our
+  ! fortran code, we need some numbers anyway.
+  !
+  ! EXCEPTIONS are the fields used for constructing the filename
+  ! like file_class, file_type and the datetime fields
+  
   ! file_name_length is expected to be either 55 or 56 characters
   ! (see 2 possible definitions in function Create_EE_CFI_Filename() )
   ! max. allowed length is 56 characters
   ! Poli: Upgrade to L1B IODD 06-09-2005, in line with TN2.1 v1.3
-  integer(i_), parameter :: expected_len_file_name  = 61
+  integer, parameter :: expected_len_file_name  = 61
   ! set to 59 for now, to allow the L1B testfiles from MDA
   ! Poli: Upgrade to L1B IODD 06-09-2005, in line with TN2.1 v1.3
-  integer(i_), parameter :: maxlen_file_name        = 62 ! 59 ! 56
-  integer(i_), parameter :: maxlen_file_description = 32
-  integer(i_), parameter :: maxlen_notes            = 32
-  integer(i_), parameter :: maxlen_mission          = 6
-  integer(i_), parameter :: maxlen_file_class       = 4
+  integer, parameter :: maxlen_file_name        = 62 ! 59 ! 56
+  integer, parameter :: maxlen_file_description = 32
+  integer, parameter :: maxlen_notes            = 32
+  integer, parameter :: maxlen_mission          = 6
+  integer, parameter :: maxlen_file_class       = 4
   !                            = 'OPER' or 'TEST', 'REPR' is TBC
   !      (this is according to the example in fig.3, on p.14,
   !       and corresponds to the L1B testfile that we recieved)
-  integer(i_), parameter :: maxlen_file_type        = 10
+  integer, parameter :: maxlen_file_type        = 10
   !                            = 'ALD_U_X_2B' or 'AUX_MET_12'
   !
   ! REMARK: in TN2.1, the descriptions of file_class and file_type
   !         in table 6 seem to be mixed up
   !
-  integer(i_), parameter :: maxlen_file_version     = 4 
+  integer, parameter :: maxlen_file_version     = 4 
   !                           (version is stored as integer)
-  integer(i_), parameter :: default_file_version    = 1 
+  integer, parameter :: default_file_version    = 1 
   ! note that only the database system behind the ThinLayer knows what 
   ! version have been created of which file, and what version number
   ! the file should have. The processor does not have this information.
@@ -149,20 +165,22 @@ module FixedHeader
   ! if needed.
   !
   ! (see TN2.1, sectie 4.3, table 6.)
-  integer(i_), parameter :: maxlen_validity_start   = 23
-  integer(i_), parameter :: maxlen_validity_stop    = 23
+  integer, parameter :: maxlen_validity_start   = 23
+  integer, parameter :: maxlen_validity_stop    = 23
     ! (see TN2.1, sectie 4.3, table 7.)
 ! WARNING: according to TN2.1, section 4.3, p.13, table 6
 ! max. length of the system string should be 12 characters
 ! However, the first L1B testfile that we recieved had a
 ! systemstring of 19 characters: "AE_RAW_L1B_WIND_CAL"
 ! so this parameter has been adapted to allow reading this file
-!  integer(i_), parameter :: maxlen_system           = 12
+!  integer, parameter :: maxlen_system           = 12
   ! Poli: Upgrade to L1B IODD 06-09-2005, in line with TN2.1 v1.3
-  integer(i_), parameter :: maxlen_system           = 19
-  integer(i_), parameter :: maxlen_creator          = 12
-  integer(i_), parameter :: maxlen_creator_version  = 12 
-  integer(i_), parameter :: maxlen_creation_date    = 23
+  integer, parameter :: maxlen_system           = 19
+! changed from 12 to 40 after discussing with David and Christoph
+! J. de Kloe, 06-Dec-2007.
+  integer, parameter :: maxlen_creator          = 40
+  integer, parameter :: maxlen_creator_version  = 12 
+  integer, parameter :: maxlen_creation_date    = 23
 
   TYPE FH_Validity_Period_type
      !  #[
@@ -191,7 +209,7 @@ module FixedHeader
      TYPE(FH_Validity_Period_type)          :: Validity_Period
      ! this version has type integer here, and not string, to match
      ! the datatypes used in the ee_cfi library
-     integer(i_)                            :: File_Version
+     integer                                :: File_Version
      TYPE(FH_Source_type)                   :: Source
   END TYPE FH_type
     !  #]
@@ -218,7 +236,8 @@ module FixedHeader
   !  #]
   !  #[ interfaces for overloading functions
   INTERFACE Print_FH
-     module procedure Print_FH_old, Print_FH_new
+     module procedure Print_FH_new
+     !module procedure Print_FH_old, Print_FH_new
   END INTERFACE
   !  #]
   !  #[ Module interface
@@ -231,8 +250,8 @@ contains
   !---------------------------------
   subroutine Init_FH(FH,error_flag)
     !  #[
-    TYPE(FH_type), pointer :: FH
-    integer(i_), intent(out) :: error_flag
+    TYPE(FH_type), pointer     :: FH
+    integer,       intent(out) :: error_flag
     
     error_flag = no_error
     IF (.not. associated(FH)) THEN
@@ -268,7 +287,7 @@ contains
 
     ! local variable
     character(len=256) :: tmp_prefix
-    integer(i_)        :: error_flag
+    integer            :: error_flag
 
     tmp_prefix = "..."
     IF (present(prefix)) tmp_prefix = prefix
@@ -280,7 +299,7 @@ contains
   subroutine Print_FH_new(FH,error_flag,prefix)
     !  #[
     TYPE(FH_type),              pointer     :: FH
-    integer(i_),                intent(out) :: error_flag
+    integer,                    intent(out) :: error_flag
     character(len=*), optional, intent(in)  :: prefix
 
     ! local variable
@@ -299,9 +318,9 @@ contains
     !  #[
 
     TYPE(FH_type),    pointer     :: FH
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
@@ -344,12 +363,20 @@ contains
          trim(prefix)//"%File_Type                      = "//trim(txt)
 
     txt = FH%Validity_Period%Validity_Start
-    IF (len_trim(txt).eq.0) txt = "[empty]"
+    IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
+       txt = "[missing]"
+    ELSE 
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+    END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Validity_Period%Validity_Start = "//trim(txt)
 
     txt = FH%Validity_Period%Validity_Stop
-    IF (len_trim(txt).eq.0) txt = "[empty]"
+    IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
+       txt = "[missing]"
+    ELSE 
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+    END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Validity_Period%Validity_Stop  = "//trim(txt)
 
@@ -377,7 +404,11 @@ contains
          trim(prefix)//"%Source%Creator_Version         = "//trim(txt)
 
     txt = FH%Source%Creation_Date
-    IF (len_trim(txt).eq.0) txt = "[empty]"
+    IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
+       txt = "[missing]"
+    ELSE 
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+    END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Source%Creation_Date           = "//trim(txt)
 
@@ -399,7 +430,7 @@ contains
     integer,             intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)                 :: ios
+    integer                     :: ios
     character(len=max_str_len)  :: File_Version_String
     character(len=max_str_len)  :: path
     character(len=max_str_len)  :: text
@@ -526,30 +557,29 @@ contains
 
   end subroutine Get_FH_from_xml_tree
     !  #]
-  subroutine Fill_FH_items(FH, DateTimeStart, DateTimeStop, &
+  subroutine Fill_FH_items(FH, &
                            file_description, notes, &
                            file_class, file_type, &
-                           file_version, which_system, &
-                           error_flag,&
-                           creator, creator_version)
+                           ValidityPeriodStart, ValidityPeriodStop,&
+                           file_version, system, &
+                           creator, creator_version, &
+                           error_flag)
     !  #[
-
-    TYPE(FH_type),       pointer    :: FH               ! filled on output
-    TYPE(DateTimeType),  intent(in) :: DateTimeStart    ! struct
-    TYPE(DateTimeType),  intent(in) :: DateTimeStop     ! struct
-    character(len=*),    intent(in) :: file_description ! text
-    character(len=*),    intent(in) :: notes            ! text
-    character(len=*),    intent(in) :: file_class       ! text
-    character(len=*),    intent(in) :: file_type        ! text
-    integer(i_),         intent(in) :: file_version ! counter
-    integer(i_),         intent(in) :: which_system ! 1=ECMWF,2=ESRIN,>2=local
-    integer,             intent(out):: error_flag   ! result
-
-    ! optional variables (we need these to be able to set these fields
-    ! when we create for example AMD, RBC or AuxClim files using one of
-    ! our standalone tools!)
-    character(len=*), optional :: creator
-    character(len=*), optional :: creator_version
+    TYPE(FH_type),       pointer    :: FH                  ! filled on output
+    ! file_name : is generated from the other fields
+    character(len=*),    intent(in) :: file_description    ! text
+    character(len=*),    intent(in) :: notes               ! text
+    ! mission : is a fixed string "Aeolus"
+    character(len=*),    intent(in) :: file_class          ! text
+    character(len=*),    intent(in) :: file_type           ! text
+    TYPE(DateTimeType),  intent(in) :: ValidityPeriodStart ! struct
+    TYPE(DateTimeType),  intent(in) :: ValidityPeriodStop  ! struct
+    integer,             intent(in) :: file_version        ! counter
+    character(len=*),    intent(in) :: system              ! text
+    character(len=*),    intent(in) :: creator             ! text
+    character(len=*),    intent(in) :: creator_version     ! text
+    ! creation_date : generated using the system clock
+    integer,             intent(out):: error_flag          ! result
 
     ! local variables
 
@@ -570,28 +600,26 @@ contains
     END IF
 
     ! test the validity if the provided datetimes
-    call TestDateTime(DateTimeStart,error_flag)
+    call TestDateTime(ValidityPeriodStart,error_flag)
     IF (error_flag .ne. no_error) return
-    call TestDateTime(DateTimeStop,error_flag)
+    call TestDateTime(ValidityPeriodStop,error_flag)
     IF (error_flag .ne. no_error) return
     
     IF (len_trim(file_description) .gt. maxlen_file_description) THEN
-       print *,"WARNING in Fill_FH_items():"
-       print *,"the file_description string is longer than allowed"
-       print *,"len_trim(file_description) = ",len_trim(file_description)
-       print *,"allowed length = ",maxlen_file_description
-       print *,"file_description = [",trim(file_description),"]"
-       ! truncate it ?
+       call logmsg(log_warn,"WARNING in Fill_FH_items: "//&
+                   "the file_description string is longer than allowed. "//&
+                   "file_description ["//trim(file_description)//"] will "//&
+                   "be truncated to ["//&
+                   trim(file_description(1:maxlen_file_description))//"]")
     END IF
     FH%File_Description = file_description
 
     IF (len_trim(notes) .gt. maxlen_notes) THEN
-       print *,"WARNING in Fill_FH_items():"
-       print *,"the notes string is longer than allowed"
-       print *,"len_trim(notes) = ",len_trim(notes)
-       print *,"allowed length = ",maxlen_notes
-       print *,"notes = [",trim(notes),"]"
-       ! truncate it ?
+       call logmsg(log_warn,"WARNING in Fill_FH_items: "//&
+                   "the notes string is longer than allowed. "//&
+                   "notes ["//trim(notes)//"] will "//&
+                   "be truncated to ["//&
+                   trim(notes(1:maxlen_notes))//"]")
     END IF
     FH%Notes            = notes
 
@@ -601,31 +629,34 @@ contains
     FH%mission          = "Aeolus"
 
     IF (len_trim(file_class) .gt. maxlen_file_class) THEN
-       print *,"WARNING in Fill_FH_items():"
-       print *,"the file_class string is longer than allowed"
-       print *,"len_trim(file_class) = ",len_trim(file_class)
-       print *,"allowed length = ",maxlen_file_class
-       print *,"file_class = [",trim(file_class),"]"
-       ! truncate it ?
+       call logmsg(log_warn,"WARNING in Fill_FH_items: "//&
+                   "the file_class string is longer than allowed. "//&
+                   "file_class ["//trim(file_class)//"] will "//&
+                   "be truncated to ["//&
+                   trim(file_class(1:maxlen_file_class))//"]")
     END IF
-    IF ( (trim(file_class) .ne. "OPER") .and. &
-         (trim(file_class) .ne. "TEST") .and. & 
-         (trim(file_class) .ne. "REPR")       ) THEN
-       print *,"WARNING in Fill_FH_items():"
-       print *,"file_class is allowed to have the strings"
-       print *,"OPER and REPR, but this seems yet another class:"
-       print *,"file_class = [",trim(file_class),"]"
-       print *,"are you sure this is correct ?"
-    END IF
+
+    ! disabled this test 6-Dec-2007, JK
+    ! since according to SPR 28 the ACMF and LTA wish to have their own choice
+    ! in filling this field, which should just be copied from the JobOrder file
+
+    !IF ( (trim(file_class) .ne. "OPER") .and. &
+    !     (trim(file_class) .ne. "TEST") .and. & 
+    !     (trim(file_class) .ne. "REPR")       ) THEN
+    !   print *,"WARNING in Fill_FH_items():"
+    !   print *,"file_class is allowed to have the strings"
+    !   print *,"OPER and REPR, but this seems yet another class:"
+    !   print *,"file_class = [",trim(file_class),"]"
+    !   print *,"are you sure this is correct ?"
+    !END IF
     FH%file_class       = file_class
 
     IF (len_trim(file_type) .gt. maxlen_file_type) THEN
-       print *,"WARNING in Fill_FH_items():"
-       print *,"the file_type string is longer than allowed"
-       print *,"len_trim(file_type) = ",len_trim(file_type)
-       print *,"allowed length = ",maxlen_file_type
-       print *,"file_type = [",trim(file_type),"]"
-       ! truncate it ?
+       call logmsg(log_warn,"WARNING in Fill_FH_items: "//&
+                   "the file_type string is longer than allowed. "//&
+                   "file_type ["//trim(file_type)//"] will "//&
+                   "be truncated to ["//&
+                   trim(file_type(1:maxlen_file_type))//"]")
     END IF
     FH%File_Type        = file_type
 
@@ -633,10 +664,12 @@ contains
     ! directly and write it to an internal file (this is a BUG in this
     ! compiler!) so an intermediate step is needed ....
 
-    tmp_txt = DateTime2String(DateTimeStart,sep_date='-',sep_time=':')
+    tmp_txt = DateTime2String(ValidityPeriodStart,sep_date='-',sep_time=':',&
+                              round_floor=.true.)
     write(FH%Validity_Period%Validity_Start,"('UTC=',a19)") tmp_txt
 
-    tmp_txt = DateTime2String(DateTimeStop,sep_date='-',sep_time=':')
+    tmp_txt = DateTime2String(ValidityPeriodStop,sep_date='-',sep_time=':',&
+                              round_ceil=.true.)
     write(FH%Validity_Period%Validity_Stop,"('UTC=',a19)") tmp_txt
     
     IF (file_version .ne. 1) THEN
@@ -649,85 +682,57 @@ contains
     END IF
     FH%File_Version    = file_version
 
-    ! set the string for the system on which the L2BP runs
-    select case (which_system)
-    case(running_at_ECMWF_IFS)
-       FH%Source%System = systemstr_ECMWF_IFS
-    case(running_at_ESRIN_REPR)
-       FH%Source%System = systemstr_ESRIN_REPR
-    case(running_at_LOCAL_MET_INST)
-       FH%Source%System = systemstr_LOCAL_MET_INST
-    case(running_at_CORE_PDS)
-       FH%Source%System = systemstr_CORE_PDS
-    case default
-       FH%Source%System = "UNKNOWN"
-       error_flag = error_programming
-       return
-    end select
-
-    ! the official name for the L2B processor
-    ! this will always remain the same string
-    FH%Source%Creator          = "L2BP"
-
-    ! allow different content 
-    ! for example when we create AMD, RBC or AuxClim files
-    IF (present(creator)) THEN
-       IF (len(creator) .gt. maxlen_creator) THEN
-          print *,"WARNING in Fill_FH_items():"
-          print *,"the optional creator string is longer than allowed"
-          print *,"len(creator)   = ",len(creator)
-          print *,"allowed length = ",maxlen_creator
-       END IF
-       FH%Source%Creator = creator
+    IF (len_trim(system) .gt. maxlen_system) THEN
+       call logmsg(log_warn,"WARNING in Fill_FH_items: "//&
+                   "the system string is longer than allowed. "//&
+                   "system ["//trim(system)//"] will "//&
+                   "be truncated to ["//&
+                   trim(system(1:maxlen_system))//"]")
     END IF
+    FH%Source%System = system
 
-    ! defined in the ../support/AeolusConstants.F90 file
-    IF (len(software_version) .gt. maxlen_creator_version) THEN
-       print *,"WARNING in Fill_FH_items():"
-       print *,"the software_version string is longer than allowed"
-       print *,"len(software_version) = ",len(software_version)
-       print *,"allowed length = ",maxlen_creator_version
-       print *,"software_version = [",trim(software_version),"]"
-       ! truncate it ? 
+    IF (len_trim(creator) .gt. maxlen_creator) THEN
+       call logmsg(log_warn,"WARNING in Fill_FH_items: "//&
+                   "the creator string is longer than allowed. "//&
+                   "creator ["//trim(creator)//"] will "//&
+                   "be truncated to ["//&
+                   trim(creator(1:maxlen_creator))//"]")
     END IF
-    FH%Source%Creator_Version  = software_version
+    FH%Source%Creator = creator
 
-    ! allow different content 
-    ! for example when we create AMD, RBC or AuxClim files
-    IF (present(creator_version)) THEN
-       IF (len(creator_version) .gt. maxlen_creator_version) THEN
-          print *,"WARNING in Fill_FH_items():"
-          print *,"the optional creator_version string is longer than allowed"
-          print *,"len(creator_version) = ",len(creator_version)
-          print *,"allowed length       = ",maxlen_creator_version
-       END IF
-       FH%Source%Creator_Version = creator_version
+    IF (len_trim(creator_version) .gt. maxlen_creator_version) THEN
+       call logmsg(log_warn,"WARNING in Fill_FH_items: "//&
+                   "the creator_version string is longer than allowed. "//&
+                   "creator_version ["//trim(creator_version)//"] will "//&
+                   "be truncated to ["//&
+                   trim(creator_version(1:maxlen_creator_version))//"]")
     END IF
+    FH%Source%Creator_Version  = creator_version
 
     ! get the current date/time when the program is running
     datetime_current = GetCurrentDateTime()
 
-    tmp_txt = DateTime2String(datetime_current,sep_date='-',sep_time=':')
+    tmp_txt = DateTime2String(datetime_current,sep_date='-',sep_time=':',&
+                              round_floor=.true.)
     write(FH%Source%creation_date,"('UTC=',a19)") tmp_txt
 
     ! the filename is generated using several other FH fields
     ! therefore this field is filled last
     tmp_filename = &
          Create_EE_CFI_Filename(FH%mission, FH%file_class, FH%file_type, &
-                                FH%file_version, DateTimeStart, DateTimeStop)
+                                FH%file_version, ValidityPeriodStart, &
+                                ValidityPeriodStop)
 
     ! extra safety check on the length of the generated filename
-    IF (len_trim(tmp_filename) .gt. expected_len_file_name) THEN
-       print *,"WARNING in Fill_FH_items():"
-       print *,"the length of the generated filename differs from"
-       print *,"what is expected:"
-       print *,"len_trim(tmp_filename) = ",len_trim(tmp_filename)
-       print *,"expected_len_file_name = ",expected_len_file_name
-       print *,"trim(tmp_filename)     = [",trim(tmp_filename),"]"
+    IF (len_trim(tmp_filename) .gt. maxlen_file_name) THEN
+       call logmsg(log_warn,"WARNING in Fill_FH_items: "//&
+                   "the length of the generated filename is larger than "//&
+                   "what is allowed !!! "//&
+                   "tmp_filename = ["//trim(tmp_filename)//"] "//&
+                   "will be truncated to ["//&
+                   trim(tmp_filename(1:maxlen_file_name))//"]")
     END IF
-
-    ! truncate the name if it is too long
-    FH%File_Name = tmp_filename(1:len(FH%File_Name))
+    FH%File_Name = tmp_filename(1:maxlen_file_name)
 
     return
 
@@ -743,6 +748,7 @@ contains
     !  #]
   subroutine Copy_FH_to_xml_tree(FH, path, xml_tree, error_flag)
     !  #[
+
     TYPE(FH_type),       pointer    :: FH           ! input
     character(len=*),    intent(in) :: path         ! input
     TYPE(xml_node_type), pointer    :: xml_tree     ! points to updated struct
@@ -781,6 +787,7 @@ contains
     IF (error_flag .ne. no_error) return
 
   end subroutine Copy_FH_to_xml_tree
+
     !  #]
   !---------------------------------
   ! private routine for this module
@@ -791,7 +798,7 @@ contains
     character(len=*)   :: mission       ! input
     character(len=*)   :: file_class    ! input
     character(len=*)   :: file_type     ! input
-    integer(i_)        :: file_version  ! input
+    integer            :: file_version  ! input
     TYPE(DateTimeType) :: DateTimeStart ! input struct(YYYY,MM,DD)
     TYPE(DateTimeType) :: DateTimeStop  ! input struct(YYYY,MM,DD)
     character(len=max_str_len) :: aux_filename ! result
@@ -828,13 +835,12 @@ contains
 
     file_version_str(:) = ' '
     write(file_version_str,"(i4.4)") file_version
-    ! Poli: fixed bug -- mission contains Aeolus while we need AE
     aux_filename = 'AE'//'_'//&      ! 'AE'
-                   trim(file_class)//'_'//&   ! 'OPER', 'TEST' or 'REPR'
-                   trim(file_type)//'_'//&    ! 'ALD_U_X_2B' or 'AUX_MET_12'
-                   trim(DateTime2String(DateTimeStart))//'_'//&
-                   trim(DateTime2String(DateTimeStop))//'_'//&
-                   trim(file_version_str)
+         trim(file_class)//'_'//&   ! 'OPER', 'TEST' or 'REPR'
+         trim(file_type)//'_'//&    ! 'ALD_U_X_2B' or 'AUX_MET_12'
+         trim(DateTime2String(DateTimeStart,round_floor=.true.))//'_'//&
+         trim(DateTime2String(DateTimeStop, round_ceil =.true.))//'_'//&
+         trim(file_version_str)
 
   end function Create_EE_CFI_Filename
 

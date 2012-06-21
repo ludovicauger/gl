@@ -65,7 +65,7 @@ USE SURFTSTP_CTL_MOD
 !                 SURFACE BOUNDARY CONDITION)
 !    *KTVL*       VEGETATION TYPE FOR LOW VEGETATION FRACTION
 !    *KTVH*       VEGETATION TYPE FOR HIGH VEGETATION FRACTION
-!    *KSOTY*      SOIL TYPE                                   (1-6)
+!    *KSOTY*      SOIL TYPE                                   (1-7)
 !    *KLEVSN*     Number of snow layers (diagnostics) 
 !    *KLEVI*      Number of sea ice layers (diagnostics)
 

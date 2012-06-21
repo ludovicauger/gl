@@ -5,9 +5,9 @@ Output to stdout was:
  initialising
  printing datastructure: 
  Geoloc_ADS%...
- ...%start_of_obs_datetime: [missing]                  
+ ...%start_of_obs_datetime: 
  Geoloc_ADS%Obs_AOCS%...
- ...%obs_centroid_datetime: [missing]                  
+ ...%obs_centroid_datetime:                            
  ...%X_Position  = [missing]    
  ...%Y_Position  = [missing]    
  ...%Z_Position  = [missing]    
@@ -19,7 +19,7 @@ Output to stdout was:
  ...%Yaw_Angle   = [missing]    
 ==> size(Geoloc_ADS%Meas_AOCS)   = 67 [printing first and last one]
  Geoloc_ADS%Meas_AOCS(01)%...
- ...%obs_centroid_datetime: [missing]                  
+ ...%obs_centroid_datetime:                            
  ...%X_Position  = [missing]    
  ...%Y_Position  = [missing]    
  ...%Z_Position  = [missing]    
@@ -30,7 +30,7 @@ Output to stdout was:
  ...%Pitch_Angle = [missing]    
  ...%Yaw_Angle   = [missing]    
  Geoloc_ADS%Meas_AOCS(67)%...
- ...%obs_centroid_datetime: [missing]                  
+ ...%obs_centroid_datetime:                            
  ...%X_Position  = [missing]    
  ...%Y_Position  = [missing]    
  ...%Z_Position  = [missing]    

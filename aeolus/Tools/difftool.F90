@@ -9,6 +9,8 @@ program Difftool
   !                             and deallocate the buffers when done
   !     11-Dec-2006  J. de Kloe added -i1/--ifort1  -i2/--ifort2 switches
   !     19-Feb-2007  J. de Kloe added a forgotten error check
+  !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !     26-Feb-2008  P. Poli    added -n1/--necsx1
   !
   ! a program that basically compares 2 files, and
   ! only prints a warning in case they are not found to be equal.
@@ -57,14 +59,13 @@ program Difftool
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
-  USE Numerics, only: i_
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   !  #]
   !  #[ Variables
   implicit none
 
-  integer(i_) :: error_flag, LocalVerbosity
-  integer(i_) :: nr_of_arguments, current_argument_nr
+  integer :: error_flag, LocalVerbosity
+  integer :: nr_of_arguments, current_argument_nr
   character(len=256) :: current_argument
   character(len=256) :: filename1
   character(len=256) :: filename2
@@ -73,6 +74,7 @@ program Difftool
   logical :: compare_binary
   logical :: compare_ifort1
   logical :: compare_ifort2
+  logical :: compare_necsx1
   logical :: buffers_differ
   character(len=1), dimension(:), pointer :: buffer1
   character(len=1), dimension(:), pointer :: buffer2
@@ -83,6 +85,7 @@ program Difftool
   compare_binary = .false.
   compare_ifort1 = .false.
   compare_ifort2 = .false.
+  compare_necsx1 = .false.
 
   filename1_is_defined = .false.
   filename2_is_defined = .false.
@@ -114,6 +117,11 @@ program Difftool
              print *,"experimental workaround for output by ifort compiled "//&
                      "executables for file 2 activated...."
         compare_ifort2  = .true.
+     CASE ("-n1","--necsx1")
+        IF (LocalVerbosity .ge. VerbosityReport) &
+             print *,"experimental workaround for output on NEC-SX "//&
+                     "executables for file 1 activated ...."
+        compare_necsx1  = .true.
      CASE ("-v","--verbose")
         LocalVerbosity = VerbosityReport
         call Init_diff_module(ChoosenVerbosity=VerbosityReport)
@@ -171,6 +179,7 @@ program Difftool
   ELSE
      call compare_buffers_word_by_word(buffer1, buffer2,&
                                        compare_ifort1, compare_ifort2,&
+                                       compare_necsx1,&
                                        buffers_differ, error_flag)
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"compare_buffers_word_by_word")
@@ -202,6 +211,7 @@ subroutine print_usage
   print *,"   [-b/--binary    ]"
   print *,"   [-i1/--ifort1   ]"
   print *,"   [-i2/--ifort2   ]"
+  print *,"   [-n1/--necsx1   ]"
   print *,"   [-v/--verbose   ]"
   print *,"   [-h/--help      ]"
   print *,""

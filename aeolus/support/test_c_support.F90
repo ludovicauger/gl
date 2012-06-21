@@ -1,4 +1,11 @@
 program test_c_support
+  !  #[ documentation
+  !  Written by J. de Kloe, KNMI
+  !
+  !  Modifications:
+  !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !
+  !  #]
   !  #[ use statements
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE c_support, only: get_filesize, get_hostname, get_process_id, &

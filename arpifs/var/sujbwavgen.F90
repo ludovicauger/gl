@@ -67,7 +67,6 @@ REAL(KIND=JPRB),ALLOCATABLE :: zzp(:,:),ZGSPA3(:,:,:), ZGSPA2(:,:), &
  & ZGP3(:,:,:), ZGP2(:,:,:), &
  & ZPSPEC(:,:),ZFCE(:,:), ZDIV(:,:), ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:),ZGTOVSCV(:,:), &
  & ZGPRH(:,:,:,:), ZSPQ(:,:)
-REAL(KIND=JPRB) :: ZPA2JB(NSPEC2,NVA2D)
 CHARACTER (LEN = 16) ::  clfile
 LOGICAL :: LLEVI,LLEVN,LLEVZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -150,10 +149,6 @@ ZSPAVG3(:,:,:) = 0.0_JPRB
 ZSPAVG2  (:,:) = 0.0_JPRB
 
 SPJB = 0.0_JPRB
-! ZPA2JB is always allocated while SPJB%SP2D is only present
-! on procs that have surface pressure. It would be cleaner to
-! do 2D work only on these procs... YT
-ZPA2JB(:,:) = 0.0_JPRB
 
 !       Zero FCEBUF
 
@@ -193,8 +188,8 @@ DO jdate=1,N_BGDATES
 
     IF (L_JBVCOORD) THEN
       SP7A3(:,:,:) = SPJB%SP3D(:,:,:)
-      SP7A2(:,:)   = ZPA2JB(:,:)
-      CALL ABOR1 ('SUJBWAVGEN: BROKEN: CONVERT JB VERT COORD TO USE SPA3JB/ZPA2JB')
+      IF (NPSP==1) SP7A2(:,:) = SPJB%SP2D(:,:)
+      CALL ABOR1 ('SUJBWAVGEN: BROKEN: CONVERT JB VERT COORD TO USE SPA3JB/SPA2JB')
       CALL STEPO('0IB00H000')
     ENDIF
 
@@ -233,9 +228,7 @@ DO jdate=1,N_BGDATES
       IF (.NOT.(ASSOCIATED(SPJB%TEM).AND.ASSOCIATED(SPJB%SPR))) THEN
         CALL ABOR1('SUJBWAVGEN: BALVERTI REQUIRES T AND LNSP IN JB')
       ENDIF
-      IF (NPSP==1) SPJB%SP2D=ZPA2JB
       CALL BALVERTI (ZZP,SPJB)
-      IF (NPSP==1) ZPA2JB=SPJB%SP2D
 
       DEALLOCATE (zzp)
     ENDIF
@@ -297,7 +290,7 @@ DO jdate=1,N_BGDATES
 !   interpolate onto Jb vertical levels
 
     IF (L_JBVCOORD) THEN
-      CALL ABOR1 ('SUJBWAVGEN: BROKEN: CONVERT TO USE SPA3JB/ZPA2JB')
+      CALL ABOR1 ('SUJBWAVGEN: BROKEN: CONVERT TO USE SPA3JB/SPA2JB')
       CALL STEPO ('0AA00NAA0')
     ENDIF
 
@@ -307,7 +300,7 @@ DO jdate=1,N_BGDATES
       IF (LJBWFDMEM) ifl = jmember + (N_BGMEMBERS-1)*(jdate-1)
 
       ZSP3MEM(:,:,:,ifl) = SPJB%SP3D(:,:,:)
-      ZSP2MEM(:,:,ifl)   = ZPA2JB(:,:)
+      IF (NPSP==1) ZSP2MEM(:,:,ifl)   = SPJB%SP2D(:,:)
     ENDIF
 
 !   calculate difference from previous state, 
@@ -321,13 +314,14 @@ DO jdate=1,N_BGDATES
       IF (LJBWFDMEM) ifl = inavg
 
       ZSP3MEM(:,:,:,ifl) = SPJB%SP3D(:,:,:) - ZSP3MEM(:,:,:,ifl)
-      ZSP2MEM(:,:,ifl)   = ZPA2JB(:,:)      - ZSP2MEM(:,:,ifl)
-
       ZSPAVG3(:,:,:) = ZSPAVG3(:,:,:) &
                     & +(ZSP3MEM(:,:,:,ifl)-ZSPAVG3(:,:,:))/REAL(inavg,JPRB)
-      ZSPAVG2  (:,:) = ZSPAVG2  (:,:) &
-                    & +(ZSP2MEM(:,:,ifl)  -ZSPAVG2(:,:)  )/REAL(inavg,JPRB)
 
+      IF (NPSP==1) THEN
+        ZSP2MEM(:,:,ifl) = SPJB%SP2D(:,:) - ZSP2MEM(:,:,ifl)
+        ZSPAVG2  (:,:) = ZSPAVG2  (:,:) &
+                    & +(ZSP2MEM(:,:,ifl)  -ZSPAVG2(:,:)  )/REAL(inavg,JPRB)
+      ENDIF
       IF (.NOT.LJBWFDMEM) THEN
         CALL WRITETMP (inavg,ifl)
       ENDIF
@@ -373,9 +367,9 @@ DO j=1,INFCDIFFS
   ENDIF
 
   SPJB%SP3D(:,:,:) = ZSP3MEM(:,:,:,ifl)
-  ZPA2JB(:,:)      = ZSP2MEM(:,:,ifl)
+  IF (NPSP==1) SPJB%SP2D(:,:) = ZSP2MEM(:,:,ifl)
   SPJB%SP1D(:,:)   = 0.0_JPRB
-  CALL CVARGPTL ('S',0,SPJB%SP3D,ZPA2JB,SPJB%SP1D)
+  CALL CVARGPTL ('S',0,SPJB%SP3D,SPJB%SP2D,SPJB%SP1D)
 ENDDO
 
 DEALLOCATE (ZSPAVG3)
@@ -409,12 +403,12 @@ DO j=1,INFCDIFFS
   ENDIF
 
   SPJB%SP3D(:,:,:) = ZSP3MEM(:,:,:,ifl)
-  ZPA2JB(:,:)      = ZSP2MEM(:,:,ifl)
+  IF (NPSP==1) SPJB%SP2D(:,:) = ZSP2MEM(:,:,ifl)
   SPJB%SP1D(:,:)   = 0.0_JPRB
 
 !   normalize background difference by background error standard deviation
 
-  CALL CVARGPTL ('G',0,SPJB%SP3D,ZPA2JB,SPJB%SP1D)
+  CALL CVARGPTL ('G',0,SPJB%SP3D,SPJB%SP2D,SPJB%SP1D)
 
 !   accumulate the power spectrum
 
@@ -428,12 +422,12 @@ DO j=1,INFCDIFFS
       ALLOCATE(ZGTOVSCV(0,0))
     ENDIF
 
-    CALL GATHERSPA (ZGSPA3,ZGSPA2,ZGTOVSCV,SPJB%SP3D,ZPA2JB)
+    CALL GATHERSPA (ZGSPA3,ZGSPA2,ZGTOVSCV,SPJB%SP3D,SPJB%SP2D)
 
     DEALLOCATE(ZGTOVSCV)
   ELSE
     ZGSPA3(:,:,:) = SPJB%SP3D(:,:,:)
-    ZGSPA2(:,:)   = ZPA2JB(:,:)
+    IF (NPSP==1) ZGSPA2(:,:) = SPJB%SP2D(:,:)
   ENDIF
 
   IOFF=0
@@ -476,12 +470,12 @@ DO j=1,INFCDIFFS
   ALLOCATE (ZSPA2(NSPEC2,NVA2D))
 
   ZSPA3(:,:,:) = SPJB%SP3D(:,:,:)
-  ZSPA2(:,:)   = ZPA2JB(:,:)
+  IF (NPSP==1) ZSPA2(:,:) = SPJB%SP2D(:,:)
 
   DO JSCALE=1,N_WAVELET_SCALES+1
     SPJB%SP3D(:,:,:) = ZSPA3(:,:,:)
-    ZPA2JB(:,:)      = ZSPA2(:,:)
-    CALL WAVXFORM (JSCALE,SPJB%SP3D,ZPA2JB)
+    IF (NPSP==1) SPJB%SP2D(:,:) = ZSPA2(:,:)
+    CALL WAVXFORM (JSCALE,SPJB%SP3D,SPJB%SP2D)
 
     zpole = 0._JPRB
     DO jn=0,NSMAX
@@ -498,7 +492,7 @@ DO j=1,INFCDIFFS
     zpole = 1.0_JPRB/SQRT(zpole)
 
     SPJB%SP3D(:,:,:) = SPJB%SP3D(:,:,:) * zpole
-    ZPA2JB(:,:)      = ZPA2JB(:,:) * zpole
+    IF (NPSP==1) SPJB%SP2D(:,:) = SPJB%SP2D(:,:) * zpole
 
 !!  This should be faster, but is very slow!
 !!    IF (WAVELET_VCORS(JSCALE,1)%NPTOTG == 1) THEN
@@ -511,7 +505,7 @@ DO j=1,INFCDIFFS
       ALLOCATE (ZGP3(NPROMA,NFLEVG*NVA3D,INGPBLKS))
       ALLOCATE (ZGP2(NPROMA,NVA2D,INGPBLKS))
 
-      CALL TRANSINV_WAVELET (JSCALE, SPJB%SP3D, ZPA2JB, ZGP3, ZGP2)
+      CALL TRANSINV_WAVELET (JSCALE, SPJB%SP3D, SPJB%SP2D, ZGP3, ZGP2)
 
       DO JKGLO=1,IGPTOT,NPROMA
         ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
@@ -640,9 +634,6 @@ ENDDO
 CALL SUJBWAVWRI (ZPSPEC)
 
 DEALLOCATE (ZPSPEC)
-
-! Put 2D field back in SPJB
-IF (NPSP==1) SPJB%SP2D=ZPA2JB
 
 !     ------------------------------------------------------------------
 
@@ -905,7 +896,7 @@ IMAXFLDS = NFLEVG*NVA3D+NVA2D
 ALLOCATE (ZGP3(NPROMA,NFLEVG*NVA3D,(NGPTOT+NPROMA-1)/NPROMA))
 ALLOCATE (ZGP2(NPROMA,NVA2D,(NGPTOT+NPROMA-1)/NPROMA))
 
-CALL TRANSINV_WAVELET (0, SPJB%SP3D, ZPA2JB, ZGP3, ZGP2)
+CALL TRANSINV_WAVELET (0, SPJB%SP3D, SPJB%SP2D, ZGP3, ZGP2)
 
 IT=HUGE(IT)
 IQ=HUGE(IQ)

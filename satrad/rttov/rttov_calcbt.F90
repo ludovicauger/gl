@@ -1,9 +1,7 @@
 !
 Subroutine rttov_calcbt( &
-      & nfrequencies,   &! in
       & nchannels,      &! in
       & channels,       &! in
-      & polarisations,  &! in
       & coeffs,         &! in
       & rad            ) ! inout 
   ! Description:
@@ -35,6 +33,8 @@ Subroutine rttov_calcbt( &
   !                      based on BRIGV of previous RTTOV versions
   ! 1.1    02/01/2003  Comments added (R Saunders)
   ! 1.2    08/01/2004  Polarisation added (S English)
+  ! 1.3    28/02/2004  Improved vectorisation (D Dent)
+  ! 1.4    26/01/2007  Removed polarisation (R Saunders)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -44,87 +44,75 @@ Subroutine rttov_calcbt( &
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
+  Use rttov_const, Only :     &
+        & sensor_id_po        
   Use rttov_types, Only : &
         & rttov_coef        ,&
         & radiance_Type 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
   !subroutine arguments:
   Integer(Kind=jpim),  Intent(in) :: nchannels          ! Number of processed radiances
-  Integer(Kind=jpim),  Intent(in) :: nfrequencies       ! Number of processed radiances
-  Integer(Kind=jpim),  Intent(in) :: channels(nfrequencies)! Array of channel indices.
-  Integer(Kind=jpim),  Intent(in) :: polarisations(nchannels, 3)! Array of channel indices.
-
+  Integer(Kind=jpim),  Intent(in) :: channels(nchannels)! Array of channel indices.
   Type(rttov_coef),    Intent(in)    :: coeffs             ! Coefficients
   Type(radiance_Type), Intent(inout) :: rad       ! input radiances and output BT
+
+!INTF
 
   ! radiances are expressed in mw/cm-1/ster/sq.m
   ! and temperatures in Kelvin
 
   !local variables:
-  Real(Kind=jprb) :: tstore
-  Real(Kind=jprb) :: radtotal, radclear
-  Real(Kind=jprb) :: coeffs_ff_bcs_chan
-  Integer(Kind=jpim) :: chan,i,ipol,ipz,npol,signrad
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  Real(Kind=jprb) :: tstore1,tstore2,radtotal,radclear
+  Integer(Kind=jpim) :: chan,i,pol_id
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header ------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT',0,ZHOOK_HANDLE)
-  Do i = 1, nfrequencies
+IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT',0_jpim,ZHOOK_HANDLE)
+  If (coeffs % id_sensor /= sensor_id_po )Then    ! All no polarimetric sensors   
+    Do i = 1, nchannels
      chan = channels(i)
-     ipol = polarisations(i, 1)
-     npol = polarisations(i, 3)
-  !total
-  !Note we must add average of 1st two elements of Stokes vector to differences in 3rd/4th before conversion and remove afterwards.
+     tstore1 = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/rad%total(i) )
+     tstore2 = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/rad%clear(i) )
+     rad%bt(i) = ( tstore1 - coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
+     rad%bt_clear(i) = ( tstore2-coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
+    End Do
 
-! Opt NEC
-        coeffs_ff_bcs_chan = 1.d0 / coeffs%ff_bcs(chan)
-! ipz=1
-        radtotal = rad%total(ipol      )
-        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radtotal )
-        rad%bt(ipol      ) = ( tstore - coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
-   !clear
-        radclear = rad%clear(ipol      )
-        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radclear )
-        rad%bt_clear(ipol      ) = ( tstore-coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
+Else  ! Special case for polarimetric radiometers
+! Add average of 1st two elements of Stokes vector to differences in
+! 3rd/4th before conversion to BT and subtract after conversion
+    Do i = 1, nchannels
+     chan = channels(i)
+     pol_id = coeffs % fastem_polar(chan) + 1_jpim
+     If (pol_id == 6_jpim)Then  ! 3rd element
+       radtotal = rad%total(i) + 0.5_jprb*(rad%total(i-2) + rad%total(i-1))
+       radclear = rad%clear(i) + 0.5_jprb*(rad%clear(i-2) + rad%clear(i-1))
+       tstore1 = coeffs%planck2(chan) / Log(1+coeffs%planck1(chan)/radtotal )
+       tstore2 = coeffs%planck2(chan) / Log(1+coeffs%planck1(chan)/radclear )
+       rad%bt(i) = ( tstore1 - coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
+       rad%bt_clear(i) = ( tstore2-coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
+       rad%bt(i) = rad%bt(i) - 0.5_jprb * (rad%bt(i-2) + rad%bt(i-1))
+       rad%bt_clear(i) = rad%bt_clear(i) - 0.5_jprb * (rad%bt_clear(i-2) + rad%bt_clear(i-1))
+     Elseif (pol_id == 7_jpim)Then ! 4th element
+       radtotal = rad%total(i) + 0.5_jprb*(rad%total(i-3) + rad%total(i-2))
+       radclear = rad%clear(i) + 0.5_jprb*(rad%clear(i-3) + rad%clear(i-2))
+       tstore1 = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radtotal )
+       tstore2 = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radclear )
+       rad%bt(i) = ( tstore1 - coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
+       rad%bt_clear(i) = ( tstore2-coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
+       rad%bt(i) = rad%bt(i) - 0.5_jprb * (rad%bt(i-3) + rad%bt(i-2))
+       rad%bt_clear(i) = rad%bt_clear(i) - 0.5_jprb * (rad%bt_clear(i-3) + rad%bt_clear(i-2))
+     Else   ! 1st or 2nd element
+       tstore1 = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/rad%total(i) )
+       tstore2 = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/rad%clear(i) )
+       rad%bt(i) = ( tstore1 - coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
+       rad%bt_clear(i) = ( tstore2-coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
+     Endif
+    End Do  
+Endif
 
-    if ( npol .ge. 2) then
-
-! ipz=2
-        radtotal = rad%total(ipol+1)
-        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radtotal )
-        rad%bt(ipol+1) = ( tstore - coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
-   !clear
-        radclear = rad%clear(ipol+1)
-        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radclear )
-        rad%bt_clear(ipol+1) = ( tstore-coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
-
-     if ( npol .ge. 3) then
-
-     Do ipz = 3, npol
-
-        radtotal = rad%total(ipol+ipz-1)
-        radtotal = radtotal + 0.5*(rad%total(ipol) + rad%total(ipol+1))
-        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radtotal )
-        rad%bt(ipol+ipz-1) = ( tstore - coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
-        rad%bt(ipol+ipz-1) = rad%bt(ipol+ipz-1) - 0.5*(rad%bt(ipol) + rad%bt(ipol+1))
-   !clear
-        radclear = rad%clear(ipol+ipz-1)
-        radclear = radclear + 0.5*(rad%clear(ipol) + rad%clear(ipol+1))
-        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radclear )
-        rad%bt_clear(ipol+ipz-1) = ( tstore-coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
-        rad%bt_clear(ipol+ipz-1) = rad%bt_clear(ipol+ipz-1) - 0.5*(rad%bt_clear(ipol) + rad%bt_clear(ipol+1))
-     End Do
-
-    Endif
-
-   Endif
-
-  End Do
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT',1,ZHOOK_HANDLE)
-
+IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT',1_jpim,ZHOOK_HANDLE)
 End Subroutine rttov_calcbt

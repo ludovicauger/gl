@@ -36,7 +36,7 @@ USE YOMSEKF   ,ONLY : NREF_GP, NREF_BLOCK
 !     ----------
 !        *CALL* *SEKF_BACKGERR(...)
 
-!        Explicit arguments :	   None
+!        Explicit arguments :      None
 !        --------------------
 
 !        Implicit arguments :      None
@@ -59,7 +59,7 @@ USE YOMSEKF   ,ONLY : NREF_GP, NREF_BLOCK
 
 !     Modifications.
 !     --------------
-!
+
 !     ------------------------------------------------------------------
 #endif
 

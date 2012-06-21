@@ -2,7 +2,8 @@
 SUBROUTINE getdb(cdretr, kversion, kret, &
                  kinfo, kinfolen, pinfo, kpinfolen, &
                  kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
-                 kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v)
+                 kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v, &
+                 ksonde_type)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -37,6 +38,7 @@ INTEGER(KIND=JPIM)      , intent(inout) :: kinfo(kinfolen)
 REAL(KIND=JPRB)         , intent(inout) :: pinfo(kpinfolen)
 INTEGER(KIND=JPIM)         , intent(in) :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
+INTEGER(KIND=JPIM), intent(in),OPTIONAL :: ksonde_type
 
 
 logical :: LLexecv(JPMAXSIMVIEWS)
@@ -254,7 +256,8 @@ if (.not. LLskipthis) then
    & ihdr_min, ihdr_max, iall, ipes, &
    & kret, &
    & kset_v=kset_v, ktslot_v=ktslot_v, kpoolno_v=kpoolno_v, &
-   & kobstype_v=kobstype_v, kcodetype_v=kcodetype_v, ksensor_v=ksensor_v) 
+   & kobstype_v=kobstype_v, kcodetype_v=kcodetype_v, ksensor_v=ksensor_v, &
+   & ksonde_type=ksonde_type) 
 
   if (kinfolen > 0) kinfo(:) = 0
 
@@ -335,7 +338,7 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
    & ', tslot=',itslot,', poolno=',kpoolno, &
    & ', obstype=',iobstype,', codetype=',icodetype, &
    & ', sensor=',isensor,')::retcode=',kret 
-   call flush(6)
+  call flush(6)
 endif
 
 IF (LHOOK) CALL DR_HOOK('GETDB',1,ZHOOK_HANDLE)
@@ -348,7 +351,7 @@ SUBROUTINE preproc_hopxx()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',0,ZHOOK_HANDLE)
-LLexecv(3:8) = .FALSE.
+LLexecv(3:10) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sat_atovs'
 else if (LLSATOB) then
@@ -360,6 +363,9 @@ else if (LLSSMI) then
 else if (LLRADAR) then
   LLexecv(7) = .TRUE.   ! for 'sathrd_radar'
   LLexecv(8) = .TRUE.   ! for 'satbody_radar'
+else if (LLREO3) then
+  LLexecv(9) = .TRUE.   ! for 'ak_reo3_body'
+  LLexecv(10) = .TRUE.   ! for 'get_soe_reo3'
 endif
 IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hopxx
@@ -368,11 +374,10 @@ SUBROUTINE preproc_hretr()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',0,ZHOOK_HANDLE)
-LLexecv(3:10) = .FALSE.
+LLexecv(3:13) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sathdr_screen_atovs'
-  LLexecv(10) = .TRUE.   ! for 'satbody_screen_atovs'
-
+  LLexecv(13) = .TRUE.   ! for 'satbody_screen_atovs'
 else if (LLSATOB) then
   LLexecv(4) = .TRUE.   ! for 'sathdr_screen_satob'
 else if (LLREO3) then
@@ -384,6 +389,11 @@ else if (LLRADAR) then
   LLexecv(8) = .TRUE.   ! for 'satbody_radar'
 else if (LLaeolusL2Bp) then
   LLexecv(9) = .TRUE.   ! for 'sathdr_screen_aeolus_hdr'
+  LLexecv(10) = .TRUE.   ! for 'sathdr_screen_aeolus_auxmet'
+  LLexecv(11) = .TRUE.   ! for 'sathdr_screen_aeolus_2b'
+  LLexecv(12) = .TRUE.   ! for 'sathdr_screen_aeolus_sat'
+!  LLexecv(12) = .TRUE.   ! for 'sathdr_screen_aeolus_1b'
+!  LLexecv(13) = .TRUE.   ! for 'sathdr_screen_aeolus_hdr_cal'
 endif
 IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hretr
@@ -404,7 +414,7 @@ END SUBROUTINE preproc_black
 
 SUBROUTINE postproc_hopxx()
 implicit none
-logical :: LLabort
+logical :: LLabort,LLabort_reo3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('POSTPROC_HOPXX',0,ZHOOK_HANDLE)
 if (LLRAD1C) then
@@ -414,12 +424,21 @@ LLabort = ( NROWS_ROBHDR /= NROWS_SATHDR .and. &
            (LLRAD1C))
 if (LLabort) CALL abortdb('GETDB(HOPXX)',&
  & 'ROBHDR & SATHDR lengths disagree', kversion) 
+
+LLabort_reo3 = ( NROWS_ROBODY /= NROWS_SATBODY .and. (LLREO3))
+if (LLabort_reo3) THEN
+  CALL abortdb('GETDB(HOPXX)',&
+   & 'ROBBODY & SATBODY lengths disagree (for reo3)', kversion)
+endif
+
 IF (LHOOK) CALL DR_HOOK('POSTPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_hopxx
 
 SUBROUTINE postproc_hretr()
 use yomlun, only : NULERR
+use yomlun, only : NULERR
 implicit none
+
 logical :: LLabort
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('POSTPROC_HRETR',0,ZHOOK_HANDLE)

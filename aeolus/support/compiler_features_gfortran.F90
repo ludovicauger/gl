@@ -11,22 +11,24 @@ MODULE Compiler_Features
   !    created:     05-01-2006
   !
   ! Modifications:
-  !    J de Kloe 3-4-2006 added flush_aeolus(fileunit)
+  !    03-Apr-2006 J de Kloe  added flush_aeolus(fileunit)
   !    12-May-2006 D. Tan     Null use of ParKind1 module
+  !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
   !---------------------------------------------------
 
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_,i4_
+  USE Numerics, only: i4_
   !  #]
   !  #[ Variables and parameters
   IMPLICIT NONE
 
-  character, parameter :: tabchar = '\t'
-  character, parameter :: retchar = '\r'
-  character, parameter :: newline = '\n'
-  character, parameter :: bs = '\\'
+  character, parameter :: tabchar = achar(9) !'\t'                              
+  character, parameter :: retchar = achar(13) ! '\r'                            
+  character, parameter :: newline = achar(10) ! '\n'                            
+  character, parameter :: bs      = achar(92) ! '\\'                            
 
   !  #]
 CONTAINS 
@@ -34,7 +36,7 @@ CONTAINS
   function iargc_aeolus() result(nargs)
     !  #[
     ! Points to the routine which returns the number of arguments
-    integer (i_) :: nargs
+    integer :: nargs
     ! WARNING: gfortran refuses to compile when you use
     !          an explicit interface for iargc() !!!
     nargs = iargc()

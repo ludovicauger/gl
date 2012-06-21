@@ -42,6 +42,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     Modifications.
 !     --------------
 !     M.Rohn   (Jan 2006)   adopt bufr2odb for Aeolus 
+!     D.Tan    (Oct 2007)   Naming consistency for aeolus_2b table
+!     D.Tan    (Dec 2007)   NSPECTROMETER=20 for L1BP V1.04 onwards
+!     D.Tan    (Mar 2008)   Expand aeolus_2b table to include rows for L1B (hlos_method=0).
 
 !---------------------------------------------------------------------------
 
@@ -60,7 +63,15 @@ INTEGER(KIND=JPIM), parameter :: NCHANNEL  =   2
 INTEGER(KIND=JPIM), parameter :: NPROFILE  =  24
 INTEGER(KIND=JPIM), parameter :: NCLASS_2B =   5
 
-INTEGER(KIND=JPIM), parameter :: NSPECTROMETER    =  18
+!
+! Settings for Bufr encoder from client_mam_CY31R1_Aug31_changes, suitable for DLR-L1BP V1.3
+!INTEGER(KIND=JPIM), parameter :: NSPECTROMETER_20060901 =  18
+!INTEGER(KIND=JPIM), parameter :: NSPECTROMETER          =  NSPECTROMETER_20060901
+!
+! Settings for Bufr encoder from client_dat_CY31R1_Nov25_bufr, suitable for MDA-L1BP V1.04 onwards
+INTEGER(KIND=JPIM), parameter :: NSPECTROMETER_20061125 =  20
+INTEGER(KIND=JPIM), parameter :: NSPECTROMETER          =  NSPECTROMETER_20061125
+!
 INTEGER(KIND=JPIM), parameter :: NTRIPOD_CORR     =  16
 INTEGER(KIND=JPIM) :: NFREQUENCY_STEP  =  60 ! Not a constant; can be changed via ODB_getval()
 
@@ -116,7 +127,14 @@ INTEGER(KIND=JPIM)              :: B_OBS_CC_LENGTH    =   6 ! repeated for frequ
 ! dimensions: measurement scale / only relative indices in replicaton block
 INTEGER(KIND=JPIM) :: B_MEAS_MAXNUMBER      =   67
 INTEGER(KIND=JPIM) :: B_MEAS_START          = 1597
-INTEGER(KIND=JPIM) :: B_MEAS_LENGTH         = 1296
+!
+! Settings for Bufr encoder from client_mam_CY31R1_Aug31_changes, suitable for DLR-L1BP V1.3
+!INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH_20060901 = 1296
+!INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH          = B_MEAS_LENGTH_20060901
+!
+! Settings for Bufr encoder from client_dat_CY31R1_Nov25_bufr, suitable for MDA-L1BP V1.04 onwards
+INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH_20061125 = 1348 ! Bufr encoder from client_dat_CY31R1_Nov25_bufr
+INTEGER(KIND=JPIM), PARAMETER :: B_MEAS_LENGTH          = B_MEAS_LENGTH_20061125 ! Suitable for MDA-L1BP V1.04 onwards
 
 ! indices: meas scale geolocation section, Mie part, Rayleigh part
 INTEGER(KIND=JPIM), dimension(3):: B_MEAS_GEO_START   = (/    2,    8,  109 /)
@@ -127,11 +145,28 @@ INTEGER(KIND=JPIM), dimension(4):: B_MEAS_PCD_START   = (/  210,  269,  320,  37
 INTEGER(KIND=JPIM)              :: B_MEAS_PCD_LENGTH  =   2
 
 ! indices: meas scale measurement data section, Mie part, Rayleigh_A, Rayleigh_B part, Mie-data
-INTEGER(KIND=JPIM), dimension(5):: B_MEAS_MDS_START   = (/  422,  423,  442,  444, 446 /)
-INTEGER(KIND=JPIM)              :: B_MEAS_MDS_LENGTH  =   19 ! repeated for Mie meas data
+!
+! Settings for Bufr encoder from client_mam_CY31R1_Aug31_changes, suitable for DLR-L1BP V1.3
+!INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START_20060901   = (/  422,  423,  442,  444, 446 /)
+!INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START            = B_MEAS_MDS_START_20060925
+!INTEGER(KIND=JPIM)              :: B_MEAS_MDS_LENGTH  =   19 ! repeated for Mie meas data
+!
+! Settings for Bufr encoder from client_dat_CY31R1_Nov25_bufr, suitable for MDA-L1BP V1.04 onwards
+INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START_20061125   = (/  422,  423,  444,  446, 448 /)
+INTEGER(KIND=JPIM), PARAMETER, dimension(5):: B_MEAS_MDS_START            = B_MEAS_MDS_START_20061125
+!
+INTEGER(KIND=JPIM)              :: B_MEAS_MDS_LENGTH  =   NSPECTROMETER + 1 ! repeated for Mie meas data
 
 ! indices: meas scale useful signal section, Mie part, Rayleigh
-INTEGER(KIND=JPIM), dimension(3):: B_MEAS_US_START   = (/  922,  923,  999 /)
+!
+! Settings for Bufr encoder from client_mam_CY31R1_Aug31_changes, suitable for DLR-L1BP V1.3
+!INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START_20060901   = (/  922,  923,  999 /)
+!INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START            = B_MEAS_US_START_20060901
+!
+! Settings for Bufr encoder from client_dat_CY31R1_Nov25_bufr, suitable for MDA-L1BP V1.04 onwards
+INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START_20061125   = (/  974,  975,  1051 /)
+INTEGER(KIND=JPIM), PARAMETER, dimension(3):: B_MEAS_US_START            = B_MEAS_US_START_20061125
+!
 INTEGER(KIND=JPIM)              :: B_MEAS_US_LENGTH_MIE  =    3
 INTEGER(KIND=JPIM)              :: B_MEAS_US_LENGTH_RAY  =    6
 
@@ -224,7 +259,7 @@ REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 
 REAL(KIND=JPRB), allocatable :: aeolus_hdr(:,:)
-REAL(KIND=JPRB), allocatable :: aeolus_hdr_calib(:,:)
+REAL(KIND=JPRB), allocatable :: aeolus_hdr_cal(:,:)
 REAL(KIND=JPRB), allocatable :: aeolus_1b(:,:)
 REAL(KIND=JPRB), allocatable :: aeolus_auxmet(:,:)
 REAL(KIND=JPRB), allocatable :: aeolus_2b(:,:)
@@ -238,7 +273,7 @@ INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 
 INTEGER(KIND=JPIM) :: nrows_aeolus_hdr, ncols_aeolus_hdr
-INTEGER(KIND=JPIM) :: nrows_aeolus_hdr_calib, ncols_aeolus_hdr_calib
+INTEGER(KIND=JPIM) :: nrows_aeolus_hdr_cal, ncols_aeolus_hdr_cal
 INTEGER(KIND=JPIM) :: nrows_aeolus_1b, ncols_aeolus_1b
 INTEGER(KIND=JPIM) :: nrows_aeolus_auxmet, ncols_aeolus_auxmet
 INTEGER(KIND=JPIM) :: nrows_aeolus_2b, ncols_aeolus_2b
@@ -261,7 +296,7 @@ INTEGER(KIND=JPIM)                 :: ival,skip,width,irval
 INTEGER(KIND=JPIM)                 :: body_offset, bufr_offset, length, errstat_offset
 INTEGER(KIND=JPIM)                 :: sat_offset
 INTEGER(KIND=JPIM)                 :: aeolus_hdr_offset, aeolus_1b_offset, aeolus_2b_offset, aeolus_auxmet_offset
-INTEGER(KIND=JPIM)                 :: aeolus_hdr_calib_offset
+INTEGER(KIND=JPIM)                 :: aeolus_hdr_cal_offset
 INTEGER(KIND=JPIM)                 :: iobs, iaeolus_1b, iaeolus_2b, iaeolus_auxmet, ibufr
 
 INTEGER(KIND=JPIM)                 :: number_of_subsets
@@ -454,11 +489,11 @@ if ( LVERBOSE ) then
 
 
   print*,' ODB column indices --- '
-  print*, ' idx_aeolus_hdr       :', idx_aeolus_hdr
-  print*, ' idx_aeolus_hdr_calib :', idx_aeolus_hdr_calib
-  print*, ' idx_aeolus_1b        :', idx_aeolus_1b
-  print*, ' idx_aeolus_2b        :', idx_aeolus_2b
-  print*, ' idx_aeolus_auxmet    :', idx_aeolus_auxmet
+  print*, ' idx_aeolus_hdr    :', idx_aeolus_hdr
+  print*, ' idx_aeolus_hdr_cal :', idx_aeolus_hdr_cal
+  print*, ' idx_aeolus_1b     :', idx_aeolus_1b
+  print*, ' idx_aeolus_2b     :', idx_aeolus_2b
+  print*, ' idx_aeolus_auxmet :', idx_aeolus_auxmet
 
 
 endif ! LVERBOSE
@@ -498,9 +533,9 @@ rc = ODB_getsize(h, '@aeolus_hdr', nrows_aeolus_hdr, ncols_aeolus_hdr,poolno=poo
 !   write(0,*) 'No. of columns in "aeolus_hdr"-table: ',ncols_aeolus_hdr
 !   write(0,*) 'No. of rows    in "aeolus_hdr"-table: ',nrows_aeolus_hdr
 
-rc = ODB_getsize(h, '@aeolus_hdr_calib', nrows_aeolus_hdr_calib, ncols_aeolus_hdr_calib,poolno=pool_number)
-!   write(0,*) 'No. of columns in "aeolus_hdr_calib"-table: ',ncols_aeolus_hdr_calib
-!   write(0,*) 'No. of rows    in "aeolus_hdr_calib"-table: ',nrows_aeolus_hdr_calib
+rc = ODB_getsize(h, '@aeolus_hdr_cal', nrows_aeolus_hdr_cal, ncols_aeolus_hdr_cal,poolno=pool_number)
+!   write(0,*) 'No. of columns in "aeolus_hdr_cal"-table: ',ncols_aeolus_hdr_cal
+!   write(0,*) 'No. of rows    in "aeolus_hdr_cal"-table: ',nrows_aeolus_hdr_cal
 
 rc = ODB_getsize(h, '@aeolus_1b', nrows_aeolus_1b, ncols_aeolus_1b,poolno=pool_number)
 !   write(0,*) 'No. of columns in "aeolus_1b"-table: ',ncols_aeolus_1b
@@ -523,7 +558,7 @@ sequence_number=nrows_hdr
 errstat_offset=nrows_errstat
 
 aeolus_hdr_offset=nrows_aeolus_hdr
-aeolus_hdr_calib_offset=nrows_aeolus_hdr_calib
+aeolus_hdr_cal_offset=nrows_aeolus_hdr_cal
 aeolus_1b_offset=nrows_aeolus_1b
 aeolus_auxmet_offset=nrows_aeolus_auxmet
 aeolus_2b_offset=nrows_aeolus_2b
@@ -577,9 +612,9 @@ nrows_aeolus_hdr = number_of_subsets
 if(.not. allocated(aeolus_hdr)) allocate(aeolus_hdr(nrows_aeolus_hdr, 0:ncols_aeolus_hdr))
 aeolus_hdr=0
 
-nrows_aeolus_hdr_calib = number_of_subsets * NFREQUENCY_STEP
-if(.not. allocated(aeolus_hdr_calib)) allocate(aeolus_hdr_calib(nrows_aeolus_hdr_calib, 0:ncols_aeolus_hdr_calib))
-aeolus_hdr_calib=0
+nrows_aeolus_hdr_cal = number_of_subsets * NFREQUENCY_STEP
+if(.not. allocated(aeolus_hdr_cal)) allocate(aeolus_hdr_cal(nrows_aeolus_hdr_cal, 0:ncols_aeolus_hdr_cal))
+aeolus_hdr_cal=0
 
 ! dimension: number of subsets * ( NCHANNEL * B_MEAS_MAXNUMBER * (NPROFILE+1) )
 !            - (NPROFILE+1) --> to keep upper boundary
@@ -594,9 +629,9 @@ nrows_aeolus_auxmet = number_of_subsets * number_of_model_level
 if(.not. allocated(aeolus_auxmet)) allocate(aeolus_auxmet(nrows_aeolus_auxmet, 0:ncols_aeolus_auxmet))
 aeolus_auxmet=0
 
-! dimension: number of subsets * ( NCHANNEL * NCLASS_2B * NPROFILE )
-!            only 5x L2B classification
-nrows_aeolus_2b =number_of_subsets * ( NCHANNEL * NCLASS_2B * NPROFILE )
+! dimension: number of subsets * ( NCHANNEL * (NCLASS_2B+1) * NPROFILE )
+!            - original L1B + 5x L2B classification
+nrows_aeolus_2b =number_of_subsets * ( NCHANNEL * (NCLASS_2B+1) * NPROFILE )
 if(.not. allocated(aeolus_2b)) allocate(aeolus_2b(nrows_aeolus_2b, 0:ncols_aeolus_2b))
 aeolus_2b=0
 
@@ -1205,18 +1240,18 @@ do i=1,ksec3(3)
 
   aeolus_hdr(i,idx_aeolus_hdr%l_mie_calib_valid)    = icalibration_valid(1)
 
-  !-- Note: The following goes into @aeolus_hdr_calib -table, not @aeolus_hdr !!
+  !-- Note: The following goes into @aeolus_hdr_cal -table, not @aeolus_hdr !!
   do iarray=0,NFREQUENCY_STEP-1
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_calib_stepno) = iarray + 1
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_calib_stepno) = iarray + 1
   enddo
 
-  !-- Note: The following goes into @aeolus_hdr_calib -table, not @aeolus_hdr !!
+  !-- Note: The following goes into @aeolus_hdr_cal -table, not @aeolus_hdr !!
   do iarray=0,NFREQUENCY_STEP-1
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_mie_frequency_offset)       = rfrequency_offset(       1, 1+iarray)
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_mie_meas_response)          = rmeas_response(          1, 1+iarray)
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_mie_meas_response_err)      = rmeas_response_err(      1, 1+iarray)
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_mie_ref_pulse_response)     = rref_pulse_response(     1, 1+iarray)
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_mie_ref_pulse_response_err) = rref_pulse_response_err( 1, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_frequency_offset)       = rfrequency_offset(       1, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_meas_response)          = rmeas_response(          1, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_meas_response_err)      = rmeas_response_err(      1, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_ref_pulse_response)     = rref_pulse_response(     1, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_ref_pulse_response_err) = rref_pulse_response_err( 1, 1+iarray)
   enddo
 
   aeolus_hdr(i,idx_aeolus_hdr%l_mie_meas_mean_sensitivity)      = rmeas_mean_sensitivity(1)
@@ -1226,13 +1261,13 @@ do i=1,ksec3(3)
 
   aeolus_hdr(i,idx_aeolus_hdr%l_ray_calib_valid)    = icalibration_valid(2)
 
-  !-- Note: The following goes into @aeolus_hdr_calib -table, not @aeolus_hdr !!
+  !-- Note: The following goes into @aeolus_hdr_cal -table, not @aeolus_hdr !!
   do iarray=0,NFREQUENCY_STEP-1
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_ray_frequency_offset)       = rfrequency_offset(       2, 1+iarray)
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_ray_meas_response)          = rmeas_response(          2, 1+iarray)
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_ray_meas_response_err)      = rmeas_response_err(      2, 1+iarray)
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_ray_ref_pulse_response)     = rref_pulse_response(     2, 1+iarray)
-    aeolus_hdr_calib(icalib+iarray,idx_aeolus_hdr_calib%l_ray_ref_pulse_response_err) = rref_pulse_response_err( 2, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_ray_frequency_offset)       = rfrequency_offset(       2, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_ray_meas_response)          = rmeas_response(          2, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_ray_meas_response_err)      = rmeas_response_err(      2, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_ray_ref_pulse_response)     = rref_pulse_response(     2, 1+iarray)
+    aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_ray_ref_pulse_response_err) = rref_pulse_response_err( 2, 1+iarray)
   enddo
 
   aeolus_hdr(i,idx_aeolus_hdr%l_ray_meas_mean_sensitivity)      = rmeas_mean_sensitivity(2)
@@ -1241,9 +1276,9 @@ do i=1,ksec3(3)
   aeolus_hdr(i,idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv) = rref_pulse_mean_sensitivity(2)
 
 
-! --> aeolus_hdr_calib
-  aeolus_hdr(i,idx_aeolus_hdr%l_aeolus_hdr_calib)   = aeolus_hdr_calib_offset + (i-1) * NFREQUENCY_STEP
-  aeolus_hdr(i,idx_aeolus_hdr%l_aeolus_hdr_calib+1) = NFREQUENCY_STEP
+! --> aeolus_hdr_cal
+  aeolus_hdr(i,idx_aeolus_hdr%l_aeolus_hdr_cal)   = aeolus_hdr_cal_offset + (i-1) * NFREQUENCY_STEP
+  aeolus_hdr(i,idx_aeolus_hdr%l_aeolus_hdr_cal+1) = NFREQUENCY_STEP
 
 ! --> aeolus_1b
   aeolus_hdr(i,idx_aeolus_hdr%l_aeolus_1b)   = aeolus_1b_offset
@@ -1254,7 +1289,7 @@ do i=1,ksec3(3)
   aeolus_hdr(i,idx_aeolus_hdr%l_aeolus_auxmet+1) = number_of_model_level
 
 ! --> aeolus_2b
-  length = NCHANNEL * NCLASS_2B * NPROFILE
+  length = NCHANNEL * ( NCLASS_2B+1 ) * NPROFILE
 
   aeolus_hdr(i,idx_aeolus_hdr%l_aeolus_2b)   = aeolus_2b_offset + (i-1) * length
   aeolus_hdr(i,idx_aeolus_hdr%l_aeolus_2b+1) = length
@@ -1288,6 +1323,8 @@ do i=1,ksec3(3)
     if( kboxr(start) /= B_DESC_DATA .or. vals( start ) /= B_CODE_DATA(2) ) then
       print*,'bufr2odb_aeolus: meas scale geolocation section not found ', &
              ' / imeas = ', imeas, ' ichan=', ichan, ' iprof=', iprof
+      print*,'bufr2odb_aeolus: start, kboxr(start), B_DESC_DATA, vals( start ), B_CODE_DATA(2) =', &
+                               start, kboxr(start), B_DESC_DATA, vals( start ), B_CODE_DATA(2)
       call bexit(2)
     endif
 
@@ -1324,7 +1361,7 @@ do i=1,ksec3(3)
     endif
 
 ! fetch values
-! Mie
+! Mie reference pulse spectrometer data
     start=B_MEAS_START + B_MEAS_MDS_START(2) + (imeas-1) * B_MEAS_LENGTH + i_templ_offset
 
     do iarray=1,NSPECTROMETER 
@@ -1361,6 +1398,8 @@ do i=1,ksec3(3)
     endif
     rray_b_ref_pulse = vals( iy ) 
 
+! Mie atmospheric-measurement spectrometer data is done as "6.1.3 measurement data" because
+! it loops over vertical levels (range bins, index iprof)
 
 ! 6.0.4 useful data
     start=B_MEAS_START + B_MEAS_US_START(1) + (imeas-1) * B_MEAS_LENGTH + i_templ_offset
@@ -1368,6 +1407,8 @@ do i=1,ksec3(3)
     if( kboxr(start) /= B_DESC_DATA .or. vals( start ) /= B_CODE_DATA(6) ) then
       print*,'bufr2odb_aeolus: meas scale useful signal section not found ', &
              ' / imeas = ', imeas
+      print*,'bufr2odb_aeolus: start, kboxr(start), B_DESC_DATA, vals( start ), B_CODE_DATA(6) =', &
+                               start, kboxr(start), B_DESC_DATA, vals( start ), B_CODE_DATA(6)
       call bexit(2)
     endif
 
@@ -1601,21 +1642,21 @@ do i=1,ksec3(3)
 ! Loop classification:  L1B los ==> iclass = 0
 !     empty entries     L2B los ==> iclass > 0
 !     ------------------------
-        do iclass=1,NCLASS_2B
+        do iclass=0,NCLASS_2B
 
           iaeolus_2b = iaeolus_2b+1
 
           aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_channel)            = B_CODE_CHAN(ichan)
-          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_aeolus_bin2b)       = iprof 
-          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_aeolus_hlos_method) = iclass
+          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_bin2b)              = iprof 
+          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_hlos_method)        = iclass
 
           aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_azimuth)            = -nvind
-          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_cog_x)              = -nvind
-          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_cog_y)              = -nvind
+          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_cog_lat)            = -nvind
+          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_cog_lon)            = -nvind
           aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_cog_zbase)          = -nvind
           aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_cog_ztop)           = -nvind
-          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_cog_hlos)           = -nvind
-          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_cog_hlos_err)       = -nvind
+          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_hlos)               = -nvind
+          aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_hlos_err)           = -nvind
 
 !       end: loop of classifications
         enddo
@@ -1687,12 +1728,12 @@ ENDWHERE
 rc = ODB_put(h, '@aeolus_hdr', aeolus_hdr, nrows_aeolus_hdr, poolno=pool_number)
 deallocate(aeolus_hdr)
 
-! aeolus_hdr_calib
-where( aeolus_hdr_calib(1:nrows_aeolus_hdr_calib,1:ncols_aeolus_hdr_calib) == rvind)
-  aeolus_hdr_calib(1:nrows_aeolus_hdr_calib,1:ncols_aeolus_hdr_calib)=-nvind
+! aeolus_hdr_cal
+where( aeolus_hdr_cal(1:nrows_aeolus_hdr_cal,1:ncols_aeolus_hdr_cal) == rvind)
+  aeolus_hdr_cal(1:nrows_aeolus_hdr_cal,1:ncols_aeolus_hdr_cal)=-nvind
 ENDWHERE
-rc = ODB_put(h, '@aeolus_hdr_calib', aeolus_hdr_calib, nrows_aeolus_hdr_calib, poolno=pool_number)
-deallocate(aeolus_hdr_calib)
+rc = ODB_put(h, '@aeolus_hdr_cal', aeolus_hdr_cal, nrows_aeolus_hdr_cal, poolno=pool_number)
+deallocate(aeolus_hdr_cal)
 
 ! aeolus_1b
 !            - we allowed maximum before, now keep only actual data

@@ -10,36 +10,48 @@ program TestReadL1Bdata
   !        26-Oct-2005  J. de Kloe  added test for allocation of working arrays
   !        12-May-2006  D. Tan      Null use of ParKind1 module
   !        23-Nov-2006  J. de Kloe  added loop to read all BRC's in the file
+  !        29-Aug-2007  D. Tan      Phase out L1B-working.
+  !        31-Aug-2007  P. Poli     Introduce L1B_Headers
+  !        04-Sep-2007  P. Poli     Change L1B_DataType to L1B_BRC_DataType 
+  !                                 and L1B_HDR_DataType
+  !        16-Jan-2008  J. de Kloe  phase out integer kind i_
+  !        25-Jan-2008  J. de Kloe  added a commandline option to reduce
+  !                                 number of read BRC's (to reduce runtime
+  !                                 and the amount of text output of the
+  !                                 test program)
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L1B_DataStructure, only: L1B_DataType, Init_L1B_DataStructure, &
-                               Delete_L1B_DataStructure, &
-                               Init_L1B_Working_Arrays, &
-                               Delete_L1B_Working_Arrays,&
+  USE L1B_DataStructure, only: L1B_HDR_DataType, &
+                               L1B_BRC_DataType, &
+                               Init_L1B_HDR_DataStructure, &
+                               Init_L1B_BRC_DataStructure, &
+                               Delete_L1B_HDR_DataStructure, &
+                               Delete_L1B_BRC_DataStructure, &
                                Empty_L1B_BinaryDatasets
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   !  #]
   !  #[ variables
   implicit none
-  integer(i_) :: error_flag, nr_of_arguments
-  integer(i_) :: iBRC, Num_BRC
+  integer :: error_flag, nr_of_arguments
+  integer :: iBRC, Num_BRC
   character(len=256) :: filename ! without extension
-  TYPE(L1B_DataType) :: L1B
-
-  ! local variables
-  integer(i_) :: N_meas
-  integer(i_) :: N_range_gates
+  character(len=256) :: arg_name, arg_value
+  TYPE(L1B_HDR_DataType) :: L1B_Headers
+  TYPE(L1B_BRC_DataType) :: L1B
   !  #]
   !  #[ program code
-  call Init_L1B_DataStructure(L1B, error_flag)
+  call Init_L1B_HDR_DataStructure(L1B_Headers, error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L1B_DataStructure")  
+       call program_abort(error_flag,"Init_L1B_HDR_DataStructure")  
+
+  call Init_L1B_BRC_DataStructure(L1B, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_L1B_BRC_DataStructure")  
 
   call InitReadL1BfileModule(error_flag)!,ChoosenVerbosity=VerbosityReport)
   IF (error_flag .ne. no_error) &
@@ -47,8 +59,11 @@ program TestReadL1Bdata
 
   ! read the filename without extension as 1st commandline parameter:
   nr_of_arguments = iargc_aeolus()
-  IF (nr_of_arguments .ne. 1) THEN
-     print *,"Usage: TestReadL1Bdata <filename[without extension]>"
+  IF ( (nr_of_arguments .ne. 1) .and. &
+       (nr_of_arguments .ne. 3) ) THEN
+     print *,"ERROR: wrong number of commandline arguments."
+     print *,"nr_of_arguments = ",nr_of_arguments
+     call PrintUsage
      call program_abort(error_cmdline_options,"TestReadL1Bdata")
   END IF
 
@@ -57,13 +72,28 @@ program TestReadL1Bdata
 !  filename = "AE_TEST_ALD_U_N_1B_20071002T000000049_000252022_000000_0000"
 
   ! read the headers to retrieve the nr of BRC's in the file
-  call ReadL1Bfile(L1B, filename, error_flag, ReadHeaders=.true.)
+  call ReadL1Bfile(L1B_Headers, filename, error_flag, ReadHeaders=.true.)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadL1Bfile")
 
   ! Set the number of BRCs
-  Num_BRC = L1B%SPH%Geolocation_DSD%nr_of_dataset_records
-
+  Num_BRC = L1B_Headers%SPH%Geolocation_DSD%nr_of_dataset_records
   print *,"This L1B file contains: ",Num_BRC," BRC's"
+
+  IF (nr_of_arguments .eq. 3) THEN
+     ! read NumBRC from the commandline
+     call getarg_aeolus(2,arg_name)
+     call getarg_aeolus(3,arg_value)
+     if (trim(arg_name) .eq. "-NumBRC") then
+        print *,"Reducing number of read BRC's from ",Num_BRC
+        read(arg_value,*,err=999) Num_BRC
+        print *,"to ",Num_BRC
+     else
+        print *,"ERROR: invalid commandline argument: "//trim(arg_name)
+        call PrintUsage
+        call program_abort(error_cmdline_options,"TestReadL1Bdata")
+     end if
+  END IF
+
   ! loop over all BRCs in the file
   brc_loop: DO iBRC=1,Num_BRC
      !  #[
@@ -71,7 +101,8 @@ program TestReadL1Bdata
      ! one still has a problem (data does not correspond to format given
      ! in the L1B_iodd documentation)
      print *,"Reading L1B file, BRC = ",iBRC
-     call ReadL1Bfile(L1B, filename,error_flag, Which_DSR=iBRC, &
+     call ReadL1Bfile(L1B_Headers, filename,error_flag, &
+          L1B=L1B, Which_DSR=iBRC, &
           ReadHeaders=.false., ReadGeoloc=.true., ReadPCD=.true., & 
           ReadGWD=.true., ReadMeas=.true., ReadUS=.true., ReadWV=.true., &
           ReadCal=.true.)
@@ -79,23 +110,39 @@ program TestReadL1Bdata
      IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadL1Bfile")
 
      print *,"initialising L1B Working arrays..."
-     N_meas = L1B%SPH%N_Meas_Max
-     N_range_gates = 24
-     call Init_L1B_Working_Arrays(L1B, N_meas, N_range_gates, error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Init_L1B_Working_Arrays")
      print *,"done initialising working arrays"
-     print *,"N_meas = ",L1B%nr_of_measurements
+     print *,"N_meas = ",L1B_Headers%SPH%N_Meas_Max
+     ! TODO: revise these prints when testoutput changes acceptable
 
      print *,"Deleting L1B Working arrays..."
-     call Delete_L1B_Working_Arrays(L1B)
 
      print *,"Emptying L1B binary datasets..."
+
      call Empty_L1B_BinaryDatasets(L1B)
      !  #]
   END DO brc_loop
 
   print *,"Deleting L1B datastructure"
-  call Delete_L1B_DataStructure(L1B)
+  call Delete_L1B_HDR_DataStructure(L1B_Headers)
+  call Delete_L1B_BRC_DataStructure(L1B)
+
+  goto 111 ! goto the end of the program without using stop
+           ! (that messes up our testsuite for certain compilers)
+
+  ! error handler
+999 print *,"ERROR: could not convert NumBRC given on the command line"
+    print *,"into an integer ...."
+    print *,"argument string value is: "//trim(arg_value)
+    call PrintUsage
+    call program_abort(error_cmdline_options,"TestReadL1Bdata")
+
+111 continue
   !  #]
+contains
+  !-------------------
+  subroutine PrintUsage
+    print *,"Usage: TestReadL1Bdata <filename[without extension]>"
+    print *,"                       [optional: -NumBRC <count>]"
+  end subroutine PrintUsage
+  !-------------------
 end program TestReadL1Bdata

@@ -20,7 +20,7 @@ SUBROUTINE CPG_GP_TL( &
  & PSDIV0,PDIVP0,PRT0L,PRT0M,&
  !NYC-NH & PWW0, &
  & PRE9,PRE9F,PDELP9,PRDELP9,PLNPR9,PALPH9,PHI9,PHIF9,PCP9,PR9, &
- & PGPNH,PB2, &
+ & PGPPC,PB2, &
  & PGMVT1,PGMVT1S,PGFLT1, &
  !---------------------------------------------------------------------
  ! - TRAJECTORY (INPUT) .
@@ -30,7 +30,7 @@ SUBROUTINE CPG_GP_TL( &
  & PVVEL5,PSDIV5,PRT5,PRT5L,PRT5M,&
  !NYC-NH & PWW5, &
  & PRPRE5,PRPREF5,PRPP5, &
- !NYC-NH & PGPNH5,&
+ !NYC-NH & PGPPC5,&
  !NYC-NH & PQCHA5L,PQCHA5M, &
  & PALPH5L,PALPH5M,PALPHPL5L,PALPHPL5M,PLNPR5L,PLNPR5M, &
  & PRNHPPI5,PHI5FL,PHI5FM, &
@@ -47,7 +47,7 @@ SUBROUTINE CPG_GP_TL( &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPNH  
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_OLD  ,LPC_FULL
 USE YOMCST   , ONLY : RD       ,RV
@@ -55,12 +55,12 @@ USE YOMDYN   , ONLY : LPC_XIDT ,NCURRENT_ITER
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMSC2   , ONLY : NFLDSLB2
-USE YOMGNHB  , ONLY : GPNHBUF
+USE YOMGNHB  , ONLY : GPPCBUF
 USE YOMSIMPHL, ONLY : LSIMPH
 USE YOM_YGFL , ONLY : YGFL ,YQ
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
 USE PTRSLB2  , ONLY : MSLB2VVEL
-!NYC-NH USE PTRGPNH  , ONLY : MGPNH_WW ,MGPNH_WW5
+!NYC-NH USE PTRGPNH  , ONLY : MGPPCO_WW,MGPPCO_WW5
 
 !**** *CPG_GP_TL* - Tan. lin. grid point calculations.
 !                   initial part of not lagged grid-point calculations.
@@ -152,7 +152,7 @@ USE PTRSLB2  , ONLY : MSLB2VVEL
 !        PHIF9     : geopotential height "gz" at t-dt on layers.
 !        PCP9      : "cp" at t-dt.
 !        PR9       : air constant "R" at t-dt.
-!        PGPNH     : buffer containing some fields used only in the NH model.
+!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PB2       : "SLB2" buffer.
 !        PGMVT1    : upper air GMV variables at t+dt.
 !        PGMVT1S   : surface GMV variables at t+dt.
@@ -185,7 +185,7 @@ USE PTRSLB2  , ONLY : MSLB2VVEL
 !        PRPRE5    : 1/PRE5.
 !        PRPREF5   : 1/PRE5F.
 !        PRPP5     : 1/(PRE5(lbar-1)*PRE5(lbar)).
-!        PGPNH5    : buffer containing some fields used only in the NH model. (NYC-NH)
+!        PGPPC5    : buffer containing some fields used only in the PC schemes. (NYC-NH)
 !        PQCHA5L   : zonal comp grad(log(pre/prehyd)). (NYC-NH)
 !        PQCHA5M   : merid comp grad(log(pre/prehyd)). (NYC-NH)
 !        PALPH5L   : cf. PALPHL in GPGRXYB (time t).
@@ -243,10 +243,11 @@ USE PTRSLB2  , ONLY : MSLB2VVEL
 ! -------------
 !   Original     : 12 Jul 2004.
 !   02-Dec-2004 : Y. Seity, add 3 dummy arguments to call GPRCPTL  
-!        M.Hamrud      15-Jan-2006  Revised GPRCP
-!        K.Yessad         Mar-2006 Update according to CPG_GP (new GPGRPTL).
-!        S. Ivatek-S   17-Apr-2007 Over dimensioning of PGPNH and PGPNH5 to
+!   M.Hamrud      15-Jan-2006  Revised GPRCP
+!   K.Yessad         Mar-2006 Update according to CPG_GP (new GPGRPTL).
+!   S. Ivatek-S   17-Apr-2007 Over dimensioning of PGPNH and PGPNH5 to
 !                NFGPNH+1, boundary checking problem if NFGPNH=0 bf
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -305,7 +306,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI9(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCP9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPPC(NPROMA,NFGPPC+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1S(NPROMA,YT1%NDIMS) 
@@ -334,7 +335,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT5M(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP5(NPROMA,NFLEVG)
-!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPNH5(NPROMA,NFGPNH+1) 
+!NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPPC5(NPROMA,NFGPPC+1) 
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5L(NPROMNH,NFLEVG)
 !NYC-NH REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA5M(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5L(NPROMA,NFLEVG)
@@ -398,7 +399,6 @@ REAL(KIND=JPRB) :: ZALPHPL0M(NPROMA,NFLEVG)
 !NYC-NH REAL(KIND=JPRB) :: ZVS0_M(NPROMNH)
 !NYC-NH REAL(KIND=JPRB) :: ZUS9(NPROMA)
 !NYC-NH REAL(KIND=JPRB) :: ZVS9(NPROMA)
-!NYC-NH REAL(KIND=JPRB) :: ZDUMS(NPROMNH)
 
 !NYC-NH REAL(KIND=JPRB) :: Z_PQCHA0L(NPROMNH,NFLEVG)
 !NYC-NH REAL(KIND=JPRB) :: Z_PQCHA0M(NPROMNH,NFLEVG)
@@ -462,36 +462,36 @@ LLVERCOR=.FALSE.
 !*             (PREDICTOR, CORRECTOR OF LPC_FULL)
 !              --------------------------------------
 
-PGPNH(:,:)=0.0_JPRB
+PGPPC(:,:)=0.0_JPRB
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   IF( (NCURRENT_ITER > 0 .AND. LPC_FULL) .AND. LPC_XIDT )THEN
-    ! JV restore M(t-dt) from PGPNH
-    CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
+    ! JV restore M(t-dt) from GPPCBUF
+    CALL SC2RDG(GPPCBUF,KPCT,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
   ENDIF
 
 !*       1.1  TENDENCY COUPLING FOR SURFACE PRESSURE.
 
   ! Not coded in the TL code (CALL GPTENCTL).
 
-!*       1.3  PART 2 OF TIME FILTER.
-
-  IF(NCURRENT_ITER == 0) THEN
-    CALL GPTF2(&
-     ! --- INPUT ---------------------------------------------------------
-     & KST,KEND,LDLFSTEP,&
-     ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
-     & PGMV,PGMVS,PGFL,&
-     ! --- INPUT-TEST ----------------------------------------------------
-     & 'GPTF2')  
-  ENDIF
-
 ENDIF
 
-!*       1.4  SPONGE AT THE TOP OF THE MODEL (ACADEMIC SIMULATIONS).
+!*       1.3  SPONGE AT THE TOP OF THE MODEL (ACADEMIC SIMULATIONS).
 
 ! Not coded in the TL code (CALL GPSPNGTL).
+
+!*       1.4  PART 2 OF TIME FILTER.
+
+IF(NCURRENT_ITER == 0) THEN
+  CALL GPTF2(&
+   ! --- INPUT ---------------------------------------------------------
+   & KST,KEND,LDLFSTEP,&
+   ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
+   & PGMV,PGMVS,PGFL,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   & 'GPTF2')  
+ENDIF
 
 !*       1.5  MAP FACTOR AND SURFACE PRESSURE VARIABLES.
 
@@ -562,8 +562,8 @@ CALL GPSPVTL(LDLADNMI,KST,KEND,&
 !*       2.1  NHS ITERATION: BUFFER.
 
 IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
-  ! * get PGPNH:
-  CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
+  ! * get PGPPC:
+  CALL SC2RDG(GPPCBUF,KPCT,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -611,11 +611,19 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   CALL GPRCPTL(NPROMA,KST,KEND,NFLEVG,&
    & PQ=PGFL(1,1,YQ%MP),PCP=PCP0,PR=PR0,PKAP=PKAP0,PCP5=PCP5,PR5=PR5)
 
-!*       3.1.4 COMPUTE QUANTITIES NECESSARY FOR DEEP LAYER EQUATIONS.
+!*       3.1.4 COMPUTES "RT" AND ITS GRADIENT.
+
+  CALL GPRTTL(LSPRT,NPROMA,KST,KEND,NFLEVG,RD,RV,&
+   & PR5,PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),&
+   & PGFL5(1,1,YQ%MP5L),PGFL5(1,1,YQ%MP5M),&
+   & PR0,PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
+   & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),ZRT0,PRT0L,PRT0M,'GPRTTL')
+
+!*       3.1.5 COMPUTE QUANTITIES NECESSARY FOR DEEP LAYER EQUATIONS.
 
   ! Not coded in the TL code.
 
-!*       3.1.5 COMPUTE QUANTITIES FOR NH MODEL.
+!*       3.1.6 COMPUTE QUANTITIES FOR NH MODEL.
 
   IF (LNHDYN) THEN
     ! TL of NH not yet coded.
@@ -630,7 +638,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     !NYC-NH Z_PQCHA0M(1:NPROMNH,1:NFLEVG)=0.0_JPRB
   ENDIF
 
-!*       3.1.6 COMPUTATION OF SOME VERTICAL VELOCITIES.
+!*       3.1.7 COMPUTATION OF SOME VERTICAL VELOCITIES.
 !*             Solve continuity equation
 !              Computation of the vertical velocities
 !              "etapt (d prehyd / d eta)" and "omega/prehyd".
@@ -645,23 +653,6 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   ! Since the options LRUBC=T and "delta m=1" are not coded in the TL code,
   ! PSDVBC0 is set equal to PSDIV0.
   PSDVBC0(KST:KEND,0:NFLEVG)=PSDIV0(KST:KEND,0:NFLEVG)
-
-  ! * Compute perturbation of vertical velocity:
-  DO JLEV=1,NFLEVG
-    ILVVEL=MSLB2VVEL+JLEV-1
-    DO JROF=KST,KEND
-      PB2(JROF,ILVVEL)=PVVEL5(JROF,JLEV)*PRE0F(JROF,JLEV)&
-       & +PRE5F(JROF,JLEV)*PVVEL0(JROF,JLEV)
-    ENDDO
-  ENDDO
-
-!*       3.1.7 COMPUTES "RT" AND ITS GRADIENT.
-
-  CALL GPRTTL(LSPRT,NPROMA,KST,KEND,NFLEVG,RD,RV,&
-   & PR5,PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),&
-   & PGFL5(1,1,YQ%MP5L),PGFL5(1,1,YQ%MP5M),&
-   & PR0,PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
-   & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),ZRT0,PRT0L,PRT0M,'GPRTTL')
 
 !*       3.1.8 COMPUTES THE GEOPOTENTIAL HEIGHT "gz" AND ITS GRADIENT.
 
@@ -728,15 +719,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     !NYC-NH  & 'GPHLUVTL')
 
     !NYC-NH LLDER=LNHDYN
-    !NYC-NH CALL GPUVS( &
-    !NYC-NH  ! --- INPUT ------------------------------------------------------
-    !NYC-NH  & NFLEVG,NPROMA,KST,KEND,LLDER, &
-    !NYC-NH  & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV), &
-    !NYC-NH  & PGMV(1,1,YT0%MDIV),PGMV(1,1,YT0%MVOR), &
-    !NYC-NH  & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL), &
-    !NYC-NH  ! --- OUTPUT -----------------------------------------------------
-    !NYC-NH  & ZUS0,ZVS0,ZUS0_L,ZVS0_L,ZUS0_M,ZVS0_M &
-    !NYC-NH  & )
+    !NYC-NH CALL GPUVS(NFLEVG,NPROMA,KST,KEND,LLDER, &
+    !NYC-NH  & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),ZUS0,ZVS0, &
+    !NYC-NH  & PDIVF=PGMV(1,1,YT0%MDIV),PVORF=PGMV(1,1,YT0%MVOR), &
+    !NYC-NH  & PUFL=PGMV(1,1,YT0%MUL),PVFL=PGMV(1,1,YT0%MVL), &
+    !NYC-NH  & PUS_L=ZUS0_L,PVS_L=ZVS0_L,PUS_M=ZUS0_M,PVS_M=ZVS0_M)
 
   ENDIF
 
@@ -808,11 +795,11 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
     CALL GPRCPTL(NPROMA,KST,KEND,NFLEVG,PQ=PGFL(1,1,YQ%MP9),PCP=PCP9,PR=PR9)
   ENDIF
 
-!*       3.2.4 COMPUTE QUANTITIES NECESSARY FOR DEEP LAYER EQUATIONS.
+!*       3.2.5 COMPUTE QUANTITIES NECESSARY FOR DEEP LAYER EQUATIONS.
 
   ! Not coded in the TL code.
 
-!*       3.2.5 COMPUTE QUANTITIES FOR NH MODEL.
+!*       3.2.6 COMPUTE QUANTITIES FOR NH MODEL.
 
   IF(LSIMPH.AND.LNHDYN) THEN
     ! TL of NH not yet coded.
@@ -856,15 +843,8 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
     !NYC-NH  & 'GPHLUVTL')
 
     !NYC-NH LLDER=.FALSE.
-    !NYC-NH CALL GPUVS( &
-    !NYC-NH  ! --- INPUT ------------------------------------------------------
-    !NYC-NH  & NFLEVG,NPROMA,KST,KEND,LLDER, &
-    !NYC-NH  & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV), &
-    !NYC-NH  & PGMV(1,1,YT9%MDIV),PGMV(1,1,YT9%MVOR), &
-    !NYC-NH  & PGMV(1,1,YT9%MUL),PGMV(1,1,YT9%MVL), &
-    !NYC-NH  ! --- OUTPUT -----------------------------------------------------
-    !NYC-NH  & ZUS9,ZVS9,ZDUMS,ZDUMS,ZDUMS,ZDUMS &
-    !NYC-NH  & )
+    !NYC-NH CALL GPUVS(NFLEVG,NPROMA,KST,KEND,LLDER, &
+    !NYC-NH  & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZUS9,ZVS9)
 
   ENDIF
 
@@ -880,8 +860,8 @@ IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
   ! TL of NH not yet coded.
   ! To be restored when coding the TL of NH.
   !NYC-NH CALL GPHLUVTL(NPROMA,KST,KEND,&
-  !NYC-NH  & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGPNH5(1,MGPNH_WW5),&
-  !NYC-NH  & PGPNH(1,MGPNH_WW),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0,&
+  !NYC-NH  & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGPPC5(1,MGPPCO_WW5),&
+  !NYC-NH  & PGPPC(1,MGPPCO_WW),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0,&
   !NYC-NH  & 'GPHLUVTL')
 
 ENDIF
@@ -895,7 +875,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   CALL GPINISLB(&
    ! --- INPUT ---------------------------------------------------------
-   & KST,KEND,PTE ,&
+   & KST,KEND,PTE,.TRUE.,&
    & PGFL,&
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT), &
    & PGMV(1,1,YT9%MSPD),PGMV(1,1,YT9%MSVD),ZDUM, &
@@ -905,9 +885,18 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),PGFLT1, &
    & PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD),ZDUM, &
    & PGMVT1S(1,YT1%MSP), &
-   & ZDUM,ZDUM,ZDUM, &
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPINISLB')  
+   & PB2,ZDUM,ZDUM)
+
+  ! * Compute perturbation of vertical velocity:
+  !   (not coded in GPINISLB because non linear, allows to avoid to code
+  !   GPINISLBTL).
+  DO JLEV=1,NFLEVG
+    ILVVEL=MSLB2VVEL+JLEV-1
+    DO JROF=KST,KEND
+      PB2(JROF,ILVVEL)=PVVEL5(JROF,JLEV)*PRE0F(JROF,JLEV)&
+       & +PRE5F(JROF,JLEV)*PVVEL0(JROF,JLEV)
+    ENDDO
+  ENDDO
 
   ! Deep layer equations (CALL GPINISLB2VC): not coded in the TL code.
 

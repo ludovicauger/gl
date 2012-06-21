@@ -13,9 +13,10 @@ subroutine onedvar_obsop_grad (ksat, kproma, k1d_x, k1d_y, k1d_z, &
 !     ONEDVAR_OBSOP is called from ONEDVAR_RAINTB, ONEDVAR_SIMUL
 
 !     Modifications:
-!
+
 !     A. Geer     22-Mar-2006  Add 10m wind to control vector
 !     C. O'Dell   Dec-2006  Slight changes necessary for multiple sensors
+!     A. Geer     11-Nov-2007  RTTOV9 compatible
 
 !**** MODULES      
 
@@ -41,7 +42,7 @@ real    (kind=jprb), intent   (out), dimension (kproma,k1d_x) :: pdj_ox
 
 !* OTHER                      
 integer (kind=jpim) :: i_lev, i_print, i_flevg, i_proma
-integer (kind=jpim) :: ifrequencies,ichannels,ibtout
+integer (kind=jpim) :: ichannels
     
 real    (kind=jprb), dimension (kproma,k1d_x) :: z1d_x
 real    (kind=jprb), dimension (kproma,k1d_z) :: z1d_x_xt
@@ -126,6 +127,7 @@ call phys_nl (i_print, i_flevg, kproma, &
  &   zphys_cc5                 , &            ! out: cloud cover
  &   zphys_srf5                , &            ! out: strt. rain flux at sfc
  &   zphys_crf5)                              ! out: conv. rain flux at sfc
+
                         
 p1d_x_xt5 (1:kproma,2*nflevg+1:3*nflevg) = zphys_rfl5 (1:kproma,1:nflevg)
 p1d_x_xt5 (1:kproma,3*nflevg+1:4*nflevg) = zphys_sfl5 (1:kproma,1:nflevg)
@@ -139,14 +141,14 @@ p1d_x_xt5 (1:kproma,7*nflevg+12) = zphys_crf5 (1:kproma)
 z1d_x    (:,:) = 0.0_JPRB
 z1d_x_xt (:,:) = 0.0_JPRB                       
 
-call rttov_setupchan_scatt(ksat, k1d_y,kproma,ifrequencies, ichannels, ibtout)
+ichannels = k1d_y * kproma
 
 call onedvar_obsop_grad_rttov (ksat, &
  &  k1d_x, k1d_y, k1d_z, &        
- &  ifrequencies, ichannels, ibtout , &
+ &  ichannels           , &
  &  i_flevg, kproma     , &            ! in: levels, profiles
  &  p1d_x5              , &
- &  p1d_x_xt5            , &
+ &  p1d_x_xt5           , &
  &  z1d_x               , &
  &  z1d_x_xt            , &
  &  zphys_p5            , &            ! in: pressure

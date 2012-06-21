@@ -165,13 +165,16 @@ extern double BL_rand(int numargs, const double *arg);
 
 extern double BL_rad(int numargs, const double *arg);
 extern double BL_dist(int numargs, const double *arg);
+extern double BL_basetime(int numargs, const double *arg);
 extern double BL_cputime(int numargs, const double *arg);
 
 extern double BL_fail(int numargs, const double *arg);
+extern double BL_abort(int numargs, const double *arg);
 extern double BL_oneof(int numargs, const double *arg);
 
 #define MONTHLY      1 
 #define CONSTANT     2
 #define EXPERIMENTAL 3
 #define WHITELIST    4
+#define ABORT_func   8
 #define MDI_failure  9

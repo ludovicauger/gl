@@ -145,7 +145,7 @@ codb_init_omp_locks_()
     }
     /* Possible "first time"-calls on these routine */
     (void) odb_datetime_(NULL, NULL);     /* odb/lib/funcs.c       */
-    (void) codb_versions_(NULL, NULL, NULL);  /* odb/versions.c        */
+    (void) codb_versions_(NULL, NULL, NULL, NULL);  /* odb/versions.c        */
     codb_thin_init_();                    /* odb/lib/orlist.c      */
     codb_init_latlon_rad_();              /* odb/lib/funcs.c       */
     (void) TableIsConsidered(NULL);       /* odb/lib/codb.c        */
@@ -326,7 +326,7 @@ codb_write_metadata_(const int  *handle,
 
   if (!fp) { rc = -1; goto finish; }
 
-  (void) codb_versions_(&Version_Major, &Version_Minor, NULL); /* preset */
+  (void) codb_versions_(&Version_Major, &Version_Minor, NULL, NULL); /* preset */
   if (major && *major >= 0) Version_Major = *major;
   if (minor && *minor >= 0) Version_Minor = *minor;
 
@@ -507,7 +507,7 @@ codb_read_metadata_(const int  *handle,
 
   if (!fp) { rc = -1; goto finish; }
 
-  (void) codb_versions_(&Def_Version_Major, &Def_Version_Minor, NULL); /* preset */
+  (void) codb_versions_(&Def_Version_Major, &Def_Version_Minor, NULL, NULL); /* preset */
 
   if (fgets(line, sizeof(line), fp)) {
     nel = sscanf(line,"%lf %lf %d",&Version_Major, &Version_Minor, &IO_method);

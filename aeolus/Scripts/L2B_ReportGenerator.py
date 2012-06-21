@@ -2,6 +2,7 @@
 # if the above line does not work for you, try replacing it with:
 #!/usr/bin/python
 #  #[ documentation
+
 #  a little python report generation script
 #
 # Written by: J. de Kloe, KNMI
@@ -49,6 +50,37 @@
 #                            memory usage of this script for large log files.
 #   27-Jun-2007 J. de Kloe   removed use of the inspect module to prevent
 #                            portability problems on Finns machine
+#   12-Nov-2007 J. de Kloe   bugfix. The script crashed when called with a
+#                            relative path in front of the JobOrderFilename
+#                            like: ./L2B_ReportGenerator.py ./JobOrder.1.xml
+#                            This is taken into account now.
+#   20-Nov-2007 J. de Kloe   get the L2B/L2A product filename from the LIST
+#                            file, and use this name to construct the report
+#                            filename, and fill the validity start/stop times
+#   27-Nov-2007 J. de Kloe   added check for the existence of the file
+#                            ProductListFileName before trying to read it.
+#   17-Dec-2007 J. de Kloe   Implemented File_Class handling and introduced
+#                            new RaiseError function
+#   19-Feb-2008 J. de Kloe   added namespace attribute in document root
+#                            adressed problems reported in L2B SPR 28
+#                            moved a lot of code to smaller subroutines
+#                            to make it easier to maintain
+#   20-Feb-2008 J. de Kloe   removed use of the minicompat module since it
+#                            is not necessary, and gives problems for Finn.
+#                            added consistency check for TaskVersion
+#   26-Feb-2008 J. de Kloe   changed xmlns reference to point to the
+#                            Thinlayer Generic Interface Guidelines doc
+#
+# General remark:
+#         the "#  #[" and "#  #]" marks are used by the folding feature of the
+#         emacs editor that I use. If anyone changes this document please
+#         leave them in place. If you are not already using emacs 
+#         you might want to consider starting to use it now, because of
+#         this (extremely usefull) folding option (and many other reasons).
+#         If you wonder how to install/activate this feature, feel free
+#         to contact me.                   Jos de Kloe, 12-Nov-2007
+#
+
 #  #]
 #  #[ imported modules
 
@@ -56,20 +88,21 @@ import sys                  # system functions
 import os                   # operating system specific functions
 import re                   # regular expression functions
 import time                 # access to current date and time
+import math                 # access to math functions like ceil()
 from xml.dom import minidom # xml document object model functions
 
-use_minicompat = True
-try:
-    from xml.dom.minicompat import * # defines: StringTypes
-except:
-    # the xml.dom extention xml.dom.minicompat seems not installed on this
-    # machine so set a switch to signal that the software should disable
-    # a few tests using this package. This should not change the functionality
-    # for correct inputs ....
-    use_minicompat = False
-
-# for testing, force this to be false
-use_minicompat = False
+#use_minicompat = True
+#try:
+#    from xml.dom.minicompat import * # defines: StringTypes
+#except:
+#    # the xml.dom extention xml.dom.minicompat seems not installed on this
+#    # machine so set a switch to signal that the software should disable
+#    # a few tests using this package. This should not change the functionality
+#    # for correct inputs ....
+#    use_minicompat = False
+#
+## for testing, force this to be false
+#use_minicompat = False
     
 use_xml_dom_ext = True
 try:
@@ -87,8 +120,12 @@ except:
 use_xml_dom_ext=False
 
 #  #]
+#  #[ a custom error for use in this script
+class RepGenError(Exception): pass
+#  #]
 #---------- classes and functions -------------
 #  #[ some python hockus-pockus:
+
 #     redefine some functions inside xml.dom.minidom to avoid use of the
 #     xml.dom.ext module which seems not available on all platforms
 #     (for now, do this only in case it is not available)
@@ -174,15 +211,16 @@ class MyCDATASection(minidom.CDATASection):
 # subclass Document, to enable changing the writexml function
 class MyMinidomDocument(minidom.Document):
     #  #[ 
+
     def __init__(self):
         # init the new class by calling init for the parent class
         minidom.Document.__init__(self)
     def createTextNode(self, data):
         # override this function, into using an object of
         # the MyText class, rather than the Text class
-        if (use_minicompat):
-            if not isinstance(data, StringTypes):
-                raise TypeError, "node contents must be a string"
+        #if (use_minicompat):
+        #    if not isinstance(data, StringTypes):
+        #        raise TypeError, "node contents must be a string"
         t = MyText()
         t.data = data
         t.ownerDocument = self
@@ -196,9 +234,9 @@ class MyMinidomDocument(minidom.Document):
     def createCDATASection(self, data):
         # override this function, into using an object of
         # the MyCDATASection class, rather than the CDATASection class        
-        if (use_minicompat):
-            if not isinstance(data, StringTypes):
-                raise TypeError, "node contents must be a string"
+        #if (use_minicompat):
+        #    if not isinstance(data, StringTypes):
+        #        raise TypeError, "node contents must be a string"
         c = MyCDATASection()
         c.data = data
         c.ownerDocument = self
@@ -220,19 +258,461 @@ class MyMinidomDocument(minidom.Document):
         writer.write("<?xml version='1.0' encoding='UTF-8'?>\n")
         for node in self.childNodes:
             node.writexml(writer, indent, addindent, newl)
+
     #  #]
+
 #  #]
 def PrintUsage():
     #  #[ usage function
+    ScriptPathAndName = sys.argv[0]
+    (ScriptPath,ScriptName) = os.path.split(ScriptPathAndName)
     print "nr. of commandline arguments differs from what was expected"
     print "usage:"
-    print "  L2B_ReportGenerator.py JobOrder.xml"
+    print "  "+ScriptName+" JobOrder.xml"
     print "or for manual testing:"
-    print "  L2B_ReportGenerator.py -l LogFile"
+    print "  "+ScriptName+" -l LogFile"
+    #  #]
+def RaiseError(msg):
+    #  #[
+    ScriptPathAndName = sys.argv[0]
+    (ScriptPath,ScriptName) = os.path.split(ScriptPathAndName)
+    # print "My name is: ",ScriptName
+    print "ERROR in "+ScriptName+":\n"+msg+"\n"+\
+          "Aborting ReportGenerator..."
+    raise RepGenError
+    #  #]
+def GetUndefinedDateTime():
+    #  #[
+    # fill with missing (undefined strings)
+    Year   = "[undefined]"
+    Month  = "[undefined]"
+    Day    = "[undefined]"
+    Hour   = "[undefined]"
+    Minute = "[undefined]"
+    Second = "[undefined]"
+    DateTime = (Year, Month, Day, Hour, Minute, Second)
+    return DateTime
+    #  #]
+def GetCurrentDateTime():
+    #  #[
+    # get the current gmt date-time value
+    CurrentDateTimeValues = time.gmtime()
+    CurrentYear   = "%4.4i" % CurrentDateTimeValues[0]
+    CurrentMonth  = "%2.2i" % CurrentDateTimeValues[1]
+    CurrentDay    = "%2.2i" % CurrentDateTimeValues[2]
+    CurrentHour   = "%2.2i" % CurrentDateTimeValues[3]
+    CurrentMinute = "%2.2i" % CurrentDateTimeValues[4]
+    CurrentSecond = "%2.2i" % CurrentDateTimeValues[5]
+    CurrentDateTime = (CurrentYear, CurrentMonth,  CurrentDay,
+                       CurrentHour, CurrentMinute, CurrentSecond)
+    return CurrentDateTime
+    #  #]
+def DecodeStartStopDateTime(StartStopDateTimeStr):
+    #  #[
+    # assume DateTime has a format like:
+    # 20071002T000002_20071002T000040 (at least for L2B this is the case)
+    # 0123456789012345678901234567890
+    # 0         1         2         3
+    # Its format is fairly simple:
+    #
+    # YYYYMMDD.HHMMSS.YYYYMMDD.HHMMSS
+    # (validity start/(validity stop)
+    #
+    # L2A (as well as L1B) use a datetime field like so:
+    # 20071010T080005036_005376000
+    # 0123456789012345678901234567
+    # 0         1         2       
+    # This gives the start datetime, the duration in ms and an orbit number:
+    # Its format is:
+    #
+    # YYYYMMDD.HHMMSSzzz.uuuuuuuuu
+    # (validity start    duration in ms)
+    #
+    # in which zzz are the milliseconds of the ValidityStart time 
+    # and uuuuuuuuu is the duration in milliseconds.
+    #
+    StartYear   = StartStopDateTimeStr[0:4]
+    StartMonth  = StartStopDateTimeStr[4:6]
+    StartDay    = StartStopDateTimeStr[6:8]
+    StartHour   = StartStopDateTimeStr[9:11]
+    StartMinute = StartStopDateTimeStr[11:13]
+    StartSecond = StartStopDateTimeStr[13:15]
+    if (StartStopDateTimeStr[15:16] == "_"):
+        # ok, this is the L2B datetime format
+        StopYear    = StartStopDateTimeStr[16:20]
+        StopMonth   = StartStopDateTimeStr[20:22]
+        StopDay     = StartStopDateTimeStr[22:24]
+        StopHour    = StartStopDateTimeStr[25:27]
+        StopMinute  = StartStopDateTimeStr[27:29]
+        StopSecond  = StartStopDateTimeStr[29:31]
+    else:
+        # ok, this is the L2A/L1B datetime format
+        StartMilliSeconds = StartStopDateTimeStr[15:18]
+        Duration          = StartStopDateTimeStr[19:28]
+        DateTimeFormat    = "%Y%m%dT%H%M%S"
+        StartDateTimeString    = StartStopDateTimeStr[0:15]
+        # convert the StartDateTime to pythons internal
+        # date-time structure (tuple)
+        StartDateTimeTuple = time.strptime(StartDateTimeString,DateTimeFormat)
+        # convert to seconds since the Epoch (in local time not gmt/utc!).
+        StartDateTimeFloat = time.mktime(StartDateTimeTuple)
+        # convert to a float in seconds
+        DurationFloat     = float(Duration)*1.e-3
+        # calculate Stop datetime
+        StopDateTimeFloat = StartDateTimeFloat + DurationFloat
+        # round upwards to whole seconds, as agreed for the ValidityStop time
+        StopDateTimeFloat = math.ceil(StopDateTimeFloat)
+        # convert from seconds to pythons internal date-time structure (tuple)
+        # again use localtime, since mktime() above did this also.
+        StopDateTimeTuple = time.localtime(StopDateTimeFloat)
+        # convert to a string 
+        StopDateTime      = time.strftime(DateTimeFormat,StopDateTimeTuple)
+        StopYear    = StopDateTime[0:4]
+        StopMonth   = StopDateTime[4:6]
+        StopDay     = StopDateTime[6:8]
+        StopHour    = StopDateTime[9:11]
+        StopMinute  = StopDateTime[11:13]
+        StopSecond  = StopDateTime[13:15]
+
+    StartDateTime = (StartYear,StartMonth,StartDay,
+                     StartHour,StartMinute,StartSecond)
+    StopDateTime  = (StopYear, StopMonth, StopDay,
+                     StopHour, StopMinute, StopSecond)
+    return (StartDateTime, StopDateTime)
+    #  #]
+def EncodeStartStopDateTime(StartDateTime,StopDateTime):
+    #  #[
+    # always return the L2B format:
+    # YYYYMMDD.HHMMSS.YYYYMMDD.HHMMSS
+    # 20071002T000002_20071002T000040 (at least for L2B this is the case)
+    # (validity start/(validity stop)
+    (StartYear,StartMonth, StartDay,
+     StartHour,StartMinute,StartSecond) = StartDateTime
+    (StopYear, StopMonth,  StopDay,
+     StopHour, StopMinute, StopSecond ) = StopDateTime
+    
+    StartDateTimeStr = StartYear+StartMonth +StartDay+"T"+\
+                       StartHour+StartMinute+StartSecond
+    StopDateTimeStr  = StopYear +StopMonth  +StopDay+"T"+\
+                       StopHour +StopMinute +StopSecond
+
+    StartStopDateTimeStr = StartDateTimeStr+"_"+StopDateTimeStr
+
+    return StartStopDateTimeStr
+    #  #]
+def XmlEncodeDateTime(DateTime):
+    #  #[
+    # only to be used in the FixedHeader !
+    # The Date_Time in the log messages have YET another format ...
+    # (but we don't have to handle that one, since we just copy
+    #  it fromt he log file)
+    
+    #(Year,Month,Day,Hour,Minute,Second) = DateTime
+    XmlDateTimeString = "UTC=%s-%s-%sT%s:%s:%s" % DateTime
+    return XmlDateTimeString
+    #  #]
+def GetJobOrderFilenameCenterpart(JobOrderFile):
+    #  #[
+
+    # the string JobOrderFile variable may contain a path
+    # (possibly containing dots) in front of the JobOrder filename.
+    # This path needs to be removed
+    # first before inspecting the name itself (since the dots inside the
+    # filename are used to extract the center string of the JobOrderFileName).
+    (JobOrderPath,JobOrderFileName) = os.path.split(JobOrderFile)
+
+    JobOrderFileNameParts = JobOrderFileName.split(".")
+    if (not (len(JobOrderFileNameParts) == 3)):
+        RaiseError("The JobOrder filename is expected to have the format: "+
+                   "JobOrder.Id.xml\n"+
+                   "The current name: ["+JobOrderFileName+"] seems different!")
+
+    JobOrderFilenameCenterpart = JobOrderFileName.split(".")[1]
+    return JobOrderFilenameCenterpart
+
+    #  #]
+def CheckInputFile(File,txt):
+    #  #[
+    # check to see if it exists
+    if (not os.path.exists(File)):
+        RaiseError("could not find "+txt+": "+File+"\n"+\
+                   "Please make sure this file exists before calling the ReportGenerator.")
+    # check to see if it is a proper file
+    if (not os.path.isfile(File)):
+        RaiseError(txt+": "+File+"\nseems not a regular file!\n"+\
+                   "Please make sure this file exists and is readable\n"+\
+                   "before calling the ReportGenerator.")
+    # check for proper read permissions
+    if (not os.access(File,os.R_OK)):
+        RaiseError(txt+": "+LogFile+"\nseems not readable!\n"+\
+                   "Please make sure this file exists and is readable\n"+\
+                   "before calling the ReportGenerator.")
+    #  #]
+def ParseJobOrder(JobOrderFile):
+    #  #[
+    try:
+        xmldoc = minidom.parse(JobOrderFile).documentElement
+    except:
+        RaiseError("error while parsing JobOrderFile: "+JobOrderFile+"\n"+
+                   "This file seems not to have proper xml formatting!")
+    return xmldoc
+    #  #]
+def JobOrderExtractConfSettings(xmldoc):
+    #  #[
+    # there should be only one Ipf_Conf block in a JobOrder,
+    # so no need for looping here
+    IpfConf       = xmldoc.getElementsByTagName('Ipf_Conf')[0]
+    
+    JO_ProcessorName = IpfConf.getElementsByTagName('Processor_Name')[0].firstChild.data
+    JO_Version       = IpfConf.getElementsByTagName('Version')[0].firstChild.data
+    JO_OrderType     = IpfConf.getElementsByTagName('Order_Type')[0].firstChild.data
+    JO_TestSwitch    = IpfConf.getElementsByTagName('Test')[0].firstChild.data
+    JO_ProcStation   = IpfConf.getElementsByTagName('Processing_Station')[0].firstChild.data
+
+    return (JO_ProcessorName, JO_Version, JO_OrderType, JO_TestSwitch, JO_ProcStation)
+    #  #]
+def JobOrderExtract(xmldoc):
+    #  #[
+    InputDir  = "[undefined]"
+    OutputDir = "[undefined]"
+    L2AorL2B  = "[undefined]"
+    LogFile   = "[undefined]"
+    ProductReportFileType     = "[undefined]"
+    ProductReportFileName     = "[undefined]"
+    ProductReportFileNameType = "[undefined]"
+     
+    ProcList = xmldoc.getElementsByTagName('Ipf_Proc')
+    for Proc in ProcList:
+        TaskName = Proc.getElementsByTagName('Task_Name')[0].firstChild.data
+        TaskVersion = Proc.getElementsByTagName('Task_Version')[0].firstChild.data
+
+        if (TaskName=='IPF2_REP_GEN'):  L2AorL2B = "L2A"
+        if (TaskName=='IPF2B_REP_GEN'): L2AorL2B = "L2B"
+
+        # extract the name of the ProductDir and ListDir 
+        # and the LogFile, ProductReportFileName, ProductReportFileNameType
+        if ((TaskName=='IPF2_REP_GEN') | (TaskName=='IPF2B_REP_GEN')):
+            #  #[ check the task version number
+            if (TaskVersion != ScriptVersion):
+                print "WARNING: RepGen ScriptVersion is not equal to TaskVersion"
+                print "WARNING: as specified in the JobOrder!"
+                print "WARNING: Inconsistent version numbering may indicate that"
+                print "WARNING: an outdated RepGen script is being used"
+                print "WARNING: TaskVersion   = "+TaskVersion
+                print "WARNING: ScriptVersion = "+ScriptVersion
+            #  #]
+            #  #[ get the InputDir
+            InputList = Proc.getElementsByTagName('Input')
+            FirstInput = InputList[0]
+            FileNameType = FirstInput.\
+                           getElementsByTagName('File_Name_Type')[0].\
+                           firstChild.data
+            if (FileNameType == "Physical"):
+                InputFileAndDir = FirstInput.getElementsByTagName('File_Name')[0].\
+                                  firstChild.data
+                (InputDir,InputFile) = os.path.split(InputFileAndDir)
+            else:
+                RaiseError("Input specification used by ReportGenerator is\n"+\
+                           "expected to be Physical, but currently it is: ["+\
+                           FileNameType+"]\n"+\
+                           "Sorry, this case is not yet defined")
+            #  #]
+            #  #[ get the OutputDir
+            OutputList = Proc.getElementsByTagName('Output')
+            for Output in OutputList:
+                FileType = Output.getElementsByTagName('File_Type')[0].firstChild.data
+                if ((FileType == "ALD_REP_2A") |
+                    (FileType == "RP_PRO_2A")  |
+                    (FileType == "ALD_REP_2B")  ):
+                    FileNameType = Output.\
+                                   getElementsByTagName('File_Name_Type')[0].\
+                                   firstChild.data
+                    if (FileNameType == "Directory"):
+                        OutputDir = Output.getElementsByTagName('File_Name')[0].\
+                                    firstChild.data
+                    else:
+                        RaiseError("Output specification used by ReportGenerator is\n"+\
+                                   "expected to be Directory, but currently it is: ["+\
+                                   FileNameType+"]\n"+\
+                                   "Sorry, this case is not yet defined")
+            #  #]
+            #  #[ get the LogFile name
+            InputList = Proc.getElementsByTagName('Input')
+            for Input in InputList:
+                FileType = Input.getElementsByTagName('File_Type')[0].firstChild.data
+                if (FileType == "LOG"):
+                    FileNameType =  Input.getElementsByTagName('File_Name_Type')[0].\
+                                   firstChild.data
+                    if (FileNameType == "Physical"):
+                        LogFile = Input.getElementsByTagName('File_Name')[0].firstChild.data
+                    else:
+                        RaiseError("File_Name_Type specification for LOG file used by "+\
+                                   "ReportGenerator is\n"+\
+                                   "expected to be Physical, but currently it is: ["+\
+                                   FileNameType+"]\n"+\
+                                   "Sorry, this case is not yet defined") 
+        #  #]
+            #  #[ get the ProductReportFileName/ProductReportFileNameType
+            OutputList = Proc.getElementsByTagName('Output')
+            for Output in OutputList:
+                FileType = Output.getElementsByTagName('File_Type')[0].firstChild.data
+                if ((FileType == "ALD_REP_2A") |
+                    (FileType == "RP_PRO_2A")  |
+                    (FileType == "ALD_REP_2B")  ):
+                    ProductReportFileType = FileType
+                    ProductReportFileNameType = \
+                        Output.getElementsByTagName('File_Name_Type')[0].\
+                               firstChild.data
+                    ProductReportFileName = \
+                        Output.getElementsByTagName('File_Name')[0].\
+                               firstChild.data
+        #  #]
+
+    #  #[ a number of sanity checks
+    
+    # note that InputDir may be an empty string, if the input gives only
+    # a physical filename without any prepending path, so test for this:
+    if (InputDir  == ""): InputDir  = "./"
+    if (OutputDir == ""): OutputDir = "./"
+
+    if ( (InputDir  == "[undefined]") |
+         (OutputDir == "[undefined]")  ):
+        RaiseError("InputDir or OutputDir to be used by ReportGenerator are\n"+\
+                   "not properly defined in the JobOrder file. \n"+\
+                   "InputDir =["+InputDir +"]\n"+\
+                   "OutputDir=["+OutputDir+"]\n"+\
+                   "for one of the tasks 'IPF2_L1B_L2A' or 'IPF2B_REP_GEN'\n"+\
+                   "Something seems wrong in this JobOrder file, please fix it ...")
+
+    if (os.path.abspath(InputDir) != os.path.abspath(OutputDir)):
+        RaiseError("InputDir and OutputDir to be used by ReportGenerator differ\n"+\
+                   "This is not how we expected the ReportGenerator would be used. \n"+\
+                   "InputDir =["+InputDir +"]\n"+\
+                   "OutputDir=["+OutputDir+"]\n"+\
+                   "Something seems wrong in this JobOrder file, please fix it ...")
+
+    if (ProductReportFileName == "[undefined]"):
+        RaiseError("no task named IPF2B_REP_GEN or IPF2_REP_GEN found\n"+\
+                   "with an outputfile type of ALD_REP_2A or RP_PRO_2A or ALD_REP_2B\n"+\
+                   "Something seems wrong in this JobOrder file, please fix it ...")
+
+    #  #]
+
+    # the ProductList should be written in the same directory as
+    # the Product itself, so retrieving the ListDir is not needed
+    # (see PDS-IPF-ICD generic interface guidelines, sec. 4.8, p.68)
+    ProductDir = OutputDir
+    ListDir    = ProductDir
+
+    return (ProductDir,ListDir,LogFile,L2AorL2B,
+            ProductReportFileType,ProductReportFileName,ProductReportFileNameType)
+    #  #]
+def ExtractProductDateTimes(ProductListFileName):
+    #  #[
+
+    # note that it is a valid possibility to NOT have a LIST file
+    # this happens in our test suite, and when testing manually
+    # A LIST file is only required in the TLE environment.
+    # therefore an existence test is needed before opening the LIST file
+
+    # some constants
+    FileType_L2A     = "ALD_U_N_2A"
+    FileType_L2B     = "ALD_U_N_2B"
+
+    # initialisations
+    Product1DateTime = "[undefined]"
+    Product2DateTime = "[undefined]"
+    StartDateTime = GetUndefinedDateTime()
+    StopDateTime  = GetUndefinedDateTime()
+    
+    if (os.path.exists(ProductListFileName)):
+        #  #[
+        # try to read the ProductListFile to extract the datetime of the
+        # L2A or L2B product, which is needed to construct a product report
+        # with the same datetime string.
+        # (see email 05-04-07 15:33 by Christophe)
+        for line in file(ProductListFileName):
+            #print "line = ["+line+"]"
+            pos = line.find(FileType_L2B)
+            if (pos != -1):
+                #print "string contains "+FileType_L2B+"..."
+                # expected filename format:
+                # AE_OPER_ALD_U_N_2B_20071002T000002_20071002T000040_0001.HDR
+                # 012345678901234567890123456789012345678901234567890123456789
+                # 0         1         2         3         4         5
+                #print line[19:50]
+                #
+                # additional remark: 
+                # it is possible for the L2BP to generate 2 product files
+                # based on a single L1B input file (in case 2 AMD files are
+                # provided that each partially overlap the L1B file)
+                # Both product files should be in the product list.
+                # To get a proper report start/stop time, take the start of the
+                # first file and the stop of the second file.
+                # ASSUMPTION is that the product files are in the proper order
+                # in the product list file !!!!
+                if (Product1DateTime == "[undefined]"):
+                    Product1DateTime = line[19:50]
+                Product2DateTime = line[19:50]
+            pos = line.find(FileType_L2A)
+            if (pos != -1):
+                #print "string contains "+FileType_L2A+"..."
+                # expected filename format:
+                # AE_OPER_ALD_U_N_2A_20071010T080005036_005376000_000123_0001.HDR
+                # 012345678901234567890123456789012345678901234567890123456789
+                # 0         1         2         3         4         5
+                #print line[19:47]
+                # see remark on multiple files for L2B
+                # (does this also apply for L2A?)
+                if (Product1DateTime == "[undefined]"):
+                    Product1DateTime = line[19:47]
+                Product2DateTime = line[19:47]
+        #  #]
+    if (Product1DateTime != "[undefined]"):
+        #  #[
+        # get ValidityStartDateTime from the first product
+        (StartDateTime, DummyStopDateTime) = \
+                        DecodeStartStopDateTime(Product1DateTime)
+
+        # get ValidityStopDateTime from the last product
+        # the second DateTime is always filled, if the first one is filled,
+        # so no additional undefined check is needed.
+        (DummyStartDateTime, StopDateTime) = \
+                             DecodeStartStopDateTime(Product2DateTime)
+        #  #]
+
+    return (StartDateTime, StopDateTime)
+
+    #  #]
+def ConstructProductReportFileName(StartDateTime, StopDateTime,CurrentDateTime,
+                                   FileClass,ProductReportFileType):
+    #  #[
+
+    # construct the first part,
+    # for example: AE_RPRO_ALD_REP_2B
+    ProductReportFileName = "AE_"+FileClass+"_" + ProductReportFileType
+
+    StartYear = StartDateTime[0]
+    if (StartYear=="[undefined]"):
+        # backup method. No L2A or L2B file was found in the
+        # ProductList file, so use current date and time to
+        # construct the filename for the report
+        StartStopDateTimeString = EncodeStartStopDateTime(CurrentDateTime,
+                                                          CurrentDateTime)
+    else:
+        StartStopDateTimeString = EncodeStartStopDateTime(StartDateTime,
+                                                          StopDateTime)
+            
+    ProductReportFileName = ProductReportFileName + \
+                            "_" + StartStopDateTimeString  + \
+                            "_0001.EEF"
+            
+    return ProductReportFileName 
     #  #]
 def ConstructMessage(doc, DateTime,NodeName,ProcName,ProcVersion,ProcID,
                      MsgType,LogText):
     #  #[ 
+
     # create the Message tag pair
     Message = doc.createElement("Message")
                 
@@ -275,6 +755,7 @@ def ConstructMessage(doc, DateTime,NodeName,ProcName,ProcVersion,ProcID,
     XmlMsgText.appendChild(doc.createCDATASection(LogText))
 
     return Message
+
     #  #]
 def WriteToXmlFile(node, file_object, indent="  "):
     #  #[
@@ -301,28 +782,50 @@ def WriteToXmlFile(node, file_object, indent="  "):
     #file_object.write(node.toxml())
 
     #  #]
+    
 #---------- main program ----------------------
 #  #[ initialisations
-ScriptVersion         = "00.32"
+
+# According to L2B SPR 28 the Creator_Version, to be used when the script
+# is run without JobOrder should correspond to the delivery version
+# (so 01.33 for the L2B and 02.01? for the L2A) but since ESA should only use 
+# this script with a JobOrder to start with, this is not very relevant 
+# and I'll keep a separate version number for this RepGen script for now
+# Note that the Task_Version in the JobOrder file should correspond to this
+# version number, otherwise a warning will be issued
+ScriptVersion = "00.34" # only used in case the script is run without JobOrder
+FileClass     = "TEST"  # only used in case the script is run without JobOrder
+L2AorL2B      = "L2B"   # only used in case the script is run without JobOrder
+
+# some initilisations
 JobOrderFile          = "[undefined]"
 LogFile               = "[undefined]"
 ProductDir            = "[undefined]"
 ProductReportFileName = "[undefined]"
 ProductListFileName   = "[undefined]"
-ListDir               = "[undefined]"
-HdrFileName           = "[undefined]"
-L2AorL2B              = "[undefined]"
 ProductReportFileType = "[undefined]"
+ListDir               = "[undefined]"
+StartDateTime = GetUndefinedDateTime()
+StopDateTime  = GetUndefinedDateTime()
+
+# this version number now refers to the version of the PDS-IPF-ICD
+# Generic Interface Guidelines document, in which the format of the
+# product report is defined. This way it is generic, and can be used for
+# both L2A and L2B reports without customisation.
+nameSpace = "http://www.esa.int/schemas/ae/Product_Report_02.20"
+
+# some JobOrder (JO) items that we need
+JO_ProcessorName      = "[undefined]"
+JO_Version            = "[undefined]"
+JO_OrderType          = "[undefined]"
+JO_TestSwitch         = "[undefined]"
+JO_ProcStation        = "[undefined]"
+
 # get the current gmt date-time value
-CurrentDateTime = time.gmtime()
-Year   = CurrentDateTime[0]
-Month  = CurrentDateTime[1]
-Day    = CurrentDateTime[2]
-Hour   = CurrentDateTime[3]
-Minute = CurrentDateTime[4]
-Second = CurrentDateTime[5]
+CurrentDateTime = GetCurrentDateTime()
 #  #]
 #  #[ define the regexp pattern to use for splitting and filtering
+
 # pattern to be used for parsing the loglines
 LogPattern = re.compile(r"""
 ^                    # beginning of the line
@@ -348,6 +851,7 @@ LogPattern = re.compile(r"""
 (.*)                 # all that remains (i.e. the message text itself)
 $                    # end of the line
 """,re.VERBOSE)
+
 #  #]
 #  #[ commandline handling
 if ( (len(sys.argv) != 2) and (len(sys.argv) != 3)):
@@ -355,139 +859,94 @@ if ( (len(sys.argv) != 2) and (len(sys.argv) != 3)):
     os._exit(1)
 
 if (len(sys.argv) == 2):
+    UseJobOrder  = True
     JobOrderFile = sys.argv[1]
 
 if (len(sys.argv) == 3):
     if (sys.argv[1] != '-l'):
         PrintUsage()
         os._exit(1)
+    UseJobOrder   = False
     LogFile = sys.argv[2] 
 #  #]
-#  #[ extract some settings from the JobOrder file
 
-if (len(sys.argv) == 2):
-    try:
-        xmldoc = minidom.parse(JobOrderFile).documentElement
-    except:
-        print "ERROR while parsing JobOrderFile: "+JobOrderFile
-        print "This file seems not to have proper xml formatting!"
-        print "Aborting ReportGenerator..."
-        os._exit(1)
-    ProcList = xmldoc.getElementsByTagName('Ipf_Proc')
-    for Proc in ProcList:
-        TaskName = Proc.getElementsByTagName('Task_Name')[0].firstChild.data
-        #  #[ extract the name of the ProductDir and ListDir 
-        if ((TaskName=='IPF2_L1B_L2A') | (TaskName=='IPF2B_REP_GEN')):
-            OutputList = Proc.getElementsByTagName('Output')
-            FirstOutput = OutputList[0]
-            FileNameType = FirstOutput.\
-                           getElementsByTagName('File_Name_Type')[0].\
-                           firstChild.data
-            if (FileNameType == "Directory"):
-                ProductDir = FirstOutput.getElementsByTagName('File_Name')[0].\
-                             firstChild.data
-            else:
-                print "Error in ReportGenerator:"
-                print "Output specification used by ReportGenerator is"
-                print "expected to be Directory, but currently it is: "+\
-                      FileNameType
-                print "Sorry, this case is not yet defined"
-                os._exit(1)
-            # make sure the directory name end with a slash
-            # (JK: this is not really needed, but as long as we don't try to
-            #  be portable with a windows system, it doesn't hurt)
-            if (ProductDir[-1] != '/'):
-                ProductDir = ProductDir + '/'
-            # the ProductList should be written in the same directory as
-            # the Product itself, so retrieving the ListDir is not needed
-            # (see PDS-IPF-ICD generic interface guidelines, sec. 4.8, p.68)
-            ListDir = ProductDir
-        #  #]
-        #  #[ extract or construct the name of the LogFile
-        if (TaskName=='IPF2_L1B_L2A'):
-            # construct the name of the LogFile
-            LogFile = os.path.join(ProductDir,
-                                   "l2ap_" + JobOrderFile.split(".")[1]+".log")
-            L2AorL2B = "L2A"
-        if (TaskName=='IPF2B_REP_GEN'):
-            # get the input log filename from the JobOrder
-            InputList = Proc.getElementsByTagName('Input')
-            LogFile = InputList[0].getElementsByTagName('File_Name')[0].\
-                      firstChild.data
-            L2AorL2B = "L2B"
+if (UseJobOrder):
+    #  #[ extract some settings from the JobOrder file
+    JobOrderFilenameCenterpart = GetJobOrderFilenameCenterpart(JobOrderFile)
+    # do some sanity tests on the input file (existence, read permission etc.)
+    CheckInputFile(JobOrderFile,"JobOrderFile")
+    # parse the xml
+    xmldoc = ParseJobOrder(JobOrderFile)
 
-        # I am not sure if it is really needed to add this directory
-        # to this filename, but since it's easy to delete code later,
-        # let's do this for now
-        # LogFile = os.path.join(ProductDir,LogFile)
-        #  #]
-        #  #[ extract the name of the ProductReport from the JobOrder file
-        if ((TaskName=='IPF2B_REP_GEN') | (TaskName=='IPF2_REP_GEN')):
-            OutputList = Proc.getElementsByTagName('Output')
-            for Output in OutputList:
-                FileType = Output.getElementsByTagName('File_Type')[0].\
-                              firstChild.data
-                if ((FileType == "ALD_REP_2A") | (FileType == "ALD_REP_2B")):
-                    ProductReportFileType = FileType
-                    ProductReportFileName = \
-                        Output.getElementsByTagName('File_Name')[0].\
-                               firstChild.data
-                    ProductReportFileNameType = \
-                        Output.getElementsByTagName('File_Name_Type')[0].\
-                               firstChild.data
-                    if (ProductReportFileNameType == "Directory"):
-                        #  #[ construct the ProductReportFileName
-                        if (FileType == "ALD_REP_2A"):
-                            JobOrderNumber = "_%8.8i" % int(JobOrderFile.split(".")[1])
-                        else:
-                            # I do not yet assume the middle part of the
-                            # JobOrderFileName to be an integer, so just take
-                            # number 1 to fill this field of the name
-                            JobOrderNumber = "_%8.8i" % 1
+    (JO_ProcessorName,
+     JO_Version, 
+     JO_OrderType,
+     JO_TestSwitch,
+     JO_ProcStation) = JobOrderExtractConfSettings(xmldoc)
+    
 
-                        ProductReportFileName = ProductReportFileName + \
-                                                "AE_OPER_" + FileType
-                        StartDateTime = "%4.4i%2.2i%2.2iT%2.2i%2.2i%2.2i" % \
-                                        (Year, Month, Day, Hour, Minute, Second)
-                        ProductReportFileName = ProductReportFileName + \
-                                                "_" + StartDateTime  + \
-                                                JobOrderNumber + "_0001.EEF"
-                        #  #]
-                    else:
-                        #  #[ extra check on the ProductReportFileNameType
-                        if (ProductReportFileNameType != "Physical"):
-                            print "ERROR: expected the ProductReportFileName to be of"
-                            print "       type: Physical or Directory, but the actual"
-                            print "       type given in this JobOrder file is: "+\
-                                  ProductReportFileNameType
-                            os._exit(1)
-                        # I am not sure if it is really needed to add this directory
-                        # to this filename, but since it's easy to delete code later,
-                        # let's do this for now
-                        ProductReportFileName = os.path.join(ProductDir,
-                                                             ProductReportFileName)
-                        #  #]
-        #  #]
-    if (ProductReportFileName == "[undefined]"):
-        print "ERROR in ReportGenerator:"
-        print "no task named IPF2B_REP_GEN or IPF2_REP_GEN found"
-        print "with an outputfile type of ALD_REP_2A or ALD_REP_2B"
-        print "Something seems wrong in this JobOrder file..."
+    if (JO_TestSwitch.lower() == "true"):
+        FileClass = "TEST"
+    else:
+        FileClass = JO_OrderType.upper()
 
+    # remark: the ProductReportFileName field in the Output block of the
+    # report generator should actually contain the specification of the
+    # output directory where the product report should be written.
+    # This setting is returned in ProductDir.
+    # Therefore the result is stored in the dummy variable
+    # DummyProductReportFileName is not used at the moment
+    (ProductDir,ListDir,LogFile,L2AorL2B,
+     ProductReportFileType,DummyProductReportFileName,
+     ProductReportFileNameType) = JobOrderExtract(xmldoc)
+
+    if (L2AorL2B == "L2A"):
+        # construct the name of the LogFile since it is not (yet)
+        # present in the L2A JobOrder file
+        # (it should be added there I think, JK)
+        LogFile = os.path.join(ProductDir,
+                               "l2ap_"+JobOrderFilenameCenterpart+".log")
+
+    if (LogFile == "[undefined]"):
+        RaiseError("Sorry, could not find any LogFile in JobOrder file:"+\
+                   JobOrderFile+"\n"+
+                   "Something seems wrong in this JobOrder file, "+\
+                   "please fix it ...")
+
+    # this one is constructed using the name of the JobOrder file,
+    # even though it is given in the L2A JobOrder file
+    # (it should be removed there I think, JK)
     ProductListFileName = os.path.join(ListDir,
-                                       JobOrderFile.split(".")[1]+".LIST")
+                                       JobOrderFilenameCenterpart+".LIST")    
+
+    (StartDateTime, StopDateTime) = \
+                    ExtractProductDateTimes(ProductListFileName)
+
+    if (ProductReportFileNameType == "Directory"):
+        ProductReportFileName = \
+           ConstructProductReportFileName(StartDateTime, StopDateTime,
+                                          CurrentDateTime,
+                                          FileClass,ProductReportFileType)
+    else:
+        RaiseError("he ProductReportFileNameType is found to be "+\
+                   ProductReportFileNameType+"\n"+\
+                   "This has not yet been implemented")
+
+    # combine the constructed Product Report name with the ProductDir
+    ProductReportFileName = os.path.join(ProductDir,ProductReportFileName)
+    #  #]
 else:
-    # in this case the LogFile has been read from the commandline
+    #  #[ in this case the LogFile has been read from the commandline
     # (intended for testing purposes only)
     ProductDir = "./"
     ListDir    = ProductDir
     ProductReportFileName = os.path.join(ProductDir,"DefaultProduct.REPORT")
     ProductListFileName = os.path.join(ListDir,"DefaultProduct.LIST")
+    #  #]
 
-#  #]
 #  #[ set ProductReportFileBaseName and ProductListFileName
-ProductReportFileBaseName = \
-       os.path.splitext(os.path.split(ProductReportFileName)[1])[0]
+(PRpath,PRname) = os.path.split(ProductReportFileName)
+(ProductReportFileBaseName,PRextension) = os.path.splitext(PRname)
 
 print "Current settings for the ReportGenerator:"
 print "ProductDir                = ",ProductDir
@@ -496,7 +955,10 @@ print "ListDir                   = ",ListDir
 print "ProductListFileName       = ",ProductListFileName
 print "ProductReportFileName     = ",ProductReportFileName
 print "ProductReportFileBaseName = ",ProductReportFileBaseName
-#os._exit(1)
+print "L2AorL2B                  = ",L2AorL2B
+
+# do some sanity tests on the input file (existence, read permission etc.)
+CheckInputFile(LogFile,"logfile")
 #  #]
 #  #[ start a new xml document for the output xml file
 if (use_xml_dom_ext):
@@ -506,6 +968,7 @@ else:
     
 EERoot = doc.createElement("Earth_Explorer_File")
 doc.appendChild(EERoot)
+EERoot.setAttribute("xmlns",nameSpace)
 #  #]
 #  #[ add empty Earth Explorer Headers (FH and VH)
 EEheader = doc.createElement("Earth_Explorer_Header")
@@ -515,7 +978,7 @@ EEheader.appendChild(Fixedheader)
 VariableHeader = doc.createElement("Variable_Header")
 EEheader.appendChild(VariableHeader)
 if (use_xml_dom_ext):
-    # dorit create empty variable header text node to please EE standard
+    # Dorit: create empty variable header text node to please EE standard
     # JK: this is not needed when using the adapted minidom functions
     VariableHeader.appendChild(doc.createTextNode("             "))
 #  #]
@@ -542,16 +1005,20 @@ Fixedheader.appendChild(FHvalidityPeriod)
 Fixedheader.appendChild(FHsource)
 
 # fill the Fixed Header items
-DefaultFHfileDescription = L2AorL2B+" Product Report"
-DefaultFHnotes           = "room for some notes"
+ScriptPathAndName = sys.argv[0]
+(ScriptPath,ScriptName) = os.path.split(ScriptPathAndName)
+
+FHfileDescriptionValue   = L2AorL2B+" Product Report"
+FHnotesValue             = "This product report was generated by the script: "+\
+                           ScriptName+", version nr: "+ScriptVersion
 DefaultFHmission         = "Aeolus"
-DefaultFHfileClass       = "TEST"
-FHfileName.appendChild(doc.createTextNode(ProductReportFileBaseName))
-FHfileDescription.appendChild(doc.createTextNode(DefaultFHfileDescription))
-FHnotes.appendChild(doc.createTextNode(DefaultFHnotes))
-FHmission.appendChild(doc.createTextNode(DefaultFHmission))
-FHfileClass.appendChild(doc.createTextNode(DefaultFHfileClass))
-FHfileType.appendChild(doc.createTextNode(ProductReportFileType))
+FHfileClassValue         = FileClass
+FHfileName.appendChild(       doc.createTextNode(ProductReportFileBaseName))
+FHfileDescription.appendChild(doc.createTextNode(FHfileDescriptionValue))
+FHnotes.appendChild(          doc.createTextNode(FHnotesValue))
+FHmission.appendChild(        doc.createTextNode(DefaultFHmission))
+FHfileClass.appendChild(      doc.createTextNode(FHfileClassValue))
+FHfileType.appendChild(       doc.createTextNode(ProductReportFileType))
 
 # define the Validity_Period items
 ValidityStart = doc.createElement("Validity_Start")
@@ -568,8 +1035,17 @@ FHvalidityPeriod.appendChild(ValidityStop)
 # See Herberts mail of 9-mar-2007
 DefaultValidityStart = "UTC=0000-00-00T00:00:00"
 DefaultValidityStop  = "UTC=9999-99-99T99:99:99"
-ValidityStart.appendChild(doc.createTextNode(DefaultValidityStart))
-ValidityStop.appendChild(doc.createTextNode(DefaultValidityStop))
+
+StartYear = StartDateTime[0]
+if (StartYear == "[undefined]"):
+    ValidityStartString = DefaultValidityStart
+    ValidityStopString  = DefaultValidityStop
+else:
+    ValidityStartString = XmlEncodeDateTime(StartDateTime)
+    ValidityStopString  = XmlEncodeDateTime(StopDateTime)
+
+ValidityStart.appendChild(doc.createTextNode(ValidityStartString))
+ValidityStop.appendChild(doc.createTextNode(ValidityStopString))
 
 # define the Source items
 SourceSystem         = doc.createElement("System")
@@ -584,15 +1060,28 @@ FHsource.appendChild(SourceCreatorVersion)
 FHsource.appendChild(SourceCreationDate)
 
 # fill the Source items
-DefaultSourceSystem = "Aeolus "+L2AorL2B
-DefaultSourceCreator = "Aeolus "+L2AorL2B+" Python Report Generator"
+SourceSystemValue  = JO_ProcStation
+# remark: the TaskName is currently different for l2A and L2B
+# todo: make them equal
+if   (L2AorL2B=="L2A"):
+    TaskName = "IPF2_REP_GEN"
+elif (L2AorL2B=="L2B"):
+    TaskName = "IPF2B_REP_GEN"
+else:
+    RaiseError("L2AorL2B switch seems not properly set. ")
+    
+SourceCreatorValue        = JO_ProcessorName+"/"+TaskName
+if (JO_Version=="[undefined]"):
+    SourceCreatorVersionValue = ScriptVersion
+else:
+    SourceCreatorVersionValue = JO_Version    
 
-CreationDateTime = "UTC=%4.4i-%2.2i-%2.2iT%2.2i:%2.2i:%2.2i" % \
-                   (Year, Month, Day, Hour, Minute, Second)
-SourceSystem.appendChild(doc.createTextNode(DefaultSourceSystem))
-SourceCreator.appendChild(doc.createTextNode(DefaultSourceCreator))
-SourceCreatorVersion.appendChild(doc.createTextNode(ScriptVersion))
+CreationDateTime = XmlEncodeDateTime(CurrentDateTime)
+SourceSystem.appendChild(doc.createTextNode(SourceSystemValue))
+SourceCreator.appendChild(doc.createTextNode(SourceCreatorValue))
+SourceCreatorVersion.appendChild(doc.createTextNode(SourceCreatorVersionValue))
 SourceCreationDate.appendChild(doc.createTextNode(CreationDateTime))
+
 #  #]
 #  #[ add the Product_Report in a Data block
 DataBlock = doc.createElement("Data_Block")
@@ -621,6 +1110,7 @@ n_ok     = 0
 n_not_ok = 0
 for line in file(LogFile):
     #  #[ parse the log file and convert to xml
+
     result = LogPattern.match(line)
     if (result):
         n_ok+=1
@@ -650,6 +1140,7 @@ for line in file(LogFile):
         #Message.delete()
     else:
         n_not_ok+=1
+
     #  #]
 
 file_object_tmp1.close()        

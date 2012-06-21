@@ -1,5 +1,5 @@
 Subroutine rttov_iniedd_tl (&        
-     & nwp_levels,    &! in
+     & nlevels,       &! in
      & nchannels ,    &! in
      & nprofiles ,    &! in
      & lprofiles ,    &! in
@@ -43,6 +43,7 @@ Subroutine rttov_iniedd_tl (&
   !  1.2       03/2004   Added polarimetry   (R. Saunders)
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
+  !  1.5       11/2007   RTTOV9 version      (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -53,7 +54,6 @@ Subroutine rttov_iniedd_tl (&
   ! Modules used:
   ! Imported Type Definitions:
   
-  USE YOMLUN , ONLY: NULOUT, NULERR  
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   
   Use rttov_types, Only :    &
@@ -66,15 +66,17 @@ Subroutine rttov_iniedd_tl (&
   Implicit None
 
 !* Subroutine arguments:
-  Integer (Kind=jpim), Intent (in) :: nwp_levels                              ! Number of levels
-  Integer (Kind=jpim), Intent (in) :: nprofiles                               ! Number of profiles
-  Integer (Kind=jpim), Intent (in) :: nchannels                               ! Number of radiances
-  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)                   ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: nlevels               ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of radiances
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (geometry_Type),     Intent (in)    :: angles (nprofiles)              ! Zenith angles
-  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt                      ! RTTOV_SCATT Coefficients
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux                       ! Auxiliary profile variables
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_tl                    ! Auxiliary profile variables
+  Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles
+  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt         ! RTTOV_SCATT Coefficients
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux          ! Auxiliary profile variables
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_tl       ! Auxiliary profile variables
+
+!INTF
 
 !* Local variables
   Integer(Kind=jpim) :: ilayer, iprof, ichan
@@ -98,7 +100,7 @@ Subroutine rttov_iniedd_tl (&
   scatt_aux    % mclayer = 0
 
 !* Layer interface temperatures, lapse rates
-  do ilayer = 1, nwp_levels
+  do ilayer = 1, nlevels
      scatt_aux_tl % b0 (:,ilayer) =  scatt_aux_tl % tbd (:,ilayer+1)
      scatt_aux    % b0 (:,ilayer) =  scatt_aux    % tbd (:,ilayer+1)
      scatt_aux_tl % bn (:,ilayer) =  scatt_aux_tl % tbd (:,ilayer  )
@@ -191,8 +193,8 @@ Subroutine rttov_iniedd_tl (&
      endwhere
 
 !* Cloud top level index
-     scatt_aux % mclayer (ichan) = nwp_levels - 2
-     do ilayer = 1, nwp_levels - 2
+     scatt_aux % mclayer (ichan) = nlevels - 2
+     do ilayer = 1, nlevels - 2
         if (scatt_aux % ssa (ichan,ilayer) > 0.0_JPRB .and. ilayer < scatt_aux % mclayer(ichan)) &
           & scatt_aux % mclayer(ichan) = ilayer
      end do

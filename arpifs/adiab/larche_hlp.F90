@@ -39,7 +39,7 @@
 #endif
 
 #ifdef RS6K
-! @process OPT(3),STRICT
+@process OPT(3),STRICT
 #endif
 SUBROUTINE JFH_VMOD(PF,PC,KN)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

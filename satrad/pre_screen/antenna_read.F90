@@ -49,7 +49,7 @@ SUBROUTINE antenna_read(stat)
     amsua_C2v(ich)       = C_2 * v
     amsua_C1v3(ich)      = C_1 * v**3
     eftspace             = amsua_bandcor2(ich) * tspace + amsua_bandcor1(ich)
-    amsua_spacerad(ich)  = amsua_C1v3(ich) / (exp(amsua_C2v(ich)/tspace) - 1.)
+    amsua_spacerad(ich)  = amsua_C1v3(ich) / (exp(amsua_C2v(ich)/eftspace) - 1.)
   ENDDO
 
   ! read mhs central wavenumbers and band correction coeffs;
@@ -63,7 +63,7 @@ SUBROUTINE antenna_read(stat)
     mhs_C2v(ich)      = C_2 * v
     mhs_C1v3(ich)     = C_1 * v**3
     eftspace          = mhs_bandcor2(ich) * tspace + mhs_bandcor1(ich)
-    mhs_spacerad(ich) = mhs_C1v3(ich) / (exp(mhs_C2v(ich)/tspace) - 1.)
+    mhs_spacerad(ich) = mhs_C1v3(ich) / (exp(mhs_C2v(ich)/eftspace) - 1.)
   ENDDO
 
   ! read AMSU-A antenna efficiencies

@@ -1,20 +1,24 @@
 testing file: ../../ThinLayer/TaskTable.AE_L1B_L2B_WIND.xml
 TaskTable results:
-Version_Processor_AE_L1B_L2B_WIND_TT  = [01.31]
+Version_Processor_AE_L1B_L2B_WIND_TT  = [01.33]
 Version_Cfg_File                      = [01.10]
-Version_Task_IPF2B_L1B_L2B_TT         = [01.31]
-Version_Task_IPF2B_REP_GEN_TT         = [00.32]
+Version_Task_IPF2B_L1B_L2B_TT         = [01.33]
+Version_Task_IPF2B_REP_GEN_TT         = [00.34]
 testing file: ../../ThinLayer/WorkstationConfigurationFile.xml
 WorkstationConfigurationFile results:
-Version_Processor_AE_L1B_L2B_WIND_WSC = [01.31]
+Version_Processor_AE_L1B_L2B_WIND_WSC = [01.33]
 testing file: ../../ThinLayer/order.5.xml
 order file results:
-Version_Processor_AE_L1B_L2B_WIND_ORD = [01.31]
+Version_Processor_AE_L1B_L2B_WIND_ORD = [01.33]
 testing file: ../../support/aeolusconstants.F90
 Fortran90 results:
-Version_Task_IPF2B_L1B_L2B_F90        = [01.31]
+Version_Task_IPF2B_L1B_L2B_F90        = [01.33]
+iodd_version_L2B_N                    = [01.32]
 testing file: ../../Scripts/L2B_ReportGenerator.py
 Python results:
-Version_Task_IPF2B_REP_GEN_PY         = [00.32]
+Version_Task_IPF2B_REP_GEN_PY         = [00.34]
+testing file: ../../install_binary_datapack
+install_binary_datapack, L2B release version = [01.33]
 Checking all JobOrder files in this package ...
+Checking all AuxPar files in this package ...
 All version numbers seem consistent

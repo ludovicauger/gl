@@ -1,9 +1,11 @@
 SUBROUTINE RRTM_ECRT_140GP_MCICA &
- &( KIDIA, KFDIA  , KLON , KLEV, KCOLS ,&
- &  PAER, PAPH, PAP, PTS, PTH, PT, PEMIS, PEMIW, PQ, PCCO2, POZN, PCLDF, &
- &  PTAUCLDI , &
- &  PCLDFRAC, PTAUCLD, PCOLDRY, PWKL, PWX, PTAUAERL, PAVEL, PTAVEL, PZ, PTZ, &
- &  PTBOUND, PSEMISS, KREFLECT)  
+ &( KIDIA, KFDIA, KLON, KLEV, KCOLS ,&
+ &  PAER , PAPH , PAP , &
+ &  PTS  , PTH  , PT  , &
+ &  PEMIS, PEMIW, &
+ &  PQ   , PCO2 , PCH4, PN2O  , PNO2, PC11, PC12, PC22, PCL4, POZN, PCLDF  , PTAUCLDI, &
+ &  PCLDFRAC, PTAUCLD, PCOLDRY, PWKL, PWX , &
+ &  PTAUAERL, PAVEL  , PTAVEL , PZ  , PTZ , PTBOUND, PSEMISS , KREFLECT)  
 
 !     Reformatted for F90 by JJMorcrette, ECMWF, 980714
 
@@ -22,7 +24,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARRRTM  , ONLY : JPBAND   ,JPXSEC   ,JPLAY   ,&
  & JPINPX  
-USE YOERDI   , ONLY : RCH4     ,RN2O    ,RCFC11  ,RCFC12
+USE YOERDI   , ONLY : RCH4     ,RN2O    ,RCFC11  ,RCFC12, RCFC22, RCCL4
 USE YOESW    , ONLY : RAER
 
 !------------------------------Arguments--------------------------------
@@ -43,7 +45,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) ! Layer temperature (K)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) ! Non-window surface emissivity
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIW(KLON) ! Window surface emissivity
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) ! H2O specific humidity (mmr)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 ! CO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2(KLON,KLEV) ! CO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCH4(KLON,KLEV) ! CH4 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PN2O(KLON,KLEV) ! N2O mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNO2(KLON,KLEV) ! NO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC11(KLON,KLEV) ! CFC11 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC12(KLON,KLEV) ! CFC12 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC22(KLON,KLEV) ! CFC22 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL4(KLON,KLEV) ! CCL4  mass mixing ratio
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POZN(KLON,KLEV) ! O3 mass mixing ratio
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDF(KLON,KCOLS,KLEV)    ! Cloud fraction
@@ -68,6 +77,8 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KREFLECT(KIDIA:KFDIA)
 !      real rn2o                       ! N2O mass mixing ratio
 !      real rcfc11                     ! CFC11 mass mixing ratio
 !      real rcfc12                     ! CFC12 mass mixing ratio
+!      real rcfc22                     ! CFC22 mass mixing ratio
+!      real rccl4                      ! CCl4  mass mixing ratio
 !- from AER
 !- from PROFILE             
 !- from SURFACE             
@@ -80,6 +91,8 @@ REAL(KIND=JPRB) :: ZAMCH4                ! Molecular weight of methane (g/mol)
 REAL(KIND=JPRB) :: ZAMN2O                ! Molecular weight of nitrous oxide (g/mol)
 REAL(KIND=JPRB) :: ZAMC11                ! Molecular weight of CFC11 (g/mol) - CFCL3
 REAL(KIND=JPRB) :: ZAMC12                ! Molecular weight of CFC12 (g/mol) - CF2CL2
+REAL(KIND=JPRB) :: ZAMC22                ! Molecular weight of CFC22 (g/mol) - CHF2CL
+REAL(KIND=JPRB) :: ZAMCL4                ! Molecular weight of CCl4  (g/mol) - CCL4
 REAL(KIND=JPRB) :: ZAVGDRO               ! Avogadro's number (molecules/mole)
 REAL(KIND=JPRB) :: ZGRAVIT               ! Gravitational acceleration (cm/sec2)
 
@@ -93,6 +106,8 @@ data ZAMCH4 /  16.043_JPRB    /
 data ZAMN2O /  44.013_JPRB    /
 data ZAMC11 / 137.3686_JPRB   /
 data ZAMC12 / 120.9140_JPRB   /
+data ZAMC22 /  86.4690_JPRB   /
+data ZAMCL4 / 153.8230_JPRB   /
 data ZAVGDRO/ 6.02214E23_JPRB /
 data ZGRAVIT/ 9.80665E02_JPRB /
 
@@ -135,9 +150,10 @@ DO JL = KIDIA, KFDIA
   INXMOL=2
 ENDDO
 
-DO J1=1,35
+!DO J1=1,35
 ! IXINDX(J1)=0
-  DO J2=1,KLEV
+DO J2=1,KLEV
+  DO J1=1,35
     DO JL = KIDIA, KFDIA
       PWKL(JL,J1,J2)=0.0_JPRB 
     ENDDO
@@ -188,35 +204,34 @@ DO JL = KIDIA, KFDIA
 !     and includes a correction to account for H2O in the layer.  The
 !     molecular weight of moist air (amm) is calculated for each layer.
 !     Note: RRTM levels count from bottom to top, while the ECRT input
-!     variables count from the top down and must be reversed here.
-
+!     variables count from the top down and must be reversed 
   ITMOL = 6
   PZ(JL,0) = PAPH(JL,KLEV+1)/100._JPRB
   PTZ(JL,0) = PTH(JL,KLEV+1)
 ENDDO
 
-DO JL = KIDIA, KFDIA
   DO JK = 1, KLEV
+DO JL = KIDIA, KFDIA
     PAVEL(JL,JK) = PAP(JL,KLEV-JK+1)/100._JPRB
     PTAVEL(JL,JK) = PT(JL,KLEV-JK+1)
     PZ(JL,JK) = PAPH(JL,KLEV-JK+1)/100._JPRB
     PTZ(JL,JK) = PTH(JL,KLEV-JK+1)
     PWKL(JL,1,JK) = PQ(JL,KLEV-JK+1)*ZAMD/ZAMW
-    PWKL(JL,2,JK) = PCCO2*ZAMD/ZAMCO2
+    PWKL(JL,2,JK) = PCO2(JL,KLEV-JK+1)*ZAMD/ZAMCO2
     PWKL(JL,3,JK) = POZN(JL,KLEV-JK+1)*ZAMD/ZAMO
-    PWKL(JL,4,JK) = rn2o*ZAMD/ZAMN2O
-    PWKL(JL,6,JK) = rch4*ZAMD/ZAMCH4
+    PWKL(JL,4,JK) = PN2O(JL,KLEV-JK+1)*ZAMD/ZAMN2O
+    PWKL(JL,6,JK) = PCH4(JL,KLEV-JK+1)*ZAMD/ZAMCH4
     ZAMM = (1-PWKL(JL,1,JK))*ZAMD + PWKL(JL,1,JK)*ZAMW
     PCOLDRY(JL,JK) = (PZ(JL,JK-1)-PZ(JL,JK))*1.E3_JPRB*ZAVGDRO/(ZGRAVIT*ZAMM*(1+PWKL(JL,1,JK)))
-  ENDDO
 ENDDO
+  ENDDO
 
 !- Fill RRTM aerosol arrays with operational ECMWF aerosols,
 !  do the mixing and distribute over the 16 spectral intervals
 
-DO JL = KIDIA, KFDIA
   DO JK=1,KLEV
     IKL=KLEV-JK+1
+DO JL = KIDIA, KFDIA
     IAE=1
     ZTAUAER(IAE) =&
    & RAER(IAE,1)*PAER(JL,1,IKL)+RAER(IAE,2)*PAER(JL,2,IKL)&
@@ -258,24 +273,28 @@ DO JL = KIDIA, KFDIA
     PTAUAERL(JL,JK,14)=ZTAUAER(5)
     PTAUAERL(JL,JK,15)=ZTAUAER(5)
     PTAUAERL(JL,JK,16)=ZTAUAER(5)
-  ENDDO
 ENDDO
+  ENDDO
 
-DO JL = KIDIA, KFDIA
   DO J2=1,KLEV
     DO J1=1,JPXSEC
+DO JL = KIDIA, KFDIA
       PWX(JL,J1,J2)=0.0_JPRB
+ENDDO
     ENDDO
   ENDDO
-ENDDO
 
-DO JL = KIDIA, KFDIA
   DO JK = 1, KLEV
+DO JL = KIDIA, KFDIA
 !- Set cross section molecule amounts from ECRT; convert to vmr
-    PWX(JL,2,JK) = rcfc11*ZAMD/ZAMC11
-    PWX(JL,3,JK) = rcfc12*ZAMD/ZAMC12
+    PWX(JL,1,JK) = PCL4(JL,KLEV-JK+1) * ZAMD/ZAMCL4
+    PWX(JL,2,JK) = PC11(JL,KLEV-JK+1) * ZAMD/ZAMC11
+    PWX(JL,3,JK) = PC12(JL,KLEV-JK+1) * ZAMD/ZAMC12
+    PWX(JL,4,JK) = PC22(JL,KLEV-JK+1) * ZAMD/ZAMC22
+    PWX(JL,1,JK) = PCOLDRY(JL,JK) * PWX(JL,1,JK) * 1.E-20_JPRB
     PWX(JL,2,JK) = PCOLDRY(JL,JK) * PWX(JL,2,JK) * 1.E-20_JPRB
     PWX(JL,3,JK) = PCOLDRY(JL,JK) * PWX(JL,3,JK) * 1.E-20_JPRB
+    PWX(JL,4,JK) = PCOLDRY(JL,JK) * PWX(JL,4,JK) * 1.E-20_JPRB
 
 !- Here, all molecules in WKL and WX are in volume mixing ratio; convert to
 !  molec/cm2 based on COLDRY for use in RRTM
@@ -284,19 +303,19 @@ DO JL = KIDIA, KFDIA
     DO JMOL = 1, ITMOL
       PWKL(JL,JMOL,JK) = PCOLDRY(JL,JK) * PWKL(JL,JMOL,JK)
     ENDDO    
-  ENDDO
 ENDDO
+  ENDDO
 
 !- McICA: No overlap; simple copy of optical thickness; layer cloud cover is 0. or 1.
 
-DO JL = KIDIA, KFDIA
   DO JK=1,KLEV
     DO JCOLS=1,KCOLS
+DO JL = KIDIA, KFDIA
       PCLDFRAC(JL,JCOLS,JK)=PCLDF(JL,JCOLS,JK)
       PTAUCLD(JL,JK,JCOLS) =PTAUCLDI(JL,JK,JCOLS)
+ENDDO
     ENDDO
   ENDDO
-ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RRTM_ECRT_140GP_MCICA',1,ZHOOK_HANDLE)

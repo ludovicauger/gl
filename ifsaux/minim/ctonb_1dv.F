@@ -3,7 +3,7 @@
       implicit none
     
       integer n
-      real    u(1),v(1)
+      real    u(n),v(n)
 c
       integer i
 c

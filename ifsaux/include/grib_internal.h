@@ -1,6 +1,11 @@
       integer, parameter :: jp_bignum = 2147483647
 
-      integer, parameter :: jpack = 1048576
+      integer, parameter :: jpmaxresol = 2048
+      integer, parameter :: jpmlat = jpmaxresol
+      integer, parameter :: jpmlev = 200
+      integer, parameter :: jpack = jpmlat * jpmlat * 2
+      integer, parameter :: jpmaxfld = 31
+      integer, parameter :: jpn1 = 512 * (jpmaxfld + 1)
 
       integer nobytes
       integer ngrib(jpack)      ! An automatic array
@@ -8,7 +13,7 @@
       equivalence (dummy, ngrib)
 
       integer, parameter :: jpni = 4096
-      integer nsec0(2), nsec1(jpni), 
+      integer nsec0(2), nsec1(jpn1), 
      $     nsec2(jpni), nsec3(2), nsec4(jpni)
       REAL                           
      $     rsec2(jpni), rsec3(2)

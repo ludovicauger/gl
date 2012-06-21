@@ -3,9 +3,6 @@ subroutine plotime(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplotbia
    ! Generate a time profile plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
 
-   ! Modifications
-   !  20080215 P. Poli       Add support for IASI
-
 use globvar
 use general
 use obsdata
@@ -23,7 +20,8 @@ logical, intent(in) :: ldiasi   ! iasi data
 logical, intent(in) :: ldplotbias ! plot bias curves
 
 real, allocatable :: zvalx(:),zvaly(:)
-character (len=8), allocatable :: cpop(:),cpop2(:),ctim(:)
+character (len=8), allocatable :: cpop(:),ctim(:)
+character (len=20), allocatable :: cpop2(:)
 
 real, parameter :: yamtit=0.2       ! amount of y space used for title
 real, parameter :: yamsub=0.2       ! amount of y space used for subtitles
@@ -33,8 +31,9 @@ real ymin,ymax,yint,yunit   ! min,max,interval,unit for axes
 integer idxitm,inbin              ! item index in cobit, nbbin
 logical loddbin   ! true if number of bins is odd
 character (len=80) :: cbuf       ! buffer string for subtitles
+character (len=10) :: clrefval
 
-integer jitm,jbin,ibin,ipop
+integer jitm,jbin,ibin,ipop,itm2loc,inumbdiff
 real zpop,zpop2,zlo,xsubdim,zzz,zval
 
    ! A time profile plot contains 5 subpages/text boxes :
@@ -82,10 +81,15 @@ do jitm=1,min(2,sta(js)%nbitm)
   call pseti('TEXT_LINE_COUNT',2)
   idxitm=sta(js)%itm(jitm)
   call psetc('TEXT_LINE_1',trim(cobit(idxitm)))
-  if (lstdev) then
-    call psetc('TEXT_LINE_2','std dev    time profile')
+  if (abs(sta(js)%refval-nint(sta(js)%refval))>0.05) then
+    write(clrefval,'(F4.1,A1)') sta(js)%refval,'h'
   else
-    call psetc('TEXT_LINE_2','rms    time profile')
+    write(clrefval,'(I3,A1)') nint(sta(js)%refval),'h'
+  endif
+  if (lstdev) then
+    call psetc('TEXT_LINE_2','std dev  time slots  (refval:' // trim(clrefval) // ')' )
+  else
+    call psetc('TEXT_LINE_2','rms  time slots  (ref' // trim(clrefval) // ')' )
   endif
   call ptext
 enddo
@@ -103,14 +107,18 @@ if (allocated(cpop2)) deallocate(cpop2)
 allocate(cpop2(inbin))
 if (allocated(ctim)) deallocate(ctim)
 allocate(ctim(inbin))
+! Reduce the number of time ticks to max 24.
 do jbin=1,sta(js)%nbbin
   ! Invert time profile binning formula used in updsoft to get central hour
-  zvalx(jbin)=sta(js)%refval+sta(js)%sizebin*(float(jbin-1))
+  !!!zvalx(jbin)=sta(js)%refval+sta(js)%sizebin*(float(jbin-1))
+  zvalx(jbin)=sta(js)%sizebin*(float(jbin-1))
   ! Time of the day for labels
   if (abs(zvalx(jbin)-float(int(zvalx(jbin))))<0.1) then
-    write(ctim(jbin),'(i2)') modulo(int(zvalx(jbin)),24)
+    !!write(ctim(jbin),'(i2)') modulo(int(zvalx(jbin)),24)
+    write(ctim(jbin),'(i2)') int(zvalx(jbin))
   else
-    write(ctim(jbin),*) modulo(zvalx(jbin),24.)
+    !!write(ctim(jbin),'(F4.1)') modulo(zvalx(jbin),24.)
+    write(ctim(jbin),'(F4.1)') zvalx(jbin)
   endif
 enddo
 
@@ -137,16 +145,27 @@ do jitm=1,min(2,sta(js)%nbitm)
       ymax=max(ymax,zval)
     endif
     if (loverlay) then
-      ipop=sta2(js2)%pop(jbin,1,1,jitm)
+      itm2loc=sta(js)%itm2loc(jitm)
+      if (itm2loc==nindef) cycle
+      ipop=sta2(js2)%pop(jbin,1,1,itm2loc)
+      write(6,*) sta(js)%pop(jbin,1,1,jitm),ipop,js2,jbin,itm2loc
       ! for overlay, red pop is the signed diff w.r.t. the ref dataset.
-      write(cpop2(jbin),'(sp,i8)') sta(js)%pop(jbin,1,1,jitm)-ipop
+      inumbdiff=sta(js)%pop(jbin,1,1,jitm)-ipop
+      if (inumbdiff > 0) then
+        write(cpop2(jbin),'(A,sp,i10)') '!CLBLACK!',inumbdiff
+      elseif (inumbdiff < 0) then
+        write(cpop2(jbin),'(A,sp,i10)') '!CLRED!',inumbdiff 
+      else
+        cpop2(jbin)='  '
+      endif
+
       if (ipop>0) then
-!!!        zval=sta2(js2)%stat(jbin,1,1,jitm,idxavg)/float(ipop) !for average
+!!!        zval=sta2(js2)%stat(jbin,1,1,itm2loc,idxavg)/float(ipop) !for average
         if (lstdev) then
-          zval=sqrt(  sta2(js2)%stat(jbin,1,1,jitm,idxrms)/float(ipop) &
-                    -(sta2(js2)%stat(jbin,1,1,jitm,idxavg)/float(ipop))**2 )
+          zval=sqrt(  sta2(js2)%stat(jbin,1,1,itm2loc,idxrms)/float(ipop) &
+                    -(sta2(js2)%stat(jbin,1,1,itm2loc,idxavg)/float(ipop))**2 )
         else
-          zval=sqrt(sta2(js2)%stat(jbin,1,1,jitm,idxrms)/float(ipop) )
+          zval=sqrt(sta2(js2)%stat(jbin,1,1,itm2loc,idxrms)/float(ipop) )
         endif
         ymin=min(ymin,zval)
         ymax=max(ymax,zval)
@@ -183,9 +202,16 @@ call psetc('AXIS_TICK', 'ON')
 call psetc('AXIS_TICK_LABEL','ON')
 call psetr('AXIS_MIN_VALUE',zvalx(1) )
 call psetr('AXIS_MAX_VALUE',zvalx(sta(js)%nbbin) )
-call psetr('AXIS_TICK_INTERVAL',sta(js)%sizebin )
+! Reduce the number of time ticks to max 24.
+call psetr('AXIS_TICK_INTERVAL',sta(js)%sizebin)
 !call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
-call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/4. )
+if (sta(js)%nbbin > 48) then
+  call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/8.)
+elseif (sta(js)%nbbin > 36) then
+  call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/6.)
+else
+  call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/4.)
+endif
 call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
 call pset1c('AXIS_TICK_LABEL_LIST',ctim,sta(js)%nbbin)
 call paxis
@@ -198,9 +224,9 @@ if (sta(js)%nbbin>7) call psetc('AXIS_TICK_LABEL_ORIENTATION','VERTICAL')
 call pset1c('AXIS_TICK_LABEL_LIST',cpop,sta(js)%nbbin)
 call paxis
 if (loverlay) then
-  call psetc('AXIS_TICK_LABEL_COLOUR',cplcolour(max(1,size(cplcolour)-jitm+1)))
+  call psetc('AXIS_TICK_LABEL_COLOUR',cplcolour(max(1,size(cplcolour))))
   call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
-  call pset1c('AXIS_TICK_LABEL_LIST',cpop,sta(js)%nbbin)
+  call pset1c('AXIS_TICK_LABEL_LIST',cpop2,sta(js)%nbbin)
   call paxis
   call psetc('AXIS_TICK_LABEL_COLOUR','BLACK')
 endif
@@ -226,20 +252,22 @@ call pset1r('GRAPH_BAR_X_VALUES',zvalx,sta(js)%nbbin)
 !                 overlayed bar-graph if applicable
 if (loverlay) then
   do jbin=1,sta(js)%nbbin
-    ipop=sta2(js2)%pop(jbin,1,1,jitm)
+    itm2loc=sta(js)%itm2loc(jitm)
+    if (itm2loc==nindef) cycle
+    ipop=sta2(js2)%pop(jbin,1,1,itm2loc)
     if (ipop>0) then
-!!!      zvaly(jbin)=sta2(js2)%stat(jbin,1,1,jitm,idxavg)/float(ipop)  ! for average
+!!!      zvaly(jbin)=sta2(js2)%stat(jbin,1,1,itm2loc,idxavg)/float(ipop)  ! for average
       if (lstdev) then
-        zvaly(jbin)=sqrt(  sta2(js2)%stat(jbin,1,1,jitm,idxrms)/float(ipop) &
-                  -(sta2(js2)%stat(jbin,1,1,jitm,idxavg)/float(ipop))**2 )
+        zvaly(jbin)=sqrt(  sta2(js2)%stat(jbin,1,1,itm2loc,idxrms)/float(ipop) &
+                  -(sta2(js2)%stat(jbin,1,1,itm2loc,idxavg)/float(ipop))**2 )
       else
-        zvaly(jbin)=sqrt(sta2(js2)%stat(jbin,1,1,jitm,idxrms)/float(ipop) )
+        zvaly(jbin)=sqrt(sta2(js2)%stat(jbin,1,1,itm2loc,idxrms)/float(ipop) )
       endif
     else
       zvaly(jbin)=0.
     endif
   enddo
-  call psetc('GRAPH_BAR_COLOUR',cplcolour(  max(1,size(cplcolour)-jitm+1 )))
+  call psetc('GRAPH_BAR_COLOUR',cplcolour(  max(1,size(cplcolour) )))
   call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zvaly,sta2(js2)%nbbin)
   call pgraph
 endif

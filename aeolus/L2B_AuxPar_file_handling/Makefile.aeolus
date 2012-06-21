@@ -4,7 +4,7 @@
 #                                              #
 #    Written by:  Jos de Kloe/David Tan        #
 #    created:     05-Apr-2006                  #
-#    last change: 16-May-2006                  #
+#    last change: 01-Aug-2007                  #
 #----------------------------------------------#
 
 # General settings and compiler options
@@ -72,7 +72,7 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
 # make the Read_L2B_AuxPar_Data module
-read_l2b_auxpar_data.o: read_l2b_auxpar_data.F90 $(DEP_OBJECTS1)
+read_l2b_auxpar_data.o: read_l2b_auxpar_data.F90 $(DEP_OBJECTS)
 
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):

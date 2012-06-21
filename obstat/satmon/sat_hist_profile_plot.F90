@@ -35,7 +35,7 @@ PROGRAM sat_hist_profile_plot
 !            20021015   Antje Dethof: Change sat_hist_plot.f90 into     
 !							sat_hist_profile_plot.f90
 !            20030429   Jonathan Smith :  use of mod_sat_common added 
-!  
+!
 !===============================================================================
 !
 ! Declarations:
@@ -207,12 +207,11 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !            Define panel legends (corresponding field selection is done
 !                                  in plot section below, see plotarray(...)= )
 !-------------------------------------------------------------------------------
-  IF (TRIM(mode) /= 'o3' .AND. TRIM(mode) /= 'o3knmi'  .AND. &
-     TRIM(mode) /= 'temp' .AND. TRIM(mode) /= 'pwc') THEN
-       PRINT*,'sat_hist_profile_plot.f90 currently only designed for modes o3, temp, pwc'
-       PRINT*,'You try to use it for mode= ',TRIM(mode)
-       PRINT*,'Check the source code and modify for mode ',TRIM(mode)
-       CALL EXIT(1)
+  IF (TRIM(mode) /= 'o3' .AND. TRIM(mode) /= 'o3knmi' .AND. TRIM(mode) /= 'temp' .AND. TRIM(mode) /= 'pwc') THEN
+     PRINT*,'sat_hist_profile_plot.f90 currently only designed for modes o3, temp, pwc'
+     PRINT*,'You try to use it for mode= ',TRIM(mode)
+     PRINT*,'Check the source code and modify for mode ',TRIM(mode)
+     CALL EXIT(1)
   ENDIF
 
   SELECT CASE(TRIM(curves))
@@ -1921,14 +1920,14 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
 !*              P O SULLIVAN 29/3/96 (ADD DYN MEM FOR BLANKING)
 !*              P O SULLIVAN 11/10/96 (CORR LABEL_UNITS= USER)
 !*              P O SULLIVAN 11/10/96 (NEW PSMOOD+ DYNAMIC MEMORY)
-!*              P O SULLIVAN 6/10/98 (NEW DATE/TIME STYLE)         
-!*              P O SULLIVAN 6/1/99 (CORRECT COLOUR ALLOCATION)   
-!*              P O SULLIVAN 15/4/99 (DATE on Y axis)             
+!*              P O SULLIVAN 6/10/98 (NEW DATE/TIME STYLE)
+!*              P O SULLIVAN 6/1/99 (CORRECT COLOUR ALLOCATION)
+!*              P O SULLIVAN 15/4/99 (DATE on Y axis)
 !*
       CHARACTER*3 GBLANK,LEGON,LEGTRY,LINON
       CHARACTER*40 COL,MCOLR,TCXPOS,TCYPOS,SYMB,UTEX
       CHARACTER*10 MMODE,STYL,MSTYL,CINTER,PMODE,LUNH,LUNV
-	  CHARACTER*16 CMETH
+      CHARACTER*16 CMETH
       REAL COLRED,COLGREEN,COLBLUE
       REAL CCOLRED,CCOLGREEN,CCOLBLUE
       DIMENSION XFIELD(IXLEN),YFIELD(IYLEN),XXF(JXLEN),YYF(JYLEN)
@@ -1937,12 +1936,12 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
 !
 !
 !     COMMON BLOCKS PCOMVC, PCOMVR, PCOMVI, PCOMSI, PCOMSC AND PCOMSP
-!	Modified: Arne Jorgensen 9/12/1997:
-!		NEW COMMON BLOCK PCOMCC for Colours
-!		    Arne Jorgensen 18 August 1999
-!			Set MAXPAR to 2000
+!   Modified: Arne Jorgensen 9/12/1997:
+!       NEW COMMON BLOCK PCOMCC for Colours
+!           Arne Jorgensen 18 August 1999
+!           Set MAXPAR to 2000
 !
-!		    *     THESE CONTAIN THE CURRENT AND DEFAULT VALUES OF ALL PARAMETERS,
+!           *     THESE CONTAIN THE CURRENT AND DEFAULT VALUES OF ALL PARAMETERS,
 !     AND THEIR NAMES, POINTERS AND CONTROL INFORMATION.
 !
 !
@@ -1983,21 +1982,21 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
       PARAMETER      ( MAXPAR = 2000 )
 
       REAL            RVAL, RDEF, COLOURRED,COLOURGREEN,COLOURBLUE
-      INTEGER         POINT, APNT, IVAL, IDEF, NPAR, PPOINT 
+      INTEGER         POINT, APNT, IVAL, IDEF, NPAR, PPOINT
       CHARACTER*8     CONT
       CHARACTER*32    NAMES
       CHARACTER*200   CVAL, CDEF
-  
+
       COMMON /PCOMSC/ NAMES(MAXPAR),CONT(MAXPAR)
       COMMON /PCOMSI/ POINT(MAXPAR), PPOINT(MAXPAR)
       COMMON /PCOMSP/ NPAR, APNT(MAXPAR),    &
                      ISIZE1(MAXPAR), ISIZE2(MAXPAR), ISIZE3(MAXPAR),  &
                      ICHLEN(MAXPAR)
- 
+
       COMMON /PCOMVC/ CVAL(MAXPAR), CDEF(MAXPAR)
       COMMON /PCOMVR/ RVAL(MAXPAR), RDEF(MAXPAR)
       COMMON /PCOMVI/ IVAL(MAXPAR), IDEF(MAXPAR)
-	COMMON /PCOMCC/	COLOURRED,COLOURGREEN,COLOURBLUE
+    COMMON /PCOMCC/ COLOURRED,COLOURGREEN,COLOURBLUE
 !
 !     COMMON DECK PCOMA - ARRAYS FOR POINTER OFFSETS AND DYNAMIC
 !                         MEMORY MANAGEMENT
@@ -2007,13 +2006,13 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
       CHARACTER*1  CPARR
 
       INTEGER jylen,jxlen,ixlen,iylen,jk,numv,numval,numj,lshdcn,jband,nnum,ibreak,&
-			mthk,mstyle,mindex,hgt,legin,legut,jbot,jtop,numc,jlef,jrig,ilef,irig,&
-			ibot,itop,iptr2,jleg,ispace,iptr,j,ggap,isize3,ichlen,isize1,isize2,eps,idatxx,&
-			ixrev,istyle,iyrev,ithk
+            mthk,mstyle,mindex,hgt,legin,legut,jbot,jtop,numc,jlef,jrig,ilef,irig,&
+            ibot,itop,iptr2,jleg,ispace,iptr,j,ggap,isize3,ichlen,isize1,isize2,eps,idatxx,&
+            ixrev,istyle,iyrev,ithk
 
       REAL xx,yyf,yyy,xxx,yy,yfield,xfield,xxf,yfl2,x2,yymin,yymax,y2,yydrop,xxxf,yyyf,xxdrop,&
-			y1,x1,ydrop,xdrop,xxmax,yyylen,xxxlen,xlen,ylen,rylen,rxlen,rynlen,xxmin,rxnlen,&
-			xmin,xmax,xlog,ylog,ymin,ymax,axmin,axmax,aymin,aymax
+            y1,x1,ydrop,xdrop,xxmax,yyylen,xxxlen,xlen,ylen,rylen,rxlen,rynlen,xxmin,rxnlen,&
+            xmin,xmax,xlog,ylog,ymin,ymax,axmin,axmax,aymin,aymax
 
       COMMON      /PCOMAI/ IPARR(1)
       COMMON      /PCOMAR/ RPARR(1)
@@ -2052,7 +2051,7 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
       CALL PENQC('$GRAPH_X_LABEL_UNITS',LUNH)
       CALL PENQC('$GRAPH_Y_LABEL_UNITS',LUNV)
       IF(LINON.EQ.'OFF'.AND.SYMB.EQ.'OFF')RETURN
-      IF(GBLANK.EQ.'ON')THEN                     
+      IF(GBLANK.EQ.'ON')THEN
          ISPACE=IXLEN*4+120
          CALL PGTA1R(IPTR,ISPACE,IERR)
          IF(IERR.NE.0)GBLANK='OFF'
@@ -2090,17 +2089,17 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
 !     ------------------------------------
       IF(IDATXX.EQ.1.AND.   &
          (TCXPOS.EQ.'DAYS'.OR.TCXPOS.EQ.'MONTHS'.OR.  &
-         TCXPOS.EQ.'HOURS'.OR.TCXPOS.EQ.'YEARS'))THEN 
-         CALL PGRDTE(XXF,IXLEN) 
-      ENDIF 
-! 
+         TCXPOS.EQ.'HOURS'.OR.TCXPOS.EQ.'YEARS'))THEN
+         CALL PGRDTE(XXF,IXLEN)
+      ENDIF
+!
 !     CALCULATE UNIT GRAPH LENGTH
 !     ---------------------------
       CALL PGRXY(XXXLEN,YYYLEN,AXMIN,AXMAX,AYMIN,AYMAX, &
                        XMIN,XMAX,YMIN,YMAX,XLOG,YLOG)
 !
 !     FIX-UP FOR POSITION LIST
-!     ------------------------     
+!     ------------------------
       IF(TCXPOS.EQ.'POSITION_LIST')THEN
          CALL PENQR('$GRAPH_X_MIN',XMIN)
          CALL PENQR('$GRAPH_X_MAX',XMAX)
@@ -2217,7 +2216,7 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
          CALL PENQI('$LEGEND_COUNT',LEGIN)
          LEGUT=LEGIN+1
          CALL PSAVI('$LEGEND_COUNT',LEGUT)
-         CALL PSAVC('$LEGEND_LINE_COLOUR',COL)
+         CALL PSAVC('$LEGEND_LINE_COLOUR',COL)         
          CALL PSAVC('$LEGEND_LINE_STYLE',STYL)
          CALL PSAVI('$LEGEND_LINE_THICKNESS',ITHK)
          CALL PENQC('LEGEND_TEXT_COMPOSITION',UTEX)
@@ -2245,7 +2244,7 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
 !
 !     MAJOR LOOP - TAKE EACH POINT IN TURN
 !     ------------------------------------
- 
+
       DO 224 JK=1,IXLEN
 !
 !      TEST FOR BREAK IN DATA - I.E. OUTSIDE GRAPH
@@ -2278,11 +2277,11 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
                      JBAND=1
                      CALL PSMOOD(NUMV,XXF,YYF,XX,YY,XXX,YYY,NNUM)
                      CALL MPOLYLINE(NNUM,XX,YY)
-                  ELSE IF(CMETH.EQ.'BROKEN_STRAIGHT')THEN 
-		             DO I=1,NUMV,2
+                  ELSE IF(CMETH.EQ.'BROKEN_STRAIGHT')THEN
+                     DO I=1,NUMV,2
                         CALL MPOLYLINE(2,XXF(I),YYF(I))
-		             END DO
-		          ELSE
+                     END DO
+                  ELSE
                      CALL MPOLYLINE(NUMV,XXF,YYF)
                   ENDIF
                ENDIF
@@ -2366,14 +2365,14 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
 !
 !              SET UP MISSING DATA COLOUR, STYLE  ETC
 !              --------------------------------------
-               IF(MMODE.EQ.'DROP') then 
+               IF(MMODE.EQ.'DROP') then
                      CALL PLATTR(MTHK,MSTYLE)
                      CALL MSETTEXTCOLOUR(COLRED,COLGREEN,COLBLUE)
                      CALL MSETPOLYLINECOLOUR(COLRED,COLGREEN,COLBLUE)
                endif
                CALL MPOLYLINE(2,XXXF,YYYF)
             ENDIF
- 
+
 !
 !           MISSING DATA TO BE JOINED - SET JOIN POINT
 !           ------------------------------------------
@@ -2395,7 +2394,7 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
 !           --------------------------------------------------
             IF((MMODE.EQ.'DROP'.or.MMODE.EQ.'IGNORE')   &
                .AND.IBREAK.EQ.1.AND.LINON.EQ.'ON')THEN
-           
+
                NUMC=2
                JBOT=0
                JTOP=0
@@ -2550,11 +2549,11 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
                      IF(CMETH.EQ.'ROUNDED')THEN
                         JBAND=1
                         CALL PSMOOD(NUMV,XXF,YYF,XX,YY,XXX,YYY,NNUM)
-			            CALL MPOLYLINE(NNUM,XX,YY)
-                     ELSE IF(CMETH.EQ.'BROKEN_STRAIGHT') THEN 
-			            DO I=1,NUMV,2
-			               CALL MPOLYLINE(2,XXF(I),YYF(I))
-			            END DO
+                        CALL MPOLYLINE(NNUM,XX,YY)
+                     ELSE IF(CMETH.EQ.'BROKEN_STRAIGHT') THEN
+                        DO I=1,NUMV,2
+                           CALL MPOLYLINE(2,XXF(I),YYF(I))
+                        END DO
                      ELSE
                         CALL MPOLYLINE(NUMV,XXF,YYF)
                      ENDIF
@@ -2577,7 +2576,7 @@ SUBROUTINE PCURVE(XFIELD,IXLEN,YFIELD,IYLEN,YFL2,    &
                ENDIF
             ENDIF
          ENDIF
- 
+
 224   CONTINUE
       IF(GBLANK.EQ.'ON')THEN
          CALL PRLA1R(IPTR)

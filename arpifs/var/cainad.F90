@@ -24,17 +24,18 @@ SUBROUTINE CAINAD(YDVAZG)
 !        Y.Tremolet    27-Jul-2004 Improve model error
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
+!        A.Dethof      23-Jan-2007 Add GEMS GRG fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMDIM  , ONLY: NSMAX, NSPEC2, NFLEVL, NUMP, NPROMA, NS3D
+USE YOMDIM  , ONLY: NSMAX, NSPEC2, NFLEVL, NPROMA, NS3D
 USE YOMMP   , ONLY: NPSP, NBSETLEV, MYSETW, NPROCM
 USE YOMCT0  , ONLY: LELAM
-USE YOMLAP  , ONLY: MYMS, NASM0
+USE YOMLAP  , ONLY: NASM0
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMGFL  , ONLY: GFL
-USE YOM_YGFL, ONLY: YQ, YO3, YGHG, NGHG
+USE YOM_YGFL, ONLY: YQ, YO3, YGHG, NGHG, YGRG, NGRG
 USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
 USE YOMDIMO , ONLY: NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YRSCALP
@@ -50,7 +51,8 @@ USE YOMTS   , ONLY:TSCVX
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
-INTEGER(KIND=JPIM) :: jl, jm, im, jf, js, ii, jg, ibeg, iend, il, jj, jn, jghg
+INTEGER(KIND=JPIM) :: jl, jf, js, ii, jg, ibeg, iend, il, jj, jn
+INTEGER(KIND=JPIM) :: jghg, jgrg
 REAL(KIND=JPRB) :: zmulm(NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:), ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -69,15 +71,7 @@ IF (LELAM) THEN
 ! LAM case - no filtering of coefficients
   zmulm(:) = 1.0_JPRB
 ELSE
-   zmulm(:) = 2.0_JPRB
-!   DO jm=1,NUMP
-!    im=MYMS(jm)
-!    IF (im==0) THEN
-!      ii=2*(NSMAX+1)
-!      js=NASM0(im)
-!      zmulm(js:js+ii-1) = 1.0_JPRB
-!    ENDIF
-!  ENDDO
+  zmulm(:) = 2.0_JPRB
   IF (MYSETW == NPROCM(0)) THEN
     DO jn=0,NSMAX
       zmulm(NASM0(0)+2*jn  ) = 1.0_JPRB  ! Real part
@@ -142,6 +136,19 @@ IF (YDVAZG%linitcv) THEN
       IF (YGHG(JGHG)%LGP) THEN
         CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+        DO js=1,NSPEC2
+          DO jl=1,NFLEVL
+            ii=ii+1
+            YDVAZG%initcv(ii) = YDVAZG%initcv(ii) &
+             & + ZSP(jl,js) * zmulm(js) * YRSCALP%initcv(ii)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
+    DO JGRG=1,NGRG
+      IF (YGRG(JGRG)%LGP) THEN
+        CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
         DO js=1,NSPEC2
           DO jl=1,NFLEVL
             ii=ii+1

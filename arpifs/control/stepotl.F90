@@ -76,7 +76,8 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !   J.Vivoda    : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
-! End Modifications
+!   01-Jul-2008 :B. Chapnik LL_CPL consistent between stepotl and ad
+!  EndModifications
 !------------------------------------------------------------------------------
 #endif
 
@@ -144,13 +145,14 @@ ENDIF
 !        0.1   Define configurations for coupling LBC in LAM
 
 LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
- & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
+ & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) &
+ &.AND.&
  & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
- & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
+ & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0')&
+ & .AND.&
  & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
- & NCONF/100 == 7.OR.NCONF == 801.OR.&
- & (NECOTL < 0.AND.(NCONF == 401.OR.&
- & NCONF == 501.OR.NCONF == 601)))  
+ & NCONF/100 == 7.OR.NCONF == 801.OR. NECOTL < 0)
+
 
 !     ------------------------------------------------------------------
 

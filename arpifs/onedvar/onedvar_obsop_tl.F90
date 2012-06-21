@@ -13,12 +13,13 @@ subroutine onedvar_obsop_tl (ksat, kproma, k1d_x, k1d_y, k1d_z, &
 !     ONEDVAR_OBSOP is called from ONEDVAR_RAINTB, ONEDVAR_SIMUL
 
 !     Modifications:
-!
+
 !     29-Nov-2006  Alan Geer    Add 10m wind to control vector (should have been
 !                               done at 31R1 but was not: this module only used
 !                               by the optional linearity test.)
-!
-!     Dec-2006  Chris O'Dell    Slight changes necessary for multiple sensors
+
+!     Dec-2006    Chris O'Dell  Slight changes necessary for multiple sensors
+!     11-Nov-2007  A. Geer      RTTOV9 compatible
 
 !**** MODULES      
 
@@ -41,7 +42,7 @@ real    (kind=jprb), intent   (out), dimension (kproma,k1d_y) :: p1d_y5   , p1d_
    
 !* OTHER                      
 integer (kind=jpim) :: i_lev, i_print, i_flevg, i_proma
-integer (kind=jpim) :: ifrequencies,ichannels,ibtout
+integer (kind=jpim) :: ichannels
 
 real    (kind=jprb), dimension (kproma,nflevg+1) :: zphys_ph5
 real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_rfl5, zphys_sfl5, zphys_tet5, zphys_teq5  
@@ -182,23 +183,22 @@ p1d_x_xt  (1:kproma,7*nflevg+11) = zphys_srf  (1:kproma)
 p1d_x_xt  (1:kproma,7*nflevg+12) = zphys_crf  (1:kproma)
                                             
 !* RTTOVSCATT-interface
-call rttov_setupchan_scatt (ksat, k1d_y, kproma, ifrequencies, ichannels, ibtout) 
+ichannels = k1d_y * kproma
     
-    
-call onedvar_obsop_tl_rttov (ksat                                     , &       ! sens num
-                          &  k1d_x, k1d_y, k1d_z                      , &       ! dimensions       
-                          &  ifrequencies, ichannels, ibtout          , &       ! for rttov 
-                          &  i_flevg, kproma                          , &       ! in: levels, profiles
-                          &  p1d_x5                                   , &       ! in: control variable
-                          &  p1d_x_xt5                                , &       ! in: extra fields
-                          &  zphys_p5                                 , &       ! in: pressure
-                          &  zphys_ph5                                , &       ! in: pressure at i/f
-                          &  p1d_y5                                   , &       ! out: radiances
-                          &  p1d_x                                    , &       ! in: control variable
-                          &  p1d_x_xt                                 , &       ! in: extra fields
-                          &  zphys_p                                  , &       ! in: pressure
-                          &  zphys_ph                                 , &       ! in: pressure at i/f
-                          &  p1d_y)                                             ! out: radiances
+call onedvar_obsop_tl_rttov (ksat                 , &       ! sens num
+                          &  k1d_x, k1d_y, k1d_z  , &       ! dimensions       
+                          &  ichannels            , &       ! for rttov 
+                          &  i_flevg, kproma      , &       ! in: levels, profiles
+                          &  p1d_x5               , &       ! in: control variable
+                          &  p1d_x_xt5            , &       ! in: extra fields
+                          &  zphys_p5             , &       ! in: pressure
+                          &  zphys_ph5            , &       ! in: pressure at i/f
+                          &  p1d_y5               , &       ! out: radiances
+                          &  p1d_x                , &       ! in: control variable
+                          &  p1d_x_xt             , &       ! in: extra fields
+                          &  zphys_p              , &       ! in: pressure
+                          &  zphys_ph             , &       ! in: pressure at i/f
+                          &  p1d_y)                         ! out: radiances
 
 if (lhook) call dr_hook ('ONEDVAR_OBSOP_TL',1,zhook_handle) 
 

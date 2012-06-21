@@ -103,6 +103,7 @@ SUBROUTINE RADLSW &
 !        Y.Seity       04-11-18 : add 4 arguments for AROME externalized surface
 !        Y.Seity       05-10-10 : add 3 optional arg. for dust SW properties
 !        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation 
+!        JJMorcrette 20080424 3D input fields for CO2, CH4, N2O, CFC11, 12, 22 and CCL4 (not here)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -125,6 +126,7 @@ USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
  & RFUAA0   ,RFUAA1   ,RFUBB0   ,RFUBB1   ,RFUBB2   ,&
  & RFUBB3   ,RFUCC0   ,RFUCC1   ,RFUCC2   ,RFUCC3   ,& 
  & RLILIA   ,RLILIB  
+USE YOERDI   , ONLY : RCH4     ,RN2O     ,RCFC11   ,RCFC12   ,RCFC22   ,RCCL4
 USE YOERDU   , ONLY : NUAER    ,NTRAER   ,REPLOG   ,REPSC    ,REPSCW   ,DIFF
 USE YOETHF   , ONLY : RTICE
 USE YOEPHLI  , ONLY : LPHYLIN
@@ -235,6 +237,10 @@ REAL(KIND=JPRB) ::&
  & , ZTICE(KLON)        , ZEMIT(KLON),  ZBICFU(KLON)&
  & , ZKICFU(KLON)
 REAL(KIND=JPRB) :: ZSUDU(KLON)   , ZPARF(KLON)       , ZUVDF(KLON), ZPARCF(KLON)
+
+REAL(KIND=JPRB) :: ZCO2(KLON,KLEV), ZCH4(KLON,KLEV), ZN2O(KLON,KLEV), &
+ & ZNO2(KLON,KLEV), ZC11(KLON,KLEV), ZC12(KLON,KLEV), ZC22(KLON,KLEV), ZCL4(KLON,KLEV)
+
 INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JKP1, JL, JNU, JRTM, JSW, INDLAY
 
 REAL(KIND=JPRB) :: ZASYMX, ZDIFFD, ZGI, ZGL, ZGR, ZIWGKG, ZLWGKG,&
@@ -1320,16 +1326,24 @@ IF (.NOT.LPHYLIN) THEN
     DO JL = KIDIA,KFDIA
       DO JK = 1, KLEV
         ZOZN(JL,JK) = POZON(JL,JK)/PDP(JL,JK)
+        ZCO2(JL,JK) = PCCO2
+        ZCH4(JL,JK) = RCH4
+        ZN2O(JL,JK) = RN2O
+        ZNO2(JL,JK) = 0._JPRB
+        ZC11(JL,JK) = RCFC11
+        ZC12(JL,JK) = RCFC12
+        ZC22(JL,JK) = RCFC22
+        ZCL4(JL,JK) = RCCL4
       ENDDO
     ENDDO
 
     CALL RRTM_RRTM_140GP &
      & ( KIDIA , KFDIA , KLON  , KLEV,&
-     & PAER  , PAPH  , PAP,&
-     & PTS   , PTH   , PT,&
+     & PAER  , PAPH , PAP  ,&
+     & PTS   , PTH  , PT   ,&
      & ZEMIS , ZEMIW,&
-     & PQ    , PCCO2 , ZOZN  , ZCLDSW  , ZTAUCLD,&
-     & ZEMIT , ZFLUX , ZFLUC , ZTCLEAR &
+     & PQ    , ZCO2 , ZCH4 , ZN2O   , ZNO2, ZC11, ZC12, ZC22, ZCL4, ZOZN, ZCLDSW, ZTAUCLD,&
+     & ZEMIT , ZFLUX, ZFLUC, ZTCLEAR &
      & )  
 
   ENDIF

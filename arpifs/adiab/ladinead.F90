@@ -17,7 +17,7 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,LADVF    ,LQMHW    ,&
- & LQMHP    ,LSETTLS  ,L2TLFF   ,LELTRA  
+ & LQMHP    ,LSETTLST ,L2TLFF   ,LELTRA  
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,&
@@ -27,7 +27,6 @@ USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB1
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 
-#ifdef DOC
 !**** *LADINEAD* - semi-LAgrangian scheme:   (adjoint version)
 !                Interface subroutine for interpolations and lagrangian
 !                trends. (Programme INterface d'Ensemble).
@@ -139,20 +138,20 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 
 !     Modifications.
 !     --------------
-!        Original : 98/10/22
-!        Modified 98-12-22 by C.Temperton: Cleaning, following LADINE.
-!        Modified 99-01-07 by C.Temperton: LCORAN option added.
-!        Modified 99-01-15 by C.Temperton: Introduction of LARMES25.
-!        Modified 99-03-15 by C.Temperton: allow LELTRA for trajectory
-!         together with LSETTLS for RHS; fixes for LCUTRA
-!        Modified 99-06-23 by C.Temperton: L2TLFF option added.
-!        Modified 00-03-06 by C.Temperton: Repairs following optimization
-!                                          of 3-D semi-Lagrangian adjoint.
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   Original : 98/10/22
+!   Modified 98-12-22 by C.Temperton: Cleaning, following LADINE.
+!   Modified 99-01-07 by C.Temperton: LCORAN option added.
+!   Modified 99-01-15 by C.Temperton: Introduction of LARMES25.
+!   Modified 99-03-15 by C.Temperton: allow LELTRA for trajectory
+!    together with LSETTLS for RHS; fixes for LCUTRA
+!   Modified 99-06-23 by C.Temperton: L2TLFF option added.
+!   Modified 00-03-06 by C.Temperton: Repairs following optimization
+!                                     of 3-D semi-Lagrangian adjoint.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib : 01-08-07 Pruning options
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -264,7 +263,7 @@ INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
 
 INTEGER(KIND=JPIM) :: IGLGLO, JGL, JROF
 
-LOGICAL :: LLSETTLS
+LOGICAL :: LLSETTLST
 
 REAL(KIND=JPRB) :: ZCOPH, ZDEPI, ZDSTRET, ZPHI, ZPIS2, ZPP,&
  & ZPP5, ZQQ, ZQQ5, ZSINX,&
@@ -302,7 +301,7 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
-DO JGL=NDGSAH,NDGENH
+DO JGL=MAX(NDGSAH,LBOUND(NSLOFF,1)),MIN(NDGENH,UBOUND(NSLOFF,1))
   ISTALAT(JGL)=NSLOFF(JGL)
 ENDDO
 
@@ -323,12 +322,12 @@ ZLAT(1:KPROMA)=0.0_JPRB
 !              FIRST RERUN TRAJECTORY CALCULATIONS
 !              -----------------------------------
 
-LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
+LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
 CALL LARMES25(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
  & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
  & NULOUT,ISTALAT,KBUFP,&
  & NVLAG,NWLAG,NITMP,&
- & LRPLANE,LLSETTLS,LELTRA,&
+ & LRPLANE,LLSETTLST,LELTRA,&
  & PURL05,PVRL05,PURL5,PVRL5,&
  & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&
  & RDTSA,RDTS62,RDTS22,RTDT,&
@@ -617,12 +616,12 @@ CALL LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,&
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
+LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
 CALL LARMES2AD(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
  & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
  & NULOUT,ISTALAT,KBUFP,&
  & NVLAG,NWLAG,NITMP,&
- & LRPLANE,LLSETTLS,LELTRA,&
+ & LRPLANE,LLSETTLST,LELTRA,&
  & NFLDSLB1,PSLBUF1,&
  & PURL0,PVRL0,PURL,PVRL,&
  & PURL05,PVRL05,PURL5,PVRL5,&

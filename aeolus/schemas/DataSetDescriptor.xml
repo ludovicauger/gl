@@ -5,11 +5,12 @@
     A file designed to test the schema for the generic DataSetDescriptor
 
     Modifications:
-    J. de Kloe  26-Apr-2007 initial version
+      J. de Kloe  26-Apr-2007 initial version
+      J. de Kloe  23-Jan-2008 added xmlns attribute in root tag
+
 ==========================================================================-->
 
-<Dsd xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' 
-     xsi:noNamespaceSchemaLocation='DataSetDescriptor.xsd'>
+<Dsd xmlns="http://www.esa.int/schemas/ae/DataSetDescriptor">
   <Ds_Name>Product_Confidence_Data_ADS</Ds_Name>
   <Ds_Type>A</Ds_Type>
   <Filename></Filename>

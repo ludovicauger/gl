@@ -5,6 +5,8 @@ program TestBuffering
   !
   !     Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     18-Oct-2007  J. de Kloe   added a nullify statement
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
   !  #]
   !  #[ Timing results for reading
@@ -50,13 +52,15 @@ program TestBuffering
   character(len=50) :: filename_out1, filename_out2
   character(len=50) :: filename_out3, filename_out4
   character(len=1), dimension(:), pointer :: data
-  integer(i_)       :: error_flag, AllocStatus, filesize
-  integer(i_)       :: startpos, endpos, word, fileunit, i, ios
-  integer(i_)       :: BufferSize 
+  integer           :: error_flag, AllocStatus, filesize
+  integer           :: startpos, endpos, word, fileunit, i, ios
+  integer           :: BufferSize 
   integer(i1_)      :: int1_val
   integer(i4_)      :: int4_val
   real(r8_)         :: seconds_start, seconds_end
   !  #]
+
+  nullify(BufferedFile)
 
   !filename = "TENTI_SPECTRUM.dat"
   filename = "CALIB_GRID.dat"

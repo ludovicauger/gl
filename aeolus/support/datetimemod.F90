@@ -21,12 +21,14 @@ module DateTimeMod
   !                           and time2_string_ms
   ! 21-Mar-2007   J. de Kloe  fixed a small bug in local-time=>UTC correction
   !                           in routine get_current_date_time()
+  ! 16-Jan-2008   J. de Kloe  phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used: 
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE numerics, only: r8_, missing_indicator_real,    missing_real, &
-                      i_,  missing_indicator_integer, missing_int
+                           missing_indicator_integer, missing_int
   USE ErrorHandler, only: error_invalid_date, &
                           error_invalid_time, &
                           no_error
@@ -36,15 +38,15 @@ module DateTimeMod
 
   ! used by code from Jos
   TYPE date_type
-     integer(i_) :: year
-     integer(i_) :: month
-     integer(i_) :: day
+     integer   :: year
+     integer   :: month
+     integer   :: day
   END TYPE date_type
 
   TYPE time_type
-     integer(i_) :: hour
-     integer(i_) :: minute
-     real(r8_)   :: second
+     integer   :: hour
+     integer   :: minute
+     real(r8_) :: second
   END TYPE time_type
 
   ! a date or time is defined as missing if all the 
@@ -597,9 +599,9 @@ contains
     ! to enable sorting
     TYPE(time_type) :: time   
     real(r8_)       :: time_real
-    time_real = 60.*60.*time%hour   + &
-                    60.*time%minute + &
-                        time%second    
+    time_real = real(60*60*time%hour + &
+                     60*time%minute,    r8_) + &
+                        time%second
   end function convert_time_to_real
     !  #]
   function convert_real_to_time(time_real) result(time)
@@ -611,10 +613,10 @@ contains
     ! local variable
     real(r8_) :: rest
 
-    time%hour   = floor(time_real/(60.*60.))
-    rest        = time_real - 60.*60.*time%hour
-    time%minute = floor(rest/60.)
-    rest        = rest - 60.*time%minute
+    time%hour   = floor(time_real/(60*60))
+    rest        = time_real - 60*60*time%hour
+    time%minute = floor(rest/60)
+    rest        = rest - 60*time%minute
     time%second = rest
 
   end function convert_real_to_time
@@ -772,7 +774,7 @@ contains
        return
     end if
 
-    if ( (time%second .lt. 0.) .or. (time%second .gt. 60.) ) then
+    if ( (time%second .lt. 0.) .or. (time%second .gt. 60._r8_) ) then
        print *,"ERROR reported by: test_time()"
        print *,"invalid value for time%second: ",time%second
        error_flag = error_invalid_time
@@ -797,7 +799,7 @@ contains
     real(r8_) :: time_real, new_time_real
     integer   :: date_int, new_date_int
     integer   :: day_offset, daycount
-    real(r8_), parameter :: seconds_per_day = 24.*60.*60.
+    real(r8_), parameter :: seconds_per_day = 24._r8_*60*60
 
     ! convert time to time_real (in seconds since midnight)
     time_real = convert_time_to_real(time) 

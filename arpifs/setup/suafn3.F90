@@ -65,19 +65,21 @@ SUBROUTINE SUAFN3
 !      A. Dethof    : 12-Dec-05 Add total column GRG fields   
 !      A. Alias     : 05-12-21 Add sulfate and volcano aerosols fields
 !      M. Bellus    : 28-Sep-2006 Add prognostic convection fields (ALARO-0)
-!      JJMorcrette  : 10-05-2006 Dust climatol.surf.fields + MODIS albedo
+!      JJMorcrette  : 10-05-2006 MODIS albedo
 !        S. Serrar    : 05-06-23 CO2 surface fluxes added
 !        S. Serrar    : 05-09-26 Add CO2 and SF6 total column
 !        R. Engelen   : 02-Jun-06  CO2  replaced by generic GHG
 !      JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !      JJMorcrette 20060807 PP of vertically integerated mass divergence VIMD
-!      JJMorcrette  : 20060925 DU, BC, OM, SO2, VOL, SOA climatol.surf.fields 
+!      JJMorcrette 20060925 DU, BC, OM, SO2, VOL, SOA climatol.surf.fields 
 !      G. Balsamo  20070115 Soil type
 !        Y. Seity    : 07-03-06 Add Graupel and Hail
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOM_YGFL  ,ONLY : YLRCH4, YCH4S
 
 USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,&
  & JPOSAERO  ,JPOSGHG   ,JPOSGRG , JPOSTRAC
@@ -96,6 +98,7 @@ CHARACTER(LEN=25) :: CLTEXT
 CHARACTER(LEN=34) :: CLGHG, CLGRG, CLTRAC
 CHARACTER(LEN=12) :: CLVARN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+LOGICAL :: LL_LRCH4, LL_CH4S
 
 #include "abor1.intfb.h"
 
@@ -105,6 +108,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           ---------------------
 
 IF (LHOOK) CALL DR_HOOK('SUAFN3',0,ZHOOK_HANDLE)
+
+LL_LRCH4=YLRCH4%LACTIVE
+LL_CH4S=YCH4S%LACTIVE
 
 IF (NPRINTLEV >=1) THEN
 
@@ -123,6 +129,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Specific humidity........','TFP_Q   ',TFP_Q   )
   CALL PRINT_TFP('Relative humidity........','TFP_HU  ',TFP_HU  )
   CALL PRINT_TFP('Vertical velocity........','TFP_VV  ',TFP_VV  )
+  CALL PRINT_TFP('Etadot...................','TFP_ETAD',TFP_ETAD)
   CALL PRINT_TFP('Vorticity................','TFP_VOR ',TFP_VOR )
   CALL PRINT_TFP('Divergence...............','TFP_DIV ',TFP_DIV )
   CALL PRINT_TFP('Velocity potential.......','TFP_PSI ',TFP_PSI )
@@ -192,6 +199,12 @@ IF (NPRINTLEV >=1) THEN
       EXIT
     ENDIF
   ENDDO
+  IF(LL_LRCH4) THEN
+    CALL PRINT_TFP('CH4 loss rate....','TFP_LRCH4 ',TFP_LRCH4)
+  ENDIF
+  IF(LL_CH4S) THEN
+    CALL PRINT_TFP('CH4 atm. sink....','TFP_CH4S ',TFP_CH4S)
+  ENDIF
   DO JVAR=1,JPOSGRG
     WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'GRG var nr ',JVAR,'.....'
     WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_GRG(',JVAR,')'
@@ -316,7 +329,9 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('CO2 .bios. flux...................','GFP_CO2NBF',GFP_CO2NBF )
   CALL PRINT_GFP('CO2 .ocea. flux...................','GFP_CO2OF ',GFP_CO2OF )
   CALL PRINT_GFP('CO2 .anth. emis...................','GFP_CO2APF ',GFP_CO2APF )
-  CALL PRINT_GFP('CO2 .biomass burning..............','GFP_CO2FIRE ',GFP_CO2FIRE )
+  CALL PRINT_GFP('CO2 .fire. emis...................','GFP_CO2FIRE ',GFP_CO2FIRE )
+  CALL PRINT_GFP('CH4 .surf. flux...................','GFP_CH4AG ',GFP_CH4AG )
+  CALL PRINT_GFP('CH4 .fire. emis...................','GFP_CH4F ',GFP_CH4F )
   CALL PRINT_GFP('SF6 .anth. emis...................','GFP_SF6    ',GFP_SF6)
   CALL PRINT_GFP('Land/sea mask.....................','GFP_LSM  ',GFP_LSM  )
   CALL PRINT_GFP('OUTPUT gp orography (*g)..........','GFP_GFIS ',GFP_GFIS )
@@ -426,6 +441,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Volcanic Continuous emission SO2..','GFP_VOLC ',GFP_VOLC )
   CALL PRINT_GFP('Volcanic Explosive emission SO2...','GFP_VOLE ',GFP_VOLE )
   CALL PRINT_GFP('Secondary organic matter..........','GFP_SOA  ',GFP_SOA  )
+  DO JVAR=1,JPOSGRG
+    CLGRG='SURFACE FLUX '//CVAR_GRG(JVAR)//'..................'
+    CALL PRINT_GFP(CLGRG,'GFP_GRGFLX',GFP_GRGFLX(JVAR) )
+  ENDDO
 !-- 
   CALL PRINT_GFP('ANGLE.SUB.SOROG ..................','GFP_ANOR ',GFP_ANOR )
   CALL PRINT_GFP('SNOW ALBEDO     ..................','GFP_ASN  ',GFP_ASN  )

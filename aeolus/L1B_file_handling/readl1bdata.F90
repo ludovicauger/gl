@@ -35,13 +35,21 @@ module ReadL1Bdata
   !                            and removed xml workarounds
   !   15-Jun-2007  J. de Kloe  changed VersioNumber handling to use integers
   !                            to easier allow a check like version .ge. 1.06
-  !
+  !   31-Aug-2007  P. Poli     modified ReadL1Bfile to allow using L1B header
+  !                            information from another datastructure
+  !                            change L1B_DataType to L1B_BRC_DataType and
+  !                            L1B_HDR_DataType
+  !   18-Oct-2007  J. de Kloe  added a nullify and fixed an intent
+  !   13-Nov-2007  J. de Kloe  added check for xmlns attribute in xml file
+  !   16-Jan-2008  J. de Kloe  phase out integer kind i_
+  !   21-Feb-2008  J. de Kloe  adapted to L1B v1.09, and made the workarounds
+  !                            that are used for xml handling explicit
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L1B_DataStructure, only: L1B_DataType
-  USE DataSetDescriptor, only: Init_DSD, Print_DSD, DSD_type, Read_DSD_from_KVT
+  USE L1B_DataStructure, only: L1B_HDR_DataType, L1B_BRC_DataType
+  USE DataSetDescriptor, only: Print_DSD
   USE L1B_Geoloc_ADS, only: Init_L1B_Geoloc_ADS, Read_L1B_Geoloc_ADS
   USE L1B_PCD_ADS, only: Init_L1B_PCD_ADS, Read_L1B_PCD_ADS
   USE L1B_GWD_ADS, only: Init_L1B_GWD_ADS, Read_L1B_GWD_ADS
@@ -49,18 +57,18 @@ module ReadL1Bdata
   USE L1B_US_MDS, only: Init_L1B_US_MDS, Read_L1B_US_MDS
   USE L1B_WV_MDS, only: Init_L1B_WV_MDS, Read_L1B_WV_MDS
   USE L1B_Cal_ADS, only: Init_L1B_Cal_ADS, Read_L1B_Cal_ADS
-  USE L1B_SPH, only: Init_L1B_SPH, Print_L1B_SPH, Read_L1B_SPH_KVT, &
+  USE L1B_SPH, only: Print_L1B_SPH, Read_L1B_SPH_KVT, &
                      Get_L1B_SPH_from_xml_tree
-  USE FixedHeader, only: Init_FH, Print_FH, FH_type, &
-                         Get_FH_from_xml_tree
-  USE MainProductHeader, only: Init_MPH, Print_MPH, MPH_type, &
+  USE FixedHeader, only: Print_FH, FH_type, Get_FH_from_xml_tree,&
+                         file_type_L1B_N
+  USE MainProductHeader, only: Print_MPH, MPH_type, &
                                Get_MPH_from_xml_tree, &
                                Read_MPH_from_KVT, maxlen_Software_Ver, &
                                GetFileVersion
   USE XML_module, only: Init_XML, xml_load_file, delete_xml_tree, &
                         xml_tree_print, xml_node_type, xml_node_get_string, &
-                        xml_check_node_exists, ee_h_name
-
+                        xml_check_node_exists, ee_h_name, &
+                        xml_tree_get_namespace, uri_ns_header
   USE KVT_module, only: max_str_len, Init_KVT_module, &
                         read_kvt_string, read_spare_kvt_string
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
@@ -77,7 +85,6 @@ module ReadL1Bdata
                             read_IntAuc_from_bin_file, IntAuc, &
                             read_IntAul_from_bin_file, IntAul
 
-  USE Numerics, only: i_, i8_, i4_, i1_
   USE ErrorHandler, only: no_error, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_writing_file, error_allocate
@@ -85,6 +92,7 @@ module ReadL1Bdata
                               VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
   USE c_support, only: get_filesize
+  USE AeolusConstants, only: iodd_version_L1B_N, iodd_version_L1B_N_108
   USE Logging, only: logmsg, &
                      log_debug,log_info,log_progress,log_warn,log_error
 
@@ -140,15 +148,16 @@ contains
 
   end subroutine InitReadL1BfileModule
     !  #]
-  subroutine ReadL1Bfile(L1B, filename,error_flag, Which_DSR, &
+  subroutine ReadL1Bfile(L1B_Headers, filename, error_flag, L1B, Which_DSR, &
        ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadGWD, ReadMeas, &
        ReadCal, ReadUS, ReadWV)
     !  #[
 
-    TYPE(L1B_DataType),    intent(inout) :: L1B
+    TYPE(L1B_HDR_DataType),intent(inout) :: L1B_Headers
     character(len=*),      intent(in)    :: filename ! without extension
     integer,               intent(out)   :: error_flag
-    integer(i_), optional, intent(in)    :: Which_DSR
+    TYPE(L1B_BRC_DataType), optional, intent(inout) :: L1B
+    integer,     optional, intent(in)    :: Which_DSR
     logical,     optional, intent(in)    :: ReadAll ! headers and datasets
     logical,     optional, intent(in)    :: ReadHeaders
     logical,     optional, intent(in)    :: ReadGeoloc
@@ -217,16 +226,16 @@ contains
 
     IF (do_ReadHeaders) THEN
        ! needs to be called just once per set of HDR/DBL files
-       call ReadL1Bfile_HDR(L1B, filename_hdr, Software_Version_Major_Number,&
+       call ReadL1Bfile_HDR(L1B_Headers, filename_hdr, Software_Version_Major_Number,&
                             Software_Version_Minor_Number, error_flag)
        IF (error_flag .ne. no_error) return
 ! to add: check if the filename is consistent with the file contents
     END IF
 
     ! needs to be called for every BRC present in a set of HDR/DBL files
-    call ReadL1Bfile_DBL(L1B, filename_dbl, Software_Version_Major_Number, &
+    call ReadL1Bfile_DBL(L1B_Headers, filename_dbl, Software_Version_Major_Number, &
          Software_Version_Minor_Number, error_flag, &
-         Which_DSR, &
+         L1B, Which_DSR, &
          ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadGWD, ReadMeas, &
          ReadCal, ReadUS, ReadWV)
     IF (error_flag .ne. no_error) return
@@ -243,20 +252,22 @@ contains
 !       gives the same information. Having two ways to determine
 !       the same thing just makes things more confusing.
 
-  subroutine ReadL1Bfile_HDR(L1B, filename_hdr, Software_Version_Major_Number,&
+  subroutine ReadL1Bfile_HDR(L1B_Headers, filename_hdr, Software_Version_Major_Number,&
                              Software_Version_Minor_Number, error_flag)
     !  #[ read all XML values
 
-    TYPE(L1B_DataType), intent(inout) :: L1B
+    TYPE(L1B_HDR_DataType),intent(inout):: L1B_Headers
     character(len=*),   intent(in)    :: filename_hdr
     integer,            intent(in)    :: Software_Version_Major_Number
     integer,            intent(in)    :: Software_Version_Minor_Number
     integer,            intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: AllocStatus
     character(len=256)           :: path
     type(xml_node_type), pointer :: xml_tree
+    character(len=256)           :: xml_namespace_L1B
+    character(len=256)           :: xml_namespace_uri
+    logical                      :: workaround_pre108, workaround_108
 
     error_flag = no_error
 
@@ -273,11 +284,73 @@ contains
 !            Software_Version
 !    END IF
 
+    ! implemented workarounds:
+    ! ==>workaround_pre108
+    ! allow the use of xml DateTime fields with only second precision
+    ! This has been changed to microsecond precision for the MPH
+    ! in L1B v1.08 
+    ! ==>workaround_108
+    ! allow the <Acquisition_Station> field to have 24 characters
+    ! in stead of 20 characters
+    ! This IODD change is present in L1B v1.08 but this was a mistake
+    ! and has been reverted in L1B v1.09
+    ! Also allow the xmlns attribute to refer to IODD v3.04 in stead
+    ! of the current v3.05 (for L1B v1.09 files)
+
+    workaround_pre108 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .lt. 8)       ) THEN
+       workaround_pre108 = .true.
+    END IF
+
+    workaround_108 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .eq. 8)       ) THEN
+       workaround_108 = .true.
+    END IF
+
+    nullify(xml_tree)
     call xml_load_file(filename_hdr, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"the xml file was successfully read"
+    ! define which xml namespace should be present
+    !example: xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.01"
+    !uri_ns_header    ! defined in xml_module
+    !file_type_L2B_N  ! defined in FixedHeader
+    !iodd_version_L2B ! defined in AeolusConstants
+
+
+    xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                        "_"//trim(iodd_version_L1B_N)
+
+    if (workaround_108) then
+       xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                           "_"//trim(iodd_version_L1B_N_108)
+    end if
+
+    ! check whether this namespace is really present in the input file
+    call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
+    if (error_flag .ne. no_error) then
+       ! allow this attribute to be missing for now, to allow use
+       ! of outdated files.
+       ! TODO: remove this exception
+       error_flag = no_error
+       call logmsg(log_warn,"WARNING in ReadL1Bfile_HDR: "//&
+                   "could not find xmlns attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+    else
+       if (trim(xml_namespace_L1B) .ne. trim(xml_namespace_uri)) &
+            call logmsg(log_warn,"WARNING in ReadL1Bfile_HDR: "//&
+                        "expected an xmlns attribute with content: "//&
+                        trim(xml_namespace_L1B)//", but found an "//&
+                        "xmlns attribute with content: "//&
+                        trim(xml_namespace_uri)//". This input file may "//&
+                        "not be compatible with the current software!")
+    end if
+
+
+    call logmsg(log_debug,"ReadL1Bfile_HDR: the xml file was "//&
+                          "successfully read")
     
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,"==================="
@@ -287,78 +360,65 @@ contains
     END IF
 
     !------------------------------
-    ! allocate memory to hold the FH elements
-    !------------------------------
-    allocate(L1B%FH,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine ReadL1Bfile_HDR"
-       error_flag = error_allocate
-       return
-    END IF
-    call Init_FH(L1B%FH,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    !------------------------------
     ! copying the FH XML elements
     !------------------------------
     print *,"copying items to the FH datastructure"
-    path = "/"//ee_h_name
-    call Get_FH_from_xml_tree(xml_tree, path, L1B%FH, error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B%FH_is_available = .true.
-
-    !------------------------------
-    ! allocate memory to hold the FH elements
-    !------------------------------
-    allocate(L1B%MPH,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine ReadL1Bfile_HDR"
-       error_flag = error_allocate
+    IF (.not. associated(L1B_Headers%FH)) THEN
+       print *,"Error in ReadL1Bfile_DBL:"
+       print *,"L1B_Headers%FH seems not associated !"
+       print *,"this should have been done in Init_L1B_HDR_DataStructure"
+       error_flag = error_programming
        return
-    END IF
-    call Init_MPH(L1B%MPH,error_flag)
+    ENDIF
+    path = "/"//ee_h_name
+    call Get_FH_from_xml_tree(xml_tree, path, L1B_Headers%FH, error_flag)
     IF (error_flag .ne. no_error) return
+    L1B_Headers%FH_is_available = .true.
 
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
     print *,"copying items to the MPH datastructure"
-    call Get_MPH_from_xml_tree(xml_tree, path, L1B%MPH, error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B%MPH_is_available = .true.
-
-    !------------------------------
-    ! allocate memory to hold the SPHelements
-    !------------------------------
-    allocate(L1B%SPH,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine ReadL1Bfile_HDR"
-       error_flag = error_allocate
+    IF (.not. associated(L1B_Headers%MPH)) THEN
+       print *,"Error in ReadL1Bfile_DBL:"
+       print *,"L1B_Headers%MPH seems not associated !"
+       print *,"this should have been done in Init_L1B_HDR_DataStructure"
+       error_flag = error_programming
        return
-    END IF
-    call Init_L1B_SPH(L1B%SPH,error_flag)
+    ENDIF
+    call Get_MPH_from_xml_tree(xml_tree, path, L1B_Headers%MPH, error_flag,&
+                               workaround1=workaround_108,&
+                               workaround2=workaround_pre108)
     IF (error_flag .ne. no_error) return
+    L1B_Headers%MPH_is_available = .true.
 
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
     print *,"copying items to the SPH datastructure"
-    call Get_L1B_SPH_from_xml_tree(xml_tree, path, L1B%SPH, &
+    IF (.not. associated(L1B_Headers%SPH)) THEN
+       print *,"Error in ReadL1Bfile_DBL:"
+       print *,"L1B_Headers%SPH seems not associated !"
+       print *,"this should have been done in Init_L1B_HDR_DataStructure"
+       error_flag = error_programming
+       return
+    ENDIF
+    call Get_L1B_SPH_from_xml_tree(xml_tree, path, L1B_Headers%SPH, &
                                    Software_Version_Major_Number,&
                                    Software_Version_Minor_Number, error_flag)
     IF (error_flag .ne. no_error) return
-    L1B%SPH_is_available = .true.
+    L1B_Headers%SPH_is_available = .true.
 
     !------------------------------
     ! done
     !------------------------------
 !    IF (LocalVerbosity .ge. VerbosityReport) THEN
 !       print *,"L1B%FH%..."
-!       call Print_FH(L1B%FH)
+!       call Print_FH(L1B_Headers%FH)
 !       print *,"L1B%MPH%..."
-!       call Print_MPH(L1B%MPH)
+!       call Print_MPH(L1B_Headers%MPH)
 !       print *,"L1B%SPH%..."
-!       call Print_L1B_SPH(L1B%SPH,error_flag)
+!       call Print_L1B_SPH(L1B_Headers%SPH,error_flag)
 !    END IF
 
     IF (LocalVerbosity .ge. VerbosityReport) &
@@ -374,19 +434,24 @@ contains
   end subroutine ReadL1Bfile_HDR
 
     !  #]
-  subroutine ReadL1Bfile_DBL(L1B, filename_dbl, &
+  subroutine ReadL1Bfile_DBL(L1B_Headers, filename_dbl, &
        Software_Version_Major_Number, &
        Software_Version_Minor_Number, error_flag,&
-       Which_DSR, &
+       L1B, Which_DSR, &
        ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadGWD, ReadMeas, &
        ReadCal, ReadUS, ReadWV)
     !  #[ read all SVT and binary values
 
-    TYPE(L1B_DataType),    intent(inout) :: L1B
+    TYPE(L1B_HDR_DataType),intent(inout) :: L1B_Headers
     character(len=*),      intent(in)    :: filename_dbl
     integer,               intent(in)    :: Software_Version_Major_Number
     integer,               intent(in)    :: Software_Version_Minor_Number
     integer,               intent(out)   :: error_flag
+    TYPE(L1B_BRC_DataType), optional, intent(inout) :: L1B
+    ! this routine may also be used to read an additional dataset,
+    ! while others are already in memory. For example you may want
+    ! to read the US dataset, when WV is already available.
+    ! Therefore L1B should have intent(inout).
     integer,     optional, intent(in)    :: Which_DSR
     logical,     optional, intent(in)    :: ReadAll ! headers and datasets
     logical,     optional, intent(in)    :: ReadHeaders
@@ -399,10 +464,8 @@ contains
     logical,     optional, intent(in)    :: ReadWV
 
     ! local variables
-    integer(i_)        :: fileunit, AllocStatus, N_Meas_Max, NF_Order_Max, N_range_gates
-    integer(i_)        :: DataSetRecord_to_read
-    ! the g95 developer claims the argument to inquire must be the default
-    ! integer type, so don't enforce the nr of bytes
+    integer            :: fileunit, N_Meas_Max, NF_Order_Max, N_range_gates
+    integer            :: DataSetRecord_to_read
     integer            :: filepos
     logical            :: size_check_ok
 
@@ -428,46 +491,50 @@ contains
     ! DT: upgraded to L1BP v1.04, post-FAT, 14 november 2006
     
 
-    ! Contributions to datset sizes independent of L1B%SPH%N_Meas_Max
+    ! Contributions to dataset sizes independent of L1B%SPH%N_Meas_Max
     !
-    integer(i_), parameter :: expected_size_Geoloc_0       =  2244
-    integer(i_), parameter :: expected_size_PCD_0          =  3799
-    integer(i_), parameter :: expected_size_GWD_0          =   130
-    integer(i_), parameter :: expected_size_Measurement_0  =   220
-    integer(i_), parameter :: expected_size_Cal_0          =  6390
-    integer(i_), parameter :: expected_size_UsefulSignal_0 =   662
-    integer(i_), parameter :: expected_size_WindVel_0      =   447
+    integer, parameter :: expected_size_Geoloc_0       =  2244
+    integer, parameter :: expected_size_PCD_0          =  3799
+    ! for file versions 1.07 or below:
+    integer, parameter :: expected_size_GWD_0_old      =   130
+    ! for file versions 1.08 or higher:
+    integer, parameter :: expected_size_GWD_0          =   138
+    integer, parameter :: expected_size_Measurement_0  =   220
+    integer, parameter :: expected_size_Cal_0          =  6390
+    integer, parameter :: expected_size_UsefulSignal_0 =   662
+    integer, parameter :: expected_size_WindVel_0      =   447
     !
     ! Contributions to dataset sizes linearly proportional to L1B%SPH%N_Meas_Max
     !
-    integer(i_), parameter :: expected_size_Geoloc_1       =   924
-    integer(i_), parameter :: expected_size_PCD_1          =  2022
-    integer(i_), parameter :: expected_size_GWD_1          =    20
-    integer(i_), parameter :: expected_size_Measurement_1  =  1061
-    integer(i_), parameter :: expected_size_Cal_1          =     0
-    integer(i_), parameter :: expected_size_UsefulSignal_1 =   650
-    integer(i_), parameter :: expected_size_WindVel_1      =   434
+    integer, parameter :: expected_size_Geoloc_1       =   924
+    integer, parameter :: expected_size_PCD_1          =  2022
+    integer, parameter :: expected_size_GWD_1          =    20
+    integer, parameter :: expected_size_Measurement_1  =  1061
+    integer, parameter :: expected_size_Cal_1          =     0
+    integer, parameter :: expected_size_UsefulSignal_1 =   650
+    integer, parameter :: expected_size_WindVel_1      =   434
     !
     ! Contributions to dataset sizes linearly proportional to L1B%SPH%NF_Order
     !
-    integer(i_), parameter :: expected_size_Geoloc_2       =     0
-    integer(i_), parameter :: expected_size_PCD_2          =     0
-    integer(i_), parameter :: expected_size_GWD_2          =     0
-    integer(i_), parameter :: expected_size_Measurement_2  =     0
-    integer(i_), parameter :: expected_size_Cal_2          =    32
-    integer(i_), parameter :: expected_size_UsefulSignal_2 =     0
-    integer(i_), parameter :: expected_size_WindVel_2      =     0
+    integer, parameter :: expected_size_Geoloc_2       =     0
+    integer, parameter :: expected_size_PCD_2          =     0
+    integer, parameter :: expected_size_GWD_2          =     0
+    integer, parameter :: expected_size_Measurement_2  =     0
+    integer, parameter :: expected_size_Cal_2          =    32
+    integer, parameter :: expected_size_UsefulSignal_2 =     0
+    integer, parameter :: expected_size_WindVel_2      =     0
 
-!    integer(i_), parameter :: exp_size_Cal_DSR                   =  9354 ! CHECK DS / MODS MADE
+!    integer, parameter :: exp_size_Cal_DSR                   =  9354 ! CHECK DS / MODS MADE
 !                             1234567890123456789012345678901
 
-    integer(i_) :: expected_size_Geoloc_DSR
-    integer(i_) :: expected_size_PCD_DSR
-    integer(i_) :: expected_size_GWD_DSR
-    integer(i_) :: expected_size_Measurement_DSR
-    integer(i_) :: expected_size_Cal_DSR != exp_size_Cal_DSR
-    integer(i_) :: expected_size_UsefulSignal_DSR
-    integer(i_) :: expected_size_WindVel_DSR
+    integer :: expected_size_Geoloc_DSR
+    integer :: expected_size_PCD_DSR
+    integer :: expected_size_GWD_DSR
+    integer :: expected_size_Measurement_DSR
+    integer :: expected_size_Cal_DSR != exp_size_Cal_DSR
+    integer :: expected_size_UsefulSignal_DSR
+    integer :: expected_size_WindVel_DSR
+    logical :: workaround_pre106, workaround_pre108, workaround_108
 
     ! init
     error_flag = no_error
@@ -535,6 +602,40 @@ contains
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"reading data from L1B datafile: ",trim(filename_dbl)
 
+    ! implemented workarounds:
+    ! ==>workaround_pre106
+    ! allow the test (actual_product_size .ne. total_product_size) to fail
+    ! This is needed to be able to use L1B v1.04/1.05 files
+    !
+    ! ==>workaround_pre108
+    ! use IntAl for the Mie_ch_tot_zero_wind_corr and
+    ! Rayl_ch_tot_zero_wind_corr fields in the l1b_gwd datastructure 
+    ! in stead of FAdoxy (which is used from 108 upwards)
+    !
+    ! ==>workaround_108
+    ! allow the <Acquisition_Station> field to have 24 characters
+    ! in stead of 20 characters
+    ! This IODD change is present in L1B v1.08 but this was a mistake
+    ! and has been reverted in L1B v1.09
+
+    workaround_pre106 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .lt. 6)       ) THEN
+       workaround_pre106 = .true.
+    END IF
+    
+    workaround_pre108 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .lt. 8)       ) THEN
+       workaround_pre108 = .true.
+    END IF
+
+    workaround_108 = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .eq. 8)       ) THEN
+       workaround_108 = .true.
+    END IF
+    
     !------------------------------
     ! open the binaryfile
     !------------------------------
@@ -559,36 +660,35 @@ contains
        !  #[
 
        !------------------------------
-       ! allocate memory for the MPH and read it
+       ! read and/or compare MPH elements
        !------------------------------
-       IF (.not. L1B%MPH_is_available) THEN
+
+       IF (.not. L1B_Headers%MPH_is_available) THEN
 
           ! the MPH is allocated and filled when reading the XML file
           ! so this part of the code is usually skipped.
           
-          IF (.not. associated(L1B%MPH)) THEN
-             allocate(L1B%MPH,STAT=AllocStatus)
-             IF (AllocStatus .ne. 0) THEN
-                print *,"Allocation failure in subroutine ReadL1Bfile_DBL:"
-                error_flag = error_allocate
-                return
-             END IF
+          IF (.not. associated(L1B_Headers%MPH)) THEN
+             print *,"Error in ReadL1Bfile_DBL:"
+             print *,"L1B_Headers%MPH seems not associated !"
+             print *,"this should have been done in Init_L1B_HDR_DataStructure"
+             error_flag = error_programming
+             return
           END IF
 
-          call Init_MPH(L1B%MPH,error_flag)
-          IF (error_flag .ne. no_error) return
-
-          call Read_MPH_from_KVT(L1B%MPH, fileunit, error_flag, &
-                                 workaround_in=.true.)
+          call Read_MPH_from_KVT(L1B_Headers%MPH, fileunit, error_flag, &
+                                 workaround1=workaround_pre106,&
+                                 workaround2=workaround_108)
           IF (error_flag .ne. no_error) return
        
-          L1B%MPH_is_available = .true.
+          L1B_Headers%MPH_is_available = .true.
        ELSE
           ! Poli: modifed call. Now replace the values in memory by what is read.
           ! read the KVT values anyway, and compare them to what was
           ! read from the XML file
-          call Read_MPH_from_KVT(L1B%MPH, fileunit, error_flag,&
-                                 workaround_in=.true.,&
+          call Read_MPH_from_KVT(L1B_Headers%MPH, fileunit, error_flag,&
+                                 workaround1=workaround_pre106,&
+                                 workaround2=workaround_108,&
                                  Compare=.true.)
 !                                 CompareOnly=.true.)
           IF (error_flag .ne. no_error) return
@@ -596,49 +696,51 @@ contains
 
        ! an extra check
        ! this check is only possible if the FH is already loaded 
-       IF (L1B%FH_is_available) THEN
-          IF (associated(L1B%FH)) THEN
-             IF (trim(L1B%MPH%PRODUCT) .ne. trim(L1B%FH%File_Name)) THEN
+       IF (L1B_Headers%FH_is_available) THEN
+          IF (associated(L1B_Headers%FH)) THEN
+             IF (trim(L1B_Headers%MPH%PRODUCT) .ne. trim(L1B_Headers%FH%File_Name)) THEN
                 print *,"ERROR in ReadL1Bfile_DBL:"
                 print *,"FH File name seems not to match with MPH productname!"
-                print *,"L1B%FH%File_Name = ",trim(L1B%FH%File_Name)
-                print *,"L1B%MPH%PRODUCT  = ",trim(L1B%MPH%PRODUCT)
+                print *,"L1B%FH%File_Name = ",trim(L1B_Headers%FH%File_Name)
+                print *,"L1B%MPH%PRODUCT  = ",trim(L1B_Headers%MPH%PRODUCT)
                 error_flag = error_reading_file
                 return
              END IF
           END IF
        END IF
+   
+       !------------------------------
+       ! read and/or compare SPH elements
+       !------------------------------
+       IF (.not.L1B_Headers%SPH_is_available) THEN
 
-       !------------------------------
-       ! allocate memory for the SPH and read it
-       !------------------------------
-       IF (.not. associated(L1B%SPH)) THEN
-          allocate(L1B%SPH,STAT=AllocStatus)
-          IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine ReadL1Bfile_DBL:"
-             error_flag = error_allocate
+          ! the MPH is allocated and filled when reading the XML file
+          ! so this part of the code is usually skipped.
+
+          IF (.not. associated(L1B_Headers%SPH)) THEN
+             print *,"Error in ReadL1Bfile_DBL:"
+             print *,"L1B_Headers%SPH seems not associated !"
+             print *,"this should have been done in Init_L1B_HDR_DataStructure"
+             error_flag = error_programming
              return
           END IF
-          
-          call Init_L1B_SPH(L1B%SPH,error_flag)
-          IF (error_flag .ne. no_error) return
        
           call logmsg(log_debug,"ReadL1Bfile_DBL: calling Read_L1B_SPH_KVT")
-          call Read_L1B_SPH_KVT(L1B%SPH,fileunit,&
+          call Read_L1B_SPH_KVT(L1B_Headers%SPH,fileunit,&
                                 Software_Version_Major_Number,&
                                 Software_Version_Minor_Number,&
                                 error_flag)
           IF (error_flag .ne. no_error) return
+
+          L1B_Headers%SPH_is_available = .true.
        ELSE
           call logmsg(log_debug,"ReadL1Bfile_DBL: calling Read_L1B_SPH_KVT")
-          call Read_L1B_SPH_KVT(L1B%SPH,fileunit,&
+          call Read_L1B_SPH_KVT(L1B_Headers%SPH,fileunit,&
                                 Software_Version_Major_Number,&
                                 Software_Version_Minor_Number,&
                                 error_flag,Compare=.true.)
           IF (error_flag .ne. no_error) return
        END IF
-       
-       L1B%SPH_is_available = .true.
        
        !  #[ check if the DS's have the expected size
 
@@ -657,31 +759,38 @@ contains
        ! the size checks depend on this...
        
        expected_size_Geoloc_DSR       = expected_size_Geoloc_0       + &
-           L1B%SPH%N_Meas_Max * expected_size_Geoloc_1 + &
-           L1B%SPH%NF_Order_Max * expected_size_Geoloc_2
+           L1B_Headers%SPH%N_Meas_Max * expected_size_Geoloc_1 + &
+           L1B_Headers%SPH%NF_Order_Max * expected_size_Geoloc_2
        expected_size_PCD_DSR          = expected_size_PCD_0          + &
-           L1B%SPH%N_Meas_Max * expected_size_PCD_1 + &
-           L1B%SPH%NF_Order_Max * expected_size_PCD_2
-       expected_size_GWD_DSR          = expected_size_GWD_0          + &
-           L1B%SPH%N_Meas_Max * expected_size_GWD_1 + &
-           L1B%SPH%NF_Order_Max * expected_size_GWD_2
+           L1B_Headers%SPH%N_Meas_Max * expected_size_PCD_1 + &
+           L1B_Headers%SPH%NF_Order_Max * expected_size_PCD_2
+
+       if (workaround_pre108) then
+          expected_size_GWD_DSR          = expected_size_GWD_0_old   + &
+               L1B_Headers%SPH%N_Meas_Max * expected_size_GWD_1 + &
+               L1B_Headers%SPH%NF_Order_Max * expected_size_GWD_2
+       else
+          expected_size_GWD_DSR          = expected_size_GWD_0          + &
+               L1B_Headers%SPH%N_Meas_Max * expected_size_GWD_1 + &
+               L1B_Headers%SPH%NF_Order_Max * expected_size_GWD_2
+       end if
        expected_size_Measurement_DSR  = expected_size_Measurement_0  + &
-           L1B%SPH%N_Meas_Max * expected_size_Measurement_1 + &
-           L1B%SPH%NF_Order_Max * expected_size_Measurement_2
+           L1B_Headers%SPH%N_Meas_Max * expected_size_Measurement_1 + &
+           L1B_Headers%SPH%NF_Order_Max * expected_size_Measurement_2
        expected_size_Cal_DSR          = expected_size_Cal_0          + &
-           L1B%SPH%N_Meas_Max * expected_size_Cal_1 + &
-           L1B%SPH%NF_Order_Max * expected_size_Cal_2
+           L1B_Headers%SPH%N_Meas_Max * expected_size_Cal_1 + &
+           L1B_Headers%SPH%NF_Order_Max * expected_size_Cal_2
        expected_size_UsefulSignal_DSR = expected_size_UsefulSignal_0 + &
-           L1B%SPH%N_Meas_Max * expected_size_UsefulSignal_1 +&
-           L1B%SPH%NF_Order_Max * expected_size_UsefulSignal_2
+           L1B_Headers%SPH%N_Meas_Max * expected_size_UsefulSignal_1 +&
+           L1B_Headers%SPH%NF_Order_Max * expected_size_UsefulSignal_2
        expected_size_WindVel_DSR      = expected_size_WindVel_0      + &
-           L1B%SPH%N_Meas_Max * expected_size_WindVel_1 + &
-           L1B%SPH%NF_Order_Max * expected_size_WindVel_2
+           L1B_Headers%SPH%N_Meas_Max * expected_size_WindVel_1 + &
+           L1B_Headers%SPH%NF_Order_Max * expected_size_WindVel_2
        
-       IF (L1B%SPH%Geolocation_DSD%size_of_one_dsr .ne. &
+       IF (L1B_Headers%SPH%Geolocation_DSD%size_of_one_dsr .ne. &
             expected_size_Geoloc_DSR ) THEN
           print *,"WARNING: the size of the Geolocation_ADS records: ",&
-              L1B%SPH%Geolocation_DSD%size_of_one_dsr
+              L1B_Headers%SPH%Geolocation_DSD%size_of_one_dsr
           print *,"differs from the expected size of: ",&
                expected_size_Geoloc_DSR
           size_check_ok = .false.
@@ -689,30 +798,30 @@ contains
           print *,"the size of the Geolocation_ADS records seems OK "
        END IF
        
-       IF (L1B%SPH%Product_Conf_Data_DSD%size_of_one_dsr .ne. &
+       IF (L1B_Headers%SPH%Product_Conf_Data_DSD%size_of_one_dsr .ne. &
             expected_size_PCD_DSR ) THEN
           print *,"WARNING: the size of the PCD_ADS records: ",&
-              L1B%SPH%Product_Conf_Data_DSD%size_of_one_dsr 
+              L1B_Headers%SPH%Product_Conf_Data_DSD%size_of_one_dsr 
           print *,"differs from the expected size of: ",expected_size_PCD_DSR
           size_check_ok = .false.
        ELSE
           print *,"the size of the PCD_ADS records seems OK"
        END IF
        
-       IF (L1B%SPH%Ground_Wind_Detection_DSD%size_of_one_dsr .ne. &
+       IF (L1B_Headers%SPH%Ground_Wind_Detection_DSD%size_of_one_dsr .ne. &
             expected_size_GWD_DSR ) THEN
           print *,"WARNING: the size of the Ground_Wind_Detection_DSD records: ",&
-              L1B%SPH%Ground_Wind_Detection_DSD%size_of_one_dsr 
+              L1B_Headers%SPH%Ground_Wind_Detection_DSD%size_of_one_dsr 
           print *,"differs from the expected size of: ",expected_size_GWD_DSR
           size_check_ok = .false.
        ELSE
           print *,"the size of the Ground_Wind_Detection_DSD records seems OK"
        END IF
        
-       IF (L1B%SPH%Measurement_DSD%size_of_one_dsr .ne. &
+       IF (L1B_Headers%SPH%Measurement_DSD%size_of_one_dsr .ne. &
             expected_size_Measurement_DSR ) THEN
           print *,"WARNING: the size of the Measurement_DSD records: ",&
-              L1B%SPH%Measurement_DSD%size_of_one_dsr 
+              L1B_Headers%SPH%Measurement_DSD%size_of_one_dsr 
           print *,"differs from the expected size of: ",&
                expected_size_Measurement_DSR
           size_check_ok = .false.
@@ -720,10 +829,10 @@ contains
           print *,"the size of the Measurement_DSD records seems OK"
        END IF
        
-       IF (L1B%SPH%Cal_DSD%size_of_one_dsr .ne. &
+       IF (L1B_Headers%SPH%Cal_DSD%size_of_one_dsr .ne. &
             expected_size_Cal_DSR ) THEN
           print *,"WARNING: the size of the Calibration_DSD records: ",&
-              L1B%SPH%Cal_DSD%size_of_one_dsr 
+              L1B_Headers%SPH%Cal_DSD%size_of_one_dsr 
           print *,"differs from the expected size of: ",&
                expected_size_Cal_DSR
           size_check_ok = .false.
@@ -731,10 +840,10 @@ contains
           print *,"the size of the Calibration_Char_DSD records seems OK"
        END IF
        
-       IF (L1B%SPH%Useful_Signal_DSD%size_of_one_dsr .ne. &
+       IF (L1B_Headers%SPH%Useful_Signal_DSD%size_of_one_dsr .ne. &
             expected_size_UsefulSignal_DSR ) THEN
           print *,"WARNING: the size of the Useful_Signal_DSD records: ",&
-              L1B%SPH%Useful_Signal_DSD%size_of_one_dsr 
+              L1B_Headers%SPH%Useful_Signal_DSD%size_of_one_dsr 
           print *,"differs from the expected size of: ",&
                expected_size_UsefulSignal_DSR
           size_check_ok = .false.
@@ -742,10 +851,10 @@ contains
           print *,"the size of the Useful_Signal_DSD records seems OK"
        END IF
        
-       IF (L1B%SPH%Wind_Velocity_DSD%size_of_one_dsr .ne. &
+       IF (L1B_Headers%SPH%Wind_Velocity_DSD%size_of_one_dsr .ne. &
             expected_size_WindVel_DSR ) THEN
           print *,"WARNING: the size of the Wind_Velocity_DSD records: ",&
-              L1B%SPH%Wind_Velocity_DSD%size_of_one_dsr 
+              L1B_Headers%SPH%Wind_Velocity_DSD%size_of_one_dsr 
           print *,"differs from the expected size of: ",&
                expected_size_WindVel_DSR
           size_check_ok = .false.
@@ -769,39 +878,39 @@ contains
           print *,"filepos = ",filepos
           
           print *,"L1B%SPH%Geolocation_DSD%start_of_ds           = ",&
-               L1B%SPH%Geolocation_DSD%start_of_ds
+               L1B_Headers%SPH%Geolocation_DSD%start_of_ds
           print *,"L1B%SPH%Geolocation_DSD%end_of_ds             = ",&
-               L1B%SPH%Geolocation_DSD%end_of_ds
+               L1B_Headers%SPH%Geolocation_DSD%end_of_ds
           
           print *,"L1B%SPH%Product_Conf_Data_DSD%start_of_ds     = ",&
-               L1B%SPH%Product_Conf_Data_DSD%start_of_ds
+               L1B_Headers%SPH%Product_Conf_Data_DSD%start_of_ds
           print *,"L1B%SPH%Product_Conf_Data_DSD%end_of_ds       = ",&
-               L1B%SPH%Product_Conf_Data_DSD%end_of_ds
+               L1B_Headers%SPH%Product_Conf_Data_DSD%end_of_ds
           
           print *,"L1B%SPH%Ground_Wind_Detection_DSD%start_of_ds = ",&
-               L1B%SPH%Ground_Wind_Detection_DSD%start_of_ds
+               L1B_Headers%SPH%Ground_Wind_Detection_DSD%start_of_ds
           print *,"L1B%SPH%Ground_Wind_Detection_DSD%end_of_ds   = ",&
-               L1B%SPH%Ground_Wind_Detection_DSD%end_of_ds
+               L1B_Headers%SPH%Ground_Wind_Detection_DSD%end_of_ds
           
           print *,"L1B%SPH%Measurement_DSD%start_of_ds           = ",&
-               L1B%SPH%Measurement_DSD%start_of_ds
+               L1B_Headers%SPH%Measurement_DSD%start_of_ds
           print *,"L1B%SPH%Measurement_DSD%end_of_ds             = ",&
-               L1B%SPH%Measurement_DSD%end_of_ds
+               L1B_Headers%SPH%Measurement_DSD%end_of_ds
           
           print *,"L1B%SPH%Cal_Char_DSD%start_of_ds              = ",&
-               L1B%SPH%Cal_DSD%start_of_ds
+               L1B_Headers%SPH%Cal_DSD%start_of_ds
           print *,"L1B%SPH%Cal_Char_DSD%end_of_ds                = ",&
-               L1B%SPH%Cal_DSD%end_of_ds
+               L1B_Headers%SPH%Cal_DSD%end_of_ds
           
           print *,"L1B%SPH%Useful_Signal_DSD%start_of_ds         = ",&
-               L1B%SPH%Useful_Signal_DSD%start_of_ds
+               L1B_Headers%SPH%Useful_Signal_DSD%start_of_ds
           print *,"L1B%SPH%Useful_Signal_DSD%end_of_ds           = ",&
-               L1B%SPH%Useful_Signal_DSD%end_of_ds
+               L1B_Headers%SPH%Useful_Signal_DSD%end_of_ds
           
           print *,"L1B%SPH%Wind_Velocity_DSD%start_of_ds         = ",&
-               L1B%SPH%Wind_Velocity_DSD%start_of_ds
+               L1B_Headers%SPH%Wind_Velocity_DSD%start_of_ds
           print *,"L1B%SPH%Wind_Velocity_DSD%end_of_ds           = ",&
-               L1B%SPH%Wind_Velocity_DSD%end_of_ds
+               L1B_Headers%SPH%Wind_Velocity_DSD%end_of_ds
           
           print *,"-------------------------------------------------"
           print *,"Please check whether the datafile definition"
@@ -813,9 +922,9 @@ contains
 
        !  #]
 
-       IF ( L1B%FH_is_available  .and. L1B%MPH_is_available .and. &
-            L1B%SPH_is_available .and. L1B%SPH%DSDs_are_available  ) THEN
-          L1B%headers_are_available = .true.
+       IF ( L1B_Headers%FH_is_available  .and. L1B_Headers%MPH_is_available .and. &
+            L1B_Headers%SPH_is_available .and. L1B_Headers%SPH%DSDs_are_available  ) THEN
+          L1B_Headers%headers_are_available = .true.
           print *,"all L1B headers have been read succesfully"
        ELSE
           print *,"ERROR in ReadL1Bfile_DBL()"
@@ -832,9 +941,22 @@ contains
     !------------------------------
 
     !print *,"test: do_ReadGeoloc = ",do_ReadGeoloc
+
+    ! check that L1B data part is present
+    IF (.not.(present(L1B)) .and. &
+      & (do_ReadGeoloc  .or.  do_ReadPCD     .or. &
+      &  do_ReadGWD     .or.  do_ReadMeas    .or. &
+      &  do_ReadCal     .or.  do_ReadUS      .or. &
+      &  do_ReadWV)) THEN
+        print *,"ERROR in ReadL1Bfile_DBL()"
+        print *,"L1B data argument is missing"
+        error_flag = error_programming
+        return
+    ENDIF
+
     IF (do_ReadGeoloc) THEN
        !  #[
-       IF (.not. L1B%headers_are_available) THEN
+       IF (.not. L1B_Headers%headers_are_available) THEN
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_Geoloc_ADS:"
           print *,"reading a binary dataset is only possible after reading"
           print *,"the L1B headers, but these seem not yet available ..."
@@ -843,7 +965,7 @@ contains
        END IF
 
        ! see L1A Geolocation ADSR in section 5.3.1
-       N_Meas_Max = L1B%SPH%N_Meas_Max
+       N_Meas_Max = L1B_Headers%SPH%N_Meas_Max
        N_range_gates = 24
 
        IF (associated(L1B%Geoloc_ADS)) THEN
@@ -870,8 +992,8 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     L1B%SPH%Geolocation_DSD%nr_of_dataset_records) ) THEN
-          call Read_L1B_Geoloc_ADS(L1B%SPH%Geolocation_DSD,fileunit,&
+                     L1B_Headers%SPH%Geolocation_DSD%nr_of_dataset_records) ) THEN
+          call Read_L1B_Geoloc_ADS(L1B_Headers%SPH%Geolocation_DSD,fileunit,&
                DataSetRecord_to_read,N_Meas_Max,&
                N_range_gates+1, L1B%Geoloc_ADS,error_flag)
           IF (error_flag .ne. no_error) return
@@ -880,7 +1002,7 @@ contains
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"L1B%SPH%Geolocation_DSD%nr_of_dataset_records = ",&
-               L1B%SPH%Geolocation_DSD%nr_of_dataset_records
+               L1B_Headers%SPH%Geolocation_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -891,7 +1013,7 @@ contains
     !print *,"test: do_ReadPCD = ",do_ReadPCD
     IF (do_ReadPCD) THEN
        !  #[
-       IF (.not. L1B%headers_are_available) THEN
+       IF (.not. L1B_Headers%headers_are_available) THEN
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_PCD_ADS:"
           print *,"reading a binary dataset is only possible after reading"
           print *,"the L1B headers, but these seem not yet available ..."
@@ -899,7 +1021,7 @@ contains
           return
        END IF
 
-       N_Meas_Max = L1B%SPH%N_Meas_Max
+       N_Meas_Max = L1B_Headers%SPH%N_Meas_Max
        N_range_gates = 24
 
        IF (associated(L1B%PCD_ADS)) THEN
@@ -922,8 +1044,8 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     L1B%SPH%Product_Conf_Data_DSD%nr_of_dataset_records) ) THEN
-          call Read_L1B_PCD_ADS(L1B%SPH%Product_Conf_Data_DSD,fileunit,&
+                     L1B_Headers%SPH%Product_Conf_Data_DSD%nr_of_dataset_records) ) THEN
+          call Read_L1B_PCD_ADS(L1B_Headers%SPH%Product_Conf_Data_DSD,fileunit,&
                                 DataSetRecord_to_read,&
                             N_Meas_Max,N_range_gates,L1B%PCD_ADS,error_flag)
           IF (error_flag .ne. no_error) return
@@ -932,7 +1054,7 @@ contains
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"L1B%SPH%Product_Conf_Data_DSD%nr_of_dataset_records = ",&
-               L1B%SPH%Product_Conf_Data_DSD%nr_of_dataset_records
+               L1B_Headers%SPH%Product_Conf_Data_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -943,7 +1065,7 @@ contains
     !print *,"test: do_ReadGWD = ",do_ReadGWD
     IF (do_ReadGWD) THEN
        !  #[
-       IF (.not. L1B%headers_are_available) THEN
+       IF (.not. L1B_Headers%headers_are_available) THEN
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_GWD_ADS:"
           print *,"reading a binary dataset is only possible after reading"
           print *,"the L1B headers, but these seem not yet available ..."
@@ -951,7 +1073,7 @@ contains
           return
        END IF
        
-       N_Meas_Max = L1B%SPH%N_Meas_Max
+       N_Meas_Max = L1B_Headers%SPH%N_Meas_Max
 
        IF (associated(L1B%GWD_ADS)) THEN
           ! REMARK: this structure is allocated at this point, but its sub-
@@ -972,17 +1094,20 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                L1B%SPH%Ground_Wind_Detection_DSD%nr_of_dataset_records) ) THEN
-          call Read_L1B_GWD_ADS(L1B%SPH%Ground_Wind_Detection_DSD,fileunit,&
+                L1B_Headers%SPH%Ground_Wind_Detection_DSD%&
+                            nr_of_dataset_records) ) THEN
+          call Read_L1B_GWD_ADS(L1B_Headers%SPH%Ground_Wind_Detection_DSD,&
+                                fileunit,&
                                 DataSetRecord_to_read,&
-                                N_Meas_Max,L1B%GWD_ADS,error_flag)
+                                N_Meas_Max,L1B%GWD_ADS,error_flag,&
+                                workaround_pre108)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_GWD_ADS:"
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"L1B%SPH%Ground_Wind_Detection_DSD%nr_of_dataset_records = ",&
-               L1B%SPH%Ground_Wind_Detection_DSD%nr_of_dataset_records
+               L1B_Headers%SPH%Ground_Wind_Detection_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -993,7 +1118,7 @@ contains
     !print *,"test: do_ReadMeas = ",do_ReadMeas
     IF (do_ReadMeas) THEN
        !  #[
-       IF (.not. L1B%headers_are_available) THEN
+       IF (.not. L1B_Headers%headers_are_available) THEN
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_Meas_ADS:"
           print *,"reading a binary dataset is only possible after reading"
           print *,"the L1B headers, but these seem not yet available ..."
@@ -1001,7 +1126,7 @@ contains
           return
        END IF
 
-       N_Meas_Max = L1B%SPH%N_Meas_Max
+       N_Meas_Max = L1B_Headers%SPH%N_Meas_Max
        N_range_gates = 24
 
        IF (associated(L1B%Meas_ADS)) THEN
@@ -1024,8 +1149,8 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     L1B%SPH%Measurement_DSD%nr_of_dataset_records) ) THEN
-          call Read_L1B_Meas_ADS(L1B%SPH%Measurement_DSD,fileunit,&
+                     L1B_Headers%SPH%Measurement_DSD%nr_of_dataset_records) ) THEN
+          call Read_L1B_Meas_ADS(L1B_Headers%SPH%Measurement_DSD,fileunit,&
                DataSetRecord_to_read,N_Meas_Max,&
                N_range_gates,L1B%Meas_ADS,error_flag)
           IF (error_flag .ne. no_error) return
@@ -1034,7 +1159,7 @@ contains
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"L1B%SPH%Measurement_DSD%nr_of_dataset_records = ",&
-               L1B%SPH%Measurement_DSD%nr_of_dataset_records
+               L1B_Headers%SPH%Measurement_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -1045,7 +1170,7 @@ contains
     !print *,"test: do_ReadCal = ",do_ReadCal
     IF (do_ReadCal) THEN
        !  #[
-       IF (.not. L1B%headers_are_available) THEN
+       IF (.not. L1B_Headers%headers_are_available) THEN
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_Cal_ADS:"
           print *,"reading a binary dataset is only possible after reading"
           print *,"the L1B headers, but these seem not yet available ..."
@@ -1053,7 +1178,7 @@ contains
           return
        END IF
 
-       NF_Order_Max = L1B%SPH%NF_Order_Max
+       NF_Order_Max = L1B_Headers%SPH%NF_Order_Max
 
        IF (associated(L1B%Cal_ADS)) THEN
           call Init_L1B_Cal_ADS(L1B%Cal_ADS, &
@@ -1069,7 +1194,7 @@ contains
        !IF ( (DataSetRecord_to_read .ge. 1) .and. &
        !     (DataSetRecord_to_read .le. &
        !              L1B%SPH%Cal_DSD%nr_of_dataset_records) ) THEN
-          call Read_L1B_Cal_ADS(L1B%SPH%Cal_DSD,fileunit,&
+          call Read_L1B_Cal_ADS(L1B_Headers%SPH%Cal_DSD,fileunit,&
               ! DataSetRecord_to_read,&
                NF_Order_Max, &
                L1B%Cal_ADS,error_flag)
@@ -1090,7 +1215,7 @@ contains
     !print *,"test: do_ReadUS = ",do_ReadUS
     IF (do_ReadUS) THEN
        !  #[
-       IF (.not. L1B%headers_are_available) THEN
+       IF (.not. L1B_Headers%headers_are_available) THEN
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_US_MDS:"
           print *,"reading a binary dataset is only possible after reading"
           print *,"the L1B headers, but these seem not yet available ..."
@@ -1098,7 +1223,7 @@ contains
           return
        END IF
 
-       N_Meas_Max = L1B%SPH%N_Meas_Max
+       N_Meas_Max = L1B_Headers%SPH%N_Meas_Max
        N_range_gates = 24
 
        IF (associated(L1B%US_MDS)) THEN
@@ -1120,8 +1245,8 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     L1B%SPH%Useful_Signal_DSD%nr_of_dataset_records) ) THEN
-          call Read_L1B_US_MDS(L1B%SPH%Useful_Signal_DSD,fileunit,&
+                     L1B_Headers%SPH%Useful_Signal_DSD%nr_of_dataset_records) ) THEN
+          call Read_L1B_US_MDS(L1B_Headers%SPH%Useful_Signal_DSD,fileunit,&
                DataSetRecord_to_read,N_Meas_Max,&
                N_range_gates,L1B%US_MDS,error_flag)
           IF (error_flag .ne. no_error) return
@@ -1130,7 +1255,7 @@ contains
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"L1B%SPH%Useful_Signal_DSD%nr_of_dataset_records = ",&
-               L1B%SPH%Useful_Signal_DSD%nr_of_dataset_records
+               L1B_Headers%SPH%Useful_Signal_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -1141,7 +1266,7 @@ contains
     !print *,"test: do_ReadWV = ",do_ReadWV
     IF (do_ReadWV) THEN
        !  #[
-       IF (.not. L1B%headers_are_available) THEN
+       IF (.not. L1B_Headers%headers_are_available) THEN
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_WV_MDS:"
           print *,"reading a binary dataset is only possible after reading"
           print *,"the L1B headers, but these seem not yet available ..."
@@ -1149,7 +1274,7 @@ contains
           return
        END IF
 
-       N_Meas_Max = L1B%SPH%N_Meas_Max
+       N_Meas_Max = L1B_Headers%SPH%N_Meas_Max
        N_range_gates = 24
 
        IF (associated(L1B%WV_MDS)) THEN
@@ -1171,8 +1296,8 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     L1B%SPH%Wind_Velocity_DSD%nr_of_dataset_records) ) THEN
-          call Read_L1B_WV_MDS(L1B%SPH%Wind_Velocity_DSD,fileunit,&
+                     L1B_Headers%SPH%Wind_Velocity_DSD%nr_of_dataset_records) ) THEN
+          call Read_L1B_WV_MDS(L1B_Headers%SPH%Wind_Velocity_DSD,fileunit,&
                DataSetRecord_to_read,N_Meas_Max,&
                N_range_gates,L1B%WV_MDS,error_flag)
           IF (error_flag .ne. no_error) return
@@ -1181,7 +1306,7 @@ contains
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"L1B%SPH%Wind_Velocity_DSD%nr_of_dataset_records = ",&
-               L1B%SPH%Wind_Velocity_DSD%nr_of_dataset_records
+               L1B_Headers%SPH%Wind_Velocity_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -1211,11 +1336,11 @@ contains
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,"----------------------------------------------------------"
        print *,"L1B%MPH%..."
-       call Print_MPH(L1b%MPH,error_flag)
+       call Print_MPH(L1B_Headers%MPH,error_flag)
        IF (error_flag .ne. no_error) return
        print *,"----------------------------------------------------------"
-       print *,"L1B%SPH%..."
-       call Print_L1B_SPH(L1b%SPH,error_flag)
+       print *,"L1B_Headers%SPH%..."
+       call Print_L1B_SPH(L1B_Headers%SPH,error_flag)
        IF (error_flag .ne. no_error) return
        print *,"----------------------------------------------------------"
     END IF

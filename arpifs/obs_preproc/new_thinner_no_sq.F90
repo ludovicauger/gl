@@ -60,7 +60,7 @@ SUBROUTINE NEW_THINNER_NO_SQ(KLEN,KBOXNO,CD_MODE,&
 !     06/03/2007  PAUL POLI         MF    introduce thinning for GPSRO
 !     30/03/07    N Bormann ECMWF Allow combined thinning for several sensors
 !     13/2/07     A Collard ECMWF IASI thinning as for AIRS
-!
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

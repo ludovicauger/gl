@@ -17,7 +17,7 @@ TYPE(control_vector),SAVE :: YVAZX0, YVAZG0, YSPFORCE
 #else
 TYPE(control_vector) :: YVAZX0, YVAZG0, YSPFORCE
 #endif
-REAL(KIND=JPRB),ALLOCATABLE:: RLANBUF(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RLANBUF(:,:), RLANBUF_OBSCOR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: GPFORCEU(:,:,:,:),GPFORCEV(:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: GPFORCET(:,:,:,:),GPFORCEQ(:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: GPFORCESP(:,:,:)
@@ -25,6 +25,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: RLRAIN(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RITZVALS(:) 
 INTEGER(KIND=JPIM) :: MEMBFGS
 INTEGER(KIND=JPIM) :: NITERL
+INTEGER(KIND=JPIM) :: NITERL_OBSCOR
 INTEGER(KIND=JPIM) :: NWEIGL
 INTEGER(KIND=JPIM) :: NLANCOUNT
 INTEGER(KIND=JPIM) :: NLANTYPE
@@ -81,6 +82,7 @@ LOGICAL :: L_SOS
 LOGICAL :: L_EOFS
 LOGICAL :: L_BALANCED_REDUCTION
 LOGICAL :: L_SUBSPACE_SVS
+LOGICAL :: LSMSSIG_SVINI
 
 TYPE (CONTROL_VECTOR), ALLOCATABLE :: YSTATE_VECTOR_4D(:)
 TYPE (CONTROL_VECTOR), DIMENSION(:), ALLOCATABLE :: YV_SUBSPACE
@@ -137,6 +139,7 @@ INTEGER(KIND=JPIM) :: NSTEPS_PER_STATE
 !                           1 = for TL and AD integration
 !                           2 = for TL and AD with covariance matrix constraint
 !                           3 = multiply by covariance matrix only
+!                 ...      99 = no integration, OBS ERR correlations          
 !      NLANNORM  : norm control: 1 = for Total Energy
 !                                2 = for Kinetic Energy
 !      ALAT1,ALON1,ALAT3,ALON3 : coordinate of the local area used for
@@ -168,5 +171,6 @@ INTEGER(KIND=JPIM) :: NSTEPS_PER_STATE
 !      YVAZG0  : Gradient at reference point (used in OPM).
 
 !      YSTATE_VECTOR_4D : Array of state vectors (used for balanced reduction).
+!      LSMSSIG_SVINI : set SMS event i when initial SVs have been computed
 
 END MODULE YOMLCZ

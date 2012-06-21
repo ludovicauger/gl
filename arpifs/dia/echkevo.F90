@@ -83,6 +83,7 @@ USE MPL_MODULE
 !        S. Ivatek-Sahdan : 29-03-2007 
 !                   - bug in comunication if data are on diff CPU
 !                   - reordering data for output, eleaning
+!        P.Termonia (Jun 2008): fix a bug.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -161,7 +162,7 @@ ZGEOML(:)= 0.0_JPRB
 
 IDEC= MYLATS(1)-1
 DO J=1,NGPCHK
-  DO JGL=1,NDGLL
+  DO JGL=NDGSAL,NDGENL
     IF (NYCHK(J) == JGL+IDEC) THEN
       IGPCHK= IGPCHK+1
       IXCHK(IGPCHK)= NXCHK(J)

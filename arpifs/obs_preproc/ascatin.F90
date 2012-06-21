@@ -46,6 +46,7 @@ SUBROUTINE ASCATIN  (KSCATP,&
 !     -------------
 !        2007-06  C. Payan : CY32T0 instype initialized by MDB_INSTTYPE_AT_HDR (producter
 !        code at Meteo-France), set to NMDI (in OBINSTP) only if initial value is 0
+!        2008-05-05 K. Scipal: ASCAT soil moisture added
 
 !-----------------------------------------------------------------------
 
@@ -83,7 +84,7 @@ REAL(KIND=JPRB) ::&
 
 INTEGER(KIND=JPIM) :: IS0QF(JPBRADS), IKPQF(JPBRADS)
 
-INTEGER(KIND=JPIM), PARAMETER :: IVAR=4
+INTEGER(KIND=JPIM), PARAMETER :: IVAR=5
 INTEGER(KIND=JPIM)            ::&
  &  JVAR(0:IVAR),JVARMAX(0:IVAR),JVARNUM(0:IVAR),JVNM(0:IVAR)
 
@@ -136,9 +137,9 @@ IF (LHOOK) CALL DR_HOOK('ASCATIN',0,ZHOOK_HANDLE)
 
 LLRESORT = .true.
 
-!*           REST      AMBIG U   AMBIG V    SIGMA0    ,SOIL MOISTURE
-JVAR     = (/NMDI     ,62       ,61        ,53        ,89        /)
-JVARMAX  = (/0        ,JPBRASWI ,JPBRASWI  ,JPABODYS0 ,JPABODYSM /)
+!*           REST      AMBIG U   AMBIG V    SIGMA0    ,1+1 SOIL MOISTURE
+JVAR     = (/NMDI     ,62       ,61        ,53        ,89        ,90        /)
+JVARMAX  = (/0        ,JPBRASWI ,JPBRASWI  ,JPABODYS0 ,JPABODYSM ,JPABODYSM /)
 
 JVNM(0)=0
 DO IV=1, IVAR
@@ -271,7 +272,7 @@ CHECK_BODIES: DO JALL = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
 !*          3.3.4       CLOSE THE LOOP
 ENDDO CHECK_BODIES
 
-!*          3.3.5       WE REQUIRE: 2 AMBIG U, 2 ABIG V, 3 SIGMA0, 1 SOIL MOISTURE
+!*          3.3.5       WE REQUIRE: 2 AMBIG U, 2 ABIG V, 3 SIGMA0, 1+1 SOIL MOISTURE
 
 IF( MINVAL(JVARNUM-JVARMAX) < 0) THEN
   WRITE(NULOUT,'('' ERROR IN SUBROUTINE ASCATIN; '')')

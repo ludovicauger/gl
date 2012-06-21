@@ -1,4 +1,4 @@
-SUBROUTINE ELALO2XY(KGP,PLON0,PLAT0,PLON1,PLAT1,PLONC,PLATC,LMRT,&
+SUBROUTINE ELALO2XY(KGP,PLON0,PLAT0,PLON1,PLAT1,PLONC,PLATC,LDMRT,&
   & PGELAM,PGELAT,PX,PY,PGNORX,PGNORY)  
 !------------------------------------------------------------
 
@@ -33,7 +33,7 @@ USE EGGANGLES, ONLY : ANGLE_DOMAIN
 !         PLONC         : Center longitude of the Domain (in deg)
 !         PLATC         : Center latitude of the domain (in deg)
 !                       : Center only used with Mercator Rotated-Tilted Projection
-!         LMRT          : .TRUE. for Mercator Rotated-Tilted Projection
+!         LDMRT         : .TRUE. for Mercator Rotated-Tilted Projection
 !         PGELAM        : longitudes of the grid points (in radians)
 !         PGELAT        : latitudes of the grid points (in radians)
 
@@ -70,7 +70,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON1
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT1
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLONC 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATC 
-LOGICAL           ,INTENT(IN)    :: LMRT
+LOGICAL           ,INTENT(IN)    :: LDMRT
 REAL(KIND=JPRB)   ,DIMENSION(KGP)  ,INTENT(IN)    :: PGELAM 
 REAL(KIND=JPRB)   ,DIMENSION(KGP)  ,INTENT(IN)    :: PGELAT
 REAL(KIND=JPRB)   ,DIMENSION(KGP)  ,INTENT(OUT)   :: PX
@@ -102,10 +102,10 @@ WRITE(NULOUT,*) 'PLAT1 (rd) = ',PLAT1*RPI/180.0_JPRB,'PLAT1 (dg) = ',PLAT1
 WRITE(NULOUT,*) '****************************************************'
 
 ! Set up model geometry 
-IF (LMRT .AND. (ABS(PLAT0) >= ZEPS)) THEN
+IF (LDMRT .AND. (ABS(PLAT0) >= ZEPS)) THEN
   WRITE(NULOUT,*) 'ELALO2XY: PLAT0=',PLAT0,&
-  & ' MUST BE EQUAL ZERO IF LMRT IS TRUE!'
-  CALL ABOR1('ELALO2XY: LMRT & PLAT0 INCONSISTENT')
+  & ' MUST BE EQUAL ZERO IF LDMRT IS TRUE!'
+  CALL ABOR1('ELALO2XY: LDMRT & PLAT0 INCONSISTENT')
 ENDIF 
 YL_TLKRES%LON=PLON0 ; YL_TLKRES%LAT=PLAT0
 YL_TLREFC%LON=PLONC ; YL_TLREFC%LAT=PLATC
@@ -113,7 +113,7 @@ YL_NWORIG%LON=PLON1 ; YL_NWORIG%LAT=PLAT1
 YL_TLKRES=ANGLE_DOMAIN(YL_TLKRES,RPI,'+-','D')
 YL_TLREFC=ANGLE_DOMAIN(YL_TLREFC,RPI,'+-','D')
 YL_NWORIG=ANGLE_DOMAIN(YL_NWORIG,RPI,'+-','D')
-YL_TLMODDOM=REF_DATAS(YL_TLKRES,RA,YL_TLREFC,LMRT)
+YL_TLMODDOM=REF_DATAS(YL_TLKRES,RA,YL_TLREFC,LDMRT)
 ALLOCATE(YL_TLGRID_LOLA(KGP))
 YL_TLGRID_LOLA%LAT=PGELAT
 YL_TLGRID_LOLA%LON=PGELAM

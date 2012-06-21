@@ -4,7 +4,7 @@ SUBROUTINE RANDOM_CTLVEC(YDCV,LDINIT,LDMERR,LDTOVS,LDLAM,LDPARA,LDTS,KSEED)
 !     --------
 !       Generate random control vector with independent elements drawn from a zero-mean,
 !       unit-variance Gaussian distribution.
-!
+
 !     Inputs.
 !     -------
 !               LDINIT  :  Generate random values for initial state
@@ -14,22 +14,22 @@ SUBROUTINE RANDOM_CTLVEC(YDCV,LDINIT,LDMERR,LDTOVS,LDLAM,LDPARA,LDTS,KSEED)
 !               LDPARA  :  Generate random values for parameters
 !               LDTS    :  Generate random values for Ts control vector
 !               KSEED   :  Random number seed
-!
+
 !     Output.
 !     -------
-!
+
 !               YDCV    :  Random control vector
 !               KSEED   :  The next available random number seed
-!
+
 !     NB:       RANDOM_CTLVEC uses a sequence of seeds, starting from KSEED.
 !     ---       On return, KSEED is set to the next available seed.
 !               It is recommended not to reset KSEED between calls to
 !               RANDOM_CTLVEC. Do not just increment KSEED from call to call!
-!
+
 !     Author.
 !     -------
 !       Y.Tremolet
-!
+
 !     Modifications.
 !     --------------
 !        Original : 18-Mar-2004

@@ -5,8 +5,12 @@
 # This allows doing a diff to compare test results
 #
 
-set PATTERN = "AE_OPER_ALD_REP_2B_........T......_00000001_0001"
-set RESULT  = "AE_OPER_ALD_REP_2B_xxxxxxxxTxxxxxx_00000001_0001"
+set PATTERN1 = "AE_\(.*\)_\(.*\)_\(REP\)_\(2[AB]\)_........T......_........T......_0001"
+set PATTERN2 = "AE_\(.*\)_\(.*\)_\(PRO\)_\(2[AB]\)_........T......_........T......_0001"
+set RESULT   = "AE_\1_\2_\3_\4_xxxxxxxxTxxxxxx_xxxxxxxxTxxxxxx_0001"
+# example files:
+#        AE_TEST_RP_PRO_2A_20071010T080005_20071010T092941_0001
+#       AE_TEST_ALD_REP_2A_20071002T000002_20071002T000040_0001
+#       AE_RPRO_ALD_REP_2B_20071002T000002_20071002T000040_0001
 
-#echo "simplify command: cat $1 | sed -e s/${PATTERN}/${RESULT}/g > $2"
-cat $1 | sed -e "s/${PATTERN}/${RESULT}/g" > $2
+cat $1 | sed -e "s/${PATTERN1}/${RESULT}/g" | sed -e "s/${PATTERN2}/${RESULT}/g" > $2

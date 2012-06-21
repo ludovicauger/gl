@@ -3,7 +3,7 @@ SUBROUTINE COD_OPTL( KDLEN  , KLEN   , KMXCOUNT,&
  &   PLWCF , PIWCF ,&
  &   PQF5  , PTF5  , PPRESH5, PPRESF5, PLSF5   ,&
  &   PLWCF5, PIWCF5,& 
- &   PCOD)
+ &   PCOD,PTAUC)
 
 !*** *COD_OPTL* Tangent Linear Operator routine for aerosol optical depth 
 !               observations.
@@ -35,6 +35,7 @@ SUBROUTINE COD_OPTL( KDLEN  , KLEN   , KMXCOUNT,&
 !    OUTPUT PARAMETERS (REAL):
 !      ---         PCOD          Aerosol optical depth at different 
 !                                wavelengths 
+!      ---         PTAUC         Cloud optical depth per layer
 
 !     AUTHOR.
 !     -------
@@ -54,7 +55,6 @@ USE YOERDU    ,ONLY : REPLOG, REPSCW
 USE YOETHF   , ONLY : RTICE
 USE YOMLUN    ,ONLY : NULOUT, NULERR
 USE YOMDIM    ,ONLY : NFLEVG
-USE YOMCT3    ,ONLY : NSTEP
 USE YOMVAR    ,ONLY : NSIM4D
 
 IMPLICIT NONE
@@ -80,6 +80,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQF(KDLEN,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLWCF(KDLEN,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIWCF(KDLEN,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOD(KDLEN,KMXCOUNT)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUC(KDLEN,NFLEVG,KMXCOUNT) 
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
@@ -117,7 +118,8 @@ IF (LHOOK) CALL DR_HOOK('COD_OPTL',0,ZHOOK_HANDLE)
 !  WRITE(NULERR,100) 'TRAJ', JL, JK,  PPRESH5(JL,JK), PPRESF5(JL,JK), PTF5(JL,JK), PQF5(JL,JK), PLWCF5(JL,JK), PIWCF5(JL,JK) 
 ! ENDDO
 ! DO JK=1,NFLEVG
-!  WRITE(NULERR,100) 'PERT', JL, JK,  PPRESH(JL,JK), PPRESF(JL,JK), PTF(JL,JK), PQF(JL,JK), PLWCF(JL,JK), PIWCF(JL,JK)                                                       
+!  WRITE(NULERR,100) 'PERT', JL, JK,  PPRESH(JL,JK), PPRESF(JL,JK), &
+! &   PTF(JL,JK), PQF(JL,JK), PLWCF(JL,JK), PIWCF(JL,JK)                                                       
 ! ENDDO
 !ENDDO
 ! DO JL=1,KLEN/8
@@ -266,8 +268,10 @@ DO JJ=1,KMXCOUNT
       ZTAUC(JL,JK) = ZTOI+ZTOL
       ZTAUC5(JL,JK) = ZTOI5+ZTOL5
 
-      PCOD(JL,JJ) = PCOD(JL,JJ)+ZTAUC(JL,JK)
       ZCOD5(JL,JJ) = ZCOD5(JL,JJ)+ZTAUC5(JL,JK)
+      PCOD(JL,JJ) = PCOD(JL,JJ)+ZTAUC(JL,JK)
+
+      PTAUC(JL,JK,JJ)=PCOD(JL,JJ)
     ENDDO
   ENDDO
 ENDDO

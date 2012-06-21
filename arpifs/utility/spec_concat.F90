@@ -3,11 +3,11 @@ SUBROUTINE SPEC_CONCAT(YDSP1,YDSP2,YDSPOUT)
 !   Purpose.
 !   --------
 !     Concatenate two spectral fields into one.
-!
+
 !   Author.
 !   -------
 !     Y. Tremolet
-!
+
 !   Modifications.
 !   --------------
 !     Original   02-Aug-2006

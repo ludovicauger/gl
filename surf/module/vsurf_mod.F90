@@ -58,7 +58,7 @@ USE YOS_EXC   ,ONLY : LEOCSA
 !     *KTILE*        TILE INDEX
 !     *KTVL*         VEGETATION TYPE FOR LOW VEGETATION FRACTION
 !     *KTVH*         VEGETATION TYPE FOR HIGH VEGETATION FRACTION
-!     *KSOTY*        SOIL TYPE (1-6) 
+!     *KSOTY*        SOIL TYPE (1-7) 
 
 !     INPUT PARAMETERS (REAL):
 
@@ -196,7 +196,6 @@ IF (KTILE  ==  4) THEN
       ENDIF
       IF (LEVGEN) THEN
         JS=KSOTY(JL)
-!       JS=2
         ZLIQ(JL,JK)=MAX(RWPWPM(JS),MIN(RWCAPM(JS),PWSAM1M(JL,JK)*(1.0_JPRB-ZF)))
       ELSE
         ZLIQ(JL,JK)=MAX(RWPWP,MIN(RWCAP,PWSAM1M(JL,JK)*(1.0_JPRB-ZF)))
@@ -233,7 +232,6 @@ IF (KTILE  ==  4) THEN
      & ZLIQ(JL,4)*ZROOT4H  
     IF (LEVGEN) THEN
        JS=KSOTY(JL)
-!      JS=2
        ZWPWP=RWPWPM(JS)
        ZQWEVAP=RQWEVAPM(JS)
 !      bare ground evaporation scales with residual moisture in VG

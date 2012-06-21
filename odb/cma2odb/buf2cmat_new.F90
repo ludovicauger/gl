@@ -66,11 +66,13 @@ USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBSOSTTW ,NBSOSTWO ,NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,&
             &NBSOST87 ,NBOTERS1 ,NBSSTHT5 ,NBUSSTTR ,NBUSSTRS ,&
             &NBSOST89 ,NBERST01 ,NBERST02 ,NBERST03 ,NBERST04 ,&
-            &NBERST05 ,NBERST06 ,NBOTPAOB ,NBPAST01 ,NBSSSTTR ,NBSSSTTI ,&
+            &NBERST05 ,NBERST06 ,NBOTPAOB ,NBPAST01 ,&
+	    &NBSSSTTR ,NBSSSTTI ,&
             &NBSSSTD1I,NBSSSTASI,NBSSSTRSI,NBSSSTS1I,NBSSSTS2I,&
-            &NBSSSTD2I,NBSSSTD3I,NBUSSTWPE,NBSSTHT6 ,NBSOST189,&
+            &NBSSSTD2I,NBSSSTD3I,NBUSSTWPE,NBSSTHT6 ,NBSOST189,NBSOST212,&
             &NBMETAR  ,NBPGPS   ,NBGPSRO  ,NBSSST_SSMIS,NBSSST_AMSRE,&
-            &NBSSTDWL ,NBSSIASI,NBMODIS
+            &NBGRG,NBGRGAK,NBGO3,&
+            &NBSSTDWL ,NBSSIASI,NBMODIS,NBGHG
 
 IMPLICIT NONE
 
@@ -448,32 +450,61 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
     KOBTYP = NSATEM
     KCDTYP = NSTOVS
 
-!*          3.12        (3,206)  - RETRIEVED OZONE LAYERS
+!*          3.12        (3,205)  - RETRIEVED GEMS OZONE LAYERS
+!                                  go through as ozone layers
+
+  ELSEIF(KBSUBT == NBGO3)       THEN
+    KOBTYP = NSATEM
+    KCDTYP = NSTRO3
+
+!*          3.13        (3,206)  - RETRIEVED OZONE LAYERS
 
   ELSEIF(KBSUBT == NBSSTRO3)       THEN
     KOBTYP = NSATEM
     KCDTYP = NSTRO3
 
-!*          3.13        (3,207)  - MODIS AEROSOLS
-! BEN - MODIS AEROSOLS has the same codetime as retrieved ozone
+!*          3.14        (3,207)  - MODIS AEROSOLS
   ELSEIF(KBSUBT == NBMODIS)       THEN
     KOBTYP = NSATEM
     KCDTYP = NSTRO3
 
-!*          3.2.6       (3,250)  - GPSRO
+!*          3.15        (3,208)  - RETRIEVED GRG LAYERS
+!                                  go through as ozone layers
+  ELSEIF(KBSUBT == NBGRG)       THEN
+    KOBTYP = NSATEM
+    KCDTYP = NSTRO3
+
+!*          3.16        (3,209)  - RETRIEVED GRG LAYERS with averaging kernels
+!                                  go through as ozone layers
+  ELSEIF(KBSUBT == NBGRGAK)       THEN
+    KOBTYP = NSATEM
+    KCDTYP = NSTRO3
+
+!*          3.17        (3,215)  - SCIAMACHY COLUMN AVERAGE MIXING RATIO
+  ELSEIF(KBSUBT == NBGHG)       THEN
+    KOBTYP = NSATEM
+    KCDTYP = NSTRO3
+
+!*          3.18       (3,250)  - GPSRO
 
   ELSEIF(KBSUBT == NBGPSRO)        THEN
     KOBTYP = NLIMB
     KCDTYP = NGPSRO
 
 
-!*          3.13        (3,251)  - WIND PROFILERS (AEOLUS; HEIGHT)
+!*          3.19        (3,251)  - WIND PROFILERS (AEOLUS; HEIGHT)
 
   ELSEIF(KBSUBT == NBSSTDWL)      THEN
     KOBTYP = NPILOT
     KCDTYP = NDWLPCD
 
-!*          3.14                 - NOT KNOWN BUFR SUBTYPE
+!*          3.20        (3,212) - MERIS
+
+  ELSEIF(KBSUBT == NBSOST212)      THEN
+    KOBTYP = NSATEM
+    KCDTYP = NSSMI
+    
+!*          3.21                 - NOT KNOWN BUFR SUBTYPE
 
   ELSE
     WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT_NEW'')')
@@ -570,8 +601,8 @@ ELSEIF(KBTYP == NBOTSATO)            THEN
   ELSEIF(KBSUBT == NBSOST189)      THEN
     KOBTYP = NSATEM
     KCDTYP = NGTHRB
-
-!*          5.9                  - NOT KNOWN BUFR SUBTYPE
+    
+!*          5.9                 - NOT KNOWN BUFR SUBTYPE
 
   ELSE
     WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT_NEW'')')
@@ -583,7 +614,7 @@ ELSEIF(KBTYP == NBOTSATO)            THEN
 !*
 !-----------------------------------------------------------------------
 
-!        6.             ERS-1/SSMI/
+!        6.             ERS-1/SSMI/MERIS
 !                       ---------------
 
 ELSEIF(KBTYP == NBOTERS1)            THEN

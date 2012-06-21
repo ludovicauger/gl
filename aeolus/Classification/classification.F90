@@ -89,12 +89,21 @@ module Classification
   !   15-Sep-2006 Paul Poli, Rejection of screened-out data in Classify_*
   !   06-Oct-2006 J. de Kloe added use of the WorkingDataType
   !   23-Oct-2006 D. Tan     Use of WorkingDataType for old L2B-working
+  !   06-Jun-2007 P. Poli    Add L2B%PCD_ADS as input of subroutine Classify.
+  !                          Exclude measurement range-bins for which Bin_QC 
+  !                          is not OK according to L1B_Input_Screening
+  !   28-Aug-2007 D. Tan     Remove use of old L1B-working
+  !   03-Sep-2007 P. Poli    remove obsolete use of L1B_datatype
+  !   02-Oct-2007 J. de Kloe implemented classification on extinction threshold
+  !   05-Oct-2007 J. de Kloe taken out the Bin_QC test and moved it to the
+  !                          new Meas_Selection_Weighting module
+  !   16-Jan-2008 J. de Kloe phase out integer kind i_
+  !
+  !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L1B_DataStructure, only: L1B_DataType, &
-                               L1B_RayleighRangeGateType
   USE L2B_AuxPar_DataStructure, only: Classification_Params_type, &
                                       Class_No_Clouds, Class_Backscat_Ratio, &
                                       Class_Ext_Threshold, &
@@ -109,7 +118,7 @@ module Classification
   USE EE_CFI_Datatypes,  only: IntAuc,IntAc,IntAs
 
   !support modules
-  USE Numerics, only: i_, r8_, missing_real
+  USE Numerics, only: r8_, missing_real
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, error_programming
@@ -126,7 +135,7 @@ module Classification
   implicit none
 
   ! the default verbosity setting is Error (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   ! Threshold profiles
   TYPE(ProfileInterpolate_type), save :: BackscRatio_Thresh_Profile
@@ -146,8 +155,8 @@ contains
                                 ChoosenVerbosity)
     !  #[
     TYPE(Classification_Params_type), intent(in)    :: Classification_Params
-    integer(i_),                      intent(out)   :: error_flag ! output
-    integer(i_), optional, intent(in) :: ChoosenVerbosity
+    integer,                          intent(out)   :: error_flag ! output
+    integer, optional, intent(in) :: ChoosenVerbosity
 
     error_flag = no_error
     
@@ -173,8 +182,7 @@ contains
     !  #]
   subroutine CloseClassification()
     !  #[
-    ! a routine intended to call delete_profile(BackscRatio_Thresh_Profile)
-    ! to free the allocated memory
+    ! a routine intended to free the allocated memory
 
     classification_initialised = .false.
 
@@ -188,7 +196,7 @@ contains
     !  #[
     TYPE(WorkingDataType),            intent(inout) :: WorkingData ! input/output
     TYPE(Classification_Params_type), intent(in)    :: Classification_Params
-    integer(i_),                      intent(out)   :: error_flag ! output
+    integer,                          intent(out)   :: error_flag ! output
 
     ! init
     error_flag = no_error
@@ -209,15 +217,10 @@ contains
                           BackscRatio_Thresh_Profile, error_flag)
        IF (error_flag .ne. no_error) return
     case(Class_Ext_Threshold)
-       error_flag = error_programming
-       call logmsg(log_error,"Classify: Classification_Type_Rayleigh="//&
-                             "Class_Ext_Threshold is not yet implemented")
-       return
-       ! call Classify_Rayl_Ext_Threshold(WorkingData)
+       call Classify_Rayl_Ext_Threshold(WorkingData, &
+                                     Extinction_Thresh_Profile, error_flag)
+       IF (error_flag .ne. no_error) return
     case default
-       !print *,"ERROR: Classification_Type_Rayleigh = ",&
-       !     Classification_Type_Rayleigh
-       !print *,"this method has not yet been implemented"
        error_flag = error_programming
        call logmsg(log_error,"Classify: Classification_Type_Rayleigh"//&
                              " has an unknown value")
@@ -230,19 +233,13 @@ contains
        call Classify_Mie_Meas_No_Clouds(WorkingData)
     case(Class_Backscat_Ratio)
        call Classify_Mie_Meas_Backsc_Ratio(WorkingData, &
-                         BackscRatio_Thresh_Profile, error_flag)
+                                     BackscRatio_Thresh_Profile, error_flag)
        IF (error_flag .ne. no_error) return
     case(Class_Ext_Threshold)
-       error_flag = error_programming
-       call logmsg(log_error,"Classify: Classification_Type_Mie="//&
-                             "Class_Ext_Threshold is not yet implemented")
-       return
-       ! call Classify_Mie_Ext_Threshold(WorkingData)
+       call Classify_Mie_Ext_Threshold(WorkingData, &
+                                     Extinction_Thresh_Profile, error_flag)
+       IF (error_flag .ne. no_error) return
     case default
-       !print *,"ERROR: Classification_Type_Mie = ",&
-
-       !     Classification_Type_Mie
-       !print *,"this method has not yet been implemented"
        error_flag = error_programming
        call logmsg(log_error,"Classify: Classification_Type_Mie"//&
                              " has an unknown value")
@@ -260,7 +257,7 @@ contains
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
 
     ! local variables
-    integer(i_) :: m,r
+    integer :: m,r
 
     IF (LocalVerbosity >= VerbosityReport) &
        print *,"starting no-cloud classification of Mie measurements"
@@ -282,7 +279,7 @@ contains
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
 
     ! local variables
-    integer(i_) :: m,r
+    integer :: m,r
 
     IF (LocalVerbosity >= VerbosityReport) &
        print *,"starting no-cloud classification of Rayleigh measurements"
@@ -302,15 +299,15 @@ contains
     ! this routine implements classification of Mie rangebins
     ! using a threshold on the backscatter ratio
 
-    TYPE(WorkingDataType),         intent(inout)    :: WorkingData ! input/output
+    TYPE(WorkingDataType),         intent(inout) :: WorkingData ! input/output
     ! intent needs to be inout because the ProfileInterpolate module
     ! stores some items (like last used index) inside this struct
     TYPE(ProfileInterpolate_type), intent(inout) :: BackscRatio_Thresh_Profile
-    integer(i_),                   intent(out)   :: error_flag ! output
+    integer,                       intent(out)   :: error_flag ! output
 
     ! local variables
-    real(r8_)   :: BackscatterRatio, altitude, Threshold_BackscatterRatio
-    integer(i_) :: m,r
+    real(r8_) :: BackscatterRatio, altitude, Threshold_BackscatterRatio
+    integer   :: m,r
     TYPE(WD_MieRangeGateType), pointer  :: WD_MieRangeGate 
 
     ! init
@@ -320,8 +317,7 @@ contains
        print *,"starting classification of Mie measurements using"
        print *,"a threshold on the backscatter ratio"
        call print_profile(BackscRatio_Thresh_Profile)
-
-        print "(a8,a16,a)","altitude","BackscatterRatio","Class"
+       print "(a8,a16,a)","altitude","BackscatterRatio","Class"
     END IF
 
     measloop: DO m=1, WorkingData%nr_of_measurements
@@ -331,9 +327,8 @@ contains
           ! point to this RangeGate for shorter notation
           WD_MieRangeGate => WorkingData%MieMeas(m)%RangeGate(r)
           BackscatterRatio = WD_MieRangeGate%backscatter_ratio
-          IF (missing_real(BackscatterRatio).or. &
-               & .not.(WD_MieRangeGate%rho_ok)) THEN
-!          IF (missing_real(BackscatterRatio)) THEN
+          IF ( missing_real(BackscatterRatio) .or. &
+               .not.(WD_MieRangeGate%rho_ok)        ) THEN
              WD_MieRangeGate%class = no_classification_possible
           ELSE
              IF ( missing_real(WD_MieRangeGate%alt_start) .or. &
@@ -359,7 +354,7 @@ contains
                      trim(GetClassTypeText(WD_MieRangeGate%class))
              END IF
 
-          END IF
+          END IF ! Bin_QC and missing check
 
        !  #]
        END DO Rangegateloop
@@ -378,11 +373,11 @@ contains
     ! intent needs to be inout because the ProfileInterpolate module
     ! stores some items (like last used index) inside this struct
     TYPE(ProfileInterpolate_type), intent(inout) :: BackscRatio_Thresh_Profile
-    integer(i_),                   intent(out)   :: error_flag ! output
+    integer,                       intent(out)   :: error_flag ! output
 
     ! local variables
-    real(r8_)   :: BackscatterRatio, altitude, Threshold_BackscatterRatio
-    integer(i_) :: m,r
+    real(r8_) :: BackscatterRatio, altitude, Threshold_BackscatterRatio
+    integer   :: m,r
     TYPE(WD_RayleighRangeGateType),  pointer :: WD_RayleighRangeGate 
 
     ! init
@@ -402,7 +397,7 @@ contains
           WD_RayleighRangeGate => WorkingData%RayleighMeas(m)%RangeGate(r)
           BackscatterRatio = WD_RayleighRangeGate%backscatter_ratio
           IF (missing_real(BackscatterRatio).or. &
-               & .not.(WD_RayleighRangeGate%rho_ok)) THEN
+               .not.(WD_RayleighRangeGate%rho_ok)) THEN
 !          IF (missing_real(BackscatterRatio)) THEN
              WD_RayleighRangeGate%class = no_classification_possible
           ELSE
@@ -431,51 +426,141 @@ contains
 
   end subroutine Classify_Rayl_Meas_Backsc_Ratio
     !  #]
-  subroutine Classify_Mie_Ext_Threshold(WorkingData)
+  subroutine Classify_Mie_Ext_Threshold(WorkingData, &
+                                        Extinction_Thresh_Profile,&
+                                        error_flag)
     !  #[
 
     ! this routine implements a classification by applying a
     ! threshold on the extinction values for the Mie rangebins
 
-    TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    TYPE(WorkingDataType),         intent(inout) :: WorkingData ! input/output
+    ! intent needs to be inout because the ProfileInterpolate module
+    ! stores some items (like last used index) inside this struct
+    TYPE(ProfileInterpolate_type), intent(inout) :: Extinction_Thresh_Profile
+    integer,                       intent(out)   :: error_flag ! output
 
     ! local variables
-!    integer(i_) :: m,r
+    real(r8_) :: Extinction, altitude, Threshold_Extinction
+    integer   :: m,r
+    TYPE(WD_MieRangeGateType), pointer  :: WD_MieRangeGate 
+
+    ! init
+    error_flag = no_error
 
     IF (LocalVerbosity >= VerbosityReport) THEN
        print *,"starting extinction threshold classification on"
        print *,"Mie measurements"
+       call print_profile(Extinction_Thresh_Profile)
+       print "(a8,a16,a)","altitude","Extinction","Class"
     END IF
 
-!    measloop: DO m=1, WorkingData%nr_of_measurements
-!       Rangegateloop: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
-!          WorkingData%MieMeas(m)%RangeGate(r)%class = classified_as_no_cloud
-!       END DO Rangegateloop
-!    END DO measloop
+    measloop: DO m=1, WorkingData%nr_of_measurements
+       Rangegateloop: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
+          !  #[ Classify the Mie data using Extinction
+
+          ! point to this RangeGate for shorter notation
+          WD_MieRangeGate => WorkingData%MieMeas(m)%RangeGate(r)
+          Extinction = WD_MieRangeGate%extinction
+
+          IF ( missing_real(Extinction) ) THEN
+             WD_MieRangeGate%class = no_classification_possible
+          ELSE
+             IF ( missing_real(WD_MieRangeGate%alt_start) .or. &
+                  missing_real(WD_MieRangeGate%alt_end  )       ) THEN
+                WD_MieRangeGate%class = no_classification_possible
+             ELSE
+                altitude = 0.5*(WD_MieRangeGate%alt_start + &
+                                WD_MieRangeGate%alt_end     )
+                Threshold_Extinction = &
+                     PrInterpolate(Extinction_Thresh_Profile,altitude)
+                ! then if the extinction is above the threshold
+                ! mark this rangebin as cloud
+                IF (Extinction .gt. Threshold_Extinction) THEN
+                   WD_MieRangeGate%class = classified_as_cloud
+                ELSE
+                   WD_MieRangeGate%class = classified_as_no_cloud
+                END IF
+             END IF
+
+             IF (LocalVerbosity >= VerbosityReport) THEN
+                print "(i5,3x,f7.3,9x,a)",&
+                     nint(altitude),Extinction,&
+                     trim(GetClassTypeText(WD_MieRangeGate%class))
+             END IF
+          END IF ! Bin_QC and missing check
+          !  #]
+       END DO Rangegateloop
+    END DO measloop
 
   end subroutine Classify_Mie_Ext_Threshold
     !  #]
-  subroutine Classify_Rayl_Ext_Threshold(WorkingData)
+  subroutine Classify_Rayl_Ext_Threshold(WorkingData, &
+                                         Extinction_Thresh_Profile,&
+                                         error_flag)
     !  #[
 
     ! this routine implements a classification by applying a
     ! threshold on the extinction values for the Rayleigh rangebins
 
-    TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    TYPE(WorkingDataType),         intent(inout) :: WorkingData ! input/output
+    ! intent needs to be inout because the ProfileInterpolate module
+    ! stores some items (like last used index) inside this struct
+    TYPE(ProfileInterpolate_type), intent(inout) :: Extinction_Thresh_Profile
+    integer,                       intent(out)   :: error_flag ! output
 
     ! local variables
-!    integer(i_) :: m,r
+    real(r8_) :: Extinction, altitude, Threshold_Extinction
+    integer   :: m,r
+    TYPE(WD_RayleighRangeGateType), pointer  :: WD_RayleighRangeGate 
+
+    ! init
+    error_flag = no_error
 
     IF (LocalVerbosity >= VerbosityReport) THEN
        print *,"starting extinction threshold classification on"
        print *,"Rayleigh measurements"
+       call print_profile(Extinction_Thresh_Profile)
+       print "(a8,a16,a)","altitude","Extinction","Class"
     END IF
 
-!    measloop: DO m=1, WorkingData%nr_of_measurements
-!       Rangegateloop: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
-!          WorkingData%RayleighMeas(m)%RangeGate(r)%class = classified_as_no_cloud
-!       END DO Rangegateloop
-!    END DO measloop
+    measloop: DO m=1, WorkingData%nr_of_measurements
+       Rangegateloop: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
+          !  #[
+
+          ! point to this RangeGate for shorter notation
+          WD_RayleighRangeGate => WorkingData%RayleighMeas(m)%RangeGate(r)
+          Extinction = WD_RayleighRangeGate%extinction
+
+          IF ( missing_real(Extinction) ) THEN
+             WD_RayleighRangeGate%class = no_classification_possible
+          ELSE
+             IF ( missing_real(WD_RayleighRangeGate%alt_start) .or. &
+                  missing_real(WD_RayleighRangeGate%alt_end  )       ) THEN
+                WD_RayleighRangeGate%class = no_classification_possible
+             ELSE
+                altitude = 0.5*(WD_RayleighRangeGate%alt_start + &
+                                WD_RayleighRangeGate%alt_end     )
+                Threshold_Extinction = &
+                     PrInterpolate(Extinction_Thresh_Profile,altitude)
+                ! then if the extinction is above the threshold
+                ! mark this rangebin as cloud
+                IF (Extinction .gt. Threshold_Extinction) THEN
+                   WD_RayleighRangeGate%class = classified_as_cloud
+                ELSE
+                   WD_RayleighRangeGate%class = classified_as_no_cloud
+                END IF
+             END IF
+
+             IF (LocalVerbosity >= VerbosityReport) THEN
+                print "(i5,3x,f7.3,9x,a)",&
+                     nint(altitude),Extinction,&
+                     trim(GetClassTypeText(WD_RayleighRangeGate%class))
+             END IF
+          END IF ! Bin_QC and missing check
+          !  #]
+       END DO Rangegateloop
+    END DO measloop
 
   end subroutine Classify_Rayl_Ext_Threshold
     !  #]

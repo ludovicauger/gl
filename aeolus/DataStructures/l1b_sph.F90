@@ -27,6 +27,15 @@ module L1B_SPH
   !                                  implemented Get_L1B_SPH_from_xml_tree()
   !        15-Jun-2007  J. de Kloe   changed to check for integer L1B version 
   !                                  numbers when doing a few workarounds
+  !        03-Sep-2007  P. Poli      added tests to prevent allocation of 
+  !                                  DSDs if they have already been allocated
+  !                                  inside routine Get_L1B_SPH_from_xml_tree
+  !        03-Jan-2008  J. de Kloe   added nullify statements to make the code
+  !                                  more robust
+  !        16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !        18-Jan-2008  J. de Kloe   implemented workaround for changed tag
+  !                                  name for the DSD's in v1.08
+  !        21-Feb-2008  J. de Kloe   adapted to L1B v1.09
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -45,7 +54,7 @@ module L1B_SPH
                         Compare_XML_to_KVT_item_Repl
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file
-  USE Numerics, only: i_, r_, i8_, i4_
+  USE Numerics, only: i8_, i4_
 
   !  #]
   !  #[ Type definitions and parameters
@@ -103,7 +112,7 @@ module L1B_SPH
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_DEM                 = "R"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Geoid_Model         = "R"
 
-  integer(i_), parameter :: maxlen_SPH_Descriptor = 28
+  integer, parameter :: maxlen_SPH_Descriptor = 28
 
   TYPE L1B_SPH_type ! see section 6.2 of the L1B_iodd_2.1
      !  #[ the L1B specific product header
@@ -167,8 +176,8 @@ module L1B_SPH
      !
      ! the next items are numerical values derived from the stringvalues above
      ! (since only numbers we actually use need to be converted)
-     integer(i_) :: N_Meas_Max    ! corresponds to N_Max
-     integer(i_) :: NF_Order_Max
+     integer :: N_Meas_Max    ! corresponds to N_Max
+     integer :: NF_Order_Max
   END TYPE L1B_SPH_type
     !  #]
 
@@ -261,7 +270,7 @@ contains
   subroutine Print_L1B_SPH(L1B_SPH,error_flag)
     !  #[
     TYPE(L1B_SPH_type), pointer     :: L1B_SPH
-    integer(i_),        intent(out) :: error_flag
+    integer,            intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
@@ -462,38 +471,85 @@ contains
     !  #[
     TYPE(L1B_SPH_type), pointer :: L1B_SPH
 
-    IF (associated(L1B_SPH%Geolocation_DSD)) &
-         deallocate(L1B_SPH%Geolocation_DSD)
-    IF (associated(L1B_SPH%Product_Conf_Data_DSD)) &
-         deallocate(L1B_SPH%Product_Conf_Data_DSD)
-    IF (associated(L1B_SPH%Ground_Wind_Detection_DSD)) &
-         deallocate(L1B_SPH%Ground_Wind_Detection_DSD)
-    IF (associated(L1B_SPH%Measurement_DSD)) &
-         deallocate(L1B_SPH%Measurement_DSD)
-    IF (associated(L1B_SPH%Cal_DSD)) &
-         deallocate(L1B_SPH%Cal_DSD)
-    IF (associated(L1B_SPH%Useful_Signal_DSD)) &
-         deallocate(L1B_SPH%Useful_Signal_DSD)
-    IF (associated(L1B_SPH%Wind_Velocity_DSD)) &
-         deallocate(L1B_SPH%Wind_Velocity_DSD)
-    IF (associated(L1B_SPH%Aeolus_L1A_Product_DSD)) &
-         deallocate(L1B_SPH%Aeolus_L1A_Product_DSD)
-    IF (associated(L1B_SPH%Aeolus_MRC_DSD)) &
-         deallocate(L1B_SPH%Aeolus_MRC_DSD)
-    IF (associated(L1B_SPH%Aeolus_RRC_DSD)) &
-         deallocate(L1B_SPH%Aeolus_RRC_DSD)
-    IF (associated(L1B_SPH%Aeolus_ZWC_DSD)) &
-         deallocate(L1B_SPH%Aeolus_ZWC_DSD)
-    IF (associated(L1B_SPH%L1B_Proc_Params_DSD)) &
-         deallocate(L1B_SPH%L1B_Proc_Params_DSD)
-    IF (associated(L1B_SPH%Sat_Characterisation_DSD)) &
-         deallocate(L1B_SPH%Sat_Characterisation_DSD)
-    IF (associated(L1B_SPH%Orbit_Scenario_File_DSD)) &
-         deallocate(L1B_SPH%Orbit_Scenario_File_DSD)
-    IF (associated(L1B_SPH%Digital_Elevation_Model_DSD)) &
-         deallocate(L1B_SPH%Digital_Elevation_Model_DSD)
-    IF (associated(L1B_SPH%Geoid_Model_DSD)) &
-         deallocate(L1B_SPH%Geoid_Model_DSD)
+    IF (associated(L1B_SPH%Geolocation_DSD)) THEN
+       deallocate(L1B_SPH%Geolocation_DSD)
+       nullify(L1B_SPH%Geolocation_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Product_Conf_Data_DSD)) THEN
+       deallocate(L1B_SPH%Product_Conf_Data_DSD)
+       nullify(L1B_SPH%Product_Conf_Data_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Ground_Wind_Detection_DSD)) THEN
+       deallocate(L1B_SPH%Ground_Wind_Detection_DSD)
+       nullify(L1B_SPH%Ground_Wind_Detection_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Measurement_DSD)) THEN
+       deallocate(L1B_SPH%Measurement_DSD)
+       nullify(L1B_SPH%Measurement_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Cal_DSD)) THEN
+       deallocate(L1B_SPH%Cal_DSD)
+       nullify(L1B_SPH%Cal_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Useful_Signal_DSD)) THEN
+       deallocate(L1B_SPH%Useful_Signal_DSD)
+       nullify(L1B_SPH%Useful_Signal_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Wind_Velocity_DSD)) THEN
+       deallocate(L1B_SPH%Wind_Velocity_DSD)
+       nullify(L1B_SPH%Wind_Velocity_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Aeolus_L1A_Product_DSD)) THEN
+       deallocate(L1B_SPH%Aeolus_L1A_Product_DSD)
+       nullify(L1B_SPH%Aeolus_L1A_Product_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Aeolus_MRC_DSD)) THEN
+       deallocate(L1B_SPH%Aeolus_MRC_DSD)
+       nullify(L1B_SPH%Aeolus_MRC_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Aeolus_RRC_DSD)) THEN
+       deallocate(L1B_SPH%Aeolus_RRC_DSD)
+       nullify(L1B_SPH%Aeolus_RRC_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Aeolus_ZWC_DSD)) THEN
+       deallocate(L1B_SPH%Aeolus_ZWC_DSD)
+       nullify(L1B_SPH%Aeolus_ZWC_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%L1B_Proc_Params_DSD)) THEN
+       deallocate(L1B_SPH%L1B_Proc_Params_DSD)
+       nullify(L1B_SPH%L1B_Proc_Params_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Sat_Characterisation_DSD)) THEN
+       deallocate(L1B_SPH%Sat_Characterisation_DSD)
+       nullify(L1B_SPH%Sat_Characterisation_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Orbit_Scenario_File_DSD)) THEN
+       deallocate(L1B_SPH%Orbit_Scenario_File_DSD)
+       nullify(L1B_SPH%Orbit_Scenario_File_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Digital_Elevation_Model_DSD)) THEN
+       deallocate(L1B_SPH%Digital_Elevation_Model_DSD)
+       nullify(L1B_SPH%Digital_Elevation_Model_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%Geoid_Model_DSD)) THEN
+       deallocate(L1B_SPH%Geoid_Model_DSD)
+       nullify(L1B_SPH%Geoid_Model_DSD)
+    END IF
 
   end subroutine Delete_L1B_SPH
     !  #]
@@ -508,7 +564,7 @@ contains
     ! lines 340-620    
 
     TYPE(L1B_SPH_type), pointer     :: SPH
-    integer(i_),        intent(in)  :: fileunit
+    integer,            intent(in)  :: fileunit
     integer,            intent(in)  :: Software_Version_Major_Number
     integer,            intent(in)  :: Software_Version_Minor_Number
     integer,            intent(out) :: error_flag
@@ -520,10 +576,10 @@ contains
     logical                    :: order_as_expected
     logical                    :: distance_check_ok
     integer(i8_)               :: DS_distance
-    integer(i4_)               :: filepos
+    integer                    :: filepos
     character(len=max_str_len) :: value
-    integer(i_)                :: exp_val_length, N_Meas_Max, NF_Order_Max, ios
-    integer(i_)                :: which_DSD, AllocStatus
+    integer                    :: exp_val_length, N_Meas_Max, NF_Order_Max, ios
+    integer                    :: which_DSD, AllocStatus
     logical                    :: do_Compare
 
     !------------------------------
@@ -1209,6 +1265,7 @@ contains
     END IF
     !  #]
     !  #[ DSD 6 Useful_Signal_DSD
+
     which_DSD = which_DSD + 1
     IF (Software_Version_Major_Number .eq. 1) THEN
        select case(Software_Version_Minor_Number)
@@ -1243,8 +1300,10 @@ contains
             error_flag,Compare=.true.)
        IF (error_flag .ne. no_error) goto 998
     END IF
+
     !  #]
     !  #[ DSD 7 Wind_Velocity_DSD
+
     which_DSD = which_DSD + 1
     IF (Software_Version_Major_Number .eq. 1) THEN
        select case(Software_Version_Minor_Number)
@@ -1279,6 +1338,7 @@ contains
             error_flag,Compare=.true.)
        IF (error_flag .ne. no_error) goto 998
     END IF
+
     !  #]
     !  #[ DSD 8 Aeolus_L1A_Product_DSD
     which_DSD = which_DSD + 1
@@ -1726,6 +1786,7 @@ contains
        Software_Version_Major_Number, Software_Version_Minor_Number, &
        error_flag)
     !  #[ read the specific product header (XML values)
+
     TYPE(xml_node_type), pointer     :: xml_tree         ! input
     character(len=*),    intent(in)  :: path_in          ! input
     TYPE(L1B_SPH_type),  pointer     :: L1B_SPH          ! result
@@ -1739,6 +1800,7 @@ contains
     character(len=1)           :: exp_ds_type
     integer                    :: AllocStatus
     integer                    :: which_DSD
+    logical                    :: use_dsd_workaround
 
     ! init
     error_flag = no_error
@@ -2011,107 +2073,134 @@ contains
 
     ! Spare_5: no need to read this one
 
+    use_dsd_workaround = .false.
+    IF ( (Software_Version_Major_Number .eq. 1) .and. &
+         (Software_Version_Minor_Number .eq. 8)       ) THEN
+
+       ! this is a workaround for the xml format change in the DSD's 
+       ! that has been added in version 1.08. This was a mistake
+       ! and has been reverted in L1B v1.09
+       use_dsd_workaround = .true.
+    END IF
+
     which_DSD = 0
     !  #[ DSD 1 Geolocation_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Geolocation_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Geolocation_DSD)) THEN
+       allocate(L1B_SPH%Geolocation_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Geolocation_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Geolocation_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Geolocation_DSD,which_DSD,&
                                L1B_DS_Name_Geolocation_ADS, &
-                               L1B_DS_Type_Geolocation_ADS, error_flag)
+                               L1B_DS_Type_Geolocation_ADS, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 2 Product_Conf_Data_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Product_Conf_Data_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Product_Conf_Data_DSD)) THEN
+       allocate(L1B_SPH%Product_Conf_Data_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Product_Conf_Data_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Product_Conf_Data_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Product_Conf_Data_DSD,which_DSD,&
                                L1B_DS_Name_Prod_Conf_Data_ADS, &
-                               L1B_DS_Type_Prod_Conf_Data_ADS, error_flag)
+                               L1B_DS_Type_Prod_Conf_Data_ADS, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 3 Ground_Wind_Detection_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Ground_Wind_Detection_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Ground_Wind_Detection_DSD)) THEN
+       allocate(L1B_SPH%Ground_Wind_Detection_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Ground_Wind_Detection_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Ground_Wind_Detection_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Ground_Wind_Detection_DSD,which_DSD,&
                                L1B_DS_Name_Ground_Wind_Det_ADS, &
-                               L1B_DS_Type_Ground_Wind_Det_ADS, error_flag)
+                               L1B_DS_Type_Ground_Wind_Det_ADS, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 4 Measurement_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Measurement_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Measurement_DSD)) THEN
+       allocate(L1B_SPH%Measurement_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Measurement_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Measurement_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Measurement_DSD,which_DSD,&
                                L1B_DS_Name_Measurement_ADS, &
-                               L1B_DS_Type_Measurement_ADS, error_flag)
+                               L1B_DS_Type_Measurement_ADS, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 5 Cal_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Cal_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Cal_DSD)) THEN
+       allocate(L1B_SPH%Cal_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Cal_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Cal_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Cal_DSD,which_DSD,&
                                L1B_DS_Name_Calibr_Char_GADS, &
-                               L1B_DS_Type_Calibr_Char_GADS, error_flag)
+                               L1B_DS_Type_Calibr_Char_GADS, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 6 Useful_Signal_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Useful_Signal_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Useful_Signal_DSD)) THEN
+       allocate(L1B_SPH%Useful_Signal_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Useful_Signal_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Useful_Signal_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     IF (Software_Version_Major_Number .eq. 1) THEN
        select case(Software_Version_Minor_Number)
@@ -2128,19 +2217,22 @@ contains
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Useful_Signal_DSD,which_DSD,&
                                L1B_DS_Name_Useful_Signal_DSD, &
-                               exp_ds_type, error_flag)
+                               exp_ds_type, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 7 Wind_Velocity_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Wind_Velocity_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Wind_Velocity_DSD)) THEN
+       allocate(L1B_SPH%Wind_Velocity_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Wind_Velocity_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Wind_Velocity_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     IF (Software_Version_Major_Number .eq. 1) THEN
        select case(Software_Version_Minor_Number)
@@ -2157,133 +2249,155 @@ contains
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Wind_Velocity_DSD,which_DSD,&
                                L1B_DS_Name_Wind_Velocity_MDS, &
-                               exp_ds_type, error_flag)
+                               exp_ds_type, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 8 Aeolus_L1A_Product_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Aeolus_L1A_Product_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Aeolus_L1A_Product_DSD)) THEN
+       allocate(L1B_SPH%Aeolus_L1A_Product_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Aeolus_L1A_Product_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Aeolus_L1A_Product_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Aeolus_L1A_Product_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_L1AP, &
-                               L1B_DS_Type_Aeolus_L1AP, error_flag)
+                               L1B_DS_Type_Aeolus_L1AP, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 9 Aeolus_MRC_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Aeolus_MRC_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Aeolus_MRC_DSD)) THEN
+       allocate(L1B_SPH%Aeolus_MRC_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Aeolus_MRC_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Aeolus_MRC_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Aeolus_MRC_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_MRC, &
-                               L1B_DS_Type_Aeolus_MRC, error_flag)
+                               L1B_DS_Type_Aeolus_MRC, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 10 Aeolus_RRC_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Aeolus_RRC_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Aeolus_RRC_DSD)) THEN
+       allocate(L1B_SPH%Aeolus_RRC_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Aeolus_RRC_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Aeolus_RRC_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Aeolus_RRC_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_RRC, &
-                               L1B_DS_Type_Aeolus_RRC, error_flag)
+                               L1B_DS_Type_Aeolus_RRC, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 11 Aeolus_ZWC_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Aeolus_ZWC_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Aeolus_ZWC_DSD)) THEN
+       allocate(L1B_SPH%Aeolus_ZWC_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Aeolus_ZWC_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Aeolus_ZWC_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Aeolus_ZWC_DSD,which_DSD,&
                                L1B_DS_Name_Aeolus_ZWC, &
-                               L1B_DS_Type_Aeolus_ZWC, error_flag)
+                               L1B_DS_Type_Aeolus_ZWC, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 12 L1B_Proc_Params_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%L1B_Proc_Params_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%L1B_Proc_Params_DSD)) THEN
+       allocate(L1B_SPH%L1B_Proc_Params_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%L1B_Proc_Params_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%L1B_Proc_Params_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%L1B_Proc_Params_DSD,which_DSD,&
                                L1B_DS_Name_L1B_Proc_Pars, &
-                               L1B_DS_Type_L1B_Proc_Pars, error_flag)
+                               L1B_DS_Type_L1B_Proc_Pars, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 13 Sat_Characterisation_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Sat_Characterisation_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Sat_Characterisation_DSD)) THEN
+       allocate(L1B_SPH%Sat_Characterisation_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Sat_Characterisation_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Sat_Characterisation_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Sat_Characterisation_DSD,which_DSD,&
                                L1B_DS_Name_Sat_Char, &
-                               L1B_DS_Type_Sat_Char, error_flag)
+                               L1B_DS_Type_Sat_Char, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ DSD 14 Orbit_Scenario_File_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Orbit_Scenario_File_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Orbit_Scenario_File_DSD)) THEN
+       allocate(L1B_SPH%Orbit_Scenario_File_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Orbit_Scenario_File_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Orbit_Scenario_File_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Orbit_Scenario_File_DSD,which_DSD,&
                                L1B_DS_Name_Orbit_Scenario_File, &
-                               L1B_DS_Type_Orbit_Scenario_File, error_flag)
+                               L1B_DS_Type_Orbit_Scenario_File, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
 
@@ -2294,46 +2408,53 @@ contains
        ! this DSD has been added in version 1.06
        !  #[ DSD 15 Digital_Elevation_Model_DSD
        which_DSD = which_DSD + 1
+       IF (.not.associated(L1B_SPH%Digital_Elevation_Model_DSD)) THEN
        allocate(L1B_SPH%Digital_Elevation_Model_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
+          IF (AllocStatus .ne. 0) THEN
+             error_flag = error_allocate
+             return
+          END IF
        
-       call Init_DSD(L1B_SPH%Digital_Elevation_Model_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
+          call Init_DSD(L1B_SPH%Digital_Elevation_Model_DSD,error_flag)
+          IF (error_flag .ne. no_error) return
+       END IF
        
        ! get the DSD from the xml_tree structure
        call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                   L1B_SPH%Digital_Elevation_Model_DSD,which_DSD,&
                                   L1B_DS_Name_DEM, &
-                                  L1B_DS_Type_DEM, error_flag)
+                                  L1B_DS_Type_DEM, &
+                                  error_flag, use_dsd_workaround)
        IF (error_flag .ne. no_error) return
        !  #]
     END IF
 
     !  #[ DSD 16 Geoid_Model_DSD
     which_DSD = which_DSD + 1
-    allocate(L1B_SPH%Geoid_Model_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L1B_SPH%Geoid_Model_DSD)) THEN
+       allocate(L1B_SPH%Geoid_Model_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L1B_SPH%Geoid_Model_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L1B_SPH%Geoid_Model_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L1B_SPH%Geoid_Model_DSD,which_DSD,&
                                L1B_DS_Name_Geoid_Model, &
-                               L1B_DS_Type_Geoid_Model, error_flag)
+                               L1B_DS_Type_Geoid_Model, &
+                               error_flag, use_dsd_workaround)
     IF (error_flag .ne. no_error) return
     !  #]
 
     return
 
   end subroutine Get_L1B_SPH_from_xml_tree
+
     !  #]
   !---------------------------------
 end module L1B_SPH

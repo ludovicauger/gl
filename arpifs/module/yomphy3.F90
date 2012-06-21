@@ -87,7 +87,7 @@ SAVE
 !       VNP(5,6): AU NUMERATEUR DES FONCTIONS DE PADE POUR LES GAZ.
 !               : AT THE UPPER CASE OF PADE FUNCTIONS FOR GASES.
 ! Parameters for cloud model:
-!
+
 !   Notations:
 !     g      - asymmetry factor            (unscaled)
 !     k_abs  - mass absorption coefficient (delta-scaled)
@@ -97,12 +97,12 @@ SAVE
 !     c_scat - saturation factor for k_scat
 !     iwc    - ice water content
 !     lwc    - liquid water content
-!
+
 !   First index of FCM arrays (FCM = Fitting parameters for Cloud Model)
 !   denotes spectral band:
 !     1      - solar
 !     2      - thermal
-!
+
 !   FCM_DEL_A(2)    : Critical value of delta0 for computation of c_abs.
 !   FCM_DEL_D(2)    : Critical value of delta0 for computation of c_scat.
 !   FCM_MU_A(2)     : Exponent mu for computation of c_abs.

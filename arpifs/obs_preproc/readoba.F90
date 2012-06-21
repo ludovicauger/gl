@@ -90,7 +90,6 @@ END INTERFACE
 !                 -------------------
 
 IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
-CALL GSTATS(70,0)
 
 !--ODB
 CALL getenv('ODB_CMA', CL_dbname)
@@ -103,7 +102,9 @@ if (CL_dbname /= ' ') then
     LRPLSWAPOUT = .false.
   endif
 
+  CALL GSTATS(1791,0)
   CALL OPENDB(trim(CL_dbname), trim(CL_dbmode), INFO, size(INFO))
+  CALL GSTATS(1791,1)
   if (MYPROC == 1) THEN
     WRITE(NULERR,*) 'READOBA: Opened ODB-database="'//trim(CL_dbname)//&
      & ' with mode="'//trim(CL_dbmode)//'" : npools & $NMXUPD are ',INFO(1:2),&
@@ -154,7 +155,9 @@ if (CL_dbname /= ' ') then
         endif
       else  ! meteo-france lecture directe sur la base
         iret=0
+        CALL GSTATS(1791,0)
         CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        CALL GSTATS(1791,1)
         inandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
         inantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
         if (ileft_margin == 0) then
@@ -170,7 +173,9 @@ if (CL_dbname /= ' ') then
           CALL ref_time(i_date,i_time,iref)
           iright_margin = iref - iref0
         endif
+        CALL GSTATS(1791,0)
         CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
+        CALL GSTATS(1791,1)
       endif
 
       !-- dummies --
@@ -202,8 +207,10 @@ ILENDDRS = NLENCD1+NLENCD2
 
 !--ODB
 IRET = 0
+CALL GSTATS(1791,0)
 CALL GETDB('DDRS', 0, IRET, INFO, 0, ZINFO, 0, &
  & -1, -1, -1, -1, -1, -1)  
+CALL GSTATS(1791,1)
 IF((IRET >= ILENDDRS .and. mod(IRET,ILENDDRS) /= 0) .or. &
    & IRET <  ILENDDRS) THEN  
   WRITE(NULERR,*) 'READOBA: ',' IRET=',IRET ,' ILENDDRS=',ILENDDRS
@@ -236,7 +243,9 @@ DO JCHUNK=2,ICHUNKS
 !   ZDDRS() = ZDDRS() + ROBDDR(IPT + , MDB_BULKDATA_AT_DDRS)
 ENDDO
 IRET = 0
+CALL GSTATS(1791,0)
 CALL PUTDB('DDRS', 0, IRET, INFO, 0, ZINFO, 0)
+CALL GSTATS(1791,1)
 IF(IRET /= ICHUNKS * ILENDDRS) THEN
   WRITE(NULERR,*) 'READOBA: IRET=',IRET ,' ILENDDRS=',ILENDDRS,' ICHUNKS=',ICHUNKS
   CALL ABORTDB('READOBA','PROBLEM WITH PUTDB',IRET)
@@ -274,8 +283,6 @@ CALL CONVDDR(1,ZDDRS,&
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !    -------------------------------------------------------------------
-
-CALL GSTATS(70,1)
 
 IF (LHOOK) CALL DR_HOOK('READOBA',1,ZHOOK_HANDLE)
 END SUBROUTINE READOBA

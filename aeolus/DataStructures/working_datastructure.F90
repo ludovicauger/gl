@@ -18,6 +18,12 @@ module Working_DataStructure
   !                             l2bp_module.F90 to this file
   !     02-Mar-2007 J. de Kloe  adapted to parameter type change in call to 
   !                             GetObsTypeText()
+  !     28-Aug-2007 D. Tan      Phase out L1B-working elements
+  !     03-Sep-2007 P. Poli     Modified arguments of routine 
+  !                             Copy_L1B_fields2WorkingArrays
+  !                             change L1B_DataType to L1B_BRC_DataType
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !
   !  #]
   !  #[ modules used
 
@@ -30,13 +36,12 @@ module Working_DataStructure
        IntAc,  DateTimeType,       maxlen_DateTime_KVT, &
        IntAuc, &
        Construct_KVT_DateTime, InitDateTime
-  USE L1B_DataStructure, only: L1B_DataType, &
-                               L1B_RayleighRangeGateType
+  USE L1B_DataStructure, only: L1B_BRC_DataType
   USE L1B_Geoloc_ADS, only: Rangebin_Meas_Geoloc_type, &
                             Rangebin_Obs_Geoloc_type
 
   ! support modules
-  USE numerics, only: i_, i1_, r8_, missing_indicator_real
+  USE numerics, only: i1_, r8_, missing_indicator_real
   USE ErrorHandler, only: no_error, error_allocate, error_writing_file
   USE LunManager, only: fileunit_stdout
   USE AeolusConstants, only: N_range_gates
@@ -89,7 +94,7 @@ module Working_DataStructure
      ! what it means ?
      logical      :: rho_ok
      !
-     integer(i_) :: class ! classification result
+     integer      :: class ! classification result
      ! can be: cloud, no_cloud (later also: dust? or others?)
      real(FAdoxy) :: weight 
      ! note that this real has much more precision then the integer weight
@@ -149,7 +154,7 @@ module Working_DataStructure
      ! what it means ?
      logical      :: rho_ok
      !
-     integer(i_) :: class ! classification result
+     integer      :: class ! classification result
      ! can be: cloud, no_cloud (later also: dust? or others?)
      real(FAdoxy) :: weight 
      ! note that this real has much more precision then the integer weight
@@ -326,7 +331,7 @@ contains
     !  #[
     TYPE(MieRangeGateType), intent(in)  :: MieRangegate ! input
     character(len=*),       intent(in)  :: prefix       ! input
-    integer(i_),            intent(out) :: error_flag   ! output
+    integer,                intent(out) :: error_flag   ! output
 
     call AsciiWriteMieRangeGate(MieRangegate,fileunit_stdout,prefix,error_flag)
 
@@ -336,9 +341,9 @@ contains
     !  #[
 
     TYPE(MieRangeGateType), intent(in)  :: MieRangegate ! input
-    integer(i_),            intent(in)  :: fileunit     ! input
+    integer,                intent(in)  :: fileunit     ! input
     character(len=*),       intent(in)  :: prefix       ! input
-    integer(i_),            intent(out) :: error_flag   ! output
+    integer,                intent(out) :: error_flag   ! output
 
     ! local variables
     character(len=maxlen_IntAs)       :: str_IntAs
@@ -483,10 +488,10 @@ contains
     !  #[
     TYPE(MieMeasurementType), intent(out) :: MieMeas ! output
     integer(IntAs), intent(in)  :: nr_of_range_gates    ! input
-    integer(i_),    intent(out) :: error_flag           ! output
+    integer,        intent(out) :: error_flag           ! output
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     error_flag = no_error
     MieMeas%nr_of_range_gates = nr_of_range_gates
@@ -518,7 +523,7 @@ contains
     TYPE(MieMeasurementType), intent(in)  :: MieMeas    ! input
     character(len=*),         intent(in)  :: prefix     ! input
     logical,                  intent(in)  :: PrintAll   ! input
-    integer(i_),              intent(out) :: error_flag ! output
+    integer,                  intent(out) :: error_flag ! output
 
     call AsciiWriteMieMeasurement(MieMeas,fileunit_stdout,prefix,PrintAll,&
                                   error_flag)
@@ -530,13 +535,13 @@ contains
     !  #[
 
     TYPE(MieMeasurementType), intent(in)  :: MieMeas    ! input
-    integer(i_),              intent(in)  :: fileunit   ! input
+    integer,                  intent(in)  :: fileunit   ! input
     character(len=*),         intent(in)  :: prefix     ! input
     logical,                  intent(in)  :: PrintAll   ! input
-    integer(i_),              intent(out) :: error_flag ! output
+    integer,                  intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer :: i,s,step
     character(len=maxlen_IntAs)        :: str_IntAs
     character(len=2)                   :: str_cntr
     character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! result
@@ -626,7 +631,7 @@ contains
     !  #[
     TYPE(RayleighRangeGateType), intent(in)  :: RayleighRangegate ! input
     character(len=*),            intent(in)  :: prefix     ! input
-    integer(i_),                 intent(out) :: error_flag ! output
+    integer,                     intent(out) :: error_flag ! output
 
     call AsciiWriteRayleighRangeGate(RayleighRangegate,fileunit_stdout,&
                                      prefix,error_flag)
@@ -638,9 +643,9 @@ contains
     !  #[
 
     TYPE(RayleighRangeGateType), intent(in)  :: RayleighRangegate ! input
-    integer(i_),                 intent(in)  :: fileunit          ! input
+    integer,                     intent(in)  :: fileunit          ! input
     character(len=*),            intent(in)  :: prefix            ! input
-    integer(i_),                 intent(out) :: error_flag        ! output
+    integer,                     intent(out) :: error_flag        ! output
 
     ! local variables
     character(len=maxlen_IntAs)       :: str_IntAs
@@ -809,10 +814,10 @@ contains
     !  #[
     TYPE(RayleighMeasurementType), intent(out) :: RayleighMeas    ! output
     integer(IntAs), intent(in)  :: nr_of_range_gates ! input
-    integer(i_),    intent(out) :: error_flag        ! output
+    integer,        intent(out) :: error_flag        ! output
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     error_flag = no_error
     RayleighMeas%nr_of_range_gates = nr_of_range_gates
@@ -845,7 +850,7 @@ contains
     TYPE(RayleighMeasurementType), intent(in)  :: RayleighMeas    ! input
     character(len=*),              intent(in)  :: prefix     ! input
     logical,                       intent(in)  :: PrintAll   ! input
-    integer(i_),                   intent(out) :: error_flag ! output
+    integer,                       intent(out) :: error_flag ! output
 
     call AsciiWriteRayleighMeasurement(RayleighMeas,fileunit_stdout,prefix,&
                                        PrintAll,error_flag)
@@ -857,13 +862,13 @@ contains
     !  #[
 
     TYPE(RayleighMeasurementType), intent(in)  :: RayleighMeas    ! input
-    integer(i_),                   intent(in)  :: fileunit   ! input
+    integer,                       intent(in)  :: fileunit   ! input
     character(len=*),              intent(in)  :: prefix     ! input
     logical,                       intent(in)  :: PrintAll   ! input
-    integer(i_),                   intent(out) :: error_flag ! output
+    integer,                       intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer :: i,s,step
     character(len=maxlen_IntAs)        :: str_IntAs
     character(len=2)                   :: str_cntr
     character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! result
@@ -939,7 +944,7 @@ contains
     !  #[
     TYPE(MieObsRangeGateType), intent(in)  :: MieObsRangegate ! input
     character(len=*),          intent(in)  :: prefix          ! input
-    integer(i_),               intent(out) :: error_flag      ! output
+    integer,                   intent(out) :: error_flag      ! output
 
     call AsciiWriteMieObsRangeGate(MieObsRangegate,fileunit_stdout,&
                                    prefix,error_flag)
@@ -950,9 +955,9 @@ contains
                                        error_flag)
     !  #[
     TYPE(MieObsRangeGateType), intent(in)  :: MieObsRangegate ! input
-    integer(i_),               intent(in)  :: fileunit        ! input
+    integer,                   intent(in)  :: fileunit        ! input
     character(len=*),          intent(in)  :: prefix          ! input
-    integer(i_),               intent(out) :: error_flag      ! output
+    integer,                   intent(out) :: error_flag      ! output
 
     ! local variables
     character(len=maxlen_IntAs)       :: str_IntAs
@@ -1056,10 +1061,10 @@ contains
     !  #[
     TYPE(MieObservationType), intent(out) :: MieObs            ! output
     integer(IntAs),           intent(in)  :: nr_of_range_gates ! input
-    integer(i_),              intent(out) :: error_flag        ! output
+    integer,                  intent(out) :: error_flag        ! output
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     error_flag = no_error
 
@@ -1092,7 +1097,7 @@ contains
     TYPE(MieObservationType), intent(in)  :: MieObs     ! input
     character(len=*),         intent(in)  :: prefix     ! input
     logical,                  intent(in)  :: PrintAll   ! input
-    integer(i_),              intent(out) :: error_flag ! output
+    integer,                  intent(out) :: error_flag ! output
 
     call AsciiWriteMieObservation(MieObs,fileunit_stdout,prefix,PrintAll,&
                                   error_flag)
@@ -1104,13 +1109,13 @@ contains
     !  #[
 
     TYPE(MieObservationType), intent(in)  :: MieObs    ! input
-    integer(i_),              intent(in)  :: fileunit   ! input
+    integer,                  intent(in)  :: fileunit   ! input
     character(len=*),         intent(in)  :: prefix     ! input
     logical,                  intent(in)  :: PrintAll   ! input
-    integer(i_),              intent(out) :: error_flag ! output
+    integer,                  intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer                        :: i,s,step
     character(len=maxlen_IntAs)    :: str_IntAs
     character(len=2)               :: str_cntr
     character(len=256)             :: obs_type_str
@@ -1184,7 +1189,7 @@ contains
     !  #[
     TYPE(RayleighObsRangeGateType), intent(in)  :: RaylObsRangegate ! input
     character(len=*),               intent(in)  :: prefix           ! input
-    integer(i_),                    intent(out) :: error_flag       ! output
+    integer,                        intent(out) :: error_flag       ! output
 
     call AsciiWriteRaylObsRangeGate(RaylObsRangegate,fileunit_stdout,&
                                     prefix,error_flag)
@@ -1195,9 +1200,9 @@ contains
                                         error_flag)
     !  #[
     TYPE(RayleighObsRangeGateType), intent(in)  :: RaylObsRangegate ! input
-    integer(i_),                    intent(in)  :: fileunit         ! input
+    integer,                        intent(in)  :: fileunit         ! input
     character(len=*),               intent(in)  :: prefix           ! input
-    integer(i_),                    intent(out) :: error_flag       ! output
+    integer,                        intent(out) :: error_flag       ! output
 
     ! local variables
     character(len=maxlen_IntAs)       :: str_IntAs
@@ -1301,10 +1306,10 @@ contains
     !  #[
     TYPE(RayleighObservationType), intent(out) :: RaylObs           ! output
     integer(IntAs),                intent(in)  :: nr_of_range_gates ! input
-    integer(i_),                   intent(out) :: error_flag        ! output
+    integer,                       intent(out) :: error_flag        ! output
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     error_flag = no_error
 
@@ -1337,7 +1342,7 @@ contains
     TYPE(RayleighObservationType), intent(in)  :: RaylObs    ! input
     character(len=*),              intent(in)  :: prefix     ! input
     logical,                       intent(in)  :: PrintAll   ! input
-    integer(i_),                   intent(out) :: error_flag ! output
+    integer,                       intent(out) :: error_flag ! output
 
     call AsciiWriteRaylObservation(RaylObs,fileunit_stdout,prefix,PrintAll,&
                                   error_flag)
@@ -1349,13 +1354,13 @@ contains
     !  #[
 
     TYPE(RayleighObservationType), intent(in)  :: RaylObs    ! input
-    integer(i_),                   intent(in)  :: fileunit   ! input
+    integer,                       intent(in)  :: fileunit   ! input
     character(len=*),              intent(in)  :: prefix     ! input
     logical,                       intent(in)  :: PrintAll   ! input
-    integer(i_),                   intent(out) :: error_flag ! output
+    integer,                       intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer                        :: i,s,step
     character(len=maxlen_IntAs)    :: str_IntAs
     character(len=2)               :: str_cntr
     character(len=256)             :: obs_type_str
@@ -1413,10 +1418,10 @@ contains
     integer(IntAs),        intent(in)  :: N_Meas             ! input
     integer(IntAs),        intent(in)  :: N_Obs_Mie_max      ! input
     integer(IntAs),        intent(in)  :: N_Obs_Rayleigh_max ! input
-    integer(i_),           intent(out) :: error_flag         ! output
+    integer,               intent(out) :: error_flag         ! output
 
     ! local variables
-    integer(i_) :: m, AllocStatus
+    integer :: m, AllocStatus
 
     error_flag = no_error
 
@@ -1482,7 +1487,7 @@ contains
     TYPE(WorkingDataType), intent(out) :: WorkingData ! input/output
 
     ! local variable
-    integer(i_) :: m
+    integer :: m
 
     WorkingData%nr_of_range_gates               = 0
     WorkingData%nr_of_measurements              = 0
@@ -1531,7 +1536,7 @@ contains
     TYPE(WorkingDataType), intent(in)  :: WorkingData ! input
     character(len=*),      intent(in)  :: prefix     ! input
     logical,               intent(in)  :: PrintAll   ! input
-    integer(i_),           intent(out) :: error_flag ! output
+    integer,               intent(out) :: error_flag ! output
 
     call AsciiWriteWorkingData(WorkingData,fileunit_stdout,prefix,&
                                PrintAll,error_flag)
@@ -1542,13 +1547,13 @@ contains
                                    PrintAll,error_flag)
     !  #[
     TYPE(WorkingDataType), intent(in)  :: WorkingData ! input
-    integer(i_),           intent(in)  :: fileunit    ! input
+    integer,               intent(in)  :: fileunit    ! input
     character(len=*),      intent(in)  :: prefix      ! input
     logical,               intent(in)  :: PrintAll    ! input
-    integer(i_),           intent(out) :: error_flag  ! output
+    integer,               intent(out) :: error_flag  ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer                        :: i,s,step
     character(len=maxlen_IntAs)    :: str_IntAs
     character(len=2)               :: str_cntr
     
@@ -1694,7 +1699,7 @@ contains
   subroutine Copy_L1B_fields2WorkingArrays(L1B,WorkingData)
     !  #[
 
-    TYPE(L1B_DataType),    intent(inout) :: L1B         ! input
+    TYPE(L1B_BRC_DataType),    intent(inout) :: L1B         ! input
     ! (for now als output, but this is to be moved into the workingdata)
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input, output
 
@@ -1708,21 +1713,21 @@ contains
     TYPE(Rangebin_Obs_Geoloc_type),  pointer :: MieObsGeolocation
     TYPE(Rangebin_Obs_Geoloc_type),  pointer :: RayleighObsGeolocation
 
-! to be removed:
-    TYPE(L1B_RayleighRangeGateType), pointer :: RayleighRangeGate 
-
     TYPE(MieRangeGateType),          pointer :: WD_MieRangeGate 
     TYPE(RayleighRangeGateType),     pointer :: WD_RayleighRangeGate 
 
-    integer(i_)  :: m, r, r_next
+    integer      :: m, r, r_next
     integer(i1_) :: flags
     !character(len=maxlen_DateTime_KVT)  :: txt_DateTime_KVT
 
     ! this is no longer a parameter, but the actual value, 
     ! read from the L1B file
-    integer(i_) :: N_meas
+    integer      :: N_meas
 
-    N_meas = L1B%SPH%N_Meas_Max
+! Poli: comment out:
+!    N_meas = L1B%SPH%N_Meas_Max
+! and replace by:
+    N_meas = size(L1B%Geoloc_ADS%Meas_AOCS)
 
     print *,"REALACC(6)"
     meas_loop: DO m=1,N_meas
@@ -1775,23 +1780,10 @@ contains
           ! set some pointers for shorter notation to the working data structs
           WD_RayleighRangeGate => WorkingData%RayleighMeas(m)%RangeGate(r)
           WD_MieRangeGate      => WorkingData%MieMeas(     m)%RangeGate(r)
-          ! to be removed
-          RayleighRangeGate => L1B%RayleighMeas(m)%RangeGate(r)
 
           !=============================================================
           ! copy the needed Rayleigh data
           !=============================================================
-
-          RayleighRangeGate%alt_start = & ! [m]
-               RayleighGeolocation%alt_of_height_bin
-          RayleighRangeGate%alt_end   = & ! [m]
-               RayleighGeolocation_next%alt_of_height_bin          
-
-          ! copy lat,lon taking the scaling 1.e-6 into account
-          RayleighRangeGate%lat = & ! [deg]
-               RayleighGeolocation%lat_of_height_bin * 1.e-6_r8_
-          RayleighRangeGate%lon = & ! [deg]
-               RayleighGeolocation%lon_of_height_bin * 1.e-6_r8_
 
           ! to be replaced by:
 
@@ -1812,13 +1804,6 @@ contains
                RayleighObsGeolocation%topoc_elev_of_height_bin
           WD_RayleighRangeGate%AziAngle = &  ! [deg]
                RayleighObsGeolocation%topoc_azim_of_height_bin
-
-!          IF (r.eq.1) THEN
-!             print *,"testjos: numbers for rangebin nr. ",r
-!             print *,"testjos: RayleighRangeGate%SatRange = ",RayleighRangeGate%SatRange
-!             print *,"testjos: RayleighRangeGate%IncAngle = ",RayleighRangeGate%IncAngle
-!             print *,"testjos: RayleighRangeGate%AziAngle = ",RayleighRangeGate%AziAngle
-!          END IF
 
           ! check the validity of this data
 
@@ -1851,23 +1836,23 @@ contains
                   print *,"bit 7 set: Laser frequency not locked"
              IF (btest(flags,8 - 1)) &
                   print *,"bit 8 set: Spacecraft attitude not on target"
-             RayleighRangeGate%obs_signal_level = missing_indicator_real
+             WD_RayleighRangeGate%obs_signal_level = missing_indicator_real
           ELSE
-             RayleighRangeGate%obs_signal_level = &
+             WD_RayleighRangeGate%obs_signal_level = &
                   L1B%US_MDS%Meas_US(m)%Rayleigh(r)%Useful_Signal_Channel_A + &
                   L1B%US_MDS%Meas_US(m)%Rayleigh(r)%Useful_Signal_Channel_B
              ! unit is said to be "PixelLevel", what does this mean?
              ! is this a number of detected photons?
-             IF (RayleighRangeGate%obs_signal_level .lt. 0.) THEN
+             IF (WD_RayleighRangeGate%obs_signal_level .lt. 0.) THEN
                 print *,"WARNING: Rayleigh signal below 0 found !!"
                 print *,"assuming this is missing data..."
-                RayleighRangeGate%obs_signal_level = missing_indicator_real
+                WD_RayleighRangeGate%obs_signal_level = missing_indicator_real
              END IF
           END IF
 
           ! this element is not present in the L1B data, and must be 
           ! calculated by the L2B processor:
-          !RayleighRangeGate%temp_mol_backscatter = data(3)
+          !WD_RayleighRangeGate%temp_mol_backscatter = data(3)
 
           !=============================================================
           ! copy the needed Mie data
@@ -1942,8 +1927,8 @@ contains
           END IF
 
           print "(i2,2(2(1x,f9.2),1x,es13.6e2,1x))",r,&
-               RayleighRangeGate%alt_start,RayleighRangeGate%alt_end,&
-               RayleighRangeGate%obs_signal_level,&
+               WD_RayleighRangeGate%alt_start,WD_RayleighRangeGate%alt_end,&
+               WD_RayleighRangeGate%obs_signal_level,&
                WD_MieRangeGate%alt_start,WD_MieRangeGate%alt_end,&
                WD_MieRangeGate%obs_signal_level
 

@@ -61,88 +61,100 @@ program L2B_processor
   !                                which can only be composed after all
   !                                L1B processing is done.
   !        30-Jul-2007 P. Poli     Make RBC dataflow explicit
-  !                                
+  !        22-Aug-2007 P. Poli     Move matching and screening from
+  !                                L2BP_primary to aeolus_l2bp_prepare_primary
+  !        03-Sep-2007 P. Poli     Introduced L1B_Headers and L2B_Headers
+  !                                change L1B_DataType to L1B_BRC_DataType 
+  !                                and L1B_HDR_DataType, change L2BC_DataType 
+  !                                to L2BC_BRC_DataType and L2BC_HDR_DataType
+  !        10-Oct-2007 J. de Kloe  adapted aeolus_l2bp_fill_L2B_Headers to 
+  !                                take into account the default header fields.
+  !        11-Oct-2007 J. de Kloe  added some counters to count how many BRC's
+  !                                were and were not processed, for each AMD
+  !                                input file, and in total.
+  !        19-Oct-2007  P. Poli    split AMD_DataType in two parts:
+  !                                AMD_HDR_DataType and AMD_BRC_DataType
+  !        07-Dec-2007  D. Tan     Adapt to new FH/MPH interface
+  !        16-Jan-2008  J. de Kloe phase out integer kind i_
+  !        17-Jan-2008  J. de Kloe removed a last few 64bit incompatibilities
+  !
   !  #]
   !  #[ modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BP_module, only: L2BP_preprocess, L2BP_primary, &
                          aeolus_l2bp_setup, &
+                         aeolus_l2bp_import_L1B_Headers, &
+                         aeolus_l2bp_import_one_L1B_BRC, &
+                         aeolus_l2bp_import_AMD_Headers, &
+                         aeolus_l2bp_import_one_AMD_BRC, &
+                         aeolus_l2bp_prepare_primary, &
+                         aeolus_l2bp_export_one_L1B_BRC, &
+                         aeolus_l2bp_fill_L2B_Headers, &
+                         aeolus_l2bp_export_L1B_Headers, &
+                         aeolus_l2bp_export_L2B_Headers, &
+                         aeolus_l2bp_export_one_L2B_BRC, &
+                         aeolus_l2bp_export_AMD_Headers, &
+                         aeolus_l2bp_export_one_AMD_BRC, &
                          aeolus_l2bp_unsetup, &
-                         Init_Modules, Close_Modules, &
                          filename_LiteTestData
   USE L2B_Proc_Settings, only: L2BP_Settings_type, &
                                do_preprocessing_step, &
                                do_primary_processing, &
                                use_lite_test_data, &
                                NWPmetadataFilename
-  USE MainProductHeader, only: Init_MPH,Fill_L2B_MPH_From_L1B_MPH
   USE ReadAMDdata, only: Load_All_AMD_Profiles
   USE JobOrder_DataStructure, only: JobOrderData_type
   USE ReadL1Bdata, only: ReadL1Bfile
-  USE L1B_DataStructure, only: L1B_DataType, Delete_L1B_DataStructure, &
-                     Init_L1B_DataStructure, Empty_L1B_BinaryDatasets, &
+  USE L1B_DataStructure, only: L1B_HDR_DataType, L1B_BRC_DataType, &
                      InitLatLonDateTimeRanges, DetermineLatLonDateTimeRanges,&
                      GetLatLonRanges, GetDateTimeRange
-  USE L2BC_DataStructure, only: L2BC_DataType, Delete_L2BC_DataStructure, &
-                                Init_L2BC_DataStructure, &
-                                Fill_L2BC_FH, Fill_Remaining_L2BC_MPH_Items, &
-                                Fill_L2BC_SPH, &
-                                GetStatisticsL2BMieDS, &
-                                GetStatisticsL2BRayleighDS, &
-                                AsciiWrite_L2BC_DataStructure!, & ! for testing only
-!                                Print_L2BC_DataStructure
+  USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType, &
+                                Init_L2BC_BRC_DataStructure
   USE WriteL2BCdata, only: WriteL2BCfile, WriteProductList
-  USE AMD_DataStructure, only: AMD_DataType, Delete_AMD_DataStructure
+  USE AMD_DataStructure, only: AMD_HDR_DataType, &
+                               AMD_BRC_DataType
   USE RBC_DataStructure, only: RBC_DataType
+  USE Working_DataStructure, only: WorkingDataType
   USE LiteDataModule, only: Get_Nr_available_BRCs
   USE Classification, only: CloseClassification
   USE EE_CFI_DataTypes, only: DateTime_1_after_or_eq_2, IntAuc, IntAus, &
                               IntAl, GetIntAus, GetIntAuc, CheckWithinTimeRange, &
-                              DateTime2String, DateTimeType
+                              DateTimeType
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, program_abort,&
                           error_allocate, error_reading_file
-  USE Numerics, only: i_, r8_
+  USE Numerics, only: r8_
   USE LunManager, only: inspect_luns_at_program_end,&
                         fileunit_stdout ! for testing only
+
   !  #]
   !  #[ Variables
 
   implicit none 
 
   ! local variables
-  integer(i_) :: error_flag, iBRC, Num_BRC, iAMD, AMD_file
-  integer(i_) :: nr_Lite_BRCs_available, AllocStatus
-  integer(i_) :: L2B_BRC
+  integer :: error_flag, iBRC, Num_BRC, Num_AMD_BRC, AMD_iBRC, AMD_file
+  integer :: Num_BRC_processed
+  integer :: Num_BRC_not_processed
+  integer :: Num_BRC_processed_this_AMD_file
+  integer :: Num_BRC_not_proc_this_AMD_file
+  integer :: nr_Lite_BRCs_available, AllocStatus
+  integer :: L2B_iBRC
   logical     :: ProcessBRC,IsWithinTimeRange
-  real(r8_)   :: Sat_Track
   integer(IntAus) :: Num_L2B_BRCs
   integer(IntAl)  :: lat_start, lat_stop, lon_start, lon_stop
-  integer(IntAuc) :: M_Meas0, N_Meas_to_write
-  integer(IntAuc) :: M_Mie0, N_Obs_Mie_to_write
-  integer(IntAuc) :: M_Rayleigh0, N_Obs_Rayleigh_to_write
-  integer(IntAus) :: Num_Valid_Mie_Profiles, Num_Valid_Rayleigh_Profiles
-  integer(IntAus) :: Num_Clear_Mie_Profiles, Num_Clear_Rayleigh_Profiles
-  integer(IntAus) :: Num_Cloud_Mie_Profiles, Num_Cloud_Rayleigh_Profiles
-  integer(IntAus) :: Num_Mie_Prof_Warm_Pulses, Num_Rayleigh_Prof_Warm_Pulses
-  integer(IntAus) :: Num_Profiles_Surface_Mie,      Num_Profiles_Surface_Ray
-  integer(IntAus) :: Num_Valid_Obs_Prof_L1B_Mie,    Num_Valid_Obs_Prof_L1B_Ray
-  integer(IntAus) :: Num_Valid_Meas_Prof_L1B_Mie,   Num_Valid_Meas_Prof_L1B_Ray
-  integer(IntAus) :: Num_Valid_Obs_Bins_L1B_Mie,    Num_Valid_Obs_Bins_L1B_Ray
-  integer(IntAus) :: Num_Valid_Meas_Bins_L1B_Mie,   Num_Valid_Meas_Bins_L1B_Ray
-  integer(IntAus) :: Num_Invalid_Meas_Prof_L1B_Mie, Num_Invalid_Meas_Prof_L1B_Ray
-  integer(IntAus) :: Num_Invalid_Meas_Prof_L2B_Mie, Num_Invalid_Meas_Prof_L2B_Ray
-  integer(IntAus) :: Num_Invalid_Meas_Bins_L1B_Mie, Num_Invalid_Meas_Bins_L1B_Ray
-  integer(IntAus) :: Num_Invalid_Meas_Bins_L2B_Mie, Num_Invalid_Meas_Bins_L2B_Ray
-  integer(IntAus) :: Num_Valid_Obs_L2B_Mie,         Num_Valid_Obs_L2B_Ray
+  integer(IntAuc)    :: M_Meas0, N_Meas_to_write
+  integer(IntAuc)    :: M_Mie0, N_Obs_Mie_to_write
+  integer(IntAuc)    :: M_Rayleigh0, N_Obs_Rayleigh_to_write
 
   ! a structure to hold the JobOrder settings
   TYPE(JobOrderData_type) :: JobOrderData
   character(len=256)      :: filename_JobOrder
   character(len=6)        :: iBRC_txt
-  character(len=6)        :: L2B_BRC_txt
+  character(len=6)        :: NumBRC_txt
+  character(len=6)        :: L2B_iBRC_txt
   type(DateTimeType)      :: DateTimeStart, DateTimeStop
 
   !character(len=256)      :: txt ! for debugging
@@ -150,13 +162,20 @@ program L2B_processor
   ! a structure to hold all processor settings
   TYPE(L2BP_Settings_type) :: L2BP_Settings
   ! a struct to hold the necessary input data for the processor
-  TYPE(L1B_DataType)      :: L1B
+  TYPE(L1B_BRC_DataType)      :: L1B
+  ! a struct to hold the necessary input data for the processor
+  TYPE(L1B_HDR_DataType)      :: L1B_Headers
   ! a struct to hold all results from the processor
-  TYPE(L2BC_DataType), dimension(:), pointer :: L2B
+  TYPE(L2BC_BRC_DataType), dimension(:), pointer :: L2B
+  ! a struct to hold all header results from the processor
+  TYPE(L2BC_HDR_DataType)     :: L2B_Headers
   ! a struct to hold all NWP data
-  TYPE(AMD_DataType), dimension(:), pointer :: AMD
+  TYPE(AMD_BRC_DataType), dimension(:), pointer :: AMD
+  TYPE(AMD_HDR_DataType)      :: AMD_Headers
   ! a struct to hold all RBC data
   TYPE(RBC_DataType) :: RBC
+  ! a struct to hold all WorkingData
+  TYPE(WorkingDataType) :: WorkingData
 
   logical :: open_fileunit_found
   character(len=256) :: lun_message
@@ -173,7 +192,7 @@ program L2B_processor
   ! at my system, and only then you notice if you made a typing error in one
   ! of the other filenames ...
 
-  ! init
+  ! 1.1 init
   error_flag = no_error
   nullify(L2B)
   nullify(AMD)
@@ -184,7 +203,7 @@ program L2B_processor
                          JobOrderData, L2BP_settings, &
                          RBC, &
                          error_flag, standalone_version=.true.)
-  IF (error_flag .ne. no_error) THEN
+  IF (error_flag .ne.  no_error) THEN
      call logmsg(log_error,"aborted aeolus_l2bp_setup")
      call program_abort(error_flag,"aeolus_l2bp_setup")
   END IF
@@ -226,53 +245,44 @@ program L2B_processor
      ! and writes them to a L2B datafile
      call logmsg(log_progress,"Starting primary L2B processing")
 
+     Num_BRC_processed     = 0
+     Num_BRC_not_processed = 0
+
+     ! 2.0 loop on all the AMD files
      ! we agreed to repeat the complete primary processing in a do-loop
      ! when multiple NWP input files are present.
      ! Note that for each NWP file a L2B product file will be generated.
      ! We currently have no other choice, because we have only room to
      ! record one AMD file in the L2B product file.
 
-! remarks/todos:
-! make sure the resulting L2B products have different filenames !
-
      AMD_file_loop: do AMD_file=1,L2BP_Settings%NumNWPfiles
 
-        ! initialize lat-lon and date-time ranges. This needs to be done again for
-        ! each L2B product generated, so cannot be done in 
-        ! aeolus_l2bp_setup() called above outside the AMD_file_loop
+        ! 2.1 prepare processing for AMD file number AMD_file: get L1B_Headers, 
+        ! allocate L2B array, and read AMD data
+
+        Num_BRC_processed_this_AMD_file = 0
+        Num_BRC_not_proc_this_AMD_file  = 0
+
+        ! initialize lat-lon and date-time ranges. 
+        ! This needs to be done again for each L2B product generated, 
+        ! so cannot be done in aeolus_l2bp_setup() called above outside 
+        ! the AMD_file_loop
         call InitLatLonDateTimeRanges()
 
-        ! initialise the L1B datastructure, but do not yet allocate its 
-        ! substructures, that is only possible after reading the L1B_SPH
-        call Init_L1B_DataStructure(L1B, error_flag)
+        ! import L1B header information
+        call aeolus_l2bp_import_L1B_Headers(L1B_Headers, Num_BRC, error_flag, &
+             L1B_filename=L2BP_Settings%L1Bfile%name)
         IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted Init_L1B_DataStructure")
-           call program_abort(error_flag,"Init_L1B_DataStructure")
-        END IF
-
-        ! read the headers of the L1B file. This is needed to get
-        ! the Num_BRC value before entering the BRC loop
-        ! (doing this outside the loop is required if you wish
-        !  to parallelise this loop on a supercomputer!)
-        call ReadL1Bfile(L1B, L2BP_Settings%L1Bfile%name, error_flag, &
-                         Which_DSR =  1, ReadHeaders=.true.)
-        IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted ReadL1Bfile")
-           call program_abort(error_flag,"ReadL1Bfile")
+           call logmsg(log_error,"aborted aeolus_l2bp_import_L1B_Headers")
+           call program_abort(error_flag,"aeolus_l2bp_import_L1B_Headers")
         END IF
 
         call logmsg(log_progress,"Headers from L1B file: "//&
-                    trim(L2BP_Settings%L1Bfile%name)//" loaded")
-
-        ! Set the number of BRCs
-        Num_BRC = L1B%SPH%Geolocation_DSD%nr_of_dataset_records
-        ! remind that the JobOrder system allows defining a timewindow,
-        ! which enables selecting only part of the BRC's available in the
-        ! L1B file, so the number of processed BRC's may be less than Num_BRC
+                   trim(L2BP_Settings%L1Bfile%name)//" loaded")
 
         IF (use_lite_test_data) THEN
            call Get_Nr_available_BRCs(filename_LiteTestData,&
-                                      nr_Lite_BRCs_available,error_flag)
+                                   nr_Lite_BRCs_available,error_flag)
            IF (error_flag .ne. no_error) THEN
               call logmsg(log_error,"aborted Get_Nr_available_BRCs")
               call program_abort(error_flag,"Get_Nr_available_BRCs")
@@ -283,16 +293,15 @@ program L2B_processor
            ! datafile to make sure that we don't run out of data when 
            ! combining both sources
            Num_BRC = min(nr_Lite_BRCs_available,&
-                         L1B%SPH%Geolocation_DSD%nr_of_dataset_records)
+                         int(L1B_Headers%SPH%Geolocation_DSD%nr_of_dataset_records))
         END IF
 
         ! allocate L2B structure array
         allocate(L2B(Num_BRC),stat=AllocStatus)
         IF (AllocStatus .ne. 0) THEN
-           print *,"Allocation problem in L2B_processor()"
            error_flag = error_allocate
            call logmsg(log_error,"L2B_processor: Allocation problem"//&
-                " could not get memory to allocate: L2B(Num_BRC)")
+                  " could not get memory to allocate: L2B(Num_BRC)")
            call program_abort(error_flag,"L2B_processor")
         END IF
 
@@ -303,42 +312,60 @@ program L2B_processor
         ! (recall that for processed BRC's this initialisation and allocation
         !  of the datasets is done inside L2BP_primary)
         DO iBRC=1,Num_BRC
-           call Init_L2BC_DataStructure(L2B(iBRC), &
-                                        0, 0_IntAuc, 0_IntAuc, 0, error_flag)
+              call Init_L2BC_BRC_DataStructure(L2B(iBRC), &
+                                     0, 0_IntAuc, 0_IntAuc, 0, error_flag)
         END DO
 
-        ! load all AMD profiles into an array of raw profiles
-        call Load_All_AMD_Profiles(L2BP_Settings%NWPfile(AMD_file)%name,&
-                                   AMD,error_flag)
+        ! import AMD header information
+        call aeolus_l2bp_import_AMD_Headers (AMD_Headers, &
+           Num_AMD_BRC, error_flag, &
+           AMD_filename=L2BP_Settings%NWPfile(AMD_file)%name)
         IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted Load_All_AMD_Profiles")
-           call program_abort(error_flag,"Load_All_AMD_Profiles")
+           call logmsg(log_error,"aborted aeolus_l2bp_import_AMD_Headers")
+           call program_abort(error_flag,"aeolus_l2bp_import_AMD_Headers")
         END IF
+
+        ! allocate AMD structure array
+        allocate (AMD(Num_AMD_BRC),stat=AllocStatus)
+        IF (AllocStatus .ne. 0) THEN
+           error_flag = error_allocate
+           call logmsg(log_error,"L2B_processor: Allocation problem"//&
+                " could not get memory to allocate: AMD(Num_AMD_BRC)")
+           call program_abort(error_flag,"L2B_processor")
+        END IF
+
+        ! import AMD BRC information
+        DO AMD_iBRC = 1, Num_AMD_BRC
+
+           call aeolus_l2bp_import_one_AMD_BRC (AMD_Headers, &
+              AMD(AMD_iBRC), &
+              AMD_iBRC, error_flag, &
+              AMD_filename = L2BP_Settings%NWPfile(AMD_file)%name)
+        IF (error_flag .ne. no_error) THEN
+              call logmsg(log_error,"aborted aeolus_l2bp_import_one_AMD_BRC")
+              call program_abort(error_flag,"aeolus_l2bp_import_one_AMD_BRC")
+        END IF
+
+        ENDDO
 
         call logmsg(log_progress,"AMD file: "//&
                     trim(L2BP_Settings%NWPfile(AMD_file)%name)//" loaded")
 
+        ! 2.2 start loop processing for all BRCs corresponding to AMD file number AMD_file
         ! loop over all BRCs in the L1B file
-        L2B_BRC = 0
+        L2B_iBRC = 0
         brc_loop: DO iBRC=1,Num_BRC
         !  #[
-
            write(iBRC_txt,"(i6)",err=999) iBRC
            call logmsg(log_progress,"processing BRC nr.: "//&
                 trim(adjustl(iBRC_txt)))
-           call ReadL1Bfile(L1B, L2BP_Settings%L1Bfile%name, error_flag, &
-                Which_DSR =  iBRC, &
-                ReadHeaders=.false., ReadGeoloc=.true., ReadPCD=.true., & 
-                ReadGWD=.true., ReadMeas=.true., ReadUS=.true., &
-                ReadWV=.true., ReadCal=.true.)
-           ! TODO:
-           !     ReadAll=.true., ReadHeaders=.false.) 
-           ! this does not yet work because ReadAll overwrites the ReadHeaders
-           ! setting. To fix this the order of the optional argument handling
-           ! in ReadL1Bfile needs to be changed.
+
+           ! 2.2.1 get the instrument data for that particular BRC, and verify time matching
+           call aeolus_l2bp_import_one_L1B_BRC (L1B_Headers, L1B, iBRC, &
+                error_flag, L1B_filename=L2BP_Settings%L1Bfile%name)
            IF (error_flag .ne. no_error) THEN
-              call logmsg(log_error,"aborted ReadL1Bfile")
-              call program_abort(error_flag,"ReadL1Bfile")
+              call logmsg(log_error,"aborted aeolus_l2bp_import_one_L1B_BRC")
+              call program_abort(error_flag,"aeolus_l2bp_import_one_L1B_BRC")
            END IF
 
            call logmsg(log_progress," loaded dsr "//trim(adjustl(iBRC_txt))//&
@@ -365,16 +392,6 @@ program L2B_processor
                    trim(adjustl(iBRC_txt))//&
                    " because it is outside the timewindow"//&
                    " requested on L1B file: "//trim(L2BP_Settings%L1Bfile%name))
-!print *,"--------------------------------------------------------------"
-!print *,"timerange check for file: "//trim(L2BP_Settings%L1Bfile%name)
-!txt = DateTime2String(L1B%Geoloc_ADS%start_of_obs_datetime,"-",":")
-!print *,"L1B%Geoloc_ADS%start_of_obs_datetime = ",trim(txt)
-!txt = DateTime2String(L2BP_Settings%L1Bfile%start,"-",":")
-!print *,"L2BP_Settings%L1Bfile%start          = ",trim(txt)
-!txt = DateTime2String(L2BP_Settings%L1Bfile%stop,"-",":")
-!print *,"L2BP_Settings%L1Bfile%stop           = ",trim(txt)
-!print *,"IsWithinTimeRange                    = ",IsWithinTimeRange
-!print *,"--------------------------------------------------------------"
            END IF
            !  #]
 
@@ -395,16 +412,6 @@ program L2B_processor
                    " because it is outside the timewindow"//&
                    " requested on AMD file: "//&
                    trim(L2BP_Settings%NWPfile(AMD_file)%name))
-!print *,"--------------------------------------------------------------"
-!print *,"timerange check for file: "//trim(L2BP_Settings%NWPfile(AMD_file)%name)
-!txt = DateTime2String(L1B%Geoloc_ADS%start_of_obs_datetime,"-",":")
-!print *,"L1B%Geoloc_ADS%start_of_obs_datetime = ",trim(txt)
-!txt = DateTime2String(L2BP_Settings%NWPfile(AMD_file)%start,"-",":")
-!print *,"L2BP_Settings%NWPfile%start          = ",trim(txt)
-!txt = DateTime2String(L2BP_Settings%NWPfile(AMD_file)%stop,"-",":")
-!print *,"L2BP_Settings%NWPfile%stop           = ",trim(txt)
-!print *,"IsWithinTimeRange                    = ",IsWithinTimeRange
-!print *,"--------------------------------------------------------------"
            END IF
            !  #]
 
@@ -412,22 +419,40 @@ program L2B_processor
            ! add similar timerange checks on the other input files:
            ! -AuxPar, AuxClm, AuxCal
 
-           IF (ProcessBRC) THEN
-              ! Do the actual L2B processing
-              L2B_BRC = L2B_BRC + 1
-              write(L2B_BRC_txt,"(i6)",err=999) L2B_BRC
-              call logmsg(log_progress,"starting primary processing for "//&
-                   "L2B BRC nr.: "//trim(adjustl(L2B_BRC_txt)))
+           ! 2.2.2 do actual processing
+           process_brc: IF (ProcessBRC) THEN
 
-              call L2BP_primary(L1B,L2B(L2B_BRC),AMD,RBC,iBRC,&
+              ! 2.2.2.1 start L2B processing, including finding a matching profile for the BRC 
+              ! in the meteorological data
+
+              ! increment the counter of L2B BRCs actually processed
+              L2B_iBRC = L2B_iBRC + 1
+              write(L2B_iBRC_txt,"(i6)",err=999) L2B_iBRC
+
+              call logmsg(log_progress,"starting primary processing for "//&
+                   "L2B BRC nr.: "//trim(adjustl(L2B_iBRC_txt)))
+
+              ! Prepare the processing: screening, AMD collocation
+              call aeolus_l2bp_prepare_primary(L1B,L2B(L2B_iBRC),AMD,iBRC, &
+                   L2BP_Settings%L2B_AuxPar, &
+                   WorkingData,error_flag)
+              IF (error_flag .ne. no_error) THEN
+                 call logmsg(log_error,"aborted aeolus_l2bp_prepare_primary")
+                 call program_abort(error_flag,"L2B_processor_primary")
+              END IF
+
+              ! Do the actual L2B processing
+              call L2BP_primary(L1B,L2B(L2B_iBRC),WorkingData,RBC,&
                                 L2BP_Settings%L2B_Auxpar,error_flag)
               IF (error_flag .ne. no_error) THEN
                  call logmsg(log_error,"aborted L2BP_primary")
                  call program_abort(error_flag,"L2B_processor_primary")
               END IF
-              call logmsg(log_progress,"finished primary processing for "//&
-                   "L2B BRC nr.: "//trim(adjustl(L2B_BRC_txt)))
 
+              call logmsg(log_progress,"finished primary processing for "//&
+                   "L2B BRC nr.: "//trim(adjustl(L2B_iBRC_txt)))
+
+              ! 2.2.2.2 update information regarding the date/time ranges
               ! determination of intersection lat-lon ranges 
               ! used to fill some SPH elements, and associated DateTime range
               ! used to fill the FH validity elements. It stores values for
@@ -436,66 +461,43 @@ program L2B_processor
               ! and may be requested using subroutine GetLatLonRanges()
               ! It also stores min/max values for DateTime of each used L1B BRC
               ! which may be requested using subroutine GetDateTimeRange()
-              call DetermineLatLonDateTimeRanges(L1B,error_flag)
+              call DetermineLatLonDateTimeRanges(L1B, error_flag)
               IF (error_flag .ne. no_error) THEN
                  call logmsg(log_error,"aborted DetermineLatLonDateTimeRanges")
                  call program_abort(error_flag,"DetermineLatLonDateTimeRanges")
               END IF
 
-           END IF
+              Num_BRC_processed = Num_BRC_processed + 1
+              Num_BRC_processed_this_AMD_file = &
+                   Num_BRC_processed_this_AMD_file + 1
+           ELSE
+              Num_BRC_not_proc_this_AMD_file = &
+                   Num_BRC_not_proc_this_AMD_file + 1
+           END IF process_brc
 
-           IF (iBRC .eq. 1) THEN
-
-              ! allocate, initialise and fill the L2B MPH, 
-              ! which need to copy some L1B data.
-              ! This also needs to be done when no L1B data at all
-              ! is processed!
-              allocate(L2B(1)%MPH,STAT=AllocStatus)
-              IF (AllocStatus.ne. 0) THEN
-                 call logmsg(log_error,"Allocation problem in: L2B_processor")
-                 call program_abort(error_allocate,"L2B_processor")
-              END IF
-
-              call Init_MPH(L2B(1)%MPH, error_flag)
-              IF (error_flag .ne. no_error) THEN
-                 call logmsg(log_error,"aborted Init_MPH")
-                 call program_abort(error_flag,"Init_MPH")
-              END IF
-    
-              call Fill_L2B_MPH_From_L1B_MPH(L1B%MPH,L2B(1)%MPH,error_flag)
-              IF (error_flag .ne. no_error) THEN
-                 call logmsg(log_error,"aborted Fill_L2B_MPH_From_L1B_MPH")
-                 call program_abort(error_flag,"Fill_L2B_MPH_From_L1B_MPH")
-              END IF
-
-              ! this element is needed when filling the SPH, 
-              ! after the looping is done, so save a copy here
-              read (L1B%SPH%Sat_Track,*) Sat_Track
-              ! save the M_Meas0 value needed to be able to write the output
-              ! file and also used for filling the corresponding SPH field
-              M_Meas0 = int(L1B%SPH%N_Meas_Max,IntAuc)
-
-           END IF ! iBRC.eq.1
-
+           ! 2.2.3 clear instrument data from memory
+           
            ! clean up to enable handling the next BRC
         
-           ! empty the datasets that were defined inside the call
-           ! to ReadL1Bfile(), to trigger the next call to ReadL1Bfile() 
-           ! to define them again.
-           ! This might be needed if for example the nr. of measurements
-           ! varies in a file between the different BRC's (is this possible?)
-           call Empty_L1B_BinaryDatasets(L1B)
+           ! possibly export L1B, and free up memory
+           call aeolus_l2bp_export_one_L1B_BRC (L1B, error_flag)
+           IF (error_flag .ne. no_error) THEN
+              call logmsg(log_error,"aborted aeolus_l2bp_export_one_L1B_BRC")
+              call program_abort(error_flag,"aeolus_l2bp_export_one_L1B_BRC")
+           END IF
 
-           !  #]
+        !  #]
         END DO brc_loop
 
-        Num_L2B_BRCs = int(L2B_BRC,IntAus)
+        ! 2.3 gather statistics on the processed BRCs and fill L2B_Headers
 
-        ! request lat-lon ranges of all L1B data in the L1B file
+        Num_L2B_BRCs = int(L2B_iBRC,IntAus)
+
+        ! request lat-lon ranges of all L1B data in the L1B file 
         ! this uses some variables, saved inside the l1b_datastructure,
         ! in which the min/max values have been stored
         call GetLatLonRanges(lat_start,lat_stop, &
-                             lon_start,lon_stop,error_flag)
+                          lon_start,lon_stop,error_flag)
         IF (error_flag .ne. no_error) THEN
            call logmsg(log_error,"aborted GetLatLonRanges")
            call program_abort(error_flag,"GetLatLonRanges")
@@ -507,113 +509,32 @@ program L2B_processor
            call program_abort(error_flag,"GetDateTimeRange")
         END IF
 
-        ! allocate, initialise and fill the L2B FH
-        call Fill_L2BC_FH(L2B, DateTimeStart, DateTimeStop, error_flag)
+        ! fill the L2B_Headers% FH,MPH,SPH
+        call aeolus_l2bp_fill_L2B_Headers(L1B_Headers, L2B, L2B_Headers, &
+             L2BP_settings, &
+             Num_L2B_BRCs, DateTimeStart, DateTimeStop, &
+                        lat_start, lat_stop, lon_start, lon_stop, &
+             M_Meas0, M_Mie0, M_Rayleigh0, error_flag)
         IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted Fill_L2BC_FH")
-           call program_abort(error_flag,"Fill_L2BC_FH")
-        END IF
-  
-        ! this routine fills the MPH items that have not yet been copied
-        ! from the L1B MPH (by subroutine Fill_L2B_MPH_From_L1B_MPH)
-        ! Note the L2BC(1)%FH is an input for Fill_Remaining_L2BC_MPH_Items
-        ! so it MUST be called after Fill_L2BC_FH
-        call Fill_Remaining_L2BC_MPH_Items(L2B, error_flag)
-        IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted Fill_L2BC_MPH")
-           call program_abort(error_flag,"Fill_L2BC_MPH")
-        END IF
-        
-        call GetStatisticsL2BMieDS(L2B,Num_L2B_BRCs,     &
-                          M_Mie0,                        &
-                          Num_Valid_Mie_Profiles,        &
-                          Num_Clear_Mie_Profiles,        &
-                          Num_Cloud_Mie_Profiles,        &
-                          Num_Mie_Prof_Warm_Pulses,      &
-                          Num_Profiles_Surface_Mie,      &
-                          Num_Invalid_Meas_Prof_L2B_Mie, &
-                          Num_Invalid_Meas_Bins_L2B_Mie, &
-                          Num_Valid_Obs_L2B_Mie,         &
-                          error_flag)
-        IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted GetStatisticsL2BMieDS")
-           call program_abort(error_flag,"GetStatisticsL2BMieDS")
-        END IF
-     
-        call GetStatisticsL2BRayleighDS(L2B,Num_L2B_BRCs,&
-                          M_Rayleigh0,                   &
-                          Num_Valid_Rayleigh_Profiles,   &
-                          Num_Clear_Rayleigh_Profiles,   &
-                          Num_Cloud_Rayleigh_Profiles,   &
-                          Num_Rayleigh_Prof_Warm_Pulses, &
-                          Num_Profiles_Surface_Ray,      &
-                          Num_Invalid_Meas_Prof_L2B_Ray, &
-                          Num_Invalid_Meas_Bins_L2B_Ray, &
-                          Num_Valid_Obs_L2B_Ray,         &
-                          error_flag)
-        IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted GetStatisticsL2BRayleighDS")
-           call program_abort(error_flag,"GetStatisticsL2BRayleighDS")
+           call logmsg(log_error,"aborted aeolus_l2bp_fill_L2B_Headers")
+           call program_abort(error_flag,"aeolus_l2bp_fill_L2B_Headers")
         END IF
 
-        ! to fill (dummy value for now):
-        Num_Valid_Obs_Prof_L1B_Mie    = 0_IntAuc
-        Num_Valid_Obs_Prof_L1B_Ray    = 0_IntAuc
-        Num_Valid_Meas_Prof_L1B_Mie   = 0_IntAuc
-        Num_Valid_Meas_Prof_L1B_Ray   = 0_IntAuc
-        Num_Valid_Obs_Bins_L1B_Mie    = 0_IntAuc
-        Num_Valid_Obs_Bins_L1B_Ray    = 0_IntAuc
-        Num_Valid_Meas_Bins_L1B_Mie   = 0_IntAuc
-        Num_Valid_Meas_Bins_L1B_Ray   = 0_IntAuc
-        Num_Invalid_Meas_Prof_L1B_Mie = 0_IntAuc
-        Num_Invalid_Meas_Prof_L1B_Ray = 0_IntAuc
-        Num_Invalid_Meas_Bins_L1B_Mie = 0_IntAuc
-        Num_Invalid_Meas_Bins_L1B_Ray = 0_IntAuc
-
-        print *,"L2BP_primary: filling L2B(1) SPH"
-        ! allocate, initialise and fill the L2B SPH
-        call Fill_L2BC_SPH(L2B, Num_L2B_BRCs, &
-               lat_start, lat_stop, lon_start, lon_stop, &
-               Sat_Track, M_Mie0, M_Rayleigh0, M_Meas0,  &
-               Num_Valid_Mie_Profiles,        Num_Valid_Rayleigh_Profiles,   &
-               Num_Clear_Mie_Profiles,        Num_Clear_Rayleigh_Profiles,   &
-               Num_Cloud_Mie_Profiles,        Num_Cloud_Rayleigh_Profiles,   &
-               Num_Mie_Prof_Warm_Pulses,      Num_Rayleigh_Prof_Warm_Pulses, &
-               Num_Profiles_Surface_Mie,      Num_Profiles_Surface_Ray,      &
-               Num_Valid_Obs_Prof_L1B_Mie,    Num_Valid_Obs_Prof_L1B_Ray,    &
-               Num_Valid_Meas_Prof_L1B_Mie,   Num_Valid_Meas_Prof_L1B_Ray,   &
-               Num_Valid_Obs_Bins_L1B_Mie,    Num_Valid_Obs_Bins_L1B_Ray,    &
-               Num_Valid_Meas_Bins_L1B_Mie,   Num_Valid_Meas_Bins_L1B_Ray,   &
-               Num_Invalid_Meas_Prof_L1B_Mie, Num_Invalid_Meas_Prof_L1B_Ray, &
-               Num_Invalid_Meas_Prof_L2B_Mie, Num_Invalid_Meas_Prof_L2B_Ray, &
-               Num_Invalid_Meas_Bins_L1B_Mie, Num_Invalid_Meas_Bins_L1B_Ray, &
-               Num_Invalid_Meas_Bins_L2B_Mie, Num_Invalid_Meas_Bins_L2B_Ray, &
-               Num_Valid_Obs_L2B_Mie,         Num_Valid_Obs_L2B_Ray,         &
-               error_flag, &
-               L2C_flag=.false.)
-
-        IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted Fill_L2BC_SPH")
-           call program_abort(error_flag,"Fill_L2BC_SPH")
-        END IF
-        
         N_Meas_to_write         = M_Meas0
         N_Obs_Mie_to_write      = M_Mie0
         N_Obs_Rayleigh_to_write = M_Rayleigh0
-        
-        print *,"=================================="
-        print *,"nr of processed BRC's was: ",L2B_BRC
-        print *,"=================================="
-     
-        ! Write out file
-        print *,'L2BP_primary: Writing output'
 
-        call WriteL2BCfile(L2B_BRC, L2B, N_Meas_to_write, &
-                      N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
-                      L2BCresultdir = L2BP_Settings%L2Bresultdir,&
+        ! 2.4 write the L2B data to file
+        
+        ! Write out file
+        call logmsg(log_info,"L2BP_primary: Writing output")
+     
+        call WriteL2BCfile(L2B_iBRC, L2B_Headers, L2B, N_Meas_to_write, &
+                        N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
+                        L2BCresultdir = L2BP_Settings%L2Bresultdir,&
                       L1Bfilename   = L2BP_Settings%L1Bfile%name, &
                       NWPfilename   = L2BP_Settings%NWPfile(AMD_file)%name, &
-                      RBCfilename   = L2BP_Settings%RBCfilename, &
+                        RBCfilename   = L2BP_Settings%RBCfilename, &
                       CLMfilename   = "[Undefined]", & ! TODO
                       CALfilename   = "[Undefined]", & ! TODO
                       ParamFilename = L2BP_Settings%L2BAuxPar_filename, &
@@ -623,40 +544,90 @@ program L2B_processor
            call program_abort(error_flag,"WriteL2BCfile")
         END IF
 
-        call WriteProductList(L2B(1),filename_JobOrder,error_flag)
+        call WriteProductList(L2B_Headers,filename_JobOrder,error_flag)
         IF (error_flag .ne. no_error) THEN
            call logmsg(log_error,"aborted WriteProductList")
            call program_abort(error_flag,"WriteProductList")
         END IF
 
-        print *,'Done writing L2B file'
+        call logmsg(log_progress,"Done writing L2B file")
 
-        ! free allocated memory when done with the complete input file
-        call Delete_L1B_DataStructure(L1B)
+        IF (L2BP_Settings%NumNWPfiles .gt. 1) THEN
+           write(NumBRC_txt,"(i6)",err=995) Num_BRC_processed_this_AMD_file
+           call logmsg(log_info,"Number of BRC's processed for this "//&
+                "AMD file: "//trim(adjustl(NumBRC_txt)))
+           write(NumBRC_txt,"(i6)",err=996) Num_BRC_not_proc_this_AMD_file
+           call logmsg(log_info,"Number of BRC's not processed for this "//&
+                "AMD file: "//trim(adjustl(NumBRC_txt)))
+        END IF
+
+        ! 2.5 clear L1B_Headers, L2B_Headers, and all AMD data from memory
+
+        ! possibly export L1B_Headers, and free up memory
+        call aeolus_l2bp_export_L1B_Headers (L1B_Headers, error_flag)
+        IF (error_flag .ne. no_error) THEN
+           call logmsg(log_error,"aborted aeolus_l2bp_export_L1B_Headers")
+           call program_abort(error_flag,"aeolus_l2bp_export_L1B_Headers")
+        END IF
+        
+        ! possibly export L2B_Headers, and free up memory
+        call aeolus_l2bp_export_L2B_Headers (L2B_Headers, error_flag)
+        IF (error_flag .ne. no_error) THEN
+           call logmsg(log_error,"aborted aeolus_l2bp_export_L2B_Headers")
+           call program_abort(error_flag,"aeolus_l2bp_export_L2B_Headers")
+        END IF
+
         IF (associated(L2B)) THEN
            DO iBRC = 1, size(L2B) ! Num_BRC
-              call Delete_L2BC_DataStructure(L2B(iBRC))
+              ! possibly export L2B, and free up memory
+              call aeolus_l2bp_export_one_L2B_BRC (L2B(iBRC), error_flag)
+              IF (error_flag .ne. no_error) THEN
+                 call logmsg(log_error,"aborted aeolus_l2bp_export_one_L2B_BRC")
+                 call program_abort(error_flag,"aeolus_l2bp_export_one_L2B_BRC")
+              END IF
            ENDDO
         END IF
 
         deallocate(L2B)
 
         IF (associated(AMD)) THEN
-           DO iAMD = 1, size(AMD) ! Num_BRC
-              call Delete_AMD_DataStructure(AMD(iAMD))
+           DO AMD_iBRC = 1, size(AMD) ! Num_BRC
+              ! possibly export AMD, and free up memory
+              call aeolus_l2bp_export_one_AMD_BRC (AMD(AMD_iBRC), error_flag)
+              IF (error_flag .ne. no_error) THEN
+                 call logmsg(log_error,"aborted aeolus_l2bp_export_one_AMD_BRC")
+                 call program_abort(error_flag,"aeolus_l2bp_export_one_AMD_BRC")
+              END IF
            ENDDO
         END IF
 
         deallocate(AMD)
         
+        ! possibly export AMD_Headers, and free up memory
+        call aeolus_l2bp_export_AMD_Headers (AMD_Headers, error_flag)
+        IF (error_flag .ne. no_error) THEN
+           call logmsg(log_error,"aborted aeolus_l2bp_export_AMD_Headers")
+           call program_abort(error_flag,"aeolus_l2bp_export_AMD_Headers")
+        END IF
+
      end do AMD_file_loop
 
      call logmsg(log_progress,"Primary L2B processing finished")
+
+     Num_BRC_not_processed = Num_BRC - Num_BRC_processed
+
+     write(NumBRC_txt,"(i6)",err=997) Num_BRC_processed
+     call logmsg(log_info,"Total number of BRC's processed: "//&
+          trim(adjustl(NumBRC_txt)))
+     write(NumBRC_txt,"(i6)",err=998) Num_BRC_not_processed
+     call logmsg(log_info,"Number of BRC's not processed: "//&
+          trim(adjustl(NumBRC_txt)))
      !  #]
   END IF ! do_primary_processing
 
+  ! 3.0 clean-up remaining items from memory
+
   ! clean up, free allocated memory
-  call Close_Modules()
   call aeolus_l2bp_unsetup(JobOrderData, L2BP_settings, RBC)
   !IF (error_flag .ne. no_error) THEN
   !   call logmsg(log_error,"aborted aeolus_l2bp_unsetup")
@@ -664,8 +635,28 @@ program L2B_processor
   !END IF
 
   !  #]
-  !  #[ Error handler
+  !  #[ Error handlers
   goto 111
+
+995 call logmsg(log_error,"Error in L2B_processor: "//&
+                "Could not convert Num_BRC_processed_this_AMD_file "//&
+                "counter to a 6 digit string")
+  call program_abort(error_reading_file,"L2B_processor")
+
+996 call logmsg(log_error,"Error in L2B_processor: "//&
+                "Could not convert Num_BRC_not_proc_this_AMD_file "//&
+                "counter to a 6 digit string")
+  call program_abort(error_reading_file,"L2B_processor")
+
+997 call logmsg(log_error,"Error in L2B_processor: "//&
+                "Could not convert Num_BRC_processed counter "//&
+                "to a 6 digit string")
+  call program_abort(error_reading_file,"L2B_processor")
+
+998 call logmsg(log_error,"Error in L2B_processor: "//&
+                "Could not convert Num_BRC_not_processed counter "//&
+                "to a 6 digit string")
+  call program_abort(error_reading_file,"L2B_processor")
 
 999 call logmsg(log_error,"Error in L2B_processor: "//&
                 "Could not convert BRC counter to a 6 digit string")

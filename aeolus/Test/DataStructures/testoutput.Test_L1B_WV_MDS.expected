@@ -5,8 +5,8 @@ Output to stdout was:
  initialising
  printing datastructure: 
  WV_MDS%...
- ...%start_of_obs_datetime: [missing]                  
- ...%Line_of_Sight_wind_flag =      0
+ ...%start_of_obs_datetime: 
+ ...%Line_of_Sight_wind_flag = +000
  ...%Obs_Wind_Profile%...
  ...%Mie_ref_pulse_quality_flag      =        0
  ...%Rayleigh_ref_pulse_quality_flag =        0

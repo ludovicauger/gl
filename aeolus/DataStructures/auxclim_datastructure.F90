@@ -12,11 +12,20 @@ module AuxClim_DataStructure
   !                              and Construct_Test_Climatology()
   !     04-Apr-2007  J. de Kloe  clean up of USE FixedHeader
   !     24-Apr-2007  J. de Kloe  phase out the SummaryVars code
+  !     14-Nov-2007  J. de Kloe  replace outdated maxlen_DateTime parameter
+  !                              by maxlen_DateTime_KVT
+  !     16-Jan-2008  J. de Kloe  phase out integer kind i_
+  !     21-Jan-2008  J. de kloe  added workaround in call to Write_MPH_to_KVT
+  !                              and to GetByteSize_MPH_KVT
+  !                              to not change the fileformat for now.
+  !     21-Feb-2008  J. de Kloe  removed this workaround again since it was
+  !                              caused by a misunderstanding on L1B side
+  !
   !  #]
   !  #[ modules used 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE FixedHeader, only: FH_type, Init_FH, Print_FH, Fill_FH_items, &
-                         running_at_LOCAL_MET_INST, AsciiWrite_FH
+  USE FixedHeader, only: FH_type, Init_FH, Fill_FH_items, &
+                         AsciiWrite_FH
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
                                Fill_MPH_items, GetByteSize_MPH_KVT, &
                                Write_MPH_to_KVT, AsciiWrite_MPH
@@ -31,7 +40,7 @@ module AuxClim_DataStructure
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
                             GetFilePointer
   USE EE_CFI_Datatypes, only: &
-       DateTimeType, InitDateTime, SetDateTime, maxlen_DateTime, &
+       DateTimeType, InitDateTime, SetDateTime, maxlen_DateTime_KVT, &
        write_DateTime_to_bin_file, c_bytelen_DateTime, &
        Construct_KVT_DateTime, &
        IntAs, c_bytelen_IntAs, write_IntAs_to_bin_file, maxlen_IntAs, &
@@ -57,7 +66,7 @@ module AuxClim_DataStructure
   USE LunManager, only: fileunit_stdout
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE numerics, only: i_, i8_, r8_
+  USE numerics, only: i8_, r8_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
 !  USE Compiler_Features, only: newline
@@ -115,7 +124,7 @@ module AuxClim_DataStructure
   END TYPE AuxClim_DataType
 
   ! the default verbosity setting is Err (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]   
   !  #[ Module interface
@@ -127,7 +136,7 @@ contains
   !---------------------------------------------
   subroutine Init_AuxClim_DataStruct_Module(ChoosenVerbosity)
     !  #[
-    integer(i_), intent(in), optional :: ChoosenVerbosity
+    integer, intent(in), optional :: ChoosenVerbosity
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
 
@@ -163,7 +172,7 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     TYPE(ClimData_type),                intent(in)  :: ClimData
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -189,7 +198,7 @@ contains
     !  #[
     TYPE(ClimData_type), intent(in)  :: ClimData   ! input
     character(len=*),    intent(in)  :: prefix     ! input
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
 
     call AsciiWrite_ClimData(ClimData,fileunit_stdout,prefix,error_flag)
 
@@ -198,9 +207,9 @@ contains
   subroutine AsciiWrite_ClimData(ClimData,fileunit,prefix,error_flag)
     !  #[
     TYPE(ClimData_type), intent(in)  :: ClimData   ! input
-    integer(i_),         intent(in)  :: fileunit   ! input
+    integer,             intent(in)  :: fileunit   ! input
     character(len=*),    intent(in)  :: prefix     ! input
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
 
     ! local variables
     character(len=maxlen_IntAl)    :: str_IntAl
@@ -241,10 +250,10 @@ contains
     !  #[
     TYPE(ClimAlt_type), intent(out) :: ClimAlt ! result
     integer(IntAs),     intent(in)  :: Num_Altitude_Ranges
-    integer(i_),        intent(out) :: error_flag
+    integer,            intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     ClimAlt%StartLongitude      = missing_indicator_IntAl
     ClimAlt%EndLongitude        = missing_indicator_IntAl
@@ -285,7 +294,7 @@ contains
     c_bytesize = 2*c_bytelen_IntAl + c_bytelen_IntAs
     IF (associated(ClimAlt%ClimData)) THEN
        c_bytesize = c_bytesize + &
-            size(ClimAlt%ClimData) * GetByteSize_ClimData()
+            int(size(ClimAlt%ClimData) * GetByteSize_ClimData(),IntAl)
     ELSE
        print *,"WARNING in GetByteSize_ClimAlt():"
        print *,"ClimAlt%ClimData [seems not associated]"
@@ -298,10 +307,10 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     TYPE(ClimAlt_type),                 intent(in)  :: ClimAlt
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
     
     error_flag = no_error
 
@@ -329,7 +338,7 @@ contains
     TYPE(ClimAlt_type), intent(in)  :: ClimAlt    ! input
     character(len=*),   intent(in)  :: prefix     ! input
     logical,            intent(in)  :: PrintAll   ! input
-    integer(i_),        intent(out) :: error_flag ! output
+    integer,            intent(out) :: error_flag ! output
 
     call AsciiWrite_ClimAlt(ClimAlt,fileunit_stdout,prefix,&
                             PrintAll,error_flag)
@@ -340,13 +349,13 @@ contains
                                 PrintAll,error_flag)
     !  #[
     TYPE(ClimAlt_type), intent(in)  :: ClimAlt    ! input
-    integer(i_),        intent(in)  :: fileunit   ! input
+    integer,            intent(in)  :: fileunit   ! input
     character(len=*),   intent(in)  :: prefix     ! input
     logical,            intent(in)  :: PrintAll   ! input
-    integer(i_),        intent(out) :: error_flag ! output
+    integer,            intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer                        :: i,s,step
     character(len=maxlen_IntAs)    :: str_IntAs
     character(len=maxlen_IntAl)    :: str_IntAl
     character(len=2)               :: str_cntr
@@ -408,10 +417,10 @@ contains
     TYPE(ClimLonAlt_type), intent(out) :: ClimLonAlt ! result
     integer(IntAs),        intent(in)  :: Num_Longitude_Ranges
     integer(IntAs),        intent(in)  :: Num_Altitude_Ranges
-    integer(i_),           intent(out) :: error_flag
+    integer,               intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     ClimLonAlt%StartLatitude        = missing_indicator_IntAl
     ClimLonAlt%EndLatitude          = missing_indicator_IntAl
@@ -441,7 +450,7 @@ contains
     TYPE(ClimLonAlt_type), intent(inout) :: ClimLonAlt ! result
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     IF (associated(ClimLonAlt%ClimAlt)) THEN
        DO i=1,size(ClimLonAlt%ClimAlt)
@@ -458,7 +467,7 @@ contains
     integer(IntAl)                    :: c_bytesize ! result
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     c_bytesize = 2*c_bytelen_IntAl + c_bytelen_IntAs
     IF (associated(ClimLonAlt%ClimAlt)) THEN
@@ -483,10 +492,10 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     TYPE(ClimLonAlt_type),              intent(in)  :: ClimLonAlt
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
     
     error_flag = no_error
 
@@ -515,7 +524,7 @@ contains
     TYPE(ClimLonAlt_type), intent(in)  :: ClimLonAlt    ! input
     character(len=*),      intent(in)  :: prefix        ! input
     logical,               intent(in)  :: PrintAll      ! input
-    integer(i_),           intent(out) :: error_flag    ! output
+    integer,               intent(out) :: error_flag    ! output
 
     call AsciiWrite_ClimLonAlt(ClimLonAlt,fileunit_stdout,prefix,&
                                PrintAll,error_flag)
@@ -526,13 +535,13 @@ contains
                                    PrintAll,error_flag)
     !  #[
     TYPE(ClimLonAlt_type), intent(in)  :: ClimLonAlt    ! input
-    integer(i_),           intent(in)  :: fileunit      ! input
+    integer,               intent(in)  :: fileunit      ! input
     character(len=*),      intent(in)  :: prefix        ! input
     logical,               intent(in)  :: PrintAll      ! input
-    integer(i_),           intent(out) :: error_flag    ! output
+    integer,               intent(out) :: error_flag    ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer :: i,s,step
     character(len=maxlen_IntAs)    :: str_IntAs
     character(len=maxlen_IntAl)    :: str_IntAl
     character(len=2)               :: str_cntr
@@ -597,10 +606,10 @@ contains
     integer(IntAs),           intent(in)  :: Num_Latitude_Ranges
     integer(IntAs),           intent(in)  :: Num_Longitude_Ranges
     integer(IntAs),           intent(in)  :: Num_Altitude_Ranges
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     call InitDateTime(ClimLatLonAlt%StartDateTime)
     call InitDateTime(ClimLatLonAlt%EndDateTime)
@@ -629,7 +638,7 @@ contains
     TYPE(ClimLatLonAlt_type), intent(inout) :: ClimLatLonAlt ! result
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     IF (associated(ClimLatLonAlt%ClimLonAlt)) THEN
        DO i=1,size(ClimLatLonAlt%ClimLonAlt)
@@ -646,7 +655,7 @@ contains
     integer(IntAl)                       :: c_bytesize ! result
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     c_bytesize = 2*c_bytelen_DateTime + c_bytelen_IntAs
     IF (associated(ClimLatLonAlt%ClimLonAlt)) THEN
@@ -672,10 +681,10 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     TYPE(ClimLatLonAlt_type),           intent(in)  :: ClimLatLonAlt
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
     
     error_flag = no_error
 
@@ -704,7 +713,7 @@ contains
     TYPE(ClimLatLonAlt_type), intent(in)  :: ClimLatLonAlt    ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     call AsciiWrite_ClimLatLonAlt(ClimLatLonAlt,fileunit_stdout,prefix,&
                                       PrintAll,error_flag)
@@ -715,16 +724,16 @@ contains
                                       PrintAll,error_flag)
     !  #[
     TYPE(ClimLatLonAlt_type), intent(in)  :: ClimLatLonAlt    ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
     logical,                  intent(in)  :: PrintAll         ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variables
-    integer(i_) :: i,s,step
-    character(len=maxlen_DateTime) :: str_DateTime
-    character(len=maxlen_IntAs)    :: str_IntAs
-    character(len=2)               :: str_cntr
+    integer                            :: i,s,step
+    character(len=maxlen_DateTime_KVT) :: str_DateTime
+    character(len=maxlen_IntAs)        :: str_IntAs
+    character(len=2)                   :: str_cntr
 
     error_flag = no_error
 
@@ -785,10 +794,10 @@ contains
     integer(IntAs),        intent(in)  :: Num_Latitude_Ranges
     integer(IntAs),        intent(in)  :: Num_Longitude_Ranges
     integer(IntAs),        intent(in)  :: Num_Altitude_Ranges
-    integer(i_),           intent(out) :: error_flag
+    integer,               intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     AuxClim_DS%Num_DateTime_Ranges = Num_DateTime_Ranges
 
@@ -816,7 +825,7 @@ contains
     TYPE(AuxClim_DS_type), intent(inout) :: AuxClim_DS ! result
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     IF (associated(AuxClim_DS%ClimLatLonAlt)) THEN
        DO i=1,size(AuxClim_DS%ClimLatLonAlt)
@@ -833,7 +842,7 @@ contains
     integer(IntAl)                    :: c_bytesize ! result
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     c_bytesize = c_bytelen_IntAs
     IF (associated(AuxClim_DS%ClimLatLonAlt)) THEN
@@ -859,10 +868,10 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     TYPE(AuxClim_DS_type),              intent(in)  :: AuxClim_DS
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     error_flag = no_error
 
@@ -885,7 +894,7 @@ contains
     TYPE(AuxClim_DS_type),  pointer     :: AuxClim_DS       ! input
     character(len=*),       intent(in)  :: prefix           ! input
     logical,                intent(in)  :: PrintAll         ! input
-    integer(i_),            intent(out) :: error_flag       ! output
+    integer,                intent(out) :: error_flag       ! output
 
     call AsciiWrite_AuxClim_DS(AuxClim_DS,fileunit_stdout,prefix,&
                                PrintAll,error_flag)
@@ -896,13 +905,13 @@ contains
                                    PrintAll,error_flag)
     !  #[
     TYPE(AuxClim_DS_type),  pointer     :: AuxClim_DS       ! input
-    integer(i_),            intent(in)  :: fileunit         ! input
+    integer,                intent(in)  :: fileunit         ! input
     character(len=*),       intent(in)  :: prefix           ! input
     logical,                intent(in)  :: PrintAll         ! input
-    integer(i_),            intent(out) :: error_flag       ! output
+    integer,                intent(out) :: error_flag       ! output
 
     ! local variables
-    integer(i_) :: i,s,step
+    integer                        :: i,s,step
     character(len=maxlen_IntAs)    :: str_IntAs
     character(len=2)               :: str_cntr
 
@@ -1007,11 +1016,11 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     TYPE(AuxClim_DataType),             intent(in)  :: AuxClimData
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     ! local variables
-    integer(i8_)   :: pos_start, pos_end
-    integer(i_)    :: nbytes_written, nbytes_expected
+    integer(i8_) :: pos_start, pos_end
+    integer(i8_) :: nbytes_written, nbytes_expected
 
     error_flag = no_error
 
@@ -1052,7 +1061,7 @@ contains
        IF (error_flag .ne. no_error) return
        !inquire(unit=fileunit,nextrec=pos_end)
 
-       nbytes_written  = int(pos_end-pos_start,i_)
+       nbytes_written  = pos_end-pos_start
        nbytes_expected = GetByteSize_AuxClim_DS(AuxClimData%AuxClim_DS)
 
        IF (nbytes_written .ne. nbytes_expected) THEN
@@ -1081,7 +1090,7 @@ contains
     TYPE(AuxClim_DataType), intent(in)  :: AuxClimData    
     character(len=*),       intent(in)  :: prefix           ! input
     logical,                intent(in)  :: PrintAll         ! input
-    integer(i_),            intent(out) :: error_flag       ! output
+    integer,                intent(out) :: error_flag       ! output
 
     call AsciiWrite_AuxClim_DataStruct(AuxClimData,fileunit_stdout,prefix,&
                                        PrintAll,error_flag)
@@ -1092,10 +1101,10 @@ contains
                                            PrintAll,error_flag)
     !  #[
     TYPE(AuxClim_DataType), intent(in)  :: AuxClimData    
-    integer(i_),            intent(in)  :: fileunit         ! input
+    integer,                intent(in)  :: fileunit         ! input
     character(len=*),       intent(in)  :: prefix           ! input
     logical,                intent(in)  :: PrintAll         ! input
-    integer(i_),            intent(out) :: error_flag       ! output
+    integer,                intent(out) :: error_flag       ! output
 
     error_flag = no_error
 
@@ -1126,7 +1135,7 @@ contains
     ! fill the AuxClim datastructure with the simple climatology
     ! proposed by Gert-Jan
     TYPE(AuxClim_DataType), intent(inout) :: AuxClim
-    integer(i_),            intent(out) :: error_flag
+    integer,                intent(out) :: error_flag
 
     ! local variables
     TYPE(ClimData_type), pointer :: ClimData

@@ -32,13 +32,21 @@ module HLOS_retrieval
   !                           obsolete alt_geoid_from_wgs84.
   !   29-May-2007 D. Tan      Tidy some comments
   !   30-Jul-2007 P. Poli     Make RBC dataflow explicit
+  !   04-Sep-2007 P. Poli     change L1B_DataType to L1B_BRC_DataType,
+  !                           change L2BC_DataType to L2BC_BRC_DataType
+  !   03-Dec-2007 P. Poli     move spectrometer_index_offset to module
+  !                           mieresponse.F90 for consistency with where 
+  !                           variables num*ACCDCols are defined
+  !                           re-introduce tobs correction (no more done in
+  !                           L1bP)
+  !   16-Jan-2008 J. de Kloe  phase out integer kind i_
   !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L1B_DataStructure,  only: L1B_DataType
-  USE L2BC_DataStructure, only: L2BC_DataType, &
+  USE L1B_DataStructure,  only: L1B_BRC_DataType
+  USE L2BC_DataStructure, only: L2BC_BRC_DataType, &
                                L2B_ObsRangeGateType
   USE RBC_DataStructure, only: RBC_DataType
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, &
@@ -49,7 +57,8 @@ module HLOS_retrieval
                                       ErrorQuantMethod_Mie_core_sens
   USE RayleighBrillouinProcessing, only: Rayl_Brill_Proc_Single, &
                                          RRmes_threshold
-  USE MieResponse, only: ComputeMieResponse, numACCDCols, numUsefulACCDCols
+  USE MieResponse, only: ComputeMieResponse, numACCDCols, numUsefulACCDCols, &
+                         spectrometer_index_offset
   USE L2B_Geoloc_ADS, only: Geolocation_Bin_type
   USE L2B_PCD_ADS, only: Obs_Rayleigh_Bin_QC_type, Obs_Mie_Bin_QC_type
   USE L2B_Rayleigh_MDS, only: Rayleigh_Height_Bin_type
@@ -64,7 +73,7 @@ module HLOS_retrieval
                          FAdoxy, missing_indicator_IntAul, &
                          SetFadoFull_or_Missing
   !support modules
-  USE Numerics, only: i_, r_, r8_, &
+  USE Numerics, only: r8_, &
                       int_to_real8, intarr_to_real8arr, &
                       missing_indicator_real_r8, missing_real,&
                       missing_indicator_integer, missing_int
@@ -86,8 +95,6 @@ module HLOS_retrieval
 
   logical, parameter :: skip_Mie_nonlin_correction = .true. ! .false.
 
-  integer(i_), parameter :: spectrometer_index_offset = 2
-
   !
   ! Interim type definition, pending new L1B TDS with
   ! MRC and RRC data
@@ -106,7 +113,7 @@ module HLOS_retrieval
   !  #[ Module interface
 
   ! all routines/functions are public unless stated otherwise below
-  private spectrometer_index_offset
+  ! private section empty
   !  #]
 contains
 
@@ -115,7 +122,7 @@ contains
   !---------------------------------------------
   subroutine Init_HLOS_retrieval(error_flag)
     !  #[
-    integer(i_),                      intent(out)   :: error_flag ! output
+    integer, intent(out)   :: error_flag ! output
 
     error_flag = no_error
 
@@ -196,9 +203,9 @@ contains
     !  #]
   function ErrorQuantRay_1Bweighted(L1B,weights,range_bin_index) result(hlos_error)! FAdoxy, m/s
     !  #[
-    TYPE(L1B_DataType), intent(in)    :: L1B ! input ! this input is not yet used !
+    TYPE(L1B_BRC_DataType), intent(in)    :: L1B ! input ! this input is not yet used !
     real(r8_), dimension(:), intent(in) :: weights ! input
-    integer(i_), intent(in) :: range_bin_index ! input ! this input is not yet used !
+    integer, intent(in) :: range_bin_index ! input ! this input is not yet used !
 
     ! remark: intent statements are not allowed for function results
     real(r8_) :: hlos_error ! output
@@ -241,9 +248,9 @@ contains
                                dHLOS_dR, dHLOS_dT, dHLOS_dP, dHLOS_drho, &
                                useful_signal_A, useful_signal_B) result(hlos_error)! FAdoxy, m/s
     !  #[
-    TYPE(L1B_DataType), intent(in)    :: L1B ! input
+    TYPE(L1B_BRC_DataType), intent(in)  :: L1B ! input
     real(r8_), dimension(:), intent(in) :: weights ! input
-    integer(i_), intent(in) :: range_bin_index ! input
+    integer,   intent(in) :: range_bin_index ! input
     real(r8_), intent(in) :: dHLOS_dR, dHLOS_dT, dHLOS_dP, dHLOS_drho, useful_signal_A, useful_signal_B ! input
     ! TODO: put useful_signal_A,  useful_signal_B, etc in WorkingDataStructure?
 
@@ -251,7 +258,7 @@ contains
     real(r8_) :: hlos_error ! output
 
     ! local variables
-    integer(i_) :: i
+    integer :: i
     TYPE(Rangebin_US_Rayleigh_type), pointer :: Meas_Bin_US
     TYPE(Meas_Alt_Bin_PCD_type)    , pointer :: Meas_Bin_PCD
     !
@@ -374,17 +381,17 @@ contains
                            useful_signal_A, useful_signal_B &
                           ) result(hlos_error)! FAdoxy, m/s
     !  #[
-    TYPE(L1B_DataType), intent(in)    :: L1B ! input
+    TYPE(L1B_BRC_DataType), intent(in)  :: L1B ! input
     real(r8_), dimension(:), intent(in) :: weights ! input
-    integer(i_), intent(in) :: range_bin_index ! input
+    integer,   intent(in) :: range_bin_index ! input
     real(r8_), intent(in) :: dHLOS_dR, dHLOS_dT, dHLOS_dP, dHLOS_drho, useful_signal_A, useful_signal_B ! input
 
-!    integer(i_), intent(in) :: ErrorQuantMethod_Rayleigh ! input
+!    integer, intent(in) :: ErrorQuantMethod_Rayleigh ! input
 !
 !   TODO: REMOVE the following temporary hard-wired method selection
 !see:
 !L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Rayleigh
-    integer(i_), parameter :: ErrorQuantMethod_Rayleigh = ErrorQuantMethod_Ray_iliad_sens
+    integer, parameter :: ErrorQuantMethod_Rayleigh = ErrorQuantMethod_Ray_iliad_sens
 
     ! remark: intent statements are not allowed for function results
     real(r8_) :: hlos_error ! output
@@ -414,9 +421,9 @@ contains
                                     useful_signal_weighted &
                                     ) result(hlos_error)! FAdoxy, m/s
     !  #[
-    TYPE(L1B_DataType), intent(in)    :: L1B ! input
+    TYPE(L1B_BRC_DataType), intent(in)  :: L1B ! input
 !    real(r8_), dimension(:), intent(in) :: weights ! input ! never used
-!    integer(i_), intent(in) :: range_bin_index ! input ! never used
+!    integer,   intent(in) :: range_bin_index ! input ! never used
     real(r8_), intent(in) :: useful_signal_weighted ! input
 
     ! remark: intent statements are not allowed for function results
@@ -453,6 +460,7 @@ contains
   ! L1B, & ! never used 
   ! weights, & ! never used
                                sin_incidence_angle, &
+                               tobs, &
                                accd, &
                                PeakLoc, &
                                PeakHeight_pixel_index, &
@@ -467,6 +475,7 @@ contains
                              PeakHeight_pixel_index, &
                              FWHM_pixel_index, &
                              mie_response_slope_alt_bin ! input
+    real(r8_), dimension(1:numUsefulACCDCols), intent(in) :: tobs
     real(r8_), dimension(1:numACCDCols), intent(in) :: accd
     ! TODO: put useful_signal_weighted etc in WorkingDataStructure?
 
@@ -479,7 +488,7 @@ contains
     real(r8_), parameter :: frequency_to_wind_factor = lambda * 0.5_r8_
     real(r8_) :: alpha_term1, f_m, f_p, term_m, term_p, PeakHeight_freq
     real(r8_) :: lid_term, fac1, EQM
-    integer(i_) :: j
+    integer :: j
 
     hlos_error = missing_indicator_real_r8
 
@@ -497,7 +506,7 @@ contains
        term_m=1._r8_/term_m
        term_p=1._r8_+4._r8_*(f_p-PeakLoc)**2/FWHM_pixel_index**2
        term_p=1._r8_/term_p
-       alpha(j)=PeakHeight_freq*(term_m - term_p)
+       alpha(j)=tobs(j-spectrometer_index_offset)*PeakHeight_freq*(term_m - term_p)
     END DO
 
     ! calculate sums for j=3,18
@@ -533,6 +542,7 @@ contains
   ! weights, & ! never used
   ! range_bin_index,& ! never used
                            sin_incidence_angle, &
+                           tobs, &
                            accd, &
                            PeakLoc, &
                            PeakHeight, &
@@ -541,24 +551,25 @@ contains
                            useful_signal_weighted &
                           ) result(hlos_error)! FAdoxy, m/s
     !  #[
-    TYPE(L1B_DataType), intent(in)    :: L1B ! input
+    TYPE(L1B_BRC_DataType), intent(in)  :: L1B ! input
 !    real(r8_), dimension(:), intent(in) :: weights ! input ! never used
-!    integer(i_), intent(in) :: range_bin_index ! input ! never used
+!    integer, intent(in) :: range_bin_index ! input ! never used
     real(r8_), intent(in) :: sin_incidence_angle, &
                              PeakLoc, &
                              PeakHeight, &
                              FWHM, &
                              mie_response_slope_alt_bin, &
                              useful_signal_weighted ! input
+    real(r8_), dimension(1:numUsefulACCDCols), intent(in) :: tobs
     real(r8_), dimension(1:numACCDCols), intent(in) :: accd
 
-!    integer(i_), intent(in) :: ErrorQuantMethod_Mie ! input
+!    integer, intent(in) :: ErrorQuantMethod_Mie ! input
 !
 !   TODO: REMOVE the following temporary hard-wired method selection
 !see:
 !L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Mie
 
-    integer(i_), parameter :: ErrorQuantMethod_Mie = ErrorQuantMethod_Mie_core_sens
+    integer, parameter :: ErrorQuantMethod_Mie = ErrorQuantMethod_Mie_core_sens
 
     ! remark: intent statements are not allowed for function results
     real(r8_) :: hlos_error ! output
@@ -576,6 +587,7 @@ contains
        ! L1b, & ! never used
        ! weights, & ! never used
                                         sin_incidence_angle, &
+                                        tobs, &
                                         accd, &
                                         PeakLoc, &
                                         PeakHeight, &
@@ -592,10 +604,10 @@ contains
   subroutine get_index_start_stop(weights, meas_index_start, meas_index_stop)
     !  #[
     real(r8_), dimension(:) :: weights ! input
-    integer(i_), intent(out) :: meas_index_start, meas_index_stop ! output
+    integer, intent(out) :: meas_index_start, meas_index_stop ! output
 
     ! local variables
-    integer(i_) :: i !, nr_elements
+    integer :: i !, nr_elements
 
     meas_index_start = missing_indicator_integer
     meas_index_stop  = missing_indicator_integer
@@ -630,7 +642,7 @@ contains
     real(r8_) :: weighted_sum
 
     ! local variables
-    integer(i_) :: i, nr_elements
+    integer   :: i, nr_elements
     real(r8_) :: sum_of_values
     real(r8_) :: sum_of_weights
 
@@ -687,14 +699,14 @@ contains
   function sum_with_weights_int(values,weights,normalize) result(weighted_sum)
     !  #[
 
-    integer(i_), dimension(:) :: values  ! input
-    real(r8_),   dimension(:) :: weights ! input
+    integer,   dimension(:) :: values  ! input
+    real(r8_), dimension(:) :: weights ! input
     logical,   optional, intent(in)    :: normalize
-    integer(i_) :: weighted_sum ! result
+    integer :: weighted_sum ! result
 
     ! local variables
-    ! integer(i_) :: i ! not used anymore
-    integer(i_) :: nr_elements
+    ! integer :: i ! not used anymore
+    integer   :: nr_elements
     real(r8_) :: weighted_sum_real
 
     ! use automatic allocation for this array
@@ -740,8 +752,8 @@ contains
     real(FAdoxy), dimension(1:numACCDCols) :: weighted_sum     ! output
 
     ! local variables
-    integer(i_) :: i, nr_elements
-    integer(i_) :: spectrometer_index
+    integer :: i, nr_elements
+    integer :: spectrometer_index
     real(FAdoxy) :: weighted_sum_real
 
     ! use automatic allocation for this array
@@ -793,8 +805,8 @@ contains
     real(r8_), intent(out) :: corrected_response
 
     ! local variables
-    integer(i_)            :: i_step
-    integer(i_)            :: n_fstep,i_fstep,i_fsteplo,i_fstephi
+    integer                :: i_step
+    integer                :: n_fstep,i_fstep,i_fsteplo,i_fstephi
     real(r8_), dimension(1:size(nonlinearity_correction_data)) :: raw_response_grid
     real(r8_)              :: frac
     real(r8_)              :: response_correction
@@ -842,14 +854,14 @@ contains
     ! determine the weighted values from the L1B Measurements
     ! and determine a hlos result for it.
 
-    TYPE(L1B_DataType),    intent(in)    :: L1B         ! input
-    TYPE(WorkingDataType), intent(in)    :: WorkingData ! input
-    TYPE(RBC_DataType),    intent(inout) :: RBC         ! input/output
-    TYPE(L2BC_DataType),   intent(inout) :: L2B         ! input/output
-    integer(i_),           intent(out)   :: error_flag  ! output
+    TYPE(L1B_BRC_DataType), intent(in)    :: L1B         ! input
+    TYPE(WorkingDataType),  intent(in)    :: WorkingData ! input
+    TYPE(RBC_DataType),     intent(inout) :: RBC         ! input/output
+    TYPE(L2BC_BRC_DataType),intent(inout) :: L2B         ! input/output
+    integer,                intent(out)   :: error_flag  ! output
 
     ! local variables
-    integer(i_) :: m, r, o, N_meas, AllocStatus, Nr_Obs
+    integer :: m, r, o, N_meas, AllocStatus, Nr_Obs
 
     TYPE(WD_RaylObsRangeGateType),  pointer :: WD_RaylObsRangeGate 
     TYPE(Meas_Map_type),        pointer :: Map
@@ -870,7 +882,7 @@ contains
 
 !   Variables for centre-of-gravity calculations
     real(r8_)   :: meas_index_cog_real
-    integer(i_) :: meas_index_cog_int
+    integer     :: meas_index_cog_int
     real(r8_)   :: geoid_offset
 
     real(r8_) :: alt_cog_from_wgs84
@@ -907,7 +919,7 @@ contains
 
     ! Variables need for Geoloc(ation)
     TYPE(Geolocation_Bin_type), pointer :: L2B_Geoloc_Bin
-    integer(i_) :: meas_index_start, meas_index_stop
+    integer :: meas_index_start, meas_index_stop
 
     ! Variables need for PCD
     real(r8_) :: hlos_error
@@ -1032,6 +1044,8 @@ contains
 
              !WARNING: this item is not properly filled when using Lite testdata!
              ! but will contain the unrelated values from the L1B file in stead
+! TODO: use the workingdate rho here, in stead of hard-wiring to the L1B value
+!       since we may get another algorithm to retrieve rho in the future.
              rho_meas(m) = &
                   L1B%PCD_ADS%Measurement_PCD(m)%Meas_Alt_Bin_PCD(r)%scattering_ratio
              ! TODO: it should be replaced by:
@@ -1095,7 +1109,7 @@ contains
                                           alt_data_lower(meas_index_cog_int) )
              alt_cog_from_geoid = alt_cog_from_wgs84 - geoid_offset
 
-             WD_RaylObsRangeGate%alt_cog = REAL(alt_cog_from_geoid,r_)
+             WD_RaylObsRangeGate%alt_cog = alt_cog_from_geoid
           end if ! missing_real(meas_index_cog_real)
 
           ! get the temperature & pressure data for the appropriate
@@ -1441,15 +1455,16 @@ contains
                                       L2B, error_flag)
     !  #[
 
-    TYPE(L1B_DataType),    intent(in)    :: L1B         ! input
-    TYPE(WorkingDataType), intent(in)    :: WorkingData ! input
-    TYPE(L2B_AuxPar_Type), intent(in)    :: L2B_AuxPar ! input
-    TYPE(L2BC_DataType),   intent(inout) :: L2B ! input/output
-    integer(i_),           intent(out)   :: error_flag ! output
+    TYPE(L1B_BRC_DataType), intent(in)    :: L1B         ! input
+    TYPE(WorkingDataType),  intent(in)    :: WorkingData ! input
+    TYPE(L2B_AuxPar_Type),  intent(in)    :: L2B_AuxPar ! input
+    TYPE(L2BC_BRC_DataType),intent(inout) :: L2B ! input/output
+    integer,                intent(out)   :: error_flag ! output
 
     ! local variables
-    integer(i_) :: m, r, o, N_meas, AllocStatus
-    integer(i_) :: Nr_Obs
+    integer :: m, r, o, N_meas, AllocStatus
+    integer :: i_tobs
+    integer :: Nr_Obs
 
     TYPE(WD_MieObsRangeGateType), pointer :: WD_MieObsRangeGate 
     TYPE(Meas_Map_type),        pointer :: Map
@@ -1465,9 +1480,9 @@ contains
     real(r8_), dimension(:), allocatable :: unit_values
 
 !   Variables for centre-of-gravity calculations
-    real(r8_)   :: meas_index_cog_real
-    integer(i_) :: meas_index_cog_int
-    real(r8_)   :: geoid_offset
+    real(r8_) :: meas_index_cog_real
+    integer   :: meas_index_cog_int
+    real(r8_) :: geoid_offset
 
     real(r8_) :: alt_cog_from_wgs84 ! not yet used
     real(r8_) :: alt_cog_from_geoid ! not yet used
@@ -1483,41 +1498,41 @@ contains
     character(len=50) :: SNR_alt_bin_txt
     real(FAdoxy) :: sum_of_weights
 
-
-  TYPE(Mie_Core_Algorithm_Params_type), pointer  :: Mie_Core_Algorithm_Params
-  !
-  ! interface to Mie response Core algorithm
-  integer        :: ChoosenVerbosity                      ! input
-  real(FAdoxy)   :: StartFWHM,ResErrThresh,FWHMUpThresh   ! input
-  real(FAdoxy)   :: FWHMLoThresh, PeakHeightUpThresh      ! input
-  real(FAdoxy)   :: PeakHeightLoThresh,PeakLocThresh      ! input
-  real(FAdoxy)   :: NonLinOptThresh                       ! input
-  integer(IntAs) :: MaxItLorFit                           ! input
-  integer(IntAs) :: MaxItNonLinOpt,NumSpecSubSamp         ! input
-  ! real(FAdoxy), dimension(1:numACCDCols) :: accd          ! input
-  logical        :: isMeas                                ! input
-  real(FAdoxy)   :: PeakLoc_meas,FWHM_meas, &
-                    Offset_meas,OffsetSub_meas, &
-                    PeakHeight_meas,ResErr_meas ! output
-  real(FAdoxy)   :: PeakLoc_ref ,FWHM_ref , &
-                    Offset_ref ,OffsetSub_ref , &
-                    PeakHeight_ref ,ResErr_ref  ! output
-  logical        :: ValFlag_meas                          ! output
-  logical        :: ValFlag_ref                           ! output
-  integer(IntAs) :: NumIt_meas                            ! output
-  integer(IntAs) :: NumIt_ref                             ! output
-  integer(IntAs) :: error_flag_mieresponse                ! output ! Not IntAl?
-  !
-  real(FAdoxy)   :: OffsetSub_single_meas
-  real(FAdoxy), dimension(1:numACCDCols) :: accd_meas     ! input
-  real(FAdoxy), dimension(1:numACCDCols) :: accd_meas_weighted_offset
-  real(FAdoxy), dimension(1:numACCDCols) :: accd_intref   ! input
-
-  type(nonlinear_correction_data_type), dimension(numMRCFreqSteps) ::  Mie_spec_calib_alt_bin, Mie_spec_calib_int_ref
-  ! TODO: put in Working DataStructure
-  type(Mie_Freq_Step_Res_type) :: MRC_Freq_Step_Res
-  integer(i_) :: i_FreqStep
-
+    TYPE(Mie_Core_Algorithm_Params_type), pointer  :: Mie_Core_Algorithm_Params
+    !
+    ! interface to Mie response Core algorithm
+    integer        :: ChoosenVerbosity                      ! input
+    real(FAdoxy)   :: StartFWHM,ResErrThresh,FWHMUpThresh   ! input
+    real(FAdoxy)   :: FWHMLoThresh, PeakHeightUpThresh      ! input
+    real(FAdoxy)   :: PeakHeightLoThresh,PeakLocThresh      ! input
+    real(FAdoxy)   :: NonLinOptThresh                       ! input
+    integer(IntAs) :: MaxItLorFit                           ! input
+    integer(IntAs) :: MaxItNonLinOpt,NumSpecSubSamp         ! input
+    real(FAdoxy), dimension(1:numUsefulACCDCols) :: tobs    ! input
+    ! real(FAdoxy), dimension(1:numACCDCols) :: accd          ! input
+    logical        :: isMeas                                ! input
+    real(FAdoxy)   :: PeakLoc_meas,FWHM_meas, &
+                      Offset_meas,OffsetSub_meas, &
+                      PeakHeight_meas,ResErr_meas ! output
+    real(FAdoxy)   :: PeakLoc_ref ,FWHM_ref , &
+                      Offset_ref ,OffsetSub_ref , &
+                      PeakHeight_ref ,ResErr_ref  ! output
+    logical        :: ValFlag_meas                          ! output
+    logical        :: ValFlag_ref                           ! output
+    integer(IntAs) :: NumIt_meas                            ! output
+    integer(IntAs) :: NumIt_ref                             ! output
+    integer(IntAs) :: error_flag_mieresponse                ! output ! Not IntAl?
+    !
+    real(FAdoxy)   :: OffsetSub_single_meas
+    real(FAdoxy), dimension(1:numACCDCols) :: accd_meas     ! input
+    real(FAdoxy), dimension(1:numACCDCols) :: accd_meas_weighted_offset
+    real(FAdoxy), dimension(1:numACCDCols) :: accd_intref   ! input
+    
+    type(nonlinear_correction_data_type), dimension(numMRCFreqSteps) ::  Mie_spec_calib_alt_bin, Mie_spec_calib_int_ref
+    ! TODO: put in Working DataStructure
+    type(Mie_Freq_Step_Res_type) :: MRC_Freq_Step_Res
+    integer :: i_FreqStep
+    
     real(r8_) :: raw_response_alt_bin
     real(r8_) :: nonlin_response_alt_bin, mie_response_slope_alt_bin
     real(r8_) :: raw_response_int_ref
@@ -1540,7 +1555,7 @@ contains
 
     ! Variables need for Geoloc(ation)
     TYPE(Geolocation_Bin_type), pointer :: L2B_Geoloc_Bin
-    integer(i_) :: meas_index_start, meas_index_stop
+    integer   :: meas_index_start, meas_index_stop
 
     ! Variables needed for PCD
     real(r8_) :: useful_signal_weighted
@@ -1699,7 +1714,7 @@ contains
                                           alt_data_lower(meas_index_cog_int) )
              alt_cog_from_geoid = alt_cog_from_wgs84 - geoid_offset
 
-             WD_MieObsRangeGate%alt_cog = REAL(alt_cog_from_geoid,r_)
+             WD_MieObsRangeGate%alt_cog = alt_cog_from_geoid
           end if ! missing_real(meas_index_cog_real)
 
           ! Mie processing
@@ -1752,6 +1767,10 @@ contains
 !             NumSpecSubSamp     = 5
 !          endif
 
+          do i_tobs = 1, numUsefulACCDCols
+             tobs(i_tobs) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%List_Tripod_Obscur_Corr(i_tobs)%Tripod_Obscur_Corr
+          end do
+
 ! TODO: Compute weighted SNR for alt_bin and possibly for int_ref
           SNR_alt_bin = L1B%PCD_ADS%Observation_PCD%Obs_Alt_Bin_PCD(r)%Mie_SNR
           ! SNR_int_ref = ???
@@ -1767,7 +1786,7 @@ if ( ( SNR_alt_bin .gt. SNR_Threshold ) ) then
                           FWHMLoThresh, PeakHeightUpThresh, &
                           PeakHeightLoThresh, PeakLocThresh, &
                           NonLinOptThresh, MaxItNonLinOpt, &
-                          NumSpecSubSamp, accd_meas, &
+                          NumSpecSubSamp, tobs, accd_meas, &
                           PeakLoc_meas, FWHM_meas, &
                           Offset_meas, OffsetSub_meas, &
                           PeakHeight_meas, ValFlag_meas, ResErr_meas, &
@@ -1825,7 +1844,7 @@ if ( ( SNR_alt_bin .gt. SNR_Threshold ) ) then
                           FWHMLoThresh, PeakHeightUpThresh, &
                           PeakHeightLoThresh, PeakLocThresh, &
                           NonLinOptThresh, MaxItNonLinOpt, &
-                          NumSpecSubSamp, accd_intref, &
+                          NumSpecSubSamp, tobs, accd_intref, &
                           PeakLoc_ref, FWHM_ref, &
                           Offset_ref, OffsetSub_ref, &
                           PeakHeight_ref, ValFlag_ref, ResErr_ref, &
@@ -1964,6 +1983,7 @@ if ( ( SNR_alt_bin .gt. SNR_Threshold ) ) then
 !                                                weights, & ! never used
 !                                                r, & ! never used
                                                 sin_incidence_angle, &
+                                                tobs, &
                                                 accd_meas_weighted_offset, &
                                                 PeakLoc_meas, &
                                                 PeakHeight_meas, &
@@ -2037,10 +2057,10 @@ end if ! SNR_Threshold exceeded
     ! which is used to determine the altitudes for the NWP preprocessing
 
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
-    integer(i_),           intent(out)   :: error_flag ! output
+    integer,               intent(out)   :: error_flag ! output
 
     ! local variables
-    integer(i_) :: i_meas, i_rangegate, nr_rangegates
+    integer :: i_meas, i_rangegate, nr_rangegates
 
     error_flag = no_error
     measloop: DO i_meas = 1,WorkingData%nr_of_measurements
@@ -2058,5 +2078,4 @@ end if ! SNR_Threshold exceeded
   end subroutine determine_vcog
     !  #]
   !-------------------------------------------------
-
 end module HLOS_retrieval

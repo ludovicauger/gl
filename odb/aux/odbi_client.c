@@ -486,7 +486,7 @@ void *ODBI_connect(const char *dbname,
     DBCLI->silent = 1;
     DBCLI->timeout = timeout;
     DBCLI->verbose = verbose;
-    (void) codb_versions_(NULL, NULL, &DBCLI->version);
+    (void) codb_versions_(NULL, NULL, &DBCLI->version, NULL);
     DBCLI->odbsql = 1; /* By default *do use* fast odbsql -approach (no compilations) */
 
     if (params) {

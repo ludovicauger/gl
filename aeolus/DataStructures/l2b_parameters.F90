@@ -14,11 +14,11 @@ module L2B_parameters
   ! Modifications:
   !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      02-Mar-2007 J. de Kloe small type change for Obs_Type
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_
   USE EE_CFI_Datatypes, only: IntAuc
   !  #]
   !  #[ Parameter definitions
@@ -27,22 +27,22 @@ module L2B_parameters
   ! possible results of the classification algoritm
   ! to be assigned to each range-bin of each measurement  
   ! in the L2B%Rayleigh_MDS and L2B%Mie_MDS
-  integer(i_), parameter :: not_yet_classified         = 0
-  integer(i_), parameter :: classified_as_cloud        = 1
-  integer(i_), parameter :: classified_as_no_cloud     = 2
-  integer(i_), parameter :: nr_of_classes              = 2
+  integer, parameter :: not_yet_classified         = 0
+  integer, parameter :: classified_as_cloud        = 1
+  integer, parameter :: classified_as_no_cloud     = 2
+  integer, parameter :: nr_of_classes              = 2
 !  integer(i_), parameter :: classified_as_dust         = 3
 ! add?: classified_as_below_clouds
 ! add?: classified_as_precipitation
 ! add?: classified_as_aerosol_layer
-  integer(i_), parameter :: no_classification_possible = 9
+  integer, parameter :: no_classification_possible = 9
   ! due to zero or too low Rayleigh signal
 
   ! possible observation types
-  integer(i_), parameter :: Obs_Type_undefined           = 0
-  integer(i_), parameter :: Obs_Type_cloudy_returns      = 1
-  integer(i_), parameter :: Obs_Type_clear_returns       = 2
-  integer(i_), parameter :: nr_of_Obs_Types              = 2
+  integer, parameter :: Obs_Type_undefined           = 0
+  integer, parameter :: Obs_Type_cloudy_returns      = 1
+  integer, parameter :: Obs_Type_clear_returns       = 2
+  integer, parameter :: nr_of_Obs_Types              = 2
 
   ! REMARK: the measurements may also be split in 2 sets if there
   ! is for example a strong wind shear (or other phenomenon that 
@@ -53,7 +53,7 @@ contains
   !-----------------------
   function GetClassTypeText(Class_Type) result(txt)
     !  #[
-    integer(i_)        :: Class_Type ! input 
+    integer            :: Class_Type ! input 
     character(len=256) :: txt        ! result
 
     select case (Class_Type)

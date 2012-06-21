@@ -1,7 +1,7 @@
 SUBROUTINE rtl_screen(klen,ksensor,kmw)
 
 !**** *rtl_screen* - Microwindow, cloud and height screening for limb radiances
-!
+
 !     N. Bormann             ECMWF          2004/11/22
 
 !     PURPOSE
@@ -11,7 +11,7 @@ SUBROUTINE rtl_screen(klen,ksensor,kmw)
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL rtl_screen(klen,ksensor,kmw) 
 !     WHERE KLEN      = Number of observations.
 !           KSENSOR   = Sensor ID
@@ -88,7 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RTL_SCREEN',0,ZHOOK_HANDLE)
 
 !*       1) Channel selection
-!
+
 
 YLMW => Y_LIMB_CHAN_SEL(KMW)
 
@@ -140,14 +140,14 @@ IF(YLMW%active)THEN
 ENDIF
 
 !*       2) Cloud and height screening for MIPAS
-!
+
 
 IF(KSENSOR == MSENSOR_MIPAS)THEN
 
   DO JOBS = 1, KLEN
 
 !*       2.1) See which sweeps are cloudy or out of range
-!
+
 
     LLCLOUDY(:) = .FALSE.
     LLZOUT(:)   = .FALSE.
@@ -181,7 +181,7 @@ IF(KSENSOR == MSENSOR_MIPAS)THEN
 
 !*       2.2) Loops through individual radiances and reject those from
 !*            a flagged sweep
-!
+
     IRAD = 0
     DO JBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1) - 1
            

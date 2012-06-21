@@ -6,13 +6,20 @@ program Test_Screening_L1B_Data
   !
   !     Modifications:
   !        08-Jun-2006  J. de Kloe  initial version
+  !        28-Aug-2007  D. Tan      remove reference to obsolete routine
+  !        04-Sep-2007  P. Poli     introduced L1B_Headers, change
+  !                                 L1B_DataType to L1B_BRC_DataType and
+  !                                 L1B_HDR_DataType
+  !        16-Jan-2008  J. de Kloe  phase out integer kind i_
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L1B_DataStructure, only: L1B_DataType, Init_L1B_DataStructure, &
-                               Delete_L1B_DataStructure, &
-                               Init_L1B_Working_Arrays
-
+  USE L1B_DataStructure, only: L1B_HDR_DataType, &
+                               L1B_BRC_DataType, &
+                               Init_L1B_HDR_DataStructure, &
+                               Init_L1B_BRC_DataStructure, &
+                               Delete_L1B_HDR_DataStructure, &
+                               Delete_L1B_BRC_DataStructure
   USE L2B_PCD_ADS, only: L1B_Input_Screening_type, Init_L1B_Input_Screening,&
                          Delete_L1B_Input_Screening
 
@@ -29,23 +36,23 @@ program Test_Screening_L1B_Data
 
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   !  #]
   !  #[ variables
   implicit none
 
-  integer(i_)        :: error_flag, nr_of_arguments
+  integer            :: error_flag, nr_of_arguments
   character(len=256) :: L1B_Filename        ! without extension
   character(len=256) :: L2B_AuxPar_Filename ! with .EEF extension
-  TYPE(L1B_DataType) :: L1B
+  TYPE(L1B_HDR_DataType) :: L1B_Headers
+  TYPE(L1B_BRC_DataType) :: L1B
   TYPE(L1B_Input_Screening_type) :: L1B_Screening
   TYPE(L2B_AuxPar_Type)          :: L2B_AuxPar
   TYPE(WorkingDataType)          :: WorkingData
-  integer(i_) :: N_meas
-  integer(i_) :: N_range_gates
-  integer(i_) :: N_Obs_Mie_Max, N_Obs_Rayleigh_Max
+  integer :: N_meas
+  integer :: N_range_gates
+  integer :: N_Obs_Mie_Max, N_Obs_Rayleigh_Max
   !  #]
   !  #[ program code
 
@@ -63,19 +70,24 @@ program Test_Screening_L1B_Data
   ! get the L2B_AuxPar filename given on the commandline (with extension)
   call getarg_aeolus(2,L2B_AuxPar_Filename)
   
-  call Init_L1B_DataStructure(L1B, error_flag)
+  call Init_L1B_HDR_DataStructure(L1B_Headers, error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L1B_DataStructure")  
+       call program_abort(error_flag,"Init_L1B_HDR_DataStructure")  
+
+  call Init_L1B_BRC_DataStructure(L1B, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_L1B_BRC_DataStructure")  
 
   call InitReadL1BfileModule(error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 
   ! read all datablocks for DSR=1
-  call ReadL1Bfile(L1B,L1B_Filename,error_flag,ReadAll=.true.,which_DSR=1)
+  call ReadL1Bfile(L1B_Headers,L1B_Filename,error_flag, &
+       L1B=L1B,ReadAll=.true.,which_DSR=1)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadL1Bfile")
 
-  N_meas             = L1B%SPH%N_Meas_Max
+  N_meas             = L1B_Headers%SPH%N_Meas_Max
   N_range_gates      = 24
   N_Obs_Mie_Max      = 4
   N_Obs_Rayleigh_Max = 4
@@ -126,6 +138,7 @@ program Test_Screening_L1B_Data
   call DeleteWorkingData(WorkingData)
   call Delete_L1B_Input_Screening(L1B_Screening)
   call Delete_L2B_AuxPar(L2B_AuxPar)
-  call Delete_L1B_DataStructure(L1B)
+  call Delete_L1B_BRC_DataStructure(L1B)
+  call Delete_L1B_HDR_DataStructure(L1B_Headers)
   !  #]
 end program Test_Screening_L1B_Data

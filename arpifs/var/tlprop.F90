@@ -133,7 +133,7 @@ do jiter=1,itermax
     CALL SUBFGS
     IF (lldiag) CALL STATE2SPEC(ylspincrini)
   ENDIF
-!
+
 ! We have to take care that time goes backwards and that trajectory
 ! is taken also backwards starting from T/2 (T: 4dvar window length) and
 ! make sure abort if trajectory is intended to be modified

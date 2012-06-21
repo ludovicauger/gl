@@ -27,15 +27,15 @@ SUBROUTINE CSEKF1
 !        SU1YOM  - initialize level 1 commons
 !        SUOBSC1 - set up observations
 !        CSEKF2  - control EKF job at level 2
-!
+
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!
+
 !     Author.
 !     -------
 !        Matthias Drusch and Mats Hamrud *ECMWF*
-!
+
 !     Modifications.
 !     --------------
 !        Original : 17-01-07
@@ -63,7 +63,7 @@ CALL SU1YOM
 !      -----------------------------------------------------------------
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
-!
+
 !IF(LOBSC1) THEN
 !  CALL SUOBSC1
 !ENDIF

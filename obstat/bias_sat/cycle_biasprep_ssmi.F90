@@ -98,29 +98,32 @@
 
 ! IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
 
-  INTEGER, PARAMETER :: JSUP=9, JSEC0=3, JSEC1=40, JSEC2=64, JSEC3=4, JSEC4=2, &
-                        JELEM=20000,   JBUFL=100000, &
+  INTEGER, PARAMETER :: JSUP=9, JSEC0=3, JSEC1=40, JSEC2=4096, JSEC3=4, JSEC4=2, &
+                        JELEM=160000,   JBUFL=100000, &
                         JBPW=32,    &
-                        JWORK=350000, JBYTE=80000
+                        JWORK=4096000, JBYTE=80000
 
   INTEGER, PARAMETER :: MAX_PROF=1500000
   INTEGER, PARAMETER :: KELEM=20000
-  INTEGER, PARAMETER :: KVALS=350000
+  INTEGER, PARAMETER :: KVALS=360000
 
 
 
   INTEGER :: KBUFF(JBUFL)
   INTEGER :: KSUP(JSUP), KSEC0(JSEC0), KSEC1(JSEC1)
   INTEGER :: KSEC2(JSEC2), KSEC3(JSEC3), KSEC4(JSEC4)
-  INTEGER :: KTDLST(JELEM), KTDEXP(JELEM)
-  INTEGER :: KBOXR(JELEM*4)
+  INTEGER :: KTDLST(KELEM), KTDEXP(KELEM)
+  INTEGER :: KBOXR(JWORK)
   INTEGER :: IROWBT(54), kbox11
   
+  REAL*8 ::  VALS64(KVALS) 
+  REAL*8 :: VALUES64(KVALS)
+
   REAL ::  VALS(KVALS)
   REAL :: VALUES(KVALS)
 
-  CHARACTER(LEN=64)  :: CNAMES(KELEM), CBOXN(JELEM*4)
-  CHARACTER(LEN=24)  :: CUNITS(KELEM), CBOXU(JELEM*4)
+  CHARACTER(LEN=64)  :: CNAMES(KELEM), CBOXN(JELEM)
+  CHARACTER(LEN=24)  :: CUNITS(KELEM), CBOXU(JELEM)
   CHARACTER(LEN=80)  :: CVALS(KVALS)
   INTEGER            :: OUTUNIT,outunit_h,ih,iband
 
@@ -237,7 +240,7 @@ CHEAD   ='DAY TIME IDN LAT LON TS TPW CLW SPD ITER FAIL '
 ! OPEN OUTPUT FILES
 
   DO i=1,numsats
-   CALL OPEN_BIAS(UNIT=20+(i-1),MODE='NEW')
+   CALL OPEN_BIAS(UNIT=30+(i-1),MODE='NEW')
   ENDDO
 
   OPEN(UNIT=7,STATUS='UNKNOWN',POSITION='APPEND')
@@ -368,15 +371,15 @@ readloop:&
             CYCLE readloop
           ENDIF
           IF (KSUP(6) > 1) THEN
-            KEL = JWORK/KSUP(6)
+            KEL = KVALS/KSUP(6)
             IF(KEL.GT.KELEM) KEL=KELEM
             CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4, &
-                        KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+                        KEL,CNAMES,CUNITS,KVALS,VALUES64,CVALS,IERR)
 
           ELSE
             KEL = KELEM
             CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4, &
-                        KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+                        KEL,CNAMES,CUNITS,KVALS,VALUES64,CVALS,IERR)
           ENDIF
           IF (IERR /= 0) THEN
             IF (ierr == 45) CYCLE readloop
@@ -397,7 +400,7 @@ readloop:&
  if(nrec == 1     )then
          print * ,' bufrx  ',KEL
          do  IROW = 1,KEL 
-         print '(i6,f10.3,i12)',irow,values(irow),ktdexp(irow)
+         print '(i6,f10.3,i12)',irow,values64(irow),ktdexp(irow)
           enddo 
        endif
 !---------------------------------------------------------------------------
@@ -408,15 +411,19 @@ readloop:&
           ICODE = 0                                   ! Print data
           IF (iend > ksec3(3)) iend = ksec3(3)        ! Resolve bit maps
   
+          VALUES(1:KTDEXL*KSEC3(3))=VALUES64(1:KTDEXL*KSEC3(3))
 getdata:&
           DO IK=IST, IEND
   
-            CALL BUBOX(IK,KSUP,KEL,KTDEXP,CNAMES,CUNITS,KVALS,VALUES, &
-                       KBOX,KAPP,KLEN,KBOXR,VALS,CBOXN,CBOXU,IERR)
+            CALL BUBOX(IK,KSUP,KEL,KTDEXP,CNAMES,CUNITS,KVALS,VALUES64, &
+                       KBOX,KAPP,KLEN,KBOXR,VALS64,CBOXN,CBOXU,IERR)
             DO JE=1,KTDEXL
                IF(KTDEXP(JE).EQ.033220) IPANREV=JE
                IF(KTDEXP(JE).EQ.033233) IPANRSTF=JE
             ENDDO
+
+            VALS(1:KLEN*KAPP)=VALS64(1:KLEN*KAPP)
+
 ! get q/c pointers 
 
        CALL APP3V(LL4DVAR,NVIND,RVIND &
@@ -438,7 +445,7 @@ getdata:&
             OBS_CHAN=7
   outunit = 0
   DO i=1,numsats
-   IF(isat == sats(i) .and. irtype == irtypes(i) ) outunit = 19 + i
+   IF(isat == sats(i) .and. irtype == irtypes(i) ) outunit = 29 + i
   ENDDO
  if ( outunit == 0 )cycle
 
@@ -446,7 +453,7 @@ getdata:&
          print * ,'  '
          print * ,' isat ,irtype ', isat ,irtype
          print * ,'  '
-            CALL BUPRTBOX(KBOX,KAPP,KLEN,KBOXR,VALS,CBOXN,CBOXU)
+            CALL BUPRTBOX(KBOX,KAPP,KLEN,KBOXR,VALS64,CBOXN,CBOXU)
           kbox11=0        
           print * ,' bufr ',KBOX,KAPP,KLEN,ik,nrec,iend
 !         do  ICOL = 1, KAPP   
@@ -519,7 +526,8 @@ colloop3d:&
                     (VALS(3+(ICOL-1)*KLEN) == 61.0) .AND. &
                     (VALS(4+(ICOL-1)*KLEN) == 32.0)) THEN
                   DO IROW = iist3 , iiend3
-                    IF (KBOXR(IROW+(ICOL-1)*KLEN) == 225255) THEN
+!                   IF (KBOXR(IROW+(ICOL-1)*KLEN) == 225255) THEN
+                    IF (KBOXR(IROW+(ICOL-1)*KLEN) == KBOXR(IROW)) THEN
                       WRITE(6,*) ICOL,IROW
                       ICOLST(1) = ICOL-1            ! 3dvar column offsets
                       ICOLST(2) = ICOL
@@ -540,7 +548,8 @@ colloop4d:&
                     (VALS(4+(ICOL-1)*KLEN) == 32.0)) THEN
 !       print * ,' found 4d-var columns '
                   DO IROW = iist3 , iiend3
-                    IF (KBOXR(IROW+(ICOL-1)*KLEN) == 225255) THEN
+!                   IF (KBOXR(IROW+(ICOL-1)*KLEN) == 225255) THEN
+                    IF (KBOXR(IROW+(ICOL-1)*KLEN) == KBOXR(IROW)) THEN
                       if(lfirst)WRITE(6,*) '   found 4dvar data ',ICOL,IROW
                       ICOLST(1) = ICOL-1
                       found_4d = .TRUE.
@@ -967,6 +976,7 @@ enddo
             KBOXR(JE+IADD).NE. 33210 .AND. &
             KBOXR(JE+IADD).NE. 33211      ) THEN
             iboxr=KBOXR(JE+IADD)
+            iboxr1=KBOXR(JE)
             GOTO 222
           ENDIF
         ENDDO
@@ -986,7 +996,7 @@ enddo
               IBOXR.EQ.33250) THEN
           KA3VPGE=ja
         ELSEIF(VALS(IPGENAPP+IADD).EQ.R3VDEPAR .AND. &
-              IBOXR.EQ.224255) THEN
+              IBOXR.EQ.IBOXR1.AND.KBOXR(4+IADD).EQ.008023) THEN
           IF(VALS(IPSTATCD+IADD).EQ.RFGER) THEN
             KA3VFGER=ja
           ELSEIF(VALS(IPSTATCD+IADD).EQ.ROBER) THEN
@@ -1006,7 +1016,7 @@ enddo
             KA3VFIER=ja-4
           ENDIF
         ELSEIF(VALS(IPGENAPP+IADD).EQ.R3VDEPAR .AND. &
-              IBOXR.EQ.225255) THEN
+              IBOXR.EQ.IBOXR1.AND.KBOXR(4+IADD).EQ.008024) THEN
           IF(VALS(IPSTATCD+IADD).EQ.ROMF) THEN
             KA3VHRFGDEP=ja
           ELSEIF(VALS(IPSTATCD+IADD).EQ.ROMA) THEN

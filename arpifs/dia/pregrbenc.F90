@@ -70,7 +70,7 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RPI, RDAY
+USE YOMCST   , ONLY : RPI
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI,LFPOS
 USE YOMCT0B  , ONLY : LECMWF
@@ -320,12 +320,12 @@ IF(CTYPE == 'fc'.AND.LOBSC1) THEN
 ENDIF
 
 !* CHANGE GRIB HEADERS TO WRITE FC IF VAREPS
-!
+
 !   Consider a VAREPS system with two legs: ModelA and modelB
-!
+
 !           t=0              ISEC0  ISECOVERLAP 
 !   ModelA:  |-----------------|----x----|
-!
+
 !                             t=0  ISEC
 !   ModelB:                    |----x-------------------|------------|
 !                             
@@ -333,7 +333,7 @@ ENDIF
 !   ISEC is shifted by ISEC0. Then, if ISEC is less than ISECOVERLAP
 !   data are written in the overlap stream efov (1034-1032), otherwise 
 !   in strem enfo (1035-1033).
-!
+
 ISEC0=0
 ISECOVERLAP=0
 IF(LVAREPS.AND.(NLEG >= 2)) THEN
@@ -647,7 +647,7 @@ ELSEIF(KGRIBCD >= 162100 .AND. KGRIBCD <= 162113) THEN
   KSEC1(6) = KGRIBCD-162000
 ELSEIF(KGRIBCD > 210000) THEN
   KSEC1(1)=210              ! Code table for GFL extra-fields
-  IF(KGRIBCD == 210067 .OR. KGRIBCD == 210068 .OR. KGRIBCD == 210069 .OR. KGRIBCD == 210185) KSEC1(5)=192
+  IF((KGRIBCD >= 210067 .AND. KGRIBCD <= 210070) .OR.  KGRIBCD == 210185) KSEC1(5)=192
   IF(KGRIBCD == 210185 .OR. KGRIBCD == 210182 .OR. KGRIBCD == 210181) KSEC1(23)=18
   KSEC1(6) = KGRIBCD-210000
 ELSE

@@ -171,7 +171,7 @@ SUBROUTINE EGGX_N(PI,PRA,KROTEQ,PLONR,PLATR,PBETA,PLON1,PLAT1,PLON2,PLAT2,&
   REAL(KIND=JPRB)          :: ZRTD, ZPI, ZRA
   REAL(KIND=JPRB)          :: ZHOOK_HANDLE
   REAL(KIND=JPRB)          :: ZEPS
-  LOGICAL                  :: LMRT
+  LOGICAL                  :: LLMRT
 #include "abor1.intfb.h"
 #include "eggx.intfb.h"
   ! The routine can be sometimes called before constants are initialized
@@ -207,13 +207,13 @@ SUBROUTINE EGGX_N(PI,PRA,KROTEQ,PLONR,PLATR,PBETA,PLON1,PLAT1,PLON2,PLAT2,&
   IF (KROTEQ < 0) THEN
      WRITE(KULOUT,*) 'KROTEQ < 0 : New Eggx domain'
      ! the input parameters are in the new style of the domain definition
-     LMRT = (KROTEQ == -2)
-     IF (.NOT.LMRT) KROTEQ = -1
-     WRITE(KULOUT,*) 'KROTEQ = ',KROTEQ,'LMRT = ',LMRT
-     IF (LMRT .AND. (ABS(PLAT0) >= ZEPS)) THEN
+     LLMRT = (KROTEQ == -2)
+     IF (.NOT.LLMRT) KROTEQ = -1
+     WRITE(KULOUT,*) 'KROTEQ = ',KROTEQ,'LLMRT = ',LLMRT
+     IF (LLMRT .AND. (ABS(PLAT0) >= ZEPS)) THEN
         WRITE(KULOUT,*) 'EGGX_N: PLAT0=',PLAT0,&
-             & ' MUST BE EQUAL ZERO IF LMRT IS TRUE!'
-        CALL ABOR1('EGGX_N: LMRT & PLAT0 INCONSISTENT')
+             & ' MUST BE EQUAL ZERO IF LLMRT IS TRUE!'
+        CALL ABOR1('EGGX_N: LLMRT & PLAT0 INCONSISTENT')
      ENDIF
      KSOTRP              = 0_JPIM
      KGIVO               = 0_JPIM
@@ -234,7 +234,7 @@ SUBROUTINE EGGX_N(PI,PRA,KROTEQ,PLONR,PLATR,PBETA,PLON1,PLAT1,PLON2,PLAT2,&
      ALLOCATE(YL_TLGRID_PGN(KDLUX-KDLUN+1,KDGUX-KDGUN+1))
      CALL MAKDO(YL_TLKRES,YL_TLCENT,YL_TLDEL,YL_TLNB_PTS,YL_TLGRID_LOLA,&
           & ZGRID_MF,YL_TLGRID_PGN,YL_TLGRID_INFO,YL_TLERR,.TRUE.,.TRUE.,&
-          & ZPI,ZRA,KULOUT,LMRT)  
+          & ZPI,ZRA,KULOUT,LLMRT)  
      PLON1                           = YL_TLGRID_LOLA(1,1)%LON
      PLAT1                           = YL_TLGRID_LOLA(1,1)%LAT
      PLON2                           = YL_TLGRID_LOLA(YL_TLNB_PTS%ONX,YL_TLNB_PTS%ONY)%LON

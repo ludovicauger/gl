@@ -83,7 +83,7 @@ ZREFL(:,:)=0._JPRB
 PXPP(:,:,:)=RMDI
 ILEVTOP = 15
 !*       0.1     CHARACTERISTICS OF THE SPECIES
-!   	        ------------------------------
+!                ------------------------------
 
 
 !*       0.1.1    Raindrops characteristics
@@ -123,7 +123,7 @@ XCXG = -0.5_JPRB
 ! XCXG = -1.0 ! Test of Ziegler (1988)
 
 !!*       0.2     DIMENSIONAL DISTRIBUTIONS OF THE SPECIES
-!	            ----------------------------------------
+!                 ----------------------------------------
 
 !*       0.2.1    Raindrops distribution
 

@@ -47,7 +47,7 @@ SUBROUTINE CONVENTIONAL_OB(KTSLOT, KPOOLNO)
 
 !**   MODIFICATIONS
 !     -------------
-!
+
 !     22-Jan-2007 : Sami Saarinen, ECMWF : Testing GETDB's new variable argument list
 !     03-Apr-2007 : Chris Payan, MF : access to subroutines under LMKCMARPL 2D
 !         LMKCMARPL(CDTYPSQ,OBTYPSQ)==previous(.NOT.LLNOPROC)
@@ -203,7 +203,7 @@ OBS_LOOP_CONV: DO JOBS = 1, ILEN
 
 !*          1.2.7 SATEM
 
-! ELSE IF(IOBTYP == NSATEM )         THEN
+! ELSEIF(IOBTYP == NSATEM )         THEN
 !   IF    (ICDTYPE == NSTMCD)             THEN             
 !     IF(LMKCMARPL(NSTMCDSQ,NSATEMSQ))  CALL MERTSIN(IOBS,&
 !        & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&

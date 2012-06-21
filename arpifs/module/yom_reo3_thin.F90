@@ -14,6 +14,7 @@ SAVE
 
 TYPE reo3_thin_info           ! Structure for o3 thinning info
   INTEGER(KIND=JPIM)          :: sensor   ! Sensor ID
+  INTEGER(KIND=JPIM)          :: varno    ! variable number
   REAL(KIND=JPRB)             :: rmind    ! size of first thinning box in degrees
   REAL(KIND=JPRB)             :: rfind    ! size of 2nd thinning box in degrees
 END TYPE reo3_thin_info

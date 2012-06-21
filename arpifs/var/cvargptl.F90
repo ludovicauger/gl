@@ -1,4 +1,4 @@
-SUBROUTINE CVARGPTL(CDSELECT,KSCALE,PSP3,PSP2,PSP1)
+SUBROUTINE CVARGPTL(CDSELECT,KSCALE,PSP3,PSP2,PSP1,PGP3,PGP2)
 
 !     Purpose:
 !     --------
@@ -15,6 +15,7 @@ SUBROUTINE CVARGPTL(CDSELECT,KSCALE,PSP3,PSP2,PSP1)
 !     --------------
 !       28-06-04: Original
 !       23-05-05: C. Fischer  add Aladin transforms (bi-Fourier)
+!       31-01-08: M. Fisher   Optionally return the gridpoint fields
 !       01-08-07: R. El Ouaraini: add news arguments in ejgnrgg and ejgnrggi routines
 !                                (for new humidity control variable purpose)
 !       06-02-08: B. Strajnar: remove first argument of ejgnrgg and ejgnrggi routines 
@@ -43,6 +44,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP3(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP1(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: PGP3(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: PGP2(:,:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
@@ -175,6 +178,11 @@ ELSEIF (CDSELECT=='S') THEN
 ELSE
   WRITE (NULOUT,*) 'CVARGPTL: INVALID VALUE FOR CDSELECT: ',CDSELECT
   CALL ABOR1 ('CVARGPTL: INVALID VALUE FOR CDSELECT')
+ENDIF
+
+IF (PRESENT(PGP3).AND.PRESENT(PGP2)) THEN
+  PGP3(:,:,:) = ZGP3(:,:,:)
+  PGP2(:,:,:) = ZGP2(:,:,:)
 ENDIF
 
 IF (.NOT.LELAM) THEN

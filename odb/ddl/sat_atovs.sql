@@ -11,6 +11,8 @@ CREATE VIEW sat_atovs AS
   SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
          cldcover READONLY,       // r/o; MUST BECOME FIRST
          predictor[13:14],        // possibly updated
+         cldptop[1:3],            // possibly updated
+         cldne[1:3],              // possibly updated
          skintemp[1:$NMXUPD],     // possibly updated
          co2bg_s,
          co2er_s,
@@ -23,7 +25,19 @@ CREATE VIEW sat_atovs AS
          co2inc_t,
          co2_t[1:$NMXUPD],
          tropo,
-         fov  READONLY, zenith  READONLY,             // r/o
+         ctopbg,
+         ctoper,
+         ctopinc,
+         ctop[1:$NMXUPD],
+         camtbg,
+         camter,
+         camtinc,
+         camt[1:$NMXUPD],
+         fov  READONLY,               // r/o
+         zenith  READONLY,             // r/o
+         bearing_azimuth  READONLY,    // r/o
+         solar_zenith  READONLY,       // r/o
+         solar_azimuth  READONLY,      // r/o
     FROM timeslot_index, index, hdr, sat, atovs, atovs_pred
    WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
      AND kset = $kset

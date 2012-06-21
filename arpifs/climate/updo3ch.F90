@@ -32,14 +32,16 @@ SUBROUTINE UPDO3CH
 !                                 and UPDCLIE by P. VITERBO)
 !     MODIFICATIONS.
 !     --------------
-!       A. UNTCH   15.10.96 :  Changed reading of chemistry data
-!       L. ISAKSEN 18.10.96 :  Adapted for message passing
-!       E. HOLM     7.11.00 :  Added fields for heterogeneous chemistry
-!       D.Dent     00-09-01 : MPE to MPL conversion
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!       A. UNTCH  14.12.2006: Scaling of the equivalent chlorine content by
-!                             2ppbv/2.5ppbv=0.8 (recommended by D. Cariolle)
+!   A. UNTCH   15.10.96 :  Changed reading of chemistry data
+!   L. ISAKSEN 18.10.96 :  Adapted for message passing
+!   E. HOLM     7.11.00 :  Added fields for heterogeneous chemistry
+!   D.Dent     00-09-01 : MPE to MPL conversion
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!   A. UNTCH  14.12.2006: Scaling of the equivalent chlorine content by
+!                         2ppbv/2.5ppbv=0.8 (recommended by D. Cariolle)
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -53,11 +55,13 @@ USE YOMDPHY  , ONLY : NTOZ2D   ,NTOZ3D, NVCLIS
 USE YOMCT0   , ONLY : NPROC    ,LTWOTL ,LNF 
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMRIP   , ONLY : NINDAT   ,NSTADD
-USE YOMOZOSM , ONLY : TOZ2D    ,PPEECL2
+USE YOMOZO   , ONLY : TOZ2DG   ,TEECL2
 USE YOMMP    , ONLY :   MYPROC   
 USE MPL_MODULE , ONLY :  MPL_BROADCAST
 USE YOMCOAPHY   , ONLY : NPHYINT
 USE YOM_PHYS_GRID ,ONLY : PHYS_GRID
+
+! ---------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -76,8 +80,6 @@ REAL(KIND=JPRB) :: ZPOID1, ZPOID2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLGRID
 
-#include "abor1.intfb.h"
-#include "updcal.intfb.h"
 DATA ZEECL / 681.60_JPRB, 690.98_JPRB, 700.36_JPRB, 709.74_JPRB, 719.12_JPRB,&
  & 728.50_JPRB, 741.92_JPRB, 755.34_JPRB, 768.76_JPRB, 782.18_JPRB,&
  & 795.60_JPRB, 822.52_JPRB, 849.44_JPRB, 876.36_JPRB, 903.28_JPRB,&
@@ -110,12 +112,24 @@ DATA ZEECL / 681.60_JPRB, 690.98_JPRB, 700.36_JPRB, 709.74_JPRB, 719.12_JPRB,&
  & 1330.80_JPRB,1321.10_JPRB,1311.40_JPRB,1301.70_JPRB,1292.00_JPRB,&
  & 1282.30_JPRB /  
 
+! ---------------------------------------------------------------------------
+
 #include "fcttim.h"
+
+! ---------------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+#include "updcal.intfb.h"
+
+! ---------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('UPDO3CH',0,ZHOOK_HANDLE)
+
+! ---------------------------------------------------------------------------
 
 !*     1. SETTING CONSTANT VALUES.
 !     ---------------------------
 
-IF (LHOOK) CALL DR_HOOK('UPDO3CH',0,ZHOOK_HANDLE)
 IF(.NOT.LNF.AND.NSTADD == 0) THEN
 ! IN CASE OF RESTART:
   ITIME=NINT(TSTEP)
@@ -158,7 +172,7 @@ WRITE(NULOUT,*) ' ZPOID1=',ZPOID1,' ZPOID2=',ZPOID2
 
 !*    1.2 Set (equivalent chlorine content)**2 for the present year
 
-PPEECL2 = (ZEECL(IAN)*0.8_JPRB)**2
+TEECL2 = (ZEECL(IAN)*0.8_JPRB)**2
 
 !*
 !       2. READING MONTHLY VALUES AND TIME INTERPOLATION 
@@ -176,8 +190,8 @@ ENDIF
   IDGLG=NDGLG
  ELSE
    IDGLG=PHYS_GRID%NDGLG
-   DEALLOCATE(TOZ2D)
-   ALLOCATE(TOZ2D(NFLEVG*NVCLIS*NTOZ2D,PHYS_GRID%NDGSAG:PHYS_GRID%NDGENG))
+   DEALLOCATE(TOZ2DG)
+   ALLOCATE(TOZ2DG(NFLEVG*NVCLIS*NTOZ2D,PHYS_GRID%NDGSAG:PHYS_GRID%NDGENG))
  ENDIF
 ALLOCATE(ZFLD1(IDGLG,NFLEVG))
 ALLOCATE(ZFLD2(IDGLG,NFLEVG))
@@ -291,7 +305,7 @@ IF(MYPROC == IOMASTER) THEN
       READ (NUO3CH1)(ZFLD1(JJ,JLEV),JJ=1,ILATF1)
       READ (NUO3CH2)(ZFLD2(JJ,JLEV),JJ=1,ILATF2)
 
-!  TIME INTERPOLATION AND WRITING TO COMMON YOMOZOSM
+!  TIME INTERPOLATION AND WRITING TO COMMON YOMOZO
 
       ICH=(ICHF1-1)*ILEVF1+JLEV
       IF(NTOZ3D == 1)THEN
@@ -299,17 +313,6 @@ IF(MYPROC == IOMASTER) THEN
 ! THIS VERSION IS NOT ADAPTED FOR MESSAGE PASSING
         CALL ABOR1(&
          & ' UPDO3CH: VERSION NTOZ3D == 1 NOT ADAPTED FOR MESSAGE PASSING')  
- 
-!        INDEX=0
-!        DO JGL=1,IDGLG
-!          TOZ3DB(1,ICH,JGL)=ZFLD1(JGL,JLEV)*ZPOID1+ ZFLD2(JGL,JLEV)*ZPOID2
-!          DO JLON=2,NLOEN(JGL)
-!            TOZ3DB(JLON,ICH,JGL)=TOZ3DB(1,ICH,JGL)
-!          ENDDO
-!          TOZ3DB(0,ICH,JGL)=TOZ3DB(NLOEN(JGL),ICH,JGL)
-!          TOZ3DB(NLOEN(JGL)+1,ICH,JGL)=TOZ3DB(1,ICH,JGL)
-!          TOZ3DB(NLOEN(JGL)+2,ICH,JGL)=TOZ3DB(2,ICH,JGL)
-!        ENDDO
       ENDIF
 
       IF(NTOZ2D == 1)THEN
@@ -321,7 +324,7 @@ IF(MYPROC == IOMASTER) THEN
           CALL ABOR1('UPDO3CH: ABOR1 CALLED')
         ENDIF
         DO JGL=1,IDGLG
-          TOZ2D(ICH,JGL)=ZFLD1(JGL,JLEV)*ZPOID1 + ZFLD2(JGL,JLEV)*ZPOID2
+          TOZ2DG(ICH,JGL)=ZFLD1(JGL,JLEV)*ZPOID1 + ZFLD2(JGL,JLEV)*ZPOID2
         ENDDO
       ENDIF
 
@@ -339,11 +342,13 @@ ENDIF
 !*    2.5 DISTRIBUTION OF FIELDS FROM IOMASTER TO ALL OTHER PE'S
 
 IF(NPROC > 1) THEN
-  CALL MPL_BROADCAST(TOZ2D,KROOT=IOMASTER,KTAG=ITAG1,CDSTRING='UPDO3CH:')
+  CALL MPL_BROADCAST(TOZ2DG,KROOT=IOMASTER,KTAG=ITAG1,CDSTRING='UPDO3CH:')
 ENDIF
 
 DEALLOCATE(ZFLD1)
 DEALLOCATE(ZFLD2)
+
+! ---------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('UPDO3CH',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDO3CH

@@ -84,6 +84,7 @@ SUBROUTINE UPDCLIDM(KGP)
 !           M. Deque - allows NVCLIS=1 with LOZONE=.F.
 !           M. Deque - sulfate aerosols added
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,7 +97,7 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,&
  & RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMLEG   , ONLY : RMU
-USE YOMCST   , ONLY : RDAY     ,RG
+USE YOMCST   , ONLY : RG
 USE YOMPHY1  , ONLY : ALBGLA   ,ALBMER   ,ALCRIN   ,ALRCN1   ,&
  & EA       ,EMCRIN   ,EMMGLA   ,EMMMER   ,RD1      ,&
  & RD2GLA   ,RD2MER   ,RZ0GLA   ,RZ0MER   ,RZHZ0G   ,&
@@ -108,7 +109,7 @@ USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,&
 USE YOMCT0   , ONLY : NQUAD    
 USE YOMMCC   , ONLY : LMCC02
 USE YOMRIP   , ONLY : NINDAT   ,NSTADD
-USE YOMOZODM , ONLY : TOZ2DDM  ,TOZ3DBDM
+USE YOMOZO   , ONLY : TOZ2DL   ,TOZ3DBL
 USE YOERAD   , ONLY : NAER
 USE YOMRAD15 , ONLY : NAER15
 USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,MY_REGION_EW   ,NONL     ,&
@@ -120,11 +121,13 @@ USE SURFACE_FIELDS, ONLY : &
  & SD_VF, YSD_VF, YSD_VFD, SD_VP, YSD_VP, YSD_VPD, &
  & SD_VV, YSD_VV, YSD_VVD, SD_VA, YSD_VA, YSD_VAD
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
-#include "fcttim.h"
+
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JPCCL
 
@@ -165,6 +168,11 @@ REAL(KIND=JPRB) :: ZALBAN, ZD2BAN, ZEMBAN, ZEPS, ZPOIB1,&
  & ZWXSUR, ZZ0BAN, ZZHBAN  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+#include "fcttim.h"
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
@@ -172,7 +180,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suarpio.intfb.h"
 #include "updcal.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('UPDCLIDM',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 CALL SUARPIO(1)
 !*
 !     1. SETTING CONSTANT VALUES.
@@ -911,15 +924,15 @@ IF (LOZONE.OR.(NVCLIS == 1)) THEN
     CALL ABOR1('SUGRIDADM : ABOR1 CALLED (wrong NVCLIS)')
   ENDIF
   IF (NVCLIS*NTOZ3D > 0) THEN
-    IF (.NOT.ALLOCATED(TOZ3DBDM)) THEN
-      ALLOCATE(TOZ3DBDM(0:NGPTOT,NFLEVG*NVCLIS*NTOZ3D))
-      WRITE(NULOUT,9990) 'TOZ3DBDM ',SIZE(TOZ3DBDM),SHAPE(TOZ3DBDM)
+    IF (.NOT.ALLOCATED(TOZ3DBL)) THEN
+      ALLOCATE(TOZ3DBL(0:NGPTOT,NFLEVG*NVCLIS*NTOZ3D))
+      WRITE(NULOUT,9990) 'TOZ3DBL  ',SIZE(TOZ3DBL),SHAPE(TOZ3DBL)
     ENDIF
   ENDIF
   IF (NVCLIS*NTOZ2D > 0) THEN
-    IF (.NOT.ALLOCATED(TOZ2DDM)) THEN
-      ALLOCATE(TOZ2DDM(NDGSAL:NDGENL,NFLEVG*NVCLIS*NTOZ2D))
-      WRITE(NULOUT,9990) 'TOZ2DDM  ',SIZE(TOZ2DDM),SHAPE(TOZ2DDM)
+    IF (.NOT.ALLOCATED(TOZ2DL)) THEN
+      ALLOCATE(TOZ2DL(NDGSAL:NDGENL,NFLEVG*NVCLIS*NTOZ2D))
+      WRITE(NULOUT,9990) 'TOZ2DL   ',SIZE(TOZ2DL),SHAPE(TOZ2DL)
     ENDIF
   ENDIF
 
@@ -978,7 +991,7 @@ IF (LOZONE.OR.(NVCLIS == 1)) THEN
       IF (NTOZ3D == 1) THEN
 !             FULL 3D COMMON
         DO JROF=1,NGPTOT
-          TOZ3DBDM(JROF,ICH)=ZFIELD(JROF,2*JV-1)*ZPOID1 &
+          TOZ3DBL(JROF,ICH)=ZFIELD(JROF,2*JV-1)*ZPOID1 &
            & +ZFIELD(JROF,2*JV)*ZPOID2  
         ENDDO
       ENDIF
@@ -992,7 +1005,7 @@ IF (LOZONE.OR.(NVCLIS == 1)) THEN
         ENDIF
         IROF=1
         DO JGL=1,INUMLAT
-          TOZ2DDM(JGL,ICH)=ZFIELD(IROF,2*JV-1)*ZPOID1 &
+          TOZ2DL(JGL,ICH)=ZFIELD(IROF,2*JV-1)*ZPOID1 &
            & +ZFIELD(IROF,2*JV)*ZPOID2  
           IROF=IROF+NONL(NPTRFLOFF+JGL,MY_REGION_EW)
         ENDDO
@@ -1015,6 +1028,8 @@ IF (MYPROC <= NSTRIN) THEN
     IF (LLOP) CALL FAIRME (IREG,INULCL3,CLSTTF)
   ENDIF
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('UPDCLIDM',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDCLIDM

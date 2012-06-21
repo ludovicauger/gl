@@ -1,4 +1,12 @@
-program dummy
+program TestReadL2BauxPar
+  !  #[ Description
+  !     a simple test program to test the read_l2b_auxpar_data  module
+  !     created by: J. de Kloe, KNMI
+  !
+  !     Modifications:
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_
+  !
+  !  #]
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Read_L2B_AuxPar_data, only: InitRead_L2B_AuxPar_fileModule,&
@@ -6,13 +14,12 @@ program dummy
   USE L2B_AuxPar_DataStructure, only: Init_L2B_AuxPar, L2B_AuxPar_Type, &
                                       Print_L2B_AuxPar,  Delete_L2B_AuxPar
   USE VerbosityControl, only: VerbosityReport
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, program_abort
 
   implicit none
 
   TYPE(L2B_AuxPar_Type)       :: test_L2B_AuxPar
-  integer(i_)                 :: error_flag
+  integer                     :: error_flag
   character(len=*), parameter :: filename = &
        "AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000.EEF"
   
@@ -39,4 +46,4 @@ program dummy
 
   print *,"test program end successfull"
 
-end program dummy
+end program TestReadL2BauxPar

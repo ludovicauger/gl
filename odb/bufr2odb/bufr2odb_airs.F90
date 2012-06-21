@@ -1155,8 +1155,18 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   atovs(iobs,idx_atovs%l_station_height )=vals(i_007001)
   atovs(iobs,idx_atovs%l_zenith)         =vals(i_007024)
   atovs(iobs,idx_atovs%l_bearing_azimuth)=vals(i_005021)
-  atovs(iobs,idx_atovs%l_solar_zenith)   =vals(i_007025)
-  atovs(iobs,idx_atovs%l_solar_azimuth)  =vals(i_005022)
+  if(abs(vals(i_007025)-rvind) < eps ) then
+    CALL cODB_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), &
+      & hdr(iobs,i_lat), hdr(iobs,i_lon), atovs(iobs,idx_atovs%l_solar_zenith))
+  else
+    atovs(iobs,idx_atovs%l_solar_zenith)     =vals(i_007025)
+  endif
+  if(abs(vals(i_005022)-rvind) < eps ) then
+    CALL cODB_solar_azimuth(hdr(iobs,i_date), hdr(iobs,i_time), &
+     & hdr(iobs,i_lat), hdr(iobs,i_lon), atovs(iobs,idx_atovs%l_solar_azimuth))
+  else
+    atovs(iobs,idx_atovs%l_solar_azimuth)    =vals(i_005022)
+  endif
   atovs(iobs,idx_atovs%l_cldcover)       =vals(i_020010)
 
 ENDDO   ! 1 to number of subsets

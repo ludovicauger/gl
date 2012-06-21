@@ -1,7 +1,7 @@
-        SUBROUTINE CPPHDDH( &
+SUBROUTINE CPPHDDH( &
  !     INPUT.
- & KPROMA, KPROMVC, KSTART, KPROF, KFLEV, LDDYN,&
- & LDVERCOR,PVCRSSAH,&
+ & KPROMA,KPROMVC,KPROMDLR,KSTART,KPROF,KFLEV,LDDYN,&
+ & LDVERCOR,PVCRSSAH,PRDLR,&
  & PNORDL, PNORDM, PUZGEO, PVMGEO,&
  & PSLAT, PCLAT, PLON,&
  & PSNS,PTP,PTS,&
@@ -43,8 +43,7 @@
 ! - DIMENSIONS
 !     KPROMA : DIMENSION HORIZONTALE.
 !     KPROMVC: horizontal dimension for arrays used only if "lvercor=T".
-!              Dimension horizontale pour les tableaux qui ne sont utilises
-!              que si "lvercor=T".
+!     KPROMDLR: horizontal dimension for arrays used only if "lrwsdlr=T".
 !     KSTART : DEBUT DE LA BOUCLE HORIZONTALE.
 !     KPROF  : FIN DE LA BOUCLE HORIZONTALE.
 !     KFLEV  : DIMENSION VERTICALE ET NB DE NIVEAUX
@@ -54,7 +53,8 @@
 !     LDVERCOR: .T./.F.: hypothese de couche mince abandonnee/appliquee
 
 ! - TABLEAUX DE DONNEES
-!     PVCRSSAH       : "rs/a" sur les intercouches.
+!     PVCRSSAH       : half level values of "rs/a".
+!     PRDLR          : array containing "r/a" and "a/r".
 !     PNORDL, PNORDM : DIRECTION DU NORD GEOGRAPHIQUE
 !     PUZGEO, PVMGEO : VENT ZONAL ET MERIDIEN VRAIS GEOGRAPHIQUES
 !                      (UNIQUEMENT SI LHDHKS OU LHDMCI OU LHDENT VRAIS)
@@ -202,6 +202,7 @@
 !     06-01-25, F.Bouyssel: Add PFPEVPL,N Remove PFHMLTS,PFHEVPP,PFPEVPP,PFADVP
 !     07-05-31, T.Kovacic: Added PFPEVPCL,PFPEVPCN,PFPFPCL,PFPFPCN,PFCQRNG,
 !                                PFCQSNG, PFEPFP, PFCMPCQ, PFCMPSN, PFCMPSL
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -219,18 +220,23 @@ USE YOMMDDH  , ONLY : NDHCVSU  ,NDHCSSU  ,NDHVV    ,NDHFVD   ,&
  & NDHVS    ,NDHFSD   ,NDHFSP   ,NDHVFS   ,NDHAVP   ,NDHAHKP  ,&
  & NDHBHKP  ,NDHBMCP  
 USE YOMSDDH  , ONLY : LHDQLN   ,LHDADD
+USE YOMDYNA  , ONLY : LRWSDLR
+USE PAR_RDLR , ONLY : JP_RSAH  ,JP_DIMR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMDLR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 LOGICAL           ,INTENT(IN)    :: LDDYN 
 LOGICAL           ,INTENT(IN)    :: LDVERCOR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAH(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(KPROMDLR,0:KFLEV,JP_DIMR)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUZGEO(KPROMA,KFLEV) 
@@ -321,14 +327,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0H(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(KPROMA,0:KFLEV,NDHCVSU) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCS(KPROMA,NDHCSSU) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
 !     ------------------------------------------------------------------
-!*    DECLARATION DES TABLEAUX ARGUMENTS
-!     TABLEAUX DE DONNEES
-! * OUTPUT
-!     ------------------------------------------------------------------
-!*    DECLARATION DES TABLEAUX ARGUMENTS
-!     TABLEAUX DE STOCKAGE SORTIES
-! * INPUT-TEST
+
 REAL(KIND=JPRB) :: ZCLON(KPROMA), ZSLON(KPROMA)
 REAL(KIND=JPRB) :: ZFPLL(KPROMA,0:KFLEV) ! ZFPLL : FLUX DE PRECIPITATIONS LIQUIDES
 REAL(KIND=JPRB) :: ZFPLN(KPROMA,0:KFLEV) ! ZFPLN : FLUX DE PRECIPITATIONS SOLIDES
@@ -356,13 +357,18 @@ REAL(KIND=JPRB) :: ZDISKC, ZDISKD, ZDISKT, ZDLH, ZDLQ, ZDNH,&
  & ZEPS, ZFHSSL, ZFHSSN, ZFHSCL, ZFHSCN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPPHDDH',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('CPPHDDH',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CPPHDDH') CALL ABOR1('CPPHDDH: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -530,7 +536,7 @@ IF ( LHDHKS ) THEN
         PDHCV(JROF,JLEV,IDH+35) = PFSQLF(JROF,JLEV)
 !           FQTCONDESTN
         PDHCV(JROF,JLEV,IDH+36) = PFSQIF(JROF,JLEV)
-!
+
         IF ( (LCONDWT.AND.LPROCLD).OR. & 
            & ( L3MT.OR.LSTRAPRO ) ) THEN
 !           FPEVPL
@@ -564,7 +570,7 @@ IF ( LHDHKS ) THEN
             ENDIF
           ENDIF
         ENDIF
-!
+
       ENDDO
     ENDDO
   ENDIF
@@ -573,6 +579,8 @@ ENDIF
 IF ( LHDMCI ) THEN
   IF (LDVERCOR) THEN
     ZRS(KSTART:KPROF,0:KFLEV)=RA*PVCRSSAH(KSTART:KPROF,0:KFLEV)
+  ELSEIF (LRWSDLR) THEN
+    ZRS(KSTART:KPROF,0:KFLEV)=RA*PRDLR(KSTART:KPROF,0:KFLEV,JP_RSAH)
   ELSE
     ZRS(KSTART:KPROF,0:KFLEV)=RA
   ENDIF
@@ -899,6 +907,9 @@ IDHCS=0
 IF (LDVERCOR) THEN
   ZITM(KSTART:KPROF)=PITM(KSTART:KPROF) &
    & *PVCRSSAH(KSTART:KPROF,KFLEV)*PVCRSSAH(KSTART:KPROF,KFLEV)  
+ELSEIF (LRWSDLR) THEN
+  ZITM(KSTART:KPROF)=PITM(KSTART:KPROF) &
+   & *PRDLR(KSTART:KPROF,KFLEV,JP_RSAH)*PRDLR(KSTART:KPROF,KFLEV,JP_RSAH)  
 ELSE
   ZITM(KSTART:KPROF)=PITM(KSTART:KPROF)
 ENDIF
@@ -990,6 +1001,8 @@ ENDIF
 IF ( LHDLIST ) THEN
   WRITE (NULOUT,*) ' DDH * CPPH IDHCV=',IDHCV,' IDHCS = ',IDHCS
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPPHDDH',1,ZHOOK_HANDLE)
 END SUBROUTINE CPPHDDH

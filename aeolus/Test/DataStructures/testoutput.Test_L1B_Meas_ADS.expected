@@ -5,7 +5,7 @@ Output to stdout was:
  initialising
  printing Measurement_ADS:
  Meas_ADS%...
- ...%start_of_obs_datetime: [missing]                  
+ ...%start_of_obs_datetime: 
  ...%Num_of_Reference_Pulses = [missing]    
 ==> size(Meas_ADS%Mie_reference_pulses) =   67 [printing first and last one]
  Meas_ADS%Mie_reference_pulses(0001)%...

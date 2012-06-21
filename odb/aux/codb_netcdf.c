@@ -276,7 +276,7 @@ void codb_begindef_netcdf_(const int *ncid,
     ALLOC(source,len);
     sprintf(source,
 	    "ODB2NETCDF (%s) on %s ; NetCDF %s",
-	    codb_versions_(NULL, NULL, NULL), 
+	    codb_versions_(NULL, NULL, NULL, NULL), 
 	    odb_datetime_(NULL, NULL), version);
     stat = nc_put_att_text(*ncid, NC_GLOBAL, "source", strlen(source), source);
     CHKERR(1);

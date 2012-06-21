@@ -36,7 +36,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUINIMODERR',0,ZHOOK_HANDLE)
 
 IF (LIFSTRAJ) THEN
-  IF (LFGMODERR.OR.NUPTRA>0) THEN
+  IF ((LFGMODERR.OR.NUPTRA>0) .AND. .NOT.(NTYPE_MODERR==5)) THEN
     DO jj=1,NDIM_MODERR
       clfile(1:14)='spmoderrfgXXYY'
       IF (NTYPE_MODERR == 1) THEN
@@ -57,7 +57,7 @@ IF (LIFSTRAJ) THEN
   ENDIF
 
 ELSEIF (LIFSMIN) THEN
-  IF (LFGMODERR) THEN
+  IF (  LFGMODERR .AND. (.NOT.(NTYPE_MODERR == 5))  ) THEN
     write(nulout,*)'SUINIMODERR: setting MODERR from FGMODERR'
     DO jj=1,NDIM_MODERR
       SPMODERR(jj)=SPFGMODERR(jj)
@@ -73,6 +73,7 @@ ELSEIF (LIFSMIN) THEN
 
 ELSE  ! Forecast
   IF (NTYPE_MODERR/=2) CALL ABOR1('SUINIMODERR: Only forcing can be used')
+  IF (NTYPE_MODERR==5) CALL ABOR1('SUINIMODERR: Only pure forcing can be used')
   DO jj=1,NDIM_MODERR
     clfile(1:14)='spmoderror_YYY'
     write(clfile(12:14),'(I3.3)')jj

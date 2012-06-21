@@ -3,13 +3,15 @@ program test_DateTimeMod
   !     a test program for the DateTimeMod module
   !
   !     Written by J. de Kloe, KNMI
+  !
   !     Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
   !  #]
   !  #[ use statements
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: r8_, i_
+  USE Numerics, only: r8_
   USE DateTimeMod
   !  #]
   !  #[ local variables
@@ -21,11 +23,13 @@ program test_DateTimeMod
   type(time_type) :: time
   type(time_type) :: time1
   type(time_type) :: time2
-  integer(i_) :: date_int, year,month,day
+  integer     :: date_int
+  integer     :: year,month,day
   real(r8_)   :: time_real
-  integer(i_) :: h,m,error_flag
+  integer     :: h,m
+  integer     :: error_flag
   real(r8_)   :: s, time_increment
-  integer(i_) :: daycount, testdaycount
+  integer     :: daycount, testdaycount
   character(len=12) :: datestr
   character(len=12) :: timestr
   !  #]

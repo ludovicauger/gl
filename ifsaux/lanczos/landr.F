@@ -1,5 +1,5 @@
       SUBROUTINE LANDR(N,LANMAX,MAXPRS,CONDM,ENDL,ENDR,EV,KAPPA,J,NEIG,
-     *                 RITZ,BND,W,NW,IERR,MSGLVL)
+     *                 RITZ,BND,W,NW,IERR,MSGLVL,KPROC)
 C
 C  .... The program make a Lanczos run using a linear operator that acts
 C .... through a user supplied subroutine called OPK in order to compute
@@ -46,8 +46,10 @@ C     .... MACHAR specific (EPS declared in COMMON/RDATA/)
 C
 C     %bgn%
 C     .. Scalar Arguments ..
+      IMPLICIT NONE
       REAL CONDM, ENDL, ENDR, KAPPA
-      INTEGER          EV, IERR, J, LANMAX, MAXPRS, MSGLVL, N, NEIG, NW
+      INTEGER EV, IERR, J, LANMAX, MAXPRS, MSGLVL, N, NEIG, NW
+      INTEGER KPROC
 C     .. Array Arguments ..
       REAL BND(LANMAX), RITZ(LANMAX), W(NW)
 C     .. Scalars in Common ..
@@ -56,7 +58,9 @@ C     .. Scalars in Common ..
 C     .. Local Scalars ..
       REAL EPSNEG, XMAX, XMIN
       INTEGER          I, IBETA, IEXP, IRND, IT, L2, L3, L4, L5, LSQ6,
-     *                 MACHEP, MAXEXP, MINEXP, MT, N1, NEGEP, NGRD
+     *                 MACHEP, MAXEXP, MINEXP, MT, N1, NEGEP, NGRD, 
+     *                 iomaster
+      LOGICAL          LLIOPROC
 C     .. Local Arrays ..
       INTEGER          NQ(4)
       CHARACTER*48     MSGRND(0:5)
@@ -140,7 +144,10 @@ C
 C        ....    W(NQ(4)) becomes working storage from this point on
 C
 C        CALL RITVEC(...,W(LSQ6),W(NQ(4)),W(N1),IERR,MSGLVL)
-         CALL RITVEC(N,J,EV,KAPPA,RNM,RITZ,BND,W(L2),W(L3),W(LSQ6),
+         iomaster=1
+         LLIOPROC=(KPROC==iomaster)
+         IF (LLIOPROC)
+     *   CALL RITVEC(N,J,EV,KAPPA,RNM,RITZ,BND,W(L2),W(L3),W(LSQ6),
      *               W(NQ(4)),W(N1),IERR,MSGLVL)
       END IF
       RETURN

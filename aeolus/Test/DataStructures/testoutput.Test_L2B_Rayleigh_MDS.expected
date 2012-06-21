@@ -10,7 +10,7 @@ Output to stdout was:
  Rayleigh_MDS [seems not associated]
  next try, after allocating this MDS
  Rayleigh_MDS%...
- ...%start_of_obs_datetime: [missing]                  
+ ...%start_of_obs_datetime: [missing]
  ...%N_Meas       =       67
  ...%N_Obs_Max    =             5
  ...%N_Obs_Actual =        0
@@ -50,7 +50,7 @@ Meas:  0000000001111111111222222222233333333334444444444555555555566666666
  ==> N_Obs_Actual =  0
  Setting N-Obs_Actual to 1:
  Rayleigh_MDS%...
- ...%start_of_obs_datetime: [missing]                  
+ ...%start_of_obs_datetime: [missing]
  ...%N_Meas       =       67
  ...%N_Obs_Max    =             5
  ...%N_Obs_Actual =        1

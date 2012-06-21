@@ -32,7 +32,7 @@ USE YOS_SOIL  , ONLY : RWSAT    ,RWSATM   ,RDAW &
 !    *KIDIA*      START POINT
 !    *KFDIA*      END POINT
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
-!    *KSOTY*      SOIL TYPE                                     (1-6)
+!    *KSOTY*      SOIL TYPE                                     (1-7)
 
 !     INPUT PARAMETERS (REAL):
 !    *PTMST*      TIME STEP FOR THE PHYSICS                       S
@@ -137,7 +137,6 @@ DO JL=KIDIA,KFDIA
 
     IF (LEVGEN) THEN
       JS=KSOTY(JL)
-!     JS=2
       ZWSAT=RWSATM(JS)
     ELSE
       ZWSAT=RWSAT

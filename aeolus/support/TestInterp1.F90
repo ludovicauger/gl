@@ -5,24 +5,28 @@ program TestInterp1
   !
   ! Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     16-Oct-2007  P. Poli      Add extrapolation tests
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Interp1, only: finterp1, HUNT_NEAREST
-  Use Numerics, only: i_,r8_,missing_indicator_real_r8
+  Use Numerics, only: r8_,missing_indicator_real_r8
 
   implicit none
 
-  integer(i_), parameter   :: n1=10000_i_,n2=100000_i_
+  integer,   parameter     :: n1=10000,n2=100000
   real(r8_), dimension(n1) :: x1,y1
   real(r8_), dimension(n2) :: x2,y2_calc,y2_true
   logical,   dimension(n2) :: mask
-  integer(i_)              :: i
+  real(r8_), dimension(4)  :: x2_outside_range, y2_outside_range_true
+  integer                  :: i
 
-  integer(i_), parameter   :: n = 3
+  integer,   parameter     :: n = 3
   real(r8_)                :: x
   real(r8_), dimension(n)  :: xx
-  integer(i_)              :: j0,jlo,jhi
+  real(r8_)                :: epsilon=1.e-1_r8_
+  integer                  :: j0,jlo,jhi
 
   ! 
   xx = (/ 10.0_r8_, 20.0_r8_, 30.0_r8_ /)
@@ -88,6 +92,25 @@ program TestInterp1
   print *,'WHERE x2 < min(x1) or x2 > max(x1), max. error       : '
   print *,'REALACC(12)'
   print *,maxval(abs((y2_calc-missing_indicator_real_r8)),.not.(mask))
+  print *,'ENDREALACC'
+
+  x2_outside_range(1:4)=(/x1(1)-epsilon,x1(1)-10.*epsilon,x1(n1)+epsilon,x1(n1)+10.*epsilon/)
+  y2_outside_range_true=sin(x2_outside_range)/x2_outside_range
+  
+  print *,'TESTING EXTRAPOLATION OFF'
+  print *,'REALACC(12)'
+  print*, 'expect in output exactly a missing indicator=',missing_indicator_real_r8
+  print *,'found:',finterp1(x1,y1,x2_outside_range)
+  print *,'ENDREALACC'
+  print *,'TESTING EXTRAPOLATION ON'
+  print *,'testing outside the input boundaries by:'
+  print *,'REALACC(12)'
+  print *,epsilon,10.*epsilon
+  print *,'ENDREALACC'
+  print *,'found max. error in percent:'
+  print *,'REALACC(7)'
+  print *,maxval(abs((finterp1(x1,y1,x2_outside_range,flag_extrapolate=.TRUE.)-&
+          & y2_outside_range_true)/y2_outside_range_true)*100._r8_)
   print *,'ENDREALACC'
 
   print *,'TestInterp1: Finished.'

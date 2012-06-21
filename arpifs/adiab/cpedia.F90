@@ -8,7 +8,7 @@ SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,KSTGLO,LDFSTEP,LDMLPP,LDRSACC,&
  & PRESH  ,PRESF  ,PDELP,&
  & PT     ,PQ     ,PO3    ,PGHG   ,PTRAC ,PGRG   ,PAERO,&
  & PL     ,PI     ,PTENQ, POROG,&
- & PDLSP  ,PDCP   ,PDSF   ,PDBLD  ,PSUND,&
+ & PCH4S  ,PDLSP  ,PDCP   ,PDSF   ,PDBLD  ,PSUND,&
  & PITTRC ,PITSRC ,PISTRC ,PISSRC ,PIES, PISMLT, PI10FG, PILSPF,PIVIMD,&
  & PVTTRC ,PVTSRC ,PVSTRC ,PVSSRC ,PVES, PVSMLT, PV10FG, PVLSPF,PVVIMD,&
  & PDSSHF ,PDSLHF ,PDMSL,&
@@ -19,7 +19,7 @@ SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,KSTGLO,LDFSTEP,LDMLPP,LDRSACC,&
  & PDCSF  ,PDLSSF,&
  & PDIEWSS,PDINSSS,PDISSHF,PDIE   ,&
  & PDTCW  ,PDTCWV ,PDTCLW ,PDTCIW ,PDTCO3, &
- & PDTCGHG,PDTCTRAC,PDTCGRG,PDTCAERO)  
+ & PDTCGHG,PDTCTRAC,PDTCGRG,PDTCCH4S,PDTCAERO)  
 
 !**** *CPEDIA* - DIAGNOSTIC FIELDS FROM ECMWF PHYSICS
 
@@ -69,6 +69,7 @@ SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,KSTGLO,LDFSTEP,LDMLPP,LDRSACC,&
 !        PQ       : Q
 !        PO3      : ozone mixing ratio
 !        PGHG(NGHG): GHG mixing ratio
+!        PCH4S     : CH4 atmospheric sink (kg/kg)
 !        PTRAC(NTRAC): TRAC mixing ratio
 !        PGRG(NGRG): GRG mixing ratio
 !        PAERO(NACTAERO): AERO mixing ratio
@@ -126,8 +127,9 @@ SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,KSTGLO,LDFSTEP,LDMLPP,LDRSACC,&
 !        PDTCIW   : total column ice water                (output)
 !        PDTCO3   : total column ozone                    (output)
 !        PDTCGHG  : total column GHG fields               (output)
-!        PDTCTRAC : total column TRAC fields              (output)
+!        PDTCTRAC  : total column TRAC fields               (output)
 !        PDTCGRG  : total column GRG fields               (output)
+!        PDTCCH4S : total column of CH4 atmospheric sink  (output)
 !        PDTCAERO : total column AERO fields              (output)
 !        PVTTRC   : top thermal radiation clear sky       (output)
 !        PVTSRC   : top solar radiation clear sky         (output)
@@ -174,6 +176,7 @@ SUBROUTINE CPEDIA(CDCONF,KPROMA,KIDIA,KFDIA,KSTGLO,LDFSTEP,LDMLPP,LDRSACC,&
 !      Modified     : 07-Sep-06 S. Serrar tracers for diagnostics
 !      JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !      JJMorcrette 20060807 PP of VIMD
+!      Modified     : 17-Jul-07 S.Serrar variable for methane atmospheric sink
 !      Modified     : 20061002  JJMorcrette DDH for aerosol physics
 !     ------------------------------------------------------------------
 
@@ -186,7 +189,7 @@ USE YOMSTA   , ONLY : NLEXTRAP
 USE YOMPPC   , ONLY : M2DGGP ,NO2DGG
 USE YOMFPC   , ONLY : MFPPHY ,NFPPHY
 USE YOMCT0   , ONLY : LFPOS
-USE YOM_YGFL, ONLY :  YO3, YL, YI, YGHG, NGHG , YTRAC, NTRAC ,YGRG, NGRG, YAERO, NACTAERO  
+USE YOM_YGFL, ONLY :  YO3, YL, YI, YGHG, NGHG , YTRAC, NTRAC ,YGRG, NGRG, YAERO, NACTAERO , YCH4S 
 
 IMPLICIT NONE
 
@@ -233,6 +236,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGHG(KPROMA,NFLEVG,NGHG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCH4S(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRAC(KPROMA,NFLEVG,NTRAC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGRG(KPROMA,NFLEVG,NGRG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERO(KPROMA,NFLEVG,NACTAERO)
@@ -301,6 +305,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCO3(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCGHG(KPROMA,NGHG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCTRAC(KPROMA,NTRAC)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCGRG(KPROMA,NGRG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCCH4S(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCAERO(KPROMA,NACTAERO) 
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
@@ -542,6 +547,14 @@ DO JGHG=1,NGHG
   ENDDO
 ENDDO
 
+IF(YCH4S%LACTIVE) THEN
+  CALL GPPWC(KPROMA,KIDIA,KFDIA,NFLEVG,ZWCH,PCH4S,PRESH)
+  DO JROF=KIDIA,KFDIA
+    PDTCCH4S(JROF)=ZWCH(JROF,NFLEVG)
+  ENDDO
+ENDIF
+
+
 !*       1.6b  TOTAL COLUMN Diagnostic Tracers fields
 
 DO JTRAC=1,NTRAC
@@ -556,7 +569,7 @@ ENDDO
 !*       1.7  TOTAL COLUMN GRG fields
 
 DO JGRG=1,NGRG
-  IF(LDMLPP .AND. YGRG(JGRG)%LACTIVE) THEN
+  IF(YGRG(JGRG)%LACTIVE) THEN
     CALL GPPWC(KPROMA,KIDIA,KFDIA,NFLEVG,ZWCH,PGRG(:,:,JGRG),PRESH)
   ENDIF
   DO JROF=KIDIA,KFDIA

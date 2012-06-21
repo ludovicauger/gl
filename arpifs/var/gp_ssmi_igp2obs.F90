@@ -8,13 +8,13 @@ SUBROUTINE GP_SSMI_IGP2OBS(KFIELD_GP,KFIELD,KSTREAM1D)
 !     PURPOSE.
 !     -------
 !     MAP SSMI OBS FROM GRID-POINT SPACE TO OBS PROCESSORS
-!
+
 !     Copies input integer array (KFIELD_GP) in grid-point
 !     space to output integer array (KFIELD) in obs space.
 !     Because there may be more than one 1D-Var stream in
 !     grid_point space, this function can be called multiple 
 !     times to build up data in obs space.
-!
+
 !     GP_SSMI_GP2OBS does similar but for arrays of reals. 
 
 !**   INTERFACE.
@@ -57,6 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GP_SSMI_IGP2OBS',0,ZHOOK_HANDLE)
 
+CALL GSTATS(699,0)
 ITAG=1
 
 IF(MYPROC /= 1)THEN
@@ -153,6 +154,7 @@ ENDIF
 DEALLOCATE(IBUF)
 
 CALL MPL_BARRIER(CDSTRING='GP_SSMI_IGP2OBS')
+CALL GSTATS(699,1)
 
 IF (LHOOK) CALL DR_HOOK('GP_SSMI_IGP2OBS',1,ZHOOK_HANDLE)
 

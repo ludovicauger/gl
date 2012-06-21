@@ -4,11 +4,11 @@ SUBROUTINE SQRTQIN(YDSPERR)
 !     --------
 !        Apply inverse of SQRT(Q) matrix to model error control variable.
 !        This subroutine is going from control space to physical space.
-!
+
 !     Author.
 !     -------
 !        Y. Tremolet
-!
+
 !     Modifications.
 !     --------------
 !        Original 06-Oct-2003

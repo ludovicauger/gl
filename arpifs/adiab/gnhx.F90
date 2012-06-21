@@ -1,6 +1,6 @@
 SUBROUTINE GNHX( &
  ! ----- INPUT ---------------------------------------------------------------
- & KPROMA   ,KSTART   ,KEND     ,POROGL   ,POROGM   , &
+ & KPROMA   ,KSTART   ,KEND     ,POROG    ,POROGL   ,POROGM   , &
  & PSP      ,PSPL     , &
  & PSPM     ,PT       ,PTL      ,PTM      ,PQ       , &
  & PQL      ,PQM      ,PL       ,PLL      ,PLM      , &
@@ -16,19 +16,22 @@ SUBROUTINE GNHX( &
 !    might be needed in corrected version of GPRT.
 !  - The structure of this routine must remain consistent with the
 !    one of CPG_GP.
+!  - When LRWSDLR=T, PSP, PSPL, PSPM contain log(presim) and its derivatives,
+!    where d presim/d prehyd = r**2/a**2.
 ! -----
 
-! GNHX - Diagnose X-term
+! GNHX - Diagnose NHX-term
 
 ! Purpose
 ! -------
-!   Diagnose X-term (D3 = D + X + (Rd/R) dver)
+!   Diagnose NHX-term (D3 = D + NHX + (Rd/R) dver)
 
 ! Interface
 ! ---------
 !   KPROMA  - length of work
 !   KSTART  - start of work
 !   KEND    - end of work
+!   POROG   - surface geopotential
 !   POROGL  - zonal gradient of surface geopotential
 !   POROGM  - meridional gradient of surface geopotential
 !   PSP     - ln(prehyds)
@@ -54,7 +57,7 @@ SUBROUTINE GNHX( &
 !   PSPD    - NH pressure departure (depends on NPDVAR)
 !   PSPDL   - zonal gradient of NH pressure departure
 !   PSPDM   - meridional gradient of NH pressure departure
-!   PNHX    - X-term
+!   PNHX    - NHX-term
 
 ! Externals
 ! ---------
@@ -80,16 +83,19 @@ SUBROUTINE GNHX( &
 !   24-Jan-2005 K. Yessad     cleaning and more modularization.
 !   21-Aug-2007 K. Yessad     remove useless calculations.
 !   09-Oct-2007 J. Vivoda and K. Yessad: VFE in NH model
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !---------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMCT0   , ONLY : LNHDYN   ,LSPRT
+USE YOMDYNA  , ONLY : LNH_PDVD ,LRWSDLR
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VDELB    ,VC
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PAR_RDLR , ONLY : JP_DIMR
 
 ! -----------------------------------------------------------------------------
 
@@ -99,6 +105,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG  (KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL (KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM (KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP    (KPROMA) 
@@ -178,8 +185,12 @@ REAL(KIND=JPRB) :: ZLNNHPREFM(KPROMA,NFLEVG) ! mer comp grad(ZNHPREF)/ZNHPREF
 REAL(KIND=JPRB) :: ZQCHAL(KPROMA,NFLEVG)     ! zonal comp grad(log(pre/prehyd))
 REAL(KIND=JPRB) :: ZQCHAM(KPROMA,NFLEVG)     ! merid comp grad(log(pre/prehyd))
 
+REAL(KIND=JPRB),ALLOCATABLE :: ZRDLR(:,:,:)
+
 ! -----------------------------------------------------------------------------
 
+#include "gnhdlr.intfb.h"
+#include "gnhgrdlr.intfb.h"
 #include "gnhgrpre.intfb.h"
 #include "gnhpre.intfb.h"
 #include "gpgrgeo.intfb.h"
@@ -198,6 +209,8 @@ REAL(KIND=JPRB) :: ZQCHAM(KPROMA,NFLEVG)     ! merid comp grad(log(pre/prehyd))
 IF (LHOOK) CALL DR_HOOK('GNHX',0,ZHOOK_HANDLE)
 
 ! -----------------------------------------------------------------------------
+
+IF (LNHDYN.AND.LNH_PDVD.AND.LRWSDLR) ALLOCATE(ZRDLR(KPROMA,0:NFLEVG,JP_DIMR))
 
 ! -----
 ! computation of pressures
@@ -237,6 +250,13 @@ CALL GPRCP(KPROMA,KSTART,KEND,NFLEVG,PQ=PQ,PQI=PI,PQL=PL,PQR=PR,PQS=PS,PQG=PG,&
  & PCP=ZCP,PR=ZR,PKAP=ZKAPPA)  
 
 ! -----
+! computation of RT, grad(RT)
+! -----
+
+CALL GPRT(LSPRT,KPROMA,KSTART,KEND,NFLEVG,RD,RV,ZR,PT,PTL, &
+ & PTM,PQL,PQM,ZRT,ZRTL,ZRTM,'GPRT')  
+
+! -----
 ! computation of pre/prehyd and some other "pressure departure" quantities
 ! -----
 
@@ -247,22 +267,27 @@ CALL GNHGRPRE(KPROMA,NFLEVG,KSTART,KEND,ZRTGR,ZPISL,ZPISM, &
  & )
 
 ! -----
-! computation of RT, grad(RT)
-! -----
-
-CALL GPRT(LSPRT,KPROMA,KSTART,KEND,NFLEVG,RD,RV,ZR,PT,PTL, &
- & PTM,PQL,PQM,ZRT,ZRTL,ZRTM,'GPRT')  
-
-! -----
 ! computation of grad(gz)
 ! -----
 
-CALL GPGRGEO(LNHDYN,KPROMA,KSTART,KEND,NFLEVG,&
- & ZRNHPPI,PT,ZR,ZRTL,ZRTM,&
- & ZLNPR,ZLNPRL,ZLNPRM,ZALPH,ZALPHL,ZALPHM,&
- & ZQCHAL,ZQCHAM,POROGL,POROGM,&
- & ZPHIFL,ZPHIFM,ZPHIHL,ZPHIHM,&
- & 'GPGRGEO')
+IF (LNHDYN.AND.LNH_PDVD.AND.LRWSDLR) THEN
+  ! "r/a", "a/r" and geopotential height.
+  CALL GNHDLR(KPROMA,NFLEVG,KSTART,KEND,PT,ZR,ZRNHPPI, &
+   & ZLNPR,ZALPH,POROG,ZRDLR)
+  ! "grad(r/a)" and gradient of geopotential height.
+  CALL GNHGRDLR(KPROMA,NFLEVG,KSTART,KEND,&
+   & PT,ZR,ZRNHPPI,ZRTL,ZRTM,&
+   & ZLNPR,ZLNPRL,ZLNPRM,ZALPH,ZALPHL,ZALPHM,&
+   & ZQCHAL,ZQCHAM,POROGL,POROGM,ZRDLR,&
+   & ZPHIFL,ZPHIFM,ZPHIHL,ZPHIHM)
+ELSE
+  CALL GPGRGEO(LNHDYN,KPROMA,KSTART,KEND,NFLEVG,&
+   & ZRNHPPI,PT,ZR,ZRTL,ZRTM,&
+   & ZLNPR,ZLNPRL,ZLNPRM,ZALPH,ZALPHL,ZALPHM,&
+   & ZQCHAL,ZQCHAM,POROGL,POROGM,&
+   & ZPHIFL,ZPHIFM,ZPHIHL,ZPHIHM,&
+   & 'GPGRGEO')
+ENDIF
 
 ! -----
 ! computation of half level wind if relevant
@@ -280,11 +305,18 @@ ELSE
 ENDIF
 
 ! -----
-! computation of term X
+! computation of term NHX
 ! -----
 
-CALL GPXX(NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM, &
- & ZLNPR,ZNHPPI,PT,ZR,PUF,PVF,ZUH,ZVH,PNHX)
+IF (LNHDYN.AND.LNH_PDVD.AND.LRWSDLR) THEN
+  CALL GPXX(NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM, &
+   & ZLNPR,ZNHPPI,PT,ZR,PUF,PVF,ZUH,ZVH,PNHX,LDRWSDLR=LRWSDLR,PRDLR=ZRDLR)
+ELSE
+  CALL GPXX(NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM,ZPHIFL,ZPHIFM, &
+   & ZLNPR,ZNHPPI,PT,ZR,PUF,PVF,ZUH,ZVH,PNHX)
+ENDIF
+
+IF(ALLOCATED(ZRDLR)) DEALLOCATE(ZRDLR)
 
 ! -----------------------------------------------------------------------------
 

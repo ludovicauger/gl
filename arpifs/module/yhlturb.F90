@@ -13,7 +13,7 @@ save
 !     VERTICAL TURBULENCE EVERYTHING IS
 !     PUT INTO LENGTH SCALE FORMULATION
 !      
-!
+
 !      Variable:  Description:   
 !      --------- -------------   
 !      ct         :1. everything is put into length scale formulation

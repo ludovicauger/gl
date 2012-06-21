@@ -174,7 +174,7 @@ DO j = 1, nsatgrp
         WRITE(nulout,'(a,i4,a,i1)') &
          & 'CSVARBC: Zeroing bias parameters for group ', ix
       ENDIF
-	      
+  
       YVARBC(ix)%APARAM0 = YVARBC(ix)%APARAMS
       YVARBC(ix)%APARAM5 = YVARBC(ix)%APARAMS
 

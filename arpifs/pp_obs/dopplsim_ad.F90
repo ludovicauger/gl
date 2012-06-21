@@ -3,10 +3,10 @@ SUBROUTINE DOPPLSIM_AD(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF,PVF,&
 
 !***   DOPPLSIM_AD is the adjoint of the Tangent Linear model of the observator operator for
 !      radar radial wind
-!
+
 !      T. Montmerle 14/05/06 : Original
 !      C. Faccani   06/02/08 : Read Beamwidth from odb base instead of constant value
-!
+
 !      ------------------------------------------------------------------------
 
 USE PARKIND1,ONLY : JPIM,  JPRB

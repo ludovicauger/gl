@@ -4,11 +4,11 @@ SUBROUTINE TRSTOM_SPEC(YDCOLS,YDSPEC)
 !     -------
 !       Transpose spectral data distributed by columns (SPECTRAL_COLS
 !       type) into SPECTRAL_FIELDS type.
-!
+
 !     Author
 !     ------
 !       Y. Tremolet
-!
+
 !     Modifications
 !     -------------
 !        Original   : 04-Feb-04

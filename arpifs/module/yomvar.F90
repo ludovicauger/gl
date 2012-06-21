@@ -20,6 +20,9 @@ SAVE
 !                           the minimization aborts.)
 ! RTOL_CHECK_GRADIENT: Gradient error norm (relative to gradient norm) required
 !                      to trigger an abort if L_CHECK_GRADIENT==.T..
+! LCLDSINK : .T. = SWITCH FOR CLOUD SINK VARIABLE
+! CTOPBGE : 5.= BG ERROR   CLOUD SINK VARIABLE
+! CAMTBGE : 0.01 = BG ERROR   CLOUD SINK VARIABLE
 ! LCO2    : .T. = SWITCH FOR CO2 SINK VARIABLE
 ! LCO2ANER: .T. = SWITCH FOR CO2 ANALYSIS ERROR
 ! LTOVSCV : .T. = SWITCH FOR TOVS CONTROL VARIABLE
@@ -62,7 +65,7 @@ SAVE
 !              (NB: The value specified by RCVGE is not the true norm of the
 !               proper cost function. It is the square of twice the norm.
 !               I.e. it is the value reported as FINAL GRADIENT.)
-!             ELSE IF (L_INFO_CONVERGENCE) THEN
+!             ELSEIF (L_INFO_CONVERGENCE) THEN
 !               The increase in Jb compared with the preceding iteration
 !               is less than RCVGE. (Note that Jb represents "degrees
 !               of freedom for signal", DFI, so the change in Jb per
@@ -126,6 +129,7 @@ SAVE
 ! ZEPSNEG : N1CG1 : control the positivity of the Hessian during the minimization
 ! LAMV_REASSIGN_PASSIVE : Passive calculation of predictors for AMV bias correction
 ! LREO3_BCOR: Switch for ozone bias correction
+! LCH4_BCOR: Switch for methane bias correction
 
 ! L_GUESS_RUNTIME     : .T. => estimate when the minimization will end.
 ! NITER_GUESS_RUNTIME : Estimate when the job will end at iteration NITER_GUESS_RUNTIME...
@@ -245,6 +249,8 @@ REAL(KIND=JPRB) :: RTOL_CHECK_GRADIENT
 REAL(KIND=JPRB) :: FILTERFACTOR
 REAL(KIND=JPRB) :: FILTEREXPO
 REAL(KIND=JPRB) :: FILTERRESOL
+REAL(KIND=JPRB) :: CTOPBGE     
+REAL(KIND=JPRB) :: CAMTBGE     
 LOGICAL :: LTEST
 LOGICAL :: LREPRO4DVAR
 LOGICAL :: LTRREF
@@ -296,7 +302,9 @@ LOGICAL :: LFDBERR
 LOGICAL :: LAVARC
 LOGICAL :: LAMV_REASSIGN_PASSIVE
 LOGICAL :: LREO3_BCOR
+LOGICAL :: LCH4_BCOR
 LOGICAL :: L_INFO_CONTENT
+LOGICAL :: LCLDSINK
 LOGICAL :: LCO2
 LOGICAL :: LCO2ANER
 LOGICAL :: L_GUESS_RUNTIME

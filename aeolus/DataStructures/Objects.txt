@@ -37,4 +37,5 @@ OBJECTS_DATASTRUCTURES = \
   $(DEP_DATASTRUCTURES)auxclim_sph.o \
   $(DEP_DATASTRUCTURES)auxclim_datastructure.o \
   $(DEP_DATASTRUCTURES)joborder_datastructure.o \
-  $(DEP_DATASTRUCTURES)working_datastructure.o
+  $(DEP_DATASTRUCTURES)working_datastructure.o \
+  $(DEP_DATASTRUCTURES)virtual_das.o

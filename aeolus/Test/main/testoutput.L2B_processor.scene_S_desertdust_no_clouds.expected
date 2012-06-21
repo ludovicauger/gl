@@ -1,6 +1,6 @@
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Starting L2B-Processor
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Get_JobOrderName_from_CmdLine: using JobOrder file: JobOrder.test10.xml
- Reading JobOrder file: JobOrder.test10.xml
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading Joborder file: JobOrder.test10.xml
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: loading JobOrder xml file: JobOrder.test10.xml
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Check_Global_Configuration(): this JobOrder requests a Stderr_Log_Level of: [NOOP] which is not one of the allowed types, according to the Generic Interface Guidelines. Allowing this for now, since L1BP also uses this
  test: this JobOrder file calls proc_count =             2  programs (or Tasks)
@@ -10,18 +10,18 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Check_
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: finished loading JobOrder xml file
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Joborder file: JobOrder.test10.xml loaded
 JobOrderData%Global_Configuration%Processor_Name      = AE_L1B_L2B_WIND
-JobOrderData%Global_Configuration%Version             = 01.31
-JobOrderData%Global_Configuration%Order_Type          = Backlog_Processing
+JobOrderData%Global_Configuration%Version             = 01.33
+JobOrderData%Global_Configuration%Order_Type          = RPRO
 JobOrderData%Global_Configuration%Stdout_Log_Level    = INFO
 JobOrderData%Global_Configuration%Stderr_Log_Level    = NOOP
-JobOrderData%Global_Configuration%Test                = false
+JobOrderData%Global_Configuration%Test                = true
 JobOrderData%Global_Configuration%Breakpoint_Enable   = false
 JobOrderData%Global_Configuration%Acquisition_Station = Kiruna
-JobOrderData%Global_Configuration%Processing_Station  = Esrin
+JobOrderData%Global_Configuration%Processing_Station  = LOCAL
 JobOrderData%Global_Configuration%Sensing_Time_Start  = 20071002_000000000000
 JobOrderData%Global_Configuration%Sensing_Time_Stop   = 20071002_000441000000
 JobOrderData%Proc_Instructions(1)%Task_Name         = IPF2B_L1B_L2B
-JobOrderData%Proc_Instructions(1)%Task_Version      = 01.31
+JobOrderData%Proc_Instructions(1)%Task_Version      = 01.33
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Type      = ALD_U_N_1B
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Name_Type = Stem
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
@@ -42,10 +42,10 @@ JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%Stop      = 200907
 JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%File_Name = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 JobOrderData%Proc_Instructions(1)%Input(04)%File_Type      = AUX_RBC_L2
 JobOrderData%Proc_Instructions(1)%Input(04)%File_Name_Type = Stem
-JobOrderData%Proc_Instructions(1)%Input(04)%File_Name(01)  = AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001
+JobOrderData%Proc_Instructions(1)%Input(04)%File_Name(01)  = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
 JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%Start     = 20040704_000000000000
 JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%Stop      = 20040704_235959000000
-JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%File_Name = AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001
+JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%File_Name = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
 JobOrderData%Proc_Instructions(1)%Input(05)%File_Type      = AUX_CLM_L2
 JobOrderData%Proc_Instructions(1)%Input(05)%File_Name_Type = Stem
 JobOrderData%Proc_Instructions(1)%Input(05)%File_Name(01)  = AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000
@@ -71,7 +71,7 @@ L2BP_Settings%L1Bfile%name  = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_00
 L2BP_Settings%L1Bfile%start = 02-OCT-2007 00:00:00.000000
 L2BP_Settings%L1Bfile%stop  = 02-OCT-2007 23:59:59.000000
 L2BP_Settings%L2Bresultdir       = ./
-L2BP_Settings%RBCfilename        = AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001
+L2BP_Settings%RBCfilename        = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
 L2BP_Settings%L2BAuxPar_filename = AE_TEST_AUX_PAR_2B_20050110T000000_20110110T000000_0010.EEF
 L2BP_Settings%AuxClm_filename    = AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000
 L2BP_Settings%AuxCal_filename    = [undefined]
@@ -79,6 +79,11 @@ L2BP_Settings%NumNWPfiles        = 1
 L2BP_Settings%NWPfile(1)%name  = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 L2BP_Settings%NWPfile(1)%start = 04-JUL-2004 00:00:00.000000
 L2BP_Settings%NWPfile(1)%stop  = 04-JUL-2009 23:59:59.000000
+L2BP_Settings%System             = LOCAL
+L2BP_Settings%Creator            = AE_L1B_L2B_WIND/IPF2B_L1B_L2B
+L2BP_Settings%Creator_Version    = 01.33
+L2BP_Settings%Notes              = L2B_processor, version: 01.33
+L2BP_Settings%File_Class         = TEST
 ==================================
 contents of the L2BP_Settings%L2B_AuxPar datastructure:
 ==================================
@@ -91,38 +96,38 @@ L2BP_Settings%L2B_AuxPar%FH%File_Type                      = AUX_PAR_2B
 L2BP_Settings%L2B_AuxPar%FH%Validity_Period%Validity_Start = UTC=2005-03-31T00:00:00
 L2BP_Settings%L2B_AuxPar%FH%Validity_Period%Validity_Stop  = UTC=2011-12-31T00:00:00
 L2BP_Settings%L2B_AuxPar%FH%File_Version                   = 0001
-L2BP_Settings%L2B_AuxPar%FH%Source%System                  = Aeolus L2BP
+L2BP_Settings%L2B_AuxPar%FH%Source%System                  = LOCAL
 L2BP_Settings%L2B_AuxPar%FH%Source%Creator                 = Aeolus L2BP
 L2BP_Settings%L2B_AuxPar%FH%Source%Creator_Version         = 01.00
 L2BP_Settings%L2B_AuxPar%FH%Source%Creation_Date           = UTC=2005-03-25T11:15:00
-L2BP_Settings%L2B_AuxPar%MPH%Product             = AE_TEST_ALD_U_N_2B_20071009T112132_005857200_003184054
+L2BP_Settings%L2B_AuxPar%MPH%Product             = AE_TEST_AUX_PAR_2B_20050110T000000_20110110T000000_0010
 L2BP_Settings%L2B_AuxPar%MPH%Proc_Stage          = N
-L2BP_Settings%L2B_AuxPar%MPH%Ref_Doc             = REF_DOC_
-L2BP_Settings%L2B_AuxPar%MPH%Acquisition_Station = Kiruna
-L2BP_Settings%L2B_AuxPar%MPH%Proc_Center         = Esrin
+L2BP_Settings%L2B_AuxPar%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.32
+L2BP_Settings%L2B_AuxPar%MPH%Acquisition_Station = [empty]
+L2BP_Settings%L2B_AuxPar%MPH%Proc_Center         = LOCAL
 L2BP_Settings%L2B_AuxPar%MPH%Proc_Time           = 09-OCT-2007 11:39:53.000000
 L2BP_Settings%L2B_AuxPar%MPH%Software_Ver        = ADM_L2BP/1.00
-L2BP_Settings%L2B_AuxPar%MPH%Sensing_Start       = 09-OCT-2007 11:21:32.000000
-L2BP_Settings%L2B_AuxPar%MPH%Sensing_Stop        = 09-OCT-2007 12:59:08.000000
-L2BP_Settings%L2B_AuxPar%MPH%Phase               = 1
-L2BP_Settings%L2B_AuxPar%MPH%Cycle               = +001
-L2BP_Settings%L2B_AuxPar%MPH%Rel_Orbit           = +00004
-L2BP_Settings%L2B_AuxPar%MPH%Abs_Orbit           = +00004
-L2BP_Settings%L2B_AuxPar%MPH%State_Vector_Time   = 09-OCT-2007 10:58:21.000000
-L2BP_Settings%L2B_AuxPar%MPH%Delta_UT1           = +0.00000
-L2BP_Settings%L2B_AuxPar%MPH%X_Position          = +1447391.437
-L2BP_Settings%L2B_AuxPar%MPH%Y_Position          = -5122336.333
-L2BP_Settings%L2B_AuxPar%MPH%Z_Position          = -4196827.744
-L2BP_Settings%L2B_AuxPar%MPH%X_Velocity          = +0133.921642
-L2BP_Settings%L2B_AuxPar%MPH%Y_Velocity          = -4830.254485
-L2BP_Settings%L2B_AuxPar%MPH%Z_Velocity          = +5948.370843
-L2BP_Settings%L2B_AuxPar%MPH%Vector_Source       = GP
-L2BP_Settings%L2B_AuxPar%MPH%UTC_SBT_Time        = 09-OCT-2007 15:05:21.000000
+L2BP_Settings%L2B_AuxPar%MPH%Sensing_Start       = [missing]
+L2BP_Settings%L2B_AuxPar%MPH%Sensing_Stop        = [missing]
+L2BP_Settings%L2B_AuxPar%MPH%Phase               = X
+L2BP_Settings%L2B_AuxPar%MPH%Cycle               = +000
+L2BP_Settings%L2B_AuxPar%MPH%Rel_Orbit           = +00000
+L2BP_Settings%L2B_AuxPar%MPH%Abs_Orbit           = +00000
+L2BP_Settings%L2B_AuxPar%MPH%State_Vector_Time   = [missing]
+L2BP_Settings%L2B_AuxPar%MPH%Delta_UT1           = +.000000
+L2BP_Settings%L2B_AuxPar%MPH%X_Position          = +0000000.000
+L2BP_Settings%L2B_AuxPar%MPH%Y_Position          = +0000000.000
+L2BP_Settings%L2B_AuxPar%MPH%Z_Position          = +0000000.000
+L2BP_Settings%L2B_AuxPar%MPH%X_Velocity          = +0000.000000
+L2BP_Settings%L2B_AuxPar%MPH%Y_Velocity          = +0000.000000
+L2BP_Settings%L2B_AuxPar%MPH%Z_Velocity          = +0000.000000
+L2BP_Settings%L2B_AuxPar%MPH%Vector_Source       = [empty]
+L2BP_Settings%L2B_AuxPar%MPH%UTC_SBT_Time        = [missing]
 L2BP_Settings%L2B_AuxPar%MPH%Sat_Binary_Time     = +0000000000
 L2BP_Settings%L2B_AuxPar%MPH%Clock_Step          = +0000000000
-L2BP_Settings%L2B_AuxPar%MPH%Leap_Utc            = 09-OCT-2007 15:05:21.000000
-L2BP_Settings%L2B_AuxPar%MPH%Leap_Sign           = +001
-L2BP_Settings%L2B_AuxPar%MPH%Leap_Err            = 1
+L2BP_Settings%L2B_AuxPar%MPH%Leap_Utc            = [missing]
+L2BP_Settings%L2B_AuxPar%MPH%Leap_Sign           = +000
+L2BP_Settings%L2B_AuxPar%MPH%Leap_Err            = 0
 L2BP_Settings%L2B_AuxPar%MPH%Product_Err         = 0
 L2BP_Settings%L2B_AuxPar%MPH%Tot_Size            = +619001
 L2BP_Settings%L2B_AuxPar%MPH%Sph_Size            = +5144
@@ -133,16 +138,16 @@ L2BP_Settings%L2B_AuxPar%SPH%SPH_Descriptor = AUX_PAR_2B_SPECIFIC_HEADER
 call to AsciiWrite_DSD has been temporarily disabled until the
 branch is merged with a branch holding the AsciiWrite routines ...
 L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%File_Description = Level 2B Product
-L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Notes            = File used for L2B testing
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Notes            = obsolete
 L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Mission          = Aeolus
-L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%File_Class       = TEST
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%File_Class       = obso
 L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%File_Version     = 0001
-L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%System           = Aeolus L2BP
-L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator          = Aeolus L2BP
-L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator_Version  = 01.00
-L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = REF_DOC_
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%System           = obsolete
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator          = obsolete
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator_Version  = obsolete
+L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = L2B/L2C IODD Iss. 01.32
 L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Software_Ver = AE_L2BP_V1.0
-L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Proc_Center  = Met-PF
+L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Proc_Center  = obsole
 REALACC(12)
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%File_Type                       = ALD_U_N_2B
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Sph_Descriptor                  = AEOLUS_WVM_SPECIFIC_HEADER
@@ -231,8 +236,8 @@ L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Mean_Emitted_Freq_Min   = 0.000000000000000 [GigaHertz]
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Mean_Emitted_Freq_Max   = 0.000000000000000 [GigaHertz]
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Emitted_FreqStdevThresh = 0.000000000000000 [GigaHertz]
-L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Min         = 1.000000000000000
-L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Max         = 100.0000000000000
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Min        = 1.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Max        = 100.0000000000000
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_SNR_Thresh              = 0.000000000000000
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%Mie_Ground_Bin_Thickness_Thresh = 0.000000000000000 [m]
 ENDREALACC
@@ -273,10 +278,10 @@ Extinction_Needed         = .false.
 BackscatterRatio_Needed   = .false.
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: INFO
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
- initialising MolScat Module
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Loading EE-auxiliary files
  Load_Rayl_Brill_Tables: Initialized RBC_DS
  Load_Rayl_Brill_Tables: Attempting to read RBC_DS from file
- AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001
+ AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
  copying items to the FH datastructure
  copying items to the MPH datastructure
  copying items to the SPH datastructure
@@ -289,10 +294,11 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging()
  Read_DSD_from_KVT: reading and comparing DSD-KVT items 
  for Fabry_Perot_MDS DSD with the XML items in memory
  Load_Rayl_Brill_Tables: Read RBC_DS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] RBC file: AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001 loaded
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] RBC file: AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001 loaded
+ initialising MolScat Module
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Starting primary L2B processing
- initialising L1B datastructure ...
- (allocating and initialising binary datasets as well)
+ initialising L1B HDR datastructure ...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002.HDR
  copying items to the FH datastructure
  copying items to the MPH datastructure
  copying items to the SPH datastructure
@@ -346,24 +352,10 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_M
  the size of the Wind_Velocity_DSD records seems OK
  all L1B headers have been read succesfully
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B file: AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002 loaded
- L2BP_primary: reading aux met data from EE(.hdr, .dbl): 
- AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] aeolus_l2bp_import_AMD_Headers: reading aux met data from EE(.hdr, .dbl): AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
  copying items to the FH datastructure
  copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
+ copying items to the AMD_Headers%SPH datastructure
  Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
  Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
  Read_DSD_from_KVT: reading DSD-KVT items 
@@ -386,19 +378,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.             1
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.             2
  done reading AMD%Geoloc_ADS_off_nadir
@@ -411,19 +390,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.             2
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.             3
  done reading AMD%Geoloc_ADS_off_nadir
@@ -436,19 +402,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.             3
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.             4
  done reading AMD%Geoloc_ADS_off_nadir
@@ -461,19 +414,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.             4
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.             5
  done reading AMD%Geoloc_ADS_off_nadir
@@ -486,19 +426,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.             5
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.             6
  done reading AMD%Geoloc_ADS_off_nadir
@@ -511,19 +438,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.             6
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.             7
  done reading AMD%Geoloc_ADS_off_nadir
@@ -536,19 +450,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.             7
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.             8
  done reading AMD%Geoloc_ADS_off_nadir
@@ -561,19 +462,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.             8
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.             9
  done reading AMD%Geoloc_ADS_off_nadir
@@ -586,19 +474,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.             9
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            10
  done reading AMD%Geoloc_ADS_off_nadir
@@ -611,19 +486,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.            10
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            11
  done reading AMD%Geoloc_ADS_off_nadir
@@ -636,19 +498,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.            11
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            12
  done reading AMD%Geoloc_ADS_off_nadir
@@ -661,19 +510,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.            12
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            13
  done reading AMD%Geoloc_ADS_off_nadir
@@ -686,19 +522,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.            13
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            14
  done reading AMD%Geoloc_ADS_off_nadir
@@ -711,19 +534,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.            14
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            15
  done reading AMD%Geoloc_ADS_off_nadir
@@ -736,19 +546,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.            15
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            16
  done reading AMD%Geoloc_ADS_off_nadir
@@ -761,19 +558,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.            16
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            17
  done reading AMD%Geoloc_ADS_off_nadir
@@ -786,19 +570,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.            17
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            18
  done reading AMD%Geoloc_ADS_off_nadir
@@ -811,19 +582,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Met_MDS nr.            18
  done reading AMD%Met_MDS_nadir
- copying items to the FH datastructure
- copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Geolocation_ADS2 nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS1 off-nadir DSD
- Read_DSD_from_KVT: reading DSD-KVT items 
- for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
  trying to read the binary Geoloc_ADS nr.            19
  done reading AMD%Geoloc_ADS_off_nadir
@@ -838,6 +596,8 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B 
  done reading AMD%Met_MDS_nadir
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] AMD file: AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001 loaded
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] processing BRC nr.: 1
+ initialising L1B BRC datastructure ...
+ (allocating and initialising binary datasets as well)
  trying to read the binary Geoloc_ADS nr.             1
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             1
@@ -1061,11 +821,10 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_
  trying to read the binary WV_MDS nr.             1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] loaded dsr 1 from L1B file: AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] starting primary processing for L2B BRC nr.: 1
- start of L2BP_primary ...
- initialising L2B data structure
- initialising working arrays...
- done initialising working arrays
- N_meas =            67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] start of aeolus_l2bp_prepare_primary ...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] initialising L2B data structure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] initialising and filling working arrays...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] N_Meas = 67
  reading backscatter data for brc:             1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] L1B inputfile screening: starting
  L1B_PCD_ADS  screening not yet fully implemented
@@ -2094,7 +1853,7 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in L1B_PC
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] L1B inputfile screening: done
  Find_Matching_AMD_Profile dummy result:
  which_AMD_DSR =             1
- Selected AMD profile nr.:             1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Selected AMD profile nr.: 1
  Conversion from AMD_DataStructure to RawProfile ...
  n_raw_profiles =             1
  contents of profile             1
@@ -2166,14 +1925,18 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] L1B inputfile scr
     96316.00000000001         97662.00000000000         98745.99999999999      
     99588.00000000000         100212.0000000000         100653.0000000000      
     100951.0000000000       ENDREALACC
- calling: Construct_Rayleigh_Obs
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] end of aeolus_l2bp_prepare_primary ...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] start of L2BP_primary ...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Select_And_Weigh_Rayleigh_Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Select_And_Weigh_Mie_Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Construct_Rayleigh_Obs
  Not added a Rayleigh observation for: class:             1  = 
  classified_as_cloud
  Succesfully added a Rayleigh observation for class:             2  = 
  classified_as_no_cloud
  L2B%Rayleigh_MDS%N_Obs_Actual =        1
  L2B%Rayleigh_MDS%N_Obs_Max    =             2
- calling: Construct_Mie_Obs
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Construct_Mie_Obs
  Not added a Mie observation for: class:             1  = classified_as_cloud
  Succesfully added a Mie observation for class:             2  = 
  classified_as_no_cloud
@@ -2193,14 +1956,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    9.135753859817992      T=    233.0150828150580     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.50247935712166      ENDREALACC
+ REALACC(6)    2.122861806664808      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.50247935712166     
- corr0dR   =    -292.4706492109967     
- corr0dT   =    9.5636607983749293E-002
- corr0dP   =   -4.2125749198803621E-003
- corr0drho =     1.371966647274613     
+ corr0     =     2.122861806664808     
+ corr0dR   =    -289.2049912487249     
+ corr0dT   =    6.0540674929808729E-003
+ corr0dP   =   -2.9241263127057904E-004
+ corr0drho =    7.6114236297203046E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2222,7 +1985,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     233.0150828150580     
  Ref_p    =     913.5753859817992     
- hlos_cog =     64.85228842974189     
+ hlos_cog =     3.485022076601805     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2238,14 +2001,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    12.24582934768643      T=    233.1573029026768     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.37934836651282      ENDREALACC
+ REALACC(6)    2.182637720652263      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.37934836651282     
- corr0dR   =    -292.4706492109967     
- corr0dT   =    9.5636607983749293E-002
- corr0dP   =   -4.2125749198803621E-003
- corr0drho =     1.465631846279304     
+ corr0     =     2.182637720652263     
+ corr0dR   =    -289.2049912487249     
+ corr0dT   =    6.0540674929808729E-003
+ corr0dP   =   -2.9241263127057904E-004
+ corr0drho =    8.4079801750421890E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2267,7 +2030,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     233.1573029026768     
  Ref_p    =     1224.582934768643     
- hlos_cog =     64.62994405611271     
+ hlos_cog =     3.582038666614803     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2283,14 +2046,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    16.45452836761058      T=    227.7439805038211     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.62145833652619      ENDREALACC
+ REALACC(6)    2.155282439349702      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.62145833652619     
- corr0dR   =    -289.3902772482730     
- corr0dT   =    9.4264698263737294E-002
- corr0dP   =   -4.1972226290537709E-003
- corr0drho =     1.297556528747016     
+ corr0     =     2.155282439349702     
+ corr0dR   =    -286.2072070122131     
+ corr0dT   =    5.9578836786439036E-003
+ corr0dP   =   -2.9060659685478916E-004
+ corr0drho =    7.0981246775576841E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2312,7 +2075,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     227.7439805038211     
  Ref_p    =     1645.452836761058     
- hlos_cog =     65.00698238281042     
+ hlos_cog =     3.536037559565577     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2328,14 +2091,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    22.38297480163677      T=    216.7707560257699     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.88240056042322      ENDREALACC
+ REALACC(6)    2.123681815744281      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.88240056042322     
- corr0dR   =    -282.7786592304611     
- corr0dT   =    9.0930573310744123E-002
- corr0dP   =   -4.1414305171447818E-003
- corr0drho =     1.628578815680295     
+ corr0     =     2.123681815744281     
+ corr0dR   =    -279.7903256634510     
+ corr0dT   =    5.7222411113395681E-003
+ corr0dP   =   -2.8486479532190541E-004
+ corr0drho =    8.5482103227979742E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2357,12 +2120,12 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     216.7707560257699     
  Ref_p    =     2238.297480163677     
- hlos_cog =     63.78443896449509     
+ hlos_cog =     3.483645867765629     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
  Rayl_Brill_Proc_Single: inputs
- Pmod =     30.79511870490222     
+ Pmod =     30.79511870490232     
  Tmod =     212.6391836691819     
  RRmes =   -8.6391174608915833E-002
  rho =     2.527384518831396     
@@ -2370,17 +2133,17 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
 correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid: nP,nT,nfr            1            1          937
  REALACC(6)
- fspec_tenti4grid P=    30.79511870490222      T=    212.6391836691819     
+ fspec_tenti4grid P=    30.79511870490232      T=    212.6391836691819     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.57042846853439      ENDREALACC
+ REALACC(6)    2.128832044408589      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.57042846853439     
- corr0dR   =    -280.4354802500258     
- corr0dT   =    8.9597257085727513E-002
- corr0dP   =   -4.1129612712204278E-003
- corr0drho =     1.761163403205545     
+ corr0     =     2.128832044408589     
+ corr0dR   =    -277.5234289570034     
+ corr0dT   =    5.6273289396005035E-003
+ corr0dP   =   -2.8211749326413535E-004
+ corr0drho =    9.2246621328475840E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2401,8 +2164,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lat_cog  =     55.17837837837837     
  lon_cog  =     5.237837837837838     
  Ref_T    =     212.6391836691819     
- Ref_p    =     3079.511870490222     
- hlos_cog =     63.26277805501913     
+ Ref_p    =     3079.511870490232     
+ hlos_cog =     3.491548895413333     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2418,14 +2181,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    42.59795708416532      T=    208.0280803089177     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    37.99976902509964      ENDREALACC
+ REALACC(6)    1.896496382129768      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     37.99976902509964     
- corr0dR   =    -276.2689312910720     
- corr0dT   =    8.7367001504325241E-002
- corr0dP   =   -4.0113715003813359E-003
- corr0drho =     1.992400927262475     
+ corr0     =     1.896496382129768     
+ corr0dR   =    -273.3602879123687     
+ corr0dT   =    5.4579782842171909E-003
+ corr0dP   =   -2.7421304466521526E-004
+ corr0drho =    9.1510515998545703E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2447,7 +2210,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     208.0280803089177     
  Ref_p    =     4259.795708416532     
- hlos_cog =     62.31704726177389     
+ hlos_cog =     3.109987650828872     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2463,14 +2226,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    59.52957497030773      T=    198.8676707599448     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    37.37603015333337      ENDREALACC
+ REALACC(6)    1.940703207263726      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     37.37603015333337     
- corr0dR   =    -271.2630464259507     
- corr0dT   =    8.3716429669408718E-002
- corr0dP   =   -3.9157904443297054E-003
- corr0drho =     2.277510447659362     
+ corr0     =     1.940703207263726     
+ corr0dR   =    -268.5688973203960     
+ corr0dT   =    5.1937931441820266E-003
+ corr0dP   =   -2.6554899110053367E-004
+ corr0drho =    0.1067401003222653     
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2492,7 +2255,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     198.8676707599448     
  Ref_p    =     5952.957497030773     
- hlos_cog =     61.28457661268978     
+ hlos_cog =     3.181986674798055     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2508,14 +2271,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    84.82646718752729      T=    189.4816573308526     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    36.68266355329270      ENDREALACC
+ REALACC(6)    1.921678904598917      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     36.68266355329270     
- corr0dR   =    -265.9642253410586     
- corr0dT   =    7.9087602538896196E-002
- corr0dP   =   -3.7763547166420715E-003
- corr0drho =     2.581621271276489     
+ corr0     =     1.921678904598917     
+ corr0dR   =    -263.5423217678759     
+ corr0dT   =    4.8559127603926111E-003
+ corr0dP   =   -2.5323171880886988E-004
+ corr0drho =    0.1195008272745625     
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2537,7 +2300,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     189.4816573308526     
  Ref_p    =     8482.646718752729     
- hlos_cog =     60.13827720120565     
+ hlos_cog =     3.150300487168562     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2553,14 +2316,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    110.8960928436426      T=    194.6071517392102     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.09253958063363      ENDREALACC
+ REALACC(6)    2.234084694024646      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.09253958063363     
- corr0dR   =    -267.8984017853399     
- corr0dT   =    8.1271565137047173E-002
- corr0dP   =   -3.7516617796771796E-003
- corr0drho =     2.060478548283190     
+ corr0     =     2.234084694024646     
+ corr0dR   =    -265.2378238464612     
+ corr0dT   =    5.0056318723155586E-003
+ corr0dP   =   -2.5374879957096925E-004
+ corr0drho =    0.1091301261413097     
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2582,7 +2345,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     194.6071517392102     
  Ref_p    =     11089.60928436426     
- hlos_cog =     62.43990056604738     
+ hlos_cog =     3.661893467882365     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2598,14 +2361,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    131.8086417819353      T=    200.9542924579582     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.66088959618499      ENDREALACC
+ REALACC(6)    2.239941578487597      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.66088959618499     
- corr0dR   =    -271.1265113470015     
- corr0dT   =    8.3999998899081199E-002
- corr0dP   =   -3.8252688419037941E-003
- corr0drho =     1.273449906274626     
+ corr0     =     2.239941578487597     
+ corr0dR   =    -268.2999453899491     
+ corr0dT   =    5.2048923818777872E-003
+ corr0dP   =   -2.6023387966432612E-004
+ corr0drho =    6.5811184958356845E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2627,7 +2390,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     200.9542924579582     
  Ref_p    =     13180.86417819353     
- hlos_cog =     65.00052712743947     
+ hlos_cog =     3.670920007365003     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2643,14 +2406,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    155.8119302035167      T=    207.6991899398835     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.10762451626127      ENDREALACC
+ REALACC(6)    2.048886519428836      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.10762451626127     
- corr0dR   =    -273.8038004327191     
- corr0dT   =    8.6461005645089415E-002
- corr0dP   =   -3.7879098095301438E-003
- corr0drho =     1.964393442239162     
+ corr0     =     2.048886519428836     
+ corr0dR   =    -270.7067205942404     
+ corr0dT   =    5.3756744316305287E-003
+ corr0dP   =   -2.5946788525916040E-004
+ corr0drho =    9.7185287772707216E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2672,7 +2435,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     207.6991899398835     
  Ref_p    =     15581.19302035167     
- hlos_cog =     62.44510109310157     
+ hlos_cog =     3.357272874927961     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2688,14 +2451,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    183.1226256849280      T=    215.6045487418960     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.43751553424262      ENDREALACC
+ REALACC(6)    2.224189786629875      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.43751553424262     
- corr0dR   =    -278.3871651960785     
- corr0dT   =    8.9585146267241313E-002
- corr0dP   =   -3.8506385494782873E-003
- corr0drho =     1.850546061691257     
+ corr0     =     2.224189786629875     
+ corr0dR   =    -275.0943107671403     
+ corr0dT   =    5.6018596822687794E-003
+ corr0dP   =   -2.6517968288996689E-004
+ corr0drho =    0.1015020459322027     
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2717,7 +2480,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     215.6045487418960     
  Ref_p    =     18312.26256849280     
- hlos_cog =     62.97583237599379     
+ hlos_cog =     3.643964702276067     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2733,14 +2496,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    213.9168806874603      T=    223.9149633559062     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.59240117838190      ENDREALACC
+ REALACC(6)    2.027292531277585      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.59240117838190     
- corr0dR   =    -281.9122454907679     
- corr0dT   =    9.2165031129286472E-002
- corr0dP   =   -3.7938450841956226E-003
- corr0drho =     1.718006400429227     
+ corr0     =     2.027292531277585     
+ corr0dR   =    -278.3281926164114     
+ corr0dT   =    5.7811712601543865E-003
+ corr0dP   =   -2.6265125491861543E-004
+ corr0drho =    8.6731080722885050E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2762,7 +2525,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     223.9149633559062     
  Ref_p    =     21391.68806874603     
- hlos_cog =     63.21971180590000     
+ hlos_cog =     3.320849238001606     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2778,14 +2541,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    248.5072220344700      T=    232.0315761660259     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.14929584252290      ENDREALACC
+ REALACC(6)    2.245938223514129      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.14929584252290     
- corr0dR   =    -285.5919972327489     
- corr0dT   =    9.4653318261873238E-002
- corr0dP   =   -3.7281111794591539E-003
- corr0drho =     1.592355644752150     
+ corr0     =     2.245938223514129     
+ corr0dR   =    -281.7167773765260     
+ corr0dT   =    5.9541794703036457E-003
+ corr0dP   =   -2.5924323700947207E-004
+ corr0drho =    9.0720579122447464E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2807,7 +2570,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     232.0315761660259     
  Ref_p    =     24850.72220344700     
- hlos_cog =     64.12195795512545     
+ hlos_cog =     3.678446865700543     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2823,14 +2586,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    287.1945004914212      T=    240.0689719862752     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.48992739831338      ENDREALACC
+ REALACC(6)    2.254045615696217      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.48992739831338     
- corr0dR   =    -289.4240633150980     
- corr0dT   =    9.7055044736346190E-002
- corr0dP   =   -3.6551311692417512E-003
- corr0drho =     1.452755638688545     
+ corr0     =     2.254045615696217     
+ corr0dR   =    -285.2590722716981     
+ corr0dT   =    6.1210594599758554E-003
+ corr0dP   =   -2.5512521753076558E-004
+ corr0drho =    8.4925900353352475E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2852,7 +2615,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     240.0689719862752     
  Ref_p    =     28719.45004914212     
- hlos_cog =     64.66976074606675     
+ hlos_cog =     3.691148633354263     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -2868,14 +2631,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    330.3925961331180      T=    247.4015402435125     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    41.20409250553500      ENDREALACC
+ REALACC(6)    2.346726454888054      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     41.20409250553500     
- corr0dR   =    -293.8932757040417     
- corr0dT   =    9.9101979974113110E-002
- corr0dP   =   -3.6612528693018955E-003
- corr0drho =    0.6020500927247604     
+ corr0     =     2.346726454888054     
+ corr0dR   =    -289.5869143095156     
+ corr0dT   =    6.2663741143158775E-003
+ corr0dP   =   -2.5612229619846230E-004
+ corr0drho =    3.6519744968326044E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -2897,86 +2660,86 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     247.4015402435125     
  Ref_p    =     33039.25961331179     
- hlos_cog =     67.46637860227255     
+ hlos_cog =     3.842324693812137     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            17
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     254.7166154970943     
- Ref_p    =     37855.29906972127     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            18
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     261.5709656921262     
- Ref_p    =     43206.64376920242     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            19
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     267.3466793439272     
- Ref_p    =     49156.18014072612     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            20
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     272.7785603035012     
- Ref_p    =     55770.39125216041     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            21
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     277.9268359855836     
- Ref_p    =     63114.50812872648     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            22
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     283.3095768014415     
- Ref_p    =     71255.25875143419     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            23
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     288.6805700910139     
- Ref_p    =     80242.68291408534     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            24
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     292.7541923201498     
- Ref_p    =     90167.13198137221     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  dt: WARNING: frequency_to_wind_factor is placeholder
@@ -2994,28 +2757,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    15.18375071346759     
+ nonlin_response_alt_bin =    10.36713321919611     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -292.7979736904341     
+ mie_los_velocity =    -199.9160587421275     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    135.0914254707924     
+ PeakHeight    210.0597715786458     
  ENDREALACC
  REALACC(6)
  fac1   2.9130478984745385E-007
- alpha_term1    3212591243632.150     
- lid_term   3.0583566356562542E-005
+ alpha_term1    544651836886.1328     
+ lid_term   7.3380023485383550E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     3015.000000000000         2881.000000000000         2881.000000000000      
@@ -3024,16 +2787,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     3052.000000000000         3015.000000000000         3015.000000000000      
     3015.000000000000         3015.000000000000         3015.000000000000      
     3015.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    15.18375071346759     
- FWHM_pixel_index    6.784594189636417     
+ PeakLoc    10.36713321919611     
+ FWHM_pixel_index    2.214952845138895     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             2
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     196.6862640064554     
- Mie_err =     28.62142312927318     
+ Mie_hls =     44.25277087762766     
+ Mie_err =     11.64245169650218     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3042,28 +2805,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    2.920000023841857     
+ nonlin_response_alt_bin =    10.30037916373298     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -56.30822754476461     
+ mie_los_velocity =    -198.6287976072431     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -100.0183506829801     
+ PeakHeight    99.43313064227452     
  ENDREALACC
  REALACC(6)
  fac1   2.9121377424786989E-007
- alpha_term1    46860242144295.03     
- lid_term   6.0359953252582841E-006
+ alpha_term1    2443585176962.558     
+ lid_term   2.6306365103973448E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1742.000000000000         1675.000000000000         1675.000000000000      
@@ -3072,16 +2835,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     1742.000000000000         1742.000000000000         1742.000000000000      
     1742.000000000000         1742.000000000000         1742.000000000000      
     1742.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    2.920000023841857     
- FWHM_pixel_index    25.91879133550704     
+ PeakLoc    10.30037916373298     
+ FWHM_pixel_index    2.334464870129585     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             3
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -191.3699581466340     
- Mie_err =     82.36929259607569     
+ Mie_hls =     42.12701111959205     
+ Mie_err =     18.71975835671586     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3090,28 +2853,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    3.843685854515499     
+ nonlin_response_alt_bin =    10.50962637929790     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -74.12025203407100     
+ mie_los_velocity =    -202.6638454603028     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -169.1633079902603     
+ PeakHeight    175.6598944693790     
  ENDREALACC
  REALACC(6)
  fac1   2.9116827273306227E-007
- alpha_term1    12295603206432.09     
- lid_term   1.2356644804690247E-005
+ alpha_term1    789719309532.6041     
+ lid_term   4.8763467918397785E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1943.000000000000         1809.000000000000         1809.000000000000      
@@ -3120,16 +2883,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     1943.000000000000         1943.000000000000         1943.000000000000      
     1876.000000000000         1943.000000000000         1943.000000000000      
     1943.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    3.843685854515499     
- FWHM_pixel_index    20.91849039563882     
+ PeakLoc    10.50962637929790     
+ FWHM_pixel_index    1.713799740075062     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             4
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -162.1214857169853     
- Mie_err =     44.23789491149391     
+ Mie_hls =     48.73945936643000     
+ Mie_err =     11.21273068531826     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3138,28 +2901,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    12.74134176635161     
+ nonlin_response_alt_bin =    10.61834310131395     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -245.6994402559618     
+ mie_los_velocity =    -204.7602995257882     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    82.62890475368428     
+ PeakHeight    186.5814203235854     
  ENDREALACC
  REALACC(6)
  fac1   2.9112277541086318E-007
- alpha_term1    5320764738000.875     
- lid_term   1.9711246496933936E-005
+ alpha_term1    716800265701.4100     
+ lid_term   5.3854670166633554E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2077.000000000000         2010.000000000000         2010.000000000000      
@@ -3168,16 +2931,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2144.000000000000         2077.000000000000         2077.000000000000      
     2077.000000000000         2077.000000000000         2077.000000000000      
     2077.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    12.74134176635161     
- FWHM_pixel_index    4.589999878406524     
+ PeakLoc    10.61834310131395     
+ FWHM_pixel_index    2.445820801624981     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             5
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     119.3157314169565     
- Mie_err =     30.53263799384189     
+ Mie_hls =     52.17029711229277     
+ Mie_err =     11.23822469277704     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3192,28 +2955,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    14.79694198973776     
+ nonlin_response_alt_bin =    10.56381939244769     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -285.3388937403516     
+ mie_los_velocity =    -203.7088839845697     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    129.5736150661975     
+ PeakHeight    257.3316431912170     
  ENDREALACC
  REALACC(6)
  fac1   2.9103179335214886E-007
- alpha_term1    4011542366084.644     
- lid_term   2.4825511071223687E-005
+ alpha_term1    359728918771.0766     
+ lid_term   8.2540386021709047E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2479.000000000000         2345.000000000000         2345.000000000000      
@@ -3222,16 +2985,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2531.000000000000         2479.000000000000         2479.000000000000      
     2479.000000000000         2479.000000000000         2479.000000000000      
     2479.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    14.79694198973776     
- FWHM_pixel_index    7.734902774312534     
+ PeakLoc    10.56381939244769     
+ FWHM_pixel_index    1.742679487484912     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             7
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     184.2719144601867     
- Mie_err =     28.98344577687140     
+ Mie_hls =     50.43007531720974     
+ Mie_err =     8.641363684614518     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3240,28 +3003,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    15.18375071346759     
+ nonlin_response_alt_bin =    10.56210551218396     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -292.7979736904341     
+ mie_los_velocity =    -203.6758341355674     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    135.2562718139249     
+ PeakHeight    170.7448060940502     
  ENDREALACC
  REALACC(6)
  fac1   2.9098630861956698E-007
- alpha_term1    3204765193264.398     
- lid_term   2.8866066255540432E-005
+ alpha_term1    864860891248.8372     
+ lid_term   5.5028081222421577E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2680.000000000000         2546.000000000000         2546.000000000000      
@@ -3270,16 +3033,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2720.000000000000         2680.000000000000         2680.000000000000      
     2680.000000000000         2680.000000000000         2680.000000000000      
     2680.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    15.18375071346759     
- FWHM_pixel_index    6.784594189636417     
+ PeakLoc    10.56210551218396     
+ FWHM_pixel_index    2.449456611813575     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             8
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     196.4712284661813     
- Mie_err =     26.91884206562092     
+ Mie_hls =     50.36801312583576     
+ Mie_err =     13.84851429740817     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3288,28 +3051,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    10.56147053648151     
+ nonlin_response_alt_bin =    10.50520979510540     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -203.6635894930855     
+ mie_los_velocity =    -202.5786776432989     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    20205.21992603064     
+ PeakHeight    22575.54886410380     
  ENDREALACC
  REALACC(6)
  fac1   2.9094082808745907E-007
- alpha_term1    51859838.68606963     
- lid_term   1.6049092886041629E-002
+ alpha_term1    47767960.81641050     
+ lid_term   1.6407186794047148E-002
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     3216.000000000000         3149.000000000000         3283.000000000000      
@@ -3318,16 +3081,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     8442.000000000000         5092.000000000000         4087.000000000000      
     3618.000000000000         3417.000000000000         3283.000000000000      
     3216.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    10.56147053648151     
- FWHM_pixel_index    1.748377797011039     
+ PeakLoc    10.50520979510540     
+ FWHM_pixel_index    1.723474810486102     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             9
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     50.34006100366624     
- Mie_err =    0.2421510311431028     
+ Mie_hls =     48.56178793434474     
+ Mie_err =    0.2280213407948380     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3336,28 +3099,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    10.54087485343573     
+ nonlin_response_alt_bin =    10.50620501323510     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -203.2664297677730     
+ mie_los_velocity =    -202.5978690708492     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    86546.73318962102     
+ PeakHeight    95846.10794889439     
  ENDREALACC
  REALACC(6)
  fac1   2.9089535175779417E-007
- alpha_term1    2847577.341800802     
- lid_term   0.1275966914865476     
+ alpha_term1    2648243.134868684     
+ lid_term   0.1308868624661559     
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     3752.000000000000         3886.000000000000         4422.000000000000      
@@ -3366,16 +3129,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     26004.00000000000         11844.00000000000         7504.000000000000      
     5561.000000000000         4623.000000000000         4087.000000000000      
     3752.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    10.54087485343573     
- FWHM_pixel_index    1.767665640126826     
+ PeakLoc    10.50620501323510     
+ FWHM_pixel_index    1.727682632920131     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            10
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     49.68130841287580     
- Mie_err =    0.1056943381978512     
+ Mie_hls =     48.58564916109108     
+ Mie_err =    0.1008302151781125     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3384,28 +3147,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    2.920000023841857     
+ nonlin_response_alt_bin =    10.12080424439475     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -56.30822754476461     
+ mie_los_velocity =    -195.1659396151646     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -100.0183506829801     
+ PeakHeight    121.3350291181672     
  ENDREALACC
  REALACC(6)
  fac1   2.9084987963254259E-007
- alpha_term1    46860242144295.03     
- lid_term   6.3814253894399249E-006
+ alpha_term1    1590797235545.252     
+ lid_term   3.4331778654969440E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1943.000000000000         1876.000000000000         1876.000000000000      
@@ -3414,16 +3177,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     1943.000000000000         1943.000000000000         1943.000000000000      
     1943.000000000000         1943.000000000000         1943.000000000000      
     1943.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    2.920000023841857     
- FWHM_pixel_index    25.91879133550704     
+ PeakLoc    10.12080424439475     
+ FWHM_pixel_index    2.371229716150049     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            11
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -191.1308262666780     
- Mie_err =     86.97433417675237     
+ Mie_hls =     36.40016259740366     
+ Mie_err =     15.88473667687915     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3432,28 +3195,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    5.336236282336817     
+ nonlin_response_alt_bin =    10.88422645643805     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -102.9020562894090     
+ mie_los_velocity =    -209.8874982718332     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -222.5802354187618     
+ PeakHeight    137.8984878134351     
  ENDREALACC
  REALACC(6)
  fac1   2.9080441171367579E-007
- alpha_term1    8359027855626.326     
- lid_term   1.5564030174859091E-005
+ alpha_term1    992416659801.1388     
+ lid_term   4.4920423526085944E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2077.000000000000         1943.000000000000         1943.000000000000      
@@ -3462,16 +3225,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2077.000000000000         2077.000000000000         2077.000000000000      
     2020.000000000000         2077.000000000000         2077.000000000000      
     2077.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    5.336236282336817     
- FWHM_pixel_index    22.99204361007463     
+ PeakLoc    10.88422645643805     
+ FWHM_pixel_index    1.891443946430514     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            12
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -114.7646601221076     
- Mie_err =     37.83370100954709     
+ Mie_hls =     60.51331283007256     
+ Mie_err =     12.96399572960560     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3480,28 +3243,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    3.782639944504236     
+ nonlin_response_alt_bin =    10.73897098716823     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -72.94306471779528     
+ mie_los_velocity =    -207.0864441797154     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -166.8112697021589     
+ PeakHeight    128.3345147858573     
  ENDREALACC
  REALACC(6)
  fac1   2.9075894800316529E-007
- alpha_term1    13337920229473.54     
- lid_term   1.2503652214576486E-005
+ alpha_term1    1254547239546.160     
+ lid_term   4.0755590830063984E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2144.000000000000         2010.000000000000         2010.000000000000      
@@ -3510,16 +3273,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2144.000000000000         2144.000000000000         2144.000000000000      
     2144.000000000000         2144.000000000000         2144.000000000000      
     2144.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    3.782639944504236     
- FWHM_pixel_index    21.75523017105980     
+ PeakLoc    10.73897098716823     
+ FWHM_pixel_index    1.845231606167869     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            13
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -163.8219004529782     
- Mie_err =     48.49065940602972     
+ Mie_hls =     55.91550560369752     
+ Mie_err =     14.86645092207578     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3528,28 +3291,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    5.242787821551734     
+ nonlin_response_alt_bin =    10.37274225182546     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -101.1000298679601     
+ mie_los_velocity =    -200.0242213048060     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -176.0261696642603     
+ PeakHeight    198.5331826873434     
  ENDREALACC
  REALACC(6)
  fac1   2.9071348850298500E-007
- alpha_term1    11158233410900.26     
- lid_term   1.3940060945279007E-005
+ alpha_term1    601951049416.1510     
+ lid_term   5.9349578000209338E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2211.000000000000         2077.000000000000         2077.000000000000      
@@ -3558,16 +3321,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2211.000000000000         2211.000000000000         2211.000000000000      
     2211.000000000000         2211.000000000000         2211.000000000000      
     2211.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    5.242787821551734     
- FWHM_pixel_index    20.55012982347655     
+ PeakLoc    10.37274225182546     
+ FWHM_pixel_index    1.453721837902162     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            14
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -117.6801770491426     
- Mie_err =     45.21945220544241     
+ Mie_hls =     44.34009602580053     
+ Mie_err =     10.38589658288812     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3576,28 +3339,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    3.719561496388482     
+ nonlin_response_alt_bin =    10.41782603487741     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -71.72668266962004     
+ mie_los_velocity =    -200.8936007205389     
  spacecraft_los_velocity =    8.8541376468465369E-005
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -172.0231018482647     
+ PeakHeight    243.1543386235683     
  ENDREALACC
  REALACC(6)
  fac1   2.9066803321510930E-007
- alpha_term1    11861866441316.52     
- lid_term   1.3645752092251402E-005
+ alpha_term1    453594459799.8230     
+ lid_term   6.9520545194669801E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2278.000000000000         2144.000000000000         2144.000000000000      
@@ -3606,16 +3369,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2278.000000000000         2278.000000000000         2278.000000000000      
     2211.000000000000         2278.000000000000         2278.000000000000      
     2278.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    3.719561496388482     
- FWHM_pixel_index    20.91849039563882     
+ PeakLoc    10.41782603487741     
+ FWHM_pixel_index    1.317801631994865     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            15
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -165.7625828158455     
- Mie_err =     47.04871634244268     
+ Mie_hls =     45.75682961747715     
+ Mie_err =     9.165964750360921     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -3625,44 +3388,20 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- Mie response for atmospheric measurements ...
- ERROR:mieresponse: sum(accdLocal) is near zero
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- Mie response for atmospheric measurements ...
- ERROR:mieresponse: sum(accdLocal) is near zero
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- Mie response for atmospheric measurements ...
- ERROR:mieresponse: sum(accdLocal) is near zero
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- Mie response for atmospheric measurements ...
- ERROR:mieresponse: sum(accdLocal) is near zero
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- No alt_bin Mie response computed because SNR_Threshold not met.
-  REALACC(6)
- SNR_alt_bin, SNR_Threshold = 0.000000000000000    8.000000000000000     
- ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- No alt_bin Mie response computed because SNR_Threshold not met.
-  REALACC(6)
- SNR_alt_bin, SNR_Threshold = 0.000000000000000    8.000000000000000     
- ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- No alt_bin Mie response computed because SNR_Threshold not met.
-  REALACC(6)
- SNR_alt_bin, SNR_Threshold = 0.000000000000000    8.000000000000000     
- ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- No alt_bin Mie response computed because SNR_Threshold not met.
-  REALACC(6)
- SNR_alt_bin, SNR_Threshold = 0.000000000000000    8.000000000000000     
- ENDREALACC
  ----
  0  0 67 :  0  0 67 :  0 67  0 67
  0  0 67 :  0  0 67 :  0 67  0 67
@@ -3793,22 +3532,22 @@ Meas:  0000000001111111111222222222233333333334444444444555555555566666666
  ==> N_Obs_Actual =  1
  Rayleigh hlos-profile for Obs.             1
  nr height bins =            24
- hlos = +06485  1
- hlos = +06462  1
- hlos = +06500  1
- hlos = +06378  1
- hlos = +06326  1
- hlos = +06231  1
- hlos = +06128  1
- hlos = +06013  1
- hlos = +06243  1
- hlos = +06500  1
- hlos = +06244  1
- hlos = +06297  1
- hlos = +06321  1
- hlos = +06412  1
- hlos = +06466  1
- hlos = +06746  1
+ hlos = +00348  1
+ hlos = +00358  1
+ hlos = +00353  1
+ hlos = +00348  1
+ hlos = +00349  1
+ hlos = +00310  1
+ hlos = +00318  1
+ hlos = +00315  1
+ hlos = +00366  1
+ hlos = +00367  1
+ hlos = +00335  1
+ hlos = +00364  1
+ hlos = +00332  1
+ hlos = +00367  1
+ hlos = +00369  1
+ hlos = +00384  1
  hlos = +00000  0
  hlos = +00000  0
  hlos = +00000  0
@@ -3822,22 +3561,20 @@ Meas:  0000000001111111111222222222233333333334444444444555555555566666666
  Mie hlos-profile for Obs.             1
  nr height bins =            24
  hlos = +00000  0
- hlos = +19668  1
- hlos = -19137  1
- hlos = -16213  1
- hlos = +11931  1
+ hlos = +04425  1
+ hlos = +04212  1
+ hlos = +04873  1
+ hlos = +05217  1
  hlos = +00000  0
- hlos = +18427  1
- hlos = +19647  1
- hlos = +05034  1
- hlos = +04968  1
- hlos = -19114  1
- hlos = -11477  1
- hlos = -16383  1
- hlos = -11769  1
- hlos = -16577  1
- hlos = +00000  0
- hlos = +00000  0
+ hlos = +05043  1
+ hlos = +05036  1
+ hlos = +04856  1
+ hlos = +04858  1
+ hlos = +03640  1
+ hlos = +06051  1
+ hlos = +05591  1
+ hlos = +04434  1
+ hlos = +04575  1
  hlos = +00000  0
  hlos = +00000  0
  hlos = +00000  0
@@ -3845,9 +3582,13 @@ Meas:  0000000001111111111222222222233333333334444444444555555555566666666
  hlos = +00000  0
  hlos = +00000  0
  hlos = +00000  0
- end of L2BP_primary ...
+ hlos = +00000  0
+ hlos = +00000  0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] end of L2BP_primary ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] finished primary processing for L2B BRC nr.: 1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] processing BRC nr.: 2
+ initialising L1B BRC datastructure ...
+ (allocating and initialising binary datasets as well)
  trying to read the binary Geoloc_ADS nr.             2
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             2
@@ -4406,11 +4147,10 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_
  trying to read the binary WV_MDS nr.             2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] loaded dsr 2 from L1B file: AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] starting primary processing for L2B BRC nr.: 2
- start of L2BP_primary ...
- initialising L2B data structure
- initialising working arrays...
- done initialising working arrays
- N_meas =            67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] start of aeolus_l2bp_prepare_primary ...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] initialising L2B data structure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] initialising and filling working arrays...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] N_Meas = 67
  reading backscatter data for brc:             1
  reading backscatter data for brc:             2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] L1B inputfile screening: starting
@@ -5440,7 +5180,7 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in L1B_PC
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] L1B inputfile screening: done
  Find_Matching_AMD_Profile dummy result:
  which_AMD_DSR =             2
- Selected AMD profile nr.:             2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Selected AMD profile nr.: 2
  Conversion from AMD_DataStructure to RawProfile ...
  n_raw_profiles =             1
  contents of profile             1
@@ -5512,14 +5252,18 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] L1B inputfile scr
     96358.00000000000         97704.00000000000         98789.00000000000      
     99632.00000000001         100256.0000000000         100696.0000000000      
     100995.0000000000       ENDREALACC
- calling: Construct_Rayleigh_Obs
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] end of aeolus_l2bp_prepare_primary ...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] start of L2BP_primary ...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Select_And_Weigh_Rayleigh_Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Select_And_Weigh_Mie_Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Construct_Rayleigh_Obs
  Not added a Rayleigh observation for: class:             1  = 
  classified_as_cloud
  Succesfully added a Rayleigh observation for class:             2  = 
  classified_as_no_cloud
  L2B%Rayleigh_MDS%N_Obs_Actual =        1
  L2B%Rayleigh_MDS%N_Obs_Max    =             2
- calling: Construct_Mie_Obs
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Construct_Mie_Obs
  Not added a Mie observation for: class:             1  = classified_as_cloud
  Succesfully added a Mie observation for class:             2  = 
  classified_as_no_cloud
@@ -5539,14 +5283,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    9.134288644261851      T=    233.1841416701809     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.73633212475406      ENDREALACC
+ REALACC(6)    2.339177669247843      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.73633212475406     
- corr0dR   =    -292.4706492109967     
- corr0dT   =    9.5636607983749293E-002
- corr0dP   =   -4.2125749198803621E-003
- corr0drho =     1.375984143801122     
+ corr0     =     2.339177669247843     
+ corr0dR   =    -289.2049912487249     
+ corr0dT   =    6.0540674929808729E-003
+ corr0dP   =   -2.9241263127057904E-004
+ corr0drho =    8.4119636641887769E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5568,7 +5312,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     233.1841416701809     
  Ref_p    =     913.4288644261851     
- hlos_cog =     65.23770617470336     
+ hlos_cog =     3.839756050628273     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5584,14 +5328,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    12.24259333600318      T=    233.1286441166871     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.25814131605646      ENDREALACC
+ REALACC(6)    2.060558736265635      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.25814131605646     
- corr0dR   =    -292.4706492109967     
- corr0dT   =    9.5636607983749293E-002
- corr0dP   =   -4.2125749198803621E-003
- corr0drho =     1.460610253644270     
+ corr0     =     2.060558736265635     
+ corr0dR   =    -289.2049912487249     
+ corr0dT   =    6.0540674929808729E-003
+ corr0dP   =   -2.9241263127057904E-004
+ corr0drho =    7.9056395064096012E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5613,7 +5357,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     233.1286441166871     
  Ref_p    =     1224.259333600318     
- hlos_cog =     64.43248428003720     
+ hlos_cog =     3.381267936037534     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5629,14 +5373,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    16.45241633272526      T=    227.6001991311641     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.29851383605375      ENDREALACC
+ REALACC(6)    1.839466004685831      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.29851383605375     
- corr0dR   =    -289.3902772482730     
- corr0dT   =    9.4264698263737294E-002
- corr0dP   =   -4.1972226290537709E-003
- corr0drho =     1.288091585716608     
+ corr0     =     1.839466004685831     
+ corr0dR   =    -286.2072070122131     
+ corr0dT   =    5.9578836786439036E-003
+ corr0dP   =   -2.9060659685478916E-004
+ corr0drho =    5.9968948661058121E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5658,7 +5402,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     227.6001991311641     
  Ref_p    =     1645.241633272526     
- hlos_cog =     64.47859226922112     
+ hlos_cog =     3.017452256499931     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5674,14 +5418,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    22.38437750638392      T=    216.6521038860665     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.16573777146697      ENDREALACC
+ REALACC(6)    2.417613211087709      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.16573777146697     
- corr0dR   =    -282.7786592304611     
- corr0dT   =    9.0930573310744123E-002
- corr0dP   =   -4.1414305171447818E-003
- corr0drho =     1.637538010245538     
+ corr0     =     2.417613211087709     
+ corr0dR   =    -279.7903256634510     
+ corr0dT   =    5.7222411113395681E-003
+ corr0dP   =   -2.8486479532190541E-004
+ corr0drho =    9.8027204149855880E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5703,7 +5447,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     216.6521038860665     
  Ref_p    =     2238.437750638392     
- hlos_cog =     64.25069756504047     
+ hlos_cog =     3.965430733644513     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5719,14 +5463,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    30.79744790817351      T=    212.7343836462749     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.49024988889897      ENDREALACC
+ REALACC(6)    2.036205906372082      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.49024988889897     
- corr0dR   =    -280.4354802500258     
- corr0dT   =    8.9597257085727513E-002
- corr0dP   =   -4.1129612712204278E-003
- corr0drho =     1.755879221140457     
+ corr0     =     2.036205906372082     
+ corr0dR   =    -277.5234289570034     
+ corr0dT   =    5.6273289396005035E-003
+ corr0dP   =   -2.8211749326413535E-004
+ corr0drho =    8.7849495420514003E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5748,7 +5492,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     212.7343836462749     
  Ref_p    =     3079.744790817351     
- hlos_cog =     63.13269272975317     
+ hlos_cog =     3.339210463819736     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5764,14 +5508,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    42.59691557998827      T=    207.9663930959337     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.28686831275481      ENDREALACC
+ REALACC(6)    2.183233177999304      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.28686831275481     
- corr0dR   =    -276.2689312910720     
- corr0dT   =    8.7367001504325241E-002
- corr0dP   =   -4.0113715003813359E-003
- corr0drho =     2.001100901102790     
+ corr0     =     2.183233177999304     
+ corr0dR   =    -273.3602879123687     
+ corr0dT   =    5.4579782842171909E-003
+ corr0dP   =   -2.7421304466521526E-004
+ corr0drho =    0.1063251382947330     
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5793,7 +5537,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     207.9663930959337     
  Ref_p    =     4259.691557998827     
- hlos_cog =     62.78928307108044     
+ hlos_cog =     3.579811328959488     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5809,14 +5553,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    59.53540769220739      T=    198.9209647181362     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    37.55130837683401      ENDREALACC
+ REALACC(6)    2.108458261029103      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     37.55130837683401     
- corr0dR   =    -271.2630464259507     
- corr0dT   =    8.3716429669408718E-002
- corr0dP   =   -3.9157904443297054E-003
- corr0drho =     2.283741192998604     
+ corr0     =     2.108458261029103     
+ corr0dR   =    -268.5688973203960     
+ corr0dT   =    5.1937931441820266E-003
+ corr0dP   =   -2.6554899110053367E-004
+ corr0drho =    0.1166006246093907     
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5838,7 +5582,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     198.9209647181362     
  Ref_p    =     5953.540769220738     
- hlos_cog =     61.57334970310992     
+ hlos_cog =     3.456641142768554     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5854,14 +5598,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    84.81636956706527      T=    189.5249789499794     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    37.01908497463442      ENDREALACC
+ REALACC(6)    2.274126977975579      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     37.01908497463442     
- corr0dR   =    -266.4805875316479     
- corr0dT   =    7.9580284251382079E-002
- corr0dP   =   -3.7919877713155583E-003
- corr0drho =     2.574039857271479     
+ corr0     =     2.274126977975579     
+ corr0dR   =    -264.0296047597775     
+ corr0dT   =    4.8920210975611509E-003
+ corr0dP   =   -2.5460046509974452E-004
+ corr0drho =    0.1421233322920863     
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5883,7 +5627,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     189.5249789499794     
  Ref_p    =     8481.636956706529     
- hlos_cog =     60.69115920636607     
+ hlos_cog =     3.727710379026394     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5899,14 +5643,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    110.8831612166300      T=    194.5850819255120     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    37.90914334774315      ENDREALACC
+ REALACC(6)    2.053647346594020      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     37.90914334774315     
- corr0dR   =    -267.8984017853399     
- corr0dT   =    8.1271565137047173E-002
- corr0dP   =   -3.7516617796771796E-003
- corr0drho =     2.053950490913055     
+ corr0     =     2.053647346594020     
+ corr0dR   =    -265.2378238464612     
+ corr0dT   =    5.0056318723155586E-003
+ corr0dP   =   -2.5374879957096925E-004
+ corr0drho =    9.9754558188696159E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5928,7 +5672,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     194.5850819255120     
  Ref_p    =     11088.31612166300     
- hlos_cog =     62.14067162271945     
+ hlos_cog =     3.365713606064718     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5944,14 +5688,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    131.7964068168703      T=    200.8921936723186     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.67072487144185      ENDREALACC
+ REALACC(6)    2.251490145524187      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.67072487144185     
- corr0dR   =    -271.1265113470015     
- corr0dT   =    8.3999998899081199E-002
- corr0dP   =   -3.8252688419037941E-003
- corr0drho =     1.272123672536102     
+ corr0     =     2.251490145524187     
+ corr0dR   =    -268.2999453899491     
+ corr0dT   =    5.2048923818777872E-003
+ corr0dP   =   -2.6023387966432612E-004
+ corr0drho =    6.6093599496380691E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -5973,7 +5717,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     200.8921936723186     
  Ref_p    =     13179.64068168704     
- hlos_cog =     65.01812147177707     
+ hlos_cog =     3.689444153527405     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -5989,14 +5733,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    155.8029409262747      T=    207.6409797681298     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.07165620209523      ENDREALACC
+ REALACC(6)    2.015095788836458      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.07165620209523     
- corr0dR   =    -273.8038004327191     
- corr0dT   =    8.6461005645089415E-002
- corr0dP   =   -3.7879098095301438E-003
- corr0drho =     1.961885577486860     
+ corr0     =     2.015095788836458     
+ corr0dR   =    -270.7067205942404     
+ corr0dT   =    5.3756744316305287E-003
+ corr0dP   =   -2.5946788525916040E-004
+ corr0drho =    9.5415548832988364E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -6018,7 +5762,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     207.6409797681298     
  Ref_p    =     15580.29409262747     
- hlos_cog =     62.38755499428388     
+ hlos_cog =     3.301486737613339     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -6034,14 +5778,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    183.1173275184121      T=    215.6108627816721     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.33720746857906      ENDREALACC
+ REALACC(6)    2.117040299031487      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.33720746857906     
- corr0dR   =    -278.3871651960785     
- corr0dT   =    8.9585146267241313E-002
- corr0dP   =   -3.8506385494782873E-003
- corr0drho =     1.843633087501514     
+ corr0     =     2.117040299031487     
+ corr0dR   =    -275.0943107671403     
+ corr0dT   =    5.6018596822687794E-003
+ corr0dP   =   -2.6517968288996689E-004
+ corr0drho =    9.6146603756076789E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -6063,7 +5807,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     215.6108627816721     
  Ref_p    =     18311.73275184121     
- hlos_cog =     62.81289324388018     
+ hlos_cog =     3.468001436947579     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -6079,14 +5823,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    213.9190545290413      T=    223.9363239120326     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.69727734148680      ENDREALACC
+ REALACC(6)    2.122864187156298      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.69727734148680     
- corr0dR   =    -281.9122454907679     
- corr0dT   =    9.2165031129286472E-002
- corr0dP   =   -3.7938450841956226E-003
- corr0drho =     1.717515616980393     
+ corr0     =     2.122864187156298     
+ corr0dR   =    -278.3281926164114     
+ corr0dT   =    5.7811712601543865E-003
+ corr0dP   =   -2.6265125491861543E-004
+ corr0drho =    9.0871021939136991E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -6108,7 +5852,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     223.9363239120326     
  Ref_p    =     21391.90545290413     
- hlos_cog =     63.39293602932555     
+ hlos_cog =     3.476999851977689     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -6124,14 +5868,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    248.5008146155712      T=    232.0476596877525     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    38.95232898525462      ENDREALACC
+ REALACC(6)    2.043751513455621      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     38.95232898525462     
- corr0dR   =    -285.5919972327489     
- corr0dT   =    9.4653318261873238E-002
- corr0dP   =   -3.7281111794591539E-003
- corr0drho =     1.584424778448809     
+ corr0     =     2.043751513455621     
+ corr0dR   =    -281.7167773765260     
+ corr0dT   =    5.9541794703036457E-003
+ corr0dP   =   -2.5924323700947207E-004
+ corr0drho =    8.1976999476872248E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -6153,7 +5897,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     232.0476596877525     
  Ref_p    =     24850.08146155712     
- hlos_cog =     63.80078206321963     
+ hlos_cog =     3.346874635981792     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -6169,14 +5913,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    287.1868120732649      T=    240.0800424065420     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    39.32332166979981      ENDREALACC
+ REALACC(6)    2.086027945342428      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     39.32332166979981     
- corr0dR   =    -289.4240633150980     
- corr0dT   =    9.7055044736346190E-002
- corr0dP   =   -3.6551311692417512E-003
- corr0drho =     1.448026695999282     
+ corr0     =     2.086027945342428     
+ corr0dR   =    -285.2590722716981     
+ corr0dT   =    6.1210594599758554E-003
+ corr0dP   =   -2.5512521753076558E-004
+ corr0drho =    7.8238476033454640E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -6198,7 +5942,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     240.0800424065420     
  Ref_p    =     28718.68120732649     
- hlos_cog =     64.39837273287519     
+ hlos_cog =     3.415586556017741     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -6214,14 +5958,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    330.3803190869844      T=    247.4196623827843     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    41.22892855970422      ENDREALACC
+ REALACC(6)    2.367686257745727      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     41.22892855970422     
- corr0dR   =    -293.8932757040417     
- corr0dT   =    9.9101979974113110E-002
- corr0dP   =   -3.6612528693018955E-003
- corr0drho =    0.6010263448502627     
+ corr0     =     2.367686257745727     
+ corr0dR   =    -289.5869143095156     
+ corr0dT   =    6.2663741143158775E-003
+ corr0dP   =   -2.5612229619846230E-004
+ corr0drho =    3.6779369061936475E-002
  ENDREALACC
  dt: WARNING: geoid height                    
  is placeholder in Ray-Br processing
@@ -6243,86 +5987,86 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.237837837837838     
  Ref_T    =     247.4196623827843     
  Ref_p    =     33038.03190869844     
- hlos_cog =     67.50858888439299     
+ hlos_cog =     3.876246577123503     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            17
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     254.7076663408701     
- Ref_p    =     37853.68017482738     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            18
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     261.5447168643915     
- Ref_p    =     43205.27418509253     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            19
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     267.3249883769345     
- Ref_p    =     49155.28307375029     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            20
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     272.7168937807195     
- Ref_p    =     55770.20932823838     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            21
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     277.9398918469964     
- Ref_p    =     63115.00976455224     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            22
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     283.3465126157523     
- Ref_p    =     71254.87910773782     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            23
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     288.6712573556801     
- Ref_p    =     80241.65314274187     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin            24
  REALACC(6)
- lat_cog  =     55.17837837837837     
- lon_cog  =     5.237837837837838     
- Ref_T    =     292.8162798208482     
- Ref_p    =     90165.34978191020     
+ lat_cog  =    1.7000000000000000E+038
+ lon_cog  =    1.7000000000000000E+038
+ Ref_T    =    1.7000000000000000E+038
+ Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
  dt: WARNING: frequency_to_wind_factor is placeholder
@@ -6340,28 +6084,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    14.34000057935715     
+ nonlin_response_alt_bin =    10.48560187076487     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -276.5274003498535     
+ mie_los_velocity =    -202.2005655006853     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    151.8759391428081     
+ PeakHeight    182.8505484892803     
  ENDREALACC
  REALACC(6)
  fac1   2.9131375877026207E-007
- alpha_term1    1745095771849.219     
- lid_term   4.1577797494829491E-005
+ alpha_term1    900478870747.2837     
+ lid_term   5.7312109527071318E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     3015.000000000000         2881.000000000000         2881.000000000000      
@@ -6370,16 +6114,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     3082.000000000000         3015.000000000000         3082.000000000000      
     3015.000000000000         3015.000000000000         3015.000000000000      
     3015.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    14.34000057935715     
- FWHM_pixel_index    5.031468716941768     
+ PeakLoc    10.48560187076487     
+ FWHM_pixel_index    3.265327503586402     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             2
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     169.9884685836244     
- Mie_err =     21.13692190576993     
+ Mie_hls =     48.00295898882315     
+ Mie_err =     15.03422057756505     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6388,28 +6132,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    14.23441553746776     
+ nonlin_response_alt_bin =    10.43821026906668     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -274.4913364746863     
+ mie_los_velocity =    -201.2866829423483     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    65.03267562888249     
+ PeakHeight    232.9607217759113     
  ENDREALACC
  REALACC(6)
  fac1   2.9122272946792909E-007
- alpha_term1    14131873579890.55     
- lid_term   1.1086775231682666E-005
+ alpha_term1    514540570988.0001     
+ lid_term   5.7868650840470162E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1742.000000000000         1675.000000000000         1675.000000000000      
@@ -6418,16 +6162,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     1742.000000000000         1742.000000000000         1742.000000000000      
     1742.000000000000         1742.000000000000         1742.000000000000      
     1742.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    14.23441553746776     
- FWHM_pixel_index    7.227969389151514     
+ PeakLoc    10.43821026906668     
+ FWHM_pixel_index    1.296063780796486     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             3
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     166.5947982743349     
- Mie_err =     45.62787620490147     
+ Mie_hls =     46.48855980877210     
+ Mie_err =     8.671380617024022     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6436,28 +6180,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    3.616768134779582     
+ nonlin_response_alt_bin =    10.50999250280240     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -69.74445255033745     
+ mie_los_velocity =    -202.6709056539441     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -149.6626261142808     
+ PeakHeight    161.6871510724715     
  ENDREALACC
  REALACC(6)
  fac1   2.9117722110351774E-007
- alpha_term1    14225987499635.06     
- lid_term   1.1483254088953307E-005
+ alpha_term1    920206800505.4766     
+ lid_term   4.5192450343479020E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1943.000000000000         1809.000000000000         1809.000000000000      
@@ -6466,16 +6210,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     1943.000000000000         1943.000000000000         1943.000000000000      
     1876.000000000000         1943.000000000000         1943.000000000000      
     1943.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    3.616768134779582     
- FWHM_pixel_index    19.47188214405994     
+ PeakLoc    10.50999250280240     
+ FWHM_pixel_index    2.025099166214560     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             4
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -169.3051993707746     
- Mie_err =     47.56689402621846     
+ Mie_hls =     48.75202265399319     
+ Mie_err =     12.10901242775817     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6484,28 +6228,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    13.35714335100992     
+ nonlin_response_alt_bin =    10.42731087835335     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -257.5743359642656     
+ mie_los_velocity =    -201.0765030220146     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    104.9533780777121     
+ PeakHeight    229.6739273003825     
  ENDREALACC
  REALACC(6)
  fac1   2.9113171693289597E-007
- alpha_term1    3622651587554.536     
- lid_term   2.4079554780493777E-005
+ alpha_term1    454470348995.1806     
+ lid_term   6.7443228198475778E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2077.000000000000         2010.000000000000         2010.000000000000      
@@ -6514,16 +6258,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2144.000000000000         2077.000000000000         2144.000000000000      
     2077.000000000000         2077.000000000000         2077.000000000000      
     2077.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    13.35714335100992     
- FWHM_pixel_index    5.048999975681300     
+ PeakLoc    10.42731087835335     
+ FWHM_pixel_index    2.073924549435822     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             5
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     138.7958306081957     
- Mie_err =     25.39595457983724     
+ Mie_hls =     46.12929864094186     
+ Mie_err =     8.923462958695717     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6538,28 +6282,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    12.95650870085955     
+ nonlin_response_alt_bin =    10.58887701668956     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -249.8486418345433     
+ mie_los_velocity =    -204.1920861749881     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    117.4841637873244     
+ PeakHeight    245.4981114947546     
  ENDREALACC
  REALACC(6)
  fac1   2.9104072118088617E-007
- alpha_term1    2757328749661.069     
- lid_term   2.9925462086437769E-005
+ alpha_term1    391749957205.5059     
+ lid_term   7.9221043582105279E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2479.000000000000         2345.000000000000         2345.000000000000      
@@ -6568,16 +6312,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2546.000000000000         2479.000000000000         2479.000000000000      
     2479.000000000000         2479.000000000000         2479.000000000000      
     2479.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    12.95650870085955     
- FWHM_pixel_index    4.819499927043912     
+ PeakLoc    10.58887701668956     
+ FWHM_pixel_index    2.037381855366887     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             7
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     126.0848905033927     
- Mie_err =     24.01503213596867     
+ Mie_hls =     51.22339640175664     
+ Mie_err =     9.032402341373041     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6586,28 +6330,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    13.41666716337204     
+ nonlin_response_alt_bin =    10.52326344565631     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -258.7221716983245     
+ mie_los_velocity =    -202.9268177306052     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    126.0871449018706     
+ PeakHeight    281.6541525083817     
  ENDREALACC
  REALACC(6)
  fac1   2.9099522960343385E-007
- alpha_term1    2698350508110.445     
- lid_term   3.1495962134843465E-005
+ alpha_term1    303720389696.3024     
+ lid_term   9.3430493921489077E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2680.000000000000         2546.000000000000         2546.000000000000      
@@ -6616,16 +6360,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2747.000000000000         2680.000000000000         2680.000000000000      
     2680.000000000000         2680.000000000000         2680.000000000000      
     2680.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    13.41666716337204     
- FWHM_pixel_index    5.430480029425607     
+ PeakLoc    10.52326344565631     
+ FWHM_pixel_index    1.786906235435381     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             8
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     140.6125339309010     
- Mie_err =     24.73085389773809     
+ Mie_hls =     49.14109643144998     
+ Mie_err =     8.257497724463841     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6634,28 +6378,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    10.56154036747519     
+ nonlin_response_alt_bin =    10.49264485874429     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -203.6649360887876     
+ mie_los_velocity =    -202.3363799412682     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    20288.18575615997     
+ PeakHeight    22650.90996698502     
  ENDREALACC
  REALACC(6)
  fac1   2.9094974222764107E-007
- alpha_term1    51450185.49392359     
- lid_term   1.6147235540967926E-002
+ alpha_term1    47450993.41563598     
+ lid_term   1.6410739731070465E-002
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     3216.000000000000         3149.000000000000         3283.000000000000      
@@ -6664,16 +6408,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     8442.000000000000         5092.000000000000         4087.000000000000      
     3618.000000000000         3417.000000000000         3313.000000000000      
     3216.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    10.56154036747519     
- FWHM_pixel_index    1.744869632680573     
+ PeakLoc    10.49264485874429     
+ FWHM_pixel_index    1.727241388756037     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.             9
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     50.34329466004875     
- Mie_err =    0.2417147217000281     
+ Mie_hls =     48.16559670833085     
+ Mie_err =    0.2265642817270957     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6682,28 +6426,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    10.54112119474184     
+ nonlin_response_alt_bin =    10.50589327908199     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -203.2711801246925     
+ mie_los_velocity =    -202.5918577018479     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    86919.78596893998     
+ PeakHeight    96221.63828093315     
  ENDREALACC
  REALACC(6)
  fac1   2.9090425905547845E-007
- alpha_term1    2822943.046513893     
- lid_term   0.1284178581259833     
+ alpha_term1    2632006.172164624     
+ lid_term   0.1315919964895348     
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     3752.000000000000         3886.000000000000         4422.000000000000      
@@ -6712,16 +6456,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     26130.00000000000         11859.00000000000         7504.000000000000      
     5561.000000000000         4647.000000000000         4087.000000000000      
     3752.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    10.54112119474184     
- FWHM_pixel_index    1.767665640126826     
+ PeakLoc    10.50589327908199     
+ FWHM_pixel_index    1.716524051974868     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            10
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     49.69009910553355     
- Mie_err =    0.1054575355437486     
+ Mie_hls =     48.57676894150772     
+ Mie_err =    0.1007549656008664     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6730,28 +6474,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    14.38500060081483     
+ nonlin_response_alt_bin =    10.36845168499215     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -277.3951645372059     
+ mie_los_velocity =    -199.9414835611165     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    75.09122032829209     
+ PeakHeight    119.8430191913368     
  ENDREALACC
  REALACC(6)
  fac1   2.9085878008891712E-007
- alpha_term1    8780926560972.256     
- lid_term   1.4874598867683844E-005
+ alpha_term1    2240043798774.582     
+ lid_term   2.9208946885548199E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1943.000000000000         1876.000000000000         1876.000000000000      
@@ -6760,16 +6504,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2010.000000000000         1943.000000000000         1943.000000000000      
     1943.000000000000         1943.000000000000         1943.000000000000      
     1943.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    14.38500060081483     
- FWHM_pixel_index    6.109290235404965     
+ PeakLoc    10.36845168499215     
+ FWHM_pixel_index    3.553321612916604     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            11
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =     171.1449317499940     
- Mie_err =     37.98986811939322     
+ Mie_hls =     44.22616284632255     
+ Mie_err =     19.03069229605455     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6778,28 +6522,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    3.747596364899572     
+ nonlin_response_alt_bin =    10.79200571742706     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -72.26729696496962     
+ mie_los_velocity =    -208.1091467943751     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -166.9719597167569     
+ PeakHeight    126.3450101470831     
  ENDREALACC
  REALACC(6)
  fac1   2.9081330532992919E-007
- alpha_term1    13301712120311.77     
- lid_term   1.2314461136565507E-005
+ alpha_term1    1129644610969.123     
+ lid_term   4.2185798379515127E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2077.000000000000         1943.000000000000         1943.000000000000      
@@ -6808,16 +6552,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2077.000000000000         2077.000000000000         2077.000000000000      
     2077.000000000000         2077.000000000000         2077.000000000000      
     2077.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    3.747596364899572     
- FWHM_pixel_index    21.75523017105980     
+ PeakLoc    10.79200571742706     
+ FWHM_pixel_index    1.584545694857408     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            12
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -164.9602103000333     
- Mie_err =     47.63621310912531     
+ Mie_hls =     57.60102368564676     
+ Mie_err =     13.85869637446824     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6826,28 +6570,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    2.960000030994414     
+ nonlin_response_alt_bin =    10.42063682682124     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -57.07957325919888     
+ mie_los_velocity =    -200.9478030188478     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -124.0799916223521     
+ PeakHeight    213.5792180738417     
  ENDREALACC
  REALACC(6)
  fac1   2.9076783478048873E-007
- alpha_term1    36399564805538.80     
- lid_term   7.6079120471101165E-006
+ alpha_term1    945606387593.7179     
+ lid_term   4.6571365299902681E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2144.000000000000         2077.000000000000         2077.000000000000      
@@ -6856,16 +6600,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2144.000000000000         2144.000000000000         2144.000000000000      
     2144.000000000000         2144.000000000000         2144.000000000000      
     2144.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    2.960000030994414     
- FWHM_pixel_index    28.87444347354358     
+ PeakLoc    10.42063682682124     
+ FWHM_pixel_index   0.8956836759122863     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            13
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -189.8138629793931     
- Mie_err =     80.52079180886135     
+ Mie_hls =     45.86081500420703     
+ Mie_err =     12.80488639356141     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6874,28 +6618,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    2.964678498664922     
+ nonlin_response_alt_bin =    10.38927223698715     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -57.16979114276081     
+ mie_los_velocity =    -200.3429795781608     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -130.5080766558708     
+ PeakHeight    196.7569769252941     
  ENDREALACC
  REALACC(6)
  fac1   2.9072236844256927E-007
- alpha_term1    23859601240559.46     
- lid_term   9.5245140400563972E-006
+ alpha_term1    684415026363.7945     
+ lid_term   5.5638391278905495E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2211.000000000000         2092.000000000000         2114.000000000000      
@@ -6904,16 +6648,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2211.000000000000         2211.000000000000         2211.000000000000      
     2211.000000000000         2211.000000000000         2211.000000000000      
     2211.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    2.964678498664922     
- FWHM_pixel_index    23.54031613327896     
+ PeakLoc    10.38927223698715     
+ FWHM_pixel_index    1.250873823319188     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            14
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -189.6364170666460     
- Mie_err =     66.06698005993811     
+ Mie_hls =     44.86302023095914     
+ Mie_err =     11.07063541030530     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6922,28 +6666,28 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    3.719561496388482     
+ nonlin_response_alt_bin =    10.41782603487741     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for int_ref Mie processing
   REALACC(6)
- nonlin_response_int_ref =    10.37747974722395     
+ nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -71.72668266962004     
+ mie_los_velocity =    -200.8936007205389     
  spacecraft_los_velocity =    4.0333221172956293E-004
  mie_ground_corr_velfactor =    -2.757244000000000     
  mie_ground_corr_weighting =     0.000000000000000     
- internal_reference_los_velocity =    -172.9515486729979     
+ internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight   -172.0231018482647     
+ PeakHeight    243.1543386235683     
  ENDREALACC
  REALACC(6)
  fac1   2.9067690631814691E-007
- alpha_term1    11861866441316.52     
- lid_term   1.3645752092251402E-005
+ alpha_term1    453594459799.8230     
+ lid_term   6.9520545194669801E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     2278.000000000000         2144.000000000000         2144.000000000000      
@@ -6952,16 +6696,16 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     2278.000000000000         2278.000000000000         2278.000000000000      
     2211.000000000000         2278.000000000000         2278.000000000000      
     2278.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    3.719561496388482     
- FWHM_pixel_index    20.91849039563882     
+ PeakLoc    10.41782603487741     
+ FWHM_pixel_index    1.317801631994865     
  ENDREALACC
  Mie Obs. nr.             1
  Mie Range Gate nr.            15
   REALACC(6)
  lat_cog =     55.17837837837837     
  lon_cog =     5.237837837837838     
- Mie_hls =    -165.7681584883964     
- Mie_err =     47.05015257918078     
+ Mie_hls =     45.75771091069651     
+ Mie_err =     9.166244555982370     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -6971,44 +6715,20 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- Mie response for atmospheric measurements ...
- ERROR:mieresponse: sum(accdLocal) is near zero
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- Mie response for atmospheric measurements ...
- ERROR:mieresponse: sum(accdLocal) is near zero
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- Mie response for atmospheric measurements ...
- ERROR:mieresponse: sum(accdLocal) is near zero
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- Mie response for atmospheric measurements ...
- ERROR:mieresponse: sum(accdLocal) is near zero
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- No alt_bin Mie response computed because SNR_Threshold not met.
-  REALACC(6)
- SNR_alt_bin, SNR_Threshold = 0.000000000000000    8.000000000000000     
- ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- No alt_bin Mie response computed because SNR_Threshold not met.
-  REALACC(6)
- SNR_alt_bin, SNR_Threshold = 0.000000000000000    8.000000000000000     
- ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- No alt_bin Mie response computed because SNR_Threshold not met.
-  REALACC(6)
- SNR_alt_bin, SNR_Threshold = 0.000000000000000    8.000000000000000     
- ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
- No alt_bin Mie response computed because SNR_Threshold not met.
-  REALACC(6)
- SNR_alt_bin, SNR_Threshold = 0.000000000000000    8.000000000000000     
- ENDREALACC
  ----
  0  0 67 :  0  0 67 :  0 67  0 67
  0  0 67 :  0  0 67 :  0 67  0 67
@@ -7139,22 +6859,22 @@ Meas:  0000000001111111111222222222233333333334444444444555555555566666666
  ==> N_Obs_Actual =  1
  Rayleigh hlos-profile for Obs.             1
  nr height bins =            24
- hlos = +06523  1
- hlos = +06443  1
- hlos = +06447  1
- hlos = +06425  1
- hlos = +06313  1
- hlos = +06278  1
- hlos = +06157  1
- hlos = +06069  1
- hlos = +06214  1
- hlos = +06501  1
- hlos = +06238  1
- hlos = +06281  1
- hlos = +06339  1
- hlos = +06380  1
- hlos = +06439  1
- hlos = +06750  1
+ hlos = +00383  1
+ hlos = +00338  1
+ hlos = +00301  1
+ hlos = +00396  1
+ hlos = +00333  1
+ hlos = +00357  1
+ hlos = +00345  1
+ hlos = +00372  1
+ hlos = +00336  1
+ hlos = +00368  1
+ hlos = +00330  1
+ hlos = +00346  1
+ hlos = +00347  1
+ hlos = +00334  1
+ hlos = +00341  1
+ hlos = +00387  1
  hlos = +00000  0
  hlos = +00000  0
  hlos = +00000  0
@@ -7168,22 +6888,20 @@ Meas:  0000000001111111111222222222233333333334444444444555555555566666666
  Mie hlos-profile for Obs.             1
  nr height bins =            24
  hlos = +00000  0
- hlos = +16998  1
- hlos = +16659  1
- hlos = -16931  1
- hlos = +13879  1
+ hlos = +04800  1
+ hlos = +04648  1
+ hlos = +04875  1
+ hlos = +04612  1
  hlos = +00000  0
- hlos = +12608  1
- hlos = +14061  1
- hlos = +05034  1
- hlos = +04969  1
- hlos = +17114  1
- hlos = -16497  1
- hlos = -18982  1
- hlos = -18964  1
- hlos = -16577  1
- hlos = +00000  0
- hlos = +00000  0
+ hlos = +05122  1
+ hlos = +04914  1
+ hlos = +04816  1
+ hlos = +04857  1
+ hlos = +04422  1
+ hlos = +05760  1
+ hlos = +04586  1
+ hlos = +04486  1
+ hlos = +04575  1
  hlos = +00000  0
  hlos = +00000  0
  hlos = +00000  0
@@ -7191,19 +6909,18 @@ Meas:  0000000001111111111222222222233333333334444444444555555555566666666
  hlos = +00000  0
  hlos = +00000  0
  hlos = +00000  0
- end of L2BP_primary ...
+ hlos = +00000  0
+ hlos = +00000  0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] end of L2BP_primary ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] finished primary processing for L2B BRC nr.: 2
  Fill_L2BC_Headers: Filled FH
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Fill_Remaining_L2BC_MPH_Items: the AuxPar input file specifies the software_version in MPH_Default_Fields%Software_Ver as AE_L2BP_V1.0 while the current software has version 01.33. Ignoring the AuxPar value, and using 01.33 instead
  Fill_L2BC_Headers: Filled MPH
- L2BP_primary: filling L2B(1) SPH
  Fill_L2BC_Headers: Filled SPH
- ==================================
- nr of processed BRC's was:             2
- ==================================
- L2BP_primary: Writing output
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] L2BP_primary: Writing output
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCfile: Writing L2B output file...
  WriteL2BCtoBinaryFile: writing L2B data to binary file: 
- ./AE_TEST_ALD_U_N_2B_20071002T000002_20071002T000039_0001.DBL
+ ./AE_TEST_ALD_U_N_2B_20071002T000002_20071002T000040_0001.DBL
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinaryFile: writing MPH
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinaryFile: writing SPH
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinaryFile: writing Geolocation_ADS for BRC #0001
@@ -7213,13 +6930,13 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinary
  WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            1
  Write_Meas_Map: N_Meas=           67
  Write_Meas_Map: N_Range_Bins=           24
- Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =       1
- Write_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
  WriteL2BCtoBinaryFile: writing Mie_MDS for BRC #            2
  Write_Meas_Map: N_Meas=           67
  Write_Meas_Map: N_Range_Bins=           24
- Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =       1
- Write_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Write_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
  WriteL2BCtoBinaryFile: writing Rayleigh_MDS for BRC #            1
  Write_Meas_Map: N_Meas=           67
  Write_Meas_Map: N_Range_Bins=           24
@@ -7250,8 +6967,11 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL2BCtoBinary
  /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[9]
  Writing xml data to: 
  /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[10]
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully written productfile: AE_TEST_ALD_U_N_2B_20071002T000002_20071002T000039_0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully written productfile: AE_TEST_ALD_U_N_2B_20071002T000002_20071002T000040_0001
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Size of binary productfile was:       124818 bytes
- Done writing L2B file
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Done writing L2B file
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Primary L2B processing finished
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Total number of BRC's processed: 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Number of BRC's not processed: 0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Unloading EE-auxiliary files
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Finished L2B-Processor

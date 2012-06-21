@@ -71,6 +71,7 @@ SUBROUTINE SUNDDH
 !     05-09-26 S. Serrar: NDHVFS and NDHFFS incremented to include GHG + SF6 diagnostics
 !     20061002 JJMorcrette DDH for aerosol physics
 !     07-01-15 G. Balsamo: NDHFWLS increased to include condensation diagnostics
+!     07-07-17 S. Serrar: New GEMS diagnostics for methane
 !     07-05-01  T.Kovacic : changed the number of phy. fluxes and variables if
 !                   L3MT.OR.LSTRAPRO)
 !------------------------------------------------------------------------------
@@ -109,7 +110,7 @@ USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
 USE SURFACE_FIELDS  , ONLY : YSP_SBD
 USE YOMPHY   , ONLY : LCONDWT ,LPROCLD  , LRAYFM,  NPHY ,JPHYARO,& 
  & L3MT, LSTRAPRO, NDPSFI
-USE YOM_YGFL , ONLY : NGFL_EXT, LGHGSFC, NGHG, YTRAC, NTRAC, NACTAERO
+USE YOM_YGFL , ONLY : NGFL_EXT, LCO2SFC, NGHG, YTRAC, NTRAC, NACTAERO,LCH4,YCH4S,LGRGSFC,NGRG
 USE YOMARPHY , ONLY : LMPA, LMICRO, LTURB, LKFBCONV, LBUFLUX
 USE YOMARAR  , ONLY : LOWARM
 
@@ -421,7 +422,7 @@ IF (LECMWF) THEN
 !      number of free-style variables
 ! GHG fields included in DDH if present (if NGHG/=0)
 
-  NDHVFS = 17 + NGHG + NACTAERO
+  NDHVFS = 17 + NGHG + NACTAERO + NGRG
 
 ! SF6 included in DDH if present 
 
@@ -431,6 +432,10 @@ IF (LECMWF) THEN
       EXIT
     ENDIF
   ENDDO
+
+  IF(YCH4S%LACTIVE)THEN
+    NDHVFS=NDHVFS+1
+  ENDIF
 
 ELSE
 
@@ -473,15 +478,18 @@ IF (LECMWF) THEN
 !-- add VIMD , TSRC and TTRC
   NDHFFS = 26
 
-!    add 3 CO2 surface flux variables when LGHGSFC = .T
-  IF(LGHGSFC) NDHFFS = NDHFFS + 3_JPIM
-
+!    add 4 CO2 surface flux variables when LCO2SFC = .T
+!        2 CH4 surface flux variables when LCH4 true
+  IF(LCO2SFC) NDHFFS = NDHFFS + 4_JPIM
+  IF(LCH4) NDHFFS = NDHFFS + 2_JPIM
 !    add SF6 surface flux if present
   IF(ANY(YTRAC(:)%IGRBCODE==210182)) NDHFFS = NDHFFS + 1_JPIM
 
 !  add NACTAERO*7 flux variables to get DDH of aerosol physics
   IF (NACTAERO > 0) NDHFFS = NDHFFS + NACTAERO * 7
 
+!    add GRG surface flux variables when LGRGSFC = .T
+  IF(LGRGSFC) NDHFFS = NDHFFS + NGRG 
 ELSE
 
   NDHFSP = 17

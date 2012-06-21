@@ -21,6 +21,7 @@ PROGRAM sat_324_hist_plot
 !  1.1       20030917   Jonathan Smith :  added wavelength band scales
 !            20040728   Gerald van der Grijn: added mode EARS
 !            20040729   Antje Dethof: added new mode o3knmi
+!            20071114   Niels Bormann: added pacrars and dbamv
 !
 !===============================================================================
 !
@@ -486,7 +487,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
       ist=INDEX(TRIM(ctitle),'from')
       IF(TRIM(mode)=='geos') &
         ctitle1=(TRIM(ctitle(:ist+4)))//' Geostationary Satellites'
-      IF((TRIM(mode)=='noaa') .OR. (TRIM(mode)=='dmsp') .OR. (TRIM(mode)=='ears')) &
+      IF((TRIM(mode)=='noaa') .OR. (TRIM(mode)=='dmsp') .OR. (TRIM(mode)=='ears') .OR. (TRIM(mode)=='pacrars')) &
         ctitle1=(TRIM(ctitle(:ist+4)))//' Polar-orbiting Satellites'
     END IF
    IF(TRIM(mode)=='airs') THEN 
@@ -2247,6 +2248,7 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
          .OR. (TRIM(MODE) == 'noaa')  &
          .OR. (TRIM(MODE) == 'dmsp')  &
 	 .OR. (TRIM(MODE) == 'ears')  &
+	 .OR. (TRIM(MODE) == 'pacrars')  &
          .OR. (TRIM(MODE) == 'airs')    )   THEN
       CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')  ! set missing data to white 
                                                       !   space in radiance departures

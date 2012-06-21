@@ -1,10 +1,18 @@
 program TestReadJobOrderFile
 
+  !  #[ Description
+  !     a simple test program to test thereadjoborderfile module
+  !     created by: J. de Kloe, KNMI
+  !
+  !     Modifications:
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_
+  !
+  !  #]
+
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE JobOrder_DataStructure, only: JobOrderData_type, Init_JobOrderData, &
                                     Print_JobOrderData, Delete_JobOrderData
   USE ReadJobOrderData, only: ReadJobOrderFile
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, program_abort
 
   implicit none
@@ -12,7 +20,7 @@ program TestReadJobOrderFile
   character(len=*), parameter :: filename_JobOrder = &
        "../ThinLayer/JobOrder.90001.xml"
   TYPE(JobOrderData_type) :: test_JobOrderData
-  integer(i_)             :: Task_Number, error_flag
+  integer                 :: Task_Number, error_flag
 
   print *,"Starting test program"
 

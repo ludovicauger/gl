@@ -3,11 +3,11 @@ SUBROUTINE SAVE_MERR_TEND(kstep)
 !     Purpose.
 !     --------
 !       Save tendencies for model error statistics
-!
+
 !     Author.
 !     -------
 !       Y.Tremolet
-!
+
 !     Modifications.
 !     --------------
 !        Original : 01-Apr-2004

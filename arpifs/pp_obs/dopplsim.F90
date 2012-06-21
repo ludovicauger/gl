@@ -3,11 +3,11 @@ SUBROUTINE DOPPLSIM(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF5,PVF5,&
 
 !***   DOPPLSIM contain observator operator for
 !      radar radial wind  
-!
+
 !      Original: E.Wattrelot (Meteo-France/CNRM/GMAP) 05/11/04
 !      T. Montmerle 04/04/06 : Some addings
 !      C. Faccani   06/02/08 : Read Beamwidth from odb base instead of constant value
-!
+
 !      ------------------------------------------------------------------------
 
 USE PARKIND1,ONLY : JPIM,  JPRB

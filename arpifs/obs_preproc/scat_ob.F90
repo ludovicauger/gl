@@ -50,7 +50,7 @@ SUBROUTINE SCAT_OB        (KTSLOT, KPOOLNO)
 !        07-04-13 Chris Payan: merge with dal_CY32_ASCAT branch
 !        07-05-10 Chris Payan: L2 data not reversed 
 !                                (producteur code KNMI=99 (in insttype@hdr (sorry!)))
-
+!        08-04-10 K. Scipal - introduction of ASCAT soil moisture data
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,6 +62,7 @@ USE YOMCOCTP , ONLY :       NSCATT        &
  &,NSCATTSQ ,NSCAT1SQ ,NSCAT2SQ ,NSCAT3SQ ,NSCAT4SQ ,NSCAT5SQ 
 USE YOMOBS   , ONLY : LMKCMARPL
 USE YOMLUN   , ONLY : NULOUT   
+USE YOMMKODB , ONLY : LASCATSM
 
 IMPLICIT NONE
 
@@ -92,6 +93,7 @@ END INTERFACE
 #include "nscatin.intfb.h"
 #include "qscatin.intfb.h"
 #include "ascatin.intfb.h"
+#include "ascatsm_cdfmatch.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -183,7 +185,10 @@ OBS_LOOP: DO JOBS = 1, ILEN
       IF(LMKCMARPL(NSCAT3SQ,NSCATTSQ) .AND. IPRODCD /= IPROD_KNMI) &
        & CALL ASCATIN(IOBS,&
        &    IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-       &    LLMESAGE,LLTAKEN)  
+       &    LLMESAGE,LLTAKEN)
+
+      !*    Do the transformation from relative to absolute soil moisture
+      IF (LASCATSM) CALL ASCATSM_CDFMATCH(IOBS)
 
 !*          1.3.5 UNKNOWN SCAT CODE TYPE
     

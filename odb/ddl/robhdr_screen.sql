@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'robhdr_screen.sql'
 //
-//   Last updated:  17-Jan-2001
+//   Last updated:  01-Feb-2008
 //
 
 READONLY; // All read/only except selected columns marked with  UPDATED
@@ -10,6 +10,10 @@ SET $kset = 0;
 
 CREATE VIEW robhdr_screen AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
+#ifdef ECMA
+	 sonde_type,         // r/o for Aeolus processing, MUST BE SECOND
+	 sat.offset,         // r/o for Aeolus processing
+#endif //* ECMA *//
          body.len,                     // r/o
          abnob, mapomm,                       // r/o
          obstype,                      // r/o
@@ -25,6 +29,7 @@ CREATE VIEW robhdr_screen AS
          statid,                       // r/o
          lat,lon,                      // r/o
          anemoht,                      // r/o
+         sea_ice,                      // possibly updated
          modoro,                       // r/o
 	 radcurv,                      // r/o
   FROM   index, hdr

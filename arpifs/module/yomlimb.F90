@@ -9,10 +9,10 @@ SAVE
 !*
 
 !     /YOMLIMB/  N. Bormann  05/11/2004 
-!
+
 !     MODIFICATIONS:
-!
-!
+
+
 !     VARIABLES DEFINING LOGISTICS FOR LIMB COMPUTATIONS.
 
 !  Define sensor numbering
@@ -105,9 +105,9 @@ END TYPE y_limb_chan_sel_t
 
 TYPE(y_limb_chan_sel_t), ALLOCATABLE, TARGET  :: Y_LIMB_CHAN_SEL(:) ! Channel selection 
 
-!
+
 ! for setting up 2d plane
-!
+
 
 REAL(KIND=JPRB), PARAMETER :: dtheta = 6.27844E-3_JPRB ! T511 in Radians
 !REAL(KIND=JPRB), PARAMETER :: dtheta = 0.01976042_JPRB  ! 125 km in radians

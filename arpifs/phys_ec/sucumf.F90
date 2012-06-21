@@ -11,12 +11,13 @@ SUBROUTINE SUCUMF(KSMAX)
 
 !          MODIFICATIONS
 !          -------------
-!
+!          P. Lopez, ECMWF (Oct 2007)  Put reading of NAMCUMF back in.
+
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RG
+USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMDIM   , ONLY : NFLEVG
 USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,ENTRMID  ,ENTRORG  ,ENTRDD   ,&
  & RMFCMAX  ,RMFCMIN  ,RMFDEPS  ,RHCDD   ,RDEPTHS  ,&
@@ -25,14 +26,17 @@ USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,ENTRMID  ,ENTRORG  ,ENTRDD   ,&
  & LMFDD    ,LMFIT    ,LMFDUDV  ,RMFSOLUV ,RMFSOLTQ ,RMFSOLCT,&
  & RMFCFL   ,RMFLIC   ,RMFLIA   ,RUVPER   ,&
  & NJKT1    ,NJKT2    ,NJKT3    ,NJKT4    ,NJKT5 
-USE YOMCST  , ONLY : RG
 USE YOMSTA  , ONLY : STPRE
+USE YOMDYNCORE, ONLY : RPLRADI
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX
 INTEGER(KIND=JPIM) :: JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "namcumf.h"
+#include "posnam.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUCUMF',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
@@ -65,7 +69,8 @@ ENTRMID=0.8E-4_JPRB
 
 !     ENTRORG: ORGANIZED ENTRAINMENT FOR POSITIVELY BUOYANT DEEP CONVECTION 1/(RG M)
 !     -------  
-ENTRORG=2.4E-4_JPRB
+!ENTRORG=2.4E-4_JPRB
+ENTRORG=0.8E-4_JPRB
 
 !     ENTRDD: AVERAGE ENTRAINMENT RATE FOR DOWNDRAFTS
 !     ------
@@ -132,11 +137,11 @@ RTAU=3600.0_JPRB
 IF (KSMAX > 319) RTAU=1200.0_JPRB
 IF (KSMAX > 511) RTAU=600.0_JPRB
 
-!     after Cy32r1:
+!     from Cy32r3 onward:
 !     CONVECTIVE ADJUSTMENT TIME TAU=Z_cld/W_cld*rtau
 !     WHERE RTAU (unitless) NOW ONLY REPRESENTS THE RESOLUTION DEPENDENT PART
 
-RTAU=1.0_JPRB+0.33_JPRB*REAL(799)/REAL(KSMAX)
+RTAU=1.0_JPRB+0.33_JPRB*RPLRADI*REAL(799)/REAL(KSMAX)
 !rtau=max(0.5_jprb,2.7_jprb-0.34*real(ksmax-159)/real(159))
 RTAU=MIN(3.0_JPRB,RTAU)
 
@@ -150,18 +155,6 @@ LMFDD   =.TRUE.   ! use downdrafts
 LMFIT   =.FALSE.  ! updraught iteration or not
 LMFDUDV =.TRUE.   ! use convective momentum transport
 
-!     RMFCFL:     MASSFLUX MULTIPLE OF CFL STABILITY CRITERIUM
-!     -------
-
-IF( KSMAX>=511 ) THEN
-  RMFCFL=3.0_JPRB
-ELSE
-  RMFCFL=5.0_JPRB
-ENDIF
-RMFLIC=1.0_JPRB   ! use CFL mass flux limit (1) or absolut limit (0)
-RMFLIA=0.0_JPRB   ! value of absolut mass flux limit
-
-
 !     MASSFLUX SOLVERs FOR MOMEMTUM AND TRACERS
 !     0: EXPLICIT 0-1 SEMI-IMPLICIT >=1: IMPLICIT
 !     -------------------------------------------
@@ -172,10 +165,32 @@ RMFSOLCT=1.0_JPRB  ! mass flux solver for chemical tracers
 LMFSMOOTH=.FALSE.  ! Smoothing of mass fluxes top/bottom for Tracers
 LMFWSTAR=.FALSE.   ! Grant w* closure for shallow convection
 
+RMFLIC=1.0_JPRB   ! use CFL mass flux limit (1) or absolut limit (0)
+RMFLIA=0.0_JPRB   ! value of absolut mass flux limit
+
+CALL POSNAM(NULNAM,'NAMCUMF')
+READ(NULNAM,NAMCUMF)
+
+!     RMFCFL:     MASSFLUX MULTIPLE OF CFL STABILITY CRITERIUM
+!     -------
+
+IF (RMFSOLTQ > 0.5_JPRB) THEN
+  IF( KSMAX>=511 ) THEN
+    RMFCFL=3.0_JPRB
+  ELSE
+    RMFCFL=5.0_JPRB
+  ENDIF
+ELSE
+  RMFCFL=1.0_JPRB
+ENDIF
+
 !     UPDRAUGHT VELOCITY PERTURBATION FOR IMPLICIT (M/S)
 !     --------------------------------------------------
 
 RUVPER=0.3_JPRB
+
+!     TOP INTEGER LEVELS (cheaper computations)
+!     -----------------------------------------
 
 NJKT1=2
 NJKT2=2
@@ -195,6 +210,9 @@ WRITE(UNIT=NULOUT,FMT='('' LMFMID = '',L5 &
  & ,'' LMFDD = '',L5,'' LMFDUDV = '',L5 &
  & ,'' RTAU = '',E12.5,'' s-1'')') &
  & LMFMID,LMFDD,LMFDUDV,RTAU  
+WRITE(UNIT=NULOUT,FMT='('' RMFSOLUV = '',E12.5 &
+ & ,'' RMFSOLTQ = '',E12.5,'' RMFSOLCT = '',E12.5)') &
+ & RMFSOLUV ,RMFSOLTQ ,RMFSOLCT  
 
 IF (LHOOK) CALL DR_HOOK('SUCUMF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCUMF

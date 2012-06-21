@@ -1,18 +1,18 @@
 SUBROUTINE radtrb (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
-                       & ppres, ptpp5, pqpp5, pts5, &
+                       & ppres, pzpp5, pqpp5, pts5, &
                        & pus5, pvs5, pnvang, klev, pomf, pbias)  
 !-----------------------------------------------------------------------
 !   RADTRB - Radiative transfer bias
-!
+
 !   Purpose. 
 !   --------
 !   Compute radiative transfer bias based on a linear predictor model.
-!
+
 !   Interface.
 !   ----------
 !   CALL SUBROUTINE radtrb (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
-!                               & ppres, ptpp5, pqpp5, pts5, klev, pbias )
-!
+!                               & ppres, pzpp5, pqpp5, pts5, klev, pbias )
+
 !   Input arguments: 
 !      kset     = Number (numero) of the obs set to be treated
 !      kgrp     = satgrp_table index
@@ -22,7 +22,7 @@ SUBROUTINE radtrb (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !      kdlen    = first dimension: maximum number of obs
 !      klen     = actual number of obs (profiles)
 !      ppres    = pressure levels
-!      ptpp5    = model temperatures
+!      pzpp5    = model geopotential
 !      pqpp5    = model humidities
 !      pts5     = model surface temperatures
 !      pus5     = model surface u-wind
@@ -33,21 +33,21 @@ SUBROUTINE radtrb (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !              
 !   Output arguments:
 !      pbias    = bias estimates
-!
+
 !   Implicit input:  
 !      YVARBC
-!
+
 !   Implicit output: 
 !      MPREDXHST - matrix with histograms for OMF
-!
+
 !   Externals.
 !   ----------
 !      biaspred - calculates bias predictors
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
@@ -76,7 +76,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: ppobs(kdlen,kmxcount) 
 INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: ppres(kdlen,klev) 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: ptpp5(kdlen,klev) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pzpp5(kdlen,klev) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pqpp5(kdlen,klev) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pts5(kdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pus5(kdlen) 
@@ -87,14 +87,13 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: pbias(kdlen,kmxcount)
 
 ! Local arrays
 
-REAL(KIND=JPRB), ALLOCATABLE   :: zpred(:,:)         ! predictor values
-REAL(KIND=JPRB)                :: zbeta(0:JPMXNPRED)   ! predictor coefficients
-INTEGER(KIND=JPIM)             :: ipred(1:JPMXNPRED+1) ! predictor selection
+REAL(KIND=JPRB)   :: zpred(0:JPMXNPRED,KLEN)  ! predictor values
+REAL(KIND=JPRB)   :: zbeta(0:JPMXNPRED)       ! predictor coefficients
+INTEGER(KIND=JPIM):: ipred(1:JPMXNPRED+1)     ! predictor selection
 
 ! Etc.
 
-INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix
-INTEGER(KIND=JPIM) :: inparam, inpred
+INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix, inparam
 INTEGER(KIND=JPIM) :: ibin
 INTEGER(KIND=JPIM) :: itid
 REAL(KIND=JPRB)    :: zhook_handle
@@ -116,10 +115,9 @@ ITID = OML_MY_THREAD()
 
 ! Precompute all predictors that may be needed
 ! -----------------------------
-inpred = JPMXNPRED
-ALLOCATE(zpred(0:inpred,klen))
-CALL biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
-            &  pts5, pus5, pvs5, pnvang, klev, inpred, zpred)
+
+CALL biaspred (kset,kdlen, klen, ppres, pzpp5, pqpp5, &
+            &  pts5, pus5, pvs5, pnvang, klev, jpmxnpred, zpred)
 
 ! For each channel, search the data and compute the bias
 ! ------------------------------------------------------
@@ -134,15 +132,15 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
       IF (ibd>kcount(ipf)) CYCLE
       IF (NINT(ppobs(ipf,ibd))==ichrt) THEN   ! found it            
           
-        zbeta(0:inpred)         = 0.0_JPRB
+        zbeta(0:jpmxnpred)      = 0.0_JPRB
         inparam                 = YVARBC(ix)%NPARAM
         ipred(1:inparam)        = YVARBC(ix)%NPREDCS(1:inparam)
         zbeta(ipred(1:inparam)) = YVARBC(ix)%APARAMS(1:inparam)
 
-        IF (ANY(zbeta(0:inpred)==RMDI)) THEN
+        IF (ANY(zbeta(0:jpmxnpred)==RMDI)) THEN
           pbias(ipf,ibd) = RMDI
         ELSE  
-          pbias(ipf,ibd) = SUM(zbeta(0:inpred)*zpred(0:inpred,ipf))
+          pbias(ipf,ibd) = SUM(zbeta(0:jpmxnpred)*zpred(0:jpmxnpred,ipf))
         ENDIF  
 
        ! Accumulate statistics for histogram(to be finalized in statpred)
@@ -158,7 +156,6 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
 
 ENDDO
 
-DEALLOCATE(zpred)
 IF (lhook) CALL dr_hook('RADTRB',1,zhook_handle)
 
 END SUBROUTINE radtrb

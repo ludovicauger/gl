@@ -5,7 +5,7 @@ Output to stdout was:
  initialising
  printing ProdConfData_ADS:
  PCD_ADS%...
- ...%start_of_obs_datetime: [missing]                  
+ ...%start_of_obs_datetime: 
  ...%nmeas   = [missing]    
  ...%npulses = [missing]    
  Observation_PCD%...

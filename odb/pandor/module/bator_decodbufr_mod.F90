@@ -59,7 +59,7 @@ isaut = 1
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 100  continue
@@ -68,14 +68,14 @@ endif
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
 
   if(ksup(6) == 0) then
@@ -203,14 +203,14 @@ endif
 200 continue
 
 call pbclose(nulbufr, iret)
-write(NULOUT,*)
-write(NULOUT,'(a40,i8)') '*** AMSUA-AQUA Nb d''obs selectionnees : ',kobs-iobs0
-if(iterr(2)>0) write(NULOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
-if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
-if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
-if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
-if(iterr(6)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de FOV/SCL : ', iterr(6)
+write(BATOUT,*)
+write(BATOUT,'(a40,i8)') '*** AMSUA-AQUA Nb d''obs selectionnees : ',kobs-iobs0
+if(iterr(2)>0) write(BATOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
+if(iterr(1)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
+if(iterr(6)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de FOV/SCL : ', iterr(6)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AQUA',1,ZHOOK_HANDLE)
 
@@ -258,7 +258,7 @@ iobs0 = kobs
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
  
 iret=0
@@ -266,14 +266,14 @@ iret=0
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
  
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
   if(ksup(6) == 0) then
     iterr(1)=iterr(1)+1
@@ -361,8 +361,8 @@ iret=0
   go to 100
  
 200 continue
-write(NULOUT,*); write(NULOUT,*) '*** AMSUA-AQUA Nb d''obs selectionnees :',kobs-iobs0
-if(iterr(1)>0) write(NULOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+write(BATOUT,*); write(NULOUT,*) '*** AMSUA-AQUA Nb d''obs selectionnees :',kobs-iobs0
+if(iterr(1)>0) write(BATOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
 call pbclose(nulbufr, iret)
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AIRS_AMSUA',1,ZHOOK_HANDLE)
 
@@ -405,7 +405,7 @@ iobs0 = kobs
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 100  continue
@@ -414,14 +414,14 @@ endif
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
 
   if(ksup(6) == 0) then
@@ -539,16 +539,16 @@ endif
 200 continue
 
 call pbclose(nulbufr, iret)
-write(NULOUT,*)
-write(NULOUT,'(a39,i8)') '*** TOVSHIRS Nb d''obs selectionnees :  ',kobs-iobs0
-write(NULOUT,*)"Selection en Fov : 1/",HIRS_FOV_SAUT+1," et en Scl : 1/",HIRS_SCL_SAUT+1
-write(NULOUT,*)"Intervalle en Fov [",HIRS_FOV_BEGI,HIRS_FOV_END,"], en Scl : [",HIRS_SCL_BEGI,HIRS_SCL_END,"]"
-if(iterr(2)>0) write(NULOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
-if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
-if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
-if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
-if(iterr(6)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de FOV/SCL : ',iterr(6)
+write(BATOUT,*)
+write(BATOUT,'(a39,i8)') '*** TOVSHIRS Nb d''obs selectionnees :  ',kobs-iobs0
+write(BATOUT,*)"Selection en Fov : 1/",HIRS_FOV_SAUT+1," et en Scl : 1/",HIRS_SCL_SAUT+1
+write(BATOUT,*)"Intervalle en Fov [",HIRS_FOV_BEGI,HIRS_FOV_END,"], en Scl : [",HIRS_SCL_BEGI,HIRS_SCL_END,"]"
+if(iterr(2)>0) write(BATOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
+if(iterr(1)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
+if(iterr(6)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de FOV/SCL : ',iterr(6)
 
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_HIRS',1,ZHOOK_HANDLE)
@@ -592,7 +592,7 @@ iobs0 = kobs
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 100  continue
@@ -601,14 +601,14 @@ endif
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
 
   if(ksup(6) == 0) then
@@ -727,15 +727,15 @@ endif
 200 continue
 
 call pbclose(nulbufr, iret)
-write(NULOUT,*)
-write(NULOUT,'(a39,i8)') '*** TOVSAMSUB Nb d''obs selectionnees : ',kobs-iobs0
-write(NULOUT,*)"Selection en Fov : 1/",AMSUB_FOV_SAUT+1," et en Scanline : 1/",AMSUB_SCL_SAUT+1
-if(iterr(2)>0) write(NULOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
-if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
-if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
-if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
-if(iterr(6)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de FOV/SCL : ',iterr(6)
+write(BATOUT,*)
+write(BATOUT,'(a39,i8)') '*** TOVSAMSUB Nb d''obs selectionnees : ',kobs-iobs0
+write(BATOUT,*)"Selection en Fov : 1/",AMSUB_FOV_SAUT+1," et en Scanline : 1/",AMSUB_SCL_SAUT+1
+if(iterr(2)>0) write(BATOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
+if(iterr(1)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
+if(iterr(6)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de FOV/SCL : ',iterr(6)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AMSUB',1,ZHOOK_HANDLE)
 
@@ -778,7 +778,7 @@ iobs0 = kobs
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 100  continue
@@ -787,14 +787,14 @@ endif
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
 
   if(ksup(6) == 0) then
@@ -912,15 +912,15 @@ endif
 200 continue
 
 call pbclose(nulbufr, iret)
-write(NULOUT,*)
-write(NULOUT,'(a39,i8)') '*** TOVSAMSUA Nb d''obs selectionnees : ',kobs-iobs0
-write(NULOUT,*)"Selection en Fov : 1/",AMSUA_FOV_SAUT+1," et en Scanline : 1/",AMSUA_SCL_SAUT+1
-if(iterr(2)>0) write(NULOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
-if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
-if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
-if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
-if(iterr(6)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de FOV/SCL : ',iterr(6)
+write(BATOUT,*)
+write(BATOUT,'(a39,i8)') '*** TOVSAMSUA Nb d''obs selectionnees : ',kobs-iobs0
+write(BATOUT,*)"Selection en Fov : 1/",AMSUA_FOV_SAUT+1," et en Scanline : 1/",AMSUA_SCL_SAUT+1
+if(iterr(2)>0) write(BATOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
+if(iterr(1)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
+if(iterr(6)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de FOV/SCL : ',iterr(6)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AMSUA',1,ZHOOK_HANDLE)
 
@@ -963,7 +963,7 @@ iobs0=kobs
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 iret=0
@@ -971,14 +971,14 @@ iret=0
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
   if(ksup(6) == 0) then 
     iterr(1)=iterr(1)+1
@@ -1117,14 +1117,14 @@ iret=0
   go to 100
 
 200 continue
-write(NULOUT,*); write(NULOUT,*) '*** AIRS Nb d''obs selectionnees :',kobs-iobs0
-write(NULOUT,*)"Selection en Fov : 1/",AIRS_FOV_SAUT+1," et en Scanline : 1/",AIRS_SCL_SAUT+1
-if(iterr(1)>0) write(NULOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(2)>0) write(NULOUT,'(a29,i8)') 'WARNING - num sat /= 784 :   ',iterr(2)
-write(NULOUT,'(a29,i8)') 'Rejets cover >5 et <100 :    ',iterr(3)
-write(NULOUT,'(a29,i8)') 'Rejets Tb <150K et >350K :   ',iterr(5)
-write(NULOUT,'(a29,i8)') 'Rejets Tb(914) < 270K :      ',iterr(6)
-write(NULOUT,'(a29,i8)') 'Rejets par selection  :      ',iterr(4)
+write(BATOUT,*); write(NULOUT,*) '*** AIRS Nb d''obs selectionnees :',kobs-iobs0
+write(BATOUT,*)"Selection en Fov : 1/",AIRS_FOV_SAUT+1," et en Scanline : 1/",AIRS_SCL_SAUT+1
+if(iterr(1)>0) write(BATOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(2)>0) write(BATOUT,'(a29,i8)') 'WARNING - num sat /= 784 :   ',iterr(2)
+write(BATOUT,'(a29,i8)') 'Rejets cover >5 et <100 :    ',iterr(3)
+write(BATOUT,'(a29,i8)') 'Rejets Tb <150K et >350K :   ',iterr(5)
+write(BATOUT,'(a29,i8)') 'Rejets Tb(914) < 270K :      ',iterr(6)
+write(BATOUT,'(a29,i8)') 'Rejets par selection  :      ',iterr(4)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AIRS',1,ZHOOK_HANDLE)
@@ -1174,7 +1174,7 @@ iobs0=kobs
 
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 iret=0
@@ -1182,14 +1182,14 @@ iret=0
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
   iret=0
   kel=jwork/ksup(6)
@@ -1328,12 +1328,12 @@ iret=0
   go to 100
 
 200 continue
-write(NULOUT,*); write(NULOUT,*) '*** GEOWIND Nb d''obs selectionnees :',kobs-iobs0
-call flush(NULOUT)
-if(iterr(1)>0) write(NULOUT,'(a36,i8)') 'WARNING position ou date incorrecte ',iterr(1)
-write(NULOUT,'(a32,i8)') 'Rejet producteur /= (34,254,160) ',iterr(2)
-write(NULOUT,'(a32,i8)') 'Rejet pression incorrecte        ',iterr(3)
-write(NULOUT,'(a32,i8)') 'Rejet donnees vent incorrectes   ',iterr(4)
+write(BATOUT,*); write(NULOUT,*) '*** GEOWIND Nb d''obs selectionnees :',kobs-iobs0
+call flush(BATOUT)
+if(iterr(1)>0) write(BATOUT,'(a36,i8)') 'WARNING position ou date incorrecte ',iterr(1)
+write(BATOUT,'(a32,i8)') 'Rejet producteur /= (34,254,160) ',iterr(2)
+write(BATOUT,'(a32,i8)') 'Rejet pression incorrecte        ',iterr(3)
+write(BATOUT,'(a32,i8)') 'Rejet donnees vent incorrectes   ',iterr(4)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GEOWIND',1,ZHOOK_HANDLE)
@@ -1381,7 +1381,7 @@ iobs0=kobs
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 iret=0
@@ -1389,14 +1389,14 @@ iret=0
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
   if(ksup(6) == 0) then 
     iterr(1)=iterr(1)+1
@@ -1446,23 +1446,23 @@ iret=0
       endif
     enddo
     if (kobs.eq.1000) then
-      write(NULOUT,*) "*** Exemple de donnees lues : "
-      write(NULOUT,*) '*** Lon:',vlon,' Lat:',vlat
-      write(NULOUT,*) '*** Canal 1: Tb:',values((j-1)*kel+121),' Cld free:',values((j-1)*kel+38), &
+      write(BATOUT,*) "*** Exemple de donnees lues : "
+      write(BATOUT,*) '*** Lon:',vlon,' Lat:',vlat
+      write(BATOUT,*) '*** Canal 1: Tb:',values((j-1)*kel+121),' Cld free:',values((j-1)*kel+38), &
         &  ' Freq:',values((j-1)*kel+117)
-      write(NULOUT,*) '*** Canal 2: Tb:',values((j-1)*kel+129),' Cld free:',values((j-1)*kel+43), &
+      write(BATOUT,*) '*** Canal 2: Tb:',values((j-1)*kel+129),' Cld free:',values((j-1)*kel+43), &
         &  ' Freq:',values((j-1)*kel+125)
-      write(NULOUT,*) '*** Canal 3: Tb:',values((j-1)*kel+137),' Cld free:',values((j-1)*kel+48), &
+      write(BATOUT,*) '*** Canal 3: Tb:',values((j-1)*kel+137),' Cld free:',values((j-1)*kel+48), &
         &  ' Freq:',values((j-1)*kel+133)
-      write(NULOUT,*) '*** Canal 4: Tb:',values((j-1)*kel+145),' Cld free:',values((j-1)*kel+53), &
+      write(BATOUT,*) '*** Canal 4: Tb:',values((j-1)*kel+145),' Cld free:',values((j-1)*kel+53), &
         &  ' Freq:',values((j-1)*kel+141)
-      write(NULOUT,*) '*** Canal 5: Tb:',values((j-1)*kel+153),' Cld free:',values((j-1)*kel+58), &
+      write(BATOUT,*) '*** Canal 5: Tb:',values((j-1)*kel+153),' Cld free:',values((j-1)*kel+58), &
         &  ' Freq:',values((j-1)*kel+149)
-      write(NULOUT,*) '*** Canal 6: Tb:',values((j-1)*kel+161),' Cld free:',values((j-1)*kel+63), &
+      write(BATOUT,*) '*** Canal 6: Tb:',values((j-1)*kel+161),' Cld free:',values((j-1)*kel+63), &
         &  ' Freq:',values((j-1)*kel+157)
-      write(NULOUT,*) '*** Canal 7: Tb:',values((j-1)*kel+169),' Cld free:',values((j-1)*kel+68), &
+      write(BATOUT,*) '*** Canal 7: Tb:',values((j-1)*kel+169),' Cld free:',values((j-1)*kel+68), &
         &  ' Freq:',values((j-1)*kel+165)
-      write(NULOUT,*) '*** Canal 8: Tb:',values((j-1)*kel+177),' Cld free:',values((j-1)*kel+73), &
+      write(BATOUT,*) '*** Canal 8: Tb:',values((j-1)*kel+177),' Cld free:',values((j-1)*kel+73), &
         &  ' Freq:',values((j-1)*kel+173)
     endif
 
@@ -1507,8 +1507,8 @@ iret=0
   go to 100
 
 200 continue
-write(NULOUT,*); write(NULOUT,*) '*** Seviri Nb d''obs selectionnees :',kobs-iobs0
-if(iterr(1)>0) write(NULOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+write(BATOUT,*); write(NULOUT,*) '*** Seviri Nb d''obs selectionnees :',kobs-iobs0
+if(iterr(1)>0) write(BATOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_SEV',1,ZHOOK_HANDLE)
@@ -1558,7 +1558,7 @@ llmkcmarpl=LMKCMARPL(NSCAT5SQ,NSCATTSQ) !Qscat
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 iret=0
@@ -1566,14 +1566,14 @@ iret=0
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
   if(ksup(6) == 0) then 
     iterr(1)=iterr(1)+1
@@ -1680,11 +1680,11 @@ iret=0
 
 200 continue
 if(kobs-iobs0 == 0) then
-  write(NULOUT,*) 'WARNING - QSCAT pas de donnees'
+  write(BATOUT,*) 'WARNING - QSCAT pas de donnees'
 else
-  write(NULOUT,*); write(NULOUT,*) '*** QSCAT Nb d''obs selectionnees :',kobs-iobs0
+  write(BATOUT,*); write(NULOUT,*) '*** QSCAT Nb d''obs selectionnees :',kobs-iobs0
 endif
-if(iterr(1)>0) write(NULOUT,'(a35,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(1)>0) write(BATOUT,'(a35,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_QSCAT',1,ZHOOK_HANDLE)
@@ -1764,7 +1764,7 @@ isoundingid=0
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 iret=0
@@ -1772,14 +1772,14 @@ iret=0
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
 
   if(ksup(6) == 0) then
@@ -2003,7 +2003,7 @@ iret=0
           jd=jc_pointer_obs(jw-iw00)
           je=jc_pointer_wagon(jw-iw00)
           if (jd /= je) then
-             write (NULOUT,806) 'jc_pointer_obs and jc_pointer_wagon do not match -- check BUFR data'
+             write (BATOUT,806) 'jc_pointer_obs and jc_pointer_wagon do not match -- check BUFR data'
              !print *,'jc_pointer_obs',jd
              !print *,'jc_pointer_wagon',je
              !print *,'iw00, jw',iw00,jw
@@ -2160,65 +2160,65 @@ iret=0
 
 200 continue
 if(kobs-iobs0 == 0) then
-  write(NULOUT,*) 'WARNING - GPSRO pas de donnees'
+  write(BATOUT,*) 'WARNING - GPSRO pas de donnees'
 else
-  write(NULOUT,*); write(NULOUT,*) &
+  write(BATOUT,*); write(NULOUT,*) &
   & '*** GPSRO Nb d''obs selectionnees :',kobs-iobs0
 endif
 
-if (iterr(1)>0)  write(NULOUT,804) &
+if (iterr(1)>0)  write(BATOUT,804) &
  & 'Pb de bases sur BUFR         : ', iterr(1)
-if (iterr(2)>0)  write(NULOUT,804) &
+if (iterr(2)>0)  write(BATOUT,804) &
  & 'Profiles with invalid date   : ', iterr(2)
-if (iterr(3)>0)  write(NULOUT,804) &
+if (iterr(3)>0)  write(BATOUT,804) &
  & 'Levels not read(>nmxlevels)  : ', iterr(3)
-if (iterr(4)>0)  write(NULOUT,804) &
+if (iterr(4)>0)  write(BATOUT,804) &
  & 'Profiles with invalid lat/lon: ', iterr(4)
-if (iterr(5)>0)  write(NULOUT,804) &
+if (iterr(5)>0)  write(BATOUT,804) &
  & 'Levels with invalid lat/lon  : ', iterr(5)
-if (iterr(6)>0)  write(NULOUT,804) &
+if (iterr(6)>0)  write(BATOUT,804) &
  & 'Levels with invalid radcurv  : ', iterr(6)
-if (iterr(7)>0)  write(NULOUT,804) &
+if (iterr(7)>0)  write(BATOUT,804) &
  & 'Levels with invalid imp par  : ', iterr(7)
-if (iterr(8)>0)  write(NULOUT,804) &
+if (iterr(8)>0)  write(BATOUT,804) &
  & 'Levels with invalid ben ang  : ', iterr(8)
-if (iterr(9)>0)  write(NULOUT,804) &
+if (iterr(9)>0)  write(BATOUT,804) &
  & 'Levels with no good data     : ', iterr(9)
-if (iterr(10)>0) write(NULOUT,804) &
+if (iterr(10)>0) write(BATOUT,804) &
  & 'Profiles with nblevels_bend<1: ', iterr(10)
-if (iterr(11)>0) write(NULOUT,804) &
+if (iterr(11)>0) write(BATOUT,804) &
  & 'Levels with nbfreqs<1        : ', iterr(11)
-if (iterr(12)>0) write(NULOUT,804) &
+if (iterr(12)>0) write(BATOUT,804) &
  & 'Profiles with nblevels_refr<1: ', iterr(12)
-if (iterr(13)>0) write(NULOUT,804) &
+if (iterr(13)>0) write(BATOUT,804) &
  & 'Profiles with nlev_b /= nlevr: ', iterr(13)
-if (iterr(14)>0) write(NULOUT,804) &
+if (iterr(14)>0) write(BATOUT,804) &
  & 'Profiles completely QCed out : ', iterr(14)
-if (iterr(15)>0) write(NULOUT,805) &
+if (iterr(15)>0) write(BATOUT,805) &
  & 'Profiles with zstart<10km    : ', iterr(15)
-if (iterr(16)>0) write(NULOUT,805) &
+if (iterr(16)>0) write(BATOUT,805) &
  & 'Level with dN/dZ suspicious  : ', iterr(16)
-if (iterr(17)>0) write(NULOUT,805) &
+if (iterr(17)>0) write(BATOUT,805) &
  & 'Level with d2N/dZ2 suspicious: ', iterr(17)
-if (iterr(18)>0) write(NULOUT,804) &
+if (iterr(18)>0) write(BATOUT,804) &
  & 'Profiles with nblevels_temp<1: ', iterr(18)
-if (iterr(19)>0) write(NULOUT,804) &
+if (iterr(19)>0) write(BATOUT,804) &
  & 'Profiles with nlev_b <  nlevt: ', iterr(19)
-if (iterr(20)>0) write(NULOUT,805) &
+if (iterr(20)>0) write(BATOUT,805) &
  & 'Level with missing ref or hgt: ', iterr(20)
-if (iterr(21)>0) write(NULOUT,805) &
+if (iterr(21)>0) write(BATOUT,805) &
  & 'Level with missing temperatur: ', iterr(21)
-if (iterr(22)>0) write(NULOUT,805) &
+if (iterr(22)>0) write(BATOUT,805) &
  & 'Level with missing geopot hgt: ', iterr(22)
-if (iterr(23)>0) write(NULOUT,805) &
+if (iterr(23)>0) write(BATOUT,805) &
  & 'Profiles with confidence<=99.9%', iterr(23)
-if (iterr(24)>0) write(NULOUT,805) &
+if (iterr(24)>0) write(BATOUT,805) &
  & 'Profiles marked as bad product ', iterr(24)
-if (iterr(25)>0) write(NULOUT,805) &
+if (iterr(25)>0) write(BATOUT,805) &
  & 'Profiles with bad excess. proc.', iterr(25)
-if (iterr(26)>0) write(NULOUT,805) &
+if (iterr(26)>0) write(BATOUT,805) &
  & 'Profiles with bad bend ang proc', iterr(26)
-if (iterr(27)>0) write(NULOUT,805) &
+if (iterr(27)>0) write(BATOUT,805) &
  & 'Profiles which are bkg product ', iterr(27)
 call pbclose(nulbufr, iret)
 
@@ -2266,7 +2266,7 @@ iobs0 = kobs
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 100  continue
@@ -2275,14 +2275,14 @@ endif
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
 
   if(ksup(6) == 0) then
@@ -2422,17 +2422,17 @@ endif
 200 continue
 
 call pbclose(nulbufr, iret)
-write(NULOUT,*)
-write(NULOUT,'(a39,i8)') '*** SSMI Nb d''obs selectionnees : ',kobs-iobs0
-write(NULOUT,*)"Selection en Fov : 1/",SSMI_FOV_SAUT+1," et en Scanline : 1/",SSMI_SCL_SAUT+1
-if(iterr(2)>0) write(NULOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
-if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
-if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
-if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Satid incorrect : ',iterr(5)
-if(iterr(7)>0) write(NULOUT,'(a33,i8)') 'WARNING - type surf. <> 5 : ',iterr(7)
-if(iterr(6)>0) write(NULOUT,'(a33,i8)') 'WARNING - Nbre levels = 0 : ',iterr(6)
-if(iterr(8)>0) write(NULOUT,'(a33,i8)') 'WARNING - Fov/Scl errones : ',iterr(8)
+write(BATOUT,*)
+write(BATOUT,'(a39,i8)') '*** SSMI Nb d''obs selectionnees : ',kobs-iobs0
+write(BATOUT,*)"Selection en Fov : 1/",SSMI_FOV_SAUT+1," et en Scanline : 1/",SSMI_SCL_SAUT+1
+if(iterr(2)>0) write(BATOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
+if(iterr(1)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(BATOUT,'(a33,i8)') 'WARNING - Satid incorrect : ',iterr(5)
+if(iterr(7)>0) write(BATOUT,'(a33,i8)') 'WARNING - type surf. <> 5 : ',iterr(7)
+if(iterr(6)>0) write(BATOUT,'(a33,i8)') 'WARNING - Nbre levels = 0 : ',iterr(6)
+if(iterr(8)>0) write(BATOUT,'(a33,i8)') 'WARNING - Fov/Scl errones : ',iterr(8)
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_SSMI',1,ZHOOK_HANDLE)
 
 RETURN
@@ -2541,7 +2541,7 @@ endif
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 iret=0
@@ -2549,14 +2549,14 @@ iret=0
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
   if(ksup(6) == 0) then 
     iterr(1)=iterr(1)+1
@@ -2717,11 +2717,11 @@ iret=0
 
 200 continue
 if(kobs-iobs0 == 0) then
-  write(NULOUT,*) 'WARNING - ERSUWI format pas de donnees'
+  write(BATOUT,*) 'WARNING - ERSUWI format pas de donnees'
 else
-  write(NULOUT,*); write(NULOUT,*) '*** ERSUWI format Nb d''obs selectionnees :',kobs-iobs0
+  write(BATOUT,*); write(NULOUT,*) '*** ERSUWI format Nb d''obs selectionnees :',kobs-iobs0
 endif
-if(iterr(1)>0) write(NULOUT,'(a35,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(1)>0) write(BATOUT,'(a35,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_ERSUWI',1,ZHOOK_HANDLE)
@@ -2788,7 +2788,7 @@ llmkcmarpl=.false.
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 iret=0
@@ -2796,14 +2796,14 @@ iret=0
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if(iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
   if(ksup(6) == 0) then 
     iterr(1)=iterr(1)+1
@@ -2943,7 +2943,7 @@ iret=0
           inbidx=inbidx+1                        ! nbre de (likelihood,dd) valides
         enddo wagons_mostprob
         if (inbidx/=nbwsolbufr) then             ! incoherence nbvent/info(likelihood,dd)
-          write(NULOUT,804) ;STOP 1           
+          write(BATOUT,804) ;STOP 1           
         endif
         idxord(0)=idxprob                        ! vent le + probable
         if (jmxwind>=2) then                     ! recherche sol dd oppose
@@ -3048,15 +3048,15 @@ iret=0
 
 200 continue
 if(kobs-iobs0 == 0) then
-  write(NULOUT,*) 'WARNING - ASCAT format pas de donnees'
+  write(BATOUT,*) 'WARNING - ASCAT format pas de donnees'
 else
-  write(NULOUT,*); write(NULOUT,*) '*** ASCAT format Nb d''obs selectionnees :',kobs-iobs0
+  write(BATOUT,*); write(NULOUT,*) '*** ASCAT format Nb d''obs selectionnees :',kobs-iobs0
 endif
-if(iterr(1)>0) write(NULOUT,'(a35,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(2)>0) write(NULOUT,'(a26,f6.0,a3,i8)') &
+if(iterr(1)>0) write(BATOUT,'(a35,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(2)>0) write(BATOUT,'(a26,f6.0,a3,i8)') &
                               &'*** ASCAT cells resol /= ',ASCAT_RESOL,' : ',iterr(2)
-if(iterr(3)>0) write(NULOUT,'(a35,i8)') 'WARNING - Cell index out range : ',iterr(3)
-if(iterr(4)>0) write(NULOUT,'(a43,i8)') 'WARNING - Locos sans Wagons (rejetees) : ',iterr(4)
+if(iterr(3)>0) write(BATOUT,'(a35,i8)') 'WARNING - Cell index out range : ',iterr(3)
+if(iterr(4)>0) write(BATOUT,'(a43,i8)') 'WARNING - Locos sans Wagons (rejetees) : ',iterr(4)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_ASCAT',1,ZHOOK_HANDLE)
@@ -3105,7 +3105,7 @@ REAL(KIND=JPRB), allocatable :: ztent(:,:),ztwag(:,:),xelev(:),zdist(:)
 REAL(KIND=JPRB), allocatable :: zazim(:)    ! claudia 20/11/07
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_RADAR',0,ZHOOK_HANDLE)
-write(NULOUT,*) "====>> BATOR_LBUFR_RADAR"
+write(BATOUT,*) "====>> BATOR_LBUFR_RADAR"
 
 ifreq = 5                                      ! 1 profil/ifreq copie dans les bases
 iterr(:) = 0
@@ -3118,7 +3118,7 @@ iret=0
 
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 nb_obs=TREF_FICOBS(kfic)%coobs
@@ -3139,13 +3139,13 @@ zazim(:)=RABSO
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   if (iret == -1) go to 200
   if(iret < -1) then
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if (iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
   if (ksup(6) /= 1) then  ! test == 0 
     iterr(1)=iterr(1)+1
@@ -3180,17 +3180,17 @@ zazim(:)=RABSO
     i_indic=floor(values(10))*1000+floor(values(11))! recomposition de l'indicatif
     select case (nint(zdoppler))
     case(1)
-      write(NULOUT,*) '++++++++++++++++++++++++++++++++++++++++'
-      write(NULOUT,*) '====>>   ',i_indic,' :     DOPPLER RADAR'
-      write(NULOUT,*) ' '
+      write(BATOUT,*) '++++++++++++++++++++++++++++++++++++++++'
+      write(BATOUT,*) '====>>   ',i_indic,' :     DOPPLER RADAR'
+      write(BATOUT,*) ' '
     case(0)
-      write(NULOUT,*) '++++++++++++++++++++++++++++++++++++++++'
-      write(NULOUT,*) '====>>   ',i_indic,' :     NOT A DOPPLER RADAR !!!'
-      write(NULOUT,*) ' '
+      write(BATOUT,*) '++++++++++++++++++++++++++++++++++++++++'
+      write(BATOUT,*) '====>>   ',i_indic,' :     NOT A DOPPLER RADAR !!!'
+      write(BATOUT,*) ' '
     case default
-      write(NULOUT,*) '++++++++++++++++++++++++++++++++++++++++'
-      write(NULOUT,*) ' RADAR TYPE ', nint(zdoppler), ' UNKNOWN. SKIPPING ELEV.'
-      write(NULOUT,*) ' '
+      write(BATOUT,*) '++++++++++++++++++++++++++++++++++++++++'
+      write(BATOUT,*) ' RADAR TYPE ', nint(zdoppler), ' UNKNOWN. SKIPPING ELEV.'
+      write(BATOUT,*) ' '
       goto 100
     end select
   endif
@@ -3205,7 +3205,7 @@ zazim(:)=RABSO
   do i = 1, i_elev - 1
      if ( values(ioffset2+11) == xelev(i) ) then
        i_elev = i_elev - 1
-       write(NULOUT,*) '*** ELEVATION ',xelev(i),' already processed. Go to the next one'
+       write(BATOUT,*) '*** ELEVATION ',xelev(i),' already processed. Go to the next one'
        goto 100
      endif
   enddo
@@ -3263,8 +3263,8 @@ zazim(:)=RABSO
 
   il_heure_elev = int(values(7))*10000+int(values(ioffset2+12))*100+int(values(ioffset2+13))
 
-  write(NULOUT,*) '  '
-  write(NULOUT,*) '**** ELEVATION :  ', values(ioffset2+11)
+  write(BATOUT,*) '  '
+  write(BATOUT,*) '**** ELEVATION :  ', values(ioffset2+11)
 
   iobs=0 ; iw=0
   ioff=ioffset3+2 
@@ -3365,7 +3365,7 @@ zazim(:)=RABSO
       call bator_filter_radar('DOPW',ztent,ztwag,nbw,ilw,i_elev,nb_elev,nx,ny)
       call bator_radar_wind_cleaner('DOPW',ztent,ztwag,nbw,ilw,i_elev,nb_elev,nx,ny,.FALSE.,empty)
     else
-      write(NULOUT,*) 'Wind data not avalaible. ELEVATION REJECTED'
+      write(BATOUT,*) 'Wind data not avalaible. ELEVATION REJECTED'
     endif
   endif
 
@@ -3400,29 +3400,29 @@ do i= 1, nb_obs
        endif
      enddo
      if (ztent(i,NCINLV) /= inlv) &
-     &  WRITE(NULOUT,*) "!!!!!! iobs:",i," NCINLV:",ztent(i,NCINLV)," inb:",inlv
+     &  WRITE(BATOUT,*) "!!!!!! iobs:",i," NCINLV:",ztent(i,NCINLV)," inb:",inlv
   endif
 enddo
 ! decompte final des obs et des wagons
 
-write(NULOUT,*) " "
-write(NULOUT,*) "-  DECOMPTE FINAL:"
-write(NULOUT,*) "nb_obs/elevation       = ",nb_obs
-write(NULOUT,*) "nombre de wagons       = ",kw - kw0
-write(NULOUT,*) "nombre de wagons total = ",kw
-write(NULOUT,*) "nbre d'obs             = ",kobs-kobs0
-write(NULOUT,*) "nbre d'obs total       = ",kobs
-write(NULOUT,*) "nbre de radars total   = ",JPXRADS
+write(BATOUT,*) " "
+write(BATOUT,*) "-  DECOMPTE FINAL:"
+write(BATOUT,*) "nb_obs/elevation       = ",nb_obs
+write(BATOUT,*) "nombre de wagons       = ",kw - kw0
+write(BATOUT,*) "nombre de wagons total = ",kw
+write(BATOUT,*) "nbre d'obs             = ",kobs-kobs0
+write(BATOUT,*) "nbre d'obs total       = ",kobs
+write(BATOUT,*) "nbre de radars total   = ",JPXRADS
 
 call pbclose(nulbufr, iret)
 if (allocated(ztent)) deallocate (ztent)
 if (allocated(ztwag)) deallocate (ztwag)
 
-write(NULOUT,*)
-if(iterr(2)>0) write(NULOUT,'(a34,i8,"\n")') 'nombre pixels non conforme : ',iterr(2)
-if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
-if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+write(BATOUT,*)
+if(iterr(2)>0) write(BATOUT,'(a34,i8,"\n")') 'nombre pixels non conforme : ',iterr(2)
+if(iterr(1)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_RADAR',1,ZHOOK_HANDLE)
 
@@ -3490,7 +3490,7 @@ iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
 if (iret /= 0) then
   print*,iret
-  write(NULOUT,801); STOP 1
+  write(BATOUT,801); STOP 1
 endif
 
 iret=0
@@ -3499,14 +3499,14 @@ iret=0
   if(iret == -1) go to 200
   if(iret < -1) then
     print*,iret
-    write(NULOUT,802); STOP 1
+    write(BATOUT,802); STOP 1
   endif
 
   iret=0
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if(iret /= 0) then
-    write(NULOUT,803); STOP 1
+    write(BATOUT,803); STOP 1
   endif
   if(ksup(6) == 0) then
     iterr(1)=iterr(1)+1
@@ -3644,16 +3644,16 @@ iret=0
 
 200 continue
 
-write(NULOUT,*); write(NULOUT,*) '*** IASI Nb d''obs selectionnees :',kobs-iobs0,'  Saut = ',isaut
-write(NULOUT,*) '*** kobs,iobs0=',kobs,iobs0
-if(iterr(1)>0) write(NULOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-if(iterr(2)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb nb-canal /= 314 : ',iterr(2)
-if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
-if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
-if(iterr(5)>0) write(NULOUT,'(a29,i8)') 'Rejets valeurs <150 ou >350 : ',iterr(5)
-if(iterr(6)>0) write(NULOUT,'(a29,i8)') 'INFO - Pre Thinning : ',iterr(6)
-if(iterr(7)>0) write(NULOUT,'(a29,i8)') 'err7 : ',iterr(7)
-if(iterr(8)>0) write(NULOUT,'(a29,i8)') 'WARNING - Pb mesure aberrante : ',iterr(8)
+write(BATOUT,*); write(NULOUT,*) '*** IASI Nb d''obs selectionnees :',kobs-iobs0,'  Saut = ',isaut
+write(BATOUT,*) '*** kobs,iobs0=',kobs,iobs0
+if(iterr(1)>0) write(BATOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(2)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb nb-canal /= 314 : ',iterr(2)
+if(iterr(3)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(BATOUT,'(a29,i8)') 'Rejets valeurs <150 ou >350 : ',iterr(5)
+if(iterr(6)>0) write(BATOUT,'(a29,i8)') 'INFO - Pre Thinning : ',iterr(6)
+if(iterr(7)>0) write(BATOUT,'(a29,i8)') 'err7 : ',iterr(7)
+if(iterr(8)>0) write(BATOUT,'(a29,i8)') 'WARNING - Pb mesure aberrante : ',iterr(8)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_IASI',1,ZHOOK_HANDLE)

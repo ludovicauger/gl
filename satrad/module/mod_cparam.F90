@@ -15,7 +15,7 @@ MODULE MOD_CPARAM
   ! Set up parameters that define the maximum dimension of some arrays
   !  used in the RTTOV suite.
   !
-  ! Compatible with RTTOV8 library but only able to
+  ! Compatible with RTTOV9 library but only able to
   ! run with coefficients created on RTTOV7 43 pressure levels
   !
   ! Owner:
@@ -39,7 +39,9 @@ MODULE MOD_CPARAM
   !
   ! Imported Type Definitions:
   use rttov_types, only : &  ! for coefficient structure
-    rttov_coef
+    & rttov_coef,           &
+    & rttov_coef_scatt_ir,  &
+    & rttov_optpar_ir
 
   Use parkind1, Only : jpim     ,jprb
   IMPLICIT NONE
@@ -53,43 +55,17 @@ MODULE MOD_CPARAM
   !----------------------------------------------------------------------
   !Global parameters normally not changed by users
   Integer(Kind=jpim), PARAMETER :: jplev  = 43       ! No. of pressure levels
-  Integer(Kind=jpim), PARAMETER :: jpnav  =  4       ! No. of profile variables
+  Integer(Kind=jpim), PARAMETER :: jpnav  =  8       ! No. of profile variables
   Integer(Kind=jpim), PARAMETER :: jpnsav =  5       ! No. of surface air variables
   Integer(Kind=jpim), PARAMETER :: jpnssv =  6       ! No. of skin variables
   Integer(Kind=jpim), PARAMETER :: jpncv  =  2       ! No. of cloud variables
   Integer(Kind=jpim), PARAMETER :: jpchpf = jppf*jpchus ! Max no. of profs * chans used
-  Integer(Kind=jpim), PARAMETER :: jpcofm = 15       ! Mixed gas coeffs (max
-  Integer(Kind=jpim), PARAMETER :: jpcofw = 15       ! Water vapour coeffs (max
-  Integer(Kind=jpim), PARAMETER :: jpcofo = 15       ! Ozone coeffs
-  Integer(Kind=jpim), PARAMETER :: jpst   = 10       ! Max no. of surface types
   Integer(Kind=jpim), PARAMETER :: iu1    = 10       ! Default Unit for rt coeff files
   Integer(Kind=jpim), PARAMETER :: nulout = 0        ! Unit for error messages
-  Integer(Kind=jpim), PARAMETER :: jmwcldtop = 25    ! Upper level for lwp calcs
 
   Integer(Kind=jpim), parameter :: jpplat=15         ! No of platforms
   Integer(Kind=jpim), parameter :: jpinst=30         ! No of instruments (starting at 0)
-  Integer(Kind=jpim), Parameter :: jpgas=3           ! No of different gases
   !
-  !
-  ! fundamental constants
-  Real(Kind=jprb), PARAMETER :: pi   = 3.1415926535_JPRB
-  Real(Kind=jprb), PARAMETER :: deg2rad = PI/180.0_JPRB        ! Degrees to radians conversion factor
-  Real(Kind=jprb), PARAMETER :: rcnv = 6.03504E+5_JPRB          ! kg/kg--> ppmv ozone
-  Real(Kind=jprb), PARAMETER :: rcnw = 1.60771704E+6_JPRB       ! kg/kg--> ppmv water vapour
-  Real(Kind=jprb), PARAMETER :: rcnvco2 = 6.58132E+5_JPRB       ! kg/kg--> ppmv co2
-  Real(Kind=jprb), PARAMETER :: gravity = 9.81_JPRB            ! m/s^2
-  Real(Kind=jprb), PARAMETER :: speedl = 29979245800.0_JPRB    ! speed of light cm/sec
-  Real(Kind=jprb), PARAMETER :: plcon1 = 1.1910659E-05_JPRB    ! first plank constant mW/(m^2._JPRBster.cm^-4)
-  Real(Kind=jprb), PARAMETER :: plcon2 = 1.438833_JPRB         ! second plank constant K/cm^-1
-  !
-  Real(Kind=jprb), Parameter :: q_mixratio_to_ppmv  = 1.60771704e+6_JPRB
-  Real(Kind=jprb), Parameter :: q_ppmv_to_mixratio  = 1.0_JPRB/1.60771704e+6_JPRB
-  Real(Kind=jprb), Parameter :: o3_mixratio_to_ppmv = 6.03504e+5_JPRB
-  Real(Kind=jprb), Parameter :: o3_ppmv_to_mixratio = 1.0_JPRB/6.03504e+5_JPRB
-  Real(Kind=jprb), Parameter :: co2_mixratio_to_ppmv = 6.58132e+5_JPRB
-  Real(Kind=jprb), Parameter :: co2_ppmv_to_mixratio = 1.0_JPRB/6.58132e+5_JPRB
-  !
-  ! Module arguments:
 
   ! Global scalars:F
   Integer(Kind=jpim) :: njpnsat     ! Total max sats to be used
@@ -105,32 +81,12 @@ MODULE MOD_CPARAM
   Integer(Kind=jpim) :: njpcofm     ! Mixed gas coeffs (max)
   Integer(Kind=jpim) :: njpcofw     ! Water vapour coeffs (max)
   Integer(Kind=jpim) :: njpcofo     ! Ozone coeffs (max)
-  Integer(Kind=jpim) :: njpst       ! Max no. of surface types
   Integer(Kind=jpim) :: nmwcldtop   ! Upper level for lwp calcs
 
-  ! list of allowed platforms
-  Character (len=8), Dimension(jpplat) :: platform_name =                &
-       & (/ 'noaa    ', 'dmsp    ', 'meteosat', 'goes    ', 'gms     ',  &
-       &    'fy2     ', 'trmm    ', 'ers     ', 'eos     ', 'metop   ',  &
-       &    'envisat ', 'msg     ', 'fy1     ', 'xxxxxxxx', 'xxxxxxxx'   /)
+  type( rttov_coef ), target :: coef(jpnsat)         ! coefficients 
+  type( rttov_coef_scatt_ir ), target :: coef_scatt_ir(jpnsat)
+  type( rttov_optpar_ir)    , target :: optp(jpnsat)
 
-  ! List of instruments  !!!! HIRS is number 0
-  Character (len=8), Dimension(0:jpinst-1) :: inst_name  =                &
-       & (/ 'hirs    ', 'msu     ', 'ssu     ', 'amsua   ', 'amsub   ',  &
-       &    'avhrr   ', 'ssmi    ', 'vtpr1   ', 'vtpr2   ', 'tmi     ',  &
-       &    'ssmis   ', 'airs    ', 'hsb     ', 'modis   ', 'atsr    ',  &
-       &    'mhs     ', 'iasi    ', 'xxxxxxxx', 'xxxxxxxx', 'xxxxxxxx',  &
-       &    'mviri   ', 'seviri  ', 'imager  ', 'sounder ', 'imager  ',  &
-       &    'vissr   ', 'mvisr   ', 'xxxxxxxx', 'xxxxxxxx', 'xxxxxxxx'   /)
-
-  ! List of gases
-  Character (len=16), Dimension(jpgas) :: gas_name =    &
-       & (/ 'mixed_gases     ',&
-       &    'water_vapour    ',&
-       &    'ozone           ' /)
-  ! End of module arguments:
-
-  type( rttov_coef ), target :: coef (jpnsat)         ! coefficients 
   !-----End of header----------------------------------------------------
 
 

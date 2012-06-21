@@ -1,6 +1,7 @@
       SUBROUTINE PURGE(N,LL,J,R,Q,RA,QA,WRK,ETA,OLDETA,MSGLVL)
 
       USE control_vectors
+      USE YOMLCZ, ONLY : NLANTYPE
 C
 C     .... This routine examines ETA to decide whether
 C     .... re-orthogonalization should be performed.
@@ -46,7 +47,8 @@ C     .. External Functions ..
       INTEGER          IDAMAX
       EXTERNAL         DDOT, IDAMAX
 C     .. External Subroutines ..
-      EXTERNAL         ANGLES, DAXPY, OPM, PRANGL, PRRULE, STORE
+      EXTERNAL         ANGLES, DAXPY, OPM, PRANGL, PRRULE, STORE,
+     $  OPM_OBSCOR
 C     .. Intrinsic Functions ..
       INTRINSIC        ABS, SQRT
 C     .. Common blocks ..
@@ -93,13 +95,16 @@ C
                   TR = TR + ABS(T)
                   CALL DAXPY(N,T,WRK,1,R,1)
    20          CONTINUE
-
-               CALL ALLOCATE_CTLVEC(ZVAZY)
-               CALL ALLOCATE_CTLVEC(ZVAZH)
-
-               ZVAZY = Q(:)
-               CALL OPM(ZVAZY,ZVAZH)
-               CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, QA(:))
+               IF (NLANTYPE < 99) THEN
+                 CALL ALLOCATE_CTLVEC(ZVAZY)
+                 CALL ALLOCATE_CTLVEC(ZVAZH)
+ 
+                 ZVAZY = Q(:)
+                 CALL OPM(ZVAZY,ZVAZH)
+                 CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, QA(:))
+               ELSE
+                 CALL OPM_OBSCOR(N,Q,QA)
+               ENDIF
 C
 C              ....          restore local orthogonality
 C
@@ -107,13 +112,16 @@ C
                TR = TR + ABS(T)
                CALL DAXPY(N,T,Q,1,R,1)
 C
-               ZVAZY = R(:)
-               CALL OPM(ZVAZY,ZVAZH)
-               CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, RA(:))
+               IF (NLANTYPE < 99) THEN
+                 ZVAZY = R(:)
+                 CALL OPM(ZVAZY,ZVAZH)
+                 CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, RA(:))
 
-               CALL DEALLOCATE_CTLVEC(ZVAZY)
-               CALL DEALLOCATE_CTLVEC(ZVAZH)
-
+                 CALL DEALLOCATE_CTLVEC(ZVAZY)
+                 CALL DEALLOCATE_CTLVEC(ZVAZH)
+               ELSE
+                 CALL OPM_OBSCOR(N,R,RA)
+               ENDIF
                RNM = SQRT(DDOT(N,RA,1,R,1))
 C              %bgn%
                IF (MSGLVL.GE.1) THEN

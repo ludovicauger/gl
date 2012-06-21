@@ -27,7 +27,9 @@ PROGRAM sat_geo_plot
 !            200504     Gerald van der Grijn: added mode DMSPRAINY and TCWV
 !            200511     Gerald van der Grijn: MTSAT added
 !            20060926   Rossana Dragani: add o3msg mode
-! 
+!            20060124   Mohamed DAHOUI : add DBAMV mode
+!            20080429   Mohamed DAHOUI : add TCWV and RAINY from AMSRE, TMI and SSMIS
+!
 !===============================================================================
 !
 ! Declarations:
@@ -410,7 +412,7 @@ USE  mod_sat_plot                           ! for autoranging plots
   
      ichan=isel_chan(i)
      
-     if (TRIM(mode) == 'airs') then  !for AIRS use array index to get scaling (set out of 324, not 2377)
+     if (TRIM(mode) == 'airs' .OR. TRIM(mode) == 'iasi') then  !for AIRS/IASI use array index to get scaling (set out of 324, not 2377)
        chan_index = ind_chan(i) 
      else 
        chan_index = ichan 
@@ -519,22 +521,23 @@ USE  mod_sat_plot                           ! for autoranging plots
            ctitle1=TRIM(ctitle1)//TRIM(cdummy)
            IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
            ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-         CASE('noaa','ears','dmsp','dmsprainy','tcwv',&
-          &   'amsre','tmi','ssmis')
+         CASE('noaa','ears','pacrars','dmsp','dmsprainy','tcwv',&
+         &    'rainyamsre','tcwvamsre','rainytmi', 'tcwvtmi',&
+         &    'rainyssmis','tcwvssmis','amsre','tmi','ssmis')
            write(cdummy,'(a3,I2.2)')' - ',ichan
 	   ctitle1=TRIM(ctitle1)//TRIM(cdummy)
            cdummy2=""
            IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
            IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
            ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-         CASE('airs')
+         CASE('airs','iasi')
            write(cdummy,'(I6)') ichan
            ctitle1 = TRIM(ctitle1)//' - '//TRIM(ADJUSTL(cdummy))
            cdummy2 = ""
            IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
            IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
            ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-         CASE('o3','o3msg','o3knmi','pwc','temp')
+         CASE('o3','o3knmi','o3msg','pwc','temp','no2','co2','so2','co','ch2o','go3','aerosol')
            cdummy2=""
            IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
            IF (cfieldname_in(jf) == 'number') THEN
@@ -556,7 +559,7 @@ USE  mod_sat_plot                           ! for autoranging plots
            ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
            cdummy2=""
            IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
-         CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
+         CASE('amv_speed','dbamv_speed','amv_vd','dbamv_vd','amv_u','amv_v','amv_dir')
 	   pres_tt=pres_t(chan_index)/100.
            pres_bb=pres_b(chan_index)/100.
            WRITE(ctop,'(F7.2)') pres_tt
@@ -925,7 +928,9 @@ SUBROUTINE in_geo_nc(file_nc                                                    
           ierr=0
           DO ii=1,nselect
             DO k=1,attlen
-               IF (isel_chan(ii) == k) pres_b(ii) = rval2(k)
+               IF (isel_chan(ii) == k) THEN 
+                   pres_b(ii) = rval2(k)
+               ENDIF
             ENDDO
           ENDDO
         ENDIF

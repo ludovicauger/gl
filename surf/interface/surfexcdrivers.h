@@ -2,7 +2,7 @@ SUBROUTINE SURFEXCDRIVERS    ( &
  &   KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , PTSTEP, PRVDIFTS &
 ! input data, non-tiled
- & , KTVL, KTVH, PCVL, PCVH&
+ & , KTVL, KTVH, PCVL, PCVH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PTICE, PTSNOW &
  & , PWLMX &
@@ -17,7 +17,7 @@ SUBROUTINE SURFEXCDRIVERS    ( &
 ! output data, tiled
  & , PSSRFLTI, PQSTI, PDQSTI, PCPTSTI, PCFHTI, PCFQTI, PCSATTI, PCAIRTI &
 ! output data, non-tiled
- & , PCFMLEV, PEVAPSNW &
+ & , PCFMLEV, PKMFL, PKHFL, PKQFL, PEVAPSNW &
  & , PZ0MW, PZ0HW, PZ0QW, PCPTSPP, PQSAPP, PBUOMPP &
  & )
 
@@ -116,6 +116,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    Reals independent of tiles (Out):
 !      PCFMLEV  :    PROP. TO EXCH. COEFF. FOR MOMENTUM               ????
 !                     (C-STAR IN DOC.) (SURFACE LAYER ONLY)
+!      PKMFL    :    Kinematic momentum flux                          ????
+!      PKHFL    :    Kinematic heat flux                              ????
+!      PKQFL    :    Kinematic moisture flux                          ????
 !      PEVAPSNW :    Evaporation from snow under forest               kgm-2s-1
 !      PZ0MW    :    Roughness length for momentum, WMO station       m
 !      PZ0HW    :    Roughness length for heat, WMO station           m
@@ -192,6 +195,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFQTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHFL(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKQFL(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0MW(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0HW(:)

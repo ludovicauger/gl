@@ -11,6 +11,8 @@
 #                           the hexdump tool is not installed.       #
 #    23-Apr-2007 J. de Kloe added a check to ensure the od tool is   #
 #                           available on the current machine         #
+#    05-Nov-2007 J. de Kloe added explicit \rm for the difffile      #
+#                           added a touch for the resultfile         #
 #                                                                    #
 #--------------------------------------------------------------------#
 
@@ -37,6 +39,11 @@
 # this script is called from within the subdirectories in
 # this directory, so to get the output here, the "../" is needed
 set resultfile = ../testresults.accumulated
+
+# make sure the resultfile exists, even if this is the first test performed
+# this is needed in case the user has set the noclobber variable, 
+# which prohibits creating a new file with the >> redirect command
+touch $resultfile
 
 set difffile   = ../diffresult.txt
 
@@ -81,15 +88,19 @@ od -t x1 -A n  $1 | head -$6 > temp.hexdump
 head -$4      temp.hexdump > part1.hexdump
 tail -$npart2 temp.hexdump > part2.hexdump
 cat part1.hexdump part2.hexdump > $1.hexdump
-\rm temp.hexdump part1.hexdump part2.hexdump
+\rm -f temp.hexdump part1.hexdump part2.hexdump
 
 #hexdump -C $2 | head -$6 > temp.hexdump
 od -t x1 -A n $2 | head -$6 > temp.hexdump
 head -$4      temp.hexdump > part1.hexdump
 tail -$npart2 temp.hexdump > part2.hexdump
 cat part1.hexdump part2.hexdump > $2.hexdump
-\rm temp.hexdump part1.hexdump part2.hexdump
+\rm -f temp.hexdump part1.hexdump part2.hexdump
 
+# remark: removing it explicitely is needed in case the user has
+# set the noclobber variable, which prohibits overwriting existing
+# files by redirected output.
+\rm -f $difffile
 diff $1.hexdump $2.hexdump  > $difffile
 
 # do a character count using "wc -c", then delete all spaces from the

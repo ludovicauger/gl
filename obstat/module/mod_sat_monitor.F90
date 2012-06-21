@@ -34,8 +34,7 @@ MODULE mod_sat_monitor
 !      fbdatin_o3       : input of O3 data from fb files
 !      fbdatin_pwc      : input of Water vapour data from fb files
 !      fbdatin_temp     : input of temp data from fb files
-!      fbdatin_amv      : input of AMVs from cracked fb
-!      odb_datin_amv    : input of AMVs from ODB
+!      odb_datin_amv    : input of AMVs from cracked ODB
 !      odb_datin_hsris  : input of AIRS/IASI radiances from ODB 
 !      odb_datin_tcwv   : input of Total Column Water Vapour from ODB
 !      odb_datin_dmsprainy: input of rain affected radiances
@@ -136,6 +135,10 @@ MODULE mod_sat_monitor
 !            20060605   Claire Delsol: add FY-2C, Met-9, GOES-11 AMVs
 !            200702     Gerald van der Grijn: added mode 'iasi'
 !            20070107   Rossana Dragani: add OMI on AURA
+!            20080327   Rossana Dragani: update AURA MLS implementation to comply with WMO definition
+!            20070107   Rossana Dragani: add GOME2 on METOPA
+!            20080225   Mohamed DAHOUI: add GRAS on METOP
+!            20080424   Mohamed DAHOUI: add AMSRE, TMI and SSMIS rain affected data
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -754,6 +757,7 @@ SUBROUTINE  init_sat_info_files(mode,satellite,sensor,codetype,class_sat,l_inter
 !              20050210  Elias Holm        Add MLS on AURA
 !              200503    Gerald v/d Grijn  Add in TCWV
 !              200701    Rossana Dragani   Add OMI on AURA
+!              200712    Rossana Dragani   Add GOME2 on METOPA
 !
 !===============================================================================
 
@@ -942,7 +946,10 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
   IF(      TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'    &
-      .OR. TRIM(mode) == 'amv_vd' ) THEN
+      .OR. TRIM(mode) == 'amv_vd'                                  &
+      .OR. TRIM(mode) == 'dbamv_speed' .OR. TRIM(mode) == 'dbamv_dir'  &
+      .OR. TRIM(mode) == 'dbamv_u'     .OR. TRIM(mode) == 'dbamv_v'    &
+      .OR. TRIM(mode) == 'dbamv_vd' ) THEN
       nobs=1
       n_sat_qc=5
       c_sat_qc(1) = 'All non QI'    ! Currently defined sat_qcs (see satqc_amv)
@@ -1064,7 +1071,8 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 1.1.3: NOAA data
 !-------------------------------------------------------------------------------
-  ELSEIF (TRIM(mode) == 'noaa' .OR. TRIM(mode) == 'ears') THEN
+  ELSEIF (TRIM(mode) == 'noaa' .OR. TRIM(mode) == 'ears' &
+   & .OR. TRIM(mode) == 'pacrars' ) THEN
     cname_sat = TRIM(csat_num(index,satellite))
     SELECT CASE (sensor)
     CASE(0)
@@ -1187,7 +1195,8 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 1.1.5: dmsprainy data
 !-------------------------------------------------------------------------------
-  ELSEIF (TRIM(mode) == 'dmsprainy') THEN
+  ELSEIF (TRIM(mode) == 'dmsprainy' .OR. TRIM(mode) == 'rainyamsre' &
+            .OR. TRIM(mode) == 'rainytmi' .OR. TRIM(mode) == 'rainyssmis') THEN
     cname_sat = TRIM(csat_num(index,satellite))
     SELECT CASE (sensor)
     CASE(6)
@@ -1200,6 +1209,36 @@ IMPLICIT NONE
       c_sat_qc(3) = 'iter <= 15'
       c_sat_qc(4) = ' iter > 15'
       c_sat_qc(5) = 'good 1dvar' 
+    CASE(17)
+      cname_instr='AMSRE'
+      nchan=12
+      nobs=12
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_dmsprainy
+      c_sat_qc(1) = ' iter <= 5'
+      c_sat_qc(2) = 'iter <= 10'
+      c_sat_qc(3) = 'iter <= 15'
+      c_sat_qc(4) = ' iter > 15'
+      c_sat_qc(5) = 'good 1dvar'
+    CASE(9)
+      cname_instr='TMI'
+      nchan=9
+      nobs=9
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_dmsprainy
+      c_sat_qc(1) = ' iter <= 5'
+      c_sat_qc(2) = 'iter <= 10'
+      c_sat_qc(3) = 'iter <= 15'
+      c_sat_qc(4) = ' iter > 15'
+      c_sat_qc(5) = 'good 1dvar'
+   CASE(10)
+      cname_instr='SSMIS'
+      nchan=24
+      nobs=24
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_dmsprainy
+      c_sat_qc(1) = ' iter <= 5'
+      c_sat_qc(2) = 'iter <= 10'
+      c_sat_qc(3) = 'iter <= 15'
+      c_sat_qc(4) = ' iter > 15'
+      c_sat_qc(5) = 'good 1dvar'
     CASE DEFAULT
       PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
       CALL EXIT(1)
@@ -1207,7 +1246,8 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 1.1.6: TCWV data
 !-------------------------------------------------------------------------------
-  ELSEIF (TRIM(mode) == 'tcwv') THEN
+  ELSEIF (TRIM(mode) == 'tcwv' .OR. TRIM(mode) == 'tcwvamsre' &
+           .OR. TRIM(mode) == 'tcwvtmi' .OR. TRIM(mode) == 'tcwvssmis') THEN
     cname_sat = TRIM(csat_num(index,satellite))
     SELECT CASE (sensor)
     CASE(6)
@@ -1220,6 +1260,36 @@ IMPLICIT NONE
       c_sat_qc(3) = 'iter <= 15'
       c_sat_qc(4) = ' iter > 15'
       c_sat_qc(5) = 'good 1dvar' 
+    CASE(17)
+      cname_instr='AMSRE'
+      nchan=1
+      nobs=1
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_tcwv
+      c_sat_qc(1) = ' iter <= 5'
+      c_sat_qc(2) = 'iter <= 10'
+      c_sat_qc(3) = 'iter <= 15'
+      c_sat_qc(4) = ' iter > 15'
+      c_sat_qc(5) = 'good 1dvar'
+    CASE(10)
+      cname_instr='SSMIS'
+      nchan=1
+      nobs=1
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_tcwv
+      c_sat_qc(1) = ' iter <= 5'
+      c_sat_qc(2) = 'iter <= 10'
+      c_sat_qc(3) = 'iter <= 15'
+      c_sat_qc(4) = ' iter > 15'
+      c_sat_qc(5) = 'good 1dvar'
+    CASE(9)
+      cname_instr='TMI'
+      nchan=1
+      nobs=1
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_tcwv
+      c_sat_qc(1) = ' iter <= 5'
+      c_sat_qc(2) = 'iter <= 10'
+      c_sat_qc(3) = 'iter <= 15'
+      c_sat_qc(4) = ' iter > 15'
+      c_sat_qc(5) = 'good 1dvar'
     CASE DEFAULT
       PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
       CALL EXIT(1)
@@ -1259,20 +1329,22 @@ IMPLICIT NONE
       cname_instr='OMI'
       nchan=1
       nobs=1
+    CASE(220)
+      cname_instr='GOME2'
+      nchan=1
+      nobs=1
     CASE(207)
       cname_instr='SEVIRI'
       nchan=1
       nobs=1
     CASE(386)
       cname_instr='MLS'
-      SELECT CASE (satellite)
-      CASE(781) !UARS
-        nchan=13
-        nobs=13
-      CASE(785) !AURA
-        nchan=21
-        nobs=21
-      END SELECT
+      nchan=13
+      nobs=13
+    CASE(387) !AURA-MLS
+      cname_instr='MLS'
+      nchan=17
+      nobs=17
     CASE(431)
       cname_instr='TOMS'
       nchan=1
@@ -1308,20 +1380,22 @@ IMPLICIT NONE
       cname_instr='OMI'
       nchan=1
       nobs=1
+    CASE(220)
+      cname_instr='GOME2'
+      nchan=1
+      nobs=1
     CASE(175)
       cname_instr='SCIAMACHY'
       nchan=1
       nobs=1
     CASE(386)
       cname_instr='MLS'
-      SELECT CASE (satellite)
-      CASE(781) !UARS
-        nchan=13
-        nobs=13
-      CASE(785) !AURA
-        nchan=21
-        nobs=21
-      END SELECT
+      nchan=13
+      nobs=13
+    CASE(387) !AURA - MLS
+      nchan=17
+      nobs=17
+      cname_instr='MLS'
     CASE DEFAULT
       PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
       CALL EXIT(1)
@@ -1353,16 +1427,18 @@ IMPLICIT NONE
       cname_instr='OMI'
       nchan=1
       nobs=1
+    CASE(220)
+      cname_instr='GOME2'
+      nchan=1
+      nobs=1
     CASE(386)
-      cname_instr='MLS'
-      SELECT CASE (satellite)
-      CASE(781) !UARS
-        nchan=13
-        nobs=13
-      CASE(785) !AURA
-        nchan=21
-        nobs=21
-      END SELECT
+      cname_instr='MLS'    ! UARS
+      nchan=13
+      nobs=13
+    CASE(387)
+      cname_instr='MLS'    ! AURA
+      nchan=17
+      nobs=17
     CASE DEFAULT
       PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
       CALL EXIT(1)
@@ -1417,7 +1493,7 @@ IMPLICIT NONE
     cname_sat=csat_num(index,satellite)
     
     SELECT CASE (sensor)
-    CASE(102)
+    CASE(102,202)
       cname_instr='GPS Radio Occultation'
 
       n_sat_qc=5                    ! Currently defined QCs in subroutine satqc_gpsro
@@ -1465,9 +1541,10 @@ IMPLICIT NONE
      nchan=nchan_in
      IF ( sensor == 624)                       nchan=7           !SBUV
      IF ( satellite == 60 .and. sensor == 161) nchan=16          !MIPAS on ENVISAT
-     IF ( satellite == 60 .and. sensor == 172) nchan=16          !GOMOS on ENVISAT
-     IF ( satellite ==785 .and. sensor == 386) nchan=21          !MLS on AURA
-     nobs=nchan
+     IF ( satellite == 60 .and. sensor == 172) nchan=16          !GOMOS on ENVISAT 
+!     IF ( satellite ==785 .and. sensor == 386) nchan=21          !MLS on AURA
+     IF ( satellite ==785 .and. sensor == 387) nchan=17          !MLS on AURA
+    nobs=nchan
   ENDIF
 
   IF(TRIM(mode)=='o3knmi'.and.l_inter) THEN
@@ -1487,7 +1564,6 @@ IMPLICIT NONE
      nchan=nchan_in
      IF ( satellite == 60 .and. sensor == 161) nchan=16          !MIPAS on ENVISAT
      IF ( satellite == 60 .and. sensor == 172) nchan=16          !GOMOS on ENVISAT
-     IF ( satellite ==785 .and. sensor == 386) nchan=21          !MLS on AURA
      nobs=nchan
   ENDIF
 
@@ -1495,7 +1571,7 @@ IMPLICIT NONE
      nchan=nchan_in
      IF ( satellite == 60 .and. sensor == 161) nchan=16          !MIPAS on ENVISAT
      IF ( satellite == 60 .and. sensor == 172) nchan=16          !GOMOS on ENVISAT
-     IF ( satellite ==785 .and. sensor == 386) nchan=21          !MLS on AURA
+     IF ( satellite ==785 .and. sensor == 387) nchan=17          !MLS on AURA
      nobs=nchan
   ENDIF
 
@@ -1663,6 +1739,7 @@ SUBROUTINE fbdatin_o3(iunit,satellite,sensor,begintime,endtime,l_inter,nchan_in 
 !            20010626   Niels Bormann: "obs_data" structure
 !            20011108   Niels Bormann: Revised selection by (begintime,endtime]
 !            20020221   Antje Dethof: Prepared for GOMOS BUFR files
+!            20080331   Mohamed DAHOUI: Redefine "used" flag to remove VarBC Passive data
 !
 !===============================================================================
 !
@@ -1729,19 +1806,19 @@ IMPLICIT NONE
     JSUP   = 9     ,&!
     JSEC0  = 3     ,&!
     JSEC1  = 40    ,&!
-    JSEC2  = 64    ,&!
+    JSEC2  = 4096    ,&!
     JSEC3  = 4     ,&!
     JSEC4  = 2     ,&!
-    JELEM  = 40000 ,&!
+    JELEM  = 160000 ,&!
     JSUBS  = 400   ,&!
     JCVAL  = 150   ,&!
     JBUFL  = 8192  ,&!
     JBPW   = 32    ,&!
-    JTAB   = 500   ,&!
+    JTAB   = 3000   ,&!
     JCTAB  = 120   ,&!
     JCTST  = 1800  ,&!
     JCTEXT = 1200  ,&!
-    JWORK  = 350000,&!
+    JWORK  = 4096000,&!
     JKEY   = 46    ,&!
     JBYTE  = 350000,&!
     JVALS  = 350000,&!
@@ -1832,6 +1909,10 @@ IMPLICIT NONE
     dp ,&
     VALUES(JVALS),&!
     VALS(JVALS)
+  
+  REAL*8 VALUES64(JVALS)
+  REAL*8 VALS64(JVALS)
+
   INTEGER :: kapp_old, klen_old , kbox_old
 
   CHARACTER (LEN=64) :: CNAMES(JELEM), CBOXN(JELEM*4)  
@@ -1892,7 +1973,7 @@ IMPLICIT NONE
   IF (isub == 0) THEN
 
       DO J=1,JVALS
-        VALS(J)=RVIND
+        VALS64(J)=RVIND
         KBOXR(J)=NVIND
       ENDDO
       KAPP_OLD=0
@@ -1901,7 +1982,7 @@ IMPLICIT NONE
       DO ja=1,KAPP_OLD
         IADD=(ja-1)*KLEN_OLD
         DO JE=KBOX_OLD,1,-1
-          VALS(JE+IADD)=RVIND
+          VALS64(JE+IADD)=RVIND
           KBOXR(JE+IADD)=NVIND
         ENDDO
       ENDDO
@@ -1935,12 +2016,12 @@ IMPLICIT NONE
       ENDIF
 !
       IF(KSUP(6).GT.1) THEN
-        KEL=MIN(JWORK/KSUP(6),JELEM)
+        KEL=MIN(JVALS/KSUP(6),JELEM)
       ELSE
         KEL=JELEM
       END IF
       CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4, &
-                  KEL,CNAMES,CUNITS,JVALS,VALUES,CVALS,IERR)
+                  KEL,CNAMES,CUNITS,JVALS,VALUES64,CVALS,IERR)
 !
 !
       IF(ierr /= 0) THEN
@@ -1969,8 +2050,8 @@ IMPLICIT NONE
 !             IF IT FAILS, USE PADDY'S FIX.
 !-------------------------------------------------------------------------------
       IERR=0
-      CALL BUBOX(isub,KSUP,KEL,KTDEXP,CNAMES,CUNITS,JVALS,VALUES, &
-                 KBOX,KAPP,KLEN,KBOXR,VALS,CBOXN,CBOXU,IERR)
+      CALL BUBOX(isub,KSUP,KEL,KTDEXP,CNAMES,CUNITS,JVALS,VALUES64, &
+                 KBOX,KAPP,KLEN,KBOXR,VALS64,CBOXN,CBOXU,IERR)
 !               *ksub*    -  subset number
 !               *KEL*   -  expected number of expanded table B elements
 !               *KTDEXP*    -  array containing Bufr table B reference numbers
@@ -1987,6 +2068,9 @@ IMPLICIT NONE
 !               *kboxr*   -  array containing Bufr table B reference numbers
 !               *vals*    -  array containing unpacked values
 !               *iERR*    -  returned errOR code
+
+      VALUES=VALUES64
+      VALS=VALS64
 
       KBOX_OLD=KBOX
       KAPP_OLD=KAPP
@@ -2280,7 +2364,7 @@ IMPLICIT NONE
 !
 ! Used?
 !---------
-              LLUSED=LLACTIVE .AND. .NOT.LLREJECTED
+              LLUSED=LLACTIVE .AND. .NOT.LLREJECTED .AND. .NOT.LLPASSIVE
 !
 ! Set missing intermediate layers  to missing values
 !----------------------------------------------------
@@ -2563,6 +2647,7 @@ SUBROUTINE fbdatin_pwc(iunit,satellite,sensor,begintime,endtime,l_inter,nchan_in
 ! Version    Date       Name
 ! ---------- ---------- ----
 ! Original   20020121   Antje Dethof
+!            20080331   Mohamed DAHOUI: Redefine "used" flag to remove VarBC Passive data
 !
 !===============================================================================
 !
@@ -2629,19 +2714,19 @@ IMPLICIT NONE
     JSUP   = 9     ,&!
     JSEC0  = 3     ,&!
     JSEC1  = 40    ,&!
-    JSEC2  = 64    ,&!
+    JSEC2  = 4096    ,&!
     JSEC3  = 4     ,&!
     JSEC4  = 2     ,&!
-    JELEM  = 40000 ,&!
+    JELEM  = 160000 ,&!
     JSUBS  = 400   ,&!
     JCVAL  = 150   ,&!
     JBUFL  = 8192  ,&!
     JBPW   = 32    ,&!
-    JTAB   = 500   ,&!
+    JTAB   = 3000   ,&!
     JCTAB  = 120   ,&!
     JCTST  = 1800  ,&!
     JCTEXT = 1200  ,&!
-    JWORK  = 350000,&!
+    JWORK  = 4096000,&!
     JKEY   = 46    ,&!
     JBYTE  = 350000,&!
     JVALS  = 350000,&!
@@ -2732,6 +2817,10 @@ IMPLICIT NONE
     dp ,&
     VALUES(JVALS),&!
     VALS(JVALS)  
+
+  REAL*8 VALUES64(JVALS)
+  REAL*8 VALS64(JVALS)
+
   INTEGER :: kapp_old, klen_old , kbox_old
 
   CHARACTER (LEN=64) :: CNAMES(JELEM), CBOXN(JELEM*4)  
@@ -2790,7 +2879,7 @@ IMPLICIT NONE
   IF (isub == 0) THEN
 
       DO J=1,JVALS
-        VALS(J)=RVIND
+        VALS64(J)=RVIND
         KBOXR(J)=NVIND
       ENDDO
       KAPP_OLD=0
@@ -2799,7 +2888,7 @@ IMPLICIT NONE
       DO ja=1,KAPP_OLD
         IADD=(ja-1)*KLEN_OLD
         DO JE=KBOX_OLD,1,-1
-          VALS(JE+IADD)=RVIND
+          VALS64(JE+IADD)=RVIND
           KBOXR(JE+IADD)=NVIND
         ENDDO
       ENDDO
@@ -2835,12 +2924,12 @@ IMPLICIT NONE
       ENDIF
 !
       IF(KSUP(6).GT.1) THEN
-        KEL=MIN(JWORK/KSUP(6),JELEM)
+        KEL=MIN(JVALS/KSUP(6),JELEM)
       ELSE
         KEL=JELEM
       END IF
       CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4, &
-                  KEL,CNAMES,CUNITS,JVALS,VALUES,CVALS,IERR)
+                  KEL,CNAMES,CUNITS,JVALS,VALUES64,CVALS,IERR)
 !
 !
       IF(ierr /= 0) THEN
@@ -2869,8 +2958,8 @@ IMPLICIT NONE
 !             IF IT FAILS, USE PADDY'S FIX.
 !-------------------------------------------------------------------------------
       IERR=0
-      CALL BUBOX(isub,KSUP,KEL,KTDEXP,CNAMES,CUNITS,JVALS,VALUES, &
-                 KBOX,KAPP,KLEN,KBOXR,VALS,CBOXN,CBOXU,IERR)
+      CALL BUBOX(isub,KSUP,KEL,KTDEXP,CNAMES,CUNITS,JVALS,VALUES64, &
+                 KBOX,KAPP,KLEN,KBOXR,VALS64,CBOXN,CBOXU,IERR)
 !               *ksub*    -  subset number
 !               *KEL*   -  expected number of expanded table B elements
 !               *KTDEXP*    -  array containing Bufr table B reference numbers
@@ -2887,6 +2976,9 @@ IMPLICIT NONE
 !               *kboxr*   -  array containing Bufr table B reference numbers
 !               *vals*    -  array containing unpacked values
 !               *iERR*    -  returned errOR code
+
+      VALS=VALS64
+      VALUES=VALUES64
 
       KBOX_OLD=KBOX
       KAPP_OLD=KAPP
@@ -3180,7 +3272,7 @@ IMPLICIT NONE
 !
 ! Used?
 !---------
-              LLUSED=LLACTIVE .AND. .NOT.LLREJECTED
+              LLUSED=LLACTIVE .AND. .NOT.LLREJECTED .AND. .NOT.LLPASSIVE
 !
 ! Set missing intermediate layers  to missing values
 !----------------------------------------------------
@@ -3465,6 +3557,7 @@ SUBROUTINE fbdatin_temp(iunit,satellite,sensor,begintime,endtime,l_inter,nchan_i
 ! Version    Date       Name
 ! ---------- ---------- ----
 ! Original   20020221   Antje Dethof
+!            20080331   Mohamed DAHOUI: Redefine "used" flag to remove VarBC Passive data
 !
 !===============================================================================
 !
@@ -3531,19 +3624,19 @@ IMPLICIT NONE
     JSUP   = 9     ,&!
     JSEC0  = 3     ,&!
     JSEC1  = 40    ,&!
-    JSEC2  = 64    ,&!
+    JSEC2  = 4096    ,&!
     JSEC3  = 4     ,&!
     JSEC4  = 2     ,&!
-    JELEM  = 40000 ,&!
+    JELEM  = 160000 ,&!
     JSUBS  = 400   ,&!
     JCVAL  = 150   ,&!
     JBUFL  = 8192  ,&!
     JBPW   = 32    ,&!
-    JTAB   = 500   ,&!
+    JTAB   = 3000   ,&!
     JCTAB  = 120   ,&!
     JCTST  = 1800  ,&!
     JCTEXT = 1200  ,&!
-    JWORK  = 350000,&!
+    JWORK  = 4096000,&!
     JKEY   = 46    ,&!
     JBYTE  = 350000,&!
     JVALS  = 350000,&!
@@ -3637,6 +3730,9 @@ IMPLICIT NONE
     dp ,&
     VALUES(JVALS),&!
     VALS(JVALS)  
+  REAL*8 VALUES64(JVALS)
+  REAL*8 VALS64(JVALS)
+
   INTEGER :: kapp_old, klen_old , kbox_old
 
   CHARACTER (LEN=64) :: CNAMES(JELEM), CBOXN(JELEM*4)  
@@ -3745,7 +3841,7 @@ IMPLICIT NONE
         KEL=JELEM
       END IF
       CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4, &
-                  KEL,CNAMES,CUNITS,JVALS,VALUES,CVALS,IERR)
+                  KEL,CNAMES,CUNITS,JVALS,VALUES64,CVALS,IERR)
 !
 !
       IF(ierr /= 0) THEN
@@ -3775,7 +3871,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
       IERR=0
       CALL BUBOX(isub,KSUP,KEL,KTDEXP,CNAMES,CUNITS,JVALS,VALUES, &
-                 KBOX,KAPP,KLEN,KBOXR,VALS,CBOXN,CBOXU,IERR)
+                 KBOX,KAPP,KLEN,KBOXR,VALS64,CBOXN,CBOXU,IERR)
 !               *ksub*    -  subset number
 !               *KEL*   -  expected number of expanded table B elements
 !               *KTDEXP*    -  array containing Bufr table B reference numbers
@@ -3793,6 +3889,9 @@ IMPLICIT NONE
 !               *vals*    -  array containing unpacked values
 !               *iERR*    -  returned errOR code
 
+      VALS=VALS64
+      VALUES=VALUES64
+      
       KBOX_OLD=KBOX
       KAPP_OLD=KAPP
       KLEN_OLD=KLEN
@@ -4086,7 +4185,7 @@ IMPLICIT NONE
 !
 ! Used?
 !---------
-              LLUSED=LLACTIVE .AND. .NOT.LLREJECTED
+              LLUSED=LLACTIVE .AND. .NOT.LLREJECTED .AND. .NOT.LLPASSIVE
 !
 ! Set missing intermediate layers  to missing values
 !----------------------------------------------------
@@ -4343,7 +4442,7 @@ IMPLICIT NONE
 ! Local scalars:
   INTEGER   :: &
     IPGENAPP,IPSTATCD,IPUPDNO,IPSIMNO   ,&!
-    kvind,iboxr,iadd,ja,je                    ,&!
+    kvind,iboxr,iboxr1,iadd,ja,je                    ,&!
     KELEM,KVALS,KAPP,KBOX,KLEN
 
 
@@ -4370,7 +4469,7 @@ IMPLICIT NONE
       KA3VREER                     ! Representativeness error
 
   INTEGER   :: &
-    KBOXR(KELEM*4)  !
+    KBOXR(*)  !
 
   REAL      :: &
       RVIND            ,&!
@@ -4460,6 +4559,7 @@ IMPLICIT NONE
      &       KBOXR(JE+IADD).NE. 33210 .AND. &
      &       KBOXR(JE+IADD).NE. 33211      ) THEN
             iboxr=KBOXR(JE+IADD)
+            iboxr1=KBOXR(JE)
             GOTO 222
           ENDIF
         ENDDO
@@ -4479,7 +4579,7 @@ IMPLICIT NONE
      &         IBOXR.EQ.33250) THEN
           KA3VPGE=ja
         ELSEIF(VALS(IPGENAPP+IADD).EQ.R3VDEPAR .AND. &
-     &         IBOXR.EQ.224255) THEN
+               IBOXR.EQ.IBOXR1.AND.KBOXR(4+IADD).EQ.008023) THEN
           IF(VALS(IPSTATCD+IADD).EQ.RFGER) THEN
             KA3VFGER=ja
           ELSEIF(VALS(IPSTATCD+IADD).EQ.ROBER) THEN
@@ -4499,7 +4599,7 @@ IMPLICIT NONE
             KA3VFIER=ja-4
           ENDIF
         ELSEIF(VALS(IPGENAPP+IADD).EQ.R3VDEPAR .AND. &
-     &         IBOXR.EQ.225255) THEN
+               IBOXR.EQ.IBOXR1.AND.KBOXR(4+IADD).EQ.008024) THEN
           IF(VALS(IPSTATCD+IADD).EQ.ROMF) THEN
             KA3VHRFGDEP=ja
           ELSEIF(VALS(IPSTATCD+IADD).EQ.ROMA) THEN
@@ -4591,6 +4691,7 @@ SUBROUTINE fbdatin_radiance(iunit,mode,satellite,sensor,begintime,endtime,&! inp
 !            20030205   Pauline Butterworth: test for sea-ice added
 !            20040209   Matthew Szyndel : Updated for MSG radiances
 !            20040721	Gerald van der Grijn: Updated for mode EARS
+!            20080331   Mohamed DAHOUI: Redefine "used" flag to remove VarBC Passive data
 !===============================================================================
 !
 ! Declarations:
@@ -4605,7 +4706,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 
   CHARACTER (LEN=*), INTENT(IN)  :: &
-    mode         ! monitoring mode, here it can have values: geos,noaa,dmsp,ears
+    mode         ! monitoring mode, here it can have values: geos,noaa,dmsp,ears,pacrars
 
   INTEGER, INTENT(IN)  :: &
     iunit      ,&! unit number
@@ -4683,7 +4784,7 @@ IMPLICIT NONE
       ierr=1
       RETURN
     ENDIF
-  CASE('noaa','dmsp','ears')
+  CASE('noaa','dmsp','ears','pacrars')
     IF (tovs%sat_no /= satellite .or. tovs%sensor /= sensor ) THEN
       ierr=1
       RETURN
@@ -4775,7 +4876,7 @@ IMPLICIT NONE
       csr_qi(3)%stdv  =tovs%mod_hum(3)
    ENDIF
 
-  CASE('noaa','ears')
+  CASE('noaa','ears','pacrars')
     data_tovs%iscan_pos=tovs%scan_pos
 !   data_tovs%iproc_flag=tovs%proc_flag
   CASE('dmsp')
@@ -4890,6 +4991,10 @@ IMPLICIT NONE
 ! passive
      iflag=ifsflag - INT(ifsflag/10.)*10
      obs(ichan)%flag%passive=iflag
+! Redefine used
+     if (obs(ichan)%flag%used == 1 .and. obs(ichan)%flag%passive == 1) then
+        obs(ichan)%flag%used = 0
+     endif
 
 !PRINT *,obs(ichan)%obs_dat
 !PRINT *,obs(ichan)%fg_dep
@@ -4911,742 +5016,8 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 END SUBROUTINE fbdatin_radiance
 
-SUBROUTINE fbdatin_amv(iunit,mode,satellite,sensor,begintime,endtime, & !input
-                       pres_t,pres_b,                                 & ! 
-                       rlat,rlon,surf_typ,obs,obs_amv,                & !output
-                       ierr,lend)
-!-------------------------------------------------------------------------------
-!
-! Description:
-!   Reads information from binary file, generated earlier from feedback 
-!   files (see fbamv2stat). These binary files provide background departures 
-!   only. Each record of the files is made up of the following:
-!   5 integers for dummy, comp_method, usage, date, time,
-!   followed by 13 KIND=4 reals for lat, lon, p, u, v, ff, dd, qi, 
-!     mod_u, mod_v, mod_ff, mod_dd, tb
-!   This routine is to be phased out - odb_datin_amv should be used instead
-!
-! Method:
-!
-! Author : Niels Bormann
-!
-! History:
-! Version    Date       Name
-! ---------- ---------- ----
-! Original   20010625   Niels Bormann
-!            20011108   Niels Bormann: Revised selection by (begintime,endtime]
-!            20020418   Niels Bormann: Mods for pvwave-style scatter files
-!===============================================================================
-!
-! Declarations:
-!-------------------------------------------------------------------------------
-! Modules used:    None
-!===============================================================================
-
-IMPLICIT NONE
-
-!===============================================================================
-! Local parameters, scalars, arrays:
-!-------------------------------------------------------------------------------
-
-  INTEGER, INTENT(IN)  :: &
-    iunit      ,&! unit number for file to read
-    satellite  ,&! satellite ID
-    sensor     ,&! computational method
-    begintime  ,&! Begin (yyyymmddhh) of monitoring interval (exclusive)
-    endtime      ! End time (yyyymmddhh) of monitoing interval (inclusive)
-
-  CHARACTER (LEN=*), INTENT(IN)  :: &
-    mode         ! Monitoring mode
-  
-  REAL, INTENT(IN)    :: &
-    pres_b(:)     ,&! Pressure at bottom of moitoring levels
-    pres_t(:)       ! Pressure at top of monitoring levels
-
-  INTEGER, INTENT(OUT) :: &
-    surf_typ       ,&! surface type (2=land,3=sea)
-    ierr             ! error flag 0/1=ok/error
-
-  REAL, INTENT(OUT)    :: &
-    rlat,rlon         ! location of data
-
-  TYPE(obs_data), INTENT(OUT) :: obs(:)        ! Data for all levels
-  TYPE(info_amv), INTENT(OUT) :: obs_amv(:)    ! Additional AMV specific data
-
-  LOGICAL, INTENT(OUT) ::  &
-    lend         ! .false.=end of file
-
-! Local scalars:
-!---------------
-  REAL(KIND=8)   :: &
-    in_time                            ! Time of input data (yyyymmddhh.{min/60})
-
-  REAL(KIND=4), DIMENSION(13) :: dum
-
-  INTEGER, DIMENSION(5)       :: idum
-
-  INTEGER    :: &
-    ifsflag              ,&! summarized analysis flag (one channel)
-    iflag                ,&! flag for single checks/statuses
-    irerr                ,&! reading error
-    j                      ! Index loop variable
-
-!-------------------------------------------------------------------------------
-! Begin Subroutine fbdatin_amv
-!-------------------------------------------------------------------------------
-  ierr=0  ; lend=.false.
-
-!-------------------------------------------------------------------------------
-! Section 1: read a record and check satellite, sensor, hour
-!-------------------------------------------------------------------------------
-! Input record: 
-!   idum: dummy comp_method  usage  date  time  
-!   dum:  lat  lon  p   u  v  ff  dd  qi  mod_u mod_v mod_ff mod_dd tb
-  READ(UNIT=iunit, IOSTAT=irerr) idum,dum
-
-  IF (irerr /= 0) THEN
-      lend=.true.
-      ierr=1
-      RETURN
-  ENDIF
-
-! Check for sensor (ie comp_method)
-  IF ( .NOT. (      idum(2) == sensor &
-               .OR. (sensor == 1 .AND. idum(2) == 2147483647)) ) THEN
-      ierr=1
-      RETURN
-  ENDIF
-
-! Check for time
-  in_time = DBLE(idum(4))*100. + DBLE(INT(idum(5)/100)) &
-            + DBLE(MOD(idum(5),100))/60.
-  IF (begintime >= in_time .OR. endtime < in_time) THEN
-      ierr=1
-      RETURN
-  ENDIF
-
-!-------------------------------------------------------------------------------
-! Section 2: extract necessary information
-!         a) For monitoring in sat_monitor
-!-------------------------------------------------------------------------------
-
-  rlat     = REAL(dum(1),KIND=KIND(rlat))
-  rlon     = REAL(dum(2),KIND=KIND(rlon))
-  surf_typ = iundef
-  
-  SELECT CASE (TRIM(mode))
-  CASE ('amv_speed')
-    obs%obs_dat = REAL(dum(6),KIND=KIND(obs%obs_dat))
-    obs%fg_dep  = REAL(dum(6) - dum(11),KIND=KIND(obs%fg_dep))
-    obs%an_dep  = rundef
-    obs%bias_cor= 0.
-  CASE ('amv_dir')
-    obs%obs_dat = REAL(dum(7),KIND=KIND(obs%obs_dat))
-    obs%fg_dep  = REAL(MODULO(dum(7) - dum(12) + 180., 360.) - 180.,KIND=KIND(obs%fg_dep))
-    obs%an_dep  = rundef
-    obs%bias_cor= 0.
-  CASE ('amv_u')
-    obs%obs_dat = REAL(dum(4),KIND=KIND(obs%obs_dat))
-    obs%fg_dep  = REAL(dum(4) - dum(9),KIND=KIND(obs%fg_dep))
-    obs%an_dep  = rundef
-    obs%bias_cor= 0.
-  CASE ('amv_v')
-    obs%obs_dat = REAL(dum(5),KIND=KIND(obs%obs_dat))
-    obs%fg_dep  = REAL(dum(5) - dum(10),KIND=KIND(obs%fg_dep))
-    obs%an_dep  = rundef
-    obs%bias_cor= 0.
-  CASE ('amv_vd')
-    obs%obs_dat = REAL(dum(6),KIND=KIND(obs%obs_dat))
-    obs%fg_dep  = REAL(SQRT( (dum(4) - dum(9))**2   &
-                            +(dum(5) - dum(10))**2),KIND=KIND(obs%fg_dep))
-    obs%an_dep  = rundef
-    obs%bias_cor= 0.
-
-  END SELECT
-!-------------------------------------------------------------------------------
-!         2b) Store additional info for pvwave-style scatter files
-!-------------------------------------------------------------------------------
-
-! Input record: 
-!   idum: dummy comp_method  usage  date  time  
-!   dum:  lat  lon  p   u  v  ff  dd  qi  mod_u mod_v mod_ff mod_dd tb
-
-  obs_amv%p  = REAL(dum(3),KIND=KIND(obs_amv%p))
-  obs_amv%u  = REAL(dum(4),KIND=KIND(obs_amv%u))
-  obs_amv%v  = REAL(dum(5),KIND=KIND(obs_amv%v))
-  obs_amv%ff = REAL(dum(6),KIND=KIND(obs_amv%ff))
-  obs_amv%dd = REAL(dum(7),KIND=KIND(obs_amv%dd))
-  obs_amv%qi = REAL(dum(8),KIND=KIND(obs_amv%qi))
-  obs_amv%mod_u  = REAL(dum(9),KIND=KIND(obs_amv%mod_u))
-  obs_amv%mod_v  = REAL(dum(10),KIND=KIND(obs_amv%mod_v))
-  obs_amv%mod_ff = REAL(dum(11),KIND=KIND(obs_amv%mod_ff))
-  obs_amv%mod_dd = REAL(dum(12),KIND=KIND(obs_amv%mod_dd))
-  obs_amv%tb = REAL(dum(13),KIND=KIND(obs_amv%tb))
-
-!-------------------------------------------------------------------------------
-!          2c: Get analysis flags, translated from "usage" number 
-!-------------------------------------------------------------------------------
-  ifsflag = idum(3)
-
-  obs%flag%nodata=0
-  obs%flag%used=0
-  obs%flag%active=0
-  obs%flag%passive=0
-  obs%flag%blacklisted=0
-  obs%flag%rdbrej=0
-  obs%flag%redundant=0
-  obs%flag%fgrej=0
-  obs%flag%varqc=0
-  obs%flag%varqc_num=0
-
-  ifsflag = idum(3)
-
-! used/active :
-  iflag=ifsflag - INT(ifsflag/10.)*10
-  IF (iflag == 1) THEN
-    obs%flag%used=1
-    obs%flag%active=1
-  ELSEIF (iflag == 2) THEN
-    obs%flag%active=1
-  ENDIF
-  ifsflag=INT(ifsflag/10.)
-! VarQC-Flag
-  iflag=ifsflag - INT(ifsflag/10.)*10
-  IF (iflag > 0) THEN
-    obs%flag%varqc=1
-    obs%flag%varqc_num=iflag
-  ENDIF
-  ifsflag=INT(ifsflag/10.)
-! redundancy
-  iflag=ifsflag - INT(ifsflag/10.)*10
-  obs%flag%redundant=iflag
-  ifsflag=INT(ifsflag/10.)
-! FG-rejection
-  iflag=ifsflag - INT(ifsflag/10.)*10
-  obs%flag%fgrej=iflag
-  ifsflag=INT(ifsflag/10.)
-! RDB-rejection
-  iflag=ifsflag - INT(ifsflag/10.)*10
-  obs%flag%rdbrej=iflag
-  ifsflag=INT(ifsflag/10.)
-! blacklisted
-  iflag=ifsflag - INT(ifsflag/10.)*10
-  obs%flag%blacklisted=iflag
-  ifsflag=INT(ifsflag/10.)
-! blacklisted
-  iflag=ifsflag - INT(ifsflag/10.)*10
-  obs%flag%passive=iflag
-
-!-------------------------------------------------------------------------------
-! Section 3: Set level index
-!-------------------------------------------------------------------------------
-  obs%level = 0
-  
-  index_loop: DO j=1,SIZE(pres_t)                !Loop over output layers
-    IF (       dum(3) >  pres_t(j)/100          &!dum(3) is pressure [hPa]
-         .AND. dum(3) <= pres_b(j)/100 ) THEN
-      obs%level = j
-      EXIT
-    ENDIF
-  END DO index_loop
-
-  RETURN
-
-END SUBROUTINE fbdatin_amv 
 !------------------------------------------------------------------------------
-
-
-SUBROUTINE odb_datin_amv(mode,satellite,sensor,endtime,tslot_h,     & ! input
-                         pres_t,pres_b,                             & ! 
-                         rlat,rlon,surf_typ,obs,obs_amv,            & ! output
-                         ierr,lend)
-!-------------------------------------------------------------------------------
-!
-! Description:
-!   Reads AMV information from ODB. Except for surface type, all
-!   AMV info is now available from ODB. The use of this routine 
-!   is preferred compared to fbdatin_amv.
-!
-!
-! Method:
-!   The data is retrieved separately for each ODB pool (this is to
-!   avoid excessive memory usage). All data for each pool is retrieved
-!   during one call when required, and only one AMV per call is returned.
-!   The retrieved data is saved between calls.
-!
-! Author : Niels Bormann
-!
-! History:
-! Version    Date      Name
-! ---------- --------- ----
-! Original   20010625  Niels Bormann
-!            20011108  Niels Bormann: Revised selection by (begintime,endtime],
-!            20020121  Niels Bormann: Pool-wise retrieval to avoid memory problems
-!            20020418  Niels Bormann: Mods for pvwave-style scatter files
-!===============================================================================
-!
-! Declarations:
-!-------------------------------------------------------------------------------
-! Modules used:   
-!===============================================================================
-
-USE odb_module
-
-IMPLICIT NONE
-
-!===============================================================================
-! Local parameters, scalars, arrays:
-!-------------------------------------------------------------------------------
-
-  INTEGER, INTENT(IN)  :: &
-    satellite  ,&! Satellite ID
-    sensor     ,&! Computational method
-    endtime    ,&! End time (yyyymmddhh) of monitoing interval (inclusive)
-    tslot_h      ! Length [h] of monitoring interval
-
-  CHARACTER (LEN=*), INTENT(IN)  :: &
-    mode         ! Monitoring mode (amv_speed, amv_dir etc)
-  
-  REAL, INTENT(IN)    :: &
-    pres_b(:)     ,&! Pressure at bottom of moitoring levels
-    pres_t(:)       ! Pressure at top of monitoring levels
-
-  INTEGER, INTENT(OUT) :: &
-    surf_typ       ,&! surface type (2=land,3=sea); not implemented
-    ierr             ! error flag 0/1=ok/error
-
-  REAL, INTENT(OUT)    :: &
-    rlat,rlon         ! location of data
-
-  TYPE(obs_data), INTENT(OUT) :: obs(:)      ! Data for all levels
-  TYPE(info_amv), INTENT(OUT) :: obs_amv(:)  ! Additional AMV specific data
-
-  LOGICAL, INTENT(OUT) ::  &
-    lend         ! .false.=end of file
-
-  ! Local parameters:
-  !-----------------
-
-  ! select - defines FG/AN departure view; select_flag - defines view for usage flag
-  CHARACTER(LEN=1000), PARAMETER   ::             & 
-   select='date, time, lat, lon, satid, comp_method, qi_1, press, '// &
-        'obsvalue, fg_depar, an_depar, seqno'                    ,&
-   select_flag='status.active@body, status.passive@body, '// &
-        'status.rejected@body,status.blacklisted@body, '// &
-        'event1.rdb_rejected@body,event1.datum_redundant@body, '// &
-        'event1.level_redundant@body,event1.duplicate@body, '// &
-        'event1.redundant@hdr,anflag.varqc@body,anflag.fg@body, '//&
-        'event1.vertco_consistency@body,seqno'
-  CHARACTER(LEN=30), PARAMETER   ::             & 
-    view = 'amv'                      ,& ! Names of ODB views
-    view_flag = 'amv_flag'
-
-  INTEGER, PARAMETER    ::        &
-    idate          = 1                ,&  ! Self-explanatory index pointers for 
-    itime          = 2                ,&  ! various items retrieved from ODB
-    ilat           = 3                ,&
-    ilon           = 4                ,&
-    isat_id        = 5                ,&
-    icomp_method   = 6                ,&
-    iqi            = 7                ,&
-    ip             = 8                ,&
-    iu             = 9                ,&  ! u in odd rows
-    iv             = 9                ,&  ! v in even rows
-    iff            = 9                ,&  ! ff in odd rows (if required)
-    idd            = 9                ,&  ! dd in even rows (if required)
-    iobs           = 9                ,&  ! obs in data array
-    ifg_dep_u      = 10               ,&  ! u in odd rows
-    ifg_dep_v      = 10               ,&  ! v in even rows
-    ifg_dep_ff     = 10               ,&  ! ff in odd rows (if required)
-    ifg_dep_dd     = 10               ,&  ! dd in even rows (if required)
-    ifg_dep        = 10               ,&  ! fg dep in data array
-    ian_dep_u      = 11               ,&  ! u in odd rows
-    ian_dep_v      = 11               ,&  ! v in even rows
-    ian_dep_ff     = 11               ,&  ! ff in odd rows (if required)
-    ian_dep_dd     = 11               ,&  ! dd in even rows (if required)
-    ian_dep        = 11               ,&  ! an dep in data
-    ibcor          = 12               ,&  ! for bias cor in data array
-    iu_old         = 12               ,&  ! uncorrected FG u 
-    iv_old         = 13               ,&  ! uncorrected FG v
-    iff_old        = 12               ,&  ! uncorrected FG ff 
-    idd_old        = 13               ,&  ! uncorrected FG dd
-    iuu            = 14               ,&  ! AMV u in data array
-    ivv            = 15               ,&  ! AMV v in data array
-    imod_u         = 16               ,&  ! FG u in data array
-    imod_v         = 17               ,&  ! FG v in data array
-    iactive        = 1                ,&
-    ipassive       = 2                ,&
-    irejected      = 3                ,&
-    iblacklisted   = 4                ,&
-    irdb_rejected  = 5                ,&
-    idat_redundant = 6                ,&
-    ilev_redundant = 7                ,&
-    iduplicate     = 8                ,&
-    iredundant     = 9                ,&
-    ivarqc         = 10               ,&
-    ifg            = 11               ,&
-    ivertco        = 12               
-
-  ! Local variables:
-  !-----------------
-
-  REAL(8), ALLOCATABLE :: data8(:,:)   ! ODB-data array, need kind 8 for ODB
-                                                ! to work
-  REAL, ALLOCATABLE, SAVE  :: data(:,:)   ! Data array
-  INTEGER, ALLOCATABLE, SAVE  :: data_flag(:,:) ! ODB-array for flag info
-  REAL(8), ALLOCATABLE, SAVE  :: zdata_flag(:,:) ! ODB-array for flag info
-
-
-  INTEGER, SAVE              ::  &
-    ncols                ,& ! Number of columns retrieved from ODB
-    ncols_flag           ,& ! Number of columns retrieved from ODB
-    namv                 ,& ! Number of AMVs
-    iamv                 ,& ! Current AMV number
-    npools               ,& ! Number of pools in ODB
-    poolno               ,& ! Number of pool currently in use
-    h                       ! ODB handle
-
-  INTEGER rc,j, narg         ! Various ODB-related variables
-  INTEGER nrows, nra, irow       
-  INTEGER nrows_flag, nra_flag
-  INTEGER switch
-
-  CHARACTER(LEN=1000) chosen_amv         ! String to hold "select" statement for AMVs
-  CHARACTER(LEN=32), DIMENSION(6), SAVE ::   & ! Names for settable ODB-select variables
-       distnames = (/'$refdt_l','$refdt_r',&
-                     '$refdate','$reftime',&
-                     '$zatid  ','$zenzor '/)
-  CHARACTER(LEN=32), DIMENSION(SIZE(distnames)), SAVE :: & ! Initialisation of settable vars
-       defdistnames = (/'$refdt_l=0     ','$refdt_r=0     ',         &
-                        '$refdate=0     ','$reftime=0     ',         &
-                        '$zatid  =-1    ','$zenzor=-1     '/)         
-  REAL(8) :: distvalues(SIZE(distnames)) ! Array to hold values for settable vars
-
-  CHARACTER(LEN=20) dbname               ! Name of the database to extract info from
-                                         ! (needs to be ECMA)
-  LOGICAL, SAVE :: lcalled = .FALSE.     ! Has the routine been called before during
-                                         ! this run?
-
-!-------------------------------------------------------------------------------
-! Begin Subroutine odb_datin_amv
-!-------------------------------------------------------------------------------
-  ierr = 0
-  lend = .FALSE.
-
-  IF (.NOT. lcalled ) THEN
-!----------------------------------------------
-!  Section 1: Retrieve data from ODB if the routine is 
-!             called for the first time.
-!----------------------------------------------
-
-! dynamic linking
-!    WRITE(chosen_amv,    &
-!     '("obstype=$satob AND satid = $zatid AND comp_method = $zenzor")')
-!    chosen_amv = TRIM(chosen_amv)//  &
-!     ' AND twindow(date,time,$refdate,$reftime,$refdt_l,$refdt_r)'// &
-!     ' AND varno IN ($u,$v)'
-!    PRINT*, 'chosen_amv = ',TRIM(chosen_amv)
-
-    npools = 0
-
-    dbname='ECMA'
-  !----------------------------------------------
-  ! Connect to database and define requests
-  !----------------------------------------------
-
-    h = odb_open(dbname, 'READONLY', npools)
-
-!- static linking
-    rc = odb_addview(h, view)
-!- dynamic linking
-!    rc = odb_addview(h, view,               &
-!      select=select,                        &
-!      from='hdr, body, sat, satob, update', &
-!      where=chosen_amv,orderby='seqno',     &
-!      set=defdistnames)
-
-!- static linking
-    rc = odb_addview(h, view_flag)
-!- dynamic linking
-!    rc = odb_addview(h, view_flag,          &
-!      select=select_flag,                   &
-!      from='hdr, body, sat, satob',         &
-!      where=chosen_amv,orderby='seqno',     &
-!      set=defdistnames)
-
-    namv = 0
-    iamv = 0
-    poolno = 0
-    lcalled = .TRUE.
-  ENDIF
-  IF(iamv >= namv)THEN
-    poolno = poolno + 1
-    PRINT*, poolno, npools
-    IF(poolno > npools)THEN
-      PRINT*, 'Closing ODB'
-      rc = odb_close(h)
-      IF(ALLOCATED(data)) DEALLOCATE(data)
-      IF(ALLOCATED(data8)) DEALLOCATE(data8)
-      IF(ALLOCATED(data_flag)) DEALLOCATE(data_flag)
-      IF(ALLOCATED(zdata_flag)) DEALLOCATE(zdata_flag)
-      lend = .TRUE.
-      ierr = 1
-      RETURN
-    ENDIF
-    distvalues(1) = (-1.)*((tslot_h-1)*10000 + 5959) ! Monitoring interval (hhmmss) 
-    distvalues(2) = 0.
-    distvalues(3) = INT(endtime/100)           ! Reference date (yyyymmdd)
-    distvalues(4) = MOD(endtime,100)*10000
-    distvalues(5) = satellite
-    distvalues(6) = sensor
-
-    rc = odb_select(h,view,nrows,ncols,nra=nra, &
-                    poolno=poolno,setvars=distnames, values=distvalues)
-    rc = odb_select(h,view_flag,nrows_flag,ncols_flag,nra=nra_flag, &
-                    poolno=poolno,setvars=distnames, values=distvalues)
-
-  !----------------------------------------------
-  ! Allocate memory and get data
-  !----------------------------------------------
-    namv = nrows/2
-    IF(namv /= nrows_flag)THEN  
-      PRINT*, 'ERROR: Number of AMV flags does not match number of AMVs:',&
-        namv,nrows_flag
-      CALL EXIT(1)
-    ENDIF
-    iamv = 0
-    IF(namv < 1)THEN
-      PRINT*, 'WARNING: No AMVs in pool.'
-      rc = odb_cancel(h, TRIM(view_flag), poolno=poolno)
-      rc = odb_cancel(h, TRIM(view), poolno=poolno)
-!      rc = odb_swapout(h, '*', poolno=poolno)
-      rc = odb_release(h, poolno=poolno) ! better than swapout with new I/O-method
-
-      ierr = 1
-      RETURN
-    ENDIF
-    IF(ALLOCATED(data)) DEALLOCATE(data)
-    IF(ALLOCATED(data8)) DEALLOCATE(data8)
-    IF(ALLOCATED(data_flag)) DEALLOCATE(data_flag)
-    IF(ALLOCATED(zdata_flag)) DEALLOCATE(zdata_flag)
-
-    ALLOCATE(data8(nra, 0:ncols))
-    ALLOCATE(data(namv, 0:ncols+4))
-    ALLOCATE(zdata_flag(nra_flag, 0:ncols_flag)) ! odb_get is now REAL(8)-only
-
-    rc = odb_get(h, view, data8, nrows, poolno=poolno)
-    rc = odb_get(h, view_flag, zdata_flag, nrows_flag, poolno=poolno)
-
-    ALLOCATE(data_flag(nra_flag, ncols_flag))
-    data_flag(1:nra_flag, 1:ncols_flag) = zdata_flag(1:nra_flag, 1:ncols_flag)
-    DEALLOCATE(zdata_flag)
-
-  !----------------------------------------------
-  ! Close database
-  !----------------------------------------------
-
-    rc = odb_cancel(h, view_flag, poolno=poolno)
-    rc = odb_cancel(h, view, poolno=poolno)
-
-!    rc = odb_swapout(h, '*', poolno=poolno)
-    rc = odb_release(h, poolno=poolno) ! better than swapout with new I/O-method
-
-!----------------------------------------------
-!  Section 2: Post-process data read
-!----------------------------------------------
-
-  !----------------------------------------------
-  !  Store u & v for saving (note: rest of prog uses KIND 4 REALs)
-  !  These variables are mainly stored for the pvwave-style scatter files
-  !----------------------------------------------
-
-    data(:,iuu)=data8(1:nrows:2,iu)
-    data(:,ivv)=data8(2:nrows:2,iv)
-    data(:,imod_u)=data8(1:nrows:2,iu) - data8(1:nrows:2,ifg_dep_u)
-    data(:,imod_v)=data8(2:nrows:2,iv) - data8(2:nrows:2,ifg_dep_v)
-
-  !----------------------------------------------
-  !  Calculate dir and spd from u and v if required
-  !----------------------------------------------
-    
-    WHERE(ABS(data8(1:nrows:2,iu_old)) == badval)
-      data8(1:nrows:2,iu_old) = data8(1:nrows:2,iu)-data8(1:nrows:2,ifg_dep_u)
-      data8(1:nrows:2,iv_old) = data8(2:nrows:2,iv)-data8(2:nrows:2,ifg_dep_v)
-    ENDWHERE
-
-    IF ( TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir' ) THEN
-      switch = 0
-      ! FF/DD for FG, store temporarily
-      CALL uv2df_switch(data8(1:nrows:2,iu) - data8(1:nrows:2,ifg_dep_u),  &
-                        data8(2:nrows:2,iv) - data8(2:nrows:2,ifg_dep_v),  &
-               data8(2:nrows:2,ifg_dep_dd),data8(1:nrows:2,ifg_dep_ff), switch)
-      ! FF/DD for AN, store temporarily
-      CALL uv2df_switch(data8(1:nrows:2,iu) - data8(1:nrows:2,ian_dep_u),  &
-                        data8(2:nrows:2,iv) - data8(2:nrows:2,ian_dep_v),  &
-               data8(2:nrows:2,ian_dep_dd),data8(1:nrows:2,ian_dep_ff), switch)
-      ! FF/DD for obs
-      CALL uv2df_switch(data8(1:nrows:2,iu),data8(2:nrows:2,iv),  &
-                        data8(2:nrows:2,idd),data8(1:nrows:2,iff), switch)
-      ! FF/DD for uncorrected obs
-      CALL uv2df_switch(data8(1:nrows:2,iu_old),data8(1:nrows:2,iv_old),  &
-                     data8(1:nrows:2,idd_old),data8(1:nrows:2,iff_old), switch)
-    ENDIF
-
-  !----------------------------------------------
-  !  Store things for saving (note: rest of prog uses KIND 4 REALs)
-  !----------------------------------------------
-    data(:,ilat)=data8(1:nrows:2,ilat)
-    data(:,ilon)=data8(1:nrows:2,ilon)
-    data(:,iqi) =data8(1:nrows:2,iqi)
-    data(:,ip)  =data8(1:nrows:2,ip)
-
-  ! For AMVs, ifg_dep_u/v points to the bias corrected FG departures!
-  ! data(:,ifg_dep) holds uncorrected values.
-  ! Bias correction term in satmon is bias corrected - uncorrected values.
-    SELECT CASE (TRIM(mode))
-      CASE ('amv_u')
-        data(:,iobs) = data8(1:nrows:2,iu)
-        data(:,ifg_dep) = data8(1:nrows:2,iu)-data8(1:nrows:2,iu_old)
-        data(:,ian_dep) = data8(1:nrows:2,ian_dep_u)
-        data(:,ibcor) = data(:,ifg_dep)-data8(1:nrows:2,ifg_dep_u)
-     CASE ('amv_v')
-        data(:,iobs) = data8(2:nrows:2,iv)
-        data(:,ifg_dep) = data8(2:nrows:2,iv) - data8(1:nrows:2,iv_old)
-        data(:,ian_dep) = data8(2:nrows:2,ian_dep_v)
-        data(:,ibcor) = data(:,ifg_dep)-data8(2:nrows:2,ifg_dep_v)
-      CASE ('amv_speed')   !Note: ifg_dep_ff holds FG ff
-        data(:,iobs) = data8(1:nrows:2,iff)
-        data(:,ifg_dep) = data8(1:nrows:2,iff)             &
-                        - data8(1:nrows:2,iff_old)
-        data(:,ian_dep) = data8(1:nrows:2,iff)             &
-                        - data8(1:nrows:2,ian_dep_ff)
-        data(:,ibcor) = data8(1:nrows:2,ifg_dep_ff)-data8(1:nrows:2,iff_old)
-      CASE ('amv_dir')     !Note: ifg_dep_dd holds FG dd
-        data(:,iobs) = data8(2:nrows:2,idd)
-        data(:,ifg_dep) = MODULO(data8(2:nrows:2,idd)     &
-                              - data8(1:nrows:2,idd_old)+180.D0,360.D0)-180.
-        data(:,ian_dep) = MODULO(data8(2:nrows:2,idd)     &
-                              - data8(2:nrows:2,ian_dep_dd)+180.D0,360.D0)-180.
-        data(:,ibcor) = MODULO(data8(2:nrows:2,ifg_dep_dd)     &
-                             - data8(1:nrows:2,idd_old)+180.D0,360.D0)-180.
-      CASE ('amv_vd')
-        data(:,iobs) = SQRT(data8(1:nrows:2,iu)**2 + data8(2:nrows:2,iv)**2)
-        data(:,ifg_dep) = SQRT((data8(1:nrows:2,iu)-data8(1:nrows:2,iu_old))**2 &
-                              +(data8(2:nrows:2,iv)-data8(1:nrows:2,iv_old))**2)
-        data(:,ian_dep) = SQRT( (data8(1:nrows:2,ian_dep_u))**2   &
-                              + (data8(2:nrows:2,ian_dep_v))**2  )
-        data(:,ibcor) = data(:,ifg_dep) -   &
-                        SQRT( (data8(1:nrows:2,ifg_dep_u))**2   &
-                            + (data8(2:nrows:2,ifg_dep_v))**2  )
-    END SELECT  
-    DEALLOCATE(data8)  
-  ENDIF
-
-  iamv = iamv + 1
-
-!-------------------------------------------------------------------------------
-! Section 3: Extract necessary information and return records one-by-one
-!-------------------------------------------------------------------------------
-
-  !-----------------------------------------------------------------------------
-  ! 3a: Information for monitoring
-  !-----------------------------------------------------------------------------
-
-  rlat     = data(iamv,ilat)/pi180
-  rlon     = data(iamv,ilon)/pi180
-  IF(rlat > 90. .OR. rlat < -90. .OR. rlon > 360. .OR. rlon < -360.)THEN
-    PRINT*, 'WARNING: rejecting AMV with unrealistic lat/lon'
-    ierr = 1
-    RETURN
-  ENDIF
-
-  surf_typ = iundef
-  obs%obs_dat = data(iamv,iobs)
-  obs%fg_dep  = data(iamv,ifg_dep)
-  obs%an_dep  = data(iamv,ian_dep)
-  obs%bias_cor= data(iamv,ibcor)
-
-  !-----------------------------------------------------------------------------
-  ! 3b: Information for pvwave-style scatter files
-  !----------------------------------------------------------------------------
-  obs_amv%p  = data(iamv,ip)
-  obs_amv%u  = data(iamv,iuu)
-  obs_amv%v  = data(iamv,ivv)
-  obs_amv%ff = SQRT(data(iamv,iuu)**2 + data(iamv,ivv)**2)
-  obs_amv%dd = rundef
-  obs_amv%mod_u  = data(iamv,imod_u)
-  obs_amv%mod_v  = data(iamv,imod_v)
-  obs_amv%mod_ff = SQRT(data(iamv,imod_u)**2 + data(iamv,imod_v)**2)
-  obs_amv%mod_dd = rundef
-  obs_amv%qi  = data(iamv,iqi)
-  obs_amv%tb = rundef
-
-  !-----------------------------------------------------------------------------
-  ! 3c: Analysis flags
-  !-----------------------------------------------------------------------------
-
-  obs%flag%nodata=0
-  obs%flag%used=0
-  obs%flag%active=0
-  obs%flag%passive=0
-  obs%flag%blacklisted=0
-  obs%flag%rdbrej=0
-  obs%flag%redundant=0
-  obs%flag%fgrej=0
-  obs%flag%varqc=0
-  obs%flag%varqc_num=0
-
-! used/active :
-  obs%flag%active = data_flag(iamv,iactive)
-  IF (       data_flag(iamv,irejected) == 0    &
-       .AND. data_flag(iamv,iactive)   == 1) obs%flag%used = 1
-! VarQC-Flag
-  IF ( data_flag(iamv,ivarqc) > 0 ) THEN
-    obs%flag%varqc     = 1
-    obs%flag%varqc_num = data_flag(iamv,ivarqc)
-  ENDIF
-! redundancy
-  obs%flag%redundant =   data_flag(iamv,iredundant)          &
-                       + data_flag(iamv,idat_redundant)      &
-                       + data_flag(iamv,ilev_redundant)      &
-                       + data_flag(iamv,iduplicate)
-! FG-rejection
-  obs%flag%fgrej     =   data_flag(iamv,ivertco)
-
-  IF (  (data_flag(iamv,irejected) == 1) .AND.  &
-      ( data_flag(iamv,ifg) == 2 .OR. data_flag(iamv,ifg) == 3) ) THEN
-    obs%flag%fgrej   =  1 
-  ENDIF
-! RDB-rejection
-  obs%flag%rdbrej      = data_flag(iamv,irdb_rejected)
-! blacklisted
-  obs%flag%blacklisted = data_flag(iamv,iblacklisted)
-! blacklisted
-  obs%flag%passive     = data_flag(iamv,ipassive)
-
-! (no land/sea mask yet for AMVs)
-!  IF (data_flag(iamv,iland) == 1) surf_typ=2       ! land
-!  IF (data_flag(iamv,isea) == 1) surf_typ=3        ! sea
-
-!-------------------------------------------------------------------------------
-! Section 4: Set level index
-!-------------------------------------------------------------------------------
-  obs%level = 0
-  
-  index_loop: DO j=1,SIZE(pres_t)                   !Loop over output layers
-    IF (       data(iamv,ip) >  pres_t(j)          &!
-         .AND. data(iamv,ip) <= pres_b(j) ) THEN
-      obs%level = j
-      EXIT
-    ENDIF
-  END DO index_loop
-
-  RETURN
-
-END SUBROUTINE odb_datin_amv 
-!-------------------------------------------------------------------------------
-
-SUBROUTINE odb_datin_amv2(unit_in,mode,satellite,sensor,begintime,endtime,& ! input
+SUBROUTINE odb_datin_amv(unit_in,mode,satellite,sensor,begintime,endtime,& ! input
                          pres_t,pres_b,                             & ! 
                          rlat,rlon,surf_typ,obs,obs_amv,            & ! output
                          ierr,lend)
@@ -5660,6 +5031,7 @@ SUBROUTINE odb_datin_amv2(unit_in,mode,satellite,sensor,begintime,endtime,& ! in
 ! Version    Date      Name
 ! ---------- --------- ----
 ! Original   20020514  Niels Bormann
+!            200804    Mohamed DAHOUI (remove VarBc passive data from "used" data)
 !===============================================================================
 !
 ! Declarations:
@@ -5747,7 +5119,7 @@ IMPLICIT NONE
 
 
 !-------------------------------------------------------------------------------
-! Begin Subroutine odb_datin_amv2
+! Begin Subroutine odb_datin_amv
 !-------------------------------------------------------------------------------
 
 !  Section 1: Read one record from binary file
@@ -5783,17 +5155,17 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 
   SELECT CASE (TRIM(mode))
-    CASE ('amv_u')
+    CASE ('amv_u','dbamv_u')
       obs%obs_dat = REAL(data8(iu),KIND=KIND(obs%obs_dat))
       obs%fg_dep  = REAL(data8(iu) - data8(iu_old),KIND=KIND(obs%fg_dep))
       obs%bias_cor= obs%fg_dep - REAL(data8(ifg_dep_u),KIND=KIND(obs%bias_cor))
       obs%an_dep  = REAL(data8(ian_dep_u),KIND=KIND(obs%an_dep)) + obs%bias_cor
-    CASE ('amv_v')
+    CASE ('amv_v','dbamv_v')
       obs%obs_dat = REAL(data8(iv),KIND=KIND(obs%obs_dat))
       obs%fg_dep  = REAL(data8(iv) - data8(iv_old),KIND=KIND(obs%fg_dep))
       obs%bias_cor= obs%fg_dep - REAL(data8(ifg_dep_v),KIND=KIND(obs%bias_cor))
       obs%an_dep  = REAL(data8(ian_dep_v),KIND=KIND(obs%an_dep)) + obs%bias_cor
-    CASE ('amv_speed')   
+    CASE ('amv_speed','dbamv_speed')   
       obs%obs_dat = REAL(SQRT(data8(iu)**2 + data8(iv)**2),KIND=KIND(obs%obs_dat))
       obs%fg_dep  = obs%obs_dat -    &
                       REAL(SQRT(data8(iu_old)**2 + data8(iv_old)**2),KIND=KIND(obs%fg_dep))
@@ -5804,7 +5176,7 @@ IMPLICIT NONE
                       - REAL(SQRT(   (data8(iu)-data8(ian_dep_u))**2     &
                                    + (data8(iv)-data8(ian_dep_v))**2),KIND=KIND(obs%an_dep))  &
                     + obs%bias_cor
-    CASE ('amv_dir')  
+    CASE ('amv_dir','dbamv_dir')  
       obs%obs_dat = REAL(direction(data8(iu),data8(iv)),KIND=KIND(obs%obs_dat))
       obs%fg_dep  = REAL(MODULO(obs%obs_dat     &
                           - direction(data8(iu_old),data8(iv_old))+180.D0,360.D0)-180.,  &
@@ -5817,7 +5189,7 @@ IMPLICIT NONE
                          - direction( data8(iu)-data8(ian_dep_u), &
                                       data8(iv)-data8(ian_dep_v))+180.D0,360.D0)-180.,  &
                          KIND=KIND(obs%an_dep))
-    CASE ('amv_vd')     ! Vector difference tricky: the next lines should
+    CASE ('amv_vd','dbamv_vd')     ! Vector difference tricky: the next lines should
                         ! give the required results for bcor FG dep 
       obs%obs_dat = REAL(SQRT(data8(iu)**2 + data8(iv)**2),KIND=KIND(obs%obs_dat))
       obs%fg_dep  = REAL(SQRT(   (data8(iu) - data8(iu_old))**2   &
@@ -5876,8 +5248,8 @@ IMPLICIT NONE
 
 ! used/active :
   obs%flag%active = data_flag(iactive)
-  IF (       data_flag(irejected) == 0    &
-       .AND. data_flag(iactive)   == 1) obs%flag%used = 1
+  IF (       data_flag(irejected) == 0  .AND. data_flag(iactive) == 1  &
+       .AND. data_flag(ipassive)  == 0) obs%flag%used = 1
 ! VarQC-Flag
   IF ( data_flag(ivarqc) > 0 ) THEN
     obs%flag%varqc     = 1
@@ -5921,7 +5293,7 @@ IMPLICIT NONE
 
   RETURN
 
-END SUBROUTINE odb_datin_amv2 
+END SUBROUTINE odb_datin_amv 
 !-------------------------------------------------------------------------------
 
 SUBROUTINE odb_datin_hsris( unit_in, hsris_chan, begintime, endtime,   & ! input
@@ -5937,7 +5309,7 @@ SUBROUTINE odb_datin_hsris( unit_in, hsris_chan, begintime, endtime,   & ! input
 ! History:
 ! Version    Date      Name
 ! ---------- --------- ----
-! Original   20030402  Jonathan Smith (based on odb_datin_amv2 by Niels Bormann)
+! Original   20030402  Jonathan Smith (based on odb_datin_amv by Niels Bormann)
 !            20030609  Jonathan Smith use "redundant datum" flag in EVENT1 
 !                                     rather than active flag as "clear" 
 !                                              (will work even if not used)
@@ -6183,6 +5555,7 @@ SUBROUTINE odb_datin_tcwv( unit_in, begintime, endtime,              & ! input
 ! Version    Date      Name
 ! ---------- --------- ----
 ! Original   200503    Gerald van der Grijn (based on odb_datin_airs by Jonathan Smith)
+!            200804    Mohamed DAHOUI (remove VarBc passive data from "used" data)
 !
 !
 !===============================================================================
@@ -6350,8 +5723,9 @@ IMPLICIT NONE
       ELSE 
         obs(chanid)%flag%active = 0 
       END IF
-    ! used flag from active & NOT rejected 
-      IF ( NINT(ch_data(irejected)) == 0 .AND. NINT(ch_data(iactive)) == 1 ) THEN 
+    ! used flag from active, NOT rejected & NOT passive (remove VarBC passive data)
+      IF ( NINT(ch_data(irejected)) == 0 .AND. NINT(ch_data(iactive)) == 1     &
+&          .AND. NINT(ch_data(ipassive)) == 0 ) THEN 
         obs(chanid)%flag%used = 1
       ELSE
         obs(chanid)%flag%used=0
@@ -6423,7 +5797,7 @@ END SUBROUTINE odb_datin_tcwv
 !-------------------------------------------------------------------------------
 
 
-SUBROUTINE odb_datin_dmsprainy( unit_in, begintime, endtime,              & ! input
+SUBROUTINE odb_datin_dmsprainy( unit_in, sensor, begintime, endtime,              & ! input
                            rlat, rlon, surf_typ, obs, obs_dmsprainy,      & ! output
                            ierr, lend)
 !-------------------------------------------------------------------------------
@@ -6437,6 +5811,7 @@ SUBROUTINE odb_datin_dmsprainy( unit_in, begintime, endtime,              & ! in
 ! Version    Date      Name
 ! ---------- --------- ----
 ! Original   200503    Gerald van der Grijn (based on odb_datin_airs by Jonathan Smith)
+!            200804    Mohamed DAHOUI (remove VarBc passive data from "used" data)
 !
 !
 !===============================================================================
@@ -6454,6 +5829,7 @@ IMPLICIT NONE
 
   INTEGER, INTENT(IN)  :: &
     unit_in         ,& ! Input file unit
+    sensor          ,& ! sensor
     begintime       ,& ! End time (yyyymmddhh) of monitoring interval (inclusive)
     endtime            ! End time (yyyymmddhh) of monitoring interval (inclusive)
   
@@ -6507,8 +5883,7 @@ IMPLICIT NONE
     odb_ice        = 4              ,& !   "   "  ice  "  "
     sat_sea        = 3              ,& ! value of sea for sat_mon
     sat_land       = 2              ,& !   "   "  land "     "
-    sat_ice        = 4              ,& !   "   "  ice  "     "
-    max_dmsprainy_ch = 7              ! Maximum number of channels expected in data file
+    sat_ice        = 4                 !   "   "  ice  "     "
      
   REAL (KIND=8), PARAMETER :: &
     hundred        =100.            ,& !to multiply date to give an offset from time 
@@ -6523,6 +5898,7 @@ IMPLICIT NONE
   REAL              :: ch_data( ichanid:ifg )        ! data per channel (per fov)
 
   INTEGER           :: ioerr, num_chan, channel, skip, chanid, varno, surface, onedvar
+  INTEGER           :: max_dmsprainy_ch ! maximum number of channels excpected
 
 !-------------------------------------------------------------------------------
 ! Begin Subroutine odb_datin_dmsprainy
@@ -6541,7 +5917,13 @@ IMPLICIT NONE
       RETURN
   END IF
 
-  num_chan = max_dmsprainy_ch
+  max_dmsprainy_ch = 7               ! initialisation of max_dmsprainy_ch
+  if ( sensor == 10 ) max_dmsprainy_ch = 24
+  if ( sensor == 17 ) max_dmsprainy_ch = 12
+  if ( sensor == 9 ) max_dmsprainy_ch = 9
+  if ( sensor == 6 ) max_dmsprainy_ch = 7
+
+   num_chan = max_dmsprainy_ch
 
 ! Check time. When time is outside the requited time window set the cursor at
 ! the start of the next FOV before exiting this subroutine.
@@ -6605,8 +5987,9 @@ IMPLICIT NONE
       ELSE 
         obs(chanid)%flag%active = 0 
       END IF
-    ! used flag from active & NOT rejected 
-      IF ( ch_data(irejected) == 0 .AND. ch_data(iactive) == 1) THEN 
+    ! used flag from active, NOT rejected & NOT passive (remove VarBc passive data)
+      IF ( ch_data(irejected) == 0 .AND. ch_data(iactive) == 1       &
+&           .AND. ch_data(ipassive) == 0 ) THEN 
         obs(chanid)%flag%used = 1
       ELSE
         obs(chanid)%flag%used=0
@@ -6688,6 +6071,7 @@ SUBROUTINE odb_datin_gpsro( unit_in, begintime, endtime,         & ! input
 ! Version    Date      Name
 ! ---------- --------- ----
 ! Original   200604    Gerald van der Grijn
+!            200804    Mohamed DAHOUI (remove VarBc passive data from "used" data)
 !
 !
 !===============================================================================
@@ -6853,8 +6237,9 @@ IMPLICIT NONE
       ELSE 
         obs(levid)%flag%active = 0 
       END IF
-    ! used flag from active & NOT rejected 
-      IF ( lev_data(irejected) == 0 .AND. lev_data(iactive) == 1) THEN 
+    ! used flag from active, NOT rejected & NOT passive (remove VarBc passive data)
+      IF ( lev_data(irejected) == 0 .AND. lev_data(iactive) == 1     &
+&           .AND. lev_data(ipassive) == 0 ) THEN 
         obs(levid)%flag%used = 1
       ELSE
         obs(levid)%flag%used=0
@@ -6936,6 +6321,7 @@ SUBROUTINE odb_datin_mwimg( unit_in, begintime, endtime,    & ! input
 ! Version    Date      Name
 ! ---------- --------- ----
 ! Original   200503    Niels Bormann 
+!            200804    Mohamed DAHOUI (remove VarBc passive data from "used" data)
 !
 !
 !===============================================================================
@@ -7102,8 +6488,9 @@ IMPLICIT NONE
       ELSE 
         obs(chanid)%flag%active = 0 
       END IF
-    ! used flag from active & NOT rejected 
-      IF ( ch_data(irejected) == 0 .AND. ch_data(iactive) == 1) THEN 
+    ! used flag from active, NOT rejected & NOT passive (remove VarBc passive data)
+      IF ( ch_data(irejected) == 0 .AND. ch_data(iactive) == 1     &
+&        .AND. ch_data(ipassive) == 0 ) THEN 
         obs(chanid)%flag%used = 1
       ELSE
         obs(chanid)%flag%used=0
@@ -9547,7 +8934,7 @@ IMPLICIT NONE
    chan_loop: DO i = 1,SIZE(obs)                    ! i-th observation
    !-----------------------------
    ! check if channel selected and if good data in this channel/level
-     IF(.NOT.ANY(isel == obs(i)%level)) CYCLE chan_loop
+     IF(.NOT.ANY(isel(1:SIZE(isel)) == obs(i)%level)) CYCLE chan_loop
      IF (.not.obs(i)%l_qc) CYCLE chan_loop
      DO j = 1,SIZE(isel)
        IF( isel(j) == obs(i)%level ) is = j       ! index in netcdf file
@@ -9723,7 +9110,7 @@ IMPLICIT NONE
 !-----------------------------
 
 ! check if channel selected and if good data in this channel/level
-   IF(.NOT.ANY(isel == obs(i)%level)) CYCLE chan_loop
+   IF(.NOT.ANY(isel(1:SIZE(isel)) == obs(i)%level)) CYCLE chan_loop
    IF (.not.obs(i)%l_qc) CYCLE chan_loop    
    DO j = 1,SIZE(isel)
        IF( isel(j) == obs(i)%level ) is = j       ! index in netcdf file
@@ -9832,6 +9219,7 @@ IMPLICIT NONE
     iflag,if    ,&! flag index
     i,j,jj        ! loop index
 
+
 !-------------------------------------------------------------------------------
 ! Begin Subroutine add_hov
 !-------------------------------------------------------------------------------
@@ -9852,7 +9240,7 @@ IMPLICIT NONE
  !-----------------------------
 
 ! check if channel selected and if good data in this channel
-     IF(.NOT.ANY(isel == obs(i)%level)) CYCLE chan_loop
+     IF(.NOT.ANY(isel(1:SIZE(isel)) == obs(i)%level)) CYCLE chan_loop
      IF (.not.obs(i)%l_qc) CYCLE chan_loop    
      DO j = 1,SIZE(isel)
        IF( isel(j) == obs(i)%level ) is = j       ! index in netcdf file
@@ -10080,7 +9468,7 @@ WRITE(unit,'(i10.10,1x,f6.2,1x,f7.2,1x,i1,1x,f4.1,3(1x,f5.1),1x,f5.1,2(1x,f5.1),
                 obs(ich)%flag%blacklisted,obs(ich)%flag%used           ,& ! blackl, used
                 isat_qc(1:3)                                              ! satqc 1-3
           ENDIF
-        CASE('noaa','dmsp','airs','ears')
+        CASE('noaa','dmsp','airs','ears','pacrars')
           WRITE(unit,'(i8.8,1x,i2.2,1x,f6.2,1x,f7.2,i3,(5(1x,f8.3)),7i2)') &
                day,hh,rlat,rlon,surf_typ,      &
                zdat,z_fg,z_an,zdat-bcor,obs(ich)%fg_dep-bcor    ,&
@@ -10096,7 +9484,8 @@ WRITE(unit,'(i10.10,1x,f6.2,1x,f7.2,1x,i1,1x,f4.1,3(1x,f5.1),1x,f5.1,2(1x,f5.1),
 !         WRITE(unit,'(2f8.2,i4,i4,/,19(i3,2f8.3,i3,/))') &
 !              rlat,rlon,surf_typ,data_tovs%iscan_pos      ,&
 !              (k,obs(k)%obs_dat,obs(k)%fg_dep,sat_qc(k)%l_qc(1),k=1,SIZE(obs))
-        CASE('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
+        CASE('amv_speed','amv_dir','amv_u','amv_v','amv_vd',&
+         &   'dbamv_speed','dbamv_dir','dbamv_u','dbamv_v','dbamv_vd')
           WRITE(unit) 413,sensor, 40-20*obs(ich)%flag%used,  &
              INT(midtime/100), MOD(midtime,100)*10000, &
             rlat,rlon,obs_amv(ich)%p/100.,obs_amv(ich)%u,obs_amv(ich)%v,  &
@@ -12412,50 +11801,88 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 1.1.8: MLS from AURA
 !-------------------------------------------------------------------------------
-      ELSEIF (sensor == 386 .and. satellite == 785) THEN
-        def_lev_t(1) = 21544
-        def_lev_t(2) = 14678
-        def_lev_t(3) = 10000
-        def_lev_t(4) = 6813
-        def_lev_t(5) = 4642
-        def_lev_t(6) = 3162
-        def_lev_t(7) = 2154
-        def_lev_t(8) = 1468
-        def_lev_t(9) = 1000
-        def_lev_t(10) = 681
-        def_lev_t(11) = 464
-        def_lev_t(12) = 316
-        def_lev_t(13) = 215
-        def_lev_t(14) = 147
-        def_lev_t(15) = 100
-        def_lev_t(16) = 68.1
-        def_lev_t(17) = 46.4
-        def_lev_t(18) = 31.6
-        def_lev_t(19) = 21.5
-        def_lev_t(20) = 14.7
-        def_lev_t(21) = 10
+      ELSEIF (sensor == 387 .and. satellite == 785) THEN
+!!!!!!! As introduced by Elias Holm:
+!        def_lev_t(1) = 21544
+!        def_lev_t(2) = 14678
+!        def_lev_t(3) = 10000
+!        def_lev_t(4) = 6813
+!        def_lev_t(5) = 4642
+!        def_lev_t(6) = 3162
+!        def_lev_t(7) = 2154
+!        def_lev_t(8) = 1468
+!        def_lev_t(9) = 1000
+!        def_lev_t(10) = 681
+!        def_lev_t(11) = 464
+!        def_lev_t(12) = 316
+!        def_lev_t(13) = 215
+!        def_lev_t(14) = 147
+!        def_lev_t(15) = 100
+!        def_lev_t(16) = 68.1
+!        def_lev_t(17) = 46.4
+!        def_lev_t(18) = 31.6
+!        def_lev_t(19) = 21.5
+!        def_lev_t(20) = 14.7
+!        def_lev_t(21) = 10
+!
+!        def_lev_b(1) = 31623
+!        def_lev_b(2) = 21544
+!        def_lev_b(3) = 14678
+!        def_lev_b(4) = 10000
+!        def_lev_b(5) = 6813
+!        def_lev_b(6) = 4642
+!        def_lev_b(7) = 3162
+!        def_lev_b(8) = 2154
+!        def_lev_b(9) = 1468
+!        def_lev_b(10) = 1000
+!        def_lev_b(11) = 681
+!        def_lev_b(12) = 464
+!        def_lev_b(13) = 316
+!        def_lev_b(14) = 215
+!        def_lev_b(15) = 147
+!        def_lev_b(16) = 100
+!        def_lev_b(17) = 68.1
+!        def_lev_b(18) = 46.4
+!        def_lev_b(19) = 31.6
+!        def_lev_b(20) = 21.5
+!        def_lev_b(21) = 14.7
 
-        def_lev_b(1) = 31623
-        def_lev_b(2) = 21544
-        def_lev_b(3) = 14678
-        def_lev_b(4) = 10000
-        def_lev_b(5) = 6813
-        def_lev_b(6) = 4642
-        def_lev_b(7) = 3162
-        def_lev_b(8) = 2154
-        def_lev_b(9) = 1468
-        def_lev_b(10) = 1000
-        def_lev_b(11) = 681
-        def_lev_b(12) = 464
-        def_lev_b(13) = 316
-        def_lev_b(14) = 215
-        def_lev_b(15) = 147
-        def_lev_b(16) = 100
-        def_lev_b(17) = 68.1
-        def_lev_b(18) = 46.4
-        def_lev_b(19) = 31.6
-        def_lev_b(20) = 21.5
-        def_lev_b(21) = 14.7
+        def_lev_b(1) = 21544
+        def_lev_b(2) = 14678
+        def_lev_b(3) = 10000
+        def_lev_b(4) = 6813
+        def_lev_b(5) = 4642
+        def_lev_b(6) = 3162
+        def_lev_b(7) = 2154
+        def_lev_b(8) = 1468
+        def_lev_b(9) = 1000
+        def_lev_b(10) = 681
+        def_lev_b(11) = 464
+        def_lev_b(12) = 316
+        def_lev_b(13) = 215
+        def_lev_b(14) = 147
+        def_lev_b(15) = 100
+        def_lev_b(16) = 68
+        def_lev_b(17) = 22
+
+        def_lev_t(1) = 14678
+        def_lev_t(2) = 10000
+        def_lev_t(3) = 6813
+        def_lev_t(4) = 4642
+        def_lev_t(5) = 3162
+        def_lev_t(6) = 2154
+        def_lev_t(7) = 1468
+        def_lev_t(8) = 1000
+        def_lev_t(9) =  681
+        def_lev_t(10) = 464
+        def_lev_t(11) = 316
+        def_lev_t(12) = 215
+        def_lev_t(13) = 147
+        def_lev_t(14) = 100
+        def_lev_t(15) =  68
+        def_lev_t(16) =  22
+        def_lev_t(17) =   2
+
       ELSE
         PRINT*, 'SET_LEV_BOUNDARIES: option not realised yet for temp'
         CALL EXIT(1)
@@ -12658,50 +12085,88 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2.1.8: MLS from AURA
 !-------------------------------------------------------------------------------
-      ELSEIF (sensor == 386 .and. satellite == 785) THEN
-        def_lev_t(1) = 21544
-        def_lev_t(2) = 14678
-        def_lev_t(3) = 10000
-        def_lev_t(4) = 6813
-        def_lev_t(5) = 4642
-        def_lev_t(6) = 3162
-        def_lev_t(7) = 2154
-        def_lev_t(8) = 1468
-        def_lev_t(9) = 1000
-        def_lev_t(10) = 681
-        def_lev_t(11) = 464
-        def_lev_t(12) = 316
-        def_lev_t(13) = 215
-        def_lev_t(14) = 147
-        def_lev_t(15) = 100
-        def_lev_t(16) = 68.1
-        def_lev_t(17) = 46.4
-        def_lev_t(18) = 31.6
-        def_lev_t(19) = 21.5
-        def_lev_t(20) = 14.7
-        def_lev_t(21) = 10
+      ELSEIF (sensor == 387 .and. satellite == 785) THEN
+!        def_lev_t(1) = 21544
+!        def_lev_t(2) = 14678
+!        def_lev_t(3) = 10000
+!        def_lev_t(4) = 6813
+!        def_lev_t(5) = 4642
+!        def_lev_t(6) = 3162
+!        def_lev_t(7) = 2154
+!        def_lev_t(8) = 1468
+!        def_lev_t(9) = 1000
+!        def_lev_t(10) = 681
+!        def_lev_t(11) = 464
+!        def_lev_t(12) = 316
+!        def_lev_t(13) = 215
+!        def_lev_t(14) = 147
+!        def_lev_t(15) = 100
+!        def_lev_t(16) = 68.1
+!        def_lev_t(17) = 46.4
+!        def_lev_t(18) = 31.6
+!        def_lev_t(19) = 21.5
+!        def_lev_t(20) = 14.7
+!        def_lev_t(21) = 10
+!
+!        def_lev_b(1) = 31623
+!        def_lev_b(2) = 21544
+!        def_lev_b(3) = 14678
+!        def_lev_b(4) = 10000
+!        def_lev_b(5) = 6813
+!        def_lev_b(6) = 4642
+!        def_lev_b(7) = 3162
+!        def_lev_b(8) = 2154
+!        def_lev_b(9) = 1468
+!        def_lev_b(10) = 1000
+!        def_lev_b(11) = 681
+!        def_lev_b(12) = 464
+!        def_lev_b(13) = 316
+!        def_lev_b(14) = 215
+!        def_lev_b(15) = 147
+!        def_lev_b(16) = 100
+!        def_lev_b(17) = 68.1
+!        def_lev_b(18) = 46.4
+!        def_lev_b(19) = 31.6
+!        def_lev_b(20) = 21.5
+!        def_lev_b(21) = 14.7
 
-        def_lev_b(1) = 31623
-        def_lev_b(2) = 21544
-        def_lev_b(3) = 14678
-        def_lev_b(4) = 10000
-        def_lev_b(5) = 6813
-        def_lev_b(6) = 4642
-        def_lev_b(7) = 3162
-        def_lev_b(8) = 2154
-        def_lev_b(9) = 1468
-        def_lev_b(10) = 1000
-        def_lev_b(11) = 681
-        def_lev_b(12) = 464
-        def_lev_b(13) = 316
-        def_lev_b(14) = 215
-        def_lev_b(15) = 147
-        def_lev_b(16) = 100
-        def_lev_b(17) = 68.1
-        def_lev_b(18) = 46.4
-        def_lev_b(19) = 31.6
-        def_lev_b(20) = 21.5
-        def_lev_b(21) = 14.7
+
+        def_lev_b(1) = 21544
+        def_lev_b(2) = 14678
+        def_lev_b(3) = 10000
+        def_lev_b(4) = 6813
+        def_lev_b(5) = 4642
+        def_lev_b(6) = 3162
+        def_lev_b(7) = 2154
+        def_lev_b(8) = 1468
+        def_lev_b(9) = 1000
+        def_lev_b(10) = 681
+        def_lev_b(11) = 464
+        def_lev_b(12) = 316
+        def_lev_b(13) = 215
+        def_lev_b(14) = 147
+        def_lev_b(15) = 100
+        def_lev_b(16) = 68
+        def_lev_b(17) = 22
+
+        def_lev_t(1) = 14678
+        def_lev_t(2) = 10000
+        def_lev_t(3) = 6813
+        def_lev_t(4) = 4642
+        def_lev_t(5) = 3162
+        def_lev_t(6) = 2154
+        def_lev_t(7) = 1468
+        def_lev_t(8) = 1000
+        def_lev_t(9) =  681
+        def_lev_t(10) = 464
+        def_lev_t(11) = 316
+        def_lev_t(12) = 215
+        def_lev_t(13) = 147
+        def_lev_t(14) = 100
+        def_lev_t(15) =  68
+        def_lev_t(16) =  22
+        def_lev_t(17) =   2
+
 
 !-------------------------------------------------------------------------------
 ! Section 2.1.9: SEVIRI from METEOSAT-8
@@ -12718,7 +12183,14 @@ IMPLICIT NONE
         def_lev_b(1)=101325
 
 !-------------------------------------------------------------------------------
-! Section 2.1.11: other instruments
+! Section 2.1.11: GOME2
+!-------------------------------------------------------------------------------
+      ELSEIF (sensor == 220) THEN   
+        def_lev_t(1)=12
+        def_lev_b(1)=101325
+
+!-------------------------------------------------------------------------------
+! Section 2.1.12: other instruments
 !-------------------------------------------------------------------------------
       ELSE
         PRINT*, &
@@ -12832,50 +12304,86 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2.1.8: MLS from AURA
 !-------------------------------------------------------------------------------
-      ELSEIF (sensor == 386 .and. satellite == 785) THEN
-        def_lev_t(1) = 21544
-        def_lev_t(2) = 14678
-        def_lev_t(3) = 10000
-        def_lev_t(4) = 6813
-        def_lev_t(5) = 4642
-        def_lev_t(6) = 3162
-        def_lev_t(7) = 2154
-        def_lev_t(8) = 1468
-        def_lev_t(9) = 1000
-        def_lev_t(10) = 681
-        def_lev_t(11) = 464
-        def_lev_t(12) = 316
-        def_lev_t(13) = 215
-        def_lev_t(14) = 147
-        def_lev_t(15) = 100
-        def_lev_t(16) = 68.1
-        def_lev_t(17) = 46.4
-        def_lev_t(18) = 31.6
-        def_lev_t(19) = 21.5
-        def_lev_t(20) = 14.7
-        def_lev_t(21) = 10
+      ELSEIF (sensor == 387 .and. satellite == 785) THEN
+!        def_lev_t(1) = 21544
+!        def_lev_t(2) = 14678
+!        def_lev_t(3) = 10000
+!        def_lev_t(4) = 6813
+!        def_lev_t(5) = 4642
+!        def_lev_t(6) = 3162
+!        def_lev_t(7) = 2154
+!        def_lev_t(8) = 1468
+!        def_lev_t(9) = 1000
+!        def_lev_t(10) = 681
+!        def_lev_t(11) = 464
+!        def_lev_t(12) = 316
+!        def_lev_t(13) = 215
+!        def_lev_t(14) = 147
+!        def_lev_t(15) = 100
+!        def_lev_t(16) = 68.1
+!        def_lev_t(17) = 46.4
+!        def_lev_t(18) = 31.6
+!        def_lev_t(19) = 21.5
+!        def_lev_t(20) = 14.7
+!        def_lev_t(21) = 10
+!
+!        def_lev_b(1) = 31623
+!        def_lev_b(2) = 21544
+!        def_lev_b(3) = 14678
+!        def_lev_b(4) = 10000
+!        def_lev_b(5) = 6813
+!        def_lev_b(6) = 4642
+!        def_lev_b(7) = 3162
+!        def_lev_b(8) = 2154
+!        def_lev_b(9) = 1468
+!        def_lev_b(10) = 1000
+!        def_lev_b(11) = 681
+!        def_lev_b(12) = 464
+!        def_lev_b(13) = 316
+!        def_lev_b(14) = 215
+!        def_lev_b(15) = 147
+!        def_lev_b(16) = 100
+!        def_lev_b(17) = 68.1
+!        def_lev_b(18) = 46.4
+!        def_lev_b(19) = 31.6
+!        def_lev_b(20) = 21.5
+!        def_lev_b(21) = 14.7
 
-        def_lev_b(1) = 31623
-        def_lev_b(2) = 21544
-        def_lev_b(3) = 14678
-        def_lev_b(4) = 10000
-        def_lev_b(5) = 6813
-        def_lev_b(6) = 4642
-        def_lev_b(7) = 3162
-        def_lev_b(8) = 2154
-        def_lev_b(9) = 1468
-        def_lev_b(10) = 1000
-        def_lev_b(11) = 681
-        def_lev_b(12) = 464
-        def_lev_b(13) = 316
-        def_lev_b(14) = 215
-        def_lev_b(15) = 147
-        def_lev_b(16) = 100
-        def_lev_b(17) = 68.1
-        def_lev_b(18) = 46.4
-        def_lev_b(19) = 31.6
-        def_lev_b(20) = 21.5
-        def_lev_b(21) = 14.7
+        def_lev_b(1) = 21544
+        def_lev_b(2) = 14678
+        def_lev_b(3) = 10000
+        def_lev_b(4) = 6813
+        def_lev_b(5) = 4642
+        def_lev_b(6) = 3162
+        def_lev_b(7) = 2154
+        def_lev_b(8) = 1468
+        def_lev_b(9) = 1000
+        def_lev_b(10) = 681
+        def_lev_b(11) = 464
+        def_lev_b(12) = 316
+        def_lev_b(13) = 215
+        def_lev_b(14) = 147
+        def_lev_b(15) = 100
+        def_lev_b(16) = 68
+        def_lev_b(17) = 22
+
+        def_lev_t(1) = 14678
+        def_lev_t(2) = 10000
+        def_lev_t(3) = 6813
+        def_lev_t(4) = 4642
+        def_lev_t(5) = 3162
+        def_lev_t(6) = 2154
+        def_lev_t(7) = 1468
+        def_lev_t(8) = 1000
+        def_lev_t(9) =  681
+        def_lev_t(10) = 464
+        def_lev_t(11) = 316
+        def_lev_t(12) = 215
+        def_lev_t(13) = 147
+        def_lev_t(14) = 100
+        def_lev_t(15) =  68
+        def_lev_t(16) =  22
+        def_lev_t(17) =   2
       ELSE
         PRINT*, 'SET_LEV_BOUNDARIES: option not realised yet'
         CALL EXIT(1)
@@ -12886,7 +12394,8 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 3: Set default values for AMV levels if required
 !-------------------------------------------------------------------------------
-  CASE('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
+  CASE('amv_speed','amv_dir','amv_u','amv_v','amv_vd',&
+   &   'dbamv_speed','dbamv_dir','dbamv_u','dbamv_v','dbamv_vd')
     IF(     SIZE(def_lev_b) /= SIZE(def_lev_t))THEN
       PRINT*, 'SET_LEV_BOUNDARIES: Should have SIZE(def_lev_b)=SIZE(def_lev_t)'
       CALL EXIT(1)

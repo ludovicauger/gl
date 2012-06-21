@@ -1,0 +1,75 @@
+Interface
+  SUBROUTINE RTTOV_EC( &
+     & errorstatus, ksat, nchannels, nprofiles, nlevels,       &
+     & channels, lprofiles,                                    &
+     & ppres,pav, psav, pssv, ksurf, emissivity, pcv,          &
+     & pzenith, pazimuth, psolzenith, psolazimuth, plat, porog,&
+     & lcloud, linterp,                                        &
+     & ptbclr, pradclr, ptbtot, pradtot, pradcld, pradcldlev,  &
+     & tau, tausfc, lretr_emis_tskin, pobs, pvarout)
+
+  USE MOD_CPARAM, ONLY : &
+  & njpnav   ,   &! No. of profile variables
+  & njpnsav  ,   &! No. of surface air variables
+  & njpnssv  ,   &! No. of skin variables
+  & njpncv  
+
+  Use parkind1, Only : jpim     ,jprb
+
+  IMPLICIT NONE
+
+  ! Subroutine arguments
+  ! Scalar arguments with intent(in):
+  Integer(Kind=jpim) , INTENT(in) :: ksat        ! Satellite index (see rttvi)
+  Integer(Kind=jpim), INTENT(in)  :: nchannels   ! Number of radiances
+  Integer(Kind=jpim) , INTENT(in) :: nprofiles   ! Number of profiles
+  Integer(Kind=jpim) , INTENT(in) :: nlevels     ! Number of input levels
+
+  ! Array  arguments with intent(in):
+  Integer(Kind=jpim) , INTENT(in) :: channels(nchannels) ! Channel indices
+  Integer(Kind=jpim) , INTENT(in) :: lprofiles(nchannels)! Profile indices
+  Real(Kind=jprb)    , INTENT(in) :: ppres(nlevels,nprofiles)! Pressure levels (hpa) of 
+                                         !   atmospheric profile vectors
+
+  Real(Kind=jprb) , INTENT(in)    :: pav(nlevels,njpnav+2,nprofiles)! Atmosp. profile variables
+  Real(Kind=jprb) , INTENT(in)    :: psav(njpnsav,nprofiles)    ! Surface air variables
+  Real(Kind=jprb) , INTENT(in)    :: pssv(njpnssv,nprofiles)    ! Surface skin variables
+  Integer(Kind=jpim) , INTENT(in) :: ksurf(nprofiles)      ! Surface type index
+  Real(Kind=jprb) , INTENT(in)    :: pcv(njpncv,nprofiles)      ! Cloud variables
+  Real(Kind=jprb) , INTENT(in)    :: pzenith(nprofiles)! Local satellite zenith angle (deg)
+  Real(Kind=jprb) , INTENT(in)    :: pazimuth(nprofiles)! Local satellite azimuth angle (deg)
+  Real(Kind=jprb) , INTENT(in)    :: psolzenith(nprofiles)! Solar zenith angle (deg)
+  Real(Kind=jprb) , INTENT(in)    :: psolazimuth(nprofiles)! Solar azimuth angle (deg)
+
+  Real(Kind=jprb) , INTENT(in)    :: plat(nprofiles)   ! Latitude [deg]
+  Real(Kind=jprb) , INTENT(in)    :: porog(nprofiles)  ! Orography [m]
+
+
+  LOGICAL, INTENT(in) :: lcloud      ! switch for cloud computations
+  LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
+
+  ! Array arguments with intent(inout):
+  Real(Kind=jprb) , INTENT(inout) :: emissivity(nchannels)!  surface emissivities
+
+  ! Array  arguments with intent(out):
+  Integer(Kind=jpim) , INTENT(out):: errorstatus(nprofiles)  !  return flag 
+
+  Real(Kind=jprb) , INTENT(out)   :: ptbclr(nchannels)! clear brightness temperatures (K)
+  Real(Kind=jprb) , INTENT(out)   :: pradclr(nchannels)! clear radiances (mw/cm-1/ster/sq.m)
+  Real(Kind=jprb) , INTENT(out)   :: ptbtot(nchannels)! total brightness temperatures (K)
+  Real(Kind=jprb) , INTENT(out)   :: pradtot(nchannels)!total radiance mw/m2/sr/cm-1
+  Real(Kind=jprb) , INTENT(out)   :: pradcld(nchannels) ! 100% cloudy radiance at given
+                                                !   cloud top in mw/m2/sr/cm-1
+  Real(Kind=jprb) , INTENT(out)   :: pradcldlev(nchannels,nlevels) 
+    ! 100% cloudy radiance for each level
+
+  Real(Kind=jprb) , INTENT(out)    :: tau(nchannels,nlevels)  ! transmittance from each 
+                                                !   standard pressure level
+  Real(Kind=jprb) , INTENT(out)    :: tausfc(nchannels)      ! transmittance from surface
+  Real(Kind=jprb) , INTENT(in)     :: pobs(nchannels) !   Observed TB
+  Real(Kind=jprb) , INTENT(out)    :: pvarout(4,nchannels)
+  Logical, INTENT(in)   :: lretr_emis_tskin  ! switch for emis/tskin retrievals
+
+END SUBROUTINE RTTOV_EC
+
+End Interface

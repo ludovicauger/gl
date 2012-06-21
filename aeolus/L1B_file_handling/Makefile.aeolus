@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     22-Jun-2005               #
-#    last change: 12-Jun-2007               #
+#    last change: 25-Jan-2008               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -39,34 +39,6 @@ MYLINKFLAGS = $(MYF90FLAGS)
 # executables to be made by this script
 EXECUTABLE1 = TestReadL1Bdata
 
-DATADIRA    = ../input_data/l1bv104_postfat_example01_20061121_N_67/
-DATAFILEA   = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
-DATAFILE1   = $(DATAFILEA).HDR
-DATAFILE2   = $(DATAFILEA).DBL
-# there is no product.txt file anymore in this L1Bdraftproduct
-#DATAFILE3   = $(DATAFILEA).ASC
-
-DATADIRB    = ../input_data/l1bv104_postfat_example01_20061121_N_30/
-DATAFILEB   = AE_TEST_ALD_U_N_1B_20071002T000007536_000028000_000004_0001
-DATAFILE4   = $(DATAFILEB).HDR
-DATAFILE5   = $(DATAFILEB).DBL
-# there is no product.txt file anymore in this L1Bdraftproduct
-#DATAFILE6   = $(DATAFILEB).ASC
-
-DATADIRC    = ../input_data/l1bv105_example02_20070309_cloudlayers/
-DATAFILEC   = AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001
-DATAFILE7   = $(DATAFILEC).HDR
-DATAFILE8   = $(DATAFILEC).DBL
-# there is no product.txt file anymore in this L1Bdraftproduct
-#DATAFILE9   = $(DATAFILEC).ASC
-
-DATADIRD    = ../input_data/l1bv106_test_12345_ref_N_20/
-DATAFILED   = AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001
-DATAFILE10  = $(DATAFILED).HDR
-DATAFILE11  = $(DATAFILED).DBL
-# there is no product.txt file anymore in this L1Bdraftproduct
-#DATAFILE12  = $(DATAFILED).ASC
-
 # objects needed by the executables
 DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_DATASTRUCTURES) \
@@ -77,13 +49,7 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
 OBJECTS1    = readl1bdata.o $(DEP_OBJECTS1)
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) \
-     $(DATAFILE1)  $(DATAFILE2) \
-     $(DATAFILE4)  $(DATAFILE5) \
-     $(DATAFILE10) $(DATAFILE11) 
-# Omit $(DATAFILE7) $(DATAFILE8).  Also,
-# there is no product.txt file anymore in this L1Bdraftproduct
-# $(DATAFILE3) $(DATAFILE6) $(DATAFILE9) $(DATAFILE12)
+all: $(EXECUTABLE1)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -116,58 +82,6 @@ $(OBJECTS_DIRECTBINARYIO):
 	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
-# untar the test L1B datafiles (if needed)
-#--------------------------------------------------------------------
-$(DATADIRA)$(DATAFILE1) $(DATADIRA)$(DATAFILE2) $(DATADIRA)Product.txt \
-                        $(DATADIRB)$(DATAFILE4) $(DATADIRB)$(DATAFILE5) \
-                        $(DATADIRB)Product.txt  \
-                        $(DATADIRC)$(DATAFILE7) $(DATADIRB)$(DATAFILE8) \
-                        $(DATADIRC)Product.txt  \
-                        $(DATADIRD)$(DATAFILE10) $(DATADIRD)$(DATAFILE11) \
-                        $(DATADIRD)Product.txt:
-	cd ..; ./install_binary_datapack
-	touch $(DATADIRA)*
-	touch $(DATADIRB)*
-	touch $(DATADIRC)*
-	touch $(DATADIRD)*
-
-$(DATAFILE1): $(DATADIRA)$(DATAFILE1)
-	ln -fs $(DATADIRA)$(DATAFILE1) $(DATAFILE1)
-
-$(DATAFILE2): $(DATADIRA)$(DATAFILE2)
-	ln -fs $(DATADIRA)$(DATAFILE2) $(DATAFILE2)
-
-#$(DATAFILE3): $(DATADIRA)Product.txt
-#	ln -fs $(DATADIRA)Product.txt $(DATAFILE3)
-
-$(DATAFILE4): $(DATADIRB)$(DATAFILE4)
-	ln -fs $(DATADIRB)$(DATAFILE4) $(DATAFILE4)
-
-$(DATAFILE5): $(DATADIRB)$(DATAFILE5)
-	ln -fs $(DATADIRB)$(DATAFILE5) $(DATAFILE5)
-
-#$(DATAFILE6): $(DATADIRB)Product.txt
-#	ln -fs $(DATADIRB)Product.txt $(DATAFILE6)
-
-$(DATAFILE7): $(DATADIRC)$(DATAFILE7)
-	ln -fs $(DATADIRC)$(DATAFILE7) $(DATAFILE7)
-
-$(DATAFILE8): $(DATADIRC)$(DATAFILE8)
-	ln -fs $(DATADIRC)$(DATAFILE8) $(DATAFILE8)
-
-#$(DATAFILE9): $(DATADIRC)Product.txt
-#	ln -fs $(DATADIRC)Product.txt $(DATAFILE9)
-
-$(DATAFILE10): $(DATADIRD)$(DATAFILE10)
-	ln -fs $(DATADIRD)$(DATAFILE10) $(DATAFILE10)
-
-$(DATAFILE11): $(DATADIRD)$(DATAFILE11)
-	ln -fs $(DATADIRD)$(DATAFILE11) $(DATAFILE11)
-
-#$(DATAFILE12): $(DATADIRD)Product.txt
-#	ln -fs $(DATADIRD)Product.txt $(DATAFILE12)
-
-#--------------------------------------------------------------------
 # generate the Makeoptions include file, in case it is not yet present
 #--------------------------------------------------------------------
 ../Makeoptions:
@@ -188,14 +102,6 @@ clean:
 	$(RM) $(RMFLAGS)  *.mod
 	$(RM) $(RMFLAGS)  *.o
 	$(RM) $(RMFLAGS)  *~
-	$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
-#	$(RM) $(RMFLAGS) $(DATAFILE3)
-	$(RM) $(RMFLAGS) $(DATAFILE4) $(DATAFILE5)
-#	$(RM) $(RMFLAGS) $(DATAFILE6)
-	$(RM) $(RMFLAGS) $(DATAFILE7) $(DATAFILE8)
-#	$(RM) $(RMFLAGS) $(DATAFILE9)
-	$(RM) $(RMFLAGS) $(DATAFILE10) $(DATAFILE11)
-#	$(RM) $(RMFLAGS) $(DATAFILE12)
 	$(RM) $(RMFLAGS) $(EXECUTABLE1)
 #--------------------------------------------------------------------
 

@@ -8,10 +8,11 @@ SUBROUTINE LATTEX_DNT(&
  ! INPUT/OUTPUT
  & PXSI, PXNLT9, PXT1  ,PXL0   ,PXL9,&
  ! INPUT/OUTPUT (for PC scheme)
- & PCXNLT9, PCXNLT99 &
+ & PCXNLT9, PCXNLT99, &
+ ! INPUT OPTIONAL
+ & LDPC_NESC &
  & )  
 
-#ifdef DOC
 !------------------------------------------------------------------------------
 ! LATTEX_DNT - Semi-Lagrangian scheme.
 !              Computation of the t and t-dt useful quantities
@@ -83,12 +84,12 @@ SUBROUTINE LATTEX_DNT(&
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LDFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LPC_NESC ,LPC_FULL
+USE YOMCT0   , ONLY : LPC_NESC ,LPC_FULL ,LPC_CHEAP
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -120,6 +121,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL0(KPROMA,KFLSA:KFLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXL9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCXNLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCXNLT99(KPROMA,KFLEV) 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDPC_NESC
 
 !     ------------------------------------------------------------------
 
@@ -137,8 +139,13 @@ REAL(KIND=JPRB) :: ZXIDT0,ZXIDT9
 
 LOGICAL :: LLSI_XIDT
 LOGICAL :: LLCT
+LOGICAL :: LLPC_NESC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -149,6 +156,12 @@ IF (LHOOK) CALL DR_HOOK('LATTEX_DNT',0,ZHOOK_HANDLE)
 !*      1. AUXILIARY VARIABLES.
 !       -----------------------
 
+IF (PRESENT(LDPC_NESC)) THEN
+  LLPC_NESC=LDPC_NESC
+ELSE
+  LLPC_NESC=LPC_NESC
+ENDIF
+
 ! true if second order decentering is applied
 LLSI_XIDT = PXI > 0.0_JPRB
 
@@ -156,7 +169,7 @@ LLCT = (LPC_FULL .AND. NCURRENT_ITER > 0)
 
 ! factor for nonlinear residual at time 0 ( residual = A - ZXIDT0 B)
 
-IF( LLSI_XIDT.AND.KSTEP>0.AND..NOT.LPC_NESC )THEN
+IF( LLSI_XIDT.AND.KSTEP>0.AND..NOT.LLPC_NESC )THEN
   ZXIDT0 = 1.0_JPRB+PXI
 ELSE
   ZXIDT0 = 1.0_JPRB
@@ -183,6 +196,14 @@ IF( .NOT.LLCT )THEN
   !     or case NSITER=0.
   !############################################
 
+  IF (LPC_CHEAP.AND.(.NOT.LLPC_NESC)) THEN
+    ! LPC_CHEAP=T is currently coded for LPC_NESC only
+    !  (for LPC_NESC=F interpolated quantities are not the same ones
+    !  at the predictor and corrector steps, and the LPC_CHEAP code
+    !  currently assumes that they are identical). 
+    CALL ABOR1('LATTEX_DNT: If LPC_CHEAP=T, LPC_NESC should be T')
+  ENDIF
+
   DO JLEV=1,KFLEV
 
     ! nonlinear residual time t
@@ -206,7 +227,7 @@ IF( .NOT.LLCT )THEN
             ZMOYXNL(JROF)=(1.0_JPRB+PESGM)*ZXNLT0(JROF)-PXNLT9(JROF,JLEV)
           ENDDO
         ENDIF
-      ELSEIF((.NOT.LDSETTLS).AND.LPC_FULL.AND.LPC_NESC)THEN
+      ELSEIF((.NOT.LDSETTLS).AND.LPC_FULL.AND.LLPC_NESC)THEN
         IF(LLSI_XIDT)THEN
           DO JROF=KSTART,KPROF
             ZMOYXNL(JROF)=ZXNLT0(JROF)&
@@ -249,7 +270,7 @@ IF( .NOT.LLCT )THEN
   
     ENDIF
   
-    IF( LPC_FULL.AND.LPC_NESC )THEN
+    IF( LPC_FULL.AND.LLPC_NESC )THEN
 
       ! save linear model t to be used as t-dt next time step
       IF(LLSI_XIDT)THEN
@@ -275,7 +296,7 @@ IF( .NOT.LLCT )THEN
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+ZMOYXNL(JROF)
         ENDDO
       ELSE
-        IF(LPC_FULL.AND.LPC_NESC)THEN
+        IF(LPC_FULL.AND.LLPC_NESC)THEN
           DO JROF=KSTART,KPROF
             PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
             PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV)&
@@ -308,7 +329,7 @@ IF( .NOT.LLCT )THEN
             PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+ZMOYXNL(JROF)-PESGM*PXSI(JROF,JLEV)
             PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
           ENDDO
-        ELSEIF((.NOT.LDSETTLS).AND.LPC_FULL.AND.LPC_NESC)THEN
+        ELSEIF((.NOT.LDSETTLS).AND.LPC_FULL.AND.LLPC_NESC)THEN
           DO JROF=KSTART,KPROF
             PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV)
             PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
@@ -345,36 +366,54 @@ ELSE
 
     IF (KXLAG == 2) THEN
       IF (LLSI_XIDT) THEN
+        IF (.NOT. LPC_CHEAP) THEN
+          DO JROF=KSTART,KPROF
+            PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)&
+             & +PXIGM*PCXNLT9 (JROF,JLEV)-PCXNLT99(JROF,JLEV)
+          ENDDO
+        ENDIF
         DO JROF=KSTART,KPROF
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PXIGP*ZMOYXNL(JROF)&
            & -PCXNLT99(JROF,JLEV)
-          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)&
-           & +PXIGM*PCXNLT9 (JROF,JLEV)-PCXNLT99(JROF,JLEV)
         ENDDO
       ELSE
+        IF (.NOT. LPC_CHEAP) THEN
+          DO JROF=KSTART,KPROF
+            PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)&
+             & +PESGM*PCXNLT9(JROF,JLEV)
+          ENDDO
+        ENDIF
         DO JROF=KSTART,KPROF
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
-          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)&
-           & +PESGM*PCXNLT9(JROF,JLEV)
         ENDDO
       ENDIF
     ELSEIF (KXLAG == 3) THEN
       IF (LLSI_XIDT) THEN
+        IF (.NOT. LPC_CHEAP) THEN
+          DO JROF=KSTART,KPROF
+            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PXIGM*PCXNLT9(JROF,JLEV)&
+             & -PCXNLT99(JROF,JLEV)
+          ENDDO
+        ENDIF
         DO JROF=KSTART,KPROF
-          PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PXIGM*PCXNLT9(JROF,JLEV)&
-           & -PCXNLT99(JROF,JLEV)
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PXIGP*ZMOYXNL(JROF)&
            & -PCXNLT99(JROF,JLEV)
         ENDDO
       ELSE
+        IF (.NOT. LPC_CHEAP) THEN
+          DO JROF=KSTART,KPROF
+            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PCXNLT9(JROF,JLEV)
+          ENDDO
+        ENDIF
         DO JROF=KSTART,KPROF
-          PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PCXNLT9(JROF,JLEV)
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZMOYXNL(JROF)
         ENDDO
       ENDIF
-      DO JROF=KSTART,KPROF
-        PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)
-      ENDDO
+      IF (.NOT. LPC_CHEAP) THEN
+        DO JROF=KSTART,KPROF
+          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT9(JROF,JLEV)
+        ENDDO
+      ENDIF
     ENDIF
 
   ENDDO

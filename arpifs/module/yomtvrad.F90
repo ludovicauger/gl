@@ -24,6 +24,8 @@ SAVE
 ! P Bauer/G Kelly/N Bormann (Feb 2006) Add AMSRE, SSMIS, TMI
 ! V Guidard (March 2007) Add IASI (after A Collard)
 ! A Collard (Oct 2006) Add IASI
+! N Bormann (Nov 2007) Adjust CHGEOSATN
+! N Bormann (Dec 2007) Update for RTTOV-9
 
 !   COMMENTS:
 !   --------
@@ -34,21 +36,7 @@ SAVE
 !     OERRPWCREL: SATEM PWC OBSERVATION ERROR, relative to SPWC
 !     ORERPWC : SATEM PWC ROUND-OFF OBSERVATION ERROR
 !     NJPPF   : number of tovs that the tovs-code is processing in one go
-!     TMAXRT  : Validity bounds of RT-regression, MAX(T)
-!     TMINRT  : Validity bounds of RT-regression, min(T)
-!     QMAXRT  : Validity bounds of RT-regression, MAX(Q)
-!     QMINRT  : Validity bounds of RT-regression, min(Q)
-!     O3MAXRT : Validity bounds of RT-regression, MAX(O3)
-!     O3MINRT : Validity bounds of RT-regression, min(O3)
 !     O3CLRT  : OZONE climatology.
-!     CO2MAXRT : Validity bounds of RT-regression, MAX(CO2)
-!     CO2MINRT : Validity bounds of RT-regression, min(CO2)
-!     N2OMAXRT : Validity bounds of RT-regression, MAX(N2O)
-!     N2OMINRT : Validity bounds of RT-regression, min(N2O)
-!     COMAXRT : Validity bounds of RT-regression, MAX(CO)
-!     COMINRT : Validity bounds of RT-regression, min(CO)
-!     CH4MAXRT : Validity bounds of RT-regression, MAX(CH4)
-!     CH4MINRT : Validity bounds of RT-regression, min(CH4)
 !     TOVSCVBG: TOVS control variable, background
 !     TOVSCVER: TOVS control variable, standard deviation of error in bg
 !     TOVSCVX : TOVS control variable, value
@@ -72,25 +60,9 @@ SAVE
 !  VARIABLES AND PARAMETERS USED AS DIMENSIONS IN THESE ARRAYS ARE
 !  RESPECTIVELY DEFINED IN COMDECKS "YOMDIMO" AND "PARDIMO".
 
-!      REAL RADPRE (NLSAT)
-
 REAL(KIND=JPRB),ALLOCATABLE:: RADPRE(:)
-
-REAL(KIND=JPRB),ALLOCATABLE:: TMINRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: TMAXRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: QMAXRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: QMINRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: O3MAXRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: O3MINRT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: O3CLRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: CO2MAXRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: CO2MINRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: N2OMAXRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: N2OMINRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: COMAXRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: COMINRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: CH4MAXRT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: CH4MINRT(:)
+
 REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVBG(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVER(:,:)
 REAL(KIND=JPRB),ALLOCATABLE, TARGET :: TOVSCVX(:,:)
@@ -132,9 +104,9 @@ INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_INDSAT   = 4
 INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_FY       = 5
 INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_XXXXXX   = 6
 INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_MODIS    = 7
-CHARACTER(LEN=8), PARAMETER :: CHGEOSATN(0:MXGEOSATN) = &
-   & (/'METEOSAT','GMS     ','GOES    ','MSG     ','INDSAT  ','FY      ',&
-   &   'XXXXX   ','MODIS   '/)
+CHARACTER(LEN=9), PARAMETER :: CHGEOSATN(0:MXGEOSATN) = &
+  & (/'METEOSAT ','GMS      ','GOES/NOAA','MSG      ','INDSAT   ','FY       ',&
+  &   'XXXXX    ','MODIS    '/)
 
 ! Add pointer arrays which define which satellite series, id's and 
 ! subtypes are in the CMA. Also variables for passing dimension 
@@ -194,6 +166,9 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG_HR   =29
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOESIMG  =22
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MTSATIMG =24
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VISSR    =25
+
+INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MERIS    =174
+
 CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
  & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','        '&
  & ,'SSMI    ','VTPR1   ','VTPR2   ','TMI     ','SSMIS   '&
@@ -246,8 +221,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IASICHAN(:)
 
 INTEGER(KIND=JPIM) :: IASICHAN_BACK(M__MaxIASIChans)
 
-! Define for which sensors cloudy radiance calculations should be performed.
-LOGICAL :: LCLD_RTCALC(0:MXSENSOR)= &
+! Define for which sensors radiance calculations should be performed in hretr
+LOGICAL :: LRTCALC_HRETR(0:MXSENSOR)= &
  & (/.TRUE. ,.TRUE. ,.FALSE.,.TRUE. ,.FALSE.,.FALSE.,&
  &   .TRUE. ,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
@@ -255,6 +230,28 @@ LOGICAL :: LCLD_RTCALC(0:MXSENSOR)= &
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE./)  
+! Define for which sensors cloudy radiance calculations should be performed in hretr
+LOGICAL :: LCLD_RTCALC_SCREEN(0:MXSENSOR)= &
+ & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE./)  
+! Define for which sensors cloudy radiance calculations should be performed in the assimilation
+! Note: This is not yet working correctly
+LOGICAL :: LCLD_RTCALC_ASSIM(0:MXSENSOR)= &
+ & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE./)  
+
+! Switch for RTTOV-internal interpolation
+LOGICAL  :: LRTTOV_INTERPOL = .FALSE.
 
 ! Define table for administration of sat-ID, sensor and codetype...
 TYPE satgrp_t
@@ -262,19 +259,22 @@ INTEGER(KIND=JPIM)         :: bufrid                   ! BUFR Satellite Identifi
 INTEGER(KIND=JPIM)         :: codetype                 ! Obs codetype (as in ODB)
 INTEGER(KIND=JPIM)         :: sensor                   ! Sensor (as defined above)
 INTEGER(KIND=JPIM)         :: satgroup                 ! Satellite data group number
+INTEGER(KIND=JPIM)         :: retrtype                 ! Retrieval type
 INTEGER(KIND=JPIM)         :: rtid                     ! SatID used by RTTOV
 INTEGER(KIND=JPIM)         :: rtseries                 ! Series (as defined above)
 INTEGER(KIND=JPIM)         :: rtsubtype                ! Subtype (see getsatid)
 INTEGER(KIND=JPIM)         :: rtcoef_pos               ! Pointer to RT-coefficients
+LOGICAL                    :: cld_rtcalc_screen        ! Perform cloudy RT computations in screening
+LOGICAL                    :: cld_rtcalc_assim         ! Perform cloudy RT computations in the assimilation
 INTEGER(KIND=JPIM)         :: rtid_ix                  ! SatID index (for getbias)
 INTEGER(KIND=JPIM)         :: rtseries_ix              ! Series index (for getbias)
 INTEGER(KIND=JPIM)         :: rtsubtype_ix             ! Subtype index (for getbias)
 INTEGER(KIND=JPIM)         :: nrtchannels              ! No. of channels, this sensor
 INTEGER(KIND=JPIM),POINTER :: rtchan_list(:)           ! Chans that RTTOV can compute
-INTEGER(KIND=JPIM),POINTER :: varbc_ix(:)       ! Bias parameter table index
+INTEGER(KIND=JPIM),POINTER :: varbc_ix(:)              ! Bias parameter table index
 END TYPE satgrp_t
-TYPE(satgrp_t), ALLOCATABLE :: SATGRP_TABLE(:)  ! Sat data group admin table
-INTEGER(KIND=JPIM) :: NSATGRP                            ! Size of SATGRP_TABLE
+TYPE(satgrp_t), ALLOCATABLE :: SATGRP_TABLE(:)         ! Sat data group admin table
+INTEGER(KIND=JPIM) :: NSATGRP                          ! Size of SATGRP_TABLE
 
 ! Define table for administration of SATOB sat-ID, codetype...
 TYPE satobgrp_t
@@ -294,8 +294,8 @@ INTEGER(KIND=JPIM)         :: rtseries                 ! Series (as defined abov
 INTEGER(KIND=JPIM)         :: rtsubtype                ! Subtype (see getsatid)
 INTEGER(KIND=JPIM)         :: rtcoef_pos               ! Pointer to RT-coefficients
 END TYPE satobgrp_t
-TYPE(satobgrp_t), ALLOCATABLE :: SATOBGRP_TABLE(:) ! SATOB data group table
-INTEGER(KIND=JPIM) :: NSATOBGRP                          ! Size of SATGRP_TABLE
+TYPE(satobgrp_t), ALLOCATABLE :: SATOBGRP_TABLE(:)     ! SATOB data group table
+INTEGER(KIND=JPIM) :: NSATOBGRP                        ! Size of SATGRP_TABLE
 
 !     ------------------------------------------------------------------
 

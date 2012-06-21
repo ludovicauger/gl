@@ -3,104 +3,74 @@ Output to stdout was:
 ---------------------
  first try, before allocating this MDS
  (this should trigger an error...)
- ERROR in Init_L2B_Mie_MDS: 
- pointer Mie_MDS seems not associated !!!
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] ERROR in Init_L2B_Mie_MDS: pointer Mie_MDS seems not associated !!!
  error reported by Init_L2B_Mie_MDS():
  error_flag =             7
- Mie_MDS [seems not associated]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] Error in AsciiWrite_L2B_Mie_MDS(): Mie_MDS [seems not associated]
+ error reported by Print_L2B_Mie_MDS():
+ error_flag =             7
  next try, after allocating this MDS
- Mie_MDS%...
- ...%Start_of_Obs_DateTime: [missing]                  
- ...%N_Meas       =       67
- ...%N_Obs_Max    =             5
- ...%N_Obs_Actual =        0
- ...%P            =        0
-       -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
-       1234567890123456789012345678901234567890123456789012345678901234567
-       -------------------------------------------------------------------
-bin  1:0000000000000000000000000000000000000000000000000000000000000000000
-bin  2:0000000000000000000000000000000000000000000000000000000000000000000
-bin  3:0000000000000000000000000000000000000000000000000000000000000000000
-bin  4:0000000000000000000000000000000000000000000000000000000000000000000
-bin  5:0000000000000000000000000000000000000000000000000000000000000000000
-bin  6:0000000000000000000000000000000000000000000000000000000000000000000
-bin  7:0000000000000000000000000000000000000000000000000000000000000000000
-bin  8:0000000000000000000000000000000000000000000000000000000000000000000
-bin  9:0000000000000000000000000000000000000000000000000000000000000000000
-bin 10:0000000000000000000000000000000000000000000000000000000000000000000
-bin 11:0000000000000000000000000000000000000000000000000000000000000000000
-bin 12:0000000000000000000000000000000000000000000000000000000000000000000
-bin 13:0000000000000000000000000000000000000000000000000000000000000000000
-bin 14:0000000000000000000000000000000000000000000000000000000000000000000
-bin 15:0000000000000000000000000000000000000000000000000000000000000000000
-bin 16:0000000000000000000000000000000000000000000000000000000000000000000
-bin 17:0000000000000000000000000000000000000000000000000000000000000000000
-bin 18:0000000000000000000000000000000000000000000000000000000000000000000
-bin 19:0000000000000000000000000000000000000000000000000000000000000000000
-bin 20:0000000000000000000000000000000000000000000000000000000000000000000
-bin 21:0000000000000000000000000000000000000000000000000000000000000000000
-bin 22:0000000000000000000000000000000000000000000000000000000000000000000
-bin 23:0000000000000000000000000000000000000000000000000000000000000000000
-bin 24:0000000000000000000000000000000000000000000000000000000000000000000
-       -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
-       1234567890123456789012345678901234567890123456789012345678901234567
-       -------------------------------------------------------------------
- ==> N_Obs_Actual =  0
+test_L2B_Mie_MDS%start_of_obs_datetime = [missing]
+test_L2B_Mie_MDS%N_Meas                = +00067
+test_L2B_Mie_MDS%N_Obs_Mie_Actual      = +00000
+test_L2B_Mie_MDS%P                     = +00000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(01)%which_L2B_Obs = +000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(01)%Weight        = +00000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(24)%which_L2B_Obs = +000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(24)%Weight        = +00000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(01)%which_L2B_Obs = +000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(01)%Weight        = +00000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(24)%which_L2B_Obs = +000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(24)%Weight        = +00000
+test_L2B_Mie_MDS%Mie_Profile(01)%Obs_Type = undefined_obs_type
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Validity_Flag              = Not Valid
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Mie_Wind_Velocity          = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Mie_Error_Quantifier       = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Integration_Length         = +0000000000 [m]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Validity_Flag              = Not Valid
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Wind_Velocity          = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Error_Quantifier       = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Integration_Length         = +0000000000 [m]
+test_L2B_Mie_MDS%Mie_Profile(05)%Obs_Type = undefined_obs_type
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Validity_Flag              = Not Valid
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Mie_Wind_Velocity          = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Mie_Error_Quantifier       = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Integration_Length         = +0000000000 [m]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Validity_Flag              = Not Valid
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Mie_Wind_Velocity          = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Mie_Error_Quantifier       = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Integration_Length         = +0000000000 [m]
  Setting N-Obs_Actual to 1:
- Mie_MDS%...
- ...%Start_of_Obs_DateTime: [missing]                  
- ...%N_Meas       =       67
- ...%N_Obs_Max    =             5
- ...%N_Obs_Actual =        1
- ...%P            =        0
-       -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
-       1234567890123456789012345678901234567890123456789012345678901234567
-       -------------------------------------------------------------------
-bin  1:0000000000000000000000000000000000000000000000000000000000000000000
-bin  2:0000000000000000000000000000000000000000000000000000000000000000000
-bin  3:0000000000000000000000000000000000000000000000000000000000000000000
-bin  4:0000000000000000000000000000000000000000000000000000000000000000000
-bin  5:0000000000000000000000000000000000000000000000000000000000000000000
-bin  6:0000000000000000000000000000000000000000000000000000000000000000000
-bin  7:0000000000000000000000000000000000000000000000000000000000000000000
-bin  8:0000000000000000000000000000000000000000000000000000000000000000000
-bin  9:0000000000000000000000000000000000000000000000000000000000000000000
-bin 10:0000000000000000000000000000000000000000000000000000000000000000000
-bin 11:0000000000000000000000000000000000000000000000000000000000000000000
-bin 12:0000000000000000000000000000000000000000000000000000000000000000000
-bin 13:0000000000000000000000000000000000000000000000000000000000000000000
-bin 14:0000000000000000000000000000000000000000000000000000000000000000000
-bin 15:0000000000000000000000000000000000000000000000000000000000000000000
-bin 16:0000000000000000000000000000000000000000000000000000000000000000000
-bin 17:0000000000000000000000000000000000000000000000000000000000000000000
-bin 18:0000000000000000000000000000000000000000000000000000000000000000000
-bin 19:0000000000000000000000000000000000000000000000000000000000000000000
-bin 20:0000000000000000000000000000000000000000000000000000000000000000000
-bin 21:0000000000000000000000000000000000000000000000000000000000000000000
-bin 22:0000000000000000000000000000000000000000000000000000000000000000000
-bin 23:0000000000000000000000000000000000000000000000000000000000000000000
-bin 24:0000000000000000000000000000000000000000000000000000000000000000000
-       -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
-       1234567890123456789012345678901234567890123456789012345678901234567
-       -------------------------------------------------------------------
- ==> N_Obs_Actual =  1
- ...%Mie_Profile(01)%...
- Mie_Profile%Obs_Type = undefined_obs_type
-    ==> size(Mie_Profile%Height_Bin) = 24 [printing first and last one]
-    Mie_Profile%Height_Bin(01)%...
-     ...%Validity_Flag                   = Not Valid
-     ...%Mie_Wind_Velocity          = +00000
-     ...%Mie_Error_Quantifier       = +00000
-     ...%Integration_Length              = +0000000000
-    Mie_Profile%Height_Bin(24)%...
-     ...%Validity_Flag                   = Not Valid
-     ...%Mie_Wind_Velocity          = +00000
-     ...%Mie_Error_Quantifier       = +00000
-     ...%Integration_Length              = +0000000000
+test_L2B_Mie_MDS%start_of_obs_datetime = [missing]
+test_L2B_Mie_MDS%N_Meas                = +00067
+test_L2B_Mie_MDS%N_Obs_Mie_Actual      = +00001
+test_L2B_Mie_MDS%P                     = +00000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(01)%which_L2B_Obs = +000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(01)%Weight        = +00000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(24)%which_L2B_Obs = +000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(01)%Bin(24)%Weight        = +00000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(01)%which_L2B_Obs = +000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(01)%Weight        = +00000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(24)%which_L2B_Obs = +000
+test_L2B_Mie_MDS%Map_of_L1B_Measurements_Used%Row(67)%Bin(24)%Weight        = +00000
+test_L2B_Mie_MDS%Mie_Profile(01)%Obs_Type = undefined_obs_type
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Validity_Flag              = Not Valid
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Mie_Wind_Velocity          = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Mie_Error_Quantifier       = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(01)%Integration_Length         = +0000000000 [m]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Validity_Flag              = Not Valid
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Wind_Velocity          = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Mie_Error_Quantifier       = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(01)%Height_Bin(24)%Integration_Length         = +0000000000 [m]
+test_L2B_Mie_MDS%Mie_Profile(05)%Obs_Type = undefined_obs_type
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Validity_Flag              = Not Valid
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Mie_Wind_Velocity          = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Mie_Error_Quantifier       = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(01)%Integration_Length         = +0000000000 [m]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Validity_Flag              = Not Valid
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Mie_Wind_Velocity          = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Mie_Error_Quantifier       = +00000 [cm/s]
+test_L2B_Mie_MDS%Mie_Profile(05)%Height_Bin(24)%Integration_Length         = +0000000000 [m]
  reporting size:
  c_bytesize for Mie_Height_Bin =             9
  c_bytesize for Mie_Profile =           253

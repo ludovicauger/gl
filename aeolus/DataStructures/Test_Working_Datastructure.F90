@@ -4,6 +4,7 @@ program Test_Working_DataStructure
   !     created:     15-Aug-2006, by: J. de Kloe, KNMI
   !
   !     Modifications:
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_
   !
   !  #]
   !  #[ modules used
@@ -12,14 +13,13 @@ program Test_Working_DataStructure
        DeleteWorkingData, PrintMieRangeGate, PrintMieMeasurement, &
        PrintRayleighRangeGate, PrintRayleighMeasurement, PrintWorkingData
   USE EE_CFI_Datatypes, only: IntAs
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, program_abort
   !  #]
   !  #[ variables and parameters
   implicit none
 
   TYPE(WorkingDataType)     :: WorkingData
-  integer(i_)               :: error_flag
+  integer                   :: error_flag
   integer(IntAs), parameter :: N_Meas             = 67_IntAs
   integer(IntAs), parameter :: N_Obs_Mie_Max      =  5_IntAs
   integer(IntAs), parameter :: N_Obs_Rayleigh_Max =  3_IntAs

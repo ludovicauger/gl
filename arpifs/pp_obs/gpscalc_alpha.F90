@@ -1,7 +1,7 @@
 SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,P_D2NDZ2,K_LEVM,LD_QC1,LD_QC2)
            
 !**** *gpscalc_alpha* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -14,10 +14,10 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,
 
 !**   INTERFACE
 !     ---------
-!
+
 !     CALL gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N, &
 !                        P_DNDZ,P_D2NDZ2,K_LEVM,LD_QC1,LD_QC2
-!
+
 !     WHERE K_NOBS   =  number of observed bending angles 
 !           K_NLEV   =  number of full model levels
 !           P_A      =  impact parameter values
@@ -33,8 +33,8 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,
 !                       of refrac. w.r.t. height stays within allowed bounds
 !           LD_QC2   =  flag which indicates whether the 2nd order derivative
 !                       of refrac. w.r.t. height stays within allowed bounds
-!
-!
+
+
 !     gpscalc_alpha is called from gpsro_op
 
 !**   METHOD
@@ -51,6 +51,7 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,
 !**   MODIFICATIONS
 !     -------------
 !     Sean Healy      2004/10/26 : Original
+!     Sean Healy      2007/11/12 : Removal of error function calls. 
 !     Paul Poli       2006/09/12 : Added output of P_N, P_DNDZ, K_LEVM
 !     Paul Poli       2006/11/09 : Added output of P_D2NDZ2,LD_QC1,LD_QC2
 !     -------------------------------------------------------------------------
@@ -92,9 +93,9 @@ REAL(KIND=JPRB) :: Z_REF_LOW                                ! lower refractivity
 REAL(KIND=JPRB) :: Z_INDREF_LOW                             ! lower refractive index value
 REAL(KIND=JPRB) :: Z_NR_LOW                                 ! lower nr value
 REAL(KIND=JPRB) :: Z_TUP,Z_TLOW                             ! limits used in erf
-REAL(KIND=JPRB) :: gpserf                                   ! the error function    
 REAL(KIND=JPRB) :: Z_DIFF_ERF                               ! difference in erf values
 REAL(KIND=JPRB) :: Z_DALPHA                                 ! change in bending angle
+REAL(KIND=JPRB) :: ZERF_UP,ZERF_LOW,ZT                      ! new variables to remove eff func.call
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA',0,ZHOOK_HANDLE)
@@ -215,17 +216,47 @@ DO I_N=1,K_NOBS
 
     IF (i > ibot) Z_TLOW = SQRT(Z_KVAL(i)*(P_NR(i)  -P_A(I_N)))
     
-    IF (i == K_NLEV-1) THEN
+! re-written to remove error function calls. 
+    
+    IF (i == ibot) THEN
+ 
+       ZERF_LOW = 0.0_JPRB 
+ 
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+    
+       ZERF_UP= 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))
+    
 
-! include extrapolation if uppermost level
+ 
+    ELSEIF (i > ibot .AND. i < K_NLEV-1) THEN
     
-        Z_DIFF_ERF = 1.0_JPRB - gpserf(Z_TLOW)
     
+! lower
+
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
+    
+       ZERF_LOW = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
+
+! upper
+
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+    
+       ZERF_UP  = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))    
+        
     ELSE
-      
-        Z_DIFF_ERF = gpserf(Z_TUP) - gpserf(Z_TLOW)                  
+
+! includes extrapolation
+ 
+       ZERF_UP = 0.0_JPRB 
+
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
     
-    ENDIF
+       ZERF_LOW = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
+    
+    ENDIF     
+    
+    
+    Z_DIFF_ERF = ZERF_UP - ZERF_LOW
     
     Z_DALPHA    =  &
      & + 1.0E-6_JPRB * Z_ROOT_2PIA * SQRT(Z_KVAL(i))  &
@@ -239,4 +270,4 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpscalc_alpha
+END SUBROUTINE GPSCALC_ALPHA

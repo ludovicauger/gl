@@ -1,17 +1,19 @@
 SUBROUTINE SPCM(CDCONF)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2   
+USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : LIMPF    ,LSIDG
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,NSPEC2V  , &
  &                    NSPEC2VF  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
  &                    SPNHX    ,SPSP     ,SPGFL  
+USE YOMMASS  , ONLY : LMASCOR 
 
-#ifdef DOC
 !------------------------------------------------------------------------------
 ! SPCM* - Multi tasking interface to SPC
 
@@ -59,9 +61,10 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
 !   08-Feb-2005 K. Yessad     Mass correction moved in SPCMASCOR
 !   17-Jul-2005 R. Brozkova   Move old VDAUX to SPNHX structure ("X" term) 
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!   08-Feb-2008 N.Wedi        call to SPCMASCOR changed
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -69,12 +72,13 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL(KIND=JPRB) ::  ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL(KIND=JPRB) ::  ZSPTG  (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL(KIND=JPRB) ::  ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL(KIND=JPRB) ::  ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
-REAL(KIND=JPRB) ::  ZSPSPG (MAX(NSPEC2V,NSPEC2VF))
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPVORG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPDIVG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPTG  (:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPSPDG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPSVDG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE ::  ZSPSPG (:)
+
 REAL(KIND=JPRB) ::  Z
 
 LOGICAL :: LLONEM
@@ -88,6 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spchor.intfb.h"
 #include "spcmascor.intfb.h"
 #include "spnhsi.intfb.h"
+#include "spnhsi_geogw.intfb.h"
 #include "spos.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
@@ -118,9 +123,21 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
 
   ELSE
 
+    IF( LMASCOR ) THEN
+      CALL SPCMASCOR(CDCONF)
+    ENDIF
+
 !   * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
 
+
     IF (CDCONF /= 'F') THEN
+
+      ALLOCATE(ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+      ALLOCATE(ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+      ALLOCATE(ZSPTG  (NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+      ALLOCATE(ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+      ALLOCATE(ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+      ALLOCATE(ZSPSPG (MAX(NSPEC2V,NSPEC2VF)))
 
 !     * Transpose spectral data to vertical columns
 !       Vorticity is only required if LIMPF=.T. OR LVERFLT=.T.
@@ -144,10 +161,14 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
           IM=MYMS(JMLOCF)
           ISTA=NSPSTAF(IM)
           IEND=ISTA+2*(NSMAX+1-IM)-1
-          CALL SPCMASCOR(CDCONF,IM,ISTA,IEND,LLONEM,ZSPSPG)  
           IF (LNHDYN) THEN
-            CALL SPNHSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+            IF (LNH_PDVD) THEN
+              CALL SPNHSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
+               & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+            ELSEIF (LNH_GEOGW) THEN
+              CALL SPNHSI_GEOGW(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
+               & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+            ENDIF
           ELSE
             CALL SPCSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)  
@@ -163,10 +184,14 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
         IF (NSPEC2V > 0) THEN
           IM=-999
           IMLOC=-999
-          CALL SPCMASCOR(CDCONF,IM,1,NSPEC2V,LLONEM,ZSPSPG)  
           IF (LNHDYN) THEN
-            CALL SPNHSI(CDCONF,IM,IMLOC,1,NSPEC2V,LLONEM,&
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+            IF (LNH_PDVD) THEN
+              CALL SPNHSI(CDCONF,IM,IMLOC,1,NSPEC2V,LLONEM,&
+               & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+            ELSEIF (LNH_GEOGW) THEN
+              CALL SPNHSI_GEOGW(CDCONF,IM,IMLOC,1,NSPEC2V,LLONEM,&
+               & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+            ENDIF
           ELSE
             CALL SPCSI(CDCONF,IM,IMLOC,1,NSPEC2V,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)  
@@ -188,6 +213,14 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
     
       CALL GSTATS(54,1)
       CALL GSTATS(9,3)
+
+      DEALLOCATE(ZSPVORG)
+      DEALLOCATE(ZSPDIVG)
+      DEALLOCATE(ZSPTG)
+      DEALLOCATE(ZSPSPDG)
+      DEALLOCATE(ZSPSVDG)
+      DEALLOCATE(ZSPSPG)
+
     ELSE
       CALL GSTATS(9,0)
     ENDIF
@@ -204,7 +237,7 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
 
     ENDIF
     CALL GSTATS(9,1)
-    
+
   ENDIF
 
 ENDIF

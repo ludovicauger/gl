@@ -1,5 +1,5 @@
 ! Library:phys $Id: hlnocondcv.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
  subroutine hlnocondcv(                                     &
 !    integers and logicals  
@@ -8,16 +8,16 @@
 !    work arrays 
      &                       klabcv,    klabc,    klab      )
 !     --------------------------------------------------------------
-!
+
 !     --------   
 !     PURPOSE     Set labels 'klabcv','klabc, 'klab' in case that 
 !     --------    the convection scheme `hlcondcv' is not activated.
 !                 Hence emphasis is on resolved scale motion.  
-!
+
 !     --------------------------------------------------------------
 !     INTERFACE :   subroutine 'hlnocondcv' 
 !     ---------     is called from subroutine 'hlconds'
-!
+
 !     INPUT:
 !     ---------
 !     kcall :    call number to identify possible activation 
@@ -35,7 +35,7 @@
 !     AUTHOR:     
 !     ---------
 !     Bent H. Sass (Dec. 2000), ALADIN code December 2005 
-!
+
 !     Modifications: 
 !     --------------
 !     First version for ALADIN/ARPEGE: 2004-0830
@@ -68,7 +68,7 @@ integer(kind=jpim)                ::  jl, jk
 real(kind=jprb)                   ::  zhook_handle 
 
 if(lhook) call dr_hook('hlnocondcv',0,zhook_handle)
-	
+
 ! 1. Initialize arrays for use in other condensation routines
 
 do jk=1,knlev

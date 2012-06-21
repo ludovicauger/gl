@@ -79,7 +79,7 @@ USE SURFEXCDRIVERSAD_CTL_MOD
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
-!      KSOTY    :    SOIL TYPE                                       (1-6)
+!      KSOTY    :    SOIL TYPE                                       (1-7)
 
 !  Reals (In):
 !      PTSTEP   :    Timestep

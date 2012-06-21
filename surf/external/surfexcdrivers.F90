@@ -17,7 +17,7 @@ SUBROUTINE SURFEXCDRIVERS    ( &
 ! output data, tiled
  & , PSSRFLTI, PQSTI, PDQSTI, PCPTSTI, PCFHTI, PCFQTI, PCSATTI, PCAIRTI &
 ! output data, non-tiled
- & , PCFMLEV, PEVAPSNW &
+ & , PCFMLEV, PKMFL, PKHFL, PKQFL, PEVAPSNW &
  & , PZ0MW, PZ0HW, PZ0QW, PCPTSPP, PQSAPP, PBUOMPP &
  & )
 
@@ -64,7 +64,7 @@ USE SURFEXCDRIVERS_CTL_MOD
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
-!      KSOTY    :    SOIL TYPE                                        (1-6)
+!      KSOTY    :    SOIL TYPE                                        (1-7)
 
 !    Reals (In):
 !      PTSTEP   :    Timestep
@@ -124,6 +124,9 @@ USE SURFEXCDRIVERS_CTL_MOD
 !    Reals independent of tiles (Out):
 !      PCFMLEV  :    PROP. TO EXCH. COEFF. FOR MOMENTUM               ????
 !                     (C-STAR IN DOC.) (SURFACE LAYER ONLY)
+!      PKMFL    :    Kinematic momentum flux                          ????
+!      PKHFL    :    Kinematic heat flux                              ????
+!      PKQFL    :    Kinematic moisture flux                          ????
 !      PEVAPSNW :    Evaporation from snow under forest               kgm-2s-1
 !      PZ0MW    :    Roughness length for momentum, WMO station       m
 !      PZ0HW    :    Roughness length for heat, WMO station           m
@@ -200,6 +203,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFQTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHFL(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKQFL(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0MW(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0HW(:)
@@ -437,6 +443,18 @@ IF(UBOUND(PCFMLEV,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVERS: PCFMLEV TOO SHORT!')
 ENDIF
 
+IF(UBOUND(PKMFL,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERS: PKMFL TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PKHFL,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERS: PKHFL TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PKQFL,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERS: PKQFL TOO SHORT!')
+ENDIF
+
 IF(UBOUND(PEVAPSNW,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVERS: PEVAPSNW TOO SHORT!')
 ENDIF
@@ -477,7 +495,7 @@ CALL SURFEXCDRIVERS_CTL( &
  & , PUSTRTI, PVSTRTI, PAHFSTI, PEVAPTI, PTSKTI &
  & , PZ0M, PZ0H &
  & , PSSRFLTI, PQSTI, PDQSTI, PCPTSTI, PCFHTI, PCFQTI, PCSATTI, PCAIRTI &
- & , PCFMLEV, PEVAPSNW &
+ & , PCFMLEV, PKMFL, PKHFL, PKQFL, PEVAPSNW &
  & , PZ0MW, PZ0HW, PZ0QW, PCPTSPP, PQSAPP, PBUOMPP &
  & )
 IF (LHOOK) CALL DR_HOOK('SURFEXCDRIVERS',1,ZHOOK_HANDLE)
@@ -487,3 +505,4 @@ IF (LHOOK) CALL DR_HOOK('SURFEXCDRIVERS',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------------
 
 END SUBROUTINE SURFEXCDRIVERS
+

@@ -17,7 +17,7 @@ USE MODD_SURF_ATM_n, ONLY: NSIZE_NATURE   ! Number of nature points
 IMPLICIT NONE
 
 !PASSED VARIABLES
-CHARACTER*(*)      :: HPROGRAM              !Passing unit
+CHARACTER(LEN=*)      :: HPROGRAM              !Passing unit
 
 !LOCAL VARIABLES
 INTEGER             :: JVEG                  ! Counter for vegetation classes

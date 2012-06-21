@@ -11,12 +11,14 @@ module c_support
   !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   27-Jul-2006 J. de Kloe added wrappers for the remove() function
   !   22-Nov-2006 J. de Kloe added function convert_string_c_to_fortran
+  !   10-Oct-2007 J. de Kloe added a few missing intents
+  !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !-------------------------------------------
   !  #]
   !  #[ use statements
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE numerics, only: i_, i1_, i4_, i8_, nbytes_i4_, nbytes_i8_
+  USE numerics, only: i1_, i4_, i8_, nbytes_i4_, nbytes_i8_
   USE ErrorHandler, only: error_programming, error_c_interface, no_error
   !  #]
   !  #[ variables and parameters 
@@ -101,8 +103,8 @@ contains
   !------------------------------------------
   function get_filesize_u(fileunit) result(size)
     !  #[
-    integer(i_) :: fileunit ! input
-    integer(i_) :: size     ! result
+    integer, intent(in) :: fileunit ! input
+    integer             :: size     ! result
 
     ! local variables
     logical            :: nmd
@@ -140,8 +142,8 @@ contains
     !  #]
   function get_filesize_f(filename) result(size)
     !  #[
-    character(len=*) :: filename ! input
-    integer(i_)      :: size     ! result
+    character(len=*), intent(in) :: filename ! input
+    integer                      :: size     ! result
 
     ! local variables
     integer(i1_)                :: longsize
@@ -205,7 +207,7 @@ contains
     !  #]
   function get_hostname() result(hostname)
     !  #[
-    character(len=25) :: hostname
+    character(len=25) :: hostname ! result
 
     ! local variables
     integer(i1_)      :: longsize
@@ -243,7 +245,7 @@ contains
   !  #]
   function get_process_id() result(pid)
     !  #[
-    integer(i4_) :: pid
+    integer :: pid ! result
 
     ! local variables
     integer(i1_)                :: longsize
@@ -272,8 +274,8 @@ contains
   !  #]
   subroutine remove_file(filename,error_flag)
     !  #[
-    character(len=*) :: filename ! input
-    integer(i_)      :: error_flag
+    character(len=*), intent(in)  :: filename   ! input
+    integer,          intent(out) :: error_flag ! output
 
     ! local variables
     integer(i1_)                :: longsize
@@ -336,6 +338,8 @@ contains
     ! This function converts it to a proper Fortran90 string
     character(len=*)          :: txt_c ! input
     character(len=len(txt_c)) :: txt   ! result
+
+    ! local variable
     integer                   :: i
 
     txt(:) = ' '

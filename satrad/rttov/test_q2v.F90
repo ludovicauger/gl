@@ -5,14 +5,14 @@ Program test_q2v
   ! The RTTOV6/7 reference profile is used to validate the tests
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -22,7 +22,7 @@ Program test_q2v
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !  1.0    27/01/03  Original (P Brunel) 
+  !  1.0    27/01/03  Original (P Brunel)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -32,12 +32,14 @@ Program test_q2v
   ! Declarations:
   ! Modules used:
   Use rttov_const, Only :   &
-       gas_id_watervapour  ,&
-       gas_id_ozone        ,&
-       gas_unit_specconc   ,&
-       gas_unit_ppmv
+       & gas_id_watervapour  ,&
+       & gas_id_ozone        ,&
+       & gas_unit_specconc   ,&
+       & gas_unit_ppmv 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
 #include "rttov_q2v.h"
 #include "rttov_v2q.h"
@@ -53,16 +55,18 @@ Program test_q2v
   Real(Kind=jprb) :: v_h2o_old(43)
   Real(Kind=jprb) :: v_o3_old(43)
   Real(Kind=jprb) :: q_gas(2)
-  Real(Kind=jprb) :: v_gas(2,43) 
-  Real(Kind=jprb) :: p,t,t1 
+  Real(Kind=jprb) :: v_gas(2,43)
+  Real(Kind=jprb) :: p,t,t1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TEST_Q2V',0,ZHOOK_HANDLE)
   luin = 10
   open( unit=luin,             &
-       & file='refprof_43.dat',&
-       & status='old',         &
-       & action='read',        &
-       & iostat=ios)
+        & file='refprof_43.dat',&
+        & status='old',         &
+        & action='read',        &
+        & iostat=ios) 
 
   if(ios /= 0 )then
      write(*,*) 'error opening file refprof_43.dat   ios=', ios
@@ -96,7 +100,7 @@ Program test_q2v
      q_gas( 2 ) = ref_o3(l)
      Do n=1,2
         call rttov_q2v( gas_unit_specconc, ref_h2o(l),&
-             & List_of_gases(n), q_gas(n), v_gas(n,l))
+              & List_of_gases(n), q_gas(n), v_gas(n,l)) 
      End Do
   End Do
 
@@ -105,8 +109,8 @@ Program test_q2v
   write(*,"(a3,3a12,a8)") 'lev','kg/kg','old ppmv','new ppmv',' %'
   Do l=1,43
      write(*,"(i3,3E12.5,F8.4)") l,&
-          & ref_h2o(l), v_h2o_old(l), v_gas(1,l),&
-          & 100._JPRB*(v_h2o_old(l) - v_gas(1,l)) / v_h2o_old(l)
+           & ref_h2o(l), v_h2o_old(l), v_gas(1,l),&
+           & 100._JPRB*(v_h2o_old(l) - v_gas(1,l)) / v_h2o_old(l) 
   End Do
 
   write(*,*)
@@ -114,8 +118,8 @@ Program test_q2v
   write(*,"(a3,3a12,a8)") 'lev','kg/kg','old ppmv','new ppmv',' %'
   Do l=1,43
      write(*,"(i3,3E12.5,F8.4)") l,&
-          & ref_o3(l), v_o3_old(l), v_gas(2,l),&
-          & 100._JPRB*(v_o3_old(l) - v_gas(2,l)) / v_o3_old(l)
+           & ref_o3(l), v_o3_old(l), v_gas(2,l),&
+           & 100._JPRB*(v_o3_old(l) - v_gas(2,l)) / v_o3_old(l) 
   End Do
 
 
@@ -125,23 +129,23 @@ Program test_q2v
   Do l=1,43
      Do n=1,2
         call rttov_v2q( gas_unit_specconc, ref_h2o(l),&
-          & List_of_gases(n), v_gas(n,l), q_gas(n))
+           & List_of_gases(n), v_gas(n,l), q_gas(n)) 
      End Do
      If( abs( q_gas( 1 ) - ref_h2o(l) ) >  ref_h2o(l)*1.e-09_JPRB ) then
         nerr = nerr + 1
         write(*,*) 'H2O conversion error for level',l
         write(*,"(3E20.9)")&
-             & ref_h2o(l) ,&
-             & v_gas(1,l),&
-             & q_gas( 1 ) 
+              & ref_h2o(l) ,&
+              & v_gas(1,l),&
+              & q_gas( 1 ) 
      End If
      If( abs( q_gas( 2 ) - ref_o3(l) ) >  ref_o3(l)*1.e-09_JPRB ) then
         nerr = nerr + 1
         write(*,*) 'O3 conversion error for level',l
         write(*,"(3E20.9)")&
-             & ref_o3(l) ,&
-             & v_gas(2,l),&
-             & q_gas( 2 ) 
+              & ref_o3(l) ,&
+              & v_gas(2,l),&
+              & q_gas( 2 ) 
      End If
   End Do
 
@@ -152,4 +156,5 @@ Program test_q2v
   End If
 
   Stop
+IF (LHOOK) CALL DR_HOOK('TEST_Q2V',1,ZHOOK_HANDLE)
 End Program test_q2v

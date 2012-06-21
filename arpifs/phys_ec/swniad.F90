@@ -74,6 +74,7 @@ SUBROUTINE SWNIAD &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMJFH   , ONLY : N_VMASS
 
 USE YOESW    , ONLY : RRAY     ,RSUN     ,RSWCE    ,RSWCP
 USE YOERAD   , ONLY : NSW
@@ -218,7 +219,8 @@ REAL(KIND=JPRB) :: ZTAUAZ(KLON,KLEV)    , ZTO1(KLON)&
  & ,  ZTRA2(KLON,KLEV+1)   , ZTRA02(KLON,KLEV+1)&
  & ,  ZTR1(KLON)           , ZTR2(KLON)&
  & ,  ZW0(KLON)       , ZW1(KLON)        , ZW2(KLON,2)&
- & ,  ZW3(KLON,3)     , ZW4(KLON)        , ZW5(KLON)  
+ & ,  ZW3(KLON,3)     , ZW4(KLON)        , ZW5(KLON)&
+ & ,  ZTMP1(KLON)     , ZTMP2(KLON)      , ZTMP3(KLON)
 
 INTEGER(KIND=JPIM) :: IABS, IKL, IKLP1, IKM1, JABS, JAJ, JAJP,&
  & JK, JKKI, JKKP4, JL, JN, JN2J, JREF  
@@ -228,6 +230,7 @@ REAL(KIND=JPRB) :: ZAA, ZAA5, ZAAT5, ZBB, ZBB5, ZPNEB, ZCNEB, ZRE11,&
  & ZRKI5, ZRMUM1, ZVALA, ZVALA5, ZVALB, ZVALB5, &
  & ZWH2O, ZWH2O5, ZCHKG, ZCHKG5, ZCHKS, ZCHKS5  
 REAL(KIND=JPRB) :: ZRR,ZRR5,ZRRJ,ZRRJ5,ZRRK,ZRRK5
+REAL(KIND=JPRB) :: ZRK5D, ZRJ5D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "swclr.intfb.h"
@@ -387,15 +390,19 @@ DO JABS=1,2
       ELSE
         ZCHKG5 = 200._JPRB
       ENDIF
-      ZS5(JL) = EXP( - ZCHKS5 )
-      ZG5(JL) = EXP( - ZCHKG5 )
+
+      IF( N_VMASS > 0 )THEN
+        ZTMP1(JL-KIDIA+1) = ( - ZCHKS5 )
+        ZTMP2(JL-KIDIA+1) = ( - ZCHKG5 )
+      ELSE
+        ZS5(JL) = EXP( - ZCHKS5 )
+        ZG5(JL) = EXP( - ZCHKG5 )
+      ENDIF
 
 !-temporary storage for subsequent adjoint computations
       ZSAA5(JL,JABS,JK)   = ZAA5
       ZSBB5(JL,JABS,JK)   = ZBB5
       ZSWH2O5(JL,JABS,JK) = ZWH2O5
-      ZSG5(JL,JABS,JK)    = ZG5(JL)
-      ZSS5(JL,JABS,JK)    = ZS5(JL)
 ! -------      
       ZTR15(JL) = 0.0_JPRB
       ZRE15(JL) = 0.0_JPRB
@@ -421,7 +428,15 @@ DO JABS=1,2
      & ZRE15 , ZRE25 , ZTR15 , ZTR25    &
      & )  
 
+    IF( N_VMASS > 0 )THEN
+      CALL VEXP(ZS5,ZTMP1,KFDIA-KIDIA+1)
+      CALL VEXP(ZG5,ZTMP2,KFDIA-KIDIA+1)
+    ENDIF
+
     DO JL = KIDIA,KFDIA
+
+      ZSG5(JL,JABS,JK)    = ZG5(JL)
+      ZSS5(JL,JABS,JK)    = ZS5(JL)
 
 !-temporary storage for subsequent adjoint computations
       ZSW015(JL,JABS,JK) = ZW015(JL)
@@ -564,19 +579,41 @@ DO JK = 1 , KLEV+1
 
 !4210 CONTINUE
 
-      DO JL = KIDIA,KFDIA
-        ZRR5=1.0_JPRB/PAKI5(JL,JAJ,KNU)
+      IF( N_VMASS > 0 )THEN
 
-        ZRRJ5=ZRJ5(JL,JN,JK)/ ZRJ5(JL,JN2J,JK)
-        ZRRK5=ZRK5(JL,JN,JK)/ ZRK5(JL,JN2J,JK)
-        ZW25(JL,1) = LOG( ZRRJ5 ) * ZRR5
-        ZW25(JL,2) = LOG( ZRRK5 ) * ZRR5
-!-temporary storage for subsequent adjoint computations     
-        ZSW25(JL,1,JAJ,JN,JK) = ZW25(JL,1)
-        ZSW25(JL,2,JAJ,JN,JK) = ZW25(JL,2)
+        CALL VDIV(ZTMP1,ZRJ5(KIDIA,JN,JK),ZRJ5(KIDIA,JN2J,JK),KFDIA-KIDIA+1)
+        CALL VLOG(ZW25(KIDIA,1),ZTMP1,KFDIA-KIDIA+1)
+        CALL VDIV(ZTMP1,ZRK5(KIDIA,JN,JK),ZRK5(KIDIA,JN2J,JK),KFDIA-KIDIA+1)
+        CALL VLOG(ZW25(KIDIA,2),ZTMP1,KFDIA-KIDIA+1)
+
+        DO JL = KIDIA,KFDIA
+          ZRR5=1.0_JPRB/PAKI5(JL,JAJ,KNU)
+
+          ZW25(JL,1) = ZW25(JL,1) * ZRR5
+          ZW25(JL,2) = ZW25(JL,2) * ZRR5
+
+!-temporary storage for subsequent adjoint computations
+          ZSW25(JL,1,JAJ,JN,JK) = ZW25(JL,1)
+          ZSW25(JL,2,JAJ,JN,JK) = ZW25(JL,2)
 !--------
-      ENDDO
+        ENDDO
 
+      ELSE
+
+        DO JL = KIDIA,KFDIA
+          ZRR5=1.0_JPRB/PAKI5(JL,JAJ,KNU)
+
+          ZRRJ5=ZRJ5(JL,JN,JK)/ ZRJ5(JL,JN2J,JK)
+          ZRRK5=ZRK5(JL,JN,JK)/ ZRK5(JL,JN2J,JK)
+          ZW25(JL,1) = LOG( ZRRJ5 ) * ZRR5
+          ZW25(JL,2) = LOG( ZRRK5 ) * ZRR5
+!-temporary storage for subsequent adjoint computations     
+          ZSW25(JL,1,JAJ,JN,JK) = ZW25(JL,1)
+          ZSW25(JL,2,JAJ,JN,JK) = ZW25(JL,2)
+!--------
+        ENDDO
+
+      ENDIF
 !*         4.2.2  Transmission function
 !                 ---------------------
 
@@ -660,8 +697,17 @@ DO JK = 1 , KLEV
 
   CALL SWTT1( KIDIA,KFDIA,KLON, KNU, 3, IIND3, ZW35, ZR35)
 
+  IF( N_VMASS > 0 )THEN
+    DO JL = KIDIA,KFDIA
+      ZTMP1(JL-KIDIA+1) = (-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+    ENDDO
+    CALL VEXP(ZR45(KIDIA),ZTMP1,KFDIA-KIDIA+1)
+  ELSE
+    DO JL = KIDIA,KFDIA
+      ZR45(JL) = EXP(-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+    ENDDO
+  ENDIF
   DO JL = KIDIA,KFDIA
-    ZR45(JL) = EXP(-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
     ZFD5(JL,IKL) = ZR35(JL,1)*ZR35(JL,2)*ZR35(JL,3)*ZR45(JL)&
      & * ZRJ05(JL,JAJ,IKL)  
 !-temporary storage for subsequent adjoint computations 
@@ -708,8 +754,17 @@ DO JK = 2 , KLEV+1
 
   CALL SWTT1( KIDIA,KFDIA,KLON, KNU, 3, IIND3, ZW35, ZR35)
 
+  IF( N_VMASS > 0 )THEN
+    DO JL = KIDIA,KFDIA
+      ZTMP1(JL-KIDIA+1) = (-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+    ENDDO
+    CALL VEXP(ZR45(KIDIA),ZTMP1,KFDIA-KIDIA+1)
+  ELSE
+    DO JL = KIDIA,KFDIA
+      ZR45(JL) = EXP(-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+    ENDDO
+  ENDIF
   DO JL = KIDIA,KFDIA
-    ZR45(JL) = EXP(-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
     ZFU5(JL,JK) = ZR35(JL,1)*ZR35(JL,2)*ZR35(JL,3)*ZR45(JL)* ZRK05(JL,JAJ,JK)
 !-temporary storage for subsequent adjoint computations
     ZURC45(JL,JK)   = ZR45(JL)
@@ -755,7 +810,18 @@ DO JK = 1 , KLEV
     ZW15(JL) = ZW15(JL)+POZ5(JL,  IKL)*ZRR5
     ZW45(JL) = ZW45(JL)+PUD5(JL,4,IKL)*ZRR5
     ZW55(JL) = ZW55(JL)+PUD5(JL,5,IKL)*ZRR5
-    ZR45(JL) = EXP(-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+  ENDDO
+  IF( N_VMASS > 0 )THEN
+    DO JL = KIDIA,KFDIA
+      ZTMP1(JL-KIDIA+1) = (-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+    ENDDO
+    CALL VEXP(ZR45(KIDIA),ZTMP1,KFDIA-KIDIA+1)
+  ELSE
+    DO JL = KIDIA,KFDIA
+      ZR45(JL) = EXP(-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+    ENDDO
+  ENDIF
+  DO JL = KIDIA,KFDIA
 !-temporary storage for subsequent adjoint computations
     ZDWM15(JL,IKL)  = ZW15(JL)
     ZDWM45(JL,IKL)  = ZW45(JL)
@@ -799,7 +865,18 @@ DO JK = 2 , KLEV+1
     ZW15(JL) = ZW15(JL)+POZ5(JL  ,IKM1)*1.66_JPRB
     ZW45(JL) = ZW45(JL)+PUD5(JL,4,IKM1)*1.66_JPRB
     ZW55(JL) = ZW55(JL)+PUD5(JL,5,IKM1)*1.66_JPRB
-    ZR45(JL) = EXP(-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+  ENDDO
+  IF( N_VMASS > 0 )THEN
+    DO JL = KIDIA,KFDIA
+      ZTMP1(JL-KIDIA+1) = (-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+    ENDDO
+    CALL VEXP(ZR45(KIDIA),ZTMP1,KFDIA-KIDIA+1)
+  ELSE
+    DO JL = KIDIA,KFDIA
+      ZR45(JL) = EXP(-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
+    ENDDO
+  ENDIF
+  DO JL = KIDIA,KFDIA
 !-temporary storage for subsequent adjoint computations
     ZUWM15(JL,JK)  = ZW15(JL)
     ZUWM45(JL,JK)  = ZW45(JL)
@@ -1214,28 +1291,64 @@ DO JK=KLEV+1,1,-1
 !                  --------------------------
       CALL SWTT1AD( KIDIA,KFDIA,KLON, KNU, 2, IIND2, ZW25, ZR25, ZW2, ZR2)
 
-      DO JL=KIDIA,KFDIA
-        ZRR=0.0_JPRB
-        ZRRJ=0.0_JPRB
-        ZRRK=0.0_JPRB
+      IF( N_VMASS > 0 )THEN
 
-        ZRR5=1.0_JPRB/PAKI5(JL,JAJ,KNU)
-        ZRRK5=ZRK5(JL,JN,JK)/ ZRK5(JL,JN2J,JK)
-        ZRRJ5=ZRJ5(JL,JN,JK)/ ZRJ5(JL,JN2J,JK)
+        CALL VDIV(ZTMP1,ZRJ5(KIDIA,JN,JK),ZRJ5(KIDIA,JN2J,JK),KFDIA-KIDIA+1)
+        CALL VLOG(ZTMP2,ZTMP1,KFDIA-KIDIA+1)
+        CALL VDIV(ZTMP1,ZRK5(KIDIA,JN,JK),ZRK5(KIDIA,JN2J,JK),KFDIA-KIDIA+1)
+        CALL VLOG(ZTMP3,ZTMP1,KFDIA-KIDIA+1)
+        DO JL=KIDIA,KFDIA
+          ZRR=0.0_JPRB
+          ZRRJ=0.0_JPRB
+          ZRRK=0.0_JPRB
 
-        ZRR=ZRR+ZW2(JL,2)*LOG(ZRRK5)+ZW2(JL,1)*LOG(ZRRJ5)
-        ZRRK=ZRRK+ZW2(JL,2)*ZRR5/ZRRK5
-        ZRRJ=ZRRJ+ZW2(JL,1)*ZRR5/ZRRJ5
+          ZRR5=1.0_JPRB/PAKI5(JL,JAJ,KNU)
 
-        ZRK(JL,JN,JK) = ZRK(JL,JN,JK)  + 1.0_JPRB/ZRK5(JL,JN2J,JK)*ZRRK
-        ZRK(JL,JN2J,JK) = ZRK(JL,JN2J,JK) - ZRRK5/ZRK5(JL,JN2J,JK)*ZRRK
-        ZW2(JL,2) = 0.0_JPRB
+          ZRK5D=1.0_JPRB/ZRK5(JL,JN2J,JK)
+          ZRJ5D=1.0_JPRB/ZRJ5(JL,JN2J,JK)
+          ZRRK5=ZRK5(JL,JN,JK) * ZRK5D
+          ZRRJ5=ZRJ5(JL,JN,JK) * ZRJ5D
 
-        ZRJ(JL,JN,JK) = ZRJ(JL,JN,JK)  + 1.0_JPRB/ZRJ5(JL,JN2J,JK)*ZRRJ
-        ZRJ(JL,JN2J,JK) = ZRJ(JL,JN2J,JK)  - ZRRJ5/ZRJ5(JL,JN2J,JK)*ZRRJ
-        ZW2(JL,1) = 0.0_JPRB
-        PAKI(JL,JAJ,KNU) = PAKI(JL,JAJ,KNU) - ZRR*(ZRR5**2)
-      ENDDO
+          ZRR=ZRR+ZW2(JL,2)*ZTMP3(JL-KIDIA+1)+ZW2(JL,1)*ZTMP2(JL-KIDIA+1)
+          ZRRK=ZRRK+ZW2(JL,2)*ZRR5/ZRRK5
+          ZRRJ=ZRRJ+ZW2(JL,1)*ZRR5/ZRRJ5
+
+          ZRK(JL,JN,JK) = ZRK(JL,JN,JK)  + (ZRK5D*ZRRK)
+          ZRK(JL,JN2J,JK) = ZRK(JL,JN2J,JK) - ZRRK5*(ZRK5D*ZRRK)
+          ZW2(JL,2) = 0.0_JPRB
+
+          ZRJ(JL,JN,JK) = ZRJ(JL,JN,JK)  + (ZRJ5D*ZRRJ)
+          ZRJ(JL,JN2J,JK) = ZRJ(JL,JN2J,JK)  - ZRRJ5*(ZRJ5D*ZRRJ)
+          ZW2(JL,1) = 0.0_JPRB
+          PAKI(JL,JAJ,KNU) = PAKI(JL,JAJ,KNU) - ZRR*(ZRR5**2)
+        ENDDO
+
+      ELSE
+
+        DO JL=KIDIA,KFDIA
+          ZRR=0.0_JPRB
+          ZRRJ=0.0_JPRB
+          ZRRK=0.0_JPRB
+
+          ZRR5=1.0_JPRB/PAKI5(JL,JAJ,KNU)
+          ZRRK5=ZRK5(JL,JN,JK)/ ZRK5(JL,JN2J,JK)
+          ZRRJ5=ZRJ5(JL,JN,JK)/ ZRJ5(JL,JN2J,JK)
+
+          ZRR=ZRR+ZW2(JL,2)*LOG(ZRRK5)+ZW2(JL,1)*LOG(ZRRJ5)
+          ZRRK=ZRRK+ZW2(JL,2)*ZRR5/ZRRK5
+          ZRRJ=ZRRJ+ZW2(JL,1)*ZRR5/ZRRJ5
+
+          ZRK(JL,JN,JK) = ZRK(JL,JN,JK)  + 1.0_JPRB/ZRK5(JL,JN2J,JK)*ZRRK
+          ZRK(JL,JN2J,JK) = ZRK(JL,JN2J,JK) - ZRRK5/ZRK5(JL,JN2J,JK)*ZRRK
+          ZW2(JL,2) = 0.0_JPRB
+
+          ZRJ(JL,JN,JK) = ZRJ(JL,JN,JK)  + 1.0_JPRB/ZRJ5(JL,JN2J,JK)*ZRRJ
+          ZRJ(JL,JN2J,JK) = ZRJ(JL,JN2J,JK)  - ZRRJ5/ZRJ5(JL,JN2J,JK)*ZRRJ
+          ZW2(JL,1) = 0.0_JPRB
+          PAKI(JL,JAJ,KNU) = PAKI(JL,JAJ,KNU) - ZRR*(ZRR5**2)
+        ENDDO
+
+      ENDIF
       JKKI=JKKI-1
     ENDDO
 

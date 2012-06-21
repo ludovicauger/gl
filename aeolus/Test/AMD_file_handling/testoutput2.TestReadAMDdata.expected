@@ -2,10 +2,9 @@
  ==> print everything
  reading data from AMD header file: 
  AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR
- the xml file was successfully read
  ===================
 <?xml version="1.0"?>
-<Earth_Explorer_Header>
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_MET_12_01.32">
   <Fixed_Header>
     <File_Name>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
     <File_Description>Aux Met Data Product</File_Description>
@@ -22,29 +21,29 @@ additional remarks</Notes>
     <Source>
       <System>LOCAL</System>
       <Creator>L2BP</Creator>
-      <Creator_Version>01.31</Creator_Version>
+      <Creator_Version>01.33</Creator_Version>
     </Source>
   </Fixed_Header>
   <Variable_Header>
     <Main_Product_Header>
       <Product>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</Product>
       <Proc_Stage>T</Proc_Stage>
-      <Ref_Doc>See L2B TN2.1, sec.4.4</Ref_Doc>
+      <Ref_Doc>L2B/L2C IODD Iss. 01.32</Ref_Doc>
       <Spare_1>
 </Spare_1>
       <Acquisition_Station></Acquisition_Station>
-      <Proc_Center>L2_MF</Proc_Center>
-      <Software_Ver>01.31</Software_Ver>
+      <Proc_Center>LOCAL</Proc_Center>
+      <Software_Ver>01.33</Software_Ver>
       <Spare_2>
 </Spare_2>
-      <Sensing_Start></Sensing_Start>
-      <Sensing_Stop></Sensing_Stop>
+      <Sensing_Start>UTC=2004-12-01T00:00:00.000000</Sensing_Start>
+      <Sensing_Stop>UTC=2004-12-01T00:29:59.999000</Sensing_Stop>
       <Spare_3>
 </Spare_3>
       <Phase>X</Phase>
       <Cycle>255</Cycle>
       <Rel_Orbit>32767</Rel_Orbit>
-      <Abs_Orbit>32767</Abs_Orbit>
+      <Abs_Orbit>65535</Abs_Orbit>
       <State_Vector_Time></State_Vector_Time>
       <Delta_UT1>.999999</Delta_UT1>
       <X_Position>9999999.999</X_Position>
@@ -80,7 +79,7 @@ additional remarks</Notes>
       <Spare_1>
 </Spare_1>
       <Ref_NWP_Suite>CY31R1_hlosdir_reint</Ref_NWP_Suite>
-      <Fcst_Initial_Time>01-DEC-2004 00:00:00.000000</Fcst_Initial_Time>
+      <Fcst_Initial_Time>UTC=2004-12-01T00:00:00.000000</Fcst_Initial_Time>
       <Model_Timestep>+0000000982</Model_Timestep>
       <Model_Grid_Type>GF</Model_Grid_Type>
       <Model_Resol_Par1>+00358</Model_Resol_Par1>
@@ -88,9 +87,9 @@ additional remarks</Notes>
       <Num_of_Model_Layers>60</Num_of_Model_Layers>
       <Num_Records_in_DS1>+0000000019</Num_Records_in_DS1>
       <Num_Records_in_DS2>+0000000019</Num_Records_in_DS2>
-      <Num_Avail_L1B_Obs>+0000000019</Num_Avail_L1B_Obs>
-      <Num_Missing_L1B_Obs>+0000000019</Num_Missing_L1B_Obs>
-      <Num_Computed_Locations>+0000000019</Num_Computed_Locations>
+      <Num_Avail_L1B_Obs>+0000000000</Num_Avail_L1B_Obs>
+      <Num_Missing_L1B_Obs>+0000000200</Num_Missing_L1B_Obs>
+      <Num_Computed_Locations>+0000000038</Num_Computed_Locations>
       <Spare_2>
 </Spare_2>
       <Num_Input_Files>10</Num_Input_Files>
@@ -147,122 +146,122 @@ additional remarks</Notes>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 01</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 02</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 03</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 04</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 05</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 06</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 07</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 08</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 09</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 10</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
@@ -273,8 +272,8 @@ additional remarks</Notes>
  ===================
  copying items to the FH datastructure
  copying items to the MPH datastructure
- copying items to the AMD%SPH datastructure
- AMD%FH%...
+ copying items to the AMD_Headers%SPH datastructure
+ AMD_Headers%FH%...
 ...%File_Name                      = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 ...%File_Description               = Aux Met Data Product
 ...%Notes                          = Room for some
@@ -287,21 +286,21 @@ additional remarks
 ...%File_Version                   = 0001
 ...%Source%System                  = LOCAL
 ...%Source%Creator                 = L2BP
-...%Source%Creator_Version         = 01.31
- AMD%MPH%...
+...%Source%Creator_Version         = 01.33
+ AMD_Headers%MPH%...
 ...%Product             = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 ...%Proc_Stage          = T
-...%Ref_Doc             = See L2B TN2.1, sec.4.4
+...%Ref_Doc             = L2B/L2C IODD Iss. 01.32
 ...%Acquisition_Station = [empty]
-...%Proc_Center         = L2_MF
-...%Software_Ver        = 01.31
-...%Sensing_Start       = [empty]
-...%Sensing_Stop        = [empty]
+...%Proc_Center         = LOCAL
+...%Software_Ver        = 01.33
+...%Sensing_Start       = 01-DEC-2004 00:00:00.000000
+...%Sensing_Stop        = 01-DEC-2004 00:29:59.999000
 ...%Phase               = X
 ...%Cycle               = 255
 ...%Rel_Orbit           = 32767
-...%Abs_Orbit           = 32767
-...%State_Vector_Time   = [empty]
+...%Abs_Orbit           = 65535
+...%State_Vector_Time   = [missing]
 ...%Delta_UT1           = .999999
 ...%X_Position          = 9999999.999
 ...%Y_Position          = 9999999.999
@@ -310,10 +309,10 @@ additional remarks
 ...%Y_Velocity          = 9999.999999
 ...%Z_Velocity          = 9999.999999
 ...%Vector_Source       = [empty]
-...%UTC_SBT_Time        = [empty]
+...%UTC_SBT_Time        = [missing]
 ...%Sat_Binary_Time     = 4294967295
 ...%Clock_Step          = 4294967295
-...%Leap_Utc            = [empty]
+...%Leap_Utc            = [missing]
 ...%Leap_Sign           = 127
 ...%Leap_Err            = 0
 ...%Product_Err         = 0
@@ -339,55 +338,55 @@ additional remarks
  Read_DSD_from_KVT: reading DSD-KVT items 
  for Meteorological DS2 nadir DSD
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
- trying to read the binary Geoloc_ADS nr.  1
+ trying to read the binary Geoloc_ADS nr.             1
  done reading AMD%Geoloc_ADS_off_nadir
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
- trying to read the binary Geoloc_ADS nr.  1
+ trying to read the binary Geoloc_ADS nr.             1
  done reading AMD%Geoloc_ADS_nadir
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
- trying to read the binary Met_MDS nr.  1
+ trying to read the binary Met_MDS nr.             1
  done reading AMD%Met_MDS_off_nadir
  Warning in ReadAMDfile_DBL(): no check on whether headers are available
- trying to read the binary Met_MDS nr.  1
+ trying to read the binary Met_MDS nr.             1
  done reading AMD%Met_MDS_nadir
  done with reading AMD datafile
  ----------------------------------------------------------
- AMD%MPH%...
-AMD%MPH%Product             = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
-AMD%MPH%Proc_Stage          = T
-AMD%MPH%Ref_Doc             = See L2B TN2.1, sec.4.4
-AMD%MPH%Acquisition_Station = [empty]
-AMD%MPH%Proc_Center         = L2_MF
-AMD%MPH%Software_Ver        = 01.31
-AMD%MPH%Sensing_Start       = [empty]
-AMD%MPH%Sensing_Stop        = [empty]
-AMD%MPH%Phase               = X
-AMD%MPH%Cycle               = +255
-AMD%MPH%Rel_Orbit           = +32767
-AMD%MPH%Abs_Orbit           = +32767
-AMD%MPH%State_Vector_Time   = [empty]
-AMD%MPH%Delta_UT1           = +.999999
-AMD%MPH%X_Position          = +9999999.999
-AMD%MPH%Y_Position          = +9999999.999
-AMD%MPH%Z_Position          = +9999999.999
-AMD%MPH%X_Velocity          = +9999.999999
-AMD%MPH%Y_Velocity          = +9999.999999
-AMD%MPH%Z_Velocity          = +9999.999999
-AMD%MPH%Vector_Source       = [empty]
-AMD%MPH%UTC_SBT_Time        = [empty]
-AMD%MPH%Sat_Binary_Time     = +4294967295
-AMD%MPH%Clock_Step          = +4294967295
-AMD%MPH%Leap_Utc            = [empty]
-AMD%MPH%Leap_Sign           = +127
-AMD%MPH%Leap_Err            = 0
-AMD%MPH%Product_Err         = 0
-AMD%MPH%Tot_Size            = +00000000000000169650
-AMD%MPH%Sph_Size            = +0000004623
-AMD%MPH%Num_Dsd             = +0000000014
-AMD%MPH%Dsd_Size            = +0000000288
-AMD%MPH%Num_Data_Sets       = +0000000004
+ AMD_Headers%MPH%...
+AMD_Headers%MPH%Product             = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+AMD_Headers%MPH%Proc_Stage          = T
+AMD_Headers%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.32
+AMD_Headers%MPH%Acquisition_Station = [empty]
+AMD_Headers%MPH%Proc_Center         = LOCAL
+AMD_Headers%MPH%Software_Ver        = 01.33
+AMD_Headers%MPH%Sensing_Start       = 01-DEC-2004 00:00:00.000000
+AMD_Headers%MPH%Sensing_Stop        = 01-DEC-2004 00:29:59.999000
+AMD_Headers%MPH%Phase               = X
+AMD_Headers%MPH%Cycle               = +255
+AMD_Headers%MPH%Rel_Orbit           = +32767
+AMD_Headers%MPH%Abs_Orbit           = +65535
+AMD_Headers%MPH%State_Vector_Time   = [missing]
+AMD_Headers%MPH%Delta_UT1           = +.999999
+AMD_Headers%MPH%X_Position          = +9999999.999
+AMD_Headers%MPH%Y_Position          = +9999999.999
+AMD_Headers%MPH%Z_Position          = +9999999.999
+AMD_Headers%MPH%X_Velocity          = +9999.999999
+AMD_Headers%MPH%Y_Velocity          = +9999.999999
+AMD_Headers%MPH%Z_Velocity          = +9999.999999
+AMD_Headers%MPH%Vector_Source       = [empty]
+AMD_Headers%MPH%UTC_SBT_Time        = [missing]
+AMD_Headers%MPH%Sat_Binary_Time     = +4294967295
+AMD_Headers%MPH%Clock_Step          = +4294967295
+AMD_Headers%MPH%Leap_Utc            = [missing]
+AMD_Headers%MPH%Leap_Sign           = +127
+AMD_Headers%MPH%Leap_Err            = 0
+AMD_Headers%MPH%Product_Err         = 0
+AMD_Headers%MPH%Tot_Size            = +00000000000000169650
+AMD_Headers%MPH%Sph_Size            = +0000004623
+AMD_Headers%MPH%Num_Dsd             = +0000000014
+AMD_Headers%MPH%Dsd_Size            = +0000000288
+AMD_Headers%MPH%Num_Data_Sets       = +0000000004
  ----------------------------------------------------------
- AMD%SPH%...
+ AMD_Headers%SPH%...
  ...%SPH_Descriptor                = AEOLUS_AMD_SPECIFIC_HEADER
  ...%Ref_NWP_Suite                 = CY31R1_hlosdir_reint
  ...%Fcst_Initial_Time             = 01-DEC-2004 00:00:00.000000
@@ -398,12 +397,12 @@ AMD%MPH%Num_Data_Sets       = +0000000004
  ...%Num_of_Model_Layers           = +00060
  ...%Num_Records_in_DS1            = +0000000019
  ...%Num_Records_in_DS2            = +0000000019
- ...%Num_Avail_L1B_Obs             = +0000000019
- ...%Num_Missing_L1B_Obs           = +0000000019
- ...%Num_Computed_Locations        = +0000000019
+ ...%Num_Avail_L1B_Obs             = +0000000000
+ ...%Num_Missing_L1B_Obs           = +0000000200
+ ...%Num_Computed_Locations        = +0000000038
  ...%Num_Input_Files               = +00010
  ...%Num_Files_Predict_Orbit       = +00004
- ...%DSDs_are_available            =  F
+ ...%DSDs_are_available            =   F
  L2B_AMD_SPH%GeoADS1_DSD%...
 ...%DS_NAME                = Geolocation_ADS1 off-nadir
 ...%DS_TYPE                = A
@@ -751,13 +750,9 @@ L2B_AMD_SPH%Input_DSD(10)%nr_of_dataset_records  = [missing]
 L2B_AMD_SPH%Input_DSD(10)%size_of_one_dsr        = [missing]
 L2B_AMD_SPH%Input_DSD(10)%size_of_ds             = [missing]
  ----------------------------------------------------------
- ==============================
- contents of AMD datastructure:
- ==============================
- ...%nr_of_model_levels =  0
- ...%FH_is_available    =  T
- ...%MPH_is_available   =  T
- ...%SPH_is_available   =  T
+ ==================================
+ contents of AMD BRC datastructure:
+ ==================================
  ...%Geoloc_ADS_off_nadir%...
  Geoloc_ADS%...
  ...%DateTime: 01-DEC-2004 00:00:00.000000
@@ -775,7 +770,7 @@ L2B_AMD_SPH%Input_DSD(10)%size_of_ds             = [missing]
  ...%us                = -00018
  ...%vs                = +00029
  ...%ps                = +0000101071
- ...%err_ps            = [missing]    
+ ...%err_ps            =  5.000000E-01
  ...%zs                = -0000000253
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
@@ -823,7 +818,7 @@ L2B_AMD_SPH%Input_DSD(10)%size_of_ds             = [missing]
  ...%us                = -00018
  ...%vs                = +00029
  ...%ps                = +0000101071
- ...%err_ps            = [missing]    
+ ...%err_ps            =  5.000000E-01
  ...%zs                = -0000000253
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
@@ -867,8 +862,8 @@ L2B_AMD_SPH%Input_DSD(10)%size_of_ds             = [missing]
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  Conversion from AMD_DataStructure to RawProfile ...
- n_raw_profiles =  1
- contents of profile  1
+ n_raw_profiles =             1
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,     0.000000000000000      , 
     0.000000000000000       ENDREALACC
  z = 

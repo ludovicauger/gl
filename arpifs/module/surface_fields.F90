@@ -40,6 +40,8 @@ MODULE SURFACE_FIELDS
 !        K. Yessad (25 Oct 2006): rephase ALARO0 contribution.
 !        K. Yessad (26 Oct 2006): add missing comments.
 !        G. Balsamo (14 Mar 2007): add soil type pointer (SOTY).
+!        Jean Bidlot (June 2007):  named pointer for fields to wave model.
+!        S. Serrar (17 Jul 2007) methane surface fields pointers
 
 !-------------------------------------------------------------------------
 
@@ -110,7 +112,7 @@ END TYPE TYPE_SURF_MTL_3D
 ! Descriptor pertaining to group
 TYPE TYPE_SURF_GEN
 INTEGER(KIND=JPIM) :: NUMFLDS         ! Number of field in group
-INTEGER(KIND=JPIM) :: NDIM            ! Field dimenion
+INTEGER(KIND=JPIM) :: NDIM            ! Field dimension
 INTEGER(KIND=JPIM) :: NLEVS           ! Number of levels (for multi level groups)
 INTEGER(KIND=JPIM) :: IPTR            ! Internal use
 INTEGER(KIND=JPIM) :: IPTR5           ! Internal use
@@ -187,11 +189,21 @@ TYPE TYPE_SFL_CLS
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YCL(:)
 END TYPE TYPE_SFL_CLS
 
-! * Group WS=WAVES: surface prognostic quantities over sea:
+! * Group WS=WAVES: surface prognostic quantities over sea (used by IFS):
 TYPE TYPE_SFL_WAVES
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YWS(:)
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YCHAR ! Charnock constant
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YCHAR      ! Charnock parameter as modified by the wave model.
 END TYPE TYPE_SFL_WAVES
+
+! * Group WW=WAM: surface prognostic quantities over sea (used by WAM):
+TYPE TYPE_SFL_WAM
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YWW(:)
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YU10N      ! 10m neutral wind U-component passed to the wave model (WAM).
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YV10N      ! 10m neutral wind V-component passed to the wave model (WAM).
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YRHO       ! surface density passed to the wave model (WAM).
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YZIL       ! ZI/L passed to the wave model (used for gustiness in WAM).
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YCIF       ! Sea ice fraction passed to the wave model (WAM).
+END TYPE TYPE_SFL_WAM
 
 ! * Group EP=EXTRP: extra 3-d prognostic fields:
 TYPE TYPE_SFL_EXTRP
@@ -236,7 +248,9 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YZ0RLF  ! gravity * vegetation roughness lengt
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCO2O   ! oceanic CO2 flux
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCO2B   ! biosphere CO2 flux
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCO2A   ! anthropogenic CO2 flux
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YCO2F   ! wildfire CO2 flux
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YCO2F   ! CO2 fire emissions
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YCH4AG  ! CH4 surface fluxes - aggregated field
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YCH4F   ! CH4 fire emissions
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSDFOR  ! SD filtered orography
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YALUVP  ! MODIS-derived parallel albedo for shortwave radiation
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YALUVD  ! MODIS-derived diffuse albedo for shortwave radiation
@@ -259,6 +273,7 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YVOLE   ! volcanic explosive
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERDEP ! dust emission potential 
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERLTS ! dust lifting threshold speed 
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERSCC ! dust soil clay content 
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YGRGFLX(:) ! GRG emissions 1:NGRG  
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YVF(:)
 END TYPE TYPE_SFL_VARSF
 
@@ -512,10 +527,15 @@ REAL(KIND=JPRB),ALLOCATABLE :: SD_VD (:,:,:)
 TYPE(TYPE_SURF_GEN)    :: YSD_VDD
 TYPE(TYPE_SFL_VDIAG)   :: YSD_VD
 
-! Waves
+! Waves (used by IFS)
 REAL(KIND=JPRB),ALLOCATABLE :: SD_WS (:,:,:)
 TYPE(TYPE_SURF_GEN)    :: YSD_WSD
 TYPE(TYPE_SFL_WAVES)   :: YSD_WS
+
+! Waves (used by WAM)
+REAL(KIND=JPRB),ALLOCATABLE :: SD_WW (:,:,:)
+TYPE(TYPE_SURF_GEN)    :: YSD_WWD
+TYPE(TYPE_SFL_WAM)     :: YSD_WW
 
 ! Vclix
 REAL(KIND=JPRB),ALLOCATABLE :: SD_VX (:,:,:)
@@ -640,7 +660,7 @@ REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN) :: PDEFAULT(:)
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: KTRAJ
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: KREQIN(:)
 
-INTEGER(KIND=JPIM) :: IPTR,JLEV
+INTEGER(KIND=JPIM) :: IPTR,JLEV,J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------
@@ -653,16 +673,24 @@ IF(IPTR > YDSC%NUMFLDS) THEN
   CALL ABOR1('IPTR > YDSC%NUMFLDS')
 ENDIF
 IF(PRESENT(KGRIB)) THEN
-  YD%IGRBCODE(:) = KGRIB(:)
+  DO J=1,SIZE(YD%IGRBCODE)
+    YD%IGRBCODE(J) = KGRIB(J)
+  ENDDO
 ENDIF
 IF(PRESENT(KREQIN)) THEN
-  YD%NREQIN(:) = KREQIN(:)
+  DO J=1,SIZE(YD%NREQIN)
+    YD%NREQIN(J) = KREQIN(J)
+  ENDDO
 ENDIF
 IF(PRESENT(CDNAME)) THEN
-  YD%CNAME(:)    = CDNAME(:)
+  DO J=1,SIZE(YD%CNAME)
+    YD%CNAME(J)    = CDNAME(J)
+  ENDDO
 ENDIF
 IF(PRESENT(PDEFAULT)) THEN
-  YD%REFVALI(:) = PDEFAULT
+  DO J=1,SIZE(YD%REFVALI)
+    YD%REFVALI(j) = PDEFAULT(J)
+  ENDDO
 ENDIF
 IF(PRESENT(KTRAJ)) THEN
   IF(KTRAJ == 1) THEN
@@ -963,6 +991,9 @@ IF(PRESENT(KBL)) THEN
   ENDIF
   IF(YSD_WSD%NDIM > 0) THEN
     CALL GPOPER_2(CDACT,SD_WS(:,:,KBL)  ,YSD_WSD,YSD_WS%YWS,YDCOM,PFIELD,PFIELD2)
+  ENDIF
+  IF(YSD_WWD%NDIM > 0) THEN
+    CALL GPOPER_2(CDACT,SD_WW(:,:,KBL)  ,YSD_WWD,YSD_WW%YWW,YDCOM,PFIELD,PFIELD2)
   ENDIF
   IF(YSD_XAD%NDIM > 0) THEN
     CALL GPOPER_3(CDACT,SD_XA(:,:,:,KBL),YSD_XAD,YSD_XA%YXA,YDCOM,PFIELD,PFIELD2)
@@ -1446,6 +1477,7 @@ ALLOCATE(SD_VA(NPROMA,YSD_VAD%NDIM,NGPBLKS))
 ALLOCATE(SD_VC(NPROMA,YSD_VCD%NDIM,NGPBLKS))
 ALLOCATE(SD_VD(NPROMA,YSD_VDD%NDIM,NGPBLKS))
 ALLOCATE(SD_WS(NPROMA,YSD_WSD%NDIM,NGPBLKS))
+ALLOCATE(SD_WW(NPROMA,YSD_WWD%NDIM,NGPBLKS))
 ALLOCATE(SD_XA(NPROMA,YSD_XAD%NLEVS,YSD_XAD%NDIM,NGPBLKS))
 ALLOCATE(SD_X2(NPROMA,YSD_X2D%NDIM,NGPBLKS))
 ALLOCATE(SD_VX(NPROMA,YSD_VXD%NDIM,NGPBLKS))
@@ -1477,6 +1509,7 @@ IF(ALLOCATED(SD_VA)) DEALLOCATE(SD_VA)
 IF(ALLOCATED(SD_VC)) DEALLOCATE(SD_VC)
 IF(ALLOCATED(SD_VD)) DEALLOCATE(SD_VD)
 IF(ALLOCATED(SD_WS)) DEALLOCATE(SD_WS)
+IF(ALLOCATED(SD_WW)) DEALLOCATE(SD_WW)
 IF(ALLOCATED(SD_XA)) DEALLOCATE(SD_XA)
 IF(ALLOCATED(SD_X2)) DEALLOCATE(SD_X2)
 IF(ALLOCATED(SD_VX)) DEALLOCATE(SD_VX)

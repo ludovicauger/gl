@@ -15,6 +15,7 @@ INTERFACE
 #include "abortdb.h"
 #include "xchangedatadb.h"
 #include "append_num.h"
+#include "copie_radsta.h"
 END INTERFACE
 
 character(len=*), intent(in) :: cdname_in, cdname_out

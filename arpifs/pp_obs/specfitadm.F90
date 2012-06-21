@@ -59,6 +59,7 @@ SUBROUTINE SPECFITADM
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        R. El Ouaraini & R. El Khatib : 05-07-28 Add CUF fields.
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!        P. Marquet    22 fev 2008 : set ZMAXPHI=4000._JPRB*RG (previous value 3000._JPRB*RG)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -351,7 +352,7 @@ ENDIF
 CALL SUOROG(ZSPEC)
 
 ZDTSGDZ=RDTDZ1/RG
-ZMAXPHI=3000._JPRB*RG
+ZMAXPHI=4000._JPRB*RG
 
 ZDIFINT(:)=ZFTOR(:)-ZGPOR(:)
 ZDIFMAX=0.0_JPRB

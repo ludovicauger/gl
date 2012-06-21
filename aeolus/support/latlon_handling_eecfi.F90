@@ -29,6 +29,8 @@ module LatLon_Handling
   ! 10-Nov-2006 J. de Kloe   copied from latlon_handling_simple.F90
   ! 22-Nov-2006 J. de Kloe   properly interfaced to the ee_cfi code
   !                          including the necessary error handlers
+  ! 16-Jan-2008 J. de Kloe   phase out integer kind i_ 
+  !
   !---------------------------------------------------
 
   !  #]
@@ -36,7 +38,7 @@ module LatLon_Handling
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE c_support, only: convert_string_c_to_fortran
   USE StringTools, only: chararray2string
-  USE Numerics, only: r8_,i_,i4_,&
+  USE Numerics, only: r8_,i4_,&
                       missing_indicator_real_r8, missing_real
   USE ErrorHandler, only: no_error,error_programming
   !  #]

@@ -26,8 +26,8 @@ SUBROUTINE AOD_AD &
 !           YDGEMSPROF5     = GEMS arrays containing aerosol mixing ratios (INPUT)
 
 !           ZXPP       = Aerosol optical depth at different wavelengths (OUTPUT)
-!
-!
+
+
 
 !**   AUTHOR.
 !     -------
@@ -40,7 +40,7 @@ SUBROUTINE AOD_AD &
 !     PURPOSE.
 !     --------
 !     - derive adjoint aerosol optical thickness from profiles of mass mixing ratio 
-!
+
 ! Optical properties in su_aerop.F90 avaliable at following wavelenghts
 !         WVAL=   1 (340),  2 (380),  3 (400),  4 (440),  5 (469),  6 (500),  7  (532),  8  (555),
 !                 9 (645), 10 (670), 11 (800), 12 (858), 13 (865), 14 (1240), 16 (1640), 16 (2130)
@@ -155,7 +155,9 @@ IF(NAERO > 0) THEN
        &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210008) JP=3 ! ORGANIC MATTER - 2 bins
       IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210009 .OR. &
        &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210010) JP=4 ! Black Carbon - 2 bins
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210011) JP=7 ! Stratospheric background
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210011) JP=5 ! Sulphates
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210012) JP=7 ! Stratospheric background
+
       IF(JP > 0) THEN
         IAER=IAER+1
         ZAERF5(JLEN,:,IAER)=YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
@@ -192,7 +194,7 @@ DO JLEN=1,KLEN
 ENDDO
 
 !! Compute fraction of given species (and bin) wrt total mass mixing ratio
-!
+
 !DO JLEN=1,KLEN
 !  DO JAER=1,NACTAERO
 !    DO JLEV=1,NFLEVG

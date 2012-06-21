@@ -440,4 +440,4 @@ else
   plat=0.0_JPRB
 endif
 IF (LHOOK) CALL DR_HOOK('POSCT',1,ZHOOK_HANDLE)
-end
+end subroutine posct

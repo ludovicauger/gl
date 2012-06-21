@@ -1,10 +1,5 @@
-SUBROUTINE copieradsta(cdname_in,cdname_out,kpools,kpoolids)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCOCTP, only : NRADAR
-USE odb_module
-USE yomdb
-implicit none
-character(len=*), intent(in) :: cdname_in,cdname_out
-INTEGER(KIND=JPIM), intent(in) :: kpools,kpoolids(kpools)
-END SUBROUTINE copieradsta
+SUBROUTINE COPIE_RADSTA(CDNAME_IN,CDNAME_OUT,KPOOLS,KPOOLIDS)
+USE PARKIND1 , ONLY : JPIM
+CHARACTER(LEN=*), INTENT(IN) :: CDNAME_IN,CDNAME_OUT
+INTEGER(KIND=JPIM), INTENT(IN) :: KPOOLS,KPOOLIDS(KPOOLS)
+END SUBROUTINE COPIE_RADSTA

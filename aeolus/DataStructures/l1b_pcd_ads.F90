@@ -46,10 +46,14 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   !                             the problem described in SPR 63, point 6, 
   !                             (non-boolean values for boolean elements) 
   !                             still exist.
+  !      03-Jan-2008 J. de Kloe added nullify statements to make the code
+  !                             more robust
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_, i8_, real2txt
+  USE Numerics, only: i8_, real2txt
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime, &
                               read_DateTime_from_bin_file, &
@@ -64,7 +68,7 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   !  #[ type definitions
   implicit none
 
-  integer(i_), parameter          :: N_quality_quantifiers = 20
+  integer,      parameter :: N_quality_quantifiers = 20
 
   real(FAdoxy), parameter :: minus_one = -1._FAdoxy
   real(FAdoxy), parameter :: delta     =  1.e-10_FAdoxy
@@ -222,9 +226,9 @@ contains
     !  #]  
   subroutine Read_ErrorQuantifier(fileunit, Error_Quantifier, error_flag)
     !  #[
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(ErrorQuantifierType), intent(out) :: Error_Quantifier
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     real(FAdoxy)       :: value_FAdoxy
 !    integer(IntAuc) :: value_IntAuc ! never used
@@ -323,9 +327,9 @@ contains
     !  #]
   subroutine Read_Mie_Core_Char(fileunit, Mie_Core_Char, error_flag, workaround_in)
     !  #[
-    integer(i_),              intent(in)  :: fileunit
+    integer,                  intent(in)  :: fileunit
     TYPE(Mie_Core_Char_type), intent(out) :: Mie_Core_Char
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
     logical,        optional, intent(in)  :: workaround_in
 
     real(FAdoxy) :: value_FAdoxy
@@ -434,9 +438,9 @@ contains
                                   workaround_in)
     !  #[
 
-    integer(i_),                intent(in)  :: fileunit        ! input
+    integer,                    intent(in)  :: fileunit        ! input
     TYPE(Obs_Alt_Bin_PCD_type), intent(out) :: Obs_Alt_Bin_PCD ! result
-    integer(i_),                intent(out) :: error_flag      ! result
+    integer,                    intent(out) :: error_flag      ! result
     logical,          optional, intent(in)  :: workaround_in
 
     ! local variables
@@ -584,9 +588,9 @@ contains
   subroutine Read_Meas_Alt_Bin_PCD(fileunit,Meas_Alt_Bin_PCD, error_flag, &
                                    workaround_in)
     !  #[
-    integer(i_),                 intent(in)  :: fileunit         ! input
+    integer,                     intent(in)  :: fileunit         ! input
     TYPE(Meas_Alt_Bin_PCD_type), intent(out) :: Meas_Alt_Bin_PCD ! result
-    integer(i_),                 intent(out) :: error_flag       ! result
+    integer,                     intent(out) :: error_flag       ! result
     logical,           optional, intent(in)  :: workaround_in
 
     ! local variables
@@ -663,11 +667,11 @@ contains
     !  #[
 
     TYPE(Observation_PCD_type), intent(out) :: Observation_PCD ! output
-    integer(i_),                intent(in)  :: N_range_gates   ! input
-    integer(i_),                intent(out) :: error_flag      ! output
+    integer,                    intent(in)  :: N_range_gates   ! input
+    integer,                    intent(out) :: error_flag      ! output
 
     ! local variables
-    integer(i_) :: AllocStatus, r
+    integer :: AllocStatus, r
 
     error_flag = no_error
 
@@ -724,6 +728,7 @@ contains
 
     IF (associated(Observation_PCD%Obs_Alt_Bin_PCD)) THEN
        deallocate(Observation_PCD%Obs_Alt_Bin_PCD)
+       nullify(Observation_PCD%Obs_Alt_Bin_PCD)
     END IF
 
   end subroutine Delete_Observation_PCD
@@ -733,7 +738,7 @@ contains
     TYPE(Observation_PCD_type), intent(in) :: Observation_PCD
 
     ! local variable
-    integer(i_) :: s, r
+    integer :: s, r
     character(len=13) :: txt
 
     print *,"Observation_PCD%..."
@@ -806,16 +811,16 @@ contains
   subroutine Read_Observation_PCD(fileunit, Observation_PCD, &
                               N_range_gates, error_flag)
     !  #[
-    integer(i_),                intent(in)    :: fileunit        ! input
+    integer,                    intent(in)    :: fileunit        ! input
     TYPE(Observation_PCD_type), intent(inout) :: Observation_PCD ! result
-    integer(i_),                intent(in)    :: N_range_gates   ! input
-    integer(i_),                intent(out)   :: error_flag      ! result
+    integer,                    intent(in)    :: N_range_gates   ! input
+    integer,                    intent(out)   :: error_flag      ! result
 
     ! local variable
     integer(IntAl) :: value_IntAl
-    real(FAdoxy)    :: value_FAdoxy
-    integer(i_)  :: r
-    logical      :: value_logical
+    real(FAdoxy)   :: value_FAdoxy
+    integer        :: r
+    logical        :: value_logical
 
     error_flag = no_error
 
@@ -986,11 +991,11 @@ contains
   subroutine Init_Measurement_PCD(Measurement_PCD, N_range_gates, error_flag)
     !  #[
     TYPE(Measurement_PCD_type), intent(inout) :: Measurement_PCD ! output
-    integer(i_),                intent(in)    :: N_range_gates   ! input
-    integer(i_),                intent(out)   :: error_flag      ! output
+    integer,                    intent(in)    :: N_range_gates   ! input
+    integer,                    intent(out)   :: error_flag      ! output
 
     ! local variables
-    integer(i_) :: AllocStatus, r
+    integer :: AllocStatus, r
 
     error_flag = no_error
 
@@ -1037,6 +1042,7 @@ contains
 
     IF (associated(Measurement_PCD%Meas_Alt_Bin_PCD)) THEN
        deallocate(Measurement_PCD%Meas_Alt_Bin_PCD)
+       nullify(Measurement_PCD%Meas_Alt_Bin_PCD)
     END IF
 
   end subroutine Delete_Measurement_PCD
@@ -1046,7 +1052,7 @@ contains
     TYPE(Measurement_PCD_type), intent(in) :: Measurement_PCD
     
     ! local variables
-    integer(i_) :: s, r
+    integer :: s, r
     character(len=13) :: txt
 
     print *,"Measurement_PCD%..."
@@ -1099,16 +1105,16 @@ contains
   subroutine Read_Measurement_PCD(fileunit, Measurement_PCD, &
                                N_range_gates, error_flag)
     !  #[
-    integer(i_),                intent(in)    :: fileunit        ! input
+    integer,                    intent(in)    :: fileunit        ! input
     TYPE(Measurement_PCD_type), intent(inout) :: Measurement_PCD ! result
-    integer(i_),                intent(in)    :: N_range_gates   ! input
-    integer(i_),                intent(out)   :: error_flag      ! result
+    integer,                    intent(in)    :: N_range_gates   ! input
+    integer,                    intent(out)   :: error_flag      ! result
 
     ! local variables
     integer(IntAl) :: value_IntAl
-    real(FAdoxy)    :: value_FAdoxy
-    integer(i_)  :: r
-    logical      :: value_logical
+    real(FAdoxy)   :: value_FAdoxy
+    integer        :: r
+    logical        :: value_logical
 
     error_flag = no_error
 
@@ -1224,12 +1230,12 @@ contains
   subroutine Init_L1B_PCD_ADS(PCD_ADS, N_meas, N_range_gates, error_flag)
     !  #[
     TYPE(L1B_PCD_ADS_type), pointer     :: PCD_ADS         ! output
-    integer(i_),            intent(in)  :: N_meas          ! input
-    integer(i_),            intent(in)  :: N_range_gates   ! input
-    integer(i_),            intent(out) :: error_flag      ! output
+    integer,                intent(in)  :: N_meas          ! input
+    integer,                intent(in)  :: N_range_gates   ! input
+    integer,                intent(out) :: error_flag      ! output
 
     ! local variables
-    integer(i_) :: AllocStatus, i
+    integer :: AllocStatus, i
 
     error_flag = no_error
     IF (.not. associated(PCD_ADS) ) THEN
@@ -1273,7 +1279,7 @@ contains
     TYPE(L1B_PCD_ADS_type), pointer :: PCD_ADS ! input/output
 
     ! local variable
-    integer(i_) :: m
+    integer :: m
 
     IF (.not. associated(PCD_ADS) ) return  ! nothing to do
 
@@ -1284,6 +1290,7 @@ contains
           call Delete_Measurement_PCD(PCD_ADS%Measurement_PCD(m))
        END DO
        deallocate(PCD_ADS%Measurement_PCD)
+       nullify(PCD_ADS%Measurement_PCD)
     END IF
 
   end subroutine Delete_L1B_PCD_ADS
@@ -1293,7 +1300,7 @@ contains
     TYPE(L1B_PCD_ADS_type), pointer :: PCD_ADS ! input
 
      ! local variables
-    integer(i_)       :: m, s
+    integer           :: m, s
     character(len=13) :: txt
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
@@ -1332,22 +1339,22 @@ contains
                               N_range_gates, PCD_ADS,error_flag)
     !  #[
     TYPE(DSD_type),         pointer     :: PCD_DSD    ! input
-    integer(i_),            intent(in)  :: fileunit   ! input
-    integer(i_),            intent(in)  :: which_DS   ! input
-    integer(i_),            intent(in)  :: N_Meas_Max    ! input
+    integer,                intent(in)  :: fileunit   ! input
+    integer,                intent(in)  :: which_DS   ! input
+    integer,                intent(in)  :: N_Meas_Max    ! input
     !                       (used for checking validity of the dataset !)
-    integer(i_),            intent(in)  :: N_range_gates ! input
+    integer,                intent(in)  :: N_range_gates ! input
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_PCD_ADS_type), pointer     :: PCD_ADS    ! result
-    integer(i_),            intent(out) :: error_flag ! result
+    integer,                intent(out) :: error_flag ! result
 
     ! local variables
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
-    integer(IntAs)      :: value_IntAs
+    integer(IntAs)    :: value_IntAs
 
     ! local variables
-    integer(i_) :: m
+    integer :: m
 
     IF (.not. associated(PCD_DSD)) THEN
        print *,"ERROR in Read_L1B_PCD_ADS:"

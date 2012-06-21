@@ -5,32 +5,33 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM    ,ONLY : NPROMA, NGPBLKS
 USE YOMCT0    ,ONLY : NSTOP
 USE YOMGEM    ,ONLY : NGPTOT
-USE YOMRIP    ,ONLY : NSSSSS
+USE YOMRIP    ,ONLY : NSSSSS, NINDAT
 USE YOMDYN    ,ONLY : TSTEP
 USE YOMLUN    ,ONLY : NULOUT
 USE IOSTREAM  ,ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, CLOSE_IOSTREAM, &
     &                 TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST
-USE YOMSEKF   ,ONLY : NOBS_SEKF_T, NOBS_SEKF_H, NOBS_SEKF_T_MAX, NOBS_SEKF_H_MAX, &
-    &                 T2M_OBS, T2M_FG, TD2M_OBS, TD2M_FG, &
-    &                 VSM_FG_OBS_T, VSM_FG_OBS_H, T2M_FG_OBS_T, T2M_FG_OBS_H, &
-    &                 TD2M_FG_OBS_T, TD2M_FG_OBS_H, VOL_SM_FG, N_SEKF_CV, &
-    &                 NSLAY, &
-    &                 NOBSTIME_ANAL, NOBS_TSTEP 
+USE YOMSEKF   ,ONLY : NOBS_SCREEN, &
+    &                 T2M_OBS, TD2M_OBS, &
+    &                 NSCREENTIME, NSCREENDATE, NOBS_TSTEP, &
+    &                 NANATIME, NANADATE, NANA_TSTEP, NANAL
 
 #ifdef DOC
 
-!**** *OBSGEN*  - generate observations from the fist guess for SEKF testing
+!**** *OBSGEN*  - match 'observations' (analysed screen level parameters) and 
+!                 the corresponding model fields
 
 !     Purpose.
 !     --------
-!     (1) generate some observations
-!     (2) trimm fg / perturbed fields
+!     (1) collocate observation time and model time step
+!     (2) collocate analysis time and model time step
+!     (3) read observations from grib
+!     (4) extract fg fields from the global (internal) arrays
 
 !**   Interface.
 !     ----------
 !        *CALL* *OBSGEN
 
-!        Explicit arguments :	   None
+!        Explicit arguments :      None
 !        --------------------
 
 !        Implicit arguments :      None
@@ -53,7 +54,7 @@ USE YOMSEKF   ,ONLY : NOBS_SEKF_T, NOBS_SEKF_H, NOBS_SEKF_T_MAX, NOBS_SEKF_H_MAX
 
 !     Modifications.
 !     --------------
-!
+
 !     ------------------------------------------------------------------
 #endif
 
@@ -61,11 +62,13 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB)    ::  ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZANA(:,:,:)
+REAL(KIND=JPRB)    :: ZMODTIME, ZOBSTIME, ZOBSTIME_H, ZOBSTIME_M, ZMIN, ZDIFF
+REAL(KIND=JPRB)    :: ZDD_OFF
 
-INTEGER(KIND=JPIM) :: JLENG, JBLOCK, JL, JKGLO
-INTEGER(KIND=JPIM) :: JOBSTIM
-INTEGER(KIND=JPIM) :: IOBSTIME, IMIN, JTST, IMODTIME, IHHMOD, IMMMOD
-INTEGER(KIND=JPIM) :: IDIFF, IOBS_TSTEP 
+INTEGER(KIND=JPIM) :: JLENG, JBLOCK, JL, JKGLO, JK
+INTEGER(KIND=JPIM) :: JOBSTIM, JANATIM
+INTEGER(KIND=JPIM) :: JTST, IMODTIME, IHHMOD, IMMMOD
+INTEGER(KIND=JPIM) :: IOBS_TSTEP 
 INTEGER(KIND=JPIM) :: IFIELDS
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGRIB2D(:)
 
@@ -74,6 +77,7 @@ TYPE(TYPE_IOREQUEST):: YL_IOREQUEST
 
 CHARACTER(LEN = 22), ALLOCATABLE :: CL_OBSFILE(:)
 CHARACTER(LEN = 22) :: CLF
+CHARACTER(LEN = 2)  :: CLOBS
 
 !     ------------------------------------------------------------------
 
@@ -81,59 +85,117 @@ IF (LHOOK) CALL DR_HOOK('OBSGEN',0,ZHOOK_HANDLE)
 
 !     1.0 Initialize fields      ---------------------------------------
 
-! Let us assume we run a 12-hour assimilation window with two sets of observations
-! maximum ... NOBS_SEKF_T_MAX / NOBS_SEKF_H_MAX were set equal 2 in susekf.F90.
-! This can be changed ...
-
-NOBS_SEKF_T(:,:) = NOBS_SEKF_T_MAX
-NOBS_SEKF_H(:,:) = NOBS_SEKF_H_MAX
+NOBS_TSTEP(:) = 0
+NANA_TSTEP(:) = 0
 
 !     2.0 Timestep vs 'real' observation time    ----------------------------
 
-DO JOBSTIM = 1, NOBS_SEKF_T_MAX
-  IOBSTIME = NOBSTIME_ANAL(JOBSTIM)
-  IMIN = 1000.
+WRITE(NULOUT,*) 'OBSGEN:', NOBS_SCREEN
+
+DO JOBSTIM = 1, NOBS_SCREEN
+  ZOBSTIME = NSCREENTIME(JOBSTIM)*1.0
+  ZMIN = 1000.
+  IMODTIME = 0
   DO JTST = 0, NSTOP
     IMODTIME = NSSSSS + (JTST * TSTEP)
     IHHMOD = IMODTIME / 3600
     IMMMOD = ((NSSSSS+ (JTST * TSTEP)) - IHHMOD * 3600) / 60
     IF (IHHMOD >= 24) IHHMOD = IHHMOD - 24
-    IMODTIME = IHHMOD * 100. + IMMMOD
-    IDIFF = ABS(IMODTIME - IOBSTIME)
-    IF (IDIFF < IMIN) THEN
-      IMIN = IDIFF
+    ZMODTIME = IHHMOD + IMMMOD/60.
+    ZDIFF = ABS(ZMODTIME - ZOBSTIME)
+    WRITE(NULOUT,'(i3,4(x,f9.4))') JTST, ZMODTIME, ZOBSTIME, ZDIFF, ZMIN
+    IF (ZDIFF < ZMIN) THEN
+      ZMIN = ZDIFF
       IOBS_TSTEP = JTST 
     ENDIF
   ENDDO
   NOBS_TSTEP(JOBSTIM) = IOBS_TSTEP
 ENDDO
 
-WRITE(NULOUT,*) 'NOBS_TSTEP(1):', NOBS_TSTEP(1)
-WRITE(NULOUT,*) 'NOBS_TSTEP(2):', NOBS_TSTEP(2)
+WRITE(NULOUT,*) 'OBSGEN: Observation time - model time step matching (loop):'
+DO JK = 1, NOBS_SCREEN
+  WRITE(NULOUT,*) 'NSCREENTIME(JK):', NSCREENTIME(JK)
+  WRITE(NULOUT,*) 'NOBS_TSTEP(JK):', NOBS_TSTEP(JK)
+ENDDO
 
-!     3.0 Get the observations  -----------------------------------------
-! For testing the EKF generate observations for the SEKF test from the fg 
-! fields. This will be changed ...
+! Testing Klaus
+DO JOBSTIM = 1, NOBS_SCREEN
+  ZDD_OFF=(NSCREENDATE(JOBSTIM)-100*(NSCREENDATE(JOBSTIM)/100))-(NINDAT-100*(NINDAT/100))
+  ZOBSTIME_H = INT(NSCREENTIME(JOBSTIM)/ 1)
+  ZOBSTIME_M = 0
+!  ZOBSTIME_H = INT(NSCREENTIME(JOBSTIM)/ 100)
+!  ZOBSTIME_M = INT(NSCREENTIME(JOBSTIM)-ZOBSTIME_H*100)
+  ZOBSTIME = ZOBSTIME_H*60*60 + ZOBSTIME_M*60 + ZDD_OFF*24*60*60
+  IMODTIME = NSSSSS
+  ZDIFF = ZOBSTIME - NSSSSS
+  JTST=ZDIFF/TSTEP
+!  JTST=ZDIFF/TSTEP+1
+  WRITE(NULOUT,*) 'Test Klaus, JTST: ', ZDD_OFF, NSCREENDATE(JOBSTIM), NINDAT, NSCREENTIME(JOBSTIM), ZDIFF, JTST
+ENDDO
+
+!     3.0 Timestep vs analyses time    ----------------------------
+
+DO JANATIM = 1, NANAL
+  ZOBSTIME = NANATIME(JANATIM)*1.0
+  ZMIN = 1000.
+  IMODTIME = 0
+  DO JTST = 0, NSTOP
+    IMODTIME = NSSSSS + (JTST * TSTEP)
+    IHHMOD = IMODTIME / 3600
+    IMMMOD = ((NSSSSS+ (JTST * TSTEP)) - IHHMOD * 3600) / 60
+    IF (IHHMOD >= 24) IHHMOD = IHHMOD - 24
+    ZMODTIME = IHHMOD + IMMMOD/60.
+    ZDIFF = ABS(ZMODTIME - ZOBSTIME)
+    WRITE(NULOUT,'(i3,4(x,f9.4))') JTST, ZMODTIME, ZOBSTIME, ZDIFF, ZMIN
+    IF (ZDIFF < ZMIN) THEN
+      ZMIN = ZDIFF
+      IOBS_TSTEP = JTST 
+    ENDIF
+  ENDDO
+  NANA_TSTEP(JANATIM) = IOBS_TSTEP
+ENDDO
+
+DO JK = 1, NANAL
+  WRITE(NULOUT,*) 'OBSGEN: Analysis time - model time step matching (loop):'
+  WRITE(NULOUT,*) 'NANATIME(JK):', NANATIME(JK)
+  WRITE(NULOUT,*) 'NANA_TSTEP(JK):', NANA_TSTEP(JK)
+ENDDO
+
+! Testing Klaus
+DO JOBSTIM = 1, NANAL
+  ZDD_OFF=(NANADATE(JOBSTIM)-100*(NANADATE(JOBSTIM)/100))-(NINDAT-100*(NINDAT/100))
+  ZOBSTIME_H = INT(NANATIME(JOBSTIM)/ 100)
+  ZOBSTIME_M = INT(NANATIME(JOBSTIM)-ZOBSTIME_H*100)
+  ZOBSTIME = ZOBSTIME_H*60*60 + ZOBSTIME_M*60 + ZDD_OFF*24*60*60
+  IMODTIME = NSSSSS
+  ZDIFF = ZOBSTIME - NSSSSS
+  JTST=ZDIFF/TSTEP+1
+  WRITE(NULOUT,*) 'Test Klaus, JTST: ', NANATIME(JOBSTIM), ZDIFF, JTST
+ENDDO
+
+!     4.0 Read the 'observations' from grib and write to arrays ------------
 
 IFIELDS = 2
 
-ALLOCATE(T2M_OBS(NPROMA,NGPBLKS,NOBS_SEKF_T_MAX))
-ALLOCATE(TD2M_OBS(NPROMA,NGPBLKS,NOBS_SEKF_H_MAX))
-ALLOCATE(CL_OBSFILE(NOBS_SEKF_T_MAX))
-ALLOCATE(IGRIB2D(NOBS_SEKF_T_MAX))
+ALLOCATE(T2M_OBS(NPROMA,NGPBLKS,NOBS_SCREEN))
+ALLOCATE(TD2M_OBS(NPROMA,NGPBLKS,NOBS_SCREEN))
+ALLOCATE(CL_OBSFILE(NOBS_SCREEN))
+ALLOCATE(IGRIB2D(NOBS_SCREEN))
 ALLOCATE(ZANA(NGPTOT,IFIELDS,1))
 
 T2M_OBS(:,:,:) = 0.0_JPRB
 TD2M_OBS(:,:,:) = 0.0_JPRB
 ZANA(:,:,:) = 0.0_JPRB
 
-CL_OBSFILE(1) = 'ekf_t2m_an_1800.grib'
-CL_OBSFILE(2) = 'ekf_t2m_an_0000.grib'
+DO JOBSTIM = 1, NOBS_SCREEN
+  WRITE(CLOBS,'(i2.2)') JOBSTIM
+  CL_OBSFILE(JOBSTIM) = 'sekf_an2m'//CLOBS
+ENDDO
 
 IGRIB2D(1) = 167
 IGRIB2D(2) = 168
 
-DO JOBSTIM = 1, NOBS_SEKF_T_MAX
+DO JOBSTIM = 1, NOBS_SCREEN
 
   CLF = CL_OBSFILE(JOBSTIM)
 
@@ -160,49 +222,54 @@ DEALLOCATE(CL_OBSFILE)
 DEALLOCATE(ZANA)
 DEALLOCATE(IGRIB2D)
 
-!     4.0 Assign the bg / perturbed fg data ---------------------------------
+!     5.0 Assign the bg / perturbed fg data ---------------------------------
 
-ALLOCATE(VSM_FG_OBS_T(NPROMA,NSLAY,NGPBLKS,NOBS_SEKF_T_MAX,N_SEKF_CV+1))
-ALLOCATE(VSM_FG_OBS_H(NPROMA,NSLAY,NGPBLKS,NOBS_SEKF_H_MAX,N_SEKF_CV+1))
-ALLOCATE(T2M_FG_OBS_T(NPROMA,NGPBLKS,NOBS_SEKF_T_MAX,N_SEKF_CV+1))
-ALLOCATE(T2M_FG_OBS_H(NPROMA,NGPBLKS,NOBS_SEKF_H_MAX,N_SEKF_CV+1))
-ALLOCATE(TD2M_FG_OBS_T(NPROMA,NGPBLKS,NOBS_SEKF_T_MAX,N_SEKF_CV+1))
-ALLOCATE(TD2M_FG_OBS_H(NPROMA,NGPBLKS,NOBS_SEKF_H_MAX,N_SEKF_CV+1))
+!ALLOCATE(VSM_FG_OBS_S(NPROMA,NSLAY,NGPBLKS,NOBS_SCREEN,N_SEKF_CV+1))
+!ALLOCATE(VSM_FG_ANA(NPROMA,NSLAY,NGPBLKS,NANAL))
+!ALLOCATE(T2M_FG_OBS_S(NPROMA,NGPBLKS,NOBS_SCREEN,N_SEKF_CV+1))
+!ALLOCATE(TD2M_FG_OBS_S(NPROMA,NGPBLKS,NOBS_SCREEN,N_SEKF_CV+1))
 
-VSM_FG_OBS_T(:,:,:,:,:) = 0.
-VSM_FG_OBS_H(:,:,:,:,:) = 0.
-T2M_FG_OBS_T(:,:,:,:) = 0.
-T2M_FG_OBS_H(:,:,:,:) = 0.
-TD2M_FG_OBS_T(:,:,:,:) = 0.
-TD2M_FG_OBS_H(:,:,:,:) = 0.
+!VSM_FG_OBS_S(:,:,:,:,:) = 0.
+!VSM_FG_ANA(:,:,:,:) = 0.
+!T2M_FG_OBS_S(:,:,:,:) = 0.
+!TD2M_FG_OBS_S(:,:,:,:) = 0.
 
-! store soil moisture at observation times
-DO JOBSTIM = 1, NOBS_SEKF_T_MAX
-  IOBS_TSTEP = NOBS_TSTEP(JOBSTIM)
-  DO JKGLO=1,NGPTOT,NPROMA
-    JBLOCK=(JKGLO-1)/NPROMA + 1
-    JLENG=MIN(NPROMA,NGPTOT-JKGLO+1)
-    DO JL=1,JLENG
-      VSM_FG_OBS_T(JL,:,JBLOCK,JOBSTIM,:) = VOL_SM_FG(JL,:,JBLOCK,IOBS_TSTEP,:)
-      VSM_FG_OBS_H(JL,:,JBLOCK,JOBSTIM,:) = VOL_SM_FG(JL,:,JBLOCK,IOBS_TSTEP,:)
-    ENDDO
-  ENDDO
-ENDDO
+!! store soil moisture at observation times
+!DO JOBSTIM = 1, NOBS_SCREEN
+!  IOBS_TSTEP = NOBS_TSTEP(JOBSTIM)
+!  DO JKGLO=1,NGPTOT,NPROMA
+!    JBLOCK=(JKGLO-1)/NPROMA + 1
+!    JLENG=MIN(NPROMA,NGPTOT-JKGLO+1)
+!    DO JL=1,JLENG
+!      VSM_FG_OBS_S(JL,:,JBLOCK,JOBSTIM,:) = VOL_SM_FG(JL,:,JBLOCK,IOBS_TSTEP,:)
+!    ENDDO
+!  ENDDO
+!ENDDO
 
-! store screen level parameters at observation times
-DO JOBSTIM = 1, NOBS_SEKF_T_MAX
-  IOBS_TSTEP = NOBS_TSTEP(JOBSTIM)
-  DO JKGLO=1,NGPTOT,NPROMA
-    JBLOCK=(JKGLO-1)/NPROMA + 1
-    JLENG=MIN(NPROMA,NGPTOT-JKGLO+1)
-    DO JL=1,JLENG
-      T2M_FG_OBS_T(JL,JBLOCK,JOBSTIM,:) = T2M_FG(JL,JBLOCK,IOBS_TSTEP,:)
-      TD2M_FG_OBS_T(JL,JBLOCK,JOBSTIM,:)= TD2M_FG(JL,JBLOCK,IOBS_TSTEP,:)
-      T2M_FG_OBS_H(JL,JBLOCK,JOBSTIM,:) = T2M_FG(JL,JBLOCK,IOBS_TSTEP,:)
-      TD2M_FG_OBS_H(JL,JBLOCK,JOBSTIM,:)= TD2M_FG(JL,JBLOCK,IOBS_TSTEP,:)
-    ENDDO
-  ENDDO
-ENDDO
+!! store soil moisture at analyses times
+!DO JANATIM = 1, NANAL
+!  IOBS_TSTEP = NANA_TSTEP(JANATIM)
+!  DO JKGLO=1,NGPTOT,NPROMA
+!    JBLOCK=(JKGLO-1)/NPROMA + 1
+!    JLENG=MIN(NPROMA,NGPTOT-JKGLO+1)
+!    DO JL=1,JLENG
+!      VSM_FG_ANA(JL,:,JBLOCK,JANATIM) = VOL_SM_FG(JL,:,JBLOCK,IOBS_TSTEP,1)
+!    ENDDO
+!  ENDDO
+!ENDDO
+
+!! store screen level parameters at observation times
+!DO JOBSTIM = 1, NOBS_SCREEN
+!  IOBS_TSTEP = NOBS_TSTEP(JOBSTIM)
+!  DO JKGLO=1,NGPTOT,NPROMA
+!    JBLOCK=(JKGLO-1)/NPROMA + 1
+!    JLENG=MIN(NPROMA,NGPTOT-JKGLO+1)
+!    DO JL=1,JLENG
+!      T2M_FG_OBS_S(JL,JBLOCK,JOBSTIM,:) = T2M_FG(JL,JBLOCK,IOBS_TSTEP,:)
+!      TD2M_FG_OBS_S(JL,JBLOCK,JOBSTIM,:)= TD2M_FG(JL,JBLOCK,IOBS_TSTEP,:)
+!    ENDDO
+!  ENDDO
+!ENDDO
 
 !     ------------------------------------------------------------------
 

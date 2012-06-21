@@ -4,11 +4,11 @@ MODULE WATCH_ARRAYS
 !   -------
 !     Look for 'not a number' or infinite values in arrays
 !     of real numbers.
-!
+
 !   Author
 !   ------
 !     Yannick Tremolet
-!
+
 !   Modifications
 !   -------------
 !     Original    02-Mar-04

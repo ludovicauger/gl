@@ -1,6 +1,6 @@
 SUBROUTINE GPINISLB(&
  ! --- INPUT ---------------------------------------------------------
- & KST,KEN,PTE, &
+ & KST,KEN,PTE,LDTL, &
  & PGFL,  &
  & PUT9    ,PVT9     ,PTT9,    &
  & PSPDT9  ,PSVDT9   ,PNHX9 ,PSPT9, &
@@ -9,18 +9,21 @@ SUBROUTINE GPINISLB(&
  & PB2U1   ,PB2V1    ,PB2T1    ,PGFLT1,&
  & PB2PD1  ,PB2VD1   ,PGMVNHX1, &
  & PB2SP1  , &
- & PB2VVEL ,PQICE    ,PQLI, &
- ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)  
+ & PB2,PQICE,PQLI, &
+ ! --- OPTIONAL INPUT ------------------------------------------------
+ & PGWFT0,PGDW0,PGWS0,PGWFT9,PGDW9,PGWS9)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA  
-USE YOMDYNA  , ONLY : LNHX
+USE YOMDYNA  , ONLY : LNHX     ,LNH_PDVD ,LGWADV
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YL       ,YI
 USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMSC2   , ONLY : NFLDSLB2
+USE PTRSLB2  , ONLY : MSLB2VVEL,MSLB2GWF ,MSLB2GDW ,MSLB2GWS
 
 !**** *GPINISLB* - 
 
@@ -28,15 +31,6 @@ USE YOMDYN   , ONLY : NCURRENT_ITER
 !     --------
 
 !      Setups "SLB2" buffer and also PQLI and PQICE.
-!      Roughly:
-!      - sl2tl:           pslb2X1=pXt0*(PTE*PLS) (X other than ql,qi,qa)
-!                         pslb2X1=pXt0*(PTE*PLSAMV) (ql,qi,qa)
-!                         pqli=plt0; pqice=pit0 when useful, zero otherwise
-!      - leap-frog:       pslb2X1=pXt9*(PTE*PLS) (X other than ql,qi,qa)
-!                         pslb2X1=pXt9*(PTE*PLSAMV) (ql,qi,qa)
-!                         pqli=plt0; pqice=pit0 when useful, zero otherwise
-!      - lslag or lsprt:  pslb2X0=pXt0 for U,V,T or RT/Rd,prehyd when useful
-!      - in all cases:    pslb2vvel=omega at t (omega=Dprehyd/Dt)
 
 !**   Interface.
 !     ----------
@@ -45,12 +39,29 @@ USE YOMDYN   , ONLY : NCURRENT_ITER
 !        Explicit arguments :
 !        --------------------
 
-!         (!!! input and output dummy arguments to be documented later)
-!              See CPG_GP for more information.
+!        * INPUT:
+!         KST       : first element of work.
+!         KEN       : last element of work.
+!         PTE       : 1. or 0. according to different configurations.
+!         LDTL      : F=direct code; T=TL code
+!         PGFL      : unified_treatment grid-point fields at t
+!         PUT9 to PSPT9: t-dt prognostic variables.
+!         PVVEL0    : "omega/prehyd" on layers at t.
+!         PZPRE0F   : hydrostatic pressure at full levels at t.
 
-!         INPUT-TEST:
-!          CDLOCK     : contains the name of the current subroutine;
-!                       is used to check the number of dummy arguments.
+!        * OUTPUT:
+!         PB2U1 to PB2SP1: GFL and GMV at t+dt.
+!         PB2       : "SLB2" buffer.
+!         PQICE     : specific humidity of solid water for radiation.
+!         PQLI      : specific humidity of liquid water for radiation.
+
+!        * OPTIONAL INPUT:
+!         PGWFT0    : "gw" at full levels at t.
+!         PGDW0     : "g dw" at full levels at t.
+!         PGWS0     : "g w_surf" at t.
+!         PGWFT9    : "gw" at full levels at t-dt.
+!         PGDW9     : "g dw" at full levels at t-dt.
+!         PGWS9     : "g w_surf" at t-dt.
 
 !        Implicit arguments :
 !        --------------------
@@ -71,22 +82,22 @@ USE YOMDYN   , ONLY : NCURRENT_ITER
 
 !     Modifications.
 !     --------------
-!     C. Fischer : 02-06-28 add doc header, a comment for TL and rename NHS var
-!     K. Yessad  : 02-11-13 cleanings + improve vectorization.
-!     M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     K. Yessad  : Jul 2004 cleanings.
-!     J. Vivoda  : 20-Feb-2005 3TL Eul PC scheme
-!     F. Bouyssel: 22-Mar-2005 Correction for non advected var. in SL 
-!     R. Brozkova: 18-Jul-2005 VDAUX arrays => "X" term regular GMV arrays
+!   C. Fischer : 02-06-28 add doc header, a comment for TL and rename NHS var
+!   K. Yessad  : 02-11-13 cleanings + improve vectorization.
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   K. Yessad  : Jul 2004 cleanings.
+!   J. Vivoda  : 20-Feb-2005 3TL Eul PC scheme
+!   F. Bouyssel: 22-Mar-2005 Correction for non advected var. in SL 
+!   R. Brozkova: 18-Jul-2005 VDAUX arrays => "X" term regular GMV arrays
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! (!!! declarations of dummy arguments to be reordered later cf. the list)
-
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTE 
+LOGICAL           ,INTENT(IN)    :: LDTL 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(NPROMA,NFLEVG) 
@@ -105,14 +116,19 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2PD1(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2VD1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVNHX1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2SP1(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2VVEL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI(NPROMA,NFLEVG) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGWFT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGDW0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGWS0(NPROMA) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGWFT9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGDW9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGWS9(NPROMA) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JGFL
+INTEGER(KIND=JPIM) :: JGFL,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -125,74 +141,21 @@ IF (LHOOK) CALL DR_HOOK('GPINISLB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+!*          1.     PB2[X]1 for prognostic variables.
+!                  --------------------------------- 
 
-IF(CDLOCK /= 'GPINISLB') CALL ABOR1('GPINISLB: BAD NUMBER OF ARGUMENTS!')
+!*          1.1    PB2[X]1 for GMV variables (U,V,T,NH variables).
 
-!     -------------------------------------------------------------------------
-
-!*          1.1    PB2[X]1 for U,V,T,q,O3,ql,qi,qa,NH variables.
-!                  and also PQLI, PQICE.
-
-IF (LSLAG.AND.LTWOTL) THEN
+IF (LSLAG) THEN
   PB2U1(KST:KEN,1:NFLEVG) = 0.0_JPRB
   PB2V1(KST:KEN,1:NFLEVG) = 0.0_JPRB
   PB2T1(KST:KEN,1:NFLEVG) = 0.0_JPRB
-  IF(YL%LACTIVE) THEN
-    PQLI(KST:KEN,1:NFLEVG) = PGFL(KST:KEN,1:NFLEVG,YL%MP)
-  ELSE
-    PQLI(KST:KEN,1:NFLEVG) = 0.0_JPRB
-  ENDIF
-  IF(YI%LACTIVE) THEN
-    PQICE(KST:KEN,1:NFLEVG) = PGFL(KST:KEN,1:NFLEVG,YI%MP)
-  ELSE
-    PQICE(KST:KEN,1:NFLEVG) = 0.0_JPRB
-  ENDIF
   IF(LNHDYN) THEN
     PB2PD1(KST:KEN,1:NFLEVG) = 0.0_JPRB
     PB2VD1(KST:KEN,1:NFLEVG) = 0.0_JPRB
     IF (LNHX) PGMVNHX1(KST:KEN,1:NFLEVG) = 0.0_JPRB
   ENDIF
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LADV) THEN
-      PGFLT1(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP1) = 0.0_JPRB
-    ELSEIF(YGFLC(JGFL)%LT1) THEN
-      PGFLT1(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP1) = &
-       & PGFL(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP)*PTE  
-    ENDIF
-  ENDDO
-
-ELSEIF(LSLAG.AND.(.NOT.LTWOTL)) THEN
-  PB2U1(KST:KEN,1:NFLEVG) = 0.0_JPRB
-  PB2V1(KST:KEN,1:NFLEVG) = 0.0_JPRB
-  PB2T1(KST:KEN,1:NFLEVG) = 0.0_JPRB
-  IF(YL%LACTIVE) THEN
-    PQLI(KST:KEN,1:NFLEVG)= PGFL(KST:KEN,1:NFLEVG,YL%MP)
-  ELSE
-    PQLI(KST:KEN,1:NFLEVG)= 0.0_JPRB
-  ENDIF
-  IF(YI%LACTIVE) THEN
-    PQICE(KST:KEN,1:NFLEVG)= PGFL(KST:KEN,1:NFLEVG,YI%MP)
-  ELSE
-    PQICE(KST:KEN,1:NFLEVG)= 0.0_JPRB
-  ENDIF
-  IF(LNHDYN) THEN
-    PB2PD1(KST:KEN,1:NFLEVG)=0.0_JPRB
-    PB2VD1(KST:KEN,1:NFLEVG)=0.0_JPRB
-    IF (LNHX) PGMVNHX1(KST:KEN,1:NFLEVG)=0.0_JPRB
-  ENDIF
-
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LADV) THEN
-      PGFLT1(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP1) = 0.0_JPRB
-    ELSEIF(YGFLC(JGFL)%LT1) THEN
-      PGFLT1(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP1) = &
-       & PGFL(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP9)*PTE  
-    ENDIF
-  ENDDO
-
-ELSE !Eularian
-
+ELSE !Eulerian
   IF( NCURRENT_ITER==0 )THEN 
     PB2U1(KST:KEN,1:NFLEVG)=PUT9(KST:KEN,1:NFLEVG)*PTE
     PB2V1(KST:KEN,1:NFLEVG)=PVT9(KST:KEN,1:NFLEVG)*PTE
@@ -212,23 +175,49 @@ ELSE !Eularian
       IF (LNHX) PGMVNHX1(KST:KEN,1:NFLEVG)=0.0_JPRB
     ENDIF
   ENDIF
+ENDIF
 
-  IF(YL%LACTIVE) THEN
+!*          1.2    PB2[X]1 for GFL variables, and also PQLI, PQICE.
+
+! input for MF_PHYS and CPG_DIA (useless if NCURRENT_ITER>0).
+IF(YL%LACTIVE) THEN
+  IF (LSLAG.AND.LTWOTL) THEN
     PQLI(KST:KEN,1:NFLEVG)=PGFL(KST:KEN,1:NFLEVG,YL%MP)
   ELSE
-    PQLI(KST:KEN,1:NFLEVG) = 0.0_JPRB
+    PQLI(KST:KEN,1:NFLEVG)=PGFL(KST:KEN,1:NFLEVG,YL%MP9)
   ENDIF
-  IF(YI%LACTIVE) THEN
+ELSE
+  PQLI(KST:KEN,1:NFLEVG)=0.0_JPRB
+ENDIF
+IF(YI%LACTIVE) THEN
+  IF (LSLAG.AND.LTWOTL) THEN
     PQICE(KST:KEN,1:NFLEVG)=PGFL(KST:KEN,1:NFLEVG,YI%MP)
   ELSE
-    PQICE(KST:KEN,1:NFLEVG) = 0.0_JPRB
+    PQICE(KST:KEN,1:NFLEVG)=PGFL(KST:KEN,1:NFLEVG,YI%MP9)
   ENDIF
-  IF(LNHDYN) THEN
-    PB2PD1(KST:KEN,1:NFLEVG)=PSPDT9(KST:KEN,1:NFLEVG)*PTE
-    PB2VD1(KST:KEN,1:NFLEVG)=PSVDT9(KST:KEN,1:NFLEVG)*PTE
-    IF (LNHX) PGMVNHX1(KST:KEN,1:NFLEVG)=PNHX9(KST:KEN,1:NFLEVG)*PTE
-  ENDIF
+ELSE
+  PQICE(KST:KEN,1:NFLEVG)=0.0_JPRB
+ENDIF
 
+IF (LSLAG.AND.LTWOTL) THEN
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LADV) THEN
+      PGFLT1(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP1) = 0.0_JPRB
+    ELSEIF(YGFLC(JGFL)%LT1) THEN
+      PGFLT1(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP1) = &
+       & PGFL(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP)*PTE  
+    ENDIF
+  ENDDO
+ELSEIF(LSLAG.AND.(.NOT.LTWOTL)) THEN
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LADV) THEN
+      PGFLT1(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP1) = 0.0_JPRB
+    ELSEIF(YGFLC(JGFL)%LT1) THEN
+      PGFLT1(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP1) = &
+       & PGFL(KST:KEN,1:NFLEVG,YGFLC(JGFL)%MP9)*PTE  
+    ENDIF
+  ENDDO
+ELSE !Eularian
   IF( NCURRENT_ITER == 0 )THEN
     DO JGFL=1,YGFL%NUMFLDS
       IF(YGFLC(JGFL)%LT1) THEN
@@ -243,10 +232,9 @@ ELSE !Eularian
       ENDIF
     ENDDO
   ENDIF
-
 ENDIF
 
-!*          1.2    PB2[X]1 for continuity equation.
+!*          1.3    PB2[X]1 for continuity equation (GMVS).
 
 IF (LSLAG) THEN
   PB2SP1(KST:KEN)=0.0_JPRB
@@ -258,10 +246,41 @@ ELSE
   ENDIF      
 ENDIF
 
-!*          3.1    PB2VVEL.
+!*          2.     PB2[X] for other purposes.
+!                  -------------------------- 
+
+!*          2.1    PB2VVEL.
 
 !cf this do loop is furiously non linear, but useless in tl model
-PB2VVEL(KST:KEN,1:NFLEVG)=PVVEL0(KST:KEN,1:NFLEVG)*PZPRE0F(KST:KEN,1:NFLEVG)
+IF (.NOT.LDTL) THEN
+  ! Non linear: TL code is in CPG_GP_TL.
+  DO JLEV=1,NFLEVG
+    PB2(KST:KEN,MSLB2VVEL+JLEV-1)=PVVEL0(KST:KEN,JLEV)*PZPRE0F(KST:KEN,JLEV)
+  ENDDO
+ENDIF
+
+!*          2.2    (gw), (g w_surf) and (g dw).
+
+IF (.NOT.LDTL.AND.LNHDYN.AND.LNH_PDVD.AND.LGWADV.AND.LVERTFE.AND.LVFE_GW) THEN
+  ! Not yet coded in the TL code.
+  IF (LSLAG.AND.LTWOTL) THEN
+    IF (.NOT.(PRESENT(PGWFT0).AND.PRESENT(PGDW0).AND.PRESENT(PGWS0))) &
+     & CALL ABOR1(' GPINISLB 2a: missing optional input arguments!')
+    DO JLEV=1,NFLEVG
+      PB2(KST:KEN,MSLB2GWF+JLEV-1)=PGWFT0(KST:KEN,JLEV)
+      PB2(KST:KEN,MSLB2GDW+JLEV-1)=PGDW0(KST:KEN,JLEV)
+    ENDDO
+    PB2(KST:KEN,MSLB2GWS)=PGWS0(KST:KEN)
+  ELSEIF (LSLAG.AND.(.NOT.LTWOTL)) THEN
+    IF (.NOT.(PRESENT(PGWFT9).AND.PRESENT(PGDW9).AND.PRESENT(PGWS9))) &
+     & CALL ABOR1(' GPINISLB 2b: missing optional input arguments!')
+    DO JLEV=1,NFLEVG
+      PB2(KST:KEN,MSLB2GWF+JLEV-1)=PGWFT9(KST:KEN,JLEV)
+      PB2(KST:KEN,MSLB2GDW+JLEV-1)=PGDW9(KST:KEN,JLEV)
+    ENDDO
+    PB2(KST:KEN,MSLB2GWS)=PGWS9(KST:KEN)
+  ENDIF
+ENDIF
 
 !     -------------------------------------------------------------------------
 

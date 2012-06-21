@@ -13,9 +13,9 @@ CREATE VIEW satbody_screen_atovs AS
          mwemis_sat[1:2]@atovs_body,                  // possibly updated
          mwemis_atlas[1:4]@atovs_body,                // possibly updated
          mwskin[1:2]@atovs_body,                      // possibly updated
-         mwatmo_trans@atovs_body                 // possibly updated
- FROM index, hdr, sat, atovs, atovs_body
-   WHERE kset = $kset
+         mwatmo_trans@atovs_body,                 // possibly updated
+ FROM   index, hdr, sat, atovs, atovs_body
+  WHERE	 kset = $kset
      AND obstype = $satem
      AND codetype = $atovs
 ;

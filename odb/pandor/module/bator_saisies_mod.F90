@@ -247,7 +247,7 @@ boucle_obs_1 : do jobs=1,INBOBS
     KTNBDATA(ipool,NLIMB,1) = KTNBDATA(ipool,NLIMB,1) + 1
 
   else
-    write(NULOUT,*)  'Decompte : donnee inconnue obstype-codetype',iotp,icodmes
+    write(BATOUT,*)  'Decompte : donnee inconnue obstype-codetype',iotp,icodmes
 
   endif
 
@@ -259,24 +259,24 @@ enddo boucle_obs_1
 ! - 2.1 - impressions  categorie satem                     
 !.............................................................
 if ( sum(KTNBDATA(:,NSATEM,2)) >= 1 ) then   ! affichage tovs-brut
-  write(NULOUT,212)
+  write(BATOUT,212)
   do jsat=1,JPXSATS
     if (itnbsat(jsat,2) /= 0) &
-     & write(NULOUT,210) itnbsat(jsat,1:2)  
+     & write(BATOUT,210) itnbsat(jsat,1:2)  
   enddo
 endif
 if ( sum(KTNBDATA(:,NSATEM,3)) >= 1 ) then   ! affichage airs
-  write(NULOUT,213)
+  write(BATOUT,213)
   do jsat=1,JPXSATS
     if (itnbsat(jsat,2) /= 0) &
-     & write(NULOUT,210) itnbsat(jsat,1:2)  
+     & write(BATOUT,210) itnbsat(jsat,1:2)  
   enddo
 endif
 if ( sum(KTNBDATA(:,NSATEM,4)) >= 1 ) then   ! affichage ssmi
-  write(NULOUT,214)
+  write(BATOUT,214)
   do jsat=1,JPXSATS
     if (itnbsat(jsat,2) /= 0) &
-     & write(NULOUT,210) itnbsat(jsat,1:2)  
+     & write(BATOUT,210) itnbsat(jsat,1:2)  
   enddo
 endif
 
@@ -590,8 +590,8 @@ do jl=1,NBLOCMAX
     else
       if (klnlocw /= ilnw) then   ! 2 actions differentes 
         klnlocw=min(klnlocw,ilnw)
-        !  si forcage  write(NULOUT,802) iln
-        if (print) write(NULOUT,801) kvnm,abs(ilnpos)+5
+        !  si forcage  write(BATOUT,802) iln
+        if (print) write(BATOUT,801) kvnm,abs(ilnpos)+5
         print=.false.
       endif
     endif
@@ -637,7 +637,7 @@ if (ios == 0) then
   close(NULOBI)
   JPXRADS=JPXRADS-1
 else
-  write(NULOUT,'(''bator_saisieradsta : pas de fichier radar_station '')')
+  write(BATOUT,'(''bator_saisieradsta : pas de fichier radar_station '')')
 endif
 
 ! gestion de l'unicité 
@@ -654,7 +654,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_SAISIERADSTA',1,ZHOOK_HANDLE)
 RETURN
 
 902  continue
-write(NULOUT,*) 'bator_saisieradsta : erreur lecture radar_station '
+write(BATOUT,*) 'bator_saisieradsta : erreur lecture radar_station '
 STOP 1
 
 END SUBROUTINE bator_saisieradsta

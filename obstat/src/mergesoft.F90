@@ -15,7 +15,7 @@ use statsoft
 use msgpass
 implicit none
 logical, intent(in) :: ldmerge    ! .f. does only consistency check & return
-integer js,jj,js2,is2,inumextra
+integer js,jj,js2,is2,inumextra,jj2
 integer, allocatable :: ipointer_extra2(:)
 real zzz, zscale
 real zmeanscaling
@@ -48,7 +48,8 @@ sta1_loop: do js=1,insdef
   if ((sta(js)%kind==4).or.(sta(js)%kind==7)) cycle sta1_loop
 
   sta2_loop: do js2=1,insdef2
-    !!! if (ipointer_set2(js)/=-999) cycle sta2_loop
+    if (linboth(js2)) cycle
+     !!if (ipointer_set2(js)/=-999) cycle sta2_loop
     if ((sta2(js2)%kind==4).or.(sta2(js2)%kind==7)) cycle sta2_loop
     if (sta(js)%kind/=sta2(js2)%kind) cycle sta2_loop         ! stat kind diff
     if (sta(js)%north/=sta2(js2)%north) cycle sta2_loop ! north lim diff
@@ -65,6 +66,7 @@ sta1_loop: do js=1,insdef
     if (sta(js)%coorditem/=sta2(js2)%coorditem) &
                                        cycle sta2_loop  ! mergesoft: coorditem diff
     if (sta(js)%ispeed.neqv.sta2(js2)%ispeed) cycle sta2_loop  ! mergesoft: ispeed diff
+    if (sta(js)%idirec.neqv.sta2(js2)%idirec) cycle sta2_loop  ! mergesoft: idirec diff
     if (sta(js)%isvect.neqv.sta2(js2)%isvect) cycle sta2_loop  ! mergesoft: isvect diff
     if (sta(js)%irhum.neqv.sta2(js2)%irhum) cycle sta2_loop  ! mergesoft: irhum diff
     do jj=1,sta(js)%nbtyp
@@ -77,8 +79,11 @@ sta1_loop: do js=1,insdef
       if (sta(js)%instrum(jj)/=sta2(js2)%instrum(jj)) &
                                            cycle sta2_loop  ! mergesoft: instrum diff
     enddo
-    do jj=1,sta(js)%nbitm
-      if (sta(js)%itm(jj)/=sta2(js2)%itm(jj)) cycle sta2_loop  ! mergesoft: item diff
+
+    do jj2=1,sta2(js2)%nbitm
+      do jj=1,sta(js)%nbitm
+        if (sta(js)%itm(jj) == sta2(js2)%itm(jj2)) sta(js)%itm2loc(jj)=jj2
+      enddo
     enddo
     ! sizebin must be the same for histogram,timeprofile,autocovariances
     if ((sta(js)%kind==2).or.(sta(js)%kind==5).or.(sta(js)%kind==6)) then

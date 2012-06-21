@@ -9,6 +9,7 @@ program TestAMD_Geoloc_ADS
   !      12-May-2006  D. Tan       Null use of ParKind1 module
   !      17-Aug-2006  P. Poli      Removed obsolete variables
   !      24-Apr-2007  J. de Kloe   phase out the SummaryVars code
+  !      16-Jan-2008  J. de Kloe   phase out integer kind i_
   !
   !  #]
   !  #[ modules used
@@ -17,16 +18,12 @@ program TestAMD_Geoloc_ADS
                               Print_AMD_Geoloc_ADS, &
                               GetByteSize_AMD_Geoloc_ADS
   USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAus
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error  
-!  USE L2B_SummaryVarsMod, only: L2B_SummaryVars_Type, Init_L2B_SummaryVars
-
   !  #]
   !  #[ variables
   implicit none
   TYPE(AMD_Geoloc_ADS_type), pointer :: test_AMD_Geoloc_ADS
-  integer(i_) :: error_flag
-!  TYPE(L2B_SummaryVars_Type)       :: L2B_SummaryVars
+  integer :: error_flag
 
   integer(IntAl) :: c_bytesize
   !  #]

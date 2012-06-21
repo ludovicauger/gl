@@ -1,6 +1,6 @@
-#ifdef RS6K
-@PROCESS HOT NOSTRICT
-#endif
+!!!#ifdef RS6K
+!!!@PROCESS HOT NOSTRICT
+!!!#endif
 SUBROUTINE SRTM_SPCVRT_MCICA &
  & ( KIDIA   , KFDIA   , KLEV    , KMOL    , KSW    , KCOLS  , PONEMINUS, &
  &   PAVEL   , PTAVEL  , PZ     , PTZ    , PTBOUND  , PALBD   , PALBP, &
@@ -162,7 +162,8 @@ REAL(KIND=JPRB) :: &
  & ZDBTC(KIDIA:KFDIA,JPLAY+1), ZTDBTC(KIDIA:KFDIA,JPLAY+1), ZINCFLX(KIDIA:KFDIA,JPGPT)  &
  & ,  ZINCF14(KIDIA:KFDIA,14)   , ZINCTOT(KIDIA:KFDIA)   
 
-INTEGER(KIND=JPIM) :: IB1, IB2, IBM, IGT, IKL, IW(KIDIA:KFDIA), JB, JG, JK, I_KMODTS, JL
+INTEGER(KIND=JPIM) :: IB1, IB2, IBM, IGT, IKL, IW(KIDIA:KFDIA), JB, JG, JK, I_KMODTS, JL, IC, ICOUNT
+INTEGER(KIND=JPIM) :: INDEX(KIDIA:KFDIA)
 
 REAL(KIND=JPRB) :: ZARG1(KIDIA:KFDIA), ZARG2(KIDIA:KFDIA), ZDBTMC(KIDIA:KFDIA), ZDBTMO(KIDIA:KFDIA), ZF(KIDIA:KFDIA)
 REAL(KIND=JPRB) :: ZINCFLUX(KIDIA:KFDIA), ZWF(KIDIA:KFDIA)
@@ -203,8 +204,11 @@ IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',0,ZHOOK_HANDLE)
 IB1=JPB1
 IB2=JPB2
 
+IC=0
 DO JL = KIDIA, KFDIA
   IF (PRMU0(JL) > 0.0_JPRB) THEN
+    IC=IC+1
+    INDEX(IC)=JL
     IW(JL)=0
     ZINCFLUX(JL)=0.0_JPRB
     ZINCTOT(JL)=0.0_JPRB
@@ -214,18 +218,22 @@ DO JL = KIDIA, KFDIA
     PPARCF(JL)= 0.0_JPRB
   ENDIF
 ENDDO
+ICOUNT=IC
+IF(ICOUNT==0)THEN
+  IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 !-- fraction of visible (to 0.69 um) in interval 0.6250-0.7782 um
 ZCOEFVS = 0.42425_JPRB
 
 JB=IB1-1
 DO JB = IB1, IB2
-  DO JL = KIDIA, KFDIA
-    IF (PRMU0(JL) > 0.0_JPRB) THEN
-      IBM = JB-15
-      IGT = NGC(IBM)
-      ZINCF14(JL,IBM)=0.0_JPRB
-    ENDIF
+  DO IC=1,ICOUNT
+    JL=INDEX(IC)
+    IBM = JB-15
+    IGT = NGC(IBM)
+    ZINCF14(JL,IBM)=0.0_JPRB
   ENDDO
 
   !-- for each band, computes the gaseous and Rayleigh optical thickness 
@@ -378,63 +386,62 @@ DO JB = IB1, IB2
   ENDIF
 
   DO JG=1,IGT
-    DO JL = KIDIA, KFDIA
-      IF (PRMU0(JL) > 0.0_JPRB) THEN
-        IW(JL)=IW(JL)+1
+    DO IC=1,ICOUNT
+      JL=INDEX(IC)
+      IW(JL)=IW(JL)+1
 
-        ZINCFLX(JL,IW(JL)) =ZSFLXZEN(JL,JG)*PRMU0(JL)
-        ZINCFLUX(JL)    =ZINCFLUX(JL)+ZSFLXZEN(JL,JG)*PRMU0(JL)           
-        ZINCTOT(JL)     =ZINCTOT(JL)+ZSFLXZEN(JL,JG)
-        ZINCF14(JL,IBM)=ZINCF14(JL,IBM)+ZSFLXZEN(JL,JG)
+      ZINCFLX(JL,IW(JL)) =ZSFLXZEN(JL,JG)*PRMU0(JL)
+      ZINCFLUX(JL)    =ZINCFLUX(JL)+ZSFLXZEN(JL,JG)*PRMU0(JL)           
+      ZINCTOT(JL)     =ZINCTOT(JL)+ZSFLXZEN(JL,JG)
+      ZINCF14(JL,IBM)=ZINCF14(JL,IBM)+ZSFLXZEN(JL,JG)
 
-        !-- CALL to compute layer reflectances and transmittances for direct 
-        !  and diffuse sources, first clear then cloudy.
-        !   Use direct/parallel albedo for direct radiation and diffuse albedo
-        !   otherwise.
+      !-- CALL to compute layer reflectances and transmittances for direct 
+      !  and diffuse sources, first clear then cloudy.
+      !   Use direct/parallel albedo for direct radiation and diffuse albedo
+      !   otherwise.
 
-        ! ZREFC(JK)  direct albedo for clear
-        ! ZREFO(JK)  direct albedo for cloud
-        ! ZREFDC(JK) diffuse albedo for clear
-        ! ZREFDO(JK) diffuse albedo for cloud
-        ! ZTRAC(JK)  direct transmittance for clear
-        ! ZTRAO(JK)  direct transmittance for cloudy
-        ! ZTRADC(JK) diffuse transmittance for clear
-        ! ZTRADO(JK) diffuse transmittance for cloudy
+      ! ZREFC(JK)  direct albedo for clear
+      ! ZREFO(JK)  direct albedo for cloud
+      ! ZREFDC(JK) diffuse albedo for clear
+      ! ZREFDO(JK) diffuse albedo for cloud
+      ! ZTRAC(JK)  direct transmittance for clear
+      ! ZTRAO(JK)  direct transmittance for cloudy
+      ! ZTRADC(JK) diffuse transmittance for clear
+      ! ZTRADO(JK) diffuse transmittance for cloudy
 
-        ! ZREF(JK)   direct reflectance
-        ! ZREFD(JK)  diffuse reflectance
-        ! ZTRA(JK)   direct transmittance
-        ! ZTRAD(JK)  diffuse transmittance
+      ! ZREF(JK)   direct reflectance
+      ! ZREFD(JK)  diffuse reflectance
+      ! ZTRA(JK)   direct transmittance
+      ! ZTRAD(JK)  diffuse transmittance
 
-        ! ZDBTC(JK)  clear direct beam transmittance
-        ! ZDBTO(JK)  cloudy direct beam transmittance
-        ! ZDBT(JK)   layer mean direct beam transmittance
-        ! ZTDBT(JK)  total direct beam transmittance at levels
+      ! ZDBTC(JK)  clear direct beam transmittance
+      ! ZDBTO(JK)  cloudy direct beam transmittance
+      ! ZDBT(JK)   layer mean direct beam transmittance
+      ! ZTDBT(JK)  total direct beam transmittance at levels
 
-        !-- clear-sky    
-        !----- TOA direct beam    
-        ZTDBTC(JL,1)=1._JPRB
-        !----- surface values
-        ZDBTC(JL,KLEV+1) =0.0_JPRB
-        ZTRAC(JL,KLEV+1) =0.0_JPRB
-        ZTRADC(JL,KLEV+1)=0.0_JPRB
-        ZREFC(JL,KLEV+1) =PALBP(JL,IBM)
-        ZREFDC(JL,KLEV+1)=PALBD(JL,IBM)
-        ZRUPC(JL,KLEV+1) =PALBP(JL,IBM)
-        ZRUPDC(JL,KLEV+1)=PALBD(JL,IBM)
+      !-- clear-sky    
+      !----- TOA direct beam    
+      ZTDBTC(JL,1)=1._JPRB
+      !----- surface values
+      ZDBTC(JL,KLEV+1) =0.0_JPRB
+      ZTRAC(JL,KLEV+1) =0.0_JPRB
+      ZTRADC(JL,KLEV+1)=0.0_JPRB
+      ZREFC(JL,KLEV+1) =PALBP(JL,IBM)
+      ZREFDC(JL,KLEV+1)=PALBD(JL,IBM)
+      ZRUPC(JL,KLEV+1) =PALBP(JL,IBM)
+      ZRUPDC(JL,KLEV+1)=PALBD(JL,IBM)
 
-        !-- total sky    
-        !----- TOA direct beam    
-        ZTDBT(JL,1)=1._JPRB
-        !----- surface values
-        ZDBT(JL,KLEV+1) =0.0_JPRB
-        ZTRA(JL,KLEV+1) =0.0_JPRB
-        ZTRAD(JL,KLEV+1)=0.0_JPRB
-        ZREF(JL,KLEV+1) =PALBP(JL,IBM)
-        ZREFD(JL,KLEV+1)=PALBD(JL,IBM)
-        ZRUP(JL,KLEV+1) =PALBP(JL,IBM)
-        ZRUPD(JL,KLEV+1)=PALBD(JL,IBM)
-      ENDIF
+      !-- total sky    
+      !----- TOA direct beam    
+      ZTDBT(JL,1)=1._JPRB
+      !----- surface values
+      ZDBT(JL,KLEV+1) =0.0_JPRB
+      ZTRA(JL,KLEV+1) =0.0_JPRB
+      ZTRAD(JL,KLEV+1)=0.0_JPRB
+      ZREF(JL,KLEV+1) =PALBP(JL,IBM)
+      ZREFD(JL,KLEV+1)=PALBD(JL,IBM)
+      ZRUP(JL,KLEV+1) =PALBP(JL,IBM)
+      ZRUPD(JL,KLEV+1)=PALBD(JL,IBM)
     ENDDO
 
 
@@ -442,50 +449,46 @@ DO JB = IB1, IB2
     !       are given bottom to top (argh!)
     !       Inputs for clouds and aerosols are bottom to top as inputs
 
-    DO JL = KIDIA, KFDIA
-      IF (PRMU0(JL) > 0.0_JPRB) THEN
-        DO JK=1,KLEV
-          IKL=KLEV+1-JK
+    DO JK=1,KLEV
+      IKL=KLEV+1-JK
+      DO IC=1,ICOUNT
+        JL=INDEX(IC)
+        !-- clear-sky optical parameters      
+        LLRTCHK(JL,JK)=.TRUE.
 
-          !-- clear-sky optical parameters      
-          LLRTCHK(JL,JK)=.TRUE.
+        !-- clear-sky optical parameters including aerosols
+        ZTAUC(JL,JK) = ZTAUR(JL,IKL,JG) + ZTAUG(JL,IKL,JG) + PTAUA(JL,IKL,IBM)
+        ZOMCC(JL,JK) = ZTAUR(JL,IKL,JG)*1.0_JPRB + PTAUA(JL,IKL,IBM)*POMGA(JL,IKL,IBM)
+        ZGCC(JL,JK) = PASYA(JL,IKL,IBM)*POMGA(JL,IKL,IBM)*PTAUA(JL,IKL,IBM) / ZOMCC(JL,JK)
+        ZOMCC(JL,JK) = ZOMCC(JL,JK) / ZTAUC(JL,JK)
 
-          !-- clear-sky optical parameters including aerosols
-          ZTAUC(JL,JK) = ZTAUR(JL,IKL,JG) + ZTAUG(JL,IKL,JG) + PTAUA(JL,IKL,IBM)
-          ZOMCC(JL,JK) = ZTAUR(JL,IKL,JG)*1.0_JPRB + PTAUA(JL,IKL,IBM)*POMGA(JL,IKL,IBM)
-          ZGCC(JL,JK) = PASYA(JL,IKL,IBM)*POMGA(JL,IKL,IBM)*PTAUA(JL,IKL,IBM) / ZOMCC(JL,JK)
-          ZOMCC(JL,JK) = ZOMCC(JL,JK) / ZTAUC(JL,JK)
-
-        ENDDO
-      ENDIF
+      ENDDO
     ENDDO
     DO JK=1,KLEV
-      DO JL = KIDIA, KFDIA
-        IF (PRMU0(JL) > 0.0_JPRB) THEN
-          IKL=KLEV+1-JK
-          !-- total sky optical parameters        
-          ZTAUO(JL,JK) = ZTAUR(JL,IKL,JG) + ZTAUG(JL,IKL,JG) + PTAUA(JL,IKL,IBM) + PTAUC(JL,IKL,IW(JL))
-          ZOMCO(JL,JK) = PTAUA(JL,IKL,IBM)*POMGA(JL,IKL,IBM) + PTAUC(JL,IKL,IW(JL))*POMGC(JL,IKL,IW(JL)) &
-           & + ZTAUR(JL,IKL,JG)*1.0_JPRB  
-          ZGCO(JL,JK) = (PTAUC(JL,IKL,IW(JL))*POMGC(JL,IKL,IW(JL))*PASYC(JL,IKL,IW(JL))  &
-           & +  PTAUA(JL,IKL,IBM)*POMGA(JL,IKL,IBM)*PASYA(JL,IKL,IBM)) &
-           & /  ZOMCO(JL,JK)  
-          ZOMCO(JL,JK) = ZOMCO(JL,JK) / ZTAUO(JL,JK)
+      IKL=KLEV+1-JK
+      DO IC=1,ICOUNT
+        JL=INDEX(IC)
+        !-- total sky optical parameters        
+        ZTAUO(JL,JK) = ZTAUR(JL,IKL,JG) + ZTAUG(JL,IKL,JG) + PTAUA(JL,IKL,IBM) + PTAUC(JL,IKL,IW(JL))
+        ZOMCO(JL,JK) = PTAUA(JL,IKL,IBM)*POMGA(JL,IKL,IBM) + PTAUC(JL,IKL,IW(JL))*POMGC(JL,IKL,IW(JL)) &
+         & + ZTAUR(JL,IKL,JG)*1.0_JPRB  
+        ZGCO(JL,JK) = (PTAUC(JL,IKL,IW(JL))*POMGC(JL,IKL,IW(JL))*PASYC(JL,IKL,IW(JL))  &
+         & +  PTAUA(JL,IKL,IBM)*POMGA(JL,IKL,IBM)*PASYA(JL,IKL,IBM)) &
+         & /  ZOMCO(JL,JK)  
+        ZOMCO(JL,JK) = ZOMCO(JL,JK) / ZTAUO(JL,JK)
 
-        ENDIF
       ENDDO
     ENDDO
 
     !-- Delta scaling for clear-sky / aerosol optical quantities
     DO  JK=1,KLEV
-      DO JL = KIDIA, KFDIA
-        IF (PRMU0(JL) > 0.0_JPRB) THEN
-          ZF(JL)=ZGCC(JL,JK)*ZGCC(JL,JK)
-          ZWF(JL)=ZOMCC(JL,JK)*ZF(JL)
-          ZTAUC(JL,JK)=(1._JPRB-ZWF(JL))*ZTAUC(JL,JK)
-          ZOMCC(JL,JK)=(ZOMCC(JL,JK)-ZWF(JL))/(1.0_JPRB-ZWF(JL))
-          ZGCC(JL,JK)=(ZGCC(JL,JK)-ZF(JL))/(1.0_JPRB-ZF(JL))
-        ENDIF
+      DO IC=1,ICOUNT
+        JL=INDEX(IC)
+        ZF(JL)=ZGCC(JL,JK)*ZGCC(JL,JK)
+        ZWF(JL)=ZOMCC(JL,JK)*ZF(JL)
+        ZTAUC(JL,JK)=(1._JPRB-ZWF(JL))*ZTAUC(JL,JK)
+        ZOMCC(JL,JK)=(ZOMCC(JL,JK)-ZWF(JL))/(1.0_JPRB-ZWF(JL))
+        ZGCC(JL,JK)=(ZGCC(JL,JK)-ZF(JL))/(1.0_JPRB-ZF(JL))
       ENDDO
     ENDDO
 
@@ -495,18 +498,16 @@ DO JB = IB1, IB2
 
     !-- Delta scaling for cloudy quantities
     DO JK=1,KLEV
-      DO JL = KIDIA, KFDIA
-        IF (PRMU0(JL) > 0.0_JPRB) THEN
-          IKL=KLEV+1-JK
-          LLRTCHK(JL,JK)=.FALSE.
-          ZF(JL)=ZGCO(JL,JK)*ZGCO(JL,JK)
-          ZWF(JL)=ZOMCO(JL,JK)*ZF(JL)
-          ZTAUO(JL,JK)=(1._JPRB-ZWF(JL))*ZTAUO(JL,JK)
-          ZOMCO(JL,JK)=(ZOMCO(JL,JK)-ZWF(JL))/(1._JPRB-ZWF(JL))
-          ZGCO(JL,JK)=(ZGCO(JL,JK)-ZF(JL))/(1._JPRB-ZF(JL))
-          LLRTCHK(JL,JK)=(PFRCL(JL,IW(JL),IKL) > REPCLC)
-
-        ENDIF
+      IKL=KLEV+1-JK
+      DO IC=1,ICOUNT
+        JL=INDEX(IC)
+        LLRTCHK(JL,JK)=.FALSE.
+        ZF(JL)=ZGCO(JL,JK)*ZGCO(JL,JK)
+        ZWF(JL)=ZOMCO(JL,JK)*ZF(JL)
+        ZTAUO(JL,JK)=(1._JPRB-ZWF(JL))*ZTAUO(JL,JK)
+        ZOMCO(JL,JK)=(ZOMCO(JL,JK)-ZWF(JL))/(1._JPRB-ZWF(JL))
+        ZGCO(JL,JK)=(ZGCO(JL,JK)-ZF(JL))/(1._JPRB-ZF(JL))
+        LLRTCHK(JL,JK)=(PFRCL(JL,IW(JL),IKL) > REPCLC)
       ENDDO
     ENDDO
 
@@ -515,33 +516,31 @@ DO JB = IB1, IB2
      &   ZREFO , ZREFDO, ZTRAO, ZTRADO )  
 
     DO JK=1,KLEV
-      DO JL = KIDIA, KFDIA
-        IF (PRMU0(JL) > 0.0_JPRB) THEN
+      IKL=KLEV+1-JK 
+      DO IC=1,ICOUNT
+        JL=INDEX(IC)
+        !-- combine clear and cloudy contributions for total sky
 
-          !-- combine clear and cloudy contributions for total sky
+        ZCLEAR(JL)   = 1.0_JPRB - PFRCL(JL,IW(JL),IKL)
+        ZCLOUD(JL)   = PFRCL(JL,IW(JL),IKL)
 
-          IKL=KLEV+1-JK 
-          ZCLEAR(JL)   = 1.0_JPRB - PFRCL(JL,IW(JL),IKL)
-          ZCLOUD(JL)   = PFRCL(JL,IW(JL),IKL)
+        ZREF(JL,JK) = ZCLEAR(JL)*ZREFC(JL,JK) + ZCLOUD(JL)*ZREFO(JL,JK)
+        ZREFD(JL,JK)= ZCLEAR(JL)*ZREFDC(JL,JK)+ ZCLOUD(JL)*ZREFDO(JL,JK)
+        ZTRA(JL,JK) = ZCLEAR(JL)*ZTRAC(JL,JK) + ZCLOUD(JL)*ZTRAO(JL,JK)
+        ZTRAD(JL,JK)= ZCLEAR(JL)*ZTRADC(JL,JK)+ ZCLOUD(JL)*ZTRADO(JL,JK)
 
-          ZREF(JL,JK) = ZCLEAR(JL)*ZREFC(JL,JK) + ZCLOUD(JL)*ZREFO(JL,JK)
-          ZREFD(JL,JK)= ZCLEAR(JL)*ZREFDC(JL,JK)+ ZCLOUD(JL)*ZREFDO(JL,JK)
-          ZTRA(JL,JK) = ZCLEAR(JL)*ZTRAC(JL,JK) + ZCLOUD(JL)*ZTRAO(JL,JK)
-          ZTRAD(JL,JK)= ZCLEAR(JL)*ZTRADC(JL,JK)+ ZCLOUD(JL)*ZTRADO(JL,JK)
+        !-- direct beam transmittance        
+        ZARG1(JL)      = MIN( 200._JPRB, ZTAUC(JL,JK)/PRMU0(JL) )
+        ZARG2(JL)      = MIN( 200._JPRB, ZTAUO(JL,JK)/PRMU0(JL) )
+        ZDBTMC(JL)     = EXP(-ZARG1(JL) )
+        ZDBTMO(JL)     = EXP(-ZARG2(JL) )
+        ZDBT(JL,JK)   = ZCLEAR(JL)*ZDBTMC(JL)+ZCLOUD(JL)*ZDBTMO(JL)
+        ZTDBT(JL,JK+1)= ZDBT(JL,JK)*ZTDBT(JL,JK)
 
-          !-- direct beam transmittance        
-          ZARG1(JL)      = MIN( 200._JPRB, ZTAUC(JL,JK)/PRMU0(JL) )
-          ZARG2(JL)      = MIN( 200._JPRB, ZTAUO(JL,JK)/PRMU0(JL) )
-          ZDBTMC(JL)     = EXP(-ZARG1(JL) )
-          ZDBTMO(JL)     = EXP(-ZARG2(JL) )
-          ZDBT(JL,JK)   = ZCLEAR(JL)*ZDBTMC(JL)+ZCLOUD(JL)*ZDBTMO(JL)
-          ZTDBT(JL,JK+1)= ZDBT(JL,JK)*ZTDBT(JL,JK)
+        !-- clear-sky        
+        ZDBTC(JL,JK)   =ZDBTMC(JL)
+        ZTDBTC(JL,JK+1)=ZDBTC(JL,JK)*ZTDBTC(JL,JK)
 
-          !-- clear-sky        
-          ZDBTC(JL,JK)   =ZDBTMC(JL)
-          ZTDBTC(JL,JK+1)=ZDBTC(JL,JK)*ZTDBTC(JL,JK)
-
-        ENDIF
       ENDDO
     ENDDO
 
@@ -563,33 +562,31 @@ DO JB = IB1, IB2
 
     !-- up and down-welling fluxes at levels
     DO JK=1,KLEV+1
-      DO JL = KIDIA, KFDIA
-        IF (PRMU0(JL) > 0.0_JPRB) THEN
-          !-- accumulation of spectral fluxes          
-          PBBFU(JL,JK) = PBBFU(JL,JK) + ZINCFLX(JL,IW(JL))*ZFU(JL,JK,IW(JL))
-          PBBFD(JL,JK) = PBBFD(JL,JK) + ZINCFLX(JL,IW(JL))*ZFD(JL,JK,IW(JL))
-          PBBCU(JL,JK) = PBBCU(JL,JK) + ZINCFLX(JL,IW(JL))*ZCU(JL,JK,IW(JL))
-          PBBCD(JL,JK) = PBBCD(JL,JK) + ZINCFLX(JL,IW(JL))*ZCD(JL,JK,IW(JL))
+      DO IC=1,ICOUNT
+        JL=INDEX(IC)
+        !-- accumulation of spectral fluxes          
+        PBBFU(JL,JK) = PBBFU(JL,JK) + ZINCFLX(JL,IW(JL))*ZFU(JL,JK,IW(JL))
+        PBBFD(JL,JK) = PBBFD(JL,JK) + ZINCFLX(JL,IW(JL))*ZFD(JL,JK,IW(JL))
+        PBBCU(JL,JK) = PBBCU(JL,JK) + ZINCFLX(JL,IW(JL))*ZCU(JL,JK,IW(JL))
+        PBBCD(JL,JK) = PBBCD(JL,JK) + ZINCFLX(JL,IW(JL))*ZCD(JL,JK,IW(JL))
 
-        ENDIF
       ENDDO
     ENDDO
-    DO JL = KIDIA, KFDIA
-      IF (PRMU0(JL) > 0.0_JPRB) THEN
-        IF ( JB >= 26 .AND. JB <= 28 ) THEN
-          PFUVF(JL) = PFUVF(JL) + ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))
-          PFUVC(JL) = PFUVC(JL) + ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))
-        ENDIF
-        IF ( JB == 23) THEN
-          PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))*ZCOEFVS
-          PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))*ZCOEFVS 
-        ENDIF
-        IF ( JB == 24) THEN
-          PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))
-          PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))
-        ENDIF
-        PSUDU(JL) = PSUDU(JL)  + ZINCFLX(JL,IW(JL))*ZTDBT(JL,KLEV+1)
+    DO IC=1,ICOUNT
+      JL=INDEX(IC)
+      IF ( JB >= 26 .AND. JB <= 28 ) THEN
+        PFUVF(JL) = PFUVF(JL) + ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))
+        PFUVC(JL) = PFUVC(JL) + ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))
       ENDIF
+      IF ( JB == 23) THEN
+        PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))*ZCOEFVS
+        PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))*ZCOEFVS 
+      ENDIF
+      IF ( JB == 24) THEN
+        PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))
+        PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))
+      ENDIF
+      PSUDU(JL) = PSUDU(JL)  + ZINCFLX(JL,IW(JL))*ZTDBT(JL,KLEV+1)
     ENDDO
 
   ENDDO

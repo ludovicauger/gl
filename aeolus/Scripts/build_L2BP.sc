@@ -39,10 +39,25 @@
 # ./Scripts/build_L2BP.sc 
 #   /nobackup/users/kloedej/temp_ectrans/dat_CY30R1_solstice/aeolus/  \
 #   /nobackup/users/kloedej/temp_ectrans/dat_CY30R1_solstice/install/ \
-#   /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software/ \
-#   /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software_3.4/aux_tools/libxml \
-#   /nobackup/users/kloedej/temp_ectrans/L2BP_Release1.0_datapack_20060612.tar.gz
+#   /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software_3.7.1/ \
+#   /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software_3.7.1/aux_tools/libxml \
+#   /nobackup/users/kloedej/temp_ectrans/L2BP_Release1.32_datapack_20080118.tar.gz
+#
+# This call may ofcourse be stored in a little script for convenience of the usr,
+# for an example, see the file:   ./Scripts/build_L2BP.KNMI.sc
 
+# Optionally, building the software without the ee_cfi is possible.
+# in this case, the 3rd and 4th commandline option should be
+# set to "dontuse". This is especially usefull when the gfortran compiler
+# has to be used, which currently seems incompatible with the ee_cfi library.
+
+# commandline inputs:
+# 1. dir in which the source code can be found
+# 2. dir in which the binary L2B_Processor should be installed
+# 3. set to "dontuse"
+# 4. set to "dontuse"
+# 5. full path and filename of the binary datapack
+#
 ##############################################################################
 # Author:  J. de Kloe
 #
@@ -64,7 +79,11 @@
 # J. de Kloe   04-Jun-2007 enabled overwriting files in the install dir
 #                          and added checks to warn if this occurs
 # J. de Kloe   13-Jun-2007 added new L1B testfile to the TLE test files
-#
+# D. Tan       22-Oct-2007 new RBC dates in filename
+# J. de Kloe   28-Jan-2008 added ConvertKnmiAscToAMD to tools copied to the build directory
+#                          added possibility to use simple_xml in stead of ee_cfi
+#                          and updated the usage description above
+#                          
 ##############################################################################
 
 ##############################################################################
@@ -95,6 +114,16 @@ if ( "${N_ARGS}" != "5" ) then
 endif
 
 echo "argcheck ok"
+
+##############################################################################
+# issue a message to acknowledge recognising the "dontuse" switch
+##############################################################################
+if ( "${EECFI_DIR}" == "dontuse" ) then
+  echo "Not using the ee_cfi library for L2Bp building."
+endif
+if ( "${EE_XML_DIR}" == "dontuse" ) then
+  echo "Not using the libxml2 library for L2Bp building."
+endif
 
 ##############################################################################
 # 1b. check if the sources are in the indicated place
@@ -186,62 +215,68 @@ echo "install/TLE_TEST_DIR sub-dir ok"
 # 1d. check if the ee_cfi_software is present, and has the expected version
 ##############################################################################
 
-if (!(-e "${EECFI_DIR}")) then
-  echo "ERROR: EECFI dir does not exist or is not accessible...."
-  goto usage
+if ( "${EECFI_DIR}" == "dontuse" ) then
+  echo "skipping presence check for ee_cfi library files"
+else
+
+  if (!(-e "${EECFI_DIR}")) then
+    echo "ERROR: EECFI dir does not exist or is not accessible...."
+    goto usage
+  endif
+
+  set TEST_DIR = explorer_file_handling
+  if (!(-e "${EECFI_DIR}/${TEST_DIR}")) then
+    echo "ERROR: the ${TEST_DIR} dir does not exists or is not accessible in"
+    echo "the given EECFI_DIR. The ee_cfi software seems not correctly installed"
+    goto usage
+  endif
+
+  set TEST_FILE = explorer_file_handling/include/explorer_file_handling.h
+  if (!(-e "${EECFI_DIR}/${TEST_FILE}")) then
+    echo "ERROR: the file ${TEST_FILE} does"
+    echo "not exists or is not accessible in te given EECFI_DIR."
+    echo "The ee_cfi software seems not correctly installed"
+    goto usage
+  endif
+
+  # this usually is a symbolic link to the file checked above
+  set TEST_FILE = include/explorer_file_handling.h
+  if (!(-e "${EECFI_DIR}/${TEST_FILE}")) then
+    echo "ERROR: the file ${TEST_FILE} does not exists or is not"
+    echo "accessible in the given EECFI_DIR."
+    echo "The ee_cfi software seems not correctly installed"
+    goto usage
+  endif
+
+  # remark: if the file does not exist, the TEST_FILE variable remains empty
+  # (due to the wildcard) so it cannot be used in the echo commands below ...
+  set TEST_FILE = `ls ${EECFI_DIR}/explorer_file_handling/lib/*/libexplorer_file_handling.a`
+  if (!(-e "${TEST_FILE}")) then
+    echo "ERROR: the file explorer_file_handling/lib/*/libexplorer_file_handling.a"
+    echo "does not exists or is not accessible in the given EECFI_DIR."
+    echo "The ee_cfi software seems not correctly installed"
+    goto usage
+  endif
+
+  # remark: if the file does not exist, the TEST_FILE variable remains empty
+  # (due to the wildcard) so it cannot be used in the echo commands below ...
+  set TEST_FILE = `ls ${EECFI_DIR}/lib/*/libexplorer_file_handling.a`
+  if (!(-e "${TEST_FILE}")) then
+    echo "ERROR: the file lib/*/libexplorer_file_handling.a does not exists or"
+    echo "is not accessible in the given EECFI_DIR."
+    echo "The ee_cfi software seems not correctly installed"
+    goto usage
+  endif
+
+  # ok, all seems alright, so make the symbolic link for our own use
+  # to the default name (installation dir of ee_cfi_software might have
+  # a different name, like ee_cfi_software_3.7.1)
+  # use the -f option to force overwriting any old links that might exist
+  ln -fs ${EECFI_DIR} ${SOURCE_DIR}/ee_cfi_software
+
+  echo "ee_cfi ok"
+
 endif
-
-set TEST_DIR = explorer_file_handling
-if (!(-e "${EECFI_DIR}/${TEST_DIR}")) then
-  echo "ERROR: the ${TEST_DIR} dir does not exists or is not accessible in"
-  echo "the given EECFI_DIR. The ee_cfi software seems not correctly installed"
-  goto usage
-endif
-
-set TEST_FILE = explorer_file_handling/include/explorer_file_handling.h
-if (!(-e "${EECFI_DIR}/${TEST_FILE}")) then
-  echo "ERROR: the file ${TEST_FILE} does"
-  echo "not exists or is not accessible in te given EECFI_DIR."
-  echo "The ee_cfi software seems not correctly installed"
-  goto usage
-endif
-
-# this usually is a symbolic link to the file checked above
-set TEST_FILE = include/explorer_file_handling.h
-if (!(-e "${EECFI_DIR}/${TEST_FILE}")) then
-  echo "ERROR: the file ${TEST_FILE} does not exists or is not"
-  echo "accessible in the given EECFI_DIR."
-  echo "The ee_cfi software seems not correctly installed"
-  goto usage
-endif
-
-# remark: if the file does not exist, the TEST_FILE variable remains empty
-# (due to the wildcard) so it cannot be used in the echo commands below ...
-set TEST_FILE = `ls ${EECFI_DIR}/explorer_file_handling/lib/*/libexplorer_file_handling.a`
-if (!(-e "${TEST_FILE}")) then
-  echo "ERROR: the file explorer_file_handling/lib/*/libexplorer_file_handling.a"
-  echo "does not exists or is not accessible in the given EECFI_DIR."
-  echo "The ee_cfi software seems not correctly installed"
-  goto usage
-endif
-
-# remark: if the file does not exist, the TEST_FILE variable remains empty
-# (due to the wildcard) so it cannot be used in the echo commands below ...
-set TEST_FILE = `ls ${EECFI_DIR}/lib/*/libexplorer_file_handling.a`
-if (!(-e "${TEST_FILE}")) then
-  echo "ERROR: the file lib/*/libexplorer_file_handling.a does not exists or"
-  echo "is not accessible in the given EECFI_DIR."
-  echo "The ee_cfi software seems not correctly installed"
-  goto usage
-endif
-
-# ok, all seems alright, so make the symbolic link for our own use
-# to the default name (installation dir of ee_cfi_software might have
-# a different name, like ee_cfi_software_3.4)
-# use the -f option to force overwriting any old links that might exist
-ln -fs ${EECFI_DIR} ${SOURCE_DIR}/ee_cfi_software
-
-echo "ee_cfi ok"
 
 ##############################################################################
 # 1f. check if the libxml2.a library can be found
@@ -254,45 +289,51 @@ echo "ee_cfi ok"
 
 # on my system this is installed in: ee_cfi_software/aux_tools/libxml/
 
-if (!(-e "${EE_XML_DIR}")) then
-  echo "ERROR: the file ${EE_XML_DIR} does not exists or is not accessible" 
-  goto usage
+if ( "${EE_XML_DIR}" == "dontuse" ) then
+  echo "skipping presence check for libxml2 library files"
+else
+
+  if (!(-e "${EE_XML_DIR}")) then
+    echo "ERROR: the file ${EE_XML_DIR} does not exists or is not accessible" 
+    goto usage
+  endif
+
+  set EE_XML_INC = ${EE_XML_DIR}/include/libxml2/
+  if (!(-e "${EE_XML_INC}")) then
+    echo "ERROR: the ${EE_XML_INC} dir does not exists or is not accessible" 
+    goto usage
+  endif
+
+  set TEST_FILE = ${EE_XML_INC}/libxml/globals.h
+  if (!(-e "${TEST_FILE}")) then
+    echo "ERROR: the file ${TEST_FILE} does not exists or is not accessible" 
+    goto usage
+  endif
+
+  # init to a nonsense value
+  set TEST_FILE = "[undefined]"
+
+  # try the ls command on the first possible location
+  ls ${EE_XML_DIR}/*/lib/libxml2.a >& /dev/null
+  if ( $status == 0 ) then
+    set TEST_FILE = `ls ${EE_XML_DIR}/*/lib/libxml2.a`
+  endif
+
+  # try the ls command on the second possible location
+  ls ${EE_XML_DIR}/lib/libxml2.a >& /dev/null
+  if ( $status == 0 ) then
+    set TEST_FILE = `ls ${EE_XML_DIR}/lib/libxml2.a`
+  endif
+
+  set EE_XML_LIB = ${TEST_FILE:h}/
+  if (!(-e "${EE_XML_LIB}")) then
+    echo "ERROR: the ${EE_XML_LIB}/*/lib/ dir does not exists or is not accessible" 
+    goto usage
+  endif
+
+  echo "libxml2.a ok"
+
 endif
-
-set EE_XML_INC = ${EE_XML_DIR}/include/libxml2/
-if (!(-e "${EE_XML_INC}")) then
-  echo "ERROR: the ${EE_XML_INC} dir does not exists or is not accessible" 
-  goto usage
-endif
-
-set TEST_FILE = ${EE_XML_INC}/libxml/globals.h
-if (!(-e "${TEST_FILE}")) then
-  echo "ERROR: the file ${TEST_FILE} does not exists or is not accessible" 
-  goto usage
-endif
-
-# init to a nonsense value
-set TEST_FILE = "[undefined]"
-
-# try the ls command on the first possible location
-ls ${EE_XML_DIR}/*/lib/libxml2.a >& /dev/null
-if ( $status == 0 ) then
-  set TEST_FILE = `ls ${EE_XML_DIR}/*/lib/libxml2.a`
-endif
-
-# try the ls command on the second possible location
-ls ${EE_XML_DIR}/lib/libxml2.a >& /dev/null
-if ( $status == 0 ) then
-  set TEST_FILE = `ls ${EE_XML_DIR}/lib/libxml2.a`
-endif
-
-set EE_XML_LIB = ${TEST_FILE:h}/
-if (!(-e "${EE_XML_LIB}")) then
-  echo "ERROR: the ${EE_XML_LIB}/*/lib/ dir does not exists or is not accessible" 
-  goto usage
-endif
-
-echo "libxml2.a ok"
 
 ##############################################################################
 # 1f. check if the binary datapack can be found
@@ -328,11 +369,17 @@ Scripts/Set_Permissions
 # use the ee_cfi software as default when this script is used:
 # a later addition may be to use simple_xml in case the ee_cfi_software
 # installation seems missing...
-./use_ee_cfi_software
-# alternative option:
-#./use_simple_xml
 
-Scripts/Set_Systemsettings ${EECFI_DIR} ${EE_XML_INC} ${EE_XML_LIB}
+if ( "${EECFI_DIR}" == "dontuse" ) then
+  echo "using simple_xml for xml handling"
+  ./use_simple_xml
+  ./Scripts/Set_Systemsettings
+else
+  echo "using ee_cfi library for xml handling"
+  ./use_ee_cfi_software
+  ./Scripts/Set_Systemsettings ${EECFI_DIR} ${EE_XML_INC} ${EE_XML_LIB}
+endif
+
 echo "system settings ok"
 
 ##############################################################################
@@ -348,10 +395,8 @@ echo "datapack installed"
 # 3. run the make system
 ##############################################################################
 
-# run it twice, because some elements need this 
-# (we need to double check all dependencies to correct this)
+\rm -f build_L2BP.log
 make -f Makefile.aeolus > build_L2BP.log
-#make -f Makefile.aeolus >> build_L2BP.log
 
 echo "software compiled"
 
@@ -399,10 +444,11 @@ foreach PATH_AND_EXECUTABLE ( \
   Test/compare_result_reals           \
   Test/simplify_logging_lines         \
   AMD_file_handling/TestReadAMDdata   \
-  BUFR_file_handling/L1B_ee2bufr      \
-  BUFR_file_handling/TestL1B_ee2bufr  \
-  L1B_file_handling/TestReadL1Bdata   \
-  L2BC_file_handling/TestReadL2BCdata \
+  AMD_file_handling/ConvertKnmiAscToAMD  \
+  BUFR_file_handling/L1B_ee2bufr         \
+  BUFR_file_handling/TestL1B_ee2bufr     \
+  L1B_file_handling/TestReadL1Bdata      \
+  L2BC_file_handling/TestReadL2BCdata    \
   L2BC_file_handling/TestWriteL2BCdata               \
   L2BC_file_handling/Write_L2BC_Text_Product         \
   L2B_AuxPar_file_handling/Test_Read_L2B_AuxPar_file \
@@ -496,8 +542,8 @@ foreach TEST_FILE ( \
   input_data/l1bv106_test_12345_ref_N_20/AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.DBL \
   input_data/l1bv105_example02_20070309_cloudlayers/AE_TEST_AUX_MET_12_20060919T000000_20060919T003000_0001.HDR     \
   input_data/l1bv105_example02_20070309_cloudlayers/AE_TEST_AUX_MET_12_20060919T000000_20060919T003000_0001.DBL     \
-  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001.HDR                           \
-  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001.DBL                           \
+  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR                           \
+  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL                           \
   Test/AuxClim_file_handling/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.HDR.expected                   \
   Test/AuxClim_file_handling/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL.expected.LINUX_pgf90       \
   ThinLayer/AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000.EEF \
@@ -570,16 +616,19 @@ chmod a+r ${TLE_TEST_DIR}/*
 
 echo "running test suite"
 
+\rm -f build_L2BP.testlog
 make -f Makefile.aeolus test > build_L2BP.testlog
 
 set npassed = `cat ${SOURCE_DIR}/Test/testresults.accumulated | grep -i passed | wc -l`
 set nfailed = `cat ${SOURCE_DIR}/Test/testresults.accumulated | grep -i failed | wc -l`
 set nskipped = `cat ${SOURCE_DIR}/Test/testresults.accumulated | grep -i skipped | wc -l`
 
+echo "-------------------------------"
 echo "software tests run successfully"
 echo "nr of passed  tests: "${npassed}
 echo "nr of failed  tests: "${nfailed}
 echo "nr of skipped tests: "${nskipped}
+echo "-------------------------------"
 echo ""
 echo "inspect the file: ${SOURCE_DIR}/Test/testresults.accumulated"
 echo "for details on which tests passed successfuly, failed, or where skipped"
@@ -599,5 +648,7 @@ exit
 usage:
   echo "usage:"
   echo "build_L2BP.sc [SOURCE_DIR] [INSTALL_DIR] [EECFI_DIR] [EE_XML_DIR] [DATAPACK]"
+  echo " or "
+  echo "build_L2BP.sc [SOURCE_DIR] [INSTALL_DIR] dontuse dontuse [DATAPACK]"
   echo "aborting script"
   exit

@@ -87,6 +87,7 @@
                      
                  CALL BUFREX (KBUFL, KBUFF, KSUP, KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                             & IEL, CNAMES, CUNITS, KVALS, VALUES, CVALS, IERR)
+                 IF(IERR.NE.0) CALL EXIT(2)
 
                  CALL BUSEL (KTDLEN, KTDLST, KTDEXL, KTDEXP, JERR)
                  IF (JERR /= 0) CALL EXIT (2)
@@ -143,6 +144,7 @@
                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                               &  KTDLEN, KTDLST, KDLEN, KDATA, IEL,&
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
+                   IF(JERR.GT.0) CALL EXIT(2)
                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
 		ELSE
 		   J_SUBSET = J_SUBSET + 1

@@ -1,4 +1,4 @@
-SUBROUTINE CPG_PT ( KSTART, KPROF,LDGET,  &
+SUBROUTINE CPG_PT ( KSTART, KPROF,LDGET,KFLDN,KFLDX,  &
            &PTENDU, PTENDV, PTENDT, &
            &PTENDQ, PTENDO3,PTENDL, PTENDI,PTENDA,PTENDS, & 
            &PTENDR, PTENDG, PTENDH, PTENDTKE, PTENDEXT, PTENDSP, &
@@ -27,6 +27,7 @@ SUBROUTINE CPG_PT ( KSTART, KPROF,LDGET,  &
 !       KPROF   : end of horizontal loop
 !       LDGET   : T = get tendencies from buffers.
 !                 F = save tendencies in buffers.
+!       KFLDN,KFLDX: for second dimension of PTENDEXT.
 !       PTEND[X]: tendency of X variable from phy.
 !       PGFLPT  : tendency of X variable from phy.
 !       PGFL    : tendency of X variable from phy.
@@ -50,13 +51,13 @@ SUBROUTINE CPG_PT ( KSTART, KPROF,LDGET,  &
 
 !     Modifications.
 !     --------------
-!        Original : 03-10-22
-!        Y. Seity : 04-05-18 : Add AROME new GFL variables
-!        K. Yessad and J. Masek, Jun 2004: cleanings.
-!        Y. Seity : 05-09-28 : Add YEXT GFL field
-!        K. Yessad and D.Salmond : 25-04-06 : Generalisation for PC scheme
+!   Original : 03-10-22
+!   Y. Seity : 04-05-18 : Add AROME new GFL variables
+!   K. Yessad and J. Masek, Jun 2004: cleanings.
+!   Y. Seity : 05-09-28 : Add YEXT GFL field
+!   K. Yessad and D.Salmond : 25-04-06 : Generalisation for PC scheme
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        Y.Seity : 07-12-18 : Add YH (Hail) GFL tendency
-
 ! -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,6 +74,8 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN) :: KPROF
 LOGICAL,INTENT(IN)            :: LDGET
+INTEGER(KIND=JPIM),INTENT(IN) :: KFLDN
+INTEGER(KIND=JPIM),INTENT(IN) :: KFLDX
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDU(NPROMA,NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDV(NPROMA,NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDT(NPROMA,NFLEVG)
@@ -86,7 +89,7 @@ REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDS(NPROMA,NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDG(NPROMA,NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDH(NPROMA,NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDTKE(NPROMA,NFLEVG)
-REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDEXT(NPROMA,NFLEVG,NGFL_EXT)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDEXT(NPROMA,KFLDN:KFLDX,NGFL_EXT)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PTENDSP(NPROMA)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PGFLPT(NPROMA,NFLEVG,YGFL%NDIMPT)
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
@@ -161,7 +164,8 @@ IF (.NOT.LDGET) THEN
   IF (PRESENT(PTENDTKE)) THEN
     DO JEXT=1,NGFL_EXT
       IF (YEXT(JEXT)%LPT) THEN
-        PGFLPT(KSTART:KPROF,1:NFLEVG,YEXT(JEXT)%MPPT) = PTENDEXT(KSTART:KPROF,1:NFLEVG,JEXT)
+        PGFLPT(KSTART:KPROF,1:NFLEVG,YEXT(JEXT)%MPPT) &
+         & = PTENDEXT(KSTART:KPROF,1:NFLEVG,JEXT)
       ENDIF
     ENDDO
   ENDIF
@@ -229,7 +233,8 @@ IF (LDGET) THEN
   IF (PRESENT(PTENDEXT)) THEN
     DO JEXT=1,NGFL_EXT
       IF (YEXT(JEXT)%LPT) THEN
-        PTENDEXT(KSTART:KPROF,1:NFLEVG,JEXT) = PGFLPT(KSTART:KPROF,1:NFLEVG,YEXT(JEXT)%MPPT)
+        PTENDEXT(KSTART:KPROF,1:NFLEVG,JEXT) &
+         & = PGFLPT(KSTART:KPROF,1:NFLEVG,YEXT(JEXT)%MPPT)
       ENDIF
     ENDDO
   ENDIF

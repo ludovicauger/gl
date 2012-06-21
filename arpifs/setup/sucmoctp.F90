@@ -417,7 +417,7 @@ NEWPPCDSQ=   4
 MSQBYCTP(NEWPPCD)=NEWPPCDSQ
 CCMOCTP(NEWPPCD)='European Wind Profiler          '
 
-!*          1.6.5  EUROPEAN WIND PROFILERS
+!*          1.6.5  JAPANESE WIND PROFILERS
 
 NJWPPCD  =  131
 NJWPPCDSQ=   5
@@ -425,7 +425,7 @@ MSQBYCTP(NJWPPCD)=NJWPPCDSQ
 CCMOCTP(NJWPPCD)='Japanese Wind Profiler          '
 
 !*          1.6.6a  MOBILE WIND PILOT - OBSOLETE
-!
+
 !NMBPLT  =  132
 !NMBPLTSQ=   6
 
@@ -440,7 +440,7 @@ CCMOCTP(NDWLPCD)='Doppler Wind Lidar              '
 
 NSATEM   =   7
 NSATEMSQ =   7
-NSAMCT   =  13
+NSAMCT   =  12
 MNOCTP(NSATEM)=NSAMCT
 CCMOOTP(NSATEM)='SATEM, Satellite sounding data  '
 

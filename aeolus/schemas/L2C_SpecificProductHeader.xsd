@@ -3,27 +3,40 @@
 <!--=========================================================================
     A schema to define the structure of the L2C SpecificProductHeader
 
+    This file defined the following datatype:
+    -Specific_Product_Header
+
+    And for local use only it defines:
+    -DsdListType
+
     Modifications:
-    J. de Kloe  27-Apr-2007 initial version
+      J. de Kloe  27-Apr-2007 initial version
+      J. de Kloe  23-Jan-2008 added targetNamespace attribute to root tag,
+                              changed include into import, added ee: 
+                              to all items imported from EE_DataTypes.xsd,
+                              added dsd: to all items imported from 
+                              DataSetDescriptor.xsd,
+                              added l2csph: to subtypes defined in this file
+
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-            elementFormDefault="qualified">
+           xmlns:ee="http://www.esa.int/schemas/ae/EEdataTypes"
+           xmlns:dsd="http://www.esa.int/schemas/ae/DataSetDescriptor"
+           xmlns:l2csph="http://www.esa.int/schemas/ae/L2C_SPH"
+           targetNamespace="http://www.esa.int/schemas/ae/L2C_SPH"
+           elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
-<xs:include schemaLocation="EE_DataTypes.xsd"/>
+<xs:import namespace="http://www.esa.int/schemas/ae/EEdataTypes"
+           schemaLocation="EE_DataTypes.xsd"/>
 
 <!-- include the schema definition for the DataSetDescriptor -->
-<xs:include schemaLocation="DataSetDescriptor.xsd"/>
+<xs:import namespace="http://www.esa.int/schemas/ae/DataSetDescriptor"
+           schemaLocation="DataSetDescriptor.xsd"/>
 
-<!-- we could expand this, and check each DSD to have the proper
-     name, type, filling with zeros (when they are type R) etc.
-     but I will leave this for later, since all these checks are
-     also done in Fortran when reading the xml file.
-     Therefore just check the xml structure for now, not the content
-     of the tags. -->
 <xs:complexType name="DsdListType">
   <xs:sequence>
-    <xs:element ref="Dsd" minOccurs="15" maxOccurs="15"/>
+    <xs:element ref="dsd:Dsd" minOccurs="15" maxOccurs="15"/>
   </xs:sequence>
   <xs:attribute name="count" use="required">
     <xs:simpleType>
@@ -37,59 +50,59 @@
 <xs:element name="Specific_Product_Header">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Sph_Descriptor"       type="String" />
+      <xs:element name="Sph_Descriptor"       type="ee:String" />
 
-      <xs:element name="Spare_1"              type="Spare"  />
+      <xs:element name="Spare_1"              type="ee:Spare"  />
 
-      <xs:element name="Num_BRC"              type="IntAus" />
-      <xs:element name="Intersect_Start_Lat"  type="IntAl"  />
-      <xs:element name="Intersect_Start_Long" type="IntAl"  />
-      <xs:element name="Intersect_Stop_Lat"   type="IntAl"  />
-      <xs:element name="Intersect_Stop_Long"  type="IntAl"  />
-      <xs:element name="Sat_Track"            type="FAdoxy" />
+      <xs:element name="Num_BRC"              type="ee:IntAus" />
+      <xs:element name="Intersect_Start_Lat"  type="ee:IntAl"  />
+      <xs:element name="Intersect_Start_Long" type="ee:IntAl"  />
+      <xs:element name="Intersect_Stop_Lat"   type="ee:IntAl"  />
+      <xs:element name="Intersect_Stop_Long"  type="ee:IntAl"  />
+      <xs:element name="Sat_Track"            type="ee:FAdoxy" />
 
-      <xs:element name="Spare_2"              type="Spare"  />
+      <xs:element name="Spare_2"              type="ee:Spare"  />
 
-      <xs:element name="M_Mie"                         type="IntAuc" />
-      <xs:element name="M_Rayleigh"                    type="IntAuc" />
-      <xs:element name="M_Meas"                        type="IntAuc" />
-      <xs:element name="Num_Valid_Mie_Profiles"        type="IntAus" />
-      <xs:element name="Num_Valid_Rayleigh_Profiles"   type="IntAus" />
-      <xs:element name="Num_Clear_Mie_Profiles"        type="IntAus" />
-      <xs:element name="Num_Clear_Rayleigh_Profiles"   type="IntAus" />
-      <xs:element name="Num_Cloud_Mie_Profiles"        type="IntAus" />
-      <xs:element name="Num_Cloud_Rayleigh_Profiles"   type="IntAus" />
-      <xs:element name="Num_Mie_Prof_Warm_Pulses"      type="IntAus" />
-      <xs:element name="Num_Rayleigh_Prof_Warm_Pulses" type="IntAus" />
-      <xs:element name="Num_Profiles_Surface_Mie"      type="IntAus" />
-      <xs:element name="Num_Profiles_Surface_Ray"      type="IntAus" />
-      <xs:element name="Num_Valid_Obs_Prof_L1B_Mie"    type="IntAus" />
-      <xs:element name="Num_Valid_Obs_Prof_L1B_Ray"    type="IntAus" />
-      <xs:element name="Num_Valid_Meas_Prof_L1B_Mie"   type="IntAus" />
-      <xs:element name="Num_Valid_Meas_Prof_L1B_Ray"   type="IntAus" />
-      <xs:element name="Num_Valid_Obs_Bins_L1B_Mie"    type="IntAus" />
-      <xs:element name="Num_Valid_Obs_Bins_L1B_Ray"    type="IntAus" />
-      <xs:element name="Num_Valid_Meas_Bins_L1B_Mie"   type="IntAus" />
-      <xs:element name="Num_Valid_Meas_Bins_L1B_Ray"   type="IntAus" />
-      <xs:element name="Num_Invalid_Meas_Prof_L1B_Mie" type="IntAus"  />
-      <xs:element name="Num_Invalid_Meas_Prof_L1B_Ray" type="IntAus"  />
-      <xs:element name="Num_Invalid_Meas_Prof_L2B_Mie" type="IntAus"  />
-      <xs:element name="Num_Invalid_Meas_Prof_L2B_Ray" type="IntAus"  />
-      <xs:element name="Num_Invalid_Meas_Bins_L1B_Mie" type="IntAus"  />
-      <xs:element name="Num_Invalid_Meas_Bins_L1B_Ray" type="IntAus"  />
-      <xs:element name="Num_Invalid_Meas_Bins_L2B_Mie" type="IntAus"  />
-      <xs:element name="Num_Invalid_Meas_Bins_L2B_Ray" type="IntAus"  />
+      <xs:element name="M_Mie"                         type="ee:IntAuc" />
+      <xs:element name="M_Rayleigh"                    type="ee:IntAuc" />
+      <xs:element name="M_Meas"                        type="ee:IntAuc" />
+      <xs:element name="Num_Valid_Mie_Profiles"        type="ee:IntAus" />
+      <xs:element name="Num_Valid_Rayleigh_Profiles"   type="ee:IntAus" />
+      <xs:element name="Num_Clear_Mie_Profiles"        type="ee:IntAus" />
+      <xs:element name="Num_Clear_Rayleigh_Profiles"   type="ee:IntAus" />
+      <xs:element name="Num_Cloud_Mie_Profiles"        type="ee:IntAus" />
+      <xs:element name="Num_Cloud_Rayleigh_Profiles"   type="ee:IntAus" />
+      <xs:element name="Num_Mie_Prof_Warm_Pulses"      type="ee:IntAus" />
+      <xs:element name="Num_Rayleigh_Prof_Warm_Pulses" type="ee:IntAus" />
+      <xs:element name="Num_Profiles_Surface_Mie"      type="ee:IntAus" />
+      <xs:element name="Num_Profiles_Surface_Ray"      type="ee:IntAus" />
+      <xs:element name="Num_Valid_Obs_Prof_L1B_Mie"    type="ee:IntAus" />
+      <xs:element name="Num_Valid_Obs_Prof_L1B_Ray"    type="ee:IntAus" />
+      <xs:element name="Num_Valid_Meas_Prof_L1B_Mie"   type="ee:IntAus" />
+      <xs:element name="Num_Valid_Meas_Prof_L1B_Ray"   type="ee:IntAus" />
+      <xs:element name="Num_Valid_Obs_Bins_L1B_Mie"    type="ee:IntAus" />
+      <xs:element name="Num_Valid_Obs_Bins_L1B_Ray"    type="ee:IntAus" />
+      <xs:element name="Num_Valid_Meas_Bins_L1B_Mie"   type="ee:IntAus" />
+      <xs:element name="Num_Valid_Meas_Bins_L1B_Ray"   type="ee:IntAus" />
+      <xs:element name="Num_Invalid_Meas_Prof_L1B_Mie" type="ee:IntAus"  />
+      <xs:element name="Num_Invalid_Meas_Prof_L1B_Ray" type="ee:IntAus"  />
+      <xs:element name="Num_Invalid_Meas_Prof_L2B_Mie" type="ee:IntAus"  />
+      <xs:element name="Num_Invalid_Meas_Prof_L2B_Ray" type="ee:IntAus"  />
+      <xs:element name="Num_Invalid_Meas_Bins_L1B_Mie" type="ee:IntAus"  />
+      <xs:element name="Num_Invalid_Meas_Bins_L1B_Ray" type="ee:IntAus"  />
+      <xs:element name="Num_Invalid_Meas_Bins_L2B_Mie" type="ee:IntAus"  />
+      <xs:element name="Num_Invalid_Meas_Bins_L2B_Ray" type="ee:IntAus"  />
 
-      <xs:element name="Spare_3"               type="Spare"   />
+      <xs:element name="Spare_3"                 type="ee:Spare"   />
 
-      <xs:element name="Num_Valid_Obs_L2B_Mie"   type="IntAus"  />
-      <xs:element name="Num_Valid_Obs_L2B_Ray"   type="IntAus"  />
-      <xs:element name="Num_Invalid_Obs_L2C_Mie" type="IntAus"  />
-      <xs:element name="Num_Invalid_Obs_L2C_Ray" type="IntAus"  />
+      <xs:element name="Num_Valid_Obs_L2B_Mie"   type="ee:IntAus"  />
+      <xs:element name="Num_Valid_Obs_L2B_Ray"   type="ee:IntAus"  />
+      <xs:element name="Num_Invalid_Obs_L2C_Mie" type="ee:IntAus"  />
+      <xs:element name="Num_Invalid_Obs_L2C_Ray" type="ee:IntAus"  />
 
-      <xs:element name="Spare_4"               type="Spare"   />
+      <xs:element name="Spare_4"                 type="ee:Spare"   />
 
-      <xs:element name="List_of_Dsds"          type="DsdListType" />
+      <xs:element name="List_of_Dsds"            type="l2csph:DsdListType" />
 
     </xs:sequence>
   </xs:complexType>

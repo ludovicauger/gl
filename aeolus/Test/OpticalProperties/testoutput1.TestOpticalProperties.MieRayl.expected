@@ -2,7 +2,7 @@
  initialising MolScat Module
  using scatteringratio type: MieRayl
  using scatteringratio2 type: DontUse
- initialising L1B datastructure ...
+ initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
  initialising MolScat Module
  reading backscatter data for brc:             1

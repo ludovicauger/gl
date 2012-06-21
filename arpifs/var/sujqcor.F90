@@ -5,11 +5,11 @@ SUBROUTINE SUJQCOR(klev,ksmax,PCOV,PVCORIN,PVCOR,PHCOR,cdvar)
 !       Compute vertical and horizontal model error covariances
 !       from input data.
 !       Adapted from SUJBCOR.
-!
+
 !     Author.
 !     -------
 !       Yannick Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       Original  : 12-May-2004

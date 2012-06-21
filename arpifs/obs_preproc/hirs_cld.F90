@@ -31,10 +31,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !*    EXTERNALS
 !     ---------
 !     none
-!
+
 !     MODIFICATIONS
 !     -------------
-!
+
 !     14/07/2006    Niels Bormann         Move to HRETR, KMXBDY argument
 
 !     ------------------------------------------------------------------

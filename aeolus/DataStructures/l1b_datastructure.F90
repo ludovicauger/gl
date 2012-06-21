@@ -25,6 +25,20 @@ module L1B_DataStructure
   !        20-Feb-2006  J. de Kloe     added LatLonRanges handling
   !        30-Jul-2007  J. de Kloe     added DateTimeRange handling
   !                                    removed get_L1B_latlondatetime_range
+  !        28-Aug-2007  D. Tan         Remove working elements
+  !        03-Sep-2007  P. Poli        split Init_L1B_DataStructure and
+  !                                    Delete_L1B_DataStructure in two
+  !                                    parts: HDR and BRC 
+  !                                    Allocation of FH,MPH,SPH now done inside 
+  !                                    Init_L1B_HDR_DataStructure, to ensure symmetry 
+  !                                    with Delete_L1B_HDR_DataStructure. 
+  !                                    Changed routine DetermineLatLonDateTimeRanges.
+  !        04-Sep-2007  P. Poli        split L1B_DataType in two parts:
+  !                                    L1B_HDR_DataType and L1B_BRC_DataType
+  !        19-Oct-2007  P. Poli        removed FH,MPH,SPH from L1B_BRC_DataType
+  !        03-Jan-2008  J. de Kloe     added nullify statements to make the code
+  !                                    more robust
+  !        16-Jan-2008  J. de Kloe     phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
@@ -52,8 +66,8 @@ module L1B_DataStructure
                          Convert_KVT_to_Num_DateTime, &
                          IntAl, missing_indicator_intal
   ! support modules
-  USE numerics, only: i_, r_, r8_, i8_, missing_indicator_real, &
-                      missing_indicator_integer
+  USE numerics, only: r8_, i8_, missing_indicator_real, &
+                                missing_indicator_integer
   USE ErrorHandler, only: no_error, error_allocate, error_programming
   !  #]
   !  #[ Parameter and data type definitions
@@ -98,119 +112,8 @@ module L1B_DataStructure
      !   +->etc...
      !==>
 
-! these working arrays should be renamed: IntermediateWorkingArrays
-! or something like that, and placed in a separated module.
-! They should also be merged with the L2B working arrays
-! since these also are similar intermediate values.
-
-!  TYPE L1B_MieRangeGateType
+  TYPE L1B_HDR_DataType
      !  #[
-
-     ! this type packs all elements of data that describe a single 
-     ! Mie range-gate for a measurement 
-     ! (i.e. a 3.5 km accumulation of laserpulses)
-     ! (reminder: Mie = the thin spectral line caused by aerosols)
-     !
-     
-     ! temporarily added for the sensitivity study at KNMI:
-!     real(r8_) :: SatRange ! [m]    value in the centre of the range-bin
-!     real(r8_) :: IncAngle ! [deg]  value in the centre of the range-bin
-!     real(r8_) :: AziAngle ! [deg]  value in the centre of the range-bin
-
-     ! lat,lon,date,time for this meas. range bin
-!     real(r8_) :: lat
-!     real(r8_) :: lon
-     !
-     ! these are inputs to the classification
-!     real(r8_) :: alt_start ! bottom altitude of this range gate
-!     real(r8_) :: alt_end   ! top altitude fo this range gate
-     !
-     ! the first and last rayleigh range-bins that overlap 
-     ! with this mie range-bin (in case they have different definitions)
-     ! (usefull when combining Mie and Rayleigh during the classification)
-!     integer :: first_rayleigh_rangebin
-!     integer :: last_rayleigh_rangebin
-     !
-!     real(r8_) :: obs_signal_level      ! signal level as observed
-     ! later we will ad the 16 spectral channels, from which
-     ! this simple total single level is to be derived.
-     !
-!  END TYPE L1B_MieRangeGateType
-
-     !  #]
-
-!  TYPE L1B_MieMeasurementType
-     !  #[
-!     ! this type packs all elements of data that describe a Mie measurement,
-!     ! i.e. a vertical profile of MieRangeGateType elements
-!     !
-!     integer(i_) :: nr_of_range_gates
-!     TYPE(L1B_MieRangeGateType), dimension(:), pointer :: RangeGate
-!  END TYPE L1B_MieMeasurementType
-     !  #]
-
-  TYPE L1B_RayleighRangeGateType
-     !  #[
-
-     ! this type packs all elements of data that describe a single 
-     ! Rayleigh range-gate for a measurement
-     ! (i.e. a 3.5 km accumulation of laserpulses)
-     ! (reminder: Rayleigh = the wide spectral line caused by molecules)
-     !
-
-     ! temporarily added for the sensitivity study at KNMI:
-     real(r8_) :: SatRange ! [m]    value in the centre of the range-bin
-     real(r8_) :: IncAngle ! [deg]  value in the centre of the range-bin
-     real(r8_) :: AziAngle ! [deg]  value in the centre of the range-bin
-
-     ! lat,lon,date,time for this meas. range bin
-     real(r8_) :: lat
-     real(r8_) :: lon
-     !
-     ! these are inputs to the classification
-     real(r8_) :: alt_start ! bottom altitude of this range gate
-     real(r8_) :: alt_end   ! top altitude fo this range gate
-     !
-     ! the first and last mie range-bins that overlap 
-     ! with this rayleigh range-bin (in case they have different definitions)
-     ! (usefull during estimation of Mie contamination)
-     integer :: first_mie_rangebin
-     integer :: last_mie_rangebin
-     !
-     real(r8_) :: obs_signal_level      ! signal level as observed
-     !
-     ! a temporary hack, to be removed as soon as we use real T,p profiles
-     ! to calculate it
-     real(r8_) :: temp_mol_backscatter
-     !
-  END TYPE L1B_RayleighRangeGateType
-
-     !  #]
-
-  TYPE L1B_RayleighMeasurementType
-     !  #[
-     ! this type packs all elements of data that describe a Rayleigh 
-     ! measurement, i.e. a vertical profile of RayleighRangeGateType elements
-     !
-     integer(i_) :: nr_of_range_gates
-     TYPE(L1B_RayleighRangeGateType), dimension(:), pointer :: RangeGate
-  END TYPE L1B_RayleighMeasurementType
-     !  #]
-
-! end of working arrays definition
-
-  TYPE L1B_DataType
-     !  #[
-     ! to store the actual number of measurements
-     integer(i_) :: nr_of_measurements
-     !
-     ! these define working arrays to store intermediate results
-     ! for which we have no place in the L1B or L2B structures
-     ! (do we really need this or can this be removed?
-     !  maybe we should replace them by local temporary arrays?)
-!     TYPE(L1B_MieMeasurementType),      dimension(:), pointer :: MieMeas
-     TYPE(L1B_RayleighMeasurementType), dimension(:), pointer :: RayleighMeas
-     !
      ! the L1B headers
      logical :: headers_are_available
      logical :: FH_is_available 
@@ -219,6 +122,11 @@ module L1B_DataStructure
      TYPE(FH_type),      pointer :: FH
      TYPE(MPH_type),     pointer :: MPH
      TYPE(L1B_SPH_type), pointer :: SPH
+  END TYPE L1B_HDR_DataType
+     !  #]
+
+  TYPE L1B_BRC_DataType
+     !  #[
      ! the 7 attached datasets 
      TYPE(L1B_Geoloc_ADS_type), pointer :: Geoloc_ADS
      TYPE(L1B_PCD_ADS_type),    pointer :: PCD_ADS
@@ -236,7 +144,7 @@ module L1B_DataStructure
      !TYPE(), pointer :: Sat_Characterisation
      !TYPE(), pointer :: Orbit_Scenario_File
      !TYPE(), pointer :: Geoid_Model_File
-  END TYPE L1B_DataType
+  END TYPE L1B_BRC_DataType
      !  #]
 
   !  #]
@@ -267,13 +175,13 @@ contains
 
   end subroutine InitLatLonDateTimeRanges
     !  #]
-  subroutine DetermineLatLonDateTimeRanges(L1B,error_flag)
+  subroutine DetermineLatLonDateTimeRanges(L1B, error_flag)
     !  #[
-    type(L1B_DataType), intent(in)    :: L1B
-    integer(i_),        intent(out)   :: error_flag 
+    type(L1B_BRC_DataType),intent(in)  :: L1B
+    integer,               intent(out) :: error_flag 
 
     ! local variable
-    integer(i_) :: N
+    integer            :: N
     type(DateTimeType) :: DateTime
 
     error_flag = no_error
@@ -286,10 +194,10 @@ contains
        return
     END IF
 
-    N = L1B%SPH%N_Meas_Max
-    ! warning: this next element is in fact part of the working_arrays
-    !          so it is not set when DetermineLatLonRanges is called!
-    ! N = L1B%nr_of_measurements
+! Poli: comment out:
+!    N = L1B%SPH%N_Meas_Max
+! and replace by:
+    N = size(L1B%Geoloc_ADS%Meas_AOCS)
 
     ! remember the lat-lon value of meas 1 of the first L1B BRC
     IF (lat_start .eq. missing_indicator_IntAl) &
@@ -335,7 +243,7 @@ contains
     !  #[
     integer(IntAl), intent(out) :: lat_start_out,lat_stop_out
     integer(IntAl), intent(out) :: lon_start_out,lon_stop_out
-    integer(i_),    intent(out) :: error_flag 
+    integer,        intent(out) :: error_flag 
 
     error_flag = no_error
     IF (.not. latlon_ranges_initialised) THEN
@@ -355,7 +263,7 @@ contains
   subroutine GetDateTimeRange(DT_Start,DT_Stop,error_flag)
     !  #[
     type(DateTimeType), intent(out) :: DT_Start, DT_Stop
-    integer(i_),        intent(out) :: error_flag 
+    integer,            intent(out) :: error_flag 
 
     error_flag = no_error
     IF (.not. latlon_ranges_initialised) THEN
@@ -371,229 +279,99 @@ contains
   end subroutine GetDateTimeRange
     !  #]
   !---------------------------------------------
-
-! these working arrays should be renamed: IntermediateWorkingArrays
-! or something like that, and placed in a separated module.
-! They should also be merged with the L2B working arrays
-! since these also are similar intermediate values.
-
-! to add: print routines
-!  subroutine Init_L1B_MieRangeGate(MieRangegate)
-    !  #[
-!    TYPE(L1B_MieRangeGateType), intent(out) :: MieRangegate
-!
-!    ! temporarily added for the sensitivity study at KNMI:
-!    MieRangegate%SatRange = missing_indicator_real
-!    MieRangegate%IncAngle = missing_indicator_real
-!    MieRangegate%AziAngle = missing_indicator_real
-!
-!    MieRangegate%lat                       = missing_indicator_real
-!    MieRangegate%lon                       = missing_indicator_real
-!    MieRangegate%date                      = missing_date
-!    MieRangegate%time                      = missing_time
-!    MieRangegate%alt_start                 = missing_indicator_real
-!    MieRangegate%alt_end                   = missing_indicator_real
-!    MieRangegate%first_rayleigh_rangebin   = -1
-!    MieRangegate%last_rayleigh_rangebin    = -1
-!    MieRangegate%obs_signal_level          = missing_indicator_real
-!
-!  end subroutine Init_L1B_MieRangeGate
-    !  #]
-!  subroutine Init_L1B_MieMeasurement(MieMeas,nr_of_range_gates,error_flag)
-    !  #[
-!    TYPE(L1B_MieMeasurementType), intent(out) :: MieMeas ! output
-!    integer(i_), intent(in)  :: nr_of_range_gates    ! input
-!    integer(i_), intent(out) :: error_flag           ! output
-!
-!    ! local variable
-!    integer(i_) :: i, AllocStatus!
-!
-!    error_flag = no_error
-!    MieMeas%nr_of_range_gates = nr_of_range_gates
-!    allocate(MieMeas%RangeGate(nr_of_range_gates),STAT=AllocStatus)
-!    IF (AllocStatus .ne. 0) THEN
-!       print *,"Allocation failure in subroutine InitMieMeasurement"
-!       error_flag = error_allocate
-!       return
-!    END IF
-!
-!    DO i=1,MieMeas%nr_of_range_gates
-!       call Init_L1B_MieRangeGate(MieMeas%RangeGate(i))
-!    END DO
-!  end subroutine Init_L1B_MieMeasurement
-    !  #]
-!  subroutine Delete_L1B_MieMeasurement(MieMeas)
-    !  #[
-!    TYPE(L1B_MieMeasurementType), intent(inout) :: MieMeas
-!    IF (associated(MieMeas%RangeGate)) deallocate(MieMeas%RangeGate)
-!
-!  end subroutine Delete_L1B_MieMeasurement
-    !  #]
-  !---------------------------------------------
-  subroutine Init_L1B_RayleighRangeGate(RayleighRangegate)
-    !  #[
-    TYPE(L1B_RayleighRangeGateType), intent(out) :: RayleighRangegate
-
-    ! temporarily added for the sensitivity study at KNMI:
-    RayleighRangegate%SatRange = missing_indicator_real
-    RayleighRangegate%IncAngle = missing_indicator_real
-    RayleighRangegate%AziAngle = missing_indicator_real
-
-!    RayleighRangegate%lat                       = missing_indicator_real
-!    RayleighRangegate%lon                       = missing_indicator_real
-!    RayleighRangegate%date                      = missing_date
-!    RayleighRangegate%time                      = missing_time
-    RayleighRangegate%alt_start                 = missing_indicator_real
-    RayleighRangegate%alt_end                   = missing_indicator_real
-    RayleighRangegate%first_mie_rangebin        = -1
-    RayleighRangegate%last_mie_rangebin         = -1
-    RayleighRangegate%obs_signal_level          = missing_indicator_real
-
-    ! temporary ! to be removed once we calculate it from real T,p profiles
-    RayleighRangegate%temp_mol_backscatter = missing_indicator_real
-
-  end subroutine Init_L1B_RayleighRangeGate
-    !  #]
-  subroutine Init_L1B_RayleighMeasurement(RayleighMeas,nr_of_range_gates,&
-                                          error_flag)
-    !  #[
-    TYPE(L1B_RayleighMeasurementType), intent(out) :: RayleighMeas    ! output
-    integer(i_), intent(in)  :: nr_of_range_gates ! input
-    integer(i_), intent(out) :: error_flag        ! output
-
-    ! local variable
-    integer(i_) :: i, AllocStatus
-
-    error_flag = no_error
-    RayleighMeas%nr_of_range_gates = nr_of_range_gates
-    allocate(RayleighMeas%RangeGate(nr_of_range_gates),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine InitRayleighMeasurement"
-       error_flag = error_allocate
-       return
-    END IF
-
-    DO i=1,RayleighMeas%nr_of_range_gates
-       call Init_L1B_RayleighRangeGate(RayleighMeas%RangeGate(i))
-    END DO
-  end subroutine Init_L1B_RayleighMeasurement
-    !  #]
-  subroutine Delete_L1B_RayleighMeasurement(RayleighMeas)
-    !  #[
-    TYPE(L1B_RayleighMeasurementType), intent(inout) :: RayleighMeas
-    IF (associated(RayleighMeas%RangeGate)) deallocate(RayleighMeas%RangeGate)
-
-  end subroutine Delete_L1B_RayleighMeasurement
-    !  #]
-  !---------------------------------------------
-  subroutine Init_L1B_Working_Arrays(L1B, N_meas, N_range_gates, error_flag)
+  subroutine Init_L1B_HDR_DataStructure(L1B_Headers, error_flag)
     !  #[
 
-    TYPE(L1B_DataType), intent(out) :: L1B ! output
-    integer(i_), intent(in)  :: N_meas        ! input
-    integer(i_), intent(in)  :: N_range_gates ! input
-    integer(i_), intent(out) :: error_flag    ! output
+    TYPE(L1B_HDR_DataType), intent(out) :: L1B_Headers ! output
+
+    integer, intent(out) :: error_flag    ! output
 
     ! local variables
-    integer(i_) :: m, AllocStatus
+    integer :: AllocStatus
 
+    print *,"initialising L1B HDR datastructure ..."
+    
+    ! init
     error_flag = no_error
 
-    IF ( associated(L1B%RayleighMeas)      ) THEN
-       print *,"Error in Init_L1B_Working_Arrays()"
-       print *,"The working arrays seem already allocated !!!"
-       print *,"please call Delete_L1B_Working_Arrays() first"
-       print *,"before trying to re-initialise them"
-       error_flag = error_programming
-       return
-    END IF
-    
-    IF (N_meas .eq. 0) return ! nothing to do
+    ! allocate the needed memory and init the module datastructure
+    L1B_Headers%headers_are_available = .false.
 
-    L1B%nr_of_measurements = N_meas
-!    allocate(L1B%MieMeas(N_meas),STAT=AllocStatus)
-!    IF (AllocStatus .ne. 0) THEN
-!       print *,"Allocation failure in subroutine Init_L1B_Working_Arrays"
-!       error_flag = error_allocate
-!       return
-!    END IF
-    
-    allocate(L1B%RayleighMeas(N_meas),STAT=AllocStatus)
+    !------------------------------
+    ! allocate memory to hold the FH elements
+    !------------------------------
+    L1B_Headers%FH_is_available       = .false.
+    nullify(L1B_Headers%FH)
+    allocate(L1B_Headers%FH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine Init_L1B_Working_Arrays"
+       print *,"Allocation failure in subroutine Init_L1B_HDR_DataStructure"
        error_flag = error_allocate
        return
     END IF
-    
-    DO m=1,N_meas
-!       call Init_L1B_MieMeasurement(L1B%MieMeas(m),N_range_gates,error_flag)
-!       IF (error_flag .ne. no_error) return
-       call Init_L1B_RayleighMeasurement(L1B%RayleighMeas(m),N_range_gates,&
-                                         error_flag)
-       IF (error_flag .ne. no_error) return
-    END DO
-    
-  END subroutine Init_L1B_Working_Arrays
+    call Init_FH(L1B_Headers%FH,error_flag)
+    IF (error_flag .ne. no_error) return
 
-  !  #]
-  subroutine Delete_L1B_Working_Arrays(L1B)
-    !  #[
-
-    TYPE(L1B_DataType), intent(out) :: L1B ! input/output
-
-    ! local variable
-    integer(i_) :: m
-
-    L1B%nr_of_measurements = 0
-
-!    IF ( associated(L1B%MieMeas)) THEN
-!       DO m=1,size(L1B%MieMeas)
-!          call Delete_L1B_MieMeasurement(L1B%MieMeas(m))
-!       END DO
-!       deallocate(L1B%MieMeas)
-!    END IF
-
-    IF (associated(L1B%RayleighMeas)) THEN
-       DO m=1,size(L1B%RayleighMeas)
-          call Delete_L1B_RayleighMeasurement(L1B%RayleighMeas(m))
-       END DO
-       deallocate(L1B%RayleighMeas)
+    !------------------------------
+    ! allocate memory to hold the MPH elements
+    !------------------------------
+    L1B_Headers%MPH_is_available      = .false.
+    nullify(L1B_Headers%MPH)
+    allocate(L1B_Headers%MPH,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation failure in subroutine Init_L1B_HDR_DataStructure"
+       error_flag = error_allocate
+       return
     END IF
-    
-  END subroutine Delete_L1B_Working_Arrays
+    call Init_MPH(L1B_Headers%MPH,error_flag)
+    IF (error_flag .ne. no_error) return
 
-  !  #]
+    !------------------------------
+    ! allocate memory to hold the SPH elements
+    !------------------------------
+    L1B_Headers%SPH_is_available      = .false.
+    nullify(L1B_Headers%SPH)
+    allocate(L1B_Headers%SPH,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation failure in subroutine Init_L1B_HDR_DataStructure"
+       error_flag = error_allocate
+       return
+    END IF
+    call Init_L1B_SPH(L1B_Headers%SPH,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Init_L1B_HDR_DataStructure
+    !  #]
   !---------------------------------------------
-  subroutine Init_L1B_DataStructure(L1B, error_flag, &
+  subroutine Init_L1B_BRC_DataStructure(L1B, error_flag, &
        use_binary_datasets, use_Geoloc_dataset, use_PCD_dataset, &
        use_GWD_dataset, use_Meas_dataset, use_Cal_dataset, &
        use_US_dataset, use_WV_dataset)
     !  #[
 
-    TYPE(L1B_DataType), intent(out) :: L1B ! output
+    TYPE(L1B_BRC_DataType), intent(out) :: L1B ! output
 
-    integer(i_), intent(out) :: error_flag    ! output
-    logical, optional, intent(in) :: use_binary_datasets
-    logical, optional, intent(in) :: use_Geoloc_dataset
-    logical, optional, intent(in) :: use_PCD_dataset
-    logical, optional, intent(in) :: use_GWD_dataset
-    logical, optional, intent(in) :: use_Meas_dataset
-    logical, optional, intent(in) :: use_Cal_dataset
-    logical, optional, intent(in) :: use_US_dataset
-    logical, optional, intent(in) :: use_WV_dataset
+    integer,           intent(out) :: error_flag    ! output
+    logical, optional, intent(in)  :: use_binary_datasets
+    logical, optional, intent(in)  :: use_Geoloc_dataset
+    logical, optional, intent(in)  :: use_PCD_dataset
+    logical, optional, intent(in)  :: use_GWD_dataset
+    logical, optional, intent(in)  :: use_Meas_dataset
+    logical, optional, intent(in)  :: use_Cal_dataset
+    logical, optional, intent(in)  :: use_US_dataset
+    logical, optional, intent(in)  :: use_WV_dataset
 
     ! local variables
-    integer(i_) :: AllocStatus
-    logical     :: do_use_binary_datasets
-    logical     :: do_use_Geoloc_dataset
-    logical     :: do_use_PCD_dataset
-    logical     :: do_use_GWD_dataset
-    logical     :: do_use_Meas_dataset
-    logical     :: do_use_Cal_dataset
-    logical     :: do_use_US_dataset
-    logical     :: do_use_WV_dataset
+    integer :: AllocStatus
+    logical :: do_use_binary_datasets
+    logical :: do_use_Geoloc_dataset
+    logical :: do_use_PCD_dataset
+    logical :: do_use_GWD_dataset
+    logical :: do_use_Meas_dataset
+    logical :: do_use_Cal_dataset
+    logical :: do_use_US_dataset
+    logical :: do_use_WV_dataset
 
-    print *,"initialising L1B datastructure ..."
+    print *,"initialising L1B BRC datastructure ..."
     
     do_use_binary_datasets = .true.
     IF (present(use_binary_datasets)) &
@@ -653,30 +431,13 @@ contains
     ! init
     error_flag = no_error
 
-    ! allocate the needed memory and init the module datastructure
-    L1B%headers_are_available = .false.
-    L1B%FH_is_available       = .false.
-    L1B%MPH_is_available      = .false.
-    L1B%SPH_is_available      = .false.
-    nullify(L1B%FH)
-    nullify(L1B%MPH)
-    nullify(L1B%SPH)
-
-    ! not yet known
-    L1B%nr_of_measurements = 0
-
-    ! allocation of the working-arrays is only possible after reading
-    ! the headers of the L1B product, so just nullify the pointers
-!    nullify(L1B%MieMeas)
-    nullify(L1B%RayleighMeas)
-
     !------------------------------------------------
     ! allocate and init the binary dataset structures
     !------------------------------------------------
     IF (do_use_Geoloc_dataset) THEN
        allocate(L1B%Geoloc_ADS,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_DataStructure"
+          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
           error_flag = error_allocate
           return
        END IF
@@ -693,7 +454,7 @@ contains
     IF (do_use_PCD_dataset) THEN
        allocate(L1B%PCD_ADS,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_DataStructure"
+          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
           error_flag = error_allocate
           return
        END IF
@@ -711,7 +472,7 @@ contains
     IF (do_use_GWD_dataset) THEN
        allocate(L1B%GWD_ADS,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_DataStructure"
+          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
           error_flag = error_allocate
           return
        END IF
@@ -729,7 +490,7 @@ contains
     IF (do_use_Meas_dataset) THEN
        allocate(L1B%Meas_ADS,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_DataStructure"
+          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
           error_flag = error_allocate
           return
        END IF
@@ -747,7 +508,7 @@ contains
     IF (do_use_Cal_dataset) THEN
        allocate(L1B%Cal_ADS,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_DataStructure"
+          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
           error_flag = error_allocate
           return
        END IF
@@ -760,7 +521,7 @@ contains
     IF (do_use_US_dataset) THEN
        allocate(L1B%US_MDS,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_DataStructure"
+          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
           error_flag = error_allocate
           return
        END IF
@@ -778,7 +539,7 @@ contains
     IF (do_use_WV_dataset) THEN
        allocate(L1B%WV_MDS,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_DataStructure"
+          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
           error_flag = error_allocate
           return
        END IF
@@ -793,53 +554,41 @@ contains
        nullify(L1B%WV_MDS)
     END IF
 
-  end subroutine Init_L1B_DataStructure
+  end subroutine Init_L1B_BRC_DataStructure
 
     !  #]
-  subroutine Delete_L1B_DataStructure(L1B)
+  subroutine Delete_L1B_HDR_DataStructure(L1B_Headers)
     !  #[
 
-    TYPE(L1B_DataType), intent(inout) :: L1B ! input/output
+    TYPE(L1B_HDR_DataType), intent(inout) :: L1B_Headers ! input/output
     ! (contents will be deallocated after this routine)
 
-    ! local variables
-    integer(i_) :: m
-
-    !------------------------------------------------------
-    ! call the delete functions for the structures that contain
-    ! pointers, to make sure all substructures are deleted
-    !------------------------------------------------------
-    DO m=1,L1B%nr_of_measurements
-!       IF (associated(L1B%MieMeas)) &
-!            call Delete_L1B_MieMeasurement(L1B%MieMeas(m))
-       IF (associated(L1B%RayleighMeas)) &
-            call Delete_L1B_RayleighMeasurement(L1B%RayleighMeas(m))
-    END DO
-
-    IF (associated(L1B%SPH))        call Delete_L1B_SPH(L1B%SPH)
+    IF (associated(L1B_Headers%SPH)) call Delete_L1B_SPH(L1B_Headers%SPH)
 
     !------------------------------------------------------
     ! then deallocate all associated pointers
     !------------------------------------------------------
-!    IF (associated(L1B%MieMeas)) deallocate(L1B%MieMeas)
-    IF (associated(L1B%RayleighMeas)) deallocate(L1B%RayleighMeas)
-    IF (associated(L1B%FH)) deallocate(L1B%FH)
-    IF (associated(L1B%MPH)) deallocate(L1B%MPH)
-    IF (associated(L1B%SPH)) deallocate(L1B%SPH)
+    IF (associated(L1B_Headers%FH)) THEN
+       deallocate(L1B_Headers%FH)
+       nullify(L1B_Headers%FH)
+    END IF
 
-    !------------------------------------------------------
-    ! use a dedicated routine to delete the binary datasets
-    ! (this prevents coding things twice)
-    !------------------------------------------------------
-    call Delete_L1B_BinaryDatasets(L1B)
+    IF (associated(L1B_Headers%MPH)) THEN
+       deallocate(L1B_Headers%MPH)
+       nullify(L1B_Headers%MPH)
+    END IF
 
-  end subroutine Delete_L1B_DataStructure
+    IF (associated(L1B_Headers%SPH)) THEN
+       deallocate(L1B_Headers%SPH)
+       nullify(L1B_Headers%SPH)
+    END IF
 
+  end subroutine Delete_L1B_HDR_DataStructure
     !  #]
-  subroutine Delete_L1B_BinaryDatasets(L1B)
+  subroutine Delete_L1B_BRC_DataStructure(L1B)
     !  #[
 
-    TYPE(L1B_DataType), intent(inout) :: L1B ! input/output
+    TYPE(L1B_BRC_DataType), intent(inout) :: L1B ! input/output
     ! (the binary datasets will be deallocated after this routine)
 
     !------------------------------------------------------
@@ -859,12 +608,20 @@ contains
     IF (associated(L1B%WV_MDS))     deallocate(L1B%WV_MDS)
     IF (associated(L1B%Cal_ADS))    deallocate(L1B%Cal_ADS)
 
-  end subroutine Delete_L1B_BinaryDatasets
+    nullify(L1B%Geoloc_ADS)
+    nullify(L1B%PCD_ADS)
+    nullify(L1B%GWD_ADS)
+    nullify(L1B%Meas_ADS)
+    nullify(L1B%US_MDS)
+    nullify(L1B%WV_MDS)
+    nullify(L1B%Cal_ADS)
+
+  end subroutine Delete_L1B_BRC_DataStructure
     !  #]
   subroutine Empty_L1B_BinaryDatasets(L1B)
     !  #[
 
-    TYPE(L1B_DataType), intent(inout) :: L1B ! input/output
+    TYPE(L1B_BRC_DataType), intent(inout) :: L1B ! input/output
     ! (the binary datasets will be emptied but not deallocated
     !  after this routine)
 
@@ -881,6 +638,7 @@ contains
     IF (associated(L1B%Cal_ADS))    call Delete_L1B_Cal_ADS(L1B%Cal_ADS)
 
   end subroutine Empty_L1B_BinaryDatasets
+
     !  #]
   !---------------------------------------------
 end module L1B_DataStructure

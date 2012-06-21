@@ -38,6 +38,10 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 !     M.Hamrud    01-Oct-2003 CY28 Cleaning
 !     N.Bormann   041223 : Area based on LIMBGRP for LIMB obs (prev. RARAD)
 !        S.Saarinen    09-Feb-2005 CY30 Cleaning & obtain "satellite" names
+
+!     A.Dethof    03-Feb-2006 Check retrieval type for ozone information
+!                             (contains averaging kernel info) to sort data
+!                             into sets with and without AK information
 !        D.Tan         24-Jun-2005 Recognize Aeolus within PILOT
 
 !     ------------------------------------------------------------------
@@ -50,14 +54,14 @@ USE YOMLIMB  , ONLY : NLIMBGRP ,Y_LIMBGRP_TABLE
 USE YOMDB
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
-USE YOMCOCTP , ONLY : NSATEM   ,NSATOB         ,CCMOCTP, NPILOT   ,NDWLPCD
+USE YOMCOCTP , ONLY : NSATEM   ,NSATOB  ,CCMOCTP, NPILOT   ,NDWLPCD ,NSTRO3
 USE YOMCOSJO , ONLY : JOT
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KTSLOTNO ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT 
-INTEGER(KIND=JPIM) :: ICDTYP,ISATID,ISENSOR,ICOUNT,JJ
+INTEGER(KIND=JPIM) :: ICDTYP,ISATID,ISENSOR,ICOUNT,JJ,IRETR
 INTEGER(KIND=JPIM) :: IOBTYP
 INTEGER(KIND=JPIM) :: IRET,IRET_SAT,IRET_SATOB,INFO(0),IOBTOT,JGRP,JOBS,IMETHOD
 INTEGER(KIND=JPIM) :: IRET_LIMB
@@ -149,6 +153,11 @@ DO JGRP=1,NSATGRP
     IF (ICDTYP  /= SATGRP_TABLE(JGRP)%codetype) CYCLE
     ISENSOR= ROBSU(JOBS,MDBSSIA)
     IF (ISENSOR /= SATGRP_TABLE(JGRP)%sensor)   CYCLE
+  
+    IF (ICDTYP == NSTRO3 ) THEN
+      IRETR= ROBSU(JOBS,MDB_RETRTYPE_AT_HDR)
+      IF (IRETR /= SATGRP_TABLE(JGRP)%retrtype)  CYCLE
+    ENDIF
 
 !-- Assign group id (to be used by ecset.F90 for instance)
     ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = JGRP

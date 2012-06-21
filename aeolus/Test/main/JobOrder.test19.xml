@@ -18,14 +18,14 @@ C. Caspar	   20-July-2007	 simulated two AUX_MET_12 input ADF
 <Ipf_Job_Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="JobOrder.xsd">
    <Ipf_Conf>
       <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-      <Version>01.31</Version>
-      <Order_Type>Backlog_Processing</Order_Type>
+      <Version>01.33</Version>
+      <Order_Type>RPRO</Order_Type>
       <Stdout_Log_Level>INFO</Stdout_Log_Level>
       <Stderr_Log_Level>NOOP</Stderr_Log_Level> <!-- Warning: non-standard level to prevent duplicate log messages on the console while testing -->
-      <Test>false</Test>
+      <Test>true</Test>
       <Breakpoint_Enable>false</Breakpoint_Enable>
       <Acquisition_Station>Kiruna</Acquisition_Station>
-      <Processing_Station>Esrin</Processing_Station>
+      <Processing_Station>LOCAL</Processing_Station>
       <Config_Files></Config_Files>
       <Sensing_Time>
          <Start>20071002_000000000000</Start>
@@ -35,7 +35,7 @@ C. Caspar	   20-July-2007	 simulated two AUX_MET_12 input ADF
    <List_of_Ipf_Procs count="2">
       <Ipf_Proc> <!-- Level 2B Processor Task -->
          <Task_Name>IPF2B_L1B_L2B</Task_Name>
-         <Task_Version>01.31</Task_Version>
+         <Task_Version>01.33</Task_Version>
          <Breakpoint>
             <List_of_Brk_Files count="0"></List_of_Brk_Files>
          </Breakpoint>
@@ -92,13 +92,13 @@ C. Caspar	   20-July-2007	 simulated two AUX_MET_12 input ADF
                <File_Type>AUX_RBC_L2</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>AE_TEST_AUX_RBC_L2_20060726T123456_20070726T123456_0001</File_Name>
+                  <File_Name>AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20040704_000000000000</Start>
                      <Stop>20040704_235959000000</Stop>
-                     <File_Name>AE_TEST_AUX_RBC_L2_20060726T123456_20070726T123456_0001</File_Name>
+                     <File_Name>AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>
@@ -127,7 +127,7 @@ C. Caspar	   20-July-2007	 simulated two AUX_MET_12 input ADF
       </Ipf_Proc>
       <Ipf_Proc> <!-- Report Generation Task -->
          <Task_Name>IPF2B_REP_GEN</Task_Name>
-         <Task_Version>00.32</Task_Version>
+         <Task_Version>00.34</Task_Version>
          <Breakpoint>
             <List_of_Brk_Files count="0"></List_of_Brk_Files>
          </Breakpoint>

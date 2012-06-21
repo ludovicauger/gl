@@ -4,11 +4,11 @@ MODULE YOMJQ
 !   -------
 !     Data structures to store the components of model error
 !     covariance matrix.
-!
+
 !   Author
 !   ------
 !     Yannick Tremolet
-!
+
 !   Modifications
 !   -------------
 !     Original    16-Jan-04  

@@ -15,7 +15,8 @@ CREATE VIEW sathdr_screen_atovs AS
          skintemp[1:$NMXUPD],     // possibly updated
          cldptop[1:3],            // possibly updated
          cldne[1:3],              // possibly updated
-         solar_zenith,            // possibly updated
+         solar_zenith   READONLY,      // r/o
+         solar_azimuth  READONLY,      // r/o
          co2bg_s,
          co2er_s,
          co2aner_s,
@@ -27,6 +28,14 @@ CREATE VIEW sathdr_screen_atovs AS
          co2inc_t,
          co2_t[1:$NMXUPD],
          tropo,
+         ctopbg,
+         ctoper,
+         ctopinc,
+         ctop[1:$NMXUPD],
+         camtbg,
+         camter,
+         camtinc,
+         camt[1:$NMXUPD],
     FROM index, hdr, sat, atovs, atovs_pred
    WHERE kset = $kset
      AND obstype = $satem 

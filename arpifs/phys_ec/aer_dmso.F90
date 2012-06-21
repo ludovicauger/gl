@@ -16,7 +16,7 @@ SUBROUTINE AER_DMSO &
 ! PFOCEN (KLON) : fraction of grid covered by ocean
 ! PFSICE (KLON) : fraction of grid covered by sea-ice
 ! PTOCEN (KLON) : ocean skin temperature              (K)
-! PWIND  (KLON) : wind strength at 10 m	              (m s-1)
+! PWIND  (KLON) : wind strength at 10 m               (m s-1)
 
 !* OUTPUTS:
 !  --------

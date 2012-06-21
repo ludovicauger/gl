@@ -41,7 +41,7 @@ USE SRFWDIF_MOD
 !    *KTILES*     NUMBER OF SURFACE TILES
 !    *KDHVTTS*    Number of variables for soil energy budget
 !    *KDHFTTS*    Number of fluxes for soil energy budget
-!    *KSOTY*      SOIL TYPE                                   (1-6)
+!    *KSOTY*      SOIL TYPE                                   (1-7)
 
 !     INPUT PARAMETERS (REAL):
 !    *PTMST*      TIME STEP                                      S
@@ -192,7 +192,6 @@ DO JK=1,KLEVS
       ZLWT=RLAMBDAWAT**ZWU
       IF(LEVGEN)THEN
         JS=KSOTY(JL)
-!       JS=2
         ZLSM=RLAMSAT1M(JS)
         ZINVWSAT=1.0_JPRB/RWSATM(JS)
         ZLIC=RLAMBDAICE**(RWSATM(JS)-ZWU)

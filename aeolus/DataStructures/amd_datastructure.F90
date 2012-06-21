@@ -26,18 +26,55 @@ module AMD_DataStructure
   !      J. de Kloe 23-Apr-2007 phase out fillwithzeros code
   !      J. de Kloe 24-Apr-2007 phase out SummaryVars
   !      J. de Kloe 30-Jul-2007 adapt to changed interface of Fill_FH_Items
-  !
+  !      P. Poli    03-Sep-2007 changed L1B to L1B_Headers in Handle_AMDHeaders
+  !      P. Poli    04-Sep-2007 changed L1B_DataType to L1B_HDR_DataType
+  !      J. de Kloe 18-Oct-2007 adapt to changed interface of Fill_MPH_Items
+  !      P. Poli    19-Oct-2007 - Split AMD_DataType in two parts:
+  !                             AMD_HDR_DataType and AMD_BRC_DataType
+  !                             - Suppressed nr_of_model_levels inside
+  !                             AMD datastructure
+  !                             - Split routine Init_AMD_DataStructure
+  !                             into Init_AMD_HDR_DataStructure and
+  !                             Init_AMD_BRC_DataStructure
+  !                             - Split routine Delete_AMD_DataStructure
+  !                             into Delete_AMD_HDR_DataStructure and
+  !                             Delete_AMD_BRC_DataStructure
+  !                             - Split routine Print_AMD_DataStructure
+  !                             into Print_AMD_HDR_DataStructure and
+  !                             Print_AMD_BRC_DataStructure
+  !                             - Replaced GetByteSize_AMD_DataStructArray
+  !                             by GetByteSize_AMD_BRC_DataStructArray
+  !                             - Split GetByteSize_AMD_DataStructure
+  !                             into GetByteSize_AMD_HDR_DataStructure and
+  !                             GetByteSize_AMD_BRC_DataStructure
+  !                             - Allocation of FH,MPH,SPH now done in 
+  !                             Init_AMD_HDR_DataStructure, to ensure symmetry
+  !                             with Delete_AMD_HDR_DataStructure.
+  !      J. de Kloe 26-Oct-2007 fixed too long subroutine names
+  !      J. de Kloe 14-Nov-2007 changed the timestep value slighthly
+  !      J. de Kloe 06-Dec-2007 changed interface for Fill_FH and
+  !                             Fill_MPH routines
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_
+  !      17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
+  !      21-Jan-2008 J. de kloe added workaround in call to GetByteSize_MPH_KVT
+  !                             to not change the fileformat for now.
+  !      21-Feb-2008 J. de Kloe removed the workaround again, since it was
+  !                             caused by a misunderstanding on L1B side
+  !      25-Feb-2008 D. Tan     New Ref_Doc and Proc_Center
+  !      25-Feb-2008 J. de Kloe merged in a comment
   !  #]
   !  #[ modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, &
-! Print_FH, 
-                         Fill_FH_items, running_at_LOCAL_MET_INST, file_type_AMD
+                         Fill_FH_items, systemstr_LOCAL_MET_INST, &
+                         file_type_AMD
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
                                Fill_MPH_items, &
                                Fill_L2B_MPH_From_L1B_MPH, &
-                               GetByteSize_MPH_KVT
+                               GetByteSize_MPH_KVT, maxlen_Ref_Doc, &
+                               maxlen_Product, maxlen_Proc_Stage, &
+                               maxlen_Proc_Center, maxlen_Software_Ver
   USE L2B_AMD_SPH, only: L2B_AMD_SPH_type, Init_L2B_AMD_SPH, &
                          Fill_L2B_AMD_SPH_items, &
                          Delete_L2B_AMD_SPH, Print_L2B_AMD_SPH, &
@@ -48,7 +85,7 @@ module AMD_DataStructure
   USE AMD_Geoloc_ADS, only: AMD_Geoloc_ADS_type, Init_AMD_Geoloc_ADS, &
                             Print_AMD_Geoloc_ADS, &
                             GetByteSize_AMD_Geoloc_ADS
-  USE L1B_DataStructure, only: L1B_DataType
+  USE L1B_DataStructure, only: L1B_HDR_DataType
 
   ! support modules
   USE EE_CFI_Datatypes, only: DateTimeType,&
@@ -56,9 +93,11 @@ module AMD_DataStructure
                               IntAus, IntAd, IntAl, GetIntAl, IntAs, &
                               IncrementDateTime
                               ! Construct_KVT_DateTime, maxlen_DateTime_KVT
-  USE numerics, only: i_, i2_, i4_, r_, r8_, missing_indicator_real
+  USE numerics, only: r8_, missing_indicator_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate
   USE Compiler_Features, only: newline
+  USE AeolusConstants, only: software_version_L2BP => software_version,&
+                             software_ProcName, Ref_Doc_AuxMet
 
   !  #]
   !  #[ Parameter and data type definitions
@@ -66,33 +105,26 @@ module AMD_DataStructure
 
 ! end of working arrays definition
 
-  TYPE AMD_DataType
+  TYPE AMD_HDR_DataType
      !  #[
-     ! this defines the nr of meteorological profiles available for the current BRC
-     ! integer(i_) :: nr_of_profiles
-     ! this defines the nr of model levels in the meteorological profiles
-      integer(i_) :: nr_of_model_levels
-     !
-     ! DT, 31 Jan 2006
-     ! Not sure why nr_of_model_levels is needed here.
-     ! Retained following approach in L1B and L2B for N_Meas etc.
-     ! However, is it sufficient to have such values in the SPHs?
-     !
-     ! datastructures used to construct the AMD output file
+     !  the AMD headers
      logical :: FH_is_available 
      logical :: MPH_is_available 
      logical :: SPH_is_available 
      TYPE(FH_type),      pointer :: FH
      TYPE(MPH_type),     pointer :: MPH
      TYPE(L2B_AMD_SPH_type), pointer :: SPH
-     !
+  END TYPE AMD_HDR_DataType
+     !  #]
+
+  TYPE AMD_BRC_DataType
+     !  #[
      ! the 4 attached datasets
      TYPE(AMD_Geoloc_ADS_type),   pointer :: Geoloc_ADS_off_nadir
      TYPE(AMD_Geoloc_ADS_type),   pointer :: Geoloc_ADS_nadir
      TYPE(AMD_Met_MDS_type),      pointer :: Met_MDS_off_nadir
      TYPE(AMD_Met_MDS_type),      pointer :: Met_MDS_nadir
-     !
-  END TYPE AMD_DataType
+  END TYPE AMD_BRC_DataType
      !  #]
 
   !  #]
@@ -101,41 +133,66 @@ module AMD_DataStructure
   !  #]
 contains
   !---------------------------------------------
-  subroutine Init_AMD_DataStructure(AMD, N_model_levels, &
+  subroutine Init_AMD_HDR_DataStructure(AMD_Headers, &
                                     error_flag)
     !  #[
 
-    TYPE(AMD_DataType), intent(out) :: AMD ! output
+    TYPE(AMD_HDR_DataType), intent(out) :: AMD_Headers ! output
 
-    integer(i_), intent(in)  :: N_model_levels ! input
-    integer(i_), intent(out) :: error_flag     ! output
+    integer, intent(out) :: error_flag     ! output
 
     ! local variable
-!    integer(i_) :: m, i
-    integer(i_) :: AllocStatus
+    integer :: AllocStatus
 
     ! init
     error_flag = no_error
 
-    ! just copy this to the saved variable
-    AMD%nr_of_model_levels = N_model_levels
+    !------------------------------------------------
+    ! init the header dataset structures
+    !------------------------------------------------
+    AMD_Headers%FH_is_available = .false.
+    nullify(AMD_Headers%FH)
+    AMD_Headers%MPH_is_available = .false.
+    nullify(AMD_Headers%MPH)
+    AMD_Headers%SPH_is_available = .false.
+    nullify(AMD_Headers%SPH)
 
-!   Allocate Met_MDS_off_nadir, example based on L2B "working array"
-!    IF (N_model_levels .gt. 0) THEN
-!       allocate(AMD%Met_MDS_off_nadir(N_model_levels),STAT=AllocStatus)
-!       IF (AllocStatus .ne. 0) THEN
-!          print *,"Allocation failure in subroutine Init_AMD_DataStructure"
-!          error_flag = error_allocate
-!          return
-!       END IF
-!    ELSE
-!       nullify(AMD%Met_MDS_off_nadir)
-!    ENDIF
+    !------------------------------
+    ! allocate memory to hold the FH, MPH and SPH elements
+    !------------------------------
+    allocate(AMD_Headers%FH,AMD_Headers%MPH,AMD_Headers%SPH,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation failure in subroutine Init_AMD_HDR_DataStructure"
+       error_flag = error_allocate
+       return
+    END IF
+    call Init_FH(AMD_Headers%FH,error_flag)
+    IF (error_flag .ne. no_error) return
+    call Init_MPH(AMD_Headers%MPH,error_flag)
+    IF (error_flag .ne. no_error) return
+    call Init_L2B_AMD_SPH(AMD_Headers%SPH,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Init_AMD_HDR_DataStructure
+    !  #]
+  subroutine Init_AMD_BRC_DataStructure(AMD, N_model_levels, &
+                                    error_flag)
+    !  #[
+
+    TYPE(AMD_BRC_DataType), intent(out) :: AMD ! output
+
+    integer, intent(in)  :: N_model_levels ! input
+    integer, intent(out) :: error_flag     ! output
+
+    ! local variable
+    integer :: AllocStatus
+
+    ! init
+    error_flag = no_error
 
     !------------------------------------------------
     ! allocate and init the binary dataset structures
     !------------------------------------------------
-!    IF (do_use_Geoloc_dataset_off_nadir) THEN
     IF (N_model_levels .ge. 0) THEN
        allocate(AMD%Geoloc_ADS_off_nadir,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
@@ -155,7 +212,6 @@ contains
        nullify(AMD%Geoloc_ADS_off_nadir)
     END IF
 
-!    IF (do_use_Geoloc_dataset_nadir) THEN
     IF (N_model_levels .ge. 0) THEN
        allocate(AMD%Geoloc_ADS_nadir,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
@@ -175,7 +231,6 @@ contains
        nullify(AMD%Geoloc_ADS_nadir)
     END IF
 
-!    IF (do_use_Met_dataset_off_nadir) THEN
     IF (N_model_levels .ge. 0) THEN
        allocate(AMD%Met_MDS_off_nadir,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
@@ -187,13 +242,12 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of model levels
        ! in each profile
-       call Init_AMD_Met_MDS(AMD%Met_MDS_off_nadir, 0_IntAus, error_flag)
+       call Init_AMD_Met_MDS(AMD%Met_MDS_off_nadir, 0, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(AMD%Met_MDS_off_nadir)
     END IF
 
-!    IF (do_use_Met_dataset_nadir) THEN
     IF (N_model_levels .ge. 0) THEN
        allocate(AMD%Met_MDS_nadir,stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
@@ -205,37 +259,19 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of model levels
        ! in each profile
-       call Init_AMD_Met_MDS(AMD%Met_MDS_nadir, 0_IntAus, error_flag)
+       call Init_AMD_Met_MDS(AMD%Met_MDS_nadir, 0, error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(AMD%Met_MDS_nadir)
     END IF
 
-    AMD%FH_is_available = .false.
-    nullify(AMD%FH)
-    AMD%MPH_is_available = .false.
-    nullify(AMD%MPH)
-    AMD%SPH_is_available = .false.
-    nullify(AMD%SPH)
-
-    ! the 4 attached datasets
-    !nullify(AMD%Geoloc_ADS_off_nadir)
-    !nullify(AMD%Geoloc_ADS_nadir)
-    !nullify(AMD%Met_MDS_off_nadir)
-    ! this one might be just allocated above, so nullifying it here
-    ! is not a good idea
-    !nullify(AMD%Met_MDS_nadir)
-
-  end subroutine Init_AMD_DataStructure
+  end subroutine Init_AMD_BRC_DataStructure
     !  #]
-  subroutine Delete_AMD_DataStructure(AMD)
+  subroutine Delete_AMD_HDR_DataStructure(AMD)
     !  #[
 
-    TYPE(AMD_DataType), intent(inout) :: AMD ! input/output
+    TYPE(AMD_HDR_DataType), intent(inout) :: AMD ! input/output
     ! (contents will be deallocated after this routine)
-
-    ! local variables
-!    integer(i_) :: m,i
 
     ! clean up the header datastructures
     IF (associated(AMD%SPH)) call Delete_L2B_AMD_SPH(AMD%SPH)
@@ -244,7 +280,24 @@ contains
     IF (associated(AMD%MPH)) deallocate(AMD%MPH)
     IF (associated(AMD%SPH)) deallocate(AMD%SPH)
 
+    AMD%FH_is_available = .false.
+    AMD%MPH_is_available = .false.
+    AMD%SPH_is_available = .false.
+
+  end subroutine Delete_AMD_HDR_DataStructure
+    !  #]
+  subroutine Delete_AMD_BRC_DataStructure(AMD)
+    !  #[
+
+    TYPE(AMD_BRC_DataType), intent(inout) :: AMD ! input/output
+    ! (contents will be deallocated after this routine)
+
     ! clean up the datasets
+! TODO: PP: why are the four lines below commented out?
+! JK: the AMD_Geoloc_ADS_type contains no allocated arrays or pointers
+!     so there is no memory to be freed in this case.
+!     Therefore these routines are obsolete.
+!
 !    IF (associated(AMD%Geoloc_ADS_off_nadir)) &
 !         call Delete_AMD_Geoloc_ADS(AMD%Geoloc_ADS_off_nadir)
 !    IF (associated(AMD%Geoloc_ADS_nadir)) &
@@ -260,16 +313,12 @@ contains
     IF (associated(AMD%Met_MDS_off_nadir))      deallocate(AMD%Met_MDS_off_nadir)
     IF (associated(AMD%Met_MDS_nadir    ))      deallocate(AMD%Met_MDS_nadir)
 
-    AMD%FH_is_available = .false.
-    AMD%MPH_is_available = .false.
-    AMD%SPH_is_available = .false.
-
-  end subroutine Delete_AMD_DataStructure
+  end subroutine Delete_AMD_BRC_DataStructure
     !  #]
-  subroutine Print_AMD_DataStructure(AMD, error_flag)
+  subroutine Print_AMD_HDR_DataStructure(AMD, error_flag)
     !  #[ ascii output to screen
-    TYPE(AMD_DataType), intent(in)  :: AMD        ! input
-    integer(i_),        intent(out) :: error_flag ! output
+    TYPE(AMD_HDR_DataType), intent(in)  :: AMD        ! input
+    integer,                intent(out) :: error_flag ! output
 
     ! DT: 31 Jan 2006
     !     This routine never called?
@@ -278,15 +327,31 @@ contains
 
     error_flag = no_error
     
-    print *,"=============================="
-    print *,"contents of AMD datastructure:"
-    print *,"=============================="
-
-    print *,"...%nr_of_model_levels = ",AMD%nr_of_model_levels
+    print *,"=================================="
+    print *,"contents of AMD HDR datastructure:"
+    print *,"=================================="
 
     print *,"...%FH_is_available    = ",AMD%FH_is_available 
     print *,"...%MPH_is_available   = ",AMD%MPH_is_available 
     print *,"...%SPH_is_available   = ",AMD%SPH_is_available 
+
+  end subroutine Print_AMD_HDR_DataStructure
+    !  #]
+  subroutine Print_AMD_BRC_DataStructure(AMD, error_flag)
+    !  #[ ascii output to screen
+    TYPE(AMD_BRC_DataType), intent(in)  :: AMD        ! input
+    integer,                intent(out) :: error_flag ! output
+
+    ! DT: 31 Jan 2006
+    !     This routine never called?
+    !     No equivalent L1B routine?
+    !     Is the equivalent L2B routine ever called?
+
+    error_flag = no_error
+    
+    print *,"=================================="
+    print *,"contents of AMD BRC datastructure:"
+    print *,"=================================="
 
     ! the 4 attached datasets
 
@@ -306,20 +371,34 @@ contains
     call Print_AMD_Met_MDS(AMD%Met_MDS_nadir, error_flag)
     if (error_flag .ne. no_error) return
 
-  end subroutine Print_AMD_DataStructure
+  end subroutine Print_AMD_BRC_DataStructure
     !  #]
-  function GetByteSize_AMD_DataStructure(AMD) result(c_bytesize)
+          !1234567890123456789012345678901
+  function GetByteSize_AMD_HDR_DataStruct(AMD) result(c_bytesize)
     !  #[
-    TYPE(AMD_DataType), intent(in)  :: AMD        ! input
+    TYPE(AMD_HDR_DataType), intent(in)  :: AMD        ! input
     integer(IntAl)                  :: c_bytesize ! result
     
     c_bytesize = 0
-    if (associated(AMD%SPH)) then
+    if (associated(AMD%MPH)) then
        c_bytesize = c_bytesize + GetByteSize_MPH_KVT()
     endif
     if (associated(AMD%SPH)) then
        c_bytesize = c_bytesize + GetByteSize_AMD_SPH_KVT(AMD%SPH)
     end if
+
+    ! typical size:
+    ! fortran size = ... bytes
+    ! c       size = ... bytes
+
+  end function GetByteSize_AMD_HDR_DataStruct
+    !  #]
+  function GetByteSize_AMD_BRC_DataStruct(AMD) result(c_bytesize)
+    !  #[
+    TYPE(AMD_BRC_DataType), intent(in)  :: AMD        ! input
+    integer(IntAl)                      :: c_bytesize ! result
+    
+    c_bytesize = 0
     if (associated(AMD%Geoloc_ADS_off_nadir)) then
        c_bytesize = c_bytesize + GetByteSize_AMD_Geoloc_ADS()
     end if
@@ -339,31 +418,30 @@ contains
     ! fortran size = ... bytes
     ! c       size = ... bytes
 
-  end function GetByteSize_AMD_DataStructure
+  end function GetByteSize_AMD_BRC_DataStruct
     !  #]
-  function GetByteSize_AMD_DataStructArray(Num_BRC,AMD) result(c_bytesize)
+  function GetByteSize_AMD_BRC_DataStrArr(Num_BRC,AMD) result(c_bytesize)
     !  #[
-    integer(i4_),                             intent(in) :: Num_BRC ! input
-    type(AMD_DataType), dimension(1:Num_BRC), intent(in) :: AMD     ! input
+    integer,                             intent(in) :: Num_BRC ! input
+    type(AMD_BRC_DataType), dimension(1:Num_BRC), intent(in) :: AMD     ! input
     integer(IntAl) :: c_bytesize ! result
 
     ! local variable
     integer :: iBRC
     
     ! the AMD datastructures do not all have the same, size. 
-    ! The first one usually has SPH and MPH fields.
     ! To allow for further differences, and to keep it simple,
     ! use a loop to get the overal size
     c_bytesize = 0
     DO iBRC=1,Num_BRC
-       c_bytesize = c_bytesize + GetByteSize_AMD_DataStructure(AMD(iBRC))
+       c_bytesize = c_bytesize + GetByteSize_AMD_BRC_DataStruct(AMD(iBRC))
     END DO
 
     ! typical size:
     ! fortran size = ... bytes
     ! c       size = ... bytes
 
-  end function GetByteSize_AMD_DataStructArray
+  end function GetByteSize_AMD_BRC_DataStrArr
     !  #]
   !---------------------------------------------
   subroutine Handle_AMDHeaders (AMD_Header, AMD, &
@@ -374,7 +452,7 @@ contains
              Num_Records_in_DS1, Num_Records_in_DS2, &
              Num_Avail_L1B_Obs, Num_Missing_L1B_Obs, &
              Num_Computed_Locations, &
-             L1B, switch_init, switch_update)
+             L1B_Headers, switch_init, switch_update)
   !  #[
 
   !  07-02-2005  P. Poli    Original code. This routine fills in the FH, MPH,
@@ -385,21 +463,20 @@ contains
   ! to modify.
   ! (*) AMD is the datastructure from which you want to extract the information
   ! to update the headers of AMD_Header.
-  type(AMD_DataType),         intent(inout):: AMD_Header
-  type(AMD_DataType),         intent(inout):: AMD
-!  integer(i4_),               intent(in)   :: Num_BRC
-  integer(i_),                intent(out)  :: error_flag
+  type(AMD_HDR_DataType),         intent(inout):: AMD_Header
+  type(AMD_BRC_DataType),         intent(inout):: AMD
+!  integer,               intent(in)   :: Num_BRC
+  integer,                intent(out)  :: error_flag
 !  character(len=*),  optional,intent(in)   :: POfilename
   integer(IntAus),            intent(in)   :: Num_of_Model_Layers
   integer(IntAl),             intent(in)   :: Num_Records_in_DS1, Num_Records_in_DS2, &
                                               Num_Avail_L1B_Obs, Num_Missing_L1B_Obs, &
                                               Num_Computed_Locations
-  type(L1B_DataType),optional,intent(in)   :: L1B
+  type(L1B_HDR_DataType),optional,intent(in):: L1B_Headers
   logical,           optional,intent(in)   :: switch_init
   logical,           optional,intent(in)   :: switch_update
 
   ! local variables
-  integer(i_)        :: AllocStatus
   TYPE(DateTimeType) :: datetime_0    ! struct(YYYY,MM,DD)
   TYPE(DateTimeType) :: DateTimeStart ! struct(YYYY,MM,DD)
   TYPE(DateTimeType) :: DateTimeStop  ! struct(YYYY,MM,DD)
@@ -408,16 +485,20 @@ contains
 
   ! remark: this one is set during do_init, and used during do_update
   !         so the save keyword is needed !!
-!  integer(i_), save  :: N_meas
+!  integer, save  :: N_meas
 
   ! used to fill the FH
   character(len=256) :: file_description, notes, file_class, file_type
-  integer(i_)        :: file_version=1,which_system=running_at_LOCAL_MET_INST
+  character(len=256) :: creator, creator_version
+  integer            :: file_version=1
+  character(len=*), parameter :: system=systemstr_LOCAL_MET_INST
 
   ! used to fill the MPH
-  character(len=256) :: product
-  character(len=1)   :: proc_stage
-  character(len=256) :: proc_center
+  character(len=maxlen_Product)      :: product
+  character(len=maxlen_Proc_Stage)   :: proc_stage
+  character(len=maxlen_Ref_Doc)      :: ref_doc
+  character(len=maxlen_Proc_Center)  :: proc_center
+  character(len=maxlen_Software_Ver) :: software_version
   logical            :: product_err
   integer(IntAd)     :: tot_size
   integer(IntAl)     :: sph_size
@@ -454,27 +535,23 @@ contains
 
   !*** set the Fixed Header ***
   IF (do_init) THEN
-     IF (associated(AMD_Header%FH)) THEN
-        print *,"AMD_Header%FH seems already associated !!!"
+     IF (.not.(associated(AMD_Header%FH))) THEN
+        print *,"AMD_Header%FH seems not associated !!!"
         print *,"programming error ...."
         error_flag = error_programming
         return
      END IF
-     allocate(AMD_Header%FH,STAT=AllocStatus)
-     IF (AllocStatus.ne. 0_i_) THEN
-        print *,"Allocation problem in: Handle_AMDHeaders"
-        error_flag = error_allocate
-        return
-     END IF
-     call Init_FH(AMD_Header%FH, error_flag)
-     IF (error_flag .ne. no_error) return
 
 ! if no L1B datastructure is available, set dummy date/date/timestep
 !        ! TO CHANGE LATER.
      print *,'Handle_AMDHeaders: no L1B datastructure in memory ->'
      print *,'Handle_AMDHeaders: setting dummy date, time, and timestep in FH'
      ! Validity period from prototype ascii met data
-     timestep = 1800. ! seconds
+     timestep = 1799.999_r8_ ! seconds
+     ! NOTE: use a value just below 1800 to make sure the ceil() returns
+     ! with 1800. If you give 1800.0 here, the ceil() used to get
+     ! FH%Validity_Period%Validity_Stop might return with 1801
+     ! due to machine inaccuracy ! (And this makes the result not portable!)
      DateTimeStart = datetime_0
      DateTimeStop  = DateTimeStart
      call IncrementDateTime(DateTimeStop,timestep)
@@ -489,31 +566,28 @@ contains
      notes            = "Room for some"//newline//"additional remarks"
      file_class       = "TEST"
      file_type        = file_type_AMD
-     call Fill_FH_items(AMD_Header%FH, DateTimeStart, DateTimeStop, &
-          file_description, notes, file_class, file_type, file_version, &
-          which_system, error_flag)
+     creator          = software_ProcName
+     creator_version  = software_version_L2BP
+     call Fill_FH_items(AMD_Header%FH, &
+          file_description, notes, file_class, file_type, &
+          DateTimeStart, DateTimeStop, file_version, &
+          system, creator, creator_version, error_flag)
      IF (error_flag .ne. no_error) return
      print *,'Handle_AMDHeaders: Filled FH'
   ENDIF ! do_init on FH
 
   !*** set the Main Product Header ***
   IF (do_init) THEN
-     IF (associated(AMD_Header%MPH)) THEN
-        print *,"AMD_Header%MPH seems already associated !!!"
+     IF (.not.(associated(AMD_Header%MPH))) THEN
+        print *,"AMD_Header%MPH seems not associated !!!"
         print *,"programming error ...."
         error_flag = error_programming
         return
      END IF
-     allocate(AMD_Header%MPH,STAT=AllocStatus)
-     IF (AllocStatus .ne. 0) THEN
-        print *,"Allocation problem in: Handle_AMDHeaders"
-        error_flag = error_allocate
-        return
-     END IF
-     call Init_MPH(AMD_Header%MPH, error_flag)
-     IF (error_flag .ne. no_error) return
-     IF (present(L1B)) THEN
-        call Fill_L2B_MPH_From_L1B_MPH(L1B%MPH,AMD_Header%MPH,error_flag)
+     IF (present(L1B_Headers)) THEN
+        ! TODO!
+        print *,"Handle_AMDHeaders: DID YOU MAKE SURE L1B HEADERS ARE DEFINED??"
+        call Fill_L2B_MPH_From_L1B_MPH(L1B_Headers%MPH,AMD_Header%MPH,error_flag)
         IF (error_flag .ne. no_error) return
      ELSE
         print *,'Handle_AMDHeaders: no L1B datastructure in memory ->'
@@ -522,37 +596,41 @@ contains
 
      product       = AMD_Header%FH%File_Name
      proc_stage = "T"  ! to be moved into ?? L2B_Proc_Settings.F90 ??
+     ref_doc    = Ref_Doc_AuxMet
      ! proc_stage might be: N (near-real-time), R (reprocessing) or T (test)
-     proc_center   = "L2_MF" ! to be moved into ?? L2B_Proc_Settings.F90 ??
+     proc_center = system(1:maxlen_Proc_Center)
+                        ! the location where this file was produced
+                        ! Copy (possibly truncated) of FixedHeader system
+                        ! new requirement in spr 28
+     software_version = software_version_L2BP
      product_err   = .false. ! assume no errors are reported
      tot_size      = 0_IntAd ! to be filled later
      sph_size      = 1778_IntAl ! GetByteSize_AMD_SPH_KVT() ! to be implemented
      num_DSD       = 4_IntAl ! a constant for the AMD file type
      num_data_sets = 4_IntAl ! a constant for the AMD file type
 
+     ! Note that DateTimeStart, DateTimeStop have been assigned dummy test
+     ! values in the do_init (FH) block above, so they should contain 
+     ! some values
+
      ! proc_stage might be: N (near-real-time), R (reprocessing) or T (test)
-     call Fill_MPH_items(AMD_Header%MPH, product, proc_stage, proc_center, &
-          product_err, tot_size, sph_size, num_DSD, num_data_sets, error_flag)
+     call Fill_MPH_items(AMD_Header%MPH, product, proc_stage, ref_doc, &
+                         proc_center, software_version, product_err, tot_size,&
+                         sph_size, num_DSD, num_data_sets, &
+                         DateTimeStart, DateTimeStop,&
+                         error_flag)
      IF (error_flag .ne. no_error) return
      print *,'Handle_AMDHeaders: Filled MPH'
   ENDIF ! do_init on MPH
 
   !*** set the Specific Product Header ***
   IF (do_init) THEN
-     IF (associated(AMD_Header%SPH)) THEN
-        print *,"AMD_Header%SPH seems already associated !!!"
+     IF (.not.(associated(AMD_Header%SPH))) THEN
+        print *,"AMD_Header%SPH seems not associated !!!"
         print *,"programming error ...."
         error_flag = error_programming
         return
      END IF
-     allocate(AMD_Header%SPH,STAT=AllocStatus)
-     IF (AllocStatus .ne. 0) THEN
-        print *,"Allocation problem in: Handle_AMDHeaders"
-        error_flag = error_allocate
-        return
-     END IF
-     call Init_L2B_AMD_SPH(AMD_Header%SPH, error_flag)
-     IF (error_flag .ne. no_error) return
 
      call Fill_L2B_AMD_SPH_items(AMD_Header%SPH, &
              error_flag, &

@@ -677,7 +677,7 @@ c     Locals
 !       nr. of solutions = 0 or 1
 
         if (nmn .le. 1) then
-          if (float(ixws(ixMn(1)-1))*wsstep+wsmin.lt.4.) then
+          if (float(ixws(ixMn(1))-1)*wsstep+wsmin.lt.4.) then
 
 !           LOW SPEEDS
 !           I don't consider neither the speed or the direction solution

@@ -11,6 +11,8 @@ SAVE
 ! EMTC    - clear-sky longwave emissivity
 ! TRSC    - clear-sky shortwave absorptivity
 
+! TAUAER  - prognostic aerosol variable for radiation and clouds
+
 ! SRSWD   - downward SW radiation at the surface 
 ! SRLWD   - downward LW radiation at the surface
 ! SRSWDCS - clear-sky downward SW radiation at the surface
@@ -27,6 +29,8 @@ REAL(KIND=JPRB),ALLOCATABLE :: TRSW(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: EMTC(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: TRSC(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: EMTU(:,:,:)
+
+REAL(KIND=JPRB),ALLOCATABLE :: TAUAER(:,:,:,:)
 
 REAL(KIND=JPRB),ALLOCATABLE :: SRSWD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRLWD(:,:)

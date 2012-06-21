@@ -1,39 +1,39 @@
 ! Library:phys $Id: suhlcond.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
 subroutine suhlcond(kulout)
 
 !**** *suhlcond*   - Initialize yhlcond 
 !                
-!
+
 !     Purpose.
 !     --------
 !     Initialize "yhlcond" which contains a group of 
 !     constants for the HIRLAM condensation processes. 
-!
+
 !**   Interface.
 !     ----------
 !     *call* *suhlcond(kulout)
-!
+
 !     Explicit arguments :
 !     --------------------
 !     KULOUT : Logical unit for the output
-!
+
 !        Implicit arguments :
 !        --------------------
 !        yhlcond
-!
+
 !     Method.
 !     -------
 !     See documentation
-!
+
 !     Externals.
 !     ----------
-!
+
 !     Reference.
 !     ----------
 !     HIRLAM Documentation 
-!
+
 !     Author.
 !     -------
 !     B.H. Sass, (Danish Meteorological Institute).
@@ -70,7 +70,7 @@ implicit none
 
 !*       1.    Set default values.
 !              -------------------
-!
+
 !        1.1 Set implicit default values
 
       if (lhook) call dr_hook('suhlcond',0,zhook_handle)
@@ -140,7 +140,7 @@ implicit none
 
       x = x * (1._JPRB + x * (1._JPRB + 1.333_JPRB * x))
       x232 = 1._JPRB
-      if (fxt .lt. 232._JPRB) x232 = -1._JPRB
+      if (fxt < 232._JPRB) x232 = -1._JPRB
 
       x = x / (1._JPRB + x) * x232
 
@@ -177,32 +177,32 @@ implicit none
 
 !     ----------------------------------------------------------------
 !     Do print-out
-!
-!    	write(KULOUT,600)
-!   	write(KULOUT,605) topeq0,tphalf,podpmx,todpmx
+
+!       write(KULOUT,600)
+!       write(KULOUT,605) topeq0,tphalf,podpmx,todpmx
 !       write(KULOUT,615)
 
-!      	do 60 i10 = 1,47,3
+!       do 60 i10 = 1,47,3
         do i10 = 1,47,3
           it = 1 - i10
           i = 1 + (i10-1) * 10
           xpt1mp = prbice(i)*(1._JPRB -prbice(i))
-!    	  write(KULOUT,617) it, hdewi(i),prbice(i),bfeff(i), &
+!      write(KULOUT,617) it, hdewi(i),prbice(i),bfeff(i), &
 !    &    hmroft(i),xpt1mp
-!  60 	continue
+!  60   continue
         enddo
 
 ! 600 format(//,' FROM SUHLCOND (condensation initialization) ',/)
 !        1         2         3         4         5         6         7
 !  23456789012345678901234567890123456789012345678901234567890123456789012
-!
+
 !   605 format('   PROBABILITY TABLES BETWEEN 273 AND 99 K FOR:',//,
 !    1 '     DIFFERENCE of saturation pressure over WATER and ICE;',/,
 !    2  '     TEMPERATURE FUNCTION to multiply hmrst and hmrcu;',//,
 !    3'     ICE CRYSTAL PROBABILITY P = 0 for T = ',f5.1,'  and P = 0.50
 !    4  for T = ',f5.1,/,20x,'     and P and T of dP/dT-max are P ='
 !    5 ,f5.2,'  and T = ',f5.1,/)
-!
+
 !  615 format(9x,'t',5x,'de',6x,'prob-ice',5x,'bf-f',4x,'hmroft',
 !    1  5x,'p*(1-p)')
   617 format(i10,f9.4,4x,f7.4,4x,f7.4,2x,f7.4,4x,f7.4)
@@ -257,7 +257,7 @@ implicit none
 !  hcst   - conversion rate of cloud to precipitation drops in stratifor
 !           clouds
 !  pmoist - exponent for computations of hmoist (eq. 3 in OSZ94)
-!
+
       hkmelt = 2.5e-4_JPRB
       tanvil = 253._JPRB
       pmoist = 3.0_JPRB
@@ -284,11 +284,11 @@ implicit none
                                                                              
 !  ----------------------------------------------------------------
 !  Print some of the parameters                                       
-!
+
    if( hlprt > 1 ) then 
 !  ----------------------------------------------------------------
      write(unit=kulout,fmt='('' MODULE YHLCOND INITIALIZED '')')
-!
+
 !     write(KULOUT,3) tanvil,hu00,htaucu,hcunrm,hccu,hmrcu,cfreez,
 !    1           coales,hkmelt,pmoist
 !    3 format(1h ,//,'  with ice phase,'
@@ -297,7 +297,7 @@ implicit none
 !    3'   u0   taucu    cunrm     cuc0      cumr    cfreez  coales   hkm
 !    4elt    pmoist',
 !    5  /,f6.2,f7.0,f10.0,e10.2,e10.2,f7.2,f8.0,e11.2,f7.1,//)
-!
+
 !     write(KULOUT,4) hu00,stpevp,cbfeff,hcst,hmrst,
 !    1           cfreez,coales,hkmelt,pmoist
 !    4 format(1h ,//,'ice phase'
@@ -305,7 +305,7 @@ implicit none
 !    2 u .lt. 1.',//,' other parameters are',/,'   u0     kevp    cbfeff
 !    3   stc0      stmr    cfreez  coales   hkmelt    pmoist'
 !    4    , /,f6.2,e10.2,f6.1,2x,e9.2,e10.2,f7.2,f8.0,e11.2,f7.1,//)
-!
+
    endif 
 !  ---------------------------------------------------------------------
    if (lhook) call dr_hook('suhlcond',1,zhook_handle)

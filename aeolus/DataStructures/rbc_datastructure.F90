@@ -22,11 +22,16 @@ module RBC_DataStructure
   !     22-Jun-2006 P. Poli     Adding Na_Fd and Nb_Fd, Fint_R
   !     22-Aug-2006 D. Tan      IODD order for Na_Fd and Nb_Fd i/o
   !     04-Apr-2007 J. de Kloe  clean up of USE FixedHeader
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !     21-Jan-2008 J. de kloe  added workaround in call to GetByteSize_MPH_KVT
+  !                             to not change the fileformat for now.
+  !     21-Feb-2008 J. de Kloe  removed this workaround agian, since it was
+  !                             caused by a misunderstanding on L1B side
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE FixedHeader, only: FH_type, Init_FH, Print_FH, Fill_FH_items, &
-                         running_at_LOCAL_MET_INST
+  USE FixedHeader, only: FH_type, Init_FH, Print_FH, Fill_FH_items
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
                                Fill_MPH_items, GetByteSize_MPH_KVT
   USE RBC_SPH, only: RBC_SPH_type, Init_RBC_SPH, Fill_RBC_SPH_items, &
@@ -51,7 +56,7 @@ module RBC_DataStructure
        read_FAdoxy_from_buffbin_file
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE numerics, only: i_, i2_, i4_, r8_, missing_indicator_real_r8
+  USE numerics, only: missing_indicator_real_r8
   USE ErrorHandler, only: no_error, error_programming, error_allocate
   USE Compiler_Features, only: newline
 
@@ -129,7 +134,7 @@ module RBC_DataStructure
   character(len=*), parameter:: not_associated2 = " [seems not associated]"
 
   ! the default verbosity setting is Err (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]
   !  #[ Module interface
@@ -141,7 +146,7 @@ contains
   !---------------------------------------------
   subroutine Init_RBC_DataStruct_Module(ChoosenVerbosity)
     !  #[
-    integer(i_), intent(in), optional :: ChoosenVerbosity
+    integer, intent(in), optional :: ChoosenVerbosity
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
 
@@ -158,10 +163,10 @@ contains
     !  #[
     TYPE(Spec_Grid_TF_type), intent(out) :: Spec_Grid_TF ! result
     integer(IntAs),          intent(in)  :: Num_F
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: AllocStatus
+    integer :: AllocStatus
 
     error_flag = no_error
     IF (Num_F .eq. 0) THEN
@@ -192,11 +197,11 @@ contains
     !  #[
     TYPE(Spec_Grid_TF_type), intent(in) :: Spec_Grid_TF
     character(len=*),  intent(in)    :: prefix
-    integer(i_),       intent(out)   :: error_flag
+    integer,           intent(out)   :: error_flag
     logical, optional, intent(in)    :: PrintAll
 
     ! local variable
-    integer(i_) :: s, step, i
+    integer            :: s, step, i
     character(len=256) :: text
     character(len=15)  :: name
 
@@ -227,7 +232,7 @@ contains
     c_bytesize = 0
     IF (associated(Spec_Grid_TF%Spec_Grid_F)) THEN
        c_bytesize = c_bytesize + &
-            size(Spec_Grid_TF%Spec_Grid_F) * c_bytelen_FAdoxy
+            int(size(Spec_Grid_TF%Spec_Grid_F) * c_bytelen_FAdoxy,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_Spec_Grid_TF():"
        print *,"Spec_Grid_TF%Spec_Grid_F [seems not associated]"
@@ -238,12 +243,12 @@ contains
     !  #]
   subroutine write_Spec_Grid_TF_to_bin_file(fileunit,Spec_Grid_TF,error_flag)
     !  #[
-    integer(i_),             intent(in)  :: fileunit
+    integer,                 intent(in)  :: fileunit
     TYPE(Spec_Grid_TF_type), intent(in)  :: Spec_Grid_TF
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -259,12 +264,12 @@ contains
     !  #]
   subroutine read_Spec_Grid_TF_from_bin_file(fileunit,Spec_Grid_TF,error_flag)
     !  #[
-    integer(i_),             intent(in)    :: fileunit
+    integer,                 intent(in)    :: fileunit
     TYPE(Spec_Grid_TF_type), intent(inout) :: Spec_Grid_TF
-    integer(i_),             intent(out)   :: error_flag
+    integer,                 intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -283,10 +288,10 @@ contains
     !  #[
     TYPE(BufferedFile_type), pointer       :: BufferedFile
     TYPE(Spec_Grid_TF_type), intent(inout) :: Spec_Grid_TF
-    integer(i_),             intent(out)   :: error_flag
+    integer,                 intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -305,10 +310,10 @@ contains
     !  #[
     TYPE(Spec_Grid_PTF_type), intent(out) :: Spec_Grid_PTF ! result
     integer(IntAs),           intent(in)  :: Num_T, Num_F
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     error_flag = no_error
     IF (Num_T .eq. 0) THEN
@@ -335,7 +340,7 @@ contains
     TYPE(Spec_Grid_PTF_type), intent(inout) :: Spec_Grid_PTF
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     IF (associated(Spec_Grid_PTF%Spec_Grid_TF)) THEN
        DO i=1,size(Spec_Grid_PTF%Spec_Grid_TF)
@@ -350,11 +355,11 @@ contains
     !  #[
     TYPE(Spec_Grid_PTF_type), intent(in) :: Spec_Grid_PTF
     character(len=*),  intent(in)    :: prefix
-    integer(i_),       intent(out)   :: error_flag
+    integer,           intent(out)   :: error_flag
     logical, optional, intent(in)    :: PrintAll
 
     ! local variable
-    integer(i_)        :: s, step, i
+    integer            :: s, step, i
     character(len=256) :: text
     character(len=15)  :: name
 
@@ -384,8 +389,8 @@ contains
     c_bytesize = 0
     IF (associated(Spec_Grid_PTF%Spec_Grid_TF)) THEN
        c_bytesize = c_bytesize + &
-            size(Spec_Grid_PTF%Spec_Grid_TF) * &
-            GetByteSize_Spec_Grid_TF(Spec_Grid_PTF%Spec_Grid_TF(1))
+            int(size(Spec_Grid_PTF%Spec_Grid_TF) * &
+                GetByteSize_Spec_Grid_TF(Spec_Grid_PTF%Spec_Grid_TF(1)),IntAl)
     ELSE
        print *,"WARNING in GetByteSize_Spec_Grid_PTF():"
        print *,"Spec_Grid_PTF%Spec_Grid_TF [seems not associated]"
@@ -396,12 +401,12 @@ contains
     !  #]
   subroutine write_Spec_Grid_PTF_to_bin_file(fileunit,Spec_Grid_PTF,error_flag)
     !  #[
-    integer(i_),              intent(in)  :: fileunit
+    integer,                  intent(in)  :: fileunit
     TYPE(Spec_Grid_PTF_type), intent(in)  :: Spec_Grid_PTF
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -417,12 +422,12 @@ contains
     !  #]
   subroutine read_SpecGridPTF_from_bin_file(fileunit,Spec_Grid_PTF,error_flag)
     !  #[
-    integer(i_),              intent(in)    :: fileunit
+    integer,                  intent(in)    :: fileunit
     TYPE(Spec_Grid_PTF_type), intent(inout) :: Spec_Grid_PTF
-    integer(i_),              intent(out)   :: error_flag
+    integer,                  intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -441,10 +446,10 @@ contains
     !  #[
     TYPE(BufferedFile_type),  pointer       :: BufferedFile
     TYPE(Spec_Grid_PTF_type), intent(inout) :: Spec_Grid_PTF
-    integer(i_),              intent(out)   :: error_flag
+    integer,                  intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -463,10 +468,10 @@ contains
     !  #[
     TYPE(Nab_TFd_type),      intent(out) :: Nab_TFd ! result
     integer(IntAs),          intent(in)  :: Num_fd
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: AllocStatus
+    integer :: AllocStatus
 
     error_flag = no_error
     IF (Num_fd .eq. 0) THEN
@@ -502,11 +507,11 @@ contains
     !  #[
     TYPE(Nab_TFd_type), intent(in)   :: Nab_TFd
     character(len=*),  intent(in)    :: prefix
-    integer(i_),       intent(out)   :: error_flag
+    integer,           intent(out)   :: error_flag
     logical, optional, intent(in)    :: PrintAll
 
     ! local variable
-    integer(i_) :: s, step, i
+    integer            :: s, step, i
     character(len=256) :: text
     character(len=15)  :: name
 
@@ -552,7 +557,7 @@ contains
     c_bytesize = 0
     IF (associated(Nab_TFd%Na_Fd)) THEN
        c_bytesize = c_bytesize + &
-            size(Nab_TFd%Na_Fd) * c_bytelen_IntAul
+            int(size(Nab_TFd%Na_Fd) * c_bytelen_IntAul,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_Nab_TFd():"
        print *,"Nab_TFd%Na_Fd [seems not associated]"
@@ -561,7 +566,7 @@ contains
 
     IF (associated(Nab_TFd%Nb_Fd)) THEN
        c_bytesize = c_bytesize + &
-            size(Nab_TFd%Nb_Fd) * c_bytelen_IntAul
+            int(size(Nab_TFd%Nb_Fd) * c_bytelen_IntAul,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_Nab_TFd():"
        print *,"Nab_TFd%Nb_Fd [seems not associated]"
@@ -572,12 +577,12 @@ contains
     !  #]
   subroutine write_Nab_TFd_to_bin_file(fileunit,Nab_TFd,error_flag)
     !  #[
-    integer(i_),             intent(in)  :: fileunit
+    integer,                 intent(in)  :: fileunit
     TYPE(Nab_TFd_type), intent(in)  :: Nab_TFd
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -599,12 +604,12 @@ contains
     !  #]
   subroutine read_Nab_TFd_from_bin_file(fileunit,Nab_TFd,error_flag)
     !  #[
-    integer(i_),             intent(in)    :: fileunit
+    integer,                 intent(in)    :: fileunit
     TYPE(Nab_TFd_type), intent(inout) :: Nab_TFd
-    integer(i_),             intent(out)   :: error_flag
+    integer,                 intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -629,10 +634,10 @@ contains
     !  #[
     TYPE(BufferedFile_type), pointer       :: BufferedFile
     TYPE(Nab_TFd_type),      intent(inout) :: Nab_TFd
-    integer(i_),             intent(out)   :: error_flag
+    integer,                 intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -657,10 +662,10 @@ contains
     !  #[
     TYPE(Nab_PTFd_type),      intent(out) :: Nab_PTFd ! result
     integer(IntAs),           intent(in)  :: Num_T, Num_fd
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     error_flag = no_error
     IF (Num_T .eq. 0) THEN
@@ -687,7 +692,7 @@ contains
     TYPE(Nab_PTFd_type), intent(inout) :: Nab_PTFd
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     IF (associated(Nab_PTFd%Nab_TFd)) THEN
        DO i=1,size(Nab_PTFd%Nab_TFd)
@@ -702,11 +707,11 @@ contains
     !  #[
     TYPE(Nab_PTFd_type), intent(in) :: Nab_PTFd
     character(len=*),  intent(in)    :: prefix
-    integer(i_),       intent(out)   :: error_flag
+    integer,           intent(out)   :: error_flag
     logical, optional, intent(in)    :: PrintAll
 
     ! local variable
-    integer(i_)        :: s, step, i
+    integer            :: s, step, i
     character(len=256) :: text
     character(len=15)  :: name
 
@@ -731,13 +736,13 @@ contains
   function GetByteSize_Nab_PTFd(Nab_PTFd) result(c_bytesize)
     !  #[
     TYPE(Nab_PTFd_type), intent(in) :: Nab_PTFd
-    integer(IntAl)                       :: c_bytesize ! result
+    integer(IntAl)                  :: c_bytesize ! result
 
     c_bytesize = 0
     IF (associated(Nab_PTFd%Nab_TFd)) THEN
        c_bytesize = c_bytesize + &
-            size(Nab_PTFd%Nab_TFd) * &
-            GetByteSize_Nab_TFd(Nab_PTFd%Nab_TFd(1))
+            int(size(Nab_PTFd%Nab_TFd) * &
+                GetByteSize_Nab_TFd(Nab_PTFd%Nab_TFd(1)),IntAl)
     ELSE
        print *,"WARNING in GetByteSize_Nab_PTFd():"
        print *,"Nab_PTFd%Nab_TFd [seems not associated]"
@@ -748,12 +753,12 @@ contains
     !  #]
   subroutine write_Nab_PTFd_to_bin_file(fileunit,Nab_PTFd,error_flag)
     !  #[
-    integer(i_),              intent(in)  :: fileunit
+    integer,                  intent(in)  :: fileunit
     TYPE(Nab_PTFd_type), intent(in)  :: Nab_PTFd
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -769,12 +774,12 @@ contains
     !  #]
   subroutine read_NabPTFd_from_bin_file(fileunit,Nab_PTFd,error_flag)
     !  #[
-    integer(i_),              intent(in)    :: fileunit
+    integer,                  intent(in)    :: fileunit
     TYPE(Nab_PTFd_type), intent(inout) :: Nab_PTFd
-    integer(i_),              intent(out)   :: error_flag
+    integer,                  intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -793,10 +798,10 @@ contains
     !  #[
     TYPE(BufferedFile_type),  pointer       :: BufferedFile
     TYPE(Nab_PTFd_type), intent(inout) :: Nab_PTFd
-    integer(i_),              intent(out)   :: error_flag
+    integer,                  intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -815,10 +820,10 @@ contains
     !  #[
     TYPE(Fcalib_TR_type), intent(out) :: Fcalib_TR ! result
     integer(IntAs),       intent(in)  :: Num_RR
-    integer(i_),          intent(out) :: error_flag
+    integer,              intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: AllocStatus
+    integer :: AllocStatus
 
     error_flag = no_error
     IF (Num_RR .eq. 0) THEN
@@ -856,11 +861,11 @@ contains
     !  #[
     TYPE(Fcalib_TR_type), intent(in)  :: Fcalib_TR
     character(len=*),     intent(in)  :: prefix
-    integer(i_),          intent(out) :: error_flag
+    integer,              intent(out) :: error_flag
     logical,    optional, intent(in)  :: PrintAll
 
     ! local variable
-    integer(i_) :: s, step, i
+    integer            :: s, step, i
     character(len=256) :: text
     character(len=15)  :: name
 
@@ -906,7 +911,7 @@ contains
     c_bytesize = 0
     IF (associated(Fcalib_TR%Fcalib_R)) THEN
        c_bytesize = c_bytesize + &
-            size(Fcalib_TR%Fcalib_R) * c_bytelen_FAdoxy
+            int(size(Fcalib_TR%Fcalib_R) * c_bytelen_FAdoxy,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_Fcalib_TR():"
        print *,"Fcalib_TR%Fcalib_R [seems not associated]"
@@ -915,7 +920,7 @@ contains
 
     IF (associated(Fcalib_TR%Fcalib_R_error)) THEN
        c_bytesize = c_bytesize + &
-            size(Fcalib_TR%Fcalib_R_error) * c_bytelen_FAdoxy
+            int(size(Fcalib_TR%Fcalib_R_error) * c_bytelen_FAdoxy,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_Fcalib_TR():"
        print *,"Fcalib_TR%Fcalib_R_error [seems not associated]"
@@ -926,12 +931,12 @@ contains
     !  #]
   subroutine write_Fcalib_TR_to_bin_file(fileunit,Fcalib_TR,error_flag)
     !  #[
-    integer(i_),          intent(in)  :: fileunit
+    integer,              intent(in)  :: fileunit
     TYPE(Fcalib_TR_type), intent(in)  :: Fcalib_TR
-    integer(i_),          intent(out) :: error_flag
+    integer,              intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -955,12 +960,12 @@ contains
     !  #]
   subroutine read_Fcalib_TR_from_bin_file(fileunit,Fcalib_TR,error_flag)
     !  #[
-    integer(i_),          intent(in)    :: fileunit
+    integer,              intent(in)    :: fileunit
     TYPE(Fcalib_TR_type), intent(inout) :: Fcalib_TR
-    integer(i_),          intent(out)   :: error_flag
+    integer,              intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -986,10 +991,10 @@ contains
     !  #[
     TYPE(BufferedFile_type), pointer       :: BufferedFile
     TYPE(Fcalib_TR_type),    intent(inout) :: Fcalib_TR
-    integer(i_),             intent(out)   :: error_flag
+    integer,                 intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -1016,10 +1021,10 @@ contains
     !  #[
     TYPE(Fcalib_PTR_type), intent(out) :: Fcalib_PTR ! result
     integer(IntAs),        intent(in)  :: Num_T, Num_RR
-    integer(i_),           intent(out) :: error_flag
+    integer,               intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     error_flag = no_error
     IF (Num_T .eq. 0) THEN
@@ -1044,7 +1049,7 @@ contains
     TYPE(Fcalib_PTR_type), intent(inout) :: Fcalib_PTR
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     IF (associated(Fcalib_PTR%Fcalib_TR)) THEN
        DO i=1,size(Fcalib_PTR%Fcalib_TR)
@@ -1059,11 +1064,11 @@ contains
     !  #[
     TYPE(Fcalib_PTR_type), intent(in)  :: Fcalib_PTR
     character(len=*),      intent(in)  :: prefix
-    integer(i_),           intent(out) :: error_flag
+    integer,               intent(out) :: error_flag
     logical,     optional, intent(in)  :: PrintAll
 
     ! local variable
-    integer(i_) :: s, step, i
+    integer :: s, step, i
     character(len=256) :: text
     character(len=15)  :: name
 
@@ -1091,8 +1096,8 @@ contains
     c_bytesize = 0
     IF (associated(Fcalib_PTR%Fcalib_TR)) THEN
        c_bytesize = c_bytesize + &
-            size(Fcalib_PTR%Fcalib_TR) * &
-            GetByteSize_Fcalib_TR(Fcalib_PTR%Fcalib_TR(1))
+            int(size(Fcalib_PTR%Fcalib_TR) * &
+                GetByteSize_Fcalib_TR(Fcalib_PTR%Fcalib_TR(1)),IntAl)
     ELSE
        print *,"WARNING in GetByteSize_Fcalib_PTR():"
        print *,"Fcalib_PTR%Fcalib_TR [seems not associated]"
@@ -1103,12 +1108,12 @@ contains
     !  #]
   subroutine write_Fcalib_PTR_to_bin_file(fileunit,Fcalib_PTR,error_flag)
     !  #[
-    integer(i_),           intent(in)  :: fileunit
+    integer,               intent(in)  :: fileunit
     TYPE(Fcalib_PTR_type), intent(in)  :: Fcalib_PTR
-    integer(i_),           intent(out) :: error_flag
+    integer,               intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -1124,12 +1129,12 @@ contains
     !  #]
   subroutine read_Fcalib_PTR_from_bin_file(fileunit,Fcalib_PTR,error_flag)
     !  #[
-    integer(i_),           intent(in)    :: fileunit
+    integer,               intent(in)    :: fileunit
     TYPE(Fcalib_PTR_type), intent(inout) :: Fcalib_PTR
-    integer(i_),           intent(out)   :: error_flag
+    integer,               intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -1147,10 +1152,10 @@ contains
     !  #[
     TYPE(BufferedFile_type), pointer       :: BufferedFile
     TYPE(Fcalib_PTR_type),   intent(inout) :: Fcalib_PTR
-    integer(i_),             intent(out)   :: error_flag
+    integer,                 intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
 
@@ -1171,10 +1176,10 @@ contains
     TYPE(RBC_DS_type), intent(out) :: RBC_DS ! result
     integer(IntAs),    intent(in)  :: Num_P, Num_T, Num_F
     integer(IntAs),    intent(in)  :: Num_FP, Num_fd, Num_RR
-    integer(i_),       intent(out) :: error_flag
+    integer,           intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: i, AllocStatus
+    integer :: i, AllocStatus
 
     error_flag = no_error
 
@@ -1318,7 +1323,7 @@ contains
     TYPE(RBC_DS_type), intent(inout) :: RBC_DS
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     IF (associated(RBC_DS%P_Grid))    deallocate(RBC_DS%P_Grid)
     IF (associated(RBC_DS%T_Grid))    deallocate(RBC_DS%T_Grid)
@@ -1360,11 +1365,11 @@ contains
     ! WARNING: PrintAll=.true. will generate about 274 MB ascii output !!!
     TYPE(RBC_DS_type), intent(in)  :: RBC_DS
     character(len=*),  intent(in)  :: prefix
-    integer(i_),       intent(out) :: error_flag
+    integer,           intent(out) :: error_flag
     logical, optional, intent(in)  :: PrintAll
 
     ! local variables
-    integer(i_)                  :: s, step, i
+    integer                      :: s, step, i
     character(len=256)           :: text
     character(len=maxlen_IntAus) :: str_IntAus
     character(len=maxlen_IntAul) :: str_IntAul
@@ -1579,7 +1584,8 @@ contains
     c_bytesize = 0
 
     IF (associated(RBC_DS%P_Grid)) THEN
-       c_bytesize = c_bytesize + size(RBC_DS%P_Grid) * c_bytelen_IntAul
+       c_bytesize = c_bytesize + &
+                    int(size(RBC_DS%P_Grid) * c_bytelen_IntAul,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%P_Grid [seems not associated]"
@@ -1587,7 +1593,8 @@ contains
     END IF
 
     IF (associated(RBC_DS%T_Grid)) THEN
-       c_bytesize = c_bytesize + size(RBC_DS%T_Grid) * c_bytelen_IntAus
+       c_bytesize = c_bytesize + &
+                    int(size(RBC_DS%T_Grid) * c_bytelen_IntAus,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%T_Grid [seems not associated]"
@@ -1595,7 +1602,8 @@ contains
     END IF
 
     IF (associated(RBC_DS%F_Gridtmp)) THEN
-       c_bytesize = c_bytesize + size(RBC_DS%F_Gridtmp) * c_bytelen_IntAd
+       c_bytesize = c_bytesize + &
+                    int(size(RBC_DS%F_Gridtmp) * c_bytelen_IntAd,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%F_Gridtmp [seems not associated]"
@@ -1604,8 +1612,8 @@ contains
 
     IF (associated(RBC_DS%Spec_Grid_PTF)) THEN
        c_bytesize = c_bytesize + &
-            size(RBC_DS%Spec_Grid_PTF) * &
-            GetByteSize_Spec_Grid_PTF(RBC_DS%Spec_Grid_PTF(1))
+            int(size(RBC_DS%Spec_Grid_PTF) * &
+                GetByteSize_Spec_Grid_PTF(RBC_DS%Spec_Grid_PTF(1)),IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%Spec_Grid_PTF [seems not associated]"
@@ -1613,7 +1621,8 @@ contains
     END IF
 
     IF (associated(RBC_DS%F_FP)) THEN
-       c_bytesize = c_bytesize + size(RBC_DS%F_FP) * c_bytelen_IntAd
+       c_bytesize = c_bytesize + &
+                    int(size(RBC_DS%F_FP) * c_bytelen_IntAd,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%F_FP [seems not associated]"
@@ -1621,7 +1630,8 @@ contains
     END IF
 
     IF (associated(RBC_DS%TA_FP)) THEN
-       c_bytesize = c_bytesize + size(RBC_DS%TA_FP) * c_bytelen_FAdoxy
+       c_bytesize = c_bytesize + &
+                    int(size(RBC_DS%TA_FP) * c_bytelen_FAdoxy,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%TA_FP [seems not associated]"
@@ -1629,7 +1639,8 @@ contains
     END IF
 
     IF (associated(RBC_DS%TB_FP)) THEN
-       c_bytesize = c_bytesize + size(RBC_DS%TB_FP) * c_bytelen_FAdoxy
+       c_bytesize = c_bytesize + &
+                    int(size(RBC_DS%TB_FP) * c_bytelen_FAdoxy,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%TB_FP [seems not associated]"
@@ -1637,7 +1648,8 @@ contains
     END IF
 
     IF (associated(RBC_DS%fd)) THEN
-       c_bytesize = c_bytesize + size(RBC_DS%fd) * c_bytelen_IntAd
+       c_bytesize = c_bytesize + &
+                    int(size(RBC_DS%fd) * c_bytelen_IntAd,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%fd [seems not associated]"
@@ -1645,7 +1657,8 @@ contains
     END IF
 
     IF (associated(RBC_DS%RR)) THEN
-       c_bytesize = c_bytesize + size(RBC_DS%RR) * c_bytelen_FAdoxy
+       c_bytesize = c_bytesize + &
+                    int(size(RBC_DS%RR) * c_bytelen_FAdoxy,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%RR [seems not associated]"
@@ -1654,8 +1667,8 @@ contains
 
     IF (associated(RBC_DS%Fcalib_PTR)) THEN
        c_bytesize = c_bytesize + &
-            size(RBC_DS%Fcalib_PTR) * &
-            GetByteSize_Fcalib_PTR(RBC_DS%Fcalib_PTR(1))
+            int(size(RBC_DS%Fcalib_PTR) * &
+                GetByteSize_Fcalib_PTR(RBC_DS%Fcalib_PTR(1)),IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%Fcalib_PTR [seems not associated]"
@@ -1664,8 +1677,8 @@ contains
 
     IF (associated(RBC_DS%Nab_PTFd)) THEN
        c_bytesize = c_bytesize + &
-            size(RBC_DS%Nab_PTFd) * &
-            GetByteSize_Nab_PTFd(RBC_DS%Nab_PTFd(1))
+            int(size(RBC_DS%Nab_PTFd) * &
+                GetByteSize_Nab_PTFd(RBC_DS%Nab_PTFd(1)),IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%Nab_PTFd [seems not associated]"
@@ -1673,7 +1686,8 @@ contains
     END IF
 
     IF (associated(RBC_DS%Fint_R)) THEN
-       c_bytesize = c_bytesize + size(RBC_DS%Fint_R) * c_bytelen_IntAd
+       c_bytesize = c_bytesize + &
+                    int(size(RBC_DS%Fint_R) * c_bytelen_IntAd,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_RBC_DS():"
        print *,"RBC_DS%Fint_R [seems not associated]"
@@ -1684,12 +1698,12 @@ contains
     !  #]
   subroutine Write_RBC_DS(fileunit,RBC_DS,error_flag)
     !  #[
-    integer(i_),       intent(in)  :: fileunit
+    integer,           intent(in)  :: fileunit
     TYPE(RBC_DS_type), intent(in)  :: RBC_DS
-    integer(i_),       intent(out) :: error_flag
+    integer,           intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
     
@@ -1784,12 +1798,12 @@ contains
     !  #]
   subroutine Read_RBC_DS(fileunit,RBC_DS,error_flag)
     !  #[
-    integer(i_),       intent(in)    :: fileunit
+    integer,           intent(in)    :: fileunit
     TYPE(RBC_DS_type), intent(inout) :: RBC_DS
-    integer(i_),       intent(out)   :: error_flag
+    integer,           intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
     
@@ -1945,10 +1959,10 @@ contains
     !  #[
     TYPE(BufferedFile_type), pointer       :: BufferedFile
     TYPE(RBC_DS_type),       intent(inout) :: RBC_DS
-    integer(i_),             intent(out)   :: error_flag
+    integer,                 intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,s
+    integer :: i,s
     
     error_flag = no_error
     
@@ -2108,10 +2122,10 @@ contains
   subroutine Fill_RBC_DS_with_Dummy_data(RBC_DS,error_flag)
     !  #[
     TYPE(RBC_DS_type), intent(inout) :: RBC_DS
-    integer(i_),       intent(out)   :: error_flag
+    integer,           intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: i,j,k,si,sj,sk,c
+    integer :: i,j,k,si,sj,sk,c
     
     error_flag = no_error
     
@@ -2121,7 +2135,7 @@ contains
     END DO
     si = size(RBC_DS%T_Grid)
     DO i=1,si
-       RBC_DS%T_Grid(i) = i
+       RBC_DS%T_Grid(i) = int(i,IntAus)
     END DO
     si = size(RBC_DS%F_Gridtmp)
     DO i=1,si
@@ -2203,10 +2217,10 @@ contains
   subroutine Check_RBC_DS_with_Dummy_data(RBC_DS,error_flag)
     !  #[
     TYPE(RBC_DS_type), intent(in)  :: RBC_DS
-    integer(i_),       intent(out) :: error_flag
+    integer,           intent(out) :: error_flag
 
     ! local variables
-    integer(i_)  :: i,j,k,si,sj,sk,c
+    integer                 :: i,j,k,si,sj,sk,c
     real(FAdoxy), parameter :: eps = 1.e-9
     real(FAdoxy)            :: diff
     error_flag = no_error
@@ -2305,11 +2319,7 @@ contains
   subroutine Init_RBC_DataStructure(RBC, error_flag)
     !  #[
     TYPE(RBC_DataType), intent(out) :: RBC ! output
-!    integer(i_), intent(in)  :: N_meas     ! input
-    integer(i_), intent(out) :: error_flag ! output
-
-    ! local variable
-!    integer(i_) :: m, i, AllocStatus
+    integer,     intent(out) :: error_flag ! output
 
     ! init
     error_flag = no_error
@@ -2329,9 +2339,6 @@ contains
     TYPE(RBC_DataType), intent(inout) :: RBC ! input/output
     ! (contents will be deallocated after this routine)
 
-    ! local variables
-    !integer(i_) :: m,i
-    
     ! clean up the header datastructures
     IF (associated(RBC%SPH)) call Delete_RBC_SPH(RBC%SPH)
 
@@ -2353,7 +2360,7 @@ contains
 
     TYPE(RBC_DataType), intent(in)  :: RBC        ! input
     character(len=*),   intent(in)  :: prefix     ! input
-    integer(i_),        intent(out) :: error_flag ! output
+    integer,            intent(out) :: error_flag ! output
     logical,  optional, intent(in)  :: PrintAll   ! optional input
 
     ! local variable
@@ -2365,14 +2372,14 @@ contains
 
     name = "%FH"
     IF (associated(RBC%FH)) THEN
-       call Print_FH(RBC%FH)
+       call Print_FH(RBC%FH,error_flag,prefix)
     ELSE
        print *,trim(prefix)//trim(name)//trim(not_associated2)
     END IF
 
     name = "%MPH"
     IF (associated(RBC%MPH)) THEN
-       call Print_MPH(RBC%MPH)
+       call Print_MPH(RBC%MPH,error_flag,prefix)
     ELSE
        print *,trim(prefix)//trim(name)//trim(not_associated2)
     END IF
@@ -2420,8 +2427,8 @@ contains
     character(len=*),  intent(in)  :: prefix
     character(len=*),  intent(in)  :: name
     logical, optional, intent(in)  :: PrintAll
-    integer(i_),       intent(in)  :: s
-    integer(i_),       intent(out) :: step
+    integer,           intent(in)  :: s
+    integer,           intent(out) :: step
 
     ! local variables
     logical                      :: do_PrintAll

@@ -301,4 +301,4 @@ do jlon=kidia,kfdia
    & zrayon_solaire)))  
 enddo
 IF (LHOOK) CALL DR_HOOK('FRASOLU',1,ZHOOK_HANDLE)
-end
+end subroutine frasolu

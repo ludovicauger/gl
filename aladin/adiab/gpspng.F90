@@ -1,5 +1,5 @@
 SUBROUTINE GPSPNG( &
- & KSTART   ,KEND     ,POROGL   ,POROGM   , &
+ & KSTART   ,KEND     ,POROG    ,POROGL   ,POROGM   , &
  & PSPT0    ,PSPT0L   ,PSPT0M   , &
  & PUT0     ,PUT0L    ,PVT0     ,PVT0L    ,PDIVT0   , &
  & PVORT0   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     , &
@@ -22,6 +22,7 @@ SUBROUTINE GPSPNG( &
 ! ---------
 !   KSTART  - start of work
 !   KEND    - end of work
+!   POROG   - surface geopotential
 !   POROGL  - zonal derivative of surface geopotential
 !   POROGM  - meridional derivative of surface geopotential
 !   PSPT0   - ln(pi_S)
@@ -93,6 +94,7 @@ SUBROUTINE GPSPNG( &
 !   25-Nov-2004 Y. Seity      new arguments to GNHX to compute R and Cp
 !   18-Jul-2005 R. Brozkova   VDAUX => "X" term cleaning.
 !   03-Dec-2007 K. Yessad     ND4SYS=2
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 ! -----------------------------------------------------------------------------
 
@@ -100,7 +102,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   ,LUVDER   , &
  &                    LVOR     ,NSPEC2
-USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS   ,LNHX     ,LNHXDER
+USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS   ,LNHX     ,LNHXDER  ,LRWSDLR
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPONG  , ONLY : REPONGF  ,REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
@@ -112,6 +114,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG  (NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL (NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM (NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0  (NPROMA) 
@@ -173,6 +176,7 @@ INTERFACE
 #include "einv_trans.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
 #include "gnhgw2svd.intfb.h"
 #include "gnhsvd2gw.intfb.h"
 #include "gnhx.intfb.h"
@@ -184,6 +188,7 @@ IF (LHOOK) CALL DR_HOOK('GPSPNG',0,ZHOOK_HANDLE)
 ! -----------------------------------------------------------------------------
 
 LLVFE=LVERTFE.AND.LVFE_GW
+IF (LRWSDLR) CALL ABOR1('GPSPNG: LRWSDLR not yet coded')
 
 ! -----------------------------------------------------------------------------
 
@@ -198,7 +203,7 @@ IF ( LNHDYN ) THEN
 
     IF (ND4SYS == 1) THEN
       CALL GNHX( &
-       & NPROMA   ,KSTART   ,KEND     ,POROGL   ,POROGM   , &
+       & NPROMA   ,KSTART   ,KEND     ,POROG    ,POROGL   ,POROGM   , &
        & PSPT0    ,PSPT0L   , &
        & PSPT0M   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     , &
        & PQT0L    ,PQT0M    ,PLT0     ,PLT0L    ,PLT0M    , &
@@ -422,7 +427,7 @@ IF ( LNHDYN ) THEN
   IF ( NVDVAR == 4 .AND. ND4SYS == 1 ) THEN
 
     CALL GNHX( &
-     & NPROMA   ,KSTART   ,KEND     ,POROGL   ,POROGM   , &
+     & NPROMA   ,KSTART   ,KEND     ,POROG    ,POROGL   ,POROGM   , &
      & PSPT0    ,PSPT0L   , &
      & PSPT0M   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     , &
      & PQT0L    ,PQT0M    ,PLT0     ,PLT0L    ,PLT0M    , &
@@ -435,11 +440,33 @@ IF ( LNHDYN ) THEN
   ENDIF
 
   ! transform gw ---> vd
-  CALL GNHGW2SVD( &
-   & KSTART   ,KEND     ,NVDVAR   ,&
-   & PSPT0    ,PTT0     ,PSPD0    ,&
-   & ZNHX     ,ZGW      ,PSVD0     &
-   & )  
+  IF (LLVFE) THEN
+    CALL ABOR1('GPSPNG: LVFE_GW not yet coded!')
+    ! Remark K.Y.:
+    ! In some options, requires to have (gw)_surf additionally to full lev (gw),
+    !  this can be obtained from the above call to GNHSVD2GW, then filtered.
+    ! To compute full level (-g dw) from full level (gw), I don't recommand
+    !  to apply RDERI to (gw) itself (because RDERI is not equal to RINTE**-1)
+    !  but to the increment (REPONGF-1)*ZGW (but that requires to save
+    !  (-g dw) before filtering in the above call to GNHSVD2GW).
+    !  * (-g dw)_filt = ((-g dw)_filt - (-g dw)_unfilt) + (-g dw)_unfilt
+    !  * the above call to GNHSVD2GW can provide (-g dw)_unfilt
+    !  * apply GNHGW2SVD to (gw)_filt-(gw)_unfilt=(REPONGF-1)*(gw)_unfilt:
+    !    that provides ((-g dw)_filt - (-g dw)_unfilt).
+    !  * inside GNHGW2SVD, add (-g dw)_unfilt, and continue calculations
+    !    in order to provide 'vd'.
+    !  The call to GNHGW2SVD will look like:
+    !   CALL GNHGW2SVD(KSTART,KEND,NVDVAR,PSPT0,PTT0,PSPD0,PSVD0,&
+    !    & PNHX=ZNHX,PGWF=ZGW,PGWS=filtered (gw_surf),&
+    !    & PGWRF=unfiltered (gw),&
+    !    & PGWRS=unfiltered (gw_surf) computed inside GNHSVD2GW,&
+    !    & PGDWR=unfiltered (g dw) computed inside GNHSVD2GW)  
+    !  The problem is the same of the implementation of LGWADV+LVFE_GW
+    !   in the SL scheme (see the call to GNHGW2SVD in LAPINEB).
+  ELSE
+    CALL GNHGW2SVD(KSTART,KEND,NVDVAR,PSPT0,PTT0,PSPD0,PSVD0,&
+     & PNHX=ZNHX,PGWH=ZGW)  
+  ENDIF
 
   ! compute grad(vd) - dirty part using spectral transforms
   DO JLEV = 1, NFLEVG

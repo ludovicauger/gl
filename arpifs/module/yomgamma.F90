@@ -1,87 +1,70 @@
-!########################
-    MODULE YOMGAMMA
-!########################
+MODULE YOMGAMMA
 
-!INTERFACE
-
-!FUNCTION GAMMA(PX)  RESULT(PGAMMA)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-!USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
 IMPLICIT NONE
+
 SAVE
-
-!REAL(KIND=JPRB), INTENT(IN)                                  :: PX
-!REAL(KIND=JPRB), INTENT(OUT)                                 :: PGAMMA
-!END FUNCTION GAMMA
-
-!END INTERFACE
-
-
-!END MODULE MODI_GAMMA
 
 CONTAINS
 
-!     ##################################
-!      FUNCTION GENERALIZED_GAMMA(PX)  RESULT(PGAMMA)
-      REAL FUNCTION GENERALIZED_GAMMA(PX)  
-!     ##################################
+REAL FUNCTION GENERALIZED_GAMMA(PX)  
 
-!!****  *GENERALIZED_GAMMA * -  Gamma  function
-!!
-!!
-!!    PURPOSE
-!!    -------
+!****  *GENERALIZED_GAMMA * -  Gamma  function
+!
+!
+!    PURPOSE
+!    -------
 !       The purpose of this function is to compute the Generalized gamma
 !    function of its argument.
 
 
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!      NONE
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!      None
-!!
-!!    REFERENCE
-!!    ---------
-!!      Press, Teukolsky, Vetterling and Flannery: Numerical Recipes, 206-207
-!!
-!!    AUTHOR
-!!    ------
-!!      Jean-Pierre Pinty *LA/OMP*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      Original     7/11/95
-!!      S.Martinez   2008/03/11 - rename function GAMMA to GENERALIZED_GAMMA
-!!                                to avoid confusion with not always intrinsic
-!!                                GAMMA function...
+!**  METHOD
+!    ------
+!
+!    EXTERNAL
+!    --------
+!      NONE
+!
+!    IMPLICIT ARGUMENTS
+!    ------------------
+!      None
+!
+!    REFERENCE
+!    ---------
+!      Press, Teukolsky, Vetterling and Flannery: Numerical Recipes, 206-207
+!
+!    AUTHOR
+!    ------
+!      Jean-Pierre Pinty *LA/OMP*
+!
+!    MODIFICATIONS
+!    -------------
+!      Original     7/11/95
+!      S.Martinez   2008/03/11 - rename function GAMMA to GENERALIZED_GAMMA
+!                                to avoid confusion with not always intrinsic
+!                                GAMMA function...
 
 !*       0. DECLARATIONS
 !           ------------
 
-!USE PARKIND1  ,ONLY : JPIM     ,JPRB
-!IMPLICIT NONE
 
 !*       0.1 declarations of arguments and result
 
 REAL(KIND=JPRB), INTENT(IN)                     :: PX
-!REAL(KIND=JPRB), INTENT(OUT)                    :: PGAMMA
 
 !*       0.2 declarations of local variables
 
 INTEGER(KIND=JPIM)      :: JJ ! Loop index
 REAL(KIND=JPRB)         :: ZSER,ZSTP,ZTMP,ZX,ZY,ZCOEF(6)
 REAL(KIND=JPRB)         :: ZPI
-!REAL(KIND=JPRB)         :: ZHOOK_HANDLE
 REAL(KIND=JPRB)         :: ZGAMMA
 
+REAL(KIND=JPRB)         :: ZHOOK_HANDLE
 
-!IF (LHOOK) CALL DR_HOOK('GAMMA',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('GENERALIZED_GAMMA',0,ZHOOK_HANDLE)
 
 ZCOEF(1) = 76.18009172947146
 ZCOEF(2) =-86.50532032941677
@@ -114,7 +97,8 @@ ELSE
 ENDIF
 
 GENERALIZED_GAMMA=ZGAMMA
-!IF (LHOOK) CALL DR_HOOK('GAMMA',1,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('GENERALIZED_GAMMA',1,ZHOOK_HANDLE)
 
 END FUNCTION GENERALIZED_GAMMA
 

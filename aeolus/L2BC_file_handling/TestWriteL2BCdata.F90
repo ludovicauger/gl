@@ -28,7 +28,16 @@ program TestWriteL2BCdata
   !                               WriteL2BCfile routine
   !     30-Jul-2007 J. de Kloe    adapt to changed interface of Fill_FH_Items
   !     30-Jul-2007 J. de Kloe    adapted to changed Fill_L2BC_MPH routine
-  !
+  !     03-Sep-2007 P. Poli       introduce L2BC_Headers, change L2BC_DataType 
+  !                               to L2BC_BRC_DataType and L2BC_HDR_DataType
+  !     10-Oct-2007 J. de Kloe    adapted to use FH_Default_Fields
+  !     18-Oct-2007 J. de Kloe    adapted to use MPH_Default_Fields
+  !     14-Nov-2007 J. de Kloe    made timestep 8 bytes and subtracted a 
+  !                               millisecond to make the result more portable
+  !     07-Dec-2007 J. de Kloe    adapted to changed FH/MPH interface
+  !     16-Jan-2008 J. de Kloe    phase out integer kind i_
+  !     25-Feb-2008 J. de Kloe    corrected filling of mph%ref_doc field
+  !     26-Feb-2008 D. Tan        modified  filling of mph%ref_doc, more comments
   !
   !  #]
   !  #[ Modules used
@@ -38,34 +47,44 @@ program TestWriteL2BCdata
                                 Get_Cmdline_Options_L2BCds,  &
                                 Print_L2BCds_Settings, &
                                 set_L2BC_string
-  USE L2BC_DataStructure, only: L2BC_DataType, Init_L2BC_DataStructure, &
-                                Delete_L2BC_DataStructure, &
+  USE L2BC_DataStructure, only: L2BC_HDR_DataType, &
+                                L2BC_BRC_DataType, &
+                                Init_L2BC_HDR_DataStructure, &
+                                Init_L2BC_BRC_DataStructure, &
+                                Delete_L2BC_HDR_DataStructure, &
+                                Delete_L2BC_BRC_DataStructure, &
                                 GetStatisticsL2BMieDS, &
                                 GetStatisticsL2BRayleighDS, &
                                 Fill_L2BC_FH, Fill_Remaining_L2BC_MPH_Items, &
                                 Fill_L2BC_SPH
   USE L2B_Rayleigh_MDS, only: Print_L2B_Rayleigh_hlos_profile
   USE L2B_Mie_MDS,      only: Print_L2B_Mie_hlos_profile
+  USE L2B_AuxPar_DataStructure, only: FH_Default_Fields_Type, &
+                          Init_FH_Default_Fields, Init_MPH_Default_Fields, &
+                          MPH_Default_Fields_type
+  USE L2B_Proc_Settings, only: L2BP_Settings_type,Init_L2B_Proc_Settings
   USE FixedHeader,  only: Init_FH, Fill_FH_items, Print_FH, &
-                          running_at_LOCAL_MET_INST
+                          systemstr_LOCAL_MET_INST
   USE MainProductHeader, only: Init_MPH, Fill_MPH_items, Print_MPH
   USE WriteL2BCdata, only: InitWriteL2BCfileModule, WriteL2BCfile
 
   USE Compiler_Features, only: newline
   USE ErrorHandler, only: no_error, program_abort, error_allocate
-  USE Numerics, only: i_, i4_, i2_, r_, r8_
+  USE Numerics, only: r8_
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAl, IntAus, &
                               DateTimeType, SetDateTime, IncrementDateTime
   USE Logging, only: logmsg,log_error
-
+  USE AeolusConstants, only: software_ProcName, software_version, &
+                             Ref_Doc_L2BC
   !  #]
   !  #[ local variables and parameters
 
   implicit none
 
-  integer(i_)        :: error_flag, AllocStatus
+  integer            :: error_flag, AllocStatus
   ! P. Poli: modified this structure so that it can store several BRCs
-  TYPE(L2BC_DataType), dimension(:), pointer :: L2BC
+  TYPE(L2BC_BRC_DataType), dimension(:), pointer :: L2BC
+  TYPE(L2BC_HDR_DataType),               pointer :: L2BC_Headers
   logical            :: ZeroObs_flag
   logical            :: Empty_flag
   logical            :: BRC200_flag
@@ -74,14 +93,17 @@ program TestWriteL2BCdata
   type(DateTimeType) :: DateTimeStart
   type(DateTimeType) :: DateTimeStop
   real(r8_)          :: timestep
+  TYPE(FH_Default_Fields_Type)  :: FH_Default_Fields
+  TYPE(MPH_Default_Fields_Type) :: MPH_Default_Fields
+  TYPE(L2BP_Settings_type)      :: L2BP_Settings
 
   ! used to fill Mie_MDS, Rayleigh_MDS
-  integer(i_)        :: N_Meas,N_Range_Gates
+  integer            :: N_Meas,N_Range_Gates
   integer(IntAuc)    :: N_Meas_to_write
   integer(IntAuc)    :: N_Obs_Max_Rayleigh,N_Obs_Max_Mie
   integer(IntAuc)    :: N_Obs_Mie_to_write
   integer(IntAuc)    :: N_Obs_Rayleigh_to_write
-  integer(i_)        :: iBRC, Num_BRC
+  integer            :: iBRC, Num_BRC
   real(r8_)          :: Sat_Track
   logical            :: L2C_flag
   character(len=3)   :: L2BC_string
@@ -132,7 +154,11 @@ program TestWriteL2BCdata
   error_flag = no_error
   call InitWriteL2BCfileModule(error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"InitWriteL2BCfileModule()")
+       call program_abort(error_flag,"InitWriteL2BCfileModule")
+
+  call Init_L2B_Proc_Settings(L2BP_Settings,error_flag,L2C_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_L2B_Proc_Settings")
 
   ! use the commandline switch -200BRC to produce a 200 BRC example
   ! test file with 5 observations per channel and 67 measurements per BRC
@@ -176,16 +202,16 @@ program TestWriteL2BCdata
      print *,'TestWriteL2BCdata: Processing BRC # ',iBRC,' =============='
 
      IF (Empty_flag) THEN
-        call Init_L2BC_DataStructure(L2BC(iBRC), &
+        call Init_L2BC_BRC_DataStructure(L2BC(iBRC), &
                                      0, 0_IntAuc, 0_IntAuc, 0, error_flag)
         IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"Init_L2BC_DataStructure()")
+             call program_abort(error_flag,"Init_L2BC_BRC_DataStructure()")
      ELSE
-        call Init_L2BC_DataStructure(L2BC(iBRC),N_meas, &
+        call Init_L2BC_BRC_DataStructure(L2BC(iBRC),N_meas, &
              N_Obs_Max_Mie, N_Obs_Max_Rayleigh, N_Range_Gates,&
              error_flag,L2C_flag=L2C_flag)
         IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"Init_L2BC_DataStructure()")
+             call program_abort(error_flag,"Init_L2BC_BRC_DataStructure()")
      END IF
 
      print *,'TestWriteL2BCdata: initialized L2BC(',iBRC,')'
@@ -198,34 +224,68 @@ program TestWriteL2BCdata
      END IF
      ! Handle Headers
      IF (iBRC .eq. 1) THEN
-        print *,'TestWriteL2BCdata: initializing L2BC(1) headers'
+        print *,'TestWriteL2BCdata: initializing L2BC_Headers'
+
+        allocate(L2BC_Headers)
+        call Init_L2BC_HDR_DataStructure(L2BC_Headers, error_flag)
 
         call SetDateTime(DateTimeStart,2001,03,12,12,34,56.0_r8_)
-        timestep = 124. ! 2 minutes 6 seconds     
+        timestep = 123.999_r8_ ! 2 minutes 3 seconds  999 milliseconds   
+        ! NOTE: use a value just below 124 to make sure the ceil() returns
+        ! with 124 If you give 124.0 here, the ceil() used to get
+        ! FH%Validity_Period%Validity_Stop might return with 125
+        ! due to machine inaccuracy ! (And this makes the result not portable!)
+
         DateTimeStop = DateTimeStart
         call IncrementDateTime(DateTimeStop,timestep)
 
-        call Fill_L2BC_FH(L2BC, DateTimeStart, DateTimeStop, &
+        call Init_FH_Default_Fields(FH_Default_Fields)
+        IF (L2C_flag) THEN 
+           FH_Default_Fields%File_Description(:) = "Level 2C Product"
+        ELSE
+           FH_Default_Fields%File_Description(:) = "Level 2B Product"
+        END IF
+        FH_Default_Fields%Notes(:)            = "Room for some"//newline//&
+                                                "additional remarks"
+        FH_Default_Fields%Mission(:)          = "Aeolus"
+        FH_Default_Fields%File_Class(:)       = "TEST"
+        FH_Default_Fields%File_Version(:)     = "0001"
+        FH_Default_Fields%System(:)           = "LOCAL"
+        FH_Default_Fields%Creator(:)          = software_ProcName
+        FH_Default_Fields%Creator_Version(:)  = software_version
+
+        ! The L2BP_Settings struct is used to transfer some JobOrder
+        ! items to the filling of the FH and MPH, 
+        ! but since we do not use a JobOrder 
+        ! file in the write program, we have to fill these manually.
+        L2BP_Settings%System              = systemstr_LOCAL_MET_INST
+        L2BP_Settings%Creator             = "L2BP"
+        L2BP_Settings%Creator_Version     = software_version
+        L2BP_Settings%File_Class          = "TEST"
+
+        call Fill_L2BC_FH(L2BC_Headers, FH_Default_Fields, &
+                          L2BP_Settings, DateTimeStart, DateTimeStop, &
                           error_flag,L2C_flag=L2C_flag)
         IF (error_flag .ne. no_error) THEN
            call logmsg(log_error,"aborted Fill_L2BC_FH")
            call program_abort(error_flag,"Fill_L2BC_FH")
         END IF
 
-        ! allocate, initialise and fill the L2B MPH, 
-        allocate(L2BC(1)%MPH,STAT=AllocStatus)
-        IF (AllocStatus.ne. 0) THEN
-           call logmsg(log_error,"Allocation problem in: TestWriteL2BCdata")
-           call program_abort(error_allocate,"TestWriteL2BCdata")
-        END IF
+        MPH_Default_Fields%Ref_Doc(:)      = Ref_Doc_L2BC
+        MPH_Default_Fields%Software_Ver(:) = software_version
+        MPH_Default_Fields%Proc_Center(:)  = "L2_MF"
+                        ! the location where this file was produced
+                        ! Obsolete.  Product files eventually filled with
+                        ! L2BC_Headers%FH%System and/or L2BP_Settings%System.
+                        ! Copy (possibly truncated) of FixedHeader system
+                        ! (new requirement in spr 28)
 
-        call Init_MPH(L2BC(1)%MPH, error_flag)
-        IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted Init_MPH")
-           call program_abort(error_flag,"Init_MPH")
-        END IF
-    
-        call Fill_Remaining_L2BC_MPH_Items(L2BC, error_flag,L2C_flag=L2C_flag)
+        ! fill the L2B MPH
+        call Fill_Remaining_L2BC_MPH_Items(L2BC_Headers%MPH, L2BC_Headers%FH,&
+                                           L2BP_Settings, MPH_Default_Fields, &
+                                           DateTimeStart, DateTimeStop, &
+                                           error_flag, &
+                                           L2C_flag=L2C_flag)
         IF (error_flag .ne. no_error) THEN
            call logmsg(log_error,"aborted Fill_L2BC_MPH")
            call program_abort(error_flag,"Fill_L2BC_MPH")
@@ -234,7 +294,7 @@ program TestWriteL2BCdata
         ! after the looping is done, so save a copy here
         Sat_Track = 0.0
 
-        print *,'TestWriteL2BCdata: initialized L2BC(1) Headers'
+        print *,'TestWriteL2BCdata: initialized L2BC_Headers'
      ENDIF
  
   enddo
@@ -365,7 +425,7 @@ program TestWriteL2BCdata
 
      N_Obs_Mie_to_write            = 0_IntAuc
      N_Obs_Rayleigh_to_write       = 0_IntAuc
-     Num_BRC                       = 0_IntAuc
+     Num_BRC                       = 0
   END IF
   
   ! to fill (dummy value for now):
@@ -388,7 +448,7 @@ program TestWriteL2BCdata
   Num_Invalid_Obs_L2C_Ray =  0_IntAus
 
   print *,"filling L2BC%SPH"
-  call Fill_L2BC_SPH(L2BC, Num_BRC, &
+  call Fill_L2BC_SPH(L2BC_Headers, Num_BRC, &
        lat_start, lat_stop, lon_start, lon_stop, &
        Sat_Track, &
        N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, N_Meas_to_write, &
@@ -417,7 +477,7 @@ program TestWriteL2BCdata
   END IF
 
   print *,'TestWriteL2BCdata: calling WriteL2BCfile'
-  call WriteL2BCfile(Num_BRC, L2BC, N_Meas_to_write, &
+  call WriteL2BCfile(Num_BRC, L2BC_Headers, L2BC, N_Meas_to_write, &
                      N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
                      L2BCresultdir     = "./", &
                      L1Bfilename       = "[Undefined]", &
@@ -433,9 +493,11 @@ program TestWriteL2BCdata
 
   ! clean the used memory
   DO iBRC=1,size(L2BC)
-     call Delete_L2BC_DataStructure(L2BC(iBRC),L2C_flag=L2C_flag)
+     call Delete_L2BC_BRC_DataStructure(L2BC(iBRC),L2C_flag=L2C_flag)
   END DO
   deallocate(L2BC)
+  call Delete_L2BC_HDR_DataStructure(L2BC_Headers)
+  deallocate(L2BC_Headers)
 
   print *,"done writing "//L2BC_string//" test datafile"
 

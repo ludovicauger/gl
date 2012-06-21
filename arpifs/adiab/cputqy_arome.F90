@@ -1,4 +1,4 @@
-SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, KDIM, PDT,&
+SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, KFLDN, KFLDX, PDT,&
  !  Variables 2D Input
  & PTENDT, PTENDR, PTENDU, PTENDV, PTENDD, PTENDTKE,PTENDEXT,&
  !  Variables 2D In/Out
@@ -15,7 +15,7 @@ SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, KDIM, PDT,&
 !       KSTART : DEBUT DE LA BOUCLE HORIZONTALE
 !       KPROF : BORNE HORIZONTALE DES CALCULS
 !       KFLEV : DIMENSION ET BORNE VERTICALE
-!       KDIM : SECONDE DIMENSION de PEXT1 (/= selon SL ou pas)
+!       KFLDN, KFLDX : SECONDE DIMENSION de PEXT1 (/= selon SL ou pas)
 !       PDT : PAS DE TEMPS EFFECTIF
 
 !       PTTS (KPROMA,KFLEV) : TENDANCE DE TEMPERATURE 
@@ -33,11 +33,14 @@ SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, KDIM, PDT,&
 !       PQL1 : Ql au temps 1
 !       PQI1 : Qi au temps 1
 
-!      03/03/03 Creation par Y. Seity et S. Malardel
-!      04/07/27 Modif par G. Hello (to run Hydrostatic case)
-!      05/09/28 Modif par Y. Seity (Add PTENDEXT)
+!     Modifications
+!     -------------
+!   03/03/03 Creation par Y. Seity et S. Malardel
+!   04/07/27 Modif par G. Hello (to run Hydrostatic case)
+!   05/09/28 Modif par Y. Seity (Add PTENDEXT)
+!   25-Jan-08 K. Yessad: bug correction for EXT.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      07/12/18 Modif par Y. Seity (Add Hail PQH1)
-
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -45,7 +48,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMARAR   ,ONLY : NRR
 USE YOMCT0   , ONLY : LNHDYN
 USE YOM_YGFL , ONLY : NGFL_EXT,YH
-USE YOMDIM   , ONLY : NFLSUL
 
 ! ----------------------------------------------------------------------------
 
@@ -53,7 +55,8 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
@@ -73,14 +76,14 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQS1(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQG1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQH1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE1(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXT1(KPROMA,KDIM) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXT1(KPROMA,KFLDN:KFLDX,NGFL_EXT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVT1(KPROMA,KFLEV) 
 
 ! ----------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV, JROF, JEXT, IDIM0
+INTEGER(KIND=JPIM) :: JLEV, JROF, JEXT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
@@ -95,7 +98,6 @@ IF (LHOOK) CALL DR_HOOK('CPUTQY_AROME',0,ZHOOK_HANDLE)
 
 DO JLEV = 1, KFLEV
   DO JROF = KSTART, KPROF
-
     PTT1(JROF,JLEV) = PTT1(JROF,JLEV)+PTENDT(JROF,JLEV)*PDT 
     PUT1(JROF,JLEV) = PUT1(JROF,JLEV)+PTENDU(JROF,JLEV)*PDT
     PVT1(JROF,JLEV) = PVT1(JROF,JLEV)+PTENDV(JROF,JLEV)*PDT
@@ -104,25 +106,14 @@ DO JLEV = 1, KFLEV
 ENDDO
 
 !  ------------------------------------------------------------
-!   2. CALCUL DE L'EVOLUTION DES SCALAIRES PASSIFS
+!   2. CALCUL DE L'EVOLUTION DES EXTRA-GFL 
 !  ------------------------------------------------------------
-IDIM0=1
-DO JEXT=1, NGFL_EXT
-  IF (KDIM==(2+KFLEV)*NGFL_EXT) THEN
-  ! cas ou advection SL, pour tenir compte des points de garde en bas
-    IDIM0=IDIM0+NFLSUL
-  ENDIF
-  DO JLEV = 1, KFLEV
-    DO JROF = KSTART, KPROF
-       PEXT1(JROF,IDIM0+JLEV-1) = PEXT1(JROF,IDIM0+JLEV-1)+&
-                                &PTENDEXT(JROF,JLEV,JEXT)*PDT
+DO JEXT=1,NGFL_EXT
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PEXT1(JROF,JLEV,JEXT)=PEXT1(JROF,JLEV,JEXT)+PTENDEXT(JROF,JLEV,JEXT)*PDT
     ENDDO
   ENDDO
-  IDIM0=IDIM0+KFLEV
-  IF (KDIM==(2+KFLEV)*NGFL_EXT) THEN
-  ! cas ou advection SL, pour tenir compte des points de garde en haut
-    IDIM0=IDIM0+NFLSUL
-  ENDIF
 ENDDO
 
 !  ------------------------------------------------------------

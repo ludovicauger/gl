@@ -1,15 +1,18 @@
 SUBROUTINE FPBIPERE(KDLUX,KDGUX,KDLON,KDGL,KNUBI,KD1,PGPBI,KDADD,LDZON)
 
+#ifdef DOC
+
 !****   *FPBIPERE*  - Full-POS interface for double periodicisation
 
 !   purpose  :
 !   --------
 !     To bi-periodicise the post-processed fields, or just fill the extension zone
 !      with the mean value of C+I area
+!
 
 !**   INTERFACE.
 !     ----------
-!         *CALL*   *FPBIPERE*(...)
+!         *CALL*   *FPBIPERE*(KDLUX,KDGUX,KDLON,KDGL,KNUBI,KD1,PGPBI,KDADD,LDZON)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -22,7 +25,6 @@ SUBROUTINE FPBIPERE(KDLUX,KDGUX,KDLON,KDGL,KNUBI,KD1,PGPBI,KDADD,LDZON)
 !         PGPBI : input/output gridpoint array on C U I U E.
 !         LDZON : .true. if input grid on C U I U E (.false. if C U I)
 !         KDADD : 1 to test biperiodiz.
-
 !        IMPLICIT ARGUMENTS
 !        --------------------
 
@@ -41,23 +43,25 @@ SUBROUTINE FPBIPERE(KDLUX,KDGUX,KDLON,KDGL,KNUBI,KD1,PGPBI,KDADD,LDZON)
 
 !     AUTHOR.
 !     -------
-!      RYAD EL KHATIB *METEO-FRANCE*
+!        RYAD EL KHATIB *METEO-FRANCE*
 
 !     MODIFICATIONS.
 !     --------------
-!      R. El Khatib : 01-08-07 Pruning options
-!      M.Hamrud     : 01-Oct-2003 CY28 Cleaning
-!      F. Taillefer : 04-10-21 Add LDZON
-!      A. Stanesic  : 28-03-08: KDADD - test of externalized biper.
+!        ORIGINAL : 95-07-18
+!        Modified : 
+!          R. El Khatib : 95-12-28 Possibility to just fill E area
+!                                  with the mean value of C+I area
+!          R. El Khatib : 01-08-07 Pruning options
+!          M.Hamrud     : 01-Oct-2003 CY28 Cleaning
+!          F. Taillefer : 04-10-21 Add LDZON
+!	   A. Stanesic  : 28-03-08: KDADD - test of externalized biper.
 !     ------------------------------------------------------------------
+#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE ESPLINE_MOD
 USE ESMOOTHE_MOD
-
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUBI 
@@ -66,24 +70,22 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDADD
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPBI(KD1,KNUBI) 
 LOGICAL, OPTIONAL ,INTENT(IN)    :: LDZON
-
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZGPBI(KDLON+KDADD,KNUBI,KDGL+KDADD)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDADD
 INTEGER(KIND=JPIM) :: IND, ISTAE, JGL, JLON, JNUBI
+
 LOGICAL         :: LLZON
 REAL(KIND=JPRB) :: ZALFA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('FPBIPERE',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 !*         1. PREPARE INPUT ARRAY
 !             ------------------
+
+IF (LHOOK) CALL DR_HOOK('FPBIPERE',0,ZHOOK_HANDLE)
 
 LLZON=.FALSE.
 IF(PRESENT(LDZON)) LLZON=LDZON

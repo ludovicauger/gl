@@ -15,6 +15,7 @@ SAVE
 ! 16-Jul-2005 R. Brozkova - Cleaning VDAUX; introducing "X" in NFTHER GMV
 ! K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
 ! K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
+! N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !--------------------------------------------------------------------
 
@@ -61,12 +62,19 @@ INTEGER(KIND=JPIM) :: MTL
 INTEGER(KIND=JPIM) :: MTM
 INTEGER(KIND=JPIM) :: MEDOT
 INTEGER(KIND=JPIM) :: MUNL
+INTEGER(KIND=JPIM) :: MUNL_SI
 INTEGER(KIND=JPIM) :: MVNL
+INTEGER(KIND=JPIM) :: MVNL_SI
 INTEGER(KIND=JPIM) :: MTNL
+INTEGER(KIND=JPIM) :: MTNL_SI
 INTEGER(KIND=JPIM) :: MSPNL
+INTEGER(KIND=JPIM) :: MSPNL_SI
 INTEGER(KIND=JPIM) :: MVCASRS
+INTEGER(KIND=JPIM) :: MRDLASR
 INTEGER(KIND=JPIM) :: MVWVNL
+INTEGER(KIND=JPIM) :: MSVDNL_SI
 INTEGER(KIND=JPIM) :: MSPDNL
+INTEGER(KIND=JPIM) :: MSPDNL_SI
 INTEGER(KIND=JPIM) :: MYNL
 INTEGER(KIND=JPIM) :: MDIV
 INTEGER(KIND=JPIM) :: MVOR

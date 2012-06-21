@@ -1,7 +1,7 @@
 SUBROUTINE rtl_oberror(klen,ksensor)
 
 !**** *rtl_oberror* - Assigns observation errors for limb radiances
-!
+
 !     N. Bormann             ECMWF          2004/11/22
 
 !     PURPOSE
@@ -10,7 +10,7 @@ SUBROUTINE rtl_oberror(klen,ksensor)
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL rtl_oberror(klen,ksensor) 
 !     WHERE KLEN      = Number of observations for this set
 !           KSENSOR   = Sensor number for this set

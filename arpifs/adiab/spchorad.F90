@@ -140,7 +140,7 @@ IF (NCONF == 1&
 
       IF (LSTRHD) THEN
 
-!           2.1	 Diffusion when stretching.
+!           2.1  Diffusion when stretching.
 
 !       * The order in ZSPX, ZSPY and also in RHDI is assumed to be the
 !         following one for hydrostatic model:
@@ -305,7 +305,7 @@ IF (NCONF == 1&
 
       ELSE
 
-!           2.2	 Diffusion when no stretching.
+!           2.2  Diffusion when no stretching.
 
         CALL GSTATS(1035,0)
 

@@ -59,7 +59,7 @@ SAVE
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
 !     NICESEAMASK - /1/2/3 ice-sea mask based on /SST/ice cc/both
 !     NSCAWSOLMAX - Maximum allowed number or ambigious scatterometer wind solutions
-!     LQSCATAZI   - if T, perform QC on azimuth diversity for QuikSCAT
+!     LQSCATAZI   - if T, perform QC on azimith diversity for QuikSCAT
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
@@ -68,7 +68,7 @@ SAVE
 !     RAIREPPCENTTHIN  - Minimum difference of pressure ratio between levels used for aircraft thinning (default 5%==0.05)
 !     RAIREPTOPPRES - Top pressure level [Pa] for aircraft thinning (default 10000.)
  
-!
+
 !     LPERTURB    L    TO PERTURB IN ANALYSIS ENSEMBLE (DEFAULT = .FALSE.)
 !     NAENSEMBLE  I    ANALYSIS ENSEMBLE GROUP NUMBER
 !     NAEMEMBER   I    ANALYSIS ENSEMBLE MEMBER NUMBER

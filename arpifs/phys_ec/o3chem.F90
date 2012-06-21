@@ -96,6 +96,7 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 !                               in heterogeneous chemistry (recommended by D. Cariolle)
 !                               Scaling of het. chem. term by p/p0 (recommended 
 !                               by D. Cariolle)
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,7 +105,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG,RPI
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMRIP   , ONLY : RDECLI
-USE YOMOZOSM , ONLY : PPEECL2
+USE YOMOZO   , ONLY : TEECL2
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -123,6 +127,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(KLON,KLEV) 
 REAL(KIND=JPRB)                  :: PA(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENO3(KLON,KLEV) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZCO3(KLON,KLEV),ZANEX(KLON,KLEV),ZDELPS(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
@@ -130,12 +137,14 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZEPS, ZRAPP,ZLIGHT(KLON), ZTEMP, ZTANLAT, ZRPREF, ZCOSSOEL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!*
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('O3CHEM',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !         PRELIMINARY COMPUTATIONS AND VARIOUS INITIALIZATIONS
 
-IF (LHOOK) CALL DR_HOOK('O3CHEM',0,ZHOOK_HANDLE)
 ZEPS=1.E-11_JPRB
 ! ZCOSSOEL= cos(87deg) (recommended by D Cariolle)
 ZCOSSOEL=0.052336_JPRB
@@ -190,7 +199,7 @@ DO JLEV=KTDIA,KLEV
      & +PKOZO(JLON,JLEV,7)*ZDELPS(JLON,JLEV)/RG&
      & - ZLIGHT(JLON)*(0.5_JPRB+SIGN(0.5_JPRB,ZTEMP-PT(JLON,JLEV)))&
      & *PAPRSF(JLON,JLEV)*ZRPREF &
-     & *PPEECL2*PKOZO(JLON,JLEV,8) )  
+     & *TEECL2*PKOZO(JLON,JLEV,8) )  
     ZANEX(JLON,JLEV)=ZANEX(JLON,JLEV)/ZRAPP
     ZANEX(JLON,JLEV)=MAX(1.E-9_JPRB,ZANEX(JLON,JLEV))
     IF(JLEV < KLEV)&
@@ -208,6 +217,8 @@ DO JLEV=KTDIA,KLEV
     PTENO3(JLON,JLEV)=PTENO3(JLON,JLEV)+ZANEX(JLON,JLEV)
   ENDDO
 ENDDO
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('O3CHEM',1,ZHOOK_HANDLE)
 END SUBROUTINE O3CHEM

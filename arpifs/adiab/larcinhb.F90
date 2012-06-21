@@ -80,6 +80,7 @@ SUBROUTINE LARCINHB( &
 !   19-Nov-2004 F. Vana    introducing splines and LAITRE_GMV
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   28-Aug-2007 F. Vana    removing splines
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
 

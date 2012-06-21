@@ -57,6 +57,7 @@ IMPLICIT NONE
     iu_old         = 12             ,&  ! uncorrected FG u 
     iv_old         = 13             ,&  ! uncorrected FG v
     iqi3           = 14             ,&  ! qi without FG information
+    idatastream    = 15             ,&  ! Data stream 
     iactive        = 1              ,&
     ipassive       = 2              ,&
     irejected      = 3              ,&
@@ -72,7 +73,7 @@ IMPLICIT NONE
 
   INTEGER, PARAMETER ::    &
     iunit=60                        ,&
-    mxsat=32
+    mxsat=50
 
   REAL, PARAMETER     :: pi=3.141592653589793
   REAL, PARAMETER     :: pi180=pi/180.
@@ -91,6 +92,7 @@ IMPLICIT NONE
   INTEGER narg            ! Number of command line arguments
   INTEGER jsat            ! Number of satellites
   INTEGER dumsat
+  INTEGER datastream
   INTEGER,DIMENSION(mxsat)  :: satellite=-999   ! Satellite IDs
 
   INTEGER                ::  &
@@ -130,13 +132,16 @@ IMPLICIT NONE
 !--------------------------------------------------------------
 narg=MPL_IARGC()
 
-IF(narg == 0)THEN
+IF(narg <= 1)THEN
   PRINT*, 'WARNING: No satellites requested.'
   STOP
 ENDIF
 
+CALL MPL_getarg(1,carg)
+READ(carg,'(i4)') datastream
+
 jsat=0
-DO j=1,narg
+DO j=2,narg
   CALL MPL_getarg(j,carg)
   READ(carg,'(i4)') dumsat
   IF(ANY(satellite == dumsat))CYCLE
@@ -182,8 +187,9 @@ DEALLOCATE(data_info)
 !----------------------------------------------
 PRINT*, 'Output in...'
 DO j=1,jsat
-  WRITE(amv_file(j),'(A,i3.3,A1,A4,A1,i8.8,i2.2,A)') &
-    'amv_data_',satellite(j),'_',TRIM(ADJUSTL(cexpver)),'_',andate,antime,'.dat'
+  WRITE(amv_file(j),'(A,i1.1,A1,i3.3,A1,A4,A1,i8.8,i2.2,A)') &
+    'amv_data_',datastream,'_',satellite(j),'_',&
+    TRIM(ADJUSTL(cexpver)),'_',andate,antime,'.dat'
   PRINT*, amv_file(j)
   OPEN(UNIT=iunit+j,FILE=amv_file(j),FORM='UNFORMATTED')
 ENDDO
@@ -252,7 +258,8 @@ DO poolno=1, npools
     DO j=1,jsat
       DO irow=1,nrows,2
       iamv = (irow+1)/2
-      IF(data8(irow,isat_id) == satellite(j))THEN
+      IF(            data8(irow,isat_id) == satellite(j) &
+       &  .AND. NINT(data8(irow,idatastream)) == datastream)THEN
         WRITE(iunit+j) data8(irow,idate),      & ! Note: NEED dbl precis. here
                    data8(irow,itime),      &
                    data8(irow,ilat)/pi180, &

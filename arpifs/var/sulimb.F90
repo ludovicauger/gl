@@ -222,9 +222,9 @@ DO J=1,NLIMBGRP
   ELSEIF ( Y_LIMBGRP_TABLE(J)%codetype == NGPSRO ) THEN
 !!!    JOT(NLIMB)%jost(J)%sname(1:5)  = 'GPSRO'
 
-!
+
 ! setting the GPSRO names in the JOT tables
-!
+
 
     SELECT CASE (Y_LIMBGRP_TABLE(J)%bufrsatid)  
     CASE (MMETOP_1)

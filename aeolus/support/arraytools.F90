@@ -8,10 +8,12 @@ MODULE ARRAYTOOLS
   !    Aug 2005 J. de Kloe  adapted to F90 standard
   ! 12-May-2006 D. Tan      Null use of ParKind1 module
   ! 25-Jul-2006 J. de Kloe  added some remarks in LUDCMP
+  ! 16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_,r8_
+  USE Numerics, only: r8_
   !  #]
   !  #[ variables
   implicit none
@@ -38,17 +40,17 @@ CONTAINS
 
     ! the next 2 lines are not needed here, because they are already
     ! present in the module header, but they also don't hurt
-    USE Numerics, only: i_,r8_
+    USE Numerics, only: r8_
     implicit none
 
     ! I/O variables
     real (r8_),                  intent (in)  :: mini, step
-    integer (i_),                intent (in)  :: n
+    integer ,                    intent (in)  :: n
     real (r8_),    dimension(n)               :: array_out
     
     ! local variables
-    integer(i_) :: i
-    integer(i_), dimension(:), allocatable :: tabi
+    integer :: i
+    integer, dimension(:), allocatable :: tabi
     
     ! Why this (somewhat) complicated trick with allocate?
     ! Why not just say, (which saves a lot of memory for large arrays):
@@ -74,12 +76,12 @@ CONTAINS
     !
     !  15/06/2005  Paul Poli    Original code
 
-    USE Numerics, only: i_,r8_
+    USE Numerics, only: r8_
     implicit none
     
     ! I/O variables
     real(r8_), intent(in) :: miny,stepy,maxy
-    integer(i_)           :: n
+    integer               :: n
     
     ! local variables
     ! none
@@ -94,16 +96,16 @@ CONTAINS
     ! History/modifications
     ! 09/06/2005   Paul Poli, METEO FRANCE    Original code
 
-    USE Numerics, only: i_,r8_
+    USE Numerics, only: r8_
     implicit none
 
     ! I/O variables
-    integer(i_),             intent (in) :: n
+    integer,                 intent (in) :: n
     real(r8_), dimension(n), intent (in) :: tabin
     real(r8_), dimension(n)              :: tabout
     
     ! local variables
-    integer (i_) :: i
+    integer :: i
     
     tabout(1)=tabin(1)
     if (n>1) then
@@ -119,16 +121,16 @@ CONTAINS
     ! History/modifications
     ! 09/06/2005   Paul Poli, METEO FRANCE    Original code
     
-    USE Numerics, only: i_,r8_
+    USE Numerics, only: r8_
     implicit none
     
     ! I/O variables
-    integer(i_),                intent (in) :: n
+    integer,                    intent (in) :: n
     complex(r8_), dimension(n), intent (in) :: tabin
     complex(r8_), dimension(n)              :: tabout
     
     ! local variables
-    integer (i_) :: i
+    integer :: i
     
     tabout(1)=tabin(1)
     if (n>1) then
@@ -144,16 +146,16 @@ CONTAINS
     ! History/modifications
     ! 09/06/2005   Paul Poli, METEO FRANCE    Original code
     
-    USE Numerics, only: i_,r8_    
+    USE Numerics, only: r8_    
     implicit none
     
     ! I/O variables
-    integer(i_),               intent (in) :: n
+    integer,                   intent (in) :: n
     real(r8_), dimension(n+1), intent (in) :: tabin
     real(r8_), dimension(n)                :: tabout
     
     ! local variables
-    integer (i_) :: i
+    integer :: i
     
     do i=1,n
        tabout(i)=tabin(i+1)-tabin(i)
@@ -166,16 +168,16 @@ CONTAINS
     ! History/modifications
     ! 09/06/2005   Paul Poli, METEO FRANCE    Original code
 
-    USE Numerics, only: i_,r8_
+    USE Numerics, only: r8_
     implicit none
     
     ! I/O variables
-    integer(i_),                  intent (in) :: n
+    integer,                      intent (in) :: n
     complex(r8_), dimension(n+1), intent (in) :: tabin
     complex(r8_), dimension(n)                :: tabout
     
     ! local variables
-    integer (i_) :: i
+    integer :: i
 
     do i=1,n
        tabout(i)=tabin(i+1)-tabin(i)
@@ -198,17 +200,17 @@ CONTAINS
     !
     ! See numerical recipes
     
-    USE Numerics, only:i_,r8_
+    USE Numerics, only: r8_
     implicit none
 
-    integer(i_),                   intent(in)  :: n,np
-    real(r8_),   dimension(np,np), intent(in)  :: A
-    integer(i_), dimension(np),    intent(in)  :: INDX
-    real(r8_),   dimension(np),    intent(inout) :: B
+    integer,                     intent(in)  :: n,np
+    real(r8_), dimension(np,np), intent(in)  :: A
+    integer,   dimension(np),    intent(in)  :: INDX
+    real(r8_), dimension(np),    intent(inout) :: B
 
     ! local variables
-    integer(i_) :: II,I,LL,J
-    real(r8_)   :: SUM
+    integer   :: II,I,LL,J
+    real(r8_) :: SUM
 
     II=0
     DO I=1,N
@@ -253,17 +255,17 @@ CONTAINS
     !
     ! See numerical recipes
     
-    USE Numerics, only:i_,r8_
+    USE Numerics, only:r8_
     implicit none
 
-    integer(i_), intent(in)  ::  n, np
-    real(r8_),   intent(inout), dimension(1:np,1:np) ::  A
-    integer(i_), intent(out),   dimension(1:np)      :: INDX
-    real(r8_),   intent(out) :: d
+    integer,   intent(in)  ::  n, np
+    real(r8_), intent(inout), dimension(1:np,1:np) ::  A
+    integer,   intent(out),   dimension(1:np)      :: INDX
+    real(r8_), intent(out) :: d
 
-    integer(i_), parameter        :: NMAX=600
-    real(r8_),   parameter        :: TINY=1.0E-20_r8_
-    integer(i_)                   :: I,J,K,IMAX
+    integer,   parameter          :: NMAX=600
+    real(r8_), parameter          :: TINY=1.0E-20_r8_
+    integer                       :: I,J,K,IMAX
     real(r8_), dimension (1:NMAX) :: VV 
     real(r8_)                     :: SUM,DUM,AAMAX
 
@@ -360,7 +362,7 @@ CONTAINS
     !   amatinv : 2D inverted matrix
     ! See numerical recipes
 
-    USE Numerics, only:r8_,i_
+    USE Numerics, only:r8_
     implicit none
 
     ! I/O variables
@@ -369,10 +371,10 @@ CONTAINS
                          lbound(amatrix,2):ubound(amatrix,2)) :: amatinv
       
     ! local variables
-    integer(i_), dimension (:),   allocatable :: indx
-    real(r8_),   dimension (:,:), allocatable :: work
-    real(r8_)                                 :: d
-    integer(i_)                               :: j,nsampl
+    integer,   dimension (:),   allocatable :: indx
+    real(r8_), dimension (:,:), allocatable :: work
+    real(r8_)                               :: d
+    integer                                 :: j,nsampl
 
     nsampl=size(amatrix,1)
     if (nsampl .ne. size(amatrix,2)) then

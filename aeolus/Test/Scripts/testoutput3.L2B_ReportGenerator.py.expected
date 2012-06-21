@@ -5,6 +5,7 @@ ListDir                   =  ./
 ProductListFileName       =  ./DefaultProduct.LIST
 ProductReportFileName     =  ./DefaultProduct.REPORT
 ProductReportFileBaseName =  DefaultProduct
+L2AorL2B                  =  L2B
 parsed:    17 lines
 discarded: 54 lines
 done

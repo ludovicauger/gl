@@ -65,6 +65,8 @@ PROGRAM sat_monitor
 !            200604     Gerald van der Grijn    Added new mode 'gpsro' for GPS Radio Occultation data
 !            200604     Niels Bormann           Added new modes 'amsre','tmi','ssmis'
 !            200702     Gerald van der Grijn    Added new mode 'iasi'
+!            200804     Mohamed DAHOUI          Added new modes 'tcwvamsre', 'tcwvtmi', 'tcwvssmis', 'rainyamsre',
+!                                               'rainytmi' and 'rainyssmis'
 !
 !===============================================================================
 !
@@ -149,9 +151,9 @@ IMPLICIT NONE
     lhov_bcor_rms  ! hovmoeller time-lat file: output of bias correction rms
 
   CHARACTER (LEN=120):: &
-    mode                 ,&! Monitoring mode (one of 'noaa','ears','o3','pwc','temp',
-                           ! 'amv','geos','dmsp','airs','tcwv','dmsprainy','ssmis',
-                           ! 'tmi','amsre','gpsro','iasi')
+    mode                 ,&! Monitoring mode (one of 'noaa','ears','pacrars','o3','pwc','temp',
+                           ! 'amv','geos','dmsp','airs','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','dmsprainy','ssmis',
+                           ! 'rainyamsre','rainytmi','rainyssmis','tmi','amsre','gpsro','iasi')
     expver               ,&! experiment ID
     class_sat                ,&! experiment class_sat (e4,od,rd)
     file_in              ,&! fb input file or ECMA file
@@ -392,7 +394,8 @@ IMPLICIT NONE
     ALLOCATE(file_asc_scat(nselect))
     DO i = 1,nselect
       WRITE(file_asc_scat(i),'(a5,a,a1,i3.3,a1,i3.3,a1,i2.2,a4)') &
-            'scat_',TRIM(mode),'_',satellite,'_',sensor,'_',isel_chan(i),'.asc'
+            'scat_',TRIM(mode),'_',satellite,'_',&
+            sensor,'_',isel_chan(i),'.asc'
     ENDDO
   ENDIF
 
@@ -525,19 +528,24 @@ IMPLICIT NONE
      isub = 0 ! counter for bufr subsets
      nsub = 0 ! number of bufr subsets
 
-  CASE ('geos','noaa','ears','dmsp')
+  CASE ('geos','noaa','ears','pacrars','dmsp')
      PRINT *,file_in
      OPEN(unit_in,FILE=file_in,ACCESS='SEQUENTIAL',FORM='UNFORMATTED', &
           STATUS='old',IOSTAT=ierr)
 	        
-  CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
+  CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd',&
+   &    'dbamv_speed','dbamv_dir','dbamv_u','dbamv_v','dbamv_vd')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
           STATUS='old',IOSTAT=ierr)
+     ELSE
+       PRINT *, 'SAT_MONITOR: Direct READ from ODB for '//&
+                 TRIM(mode)//' not implemented'
+       CALL EXIT(1)
      ENDIF
 
-  CASE ('airs','tcwv','dmsprainy','ssmis','tmi','amsre','gpsro','iasi')
+  CASE ('airs','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','dmsprainy','rainyamsre','rainytmi','rainyssmis','ssmis','tmi','amsre','gpsro','iasi')
      IF (.NOT. l_odb) THEN
        PRINT *,file_in
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
@@ -564,7 +572,7 @@ IMPLICIT NONE
      SELECT CASE (TRIM(mode))
      CASE ('geos','dmsp')
         bcor_ext%l_scan_cor=.false. ! no scan corr. for geos, not tested for dmsp
-     CASE ('noaa','ears')
+     CASE ('noaa','ears','pacrars')
         bcor_ext%l_scan_cor=.true.
      CASE DEFAULT
         bcor_ext%l_scan_cor=.false.
@@ -610,7 +618,7 @@ IMPLICIT NONE
     icount=icount+1
     
     SELECT CASE (TRIM(mode))
-    CASE ('geos','noaa','dmsp','ears')
+    CASE ('geos','noaa','dmsp','ears','pacrars')
       CALL fbdatin_radiance(unit_in,mode,satellite,sensor,begintime,endtime,&! input
                        l_bcor_ext,bcor_ext                                 ,&! input
                        rlat,rlon,in_time,surf_typ,obs,csr_qi               ,&! output
@@ -618,15 +626,15 @@ IMPLICIT NONE
       
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
     
-    CASE ('tcwv')
+    CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
       CALL odb_datin_tcwv(unit_in,begintime,endtime,        & ! input
                            rlat,rlon,surf_typ,obs,obs_tcwv, & ! output
 			   ierr,lend)
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
   
-    CASE ('dmsprainy')
-      CALL odb_datin_dmsprainy(unit_in,begintime,endtime,        & ! input
+    CASE ('dmsprainy','rainyamsre','rainytmi','rainyssmis')
+      CALL odb_datin_dmsprainy(unit_in,sensor,begintime,endtime,        & ! input
                              rlat,rlon,surf_typ,obs,obs_dmsprainy, & ! output
 			     ierr,lend)
 
@@ -669,18 +677,12 @@ IMPLICIT NONE
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
 
-    CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
-      IF ( l_odb ) THEN
-        CALL odb_datin_amv(mode,satellite,sensor,endtime,tslot_h, &! input
-                       pres_t(1:nchan),pres_b(1:nchan)           ,&!
-                       rlat,rlon,surf_typ,obs,obs_amv            ,&! output
-                       ierr,lend)
-      ELSE
-        CALL odb_datin_amv2(unit_in,mode,satellite,sensor,begintime,endtime, &! input
-                       pres_t(1:nchan),pres_b(1:nchan)                      ,&!
-                       rlat,rlon,surf_typ,obs,obs_amv                       ,&! output
-                       ierr,lend)
-      ENDIF
+    CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd',&
+     &    'dbamv_speed','dbamv_dir','dbamv_u','dbamv_v','dbamv_vd')
+      CALL odb_datin_amv(unit_in,mode,satellite,sensor,begintime,endtime, &! input
+                     pres_t(1:nchan),pres_b(1:nchan)                      ,&!
+                     rlat,rlon,surf_typ,obs,obs_amv                       ,&! output
+                     ierr,lend)
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
 
@@ -725,7 +727,7 @@ IMPLICIT NONE
     obs%l_qc2 = .true.   
 
     SELECT CASE (TRIM(mode))
-    CASE ('geos','noaa','dmsp','ears')
+    CASE ('geos','noaa','dmsp','ears','pacrars')
 
       SELECT CASE (TRIM(cname_instr))
       CASE('CSR','HIRS','SSU')          ! basic check only for SSU
@@ -756,11 +758,11 @@ IMPLICIT NONE
       CALL satqc_mwimg(cname_instr,obs,surf_typ,max_satqc,sat_qc)
       CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)   
 
-    CASE ('tcwv')
+    CASE ('tcwv','tcwvamsre','tcwvtmi','tcwvssmis')
       CALL qc1_tcwv(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
       CALL satqc_tcwv(obs,obs_tcwv,max_satqc,sat_qc)
     
-    CASE ('dmsprainy')
+    CASE ('dmsprainy','rainyamsre','rainytmi','rainyssmis')
       CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
       CALL satqc_tcwv(obs,obs_dmsprainy,max_satqc,sat_qc)
 
@@ -780,7 +782,8 @@ IMPLICIT NONE
       CALL qc1_temp(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
       CALL satqc_temp(obs,max_satqc,sat_qc)
 
-    CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
+    CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd',&
+     &    'dbamv_speed','dbamv_dir','dbamv_u','dbamv_v','dbamv_vd')
       CALL satqc_amv(obs,obs_amv,sat_qc)
 
     CASE ('airs','iasi')                          

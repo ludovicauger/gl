@@ -39,7 +39,7 @@ SUBROUTINE SULWNEUR(KLEV)
 !                         network at a vertical resolution (KLEV_NN)
 !                         different from model resolution (KLEV)
 !                         (using F. Chevallier's interpolation in LWNEUR)
-!
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

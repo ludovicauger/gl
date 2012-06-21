@@ -22,15 +22,16 @@ PROGRAM CALIB_GRID
   ! functions fcalcn,farray1,finterp1
   !
   ! History
-  !  13/06/2005   Paul Poli, METEO FRANCE   Original F90 code from 
-  !               Marie Laure Denneulin's Matlab code
-  !  12-May-2006  D. Tan       Null use of ParKind1 module
+  !  13-Jun-2005  Paul Poli, METEO FRANCE   Original F90 code from 
+  !                          Marie Laure Denneulin's Matlab code
+  !  12-May-2006  D. Tan     Null use of ParKind1 module
   !  30-Jan-2007  P. Poli    Added option to select Gauss or Tenti model as
   !                          input/output
+  !  16-Jan-2008  J. de Kloe phase out integer kind i_
   !
   
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_,r8_
+  USE Numerics, only: r8_
   USE ErrorHandler, only: no_error, program_abort
   USE Arraytools, only: fcalcn,farray1
   USE Interp1, only: finterp1
@@ -41,7 +42,7 @@ PROGRAM CALIB_GRID
 
   implicit none
 
-  integer(i_) :: i,j,nP,nT,nfr,nisr,nfreq,nfd,iP,iT,nRR, error_flag
+  integer :: i,j,nP,nT,nfr,nisr,nfreq,nfd,iP,iT,nRR, error_flag
   real(r8_), dimension(:),     allocatable :: Pgrid,Tgrid,freqtmp,T1isr,T2isr,&
                                               fisr,freq,ff,T1,T2, &
                                               fd,RR0,Na,Nb,RR,Fcalib0,Na1,Nb1, &
@@ -55,7 +56,7 @@ PROGRAM CALIB_GRID
   logical :: Model_Tenti ! Switch to select Tenti or Gauss model
   
 ! never used
-!  integer(i_),dimension(:),    allocatable :: invmask
+!  integer,dimension(:),    allocatable :: invmask
 
   Model_Tenti = .false. ! .true. for Tenti, .false. for Gauss
                              ! TODO: accept as command line option?
@@ -102,8 +103,8 @@ PROGRAM CALIB_GRID
   ff=freq-FSR*floor(freq/FSR+0.5_r8_)
 
   allocate(T1(nfreq),T2(nfreq))
-  T1=finterp1(fisr,T1isr,ff)
-  T2=finterp1(fisr,T2isr,ff)
+  T1=finterp1(fisr,T1isr,ff,flag_extrapolate=.TRUE.)
+  T2=finterp1(fisr,T2isr,ff,flag_extrapolate=.TRUE.)
 
   nfd=fcalcn(-USR/2._r8_,df,USR/2._r8_+df*0.9_r8_)
   print *,'nfd',nfd
@@ -170,7 +171,7 @@ PROGRAM CALIB_GRID
      ELSEIF (RR0(i) .gt. RRmax) THEN
         Fint_R(i)=fd(nfd)
      ELSE
-        tab1=finterp1(Rint_USR,fd,(/RR0(i)/))
+        tab1=finterp1(Rint_USR,fd,(/RR0(i)/),flag_extrapolate=.TRUE.)
         Fint_R(i)=tab1(1)
      ENDIF
   enddo
@@ -201,7 +202,7 @@ PROGRAM CALIB_GRID
       Nb=reshape(matmul(spec2,reshape(T2,(/nfreq,1/))),shape(Nb))
       RR=(Na-Nb)/(Na+Nb)
       !print '(F10.4)',RR
-      Fcalib0=finterp1(RR,-fd,RR0)
+      Fcalib0=finterp1(RR,-fd,RR0,flag_extrapolate=.TRUE.)
       Fcalib(iP,iT,:)=Fcalib0
       !print *,'calib0',Fcalib0
       !print '(F10.4)',1.e-8_r8_*Fcalib0

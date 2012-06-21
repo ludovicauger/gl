@@ -69,7 +69,7 @@ CHEVRIMED_ICE_C1R3='GRAU'
 !        2. Set implicit default values for MODD_RAIN_ICE_DESCR 
 !                     et MODD_RAIN_ICE_PARAM
 
-CALL INI_RAIN_ICE (PTSTEP, 71.,KSPLITR,'ICE3')
+CALL INI_RAIN_ICE (KULOUT, PTSTEP, 71.,KSPLITR,'ICE3')
 
 !        3. Write NSPLITR  
     

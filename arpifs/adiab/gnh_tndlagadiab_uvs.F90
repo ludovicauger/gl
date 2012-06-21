@@ -3,7 +3,7 @@ SUBROUTINE GNH_TNDLAGADIAB_UVS( &
  ! --- INPUT -----------------------------------------------------------------
  & KPROMA,KSTART,KPROF, &
  & LDPLANE, &
- & PRCORI,PRATATX,PRATATH,PUS,PVS,PSGRTSL,PSGRTSM, &
+ & PRCORI,PRATATX,PRATATH,PUS,PVS,PSGRTSL,PSGRTSM,&
  ! --- OUTPUT ----------------------------------------------------------------
  & PTNDUS,PTNDVS &
  & )  
@@ -11,7 +11,6 @@ SUBROUTINE GNH_TNDLAGADIAB_UVS( &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#ifdef DOC
 !**** *GNH_TNDLAGADIAB_UVS* - Computation of the adiabatic contribution of
 !                             [D Vsurf / Dt] in the NH model.
 
@@ -75,9 +74,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Modifications.
 !     --------------
-!        Original : 08-Dec-2004
+!   Original : 08-Dec-2004
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -115,6 +114,15 @@ DO JROF=KSTART,KPROF
   PTNDUS(JROF)=PRCORI(JROF)*PVS(JROF)-PSGRTSL(JROF)
   PTNDVS(JROF)=-PRCORI(JROF)*PUS(JROF)-PSGRTSM(JROF)
 ENDDO
+
+! Useless for the time being (LRWSDLW not yet coded for options
+! requiring (PTNDUS,PTNDVS)).
+! IF (LRWSDLW) THEN
+!   DO JROF=KSTART,KPROF
+!     PTNDUS(JROF)=PTNDUS(JROF)-PGNORDM(JROF)*PRCORIC(JROF)*PWS(JROF)
+!     PTNDVS(JROF)=PTNDVS(JROF)+PGNORDL(JROF)*PRCORIC(JROF)*PWS(JROF)
+!   ENDDO
+! ENDIF
 
 ! * Add some curvature terms in plane geometry.
 IF (LDPLANE) THEN

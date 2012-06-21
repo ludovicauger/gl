@@ -3,7 +3,7 @@ SUBROUTINE gpsro_2dTL(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
                   & P_GEOPF5,P_GEOPF5_PRIME,P_ZXPP_PRIME)  
 
 !**** *gpsro_TL* - Operator routine for gps radio occultation observations.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -13,24 +13,24 @@ SUBROUTINE gpsro_2dTL(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL gpsro_tl(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,presf5_prime,
 !    P_TF5,P_TF5_PRIME,P_QF5,P_QF5_PRIME,P_GEOPF5,P_GEOPF5,P_ZXPP_PRIME,P_ZXPP_PRIME)  
 !     WHERE KDLEN            = First dimension: Max number of observations, this set (INPUT)
 !           KDBDY            = Second dimension: Max number of bodies, this set (INPUT)
 !           K_IMXCOUNT       = Maximum number of bending angles per body (INPUT)
-!	    klen             = Number of bodies (number of bending angle profiles) (INPUT)
-!	    K_IVNMRQ         = Identifier of variable type (INPUT)
-!	    presf5           = Pressure on full levels (INPUT)
+!           klen             = Number of bodies (number of bending angle profiles) (INPUT)
+!           K_IVNMRQ         = Identifier of variable type (INPUT)
+!           presf5           = Pressure on full levels (INPUT)
 !           presf5_prime     = Perturbed pressure on full levels (INPUT) 
-!	    P_TF5            = Temperature on full levels (INPUT)
-!	    P_TF5_PRIME      = Perturbed temperature on full levels (INPUT)
-!	    P_QF5            = Specific humidity on full levels (INPUT)
-!	    P_QF5_PRIME      = Perturbed specific humidity on full levels (INPUT)
-!	    P_GEOPF5         = Geopotential on full levels (INPUT)
-!	    P_GEOPF5_PRIME   = Perturbed Geopotential on full levels (INPUT)
-!	    P_ZXPP_PRIME     = Perturbed bending angle values (OUTPUT)  
-!
+!           P_TF5            = Temperature on full levels (INPUT)
+!           P_TF5_PRIME      = Perturbed temperature on full levels (INPUT)
+!           P_QF5            = Specific humidity on full levels (INPUT)
+!           P_QF5_PRIME      = Perturbed specific humidity on full levels (INPUT)
+!           P_GEOPF5         = Geopotential on full levels (INPUT)
+!           P_GEOPF5_PRIME   = Perturbed Geopotential on full levels (INPUT)
+!           P_ZXPP_PRIME     = Perturbed bending angle values (OUTPUT)  
+
 !     
 !     gpsro_tl is called from HOPTL
 

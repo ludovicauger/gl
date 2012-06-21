@@ -15,9 +15,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULREF
 USE YOMSPNRM , ONLY : AVNRMDIV
 USE YOMMP    , ONLY : MYPROC   ,NPSP
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
-USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR
-
-#ifdef DOC
+USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LRWSDLR
 
 !**** *SPNORM* - Compute norms in spectral space
 
@@ -57,19 +55,19 @@ USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR
 
 !     Modifications.
 !     --------------
-!        Original : 88-02-17
-!        MPP Group: 95-10-01 Support for Distributed Memory version
-!        L Isaksen: 97-02-02 Merge with message passing version
-!        G Mozdzynski: 97-10-01 Support reference output generation
+!   Original : 88-02-17
+!   MPP Group: 95-10-01 Support for Distributed Memory version
+!   L Isaksen: 97-02-02 Merge with message passing version
+!   G Mozdzynski: 97-10-01 Support reference output generation
 !                               and checking
-!        R. El Khatib 99-02-03 Harmonisation with Aladin.
-!        A Peuch  : 99-06-28 Ozone
-!        R. El Khatib : 03-05-19 Aladin B-level distribution
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        L.Isaksen     01-Feb-2005 Make it work for SPA3JB/SPA2JB arrays
-!        K.Yessad : Apr 2005 Update the printings for NH model, + bugfix.
+!   R. El Khatib 99-02-03 Harmonisation with Aladin.
+!   A Peuch  : 99-06-28 Ozone
+!   R. El Khatib : 03-05-19 Aladin B-level distribution
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   L.Isaksen     01-Feb-2005 Make it work for SPA3JB/SPA2JB arrays
+!   K.Yessad : Apr 2005 Update the printings for NH model, + bugfix.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -145,6 +143,7 @@ CHARACTER (LEN = 4)   ::  CLVAR
 CHARACTER (LEN = 12)  ::  CLNAME
 CHARACTER (LEN = 130) ::  CLDUMMY
 CHARACTER (LEN = 60)  ::  CLTEXT
+CHARACTER (LEN = 18) ::  CLSP
 CHARACTER (LEN = 21) ::  CLSPD
 CHARACTER (LEN = 21) ::  CLSVD
 CHARACTER (LEN = 30) ::  CLNSPD
@@ -406,14 +405,17 @@ IF (MYPROC == IOMASTER) THEN
   IF(LLPRTAV) THEN
 
     CLTEXT='SPECTRAL NORMS - '
-    IF (LLCOROG) THEN
-      WRITE(NULOUT,'(1X,A,2(1X,A,1X,E21.15))')&
-       & TRIM(CLTEXT), &
-       & ' SURFACE PRESSURE ',ZSPNORM,&
-       & '    OROGRAPHY     ',ZSPORNORM  
+
+    IF (LRWSDLR) THEN
+      CLSP='   LOG(PRESIMS)   '
     ELSE
-      WRITE(NULOUT,'(1(1X,2A,1X,E21.15))') TRIM(CLTEXT),&
-       & ' SURFACE PRESSURE ',ZSPNORM  
+      CLSP='   LOG(PREHYDS)   '
+    ENDIF
+    IF (LLCOROG) THEN
+      WRITE(NULOUT,'(1X,A,2(1X,A,1X,E21.15))') TRIM(CLTEXT), &
+       & CLSP,ZSPNORM,'    OROGRAPHY     ',ZSPORNORM  
+    ELSE
+      WRITE(NULOUT,'(1(1X,2A,1X,E21.15))') TRIM(CLTEXT),CLSP,ZSPNORM  
     ENDIF
 
     IF(IFTHER > 0 .AND. INUMSPFLDS>=2 .AND. LLSPQ .AND. LLSPO3) THEN
@@ -433,20 +435,15 @@ IF (MYPROC == IOMASTER) THEN
        & 'AVE',ZVORAVE,ZDIVAVE &
        & ,ZTHEAVE(IT),ZGFLAVE(IQ),ZKEAVE  
     ELSEIF (IFTHER > 0 .AND. (.NOT.LLSPQ) .AND. (.NOT.LLSPO3)) THEN
-      IF (LLCOROG) THEN
-        WRITE(NULOUT,'(5(1X,A))') 'LEV'&
-         & ,'    VORTICITY        '&
-         & ,'    DIVERGENCE       '&
-         & ,'   TEMPERATURE       '&
-         & ,'   KINETIC ENERGY    '  
-      ENDIF
+      WRITE(NULOUT,'(1X,A,4(1X,A21))') 'LEV'&
+       & ,'    VORTICITY        ', '    DIVERGENCE       '&
+       & ,'   TEMPERATURE       ', '   KINETIC ENERGY    '  
       WRITE(NULOUT,'(1X,A,4(1X,E21.15))')&
        & 'AVE',ZVORAVE,ZDIVAVE &
        & ,ZTHEAVE(IT),ZKEAVE  
     ELSE
-      WRITE(NULOUT,'(5(1X,A))') 'LEV'&
-       & ,'    VORTICITY        '&
-       & ,'    DIVERGENCE       '&
+      WRITE(NULOUT,'(1X,A,3(1X,A21))') 'LEV'&
+       & ,'    VORTICITY        ', '    DIVERGENCE       '&
        & ,'   KINETIC ENERGY    '  
       WRITE(NULOUT,'(1X,A,4(1X,E21.15))')'AVE',ZVORAVE,ZDIVAVE,ZKEAVE
     ENDIF
@@ -477,12 +474,24 @@ IF (MYPROC == IOMASTER) THEN
 
     ISPD=MIN(2,IFTHER)
     ISVD=MIN(3,IFTHER)
-    IF (NPDVAR == 2) CLSPD='  LOG(PRE/PREHYD)    '
+    IF (NPDVAR == 2 .AND. (.NOT.LRWSDLR)) THEN
+      CLSPD='  LOG(PRE/PREHYD)    '
+    ELSEIF (NPDVAR == 2 .AND. LRWSDLR) THEN
+      CLSPD='  LOG(PRE/PRESIM)    '
+    ELSEIF (NPDVAR == 3) THEN
+      CLSPD='  PHI - B PHIS       '
+    ELSEIF (NPDVAR == 4) THEN
+      CLSPD='  PHI                '
+    ENDIF
 
     IF (NVDVAR == 3) THEN
       CLSVD='  VERT  DIVERGENCE   '
     ELSEIF (NVDVAR == 4) THEN
       CLSVD='  d4 = VERT DIV + X  '
+    ELSEIF (NVDVAR == 5) THEN
+      CLSVD='  gw - B gw_s        '
+    ELSEIF (NVDVAR == 6) THEN
+      CLSVD='  gw                 '
     ENDIF
 
     IF(LLPRTAV) THEN
@@ -495,11 +504,6 @@ IF (MYPROC == IOMASTER) THEN
          & ,ZTHENORM(JLEV,ISPD),ZTHENORM(JLEV,ISVD)  
       ENDDO
     ENDIF
-
-    ! Remark KY about case NVDVAR=4:
-    !  after the cleaning of the auxiliary variable
-    !  (planned for cycle 30t1) it would be interesting
-    !  to print both d4 and vertical divergence.
 
   ENDIF
 
@@ -521,8 +525,12 @@ IF (MYPROC == IOMASTER) THEN
   IF( LREFGEN .AND. NSTEP == NSTOP )THEN
     WRITE(CLNAME,'("ref_",I3.3,"_",I4.4)') INSMAX, NSTOP
     OPEN(NULREF,FILE=CLNAME)
-    WRITE(NULREF,'(1(1X,2A,1X,E21.15))') TRIM(CLTEXT),&
-     & ' SURFACE PRESSURE ',ZSPNORM  
+    IF (LRWSDLR) THEN
+      CLSP='   LOG(PRESIMS)   '
+    ELSE
+      CLSP='   LOG(PREHYDS)   '
+    ENDIF
+    WRITE(NULREF,'(1(1X,2A,1X,E21.15))') TRIM(CLTEXT),CLSP,ZSPNORM  
     IF (IFTHER > 0 .AND. INUMSPFLDS>0 .AND. LLSPQ) THEN
       WRITE(NULREF,'(6(1X,A))') 'LEV'&
        & ,'    VORTICITY        ', '    DIVERGENCE       '&
@@ -719,7 +727,15 @@ IF (MYPROC == IOMASTER) THEN
 
       IF (LNHDYN) THEN
 
-        IF (NPDVAR == 2) CLNSPD=' LOG(PRE/PREHYD) SPECTRUM     '
+        IF (NPDVAR == 2 .AND. (.NOT.LRWSDLR)) THEN
+          CLNSPD=' LOG(PRE/PREHYD) SPECTRUM     '
+        ELSEIF (NPDVAR == 2 .AND. LRWSDLR) THEN
+          CLNSPD=' LOG(PRE/PRESIM) SPECTRUM     '
+        ELSEIF (NPDVAR == 3) THEN
+          CLNSPD=' PHI-B*PHIS SPECTRUM '
+        ELSEIF (NPDVAR == 4) THEN
+          CLNSPD=' PHI SPECTRUM     '
+        ENDIF
         WRITE(NULOUT,'(A)') CLNSPD
         CLVAR='NSPD'
         CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZNTHEG(1,0,ISPD))
@@ -728,15 +744,14 @@ IF (MYPROC == IOMASTER) THEN
           CLNSVD=' VERT DIVERGENCE SPECTRUM     '
         ELSEIF (NVDVAR == 4) THEN
           CLNSVD=' (d4 = VERT DIV + X) SPECTRUM '
+        ELSEIF (NVDVAR == 5) THEN
+          CLNSVD=' (gw - B*gw_s) SPECTRUM       '
+        ELSEIF (NVDVAR == 6) THEN
+          CLNSVD=' (gw) SPECTRUM                '
         ENDIF
         WRITE(NULOUT,'(A)') CLNSVD
         CLVAR='NSVD'
         CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZNTHEG(1,0,ISVD))
-
-        ! Remark KY about case NVDVAR=4:
-        !  after the cleaning of the auxiliary variable
-        !  (planned for cycle 30t1) it would be interesting
-        !  to print both d4 and vertical divergence.
 
       ENDIF
 
@@ -748,7 +763,11 @@ IF (MYPROC == IOMASTER) THEN
       CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZNGFLG(1,0,IQ))
     ENDIF
 
-    WRITE(NULOUT,'('' SURFACE PRESSURE  SPECTRUM '')')
+    IF (LRWSDLR) THEN
+      WRITE(NULOUT,'('' LOG(PRESIMS) SPECTRUM '')')
+    ELSE
+      WRITE(NULOUT,'('' LOG(PREHYDS) SPECTRUM '')')
+    ENDIF
     CLVAR='NSP '
     CALL PRTSPNO(NULOUT,1,1,INSMAX,CLVAR,ZNSPG)
 
@@ -786,7 +805,15 @@ IF (MYPROC == IOMASTER) THEN
 
       IF (LNHDYN) THEN
 
-        IF (NPDVAR == 2) CLNSPD=' LOG(PRE/PREHYD) SPECTRUM     '
+        IF (NPDVAR == 2 .AND. (.NOT.LRWSDLR)) THEN
+          CLNSPD=' LOG(PRE/PREHYD) SPECTRUM     '
+        ELSEIF (NPDVAR == 2 .AND. LRWSDLR) THEN
+          CLNSPD=' LOG(PRE/PRESIM) SPECTRUM     '
+        ELSEIF (NPDVAR == 3) THEN
+          CLNSPD=' PHI-B*PHIS SPECTRUM '
+        ELSEIF (NPDVAR == 4) THEN
+          CLNSPD=' PHI SPECTRUM     '
+        ENDIF
         WRITE(NULOUT,'(A)') CLNSPD
         CLVAR='MSPD'
         CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZMTHEG(1,0,ISPD))
@@ -795,15 +822,14 @@ IF (MYPROC == IOMASTER) THEN
           CLNSVD=' VERT DIVERGENCE SPECTRUM     '
         ELSEIF (NVDVAR == 4) THEN
           CLNSVD=' (d4 = VERT DIV + X) SPECTRUM '
+        ELSEIF (NVDVAR == 5) THEN
+          CLNSVD=' (gw - B*gw_s) SPECTRUM       '
+        ELSEIF (NVDVAR == 6) THEN
+          CLNSVD=' (gw) SPECTRUM                '
         ENDIF
         WRITE(NULOUT,'(A)') CLNSVD
         CLVAR='MSVD'
         CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZMTHEG(1,0,ISVD))
-
-        ! Remark KY about case NVDVAR=4:
-        !  after the cleaning of the auxiliary variable
-        !  (planned for cycle 30t1) it would be interesting
-        !  to print both d4 and vertical divergence.
 
       ENDIF
 
@@ -815,7 +841,11 @@ IF (MYPROC == IOMASTER) THEN
       CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZMGFLG(1,0,IQ))
     ENDIF
 
-    WRITE(NULOUT,'('' SURFACE PRESSURE  SPECTRUM '')')
+    IF (LRWSDLR) THEN
+      WRITE(NULOUT,'('' LOG(PRESIMS) SPECTRUM '')')
+    ELSE
+      WRITE(NULOUT,'('' LOG(PREHYDS) SPECTRUM '')')
+    ENDIF
     CLVAR='MSP '
     CALL PRTSPNO(NULOUT,1,1,INSMAX,CLVAR,ZMSPG)
 
@@ -855,9 +885,15 @@ IF (MYPROC == IOMASTER) THEN
 
     WRITE(NULOUT,'(A)')' *** NORMS OF DERIVATIVES IN SPECTRAL SPACE ***'
 
+    IF (LRWSDLR) THEN
+      CLSP='   LOG(PRESIMS)   '
+    ELSE
+      CLSP='   LOG(PREHYDS)   '
+    ENDIF
+
     IF (IFTHER > 0 .AND. INUMSPFLDS>0 .AND. LLSPQ) THEN
       WRITE(NULOUT,'(4(1X,A))') 'LEV','    TEMPERATURE     '&
-       & ,'     HUMIDITY       ',' SURFACE PRESSURE   '  
+       & ,'     HUMIDITY       ',CLSP
       WRITE(NULOUT,'(1X,A,3(1X,E21.15))') 'AVE',ZTHEAVE(IT)&
        & ,ZGFLAVE(IQ),ZSPNORM  
       DO JLEV=1,ILEVXG
@@ -865,15 +901,14 @@ IF (MYPROC == IOMASTER) THEN
          & ,ZGFLNORM(JLEV,IQ)  
       ENDDO
     ELSEIF (IFTHER > 0 .AND. (.NOT.LLSPQ)) THEN
-      WRITE(NULOUT,'(4(1X,A))') 'LEV','    TEMPERATURE     '&
-       & ,' SURFACE PRESSURE   '  
+      WRITE(NULOUT,'(4(1X,A))') 'LEV','    TEMPERATURE     ',CLSP
       WRITE(NULOUT,'(1X,A,2(1X,E21.15))') 'AVE',ZTHEAVE(IT)&
        & ,ZSPNORM  
       DO JLEV=1,ILEVXG
         WRITE(NULOUT,'(1X,I3,(1X,E21.15))')JLEV,ZTHENORM(JLEV,IT)
       ENDDO
     ELSE
-      WRITE(NULOUT,'(1X,A)') ' SURFACE PRESSURE   '
+      WRITE(NULOUT,'(1X,A)') CLSP 
       WRITE(NULOUT,'(1X,A,1X,E21.15)') 'AVE',ZSPNORM
     ENDIF
 
@@ -884,10 +919,6 @@ IF (MYPROC == IOMASTER) THEN
         WRITE(NULOUT,'(1X,I3,2(1X,E21.15))')JLEV,ZTHENORM(JLEV,ISPD)&
          & ,ZTHENORM(JLEV,ISVD)
       ENDDO
-      ! Remark KY about case NVDVAR=4:
-      !  after the cleaning of the auxiliary variable
-      !  (planned for cycle 30t1) it would be interesting
-      !  to print both d4 and vertical divergence.
     ENDIF
 
   ENDIF

@@ -17,7 +17,7 @@ SUBROUTINE CAISSEDM (KGUESS)
 !  SOUS-PROGRAMME APPELE :  FACILE
 !  ---------------------    CAPDGU CAINSU
 !                           GPPRE  SPEREE REESPE
-!                           ETIBIHI EREESPE ESPEREE
+!                           ETIBIHIE EREESPE ESPEREE
 
 !  ARGUMENT D'ENTREE :
 !  -----------------
@@ -47,6 +47,7 @@ SUBROUTINE CAISSEDM (KGUESS)
 !     01-03-20  S. Ivatek-Sahdan call DISSPEC -> call DISSPEC0
 !     03-10-01  M. Hamrud       CY28 Cleaning
 !     04-08-04  F. Taillefer    Back to gridpoint file
+!        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -100,6 +101,10 @@ REAL(KIND=JPRB) :: Z1MALP, ZALPHA, ZARG, ZB, ZCST, ZFONC, ZKZ,&
  & ZKZ1, ZLAT, ZPOTOT, ZRBELL, ZTLUM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTERFACE
+#include "etibihie.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "cainsu.intfb.h"
 #include "capdgu.intfb.h"
@@ -108,7 +113,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "diwrgrid.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
-#include "etibihi.intfb.h"
 #include "gppre.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
@@ -504,8 +508,8 @@ IF ( LELAM ) THEN
         ENDDO
       ENDDO
     ENDDO
-    CALL ETIBIHI(NDLUNG,NDLON,NDGUNG,NDGLG,NFLEVG,NDLUXG,NDGUXG,0,&
-     & NDLSM,NDGSAG,NDGENG,ZZEPHI,.TRUE.,.TRUE.,NULOUT)  
+    CALL ETIBIHIE(NDLON,NDGLG,NFLEVG,NDLUXG,NDGUXG,0,&
+     & NDLSM,ZZEPHI,.TRUE.,.TRUE.,0)  
     DO JLEV = 1 , NFLEVG
       DO JLA = 1 , NDGLG
         DO JLON = 1 , NLOENG(JLA)

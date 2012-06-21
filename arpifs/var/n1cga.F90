@@ -5,13 +5,13 @@ subroutine n1cga (simul,K_N,YD_X,YD_B,YD_Q,YD_R,YD_V,YD_RM,P_EPSNEG,P_EPS2,K_ITE
  & K_BFGSB,&
  & K_M1,K_NYS1,K_JMIN1,K_JMAX1,K_JOL,YD_YBAR1,YD_SBAR1,P_SIZE1,P_OL,&
  & K_SELECT,&
- & P_RHO,YD_AUX,P_F0)  
+ & P_RHO,YD_AUX,P_F0,&
+ & YD_YS,YD_YRS)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND2  ,ONLY : JPRH
 
-use yomcva , only : YSCALPSQRT, YRSCALPSQRT
 use CONTROL_VECTORS
 
 IMPLICIT NONE
@@ -53,6 +53,8 @@ TYPE(CONTROL_VECTOR)               :: YD_AUX ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_F0 
 INTEGER(KIND=JPIM) ::indic
 REAL(KIND=JPRB) ::Z_F
+TYPE(CONTROL_VECTOR) ,INTENT(IN)    :: YD_YS
+TYPE(CONTROL_VECTOR) ,INTENT(IN)    :: YD_YRS
 !----
 
 !     This routine solves the linear system (LS) Ax=b, for x,
@@ -174,9 +176,9 @@ K_NYS1=0
 
 !     --- change of variable for x, r and b (RHS)
 
-YD_X%data = YD_X%data * YSCALPSQRT%data
-YD_R%data = 0.5_JPRB * YD_R%data * YSCALPSQRT%data
-YD_B%data = 0.5_JPRB * YD_B%data * YSCALPSQRT%data
+YD_X%data = YD_X%data * YD_YS%data
+YD_R%data = 0.5_JPRB * YD_R%data * YD_YS%data
+YD_B%data = 0.5_JPRB * YD_B%data * YD_YS%data
 YD_RM = YD_R
 call dpseuclid (K_N,YD_R,YD_R,Z_R2I)
 Z_R2=Z_R2I
@@ -254,14 +256,14 @@ if (LL_RESTART.and.(Z_GPERP > 0.2e0_JPRB.or.K_ITER > I_NITER)) then
 
 !         --- inverse change of variable
 
-  YD_X%data = YD_X%data * YRSCALPSQRT%data
+  YD_X%data = YD_X%data * YD_YRS%data
 
   call simul (indic,K_N,YD_X,Z_F,YD_R,K_ITER)
 
 !         --- change of variable for x and r
 
-  YD_X%data = YD_X%data * YSCALPSQRT%data
-  YD_R%data = 0.5_JPRB * YD_R%data * YSCALPSQRT%data
+  YD_X%data = YD_X%data * YD_YS%data
+  YD_R%data = 0.5_JPRB * YD_R%data * YD_YS%data
   YD_RM = YD_R
   call dpseuclid (K_N,YD_R,YD_R,Z_R2)
 
@@ -282,14 +284,14 @@ endif
 
 !     --- inverse of change of variable for v
 
-YD_V%data = YD_V%data * YRSCALPSQRT%data
+YD_V%data = YD_V%data * YD_YRS%data
 
 call simul (indic,K_N,YD_V,Z_F,YD_Q,K_ITER)
 
 !     --- change of variable for v and q
 
-YD_V%data = YD_V%data * YSCALPSQRT%data
-YD_Q%data = 0.5_JPRB * YSCALPSQRT%data * YD_Q%data
+YD_V%data = YD_V%data * YD_YS%data
+YD_Q%data = 0.5_JPRB * YD_YS%data * YD_Q%data
 YD_Q%data = YD_Q%data + YD_B%data
 
 call dpseuclid (K_N,YD_V,YD_Q,Z_AVV)
@@ -427,8 +429,7 @@ if (K_IMP == 1) write (K_IO,920) K_ITER,sqrt(Z_R2I),sqrt(Z_R2)
 
 !     ---- inverse change of var. for x
 
-YD_X%data = YD_X%data * YRSCALPSQRT%data
+YD_X%data = YD_X%data * YD_YRS%data
 
 IF (LHOOK) CALL DR_HOOK('N1CGA',1,ZHOOK_HANDLE)
-end
-
+end subroutine n1cga

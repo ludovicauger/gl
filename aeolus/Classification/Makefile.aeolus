@@ -51,6 +51,9 @@ include ../MolScat/Objects.txt
 # Definition of the objects for ThinLayer module
 include ../ThinLayer/Objects.txt
 
+# Definition of the objects for Meas_Selection_Weighting
+include ../Meas_Selection_Weighting/Objects.txt
+
 # include the dependency to the support and other modules 
 # in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -65,7 +68,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_LITETESTDATA) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_THINLAYER)
+              $(MODINCFLAG)$(DEP_THINLAYER) \
+              $(MODINCFLAG)$(DEP_SELANDWEIGHMEASUREMENTS)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -84,7 +88,8 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_LITETESTDATA) \
                $(OBJECTS_OPTICALPROPERTIES) \
                $(OBJECTS_MOLSCAT_MODULE) \
-               $(OBJECTS_THINLAYER)
+               $(OBJECTS_THINLAYER) \
+              $(OBJECTS_SELANDWEIGHMEASUREMENTS)
        
 OBJECTS1    = classification.o construct_obs.o $(DEP_OBJECTS1)
 
@@ -153,6 +158,9 @@ $(OBJECTS_MOLSCAT_MODULE):
 
 $(OBJECTS_THINLAYER):
 	cd $(DEP_THINLAYER); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_SELANDWEIGHMEASUREMENTS):
+	cd $(DEP_SELANDWEIGHMEASUREMENTS); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # make a symlink to a datafile, needed for testing

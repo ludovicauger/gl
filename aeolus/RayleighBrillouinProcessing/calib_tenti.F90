@@ -15,17 +15,18 @@ PROGRAM CALIB_TENTI
   ! function fcalcn
   ! function farray1
   !
-  ! 13/06/2005  Paul Poli, METEO FRANCE    Original code from a Matlab
+  ! 13-Jun-2005 Paul Poli, METEO FRANCE    Original code from a Matlab
   !                                        code by M.-L. Denneulin
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  ! 26-Jul-2006    P. Poli     Changed call to FSPEC_TENTI4grid into
-  !                            call to FSPEC_GAUSS4grid
-  ! 04-Aug-2006    D. Tan      Switch Model_Tenti to select fspec_*4grid and
-  !                            filename_spec (output filename)
+  ! 12-May-2006 D. Tan     Null use of ParKind1 module
+  ! 26-Jul-2006 P. Poli    Changed call to FSPEC_TENTI4grid into
+  !                        call to FSPEC_GAUSS4grid
+  ! 04-Aug-2006 D. Tan     Switch Model_Tenti to select fspec_*4grid and
+  !                        filename_spec (output filename)
+  ! 16-Jan-2008 J. de Kloe phase out integer kind i_
   !
 
 USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-USE Numerics, only:i_,r8_
+USE Numerics, only: r8_
 USE ErrorHandler, only: no_error, program_abort
 USE Arraytools, only: fcalcn,farray1
 USE AeolusConstants, only: FSR,USR,df,dP,Pmin,Pmax,dT,Tmin,Tmax
@@ -33,7 +34,7 @@ USE TentiSpectrum, only: FSPEC_TENTI4grid, WRITE_TENTISPECTRUM, FSPEC_GAUSS4grid
 
 implicit none
 
-integer(i_) :: nP,nT,nfr,error_flag
+integer :: nP,nT,nfr,error_flag
 real(r8_), dimension(:),     allocatable :: Pgrid,Tgrid,freqtmp
 real(r8_), dimension(:,:,:), allocatable :: spec
 character(len=100)                       :: filename_spec 

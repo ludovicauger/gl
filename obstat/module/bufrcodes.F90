@@ -25,6 +25,8 @@ character (len=50), allocatable :: cdatevname(:)  ! their names
 
 integer,            allocatable :: iinstcode(:)   ! instrument/sensor codes
 character (len=50), allocatable :: cinstname(:)   ! their names
+integer,            allocatable :: idatastreamcode(:)   ! datastream codes
+character (len=50), allocatable :: cdatastreamname(:)   ! their names
 
 integer, allocatable :: iodb2bufrtyp(:)                           ! index of bufrtypes for each odbtype
 

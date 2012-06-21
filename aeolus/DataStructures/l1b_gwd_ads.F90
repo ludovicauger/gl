@@ -15,14 +15,21 @@ module L1B_GWD_ADS
   !     Modifications:
   !      10-Jan-2006 J. de Kloe new DateTime type
   !      28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
+  !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
   !                             moved and cleaned-up reading part
-  !
+  !      03-Jan-2008 J. de Kloe added nullify statements to make the code
+  !                             more robust
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !      21-Jan-2008 J. de Kloe following IODD v1.08 change:
+  !                             Mie_ch_tot_zero_wind_corr  from IntAl to FAdoxy
+  !                             Rayl_ch_tot_zero_wind_corr from IntAl to FAdoxy
+  !                             and implemented a workaround to allow reading 
+  !                             the old format for now.
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_, i8_, real2txt
+  USE Numerics, only: i8_, real2txt
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
                               read_DateTime_from_bin_file, &
@@ -70,9 +77,9 @@ module L1B_GWD_ADS
      TYPE(Meas_GWD_type), dimension(:), pointer :: Meas_GWD
      real(FAdoxy)       :: Mie_grnd_corr_wght_factor       ! [no unit]
      real(FAdoxy)       :: Rayleigh_grnd_corr_wght_factor  ! [no unit]
-     ! added for L1BP v1.04:
-     integer(IntAl)     :: Mie_ch_tot_zero_wind_corr       ! [no unit]
-     integer(IntAl)     :: Rayl_ch_tot_zero_wind_corr      ! [no unit
+     ! should these next 2 not have [m/s] as unit?
+     real(FAdoxy)       :: Mie_ch_tot_zero_wind_corr       ! [no unit]
+     real(FAdoxy)       :: Rayl_ch_tot_zero_wind_corr      ! [no unit
      real(FAdoxy)       :: HBE_Mie_grnd_corr_vel           ! [m/s]
      real(FAdoxy)       :: HBE_Rayl_grnd_corr_vel          ! [m/s]
      ! spare_1 (16 bytes)
@@ -123,9 +130,9 @@ contains
   subroutine Read_Meas_GWD(fileunit,Meas_GWD,error_flag)
     !  #[
 
-    integer(i_),         intent(in)  :: fileunit   ! input
+    integer,             intent(in)  :: fileunit   ! input
     TYPE(Meas_GWD_type), intent(out) :: Meas_GWD   ! result
-    integer(i_),         intent(out) :: error_flag ! result
+    integer,             intent(out) :: error_flag ! result
 
     ! local parameters
     logical      :: value_l
@@ -182,11 +189,11 @@ error_flag=no_error
   subroutine Init_L1B_GWD_ADS(GWD_ADS, N_meas, error_flag)
     !  #[
     TYPE(L1B_GWD_ADS_type), pointer     :: GWD_ADS    ! input/output
-    integer(i_),            intent(in)  :: N_meas     ! input
-    integer(i_),            intent(out) :: error_flag ! output
+    integer,                intent(in)  :: N_meas     ! input
+    integer,                intent(out) :: error_flag ! output
 
     ! local variable
-    integer(i_) :: m, AllocStatus
+    integer :: m, AllocStatus
 
     error_flag = no_error
 
@@ -234,8 +241,8 @@ error_flag=no_error
 
     GWD_ADS%Mie_grnd_corr_wght_factor       = missing_indicator_FAdoxy
     GWD_ADS%Rayleigh_grnd_corr_wght_factor  = missing_indicator_FAdoxy
-    GWD_ADS%Mie_ch_tot_zero_wind_corr       = missing_indicator_IntAl
-    GWD_ADS%Rayl_ch_tot_zero_wind_corr      = missing_indicator_IntAl
+    GWD_ADS%Mie_ch_tot_zero_wind_corr       = missing_indicator_FAdoxy
+    GWD_ADS%Rayl_ch_tot_zero_wind_corr      = missing_indicator_FAdoxy
     GWD_ADS%HBE_Mie_grnd_corr_vel           = missing_indicator_FAdoxy
     GWD_ADS%HBE_Rayl_grnd_corr_vel          = missing_indicator_FAdoxy
 
@@ -247,7 +254,10 @@ error_flag=no_error
 
     IF (.not. associated(GWD_ADS)) return
 
-    IF (associated(GWD_ADS%Meas_GWD)) deallocate(GWD_ADS%Meas_GWD)
+    IF (associated(GWD_ADS%Meas_GWD)) THEN
+       deallocate(GWD_ADS%Meas_GWD)
+       nullify(GWD_ADS%Meas_GWD)
+    END IF
 
   end subroutine Delete_L1B_GWD_ADS
     !  #]
@@ -256,7 +266,7 @@ error_flag=no_error
     TYPE(L1B_GWD_ADS_type), pointer :: GWD_ADS
 
     ! local variables
-    integer(i_)       :: m, s
+    integer           :: m, s
     character(len=13) :: txt
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
@@ -320,9 +330,9 @@ error_flag=no_error
     print *,"...%Mie_grnd_corr_wght_factor       = ",txt
     txt = real2txt(GWD_ADS%Rayleigh_grnd_corr_wght_factor)
     print *,"...%Rayleigh_grnd_corr_wght_factor  = ",txt
-    txt = int2txt(GWD_ADS%Mie_ch_tot_zero_wind_corr)
+    txt = real2txt(GWD_ADS%Mie_ch_tot_zero_wind_corr)
     print *,"...%Mie_ch_tot_zero_wind_corr       = ",txt
-    txt = int2txt(GWD_ADS%Rayl_ch_tot_zero_wind_corr)
+    txt = real2txt(GWD_ADS%Rayl_ch_tot_zero_wind_corr)
     print *,"...%Rayl_ch_tot_zero_wind_corr      = ",txt
     txt = real2txt(GWD_ADS%HBE_Mie_grnd_corr_vel)
     print *,"...%HBE_Mie_grnd_corr_vel           = ",txt
@@ -332,22 +342,23 @@ error_flag=no_error
   end subroutine Print_L1B_GWD_ADS
     !  #]
   subroutine Read_L1B_GWD_ADS(GWD_DSD,fileunit,which_DS,N_Meas_Max,&
-                              GWD_ADS,error_flag)
+                              GWD_ADS,error_flag,workaround_pre108)
     !  #[
     TYPE(DSD_type),         pointer     :: GWD_DSD      ! input
-    integer(i_),            intent(in)  :: fileunit     ! input
-    integer(i_),            intent(in)  :: which_DS     ! input
-    integer(i_),            intent(in)  :: N_Meas_Max   ! input 
+    integer,                intent(in)  :: fileunit     ! input
+    integer,                intent(in)  :: which_DS     ! input
+    integer,                intent(in)  :: N_Meas_Max   ! input 
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_GWD_ADS_type), pointer     :: GWD_ADS      ! result
-    integer(i_),            intent(out) :: error_flag   ! result
+    integer,                intent(out) :: error_flag   ! result
+    logical,                intent(in)  :: workaround_pre108 ! input
    
     ! local variables
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
-    real(FAdoxy)         :: value_FAdoxy
+    real(FAdoxy)      :: value_FAdoxy
     logical           :: value_l
-    integer(i_)       :: m
+    integer           :: m
     integer(IntAl)    :: value_IntAl
 
     ! See the files: L1bP_Draft_1/aeolus/common/PFR/src/
@@ -467,14 +478,26 @@ error_flag=no_error
     GWD_ADS%Rayleigh_grnd_corr_wght_factor = value_FAdoxy
 
     ! read Mie_ch_tot_zero_wind_corr
-    call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-    IF (error_flag .ne. no_error) return
-    GWD_ADS%Mie_ch_tot_zero_wind_corr = value_IntAl
+    if (workaround_pre108) then
+       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%Mie_ch_tot_zero_wind_corr = real(value_IntAl,FAdoxy)
+    else
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%Mie_ch_tot_zero_wind_corr = value_FAdoxy
+    end if
 
     ! read Rayl_ch_tot_zero_wind_corr
-    call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-    IF (error_flag .ne. no_error) return
-    GWD_ADS%Rayl_ch_tot_zero_wind_corr = value_IntAl
+    if (workaround_pre108) then
+       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%Rayl_ch_tot_zero_wind_corr = real(value_IntAl,FAdoxy)
+    else
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%Rayl_ch_tot_zero_wind_corr = value_FAdoxy
+    end if
 
     ! read HBE_Mie_grnd_corr_vel
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
@@ -511,9 +534,9 @@ error_flag=no_error
   subroutine Read_Validation_Criteria(fileunit,Validation_Criteria,error_flag)
     !  #[
 
-    integer(i_), intent(in)  :: fileunit     ! input
+    integer,                        intent(in)  :: fileunit     ! input
     TYPE(Validation_Criteria_type), intent(out) :: Validation_Criteria ! result
-    integer(i_), intent(out) :: error_flag   ! result
+    integer,                        intent(out) :: error_flag   ! result
 
     ! local variables
     integer(IntAuc)   :: value_IntAuc

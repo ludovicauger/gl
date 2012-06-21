@@ -158,18 +158,19 @@ SUBROUTINE LARCINHA( &
 
 !     Modifications.
 !     --------------
-!        Original : AUGUST 2002.
-!        Modifications:
-!        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        F. Vana  2004-Nov: new argument PVINTDSH
-!        K. Yessad and J. Vivoda (Mar 2005): move calculation of
-!         ZSINCOH, ZCOSCOH, ZLEVH from LAIDEPH, and adapt the code
-!         for spherical geometry also.
-!        F.Vana  09-Jan-2007 new argument to ELASCAW
-!        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
-!        F. Vana 28-Aug-2007 removing argument PVINTDSH
-!     End Modifications
+!   Original : AUGUST 2002.
+!   Modifications:
+!   Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   F. Vana  2004-Nov: new argument PVINTDSH
+!   K. Yessad and J. Vivoda (Mar 2005): move calculation of
+!    ZSINCOH, ZCOSCOH, ZLEVH from LAIDEPH, and adapt the code
+!    for spherical geometry also.
+!   F.Vana  09-Jan-2007 new argument to ELASCAW
+!   K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!   F. Vana 28-Aug-2007 removing argument PVINTDSH
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -258,7 +259,7 @@ REAL(KIND=JPRB)    :: ZLONH(KPROMA,0:KFLEV-1)
 REAL(KIND=JPRB)    :: ZLATH(KPROMA,0:KFLEV-1) 
 REAL(KIND=JPRB)    :: ZLEVH(KPROMA,0:KFLEV-1) 
 REAL(KIND=JPRB)    :: ZWEI(KFLEV) 
-REAL(KIND=JPRB)    :: ZVETAON,ZVETAOX
+REAL(KIND=JPRB)    :: ZVETAON,ZVETAOX,ZDEL_LON
 
 REAL(KIND=JPRB)    :: ZLON(KPROMA,KFLEV) 
 REAL(KIND=JPRB)    :: ZLAT(KPROMA,KFLEV) 
@@ -342,8 +343,11 @@ IF (LDPLANE) THEN
   !    linear interpolation in eta or any other valid vertical coordinate.
   !    Logarithmic pressure thickness may offer desirable conservation
   !    properties if used for this purpose.
-  !    Currently this average is done using a constant weight equal to 0.5.
-  ZWEI(1:KFLEV)=0.5_JPRB
+  !    Currently this average is done using a linear interpolation in eta.
+  DO JLEV=1,KFLEV-1
+    ZWEI(JLEV)=(PVETAH(JLEV)-PVETAF(JLEV))/(PVETAF(JLEV+1)-PVETAF(JLEV))
+  ENDDO
+  !! ZWEI(1:KFLEV)=0.5_JPRB
 
   DO JROF=KSTART,KPROF
     ! Horizontal coordinates of departure points for grid-points on upper
@@ -411,13 +415,16 @@ ELSE
   !    linear interpolation in eta or any other valid vertical coordinate.
   !    Logarithmic pressure thickness may offer desirable conservation
   !    properties if used for this purpose.
-  !    Currently this average is done using a constant weight equal to 0.5.
+  !    Currently this average is done using a linear interpolation in eta.
   !    Note that, for spherical geometry, the simplest way to do the
   !    average is to do it on the computational sphere (and this is also
   !    more consistent with the fact that SL interpolations are done
   !    on the computational sphere).
     
-  ZWEI(1:KFLEV)=0.5_JPRB
+  DO JLEV=1,KFLEV-1
+    ZWEI(JLEV)=(PVETAH(JLEV)-PVETAF(JLEV))/(PVETAF(JLEV+1)-PVETAF(JLEV))
+  ENDDO
+  !! ZWEI(1:KFLEV)=0.5_JPRB
 
   DO JROF=KSTART,KPROF
     ! Horizontal coordinates of departure points for grid-points on upper
@@ -430,18 +437,27 @@ ELSE
 
   DO JLEV=1,KFLEV-1
     DO JROF=KSTART,KPROF
-
       ! * computations on horizontal plans.
-      ZLONH(JROF,JLEV) = ZLON(JROF,JLEV) &
-       & + ZWEI(JLEV) * ( ZLON(JROF,JLEV+1) - ZLON(JROF,JLEV) )  
+      IF ((ZLON(JROF,JLEV+1) - ZLON(JROF,JLEV)) > PI) THEN
+        ZDEL_LON=ZLON(JROF,JLEV+1)-ZLON(JROF,JLEV)-PDEPI
+      ELSEIF ((ZLON(JROF,JLEV+1) - ZLON(JROF,JLEV)) < -PI) THEN
+        ZDEL_LON=ZLON(JROF,JLEV+1)-ZLON(JROF,JLEV)+PDEPI
+      ELSE
+        ZDEL_LON=ZLON(JROF,JLEV+1)-ZLON(JROF,JLEV)
+      ENDIF
+      ZLONH(JROF,JLEV)=ZLON(JROF,JLEV)+ZWEI(JLEV)*ZDEL_LON
+    ENDDO
+  ENDDO
+
+  DO JLEV=1,KFLEV-1
+    DO JROF=KSTART,KPROF
+      ! * computations on horizontal plans (latitude).
       ZLATH(JROF,JLEV) = ZLAT(JROF,JLEV) &
        & + ZWEI(JLEV) * ( ZLAT(JROF,JLEV+1) - ZLAT(JROF,JLEV) )  
-
       ! * computations on a vertical.
       ZLEVH(JROF,JLEV) = PLEV(JROF,JLEV) &
        & + ZWEI(JLEV) * ( PLEV(JROF,JLEV+1) - PLEV(JROF,JLEV) )
       ZLEVH(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,ZLEVH(JROF,JLEV)))
-
     ENDDO
   ENDDO
 

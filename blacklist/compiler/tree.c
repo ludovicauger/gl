@@ -385,7 +385,8 @@ PRIVATE int trial_eval(BL_Tree *pnode, double *dval)
 	    irc *= trial_eval(pnode->argv[i+1], &arg[i]);
 
 	  if (irc) {
-	    if (psym->func != BL_fail) /* Exclude BL_fail() from trial evaluations */
+	    /* Exclude BL_fail() & BL_abort() from trial evaluations */
+	    if (psym->func != BL_fail && psym->func != BL_abort)
 	      *dval = psym->func(numargs, arg);
 	    else 
 	      irc = 0; /* Not possible */

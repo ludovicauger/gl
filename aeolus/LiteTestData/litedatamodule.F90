@@ -20,6 +20,8 @@ module LiteDataModule
   !     26-Jun-2007 J. de Kloe   added some prints for dummy variables that
   !                              are read from file but never used, to 
   !                              suppress warnings issued by g95
+  !     16-Jan-2008 J. de Kloe   phase out integer kind i_
+  !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -29,7 +31,7 @@ module LiteDataModule
        WD_RayleighRangeGateType  => RayleighRangeGateType 
   USE EE_CFI_Datatypes, only: SetDateTime
   ! support modules
-  USE numerics, only: r8_, i_, missing_indicator_real
+  USE numerics, only: r8_, missing_indicator_real
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE LunManager, only: get_lun, free_lun
   USE ErrorHandler, only: no_error, error_opening_file, error_reading_file
@@ -41,7 +43,7 @@ module LiteDataModule
   private
 
   ! the default verbosity setting is Error (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]
   !  #[ Module interface
@@ -60,15 +62,15 @@ contains
   subroutine Get_Nr_available_BRCs(filename,nr_BRCs_available,error_flag)
     !  #[
     character(len=*),   intent(in)    :: filename          ! input
-    integer(i_),        intent(out)   :: nr_BRCs_available ! output
-    integer(i_),        intent(out)   :: error_flag        ! output
+    integer,        intent(out)   :: nr_BRCs_available ! output
+    integer,        intent(out)   :: error_flag        ! output
 
     ! local variables
-    integer(i_)            :: nr_of_BRCs_in_file
-    integer(i_)            :: nr_of_measurements_in_file
-    integer(i_)            :: nr_of_range_gates_in_file
-    character(len=10)      :: dummyline
-    integer(i_)            :: ios, fileunit
+    integer            :: nr_of_BRCs_in_file
+    integer            :: nr_of_measurements_in_file
+    integer            :: nr_of_range_gates_in_file
+    character(len=10)  :: dummyline
+    integer            :: ios, fileunit
 
     ! init
     error_flag = no_error
@@ -126,20 +128,20 @@ contains
 
     TYPE(WorkingDataType), intent(inout) :: WorkingData       ! input/output
     character(len=*),      intent(in)    :: filename          ! input
-    integer(i_),           intent(in)    :: read_which_BRC    ! input
-    integer(i_),           intent(out)   :: nr_BRCs_available ! output
-    integer(i_),           intent(out)   :: error_flag        ! output
+    integer,               intent(in)    :: read_which_BRC    ! input
+    integer,               intent(out)   :: nr_BRCs_available ! output
+    integer,               intent(out)   :: error_flag        ! output
 
     ! local variables
-    integer(i_)             :: brc,p,a_r,a_m,N_meas,ios
-    integer(i_)             :: nr_of_BRCs_in_file
-    integer(i_)             :: nr_of_measurements_in_file
-    integer(i_)             :: nr_of_range_gates_in_file
+    integer                 :: brc,p,a_r,a_m,N_meas,ios
+    integer                 :: nr_of_BRCs_in_file
+    integer                 :: nr_of_measurements_in_file
+    integer                 :: nr_of_range_gates_in_file
     character(len=10)       :: dummyline
     real(r8_), dimension(7) :: data
     TYPE(WD_MieRangeGateType),      pointer :: WD_MieRangeGate 
     TYPE(WD_RayleighRangeGateType), pointer :: WD_RayleighRangeGate 
-    integer(i_) :: fileunit
+    integer                 :: fileunit
 
     ! init
     error_flag = no_error
@@ -392,7 +394,7 @@ contains
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
 
     ! local variables
-    integer(i_)            :: p,a
+    integer   :: p,a
     TYPE(WD_MieRangeGateType), pointer      :: MieRangeGate 
     TYPE(WD_RayleighRangeGateType), pointer :: RayleighRangeGate 
     real(r8_) :: lat_start, lat_step

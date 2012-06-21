@@ -1,3 +1,4 @@
+! AJGDB
 subroutine onedvar_adjoint_test ( ksat, k1d_x, k1d_y, k1d_z, &
  & p1d_x, p1d_xt, p1d_x_tl, p1d_xt_tl)
 

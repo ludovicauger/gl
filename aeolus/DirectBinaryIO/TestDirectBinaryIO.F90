@@ -5,6 +5,7 @@ program TestDirectBinaryIO
   !
   !     Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
@@ -13,7 +14,7 @@ program TestDirectBinaryIO
   USE DirectBinaryIO
 
   ! support modules
-  USE Numerics, only: i_, r_, i1_, i2_, i4_, i8_, r4_, r8_,&
+  USE Numerics, only: i1_, i2_, i4_, i8_, r4_, r8_,&
                       missing_indicator_integer_i1_, &
                       missing_indicator_integer_i2_, &
                       missing_indicator_integer_i4_, &
@@ -30,8 +31,8 @@ program TestDirectBinaryIO
   !  #[ Variable declarations
   implicit none
   character(len=256)         :: filename
-  integer(i_)                :: fileunit
-  integer(i_)                :: error_flag
+  integer                    :: fileunit
+  integer                    :: error_flag
   integer(i1_)               :: int1_val
   integer(i2_)               :: uns_int1_val
   integer(i2_)               :: int2_val
@@ -115,7 +116,7 @@ program TestDirectBinaryIO
   IF (error_flag .ne. no_error) &
        call program_abort(error_writing_file,"write_real8array_to_bin_file")
 
-  call write_zero_bytes_bin_file(fileunit,100_i_,error_flag)
+  call write_zero_bytes_bin_file(fileunit,100,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_writing_file,"write_zero_bytes_bin_file")
   

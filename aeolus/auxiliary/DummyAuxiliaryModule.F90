@@ -12,8 +12,11 @@ module DummyAuxiliaryModule
   !       Written by: J. de Kloe, 01-04-2005
   !
   !     Modified:
-  !       J. de Kloe, 11-06-2006 added the new DateTime type
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !      J. de Kloe  11-Jun-2006 added the new DateTime type
+  !      D. Tan      12-May-2006 Null use of ParKind1 module
+  !      J. de Kloe  26-Oct-2007 made DateTimeType public to allow compilation
+  !                              with g95 -std=f95
+  !      16-Jan-2008 J. de Kloe  phase out integer kind i_ and real kind r_
   !
   !  #]
   !  #[ Modules used:
@@ -21,7 +24,7 @@ module DummyAuxiliaryModule
   ! define the datatypes needed for the ee_cfi fileformat
   USE EE_CFI_Datatypes, only: DateTimeType,IncrementDateTime,TestDateTime
   ! define the default integer and real to be used by the module
-  USE Numerics, only: i_, r_, r8_
+  USE Numerics, only: r8_
   ! define the date and time types
 !  USE DateTimeMod, only: date_type, time_type, increment_datetime, &
 !                         test_date, test_time
@@ -36,17 +39,17 @@ module DummyAuxiliaryModule
   private
 
   TYPE profile_type
-     real(r_)                        :: lat
-     real(r_)                        :: lon
-     TYPE(DateTimeType)              :: datetime
-     integer(i_)                     :: nlevels
+     real(r8_)                        :: lat
+     real(r8_)                        :: lon
+     TYPE(DateTimeType)               :: datetime
+     integer                          :: nlevels
      ! will we define z compared to the geoid ? In that way we can
      ! just copy it from the model output (if I remember correctly).
-     real(r_), dimension(:), pointer :: z
-     real(r_), dimension(:), pointer :: T_nom
-     real(r_), dimension(:), pointer :: P_nom
-     real(r_)                        :: geoid_ground_level
-     real(r_)                        :: ellipsoid_ground_level
+     real(r8_), dimension(:), pointer :: z
+     real(r8_), dimension(:), pointer :: T_nom
+     real(r8_), dimension(:), pointer :: P_nom
+     real(r8_)                        :: geoid_ground_level
+     real(r8_)                        :: ellipsoid_ground_level
   END TYPE profile_type
 
   ! the default verbosity setting is Err (as silent as possible)
@@ -58,7 +61,7 @@ module DummyAuxiliaryModule
   ! to this module
   public :: InitAuxiliaryModule, GetAuxiliaryData, &
             TestPrintAuxiliaryData, DeallocAuxiliaryData,&
-            profile_type
+            profile_type,DateTimeType
   !  #]
 contains
   !------------------------------------------
@@ -78,20 +81,20 @@ contains
                                error_flag            )! output
     !  #[
     ! inputs
-    real(r_),           intent(in) :: lat1, lon1 ! in degrees
+    real(r8_),          intent(in) :: lat1, lon1 ! in degrees
     TYPE(DateTimeType), intent(in) :: datetime   ! struct
-    real(r_),           intent(in) :: lat2, lon2 ! in degrees
+    real(r8_),          intent(in) :: lat2, lon2 ! in degrees
     real(r8_),          intent(in) :: timestep   ! in seconds
 
     ! outputs
-    integer(i_),                  intent(out) :: nprofiles 
+    integer,                      intent(out) :: nprofiles 
     TYPE(profile_type), dimension(:), pointer :: profiles
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
 
     ! local variables
     TYPE(DateTimeType) :: datetime_mid
-    integer(i_)        :: AllocStatus
-    integer(i_)        :: nlevels
+    integer            :: AllocStatus
+    integer            :: nlevels
 
     ! init
     error_flag = no_error
@@ -154,7 +157,7 @@ contains
     ! outputs none
 
     ! local variables
-    integer(i_) :: i,j,nelements
+    integer :: i,j,nelements
 
     IF (.not. associated(profiles)) THEN
        print *,"WARNING in test_print_auxiliary_data:"
@@ -206,7 +209,7 @@ contains
     ! side effect: the profiles will be deallocated after this call
 
     ! local variables
-    integer(i_) :: i
+    integer :: i
 
     IF (.not. associated(profiles)) THEN
        print *,"WARNING in dealloc_auxiliary_data:"

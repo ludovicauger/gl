@@ -64,6 +64,7 @@ USE YOMSP    , ONLY : SPOR ,SPA3 ,SPA2, SPA1
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP,&
  & LNHDYN   ,NFRCORM  
+USE YOMDYNA  , ONLY : LRWSDLR 
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE SURFACE_FIELDS   , ONLY : NSURFL
@@ -93,6 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "especrt.intfb.h"
 #include "specfitadm.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
+#include "spnh_conv_prhs.intfb.h"
 #include "sugrcfu.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
@@ -174,8 +176,9 @@ ENDIF
 !        -------------------------
 IF (LNHDYN) THEN
   IF (.NOT.LFPART2) THEN
-!     Inside the post-processing the variables are not scaled
-!     in order to remain independent from the model SI scheme.
+    ! Inside the post-processing the variables are not scaled
+    ! in order to remain independent from the model SI scheme.
+    IF (LRWSDLR) CALL SPNH_CONV_PRHS(.FALSE.)
     CALL SPNH_CONV_NHVAR(.FALSE.)
   ENDIF
 ENDIF

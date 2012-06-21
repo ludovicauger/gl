@@ -157,7 +157,7 @@ IUDATE=IDATEF2(1)*10000+IDATEF2(2)*100+IDATEF2(3)
 ID=NDD(IUDATE)
 IM=NMM(IUDATE)
 IA=NCCAA(IUDATE)
-ZVT2 = RTIME(IA,IM,ID,IUSSSS)
+ZVT2 = RTIME(IA,IM,ID,IUSSSS,RDAY)
 call fadies(irep,13,idatef3)
 if (irep /= 0) then
   write(*,*) 'pb with fadies ',CL_FNAME3,' error code:',irep
@@ -175,7 +175,7 @@ IUDATE=IDATEF3(1)*10000+IDATEF3(2)*100+IDATEF3(3)
 ID=NDD(IUDATE)
 IM=NMM(IUDATE)
 IA=NCCAA(IUDATE)
-ZVT3 = RTIME(IA,IM,ID,IUSSSS)
+ZVT3 = RTIME(IA,IM,ID,IUSSSS,RDAY)
 write(*,*) 'validity times:'
 write(*,*) ZVT1
 write(*,*) ZVT2

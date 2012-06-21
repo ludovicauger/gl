@@ -127,8 +127,18 @@ if (lhuman) then
   enddo
 endif
 
-write(iout,'(''instrument='',10(i10))') &
+if (maxval(sta(idx)%instrum(:))< 1000) then
+  write(iout,'(''instrument='',25(i4))') &
       (sta(idx)%instrum(jj),jj=1,sta(idx)%nbins)
+else
+  write(iout,'(''instrument='',10(i10))') &
+      (sta(idx)%instrum(jj),jj=1,sta(idx)%nbins)
+endif
+
+if (sta(idx)%nbstreams>0) then
+  write(iout,'(''datastream='',25(i4))') &
+    (sta(idx)%streams(jj),jj=1,sta(idx)%nbstreams)
+endif
 
 if (lhuman) then
   if (sta(idx)%instrum(1)==999.) then
@@ -156,10 +166,21 @@ if (lhuman) then
   if (sta(idx)%flagsel==9) write(iout,*) 'flagfilter=9 (data passed fg check)'
   if (sta(idx)%flagsel==10) write(iout,*) 'flagfilter=10 (not rejected data)'
   if (sta(idx)%flagsel==11) write(iout,*) 'flagfilter=11 (active and passive)'
+  if (sta(idx)%flagsel==12) write(iout,*) 'flagfilter=12 (good reo3 data)'
+  if (sta(idx)%flagsel==12) write(iout,*) 'flagfilter=13 (fg rejected data)'
 else
   write(iout,'(''flagfilter='',i3)') sta(idx)%flagsel
 endif
 
+if (sta(idx)%qi1limits(1)/=0. .or. sta(idx)%qi1limits(2)/=100.) then
+  write(iout,'(''qi1limits='',2F6.1)') sta(idx)%qi1limits(1:2)
+endif
+if (sta(idx)%qi3limits(1)/=0. .or. sta(idx)%qi3limits(2)/=100.) then
+  write(iout,'(''qi3limits='',2F6.1)') sta(idx)%qi3limits(1:2)
+endif
+if (sta(idx)%pclear(1)/=0. .or. sta(idx)%pclear(2)/=100.) then
+  write(iout,'(''pclear='',2F6.1)') sta(idx)%pclear(1:2)
+endif
 if (sta(idx)%sizebin/=0) &
   write(iout,'(''sizebin='',g15.3)') sta(idx)%sizebin
 if (sta(idx)%refval/=0) &
@@ -200,6 +221,14 @@ if (sta(idx)%nbbin3/=0) &
 if (sta(idx)%sizebin3/=0 .and. sta(idx)%nbbin3/=0) &
   write(iout,'(''coorditem3='',i6)') sta(idx)%coorditem3
 
+if (sta(idx)%obsrange) then
+  write(iout,'(''obsrange= '',2g15.6)') sta(idx)%lowerrange,sta(idx)%upperrange
+endif
+
+if (sta(idx)%verifyrs=='y') then
+  write(iout,'(''verifyRS= '',a1)') sta(idx)%verifyrs
+endif
+
 if (lhuman) then
   if (sta(idx)%odswrite=='y') write(iout,*) 'odswrite=y (create ODS input file)'
   if (sta(idx)%odswrite=='n') write(iout,*) 'odswrite=n (do not create ODS input file)'
@@ -210,6 +239,8 @@ endif
 
 if (lhuman.and.sta(idx)%ispeed) &
   write(iout,*) 'ispeed=true (data processed as vector norms)'
+if (lhuman.and.sta(idx)%idirec) &
+  write(iout,*) 'idirec=true (data processed as vector angle diffs)'
 if (lhuman.and.sta(idx)%isvect) &
   write(iout,*) 'isvect=true (data processed as vector diffs)'
 

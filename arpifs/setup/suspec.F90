@@ -131,6 +131,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspecb.intfb.h"
 #include "suspecg.intfb.h"
 #include "suspecg1.intfb.h"
+#include "suspecg2.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -218,10 +219,9 @@ ELSE
       CALL SUSPECG(PSPA3,PSPA2,CDPATH,KFILE,LLINOR,LLSPOR)  
     ENDIF
 
-  ELSE
+  ELSEIF( N3DINI == 1 ) THEN
 
 !*       2.2   INITIALIZE SPECTRAL FIELDS FROM ARTIFICIAL DATA
-
     IF(LLRDGRIDSP) THEN
       CALL ABOR1('SUSPEC: option LLRDGRIDSP not yet implemented for GRIB')
       ! future CALL SUGRIDSPG1.
@@ -232,10 +232,19 @@ ELSE
        & LLINOR,LDSPOR)  
     ENDIF
 
+  ELSE
+
+    !*       2.3   INITIALIZE SPECTRAL FIELDS FOR LDYNCORE = T
+    IF(LLRDGRIDSP) THEN
+      CALL ABOR1('SUSPEC: option LLRDGRIDSP not yet implemented for GRIB')
+      ! future CALL SUGRIDSPG2 ???
+    ELSE  
+      CALL SUSPECG2(N3DINI,PSPA3,PSPA2,CDPATH,KFILE,LLINOR,LLSPOR)
+    ENDIF
+
   ENDIF
 
 !*       2.3   INITIALIZE OVERDIMENSIONED SPECTRAL FIELDS
-
 
   PSPA3(NFLEVL+1:,:,:) = 0.0_JPRB
    

@@ -25,10 +25,12 @@ module Buffering
   !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   27-Jul-2006 J. de Kloe WriteNextBytesBuffered()
   !   31-ul-2006  J. de Kloe added a routine AdvanceFilePointer
+  !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used: 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_, i8_
+  USE Numerics, only: i8_, i4_, r8_
   USE LunManager, only: get_lun, free_lun
   USE c_support, only: get_filesize
   USE ErrorHandler, only: no_error, error_programming, &
@@ -42,44 +44,44 @@ module Buffering
   implicit none
 
   TYPE BufferedFile_type
-     integer(i_)        :: fileunit
+     integer        :: fileunit
      ! this field is not directly used inside this module, but since it
      ! is very usefull to remember the location of the last read/write
      ! the field and some interfacing routines are available
-     integer(i_)        :: nextbyte
-     integer(i_)        :: filesize
-     integer(i_)        :: action ! read or write?
+     integer            :: nextbyte
+     integer            :: filesize
+     integer            :: action ! read or write?
      logical            :: file_is_open
      character(len=256) :: filename
-     integer(i_)        :: BufferStartPos 
-     integer(i_)        :: BufferEndPos 
+     integer            :: BufferStartPos 
+     integer            :: BufferEndPos 
      ! pos. in file that matches with byte 1 of the buffer
-     integer(i_)        :: LastDataByte
+     integer            :: LastDataByte
      ! last byte in buffer that contains data from the file
      ! (needed in case the buffer is at the end of the file, and
      !  not completely filled)
      logical            :: BufferFilled
      ! the size of the buffer to be used (in bytes)
-     integer(i_)        :: BufferSize
+     integer            :: BufferSize
      ! counters to check performance
-     integer(i_)        :: count_reads
-     integer(i_)        :: count_writes
+     integer            :: count_reads
+     integer            :: count_writes
      ! the actual buffer holding copied data from the file
      character(len=1), dimension(:), pointer :: buffer
   END TYPE BufferedFile_type
 
-  integer(i_), private, parameter :: undefined_action = -1
-  integer(i_), private, parameter :: open_for_reading = 1
-  integer(i_), private, parameter :: open_for_writing = 2
+  integer, private, parameter :: undefined_action = -1
+  integer, private, parameter :: open_for_reading = 1
+  integer, private, parameter :: open_for_writing = 2
 
   ! the default size of the buffer to be used (in bytes)
-  integer(i_), parameter :: DefaultBuffersize = 8192
+  integer, parameter :: DefaultBuffersize = 8192
 
   ! the smallest size of the buffer, before switching to byte-by-byte reading
-  integer(i_), parameter :: SmallestBuffersize = 16
+  integer, parameter :: SmallestBuffersize = 16
 
   ! the default verbosity setting is Error (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
   !  #]
   !  #[ Module interface
   !  keep the following routines private to this module
@@ -93,7 +95,7 @@ contains
   !------------------------------------------
   subroutine InitBuffering(ChoosenVerbosity)
     !  #[
-    integer(i_), optional, intent(in)  :: ChoosenVerbosity
+    integer, optional, intent(in)  :: ChoosenVerbosity
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
     
@@ -109,11 +111,11 @@ contains
     TYPE(BufferedFile_type), pointer     :: BufferedFile ! result
     character(len=*),        intent(in)  :: filename
     character(len=*),        intent(in)  :: action   ! can be: read/write
-    integer(i_),             intent(out) :: error_flag
-    integer(i_),   optional, intent(in)  :: BufferSize
+    integer,                 intent(out) :: error_flag
+    integer,       optional, intent(in)  :: BufferSize
 
     ! local variables
-    integer(i_) :: fileunit, filesize, actiontype, AllocStatus, power
+    integer :: fileunit, filesize, actiontype, AllocStatus, power
 
     error_flag = no_error
     actiontype = undefined_action
@@ -172,7 +174,7 @@ contains
        ! check if the buffersize is a power of 2, and issue a warning if it 
        ! isn't. The +0.5 is needed to prevent the test to fail if you end up 
        ! just below the integer, and floor rounds it to the integer below...
-       power=floor(log(1.*BufferedFile%BufferSize+0.5)/log(2.))
+       power=floor(log(1._r8_*BufferedFile%BufferSize+0.5_r8_)/log(2._r8_))
 
        IF (BufferedFile%BufferSize .ne. 2**power) THEN
           print *,"ERROR in OpenBufferedFile():"
@@ -237,7 +239,7 @@ contains
     !  #[
 
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: filename
@@ -283,8 +285,15 @@ contains
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i8_),            intent(in)  :: position
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
     
+    ! note that position is an 8 byte integer
+    ! because the input for this routine is often constructed
+    ! from the DSD%Start_of_ds fields, which is also an 8 byte
+    ! integer. We don't need large numbers for our purpose
+    ! (i.e. don't expect to have 4GB or larger files any time
+    ! in the future), so directly convert back to 4 a byte integer
+
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
        print *,"ERROR in ReadBytesBuffered:"
@@ -293,7 +302,7 @@ contains
        return
     END IF
 
-    BufferedFile%nextbyte = int(position,i_)
+    BufferedFile%nextbyte = int(position,i4_)
 
   end subroutine SetFilePointer
     !  #]
@@ -301,7 +310,7 @@ contains
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i8_),            intent(out) :: position
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
     
     error_flag = no_error
     position = -1
@@ -320,7 +329,7 @@ contains
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i8_),            intent(in)  :: amount
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
     
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
@@ -330,20 +339,20 @@ contains
        return
     END IF
 
-    BufferedFile%nextbyte = BufferedFile%nextbyte + int(amount,i_)
+    BufferedFile%nextbyte = BufferedFile%nextbyte + int(amount,i4_)
 
   end subroutine AdvanceFilePointer
     !  #]
   subroutine ReadBytesBuffered(BufferedFile,startpos,endpos,data,error_flag)
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(in)  :: startpos
-    integer(i_),             intent(in)  :: endpos
+    integer,                 intent(in)  :: startpos
+    integer,                 intent(in)  :: endpos
     character(len=1), dimension(endpos-startpos+1), intent(out) :: data
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i, tmp_startpos, tmp_endpos, pos, bufpos
+    integer :: i, tmp_startpos, tmp_endpos, pos, bufpos
 
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
@@ -422,12 +431,12 @@ contains
   subroutine ReadNextBytesBuffered(BufferedFile,nbytes,data,error_flag)
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(in)  :: nbytes
+    integer,                 intent(in)  :: nbytes
     character(len=1), dimension(nbytes), intent(out) :: data
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: startpos, endpos
+    integer :: startpos, endpos
 
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
@@ -452,13 +461,13 @@ contains
   subroutine WriteBytesBuffered(BufferedFile,startpos,endpos,data,error_flag)
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(in)  :: startpos
-    integer(i_),             intent(in)  :: endpos
+    integer,                 intent(in)  :: startpos
+    integer,                 intent(in)  :: endpos
     character(len=1), dimension(endpos-startpos+1), intent(in) :: data
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i
+    integer :: i
 
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
@@ -506,12 +515,12 @@ contains
   subroutine WriteNextBytesBuffered(BufferedFile,nbytes,data,error_flag)
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(in)  :: nbytes
+    integer,                 intent(in)  :: nbytes
     character(len=1), dimension(nbytes), intent(in) :: data
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: startpos, endpos
+    integer :: startpos, endpos
 
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
@@ -533,7 +542,7 @@ contains
   subroutine InitBufferedFile(BufferedFile, error_flag)
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
@@ -601,11 +610,11 @@ contains
   subroutine ReadDataIntoBuffer(BufferedFile,startpos,error_flag)
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(in)  :: startpos
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(in)  :: startpos
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: record, record_startpos, record_endpos,ios
+    integer :: record, record_startpos, record_endpos,ios
     
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
@@ -689,13 +698,13 @@ contains
     !  #[
 
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(in)  :: startpos
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(in)  :: startpos
+    integer,                 intent(out) :: error_flag
     
     ! local variables
-    integer(i_) :: i, pos, endpos, record, local_buffersize, ios
-    integer(i_) :: AllocStatus, local_offset
-    integer(i_) :: remainder_startpos, remainder_endpos
+    integer     :: i, pos, endpos, record, local_buffersize, ios
+    integer     :: AllocStatus, local_offset
+    integer     :: remainder_startpos, remainder_endpos
     logical     :: switch_to_byte_reading
     logical     :: switch_to_smaller_buffersize
     character(len=1), dimension(:), pointer :: local_buffer
@@ -880,10 +889,10 @@ contains
   subroutine Init_New_Write_Buffer(BufferedFile,pos)
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(in)  :: pos
+    integer,                 intent(in)  :: pos
 
     ! local variable
-    integer(i_) :: record
+    integer :: record
 
     record                      = 1+(pos-1)/BufferedFile%BufferSize
     BufferedFile%BufferFilled   = .true.
@@ -905,12 +914,12 @@ contains
   subroutine Flush_Buffer(BufferedFile,error_flag,remainder)
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
     logical, optional,       intent(in)  :: remainder
 
     ! local variable
-    integer(i_) :: i,pos,record
-    logical     :: flush_remainder
+    integer :: i,pos,record
+    logical :: flush_remainder
 
     error_flag = no_error
 

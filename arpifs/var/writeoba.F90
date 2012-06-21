@@ -43,7 +43,6 @@ USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
 USE YOMCMDDR
 USE YOMCT0   , ONLY : NPROC    ,LSCREEN
 USE YOMDB
-USE YOMVAR   , ONLY : LAVCGL   ,LANOBS
 USE YOMANA   , ONLY : NANDAT, NANTIM
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMMP    , ONLY : MYPROC
@@ -89,6 +88,7 @@ END INTERFACE
 !*       1.       INITIAL DEFINITIONS
 
 IF (LHOOK) CALL DR_HOOK('WRITEOBA',0,ZHOOK_HANDLE)
+
 ILENDDRS = NLENCD1+NLENCD2
 
 CALL CONVDDR(-1,ZDDRS,&
@@ -113,8 +113,10 @@ endif
 
 !--ODB
 IRET = 0
+CALL GSTATS(1792,0)
 CALL GETDB('DDRS', 1, IRET, INFO, 0, ZINFO, 0, &
  & -1, -1, -1, -1, -1, -1)  
+CALL GSTATS(1792,1)
 IF((IRET >= ILENDDRS .and. mod(IRET,ILENDDRS) /= 0) .or. &
    & IRET <  ILENDDRS) THEN  
   WRITE(NULERR,*) 'WRITEOBA: IRET=',IRET ,' ILENDDRS=',ILENDDRS
@@ -134,7 +136,9 @@ DO JCHUNK=1,ICHUNKS
 ENDDO
 
 IRET = 0
+CALL GSTATS(1792,0)
 CALL PUTDB('DDRS', 1, IRET, INFO, 0, ZINFO, 0)
+CALL GSTATS(1792,1)
 IF(IRET /= ICHUNKS * ILENDDRS) THEN
   WRITE(NULERR,*) 'WRITEOBA: IRET=',IRET ,' ILENDDRS=',ILENDDRS,' ICHUNKS=',ICHUNKS
   CALL ABORTDB('WRITEOBA','PROBLEM WRITING DDRS TO ODB',IRET)
@@ -159,7 +163,6 @@ if (LSCREEN) then
   if (ienv == 1) then
 !--   Do create CCMA
 
-    CALL GSTATS(1817,0)
     CALL getenv('ODB_CCMA_TSLOTS', clenv)
     itslots = 1
     if (clenv /= ' ') read(clenv,*) itslots
@@ -192,13 +195,14 @@ if (LSCREEN) then
     inprocb = 1
     if (clenv /= ' ') read(clenv,*) inprocb
     
+    CALL GSTATS(1792,0)
     CALL STOREDB(-1) ! Save ECMA (whatever was still in memory; all pools)
+    CALL GSTATS(1792,1)
 
     LLSAVE    = .TRUE.
     LLSWAPOUT = .TRUE.
     imxupd = NRESUPD
     LLWTINDEP = (mod(iwtmethod,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
-    CALL GSTATS(1817,1)
     CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'CCMA', &
      & LLSAVE, LLSWAPOUT, &
      & NANDAT, NANTIM, imxupd, &
@@ -211,8 +215,11 @@ endif! if (LSCREEN) then ...
 
 !-- Always SAVE DB (unless database opened as READONLY ;-) by S.Saarinen 12/03/2003
 CLNAME='*'
+
+CALL GSTATS(1792,0)
 CALL SWAPOUTDB(CLNAME,-1,.TRUE.)
 CALL CLOSEDB(LLSAVE)  
+CALL GSTATS(1792,1)
 WRITE(NULOUT,'('' *** WRITEOBA; DB IS CLOSED '')')
 CALL FLUSH(NULOUT)
 

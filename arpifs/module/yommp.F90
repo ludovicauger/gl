@@ -61,9 +61,6 @@ SAVE
 !                 false - use old NPRGPNS x NPRGPEW partitioning
 !  lsplitout   :  output data provided in sequential files (.true.) or
 !                 in directories (.false.)
-!  limp        :  true: immediate message passing in transposition routines
-!  limp_noolap :  true: isend/irecv with no overlap of message passing and 
-!                       packing of buffers
 !  lsync_slcom : true: activate a barrier in SL communications
 !  lsync_trans : true: activate a barrier in spectral transforms
 
@@ -73,8 +70,6 @@ LOGICAL :: LSPLIT
 LOGICAL :: LEQ_REGIONS
 LOGICAL :: LSPLITOUT
 LOGICAL :: LOCKIO
-LOGICAL :: LIMP
-LOGICAL :: LIMP_NOOLAP
 LOGICAL :: LSYNC_SLCOM
 LOGICAL :: LSYNC_TRANS
 
@@ -228,9 +223,6 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !             computing the halo for interpolations.
 !  nslspt     : the number of columns sent to other PE's when
 !             computing the halo for interpolations.
-!  nslmpbufsz : size of semi-Lagrangian communication buffer in
-!             slcomm.F. It is sized so the total requirement is kept
-!             below ncombflen.
 !  nslsta(ndgsal-nslwide:ndgenl+nslwide)  :  Start position in semi-
 !             Lagrangian buffer ZSLBUF1 of grid columns for each local
 !             and halo latitude.
@@ -274,7 +266,6 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !  -- SUFPCSET and SUFPRSET variables (based on NFPWIDE).
 !  nafpb1      : FULL-POS version of naslb1
 !  nfpprocs    : FULL-POS version of nslprocs
-!  nfpmpbufsz  : FULL-POS version of nslmpbufsz
 !  nfprpt      : FULL-POS version of nslrpt
 !  nfpspt      : FULL-POS version of nslspt
 !  nfpsta      : FULL-POS version of nslsta
@@ -296,7 +287,6 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !  -- SLCSET variables (based on NRIWIDE - model grid).
 !  narib1      : Radiation input version of naslb1
 !  nriprocs    : Radiation input version of nslprocs
-!  nrimpbufsz  : Radiation input version of nslmpbufsz
 !  nrirpt      : Radiation input version of nslrpt
 !  nrispt      : Radiation input version of nslspt
 !  nrista      : Radiation input version of nslsta
@@ -313,7 +303,6 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !  -- SLCSET variables (based on NROWIDE - radiation grid).
 !  narob1      : Radiation input version of naslb1
 !  nroprocs    : Radiation input version of nslprocs
-!  nrompbufsz  : Radiation input version of nslmpbufsz
 !  nrorpt      : Radiation input version of nslrpt
 !  nrospt      : Radiation input version of nslspt
 !  nrosta      : Radiation input version of nslsta
@@ -447,7 +436,6 @@ INTEGER(KIND=JPIM) :: NCOMBFLEN
 
 INTEGER(KIND=JPIM) :: NASLB1
 INTEGER(KIND=JPIM) :: NSLPROCS
-INTEGER(KIND=JPIM) :: NSLMPBUFSZ
 INTEGER(KIND=JPIM) :: NSLRPT
 INTEGER(KIND=JPIM) :: NSLSPT
 
@@ -455,7 +443,6 @@ INTEGER(KIND=JPIM) :: NSLSPT
 
 INTEGER(KIND=JPIM) :: NAFPB1
 INTEGER(KIND=JPIM) :: NFPPROCS
-INTEGER(KIND=JPIM) :: NFPMPBUFSZ
 INTEGER(KIND=JPIM) :: NFPRPT
 INTEGER(KIND=JPIM) :: NFPSPT
 
@@ -463,7 +450,6 @@ INTEGER(KIND=JPIM) :: NFPSPT
 
 INTEGER(KIND=JPIM) :: NARIB1
 INTEGER(KIND=JPIM) :: NRIPROCS
-INTEGER(KIND=JPIM) :: NRIMPBUFSZ
 INTEGER(KIND=JPIM) :: NRIRPT
 INTEGER(KIND=JPIM) :: NRISPT
 
@@ -471,7 +457,6 @@ INTEGER(KIND=JPIM) :: NRISPT
 
 INTEGER(KIND=JPIM) :: NAROB1
 INTEGER(KIND=JPIM) :: NROPROCS
-INTEGER(KIND=JPIM) :: NROMPBUFSZ
 INTEGER(KIND=JPIM) :: NRORPT
 INTEGER(KIND=JPIM) :: NROSPT
 

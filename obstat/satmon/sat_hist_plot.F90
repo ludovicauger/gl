@@ -25,7 +25,7 @@ PROGRAM sat_hist_plot
 !     1st panel : OBS, FG, ANA                 |
 !     2nd panel : OBS-FG                       |   statistics for data for
 !                 OBS-AN                       |    the selected flag
-!     3rd panel : stdv(OBS-FG), stdv(OBS-AN)                 |
+!     3rd panel : stdv(OBS-FG), stdv(OBS-AN)   |
 !     4th panel : n_all,n_displayed, n_active, n_used
 !     4th panel if mode==o3 : n_all,n_displayed, n_active, n_used, n_not_active
 !  NAMLIST : 3) curves=obs_fg_an_bcor :
@@ -73,6 +73,9 @@ PROGRAM sat_hist_plot
 !            20040729   Antje Dethof : added new mode o3knmi
 !            20050323   Matt_Szyndel : added MTSAT
 !            20060926   Rossana Dragani : added new mode o3msg
+!            20071114   Niels Bormann: added mode pacrars, dbamv
+!            20080301   M. DAHOUI    : implementation of a dynamical scaling (activated by LAutoScale in panel_plot routine)
+!            20080429   M. DAHOUI    : add TCWV and RAINY from AMSRE, TMI and SSMIS
 !
 !===============================================================================
 !
@@ -168,7 +171,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     ichan,isel,iarea,isurf,iflag,indflag,jf,jj    ,&
     yy1,mm1,dd1,hh1              ,&! start date
     yy2,mm2,dd2,hh2              ,&! end date
-    chan_index,                   &! index for plot ranges (needed for AIRS with "missing" channels) 
+    chan_index,                   &! index for plot ranges (needed for AIRS/IASI with "missing" channels) 
     ncurves(npanel)
 
   INTEGER  :: ist, ien, ii
@@ -235,7 +238,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !-------------------------------------------------------------------------------
 ! Begin program sat_hist_plot
 !-------------------------------------------------------------------------------
- PRINT*,'BEGIN of sat_hist_plot.f90'
+ WRITE(0,*) 'BEGIN of sat_hist_plot.f90'
 
 !-------------------------------------------------------------------------------
 ! Section 1: Setup from namelist and definitions here
@@ -244,19 +247,19 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !-------------------------------------------------------------------------------
   READ(*,input,END=10)
 10 CONTINUE
-! WRITE(*,input)
+!  WRITE(*,input)
 
   READ(*,selection,END=11)
 11 CONTINUE
-! WRITE(*,selection)
+!  WRITE(*,selection)
 
   READ(*,dates,END=12)
 12 CONTINUE
-! WRITE(*,dates)
+!  WRITE(*,dates)
 
   READ(*,plot,END=13)
 13 CONTINUE
-! WRITE(*,plot)
+!  WRITE(*,plot)
 
 ! Scaling factor
 !---------------
@@ -272,7 +275,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
   SELECT CASE(TRIM(mode))
     CASE('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
-     &  'amsre','tmi','ssmis')
+     &  'rainyamsre','rainytmi','rainyssmis',&
+     &  'tcwvamsre','tcwvtmi','tcwvssmis',&
+     &  'amsre','tmi','ssmis','iasi','pacrars')
       PRINT*,'Swapping axis parameters'
       DO ii=1,maxchan
 
@@ -305,7 +310,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !                                  in plot section below, see plotarray(...)= )
 !-------------------------------------------------------------------------------
 
-  IF (TRIM(mode) == 'airs') THEN 
+  IF (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') THEN 
     clr_active = 'n_clear'
   ELSE 
     clr_active = 'n_active'
@@ -324,7 +329,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
    SELECT CASE(TRIM(mode))
     CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
-     &    'amsre','tmi','ssmis')
+     &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
+     &  'tcwvtmi','tcwvssmis',&
+     &  'amsre','tmi','ssmis','iasi','pacrars')
   ! 1st panel
   !-----------
     ncurves(1) = 2
@@ -333,10 +340,12 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
   ! 2nd panel
   !-----------
-    ncurves(2) = 3
+    ncurves(2) = 2
     clegend(2,1) = 'stdv(OBS-FG)' ; ccolor(2,1)='BLUE' ; cstyle(2,1)='SOLID'
     clegend(2,2) = 'stdv(OBS-AN)' ; ccolor(2,2)='RED'   ; cstyle(2,2)='SOLID'
-    clegend(2,3) = 'stdv(OBS)'    ; ccolor(2,3)='KELLY_GREEN'  ; cstyle(2,3)='SOLID'
+    ! Do not plot STDV(OBS) anymore as this is very small compared to stdv(OBS-FG) and stdv(OBS-AN).
+    ! If plotted it affects the scaling heavily (GvdG)
+    ! clegend(2,3) = 'stdv(OBS)'    ; ccolor(2,3)='KELLY_GREEN'  ; cstyle(2,3)='SOLID'
 
   ! 3rd panel
   !-----------
@@ -355,9 +364,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
    !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
-
-  CASE DEFAULT
-   ! 1st panel
+  CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
+    ! The difference with DEFAULT is that for AMVs the STDV(OBS) is plotted.
+  ! 1st panel
   !-----------
     ncurves(1) = 3
     clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN' ; cstyle(1,1)='SOLID'
@@ -386,6 +395,36 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
     clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
+  CASE DEFAULT
+   ! 1st panel
+  !-----------
+    ncurves(1) = 3
+    clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN' ; cstyle(1,1)='SOLID'
+    clegend(1,2) = 'FG'           ; ccolor(1,2)='BLUE'; cstyle(1,2)='SOLID'
+    clegend(1,3) = 'ANA'          ; ccolor(1,3)='RED'  ; cstyle(1,3)='SOLID'
+
+  ! 2nd panel
+  !-----------
+    ncurves(2) = 2
+    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'    ; cstyle(2,1)='SOLID'
+    clegend(2,2) = 'OBS-AN'       ; ccolor(2,2)='RED'      ; cstyle(2,2)='SOLID'
+
+  ! 3rd panel
+  !-----------
+    ncurves(3) = 2
+    clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='BLUE' ; cstyle(3,1)='SOLID'
+    clegend(3,2) = 'stdv(OBS-AN)' ; ccolor(3,2)='RED'   ; cstyle(3,2)='SOLID'
+    ! clegend(3,3) = 'stdv(OBS)'    ; ccolor(3,3)='KELLY_GREEN'  ; cstyle(3,3)='SOLID'
+
+  ! 4th panel
+  !-----------
+    ncurves(4) = 5      ! this is updated below if not all flags are found in file !
+    clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+    clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+    clegend(4,3) = clr_active     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+    clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+    clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
+
     END SELECT
 
 !==============================
@@ -401,7 +440,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
    
    SELECT CASE(TRIM(mode))
    CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
-     &   'amsre','tmi','ssmis')
+     &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
+     &  'tcwvtmi','tcwvssmis',&
+     &  'amsre','tmi','ssmis','iasi','pacrars')
 
      ! 1st panel
      !-----------
@@ -413,10 +454,13 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
      ! 2nd panel
      !-----------
-       ncurves(2) = 3
+       ncurves(2) = 2
        clegend(2,1) = 'stdv(OBS-FG)' ; ccolor(2,1)='BLUE'        ; cstyle(2,1)='SOLID'
        clegend(2,2) = 'stdv(OBS-AN)' ; ccolor(2,2)='RED'         ; cstyle(2,2)='SOLID'
-       clegend(2,3) = 'stdv(OBS)'    ; ccolor(2,3)='KELLY_GREEN' ; cstyle(2,3)='SOLID'
+       ! Do not plot STDV(OBS) anymore as this is very small compared to stdv(OBS-FG) and stdv(OBS-AN).
+       ! If plotted it affects the scaling heavily (GvdG)
+       ! clegend(2,3) = 'stdv(OBS)'    ; ccolor(2,3)='KELLY_GREEN' ; cstyle(2,3)='SOLID'
+
      ! 3rd panel
      !-----------
        ncurves(3) = 3
@@ -433,8 +477,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
       !clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
-    CASE DEFAULT
- 
+   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir') 
+    ! The difference with DEFAULT is that for AMVs the STDV(OBS) is plotted.
+
      ! 1st panel   
      !-----------
        ncurves(1) = 3
@@ -464,6 +509,37 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
        clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
 
+    CASE DEFAULT
+ 
+     ! 1st panel   
+     !-----------
+       ncurves(1) = 3
+       clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN'   ; cstyle(1,1)='SOLID'
+       clegend(1,2) = 'FG'           ; ccolor(1,2)='BLUE'          ; cstyle(1,2)='SOLID'
+       clegend(1,3) = 'ANA'          ; ccolor(1,3)='RED'           ; cstyle(1,3)='SOLID'
+     ! 2nd panel
+     !-----------
+       ncurves(2) = 4
+       clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'     ; cstyle(2,1)='SOLID'
+       clegend(2,2) = 'OBS-AN'       ; ccolor(2,2)='RED'      ; cstyle(2,2)='SOLID'
+       clegend(2,3) = 'bcor OBS-FG'  ; ccolor(2,3)='BLUE'     ; cstyle(2,3)='DOT'
+       clegend(2,4) = 'bcor OBS-AN'  ; ccolor(2,4)='RED'      ; cstyle(2,4)='DOT'
+     ! 3rd panel
+     !-----------
+       ncurves(3) = 2
+       clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='BLUE'         ; cstyle(3,1)='SOLID'
+       clegend(3,2) = 'stdv(OBS-AN)' ; ccolor(3,2)='RED'          ; cstyle(3,2)='SOLID'
+       ! clegend(3,3) = 'stdv(OBS)'    ; ccolor(3,3)='KELLY_GREEN'  ; cstyle(3,3)='SOLID'
+
+      ! 4th panel
+      !-----------
+       ncurves(4) = 5      ! this is updated below if not all flags are found in file !
+       clegend(4,1) = 'n_displayed'  ; ccolor(4,1)='MAGENTA'     ; cstyle(4,1)='SOLID'
+       clegend(4,2) = 'n_all'        ; ccolor(4,2)='BLUE'        ; cstyle(4,2)='DASH'
+       clegend(4,3) = clr_active     ; ccolor(4,3)='RED'         ; cstyle(4,3)='DOT'
+       clegend(4,4) = 'n_used'       ; ccolor(4,4)='KELLY_GREEN' ; cstyle(4,4)='DOT'
+       clegend(4,5) = 'n_not_active' ; ccolor(4,5)='CYAN'        ; cstyle(4,5)='DOT'
+
     END SELECT
 
 !==============================
@@ -477,7 +553,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   
    SELECT CASE(TRIM(mode))
    CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
-     &   'amsre','tmi','ssmis')
+     &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
+     &  'tcwvtmi','tcwvssmis',&
+     &  'amsre','tmi','ssmis','iasi','pacrars')
 
   ! 1st panel
   !-----------
@@ -487,9 +565,11 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
   ! 2nd panel
   !-----------
-    ncurves(2) = 2
+    ncurves(2) = 1
     clegend(2,1) = 'stdv(OBS-FG)' ; ccolor(2,1)='BLUE' ; cstyle(2,1)='SOLID'
-    clegend(2,2) = 'stdv(OBS)'    ; ccolor(2,2)='KELLY_GREEN'  ; cstyle(2,2)='SOLID'
+    ! Do not plot STDV(OBS) anymore as this is very small compared to stdv(OBS-FG) and stdv(OBS-AN).
+    ! If plotted it affects the scaling heavily (GvdG)
+    ! clegend(2,2) = 'stdv(OBS)'    ; ccolor(2,2)='KELLY_GREEN'  ; cstyle(2,2)='SOLID'
 
   ! 3rd panel
   !-----------
@@ -497,7 +577,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     clegend(3,1) = 'OBS'          ; ccolor(3,1)='KELLY_GREEN' ; cstyle(3,1)='SOLID'
     clegend(3,2) = 'FG'          ; ccolor(3,2)='BLUE'  ; cstyle(3,2)='SOLID'
 
-    CASE DEFAULT
+   CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
+    ! The difference with DEFAULT is that for AMVs the STDV(OBS) is plotted.
 
   ! 1st panel
   !-----------
@@ -516,6 +597,26 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     ncurves(3) = 2
     clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='BLUE' ; cstyle(3,1)='SOLID'
     clegend(3,2) = 'stdv(OBS)'    ; ccolor(3,2)='KELLY_GREEN'  ; cstyle(3,2)='SOLID'
+
+    CASE DEFAULT
+
+  ! 1st panel
+  !-----------
+    ncurves(1) = 2
+    clegend(1,1) = 'OBS'          ; ccolor(1,1)='KELLY_GREEN' ; cstyle(1,1)='SOLID'
+    clegend(1,2) = 'FG'          ; ccolor(1,2)='BLUE'  ; cstyle(1,2)='SOLID'
+
+  ! 2nd panel
+  !-----------
+    ncurves(2) = 2
+    clegend(2,1) = 'OBS-FG'       ; ccolor(2,1)='BLUE'    ; cstyle(2,1)='SOLID'
+    clegend(2,2) = 'bcor OBS-FG'  ; ccolor(2,2)='BLUE'     ; cstyle(2,2)='DOT'
+
+  ! 3rd panel
+  !-----------
+    ncurves(3) = 1
+    clegend(3,1) = 'stdv(OBS-FG)' ; ccolor(3,1)='BLUE' ; cstyle(3,1)='SOLID'
+    ! clegend(3,2) = 'stdv(OBS)'    ; ccolor(3,2)='KELLY_GREEN'  ; cstyle(3,2)='SOLID'
 
    END SELECT
 
@@ -540,8 +641,10 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
    SELECT CASE(TRIM(mode))
 
-   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
-     &   'amsre','tmi','ssmis')
+   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv', &
+     &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
+     &  'tcwvtmi','tcwvssmis',&
+        'amsre','tmi','ssmis','iasi','pacrars')
 
   ! 1st panel
   !-----------
@@ -708,8 +811,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   IF (ANY(isel_flag == 3)) THEN
       ncurves(4) = ncurves(4) + 1
   ENDIF
-  IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. TRIM(mode) == 'o3msg' &
-     .or. TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
+  IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. TRIM(mode) == 'o3msg' .or. &
+     TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
      TRIM(mode) == 'gpsro') THEN
      IF (ANY(isel_flag == 4)) THEN
         ncurves(4) = ncurves(4) + 1
@@ -740,7 +843,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !-------------------------------------------------------------------------------
      isel=isel_chan(ichan)
 
-     if (TRIM(mode) == 'airs') then  !for AIRS use array index to get scaling (set out of 324, not 2377)
+     if (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') then  !for AIRS/IASI use array index to get scaling (set out of 324, not 2377)
        chan_index = ind_chan(ichan) 
      else 
        chan_index = isel 
@@ -790,7 +893,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
           IF(isel == 4) write(ctitle2,'(a)')'Channel = IR13.3'
         ENDIF
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
-     CASE('o3','o3knmi','pwc','o3msg')
+     CASE('o3','o3knmi','o3msg','pwc')
         pres_tt=pres_t(ichan)/100.
         pres_bb=pres_b(ichan)/100.
         WRITE(ctop,'(F7.2)') pres_tt
@@ -799,14 +902,14 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
         WRITE(ctitle2,'(a,i2,a)') 'Level = ',isel,', '//TRIM(chpres)
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
      CASE('gpsro')
-        WRITE(ctitle2,'(a,i2,a)') 'Level = ',isel,' '//'km'
+        WRITE(ctitle2,'(a,i2,a)') 'Impact height = ',isel,' '//'km'
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
      CASE('temp')
         pres_tt=pres_t(ichan)/100.
         WRITE(ctop,'(F7.2)') pres_tt
         WRITE(ctitle2,'(a,i2,a)') 'Level = ',isel,', '//TRIM(ctop)//' hPa'
         ctitle2=TRIM(ctitle2)//',  '//TRIM(cdata)
-     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
+     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
         pres_tt=pres_t(ichan)/100.
         pres_bb=pres_b(ichan)/100.
         WRITE(ctop,'(F7.2)') pres_tt
@@ -834,7 +937,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
        SELECT CASE(TRIM(mode))
 
        CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
-     &       'amsre','tmi','ssmis')
+     &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
+     &  'tcwvtmi','tcwvssmis',&
+     &  'amsre','tmi','ssmis','iasi','pacrars')
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
            plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
@@ -872,7 +977,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
            IF (ANY(isel_flag == 2)) plotarray(jj,3,4)=array_num(ichan,iarea,isurf,2,jj)  ! active
            IF (ANY(isel_flag == 3)) plotarray(jj,4,4)=array_num(ichan,iarea,isurf,3,jj)  ! used
 
-           IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. &
+           IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'o3knmi' .or. TRIM(mode) == 'o3msg' .or. &
              TRIM(mode) == 'temp' .or. TRIM(mode) == 'pwc' .or. &
 	     TRIM(mode) == 'gpsro') THEN
 
@@ -889,7 +994,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
        SELECT CASE(TRIM(mode))
          CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
-          &    'amsre','tmi','ssmis')
+     &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
+     &  'tcwvtmi','tcwvssmis',&
+     &  'amsre','tmi','ssmis','iasi','pacrars')
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
            plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
@@ -949,7 +1056,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
       SELECT CASE(TRIM(mode))
 
        CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
-        &    'amsre','tmi','ssmis')  
+     &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
+     &  'tcwvtmi','tcwvssmis',&
+     &  'amsre','tmi','ssmis','iasi','pacrars')  
 
         plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
         plotarray(jj,2,1)=array_cor(ichan,iarea,isurf,jj,3) ! bcor fg_dep
@@ -994,7 +1103,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
        SELECT CASE(TRIM(mode))
        CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv',&
-        &    'amsre','tmi','ssmis')   
+     &  'rainyamsre','rainytmi','rainyssmis','tcwvamsre',&
+     &  'tcwvtmi','tcwvssmis',&
+     &  'amsre','tmi','ssmis','iasi','pacrars')   
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
 
@@ -1149,7 +1260,7 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
 
   LOGICAL  :: lana_fg
 
-  CHARACTER (LEN=80):: &
+  CHARACTER (LEN=200):: &
     cfieldname_h(nfields)  ,&! long_name of field to select
     cdum_name1=" "         ,&! selected fields
     cdum_name2=" "           ! selected fields
@@ -1291,6 +1402,7 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
 
   iret=nf_inq(ncid,ndims,nvars,natts,recdim)
 
+
   DO j=1,natts
     iret=nf_inq_attname(ncid,NF_GLOBAL,j,attnam)       ! Get attribute names.
     iret=nf_inq_atttype(ncid,NF_GLOBAL,attnam,attype)  ! Get attribute types
@@ -1302,7 +1414,7 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
     IF (attype.eq.2) THEN                                 ! charater attr. type
       allocate(text(attlen))
       iret=nf_get_att_text(ncid,NF_GLOBAL,attnam,text)
-      PRINT *,attnam,(text(k),k=1,attlen)
+      PRINT *, attnam, (text(k),k=1,attlen)
       DO k=1,MIN(attlen,LEN(text1))
         text1(k:k)=text(k)
       ENDDO
@@ -2070,9 +2182,9 @@ SUBROUTINE mag_hist_plot(MODE,ndates,nlines,npanels,array,clegend  ,&
 
 !IMPLICIT NONE
 
-  REAL, INTENT(IN) :: &
+  REAL, INTENT(INOUT) :: &
     array(ndates,nlines,npanels) ,&!
-    cint(npanels),cmin(npanels),cmax(npanels) 
+    cmin(npanels),cmax(npanels),cint(npanels)
 
   INTEGER, INTENT(IN) :: &
     npanels            ,&!
@@ -2090,6 +2202,7 @@ SUBROUTINE mag_hist_plot(MODE,ndates,nlines,npanels,array,clegend  ,&
 !----------------------
   CHARACTER(LEN=19) :: &
     cdate(ndates)  ,&
+    axis_date_position(ndates),&
     cstart        ,&
     cend          
 
@@ -2101,11 +2214,11 @@ SUBROUTINE mag_hist_plot(MODE,ndates,nlines,npanels,array,clegend  ,&
   REAL            :: px, py, yleg, psubx, psuby, tick
   REAL    :: xpos(100), ypos(100)
   INTEGER :: mi(12) = (/31,28,31,30,31,30,31,31,30,31,30,31/)
-  CHARACTER(LEN=10) :: ctem 
+  CHARACTER(LEN=10) :: ctem,grid_date 
 
   INTEGER :: & 
     nplot    ,&!
-    i,j,jj
+    i,j,jj,ngrid
 
 !-------------------------------------------------------------------------------
 ! Begin Subroutine mag_hist_plot
@@ -2199,8 +2312,19 @@ SUBROUTINE mag_hist_plot(MODE,ndates,nlines,npanels,array,clegend  ,&
 !------------------------------------------------------------------------------
 
 ! Set time axis
+  ngrid=0
+  grid_date='00'
   DO jj=1, ndates
      write (ctem,'(i10)') times(jj)
+     IF (ctem(7:8) /= grid_date) THEN
+       ngrid=ngrid+1
+       axis_date_position(ngrid)=ctem(1:4)//'-'//ctem(5:6)//'-'//ctem(7:8)//' '//ctem(9:10)//':00:00'
+       grid_date=ctem(7:8)
+     ENDIF
+!     IF (ctem(9:10) == "00") THEN
+!       ngrid=ngrid+1
+!       axis_date_position(ngrid)=ctem(1:4)//'-'//ctem(5:6)//'-'//ctem(7:8)//' '//ctem(9:10)//':00:00'
+!     ENDIF
      cdate(jj)=ctem(1:4)//'-'//ctem(5:6)//'-'//ctem(7:8)//' '//ctem(9:10)//':00:00'
   ENDDO
 
@@ -2233,7 +2357,7 @@ SUBROUTINE mag_hist_plot(MODE,ndates,nlines,npanels,array,clegend  ,&
     ENDIF
 
     IF (ncurves(nplot) > 0)  &
-    CALL panel_plot(MODE,xpos(nplot),ypos(nplot),ndates,cstart,cend       ,&
+    CALL panel_plot(MODE,xpos(nplot),ypos(nplot),ndates,cstart,cend,axis_date_position(1:ngrid),ngrid ,&
                   cmin(nplot),cmax(nplot),cint(nplot),ncurves(nplot)   ,&
                   array(1:ndates,1:ncurves(nplot),nplot), &
                   cdate,ccolor(nplot,1:ncurves(nplot))   ,&
@@ -2252,28 +2376,35 @@ RETURN
 END SUBROUTINE mag_hist_plot
 
 !-------------------------------------------------------------------------------
-SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
+SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,axis_date_position,ngrid,ymin,ymax,tick,&
                       ncurves,z,cdate,ccolor,cstyle              ,&
                       cylab,cy2lab,clegend)
-!-------------------------------------------------------------------------------
+!------------------------------------------------------------------------------
 ! This subroutine plots one panel on a subpage using magics suibroutine
 !-------------------------------------------------------------------------------
 
   IMPLICIT NONE
 
-  INTEGER, INTENT(IN) :: ndates,ncurves
-  REAL,    INTENT(IN) :: z(ndates,ncurves)
-  REAL,    INTENT(IN) :: xpos,ypos,ymin,ymax,tick
+  INTEGER, INTENT(IN)    :: ndates,ncurves,ngrid
+  REAL,    INTENT(INOUT) :: z(ndates,ncurves)
+  REAL,    INTENT(IN)    :: xpos,ypos
+  REAL,    INTENT(INOUT) :: ymin,ymax,tick
+
 
   CHARACTER(LEN=30),INTENT(IN):: clegend(ncurves)
   CHARACTER(LEN=30),INTENT(IN):: ccolor(ncurves),cstyle(ncurves)
   CHARACTER(LEN=*), INTENT(IN):: MODE,cylab,cy2lab
-  CHARACTER(LEN=19),INTENT(IN):: cstart,cend,cdate(ndates)
+  CHARACTER(LEN=19),INTENT(IN):: cstart,cend,cdate(ndates),axis_date_position(ndates)
 
 
   CHARACTER(LEN=19)    :: czz2(2)
-  INTEGER              :: i
+  CHARACTER(LEN=19)    :: axis_date_position_list(ngrid)
+  CHARACTER            :: STR_Z*10
+
+  INTEGER              :: i,j,k,ij,ik
   LOGICAL              :: mask(ndates,ncurves)
+  LOGICAL              :: LAutoScale, LCALC_NEW_LIMITS
+  REAL                 :: SCF, ZRMEAN, ZRSDEV
 
   REAL :: zz1(2)
 
@@ -2281,7 +2412,10 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
 ! Beginning of Routine
 !---------------------------
    mask=.true.
+   LAutoScale=.true.       ! switch on/off the autoscaling
+   LCALC_NEW_LIMITS=.true. ! Key to calculate new upper and lower limits
    WHERE (z == default) mask=.false.
+   WHERE (abs(z) .gt. 1.E+6) mask=.false. ! Deal with unset parameters
    zmin=MINVAL(z,MASK=mask)
    zmax=MAXVAL(z,MASK=mask)
    PRINT *,'panel_plot : time range : ',cstart,cend
@@ -2291,6 +2425,168 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
    PRINT *,ccolor(1:ncurves)
    PRINT *,cstyle(1:ncurves)
 
+!---------------------------
+!  Autoscaling (controlled by LAutoScale switch)
+!---------------------------
+
+   IF ( LAutoScale ) THEN
+
+!     Procedure to filter unusual values (determination of Mean and Std and establishment of
+!     new max and min values
+!     -------------------------------------------------------------------------------------
+      ZRMEAN=0.
+      K=0
+      DO J=1, ncurves
+        DO I=1, ndates
+           IF ( Z(I,J) .NE. ZMAX .AND. Z(I,J) .NE. ZMIN .AND. Z(I,J) .NE. default  ) THEN
+              ZRMEAN=ZRMEAN+Z(I,J)
+           ELSE
+              K=K+1
+           ENDIF
+        ENDDO
+      ENDDO
+      ZRMEAN=ZRMEAN/((ndates*ncurves)-K)
+
+      ZRSDEV=0.
+      DO J=1, ncurves
+        DO I=1, ndates
+           IF ( Z(I,J) .NE. ZMAX .AND. Z(I,J) .NE. ZMIN .AND. Z(I,J) .NE. default  ) THEN
+              ZRSDEV=ZRSDEV+(Z(I,J)-ZRMEAN)**2
+           ENDIF
+        ENDDO
+      ENDDO
+      ZRSDEV=ZRSDEV/((ndates*ncurves)-K)
+      ZRSDEV=SQRT(ZRSDEV)
+
+      IJ=INT(ABS(ZMAX/(ZRMEAN+ZRSDEV)))
+      IK=INT(ABS(ZMIN/(ZRMEAN+ZRSDEV)))
+
+      IF ( IJ .GE. 10 .and. (TRIM(mode) == 'o3' .or. TRIM(mode) == 'gpsro' .or. TRIM(mode) == 'pwc') ) THEN
+          LCALC_NEW_LIMITS=.FALSE.
+      ELSEIF ( IJ .GE. 5 ) THEN
+          ZMAX=ZRMEAN+ZRSDEV*2   ! the factor 2 can be adjusted
+      ENDIF
+      IF ( IJ .GE. 10 .and. (TRIM(mode) == 'o3' .or. TRIM(mode) == 'gpsro' .or. TRIM(mode) == 'pwc') ) THEN
+          LCALC_NEW_LIMITS=.FALSE.
+      ELSEIF ( IK .GE. 5 ) THEN
+          ZMIN=ZRMEAN-ZRSDEV*2   ! the factor 2 can be adjusted
+      ENDIF
+
+!     When statistics are Missed : keep the default values
+!     ----------------------------------------------------
+
+      IF ( LCALC_NEW_LIMITS ) THEN
+        IF ( ABS(ZMAX) .GT. 3.E+38 .AND. ABS(ZMIN) .GT. 3.E+10 ) THEN
+            PRINT *, "No statistics found"
+        ELSEIF ( ABS(ZMAX) .LT. 1000 ) THEN
+
+!         Factor for the definition of upper and lower limits
+!         ---------------------------------------------------
+
+            IF ( ABS(ZMAX) .LT. 1. ) THEN
+               SCF=1.5
+            ELSE
+               SCF=1.1
+            ENDIF
+
+            IF ( ZMAX .LT. 0. ) THEN
+               YMAX=0.
+            ELSEIF ( ZMAX .LT. 0.2 ) THEN
+               YMAX=0.5
+            ELSEIF ( ZMAX .GE. 0.2 .AND. ZMAX .LE. 1. ) THEN
+               YMAX=1.
+            ELSE
+               YMAX=NINT(SCF*ZMAX)+1
+            ENDIF
+
+
+            IF ( ZMIN .LE. 0. ) THEN
+               IF ( ZMIN .GT. -0.5 ) then
+                   YMIN=-0.5
+               ELSEIF ( ZMIN .LE. -0.5 .AND. ZMIN .GT. -1. ) THEN
+                   YMIN=-1.
+               ELSE
+                   YMIN=NINT(SCF*ZMIN)
+               ENDIF
+            ELSEIF ( ZMIN .LT. 1. ) THEN
+               YMIN=0
+            ELSE
+               YMIN=NINT(ZMIN/SCF)-1
+            ENDIF
+            PRINT *, "PLOT TEST=", YMAX, YMIN
+
+!         Definition of Y-Axis resolution
+!         -------------------------------
+
+            TICK=(YMAX-YMIN)/10
+            IF ( TICK .LE. 0.1 ) THEN
+                 TICK=0.1
+            ELSEIF ( TICK .GT. 0.1 .AND. TICK .LE. 0.2 ) THEN
+                 TICK=0.2
+            ELSEIF ( TICK .GT. 0.2 .AND. TICK .LT. 1. ) THEN
+                 TICK=0.5
+            ELSEIF ( TICK .GE. 1. .AND. TICK .LT. 2. ) THEN
+               TICK=1
+            ELSEIF ( TICK .GE. 2. .AND. TICK .LT. 4. ) THEN
+               TICK=2
+            ELSEIF ( TICK .GE. 4. .AND. TICK .LT. 10. ) THEN
+               TICK=5
+            ELSEIF ( TICK .GE. 10. .AND. TICK .LT. 20. ) THEN
+               TICK=10
+            ELSEIF ( TICK .GE. 20.) THEN
+               TICK=20
+            ENDIF
+
+!         Additional adjustments of upper and lower limits
+!         ------------------------------------------------
+
+            IF ( YMAX .GT. 1. ) THEN
+               YMAX=YMAX+TICK-MOD(YMAX,TICK)
+               YMAX=YMAX+TICK*MOD(YMAX/TICK,2.)
+            ENDIF
+
+            IF ( YMIN .LE. -1.) THEN
+              YMIN=YMIN-TICK+MOD(YMIN,TICK)
+              YMIN=YMIN+TICK*MOD(YMIN/TICK,2.)
+            ENDIF
+
+!     Appropriate scaling for observations counts (generally high values)
+!     -------------------------------------------------------------------
+
+        ELSE
+            SCF=1.05
+            YMAX=10**(INT(LOG10(SCF*ZMAX)))
+            YMAX=(1+INT(ABS(ZMAX)/YMAX))*YMAX
+
+            IF ( YMAX/ZMAX .GT. 4. ) THEN
+                  YMAX=YMAX/4
+            ELSEIF ( YMAX/ZMAX .GT. 2. ) THEN
+                  YMAX=YMAX/2
+            ENDIF
+
+            YMIN=0.
+
+            TICK=YMAX/10
+        ENDIF
+     ENDIF
+
+!     Assign unusual values to upper/lower limits (with Magic++, this procedure is not needed)
+!     ---------------------------------------------------------------------
+
+      DO J=1, ncurves
+        DO I=1, ndates
+           IF ( Z(I,J) .GT. YMAX .AND. Z(I,J) .NE. DEFAULT ) THEN
+              Z(I,J) = YMAX
+           ENDIF
+           IF ( Z(I,J) .LT. YMIN .AND. Z(I,J) .NE. DEFAULT ) THEN
+              Z(I,J) = YMIN
+           ENDIF
+        ENDDO
+     ENDDO
+   ENDIF
+
+!  End Autoscaling
+!-------------------------------
 
 ! setting and plotting of X axis
 !-------------------------------
@@ -2302,6 +2598,8 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   CALL PSETC('AXIS_DATE_MIN_VALUE',cstart)
   CALL PSETC('AXIS_DATE_MAX_VALUE',cend)
   CALL PSETC('AXIS_DATE_TYPE','HOURS')
+  CALL PSETC('AXIS_DATE_GRID_POSITIONING','POSITIONAL')
+  CALL PSET1C('AXIS_DATE_GRID_POSITION_LIST',axis_date_position,ngrid)
 ! CALL PSETC('AXIS_TITLE','OFF')
   CALL PSETC('AXIS_HOURS_LABEL','OFF')
   CALL PSETC('AXIS_YEARS_LABEL','OFF')
@@ -2354,9 +2652,11 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   CALL PSETC('AXIS_TICK_POSITIONING','REGULAR')
   CALL PSETC('AXIS_TICK','ON')
   CALL PSETR('AXIS_TICK_INTERVAL',tick)
+
   CALL PSETC('AXIS_TICK_LABEL_TYPE','NUMBER')
   IF (TRIM(cylab) == 'Number' .or. TRIM(cylab) == 'number' .or. TRIM(cylab) == 'NUMBER' ) &
       CALL PSETC('AXIS_TICK_LABEL_FORMAT','(I6)')
+
   CALL PSETC('AXIS_TICK_LABEL_POSITION','ON_TICK')
   CALL PSETI('AXIS_TICK_LABEL_FREQUENCY',2)
   CALL PSETC('AXIS_TICK_LABEL_QUALITY','MEDIUM')
@@ -2377,7 +2677,11 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   CALL PSETC('AXIS_TITLE_ORIENTATION','VERTICAL')
   CALL PSETR('AXIS_TITLE_HEIGHT',0.25)
   CALL PSETC('AXIS_TITLE_QUALITY','MEDIUM')
-  CALL PSETC('AXIS_TITLE_TEXT',cylab)
+  IF (TRIM(mode) == 'gpsro' .and. TRIM(cylab) /= 'Number' .and. TRIM(cylab) /= 'number' .and. TRIM(cylab) /= 'NUMBER') THEN
+    CALL PSETC('AXIS_TITLE_TEXT','normalised')
+  ELSE
+    CALL PSETC('AXIS_TITLE_TEXT',cylab)
+  END IF
   CALL PAXIS
 
  CALL PSETC('AXIS_POSITION','RIGHT')
@@ -2393,6 +2697,7 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
   CALL PSETC('AXIS_TICK_LABEL','ON')
 
   CALL PSETR('AXIS_TICK_INTERVAL',1.0)
+
 
 !  CALL PSETC('TEXT_QUALITY','HIGH')
 !  CALL PSETC('TEXT_COLOUR','BLACK')
@@ -2426,27 +2731,35 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
 !-------
   DO i=1,ncurves
      CALL PSET1C('GRAPH_CURVE_DATE_X_VALUES',cdate,ndates)
- 
+
     IF (     (TRIM(MODE) == 'geos') &
         .OR. (TRIM(MODE) == 'noaa') &
-	.OR. (TRIM(MODE) == 'ears') &
+    .OR. (TRIM(MODE) == 'ears') &
+    .OR. (TRIM(MODE) == 'pacrars') &
         .OR. (TRIM(MODE) == 'airs') &
+    .OR. (TRIM(MODE) == 'iasi') &
         .OR. (TRIM(MODE) == 'dmsp') &
-	.OR. (TRIM(MODE) == 'dmsprainy') &
-        .OR. (TRIM(MODE) == 'amsre') &
-        .OR. (TRIM(MODE) == 'tmi') &
-        .OR. (TRIM(MODE) == 'ssmis') &
-	.OR. (TRIM(MODE) == 'tcwv') &
-	.OR. (TRIM(MODE) == 'pwc') &
+    .OR. (TRIM(MODE) == 'dmsprainy') &
+    .OR. (TRIM(MODE) == 'tcwv') &
+    .OR. (TRIM(MODE) == 'rainyamsre') &
+    .OR. (TRIM(MODE) == 'tcwvamsre') &
+    .OR. (TRIM(MODE) == 'rainytmi') &
+    .OR. (TRIM(MODE) == 'tcwvtmi') &
+    .OR. (TRIM(MODE) == 'rainyssmis') &
+    .OR. (TRIM(MODE) == 'tcwvssmis') &
+    .OR. (TRIM(MODE) == 'pwc') &
         .OR. (TRIM(MODE) == 'temp') &
         .OR. (TRIM(MODE) == 'o3knmi') &
         .OR. (TRIM(MODE) == 'o3') &
-	.OR. (TRIM(MODE) == 'gpsro'))  THEN
-      CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')  ! set missing data to white 
+    .OR. (TRIM(MODE) == 'o3msg') &
+    .OR. (TRIM(MODE) == 'gpsro') &
+    .OR. (TRIM(MODE) == 'amv_speed') &
+    .OR. (TRIM(MODE) == 'dbamv_speed'))  THEN
+      CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')  ! set missing data to white
                                                       !   space in radiance departures
                                                       !   for geos only
     ELSE
-      CALL PSETC('GRAPH_MISSING_DATA_MODE','DROP')
+      CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')
       CALL PSETI('GRAPH_MISSING_DATA_THICKNESS',1)
       CALL PSETC('GRAPH_MISSING_DATA_STYLE',cstyle(i))
       CALL PSETC('GRAPH_MISSING_DATA_COLOUR',ccolor(i))

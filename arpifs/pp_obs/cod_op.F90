@@ -2,7 +2,7 @@ SUBROUTINE COD_OP &
  & ( KDLEN  , KLEN  , KMXCOUNT, & 
  &   PQF, PTF, PPRESH, PPRESF, &
  &   PLSF, PLWCF, PIWCF, &  
- &   PCOD )
+ &   PCOD, PTAUC )
 
 !*** *COD_OP* Operator routine for cloud optical depth observations at 550 nm. 
 
@@ -19,9 +19,9 @@ SUBROUTINE COD_OP &
 !           ZLS5       = land-sea mask 
 !           ZCLWF5     = cloud liquid water (INPUT)
 !           ZCIWF5     = cloud ice water (INPUT)
-!           ZXPP       = Cloud optical depth at 550 nm (OUTPUT)
-!
-!
+!           ZXPP       = TOTAL Cloud optical depth at 550 nm (OUTPUT)
+!           
+
 
 !**   INTERFACE.
 !     ----------
@@ -34,6 +34,7 @@ SUBROUTINE COD_OP &
 !     MODIFICATIONS.
 !     --------------
 !        20060303 - adaptation of Jean-Jacques Morcrette's cloprop550.F90
+!        20071114 - output of PTAUC for each layer, naj
 
 !     PURPOSE.
 !     --------
@@ -70,6 +71,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PIWCF(KDLEN,0:NFLEVG)  ! ice water content F
 
 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOD(KDLEN,KMXCOUNT)   ! CLOUD OPT DEPTH 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUC(KDLEN,NFLEVG,KMXCOUNT) ! CLOUD OPT DEPTH per layer
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
@@ -179,7 +181,9 @@ DO JJ=1,KMXCOUNT
       ENDIF
 
       ZTAUC(JL,JK)=ZTOI+ZTOL
-      PCOD(JL,JJ)=PCOD(JL,JJ)+ZTAUC(JL,JK)
+      PCOD(JL,JJ)=PCOD(JL,JJ)+ ZTAUC(JL,JK)
+      PTAUC(JL,JK,JJ)=PCOD(JL,JJ)
+
    ENDDO
  ENDDO
 ENDDO
@@ -190,7 +194,7 @@ DO JJ=1,KMXCOUNT
    IF(PCOD(JL,JJ) > 100._JPRB ) THEN
     PCOD(JL,JJ) = 100.0_JPRB
    ENDIF
-    WRITE(NULOUT,*) 'COD: OPTICAL DEPTH', PCOD(JL,JJ)
+!    WRITE(NULOUT,*) 'COD: OPTICAL DEPTH', PCOD(JL,JJ)
   ENDDO
 ENDDO
 

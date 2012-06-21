@@ -17,17 +17,21 @@ module L1B_WV_MDS
   !                             Ref AE.TN.DLR.IODD-L1B.050705 (draft).
   !      10-Jan-2006 J. de Kloe new DateTime type
   !      28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
+  !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      03-Nov-2006 P. Poli    moved and cleaned-up reading part
+  !      03-Jan-2008 J. de Kloe added nullify statements to make the code
+  !                             more robust
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_, i1_, i8_, real2txt
+  USE Numerics, only: i1_, i8_, real2txt
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime,InitDateTime,  &
                               read_DateTime_from_bin_file, maxlen_DateTime_KVT, &
-                              read_IntAuc_from_bin_file, IntAuc, &
+                              maxlen_IntAc, &
+                              read_IntAuc_from_bin_file, SetIntAc_or_missing, IntAuc, &
                               read_FAdoxy_from_bin_file, FAdoxy, missing_indicator_FAdoxy, &
                               int2txt
   USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, read_logical1_from_bin_file, &
@@ -94,9 +98,9 @@ contains
                                     error_flag, ReadingRayleigh)
     !  #[
     TYPE(Alt_bin_wind_info_type), intent(out) :: alt_bin_wind_info ! result
-    integer(i_), intent(in)  :: fileunit        ! input
-    integer(i_), intent(out) :: error_flag      ! result
-    logical,     intent(in)  :: ReadingRayleigh ! input
+    integer, intent(in)  :: fileunit        ! input
+    integer, intent(out) :: error_flag      ! result
+    logical, intent(in)  :: ReadingRayleigh ! input
 
     ! local variables
     integer(IntAuc) :: value_IntAuc
@@ -227,11 +231,11 @@ contains
   subroutine Init_Wind_Profile(Wind_Profile, N_range_gates, error_flag)
     !  #[
     TYPE(Wind_Profile_type), intent(out) :: Wind_Profile ! output
-    integer(i_),   intent(in)  :: N_range_gates ! input
-    integer(i_),   intent(out) :: error_flag    ! output
+    integer,   intent(in)  :: N_range_gates ! input
+    integer,   intent(out) :: error_flag    ! output
 
         ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -268,10 +272,15 @@ contains
     !  #[
     TYPE(Wind_Profile_type), intent(inout) :: Wind_Profile
 
-    IF ( associated(Wind_Profile%Mie_alt_bin_wind_info)) &
-         deallocate(Wind_Profile%Mie_alt_bin_wind_info)
-    IF ( associated(Wind_Profile%Rayleigh_alt_bin_wind_info)) &
-         deallocate(Wind_Profile%Rayleigh_alt_bin_wind_info)
+    IF ( associated(Wind_Profile%Mie_alt_bin_wind_info)) THEN
+       deallocate(Wind_Profile%Mie_alt_bin_wind_info)
+       nullify(Wind_Profile%Mie_alt_bin_wind_info)
+    END IF
+
+    IF ( associated(Wind_Profile%Rayleigh_alt_bin_wind_info)) THEN
+       deallocate(Wind_Profile%Rayleigh_alt_bin_wind_info)
+       nullify(Wind_Profile%Rayleigh_alt_bin_wind_info)
+    END IF
 
   end subroutine Delete_Wind_Profile
     !  #]
@@ -280,7 +289,7 @@ contains
     TYPE(Wind_Profile_type), intent(in) :: Wind_Profile
 
     ! local variables
-    integer(i_) :: r, s
+    integer :: r, s
 
     print *,"...%Mie_ref_pulse_quality_flag      = ",&
          Wind_Profile%Mie_ref_pulse_quality_flag
@@ -325,13 +334,13 @@ contains
   subroutine Read_Wind_Profile(Wind_Profile,fileunit,N_range_gates,error_flag)
     !  #[
     TYPE(Wind_Profile_type), intent(inout) :: Wind_Profile ! result
-    integer(i_),   intent(in)  :: fileunit      ! input
-    integer(i_),   intent(in)  :: N_range_gates ! input
-    integer(i_),   intent(out) :: error_flag    ! result
+    integer,   intent(in)  :: fileunit      ! input
+    integer,   intent(in)  :: N_range_gates ! input
+    integer,   intent(out) :: error_flag    ! result
 
     ! local variables
-    logical      :: invalid_flag_found
-    integer(i_)  :: r
+    logical         :: invalid_flag_found
+    integer         :: r
     integer(IntAuc) :: value_IntAuc
 
     error_flag = no_error
@@ -502,12 +511,12 @@ contains
   subroutine Init_L1B_WV_MDS(WV_MDS, N_meas, N_range_gates, error_flag)
     !  #[
     TYPE(L1B_WV_MDS_type), pointer     :: WV_MDS
-    integer(i_),           intent(in)  :: N_meas        ! input
-    integer(i_),           intent(in)  :: N_range_gates ! input
-    integer(i_),           intent(out) :: error_flag    ! output
+    integer,               intent(in)  :: N_meas        ! input
+    integer,               intent(in)  :: N_range_gates ! input
+    integer,               intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: m, AllocStatus
+    integer :: m, AllocStatus
 
     error_flag = no_error
 
@@ -547,7 +556,7 @@ contains
     TYPE(L1B_WV_MDS_type), pointer     :: WV_MDS
 
     ! local variable
-    integer(i_) :: m
+    integer :: m
 
     IF (.not. associated(WV_MDS)) return
     
@@ -558,6 +567,7 @@ contains
           call Delete_Wind_Profile(WV_MDS%Meas_Wind_Profile(m))
        END DO
        deallocate(WV_MDS%Meas_Wind_Profile)
+       nullify(WV_MDS%Meas_Wind_Profile)
     END IF
 
   end subroutine Delete_L1B_WV_MDS
@@ -567,8 +577,8 @@ contains
     TYPE(L1B_WV_MDS_type), pointer :: WV_MDS
 
     ! local variables
-    integer(i_)       :: m, s
-    character(len=13) :: txt
+    integer           :: m, s, error_flag_local
+    character(len=maxlen_IntAc) :: txt
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     IF (associated(WV_MDS)) THEN
@@ -582,7 +592,7 @@ contains
     DateTimeString = Construct_KVT_DateTime(WV_MDS%start_of_obs_datetime)
     print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
 
-    txt = int2txt(WV_MDS%Line_of_Sight_wind_flag)
+    call SetIntAc_or_missing(WV_MDS%Line_of_Sight_wind_flag,txt,error_flag_local)
     print *,"...%Line_of_Sight_wind_flag = ", txt
 
     print *,"...%Obs_Wind_Profile%..."
@@ -606,21 +616,21 @@ contains
                              N_range_gates,WV_MDS,error_flag)
     !  #[
 
-    TYPE(DSD_type),         pointer     :: WV_DSD       ! input
-    integer(i_),            intent(in)  :: fileunit     ! input
-    integer(i_),            intent(in)  :: which_DS     ! input
-    integer(i_),            intent(in)  :: N_Meas_Max   ! input 
-    !                       (used for checking validity of the dataset !)
-    integer(i_),            intent(in)  :: N_range_gates ! input
-    !                       (used for checking validity of the dataset !)
-    TYPE(L1B_WV_MDS_type),  pointer     :: WV_MDS       ! result
-    integer(i_),            intent(out) :: error_flag   ! result    
+    TYPE(DSD_type),        pointer     :: WV_DSD       ! input
+    integer,               intent(in)  :: fileunit     ! input
+    integer,               intent(in)  :: which_DS     ! input
+    integer,               intent(in)  :: N_Meas_Max   ! input 
+    !                      (used for checking validity of the dataset !)
+    integer,               intent(in)  :: N_range_gates ! input
+    !                      (used for checking validity of the dataset !)
+    TYPE(L1B_WV_MDS_type), pointer     :: WV_MDS       ! result
+    integer,               intent(out) :: error_flag   ! result    
 
     ! local variables
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
     integer(i1_)      :: value_i1
-    integer(i_)       :: m
+    integer           :: m
 
     error_flag = no_error
 

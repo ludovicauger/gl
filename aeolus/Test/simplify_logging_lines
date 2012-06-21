@@ -8,6 +8,11 @@
 set PATTERN = "....-..-..T..:..:..\....... .* L2BP ..\... \[..........\]: "
 set RESULT  = "xxxx-xx-xxTxx:xx:xx\.xxxxxx nohost L2BP vv\.vv \[xxxxxxxxxx\]: "
 
+# remark: removing it explicitely is needed in case the user has
+# set the noclobber variable, which prohibits overwriting existing
+# files by redirected output.
+\rm -f $2
+
 echo "simplify command: cat $1 | sed -e s/${PATTERN}/${RESULT}/g > $2"
 cat $1 | sed -e "s/${PATTERN}/${RESULT}/g" > $2
 

@@ -456,6 +456,17 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
         end if
 
 
+       case ( 212 )
+
+!       MERIS cloud optical thickness and water vapour
+!       ---------------------------------------------
+
+        call bufr2odb_meris(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_meris'
+           call bexit(2)
+        end if
+
        case ( 122 )
 
 !       SCAT wind scatterometer data ERS
@@ -490,6 +501,17 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
            call bexit(2)
         end if
 
+      case ( 205 )
+
+!       SBUV ozone data (206 repacked as 205 for going through GEMS observation operator)
+!       ---------------------------------------------------------------------------------
+
+        call bufr2odb_205(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_205'
+           call bexit(2)
+        end if
+
        case ( 139 )
 
 !       ASCAT
@@ -521,6 +543,39 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
         call bufr2odb_modisaer(h,n,thinning,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_modisaer'
+           call bexit(2)
+        end if
+
+      case ( 208 )
+
+!       GEMS chemicals (integrated mass density) with no averaging kernels
+!       ------------------------------------------------------------------
+
+        call bufr2odb_gch1(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_gch1'
+           call bexit(2)
+        end if
+
+      case ( 209 )
+
+!       GEMS chemicals (integrated mass density) with averaging kernels
+!       ---------------------------------------------------------------
+
+        call bufr2odb_gch2(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_gch2'
+           call bexit(2)
+        end if
+
+      case ( 215 )
+
+!       GEMS volumetric mixing ratio with no averaging kernels
+!       ------------------------------------------------------
+
+        call bufr2odb_gch3(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_gch3'
            call bexit(2)
         end if
 

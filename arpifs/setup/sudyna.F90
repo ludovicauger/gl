@@ -9,10 +9,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0 , ONLY : LELAM    ,LRUBC    ,&
  & LPC_NESC ,LPC_OLD ,LSLAG    ,LNHDYN ,LTWOTL  
 USE YOMCT0B  , ONLY : LECMWF
+USE YOMCVER  , ONLY : LVERTFE
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
  & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,ND4SYS   ,&
- & LNHX     ,LNHXDER
+ & LNHX     ,LNHXDER  ,LNH_PDVD ,LNH_GEOGW,LGWOPT1  ,&
+ & LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG  ,NGWADVSI
 
 !**** *SUDYNA*   - Initialize constants and control for the dynamics: part A
 
@@ -74,6 +76,7 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 !   20-Feb-2005 J. Vivoda  3TL Eul PC scheme, GWADV scheme for PC_FULL
 !   14-Feb-2005 K. Yessad  Update the aborts.
 !   N. Wedi and K. Yessad Nov-2007: ND4SYS=2 to stabilize NH model
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -88,6 +91,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "setinidyncore.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "namdyna.h"
@@ -102,12 +106,15 @@ IF (LHOOK) CALL DR_HOOK('SUDYNA',0,ZHOOK_HANDLE)
 !              -------------------
 
 LGWADV=.FALSE.
-LRDBBC=.FALSE.
+NGWADVSI=1
+LGWOPT1=.FALSE.
 NPDVAR=2
 IF (LNHDYN) THEN
   NVDVAR=4
+  LRDBBC=LSLAG
 ELSE
   NVDVAR=3
+  LRDBBC=.FALSE.
 ENDIF
 LSLHD_W   =.FALSE.
 LSLHD_T   =.FALSE.
@@ -125,6 +132,11 @@ ELSE
   ND4SYS=1
 ENDIF
 
+LRWSDLW=.FALSE.
+LRWSDLR=.FALSE.
+LRWSDLR2=.FALSE.
+LRWSDLG=.FALSE.
+
 !     ------------------------------------------------------------------
 
 !*       2.    Modify default values.
@@ -135,28 +147,50 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMDYNA')
 READ(NULNAM,NAMDYNA)
 
-!*       2.2   Reset variables and test
+!*       2.2   Reset variables and test.
+!              If relevant, is the NH model a pressure departure + vertical
+!              divergence one or a Phi-gw one?
 
-IF(.NOT.LNHDYN) THEN
-
-  ! * LGWADV=.TRUE. has a sense only in the NH model.
+IERR=0
+IF (LNHDYN) THEN
+  IF ((NPDVAR == 3 .OR. NPDVAR == 4).AND. (NVDVAR == 5 .OR. NVDVAR == 6)) THEN
+    ! this is a Phi-gw one.
+    LNH_GEOGW=.TRUE.
+    LNH_PDVD=.FALSE.
+    ! and in this case, (LGWADV,NGWADVSI,LRDBBC,ND4SYS) is always (F,1,F,1).
+    LGWADV=.FALSE.
+    NGWADVSI=1
+    LRDBBC=.FALSE.
+    ND4SYS=1
+  ELSEIF (NPDVAR == 2 .AND. (NVDVAR==3 .OR. NVDVAR==4)) THEN
+    ! this is a pressure departure and vertical divergence one.
+    LNH_GEOGW=.FALSE.
+    LNH_PDVD=.TRUE.
+    LGWOPT1=.FALSE.
+  ELSE
+    ! such configuration does not exist.
+    IERR=IERR+1
+    WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+    WRITE(KULOUT,*) ' Not existing configuration for (NPDVAR,NVDVAR)!'
+  ENDIF
+ELSE
+  ! hydrostatic model.
+  ! and in this case,
+  !  * (LNH_PDVD,LNH_GEOGW) is always (F,F).
+  !  * (LGWADV,NGWADVSI,LRDBBC,ND4SYS) is always (F,1,F,1).
+  !  * (NPDVAR,NVDVAR) is always (2,3) for safety.
+  !  * (LSLHD_SPD,LSLHD_SVD) is always (F,F).
+  LNH_PDVD=.FALSE.
+  LNH_GEOGW=.FALSE.
   LGWADV=.FALSE.
-
-  ! * LRDBBC=.TRUE. has a sense only in the NH model.
+  NGWADVSI=1
   LRDBBC=.FALSE.
-
-  ! * NPDVAR not used in hydrostatic model => set to safe default.
   NPDVAR=2
-
-  ! * NVDVAR not used in hydrostatic model => set to safe default.
   NVDVAR=3
-
-  ! * LSLHD_SPD = .T. and LSLHD_SVD = .T. has sense only in NH model.
   LSLHD_SPD = .FALSE.
   LSLHD_SVD = .FALSE.
-
-  ! * Reset ND4SYS to 1
   ND4SYS=1
+  LGWOPT1=.FALSE.
 ENDIF
 
 !*       2.3   Set up of the LSLHD (model internal) key
@@ -176,31 +210,20 @@ LNHXDER=LNHX
 
 !*       2.5   Some tests
 
-IERR=0
-
-!* --- Tests on NPDVAR ---
-
-IF ( NPDVAR /= 2 ) THEN
-  ! * NPDVAR out of bounds?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' Variable NPDVAR must be 2!'
-ENDIF
-
-!* --- Tests on NVDVAR ---
-
-IF ( NVDVAR < 3 .OR. NVDVAR > 4 ) THEN
-  ! * NVDVAR out of bounds?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' Variable NVDVAR must be 3 or 4!'
-ENDIF
+!* --- Tests on LPC_OLD ---
 
 IF( (NVDVAR==4).AND.LPC_OLD ) THEN
-  ! * NVDVAR=4 used with LPC_OLD?
+  ! * LPC_OLD used with NVDVAR=4?
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_OLD does not make sense with d4 (NVDVAR=4).'
+ENDIF
+
+IF( LNH_GEOGW.AND.LPC_OLD ) THEN
+  ! * LPC_OLD used with a Phi-gw NH model?
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LPC_OLD does not make sense with a Phi-gw NH model.'
 ENDIF
 
 !* --- Tests on LGWADV ---
@@ -220,15 +243,15 @@ IF (LGWADV.AND.LSLAG.AND.(.NOT.LTWOTL)) THEN
   !     for the linear terms of "dver" equation, and they are
   !     not coded.
 ENDIF
-IF (LGWADV.AND.LSLAG.AND.LTWOTL.AND.(.NOT.LPC_NESC)) THEN
-  ! * Use SL2TL scheme with LPC_NESC=F when LGWADV=true?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LGWADV=true is not coded for LPC_NESC=F in the SL2TL dyn.'
-  ! ky: in this case additional interpolations are required
-  !     for the linear terms of "dver" equation, and they are
-  !     not coded.
-ENDIF
+! IF (LGWADV.AND.LSLAG.AND.LTWOTL.AND.(.NOT.LPC_NESC)) THEN
+!   ! * Use SL2TL scheme with LPC_NESC=F when LGWADV=true?
+!   IERR=IERR+1
+!   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+!   WRITE(KULOUT,*) ' LGWADV=true is not coded for LPC_NESC=F in the SL2TL dyn.'
+!   ! ky: in this case additional interpolations are required
+!   !     for the linear terms of "dver" equation, and they are
+!   !     not coded.
+! ENDIF
 
 IF(LGWADV .AND. LRUBC) THEN
   ! * these two options actually can run together on an informatic
@@ -243,6 +266,13 @@ IF(LGWADV .AND. LRUBC) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LRUBC=true and LGWADV=true are inconsistent.'
+ENDIF
+
+!* --- Tests on NGWADVSI ---
+IF (NGWADVSI<1 .OR. NGWADVSI>2) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' NGWADVSI should be 1 or 2.'
 ENDIF
 
 !* --- Tests on LRDBBC ---
@@ -294,8 +324,44 @@ IF (.NOT.(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) .AND. (ND4SYS == 2)) THEN
   WRITE(KULOUT,*) '(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4))=F: use ND4SYS=1.'
 ENDIF
 
-WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I1)') ND4SYS
+!* --- Tests on LVERTFE ---
 
+IF( LNH_GEOGW.AND.(.NOT.LVERTFE) ) THEN
+  ! * FD vertical discretisation used in a Phi-gw NH model?
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' Phi-gw NH model is currently coded only for VFE.'
+ENDIF
+
+!* --- Tests on Wood & Staniforth deep-layer equations keys ---
+
+IF( LRWSDLR2.AND.(.NOT.LRWSDLR) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' If LRWSDLR2=T, LRWSDLR should be T.'
+ENDIF
+IF( LRWSDLG.AND.(.NOT.LRWSDLR) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' If LRWSDLG=T, LRWSDLR should be T.'
+ENDIF
+IF( LRWSDLW.AND.LNHDYN.AND..NOT.(LNH_PDVD.AND.LGWADV) ) THEN
+  ! Not yet coded case.
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LRWSDLW=T in NH currently requires LGWADV=T.'
+ENDIF
+IF( LRWSDLR.AND..NOT.LNHDYN ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LRWSDLR=T is not coded in a hydrostatic model.'
+ENDIF
+IF( LRWSDLW.AND.LNHDYN.AND..NOT.(LNH_PDVD.AND.LGWADV) ) THEN
+  ! Not yet coded case.
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LRWSDLR=T in NH currently requires LGWADV=T.'
+ENDIF
 
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
@@ -312,6 +378,10 @@ IF (LSLHD.AND.(.NOT.LELAM)) THEN
   WRITE (KULOUT,*) '         updated for spherical geometry.'
 ENDIF
 
+!*      2.7   dynamical core setup 
+
+CALL SETINIDYNCORE
+
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
@@ -319,9 +389,12 @@ ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' YOMDYNA '')')
 WRITE(UNIT=KULOUT,FMT='('' LGWADV = '',L2)') LGWADV
+WRITE(UNIT=KULOUT,FMT='('' NGWADVSI = '',I2)') NGWADVSI
 WRITE(UNIT=KULOUT,FMT='('' LRDBBC = '',L2)') LRDBBC
 WRITE(UNIT=KULOUT,FMT='('' NPDVAR = '',I2)') NPDVAR
 WRITE(UNIT=KULOUT,FMT='('' NVDVAR = '',I2)') NVDVAR
+WRITE(UNIT=KULOUT,FMT='('' LNH_PDVD = '',L2)') LNH_PDVD
+WRITE(UNIT=KULOUT,FMT='('' LNH_GEOGW = '',L2)') LNH_GEOGW
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_W   = '',L2)') LSLHD_W
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_T   = '',L2)') LSLHD_T
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SPD = '',L2)') LSLHD_SPD
@@ -330,6 +403,11 @@ WRITE(UNIT=KULOUT,FMT='('' ==> LSLHD = '',L2)') LSLHD
 WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I1)') ND4SYS
 WRITE(UNIT=KULOUT,FMT='('' LNHX = '',L2)') LNHX
 WRITE(UNIT=KULOUT,FMT='('' LNHXDER = '',L2)') LNHXDER
+WRITE(UNIT=KULOUT,FMT='('' LGWOPT1 = '',L2)') LGWOPT1
+WRITE(UNIT=KULOUT,FMT='('' LRWSDLW = '',L2)') LRWSDLW
+WRITE(UNIT=KULOUT,FMT='('' LRWSDLR = '',L2)') LRWSDLR
+WRITE(UNIT=KULOUT,FMT='('' LRWSDLR2 = '',L2)') LRWSDLR2
+WRITE(UNIT=KULOUT,FMT='('' LRWSDLG = '',L2)') LRWSDLG
 
 !     ------------------------------------------------------------------
 

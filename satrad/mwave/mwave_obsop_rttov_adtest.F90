@@ -1,5 +1,6 @@
-    SUBROUTINE mwave_obsop_rttov_adtest (kflevg, kproma, kchannels, kchan, & ! in: levels, profiles, max/ #channels        
-                                      &  nfrequencies, nchannels, nbtout , & ! in: dimensions
+    SUBROUTINE mwave_obsop_rttov_adtest (kflevg, kproma, kchannels,        & ! in: levels, profiles, max/ #channels        
+                                      &  nchannels   , &                     ! in: dimensions
+                                      &  ksat,                             & ! in: satellite index
                                       &  phys_p_fw   , &                     ! in: pressure
                                       &  phys_ph_fw  , &                     ! in: pressure half levels
                                       &  phys_t_fw   , &                     ! in: temperature
@@ -15,7 +16,8 @@
                                       &  phys_v10_fw , &                     ! in: 10m-v windspeed
                                       &  phys_lsm_fw , &                     ! in: land fraction
                                       &  phys_psfc_fw, &                     ! in: surface pressure
-                                      &  phys_tsfc_fw)                       ! in: skin temperature
+                                      &  phys_tsfc_fw, &                     ! in: skin temperature
+                                      &  prad_zen_fw)                        ! in: satellite zenith angle
 
 !**** Adjoint test of observation operator for interface with RTTOV-8
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -27,11 +29,13 @@
 !     3. Set AD input perturbations
 !     4. Call RTTOV-SCATT-AD
 !     5. Compare scalar products
-
+ 
 !     MWAVE_OBSOP_RTTOV_ADTEST can be called from MWAVE_OBSOP (ifs/mwave)
 
 !     Modifications:
 !
+!     21-Nov-2007   Alan Geer   RTTOV9 compatible
+!     25-Apr-2008   Alan Geer   Extension to multiple sensors
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -43,19 +47,15 @@
 !* IFS
     use mwave_const, only: coef_rttov
     
-    use rttov_types, only: rttov_coef          , &
-                         & profile_type        , &
-                         & profile_cloud_type  , &
-                         & radiance_cloud_type 
+    use rttov_types, only: rttov_coef          
 			 
     implicit none
          
 !**** VARIABLES
 !* IN/OUTPUT
     integer (kind=jpim), intent    (in) :: kflevg, kproma, kchannels
-    integer (kind=jpim), intent    (in) :: nfrequencies, nchannels, nbtout
-    
-    integer (kind=jpim), intent    (in), dimension (kproma) :: kchan
+    integer (kind=jpim), intent    (in) :: nchannels
+    integer (kind=jpim), intent    (in) :: ksat 
     
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_fw
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw   , phys_t_fw  , phys_q_fw   , &
@@ -64,6 +64,8 @@
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm_fw , &
                                                                       &  phys_psfc_fw, phys_tsfc_fw   
+    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen_fw   
+
 !* LOCAL								          
     real    (kind=jprb), dimension (kproma,kflevg+1)  :: zphys_ph_ad
     real    (kind=jprb), dimension (kproma,kflevg)    :: zphys_p_ad   , zphys_t_ad  , zphys_q_ad   , &
@@ -86,11 +88,9 @@
     
     real    (kind=jprb) :: emissivity_fw  (nchannels) 
 
-    integer (kind=jpim) :: polarisations (nchannels,3)
     integer (kind=jpim) :: frequencies   (nchannels) 
-    integer (kind=jpim) :: channels      (nfrequencies)
-    integer (kind=jpim) :: lprofiles     (nfrequencies)
-    integer (kind=jpim) :: lsprofiles    (nchannels)
+    integer (kind=jpim) :: channels      (nchannels)
+    integer (kind=jpim) :: lprofiles     (nchannels)
     logical             :: calcemiss     (nchannels)
 
 !* OTHER 
@@ -103,7 +103,7 @@
     real (kind=jprb) :: zhook_handle
     
 !* INTERFACES
-#include "mwave_rttov_ind.h"
+#include "rttov_scatt_setupindex.h"
 !#include "mwave_obsop_rttov_tl.h"
 !#include "mwave_obsop_rttov_ad.h"
 
@@ -112,17 +112,14 @@
     zeps = 0.001_jprb
 
 !* Set-up
-    coef_pointer => coef_rttov
+    coef_pointer => coef_rttov(ksat)
 
 !* Set index arrays
-    call mwave_rttov_ind (kproma, kchan, coef_pointer    , &
-                        & nfrequencies, nchannels, nbtout, &
-                        & lprofiles                      , & 
-                        & lsprofiles                     , & 
+    call rttov_scatt_setupindex (kproma, kchannels, coef_pointer    , &
+                        & nchannels, &
                         & channels                       , & 
-                        & frequencies                    , & 
-                        & polarisations                  , & 
-                        & emissivity_fw)       
+                        & lprofiles                      , & 
+                        & frequencies)       
 
 !* Fill in RTTOV/RTTOVSCATT arrays once per profile
     do i_proma = 1, kproma
@@ -144,8 +141,9 @@
        zphys_tsfc_tl (i_proma) = phys_tsfc_fw (i_proma) * zeps   
     enddo
 
-    call mwave_obsop_rttov_tl (kflevg, kproma, kchannels, kchan, & ! in: levels, profiles, max/ #channels        
-                            &  nfrequencies, nchannels, nbtout , & ! in: dimensions
+    call mwave_obsop_rttov_tl (kflevg, kproma, kchannels,  & ! in: levels, profiles, max/ #channels        
+                            &  nchannels    , &                    ! in: dimensions
+                            &  ksat         , &                    ! in: satellite ID
                             &  phys_p_fw    , &                    ! in: pressure
                             &  phys_ph_fw   , &                    ! in: pressure half levels
                             &  phys_t_fw    , &                    ! in: temperature
@@ -162,6 +160,7 @@
                             &  phys_lsm_fw  , &                    ! in: land fraction
                             &  phys_psfc_fw , &                    ! in: surface pressure
                             &  phys_tsfc_fw , &                    ! in: skin temperature      
+                            &  prad_zen_fw  , &                    ! in: satellite zenith angle
                             &  zphys_p_tl   , &                    ! in: pressure, TL
                             &  zphys_ph_tl  , &                    ! in: pressure half levels, TL
                             &  zphys_t_tl   , &                    ! in: temperature, TL
@@ -206,8 +205,9 @@
     zphys_psfc_ad (:) = 0.0_jprb
     zphys_tsfc_ad (:) = 0.0_jprb
     
-    call mwave_obsop_rttov_ad (kflevg, kproma, kchannels, kchan, & ! in: levels, profiles, max/ #channels        
-                            &  nfrequencies, nchannels, nbtout , & ! in: dimensions
+    call mwave_obsop_rttov_ad (kflevg, kproma, kchannels,    & ! in: levels, profiles, max/ #channels        
+                            &  nchannels    , &                    ! in: dimensions
+                            &  ksat         , &                    ! in: satellite/sensor
                             &  phys_p_fw    , &                    ! in: pressure
                             &  phys_ph_fw   , &                    ! in: pressure half levels
                             &  phys_t_fw    , &                    ! in: temperature
@@ -224,6 +224,7 @@
                             &  phys_lsm_fw  , &                    ! in: land fraction
                             &  phys_psfc_fw , &                    ! in: surface pressure
                             &  phys_tsfc_fw , &                    ! in: skin temperature      
+                            &  prad_zen_fw  , &                    ! in: satellite zenith angle
                             &  zphys_p_ad   , &                    ! in: pressure, AD
                             &  zphys_ph_ad  , &                    ! in: pressure half levels, AD
                             &  zphys_t_ad   , &                    ! in: temperature, AD

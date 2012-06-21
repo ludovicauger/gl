@@ -24,6 +24,7 @@ CREATE VIEW ozone_robhdr_1 AS
          lat, lon,                     // r/o
          statid,                       // r/o
          stalt,                        // r/o
+         retrsource,                   // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 obstype = $satem
     AND  (codetype = $reo3)

@@ -1,7 +1,7 @@
 SUBROUTINE AEROD_TL(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PTF,PAEROD_PRIME)  
 
 !**** *aerod_tl* - Tangent linear operator routine for aerosol optical depth observations.
-!
+
 !     A. Benedetti             ECMWF          2005/03/31
 !     Based on J.-J. Morcrette's developments for aersol optical depth forward modelling.  
 
@@ -11,14 +11,14 @@ SUBROUTINE AEROD_TL(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PTF,PAEROD_PRIME)
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL AEROD_TL(KDLEN,ILEN,IMXCOUNT,IDF,ZTF5,ZTF,ZXPP)  
 !     WHERE KDLEN            = First dimension: Max number of observations, this set (INPUT)
-!	    KLEN             = Number of aerosol optcal depth observations (INPUT)
-!	    PTF5             = Temperature on full levels (INPUT)
-!	    PTF              = Temperature perturbation (INPUT)
-!	    PAEROD_PRIME     = Aerosol optical depth perturbation (OUTPUT)  
-!
+!           KLEN             = Number of aerosol optcal depth observations (INPUT)
+!           PTF5             = Temperature on full levels (INPUT)
+!           PTF              = Temperature perturbation (INPUT)
+!           PAEROD_PRIME     = Aerosol optical depth perturbation (OUTPUT)  
+
 !     
 !     AEROD_TL is called from HOPTL
 

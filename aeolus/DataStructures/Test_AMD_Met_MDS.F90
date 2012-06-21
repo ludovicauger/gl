@@ -5,9 +5,11 @@ program TestAMD_Met_MDS
   !     based on:    Test_L2B_Rayleigh_MDS by Jos de Kloe, KNMI.
   !
   !     Modifications
-  !      D. Tan     01-Feb-2006 Original version
-  !      D. Tan     02-Feb-2006 Change IntAs to IntAus for Num_Model_Layers.
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
+  !      01-Feb-2006 D. Tan     Original version
+  !      02-Feb-2006 D. Tan     Change IntAs to IntAus for Num_Model_Layers.
+  !      12-May-2006 D. Tan     Null use of ParKind1 module
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_
+  !      17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
   !
   !  #]
   !  #[ modules used
@@ -17,34 +19,20 @@ program TestAMD_Met_MDS
                               GetByteSize_Met_Layer, &
                               GetByteSize_AMD_Met_MDS
   USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAus
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error  
-!  USE L2B_SummaryVarsMod, only: L2B_SummaryVars_Type, Init_L2B_SummaryVars
-
   !  #]
   !  #[ variables
   implicit none
   TYPE(AMD_Met_MDS_type), pointer :: test_AMD_Met_MDS
-  integer(i_) :: error_flag
-!  TYPE(L2B_SummaryVars_Type)       :: L2B_SummaryVars
-
+  integer :: error_flag
   integer(IntAl) :: c_bytesize
   !  #]
   !  #[ program code
   nullify(test_AMD_Met_MDS)
 
-!  call Init_AMD_SummaryVars(AMD_SummaryVars,error_flag)
-!  IF (error_flag .ne. no_error) THEN
-!     print *,"error reported by Init_AMD_SummaryVars"
-!     stop
-!  ENDIF
-
   print *,"first try, before allocating this MDS"
   print *,"(this should trigger an error...)"
-  call Init_AMD_Met_MDS(test_AMD_Met_MDS, &
-                             0_IntAus, &
-                             error_flag)
-!DT: AMD_SummaryVars not passed
+  call Init_AMD_Met_MDS(test_AMD_Met_MDS, 0, error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Init_AMD_Met_MDS():"
      print *,"error_flag = ",error_flag
@@ -60,10 +48,8 @@ program TestAMD_Met_MDS
 
   print *,"next try, after allocating this MDS"
 
-  call Init_AMD_Met_MDS(test_AMD_Met_MDS, &
-!AMD_SummaryVars, &
-                             60_IntAus, error_flag)
-!                             91_IntAus, error_flag)
+  call Init_AMD_Met_MDS(test_AMD_Met_MDS, 60, error_flag)
+!                             91, error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Init_AMD_Mie_Met_MDS():"
      print *,"error_flag = ",error_flag

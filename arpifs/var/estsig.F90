@@ -76,7 +76,7 @@ USE YOMGRB   , ONLY : NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,&
  & NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRBTCO3 ,&
  & NGRB2T   ,NGRBGHG  ,NGRBGRG, &
  & NGRBAERLG
-USE YOM_YGFL, ONLY : JPGHG, JPGRG, NGHG, NGRG, NAERO
+USE YOM_YGFL, ONLY : JPGHG, JPGRG, NGHG, NGRG
 
 IMPLICIT NONE
 
@@ -104,8 +104,8 @@ INTEGER(KIND=JPIM) :: IOMASTER,INPTE,INFLDS,IOFF,I,ILAT,IX,INPTM &
  & ,ipct,istc,iendc,ilevx,IFLDOFF,IVAR &
  & ,JVAR,JLEV,JLAT,JLON,J,jkglo,JJ,JK, JFIELD, IFCEBQ, IPTJBVO, IPTJBQ &
  & ,IPTJBO3,IPTJBGHG(NGHG),IPTJBGRG(NGRG),IPTJBAERO(NAEROCV),II
-REAL(KIND=JPRB) :: zgrow,zdt,zlimfac,zmodfac &
- & ,ZLAT,Z10DEG,ZDX,ZFACHR,zsigmod,zsigmodV,zsiglim,zsd  
+REAL(KIND=JPRB) :: zgrow,zdt,zlimfac,zlimfac_ghg,zmodfac &
+ & ,ZLAT,Z10DEG,ZDX,ZFACHR,zsigmod,zsigmodV,zsiglim,zsd
 LOGICAL :: LLRAD,LLSLVAR,LLOBSV
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
@@ -132,6 +132,7 @@ IF (LHOOK) CALL DR_HOOK('ESTSIG',0,ZHOOK_HANDLE)
 zgrow     =  0.4_JPRB
 zdt       =  NFGFCLEN/24.0_JPRB
 zlimfac   = 10.0_JPRB
+zlimfac_ghg   = 3.0_JPRB
 zmodfac   =  0.1_JPRB
 
 ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
@@ -450,11 +451,13 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
           ENDIF
 !stj
         ELSEIF(ANY(ioff == NANEBGHG)) THEN
-          DO IGHG=1,NGHG
-            IF (IPTJBGHG(IGHG)/=HUGE(IPTJBGHG(IGHG))) THEN
-              zvalm(istc:iendc,jlev) = zlimfac*FCEMN3D(jlev,iptjbghg(ighg))
-             ELSE
-              CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GHG NOT IN JB: 1')
+           DO IGHG=1,NGHG
+            IF (ioff == NANEBGHG(IGHG)) THEN
+              IF (IPTJBGHG(IGHG)/=HUGE(IPTJBGHG(IGHG))) THEN
+                zvalm(istc:iendc,jlev) = zlimfac_ghg*FCEMN3D(jlev,iptjbghg(ighg))
+               ELSE
+                CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GHG NOT IN JB: 1')
+              ENDIF
             ENDIF
           ENDDO
         ELSEIF(ANY(ioff == NANEBGRG)) THEN
@@ -505,15 +508,17 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
         ELSE
           CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR O3 NOT IN JB: 2')
         ENDIF
-	
-	
+
+
 !stj
       ELSEIF(ANY(ioff == NANEBGHG)) THEN
         DO IGHG=1,NGHG
-          IF (IPTJBGHG(IGHG)/=HUGE(IPTJBGHG(IGHG))) THEN
-            zsigmodV = zmodfac * FCEMN3D(jlev,iptjbghg(ighg))
-          ELSE
-            CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GHG NOT IN JB: 2')
+          IF (ioff == NANEBGHG(IGHG)) THEN
+            IF (IPTJBGHG(IGHG)/=HUGE(IPTJBGHG(IGHG))) THEN
+              zsigmodV = zmodfac * FCEMN3D(jlev,iptjbghg(ighg))
+            ELSE
+              CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GHG NOT IN JB: 2')
+            ENDIF
           ENDIF
         ENDDO
       ELSEIF(ANY(ioff == NANEBGRG)) THEN
@@ -524,17 +529,18 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
             CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GRG NOT IN JB: 2')
           ENDIF
         ENDDO
+! BEN
       ELSEIF(ANY(ioff == NANEBAERO)) THEN
-        DO IAERO=1,NAERO
+        DO IAERO=1,NAEROCV
           IF (IPTJBAERO(IAERO)/=HUGE(IPTJBAERO(IAERO))) THEN
             zsigmodV = zmodfac * FCEMN3D(jlev,iptjbaero(iaero))
           ELSE
             CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR AERO NOT IN JB: 2')
           ENDIF
         ENDDO
-!stj	
-	
-	
+!stj
+
+
       ELSEIF(LLOBSV) THEN
         zsigmodV = 0.0_JPRB
       ELSEIF(ioff == NANEBSP) THEN

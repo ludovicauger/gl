@@ -12,12 +12,14 @@ module StringTools
   !   07-Sep-2006 J. de Kloe  Added Split_path_and_filename()
   !   08-Sep-2006 J. de Kloe  Added Join_path_and_filename()
   !   13-Dec-2006 J. de Kloe  Bugfix for ifort in Added Join_path_and_filename
+  !   26-Oct-2007 J. de Kloe  added new subroutine Split_filename_and_extension
+  !   16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features, only: retchar, newline
-  USE Numerics, only: r8_, i_
+  USE Numerics, only: r8_
   !  #]
   !  #[ variables and parameters
   implicit none
@@ -203,7 +205,7 @@ contains
     ! local variables
     character(len=1), parameter :: space = ' '
     character(len=100) :: tmp_string
-    integer(i_)        :: i,j
+    integer            :: i,j
 
     ! init
     c_string(:)   = space
@@ -246,11 +248,11 @@ contains
     ! NOTE: if we have to be compatible with windows (hope that will
     ! never happen), then we need to check backslashes .....
 
-    ! local variable
-    integer(i_) :: i, slash_pos, length
+    ! local variables
+    integer :: i, slash_pos, length
 
-    path(:)     = ""
-    filename(:) = ""
+    path(:)     = ' '
+    filename(:) = ' '
 
     ! find the last slash
     slash_pos = -1
@@ -308,6 +310,45 @@ contains
     return
 
   end function Join_path_and_filename
+    !  #]
+  subroutine Split_filename_and_extension(filename_and_extension,&
+                                          filename,extension)
+    !  #[
+    character(len=*),   intent(in)  :: filename_and_extension
+    character(len=256), intent(out) :: filename
+    character(len=256), intent(out) :: extension
+    
+    ! method: find the last dot and split the string at that point
+    ! (or if no dots are present, assume there is no extension)
+
+    ! local variable
+    integer :: i, dot_pos, length
+
+    filename(:)  = ' '
+    extension(:) = ' '
+
+    ! find the last dot
+    dot_pos = -1
+    length = len_trim(filename_and_extension)
+    do i=1,length
+       if (filename_and_extension(i:i) .eq. '.') dot_pos=i
+    end do
+
+    if (dot_pos .eq. -1) then
+       filename = filename_and_extension
+       return
+    else
+       if (dot_pos .eq.1) then
+          ! these are the hidden files in unix/linux
+          filename = filename_and_extension
+          return
+       else
+          filename  = filename_and_extension(1:dot_pos-1)
+          extension = filename_and_extension(dot_pos+1:length)
+       end if
+    end if
+    
+  end subroutine Split_filename_and_extension
     !  #]
   !--------------------------------------------
 end module StringTools

@@ -99,7 +99,7 @@ SUBROUTINE LAITRE_GFL(&
 ! -------------
 !   Original : NOVEMBER 2004.
 !   28-Aug-2007 F. Vana removing the 4-points splines
-!
+
 !------------------------------------------------------------------------------
 #endif
 

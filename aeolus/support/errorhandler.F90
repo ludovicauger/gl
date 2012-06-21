@@ -18,6 +18,7 @@ module ErrorHandler
   !     19-Sep-2006 J. de Kloe  added error_program_usage error type
   !     24-Nov-2006 J. de Kloe  added error_numerics_charsize
   !     13-Dec-2006 J. de Kloe  added error_numerics_hexval
+  !     19-Dec-2007 P. Poli     added routine catch_error
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -201,5 +202,14 @@ contains
 
   end subroutine program_abort
     !  #]
-  !-----------------------------------
+  subroutine catch_error(error_flag,subroutine_name)
+    !  #[
+    integer,          intent(in) :: error_flag
+    character(len=*), intent(in) :: subroutine_name
+
+    IF (error_flag .ne. no_error) call program_abort(error_flag,subroutine_name)
+
+  end subroutine catch_error
+    !  #]
+ !-----------------------------------
 end module ErrorHandler

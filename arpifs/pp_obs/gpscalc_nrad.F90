@@ -2,7 +2,7 @@ SUBROUTINE gpscalc_nrAD(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_HAT,P_REFRAC,P_REFRAC_HAT,P
            
 
 !**** *gpscalc_nrAD* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -12,10 +12,10 @@ SUBROUTINE gpscalc_nrAD(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_HAT,P_REFRAC,P_REFRAC_HAT,P
 
 !**   INTERFACE
 !     ---------
-!
+
 !     CALL gpscalc_nrAD(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_PRIME,P_REFRAC,P_REFRAC_PRIME, &
 !                     & P_NR_PRIME)  
-!
+
 !     WHERE K_NLEV         =  number of full model levels
 !           P_ROC          =  radius of curvature
 !           P_LAT          =  pressure on the full model levels
@@ -25,8 +25,8 @@ SUBROUTINE gpscalc_nrAD(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_HAT,P_REFRAC,P_REFRAC_HAT,P
 !           P_REFRAC_HAT   =  Adjoint refractivity on full model levels
 !           P_NR_HAT       =  Adjoint refractive index - radius product 
 
-!
-!
+
+
 !     gpscalc_nrad is called from gpsro_ad
 
 !**   METHOD

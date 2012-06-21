@@ -21,7 +21,7 @@ if ((xmax*xmin>0).and.(abs(xmax-xmin)>abs(xmax+xmin)/2.)) then
   xunit=10.**(zlog)
 else
   zamp=abs(xmax-xmin)
-  zlog=float(int(log10(zamp)))
+  zlog=floor(log10(zamp))
   xunit=10.**(zlog)
 endif
 if (xmin>0.) xmin=xunit*(int(xmin/xunit)-0)

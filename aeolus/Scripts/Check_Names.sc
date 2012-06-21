@@ -13,6 +13,7 @@ echo "Recursively testing directory:"
 echo $1
 
 set tmp_file = tmp_list.txt
+\rm -rf ${tmp_file}
 find $1 | grep "=" > ${tmp_file}
 
 # (this trick was taken from our compare_result sript)

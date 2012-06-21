@@ -9,7 +9,7 @@ character*100 cstatinFname  ! [stat.in] primary stat input file
 character*100 cstat2Fname   ! [none] secondary stat input file
 character*100 cgenecfgFname ! [general.cfg] config file with general definitions
 character*100 ccodecfgFname ! [bufrcodes.cfg] config file defining fbk encoding
-character*8 ctovsornot     ! [not_tovs] to cater for studid Graeme fix
+character*20 ctovsornot     ! [not_tovs] to cater for studid Graeme fix
 logical lrecycle            ! [.f.] .t.->recycle old stats from input file
 logical lmerge              ! [.f.] .t.->merge secondary stats into main stats
 logical lwritestat
@@ -17,7 +17,9 @@ logical lupdstat            ! [.t.] .t.->actually update the stats
 logical lprthard            ! [.t.] .t.->activate printout of hard stats
 logical lplot               ! [.t.] .t.->do plotting
 logical lfixaxes            ! [.f.] .t.->keep axes scales constant
-logical lfixflex            ! [.t.] .t.->change fixed axis if data outside bounds
+logical lfloatxaxis         ! [.f.] .t.->keep x-axes for bias from min to max for most cases
+logical lwarning            ! [.t.] .t.->change axis colour to red if data outside bounds
+logical lfrequencyaxis      ! [.f.] .t.->use frequency as vertical coordinate for IASI
 logical loldrms             ! [.f.] .t.->mimic the old rmsstat behaviour
 logical loverlay            ! [.f.] .t.->overlay plot with 2ndary stats
 logical lstdev              ! [.f.] .t.->plot standard deviation instead of rms
@@ -29,8 +31,11 @@ logical lwrbufrtypes        ! [.t.] .f.->write odb types in output files
 logical lsavemem            ! [.t.] .t.->save memory
 logical lplotisol           ! [.t.] .f.->do not plot isolated levels (magics bug)
 logical lplotbias           ! [.t.] .f.->do not plot bias correction curves
+logical loghistogram        ! [.f.] .t.->use log scaling for histogram bar plots
+logical ldatastream         ! [.f.] .t.->datastream@sat is available instead of scanline to determine NESDIS/EARS/.. data stream
 logical lplotobs            ! [.f.] .f.->do not plot curves with observations
 logical lplotairsbias       ! [.f.] .f.->do not plot airs bias correction curves
+logical lplotiasibias       ! [.f.] .f.->do not plot iasi bias correction curves
 logical lplothistbias       ! [.f.] .f.->do not plot bias correction histogram
 logical lplotempty          ! [.f.] .t.->plot dataless plots
 logical lrunningmean        ! [.f.] .t.->merge in new data values as a running mean
@@ -66,6 +71,7 @@ logical laddglobal            ! If .T. also calculate global (called GLOBE) stat
 logical lplotglobal           ! If .T. also plot global statistics when GLOBE statistics is available
 
 integer odsflagfilter    ! Data flag for ODS input file
+
 
 ! ---- hard-coded parameters ----
 integer :: jmaxsize=10000000                  ! max array size allowed

@@ -27,7 +27,7 @@ SUBROUTINE UPDCLIE_AER(PTSTEP)
 !     UPDCALSEC
 
 !     AUTHORS. of UPDCLIE (see updclie.F90)
-!     --------		  (see updclie_co2.F90 S. Serrar)
+!     --------            (see updclie_co2.F90 S. Serrar)
 
 !     modified version for aerosols : JJMorcrette 20070223
 !     ------------------------------------------------------------------

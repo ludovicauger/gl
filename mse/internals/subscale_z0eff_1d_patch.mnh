@@ -145,17 +145,13 @@ END DO
 !-------------------------------------------------------------------------------
 !
 IF (PRESENT(PZ0REL) ) THEN
-  PZ0REL   = XUNDEF
-  WHERE (PHO2IP(:)+PHO2IM(:)>0.)
-    ZLOC1(:)=  0.25* ( XCDZ0EFF/(2.*XKARMAN**2)*PAOSIP(:)  &
-                      +XCDZ0EFF/(2.*XKARMAN**2)*PAOSIM(:)  &
-                      +XCDZ0EFF/(2.*XKARMAN**2)*PAOSJP(:)  &
-                      +XCDZ0EFF/(2.*XKARMAN**2)*PAOSJM(:)  )
+
+  ZLOC1(:)=  0.25* XCDZ0EFF/(2.*XKARMAN**2)* &
+                  (PAOSIP(:) + PAOSIM(:) + PAOSJP(:) + PAOSJM(:) )
+  PZ0REL(:)= 0.001
+  WHERE (ZLOC1(:) >0.)
     PZ0REL(:) =   0.25 * (PHO2IP(:)+PHO2IM(:)+PHO2JP(:)+PHO2JM(:)) &
                   * EXP(-SQRT(1./ZLOC1(:)))
-  END WHERE
-  WHERE (PHO2IP(:)+PHO2IM(:)==0.)
-    PZ0REL(:)= 0.001
   END WHERE
   PZ0REL(:) = MAX(PZ0REL(:),0.001)
 END IF

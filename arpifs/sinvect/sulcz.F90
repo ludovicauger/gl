@@ -72,7 +72,7 @@ USE YOMLCZ   , ONLY : RLANBUF   ,NITERL   ,NWEIGL   ,&
  & L_USE_CONGRAD      ,L_UNPREDICTABLE_COMPONENTS,&
  & L_SUBSPACE_SVS, &
  & YSTATE_VECTOR_4D, TSTEP_STATE_4D, NSTEPS_PER_STATE,&
- & LRENORMALIZE  
+ & LRENORMALIZE, LSMSSIG_SVINI
 USE YOMCVA   , ONLY : YVAZX
 USE YOMGRB   , ONLY : NSEC1
 USE YOMNMIA  , ONLY : LNMIRQ
@@ -113,6 +113,7 @@ N_DIM_SUBSPACE=0
 L_SOS =.FALSE.
 L_EOFS=.FALSE.
 L_BALANCED_REDUCTION=.FALSE.
+LSMSSIG_SVINI=.FALSE.
 TSTEP_STATE_4D=3600.0_JPRB
 LRAIN=.FALSE.
 NRAINSTART=0
@@ -347,7 +348,7 @@ ENDIF
 IF (L_BALANCED_REDUCTION) WRITE (NULOUT,*) 'Calculating vectors for balanced reduction'
 IF (L_SOS) WRITE (NULOUT,*) 'Calculating (finite time) Stochastic Optimals'
 IF (L_EOFS) WRITE (NULOUT,*) 'Calculating (finite time) EOFs'
-
+WRITE(NULOUT, '(''LSMSSIG_SVINI='',L1)') LSMSSIG_SVINI
 !     -----------------------------------------------------------------
 
 !*    4. Open workfile

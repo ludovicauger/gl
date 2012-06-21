@@ -1,6 +1,7 @@
       SUBROUTINE STPONE(N,R,WRK,ALF,NQ,IERR,MSGLVL)
 
       USE control_vectors
+      USE YOMLCZ, ONLY : NLANTYPE
 C
 C    .... This routine performs the first step of the Lanczos algorithm.
 C     .... It performs a step of extended local re-orthogonalization.
@@ -31,7 +32,8 @@ C     .. External Functions ..
       REAL DDOT, STARTV
       EXTERNAL          DDOT, STARTV
 C     .. External Subroutines ..
-      EXTERNAL          DATX, DAXPY, DSCAL, OPK, OPM
+      EXTERNAL          DATX, DAXPY, DSCAL, OPK, OPM,
+     *       OPK_OBSCOR, OPM_OBSCOR
 C     .. Intrinsic Functions ..
       INTRINSIC         ABS, SQRT
 C     .. Common blocks ..
@@ -54,14 +56,17 @@ C
 C
 C     .... take the first step
 C
-      CALL ALLOCATE_CTLVEC(ZVAZY)
-      CALL ALLOCATE_CTLVEC(ZVAZH)
+      IF (NLANTYPE < 99) THEN
+        CALL ALLOCATE_CTLVEC(ZVAZY)
+        CALL ALLOCATE_CTLVEC(ZVAZH)
 
-      NQN=NQ(3)+N-1
-      ZVAZY = R(NQ(3):NQN)
-      CALL OPK(ZVAZY,ZVAZH)
-      CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(1:N))
-
+        NQN=NQ(3)+N-1
+        ZVAZY = R(NQ(3):NQN)
+        CALL OPK(ZVAZY,ZVAZH)
+        CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(1:N))
+      ELSE
+        CALL OPK_OBSCOR(N,R(NQ(3)),R)
+      ENDIF
       ALF(1) = DDOT(N,R,1,R(NQ(3)),1)
       CALL DAXPY(N,-ALF(1),R(NQ(1)),1,R,1)
 C
@@ -70,15 +75,17 @@ C
       T = DDOT(N,R,1,R(NQ(3)),1)
       CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
       ALF(1) = ALF(1) + T
+      IF (NLANTYPE < 99) THEN
+        ZVAZY = R(1:N)
+        CALL OPM(ZVAZY,ZVAZH)
+        NQN=NQ(4)+N-1
+        CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(4):NQN))
 
-      ZVAZY = R(1:N)
-      CALL OPM(ZVAZY,ZVAZH)
-      NQN=NQ(4)+N-1
-      CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(4):NQN))
-
-      CALL DEALLOCATE_CTLVEC(ZVAZY)
-      CALL DEALLOCATE_CTLVEC(ZVAZH)
-
+        CALL DEALLOCATE_CTLVEC(ZVAZY)
+        CALL DEALLOCATE_CTLVEC(ZVAZH)
+      ELSE
+        CALL OPM_OBSCOR(N,R,R(NQ(4)))
+      ENDIF
       RNM = SQRT(DDOT(N,R,1,R(NQ(4)),1))
       ANORM = RNM + ABS(ALF(1))
       TOL = EPSN*ANORM

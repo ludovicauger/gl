@@ -274,8 +274,8 @@ NAMELIST /NAMFOBS/LSYNOP, LAIREP, LSATOB, LDRIBU, LTEMP, LPILOT, LSATEM,&
 #include "openmp_obs.h"
 !VERIFICATION
 IF (LHOOK) CALL DR_HOOK('BATOR_LAMFLAG',0,ZHOOK_HANDLE)
-write(NULOUT,*)
-write(NULOUT,*) "############  ENTERING LAMFLAG_OBS_SELECT #################"
+write(BATOUT,*)
+write(BATOUT,*) "############  ENTERING LAMFLAG_OBS_SELECT #################"
 
 !-------------------------------------------
 ! Default namelist values
@@ -392,7 +392,7 @@ IF(.NOT.LOBSONLY) THEN
     YL_ORIGIN_COORD=ANGLE_DOMAIN(YL_ORIGIN0_COORD,ZTPI,"-+","D")
     Z_ORIGIN_LAT_IN_RAD=EFLAT1*ZD2R
   ENDIF
-  write(NULOUT,*) 'ORIG_COORIN',YL_ORIGIN_COORD%LAT,' ',YL_ORIGIN_COORD%LON
+  write(BATOUT,*) 'ORIG_COORIN',YL_ORIGIN_COORD%LAT,' ',YL_ORIGIN_COORD%LON
 
    !------------------------------------------------------------------------
    ! 1.4 - Compute the limits of C+I domain in the working grid
@@ -412,16 +412,16 @@ IF(.NOT.LOBSONLY) THEN
     ZYHALF=REAL(NFDGUX-NFDGUN)/2._JPRB
   ENDIF 
 
-  write(NULOUT,*) ' Limits of C+I before reduction of zone '
-  write(NULOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
+  write(BATOUT,*) ' Limits of C+I before reduction of zone '
+  write(BATOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
 
   ZX1 = ZX1 + 1000.0_JPRB*REDZONE_S/EFDELX
   ZX2 = ZX2 - 1000.0_JPRB*REDZONE_N/EFDELX
   ZY1 = ZY1 + 1000.0_JPRB*REDZONE_W/EFDELY
   ZY2 = ZY2 - 1000.0_JPRB*REDZONE_E/EFDELY
 
-  write(NULOUT,*) ' Limits of C+I after reduction of zone '
-  write(NULOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
+  write(BATOUT,*) ' Limits of C+I after reduction of zone '
+  write(BATOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
 
    !---------------------------------------------------------------------------
    ! 1.5 - Compute the limits of the CANARI domain in the working grid 
@@ -433,7 +433,7 @@ IF(.NOT.LOBSONLY) THEN
     ZXL2 = ZX2 + ZEXTX
     ZYL1 = ZY1 - ZEXTY
     ZYL2 = ZY2 + ZEXTY
-    write(NULOUT,*) 'ZXL1=',ZXL1,' ZXL2=',ZXL2,' ZYL1=',ZYL1,' ZYL2=',ZYL2
+    write(BATOUT,*) 'ZXL1=',ZXL1,' ZXL2=',ZXL2,' ZYL1=',ZYL1,' ZYL2=',ZYL2
   ENDIF
 ENDIF
 
@@ -465,7 +465,7 @@ IF (LOBSONLY) THEN
         IOBSSEL(IOTP)=IOBSSEL(IOTP)+1
       ENDIF
     ELSE
-      write(NULOUT,*) 'INVALID OBSTYPE =', IOTP
+      write(BATOUT,*) 'INVALID OBSTYPE =', IOTP
     ENDIF 
   ENDDO loop_obs1
 ENDIF 
@@ -484,14 +484,14 @@ IF (.NOT.LOBSONLY) THEN
     YL_OBS0_COORD%LAT=ZENT(JOBS,NCILAT)*ZD2R
     YL_OBS0_COORD%LON=ZENT(JOBS,NCILON)*ZD2R
     YL_OBS_COORD=ANGLE_DOMAIN(YL_OBS0_COORD,ZTPI,"-+","R")
-     !write(NULOUT,*)  'OBSOLAT:',ZENT(JOBS,NCILAT)*ZD2R,'->',YL_OBS_COORD%LAT
-     !write(NULOUT,*)  'OBSOLON:',ZENT(JOBS,NCILON)*ZD2R,'->',YL_OBS_COORD%LON
+     !write(BATOUT,*)  'OBSOLAT:',ZENT(JOBS,NCILAT)*ZD2R,'->',YL_OBS_COORD%LAT
+     !write(BATOUT,*)  'OBSOLON:',ZENT(JOBS,NCILON)*ZD2R,'->',YL_OBS_COORD%LON
     IF (IOTP >= 1 .AND. IOTP <= JPOBST) THEN
       LLOBSOK=LLOBSCHK(IOTP)
       IOBSTOTAL(IOTP)=IOBSTOTAL(IOTP)+1    
     ELSE
       LLOBSOK=.FALSE.
-      write(NULOUT,*) 'INVALID OBSTYPE =', IOTP
+      write(BATOUT,*) 'INVALID OBSTYPE =', IOTP
     ENDIF 
     
      !---------------------------------------------------------- 
@@ -506,8 +506,8 @@ IF (.NOT.LOBSONLY) THEN
        
       YL_OBS0_XY=LATLON_TO_XY(YL_OBS_COORD,YL_P_PJ,ZTPI)
 
-        !write(NULOUT,*)  'OBSOX:',(YL_OBS0_XY%X/EFDELX)+ZXHALF,YL_OBS0_XY%X,EFDELX,ZXHALF
-        !write(NULOUT,*)  'OBSOY:',(YL_OBS0_XY%Y/EFDELY)+ZXHALF
+        !write(BATOUT,*)  'OBSOX:',(YL_OBS0_XY%X/EFDELX)+ZXHALF,YL_OBS0_XY%X,EFDELX,ZXHALF
+        !write(BATOUT,*)  'OBSOY:',(YL_OBS0_XY%Y/EFDELY)+ZXHALF
 
         !---------------------------------------------------------------
         ! COMPUTE COORDINATES (WITH DOMAIN CENTER/ SW CORNER  AS ORIGIN)
@@ -516,7 +516,7 @@ IF (.NOT.LOBSONLY) THEN
       YL_OBS_XY=XY_STD_TO_NEW_ORIGIN(YL_ORIGIN_COORD,YL_OBS0_XY,YL_P_PJ,ZTPI)
       ZX=YL_OBS_XY%X/EFDELX
       ZY=YL_OBS_XY%Y/EFDELY
-        !write(NULOUT,*)  '   OBS:',YL_OBS0_XY%X,YL_OBS0_XY%Y
+        !write(BATOUT,*)  '   OBS:',YL_OBS0_XY%X,YL_OBS0_XY%Y
   
         !---------------------------
         ! Select C+I 
@@ -528,9 +528,9 @@ IF (.NOT.LOBSONLY) THEN
         ZENT(JOBS,NCITLA) = ZY
         ZENT(JOBS,NCITLO) = ZX 
         IOBSSEL(IOTP)=IOBSSEL(IOTP)+1
-           !write(NULOUT,*) 'ZX_C+I=',ZX,' ZY_C+I=',ZY
-           !write(NULOUT,*) 'lat(obs)_C+I=',YL_OBS0_COORD%LAT/ZD2R,' lon(obs)_C+I=',YL_OBS0_COORD%LON/ZD2R
-           !write(NULOUT,*)  'OBS:',YL_OBS_COORD%LAT/ZD2R,YL_OBS_COORD%LON/ZD2R,ZX,ZY
+           !write(BATOUT,*) 'ZX_C+I=',ZX,' ZY_C+I=',ZY
+           !write(BATOUT,*) 'lat(obs)_C+I=',YL_OBS0_COORD%LAT/ZD2R,' lon(obs)_C+I=',YL_OBS0_COORD%LON/ZD2R
+           !write(BATOUT,*)  'OBS:',YL_OBS_COORD%LAT/ZD2R,YL_OBS_COORD%LON/ZD2R,ZX,ZY
       ENDIF
   
         !------------------------------------------
@@ -558,14 +558,14 @@ IF (.NOT.LOBSONLY) THEN
   ! Output listing
   !--------------------------------------
    
-  write(NULOUT,*) '' 
-  write(NULOUT,*) 'LAMFLAG: C+I LISTING'
-  write(NULOUT,*) '------------------------------------' 
-  write(NULOUT,*) 'Obs num=',INBOBS
-  write(NULOUT,*) 'Obs for C+I=',INBOBSVAR
-  write(NULOUT,*) 'Obs around C+I for CANARI=',INBOBSOI
-  write(NULOUT,*) '------------------------------------'  
-  write(NULOUT,*) ''
+  write(BATOUT,*) '' 
+  write(BATOUT,*) 'LAMFLAG: C+I LISTING'
+  write(BATOUT,*) '------------------------------------' 
+  write(BATOUT,*) 'Obs num=',INBOBS
+  write(BATOUT,*) 'Obs for C+I=',INBOBSVAR
+  write(BATOUT,*) 'Obs around C+I for CANARI=',INBOBSOI
+  write(BATOUT,*) '------------------------------------'  
+  write(BATOUT,*) ''
 
 ENDIF
 
@@ -573,27 +573,27 @@ ENDIF
 ! 5. Output listing obstype
 !------------------------------------------
 
-write(NULOUT,*) ''
-write(NULOUT,*) 'LAMFLAG: OBSERVATION LISTING'
-write(NULOUT,*) '---------------------------------------------'
-write(NULOUT,*) 'OBSTYPE      STATUS      TOTAL      SELECTED'
-write(NULOUT,*) '---------------------------------------------'
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SYNOP ",LLOBSCHK(1),IOBSTOTAL(1),IOBSSEL(1)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " AIREP ",LLOBSCHK(2),IOBSTOTAL(2),IOBSSEL(2)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SATOB ",LLOBSCHK(3),IOBSTOTAL(3),IOBSSEL(3)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " DRIBU ",LLOBSCHK(4),IOBSTOTAL(4),IOBSSEL(4)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " TEMP  ",LLOBSCHK(5),IOBSTOTAL(5),IOBSSEL(5)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " PILOT ",LLOBSCHK(6),IOBSTOTAL(6),IOBSSEL(6)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SATEM ",LLOBSCHK(7),IOBSTOTAL(7),IOBSSEL(7)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " PAOB  ",LLOBSCHK(8),IOBSTOTAL(8),IOBSSEL(8)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SCATT ",LLOBSCHK(9),IOBSTOTAL(9),IOBSSEL(9)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SLIMB ",LLOBSCHK(10),IOBSTOTAL(10),IOBSSEL(10)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT11 ",LLOBSCHK(11),IOBSTOTAL(11),IOBSSEL(11)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT12 ",LLOBSCHK(12),IOBSTOTAL(12),IOBSSEL(12)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " RADAR ",LLOBSCHK(13),IOBSTOTAL(13),IOBSSEL(13)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT14 ",LLOBSCHK(14),IOBSTOTAL(14),IOBSSEL(14)
-write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT15 ",LLOBSCHK(15),IOBSTOTAL(15),IOBSSEL(15)
-write(NULOUT,*)
+write(BATOUT,*) ''
+write(BATOUT,*) 'LAMFLAG: OBSERVATION LISTING'
+write(BATOUT,*) '---------------------------------------------'
+write(BATOUT,*) 'OBSTYPE      STATUS      TOTAL      SELECTED'
+write(BATOUT,*) '---------------------------------------------'
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " SYNOP ",LLOBSCHK(1),IOBSTOTAL(1),IOBSSEL(1)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " AIREP ",LLOBSCHK(2),IOBSTOTAL(2),IOBSSEL(2)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " SATOB ",LLOBSCHK(3),IOBSTOTAL(3),IOBSSEL(3)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " DRIBU ",LLOBSCHK(4),IOBSTOTAL(4),IOBSSEL(4)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " TEMP  ",LLOBSCHK(5),IOBSTOTAL(5),IOBSSEL(5)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " PILOT ",LLOBSCHK(6),IOBSTOTAL(6),IOBSSEL(6)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " SATEM ",LLOBSCHK(7),IOBSTOTAL(7),IOBSSEL(7)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " PAOB  ",LLOBSCHK(8),IOBSTOTAL(8),IOBSSEL(8)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " SCATT ",LLOBSCHK(9),IOBSTOTAL(9),IOBSSEL(9)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " SLIMB ",LLOBSCHK(10),IOBSTOTAL(10),IOBSSEL(10)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT11 ",LLOBSCHK(11),IOBSTOTAL(11),IOBSSEL(11)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT12 ",LLOBSCHK(12),IOBSTOTAL(12),IOBSSEL(12)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " RADAR ",LLOBSCHK(13),IOBSTOTAL(13),IOBSSEL(13)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT14 ",LLOBSCHK(14),IOBSTOTAL(14),IOBSSEL(14)
+write(BATOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT15 ",LLOBSCHK(15),IOBSTOTAL(15),IOBSSEL(15)
+write(BATOUT,*)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LAMFLAG',1,ZHOOK_HANDLE)
 RETURN
@@ -640,7 +640,7 @@ INTEGER(KIND=JPIM) ::  ICOUNT,iobs,iw,ioff, iret
 !-----------------------------------------
 IF (LHOOK) CALL DR_HOOK('BATOR_FILTER_RADAR',0,ZHOOK_HANDLE)
 
-WRITE(NULOUT,*) '- MEDIAN FILTER FOR ',cvar
+WRITE(BATOUT,*) '- MEDIAN FILTER FOR ',cvar
 ! nombre d elements du sous-tableau:
 NELT=(2*DX+1)*(2*DY+1)
 
@@ -802,9 +802,9 @@ INTEGER(KIND=JPIM) ::  icount, iobs, iw
 IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',0,ZHOOK_HANDLE)
 
 IF (filter) THEN
-   WRITE(NULOUT,*) '- FILTER CLEANER for elevation check'
+   WRITE(BATOUT,*) '- FILTER CLEANER for elevation check'
 ELSE
-   WRITE(NULOUT,*) '- FILTER CLEANER for pixel check'
+   WRITE(BATOUT,*) '- FILTER CLEANER for pixel check'
 ENDIF
 
 DX = 2
@@ -818,7 +818,7 @@ NBWAG(:,:) = 0
 EMPTY = .FALSE.
 
 IF (cvar /= 'DOPW') THEN
-  WRITE(NULOUT,*)"BATOR_RADAR_WIND_CLEANER: BAD ARGUMENT!!"
+  WRITE(BATOUT,*)"BATOR_RADAR_WIND_CLEANER: BAD ARGUMENT!!"
   STOP
 endif
 
@@ -833,7 +833,7 @@ ENDDO
 
   IF (count(NBWAG==1) == 0 ) THEN    ! no radar wind available
     EMPTY = .TRUE.
-    WRITE(NULOUT,*)' NO RADAR WIND'
+    WRITE(BATOUT,*)' NO RADAR WIND'
     if (allocated(LINE)) deallocate(LINE)
     if (allocated(PTAB)) deallocate(PTAB)
     if (allocated(NBWAG)) deallocate(NBWAG)
@@ -841,7 +841,7 @@ ENDDO
   ENDIF
 
   ptab_obs_init= count (abs(PTAB) <= 60._JPRB)
-  write(NULOUT,*)'   Begin of Cleaner. N of obs :', ptab_obs_init
+  write(BATOUT,*)'   Begin of Cleaner. N of obs :', ptab_obs_init
 
 DO JJ=1,NLIN
    DO II=1,NCOL
@@ -886,7 +886,7 @@ DO JJ=1,NLIN
      ENDDO
 
  !   DO KI= 1,KK
- ! write(NULOUT, *)'ordered errors: ', LINE(KI), PTAB(LINE(KI)%IX,LINE(KI)%JY)
+ ! write(BATOUT, *)'ordered errors: ', LINE(KI), PTAB(LINE(KI)%IX,LINE(KI)%JY)
  !   ENDDO
 
      MEAN_ERR  = 0.
@@ -909,18 +909,18 @@ DO JJ=1,NLIN
          MEAN_ERR = MEAN_ERR /3.
          MEAN_VAL= MEAN_VAL /3.
       else  ! not enough obs
-      !  write(NULOUT, *)' '
-      !  write(NULOUT, '(a,x,I3,a)')' Not enough observations for the analysis (',KK,&
+      !  write(BATOUT, *)' '
+      !  write(BATOUT, '(a,x,I3,a)')' Not enough observations for the analysis (',KK,&
       !   '). Observation rejected'
-      !  write(NULOUT, *)' '
+      !  write(BATOUT, *)' '
          PTAB(II,JJ)  = RABSO  
          CYCLE
       endif
 
- ! write(NULOUT, *)' '
- ! write(NULOUT, *)' Error mean : ', MEAN_ERR, KK
- ! write(NULOUT, *)' Values mean: ', MEAN_VAL, KK
- ! write(NULOUT, *)' '
+ ! write(BATOUT, *)' '
+ ! write(BATOUT, *)' Error mean : ', MEAN_ERR, KK
+ ! write(BATOUT, *)' Values mean: ', MEAN_VAL, KK
+ ! write(BATOUT, *)' '
 
  ! check on PTAB(II,JJ): if PTAB(II,JJ) - MEAN_VAL is 
  ! too big, PTAB(II,JJ) is wrong! it must be rejected.
@@ -932,9 +932,9 @@ DO JJ=1,NLIN
         THRESHOLD = 10.  ! pixel check
     endif
        IF (ABS(PTAB(II,JJ) - MEAN_VAL) > THRESHOLD)  THEN
-      !   write(NULOUT, *)' Difference with MEAN_VAL too big' 
-      !   write(NULOUT, *) PTAB(II,JJ),'  Rejected'
-      !   write(NULOUT, *)' '
+      !   write(BATOUT, *)' Difference with MEAN_VAL too big' 
+      !   write(BATOUT, *) PTAB(II,JJ),'  Rejected'
+      !   write(BATOUT, *)' '
            if (filter) then
                 PTAB(II,JJ)  = RABSO   ! remove the obs if elevation check
            else
@@ -943,14 +943,14 @@ DO JJ=1,NLIN
        ELSE
 
          DO KI= 1,KK
-      !    write(NULOUT, *)' Diff: ', MEAN_ERR - LINE(KI)%ERR
+      !    write(BATOUT, *)' Diff: ', MEAN_ERR - LINE(KI)%ERR
            if ( abs(MEAN_ERR - LINE(KI)%ERR) > 10. ) THEN    ! error > 10 m/s --->
-      !     write(NULOUT, *)'remove: ', PTAB(LINE(KI)%IX,LINE(KI)%JY)
+      !     write(BATOUT, *)'remove: ', PTAB(LINE(KI)%IX,LINE(KI)%JY)
             PTAB(LINE(KI)%IX,LINE(KI)%JY)=RABSO   ! valore eliminato
            endif
          ENDDO
-      !  write(NULOUT, *) PTAB(II,JJ),' is good'
-      !  write(NULOUT, *)' '
+      !  write(BATOUT, *) PTAB(II,JJ),' is good'
+      !  write(BATOUT, *)' '
        ENDIF
 
    ELSE    ! if_of_kk
@@ -958,9 +958,9 @@ DO JJ=1,NLIN
  !  KK=0 ---> no other observations around! this is noise
  ! ------------------------------------------------------
 
-      !   write(NULOUT, *)' KK=0. No observations around'
-      !   write(NULOUT, *) PTAB(II,JJ),' rejected '
-      !   write(NULOUT, *)' '
+      !   write(BATOUT, *)' KK=0. No observations around'
+      !   write(BATOUT, *) PTAB(II,JJ),' rejected '
+      !   write(BATOUT, *)' '
           PTAB(II,JJ)  = RABSO
       
    ENDIF   if_of_kk
@@ -973,8 +973,8 @@ ENDDO
 
  ptab_obs_final =  count (abs(PTAB) <= 60.)
 
-   write(NULOUT,*)'   End of Cleaner. N of obs :', ptab_obs_final
-   WRITE(NULOUT,'(F6.1,a)') float(ptab_obs_final)/float(ptab_obs_init)*100., &
+   write(BATOUT,*)'   End of Cleaner. N of obs :', ptab_obs_final
+   WRITE(BATOUT,'(F6.1,a)') float(ptab_obs_final)/float(ptab_obs_init)*100., &
    &                       '%  observations left'
 !----------------------------------------------
 
@@ -982,9 +982,9 @@ IF ( filter ) THEN       ! elevation check
 
   if (float(ptab_obs_final)/float(ptab_obs_init) <= 0.15 ) then  !only 15% of obs saved. discard all
 
-       WRITE(NULOUT,*)' '
-       WRITE(NULOUT,*) ' !!!!!!  ELEVATION WRONG !!!!!!!   ----> all data rejected'
-       WRITE(NULOUT,*)' '
+       WRITE(BATOUT,*)' '
+       WRITE(BATOUT,*) ' !!!!!!  ELEVATION WRONG !!!!!!!   ----> all data rejected'
+       WRITE(BATOUT,*)' '
        EMPTY= .TRUE.      ! don't use this observation
 
   icount =0
@@ -999,7 +999,7 @@ IF ( filter ) THEN       ! elevation check
              ENDIF
           ENDDO
        ENDDO
-       write(NULOUT,*)' obs eliminate ', icount
+       write(BATOUT,*)' obs eliminate ', icount
   endif
 ELSE            ! pixel check
    

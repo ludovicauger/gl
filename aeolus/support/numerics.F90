@@ -31,6 +31,11 @@ MODULE numerics
   !                           module numerics)
   !    24-Nov-2006 J. de Kloe added tests for the character type.
   !    13-Dec-2006 J. de Kloe added check_hex_values() routine
+  !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !    23-Jan-2008 P. Poli    changed definitions of integer*8 for NEC-SX
+  !                           removed missing_int1 from generic missing_int
+  !                           (never called as such)
+  !
   !---------------------------------------------------
   !  #]
   !  #[ Modules used
@@ -41,7 +46,12 @@ MODULE numerics
   integer, parameter :: i1_ = Selected_Int_Kind( 2)  ! = integer*1 
   integer, parameter :: i2_ = Selected_Int_Kind( 4)  ! = integer*2
   integer, parameter :: i4_ = Selected_Int_Kind( 9)  ! = integer*4
+#ifndef __SX__
   integer, parameter :: i8_ = Selected_Int_Kind(18)  ! = integer*8
+#else
+  ! NEC SX definition
+  integer, parameter :: i8_ = Selected_Int_Kind(12)  ! = integer*8
+#endif
 ! gives compile errors on linux, 16 byte numbers are typically only
 ! available on high-end Unix machines, so not portable
 !  integer, parameter :: i16_ = Selected_Int_Kind(36) ! = integer*16
@@ -52,9 +62,17 @@ MODULE numerics
 ! available on high-end Unix machines, so not portable
 !  integer, parameter :: r16_ = Selected_Real_Kind(31,275) ! = real*16
 
+
+  ! Removed i_ and r_, since they cause portability problems 
+  ! between 32 and 64 systems if you are not VERY carefull,
+  ! and with our usual 32 bit workstations we cannot test
+  ! for these problems.
+  ! JK, 20080110
+
   ! default integer and real types (4 bytes)
-  integer, parameter :: r_ = r4_
-  integer, parameter :: i_ = i4_
+  !  integer, parameter :: r_ = r4_
+  !  integer, parameter :: i_ = i4_
+
   ! r_ and i_ may be used as a general default for the whole program.
   ! Using these kinds removes the need for -i4 and -r4 options etc. on
   ! the command line, and thus should make programs more portable.
@@ -68,11 +86,11 @@ MODULE numerics
   integer, parameter :: nbytes_i2_ = 2
   integer, parameter :: nbytes_i4_ = 4
   integer, parameter :: nbytes_i8_ = 8
-  integer, parameter :: nbytes_i_  = nbytes_i4_
+!  integer, parameter :: nbytes_i_  = nbytes_i4_
 
   integer, parameter :: nbytes_r4_ = 4
   integer, parameter :: nbytes_r8_ = 8
-  integer, parameter :: nbytes_r_  = nbytes_r4_
+!  integer, parameter :: nbytes_r_  = nbytes_r4_
 
   integer, parameter :: nbytes_c   = 1
 
@@ -112,9 +130,10 @@ MODULE numerics
   integer,      parameter :: missing_indicator_integer = (2**30-1)+2**30! = 2**31-1
 
   ! for reals use the usual number in scatterometry software
-  real(r_),  parameter   :: missing_indicator_real    = 1.7E38     ! old: rMDI
-  real(r4_), parameter   :: missing_indicator_real_r4 = 1.7E38_r4_ ! old: rMDI
+  real(r8_), parameter   :: missing_indicator_real    = 1.7E38_r8_ ! old: rMDI
   real(r8_), parameter   :: missing_indicator_real_r8 = 1.7E38_r8_ ! old: rMDI
+  ! we should not use this 4 byte version
+  real(r4_), parameter   :: missing_indicator_real_r4 = 1.7E38_r4_ ! old: rMDI
   ! use the functions missing_real/missing_int to check these conditions
 
   ! REMARK: these missing values are HARDCODED into the ECMWF BUFR library
@@ -207,7 +226,7 @@ MODULE numerics
 
   ! overload the function missing_int
   INTERFACE missing_int
-     module procedure missing_int1, missing_int2, missing_int4, missing_int8
+     module procedure missing_int2, missing_int4, missing_int8
   END INTERFACE
 
   ! overload the function missing_real
@@ -253,7 +272,8 @@ CONTAINS
     ! determines nr of bytes in a variable of the given kind_type
 
     integer      :: test_di  ! default_integer
-    integer(i_)  :: test_i
+!    integer(i_)  :: test_i
+
     integer(i1_) :: test_i1
     integer(i2_) :: test_i2
     integer(i4_) :: test_i4
@@ -263,7 +283,7 @@ CONTAINS
     real         :: test_dr ! default_real
     real(s_)     :: test_s
     real(l_)     :: test_l
-    real(r_)     :: test_r
+!    real(r_)     :: test_r
     real(r4_)    :: test_r4
     real(r8_)    :: test_r8
 !    real(r16_)   :: test_r16 ! fails on 32 bit linux
@@ -278,8 +298,8 @@ CONTAINS
     inquire(iolength=var_length) test_di
     write (*,"(a8,1X,i11,1X,i5)") "di",var_length,range(test_di)
 
-    inquire(iolength=var_length) test_i
-    write (*,"(a8,1X,i11,1X,i5)") "i",var_length,range(test_i)
+!    inquire(iolength=var_length) test_i
+!    write (*,"(a8,1X,i11,1X,i5)") "i",var_length,range(test_i)
 
     inquire(iolength=var_length) test_i1
     write (*,"(a8,1X,i11,1X,i5)") "i1_",var_length,range(test_i1)
@@ -309,9 +329,9 @@ CONTAINS
     write (*,"(a8,1X,i11,1X,i5,1X,i9)") &
          "l_",var_length,range(test_l),precision(test_l)
 
-    inquire(iolength=var_length) test_r
-    write (*,"(a8,1X,i11,1X,i5,1X,i9)") &
-         "r_",var_length,range(test_r),precision(test_r)
+!    inquire(iolength=var_length) test_r
+!    write (*,"(a8,1X,i11,1X,i5,1X,i9)") &
+!         "r_",var_length,range(test_r),precision(test_r)
 
     inquire(iolength=var_length) test_r4
     write (*,"(a8,1X,i11,1X,i5,1X,i9)") &
@@ -333,18 +353,18 @@ CONTAINS
   !  #]
   subroutine check_variable_sizes(error_flag)
     !  #[
-    integer(i_), intent(out) :: error_flag
+    integer, intent(out) :: error_flag
 
     ! local variables
-    integer(i_)  :: nbytes
+    integer      :: nbytes
     integer(i1_) :: value_i1_
     integer(i2_) :: value_i2_
     integer(i4_) :: value_i4_
     integer(i8_) :: value_i8_
-    integer(i_)  :: value_i_
+    !integer(i_)  :: value_i_
     real(r4_)    :: value_r4_
     real(r8_)    :: value_r8_
-    real(r_)     :: value_r_
+    !real(r_)     :: value_r_
     character(len=1) :: c
 
     ! initialize error flag
@@ -379,13 +399,13 @@ CONTAINS
        print *,"but seems to be ",nbytes," bytes ..."
        error_flag = error_numerics_intsize
     END IF
-    inquire(iolength=nbytes) value_i_
-    IF (nbytes .ne. nbytes_i_) THEN
-       print *,"ERROR: size of the default integer kind i_ is not",&
-            " the expected ",nbytes_i_," bytes"
-       print *,"but seems to be ",nbytes," bytes ..."
-       error_flag = error_numerics_intsize
-    END IF
+!    inquire(iolength=nbytes) value_i_
+!    IF (nbytes .ne. nbytes_i_) THEN
+!       print *,"ERROR: size of the default integer kind i_ is not",&
+!            " the expected ",nbytes_i_," bytes"
+!       print *,"but seems to be ",nbytes," bytes ..."
+!       error_flag = error_numerics_intsize
+!    END IF
 
     inquire(iolength=nbytes) value_r4_
     IF (nbytes .ne. nbytes_r4_) THEN
@@ -401,13 +421,13 @@ CONTAINS
        print *,"but seems to be ",nbytes," bytes ..."
        error_flag = error_numerics_realsize
     END IF
-    inquire(iolength=nbytes) value_r_
-    IF (nbytes .ne. nbytes_r_) THEN
-       print *,"ERROR: size of the default real kind r_ is not the expected ",&
-            nbytes_r4_," byte"
-       print *,"but seems to be ",nbytes," bytes ..."
-       error_flag = error_numerics_realsize
-    END IF
+!    inquire(iolength=nbytes) value_r_
+!    IF (nbytes .ne. nbytes_r_) THEN
+!       print *,"ERROR: size of the default real kind r_ is not the expected ",&
+!            nbytes_r4_," byte"
+!       print *,"but seems to be ",nbytes," bytes ..."
+!       error_flag = error_numerics_realsize
+!    END IF
 
     inquire(iolength=nbytes) c
     IF (nbytes .ne. nbytes_c) THEN
@@ -430,7 +450,7 @@ CONTAINS
     !  #]
   subroutine check_hex_values(error_flag)
     !  #[
-    integer(i_), intent(out) :: error_flag
+    integer, intent(out) :: error_flag
 
     ! local variables
     integer(i4_) :: pos_nan_lower_i4_hex
@@ -659,7 +679,15 @@ CONTAINS
     integer(i8_) :: x
     logical :: m
     m=.false.
-    if (x .eq. (missing_indicator_integer_i8_)) m=.true.
+
+    ! NOTE: this check fails if software is used on both 32 and 64 bit platforms.
+    !       routines like real2int always return the missing_indicator_integer_i4_
+    !       number, even when compiled for 64 bit.
+    !       So check for missing_indicator_integer for now.
+    !if (x .eq. (missing_indicator_integer_i8_)) m=.true.
+
+    if (x .eq. (missing_indicator_integer)) m=.true.
+
   end function missing_int8
   !---------------------------------------------------
 
@@ -799,24 +827,24 @@ CONTAINS
   end function is_NegInf_real8
     !  #]
   !---------------------------------------------------
-  function convert_missing_real(x1) result(x2)
+!  function convert_missing_real(x1) result(x2)
     !  #[
-    ! convert the missing indicator number to the number -999.0
-    ! which is much more convenient for writing to formatted output files
-    real(r_)    :: x1,x2
-    x2=x1
-    if (missing_real(x1)) x2=-999.0
-  end function convert_missing_real
+!    ! convert the missing indicator number to the number -999.0
+!    ! which is much more convenient for writing to formatted output files
+!    real(r_)    :: x1,x2
+!    x2=x1
+!    if (missing_real(x1)) x2=-999.0
+!  end function convert_missing_real
   !---------------------------------------------------
   !  #]
-  function convert_missing_integer(i1) result(i2)
+!  function convert_missing_integer(i1) result(i2)
     !  #[
-    ! convert the missing indicator number to the number -999
-    ! which is much more convenient for writing to formatted output files
-    integer :: i1,i2
-    i2=i1
-    if (missing_int(i1)) i2=-999.0
-  end function convert_missing_integer
+!    ! convert the missing indicator number to the number -999
+!    ! which is much more convenient for writing to formatted output files
+!    integer :: i1,i2
+!    i2=i1
+!    if (missing_int(i1)) i2=-999.0
+!  end function convert_missing_integer
   !  #]
   !---------------------------------------------------
   function real4_to_txt_extra_checks(value) result(str_value)
@@ -833,7 +861,7 @@ CONTAINS
     ! that we implemented in ee_cfi_datatypes.F90)
 
     ! length of the returned string
-    integer(i_), parameter :: max_str_lenght = 50
+    integer, parameter :: max_str_lenght = 50
 
     real(r4_),        intent(in)  :: value
     character(len=max_str_lenght) :: str_value ! result
@@ -895,7 +923,7 @@ CONTAINS
     ! that we implemented in ee_cfi_datatypes.F90)
 
     ! length of the returned string
-    integer(i_), parameter :: max_str_lenght = 50
+    integer, parameter :: max_str_lenght = 50
 
     real(r8_),        intent(in)  :: value
     character(len=max_str_lenght) :: str_value ! result
@@ -951,8 +979,8 @@ CONTAINS
     ! the input integer might have the missing value
     integer   :: i
     real(r4_) :: x
-    x = i
-    if (missing_int(i)) x = missing_indicator_real
+    x = real(i,r4_)
+    if (missing_int(i)) x = missing_indicator_real_r4
   end function int_to_real4
   !  #]
   function int_to_real8(i) result(x)
@@ -1113,34 +1141,38 @@ CONTAINS
   !---------------------------------------------------
   function real2dB(x) result(val)
     !  #[
-    real(r_), intent(in) :: x
-    real(r_) :: val
+    real(r8_), intent(in) :: x   ! input
+    real(r8_)             :: val ! result
+
     IF (missing_real(x)) THEN
        val = x
     ELSE
-       IF (x .lt. 0.0) THEN
+       IF (x .lt. 0.0_r8_) THEN
           print *,"ERROR: inside real2dB()"
           print *,"converting negative numbers to dB values is not possible !"
-          print *,"possibly this value is already in dB"
+          print *,"possibly this value is already in dB ?"
           print *,"If needed, first take the abs() value"
-          print *," input was: x = ",x
+          print *,"  input was: x = ",x
           print *,"returning with missing value"
           val = missing_indicator_real
        ELSE
-          val = 10.*LOG10(x)
+          val = 10._r8_*LOG10(x)
        END IF
     END IF
+
   end function real2dB
   !  #]
   function dB2real(x) result(val)
     !  #[
-    real(r_), intent(in) :: x
-    real(r_) :: val
+    real(r8_), intent(in) :: x   ! input
+    real(r8_)             :: val ! result
+
     IF (missing_real(x)) THEN
        val = x
     ELSE
-       val = 10.**(0.1*x)
+       val = 10._r8_**(0.1_r8_*x)
     END IF
+
   end function dB2real
   !  #]
   !---------------------------------------------------

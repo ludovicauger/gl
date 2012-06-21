@@ -1,59 +1,63 @@
-INTERFACE
+Interface
 Subroutine rttov_iniscatt_tl (&
- & errorstatus,&
- & nwp_levels,&
- & nrt_levels,&
- & nfrequencies,&
- & nchannels,&
- & nprofiles,&
- & polarisations,&
- & channels,&
- & frequencies,&
- & lprofiles,&
- & lsprofiles,&
- & profiles,&
- & profiles_tl,&
- & cld_profiles,&
- & cld_profiles_tl,&
- & coef_rttov,&
- & coef_scatt,&
- & transmission,&
- & transmission_tl,&
- & calcemiss,&
- & angles,&
- & scatt_aux,&
- & scatt_aux_tl) 
- Use rttov_types, Only :&
- & rttov_coef ,&
- & rttov_scatt_coef ,&
- & transmission_type ,&
- & geometry_Type ,&
- & profile_scatt_aux ,&
- & profile_Type ,&
- & profile_cloud_Type 
- Use parkind1, Only : jpim ,jprb
- Integer (Kind=jpim), Intent (in) :: nwp_levels
- Integer (Kind=jpim), Intent (in) :: nrt_levels
- Integer (Kind=jpim), Intent (in) :: nprofiles
- Integer (Kind=jpim), Intent (in) :: nfrequencies
- Integer (Kind=jpim), Intent (in) :: nchannels
- Integer (Kind=jpim), Intent(out) :: errorstatus(nprofiles)
- Integer (Kind=jpim), Intent (in) :: frequencies (nchannels)
- Integer (Kind=jpim), Intent (in) :: channels (nfrequencies)
- Integer (Kind=jpim), Intent (in) :: polarisations (nchannels,3)
- Integer (Kind=jpim), Intent (in) :: lprofiles (nfrequencies)
- Integer (Kind=jpim), Intent (in) :: lsprofiles (nchannels)
- Logical , Intent (in) :: calcemiss (nchannels)
- Type (profile_Type), Intent (in) :: profiles (nprofiles)
- Type (profile_Type), Intent (in) :: profiles_tl (nprofiles)
- Type (rttov_coef), Intent (in) :: coef_rttov
- Type (rttov_scatt_coef), Intent (in) :: coef_scatt
- Type (profile_cloud_Type), Intent (in) :: cld_profiles (nprofiles)
- Type (profile_cloud_Type), Intent (in) :: cld_profiles_tl (nprofiles)
- Type (transmission_Type), Intent (in) :: transmission
- Type (transmission_Type), Intent (in) :: transmission_tl
- Type (geometry_Type), Intent (out) :: angles (nprofiles)
- Type (profile_scatt_aux), Intent (inout) :: scatt_aux
- Type (profile_scatt_aux), Intent (inout) :: scatt_aux_tl
-End Subroutine rttov_iniscatt_tl
-END INTERFACE
+      & errorstatus,       &! out
+      & nlevels,           &! in
+      & nchannels,         &! in
+      & nprofiles,         &! in
+      & channels,          &! in
+      & frequencies,       &! in
+      & lprofiles,         &! in
+      & profiles,          &! in  
+      & profiles_tl,       &! in  
+      & cld_profiles,      &! in 
+      & cld_profiles_tl,   &! in 
+      & coef_rttov,        &! in
+      & coef_scatt,        &! in
+      & transmission,      &! in
+      & transmission_tl,   &! in
+      & calcemiss,         &! in
+      & angles,            &! out
+      & scatt_aux,         &! inout
+      & scatt_aux_tl)       ! inout 
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+  Use rttov_types, Only :     &
+       & rttov_coef          ,&
+       & rttov_scatt_coef    ,&
+       & transmission_type   ,&
+       & geometry_Type       ,&
+       & profile_scatt_aux   ,&
+       & profile_Type        ,&
+       & profile_cloud_Type  
+  Use rttov_const, Only:      &
+       & errorstatus_success, &
+       & errorstatus_fatal,   &
+       & gravity,             &
+       & pressure_top,        &
+       & rgp,                 &
+       & rm,                  &
+       & rho_rain,            &
+       & rho_snow,            &
+       & ccthres 
+  Use parkind1, Only : jpim     ,jprb
+  Implicit None
+  Integer (Kind=jpim), Intent (in) :: nlevels    ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles  ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels  ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent(out) :: errorstatus (nprofiles) ! Error return code
+  Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
+  Integer (Kind=jpim), Intent (in) :: channels    (nchannels) ! Channel indices
+  Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
+  Logical            , Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
+  Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
+  Type (profile_Type),        Intent (in)    :: profiles_tl     (nprofiles)   ! Atmospheric profiles
+  Type (rttov_coef),          Intent (in)    :: coef_rttov                    ! RTTOV Coefficients
+  Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt                    ! RTTOV_SCATT Coefficients
+  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles    (nprofiles)   ! Cloud profiles 
+  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles_tl (nprofiles)   ! Cloud profiles 
+  Type (transmission_Type),   Intent (in)    :: transmission                  ! Transmittances and optical depths
+  Type (transmission_Type),   Intent (in)    :: transmission_tl               ! Transmittances and optical depths
+  Type (geometry_Type),       Intent (out)   :: angles          (nprofiles)   ! Zenith angles
+  Type (profile_scatt_aux),   Intent (inout) :: scatt_aux                     ! Auxiliary profile variables
+  Type (profile_scatt_aux),   Intent (inout) :: scatt_aux_tl                  ! Auxiliary profile variables
+End Subroutine
+End Interface

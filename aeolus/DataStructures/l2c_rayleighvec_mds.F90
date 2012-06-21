@@ -18,6 +18,8 @@ module L2C_RayleighVec_MDS
   !     15-Mar-2007 J. de Kloe  removed use of SummaryVars
   !     19-Mar-2007 J. de Kloe  added AsciiWrite routines
   !     23-Apr-2007 J. de Kloe  phase out fillwithzero code
+  !     09-Jan-2008 J. de Kloe  added check for missing_DateTime_KVT
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
@@ -44,10 +46,10 @@ module L2C_RayleighVec_MDS
        c_bytelen_Bool, c_bytelen_IntAs, &
        c_bytelen_IntAc, c_bytelen_datetime, &
        write_SpareBytes_to_bin_file, &
-       read_SpareBytes_from_bin_file
+       read_SpareBytes_from_bin_file, &
+       DateTimeMissing
   
   USE L2B_parameters, only: Obs_Type_undefined, GetObsTypeText
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
   USE DirectBinaryIO, only: write_logical1_to_bin_file, &
@@ -132,7 +134,7 @@ contains
   subroutine Print_RayleighVec_Height_Bin(RayleighVec_Height_Bin, error_flag)
     !  #[
     TYPE(L2C_Height_Bin_VecWind_type), intent(in)  :: RayleighVec_Height_Bin
-    integer(i_),                       intent(out) :: error_flag    ! output
+    integer,                           intent(out) :: error_flag    ! output
 
     call Print_L2C_Height_Bin_VecWind(RayleighVec_Height_Bin, error_flag)
 
@@ -143,9 +145,9 @@ contains
     !  #[
     TYPE(L2C_Height_Bin_VecWind_type), &
                       intent(in)  :: RayleighVec_Height_Bin ! input
-    integer(i_),      intent(in)  :: fileunit               ! input
+    integer,          intent(in)  :: fileunit               ! input
     character(len=*), intent(in)  :: prefix                 ! input
-    integer(i_),      intent(out) :: error_flag             ! output
+    integer,          intent(out) :: error_flag             ! output
 
     call AsciiWrite_L2C_HghtBin_VecWind(RayleighVec_Height_Bin, &
                                         fileunit, prefix, error_flag)
@@ -155,9 +157,9 @@ contains
   subroutine Write_L2C_RayleighVec_HeightBin(fileunit, &
              RayleighVec_Height_Bin, error_flag)
     !  #[
-    integer(i_),                       intent(in)  :: fileunit
+    integer,                           intent(in)  :: fileunit
     TYPE(L2C_Height_Bin_VecWind_type), intent(in)  :: RayleighVec_Height_Bin
-    integer(i_),                       intent(out) :: error_flag
+    integer,                           intent(out) :: error_flag
 
     call  Write_L2C_Height_Bin_VecWind(fileunit, &
              RayleighVec_Height_Bin, error_flag)
@@ -167,9 +169,9 @@ contains
   subroutine Read_L2C_RayleighVec_Height_Bin(fileunit, &
              RayleighVec_Height_Bin, error_flag)
     !  #[
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(L2C_Height_Bin_VecWind_type), intent(inout):: RayleighVec_Height_Bin
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     call  Read_L2C_Height_Bin_VecWind(fileunit, &
              RayleighVec_Height_Bin, error_flag)
@@ -192,10 +194,10 @@ contains
     !  #[
     TYPE(RayleighVec_Profile_type), intent(out) :: RayleighVec_Profile ! output
     integer(IntAs),            intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),               intent(out) :: error_flag     ! output
+    integer,                   intent(out) :: error_flag     ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -232,10 +234,10 @@ contains
   subroutine Print_RayleighVec_Profile(RayleighVec_Profile, error_flag)
     !  #[
     TYPE(RayleighVec_Profile_type), intent(in)  :: RayleighVec_Profile ! input
-    integer(i_),               intent(out) :: error_flag     ! output
+    integer,                   intent(out) :: error_flag     ! output
 
     ! local variables
-    integer(i_) :: r, s
+    integer :: r, s
 
     error_flag = no_error
 
@@ -263,13 +265,13 @@ contains
                                         prefix, PrintAll, error_flag)
     !  #[
     TYPE(RayleighVec_Profile_type), intent(in) :: RayleighVec_Profile ! input
-    integer(i_),               intent(in)  :: fileunit       ! input
+    integer,                   intent(in)  :: fileunit       ! input
     character(len=*),          intent(in)  :: prefix         ! input
     logical,                   intent(in)  :: PrintAll       ! input
-    integer(i_),               intent(out) :: error_flag     ! output
+    integer,                   intent(out) :: error_flag     ! output
 
     ! local variables
-    integer(i_) :: r, s, step
+    integer :: r, s, step
     character(len=256) :: ObsTypeText
     character(len=2)   :: str_cntr
 
@@ -318,12 +320,12 @@ contains
              RayleighVec_Profile, error_flag)
     !  #[
 
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(RayleighVec_Profile_type), intent(in)  :: RayleighVec_Profile
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer :: r, s, nr_of_zero_bytes
 
     error_flag = no_error
     IF (.not.(associated(RayleighVec_Profile%Height_Bin_VecWind))) THEN
@@ -367,12 +369,12 @@ contains
              RayleighVec_Profile, error_flag)
     !  #[
 
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(RayleighVec_Profile_type), intent(inout):: RayleighVec_Profile
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer :: r, s, nr_of_zero_bytes
 
     error_flag = no_error
     IF (.not.(associated(RayleighVec_Profile%Height_Bin_VecWind))) THEN
@@ -421,8 +423,8 @@ contains
                  36_IntAl ! 36 spare bytes
     IF (associated(RayleighVec_Profile%Height_Bin_VecWind)) THEN
        c_bytesize = c_bytesize + &
-            size(RayleighVec_Profile%Height_Bin_VecWind)*&
-            Get_ByteSize_L2B_RaylVec_H_Bin()
+            int(size(RayleighVec_Profile%Height_Bin_VecWind)*&
+                Get_ByteSize_L2B_RaylVec_H_Bin(),IntAl)
     END IF
 
     ! typical sizes
@@ -438,10 +440,10 @@ contains
     integer(IntAs),              intent(in)  :: N_Meas0        ! input
     integer(IntAs),              intent(in)  :: N_Obs_Max_Rayleigh0     ! input
     integer(IntAs),              intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),                 intent(out) :: error_flag    ! output
+    integer,                     intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: p, AllocStatus
+    integer :: p, AllocStatus
 
     error_flag = no_error
 
@@ -486,7 +488,7 @@ contains
     TYPE(L2C_RayleighVec_MDS_type), pointer :: RayleighVec_MDS
 
     ! local variable
-    integer(i_) :: p
+    integer :: p
 
     IF (.not. associated(RayleighVec_MDS)) return
     
@@ -507,7 +509,7 @@ contains
     integer(IntAuc),                intent(in) :: N_Rayleigh_Obs_to_write ! input
 
     ! local variable
-    integer(i_) :: s
+    integer :: s
 
     c_bytesize = 0
     IF (.not. associated(RayleighVec_MDS)) return
@@ -542,13 +544,14 @@ contains
   !---------------------------------------------------------------------
   subroutine Print_L2C_RayleighVec_MDS(RayleighVec_MDS,error_flag,PrintAll)
     !  #[
+
     TYPE(L2C_RayleighVec_MDS_type), pointer  :: RayleighVec_MDS
-    integer(i_),                 intent(out) :: error_flag       ! output
+    integer,                     intent(out) :: error_flag       ! output
     logical, optional,           intent(in)  :: PrintAll
 
     ! local variables
-    integer(i_)       :: p, s, step
-    logical           :: do_PrintAll
+    integer                            :: p, s, step
+    logical                            :: do_PrintAll
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     error_flag = no_error
@@ -564,7 +567,12 @@ contains
     END IF
 
     ! print the date and time
-    DateTimeString = Construct_KVT_DateTime(RayleighVec_MDS%start_of_obs_datetime)
+    if (DateTimeMissing(RayleighVec_MDS%start_of_obs_datetime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = &
+            Construct_KVT_DateTime(RayleighVec_MDS%start_of_obs_datetime)
+    end if
     print *,"...%Start_of_Obs_DateTime: "//trim(DateTimeString)
     print *,"...%N_Meas       = ",RayleighVec_MDS%N_Meas
     ! Poli: keeping the following line otherwise all expected outputs have to be
@@ -594,18 +602,20 @@ contains
     END IF
 
   end subroutine Print_L2C_RayleighVec_MDS
+
     !  #]
   subroutine AsciiWrite_L2C_RaylVec_MDS(RayleighVec_MDS,fileunit,prefix,&
                                         PrintAll,error_flag)
     !  #[
+
     TYPE(L2C_RayleighVec_MDS_type), pointer :: RayleighVec_MDS ! input
-    integer(i_),               intent(in)  :: fileunit   ! input
+    integer,                   intent(in)  :: fileunit   ! input
     character(len=*),          intent(in)  :: prefix     ! input
     logical,                   intent(in)  :: PrintAll   ! input
-    integer(i_),               intent(out) :: error_flag ! output
+    integer,                   intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)                        :: p, s, step
+    integer                            :: p, s, step
     character(len=maxlen_DateTime_KVT) :: str_DateTime
     character(len=maxlen_IntAs)        :: str_IntAs
     character(len=2)                   :: str_cntr
@@ -619,8 +629,12 @@ contains
        return
     END IF
 
-    str_DateTime = Construct_KVT_DateTime(&
-                              RayleighVec_MDS%start_of_obs_datetime)
+    if (DateTimeMissing(RayleighVec_MDS%start_of_obs_datetime)) then
+       str_DateTime = "[missing]"
+    else
+       str_DateTime = Construct_KVT_DateTime(&
+                               RayleighVec_MDS%start_of_obs_datetime)
+    end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%start_of_obs_datetime = "//trim(str_DateTime)
 
@@ -668,17 +682,18 @@ contains
     return
 
   end subroutine AsciiWrite_L2C_RaylVec_MDS
+
     !  #]
 
 !  subroutine Print_L2C_RayleighVec_wind_profile(RayleighVec_MDS,error_flag,Obs_Nr)
     !  #[
 !
 !    TYPE(L2C_RayleighVec_MDS_type), pointer       :: RayleighVec_MDS
-!    integer(i_),                 intent(out) :: error_flag       ! output
-!    integer(i_),                 intent(in)  :: Obs_Nr
+!    integer,                     intent(out) :: error_flag       ! output
+!    integer,                     intent(in)  :: Obs_Nr
 !
 !    ! local variables
-!    integer(i_)                  :: Bin, Nr_Bins
+!    integer                      :: Bin, Nr_Bins
 !    character(len=maxlen_IntAs)  :: str_IntAs
 !
 !    error_flag = no_error
@@ -690,13 +705,13 @@ contains
                                        N_Obs_Rayleigh_to_write,error_flag)
     !  #[
 
-    integer(i_),               intent(in)  :: fileunit                ! input
+    integer,                   intent(in)  :: fileunit                ! input
     TYPE(L2C_RayleighVec_MDS_type), pointer:: RayleighVec_MDS         ! input
     integer(IntAuc),           intent(in)  :: N_Obs_Rayleigh_to_write ! input
-    integer(i_),               intent(out) :: error_flag              ! output
+    integer,                   intent(out) :: error_flag              ! output
 
     ! local variables
-    integer(i_) :: p, s
+    integer :: p, s
 
     !--------------------------------
     ! writing the RayleighVec MDS elements
@@ -754,12 +769,13 @@ contains
     !  #]
   subroutine Read_L2C_RayleighVec_MDS(fileunit,RayleighVec_MDS,error_flag)
     !  #[
-    integer(i_),               intent(in)  :: fileunit
+
+    integer,                        intent(in)  :: fileunit
     TYPE(L2C_RayleighVec_MDS_type), pointer     :: RayleighVec_MDS
-    integer(i_),               intent(out) :: error_flag
+    integer,                        intent(out) :: error_flag
 
     ! local variables
-    integer(i_)       :: p, s
+    integer                            :: p, s
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     !--------------------------------
@@ -779,7 +795,12 @@ contains
                       RayleighVec_MDS%Start_of_Obs_DateTime,error_flag)
 
     print *,"Read_L2C_RayleighVec_MDS: Start_of_Obs_DateTime is: "
-    DateTimeString = Construct_KVT_DateTime(RayleighVec_MDS%Start_of_Obs_DateTime)
+    if (DateTimeMissing(RayleighVec_MDS%Start_of_Obs_DateTime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = &
+            Construct_KVT_DateTime(RayleighVec_MDS%Start_of_Obs_DateTime)
+    end if
     print *,DateTimeString
 
     call read_IntAs_from_bin_file(fileunit,RayleighVec_MDS%N_Meas,error_flag)
@@ -813,6 +834,7 @@ contains
     return
 
   end subroutine Read_L2C_RayleighVec_MDS
+
     !  #]
   !---------------------------------------------------------------------
 end module L2C_RayleighVec_MDS

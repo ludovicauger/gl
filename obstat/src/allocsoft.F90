@@ -106,15 +106,18 @@ elseif (cselect=='sta2') then
 
 elseif (cselect=='stax') then
 
+  iseconddim=max(1,stax(idx)%nbbin2)
+  ithirddim=max(1,stax(idx)%nbbin3)
+
   ! 1=classic rmsstat: stats and pop for each pressure & item.
   !                  unless nbbin is specified as non-zero.
   if (stax(idx)%kind==1) then
     if (stax(idx)%nbbin==0) then
-      allocate(stax(idx)%stat(inpress,1,1,stax(idx)%nbitm,nbstat))
-      allocate(stax(idx)%pop(inpress,1,1,stax(idx)%nbitm))
+      allocate(stax(idx)%stat(inpress,iseconddim,ithirddim,stax(idx)%nbitm,nbstat))
+      allocate(stax(idx)%pop(inpress,iseconddim,ithirddim,stax(idx)%nbitm))
     else
-      allocate(stax(idx)%stat(stax(idx)%nbbin,1,1,stax(idx)%nbitm,nbstat))
-      allocate(stax(idx)%pop(stax(idx)%nbbin,1,1,stax(idx)%nbitm))
+      allocate(stax(idx)%stat(stax(idx)%nbbin,iseconddim,ithirddim,stax(idx)%nbitm,nbstat))
+      allocate(stax(idx)%pop(stax(idx)%nbbin,iseconddim,ithirddim,stax(idx)%nbitm))
     endif
 
   ! 2=classic histogram: stats for each item, pop for each bin & item.

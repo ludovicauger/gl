@@ -42,13 +42,17 @@ INTEGER(KIND=JPIM) :: mdb_prodflag_at_aeolus_hdr    !  'prodflag@aeolus_hdr'
 INTEGER(KIND=JPIM) :: mdb_azimuth_at_aeolus_hdr     !  'azimuth@aeolus_hdr'
 INTEGER(KIND=JPIM) :: mdb_aeolus_hdrflag            !  'aeolus_hdrflag@aeolus_hdr'
 
-!					 	                                  
+! 
 INTEGER(KIND=JPIM) :: mlnk_sat2aeolus_hdr(2)
+INTEGER(KIND=JPIM) :: mlnk_aeolus_hdr2aeolus_hdr_cal(2)
 INTEGER(KIND=JPIM) :: mlnk_aeolus_hdr2aeolus_1b(2)
 INTEGER(KIND=JPIM) :: mlnk_aeolus_hdr2aeolus_auxmet(2)
 INTEGER(KIND=JPIM) :: mlnk_aeolus_hdr2aeolus_2b(2)
-					                                  
-! Aeolus_1b, scalars			 
+
+! Aeolus_hdr_calib, scalars
+! Not yet implemented.
+
+! Aeolus_1b, scalars
 INTEGER(KIND=JPIM) :: mdb_azimuth_at_aeolus_1b         !  'azimuth@aeolus_1b'
 INTEGER(KIND=JPIM) :: mdb_channel_at_aeolus_1b         !  'channel@aeolus_1b'
 INTEGER(KIND=JPIM) :: mdb_aeolus_bin1b_at_aeolus_1b    !  'aeolus_bin1b@aeolus_1b'
@@ -68,14 +72,14 @@ INTEGER(KIND=JPIM) :: mdb_ztop_at_aeolus_auxmet    !  'ztop@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_znom_at_aeolus_auxmet    !  'znom@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_u_at_aeolus_auxmet       !  'u@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_v_at_aeolus_auxmet       !  'v@aeolus_auxmet'
-!					 	                             
+!
 INTEGER(KIND=JPIM) :: mdb_t_at_aeolus_auxmet       !  't@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_rh_at_aeolus_auxmet      !  'rh@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_q_at_aeolus_auxmet       !  'q@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_cc_at_aeolus_auxmet      !  'cc@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_clwc_at_aeolus_auxmet    !  'clwc@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_ciwc_at_aeolus_auxmet    !  'ciwc@aeolus_auxmet'
-!					 	                             
+!
 INTEGER(KIND=JPIM) :: mdb_error_t_at_aeolus_auxmet       !  'error_t@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_error_rh_at_aeolus_auxmet      !  'error_rh@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_error_p_at_aeolus_auxmet       !  'error_p@aeolus_auxmet'
@@ -83,12 +87,12 @@ INTEGER(KIND=JPIM) :: mdb_error_p_at_aeolus_auxmet       !  'error_p@aeolus_auxm
 ! Aeolus_2b, scalars
 INTEGER(KIND=JPIM) :: mdb_azimuth_at_aeolus_2b         !  'azimuth@aeolus_2b'
 INTEGER(KIND=JPIM) :: mdb_channel_at_aeolus_2b         !  'channel@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_aeolus_bin2b_at_aeolus_2b    !  'aeolus_bin2b@aeolus_2b'
+INTEGER(KIND=JPIM) :: mdb_bin2b_at_aeolus_2b           !  'bin2b@aeolus_2b'
 INTEGER(KIND=JPIM) :: mdb_hlos_method_at_aeolus_2b     !  'hlos_method@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_cog_x_at_aeolus_2b           !  'cog_x@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_cog_y_at_aeolus_2b           !  'cog_y@aeolus_2b'
+INTEGER(KIND=JPIM) :: mdb_cog_lat_at_aeolus_2b         !  'cog_lat@aeolus_2b'
+INTEGER(KIND=JPIM) :: mdb_cog_lon_at_aeolus_2b         !  'cog_lon@aeolus_2b'
 INTEGER(KIND=JPIM) :: mdb_cog_zbase_at_aeolus_2b       !  'cog_zbase@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_cog_ztop_at_aeolus_2b        !  'cog_ztop@aeolus_2b'    
+INTEGER(KIND=JPIM) :: mdb_cog_ztop_at_aeolus_2b        !  'cog_ztop@aeolus_2b'
 INTEGER(KIND=JPIM) :: mdb_hlos_at_aeolus_2b            !  'hlos@aeolus_2b'
 INTEGER(KIND=JPIM) :: mdb_hlos_err_at_aeolus_2b        !  'hlos_err@aeolus_2b'
 
@@ -310,6 +314,8 @@ INTEGER(KIND=JPIM) :: mdboer ! 'obs_error@errstat'
 INTEGER(KIND=JPIM) :: mdbrer ! 'repres_error@errstat'
 INTEGER(KIND=JPIM) :: mdbper ! 'pers_error@errstat'
 INTEGER(KIND=JPIM) :: mdbfge ! 'fg_error@errstat'
+INTEGER(KIND=JPIM) :: mdb_obscorev_at_errstat(jp_numev) ! 'obs_corr_ev[$NUMEV]@errstat'
+INTEGER(KIND=JPIM) :: mdb_obscormask_at_errstat ! 'obs_corr_mask@errstat'
 INTEGER(KIND=JPIM) :: mdbfgc1 ! 'fg_check_1@body'
 INTEGER(KIND=JPIM) :: mdbfgc2 ! 'fg_check_2@body'
 INTEGER(KIND=JPIM) ::    mdbiom0(jpmxup) ! initial@update[$NMXUPD]
@@ -345,7 +351,12 @@ INTEGER(KIND=JPIM) :: mdbscsms ! 'soilmoist_sd@scatt_body'
 INTEGER(KIND=JPIM) :: mdbscsmc ! 'soilmoist_cf@scatt_body'
 INTEGER(KIND=JPIM) :: mdbscsmp ! 'soilmoist_pf@scatt_body'
 INTEGER(KIND=JPIM) :: mdbsclfr ! 'land_fraction@scatt_body'
-INTEGER(KIND=JPIM) ::   mdb_satid_at_sat  ! 'satid@sat' 
+INTEGER(KIND=JPIM) :: mdbscsmw ! 'wetland_fraction@scatt_body'
+INTEGER(KIND=JPIM) :: mdbscsmt ! 'topo_complex@scatt_body'
+INTEGER(KIND=JPIM) :: mdb_satid_at_sat  ! 'satid@sat'
+INTEGER(KIND=JPIM) :: mdb_gen_centre_at_sat  ! 'gen_centre@sat'
+INTEGER(KIND=JPIM) :: mdb_gen_subcentre_at_sat  ! 'gen_subcentre@sat'
+INTEGER(KIND=JPIM) :: mdb_datastream_at_sat      ! 'datastream@sat'
 INTEGER(KIND=JPIM) ::   mdb_cldptop1_at_atovs  ! 'cldptop1@atovs' 
 INTEGER(KIND=JPIM) ::   mdb_cldne1_at_atovs  ! 'cldne1@atovs' 
 INTEGER(KIND=JPIM) ::   mdb_cldptop2_at_atovs  ! 'cldptop2@atovs' 
@@ -407,6 +418,11 @@ INTEGER(KIND=JPIM) :: mdb_msg_at_inbufr    ! 'msg@inbufr'
 INTEGER(KIND=JPIM) :: mlnk_hdr2outbufr(2) 
 INTEGER(KIND=JPIM) :: mdb_msg_at_outbufr   ! 'msg@outbufr' 
 INTEGER(KIND=JPIM) :: mdb_varno_presence_at_hdr ! 'varno_presence@hdr' 
+!*** New items added for general satellite data admin (PB 12/03/2008)
+INTEGER(KIND=JPIM) :: mdb_sat_zenith_at_hdr     ! 'mdb_sat_zenith_at_hdr@hdr'
+INTEGER(KIND=JPIM) :: mdb_sat_azimuth_at_hdr    ! 'mdb_sat_azimuth_at_hdr@hdr'
+INTEGER(KIND=JPIM) :: mdb_sun_zenith_at_hdr     ! 'mdb_sun_zenith_at_hdr@hdr'
+INTEGER(KIND=JPIM) :: mdb_sun_azimuth_at_hdr    ! 'mdb_sun_azimuth_at_hdr@hdr'
 !*** New items added due to direct BUFR2ODB conversion
 INTEGER(KIND=JPIM) :: mdb_station_type_at_hdr ! 'station_type@hdr' 
 INTEGER(KIND=JPIM) :: mdb_sonde_type_at_hdr ! 'sonde_type@hdr' 
@@ -541,6 +557,8 @@ INTEGER(KIND=JPIM) :: mdbtbv   ! 'tbvalue@body'
 INTEGER(KIND=JPIM) :: mdbtbvtl ! 'tbvaluetl@body'
 INTEGER(KIND=JPIM) :: mdbtbvad ! 'tbvaluetl@body'
 INTEGER(KIND=JPIM) :: mdbtb_flag ! 'tbflag@hdr'
+INTEGER(KIND=JPIM) :: mdb_tb_diag (jp_nmwave_diag) ! 'tbdiag@hdr'
+INTEGER(KIND=JPIM) :: mdb_tb_gnorm  ! 'tbgnorm@hdr'
 INTEGER(KIND=JPIM) :: mdb_tb_dist ! 'tb_dist@hdr'
 INTEGER(KIND=JPIM) :: mdb_ifov_numb ! 'ifovnumb@hdr'
 !*** New item for radar
@@ -573,6 +591,16 @@ INTEGER(KIND=JPIM) :: mdb_co2inc_t_at_atovs_pred ! 'co2inc_t@atovs_pred'
 INTEGER(KIND=JPIM) :: mdb_co2_t_at_atovs_pred(jpmxup) ! 'co2_t@atovs_pred'
 INTEGER(KIND=JPIM) :: mdb_tropo_at_atovs_pred ! 'tropo@atovs_pred'
 
+!*** New items for cloud  sink variable from Tony Mc
+INTEGER(KIND=JPIM) :: mdb_ctopbg_at_atovs_pred ! 'ctopbg@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_ctoper_at_atovs_pred ! 'ctoper@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_ctopinc_at_atovs_pred ! 'ctopinc@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_ctop_at_atovs_pred(jpmxup) ! 'ctop@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_camtbg_at_atovs_pred ! 'camtbg@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_camter_at_atovs_pred ! 'camter@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_camtinc_at_atovs_pred ! 'camtinc@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_camt_at_atovs_pred(jpmxup) ! 'camt@atovs_pred'
+
 !*** Ensemble Data Assimilation (enda) by Sami Saarinen [26/08/2005]
 INTEGER(KIND=JPIM) :: mdb_enda_member_at_desc ! 'enda_member@desc'
 INTEGER(KIND=JPIM) :: mdb_enda_count_at_hdr   ! 'enda_count@hdr'
@@ -580,11 +608,21 @@ INTEGER(KIND=JPIM) :: mdb_enda_count_at_body  ! 'enda_count@body'
 
 !*** Dialing country code for the future speedup of SELECT ... WHERE inside(lat,lon,'country_name') [28/09/2005/SS]
 INTEGER(KIND=JPIM) :: mdbccode ! 'country_code@hdr'
+
+!*** New @body entries proposed by Richard Engelen [07/07/2006]
+INTEGER(KIND=JPIM) :: mdb_tausfc_at_body ! 'tausfc@body'
+INTEGER(KIND=JPIM) :: mdb_sea_ice_at_hdr ! 'sea_ice@hdr'
 !*** New items added for new table reo3_body by Antje Dethof [20/02/2006]
 INTEGER(KIND=JPIM) :: mdb_nak_at_reo3_body ! 'nak@reo3_body'
 INTEGER(KIND=JPIM) :: mdb_pak_at_reo3_body(jpmx_ak) ! 'pak@reo3_body'
 INTEGER(KIND=JPIM) :: mdb_wak_at_reo3_body(jpmx_ak) ! 'wak@reo3_body'
 INTEGER(KIND=JPIM) :: mlnk_reo32reo3_body(2)
+!*** New entry to hdr table for extended GEMS reo3 bufr by A. Dethof [05/03/2007]
+INTEGER(KIND=JPIM) :: mdb_retrsource_at_hdr ! retrsource@hdr
+!*** New entry to errstat table for extended GEMS reo3 bufr by A. Dethof [05/03/2007]
+INTEGER(KIND=JPIM) :: mdb_obs_ak_error_at_errstat ! obs_ak_error@errstat
+!*** New entry to reo3 table for Sciamachy CH4 correction factor by R. Engelen [11/02/2008]
+INTEGER(KIND=JPIM) :: mdb_ch4cor_at_reo3 ! 'ch4cor@reo3'
 !*** New @atovs_body entry proposed by Fatima Karbou [16/04/2007]
 INTEGER(KIND=JPIM) :: mdb_mwemis_atlas1
 INTEGER(KIND=JPIM) :: mdb_mwemis_atlas2

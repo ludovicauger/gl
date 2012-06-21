@@ -2,13 +2,11 @@ subroutine inisoft(cFname)
 
 !     Define soft statistics filters and preset arrays
 
-! Modifications
-!  20080215 P. Poli       Add support for IASI
-
 use globvar
 use general
 use obsdata
 use statsoft
+use msgpass
 
 implicit none
 
@@ -18,11 +16,13 @@ real zzz,zfrequency
 
 character (len=*), intent(in) :: cFname  ! input file that contains soft stats
 character (len=15) :: crsmaskfile        ! Radiosonde mask file name
+character (len=20) :: cverifysondefile   ! Radiosondes used by verify file name
 logical lexist  ! check if soft file def exists
 logical ldummy  ! activates a dummy internal soft stat def (used for testing)
 logical lblkdef,lblkitm  ! signals if we are inside a statdef/itemstats block
 character (len=160) :: cline      ! buffer string for reading file
 character (len=40) :: ckey        ! string holding input keyword
+integer icount, jcount, itempid
 
 !       Global soft stats properties
 
@@ -61,9 +61,7 @@ if (iverb>0) then
   enddo
 endif
 
-if (iverb>0) then
-  print*,' Read AIRS channel selection file.'
-endif
+if (iverb>0) print*,' Read AIRS channel selection file.'
 
 open(iunitairs,file='airs_channels',form='formatted',err=992)
 
@@ -77,7 +75,7 @@ do
 enddo
 998 continue
 
-if (inum.gt.0) print*,' Airs arrays allocated. mairsindex(',imaxchan,')', &
+if (inum.gt.0 .and. iverb>0) print*,' Airs arrays allocated. mairsindex(',imaxchan,')', &
        ' airsfreq(',inum,')' 
 if (.not.allocated(mairsindex)) allocate(mairsindex(imaxchan))
 if (.not.allocated(mairschannel)) allocate(mairschannel(inum))
@@ -98,59 +96,51 @@ do
 enddo
 999 continue
 
-if (iverb>0) then
-  print*,' Read IASI channel selection file.'
-endif
-
-open(iunitiasi,file='iasi_channels',form='formatted',err=1002)
-
-rewind(iunitiasi)
-imaxchan=0
-inum=0
-do
-  read(iunitiasi,*,end=1000,err=1003) ichan,zfrequency
-  inum=inum+1
-  imaxchan=max(imaxchan,ichan)
-enddo
-1000 continue
-
-if (inum.gt.0) print*,' IASI arrays allocated. miasiindex(',imaxchan,')', &
-       ' iasifreq(',inum,')' 
-if (.not.allocated(miasiindex)) allocate(miasiindex(imaxchan))
-if (.not.allocated(miasichannel)) allocate(miasichannel(inum))
-if (.not.allocated(iasifreq)) allocate(iasifreq(inum))
-
-miasiindex(:)=-99
-iasifreq(:)=-999.
-
-rewind(iunitiasi)
-
-inum=0
-do
-  read(iunitiasi,*,end=1001,err=1003) ichan,zfrequency
-  inum=inum+1
-  miasiindex(ichan)=inum
-  miasichannel(inum)=ichan
-  iasifreq(inum)=zfrequency
-enddo
-1001 continue
-
 ! Load Radio-sonde mask - if available
 ! ---------------------
 crsmaskfile='radiosonde_mask'
 inquire(file=crsmaskfile,exist=lrsmaskfile)
 if (.not.lrsmaskfile) then
-  print*,'inisoft: Radiosonde mask file called ',crsmaskfile,' is not available' &
+  if (myproc==1) print*,'inisoft: Radiosonde mask file called ',crsmaskfile,' is not available' &
     & ,' but job will continue anyway'
   irsmask(:,:) = huge(irsmask)
 else
-  print*,'inisoft: Reading radiosonde mask from file: ', crsmaskfile
+  if (iverb>0) print*,'inisoft: Reading radiosonde mask from file: ', crsmaskfile
   irsmask(:,:) = 0
   open(169,file=crsmaskfile,err=995)
   read(169,'(1X,90I1)',err=996) irsmask
   close(169)
 endif
-  print*,' '
+  if (iverb>0) print*,' '
+
+! Load verify radiosonde list -if available
+! ---------------------
+cverifysondefile='verify_radiosondes'
+inquire(file=cverifysondefile,exist=lverifysondefile)
+if (.not.lverifysondefile) then
+  if (myproc==1) print*,'inisoft: File with verify radiosondes called ',cverifysondefile,' is not available' &
+    & ,' but job will continue anyway'
+else
+  cverifysondefile='verify_radiosondes'
+  if (iverb>0) print*,'inisoft: Reading verify radiosondes from file: ', cverifysondefile
+  open(169,file=cverifysondefile,err=995)
+  
+  icount=0
+  do  
+    read(169,'(I5)',err=996,end=123) itempid
+    icount=icount+1
+  enddo
+  123 continue
+  rewind(169)
+  if (.not.allocated(nverifysonde)) allocate(nverifysonde(icount))
+  do jcount=1,icount  
+    read(169,'(I5)',err=996) itempid
+    nverifysonde(jcount)=itempid
+    if (iverb>2) write(6,*) ' nverifysonde: ',jcount,nverifysonde(jcount)
+  enddo
+  close(169)
+endif
+if (iverb>0) print*,' '
 
 
 !      Soft stats definition : parse specification file if available.
@@ -227,11 +217,9 @@ else
       if (iverb>0) print*,'inisoft: allocating softstat storage sta'
       call allocsoft(idx,'sta')
 
-         ! Preinitialize soft stat arrays
-
       if ((sta(idx)%kind==1).or.(sta(idx)%kind==2).or. &
           (sta(idx)%kind==3).or.(sta(idx)%kind==5).or. &
-	  (sta(idx)%kind==6)) then
+          (sta(idx)%kind==6)) then
         ! Default stat preinitialization
         sta(idx)%stat(:,:,:,:,idxmin)=zhuge
         sta(idx)%stat(:,:,:,:,idxmax)=-zhuge
@@ -295,7 +283,7 @@ call inisoftarea
 
 !         Print soft stat defs
 
-print*,' '
+if (iverb>0) print*,' '
 if (iverb>0) then
   print*,'inisoft:summary of requested statistics definitions:'
   do js=1,insdef
@@ -305,8 +293,8 @@ if (iverb>0) then
     print*,'  pop array shape: ',shape(sta(js)%pop)
   enddo
   print*,' '
+  print*,'----------------------------------------------------------'
 endif
-print*,'----------------------------------------------------------'
   
 return
 
@@ -316,8 +304,6 @@ return
 994 call abor1('inisoft:abnormal i/o event when reading airs_channels file')
 995 call abor1('inisoft:abnormal i/o event when opening radiosonde mask file')
 996 call abor1('inisoft:abnormal i/o event when reading radiosonde mask file')
-1002 call abor1('inisoft:abnormal i/o event when opening iasi_channels file')
-1003 call abor1('inisoft:abnormal i/o event when reading iasi_channels file')
 
 end
 

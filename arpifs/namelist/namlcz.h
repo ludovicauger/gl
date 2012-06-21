@@ -12,6 +12,6 @@ NAMELIST /NAMLCZ/ LANCZOS, LEVOLC, LSCALC, LOCNORM,&
                  &LRAIN, NRAINSTART, LSYMCHECK, L_SOS, L_EOFS, &
                  &L_BALANCED_REDUCTION, L_USE_CONGRAD, L_UNPREDICTABLE_COMPONENTS ,&
                  &L_SUBSPACE_SVS, &
-                 &TSTEP_STATE_4D, LRENORMALIZE
+                 &TSTEP_STATE_4D, LRENORMALIZE, LSMSSIG_SVINI
 !     ----------------------------------------------------------------
 

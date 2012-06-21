@@ -35,7 +35,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       INTEGER(KIND=JPIM), PARAMETER :: JSUP =     9, &
                             JSEC0=     3, &
 			    JSEC1=    40, &
-			    JSEC2=    64, &
+			    JSEC2=  4096, &
 			    JSEC3=     4, &
                             JSEC4=     2, &
 			    JELEM= 40000, &
@@ -86,7 +86,9 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
      
       INTEGER(KIND=JPIM) :: IUNIT, OUNIT, NVIND, N, IRET,IRETO, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, NPASS, IK
       INTEGER(KIND=JPIM) :: ISAT, ISSI, IHOUR, IFOV, LINE, IOK, IE, IWLEN, KRET, I ,IX ,EXT
-      
+
+      INTEGER(KIND=JPIM) :: IGENC
+
       
       REAL(KIND=JPRB) :: RVIND, EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
 
@@ -266,6 +268,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       ISAT=NINT( max(   0._JPRB,VALUES((IK-1)*KEL+7)) )
       ISSI=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+8)) )
       ISSI=NINT( max(-1.0_JPRB ,VALUES((IK-1)*KEL+8)) )
+      IGENC=NINT( VALUES((IK-1)*KEL+2))
 
       IF(ISSI == 11 .AND. ISAT == 209)THEN    ! NOAA-18 MHS; mapped to AMSUB
         VALUES((IK-1)*KEL+8) = 4
@@ -294,6 +297,21 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
          LINE.GT.100000 .OR. LINE.LT.0) THEN
          PRINT*,'REJECTING:',ISAT,XLAT,XLON,ISSI,IFOV,LINE,ISAT,XZEN
  
+         ISSI=999
+      ENDIF
+
+      ! Check generating centre ok
+      IF(ALL(IGENC /= (/ 2,    & ! Melbourne
+                        34,    & ! Tokio
+                     38,39,    & ! Beijing
+                        69,    & ! Wellington
+                        74,    & ! Met.Office
+                        98,    & ! ECMWF
+                       110,    & ! Hong Kong
+                       160,    & ! NESDIS
+                       254  /) & ! EUMETSAT
+         ))THEN
+         PRINT*,'REJECTING centre:',IGENC
          ISSI=999
       ENDIF
 

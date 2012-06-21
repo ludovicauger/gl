@@ -51,7 +51,7 @@ SAVE
 !                              (LMAP=.F.)
 ! if both RCORI_ACAD and RLAT_ACAD are specified in namelist,
 ! RLAT_ACAD is used for radiation only and RCORI_ACAD is set to 0.
-!
+
 !   RLON_ACAD                : Longitude for academic experiments
 !                              (LMAP=.F.), for radiation only
 

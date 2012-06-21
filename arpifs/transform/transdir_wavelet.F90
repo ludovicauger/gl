@@ -83,6 +83,7 @@ END INTERFACE
 !     Get the grid definition
 
 IF (LHOOK) CALL DR_HOOK('TRANSDIR_WAVELET',0,ZHOOK_HANDLE)
+CALL GSTATS(2001,0)
 IF (KSCALE==0 .OR. .NOT.LJBWAVELET) THEN
   IGPTOT = NGPTOT 
   IRESOL = 1
@@ -148,8 +149,10 @@ ZGP(:,NFLEVG*NVA3D+1:NFLEVG*NVA3D+NVA2D,:) = PGP2(:,1:NVA2D,:)
 
 !     Transform from grid space
 
+CALL GSTATS(2001,2)
 CALL DIR_TRANS (PSPSCALAR=ZSP(:,:), PGP=ZGP(:,:,:), KRESOL=IRESOL, &
  & KPROMA=NPROMA, KVSETSC=IVSETSC(:))  
+CALL GSTATS(2001,3)
 
 !     Extract spectral components from ZSP and store in PSPA3JB and PSPA2JB
 !     NB: This assumes that the wavenumbers are distributed in the
@@ -216,6 +219,7 @@ ENDDO
 DEALLOCATE (ZGP)
 DEALLOCATE (ZSP)
 DEALLOCATE (IVSETSC)
+CALL GSTATS(2001,1)
 
 !     ------------------------------------------------------------------
 

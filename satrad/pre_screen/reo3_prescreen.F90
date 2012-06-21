@@ -75,7 +75,7 @@ INTEGER(KIND=JPIM), PARAMETER :: &
  & JSUP =     9, &
  & JSEC0=     3, &
  & JSEC1=    40, &
- & JSEC2=    64, &
+ & JSEC2=  4096, &
  & JSEC3=     4, &
  & JSEC4=     2, &
  & JELEM= 20000, &
@@ -110,23 +110,29 @@ CHARACTER(LEN=80) :: CLVALS(IVALS)
 ! 2. Variables and arrays for thinning/QC
 !----------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: idatsat=150000,imaxsat=23,idat=idatsat*imaxsat*24
+INTEGER(KIND=JPIM), PARAMETER :: idatsat=300000,imaxsat=27,idat=idatsat*imaxsat*24
 INTEGER(KIND=JPIM) :: &
- & insat=imaxsat     ,&                  ! default : 23 satellites to treat
- & inumsat(1:imaxsat)=(/2,55,56,60,60,60,120,200,201,202,203,204,205,206,207,208,209,321,767,781,782,785,785/)  ,&
+ & insat=imaxsat     ,&                  ! default : 26 satellites to treat
+ & inumsat(1:imaxsat)=&
+ & (/2,55,56,60,60,60,120,200,201,202,203,204,205,206,207,208,209,321,767,781,782,783, 784, 785, 785, 004, 004/),&
  ! index for satellites to treat
- & inumsens(1:imaxsat)=(/170,207,207,161,172,175,431,624,624,624,624,624,624,624,624,624,624,431,431,386,431,386,394/)    
+ & inumsens(1:imaxsat)=&
+ & (/170,207,207,161,172,175,431,624,624,624,624,624,624,624,624,624,624,431,431,386,431, 389, 389, 387, 394, 221, 220/)
                                   ! index for satellites to treat
 
 CHARACTER(LEN=80)  :: clbufr_input,clbufr_output    ! input/output files
 
 REAL(KIND=JPRB)     ::  &
- & zthinbox(imaxsat)=(/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)     
+ & zthinbox(imaxsat)=&
+ & (/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)     
                                   ! size of thinning box
 REAL(KIND=JPRB)     ::  &
- & ZERR_O3(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./) ,   &
- & zerr_t(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)  ,   &
- & zerr_pwc(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)     
+ & ZERR_O3(imaxsat)=&
+ & (/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./),&
+ & zerr_t(imaxsat)=&
+ & (/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./),&
+ & zerr_pwc(imaxsat)=&
+ & (/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)     
 
 INTEGER(KIND=JPIM) :: &
  & IUNIT=10        ,& ! input unit
@@ -276,10 +282,12 @@ read_loop : DO WHILE (IRET == 0)
      IEL=JWORK/ISUP(6)
      CALL BUFREX(IBUFL,IBUFF,ISUP,ISEC0 ,ISEC1,ISEC2 ,ISEC3 ,ISEC4,&
        &     IEL,CLNAMES,CLUNITS,IVALS,ZVALUES,CLVALS,IERR)
+     IF(IERR.NE.0) CALL EXIT(2)
   ELSE 
      IEL=IELEM
      CALL BUFREX(IBUFL,IBUFF,ISUP,ISEC0 ,ISEC1,ISEC2 ,ISEC3 ,ISEC4,&
        &     IEL,CLNAMES,CLUNITS,IVALS,ZVALUES,CLVALS,IERR)
+     IF(IERR.NE.0) CALL EXIT(2)
   ENDIF
 
   CALL BUSEL(ITDLEN,ITDLST,ITDEXL,ITDEXP,IERR)
@@ -293,24 +301,45 @@ read_loop : DO WHILE (IRET == 0)
   subsets : DO IK=1,ISUP(6)
     ict=ict+1
 
-    ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+1)) )
-    ISAT= max(   0_JPIM,ISAT)
-    ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
-    ISENSOR= max(   0_JPIM,ISENSOR)
-    IYEAR=NINT( min(2100.0_JPRB,ZVALUES((IK-1)*IEL+5)) )
-    IYEAR= max(-1_JPIM,IYEAR) 
-    IMON=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+6)) )
-    IMON= max(-1_JPIM,IMON)
-    IDAY=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+7)) )
-    IDAY= max(-1_JPIM,IDAY)
-    IHOUR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+8)) )
-    IHOUR= max(-1_JPIM,IHOUR)
-    IMIN=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+9)) )
-    IMIN= max(-1_JPIM,IMIN)
-    ISEC=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+10)) )
-    ISEC= max(-1_JPIM,ISEC)
-    ZLAT=ZVALUES((IK-1)*IEL+11)
-    ZLON=ZVALUES((IK-1)*IEL+12)
+    IF(ISEC1(7) == 208 .OR. ISEC1(7) == 209 .OR. ISEC1(7) == 215) THEN
+      ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
+      ISAT= max(   0_JPIM,ISAT)
+      ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+3)) )
+      ISENSOR= max(   0_JPIM,ISENSOR)
+      IYEAR=NINT( min(2100.0_JPRB,ZVALUES((IK-1)*IEL+6)) )
+      IYEAR= max(-1_JPIM,IYEAR) 
+      IMON=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+7)) )
+      IMON= max(-1_JPIM,IMON)
+      IDAY=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+8)) )
+      IDAY= max(-1_JPIM,IDAY)
+      IHOUR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+9)) )
+      IHOUR= max(-1_JPIM,IHOUR)
+      IMIN=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+10)) )
+      IMIN= max(-1_JPIM,IMIN)
+      ISEC=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+11)) )
+      ISEC= max(-1_JPIM,ISEC)
+      ZLAT=ZVALUES((IK-1)*IEL+12)
+      ZLON=ZVALUES((IK-1)*IEL+13)
+    ELSE
+      ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+1)) )
+      ISAT= max(   0_JPIM,ISAT)
+      ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
+      ISENSOR= max(   0_JPIM,ISENSOR)
+      IYEAR=NINT( min(2100.0_JPRB,ZVALUES((IK-1)*IEL+5)) )
+      IYEAR= max(-1_JPIM,IYEAR) 
+      IMON=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+6)) )
+      IMON= max(-1_JPIM,IMON)
+      IDAY=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+7)) )
+      IDAY= max(-1_JPIM,IDAY)
+      IHOUR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+8)) )
+      IHOUR= max(-1_JPIM,IHOUR)
+      IMIN=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+9)) )
+      IMIN= max(-1_JPIM,IMIN)
+      ISEC=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+10)) )
+      ISEC= max(-1_JPIM,ISEC)
+      ZLAT=ZVALUES((IK-1)*IEL+11)
+      ZLON=ZVALUES((IK-1)*IEL+12)
+    ENDIF
 
     ind=0
     DO i=1,insat
@@ -573,10 +602,17 @@ read_loop2 : DO WHILE (IRET == 0)
   IPASS=0
   subsets2 : DO IK=1,ISUP(6)
 
-    ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+1)) )
-    ISAT= max(   0_JPIM,ISAT)
-    ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
-    ISENSOR= max(   0_JPIM,ISENSOR)
+    IF(ISEC1(7) == 208 .OR. ISEC1(7) == 209 .OR. ISEC1(7) == 215) THEN
+      ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
+      ISAT= max(   0_JPIM,ISAT)
+      ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+3)) )
+      ISENSOR= max(   0_JPIM,ISENSOR)
+    ELSE
+      ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+1)) )
+      ISAT= max(   0_JPIM,ISAT)
+      ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
+      ISENSOR= max(   0_JPIM,ISENSOR)
+    ENDIF
 
     ind=0
     DO i=1,insat
@@ -663,7 +699,8 @@ read_loop2 : DO WHILE (IRET == 0)
 ! Find and modify observation errors
 !-----------------------------------
           IF(l_found_o3) THEN
-            IF (ITDEXP(je) /= 224255) THEN  ! 224255 = first order statistics
+!           IF (ITDEXP(je) /= 224255) THEN  ! 224255 = first order statistics
+            IF (ITDEXP(je) /= 015020) THEN  ! 224255 = first order statistics
               je = je +1
               CYCLE oe_loop
             ENDIF
@@ -739,6 +776,7 @@ read_loop2 : DO WHILE (IRET == 0)
     CALL BUFREN( ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,&
       &        ITDLEN,ITDLST,IDLEN,IDATA,IEL,&
       &        IVALS,ZXVALUES,CLVALS,IBUFL,IBUFR,IERR)   
+    IF(IERR.GT.0) CALL EXIT(2)
 
     CALL PBWRITE(IUNIT_OUT,IBUFR,IBUFL*IWLEN,IERR)
   ENDIF
@@ -809,7 +847,7 @@ ZDEGREES=180./ZPI
 !    1.       THINNING BOX INDEX
 !----------------------------------
 
-ISCALE=1500
+ISCALE=3000
   !IF(PBSIZE < 360./ISCALE) CALL ABOR1('THIBOX: PBSIZE OR ISCALE TOO SMALL')
 IF(PBSIZE < 360./ISCALE) THEN
   CALL ABOR1('GEOBOX: PBSIZE or ISCALE too small')

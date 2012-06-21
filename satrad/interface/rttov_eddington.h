@@ -1,27 +1,30 @@
-INTERFACE
-Subroutine rttov_eddington (&
- & nwp_levels,&
- & nchannels,&
- & nprofiles,&
- & lprofiles,&
- & angles,&
- & profiles,&
- & scatt_aux,&
- & cld_radiance) 
- Use rttov_types, Only :&
- & geometry_Type ,&
- & profile_Type ,&
- & profile_cloud_Type ,&
- & profile_scatt_aux ,&
- & radiance_cloud_Type 
- Use parkind1, Only : jpim ,jprb
- Integer (Kind=jpim), Intent (in) :: nwp_levels
- Integer (Kind=jpim), Intent (in) :: nprofiles
- Integer (Kind=jpim), Intent (in) :: nchannels
- Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)
- Type (geometry_Type), Intent (in) :: angles (nprofiles)
- Type (profile_Type), Intent (in) :: profiles (nprofiles)
- Type (profile_scatt_aux), Intent (in) :: scatt_aux
- Type (radiance_cloud_Type), Intent (inout) :: cld_radiance
-End Subroutine rttov_eddington
-END INTERFACE
+Interface
+Subroutine rttov_eddington ( &
+     & nlevels,           &! in
+     & nchannels,         &! in
+     & nprofiles,         &! in
+     & lprofiles,         &! in
+     & angles,            &! in
+     & profiles,          &! in
+     & scatt_aux,         &! in
+     & cld_bt)             ! out 
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+  Use rttov_types, Only :      &
+       & geometry_Type        ,&
+       & profile_Type         ,&
+       & profile_cloud_Type   ,&
+       & profile_scatt_aux    
+  Use rttov_const, Only:       &
+       & tcosmic
+  Use parkind1, Only : jpim     ,jprb
+  Implicit None
+  Integer (Kind=jpim), Intent (in) :: nlevels               ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
+  Type (geometry_Type),       Intent (in)  :: angles    (nprofiles) ! Zenith angles
+  Type (profile_Type),        Intent (in)  :: profiles  (nprofiles) ! Profiles 
+  Type (profile_scatt_aux),   Intent (in)  :: scatt_aux             ! Auxiliary profile variables for RTTOV_SCATT
+  Real (Kind=jprb),           Intent (out) :: cld_bt    (nchannels) ! Radiances
+End Subroutine
+End Interface

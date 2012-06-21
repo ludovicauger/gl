@@ -32,6 +32,8 @@ PROGRAM sat_hov_plot
 !            200504     Gerald van der Grijn: Added TCWV and DMSPRAINY
 !            20050323   Matt Szyndel: added MTSAT
 !            20060926   Rossana Dragani: added new mode o3msg
+!            20071114   Niels Bormann: added PACRARS, DBAMV
+!            20080429   Mohamed DAHOUI: added TCWV and RAINY data from AMSRE, TMI and SSMIS
 !===============================================================================
 !
 ! Declarations:
@@ -78,9 +80,10 @@ USE  mod_sat_plot                           ! for autoranging plots
     file_nc2=""  ,&! fb input file or ECMA file
     cfieldname(maxfields)=" "  ,&! selected fields
     cfieldname_in(maxfields)=" "  ,&! selected fields / input
-    cfieldname2(maxfields)=" " ,&! selected fields
     cfieldname_stdv(maxfields)=" "  ,&! selected fields
-    cfieldname_cor(maxfields)=" "     ! selected fields
+    cfieldname_cor(maxfields)=" "   ,&! selected fields
+    cfieldname_num(maxfields)=" "   ,&! selected fields
+    cfieldname_mean(maxfields)=" "    ! selected fields
 
   CHARACTER (LEN=10):: ctem,mode
   CHARACTER (LEN=2):: clev  
@@ -108,12 +111,18 @@ USE  mod_sat_plot                           ! for autoranging plots
     dtime,ndates,i,j,ierr
 
   INTEGER, ALLOCATABLE :: &
-    nsum(:)
+    nsum(:)             ,&
+    array_numtot(:,:)     ! array for global means (channels,time)
 
   REAL, ALLOCATABLE ::  &    
-    array(:,:,:,:,:)  ,&! all data fields as (lat,channel,flag,time,field)
-    array2(:,:,:,:,:) ,&! all data fields as (lat,channel,flag,time,field)
-    array_glob(:,:)     ! array for global means (channels,time)
+    array(:,:,:,:,:)    ,&! all data fields as (lat,channel,flag,time,field)
+    array2(:,:,:,:,:)   ,&! all data fields as (lat,channel,flag,time,field)
+    array3(:,:,:,:,:)   ,&! all data fields as (lat,channel,flag,time,field)
+    array_glob(:,:)     ,&! array for global means (channels,time)
+    array_glob2(:,:)    ,&! array for global means (channels,time)
+    array_glob_mean(:,:),&! array for global means (channels,time)
+    array_meantot(:,:)    ! array for global means (channels,time)
+
 
   REAL :: &
     default,default2,zmin,zmax,zmean,pres_bb,pres_tt ,&
@@ -140,7 +149,7 @@ USE  mod_sat_plot                           ! for autoranging plots
 ! 4. Variables for plotting
 !-------------------------------------------------------------------------------
   INTEGER   ::  ichan,iflag,jf,iperan,iperan_stdv,iperfg,iperfg_stdv,iobs,iobs_stdv,chan_index, plot_margin,level 
-  INTEGER   ::  ind_fgdep=-1,ind_andep=-1,ind_bcor=-1
+  INTEGER   ::  ind_fgdep=-1,ind_andep=-1,ind_bcor=-1,ind_mean=-1,ind_stdv=-1,ind_number=-1
   INTEGER   ::  f, ii, ist, ien
 
   REAL      :: &
@@ -246,7 +255,6 @@ USE  mod_sat_plot                           ! for autoranging plots
 13 CONTINUE
 !  WRITE(*,plot)
 
-  cfieldname2=cfieldname
   cfieldname_in=cfieldname
 
   nlat_h= 180/2.5
@@ -264,6 +272,27 @@ USE  mod_sat_plot                           ! for autoranging plots
      ELSEIF (cfieldname(jf) == 'an_dep_bcor') THEN
          ind_andep=jf
          cfieldname(jf) = 'an_dep'    ! fetch an_dep from file
+     ELSEIF (cfieldname(jf) == 'obs_stdv' .and. .not.l_hov_lat) THEN
+	 nfields=nfields+2
+	 cfieldname(nfields-1)='number'
+	 cfieldname(nfields)='obs'
+         ind_stdv=jf
+	 ind_number=nfields-1
+	 ind_mean=nfields
+     ELSEIF (cfieldname(jf) == 'fg_stdv' .and. .not.l_hov_lat) THEN
+	 nfields=nfields+2
+	 cfieldname(nfields-1)='number'
+	 cfieldname(nfields)='fg_dep'
+         ind_stdv=jf
+	 ind_number=nfields-1
+	 ind_mean=nfields
+     ELSEIF (cfieldname(jf) == 'an_stdv' .and. .not.l_hov_lat) THEN
+	 nfields=nfields+2
+	 cfieldname(nfields-1)='number'
+	 cfieldname(nfields)='an_dep'
+         ind_stdv=jf
+	 ind_number=nfields-1
+	 ind_mean=nfields 	 
      ENDIF
      IF(cfieldname(jf) == 'obs') iobs=jf
      IF(cfieldname(jf) == 'obs_stdv') iobs_stdv=jf
@@ -285,7 +314,6 @@ USE  mod_sat_plot                           ! for autoranging plots
   IF (iperan      /= 0 .and. iobs == 0)      STOP 'Select per_an_dep AND obs to calculate percentages!!'
   IF (iperan_stdv /= 0 .and. iobs_stdv == 0) STOP 'Select per_an_dep_stdv AND obs_stdv to calculate percentages!!'
   cfieldname_in=cfieldname
-  cfieldname2=cfieldname
 !-------------------------------------------------------------------------------
 ! Section 1b: Set times
 !-------------------------------------------------------------------------------
@@ -323,7 +351,7 @@ USE  mod_sat_plot                           ! for autoranging plots
                  satellite,sensor                                     ,&
                  array,default,lat,pres_t,pres_b           ,&
                  ctitle,cflag,ind_chan,ind_flag)
-
+		 
   default=default
 
 ! compute any derived fields
@@ -331,19 +359,23 @@ USE  mod_sat_plot                           ! for autoranging plots
   if (ind_fgdep > 0 .or. ind_andep > 0) then
      do i=1,nselect
         do iflag=1,nflag
-	   if (ind_fgdep > 0) then
+           if (ind_fgdep > 0) then
               where( array(:,i,iflag,:,ind_fgdep) == default) good_data = .false.
               where (good_data) &
               array(:,i,iflag,:,ind_fgdep)=array(:,i,iflag,:,ind_fgdep)-array(:,i,iflag,:,ind_bcor)
-	   endif
-	   if (ind_andep > 0) then
+           endif
+           if (ind_andep > 0) then
               where( array(:,i,iflag,:,ind_andep) == default) good_data = .false.
               where (good_data) &
               array(:,i,iflag,:,ind_andep)=array(:,i,iflag,:,ind_andep)-array(:,i,iflag,:,ind_bcor)
-	   endif
-	enddo
+           endif
+        enddo
      enddo
      if (ind_bcor > 0) nfields=nfields-1
+  endif
+  
+  if (ind_stdv > 0) then
+    nfields=nfields-2
   endif
 
 !-------------------------------------------------------------------------------
@@ -381,7 +413,7 @@ USE  mod_sat_plot                           ! for autoranging plots
 
       ichan=isel_chan(i)
       print *, "Ichan is ", ichan, isel_chan(i), i
-      if (TRIM(mode) == 'airs') then  !for AIRS use array index to get scaling (set out of 324, not 2377)
+      if (TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') then  !for AIRS/IASI use array index to get scaling (set out of 324, not 2377)
         chan_index = ind_chan(i) 
       else 
         chan_index = ichan 
@@ -425,7 +457,7 @@ USE  mod_sat_plot                           ! for autoranging plots
             cmin = cmin_7(chan_index)
             cint = cint_7(chan_index)
             contour(:)=contour_7(1:ncontours)
-	  ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
+          ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
             cmin = cmin_8(chan_index)
             cint = cint_8(chan_index)
             contour(:)=contour_8(1:ncontours)
@@ -433,7 +465,7 @@ USE  mod_sat_plot                           ! for autoranging plots
             cmin = cmin_9(chan_index)
             cint = cint_9(chan_index)
             contour(:)=contour_9(1:ncontours)
-          ELSEIF (cfieldname_in(jf) == 'per_fg_stdv') THEN
+          ELSEIF (cfieldname_in(jf) == 'per_fg_dep_stdv') THEN
             cmin = cmin_10(chan_index)
             cint = cint_10(chan_index)
             contour(:)=contour_10(1:ncontours)
@@ -441,7 +473,7 @@ USE  mod_sat_plot                           ! for autoranging plots
             cmin = cmin_11(chan_index)
             cint = cint_11(chan_index)
             contour(:)=contour_11(1:ncontours)
-          ELSEIF (cfieldname_in(jf) == 'per_an_stdv') THEN
+          ELSEIF (cfieldname_in(jf) == 'per_an_dep_stdv') THEN
             cmin = cmin_12(chan_index)
             cint = cint_12(chan_index)
             contour(:)=contour_12(1:ncontours)
@@ -450,13 +482,13 @@ USE  mod_sat_plot                           ! for autoranging plots
             cint = cint_13(chan_index)
             contour(:)=contour_13(1:ncontours)
           ENDIF
-          PRINT*, 'CONTOUR',cmin,cint,contour(1:ncontours)
 
 ! make up plot titles
 !---------------------
         cunit_h=cunit
         if (cfieldname(jf)(1:6) == 'Number') cunit_h=" "
         if (cfieldname(jf)(1:4) == 'Mean') cunit_h="[%]"
+        if (cfieldname(jf)(1:12) == 'STDV of Mean') cunit_h="[%]"
 
         SELECT CASE(mode)
         CASE('geos')
@@ -479,12 +511,12 @@ USE  mod_sat_plot                           ! for autoranging plots
              IF(ichan == 6) ctitle3='Channel = IR10.8'
              IF(ichan == 7) ctitle3='Channel = IR12.0'
              IF(ichan == 8) ctitle3='Channel = IR13.4'
-	   ELSEIF (satellite == 171) THEN ! MTSAT
+          ELSEIF (satellite == 171) THEN ! MTSAT
              IF(ichan == 1) ctitle3='Channel = 10.8'
              IF(ichan == 2) ctitle3='Channel = 12.0'
              IF(ichan == 3) ctitle3='Channel = 6.8'
              IF(ichan == 4) ctitle3='Channel = 3.8'
-           ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
+          ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
              IF(ichan == 1) ctitle3='Channel = IR3.9'
              IF(ichan == 2) ctitle3='Channel = WV6.7'
              IF(ichan == 3) ctitle3='Channel = IR10.7'
@@ -495,17 +527,17 @@ USE  mod_sat_plot                           ! for autoranging plots
              IF(ichan == 3) ctitle3='Channel = IR10.7'
              IF(ichan == 4) ctitle3='Channel = IR13.3'
           ENDIF
-	  IF(LEN_TRIM(cdummy2) > 0 ) ctitle2=TRIM(ctitle2)//'  '//TRIM(cdummy2)
+          IF(LEN_TRIM(cdummy2) > 0 ) ctitle2=TRIM(ctitle2)//'  '//TRIM(cdummy2)
           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
-	CASE('noaa','dmsp','dmsprainy','airs','ears','tcwv','amsre','tmi',&
-         &   'ssmis')
+	CASE('noaa','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears',&
+          & 'pacrars','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','tmi','ssmis','amsre','iasi')
           ctitle1=TRIM(ctitle)
           ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
-	  ctitle2=TRIM(ctitle2)//'  '//TRIM(cflag(f))
-	  IF (ind_bcor > 0) ctitle2=TRIM(ctitle2)//' (bcorr.)'
+          ctitle2=TRIM(ctitle2)//'  '//TRIM(cflag(f))
+          IF (ind_bcor > 0) ctitle2=TRIM(ctitle2)//' (bcorr.)'
           write(cdummy,'(I6)') ichan
           ctitle3='Channel = '//TRIM(ADJUSTL(cdummy))
-	CASE('o3','o3knmi','o3msg','pwc')
+        CASE('o3','o3knmi','o3msg','pwc','no2','co2','so2','co','ch2o','go3','aerosol')
 !ADE          cdummy2=""
 !ADE          IF (LEN_TRIM(csat_qc) > 0 .and. csat_qc(1:5) /= 'basic') &
 !ADE              cdummy2=' ('//TRIM(csat_qc)//')'
@@ -519,22 +551,22 @@ USE  mod_sat_plot                           ! for autoranging plots
           WRITE(cbot,'(F7.2)') pres_bb
           chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
           ctitle2='Level = '//clev//', '//TRIM(chpres)
-	  IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+          IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
           ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//cdummy2
         CASE('temp')
           cdummy2=""
           print*,'cflag(f),f ',cflag(f),f
           IF (TRIM(cflag(f)) /= "(basic QC)") cdummy2=TRIM(cflag(f))
           ctitle2='Level = '//clev//', '//TRIM(ADJUSTL(ctop))//' hPa'
-	  IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+          IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
           ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//cdummy2
-	CASE('gpsro')
+        CASE('gpsro')
           cdummy2=""
           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
-          ctitle2='Level = '//clev//' km'
-	  IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+          ctitle2='Impact height = '//clev//' km'
+          IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
           ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//' '//TRIM(cdummy2)
-        CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
+        CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
           cdummy2=""
           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
           pres_tt=pres_t(i)/100.
@@ -543,7 +575,7 @@ USE  mod_sat_plot                           ! for autoranging plots
           WRITE(cbot,'(F7.2)') pres_bb
           chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
           ctitle2='Level = '//TRIM(chpres)
-	  IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+          IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
           ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//' '//TRIM(cdummy2)
         END SELECT
         ctitle4=TRIM(ctext)
@@ -570,7 +602,7 @@ USE  mod_sat_plot                           ! for autoranging plots
  
 !call plotting prog 
 !-------------------
-        CALL mag_hov(array(:,i,f,:,jf),lat_plot,l_hov_lat,l_contour_list  ,&
+        CALL mag_hov(mode,array(:,i,f,:,jf),lat_plot,l_hov_lat,l_contour_list  ,&
                      cmin,cint,default,ndates,nlat_h,ncontours,contour ,&
                      cstart,cend,ctitle,ctitle2,ctitle3,ctitle4)
 
@@ -592,9 +624,17 @@ USE  mod_sat_plot                           ! for autoranging plots
 
     ALLOCATE(chan_plot(nselect+1))
     ALLOCATE(array_glob(nselect,ndates))
+    ALLOCATE(array_glob2(nselect,ndates))
     ALLOCATE(mask_chan(nselect))
+    ALLOCATE(array_glob_mean(nselect,ndates))
+    ALLOCATE(array_numtot(nselect,ndates))
+    ALLOCATE(array_meantot(nselect,ndates))
+
     chan_plot(:)=0.
     array_glob(:,:)=0.
+    array_glob2(:,:)=0.
+    array_numtot(:,:)=0
+    array_meantot(:,:)=0.
 
 ! set up y-axis values
 !---------------------
@@ -622,26 +662,50 @@ USE  mod_sat_plot                           ! for autoranging plots
           mask_chan(ichan)=.true.
 
           DO j=1,ndates
-            DO i=1,nlat_h
-              IF(array(i,ichan,f,j,jf) /= default) array_glob(ichan,j) = array_glob(ichan,j) + &
-                             array(i,ichan,f,j,jf)
+	    
+       	    DO i=1,nlat_h
+	      IF (cfieldname(jf)(1:4) /= 'STDV') THEN
+                IF(array(i,ichan,f,j,jf) /= default) array_glob(ichan,j) = array_glob(ichan,j) + &
+                           array(i,ichan,f,j,jf)
 ! if a latitude band has only missing data values or if there are no obs 
 ! reduce number of sum of latitude bands by 1
-              IF ((cfieldname(jf)(1:6) == 'Number' .and. array(i,ichan,f,j,jf) == 0) .or. &
-                 array(i,ichan,f,j,jf) == default) THEN
-                 nsum(j) = nsum(j) - 1
+                IF ((cfieldname(jf)(1:6) == 'Number' .and. array(i,ichan,f,j,jf) == 0) .or. &
+                  array(i,ichan,f,j,jf) == default) THEN
+                  nsum(j) = nsum(j) - 1
+                ENDIF
+		
+              ELSE
+		IF(array(i,ichan,f,j,jf) /= default) THEN
+                  array_glob(ichan,j) = array_glob(ichan,j) + array(i,ichan,f,j,ind_number)*(array(i,ichan,f,j,ind_stdv)**2 + array(i,ichan,f,j,ind_mean)**2)
+                  array_numtot(ichan,j)     = array_numtot(ichan,j)   + array(i,ichan,f,j,ind_number)
+                  array_meantot(ichan,j)    = array_meantot(ichan,j)  + array(i,ichan,f,j,jf)*array(i,ichan,f,j,ind_mean)
+		ENDIF
               ENDIF
+          
             ENDDO
+          
           ENDDO
+
 
 !normalize fields
 !-----------------
-          IF (cfieldname(jf)(1:6) /= 'Number') THEN       
-            WHERE(nsum > 0) 
-              array_glob(ichan,:) = array_glob(ichan,:)/REAL(nsum(:))
-            ELSEWHERE
-              array_glob(ichan,:) = default
-            ENDWHERE
+          IF (cfieldname(jf)(1:6) /= 'Number') THEN
+	    IF (cfieldname(jf)(1:4) /= 'STDV') THEN
+              WHERE(nsum > 0)
+                array_glob(ichan,:) = array_glob(ichan,:)/REAL(nsum(:))
+              ELSEWHERE
+                array_glob(ichan,:) = default
+              ENDWHERE
+	    ELSE
+	      WHERE(array_numtot(ichan,:) > 0)
+	        array_glob_mean(ichan,:) = array_meantot(ichan,:)/REAL(array_numtot(ichan,:))
+		array_glob(ichan,:)      = array_glob(ichan,:)/REAL(array_numtot(ichan,:))
+	        array_glob(ichan,:)      = sqrt(array_glob(ichan,:)-array_glob_mean(ichan,:)**2)
+	      ELSEWHERE
+	        array_glob_mean(ichan,:) = default
+                array_glob(ichan,:) = default
+              ENDWHERE
+	    ENDIF
           ENDIF
         ENDDO
 
@@ -649,10 +713,19 @@ USE  mod_sat_plot                           ! for autoranging plots
 !-----------------------------------------------------
         DO i=1,nselect  
           IF(.not.mask_chan(i)) array_glob(i,:)=default
+
+! When levels are in Km (instead of hPa) we need to swap the y values
+!--------------------------------------------------------------------	  
+          IF (TRIM(mode) == 'gpsro') THEN
+	    array_glob2(i,:)=array_glob(nselect+1-i,:)
+	  ElSE
+	    array_glob2=array_glob
+          ENDIF
         ENDDO
 
 !set min values and itervals
 !---------------------------
+        WRITE(0,*) '!!',cfieldname_in(jf)
         IF (cfieldname_in(jf) == 'number') THEN
           cmin = cmin_1(1)
           cint = cint_1(1)
@@ -722,8 +795,8 @@ USE  mod_sat_plot                           ! for autoranging plots
         ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
         IF(ichan == 1) ctitle3='Channel = WV'
         IF(ichan == 2) ctitle3='Channel = IR'
-      CASE('noaa','dmsp','dmsprainy','airs','ears','tcwv','amsre','tmi',&
-        &  'ssmis')
+	CASE('noaa','dmsp','dmsprainy','rainyamsre','rainytmi','rainyssmis','airs','ears',&
+          & 'pacrars','tcwv','tcwvamsre','tcwvtmi','tcwvssmis','tmi','ssmis','amsre','iasi')
         write(cdummy,'(I5)') ichan
         ctitle=TRIM(ctitle)//', Level '//TRIM(ADJUSTL(cdummy))
         ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
@@ -732,7 +805,7 @@ USE  mod_sat_plot                           ! for autoranging plots
         IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') cdummy2=' ('//TRIM(cflag(1))//')'
         ctitle2='Level = All'
         ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
-      CASE('o3','o3knmi','o3msg','pwc')
+      CASE('o3','o3knmi','o3msg','pwc','no2','co2','so2','co','ch2o','go3','aerosol')
         IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') cdummy2=' ('//TRIM(cflag(1))//')'
         ctitle2='Level = All, '//TRIM(chpres)
         ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
@@ -741,7 +814,7 @@ USE  mod_sat_plot                           ! for autoranging plots
 
 !call plotting prog 
 !-------------------
-      CALL mag_hov(array_glob,chan_plot,l_hov_lat,l_contour_list       ,&
+      CALL mag_hov(mode,array_glob2,chan_plot,l_hov_lat,l_contour_list       ,&
                     cmin,cint,default,ndates,nselect,ncontours,contour ,&
                     cstart,cend,ctitle,ctitle2,ctitle3,ctitle4)
 
@@ -836,8 +909,7 @@ INCLUDE 'netcdf.inc'
 
   CHARACTER (LEN=80):: &
     cfieldname_h(nfields)  ,&! long_name of field to select
-    cdum_name1=" "  ,&! selected fields
-    cdum_name2=" "    ! selected fields
+    cdum_name1=" "   ! selected fields
 
   INTEGER    ::  &
     ival1(maxchan)     
@@ -1178,7 +1250,7 @@ PRINT*, "%%%%%%%%%%%%%%%%%%%%%%%%%%",ncid
             lperc=.true.
             varid_field(jf)=varid
             cfieldname_h(jf)='Mean Analysis Departure'
-	 ELSEIF(cfieldname(jf) == 'per_fg_dep_stdv' .and. varnam == 'fg_stdv' ) THEN
+	     ELSEIF(cfieldname(jf) == 'per_fg_dep_stdv' .and. varnam == 'fg_stdv' ) THEN
             lperc=.true.
             varid_field(jf)=varid
             cfieldname_h(jf)='STDV of Mean First Guess Departure'
@@ -1468,7 +1540,7 @@ RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE check_err
 
-SUBROUTINE mag_hov(array,yval_plot,l_hov_lat,l_contour_list          ,&
+SUBROUTINE mag_hov(mode,array,yval_plot,l_hov_lat,l_contour_list          ,&
                    cmin,cint,defo,ndates,nyvals,ncontours,contour ,&
                    cstart,cend,ctitle,ctitle2,ctitle3,ctitle4)
 !-------------------------------------------------------------------------------
@@ -1513,7 +1585,7 @@ IMPLICIT NONE
     l_hov_lat   ,&
     l_contour_list
 
-  CHARACTER(LEN=*),INTENT(IN) :: ctitle,ctitle2,ctitle3,ctitle4
+  CHARACTER(LEN=*),INTENT(IN) :: mode,ctitle,ctitle2,ctitle3,ctitle4
 
   CHARACTER(LEN=19) :: &
     cdate(ndates)  ,&
@@ -1562,7 +1634,7 @@ IMPLICIT NONE
     CHARACTER (LEN=80):: clist(21)
 
     SELECT CASE(mode)
-    CASE('o3','o3knmi','temp','pwc')
+    CASE('o3','o3knmi','o3msg','temp','pwc','no2','co2','so2','co','ch2o','go3','aerosol')
       clist(1)='NAVY'
       clist(2)='BLUE'
       clist(3)='GREENISH_BLUE'
@@ -1578,30 +1650,7 @@ IMPLICIT NONE
       clist(13)='RED_ORANGE'
       clist(14)='RED'
       clist(15)='BRICK'
-    CASE('geos','noaa','dmsp','dmsprainy','airs','ears','tcwv','gpsro',&
-     &  'amsre','tmi','ssmis')
-      clist(1)='NAVY'
-      clist(2)='BLUE'
-      clist(3)='GREENISH_BLUE'
-      clist(4)='CYAN'
-      clist(5)='SKY'
-      clist(6)='BLUISH_GREEN'
-      clist(7)='YELLOWISH_GREEN'
-      clist(8)='YELLOW'
-      clist(9)='ORANGE_YELLOW'
-      clist(10)='YELLOWISH_ORANGE'
-      clist(11)='ORANGE'
-      clist(12)='REDDISH_ORANGE'
-      clist(13)='RED_ORANGE'
-      clist(14)='RED'
-      clist(15)='PURPLE_RED'
-      clist(16)='PURPLE'
-      clist(17)='PINK'
-      clist(18)='PEACH'
-      clist(19)='BEIGE'
-      clist(20)='BRICK'
-      clist(21)='CHESTNUT'
-     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
+     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir','dbamv_speed','dbamv_vd','dbamv_u','dbamv_v','dbamv_dir')
       clist(1)='NAVY'
       clist(2)='BLUE'
       clist(3)='GREENISH_BLUE'
@@ -1623,8 +1672,27 @@ IMPLICIT NONE
       clist(19)='BEIGE'
       clist(20)='BRICK'   
      CASE DEFAULT
-      PRINT*, 'Undefined mode'
-      CALL EXIT(1)
+      clist(1)='NAVY'
+      clist(2)='BLUE'
+      clist(3)='GREENISH_BLUE'
+      clist(4)='CYAN'
+      clist(5)='SKY'
+      clist(6)='BLUISH_GREEN'
+      clist(7)='YELLOWISH_GREEN'
+      clist(8)='YELLOW'
+      clist(9)='ORANGE_YELLOW'
+      clist(10)='YELLOWISH_ORANGE'
+      clist(11)='ORANGE'
+      clist(12)='REDDISH_ORANGE'
+      clist(13)='RED_ORANGE'
+      clist(14)='RED'
+      clist(15)='PURPLE_RED'
+      clist(16)='PURPLE'
+      clist(17)='PINK'
+      clist(18)='PEACH'
+      clist(19)='BEIGE'
+      clist(20)='BRICK'
+      clist(21)='CHESTNUT'
     END SELECT
 
 
@@ -1752,8 +1820,18 @@ IMPLICIT NONE
       CALL PSETC('AXIS_ORIENTATION','VERTICAL')
       CALL PSETC('AXIS_POSITION','LEFT')
 
-      CALL PSETR('AXIS_MIN_VALUE',yval_plot(nyvals+1))
-      CALL PSETR('AXIS_MAX_VALUE',yval_plot(1))
+! Levels are in Km (not hPa)
+!-------------------------------------------------------
+      IF (TRIM(mode) == 'gpsro') THEN
+        CALL PSETR('AXIS_MAX_VALUE',yval_plot(nyvals+1))
+        CALL PSETR('AXIS_MIN_VALUE',yval_plot(1))
+	CALL PSETC('AXIS_TITLE_TEXT','Impact height')
+      ELSE
+        CALL PSETR('AXIS_MIN_VALUE',yval_plot(nyvals+1))
+        CALL PSETR('AXIS_MAX_VALUE',yval_plot(1))
+        CALL PSETC('AXIS_TITLE_TEXT',TRIM(cyaxis))
+      ENDIF
+      
       CALL PSETC('AXIS_TYPE','REGULAR')
 
       IF(l_hov_lat) THEN
@@ -1769,8 +1847,6 @@ IMPLICIT NONE
       CALL PSETR('AXIS_TICK_LABEL_HEIGHT',0.30)
       CALL PSETC('AXIS_TICK_LABEL_FIRST','OFF')
       CALL PSETC('AXIS_TITLE','ON')
-      CALL PSETC('AXIS_TITLE_ORIENTATION','VERTICAL')
-      CALL PSETC('AXIS_TITLE_TEXT',TRIM(cyaxis))
 !     CALL PSETC('AXIS_GRID','ON')
 !     CALL PSETC('AXIS_GRID_COLOUR','BLACK')
 !     CALL PSETI('AXIS_GRID_THICKNESS',1)
@@ -1837,8 +1913,15 @@ IMPLICIT NONE
       CALL PSETC('AXIS_ORIENTATION','VERTICAL')
       CALL PSETC('AXIS_TYPE','REGULAR')
 
-      CALL PSETR('AXIS_MIN_VALUE',yval_plot(nyvals+1))
-      CALL PSETR('AXIS_MAX_VALUE',yval_plot(1))
+! Levels are in Km (not hPa)
+!-------------------------------------------------------      
+      IF (TRIM(mode) == 'gpsro') THEN
+        CALL PSETR('AXIS_MAX_VALUE',yval_plot(nyvals+1))
+        CALL PSETR('AXIS_MIN_VALUE',yval_plot(1))
+      ELSE
+        CALL PSETR('AXIS_MIN_VALUE',yval_plot(nyvals+1))
+        CALL PSETR('AXIS_MAX_VALUE',yval_plot(1))
+      ENDIF
 
       IF(l_hov_lat) THEN
         CALL PSETR('AXIS_TICK_INTERVAL',dlat_h)

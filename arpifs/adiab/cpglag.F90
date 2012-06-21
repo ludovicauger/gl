@@ -4,7 +4,7 @@
 SUBROUTINE CPGLAG(KCURRENT_ITER,CDCONF,&
  & KNUMB,KSTGLO,KNUMBE,&
  & PGMV,PGMVS,&
- & PGM,POROGL,POROGM,&
+ & PGM,POROG,POROGL,POROGM,&
  & PB2,PGFLT1,&
  & PGMVT1,&
  & PGMVT1S,&
@@ -50,6 +50,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 !        PGMV          : "t-dt" and "t" GMV upper air variables.
 !        PGMVS         : "t-dt" and "t" GMV surface variables.
 !        PGM           : mapping factor.
+!        POROG         : surface orography.
 !        POROGL,POROGM : grad'(surface orography).
 !        PB2           : "SLB2" second buffer.
 !        PGFLT1        : "t+dt" GFL variables.
@@ -156,6 +157,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMBE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2) 
@@ -247,7 +249,7 @@ IF (LNHDYN .AND. LSLAG .AND. NVDVAR==4 .AND. ND4SYS==2 .AND. &
   ! * Compute a diagnostic value of NHX(t+dt) via GNHX.
   CALL GNHX( &
    ! --- INPUT -------------------------------------------------
-   & NPROMA,IST,IEND,ZOROGL_SR,ZOROGM_SR, &
+   & NPROMA,IST,IEND,POROG,ZOROGL_SR,ZOROGM_SR, &
    & PGMVT1S(1,YT1%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM), &
    & PGMVT1(1,1,YT1%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM), &
    & PGFLT1(1,1,YQ%MP1),PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM), &

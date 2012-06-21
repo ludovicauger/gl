@@ -17,6 +17,8 @@ SAVE
 ! 2004-Nov F. Vana    - update of CSLINT attribute
 ! 20-Feb-2005 Vivoda  - 3TL Eul PC scheme (GFLPC)
 ! 07/06/27 E. Holm    - TL/AD advection without wind increments LADV5
+! 12/04/08 J. Flemming - GFL attribute extention for GEMS 
+
 TYPE TYPE_GFLD
 ! Overall descriptor,dimensioning etc.
 INTEGER(KIND=JPIM) :: NUMFLDS          ! Number of GFL fields
@@ -97,6 +99,15 @@ INTEGER(KIND=JPIM) :: MP_SLX    ! Basic field "pointer" in SLBUF1 for CPG_PT
 INTEGER(KIND=JPIM) :: MPPT      ! Physics tendency "pointer"
 INTEGER(KIND=JPIM) :: MPPC      ! Predictor/corrector auxiliary array "pointer"
 
+! gems nl ext
+INTEGER(KIND=JPIM)  :: NCOUPLO4             ! Coupled to CTM by OASIS4 intefrace
+LOGICAL             :: LASSIM               ! use as Control Variable (either monitored or assimilated)
+INTEGER(KIND=JPIM)  :: IGRIBTC              ! GRIB code of Total Column
+INTEGER(KIND=JPIM)  :: IGRIBSFC             ! GRIB code of Surface Flux 
+LOGICAL             :: LDIFF                ! Diffusion  on
+LOGICAL             :: LCONV                ! Convection on
+REAL(KIND=JPRB)     :: RMOLMASS             ! Molar Mass 
+LOGICAL             :: LNEGFIX          ! Cut off negative values in sugridug an
 TYPE(TYPE_GFL_COMP),POINTER :: PREVIOUS ! Pointer to previously def. field
 
 END TYPE TYPE_GFL_COMP
@@ -131,7 +142,17 @@ LOGICAL :: LVSPLIP              ! vertical spline interpolation used for field (
 INTEGER(KIND=JPIM) :: NCOUPLING ! 1 if field is coupled by Davies relaxation, 0 if not,
                                 ! -1 if coupled with reference value for coupling REFVALC
 REAL(KIND=JPRB) :: REFVALC      ! Reference value for coupling, used in case 
-                                  ! NCOUPLING==-1
+                                ! NCOUPLING==-1
+! gems nl ext
+INTEGER(KIND=JPIM)             :: NCOUPLO4             ! Coupled to CTM by OASIS4 intefrace =1 input,=2 in&output,=-1 none
+LOGICAL             :: LASSIM               ! use as Control Variable (either monitored or assimilated)
+INTEGER(KIND=JPIM)  :: IGRIBTC          ! GRIB code of Total Column
+INTEGER(KIND=JPIM)  :: IGRIBSFC         ! GRIB code of Surface Flux 
+LOGICAL             :: LDIFF            ! Diffusion  on
+LOGICAL             :: LCONV            ! Convection on
+LOGICAL             :: LNEGFIX          ! Cut off negative values in sugridug and callpar
+REAL(KIND=JPRB)     :: RMOLMASS             ! Molar Mass 
+
 END TYPE TYPE_GFL_NAML
 
 !-------------------------------------------------------------------------

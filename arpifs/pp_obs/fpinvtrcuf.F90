@@ -13,7 +13,7 @@ USE YOMMCUF  , ONLY : RMCUFFP  ,NCUFNR  , &
 
 !       Purpose:
 !      ---------
-!		Transform RMCUFGPi from specral space to grid-point space
+!               Transform RMCUFGPi from specral space to grid-point space
 !       Interface
 !      ----------
 !               CALL FPINVTRCUF

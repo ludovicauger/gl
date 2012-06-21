@@ -1,11 +1,11 @@
 !**** 1D-Var in clouds/precipitation for SSM/I radiances
-!
+
 ! Provides diagnostic output for archiving in the ODB, 
 ! including the calculation of total column integrals 
 ! (in kg m^-2) of cloud and rain-related parameters.
 ! 
 ! A. Geer    16-Feb-2007     First implementation
-!
+
 subroutine onedvar_diagnostics ( &  
  & kstart, kend, & ! in: start and end points in grid point array 
  & kproma, &  ! in: no of grid pts.

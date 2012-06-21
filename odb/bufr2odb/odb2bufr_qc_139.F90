@@ -425,7 +425,7 @@ do jhdr=1,nrows_hdr
     ksec1( 12)=hour
     ksec1( 13)=minute
     ksec1( 14)=0        ! bufr master table
-    ksec1( 15)=6        ! version number of master tables used
+    ksec1( 15)=13        ! version number of master tables used
     ksec1( 16)=0        ! Originating subcentre
     ksec1( 17)=0
     ksec1( 18)=0
@@ -554,7 +554,6 @@ do jhdr=1,nrows_hdr
           qcv=body(jbody,j_fg_check_2)
           qc_val=qcv
         ENDIF
-        print*,'033251 fg_check2=',qc_val
       case default
       end select
 

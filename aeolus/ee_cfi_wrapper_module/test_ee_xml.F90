@@ -11,24 +11,28 @@ program test_ee_xml
   !     25-Jul-2006  J. de Kloe   added call to xml_tree_print()
   !     11-Jun-2007  J. de Kloe   adapted to changed xml_interface
   !     20-Jul-2007  J. de Kloe   added call to xml_tree_set_schema()
+  !     19-Oct-2007  J. de Kloe   added a nullify statement
+  !     05-Nov-2007  J. de Kloe   added xml_tree_set_namespace
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module
   USE ErrorHandler, only: program_abort, no_error
-  USE numerics, only: i_
   !  #]
   !  #[ Parameter/Variable/Type declarations
   implicit none
 
   ! general xml items
   TYPE(xml_node_type), pointer :: xml_tree
-  integer(i_) :: error_flag
+  integer :: error_flag
   character(len=max_str_len) :: path
   character(len=max_str_len) :: text
   character(len=max_str_len) :: attr_name
   character(len=max_str_len) :: attr_value
-  character(len=max_str_len) :: xml_schema_ref
+!  character(len=max_str_len) :: xml_schema_ref
+  character(len=max_str_len) :: xml_namespace_uri
 
   ! header items
   character(len=max_str_len) :: file_name        = "file_name_value"
@@ -39,7 +43,7 @@ program test_ee_xml
   character(len=max_str_len) :: file_type        = "file_type_value"
   character(len=max_str_len) :: validity_start   = "validity_start_value"
   character(len=max_str_len) :: validity_stop    = "validity_stop_value"
-  integer(i_)       :: file_version     = 1
+  integer                    :: file_version     = 1
   character(len=max_str_len) :: system           = "system_value"
   character(len=max_str_len) :: creator          = "creator_value"
   character(len=max_str_len) :: creator_version  = "creator_version_value"
@@ -53,6 +57,7 @@ program test_ee_xml
   !  #[ Program code for generating and writing xml
 
   ! define the xml-tree
+  nullify(xml_tree)
   call create_xml_tree(xml_tree, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"create_xml_tree")
@@ -62,10 +67,22 @@ program test_ee_xml
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_create_root")
 
+  print *,"... Setting namespace ..."
+  xml_namespace_uri="http://www.esa.int/schemas/ae/AUX_MET_12_01.01" 
+  call xml_tree_set_namespace(xml_tree, xml_namespace_uri, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_set_namespace")
 
-  print *,"... Setting Schema ..."
-  xml_schema_ref = "Dummy_Schema.xsd"
-  call xml_tree_set_schema(xml_tree,xml_schema_ref,error_flag)
+  print *,"... Setting second namespace ..."
+  xml_namespace_uri="http://www.esa.int/schemas/ae/AUX_MET_12_01.01" 
+  call xml_tree_set_namespace(xml_tree, xml_namespace_uri, error_flag,&
+                              xml_scope_name="xsi")
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_set_namespace")
+
+!  print *,"... Setting Schema ..."
+!  xml_schema_ref = "Dummy_Schema.xsd"
+!  call xml_tree_set_schema(xml_tree,xml_schema_ref,error_flag)
 
   print *,"... Creating Header ..."
   call xml_tree_create_header(xml_tree,ee_root_name,error_flag)
@@ -217,3 +234,4 @@ program test_ee_xml
   
   !  #]
 end program test_ee_xml
+

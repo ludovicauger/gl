@@ -253,7 +253,11 @@ pools: DO poolno=1, npools
                     ! Write "header" data for this FOV
                     !----------------------------------------------
         	    obs_date = data8(iobs, idate)
-                    write(iunit+j) obs_date, data4(iobs, 2:isurface)
+
+                if ( satellite(j) == 249 .OR. satellite(j) == 784 .OR. satellite(j) == 282 ) then
+                    data4(iobs,isurface)=5      ! This is a temporary solution (for cy33r1). The odb typesurf variable will
+                endif                           ! be initialised proporly in the forthcoming cycles
+                write(iunit+j) obs_date, data4(iobs, 2:isurface)
 	    
         	    !----------------------------------------------
                     ! Write channel dependant data for this FOV

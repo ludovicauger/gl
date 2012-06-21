@@ -10,6 +10,7 @@ program TestLiteDataModule
   !     05-Oct-2006 J. de Kloe   adapted to the new WorkingData structure
   !     03-Nov-2006 J. de Kloe   added call to AddDummyLatLonData()
   !                              and testprint for DateTime
+  !     16-Jan-2008 J. de Kloe   phase out integer kind i_
   !
   !  #]
   !  #[ Modules used:
@@ -23,17 +24,17 @@ program TestLiteDataModule
   USE EE_CFI_Datatypes, only: IntAs, maxlen_datetime_kvt,construct_kvt_datetime
   ! support modules
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
-  USE numerics, only: r8_, i_
+  USE numerics, only: r8_
   USE ErrorHandler, only: no_error, error_allocate, program_abort
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
   implicit none
   character(len=256) :: filename
-  integer(i_)        :: error_flag
-  integer(i_)        :: nr_BRCs_available
-  integer(i_)        :: read_which_BRC
-  integer(i_)        :: m, r
+  integer            :: error_flag
+  integer            :: nr_BRCs_available
+  integer            :: read_which_BRC
+  integer            :: m, r
   real(r8_)          :: alt_mid, beta_m
   character(len=maxlen_DateTime_KVT) :: txt_DateTime_KVT
 

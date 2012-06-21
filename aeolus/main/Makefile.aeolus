@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     25-Feb-2005              #
-#    last change: 19-Feb-2007              #
+#    last change: 21-Nov-2008              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -30,6 +30,9 @@ include ../Preproc_module/Objects.txt
 
 # Definition of the objects for Classification
 include ../Classification/Objects.txt
+
+# Definition of the objects for Meas_Selection_Weighting
+include ../Meas_Selection_Weighting/Objects.txt
 
 # Definition of the objects for OpticalProperties
 include ../OpticalProperties/Objects.txt
@@ -88,6 +91,7 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_XML) \
               $(MODINCFLAG)$(DEP_PREPROC) \
               $(MODINCFLAG)$(DEP_CLASSIFICATION) \
+              $(MODINCFLAG)$(DEP_SELANDWEIGHMEASUREMENTS) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
               $(MODINCFLAG)$(DEP_LITETESTDATA) \
@@ -105,7 +109,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
-EXECUTABLE           = L2B_processor
+EXECUTABLE1          = L2B_processor
+EXECUTABLE2          = Dummy_L2C_processor
 AUXTESTDATAFILE      = infile.dat
 BACKSCATTESTDATAFILE = backscatterdata.dat
 
@@ -123,7 +128,7 @@ L1B_DATAFILE2_30 = $(L1B_DATAFILE_30).DBL
 L1B_DATAFILE1_67 = $(L1B_DATAFILE_67).HDR
 L1B_DATAFILE2_67 = $(L1B_DATAFILE_67).DBL
 
-# objects needed by the executable
+# objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_DATASTRUCTURES) \
               $(OBJECTS_HLOS_RETRIEVAL) \
@@ -132,6 +137,7 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_XML) \
               $(OBJECTS_PREPROC) \
               $(OBJECTS_CLASSIFICATION) \
+              $(OBJECTS_SELANDWEIGHMEASUREMENTS) \
               $(OBJECTS_OPTICALPROPERTIES) \
               $(OBJECTS_MOLSCAT_MODULE) \
               $(OBJECTS_LITETESTDATA) \
@@ -146,24 +152,39 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
 	      $(OBJECTS_THINLAYER) \
               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
               $(OBJECTS_INPUT_SCREENING)
-OBJECTS = $(DEP_OBJECTS) l2bp_module.o
+OBJECTS1 = $(DEP_OBJECTS) l2bp_module.o
+OBJECTS2 = $(OBJECTS_SUPPORT) \
+           $(OBJECTS_DATASTRUCTURES) \
+           $(OBJECTS_XML) \
+           $(OBJECTS_KVT_MODULE) \
+           $(OBJECTS_DIRECTBINARYIO) \
+           $(OBJECTS_L2BC_FILE_HANDLING)
 
 # make the main program when make is used without options
-all: $(EXECUTABLE) $(AUXTESTDATAFILE) $(BACKSCATTESTDATAFILE) \
+all: $(EXECUTABLE1) $(EXECUTABLE2) \
+     $(AUXTESTDATAFILE) $(BACKSCATTESTDATAFILE) \
      $(ILIAD_CALIBFILE) $(ILIAD_TENTIFILE) $(ILIAD_TRANSFILE) \
      $(L1B_DATAFILE1_30) $(L1B_DATAFILE2_30) \
      $(L1B_DATAFILE1_67) $(L1B_DATAFILE2_67)
 
-# link the executable
-$(EXECUTABLE): $(EXECUTABLE).o $(OBJECTS) $(AUXTESTDATAFILE) \
-                                          $(BACKSCATTESTDATAFILE)
+# link the executables
+$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1) $(AUXTESTDATAFILE) \
+                                            $(BACKSCATTESTDATAFILE)
 	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE) \
-                $(EXECUTABLE).o $(OBJECTS) \
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+                $(EXECUTABLE1).o $(OBJECTS1) \
+                $(XML_LIBS_DIR) $(XML_LIBS)
+
+$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+                $(EXECUTABLE2).o $(OBJECTS2) \
                 $(XML_LIBS_DIR) $(XML_LIBS)
 
 # make all needed object files
-$(EXECUTABLE).o: $(EXECUTABLE).F90 $(OBJECTS)
+$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
+
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
 
 # make the L2BP_module
 l2bp_module.o: l2bp_module.F90 $(DEP_OBJECTS)
@@ -190,6 +211,9 @@ $(OBJECTS_MOLSCAT_MODULE):
 
 $(OBJECTS_CLASSIFICATION):
 	cd $(DEP_CLASSIFICATION); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_SELANDWEIGHMEASUREMENTS):
+	cd $(DEP_SELANDWEIGHMEASUREMENTS); $(MAKE) -f Makefile.aeolus
 
 # make the modules for HLOS retrieval, if needed
 $(OBJECTS_HLOS_RETRIEVAL):
@@ -310,7 +334,7 @@ clean:
 	@$(RM) $(RMFLAGS) $(L1B_DATAFILE1_30) $(L1B_DATAFILE2_30)
 	@$(RM) $(RMFLAGS) $(L1B_DATAFILE1_67) $(L1B_DATAFILE2_67)
 	@$(RM) $(RMFLAGS) $(BACKSCATTESTDATAFILE) 
-	@$(RM) $(RMFLAGS) $(EXECUTABLE)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
 	@$(RM) $(RMFLAGS) $(AUXTESTDATAFILE)
 	@$(RM) $(RMFLAGS) $(BACKSCATTESTDATAFILE)
 	@$(RM) $(RMFLAGS) $(ILIAD_CALIBFILE)

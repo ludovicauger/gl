@@ -160,7 +160,7 @@ ID=NDD(IUDATE)
 IM=NMM(IUDATE)
 IA=NCCAA(IUDATE)
  
-ZVT3 = RTIME(IA,IM,ID,IUSSSS)
+ZVT3 = RTIME(IA,IM,ID,IUSSSS,RDAY)
  
 write(*,*) 'validity times:'
 write(*,*) ZVT1

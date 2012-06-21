@@ -120,7 +120,6 @@ TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
 #include "echien.intfb.h"
-#include "sucst.intfb.h"
 #include "mod_ini.intfb.h"
 #include "updcal.intfb.h"
 
@@ -375,7 +374,8 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
         CALL FANION(IREP,IUNTIN,CDPREF,1,CDSUFF,LLEXIS,LLCOSP,INGRIB,INBITS,ISTRON,IPUILA)
         IF (IKNGRIB /= INGRIB) THEN
           CALL FAGIOT(INGRIB,IKNBPDG,IKNBCSP,IKSTRON,IKPUILA,IKDMOPL)
-          WRITE(NULOUT,*) 'The default value of NVGRIB is not that given by FAVORI:',IKNGRIB,'but that of the initial file :',INGRIB
+          WRITE(NULOUT,*) 'The default value of NVGRIB is not that given by FAVORI:',&
+           & IKNGRIB,'but that of the initial file :',INGRIB
         ENDIF
       ENDIF
       CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
@@ -432,7 +432,8 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
       ULOCEN=0.0_JPRB
       CALL MOD_INI(IUDATE,IUSSSS,ISTEP,NUCONF,NUSTOP,&
        & NSTEPINI,UTSTEP,NULOUT)
-      CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
+! obsolete, Nils ?!
+!      CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
       IF (LUELAM) THEN
         ! Needs remake to new LAM domain definition parameters
         CALL ABOR1('SUARG: REMAKE ETGBSEC2')
@@ -502,9 +503,10 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
 
       CALL MOD_INI(IUDATE,IUSSSS,ISTEP,NUCONF,NUSTOP,&
        & NSTEPINI,UTSTEP,NULOUT)
-      IF (.NOT.LLSPEXIST) THEN
-        CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
-      ENDIF
+! obsolete, Nils ?!
+!      IF (.NOT.LLSPEXIST) THEN
+!        CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
+!      ENDIF
       IF (.NOT.LUELAM) THEN
 
 !                 Grid definition

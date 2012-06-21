@@ -156,12 +156,14 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !    R. El Khatib : 01-08-07 Pruning options
 !    Y. Bouteloup : 28-01-05 Introduction of precipitation
 !    G. Hello : 05-01-27 snow, rain, graupel and tke
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !    Y. Seity : 07-12-20 hail
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMLUN   , ONLY : NULOUT
 
 !     -----------------------------------------------------------------
@@ -304,6 +306,9 @@ IF(LDOBS.AND.LDSPCH) THEN
   WRITE(NULOUT,*) 'OBS-OPERATOR OPTION REQUIRES LDSPCH=.FALSE.!'
   CALL ABOR1('APACHE')
 ENDIF
+IF(LRWSDLR) THEN
+  WRITE(NULOUT,*) 'APACHE CALLED WITH LRWSDLR=T (IMPROPER CALC PRES)!'
+ENDIF
 ISTART = KSTART
 IPROF = KPROF
 
@@ -332,7 +337,7 @@ CALL PPINIT(KPROMA,ISTART,IPROF,KLEV,ZPRESH,ZPRESF,ZPXP,ZPXPD)
 
 !*       1.5   COMPUTE HAIL+GRAUPEL
 
-ZGRHL1(ISTART:IPROF,0:KLEV)=PGR1(ISTART:IPROF,1:KLEV)+PHL1(ISTART:IPROF,1:KLEV)
+ZGRHL1(ISTART:IPROF,1:KLEV)=PGR1(ISTART:IPROF,1:KLEV)+PHL1(ISTART:IPROF,1:KLEV)
 
 !*       1.6   COMPUTE R, CP AND KAPA.
 

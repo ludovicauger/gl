@@ -6,9 +6,9 @@
  GenerateRBCdata: loaded TransFPinterp.dat
  GenerateRBCdata: loaded TENTI_SPECTRUM.dat
  GenerateRBCdata: loaded CALIB_GRID.dat
- daycount:         2375 seconds:                    45296 microseconds: 
-                   780000
- validity_start_datetime:KVT formatted = 03-JUL-2006 12:34:56.780000
+ daycount:         2832 seconds:                    45296 microseconds: 
+                        0
+ validity_start_datetime:KVT formatted = 03-OCT-2007 12:34:56.000000
  Handle_RBC_Headers: Filled FH
  Handle_RBC_Headers: Filled MPH
  Handle_RBC_Headers: Filled SPH
@@ -20,9 +20,9 @@
  Writing xml data to: 
  /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[2]
  WriteRBCfile: Writing XML header file ...
- AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001.HDR
+ AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR
  WriteRBCtoBinaryFile: writing RBC data to binary file: 
- AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001.DBL
+ AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL
  WriteRBCtoBinaryFile: writing MPH
  WriteRBCtoBinaryFile: writing SPH
  WriteRBCtoBinaryFile: writing RBC_DS

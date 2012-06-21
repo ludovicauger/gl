@@ -91,10 +91,12 @@ ielem=jelem
 if (isecsup(6)>1) ielem=kvals/isecsup(6)
 if(ielem > kelem) ielem=kelem
 call bufrex(inwords,ibufrProduct,isecsup,isec0,isec1,isec2,isec3,isec4, &
-            ielem,cnames,cunits,jvals,values,cEntries,iret)
+            ielem,cnames,cunits,jvals,values64,cEntries,iret)
 write(cerr,'(a3)') iret
 if (iret/=0) print*,'buread: bufrex error return code=',iret
 if (iret/=0) call abor1('buread:Error bufrex: return code='//cerr) 
+
+
 call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
 if (iret/=0) call abor1('Error busel: nonzero return code')
 if ((iverb>3).and.(iverb/=7)) call buprtdebug          ! for debugging only
@@ -123,6 +125,8 @@ timread=timread+ztime-ztprev
 
 !    Decode items in the set using Box method.
 
+nbdata=0
+
 loopsubsets : do jidx=1,nbset             ! Loop to expand subsets in product
 
   ! start timer
@@ -136,8 +140,8 @@ loopsubsets : do jidx=1,nbset             ! Loop to expand subsets in product
 
   if ((nbset>1).and.(iverb>1)) &
      print*,'buread: subset no.',jidx,' out of ',nbset
-  call bubox(jidx,isecsup,ielem,ktdexp,cnames,cunits,jvals,values, &
-             ibox,iapp,ilen,iboxr,vals,cboxn,cboxu,iret)
+  call bubox(jidx,isecsup,ielem,ktdexp,cnames,cunits,jvals,values64, &
+             ibox,iapp,ilen,iboxr,vals64,cboxn,cboxu,iret)
   write(cerr,'(a3)') iret
   if (iret/=0) then
     !call abor1('Error bubox: return code='//cerr)
@@ -150,6 +154,8 @@ loopsubsets : do jidx=1,nbset             ! Loop to expand subsets in product
       !if (iret/=0) call abor1('buread:Error pbubox failed')
     endif
   else
+
+    vals=vals64
 
     ! stop timer
     call system_clock(k1,k2,k3)
@@ -232,8 +238,6 @@ loopsubsets : do jidx=1,nbset             ! Loop to expand subsets in product
     chstid(idxset+1:idxset+nbmess)=chstidmess(1:nbmess)
     idxset=idxset+nbmess
     nbdata=idxset
-  else
-    nbdata=0
   endif
 
 enddo loopsubsets

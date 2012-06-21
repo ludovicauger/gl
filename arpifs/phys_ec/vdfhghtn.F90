@@ -576,7 +576,7 @@ ENDDO
 !test!
       ! ZMFMAX = 4.0_JPRB * ZMFMAX
         zmfmax = 2.0_jprb * zmfmax
-!
+
         IF ( PMFLX(JL,JK) > ZMFMAX ) THEN
           ZMFS(JL) = MIN(ZMFS(JL),ZMFMAX/PMFLX(JL,JK))
         ENDIF

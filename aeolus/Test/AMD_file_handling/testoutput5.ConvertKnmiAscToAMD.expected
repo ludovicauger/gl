@@ -1,0 +1,65 @@
+ starting ConvertKnmiAscToAMD
+ setting input file to: knmi_file.asc
+ setting num_profiles to:  12
+ setting num_profiles_to_skip to:  2
+ -------------------------------------
+ using input file:  knmi_file.asc
+ trying to convert:  12  profiles
+ skipping:           2  before starting the conversion
+ -------------------------------------
+ GetAuxiliaryDataKnmi: n_knmi_profiles = 5
+ GetAuxiliaryDataKnmi: n_knmi_levels   = 208
+ GetAuxiliaryDataKnmi: reading KNMI profile:  1
+ GetAuxiliaryDataKnmi: reading KNMI profile:  2
+ GetAuxiliaryDataKnmi: reading KNMI profile:  3
+ GetAuxiliaryDataKnmi: reading KNMI profile:  4
+ GetAuxiliaryDataKnmi: reading KNMI profile:  5
+ input file contained:  5  profiles
+ Converting  3  profiles
+ numbered  3  upto  5
+ ConvertKnmiAscToAmd: copying KNMI profile  3  to AMD profile  1
+ ConvertKnmiAscToAmd: copying KNMI profile  4  to AMD profile  2
+ ConvertKnmiAscToAmd: copying KNMI profile  5  to AMD profile  3
+ ConvertKnmiAscToAmd: initializing AMD_Headers
+ Handle_AMDHeaders: no L1B datastructure in memory ->
+ Handle_AMDHeaders: setting dummy date, time, and timestep in FH
+ Handle_AMDHeaders: Filled FH
+ Handle_AMDHeaders: no L1B datastructure in memory ->
+ Handle_AMDHeaders: information missing in AMD MPH.
+ Handle_AMDHeaders: Filled MPH
+ Handle_AMDHeaders: Filled SPH
+ ConvertKnmiAscToAmd: initialized AMD_Headers
+ ConvertKnmiAscToAmd: calling WriteAMDfile
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDfile: Writing AMD output file...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing AMD data to binary file: AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing MPH
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing SPH
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Geoloc_ADS_off_nadir (GeoADS1) for BRC #     1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Geoloc_ADS_off_nadir (GeoADS1) for BRC #     2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Geoloc_ADS_off_nadir (GeoADS1) for BRC #     3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Geoloc_ADS_nadir (GeoADS2) for BRC #     1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Geoloc_ADS_nadir (GeoADS2) for BRC #     2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Geoloc_ADS_nadir (GeoADS2) for BRC #     3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Met_MDS_off_nadir (MDS1) for BRC #     1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Met_MDS_off_nadir (MDS1) for BRC #     2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Met_MDS_off_nadir (MDS1) for BRC #     3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Met_MDS_nadir (MDS2) for BRC #     1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Met_MDS_nadir (MDS2) for BRC #     2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Met_MDS_nadir (MDS2) for BRC #     3
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[1]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[2]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[3]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[4]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[5]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[6]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[7]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[8]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[9]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[10]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[11]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[12]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[13]
+ Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[14]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully written AMD file: AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Size of binary AMD file was:        94778 bytes
+ done

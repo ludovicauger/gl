@@ -11,6 +11,7 @@ module UnformattedIO
   !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   31-Jul-2006 J. de Kloe renamed advance_file_pointer and set_file_pointer
   !                          to AdvanceFilePointer and SetFilePointer
+  !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #]
   !  #[ modules used
@@ -25,13 +26,13 @@ module UnformattedIO
                           error_opening_file
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE Numerics, only: i_, i4_, i8_, r8_, nbytes_i4_, nbytes_r8_
+  USE Numerics, only: i4_, i8_, r8_, nbytes_i4_, nbytes_r8_
   !  #]
   !  #[ variables
   implicit none
 
   ! the default verbosity setting is Error (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]
 contains
@@ -63,7 +64,7 @@ contains
     integer,                    intent(out)   :: error_flag
     
     ! local
-    integer(i4_)       :: filepos
+    integer            :: filepos
     integer(i4_)       :: head4, tail4
     integer(i8_)       :: head8, tail8, head, tail
 
@@ -283,7 +284,8 @@ contains
     integer,                     intent(out)   :: error_flag
     
     ! local
-    integer(i4_) :: i,j,k,dummytail, nvalues
+    integer      :: i,j,k,nvalues
+    integer(i4_) :: dummytail
     real(r8_)    :: value
 
     error_flag = no_error

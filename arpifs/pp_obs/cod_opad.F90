@@ -3,7 +3,7 @@ SUBROUTINE COD_OPAD( KDLEN  , KLEN   , KMXCOUNT,&
  &   PLWCF , PIWCF ,&
  &   PQF5  , PTF5  , PPRESH5, PPRESF5, PLSF5   ,& 
  &   PLWCF5, PIWCF5,& 
- &   PCOD)
+ &   PCOD,PTAUC)
 
 !*** *COD_OPAD* Adjoint Operator routine for aerosol optical depth observations
 
@@ -34,6 +34,7 @@ SUBROUTINE COD_OPAD( KDLEN  , KLEN   , KMXCOUNT,&
 !    OUTPUT PARAMETERS (REAL):
 !      ---         PCOD          Aerosol optical depth at different 
 !                                wavelengths 
+!      ---         PTAUC         Cloud optical depth per layer
 
 !     AUTHOR.
 !     -------
@@ -78,6 +79,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQF(KDLEN,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLWCF(KDLEN,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIWCF(KDLEN,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOD(KDLEN,KMXCOUNT)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTAUC(KDLEN,NFLEVG,KMXCOUNT)
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
@@ -281,6 +283,10 @@ DO JJ=1,KMXCOUNT
       Z1RADI= 0.0_JPRB
       ZBETAI= 0.0_JPRB
 
+!antje
+      PCOD(JL,JJ)=PCOD(JL,JJ)+PTAUC(JL,JK,JJ)
+      PTAUC(JL,JK,JJ)=0.0_JPRB   
+    
       ZTAUC(JL,JK) = ZTAUC(JL,JK)+PCOD(JL,JJ)
       ZTOI = ZTOI+ZTAUC(JL,JK)
       ZTOL = ZTOL+ZTAUC(JL,JK)

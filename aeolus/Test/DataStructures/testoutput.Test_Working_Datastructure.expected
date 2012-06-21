@@ -65,7 +65,7 @@ ENDREALACC
  testing PrintMieMeasurement:
  ----------------------------
 WorkingData%MieMeas(1)%nr_of_range_gates = +00024
-WorkingData%MieMeas(1)%datetime          = [missing]
+WorkingData%MieMeas(1)%datetime          = 
 REALACC(12)
 WorkingData%MieMeas(1)%RangeGate(01)%SatRange                  = [missing]
 WorkingData%MieMeas(1)%RangeGate(01)%IncAngle                  = [missing]
@@ -118,7 +118,7 @@ ENDREALACC
  testing PrintRayleighMeasurement:
  ---------------------------------
 WorkingData%RayleighMeas(1)%nr_of_range_gates = +00024
-WorkingData%RayleighMeas(1)%datetime          = [missing]
+WorkingData%RayleighMeas(1)%datetime          = 
 REALACC(12)
 WorkingData%RayleighMeas(1)%RangeGate(01)%SatRange             = [missing]
 WorkingData%RayleighMeas(1)%RangeGate(01)%IncAngle             = [missing]
@@ -181,7 +181,7 @@ WorkingData%nr_of_observations_mie_actual   = +00000
 WorkingData%nr_of_observations_rayleigh_max = +00003
 WorkingData%nr_of_observations_rayl_actual  = +00000
 WorkingData%MieMeas(01)%nr_of_range_gates = +00024
-WorkingData%MieMeas(01)%datetime          = [missing]
+WorkingData%MieMeas(01)%datetime          = 
 REALACC(12)
 WorkingData%MieMeas(01)%RangeGate(01)%SatRange                  = [missing]
 WorkingData%MieMeas(01)%RangeGate(01)%IncAngle                  = [missing]
@@ -231,7 +231,7 @@ WorkingData%MieMeas(01)%RangeGate(24)%class                     = not_yet_classi
 WorkingData%MieMeas(01)%RangeGate(24)%weight                    = [missing]
 ENDREALACC
 WorkingData%MieMeas(67)%nr_of_range_gates = +00024
-WorkingData%MieMeas(67)%datetime          = [missing]
+WorkingData%MieMeas(67)%datetime          = 
 REALACC(12)
 WorkingData%MieMeas(67)%RangeGate(01)%SatRange                  = [missing]
 WorkingData%MieMeas(67)%RangeGate(01)%IncAngle                  = [missing]
@@ -281,7 +281,7 @@ WorkingData%MieMeas(67)%RangeGate(24)%class                     = not_yet_classi
 WorkingData%MieMeas(67)%RangeGate(24)%weight                    = [missing]
 ENDREALACC
 WorkingData%RayleighMeas(01)%nr_of_range_gates = +00024
-WorkingData%RayleighMeas(01)%datetime          = [missing]
+WorkingData%RayleighMeas(01)%datetime          = 
 REALACC(12)
 WorkingData%RayleighMeas(01)%RangeGate(01)%SatRange             = [missing]
 WorkingData%RayleighMeas(01)%RangeGate(01)%IncAngle             = [missing]
@@ -335,7 +335,7 @@ WorkingData%RayleighMeas(01)%RangeGate(24)%class                = not_yet_classi
 WorkingData%RayleighMeas(01)%RangeGate(24)%weight               = [missing]
 ENDREALACC
 WorkingData%RayleighMeas(67)%nr_of_range_gates = +00024
-WorkingData%RayleighMeas(67)%datetime          = [missing]
+WorkingData%RayleighMeas(67)%datetime          = 
 REALACC(12)
 WorkingData%RayleighMeas(67)%RangeGate(01)%SatRange             = [missing]
 WorkingData%RayleighMeas(67)%RangeGate(01)%IncAngle             = [missing]

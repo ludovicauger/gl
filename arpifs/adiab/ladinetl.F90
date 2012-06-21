@@ -16,7 +16,7 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,LADVF    ,LQMHW    ,&
- & LQMHP    ,LSETTLS  ,L2TLFF   ,LELTRA  
+ & LQMHP    ,LSETTLST ,L2TLFF   ,LELTRA  
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,&
@@ -26,7 +26,6 @@ USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 
-#ifdef DOC
 !**** *LADINETL* - semi-LAgrangian scheme:   (tangent-linear version)
 !                Interface subroutine for interpolations and lagrangian
 !                trends. (Programme INterface d'Ensemble).
@@ -133,22 +132,21 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 
 !     Modifications.
 !     --------------
-!        Original : 98/06/15
-!        Modified 98-12-15 by C.Temperton: Cleaning, following LADINE.
-!        Modified 99-01-07 by C.Temperton: LCORAN option added.
-!        Modified 99-02-09 by C.Temperton: allow LELTRA for trajectory
-!         together with LSETTLS for RHS; fixes for LCUTRA
-!        Modified 99-06-16 by C.Temperton: L2TLFF option added.
-!        Modified 00-03-07 by C.Temperton: Bugfixes
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   Original : 98/06/15
+!   Modified 98-12-15 by C.Temperton: Cleaning, following LADINE.
+!   Modified 99-01-07 by C.Temperton: LCORAN option added.
+!   Modified 99-02-09 by C.Temperton: allow LELTRA for trajectory
+!    together with LSETTLS for RHS; fixes for LCUTRA
+!   Modified 99-06-16 by C.Temperton: L2TLFF option added.
+!   Modified 00-03-07 by C.Temperton: Bugfixes
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib : 01-08-07 Pruning options
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
@@ -196,7 +194,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT15(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT15(KPROMA) 
-! * INPUT/OUTPUT:
 !     ------------------------------------------------------------------
 
 ! - trigonometric arrays.
@@ -239,13 +236,15 @@ INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
 
 INTEGER(KIND=JPIM) :: IGLGLO, JGL, JROF
 
-LOGICAL :: LLSETTLS
+LOGICAL :: LLSETTLST
 
 REAL(KIND=JPRB) :: ZCOPH, ZDEPI, ZDSTRET, ZPHI, ZPIS2, ZPP,&
  & ZPP5, ZQQ, ZQQ5, ZSINX, ZZUT1, ZZVT1, &
  & ZPP9, ZQQ9, ZPP1, ZQQ1, ZPP95, ZQQ95, &
  & ZZUT15, ZZVT15, ZPHI5, ZCOPH5, ZSINX5  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "laconetl.intfb.h"
 #include "lainor2tl.intfb.h"
@@ -254,10 +253,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LADINETL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    PRELIMINARY INITIALISATIONS:
 !              ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('LADINETL',0,ZHOOK_HANDLE)
 ZDEPI  =2.0_JPRB*RPI
 ZPIS2  =0.5_JPRB*RPI
 
@@ -268,7 +270,7 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
-DO JGL=NDGSAH,NDGENH
+DO JGL=MAX(NDGSAH,LBOUND(NSLOFF,1)),MIN(NDGENH,UBOUND(NSLOFF,1)) 
   ISTALAT(JGL)=NSLOFF(JGL)
 ENDDO
 
@@ -278,12 +280,12 @@ ENDDO
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
+LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
 CALL LARMES2TL(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
  & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
  & NULOUT,ISTALAT,KBUFP,&
  & NVLAG,NWLAG,NITMP,&
- & LRPLANE,LLSETTLS,LELTRA,&
+ & LRPLANE,LLSETTLST,LELTRA,&
  & PURL0,PVRL0,PURL,PVRL,&
  & PURL05,PVRL05,PURL5,PVRL5,&
  & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&

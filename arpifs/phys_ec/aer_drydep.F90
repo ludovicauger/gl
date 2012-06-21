@@ -1,43 +1,43 @@
 SUBROUTINE AER_DRYDEP &
  !---input
- & ( KIDIA  , KFDIA , KLON  , KLEV   , KAERO  , KSTEP, &
- &   PCAERO , PCI   , PFAERI, PLSM   , PRHO   , &
+ & ( KIDIA  , KFDIA , KLON  , KLEV   , KDRYDP  , KSTEP, &
+ &   PAEDRYDP , PCI   , PFAERI, PLSM   , PRHO   , &
  &   PFAERO &
  & )
 
 
 !**** *AER_DRYDEP* -  ROUTINE FOR PARAMETRIZATION OF DRY DEPOSITION
-!
+
 !      Jean-Jacques Morcrette 
 !      following O.Boucher's formulation for LMD-Z
-!
+
 !      Dry deposition is (simply) represented by a modification of the 
 !      instantaneous surface flux by what comes down from layer just 
 !      above the surface
-!
+
 !**   INTERFACE.
 !     ----------
 !          *AER_DRYDEP* IS CALLED FROM *CALLPAR*.
-!
+
 ! INPUTS:
 ! -------
-! PFAERI (KLON,KAERO)   : INPUT SURFACE FLUX 	    (xx m-2)
-!
+! PFAERI (KLON,KDRYDP)   : INPUT SURFACE FLUX        (xx m-2)
+
 ! OUTPUTS:
 ! --------
-! PFAERO(KLON,KAERO)    : SURFACE FLUX              (xx m-2)
+! PFAERO(KLON,KDRYDP)    : SURFACE FLUX              (xx m-2)
 ! 
-!
+
 !     EXTERNALS.
 !     ----------
 !          NONE
-!
+
 !     MODIFICATIONS.
 !     -------------
-!
+
 !     SWITCHES.
 !     --------
-!
+
 !     MODEL PARAMETERS
 !     ----------------
 
@@ -62,20 +62,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KAERO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDRYDP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON), PCI(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCAERO(KLON,KLEV,KAERO)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEDRYDP(KLON,KLEV,KDRYDP)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHO(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFAERI(KLON,KAERO) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFAERI(KLON,KDRYDP) 
 
 !---output fields
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFAERO(KLON,KAERO) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFAERO(KLON,KDRYDP) 
 
 INTEGER(KIND=JPIM) :: JL, JAER
 REAL(KIND=JPRB) :: ZFROC, ZOCEA, ZLAND, ZLICE, ZSICE, ZRHO
-REAL(KIND=JPRB) :: ZVDEP(KAERO)
+REAL(KIND=JPRB) :: ZVDEP(KDRYDP)
 
 LOGICAL :: LLPRINT
 
@@ -96,7 +96,7 @@ DO JL=1,NSTPDBG
   ENDIF
 ENDDO
 
-DO JAER=1,KAERO
+DO JAER=1,KDRYDP
   DO JL=KIDIA,KFDIA
     ZLAND= PLSM(JL)
     ZOCEA= 1._JPRB-PLSM(JL)
@@ -111,7 +111,7 @@ DO JAER=1,KAERO
 ! RVDPxxx (from su_aerp, derived from LMDZ in m s-1)
 
     PFAERO(JL,JAER)=PFAERI(JL,JAER) &
-      & + ZVDEP(JAER)*PCAERO(JL,KLEV,JAER) * ZRHO
+      & + ZVDEP(JAER)*PAEDRYDP(JL,KLEV,JAER) * ZRHO
 
 !   formula is consistent: (xx m-2 s-1) - (m s-1) * (xx kg-1) * (kg m-3)
 !   PFAERO is then in xx m-2 s-1
@@ -120,7 +120,7 @@ DO JAER=1,KAERO
 ENDDO
 IF (LLPRINT) THEN
   WRITE(UNIT=NULOUT,FMT='(1x,''DRYDEP'',I3,9E12.5)') KSTEP,PRHO(KIDIA,KLEV),&
-    & (PFAERI(KIDIA,JAER),PFAERO(KIDIA,JAER),ZVDEP(JAER),PCAERO(KIDIA,KLEV,JAER),JAER=3,KAERO,3)
+    & (PFAERI(KIDIA,JAER),PFAERO(KIDIA,JAER),ZVDEP(JAER),PAEDRYDP(KIDIA,KLEV,JAER),JAER=3,KDRYDP,3)
 ENDIF
 
 !-----------------------------------------------------------------------

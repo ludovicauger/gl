@@ -1,15 +1,21 @@
 program Testprog_RBC_SPH
-
+  !  #[ Description
+  !     a simple test program to test the rbc_sph module
+  !     created by: J. de Kloe, KNMI
+  !
+  !     Modifications:
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_
+  !
+  !  #]
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE RBC_SPH, only: RBC_SPH_type, Init_RBC_SPH, Print_RBC_SPH, &
                      GetByteSize_RBC_SPH_KVT
   USE ErrorHandler, only: no_error, program_abort
-  USE Numerics, only: i_
 
   implicit none
 
   TYPE(RBC_SPH_type), pointer :: test_RBC_SPH
-  integer(i_) :: error_flag, size
+  integer :: error_flag, size
 
   error_flag = no_error
   nullify(test_RBC_SPH)

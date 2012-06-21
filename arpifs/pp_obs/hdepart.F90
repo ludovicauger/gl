@@ -105,7 +105,6 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 
 !*          1.2.1 Pick up observed value, bias and obs error
 !                 As well as VarQC parameters
-
     ZOBSV=ROBODY(IBODY,MDBVAR)
     ZOBSE=ROBODY(IBODY,MDBFOE)
     IF(LOBSTL) THEN
@@ -114,12 +113,16 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
       ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSEIF(IIVNM == NVNUMB(68)) THEN   ! reo3
       ZBIAS=ROBODY(IBODY,MDBTORB)
+    ELSEIF(IIVNM == NVNUMB(92)) THEN   ! reo3 ch4
+      ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSEIF(IIVNM == NVNUMB(79)) THEN   ! limb radiances
+      ZBIAS=ROBODY(IBODY,MDBTORB)
+    ELSEIF(IIVNM == NVNUMB(6)) THEN    ! TCWV observations
       ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSE
       ZBIAS=0.0_JPRB
     ENDIF
-    
+        
     IF(ZOBSV == RMDI .OR. ZBIAS == RMDI .OR. PHOFX(JOBS,JBODY) == RMDI) THEN
       ZDEP=RMDI
     ELSE
@@ -149,9 +152,9 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 
       IF(NCONF == 131 .AND. .NOT.LOBSREF.AND.ZDEP /= RMDI) THEN
         IF(LOBSTL) THEN
-	
-	  ! set the departure to ZERO for GPSRO when hi-res dep. missing
-	
+
+! set the departure to ZERO for GPSRO when hi-res dep. missing
+
           IF (IIVNM == NVNUMB(76) .AND. ROBODY(IBODY,MDBIFC1(NUPTRA+1)) == RMDI) THEN 
              ZDEP = 0.0_JPRB
           ELSE

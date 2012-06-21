@@ -11,7 +11,9 @@
 !        17/07/2007  P. Poli : blacklisting GPSRO data below 6km in NH
 !        18/12/2007  P. Poli : remove blacklisting of GPSRO below 6km in NH
 !                              use data up to 25 km altitude
-!
+!        19/06/2008  A.Dziedzic & I.Lelatko : added external variable names (index 35-41)
+!                                           : and special external variable name (index 13)
+!                                          
 !
 
 ! FAILCODE :
@@ -246,6 +248,13 @@ external pt;           ! 31) = 'PT'      ! product type
 external sonde_type;   ! 32) = 'SONDE_TYPE' ! sonde type
 external specific  ;   ! 33) = 'SPECIFIC' ! amsua=clwp sur mer
 external sea_ice   ;   ! 34) = 'SEA_ICE' ! sea-ice fraction
+external gen_centre;   ! 35) = 'GEN_CENTRE' ! Generating centre 
+external gen_subcentre;! 36) = 'GEN_SUBCENTRE' ! Generating sub-centre
+external datastream;   ! 37) = 'DATASTREAM'  ! defined in routine datastream in odb
+external ifs_cycle ;   ! 38) = 'IFS_CYCLE'! current IFS-cycle
+external retrsource;   ! 39) = 'RETRSOURCE' ! retrieval source
+external surftype  ;   ! 40) = 'SURFTYPE' ! surface type indicator
+external sza       ;   ! 41) = 'SZA'     ! solar zenith angle
 
 
 ! External variables (SPECIAL, i.e. related to obs. body entry only)
@@ -261,6 +270,8 @@ external fg_error is SPECIAL;      ! 9) = 'FG_ERROR'     ! first guess error
 external winchan_dep is SPECIAL;   !10) = 'WINCHAN_DEP'  ! window chan dep 
 external obs_t is SPECIAL;         !11) = 'OBS_T'        ! Obs temperature at same level, for R/S only.
 external elevation is SPECIAL;     !12) = 'ELEVATION'    ! antenna elevation for radar
+external winchan_dep2 is SPECIAL;  !13) = 'WINCHAN_DEP2' ! alternative window channel dep
+external tausfc is SPECIAL;        !14) = 'TAUSFC'       ! channel surface transmittance
 
 !===========================================================================
 !

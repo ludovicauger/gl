@@ -74,7 +74,7 @@ SUBROUTINE ACMODO( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PGEOSLC    : EQUIVALENT GEOPOTENTIEL POUR CALCUL DE dln Tv/dp
 ! PFPLSL     : LIQUID PRECIPITATION FLUX
 ! PFPLSN     : SOLID PRECIPITATION FLUX
-!
+
 ! - 1D
 ! PSIGP      : PRECIPITATION MESH FRACTION
 
@@ -264,9 +264,9 @@ ENDIF
 ! ------------------------------------------------------------------
 
 !     I - AUXILIARY CONSTANTS.
-!
+
 ! DEVELOPMENT AND TESTING SWITCHES
-!
+
 IDIFCQCD=1
 LLBO=.FALSE.   ! .T. for Open Loop
 ! things that should go to YOMPHY0 or so
@@ -346,17 +346,17 @@ ENDDO
     ZFEVP=0.0_JPRB
     INBAS=0
 
-!
+
 !       PRELIMINARY CALCULATIONS OF ALREADY DETERMINED PROPERTIES
-!
+
 ZSIG9=0.0_JPRB
 ZS12=0.0_JPRB
-!
+
 ! RESET DD SPEED AND  FRACTION AT KTDIA AND HIGHER
-!
+
 PDDOM(KIDIA:KFDIA,1:KTDIA)=0.0_JPRB
 PDDAL(KIDIA:KFDIA,1:KTDIA)=0.0_JPRB
-!
+
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
 ! PDDOM  : ADVECTED  ABSOLUTE DD VELOCITY omega_d 
@@ -411,9 +411,9 @@ DO JLON=KIDIA,KFDIA
   INACT(JLON,KTDIA)=0
   INND(JLON)=1
 ENDDO
-!
+
 ! Compute flux coefficients for advection in prognostic equation
-!
+
 ! 
 ! Remark: coefficients taken >0 in the formulation!
 ! BUT it could be that PDDOM<ZOMDT 
@@ -458,11 +458,11 @@ DO JLEV=KTDIA+1,KLEV
 !     FROM FULL LEVEL JLEV-1 TO JLEV
 
   DO JLON=KIDIA,KFDIA
-!
+
 ! INAV: CONDENSATE AVAILABILITY INDEX: if the net precipitation flux 
 !                                      at full level JLEV-1 si >0
 ! INACT: FINAL ACTIVITY INDEX
-!
+
 ! Update approximate cumulated  evaporation flux at interface Jlev-1:
 ! BEWARE: ZFEVP stores POSITIVE water vapour increments
 !         hence ZFPE must be SUBTRACTED from the gross precip
@@ -483,7 +483,7 @@ DO JLEV=KTDIA+1,KLEV
 ! ZQB        : "ZQN" AT THE BOTTOM OF THE SLAB WITH ENTRAINMENT "IN".
 
 
-!
+
 ! ZRMIX at half JLEV-1
     ZMIX=INAV(JLON)*ZENTRD(JLON)*&
                    &   (PAPHIF(JLON,JLEV-1)-PAPHIF(JLON,JLEV))
@@ -535,9 +535,9 @@ DO JLEV=KTDIA+1,KLEV
     ZRBB(JLON)=ZRBB(JLON)*ZFFSLC
     ZRBH(JLON)=ZRBH(JLON)*ZFFSLC
     ZRVH(JLON)=ZRVH(JLON)*ZFFSLC
-!
+
 ! We consider the phase at the half level between JLEV-1 and JLEV
-!
+
 !   ZDELTA=ZSNP(JLON,JLEV-1)
     ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZTB(JLON)))
     ZDELNL(JLON)=ZDELTA
@@ -554,12 +554,12 @@ DO JLEV=KTDIA+1,KLEV
     ZCP(JLON)=RCPD+ZCPVMD*ZQB(JLON)+ZRBH(JLON)
     ZDCP=ZRVH(JLON)+ZCPVMW+ZDELTA*(ZCPVMS-ZCPVMW)
 
-  IF (INAV(JLON).LE.0) THEN
-!
+  IF (INAV(JLON) <= 0) THEN
+
 !     NO CONDENSATE AVAILABLE, useless to compute a saturated descent
 !     DRY ADIABAT: ZDELQ=0
 !     THE DOWNDRAUGHT HAS TO VANISH
-!
+
 ! Should check the effect of  ZDCP !
     ZDELT= ((PAPHIF(JLON,JLEV-1)-PAPHIF(JLON,JLEV))-ZTB(JLON)*ZDCP)&
         &  /ZCP(JLON)
@@ -590,7 +590,7 @@ DO JLEV=KTDIA+1,KLEV
 
   DO JIT=1,NBITER
     DO JLON=KIDIA,KFDIA
-      IF (INAV(JLON).GT.0) THEN
+      IF (INAV(JLON) > 0) THEN
 
  
 !  NO SNOW OPTION DEPENDENT COMPUTATIONS:
@@ -624,7 +624,7 @@ DO JLEV=KTDIA+1,KLEV
     ZDELTA=ZSNP(JLON,JLEV-1)
  
 !     STABILITY TEST
-!
+
 ! expression for Tvc and Tv, assume same condensate 
 ! in the draught and the environment
 ! NOW REFER TO THE WET BULB in the environment
@@ -635,7 +635,7 @@ DO JLEV=KTDIA+1,KLEV
     ZKUO1=(ZTVN-ZTV)
 ! 
 !     DOWNDRAUGHT ACTIVITY DIAGNOSTIC
-!
+
 ! Active IF negatively buoyant 
 !        OR positive velocity at previous tstep (Activity history) 
 !        OR positive velocity at above layer 
@@ -668,9 +668,9 @@ DO JLEV=KTDIA+1,KLEV
 ! if returned to blue point, ZKUO1 will be zero
     ZTVN=(1.0_JPRB+RETV*ZQN(JLON))*ZTN(JLON)
     ZKUO1=MIN(0.0_JPRB,ZTVN-ZTV)
-!
+
 !  FINAL DOWNDRAUGHT PROPERTIES at full JLEV
-!
+
     ZQDN(JLON,JLEV)=ZQN(JLON)
     ZTDN(JLON,JLEV)=ZTN(JLON)
     ZSDN(JLON,JLEV)=(RCPD+ZCPVMD*ZQDN(JLON,JLEV))*ZTN(JLON)+PAPHIF(JLON,JLEV)
@@ -687,7 +687,7 @@ DO JLEV=KTDIA+1,KLEV
 !-------------------------------------------------------------
 ! Fall velocity of precipitation:
 ! ZGWP => following the phase !
-!
+
 ! not yet updated evaporation at JLEV
 ! so ZFPO is still the sum  PFPLL+PFPLN:
 ! ZGWP is absolute value of fall velocity *g*dt
@@ -814,7 +814,7 @@ ENDDO
       INBAS(JLON,JLEV)=ITRAN*IOLD
     ENDDO
   ENDDO
-!
+
 ! ---------------------------------------------------------
 !       RE-INTERPOLATIONS and Completion of stored values:
 ! ---------------------------------------------------------
@@ -840,18 +840,18 @@ DO JLON=KIDIA,KFDIA
 ! SECURITY: ZSIG < PSIGP (computed by acupm)
    ZSIG(JLON)=MIN(ZSIG(JLON),PSIGP(JLON))
 ENDDO
-!
-!
+
+
 !  NOW STORE THE FULL LEVEL MESH FRACTION in PDDAL
-!
+
    DO JLEV=KLEV,ITOP,-1
       DO JLON=KIDIA,KFDIA
         PDDAL(JLON,JLEV)=INACT(JLON,JLEV)*ZSIG(JLON)
       ENDDO
    ENDDO
-!
-!
-!
+
+
+
 !  PUT RELATIVE MASS FLUX AT INTERFACE LEVELS IN ZFORM
 !  ---------------------------------------------------
 !  sigma_d * (omega_d-omega_ed)
@@ -903,7 +903,7 @@ ENDDO
 !     PRESSURE GRADIENT TERME (KERSHAW & GREGORY SCHEME), 
 !     CONSIDERING THE ACTIVE LAYERS
 !*
-!
+
 INBAS=INBAS*INACT
 
 !*
@@ -944,21 +944,21 @@ ZVM=0.0_JPRB
   DO JLEV=ITOP+1,KLEV
     DO JLON=KIDIA,KFDIA
 
-!
+
 ! Net K coefficient: the full one, here 
 ! (split implicit is for the expression of the tendency ->fluxes)
-!
+
 ! ZBAS et ZNBA SONT NULS DANS LES COUCHES INACTIVES
 ! ZNBA EST NUL AUSSI A LA BASE
 ! ZBAS EST NON NUL SEULEMENT A LA BASE
       ZBAS=INBAS(JLON,JLEV)
       ZNBA=(1-INBAS(JLON,JLEV))*INACT(JLON,JLEV)
-!
+
 ! ? Is this treatment of  ZMIX  Obsolete ?
 ! if zmix=0, ZBET stays 1 beyond the cloud base !
       ZMIX=MAX(ZEPSMIX,ZRMIX(JLON,JLEV-1))
 !-  ZMIX=ZMIX/(1.0_JPRB+ZMIX) : done above
-!
+
       ZBET(JLON,JLEV)=ZBET(JLON,JLEV-1)*(1.0_JPRB-ZMIX)*ZNBA+ZBAS
 
 !     ZUM AND ZVM RESET TO PU(JLEV-1), PV AT FIRST ACTIVE LAYER
@@ -1003,11 +1003,11 @@ ZVM=0.0_JPRB
 !*
 ! ------------------------------------------------------------------
 !     X - FLUX COMPUTATION 
-!
+
 
 !     FINAL COMPUTATION OF FLUXES WITH SECURITY AGAINST NEGATIVE
 !     RESULTING WATER CONTENTS
-!
+
 !! New computation of the evaporation fluxes: the old one is comented
   PFESL(:,KLEV)=0._JPRB
   PFESN(:,KLEV)=0._JPRB
@@ -1065,7 +1065,7 @@ ZVM=0.0_JPRB
 !*   ----------------------------
 !    DOWNDRAUGHT DIFFUSION FLUXES
 !*   ----------------------------
-!
+
   ZS2=0.0_JPRB
   ZS3=0.0_JPRB
   ZS10=0.0_JPRB
@@ -1078,15 +1078,15 @@ ZVM=0.0_JPRB
 ! hence top to bottom.
 ! replace the downdraught values by the difference (psi-psi_d)
 ! assume no condensate inside the dd.
-!
+
   ZQDN(KIDIA:KFDIA,:)=ZQDN(KIDIA:KFDIA,:)-PQ(KIDIA:KFDIA,:)
   ZSDN(KIDIA:KFDIA,:)=ZSDN(KIDIA:KFDIA,:)-ZDSE(KIDIA:KFDIA,:)
   ZUM(KIDIA:KFDIA,:)=ZUM(KIDIA:KFDIA,:)-PU(KIDIA:KFDIA,:)
   ZVM(KIDIA:KFDIA,:)=ZVM(KIDIA:KFDIA,:)-PV(KIDIA:KFDIA,:)
-!
+
 ! Above itop: all fluxes are zero
 ! Level klev: ZFORM=0 there, hence all the fluxes are zero, too.
-!
+
   DO JLEV=KLEV-1,ITOP,-1
     DO JLON=KIDIA,KFDIA
       ZAUX=ZFORM(JLON,JLEV)/(PDELP(JLON,JLEV+1)+ZFORM(JLON,JLEV))

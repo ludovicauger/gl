@@ -3,11 +3,11 @@
 !****-------------------------------------------------------------------
 !     Purpose.      Receives 1D Var output where processing has
 !                   been done by helper processes
-!
+
 !     Externals.
 !     ----------
 !       Called from EC_PHYS
-!
+
 !     Modifications.
 !     --------------
 !        A. Geer       22-Mar-2006  Include analysed 10m wind

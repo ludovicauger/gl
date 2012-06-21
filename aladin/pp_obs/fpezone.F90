@@ -12,9 +12,7 @@ USE YOMFPIOS , ONLY : NFPXFLD
 USE YOMFPSC2 , ONLY : NFPBLOCS
 USE YOMFPDIM , ONLY : NFPBFOUT
 
-#ifdef DOC
-
-!**** *FPEZONE* - Interface to FPBIPER
+!**** *FPEZONE* - Interface to FPBIPERE
 
 ! **    Purpose:
 !       --------
@@ -38,7 +36,7 @@ USE YOMFPDIM , ONLY : NFPBFOUT
 !      Implicit arguments :  see USE above
 !      --------------------
 
-!      Externals: EXTFPF, FPBIPER, INCFPEZO.
+!      Externals: EXTFPF, FPBIPERE, INCFPEZO.
 !      ---------
 !      Author.
 !      -------
@@ -53,8 +51,8 @@ USE YOMFPDIM , ONLY : NFPBFOUT
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     -------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLENBUF 
@@ -90,8 +88,11 @@ INTEGER(KIND=JPIM) :: IBFA, IBFAL, ICHUNKS, IEFA, IEFAL, IFIELD,&
  & JFIELD, JLAT, JLON  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTERFACE
+#include "fpbipere.h"
+END INTERFACE
+
 #include "extfpf.intfb.h"
-#include "fpbiper.intfb.h"
 #include "incfpezo.intfb.h"
 #include "sumpioh.intfb.h"
 
@@ -153,14 +154,14 @@ DO JCH=1,ICHUNKS
     IEFAL=IBFA-1+IFLDOFF(MYPROC)+INFL
 
     IF (ALL(LDBIP(IBFAL:IEFAL))) THEN
-      CALL FPBIPER(NFPLUX,NFPGUX,NLON(1),NLAT(1),INFL,IZVAL,ZREAL)
+      CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),INFL,IZVAL,ZREAL,0)
     ELSE
       IFIELD=1
       DO JFIELD=1,INFL
         IFLDA=IBFAL-1+JFIELD
         IF (LDBIP(IFLDA)) THEN
-          CALL FPBIPER(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELD,IZVAL,&
-           & ZREAL(1,JFIELD))  
+          CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELD,IZVAL,&
+           & ZREAL(1,JFIELD),0)  
         ENDIF
       ENDDO
     ENDIF

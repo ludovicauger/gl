@@ -33,6 +33,20 @@
  ENDREALACC
  WHERE x2 < min(x1) or x2 > max(x1), max. error       : 
  REALACC(12)
-   .00000000    
+ 0.
+ ENDREALACC
+ TESTING EXTRAPOLATION OFF
+ REALACC(12)
+ expect in output exactly a missing indicator= 1.7E+38
+ found: 1.7E+38 1.7E+38 1.7E+38 1.7E+38
+ ENDREALACC
+ TESTING EXTRAPOLATION ON
+ testing outside the input boundaries by:
+ REALACC(12)
+ 0.1 1.
+ ENDREALACC
+ found max. error in percent:
+ REALACC(7)
+ 2.911041502650633
  ENDREALACC
  TestInterp1: Finished.

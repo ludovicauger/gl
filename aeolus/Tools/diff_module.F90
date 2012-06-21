@@ -18,6 +18,14 @@ module diff_module
   !     19-Feb-2007 J. de Kloe  added a note on a newly found known problem
   !     18-Apr-2007 J. de Kloe  added use of Compiler_Features
   !     01-Jun-2007 J. de Kloe  fixed a small bug in the linenumber print
+  !     03-Aug-2007 J. de Kloe  fixed a bug due to the double call to 
+  !                             compare_words, which failed when one of the
+  !                             words was a REALACC/ENDREALACC command
+  !                             and the other was not.
+  !     19-Oct-2007 J. de Kloe  added several nullify statements to
+  !                             suppress g95 warnings
+  !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !     26-Feb-2008 P. Poli     add --necsx1 switch
   !  #]
   !  #[ known problems:
   !
@@ -34,14 +42,6 @@ module diff_module
   !         in the support/stringtools.F90 module, which prints
   !         complex numbers in a uniform way on all platforms
   !
-  !      - when a difference is exactly at a line starting with a REALACC()
-  !        command, than calling compare_words on the same pair of words
-  !        gives a false result. The first call will switch to comparing reals.
-  !        The second call will then issue an error about the wrong order of
-  !        REALACC/ENDREALACC, when this is in fact not the case.
-  !        The end result however, is that a message is printed, which is what
-  !        is desired, because a difference is present.
-  
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -52,7 +52,7 @@ module diff_module
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
-  USE numerics,   only: i_, r8_
+  USE numerics,   only: r8_
   USE c_support,  only: get_filesize
   USE Compiler_Features, only: tabchar, retchar, newline
 
@@ -69,14 +69,14 @@ module diff_module
   ! a value to remember the module status
   logical, save :: module_is_initialised = .false.
   ! the default verbosity setting is Error (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]
 contains
   !-----------------------------------------------------
   subroutine Init_diff_module(ChoosenVerbosity)
     !  #[
-    integer(i_), optional, intent(in) :: ChoosenVerbosity
+    integer, optional, intent(in) :: ChoosenVerbosity
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
 
@@ -93,11 +93,11 @@ contains
     !  #[
     character(len=1), dimension(:), pointer :: buffer
     character(len=*), intent(in)  :: filename
-    integer(i_),      intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: filesize, fileunit
-    integer(i_) :: status, ios
+    integer :: filesize, fileunit
+    integer :: status, ios
 
     error_flag = no_error
     
@@ -163,10 +163,10 @@ contains
     character(len=1), dimension(:), pointer :: buffer1
     character(len=1), dimension(:), pointer :: buffer2
     logical,          intent(out) :: buffers_differ
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i
+    integer :: i
 
     error_flag = no_error
     buffers_differ = .false.
@@ -205,22 +205,24 @@ contains
     !  #]
   subroutine compare_buffers_word_by_word(buffer1, buffer2,&
                                           compare_ifort1, compare_ifort2,&
+                                          compare_necsx1,&
                                           buffers_differ, error_flag)
     !  #[
     character(len=1), dimension(:), pointer :: buffer1
     character(len=1), dimension(:), pointer :: buffer2
     logical,          intent(in)  :: compare_ifort1
     logical,          intent(in)  :: compare_ifort2
+    logical,          intent(in)  :: compare_necsx1
     logical,          intent(out) :: buffers_differ
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i,AllocStatus
-    integer(i_) :: linecount1, linecount2
-    integer(i_) :: size_buffer1, size_buffer2
-    integer(i_) :: current_pos_buffer1, current_pos_buffer2
-    integer(i_) :: line_start, line_end, len_w, len_r
-    logical     :: words_differ
+    integer :: i,AllocStatus
+    integer :: linecount1, linecount2
+    integer :: size_buffer1, size_buffer2
+    integer :: current_pos_buffer1, current_pos_buffer2
+    integer :: line_start, line_end, len_w, len_r
+    logical :: words_differ
     character(len=1), dimension(:), pointer :: word1
     character(len=1), dimension(:), pointer :: word2
     ! the next 2 are only used when compare_ifort1 is set
@@ -229,14 +231,16 @@ contains
     ! the next 2 are only used when compare_ifort2 is set
     character(len=1), dimension(:), pointer :: word2_remainder
     character(len=1), dimension(:), pointer :: word2_reconstructed
-    integer(i_), dimension(:), allocatable :: linenumbers1
-    integer(i_), dimension(:), allocatable :: linenumbers2
+    integer,          dimension(:), allocatable :: linenumbers1
+    integer,          dimension(:), allocatable :: linenumbers2
     logical :: msg_already_printed
 
     ! init
     error_flag = no_error
     buffers_differ = .false.
     nullify(word1,word2)
+    nullify(word1_remainder,word1_reconstructed)
+    nullify(word2_remainder,word2_reconstructed)
 
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"starting ascii word-by-word compare"
@@ -390,7 +394,8 @@ contains
 
        call compare_words(chararray2string(word1),&
                           chararray2string(word2),&
-                          words_differ,error_flag,silent=.true.)
+                          words_differ,error_flag,silent=.true., &
+                          flag_compare_necsx1=compare_necsx1)
        IF (error_flag .ne. no_error) return
 
 !IF (words_differ) THEN
@@ -422,7 +427,8 @@ contains
 
           call compare_words(chararray2string(word1_reconstructed),&
                              chararray2string(word2),&
-                             words_differ,error_flag)
+                             words_differ,error_flag, &
+                             flag_compare_necsx1=compare_necsx1)
           IF (error_flag .ne. no_error) return
           
           IF (words_differ) THEN
@@ -459,7 +465,8 @@ contains
 
        call compare_words(chararray2string(word1),&
                              chararray2string(word2_reconstructed),&
-                             words_differ,error_flag)
+                             words_differ,error_flag, &
+                             flag_compare_necsx1=compare_necsx1)
           IF (error_flag .ne. no_error) return
           
           IF (words_differ) THEN
@@ -482,18 +489,13 @@ contains
        IF (words_differ) THEN
           IF (.not. msg_already_printed) THEN
 
-! KNOWN problem:
-! when a difference is exactly at a line starting with a REALACC()
-! command, than calling compare_words on the same pair of words
-! gives a false result. The first call will switch to comparing reals.
-! The second call will then issue an error about the wrong order of
-! REALACC/ENDREALACC, when this is in fact not the case.
-
              ! compare again, but now allow to print the message
              call compare_words(chararray2string(word1),&
                           chararray2string(word2),&
-                          words_differ,error_flag)
-       IF (error_flag .ne. no_error) return
+                          words_differ,error_flag,&
+                          dont_switch_mode=.true., &
+                          flag_compare_necsx1=compare_necsx1)
+             IF (error_flag .ne. no_error) return
           END IF
 
           print *,"words differ !!!"
@@ -543,12 +545,12 @@ contains
     !  #[
     character(len=1), dimension(:), pointer :: buffer ! input
     character(len=1), dimension(:), pointer :: word   ! result
-    integer(i_), intent(inout)  :: current_pos ! to be updated
+    integer, intent(inout)  :: current_pos ! to be updated
 
     ! local variables
-    integer(i_) :: i
-    integer(i_) :: word_start, word_end, word_size
-    integer(i_) :: size_buffer
+    integer :: i
+    integer :: word_start, word_end, word_size
+    integer :: size_buffer
 
     size_buffer = size(buffer)
 
@@ -591,11 +593,11 @@ contains
     !  #[
     character(len=1), dimension(:), pointer :: buffer ! input
     character(len=1), dimension(:), pointer :: word   ! result
-    integer(i_), intent(inout)  :: current_pos ! to be updated
+    integer, intent(inout)  :: current_pos ! to be updated
 
     ! local variables
-    integer(i_) :: i
-    integer(i_) :: word_start, word_end, word_size
+    integer :: i
+    integer :: word_start, word_end, word_size
 
     ! scan, start at current_pos, untill a non-space character is found
     i = current_pos
@@ -632,123 +634,145 @@ contains
 
   end subroutine get_prev_word
     !  #]
-  subroutine compare_words(word1,word2,words_differ,error_flag,silent)
+  subroutine compare_words(word1_input,word2_input,words_differ,error_flag,silent,&
+                           dont_switch_mode,flag_compare_necsx1)
     !  #[
-    character(len=*), intent(in) :: word1 ! input
-    character(len=*), intent(in) :: word2 ! input
-    logical,          intent(out) :: words_differ ! result
-    integer(i_),      intent(out) :: error_flag   ! result
-    logical, optional, intent(in)  :: silent ! optional input
+    character(len=*),  intent(in)  :: word1_input ! input
+    character(len=*),  intent(in)  :: word2_input ! input
+    logical,           intent(out) :: words_differ ! result
+    integer,       intent(out) :: error_flag   ! result
+    logical, optional, intent(in)  :: silent           ! optional input
+    logical, optional, intent(in)  :: dont_switch_mode ! optional input
+    logical, optional, intent(in)  :: flag_compare_necsx1 ! optional input
 
     ! local variables and parameters
-    integer(i_), parameter :: comparing_reals = 1
-    integer(i_), parameter :: comparing_text  = 2
-    integer(i_), save      :: comparing_mode = comparing_text
+    integer, parameter :: comparing_reals = 1
+    integer, parameter :: comparing_text  = 2
+    integer, save      :: comparing_mode = comparing_text
 
-    integer(i_), save      :: acc
-    real(r8_),   save      :: allowed_rel_diff
+    integer,   save   :: acc
+    real(r8_), save   :: allowed_rel_diff
 
-    integer(i_)            :: n
-    character(len=20)      :: command
-    logical                :: succes
+    integer           :: n
+    character(len=20) :: command
+    logical           :: do_not_switch_mode
+    logical           :: is_real_word1, is_real_word2
+    logical           :: is_complex_word1, is_complex_word2
 
-    character(len=len(word1)) :: word1_part1
-    character(len=len(word1)) :: word1_part2
-    character(len=len(word2)) :: word2_part1
-    character(len=len(word2)) :: word2_part2
+    character(len=len(word1_input)+1) :: word1_local
+    character(len=len(word1_input)+1) :: word1_local_part1
+    character(len=len(word1_input)+1) :: word1_local_part2
+    character(len=len(word2_input)+1) :: word2_local
+    character(len=len(word2_input)+1) :: word2_local_part1
+    character(len=len(word2_input)+1) :: word2_local_part2
 
     ! init
     words_differ      = .false.
     error_flag        = no_error
 
-    command = word1
-    n = len_trim(word1)
+    ! dont_switch_mode should be set when this compare_words() routine
+    ! is called twice on the same pair of words 
+    ! (for example first in silent mode, then in non-silent mode).
+    do_not_switch_mode = .false.
+    if (present(dont_switch_mode)) &
+         do_not_switch_mode = dont_switch_mode
+
+    command = word1_input
+    n = len_trim(word1_input)
     IF (n .ge. 7) THEN
-       IF (word1(1:7) .eq. real_command_start) &
+       IF (word1_input(1:7) .eq. real_command_start) &
             command = real_command_start
     END IF
     IF (n .ge. 10) THEN
-       IF (word1(1:10) .eq. real_command_end) &
+       IF (word1_input(1:10) .eq. real_command_end) &
             command = real_command_end
+    END IF
+
+    IF (.not. do_not_switch_mode) THEN
+       select case (comparing_mode)
+       case(comparing_text)
+          !  #[
+          select case (command)
+          case(real_command_start) 
+             IF (LocalVerbosity .ge. VerbosityReport) &
+                  print *,"Switching to comparing reals"
+             comparing_mode = comparing_reals
+             ! get the accuracy
+             call get_real_acc(word1_input,acc,error_flag)
+             IF (error_flag .ne. no_error) return
+             
+             allowed_rel_diff = 1./(10.**acc)
+             IF (LocalVerbosity .ge. VerbosityReport) &
+                  print *,"REALACC = ",acc," Allowed_rel_diff = ",&
+                          allowed_rel_diff
+             
+          case(real_command_end) 
+             print *,"ERROR in compare_words()"
+             print *,"the command ",real_command_end," should always follow"
+             print *,"a ",real_command_start," but the order seems wrong here"
+             print *,"word1 = ",trim(word1_input)
+             print *,"word2 = ",trim(word2_input)
+             error_flag = error_diff_tool_syntax_error
+             return
+          end select
+          
+          !  #]
+       case(comparing_reals)
+          !  #[
+          select case (command)
+          case(real_command_start) 
+             print *,"ERROR in compare_words()"
+             print *,"the command ",real_command_start," should always be"
+             print *,"terminated by a ",real_command_end," command,"
+             print *,"but the order seems wrong here"
+             print *,"word1 = ",trim(word1_input)
+             print *,"word2 = ",trim(word2_input)
+             error_flag = error_diff_tool_syntax_error
+             return
+          case(real_command_end) 
+             comparing_mode = comparing_text
+             IF (LocalVerbosity .ge. VerbosityReport) &
+                  print *,"Switching to comparing text"
+          end select
+          !  #]
+       case default
+          !  #[ this should never happen !
+          print *,"ERROR in compare_words(): impossible case !!!"
+          error_flag = error_programming
+          return
+          !  #]
+       end select
     END IF
 
     select case (comparing_mode)
     case(comparing_text)
-       !  #[
-
-       select case (command)
-       case(real_command_start) 
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"Switching to comparing reals"
-          comparing_mode = comparing_reals
-          ! get the accuracy
-          call get_real_acc(word1,acc,error_flag)
-          IF (error_flag .ne. no_error) return
-
-          allowed_rel_diff = 1./(10.**acc)
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"REALACC = ",acc," Allowed_rel_diff = ",allowed_rel_diff
-
-       case(real_command_end) 
-          print *,"ERROR in compare_words()"
-          print *,"the command ",real_command_end," should always follow"
-          print *,"a ",real_command_start," but the order seems wrong here"
-          error_flag = error_diff_tool_syntax_error
-          return
-       end select
-
-       !  #]
+       call textcompare_words(word1_input,word2_input,words_differ,silent)
     case(comparing_reals)
-       !  #[
-       select case (command)
-       case(real_command_start) 
-          print *,"ERROR in compare_words()"
-          print *,"the command ",real_command_start," should always be"
-          print *,"terminated by a ",real_command_end," command,"
-          print *,"but the order seems wrong here"
-          error_flag = error_diff_tool_syntax_error
-          return
-       case(real_command_end) 
-          comparing_mode = comparing_text
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"Switching to comparing text"
-       end select
-       !  #]
-    case default
-       !  #[ this should never happen !
-       print *,"ERROR in compare_words(): impossible case !!!"
-       error_flag = error_programming
-       return
-       !  #]
-    end select
-
-    select case (comparing_mode)
-    case(comparing_text)
-       call textcompare_words(word1,word2,words_differ,silent)
-    case(comparing_reals)
-       IF (is_real(word1) .and. is_real(word2)) THEN
+       call determine_is_real(word1_input,word1_local,is_real_word1,flag_compare_necsx1)
+       call determine_is_real(word2_input,word2_local,is_real_word2)
+       IF (is_real_word1 .and. is_real_word2) THEN
           ! comparing the words as real numbers, allowing differences
           ! in real numbers upto the specified accuracy
-          call realcompare_words(word1,word2,allowed_rel_diff,acc,&
+          call realcompare_words(word1_local,word2_local,allowed_rel_diff,acc,&
                                  words_differ,silent)
        ELSE 
           ! check if we have a complex number
-          IF (is_complex(word1) .and. is_complex(word2)) THEN
+          call determine_is_complex(word1_input,word1_local_part1,word1_local_part2,is_complex_word1,flag_compare_necsx1)
+          call determine_is_complex(word2_input,word2_local_part1,word2_local_part2,is_complex_word2)
+          IF (is_complex_word1 .and. is_complex_word2) THEN
              !print *,"complex number found !!!"
-             call split_complex_word(word1,word1_part1,word1_part2,succes)
-             call split_complex_word(word2,word2_part1,word2_part2,succes)
              ! compare the real parts
-             call realcompare_words(word1_part1,word2_part1,&
+             call realcompare_words(word1_local_part1,word2_local_part1,&
                                     allowed_rel_diff,acc,words_differ,silent)
              IF (words_differ) return
              ! compare the imaginary parts
-             call realcompare_words(word1_part2,word2_part2,&
+             call realcompare_words(word1_local_part2,word2_local_part2,&
                                     allowed_rel_diff,acc,words_differ,silent)
              IF (words_differ) return
           ELSE
              ! if the words are not reals, and also not complex numbers
              ! fall back to normal text comparison
-             call textcompare_words(word1,word2,words_differ,silent)
+             call textcompare_words(word1_input,word2_input,words_differ,silent)
           END IF
        END IF
     end select
@@ -797,11 +821,11 @@ contains
   subroutine realcompare_words(word1,word2,allowed_rel_diff,acc,&
                                words_differ,silent)
     !  #[ compare the words as reals
-    character(len=*), intent(in)  :: word1 ! input
-    character(len=*), intent(in)  :: word2 ! input
-    real(r8_),        intent(in)  :: allowed_rel_diff
-    integer(i_),      intent(in)  :: acc
-    logical,          intent(out) :: words_differ ! result
+    character(len=*),  intent(in)  :: word1 ! input
+    character(len=*),  intent(in)  :: word2 ! input
+    real(r8_),         intent(in)  :: allowed_rel_diff
+    integer,           intent(in)  :: acc
+    logical,           intent(out) :: words_differ ! result
     logical, optional, intent(in)  :: silent ! optional input
 
     ! local variables
@@ -816,7 +840,7 @@ contains
 
     real(r8_)        :: nr1, nr2, max_abs_val, allowed_abs_diff
     character(len=2) :: acc_str
-    integer(i_)      :: ios
+    integer          :: ios
 
     be_silent = .false.
     IF (present(silent)) be_silent = silent
@@ -924,15 +948,17 @@ contains
   subroutine print_context(buffer, current_pos_buffer)
     !  #[ 
     character(len=1), dimension(:), pointer    :: buffer             ! input
-    integer(i_),                    intent(in) :: current_pos_buffer ! input
+    integer,                        intent(in) :: current_pos_buffer ! input
 
     ! local variables
-    integer(i_), parameter :: nr_context_words = 5
-    integer(i_) :: copied_current_pos
-    integer(i_) :: context_start
-    integer(i_) :: context_end
-    integer(i_) :: w, size_buffer
+    integer, parameter :: nr_context_words = 5
+    integer :: copied_current_pos
+    integer :: context_start
+    integer :: context_end
+    integer :: w, size_buffer
     character(len=1), dimension(:), pointer :: word   ! result
+
+    nullify(word)
 
     copied_current_pos = current_pos_buffer
     size_buffer        = size(buffer)
@@ -968,7 +994,7 @@ contains
     character(len=size(chararray)) :: text           ! output
     logical, optional, intent(in)  :: remove_newline ! optional input
 
-    integer(i_) :: n,i
+    integer :: n,i
     n = size(chararray)
     text = transfer(chararray,text)
 
@@ -982,44 +1008,101 @@ contains
 
   end function chararray2string
     !  #]
-  function is_real(word) result(string_is_a_real)
+  subroutine determine_is_real(word_input,word_output,string_is_a_real,flag_necsx)
     !  #[
 
-    character(len=*), intent(in) :: word
-    logical :: string_is_a_real
+    character(len=*),  intent(in)  :: word_input
+    character(len=len(word_input)+1),  intent(out) :: word_output
+    logical,           intent(out) :: string_is_a_real
+    logical, optional, intent(in)  :: flag_necsx ! optional input
 
     ! local parameters
     character(len=*), parameter :: allowed_real_characters = &
          "0123456789-+Ee."
-    character(len=*), parameter :: allowed_digits = &
+    character(len=*), parameter :: allowed_real_characters_necsx = &
+         "0123456789-+ED."
+     character(len=*), parameter :: allowed_digits = &
          "0123456789"
 
     ! local variable
-    integer(i_) :: result
-    integer(i_) :: pos_E1, pos_E2, pos_min1, pos_min2, pos_plus1, pos_plus2
+    integer :: result
+    integer :: pos_E1, pos_E2, pos_min1, pos_min2, pos_plus1, pos_plus2
+    integer :: pos_D1, pos_D2, pos_sign1, pos_sign2
+    logical :: do_necsx
+    character(len=len(word_input)) :: word_copy
+
+    do_necsx=.FALSE.
+    if (present(flag_necsx)) do_necsx=flag_necsx
 
     ! assume we have a real number
     string_is_a_real = .true.
+    word_output(:)=" "
+    word_output(1:len_trim(word_input))=word_input(1:len_trim(word_input))
 
     ! first see if we have any characters that cannot be part of a real
-    result = verify(trim(word),allowed_real_characters)
+    IF (do_necsx) THEN
+       result = verify(trim(word_output),allowed_real_characters_necsx)
+    ELSE
+       result = verify(trim(word_output),allowed_real_characters)
+    ENDIF
     IF (result .ne. 0) string_is_a_real = .false.
 
     ! then see if there is a digit in it, to catch cases
     ! like a string of dashes: "-----" to be interpreted as a number
-    result =  scan(trim(word),allowed_digits)
+    result =  scan(trim(word_output),allowed_digits)
     IF (result .eq. 0) string_is_a_real = .false.
+
+    ! for the NEC-SX:
+    ! - replace exponent indicator "D" by "E"
+    ! - add exponent indicator "E" if there isn't any before the exponent digits
+    IF (do_necsx) THEN
+       pos_D1 = scan(trim(word_output),"D")
+       pos_D2 = scan(trim(word_output),"D",back=.true.)
+       ! see if a "D" character is present
+       IF (pos_D1 .ne. 0) THEN
+          ! multiple "D" chars seem present
+          IF (pos_D1 .ne. pos_D2) THEN
+             string_is_a_real = .false.
+          ELSE ! replace "D" by "E"
+             word_output(pos_D1:pos_D1)="E"
+          ENDIF
+       ENDIF
+       pos_E1 = scan(trim(word_output),"E")
+       pos_E2 = scan(trim(word_output),"E",back=.true.)
+       ! see if a "E" character is present
+       IF (pos_E1 .ne. 0) THEN
+          ! multiple "E" chars seem present
+          IF (pos_E1 .ne. pos_E2) string_is_a_real = .false.
+       ELSEIF (len_trim(word_output) > 1) THEN ! there is no "E"
+          pos_sign1 = scan(word_output(2:len_trim(word_output)),"+-")
+          pos_sign2 = scan(word_output(2:len_trim(word_output)),"+-",back=.true.)
+          ! see if a + or a - sign is present
+          IF (pos_sign1 .ne. 0) THEN
+             ! multiple signs seem present
+             IF (pos_sign1 .ne. pos_sign2) THEN
+                string_is_a_real = .false.
+             ELSE ! one sign is present, and "E" is missing: insert "E"
+                word_copy(:)=" "
+                word_copy=trim(word_output)
+                word_output(:)=" "
+                word_output(1:pos_sign1)=word_copy(1:pos_sign1)
+                word_output(pos_sign1+1:pos_sign1+1)='E'
+                word_output(pos_sign1+2:len_trim(word_copy)+1)=word_copy(pos_sign1+1:len_trim(word_copy))
+             ENDIF
+          ENDIF
+       ENDIF
+    ENDIF
 
     ! if a -/+ character is present,
     ! then make sure it is either the first character,
     ! or it follows directly the e/E character.
-    IF (scan(trim(word),"-+") .ne. 0) THEN
-       pos_plus1 = scan(trim(word),"+")
-       pos_plus2 = scan(trim(word),"+",back=.true.)
-       pos_min1  = scan(trim(word),"-")
-       pos_min2  = scan(trim(word),"-",back=.true.)
-       pos_E1    = scan(trim(word),"eE")
-       pos_E2    = scan(trim(word),"eE",back=.true.)
+    IF (scan(trim(word_output),"-+") .ne. 0) THEN
+       pos_plus1 = scan(trim(word_output),"+")
+       pos_plus2 = scan(trim(word_output),"+",back=.true.)
+       pos_min1  = scan(trim(word_output),"-")
+       pos_min2  = scan(trim(word_output),"-",back=.true.)
+       pos_E1    = scan(trim(word_output),"eE")
+       pos_E2    = scan(trim(word_output),"eE",back=.true.)
        !print *,"pos_E1/2    = ",pos_E1,   pos_E2
        !print *,"pos_plus1/2 = ",pos_plus1,pos_plus2
        !print *,"pos_min1/2  = ",pos_min1, pos_min2
@@ -1116,48 +1199,65 @@ contains
 
     END IF
 
-  end function is_real
+  end subroutine determine_is_real
 
     !  #]
-  function is_complex(word) result(string_is_a_complex_nr)
+  subroutine determine_is_complex(word_input,word_output_part1,word_output_part2, &
+                                  string_is_a_complex_nr,flag_necsx)
     !  #[
-    character(len=*), intent(in) :: word
-    logical :: string_is_a_complex_nr
+    character(len=*),  intent(in)  :: word_input
+    character(len=len(word_input)+1),  intent(out) :: word_output_part1
+    character(len=len(word_input)+1),  intent(out) :: word_output_part2
+    logical,           intent(out) :: string_is_a_complex_nr
+    logical, optional, intent(in)  :: flag_necsx ! optional input
 
     ! REMARK: complex real numbers seem to be printed by default
     !         as (real,real) without any intermediate spaces
 
     ! local parameter
-    character(len=*), parameter :: allowed_complex_characters = &
+    character(len=*), parameter :: allowed_cmplx_characters = &
          "0123456789-+Ee.(,)"
+    character(len=*), parameter :: allowed_cmplx_characters_necsx = &
+         "0123456789-+ED.(,)"
 
     ! local variable
-    integer(i_)              :: result
-    character(len=len(word)) :: part1
-    character(len=len(word)) :: part2
+    integer                  :: result
+    character(len=len(word_input)) :: word_part1
+    character(len=len(word_input)) :: word_part2
     logical                  :: succes
+    logical                  :: is_real_part1, is_real_part2
+    logical                  :: do_necsx
 
     !print *,"testjos inside is_complex()"
     !print *,"complex test for word = ",word
 
+    do_necsx=.FALSE.
+    if (present(flag_necsx)) do_necsx=flag_necsx
+
     ! first inspect the whole word
     string_is_a_complex_nr = .true.
-    result = verify(trim(word),allowed_complex_characters)
+    IF (do_necsx) THEN
+       result = verify(trim(word_input),allowed_cmplx_characters_necsx)
+    ELSE
+       result = verify(trim(word_input),allowed_cmplx_characters)
+    ENDIF
 
     IF (result .ne. 0) string_is_a_complex_nr = .false.
 
-    call split_complex_word(word,part1,part2,succes)
+    call split_complex_word(word_input,word_part1,word_part2,succes)
     IF (.not. succes)  then
        string_is_a_complex_nr = .false.
        return
     end if
 
-    if (.not. is_real(part1) .or. .not. is_real(part2)) then
+    call determine_is_real(word_part1,word_output_part1,is_real_part1,flag_necsx)
+    call determine_is_real(word_part2,word_output_part2,is_real_part2,flag_necsx)
+    if (.not. is_real_part1 .or. .not. is_real_part2) then
        string_is_a_complex_nr = .false.
        return
     end if
 
-  end function is_complex
+  end subroutine determine_is_complex
     !  #]
   subroutine split_complex_word(word,part1,part2,succes)
     !  #[
@@ -1167,9 +1267,9 @@ contains
     logical,                  intent(out) :: succes
 
     ! local variables
-    integer(i_) :: pos_open_bracket
-    integer(i_) :: pos_close_bracket
-    integer(i_) :: pos_comma
+    integer :: pos_open_bracket
+    integer :: pos_close_bracket
+    integer :: pos_comma
 
     ! init 
     succes = .true.
@@ -1200,11 +1300,11 @@ contains
   subroutine get_real_acc(word,acc,error_flag)
     !  #[
     character(len=*), intent(in)  :: word
-    integer(i_),      intent(out) :: acc
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: acc
+    integer,          intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: ios
+    integer :: ios
 
     error_flag = no_error
     acc = -1
@@ -1247,5 +1347,4 @@ contains
   end subroutine get_real_acc
     !  #]
   !-----------------------------------------------------
-
 end module diff_module

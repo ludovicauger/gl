@@ -13,7 +13,7 @@ real zzz
 ! security
 
 
-print*,'inihard: preinitializing hard-coded statistics counters'
+if (iverb>0) print*,'inihard: preinitializing hard-coded statistics counters'
 
 if (allocated(ictitem)) deallocate(ictitem)
 if (allocated(iorall)) deallocate(iorall)

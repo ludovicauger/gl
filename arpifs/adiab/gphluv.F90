@@ -67,11 +67,11 @@ SUBROUTINE GPHLUV(&
 !   09-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
 !   21-Jan-2005 K. Yessad  Remove useless dummy arguments.
 !   07-Mar-2007 K. Yessad  Remove LVERAVE_HLUV.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM,LVFE_Z_TERM
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -108,13 +108,6 @@ IF (LHOOK) CALL DR_HOOK('GPHLUV',0,ZHOOK_HANDLE)
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
 IF(CDLOCK /= 'GPHLUV') CALL ABOR1('GPHLUV: BAD NUMBER OF ARGUMENTS!')
-
-!     ------------------------------------------------------------------
-
-IF (LVERTFE.AND.LVFE_X_TERM.AND.LVFE_Z_TERM) THEN
-  ! * GPHLUV should not be called in this case (half-level winds not required).
-  CALL ABOR1(' GPHLUV: should not be called if LVFE_X_TERM.AND.LVFE_Z_TERM=T!')
-ENDIF
 
 !     ------------------------------------------------------------------
 

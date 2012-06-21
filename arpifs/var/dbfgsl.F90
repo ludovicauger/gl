@@ -80,4 +80,4 @@ do j=K_JMIN,jfin
   YD_D%data = YD_D%data + Z_R*YD_SBAR(jp)%data
 enddo
 IF (LHOOK) CALL DR_HOOK('DBFGSL',1,ZHOOK_HANDLE)
-end
+end subroutine dbfgsl

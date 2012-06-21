@@ -16,6 +16,9 @@ character (len= 1)  :: ccolumns      ! to determine layout of config file
 integer icolumnss,icolumnsp
 integer nbitem,jj
 
+integer, allocatable :: idummycode(:)
+character (len=160), allocatable  :: cdummyname(:)
+
 ! ndatabase determine if BUFR or ODB variables are going to be used
 
 if (cobsformat=='BUFR') then
@@ -24,7 +27,7 @@ else
   ndatabase=2
 endif
 
-print*,'inibufr: opening bufr config file, name=',trim(ccodecfgFname)
+print*,'inibufr: opening bufr/odb config file, name=',trim(ccodecfgFname)
 open(iunit,file=ccodecfgFname)
 
 loopblocks : do
@@ -35,7 +38,7 @@ loopblocks : do
 
   if (cline(1:6)=='BEGIN ') then                  ! start of a block
     cline=cline(7:)
-    print*,'inibufr: parsing config block named ',trim(cline)
+    if (iverb>0) print*,'inibufr: parsing config block named ',trim(cline)
     read(iunit,fmt='(a20)',end=992,err=999) cfmt
     select case (cline)
 
@@ -126,8 +129,26 @@ loopblocks : do
           if (iverb>1) print*,'inibufr:',jj,'#',iinstcode(jj),'#', &
                 trim(cinstname(jj))
         enddo
+
+      case ('DATASTREAMS')
+        call loadcfg(nbitem)
+        allocate(idatastreamcode(nbitem),cdatastreamname(nbitem))
+        do jj=1,nbitem
+          read(cval(jj),cfmt,err=993) idatastreamcode(jj),cdatastreamname(jj)
+          if (iverb>1) print*,'inibufr:',jj,'#',idatastreamcode(jj),'#', &
+                trim(cdatastreamname(jj))
+        enddo
       case default
-        call abor1('inibufr:  unknown block name '//cline)
+        print*,'inibufr:  Ignore unknown block name '//cline
+        call loadcfg(nbitem)
+        if (allocated(idummycode)) deallocate(idummycode)
+        if (allocated(cdummyname)) deallocate(cdummyname)
+        allocate(idummycode(nbitem),cdummyname(nbitem))
+        do jj=1,nbitem
+          read(cval(jj),cfmt,err=993) idummycode(jj),cdummyname(jj)
+          if (iverb>1) print*,'inibufr:',jj,'#',idummycode(jj),'#', &
+                trim(cdummyname(jj))
+        enddo
     end select
   endif
 enddo loopblocks
@@ -136,7 +157,7 @@ enddo loopblocks
 if (iverb>2) print*,'inibufr: ndatabase=',ndatabase
 if (icolumnss .ne. icolumnsp)  &
    & call abor1('inibufr: error in configuration file')
-print*,'inibufr: bufr codes set up ok from config file'
+print*,'inibufr: bufr/odb codes set up ok from config file'
 print*,' '
 return
 

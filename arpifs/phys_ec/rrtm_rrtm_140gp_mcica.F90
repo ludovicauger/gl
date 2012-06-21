@@ -1,9 +1,9 @@
 SUBROUTINE RRTM_RRTM_140GP_MCICA &
- &( KIDIA , KFDIA , KLON , KLEV, KCOLS, KCLDCOL ,&
+ &( KIDIA , KFDIA , KLON , KLEV, KCOLS, KCLDCOL,&
  &  PAER  , PAPH  , PAP  , &
  &  PTS   , PTH   , PT   , &
- &  PEMIS , PEMIW,&
- &  PQ    , PCCO2 , POZN , &
+ &  PEMIS , PEMIW ,&
+ &  PQ    , PCO2  , PCH4 , PN2O, PNO2 , PC11, PC12, PC22, PCL4, POZN   ,&
  &  PCLDF , PTAUCLD, PCLFR,&
  &  PEMIT , PFLUX , PFLUC  &
  &  )  
@@ -22,6 +22,7 @@ SUBROUTINE RRTM_RRTM_140GP_MCICA &
 
 !     JJMorcrette 20050110 McICA version revisited (changes in RRTM_ECRT, RRTM_RTRN)
 !        NEC           25-Oct-2007 Optimisations
+!     JJMorcrette 20080424 3D fields of CO2, CH4, N2O, NO2, CFC11, 12, 22 and CCL4
 
 !-----------------------------------------------------------------------
 
@@ -52,7 +53,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) ! Layer temperature (JK)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) ! Non-window surface emissivity
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIW(KLON) ! Window surface emissivity
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) ! H2O specific humidity (mmr)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 ! CO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2(KLON,KLEV) ! CO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCH4(KLON,KLEV) ! CH4 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PN2O(KLON,KLEV) ! N2O mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNO2(KLON,KLEV) ! NO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC11(KLON,KLEV) ! CFC11 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC12(KLON,KLEV) ! CFC12 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC22(KLON,KLEV) ! CFC22 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL4(KLON,KLEV) ! CCL4  mass mixing ratio
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POZN(KLON,KLEV) ! O3 mass mixing ratio
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLFR(KLON,KLEV)
 
@@ -70,7 +78,7 @@ REAL(KIND=JPRB) :: ZTAUCLD(KIDIA:KFDIA,JPLAY,KCOLS)    ! Spectral optical thickn
 
 REAL(KIND=JPRB) :: ZATR1(KIDIA:KFDIA,JPGPT,JPLAY)
 
-REAL(KIND=JPRB) :: ZOD(KIDIA:KFDIA,JPGPT,JPLAY)
+REAL(KIND=JPRB) :: ZOD(JPGPT,JPLAY,KIDIA:KFDIA)
 
 REAL(KIND=JPRB) :: ZTF1(KIDIA:KFDIA,JPGPT,JPLAY)
 
@@ -183,7 +191,7 @@ LLPRINT=.TRUE.
    &  PAER , PAPH , PAP , &
    &  pts  , PTH  , PT  , &
    &  PEMIS, PEMIW, &
-   &  PQ   , PCCO2, POZN, PCLDF, PTAUCLD, &
+   &  PQ   , PCO2 , PCH4, PN2O, PNO2, PC11, PC12, PC22, PCL4, POZN , PCLDF, PTAUCLD, &
    &  ZCLDFRAC, ZTAUCLD, ZCOLDRY, ZWKL, ZWX, &
    &  ZTAUAERL, ZPAVEL , ZTAVEL , ZPZ , ZTZ, ZTBOUND, ZSEMISS, IREFLECT)  
 

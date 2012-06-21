@@ -5,12 +5,12 @@ Output to stdout was:
  maxlen_FAdoxy =            15
  ---
  DateTime = [missing]
- DateTime_XML = [missing]              
- DateTime_KVT = [missing]                  
+ DateTime_XML =                               
+ DateTime_KVT =                            
  ---
  daycount:          367 seconds:                    55969 microseconds: 
                    123456
- DateTime_XML = UTC=2001-01-02T15:32:49
+ DateTime_XML = UTC=2001-01-02T15:32:49.123456
  DateTime_KVT = 02-JAN-2001 15:32:49.123456
  ---
  DateTime_KVT = 31-MAY-2011 09:03:45.976543
@@ -22,16 +22,10 @@ Output to stdout was:
  ---
  DateTime_KVT = 13-AUG-2037 21:58:12.516392
  converted to XML:
- DateTime_XML = UTC=2037-08-13T21:58:12
+ DateTime_XML = UTC=2037-08-13T21:58:12.516392
  converted back to KVT:
- DateTime_KVT = 13-AUG-2037 21:58:12.000000
- ---2---
  DateTime_KVT = 13-AUG-2037 21:58:12.516392
- converted to XML:
- DateTime_XML = UTC=2037-08-13T21:58:12
- converted back to KVT:
- DateTime_KVT = 13-AUG-2037 21:58:12.000000
- ---3---
+ ---2---
  DateTime(1)   = 12-MAY-2011 09:03:45.123555
  DateTime(2)   = 12-MAY-2011 09:05:45.123777
  DateTime(avg) = 12-MAY-2011 09:04:45.123666

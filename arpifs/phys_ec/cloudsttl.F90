@@ -98,6 +98,7 @@ SUBROUTINE CLOUDSTTL ( KIDIA , KFDIA , KLON , KTDIA , KLEV, LDRAIN,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Janiskova   13-Apr-2005 modified regularization
 !        P.Lopez       21-Mar-2007 modified regularization of PCLC
+!        P.Lopez       22-Oct-2007 Retuning of autoconversion coefficient
 
 !-----------------------------------------------------------------------
 
@@ -250,7 +251,8 @@ INPCLO2=1
 
 ! set up constants required
 
-ZCKCODT=3._JPRB*RKCONV*PTSPHY
+!LLL ZCKCODT=3._JPRB*RKCONV*PTSPHY
+ZCKCODT=2.0_JPRB*RKCONV*PTSPHY
 ZCKCODTA=ZCKCODT/100._JPRB
 ZCONS2 =1.0_JPRB/(PTSPHY*RG)
 ZCONS3 =2.5e6_JPRB/1005._JPRB

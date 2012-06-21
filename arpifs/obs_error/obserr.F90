@@ -159,7 +159,7 @@ ELSEIF(KVAR == NVNUMB( 3))                       THEN
          & PLON <= ZLONA11.AND.&
          & PLON >= ZLONA12     )            THEN  
         IAREA = 1
-!              ELSE IF(PLAT.LE.  70..AND.
+!              ELSEIF(PLAT.LE.  70..AND.
 !    1                 PLAT.GE.  45..AND.
 !    2                 PLON.GE. -30..AND.
 !    3                 PLON.LE.  20.     )         THEN
@@ -168,7 +168,7 @@ ELSEIF(KVAR == NVNUMB( 3))                       THEN
          & PLON >= ZLONA13.AND.&
          & PLON <= ZLONA14     )       THEN  
         IAREA = 1
-!              ELSE IF(PLAT.LE.  10..AND.
+!              ELSEIF(PLAT.LE.  10..AND.
 !    1                 PLAT.GE. -60..AND.
 !    2                 PLON.LE. -30..AND.
 !    3                 PLON.GE. -90.     .OR.

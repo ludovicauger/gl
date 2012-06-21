@@ -15,6 +15,11 @@ module L2B_AuxPar_DataStructure
   !     03-Nov-2006 P. Poli    upgrade to L1BP v1.04
   !     05-Mar-2007 J. de Kloe added Rangebin_Mismatch_Tolerance and
   !                            implemented CLM_Matchup_Params handling
+  !     07-Aug-2007 D. Tan     Fix SPR#20 (extra underscores)
+  !     11-Dec-2007 D. Tan     Comment out check_length_xml_item twice
+  !     17-Dec-2007 J. de Kloe implemented unit checking for Mie Core pars
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -48,7 +53,7 @@ module L2B_AuxPar_DataStructure
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE numerics, only: i_, r8_
+  USE numerics, only: r8_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file, error_reading_file
   USE LunManager, only: fileunit_stdout
@@ -170,8 +175,8 @@ module L2B_AuxPar_DataStructure
   integer(IntAuc), parameter :: ErrorQuantMethod_Ray_1Bweighted = 1
   integer(IntAuc), parameter :: ErrorQuantMethod_Ray_iliad_sens = 2
 
-  integer(i_), parameter :: WVM_maxlen_File_Type      = 49 !??? is this correct
-  integer(i_), parameter :: WVM_maxlen_Sph_Descriptor = 59 !??? is this correct
+  integer, parameter :: WVM_maxlen_File_Type      = 49 !??? is this correct
+  integer, parameter :: WVM_maxlen_Sph_Descriptor = 59 !??? is this correct
 
   TYPE Mie_PCD_Params_type
      real(FAdoxy)    :: Alpha_Correction
@@ -198,7 +203,17 @@ module L2B_AuxPar_DataStructure
   ! when reading it, and to print in the AsciiWrite routines.
   ! So it is probably a good idea to specify them in a single
   ! place like this, to ensure consistency through the code.
-  character(len=*), parameter :: unit_SNR_Threshold = "dB"
+! character(len=*), parameter :: unit_SNR_Threshold = "dB" ! currently not used
+  character(len=*), parameter :: unit_Start_FWHM                = "ACCD pixel"
+  character(len=*), parameter :: unit_Residual_Error_Threshold  = "A.U."
+  character(len=*), parameter :: unit_Upper_Threshold           = "ACCD pixel"
+  character(len=*), parameter :: unit_Lower_Threshold           = "ACCD pixel"
+  character(len=*), parameter :: unit_Peak_Height_Upper_Thresh  = "ACCD counts"
+  character(len=*), parameter :: unit_Peak_Height_Lower_Thresh  = "ACCD counts"
+  character(len=*), parameter :: unit_Peak_Location_Threshold   = "ACCD pixel"
+  character(len=*), parameter :: unit_Nonlinear_Opt_Threshold   = "A.U."
+  character(len=*), parameter :: unit_MaxIter_Nonlin_Opt_Thresh = "A.U."
+  character(len=*), parameter :: unit_Num_Spectral_Sub_Samples  = "A.U."
 
   TYPE Corrupt_Data_Detect_Params_type
      integer(IntAus) :: Max_Signal_Derivative      ! [PixelLevel]
@@ -317,8 +332,8 @@ module L2B_AuxPar_DataStructure
      real(FAdoxy)   :: L1B_Mie_Mean_Emitted_Freq_Min   ! [GHz]
      real(FAdoxy)   :: L1B_Mie_Mean_Emitted_Freq_Max   ! [GHz]
      real(FAdoxy)   :: L1B_Mie_Emitted_FreqStdevThresh ! [GHz]
-     real(FAdoxy)   :: L1B_ScatteringRatio_Min
-     real(FAdoxy)   :: L1B_ScatteringRatio_Max
+     real(FAdoxy)   :: L1B_Scattering_Ratio_Min
+     real(FAdoxy)   :: L1B_Scattering_Ratio_Max
      real(FAdoxy)   :: L1B_Mie_SNR_Thresh
      real(FAdoxy)   :: Mie_Ground_Bin_Thickness_Thresh ! [m]
      integer(IntAs) :: Max_Signal_Derivative           ! [PixelLevel]
@@ -418,7 +433,7 @@ module L2B_AuxPar_DataStructure
 !         therefore this temporary maxlen_FAdoxy is needed
 
     ! temporary value
-    integer(i_), parameter :: maxlen_FAdoxy = 10
+    integer, parameter :: maxlen_FAdoxy = 10
 
   !  #]
   !  #[ Module interface
@@ -447,9 +462,9 @@ contains
                                           prefix, error_flag)
     !  #[
     TYPE(FH_Default_Fields_type), intent(in)  :: FH_Default_Fields
-    integer(i_),                  intent(in)  :: fileunit
+    integer,                      intent(in)  :: fileunit
     character(len=*),             intent(in)  :: prefix
-    integer(i_),                  intent(out) :: error_flag
+    integer,                      intent(out) :: error_flag
     
     ! local variables
     character(len=256) :: txt
@@ -560,8 +575,11 @@ contains
     path = trim(xml_path)//"/File_Class"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    FH_Default_Fields%File_Class = check_length_xml_item(text,path,&
-         FH_maxlen_file_class,"Get_FH_Def_Flds_from_xml_tree")
+!    FH_Default_Fields%File_Class = check_length_xml_item(text,path,&
+!         FH_maxlen_file_class,"Get_FH_Def_Flds_from_xml_tree")
+!   Use of check_length_xml_item disabled 11/12/07 while File_Class is obsolete.
+!   TODO: review.
+    FH_Default_Fields%File_Class = text
 
     path = trim(xml_path)//"/File_Version"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -608,9 +626,9 @@ contains
                                            prefix, error_flag)
     !  #[
     TYPE(MPH_Default_Fields_type), intent(in)  :: MPH_Default_Fields
-    integer(i_),                   intent(in)  :: fileunit
+    integer,                       intent(in)  :: fileunit
     character(len=*),              intent(in)  :: prefix
-    integer(i_),                   intent(out) :: error_flag
+    integer,                       intent(out) :: error_flag
     
     ! local variables
     character(len=256) :: txt
@@ -682,8 +700,11 @@ contains
     path = trim(xml_path)//"/Proc_Center"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    MPH_Default_Fields%Proc_Center = check_length_xml_item(text,path,&
-         MPH_maxlen_proc_center,"Get_MPH_Def_Flds_from_xml_tree")
+!    MPH_Default_Fields%Proc_Center = check_length_xml_item(text,path,&
+!         MPH_maxlen_proc_center,"Get_MPH_Def_Flds_from_xml_tree")
+!   Use of check_length_xml_item disabled 11/12/07 while Proc_Center is obsolete.
+!   TODO: review.
+    MPH_Default_Fields%Proc_Center = text
 
     return
 
@@ -809,15 +830,15 @@ contains
                                          prefix, error_flag)
     !  #[
     TYPE(Classification_Params_type), intent(in)  :: Classification_Params
-    integer(i_),                      intent(in)  :: fileunit
+    integer,                          intent(in)  :: fileunit
     character(len=*),                 intent(in)  :: prefix
-    integer(i_),                      intent(out) :: error_flag
+    integer,                          intent(out) :: error_flag
 
     ! local variables
-    integer(i_)                 :: s,i
-    character(len=2)            :: str_cntr
-    character(len=256)          :: txt
-    character(len=25)           :: str_FAdoxy
+    integer            :: s,i
+    character(len=2)   :: str_cntr
+    character(len=256) :: txt
+    character(len=25)  :: str_FAdoxy
 
     error_flag = no_error
 
@@ -917,14 +938,14 @@ contains
     TYPE(xml_node_type),              pointer     :: xml_tree
     character(len=*),                 intent(in)  :: xml_path
     TYPE(Classification_Params_type), intent(out) :: Classification_Params
-    integer(i_),                      intent(out) :: error_flag
+    integer,                          intent(out) :: error_flag
 
     ! local variables
-    character(len=max_str_len)  :: path
-    character(len=max_str_len)  :: text
-    character(len=max_str_len)  :: attr_value
-    character(len=3)            :: str_cntr
-    integer(i_)                 :: i, count, ios, AllocStatus
+    character(len=max_str_len) :: path
+    character(len=max_str_len) :: text
+    character(len=max_str_len) :: attr_value
+    character(len=3)           :: str_cntr
+    integer                    :: i, count, ios, AllocStatus
 
     ! init
     error_flag = no_error
@@ -1133,9 +1154,9 @@ contains
     !  #[
     TYPE(Optical_Properties_Params_type), &
                       intent(in)  :: Optical_Properties_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
     character(len=256)          :: txt
@@ -1170,7 +1191,7 @@ contains
     character(len=*),    intent(in)  :: xml_path
     TYPE(Optical_Properties_Params_type), &
                          intent(out) :: Optical_Properties_Params
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len)  :: path
@@ -1353,9 +1374,9 @@ contains
     !  #[
     TYPE(Error_Quantifier_Params_type), &
                       intent(in)  :: Error_Quantifier_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
     character(len=256)          :: txt
@@ -1390,7 +1411,7 @@ contains
     character(len=*),    intent(in)  :: xml_path
     TYPE(Error_Quantifier_Params_type), &
                          intent(out) :: Error_Quantifier_Params
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len)  :: path
@@ -1444,9 +1465,9 @@ contains
                                       prefix, error_flag)
     !  #[
     TYPE(Mie_PCD_Params_type), intent(in)  :: Mie_PCD_Params
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     character(len=*),          intent(in)  :: prefix
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variables
     character(len=25)           :: str_FAdoxy
@@ -1555,9 +1576,9 @@ contains
     !  #[
     TYPE(Mie_Core_Algorithm_Params_type), &
                       intent(in)  :: Mie_Core_Algorithm_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
     character(len=25)           :: str_FAdoxy
@@ -1570,6 +1591,7 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%SNR_Threshold                   = "//trim(str_FAdoxy)
+! this one is currently not used
 !         trim(str_FAdoxy)//" ["//unit_SNR_Threshold//"]"
 
     call SetFAdoFull_or_Missing(Mie_Core_Algorithm_Params%Start_FWHM,&
@@ -1577,6 +1599,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Start_FWHM                      = "//trim(str_FAdoxy)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_Start_FVWM//"]"
 
     call SetFAdoFull_or_Missing(&
          Mie_Core_Algorithm_Params%Residual_Error_Threshold,&
@@ -1584,6 +1608,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Residual_Error_Threshold        = "//trim(str_FAdoxy)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_Residual_Error_Threshold//"]"
 
     call SetIntAs_or_Missing(&
          Mie_Core_Algorithm_Params%Max_Iterations_Lorentz_Fit,&
@@ -1598,6 +1624,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%FWHM_Upper_Threshold            = "//trim(str_FAdoxy)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_Upper_Threshold//"]"
 
     call SetFAdoFull_or_Missing(&
          Mie_Core_Algorithm_Params%FWHM_Lower_Threshold,&
@@ -1605,6 +1633,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%FWHM_Lower_Threshold            = "//trim(str_FAdoxy)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_Lower_Threshold//"]"
 
     call SetFAdoFull_or_Missing(&
          Mie_Core_Algorithm_Params%Peak_Height_Upper_Threshold,&
@@ -1612,6 +1642,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Peak_Height_Upper_Threshold     = "//trim(str_FAdoxy)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_Peak_Height_Upper_Thresh//"]"
 
     call SetFAdoFull_or_Missing(&
          Mie_Core_Algorithm_Params%Peak_Height_Lower_Threshold,&
@@ -1619,6 +1651,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Peak_Height_Lower_Threshold     = "//trim(str_FAdoxy)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_Peak_Height_Lower_Thresh//"]"
 
     call SetFAdoFull_or_Missing(&
          Mie_Core_Algorithm_Params%Peak_Location_Threshold,&
@@ -1626,6 +1660,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Peak_Location_Threshold         = "//trim(str_FAdoxy)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_Peak_Location_Threshold//"]"
 
     call SetFAdoFull_or_Missing(&
          Mie_Core_Algorithm_Params%Nonlinear_Optimization_Thresh,&
@@ -1633,6 +1669,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Nonlinear_Optimization_Thresh   = "//trim(str_FAdoxy)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_Nonlinear_Opt_Threshold//"]"
 
     call SetIntAs_or_Missing(&
          Mie_Core_Algorithm_Params%Max_Iter_Nonlinear_Optimization,&
@@ -1640,6 +1678,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Max_Iter_Nonlinear_Optimization = "//trim(str_IntAs)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_MaxIter_Nonlin_Opt_Thresh//"]"
 
     call SetIntAs_or_Missing(&
          Mie_Core_Algorithm_Params%Num_Spectral_Sub_Samples,&
@@ -1647,6 +1687,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Num_Spectral_Sub_Samples        = "//trim(str_IntAs)
+! TODO: activate use of this unit
+!         trim(str_FAdoxy)//" ["//unit_Num_Spectral_Sub_Samples//"]"
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
@@ -1688,17 +1730,20 @@ contains
     path = trim(xml_path)//"/SNR_Threshold"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
          Mie_Core_Algorithm_Params%SNR_Threshold,error_flag)
+! this one is currently not used
 !         unit=unit_SNR_Threshold)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Start_FWHM"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%Start_FWHM,error_flag)
+         Mie_Core_Algorithm_Params%Start_FWHM,error_flag,&
+         unit=unit_Start_FWHM)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Residual_Error_Threshold"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%Residual_Error_Threshold,error_flag)
+         Mie_Core_Algorithm_Params%Residual_Error_Threshold,error_flag,&
+         unit=unit_Residual_Error_Threshold)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Max_Iterations_Lorentz_Fit"
@@ -1708,42 +1753,50 @@ contains
 
     path = trim(xml_path)//"/FWHM_Upper_Threshold"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%FWHM_Upper_Threshold,error_flag)
+         Mie_Core_Algorithm_Params%FWHM_Upper_Threshold,error_flag,&
+         unit=unit_Upper_Threshold)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/FWHM_Lower_Threshold"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%FWHM_Lower_Threshold,error_flag)
+         Mie_Core_Algorithm_Params%FWHM_Lower_Threshold,error_flag,&
+         unit=unit_Lower_Threshold)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Peak_Height_Upper_Threshold"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%Peak_Height_Upper_Threshold,error_flag)
+         Mie_Core_Algorithm_Params%Peak_Height_Upper_Threshold,error_flag,&
+         unit=unit_Peak_Height_Upper_Thresh)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Peak_Height_Lower_Threshold"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%Peak_Height_Lower_Threshold,error_flag)
+         Mie_Core_Algorithm_Params%Peak_Height_Lower_Threshold,error_flag,&
+         unit=unit_Peak_Height_Lower_Thresh)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Peak_Location_Threshold"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%Peak_Location_Threshold,error_flag)
+         Mie_Core_Algorithm_Params%Peak_Location_Threshold,error_flag,&
+         unit=unit_Peak_Location_Threshold)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Nonlinear_Optimization_Threshold"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%Nonlinear_Optimization_Thresh,error_flag)
+         Mie_Core_Algorithm_Params%Nonlinear_Optimization_Thresh,error_flag,&
+         unit=unit_Nonlinear_Opt_Threshold)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Max_Iterations_Nonlinear_Optimization"
     call GetIntAs_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%Max_Iter_Nonlinear_Optimization,error_flag)
+         Mie_Core_Algorithm_Params%Max_Iter_Nonlinear_Optimization,error_flag,&
+         unit=unit_MaxIter_Nonlin_Opt_Thresh)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Num_Spectral_Sub_Samples"
     call GetIntAs_from_xml_tree(xml_tree,path,&
-         Mie_Core_Algorithm_Params%Num_Spectral_Sub_Samples,error_flag)
+         Mie_Core_Algorithm_Params%Num_Spectral_Sub_Samples,error_flag,&
+         unit_Num_Spectral_Sub_Samples)
     IF (error_flag .ne. no_error) return
 
     return
@@ -1768,9 +1821,9 @@ contains
     !  #[
     TYPE(Corrupt_Data_Detect_Params_type), &
                                intent(in)  :: Corrupt_Data_Detection_Params
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     character(len=*),          intent(in)  :: prefix
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variables
     character(len=maxlen_IntAus) :: str_IntAus
@@ -1864,9 +1917,9 @@ contains
     !  #[
     TYPE(Common_Processing_Params_type), &
                       intent(in)  :: Common_Processing_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     error_flag = no_error
     
@@ -1893,7 +1946,7 @@ contains
     character(len=*),    intent(in)  :: xml_path
     TYPE(Common_Processing_Params_type), &
                          intent(out) :: Common_Processing_Params
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! init
     error_flag = no_error
@@ -1942,9 +1995,9 @@ contains
     !  #[
     TYPE(RBC_Algorithm_Params_type), &
                       intent(in)  :: RBC_Algorithm_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
     character(len=256)          :: txt
@@ -2031,9 +2084,9 @@ contains
     !  #[
     TYPE(AMD_Matchup_Params_type), &
                       intent(in)  :: AMD_Matchup_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
     character(len=256)           :: txt
@@ -2149,9 +2202,9 @@ contains
     !  #[
     TYPE(CLM_Matchup_Params_type), &
                       intent(in)  :: CLM_Matchup_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
     character(len=256)           :: txt
@@ -2263,9 +2316,9 @@ contains
                                    prefix, error_flag)
     !  #[
     TYPE(WVM_Params_type), intent(in)  :: WVM_Params
-    integer(i_),           intent(in)  :: fileunit
+    integer,               intent(in)  :: fileunit
     character(len=*),      intent(in)  :: prefix
-    integer(i_),           intent(out) :: error_flag
+    integer,               intent(out) :: error_flag
    
     ! local variables
     character(len=256)          :: txt
@@ -2557,9 +2610,9 @@ contains
                 L1B_Obs_Screening_Params,fileunit, prefix, error_flag)
     !  #[
     TYPE(L1B_Obs_Scr_Params_type), intent(in)  :: L1B_Obs_Screening_Params
-    integer(i_),                   intent(in)  :: fileunit
+    integer,                       intent(in)  :: fileunit
     character(len=*),              intent(in)  :: prefix
-    integer(i_),                   intent(out) :: error_flag
+    integer,                       intent(out) :: error_flag
     
     ! local variables
     character(len=25)           :: str_FAdoxy
@@ -2926,9 +2979,9 @@ contains
          missing_indicator_FAdoxy
     L1B_Mie_Meas_Screening_Params%L1B_Mie_Emitted_FreqStdevThresh = &
          missing_indicator_FAdoxy
-    L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Min = &
+    L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Min = &
          missing_indicator_FAdoxy
-    L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Max = &
+    L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Max = &
          missing_indicator_FAdoxy
     L1B_Mie_Meas_Screening_Params%L1B_Mie_SNR_Thresh = &
          missing_indicator_FAdoxy
@@ -2946,9 +2999,9 @@ contains
     !  #[
     TYPE(L1B_Mie_Meas_Scr_Params_type), &
                       intent(in)  :: L1B_Mie_Meas_Screening_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
     
     ! local variables
     character(len=25)           :: str_FAdoxy
@@ -3056,19 +3109,19 @@ contains
          trim(str_FAdoxy)//" ["//unit_Laser_Frequency//"]"
 
     call SetFAdoFull_or_Missing(&
-         L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Min, &
+         L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Min, &
          str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%L1B_ScatteringRatio_Min         = "//&
+         trim(prefix)//"%L1B_Scattering_Ratio_Min        = "//&
          trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(&
-         L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Max, &
+         L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Max, &
          str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%L1B_ScatteringRatio_Max         = "//&
+         trim(prefix)//"%L1B_Scattering_Ratio_Max        = "//&
          trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(&
@@ -3214,14 +3267,14 @@ contains
          error_flag,unit=unit_Laser_Frequency)
     IF (error_flag .ne. no_error) return
 
-    path = trim(xml_path)//"/L1B_ScatteringRatio_Min"
+    path = trim(xml_path)//"/L1B_Scattering_Ratio_Min"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Min,error_flag)
+         L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Min,error_flag)
     IF (error_flag .ne. no_error) return
 
-    path = trim(xml_path)//"/L1B_ScatteringRatio_Max"
+    path = trim(xml_path)//"/L1B_Scattering_Ratio_Max"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Max,error_flag)
+         L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Max,error_flag)
     IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/L1B_Mie_SNR_Threshold"
@@ -3297,9 +3350,9 @@ contains
     !  #[
     TYPE(L1B_Rayl_Meas_Scr_Params_type), &
                       intent(in)  :: L1B_Rayl_Meas_Screening_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
     
     ! local variables
     character(len=25)           :: str_FAdoxy
@@ -3593,9 +3646,9 @@ contains
                                              prefix, error_flag)
     !  #[
     TYPE(L1B_Screening_Params_type), intent(in)  :: L1B_Screening_Params
-    integer(i_),                     intent(in)  :: fileunit
+    integer,                         intent(in)  :: fileunit
     character(len=*),                intent(in)  :: prefix
-    integer(i_),                     intent(out) :: error_flag
+    integer,                         intent(out) :: error_flag
     
     error_flag = no_error
 
@@ -3682,9 +3735,9 @@ contains
     !  #[
     TYPE(L2B_AMD_Screening_Params_type), &
                       intent(in)  :: L2B_AMD_Screening_Params
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
     
     ! local variables
     character(len=25)           :: str_FAdoxy
@@ -3809,9 +3862,9 @@ contains
                                          prefix, error_flag)
     !  #[
     TYPE(Screening_Params_type), intent(in)  :: Screening_Params
-    integer(i_),                 intent(in)  :: fileunit
+    integer,                     intent(in)  :: fileunit
     character(len=*),            intent(in)  :: prefix
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
     
     error_flag = no_error
 
@@ -3873,7 +3926,7 @@ contains
   subroutine Init_L2B_AuxPar_Data(Data,error_flag)
     !  #[
     TYPE(L2B_AuxParData_type), pointer     :: Data       ! input/output
-    integer(i_),               intent(out) :: error_flag ! output
+    integer,                   intent(out) :: error_flag ! output
 
     error_flag = no_error
 
@@ -3904,9 +3957,9 @@ contains
   subroutine AsciiWrite_L2B_AuxPar_Data(Data, fileunit, prefix, error_flag)
     !  #[
     TYPE(L2B_AuxParData_type), pointer     :: Data
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     character(len=*),          intent(in)  :: prefix
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
     
     error_flag = no_error
 
@@ -3945,7 +3998,7 @@ contains
     TYPE(xml_node_type),       pointer     :: xml_tree
     character(len=*),          intent(in)  :: xml_path
     TYPE(L2B_AuxParData_type), pointer     :: Data       ! input/output
-    integer(i_),               intent(out) :: error_flag ! output
+    integer,                   intent(out) :: error_flag ! output
 
     ! init
     error_flag = no_error
@@ -3994,7 +4047,7 @@ contains
   subroutine Init_L2B_AuxPar(L2B_AuxPar,error_flag)
     !  #[
     TYPE(L2B_AuxPar_Type), intent(out) :: L2B_AuxPar ! output
-    integer(i_),           intent(out) :: error_flag ! output
+    integer,               intent(out) :: error_flag ! output
 
     error_flag = no_error
 
@@ -4032,7 +4085,7 @@ contains
     !  #[ ascii output to screen
     TYPE(L2B_AuxPar_Type), intent(in)  :: L2B_AuxPar ! input
     character(len=*),      intent(in)  :: prefix     ! input
-    integer(i_),           intent(out) :: error_flag ! output
+    integer,               intent(out) :: error_flag ! output
 
     error_flag = no_error
 
@@ -4044,9 +4097,9 @@ contains
   subroutine AsciiWrite_L2B_AuxPar(L2B_AuxPar, fileunit, prefix, error_flag)
     !  #[
     TYPE(L2B_AuxPar_Type), intent(in)  :: L2B_AuxPar ! input
-    integer(i_),           intent(in)  :: fileunit   ! input
+    integer,               intent(in)  :: fileunit   ! input
     character(len=*),      intent(in)  :: prefix     ! input
-    integer(i_),           intent(out) :: error_flag ! output
+    integer,               intent(out) :: error_flag ! output
     
     error_flag = no_error
 
@@ -4080,7 +4133,7 @@ contains
     TYPE(Classification_Params_Type), &
                         intent(in)  :: Classification_Params      ! input
     TYPE(profile_type), intent(out) :: BackscRatio_Thresh_Profile ! result
-    integer(i_),        intent(out) :: error_flag                 ! output
+    integer,            intent(out) :: error_flag                 ! output
     
     error_flag = no_error
 
@@ -4115,7 +4168,7 @@ contains
     TYPE(Classification_Params_Type), &
                         intent(in)  :: Classification_Params     ! input
     TYPE(profile_type), intent(out) :: Extinction_Thresh_Profile ! result
-    integer(i_),        intent(out) :: error_flag                ! output
+    integer,            intent(out) :: error_flag                ! output
     
     error_flag = no_error
 

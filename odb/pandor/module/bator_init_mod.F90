@@ -45,6 +45,8 @@ USE YOMERSCA, ONLY : ASCAT_RESOL
 USE YOMOBS, ONLY : LMKCMARPL
 USE YOMVNMB, ONLY : NVNUMB
 USE YOMCST, ONLY : RPI, RD, RG
+USE YOMLUN   , ONLY : NULNAM, NULOUT
+USE YOMDYNCORE, ONLY : RCORIOI
 
 implicit none
 REAL(KIND=JPRB) :: Z_VAL
@@ -57,10 +59,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! unites logiques
 IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',0,ZHOOK_HANDLE)
-NULOUT   = 6     
+BATOUT   = 6     
 NULOBI   = 11
 NULFLN   = 13
-NULNAM   = 14
+BATNAM   = 14
+
+! ------ init arpege ------------------------
+open (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=904)
+call SETCOMCM(NULOUT)       ! yomcma
+call SUCMOCTP(NULOUT)       ! yomcoctp
+call SUCMAD1                ! yomcmddr
+call SUVNMB(NULOUT)         ! nvnumb
+call SETINIDYNCORE          ! yomdyncore
+call SUCST(NULOUT,20000101,0,0) ! yomcst
+close(NULNAM)
 
 !--------PASSIF/ACTIF-------------------------------
 IPACTIF(:) = 0 
@@ -313,10 +325,10 @@ SSMI_FOV_SAUT  = 0; SSMI_SCL_SAUT  =   0; SSMI_FOV_BEGI  =   1
 SSMI_SCL_BEGI  = 1; SSMI_FOV_END   = 999; SSMI_SCL_END   = 999
 ASCAT_RESOL=25000._JPRB
 
-open (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
-read (NULNAM,NADIRS,ERR=902,END=903)
+open (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
+read (BATNAM,NADIRS,ERR=902,END=903)
 901 continue
-close(NULNAM)
+close(BATNAM)
 
 if (LLPRINT) call bator_imprinit
 LLPRINT=.false.
@@ -326,11 +338,15 @@ RETURN
 
 !---------- Gestion des erreurs ------------------
 902  continue
-WRITE(NULOUT,'(''bator_init : namelist - erreur de lecture '')')
+WRITE(BATOUT,'(''bator_init : namelist - erreur de lecture '')')
 STOP 1
 
 903  continue
-WRITE(NULOUT,'(''bator_init : namelist - fin de fichier sans NADIRS '')')
+WRITE(BATOUT,'(''bator_init : namelist - fin de fichier sans NADIRS '')')
+STOP 1
+
+904  continue
+WRITE(BATOUT,'(''bator_init : namelist - fin de fichier sans NAMDYNCORE et NAMSCEN '')')
 STOP 1
 
 END SUBROUTINE bator_initloc
@@ -409,7 +425,7 @@ do jobs=1,INBOBS
 
   jwagon=jwagon+inlv
 enddo
-write(NULOUT,*) 'Nb de wagons en final : ',int(sum(ZDATALOC(:,1)))
+write(BATOUT,*) 'Nb de wagons en final : ',int(sum(ZDATALOC(:,1)))
 
 if (INBSLOT > 1) then
   call tslotdb(INBOBS,itdate,itheure,itslot,INBSLOT,IT_DATE_SLOT,LL_FLAG60SEC)

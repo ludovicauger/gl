@@ -47,6 +47,9 @@ PROGRAM sat_add_geo
 !            20060605   Claire Delsol: add FY-2C, Met-9, GOES-11 AMVs
 !            20060926   Rossana Dragani: add o3msg mode 
 !            20070107   Rossana Dragani: add OMI on AURA
+!            20080327   Rossana Dragani: add MLS on AURA
+!            20071212   Rossana Dragani: add GOME2 on METOPA
+!            20071114   Niels Bormann: Add PACRARS, DBAMV
 !==================================================================================================
 
 ! Modules used:    
@@ -1426,7 +1429,10 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
   IF(      TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'    &
-      .OR. TRIM(mode) == 'amv_vd' ) THEN
+      .OR. TRIM(mode) == 'amv_vd'                                  &
+      .OR. TRIM(mode) == 'dbamv_speed' .OR. TRIM(mode) == 'dbamv_dir'  &
+      .OR. TRIM(mode) == 'dbamv_u'     .OR. TRIM(mode) == 'dbamv_v'    &
+      .OR. TRIM(mode) == 'dbamv_vd' ) THEN
       nobs=1
 !     IF ( ALL(pres_t == rundef) .OR. ALL(pres_b == rundef) ) THEN
         nchan = 3
@@ -1482,7 +1488,7 @@ IMPLICIT NONE
     nobs=2
     WRITE(cname_sat,'(a7)') TRIM(csat_num(index,satellite))
     cname_instr='CSR'
-  ELSEIF (TRIM(mode) == 'noaa' .OR. TRIM(mode) == 'ears') THEN
+  ELSEIF (TRIM(mode) == 'noaa' .OR. TRIM(mode) == 'ears' .OR. TRIM(mode) == 'pacrars' ) THEN
     WRITE(cname_sat,'(a7)') TRIM(csat_num(index,satellite))
     SELECT CASE (sensor)
     CASE(0)
@@ -1553,6 +1559,14 @@ IMPLICIT NONE
       nobs=1
     CASE(394)
       cname_instr='OMI'
+      nchan=1
+      nobs=1
+    CASE(387)
+      cname_instr='MLS'        ! AURA
+      nchan=17
+      nobs=17
+    CASE(220)
+      cname_instr='GOME2'
       nchan=1
       nobs=1
     CASE DEFAULT

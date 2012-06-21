@@ -10,14 +10,14 @@ Program test_errorhandling
   ! The user should verify the correct effects of the calls
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -27,7 +27,7 @@ Program test_errorhandling
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !  1.0       10/01/03  Original (P Brunel) 
+  !  1.0       10/01/03  Original (P Brunel)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -39,22 +39,23 @@ Program test_errorhandling
 
   ! Imported Type Definitions:
   Use rttov_const, Only :   &
-       & errorstatus_info    ,&
-       & errorstatus_success ,&
-       & errorstatus_fatal   ,&
-       & errorstatus_warning ,&
-       & default_err_unit 
+        & errorstatus_info    ,&
+        & errorstatus_success ,&
+        & errorstatus_fatal   ,&
+        & errorstatus_warning ,&
+        & default_err_unit 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
 #include "rttov_errorhandling.h"
 #include "rttov_errorreport.h"
 
   !- Local variables
-  Integer(Kind=jpim)            :: ios
-  Integer(Kind=jpim)            :: Err_Unit       ! Logical error unit
-  Integer(Kind=jpim)            :: verbosity_level     
+  Integer(Kind=jpim) :: ios
+  Integer(Kind=jpim) :: Err_Unit       ! Logical error unit
+  Integer(Kind=jpim) :: verbosity_level
   Character (len=80) :: errMessage
   Character (len=18) :: NameOfRoutine = 'test_errorhandling'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -158,8 +159,8 @@ IF (LHOOK) CALL DR_HOOK('TEST_ERRORHANDLING',0,ZHOOK_HANDLE)
   Write(*,*) ' '
   Write(*,*) ' '
   Write(*,*) ' '
-  Write(*,*) 'test with error logical unit number 10' 
-  Write(*,*) 'on file test_errorhandling.lst' 
+  Write(*,*) 'test with error logical unit number 10'
+  Write(*,*) 'on file test_errorhandling.lst'
   Write(*,*) 'control results on this unit '
   Err_unit = 10
   Open (unit=Err_unit, file='test_errorhandling.lst',iostat=ios)

@@ -44,7 +44,7 @@ USE SURFRAD_CTL_MOD
 ! PTS    : REAL     : SURFACE TEMPERATURE
 ! PWND   : REAL     : WIND INTENSITY AT LOWEST LEVEL
 ! PWS1   : REAL     : TOP LAYER SOIL MOISTURE CONTENT
-! KSOTY  : INTEGER  : SOIL TYPE                           (1-6)
+! KSOTY  : INTEGER  : SOIL TYPE                           (1-7)
 ! PFRTI  : REAL     : TILE FRACTIONS                      (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
 !            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG

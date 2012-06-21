@@ -11,6 +11,7 @@ J. de Kloe  27-Apr-2007 added L2B/L2C_SPH, FH, MPH tests
 J. de Kloe  29-Apr-2007 added L2B_HDR test
 J. de Kloe  14-May-2007 added L2B_AUX_PAR test
 J. de Kloe  16-May-2007 added L2B_HDR_SplittedSchema.xml test
+J. de Kloe  23-Jan-2008 removed test for splitted schema
 """
 #  #]
 #  #[ modules used
@@ -21,243 +22,268 @@ import unittest
 
 #  #[ separate tests for each Earth Explorer datatype
 class CheckDateTime(unittest.TestCase):
-    #  #[
+    #  #[ 2 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
-    def testDateTimeEmpty(self):
-        XmlTxt = "<DateTimeTest></DateTimeTest>"
-        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+# empty DateTime's are now allowed, and are used as missing indicator
+#    def testDateTimeEmpty(self):
+#        XmlTxt = "<DateTimeTest "+self.XmlNs+"></DateTimeTest>"
+#        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testDateTimeInvalid(self):
-        XmlTxt = "<DateTimeTest>UTC=2007-Apr-26T19:41:37</DateTimeTest>"
+        XmlTxt = "<DateTimeTest "+self.XmlNs+">"+\
+                 "UTC=2007-Apr-26T19:41:37</DateTimeTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
-        XmlTxt = "<DateTimeTest>UTC=2007-04-26T19:41:37.4</DateTimeTest>"
+        XmlTxt = "<DateTimeTest "+self.XmlNs+">"+\
+                 "UTC=2007-04-26T19:41:37.4</DateTimeTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
-        XmlTxt = "<DateTimeTest>UTC=2007=Apr-26T19:41:37</DateTimeTest>"
+        XmlTxt = "<DateTimeTest "+self.XmlNs+">"+\
+                 "UTC=2007=Apr-26T19:41:37</DateTimeTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
-        XmlTxt = "<DateTimeTest>2007-04-26T19:41:37</DateTimeTest>"
+        XmlTxt = "<DateTimeTest "+self.XmlNs+">"+\
+                 "2007-04-26T19:41:37</DateTimeTest>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+        XmlTxt = "<DateTimeTest "+self.XmlNs+">"+\
+                 "UTC=2007-04-26T19:41:37</DateTimeTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testDateTimeOK(self):
-        XmlTxt = "<DateTimeTest>UTC=2007-04-26T19:41:37</DateTimeTest>"
+        XmlTxt = "<DateTimeTest "+self.XmlNs+">"+\
+                 "UTC=2007-04-26T19:41:37.000000</DateTimeTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckString(unittest.TestCase):
-    #  #[
+    #  #[ 2 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testStringEmpty(self):
-        XmlTxt = "<StringTest></StringTest>"
+        XmlTxt = "<StringTest "+self.XmlNs+"></StringTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testStringOk(self):
-        XmlTxt = "<StringTest>This is a text string</StringTest>"
+        XmlTxt = "<StringTest "+self.XmlNs+">"+\
+                 "This is a text string</StringTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = """<StringTest>This is a text string
+        XmlTxt = "<StringTest "+self.XmlNs+""">This is a text string
         containing multiple lines</StringTest>"""
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckStringOrEmpty(unittest.TestCase):
-    #  #[
+    #  #[ 1 test
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testStringOrEmpty(self):
-        XmlTxt = "<StringOrEmptyTest></StringOrEmptyTest>"
+        XmlTxt = "<StringOrEmptyTest "+self.XmlNs+"></StringOrEmptyTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<StringOrEmptyTest>This is a text string</StringOrEmptyTest>"
+        XmlTxt = "<StringOrEmptyTest "+self.XmlNs+">"+\
+                 "This is a text string</StringOrEmptyTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = """<StringOrEmptyTest>This is a text string
+        XmlTxt = "<StringOrEmptyTest "+self.XmlNs+""">This is a text string
         containing multiple lines</StringOrEmptyTest>"""
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckEnum(unittest.TestCase):
-    #  #[
+    #  #[ 2 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testEnumEmpty(self):
-        XmlTxt = "<EnumTest></EnumTest>"
+        XmlTxt = "<EnumTest "+self.XmlNs+"></EnumTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testEnumOk(self):
-        XmlTxt = "<EnumTest>N</EnumTest>"
+        XmlTxt = "<EnumTest "+self.XmlNs+">N</EnumTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckBoolean(unittest.TestCase):
-    #  #[
+    #  #[ 4 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testBooleanEmpty(self):
-        XmlTxt = "<BooleanTest></BooleanTest>"
+        XmlTxt = "<BooleanTest "+self.XmlNs+"></BooleanTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testBooleanInvalid(self):
-        XmlTxt = "<BooleanTest>its simply not True</BooleanTest>"
+        XmlTxt = "<BooleanTest "+self.XmlNs+">"+\
+                 "its simply not True</BooleanTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testBooleanWrongCase(self):
-        XmlTxt = "<BooleanTest>false</BooleanTest>"
+        XmlTxt = "<BooleanTest "+self.XmlNs+">false</BooleanTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
-        XmlTxt = "<BooleanTest>falsE</BooleanTest>"
+        XmlTxt = "<BooleanTest "+self.XmlNs+">falsE</BooleanTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
-        XmlTxt = "<BooleanTest>FALSE</BooleanTest>"
+        XmlTxt = "<BooleanTest "+self.XmlNs+">FALSE</BooleanTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testBooleanOk(self):
-        XmlTxt = "<BooleanTest>False</BooleanTest>"
+        XmlTxt = "<BooleanTest "+self.XmlNs+">False</BooleanTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<BooleanTest>True</BooleanTest>"
+        XmlTxt = "<BooleanTest "+self.XmlNs+">True</BooleanTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckIntAuc(unittest.TestCase):
-    #  #[
+    #  #[ 5 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testIntAucTooSmall(self):
-        XmlTxt = "<IntAucTest>-1</IntAucTest>"
+        XmlTxt = "<IntAucTest "+self.XmlNs+">-1</IntAucTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAucTooLarge(self):
-        XmlTxt = "<IntAucTest>256</IntAucTest>"
+        XmlTxt = "<IntAucTest "+self.XmlNs+">256</IntAucTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAucNaN(self):
-        XmlTxt = "<IntAucTest>abc</IntAucTest>"
+        XmlTxt = "<IntAucTest "+self.XmlNs+">abc</IntAucTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAucEmpty(self):
-        XmlTxt = "<IntAucTest></IntAucTest>"
+        XmlTxt = "<IntAucTest "+self.XmlNs+"></IntAucTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAucOk(self):
-        XmlTxt = "<IntAucTest>0</IntAucTest>"
+        XmlTxt = "<IntAucTest "+self.XmlNs+">0</IntAucTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<IntAucTest>255</IntAucTest>"
+        XmlTxt = "<IntAucTest "+self.XmlNs+">255</IntAucTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckIntAc(unittest.TestCase):
-    #  #[
+    #  #[ 5 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testIntAcTooSmall(self):
-        XmlTxt = "<IntAcTest>-129</IntAcTest>"
+        XmlTxt = "<IntAcTest "+self.XmlNs+">-129</IntAcTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAcTooLarge(self):
-        XmlTxt = "<IntAcTest>128</IntAcTest>"
+        XmlTxt = "<IntAcTest "+self.XmlNs+">128</IntAcTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAcNaN(self):
-        XmlTxt = "<IntAcTest>abc</IntAcTest>"
+        XmlTxt = "<IntAcTest "+self.XmlNs+">abc</IntAcTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAcEmpty(self):
-        XmlTxt = "<IntAcTest></IntAcTest>"
+        XmlTxt = "<IntAcTest "+self.XmlNs+"></IntAcTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAcOk(self):
-        XmlTxt = "<IntAcTest>-128</IntAcTest>"
+        XmlTxt = "<IntAcTest "+self.XmlNs+">-128</IntAcTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<IntAcTest>+127</IntAcTest>"
+        XmlTxt = "<IntAcTest "+self.XmlNs+">+127</IntAcTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckIntAus(unittest.TestCase):
-    #  #[
+    #  #[ 5 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testIntAusTooSmall(self):
-        XmlTxt = "<IntAusTest>-1</IntAusTest>"
+        XmlTxt = "<IntAusTest "+self.XmlNs+">-1</IntAusTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAusTooLarge(self):
-        XmlTxt = "<IntAusTest>65536</IntAusTest>"
+        XmlTxt = "<IntAusTest "+self.XmlNs+">65536</IntAusTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAusNaN(self):
-        XmlTxt = "<IntAusTest>abc</IntAusTest>"
+        XmlTxt = "<IntAusTest "+self.XmlNs+">abc</IntAusTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAusEmpty(self):
-        XmlTxt = "<IntAusTest></IntAusTest>"
+        XmlTxt = "<IntAusTest "+self.XmlNs+"></IntAusTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAusOk(self):
-        XmlTxt = "<IntAusTest>+0</IntAusTest>"
+        XmlTxt = "<IntAusTest "+self.XmlNs+">+0</IntAusTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<IntAusTest>+65535</IntAusTest>"
+        XmlTxt = "<IntAusTest "+self.XmlNs+">+65535</IntAusTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckIntAs(unittest.TestCase):
-    #  #[
+    #  #[ 5 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testIntAsTooSmall(self):
-        XmlTxt = "<IntAsTest>-32769</IntAsTest>"
+        XmlTxt = "<IntAsTest "+self.XmlNs+">-32769</IntAsTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAsTooLarge(self):
-        XmlTxt = "<IntAsTest>32768</IntAsTest>"
+        XmlTxt = "<IntAsTest "+self.XmlNs+">32768</IntAsTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAsNaN(self):
-        XmlTxt = "<IntAsTest>abc</IntAsTest>"
+        XmlTxt = "<IntAsTest "+self.XmlNs+">abc</IntAsTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAsEmpty(self):
-        XmlTxt = "<IntAsTest></IntAsTest>"
+        XmlTxt = "<IntAsTest "+self.XmlNs+"></IntAsTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAsOk(self):
-        XmlTxt = "<IntAsTest>-32768</IntAsTest>"
+        XmlTxt = "<IntAsTest "+self.XmlNs+">-32768</IntAsTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<IntAsTest>+32767</IntAsTest>"
+        XmlTxt = "<IntAsTest "+self.XmlNs+">+32767</IntAsTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckIntAul(unittest.TestCase):
-    #  #[
+    #  #[ 5 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testIntAulTooSmall(self):
-        XmlTxt = "<IntAulTest>-1</IntAulTest>"
+        XmlTxt = "<IntAulTest "+self.XmlNs+">-1</IntAulTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAulTooLarge(self):
-        XmlTxt = "<IntAulTest>4294967296</IntAulTest>"
+        XmlTxt = "<IntAulTest "+self.XmlNs+">4294967296</IntAulTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAulNaN(self):
-        XmlTxt = "<IntAulTest>abc</IntAulTest>"
+        XmlTxt = "<IntAulTest "+self.XmlNs+">abc</IntAulTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAulEmpty(self):
-        XmlTxt = "<IntAulTest></IntAulTest>"
+        XmlTxt = "<IntAulTest "+self.XmlNs+"></IntAulTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAulOk(self):
-        XmlTxt = "<IntAulTest>0</IntAulTest>"
+        XmlTxt = "<IntAulTest "+self.XmlNs+">0</IntAulTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<IntAulTest>+4294967295</IntAulTest>"
+        XmlTxt = "<IntAulTest "+self.XmlNs+">+4294967295</IntAulTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckIntAl(unittest.TestCase):
-    #  #[
+    #  #[ 5 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testIntAlTooSmall(self):
-        XmlTxt = "<IntAlTest>-2147483649</IntAlTest>"
+        XmlTxt = "<IntAlTest "+self.XmlNs+">-2147483649</IntAlTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAlTooLarge(self):
-        XmlTxt = "<IntAlTest>+2147483648</IntAlTest>"
+        XmlTxt = "<IntAlTest "+self.XmlNs+">+2147483648</IntAlTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAlNaN(self):
-        XmlTxt = "<IntAlTest>a1b2c3</IntAlTest>"
+        XmlTxt = "<IntAlTest "+self.XmlNs+">a1b2c3</IntAlTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAlEmpty(self):
-        XmlTxt = "<IntAlTest></IntAlTest>"
+        XmlTxt = "<IntAlTest "+self.XmlNs+"></IntAlTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAlOk(self):
-        XmlTxt = "<IntAlTest>-2147483648</IntAlTest>"
+        XmlTxt = "<IntAlTest "+self.XmlNs+">-2147483648</IntAlTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<IntAlTest>+2147483647</IntAlTest>"
+        XmlTxt = "<IntAlTest "+self.XmlNs+">+2147483647</IntAlTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckIntAd(unittest.TestCase):
-    #  #[
+    #  #[ 5 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testIntAdTooSmall(self):
-        XmlTxt = "<IntAdTest>-9223372036854775809</IntAdTest>"
+        XmlTxt = "<IntAdTest "+self.XmlNs+">-9223372036854775809</IntAdTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAdTooLarge(self):
-        XmlTxt = "<IntAdTest>+9223372036854775808</IntAdTest>"
+        XmlTxt = "<IntAdTest "+self.XmlNs+">+9223372036854775808</IntAdTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAdNaN(self):
-        XmlTxt = "<IntAdTest>a1b2c3</IntAdTest>"
+        XmlTxt = "<IntAdTest "+self.XmlNs+">a1b2c3</IntAdTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAdEmpty(self):
-        XmlTxt = "<IntAdTest></IntAdTest>"
+        XmlTxt = "<IntAdTest "+self.XmlNs+"></IntAdTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAdOk(self):
-        XmlTxt = "<IntAdTest>-9223372036854775808</IntAdTest>"
+        XmlTxt = "<IntAdTest "+self.XmlNs+">-9223372036854775808</IntAdTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<IntAdTest>+9223372036854775807</IntAdTest>"
+        XmlTxt = "<IntAdTest "+self.XmlNs+">+9223372036854775807</IntAdTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckFAdoxy(unittest.TestCase):
-    #  #[
+    #  #[ 3 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     #
     # remark:
     # for fortran for 8 byte reals the limits are:
@@ -287,33 +313,35 @@ class CheckFAdoxy(unittest.TestCase):
     #   self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
 
     def testFAdoxyNaN(self):
-        XmlTxt = "<FAdoxyTest>1.234ea34</FAdoxyTest>"
+        XmlTxt = "<FAdoxyTest "+self.XmlNs+">1.234ea34</FAdoxyTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testFAdoxyEmpty(self):
-        XmlTxt = "<FAdoxyTest></FAdoxyTest>"
+        XmlTxt = "<FAdoxyTest "+self.XmlNs+"></FAdoxyTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testFAdoxyOk(self):
-        XmlTxt = "<FAdoxyTest>2.0e-308</FAdoxyTest>"
+        XmlTxt = "<FAdoxyTest "+self.XmlNs+">2.0e-308</FAdoxyTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<FAdoxyTest>1.7e+308</FAdoxyTest>"
+        XmlTxt = "<FAdoxyTest "+self.XmlNs+">1.7e+308</FAdoxyTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
 class CheckSpare(unittest.TestCase):
-    #  #[
+    #  #[ 3 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testSpareEmpty(self):
-        XmlTxt = "<SpareTest></SpareTest>"
+        XmlTxt = "<SpareTest "+self.XmlNs+"></SpareTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testSpareHasText(self):
-        XmlTxt = "<SpareTest>some text</SpareTest>"
+        XmlTxt = "<SpareTest "+self.XmlNs+">some text</SpareTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAucOk(self):
-        XmlTxt = "<SpareTest>              </SpareTest>"
+        XmlTxt = "<SpareTest "+self.XmlNs+">              </SpareTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = "<SpareTest>            \n       </SpareTest>"
+        XmlTxt = "<SpareTest "+self.XmlNs+">"+\
+                 "            \n       </SpareTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
-        XmlTxt = """<SpareTest>
+        XmlTxt = "<SpareTest "+self.XmlNs+""">
                     </SpareTest>"""
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
@@ -322,7 +350,7 @@ class CheckSpare(unittest.TestCase):
 
 # tests for xsd files
 class CheckXsdFiles(unittest.TestCase):
-    #  #[
+    #  #[ 10 tests
     # note that the name MUST start with the 4 characters "test"
     # otherwise the unittest system will not recognise the test
     # note also that the docstring provided after each def is used
@@ -381,7 +409,7 @@ class CheckXsdFiles(unittest.TestCase):
 
 # tests for xml files
 class CheckXmlFiles(unittest.TestCase):
-    #  #[
+    #  #[ 19 tests
     def testValidateTest_EE_DataTypes(self):
         """testing ValidateFile('Test_EE_DataTypes.xml') """
         # no errors should occur when validating this file
@@ -452,11 +480,11 @@ class CheckXmlFiles(unittest.TestCase):
         # this file should raise several errors
         TestXmlFile = "L2B_HDR_invalid.xml"
         self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
-    def testValidateL2B_HDR_Splitted(self):
-        """testing ValidateFile('L2B_HDR_SplittedSchema.xml') """
-        # no errors should occur when validating this file
-        TestXmlFile = "L2B_HDR_SplittedSchema.xml"
-        ValidateFile(TestXmlFile)
+#    def testValidateL2B_HDR_Splitted(self):
+#        """testing ValidateFile('L2B_HDR_SplittedSchema.xml') """
+#        # no errors should occur when validating this file
+#        TestXmlFile = "L2B_HDR_SplittedSchema.xml"
+#        ValidateFile(TestXmlFile)
     def testValidateL2C_HDR(self):
         """testing ValidateFile('L2C_HDR.xml') """
         # no errors should occur when validating this file
@@ -486,3 +514,15 @@ if __name__ == "__main__":
     # takes 321 seconds running time on my laptop
     # and   163 seconds running time on my KNMI workstation
     unittest.main()
+
+#
+# This is how to run some of the tests separately:
+#
+#import TestValidate, unittest
+#suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckBoolean)
+#unittest.TextTestRunner(verbosity=2).run(suite)
+
+
+#.....................................................XsdFile:           DataSetDe
+#12345678901234567890123456789012345678901234567890123
+#0        1         2         3         4         5

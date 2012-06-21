@@ -562,7 +562,7 @@ ENDDO
 !  ------------------------------------------------------------------ 
 
 !  Solar angle bias correction
-!
+
 !     2.   DETERMINE TABLES AND TARGET
 
 !     2.1  DETECT THE STATION GROUP
@@ -738,7 +738,7 @@ IF(LDHOMOGEN) THEN
 
 
 !     5. Use corrections determined by homogenization of radiosondes
-!
+
 
           READ(CD_CIDENT(1:5),'(I5)',IOSTAT=IERR) ICSN
           IF (IERR /= 0 ) THEN

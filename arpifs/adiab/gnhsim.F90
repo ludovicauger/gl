@@ -88,6 +88,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
 !   20-Jan-2005 K. Yessad  Cleanings, use routine GNHXX to compute X.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 ! ----------------------------------------------------------------------
 
@@ -137,7 +138,7 @@ IF (LHOOK) CALL DR_HOOK('GNHSIM',0,ZHOOK_HANDLE)
 IF( LVERTFE )THEN
   WRITE(NULOUT,*) "(E) message from GNHSIM"
   WRITE(NULOUT,*) "(E) LVERTFE not coded in GNHSIM"
-  WRITE(NULOUT,*) "(E) grad(phi) on full levels not availaible"
+  WRITE(NULOUT,*) "(E) grad(phi) on full levels not available"
   CALL ABOR1("(E) ABORT IN GNHSIM: LVERTFE not yet coded")
 ENDIF
 
@@ -149,7 +150,7 @@ ENDIF
 ZBDT=0.5_JPRB*TDT*BETADT
 IF(LSLAG) THEN
   IF(LTWOTL) THEN
-    ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*(1.0_JPRB+XIDT)
+    ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT*(1.0_JPRB+XIDT)
   ELSE
     ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
   ENDIF
