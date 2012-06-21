@@ -1,25 +1,18 @@
-SUBROUTINE SAVMINI(KTBMIN,PDIAG,PYBAR,PSBAR,PVAZX,KDPROB,KMUPD,&
-  &KILM,KKLM,PSIZE)
+SUBROUTINE SAVMINI (PVAZX)
 
 !***  *SAVMINI* save minimisation algorithm information.
 
 !**   Purpose.
 !     --------
-!     this routine saves an approximation of the hessian
-!     (for preconditioning a subsequent minimisation)
-!     and the trajectory.
+!     this routine saves the control variable
+!     for a subsequent minimisation.
 
 !**   Interface.
-!     *CALL* *SAVMINI(...)* from CVA1
+!     *CALL* *SAVMINI (VAZX)* from CVA1
 
 !        Explicit arguments :
 !        --------------------
-!        KTBMIN : integer reference table for working array for M1QN3
 !        PVAZX  : control variable
-!        KMUPD  : number of (Y,S) pairs saved
-!        PYBAR, PSBAR, PDIAG : work arrays for the approximation of the hessian
-!        KDPROB : dimension of the control variable
-!        KILM(KKLM) : integer array for N1CG1
 
 !        Implicit arguments :
 !        --------------------
@@ -27,9 +20,7 @@ SUBROUTINE SAVMINI(KTBMIN,PDIAG,PYBAR,PSBAR,PVAZX,KDPROB,KMUPD,&
 
 !     Method.
 !     -------
-!        See documentation : The modules M1QN2,N1QN2,M1QN3,N1QN3
-!                            version 1.1.b (February 1989)
-!                            J.C Gilbert and C. Lemarechal
+!        none.
 
 !     Externals.
 !     ----------
@@ -51,7 +42,7 @@ SUBROUTINE SAVMINI(KTBMIN,PDIAG,PYBAR,PSBAR,PVAZX,KDPROB,KMUPD,&
 !        Modified : 96-10-11 F.Rabier    Do not use MIO if not on Cray
 !        Modified : 98-01-10 M.Hamrud    Minimisation parallelized
 !        Modified 97-05    by R. Randriamampianina 3DVAR ALADIN
-!        Modified : 99-04-16 M. Torki    Save informations from N1CG1
+!        Modified : 99-08-02 M.Fisher    Move M1QN3 stuff to SAVHESS
 !     ------------------------------------------------------------------
 
 
@@ -64,17 +55,17 @@ USE YOMCT1   , ONLY : NTRAJE
 USE YOMDPHY  , ONLY : NGPP     ,NVPD
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
-USE YOMVAR   , ONLY : NUPTRA   ,LTRREF   ,LN1CG1
+USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
-USE YOMIOMI  , ONLY : CFVATRA  ,NFVATRA  ,NBLIODK  ,NMUPD
+USE YOMIOMI  , ONLY : CFVATRA  ,NMUPD
 USE YOMVWRK  , ONLY : CFVWRK   ,NPCKFTR  ,NEXPBTR
 USE YOMIOS   , ONLY : LTRACEIO ,NIOTRFN
 USE YOMSC2   , ONLY : NSLBR
 USE YOMVRTL  , ONLY : L131TL
 USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NREALEN,NINTLEN
+USE YOMJG    , ONLY : LSUBFG
 USE YOM_DISTRIBUTED_VECTORS
-USE YOMCAIN  , ONLY : CAIN
 USE YEMECAIN , ONLY : ECAIN
 
 
@@ -86,37 +77,26 @@ INTEGER_M, EXTERNAL :: MIOGETFB
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDPROB
-INTEGER_M :: KMUPD
 
 
-
-
-INTEGER_M :: KTBMIN(5),KKLM,KILM(KKLM)
-TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: PYBAR(KMUPD)
-TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: PSBAR(KMUPD)
-TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: PDIAG
 TYPE (DISTRIBUTED_VECTOR), INTENT(INOUT) :: PVAZX
 CHARACTER CLTIME*8
 CHARACTER CLUPTRA*2
 CHARACTER CLFN*128
-REAL_B :: ZBUF1(NBLIODK)
 REAL_B,ALLOCATABLE ::  ZBUF2(:)
 REAL_B,ALLOCATABLE ::  ZBUF3(:)
-REAL_B,ALLOCATABLE ::  ZTBMIN(:)
 REAL_B :: ZPA3(NFLSUR,NSPEC2,NS3D)
 REAL_B :: ZPA2(NSPEC2,NS2D)
-REAL_B :: PSIZE
+INTEGER_M :: LOC
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I1, IB, IBLEN, IBUF, IBUFLEN, IBUFS, ICNTV,&
-             &IDIMR, IERR, IEXPB, IIOTRAJ, ILEN, IMAXRECS, &
+INTEGER_M :: I1, IB, IBLEN, IBUFLEN, ICNTV,&
+             &IDIMR, IEXPB, IIOTRAJ, ILEN, IMAXRECS, &
              &INUMB, IOMASTER, IPACK, IREC, IRET, ISTA, &
-             &ISTEP, IUSERS, IVATR, IWRDS, IZBUFF, J, JLEV, &
-             &JNM, JVAR
+             &ISTEP, IUSERS, IWRDS, IZBUFF, JLEV, &
+             &JNM, JVAR, IDPROB
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLINDEX
 
 
 INTERFACE
@@ -128,6 +108,8 @@ END INTERFACE
 
 !*       0.1   DEFINE LENGTH OF BUFFER AND FILE NAME.
 !              ---------------------------------------
+
+IDPROB=PVAZX%global_length
 
 IF(.NOT.LNMIRQ) THEN
   ISTEP=NSTART
@@ -152,56 +134,6 @@ ENDIF
 WRITE(NULOUT,'(''    CLFN IN SAVMINI : '',A)')   CLFN
 
 IF(LCRAYPVP) THEN
-!     ------------------------------------------------------------------
-
-!*    1.  SAVE THE REFERENCE TABLE (MINIMISATION).
-!     -------------------------------------------
-
-  REWIND(NULUSR3)
-  WRITE (NULUSR3) KTBMIN
-
-
-!     --------------------------------------------------------------------
-
-!*    2.  OPEN MIO-WORK FILE (MINIMISATION).
-!     ----------------------------------
-
-  IMAXRECS=NMUPD+1
-  IUSERS=1
-  LLINDEX=.TRUE.
-  CALL MIOOPEN(CFVATRA,NFVATRA,'RAW',IMAXRECS,IUSERS,LTRACEIO,LLINDEX)
-
-!     --------------------------------------------------
-
-!*    3.  PREPARE MIO BUFFERS (MINIMISATION). .
-!     --------------------------------------
-
-
-  IMAXRECS=NMUPD+1
-  IREC=IMAXRECS
-  IBUFS=1
-
-!     --------------------------------------------------
-
-!*    4.  WRITE THE DIAGONAL OF THE HESSIAN (Dk) USING MIO.
-!     -----------------------------------------------------
-
-  ZBUF1(1:KDPROB)=PDIAG%LOCAL(:)
-  CALL MIOBUFR(NFVATRA,IBUFS,ZBUF1,ZBUF1,NBLIODK)
-  CALL MIOSREC(NFVATRA,-1,0,IMAXRECS,0,0)
-  IBUF=MIOGETFB(NFVATRA,IREC)
-  IBUF=0
-  CALL MIOWRITE(NFVATRA,IREC,NBLIODK,IBUF,'WAIT')
-
-!     --------------------------------------------------------------------
-
-!*    5.  CLOSE MIO-WORK FILE (MINIMISATION).
-!     -----------------------------------
-
-  CALL MIOCLOSE(NFVATRA,'KEEP')
-
-
-!     --------------------------------------------------------------------
 
 !*    6.  GET THE FULL MIO-WORK FILE(TRAJECTORY).
 !     ---------------------------------------
@@ -325,12 +257,9 @@ IF(LCRAYPVP) THEN
 
 !*    GET THE CONTROL VARIABLE AND REFILL ZBUF2
 
-  CALL CHAVAR
-  IF (LELAM) THEN
-    CALL ECAIN(PVAZX)
-  ELSE
-    CALL CAIN(PVAZX)
-  ENDIF
+  LSUBFG=.FALSE.
+  CALL CHAVARIN (PVAZX)
+  LSUBFG=.TRUE.
 
   IPACK=NPCKFTR
   IEXPB=NEXPBTR
@@ -356,82 +285,7 @@ IF(LCRAYPVP) THEN
 ELSE
 !     --------------------------------------------------
 
-!*    9.  WRITE THE DIAGONAL OF THE HESSIAN (Dk) AND TBMIN.
-!     -----------------------------------------------------
   IOMASTER=MIN(1,NPROC)
-  IF(MYPROC == IOMASTER) THEN
-    IRET=0
-    CALL PBOPEN(IVATR,CFVATRA,'W',IRET)
-    IF(IRET /= 0) THEN
-      WRITE(NULOUT,'('' >> Sub SAVMINI:PBOPEN FAILED on '',A)') CFVATRA
-      WRITE(NULOUT,'(''              IRET='',I10)') IRET
-      CALL ABOR1('SAVMINI: PBOPEN FAILED')
-    ENDIF
-    IF (LN1CG1) THEN
-      ALLOCATE(ZTBMIN(KKLM+3))
-      ZTBMIN(1)=KKLM
-      ZTBMIN(2:KKLM+1)=KILM(:)
-      ZTBMIN(KKLM+2)=KDPROB
-      ZTBMIN(KKLM+3)=PSIZE
-      ILEN=(KKLM+3)*NREALEN
-    ELSE
-      ALLOCATE(ZTBMIN(5))
-      ZTBMIN(:)=KTBMIN(:)
-      ILEN=5*NREALEN
-    ENDIF
-    CALL PBWRITE(IVATR,ZTBMIN,ILEN,IERR)
-    DEALLOCATE(ZTBMIN)
-    IF(IERR < 0) THEN
-      WRITE(NULOUT,'('' >> Sub SAVMINI:PBWRITE FAILED on '',A20)') CFVATRA
-      WRITE(NULOUT,'(''              IERR='',I10)') IERR
-      CALL ABOR1('SAVMINI: PBWRITE FAILED')
-    ENDIF
-    ALLOCATE(ZBUF2(KDPROB))
-    IDIMR=KDPROB*NREALEN
-    IF (.NOT.LN1CG1) THEN
-      CALL GATHER_VECTOR(PDIAG,PVEC=ZBUF2)
-      CALL PBWRITE(IVATR,ZBUF2,IDIMR,IERR)
-      IF(IERR < 0) THEN
-        WRITE(NULOUT,'('' >> Sub SAVMINI:PBWRITE FAILED on '',A20)') CFVATRA
-        WRITE(NULOUT,'(''              IERR='',I10)') IERR
-        CALL ABOR1('SAVMINI: PBWRITE FAILED')
-      ENDIF
-    ENDIF
-    DO J=1,KMUPD
-      CALL GATHER_VECTOR(PYBAR(J),PVEC=ZBUF2)
-      CALL PBWRITE(IVATR,ZBUF2,IDIMR,IERR)
-      IF(IERR < 0) THEN
-        WRITE(NULOUT,'('' >> Sub SAVMINI:PBWRITE FAILED on '',A20)') CFVATRA
-        WRITE(NULOUT,'(''              IERR='',I10)') IERR
-        CALL ABOR1('SAVMINI: PBWRITE FAILED')
-      ENDIF
-      CALL GATHER_VECTOR(PSBAR(J),PVEC=ZBUF2)
-      CALL PBWRITE(IVATR,ZBUF2,IDIMR,IERR)
-      IF(IERR < 0) THEN
-        WRITE(NULOUT,'('' >> Sub SAVMINI:PBWRITE FAILED on '',A20)') CFVATRA
-        WRITE(NULOUT,'(''              IERR='',I10)') IERR
-        CALL ABOR1('SAVMINI: PBWRITE FAILED')
-      ENDIF
-    ENDDO
-    IRET=0
-    CALL PBCLOSE(IVATR,IRET)
-    IF(IRET /= 0) THEN
-      WRITE(NULOUT,'('' >> Sub SAVMINI:PBCLOSE FAILED on '',A20)') CLFN
-      WRITE(NULOUT,'(''              IRET='',I10)') IRET
-      CALL ABOR1('SAVMINI: PBCLOSE FAILED')
-    ENDIF
-  ELSE
-    IF (.NOT.LN1CG1) THEN
-      CALL GATHER_VECTOR(PDIAG)
-    ENDIF
-    DO J=1,KMUPD
-      CALL GATHER_VECTOR(PYBAR(J))
-      CALL GATHER_VECTOR(PSBAR(J))
-    ENDDO
-  ENDIF
-
-
-!     --------------------------------------------------
 
 !*    10.  WRITE THE CONTROL VARIABLE
 !     -------------------------------
@@ -443,8 +297,9 @@ ELSE
       WRITE(NULOUT,'(''              IRET='',I10)') IRET
       CALL ABOR1('SAVMINI: PBOPEN FAILED')
     ENDIF
+    ALLOCATE (ZBUF2(PVAZX%global_length))
     CALL GATHER_VECTOR(PVAZX,PVEC=ZBUF2)
-    IDIMR=KDPROB*NREALEN
+    IDIMR=IDPROB*NREALEN
     CALL PBWRITE(ICNTV,ZBUF2,IDIMR,IRET)
     IF(IRET < 0) THEN
       WRITE(NULOUT,'('' >> Sub SAVMINI:PBWRITE FAILED on '',A20)') CLFN
@@ -459,10 +314,9 @@ ELSE
       CALL ABOR1('SAVMINI: PBCLOSE FAILED')
     ENDIF
     DEALLOCATE(ZBUF2)
+
   ELSE
-
     CALL GATHER_VECTOR(PVAZX)
-
   ENDIF
 
 ENDIF

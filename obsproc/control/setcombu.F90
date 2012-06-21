@@ -149,6 +149,9 @@ NBUFCPFM( 82) =    0
 NBUFCELM( 87) =    0
 NBUFCPKT( 87) =    1
 NBUFCPFM( 87) =    0
+NBUFCELM( 89) = 8750
+NBUFCPKT( 89) =   40
+NBUFCPFM( 89) =    2
 
 !*          2.6   BUFR EDITION LIST
 

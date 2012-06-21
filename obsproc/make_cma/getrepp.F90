@@ -124,16 +124,8 @@ CHARACTER*8 :: CLBLANK, CLSTID1, CLSTID2
 !     LOCAL REAL SCALARS
 REAL_B :: PCONF, PDD, PFF, PTARG
 
-!     LOCAL INTEGER FUNCTIONS
-INTEGER_M :: ICN2FL
-INTEGER_M :: INSERT
 
 
-!     LOCAL REAL FUNCTIONS
-REAL_B :: FOEALFA
-REAL_B :: FOEEWM
-REAL_B :: UCOM
-REAL_B :: VCOM
 
 
 
@@ -754,7 +746,7 @@ IF(IALT /= NMDI)                     THEN
     PALT  = PVALUES(IALT,KN)
   ENDIF
 
-!*          2.4.1       IF SEA SURFACE SET IT TO 0.
+!*          2.4.1       IF SEA SURFACE SET IT TO 0
 
 ELSEIF(KBOBTYP == NBOTSSUR)                      THEN
   PALT  = _ZERO_
@@ -767,7 +759,7 @@ ELSEIF(KBOBTYP == NBOTLSUR)                      THEN
    &'' FOR LAND SURFACE OBS.'')')
   CALL ABOR1('SUBROUTINE GETREPP')
 
-!*          2.4.3       IF UPPERAIR SEE IF SEE OR LAND
+!*          2.4.3       IF UPPERAIR SEE IF SEA OR LAND
 
 ELSEIF(KBOBTYP == NBOTUPAS)                      THEN
 
@@ -779,7 +771,7 @@ ELSEIF(KBOBTYP == NBOTUPAS)                      THEN
      &'' FOR LAND UPPERAIR OBS.'')')
     CALL ABOR1('SUBROUTINE GETREPP')
 
-!*          2.4.3.2     IF PILOT SET IT TO 0
+!*          2.4.3.2     IF SEA PILOT SET IT TO 0
 
   ELSEIF(KBCDTYP == NBUSSTPS)                  THEN
     PALT  = _ZERO_

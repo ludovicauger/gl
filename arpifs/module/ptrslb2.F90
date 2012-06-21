@@ -51,6 +51,14 @@ SAVE
 !     MSLB2E9      - SLB2-pointer for ???.
 !     MSLB2URL5    - SLB2-pointer for gp U-wind used in the SL traj res (TL).
 !     MSLB2VRL5    - SLB2-pointer for gp V-wind used in the SL traj res (TL).
+!     MSLB2USI5    - SLB2-pointer for t SI quantity in U-wind eqn
+!                    (same as MSLB2USI but for trajectory).
+!     MSLB2VSI5    - SLB2-pointer for t SI quantity in V-wind eqn
+!                    (same as MSLB2VSI but for trajectory).
+!     MSLB2U15     - SLB2-pointer for grid-point quantity in U-wind eqn
+!                    (same as MSLB2U1 but for trajectory).
+!     MSLB2V15     - SLB2-pointer for grid-point quantity in V-wind eqn
+!                    (same as MSLB2V1 but for trajectory).
 !     MSLB2XU0L    - SLB2-pointer for first zonal der of U-wind.
 !     MSLB2XV0L    - SLB2-pointer for first zonal der of V-wind.
 !     MSLB2XT0L    - SLB2-pointer for first zonal der of T.
@@ -119,6 +127,10 @@ INTEGER_M :: MSLB2E1
 INTEGER_M :: MSLB2E9
 INTEGER_M :: MSLB2URL5
 INTEGER_M :: MSLB2VRL5
+INTEGER_M :: MSLB2USI5
+INTEGER_M :: MSLB2VSI5
+INTEGER_M :: MSLB2U15
+INTEGER_M :: MSLB2V15
 INTEGER_M :: MSLB2XU0L
 INTEGER_M :: MSLB2XV0L
 INTEGER_M :: MSLB2XT0L

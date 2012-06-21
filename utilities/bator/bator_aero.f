@@ -8,19 +8,15 @@ C         --------------------------------------------
 C
       IMPLICIT LOGICAL(L)
 C
-
-#include "pardimo_bator.h"
-#include "yomlwp_bator.h"
-#include "yompin_bator.h"
-#include "yomtomv_bator.h"
-#include "yomcsts_bator.h"
-#include "yomatms_bator.h"
-#include "yomctpm_bator.h"
-#include "yomdirs_bator.h"
-#include "yomdate_bator.h"
-
-C
-C----------------------------------------------------------------------
+#include "bator_pardimo.h"
+#include "bator_yomlwp.h"
+#include "bator_yompin.h"
+#include "bator_yomtomv.h"
+#include "bator_yomcsts.h"
+#include "bator_yomatms.h"
+#include "bator_yomctpm.h"
+#include "bator_yomdirs.h"
+#include "bator_yomdate.h"
 C
       CHARACTER CDSID(KNBOBS)*8
       INTEGER   KOBS(KDIM),KADRO(KNBOBS)
@@ -77,10 +73,10 @@ C
       DO J=1,KNBAI
         INDICE    = MOD( ISUITE(1,INDEX(J)) , 100000 )
         IADRA(J)  = KADRO(KPROAI+INDICE)
-        CLSIDA(J) = CDSID(KPROAI+INDICE)
+        CLSIDA(J) = CDSID(KPROAI+INDICE)	 
       ENDDO
 C
-      INBAV = 0
+      INBAV = 0 
       IPRAV = -1
       CLSD  = '        '
       INBV  = 0
@@ -254,7 +250,7 @@ C
               IPHV2 = MOD( KOBS(IAD2+NCIOCH)/10000 , 10 )
               IF ( IPHV2.EQ.5 ) THEN
                 ICODAC(JA+1) = 1
-              ELSE IF ( IPHV2.EQ.3 .OR. IPHV2.EQ.4
+              ELSE IF ( IPHV2.EQ.3 .OR. IPHV2.EQ.4 
      S                             .OR. IPHV2.EQ.6 ) THEN
                 INOUP        = 0
                 ICODAC(JA+1) = ( (10-IPHV2)/3 ) + 1
@@ -306,7 +302,7 @@ C
               IPHV2 = MOD( KOBS(IAD2+NCIOCH)/10000 , 10 )
               IF ( IPHV2.EQ.6 ) THEN
                 ICODAC(JA+1) = 2
-              ELSE IF ( IPHV2.EQ.3 .OR. IPHV2.EQ.4
+              ELSE IF ( IPHV2.EQ.3 .OR. IPHV2.EQ.4 
      S                             .OR. IPHV2.EQ.5 ) THEN
                 INODN = 0
                 IF ( IPHV2.EQ.3 .OR. IPHV2.EQ.4  ) THEN
@@ -414,7 +410,7 @@ C
               ENDIF
 C
 C  - 2.2.4.3 -  ca roule
-C               --------
+C               --------                     
 C
             ELSE
               IF ( INOUP.GT.0 ) THEN
@@ -423,8 +419,8 @@ C
                 INODN = 0
               ENDIF
             ENDIF
-          ENDIF
-        ENDDO
+          ENDIF 
+        ENDDO            
 C
 C  - 2.3 -  suppression des messages stockes
 C           --------------------------------
@@ -483,7 +479,7 @@ C
           IPPP = INT(POBS(IADO+NCILET+NCIPPP))
           IPHV = MOD( KOBS(IADO+NCIOCH)/10000 , 10 )
         ENDDO
-      ENDDO
+      ENDDO            
 C
 C-------------------------------------------------------------------
 C

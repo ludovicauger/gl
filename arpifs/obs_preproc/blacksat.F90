@@ -31,7 +31,7 @@ USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBSET , ONLY : MLNSET   ,MABNOB
 USE YOMCOCTP , ONLY : NSATEM   ,NGTHR1   ,NGTHR2    ,&
-	    &NSCATT
+            &NSCATT
 USE YOMANCS  , ONLY : RDEGREES
 USE YOMCTOBS , ONLY : ECLSMA
 
@@ -77,7 +77,7 @@ IBL_NUAGEUX(1:27)=(/0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
               &1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1 /)
 IBL_LAT(1:27)=(/    0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
               &1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1 /)
-IBL_SEAICE(1:27)=(/ 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1,&
+IBL_SEAICE(1:27)=(/ 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,&
               &1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 /)
 !*
 !     ------------------------------------------------------------------

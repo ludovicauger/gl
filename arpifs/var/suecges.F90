@@ -7,11 +7,10 @@ USE YOMDIM   , ONLY : NFLEV    ,NSPEC2
 USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : LJBENER  ,LFGNMI
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q     ,&
             &SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,SP7SVD   ,&
             &SP7SV    ,SP7SP    ,SPOR     ,SP7OR
-USE YOMVFP   , ONLY : LARCHFP
 USE YOMGEM   , ONLY : NBDYSZ
 USE YOMNMIA  , ONLY : NITNMI
 USE YEMSP    , ONLY : SP7UB    ,SP7VB
@@ -59,7 +58,7 @@ USE YEMSP    , ONLY : SP7UB    ,SP7VB
 
 !     Externals.
 !     ----------   SUSPEC   - Read in the first guess
-!                  SPEREESM - Direct spectral to grid-point transform
+!                  SPEREE - Direct spectral to grid-point transform
 !                  SUINFCE  - Read the forecast errors, interpolate to the
 !                             model grid.
 
@@ -93,7 +92,7 @@ USE YEMSP    , ONLY : SP7UB    ,SP7VB
 !        L. Dragulanescu :  97 MAY - ALADIN 3DVAR
 !        R. El Khatib : 98-04-02 - Cleanup ALADIN 3DVAR
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 !        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 !        M. Siroka  :  99-06-16 - debug ALADIN 3D-VAR 
 !     ------------------------------------------------------------------
@@ -119,7 +118,6 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 NSTEP=-999
-NSPLI=-999
 
 !*       1.    Initialize the first guess.
 !              --------------------------------
@@ -127,23 +125,16 @@ NSPLI=-999
 !*    1.1   Read in the first guess
 
 LLFIRST=.TRUE.
-IF(NCONF == 131.AND. .NOT.LARCHFP) THEN
-  CALL SWAP73
-  CALL UPSPEC
-  CALL SPNORM(0)
-  CALL SWAP73
-ELSE
-  LLINOR=.TRUE.
-  CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7O3,SP7W,&
-   &SP7S,SP7SPD,SP7SVD,SP7SV,SP7SP,SP7OR,SP7UB,&
-   &SP7VB,LLINOR,LLSPOR)
+LLINOR=.TRUE.
+CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7O3,SP7W,&
+ &SP7S,SP7SPD,SP7SVD,SP7SV,SP7SP,SP7OR,SP7UB,&
+ &SP7VB,LLINOR,LLSPOR)
 
 !*    1.2   Ensure spor to be correct.
 
   DO J=1,NSPEC2
     SPOR(J)=SP7OR(J)
   ENDDO
-ENDIF
 
 
 !*    2.    Initialize the background field
@@ -173,12 +164,12 @@ ENDIF
 
 IF(LELAM) THEN
   IF (LMESSP) THEN
-    CALL ESPEREEDM(1,1,SP7SP,ZFIELD)
+    CALL ESPEREE(1,1,SP7SP,ZFIELD)
   ELSE
     CALL ESPEREESM(1,1,SP7SP,ZFIELD)
   ENDIF
 ELSE
-  CALL SPEREESM(1,1,SP7SP,ZFIELD)
+  CALL SPEREE(1,1,SP7SP,ZFIELD)
 ENDIF
 
 !*    2.2   Initialise surface fields for use in SUSHFCE

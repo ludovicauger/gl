@@ -509,8 +509,8 @@ IF (.NOT.LDSAME) THEN
     ZGEMUCEN=FPMUCEN
     ZGELOCEN=FPLOCEN
   ELSE
-    ZGEMUCEN=_ONE_
-    ZGELOCEN=_ZERO_
+    ZGEMUCEN=1._JPRB
+    ZGELOCEN=0._JPRB
   ENDIF
   IF (.NOT.LELAM) THEN
     IF (CFPFMT == 'LALON') THEN
@@ -520,8 +520,8 @@ IF (.NOT.LDSAME) THEN
       ELSE
 !             Direct computation : poles are distincts
         ITRIV=2
-        ZGEMUCEN=_ONE_
-        ZGELOCEN=_ZERO_
+        ZGEMUCEN=1._JPRB
+        ZGELOCEN=0._JPRB
       ENDIF
     ELSEIF (CFPFMT == 'GAUSS') THEN
       IF (NSTTYP /= NFPTTYP) THEN

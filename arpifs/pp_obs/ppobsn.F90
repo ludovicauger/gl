@@ -1,6 +1,6 @@
-SUBROUTINE PPOBSN(KDLEN,CDPAR,KSET,PALTI,POROG,&
+SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PALTI,POROG,&
                   &PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,&
-                  &PUPP,PVPP,PTPP,PHPP,PTSPP)
+                  &KDPP,PXPP)
 !****-------------------------------------------------------------------
 !****   PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW
 !****   ------
@@ -14,9 +14,13 @@ SUBROUTINE PPOBSN(KDLEN,CDPAR,KSET,PALTI,POROG,&
 !**  &            PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
 !**  &            PUPP,PVPP,PTPP,PHPP,PTSPP)
 
-!     WHERE KDLEN  : FIRST DIMENSION OF THE MODEL ARRAYS
-!           CDPAR  : PARAMETER FOR POST-PROCESSING
-!           KSET   : OBS. SET NUMBER
+!     WHERE KDLEN   : FIRST DIMENSION (OBSERVATIONS)
+!           KLEN    : ACTUAL NUMBER OF OBSERVATIONS
+!           KDCOUNT : SECOND DIMENSION (Data)
+!           CDPAR   : PARAMETER FOR POST-PROCESSING
+!           PINTH   : INTERPOLATION HEIGHT
+!           KOBSTYPE: OBS. TYPE
+!           KCOUNT  : COUNTER OF DATA PER OBS
 !           PALTI  : OBS. ALTITUDE
 !           POROG  : MODEL OROGRAPHY
 !           PRESH5 : HALF LEVEL PRESSURES
@@ -25,12 +29,8 @@ SUBROUTINE PPOBSN(KDLEN,CDPAR,KSET,PALTI,POROG,&
 !           PVF5   : V AT MODEL FULL LEVELS
 !           PTF5   : T AT MODEL FULL LEVELS
 !           PQF5   : Q AT MODEL FULL LEVELS
-!           PUPP   : U (POST-PROCESSED)
-!           PVPP   : V        "
-!           PTPP   : T        "
-!           PTSPP  : TS       "
-!           PHPP   : for snow height, snow
-!                    precipitation and rain precipitation
+!           KDPP    : Number of fields, dimension of PXPP.
+!           PXPP    : POST-PROCESSED VALUES
 
 !     PPOBSN IS CALLED FOR SYNOP FROM SURFACEO
 
@@ -39,8 +39,10 @@ SUBROUTINE PPOBSN(KDLEN,CDPAR,KSET,PALTI,POROG,&
 
 !**   EXTERNALS : NONE
 !     ---------
-!     MODIFIED :
+!     MODIFIED :   
 !     --------
+!     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
+!      
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -48,6 +50,7 @@ SUBROUTINE PPOBSN(KDLEN,CDPAR,KSET,PALTI,POROG,&
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RG       ,R        ,RD       ,RTT
+USE YOMCT0   , ONLY : LCANARI
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMMVO   , ONLY : GOSSN
 USE YOMOBA   , ONLY : MAPOMM
@@ -62,10 +65,9 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDLEN
-INTEGER_M :: KSET
-
-
+INTEGER_M, INTENT(IN) ::KDLEN,KOBSTYPE,KDCOUNT,KDPP,KLEN,KSET
+INTEGER_M, INTENT(IN), DIMENSION(KDLEN) :: KCOUNT
+REAL_B, INTENT(OUT), DIMENSION(KDLEN,KDCOUNT,KDPP) :: PXPP
 
 
 CHARACTER*3 CDPAR
@@ -73,10 +75,7 @@ CHARACTER*3 CDPAR
 REAL_B :: PRESH5  (KDLEN,0:NFLEVG ),PRESF5  (KDLEN,  NFLEVG )
 REAL_B :: PUF5    (KDLEN,0:NFLEVG ),PVF5    (KDLEN,0:NFLEVG )
 REAL_B :: PTF5    (KDLEN,0:NFLEVG ),PQF5    (KDLEN,0:NFLEVG )
-REAL_B :: PUPP    (KDLEN,  NMXNVO ),PVPP    (KDLEN,  NMXNVO )
-REAL_B :: PTPP    (KDLEN,  NMXNVO ),PHPP    (KDLEN,  NMXNVO )
 REAL_B :: PALTI   (KDLEN          ),POROG   (KDLEN          )
-REAL_B :: PTSPP   (KDLEN,  NMXNVO )
 
 !     ZSNS    : HAUTEUR DE NEIGE.
 !     ZRRRR   : PRECIPITATIONS LIQUIDES
@@ -89,7 +88,7 @@ REAL_B :: ZRRSN(KDLEN),        ZRRRR(KDLEN)
 REAL_B :: ZCCLITS(KDLEN),      ZCCLISN(KDLEN)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IABNOB, ILEN, IPOSM, IST, JROF
+INTEGER_M :: IABNOB, ILEN, IPOSM, IST, JROF, IMXCNT
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDTDP, ZDTDZ, ZTCLIMA, ZTOBS
@@ -100,7 +99,17 @@ REAL_B :: ZDTDP, ZDTDZ, ZTCLIMA, ZTOBS
 !**      -------------------------------
 
 IST = 1
-ILEN = MLNSET(KSET)
+ILEN=KLEN
+IMXCNT = MAXVAL(KCOUNT(1:ILEN))
+IF(IMXCNT == 0) RETURN
+
+IF ( .NOT. LCANARI ) THEN
+  DO JROF = IST , ILEN
+    PXPP(JROF,1,1) = 0.
+  ENDDO
+  RETURN
+ENDIF
+
 DO JROF = IST , ILEN
   IABNOB = MABNOB(JROF,KSET)
   IPOSM = MAPOMM(IABNOB)
@@ -139,25 +148,37 @@ DO JROF = IST , ILEN
 !  point d'observation.
       ZTCLIMA = ZCCLITS(JROF)+ RDTDZ1*(PALTI(JROF)-POROG(JROF)/RG)
 
-      PHPP(JROF,1) = _HALF_ * MAX(_ZERO_, RTT + 3.0_JPRB - ZTCLIMA)&
+      PXPP(JROF,1,1) =  _HALF_ * MAX(_ZERO_, RTT + 3.0_JPRB - ZTCLIMA)&
        &+ (ZSNS(JROF) - ZCCLISN(JROF)) *&
        &MAX(_ZERO_, RTT + 3.0_JPRB - ZTOBS) / 3.0_JPRB
     ELSE
-      PHPP(JROF,1) = ZSNS(JROF)
+      PXPP(JROF,1,1) = ZSNS(JROF)
     ENDIF
   ELSEIF (CDPAR == 'RR')     THEN
 
 !  ZRRRR est le flux de precipitations non-neigeuses cumulees sur la meme
 !  duree que l'observation
-
-    PHPP(JROF,1) = ZRRRR(JROF)
-
-  ELSEIF (CDPAR == 'R*')     THEN
-
 !  ZRRSN est le flux de precipitations neigeuses cumulees sur la meme
 !  duree que l'observation
 
-    PHPP(JROF,1) = ZRRSN(JROF)
+    PXPP(JROF,1,1) = ZRRRR(JROF) + ZRRSN(JROF)
+
+!CCCCC  Pb a resoudre  (cf BU)
+!               IF(ZRRPP(JOBS,JNOB) + ZRNPP(JOBS,JNOB).NE.0) THEN
+!C S'il y a des RR totales dans le modele, la version modele de RR
+!C total est la version modele du RR neigeux
+!C incrementee par l'observation RR total ponderee par la proportion
+!C de RR non neigeux du modele
+!                  ZRRPP(JOBS,JNOB) = ZRNPP(JOBS,JNOB)/
+!     S             (ZRRPP(JOBS,JNOB) + ZRNPP(JOBS,JNOB))*
+!     S             ROBSAR(IPOSRR(JOBS,JNOB)+NCMVAR)+ZRRPP(JOBS,JNOB)
+!                ELSE
+!C S'il n'y a pas de RR totales dans le modele,
+!C la version modele de RR total est egale a l'observation RR total
+!                 ZRRPP(JOBS,JNOB) = ROBSAR(IPOSRR(JOBS,JNOB)+NCMVAR)
+!              ENDIF
+!CCCCC
+
   ELSE
     WRITE(NULOUT,'('' *** ERROR IN PPOBSN'')')
     WRITE(NULOUT,'('' *** REQUESTED PARAMETER='',A)') CDPAR

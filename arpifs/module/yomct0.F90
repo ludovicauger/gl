@@ -87,8 +87,6 @@ SAVE
 ! NTASKS     : number of tasks for multitasking
 
 ! ----- variables linked with diagnostics and outputs:
-! LMPLOT     : .T. = plotting requested
-! NFRPLT     : plotting frequency
 ! LALLOPR    : .T. = print information about all allocations/deallocations
 ! NPRINTLEV  : 0 = "basic prints'; 1 = "more prints"; 2 = "debug prints"
 
@@ -96,7 +94,6 @@ SAVE
 ! LFDBOP     : .T. = fields data base utilized
 ! LGRBOP     : .T. = output in GRIB (not ARPEGE)
 ! LFBDAP     : .T. = diagnostics written on trajectory files
-! LCOORD     : .T. = model coordinates written on trajectory files
 ! LARPEGEF   : .T. = use ARPEGE files
 ! LAGHIS     : .T. = lagged physics output on history files
 ! CNDISPP    : directory of display files
@@ -134,7 +131,6 @@ SAVE
 ! LIOLPOL    : .TRUE. if IO for Legendre polynomials
 ! LIOFOU1    : .TRUE. if IO for first/second scan Fourier data
 ! LIOFOU15   : .TRUE. if IO for first/second scan Fourier data (trajectory)
-! LIOFOU2    : .TRUE. if IO for second/third scan Fourier data
 ! LIOTMDT    : .TRUE. if IO for t-dt grid-point data
 ! LIODTND    : .TRUE. if IO for diabatic tendencies in NMI
 ! LIOGPP     : .TRUE. if IO for surface fields
@@ -154,12 +150,10 @@ SAVE
 
 ! ----- other variables:
 ! LNF        : .T. = start, .F. = restart
-! LNOR       : .T. = change of orography
 ! LSMSSIG    : .T. = send signals to SMS (ECMWF supervisor)
 ! LCRAYPVP   : .T. = running on CRAY PVP system (C90,YMP..)
 ! LOPDIS     : .T. = calls OPDIS
 ! NSPACE     : memory manager space for the model (NO LONGER USED!!)
-! NTRALO     : changes from 0 to 1 when trajectory is allocated.
 ! NCYCLE     : cycle identifier
 ! CNMEXP     : name of the experiment
 !              An experiment is identified by its name (16 characters)
@@ -174,12 +168,7 @@ SAVE
 !         put in NAMDYN because they are used in routines called before SUDYN
 !         and sometimes to allocate some arrays.
 
-! ----- physics:
-! LSEPPH    : .TRUE. = physics to be done in separate step
-
 ! ----- advection scheme, semi-Lagrangian scheme:
-! LFROG     : .TRUE. = leap-frog (otherwise Matsuno)
-! NTSPL     : time-splits (1 if leap-frog, 2 if Matsuno)
 ! LSLAG     : .TRUE. = semi-lagrangian on
 ! LTWOTL    : .TRUE. if two-time-level semi-Lagrangian scheme will be used
 ! LRDAORG   : .TRUE. if double averaging of orographic terms in SL scheme
@@ -248,7 +237,6 @@ SAVE
 !             on the vertical and global norms on each layer are printed
 !           : 2: both total wavenumber spectrum and zonal wavenumber spectrum
 !             are printed
-! LMDYPP    : .T. = modern dynamical meteorology post-processing active
 ! NFRPOS    : frequency of post-processing events (time-steps)
 ! NFRISP    : frequency of isp (animation !) events (time-steps)
 ! NFRCO     : frequency of coupled fields (time-steps)
@@ -281,27 +269,21 @@ SAVE
 !========== ASSIMILATION SWITCHES =============================================
 
 ! LNOBGON : .F. if eq. .T. no stop if unsuccessful reading of CMA files
-! LSIMUL  : .F. = for subsurface data rejection and check on orography in
-!                 observation simulation (don't mix with LSIMOB!)
 ! LCANARI : .T. = term to control French OI
 ! LCASIG  : .T. = interpolation of the model errors (French OI)
 ! LGUESS  : .T. = term of first guess included
-! LCVROSS : .T. = restrict contributions to gradient to that of Rossby modes
 ! LOBS    : .T. = term of observations included
 ! LSIMOB  : .T. = if simulated observations
 ! LOBSC1  : .T. = term of observations included in configuration 1
 ! LSCREEN : .T. = observation screening for variational assimilation
 ! LOBSREF : .T. = comparison to observation for the trajectory (NCONF=131)
-! LOBSIO  : .T. = if I/O scheme for observation
 ! LADJORO : .T. = if increments are initialised (incremental approach only)
 ! LTRAJ   : .T. = f trajectory is saved on file (for/in another job)
-! LTRAJGG : .T. = if grid-point trajectory is not written but taken from SUGRIDF
 ! NCNTVAR : Definition of the control variable of a variational job.
 !           = 1 ===> control variables are model variables
 !           = 2 ===> control variables are normalized departures of
 !                    model variables from the background field
 !           = 3 ===> ..........
-! NDISPL  : To print only once the memory mapping in SUALLT
 ! LOLDPP  : .T. use "old" p.p. of T,Q,U and V
 ! NSTEPINI: Initial step in hours for the initial conditions
 !           at the beginning of 4D-Var trajectory (usually 3 hours).
@@ -349,8 +331,6 @@ SAVE
 ! NOUTPUT : 0 = No diagnostic output
 !           1 = Only diagnostic output from PE1 ( default )
 !           2 = Diagnostic output from all PEs into separate files
-! NINSTR1 : Number of time steps instrumented
-! NINSTR2 : Number of time steps instrumented
 ! LFAST   : .T. fastest possible run time (possibly at expense of extra memory)
 ! LREFOUT : .T. compare to reference run
 ! LREFGEN : .T. to generate reference file
@@ -365,14 +345,11 @@ INTEGER_M, PARAMETER :: JPNPST=240
 INTEGER_M :: NCONF
 LOGICAL LMLTSK
 INTEGER_M :: NTASKS
-LOGICAL LMPLOT
-INTEGER_M :: NFRPLT
 LOGICAL LALLOPR
 INTEGER_M :: NPRINTLEV
 LOGICAL LFDBOP
 LOGICAL LGRBOP
 LOGICAL LFBDAP
-LOGICAL LCOORD
 LOGICAL LARPEGEF
 LOGICAL LAGHIS
 CHARACTER*120 CNDISPP
@@ -392,7 +369,6 @@ LOGICAL LRGPTCNORM(3)
 LOGICAL LIOLPOL
 LOGICAL LIOFOU1
 LOGICAL LIOFOU15
-LOGICAL LIOFOU2
 LOGICAL LIOTMDT
 LOGICAL LIODTND
 LOGICAL LIOGPP
@@ -410,13 +386,11 @@ LOGICAL LIOSCF
 LOGICAL LIOSXF
 LOGICAL LIOSUA
 LOGICAL LNF
-LOGICAL LNOR
 LOGICAL LSMSSIG
 LOGICAL LCRAYPVP
 LOGICAL LOPDIS
 INTEGER_M :: NSPACE
-INTEGER_M :: NTRALO
-INTEGER_M :: NCYCLE=191
+INTEGER_M :: NCYCLE=194
 CHARACTER*16 CNMEXP
 CHARACTER*2 CFCLASS
 CHARACTER*2 CTYPE
@@ -424,9 +398,6 @@ LOGICAL LBACKG
 LOGICAL LMINIM
 
 ! * Model switches:
-LOGICAL LSEPPH
-LOGICAL LFROG
-INTEGER_M :: NTSPL
 LOGICAL LSLAG
 LOGICAL LTWOTL
 LOGICAL LRDAORG
@@ -453,7 +424,6 @@ LOGICAL LSITRIC
 INTEGER_M :: NOPGMR
 LOGICAL LSPRT
 INTEGER_M :: NSPPR
-LOGICAL LMDYPP
 INTEGER_M :: NFRPOS
 INTEGER_M :: NFRISP
 INTEGER_M :: NFRCO
@@ -478,22 +448,17 @@ INTEGER_M :: NDHPTS(0:JPNPST)
 
 ! * Assimilation:
 LOGICAL LNOBGON
-LOGICAL LSIMUL
 LOGICAL LCANARI
 LOGICAL LCASIG
 LOGICAL LGUESS
-LOGICAL LCVROSS
 LOGICAL LOBS
 LOGICAL LSIMOB
 LOGICAL LOBSC1
 LOGICAL LSCREEN
 LOGICAL LOBSREF
-LOGICAL LOBSIO
 LOGICAL LADJORO
 LOGICAL LTRAJ
-LOGICAL LTRAJGG
 INTEGER_M :: NCNTVAR
-INTEGER_M :: NDISPL
 LOGICAL LOLDPP
 INTEGER_M :: NSTEPINI
 
@@ -519,8 +484,6 @@ INTEGER_M :: NPROCK
 INTEGER_M :: NPROCNPH
 LOGICAL LOUTPUT
 INTEGER_M :: NOUTPUT
-INTEGER_M :: NINSTR1
-INTEGER_M :: NINSTR2
 LOGICAL LFAST
 LOGICAL LREFOUT
 LOGICAL LREFGEN

@@ -1,5 +1,5 @@
 SUBROUTINE PPUV10M(&
-                  &KPROMA,KIDIA,KFDIA,KFLEV,&
+                  &KPROMA,KIDIA,KFDIA,KFLEV,PINTH,&
                   &PUB,PVB,PAPHI,&
                   &PRI,PBN,PBM,&
                   &PU10M,PV10M)
@@ -15,8 +15,8 @@ SUBROUTINE PPUV10M(&
 !**   INTERFACE
 !     ---------
 !       *CALL* *PPUV10M(
-!     C                 KPROMA,KIDIA,KFDIA,NFLEVG,
-!     I                 ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZAPHI(1,NFLEVG),
+!     C                 KPROMA,KIDIA,KFDIA,KFLEV,PINTH,
+!     I                 PUB,PVB,PAPHI,
 !     I                 PRI,PBN,ZBM,
 !     O                 PU10M,PV10M)
 
@@ -27,8 +27,7 @@ SUBROUTINE PPUV10M(&
 !        KIDIA                     - INDEX OF START POINT              (INPUT-C)
 !        KFDIA                     - INDEX OF END   POINT              (INPUT-C)
 !        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
-!        ZAPHI(KPROMA)             - POST-PROCESSED GEOPOTENTIAL
-!                                    FIELD                             (INPUT)
+!        PINTH(KPROMA)             - INTERPOLATION HEIGHT              (INPUT)
 !        PUB(KPROMA)               - MODEL VALUE OF THE U-WIND
 !                                    COMPONENT AT THE OBSERVATION
 !                                    POINT                             (INPUT)
@@ -64,9 +63,10 @@ SUBROUTINE PPUV10M(&
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL   : 92-05-22
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-!        M.HAMRUD   : 98-10-26  Security if lowest model level below 10m
+!        ORIGINAL    : 92-05-22
+!        L. Isaksen  : 96-02-20 NFLEV --> NFLEVG
+!        M.HAMRUD    : 98-10-26 Security if lowest model level below 10m
+!        D.VASILJEVIC: 99-02-08 Interpolation level passed as argument
 !     ------------------------------------------------------------------
 
 
@@ -93,26 +93,26 @@ REAL_B :: PBN(KPROMA)
 REAL_B :: PBM(KPROMA)
 REAL_B :: PU10M(KPROMA)
 REAL_B :: PV10M(KPROMA)
+REAL_B :: PINTH(KPROMA)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCBN, ZCBS, ZCBU, ZHUV, ZRAT, ZRED
-
+REAL_B :: ZCBN, ZCBS, ZCBU, ZRAT, ZRED
 
 
 !     1.     DEFINITION OF THE CONSTANTS
 !            ---------------------------
 
 
-ZHUV=10._JPRB*RG
+!     ZHUV=10.*RG
 
 !*         2.      WIND INTERPOLATION.
 !                  -------------------
 DO JL=KIDIA,KFDIA
-  IF (ZHUV < PAPHI(JL)) THEN
-    ZRAT=ZHUV/PAPHI(JL)
+  IF (PINTH(JL) < PAPHI(JL)) THEN
+    ZRAT=PINTH(JL)/PAPHI(JL)
     ZCBN=LOG(_ONE_+(EXP(PBN(JL))-_ONE_)*ZRAT)
     ZCBS=-(PBN(JL)-PBM(JL))*ZRAT
     ZCBU=-LOG(_ONE_+(EXP(PBN(JL)-PBM(JL))-_ONE_)*ZRAT)

@@ -9,7 +9,6 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NTASKS   ,NFFTCR   ,LMLTSK   ,LIOFOU1  ,&
             &LIOTMDT  ,LIOFOU15 ,LIOGPP   ,LSLAG    ,&
             &LMESSP   ,LALLOPR
-USE YOMJG    , ONLY : LIOFCE   ,NIOFCE
 USE YOMFFT   , ONLY : NFFTW
 USE YOMMUL   , ONLY : NTSKCA   ,MLAT     ,NSTKSZ   ,NSTKINC
 USE YOMIOS   , ONLY : LTRACEIO ,NIOFOU1  ,NIOFOU15 ,NBLIOIFB5,&
@@ -73,6 +72,7 @@ USE YOMGEM   , ONLY : NGPTOT
 !        Modified : 98-10-22 C.Temperton (adjoint of semi-Lagrangian)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        Modified : 99-03-15 C.Temperton (adjoint of s-L, LMESSP=.T.)
 !     ------------------------------------------------------------------
 #endif
 
@@ -139,16 +139,6 @@ IF(LIOGPP) THEN
   CALL MIOSREC(NIOGPP,IREADS,0,IMAXRECS,0,0)
 ENDIF
 
-IF (LIOFCE .AND. (CDCONF(6:6) == 'G' .OR.&
-    &CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' .OR.&
-    &CDCONF(6:6) == 'Y' .OR. CDCONF(6:6) == 'Z')) THEN
-  IMAXRECS=NDGEN-NDGSA+1
-  IREADS=0
-  IDUM=1
-  CALL MIOBUFR(NIOFCE,IDUM,ZDUM,ZDUM,IDUM)
-  CALL MIOSREC(NIOFCE,IREADS,0,IMAXRECS,0,0)
-ENDIF
-
 IF(LTRACEIO) THEN
   CALL MIOPRTAB(0,0)
 ENDIF
@@ -166,7 +156,7 @@ ELSE
 ENDIF
 
 IF(CDCONF(4:4) /= '0')THEN
-  IF(LSLAG) THEN
+  IF(LSLAG.AND..NOT.LMESSP) THEN
     ALLOCATE(ZSLBUF1(NPROMA,NFLDSLB1,ISLB1))
     IF (LALLOPR) WRITE(NULOUT,9990) 'ZSLBUF1  ',SIZE(ZSLBUF1),SHAPE(ZSLBUF1)
     ZSLBUF1(:,:,:)=_ZERO_

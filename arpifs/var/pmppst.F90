@@ -40,7 +40,7 @@ SUBROUTINE PMPPST
 !        Original : 94-11-07
 !        Modified : 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 !        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
@@ -129,7 +129,7 @@ DO JBOU=1,2
   DO JSE=1,NSPEC2
     ZSPEC(JSE)=SPA2(JSE,1)
   ENDDO
-  CALL SPEREESM(1,1,ZSPEC,ZPSOL)
+  CALL SPEREE(1,1,ZSPEC,ZPSOL)
 
 
   DO JJPRES=1,3

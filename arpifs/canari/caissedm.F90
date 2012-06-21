@@ -16,7 +16,7 @@ SUBROUTINE CAISSEDM (KGUESS)
 
 !  SOUS-PROGRAMME APPELE :  FACILE
 !  ---------------------    CAPDGU CAINSU
-!                           GPPRE  SPEREEDM REESPEDM SPREORD
+!                           GPPRE  SPEREE REESPE SPREORD
 !                           ETIBIHI EREESPEDM ESPEREEDM
 
 !  ARGUMENT D'ENTREE :
@@ -42,7 +42,7 @@ SUBROUTINE CAISSEDM (KGUESS)
 !     98-08-10  K. YESSAD       removal of LRPOLE option
 !        - removal of LRPOLE in YOMCT0.
 !        - removal of code under LRPOLE.
-!        - removal of 'LLP' or '.FALSE.' in 'CALL SPEREEDM'. 
+!        - removal of 'LLP' or '.FALSE.' in 'CALL SPEREE'. 
 !        - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !****------------------------------------------------------------------------
 
@@ -199,8 +199,8 @@ ENDDO
 !*    1.2.  Passage en points de grille
 
 IF ( .NOT. LELAM ) THEN
-  CALL SPEREEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
-  CALL SPEREEDM(NFLSUR,NFLEVG,ZIHU,ZEHU)
+  CALL SPEREE(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
+  CALL SPEREE(NFLSUR,NFLEVG,ZIHU,ZEHU)
 ELSE
   CALL ESPEREEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
   CALL ESPEREEDM(NFLSUR,NFLEVG,ZIHU,ZEHU)
@@ -553,7 +553,7 @@ ENDDO
 
 IF ( .NOT.LELAM ) THEN
 
-  CALL REESPEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
+  CALL REESPE(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
 
   ZCST = -8._JPRB*LOG(0.1_JPRB)
   ZB   = -_HALF_*ZCST/(NSMAX*NSMAX)
@@ -569,7 +569,7 @@ IF ( .NOT.LELAM ) THEN
     ENDDO
   ENDDO
 
-  CALL SPEREEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
+  CALL SPEREE(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
 
 ELSE
 

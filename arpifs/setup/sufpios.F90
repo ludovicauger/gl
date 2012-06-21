@@ -234,7 +234,7 @@ ENDIF
 !              ----------------------------------------------
 
 IF (NFPTBSRL == 0) THEN
-  ZLOST=_ZERO_
+  ZLOST=0._JPRB
 ELSE
   ZLOST=REAL(NFPROMAL*NFPTBSRL-NFPRGPL,JPRB)/REAL(NFPROMAL*NFPTBSRL,JPRB)
 ENDIF

@@ -36,6 +36,8 @@ SUBROUTINE RAD1COBE(KCURPO,KSERIES,KSATID,KSUBTYPE,&
 
 #include "tsmbkind.h"
 
+USE PARCMA   , ONLY : JPSMETSND
+
 USE YOMOBA   , ONLY : ROBSAR
 USE YOMCMHDR , ONLY : NCMFHL   ,NCMHLN   ,NCMBLN   ,NCMNLV  ,&
   &NCM1BCP13A,NCM1BCP14A,NCM1BCP15A,NCM1BCP16A
@@ -63,8 +65,9 @@ INTEGER_M :: KCH(NMXTCH)
 INTEGER_M, PARAMETER :: JPKZ = KIND(PSDEV)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IBLN, IC, IFAIL, IL, ILEV, ILSAT, IMXCH,&
-             &IND, INLV, INN, IPOS, J, JNLV, K, KSCPOS
+INTEGER_M :: I, IBLN, IC, IFAIL, IFOV, IL, ILEV, ILSAT,&
+             &IMXCH, IND, INLV, INN, IPOS, J, JNLV, K, &
+             &KSCPOS
 
 
 #include "fcobs.h"
@@ -77,6 +80,7 @@ ILSAT=NLSAT
 PAV(:,:,:)=_ZERO_
 PSSV(:,:)=_ZERO_
 PBIAS=_ZERO_
+PRED(:,:)=_ZERO_
 
 !     0.0 Evaluate indices in available list associated with data type
 !     ------------------------------------------------------------
@@ -103,6 +107,12 @@ DUMMY1D(3)=(KDATOB-nint(DUMMY1D(2))*10000)/100
 DUMMY1D(4)=mod( (KDATOB-nint(DUMMY1D(2))*10000) ,nint(DUMMY1D(3)*100) )
 DUMMY1D(8)=PLASAT
 DUMMY1D(13)=KFOV
+IF(KSSIOB == 0) THEN !rescale FOV to get HIRS scan correction
+  IFOV= MAX(2,KFOV)
+  IFOV= MIN(55,KFOV)
+  DUMMY1D(13)= 1+(IFOV-2)/3
+ENDIF
+
 CALL GETBIAS(I,J,K,KSCPOS,DUMMY1D,PAV,PSSV,IMXCH,KCH,PBIAS,PRED,IFAIL)
 
 !     2.0 Load biases and obs err. into ROBSAR
@@ -118,11 +128,15 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
   IF(KSSIOB == 0)THEN !HIRS
 
     DO INN = 1,20
-!           PBIAS(INN)=0.0   !-1.0*REAL(INN)/10.0
-      PSDEV(INN)=REAL(INN,JPKZ)/10.0_JPRB
+!     PBIAS(INN)=_ZERO_   !**WARNING** BIAS CORRECTION DISABLED
+      IF(INN == 12)THEN
+        PSDEV(INN)=4.0_JPRB
+      ELSE
+        PSDEV(INN)=_ONE_
+      ENDIF
       IF(INN == IND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMOER) = PSDEV(INN)
-        ROBSAR(ILEV+NCMFOE) = PSDEV(INN)*_TWO_
+        ROBSAR(ILEV+NCMFOE) = PSDEV(INN)
         ROBSAR(ILEV+NCMFBL+NCMRBLN+NCMTORB)=PBIAS(INN)
       ENDIF
     ENDDO
@@ -130,22 +144,41 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
   ELSEIF(KSSIOB == 1)THEN !MSU
 
     DO INN = 1,4
-!           PBIAS(INN+20)=0.0   !-1.0*REAL(INN+20)/10.0
-      PSDEV(INN+20)=REAL(INN+20,JPKZ)/10.0_JPRB
+!     PBIAS(INN+20)=_ZERO_   !**WARNING** BIAS CORRECTION DISABLED
+      IF(INN > 1)THEN
+        PSDEV(INN+20)=_HALF_
+      ELSE
+        PSDEV(INN+20)=10.0_JPRB
+      ENDIF
       IF(INN == IND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMOER) = PSDEV(INN+20)
-        ROBSAR(ILEV+NCMFOE) = PSDEV(INN+20)*_TWO_
+        ROBSAR(ILEV+NCMFOE) = PSDEV(INN+20)
         ROBSAR(ILEV+NCMFBL+NCMRBLN+NCMTORB)=PBIAS(INN+20)
       ENDIF
     ENDDO
 
+  ELSEIF(KSSIOB == 2)THEN !SSU
+
+    DO INN = 1,3
+!       PBIAS(INN+24)=_ZERO_   !**WARNING** BIAS CORRECTION DISABLED
+        PSDEV(INN+24)=_TWO_
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBSAR(ILEV+NCMOER) = PSDEV(INN+24)
+        ROBSAR(ILEV+NCMFOE) = PSDEV(INN+24)
+        ROBSAR(ILEV+NCMFBL+NCMRBLN+NCMTORB)=PBIAS(INN+24)
+      ENDIF
+    ENDDO
+
   ELSEIF(KSSIOB == 3)THEN !AMSU-A
+
     DO INN = 1,15
-!           PBIAS(INN+27)=0.0   
-      IF(INN > 4.AND.INN /= 15)THEN
-        PSDEV(INN+27)=_ONE_
+!     PBIAS(INN+27)=_ZERO_  !**WARNING** BIAS CORRECTION DISABLED  
+      IF(INN >= 5.AND.INN <= 12)THEN
+        PSDEV(INN+27)=_HALF_
+      ELSEIF(INN >= 13.AND.INN <= 14)THEN
+        PSDEV(INN+27)=_TWO_
       ELSE
-        PSDEV(INN+27)=10.0_JPRB
+        PSDEV(INN+27)=30.0_JPRB
       ENDIF
       IF(INN == IND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMOER) = PSDEV(INN+27)
@@ -157,8 +190,8 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
   ELSEIF(KSSIOB == 4)THEN !AMSU-B
 
     DO INN = 1,5
-!           PBIAS(INN+42)=0.0   !-1.0*REAL(INN+42)/10.0
-      PSDEV(INN+42)=REAL(INN+42,JPKZ)/10.0_JPRB
+!     PBIAS(INN+42)=_ZERO_   !**WARNING** BIAS CORRECTION DISABLED
+      PSDEV(INN+42)=10.0_JPRB
       IF(INN == IND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMOER) = PSDEV(INN+42)
         ROBSAR(ILEV+NCMFOE) = PSDEV(INN+42)*_TWO_
@@ -166,6 +199,16 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
       ENDIF
     ENDDO
 
+  ELSEIF(KSSIOB == JPSMETSND)THEN ! Meteosat Sounder 
+
+    DO INN = 1,2
+      PSDEV(INN) = 4.0_JPRB
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBSAR(ILEV+NCMOER) = PSDEV(INN)
+        ROBSAR(ILEV+NCMFOE) = PSDEV(INN)
+        ROBSAR(ILEV+NCMFBL+NCMRBLN+NCMTORB)=PBIAS(INN)
+      ENDIF
+    ENDDO
 
   ENDIF
 

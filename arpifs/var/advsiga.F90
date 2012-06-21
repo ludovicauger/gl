@@ -14,7 +14,7 @@ subroutine advsiga
 !   Externals.
 !   ----------
 
-!      CNT3 SPEREESM REESPESM SC2RDG SC2WRG MIO routines
+!      CNT3 SPEREE REESPE SC2RDG SC2WRG MIO routines
 
 !   Reference.
 !   ----------
@@ -28,7 +28,7 @@ subroutine advsiga
 !      Original   97-04-28
 !      M.Hamrud   98-06-02 Changed forced by change of reespe/speree
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of argument .FALSE. in 'CALL SPEREESM'.
+!        - removal of argument .FALSE. in 'CALL SPEREE'.
 
 !-----------------------------------------------------------------------
 
@@ -40,10 +40,9 @@ USE YOMCT1   , ONLY : N1POS    ,N1HIS
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
             &NPROMA   ,NFLSUR
 USE YOMSP    , ONLY : SPSV
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-USE YOMVAR   , ONLY : NOANEF   ,NIOANE   ,NPCKFANE ,NEXPBANE ,&
-            &NFGFCLEN ,LIOANE
-USE YOMJG    , ONLY : LIOFCE   ,NIOFCE
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT
+USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
+            &NFGFCLEN
 USE YOMDYN   , ONLY : TSTEP
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMANEB  , ONLY : NLENANEB ,NANEBVO  ,ANEBUF   ,NSTAANEB
@@ -74,33 +73,18 @@ INTERFACE
 END INTERFACE
 
 
-if (LIOANE) then
-  imaxrecs=NDGEN-NDGSA+1
-  ireads=0
-  idum=1
-  call MIOBUFR (NIOANE,idum,zdum,zdum,idum)
-  call MIOSREC (NIOANE,ireads,0,imaxrexcs,0,0)
-endif
-
-IF(LIOFCE) THEN
-  imaxrecs=NDGEN-NDGSA+1
-  ireads=0
-  idum=1
-  call MIOBUFR (NIOFCE,idum,zdum,zdum,idum)
-  call MIOSREC (NIOFCE,ireads,0,imaxrecs,0,0)
-endif
 
 !--- copy vorticity analysis errors into zreel
 
-ALLOCATE (zreel(NBDYSZ,NOANEF))
+ALLOCATE (zreel(NGPTOT,NOANEF))
 if (LMESSP) then
 
   ipct=1
   MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,&
+    call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
      &istc,iendc,NPCKFANE,NEXPBANE,zane)
 
     do jk=istc,iendc
@@ -119,8 +103,8 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,LIOANE,&
+      call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
        &istc,iendc,NPCKFANE,NEXPBANE,zane)
 
       do jlat=istrow,iendrow
@@ -140,11 +124,7 @@ endif
 
 !--- transform vorticity errors to spectral coefficients
 
-if (LMESSP) then
-  call REESPEDM (NFLSUR,NFLEVG,SPSV,zreel)
-else
-  call REESPESM (NFLSUR,NFLEVG,SPSV,zreel)
-endif
+call REESPE (NFLSUR,NFLEVG,SPSV,zreel)
 !--- advect vorticity errors as a passive tracer
 
 i1pos=N1POS
@@ -178,11 +158,7 @@ NSTOP    =istop
 
 !--- transform advected errors back to gridpoint values
 
-if (LMESSP) then
-  call SPEREESM (NFLSUR,NFLEVG,SPSV,zreel)
-else
-  call SPEREESM (NFLSUR,NFLEVG,SPSV,zreel)
-endif
+call SPEREE (NFLSUR,NFLEVG,SPSV,zreel)
 
 !--- copy advected errors back into the analysis error buffer
 
@@ -192,8 +168,8 @@ if (LMESSP) then
   MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,&
+    call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
      &istc,iendc,NPCKFANE,NEXPBANE,zane)
 
     do jk=istc,iendc
@@ -201,8 +177,8 @@ if (LMESSP) then
         zane(jk,jlev+NANEBVO) = zreel(jk+jkglo-1,jlev)
       enddo
     enddo
-    call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,&
+    call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
      &istc,iendc,NPCKFANE,NEXPBANE,zane)
   enddo MESSP_LOOP_2
 
@@ -215,8 +191,8 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,LIOANE,&
+      call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
        &istc,iendc,NPCKFANE,NEXPBANE,zane)
 
       do jlat=istrow,iendrow
@@ -233,8 +209,8 @@ else
         zane(NSTABUF(jlat)+ilon+1,:) = zane(NSTABUF(jlat)+   1,:)
         zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
       enddo
-      call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,LIOANE,&
+      call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
        &istc,iendc,NPCKFANE,NEXPBANE,zane)
     endif
   enddo SHMEM_LOOP_2

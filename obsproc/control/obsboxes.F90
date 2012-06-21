@@ -49,7 +49,7 @@ USE distio   , only : get_next_unit
 
 
 IMPLICIT NONE
-CHARACTER*14filename(1)
+CHARACTER*14 filename(1)
 
 !-----------------------------------------------------------------------
 

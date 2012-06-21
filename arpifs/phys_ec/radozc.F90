@@ -45,6 +45,7 @@ SUBROUTINE RADOZC ( KIDIA , KFDIA , KLON , KTDIA , KLEV &
 
 !     MODIFICATIONS.
 !     --------------
+!          D.SALMOND   ECMWF    99-06-14   Optimisation
 
 !-----------------------------------------------------------------------
 
@@ -84,6 +85,7 @@ REAL_B :: POZON(KDLON,KLEV)
 !              -------------
 
 REAL_B :: ZOZLT(0:35) , ZOZON(KDLON,KLEV+1)
+REAL_B :: ZRRR(0:34)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IL, INLA, JC, JK, JL
@@ -136,19 +138,28 @@ ENDIF
 !*         3.     VERTICAL INTERPOLATION 
 !                 ----------------------
 
-
-
-DO JK=1,KLEV+1
-  IL=KSHIFT
-  DO JL=KIDIA,KFDIA,KRINT
-    IL=IL+1
-    ZPMR=PAPRS(JL,JK)
     DO JC=0,34
-      IF(ZPMR >= RPROC(JC).AND.ZPMR < RPROC(JC+1)) THEN
-        ZINTE=(ZPMR-RPROC(JC+1))/(RPROC(JC)-RPROC(JC+1))
-        ZOZON(IL,JK)=ZOZLT(JC+1)+ZINTE*(ZOZLT(JC)-ZOZLT(JC+1))
-      ENDIF
+    ZRRR(JC)=(_ONE_/(RPROC(JC)-RPROC(JC+1)))*(ZOZLT(JC)-ZOZLT(JC+1))
     ENDDO
+
+
+IL=KSHIFT
+DO JL=KIDIA,KFDIA,KRINT
+  IL=IL+1
+  DO JC=0,34
+    DO JK=1,KLEV+1
+    ZPMR=PAPRS(JL,JK)
+      IF(ZPMR >= RPROC(JC).AND.ZPMR < RPROC(JC+1)) &
+&        ZOZON(IL,JK)=ZOZLT(JC+1)+(ZPMR-RPROC(JC+1))*ZRRR(JC)
+    ENDDO
+  ENDDO
+ENDDO
+
+IL=KSHIFT
+DO JL=KIDIA,KFDIA,KRINT
+  IL=IL+1
+  DO JK=1,KLEV+1
+    ZPMR=PAPRS(JL,JK)
     IF(ZPMR >= RPROC(35)) ZOZON(IL,JK)=ZOZLT(35)
   ENDDO
 ENDDO

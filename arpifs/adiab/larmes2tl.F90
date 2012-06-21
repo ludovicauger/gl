@@ -179,6 +179,7 @@ USE YOMMP    , ONLY : NSLCORE
 !     Original : 98/06/09
 !     Modified 98-12-15 by C.Temperton: Cleaning, following LARMES2.
 !     Modified 99-01-06 by C.Temperton: NVLAG=1 option added.
+!     Modified 99-06-16 by C.Temperton: L2TLFF option added.
 !     ------------------------------------------------------------------
 #endif
 
@@ -260,8 +261,8 @@ REAL_B,INTENT(OUT) ::  PCOSCO(KPROMA)
 REAL_B,INTENT(OUT) ::  PSINCO(KPROMA)
 REAL_B,INTENT(OUT) ::  PSINLA(KPROMA)
 REAL_B,INTENT(OUT) ::  PCOPHI(KPROMA)
-REAL_B,INTENT(OUT) ::  PR (KPROMA)
-REAL_B,INTENT(OUT) ::  PS (KPROMA)
+REAL_B,INTENT(INOUT) ::  PR (KPROMA)
+REAL_B,INTENT(INOUT) ::  PS (KPROMA)
 REAL_B,INTENT(OUT) ::  PC0 (KPROMA)
 REAL_B,INTENT(OUT) ::  PLON5(KPROMA)
 REAL_B,INTENT(OUT) ::  PLAT5(KPROMA)
@@ -269,8 +270,8 @@ REAL_B,INTENT(OUT) ::  PCOSCO5(KPROMA)
 REAL_B,INTENT(OUT) ::  PSINCO5(KPROMA)
 REAL_B,INTENT(OUT) ::  PSINLA5(KPROMA)
 REAL_B,INTENT(OUT) ::  PCOPHI5(KPROMA)
-REAL_B,INTENT(OUT) ::  PR5(KPROMA)
-REAL_B,INTENT(OUT) ::  PS5(KPROMA)
+REAL_B,INTENT(INOUT) ::  PR5(KPROMA)
+REAL_B,INTENT(INOUT) ::  PS5(KPROMA)
 REAL_B,INTENT(OUT) ::  PC05(KPROMA)
 
 !     LOCAL:
@@ -290,7 +291,7 @@ REAL_B :: ZC0, ZC05, ZCL0, ZCL05, ZDT, ZDTS22, ZDTS62,&
           &ZDTSA, ZINT, ZINT5, ZNOR2, ZNOR25, ZPU, ZPU5, &
           &ZPV, ZPV5, ZSPHSV, ZSPHSV5, ZU0, ZU05, ZUL0, &
           &ZUL05, ZURL0, ZURL05, ZV0, ZV05, ZVL0, ZVL05, &
-          &ZVRL0, ZVRL05, ZZUZ0, ZZVZ0
+          &ZVRL0, ZVRL05, ZZUZ0, ZZVZ0, ZZUZ05, ZZVZ05
 
 
 !     ------------------------------------------------------------------
@@ -442,7 +443,7 @@ DO JITER=1,KITER
 
 !          Warning: ZUL0,ZVL0,ZCL0,ZDUR,
 !                   ZU0,ZV0,ZC0,
-!                   ZZUZ0,ZZVZ0,LLQMHW,LLQMHP
+!                   ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05,LLQMHW,LLQMHP
 !                   are not used in this call of LARCIN2.
 
     CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
@@ -467,7 +468,7 @@ DO JITER=1,KITER
      &,PR5,PS5 &
      &,ZUF5,ZVF5 &
      &,ZU05,ZV05,ZC05 &
-     &,ZZUZ0,ZZVZ0)
+     &,ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05)
 
   ELSE
 
@@ -478,7 +479,7 @@ DO JITER=1,KITER
 
 !          Warning: ZURL0,ZVRL0,ZUL0,ZVL0,ZCL0,
 !                   ZDUR,ZUF0,ZVF0,ZU0,ZV0,ZC0,
-!                   ZZUZ0,ZZVZ0,LLQMHW,LLQMHP
+!                   ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05,LLQMHW,LLQMHP
 !                   are not used in this call of LARCIN2.
 
       CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
@@ -503,7 +504,7 @@ DO JITER=1,KITER
        &,PR5,PS5 &
        &,ZUF5,ZVF5 &
        &,ZU05,ZV05,PC05 &
-       &,ZZUZ0,ZZVZ0)
+       &,ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05)
 
     ENDIF
 

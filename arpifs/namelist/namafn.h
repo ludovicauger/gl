@@ -84,6 +84,6 @@ NAMELIST/NAMAFN/&
 &CNVW   ,NBVW   ,NSVW   ,CNW    ,NBW    ,NSW    ,&
 &CNWND  ,NBWND  ,NSWND  ,CNWPV  ,NBWPV  ,NSWPV  ,&
 &CNWWS  ,NBWWS  ,NSWWS  ,CNZ    ,NBZ    ,NSZ    ,&
-&CNCSMR ,NBCSMR
+&CNO3MX ,CNCSMR ,NBCSMR ,NBO3MX ,NSO3MX
 !    ------------------------------------------------------------------
 

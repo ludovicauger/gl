@@ -18,7 +18,7 @@ subroutine estsig
 !   ----------
 
 !      MIO routines  INQGRIB   READGRIB   COMMFCE1    COMMFCE2
-!      SUHIFCE       SPEREESM  SC2RDG     SC2WRG      GPPRE
+!      SUHIFCE       SPEREE  SC2RDG     SC2WRG      GPPRE
 !      SUVIFCE
 
 !   Reference.
@@ -40,7 +40,7 @@ subroutine estsig
 !      E.Andersson98-06-18 Bg errors for radiances and tcw.
 !      E.Andersson98-08-10 Correct SQRT(2.0) factor on Ps, MESSP-loop
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 
 !-----------------------------------------------------------------------
 
@@ -55,11 +55,11 @@ USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,&
             &NGPTOT   ,NBDYSZ
-USE YOMVAR   , ONLY : NOANEF   ,NIOANE   ,NPCKFANE ,NEXPBANE ,&
-            &NFGFCLEN ,LIOANE
-USE YOMJG    , ONLY : LIOFCE   ,LFACHRO  ,LCLMSFCE ,NFCEMVO  ,&
+USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
+            &NFGFCLEN ,LBGM
+USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,NFCEMVO  ,&
             &NFCEMU   ,NFCEMZ   ,NFCEMQ   ,NFCEMT   ,NFCEMO3  ,&
-            &FCEMN    ,NIOFCE   ,NOFCEF   ,NPCKFFCE ,NEXPBFCE ,&
+            &FCEMN    ,NOFCEF   ,NPCKFFCE ,NEXPBFCE ,&
             &FCEMNP
 USE YOMDYN   , ONLY : NLOSP    ,SIPR
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
@@ -133,21 +133,6 @@ IF (NLOSP == 0) THEN
   icodes(1)=NGRBLNSP
 ENDIF
 
-IF (LIOANE) THEN
-  imaxrecs=NDGEN-NDGSA+1
-  ireads=0
-  idum=1
-  CALL MIOBUFR (NIOANE,idum,zdum,zdum,idum)
-  CALL MIOSREC (NIOANE,ireads,0,imaxrexcs,0,0)
-ENDIF
-
-IF(LIOFCE) THEN
-  imaxrecs=NDGEN-NDGSA+1
-  ireads=0
-  idum=1
-  CALL MIOBUFR (NIOFCE,idum,zdum,zdum,idum)
-  CALL MIOSREC (NIOFCE,ireads,0,imaxrecs,0,0)
-ENDIF
 
 !--- read climatological variances
 
@@ -191,7 +176,7 @@ ELSE
           DO JLAT=1,INROWS
             ZLAT=ABS(ZLATE(JLAT))
             Z10DEG=RPI/18._JPRB
-            ILAT=INT(ZLAT/Z10DEG)
+            ILAT=MIN(INT(ZLAT/Z10DEG),8)
             IX=ILAT+1
             ZDX=ZLAT/Z10DEG-ILAT
             ZFACHR=ZXT(6)/( ZXT(IX)+ZDX*(ZXT(IX+1)-ZXT(IX)) )
@@ -239,13 +224,12 @@ ELSE
 
 !--- transform background surface pressure to gridpoint space
 
-  CALL SPEREESM(1,1,SP7SP,ZPFIELD)
+  CALL SPEREE(1,1,SP7SP,ZPFIELD)
 ENDIF
 
 !--- apply error growth model to standard deviations of analysis error
 
 IF (LMESSP) THEN
-  ALLOCATE (ZVALM (NPROMA,NFLEVG))
   ALLOCATE (ZPRSFO(NPROMA,NFLEVG))
   ALLOCATE (ZPRSHO(NPROMA,0:NFLEVG))
 
@@ -253,19 +237,21 @@ IF (LMESSP) THEN
   MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    CALL SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,&
+    CALL SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
      &istc,iendc,NPCKFANE,NEXPBANE,zane)
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    CALL SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,&
-     &NLENFCEB,NSTAFCEB(ipct),jkglo,LIOFCE,&
+    CALL SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
+     &NLENFCEB,NSTAFCEB(ipct),jkglo,.FALSE.,&
      &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
     MESSP_VAR_LOOP : DO jvar=1,JPVARS
       ioff = ioff_l(jvar)
 !--- Not allocated variables are characterized by negative offset.
       IF (ioff < 0) CYCLE MESSP_VAR_LOOP
+!--- If dynamic error growth, just VO needs adjusting.
+      IF (LBGM .and. ioff /= NANEBVO) CYCLE MESSP_VAR_LOOP
 
 !--- Single level variables, ps and tcw.
       LLSLVAR=ANY(ioff == (/NANEBSP,NANEBTCW,NANEBTO3 &
@@ -291,6 +277,8 @@ IF (LMESSP) THEN
           EXIT
         ENDIF
       ENDDO
+
+      ALLOCATE (ZVALM (NPROMA,ilevx))
 
 !--- if the field has been provided, interpolate it in the vertical
 !--- Radiances and single level fields can just be copied.
@@ -397,31 +385,40 @@ IF (LMESSP) THEN
           zsigmodV = _ZERO_
         ELSEIF(ioff == NANEBSP) THEN
           zsigmodV = zmodfac * FCEMNP
+        ELSE
+          zsigmodV = _ZERO_
         ENDIF
 
         DO jk=istc,iendc
           zsiglim = zvalm(jk,jlev)
           zsigmod = MIN (zsiglim/zdt,zsigmodV)
-
           zsd = sqrt(max(_ZERO_,zane(jk,jlev+ioff)))
-          zsd =  zsiglim &
-           &- MAX(_ZERO_ , (zsiglim  + zsigmod/zgrow)&
-           &/( _ONE_ - (zsd + zsigmod/zgrow)&
-           &*exp((zgrow+zsigmod/zsiglim)*zdt)&
-           &/(zsd - zsiglim) ) )
+
+          IF(LBGM) THEN
+            zsd=min(max(zsd,zsiglim*0.1_JPRB),zsiglim*0.9_JPRB)
+          ELSE
+            zsd =  zsiglim &
+             &- MAX(_ZERO_ , (zsiglim  + zsigmod/zgrow)&
+             &/( _ONE_ - (zsd + zsigmod/zgrow)&
+             &*exp((zgrow+zsigmod/zsiglim)*zdt)&
+             &/(zsd - zsiglim) ) )
+          ENDIF
 
           zane(jk,jlev+ioff) = zsd*zsd
         ENDDO
       ENDDO
+      DEALLOCATE (ZVALM)
     ENDDO MESSP_VAR_LOOP
 
-    CALL SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,&
+    CALL SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
      &istc,iendc,NPCKFANE,NEXPBANE,zane)
   ENDDO MESSP_LOOP
 
+  DEALLOCATE (ZPRSFO)
+  DEALLOCATE (ZPRSHO)
+
 ELSE
-  ALLOCATE (ZVALM (NDLON,NFLEVG))
   ALLOCATE (ZPRSFO(NDLON,NFLEVG))
   ALLOCATE (ZPRSHO(NDLON,0:NFLEVG))
 
@@ -432,22 +429,24 @@ ELSE
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      CALL SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,LIOANE,&
+      CALL SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
        &istc,iendc,NPCKFANE,NEXPBANE,zane)
       istrow  = max(1,NSLBCT(1,jjpct))
       iendrow = min(NDGL,NSLBCT(2,jjpct))
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      CALL SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,&
-       &NLENFCEB,NSTAFCEB(ipct),1,LIOFCE,&
+      CALL SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
+       &NLENFCEB,NSTAFCEB(ipct),1,.FALSE.,&
        &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
       SHMEM_VAR_LOOP : DO jvar=1,JPVARS
         ioff = ioff_l(jvar)
 !--- Not allocated variables are characterized by negative offset.
         IF (ioff < 0) CYCLE SHMEM_VAR_LOOP
+!--- If dynamic error growth, just VO needs adjusting.
+        IF (LBGM .and. ioff /= NANEBVO) CYCLE SHMEM_VAR_LOOP
 
 !--- Single level variables, ps and tcw.
         LLSLVAR=ANY(ioff == (/NANEBSP,NANEBTCW,NANEBTO3 &
@@ -473,6 +472,8 @@ ELSE
             EXIT
           ENDIF
         ENDDO
+
+        ALLOCATE (ZVALM (NDLON,ilevx))
 
         SHMEM_LAT_LOOP : DO jlat=istrow,iendrow
           ilon=NLOEN(jlat)
@@ -578,24 +579,31 @@ ELSE
               zsigmodV = _ZERO_
             ELSEIF(ioff == NANEBSP) THEN
               zsigmodV = zmodfac * FCEMNP
+            ELSE
+              zsigmodV = _ZERO_
             ENDIF
 
             DO jlon=1,ilon
               zsiglim = zvalm(irof+jlon,jlev)
               zsigmod = MIN (zsiglim/zdt,zsigmodV)
-
               zsd = sqrt(max(_ZERO_,zane(irof+jlon,jlev+ioff)))
-              zsd =  zsiglim &
-               &- MAX( _ZERO_ ,&
-               &(zsiglim  + zsigmod/zgrow)&
-               &/( _ONE_ - (zsd + zsigmod/zgrow)&
-               &*exp((zgrow+zsigmod/zsiglim)*zdt)&
-               &/(zsd - zsiglim) ) )
+
+              IF(LBGM) THEN
+                zsd=min(max(zsd,zsiglim*0.1_JPRB),zsiglim*0.9_JPRB)
+              ELSE
+                zsd =  zsiglim &
+                 &- MAX( _ZERO_ ,&
+                 &(zsiglim  + zsigmod/zgrow)&
+                 &/( _ONE_ - (zsd + zsigmod/zgrow)&
+                 &*exp((zgrow+zsigmod/zsiglim)*zdt)&
+                 &/(zsd - zsiglim) ) )
+              ENDIF
 
               zane(irof+jlon,jlev+ioff) = zsd*zsd
             ENDDO
           ENDDO
         ENDDO SHMEM_LAT_LOOP
+        DEALLOCATE (ZVALM)
       ENDDO SHMEM_VAR_LOOP
 
       DO jlat=istrow,iendrow
@@ -606,13 +614,18 @@ ELSE
         zane(irof+ilon+2,:)= zane(irof+   2,:)
       ENDDO
 
-      CALL SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,LIOANE,&
+      CALL SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
        &istc,iendc,NPCKFANE,NEXPBANE,zane)
     ENDIF
   ENDDO SHMEM_LOOP
 
+  DEALLOCATE (ZPRSFO)
+  DEALLOCATE (ZPRSHO)
+
 ENDIF
+
+IF (LCLMSFCE) DEALLOCATE (ZIGRID)
 
 return
 end

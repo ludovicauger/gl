@@ -3,6 +3,7 @@
      $                     kcode, kdate, ktime, 
      $                     kclass, ktype, kexpid,
      $                     kencodebits, kmodelid,
+     $                     ktimeperiod,
      $                     kret)
 
       implicit none
@@ -13,9 +14,11 @@ c    $                     pbuf, kbufsize, knfields,
 c    $                     kbuflen, kbuflensize,
 c    $                     kclass, ktype, kexpid,
 c    $                     kencodebits, kmodelid,
+c    $                     ktimeperiod,
 c    $                     kret)
 c
 c     Sami Saarinen, ECMWF, 11/3/96
+c                           26/1/98 : Time period - overwrites nsec1(16)-entry
 c
 c***  Purpose:
 c
@@ -44,6 +47,7 @@ c***  Output variables
       integer, intent(in) :: kexpid(knfields)        ! MARS experiment id, four chars, right adj.
       integer, intent(in) :: kencodebits(knfields)   ! No. of used to encode a value
       integer, intent(in) :: kmodelid(knfields)      ! Model id; e.g. CY18R1 gives 181
+      integer, intent(in) :: ktimeperiod(knfields)   ! Time period: 0=analysis, or no. of time units
       integer, intent(out):: kret  ! Return code:
                                    !   >= 0 , # of GRIB-fields written
                                    ! -1 = Error in writing data
@@ -54,6 +58,7 @@ c-----------------------------------------------------------------------
       integer i_fields_written
       integer j, i_ngriblen, ioutlen, iword
       integer iyycent, icentref
+      integer isec1_16
       character*1, parameter :: cloper = 'C'
 
 #include "grib_internal.h"      
@@ -75,13 +80,18 @@ c      write(0,*) 'cdexpid=',cdexpid
 
       i_fields_written = 0
 
+      isec1_16 = nsec1(16)
+
       do j=1,knfields
-         if (kcode(j) >= 0) nsec1(6)  = kcode(j)
+         if (kcode(j) >= 0) nsec1(6) = kcode(j)
+
+c--   26/1/98: Time period - overwrites nsec1(16)-entry
+         if (ktimeperiod(j)>=0) nsec1(16) = ktimeperiod(j)
 
          if (kdate(j) >= 0) then
 c--   Y2K fix for date done
 c     13/5/98: note there was an error in GRIB doc, where
-c     ksec1(10) and ksec1(21) indices where accidentally swapped
+c     ksec1(10) and ksec1(21) indices were accidentally swapped
 c     in the footnote comment. Reported to John Chambers, ECMWF.
             icentref = kdate(j)/1000000
             if (icentref == 0) then
@@ -124,6 +134,10 @@ c         write(0,*)'i_ngriblen=',i_ngriblen
      $        ngrib, i_ngriblen, 
      $        iword, cloper, iret_pbio)
 
+         if (iret_pbio > 0) then
+            kret = -1
+            return
+         endif
          ioutlen = iword * nobytes
 
 c         write(0,*)'iword, ioutlen=',iword, ioutlen
@@ -132,13 +146,16 @@ c         write(0,*)'iword, ioutlen=',iword, ioutlen
 
          if (iret_pbio < 0) then
             kret = iret_pbio
-            return
+            goto 9999
          endif
 
          i_fields_written = i_fields_written + 1
       enddo
 
       kret = i_fields_written
+
+ 9999 continue
+      nsec1(16) = isec1_16
 
       return
       END

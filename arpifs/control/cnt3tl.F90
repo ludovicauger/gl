@@ -45,7 +45,7 @@ SUBROUTINE CNT3TL
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
+USE YOMSENS  , ONLY : NGNMI
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LNPROJ
 USE YOMMP    , ONLY : NUMVMO
 
@@ -71,12 +71,6 @@ CALL SU3YOM
 
 CALL CSTA
 
-!*       3.1   INITIALIZATION OF OROGRAPHY AS CONTROL VARIABLE
-!              -----------------------------------------------
-
-IF(LOROCTV)THEN
-  CALL SUORCTV
-ENDIF
 !      -----------------------------------------------------------
 
 !*       4.    FILTERING. 
@@ -109,5 +103,6 @@ IF (LNMIRQ.AND.NGNMI == 1) THEN
   CALL CNMITL
 ENDIF
 WRITE(UNIT=NULOUT,FMT='('' END CNT3TL'')')
+
 RETURN
 END SUBROUTINE CNT3TL

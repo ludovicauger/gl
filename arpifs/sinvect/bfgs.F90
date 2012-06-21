@@ -1,4 +1,4 @@
-subroutine bfgs (pin,pout,psy,kpdim,kp,kip,pscale,ldmpcgl)
+subroutine bfgs (pin,pout,psy,kpdim,kp,kip)
 
 !-----------------------------------------------------------------------
 
@@ -11,7 +11,7 @@ subroutine bfgs (pin,pout,psy,kpdim,kp,kip,pscale,ldmpcgl)
 
 !   Interface
 !   ---------
-!        CALL BFGS (pin,pout,psy,kpdim,kp,kip,pscale)
+!        CALL BFGS (pin,pout,psy,kpdim,kp,kip)
 
 !   Explicit Arguments
 !   ------------------
@@ -21,8 +21,6 @@ subroutine bfgs (pin,pout,psy,kpdim,kp,kip,pscale,ldmpcgl)
 !                       kpdim - the first dimension of psy.
 !                       kp    - the number of (s,y) pairs.
 !                       kip   - the index of the latest pair in psy.
-!                       pscale - the Oren-Spedicato factor.
-!                       ldmpgcl - chooses inner matrix.
 
 !        Implicit arguments :
 !        --------------------
@@ -55,14 +53,13 @@ subroutine bfgs (pin,pout,psy,kpdim,kp,kip,pscale,ldmpcgl)
 #include "tsmbkind.h"
 
 USE YOM_DISTRIBUTED_VECTORS
+USE YOMVAR, ONLY : LMPCGL
 
 
 IMPLICIT NONE
 
 
 INTEGER_M,                   INTENT(in)  :: kp,kip,kpdim
-REAL_B,                      INTENT(in)  :: pscale
-LOGICAL,                   INTENT(in)  :: ldmpcgl
 TYPE (distributed_vector), INTENT(in)  :: pin
 TYPE (distributed_vector), INTENT(in), DIMENSION(kpdim,2) :: psy
 TYPE (distributed_vector), INTENT(out) :: pout
@@ -82,10 +79,8 @@ do j=kp,1,-1
   if (i == 0) i=kpdim
 enddo
 
-if (ldmpcgl) then
+if (lmpcgl) then
   call precond (pout%global_length,pout,-1)
-else
-  pout%local(:) = pscale*pout%local(:)
 endif
 
 do j=1,kp

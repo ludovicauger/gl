@@ -8,7 +8,7 @@ SUBROUTINE SUSPQLIMDM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
 !     ----------
 !        *CALL* *SUSPQLIMDM(.....)*
 
-!     Externals.  SPEREEDM - spectral to grid-point transform
+!     Externals.  SPEREE - spectral to grid-point transform
 !     ----------
 
 !     Modifications.
@@ -18,7 +18,7 @@ SUBROUTINE SUSPQLIMDM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of argument LLPOLE in 'CALL SPEREEDM'.
+!          - removal of argument LLPOLE in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -66,10 +66,10 @@ REAL_B :: ZDELTA, ZDELTA1, ZDELTA2, ZESLEV, ZPRESS, ZQSAT, ZT, ZTMINI, ZTREF
 !            ---------------------------------------
 
 !*      1.1  TRANSFORM T, Q and Qold
-CALL SPEREEDM(1,1,PFTDAT,ZREET)
-CALL SPEREEDM(1,1,PFQDAT,ZREEQ)
+CALL SPEREE(1,1,PFTDAT,ZREET)
+CALL SPEREE(1,1,PFQDAT,ZREEQ)
 IF (KLEVEL  <=  KLEVI) THEN
-  CALL SPEREEDM(1,1,PQOLD,ZRQOLD)
+  CALL SPEREE(1,1,PQOLD,ZRQOLD)
 ENDIF
 
 !*     1.2 remplir TMIN
@@ -142,7 +142,7 @@ ENDDO
 
 !*       2.4  TRANSFORM BACK Q TO SPECTRAL SPACE.
 
-CALL REESPEDM(1,1,PFQDAT,ZREEQ)
+CALL REESPE(1,1,PFQDAT,ZREEQ)
 
 !     ------------------------------------------------------------------
 RETURN

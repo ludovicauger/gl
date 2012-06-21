@@ -1,4 +1,4 @@
-SUBROUTINE SUVAZX(KULOUT)
+SUBROUTINE SUVAZX
 
 !**** *SUVAZX*  - Initialize the control variable
 
@@ -8,10 +8,7 @@ SUBROUTINE SUVAZX(KULOUT)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUVAZX(KULOUT)
-
-!        Explicit arguments :   KULOUT
-!        --------------------
+!        *CALL* *SUVAZX
 
 !        Implicit arguments :
 !        --------------------
@@ -58,20 +55,18 @@ USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LELAM
 USE YOMVAR   , ONLY : NUPTRA   ,LAVCGL   ,LTOVSCV  ,LMULTINC
 USE YOMPHY   , ONLY : LREASUR
-USE YOMCVA   , ONLY : NVADIM   ,VAZX
+USE YOMCVA   , ONLY : VAZX
 USE YOMMP    , ONLY : NPSP
-USE YOMVFP   , ONLY : LARCHFP
 USE YOMVRTL  , ONLY : L801TL
 USE YOMCAIN  , ONLY : CAININ   ,CAIN
 USE YEMECAIN , ONLY : ECAIN    ,ECAININ
 USE YOMIOMI  , ONLY : LWARM
-USE YOMSENS  , ONLY : LOROCTV
+USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMTVRAD , ONLY : TOVSCVX
 USE YEMSP    , ONLY : SPA1
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KULOUT
 
 INTERFACE
 #include "suspec.h"
@@ -79,7 +74,7 @@ INTERFACE
 END INTERFACE
 
 LOGICAL LLINOR,LLSPOR,LLFIRST
-INTEGER_M :: JLEV
+INTEGER_M :: JSCALE
 !      ----------------------------------------------------------------
 
 !*       1.    Set spectral arrays and control variable to 0
@@ -88,11 +83,7 @@ INTEGER_M :: JLEV
 SPA3(:,:,:)=_ZERO_
 
 IF(NPSP == 1) THEN       ! I have surface pressure on my processor
-  IF(.NOT.LOROCTV) THEN
-    SPA2(:,1:NFD2D)=_ZERO_  ! NOT USING OROGRAPHY AS CONTROL VARIABLE
-  ELSE
-    SPA2(:,:)=_ZERO_
-  ENDIF
+  SPA2(:,1:NFD2D)=_ZERO_
 ELSE
   SPA2(:,:)=-99999._JPRB
 ENDIF
@@ -118,19 +109,15 @@ IF(NCONF == 131) THEN
     IF(LGUESS) THEN     ! TERM OF FIRST GUESS INCLUDED (almost always)
       CALL SP7TO3
     ELSE
-      IF(LARCHFP) THEN  !  High and Low resolution run merged "outside"
-        IF (LELAM) THEN
-          LLINOR =.TRUE.
-        ELSE
-          LLINOR=.FALSE.
-        ENDIF
-        LLFIRST=.TRUE.
-        CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
-         &SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,&
-         &LLSPOR)
+      IF (LELAM) THEN
+        LLINOR =.TRUE.
       ELSE
-        CALL UPSPEC
+        LLINOR=.FALSE.
       ENDIF
+      LLFIRST=.TRUE.
+      CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
+       &SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,&
+       &LLSPOR)
     ENDIF
   ELSE
 !  Spectral fields initialized from control variable
@@ -181,28 +168,24 @@ IF ( ((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) .AND.&
 ENDIF
 
 IF(NCONF /= 131) THEN
-  CALL CHAVAR
-  IF (LELAM) THEN
-    CALL ECAININ(VAZX)
-  ELSE
-    CALL CAININ (VAZX)
-  ENDIF
+  CALL CHAVAR (VAZX)
 ELSEIF(NCONF == 131.AND..NOT.LSIMOB.AND.NUPTRA /= 0) THEN
 ! These calls will not produce correct values for TOVSCVX (TOVS control
 ! variable) but it does not matter. The table to un-sort VAZX to form
 ! TOVSCVX has not been set yet, it requires mkglobstab to be called first.
 ! Proper TOVSCVX will be created in sim4d.
-  IF (LELAM) THEN
-    CALL ECAIN(VAZX)
-  ELSE
-    CALL CAIN (VAZX)
-  ENDIF
-  CALL CHAVARIN
+  CALL CHAVARIN (VAZX)
 ELSEIF (LSIMOB) THEN
   IF (LELAM) THEN
     CALL ECAININ(VAZX)
   ELSE
-    CALL CAININ (VAZX)
+    IF (LJBWAVELET) THEN
+      DO JSCALE=1,N_WAVELET_SCALES+1
+        CALL CAININ (VAZX,JSCALE)
+      ENDDO
+    ELSE
+      CALL CAININ (VAZX)
+    ENDIF
   ENDIF
 ENDIF
 

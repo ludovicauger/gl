@@ -4,8 +4,8 @@ SUBROUTINE WRMLPPADM(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
-USE YOMCT0   , ONLY : NCONF    ,LCOORD   ,LNHDYN   ,LOBSC1   ,          &
-                    & LFBDAP   ,LOUTPUT  ,LRPLANE  ,LCANARI
+USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LOBSC1, LOUTPUT, &
+                    & LFBDAP   ,LCANARI  ,LRPLANE
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,          &
@@ -83,10 +83,11 @@ USE YOMINI   , ONLY : LINITER
 !        Modified 98-04-06  R. El Khatib No packing for surface geopotential
 !        Modified 98-02-13 R. El Khatib DIWRSPE -> DIWRSPE+SPREORD
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of argument .FALSE. in 'CALL SPEREESM'.
+!         - removal of argument .FALSE. in 'CALL SPEREE'.
 !         - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !        Modified 98-09-07 D. Giard (save grid-point fields - finalisation)
 !        Modified 98-09-10 C. Fischer change name of passive tracers
+!        Modified 99-07-20 M.Hamrud  remove options
 !        Modified 99-07-06 A. Peuch Add ozone
 !        Modified 99-07-19 D. Giard (LINITER moved from YOMNMIA to YOMINI)
 !        Ryad El Khatib 99-07-29 Fix CFNHWF vs NSTROUT
@@ -352,10 +353,10 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
 !           Write gradient w.r.t. surface pressure
 !           dJ/dps=dJ/(ps.dLogps)
       WRITE(NULOUT,*) ' CONVERTING GRAD/LOGSP INTO GRAD/SP'
-      CALL SPEREEDM(1,1,ZSPECBUF,ZGDSP)
+      CALL SPEREE(1,1,ZSPECBUF,ZGDSP)
       IF(NCONF/100 /= 1)THEN
         ZSPECBUF(1:NSPEC2)=SP5SP(1:NSPEC2)
-        CALL SPEREEDM(1,1,ZSPECBUF,ZGDSP5)
+        CALL SPEREE(1,1,ZSPECBUF,ZGDSP5)
       ELSE
 !             In variational, SP5SP is corrupted by COSJC and COSJG
 !             Use approximate Ps=1015hPa
@@ -376,7 +377,7 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
           ZGDSP(IROF)=ZGDSP(IROF)/EXP(ZGDSP5(IROF))
         ENDDO
       ENDDO
-      CALL REESPEDM(1,1,ZSPECBUF,ZGDSP)
+      CALL REESPE(1,1,ZSPECBUF,ZGDSP)
     ENDIF
 !  Send spectral fields
     INUML=INUML+1
@@ -825,7 +826,7 @@ DO IFLD=1,NBSOUT
      &ZVALCO(1,IFLD),ILONGD(IFLD))
     IF (MYPROC /= 1)&
      &CALL DICOMOUT(CLNOMA(IFLD),ILNOMA(IFLD),ZVALCO(1,IFLD),&
-     &ILONGD(IFLD),JDIM,IFLD)
+     &ILONGD(IFLD),JDIM,IFLD,NBSOUT)
     IF (CLTYP(IFLD) == 'SPECSURF'.AND.CLPARA(IFLD) == 'GEOPOTENTIEL') THEN
       CALL FAGOTE(IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
     ENDIF
@@ -839,7 +840,7 @@ IF (MYPROC == 1) THEN
   DO IFL=1,NBSOUT
     IF (NASPIO(1,IFL) /= 1)&
      &CALL DICOMOUT(CLNOMA(IFL),ILNOMA(IFL),ZVALCO(1,IFL),&
-     &ILONGD(IFL),JDIM,IFL)
+     &ILONGD(IFL),JDIM,IFL,NBSOUT)
     CLLNOM=CLNOMA(IFL)
     ZZVALCO=_ZERO_
     ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
@@ -859,7 +860,7 @@ DO IFLD=1,NBGOUT
      &ZVALCO(1,IFLD),ILONGD(IFLD))
     IF (MYPROC /= 1)&
      &CALL DICOMOUT(CLNOMA(IFLD),ILNOMA(IFLD),ZVALCO(1,IFLD),&
-     &ILONGD(IFLD),JDIM,IFLD+3000)
+     &ILONGD(IFLD),JDIM,IFLD+3000,NBGOUT)
     IF(LOUTPUT)&
      &WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')&
      &CLTYP(JFLD),CLPARA(JFLD),ILEV(JFLD)
@@ -870,7 +871,7 @@ IF (MYPROC == 1) THEN
   DO IFL=1,NBGOUT
     IF (NAGDIO(1,IFL) /= 1)&
      &CALL DICOMOUT(CLNOMA(IFL),ILNOMA(IFL),ZVALCO(1,IFL),&
-     &ILONGD(IFL),JDIM,IFL+3000)
+     &ILONGD(IFL),JDIM,IFL+3000,NBGOUT)
     CLLNOM=CLNOMA(IFL)
     ZZVALCO=_ZERO_
     ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
@@ -910,13 +911,6 @@ IF (LCUMFU.AND.LFBDAP.AND.&
   CALL WRFUDM(NTRJSH)
 ENDIF
 
-!     ------------------------------------------------------------------
-!*       9.    WRITE MODEL COORDINATES.
-!              -----------------------
-
-IF(LCOORD) THEN
-  CALL ABOR1('WRMLPPADM : LCOORD NOT YET IMPLEMENTED ')
-ENDIF
 
 !     ------------------------------------------------------------------
 !*       10.    CLOSE FILES

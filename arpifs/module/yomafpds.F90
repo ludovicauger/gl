@@ -23,6 +23,7 @@ SAVE
 ! MFPVT2 : field pointer for meridional component of wind
 ! MFPTT2 : field pointer for temperature
 ! MFPQT2 : field pointer for specific humidity
+! MFPO3T2: field pointer for ozone mixing ratio
 ! MFPWT2 : field pointer for liquid water
 ! MFPST2 : field pointer for ice
 ! MFPWVE2: field pointer for true vertical velocity w
@@ -38,6 +39,7 @@ INTEGER_M :: MFPUT2
 INTEGER_M :: MFPVT2
 INTEGER_M :: MFPTT2
 INTEGER_M :: MFPQT2
+INTEGER_M :: MFPO3T2
 INTEGER_M :: MFPWT2
 INTEGER_M :: MFPST2
 INTEGER_M :: MFPSVT2

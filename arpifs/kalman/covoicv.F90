@@ -107,7 +107,7 @@ IF(LDSAFE) THEN
       ZPDG(JLON+NSTAGP(JGL))=RG/ZF*ZPDG(JLON+NSTAGP(JGL))
     ENDDO
   ENDDO
-  CALL REESPESM(1,1,ZSPEC,ZPDG)
+  CALL REESPE(1,1,ZSPEC,ZPDG)
 
 !       2.15 Reorder from model state form to control state form, and scale
 
@@ -122,7 +122,7 @@ ELSE
 
 !        2.2 Exact but dangerous !
 
-  CALL REESPESM(1,1,ZPHI,ZPDG)
+  CALL REESPE(1,1,ZPHI,ZPDG)
   DO JSP=1,NSEFRE
     ZPHII(JSP)=ZPHI(NSPINDX(JSP))
   ENDDO

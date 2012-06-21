@@ -34,6 +34,25 @@
             nsec4(1)  = sum(nsec2(22 + 1:22 + idgl))
          endif
 
+      else if (what == 'local6' .or. what == 'LOCAL6') then
+
+        nsec1(24) = 1           ! Local use of section 1 : ON
+        nsec1(37) = 6           ! ECMWF local GRIB definition 6
+        nsec1(39) = 2           ! type   = Analysis
+        nsec1(40) = 1025        ! stream = Daily archive
+        nsec1(44) = kvec(1)     ! SST date
+        nsec1(45) = kvec(2)     ! type of SST data (clim,1x1,2x2)
+        nsec1(46) = kvec(3)     ! number of ICE days averaged
+        nsec1(47) = kvec(4)     ! ICE first date in average
+        nsec1(48) = kvec(5)     ! first date satellite number
+        nsec1(49) = kvec(6)     ! ICE second date in average
+        nsec1(50) = kvec(7)     ! second date satellite number
+        nsec1(51) = kvec(8)     ! ICE third date in average
+        nsec1(52) = kvec(9)     ! third date satellite number
+        nsec1(53) = kvec(10)    ! ICE forth date in average
+        nsec1(54) = kvec(11)    ! forth date satellite number
+
+
       endif
 
       END SUBROUTINE grib_set

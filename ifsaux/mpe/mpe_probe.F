@@ -15,7 +15,7 @@ c        Explicit arguments :
 c        --------------------
 c
 c        Input arguments:
-c        ksource - originator of message
+c        ksource - originator of message (negative if any source)
 c        ktag    - message tag (negative if any tag)
 c        kcomm   - communicator (mpi only)
 c        ldwait  - .true. -> wait for message to arrive
@@ -59,6 +59,7 @@ c
 #ifdef MPI
       integer irecv_status(MPI_STATUS_SIZE)
       integer icomm
+      integer isource
 #endif
 c
 c     -----------------------------------------------------------------
@@ -70,7 +71,6 @@ c
 c*       1.   Check if message is there.
 c             --------------------------
 c
- 100  continue
 #ifdef PM5
       if(ktag.ge.0.and.ksource.gt.0) then
          PROBE(iflag,MATCH_ID_AND_TYPE(ksource,ktag))
@@ -88,23 +88,34 @@ c
       endif  
 #endif
 #ifdef MPI
-      if (ktag .eq. MPI_ANY_TAG .or. ktag .ge. 0) then
+      if (ksource.ge.1) then
+        isource = ksource-1
+      else
+        isource = MPI_ANY_SOURCE
+      endif
+      if (ktag.ge.0) then
          itag = ktag
       else
-         itag = -ktag
+         itag = MPI_ANY_TAG
       endif
-      if (kcomm .eq. 0) then
+      if (kcomm.eq.0) then
          icomm = MPI_COMM_WORLD
       else
-         icomm=kcomm
+         icomm = kcomm
       endif
-      call MPI_iprobe(
-     $     ksource-1, itag, icomm, 
-     $     ldflag,
-     $     irecv_status,
-     $     kerror)
+      if (ldwait) then
+        call MPI_probe(
+     $       isource, itag, icomm, 
+     $       irecv_status,
+     $       kerror)
+      else
+        call MPI_iprobe(
+     $       isource, itag, icomm, 
+     $       ldflag,
+     $       irecv_status,
+     $       kerror)
+      endif
 #endif
-      if(.not.ldflag.and.ldwait) go to 100
 c      
 c     -----------------------------------------------------------------
 c

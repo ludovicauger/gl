@@ -8,7 +8,7 @@ SUBROUTINE SUSPQLIMSM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
 !     ----------
 !        *CALL* *SUSPQLIMSM(.....)*
 
-!     Externals.  SPEREESM - spectral to grid-point transform
+!     Externals.  SPEREE - spectral to grid-point transform
 !     ----------
 
 !     Modifications.
@@ -17,7 +17,7 @@ SUBROUTINE SUSPQLIMSM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of argument LLPOLE in 'CALL SPEREESM'.
+!          - removal of argument LLPOLE in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -67,10 +67,10 @@ REAL_B :: ZDELTA, ZDELTA1, ZDELTA2, ZESLEV, ZPRESS, ZQSAT, ZT, ZTMINI, ZTREF
 
 !*      1.1  TRANSFORM T, Q and Qold
 
-CALL SPEREESM(1,1,PFTDAT,ZREET)
-CALL SPEREESM(1,1,PFQDAT,ZREEQ)
+CALL SPEREE(1,1,PFTDAT,ZREET)
+CALL SPEREE(1,1,PFQDAT,ZREEQ)
 IF (KLEVEL  <=  KLEVI) THEN
-  CALL SPEREESM(1,1,PQOLD,ZRQOLD)
+  CALL SPEREE(1,1,PQOLD,ZRQOLD)
 ENDIF
 
 DO JGL=1,NDGL
@@ -132,7 +132,7 @@ DO JGL=1,NDGL
     IF (LNEIGE) THEN
       ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-ZT))
     ELSE
-      ZDELTA=_ZERO_
+      ZDELTA=0._JPRB
     ENDIF
     ZESLEV=FOEW(ZT,ZDELTA)
     ZQSAT=FOQS(ZESLEV/ZPRESS)
@@ -144,8 +144,8 @@ DO JGL=1,NDGL
         ZDELTA1=MAX(_ZERO_,SIGN(_ONE_,RTT-ZTMINI))
         ZDELTA2=MAX(_ZERO_,SIGN(_ONE_,RTT-ZTREF))
       ELSE
-        ZDELTA1=_ZERO_
-        ZDELTA2=_ZERO_
+        ZDELTA1=0._JPRB
+        ZDELTA2=0._JPRB
       ENDIF
 
       ZREEQ(IIND)=ZRQOLD(IIND) + FOEW(ZTMINI,ZDELTA1) /&
@@ -160,7 +160,7 @@ ENDDO
 
 !*       2.4  TRANSFORM BACK Q TO SPECTRAL SPACE.
 
-CALL REESPESM(1,1,PFQDAT,ZREEQ)
+CALL REESPE(1,1,PFQDAT,ZREEQ)
 
 !     ------------------------------------------------------------------
 RETURN

@@ -1,9 +1,9 @@
-SUBROUTINE SUJBCOSU(KPRT,KFIL,KLEV,PNM0,PSPEC)
+SUBROUTINE SUJBCOSU (KPRT,KFIL,KLEV,PNM0,PSPEC,KFLEVG)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NFLEVG   ,NSMAX    ,NSPEC2G  ,NTMAX
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSPEC2G  ,NTMAX
 USE YOMCT0   , ONLY : NPROC
 USE YOMLEG   , ONLY : RW       ,RMU
 USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
@@ -24,7 +24,7 @@ USE YOMCST   , ONLY : RPI      ,RA
 !                          In : KLEV = number of spectra to process
 !                          In : PNM0(NDGNH,2*NTMAX) = coefficients 
 !                                              of Legendre polynomials for m=0
-!                          In/out : PSPEC(NFLEVG,0:NSMAX) = correlation
+!                          In/out : PSPEC(KFLEVG,0:NSMAX) = correlation
 !                                                           power spectra
 
 !     Method.
@@ -55,18 +55,23 @@ USE YOMCST   , ONLY : RPI      ,RA
 !     ---------------
 !     97-02-06 F.Bouttier : write original
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEVG
+
+
 !        Arguments
-REAL_B,INTENT(INOUT) :: PSPEC(NFLEVG,0:NSMAX)
+REAL_B,INTENT(INOUT) :: PSPEC(KFLEVG,0:NSMAX)
 REAL_B,INTENT(IN)    :: PNM0(NDGNH,2*NTMAX)
 INTEGER_M,INTENT(IN) :: KPRT,KFIL,KLEV
 
-REAL_B :: ZREEL(NBDYSZ,NFLEVG),ZSPECS(NFLEVG,NSPEC2G)
+REAL_B :: ZREEL(NBDYSZ,KFLEVG),ZSPECS(KFLEVG,NSPEC2G)
 REAL_B :: ZCORSP(0:NSMAX),ZCORGP(NDGL)
 REAL_B :: ZBUFSP(0:NSMAX),ZBUFGP(NDGL)
 LOGICAL LLPRT
@@ -117,7 +122,7 @@ LEV_LOOP : DO JLEV=1,KLEV
     ENDDO
 !                  structure diagnostic does not support message passing
     IF (NPROC==1) THEN
-      CALL SPEREESM(NFLEVG,1,ZSPECS,ZREEL)
+      CALL SPEREE(KFLEVG,1,ZSPECS,ZREEL)
       DO JGL=1,NDGL
         ZBUFGP(JGL)=ZREEL(1+NSTAGP(JGL),1)
       ENDDO
@@ -138,8 +143,8 @@ LEV_LOOP : DO JLEV=1,KLEV
 
   IOF=NTMAX+2
   DO JGL=1,NDGNH
-    ZSYM=_ZERO_
-    ZASY=_ZERO_
+    ZSYM=0._JPRB
+    ZASY=0._JPRB
     DO JN=0,NSMAX,2
       ZSYM=ZSYM+PNM0(JGL,IOF-JN)*ZCORSP(JN)
     ENDDO
@@ -156,7 +161,7 @@ LEV_LOOP : DO JLEV=1,KLEV
   ZMU2=COS(ZD2*1000._JPRB/RA)
   DO JGL=1,NDGL
     IF     (RMU(JGL)>ZMU1) THEN
-      ZFACT=_ONE_
+      ZFACT=1._JPRB
     ELSEIF (RMU(JGL)<ZMU2) THEN
       ZFACT=0
     ELSE
@@ -204,7 +209,7 @@ LEV_LOOP : DO JLEV=1,KLEV
     ENDDO
 !                    Structure diagnostic does not support message passing
     IF (NPROC==1) THEN
-      CALL SPEREESM(NFLEVG,1,ZSPECS,ZREEL)
+      CALL SPEREE(KFLEVG,1,ZSPECS,ZREEL)
       DO JGL=1,NDGL
         ZCORGP(JGL)=ZREEL(1+NSTAGP(JGL),1)
       ENDDO

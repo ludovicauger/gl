@@ -23,7 +23,6 @@ subroutine bgvecs
 
 !   Externals.
 !   ----------
-!              CAIN
 !              CHAVARIN
 !              SETRAN
 !              GASDEV
@@ -60,11 +59,12 @@ subroutine bgvecs
 
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LFDBOP   ,LMESSP   ,LOBS
+USE YOMCT1   , ONLY : LTRAJGP
 USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT
-USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF   ,NIOANE   ,&
-            &NPCKFANE ,NEXPBANE ,LTWBGV   ,LWRIBVEC ,LIOANE   ,&
-            &LBGTRUNC ,LBGM
-USE YOMJG    , ONLY : LIOFCE   ,LSUBFG   ,NIOFCE   ,NOFCEF   ,&
+USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,&
+            &NPCKFANE ,NEXPBANE ,LTWBGV   ,LWRIBVEC ,&
+            &LBGTRUNC ,LBGM     ,LBGOBS
+USE YOMJG    , ONLY : LSUBFG    ,NOFCEF   ,&
             &NPCKFFCE ,NEXPBFCE
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
@@ -72,7 +72,6 @@ USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBQ   ,FCEBUF   ,NSTAFCEB
 USE YOMANEB  , ONLY : NLENANEB ,NANEBQ   ,NANEBVO  ,ANEBUF   ,NSTAANEB
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
-USE YOMCAIN  , ONLY : CAIN
 USE YOMVRTL  , ONLY : L131TL
 USE YOM_DISTRIBUTED_VECTORS
 
@@ -82,6 +81,8 @@ IMPLICIT NONE
 
 REAL_B :: zchi(NVADIM),zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
 REAL_B :: zmult(NVADIM)
+
+type (distributed_vector) :: zchi_dv
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: idum, iendc, iendrow, ilon, imaxrecs, IOUTTYPE,&
@@ -100,27 +101,11 @@ INTERFACE
 #include "sc2wrg.h"
 END INTERFACE
 
-if (LIOANE) then
-  imaxrecs=NDGEN-NDGSA+1
-  ireads=0
-  idum=1
-  call MIOBUFR (NIOANE,idum,zdum,zdum,idum)
-  call MIOSREC (NIOANE,ireads,0,imaxrecs,0,0)
-endif
-
-if (LIOFCE) then
-  imaxrecs=NDGEN-NDGSA+1
-  ireads=0
-  idum=1
-  call MIOBUFR (NIOFCE,idum,zdum,zdum,idum)
-  call MIOSREC (NIOFCE,ireads,0,imaxrecs,0,0)
-endif
 
 !              1. Randomization Estimate
 !              -------------------------
 
 IF (NBGVECS > 0) THEN
-  CALL SETRAN
 
   if (LWRIBVEC) then
     LTWBGV = .true.
@@ -140,10 +125,12 @@ IF (NBGVECS > 0) THEN
     endif
   enddo
 
-!--- Take bg to Fourier space.
-  IF(.NOT.LBGM) call STEPO('BE0000000')
+!--- Take Bg to Fourier space.
+  IF(.NOT.(LBGM .OR. LTRAJGP)) call STEPO('BE0000000')
 
 !--- loop over random vectors
+  call allocate_vector (zchi_dv,NVADIM)
+
   LL131TL=L131TL
   LLOBS=LOBS
   L131TL=.FALSE.
@@ -153,15 +140,15 @@ IF (NBGVECS > 0) THEN
 
 !--- generate random vector in 'chi' space
 
+    CALL SETRAN (jn)
     call gasdev (zchi,NVADIM)
     zchi(:) = zmult(:)*zchi(:)
 
 !--- transform to model variable space
 
-    call CAIN (zchi)
-
     LSUBFG = .false.
-    call CHAVARIN
+    zchi_dv = zchi(:)
+    call CHAVARIN (zchi_dv)
     LSUBFG = .true.
 
 !--- Integrate TL model
@@ -170,6 +157,7 @@ IF (NBGVECS > 0) THEN
 !--- transform to grid space and accumulate variances
 !--- radiance computation needs trajectory, so use TL routines.
 
+    CALL SETRAN (jn+10000)
     call STEPOTL('0AA00A000')
 
 !--- write out vector
@@ -180,6 +168,8 @@ IF (NBGVECS > 0) THEN
       call PPCLOSE
     endif
   enddo
+
+  call deallocate_vector (zchi_dv)
   L131TL=LL131TL
   LOBS=LLOBS
 
@@ -195,24 +185,32 @@ IF (NBGVECS > 0) THEN
 
   zrnbg = _ONE_/real(NBGVECS,JPRB)
   call scaleae (zrnbg)
+ENDIF
 
 !-----------------------------------------------------------------------
 
 !              2. Copy Explicit Variances from FCEBUF
 !              --------------------------------------
 
-ELSE
+IF(NBGVECS == 0.OR. (LBGOBS .AND. .NOT.LBGM)) THEN
   if (LMESSP) then
 
     ipct=1
     do jkglo=1,NGPTOT,NPROMA
       istc=1
       iendc=min(NPROMA,NGPTOT-jkglo+1)
-      call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,&
+      call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
        &NLENFCEB,NSTAFCEB(ipct),jkglo,&
-       &LIOFCE,istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+       &.FALSE.,istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
-      zane(istc:iendc,:) = _ZERO_
+      IF(LBGOBS) THEN
+        call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+         &NLENANEB,NSTAANEB(ipct),jkglo,&
+         &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+
+      ELSE
+        zane(istc:iendc,:) = _ZERO_
+      ENDIF
 
       do jk=istc,iendc
         do jlev=1,NFLEVG
@@ -221,9 +219,9 @@ ELSE
         enddo
       enddo
 
-      call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
+      call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
        &NLENANEB,NSTAANEB(ipct),jkglo,&
-       &LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
+       &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
     enddo
 
   else
@@ -235,16 +233,21 @@ ELSE
         ipct    = jjpct
         istc    = NCIST(istrow)
         iendc   = NCIEND(iendrow)
-        call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,&
-         &NLENFCEB,NSTAFCEB(ipct),1,LIOFCE,&
+        call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
+         &NLENFCEB,NSTAFCEB(ipct),1,.FALSE.,&
          &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+        IF(LBGOBS) THEN
+          call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+           &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
+           &istc,iendc,NPCKFANE,NEXPBANE,zane)
+        ENDIF
 
         do jlat=istrow,iendrow
           ilon=NLOEN(jlat)
           irof=NSTABUF(jlat)
           do jlon=1,ilon
             irof = irof+1
-            zane(irof,:) = _ZERO_
+            if(.NOT.LBGOBS) zane(irof,:) = _ZERO_
             do jlev=1,NFLEVG
               zane(irof,jlev+NANEBVO) =zfce(irof,jlev+NFCEBVO)**2
               zane(irof,jlev+NANEBQ ) =zfce(irof,jlev+NFCEBQ )**2
@@ -255,9 +258,9 @@ ELSE
           zane(NSTABUF(jlat)+ilon+1,:) =zane(NSTABUF(jlat)+   1,:)
           zane(NSTABUF(jlat)+ilon+2,:) =zane(NSTABUF(jlat)+   2,:)
         enddo
-        call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
+        call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
          &NLENANEB,NSTAANEB(ipct),1,&
-         &LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
+         &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
       endif
     enddo
 

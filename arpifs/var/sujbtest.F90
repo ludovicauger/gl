@@ -5,11 +5,12 @@ SUBROUTINE SUJBTEST(KPRT)
 
 USE YOMDIM   , ONLY : NFLEV    ,NFLSUR   ,NSMAX    ,NSPEC2   ,NS3D     ,NS2D
 USE YOMCT0   , ONLY : LMESSP
-USE YOMJG    , ONLY : LJGBAL   ,LSUBFG   ,LBEQLTL  ,LSTABAL
+USE YOMJG    , ONLY : LSUBFG   ,LBEQLTL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPT      ,SPQ      ,SPO3         ,SPSP
 USE YOMLAP   , ONLY : NASM0
+USE YOMCVA   , ONLY : VAZX     ,VAZG
 
 #ifdef DOC
 !**** *SUJBTEST* - Test technical correctness of background contraint Jb
@@ -71,10 +72,6 @@ REAL_B :: ZS1, ZS1D, ZS1O3, ZS1P, ZS1Q, ZS1T, ZS1V,&
 !        1. Preliminary checks
 
 WRITE(NULOUT,*) 'SUJBTEST - Testing Jb components'
-IF ((.NOT.LBEQLTL).AND.(.NOT.LSTABAL)) WRITE(NULOUT,*)&
-  &'  Warning : COSJG,CVARBL and COSTRAJG are not tested yet.'
-IF (LJGBAL.AND..NOT.(LSTABAL)) WRITE(NULOUT,*)&
-  &'  Warning : the adjoint balance is not tested yet.'
 IF (LMESSP) CALL ABOR1('SUJBTEST cannot do message passing')
 LLSUBFG=LSUBFG
 LSUBFG=.FALSE.
@@ -121,14 +118,14 @@ SPA3(:,:,:)=ZX3(:,:,:)
 SPA2(:,:)  =ZX2(:,:)
 !FB       this tests jgnr only
 !FB       call stepo('0AA00XAG0')
-CALL CVAR2IN
+CALL CVAR2IN(VAZX)
 ZFX3(:,:,:)=SPA3(:,:,:)
 ZFX2(:,:)  =SPA2(:,:)
 SPA3(:,:,:)=ZY3(:,:,:)
 SPA2(:,:)  =ZY2(:,:)
 !FB      this tests jgnrad only
 !FB      call stepoad('0AA00XAG0')
-CALL CVAR2INAD
+CALL CVAR2INAD(VAZG)
 ZFY3(:,:,:)=SPA3(:,:,:)
 ZFY2(:,:)  =SPA2(:,:)
 ZS1=SUM(ZFX3(:,:,:)*ZY3(:,:,:))+SUM(ZFX2(:,1)*ZY2(:,1))
@@ -175,8 +172,8 @@ SPA2(:,:)  =ZX2(:,:)
 !FB      This tests cvaru3 only
 !FB      CALL CVARU3(.TRUE.)
 !FB      CALL CVARU3I(.TRUE.)
-CALL CVAR2
-CALL CVAR2IN
+CALL CVAR2(VAZX)
+CALL CVAR2IN(VAZX)
 ZFX3(:,:,:)=SPA3(:,:,:)-ZX3(:,:,:)
 ZFX2(:,:)  =SPA2(:,:)-ZX2(:,:)
 ZS3D=SUM(ZFX3(:,:,:)*ZFX3(:,:,:))
@@ -210,8 +207,8 @@ SPA2(:,:)  =ZY2(:,:)
 !FB     This tests cvaru3 only
 !FB      CALL CVARU3I(.TRUE.)
 !FB      CALL CVARU3(.TRUE.)
-CALL CVAR2IN
-CALL CVAR2
+CALL CVAR2IN(VAZX)
+CALL CVAR2(VAZX)
 ZFY3(:,:,:)=SPA3(:,:,:)-ZY3(:,:,:)
 ZFY2(:,:)  =SPA2(:,:)-ZY2(:,:)
 ZS3D=SUM(ZFY3(:,:,:)*ZFY3(:,:,:))
@@ -250,8 +247,8 @@ SPA2(:,:)  =ZX2(:,:)
 !FB      This tests cvaru3 only
 !FB      CALL CVARU3AD(.TRUE.)
 !FB      CALL CVARU3IAD(.TRUE.)
-CALL CVAR2AD
-CALL CVAR2INAD
+CALL CVAR2AD(VAZG)
+CALL CVAR2INAD(VAZG)
 ZFX3(:,:,:)=SPA3(:,:,:)-ZX3(:,:,:)
 ZFX2(:,:)  =SPA2(:,:)-ZX2(:,:)
 ZS3D=SUM(ZFX3(:,:,:)*ZFX3(:,:,:))
@@ -285,8 +282,8 @@ SPA2(:,:)  =ZY2(:,:)
 !FB      This tests cvaru3 only
 !FB      CALL CVARU3IAD(.TRUE.)
 !FB      CALL CVARU3AD(.TRUE.)
-CALL CVAR2INAD
-CALL CVAR2AD
+CALL CVAR2INAD(VAZG)
+CALL CVAR2AD(VAZG)
 ZFY3(:,:,:)=SPA3(:,:,:)-ZY3(:,:,:)
 ZFY2(:,:)  =SPA2(:,:)-ZY2(:,:)
 ZS3D=SUM(ZFY3(:,:,:)*ZFY3(:,:,:))

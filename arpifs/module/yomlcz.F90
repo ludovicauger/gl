@@ -3,6 +3,9 @@ MODULE YOMLCZ
 
 #include "tsmbkind.h"
 
+USE YOM_DISTRIBUTED_VECTORS, ONLY : distributed_vector
+
+
 IMPLICIT NONE
 
 SAVE
@@ -11,6 +14,7 @@ SAVE
 !*    ** *YOMLCZ* - CONTROL PARAMETERS FOR LANCZOS ALGORITHM
 !     -----------------------------------------------------------------
 
+TYPE (DISTRIBUTED_VECTOR) :: VAZX0, VAZG0
 REAL_B,ALLOCATABLE:: RLANBUF(:,:)
 CHARACTER CFLAN*128
 INTEGER_M :: MEMBFGS
@@ -31,6 +35,7 @@ INTEGER_M :: NBLLAN
 INTEGER_M :: NEWNORMT0
 INTEGER_M :: NINNER
 INTEGER_M :: NJDSTOP
+INTEGER_M :: NOPMSTOP
 REAL_B :: GREDBFGS
 REAL_B :: XKAPA
 REAL_B :: ALAT1
@@ -53,6 +58,7 @@ LOGICAL LSELQ
 LOGICAL LSELSP
 LOGICAL LNEWNORMT0
 LOGICAL LJACDAV
+LOGICAL LCHSYMEIG
 !     ------------------------------------------------------------------
 
 !*     Variables for eigensystem evaluation with Lanczos code
@@ -70,9 +76,11 @@ LOGICAL LJACDAV
 !                           0 = at initial time
 !                           1 = at final time
 !      LNEWNORMT0: .T. to re-define the norm at initial time t0
+!      LCHSYMEIG:  .T. to check eigenvectors and the symmetry of the Hessian
 !      NITERL    : maximum number of Lanczos/Jacobi-Davidson(outer) iterations
 !      NINNER    : number of Jacobi-Davidson inner iterations
 !      NJDSTOP   : value of NSTOP used for TL/AD integrations
+!      NOPMSTOP  : value of NSTOP used in Hessian calculation
 !      NWEIGL    : maximum number of wanted eigenvalues
 !      NLANCOUNT : counter for the Lanczos iteration
 !      XKAPA     : acceptable precision for the eigenvalues
@@ -112,5 +120,7 @@ LOGICAL LJACDAV
 !      MEMBFGS: maximum number of (y,s) pairs used to form the BFGS
 !               preconditioner
 !      GREDBFGS:required reduction in gradient norm for PCGBFGS
+!      VAZX0  : Control variable at reference point (used in OPM).
+!      VAZG0  : Gradient at reference point (used in OPM).
 
 END MODULE YOMLCZ

@@ -23,6 +23,7 @@ SUBROUTINE TASKOBTL(PFJO)
 
 !     MODIFICATIONS
 !     -------------
+!     E. Gerard     :  99-05-05 If NSSMI call tovclrtl instead if satemtl
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -30,32 +31,25 @@ SUBROUTINE TASKOBTL(PFJO)
 USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
 USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
 USE YOMMUL   , ONLY : MCSET
-USE YOMOBSET , ONLY : MTYPOB
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
             &NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NGTHR1   ,&
             &NGTHRB
-
 
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER_M, EXTERNAL :: INCINT
 
-
-
 !     PFJO is needed for the multi-tasking (one per task)
-!     ZFJO is needed for reproducibility (zeroed once per set)
 REAL_B :: PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
-REAL_B :: ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDTYPE, ICSET, ITYPOB, JARE, JOBT, JSTP, JVAR
-
+INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY
 
 !        0.        Initialize job configuration
 !                  ----------------------------
-
 
 !*       1.       CALL THE AD HOC OBS ROUTINE, DEPENDING ON OBS TYPE
 !                 --------------------------------------------------
@@ -70,50 +64,18 @@ DO
 !*       1.1  OBSERVATION TYPE
 
   ITYPOB = MOD(MTYPOB(ICSET),100)
-
-!*       1.2  ZERO ZFJO
-
-  ZFJO(1,:,:,:,:) = _ZERO_
-  ZFJO(2,:,:,:,:) = MIN(_ZERO_,PFJO(2,:,:,:,:))
+  ILEN   = MLNSET(ICSET)
+  IF(MOD(ILEN,2) == 0) THEN
+    IDLEN  =ILEN+1
+  ELSE
+    IDLEN  =ILEN
+  ENDIF
+!            SECOND DIMENSION, COULD BE ZERO.
+  IMXBDY = MAX(MMXBDY(ICSET),1)
 
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
-  IF (ITYPOB == NSYNOP .OR. ITYPOB == NDRIBU .OR.&
-   &ITYPOB == NPAOB  .OR. ITYPOB == NSCATT     ) THEN
-    CALL SURFACTL(ICSET,ZFJO)
-  ELSEIF (ITYPOB == NAIREP .OR. ITYPOB == NSATOB .OR.&
-   &ITYPOB == NTEMP  .OR. ITYPOB == NPILOT) THEN
-    CALL UPPERATL(ICSET,ZFJO)
-  ELSEIF (ITYPOB == NSATEM) THEN
-    ICDTYPE = MOD(MTYPOB(ICSET)/100,1000)
-    IF (ICDTYPE == NSSMI .OR.ICDTYPE == NSTOVS .OR. ICDTYPE == NSTMCD ) THEN
-      CALL SATEMTL(ICSET,ZFJO)
-    ELSEIF (ICDTYPE == NGTHR1.OR.&
-     &ICDTYPE == NGTHR2.OR. ICDTYPE == NGTHRB) THEN
-      CALL TOVCLRTL(ICSET,ZFJO)
-    ENDIF
-  ENDIF
-
-!*       1.4      SUM UP TOTAL (DIAGNOSTIC) JO OF THIS OBSERVATION SET
-
-
-  DO JARE=1,NMXAREA
-    DO JVAR=1,NMXVAR
-      DO JSTP=1,NMXSOBT
-        DO JOBT=1,NMXOTP
-          IF(PFJO(2,JOBT,JSTP,JVAR,JARE) >= _ZERO_) THEN
-            PFJO(1,JOBT,JSTP,JVAR,JARE)=&
-             &PFJO(1,JOBT,JSTP,JVAR,JARE)&
-             &+ZFJO(1,JOBT,JSTP,JVAR,JARE)
-            PFJO(2,JOBT,JSTP,JVAR,JARE)=&
-             &PFJO(2,JOBT,JSTP,JVAR,JARE)&
-             &+ZFJO(2,JOBT,JSTP,JVAR,JARE)
-          ENDIF
-        ENDDO
-      ENDDO
-    ENDDO
-  ENDDO
-
+  CALL HOPTL(IDLEN,IMXBDY,ICSET,PFJO)
 
 !*       1.5      NEXT AVAILABLE SET
 

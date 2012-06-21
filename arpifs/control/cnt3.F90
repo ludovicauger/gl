@@ -3,18 +3,17 @@ SUBROUTINE CNT3
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LNF      ,&
             &LFPOS    ,LGUESS   ,LOBSC1   ,LOBSREF
-USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
+USE YOMSENS  , ONLY : NGNMI
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
             &LNPROJ   ,LIFILT
-USE YOMJG    , ONLY : LJGBAL   ,LJGFLT   ,LSTABAL
 USE YOMINI   , ONLY : NEINI
 USE YOMFPC   , ONLY : LFPBACK
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMDYN   , ONLY : SIPR     ,SITR
-USE YOMVFP   , ONLY : LREFFP   ,LARCHFP
+USE YOMVFP   , ONLY : LREFFP
 USE YOMMP    , ONLY : NUMVMO
+USE YOEPHY   , ONLY : LEO3CH
 
 #ifdef DOC
 
@@ -73,6 +72,8 @@ USE YOMMP    , ONLY : NUMVMO
 !        Modified : 95-10-30 M.Hamrud     - Changed CLCONF
 !        Modified : 95-09-25 J.-N Thepaut - write spec traj with FullPos
 !        Modified : 97-10-02 D. Dent      - replace SECOND with USER_CLOCK
+!        Modified : 98-10-05 A. Untch     - setup ozone chemistry if restart
+!        Modified : 99-09-17 M. Fisher    - Don't modify SITR and SIPR
 !     ------------------------------------------------------------------
 #endif
 
@@ -115,6 +116,10 @@ IF(NCONF == 1) THEN
 ENDIF
 IF (NCONF == 1.AND..NOT.LFPART2) THEN
   CALL RERESF
+!  SETUP OZONE CHEMISTRY IN CASE OF RESTART
+  IF(.NOT.LNF.AND.LEO3CH) THEN
+    CALL UPDO3CH
+  ENDIF
 ELSE
   LNF=.TRUE.
 ENDIF
@@ -142,16 +147,9 @@ IF (.NOT.LFPART2) THEN
 
   IF(LOBSC1) THEN
     CALL UPSPEC
-    IF(LFPOS.AND.LARCHFP .AND. .NOT.LREFFP) THEN
+    IF(LFPOS .AND. .NOT.LREFFP) THEN
       RETURN
     ENDIF
-  ENDIF
-
-!*       3.3  INITIALIZE OROGRAPHY AS CONTROL VARIABLE
-!             -----------------------------------------
-
-  IF(LOROCTV)THEN
-    CALL SUORCTV
   ENDIF
 
 ENDIF
@@ -182,20 +180,6 @@ IF (.NOT.LFPART2) THEN
     ELSEIF (LNPROJ) THEN
       CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
     ENDIF
-  ENDIF
-
-!*       4.3   HOUGH FILTERING OF INCREMENTS
-!              -----------------------------
-
-  IF ( (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151)&
-   &.AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND.LOBSREF.AND.&
-   &.NOT.LSTABAL) THEN
-    WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS'
-    WRITE(NULOUT,*) ' X before filtering'
-    CALL SPNORM(0)
-    CALL FLTRG
-    WRITE(NULOUT,*) ' X after filtering'
-    CALL SPNORM(0)
   ENDIF
 
 !*       4.4   Jg COMPUTATION.
@@ -229,22 +213,8 @@ IF (.NOT.LFPART2) THEN
     CALL DEALNMI
   ENDIF
 
-! Recompute semi-implicit and vertical normal modes with standard values
-
-  IF (NCONF/100 == 1.AND.NSTOP > 0) THEN
-    SITR=300._JPRB
-    SIPR=80000._JPRB
-    CALL SUSINMI(NULOUT)
-  ENDIF
   CALL CNT4
 
-! Recompute semi-implicit and vertical normal modes with Var values
-
-  IF (NCONF/100 == 1.AND.NSTOP > 0) THEN
-    SITR=270._JPRB
-    SIPR=100000._JPRB
-    CALL SUSINMI(NULOUT)
-  ENDIF
 ELSE
   CALL SU4FPOS(.TRUE.,.FALSE.,.FALSE.,0)
   CLCONF(1:1)='0'

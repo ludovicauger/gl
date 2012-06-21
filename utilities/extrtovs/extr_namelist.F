@@ -13,7 +13,6 @@
 !  - 0 -  Declaration et initialisation des variables
 
       USE YOMEXTR
-!include "yomextr.h"
 #include "naextr.h"
 #include "param.h"
 #include "yomfic.h"

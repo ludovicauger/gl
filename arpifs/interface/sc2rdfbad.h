@@ -1,5 +1,5 @@
 SUBROUTINE SC2RDFBAD(LDIO,KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,&
-                     &KLENGPB,PREEL,PGPB,PIFBUF,KLENB)
+                     &KLENGPB,PREEL,PGPB,PIFBUF,KLENB,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -31,6 +31,7 @@ USE YOMMP    , ONLY : NPROCM
 !                              PREEL - grid point buffer
 !                              PGPB   - fourier buffer
 !                              PIFBUF - IO buffer
+!                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :  None
 !        --------------------
@@ -53,6 +54,7 @@ USE YOMMP    , ONLY : NPROCM
 !     --------------
 !        Original  : 91-10-01
 !        L.Isaksen : 96-02-20 Adapted for Message Passing
+!        =99-03-29= Deborah Salmond  JUMP in FFT changed to 1
 !     ------------------------------------------------------------------
 #endif
 
@@ -62,8 +64,9 @@ IMPLICIT NONE
 
 LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,KLENGPB
+INTEGER_M,INTENT(IN)  :: KFFIELDS
 INTEGER_M,INTENT(IN)  :: KLENB
 REAL_B   ,INTENT(OUT) :: PIFBUF(KLENB)
 REAL_B   ,INTENT(OUT) :: PGPB(:)
-REAL_B   ,INTENT(IN)  :: PREEL(NPROMAG,KFIELDS)
+REAL_B   ,INTENT(IN)  :: PREEL(KFFIELDS,NPROMAG)
 END SUBROUTINE SC2RDFBAD

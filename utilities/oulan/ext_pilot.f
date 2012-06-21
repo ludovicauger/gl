@@ -2,15 +2,13 @@
      S                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
 
-#include "pardimo_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yompin_oulan.h"
-#include "yomddrp_oulan.h"
-#include "yomtomv_oulan.h"
-#include "yomdirs_oulan.h"
-#include "yomnbob_oulan.h"
-#include "yomdate_oulan.h"
-#include "yomcsts_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yompin.h"
+#include "oulan_yomdirs.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomcsts.h"
 
       PARAMETER ( JP_NBX_PAR = 10000  )
 
@@ -34,7 +32,7 @@
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 
-#include "yombitu_oulan.h"
+#include "oulan_yombitu.h"
 
       KNBMECR = 0
       KPLEIN  = 0

@@ -261,10 +261,12 @@ OBJS_LFI = \
 		lfista.o \
 		lfisup.o \
 		lfitam.o \
+		lfitra.o \
+		lfitrc.o \
 		lfiver.o \
 		lfivid.o \
 		tstlfi.o
-# lfiafm.F lficap.F lficaq.F lficas.F lficax.F lficfg.F lfichi.F lfidah.F lfideb.F lfidst.F lfiecc.F lfiecd.F lfiecr.F lfiecx.F lfiedo.F lfiefr.F lfiems.F lfieng.F lfierf.F lfifer.F lfifmd.F lfifmp.F lfifra.F lfiini.F lfiintecr.F lfiintlec.F lfiist.F lfilaf.F lfilap.F lfilas.F lfilcc.F lfildo.F lfilec.F lfiled.F lfimod.F lfimst.F lfinaf.F lfineg.F lfinfo.F lfinim.F lfinmg.F lfinsg.F lfinum.F lfioef.F lfioeg.F lfiofd.F lfiofm.F lfiomf.F lfiomg.F lfiosf.F lfiosg.F lfiouv.F lfipha.F lfipim.F lfipos.F lfipxa.F lfipxf.F lfirac.F lfiran.F lfirec.F lfiree.F lfiren.F lfisfm.F lfista.F lfisup.F lfitam.F lfiver.F lfivid.F tstlfi.F
+# lfiafm.F lficap.F lficaq.F lficas.F lficax.F lficfg.F lfichi.F lfidah.F lfideb.F lfidst.F lfiecc.F lfiecd.F lfiecr.F lfiecx.F lfiedo.F lfiefr.F lfiems.F lfieng.F lfierf.F lfifer.F lfifmd.F lfifmp.F lfifra.F lfiini.F lfiintecr.F lfiintlec.F lfiist.F lfilaf.F lfilap.F lfilas.F lfilcc.F lfildo.F lfilec.F lfiled.F lfimod.F lfimst.F lfinaf.F lfineg.F lfinfo.F lfinim.F lfinmg.F lfinsg.F lfinum.F lfioef.F lfioeg.F lfiofd.F lfiofm.F lfiomf.F lfiomg.F lfiosf.F lfiosg.F lfiouv.F lfipha.F lfipim.F lfipos.F lfipxa.F lfipxf.F lfirac.F lfiran.F lfirec.F lfiree.F lfiren.F lfisfm.F lfista.F lfisup.F lfitam.F lfitra.F lfitrc.F lfiver.F lfivid.F tstlfi.F
 #
 #
 # ./memory_manager
@@ -349,13 +351,11 @@ OBJS_MODEL_IO = \
 # ./module
 #
 OBJS_MODULE = \
-		parkind1.o \
-		parkind2.o \
 		strhandler.o \
 		distio.o \
 		ecsort.o \
 		yom_distributed_vectors.o
-# parkind1.f90  parkind2.f90 distio.F ecsort.F strhandler.F yom_distributed_vectors.F
+# distio.F ecsort.F strhandler.F yom_distributed_vectors.F
 #
 #
 # ./mpe
@@ -743,13 +743,13 @@ other:   $(PACK_MISC) gribF
 # ---------------------
 #
 gribf: OK.grib
-	$(FRT_NAME) $(FRT_OPTS) -c gsbite_mf.f
+	$(FC) $(FFLAGS) $(DEFINE) -c gsbite_mf.f
 #
 gribF: OK.grib
-	$(FRT_NAME) $(FRT_OPTS) -c gsbite_mf.F
+	$(FC) $(FFLAGS) $(DEFINE) -c gsbite_mf.F
 #
 gribc: OK.grib
-	$(VCC_NAME) $(VCC_OPTS) -c gsbite_mf.c
+	$(CC) $(CFLAGS) $(DEFINE) -c gsbite_mf.c
 #
 OK.grib:
 	touch OK.grib
@@ -819,19 +819,19 @@ utilities_pack: $(OBJS_UTILITIES_PACK)
 # --------------------
 #
 .s.o:
-	$(FRT_NAME) $(FRT_OPTS) -c $<
+	$(FC) $(FFLAGS) -c $<
 #
 .c.o:
-	$(VCC_NAME) $(VCC_OPTS) -c $<
+	$(CC) $(CFLAGS) $(DEFINE) -c $<
 #
 .f.o:
-	$(FRT_NAME) $(FRT_OPTS) -c $<
+	$(FC) $(FFLAGS) -c $<
 #
 .f90.o:
-	$(FRT_NAME) $(FRT_OPTS) -c $<
+	$(FC) $(FFLAGS) -c $<
 #
 .F.o:
-	$(FRT_NAME) $(FRT_OPTS) -c $<
+	$(FC) $(FFLAGS) $(DEFINE) -c $<
 #
 # Cleaning
 # --------

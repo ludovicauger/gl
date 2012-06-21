@@ -1,4 +1,5 @@
-SUBROUTINE TRGTOL(PGLAT,PGCOL,KLATFLDS,KCOLFLDS,KBUFLEN,KVAR,KFIELD,KFLEN)
+SUBROUTINE TRGTOL(PGLAT,PGCOL,KLATFLDS,KCOLFLDS,KBUFLEN,KVAR,KFIELD,KFLEN,&
+       & KFFIELDS)
 
 !**** *TRGTOL * - transposition of grid point data from column
 !                 structure to latitudinal. Reorganize data between
@@ -22,6 +23,7 @@ SUBROUTINE TRGTOL(PGLAT,PGCOL,KLATFLDS,KCOLFLDS,KBUFLEN,KVAR,KFIELD,KFLEN)
 !           KVAR     -  Number of field types to be transposed   (input)
 !           KFIELD   -  Field range for each field type   (input)
 !           KFLEN    -  dimension     (input)
+!           KFFIELDS -  dimension for max number of fields (input)
 
 !        Implicit arguments :
 !        --------------------
@@ -47,6 +49,9 @@ SUBROUTINE TRGTOL(PGLAT,PGCOL,KLATFLDS,KCOLFLDS,KBUFLEN,KVAR,KFIELD,KFLEN)
 !        D.Dent  : 97-08-04   Reorganisation to allow
 !                             NPRTRV to differ from NPRGPEW 
 !                : 98-06-17   add mailbox control logic (from TRLTOM)
+!        =99-03-29= Mats Hamrud and Deborah Salmond
+!                   JUMP in FFT's changed to 1
+!                   INDEX introduced and ZCOMBUF not used for same PE
 !     ------------------------------------------------------------------
 
 
@@ -69,14 +74,14 @@ IMPLICIT NONE
 
 
 
-REAL_B,INTENT(OUT)   :: PGLAT(NPROMAG,KLATFLDS)
+REAL_B,INTENT(OUT)   :: PGLAT(KFFIELDS,NPROMAG)
 REAL_B,INTENT(IN)    :: PGCOL(NPROMA,KCOLFLDS,NGPBLKS)
 INTEGER_M,INTENT(IN) :: KFIELD(2,KFLEN,NPRTRV), KVAR(NPRTRV), KFLEN
 INTEGER_M,INTENT(IN) :: KLATFLDS,KCOLFLDS,KBUFLEN
+INTEGER_M,INTENT(IN) :: KFFIELDS
 
-REAL_B :: ZCOMBUF(KBUFLEN)
+REAL_B,ALLOCATABLE :: ZCOMBUFS(:),ZCOMBUFR(:)
 
-LOGICAL LWAITRECV(NPROC)
 INTEGER_M :: ISENT    (NPROC)
 INTEGER_M :: IRCVD    (NPROC)
 INTEGER_M :: ISENDTOT (NPROC)
@@ -85,86 +90,91 @@ INTEGER_M :: IRECVTOT (NPROC)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, IFIRST, IFIRSTLAT, IGL, IGLL, ILAST,&
              &ILASTLAT, ILEN, ILRECV, IPE, IPOS, IPROCA, &
-             &IPROCB, IPT, IRCVTG, IRECV, IRECVD, IRECVSET, &
+             &IPROCB, IRCVTG, IRECV, IRECVD, IRECVSET, &
              &IROCV, ISEND, ISENDSET, ITAG, J, JBLK, JFLD, &
-             &JGL, JK, JL, JLOOP, JPRTRNS, JROCV, JVAR
+             &JGL, JK, JL, JLOOP, JPRTRNS, JROCV, JVAR,IFLD, &
+             &II,INDOFFX,IBUFLENS,IBUFLENR,INRECV
+
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LDONE, LEXIST, LRECV, LWAIT
-
+LOGICAL :: LDONE, LEXIST, LWAIT, LRECV
+INTEGER_M :: INDEX(NPROMAG),INDOFF(NPROC),IFLDOFF(KCOLFLDS)
 
 !     ------------------------------------------------------------------
 
 !*       0.    Some initializations
 !              --------------------
 
-
-
-! Set maximum transfer length
-
-!   disabled for this routine
-!     IF( NPROC.GT.1 )THEN
-!       ICOMBFLENP=NCOMBFLEN/(3*NPROC-4)
-!     ELSE
-!       ICOMBFLENP=NCOMBFLEN
-!     ENDIF
-
 LDONE=.FALSE.
 
-!*   Mark all processors as having no outstanding receives
+ITAG=MTAGGL
+
+INDOFFX = 0
+IBUFLENS = 0
+IBUFLENR = 0
+INRECV = 0
 
 DO IPE=1,NPROC
 
   CALL PE2SET(IPE,IPROCA,IPROCB,JPRTRNS,JROCV)
-  LWAITRECV(IPE)=.FALSE.
+  IRECVSET = IPROCA
   ISEND=IPE
   ISENDSET=JROCV
   ISENT(IPE)=0
   IRCVD(IPE)=0
 
+!             count up expected number of fields
   IPOS=0
   DO JVAR=1,KVAR(ISENDSET)
     IPOS=IPOS+KFIELD(2,JVAR,ISENDSET)-KFIELD(1,JVAR,ISENDSET)+1
   ENDDO
   ISENDTOT(IPE)=NGPTRRECV(JPRTRNS)*IPOS
-  IF(ISENDTOT(IPE) > KBUFLEN) THEN
-    WRITE(NULOUT,*) 'TRGTOL SEND BUFFER TOO SMALL ',&
-     &MYPROC,KBUFLEN,ISENDTOT(IPE)
-    CALL ABOR1('TRGTOL SEND BUFFER TOO SMALL ')
-  ENDIF
-  IRECVSET = IPROCA
+
+  IF( IPE /= MYPROC) IBUFLENS=MAX(IBUFLENS,ISENDTOT(IPE))
+
   IFIRSTLAT=MAX(NPTRLS(MYSETW),NFRSTLAT(IRECVSET))
   ILASTLAT =MIN(NPTRLS(MYSETW)+NULTPP(MYSETW)-1,NLSTLAT(IRECVSET))
-  IPOS=0
-  DO JFLD=1,KLATFLDS
-!           loop over Fourier latitudes on this processor
-!           which overlap with grid-point latitudes of the receiving processor
 
-    IPT=0
-    DO JGL=IFIRSTLAT,ILASTLAT
-!             IGL identifies latitudes to be sent
-      IGL=NPTRFRSTLAT(IRECVSET)+JGL-NFRSTLAT(IRECVSET)
-      IPOS=IPOS+NONL(IGL,IPROCB)
-    ENDDO
+  IPOS=0
+  DO JGL=IFIRSTLAT,ILASTLAT
+    IGL=NPTRFRSTLAT(IRECVSET)+JGL-NFRSTLAT(IRECVSET)
+    IPOS=IPOS+NONL(IGL,IPROCB)
   ENDDO
-  IRECVTOT(IPE)=IPOS
-  IF(IRECVTOT(IPE) > KBUFLEN) THEN
-    WRITE(NULOUT,*) 'TRGTOL RECV BUFFER TOO SMALL ',&
-     &MYPROC,KBUFLEN,IRECVTOT(IPE)
-    CALL ABOR1('TRGTOL RECV BUFFER TOO SMALL ')
+  
+  IRECVTOT(IPE)=IPOS*KLATFLDS
+
+  IF(IRECVTOT(IPE) > 0 .AND. MYPROC /= IPE) INRECV = INRECV + 1
+
+  IF( IPE /= MYPROC) IBUFLENR=MAX(IBUFLENR,IRECVTOT(IPE))
+
+  IF(IPOS > 0) THEN
+    INDOFF(IPE) = INDOFFX
+    INDOFFX = INDOFFX+IPOS
+    IPOS = 0
+    DO JGL=IFIRSTLAT,ILASTLAT
+      IGL=NPTRFRSTLAT(IRECVSET)+JGL-NFRSTLAT(IRECVSET)
+      IGLL=JGL-NPTRLS(MYSETW)+1
+      DO JL=NSTA(IGL,IPROCB)+NSTABUF(IGLL),&
+       &NSTA(IGL,IPROCB)+NSTABUF(IGLL)+NONL(IGL,IPROCB)-1
+        IPOS=IPOS+1
+        INDEX(IPOS+INDOFF(IPE))=JL
+      ENDDO
+    ENDDO
   ENDIF
+    
 ENDDO
 
-! loop over the number of processors we need to communicate with
+IF (IBUFLENS > 0) ALLOCATE(ZCOMBUFS(IBUFLENS))
+IF (IBUFLENR > 0) ALLOCATE(ZCOMBUFR(IBUFLENR))
 
-DO WHILE( .NOT.LDONE )
-
-  LDONE=.TRUE.
 
 ! Send loop.............................................................
 
-!          reorganise data which stays on this processor last
-!          so that the contents of ZCOMBUF are preserved for the RECV loop
+!
+! loop over the number of processors we need to communicate with
+! For MYPROC copy straight from PGCOL to PGLAT
+!
+
   J=MYPROC
   DO JLOOP=1,NPROC
     J=J+1
@@ -172,141 +182,170 @@ DO WHILE( .NOT.LDONE )
       J=J-NPROC
     ENDIF
 
-! Check if there is no outstanding receive, and we have data to send
+! Check if we have data to send
 
-    IF(.NOT.LWAITRECV(J).AND.ISENDTOT(J)-ISENT(J) > 0 )THEN
+    IF(ISENDTOT(J)-ISENT(J) > 0 )THEN
+
       CALL PE2SET(J,IPROCA,IPROCB,JPRTRNS,JROCV)
       ISEND=J
       ISENDSET=JROCV
-!           ILEN=MIN(ICOMBFLENP,ISENDTOT(J)-ISENT(J))
-!           ITAG=MTAGGL+ISENT(J)/ICOMBFLENP+1
-      ITAG=MTAGGL+ISEND
-      IPOS=0
-      DO JVAR=1,KVAR(ISENDSET)
-        DO JFLD=KFIELD(1,JVAR,ISENDSET),KFIELD(2,JVAR,ISENDSET)
+
+      IF (ISEND /= MYPROC) THEN
+        IPOS=0
+        DO JVAR=1,KVAR(ISENDSET)
+          DO JFLD=KFIELD(1,JVAR,ISENDSET),KFIELD(2,JVAR,ISENDSET)
+            DO JBLK=1,NGPBLKS
+              IFIRST=NGPTRSEND(1,JBLK,JPRTRNS)
+              IF(IFIRST > 0) THEN
+                ILAST=NGPTRSEND(2,JBLK,JPRTRNS)
+                DO JK=IFIRST,ILAST
+                  IPOS=IPOS+1
+                  ZCOMBUFS(IPOS)=PGCOL(JK,JFLD,JBLK)
+                ENDDO
+              ENDIF
+            ENDDO
+          ENDDO
+        ENDDO
+
+        CALL MPE_SEND(ZCOMBUFS,IPOS,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
+        IF( IERR < 0 )THEN
+          CALL ABOR1('TRGTOL : ERROR IN MPE_SEND')
+        ENDIF
+        ISENT(J)=ISENT(J)+IPOS
+
+      ELSE
+
+        IFLD = 0
+        DO JVAR=1,KVAR(ISENDSET)
+          DO JFLD=KFIELD(1,JVAR,ISENDSET),KFIELD(2,JVAR,ISENDSET)
+            IFLD=IFLD+1
+            IFLDOFF(IFLD)=JFLD
+          ENDDO
+        ENDDO
+!$OMP PARALLEL DO PRIVATE(JFLD,JBLK,JK,IFLD,IPOS,IFIRST,ILAST)
+        DO JFLD=1,IFLD
+          IFLD=IFLDOFF(JFLD)
+          IPOS=INDOFF(MYPROC)
           DO JBLK=1,NGPBLKS
             IFIRST=NGPTRSEND(1,JBLK,JPRTRNS)
             IF(IFIRST > 0) THEN
               ILAST=NGPTRSEND(2,JBLK,JPRTRNS)
               DO JK=IFIRST,ILAST
                 IPOS=IPOS+1
-                ZCOMBUF(IPOS)=PGCOL(JK,JFLD,JBLK)
+                PGLAT(JFLD,INDEX(IPOS)) = PGCOL(JK,IFLD,JBLK)
               ENDDO
             ENDIF
           ENDDO
         ENDDO
-      ENDDO
-      ILEN=IPOS
+!$OMP END PARALLEL DO
 
-      IF(NPRCIDS(ISEND) /= MYPROC) THEN
-        LDONE=.FALSE.
-        CALL MPE_SEND(ZCOMBUF,ILEN,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
-        IF( IERR < 0 )THEN
-          CALL ABOR1('TRGTOL : ERROR IN MPE_SEND')
-        ENDIF
+        ISENT(J)=ISENDTOT(J)
+
       ENDIF
-      ISENT(J)=ISENT(J)+ILEN
 
 
     ENDIF
   ENDDO
 
 !  Receive loop.........................................................
-!       start with data on own processor
-  J=MYPROC-1
-  DO JLOOP=1,NPROC
+
+DO WHILE( .NOT.LDONE )
+
+  LDONE=.TRUE.
+
+
+! Check if there is data to receive
+
+  LRECV=.FALSE.
+  DO J=1,NPROC
+    IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
+      LRECV=.TRUE.
+    ENDIF
+  ENDDO
+
+  IF( LRECV )THEN
+
+! Probe and wait for a message from anybody
+
+    IRECV=-1
+    LWAIT=.TRUE.
+    IF(INRECV > 1) THEN
+      CALL MPE_PROBE(IRECV,ITAG,0,LWAIT,LEXIST,IERR)
+      IF( IERR < 0 )THEN
+        CALL ABOR1('TRGTOL: ERROR IN MPE_PROBE WAIT=T')
+      ENDIF
+    ENDIF
+
+  ENDIF
+
+! A message should now be ready to be received
+
+  J=MYPROC
+  DO JLOOP=1,NPROC-1
     J=J+1
     IF(J > NPROC) THEN
       J=J-NPROC
     ENDIF
-    CALL PE2SET(J,IPROCA,IPROCB,JPRTRNS,IROCV)
-    IRECVSET = IPROCA
-
-! Check if there is data to receive
-
     IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
+      CALL PE2SET(J,IPROCA,IPROCB,JPRTRNS,IROCV)
+      IRECVSET = IPROCA
 
 ! There is data to receive, probe for a message
 
       IRECV=J
-!           ITAG=MTAGGL+IRCVD(J)/ICOMBFLENP+1
-      ITAG=MTAGGL+MYPROC
       LWAIT=.FALSE.
 
-      LRECV=NPRCIDS(IRECV) /= MYPROC
-      IF(LRECV) THEN
-
-        LDONE=.FALSE.
+      IF(INRECV > 1) THEN
         CALL MPE_PROBE(NPRCIDS(IRECV),ITAG,0,LWAIT,LEXIST,IERR)
-        IF( IERR < 0 )CALL ABOR1('TRGTOL: ERROR IN MPE_PROBE')
+        IF( IERR < 0 )CALL ABOR1('TRGTOL: ERROR IN MPE_PROBE WAIT=F')
       ELSE
-!              data must be transposed even if no message is necessary
         LEXIST=.TRUE.
       ENDIF
 
 ! If a message exists, receive it, otherwise flag an outstanding receive
-! situation exists so that we will avoid sending next block in above
-! send loop
 
       IF( LEXIST )THEN
 
 !*   receive message
 
-        IF(LRECV) THEN
-          CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,&
-           &NPRCIDS(IRECV),ITAG,0,0,0,ILRECV,IRECVD,IRCVTG,IERR)
-          IF( IERR < 0 ) CALL ABOR1('TRGTOL: ERROR IN MPE_RECV')
-        ENDIF
+        CALL MPE_RECV(ZCOMBUFR,IBUFLENR,MREALT,&
+         &NPRCIDS(IRECV),ITAG,0,0,0,ILRECV,IRECVD,IRCVTG,IERR)
+        IF( IERR < 0 ) CALL ABOR1('TRGTOL: ERROR IN MPE_RECV')
 
 !*   store data in Fourier array
 
-        IPOS=0
-        DO JFLD=1,KLATFLDS
-!               loop over Fourier latitudes on this processor
-!               which overlap with grid-point latitudes of the receiving processor
-          IFIRSTLAT=MAX(NPTRLS(MYSETW),NFRSTLAT(IRECVSET))
-          ILASTLAT =MIN(NPTRLS(MYSETW)+NULTPP(MYSETW)-1,NLSTLAT(IRECVSET))
-
-          DO JGL=IFIRSTLAT,ILASTLAT
-!                   IGL identifies latitudes to be sent
-            IGL=NPTRFRSTLAT(IRECVSET)+JGL-NFRSTLAT(IRECVSET)
-            IGLL=JGL-NPTRLS(MYSETW)+1
-            DO JL=NSTA(IGL,IPROCB)+NSTABUF(IGLL),&
-             &NSTA(IGL,IPROCB)+NSTABUF(IGLL)+NONL(IGL,IPROCB)-1
-              IPOS=IPOS+1
-              PGLAT(JL,JFLD)=ZCOMBUF(IPOS)
-            ENDDO
+        ILEN = IRECVTOT(IRECV)/KLATFLDS
+        DO JL=1,ILEN
+          II = INDEX(INDOFF(IRECV)+JL)
+          DO JFLD=1,KLATFLDS
+            PGLAT(JFLD,II) = ZCOMBUFR(JL+(JFLD-1)*ILEN)
           ENDDO
         ENDDO
-        IF(NPRCIDS(IRECV) /= MYPROC.AND.ILRECV /= IPOS) THEN
+        IPOS = ILEN*KLATFLDS
+        IF(ILRECV /= IPOS) THEN
           WRITE(NULOUT,*) MYPROC,MYSETV,' receiving ',ILRECV,'expected',IPOS
           CALL ABOR1('TRGTOL: RECEIVED MESSAGE OF INCORRECT LENGTH')
         ENDIF
         IRCVD(J)=IRCVD(J)+IPOS
-
-        LWAITRECV(J)=.FALSE.
+        INRECV = INRECV-1
 
       ELSE
 
 ! Expecting data but none found, set outstanding receive flag
 
-        LWAITRECV(J)=.TRUE.
+        LDONE=.FALSE.
 
       ENDIF
-
-    ELSE
-
-! No data to receive
-
-
-      LWAITRECV(J)=.FALSE.
 
     ENDIF
 
   ENDDO
 
+
 ENDDO
 
+IF (IBUFLENS > 0) DEALLOCATE(ZCOMBUFS)
+IF (IBUFLENR > 0) DEALLOCATE(ZCOMBUFR)
 
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication

@@ -93,11 +93,11 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
 ! * Preliminary set ZD to 1., ZE,ZF,ZES,ZFS to zero.
 !
 
-  ZD=_ONE_
-  ZE=_ZERO_
-  ZF=_ZERO_
-  ZES=_ZERO_
-  ZFS=_ZERO_
+  ZD=1._JPRB
+  ZE=0._JPRB
+  ZF=0._JPRB
+  ZES=0._JPRB
+  ZFS=0._JPRB
 
 !
 ! * Definite computation of ZD,ZE,ZF,ZES,ZFS, then call to SUHER.

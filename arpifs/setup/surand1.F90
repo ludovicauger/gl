@@ -39,6 +39,7 @@ SUBROUTINE SURAND1
 !     Modifications.
 !     --------------
 !        Original : 98-01-01
+!        M. Fisher: 99-04-16 Use SETRAN to set the random number seeds
 
 !     ------------------------------------------------------------------
 #endif
@@ -64,22 +65,11 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-INTEGER_M, DIMENSION(:), ALLOCATABLE :: ISEED
-
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIGITS, IRADIX, IS, ISIZE, IU, J, JDIGIT
+INTEGER_M :: IU
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZIRR1, ZIRR2, ZS, ZT, ZTIM
-
-
-IRADIX  = RADIX(ZTIM)
-IDIGITS = DIGITS(ZTIM)
-ZIRR1 = _HALF_*(SQRT(5._JPRB)-_ONE_)
-ZIRR2 = _ONE_/(8._JPRB*ATAN(_ONE_))
 
 !*    1. Set default values.
 !     ----------------------
@@ -101,7 +91,7 @@ ZIRR2 = _ONE_/(8._JPRB*ATAN(_ONE_))
 LSTOPH=.FALSE.
 NSTOCPHY=0
 NFRSTOPH=6
-AMAGSTOPH=_HALF_
+AMAGSTOPH=0.5_JPRB
 ADLATSTOPH=10._JPRB
 ADLONSTOPH=10._JPRB
 
@@ -155,54 +145,11 @@ IF (LSTOPH) THEN
   IF(LLP)WRITE(IU,9) 'RSTOPHQ  ',SIZE(RSTOPHQ  ),SHAPE(RSTOPHQ  )
 
 !*    2.1.2  Seed for random number generation
+!       Generate a unique number from the date and the ensemble member
+!       number (NENSFNB from yomgrb.h)
 !     ----------------------------------------
 
-  CALL RANDOM_SEED (SIZE=ISIZE)
-  ALLOCATE (ISEED(ISIZE))
-
-!       Generate a unique number from the date and the ensemble member
-!       number (NENSFNB from yomgrb.h), as done in ../var/setran.F
-
-  ZTIM = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
-   &-1720994.5_JPRB + REAL(NSSSSS,KIND(ZTIM))/86400._JPRB+1234567._JPRB* &
-    &NENSFNB
-
-!       Multiply by an irrational number to randmoise the bits and scale
-!       to between 0 and 1.
-
-  ZTIM = FRACTION(ZIRR1*ZTIM)
-
-!       Loop over the number of seeds
-
-  DO J=1,ISIZE
-
-!     Reverse the bits and scale to between 0 and HUGE
-
-    ZS = _ZERO_
-    ZT = ZTIM
-    DO JDIGIT=1,IDIGITS
-      ZT = ZT*IRADIX
-      IS = INT(ZT)
-      ZT = ZT-IS
-      ZS = (ZS+IS)/IRADIX
-    ENDDO
-
-    ISEED(J) = 1 + 2*INT( (HUGE(ISEED(1))/2)*ZS )
-
-!       Multiply by a different irrational number to avoid simply rotating
-!       the seeds
-
-    ZTIM = FRACTION (ZIRR2*ZTIM)
-  ENDDO
-
-!       Set the seeds
-
-  CALL RANDOM_SEED (PUT = ISEED)
-  WRITE (NULOUT,'('' Random seeding '')')
-  WRITE (NULOUT,'('' Ensemble number NENSFNB='',I5)') NENSFNB
-  WRITE (NULOUT,*) ' Random number seed(s) set to ',ISEED
-
-  DEALLOCATE (ISEED)
+  CALL SETRAN (NENSFNB)
 
 !       Generate first set of random numbers
 

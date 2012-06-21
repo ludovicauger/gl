@@ -51,6 +51,7 @@ SUBROUTINE GPTF1(KSTART,KPROF,LDLSTEP,&
 !      Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
 !      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
 !      Modified 98-01-08 by E.Holm (Included spectral ozone)
+!      Modified 99-08-16 by C. Temperton (removed redundant RKROMA)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -58,7 +59,7 @@ SUBROUTINE GPTF1(KSTART,KPROF,LDLSTEP,&
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
-USE YOMDYN   , ONLY : REPS1    ,REPS2    ,RKROMA   ,REPSM1   ,REPSM2
+USE YOMDYN   , ONLY : REPS1    ,REPS2    ,REPSM1   ,REPSM2
 USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LVSLWBC
 
 
@@ -121,8 +122,8 @@ IF (LTWOTL) THEN
 
 ELSE
 
-  ZREST  = (_ONE_-(REPS1+REPS2))*RKROMA
-  ZRESTM = (_ONE_-(REPSM1+REPSM2))*RKROMA
+  ZREST  = _ONE_-(REPS1+REPS2)
+  ZRESTM = _ONE_-(REPSM1+REPSM2)
   IF(.NOT.LDLSTEP) THEN
     DO JK=1,NFLEVG
       DO JL=KSTART,KPROF

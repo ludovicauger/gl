@@ -60,6 +60,7 @@ SUBROUTINE CHGRIDF(CDFN,LDLIMDRYQ,KIO1,KIO2,KOUT &
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal code under LRPOLE.
+!        E. Holm    : 99-05-03  Prevent increments causing negative ozone
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -151,7 +152,7 @@ IF (LMESSP) THEN
       ELSEIF(JGP >= (KFIRST+NFLEVG+1) .AND. JGP <= KLAST) THEN
         IF(CDFN == 'ADD') THEN
           DO J=IST,IEND
-            ZGPOUT(J,JGP)=ZGP1(J,JGP)+ZGP2(J,JGP)
+            ZGPOUT(J,JGP)=MAX(1.E-9_JPRB,ZGP1(J,JGP)+ZGP2(J,JGP))
           ENDDO
         ELSEIF(CDFN == 'SUB') THEN
           DO J=IST,IEND
@@ -243,7 +244,7 @@ ELSE
         ELSEIF(JGP >= (KFIRST+NFLEVG+1) .AND. JGP <= KLAST) THEN
           IF(CDFN == 'ADD') THEN
             DO J=IST,IEND
-              ZGPOUT(J,JGP)=ZGP1(J,JGP)+ZGP2(J,JGP)
+              ZGPOUT(J,JGP)=MAX(1.E-9_JPRB,ZGP1(J,JGP)+ZGP2(J,JGP))
             ENDDO
           ELSEIF(CDFN == 'SUB') THEN
             DO J=IST,IEND

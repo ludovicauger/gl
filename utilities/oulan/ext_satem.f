@@ -2,15 +2,13 @@
      S                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
 
-#include "pardimo_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yompin_oulan.h"
-#include "yomddrp_oulan.h"
-#include "yomtomv_oulan.h"
-#include "yomdirs_oulan.h"
-#include "yomnbob_oulan.h"
-#include "yomdate_oulan.h"
-#include "yomcsts_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_yompin.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yomdirs.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomcsts.h"
 
       PARAMETER ( JP_NBX_PAR = 30  )
 
@@ -39,7 +37,7 @@
       REAL      ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 
-#include "yombitu_oulan.h"
+#include "oulan_yombitu.h"
 
       KNBMECR = 0
       KPLEIN  = 0
@@ -259,7 +257,8 @@
           IINDIC = NINT( Z_DONNEES(1,JO) )
           IOLD   = 0
           IF ( IINDIC.EQ.037 .OR. IINDIC.EQ.038 .OR.
-     &         IINDIC.EQ.236 .OR. IINDIC.EQ.238      ) THEN
+     &         IINDIC.EQ.236 .OR. IINDIC.EQ.238 .OR.
+     &         IINDIC.EQ.239                         ) THEN
             IOLD = 1
             ISATNO = MOD( NINT( Z_DONNEES(1,JO) ) , 100 )
             ISATPR = NINT( Z_DONNEES(1,JO) ) / 100
@@ -269,6 +268,8 @@
               INSAT = 204
             ELSE IF ( ISATNO.EQ.38 ) THEN
               INSAT = 205
+            ELSE IF ( ISATNO.EQ.39 ) THEN
+              INSAT = 206
             ELSE
               CYCLE
             ENDIF
@@ -318,7 +319,7 @@
           ELSE IF ( INSAT.EQ.203 ) THEN
             IOIND = 236
           ELSE IF ( INSAT.EQ.206 ) THEN
-            IOIND = 240
+            IOIND = 237
           ENDIF
           WRITE (CLINDIC(8:10),'(I3.3)') IOIND
 

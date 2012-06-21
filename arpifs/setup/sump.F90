@@ -42,6 +42,9 @@ SUBROUTINE SUMP
 !        Modified : 98-10-06 R. El Khatib move SUPROCGP etc to SUPROCFP
 !        Modified : 98-12-09 C.Fischer remove doubly used array nbsetlev 
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        Modified : 99-07-05 D.Salmond NULTPP and NPTRLS replaced by
+!                            IULTPP and IPTRLS in first call to SUMPLAT
+!                            Dimension of IGPTOTL changed to NPRGPNS/EW
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -69,12 +72,14 @@ USE YOMSC2   , ONLY : NSTABUF
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGL     ,NDGLG    ,&
             &NDGLL    ,NDGNH    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
-            &NDGENL   ,NFLEVL   ,NFLEVG   ,NPROMA   ,NSMAX    ,&
+            &NDGENL   ,NFLEVL   ,NFLEVG   ,NPROMA   ,NPROMP   ,&
+            &NPROMM   ,NPROME   ,NPROMV   ,NPROMNH  ,NSMAX    ,&
             &NSPEC    ,NSPEC2   ,NSPEC2MX ,NSPOLEGL ,NCMAX    ,&
             &NDGUNL   ,NDGUXL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
             &NDLUXG   ,NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,&
             &NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
-            &NDGLLF   ,NXPEC    ,NUMXP
+            &NDGLLF   ,NXPEC    ,NUMXP    ,&
+            &LOPTPROMA
 USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,MYMS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
@@ -101,7 +106,8 @@ INTEGER_M :: IAVE, IBFIRST, IBL, IBLAST, IBLOCK, IBSET,&
              &IPTRFLOFF, IRESTF, IRESTL, IRESTM, IRESTMF, &
              &IROF, ISPEC2REM, ISTAL, JA, JB, JBLKS, JBSET, &
              &JGL, JJ, JLEV, JLT, JM, JMLOC, JNMODE, JPRTRNS, &
-             &JRECV, JROC, JSEND
+             &JRECV, JROC, JSEND, &
+             &IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBAL, LLDONMI, LLVAR
@@ -120,9 +126,10 @@ INTEGER_M :: INUMTPP(NPRTRW), INUMCPP(NPRTRW)
 INTEGER_M :: IDUM2(0:NCMAX), IDUM3(NPRTRW+1), IDUM4(NCMAX+1)
 INTEGER_M, ALLOCATABLE :: INVMODIST(:,:)
 INTEGER_M :: INUMSVF(NPRTRV+1)
-INTEGER_M :: IGPTOTL(NPRTRW,NPRTRV)
+INTEGER_M :: IGPTOTL(NPRGPNS,NPRGPEW)
 INTEGER_M :: IPTRLAT(NDGL)
 LOGICAL LLSPLITLAT(NDGL)
+INTEGER_M :: IULTPP(NPRGPNS),IPTRLS(NPRGPNS)
 
 !      -----------------------------------------------------------------
 
@@ -155,7 +162,16 @@ NUMXP = NUMXPP(MYSETW)
 NUMCP = INUMCPP(MYSETW)
 NUMTP = INUMTPP(MYSETW)
 
-NPTRMS(1) = 1
+IF (NUMP == 0) THEN
+  WRITE(NULOUT,'("SUMP: NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION",/,&
+  &"NOTE MAX VALUE FOR Tnnn CASE IS nnn+1",/,&
+  &"MORE PROCESSORS CAN BE USED BY INCREASING NPRTRV")')
+  CALL ABOR1('NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION')
+ENDIF
+
+!MH Change because of bug in FRT9812
+!NPTRMS(1) = 1
+NPTRMS(:) = 1
 DO JA=2,NPRTRW
   NPTRMS(JA) = NPTRMS(JA-1)+NUMPP(JA-1)
 ENDDO
@@ -232,7 +248,7 @@ IDGL=NDGL
 CALL SUMPLAT(IMEDIAP,IRESTM,IDGSA,IDGL,NPRGPNS,MYSETA,&
              &NFRSTLAT,NLSTLAT,NFRSTLOFF,NPTRLAT,&
              &NPTRFRSTLAT,NPTRLSTLAT,NPTRFLOFF,&
-             &NULTPP,NPROCG,NPTRLS,LSPLIT,LSPLITLAT)
+             &IULTPP,NPROCG,IPTRLS,LSPLIT,LSPLITLAT)
 
 !       recalculate in case the distribution of latitudes and levels is
 !       different in Fourier space (without disturbing the SUMPLAT
@@ -610,6 +626,52 @@ DO JA=1,NPRGPNS
 ENDDO
 NGPTOTMX=MAXVAL(IGPTOTL)
 
+!  Adjust NPROMA to optimise for memory usage and vector length
+!  Only do this if LOPTPROMA is true
+
+IF (LOPTPROMA) THEN
+  IF (NGPTOTMX < NPROMA) THEN
+    NPROMA=NGPTOTMX
+  ELSE
+!   Allow nproma to drift upwards by up to 5 percent if this results
+!   in a reduction of the number of grid point blocks
+    IPROMABEG=NPROMA+1
+    IPROMAEND=IPROMABEG+NPROMA*5/100
+    IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
+    NPROMA=(NGPTOTMX-1)/IGPBLKSMX+1
+    DO JJ=IPROMABEG,IPROMAEND
+      IMX=(NGPTOTMX-1)/JJ+1
+      IPR=(NGPTOTMX-1)/IMX+1
+      IF (IMX < IGPBLKSMX) THEN
+        IGPBLKSMX=IMX
+        NPROMA=IPR
+      ENDIF
+    ENDDO
+  ENDIF
+  IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMA OPTIMISED =",I6)') NPROMA
+  IF( NPROMP > 0)THEN
+    NPROMP=NPROMA
+    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMP OPTIMISED =",I6)') NPROMP
+  ENDIF
+  IF( NPROMM > 0)THEN
+    NPROMM=NPROMA
+    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMM OPTIMISED =",I6)') NPROMM
+  ENDIF
+  IF( NPROME > 0)THEN
+    NPROME=NPROMA
+    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROME OPTIMISED =",I6)') NPROME
+  ENDIF
+  IF( NPROMV > 0)THEN
+    NPROMV=NPROMA
+    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMV OPTIMISED =",I6)') NPROMV
+  ENDIF
+  IF( NPROMNH > 1)THEN
+    NPROMNH=NPROMA
+    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMNH OPTIMISED =",I6)') NPROMNH
+  ENDIF
+  CALL FLUSH(NULOUT)
+ENDIF
+
 !  Calculate number of NPROMA-blocks of grid point data
 
 NGPBLKS=(NGPTOT-1)/NPROMA+1
@@ -728,7 +790,7 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'('' NPTRMS '')')
   WRITE(NULOUT,'(20(1X,I4))')(NPTRMS(JJ),JJ=1,NPRTRW)
   WRITE(NULOUT,'('' NPOSSP '')')
-  WRITE(NULOUT,'(20(1X,I4))')(NPOSSP(JJ),JJ=1,NPRTRW)
+  WRITE(NULOUT,'(20(1X,I8))')(NPOSSP(JJ),JJ=1,NPRTRW)
   WRITE(NULOUT,'('' NASM0 '')')
   WRITE(NULOUT,'(16(1X,I6))')(NASM0(JJ),JJ=0,NSMAX)
   WRITE(NULOUT,'('' NACM0 '')')

@@ -29,7 +29,8 @@ USE PTRSLB2  , ONLY : MSLBUF2  ,MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,&
             &MSLB2I9  ,MSLB2A9  ,MSLB2PD9 ,MSLB2VD9 ,MSLB2SV9 ,&
             &MSLB2SP9 ,MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI,&
             &MSLB2VDSI,MSLB2SPSI,MSLB2VVEL,MSLB2URL ,MSLB2VRL ,&
-            &MSLB2WRL ,MSLB2E1  ,MSLB2E9  ,MSLB2URL5,MSLB2VRL5
+            &MSLB2WRL ,MSLB2E1  ,MSLB2E9  ,MSLB2URL5,MSLB2VRL5,&
+            &MSLB2USI5,MSLB2VSI5,MSLB2U15 ,MSLB2V15
 
 #ifdef DOC
 
@@ -75,6 +76,7 @@ USE PTRSLB2  , ONLY : MSLBUF2  ,MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,&
 !     --------------
 !        Original : 98-08-04
 !        Modified 98-12-15 by C.Temperton (new pointers for TL/AD)
+!        Modified 99-06-17 by C.Temperton (more new pointers for TL/AD)
 !     ------------------------------------------------------------------
 
 #endif
@@ -148,6 +150,10 @@ MSLB2E1  =1
 MSLB2E9  =1
 MSLB2URL5=1
 MSLB2VRL5=1
+MSLB2USI5=1
+MSLB2VSI5=1
+MSLB2U15 =1
+MSLB2V15 =1
 
 !*       Definite computation of useful pointers.
 
@@ -184,6 +190,18 @@ IF (LSLAG) THEN
     IPTX      = IPTX + 1
     MSLB2VRL5 = IPTX
     IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VRL5 = ',IPTX,1
+    IPTX      = IPTX + 1
+    MSLB2USI5 = IPTX
+    IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2USI5 = ',IPTX,1
+    IPTX      = IPTX + 1
+    MSLB2VSI5 = IPTX
+    IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VSI5 = ',IPTX,1
+    IPTX      = IPTX + 1
+    MSLB2U15  = IPTX
+    IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2U15  = ',IPTX,1
+    IPTX      = IPTX + 1
+    MSLB2V15  = IPTX
+    IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2V15  = ',IPTX,1
     IPTX      = IPTX + 1
   ENDIF
 ENDIF

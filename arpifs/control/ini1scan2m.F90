@@ -77,9 +77,11 @@ LDHFP =  (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'Z')&
      &.OR.(CDCONF(5:5) == 'X').OR.(CDCONF(5:5) == 'E')
 
 LDJGNR = CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B' .OR.&
-         &CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'W' .OR.&
-         &CDCONF(6:6) == 'X' .OR. CDCONF(6:6) == 'Y' .OR.&
-         &CDCONF(6:6) == 'Z'
+         &CDCONF(6:6) == 'G' .OR.&
+         &CDCONF(6:6) == 'P' .OR. CDCONF(6:6) == 'Q' .OR.&
+         &CDCONF(6:6) == 'R' .OR. CDCONF(6:6) == 'S' .OR.&
+         &CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' .OR.&
+         &CDCONF(6:6) == 'Y' .OR. CDCONF(6:6) == 'Z'
 
 RETURN
 END SUBROUTINE INI1SCAN2M

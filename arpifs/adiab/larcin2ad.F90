@@ -168,9 +168,9 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !                    in the continuity equation.
 ! -------------------------------------------------------------------------
 !          PUFZ    - Interpolated quantity at the origin point
-! (not               in the U component of momentum equation
+!                    in the U component of momentum equation
 !                    [used if L2TLFF=.T. in 2TL scheme]
-!  used)   PVFZ    - Interpolated quantity at the origin point
+!          PVFZ    - Interpolated quantity at the origin point
 !                    in the V component of momentum equation
 !                    [used if L2TLFF=.T. in 2TL scheme]
 ! -------------------------------------------------------------------------
@@ -217,6 +217,7 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !        Original : 98/10/20
 !        Modified 98-12-23 by C.Temperton: Cleaning, following LARCIN2.
 !        Modified 99-01-06 by C.Temperton: NVLAG=1 option added.
+!        Modified 99-06-23 by C.Temperton: L2TLFF option added.
 !     ------------------------------------------------------------------
 #endif
 
@@ -290,13 +291,11 @@ REAL_B,INTENT(IN) ::  PCSL5 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PUSL25(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVSL25(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PCSL25(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN) ::  PUF(KPROMA)
-REAL_B,INTENT(IN) ::  PVF(KPROMA)
 REAL_B,INTENT(IN) ::  PCF(KPROMA)
+REAL_B,INTENT(IN) ::  PUFZ(KPROMA)
+REAL_B,INTENT(IN) ::  PVFZ(KPROMA)
 
 !     OUTPUT:
-REAL_B,INTENT(OUT) :: PUFZ(KPROMA)
-REAL_B,INTENT(OUT) :: PVFZ(KPROMA)
 REAL_B,INTENT(OUT) :: PLON5(KPROMA)
 REAL_B,INTENT(OUT) :: PLAT5(KPROMA)
 REAL_B,INTENT(OUT) :: PO5  (KPROMA)
@@ -320,6 +319,8 @@ REAL_B,INTENT(INOUT) :: PCSL (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) :: PUSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) :: PVSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) :: PCSL2(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(INOUT) :: PUF(KPROMA)
+REAL_B,INTENT(INOUT) :: PVF(KPROMA)
 
 !     LOCAL:
 REAL_B :: ZDLAT(KPROMA)
@@ -525,13 +526,12 @@ IF (KWISA(1) == 3) THEN
     CALL LAIDLITLAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
      &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),ZDLAT5,ZDLO5(1,1,1)&
      &,IL0(1,1,1),PVSL2,PVSL25,ZVF,ZVF5)
-! (AD of this loop not done)
-!           Save PUF,PVF in case of refined treatment of
-!           Coriolis term in 2TL scheme:
-!         DO JROF=KSTART,KPROF
-!           PUFZ(JROF)=PUF(JROF)
-!           PVFZ(JROF)=PVF(JROF)
-!         ENDDO
+!       Save PUF,PVF in case of refined treatment of
+!       Coriolis term in 2TL scheme:
+    DO JROF=KSTART,KPROF
+      PUF(JROF)=PUF(JROF)+PUFZ(JROF)
+      PVF(JROF)=PVF(JROF)+PVFZ(JROF)
+    ENDDO
   ENDIF
 
   IF (IVLAG == 3) THEN

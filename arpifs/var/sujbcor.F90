@@ -54,7 +54,7 @@ USE YOMMPI   , ONLY : MREALT
 !     98-01-01 L.Isaksen  : distribute eigenvector calculations
 !     98-06-12 E.Holm     : Modified pointers in FGSCNM with/without ozone
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 #endif
 
@@ -124,7 +124,7 @@ END INTERFACE
 LLBAL96TOT=(CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')
 
 WRITE(NULOUT,*) 'SUJBCOR: Initializing Jb correlations, ','config=',CDJBTYPE
-IF ((CDJBTYPE=='NONSEP93').OR.LLBAL96TOT) THEN
+IF (LLBAL96TOT) THEN
   IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
    &CALL ABOR1('BAD INTERFACE TO SUJBCOR')
 ELSE
@@ -308,15 +308,7 @@ ZSPECPS(:)=PCOVTPS(NFLEVG+1,NFLEVG+1,:)/ZTCOVTPS(NFLEVG+1,NFLEVG+1)
 
 !     Loop on variables :
 WRITE(NULOUT,*) ' Variable index definition in Jb :'
-IF (CDJBTYPE=='NONSEP93') THEN
-  WRITE(NULOUT,*) '     1 : U-wind (-laplacian x balmass)'
-  WRITE(NULOUT,*) '     2 : V-wind (-laplacian x balmass)'
-  WRITE(NULOUT,*) '     3 : unbalanced mass'
-  WRITE(NULOUT,*) '     4 : Specific humidity'
-  WRITE(NULOUT,*) '     5 : Temperature (for diagnostic)'
-  WRITE(NULOUT,*) '     6 : Surface Pressure (for diagnostics)'
-  IVARMAX=6
-ELSEIF (LLBAL96TOT) THEN
+IF (LLBAL96TOT) THEN
   WRITE(NULOUT,*) '     1 : vorticity'
   WRITE(NULOUT,*) '     2 : unbalanced divergence'
   WRITE(NULOUT,*) '     4 : specific humidity'
@@ -340,12 +332,7 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 
   ZSPEC(:,:)=_ZERO_
   DO JN=0,NSMAX
-    IF (CDJBTYPE=='NONSEP93') THEN
-      IF (JFIL==1) ZSPEC(:,JN)=ZSPECM(:,JN)*_TWO_*RLAPDI(JN)**2
-      IF (JFIL==2) ZSPEC(:,JN)=ZSPECM(:,JN)*_TWO_*RLAPDI(JN)**2
-      IF (JFIL==3) ZSPEC(:,JN)=ZSPECU(:,JN)
-      IF (JFIL==6) ZSPEC(1,JN)=ZSPECM(NFLEVG,JN)
-    ELSEIF (LLBAL96TOT) THEN
+    IF (LLBAL96TOT) THEN
       IF (JFIL==1) ZSPEC(:,JN)=ZSPECM (:,JN)
       IF (JFIL==2) ZSPEC(:,JN)=ZSPECD (:,JN)
       IF (JFIL==3) ZSPEC(:,JN)=ZSPECT (:,JN)
@@ -363,7 +350,7 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 !                    with gridpoint mask (also, smooth spectra)
 
   IF (LCORCOSU) THEN
-    CALL SUJBCOSU(KPRT,JFIL,IFLEV,ZPNM0,ZSPEC)
+    CALL SUJBCOSU (KPRT,JFIL,IFLEV,ZPNM0,ZSPEC,NFLEVG)
   ENDIF
 
 !              2.2.2 Check positiveness of correlation spectrum
@@ -378,7 +365,7 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 
 !              2.2.3 Renormalize spectrum with pole value of implied structure
 !                    so that Ch is a correlation operator in gridpoint space
-    ZPOLE = _ZERO_
+    ZPOLE = 0._JPRB
     DO JN=0,NSMAX
       ZPOLE=ZPOLE+ZSPEC(JLEV,JN)
     ENDDO
@@ -461,9 +448,7 @@ WRITE(NULOUT,*) ' Diagnostics of the average ','vertical correlations :'
 IF (KPRT >= 1) THEN
   831 FORMAT(1X,100I3)
   832 FORMAT(/1X,100I3)
-  IF(CDJBTYPE=='NONSEP93') THEN
-    WRITE(NULOUT,'(/35X,'' Mass        correlations (*100) '')')
-  ELSEIF(LLBAL96TOT) THEN
+  IF(LLBAL96TOT) THEN
     WRITE(NULOUT,'(/35X,'' Vorticity correlations (*100) '')')
   ENDIF
   WRITE(NULOUT,832) (JLEV, JLEV=1,NFLEVG)
@@ -471,13 +456,6 @@ IF (KPRT >= 1) THEN
     WRITE(NULOUT,831) (NINT(100._JPRB*ZTCORP(J2,J1)),J2=1,NFLEVG)
   ENDDO
 
-  IF(CDJBTYPE=='NONSEP93') THEN
-    WRITE(NULOUT,'(/35X,'' Un-bal mass correlations (*100) '')')
-    WRITE(NULOUT,832) (JLEV, JLEV=1,NFLEVG)
-    DO J1=1,NFLEVG
-      WRITE(NULOUT,831) (NINT(100._JPRB*ZTCORU(J2,J1)),J2=1,NFLEVG)
-    ENDDO
-  ENDIF
   IF(LLBAL96TOT) THEN
     WRITE(NULOUT,'(/35X,'' Unbal Div correlations (*100) '')')
     WRITE(NULOUT,832) (JLEV, JLEV=1,NFLEVG)
@@ -521,7 +499,7 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
 !         (The '2' should be there in the 2D-case (Daley p.110)
     DO JLEV=1,IFLEV
       IFIL=JLEV+IPTX(JFIL)
-      ZSUM=_ZERO_
+      ZSUM=0._JPRB
       DO JN=0,NSMAX
         ZSUM=ZSUM+RCAPDI(JN)*REAL(2*JN+1,JPRB)/(FGSCNM(IFIL,JN)**2)
       ENDDO
@@ -553,7 +531,7 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
   IF(KPRT >= 2.AND.MYPROC == 1)THEN
 !         Print gridpoint structure for polar autocorrelation - big output !
 !         Grid-point values are displayed at truncation NSMAX because
-!         SPEREESM cannot work at NCMAX in stretched model.
+!         SPEREE cannot work at NCMAX in stretched model.
     WRITE(NULOUT,*) 'Printing gridpoint correlations for each ',&
      &' variable & level on file jbdiag.lst (big !)'
     OPEN(NULTMP,FILE='jbdiag.lst',POSITION='APPEND')
@@ -564,7 +542,7 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
         ZSPECS(JLEV,1+JN*2)=SQRT(REAL(2*JN+1,JPRB))/(FGSCNM(IFIL,JN)**2)
       ENDDO
     ENDDO
-    CALL SPEREESM(NFLEVG,IFLEV,ZSPECS,ZREEL)
+    CALL SPEREE(NFLEVG,IFLEV,ZSPECS,ZREEL)
     DO JLEV=1,IFLEV
       WRITE(NULTMP,*) 'GRIDPOINT CORRELATION FOR VARIABLE ',&
        &JFIL,' AT LEVEL ',JLEV,' :'

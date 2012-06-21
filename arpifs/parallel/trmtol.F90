@@ -1,4 +1,4 @@
-SUBROUTINE TRMTOL(PFBUF,KFBUF,KLENL,KLENM,KSTA,KFIELD)
+SUBROUTINE TRMTOL(PFBUF,PFBUF_IN,KFBUF,KLENL,KLENM,KSTA,KFIELD)
 
 !**** *trmtol * - transposition in Fourier space
 
@@ -8,7 +8,7 @@ SUBROUTINE TRMTOL(PFBUF,KFBUF,KLENL,KLENM,KSTA,KFIELD)
 !              over wave numbers to partitioning over latitudes.
 !              It is called between direct FFT and direct Legendre 
 !              transform.
-!              This routine is the invers of TRLTOM.
+!              This routine is the inverse of TRLTOM.
 
 
 !**   Interface.
@@ -49,6 +49,7 @@ SUBROUTINE TRMTOL(PFBUF,KFBUF,KLENL,KLENM,KSTA,KFIELD)
 !        Original : 95-10-01 
 !        Modified : 97-06-17 G. Mozdzynski - control MPI mailbox use
 !                                            (NCOMBFLEN) for nphase.eq.1
+!        Modified : 99-05-28  D.Salmond - Optimise copies. 
 !     ------------------------------------------------------------------
 
 
@@ -56,7 +57,7 @@ SUBROUTINE TRMTOL(PFBUF,KFBUF,KLENL,KLENM,KSTA,KFIELD)
 
 USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,LFAST
 USE YOMMP    , ONLY : NPRCIDS  ,NPHASE   ,MYSETW   ,MYSENDA  ,&
-            &MYRECVA  ,MYMSGS   ,MYSENDSETA,MYRECVSETA,NCOMBFLEN
+            &MYRECVA  ,MYMSGS   ,MYSENDSETA,MYRECVSETA,NCOMBFLEN,MYPROC
 USE YOMTAG   , ONLY : MTAGML
 USE YOMMPI   , ONLY : MREALT
 USE YOMGT0B  , ONLY : MSTABF   ,NLENGB
@@ -70,6 +71,7 @@ INTEGER_M,INTENT(IN)    :: KLENL(1:NPRTRW+1)
 INTEGER_M,INTENT(IN)    :: KLENM(1:NPRTRW+1)
 INTEGER_M,INTENT(IN)    :: KSTA (1:NPRTRW+1)
 REAL_B   ,INTENT(INOUT) :: PFBUF(:)
+REAL_B   ,INTENT(INOUT) :: PFBUF_IN(:)
 ! === END OF INTERFACE BLOCK ===
 INTEGER_M :: INFS(NPRTRW)
 REAL_B :: ZCOMBUF(KFBUF)
@@ -89,7 +91,7 @@ INTEGER_M :: IBUFLEN, ICOMBFLENP, IERR, IFIRS1, IFIRSK1,&
              &JK, JROCA
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LDONE, LEXIST, LWAIT
+LOGICAL :: LDONE, LEXIST, LWAIT, LRECV
 
 
 !     ------------------------------------------------------------------
@@ -123,12 +125,14 @@ IF( NPHASE  ==  1 )THEN
   ENDDO
   MSTABF(MYSETW)=MYSETW
   LDONE=.FALSE.
+  ITAG=MTAGML
 
-! Avoid conflict of different send and receive KSTA locations by
-! taking a copy of all of PFBUF, and using ZCOMBUF for sends and
-! PFBUF for receives
+! For MYPROC copy straight accross
 
-  ZCOMBUF(:)=PFBUF(:)
+  ILEN=KLENL(MYSETW)*KFIELD
+  ISTA=KSTA(MYSETW)*KFIELD+1
+
+  PFBUF(ISTA:ISTA+ILEN-1)=PFBUF_IN(ISTA:ISTA+ILEN-1)
 
 
 ! Loop over the number of processors we need to communicate with
@@ -153,9 +157,8 @@ IF( NPHASE  ==  1 )THEN
         ISENDSET=MYSENDSETA(J)
         ILEN=MIN(ICOMBFLENP,ISENDTOT(J)-ISENT(J))
         ISTA=KSTA(ISENDSET)*KFIELD+ISENT(J)+1
-        ITAG=MTAGML+ISENT(J)/ICOMBFLENP+1
 
-        CALL MPE_SEND(ZCOMBUF(ISTA),ILEN,MREALT,NPRCIDS(ISEND),&
+        CALL MPE_SEND(PFBUF_IN(ISTA),ILEN,MREALT,NPRCIDS(ISEND),&
          &ITAG,0,0,0,IERR)
         IF( IERR < 0 )THEN
           CALL ABOR1('TRMTOL : ERROR IN MPE_SEND')
@@ -171,36 +174,43 @@ IF( NPHASE  ==  1 )THEN
 !  Receive loop.........................................................
 
 
-    DO J=1,NPRTRW-1
-
 ! Check if there is data to receive
 
+    LRECV=.FALSE.
+    DO J=1,NPRTRW-1
       IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
-
-! There is data to receive, probe for a message
-
+        LRECV=.TRUE.
         LDONE=.FALSE.
+      ENDIF
+    ENDDO
 
+    IF( LRECV )THEN
+
+! Probe and wait for a message from anybody
+
+      IRECV=-1
+      LWAIT=.TRUE.
+      CALL MPE_PROBE(IRECV,ITAG,0,LWAIT,LEXIST,IERR)
+      IF( IERR < 0 )THEN
+        CALL ABOR1('TRMTOL: ERROR IN MPE_PROBE WAIT=T')
+      ENDIF
+
+    ENDIF
+
+! A message should now be ready to be received
+
+    DO J=1,NPRTRW-1
+      IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
         IRECV=MYSENDA(J)
-        ITAG=MTAGML+IRCVD(J)/ICOMBFLENP+1
         LWAIT=.FALSE.
-
         CALL MPE_PROBE(NPRCIDS(IRECV),ITAG,0,LWAIT,LEXIST,IERR)
         IF( IERR < 0 )THEN
-          CALL ABOR1('TRMTOL: ERROR IN MPE_PROBE')
+          CALL ABOR1('TRMTOL: ERROR IN MPE_PROBE WAIT=F')
         ENDIF
-
-
-! If a message exists, receive it, otherwise flag an outstanding receive
-! situation exists so that we will avoid sending next block in above
-! send loop
-
         IF( LEXIST )THEN
-
           IRECVSET=MYSENDSETA(J)
           ILEN=MIN(ICOMBFLENP,IRECVTOT(J)-IRCVD(J))
           ISTA=KSTA(MSTABF(IRECVSET))*KFIELD+IRCVD(J)+1
-
           CALL MPE_RECV(PFBUF(ISTA),IBUFLEN,MREALT,NPRCIDS(IRECV),&
            &ITAG,0,0,0,ILREC,IRECD,ITREC,IERR)
           IF( IERR < 0 )THEN
@@ -209,27 +219,18 @@ IF( NPHASE  ==  1 )THEN
           IF( ILREC /= ILEN )THEN
             CALL ABOR1('TRMTOL:RECEIVED MESSAGE LENGTH ERROR')
           ENDIF
-
           IRCVD(J)=IRCVD(J)+ILEN
           LWAITRECV(J)=.FALSE.
-
         ELSE
-
 ! Expecting data but none found, set outstanding receive flag
-
           LWAITRECV(J)=.TRUE.
-
         ENDIF
-
       ELSE
-
 ! No data to receive
-
         LWAITRECV(J)=.FALSE.
-
       ENDIF
-
     ENDDO
+
 
   ENDDO
 
@@ -279,7 +280,7 @@ ELSE
         IPOS=NLENGB(INFS(IP),J)*KFIELD
         ISTA=KSTA(IP)*KFIELD
         DO J1=1,IPOS
-          ZCOMBUF(IPOSB+J1)=PFBUF(ISTA+J1)
+          ZCOMBUF(IPOSB+J1)=PFBUF_IN(ISTA+J1)
         ENDDO
         IPOSB=IPOSB+IPOS
       ENDDO
@@ -372,7 +373,7 @@ ELSE
       IPOS=NLENGB(INFS(IP),ISENDSET)*KFIELD
       ISTA=KSTA(IP)*KFIELD
       DO J1=1,IPOS
-        ZCOMBUF(IPOSB+J1)=PFBUF(ISTA+J1)
+        ZCOMBUF(IPOSB+J1)=PFBUF_IN(ISTA+J1)
       ENDDO
       IPOSB=IPOSB+IPOS
       IP=IP+ILENOL

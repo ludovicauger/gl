@@ -41,6 +41,7 @@ SUBROUTINE MODMSEC(KGRIBCD,KLEV,CDREPR,CDLTYPE,PSPEC)
 !       Original : 93-10-18
 !       Modified : 95-01-25 M.Hamrud (packing factors for clouds etc.)
 !       Modified : 95-10-03 N. Wedi ( new sections MSEC etc. )
+!       Modified : 98-10-31 D.Dent  ( MSTEPLPP changed to NSTEPLPP)
 ! temporary version valid only for one subdomain 
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of a commented part adding some polar values.
@@ -56,8 +57,8 @@ USE YOMDPHY  , ONLY : NCSS
 USE YOMPHYDS , ONLY : NSOILBGB
 USE YOMDYN   , ONLY : TSTEP
 USE YOESOIL  , ONLY : RDAT     ,RDAW
-USE YOMGRB   , ONLY : MSEC1    ,MSEC4    ,MSTEPLPP ,MSEC2GG  ,&
-            &NLOCGRB  ,NTOTENS  ,MSMAXNP  ,MBITSSH  ,NGRBZ    ,&
+USE YOMGRB   , ONLY : MSEC1    ,MSEC4    ,NSTEPLPP ,MSEC2GG  ,&
+            &NLOCGRB  ,NTOTENS  ,MSMAXNP  ,NBITSSH  ,NGRBZ    ,&
             &NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBCLWC ,NGRBCIWC ,&
             &NGRBCC
 USE YOMVAR   , ONLY : NSIM4D, LTWGRA, LTWINC, LTWBGV, LTWCGL
@@ -123,7 +124,7 @@ IF (ISEC <= 0) THEN
   ENDIF
 ELSE
   IF(KGRIBCD == NGRBMX2T.OR.KGRIBCD == NGRBMN2T) THEN
-    ISTEPLPP = MSTEPLPP(KGRIBCD)
+    ISTEPLPP = NSTEPLPP(KGRIBCD)
     ISECLPP  = ISTEPLPP*TSTEP
     IHOURLPP = ISECLPP/3600
     IDAYLPP  = IHOURLPP/24
@@ -153,7 +154,7 @@ ELSE
       MSEC1(17) = IDAY
       MSEC1(18) = 2
     ENDIF
-    MSTEPLPP(KGRIBCD) = NSTEP
+    NSTEPLPP(KGRIBCD) = NSTEP
   ELSE
     IF (IHOUR <= 255) THEN
       MSEC1(15) = 1
@@ -239,7 +240,7 @@ MSEC1(6) = KGRIBCD
 
 !*        1.4   PACKING
 IF(CDREPR == 'SH') THEN
-  MSEC4(2) = MBITSSH
+  MSEC4(2) = NBITSSH
   MSEC4(4) = 64
   ISTRUNC  = MSMAXNP
   IF(KGRIBCD == NGRBZ   .AND.CDLTYPE(1:2) == 'ML') THEN

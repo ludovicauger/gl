@@ -47,7 +47,7 @@ SUBROUTINE SUSTAONL(KMEDIAP,KRESTM)
 
 USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT   ,MYPROC   ,&
             &MYSETA   ,MYSETB   ,NSTA     ,NONL     ,NPTRFRSTLAT,&
-            &NFRSTLAT ,NLSTLAT  ,NFRSTLOFF,NAPLAT   ,NPTRFLOFF,&
+            &NFRSTLAT ,NLSTLAT  ,NFRSTLOFF,NAPSETS  ,NPTRFLOFF,&
             &NPTRLS   ,NULTPP   ,MYSETW
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,&
             &NDGENL   ,NDLON    ,NPROMA   ,NPROMAG  ,NDGSUR
@@ -70,8 +70,6 @@ INTEGER_M :: KMEDIAP
 INTEGER_M :: KRESTM
 
 
-#include "namgem.h"
-
 INTEGER_M :: IXPTLAT(NDGENG), ILSTPTLAT(NDGENG), INTOTRE(NPRGPEW)
 INTEGER_M :: ICHK(NDLON,NDGLG), ICOMBUF(NDGLG*NPRGPEW*2)
 
@@ -90,6 +88,8 @@ LOGICAL :: LLABORT, LLALLAT
 !     LOCAL REAL SCALARS
 REAL_B :: REFLCAPE, REFLKUO, ZLAT, ZLAT1
 
+
+#include "namgem.h"
 
 !      -----------------------------------------------------------------
 
@@ -194,19 +194,19 @@ IF (.NOT.LAPPLE) THEN
 
     IPART=0
     DO JNPTSRE=1,IPTSRE
-      ZLAT = _ONE_
-      ZLAT1= _ONE_
+      ZLAT = 1._JPRB
+      ZLAT1= 1._JPRB
       DO JGL=1,ILEN
         IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
           ZLAT1 = REAL(IXPTLAT(JGL)-1,JPRB)/&
            &REAL(NLOENG(NFRSTLAT(MYSETA)+JGL-1),JPRB)
-          IF (NFRSTLAT(MYSETA)+JGL-1 <= NAPLAT .AND.&
+          IF (MYSETA <= NAPSETS .AND.&
            &(IPART /= 2.OR.LLALLAT)) THEN
             ZLAT=MIN(ZLAT1,ZLAT)
             INXLAT=JGL
             IPART=1
             GOTO 722
-          ELSEIF (NFRSTLAT(MYSETA)+JGL-1 > NDGLG-NAPLAT .AND.&
+          ELSEIF (MYSETA > NPRGPNS-NAPSETS .AND.&
            &(IPART /= 1.OR.LLALLAT)) THEN
             ZLAT=MIN(ZLAT1,ZLAT)
             INXLAT=JGL

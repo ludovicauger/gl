@@ -34,6 +34,7 @@ SAVE
 !     NLEVLWAT  : number of pp levels for liquid water
 !     NLEVSNOW  : number of pp levels for snow
 !     NLEVCLFR  : number of pp levels for cloud fraction
+!     NLEVO3MX  : number of pp levels for ozone mixing ratio
 !     NLEVSCVA  : number of pp levels for passive scalar
 !     NLEVDIVE  : number of pp levels for Divergence
 !     NLEVVORT  : number of pp levels for relative Vorticity
@@ -76,6 +77,7 @@ SAVE
 !     NLVPLWAT  : level pointers for liquid water
 !     NLVPSNOW  : level pointers for snow
 !     NLVPCLFR  : level pointers for cloud fraction
+!     NLVPO3MX  : level pointers for ozone mixing ratio
 !     NLVPGEOP  : level pointers for geopotential
 !     NLVPVVEL  : level pointers for vertical velocity omega
 !     NLVPRHUM  : level pointers for relative humidity
@@ -124,6 +126,7 @@ SAVE
 !     NSDOLWAT  : number of subdomains for each level of liquid water
 !     NSDOSNOW  : number of subdomains for each level of snow
 !     NSDOCLFR  : number of subdomains for each level of cloud fraction
+!     NSDOO3MX  : number of subdomains for each level of ozone mixing ratio
 !     NSDOSCVA  : number of subdomains for each level of passive scalar
 !     NSDODIVE  : number of subdomains for each level of Divergence
 !     NSDOVORT  : number of subdomains for each level of relative Vorticity
@@ -166,6 +169,7 @@ SAVE
 !     NSDPLWAT  : subdomains pointers for liquid water
 !     NSDPSNOW  : subdomains pointers for snow
 !     NSDPCLFR  : subdomains pointers for cloud fraction
+!     NSDPO3MX  : subdomains pointers for ozone mixing ratio
 !     NSDPGEOP  : subdomains pointers for geopotential
 !     NSDPVVEL  : subdomains pointers for vertical velocity omega
 !     NSDPRHUM  : subdomains pointers for relative humidity
@@ -210,6 +214,7 @@ SAVE
 
 !     LFPMSLP   : .TRUE. if pp of mean sea level pressure
 !     LFPSP     : .TRUE. if pp of surface pressure
+!     LFPLNSP   : .TRUE. if pp of log. surface pressure
 !     LFPORO    : .TRUE. if pp of orography in the model
 !     LFPGM     : .TRUE. if pp of map factor             (GRID POINT ONLY)
 !     LFPFOL    : .TRUE. if pp of tropopause folding ind.(GRID POINT ONLY)
@@ -222,6 +227,7 @@ SAVE
 
 !     NSDOMSLP   : number of subdomains for mean sea level pressure
 !     NSDOSP     : number of subdomains for surface pressure
+!     NSDOLNSP   : number of subdomains for log. surface pressure
 !     NSDOORO    : number of subdomains for orography in the model
 !     NSDOGM     : number of subdomains for map factor
 !     NSDOFOL    : number of subdomains for tropopause folding ind.
@@ -234,6 +240,7 @@ SAVE
 
 !     NSDPMSLP   : subdomain pointers for mean sea level pressure
 !     NSDPSP     : subdomain pointers for surface pressure
+!     NSDPLNSP   : subdomain pointers for log. surface pressure
 !     NSDPORO    : subdomain pointers for orography in the model
 !     NSDPGM     : subdomain pointers for map factor
 !     NSDPFOL    : subdomain pointers for tropopause folding ind.
@@ -261,6 +268,7 @@ INTEGER_M,ALLOCATABLE:: NLVPRHUM(:)
 INTEGER_M,ALLOCATABLE:: NLVPLWAT(:)
 INTEGER_M,ALLOCATABLE:: NLVPSNOW(:)
 INTEGER_M,ALLOCATABLE:: NLVPCLFR(:)
+INTEGER_M,ALLOCATABLE:: NLVPO3MX(:)
 INTEGER_M,ALLOCATABLE:: NLVPVORT(:)
 INTEGER_M,ALLOCATABLE:: NLVPPSI(:)
 INTEGER_M,ALLOCATABLE:: NLVPTETA(:)
@@ -306,6 +314,7 @@ INTEGER_M,ALLOCATABLE:: NSDORHUM(:)
 INTEGER_M,ALLOCATABLE:: NSDOLWAT(:)
 INTEGER_M,ALLOCATABLE:: NSDOSNOW(:)
 INTEGER_M,ALLOCATABLE:: NSDOCLFR(:)
+INTEGER_M,ALLOCATABLE:: NSDOO3MX(:)
 INTEGER_M,ALLOCATABLE:: NSDOVORT(:)
 INTEGER_M,ALLOCATABLE:: NSDOPSI(:)
 INTEGER_M,ALLOCATABLE:: NSDOTETA(:)
@@ -349,6 +358,7 @@ INTEGER_M,ALLOCATABLE:: NSDPVVEL(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPSHUM(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPRHUM(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPCLFR(:,:)
+INTEGER_M,ALLOCATABLE:: NSDPO3MX(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPLWAT(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPSNOW(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPVORT(:,:)
@@ -386,6 +396,7 @@ INTEGER_M,ALLOCATABLE:: NSDPUA16(:,:)
 
 INTEGER_M,ALLOCATABLE:: NSDPMSLP(:)
 INTEGER_M,ALLOCATABLE:: NSDPSP(:)
+INTEGER_M,ALLOCATABLE:: NSDPLNSP(:)
 INTEGER_M,ALLOCATABLE:: NSDPORO(:)
 INTEGER_M,ALLOCATABLE:: NSDPGM(:)
 INTEGER_M,ALLOCATABLE:: NSDPFOL(:)
@@ -406,6 +417,7 @@ INTEGER_M :: NLEVRHUM
 INTEGER_M :: NLEVLWAT
 INTEGER_M :: NLEVSNOW
 INTEGER_M :: NLEVCLFR
+INTEGER_M :: NLEVO3MX
 INTEGER_M :: NLEVVMOM
 INTEGER_M :: NLEVDIVE
 INTEGER_M :: NLEVPSI
@@ -448,6 +460,7 @@ INTEGER_M :: NADDVOR
 INTEGER_M :: NADDABS
 INTEGER_M :: NSDOMSLP
 INTEGER_M :: NSDOSP
+INTEGER_M :: NSDOLNSP
 INTEGER_M :: NSDOORO
 INTEGER_M :: NSDOGM
 INTEGER_M :: NSDOFOL
@@ -459,6 +472,7 @@ INTEGER_M :: NSDOSU5
 INTEGER_M :: NSDOWWS
 LOGICAL LFPMSLP
 LOGICAL LFPSP
+LOGICAL LFPLNSP
 LOGICAL LFPORO
 LOGICAL LFPGM
 LOGICAL LFPFOL

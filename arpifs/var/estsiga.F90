@@ -41,10 +41,10 @@ subroutine estsiga (cdtype)
 USE YOMCT0   , ONLY : LMESSP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT
-USE YOMVAR   , ONLY : NOANEF   ,NIOANE   ,NPCKFANE ,NEXPBANE ,&
-            &NFGFCLEN ,LIOANE
-USE YOMJG    , ONLY : LIOFCE   ,NFCEMVO  ,NFCEMU   ,NFCEMZ   ,&
-            &NFCEMT   ,FCEMN    ,NIOFCE   ,NOFCEF   ,NPCKFFCE ,&
+USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
+            &NFGFCLEN
+USE YOMJG    , ONLY : NFCEMVO  ,NFCEMU   ,NFCEMZ   ,&
+            &NFCEMT   ,FCEMN   ,NOFCEF   ,NPCKFFCE ,&
             &NEXPBFCE ,FCEMNP
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,&
@@ -85,21 +85,7 @@ else
   zreduc = _ONE_
 endif
 
-if (LIOANE) then
-  imaxrecs=NDGEN-NDGSA+1
-  ireads=0
-  idum=1
-  call MIOBUFR (NIOANE,idum,zdum,zdum,idum)
-  call MIOSREC (NIOANE,ireads,0,imaxrexcs,0,0)
-endif
 
-IF(LIOFCE) THEN
-  imaxrecs=NDGEN-NDGSA+1
-  ireads=0
-  idum=1
-  call MIOBUFR (NIOFCE,idum,zdum,zdum,idum)
-  call MIOSREC (NIOFCE,ireads,0,imaxrecs,0,0)
-endif
 
 !--- calculate standard deviations of analysis error
 
@@ -109,13 +95,13 @@ if (LMESSP) then
   MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,&
+    call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
      &istc,iendc,NPCKFANE,NEXPBANE,zane)
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,&
-     &NLENFCEB,NSTAFCEB(ipct),jkglo,LIOFCE,&
+    call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
+     &NLENFCEB,NSTAFCEB(ipct),jkglo,.FALSE.,&
      &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
     do jvar=1,JPVARS
@@ -163,8 +149,8 @@ if (LMESSP) then
         enddo
       endif
     enddo
-    call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,LIOANE,&
+    call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
      &istc,iendc,NPCKFANE,NEXPBANE,zane)
   enddo MESSP_LOOP
 
@@ -177,16 +163,16 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,LIOANE,&
+      call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
        &istc,iendc,NPCKFANE,NEXPBANE,zane)
       istrow  = max(1,NSLBCT(1,jjpct))
       iendrow = min(NDGL,NSLBCT(2,jjpct))
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOFCEF,NIOFCE,NDGSA,FCEBUF,&
-       &NLENFCEB,NSTAFCEB(ipct),1,LIOFCE,&
+      call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
+       &NLENFCEB,NSTAFCEB(ipct),1,.FALSE.,&
        &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
 
       do jlat=istrow,iendrow
@@ -238,8 +224,8 @@ else
         zane(NSTABUF(jlat)+ilon+1,:) = zane(NSTABUF(jlat)+   1,:)
         zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
       enddo
-      call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,LIOANE,&
+      call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
        &istc,iendc,NPCKFANE,NEXPBANE,zane)
     endif
   enddo SHMEM_LOOP

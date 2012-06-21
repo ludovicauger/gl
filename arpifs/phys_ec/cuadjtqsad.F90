@@ -63,7 +63,7 @@ SUBROUTINE CUADJTQSAD &
 USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
 
 
 IMPLICIT NONE
@@ -119,7 +119,7 @@ LOGICAL  lltest1(klon),          lltest2(klon),&
 INTEGER_M :: ISUM, JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: RTICECU, ZQMAX
+REAL_B :: ZQMAX
 
 
 

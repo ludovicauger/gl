@@ -41,7 +41,7 @@ USE YOMDIF   , ONLY : JPMAXFI  ,CFIELD   ,CXREF    ,NNIVO    ,LWIND
 !        CHIEN
 !        Some FA routines: FAITOU,FADIES,FACIES,FANDAR,FACILE,FAIENC,FAIRME
 !        Some LFI routines: LFIMST,LFILAF
-!        SPREORD,SPEREESM
+!        SPREORD,SPEREE
 
 
 !     Reference.
@@ -68,8 +68,8 @@ USE YOMDIF   , ONLY : JPMAXFI  ,CFIELD   ,CXREF    ,NNIVO    ,LWIND
 !        98-03-17: R. EL KHATIB : SPREORD
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option + cleanings.
 !         - removal of LRPOLE in YOMCT0.
-!         - removal of argument .FALSE. in 'CALL SPEREESM'.
-!         - removal of argument LLPOL in 'CALL SPEUVSM'.
+!         - removal of argument .FALSE. in 'CALL SPEREE'.
+!         - removal of argument LLPOL in 'CALL SPEUV'.
 !         - use CHIEN to compare the frame to the namelist variables.
 !         - bugs corrections, major cleaning.
 !         - correction of false comments.
@@ -273,7 +273,7 @@ DO JM=1,JPMAXFI
       DO JSE=1,NSPEC2
         ZSPEC(1,JSE)=ZSEXP(JSE)
       ENDDO
-      CALL SPEREESM(1,1,ZSPEC,ZREEL)
+      CALL SPEREE(1,1,ZSPEC,ZREEL)
       INDEX=0
       DO JGL=1,NDGLG
         DO JLON=1,NLOENG(JGL)
@@ -284,7 +284,7 @@ DO JM=1,JPMAXFI
       CALL FAIENC(IREP,NINIGG,CXREF(JM),NNIVO(JM),CLEXP,ZLECE,.FALSE.)
     ELSEIF (LLVENT) THEN
       WRITE(NULOUT,*) 'COMPUTING AND WRITING WIND COMPONENTS'
-      CALL SPEUVSM(ZPSI,ZKHI,ZU,ZV,1,1,2)
+      CALL SPEUV(ZPSI,ZKHI,ZU,ZV,1,1,2)
       INDEX=0
       DO JGL=1,NDGLG
         DO JLON=1,NLOENG(JGL)

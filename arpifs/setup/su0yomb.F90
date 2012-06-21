@@ -73,7 +73,8 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUMCC  - INITIALIZE SPECIAL KEYS FOR THE CLIMATE VERSION
 !      SUPHY  - INITIALISE PHYSICS
 !      SURES  - Initialize restart
-!      SUSC2  - INITIALIZE Multitasking.
+!      SUSC2A  - INITIALIZE Multitasking.
+!      SUSC2B  - INITIALIZE Multitasking.
 !      SUBFPOS- INITIALIZE FULL POST-PROCESSING (2nd part)
 !      SUALTDH- MEMORY ALLOCATION FOR CUMULATED DDH ARRAYS
 !      SUMODE3 - INITIALIZE HORIZONTAL NORMAL MODES
@@ -128,6 +129,7 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        K. YESSAD     : 99-04-13, adequate initialisation of granul. factors 
 !        R. El Khatib  : 99-04-22 NFPVT0 moved inside SUBFPOS ; SUFPG after SUOPH
 !        R. El Khatib  : 99-08-06 SUFPG moved inside SUBFPOS
+!        R. El Khatib  : 99-11-10 SUSC2 => SUSC2A + SUSC2B
 !     ------------------------------------------------------------------
 #endif
 
@@ -288,7 +290,8 @@ CALL SURES(NULOUT)
 !*    Initialize buffers for gridpoint scanning
 IF (NCONF /= 926.AND.NCONF /= 923.AND.NCONF /= 951.AND.NCONF /= 952) THEN
   WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
-  CALL SUSC2
+  CALL SUSC2A
+  CALL SUSC2B
 ENDIF
 
 !*    Full Post-processing (2nd part)

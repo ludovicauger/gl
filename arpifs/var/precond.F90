@@ -54,9 +54,7 @@ subroutine precond (kdprob,px,kmat)
 
 #include "tsmbkind.h"
 
-USE YOMIOS   , ONLY : NPCCGL   ,NBLCGL   ,NNBCGL
-USE YOMLUN   , ONLY : NULERR
-USE YOMVAR   , ONLY : LIOPCCGL
+USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOM_DISTRIBUTED_VECTORS
 
@@ -73,7 +71,6 @@ INTEGER_M :: kdprob
 INTEGER_M :: kmat
 
 
-REAL_B :: zy(NBLCGL,NNBCGL)
 REAL_B, ALLOCATABLE, DIMENSION(:) :: zevals
 REAL_B :: dlps
 
@@ -89,41 +86,13 @@ iend   = px%local_end
 
 !--- read number of eigenvectors
 
-if (LIOPCCGL) then
-  call MIOSREC (NPCCGL,-1,0,0,0,0)
-  call MIOBUFR (NPCCGL,NNBCGL,zy,zy,NBLCGL)
-
-  ibuf  = 0
-  ilenb = 0
-  call MIOREAD (NPCCGL,1,ilenb,ibuf,'WAIT')
-
-  invecs = zy(1,ibuf)
-  icount = MIODONE (NPCCGL,1)
-else
-  invecs = NVCGLPC
-endif
+invecs = NVCGLPC
 
 ALLOCATE (zevals(invecs))
 
-
-!--- tell MIO how many records to expect and enable read-ahead
-
-if (LIOPCCGL) then
-  call MIOSREC (NPCCGL,-1,-1,invecs+2,0,0)
-  call MIOBUFR (NPCCGL,NNBCGL,zy,zy,NBLCGL)
-endif
-
 !--- read eigenvalues
 
-if (LIOPCCGL) then
-  ibuf  = 0
-  ilenb = 0
-  call MIOREAD (NPCCGL,2,ilenb,ibuf,'WAIT')
-  zevals(:) = zy(1:invecs,ibuf)
-  icount = MIODONE (NPCCGL,2)
-else
-  zevals(:) = RCGLPC(:)
-endif
+zevals(:) = RCGLPC(:)
 
 !--- don't try to reduce eigenvalues of the Hessian too much
 
@@ -142,7 +111,7 @@ else if (kmat == -2) then
     zevals(jk) = _ONE_/sqrt(zevals(jk))
   ENDDO
 else if (kmat /= 1) then
-  write (NULERR,*) 'Error: invalid value for kmat in precond: ',kmat
+  write (NULOUT,*) 'Error: invalid value for kmat in precond: ',kmat
   call ABOR1('PRECOND: invalid value for kmat' )
 endif
 
@@ -151,23 +120,10 @@ endif
 
 zwork%local(:) = px%local(:)
 
-if (LIOPCCGL) then
-  do jk=1,invecs
-    ibuf  = 0
-    ilenb = 0
-    call MIOREAD (NPCCGL,jk+2,ilenb,ibuf,'WAIT')
-    dlps = DOT_PRODUCT (zwork,zy(1:kdprob,ibuf))
-
-    px%local(:) = px%local(:)+zy(istart:iend,ibuf)*dlps*(zevals(jk)-_ONE_)
-
-    icount = MIODONE (NPCCGL,jk+2)
-  ENDDO
-else
-  do jk=1,invecs
-    dlps = DOT_PRODUCT (zwork,VCGLPC(jk))
-    px%local(:) = px%local(:)+VCGLPC(jk)%local(:)*dlps*(zevals(jk)-_ONE_)
-  ENDDO
-endif
+do jk=1,invecs
+  dlps = DOT_PRODUCT (zwork,VCGLPC(jk))
+  px%local(:) = px%local(:)+VCGLPC(jk)%local(:)*dlps*(zevals(jk)-_ONE_)
+ENDDO
 
 DEALLOCATE (zevals)
 call DEALLOCATE_VECTOR (zwork)

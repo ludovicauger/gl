@@ -55,7 +55,7 @@ USE YOEPHY   , ONLY : LEPHYS
 
 !        ABOR1
 !        Spectral transforms routines
-!           REESPEDM,EREESPEDM,SPEREEDM,ESPEREEDM,UVSPEDM
+!           REESPE,EREESPEDM,SPEREE,ESPEREEDM,UVSPE
 !        Is called by SUINIF
 
 !     Reference.
@@ -76,7 +76,7 @@ USE YOEPHY   , ONLY : LEPHYS
 !        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code.
 !        R. El Khatib : 97-12-24 : fully rewritten for efficiency of DM
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of .FALSE. in 'CALL SPEREEDM'.
+!         - removal of .FALSE. in 'CALL SPEREE'.
 !        R. El Khatib : 98-08-31 : adiabatic pp.
 !     ------------------------------------------------------------------
 #endif
@@ -534,20 +534,20 @@ IF (.NOT.LELAM) THEN
 !       Transform wind into spectral Psi, Khi :  
   ALLOCATE(ZSPKHI(NFLEVL,NSPEC2))
   ALLOCATE(ZSPPSI(NFLEVL,NSPEC2))
-  CALL UVSPEDM(ZSPPSI,ZSPKHI,ZGPFIELDS(1,IGPU),ZGPFIELDS(1,IGPV),&
+  CALL UVSPE(ZSPPSI,ZSPKHI,ZGPFIELDS(1,IGPU),ZGPFIELDS(1,IGPV),&
    &NFLEVL,NFLEVL,2)
 !       Fit everything :
   ZGPFI(1:NGPTOT)=ZGPFIELDS(1:NGPTOT,IGPFI)
-  CALL REESPEDM(IFLDSP,IFLDSP,ZSPFIELDS,ZGPFIELDS(1,IGPFIRST))
+  CALL REESPE(IFLDSP,IFLDSP,ZSPFIELDS,ZGPFIELDS(1,IGPFIRST))
 !       Gridpoint output orography after fit : 
   DO JS=1,NSPEC2
     ZSPEC(1:NSPEC2)=ZSPFIELDS(ISPFI,1:NSPEC2)
   ENDDO
-  CALL SPEREEDM(1,1,ZSPEC,ZFTFI)
+  CALL SPEREE(1,1,ZSPEC,ZFTFI)
 !       Gridpoint interpolated orography after fit : 
   ZREEL(1:NGPTOT)=ZGPFIELDS(1:NGPTOT,IGPOR)
-  CALL REESPEDM(1,1,ZSPEC,ZREEL)
-  CALL SPEREEDM(1,1,ZSPEC,ZFTOR)
+  CALL REESPE(1,1,ZSPEC,ZREEL)
+  CALL SPEREE(1,1,ZSPEC,ZFTOR)
 !       overwrite fitted wind by spectral Psi, Khi :
   DO JLEV=1,NFLEVL
     DO JS=1,NSPEC2

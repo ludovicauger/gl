@@ -24,7 +24,7 @@ SUBROUTINE COSGG
 
 !     Externals.
 !     ----------
-!        REESPESM : Transform from grid point to spectral space
+!        REESPE : Transform from grid point to spectral space
 
 !     Reference.
 !     ----------
@@ -109,7 +109,7 @@ ZPLAT=ZILAT+ZDLAT*(IPLAT-1)
 ZGPGR(:) = _ZERO_
 ZGPGR(IPLON+NSTAGP(IPLAT))=NDLON/RW(IPLAT)
 
-CALL REESPESM(1,1,ZSPGR,ZGPGR)
+CALL REESPE(1,1,ZSPGR,ZGPGR)
 !     ----------------------------------------------------------------
 
 !*    4. Computation of J = < R , X > on the sphere

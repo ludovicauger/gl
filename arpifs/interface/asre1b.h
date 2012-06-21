@@ -3,7 +3,7 @@ SUBROUTINE ASRE1B(LDIO,KFIELD,KSTAB,KLENB,KLENGPB,KM,KMLOC,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NLEI3    ,NSTALB   ,NSTAUB
+USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NLEI2,   NLEI3    ,NSTALB   ,NSTAUB
 USE YOMCT0   , ONLY : LMESSP
 USE YOMGEM   , ONLY : NDGLU
 USE YOMGT0B  , ONLY : NPNTGTB1
@@ -59,6 +59,7 @@ USE YOMMP    , ONLY : NPROCL
 !        Modified : 93-05-25 M.Hamrud (optimization)
 !        Modified : 95-10-01 MPP Group: Support for distributed memory
 !        Modified : 97-01-29 M.Hamrud - cleaning/F90
+!        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
 !     ------------------------------------------------------------------
 #endif
 
@@ -70,8 +71,8 @@ IMPLICIT NONE
 LOGICAL, INTENT(IN) :: LDIO
 INTEGER_M, INTENT(IN) :: KFIELD,KLENB,KLENGPB,KM,KMLOC
 INTEGER_M, INTENT(IN) :: KSTAB(NSTALB:NSTAUB)
-REAL_B, INTENT(IN)    :: PSOA(0:NLEI3,2*KFIELD)
-REAL_B, INTENT(IN)    :: PAOA(0:NLEI3,2*KFIELD)
+REAL_B, INTENT(IN)    :: PSOA(NLEI2,0:NLEI3)
+REAL_B, INTENT(IN)    :: PAOA(NLEI2,0:NLEI3)
 REAL_B, INTENT(OUT)   :: PGPB(:)
 REAL_B, INTENT(OUT)   :: PBUF(KLENB,NDGLG)
 END SUBROUTINE ASRE1B

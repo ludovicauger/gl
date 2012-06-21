@@ -23,6 +23,8 @@ SAVE
 
 ! NGRB...  - GRIB codes according to ECMWF local Code Table 2
 
+! NGRBTH   -   3 Potential Temperature
+! NGRBPV   -  60 Potential Vorticity
 ! NGRBAT   - 127 Atmospheric tide
 ! NGRBBV   - 128 Budget values
 ! NGRBZ    - 129 Geopotential (at the surface orography)
@@ -171,7 +173,6 @@ INTEGER_M :: MSEC3(2)
 INTEGER_M :: MSEC4(42)
 INTEGER_M :: MGRBS3(0:JPN3SP)
 INTEGER_M :: MGRBS2(0:JPN2SP)
-INTEGER_M :: MSTEPLPP(128:255)
 REAL_B :: SSEC3(2)
 
 INTEGER_M,ALLOCATABLE:: MSEC2GG(:)
@@ -196,9 +197,11 @@ INTEGER_M :: MJDIAG
 INTEGER_M :: MJDOMAI
 INTEGER_M :: MJITER
 
+INTEGER_M :: NGRBTH   =  3
 INTEGER_M :: NGRB21   = 21
 INTEGER_M :: NGRB22   = 22
 INTEGER_M :: NGRB23   = 23
+INTEGER_M :: NGRBPV   =  60
 INTEGER_M :: NGRBAT   = 127
 INTEGER_M :: NGRBBV   = 128
 INTEGER_M :: NGRBZ    = 129

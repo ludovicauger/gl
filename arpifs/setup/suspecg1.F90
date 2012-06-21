@@ -50,7 +50,7 @@ USE YOMMP    , ONLY : MYLEVS   ,NPSP
 !     --------------
 !        Original : 97-09-18 from SUINIF (CY12R1 MPP version)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 #endif
 
@@ -59,12 +59,13 @@ IMPLICIT NONE
 
 LOGICAL,   INTENT(IN)  :: LDINOR
 LOGICAL,   INTENT(OUT) :: LDSPOR
-REAL_B,    INTENT(OUT) :: PSPVOR(NFLSUR,NSPEC2),PSPDIV(NFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPT  (NFLSUR,NSPEC2),PSPQ  (NFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPW  (NFLSUR,NSPEC2),PSPS  (NFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPSP (NSPEC2),PSPOR(NSPEC2)
+REAL_B,    INTENT(OUT) :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B,    INTENT(OUT) :: PSPT  (:,:),PSPQ  (:,:)
+REAL_B,    INTENT(OUT) :: PSPW  (:,:),PSPS  (:,:)
+REAL_B,    INTENT(OUT) :: PSPSP (:),PSPOR(:)
 
 
+! === END OF INTERFACE BLOCK ===
 REAL_B :: ZREEL(NBDYSZ)
 
 !     LOCAL INTEGER SCALARS
@@ -140,7 +141,7 @@ IF (NPSP == 1) THEN
            &REAL(NFLEVG,JPRB))
           IF ((IM == IMHW).AND.(JN-1) == IN) ZSPVORM1=2.E-6_JPRB
         ELSE
-          ZSPVORM1=_ZERO_
+          ZSPVORM1=0._JPRB
         ENDIF
         IF ((IM == IMHW).AND.(JN+1) == IN) THEN
           ZSPFACTOR=2.E-6_JPRB
@@ -176,7 +177,7 @@ IF( NLOSP == 0 )THEN
 ! CONVERT TO LN(PS)
 
   ZREEL(:)=_ZERO_
-  CALL SPEREESM(1,1,PSPSP,ZREEL)
+  CALL SPEREE(1,1,PSPSP,ZREEL)
   IF( LMESSP )THEN
     DO J=1,NGPTOT
       ZREEL(J)=LOG(ZREEL(J))
@@ -188,7 +189,7 @@ IF( NLOSP == 0 )THEN
       ENDDO
     ENDDO
   ENDIF
-  CALL REESPESM(1,1,PSPSP,ZREEL)
+  CALL REESPE(1,1,PSPSP,ZREEL)
 ENDIF
 
 ! DEFINE TEMPERATURE AND HUMIDITY

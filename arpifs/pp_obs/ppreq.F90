@@ -47,7 +47,7 @@ SUBROUTINE PPREQ(KTIME,LDNOPPFL,CDYFILE)
 !     EXTERNALS.
 !     ----------
 
-!          NONE
+!          SUPP
 
 !     ------------------------------------------------------------
 
@@ -191,6 +191,7 @@ WRITE(UNIT=NULOUT,FMT=&
 LDNOPPFL=.FALSE.
 CDYFILE=CLFILE
 IF (.NOT.LFPOS) CALL SUPP(CLFILE)
+
 GO TO 910
 
 !        END OF DIRECTORY FILE

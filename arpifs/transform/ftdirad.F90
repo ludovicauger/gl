@@ -1,4 +1,4 @@
-SUBROUTINE FTDIRAD(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
+SUBROUTINE FTDIRAD(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS,KFFIELDS)
 
 !**** *FTDIRAD* - Direct Fourier transform - adjoint
 
@@ -16,6 +16,7 @@ SUBROUTINE FTDIRAD(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
 !                              PWORK(KWORK) - working array for the FFT
 !                              PGA - gridpoint array
 !                              KFIELDS - number of fields in PGA
+!                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :
 !        --------------------
@@ -45,6 +46,7 @@ SUBROUTINE FTDIRAD(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
 !                                                     Physic's data flow
 !                                                     t-dt initialization
 !                                                     grid extensions
+!        =99-03-29= Deborah Salmond  JUMP in FFT changed to 1
 !     ------------------------------------------------------------------
 
 
@@ -60,6 +62,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
+INTEGER_M :: KFFIELDS
 INTEGER_M :: KFIELDS
 INTEGER_M :: KGL1
 INTEGER_M :: KGL2
@@ -68,10 +71,11 @@ INTEGER_M :: KWORK
 
 
 
-REAL_B :: PWORK(KWORK),PGA(NPROMAG,KFIELDS)
+REAL_B :: PWORK(KWORK),PGA(KFFIELDS,NPROMAG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IJUMP, ILEN, IST, JLAT
+INTEGER_M :: II,    JJ
 
 
 !     ------------------------------------------------------------------
@@ -82,11 +86,16 @@ INTEGER_M :: IJUMP, ILEN, IST, JLAT
 DO JLAT=KGL1,KGL2
   IST=MIN(NLOEN(JLAT)+1,2*(NMEN(JLAT)+1)+1)
   ILEN=NLOEN(JLAT)+3-IST
-  IJUMP=NPROMAG
+  IJUMP=1
 
-  CALL ZERO(PGA(IST+NSTABUF(JLAT),1),ILEN,IJUMP,KFIELDS)
-  CALL FFT99AD(PGA(NCIST(JLAT),1),PWORK,&
-   &TRIGS(1,JLAT),NFAX(1,JLAT),1,NPROMAG,&
+  DO JJ=1,ILEN
+    DO II=1,KFIELDS
+        PGA(II,IST+NSTABUF(JLAT)+JJ-1)=0.0
+    ENDDO
+  ENDDO
+
+  CALL FFT99AD(PGA(1,NCIST(JLAT)),PWORK,&
+   &TRIGS(1,JLAT),NFAX(1,JLAT),KFFIELDS,IJUMP,&
    &NLOEN(JLAT),KFIELDS,-1)
 ENDDO
 

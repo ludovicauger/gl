@@ -40,7 +40,7 @@ SUBROUTINE PMPOST
 !        Modified : 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 
@@ -105,14 +105,14 @@ DO JECH=24,72,24
       DO JSE=1,NSPEC2
         ZSPEC(JSE)=SPA3(JLEV,JSE,3)
       ENDDO
-      CALL SPEREESM(1,1,ZSPEC,ZREEL)
+      CALL SPEREE(1,1,ZSPEC,ZREEL)
       ZTF(JLEV)=ZREEL(ILON+NSTAGP(IGL))
     ENDDO
 
     DO JSE=1,NSPEC2
       ZSPEC(JSE)=SPA2(JSE,1)
     ENDDO
-    CALL SPEREESM(1,1,ZSPEC,ZREEL)
+    CALL SPEREE(1,1,ZSPEC,ZREEL)
     ZSOL=EXP(ZREEL(ILON+NSTAGP(IGL)))
 
     CALL PMOP(ZPRES,ZOROG,ZSOL,ZTPP,ZTF)

@@ -16,7 +16,7 @@ SUBROUTINE CAISSESM (KGUESS)
 
 !  SOUS-PROGRAMME APPELE :  FACILE
 !  ---------------------    CAPDGU CAINSU
-!                           GPPRE  SPEREESM REESPESM SPREORD
+!                           GPPRE  SPEREE REESPE SPREORD
 !                           ETIBIHI EBECHFI
 
 !  ARGUMENT D'ENTREE :
@@ -37,12 +37,12 @@ SUBROUTINE CAISSESM (KGUESS)
 !     12/10/95  F. TAILLEFER
 !     95-12-22  M. Hamrud       Change of ZEPHI layout
 !     96-12-20  M. Hamrud       Bug in Aladin call to EBECHFI
-!     97-12-15  D. Giard        Call to espereesm
+!     97-12-15  D. Giard        Call to esperee
 !     98-02-13  R. El Khatib    SPREORD
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !      - removal of LRPOLE in YOMCT0.
 !      - removal of code under LRPOLE.
-!      - removal of 'LLP' or '.FALSE.' in 'CALL SPEREESM'.
+!      - removal of 'LLP' or '.FALSE.' in 'CALL SPEREE'.
 !****------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -159,8 +159,8 @@ ENDDO
 IF ( .NOT. LELAM ) THEN
   CALL SPREORD(NFLEV,ZIPHI,ZSPHI,.TRUE.)
   CALL SPREORD(NFLEV,ZIHU,ZSHU,.TRUE.)
-  CALL SPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI)
-  CALL SPEREESM(NFLSUR,NFLEV,ZSHU,ZEHU)
+  CALL SPEREE(NFLSUR,NFLEV,ZSPHI,ZEPHI)
+  CALL SPEREE(NFLSUR,NFLEV,ZSHU,ZEHU)
 ELSE
   CALL ESPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI)
   CALL ESPEREESM(NFLSUR,NFLEV,ZSHU,ZEHU)
@@ -467,7 +467,7 @@ IF ( .NOT.LELAM ) THEN
     ENDDO
   ENDDO
 
-  CALL REESPESM(NFLSUR,NFLEV,ZSPHI,ZEPHI)
+  CALL REESPE(NFLSUR,NFLEV,ZSPHI,ZEPHI)
 
   ZCST = -8._JPRB*LOG(0.1_JPRB)
   ZB   = -_HALF_*ZCST/(NSMAX*NSMAX)
@@ -482,7 +482,7 @@ IF ( .NOT.LELAM ) THEN
     ENDDO
   ENDDO
 
-  CALL SPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI)
+  CALL SPEREE(NFLSUR,NFLEV,ZSPHI,ZEPHI)
 
   DO JN = 1 , NFLEV
     DO JPG = 1 , NBDYSZ

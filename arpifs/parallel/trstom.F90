@@ -71,7 +71,7 @@ SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
-USE YOMCT0   , ONLY : NPRTRN
+USE YOMCT0   , ONLY : NPROC    ,NPRTRN
 USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
             &NPTRSVF  ,NUMLL    ,NPTRLL   ,&
             &MYSENDN  ,MYRECVV  ,MYSENDSETN,MYRECVSETV,&
@@ -145,6 +145,7 @@ ELSE
 
 !       Transpose data used on local processor
 
+!$OMP PARALLEL DO PRIVATE(JVERSP,ISP,JL,IVERLL)
   DO JVERSP=1,ISPEC2V
     ISP=IPTRSV(MYSETN)-1+JVERSP
     DO JL=1,NFLEVL
@@ -166,6 +167,7 @@ ELSE
       ENDIF
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
   IF ((NPSP == 1.AND.KTYPE /= 3).OR.LDNEEDPS) THEN
     DO JVERSP=1,ISPEC2V
       ISP=IPTRSV(MYSETN)-1+JVERSP
@@ -288,6 +290,16 @@ ELSE
     ENDIF
 
   ENDDO
+
+! Perform barrier synchronisation to guarantee all processors have
+! completed communication
+
+  IF( NPROC > 1 )THEN
+    CALL MPE_BARRIER(IERR)
+    IF( IERR /= 0 )THEN
+      CALL ABOR1('TRSTOM: ERROR IN MPE_BARRIER')
+    ENDIF
+  ENDIF
 
 ENDIF
 

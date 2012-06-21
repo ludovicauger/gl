@@ -161,8 +161,8 @@ IF (LARPEGEF) THEN
       ZLON0=FPLON0*RPI/180._JPRB
       ZLAT0=FPLAT0*RPI/180._JPRB
       ZBETA=FPBETA*RPI/180._JPRB
-      ZXWN=_ZERO_
-      ZYWN=_ZERO_
+      ZXWN=0._JPRB
+      ZYWN=0._JPRB
       ITRONC=11 ! arbitrary values since there are no spectral fields in
       ISTRON=10 ! such files
       CALL SUEFRAME(CFPCA(J),ZBETA,LFPMAP,ITRONC,ITRONC,&

@@ -98,7 +98,7 @@ INTEGER_M :: KVIMOD
 
 !     ------------------------------------------------------------------
 REAL_B :: ZA(3*(NXMAX+1)*3*(NXMAX+1)),ZEPS(0:NXMAX)
-REAL_B :: ZD(0:NXMAX+1),ZK(0:NXMAX),ZP(0:NXMAX),ZQ(0:NXMAX)
+REAL_B :: ZD(-1:NXMAX+1),ZK(0:NXMAX),ZP(0:NXMAX),ZQ(0:NXMAX)
 REAL_B :: ZSCR(6*NXMAX+6), ZDETA(2)
 REAL_B :: ZWSPH(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512,1)
 REAL_B :: ZWHOU(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512,1)
@@ -148,11 +148,11 @@ IF (LTRANS) THEN
   ZF0  = RCOR0
   ZF1  = RCOR1*SQRT(3._JPRB)
 ELSE
-  ZFP0 = _ONE_
-  ZFP1 = _ZERO_
-  ZFP2 = _ZERO_
-  ZF0  = _ZERO_
-  ZF1  = _ONE_
+  ZFP0 = 1._JPRB
+  ZFP1 = 0._JPRB
+  ZFP2 = 0._JPRB
+  ZF0  = 0._JPRB
+  ZF1  = 1._JPRB
 ENDIF
 
 !     **************************************************
@@ -197,10 +197,10 @@ MODES_LOOP: DO JK=1,KVIMOD
     ZP(0:IJMAX)   = _ZERO_
     ZK(0:IJMAX)   = _ZERO_
     ZQ(0:IJMAX)   = _ZERO_
-    ZD(0:IJMAX)   = _ZERO_
+    ZD(-1:IJMAX)   = _ZERO_
 
     IF(JM == 0) THEN
-      ZP(1) = _ZERO_
+      ZP(1) = 0._JPRB
     ENDIF
 
 !         ------------------------------------------------------------

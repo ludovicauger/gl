@@ -11,7 +11,8 @@ USE YOMDPHY  , ONLY : NGPP     ,NVOC     ,NVSO     ,NVEG     ,&
             &NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,&
             &NVCLIN   ,NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,&
             &NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
-            &NVCLIX   ,NPH0     ,NPH5     ,NPH9     ,NVCAN
+            &NVCLIX   ,NPH0     ,NPH5     ,NPH9     ,NVCAN    ,&
+            &NVTEND
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDRM   ,LNUDSD   ,LNUDSM   ,LNUDST
 USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
@@ -54,7 +55,7 @@ USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVCLIP   ,MVCLIV   ,&
             &MVDLZ0H  ,MVDTCW   ,MVDTCWV  ,MVDTCO3  ,MVDSSRD  ,&
             &MVDSTRD  ,MVCLIX   ,MVXTSC   ,MVXSNO   ,MVXPWS   ,&
             &MVXSAB   ,MVXD2    ,&
-            &MVXPWP   ,MVXORO   ,MVXTPC   ,MVXWPC
+            &MVXPWP   ,MVXORO   ,MVXTPC   ,MVXWPC   ,MVTEND
 USE PTRGPD5  , ONLY : MGPD5    ,MVARSF5  ,MVCLIP5  ,MVCLIV5  ,&
             &MVCLIN5  ,MVCLIA5  ,MVCLIG5  ,MVCLIU5  ,MVRADF5  ,&
             &MVEXTRA5 ,MVEXTR25 ,MVFZ0F5  ,MVFZ0RLF5,MVFALBF5 ,&
@@ -118,6 +119,7 @@ USE PTRGPD5  , ONLY : MGPD5    ,MVARSF5  ,MVCLIP5  ,MVCLIV5  ,&
 !        Modified 96-07-01 by M. Deque : nudging
 !        Modified 97-05-01 by M. Deque : frozen FMR
 !        Modified 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
+!        Modified 98-09-01 by N. Wedi: split physics
 !     ------------------------------------------------------------------
 #endif
 
@@ -976,6 +978,16 @@ IF(NVCLIX >= 8) THEN
   IPTR    = IPTR + 1
 ELSE
   MVXD2   = INDEF
+ENDIF
+
+!* 3.0 tendencies in sl-physics scheme
+
+IPTR=MGPD+(NVSF+NVCLIP+NVCLIV+NVCLIN+NVCLIA+NVCLIG+NVCLIU+&
+     &NVRADF*NCRADF+NVEXTR*NCEXTR+NVXTR2+NVDIAG+NVCLIX)
+IF(NVTEND.GT.0) THEN
+  MVTEND  = IPTR
+ELSE
+  MVTEND  = INDEF
 ENDIF
 
 !     ------------------------------------------------------------------

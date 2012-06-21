@@ -291,7 +291,7 @@ INTEGER_M :: NCMRBOE           ! R
 !               NCM1DVC      R     1D VAR RADIANCE COST 
 !               NCMTORDE     R     RADIANCE DEPARTURE
 
-!     SATEM (ATOVS RADIANCE):
+!     SATEM (ATOVS; LEVEL 1C/GEOS RADIANCE):
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------

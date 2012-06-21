@@ -72,6 +72,7 @@ USE YOMNMIA  , ONLY : LCONMO
 !        K. YESSAD: 98-08-10: 
 !         - removal of obsolete and useless variables in  'USE YOMDYN'.
 !         - correction of some false comments.
+!        C. Temperton 99-08-16: removed redundant NVINTSL,RKROMA,LVADL
 !     ------------------------------------------------------------------
 
 #endif
@@ -81,8 +82,12 @@ IMPLICIT NONE
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER_M, EXTERNAL :: ISAMAX
 
+
+
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KULOUT
+
+
 
 !     LOCAL INTEGER PARAMETERS
 INTEGER_M :: JPLL
@@ -107,14 +112,14 @@ REAL_B :: ZS(NFLEVG-2,NFLEVG)
 INTEGER_M :: IER, ISIGN, J, JJ, JL1, JL2, JLEV, JLON,&
              &NDLNPR, NITMP, NLOSP, NQLAG, NSITER, NSLTOR, &
              &NSPDLAG, NSREFDH, NSREFDHU, NSVDLAG, NTLAG, &
-             &NVINTSL, NVLAG, NWLAG
+             &NVLAG, NWLAG
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: L2TLFF, LADVAMV, LADVF, LCORAN, LCUTRA, LELTRA,&
            &LEVGO, LFREIN, LHVSV, LIMPF, LLN2HYD, LMASPRT, &
            &LQMHP, LQMHPD, LQMHQ, LQMHT, LQMHV, LQMHVD, &
            &LQMHW, LQMP, LQMPD, LQMQ, LQMT, LQMV, LQMVD, &
-           &LQMW, LSETTLS, LVADL, LVADRES
+           &LQMW, LSETTLS, LVADRES
 
 !     LOCAL REAL SCALARS
 REAL_B :: BETADT, BETAZQ, FLCCRI, FRANDH, HDFRDIV,&
@@ -123,11 +128,12 @@ REAL_B :: BETADT, BETAZQ, FLCCRI, FRANDH, HDFRDIV,&
           &HDIRSV, HDIRT, HDIRVD, HDIRVOR, HDURDIV, &
           &HDURPD, HDURQ, HDURSP, HDURSV, HDURT, HDURVD, &
           &HDURVOR, RCMSLP0, REPS1, REPS2, REPSM1, REPSM2, &
-          &REPSP1, REXPDH, REXPDHU, RFREIN, RKROMA, &
+          &REPSP1, REXPDH, REXPDHU, RFREIN,  &
           &RPRESCR, RSTRETE, RTEMRB, SIPRUB, SIQR, SITRUB, &
           &SLEVDH, SLEVDH2, SLEVDHU, SLEVDHU2, TSTEP, &
           &VESL, VETAON, VETAOX, VMAX1, VMAX2, VMXPLA, &
           &XIDT, ZDET, ZEPS, ZSUM, ZTES
+
 
 #include "namdyn.h"
 
@@ -136,7 +142,7 @@ REAL_B :: BETADT, BETAZQ, FLCCRI, FRANDH, HDFRDIV,&
 !*       1.    INITIALIZE SEMI-IMPLICIT AND VERTICAL NORMAL MODES.
 !              ---------------------------------------------------
 
-ZDET=_ZERO_
+ZDET=0._JPRB
 IER=0
 IF(NFLEVG > 1) THEN
 
@@ -203,7 +209,7 @@ IF(NFLEVG > 1) THEN
 !   -NFLEV- CHANGES , C.TEMPERTON  09/91)
 
   DO J=1,NFLEVG
-    ZSUM = _ZERO_
+    ZSUM = 0._JPRB
     DO JJ=1,NFLEVG
       IF (NORMV == 0) ZSUM=ZSUM+SIMO(JJ,J)*SIMO(JJ,J)
       IF (NORMV == 1) ZSUM=ZSUM+SIMO(JJ,J)*SIMO(JJ,J)*SIDELP(JJ)

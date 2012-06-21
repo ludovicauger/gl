@@ -102,6 +102,7 @@ END INTERFACE
 !*       0.    PRELIMINARY SPECTRAL FIT OF PRE-PROCESSED DATA
 !              ----------------------------------------------
 
+CALL GSTATS(14,0)
 IF (LFPART2) THEN
   IF(LARPEGEF) THEN
     IF (LMESSP) THEN
@@ -110,11 +111,7 @@ IF (LFPART2) THEN
       CALL SPECFITASM
     ENDIF
   ELSE
-    IF (LMESSP) THEN
-      CALL SPECFITGDM
-    ELSE
-      CALL SPECFITGSM
-    ENDIF
+    CALL SPECFITG
   ENDIF
 ENDIF
 
@@ -186,6 +183,7 @@ IF(LXFU.AND.LREAXFU) THEN
     CALL SUGRXFU(IFILE)
   ENDIF
 ENDIF
+CALL GSTATS(14,1)
 
 !     ------------------------------------------------------------------
 RETURN

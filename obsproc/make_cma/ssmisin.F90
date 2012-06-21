@@ -102,6 +102,8 @@ SUBROUTINE SSMISIN(KN,&
 !     MODIFICATIONS
 !     -------------
 
+!        E. Gerard   05/05/1999    NHEIGVC instead of NPRESVC as vertical
+!                                  coordinate for 10 metre wind speed
 
 !-----------------------------------------------------------------------
 
@@ -117,7 +119,7 @@ USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
             &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
             &RTICE    ,RMDI     ,RUPMLIM  ,RDWMLIM  ,EPSMAC   ,&
             &RNLATLIM ,RSLATLIM ,RWLONLIM ,RELONLIM
-USE YOMNMCOD , ONLY : NPRESVC  ,NTOVCVC
+USE YOMNMCOD , ONLY : NHEIGVC  ,NPRESVC  ,NTOVCVC
 USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMIRLN  ,NCMHLN   ,&
             &NCMIHLN  ,NCMHFLN  ,NCMFHILN ,NCMFHCLN ,NCMOHILN ,&
             &NCMBLN   ,NCMBILN  ,NCMBFL   ,NCMBFIL  ,NCMBRL   ,&
@@ -236,16 +238,8 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZANTPO, ZBRT11,&
           &ZVERSG2, ZVERSG3, ZWEIGHT, ZWFO, ZWFOFERR, &
           &ZWFOOERR, ZWFOPERR
 
-!     LOCAL INTEGER FUNCTIONS
-INTEGER_M :: ICN2FL
-INTEGER_M :: INSERT
 
 
-!     LOCAL REAL FUNCTIONS
-REAL_B :: FOEALFA
-REAL_B :: FOEEWM
-REAL_B :: UCOM
-REAL_B :: VCOM
 
 
 
@@ -929,7 +923,7 @@ CALL SSMIBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
             &PREPORT ,KREPORT ,IREPLEN ,KHEADERL,&
             &PBODYE  ,KBODYE  ,KBODYEL ,&
             &KBODYEFL,KBODYERL,KBODYETL,&
-            &IVNM    ,NPRESVC ,ZTPRES  ,ZRPRES  ,ZWFO    ,&
+            &IVNM    ,NHEIGVC ,ZTPRES  ,ZRPRES  ,ZWFO    ,&
             &ZWFOOERR,ZWFOPERR,ZWFOFERR,IVERFL  ,IVFLG   ,&
             &IDATEV2 ,ZCHCEFR ,ZCHBAWI ,ZANTPO            )
 

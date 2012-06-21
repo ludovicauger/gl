@@ -52,6 +52,7 @@ SUBROUTINE CGR1
 !                                         for MF
 !        Modified : 98-01-06 by F. Rabier (Update for new suhess)
 !        Modified : 98-01-10 by M.Hamrud (Minimisation parallelized)
+!        Modified : 99-10-10 by JN Thepaut (to accomodate for new suhess)
 !     --------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -65,13 +66,13 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,&
             &NSIM4D   ,NSIM4DL  ,RDX      ,RXMIN    ,RCVGE    ,&
             &LTEST    ,LTWANA   ,LWREINI
-USE YOMSENS  , ONLY : LSTEP    ,LMINI
+USE YOMSENS  , ONLY : LMINI
 USE YOMVRTL  , ONLY : L801TL
-USE YOMIOMI  , ONLY : NMUPD    ,NMTRA    ,LINMEM   ,LWARM
+USE YOMIOMI  , ONLY : NMUPD    ,LWARM
 USE YOEPHY   , ONLY : LEPHYS   ,LEAERO   ,LECOND   ,LECUMF   ,&
             &LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC   ,LEQNGT   ,&
             &LERADC   ,LERADI   ,LERADS   ,LESATU   ,LESICE   ,&
-            &LESURF   ,LEVDIF   ,LEDYNT   ,LEZERO   ,LAGPHY   ,&
+            &LESURF   ,LEVDIF   ,LAGPHY   ,&
             &LEPCLD   ,LEO3CH
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
             &LHMTO    ,LNEBCO   ,LNEBN    ,LNEBT    ,LRAY     ,&
@@ -86,11 +87,13 @@ IMPLICIT NONE
 
 
 
-INTEGER_M :: ITBMIN(5)
+INTEGER_M :: ITBMIN(5),&
+        &IILM,ILM(NMUPD+3)
 TYPE (DISTRIBUTED_VECTOR) ZVAZX2,ZVAZG2,ZD
 TYPE (DISTRIBUTED_VECTOR) :: ZYBAR(NMUPD),ZSBAR(NMUPD)
 TYPE (DISTRIBUTED_VECTOR) :: ZDIAG
 REAL_B :: ZCOST2,ZSTEP,ZTRIAL
+REAL_B :: ZSIZE
 EXTERNAL SIM4D,CTONB,CTCAB
 
 !     LOCAL INTEGER SCALARS
@@ -113,6 +116,13 @@ IF (NCONF /= 801) THEN
 ENDIF
 N1GDI=0
 N1SDI=1
+
+!      -------------------------------------------------------------------
+
+!*          1.5 dummy initialisation for SUHESS.
+
+IILM=1
+
 !      ------------------------------------------------------------------
 
 !*       2.    Call level 2 control routine.
@@ -141,8 +151,6 @@ IF(.NOT.LTRAJ.AND.L801TL) THEN
     LESICE=.FALSE.
     LEAERO=.FALSE.
     LEDCLD=.FALSE.
-    LEDYNT=.FALSE.
-    LEZERO=.FALSE.
     LESATU=.FALSE.
     LAGPHY=.FALSE.
     LEO3CH=.FALSE.
@@ -221,11 +229,7 @@ IF(LMINI.AND..NOT.L801TL)THEN
   ITER=NITER
   ISIM=NSIMU
   CALL ALLOCATE_VECTOR(ZDIAG,NVADIM)
-  IF (LINMEM) THEN
-    INMUPD=NMUPD
-  ELSE
-    INMUPD=1
-  ENDIF
+  INMUPD=NMUPD
   DO JUPD=1,INMUPD
     CALL ALLOCATE_VECTOR(ZYBAR(JUPD),NVADIM)
     CALL ALLOCATE_VECTOR(ZSBAR(JUPD),NVADIM)
@@ -233,7 +237,8 @@ IF(LMINI.AND..NOT.L801TL)THEN
 
 !*       4.2  Quasi Newton minimisation
 !             -------------------------
-  CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,LINMEM,LWARM)
+  CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR &
+   &,ITBMIN,ILM,IILM,ZSIZE,LWARM)
   CALL M1QN3(SIM4D,SCAAS_DV_DV,CTONB,CTCAB,IDPROB,VAZX,ZF,VAZG,ZDX &
    &,ZDF1,ZEPS,IMP,IO,INFO &
    &,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
@@ -288,7 +293,7 @@ ENDIF
 !*       5.   Cost function minimisation in the case 801
 !             ------------------------------------------
 
-IF(L801TL.AND.(LSTEP.OR.LMINI))THEN
+IF ( L801TL .AND. LMINI ) THEN
 
 !*       5.1  Various initializations
 !             -----------------------
@@ -306,11 +311,7 @@ IF(L801TL.AND.(LSTEP.OR.LMINI))THEN
   ITER=NITER
   ISIM=NSIMU
   CALL ALLOCATE_VECTOR(ZDIAG,NVADIM)
-  IF (LINMEM) THEN
-    INMUPD=NMUPD
-  ELSE
-    INMUPD=1
-  ENDIF
+  INMUPD=NMUPD
   DO JUPD=1,INMUPD
     CALL ALLOCATE_VECTOR(ZYBAR(JUPD),NVADIM)
     CALL ALLOCATE_VECTOR(ZSBAR(JUPD),NVADIM)
@@ -319,7 +320,8 @@ IF(L801TL.AND.(LSTEP.OR.LMINI))THEN
 !*       5.2  Quasi Newton minimisation
 !             -------------------------
   IF (LMINI) THEN
-    CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,LINMEM,LWARM)
+    CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR &
+     &,ITBMIN,ILM,IILM,ZSIZE,LWARM)
     CALL M1QN3(SIM4D,SCAAS_DV_DV,CTONB,CTCAB,IDPROB &
      &,VAZX,ZF,VAZG,ZDX &
      &,ZDF1,ZEPS,IMP,IO,INFO &

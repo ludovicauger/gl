@@ -1,4 +1,4 @@
-SUBROUTINE CHAVARINAD
+SUBROUTINE CHAVARINAD (PVAZG)
 
 !**** *CHAVARINAD*    - Change of Variable
 
@@ -14,9 +14,9 @@ SUBROUTINE CHAVARINAD
 
 !        *CALL* *CHAVARINAD*
 
-!        INPUT: SPA3,SPA2 of YOMSP
+!        INPUT: PVAZG and SPA3,SPA2 of YOMSP
 
-!        OUTPUT: SPA3 and SPA2 of YOMSP
+!        OUTPUT: PVAZG
 
 !     METHOD.
 !     -------
@@ -45,21 +45,28 @@ SUBROUTINE CHAVARINAD
 
 #include "tsmbkind.h"
 
+USE YOMCVA   , ONLY : NVADIM
 USE YOMCT0   , ONLY : NCNTVAR
+USE YOMCAIN  , ONLY : CAINAD
+USE YOM_DISTRIBUTED_VECTORS
 
 
 IMPLICIT NONE
 
+TYPE (distributed_vector) :: PVAZG
 
 !     ------------------------------------------------------------------
+
+IF (PVAZG%global_length  /=  NVADIM)&
+  &CALL ABOR1 ('CHAVARINAD: PVAZG%global_length  /=  NVADIM')
 
 !*    1.    CHANGE VARIABLE.
 !           ----------------
 
 IF      (NCNTVAR == 1)THEN
-!       DO NOTHING      
+  CALL CAINAD (PVAZG)
 ELSEIF (NCNTVAR == 2)THEN
-  CALL CVAR2INAD
+  CALL CVAR2INAD (PVAZG)
 ELSE
   CALL ABOR1(' BAD LUCK, ERROR NCNTVAR IN CHAVARINAD')
 ENDIF

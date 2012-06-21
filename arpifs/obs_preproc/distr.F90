@@ -42,6 +42,7 @@ SUBROUTINE DISTR
 !     -------------
 
 !     Modified 97-10-03 : D.Dent : replace SECOND and TIMEF with USER_CLOCK
+!              99-09-23 : S.Saarinen : Bug fix related to ITABLE dimensioning
 
 !     ------------------------------------------------------------------
 
@@ -49,7 +50,6 @@ SUBROUTINE DISTR
 
 #include "tsmbkind.h"
 
-USE YOMDIMO  , ONLY : NOBFNUM
 USE YOMCT0   , ONLY : LMESSP
 USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1
 USE YOMCMDDR , ONLY : NCD1RM
@@ -82,7 +82,9 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
-INTEGER_M :: ITABLE(6,20*NGLSYN),IMXRLN(1)
+INTEGER_M, allocatable :: ITABLE(:,:)  ! Used to be an automatic ITABLE(6,20*NGLSYN)
+INTEGER_M :: IMXRLN(1)
+INTEGER_M :: jscan
 
 #include "fcobs.h"
 
@@ -103,6 +105,7 @@ END INTERFACE
 !           0.1   INFORM
 
 WRITE(NULOUT,'('' *** COMPOSE A DISTRIBUTION TABLE *'')')
+
 !*
 !           0.2   NUMBER OF REPORTS FOR DISTRIBUTION
 
@@ -111,26 +114,27 @@ ILSEND = 0
 ILRECV = 0
 INSEND = 0
 INRECV = 0
-ITABLE(:,:) = NMDI
-
 !     ------------------------------------------------------------------
 
 !*       1.       COMPOSE A DISTRIBUTION TABLE
 !                 ----------------------------
 !*
 !           1.0   INITIALIZE
+!                 Scan#1 : Count for ITABLEs 2nd dimension & allocate
+!                 Scan#2 : Fill up ITABLE
 
-ISTA = 1
-IEND = 1
-IGLREP = 0
-IF( NGLSYN >= 1 )THEN
-  ST = RGLSYN(10,1)
-ENDIF
+do jscan=1,2
+ ISTA = 1
+ IEND = 1
+ IGLREP = 0
+ IF( NGLSYN >= 1 )THEN
+   ST = RGLSYN(10,1)
+ ENDIF
 !*
 !           1.1   LOOP OVER THE GLOBAL "SYNOPTIC" ARRAY
 !                 - RGLSYN SORTED WITH STATION ID IN A UNIQUE WAY
 
-DO JOBS = 2, NGLSYN
+ DO JOBS = 2, NGLSYN
 
 !*          1.2   SEARCH FOR A SEQUENCE OF MORE THAN 2 SAME STATION IDS
 !                 AND COMPOSE THE INITIAL ENTRIES FOR DISTRIBUTION
@@ -145,27 +149,37 @@ DO JOBS = 2, NGLSYN
       DO JOWN = ISTA,IEND
         IOTP = INTREA(RGLSYN( 6,JOWN))
         IF(IOTP == NPAOB) EXIT
-        DO JDES = ISTA,IEND
-          IGLREP = IGLREP + 1
-          IOWNER = INTREA(RGLSYN( 1,JOWN))
-          IDESTI = INTREA(RGLSYN( 1,JDES))
-          IREFPO = INTREA(RGLSYN( 2,JOWN))
-          IREPLN = INTREA(RGLSYN(14,JOWN))
-          ICMONM = INTREA(RGLSYN(11,JOWN))
-          ITABLE(1,IGLREP) = IOWNER      ! owner processor
-          ITABLE(2,IGLREP) = IDESTI      ! destination processor
-          ITABLE(3,IGLREP) = IREFPO      ! pointer to local CMA
-          ITABLE(4,IGLREP) = IREPLN      ! report length
-          ITABLE(5,IGLREP) = JOWN        ! sequence number in RGLSYN
-          ITABLE(6,IGLREP) = ICMONM      ! unique sequence number
-        ENDDO
+        if (jscan == 1) then
+          IGLREP = IGLREP + (IEND - ISTA + 1)
+        else
+          DO JDES = ISTA,IEND
+            IGLREP = IGLREP + 1
+            IOWNER = INTREA(RGLSYN( 1,JOWN))
+            IDESTI = INTREA(RGLSYN( 1,JDES))
+            IREFPO = INTREA(RGLSYN( 2,JOWN))
+            IREPLN = INTREA(RGLSYN(14,JOWN))
+            ICMONM = INTREA(RGLSYN(11,JOWN))
+            ITABLE(1,IGLREP) = IOWNER      ! owner processor
+            ITABLE(2,IGLREP) = IDESTI      ! destination processor
+            ITABLE(3,IGLREP) = IREFPO      ! pointer to local CMA
+            ITABLE(4,IGLREP) = IREPLN      ! report length
+            ITABLE(5,IGLREP) = JOWN        ! sequence number in RGLSYN
+            ITABLE(6,IGLREP) = ICMONM      ! unique sequence number
+          ENDDO
+        endif
       ENDDO
     ENDIF
     ST = RGLSYN(10,JOBS)
     ISTA = JOBS
     IEND = JOBS
   ENDIF
-ENDDO
+ ENDDO
+ if (jscan == 1) then
+   allocate(ITABLE(6,IGLREP))
+   WRITE(NULOUT,9990) 'ITABLE   ',SIZE(ITABLE   ),SHAPE(ITABLE   )
+   ITABLE(:,:) = NMDI
+ endif
+enddo
 
 !     ------------------------------------------------------------------
 
@@ -324,7 +338,7 @@ ENDIF
 
 !*          3.10  IS RDISTR FORMALLY CORRECT?
 
-IMXRLN(1) = MOBDD1(NCD1RM,NOBFNUM)
+IMXRLN(1) = MOBDD1(NCD1RM)
 IF(LMESSP) CALL GLOBAL('MAX',NULOUT,IMXRLN,SIZE(IMXRLN),-1)
 ICURPO = 0
 DO J = 1, INRECV
@@ -357,7 +371,7 @@ ENDIF
 !           3.11  ARE RDISTR AND RGLSYN CONSISTENT?
 
 DO J = 1, IGLREP
-  IDESTI = ITABLE(2,JOBS)
+  IDESTI = ITABLE(2,J)
   IF(IDESTI == NPRCIDS(MYPROC)) THEN
     ISEQUE = ITABLE(5,J)
     IGLONM = INTREA(RGLSYN(11,ISEQUE))
@@ -375,6 +389,8 @@ DO J = 1, IGLREP
 ENDDO
 !*
 !           3.11  INFORM
+
+deallocate(ITABLE)
 
 CALL USER_CLOCK(PTOTAL_CP=ZCT1,PELAPSED_TIME=ZWT1)
 WRITE(NULOUT,'('' *** DISTRIBUTION DONE AT NODE '',I2)')NPRCIDS(MYPROC)

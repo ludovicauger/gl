@@ -1,87 +1,104 @@
       SUBROUTINE BATOR_TICOLI
-C
-C-------------------------------------------------------------------
-C
-C  - 0 -  Declaration et initialisations des variables
-C         --------------------------------------------
-C
+
+!===================================================================
+!  Modifications
+!     10/06/1999 : passage new cma  modif CMA_open et CMA_write
+!                  modif test retour sur open
+!     21/06/1999 : PC : conversion alt en pr +IF IOCDM.NE.NWPPCD
+!     29/07/1999 : NCD1IS -> NCD1NIS   init NCD1SOH pour TOVS
+!     04/08/1999 : init NCD1SOH, NCD1NAT pour ATOVS
+!         elimination initialisation NCMOER, NCMFOE pour tovs
+!         introduction LATPASS, LAT1DVA, LAT1DSL, LAT1DUL, LATBICO
+!     20/10/1999 : Ph.C. codage specifique pour u/v des PROFILER
+!                  + nettoyage cosmetique + suppression bator_yomctpm.h
+!     06/12/1999 : verif des rabsi restant -> RABSO
+!===================================================================
+
+!-------------------------------------------------------------------
+
+!  - 0 -  Declaration et initialisations des variables
+!         --------------------------------------------
+
       IMPLICIT LOGICAL(L)
-C
 
-#include "pardimo_bator.h"
-#include "yomddrp_bator.h"
-#include "yomlwp_bator.h"
-#include "yompin_bator.h"
-#include "yomtomv_bator.h"
-#include "yomcsts_bator.h"
-#include "yomatms_bator.h"
-#include "yomctpm_bator.h"
-#include "yomdirs_bator.h"
-#include "yomdate_bator.h"
+#include "bator_pardimo.h"
+#include "bator_yomddrp.h"
+#include "bator_yomlwp.h"
+#include "bator_yompin.h"
+#include "bator_yomtomv.h"
+#include "bator_yomcsts.h"
+#include "bator_yomatms.h"
+#include "bator_yomdirs.h"
+#include "bator_yomdate.h"
 
-C
-      CHARACTER CLSID(JPXNBO)*8,CLNSID(JPXNBO)*8,CLNOEC(34)*6
-      CHARACTER CLADAT*8,CLHEUR*10
-      INTEGER   IOBIN(JPXDIMI),ICQ(5),INFO(4)
+      CHARACTER CLADAT*8,CLHEUR*10,CLNMS(JPNXBDM)*10,CLNOEC(34)*6
+      CHARACTER CLPSID*8
       INTEGER   INBOTP(JPNOTP),IPROTP(JPNOTP),INPROTP(JPNOTP)
-      INTEGER   INADTOV(JPXNBO),IOADTOV(JPXNBO)
-      INTEGER   IOADRO(JPXNBO),IADRO(JPXNBO),INADRO(JPXNBO)
-      INTEGER   IVNM(500),IFLG(500)
-      INTEGER   IPWNT(JPXNBO),ICDFLCV(0:3),ICDFLPA(0:3),IPOPAR(0:3)
+      INTEGER   IVNM(500),IFLG(500),ICQ(5),INFO(4)
+      INTEGER   ICDFLCV(0:3),ICDFLPA(0:3),IPOPAR(0:3)
       INTEGER   INBSAT(JPXSAT),ITYPSAT(JPXSAT)
       INTEGER   INBMAID(4,5),INBMAIF(4,5),INBMAIS(4,5)
-      REAL      ZOBIN(JPXDIMI),ZPPP(500),ZPRL(500),ZVAR(500)
-      REAL      ZSTDORD(0:4,27)
+      REAL      ZPPP(500),ZPRL(500),ZVAR(500)
       REAL      ZDDR1(NLENCD1),ZDDR2(NLENCD2),ZDDRS(NLENCD1+NLENCD2)
-      INTEGER   , DIMENSION(:) ,  ALLOCATABLE ::  IADWNT
-      REAL      , DIMENSION(:) ,  ALLOCATABLE ::  ZOBS
-C
-C  codes parametres actifs ou passifs
-C  ----------------------------------
-C
+
+      INTEGER       , ALLOCATABLE ::  IOBIN  (:)
+      REAL          , ALLOCATABLE ::  ZOBIN  (:)
+
+      INTEGER       , ALLOCATABLE ::  ISUITE (:)
+      INTEGER       , ALLOCATABLE ::  IWORK  (:)
+      INTEGER       , ALLOCATABLE ::  INDEX  (:)
+
+      INTEGER       , ALLOCATABLE ::  IOADRO (:)
+      INTEGER       , ALLOCATABLE ::  IADRO  (:)
+      INTEGER       , ALLOCATABLE ::  INADRO (:)
+      INTEGER       , ALLOCATABLE ::  IPWNT  (:)
+      INTEGER       , ALLOCATABLE ::  IADWNT (:)
+      REAL          , ALLOCATABLE ::  ZOBS   (:)
+      CHARACTER (8) , ALLOCATABLE ::  CLSID  (:)
+      CHARACTER (8) , ALLOCATABLE ::  CLNSID (:)
+
+!  codes parametres actifs ou passifs
+!  ----------------------------------
+
       INTEGER   IPACTIF(200),IPPASSIF(200)
-C
-C  declaration specifiques aux messages d'aeronefs
-C  -----------------------------------------------
-C
+
+!  declaration specifiques aux messages d'aeronefs
+!  -----------------------------------------------
+
       CHARACTER , DIMENSION(:) ,  ALLOCATABLE ::  CLSIDM
       INTEGER   , DIMENSION(:) ,  ALLOCATABLE ::  INADM
       INTEGER   , DIMENSION(:) ,  ALLOCATABLE ::  IOBMOD
       REAL      , DIMENSION(:) ,  ALLOCATABLE ::  ZOBMOD
-C
-C  declaration specifiques aux satellites
-C  --------------------------------------
-C
+
+!  declaration specifiques aux satellites
+!  --------------------------------------
+
       CHARACTER CLNOSAT(JPXSAT,3)*3
       INTEGER   INTCV(JPXSAT,3,0:3)
-C
-C  declaration des variables propre a la liste noire
-C  -------------------------------------------------
-C
+
+!  declaration des variables propre a la liste noire
+!  -------------------------------------------------
+
       LOGICAL   LLLINO,LLOBLN,LLVNMLN(200)
       CHARACTER CLONE(JPNOTP,1000)*8
       CHARACTER CLTPMS(JPNOTP,1000)*10,CLBDM*10
       INTEGER   INSTLN(JPNOTP),ICODLN(JPNOTP,1000)
-C
-      INTEGER   ISUITE(1,JPXNBO),IWORK(JPXNBO),INDEX(JPXNBO)
-C
-C  declaration des "function"
-C  --------------------------
-C
 
-#include "yombitu_bator.h"
+!  declaration des "function"
+!  --------------------------
 
-C
-C  initialisations par defaut
-C  --------------------------
-C
+#include "bator_yombitu.h"
+
+!  initialisations par defaut
+!  --------------------------
+
       ZDDR1(1:NLEND1I)                                 = FLOAT(NABSO)
       ZDDR2(1:NLEND1I)                                 = FLOAT(NABSO)
       ZDDR1(NLEND1I+1:NLEND1I+NLEND1R)                 = RABSO
       ZDDR2(NLEND1I+1:NLEND1I+NLEND1R)                 = RABSO
       ZDDR1(NLEND1I+NLEND1R+1:NLEND1I+NLEND1R+NLEND1C) = FLOAT(NABSO)
       ZDDR2(NLEND1I+NLEND1R+1:NLEND1I+NLEND1R+NLEND1C) = FLOAT(NABSO)
-C
+
       IOADRO  = 0
       IADRO   = 0
       INADTOV = 0
@@ -89,67 +106,27 @@ C
       IPWNT   = 0
       ITYPSAT = -1
       INBSAT  = 0
-      ZSTDORD = 9999.99
-C
+
       ICDFLCV(0)    =    0
       ICDFLCV(1)    =    0
       ICDFLCV(2)    =    3
       ICDFLCV(3)    =    0
-C
+
       ICDFLPA(0)    =    0
       ICDFLPA(1)    =    0
       ICDFLPA(2)    =    3
       ICDFLPA(3)    =    0
-C
+
       IPOPAR(0)     =    6
       IPOPAR(1)     =    5
       IPOPAR(2)     =    4
       IPOPAR(3)     =    3
-C
+
       IUN           =    1
-C
-      ZSTDORD(1, 1) = 1.17
-      ZSTDORD(1, 2) =  .37
-      ZSTDORD(1, 3) =  .39
-      ZSTDORD(1, 4) =  .25
-      ZSTDORD(1, 5) =  .30
-      ZSTDORD(1, 6) =  .40
-      ZSTDORD(1, 7) =  .61
-      ZSTDORD(1,10) =  .81
-      ZSTDORD(1,11) = 1.30
-      ZSTDORD(1,12) = 1.50
-      ZSTDORD(1,13) =  .53
-      ZSTDORD(1,14) =  .37
-      ZSTDORD(1,15) =  .29
-      ZSTDORD(1,22) =  .33
-      ZSTDORD(1,23) =  .22
-      ZSTDORD(1,24) =  .28
-      ZSTDORD(2, 1) = 1.17
-      ZSTDORD(2, 2) =  .37
-      ZSTDORD(2, 3) =  .39
-      ZSTDORD(2, 4) =  .25
-      ZSTDORD(2, 5) =  .30
-      ZSTDORD(2, 6) =  .50
-      ZSTDORD(2, 7) =  .90
-      ZSTDORD(2,10) = 1.30
-      ZSTDORD(2,11) = 1.30
-      ZSTDORD(2,12) = 1.50
-      ZSTDORD(2,13) =  .90
-      ZSTDORD(2,14) =  .60
-      ZSTDORD(2,15) =  .40
-      ZSTDORD(2,22) =  .33
-      ZSTDORD(2,23) =  .22
-      ZSTDORD(2,24) =  .28
-      ZSTDORD(3, 1) = 1.17
-      ZSTDORD(3, 2) =  .37
-      ZSTDORD(3, 3) =  .39
-      ZSTDORD(3,22) =  .33
-      ZSTDORD(3,23) =  .22
-      ZSTDORD(3,24) =  .28
-C
+
       INBOCOP       = 0
       INBSYNOP      = 0
-      INBSHIP       = 0
+      INBSHIP       = 0 
       INBSYNOR      = 0
       INBAIREP      = 0
       INBAMDAR      = 0
@@ -168,10 +145,12 @@ C
       INBPILOTSHIP  = 0
       INBPILOTMOBIL = 0
       INBEUROPROFIL = 0
+      INBPROFILER   = 0
       INBSATEM      = 0
       INBTOVS120    = 0
+      INBATOVS      = 0
       INBERS1UWI    = 0
-C
+
       CLNOEC        = '      '
 
       IPACTIF       = 0
@@ -185,83 +164,192 @@ C
       IPPASSIF(NVNUMB(45)) = 1
       IPACTIF( NVNUMB(46)) = 0
       IPPASSIF(NVNUMB(46)) = 1
-C
-C  Lecture de la liste des observations a ne pas utiliser
-C  ------------------------------------------------------
-C
+
+      DO J=1,JPNXBDM
+        CLNMS(J) = '          '
+      ENDDO
+
+!     CLNMS( 11) = 'SYNOP     '      SYNOP
+!     CLNMS( 14) = 'SYNOP     '      SYNOP automatique
+!     CLNMS( 15) = 'SYNOR     '      SYNOR
+!     CLNMS( 21) = 'SHIP      '      SHIP
+!     CLNMS( 24) = 'SHIP      '      SHIP automatique
+!     CLNMS( 32) = 'PILOT     '      PILOT
+!     CLNMS( 33) = 'PILOTSHIP '      PILOT SHIP
+!     CLNMS( 34) = 'PROFILER  '      PROFILER
+!     CLNMS(134) = 'EUROPROFIL'      EUROPROFIL
+!     CLNMS( 35) = 'TEMP      '      TEMP
+!     CLNMS( 36) = 'TEMPSHIP  '      TEMP SHIP
+!     CLNMS( 37) = 'TEMPMOBIL '      TEMP mobile
+!     CLNMS( 63) = 'BATHY     '      BATHY
+!     CLNMS( 64) = 'TESAC     '      TESAC
+!     CLNMS( 86) = 'SATEM     '      SATEM 500 km
+!     CLNMS( 88) = 'SATOB     '      SATOB
+!     CLNMS(135) = 'TEMPDROP  '      TEMP DROP
+!     CLNMS(141) = 'AIREP     '      AIREP
+!     CLNMS(144) = 'AMDAR     '      AMDAR
+!     CLNMS(145) = 'ACAR      '      ACAR
+!     CLNMS(165) = 'BUOY      '      BUOY
+!     CLNMS(186) = 'TOVS120   '      TOVS
+!     CLNMS(213) = 'RADIANCE  '      RADIANCE
+
+      CLNMS( 11) = 'SYNOP     '
+      CLNMS( 14) = 'SYNOP     '
+      CLNMS( 15) = 'SYNOR     '
+      CLNMS( 21) = 'SHIP      '
+      CLNMS( 24) = 'SHIP      '
+      CLNMS( 32) = 'PILOT     '
+      CLNMS( 33) = 'PILOTSHIP '
+      CLNMS( 34) = 'PROFILER  '
+      CLNMS(134) = 'EUROPROFIL'
+      CLNMS( 35) = 'TEMP      '
+      CLNMS( 36) = 'TEMPSHIP  '
+      CLNMS( 37) = 'TEMPMOBIL '
+      CLNMS( 63) = 'BATHY     '
+      CLNMS( 64) = 'TESAC     '
+      CLNMS( 86) = 'SATEM     '
+      CLNMS( 88) = 'SATOB     '
+      CLNMS(135) = 'TEMPDROP  '
+      CLNMS(141) = 'AIREP     '
+      CLNMS(144) = 'AMDAR     '
+      CLNMS(145) = 'ACAR      '
+      CLNMS(165) = 'BUOY      '
+      CLNMS(186) = 'TOVS120   '
+      CLNMS(213) = 'RADIANCE  '
+
+!  Lecture de la liste des observations a ne pas utiliser
+!  ------------------------------------------------------
+
       LLLINO = .FALSE.
-C
+
       OPEN (UNIT=NULFLN,FILE='PATOUCH',STATUS='OLD',FORM='FORMATTED',
-     S      IOSTAT=IVG)
-C
+     &      IOSTAT=IVG)
+
       IF ( IVG.NE.0 ) THEN
         WRITE (NULOUT,001) IVG
  001    FORMAT(//,' Ouverture fichier contenant la liste des '
-     S         'observations a ne pas utiliser impossible   '
-     S         'Code reponse : ',I13,//)
+     &         'observations a ne pas utiliser impossible   '
+     &         'Code reponse : ',I13,//)
         GOTO 100
       ENDIF
-C
+
       INSTLN = 1
-C
+
  002  READ (NULFLN,003,ERR=004,END=005) ITYPST,
-     S                                  CLTPMS(ITYPST,INSTLN(ITYPST)),
-     S                                  ICODLN(ITYPST,INSTLN(ITYPST)),
-     S                                  CLONE(ITYPST,INSTLN(ITYPST))
+     &                                  CLTPMS(ITYPST,INSTLN(ITYPST)),
+     &                                  ICODLN(ITYPST,INSTLN(ITYPST)),
+     &                                  CLONE(ITYPST,INSTLN(ITYPST))
  003  FORMAT(I2,1X,A10,1X,I3,1X,A8)
       INSTLN(ITYPST) = INSTLN(ITYPST) + 1
  004  GOTO 002
-C
+
  005  CLOSE (NULFLN)
-C
+
       DO J=1,JPNOTP
         INSTLN(J) = INSTLN(J) - 1
         IF ( INSTLN(J).NE.0 ) LLLINO = .TRUE.
       ENDDO
-C
+
       INTCV   = 0
       CLNOSAT = '   '
-C
+
       CLSID  = '        '
       CLNSID = '        '
-C
-C-------------------------------------------------------------------
-C
-C   - 1 -  Chargement des observations
-C          ---------------------------
-C
- 100  CONTINUE
-C
-C  Ouverture du fichier issu de l'extraction
-C  -----------------------------------------
-C
-      OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
-C
+
+!  Lecture preliminaire pour initialisation de parametres de dimensionnement
+!  -------------------------------------------------------------------------
+
+      OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN',
+     &      IOSTAT=IGOR)
+
+      IF ( IGOR.NE.0 ) THEN
+        WRITE (NULOUT,006)
+ 006    FORMAT(//,' Probleme lors de l''ouverture du fichier OBSOUL ',
+     &         'pour la lecture preliminaire',//,' Fin de Bator sur ',
+     &         'erreur ',//)
+        STOP
+      ENDIF
+
+      IRLNTOT = 0
+      INMXOBS = 0
+      READ (NULOBI,*) NDATE,NRESO
+
+ 007  READ (NULOBI,*,ERR=008,END=009) IPRLN,IPOTP,IPOCH,ZPLAT,ZPLON,
+     &  CLPSID,IPDAT,IPETM,ZPALT,IPNLV,IPRFL,IPSTD,
+     &     (IVNM(J),ZPPP(J),ZPRL(J),ZVAR(J),IFLG(J),J=1,IPNLV)
+      IRLNTOT = IRLNTOT + IPRLN
+      INMXOBS = INMXOBS + 1
+      GOTO 007
+ 008  WRITE (NULOUT,010)
+      STOP
+ 009  CLOSE (NULOBI)
+
+ 010  FORMAT(//,' Probleme lors de la lecture preliminaire du fichier ',
+     &       'OBSOUL.',//,' Fin de Bator sur erreur ',//) 
+
+!  Allocation dynamique des tableaux de travail
+!  --------------------------------------------
+
+      WRITE (NULOUT,531)
+      ALLOCATE ( ISUITE   (INMXOBS) )
+      ALLOCATE ( IWORK    (INMXOBS) )
+      ALLOCATE ( INDEX    (INMXOBS) )
+      ALLOCATE ( IOADRO   (INMXOBS) )
+      ALLOCATE ( IADRO    (INMXOBS) )
+      ALLOCATE ( INADRO   (INMXOBS) )
+      ALLOCATE ( IPWNT    (INMXOBS) )
+      ALLOCATE ( CLSID    (INMXOBS) )
+      ALLOCATE ( CLNSID   (INMXOBS) )
+      ALLOCATE ( IOBIN    (IRLNTOT) )
+      ALLOCATE ( ZOBIN    (IRLNTOT) )
+
+      WRITE (NULOUT,532) ' ISUITE   ',SIZE(ISUITE),SHAPE(ISUITE)
+      WRITE (NULOUT,532) ' IWORK    ',SIZE(IWORK ),SHAPE(IWORK )
+      WRITE (NULOUT,532) ' INDEX    ',SIZE(INDEX ),SHAPE(INDEX )
+      WRITE (NULOUT,532) ' IOADRO   ',SIZE(IOADRO),SHAPE(IOADRO)
+      WRITE (NULOUT,532) ' IADRO    ',SIZE(IADRO ),SHAPE(IADRO )
+      WRITE (NULOUT,532) ' INADRO   ',SIZE(INADRO),SHAPE(INADRO)
+      WRITE (NULOUT,532) ' IPWNT    ',SIZE(IPWNT ),SHAPE(IPWNT )
+      WRITE (NULOUT,532) ' CLSID    ',SIZE(CLSID ),SHAPE(CLSID )
+      WRITE (NULOUT,532) ' CLNSID   ',SIZE(CLNSID),SHAPE(CLNSID)
+      WRITE (NULOUT,532) ' IOBIN    ',SIZE(IOBIN ),SHAPE(IOBIN )
+      WRITE (NULOUT,532) ' ZOBIN    ',SIZE(ZOBIN ),SHAPE(ZOBIN )
+
+!-------------------------------------------------------------------
+
+!   - 1 -  Chargement des observations
+!          ---------------------------
+
+!  Ouverture du fichier issu de l'extraction
+!  -----------------------------------------
+
+ 100  OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
+
       READ (NULOBI,*) NDATE,NRESO
       WRITE (NULOUT,101) NDATE,NRESO,LMODAI,LINCRE,NRESUPD,NODEPT
  101  FORMAT(/,' Date du fichier           : ',I10,/,
-     S         ' Reseau traite             : ',I10,///,
-     S         ' contenu de NADIRS : ',/,1X,17('-'),//,
-     S         '   LMODAI      .',L1,'.',/,
-     S         '   LINCRE      .',L1,'.',/,
-     S         '   NRESUPD     ',I3,/,
-     S         '   NODEPT      ',I3,///)
-C
+     &         ' Reseau traite             : ',I10,///,
+     &         ' contenu de NADIRS : ',/,1X,17('-'),//,
+     &         '   LMODAI      .',L1,'.',/,
+     &         '   LINCRE      .',L1,'.',/,
+     &         '   NRESUPD     ',I3,/,
+     &         '   NODEPT      ',I3,///)
+
       IHEURE = NRESO * 10000
-C
+
       IFIN   = 0
       INBOBS = 0
-C
-      DO JOBS=1,JPXNBO
+
+      DO JOBS=1,INMXOBS
         IOADRO(JOBS) = IFIN
-        READ (NULOBI,*,END=102)
-     S     IOBIN(IFIN+NCIRLN),IOBIN(IFIN+NCIOTP),IOBIN(IFIN+NCIOCH),
-     S     ZOBIN(IFIN+NCILAT),ZOBIN(IFIN+NCILON),CLNSID(JOBS),
-     S     IOBIN(IFIN+NCIDAT),IOBIN(IFIN+NCIETM),ZOBIN(IFIN+NCIALT),
-     S     IOBIN(IFIN+NCINLV),IOBIN(IFIN+NCIRFL),IOBIN(IFIN+NCISTD),
-     S     (IVNM(J),ZPPP(J),ZPRL(J),ZVAR(J),IFLG(J),
-     S     J=1,IOBIN(IFIN+NCINLV))
-C
+        READ (NULOBI,*,END=102) 
+     &     IOBIN(IFIN+NCIRLN),IOBIN(IFIN+NCIOTP),IOBIN(IFIN+NCIOCH),
+     &     ZOBIN(IFIN+NCILAT),ZOBIN(IFIN+NCILON),CLNSID(JOBS),
+     &     IOBIN(IFIN+NCIDAT),IOBIN(IFIN+NCIETM),ZOBIN(IFIN+NCIALT),
+     &     IOBIN(IFIN+NCINLV),IOBIN(IFIN+NCIRFL),IOBIN(IFIN+NCISTD),
+     &     (IVNM(J),ZPPP(J),ZPRL(J),ZVAR(J),IFLG(J),
+     &     J=1,IOBIN(IFIN+NCINLV))
+
         DO JW=1,IOBIN(IFIN+NCINLV)
           ID = IFIN + NCILET + (JW-1)*NCILBO
           IOBIN(ID+NCIVNM) = IVNM(JW)
@@ -270,81 +358,77 @@ C
           ZOBIN(ID+NCIVAR) = ZVAR(JW)
           IOBIN(ID+NCIFLG) = IFLG(JW)
         ENDDO
-C
+
         IFIN   = IFIN + IOBIN(IFIN+1)
         INBOBS = INBOBS + 1
       ENDDO
-C
+
  102  CLOSE(NULOBI)
-C
+
       IFININ = IFIN
-C
-C-------------------------------------------------------------------
-C
-C   - 2 -  Tri par type d'observation
-C          --------------------------
-C
- 200  CONTINUE
-C
+
+!-------------------------------------------------------------------
+
+!   - 2 -  Tri par type d'observation
+!          --------------------------
+
       DO JO=1,INBOBS
         IADO = IOADRO(JO)
         IOTP = IOBIN(IADO+NCIOTP)
-        ISUITE(1,JO) = JO + IOTP*1000000
+        ISUITE(JO) = JO + IOTP*1000000
       ENDDO
-C
+
       IMODE   = 0
-C
+
       CALL BATOR_TRI(IMODE,IWORK,ISUITE,INDEX,INBOBS)
-C
+
       DO JO=1,INBOBS
-        IADRO(JO) = IOADRO( MOD( ISUITE(1,INDEX(JO)) , 1000000 ) )
-        CLSID(JO) = CLNSID( MOD( ISUITE(1,INDEX(JO)) , 1000000 ) )
+        IADRO(JO) = IOADRO( MOD( ISUITE(INDEX(JO)) , 1000000 ) )
+        CLSID(JO) = CLNSID( MOD( ISUITE(INDEX(JO)) , 1000000 ) )
       ENDDO
-C
-C  pour chaque categorie d'obs. positionnement premiere obs.
-C  ---------------------------------------------------------
-C
+
+!  pour chaque categorie d'obs. positionnement premiere obs.
+!  ---------------------------------------------------------
+
       INBOTP = 0
       ITYPO  = 0
-C
+
       DO JO=1,INBOBS
         IADO         = IADRO(JO)
         IOTP         = IOBIN(IADO+NCIOTP)
         INBOTP(IOTP) = INBOTP(IOTP) + 1
-C
+
         IF ( IOTP.NE.ITYPO ) THEN
           ITYPO         = IOTP
           IPROTP(ITYPO) = JO - 1
         ENDIF
       ENDDO
-C
-C-------------------------------------------------------------------
-C
-C   - 3 -  Traitements specifiques
-C          -----------------------
-C
- 300  CONTINUE
-C
-C--------------------------------------------------------------------
 
-C   - 3.1 -  Recherche dans les categories NDRIBU, NPILOT, NSYNOP et
-C            et NTEMP  des messages  ayant meme origine et heures de
-C            production  differentes;  parmi ceux  trouves,  seul le
-C            message  dont l'heure  est la  plus proche  de celle du
-C            reseau est retenu
-C            -------------------------------------------------------
-C
-C     CALL BATOR_SELECT(ZOBIN(1),IOBIN(1),IFIN,IADRO(1),INBOBS,CLSID)
-C
-C--------------------------------------------------------------------
-C
-C   - 3.2 -  Traitement des messages d'aeronefs
-C            ----------------------------------
-C
+!-------------------------------------------------------------------
+
+!   - 3 -  Traitements specifiques
+!          -----------------------
+
+!--------------------------------------------------------------------
+
+!   - 3.1 -  Recherche dans les categories NDRIBU, NPILOT, NSYNOP et
+!            et NTEMP  des messages  ayant meme origine et heures de 
+!            production  differentes;  parmi ceux  trouves,  seul le
+!            message  dont l'heure  est la  plus proche  de celle du
+!            reseau est retenu
+!            -------------------------------------------------------
+
+!     CALL BATOR_SELECT(ZOBIN(1),IOBIN(1),IFIN,IADRO(1),INBOBS,CLSID)
+
+!--------------------------------------------------------------------
+
+!   - 3.2 -  Traitement des messages d'aeronefs
+!            ----------------------------------
+
         INBMAID = 0
         INBMAIF = 0
         INBMAIS = 0
-C
+
         DO JO=1,INBOTP(NAIREP)
           IADO = IADRO(IPROTP(NAIREP)+JO)
           IOTP = IOBIN(IADO+NCIOTP)
@@ -356,7 +440,7 @@ C
             IMES   = 2
           ELSE IF ( ITPM.EQ.145 ) THEN
             IMES = 3
-          ELSE
+          ELSE 
             IMES = 4
           ENDIF
           IF ( IPHV.EQ.3 .OR. IPHV.EQ.4 ) THEN
@@ -371,10 +455,10 @@ C
           INBMAID(IMES,IFV) = INBMAID(IMES,IFV) + 1
           INBMAID(IMES,  5) = INBMAID(IMES,  5) + 1
         ENDDO
-C
-C       CALL BATOR_AERO(IOBIN,ZOBIN,IFIN,INBOBS,IADRO,CLSID,
-C    S                  INBOTP(NAIREP),IPROTP(NAIREP))
-C
+
+!       CALL BATOR_AERO(IOBIN,ZOBIN,IFIN,INBOBS,IADRO,CLSID,
+!    &                  INBOTP(NAIREP),IPROTP(NAIREP))
+
         DO JO=1,INBOTP(NAIREP)
           IADO = IADRO(IPROTP(NAIREP)+JO)
           IOTP = IOBIN(IADO+NCIOTP)
@@ -387,7 +471,7 @@ C
             IMES   = 2
           ELSE IF ( ITPM.EQ.145 ) THEN
             IMES = 3
-          ELSE
+          ELSE 
             IMES = 4
           ENDIF
           IF ( IPHV.EQ.3 .OR. IPHV.EQ.4 ) THEN
@@ -420,56 +504,48 @@ C
         WRITE (NULOUT,303) (INBMAIF(3,J),J=1,5)
         WRITE (NULOUT,304) (INBMAIF(4,J),J=1,5)
  301    FORMAT(//,10X,'dans le fichier OBSOUL, issu de la BDM ',//,
-     S         ,12X,49('-'),/,11X,'|   vol      montee  descente  ',
-     S         '  autre     total  |',/,2X,59('-'),/,' |  AIREP  |',
-     S         5(I7,'  |'),/,2X,59('-'))
+     &         ,12X,49('-'),/,11X,'|   vol      montee  descente  ',
+     &         '  autre     total  |',/,2X,59('-'),/,' |  AIREP  |',
+     &         5(I7,'  |'),/,2X,59('-'))
  302    FORMAT(' |  AMDAR  |',5(I7,'  |'),/,2X,59('-'))
  303    FORMAT(' |   ACAR  |',5(I7,'  |'),/,2X,59('-'))
  304    FORMAT(' |  autre  |',5(I7,'  |'),/,2X,59('-'),/)
  305    FORMAT(10X,'Observations supprimees ',//,
-     S         ,12X,49('-'),/,11X,'|   vol      montee  descente  ',
-     S         '  autre     total  |',/,2X,59('-'),/,' |  AIREP  |',
-     S         5(I7,'  |'),/,2X,59('-'))
+     &         ,12X,49('-'),/,11X,'|   vol      montee  descente  ',
+     &         '  autre     total  |',/,2X,59('-'),/,' |  AIREP  |',
+     &         5(I7,'  |'),/,2X,59('-'))
  306    FORMAT(10X,'Observations retenues ',//,
-     S         12X,49('-'),/,11X,'|   vol      montee  descente  ',
-     S         '  autre     total  |',/,2X,59('-'),/,' |  AIREP  |',
-     S         5(I7,'  |'),/,2X,59('-'))
-C
-C--------------------------------------------------------------------
-C
-C  - 4 -  Transformation des SATEM 14+3 couches en SATEM 7+3 couches
-C         ----------------------------------------------------------
-C
- 400  CONTINUE
-C
+     &         12X,49('-'),/,11X,'|   vol      montee  descente  ',
+     &         '  autre     total  |',/,2X,59('-'),/,' |  AIREP  |',
+     &         5(I7,'  |'),/,2X,59('-'))
+
+!--------------------------------------------------------------------
+
+!  - 4 -  Transformation des SATEM 14+3 couches en SATEM 7+3 couches
+!         ----------------------------------------------------------
+
       CALL BATOR_SATEM_7C(ZOBIN,IOBIN,IFIN,IADRO,INBOBS,
-     S                    INBOTP(NSATEM),IPROTP(NSATEM))
-C
-C--------------------------------------------------------------------
-C
-C  - 5 -  Reformatage des observations
-C         ----------------------------
-C
- 500  CONTINUE
-C
-C--------------------------------------------------------------------
-C
-C  - 5.1 -  Suppression des SYNOP, DRIBU, TEMP et PILOT dupliques
-C           saisie des messages d'aeronefs modifies
-C           -----------------------------------------------------
-C
- 510  CONTINUE
-C
+     &                    INBOTP(NSATEM),IPROTP(NSATEM))
+
+!--------------------------------------------------------------------
+
+!  - 5 -  Reformatage des observations
+!         ----------------------------
+
+!  - 5.1 -  Suppression des SYNOP, DRIBU, TEMP et PILOT dupliques
+!           saisie des messages d'aeronefs modifies
+!           -----------------------------------------------------
+
       INEWNB = 0
-C
+
       DO JO=1,INBOBS
         ILPREND = 0
         IOAD    = IADRO(JO)
         IOTP    = IOBIN(IOAD+NCIOTP)
         IF ( ( IOTP.EQ.NDRIBU .OR. IOTP.EQ.NPILOT .OR.
-     S         IOTP.EQ.NSYNOP .OR. IOTP.EQ.NTEMP  .OR.
-     S         IOTP.EQ.NAIREP ) .AND.
-     S         IOBIN(IOAD+NCISTD)/1000000.EQ.1         ) THEN
+     &         IOTP.EQ.NSYNOP .OR. IOTP.EQ.NTEMP  .OR. 
+     &         IOTP.EQ.NAIREP ) .AND.
+     &         IOBIN(IOAD+NCISTD)/1000000.EQ.1         ) THEN
           ILPREND = 0
         ELSE
           ILPREND = 1
@@ -480,88 +556,85 @@ C
           CLNSID(INEWNB) = CLSID(JO)
         ENDIF
       ENDDO
-C
+
       INBOBS = INEWNB
-C
-C--------------------------------------------------------------------
-C
-C  - 5.2 -  Tri par categories de messages
-C           ------------------------------
-C
- 520  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.2 -  Tri par categories de messages
+!           ------------------------------
+
       DO JO=1,INBOBS
         IADO = IOADRO(JO)
         IOTP = IOBIN(IADO+NCIOTP)
-        ISUITE(1,JO) = JO + IOTP*1000000
+        ISUITE(JO) = JO + IOTP*1000000
       ENDDO
-C
+
       IMODE   = 0
-C
+
       CALL BATOR_TRI(IMODE,IWORK,ISUITE,INDEX,INBOBS)
-C
+
       DO JO=1,INBOBS
-        IADRO(JO) = IOADRO( MOD( ISUITE(1,INDEX(JO)) , 1000000 ) )
-        CLSID(JO) = CLNSID( MOD( ISUITE(1,INDEX(JO)) , 1000000 ) )
+        IADRO(JO) = IOADRO( MOD( ISUITE(INDEX(JO)) , 1000000 ) )
+        CLSID(JO) = CLNSID( MOD( ISUITE(INDEX(JO)) , 1000000 ) )
       ENDDO
-C
-C  Pour chaque categorie d'obs. positionnement premiere obs.
-C  ---------------------------------------------------------
-C
+
+!  Pour chaque categorie d'obs. positionnement premiere obs.
+!  ---------------------------------------------------------
+
       INBOTP = 0
       IPROTP = -1
       ITYPO  = 0
-C
+
       DO JO=1,INBOBS
         IADO         = IADRO(JO)
         IOTP         = IOBIN(IADO+NCIOTP)
         INBOTP(IOTP) = INBOTP(IOTP) + 1
-C
+
         IF ( IOTP.NE.ITYPO ) THEN
           ITYPO         = IOTP
           IPROTP(ITYPO) = JO - 1
         ENDIF
       ENDDO
-C
-C--------------------------------------------------------------------
-C
-C  - 5.3 -  Positionnement des obs. dans ZOBS
-C           ---------------------------------
-C
- 530  CONTINUE
-C
-C  allocation de IADWNT
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.3 -  Positionnement des obs. dans ZOBS
+!           ---------------------------------
+
+!  allocation de IADWNT
+
       INLVT = 0
       DO JO=1,INBOBS
         IADO       = IADRO(JO)
         INLV       = IOBIN(IADO+NCINLV)
         ITPM       = MOD( IOBIN(IADO+NCIOCH) , 1000 )
         INWS       = 0
-        IF ( ITPM.NE.NGTHR1 .AND. ITPM.NE.NGTHR2 ) THEN
+        IF ( ITPM.NE.NGTHR1 .AND. ITPM.NE.NGTHR2 .AND. 
+     &	ITPM.NE.NGTHRB ) THEN
           DO JW=1,INLV
             IADW  = IADO + NCILET + (JW-1)*NCILBO
             IOVNM = IOBIN(IADW+NCIVNM)
-            IF ( IOVNM.EQ.NVNUMB( 1) .OR. IOVNM.EQ.NVNUMB(56) .OR.
-     &           IOVNM.EQ.NVNUMB(62)      ) INWS = INWS + 1
+            IF ( IOVNM.EQ.NVNUMB( 1) .OR. IOVNM.EQ.NVNUMB( 2) .OR. 
+     &           IOVNM.EQ.NVNUMB(56) .OR. IOVNM.EQ.NVNUMB(62)      )
+     &        INWS = INWS + 1
           ENDDO
         ELSE
           INLV = INLV - 3
         ENDIF
         INLVT = INLVT + INLV + INWS
       ENDDO
-C
+
       ALLOCATE ( IADWNT(INLVT) )
       IADWNT = 0
       WRITE (NULOUT,531)
       WRITE (NULOUT,532) ' IADWNT   ',SIZE(IADWNT),SHAPE(IADWNT)
  531  FORMAT(/'   Allocation de tableaux ',/,3X,22('-'),/)
  532  FORMAT(' tableau ',A10,' alloue ',2I11)
-C
+
       IFIN   = 0
       IPW    = 0
-      INBTOV = 0
-C
+
       DO JO=1,INBOBS
         IADO       = IADRO(JO)
         INLV       = IOBIN(IADO+NCINLV)
@@ -571,23 +644,8 @@ C
         IPWNT(JO)  = IPW
         IPWP       = 0
         INADRO(JO) = IFIN
-C
-        IF ( ITPM.NE.NGTHR1 .AND. ITPM.NE.NGTHR2 ) THEN
-          DO JW=1,INLV
-            IADW  = IADO + NCILET + (JW-1)*NCILBO
-            IPW   = IPW + 1
-            IPWP  = IPWP + 1
-            IADWNT(IPWNT(JO)+JW) = IPWP
-            IOVNM = IOBIN(IADW+NCIVNM)
-            IF ( IOVNM.EQ.NVNUMB( 1) .OR. IOVNM.EQ.NVNUMB(56) .OR.
-     &           IOVNM.EQ.NVNUMB(62)      ) THEN
-              IPW  = IPW + 1
-              IPWP = IPWP + 1
-              INWS = INWS + 1
-            ENDIF
-          ENDDO
-          ICMLET = NCMLET(IOTP) + NLNOHI(IOTP) + NLNOHR(IOTP)
-        ELSE
+
+        IF( ITPM == NGTHR1 .OR. ITPM == NGTHR2 ) THEN  ! tovs
           DO JW=4,INLV
             IPW   = IPW + 1
             IPWP  = IPWP + 1
@@ -595,25 +653,43 @@ C
           ENDDO
           INLV   = INLV - 3
           ICMLET = NCMLET(IOTP) + NLNOHTOV
-          INBTOV = INBTOV + 1
-          IOADTOV(INBTOV) = IADRO(JO)
-          INADTOV(INBTOV) = INADRO(JO)
+	ELSE IF ( ITPM == NGTHRB ) THEN  ! Atovs
+          DO JW=4,INLV
+            IPW   = IPW + 1
+            IPWP  = IPWP + 1
+            IADWNT(IPWNT(JO)+JW-3) = IPWP
+          ENDDO
+          INLV   = INLV - 3
+          ICMLET = NCMLET(IOTP) + NLNOHTOVA
+        ELSE  ! autres obs
+          DO JW=1,INLV
+            IADW  = IADO + NCILET + (JW-1)*NCILBO
+            IPW   = IPW + 1
+            IPWP  = IPWP + 1
+            IADWNT(IPWNT(JO)+JW) = IPWP
+            IOVNM = IOBIN(IADW+NCIVNM)
+            IF ( IOVNM.EQ.NVNUMB( 1) .OR. IOVNM.EQ.NVNUMB( 2) .OR. 
+     &           IOVNM.EQ.NVNUMB(56) .OR. IOVNM.EQ.NVNUMB(62)     ) THEN
+              IPW  = IPW + 1
+              IPWP = IPWP + 1
+              INWS = INWS + 1
+            ENDIF
+          ENDDO
+          ICMLET = NCMLET(IOTP)
         ENDIF
         IFIN = IFIN + ICMLET + (INLV+INWS)*NCMLBO(IOTP)
       ENDDO
-C
+
       ALLOCATE ( ZOBS(IFIN) )
       WRITE (NULOUT,532) ' ZOBS     ',SIZE(ZOBS),SHAPE(ZOBS)
-C
+
       ZOBS = RABSO
-C
-C--------------------------------------------------------------------
-C
-C  - 5.4 -  Saisie des valeurs constantes dans la locomotive
-C           ------------------------------------------------
-C
- 540  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.4 -  Saisie des valeurs constantes dans la locomotive
+!           ------------------------------------------------
+
       DO JO=1,INBOBS
         IADO = INADRO(JO)
         IOAD = IADRO(JO)
@@ -642,7 +718,7 @@ C
         ZOBS(IADO+NCMREV1)  = FLOAT(0)
         ZOBS(IADO+NCMRBLE)  = FLOAT(0)
         ZOBS(IADO+NCMBOX)   = FLOAT(NABSO)
-C
+
         ZOBS(IADO+NCMSID )  = ICHAR(CLSID(JO)(1:1))
         ZOBS(IADO+NCMSID2)  = ICHAR(CLSID(JO)(2:2))
         ZOBS(IADO+NCMSID3)  = ICHAR(CLSID(JO)(3:3))
@@ -651,30 +727,28 @@ C
         ZOBS(IADO+NCMSID6)  = ICHAR(CLSID(JO)(6:6))
         ZOBS(IADO+NCMSID7)  = ICHAR(CLSID(JO)(7:7))
         ZOBS(IADO+NCMSID8)  = ICHAR(CLSID(JO)(8:8))
-C
+         
         ZOBS(IADO+NCMLAT)   = ZOBIN(IOAD+NCILAT) * RDERAD
         ZOBS(IADO+NCMLON)   = ZOBIN(IOAD+NCILON) * RDERAD
         ZOBS(IADO+NCMALT)   = ZOBIN(IOAD+NCIALT)
       ENDDO
-C
-C  donnees manquantes
-C
+
+!  donnees manquantes
+
       DO JO=1,INBOBS
         IADO = INADRO(JO)
         IOAD = IADRO(JO)
         IF ( ZOBIN(IOAD+NCIALT).EQ.RABSI ) ZOBS(IADO+NCMALT) = RABSO
       ENDDO
-C
-C--------------------------------------------------------------------
-C
-C  - 5.5 -  Saisie des valeurs complexes de la locomotive
-C           ---------------------------------------------
-C
- 550  CONTINUE
-C
-C  caracteristiques de l'observation (NCMOCH)
-C  ------------------------------------------
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.5 -  Saisie des valeurs complexes de la locomotive
+!           ---------------------------------------------
+
+!  caracteristiques de l'observation (NCMOCH)
+!  ------------------------------------------
+
       DO JO=1,INBOBS
         IADO    = INADRO(JO)
         IOAD    = IADRO(JO)
@@ -685,47 +759,47 @@ C
         ITECINV = MOD( IOBIN(IOAD+NCIOCH)/100000 , 100 )
         IZONGEO = MOD( IOBIN(IOAD+NCIOCH)/10000000 , 10 )
         ITERMER = MOD( IOBIN(IOAD+NCIOCH)/100000000 , 10 )
-C
+
         IBITPOS = 1
         IOCH    = KBITEC(IOCH,ICODMES,IBITPOS)
-C
+
         IBITPOS = 11
-C
+
         IF ( IOTP.EQ.NSYNOP .OR. IOTP.EQ.NSATOB .OR.
      S       IOTP.EQ.NDRIBU .OR. IOTP.EQ.NTEMP  .OR.
      S       IOTP.EQ.NPILOT .OR. IOTP.EQ.NSATEM      ) THEN
           IOCH    = KBITEC(IOCH,ITYPINS,IBITPOS)
         ELSE IF ( IOTP.EQ.NAIREP ) THEN
           ISYSNAV = MOD( ITYPINS , 10 )
-          IPHVOL  = ITYPINS / 10
+          IPHVOL  = ITYPINS / 10 
           IOCH    = KBITEC(IOCH,ISYSNAV,IBITPOS)
           IBITPOS = 16
           IOCH    = KBITEC(IOCH,IPHVOL,IBITPOS)
         ENDIF
-C
+
         IBITPOS = 21
-C
+
         IF ( IOTP.EQ.NSATOB ) THEN
           IOCH     = KBITEC(IOCH,ITECINV,IBITPOS)
         ELSE IF ( IOTP.EQ.NSATEM ) THEN
           INUACOUV = MOD( ITECINV , 10 )
           IOCH     = KBITEC(IOCH,INUACOUV,IBITPOS)
         ENDIF
-C
+
         IBITPOS = 27
-C
+
         IF ( IOTP.EQ.NSATEM ) THEN
           IOCH = KBITEC(IOCH,ITERMER,IBITPOS)
         ELSE
           IOCH = KBITEC(IOCH,IZONGEO,IBITPOS)
         ENDIF
-C
+
         ZOBS(IADO+NCMOCH) = FLOAT(IOCH)
       ENDDO
-C
-C  codes qualite (NCMRFL)
-C  ----------------------
-C
+
+!  codes qualite (NCMRFL)
+!  ----------------------
+
       DO JO=1,INBOBS
         IADO   = INADRO(JO)
         IOAD   = IADRO(JO)
@@ -735,23 +809,23 @@ C
         ICQ(3) = MOD( IOBIN(IOAD+NCIRFL)/100 , 10 )
         ICQ(4) = MOD( IOBIN(IOAD+NCIRFL)/1000 , 10 )
         ICQ(5) = MOD( IOBIN(IOAD+NCIRFL)/10000 , 10 )
-C
+
         DO JCQ=1,5
           ID    = (JCQ-1)*6
           IZERO = 0
           IRFL  = KBITEC(IRFL,IZERO,ID+1)
           IRFL  = KBITEC(IRFL,IZERO,ID+2)
           IRFL  = KBITEC(IRFL,IZERO,ID+3)
-          IRFL  = KBITEC(IRFL,ICQ(JCQ),ID+4)
+          IRFL  = KBITEC(IRFL,ICQ(JCQ),ID+4)          
           IRFL  = KBITEC(IRFL,IZERO,ID+6)
         ENDDO
-C
+
         ZOBS(IADO+NCMRFL) = FLOAT(IRFL)
       ENDDO
-C
-C  code propre au site de production (NCMSTD)
-C  ------------------------------------------
-C
+
+!  code propre au site de production (NCMSTD)
+!  ------------------------------------------
+
       DO JO=1,INBOBS
         IADO    = INADRO(JO)
         IOAD    = IADRO(JO)
@@ -760,28 +834,26 @@ C
         ITYPCOL = MOD( IOBIN(IOAD+NCISTD)/1000 , 100 )
         ISTD    = KBITEC(ISTD,IAMEND,1)
         ISTD    = KBITEC(ISTD,ITYPCOL,5)
-C
+
         ZOBS(IADO+NCMSTD) = FLOAT(ISTD)
       ENDDO
-C
-C--------------------------------------------------------------------
-C
-C  - 5.6 -  Saisie de la partie optionnelle de la loco.
-C           -------------------------------------------
-C
- 560  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.6 -  Saisie de la partie optionnelle de la loco.
+!           -------------------------------------------
+
       DO JO=1,INBOBS
         IADO = INADRO(JO)
         IOAD = IADRO(JO)
         IOTP = IOBIN(IOAD+NCIOTP)
         ITPM = MOD( IOBIN(IOAD+NCIOCH) , 1000 )
-C
+
         IF ( ITPM.EQ.NGTHR1 .OR. ITPM.EQ.NGTHR2 ) THEN
-C
-C  - 5.6.1 -  pour les TOVS
-C             -------------
-C
+
+!  - 5.6.1 -  pour les TOVS
+!             -------------
+
           IONLV = IOBIN(IOAD+NCINLV)
           ZOBS(IADO+NCMHLN)   = FLOAT(NCMFHL+NLNOHTOV)
           ZOBS(IADO+NCMIHLN)  = FLOAT(NLNFHI+NLNOHITOV)
@@ -794,7 +866,7 @@ C
           DO JW=NLNOHITOV+1,NLNOHTOV
             ZOBS(IADW+JW) = RABSO
           ENDDO
-          IOADW = IOAD + NCILET
+          IOADW = IOAD + NCILET 
           ZOBS(IADW+NCMSOE) = ZOBIN(IOADW+NCIPPP)
           ZOBS(IADW+NCMCHU) = ZOBIN(IOADW+NCIPRL)
           ZOBS(IADW+NCMDPT) = ZOBIN(IOADW+NCIVAR)
@@ -805,12 +877,59 @@ C
           ZOBS(IADW+NCMCLC) = ZOBIN(IOADW+NCIVAR)
           ZOBS(IADW+NCMLSQ) = FLOAT(IOBIN(IOADW+NCIFLG))
           IOADW = IOAD + NCILET + 2*NCILBO
-          ZOBS(IADW+NCMHLS) = ZOBIN(IOADW+NCIPPP)
+	  IF (CLSID(JO)(6:8) /= '206') THEN
+            ZOBS(IADW+NCMHLS) = ZOBIN(IOADW+NCIPPP)
+	  ELSE
+	    ZOBS(IADW+NCMVS4) = ZOBIN(IOADW+NCIPPP) ! atovs zenith
+          ENDIF
           ZOBS(IADW+NCMSKT) = ZOBIN(IOADW+NCIPRL)
           ZOBS(IADW+NCMPP2) = ZOBIN(IOADW+NCIVAR)
-C
-C  suppression des 3 premiers wagons d'information auxiliaire
-C
+
+!  suppression des 3 premiers wagons d'information auxiliaire
+
+          DO JW=4,IONLV
+            IOADWB = IOAD + NCILET + (JW-4)*NCILBO
+            IOADW  = IOADWB + 3*NCILBO
+            IOBIN(IOADWB+NCIVNM) = IOBIN(IOADW+NCIVNM)
+            ZOBIN(IOADWB+NCIPPP) = ZOBIN(IOADW+NCIPPP)
+            ZOBIN(IOADWB+NCIPRL) = ZOBIN(IOADW+NCIPRL)
+            ZOBIN(IOADWB+NCIVAR) = ZOBIN(IOADW+NCIVAR)
+            IOBIN(IOADWB+NCIFLG) = IOBIN(IOADW+NCIFLG)
+          ENDDO
+          IOBIN(IOAD+NCINLV) = IONLV - 3
+        ELSE IF ( ITPM.EQ.NGTHRB ) THEN
+
+!  - 5.6.2 -  pour les ATOVS
+!             -------------
+
+          IONLV = IOBIN(IOAD+NCINLV)
+          ZOBS(IADO+NCMHLN)   = FLOAT(NCMFHL+NLNOHTOVA)
+          ZOBS(IADO+NCMIHLN)  = FLOAT(NLNFHI+NLNOHITOVA)
+          ZOBS(IADO+NCMOHILN) = FLOAT(NLNOHITOVA)
+          IFHLN = INT( ZOBS(IADO+NCMHFLN) )
+          IADW  = IADO + IFHLN
+          DO JW=1,NLNOHITOVA
+            ZOBS(IADW+JW) = FLOAT(NABSO)
+          ENDDO
+          DO JW=NLNOHITOVA+1,NLNOHTOVA
+            ZOBS(IADW+JW) = RABSO
+          ENDDO
+          IOADW = IOAD + NCILET 
+          ZOBS(IADW+NCMSSIA) = ZOBIN(IOADW+NCIPPP)
+          ZOBS(IADW+NCMSTHA) = ZOBIN(IOADW+NCIPRL)
+          ZOBS(IADW+NCMSAZA) = ZOBIN(IOADW+NCIVAR)
+          ZOBS(IADW+NCMFOVA) = FLOAT(IOBIN(IOADW+NCIFLG))
+          IOADW = IOAD + NCILET + NCILBO
+          ZOBS(IADW+NCMSABA) = ZOBIN(IOADW+NCIPPP)
+          ZOBS(IADW+NCMSOZA) = ZOBIN(IOADW+NCIPRL)
+          ZOBS(IADW+NCMSOBA) = ZOBIN(IOADW+NCIVAR)
+          ZOBS(IADW+NCMCLCA) = FLOAT(IOBIN(IOADW+NCIFLG))
+          IOADW = IOAD + NCILET + 2*NCILBO
+          ZOBS(IADW+NCMLSQA) = ZOBIN(IOADW+NCIPPP)
+	  ZOBS(IADW+NCMSCLA) = ZOBIN(IOADW+NCIPRL)
+
+!  suppression des 3 premiers wagons d'information auxiliaire
+
           DO JW=4,IONLV
             IOADWB = IOAD + NCILET + (JW-4)*NCILBO
             IOADW  = IOADWB + 3*NCILBO
@@ -822,10 +941,10 @@ C
           ENDDO
           IOBIN(IOAD+NCINLV) = IONLV - 3
         ELSE
-C
-C  - 5.6.2 -  pour les donnees conventionnelles
-C             ---------------------------------
-C
+
+!  - 5.6.3 -  pour les donnees conventionnelles
+!             ---------------------------------
+
           ZOBS(IADO+NCMHLN)   = FLOAT(NCMFHL+NCMOHL(IOTP))
           ZOBS(IADO+NCMIHLN)  = FLOAT(NLNFHI+NLNOHI(IOTP))
           ZOBS(IADO+NCMOHILN) = FLOAT(NLNOHI(IOTP))
@@ -839,15 +958,13 @@ C
           ENDDO
         ENDIF
       ENDDO
-C
-C--------------------------------------------------------------------
-C
-C  - 5.7 -  Saisie des parametres "simples" des wagons et
-C           de la partie dependante du type de l'obs.
-C           ---------------------------------------------
-C
- 570  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.7 -  Saisie des parametres "simples" des wagons et
+!           de la partie dependante du type de l'obs.
+!           ---------------------------------------------
+
       DO JO=1,INBOBS
         IADO   = INADRO(JO)
         IOAD   = IADRO(JO)
@@ -898,9 +1015,9 @@ C
           ENDDO
         ENDDO
       ENDDO
-C
-C  donnees manquantes
-C
+
+!  donnees manquantes
+
       DO JO=1,INBOBS
         IADO   = INADRO(JO)
         IOAD   = IADRO(JO)
@@ -920,51 +1037,22 @@ C
           ENDIF
         ENDDO
       ENDDO
-C
-C--------------------------------------------------------------------
-C
-C  - 5.8 -  Saisie des parametres "complexes" des wagons
-C           --------------------------------------------
-C
- 580  CONTINUE
-C
-C  ecart-type d'erreur d'obs. pour les TOVS
-C  ----------------------------------------
-C
-      DO JO=1,INBOTP(NSATEM)
-        IADO     = INADRO(IPROTP(NSATEM)+JO)
-        IOAD     = IADRO(IPROTP(NSATEM)+JO)
-        ICMLET   = INT(ZOBS(IADO+NCMHLN))
-        ICMLBO   = INT(ZOBS(IADO+NCMBLN))
-        ICODM    = MOD( IOBIN(IOAD+NCIOCH) , 1000 )
-        INUACOUV = MOD( IOBIN(IOAD+NCIOCH)/100000 , 10 )
-C
-        IF ( ICODM.EQ.NSTOVS .OR.
-     &       ICODM.EQ.NGTHR1 .OR. ICODM.EQ.NGTHR2 ) THEN
-          IONLV = IOBIN(IOAD+NCINLV)
-          DO JW=1,IONLV
-            IOADW = IOAD + NCILET + (JW-1)*NCILBO
-            INADW = IADO + ICMLET + (IADWNT(IPWNT(JO)+JW)-1)*ICMLBO
-            IF ( IOBIN(IOADW+NCIVNM).EQ.NVNUMB(50) ) THEN
-              INOCAN = INT( ZOBIN(IOADW+NCIPPP) )
-              ZOBS(INADW+NCMOER) = ZSTDORD(INUACOUV,INOCAN)
-              ZOBS(INADW+NCMFOE) = ZOBS(INADW+NCMOER)
-            ENDIF
-          ENDDO
-        ENDIF
-C
-      ENDDO
-C
-C  codes qualite base de donnees (NCMRDFL)
-C  ---------------------------------------
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.8 -  Saisie des parametres "complexes" des wagons
+!           --------------------------------------------
+
+!  codes qualite base de donnees (NCMRDFL)
+!  ---------------------------------------
+
       DO JO=1,INBOBS
         IADO   = INADRO(JO)
         IOAD   = IADRO(JO)
         ICMLET = INT(ZOBS(IADO+NCMHLN))
         ICMLBO = INT(ZOBS(IADO+NCMBLN))
         IONLV  = IOBIN(IOAD+NCINLV)
-C
+
         DO JW=1,IONLV
           IOADW  = IOAD + NCILET + (JW-1)*NCILBO
           INADW  = IADO + ICMLET + (IADWNT(IPWNT(JO)+JW)-1)*ICMLBO
@@ -973,122 +1061,137 @@ C
           IPPA   = 19
           IVCV   = 0
           IVPA   = 0
-C
+
           IF ( IOBIN(IOADW+NCIFLG).NE.NABSI ) THEN
             IFLGCV = KBITLU(IOBIN(IOADW+NCIFLG),1,2)
             IFLGPA = KBITLU(IOBIN(IOADW+NCIFLG),3,2)
             IVCV   = ICDFLCV(IFLGCV)
             IVPA   = ICDFLPA(IFLGPA)
           ENDIF
-C
+
           IRDFL = KBITEC(IRDFL,IVCV,IPCV)
           IRDFL = KBITEC(IRDFL,IVPA,IPPA)
-C
+
           ZOBS(INADW+NCMRDFL) = FLOAT(IRDFL)
         ENDDO
-C
+
       ENDDO
-C
-C  codes liste noire (NCMFLG et NCMDSTA)
-C  -------------------------------------
-C
+                      
+!  codes liste noire (NCMFLG et NCMDSTA)
+!  -------------------------------------
+
       DO JO=1,INBOBS
-        IADO   = INADRO(JO)
-        IOAD   = IADRO(JO)
-        ICMLET = INT(ZOBS(IADO+NCMHLN))
-        ICMLBO = INT(ZOBS(IADO+NCMBLN))
-        IOTP   = IOBIN(IOAD+NCIOTP)
-        IONLV  = IOBIN(IOAD+NCINLV)
-        ICODM  = MOD( IOBIN(IOAD+NCIOCH) , 1000 )
-        IPHV   = MOD( IOBIN(IOAD+NCIOCH)/10000 , 10 )
-        CLBDM  = CLNMS(ICODM)
-        LLOBLN = .FALSE.
-        ISIDOR = 0
-C
+        IADO    = INADRO(JO)
+        IOAD    = IADRO(JO)
+        ICMLET  = INT(ZOBS(IADO+NCMHLN))
+        ICMLBO  = INT(ZOBS(IADO+NCMBLN))
+        IOTP    = IOBIN(IOAD+NCIOTP)
+        IONLV   = IOBIN(IOAD+NCINLV)
+        ICODM   = MOD( IOBIN(IOAD+NCIOCH) , 1000 )
+        IPHV    = MOD( IOBIN(IOAD+NCIOCH)/10000 , 10 )
+        ZALTSTA = ZOBS(IADO+NCMALT)
+        CLBDM   = CLNMS(ICODM)
+        LLOBLN  = .FALSE.
+        ISIDOR  = 0
+
         DO J=1,200
           LLVNMLN(J) = .FALSE.
         ENDDO
-C
-C bornage geographique des SATOB et suppression de INDSAT
-C
-C                            positions   identifiants
-C  satellites    Meteosat 7      0
-C                Meteosat 5     63
-C                Himawari      140
-C                GOES 10       -135
-C                GOES 7        -75
-C
+
+! bornage geographique des SATOB et suppression de INDSAT
+
+!                            positions   identifiants
+!  satellites    Meteosat 7      0
+!                Meteosat 5     63
+!                Himawari      140 
+!                GOES 10       -135
+!                GOES 7        -75
+
         IF ( IOTP.EQ.NSATOB ) THEN
           ITYPSB = MOD( IOBIN(IOAD+NCIOCH)/1000 , 100 )
           ICLNSB = 0
           IF ( ITYPSB.EQ.72 ) ICLNSB = 1
           ZLAT   = ZOBIN(IOAD+NCILAT)
           ZLON   = ZOBIN(IOAD+NCILON)
-C
-C noir-listage des SATGEO
-C
+
+! suppression "noir-listage" des SATGEO
+
           IF ( ICODM.EQ.NSTB86 ) THEN
-            ISIDOR = 1
-            LLOBLN = .TRUE.
-          ELSE IF ( ITYPSB.EQ.63 .OR. ITYPSB.EQ.64 .OR.
-     S              ITYPSB.EQ.69                        ) THEN
+!           ISIDOR = 1
+!           LLOBLN = .TRUE.
+          ELSE IF ( ITYPSB.EQ.63 .OR. ITYPSB.EQ.64 .OR. 
+     &              ITYPSB.EQ.69                        ) THEN
             ISIDOR = 1
             LLOBLN = .TRUE.
           ELSE IF ( ZLAT.GT.50. .OR. ZLAT.LT.-50.
-     S              .OR. ( CLSID(JO)(6:8).EQ.'052' .AND.
-     S                     ( ZLON.LT.13. .OR. ZLON.GT.113.   ) )
-     S              .OR. ( CLSID(JO)(6:8).EQ.'054' .AND.
-     S                     ( ZLON.LT.-50. .OR. ZLON.GT.50.   ) )
-     S              .OR. ( ITYPSB.EQ.60 .AND.
-     S                     ( ZLON.LT.-180.                  .OR.
-     S                       (ZLON.GT.-25..AND.ZLON.LT.175.).OR.
-     S                       ZLON.GT.180.                    ) )
-     S              .OR. ( ITYPSB.EQ.68 .AND.
-     S                     ( ZLON.LT.-180.                  .OR.
-     S                       (ZLON.GT.-170..AND.ZLON.LT.90.).OR.
-     S                       ZLON.GT.180.                    ) )
-     S            ) THEN
+     &              .OR. ( CLSID(JO)(6:8).EQ.'052' .AND.
+     &                     ( ZLON.LT.13. .OR. ZLON.GT.113.   ) ) 
+     &              .OR. ( CLSID(JO)(6:8).EQ.'054' .AND.
+     &                     ( ZLON.LT.-50. .OR. ZLON.GT.50.   ) ) 
+     &              .OR. ( ITYPSB.EQ.60 .AND.
+     &                     ( ZLON.LT.-180.                  .OR. 
+     &                       (ZLON.GT.-25..AND.ZLON.LT.175.).OR.
+     &                       ZLON.GT.180.                    ) ) 
+     &              .OR. ( ITYPSB.EQ.68 .AND.
+     &                     ( ZLON.LT.-180.                  .OR. 
+     &                       (ZLON.GT.-170..AND.ZLON.LT.90.).OR.
+     &                       ZLON.GT.180.                    ) ) 
+     &            ) THEN
             ISIDOR = 1
             LLOBLN = .TRUE.
           ENDIF
-C
-C suppression des SATEM issu du CMS Lannion
-C
+
+! "noir-listage" des SATEM issu du CMS Lannion
+! "noir-listage" des donnees du 206
+
         ELSE IF ( IOTP.EQ.NSATEM ) THEN
-C
+
           IF ( CLSID(JO)(6:6).EQ.'0' ) THEN
             ISIDOR = 1
             LLOBLN = .TRUE.
           ENDIF
-C
-C suppression des EUROPROFIL
-C
-        ELSE IF ( CLBDM.EQ.'EUROPROFIL' ) THEN
+
+          IF ( CLSID(JO)(6:8).EQ.'206' ) THEN
             ISIDOR = 1
             LLOBLN = .TRUE.
-C
-C suppression des humidites des AIREP, des AMDAR et des ACAR
-C
+          ENDIF
+
+! "noir-listage" des donnees ERS1
+
+        ELSE IF ( ICODM.EQ.NSCAT1 ) THEN
+            ISIDOR = 1
+            LLOBLN = .TRUE.
+
+! "noir-listage" des EUROPROFIL et des PROFILER
+
+        ELSE IF ( CLBDM.EQ.'EUROPROFIL' .OR.
+     &            CLBDM.EQ.'PROFILER  '      ) THEN
+            ISIDOR = 1
+            LLOBLN = .TRUE.
+
+! "noir-listage" des humidites des AIREP, des AMDAR et des ACAR
+
         ELSE IF ( CLBDM.EQ.'AIREP     ' .OR.
-     S            CLBDM.EQ.'AMDAR     ' .OR.
-     S            CLBDM.EQ.'ACAR      '      ) THEN
+     &            CLBDM.EQ.'AMDAR     ' .OR.
+     &            CLBDM.EQ.'ACAR      '      ) THEN
           ISIDOR  = 1
           LLVNMLN( NVNUMB(5) ) = .TRUE.
-C
-C suppression des geopotentiels des TEMP DROP
-C
+
+! "noir-listage" des geopotentiels des TEMP DROP
+
         ELSE IF ( CLBDM.EQ.'TEMPDROP  ' ) THEN
           ISIDOR = 1
           LLVNMLN( NVNUMB(3) ) = .TRUE.
-C
-C autres messages si presence de liste noire
-C
-        ELSE IF ( LLLINO ) THEN
-C
+        ENDIF
+
+! autres messages si presence de liste noire
+
+        IF ( LLLINO ) THEN
+
           IF ( INSTLN(IOTP).GT.0 ) THEN
             DO JST=1,INSTLN(IOTP)
               IF ( CLSID(JO).EQ.CLONE(IOTP,JST) .AND.
-     S             CLBDM.EQ.CLTPMS(IOTP,JST)          ) THEN
+     &             CLBDM.EQ.CLTPMS(IOTP,JST)          ) THEN
                 ISIDOR = 1
                 LLVNMLN( ICODLN(IOTP,JST) ) = .TRUE.
                 IF ( IOTP.EQ.NSYNOP ) THEN
@@ -1141,16 +1244,19 @@ C
 
 !  conversion altitude en pression si necessaire
 !  ---------------------------------------------
-C
+
           IFLGZ = 0
-          IF ( IOBIN(IOADW+NCIFLG).NE.NABSI )
-     S       IFLGZ = KBITLU(IOBIN(IOADW+NCIFLG),13,1)
-C
+          IF ( IOBIN(IOADW+NCIFLG).NE.NABSI ) 
+     &       IFLGZ = KBITLU(IOBIN(IOADW+NCIFLG),13,1)
+
           IF ( IFLGZ.EQ.1 ) THEN
             ZOBS(INADWRDI+NCMRBVC) = FLOAT(NHEIGVC)
+            IF ( ICODM.EQ.NWPPCD )
+     &        ZOBS(INADW+NCMPRL) = ZOBS(INADW+NCMPRL) + ZALTSTA
             ZALT = ZOBS(INADW+NCMPRL)
-            IF ( IOTP.EQ.NPILOT ) ZALT = ZALT / RG
-C
+            IF ( IOTP.EQ.NPILOT .AND. ICODM.NE.NWPPCD .AND. 
+     &        ICODM.NE.NEWPCD ) ZALT = ZALT / RG
+
             IF ( ZALT.LE.RATMSZ(2) ) THEN
               INIV = 1
             ELSE IF ( ZALT.LE.RATMSZ(3) ) THEN
@@ -1170,31 +1276,29 @@ C
             ELSE
               INIV = 9
             ENDIF
-C
+
             ZZDT = RDTDZ(INIV)
             ZZDZ = ZALT - RATMSZ(INIV)
-C
+
             IF ( ZZDT.NE.0. ) THEN
               ZPRES = RATMSP(INIV) *
-     S                (1.+ZZDT*ZZDZ/RATMST(INIV))**(-RG/RD/ZZDT)
+     &                (1.+ZZDT*ZZDZ/RATMST(INIV))**(-RG/RD/ZZDT)
             ELSE
               ZPRES = RATMSP(INIV)
-     S                * EXP(-RG/RD/RATMST(INIV)*ZZDZ)
+     &                * EXP(-RG/RD/RATMST(INIV)*ZZDZ)
             ENDIF
-C
+
             ZOBS(INADW+NCMPPP)      = ZPRES
 !           ZOBS(INADWRDR+NCMRBPIO) = ZOBS(INADW+NCMPPP)
           ENDIF
         ENDDO
       ENDDO
-C
-C--------------------------------------------------------------------
-C
-C  - 5.9 -  Saisie des valeurs obervees ou mesurees
-C           ---------------------------------------
-C
- 590  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.9 -  Saisie des valeurs obervees ou mesurees
+!           ---------------------------------------
+
       DO JO=1,INBOBS
         IADO   = INADRO(JO)
         IOAD   = IADRO(JO)
@@ -1203,20 +1307,20 @@ C
         IOOTP  = IOBIN(IOAD+NCIOTP)
         IONLV  = IOBIN(IOAD+NCINLV)
         INWS   = 0
-C
+
         DO JW=1,IONLV
           IOADW    = IOAD + NCILET + (JW-1)*NCILBO
           INADW    = IADO + ICMLET + (IADWNT(IPWNT(JO)+JW)-1)*ICMLBO
           INADWRDI = INADW + NCMFBL
           IOVNM    = IOBIN(IOADW+NCIVNM)
-C
-C  Saisie d'un vent (conversion de DD et FF en u et v)
-C
+
+!  Saisie d'un vent (conversion de DD et FF en u et v)
+
           IF ( IOVNM.EQ.NVNUMB( 1) .OR. IOVNM.EQ.NVNUMB(56) .OR.
-     S         IOVNM.EQ.NVNUMB(62)      ) THEN
+     &         IOVNM.EQ.NVNUMB(62)      ) THEN
             ZOBS(INADW+NCMVAR) = - ZOBIN(IOADW+NCIPRL) *
-     S                           SIN(ZOBIN(IOADW+NCIVAR)*RDERAD)
-C
+     &                           SIN(ZOBIN(IOADW+NCIVAR)*RDERAD)
+
             INADWB   = INADW
             INADW    = INADW + ICMLBO
             INADWRDI = INADW + NCMFBL
@@ -1261,118 +1365,147 @@ C
             DO JWTO=NLNOBI(IOOTP)+1,NLNOBI(IOOTP)+NLNOBR(IOOTP)
               ZOBS(INADWTOI+JWTO) = RABSO
             ENDDO
-C
-C  Saisie d'un geopotentiel
-C
+
+!  Saisie des composantes u et v des PROFILER
+
+          ELSE IF ( IOVNM.EQ.NVNUMB(2) ) THEN
+            ZOBS(INADW+NCMVNM) = FLOAT(NVNUMB(1))
+            ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
+
+            INADWB   = INADW
+            INADW    = INADW + ICMLBO
+            INADWRDI = INADW + NCMFBL
+            INADWRDR = INADWRDI + NLNRBI
+            INADWTOI = INADW + NCMFBL + NCMRBL
+            INADWTOR = INADWTOI + NLNOBI(IOOTP)
+            INWS     = INWS + 1
+            ZOBS(INADW+NCMVNM)    = FLOAT(NVNUMB(2))
+            ZOBS(INADW+NCMVCO)    = ZOBS(INADWB+NCMVCO)
+            ZOBS(INADW+NCMRDFL)   = ZOBS(INADWB+NCMRDFL)
+            ZOBS(INADW+NCMFLG)    = ZOBS(INADWB+NCMFLG)
+            ZOBS(INADW+NCMDSTA)   = ZOBS(INADWB+NCMDSTA)
+            ZOBS(INADW+NCMDEV1)   = ZOBS(INADWB+NCMDEV1)
+            ZOBS(INADW+NCMDBLE)   = ZOBS(INADWB+NCMDBLE)
+            ZOBS(INADW+NCMESQN)   = ZOBS(INADWB+NCMESQN)
+            ZOBS(INADW+NCMDBLE)   = ZOBS(INADWB+NCMDBLE)
+            ZOBS(INADW+NCMPPP)    = ZOBS(INADWB+NCMPPP)
+            ZOBS(INADW+NCMPRL)    = ZOBS(INADWB+NCMPRL)
+            ZOBS(INADW+NCMVAR)    = ZOBIN(IOADW+NCIPRL)
+            DO JWTO=NLNOBI(IOOTP)+1,NLNOBI(IOOTP)+NLNOBR(IOOTP)
+              ZOBS(INADWTOI+JWTO) = RABSO
+            ENDDO
+
+!  Saisie d'un geopotentiel
+
           ELSE IF ( IOVNM.EQ.NVNUMB( 3) ) THEN
             ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
-C
-C  Saisie d'une humidite (passage de pourcents a l'intervalle 0,1)
-C
+
+!  Saisie d'une humidite (passage de pourcents a l'intervalle 0,1)
+
           ELSE IF ( IOVNM.EQ.NVNUMB( 5) .OR. IOVNM.EQ.NVNUMB( 7) .OR.
-     S              IOVNM.EQ.NVNUMB(58)      ) THEN
+     &              IOVNM.EQ.NVNUMB(58)      ) THEN
             ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR) * 0.01
-C
-C  Saisie d'une humidite specifique
-C
+
+!  Saisie d'une humidite specifique
+
           ELSE IF ( IOVNM.EQ.NVNUMB(63) ) THEN
             ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
             ZOBS(INADW+NCMOER) = ZOBIN(IOADW+NCIPRL)
             ZOBS(INADW+NCMFOE) = ZOBS(INADW+NCMOER)
-C
-C  Saisie de temperature
-C
+
+!  Saisie de temperature
+
           ELSE IF ( IOVNM.EQ.NVNUMB( 8) .OR. IOVNM.EQ.NVNUMB( 9) .OR.
-     S              IOVNM.EQ.NVNUMB(10) .OR. IOVNM.EQ.NVNUMB(11) .OR.
-     S              IOVNM.EQ.NVNUMB(12)      ) THEN
+     &              IOVNM.EQ.NVNUMB(10) .OR. IOVNM.EQ.NVNUMB(11) .OR.
+     &              IOVNM.EQ.NVNUMB(12)      ) THEN
             ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
-C
-C  Saisie de temperature de brillance
-C
+
+!  Saisie de temperature de brillance
+
           ELSE IF ( IOVNM.EQ.NVNUMB(50) ) THEN
             ZOBS(INADW+NCMVAR)     = ZOBIN(IOADW+NCIVAR)
             ZOBS(INADW+NCMVCO)     = FLOAT(NTOVCVC)
             ZOBS(INADWRDI+NCMRBVC) = FLOAT(NTOVCVC)
-C
-C  Saisie d'epaisseur de couche (pour les SATEM)
-C
+
+!  Saisie d'epaisseur de couche (pour les SATEM)
+
           ELSE IF ( IOVNM.EQ.NVNUMB(4) ) THEN
             ZOBS(INADW+NCMPRL) = ZOBIN(IOADW+NCIPRL)
             ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
-C
-C  Saisie de temperature virtuelle (conversion en epaisseur)
-C
+
+!  Saisie de temperature virtuelle (conversion en epaisseur)
+
           ELSE IF ( IOVNM.EQ.NVNUMB(67) ) THEN
             ZOBS(INADW+NCMVNM) = FLOAT(NVNUMB(4))
             ZOBS(INADW+NCMPRL) = ZOBIN(IOADW+NCIPRL)
             ZOBS(INADW+NCMVAR) = RCOEF * ZOBIN(IOADW+NCIVAR) *
-     S         ALOG10(ZOBS(INADW+NCMPRL)/ZOBS(INADW+NCMPPP)) * RG
-C
-C  Saisie des precipitations (passage de mm en kg/m2/s)
-C  (duree stockee dans NCMPRL)
-C
+     &         ALOG10(ZOBS(INADW+NCMPRL)/ZOBS(INADW+NCMPPP)) * RG
+
+!  Saisie des precipitations (passage de mm en kg/m2/s)
+!  (duree stockee dans NCMPRL)
+
           ELSE IF ( IOVNM.EQ.NVNUMB(34) ) THEN
             ZPLUIE = ZOBIN(IOADW+NCIVAR)
             ZOBS(INADW+NCMPRL) = ZOBIN(IOADW+NCIPRL)
             ZOBS(INADW+NCMVAR) = ZPLUIE / ZOBS(INADW+NCMPRL)
-C
-C  Saisie de la neige (passage de cm en m)
-C
+
+!  Saisie de la neige (passage de cm en m)
+
           ELSE IF ( IOVNM.EQ.NVNUMB(46) ) THEN
-            IF ( ZOBIN(IOADW+NCIPRL).NE.RABSI )
-     S         ZOBS(INADW+NCMPRL) = ZOBIN(IOADW+NCIPRL)
-            ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR) * 0.01
-C
-C  Saisie des contenus en eau precipitable
-C
+            IF ( ZOBIN(IOADW+NCIPRL).NE.RABSI ) 
+     &         ZOBS(INADW+NCMPRL) = ZOBIN(IOADW+NCIPRL)
+            ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
+
+!  Saisie des contenus en eau precipitable
+
           ELSE IF ( IOVNM.EQ.NVNUMB(6) ) THEN
             ZOBS(INADW+NCMPRL) = ZOBIN(IOADW+NCIPRL)
             ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
-C
-C  Saisie des nebulosites
-C
+
+!  Saisie des nebulosites
+
           ELSE IF ( IOVNM.EQ.NVNUMB(45) ) THEN
             ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
-C
-C  Saisie de l'ozone
-C
+
+!  Saisie de l'ozone
+
           ELSE IF ( IOVNM.EQ.NVNUMB(68) ) THEN
             ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
-C
-C  Autre parametre
-C
+
+!  Autre parametre
+
           ELSE
             ZOBS(INADW+NCMPRL) = ZOBIN(IOADW+NCIPRL)
             ZOBS(INADW+NCMVAR) = ZOBIN(IOADW+NCIVAR)
             WRITE (NULOUT,591) IOBIN(IOAD+NCIOTP),JO,IOVNM
  591        FORMAT(' Type d''obs. : ',I2,'   obs. numero ',I5,
-     S             '   code parametre : ',I3)
+     &             '   code parametre : ',I3)
           ENDIF
-C
+
         ENDDO
-C
-C  correction, si necessaire, du nombre de wagons
-C
+
+!  correction, si necessaire, du nombre de wagons
+
         INNLV = IONLV + INWS
         ZOBS(IADO+NCMNLV) = FLOAT(INNLV)
-C
-C  saisie de la longueur du train
-C
+
+!  saisie de la longueur du train
+
         ZOBS(IADO+NCMRLN) = ICMLET + INNLV*ICMLBO
       ENDDO
-C
-C--------------------------------------------------------------------
-C
-C  - 5.10 -  Ecart-type d'erreur d'obs.
-C            --------------------------
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.10 -  Ecart-type d'erreur d'obs.
+!            --------------------------
+
       CALL BATOR_SIGMAO(ZOBS,IFIN,INBOBS,INADRO)
-C
-C--------------------------------------------------------------------
-C
-C  - 5.11 -  Initialisation de NCMONM et NCMESQN
-C            -----------------------------------
-C
+
+!--------------------------------------------------------------------
+
+!  - 5.11 -  Initialisation de NCMONM et NCMESQN
+!            -----------------------------------
+
       IPTO = 0
       IPTW = 0
       DO JO=1,INBOBS
@@ -1388,14 +1521,18 @@ C
           ZOBS(IADW+NCMESQN) = FLOAT(IPTW)
         ENDDO
       ENDDO
-C
-C--------------------------------------------------------------------
-C
-C  - 6 -  calcul de variables descriptives et impressions
-C         -----------------------------------------------
-C
- 600  CONTINUE
-C
+
+! verif valeurs manquantes du fichier
+
+      DO J=1,IFIN
+	IF(ZOBS(J)==RABSI) ZOBS(J)=RABSO
+      ENDDO
+
+!--------------------------------------------------------------------
+
+!  - 6 -  calcul de variables descriptives et impressions
+!         -----------------------------------------------
+
       INCD1DR   = 0
       INCD1MR   = 0
       INCD1RM   = 0
@@ -1412,26 +1549,28 @@ C
       INCD1NSC  = 0
       INCD1NRR  = 0
       INCD1NSSM = 0
+      INCD1NAT  = 0
       INCD1AL   = 0
-C
+
       DO JO=1,INBOBS
         IADO = INADRO(JO)
         IOAD = IADRO(JO)
         IRLN = INT(ZOBS(IADO+NCMRLN))
         IOTP = INT(ZOBS(IADO+NCMOTP))
+        ZLON = ZOBS(IADO+NCMLON) * RADDEG
         ICDM = KBITLU(INT(ZOBS(IADO+NCMOCH)),1,10)
-C
+
         INCD1DR = INCD1DR + 1
         INCD1AL = INCD1AL + IRLN
         INCD1RM = MAX0( IRLN , INCD1RM )
         INCD1TO = INCD1TO + 1
-C
+
         IF ( IOTP.EQ.NSYNOP ) THEN
           INCD1NSY = INCD1NSY + 1
           IF ( ICDM.EQ.NSRSCD .OR. ICDM.EQ.NATSCD ) THEN
             INBSYNOP = INBSYNOP + 1
           ELSE IF ( ICDM.EQ.NSHSCD .OR. ICDM.EQ.NABSCD .OR.
-     S              ICDM.EQ.NSHRED .OR. ICDM.EQ.NATSHS      ) THEN
+     &              ICDM.EQ.NSHRED .OR. ICDM.EQ.NATSHS      ) THEN
             INBSHIP = INBSHIP + 1
           ELSE IF ( ICDM.EQ.NSYNOR ) THEN
             INBSYNOR = INBSYNOR + 1
@@ -1481,16 +1620,23 @@ C
           ELSE IF ( ICDM.EQ.NSHPCD ) THEN
             INBPILOTSHIP = INBPILOTSHIP + 1
           ELSE IF ( ICDM.EQ.NWPPCD ) THEN
+            INBPROFILER   = INBPROFILER + 1
+          ELSE IF ( ICDM.EQ.NEWPCD ) THEN
             INBEUROPROFIL = INBEUROPROFIL + 1
+          ELSE IF ( ICDM.EQ.NMBPLT ) THEN
+            INBPILOTMOBIL = INBPILOTMOBIL + 1
           ENDIF
         ELSE IF ( IOTP.EQ.NSATEM ) THEN
-          IF ( ICDM.EQ.NSTMCD ) THEN
+          IF ( ICDM.EQ.NSTMCD ) THEN                  
             INCD1NSM = INCD1NSM + 1
             INBSATEM = INBSATEM + 1
-          ELSE IF ( ICDM.EQ.NSTOVS .OR.
+          ELSE IF ( ICDM.EQ.NSTOVS .OR. 
      &              ICDM.EQ.NGTHR1 .OR. ICDM.EQ.NGTHR2 ) THEN
             INCD1NT    = INCD1NT + 1
             INBTOVS120 = INBTOVS120 + 1
+	  ELSE IF ( ICDM == NGTHRB ) THEN
+            INCD1NAT    = INCD1NAT + 1
+	    INBATOVS = INBATOVS + 1
           ENDIF
         ELSE IF ( IOTP.EQ.NPAOB ) THEN
           INCD1NPA = INCD1NPA + 1
@@ -1500,17 +1646,17 @@ C
         ELSE IF ( IOTP.EQ.NRAWRA ) THEN
           INCD1NRR = INCD1NRR + 1
         ENDIF
-C
+
       ENDDO
-C
-C  impressions
-C  -----------
-C
+
+!  impressions
+!  -----------
+
       INOSAT = 0
       ILYAST = 0
       ILYATO = 0
       ILYAAU = 0
-C
+
       DO JO=1,INBOTP(NSATEM)
         I1     = (ICHAR(CLSID(IPROTP(NSATEM)+JO)(6:6))-48)*100
         I2     = (ICHAR(CLSID(IPROTP(NSATEM)+JO)(7:7))-48)*10
@@ -1522,7 +1668,8 @@ C
         IF ( ICODM.EQ.NSTMCD ) THEN
           IMT    = 1
           ILYAST = 1
-        ELSE IF ( ICODM.EQ.NGTHR1 .OR. ICODM.EQ.NGTHR2 ) THEN
+        ELSE IF ( ICODM.EQ.NGTHR1 .OR. ICODM.EQ.NGTHR2 .OR.
+     &	    ICODM.EQ.NGTHRB ) THEN
           IMT    = 2
           ILYATO = 1
         ELSE
@@ -1530,11 +1677,11 @@ C
           ILYAAU = 1
         ENDIF
         ISIDOR = 0
-C
+
         DO JST=1,JPXSAT
           IF ( IINDIC.EQ.ITYPSAT(JST) ) ISIDOR = JST
         ENDDO
-C
+
         IF ( ISIDOR.NE.0 ) THEN
           INBSAT(ISIDOR)          = INBSAT(ISIDOR) + 1
           INTCV(ISIDOR,IMT,ITRMR) = INTCV(ISIDOR,IMT,ITRMR) + 1
@@ -1550,7 +1697,7 @@ C
           ENDIF
         ENDIF
       ENDDO
-C
+
       IF ( ILYAST.EQ.1 ) THEN
         WRITE (NULOUT,603)
         IMT  = 1
@@ -1560,10 +1707,10 @@ C
         INB3 = 0
         DO JST=1,JPXSAT
           ITOT = INTCV(JST,IMT,0) + INTCV(JST,IMT,1) +
-     S           INTCV(JST,IMT,2) + INTCV(JST,IMT,3)
+     &           INTCV(JST,IMT,2) + INTCV(JST,IMT,3)
           IF ( ITOT.GT.0 ) WRITE (NULOUT,606) CLNOSAT(JST,IMT),
-     S       INTCV(JST,IMT,0),INTCV(JST,IMT,1),INTCV(JST,IMT,2),
-     S       INTCV(JST,IMT,3),ITOT
+     &       INTCV(JST,IMT,0),INTCV(JST,IMT,1),INTCV(JST,IMT,2),
+     &       INTCV(JST,IMT,3),ITOT
           INB0 = INB0 + INTCV(JST,IMT,0)
           INB1 = INB1 + INTCV(JST,IMT,1)
           INB2 = INB2 + INTCV(JST,IMT,2)
@@ -1580,10 +1727,10 @@ C
         INB3 = 0
         DO JST=1,JPXSAT
           ITOT = INTCV(JST,IMT,0) + INTCV(JST,IMT,1) +
-     S           INTCV(JST,IMT,2) + INTCV(JST,IMT,3)
+     &           INTCV(JST,IMT,2) + INTCV(JST,IMT,3)
           IF ( ITOT.GT.0 ) WRITE (NULOUT,606) CLNOSAT(JST,IMT),
-     S       INTCV(JST,IMT,0),INTCV(JST,IMT,1),INTCV(JST,IMT,2),
-     S       INTCV(JST,IMT,3),ITOT
+     &       INTCV(JST,IMT,0),INTCV(JST,IMT,1),INTCV(JST,IMT,2),
+     &       INTCV(JST,IMT,3),ITOT
           INB0 = INB0 + INTCV(JST,IMT,0)
           INB1 = INB1 + INTCV(JST,IMT,1)
           INB2 = INB2 + INTCV(JST,IMT,2)
@@ -1600,10 +1747,10 @@ C
         INB3 = 0
         DO JST=1,JPXSAT
           ITOT = INTCV(JST,IMT,0) + INTCV(JST,IMT,1) +
-     S           INTCV(JST,IMT,2) + INTCV(JST,IMT,3)
+     &           INTCV(JST,IMT,2) + INTCV(JST,IMT,3)
           IF ( ITOT.GT.0 ) WRITE (NULOUT,606) CLNOSAT(JST,IMT),
-     S       INTCV(JST,IMT,0),INTCV(JST,IMT,1),INTCV(JST,IMT,2),
-     S       INTCV(JST,IMT,3),ITOT
+     &       INTCV(JST,IMT,0),INTCV(JST,IMT,1),INTCV(JST,IMT,2),
+     &       INTCV(JST,IMT,3),ITOT
           INB0 = INB0 + INTCV(JST,IMT,0)
           INB1 = INB1 + INTCV(JST,IMT,1)
           INB2 = INB2 + INTCV(JST,IMT,2)
@@ -1611,128 +1758,124 @@ C
         ENDDO
         WRITE (NULOUT,607) INB0,INB1,INB2,INB3,INB0+INB1+INB2+INB3
       ENDIF
-C
+
       INBOCOP = INBSYNOP      + INBSHIP       + INBSYNOR      +
      &          INBAIREP      + INBAMDAR      + INBACAR       +
-     &          INBSATOB      + INBSATGEO     +
+     &          INBSATOB      + INBSATGEO     + 
      &          INBBUOY       + INBBATHY      + INBTESAC      +
      &          INBTEMP       + INBTEMPSHIP   + INBTEMPMOBIL  +
-     &          INBPILOT      + INBPILOTSHIP  + INBEUROPROFIL +
-     &          INBSATEM      + INBTOVS120    +
+     &          INBPILOT      + INBPILOTSHIP  + INBPILOTMOBIL +
+     &          INBEUROPROFIL + INBPROFILER   +
+     &          INBSATEM      + INBTOVS120    + INBATOVS      +
      &          INBERS1UWI
-C
+
       IF ( INBSYNOP.GT.0      ) WRITE (CLNOEC( 1),'(I6)') INBSYNOP
-      IF ( INBSHIP.GT.0       ) WRITE (CLNOEC( 2),'(I6)') INBSHIP
+      IF ( INBSHIP.GT.0       ) WRITE (CLNOEC( 2),'(I6)') INBSHIP 
       IF ( INBSYNOR.GT.0      ) WRITE (CLNOEC( 3),'(I6)') INBSYNOR
-      IF ( INBSYNOP+INBSHIP+INBSYNOR.GT.0 )
-     S   WRITE (CLNOEC( 4),'(I6)') INBSYNOP + INBSHIP + INBSYNOR
+      IF ( INBSYNOP+INBSHIP+INBSYNOR.GT.0 ) 
+     &   WRITE (CLNOEC( 4),'(I6)') INBSYNOP + INBSHIP + INBSYNOR
       IF ( INBAIREP.GT.0      ) WRITE (CLNOEC( 5),'(I6)') INBAIREP
       IF ( INBAMDAR.GT.0      ) WRITE (CLNOEC( 6),'(I6)') INBAMDAR
-      IF ( INBACAR.GT.0       ) WRITE (CLNOEC( 7),'(I6)') INBACAR
+      IF ( INBACAR.GT.0       ) WRITE (CLNOEC( 7),'(I6)') INBACAR 
       IF ( INBAIREP+INBAMDAR+INBACAR.GT.0 )
-     S   WRITE (CLNOEC( 8),'(I6)') INBAIREP + INBAMDAR + INBACAR
+     &   WRITE (CLNOEC( 8),'(I6)') INBAIREP + INBAMDAR + INBACAR
       IF ( INBSATOB.GT.0      ) WRITE (CLNOEC( 9),'(I6)') INBSATOB
       IF ( INBSATGEO.GT.0     ) WRITE (CLNOEC(10),'(I6)') INBSATGEO
       IF ( INBSATOB+INBSATGEO.GT.0 )
-     S   WRITE (CLNOEC(11),'(I6)') INBSATOB + INBSATGEO
-      IF ( INBBUOY.GT.0       ) WRITE (CLNOEC(12),'(I6)') INBBUOY
+     &   WRITE (CLNOEC(11),'(I6)') INBSATOB + INBSATGEO
+      IF ( INBBUOY.GT.0       ) WRITE (CLNOEC(12),'(I6)') INBBUOY 
       IF ( INBBATHY.GT.0      ) WRITE (CLNOEC(13),'(I6)') INBBATHY
       IF ( INBTESAC.GT.0      ) WRITE (CLNOEC(14),'(I6)') INBTESAC
       IF ( INBBUOY+INBBATHY+INBTESAC.GT.0 )
-     S   WRITE (CLNOEC(15),'(I6)') INBBUOY + INBBATHY + INBTESAC
-      IF ( INBTEMP.GT.0       ) WRITE (CLNOEC(16),'(I6)') INBTEMP
+     &   WRITE (CLNOEC(15),'(I6)') INBBUOY + INBBATHY + INBTESAC
+      IF ( INBTEMP.GT.0       ) WRITE (CLNOEC(16),'(I6)') INBTEMP 
       IF ( INBTEMPSHIP.GT.0   ) WRITE (CLNOEC(17),'(I6)') INBTEMPSHIP
       IF ( INBTEMPDROP.GT.0   ) WRITE (CLNOEC(18),'(I6)') INBTEMPDROP
       IF ( INBTEMPMOBIL.GT.0  ) WRITE (CLNOEC(19),'(I6)') INBTEMPMOBIL
       IF ( INBTEMP+INBTEMPSHIP+INBTEMPDROP+INBTEMPMOBIL.GT.0 )
-     S   WRITE (CLNOEC(20),'(I6)') INBTEMP + INBTEMPSHIP +
-     S                             INBTEMPSIMUL + INBTEMPDROP
+     &   WRITE (CLNOEC(20),'(I6)') INBTEMP + INBTEMPSHIP +
+     &                             INBTEMPSIMUL + INBTEMPDROP
       IF ( INBPILOT.GT.0      ) WRITE (CLNOEC(21),'(I6)') INBPILOT
       IF ( INBPILOTSHIP.GT.0  ) WRITE (CLNOEC(22),'(I6)') INBPILOTSHIP
       IF ( INBPILOTMOBIL.GT.0 ) WRITE (CLNOEC(23),'(I6)') INBPILOTMOBIL
       IF ( INBEUROPROFIL.GT.0 ) WRITE (CLNOEC(24),'(I6)') INBEUROPROFIL
-      IF ( INBPILOT+INBPILOTSHIP+INBPILOTMOBIL+INBEUROPROFIL.GT.0 )
-     &  WRITE (CLNOEC(25),'(I6)')
-     &    INBPILOT+INBPILOTSHIP+INBPILOTMOBIL+INBEUROPROFIL
-      IF ( INBSATEM.GT.0      ) WRITE (CLNOEC(26),'(I6)') INBSATEM
-      IF ( INBTOVS120.GT.0    ) WRITE (CLNOEC(27),'(I6)') INBTOVS120
-      IF ( INBSATEM+INBTOVS120.GT.0 )
-     S   WRITE (CLNOEC(28),'(I6)') INBSATEM + INBTOVS120
-      IF ( INBERS1UWI.GT.0    ) WRITE (CLNOEC(29),'(I6)') INBERS1UWI
-      IF ( INBERS1UWI.GT.0    ) CLNOEC(30) = CLNOEC(29)
-C
-      IF ( INBOCOP.GT.0       ) WRITE (CLNOEC(31),'(I6)') INBOCOP
-C
-      WRITE (NULOUT,601) (CLNOEC(J),J=1,31)
-C
+      IF ( INBPROFILER.GT.0   ) WRITE (CLNOEC(25),'(I6)') INBPROFILER
+      IF ( INBPILOT+INBPILOTSHIP+INBPILOTMOBIL+
+     &     INBEUROPROFIL+INBPROFILER.GT.0 )
+     &  WRITE (CLNOEC(26),'(I6)') 
+     &    INBPILOT+INBPILOTSHIP+INBPILOTMOBIL+INBEUROPROFIL+INBPROFILER
+      IF ( INBSATEM.GT.0      ) WRITE (CLNOEC(27),'(I6)') INBSATEM   
+      IF ( INBTOVS120.GT.0    ) WRITE (CLNOEC(28),'(I6)') INBTOVS120 
+      IF ( INBATOVS > 0       ) WRITE (CLNOEC(29),'(I6)') INBATOVS
+      IF ( INBERS1UWI.GT.0    ) WRITE (CLNOEC(30),'(I6)') INBERS1UWI
+      IF ( INBERS1UWI.GT.0    ) CLNOEC(31) = CLNOEC(30)
+
+      IF ( INBOCOP.GT.0       ) WRITE (CLNOEC(32),'(I6)') INBOCOP
+
+      WRITE (NULOUT,601) (CLNOEC(J),J=1,32)
+
  601  FORMAT(/,5X,'Nombres de messages copies',50X,'total cat.',//,
-     S       ' SYNOP      :',A6,'  SHIP',8X,':',A6,'  SYNOR      :',
-     S       A6,23X,A6,/,' AIREP      :',A6,'  AMDAR       :',A6,
-     S       '  ACAR       :',A6,23X,A6,/,' SATOB      :',A6,'  SAT',
-     S       'GEO      :',A6,43X,A6,/,' BUOY',7X,':',A6,'  BATHY   ',
-     S       '    :',A6,'  TESAC      :',A6,23X,A6,/,' TEMP       :',
-     S       A6,'  TEMPSHIP    :',A6,'  TEMPDROP   :',A6,'  TEMPMOB',
-     S       'IL  :',A6,3X,A6,/,' PILOT      :',A6,'  PILOTSHIP   :',
-     S       A6,'  PILOTMOBIL :',A6,'  EUROPROFIL :',A6,3X,A6,/,
-     S       ' SATEM      :',A6,'  TOVS120     :',A6,43X,A6,/,' ERS',
-     S       '1UWI    :',A6,,64X,A6,//,' nombre total d''observatio',
-     S       'ns copiees  : ',A6,//)
-C
+     &       ' SYNOP      :',A6,'  SHIP',8X,':',A6,'  SYNOR      :',
+     &       A6,23X,A6,/,' AIREP      :',A6,'  AMDAR       :',A6,
+     &       '  ACAR       :',A6,23X,A6,/,' SATOB      :',A6,'  SAT',
+     &       'GEO      :',A6,43X,A6,/,' BUOY',7X,':',A6,'  BATHY   ',
+     &       '    :',A6,'  TESAC      :',A6,23X,A6,/,' TEMP       :',
+     &       A6,'  TEMPSHIP    :',A6,'  TEMPDROP   :',A6,'  TEMPMOB',
+     &       'IL  :',A6,3X,A6,/,' PILOT      :',A6,'  PILOTSHIP   :',
+     &       A6,'  PILOTMOBIL :',A6,/,' EUROPROFIL :',A6,'  PROFILE',
+     &       'R    :',A6,43X,A6,/,' SATEM      :',A6,'  TOVS_nesdis',
+     &       ' :',A6,'  TOVS_brut  :',A6,/,' ERS1UWI    :',A6,,64X,A6
+     &       ,//,' nombre total d''observations copiees  : ',A6,//)
+
  603  FORMAT(/,'  observations SATEM de la categorie NSATEM ',/,1X,
-     S       70('-'),//,4X,'indicatif',14X,'indicateur terre/mer',/,4X,
-     S       'satellite        terre      mer       cote   non defini',
-     S       '    total',/)
+     &       70('-'),//,4X,'indicatif',14X,'indicateur terre/mer',/,4X,
+     &       'satellite        terre      mer       cote   non defini',
+     &       '    total',/)
  604  FORMAT(/,'  observations TOVS de la categorie NSATEM ',/,1X,
-     S       70('-'),//,4X,'indicatif',14X,'indicateur terre/mer',/,4X,
-     S       'satellite        terre      mer       cote   non defini',
-     S       '    total',/)
+     &       70('-'),//,4X,'indicatif',14X,'indicateur terre/mer',/,4X,
+     &       'satellite        terre      mer       cote   non defini',
+     &       '    total',/)
  605  FORMAT(/,'  autres observations de la categorie NSATEM ',/,1X,
-     S       70('-'),//,4X,'indicatif',14X,'indicateur terre/mer',/,4X,
-     S       'satellite        terre      mer       cote   non defini',
-     S       '    total',/)
+     &       70('-'),//,4X,'indicatif',14X,'indicateur terre/mer',/,4X,
+     &       'satellite        terre      mer       cote   non defini',
+     &       '    total',/)
  606  FORMAT(7X,A3,5X,4I10,I12)
  607  FORMAT(/,15X,4I10,I12,//)
-C
-C--------------------------------------------------------------------
-C
-C  - 7 -  Ecriture du fichier d'observations final
-C         ----------------------------------------
-C
- 700  CONTINUE
-C
-C--------------------------------------------------------------------
-C
-C  - 7.1 -  ouverture du fichier d'obs. sortie
-C           ----------------------------------
-C
- 710  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 7 -  Ecriture du fichier d'observations final
+!         ----------------------------------------
+
+!--------------------------------------------------------------------
+
+!  - 7.1 -  ouverture du fichier d'obs. sortie
+!           ----------------------------------
+
       IUNIT = NULOBO
-      CALL CMA_OPEN(IUNIT,'OBSARP','W',INFO,4,IRET)
-C
-      IF ( IRET.NE.0 ) THEN
+      CALL CMA_OPEN(IUNIT,'OBSARP','W',IRET)
+
+        IF ( IRET.LT.0 ) THEN
         WRITE (NULOUT,711) IRET
  711    FORMAT(//,' Ouverture du nouveau fichier d''obs. impossi',
-     S         'ble.    Code reponse : ',I13,//)
+     &         'ble.    Code reponse : ',I13,//)
         CALL BATOR_ERREUR('CMA_OPEN       ')
       ENDIF
-C
-C--------------------------------------------------------------------
-C
-C  - 7.2 -  initialisation des articles d'informations generales
-C           ----------------------------------------------------
-C
- 720  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 7.2 -  initialisation des articles d'informations generales
+!           ----------------------------------------------------
+
       ILADATE = 0
       ILHEURE = 0
-C
+
       CALL DATE_AND_TIME(CLADAT,CLHEUR)
       READ (CLADAT(1:8),'(I8)') ILADATE
       READ (CLHEUR(1:6),'(I6)') ILHEURE
-C
+
       ZDDR1(NCD1LN)   = FLOAT(NLENCD1)
-      ZDDR1(NCD1IS)   = FLOAT(2)
+      ZDDR1(NCD1NIS)  = FLOAT(2)
       ZDDR1(NCD1TF)   = FLOAT(NREALSC)
       ZDDR1(NCD1TS)   = FLOAT(NCHARSC)
       ZDDR1(NCD1IL)   = FLOAT(NLEND1I)
@@ -1770,6 +1913,7 @@ C
       ZDDR1(NCD1NSC)  = FLOAT(INCD1NSC)
       ZDDR1(NCD1NRR)  = FLOAT(INCD1NRR)
       ZDDR1(NCD1NSSM) = FLOAT(INCD1NSSM)
+      ZDDR1(NCD1NAT) = FLOAT(INCD1NAT)
       ZDDR1(NCD1AL)   = FLOAT(INCD1AL)
       ZDDR1(NCD1TVA)  = FLOAT(4)
       ZDDR1(NCD1NC)   = FLOAT(NCMLET_OLD)
@@ -1780,7 +1924,23 @@ C
       ZDDR1(NCD1NBS)  = 1
       ZDDR1(NCD11BSD) = ZDDR1(NCD1OD)
       ZDDR1(NCD11BST) = ZDDR1(NCD1OT)
-C
+      ZDDR1(NCD11DLA)  = NO1DVLVA
+      ZDDR1(NCD11DVA)  = NO1DVVAA
+      ZDDR1(NCD11DSA)  = NO1DVSLVA
+      ZDDR1(NCD1SOH) = 0.
+      DO JBIT=0,5   !TOVS
+        ZDDR1(NCD1SOH)=IBSET(INT(ZDDR1(NCD1SOH)),JBIT)
+      ENDDO
+!      DO JBIT=20,25   !ATOVS
+!        ZDDR1(NCD1SOH)=IBSET(INT(ZDDR1(NCD1SOH)),JBIT) 
+!      ENDDO
+      ZDDR1(NCD1SOH)=IBSET(INT(ZDDR1(NCD1SOH)),20)
+      IF(LATPASS) ZDDR1(NCD1SOH)=IBSET(INT(ZDDR1(NCD1SOH)),21) 
+      IF(LAT1DVA) ZDDR1(NCD1SOH)=IBSET(INT(ZDDR1(NCD1SOH)),22) 
+      IF(LAT1DSL) ZDDR1(NCD1SOH)=IBSET(INT(ZDDR1(NCD1SOH)),23) 
+      IF(LAT1DUL) ZDDR1(NCD1SOH)=IBSET(INT(ZDDR1(NCD1SOH)),24) 
+      IF(LATBICO) ZDDR1(NCD1SOH)=IBSET(INT(ZDDR1(NCD1SOH)),25) 
+
       ZDDR1(NLEND1I+NLEND1R+NCD1PV1) = ICHAR('O')
       ZDDR1(NLEND1I+NLEND1R+NCD1PV2) = ICHAR('U')
       ZDDR1(NLEND1I+NLEND1R+NCD1PV3) = ICHAR('L')
@@ -1789,7 +1949,7 @@ C
       ZDDR1(NLEND1I+NLEND1R+NCD1PV6) = ICHAR('T')
       ZDDR1(NLEND1I+NLEND1R+NCD1PV7) = ICHAR('0')
       ZDDR1(NLEND1I+NLEND1R+NCD1PV8) = ICHAR('1')
-C
+
       ZDDR2(NCD2LN)   = FLOAT(NLENCD2)
       ZDDR2(NCD2NI)   = FLOAT(2)
       ZDDR2(NCD2T1)   = FLOAT(NREALSC)
@@ -1801,113 +1961,107 @@ C
       ZDDR2(NCD2TL)   = FLOAT(7)
       ZDDR2(NCD2TY)   = FLOAT(7)
       ZDDR2(NCD2TM)   = FLOAT(7)
-C
+
       IF ( INBSAT(1).NE.0 ) THEN
         ZDDR2(NCD2SAI1) = FLOAT(ITYPSAT(1))
         ZDDR2(NCD2SAT1) = FLOAT(INBSAT(1))
       ELSE
         ZDDR2(NCD2SAT1) = FLOAT(0)
       ENDIF
-C
+
       IF ( INBSAT(2).NE.0 ) THEN
         ZDDR2(NCD2SAI2) = FLOAT(ITYPSAT(2))
         ZDDR2(NCD2SAT2) = FLOAT(INBSAT(2))
       ELSE
         ZDDR2(NCD2SAT2) = FLOAT(0)
       ENDIF
-C
+
       IF ( INBSAT(3).NE.0 ) THEN
         ZDDR2(NCD2SAI3) = FLOAT(ITYPSAT(3))
         ZDDR2(NCD2SAT3) = FLOAT(INBSAT(3))
       ELSE
         ZDDR2(NCD2SAT3) = FLOAT(0)
       ENDIF
-C
+
       IF ( INBSAT(4).NE.0 ) THEN
         ZDDR2(NCD2SAI4) = FLOAT(ITYPSAT(4))
         ZDDR2(NCD2SAT4) = FLOAT(INBSAT(4))
       ELSE
         ZDDR2(NCD2SAT4) = FLOAT(0)
       ENDIF
-C
+
       IF ( INBSAT(5).NE.0 ) THEN
         ZDDR2(NCD2SAI5) = FLOAT(ITYPSAT(5))
         ZDDR2(NCD2SAT5) = FLOAT(INBSAT(5))
       ELSE
         ZDDR2(NCD2SAT5) = FLOAT(0)
       ENDIF
-C
+
       IF ( INBSAT(6).NE.0 ) THEN
         ZDDR2(NCD2SAI6) = FLOAT(ITYPSAT(6))
         ZDDR2(NCD2SAT6) = FLOAT(INBSAT(6))
       ELSE
         ZDDR2(NCD2SAT6) = FLOAT(0)
       ENDIF
-C
-C--------------------------------------------------------------------
-C
-C  - 7.3 -  ecriture des articles d'informations generales
-C           ----------------------------------------------
-C
- 730  CONTINUE
-C
+
+!--------------------------------------------------------------------
+
+!  - 7.3 -  ecriture des articles d'informations generales
+!           ----------------------------------------------
+
       DO J=1,NLENCD1
         ZDDRS(J) = ZDDR1(J)
       ENDDO
-C
+
       DO J=1,NLENCD2
         ZDDRS(NLENCD1+J) = ZDDR2(J)
       ENDDO
-C
+
       IWHAT   = 0
-      ILNDDRS = NLENCD1 + NLENCD2
-      CALL CMA_WRITE(IUNIT,ZDDRS,ILNDDRS,IWHAT,IRET)
-C
+      ILNDDRS = NLENCD1 + NLENCD2 
+      CALL CMA_WRITE(IUNIT,ZDDRS,ILNDDRS,IRET)
+
       IF ( IRET.NE.ILNDDRS ) THEN
         WRITE (NULOUT,731) ILNDDRS,IRET
         CALL BATOR_ERREUR('CMA_WRITE  DDRs')
-      ENDIF
-C
+      ENDIF          
+
  731  FORMAT(//,' Probleme lors de l''ecriture du 1er article d''inf',
-     S       'ormations generales ',//,'   longueur du DDR = ',I8,/,
-     S       '   mots ecrits       = ',I8,//)
-C
-C--------------------------------------------------------------------
-C
-C  - 7.4 -  ecriture des articles de donnees
-C           --------------------------------
-C
- 740  CONTINUE
-C
+     &       'ormations generales ',//,'   longueur du DDR = ',I8,/,
+     &       '   mots ecrits       = ',I8,//)
+
+!--------------------------------------------------------------------
+
+!  - 7.4 -  ecriture des articles de donnees
+!           --------------------------------
+
       IWHAT  = -1
       ILONAO = INCD1AL
-C
-      CALL CMA_WRITE(IUNIT,ZOBS,ILONAO,IWHAT,IRET)
-C
+
+      CALL CMA_WRITE(IUNIT,ZOBS,ILONAO,IRET)
+
       IF ( IRET.LT.0 ) THEN
-        WRITE (NULOUT,741)
+        WRITE (NULOUT,741) 
  741    FORMAT(//,' Probleme lors de l''ecriture des articles d''ob',
      S         'servations ',//)
         CALL BATOR_ERREUR('CMA_WRITE  obs.')
-      ENDIF
-C
-C--------------------------------------------------------------------
-C
-C  - 7.5 -  fermeture du fichier d'obs. cree
-C           --------------------------------
-C
- 750  CONTINUE
-C
+      ENDIF          
+
+!--------------------------------------------------------------------
+
+!  - 7.5 -  fermeture du fichier d'obs. cree
+!           --------------------------------
+
       CALL CMA_CLOSE(IUNIT,IRET)
-C
+
       IF ( IRET.NE.0 ) THEN
         WRITE (NULOUT,751) IRET
  751    FORMAT(//,' Fermeture du nouveau fichier d''obs. impossi',
      S          'ble.    Code reponse : ',I13,//)
         CALL BATOR_ERREUR('CMA_CLOSE      ')
       ENDIF
-C
-C--------------------------------------------------------------------
-C
+
+!--------------------------------------------------------------------
+
       RETURN
       END

@@ -201,7 +201,7 @@ RC2M1=ZC*ZC-_ONE_
 ! RCOR2= cos(latP)/sqrt(3/2)/2
 ! a=(c+1/c)/2 ; b=(c-1/c)/2 ; latP = latitude of the pole on the real sphere
 IF (ABS(RSTRET-_ONE_) < 1.E-14_JPRB) THEN
-  RCOR0=_ZERO_
+  RCOR0=0._JPRB
   RCOR1=RMUCEN/SQRT(3._JPRB)
   RCOR2=SQRT(_ONE_-RMUCEN*RMUCEN)/SQRT(3._JPRB/_TWO_)/_TWO_
 ELSE

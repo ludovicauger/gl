@@ -7,15 +7,14 @@ SUBROUTINE CAPITO( KUNIT , LDONAO )
 
 #include "tsmbkind.h"
 
-USE PARDIMO  , ONLY : JPNOTP   ,JPXTIM   ,JPXSOBT  ,JPXVAR   ,&
-           &JPXAREA  ,JPNOMV   ,JPNOSV   ,JPNSMV   ,JPNSSV
+USE PARDIMO  , ONLY : JPNOTP   ,JPXTIM      ,JPXSOBT  ,&
+            &JPXVAR   ,JPXAREA
 USE PARCMA   , ONLY : JPMXVAR
 USE QAPASS   , ONLY : JPNVS
 USE QAPABO   , ONLY : JPBDLO   ,JPBNLA   ,JPBNLO   ,JPBNBT
-USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NOBFNUM  ,&
-           &NACTIM   ,NMXSOBT  ,NMXAREA  ,NMXOBS   ,&
-           &NMXTOV   ,NMXNTV   ,NMXTIM   ,NOBSML   ,&
-           &NMXWAG   ,NMXSET   ,NMXLEN   ,NOBTOV   ,NOBNTV
+USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN,   &
+            &NACTIM   ,NMXSOBT  ,NMXAREA  ,&
+            &NMXWAG   ,NMXSET   ,NMXLEN   ,NOBTOV   ,NOBNTV
 USE YOMCST   , ONLY : RG
 USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
 USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MPROTP   ,MNBOTP   ,MOBPNT
@@ -61,7 +60,7 @@ INTEGER_M :: KUNIT
 
 LOGICAL   LDONAO,LLMPTO(JPNOTP)
 CHARACTER CLAQUE(JPNOTP)*16,CLONE(JPNOTP)*16,CLADAT*11
-INTEGER_M ::   INOBOI(JPBNLA-2),INDJLO(JPBNLO)
+INTEGER_M ::   INDJLO(JPBNLO)
 INTEGER_M ::   ZNBOTL(JPNOTP),ZNBOTP(JPNOTP),ZPROTP(JPNOTP)
 REAL_B :: ZCOMSEND(3*JPNOTP)
 REAL_B :: ZCOMRECV(3*JPNOTP)
@@ -214,8 +213,8 @@ IJOUR  = MOD( NINDAT , 100 )
 IHEURE = NSSSSS / 3600
 IMINUT = ( NSSSSS - IHEURE*3600 ) / 60
 
-WRITE (CLADAT(2:9),'(I8)') MOBDD1(NCD1OD,1)
-WRITE (CLADAT(10:11),'(I2)') MOBDD1(NCD1OT,1)/10000
+WRITE (CLADAT(2:9),'(I8)') MOBDD1(NCD1OD)
+WRITE (CLADAT(10:11),'(I2)') MOBDD1(NCD1OT)/10000
 IF ( CLADAT(10:10) == ' ' ) CLADAT(10:10) = '0'
 
 IF ( LDONAO ) THEN
@@ -230,11 +229,9 @@ ELSE
 ENDIF
 
 WRITE (KUNIT,1110) NMXOTP,JPNOTP,NOBTOT,NOBSLN,NACTIM,JPXTIM
-WRITE (KUNIT,1111) NMXSOBT,JPXSOBT,NMXVAR,JPXVAR,NMXAREA,JPXAREA,&
-                   &NMXOBS,NMXTOV,NMXNTV,NMXTIM
-WRITE (KUNIT,1112) NMXWAG,NMXSET,NMXLEN,NOBSML,NOEXLN,NOBTOV,NOBNTV
-WRITE (KUNIT,1113) NOBFNUM,JPMXVAR
-WRITE (KUNIT,1114) JPNOMV,JPNOSV,JPNSMV,JPNSSV
+WRITE (KUNIT,1111) NMXSOBT,JPXSOBT,NMXVAR,JPXVAR,NMXAREA,JPXAREA
+WRITE (KUNIT,1112) NMXWAG,NMXSET,NMXLEN,NOEXLN,NOBTOV,NOBNTV
+WRITE (KUNIT,1112) NMXWAG,NMXSET,NMXLEN,NOEXLN,NOBTOV,NOBNTV
 
 !--------------------------------------------------------------------
 !  - 2 -  IMPRESSION DES ECART-TYPES D'ERREUR D'OBSERVATION.
@@ -347,41 +344,19 @@ ENDIF
 &' Nombre maximum de variables                                ',&
 &'         NMXVAR   ',I10,'       JPXVAR   ',I10,/,&
 &' Nombre maximum de zones                                    ',&
-&'         NMXAREA  ',I10,'       JPXAREA  ',I10,/,&
-&' Nombre maximum d''observations dans ROBSAR                 ',&
-&'          NMXOBS   ',I10,/,&
-&' Nombre maximum de TOVS dans ROBSAR                         ',&
-&'         NMXTOV   ',I10,/,&
-&' Nombre maximum d''observations non TOVS dans ROBSAR        ',&
-&'          NMXNTV   ',I10,/,&
-&' Nombre maximum de fourchettes temporelles                  ',&
-&'         NMXTIM   ',I10)
-1112 FORMAT(' Nombre maximum de sections de parametres observes          ',&
+&'         NMXAREA  ',I10,'       JPXAREA  ',I10)
+1112 FORMAT(&
 &'         NMXWAG   ',I10,/,&
 &' Nombre maximum de paquets d''observations                  ',&
 &'          NMXSET   ',I10,/,&
 &' Longueur maximale d''un paquet d''observations             ',&
 &'           NMXLEN   ',I10,/,&
-&' Longueur maximale possible du tableau ROBSAR               ',&
-&'         NOBSML   ',I10,/,&
 &' Longueur maximale possible du tableau ROLL                 ',&
 &'         NOEXLN   ',I10,/,&
 &' Nombre effectif de TOVS dans ROBSAR                        ',&
 &'         NOBTOV   ',I10,/,&
 &' Nombre effectif d''observations non TOVS dans ROBSAR       ',&
 &'          NOBNTV   ',I10)
-1113 FORMAT(' Nombre effectif de fichiers d''observations         ',&
-&'                 NOBFNUM  ',I10,/,&
-&' Nombre de variables dans NVNUMB                            ',&
-&'                                   JPMXVAR  ',I10)
-1114 FORMAT(' Nombre de tableaux contenus dans le generique GOMMV ',&
-&'                                          JPNOMV   ',I10,/,&
-&' Nombre de tableaux contenus dans le generique GOSMV        ',&
-&'                                   JPNOSV   ',I10,/,&
-&' Nombre de tableaux contenus dans le generique GSMMV        ',&
-&'                                   JPNSMV   ',I10,/,&
-&' Nombre de tableaux contenus dans le generique GSSMV        ',&
-&'                                   JPNSSV   ',I10,/)
 
 1200 FORMAT(//,38X,53('*'),/,38X,'*   ECARTS-TYPES D''ERREURS D''OBS',&
        &'ERVATION UTILISES   *',/,38X,53('*'),//,'  Unites :   ',&

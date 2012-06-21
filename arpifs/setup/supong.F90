@@ -71,11 +71,11 @@ REPONCO = 0.7_JPRB
 REPONTP = 20000._JPRB
 REPONBT = 10000._JPRB
 RWIDTH  = 5._JPRB * EDELY
-RAGNESI = _ONE_
+RAGNESI = 1._JPRB
 RV00    = 8._JPRB
-RU00    = _ZERO_
+RU00    = 0._JPRB
 RT00    = 300._JPRB
-RSV00   = _ZERO_
+RSV00   = 0._JPRB
 
 !     ------------------------------------------------------------------
 !*    2. Modify default value and print the final one
@@ -117,7 +117,7 @@ IF ( LEPONGE ) THEN
   ZCOFF = REPONCO*RWIDTH/RV00
   WRITE(NULOUT,*) 'TIME SCALE OF ABSORPTION : ',ZCOFF
 
-  REPONGH(0)     = _ONE_
+  REPONGH(0)     = 1._JPRB
   DO JLEV = 1, NFLEVG
     ZGEOP1=ZPHIF(JLEV)
     ZGEOP2=ZPHIH(JLEV)

@@ -134,14 +134,11 @@ FOELDCPMCU ( PTARE ) = FOEALFCU(PTARE)*RALVDCP+&
 FOELHMCU ( PTARE ) =&
          &FOEALFCU(PTARE)*RLVTT+(_ONE_-FOEALFCU(PTARE))*RLSTT
 !     ------------------------------------------------------------------
+#ifdef DOC
 
-
-
-
-
-
-
-
-
-
-
+!     Pressure of water vapour at saturation
+!     This one is for the WMO definition of saturation, i.e. always
+!     with respect to water.
+#endif
+REAL_B :: FOEEWMO
+FOEEWMO( PTARE ) = R2ES*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))

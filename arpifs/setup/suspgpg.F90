@@ -22,7 +22,7 @@ SUBROUTINE SUSPGPG(PFPDAT,KPARAM,KLEVEL,LDFCALL)
 !     -------
 !        See documentation
 
-!     Externals.  SPEREESM - spectral to grid-point transform
+!     Externals.  SPEREE - spectral to grid-point transform
 !     ----------
 
 !     Reference.
@@ -42,19 +42,21 @@ SUBROUTINE SUSPGPG(PFPDAT,KPARAM,KLEVEL,LDFCALL)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of argument LLPOLE in 'CALL SPEREESM'.
+!          - removal of argument LLPOLE in 'CALL SPEREE'.
+!        Modified : 98-11-06 E.Holm      Ozone included
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
-            &NFLEVG   ,NPROMA   ,NFGPUA   ,NSPEC    ,LGPUA    ,LGPQ
+            &NFLEVG   ,NPROMA   ,NFGPUA   ,NSPEC    ,LGPUA    ,&
+            &LGPQ     ,LGPO3
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
 USE YOMCT0   , ONLY : LIOGPUA  ,LMESSP
 USE YOMCT3   , ONLY : LGPQINSP
 USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMGRB   , ONLY : NGRBQ
+USE YOMGRB   , ONLY : NGRBQ    ,NGRBO3
 USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
 
 
@@ -75,7 +77,7 @@ LOGICAL LDFCALL
 REAL_B :: PFPDAT(2*NSPEC)
 REAL_B :: ZREEL(NBDYSZ)
 REAL_B,TARGET  :: ZGPUA(NPROMA,NFGPUA)
-REAL_B,POINTER :: ZQT0 (:,:)
+REAL_B,POINTER :: ZQT0 (:,:), ZO3T0 (:,:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDUM, IEND, IENDROW, IMAXRECS, IPCT, IPT,&
@@ -99,7 +101,7 @@ END INTERFACE
 !*       1.  CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------
 
-CALL SPEREESM(1,1,PFPDAT,ZREEL)
+CALL SPEREE(1,1,PFPDAT,ZREEL)
 
 IF( .NOT.LMESSP )THEN
 
@@ -143,7 +145,11 @@ IF( .NOT.LMESSP )THEN
       ENDIF
       IPT = 0
       IF (LGPQ) THEN
-        ZQT0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
+        ZQT0  => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
+        IPT  = IPT +NFLEVG
+      ENDIF
+      IF (LGPO3) THEN
+        ZO3T0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
         IPT  = IPT +NFLEVG
       ENDIF
 
@@ -155,6 +161,15 @@ IF( .NOT.LMESSP )THEN
           DO JLON=0,NLOEN(JGL)+2
             IROF = IROF+1
             ZQT0(IROF,KLEVEL) = ZREEL(JLON+NSTAGP(JGL))
+          ENDDO
+        ENDDO
+        LLWRITE=.TRUE.
+      ELSEIF(KPARAM == NGRBO3) THEN
+        IROF = NSTABUF(ISTROW)-1
+        DO JGL =ISTROW,IENDROW
+          DO JLON=0,NLOEN(JGL)+2
+            IROF = IROF+1
+            ZO3T0(IROF,KLEVEL) = ZREEL(JLON+NSTAGP(JGL))
           ENDDO
         ENDDO
         LLWRITE=.TRUE.
@@ -177,6 +192,8 @@ IF( .NOT.LMESSP )THEN
 ELSE
 
   IPCT=1
+!$OMP PARALLEL DO &
+!$OMP&PRIVATE(JKGLO,IST,IEND,LLREAD,LLWRITE,ZGPUA,ZQT0,ZO3T0,IPT,JL)
   DO JKGLO=1,NGPTOT,NPROMA
 
 !*       2.2  READ WORK FILE
@@ -192,7 +209,11 @@ ELSE
     ENDIF
     IPT = 0
     IF (LGPQ) THEN
-      ZQT0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
+      ZQT0  => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
+      IPT  = IPT +NFLEVG
+    ENDIF
+    IF (LGPO3) THEN
+      ZO3T0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
       IPT  = IPT +NFLEVG
     ENDIF
 
@@ -201,6 +222,11 @@ ELSE
     IF(KPARAM == NGRBQ) THEN
       DO JL=IST,IEND
         ZQT0(JL,KLEVEL) = ZREEL(JKGLO+JL-1)
+      ENDDO
+      LLWRITE=.TRUE.
+    ELSEIF(KPARAM == NGRBO3) THEN
+      DO JL=IST,IEND
+        ZO3T0(JL,KLEVEL) = ZREEL(JKGLO+JL-1)
       ENDDO
       LLWRITE=.TRUE.
     ENDIF
@@ -214,6 +240,7 @@ ELSE
     ENDIF
 
   ENDDO
+!$OMP END PARALLEL DO
 
 ENDIF
 

@@ -1,4 +1,4 @@
-SUBROUTINE FTINVAD(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
+SUBROUTINE FTINVAD(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS,KFFIELDS)
 
 !**** *FTINVAD* - Inverse Fourier transform - adjoint
 
@@ -18,6 +18,7 @@ SUBROUTINE FTINVAD(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
 !                              PGA   - grid point array
 !                              PWORK(KWORK) - working array for the FFT
 !                              KFIELDS - number of fields in PGA
+!                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :
 !        --------------------
@@ -48,6 +49,7 @@ SUBROUTINE FTINVAD(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
 !                                                     t-dt initialization
 !                                                     grid extensions
 !        =96-02-20= Lars Isaksen  Message Passing option added
+!        =99-03-29= Deborah Salmond  JUMP changed to 1
 !     ------------------------------------------------------------------
 
 
@@ -65,6 +67,7 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KFIELDS
+INTEGER_M :: KFFIELDS
 INTEGER_M :: KGL1
 INTEGER_M :: KGL2
 INTEGER_M :: KWORK
@@ -72,10 +75,12 @@ INTEGER_M :: KWORK
 
 
 
-REAL_B :: PWORK(KWORK),PGA(NPROMAG,KFIELDS)
+REAL_B :: PWORK(KWORK),PGA(KFFIELDS,NPROMAG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IJUMP, ILEN, IST, JLAT
+INTEGER_M :: II,    JJ
+INTEGER_M :: ISTA,    IDLON
 
 
 !     ------------------------------------------------------------------
@@ -83,7 +88,20 @@ INTEGER_M :: IJUMP, ILEN, IST, JLAT
 !*       2.    MERIDIONAL EXTENSION
 !              --------------------
 IF (.NOT.LMESSP) THEN
-  CALL EXTMERBAD(KGL1,KGL2,NPROMAG,KFIELDS,NDGSA,NDGEN,NSTABUF,NLOEN,PGA)
+
+DO JLAT=KGL1,KGL2
+  ISTA=NSTABUF(JLAT)
+  IDLON=NLOEN(JLAT)
+  DO II=1,KFIELDS
+    PGA(II,ISTA+IDLON)=PGA(II,ISTA+IDLON)+PGA(II,ISTA)
+    PGA(II,ISTA+1)=PGA(II,ISTA+1)+PGA(II,ISTA+IDLON+1)
+    PGA(II,ISTA+2)=PGA(II,ISTA+2)+PGA(II,ISTA+IDLON+2)
+    PGA(II,ISTA)=_ZERO_
+    PGA(II,ISTA+IDLON+1)=_ZERO_
+    PGA(II,ISTA+IDLON+2)=_ZERO_
+  ENDDO
+ENDDO
+
 ENDIF
 
 
@@ -95,12 +113,17 @@ ENDIF
 DO JLAT=KGL1,KGL2
   IST=MIN(NLOEN(JLAT)+1,2*(NMEN(JLAT)+1)+1)
   ILEN=NLOEN(JLAT)+3-IST
-  IJUMP=NPROMAG
+  IJUMP=1
 
-  CALL FFT99AD(PGA(NCIST(JLAT),1),PWORK,TRIGS(1,JLAT),&
-   &NFAX(1,JLAT),1,NPROMAG,NLOEN(JLAT),KFIELDS,1)
+  CALL FFT99AD(PGA(1,NCIST(JLAT)),PWORK,TRIGS(1,JLAT),&
+   &NFAX(1,JLAT),KFFIELDS,IJUMP,NLOEN(JLAT),KFIELDS,1)
 
-  CALL ZERO(PGA(IST+NSTABUF(JLAT),1),ILEN,IJUMP,KFIELDS)
+  DO JJ=1,ILEN
+    DO II=1,KFIELDS
+      PGA(II,IST+NSTABUF(JLAT)+JJ-1)=0.0
+    ENDDO
+  ENDDO
+
 ENDDO
 !     ------------------------------------------------------------------
 

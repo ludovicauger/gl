@@ -29,8 +29,8 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !     EXTERNALS.
 !     ----------
 
-!           REESPESM
-!           SPEREESM
+!           REESPE
+!           SPEREE
 !           ESPERAD
 !           ESPEREESM
 
@@ -62,7 +62,7 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2   ,NSMAX
-USE PTRSPOR  , ONLY : XREV     ,XPDS	  ,XENM	   ,XPDE    
+USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XENM     ,XPDE    
 USE YOMCLA   , ONLY : HDIM     ,QPOWER   ,QCONST   ,LNEWORO  ,&
            &LNEWORO2 ,LNEWORO3 
 USE YOMLEG   , ONLY : RW
@@ -110,7 +110,7 @@ IF (LELAM) THEN
   CALL ESPEREESM(1,1,ZX1,ZS)
 ELSE
   CALL SPREORD(1,ZPX,ZX1,.TRUE.)
-  CALL SPEREESM(1,1,ZX1,ZS)
+  CALL SPEREE(1,1,ZX1,ZS)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -174,7 +174,7 @@ IF (LELAM) THEN
   ENDDO
   CALL ESPERAD(1,1,ZG1,ZS,.FALSE.)
 ELSE
-  CALL REESPESM(1,1,ZG1,ZS)
+  CALL REESPE(1,1,ZG1,ZS)
 ENDIF
 DO J=1,NSEFRE
   ZPG(J)=ZG1(NSPINDX(J))

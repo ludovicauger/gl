@@ -16,7 +16,7 @@ SUBROUTINE CANAPE
 
 USE YOMCT0   , ONLY : NCONF
 USE YOMCST   , ONLY : ROMEGA   ,RG       ,RD
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE QAPASS   , ONLY : JPNVS
 USE QAREF    ,ONLY : REF_STAT  ,&
          &REF_S_SST ,REF_S_SN  ,REF_S_T2  ,REF_S_H2 ,REF_S_V1  ,&
@@ -25,9 +25,10 @@ USE QAREF    ,ONLY : REF_STAT  ,&
 
 IMPLICIT NONE
 
+#include "nam_canape.h"
+
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JI, JJ
-
 
 !**--------------------------------------------------------------------------
 !**  - 1 - Initialisation des valeurs de reference.
@@ -115,19 +116,22 @@ REF_STAT(19,4) =  5.40_JPRB
 
 REF_S_SST = 0.8_JPRB
 REF_S_SN  = 1.0_JPRB
-REF_S_T2  = 2.0_JPRB
-REF_S_H2  = 0.2_JPRB
-REF_S_V1  = 2.5_JPRB
+REF_S_T2  = 3.0_JPRB
+REF_S_H2  = 0.3_JPRB
+REF_S_V1  = 6.0_JPRB
 
 REF_A_SST = 300000._JPRB
-REF_A_SN  = 100000._JPRB
-REF_A_T2  = 400000._JPRB
-REF_A_H2  = 400000._JPRB
-REF_A_VOR1= 400000._JPRB
-REF_A_DIV1= 280000._JPRB
+REF_A_SN  =  50000._JPRB
+REF_A_T2  =  50000._JPRB
+REF_A_H2  =  50000._JPRB
+REF_A_VOR1=  50000._JPRB
+REF_A_DIV1=  50000._JPRB
 
-REF_NU_BL = 25._JPRB
-REF_KP_BL = 0.
+REF_NU_BL = 1._JPRB
+REF_KP_BL = 100._JPRB
+
+CALL POSNAM(NULNAM, 'NAM_CANAPE')
+READ (NULNAM, NAM_CANAPE)
 
 !**--------------------------------------------------------------------------
 !**  - 2 - Normalisation de ces valeurs de reference.
@@ -157,7 +161,6 @@ WRITE(NULOUT,'(/,A62,/,(5F11.2),/,A62,/,(6F11.2))')&
  &' ref_a_SST  ref_a_snow ref_a_T2   ref_a_H2   ref_a_VOR1/DIV1 ',&
  &REF_A_SST, REF_A_SN, REF_A_T2, REF_A_T2, REF_A_VOR1, REF_A_DIV1
 WRITE(NULOUT,'(/,A12,F5.2)') 'REF_NU_BL = ', REF_NU_BL
-
 
 RETURN
 END SUBROUTINE CANAPE

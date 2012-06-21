@@ -6,11 +6,12 @@ SUBROUTINE NALAN2 (KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA,KMTRA)
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF
 USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT
-USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0
+USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0, LCHSYMEIG
 USE YOMJG    , ONLY : LSUBFG
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
 USE YOMCAIN  , ONLY : CAIN     ,CAININ
+USE YOMCVA   , ONLY : VAZX
 USE YOM_DISTRIBUTED_VECTORS
 USE YOM_LCZTOIFS
 USE SUB_SCAAS
@@ -67,11 +68,9 @@ INTEGER_M :: KMTRA
 
 INTEGER_M ::          INEIG, INNER, ISTART
 REAL_B ::             ZEPS
-REAL_B ::             ZRITZ(KWEIG),ZHES1(KWEIG,KWEIG),&
-                 &ZHESS1(KWEIG,KWEIG), ZRV(KWEIG,KWEIG),&
-                 &ZRITZVL(KWEIG)
+REAL_B ::             ZRITZ(KITER)
 
-TYPE (distributed_vector), DIMENSION(KWEIG) :: ZV,ZAV,ZBV
+TYPE (distributed_vector), DIMENSION(KITER) :: ZV,ZAV,ZBV
 
 INTEGER_M ::          KDIM,KITER,KWEIG,KINNER
 REAL_B ::             PKAPA
@@ -81,7 +80,8 @@ REAL_B :: ZVEIG(KDIM),ZWRK(KDIM),PVATRA(KMTRA)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: i, IBND, IEIGOK, IERR, IINSV, IMSGLVL, IOMASTER,&
-             &IRET, IRITZ, IRITZREAD, ITYPE, J, JEIG, JN
+             &IRET, IRITZ, IRITZREAD, ITER, ITYPE, J, JEIG, &
+             &JN
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLTOUCHQ
@@ -112,7 +112,7 @@ IBND=KITER+1
 !*    2.5 Allocate distributed vectors
 !     --------------------------------
 
-DO i=1,KWEIG
+DO i=1,KITER
   call ALLOCATE_VECTOR (ZV(i),KDIM)
   call ALLOCATE_VECTOR (ZAV(i),KDIM)
   call ALLOCATE_VECTOR (ZBV(i),KDIM)
@@ -177,15 +177,14 @@ ENDDO
 
 ZEPS  = PKAPA
 INEIG = KWEIG
+ITER  = KITER
 IEIGOK =0
 IERR =0
-CALL JACDAV( ZRITZ, ZV, INEIG, ISTART, KDIM, INNER,&
-             &KITER, ZEPS, ZAV, ZBV, ZHES1, &
-             &ZHESS1, ZRV, ZRITZVL )
+CALL JACDAV( ZRITZ, ZV, INEIG, ISTART, KDIM, INNER,ITER, ZEPS, ZAV, ZBV)
 
 WRITE(NULOUT,*) 'EIGENVALUES FOUND BY JD, INEIG= ',INEIG
 WRITE(NULOUT,*)
-DO J=1,KITER
+DO J=1,ITER
   WRITE(NULOUT,*) J,ZRITZ(J)
 ENDDO
 
@@ -193,7 +192,9 @@ WRITE(NULOUT,'('' >> Sub NALAN2 <<'')')
 WRITE(NULOUT,'('' JD parameters after call JACDAV'')')
 WRITE(NULOUT,'('' - problem dim          = '',I10)') KDIM
 WRITE(NULOUT,'('' - max num of iter      = '',I10)') KITER
+WRITE(NULOUT,'('' - num of iter performed= '',I10)') ITER
 WRITE(NULOUT,'('' - max num of wanted eig= '',I10)') KWEIG
+WRITE(NULOUT,'('' - number of eigs found = '',I10)') INEIG
 WRITE(NULOUT,'('' - JD steps taken      = '',I10)')  KITER
 WRITE(NULOUT,'('' - JD inner iterations = '',I10)')  INNER
 WRITE(NULOUT,'('' - OK pairs for machine = '',I10)') IEIGOK
@@ -203,13 +204,13 @@ WRITE(NULOUT,'('' - Error status         = '',I10)') IERR
 
 !     Write in the job output all the eigenvalues
 
-DO JN=1,KITER
+DO JN=1,ITER
   PVATRA(IRITZ-1+JN)=ZRITZ(JN)
   PVATRA(IBND-1+JN)=ZEPS
 ENDDO
 
 WRITE (NULOUT,'('' J ** RITZ ** EIG=SQRT(ABS(RITZ)) ** BND'')')
-DO JN=1,KITER
+DO JN=1,ITER
   ZPREC=_ZERO_
   IF(JN <= INEIG) THEN
     WRITE(NULOUT,'(2X,I3,3(1X,E20.12),'' ** OK **'',1X,E9.4)')&
@@ -255,10 +256,8 @@ NSEC1(44)=IRITZREAD
 IF ((NLANTYPE == 5).OR.(NLANTYPE == 6).OR.&
     &(NLANTYPE == 8).OR.(NLANTYPE == 9)) THEN
   DO JEIG =1,INEIG
-    ZVEIG(:)=ZAV(JEIG)
     ITYPE=1
-    CALL LCZTOIFS(ITYPE,ZVEIG,ZWRK)
-    ZBV(JEIG)=ZWRK(:)
+    CALL LCZTOIFS(ITYPE,ZAV(JEIG),ZBV(JEIG))
   ENDDO
 ENDIF
 
@@ -273,11 +272,11 @@ DO JEIG =1,INEIG
 !     - output IEV99 (MONTECARLO) from the fastest to the slowest
 
 !     -----------------------------------------------------------------
-  ZVEIG(:)=ZAV(JEIG)
 
 !** check symmetry and some eigenpairs
 
-  CALL CHSYMEIG(ZVEIG,ZRITZ,KWEIG,JEIG,INEIG)
+  ZVEIG(:)=ZAV(JEIG)
+  CALL CHSYMEIG(ZVEIG,ZRITZ,KITER,JEIG,INEIG)
 
 ! define 601 SCALP for normalizing SVs
 
@@ -321,7 +320,7 @@ DO JEIG =1,INEIG
 
     CALL CAIN (ZWRK)
     LLTOUCHQ=.FALSE.
-    CALL CVARU3I(LLTOUCHQ)
+    CALL CVARU3I(VAZX,LLTOUCHQ)
 
 !     - from P to T,lnps variables
 
@@ -346,9 +345,7 @@ DO JEIG =1,INEIG
 
     LSUBFG=.FALSE.
 
-    ZVEIG(:)=ZBV(JEIG)
-    CALL CAIN (ZVEIG)
-    CALL CHAVARIN
+    CALL CHAVARIN (ZBV(JEIG))
     CALL CAININ (ZVEIG)
 
     LSUBFG=.TRUE.
@@ -415,7 +412,7 @@ ENDIF
 !*    6. Dellocate distributed vectors
 !     --------------------------------
 
-DO i=1,KWEIG
+DO i=1,KITER
   call DEALLOCATE_VECTOR (ZV(i))
   call DEALLOCATE_VECTOR (ZAV(i))
   call DEALLOCATE_VECTOR (ZBV(i))

@@ -12,12 +12,16 @@
 !
 !=====================================================================
 !
+! Modifications
 !  21/05/1999 : V03 : passage a 43 niveaux
+!  18/06/1999 : V03 : changement adresse biais =f(IRESUP)
+!  09/08/1999 : V03 : lecture predicteurs sur NCM1BCP9-12
+!  29/09/1999 : V04 : separation DATA_TOVS et Tb
 !
 !#####################################################################
 
 
-      SUBROUTINE EXTR_LEC(KNUMSAT,PREF_NEW,PTOVS_NEW,KCRD)
+      SUBROUTINE EXTR_LEC(KNUMSAT,PREF_NEW,PTOVS_NEW,PTB_NEW,KCRD)
 
 !=====================================================================
 !  Objet : Lecture des donnees tovs obs et residus et infos
@@ -29,7 +33,8 @@
 !
 !  Appel : 
 !      extr_impr.f : EXTR_IMPR_1
-!
+!---------------------------------------------------------------------
+! 25/10/1999 : V03 : altitude orographie modele
 !=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
@@ -51,14 +56,17 @@
       INTEGER, INTENT(IN) :: KNUMSAT
       TYPE(REF_TOVS), INTENT(OUT) :: PREF_NEW
       TYPE(DATA_TOVS), INTENT (INOUT) :: PTOVS_NEW(NBMOCMA)
+      REAL, INTENT (INOUT) :: PTB_NEW(NBMOCMA,2,NBCANO)
       INTEGER, INTENT(OUT) :: KCRD
 
-      TYPE(VAL_MODELE) :: MODEL
       INTEGER IOBPNT(NBMOCMA)
       CHARACTER CLSAT*3
 
       KCRD=0
       INBMES=0
+! definitions non initialisees dans mandalay - yomcmbdy
+      NCMFBL=20
+      NCMTORB=2
 
 !  - 1 -  Lecture et impression des donnees generales
 
@@ -71,10 +79,11 @@
         ENDIF
       ENDDO
       CALL EXTR_IMPR_1(KNUMSAT,ID,PREF_NEW%NHEUR,INBMES)
-      IF(INBMES == 0) GOTO 901
+!TEST      IF(INBMES == 0) GOTO 901
 
 !  - 2 -  recuperation des adresses des donnees utiles
 
+      IRESUPD=MOBDD1(NCD1NPU,1)
       I0SATEM=MPROTP(NSATEM)
       INBTOVS=0
       DO JO=1,MNBOTP(NSATEM)
@@ -86,7 +95,8 @@
      &        CHAR( INT(ROBSAR(IADO+NCMSID8)) )
 
         READ(CLSAT,'(I3)') ISATCMA
-        IF ((ITPM == NGTHR1).AND.(KNUMSAT == ISATCMA)) THEN
+	IF (((ITPM == NGTHR1).OR.(ITPM == NGTHR2))
+     &   .AND.(KNUMSAT == ISATCMA)) THEN
             INBTOVS=INBTOVS+1
             IOBPNT(INBTOVS)=IADO
         ENDIF
@@ -103,6 +113,7 @@
         ID=INT(ROBSAR(IADO+NCMDAT))
         PTOVS_NEW(JO)%NDATE=ID
         PTOVS_NEW(JO)%NHEUR=INT(ROBSAR(IADO+NCMETM))
+        PTOVS_NEW(JO)%VZSURF=ROBSAR(IADO+NCMMOR)
 ! position geographique lat, lon
         PTOVS_NEW(JO)%VLAT=ROBSAR(IADO+NCMLAT)*180./PI
         PTOVS_NEW(JO)%VLON=ROBSAR(IADO+NCMLON)*180./PI
@@ -112,29 +123,32 @@
         PTOVS_NEW(JO)%NPOS=INT(ROBSAR(IADOP+NCMLSQ))
         PTOVS_NEW(JO)%NCIEL=INT(ROBSAR(IADOP+NCMDPT))
         ISCAN = INT(ROBSAR(IADOP+NCMSLC))
-        ISCAN=MOD(ISCAN,100)
-        IF ((ISCAN > 56) .OR. (ISCAN < 1)) THEN
+	IOCH=INT(ROBSAR(IADO+NCMOCH))
+	ITPM=KBITLU(IOCH,1,10)
+	IF ( ITPM == NGTHR2) THEN
+	  IBOX=MOD(ISCAN,1000)/10
+	  IMINI=MOD(ISCAN,10)
+	  PTOVS_NEW(JO)%NSCAN = 3*(MOD(IBOX-1,6))+MOD(IMINI-1,3)+1
+	  IF ((IBOX < 1).OR.(IBOX > 30)) PTOVS_NEW(JO)%NSCAN = -999
+	  IF ((IMINI < 1).OR.(IMINI > 6)) PTOVS_NEW(JO)%NSCAN = -999
+	  IS=PTOVS_NEW(JO)%NSCAN
+	  IF ((IS < 1).OR.(IS > 18)) PTOVS_NEW(JO)%NSCAN = -999
+	ELSE IF ( ITPM == NGTHR1) THEN
+          ISCAN=MOD(ISCAN,100)
+          IF ((ISCAN > 56) .OR. (ISCAN < 1)) THEN
            PTOVS_NEW(JO)%NSCAN = -999
-        ELSE
+          ELSE
            ISCAN = MAX(2,ISCAN)
            ISCAN = MIN(55,ISCAN)
            PTOVS_NEW(JO)%NSCAN = 1 + (ISCAN -2)/3
+	  ENDIF
         ENDIF
-        PTOVS_NEW(JO)%VZSURF=ROBSAR(IADOP+NCMHLS)
         PTOVS_NEW(JO)%VOZO=ROBSAR(IADOP+NCMOZO)
-! recuperation des donnees predicteurs - calcul des predicteurs
-        MODEL%TS=ROBSAR(IADOP-1+NCM11DS+3)
-        NCM11DL=41
-	IOFF=7
-        DO JL=1,NBNIMOD
-          JLL=NCM1DVP+(JL-1)*IOFF
-          MODEL%P(JL)=ROBSAR(IADOP-1+NCM11DL+JLL)
-          JLL=NCM1DVT1+(JL-1)*IOFF
-          MODEL%T(JL)=ROBSAR(IADOP-1+NCM11DL+JLL)
-          JLL=NCM1DVQ1+(JL-1)*IOFF  
-          MODEL%HU(JL)=ROBSAR(IADOP-1+NCM11DL+JLL)
-        ENDDO
-        CALL EXTR_CALPRED(MODEL,PTOVS_NEW(JO)%PREDE(1:NBPRED))
+! lecture directe des predicteurs
+	IPOS=NCM11DL+NBNIMOD*NBVALMOD
+	DO J=1,JP_NBPRED
+	  PTOVS_NEW(JO)%PREDE(J)=ROBSAR(IADOP-1+IPOS+8+J)
+	ENDDO
 ! boucle sur le nb de wagons
         INBW=INT(ROBSAR(IADO+NCMNLV))    ! nb wagon de l'obs
         IHLN=INT(ROBSAR(IADO+NCMHLN))    ! longueur loco
@@ -143,11 +157,14 @@
           IADW=IADO+IHLN+(JW-1)*IBLN
           IVNM=INT(ROBSAR(IADW+NCMVNM))   ! type d'obs
           IF(IVNM == NVNUMB(50)) THEN    ! type d'obs
-              IC=INT(ROBSAR(IADW+NCMPPP))    ! num canal
-              PTOVS_NEW(JO)%VTB(1,IC)=ROBSAR(IADW+NCMVAR)    ! Tb
-              PTOVS_NEW(JO)%VTB(2,IC)=ROBSAR(IADW+NCMOMF)    ! residus Tb
-              ZBIAIS=ROBSAR(IADW+26)
-              PTOVS_NEW(JO)%VTB(2,IC)=PTOVS_NEW(JO)%VTB(2,IC)+ZBIAIS
+            IC=INT(ROBSAR(IADW+NCMPPP))    ! num canal
+	    IP=IPOS_CANAL(KNUMSAT,IC)
+	    IF(IP /= 0) THEN
+              PTB_NEW(JO,1,IP)=ROBSAR(IADW+NCMVAR)    ! Tb
+              PTB_NEW(JO,2,IP)=ROBSAR(IADW+NCMOMF)    ! residus Tb
+              ZBIAIS=ROBSAR(IADW+NCMFBL+IRESUPD*4+NCMTORB)
+              PTB_NEW(JO,2,IP)=PTB_NEW(JO,2,IP)+ZBIAIS
+	    ENDIF
           ENDIF
         ENDDO lecwagon
       ENDDO lecreseau
@@ -204,7 +221,8 @@
 
 !  - 1 -  Lecture des donnees generales
 
-      READ(NULTOVS,ERR=902,END=902) NUMSAT, KNBRES                !article 1
+      READ(NULTOVS,ERR=902,END=902)                               !article 1
+     &      KNUMSAT,KNBRES,NBCANO,NTNUMCANO(KNUMSAT,1:NBCANO)
       IF (KNBRES == 0) GOTO 902
       READ(NULTOVS,ERR=902,END=902) (PREF_ARCH(J),J=1,KNBRES)     !article 2
 
@@ -232,7 +250,7 @@
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 
-      SUBROUTINE EXTR_LECARCH(KNBO,PTOVS_ARCH,KCRD)
+      SUBROUTINE EXTR_LECARCH(KNBO,PTOVS_ARCH,PTB_ARCH,KCRD)
 
 !=====================================================================
 !
@@ -241,6 +259,7 @@
 !  Arguments =
 !     Entree  : KNBO = nb d'obs
 !     Sorties : PTOVS_ARCH = donnees tovs archives
+!               PTB_ARCH = Tb
 !               KCRD = KCRD = 0:ok   1:Pb
 !
 !=====================================================================
@@ -249,17 +268,18 @@
       USE EXTR_MODULE
 
       USE YOMEXTR
-!include "yomextr.h"
 #include "param.h"
 #include "yomfic.h"
 
       INTEGER, INTENT(IN) :: KNBO
       TYPE(DATA_TOVS), INTENT(OUT) :: PTOVS_ARCH(NBMOBS)
+      REAL, INTENT(OUT) :: PTB_ARCH(NBMOBS,2,NBCANO)
       INTEGER, INTENT(OUT) :: KCRD
       KCRD=1
 
 !  - 1 -  Lecture des donnees
-      READ(NULTOVS,ERR=901,END=901) (PTOVS_ARCH(JO),JO=1,KNBO)
+      READ(NULTOVS,ERR=901,END=901) 
+     &   (PTOVS_ARCH(JO),PTB_ARCH(JO,:,:),JO=1,KNBO)
 
       KCRD=0
       RETURN

@@ -1,5 +1,5 @@
 SUBROUTINE ASRE1AD(LDDERR,LDIO,KM,KMLOC,KSTAB,PAOA1,PSOA1,&
- &PGPB,KLENGPB,KLENB,PBUF,LDTRAJ,LDORCTV)
+ &PGPB,KLENGPB,KLENB,PBUF,LDTRAJ)
 
 #include "tsmbkind.h"
 
@@ -40,7 +40,6 @@ USE YOMMP    , ONLY : NPSP
 !                              KLENB - first dimension of IO buffer
 !                              PBUF  -  IO buffer
 !                              LDTRAJ  - .TRUE. if trajectory
-!                              LDORCTV - .TRUE. if orography as control var.
 !        Implicit arguments :  None
 !        --------------------
 
@@ -66,6 +65,7 @@ USE YOMMP    , ONLY : NPSP
 !        Modified : 93-04-14 Laurent Labbe - Reads orography from GTOBUF
 !        Modified : 93-05-25 M.Hamrud (optimization)
 !        Modified : 96-02-20 L.Isaksen (Message Passing option added)
+!        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
 !     ------------------------------------------------------------------
 #endif
 
@@ -82,13 +82,12 @@ INTEGER_M :: KMLOC
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDERR
 LOGICAL LDIO
-LOGICAL LDORCTV
 LOGICAL LDTRAJ
 
 
 
 
-REAL_B :: PSOA1(0:NLEI3,NLEI2),       PAOA1(0:NLEI3,NLEI2)
+REAL_B :: PSOA1(NLEI2,0:NLEI3),       PAOA1(NLEI2,0:NLEI3)
 REAL_B :: PGPB(:)
 INTEGER_M :: KSTAB(NSTALB:NSTAUB)
 

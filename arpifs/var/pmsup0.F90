@@ -26,12 +26,12 @@ SUBROUTINE PMSUP0
 
 !     Externals.
 !     ----------
-!        REESPESM
+!        REESPE
 !        CAIN
 !        FAITOU
 !        FADIES
 !        FACILE
-!        SPEREESM
+!        SPEREE
 !        FAIRME
 !        PMRESPE
 !        CAININ
@@ -115,7 +115,7 @@ DO JGL=1,NDGL
 ENDDO
 
 
-CALL REESPESM(1,1,ZSDIV,ZPHYS)
+CALL REESPE(1,1,ZSDIV,ZPHYS)
 ZPOLE=_ZERO_
 DO JN=0,NSMAX
   ZPOLE=ZPOLE+ZSDIV(NASM0(0)+2*JN)*SQRT(REAL(2*JN+1,JPRB))
@@ -146,7 +146,7 @@ DO JLON=1,NDLON
     ZSIG (JLON,JGL,1,4)         = ZGPS(JLON,JGL)
   ENDDO
 ENDDO
-CALL REESPESM (1,1,ZSDIV,ZPHYS)
+CALL REESPE (1,1,ZSDIV,ZPHYS)
 ZNPS=ZSDIV(1)
 
 ZNT=_ZERO_
@@ -168,7 +168,7 @@ DO JLEV=1,NFLEV
       ZSIG (JLON,JGL,JLEV,1)         = ZGT(JLON,JGL)
     ENDDO
   ENDDO
-  CALL REESPESM (1,1,ZSDIV,ZPHYS)
+  CALL REESPE (1,1,ZSDIV,ZPHYS)
   ZNT=ZNT+ZSDIV(1)/REAL(NFLEV,JPRB)
 
   DO JLON=1,NDLON
@@ -177,7 +177,7 @@ DO JLEV=1,NFLEV
       ZSIG (JLON,JGL,JLEV,2)         = ZGVOR(JLON,JGL)
     ENDDO
   ENDDO
-  CALL REESPESM (1,1,ZSDIV,ZPHYS)
+  CALL REESPE (1,1,ZSDIV,ZPHYS)
   ZNVOR=ZNVOR+ZSDIV(1)/REAL(NFLEV,JPRB)
 
   DO JLON=1,NDLON
@@ -186,7 +186,7 @@ DO JLEV=1,NFLEV
       ZSIG (JLON,JGL,JLEV,3)         = ZGDIV(JLON,JGL)
     ENDDO
   ENDDO
-  CALL REESPESM (1,1,ZSDIV,ZPHYS)
+  CALL REESPE (1,1,ZSDIV,ZPHYS)
   ZNDIV=ZNDIV+ZSDIV(1)/REAL(NFLEV,JPRB)
 
 
@@ -275,7 +275,7 @@ DO JVAR=1,4
 !         Conversion dans l espace spectral
 !         *********************************
 
-      CALL REESPESM(NDLON,NDLON,ZSPEC,ZPDG)
+      CALL REESPE(NDLON,NDLON,ZSPEC,ZPDG)
 
 !         ***************************   
 !         Ecriture sur fichier tampon
@@ -309,7 +309,7 @@ DO JVAR=1,4
 !         Conversion dans l espace spectral
 !         *********************************
 
-    CALL REESPESM(NSPEC2,NSPEC2,ZSPSP,ZPDSP)
+    CALL REESPE(NSPEC2,NSPEC2,ZSPSP,ZPDSP)
 
 !         **************************   
 !         Sauvegarde de la diagonale

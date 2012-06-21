@@ -45,6 +45,9 @@
 !        --------------
 !                  JMA fevrier 96
 !                  JMA jan 98
+!                  JMA  nov 98
+!                  JMA  fev 99
+!                  JMA  sep 99
 !
 !------------------------------------------------------------------
 !
@@ -56,9 +59,12 @@
 !    
         INTEGER :: ILEC=97
         INTEGER :: INUMOD
-        CHARACTER (LEN=4) :: CATC
+        CHARACTER (LEN=4) :: CAT
         CHARACTER (LEN=7) :: CBAVAR
         CHARACTER (LEN=3) :: CBAVE
+        CHARACTER (LEN=6) :: COMPA
+        CHARACTER (LEN=1) :: CHOPER
+!     compression du compactage  maxi(K) ou mini(C)        
 	LOGICAL  :: LLBAVE
 !
 !                                Fichier d'entree
@@ -87,7 +93,7 @@
         CHARACTER(LEN=128) ::  CLFSOR
         CHARACTER (LEN=1)  :: CLMSOR='w'	
 !
-        CHARACTER (LEN=8 )   :: CDOMT
+        CHARACTER (LEN=12 )   :: CDOMT
 !                          domaine 	
        INTEGER,DIMENSION(37) :: KSEC1
 !   	    parameter for GRIB code section 1
@@ -97,7 +103,8 @@
         INTEGER              ::  KFCC
 !        	  KFCC = KSEC4(2) for GRIB data section 4
 !
-
+ 
+!        
         INTEGER              :: KULOUT=6
 !  
 
@@ -118,23 +125,30 @@
 !
 !       A la date du 20/02/96
 !                     177 aladin France
+!
+!       En septembre 99 
+!                      75 previ saisonniere
+!
 !                      Valeur par defaut de DAPDIR
-
-        call sampstart   !cvj
         LLBAVE=.FALSE.
         INUMOD=-999
+        CHOPER='C'
 !
         OPEN(UNIT=ILEC,FILE='DAPDIR',FORM='FORMATTED',ERR=100)
-        READ(UNIT=ILEC,FMT='(A4,I3.3)',ERR=100,END=100) CATC,INUMOD
+        READ(UNIT=ILEC,FMT='(A4,I3.3)',ERR=100,END=100) CAT,INUMOD
+        READ(UNIT=ILEC,FMT='(A6,A1)',ERR=100,END=100) COMPA,CHOPER
         READ(UNIT=ILEC,FMT='(A7,A3)',ERR=100,END=100) CBAVAR,CBAVE
 !
+100     CONTINUE
+!
+!        initialisation par defaut de lecture 
+! 
         IF(CBAVE.EQ.'OUI'.OR.CBAVE.EQ.'oui') THEN
         LLBAVE=.TRUE.
-        ELSE
-        LLBAVE=.FALSE.
         ENDIF
-!
-100     CONTINUE
+        IF(CHOPER.NE.'C'.AND.CHOPER.NE.'K') THEN
+        CHOPER='C'
+        ENDIF
 !
 !
 !       1./RECUPERATION DU CADRE DU FICHIER ARPEGE EN ENTREE
@@ -146,6 +160,10 @@
         LLERFA=.FALSE.
         LLIMST=.FALSE.
 	CADRE='FULLPOS'
+!	
+!      INIMES et le CALL LFIDEB sont necessaires pour debugger LFI/et LFA	
+!        INIMES=2
+!        CALL LFIDEB(.TRUE.)
 !
 !       1.1/ OUVERTURE DU FICHIER ARPEGE
 !
@@ -154,8 +172,9 @@
 !
 !      1.2/ TEST FICHIER FULLPOS OU CLIMATOLOGIE DE SURFACE
 !
-        IF(INUMOD.NE.255) THEN
-!       cas non climatique
+        IF(INUMOD.NE.255.AND.INUMOD.NE.75) THEN
+!       cas non climatique  et non saisonnier 
+! remarque : climatique et saisonnier on suppose que l on sait ce qu'on lit 
            CALL LFINFO(IREP,IUFD,'FULLPOS',ILGA,IPOSEX)
 !
         	IF (IREP.NE.0) THEN
@@ -163,15 +182,6 @@
                 ELSEIF (ILGA.NE.1) THEN
         	IREP=-61
         	GOTO 1002
-                ENDIF
-        ELSE
-          CALL LFINFO(IREP,IUFD,'Const.Clim.Surfa',ILGA,IPOSEX)
-!
-                IF (IREP.NE.0) THEN
-        	GOTO 1004
-                ELSEIF (ILGA.NE.1) THEN
-        	IREP=-61
-        	GOTO 1004
                 ENDIF
         ENDIF
 !
@@ -268,7 +278,7 @@
 !
 	CALL PROLEC(IUFD,ICHAAL,IULSOR,INXLON,INLATI,
      &               KDATE,CDOMT,ICHALU,LLBAVE,
-     &   KSEC1,KSEC2,KFCC)
+     &   KSEC1,KSEC2,KFCC,CHOPER)
 !
 	WRITE(KULOUT,*) ' NOMBRE DE CHAMPS LU ET ECRITS ',ICHALU
 !
@@ -281,7 +291,6 @@
         GO TO 1003
         ENDIF
 !	
-        call sampstop   ! cvj
         STOP 
 1001    WRITE(KULOUT,*) ' ERREUR DANS LE FICHIER LFI : ',IREP
         STOP 11
@@ -289,6 +298,4 @@
         STOP 12
 1003    WRITE(KULOUT,*) ' PROBLEME FICHIER SORTIE ',IULSOR,IREPON
 	STOP 13
-1004    WRITE(KULOUT,*) ' CE N EST PAS UN FICHIER CLIM '
-        STOP 14
         END

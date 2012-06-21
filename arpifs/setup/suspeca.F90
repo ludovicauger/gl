@@ -16,7 +16,8 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,NBSETLEV ,&
            &NBSETSP  ,MYSETW
 USE YOMMPG   , ONLY : NPOSSP
 USE YOMAFN   , ONLY : CNSP     ,CNFIS    ,CNT      ,CNQ      ,CNW      ,&
-           &CNS      ,CNSCVA   ,CNPSI    ,CNKHI    ,CNPD     ,CNVD
+           &CNS      ,CNSCVA   ,CNPSI    ,CNKHI    ,CNPD     ,CNVD     ,&
+           &CNO3MX
 
 #ifdef DOC
 
@@ -137,10 +138,6 @@ END INTERFACE
 ! so the name in namelist CNFIS is changed for PROGRIB to 
 ! 'INTSURFGEOPOTENTIEL' ; but then CNFIS cannot be used here.
 CLFIS='SPECSURFGEOPOTEN'
-
-! Remark :
-! CLO3 stands local waiting for next developments in fullpos.
-CLO3='OZONE'
 
 
 !*       1. FIND NUMBER OF FIELDS TO READ FROM FILE
@@ -309,7 +306,7 @@ IF (IFLDSPG > 0) THEN
         IF (IPT+NFLEVG > IFLDSPG) THEN
           CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
         ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=CLO3
+          CLSUFF(IPT+1:IPT+NFLEVG)=CNO3MX
           IPT=IPT+NFLEVG
         ENDIF
       ENDIF
@@ -497,7 +494,7 @@ IF (IFLDSPG > 0) THEN
                 PSPSVD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)/&
                  &SIDPHI(ILEVG(IFLDG))
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CLO3     ) THEN
+            ELSEIF (CLSUFF(IFLDG) == CNO3MX   ) THEN
 !             Ozone :
               DO JSP=1,NSPEC2
                 PSPO3(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)

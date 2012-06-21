@@ -71,6 +71,7 @@ USE YOMMP    , ONLY : NPSP
 !        M.Hamrud : 94-11-01 New conf 'G' - vor,div->vor,div
 !                            instead of u,v->vor,div
 !        MPP Group: 95-10-01 Support for Distributed Memory version
+!        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !     ------------------------------------------------------------------
 #endif
 
@@ -83,9 +84,9 @@ INTEGER_M :: KM
 INTEGER_M :: KMLOC
 
 
-REAL_B :: PSIA(0:NLED1,NLED2),       PAIA(0:NLED1,NLED2)
+REAL_B :: PSIA(NLED2,0:NLED1),       PAIA(NLED2,0:NLED1)
 REAL_B :: PLEPO(NLED3,0:NLED1),      PEPSNM(0:NTMAX+2)
-REAL_B :: POA1(NLED4,NLED2),         POA2(NLED4,NLED5)
+REAL_B :: POA1(NLED4,NLED2),         POA2(NLED4,NLED2)
 REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
 REAL_B :: PBUF(KLENB,NDGL)
 CHARACTER*1 CDCONF

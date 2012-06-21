@@ -20,7 +20,7 @@ SUBROUTINE SUSPGPINC(PFPDAT,KLEVEL)
 !     -------
 !        See documentation
 
-!     Externals.  SPEREESM - spectral to grid-point transform
+!     Externals.  SPEREE - spectral to grid-point transform
 !     ----------
 
 !     Reference.
@@ -40,7 +40,7 @@ SUBROUTINE SUSPGPINC(PFPDAT,KLEVEL)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of argument LLPOLE in 'CALL SPEREESM'.
+!          - removal of argument LLPOLE in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -91,7 +91,7 @@ END INTERFACE
 !*       1.  CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------
 
-CALL SPEREESM(1,1,PFPDAT,ZREEQ)
+CALL SPEREE(1,1,PFPDAT,ZREEQ)
 DO JGL=1,NDGL
   ZREEQ(0+NSTAGP(JGL))            = ZREEQ(NLOEN(JGL)+NSTAGP(JGL))
   ZREEQ(NLOEN(JGL)+1+NSTAGP(JGL)) = ZREEQ(1+NSTAGP(JGL))

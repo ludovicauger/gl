@@ -512,59 +512,7 @@ DO JVAR=1,NFPASS
 ENDDO
 
 !--------------------------------------------------------------------
-!*    6.0- WRITE ON FILE MODERN DYN. MET. POST-PROCESSED FIELDS
 
-
-!JPH NOT IMPLEMENTED
-!     some print out first
-!JPH      IF ( LMDYPP .AND. LWPDYDI .AND. NCOMPDY.GT.0 ) THEN
-!JPH        CALL PP2DIOD
-!JPH      END IF
-
-!JPH      IF ( LMDYPP .AND. LWPDYPP ) THEN
-
-!JPH        IF ( NCOMPDY.EQ.0 ) THEN
-!JPH          WRITE (NULOUT,*) ' '
-!JPH          WRITE (NULOUT,*) ' WR-pp - 2D DYN. MET FIELDS : ',
-!JPH    &      ' THEY SHOULD GO ON FILE BUT HAVE NOT BEEN COMPUTED '
-!JPH          WRITE (NULOUT,*) ' '
-
-!JPH        ELSE
-!JPH          WRITE (NULOUT,*) ' '
-!JPH          WRITE (NULOUT,*) ' WRpp - 2D DYN MET FIELDS TO BE WRITTEN'
-!JPH          WRITE (NULOUT,*) ' COMPUTED AT TIME STEP ',NDYLSTP
-!JPH          WRITE (NULOUT,*) ' CURRENT STEP : ',NSTEP
-!JPH          WRITE (NULOUT,*) ' '
-
-!JPH          IF (LMOVIE) THEN
-!JPH  NOT IMPLEMENTED
-!JPH          ELSEIF ( LFDBOP ) THEN
-!JPH  NOT IMPLEMENTED
-!JPH          ELSE
-
-!JPH            DO JFDY = 1, NFPPYU
-
-!JPH              INDEX = 0
-!JPH              DO JGL=1,NDGL
-!JPH                DO JLON=1,NLOEN(JGL)
-!JPH                  ZREAL(INDEX+JLON) = XPPMDY(JLON,JFDY,JGL)
-!JPH                ENDDO
-!JPH                INDEX = INDEX + NLOEN(JGL)
-!JPH              ENDDO
-
-!JPH              IFLD = NPDYRQ( JFDY )
-!JPH              WRITE (NULOUT,*) ' WRITE FIELD ',JFDY,' : ',
-!JPH    &          CILIPDY(IFLD)
-!JPH              CALL FAIENC (IREP,NPPPSH,'DM2D',1,CILIPDY(IFLD),
-!JPH    &          ZREAL,.FALSE.)
-
-!JPH            ENDDO
-!JPH          END IF
-!JPH        END IF
-
-!JPH      END IF
-
-!     ------------------------------------------------------------------
 NGMOV=IMOVIE
 NGPAR=IPARAM
 
@@ -582,7 +530,7 @@ ELSE
        &ZVALCO(1,IFLD),ILONGD(IFLD))
       IF (MYPROC /= 1)&
        &CALL DICOMOUT(CLNOMA(IFLD),ILNOMA(IFLD),ZVALCO(1,IFLD),&
-       &ILONGD(IFLD),ILONGD(IFLD),IFLD)
+       &ILONGD(IFLD),ILONGD(IFLD),IFLD,NGPAR)
       IF(LOUTPUT)&
        &WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')&
        &CLTYP(IFLD),CLPARA(IFLD),KLEV(IFLD)
@@ -596,7 +544,7 @@ IF (.NOT.LMOVIE) THEN
     DO IFL=1,NGPAR
       IF (NASPIO(1,IFL) /= 1)&
        &CALL DICOMOUT(CLNOMA(IFL),ILNOMA(IFL),ZVALCO(1,IFL),&
-       &ILONGD(IFL),JDIM,IFL)
+       &ILONGD(IFL),JDIM,IFL,NGPAR)
       CLLNOM=CLNOMA(IFL)
       ZZVALCO=_ZERO_
       ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)

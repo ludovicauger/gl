@@ -28,8 +28,6 @@ SAVE
 !     NOFP3F : total number of 3D fields
 !     NOFP3A(NFPXLEV,NFP3DF) : total number of subdomains for
 !                              each level of each field
-!     NOFPLEV(NFP3DF): total number of levels for each field
-
 !     NAVECFP: number of vectorial underived vertically pp. fields to be fited
 !     NBVECFP: number of vectorial derived vertically pp. fields to be fited
 !     NASCAFP: number of scalar underived vertically pp. fields to be fited
@@ -49,7 +47,6 @@ SAVE
 
 
 
-INTEGER_M,ALLOCATABLE:: NOFPLEV(:)
 INTEGER_M,ALLOCATABLE:: NOFP3A(:,:)
 
 

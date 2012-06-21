@@ -63,7 +63,6 @@ SAVE
 !                 used. This only matters if nprgpew > 1.
 !  lsplit      :  true - latitudes are shared between a-sets
 !                 false - a latitude belongs to only one a-set
-!  lslsync     :  true - sl communication reads/writes in sync.
 !  lsplitin    :  input data provided in sequential files (.true.) or
 !                 in directories (.false.)
 !  lsplitout   :  output data provided in sequential files (.true.) or
@@ -73,7 +72,6 @@ SAVE
 INTEGER_M,ALLOCATABLE:: NPRCIDS(:)
 LOGICAL LAPPLE
 LOGICAL LSPLIT
-LOGICAL LSLSYNC
 LOGICAL LSPLITIN
 LOGICAL LSPLITOUT
 LOGICAL LOCKIO
@@ -261,7 +259,7 @@ INTEGER_M :: NOUTTYPE
 !  ngpset(nprgpew)  :  number of grid points on a processor which also
 !             belong to it in fourier space. Available for all nprgpew
 !             processors within this processors a-set.
-!  naplat  :  number of apple latitudes at the poles. Default is zero.
+!  napsets :  number of apple sets at the poles. Default is zero.
 !  ngptrsend(2,ngpblks,nprtrns) : defines grid columns to be sent to
 !             each b-set during trgtol
 !  ngptrrecv(nprtrns) : defines b-sets to receive grid columns from
@@ -336,6 +334,12 @@ INTEGER_M :: NOUTTYPE
 !  nfprecvptr  : FULL-POS version of nrecvptr
 !  nfpcore     : FULL-POS version of nslcore
 !  nfpcomm     : FULL-POS version of nslcomm
+
+!   -- SLCSET variables (based on NOBWIDE)
+!  nobsta      : observation version of nslsta
+!  nobonl      : observation version of nslonl
+!  noboff      : observation version of nsloff
+ 
 ! ------------------------------------------------------------------
 
 !  ncombflen : Size of communication buffer. This is the maximum per
@@ -448,6 +452,13 @@ INTEGER_M,ALLOCATABLE:: NFPRECVPTR(:)
 INTEGER_M,ALLOCATABLE:: NFPCORE(:)
 INTEGER_M,ALLOCATABLE:: NFPCOMM(:)
 
+!     -- SLCSET variables (based on NOBWIDE)
+
+INTEGER_M,ALLOCATABLE:: NOBSTA(:)
+INTEGER_M,ALLOCATABLE:: NOBONL(:)
+INTEGER_M,ALLOCATABLE:: NOBOFF(:)
+
+
 LOGICAL LBIDIR
 LOGICAL LSNDS
 LOGICAL LRCVS
@@ -466,7 +477,7 @@ INTEGER_M :: NSNDS
 INTEGER_M :: NSNDN
 INTEGER_M :: MYFRSTACTLAT
 INTEGER_M :: MYLSTACTLAT
-INTEGER_M :: NAPLAT
+INTEGER_M :: NAPSETS
 INTEGER_M :: NPTRFLOFF
 INTEGER_M :: NCOMBFLEN
 

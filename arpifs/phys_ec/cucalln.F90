@@ -1,9 +1,9 @@
 SUBROUTINE CUCALLN &
   &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
-  &,  KSTEP,    KSTART,   LDZERO,   LDLAND &
+  &,  KSTEP,    KSTART,   LDLAND, LDSLPHY &
   &,  PTSPHY &
-  &,  PTM1,     PQM1,     PUM1,     PVM1 &
-  &,  PVERVEL,  PQHFL,    PAHFS,    PAPHM1 &
+  &,  PTM1,     PQM1,     PUM1,     PVM1,    PLITOT &
+  &,  PVERVEL,  PQHFL,    PAHFS,   PAPHM1 &
   &,  PAP,      PAPH,     PGEO,     PGEOH &
   &,  PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC &
   &,  KTOPC,    KBASEC,   KTYPE &
@@ -46,7 +46,6 @@ SUBROUTINE CUCALLN &
 
 !     INPUT PARAMETERS (LOGICAL)
 
-!    *LDZERO*       TRUE IF NO UPDATING OF TENDENCIES
 !    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
 
 !     INPUT PARAMETERS (REAL)
@@ -56,6 +55,7 @@ SUBROUTINE CUCALLN &
 !    *PQM1*         SPECIFIC HUMIDITY (T-1)                       KG/KG
 !    *PUM1*         X-VELOCITY COMPONENT (T-1)                    M/S
 !    *PVM1*         Y-VELOCITY COMPONENT (T-1)                    M/S
+!    *PLITOT*       GRID MEAN LIQUID WATER + ICE CONTENT          KG/KG
 !    *PVERVEL*      VERTICAL VELOCITY                             PA/S
 !    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)     KG/(SM2)
 !    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
@@ -157,7 +157,6 @@ INTEGER_M :: KSTEP
 INTEGER_M :: KTDIA
 
 !     DUMMY LOGICAL SCALARS
-LOGICAL LDZERO
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTSPHY
@@ -167,6 +166,7 @@ REAL_B :: PTSPHY
 
 REAL_B ::     PTM1(KLON,KLEV),        PQM1(KLON,KLEV)&
   &,      PUM1(KLON,KLEV),        PVM1(KLON,KLEV)&
+  &,      PLITOT(KLON,KLEV)&
   &,      PTENT(KLON,KLEV),       PTENQ(KLON,KLEV)&
   &,      PTENU(KLON,KLEV),       PTENV(KLON,KLEV)&
   &,      PVERVEL(KLON,KLEV),     PGEO(KLON,KLEV)&
@@ -185,6 +185,7 @@ REAL_B ::     PDIFCQ(KLON,KLEV+1),    PDIFCS(KLON,KLEV+1)&
 
 INTEGER_M ::  KTOPC(KLON),            KBASEC(KLON),KTYPE(KLON)
 LOGICAL  LDLAND(KLON)
+LOGICAL  LDSLPHY
 
 REAL_B ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),&
          &ZUP1(KLON,KLEV),        ZVP1(KLON,KLEV),&
@@ -244,15 +245,25 @@ ENDDO
 !*    1.           CALCULATE T,Q AND QS AT MAIN LEVELS
 !*                 -----------------------------------
 
-
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    ZTP1(JL,JK)=PTM1(JL,JK)+PTENT(JL,JK)*PTSPHY
-    ZQP1(JL,JK)=PQM1(JL,JK)+PTENQ(JL,JK)*PTSPHY
-    ZUP1(JL,JK)=PUM1(JL,JK)+PTENU(JL,JK)*PTSPHY
-    ZVP1(JL,JK)=PVM1(JL,JK)+PTENV(JL,JK)*PTSPHY
+IF ( LDSLPHY ) THEN
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZTP1(JL,JK)=PTM1(JL,JK)
+      ZQP1(JL,JK)=PQM1(JL,JK)
+      ZUP1(JL,JK)=PUM1(JL,JK)
+      ZVP1(JL,JK)=PVM1(JL,JK)
+    ENDDO
   ENDDO
-ENDDO
+ELSE
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZTP1(JL,JK)=PTM1(JL,JK)+PTENT(JL,JK)*PTSPHY
+      ZQP1(JL,JK)=PQM1(JL,JK)+PTENQ(JL,JK)*PTSPHY
+      ZUP1(JL,JK)=PUM1(JL,JK)+PTENU(JL,JK)*PTSPHY
+      ZVP1(JL,JK)=PVM1(JL,JK)+PTENV(JL,JK)*PTSPHY
+    ENDDO
+  ENDDO
+ENDIF
 
 IFLAG=1
 CALL SATUR (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
@@ -273,7 +284,7 @@ ENDDO
 CALL CUMASTRN &
   &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
   &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
-  &,  ZTP1,     ZQP1,     ZUP1,     ZVP1 &
+  &,  ZTP1,     ZQP1,     ZUP1,     ZVP1,     PLITOT &
   &,  PVERVEL,  ZQSAT,    PQHFL,    PAHFS &
   &,  PAP,      PAPH,     PGEO,     PGEOH &
   &,  PTENT,    PTENQ,    PTENU,    PTENV &
@@ -345,7 +356,7 @@ DO JK=1,KLEV
 
     ZGDPH   = -RG/(      PAPHM1(JL,JK+1)-PAPHM1(JL,JK) )
 !...increment in dry static energy is converted to flux of d.s.e.
-    ZCP=RCPD*(1+RVTMP2*PQM1(JL,JK))
+    ZCP=RCPD*(1+RVTMP2*ZQP1(JL,JK))
     PDIFCS(JL,JK+1)=(PTENT(JL,JK)-ZTEA(JL,JK))/ZGDPH*ZCP+ PDIFCS(JL,JK)
 !...increments in U,V
     PSTRCU(JL,JK+1)=(PTENU(JL,JK)-ZUEA(JL,JK))/ZGDPH + PSTRCU(JL,JK)
@@ -381,16 +392,6 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-IF(LDZERO) THEN
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      PTENQ(JL,JK)=ZQEA(JL,JK)
-      PTENT(JL,JK)=ZTEA(JL,JK)
-      PTENV(JL,JK)=ZVEA(JL,JK)
-      PTENU(JL,JK)=ZUEA(JL,JK)
-    ENDDO
-  ENDDO
-ENDIF
 
 !---------------------------------------------------------------------
 

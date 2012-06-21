@@ -9,12 +9,13 @@ C          FOR TOVS RT ROUTINES FOR ALL NOAA SATELLITES.
 C
 C**   INTERFACE.
 C     ----------
-C          *CALL* *TOVCF(KERR,MSAT,KIDSAT,KNSAT)*
+C          *CALL* *TOVCF(KERR,MSAT,KIDSAT,KNSAT,IVCH)*
 C               *KERR*  -  ERROR FLAG, RETURNS *KERR.NE.*0 IF ERROR.
 C               *MSAT*  -  SATELLITE INDEX
 C               *KIDSAT* - INPUT ARRAY OF SATELLITES TO BE PROCESSED
-C                          TIROS-N=5, NOAA-6=6, NOAA-7=7, ETC
+C                          NOAA-2=1,NOAA-5=4,TIROS-N=5, NOAA-6=6, NOAA-7=7, ETC
 C               *KNSAT* -  NUMBER OF SATELLITES TO BE PROCESSED (MAX OF 3)
+C               *IVCH*  -  LIST OF VALID CHANNELS
 C          PUTS OUTPUT IN *COMMON*S * /PRFREF/,/TAUCFN/,/TOVCHN/,*
 C          * /MSUFRQ/ *.
 C
@@ -28,7 +29,7 @@ C          ECMWF TECH MEM 176.
 C
 C     AUTHOR.
 C     -------
-C          J.R.EYRE       *ECMWF*        10/12/90.
+C          J.R.EYRE/R.SAUNDERS       *ECMWF*        10/12/90.
 C
 C     MODIFICATIONS.
 C     --------------
@@ -44,6 +45,9 @@ C Modified by Roger Saunders to add bias file version in arg list
 C Modified to include ozone 19/6/97
 C Modified by Rose Munro (Dec 97) to add MSAT as an input parameter
 C Modified by Roger SAunders (May 98) for 43 lev code + ATOVS + satzen
+C Modified by Roger SAunders (Mar 99) to allow for (NOAA-2->NOAA-5)
+C Note for VTPR filter sets 1 and 3 are loaded up for all 4 sats
+C so there are 16 channels
 C***********************************************************************
 C
       USE DISTIO , ONLY : MRFSFILE 
@@ -74,7 +78,7 @@ C
 
       CHARACTER(LEN=255) :: filename
 
-      INTEGER MSAT,INSAT,ICH(JPCH)
+      INTEGER MSAT,INSAT,ICH(JPNSAT)
       INTEGER STATUS(JPCH,JPNSAT)
       INTEGER SATID,IFOUND
 C
@@ -82,28 +86,21 @@ C
       INTEGER :: IVCH(JPCH,JPNSAT)
       REAL ZHTSAT(JPNSAT)                ! SAT HEIGHT
       DATA REARTH/6371.03/               ! RADIUS OF EARTH
-      DATA IHIR/19/,IMSU/4/,ISSU/3/,IAMSU/20/
-
-C  IHIR IS 19 BECAUSE FILES HAVE RECORDS ONLY FOR CHANS 1-19
-************************************************************************************
-*  1.  READ TRANSMISSION COEFFICIENTS,GAMMAS,WAVENUMBERS   ETC                             *
-************************************************************************************
-
+C
+C************************************************************************************
+C  1.  READ TRANSMISSION COEFFICIENTS,GAMMAS,WAVENUMBERS   ETC                             *
+C************************************************************************************
+C
       INSAT = MSAT
       ILEV = JPLEV
       IFOUND = 0
+      LERA40=.FALSE.
       MPOL(:,:) = 0
-      IF(KNSAT.GT.JPTOVS)THEN
-        WRITE(NULOUT,*) 'TOVCF: too many TOVS sat ids' 
+      IF(KNSAT.GT.3)THEN
+        WRITE(NULOUT,*) 'TOVCF:too many TOVS sats requested max of 3' 
         KERR=2
         RETURN
       ENDIF
-      IF(IHIR.NE.JPHIR-1)   KERR=7
-      IF(IMSU.NE.JPMSU)     KERR=8
-      IF(IAMSU.NE.JPAMSU)   KERR=8
-      IF(ISSU.NE.JPSSU)     KERR=10
-C
-      IF(KERR.NE.0)         RETURN
 C
       CALL MRFSFILE('rt_coef_ieee.dat', filename)
       INQUIRE(FILE=trim(filename),EXIST=LLIEEE)
@@ -111,17 +108,29 @@ C
       IF(LLIEEE) THEN
         WRITE(NULOUT,*) 'TOVCF now reading ieee-file'
         OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',
-     *  FORM='UNFORMATTED',FILE=trim(filename),ERR=999)
+     &  FORM='UNFORMATTED',FILE=trim(filename),ERR=999)
+        READ(IU1) SATID,IJPCH,IILEV
+        IF(IJPCH.EQ.JPVTPR)LERA40=.TRUE.
+        REWIND(IU1)
       ELSE
         CALL MRFSFILE('rt_coef_fmt.dat', filename)
         WRITE(NULOUT,*) 'TOVCF now reading ascii-file'
         OPEN(IU1,STATUS='OLD',ACCESS='SEQUENTIAL',
-     *  FORM='FORMATTED',FILE=trim(filename),ERR=999)
+     &  FORM='FORMATTED',FILE=trim(filename),ERR=999)
+        READ(IU1,104) head1,SATID,head2
+        READ(IU1,105)header,NUMHD,NUMDT,header1,NBIAS,header2,
+     &  NRTTOV,HEADER3,IILEV,HEADER4,IJPCH,HEADER5
+        IF(IJPCH.EQ.JPVTPR)LERA40=.TRUE.
+        REWIND(IU1)
       ENDIF
 C
 C..put required sat ids in array 
       DO JJSAT=1,KNSAT
-        IKSAT(JJSAT)=KIDSAT(JJSAT)-4      
+        IF(LERA40)THEN
+          IKSAT(JJSAT)=KIDSAT(JJSAT)      ! Allow for VTPR
+        ELSE      
+          IKSAT(JJSAT)=KIDSAT(JJSAT)-4     
+        ENDIF
         IF (IKSAT(JJSAT).LT.1.OR.IKSAT(JJSAT).GT.JPTOVS) THEN
           KERR=9
           RETURN
@@ -134,6 +143,7 @@ C
         IF(LLIEEE) THEN
           READ(IU1) SATID,IJPCH,IILEV
           IF(IJPCH.GT.JPCH .OR. IILEV.NE.ILEV) THEN
+            WRITE(NULOUT,*) 'TOVCF:Too many chans or levels differ' 
             KERR = 11
             RETURN
           ENDIF
@@ -143,6 +153,7 @@ C
 C
         IF(SATID.LE.0 .OR. SATID.GT.JPTOVS)THEN
           KERR = 9
+          WRITE(NULOUT,*) 'TOVCF:bad satid ' 
           RETURN
         ENDIF
 C
@@ -153,8 +164,10 @@ C..is this a satellite we want?
             LLGET = .TRUE.
             MSAT = JJSAT
             IFOUND = IFOUND + 1
-            ICH(MSAT) = 27                       ! TOVS satellite
-            IF(SATID.GT.10)ICH(MSAT)=47          ! ATOVS
+            ICH(MSAT) = JPHIR+JPMSU+JPSSU               ! TOVS satellite
+            IF(LERA40 .AND. SATID.LE.4)ICH(MSAT)=JPVTPR ! VTPR satellite
+            IF((LERA40.AND.SATID.GT.14) .OR.
+     &      (.NOT.LERA40.AND.SATID.GT.10))ICH(MSAT)=47   ! ATOVS
             IF(ICH(MSAT).GT.JPCH)THEN
               KERR = 3
               RETURN
@@ -206,7 +219,7 @@ C
             READ(IU1,*)
           ENDDO
           IF(LLGET) THEN
-            READ(IU1,215) ZPEEDL,ZPCON1,ZPCON2,ZHTSAT(MSAT)
+            READ(IU1,*) ZPEEDL,ZPCON1,ZPCON2,ZHTSAT(MSAT)
           ELSE
             READ(IU1,*)
           ENDIF  
@@ -235,7 +248,8 @@ C....Read microwave surface emissivity model coeffs...
               ENDIF
             ENDDO
             READ(IU1,*)
-            IF(SATID.LE.10)THEN
+            IF((LERA40.AND.SATID.LE.14).OR.
+     &      (.NOT.LERA40 .AND. SATID.LE.10))THEN
               READ(IU1,*)(MPOL(20+I,MSAT),I=1,JPMSU)
             ELSE
               READ(IU1,*)(MPOL(27+I,MSAT),I=1,JPAMSU)
@@ -296,7 +310,12 @@ C
           ENDDO
 C
           READ(IU1,*)
-          DO JK=1,JPHIR
+          IF(LERA40.AND.SATID.LE.4)THEN
+            IJPCHOZ = JPVTPR
+          ELSE
+            IJPCHOZ = JPHIR
+          ENDIF
+          DO JK=1,IJPCHOZ
             DO JJ=1,ILEV
               IF(LLGET) THEN
                 READ(IU1,615)(CFO(JJ,JK,MSAT,JI),JI=1,5)

@@ -1,14 +1,14 @@
-SUBROUTINE PREINTAD(KDLEN,KSET,&
+SUBROUTINE PREINTAD(KDLEN,KLEN,KSET,&
                     &POROG,&
                     &PRESH,PRESF,PGEOPH,PGEOPF,&
                     &PXP,PXPD,PXZ,PXZD,PCP,PRF,PKAP,&
-                    &PUF,PVF,PTF,PQF,PO3F,&
+                    &PUF,PVF,PTF,PQF,PO3F,PCLWF,PCIWF,PCCF,&
                     &PTSTAR,PT0,&
                     &PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
                     &PRPRE,PRPP,&
                     &PRESH5,PRESF5,PGEOPH5,PGEOPF5,&
                     &PXP5,PXPD5,PXZ5,PXZD5,PCP5,PRF5,PKAP5,&
-                    &PUF5,PVF5,PTF5,PQF5,PO3F5,&
+                    &PUF5,PVF5,PTF5,PQF5,PO3F5,PCLWF5,PCIWF5,PCCF5,&
                     &PTSTAR5,PT05,&
                     &PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,&
                     &PRPRE5,PRPP5)
@@ -25,21 +25,22 @@ SUBROUTINE PREINTAD(KDLEN,KSET,&
 !**   INTERFACE
 !     ---------
 
-!        CALL PREINTAD(KDLEN,KSET,
+!        CALL PREINTAD(KDLEN,KLEN,KSET,
 !    1                 POROG,
 !    2                 PRESH,PRESF,PGEOPH,PGEOPF,
 !    3                 PXP,PXPD,PXZ,PXZD,PCP,PRF,PKAP,
-!    4                 PUF,PVF,PTF,PQF,PO3F,
+!    4                 PUF,PVF,PTF,PQF,PO3F,PCLWF,PCIWF,PCCF,
 !    5                 PTSTAR,PT0,
 !    6                 PDELP,PRDELP,PLNPR,PALPH,PRTGR,
 !    7                 PRPRE,PRPP,
 !    1                 PRESH5,PRESF5,PGEOPH5,PGEOPF5,
 !    2                 PXP5,PXPD5,PXZ5,PXZD5,PCP5,PRF5,PKAP5,
-!    3                 PUF5,PVF5,PTF5,PQF5,PO3F5,
+!    3                 PUF5,PVF5,PTF5,PQF5,PO3F5,PCLWF5,PCIWF5,PCCF5,
 !    4                 PTSTAR5,PT05,
 !    5                 PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,
 !    6                 PRPRE5,PRPP5)
-!      WHERE KDLEN   = FIRST DIMENSION
+!      WHERE KDLEN   = FIRST DIMENSION (OBSERVATIONS)
+!            KLEN    = ACTUAL NUMBER OF OBSERVATIONS
 !            KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
 !            POROG   = OROGRAPHY AT OBS. PONTS
 !            PRESH   =  GRAD. WITH RESPECT TO PRESH5
@@ -58,6 +59,9 @@ SUBROUTINE PREINTAD(KDLEN,KSET,&
 !            PTF     =  ..................... PTF5
 !            PQF     =  ..................... PQF5
 !            PO3F    =  ..................... PO3F5
+!            PCLWF   = CLW VALUES (MODEL) AT OB. POINS
+!            PCIWF   = CIW VALUES (MODEL) AT OB. POINS
+!            PCCF    = CC VALUES (MODEL) AT OB. POINS
 !            PTSTAR  =  ..................... PTSTAR5
 !            PT0     =  ..................... PT05
 !            PDELP   =  ..................... PDELP5
@@ -67,37 +71,11 @@ SUBROUTINE PREINTAD(KDLEN,KSET,&
 !            PRTGR   =  ..................... PRTGR5
 !            PRPRE   =  ..................... PRTGR5
 !            PRPP    =  ..................... PRPP5
-!            PRESH5  = HALF LEVEL PRESS. AT OBS. POINTS
-!            PRESF5  = FULL LEVEL PRESS. AT OBS. POINTS
-!            PGEOPH5 = HALF LEVEL GEOP. AT OBS. POINTS
-!            PGEOPF5 = FULL LEVEL GEOP. AT OBS. POINTS
-!            PXP5    = INTERMMEDITE ARRAY
-!            PXPD5   = ..................
-!            PXZ5    = INTERMMEDITE ARRAY
-!            PXZD5   = ..................
-!            PCP5    = Cp
-!            PRF5    = R
-!            PKAP5   =
-!            PUF5    = U VALUES (MODEL) AT OB. POINS
-!            PVF5    = V VALUES (MODEL) AT OB. POINS
-!            PTF5    = T VALUES (MODEL) AT OB. POINS
-!            PQF5    = Q VALUES (MODEL) AT OB. POINS
-!            PO3F5   = O3 VALUES (MODEL) AT OB. POINS
-!            PTSTAR5 = T*
-!            PT05    = T0
-!            PDELP5  = PRESSURE DIFF. ACROSS LAYERS
-!            PRDELP5 = INVERSE OF THE ABOVE
-!            PLNPR5  = LOG. OF THE RATIO OF PRESSURE
-!            PALPH5  = COEFFICIENTS OF THE HYDROSTATICS
-!            PRTGR5  = FOR PRESS. GRAD. TERM AND ENE. CONV.
-!            PRPRE5  = INVERSE OF PRESSURE
-!            PRPP5   = INVERSE OF P(j)*P(j+1)
 
-!        PREINTAD IS CALLED FROM UPPERAIR AND SATEM.
+!        PREINTAD IS CALLED FROM HOPAD
 
 !**   METHOD
 !     ------
-
 
 !**   EXTERNALS
 !     ---------
@@ -118,9 +96,8 @@ SUBROUTINE PREINTAD(KDLEN,KSET,&
 !     L.Isaksen   96-02-20 : NFLEV --> NFLEVG
 !     E.Andersson 96-07-08 : Fujitsu vectorisation
 !     E.Andersson 97-11-14 : GOM-variables more flexible
-
+!     E.Andersson 99-07-02 : Incorporate clouds
 !     ------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
@@ -135,16 +112,18 @@ USE YOMMVO   , ONLY :&
             &GSSP     ,GSSUL    ,GSSVL    ,&
             &GSCU     ,GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,&
             &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,&
-            &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3
+            &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3   ,&
+            &GOMCLW   ,GOMCIW   ,GOMCC    ,&
+            &GSMCLW   ,GSMCIW   ,GSMCC    ,&
+            &LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
+            &LGSMCLW  ,LGSMCIW  ,LGSMCC
 USE YOMOBA   , ONLY : MAPOMM
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
+USE YOMOBSET , ONLY : MTYPOB   ,MABNOB
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
-
-
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KSET,KDLEN
+INTEGER_M, INTENT(IN) :: KSET,KDLEN,KLEN
 REAL_B ::&
  &PRESH5  (KDLEN,0:NFLEVG     ),PRESF5  (KDLEN,  NFLEVG     )&
  &,PGEOPH5 (KDLEN,0:NFLEVG     ),PGEOPF5 (KDLEN,  NFLEVG     )&
@@ -158,7 +137,8 @@ REAL_B ::&
  &,PRPRE5  (KDLEN,  NFLEVG     ),PRPP5   (KDLEN,  NFLEVG     )&
  &,PUF5    (KDLEN,0:NFLEVG     ),PVF5    (KDLEN,0:NFLEVG     )&
  &,PTF5    (KDLEN,0:NFLEVG     ),PQF5    (KDLEN,0:NFLEVG     )&
- &,PO3F5   (KDLEN,0:NFLEVG     )&
+ &,PO3F5   (KDLEN,0:NFLEVG     ),PCLWF5  (KDLEN,0:NFLEVG     )&
+ &,PCIWF5  (KDLEN,0:NFLEVG     ),PCCF5   (KDLEN,0:NFLEVG     )&
  &,POROG   (KDLEN              ),PTSTAR5 (KDLEN              )&
  &,PT05    (KDLEN              )
 REAL_B ::&
@@ -174,11 +154,12 @@ REAL_B ::&
  &,PRPRE   (KDLEN,  NFLEVG     ),PRPP    (KDLEN,  NFLEVG     )&
  &,PUF     (KDLEN,  NFLEVG     ),PVF     (KDLEN,  NFLEVG     )&
  &,PTF     (KDLEN,  NFLEVG     ),PQF     (KDLEN,  NFLEVG     )&
- &,PO3F    (KDLEN,  NFLEVG     )&
+ &,PO3F    (KDLEN,  NFLEVG     ),PCLWF   (KDLEN,  NFLEVG     )&
+ &,PCIWF   (KDLEN,  NFLEVG     ),PCCF    (KDLEN,  NFLEVG     )&
  &,PTSTAR  (KDLEN              ),PT0     (KDLEN              )
 
-REAL_B :: ZQIF (KDLEN,  NFLEVG     ),ZQLF    (KDLEN,  NFLEVG     )
-INTEGER_M :: ILEN,IOBSTYPE,IABNOB,IPOSM,JOBS,JLEV
+REAL_B :: ZQIF(KDLEN,NFLEVG),ZQLF(KDLEN,NFLEVG)
+INTEGER_M :: ILEN,IOBSTYPE,IABNOB,IPOSM,JOBS
 REAL_B :: ZPRES
 
 !     ------------------------------------------------------------------
@@ -187,7 +168,7 @@ REAL_B :: ZPRES
 !        1.       ADJOINT OF INTERPOLATION PREPARATION
 !                 ------------------------------------
 
-ILEN     = MLNSET(KSET)
+ILEN     = KLEN
 IOBSTYPE = MOD(MTYPOB(KSET),100)
 CALL CTSTARAD(KDLEN,1,ILEN,&
               &PTF(1,NLEXTRAP),PRESH(1,NFLEVG),PRESF(1,NLEXTRAP),&
@@ -230,23 +211,31 @@ DO JOBS = 1,ILEN
   IPOSM = MAPOMM(IABNOB)
 
   IF(IOBSTYPE == NSATEM) THEN
-    DO JLEV = 1,NFLEVG
-      IF(LGSMU) GSMU(JLEV,IPOSM)=GSMU(JLEV,IPOSM)+PUF(JOBS,JLEV)
-      IF(LGSMV) GSMV(JLEV,IPOSM)=GSMV(JLEV,IPOSM)+PVF(JOBS,JLEV)
-      IF(LGSMT) GSMT(JLEV,IPOSM)=GSMT(JLEV,IPOSM)+PTF(JOBS,JLEV)
-      IF(LGSMQ) GSMQ(JLEV,IPOSM)=GSMQ(JLEV,IPOSM)+PQF(JOBS,JLEV)
-      IF(LGSMO3) GSMO3(JLEV,IPOSM)=GSMO3(JLEV,IPOSM)+PO3F(JOBS,JLEV)
-    ENDDO
+    IF(LGSMU) GSMU(1:NFLEVG,IPOSM)=GSMU(1:NFLEVG,IPOSM)+PUF(JOBS,1:NFLEVG)
+    IF(LGSMV) GSMV(1:NFLEVG,IPOSM)=GSMV(1:NFLEVG,IPOSM)+PVF(JOBS,1:NFLEVG)
+    IF(LGSMT) GSMT(1:NFLEVG,IPOSM)=GSMT(1:NFLEVG,IPOSM)+PTF(JOBS,1:NFLEVG)
+    IF(LGSMQ) GSMQ(1:NFLEVG,IPOSM)=GSMQ(1:NFLEVG,IPOSM)+PQF(JOBS,1:NFLEVG)
+    IF(LGSMO3) GSMO3(1:NFLEVG,IPOSM)=GSMO3(1:NFLEVG,IPOSM)+PO3F(JOBS,1:NFLEVG)
+    IF(LGSMCLW) GSMCLW(1:NFLEVG,IPOSM)=&
+               &GSMCLW(1:NFLEVG,IPOSM)+PCLWF(JOBS,1:NFLEVG)
+    IF(LGSMCIW) GSMCIW(1:NFLEVG,IPOSM)=&
+               &GSMCIW(1:NFLEVG,IPOSM)+PCIWF(JOBS,1:NFLEVG)
+    IF(LGSMCC)  GSMCC (1:NFLEVG,IPOSM)=&
+               &GSMCC (1:NFLEVG,IPOSM)+PCCF (JOBS,1:NFLEVG)
   ELSEIF(IOBSTYPE == NSCATT) THEN
     CONTINUE
   ELSE
-    DO JLEV = 1,NFLEVG
-      IF(LGOMU) GOMU(JLEV,IPOSM)=GOMU(JLEV,IPOSM)+PUF(JOBS,JLEV)
-      IF(LGOMV) GOMV(JLEV,IPOSM)=GOMV(JLEV,IPOSM)+PVF(JOBS,JLEV)
-      IF(LGOMT) GOMT(JLEV,IPOSM)=GOMT(JLEV,IPOSM)+PTF(JOBS,JLEV)
-      IF(LGOMQ) GOMQ(JLEV,IPOSM)=GOMQ(JLEV,IPOSM)+PQF(JOBS,JLEV)
-      IF(LGOMO3) GOMO3(JLEV,IPOSM)=GOMO3(JLEV,IPOSM)+PO3F(JOBS,JLEV)
-    ENDDO
+    IF(LGOMU) GOMU(1:NFLEVG,IPOSM)=GOMU(1:NFLEVG,IPOSM)+PUF(JOBS,1:NFLEVG)
+    IF(LGOMV) GOMV(1:NFLEVG,IPOSM)=GOMV(1:NFLEVG,IPOSM)+PVF(JOBS,1:NFLEVG)
+    IF(LGOMT) GOMT(1:NFLEVG,IPOSM)=GOMT(1:NFLEVG,IPOSM)+PTF(JOBS,1:NFLEVG)
+    IF(LGOMQ) GOMQ(1:NFLEVG,IPOSM)=GOMQ(1:NFLEVG,IPOSM)+PQF(JOBS,1:NFLEVG)
+    IF(LGOMO3) GOMO3(1:NFLEVG,IPOSM)=GOMO3(1:NFLEVG,IPOSM)+PO3F(JOBS,1:NFLEVG)
+    IF(LGOMCLW) GOMCLW(1:NFLEVG,IPOSM)=&
+               &GOMCLW(1:NFLEVG,IPOSM)+PCLWF(JOBS,1:NFLEVG)
+    IF(LGOMCIW) GOMCIW(1:NFLEVG,IPOSM)=&
+               &GOMCIW(1:NFLEVG,IPOSM)+PCIWF(JOBS,1:NFLEVG)
+    IF(LGOMCC)  GOMCC (1:NFLEVG,IPOSM)=&
+               &GOMCC (1:NFLEVG,IPOSM)+PCCF (JOBS,1:NFLEVG)
   ENDIF
 
 ENDDO

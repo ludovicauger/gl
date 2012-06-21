@@ -11,12 +11,11 @@
 !-----------------------------------------------------------------------
 !   Definition du type data_tovs  - donnees tovs
 !-----------------------------------------------------------------------
-       INTEGER, PARAMETER :: JP_MAXNBCANO=27, NBPRED=4
+       INTEGER, PARAMETER :: NBPRED=4
        TYPE DATA_TOVS
            INTEGER :: NDATE, NHEUR, NCIEL, NPOS, NSCAN
            REAL :: VZSURF, VLAT, VLON
-           REAL :: VOZO, VTB(2,JP_MAXNBCANO)
-           REAL :: PREDE(NBPRED)
+           REAL :: VOZO, PREDE(NBPRED)
        END TYPE DATA_TOVS
 
 !-----------------------------------------------------------------------

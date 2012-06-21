@@ -29,6 +29,7 @@
 !       LOCDATA = specifique au fichier de donnees (biais_lecdata)
 !-----------------------------------------------------------------------
       INTEGER NBCANO, NBRESM, NBSCAN, NVERSION, NUMSAT, NINDSAT, NDATDEB
+      INTEGER NBCANOA, NTNUMCANO(50), NBORSCAN
 
 !-----------------------------------------------------------------------
 !  CD CONST : comdeck des constantes

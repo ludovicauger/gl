@@ -1,4 +1,4 @@
-SUBROUTINE CVAR2AD
+SUBROUTINE CVAR2AD (PVAZG)
 
 !     CVAR2AD : Transformation of model fields, adjoint
 
@@ -33,21 +33,21 @@ SUBROUTINE CVAR2AD
 
 #include "tsmbkind.h"
 
-USE YOMJG    , ONLY : LSUBFG   ,LMVCHV   ,LSTABAL  ,LJBENER  ,&
+USE YOMJG    , ONLY : LSUBFG    ,LJBENER  ,&
                       &RAMENER  ,BFACT1   ,BFACT2   ,BFACT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
-USE YOMCVA   , ONLY : NVADIM
+USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT_DV
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT
-USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YOM_DISTRIBUTED_VECTORS
-USE YOM_LCZTOIFS
 
 
 IMPLICIT NONE
+
+TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
 
 REAL_B :: ZZP(NFLSUR,NSPEC2)
 TYPE (distributed_vector) :: ZVAZX, ZCHI
@@ -64,6 +64,9 @@ REAL_B :: ZPS, ZZ
 
 !     ------------------------------------------------------------------
 
+IF (PVAZG%global_length  /=  NVADIM)&
+  &CALL ABOR1 ('CVAR2AD: PVAZG%global_length  /=  NVADIM')
+
 !     4.    Simplified Kalman Filter
 !           ------------------------
 
@@ -73,8 +76,7 @@ IF (LSKF) THEN
   ALLOCATE(ZWORK1(NSKFVECS))
   ALLOCATE(ZWORK2(NSKFVECS))
 
-  CALL CAININ (ZVAZX)
-  CALL LCZTOIFS (2,ZVAZX,ZCHI)
+  ZCHI%local(:) = PVAZG%local(:) * SCALPSQRT_DV%local(:)
 
 !*     Apply the inverse transpose of the rotation matrix
 
@@ -120,8 +122,11 @@ IF (LSKF) THEN
      &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
   ENDDO
 
-  CALL LCZTOIFS (1,ZVAZX,ZCHI)
-  CALL CAIN (ZCHI)
+  WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+    PVAZG%local(:) = ZVAZX%local(:) / SCALPSQRT_DV%local(:)
+  ELSEWHERE
+    PVAZG%local(:) = _ZERO_
+  ENDWHERE
 
   CALL DEALLOCATE_VECTOR (ZVAZX)
   CALL DEALLOCATE_VECTOR (ZCHI)
@@ -133,30 +138,21 @@ ENDIF
 !           -----------------------------------
 
 LLTOUCHQ=.TRUE.
-CALL CVARU3AD(LLTOUCHQ)
+CALL CVARU3AD (PVAZG,LLTOUCHQ)
 
 !     2.    (T,ps) to P and balance transforms
 !           ----------------------------------
 
 IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
-  IF (.NOT.LSTABAL) THEN
-!         P to (T,ps) transform
-    CALL CVARU2AD
-
-!         Weigh Gravity/Rossby components by EPSBAL in (T,ps) space
-    IF (LMVCHV) CALL MLTEPSAD
-
-  ELSE
 
 !         Integrated inverse statistical balance option :
 !         Infer unbalanced part of (T,ps) and divergence from vorticity
-    IF (LELAM) THEN
-      CALL EBALVERTIAD(ZZP)
-      CALL EBALSTATAD(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
-    ELSE
-      CALL BALVERTIAD(ZZP)
-      CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
-    ENDIF
+  IF (LELAM) THEN
+    CALL EBALVERTIAD(ZZP)
+    CALL EBALSTATAD(NFLEVL,NSMAX,NESM0,NSPEC2,SPVOR,SPDIV,SPQ,ZZP,BFACT)
+  ELSE
+    CALL BALVERTIAD(ZZP)
+    CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
   ENDIF
 ENDIF
 

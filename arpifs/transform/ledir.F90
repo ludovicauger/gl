@@ -43,11 +43,12 @@ SUBROUTINE LEDIR(KM,KFC,PAIA,PSIA,POA1,PLEPO)
 !        Modified : 91-07-01 Philippe Courtier/Mats Hamrud - Rewrite
 !                            for uv formulation
 !        Modified : 93-03-19 D. Giard - NTMAX instead of NSMAX
+!        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGNH    ,NTMAX    ,NLED1    ,NLED3    ,NLED4
+USE YOMDIM   , ONLY : NDGNH    ,NTMAX    ,NLED1    ,NLED2    ,NLED3    ,NLED4
 USE YOMGEM   , ONLY : NDGLU
 
 
@@ -59,7 +60,7 @@ INTEGER_M :: KFC
 INTEGER_M :: KM
 
 
-REAL_B :: PSIA(0:NLED1,KFC),   PAIA(0:NLED1,KFC)
+REAL_B :: PSIA(NLED2,0:NLED1),   PAIA(NLED2,0:NLED1)
 REAL_B :: PLEPO(NLED3,0:NLED1)
 REAL_B :: POA1(NLED4,KFC)
 
@@ -92,12 +93,12 @@ ENDIF
 !*       1.2      ANTISYMMETRIC PART.
 
 IDGLU=MIN(NDGNH,NDGLU(KM))
-CALL MXMAOP(PLEPO(IA,ISL),2,NLED3,PAIA(ISL,1),1,ILED1P1*ISKIP &
+CALL MXMAOP(PLEPO(IA,ISL),2,NLED3,PAIA(1,ISL),NLED2,ISKIP &
     &,POA1(IA,1),2,NLED4*ISKIP,ILA,IDGLU,IFC)
 
 !*       1.3      SYMMETRIC PART.
 
-CALL MXMAOP(PLEPO(IS,ISL),2,NLED3,PSIA(ISL,1),1,ILED1P1*ISKIP &
+CALL MXMAOP(PLEPO(IS,ISL),2,NLED3,PSIA(1,ISL),NLED2,ISKIP &
     &,POA1(IS,1),2,NLED4*ISKIP,ILS,IDGLU,IFC)
 
 !     ------------------------------------------------------------------

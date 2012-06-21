@@ -6,6 +6,7 @@ SUBROUTINE SLEXTPOL(KSLWIDE,KSLSTA,KSLONL,KSLOFF,KASLB1, KFLDSLB,PB1A,PARSLB)
 USE YOMMP    , ONLY : NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL
 USE YOMGEM   , ONLY : NLOENG
+USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
 
@@ -67,6 +68,7 @@ USE YOMGEM   , ONLY : NLOENG
 !        - merge with FPEXTPOL: can now be used also for FULL-POS buffers. 
 !        - some cleaning.
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!       99-06-21  Remove !OCL SCALAR   D.SALMOND
 
 !     ------------------------------------------------------------------
 #endif
@@ -104,7 +106,11 @@ ILFB=MIN(NDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF
 !        1) pole mimics from core data.
 !        2) end of latitude star copies (extmerb equivalent operations).
 
-!ocl scalar
+!$OMP  PARALLEL&
+!$OMP& PRIVATE(JGLLOC,IGLGLO,LLNOR,LLSUD,IGLSGLO,IGLLOC,IGLSLOC,&
+!$OMP&        JLP,ILPT,IPT,IPTF,JFLD,IST,IEND)
+
+!$OMP DO SCHEDULE(STATIC,1)
 DO JGLLOC=ILSB,ILFB
 
   IGLGLO=JGLLOC+NFRSTLOFF
@@ -130,6 +136,15 @@ DO JGLLOC=ILSB,ILFB
        &MOD(ILPT-KSLSTA(IGLLOC)+NLOENG(IGLGLO),NLOENG(IGLGLO))
       IPTF=KSLOFF(IGLSLOC)+&
        &MOD(ILPT-KSLSTA(IGLSLOC)+NLOENG(IGLSGLO),NLOENG(IGLSGLO))
+      IF(IPT >= KASLB1 .OR. IPT < 1 .OR. IPTF >= KASLB1 .OR. IPTF < 1 ) THEN
+        WRITE(NULOUT,'(A,14I8)') ' ***** SLEXTPOL ERROR ***** ',&
+              &IPT,IPTF,ILPT,JLP,IGLLOC,IGLGLO,IGLSLOC,&
+              &KASLB1,KSLOFF(IGLLOC),KSLOFF(IGLSLOC),&
+              &KSLSTA(IGLLOC),KSLSTA(IGLSLOC),&
+              &NLOENG(IGLGLO),NLOENG(IGLSGLO)
+        CALL ABOR1(' SLEXTPOL ERROR ')
+      ENDIF
+     
 
 !           update only if the polar mimic points are required on this processor
 
@@ -152,10 +167,12 @@ DO JGLLOC=ILSB,ILFB
   ENDIF
 
 ENDDO
+!$OMP END DO
 
 !     ** If complete latitude present we correct for additional points
 !        required at start/finish for interpolation star.
 
+!$OMP DO
 DO JGLLOC=ILSB,ILFB
   IF (NLOENG(JGLLOC+NFRSTLOFF) == KSLONL(JGLLOC)) THEN
     IST =KSLOFF(JGLLOC)-1
@@ -167,6 +184,9 @@ DO JGLLOC=ILSB,ILFB
     ENDDO
   ENDIF
 ENDDO
+!$OMP END DO
+
+!$OMP END PARALLEL
 
 !     ------------------------------------------------------------------
 

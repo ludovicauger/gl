@@ -1,18 +1,21 @@
-SUBROUTINE INIERSCA
+SUBROUTINE INIERSCA(KBIASCOR)
 !**********************************************************************
 !     PURPOSE INITIALISATION OF YOMERSCA
 !**********************************************************************
 
+!    KBIASCOR (Input)   Type of speed bias correction applied (1 used until
+!                       CY21R3,  2 used from CY21R4)
+
 #include "tsmbkind.h"
 
 USE PARERSCA , ONLY : JPSAT    ,JPCELL   ,JPANT    ,JPVIT    ,&
-            &JPPHI    ,JPTETA   ,JPSPL
+            &JPPHI    ,JPTETA   ,JPSPL   ,JPHEAD
 USE YOMERSCA , ONLY : A180     ,A270     ,A360     ,ARAD     ,&
             &SIGMAX   ,XKPMAX   ,XMISMAX  ,MBIT     ,EXPP     ,&
             &EXPPINV  ,ACMOD4   ,VALTT    ,BIAS     ,BIASBM   ,&
             &VALSPL   ,XSPL     ,TAB      ,V0       ,DV       ,&
             &XPHI0    ,DPHI     ,TETA0    ,DTETA    ,RSCAMDI  ,&
-            &MSCAMDI
+            &MSCAMDI  ,NKNOTSP7 ,RKNOTS   ,RSPLCOEFF,RSPLEND 
 USE YOMNUMC  , ONLY : NCMBYTES ,NMDI     ,RMDI
 USE YOMIOD   , ONLY : NOUT     ,NSCASPE  ,NSCASIG  ,NSCATAB
 
@@ -22,17 +25,20 @@ USE distio   , ONLY : dist_pbopen, dist_open, dist_close
 
 IMPLICIT NONE
 
+INTEGER_M, INTENT(IN) :: KBIASCOR
 
 ! LOCAL VARIABLES
 
 REAL_B :: ZVALTT(JPANT,JPCELL)
 
-INTEGER_M :: JSAT, JJSAT, JANT, JJANT, JCELL, JSPL
+INTEGER_M :: JSAT, JHEAD, JJSAT, JANT, JJANT, JCELL, JSPL
 INTEGER_M :: JJCELL, J, IUNIT, IBUFLIN, IBUFLOUT, IRET
 
 character(len= 10) fort_file
 character(len=255) cl_local
 character(len=  1) CLMODE
+CHARACTER(LEN= 80) CLHEADER(JPHEAD,JPSAT)
+CHARACTER(LEN=  4) CLSAT
 
 ! 1. COMPUTATIONAL CONSTANTS
 A180=180._JPRB
@@ -180,15 +186,64 @@ endif
 
 ! READ THE FILE
 
-READ(NSCASPE,'(10(F6.3,1X))',ERR=431,END=432)(VALSPL(JSPL),JSPL=1,JPSPL)
-DO JSAT=1,JPSAT
-  READ(NSCASPE,'(3X,I1)',ERR=431,END=432)JJSAT
-  DO JCELL=1,JPCELL
-    READ(NSCASPE,'(I2)',ERR=431,END=432)JJCELL
-    READ(NSCASPE,'(5(E13.5,1X))',ERR=431,END=432)&
-     &(XSPL(JSPL,JCELL,JSAT),JSPL=1,JPSPL+5)
+WRITE(NOUT,'(''ERS SPEED BIAS CORRECTION METHOD='',I2)') KBIASCOR
+
+if (kbiascor == 1) then
+  READ(NSCASPE,'(10(F6.3,1X))',ERR=431,END=432)(VALSPL(JSPL),JSPL=1,JPSPL)
+  DO JSAT=1,JPSAT
+    READ(NSCASPE,'(3X,I1)',ERR=431,END=432)JJSAT
+    DO JCELL=1,JPCELL
+      READ(NSCASPE,'(I2)',ERR=431,END=432)JJCELL
+      READ(NSCASPE,'(5(E13.5,1X))',ERR=431,END=432)&
+       &(XSPL(JSPL,JCELL,JSAT),JSPL=1,JPSPL+5)
+    ENDDO
   ENDDO
-ENDDO
+else
+
+!  Read in new Spline bias correction coefficients (CY21R3-)
+
+  DO JSAT=1,JPSAT
+    DO JHEAD=1,JPHEAD
+      READ(NSCASPE,'(A)') CLHEADER(JHEAD,JSAT)
+    ENDDO
+    READ(NSCASPE,'(A4,I1)') CLSAT, JJSAT
+    IF (JJSAT /= JSAT) THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+      WRITE(NOUT,'(''SATELLITES IN SPEED BIAS CORRECTION FILE NOT ORDERED'')')
+      WRITE(NOUT,'(''FOUND JJSAT='',I5,'' EXPECTED VALUE='',I5)')&
+       & JJSAT,JSAT
+      CALL ABOR1('SUBROUTINE INIERSCA')
+    ENDIF
+    DO JCELL=1,JPCELL
+      READ(NSCASPE,'(2I5)',ERR=431,END=432) JJCELL,NKNOTSP7
+      IF (JJCELL /= JCELL) THEN
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+        WRITE(NOUT,'(''DATA ON SPEED BIAS CORRECTION FILE NOT ORDERED'')')
+        WRITE(NOUT,'(''FOUND JJCELL='',I5,'' EXPECTED VALUE='',I5)')&
+         & JJCELL,JCELL
+        CALL ABOR1('SUBROUTINE INIERSCA')
+      ENDIF
+      IF (.NOT. ALLOCATED(RKNOTS)) THEN
+        ALLOCATE( RKNOTS(NKNOTSP7,JPCELL,JPSAT),&
+         &RSPLCOEFF(NKNOTSP7,JPCELL,JPSAT),&
+         &RSPLEND(JPCELL,JPSAT) )
+      ENDIF
+      READ(NSCASPE,'(2E18.9)',ERR=431,END=432)&
+       & (RKNOTS(JSPL,JJCELL,JJSAT),RSPLCOEFF(JSPL,JJCELL,JJSAT),& 
+       & JSPL=1,NKNOTSP7)
+      READ(NSCASPE,'(E18.9)',ERR=431,END=432) RSPLEND(JJCELL,JJSAT)
+    ENDDO
+
+    !  write(NOUT,*) 'NKNOTSP7 =', NKNOTSP7
+    !  do jcell=1,jpcell
+    !    write(NOUT,*) 'cell ', jcell
+    !    write(NOUT,'(2e18.9)') (zlamda(jspl,jcell),&
+    !  &   zcoeff(jspl,jcell),jspl=1,NKNOTSP7)
+    !    write(NOUT,'(e18.9)') zend(jcell)
+    !    write(NOUT,'(e18.9)') zslope(jcell)
+  ENDDO
+
+endif
 
 if (LMPP) then
   CALL DIST_CLOSE(NSCASPE,file=trim(cl_local))

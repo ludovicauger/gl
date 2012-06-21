@@ -256,7 +256,7 @@ ZMEANV=ZMEANV/KLENG
 
 !*       WRITE SURFACE FIELDS
 
-!  GIVE THE CODE OF THE 10 m WIND
+!  GIVE THE CODE OF THE U COMPONENT OF 10m WIND
 IGRIBCD=165
 
 CALL MODNSEC(IGRIBCD,0,'GG','SFC',ZDUMMY)
@@ -268,8 +268,6 @@ ENDDO
 ISEC1(6)=165
 
 ! Set forecast range in minutes. Add the initial range nstepini (hours)
-! Set forecast range in minutes. Add the initial range nstepini (hours)
-! of 4DVar trajectory run in case it starts from type=fc.
 ! of 4DVar trajectory run in case it starts from type=fc.
 ISEC1(15)=0
 JCONS=60
@@ -291,7 +289,8 @@ IF (IERR > 0) THEN
   WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR GRIBEX ',IERR
   CALL ABOR1(' PB IN WVRG2GB (GRIBEX) ')
 ENDIF
-!  GIVE THE CODE OF THE 10 m WIND
+
+!  GIVE THE CODE OF THE V COMPONENT OF 10m WIND
 IGRIBCD=166
 
 CALL MODNSEC(IGRIBCD,0,'GG','SFC',ZDUMMY)
@@ -302,9 +301,15 @@ ENDDO
 
 ISEC1(6)=166
 
+! Set forecast range in minutes. Add the initial range nstepini (hours)
+! of 4DVar trajectory run in case it starts from type=fc.
 ISEC1(15)=0
 JCONS=60
-ISEC1(16)=NINT(REAL(NSTEP,JPRB)*TSTEP/REAL(JCONS,JPRB))
+IF ((CTYPE == 'fc').AND.LOBSC1) THEN
+  ISEC1(16)=NINT((REAL(NSTEP,JPRB)*TSTEP+NSTEPINI*3600)/REAL(JCONS,JPRB))
+ELSE
+  ISEC1(16)=NINT(REAL(NSTEP,JPRB)*TSTEP/REAL(JCONS,JPRB))
+ENDIF
 IF(ISEC1(16) >= (2**16-1)) THEN
   ISEC1(15)=1
   JCONS=3600

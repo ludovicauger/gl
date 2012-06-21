@@ -1,7 +1,7 @@
 SUBROUTINE CUMASTRN &
   &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
   &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
-  &,  PTEN,     PQEN,     PUEN,     PVEN &
+  &,  PTEN,     PQEN,     PUEN,     PVEN,     PLITOT &
   &,  PVERVEL,  PQSEN,    PQHFL,    PAHFS &
   &,  PAP,      PAPH,     PGEO,     PGEOH    &
   &,  PTENT,    PTENQ,    PTENU,    PTENV &
@@ -15,6 +15,8 @@ SUBROUTINE CUMASTRN &
 
 !     M.TIEDTKE      E.C.M.W.F.     1986/1987/1989
 !     D.GREGORY      E.C.M.W.F.     1996
+
+
 
 
 !     PURPOSE
@@ -83,6 +85,7 @@ SUBROUTINE CUMASTRN &
 !    *PQEN*         PROVISIONAL ENVIRONMENT SPEC. HUMIDITY (T+1)  KG/KG
 !    *PUEN*         PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)       M/S
 !    *PVEN*         PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)       M/S
+!    *PLITOT*       GRID MEAN LIQUID WATER+ICE CONTENT            KG/KG
 !    *PVERVEL*      VERTICAL VELOCITY                             PA/S
 !    *PQSEN*        ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1)   KG/KG
 !    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        KG/(SM2)
@@ -173,6 +176,7 @@ SUBROUTINE CUMASTRN &
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !             96-03-12 : Introduce CAPE closure for deep convection
 !                        (based upon previous work by Nordeng, 1995)
+!             99-06-21 : Optimisation   D.Salmond
 
 !----------------------------------------------------------------------
 
@@ -210,6 +214,7 @@ REAL_B :: PTSPHY
 
 REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),&
          &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PLITOT(KLON,KLEV),&
          &PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),&
          &PTENU(KLON,KLEV),       PTENV(KLON,KLEV),&
          &PQSEN(KLON,KLEV),       PGEO(KLON,KLEV),&
@@ -254,7 +259,7 @@ INTEGER_M :: IKB, ITOPM2, JK, JL
 !     LOCAL REAL SCALARS
 REAL_B :: ZALFAW, ZALV, ZC4LES, ZC5LDCP, ZCONS2, ZDH,&
           &ZDQMIN, ZDZ, ZEPS, ZFAC, ZGAM, ZHHAT, ZHSAT, &
-          &ZMFMAX, ZPBMPT, ZQALV, ZQUMQE, ZRO, ZTAU, &
+          &ZMFMAX, ZPBMPT, ZQALV, ZQUMQE, ZRO, ztau, &
           &ZZZ
 
 
@@ -272,7 +277,17 @@ ZCONS2=_ONE_/(RG*PTSPHY)
 
 ! in this case we set adj timescale to 7200 sec for T63
 
-ZTAU  =(63._JPRB/NSMAX)*7200.0_JPRB
+!      ZTAU  =(63./NSMAX)*7200.0
+
+! MODIFICATION
+
+! FORCE ZTAU TO BE 60 MINUTES for resolutions finer than TL159
+
+if(nsmax <= 159)then
+  ztau=7200.0_JPRB
+else
+  ZTAU=3600.0_JPRB
+end if
 
 !----------------------------------------------------------------------
 
@@ -350,17 +365,16 @@ DO JL=KIDIA,KFDIA
   ZHCBASE(JL)=RCPD*PTU(JL,IKB)+PGEOH(JL,IKB)+RLVTT*PQU(JL,IKB)
   ICTOP0(JL)=KCBOT(JL)-1
 ENDDO
+
 DO JK=KLEV-1,3,-1
+
+IF (LPHYLIN) THEN
+
 !DIR$ IVDEP
 !OCL NOVREC      
   DO JL=KIDIA,KFDIA
-    IF (LPHYLIN) THEN
-      ZALFAW=_HALF_*(TANH(RLPAL1*(ZTENH(JL,JK)-RLPTRC))+_ONE_)
-      ZALV=ZALFAW*RLVTT+(_ONE_-ZALFAW)*RLSTT
-    ELSE
-      ZALFAW=FOEALFCU(ZTENH(JL,JK))
-      ZALV=FOELHMCU(ZTENH(JL,JK))
-    ENDIF
+    ZALFAW=_HALF_*(TANH(RLPAL1*(ZTENH(JL,JK)-RLPTRC))+_ONE_)
+    ZALV=ZALFAW*RLVTT+(_ONE_-ZALFAW)*RLSTT
     ZQALV=_ONE_/ZALV
     ZC5LDCP=ZALFAW*R5ALVCP+(_ONE_-ZALFAW)*R5ALSCP
     ZC4LES=ZALFAW*R4LES+(_ONE_-ZALFAW)*R4IES
@@ -372,8 +386,29 @@ DO JK=KLEV-1,3,-1
      &MAX(ZQSENH(JL,JK)-ZQENH(JL,JK),_ZERO_)
     IF(JK < ICTOP0(JL).AND.ZHCBASE(JL) > ZHHAT) ICTOP0(JL)=JK
   ENDDO
-ENDDO
 
+ELSE
+
+!DIR$ IVDEP
+!OCL NOVREC      
+  DO JL=KIDIA,KFDIA
+    ZALFAW=FOEALFCU(ZTENH(JL,JK))
+    ZALV=FOELHMCU(ZTENH(JL,JK))
+    ZQALV=_ONE_/ZALV
+    ZC5LDCP=ZALFAW*R5ALVCP+(_ONE_-ZALFAW)*R5ALSCP
+    ZC4LES=ZALFAW*R4LES+(_ONE_-ZALFAW)*R4IES
+    ZHSAT=RCPD*ZTENH(JL,JK)+PGEOH(JL,JK)+ZALV*ZQSENH(JL,JK)
+    ZGAM=ZC5LDCP*ZQSENH(JL,JK)/&
+     &((_ONE_-RETV  *ZQSENH(JL,JK))*(ZTENH(JL,JK)-ZC4LES)**2)
+    ZZZ=RCPD*ZTENH(JL,JK)*0.608_JPRB
+    ZHHAT=ZHSAT-(ZZZ+ZGAM*ZZZ)/(_ONE_+ZGAM*ZZZ*ZQALV)*&
+     &MAX(ZQSENH(JL,JK)-ZQENH(JL,JK),_ZERO_)
+    IF(JK < ICTOP0(JL).AND.ZHCBASE(JL) > ZHHAT) ICTOP0(JL)=JK
+  ENDDO
+
+ENDIF
+
+ENDDO
 
 !*                 SPECIFY INITIAL CLOUD TYPE
 !*
@@ -470,7 +505,7 @@ CALL CUASCN &
    &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
    &, PTSPHY &
    &, ZTENH,    ZQENH,    PUEN,     PVEN &
-   &, PTEN,     PQEN,     PQSEN &
+   &, PTEN,     PQEN,     PQSEN,    PLITOT &
    &, PGEO,     PGEOH,    PAP,      PAPH &
    &, PTENQ,    PVERVEL,  ILWMIN &
    &, LDLAND,   LDCUM,    KTYPE,    ILAB &
@@ -681,7 +716,7 @@ CALL CUASCN &
    &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
    &, PTSPHY &
    &, ZTENH,    ZQENH,    PUEN,     PVEN &
-   &, PTEN,     PQEN,     PQSEN &
+   &, PTEN,     PQEN,     PQSEN,    PLITOT &
    &, PGEO,     PGEOH,    PAP,      PAPH &
    &, PTENQ,    PVERVEL,  ILWMIN &
    &, LDLAND,   LDCUM,    KTYPE,    ILAB &

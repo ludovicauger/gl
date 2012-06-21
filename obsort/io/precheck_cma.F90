@@ -1,4 +1,5 @@
 SUBROUTINE precheck_cma(log_io)
+
 #include "tsmbkind.h"
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,MIN_OBSTYPE

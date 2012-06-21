@@ -20,7 +20,7 @@ SUBROUTINE SUGPQLIMDM
 !     -------
 !        See documentation
 
-!     Externals.  SPEREEDM - spectral to grid-point transform
+!     Externals.  SPEREE - spectral to grid-point transform
 !     ----------
 
 !     Reference.
@@ -36,9 +36,9 @@ SUBROUTINE SUGPQLIMDM
 !     --------------
 !        Original : 96-07-29
 !        Per Unden: 97-03-04 Use Tetens formula with new constants
-!        Mats Hamrud : 98-06-01 Adapt to new output format of SPEREEDM
+!        Mats Hamrud : 98-06-01 Adapt to new output format of SPEREE
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of argument .FALSE. in 'CALL SPEREEDM'.
+!         - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -107,7 +107,7 @@ IF(LSPRT) THEN
   CALL SPECRTDM(1)
 ENDIF
 
-CALL SPEREEDM(NFLSUR,NFLEVG,SPT,ZZT)
+CALL SPEREE(NFLSUR,NFLEVG,SPT,ZZT)
 DO JLEV=1,NFLEVG
   IROF=0
   DO JK=1,NGPTOT,NPROMA
@@ -122,7 +122,7 @@ DO JLEV=1,NFLEVG
     ENDDO
   ENDDO
 ENDDO
-CALL SPEREEDM(1,1,SPSP,ZPS)
+CALL SPEREE(1,1,SPSP,ZPS)
 
 IF(LSPRT) THEN
   WRITE(NULOUT,*) ' Calling SPECRTDM(0) in SUGPQLIMDM'

@@ -97,8 +97,8 @@ REAL_B :: Z1, Z2, ZABOT, ZATOP, ZBBOT, ZBTOP, ZD1,&
 
 !        1.1 Set default values and read namelist
 
-ZVALH=_ZERO_
-ZVBH=_ZERO_
+ZVALH=0._JPRB
+ZVBH=0._JPRB
 
 IF(NFLEVG > JPMXLE) THEN
   WRITE(NULOUT,*) '*** SUVERT: NFLEVG BIGGER THAN EXPECTED LIMIT'
@@ -191,7 +191,7 @@ IF (NFLEVG > 1) THEN
     ENDIF
     IF(JLEV > 0) VETAF(JLEV)=(VETAH(JLEV)+VETAH(JLEV-1))*_HALF_
   ENDDO
-  VETAF(0)=_ZERO_
+  VETAF(0)=0._JPRB
   VETAF(NFLEVG+1)=_ONE_
 
   IF (LSLAG) THEN
@@ -211,7 +211,7 @@ IF (NFLEVG > 1) THEN
 
 !           Test if correct value of NRLEVX.
 
-    ZDVETAH=_ONE_
+    ZDVETAH=1._JPRB
     DO JLEV=1,NFLEVG
       ZDVETAH=MIN(ZDVETAH,VETAH(JLEV)-VETAH(JLEV-1))
     ENDDO
@@ -255,14 +255,14 @@ IF (NFLEVG > 1) THEN
 
 ELSE
 !*  Set-up vertical system for 2D models (coherence with SUOPH)
-  VAH(0)=_ZERO_
-  VAH(1)=_ZERO_
-  VALH(0)=_ZERO_
-  VALH(1)=_ZERO_
-  VBH (0)=_ZERO_
-  VBH (1)=_ONE_
-  VETAF(0)=_ZERO_
-  VETAF(1)=_HALF_
+  VAH(0)=0._JPRB
+  VAH(1)=0._JPRB
+  VALH(0)=0._JPRB
+  VALH(1)=0._JPRB
+  VBH (0)=0._JPRB
+  VBH (1)=1._JPRB
+  VETAF(0)=0._JPRB
+  VETAF(1)=0.5_JPRB
   VETAF(NFLEVG+1)=_ONE_
   DO JLEV=0,NFLEVG
     VETAH(JLEV)=VALH(JLEV)+VBH(JLEV)

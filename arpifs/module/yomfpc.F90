@@ -22,6 +22,11 @@ SAVE
 !     CFPFMT : format of the output files ('MODEL', 'GAUSS', 'LELAM' or 'LALON')
 !     CFPDOM, C1FPDOM : names of the subdomains
 !     CFP3DF, C1FP3DF : names of the 3D dynamics fields to be post-processed
+!     CFP3DFS,C1FP3DFS: names of the 3D dynamics fields to be post-processed on model levels
+!     CFP3DFP,C1FP3DFP: names of the 3D dynamics fields to be post-processed on Pressure levels
+!     CFP3DFH,C1FP3DFH: names of the 3D dynamics fields to be post-processed on H levels
+!     CFP3DFT,C1FP3DFT: names of the 3D dynamics fields to be post-processed on THETA levels
+!     CFP3DFV,C1FP3DFV: names of the 3D dynamics fields to be post-processed on PV levels
 !     CFP2DF, C1FP2DF : names of the 2D dynamics fields to be post-processed
 !     CFPPHY, C1FPPHY : names of the physical fields to be post-processed
 !     CFPCFU, C1FPCFU : names of the cumulated fluxes fields to be post-processed
@@ -31,7 +36,11 @@ SAVE
 
 !     Variables used for ECMWF 
 
-!     MFP3DF : Gribcodes of the 3D dynamics fields to be post-processed
+!     MFP3DFS: Gribcodes of the 3D dynamics fields to be post-processed on model levels (LFITS=true)
+!     MFP3DFH: Gribcodes of the 3D dynamics fields to be post-processed on H levels (LFITH=true)
+!     MFP3DFT: Gribcodes of the 3D dynamics fields to be post-processed on THETA levels (LFITT=true)
+!     MFP3DFV: Gribcodes of the 3D dynamics fields to be post-processed on PV levels (LFITV=true)
+!     MFP3DFP: Gribcodes of the 3D dynamics fields to be post-processed on P levels (LFITP=true)
 !     MFP2DF : Gribcodes of the 2D dynamics fields to be post-processed
 !     MFPPHY : Gribcodes of the physical fields to be post-processed 
 !     MFPCFU : Gribcodes of the accumulated fields/fluxes to be post-proc.
@@ -56,6 +65,11 @@ SAVE
 
 !     NFPDOM : useful dimension of CFPDOM
 !     NFP3DF : useful dimension of CFP3DF
+!     NFP3DFS: useful dimension of CFP3DFS
+!     NFP3DFH: useful dimension of CFP3DFH
+!     NFP3DFT: useful dimension of CFP3DFT
+!     NFP3DFV: useful dimension of CFP3DFV
+!     NFP3DFP: useful dimension of CFP3DFP
 !     NFP2DF : useful dimension of CFP2DF
 !     NFPPHY : useful dimension of CFPPHY
 !     NFPCFU : useful dimension of CFPCFU
@@ -80,11 +94,19 @@ SAVE
 !     LFPWAT  : .TRUE. if pp of liquid water is reqested
 !     LFPICE  : .TRUE. if pp of ice is reqested
 !     LFPCFR  : .TRUE. if pp of cloud fraction is reqested
+!     LFPO3   : .TRUE. if pp of ozone mixing ratio is requested
 
 !     LFPGPQ : .TRUE. to compute gridpoint humidity rather than spectral
 !     LFPGPL : .TRUE. to compute gridpoint liquid water rather than spectral
 !     LFPGPI : .TRUE. to compute gridpoint ice rather than spectral
 !     LFPGPA : .TRUE. to compute gridpoint cloud fraction rather than spectral
+!     LFPGPO3: .TRUE. to compute gridpoint ozone rather than spectral
+
+!     LFPLOSP: .TRUE. = Fill Ps array with Ps or Log(Ps), according to NLOSP ; 
+!                       Fill Log(Ps) array always with Log(Ps)
+!              .FALSE.= Fill Ps array always with Ps ;
+!                       Fill Log(Ps) array with Ps or Log(Ps), according to NLOSP
+!     LFPRH100 : .TRUE. to convert relative humidity in percent
 
 
 ! === SCIENTIFIC VARIABLES ===
@@ -156,17 +178,32 @@ CHARACTER*5 CFPFMT
 CHARACTER*8 CFPIDEN
 CHARACTER*(JPOSLEN) CFPDOM(JPOSDOM)
 CHARACTER*12 CFP3DF(JPOS3DF)
+CHARACTER*12 CFP3DFS(JPOS3DF)
+CHARACTER*12 CFP3DFP(JPOS3DF)
+CHARACTER*12 CFP3DFH(JPOS3DF)
+CHARACTER*12 CFP3DFT(JPOS3DF)
+CHARACTER*12 CFP3DFV(JPOS3DF)
 CHARACTER*16 CFP2DF(JPOS2DF)
 CHARACTER*16 CFPPHY(JPOSPHY)
 CHARACTER*16 CFPCFU(JPOSCFU)
 CHARACTER*16 CFPXFU(JPOSXFU)
 CHARACTER*(12*JPOS3DF) C1FP3DF
+CHARACTER*(12*JPOS3DF) C1FP3DFS
+CHARACTER*(12*JPOS3DF) C1FP3DFP
+CHARACTER*(12*JPOS3DF) C1FP3DFH
+CHARACTER*(12*JPOS3DF) C1FP3DFT
+CHARACTER*(12*JPOS3DF) C1FP3DFV
 CHARACTER*(16*JPOS2DF) C1FP2DF
 CHARACTER*(16*JPOSPHY) C1FPPHY
 CHARACTER*(16*JPOSCFU) C1FPCFU
 CHARACTER*(16*JPOSXFU) C1FPXFU
 CHARACTER*(JPOSLEN*JPOSDOM) C1FPDOM
 INTEGER_M :: MFP3DF(JPOS3DF)
+INTEGER_M :: MFP3DFS(JPOS3DF)
+INTEGER_M :: MFP3DFP(JPOS3DF)
+INTEGER_M :: MFP3DFH(JPOS3DF)
+INTEGER_M :: MFP3DFT(JPOS3DF)
+INTEGER_M :: MFP3DFV(JPOS3DF)
 INTEGER_M :: MFP2DF(JPOS2DF)
 INTEGER_M :: MFPPHY(JPOSPHY)
 INTEGER_M :: MFPCFU(JPOSCFU)
@@ -180,6 +217,11 @@ INTEGER_M :: NRFP3S(JPOS3S)
 
 INTEGER_M :: NFPDOM
 INTEGER_M :: NFP3DF
+INTEGER_M :: NFP3DFS
+INTEGER_M :: NFP3DFP
+INTEGER_M :: NFP3DFH
+INTEGER_M :: NFP3DFT
+INTEGER_M :: NFP3DFV
 INTEGER_M :: NFP2DF
 INTEGER_M :: NFPPHY
 INTEGER_M :: NFPCFU
@@ -236,11 +278,15 @@ LOGICAL LFPHUM
 LOGICAL LFPWAT
 LOGICAL LFPICE
 LOGICAL LFPCFR
+LOGICAL LFPO3
 LOGICAL LFPGPQ
 LOGICAL LFPGPL
 LOGICAL LFPGPI
 LOGICAL LFPGPA
+LOGICAL LFPGPO3
 LOGICAL LFPRUBC
 INTEGER_M :: NFPWIDMAX
+LOGICAL LFPLOSP
+LOGICAL LFPRH100
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

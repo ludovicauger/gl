@@ -1,4 +1,4 @@
-SUBROUTINE JGCORAD(LDTOUQ,KSPSTA,KSPEND)
+SUBROUTINE JGCORAD(LDTOUQ,KSPSTA,KSPEND,PVAZG)
 
 !**** *JGCORAD*    - INTERFACE TO MULTIPLICATION/DIVISION
 !*                   BY SQRT OF CORRELATION MATRIX
@@ -29,7 +29,7 @@ SUBROUTINE JGCORAD(LDTOUQ,KSPSTA,KSPEND)
 
 !     EXTERNALS.
 !     ----------
-!        JGHCORAD, JGVCORAD, JGHCOSAD
+!        JGHCORAD, JGVCOR, JGHCOSAD
 
 !     REFERENCE.
 !     ----------
@@ -57,13 +57,17 @@ SUBROUTINE JGCORAD(LDTOUQ,KSPSTA,KSPEND)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,&
-            &NSPEC2   ,NUMP     ,LSPO3
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPO3     ,SPSP
+            &NSPEC2   ,NUMP     ,LSPO3    ,NS3D     ,NS2D
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
+            &SPO3     ,SPSP     ,SPA3     ,SPA2
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
 USE YOMJG    , ONLY : LNOQ     ,NGEOCOR
 USE YOMCT0   , ONLY : LMESSP   ,LELAM
 USE YOMMUL   , ONLY : M
 USE YOMMP    , ONLY : NSPEC2V
+USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES, MSCALE
+USE YOMCAIN  , ONLY : CAININAD
+USE YOM_DISTRIBUTED_VECTORS
 
 
 IMPLICIT NONE
@@ -79,16 +83,16 @@ INTEGER_M :: KSPSTA
 
 
 
-
+TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
 LOGICAL LDTOUQ
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUFLEN, ICOUNT, IDIM, IM, ISP2END, ISP2STA, ISURDIM
+INTEGER_M :: IBUFLEN, ICOUNT, IDIM, IM, ISP2END, ISP2STA, ISURDIM, JSCALE
 
 
 INTERFACE
 #include "jghcor.h"
-#include "jgvcorad.h"
+#include "jgvcor.h"
 #include "ejghcor.h"
 #include "ejgvcorad.h"
 #include "trmtos.h"
@@ -99,11 +103,46 @@ REAL_B :: ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
 REAL_B :: ZSPTG(NFLEVG,NSPEC2V),   ZSPQG(NFLEVG,NSPEC2V)
 REAL_B :: ZSPO3G(NFLEVG,NSPEC2V),  ZSPSP(NSPEC2V)
 
+REAL_B, ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
+
 !     ------------------------------------------------------------------
+
+IF (LJBWAVELET .AND. NGEOCOR == 1) THEN
+
+  ALLOCATE (ZSPA3(NFLSUR,NSPEC2,NS3D))
+  ALLOCATE (ZSPA2(NSPEC2,NS2D))
+
+  ZSPA3(:,:,:) = _ZERO_
+  ZSPA2(:,:)   = _ZERO_
+
+  DO JSCALE=N_WAVELET_SCALES+1,1,-1
+    MSCALE=JSCALE
+    SPA3(:,:,:) = _ZERO_
+    SPA2(:,:)   = _ZERO_
+    CALL CAININAD (PVAZG,JSCALE)
+    CALL STEPOAD ('0AA00PAG0')
+    CALL WAVXFORM (JSCALE,SPA3,SPA2)
+
+    ZSPA3(:,:,:) = ZSPA3(:,:,:) + SPA3(:,:,:)
+    ZSPA2(:,:)   = ZSPA2(:,:)   + SPA2(:,:)
+  ENDDO
+
+  SPA3(:,:,:) = ZSPA3(:,:,:)
+  SPA2(:,:)   = ZSPA2(:,:)
+
+  DEALLOCATE (ZSPA3)
+  DEALLOCATE (ZSPA2)
+
+!                 JGHCOR is self-adjoint
+
+  CALL JGHCOR(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,KSPEND,NVALUE)
+
+
 !*    1.    HOMOGENEOUS ISOTROPIC CORRELATIONS ON WORK SPHERE
 !           -------------------------------------------------
 
-IF(NGEOCOR == 1)THEN
+ELSEIF(NGEOCOR == 1)THEN
+  CALL CAININAD (PVAZG)
 
 !       1.1  Multiply by horizontal & vertical correlations
 
@@ -120,8 +159,11 @@ IF(NGEOCOR == 1)THEN
     IF (LELAM) THEN
       CALL EJGVCORAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,1,NSPEC2V)
     ELSE
-      CALL JGVCORAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,1,NSPEC2V)
+!                 JGVCOR is self-adjoint
+
+      CALL JGVCOR(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,1,NSPEC2V)
     ENDIF
+
 !         Transpose spectral data back to level structure
 
     CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,&
@@ -131,7 +173,7 @@ IF(NGEOCOR == 1)THEN
     IF (LELAM) THEN
       CALL EJGVCORAD(SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND)
     ELSE
-      CALL JGVCORAD(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,KSPEND)
+      CALL JGVCOR(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,KSPEND)
     ENDIF
   ENDIF
 
@@ -146,6 +188,8 @@ IF(NGEOCOR == 1)THEN
 !           ---------------------------------------------------
 
 ELSEIF(NGEOCOR == 2)THEN
+
+  CALL CAININAD (PVAZG)
 
 !        2.1 Work array dimensioning and overdimensioning
 
@@ -166,7 +210,7 @@ ELSEIF(NGEOCOR == 2)THEN
 
 !        2.4  Vertical correls on work sphere (not for nonsep case)
 
-    CALL JGVCORAD(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,ISP2STA,ISP2END)
+    CALL JGVCOR(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,ISP2STA,ISP2END)
 
 !        2.3  Horizontal correls on destretched sphere
 

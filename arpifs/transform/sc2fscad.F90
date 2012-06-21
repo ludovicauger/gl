@@ -1,7 +1,7 @@
-SUBROUTINE SC2FSCAD(KGL1,KGL2,LDDERR,LDORCTV,PU,PV,PHV,&
-                    &PSV,PSP,POR,&
-                    &PHVM,PSVM,PSPM,PORM,PUL,PVL,PHVL,PSVL,&
-                    &PSPL,PORL)
+SUBROUTINE SC2FSCAD(KGL1,KGL2,LDDERR,PU,PV,PHV,&
+                    &PSV,PSP,&
+                    &PHVM,PSVM,PSPM,PUL,PVL,PHVL,PSVL,&
+                    &PSPL,KFFIELDS)
 
 !**** *SC2FSCAD* - Division by a*cos(theta), east-west derivatives
 
@@ -19,15 +19,12 @@ SUBROUTINE SC2FSCAD(KGL1,KGL2,LDDERR,LDORCTV,PU,PV,PHV,&
 !        Explicit arguments :  KGL1   - first latitude
 !        --------------------  KGL2   - last latitude
 !                              LDDERR - derivatives requested or not
-!                              LDORCTV- orography control var. or not
 !                              PU     - u-wind                  (input/output)
 !                              PV     - v-wind                  (input/output)
 !                              PHV    - thermodynamic variables  (input)
 !                              PSV    - passive scalar variables (input)
 !                              PSP    - surface pressure variable (input)
-!                              POR    - orography variable       (input)
-!                              ...M   - north/south derivatives (input/output)
-!                              ...L   - east/west deirivatives  (output)
+!                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :  RACTHE (YOMLAP) - 1./(a*cos(theta))
 !        --------------------
@@ -52,6 +49,7 @@ SUBROUTINE SC2FSCAD(KGL1,KGL2,LDDERR,LDORCTV,PU,PV,PHV,&
 !        Original : 92-12-20 (From LTFOU1)
 !        Modified : 93-04-15 L.Labbe (orography as control variable)
 !        Modified : 96-02-20 L.Isaksen (Adapted for Message Passing)
+!        =99-03-29= Deborah Salmond  JUMP in FFT changed to 1
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -71,28 +69,25 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KGL1
 INTEGER_M :: KGL2
+INTEGER_M :: KFFIELDS
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDERR
-LOGICAL LDORCTV
 
 
-REAL_B :: PU  (NPROMAG,NFLEVL)
-REAL_B :: PV  (NPROMAG,NFLEVL)
-REAL_B :: PSV (NPROMAG,NFLEVL,NFPASS)
-REAL_B :: PHV (NPROMAG,NFLEVL,NFTHER)
-REAL_B :: PSP (NPROMAG)
-REAL_B :: POR (NPROMAG)
-REAL_B :: PUL (NPROMAG,NFLEVL)
-REAL_B :: PVL (NPROMAG,NFLEVL)
-REAL_B :: PSVL(NPROMAG,NFLEVL,NFPASS)
-REAL_B :: PHVL(NPROMAG,NFLEVL,NFTHER)
-REAL_B :: PSPL(NPROMAG)
-REAL_B :: PORL(NPROMAG)
-REAL_B :: PSVM(NPROMAG,NFLEVL,NFPASS)
-REAL_B :: PHVM(NPROMAG,NFLEVL,NFTHER)
-REAL_B :: PSPM(NPROMAG)
-REAL_B :: PORM(NPROMAG)
+REAL_B ::  PU  (KFFIELDS,NPROMAG)
+REAL_B ::  PV  (KFFIELDS,NPROMAG)
+REAL_B ::  PSV (KFFIELDS,NPROMAG)
+REAL_B ::  PHV (KFFIELDS,NPROMAG)
+REAL_B ::  PSP (KFFIELDS,NPROMAG)
+REAL_B ::  PUL (KFFIELDS,NPROMAG)
+REAL_B ::  PVL (KFFIELDS,NPROMAG)
+REAL_B ::  PSVL(KFFIELDS,NPROMAG)
+REAL_B ::  PHVL(KFFIELDS,NPROMAG)
+REAL_B ::  PSPL(KFFIELDS,NPROMAG)
+REAL_B ::  PSVM(KFFIELDS,NPROMAG)
+REAL_B ::  PHVM(KFFIELDS,NPROMAG)
+REAL_B ::  PSPM(KFFIELDS,NPROMAG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFTHER, IGLOFF, II, IR, JGL, JLEV, JLON, JM, JV
@@ -118,11 +113,9 @@ DO JGL=KGL1,KGL2
     DO JM=0,NMEN(JGL)
       IR=NSTABUF(JGL)+2*JM+1
       II=IR+1
-      DO JLEV=1,NFLEVL
-        PU(II,JLEV)=PU(II,JLEV)-JM*RACTHE(JGL+IGLOFF)*PUL(IR,JLEV)
-        PU(IR,JLEV)=PU(IR,JLEV)+JM*RACTHE(JGL+IGLOFF)*PUL(II,JLEV)
-        PV(II,JLEV)=PV(II,JLEV)-JM*RACTHE(JGL+IGLOFF)*PVL(IR,JLEV)
-        PV(IR,JLEV)=PV(IR,JLEV)+JM*RACTHE(JGL+IGLOFF)*PVL(II,JLEV)
+      DO JLEV=1,NFLEVL*2
+        PU(JLEV,II)=PU(JLEV,II)-JM*RACTHE(JGL+IGLOFF)*PUL(JLEV,IR)
+        PU(JLEV,IR)=PU(JLEV,IR)+JM*RACTHE(JGL+IGLOFF)*PUL(JLEV,II)
       ENDDO
     ENDDO
   ENDIF
@@ -135,23 +128,21 @@ DO JGL=KGL1,KGL2
       DO JM=0,NMEN(JGL)
         IR=NSTABUF(JGL)+2*JM+1
         II=IR+1
-        PSP(II)=PSP(II)-JM*RACTHE(JGL+IGLOFF)*PSPL(IR)
-        PSP(IR)=PSP(IR)+JM*RACTHE(JGL+IGLOFF)*PSPL(II)
+        PSP(1,II)=PSP(1,II)-JM*RACTHE(JGL+IGLOFF)*PSPL(1,IR)
+        PSP(1,IR)=PSP(1,IR)+JM*RACTHE(JGL+IGLOFF)*PSPL(1,II)
       ENDDO
     ENDIF
 
 !*       2.3   PASSIV SCALAR VARIABLES.
 
-    DO JV=1,NFPASS
-      DO JM=0,NMEN(JGL)
-        IR=NSTABUF(JGL)+2*JM+1
-        II=IR+1
-        DO JLEV=1,NFLEVL
-          PSV(II,JLEV,JV)=PSV(II,JLEV,JV)&
-           &-JM*RACTHE(JGL+IGLOFF)*PSVL(IR,JLEV,JV)
-          PSV(IR,JLEV,JV)=PSV(IR,JLEV,JV)&
-           &+JM*RACTHE(JGL+IGLOFF)*PSVL(II,JLEV,JV)
-        ENDDO
+    DO JM=0,NMEN(JGL)
+      IR=NSTABUF(JGL)+2*JM+1
+      II=IR+1
+      DO JLEV=1,NFLEVL*NFPASS
+        PSV(JLEV,II)=PSV(JLEV,II)&
+         &-JM*RACTHE(JGL+IGLOFF)*PSVL(JLEV,IR)
+        PSV(JLEV,IR)=PSV(JLEV,IR)&
+         &+JM*RACTHE(JGL+IGLOFF)*PSVL(JLEV,II)
       ENDDO
     ENDDO
 
@@ -162,29 +153,17 @@ DO JGL=KGL1,KGL2
     ELSE
       IFTHER=MIN(1,NFTHER)
     ENDIF
-    DO JV=1,IFTHER
-      DO JM=0,NMEN(JGL)
-        IR=NSTABUF(JGL)+2*JM+1
-        II=IR+1
-        DO JLEV=1,NFLEVL
-          PHV(II,JLEV,JV)=PHV(II,JLEV,JV)&
-           &-JM*RACTHE(JGL+IGLOFF)*PHVL(IR,JLEV,JV)
-          PHV(IR,JLEV,JV)=PHV(IR,JLEV,JV)&
-           &+JM*RACTHE(JGL+IGLOFF)*PHVL(II,JLEV,JV)
-        ENDDO
+    DO JM=0,NMEN(JGL)
+      IR=NSTABUF(JGL)+2*JM+1
+      II=IR+1
+      DO JLEV=1,NFLEVL*IFTHER
+        PHV(JLEV,II)=PHV(JLEV,II)&
+         &-JM*RACTHE(JGL+IGLOFF)*PHVL(JLEV,IR)
+        PHV(JLEV,IR)=PHV(JLEV,IR)&
+         &+JM*RACTHE(JGL+IGLOFF)*PHVL(JLEV,II)
       ENDDO
     ENDDO
 
-!*      2.5 OROGRAPHY
-
-    IF(LDORCTV.AND.NPSP == 1)THEN
-      DO JM=0,NMEN(JGL)
-        IR=NSTABUF(JGL)+2*JM+1
-        II=IR+1
-        POR(II)=POR(II)-JM*RACTHE(JGL+IGLOFF)*PORL(IR)
-        POR(IR)=POR(IR)+JM*RACTHE(JGL+IGLOFF)*PORL(II)
-      ENDDO
-    ENDIF
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -195,10 +174,9 @@ DO JGL=KGL1,KGL2
 
 !*       1.1      U AND V.
 
-  DO JLEV=1,NFLEVL
-    DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
-      PU(JLON,JLEV)=PU(JLON,JLEV)*RACTHE(JGL+IGLOFF)
-      PV(JLON,JLEV)=PV(JLON,JLEV)*RACTHE(JGL+IGLOFF)
+  DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
+    DO JLEV=1,NFLEVL*2
+      PU(JLEV,JLON)=PU(JLEV,JLON)*RACTHE(JGL+IGLOFF)
     ENDDO
   ENDDO
 
@@ -208,17 +186,15 @@ DO JGL=KGL1,KGL2
 
     IF (NPSP == 1) THEN
       DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
-        PSPM(JLON)=PSPM(JLON)*RACTHE(JGL+IGLOFF)
+        PSPM(1,JLON)=PSPM(1,JLON)*RACTHE(JGL+IGLOFF)
       ENDDO
     ENDIF
 
 !*       1.3   PASSIV SCALAR VARIABLES.
 
-    DO JV=1,NFPASS
-      DO JLEV=1,NFLEVL
-        DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
-          PSVM(JLON,JLEV,JV)=PSVM(JLON,JLEV,JV)*RACTHE(JGL+IGLOFF)
-        ENDDO
+    DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
+      DO JLEV=1,NFLEVL*NFPASS
+        PSVM(JLEV,JLON)=PSVM(JLEV,JLON)*RACTHE(JGL+IGLOFF)
       ENDDO
     ENDDO
 
@@ -229,21 +205,11 @@ DO JGL=KGL1,KGL2
     ELSE
       IFTHER=MIN(1,NFTHER)
     ENDIF
-    DO JV=1,IFTHER
-      DO JLEV=1,NFLEVL
-        DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
-          PHVM(JLON,JLEV,JV)=PHVM(JLON,JLEV,JV)*RACTHE(JGL+IGLOFF)
-        ENDDO
+    DO JLEV=1,NFLEVL*IFTHER
+      DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
+        PHVM(JLEV,JLON)=PHVM(JLEV,JLON)*RACTHE(JGL+IGLOFF)
       ENDDO
     ENDDO
-
-!*       1.5 OROGRAPHY
-
-    IF(LDORCTV.AND.NPSP == 1)THEN
-      DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
-        PORM(JLON)=PORM(JLON)*RACTHE(JGL+IGLOFF)
-      ENDDO
-    ENDIF
   ENDIF
 
 !*       2.6   END OF MAIN LOOP OVER LATITUDES

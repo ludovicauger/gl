@@ -12,6 +12,9 @@
 ! ATTENTION
 !    BIAIS_ARCHSCAN : dans formats, codage en dur de NBCANO et NBSCAN
 !
+!---------------------------------------------------------------------
+! 06/10/1999 : V08 : modif format nb canaux=47
+!
 !#####################################################################
 
 
@@ -80,6 +83,8 @@
 !  Arguments =
 !     Entree  : PTSCAN = biais angulaires
 !
+!  Modifications
+!    7a : 08/06/1999 : modif calcul ITNB
 !=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
@@ -93,8 +98,10 @@
       CHARACTER*19 CLFIC
 
       ITNB(:,:)=0
-      DO JL=1,NBBAND
-        ITNB(:,:)=ITNB(:,:)+KTNBSC(:,:,JL)
+      DO JC=1,NBCANO
+      DO JS=1,NBSCAN
+        ITNB(JC,JS)=SUM(KTNBSC(JC,JS,:))
+      ENDDO
       ENDDO
 
 !  - 1 - ouverture du fichier
@@ -154,7 +161,7 @@
      &   I2)
  1023 FORMAT(' nsurf : ',I2,' - nb canaux : ',I2,' - nb angles : ',I2,
      &   ' - nb bandes : ',I2,' - nlisbd : ',I2)
- 1024 FORMAT(A4,': ',27I3)
+ 1024 FORMAT(A4,': ',24I3,/,6X,23I3)
  1031 FORMAT('# CANAL ',I2)
  1032 FORMAT('   NB   ',18I6)
  1033 FORMAT('#  scan : ',18(I2,4X))
@@ -256,7 +263,7 @@
  1023 FORMAT(' nsurf : ',I2,' - nb canaux : ',I2,' - nb angles = ',I2,
      &' - luscan : ',A5)
  1024 FORMAT(' nb pred. : ',I2,' - nbeig : ',I2)
- 1025 FORMAT(A4,': ',27I3)
+ 1025 FORMAT(A4,': ',24I3,/,6X,23I3)
  1031 FORMAT(I3,5F16.8)
  9001 FORMAT(7X,'ERR : biais_archcoef : ouverture ',I5)
  9002 FORMAT(7X,'ERR : biais_archcoef : ecriture entete ',I5)

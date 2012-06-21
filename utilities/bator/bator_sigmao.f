@@ -7,13 +7,11 @@ C         --------------------------------------------
 C
       IMPLICIT LOGICAL(L)
 C
-
-#include "pardimo_bator.h"
-#include "yomlwp_bator.h"
-#include "yomtomv_bator.h"
-#include "yomcsts_bator.h"
-#include "yomsigo_bator.h"
-
+#include "bator_pardimo.h"
+#include "bator_yomlwp.h"
+#include "bator_yomtomv.h"
+#include "bator_yomcsts.h"
+#include "bator_yomsigo.h"
 C
       INTEGER   KADRO(KNBOBS)
       REAL      POBS(KDIM)
@@ -22,9 +20,7 @@ C
       INTEGER   ICDSB(0:128)
       REAL      ZOUAVE(JPNVS-1),ZLOGP(JPNVS)
 C
-
-#include "yombitu_bator.h"
-
+#include "bator_yombitu.h"
 C
       INVTPM = 1
       INVVNM = 0
@@ -88,7 +84,7 @@ C
         INLV   = INT(POBS(IADO+NCMNLV))
         ICMHLN = INT(POBS(IADO+NCMHLN))
         ICMBLN = INT(POBS(IADO+NCMBLN))
-        IF ( ITPM.EQ.NSTOVS .OR.
+        IF ( ITPM.EQ.NSTOVS .OR. 
      &       ITPM.EQ.NGTHR1 .OR. ITPM.EQ.NGTHR2 ) CYCLE
 C
         ISTP = ICDOTP(IOTP)*ICDSB(INOSB) + INVTPM(ITPM)
@@ -116,7 +112,7 @@ C
           POBS(IADW+NCMFOE) = POBS(IADW+NCMOER)
           IF ( IPAR.EQ.0 ) CYCLE
 C
-C  saisie de l'ecart-type d'erreur d'obs. final
+C  saisie de l'ecart-type d'erreur d'obs. final 
 C  pour les donnees diffusiometriques
 C
           IF ( IPAR.EQ.6 ) THEN
@@ -152,7 +148,7 @@ C
                 INDCOU = INDCOU + 1
                 ZECT   = REF_STAT(JB,1) - REF_STAT(JB+1,1) - ZEPS
                 IF ( ABS(PRESB-REF_STAT(JB,1)).LT.ZECT .AND.
-     &               ABS(PRESH-REF_STAT(JH,1)).LT.ZEPS       )
+     &               ABS(PRESH-REF_STAT(JH,1)).LT.ZEPS       ) 
      &            POBS(IADW+NCMOER) = ETEOST(INDCOU)
               ENDDO
             ENDDO

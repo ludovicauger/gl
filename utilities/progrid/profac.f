@@ -21,6 +21,7 @@
 !        --------------
 !        JMA 29/5/97 an 2000 =/ du 21 siecle
 !        JMA 1/98 f90 etc...
+!        JMA 7/9/99 modification jour/heure pour previ saisonniere
 !-------------------------------------------------------------------
         IMPLICIT NONE    
 !
@@ -108,6 +109,14 @@
 !       modif pour eviter l'an 2000 et le faux 21 siecle
 !
        	    KSEC1(21)= ( 1 + (KDATE(1)-1)/100 )
+!       modification pour les prevision saisonnieres
+            IF(KNUMOD.EQ.75) THEN
+!           d  heure en jour  !
+            KDATE(6)=2
+            KDATE(7)=KDATE(7)/24
+            KDATE(8)=KDATE(8)/24
+            ENDIF
+
 !
 !       Maintenant le domaine et ses coordonnees
 !       attention les donnees de grib doivent etre en 1000 eme de degre

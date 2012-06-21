@@ -11,7 +11,7 @@ USE YOPHLC   , ONLY : LSPHLC
 USE YOMCOSJO , ONLY : LVARQCG  ,LQSCATT
 USE YOMVAR   , ONLY : LAVCGL
 USE YOMTNEWT , ONLY : MEMTN    ,GFULL    ,GFIRST   ,XFIRST
-USE YOMIOMI  , ONLY : NMUPD    ,LINMEM
+USE YOMIOMI  , ONLY : NMUPD
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -29,9 +29,10 @@ REAL_B :: zrm1, zrm2
 parameter (zrm1=0.0001_JPRB,zrm2=0.9_JPRB)
 
 INTEGER_M :: j, inmupd, jupd, imode, ismout, imem, ipair, itdone, io,&
-        &isimdone, itout, idum, impres, imoderl
+        &isimdone, itout, idum, impres, imoderl, initin
 
-REAL_B :: zepsg, zr1, zt, ztmin, ztmax, zdtgam, zcost
+REAL_B :: zepsg, zr1, zt, ztmin, ztmax, zcost, zalpha(MEMTN), zbeta, zps,&
+        & zpcost_old, zcost_old, zrho
 
 TYPE (distributed_vector) :: zumem(MIN(MEMTN,knitout))
 TYPE (distributed_vector) :: zvmem(MIN(MEMTN,knitout))
@@ -41,17 +42,18 @@ TYPE (distributed_vector) :: zg,zxold,zgold,zd,&
 
 external simul,prosca,ctonb,ctcab
 
-WRITE (NULOUT,*) 'truncN: # outer iterations =',knitout
-WRITE (NULOUT,*) 'truncN: # outer simulations=',knsmout
-WRITE (NULOUT,*) 'truncN: # inner iterations =',knitin
-WRITE (NULOUT,*) 'truncN: outer level memory =',MEMTN
-WRITE (NULOUT,*) 'truncN: norm reduction =',preduc
+WRITE (NULOUT,*) 'tnewt: upper limit on outer iterations =',knitout
+WRITE (NULOUT,*) 'tnewt: upper limit on outer simulations=',knsmout
+WRITE (NULOUT,*) 'tnewt: upper limit on inner iterations =',knitin
+WRITE (NULOUT,*) 'tnewt: outer level memory =',MEMTN
+WRITE (NULOUT,*) 'tnewt: inner level memory =',NMUPD
+WRITE (NULOUT,*) 'tnewt: norm reduction =',preduc
 
 CALL ALLOCATE_VECTOR (gfull,kn)
 CALL ALLOCATE_VECTOR (gfirst,kn)
 CALL ALLOCATE_VECTOR (xfirst,kn)
 
-DO J=1,MIN(MEMTN,kNITOUT)
+DO J=1,MIN(MEMTN,KNITOUT)
   CALL ALLOCATE_VECTOR(zumem(J),kn)
   CALL ALLOCATE_VECTOR(zvmem(J),kn)
 ENDDO
@@ -64,11 +66,7 @@ CALL ALLOCATE_VECTOR(zwork1,kn)
 CALL ALLOCATE_VECTOR(zwork2,kn)
 CALL ALLOCATE_VECTOR(zdiag,kn)
 
-IF (LINMEM) THEN
-  INMUPD=NMUPD
-ELSE
-  INMUPD=1
-ENDIF
+INMUPD=NMUPD
 
 do jupd=1,inmupd
   CALL ALLOCATE_VECTOR(zybar(jupd),kn)
@@ -80,8 +78,10 @@ imode = kINFO
 ismout = 1
 kdone  = 0
 imem   = 0
+initin = MAX(knitin,2)
+
 DO itout=1,knitout
-  WRITE (NULOUT,*) 'truncN: start of outer iteration ',itout
+  WRITE (NULOUT,*) 'tnewt: start of outer iteration ',itout
 
   call CTONB (kn,px,zxold)
   call CTONB (kn,pg,zgold)
@@ -92,9 +92,8 @@ DO itout=1,knitout
 
   ipair = imem
   DO j=1,MIN(itout-1,MEMTN)
-    zwork1 = zvmem(ipair)
-    zwork2%local(:) = zwork2%local(:)&
-     &+zwork1%local(:)*DOT_PRODUCT(zwork2,zumem(ipair))
+    zalpha(ipair) = DOT_PRODUCT(zwork2,zumem(ipair))
+    zwork2%local(:) = zwork2%local(:) - zalpha(ipair)*zvmem(ipair)%local(:)
     ipair = ipair-1
     if (ipair == 0) ipair=ipair+MEMTN
   ENDDO
@@ -108,13 +107,14 @@ DO itout=1,knitout
   call simplify (.true.)
   call simul (idum,kn,px,zcost,zg,itout)
   gfirst%local(:) = zg%local(:)
+  zcost_old = zcost
 
 !--- minimize the simplified system
 
   zd%local(:) = px%local(:)
   zg%local(:) = gfull%local(:)
-  itdone   = knitin
-  isimdone = knitin
+  itdone   = initin
+  isimdone = 2*initin + 1
   zepsg = preduc
   kINFO = imode
   io = NULOUT
@@ -129,24 +129,39 @@ DO itout=1,knitout
   zd%local(:) = zd%local(:)-px%local(:)
 
   call CTONB (kn,zd,zwork2)
+  zwork2%local(:) = -zwork2%local(:)
 
   DO j=1,MIN(itout-1,MEMTN)
     ipair=1+MOD(ipair,MEMTN)
-    zwork1 = zumem(ipair)
-    zwork2%local(:) = zwork2%local(:)&
-     &+zwork1%local(:)*DOT_PRODUCT(zwork2,zvmem(ipair))
+    zbeta = DOT_PRODUCT(zwork2,zvmem(ipair))
+    zwork2%local(:) = zwork2%local(:) &
+                   & +(zalpha(ipair)-zbeta)*zumem(ipair)%local(:)
   ENDDO
 
+  zwork2%local(:) = -zwork2%local(:)
   call CTCAB (kn,zwork2,zd)
 
   if (ipair /= imem) call ABOR1 ('tnewt: ipair /= imem')
 
-  WRITE (NULOUT,*) 'truncN: determined descent direction'
+!--- If zd is not a descent direction, use the quasi-Newton direction.
+!--- (Note: a descent direction is guaranteed for a convex simplified J.)
 
   call prosca (kn,zd,pg,zr1)
+
   if (zr1 >= _ZERO_) then
-    WRITE (NULOUT,*) 'ERROR in truncN: zd not a descent direction'
-    EXIT
+    WRITE (NULOUT,*) 'tnewt: WARNING zd not a descent direction'
+
+    call CTONB (kn,gfull,zwork2)
+
+    DO j=1,MIN(itout-1,MEMTN)
+      ipair=1+MOD(ipair,MEMTN)
+      zbeta = DOT_PRODUCT(zwork2,zvmem(ipair))
+      zwork2%local(:) = zwork2%local(:) &
+                     & +(zalpha(ipair)-zbeta)*zumem(ipair)%local(:)
+    ENDDO
+
+    call CTCAB (kn,zwork2,zd)
+    zd%local(:) = -zd%local(:)
   endif
 
   pDF1 = min (_HALF_,(pcost-zcost)/itdone)
@@ -154,26 +169,45 @@ DO itout=1,knitout
 
 !--- line search along px(:)+tau*zd(:) to find an acceptable point
 
+  zpcost_old = pcost
   ztmax = 1e20_JPRB
   zwork1%local(:) = ABS(zd%local(:))
   ztmin = 1e-7_JPRB/MAXVAL(zwork1)
   zt    = _ONE_
-  impres = 0
+  impres = 4
   call simplify (.false.)
 
-  WRITE (NULOUT,*) 'truncN: start of line search'
-  WRITE (NULOUT,*) 'truncN: ismout=',ismout
-  WRITE (NULOUT,*) 'truncN: knsmout=',knsmout
+  WRITE (NULOUT,*) 'tnewt: start of line search: ismout=',ismout
 
   io = NULOUT
 
   call mlis0 (kn,simul,prosca,px,pcost,zr1,zt,ztmin,ztmax,zd,pg,&
    &zrm2,zrm1,impres,io,imoderl,ismout,knsmout,zg,&
    &itout,zwork1)
-  WRITE (NULOUT,*) 'cost after line search=',pcost,' t=',zt
+
+  if (zcost_old > zcost) then
+    zrho = (zpcost_old - pcost)/(zcost_old - zcost)
+  else
+    zrho = _ONE_
+  endif
+
+  WRITE (NULOUT,*) 'tnewt: cost after line search=',pcost,' t=',zt
+  WRITE (NULOUT,*) 'tnewt: ratio full/simple cost reduction=',zrho
+
   if (imoderl /= 0) THEN
-    WRITE (NULOUT,*) 'truncN: line search failed mode: ',imoderl
+    WRITE (NULOUT,*) 'tnewt: line search failed mode: ',imoderl
     EXIT
+  endif
+
+!--- Increase the number of inner iterations if the first guess for the line
+!--- search was a good one and if the simplified function was a good
+!--- approximation to the full function. Conversely, decrease the number of
+!--- inner iterations if either of these conditions was not satisfied.
+
+  if (zt > 0.9999_JPRB .AND. zrho > 0.8_JPRB ) then
+    initin = MIN(initin+1,knitin)   
+  else if (zt < 0.9999_JPRB .OR. zrho < 0.5_JPRB ) then
+    initin = MAX(initin-1,2)
   endif
 
 !--- save the vectors for the BFGS matrix
@@ -184,14 +218,10 @@ DO itout=1,knitout
     call CTONB (kn,pg,zwork2)
     zwork1%local(:) = zwork1%local(:) - zxold%local(:)
     zwork2%local(:) = zwork2%local(:) - zgold%local(:)
-    zdtgam = DOT_PRODUCT (zwork2,zwork1)
+    zps = _ONE_ / SQRT(DOT_PRODUCT (zwork1,zwork2))
 
-    zumem(imem) = zwork1/zdtgam
-
-    zwork1%local(:) = -zgold%local(:)*SQRT(-zt*zdtgam &
-     &/DOT_PRODUCT(zwork1,zgold))&
-     &-zwork2%local(:)
-    zvmem(imem) = zwork1
+    zumem(imem) = zwork1*zps
+    zvmem(imem) = zwork2*zps
   endif
 
   kdone = kdone+1
@@ -218,6 +248,8 @@ ENDDO
 CALL DEALLOCATE_VECTOR (gfull)
 CALL DEALLOCATE_VECTOR (gfirst)
 CALL DEALLOCATE_VECTOR (xfirst)
+
+call simplify (.false.)
 
 return
 end

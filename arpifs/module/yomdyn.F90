@@ -21,7 +21,6 @@ SAVE
 ! REPS2   : timefiltering constant applied to t+1
 ! REPSM1  : timefiltering constant applied to t-1 (moisture vars.)
 ! REPSM2  : timefiltering constant applied to t+1 (moisture vars.)
-! RKROMA  : 1. if leap-frog timescheme,  0. if Matsuno
 ! REPSP1  : timefiltering constant applied to t-1 for all surface fields
 
 !====== NUMERICAL PART OF UNIFIED HORIZONTAL DIFFUSION SCHEME =================
@@ -108,6 +107,8 @@ SAVE
 !================== SPECTRAL ENHANCED DIFFUSION ===============================
 
 ! LFREIN  : switch to use spectral "enhanced diffusion" (.TRUE. if active)
+! LFREINF : same as LFREIN but computed only at STEPO 0 of non-linear run
+! LCHDIF  : change diffusion coefficients if LFREINF
 ! FLCCRI  : critical value of CFL criterion
 ! RFREIN  : constant for spectral "enhanced diffusion".
 
@@ -227,10 +228,6 @@ SAVE
 !    NVLAG<0 stands for the Lagrangian formulation of continuity equation:
 !     in this case the remark a) is valid for ABS(NVLAG).
 
-! NVINTSL :  type of vertical extrapolations in routine LAVABO.
-!             1: No use of boundary values corresponding to eta=0 and eta=1.
-!             2: Use of boundary values corresponding to eta=0 and eta=1.
-!                (currently not yet coded).
 
 ! * Research of semi-Lagrangian trajectory:
 ! NITMP   : Number of iterations for computing the medium point of the
@@ -265,11 +262,6 @@ SAVE
 !           2TL SL scheme.
 
 ! * Options for 3TL vertical non interpolating SL scheme:
-! LVADL   : way of computing the vertical derivatives "etadot dX/(d eta)" and
-!           "dX/(d eta)".
-!           .F.: use of interlayers "Delta p" and "Delta eta".
-!           .T.: use of layers "Delta p" and "Delta eta", like in the Eulerian
-!                scheme.
 ! LVADRES : way of computing the vertical residual advections.
 !           .F.: conventional computation of residual vertical advections,
 !                according to (Ritchie,1986).
@@ -338,7 +330,6 @@ REAL_B :: REPS1
 REAL_B :: REPS2
 REAL_B :: REPSM1
 REAL_B :: REPSM2
-REAL_B :: RKROMA
 REAL_B :: REPSP1
 
 REAL_B :: HDIRVOR
@@ -459,7 +450,6 @@ INTEGER_M :: NTLAG
 INTEGER_M :: NQLAG
 INTEGER_M :: NSPDLAG
 INTEGER_M :: NSVDLAG
-INTEGER_M :: NVINTSL
 INTEGER_M :: NITMP
 INTEGER_M :: NSLTOR
 REAL_B :: VETAON
@@ -470,7 +460,6 @@ LOGICAL LCUTRA
 REAL_B :: RWTORO
 REAL_B :: VESL
 REAL_B :: XIDT
-LOGICAL LVADL
 LOGICAL LVADRES
 LOGICAL LQMW
 LOGICAL LQMHW
@@ -497,6 +486,8 @@ LOGICAL L2TLFF
 LOGICAL LEVGO
 REAL_B :: RCMSLP0
 
+LOGICAL LFREINF
+LOGICAL LCHDIF
 REAL_B,ALLOCATABLE:: VMAXTORO(:)
 REAL_B :: VCFLTORO
 

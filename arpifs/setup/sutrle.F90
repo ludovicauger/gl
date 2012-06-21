@@ -198,6 +198,8 @@ enddo
 
 !*    copy data from pnm to rpnm
 
+!$OMP PARALLEL PRIVATE(jmloc,im,jgl,iglloc,jn)
+!$OMP DO SCHEDULE(STATIC,1)
 do jmloc=1,nump
   im = myms(jmloc)
   do jgl=nlatls(mysetw),nlatle(mysetw)
@@ -207,6 +209,8 @@ do jmloc=1,nump
     enddo
   enddo
 enddo
+!$OMP END DO
+!$OMP END PARALLEL
 
 deallocate (zcombuf)
 

@@ -1,5 +1,5 @@
 SUBROUTINE PPUV10MAD(&
-                  &KPROMA,KIDIA,KFDIA,KFLEV,&
+                  &KPROMA,KIDIA,KFDIA,KFLEV,PINTH,&
                   &PUB5,PVB5,PAPHI5,&
                   &PUB,PVB,PAPHI,&
                   &PRI5,PBN5,PBM5,&
@@ -17,10 +17,10 @@ SUBROUTINE PPUV10MAD(&
 !**   INTERFACE
 !     ---------
 !       *CALL* *PPUV10MAD(
-!     C                 KPROMA,KIDIA,KFDIA,NFLEVG,
-!     I                 PUF5(1,NFLEVG),PVF5(1,NFLEVG),PAPHI5(1,NFLEVG),
-!     O                 PUF(1,NFLEVG),PVF(1,NFLEVG),PAPHI(1,NFLEVG),
-!     I                 PRI5,PBN5,ZBM5,
+!     C                 KPROMA,KIDIA,KFDIA,KFLEV,PINTH,
+!     I                 PUB5,PVB5,PAPHI5,
+!     O                 PUB,PVB,PAPHI,
+!     I                 PRI5,PBN5,PBM5,
 !     O                 PBN,ZBM,
 !     I                 PU10M,PV10M)
 
@@ -31,7 +31,14 @@ SUBROUTINE PPUV10MAD(&
 !        KIDIA                     - INDEX OF START POINT              (INPUT-C)
 !        KFDIA                     - INDEX OF END   POINT              (INPUT-C)
 !        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
-!        PAPHI(KPROMA)             - GEOPOTENTIAL LOWER MODEL
+!        PINTH                     - INTERPOLATION HEIGHT              (INPUT)
+!        PUB5                      - MODEL VALUE OF THE U-WIND
+!                                    COMPONENT AT THE OBSERVATION
+!                                    POINT                             (INPUT)
+!        PVB5                      - MODEL VALUE OF THE V-WIND
+!                                    COMPONENT AT THE OBSERVATION
+!                                    POINT                             (INPUT)
+!        PAPHI5                    - GEOPOTENTIAL LOWER MODE
 !                                    LEVEL                             (INPUT)
 !        PUB(KPROMA)               - MODEL VALUE OF THE U-WIND
 !                                    COMPONENT AT THE OBSERVATION
@@ -39,6 +46,8 @@ SUBROUTINE PPUV10MAD(&
 !        PVB(KPROMA)               - MODEL VALUE OF THE V-WIND
 !                                    COMPONENT AT THE OBSERVATION
 !                                    POINT                             (INPUT)
+!        PAPHI(KPROMA)             - GEOPOTENTIAL LOWER MODEL
+!                                    LEVEL                             (INPUT)
 !        PRI(KPROMA)               - RICHARSON NUMBER                  (OUTPUT)
 !        PBN(KPROMA)               - NEUTRAL COEFFICIENT               (OUTPUT)
 !        PBM(KPROMA)               - MOMENTUM COEFFICIENT              (OUTPUT)
@@ -66,9 +75,10 @@ SUBROUTINE PPUV10MAD(&
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL   : 92-05-22
-!        M.Hamrud   : 95-09-25 Some cleaning, vectorization problems
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!        ORIGINAL     : 92-05-22
+!        M.Hamrud     : 95-09-25 Some cleaning, vectorization problems
+!        L. Isaksen   : 96-02-20 NFLEV --> NFLEVG
+!        D. VASILJEVIC: 99-02-08 INTRODUCTION OF INTERPOLATION HEIGHT
 !     ------------------------------------------------------------------
 
 
@@ -101,13 +111,13 @@ REAL_B :: PBM5(KPROMA)
 REAL_B :: PBM(KPROMA)
 REAL_B :: PU10M(KPROMA)
 REAL_B :: PV10M(KPROMA)
+REAL_B :: PINTH(KPROMA)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZHUV,&
-          &ZRAT, ZRAT5, ZRED, ZRED5
+REAL_B :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZRAT, ZRAT5, ZRED, ZRED5
 
 
 
@@ -115,14 +125,14 @@ REAL_B :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZHUV,&
 !            ---------------------------
 
 
-ZHUV=10._JPRB*RG
+!     ZHUV=10.*RG
 
 
 !*         2.      ADJOINT COMPUTATION
 !                  -------------------
 DO JL=KIDIA,KFDIA
-  IF (ZHUV < PAPHI5(JL)) THEN
-    ZRAT5=ZHUV/PAPHI5(JL)
+  IF (PINTH(JL) < PAPHI5(JL)) THEN
+    ZRAT5=PINTH(JL)/PAPHI5(JL)
     ZCBN5=LOG(_ONE_+(EXP(PBN5(JL))-_ONE_)*ZRAT5)
     ZCBS5=-(PBN5(JL)-PBM5(JL))*ZRAT5
     ZCBU5=-LOG(_ONE_+(EXP(PBN5(JL)-PBM5(JL))-_ONE_)*ZRAT5)
@@ -163,7 +173,7 @@ DO JL=KIDIA,KFDIA
      &EXP(PBN5(JL))*ZRAT5*ZCBN
     ZRAT=ZRAT+_ONE_/(_ONE_+(EXP(PBN5(JL))-_ONE_)*ZRAT5)*&
      &(EXP(PBN5(JL))-_ONE_)*ZCBN
-    PAPHI(JL)=PAPHI(JL)-ZHUV/PAPHI5(JL)**2*ZRAT
+    PAPHI(JL)=PAPHI(JL)-PINTH(JL)/PAPHI5(JL)**2*ZRAT
   ELSE
     PUB(JL)=PUB(JL)+PU10M(JL)
     PVB(JL)=PVB(JL)+PV10M(JL)

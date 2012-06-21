@@ -5,6 +5,8 @@
 #include <string.h>
 #include <stdlib.h>
 
+extern FILE *pbfp(long khandle);
+
 #define len3oct(p) ( 256*(256*(long)*((p)) + (long)*((p+1)) ) + (long)*((p+2)) )
 
 #define FORTRAN_CALL
@@ -39,7 +41,7 @@
 
 
 FORTRAN_CALL
-void util_numprod_(FILE **kunit,        /* Already opened file pointer  */
+void util_numprod_(long *khandle,       /* Already opened file handle */
 		   _fcd prodname,       /* Product name, e.g. "BUFR", "GRIB" */
 		   long *kret           /* Return value: >= 0 means successful */
 #ifndef CRAY
@@ -53,17 +55,18 @@ void util_numprod_(FILE **kunit,        /* Already opened file pointer  */
   char *p_prodname = ALLOC(prodname_len+1,sizeof(*p_prodname));
   unsigned char *memfile = NULL;
   long ifile_size;
-  extern FORTRAN_CALL void util_stat_(FILE **kunit, long *ifile_size);
+  extern FORTRAN_CALL void util_stat_(long *khandle, long *ifile_size);
+  FILE *fp = pbfp(*khandle);
 
   COPY_TO(p_prodname, prodname, prodname_len);
 
-  rewind(*kunit);
+  rewind(fp);
 
-  util_stat_(kunit, &ifile_size);
+  util_stat_(khandle, &ifile_size);
 
   memfile = ALLOC(ifile_size + 1, sizeof(*memfile));
 
-  if (fread(memfile, sizeof(*memfile), ifile_size, *kunit) != ifile_size) {
+  if (fread(memfile, sizeof(*memfile), ifile_size, fp) != ifile_size) {
     perror("UTIL_NUMPROD");
     *kret = -1;
   }
@@ -103,7 +106,7 @@ void util_numprod_(FILE **kunit,        /* Already opened file pointer  */
 
   }
 
-  rewind(*kunit);
+  rewind(fp);
 
   FREE(memfile);
   FREE(p_prodname);

@@ -41,12 +41,13 @@ SUBROUTINE ASRE1BOAD(KFIELD,KM,PAOA,PSOA,PREEL)
 !     --------------
 !        Original : 95-04-13 F. Bouttier  from ASRE1BO
 !        Modified : 95-12-22 M.Hamrud    Change of PREEL layout
+!        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NLEI3
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NLEI2    ,NLEI3
 USE YOMGEM   , ONLY : NDGLU    ,NSTAGP   ,NBDYSZ
 
 
@@ -60,7 +61,7 @@ INTEGER_M :: KM
 
 
 
-REAL_B :: PSOA(0:NLEI3,2*KFIELD),      PAOA(0:NLEI3,2*KFIELD)
+REAL_B :: PSOA(NLEI2,0:NLEI3),      PAOA(NLEI2,0:NLEI3)
 REAL_B :: PREEL(NBDYSZ,KFIELD)
 
 !     LOCAL INTEGER SCALARS
@@ -79,8 +80,8 @@ ISL=MAX(ISL,1)
 !     Security
 DO JJ=0,NLEI3
   DO JK=1,2*KFIELD
-    PSOA(JJ,JK)=_ZERO_
-    PAOA(JJ,JK)=_ZERO_
+    PSOA(JK,JJ)=_ZERO_
+    PAOA(JK,JJ)=_ZERO_
   ENDDO
 ENDDO
 
@@ -93,13 +94,13 @@ DO JFLD=1,KFIELD
 !OCL NOVREC
   DO JGL=ISL,NDGNH
     IGLS=NDGL+1-JGL
-    PSOA(JGL,IJI)= PREEL(II+1+NSTAGP(IGLS),JFLD)+&
+    PSOA(IJI,JGL)= PREEL(II+1+NSTAGP(IGLS),JFLD)+&
      &PREEL(II+1+NSTAGP(JGL) ,JFLD)
-    PAOA(JGL,IJI)=-PREEL(II+1+NSTAGP(IGLS),JFLD)+&
+    PAOA(IJI,JGL)=-PREEL(II+1+NSTAGP(IGLS),JFLD)+&
      &PREEL(II+1+NSTAGP(JGL) ,JFLD)
-    PSOA(JGL,IJR)= PREEL(IR+1+NSTAGP(IGLS),JFLD)+&
+    PSOA(IJR,JGL)= PREEL(IR+1+NSTAGP(IGLS),JFLD)+&
      &PREEL(IR+1+NSTAGP(JGL) ,JFLD)
-    PAOA(JGL,IJR)=-PREEL(IR+1+NSTAGP(IGLS),JFLD)+&
+    PAOA(IJR,JGL)=-PREEL(IR+1+NSTAGP(IGLS),JFLD)+&
      &PREEL(IR+1+NSTAGP(JGL) ,JFLD)
   ENDDO
 ENDDO

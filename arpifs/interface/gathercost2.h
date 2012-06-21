@@ -16,8 +16,8 @@ SUBROUTINE GATHERCOST2(PFSPALT,PFSPSUR,PSPALTG,PSPSURG)
 !        --------------------
 !        PFSPALT(NFLEVL,NF3D,NUMP)    : Local part of ALT cost function
 !        PFSPSUR(NFD2D,NUMP)          : Local part of SUR cost function
-!        PSPALTG(NFLEVL,NF3D,0:NSMAX) : Global version of cost function
-!        PSPSURG(NFD2D,0:NSMAX)       : Global version of cost function
+!        PSPALTG(NFLEVL,NF3D,0:NVARMAX) : Global version of cost function
+!        PSPSURG(NFD2D,0:NVARMAX)       : Global version of cost function
 
 !        Implicit arguments :
 !        --------------------
@@ -43,11 +43,13 @@ SUBROUTINE GATHERCOST2(PFSPALT,PFSPSUR,PSPALTG,PSPSURG)
 !     --------------
 !        Original   : 96-04-04
 !        L. Isaksen : 96-07-07
+!        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NFD2D    ,NSMAX    ,NUMP
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NFD2D    ,&
+            &NVARMAX  ,NUMP
 USE YOMCT0   , ONLY : NPROC
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : NPRCIDS  ,NCOSTLAG ,NUMPP    ,NPTRMS   ,&
@@ -61,7 +63,7 @@ IMPLICIT NONE
 
 REAL_B,INTENT(IN)  :: PFSPALT(:,:,:)
 REAL_B,INTENT(IN)  :: PFSPSUR(:,:)
-REAL_B,INTENT(OUT) :: PSPALTG(NFLEVG,NF3D,0:NSMAX)
-REAL_B,INTENT(OUT) :: PSPSURG(NFD2D,0:NSMAX)
+REAL_B,INTENT(OUT) :: PSPALTG(NFLEVG,NF3D,0:NVARMAX)
+REAL_B,INTENT(OUT) :: PSPSURG(NFD2D,0:NVARMAX)
 
 END SUBROUTINE GATHERCOST2

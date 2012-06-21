@@ -35,8 +35,8 @@ SUBROUTINE BLINIT
 !     96/10/15  H. JARVINEN: INTRODUCE TOVS INTO DATA SELECTION
 !     97/06/16  S. SAARINEN: SET NMDI, GET ANALYSIS+COMPILE DATE & TIMES
 !     97/12/19  M. ROHN    : INTRODUCE 3 QUALITY INDICATOR FOR SATOB AMV
+!     98/12/10  T.McNally  : INTRODUCE SENSOR/FOV/WINCHAN_DEP for 1C DATA
 !     ------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
@@ -62,8 +62,8 @@ INTEGER_M :: IANDAT_BL, IANTIM_BL, ICOMPDAT, ICOMPTIM, IRET
 
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
-NBHEAD = 21
-NBBODY =  9
+NBHEAD = 24
+NBBODY = 11
 NBDATA = NBHEAD + NBBODY
 
 !*          1.2   ALLOCATE INPUT ARRAY FOR THE INTERFACE
@@ -89,6 +89,9 @@ CLDATA_NAME(11) = 'RETR_TYP' ! retrieval type
 CLDATA_NAME(12) = 'QI_1'     ! quality indicator 1
 CLDATA_NAME(13) = 'QI_2'     ! quality indicator 2
 CLDATA_NAME(14) = 'QI_3'     ! quality indicator 3
+CLDATA_NAME(22) = 'SENSOR'   ! satellite sensor indicator
+CLDATA_NAME(23) = 'FOV'      ! field of view number
+CLDATA_NAME(24) = 'SATZA'    ! satellite zenith angle
 
 !*             1.3.2   RELATED TO MODEL FIELDS
 
@@ -111,6 +114,8 @@ CLDATA_NAME(NBHEAD+ 6) = 'OBS_VALUE'      ! observed value
 CLDATA_NAME(NBHEAD+ 7) = 'FG_DEPARTURE'   ! first guess departure
 CLDATA_NAME(NBHEAD+ 8) = 'OBS_ERROR'      ! observation error
 CLDATA_NAME(NBHEAD+ 9) = 'FG_ERROR'       ! first guess error
+CLDATA_NAME(NBHEAD+10) = 'WINCHAN_DEP'    ! window channel departure
+CLDATA_NAME(NBHEAD+11) = 'OBS_T'          ! observed temperature
 
 !*          1.4   INITIALIZE
 

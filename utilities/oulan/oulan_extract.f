@@ -8,17 +8,15 @@
       IMPLICIT LOGICAL(L)
 
 
-#include "pardimo_oulan.h"
-#include "yomdirs_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yomddrp_oulan.h"
-#include "yomtomv_oulan.h"
-#include "yomdate_oulan.h"
-#include "yomnbob_oulan.h"
-#include "yomcsts_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_yomdirs.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomcsts.h"
 
-      CHARACTER   CLABORT*15,CLTYPM*10,CLNOEC(34)*6,CLMES(23)*12
-      INTEGER     IPLEIN(23)
+      CHARACTER   CLABORT*15,CLTYPM*10,CLNOEC(34)*6,CLMES(30)*12
+      INTEGER     IPLEIN(30)
 
       CLABORT = 'OULAN_EXTRACT  '
 
@@ -43,8 +41,10 @@
       INBPILOTSHIP  = 0
       INBPILOTMOBIL = 0
       INBEUROPROFIL = 0
+      INBPROFILER   = 0
       INBSATEM      = 0
       INBTOVS120    = 0
+      INBATOVS      = 0
       INBERS1UWI    = 0
       IINBERS1      = 0
 
@@ -60,7 +60,7 @@
       DO J=1,34
         CLNOEC(J) = '      '
       ENDDO
-      DO J=1,23
+      DO J=1,30
         IPLEIN(J) = 0
       ENDDO
 
@@ -85,8 +85,15 @@
       CLMES(19) = ' PILOTSHIP  '
       CLMES(20) = ' EUROPROFIL '
       CLMES(21) = ' TOVS120    '
-      CLMES(22) = ' SATGEO     '
-      CLMES(23) = ' ERS1UWI    '
+      CLMES(22) = ' ATOVS      '
+      CLMES(23) = ' SATGEO     '
+      CLMES(24) = ' ERS1UWI    '
+      CLMES(25) = ' PROFILER   '
+      CLMES(26) = '            '
+      CLMES(27) = '            '
+      CLMES(28) = '            '
+      CLMES(29) = '            '
+      CLMES(30) = '            '
 
 !-----------------------------------------------------------------------
 
@@ -313,7 +320,7 @@
      &                 ACCESS='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'SATGEO    '
                CALL EXT_SATGEO(NBSATGEO,INBSATGEO,CLTYPM,INBWAG,
-     &                        ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(22))
+     &                        ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(23))
                IF ( INBSATGEO.GT.0 ) INBOBS = INBOBS + INBSATGEO
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
@@ -422,6 +429,19 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
+!  Extraction des ATOVS
+
+            IF ( LATOVS .AND. NBATOVS.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 ACCESS='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'ATOVS     '
+               CALL EXT_ATOVS(NBATOVS,INBATOVS,CLTYPM,INBWAG,
+     &                       ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(22))
+               IF ( INBATOVS.GT.0 ) INBOBS = INBOBS + INBATOVS
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
 !  Extraction des donnees diffusiometriques
 
             IF ( LERS1UWI .AND. NBERS1UWI.GT.0 ) THEN
@@ -432,7 +452,7 @@
                IINBERS1   = (NBERS1UWI-1)/361 + 1
                INBERS1UWI = NBERS1UWI
                CALL EXT_ERS1(IINBERS1,INBERS1UWI,CLTYPM,INBWAG,
-     &                       ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(23))
+     &                       ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(24))
                IF ( INBERS1UWI.GT.0 ) INBOBS = INBOBS + INBERS1UWI
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
@@ -480,6 +500,20 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
+!  Extraction des PROFILER
+
+            IF ( LPROFILER .AND. NBPROFILER.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 ACCESS='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'PROFILER  '
+               CALL EXT_PROFILER(NBPROFILER,INBPROFILER,CLTYPM,
+     &                           INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &                           IPLEIN(25))
+               IF ( INBPROFILER.GT.0 ) INBOBS = INBOBS + INBPROFILER
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
  102     CONTINUE
 
       IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
@@ -521,23 +555,26 @@
       IF ( LPILOTSHIP  ) WRITE (CLNOEC(22),'(I6)') INBPILOTSHIP
       IF ( LPILOTMOBIL ) WRITE (CLNOEC(23),'(I6)') INBPILOTMOBIL
       IF ( LEUROPROFIL ) WRITE (CLNOEC(24),'(I6)') INBEUROPROFIL
-      IF ( LPILOT.OR.LPILOTSHIP.OR.LPILOTMOBIL.OR.LEUROPROFIL )
-     &   WRITE (CLNOEC(25),'(I6)') INBPILOT+INBPILOTSHIP+INBPILOTMOBIL+
-     &                             INBEUROPROFIL
-      IF ( LSATEM      ) WRITE (CLNOEC(26),'(I6)') INBSATEM
-      IF ( LTOVS120    ) WRITE (CLNOEC(27),'(I6)') INBTOVS120
-      IF ( LSATEM.OR.LTOVS120 )
-     &   WRITE (CLNOEC(28),'(I6)') INBSATEM + INBTOVS120
-      IF ( LERS1UWI    ) WRITE (CLNOEC(29),'(I6)') INBERS1UWI
-      CLNOEC(30) = CLNOEC(29)
-      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(31),'(I6)') INBOBS
+      IF ( LPROFILER   ) WRITE (CLNOEC(25),'(I6)') INBPROFILER
+      IF ( LPILOT .OR. LPILOTSHIP .OR. LPILOTMOBIL .OR. 
+     &     LEUROPROFIL .OR. LPROFILER )
+     &   WRITE (CLNOEC(26),'(I6)') INBPILOT+INBPILOTSHIP+INBPILOTMOBIL+
+     &                             INBEUROPROFIL+INBPROFILER
+      IF ( LSATEM      ) WRITE (CLNOEC(27),'(I6)') INBSATEM
+      IF ( LTOVS120    ) WRITE (CLNOEC(28),'(I6)') INBTOVS120
+      IF ( LATOVS      ) WRITE (CLNOEC(29),'(I6)') INBATOVS
+      IF ( LSATEM.OR.LTOVS120.OR.LATOVS)
+     &   WRITE (CLNOEC(30),'(I6)') INBSATEM + INBTOVS120 + INBATOVS
+      IF ( LERS1UWI    ) WRITE (CLNOEC(31),'(I6)') INBERS1UWI
+      CLNOEC(32) = CLNOEC(31)
+      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(33),'(I6)') INBOBS
 
       WRITE (NULOUT,302)
-      DO J=1,23
+      DO J=1,25
          IF ( IPLEIN(J).NE.0 ) WRITE (NULOUT,303) IPLEIN(J),CLMES(J)
       ENDDO
       WRITE (NULOUT,302)
-      WRITE (NULOUT,301) (CLNOEC(J),J=1,31)
+      WRITE (NULOUT,301) (CLNOEC(J),J=1,33)
 
 !-----------------------------------------------------------------------
 
@@ -553,10 +590,11 @@
      &  43X,A6,/,' BUOY',7X,':',A6,'  BATHY       :',A6,'  TESAC   ',
      &  '   :',A6,23X,A6,/,' TEMP       :',A6,'  TEMPSHIP    :',A6,
      &  '  TEMPMOBIL  :',A6,'  TEMPDROP   :',A6,3X,A6,/,' PILOT    ',
-     &  '  :',A6,'  PILOTSHIP   :',A6,'  PILOTMOBIL :',A6,'  EUROP',
-     &  'ROFIL :',A6,3X,A6,/,' SATEM      :',A6,'  TOVS120     :',
-     &  A6,43X,A6,/,' ERS1UWI    :',A6,64X,A6,/,/,' nombre total d''',
-     &  'observations transferees : ',A6,/)
+     &  '  :',A6,'  PILOTSHIP   :',A6,'  PILOTMOBIL :',A6,/,' EUROP',
+     &  'ROFIL :',A6,'  PROFILER    :',A6,43X,A6,/,' SATEM      :',A6,
+     &  '  TOVS120     :',A6,'  ATOVS      :',A6,23X,A6,/,' ERS1UWI ',
+     &  '   :',A6,64X,A6,//,' nombre total d''','observations transf',
+     &  'erees : ',A6,/)
  302  FORMAT(/)
  303  FORMAT(' ATTENTION : le nombre de messages demandes (',I5,') ',
      &       'est atteint pour la categorie',A12)

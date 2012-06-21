@@ -6,9 +6,7 @@ SUBROUTINE SUJBBAL(CDJBTYPE,KPRT)
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVG   ,NSMAX    ,NCMAX    ,NUMP     ,LSPO3
 USE YOMCT0   , ONLY : NPROC    ,LMESSP
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMJG    , ONLY : LINBAL   ,LGSA     ,NFGMASS  ,NFGGRAV  ,&
-            &NGEOBAL  ,NBIGEPS  ,NSMAEPS  ,SMAEPSM  ,SMAEPSW  ,&
-            &BIGEPSM  ,BIGEPSW  ,EPSBALM  ,EPSBALW  ,STPS     ,&
+USE YOMJG    , ONLY : LGSA     ,STPS     ,&
             &SDIV     ,SO3      ,BFACT1   ,BFACT2
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMGEM   , ONLY : RSTRET
@@ -78,77 +76,10 @@ INTEGER_M :: ICHKWD, ICOR1, ICOR2, IDATE, IDIM1, IDIM2,&
 !        0. Preliminary printouts
 
 WRITE(NULOUT,*) 'SUJBBAL: Jb balance, config=',CDJBTYPE
-IF(CDJBTYPE=='NONSEP93') THEN
-  IF(LINBAL)THEN
-    WRITE(NULOUT,*) ' Beta-plane linear balance (BALADS)'
-    IF(NGEOBAL == 2) WRITE(NULOUT,*) '   on unstretched sphere'
-  ELSE
-    WRITE(NULOUT,*) ' Semi-implicit NMI balance (FLTMODE)'
-  ENDIF
-  IF(NCMAX == NSMAX)THEN
-    WRITE(NULOUT,*) ' Weight of unbalanced part=f(n)    (EPSBAL)'
-  ELSE
-    WRITE(NULOUT,*) ' Stretching -> EPSBAL is constant'
-  ENDIF
-  WRITE(NULOUT,*) ' Tides treatment in spectral space (COSTRAJG)'
-ELSEIF(CDJBTYPE=='STABAL96') THEN
+IF(CDJBTYPE=='STABAL96') THEN
   WRITE(NULOUT,*) ' Statistical linear balance (BALSTAT)'
 ELSE
   CALL ABOR1('Unknown Jb balance config')
-ENDIF
-!-----------------------------------------------------------------------
-
-!         1. Initialize weighting of balanced/unbalanced parts
-
-IF(CDJBTYPE=='NONSEP93') THEN
-  WRITE(NULOUT,*) '1. Initializing weight of unbalanced departures'
-
-!        M=mass  W=wind      
-!        NBIGEPS,NSMAEPS = wavenumbers n defining 'large' and 'small' scales
-!        ZSMAEPSx,ZLAREPSx = values of EPSBALx at large and small scales
-!        EPSBALx is piecewise linear, constant at small scale, linearly 
-!                extrapolated for small scales
-  DO JN=0,NSMAX
-    EPSBALM(JN) = MAX(BIGEPSM,&
-     &(SMAEPSM-BIGEPSM)*(JN-NBIGEPS)/(NSMAEPS-NBIGEPS)+BIGEPSM)
-    EPSBALW(JN) = MAX(BIGEPSW,&
-     &(SMAEPSW-BIGEPSW)*(JN-NBIGEPS)/(NSMAEPS-NBIGEPS)+BIGEPSW)
-  ENDDO
-
-!       Diagnostic of EPSBALM/W
-  IF(KPRT >= 2)THEN
-    111 FORMAT('N=',I3,'   EPSBALM=',F9.3,'   EPSBALW=',F9.3)
-    DO JN=0,NSMAX
-      WRITE(NULOUT,111) JN,EPSBALM(JN),EPSBALW(JN)
-    ENDDO
-  ENDIF
-ENDIF
-!-----------------------------------------------------------------------
-
-!         2. Diagnose treatment of tidal waves
-
-IF(CDJBTYPE=='NONSEP93') THEN
-  WRITE(NULOUT,*) '2. Treatment of tidal waves :'
-!       Excerpt from COSTRAJG code - check if it is consistent !
-!       Those parameters should be in the namelist
-  NFGMASS=2
-  IGRAV0 = NFGGRAV
-  IGRAV1 = NFGGRAV+1
-  IGRAV2 = NFGGRAV+2
-  IF (ABS(RSTRET-_ONE_)  <=  0.01_JPRB) THEN
-    IMODEU=NFLEVG-10
-    IGRAV0W=11
-  ELSE
-    IMODEU=0
-    IGRAV0W=IGRAV0
-  ENDIF
-  WRITE(NULOUT,*) '     univariate if m=0      and n<=',IGRAV0
-  WRITE(NULOUT,*) '     univariate if abs(m)=1 and n<=',IGRAV1
-  WRITE(NULOUT,*) '     univariate if abs(m)=2 and n<=',IGRAV2
-  WRITE(NULOUT,*) ' NB. analysis is also univariate for some',&
-   &' vertical modes.'
-  WRITE(NULOUT,*) '     IMODEU= ',IMODEU,'  IGRAV0W= ',IGRAV0W
-  WRITE(NULOUT,*) ' For more information look at COSTRAJG code.'
 ENDIF
 !-----------------------------------------------------------------------
 

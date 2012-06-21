@@ -44,11 +44,12 @@ SUBROUTINE LEINVAD(KM,KFC,PIA,PAOA1,PSOA1,PLEPO)
 !        Modified : 91-07-01 Philippe Courtier/Mats Hamrud - Rewrite
 !                            for uv formulation
 !        Modified : 97-01-29 M.Hamrud - cleaning/F90
+!        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGNH    ,NSMAX    ,NLEI1    ,NLEI3    ,NLEI4
+USE YOMDIM   , ONLY : NDGNH    ,NSMAX    ,NLEI1    ,NLEI2    ,NLEI3    ,NLEI4
 USE YOMGEM   , ONLY : NDGLU
 
 
@@ -57,8 +58,8 @@ IMPLICIT NONE
 INTEGER_M, INTENT(IN) :: KM,KFC
 REAL_B, INTENT(OUT) :: PIA(NLEI1,KFC)
 REAL_B, INTENT(IN) :: PLEPO(0:NLEI3,NLEI4)
-REAL_B, INTENT(IN) :: PSOA1(0:NLEI3,KFC)
-REAL_B, INTENT(IN) :: PAOA1(0:NLEI3,KFC)
+REAL_B, INTENT(IN) :: PSOA1(NLEI2,0:NLEI3)
+REAL_B, INTENT(IN) :: PAOA1(NLEI2,0:NLEI3)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IA, IDGLU, IFC, ILA, ILEI3P1, ILS, IS, ISKIP, ISL
@@ -90,14 +91,14 @@ ENDIF
 !*       1.2      ANTISYMMETRIC PART.
 
 IDGLU = MIN(NDGNH,NDGLU(KM))
-CALL MXMAOP(PLEPO(ISL,IA),2*ILEI3P1,1,PAOA1(ISL,1),1,&
-            &ILEI3P1*ISKIP,PIA(1+IA,1),2,NLEI1*ISKIP,&
+CALL MXMAOP(PLEPO(ISL,IA),2*ILEI3P1,1,PAOA1(1,ISL),NLEI2,&
+            &ISKIP,PIA(1+IA,1),2,NLEI1*ISKIP,&
             &ILA,IDGLU,IFC)
 
 !*       1.3      SYMMETRIC PART.
 
-CALL MXMAOP(PLEPO(ISL,IS),2*ILEI3P1,1,PSOA1(ISL,1),1,&
-            &ILEI3P1*ISKIP,PIA(1+IS,1),2,NLEI1*ISKIP,&
+CALL MXMAOP(PLEPO(ISL,IS),2*ILEI3P1,1,PSOA1(1,ISL),NLEI2,&
+            &ISKIP,PIA(1+IS,1),2,NLEI1*ISKIP,&
             &ILS,IDGLU,IFC)
 
 !     ------------------------------------------------------------------

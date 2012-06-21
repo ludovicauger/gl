@@ -3,7 +3,7 @@ include ../build/options.$(ARCH)
 
 FSOURCE	=\
 copy.F copyre.F ctor.F cvar.F harray.F hvar.F iarray.F itor.F iusrcl.F ivar.F \
-larray.F lvar.F mesage.F raray2.F remark2.F reseth.F reseti.F resetl.F \
+larray.F lvar.F mesage.F raray2.F reseth.F reseti.F resetl.F \
 resetr.F rtoc.F rtoi.F rvar.F scalei.F scaler.F signi.F signr.F \
 expand21.F pack21.F
 

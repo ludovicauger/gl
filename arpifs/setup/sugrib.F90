@@ -381,7 +381,7 @@ ENDDO
 
 !*       1.7   REAL BLOCK 2
 
-RSEC2(1)=_ZERO_
+RSEC2(1)=0._JPRB
 RSEC2(2)=RSTRET
 DO J=3,10
   RSEC2(J)=_ZERO_
@@ -394,8 +394,8 @@ ENDDO
 
 !*       1.8   REAL BLOCK 3
 
-RSEC3(1)=_ZERO_
-RSEC3(2)=_ZERO_
+RSEC3(1)=0._JPRB
+RSEC3(2)=0._JPRB
 
 
 !     ------------------------------------------------------------------

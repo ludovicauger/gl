@@ -54,15 +54,15 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LMESSP   ,LBACKG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RPI
-USE YOMLCZ   , ONLY : RLANBUF  ,CFLAN    ,NITERL   ,NWEIGL   ,&
+USE YOMLCZ   , ONLY : RLANBUF   ,NITERL   ,NWEIGL   ,&
             &NLANCOUNT,NLANTYPE ,NLANNORM ,NEIGEVO  ,NLEVMIN  ,&
             &NLEVMAX  ,NWTRMIN0 ,NWTRMAX0 ,NWTRMIN1 ,NWTRMAX1 ,&
-            &NFLAN    ,NBLLAN   ,NEWNORMT0,NINNER   ,NJDSTOP  ,&
+            &NEWNORMT0,NINNER   ,NJDSTOP  ,&
             &XKAPA    ,ALAT1    ,ALON1    ,ALAT3    ,ALON3    ,&
             &COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC   ,LSCALC   ,&
-            &LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LIOLAN   ,LSELU    ,&
+            &LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LSELU    ,&
             &LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,&
-            &LJACDAV  ,MEMBFGS  ,GREDBFGS
+            &LJACDAV  ,MEMBFGS  ,GREDBFGS ,LCHSYMEIG
 USE YOMIOS   , ONLY : LTRACEIO
 USE YOMCVA   , ONLY : NVADIM
 USE YOMGRB   , ONLY : NSEC1
@@ -88,12 +88,13 @@ LEVOLC=.TRUE.
 LSCALC=.FALSE.
 LSPTRLC0=.FALSE.
 LSPTRLC1=.FALSE.
+LCHSYMEIG=.FALSE.
 NITERL=100
 NLANTYPE=1
 NLANCOUNT=0
 NEIGEVO=35
 XKAPA=0.01_JPRB
-MEMBFGS=50
+MEMBFGS=200
 GREDBFGS=0.1_JPRB
 
 !     Define the norm:
@@ -108,7 +109,7 @@ NLANNORM=1
 !     Define coefficient in fron of the q-term in the total
 !     energy computation
 
-COEQTERM=_ZERO_
+COEQTERM=0._JPRB
 
 !     Define variables to confine the norm conputation.
 !     The area is defined :
@@ -123,9 +124,9 @@ COEQTERM=_ZERO_
 
 LOCNORM=.FALSE.
 ALAT1=90.0_JPRB
-ALAT3=_ZERO_
+ALAT3=0._JPRB
 ALON3=359.9_JPRB
-ALON1=_ZERO_
+ALON1=0._JPRB
 NLEVMIN=1
 NLEVMAX=NFLEVG
 LSELU=.TRUE.
@@ -161,7 +162,7 @@ NEWNORMT0=1
 !     Define coefficient in front of the q-term in the total
 !     energy computation
 
-COENEWQTERM=_ZERO_
+COENEWQTERM=0._JPRB
 
 !*    1.2 Modify default values according to LECMWF
 
@@ -183,12 +184,6 @@ ELSE
   LEVOLC=.FALSE.
   NWEIGL=50
   NEIGEVO=5
-ENDIF
-IF (LMESSP) THEN
-  LIOLAN=.FALSE.
-ELSE
-  LIOLAN=.TRUE.
-  CFLAN='miolan'
 ENDIF
 
 !     -----------------------------------------------------------------
@@ -244,9 +239,6 @@ WRITE(NULOUT,'('' Localize the norm computat  = '',L1)') LOCNORM
 WRITE(NULOUT,'('' Spectr trunc at initial time = '',L1)') LSPTRLC0
 WRITE(NULOUT,'('' Spectr trunc at final time   = '',L1)') LSPTRLC1
 WRITE(NULOUT,'('' Re-define the norm at t0 = '',L1)') LNEWNORMT0
-IF(LIOLAN) THEN
-  WRITE(NULOUT,'('' Lanczos workfile name   = '',A)') CFLAN
-ENDIF
 IF(LOCNORM) THEN
   WRITE(NULOUT,'('' Lat area limit ALAT1,ALAT3='',2(1X,E12.5))')ALAT1,ALAT3
   WRITE(NULOUT,'('' Lon area limit ALON1,ALON3='',2(1X,E12.5))')ALON1,ALON3
@@ -277,13 +269,7 @@ ENDIF
 !*    4. Open workfile
 !     ----------------
 
-IF(LIOLAN) THEN
-  NBLLAN=((NVADIM-1)/512+1)*512
-  IMAXRECS=NITERL+2
-  IUSERS  =1
-  CALL MIOOPEN(CFLAN,NFLAN,'RAW',IMAXRECS,IUSERS,LTRACEIO,.TRUE.)
-ELSEIF(NCONF/100 == 6) THEN
-  NBLLAN=0
+IF(NCONF/100 == 6) THEN
   ALLOCATE(RLANBUF(NVADIM,NITERL+2))
   WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
 ENDIF

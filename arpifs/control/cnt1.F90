@@ -50,7 +50,7 @@ SUBROUTINE CNT1
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LFPART2  ,LFPOS    ,LOBSC1   ,LSCREEN
-USE YOMVFP   , ONLY : LREFFP   ,LARCHFP
+USE YOMVFP   , ONLY : LREFFP
 
 
 IMPLICIT NONE
@@ -66,17 +66,15 @@ CALL SU1YOM
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
 
-IF(LFPOS.AND.LARCHFP) THEN
+IF(LFPOS) THEN
   IF(LOBSC1.AND..NOT.LFPART2) THEN
     IF( LREFFP) THEN
       CALL SUOBSC1
     ENDIF
     LREFFP=.TRUE.
   ENDIF
-ELSE
-  IF(LOBSC1) THEN
-    CALL SUOBSC1
-  ENDIF
+ELSEIF(LOBSC1) THEN
+  CALL SUOBSC1
 ENDIF
 
 !      -----------------------------------------------------------------
@@ -103,15 +101,13 @@ ENDIF
 !              --------------------------------------------------
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,0)
-IF(LFPOS.AND.LARCHFP) THEN
+IF(LFPOS) THEN
   IF(LOBSC1.AND.LREFFP.AND..NOT.LFPART2) THEN
     CALL SACMAC1
     LREFFP=.FALSE.
   ENDIF
-ELSE
-  IF(LOBSC1) THEN
+ELSEIF(LOBSC1) THEN
     CALL SACMAC1
-  ENDIF
 ENDIF
 
 !      -----------------------------------------------------------------

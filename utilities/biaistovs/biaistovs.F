@@ -13,14 +13,12 @@
 !       biais_calcul.f : BIAIS_CALCUL
 !
 !  Auteur : Puech D.    CNRM/GMAP/AAD
-!  Derniere mise a jour : 01/98
 !---------------------------------------------------------------------
 !  References : Technical Memorandum N³186  J.R.Eyre
 !               Script/programmes de R. Saunders
 !               debiaisage.f    J. Bartik
 !---------------------------------------------------------------------
 !  Usage : fichier NAMELIST = NAMEBIAIS
-!          procedures associees : proc_biaistovs et recup_biaistovs
 !---------------------------------------------------------------------
 !  Versions
 !     3 : 12/1999
@@ -32,6 +30,7 @@
 !     5 : 02/1999
 !         modif test canal 8
 !         altitude max = 1500m
+!     8 : 09/1999  changement format DATA_TOVS (+ atovs)
 !---------------------------------------------------------------------
 !  Compilation :
 ! 

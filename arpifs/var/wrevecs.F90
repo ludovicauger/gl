@@ -1,5 +1,5 @@
 subroutine wrevecs (kdprob,knits,kmaxit,pevals,pbnds,pblim,&
-                    &pv,py,pq,kngood,ptheta)
+                    &pv,plancv,kngood,ptheta)
 
 !-----------------------------------------------------------------------
 !   WREVECS - Called from CONGRAD. Computes and saves eigenvectors.
@@ -9,7 +9,8 @@ subroutine wrevecs (kdprob,knits,kmaxit,pevals,pbnds,pblim,&
 
 !   Interface.
 !   ----------
-!      CALL WREVECS (kdprob,knits,kmaxit,pevals,pbnds,pblim,pv,py,pq)
+!      CALL WREVECS (kdprob,knits,kmaxit,pevals,pbnds,pblim,pv,plancv,&
+!                   &kngood,ptheta)
 
 !      Explicit arguments: 
 
@@ -20,15 +21,11 @@ subroutine wrevecs (kdprob,knits,kmaxit,pevals,pbnds,pblim,&
 !              pbnds   -- Error bounds on eigenvectors.
 !              pblim   -- Error bound below which eigenvector is 'good'.
 !              pv      -- Eigenvector matrix of tridiagonal problem.
-!              py      -- MIO buffer already assigned to file CEVCGL
-!              pq      -- MIO buffer already assigned to file CWKCGL
+!              plancv  -- Lanczos vectors
 !      Outputs: kngood -- Number of eigenvectors writen.
 !               ptheta -- Eigenvalues .
 
-!      Implicit input:  Lanczos vectors in CWKCGL
-
-!      Implicit output: eigenvalues and eigenvectors are written to
-!                       file CEVCGL
+!      Implicit output: eigenvalues and eigenvectors are saved in YOMVCGL
 !   Externals.   
 !   ----------
 
@@ -45,6 +42,7 @@ subroutine wrevecs (kdprob,knits,kmaxit,pevals,pbnds,pblim,&
 !       Original 20/5/94
 !       M. Fisher 01-01-96 : Optionally save vectors in memory
 !       M. Fisher 26-11-96 : USE YOM_DISTRIBUTED_VECTORS
+!       M. Fisher 31-03-99 : Removed the last vestiges of the MIO package
 
 !-----------------------------------------------------------------------
 
@@ -52,10 +50,8 @@ subroutine wrevecs (kdprob,knits,kmaxit,pevals,pbnds,pblim,&
 #include "tsmbkind.h"
 #include "hugekind.h"
 
-USE YOMIOS   , ONLY : NWKCGL   ,NEVCGL   ,NBLCGL   ,NNBCGL
-USE YOMVAR   , ONLY : LIOWKCGL ,LIOEVCGL
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVCGL  , ONLY : VCGLWK   ,VCGLEV   ,RCGLEV   ,NVCGLEV
+USE YOMVCGL  , ONLY : VCGLEV   ,RCGLEV   ,NVCGLEV
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -71,62 +67,52 @@ INTEGER_M :: knits
 !     DUMMY REAL SCALARS
 REAL_B :: pblim
 
+type(distributed_vector) :: plancv(kmaxit+1)
 
+REAL_B :: pv(kmaxit,knits),pevals(knits),pbnds(knits),ptheta(kmaxit)
 
-REAL_B :: pv(kmaxit,knits),pevals(knits),pbnds(knits),&
-     &pq(NBLCGL,NNBCGL),py(NBLCGL,NNBCGL),ptheta(kmaxit)
 REAL_H :: dla
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: i, ij, invecs, iybuf, ji, jk, jm
+INTEGER_M :: i, ij, jk, jm
 
 
+!--- Count and collect converged eigenvalues
 
-!--- write number of eigenvectors to file
-
-invecs = 0
-do ji=1,knits
-  if (pbnds(ji) <= pblim) invecs=invecs+1
+kngood = 0
+do jk=knits,1,-1
+  if (pbnds(jk) <= pblim) then
+    kngood=kngood+1
+    ptheta(kngood) = pevals(jk)
+  endif
 ENDDO
 
-NVCGLEV = invecs
+write (NULOUT,'(/)')
+write (NULOUT,*)'Calculating eigenvectors for the following eigenvalues:'
+write (NULOUT,*) ptheta(1:kngood)
+write (NULOUT,'(/)')
+
+if (ALLOCATED(RCGLEV)) DEALLOCATE(RCGLEV)
+ALLOCATE (RCGLEV(kngood))
+WRITE(NULOUT,9990) 'RCGLEV   ',SIZE(RCGLEV),SHAPE(RCGLEV)
+
+RCGLEV(:) = ptheta(1:kngood)
+
+NVCGLEV = kngood
+
 if (ALLOCATED(VCGLEV)) THEN
   DO i=1,SIZE(VCGLEV)
     CALL DEALLOCATE_VECTOR (VCGLEV(i))
   ENDDO
   DEALLOCATE(VCGLEV)
 endif
-ALLOCATE (VCGLEV(invecs))
-DO i=1,invecs
+
+ALLOCATE (VCGLEV(kngood))
+DO i=1,kngood
   CALL ALLOCATE_VECTOR (VCGLEV(i),kdprob)
 ENDDO
 
-if (ALLOCATED(RCGLEV)) DEALLOCATE(RCGLEV)
-ALLOCATE (RCGLEV(invecs))
-WRITE(NULOUT,9990) 'RCGLEV   ',SIZE(RCGLEV),SHAPE(RCGLEV)
-
-!--- write eigenvalues to file
-
-iybuf = 1
-
-ij=0
-do jk=knits,1,-1
-  if (pbnds(jk) <= pblim) then
-    ij=ij+1
-    py(ij,iybuf) = pevals(jk)
-    ptheta(ij) = pevals(jk)
-    kngood = ij
-  endif
-ENDDO
-
-write (NULOUT,'(/)')
-write (NULOUT,*)'Writing eigenvectors for the following eigenvalues:'
-write (NULOUT,*) (py(ji,iybuf),ji=1,invecs)
-write (NULOUT,'(/)')
-
-RCGLEV(:) = py(1:invecs,iybuf)
-
-!--- calculate converged eigenvectors
+!--- Calculate converged eigenvectors
 
 ij=0
 do jm=knits,1,-1
@@ -135,7 +121,7 @@ do jm=knits,1,-1
     ij = ij+1
     VCGLEV(ij)%local(:) = _ZERO_
     do jk=1,knits
-      VCGLEV(ij)%local(:) = VCGLEV(ij)%local(:)+VCGLWK(jk)%local(:)*pv(jk,jm)
+      VCGLEV(ij)%local(:) = VCGLEV(ij)%local(:)+plancv(jk)%local(:)*pv(jk,jm)
     enddo
 
     do jk=1,ij-1
@@ -151,9 +137,3 @@ ENDDO
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 return
 end
-
-
-
-
-
-

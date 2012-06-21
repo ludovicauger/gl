@@ -42,11 +42,11 @@ SUBROUTINE SUBFGS
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NSTART   ,NCNTVAR  ,LELAM
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFD2D
+USE YOMMP    , ONLY : NPSP
 USE YOMVRTL  , ONLY : L801TL
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
-USE YOMJG    , ONLY : LJGBAL
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
 USE YEMSP    , ONLY : SPA1     ,SP5A1
 USE YOMVAR   , ONLY : LTOVSCV
@@ -57,7 +57,7 @@ USE YOMANCS  , ONLY : RMDI
 IMPLICIT NONE
 
 
-INTEGER_M :: ISTEP,ISPLI
+INTEGER_M :: ISTEP
 
 !     ------------------------------------------------------------------
 
@@ -65,16 +65,12 @@ INTEGER_M :: ISTEP,ISPLI
 !           ------------------------------------------------------------
 
 ISTEP = NSTEP
-ISPLI=NSPLI
 NSTEP=NSTART
-IF ((NCNTVAR == 2.AND. .NOT.(LNMIRQ .OR. LNPROJ .OR. LJGBAL))&
-                                     &.OR.L801TL) THEN
+IF (L801TL) THEN
   NSTEP = NSTART - NITNMI
-  NSPLI = 1
 ENDIF
 CALL STEPO('B00000000')
 NSTEP = ISTEP
-NSPLI=ISPLI
 
 !     3-D FIELDS
 
@@ -82,7 +78,9 @@ SPA3(:,:,:) = SPA3(:,:,:) - SP5A3(:,:,:)
 
 !     2-D FIELDS
 
-SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) - SP5A2(:,1:NFD2D)
+IF(NPSP == 1) THEN
+  SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) - SP5A2(:,1:NFD2D)
+ENDIF
 
 !     1-D FIELDS (MEAN WIND)
 

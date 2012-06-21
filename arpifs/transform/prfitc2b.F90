@@ -82,7 +82,6 @@ SUBROUTINE PRFITC2B(KM,LDIO,KFIELD,KNDGL,KNDGNH,KNDGSA,KNDGEN &
 !          - removal of obsolete comments about poles.
 !     ------------------------------------------------------------------
 #endif
-#
 
 #include "tsmbkind.h"
 

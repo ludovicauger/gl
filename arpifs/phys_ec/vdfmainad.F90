@@ -1,6 +1,6 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE VDFMAINAD (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
-     &LDLAND,LDSICE,LDZERO,&
+     &LDLAND,LDSICE,&
      &PTSPHY,&
      &PUM15  ,PVM15  ,PTM15  ,PQM15  ,PAPHM15  ,PGEOM15,&
      &PTSKM1M5,PTSM1M5,PWSAM1M5, &
@@ -84,7 +84,6 @@ SUBROUTINE VDFMAINAD (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
 
 !     INPUT PARAMETERS (LOGICAL)
 
-!    *LDZERO*       TRUE IF NO UPDATING OF TENDENCIES
 
 !     INPUT PARAMETERS (REAL)
 
@@ -236,7 +235,6 @@ INTEGER_M :: KSTEP
 !     DUMMY REAL SCALARS
 REAL_B :: PTSPHY
 
-LOGICAL LDZERO
 REAL_B ::    PUM15(KLON,KLEV) ,PVM15(KLON,KLEV) ,PTM15(KLON,KLEV) ,&
         &PQM15(KLON,KLEV)
 REAL_B ::    PAPHM15(KLON,KLEV+1)
@@ -598,18 +596,6 @@ DO JL = KIDIA, KFDIA
   PTSKE15(JL)=PTSKE15(JL)+(ZTSK5(JL)-PTSKM1M5(JL))/ZTMST
 ENDDO
 
-! >>>>> Extra storage needed if LDZERO = .TRUE. !!!!!  <<<<<    
-
-IF (LDZERO) THEN
-  DO JK = 1, KLEV
-    DO JL = KIDIA, KFDIA
-      PQE5 (JL,JK) = ZQEA5(JL,JK)
-      PTE5 (JL,JK) = ZTEA5(JL,JK)
-      PVOM5(JL,JK) = ZUEA5(JL,JK)
-      PVOL5(JL,JK) = ZVEA5(JL,JK)
-    ENDDO
-  ENDDO
-ENDIF
 
 !---------------------------------------------------------------------------
 
@@ -673,20 +659,6 @@ ENDDO
 !*         7.     FLUX COMPUTATIONS AND SKIN TEMP. TENDENCY
 !                 ----------------- --- ---- ----  --------
 
-IF (LDZERO) THEN
-  DO JK = 1, KLEV
-    DO JL = KIDIA, KFDIA
-      ZVEA (JL,JK) = ZVEA (JL,JK) + PVOL (JL,JK)
-      PVOL (JL,JK) = _ZERO_
-      ZUEA (JL,JK) = ZUEA (JL,JK) + PVOM (JL,JK)
-      PVOM (JL,JK) = _ZERO_
-      ZTEA (JL,JK) = ZTEA (JL,JK) + PTE  (JL,JK)
-      PTE  (JL,JK) = _ZERO_
-      ZQEA (JL,JK) = ZQEA (JL,JK) + PQE  (JL,JK)
-      PQE  (JL,JK) = _ZERO_
-    ENDDO
-  ENDDO
-ENDIF
 
 DO JL = KIDIA, KFDIA
   ZTSK (JL) =  ZTSK (JL) + PTSKE1 (JL)/ZTMST

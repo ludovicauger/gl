@@ -35,7 +35,7 @@ SUBROUTINE WMOVIESM (CDCOMM,KLEV,PFPDAT)
 !        Modified : 98-06-28 P.Neytchev - remouving never used last 
 !                                       dummy argument of routine-KPARAM
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of argument .FALSE. in 'CALL SPEREESM'.
+!         - removal of argument .FALSE. in 'CALL SPEREE'.
 !         - correction of a bug in the computation of ZMIN, ZMAX
 !           (ZWRK is a NBDYSZ-array with extra-longitudes and extra-latitudes
 !           and not a NGPTOTG-array).
@@ -94,7 +94,7 @@ ENDIF
 ZEPS=EPSILON(_ONE_)*100._JPRB
 IBITS=16
 ICOMPRESS=0
-CALL SPEREESM (1,1,PFPDAT,ZWRK)
+CALL SPEREE (1,1,PFPDAT,ZWRK)
 ZMIN=ZWRK(1+NSTAGP(1))
 ZMAX=ZMIN
 DO JGL=1,NDGLG

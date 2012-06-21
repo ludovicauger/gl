@@ -14,7 +14,6 @@ USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,          &
                     & JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN   ,JPPXT2   ,&
                     & JPPXH2   ,JPPXU1   ,JPPXV1
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMDIMO  , ONLY : NOBFNUM
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMPM3A  , ONLY : NLON     ,NGL      ,NTINC    ,NPMSTART ,NPMOUT   ,&
                     & NKVERT   ,QPRES    ,CCEXP    ,LTESK3D  ,LOPE     ,&
@@ -58,6 +57,10 @@ USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,          &
 
 IMPLICIT NONE
 
+REAL_B :: ZVALH(0:99),ZVBH(0:99)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JJ, JVERT
 
 #include "nampm3d.h"
 #include "nalori.h"
@@ -66,11 +69,6 @@ IMPLICIT NONE
 #include "naimpo.h"
 #include "namcok.h"
 #include "nadock.h"
-
-REAL_B :: ZVALH(0:99),ZVBH(0:99)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JJ, JVERT
 
 
 WRITE (NULOUT,801)
@@ -200,7 +198,7 @@ ENDIF
 !  - 3 -  Initialisation et impression de NACTDO.
 !         --------------------------------------
 
-WRITE (NULOUT,814) OBNLAT,OBSLAT,OBWLON,OBELON,NOBFNUM,NOBSHOR
+WRITE (NULOUT,814) OBNLAT,OBSLAT,OBWLON,OBELON,NOBSHOR
 
 !  - 3.1 -  initialisation de NACTDO
 
@@ -679,7 +677,6 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
  &' latitude sud du domaine de charg. des obs.      :',6X,F8.2,/,&
  &' longitude ouest du domaine de charg. des obs.   :',6X,F8.2,/,&
  &' longitude est du domaine de charg. des obs.     :',6X,F8.2,/,&
- &' nombre de fichiers d''obs. lus                   :',6X,I8,/,&
  &' type de l''interpolation des obs.                :',6X,I8)
 
 !--------------------------------------------------------------------

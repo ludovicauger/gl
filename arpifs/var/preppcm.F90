@@ -44,26 +44,20 @@ USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMLAP   , ONLY : NSPINDX
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
-USE YOMCVA   , ONLY : NVADIM   ,NVAFRE   ,SCALPSQRT
-USE YOMIOS   , ONLY : NWKCGL   ,NPCCGL   ,NBLCGL   ,NNBCGL
-USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL   ,LIOPCCGL ,LIOWKCGL
+USE YOMCVA   , ONLY : NVADIM   ,NVAFRE   ,SCALPSQRT_DV
+USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL
 USE YOMJG    , ONLY : LSUBFG   ,LINVJGNRI
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLWK   ,NVCGLPC
-USE YOMCAIN  , ONLY : CAININ
+USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOM_DISTRIBUTED_VECTORS
 
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: MIODONE
-INTEGER_M, EXTERNAL :: MIOGETFB
-
-
+type(distributed_vector) :: zcglwk(NPCVECS)
 
 INTEGER_M :: indarr(NPCVECS)
-REAL_B :: zp(NVADIM),zq(NBLCGL,NNBCGL),zr(NBLCGL,NNBCGL),&
+REAL_B :: zp(NVADIM),zq(NVADIM),zr(NVADIM),&
      &zlam(NPCVECS),zU(NPCVECS,NPCVECS),&
      &zUUT(NPCVECS,NPCVECS),zwork(3*NPCVECS),&
      &zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),&
@@ -71,9 +65,10 @@ REAL_B :: zp(NVADIM),zq(NBLCGL,NNBCGL),zr(NBLCGL,NNBCGL),&
 character*16 clfile
 REAL_H :: dlps
 
+type (distributed_vector) :: zp_dv
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: i, icount, ifail, ik, ilenb, inpcv, ipbuf,&
-             &iqbuf, iu, iwbuf, J, ji, jj, jk, jvec
+INTEGER_M :: i, ifail, ik, inpcv, iu, J, ji, jj, jk, jvec
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLINV, llp
@@ -89,19 +84,13 @@ END INTERFACE
 llp = NPRINTLEV >= 1.OR. LALLOPR
 iu = NULOUT
 
-
 !--- assign work file
 
-if (LIOWKCGL) THEN
-  call MIOSREC (NWKCGL,-1,-1,NPCVECS,0,0)
-  call MIOBUFR (NWKCGL,NNBCGL,zq,zq,NBLCGL)
-else
-  ALLOCATE (VCGLWK(NPCVECS))
-  DO J=1,NPCVECS
-    CALL ALLOCATE_VECTOR (VCGLWK(J),NVADIM)
-  ENDDO
-endif
+DO J=1,NPCVECS
+  CALL ALLOCATE_VECTOR (zcglwk(J),NVADIM)
+ENDDO
 
+CALL ALLOCATE_VECTOR (zp_dv,NVADIM)
 
 !--- save elements of SPA3 and SPA2
 
@@ -145,27 +134,8 @@ do jvec=1,NPCVECS
     enddo
   enddo
 
-  call CHAVAR
-  call CAININ (zp)
-
-  if (LIOWKCGL) then
-    iqbuf = MIOGETFB (NWKCGL,jvec)
-  else
-    iqbuf = 1
-  endif
-
-  do ji=1,NVADIM
-    zq(ji,iqbuf) = zp(ji)*scalpsqrt(ji)
-  enddo
-
-  if (LIOWKCGL) then
-    iwbuf = 0
-    ilenb = NVADIM
-    call MIOWRITE (NWKCGL,jvec,ilenb,iwbuf,'WAIT')
-    icount = MIODONE (NWKCGL,jvec)
-  else
-    VCGLWK(jvec) = zq(1:NVADIM,iqbuf)
-  endif
+  call CHAVAR (zcglwk(jvec))
+  zcglwk(jvec)%local(:) = zcglwk(jvec)%local(:) * scalpsqrt_dv%local(:)
 ENDDO
 
 LSUBFG = .true.
@@ -192,75 +162,47 @@ ENDDO
 !--- to upper triangular
 
 do jj=1,NPCVECS
-  if (LIOWKCGL) then
-    iqbuf = 0
-    ilenb = 0
-    call MIOREAD (NWKCGL,jj,ilenb,iqbuf,'WAIT')
-  else
-    iqbuf = 1
-    zq(1:NVADIM,iqbuf) = VCGLWK(jj)
-  endif
+  zq(1:NVADIM) = zcglwk(jj)
 
   dlps = 0d0
   do jk=jj+1,NVADIM
-    dlps = dlps + zq(jk,iqbuf)*zq(jk,iqbuf)
+    dlps = dlps + zq(jk)*zq(jk)
   ENDDO
 
-  if (zq(jj,iqbuf) < _ZERO_) then
-    zU(jj,jj) = -sqrt(dlps+zq(jj,iqbuf)*zq(jj,iqbuf))
+  if (zq(jj) < _ZERO_) then
+    zU(jj,jj) = -sqrt(dlps+zq(jj)*zq(jj))
   else
-    zU(jj,jj) =  sqrt(dlps+zq(jj,iqbuf)*zq(jj,iqbuf))
+    zU(jj,jj) =  sqrt(dlps+zq(jj)*zq(jj))
   endif
 
-  zq(jj,iqbuf) = zq(jj,iqbuf) - zU(jj,jj)
+  zq(jj) = zq(jj) - zU(jj,jj)
 
-  dlps = dlps + zq(jj,iqbuf)*zq(jj,iqbuf)
+  dlps = dlps + zq(jj)*zq(jj)
 
   do jk=jj,NVADIM
-    zq(jk,iqbuf) = zq(jk,iqbuf)*sqrt(_TWO_/dlps)
-    zp(jk) = zq(jk,iqbuf)
+    zq(jk) = zq(jk)*sqrt(_TWO_/dlps)
+    zp(jk) = zq(jk)
   ENDDO
 
   do jk=1,jj-1
-    zU(jk,jj) = zq(jk,iqbuf)
+    zU(jk,jj) = zq(jk)
   ENDDO
 
-  if (LIOWKCGL) then
-    iwbuf = 0
-    ilenb = NVADIM
-    call MIOWRITE (NWKCGL,jj,ilenb,iwbuf,'WAIT')
-    icount = MIODONE (NWKCGL,jj)
-  else
-    VCGLWK(jj) = zq(1:NVADIM,iqbuf)
-  endif
+  zcglwk(jj) = zq(1:NVADIM)
 
   do ji=jj+1,NPCVECS
-    if (LIOWKCGL) then
-      iqbuf = 0
-      ilenb = 0
-      call MIOREAD (NWKCGL,ji,ilenb,iqbuf,'WAIT')
-    else
-      iqbuf = 1
-      zq(1:NVADIM,iqbuf) = VCGLWK(ji)
-    endif
+    zq(1:NVADIM) = zcglwk(ji)
 
     dlps = 0d0
     do jk=jj,NVADIM
-      dlps = dlps + zp(jk)*zq(jk,iqbuf)
+      dlps = dlps + zp(jk)*zq(jk)
     ENDDO
 
     do jk=jj,NVADIM
-      zq(jk,iqbuf) = zq(jk,iqbuf) - dlps*zp(jk)
+      zq(jk) = zq(jk) - dlps*zp(jk)
     ENDDO
 
-    if (LIOWKCGL) then
-      iwbuf = 0
-      ilenb = NVADIM
-      call MIOWRITE (NWKCGL,ji,ilenb,iwbuf,'WAIT')
-      icount = MIODONE (NWKCGL,ji)
-    else
-      VCGLWK(ji) = zq(1:NVADIM,iqbuf)
-    endif
+    zcglwk(ji) = zq(1:NVADIM)
   ENDDO
 ENDDO
 
@@ -335,118 +277,63 @@ write (NULOUT,*)'Number of preconditioning vectors selected is ',inpcv
 write (NULOUT,*) 'preppcm: selected eigenvalues are: ',(zlam(ji),ji=1,inpcv)
 
 
-!--- write eigenvalues to preconditioner file
+!--- Save eigenvalues
 
-if (LIOPCCGL) then
-  call MIOSREC (NPCCGL,-1,-1,inpcv+2,0,0)
-  call MIOBUFR (NPCCGL,NNBCGL,zr,zr,NBLCGL)
-
-  ipbuf = MIOGETFB (NPCCGL,1)
-  zr(1,ipbuf) = inpcv
-  iwbuf = 0
-  ilenb = 1
-  call MIOWRITE (NPCCGL,1,ilenb,iwbuf,'WAIT')
-  icount = MIODONE (NPCCGL,1)
-
-  ipbuf = MIOGETFB (NPCCGL,2)
-  zr(1:inpcv,ipbuf) = zlam(1:inpcv)
-  iwbuf = 0
-  ilenb = NVADIM
-  call MIOWRITE (NPCCGL,2,ilenb,iwbuf,'WAIT')
-  icount = MIODONE (NPCCGL,2)
-else
-  ALLOCATE (VCGLPC(inpcv))
-  DO i=1,inpcv
-    CALL ALLOCATE_VECTOR (VCGLPC(i),NVADIM)
-  ENDDO
-  ALLOCATE (RCGLPC(inpcv))
-  IF(LLP)WRITE(IU,9) 'RCGLPC   ',SIZE(RCGLPC   ),SHAPE(RCGLPC   )
-  NVCGLPC = inpcv
-  RCGLPC(:) = zlam(1:inpcv)
-endif
+ALLOCATE (VCGLPC(inpcv))
+DO i=1,inpcv
+  CALL ALLOCATE_VECTOR (VCGLPC(i),NVADIM)
+ENDDO
+ALLOCATE (RCGLPC(inpcv))
+IF(LLP)WRITE(IU,9) 'RCGLPC   ',SIZE(RCGLPC   ),SHAPE(RCGLPC   )
+NVCGLPC = inpcv
+RCGLPC(:) = zlam(1:inpcv)
 
 !--- apply Householder transformations to the eigenvectors to get the
 !--- eigenvectors of the preconditioner
 
-if (LIOWKCGL) then
-  call MIOSREC (NWKCGL,-1,0,NPCVECS,0,0)
-  call MIOBUFR (NWKCGL,NNBCGL,zq,zq,NBLCGL)
-endif
-
 do jj=1,inpcv
-  if (LIOWKCGL) then
-    iqbuf = 0
-    ilenb = 0
-    call MIOREAD (NWKCGL,NPCVECS,ilenb,iqbuf,'WAIT')
-  else
-    iqbuf = 1
-    zq(1:NVADIM,iqbuf) = VCGLWK(NPCVECS)
-  endif
-
-  if (LIOPCCGL) then
-    ipbuf = MIOGETFB (NPCCGL,jj+2)
-  else
-    ipbuf = 1
-  endif
+  zq(1:NVADIM) = zcglwk(NPCVECS)
 
   do jk=1,NPCVECS-1
-    zr(jk,ipbuf) = zU(jk,indarr(jj))
+    zr(jk) = zU(jk,indarr(jj))
   ENDDO
 
   zrn = zU(NPCVECS,indarr(jj))
   do jk=NPCVECS,NVADIM
-    zr(jk,ipbuf) = -zq(NPCVECS,iqbuf)*zrn*zq(jk,iqbuf)
+    zr(jk) = -zq(NPCVECS)*zrn*zq(jk)
   ENDDO
-  zr(NPCVECS,ipbuf) = zr(NPCVECS,ipbuf) + zrn
-
-  if (LIOWKCGL) icount = MIODONE(NWKCGL,NPCVECS)
+  zr(NPCVECS) = zr(NPCVECS) + zrn
 
   do ji=NPCVECS-1,1,-1
-    if (LIOWKCGL) then
-      iqbuf = 0
-      ilenb = 0
-      call MIOREAD (NWKCGL,ji,ilenb,iqbuf,'WAIT')
-    else
-      iqbuf = 1
-      zq(1:NVADIM,iqbuf) = VCGLWK(ji)
-    endif
+    zq(1:NVADIM) = zcglwk(ji)
 
     dlps = 0d0
     do jk=ji,NVADIM
-      dlps = dlps + zr(jk,ipbuf)*zq(jk,iqbuf)
+      dlps = dlps + zr(jk)*zq(jk)
     ENDDO
 
     do jk=ji,NVADIM
-      zr(jk,ipbuf) = zr(jk,ipbuf) - dlps*zq(jk,iqbuf)
+      zr(jk) = zr(jk) - dlps*zq(jk)
     ENDDO
-    if (LIOWKCGL) icount = MIODONE (NWKCGL,ji)
   ENDDO
 
   dlps = 0d0
   do jk=1,NVADIM
-    dlps = dlps + zr(jk,ipbuf)*zr(jk,ipbuf)
+    dlps = dlps + zr(jk)*zr(jk)
   ENDDO
 
   do jk=1,NVADIM
-    zr(jk,ipbuf) = zr(jk,ipbuf)/sqrt(dlps)
+    zr(jk) = zr(jk)/sqrt(dlps)
   ENDDO
 
-  if (LIOPCCGL) then
-    iwbuf = 0
-    ilenb = NVADIM
-    call MIOWRITE (NPCCGL,jj+2,ilenb,iwbuf,'WAIT')
-    icount = MIODONE (NPCCGL,jj+2)
-  else
-    VCGLPC(jj) = zr(1:NVADIM,ipbuf)
-  endif
+    VCGLPC(jj) = zr(1:NVADIM)
 ENDDO
 
-if (.NOT.LIOWKCGL) THEN
-  DO J=1,NPCVECS
-    CALL DEALLOCATE_VECTOR (VCGLWK(J))
-  ENDDO
-  DEALLOCATE (VCGLWK)
-endif
+DO J=1,NPCVECS
+  CALL DEALLOCATE_VECTOR (zcglwk(J))
+ENDDO
+
+CALL DEALLOCATE_VECTOR (zp_dv)
 
 NPCVECS = inpcv
 

@@ -9,7 +9,7 @@ USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIQR     ,&
             &SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS
-USE YOMSENS  , ONLY : NPSCAL   ,LOROCTV
+USE YOMSENS  , ONLY : NPSCAL
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN   ,RLAPDI
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
@@ -21,7 +21,8 @@ USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC
 USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
 USE YOMGRB   , ONLY : NSEC1
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCAIN  , ONLY : CAININ
+USE YOMCAIN  , ONLY : CAIN     ,CAININ
+USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOM_DISTRIBUTED_VECTORS
 USE YOMTVRAD , ONLY : TOVSCVX
 
@@ -91,7 +92,8 @@ IMPLICIT NONE
 REAL_B :: ZSCAL(NVADIM)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR, JLEV, JMLOC, JN
+INTEGER_M :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR,&
+             &JLEV, JMLOC, JN, JSCALE
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZMFACT, ZRGEO
@@ -104,11 +106,7 @@ REAL_B :: ZMFACT, ZRGEO
 
 SPA3(:,:,:) = _ONE_
 IF(NPSP == 1) THEN       ! I have surface pressure on my processor
-  IF(LOROCTV)THEN
-    SPA2(:,:)   = _ONE_
-  ELSE
-    SPA2(:,1:NFD2D)=_ONE_
-  ENDIF
+  SPA2(:,1:NFD2D)=_ONE_
 ENDIF
 IF(LTOVSCV) TOVSCVX(:,:)=_ONE_
 
@@ -258,9 +256,6 @@ IF(ANY(SPREAD(NCONF,1,7) == (/121,201,321,421,521,621,821/))) THEN
           SPDIV(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
           IF (NPSP == 1) THEN
             SPSP (  INM)= ZMFACT/_TWO_
-            IF(LOROCTV)THEN
-              SPOR( INM)= ZMFACT/_TWO_
-            ENDIF
           ENDIF
         ENDDO
       ENDDO
@@ -276,9 +271,6 @@ IF(ANY(SPREAD(NCONF,1,7) == (/121,201,321,421,521,621,821/))) THEN
           SPDIV(1,INM)= ZMFACT
           IF (NPSP == 1) THEN
             SPSP (  INM)= ZMFACT
-            IF(LOROCTV)THEN
-              SPOR( INM)= ZMFACT
-            ENDIF
           ENDIF
         ENDDO
       ENDDO
@@ -332,7 +324,6 @@ ENDIF
 !*       2.    Initialize scalar product array.
 !              --------------------------------
 
-
 CALL CAININ (SCALP)
 
 !     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
@@ -352,7 +343,7 @@ ENDIF
 
 !*    2.2   Check positivness.
 
-IF(NVADIM > _ZERO_) THEN
+IF(NVADIM > 0) THEN
   IF(MINVAL(SCALP(:)) < _ZERO_)THEN
     CALL ABOR1('SUSCAL:SCALP NEGATIVE')
   ENDIF
@@ -363,10 +354,20 @@ ENDIF
 !OCL NOALIAS
 SCALPSQRT(:) = SQRT(SCALP(:))
 
-SCALP_DV = SCALP
-SCALPSQRT_DV = SCALPSQRT
+!*    2.3   Get the SCALP for the wavelet Jb control variable
 
-!     2.4   Write the weigth SCALP
+IF (LJBWAVELET) THEN
+  DO JSCALE=1,N_WAVELET_SCALES+1
+    CALL CAIN (SCALPSQRT)
+    CALL CAININ (SCALPSQRT_DV,JSCALE)
+  ENDDO
+  SCALP_DV%local(:) = SCALPSQRT_DV%local(:)**2
+ELSE
+  SCALP_DV = SCALP
+  SCALPSQRT_DV = SCALPSQRT
+ENDIF
+
+!     2.4   Write the weight SCALP  
 
 
 IF(NCONF == 601) THEN

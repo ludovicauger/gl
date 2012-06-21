@@ -47,11 +47,11 @@ USE YOMIOD   , ONLY : LBUFERIO ,LIEEEIN  ,LIEEEOUT ,NOUT
 
 
 IMPLICIT NONE
-CHARACTER*(*)CDRUN
+CHARACTER*(*) CDRUN
 
 !-----------------------------------------------------------------------
 
-CHARACTER*80CLINE
+CHARACTER*80 CLINE
 
 INTEGER_M :: itime(8), izdate, iztime
 !*

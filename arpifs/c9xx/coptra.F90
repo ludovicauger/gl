@@ -42,13 +42,14 @@ SUBROUTINE COPTRA(CDCONF)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - LRPOLE removed from YOMCT0.
 !         - LLPOLE removed, all parts under LRPOLE and LLPOLE removed.
+!        Modified 99-07-25 by M.Hamrud  remove Matsuno
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : LIOGPP   ,LIOGP5   ,LMESSP
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA   ,&
             &NFLEVL   ,NS3D     ,NS2D     ,NSPEC2
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,&
@@ -58,7 +59,6 @@ USE YOMSPT   , ONLY : SPECTRAJ
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7
 USE YOMVAR   , ONLY : LTRREF
-USE YOMSENS  , ONLY : LOROCTV
 USE YOMSC2   , ONLY : NSLBCT   ,NCIST    ,NCIEND   ,NSLBR
 USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,&
             &NEXPBGP  ,NIOGP5   ,NPCKFGP5 ,NEXPBGP5
@@ -106,9 +106,6 @@ IF(.NOT.LTRREF)THEN
     CALL ABOR1('COPTRA:SPECTRAJ NOT ALLOCATED')
   ENDIF
   IF(CDCONF == 'T')THEN
-!MH            WRITE(UNIT=NULOUT,FMT='('' WRITE THE TRAJECTORY IN CORE''
-!MH     S      ,'' NSTEP= '',I5,'' NSPLI = '',I5,2X,2I5)')
-!MH     S          NSTEP,NSPLI,NSTART,NSTOP
 
 !*       1.1   COPY SPECTRAL FIELDS
 
@@ -130,8 +127,8 @@ IF(.NOT.LTRREF)THEN
     ENDDO
 
     ISTA = 1
-    CALL FILLB(IX,ZSPECBUF,SPECTRAJ(:,NSTEP,NSPLI),IX,ISTA,NPCKFTR,NEXPBTR)
-    IZBF = SIZE(SPECTRAJ(:,NSTEP,NSPLI))
+    CALL FILLB(IX,ZSPECBUF,SPECTRAJ(:,NSTEP),IX,ISTA,NPCKFTR,NEXPBTR)
+    IZBF = SIZE(SPECTRAJ(:,NSTEP))
     IF(ISTA-1 > IZBF) THEN
       WRITE(NULERR,*)'COPTRA:SPECTRAJ TOO SMALL',ISTA-1,IZBF
       CALL ABOR1('COPTRA:SPECTRAJ TOO SMALL')
@@ -216,12 +213,9 @@ IF(.NOT.LTRREF)THEN
 !              ------------------------
 
   ELSEIF(CDCONF == 'B')THEN
-!MH            WRITE(UNIT=NULOUT,FMT='('' READ  THE TRAJECTORY IN CORE''
-!MH     S       ,'' NSTEP= '',I5,'' NSPLI = '',I5,2X,2I5)')
-!MH     S           NSTEP,NSPLI,NSTART,NSTOP
     IX  = NSPEC2*NFLEVL*NS3D+NSPEC2*NS2D
     ISTA = 1
-    CALL EMPTB(IX,ZSPECBUF,SPECTRAJ(:,NSTEP,NSPLI),IX,ISTA,NPCKFTR,NEXPBTR)
+    CALL EMPTB(IX,ZSPECBUF,SPECTRAJ(:,NSTEP),IX,ISTA,NPCKFTR,NEXPBTR)
 
     IX=0
     DO JF=1,NS3D
@@ -247,9 +241,6 @@ ELSE
 !              ------------------------
 
   IF(CDCONF == 'T')THEN
-!MH           WRITE(UNIT=NULOUT,FMT='('' WRITE THE Reference IN CORE''
-!MH     S       ,'' NSTEP= '',I5,2X,2I5)')
-!MH     S       NSTEP,NSTART,NSTOP
     SPA3T7(:,:,:,NSTEP) = SPA3(:,:,:)
     SPA2T7(:,:,NSTEP) = SPA2(:,:)
 
@@ -259,26 +250,11 @@ ELSE
 !              -----------------------
 
   ELSEIF(CDCONF == 'B')THEN
-!MH            WRITE(UNIT=NULOUT,FMT='('' READ  THE Reference IN CORE''
-!MH     S      ,'' NSTEP= '',I5,2X,2I5)')
-!MH     S        NSTEP,NSTART,NSTOP
     SP7A3(:,:,:) = SPA3T7(:,:,:,NSTEP)
     SP7A2(:,:) = SPA2T7(:,:,NSTEP)
   ENDIF
 ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       5.    Read Reference IN CORE.
-!              -----------------------
-
-IF(LTRREF)THEN
-!       ...
-ELSE
-  IF(LOROCTV)THEN
-    CALL SUOROG(SP5OR,.TRUE.)
-  ENDIF
-ENDIF
 DEALLOCATE (ZSPECBUF)
 
 RETURN

@@ -76,7 +76,7 @@ INTEGER_M :: IAN, IAPART1, IAPART2, IBPART1, IBPART2,&
              &JVAR
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLOCAL1, LLOCAL2
+LOGICAL :: LLOCAL1, LLOCAL2,LLSIGL1,LLSIGL2,LLSTDL1,LLSTDL2,LLSIGL12,LLSTDL12
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDIST1, ZDIST2, ZPP1, ZPP2
@@ -303,20 +303,60 @@ LEVEL_LOOP: DO JLEV = 1, NSTDPL
           WRITE(NULOUT,'('' '')')
         ENDIF
 !*
-!              3.4.3   MAKE THE DECISION
+!              3.4.3   PREPARE FOR DECISION TAKING
+!
 
-        IF(IBPART1 == 1.AND.(IBPART2 == 0.AND. IDPART2 == 0)) GOTO 42
-        IF(IDPART1 == 1.AND.(IBPART2 == 0.AND. IDPART2 == 0)) GOTO 42
+        LLSIGL1 = .FALSE.
+        IF(IBPART1 == 1.OR.IDPART1 == 1) LLSIGL1 = .TRUE.
+        LLSIGL2 = .FALSE.
+        IF(IBPART2 == 1.OR.IDPART2 == 1) LLSIGL2 = .TRUE.
+        LLSTDL1 = .FALSE.
+        IF(IAPART1 == 1.OR.ICPART1 == 1) LLSTDL1 = .TRUE.
+        LLSTDL2 = .FALSE.
+        IF(IAPART2 == 1.OR.ICPART2 == 1) LLSTDL2 = .TRUE.
+        LLSIGL12 = LLSIGL1 .AND. LLSIGL2
+        LLSTDL12 = LLSTDL1 .AND. LLSTDL2
+!
+!*
+!              3.4.3.1 BOTH SIGNIFICAT LEVELS (DO NOTHING FOR NOW)
+
+        IF(LLSIGL12)   THEN
+          GO TO 35
+!*
+!              3.4.3.2 EITHER BOTH OR ONE NON-SIGNIFICAT LEVELS
+
+        ELSE
+          IF(LLSIGL1) GO TO 42
+          IF(LLSIGL2) GO TO 41
+        ENDIF
+
+!       IF(IBPART1 == 1.AND.(IBPART2 == 0.AND. IDPART2 == 0)) GOTO 42
+!       IF(IDPART1 == 1.AND.(IBPART2 == 0.AND. IDPART2 == 0)) GOTO 42
 !*
 !           3.5   5. PRIORITY: STANDARD LEVEL
 !                 ---------------------------
 
-        IF(IAPART1 == 1.AND.(IAPART2 == 0.AND. ICPART2 == 0)) GOTO 42
-        IF(ICPART1 == 1.AND.(IAPART2 == 0.AND. ICPART2 == 0)) GOTO 42
+ 35     CONTINUE
+!*
+!              3.5.1   BOTH STANDARD LEVELS
+        LLSTDL2 = .FALSE.
+
+        IF(LLSTDL12)     THEN
+          GO TO 36
+!*
+!              3.5.2   NONE OR ONE STANDARD LEVELS
+
+        ELSE
+          IF(LLSTDL1) GO TO 42
+          IF(LLSTDL2) GO TO 41
+        ENDIF
+!       IF(IAPART1 == 1.AND.(IAPART2 == 0.AND. ICPART2 == 0)) GOTO 42
+!       IF(ICPART1 == 1.AND.(IAPART2 == 0.AND. ICPART2 == 0)) GOTO 42
 !*
 !           3.6   6. PRIORITY: TEMP OVER PILOT
 !                 ----------------------------
 
+ 36     CONTINUE
         IF(IOBTY1 == NPILOT .AND. IOBTY2 == NTEMP ) GOTO 41
         IF(IOBTY1 == NTEMP  .AND. IOBTY2 == NPILOT) GOTO 42
 !*

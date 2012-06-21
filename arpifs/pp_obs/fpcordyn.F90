@@ -3,7 +3,9 @@ SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,LD3D,CD3,CD2)
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : CNR      ,CNSP     ,CNSU3
+USE YOMAFN   , ONLY : CNR      ,CNSP     ,CNSU3    ,CNLNSP
+USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100
+USE YOMDYN   , ONLY : NLOSP
 
 #ifdef DOC
 
@@ -58,6 +60,7 @@ USE YOMAFN   , ONLY : CNR      ,CNSP     ,CNSU3
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-09-02 from FPINTDYN
+!    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
 !     ------------------------------------------------------------------
 #endif
 
@@ -84,20 +87,36 @@ DO JFLD=1,KFIELDS
 
   IF (LD3D(JFLD)) THEN
     IF (CD3(JFLD) == CNR) THEN
-!           0. < Relative moisture < 1.
       ZMIN(KGPST:KGPEND)=_ZERO_
-      ZMAX(KGPST:KGPEND)=_ONE_
+      IF (LFPRH100) THEN
+!       0. < Relative moisture < 100.
+        ZMAX(KGPST:KGPEND)=100.0_JPRB
+      ELSE
+!       0. < Relative moisture < 1.
+        ZMAX(KGPST:KGPEND)=_ONE_
+      ENDIF 
       ICOR=6
     ELSE
       ICOR=0
     ENDIF
   ELSE
     IF (CD2(JFLD) == CNSP) THEN
-!           Interpolation of log(Ps) for better consistency with PHIs
-!           => Recover Ps
-      DO JI=KGPST,KGPEND
-        PROW(JI,JFLD)=EXP(PROW(JI,JFLD))
-      ENDDO
+!     After interpolation of log(Ps) for better consistency with PHIs,
+!     Recover Ps or keep Log(Ps) : 
+      IF (.NOT.LFPLOSP .OR. NLOSP == 1) THEN
+        DO JI=KGPST,KGPEND
+          PROW(JI,JFLD)=EXP(PROW(JI,JFLD))
+        ENDDO
+      ENDIF
+      ICOR=0
+    ELSEIF(CD2(JFLD) == CNLNSP) THEN
+!     After interpolation of log(Ps) for better consistency with PHIs,
+!     Keep Log(Ps) or recover Ps :
+      IF (.NOT.LFPLOSP .AND. NLOSP == 1) THEN
+        DO JI=KGPST,KGPEND
+          PROW(JI,JFLD)=EXP(PROW(JI,JFLD))
+        ENDDO
+      ENDIF
       ICOR=0
     ELSEIF(CD2(JFLD) == CNSU3) THEN
 !           Jet pressure > 0.

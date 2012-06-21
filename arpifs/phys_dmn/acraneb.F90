@@ -221,64 +221,64 @@ IF(CDLOCK /= 'ACRANEB') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 ZT_DEB=-12369600.0_JPRB ! debut d'eclipse en secondes depuis le 1.1.2000 a 12 UTC.
 ZT_FIN=-12348000.0_JPRB ! fin d'eclipse en secondes depuis le 1.1.2000 a 12 UTC.
 IF(NOIR == -999 .OR. (NOIR ==1 .AND. (RTIMTR > ZT_DEB .AND. RTIMTR < ZT_FIN))) THEN
-	!
-	!-------------------------------------------------
-	! On est entre le 1998-08-11 08:00 UTC et le 1998-08-11 14:00 UTC.
-	! On applique une eclipse de Soleil dont la trajectoire
-	! du centre de totalite (CT dans la suite) est 
-	! celle fournie par le Bureau des Longitudes,
-	! et avec un coefficient d'éclipse partielle
-	! lie a l'angle au centre de la Lune entre CT et le point courant.
-	!-------------------------------------------------
-	!
-	!
-	!-------------------------------------------------
-	! Position du centre de totalite.
-	!-------------------------------------------------
-	!
-	CALL POSCT(NOIR,RTIMTR,ZLON_CT,ZLAT_CT)
-	IF(ZLON_CT /= _ZERO_) THEN
-		!
-		!-------------------------------------------------
-		! L'heure courante est dans la zone tabulee par le BDL.
-		!-------------------------------------------------
-		!
-		!
-		!-------------------------------------------------
-		! Latitude et longitude du point 
-		! au dessus duquel la Lune est au zenith.
-		!-------------------------------------------------
-		!
-		ZLON_LU=RPI-RTMOLT
-		ZLAT_LU=RDECLU
-		!
-		!-------------------------------------------------
-		! Latitude et longitude du point 
-		! au dessus duquel le Soleil est au zenith.
-		!-------------------------------------------------
-		!
-		ZLON_SO=RPI-RWSOVR
-		ZLAT_SO=RDECLI
-		!
-		!-------------------------------------------------
-		! Fraction de Soleil ZFSO vue en chaque point "JLON".
-		!-------------------------------------------------
-		!
-		CALL FRASOLU(KIDIA,KFDIA,KLON,PGELAM,PGEMU &
-     &	,ZLON_SO,ZLAT_SO &
-     &	,ZLON_LU,ZLAT_LU &
-     &	,ZLON_CT,ZLAT_CT &
-     &	,ZFSO)
-	ELSE
-		!
-		!-------------------------------------------------
-		! L'heure courante est hors de la zone tabulee par le BDL.
-		!-------------------------------------------------
-		!
-		ZFSO=_ONE_
-	ENDIF
+!
+!-------------------------------------------------
+! On est entre le 1998-08-11 08:00 UTC et le 1998-08-11 14:00 UTC.
+! On applique une eclipse de Soleil dont la trajectoire
+! du centre de totalite (CT dans la suite) est 
+! celle fournie par le Bureau des Longitudes,
+! et avec un coefficient d'éclipse partielle
+! lie a l'angle au centre de la Lune entre CT et le point courant.
+!-------------------------------------------------
+!
+!
+!-------------------------------------------------
+! Position du centre de totalite.
+!-------------------------------------------------
+!
+  CALL POSCT(NOIR,RTIMTR,ZLON_CT,ZLAT_CT)
+  IF(ZLON_CT /= _ZERO_) THEN
+!
+!-------------------------------------------------
+! L'heure courante est dans la zone tabulee par le BDL.
+!-------------------------------------------------
+!
+!
+!-------------------------------------------------
+! Latitude et longitude du point 
+! au dessus duquel la Lune est au zenith.
+!-------------------------------------------------
+!
+    ZLON_LU=RPI-RTMOLT
+    ZLAT_LU=RDECLU
+!
+!-------------------------------------------------
+! Latitude et longitude du point 
+! au dessus duquel le Soleil est au zenith.
+!-------------------------------------------------
+!
+    ZLON_SO=RPI-RWSOVR
+    ZLAT_SO=RDECLI
+!
+!-------------------------------------------------
+! Fraction de Soleil ZFSO vue en chaque point "JLON".
+!-------------------------------------------------
+!
+    CALL FRASOLU(KIDIA,KFDIA,KLON,PGELAM,PGEMU &
+     &,ZLON_SO,ZLAT_SO &
+     &,ZLON_LU,ZLAT_LU &
+     &,ZLON_CT,ZLAT_CT &
+     &,ZFSO)
+  ELSE
+!
+!-------------------------------------------------
+! L'heure courante est hors de la zone tabulee par le BDL.
+!-------------------------------------------------
+!
+    ZFSO=_ONE_
+  ENDIF
 ELSE
-	ZFSO=_ONE_
+  ZFSO=_ONE_
 ENDIF
 
 !*

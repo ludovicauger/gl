@@ -58,6 +58,7 @@ SUBROUTINE LWB &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-07-14
+!        MODIFIED : 99-06-14  D.SALMOND  Optimisation
 
 !-----------------------------------------------------------------------
 
@@ -259,9 +260,9 @@ DO JK=1,KLEV
   ENDDO
 
   DO JF=1,2
-    DO JG=1,NIPD
-      DO JL=KIDIA,KFDIA
-        INDT=INDB(JL)
+    DO JL=KIDIA,KFDIA
+      INDT=INDB(JL)
+      DO JG=1,NIPD
         PGA(JL,JG,JF,JK)=PDGA(INDT,2*JG,JF)
         PGB(JL,JG,JF,JK)=PDGB(INDT,2*JG,JF)
       ENDDO

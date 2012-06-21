@@ -1,4 +1,4 @@
-SUBROUTINE CVAR2INAD
+SUBROUTINE CVAR2INAD (PVAZG)
 
 !     CVAR2INAD : Transformation of model fields, inverse adjoint
 
@@ -36,21 +36,21 @@ SUBROUTINE CVAR2INAD
 
 #include "tsmbkind.h"
 
-USE YOMJG    , ONLY : LSUBFG   ,LMVCHV   ,LSTABAL  ,LJBENER  ,&
+USE YOMJG    , ONLY : LSUBFG   ,LJBENER  ,&
                       &RAMENER  ,BFACT1   ,BFACT2   ,BFACT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
-USE YOMCVA   , ONLY : NVADIM
+USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT_DV
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT
-USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YOM_DISTRIBUTED_VECTORS
-USE YOM_LCZTOIFS
 
 
 IMPLICIT NONE
+
+TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
 
 REAL_B :: ZZP(NFLSUR,NSPEC2)
 TYPE(distributed_vector) :: ZVAZX,ZCHI
@@ -67,6 +67,9 @@ REAL_B :: ZPS
 
 !     ------------------------------------------------------------------
 
+IF (PVAZG%global_length  /=  NVADIM)&
+  &CALL ABOR1 ('CVAR2INAD: PVAZG%global_length  /=  NVADIM')
+
 !     1.    Convert X into X+Xb : add first-guess
 !           -------------------------------------
 
@@ -76,27 +79,15 @@ IF (LSUBFG) CALL ADDFGSA
 !           ----------------------------------
 
 IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
-  IF (.NOT.LSTABAL) THEN
-
-!         2.2  P to (T,ps) transform
-
-    CALL CVARU2IAD
-
-!         2.1 Weight gravity and Rossby components by EPSBAL in (T,ps) space
-
-    IF (LMVCHV) CALL MLTEPSINAD
-
-  ELSE
 
 !         Integrated statistical balance option :
 !         Infer balanced part of (T,ps) and divergence from vorticity
-    IF (LELAM) THEN
-      CALL EBALVERTAD(ZZP)
-      CALL EBALSTATAD(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
-    ELSE
-      CALL BALVERTAD(ZZP)
-      CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
-    ENDIF
+  IF (LELAM) THEN
+    CALL EBALVERTAD(ZZP)
+    CALL EBALSTATAD(NFLEVL,NSMAX,NESM0,NSPEC2,SPVOR,SPDIV,SPQ,ZZP,BFACT)
+  ELSE
+    CALL BALVERTAD(ZZP)
+    CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
   ENDIF
 ENDIF
 
@@ -104,7 +95,7 @@ ENDIF
 !           -----------------------------------
 
 LLTOUCHQ=.TRUE.
-CALL CVARU3IAD(LLTOUCHQ)
+CALL CVARU3IAD (PVAZG,LLTOUCHQ)
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
@@ -115,8 +106,7 @@ IF (LSKF) THEN
   ALLOCATE(ZWORK1(NSKFVECS))
   ALLOCATE(ZWORK2(NSKFVECS))
 
-  CALL CAININ (ZCHI)
-  CALL LCZTOIFS (2,ZCHI,ZVAZX)
+  ZVAZX%local(:) = PVAZG%local(:) * SCALPSQRT_DV%local(:)
 
   DO JJ=1,NSKFVECS
     ZPS =  DOT_PRODUCT (ZVAZX,SKFROT(JJ))
@@ -162,14 +152,18 @@ IF (LSKF) THEN
      &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
   ENDDO
 
-  CALL LCZTOIFS (1,ZCHI,ZVAZX)
-  CALL CAIN     (ZVAZX)
+  WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+    PVAZG%local(:) = ZCHI%local(:) / SCALPSQRT_DV%local(:)
+  ELSEWHERE
+    PVAZG%local(:) = _ZERO_
+  ENDWHERE
 
   CALL DEALLOCATE_VECTOR (ZVAZX)
   CALL DEALLOCATE_VECTOR (ZCHI )
   DEALLOCATE(ZWORK1)
   DEALLOCATE(ZWORK2)
 ENDIF
+
 
 RETURN
 END SUBROUTINE CVAR2INAD

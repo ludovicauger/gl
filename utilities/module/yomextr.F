@@ -3,7 +3,8 @@
 !  Objet : definitions des commons de extrtovs.f
 !
 !  Auteur        : D. Puech  CNRM/GMAP/AAD
-!  Derniere mise a jour : 
+!=======================================================================
+! 29/09/1999 : V04 : nb canaux, liste canaux par satellite
 !=======================================================================
 
       MODULE YOMEXTR
@@ -16,7 +17,7 @@
 !-----------------------------------------------------------------------
 !  CD ARGPROG : comdeck des arguments du programmes
 !-----------------------------------------------------------------------
-      INTEGER IOPER,NBSAT, NTSAT(6)
+      INTEGER NBRESM, NBSAT, NTSAT(6)
 
 !-----------------------------------------------------------------------
 !  CD XXXDATA : comdeck des parametres des donnees
@@ -24,10 +25,11 @@
 !       LOCDATA = reference du fichier CMA
 !-----------------------------------------------------------------------
 ! references donnees
-      INTEGER NBCANO, NBRESM, NBPRED
+      INTEGER, PARAMETER :: JP_NBCANO=25
+      INTEGER NBCANO, NBPRED
+      INTEGER NTNBCANO(205:206), NTNUMCANO(205:206,JP_NBCANO)
 ! references modeles
-      INTEGER NBNIMOD, NBNIHU
-      REAL QTPNIV(43), QTDLOGP(39), QTDP(39)
+      INTEGER NBNIMOD, NBVALMOD
 ! references fichier CMA
       INTEGER NBMOBS, NBMOCMA
 

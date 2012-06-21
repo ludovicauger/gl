@@ -26,12 +26,12 @@
 !    NSURF   :  2 :  surface de calcul  1=mer,2=terre/mer,3=terre
 !    NBAND   : 18 :  nb de bandes de latitudes  - scan
 !    NLISBD  :  2 :  nb de bandes pour lissage - scan
-!    NCCL    : 1-8,10-15,22-27 :  canaux utilises ciel clair
-!    NCNU    : 1-3,22-27       :  canaux utilises ciel nuageux
-!    NCMER   : 1-8,10-15,22-27 :  canaux utilises sur mer
-!    NCTER   : 1-6,11,12,23-27 :  canaux utilises sur terre
-!    NCICE   : 1-6,23-27 :  canaux utilises sur glace de mer
-!        tableaux de 27 - 1=utilise sinon 0
+!    NCCL    : 1-8,10-15,22-26,32-41 :  canaux utilises ciel clair
+!    NCNU    : 1-3,22-26,31-41       :  canaux utilises ciel nuageux
+!    NCMER   : 1-8,10-15,22-26,32-41 :  canaux utilises sur mer
+!    NCTER   : 1-6,11,12,23-26,32-41 :  canaux utilises sur terre
+!    NCICE   : 1-6,23-27,32-41       :  canaux utilises sur glace de mer
+!        tableaux de 47 - 1=utilise sinon 0
 !
 !-----------------------------------------------------------------------
 

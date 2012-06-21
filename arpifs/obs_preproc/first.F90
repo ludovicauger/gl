@@ -33,6 +33,7 @@ SUBROUTINE FIRST(KSET)
 !**   MODIFICATIONS
 !     -------------
 !     Erik Andersson 980612: BgQC for radiances
+!     Erik Andersson 981204: BgQC for RTCWV and TCO3
 
 !     ------------------------------------------------------------------
 
@@ -130,11 +131,10 @@ OBS_LOOP: DO JOBS = 1,MLNSET(KSET)
 !*
 !           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M/RAD
 
-    ELSEIF(ICMVNM == NVNUMB( 3) .OR. ICMVNM == NVNUMB(47)  .OR.&
-     &ICMVNM == NVNUMB( 4) .OR. ICMVNM == NVNUMB( 8) .OR.&
-     &ICMVNM == NVNUMB(10) .OR. ICMVNM == NVNUMB(63) .OR.&
-     &ICMVNM == NVNUMB( 5) .OR. ICMVNM == NVNUMB( 7) .OR.&
-     &ICMVNM == NVNUMB(50)) THEN
+    ELSEIF(ANY(ICMVNM ==&
+     &(/NVNUMB( 3),NVNUMB(47),NVNUMB( 4),NVNUMB( 8)&
+     &,NVNUMB(10),NVNUMB(63),NVNUMB( 5),NVNUMB( 7)&
+     &,NVNUMB(50),NVNUMB(68),NVNUMB( 6)           /))) THEN
       CALL FGCHK(ROBSAR(ICURPO+1),ICMRLN,ISQN)
 !*
 !           3.3   VARIABLE MISSING FROM FIRST GUESS CHECK
@@ -163,10 +163,10 @@ ENDDO OBS_LOOP
 
 !*          4.3   PRINT LIST OF VARIABLES MISSING FROM F.G. CHECK
 
-IF(LSCDPR .AND. LLNOTFND) THEN
-  WRITE(*,*) ' IN FIRST: NO FIRST GUESS CHECK FOR VARIABLES: '
+IF(LLNOTFND) THEN
+  WRITE(NULOUT,*) ' IN FIRST: NO BGQC FOR VARIABLES: '
   DO JV = 1, JPNUMV
-    IF(IVRBLS(JV) /= 0) WRITE(*,*) '           - ', NVNUMB(JV)
+    IF(IVRBLS(JV) /= 0) WRITE(NULOUT,*) '       - ', NVNUMB(JV)
   ENDDO
 ENDIF
 !*

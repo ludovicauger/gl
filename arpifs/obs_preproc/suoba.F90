@@ -29,8 +29,7 @@ SUBROUTINE SUOBA
 
 #include "tsmbkind.h"
 
-USE YOMDIMO  , ONLY : NOBFNUM
-USE YOMCT0   , ONLY : LOBSIO   ,LMESSP   ,LSCREEN  ,LCANARI
+USE YOMCT0   , ONLY : LMESSP   ,LSCREEN  ,LCANARI
 USE YOMECTAB , ONLY : NTSLPT
 USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
 USE YOMCUN   , ONLY : CMAFILES ,NCMA_IO
@@ -42,7 +41,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADDRC, IADDRP, JCMNUM
+INTEGER_M :: IADDRC, IADDRP
 
 
 !     ------------------------------------------------------------------
@@ -54,46 +53,15 @@ WRITE(NULOUT,'(''     ------------------'')')
 
 !*          1.1   READ OBS. (CMA) ARRAY FILE
 
-IADDRP= 1
-IADDRC= IADDRP
-DO JCMNUM=1,NOBFNUM
-  IF(NCMA_IO == 1) THEN
-    WRITE(NULOUT,'('' ** READ INPUT OBS. (CMA) '')')
-    WRITE(NULOUT,'(''    FILE NAME    : '',A)')  CMAFILES(JCMNUM)
-    IF(.NOT.LMESSP) THEN
-      NTSLPT(JCMNUM) = IADDRC - 1
-    ENDIF
-    CALL READOBA(NCMAFL(JCMNUM),CMAFILES(JCMNUM),JCMNUM,IADDRC)
+IF(NCMA_IO == 1) THEN
+  IADDRC=1
+  WRITE(NULOUT,'('' ** READ INPUT OBS. (CMA) '')')
+  WRITE(NULOUT,'(''    FILE NAME    : '',A)')  CMAFILES(1)
+  IF(.NOT.LMESSP) THEN
+    NTSLPT(1) = 0
   ENDIF
-
-!*          1.1.7 IF OBS. I/O SCHEME WRITE FILE OUT
-
-!      IF(LOBSIO)             THEN
-!         WRITE(NULOUT,'('' ** WRITE-OUT PREPARED OBS. FOR FURTHER PRO'',
-!     1                  ''CESSING '')')
-!         WRITE(NULOUT,'(''    FILE UNIT NO.: '',I4)')
-!     1         NCMAFL  (INEWFU)
-!         WRITE(NULOUT,'(''    FILE NAME    : '',A)')
-!     1         CMAFILES(INEWFU)
-!         IADDRW = IADDRP
-!         CALL WRITEOBA(NCMAFL(INEWFU),CMAFILES(INEWFU),
-!     2                 JCMNUM,IADDRW)
-!      ENDIF
-
-!*          1.1.8 SAVE ADDRESS
-
-  IADDRP=IADDRC
-
-!*          1.1.9 RESET ADDRESSES
-
-  IF(LOBSIO)          THEN
-    IADDRP= 1
-    IADDRC= IADDRP
-  ENDIF
-
-!*          1.2   CLOSE THE LOOP
-
-ENDDO
+  CALL READOBA(NCMAFL(1),CMAFILES(1),IADDRC)
+ENDIF
 
 !*          1.3   RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN
 

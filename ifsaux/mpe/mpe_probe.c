@@ -8,7 +8,7 @@ c        Explicit arguments :
 c        --------------------
 c
 c        Input arguments:
-c        ksource - originator of message
+c        ksource - originator of message (negative if any source)
 c        ktag    - message tag (negative if any tag)
 c        kcomm   - communicator (mpi only)
 c        ldwait  - .true. -> wait for message to arrive
@@ -40,7 +40,9 @@ PUBLIC void mpe_probe_(
         int source,tag;
         int msource,mtag;
  
-        source = *ksource - 1;
+        source = *ksource;
+
+        if(source > 0) source = *ksource - 1;
  
         tag = *ktag;
 

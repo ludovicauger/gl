@@ -3,8 +3,6 @@ SUBROUTINE CAFFAR
 !  DK CAFFAR : initialisation  de la fonction de transfert des fonctions
 !  ---------   de structures sur la sphere transformee et de la pression 
 !              d'utilisation des parametres en Log P (NCMRBPIO)
-!  auteur        : P. Moll 
-!  modifications : Ph. Caille  03/96
 !---------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -27,9 +25,7 @@ USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,&
             &NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,NCUV10   ,&
             &NCURR    ,NCUSST
 
-
 IMPLICIT NONE
-
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IADO, ICMBLN, ICMHLN, IFLAG, IFLG, ILFW,&
@@ -117,8 +113,8 @@ DO JOBS = 1 , NOBTOT
 ! modification PPP pour eviter explosion (valeur manquante substituee par 1.)
 
     IF ( ROBSAR(JW+NCMPPP) > 110000._JPRB .OR.&
-     &ROBSAR(JW+NCMPPP) <= _ZERO_      .OR.&
-     &ROBSAR(JW+NCMPPP) == RMDI         ) THEN
+        &ROBSAR(JW+NCMPPP) <= _ZERO_      .OR.&
+        &ROBSAR(JW+NCMPPP) == RMDI       ) THEN
       ROBSAR(JW+NCMPPP) = _ONE_
       IRDFL   = INTREA(ROBSAR(JW+NCMRDFL))
       IFLAG   = 1
@@ -126,19 +122,21 @@ DO JOBS = 1 , NOBTOT
       ROBSAR(JW+NCMRDFL) = REAINT(IRDFL)
     ENDIF
 
-! id pour PRL pour les donnees de couches
+! id pour PRL pour les donnees de couches (epaisseur, humidite de couche, PWC)
 
     IVNM = INTREA(ROBSAR(JW+NCMVNM))
 
-    IF ( ( IVNM == NVNUMB(4) .OR. IVNM == NVNUMB(58) ) .AND.&
-     &( ROBSAR(JW+NCMPRL) > 110000._JPRB .OR.&
-     &ROBSAR(JW+NCMPRL) == RMDI    .OR.&
-     &ROBSAR(JW+NCMPRL) <= _ZERO_           ) ) THEN
+    IF ( IVNM == NVNUMB(4) .OR. IVNM == NVNUMB(58)&
+                         & .OR. IVNM == NVNUMB(6) ) THEN
+     IF( ROBSAR(JW+NCMPRL) > 110000._JPRB .OR.&
+        &ROBSAR(JW+NCMPRL) <= _ZERO_      .OR.&
+        &ROBSAR(JW+NCMPRL) == RMDI       ) THEN
       ROBSAR(JW+NCMPRL) = _ONE_
       IRDFL   = INTREA(ROBSAR(JW+NCMRDFL))
       IFLAG   = 1
       IRDFL   = KBIT1OU0(IRDFL,IFLAG,NDBCVF)
       ROBSAR(JW+NCMRDFL) = REAINT(IRDFL)
+     ENDIF
     ENDIF
 
 ! initialisation NCMRBPIO
@@ -154,9 +152,11 @@ DO JOBS = 1 , NOBTOT
     ENDIF
 
 ! passage de PRL en Log P pour les SATEM
+! PRL sera emplace par Pguess par SURFACEO ou UPPERAIR
 
-    IF ( IVNM == NVNUMB(4) ) ROBSAR(JW+NCMPRL) = LOG( ROBSAR(JW+NCMPRL) )
-
+    IF ( IVNM == NVNUMB(4) .OR. IVNM == NVNUMB(6) ) THEN
+      ROBSAR(JW+NCMPRL) = LOG(ROBSAR(JW+NCMPRL))
+    ENDIF
   ENDDO
 
 ENDDO

@@ -58,30 +58,33 @@ USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX    ,LGPO3    ,LSPO3
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMJG    , ONLY : LIOFCE   ,LVTPEC   ,LJGBAL   ,LINBAL   ,&
-            &LUVPAT   ,L3DBGERR ,LGRBTER  ,LJGFLT   ,LCFCE    ,&
-            &LNONSEP  ,LNOQ     ,LSUBFG   ,LBEQLTL  ,LMVCHV   ,&
-            &LJGTROP  ,LJGUTRP  ,LJGG     ,LJGR     ,LJGU     ,&
-            &LFACHR   ,LRDQERR  ,LGSA     ,LSAMPL   ,LMOCV    ,&
-            &LSTABAL  ,LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
-            &LCLMSFCE ,LCORCOSU ,NFGMASS  ,NFGGRAV  ,NSUSIG   ,&
-            &NGEOBAL  ,NGEOCOR  ,NJBVERB  ,NSAMPVA  ,NBIGEPS  ,&
-            &NSMAEPS  ,REDNMC   ,SMAEPSM  ,SMAEPSW  ,BIGEPSM  ,&
-            &BIGEPSW  ,SAMPLAT  ,SAMPLON  ,SAMPPRE  ,RAMENER  ,&
-            &RSCENER  ,CIOFCE   ,NFGM     ,NOFCEF   ,NPCKFFCE ,&
-            &NEXPBFCE ,RLJGMV   ,RLJGUV   ,RJGMUR   ,LFGNMI   ,&
+USE YOMJG    , ONLY : &
+            &LUVPAT   ,L3DBGERR ,LGRBTER  ,LCFCE    ,&
+            &LNONSEP  ,LNOQ     ,LSUBFG   ,LBEQLTL  ,&
+            &LRDQERR  ,LGSA     ,LMOCV    ,&
+            &LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
+            &LCLMSFCE ,LCORCOSU ,NSUSIG   ,&
+            &NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
+            &REDNMC   ,&
+            &RAMENER  ,&
+            &RSCENER  ,NOFCEF   ,NPCKFFCE ,&
+            &NEXPBFCE ,LFGNMI   ,&
             &LINVJGNRI
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,&
             &NVMODF2  ,NVMODM   ,NVMOD    ,NVMODJB  ,LNMIRQ   ,&
             &LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP
 USE YOMINI   , ONLY : NEINI
+USE YOMWAVELET,ONLY : LJBWAVELET, LJBWSTATS, LJBWREAD, CINFCDF,&
+            &N_FCDIFFS,LJBWFDMEM, N_WAVELET_CUTOFFS,&
+            &N_WAVELET_SCALES
 
 
 IMPLICIT NONE
 
+INTEGER_M :: ICUTOFFS(100)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IITNMI
+INTEGER_M :: IITNMI, INSCALES
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLSPOK
@@ -95,41 +98,14 @@ LOGICAL :: LLSPOK
 
 !        1.1 Set implicit default values
 
-NFGM    = 1
-NFGMASS = 2
-NFGGRAV = -1
 NSUSIG  = 0
 NGEOBAL = 1
 NGEOCOR = 1
 NJBVERB = 1
-NBIGEPS = 10
-NSMAEPS = 106
-NSAMPVA = 3
-RLJGUV  = 5._JPRB
-RLJGMV  = 30._JPRB
-RJGMUR  = _ZERO_
-REDNMC  = 0.9_JPRB
-SMAEPSM = 0.60_JPRB
-SMAEPSW = 0.30_JPRB
-BIGEPSM = 0.10_JPRB
-BIGEPSW = 0.05_JPRB
-IF(NCMAX /= NSMAX)THEN
-!       Constant epsbal values in the whole stretched spectrum
-  SMAEPSM = 0.20_JPRB
-  SMAEPSW = 0.10_JPRB
-  BIGEPSM = 0.20_JPRB
-  BIGEPSW = 0.10_JPRB
-ENDIF
-SAMPLAT = 45._JPRB
-SAMPLON = -30._JPRB
-SAMPPRE = 500._JPRB
+REDNMC  =  1._JPRB
 RAMENER = -_ONE_
 RSCENER = 0.1_JPRB
-LVTPEC  = .TRUE.
 LFGNMI  = .FALSE.
-LJGFLT  = .TRUE.
-LJGBAL  = .TRUE.
-LINBAL  = .FALSE.
 LGRBTER = .FALSE.
 LCFCE   = .FALSE.
 LSPFCE  = .FALSE.
@@ -137,24 +113,21 @@ LNOQ    = .FALSE.
 LSUBFG  = .TRUE.
 LINVJGNRI = .FALSE.
 LBEQLTL = .FALSE.
-LMVCHV  = .FALSE.
-LJGTROP = .FALSE.
-LJGG    = .FALSE.
-LJGR    = .FALSE.
-LJGU    = .FALSE.
 LUVPAT  = .TRUE.
-LFACHR  = .FALSE.
 LFACHRO = .TRUE.
 LRDQERR = .FALSE.
-LSAMPL  = .FALSE.
 LMOCV   = .FALSE.
 LJBTEST = .FALSE.
 LJBENER = .FALSE.
+LJBWAVELET = .FALSE.
+LJBWSTATS  = .FALSE.
+LJBWREAD   = .FALSE.
+LJBWFDMEM  = .TRUE.
+CINFCDF    = 'fcdiff'
+N_FCDIFFS  = 0
 
 NPCKFFCE = 1
 NEXPBFCE = 6
-LIOFCE   = .FALSE.
-CIOFCE   = 'CFCERV'
 
 !        1.2 Modify default values according to LECMWF
 
@@ -166,30 +139,23 @@ IF (LECMWF) THEN
   ENDIF
   IF(LGUESS) THEN
     LNONSEP = .TRUE.
-    LJGUTRP = .FALSE.
     L3DBGERR= .TRUE.
     LCLMSFCE= .TRUE.
     LGSA    = .TRUE.
-    LSTABAL = .TRUE.
     LCORCOSU= .TRUE.
   ELSE
     LNONSEP = .FALSE.
-    LJGUTRP = .FALSE.
     L3DBGERR= .FALSE.
     LCLMSFCE= .FALSE.
     LGSA    = .FALSE.
-    LSTABAL = .FALSE.
     LCORCOSU= .FALSE.
   ENDIF
 ELSE
   LNONSEP = .FALSE.
-  LJGUTRP = .TRUE.
   L3DBGERR= .FALSE.
   LCLMSFCE= .FALSE.
   LGSA    = .FALSE.
-  LSTABAL = .FALSE.
   LCORCOSU= .FALSE.
-  REDNMC  =  _ONE_
 ENDIF
 
 !      -----------------------------------------------------------
@@ -216,15 +182,8 @@ L3DBGERR = L3DBGERR .AND. .NOT.LCFCE
 !*        if the user has asked for it (by setting LSPFCE=.T. in the
 !*        namelist) or if compatible with LCFCE etc.
 
-LLSPOK = .NOT.(LJGTROP.OR.LJGUTRP .OR. .NOT.LCFCE .OR. .NOT.LNOQ)
+LLSPOK = .NOT.( .NOT.LCFCE .OR. .NOT.LNOQ)
 LSPFCE = LSPFCE .OR. LLSPOK
-
-IF (LJGBAL) THEN
-  IF (LMVCHV) LJGFLT = .FALSE.
-  NFGM = 1
-ELSE
-  LJGFLT = .FALSE.
-ENDIF
 
 !*       3.2   Modify NMI settings if necessary
 !              --------------------------------
@@ -236,18 +195,14 @@ WRITE(NULOUT,'('' *** Warning NMI settings possibly '',&
 IITNMI = NITNMI
 IF (NCONF/100 == 1) THEN
   IF (.NOT.LNMIRQ) NITNMI = 0
-  IF (LNPROJ .OR. LJGBAL .OR. LFGNMI) NITNMI = MAX(NITNMI,1)
-  IF (.NOT.LNMIRQ .AND. .NOT.LNPROJ .AND. .NOT.LFGNMI  .AND.&
-   &.NOT.LJGBAL .AND. NCNTVAR == 2                  ) THEN
-    NITNMI = 1
-  ENDIF
+  NITNMI = MAX(NITNMI,1)
   IF (IITNMI /= NITNMI) THEN
     WRITE(NULOUT,'('' NITNMI='',I3)') NITNMI
   ENDIF
 ENDIF
-IF (NCONF/100 == 1.AND. LGUESS.AND.LJGBAL) THEN
+IF (NCONF/100 == 1.AND. LGUESS) THEN
   IF ((NEINI /= 3).AND.(NEINI /= 4).AND. .NOT. LELAM)&
-   &CALL ABOR1(' NEINI MUST BE 3 IF LGUESS.AND.LJGBAL')
+   &CALL ABOR1(' NEINI MUST BE 3 IF LGUESS')
   IF (LRPIMP) LCOIMP = .TRUE.
   IF (.NOT.LRPIMP .OR. (LRPIMP .AND.NLEX /= 0)) LCONMO=.TRUE.
   WRITE(NULOUT,'('' NEINI='',I1,'', LCOIMP='',L1)') NEINI,LCOIMP
@@ -268,14 +223,10 @@ WRITE(NULOUT,FMT='('' NVMODJB ='',I3)') NVMODJB
 
 !        3.3 Size of Background Error Buffer
 
-IF (LSTABAL) THEN
-  IF (LSPO3) THEN
-    NOFCEF = 5*NFLEVG+1
-  ELSE
-    NOFCEF = 4*NFLEVG+1
-  ENDIF
+IF (LSPO3) THEN
+  NOFCEF = 5*NFLEVG+1
 ELSE
-  NOFCEF   = 3*NFLEVG
+  NOFCEF = 4*NFLEVG+1
 ENDIF
 
 !        3.4 Namelist checking
@@ -285,12 +236,34 @@ ENDIF
 IF(( LNONSEP .AND. (NCMAX /= NSMAX)).AND..NOT.LELAM)&
   &CALL ABOR1('STRETCHED NONSEP. CORRELS. ARE NOT IMPLEMENTED')
 
-!             LSTABAL is supposed to replace LJGTROP/JGUTRP fixes
-IF(LSTABAL.AND.(LJGTROP.OR.LJGUTRP)) CALL ABOR1(&
-    &' LSTABAL is incompatible with LJGTROP and LJGUTRP')
 
-IF (LSTABAL.AND..NOT.LUVPAT)&
+IF (.NOT.LUVPAT)&
   &CALL ABOR1 ('LUVPAT==.F. is incompatible with LSTABAL==.T.')
+
+IF (LJBWAVELET) THEN
+  IF (.NOT.(LJBWREAD.OR.LJBWSTATS))&
+   &CALL ABOR1 ('Wavelet Jb: LJBWREAD and JBWSTATS both false')
+  IF (LJBWSTATS.AND.N_FCDIFFS <= 0)&
+   &CALL ABOR1 ('Wavelet Jb: LJBWSTATS.AND.N_FCDIFFS <= 0')
+
+!       Do some dimensioning
+
+  INSCALES=10
+  ICUTOFFS(1:INSCALES) = (/106, 82, 63, 42, 30, 21, 15, 10, 7, 4/)
+
+  N_WAVELET_SCALES=INSCALES
+  DO WHILE (ICUTOFFS(1+INSCALES-N_WAVELET_SCALES) > NSMAX)
+    N_WAVELET_SCALES = N_WAVELET_SCALES - 1
+  ENDDO
+
+  N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES) =&
+   &ICUTOFFS(1+INSCALES-N_WAVELET_SCALES:INSCALES)
+
+  WRITE (NULOUT,*) 'Number of wavelet scales: ',N_WAVELET_SCALES
+  WRITE (NULOUT,*) 'Wavelet filter cutoffs: ',&
+   &N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES)
+
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -300,11 +273,6 @@ IF (LSTABAL.AND..NOT.LUVPAT)&
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMJG  '')')
 WRITE(NULOUT,NAMJG)
 
-IF (LSAMPL) THEN
-  WRITE(NULOUT,*) ' A Jb structure function will be sampled at :'
-  WRITE(NULOUT,'(''lat='',F10.2,'' lon='',F10.2,'' p='',F11.2,&
-   &'' variable='',I5)') SAMPLAT,SAMPLON,SAMPPRE,NSAMPVA
-ENDIF
 IF (LCFCE) THEN
   WRITE(NULOUT,'('' Background errors will be horizontally averaged'')')
 ENDIF
@@ -314,21 +282,8 @@ ENDIF
 IF (LNONSEP) THEN
   WRITE(NULOUT,'('' Non-Separable Structure Functions will be used'')')
 ENDIF
-IF (LJGUTRP) THEN
-  WRITE(NULOUT,'('' Special Jb with univariate increments in Tropics'')')
-ENDIF
-IF (LJGTROP) THEN
-  WRITE(NULOUT,'('' Special Jb to have balanced increments in Tropics'')')
-ENDIF
-IF (LSTABAL) WRITE(NULOUT,*)&
+WRITE(NULOUT,*)&
    &' Jb is using a statistical balance formulation (J. Derber)'
-IF (NFGM == 1) THEN
-  WRITE(NULOUT,'('' The mass variable P will be used for the '',&
-   &''Jb computations'')')
-ELSE
-  WRITE(NULOUT,'('' The mass variables T and Ps will be used  '',&
-   &''for the Jb computations'')')
-ENDIF
 
 !      -----------------------------------------------------------------
 

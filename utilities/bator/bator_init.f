@@ -1,4 +1,17 @@
       SUBROUTINE BATOR_INIT
+
+!-------------------------------------------------------------
+!  Modifications 
+!
+!  20/05/1999 : Puech D. : CY20 : NO1DVLV=43 (40)  NO1DVVA=7 (5)
+!  20/07/1999 : Puech D. : mise a jour partie opt. loco pour tovs
+!  29/07/1999 : Puech D. : init NCD1SOH   NCD1IS -> NCD1NIS
+!  04/08/1999 : Puech D. : init NCD1NAT (atovs)
+!      introduction LATPASS, LAT1DVA, LAT1DSL, LAT1DUL, LATBICO
+!  27/10/1999 : Ph. Caille  util. TEMPDROPs, EUROPROFILs et PROFILERs
+!  07/12/1999 : Ph. Caille  util. PILOTMOBILs
+!  21/02/2000 : Puech D. : modif ECTERO airep/tempe, temp/tempe
+!-------------------------------------------------------------
 C
 C-------------------------------------------------------------------
 C
@@ -7,28 +20,23 @@ C         --------------------------------------------
 C
       IMPLICIT LOGICAL(L)
 C
-
-#include "pardimo_bator.h"
-#include "yomddrp_bator.h"
-#include "yomlwp_bator.h"
-#include "yompin_bator.h"
-#include "yomtomv_bator.h"
-#include "yomatms_bator.h"
-#include "yomctpm_bator.h"
-#include "nadirs_bator.h"
-#include "nanbob_bator.h"
-#include "yomdirs_bator.h"
-#include "yomnbob_bator.h"
-#include "yomcsts_bator.h"
-#include "yomsigo_bator.h"
-
+#include "bator_pardimo.h"
+#include "bator_yomddrp.h"
+#include "bator_yomlwp.h"
+#include "bator_yompin.h"
+#include "bator_yomtomv.h"
+#include "bator_yomatms.h"
+#include "bator_nadirs.h"
+#include "bator_nanbob.h"
+#include "bator_yomdirs.h"
+#include "bator_yomnbob.h"
+#include "bator_yomcsts.h"
+#include "bator_yomsigo.h"
 C
       REAL*8   ZUN
       REAL     ZCOEF(5)
 C
-
-#include "yomfonc_bator.h"
-
+#include "bator_yomfonc.h"
 C
       ZUN = 1.
 C
@@ -45,7 +53,7 @@ C
       NLEND1R  = 1024
 C
       NCD1LN   =   1
-      NCD1IS   =   2
+      NCD1NIS   =   2
       NCD1TF   =   3
       NCD1TS   =   4
       NCD1IL   =   5
@@ -83,6 +91,7 @@ C
       NCD1NSC  =  37
       NCD1NRR  =  38
       NCD1NSSM =  39
+      NCD1NAT  =  40
       NCD1AL   =  51
       NCD1TVA  =  52
       NCD1CON  =  53
@@ -110,6 +119,10 @@ C
       NCD11DLS =  75
       NCD11DVS =  76
       NCD11DSS =  77
+      NCD11DLA =  78
+      NCD11DVA =  79
+      NCD11DSA =  80
+      NCD1SOH  =  81
 C
       NCD1TSL_NUMSLOTS      = 101
       NCD1TSL_WORDS         = 102
@@ -147,21 +160,21 @@ C
       NCD1PV6  =   6
       NCD1PV7  =   7
       NCD1PV8  =   8
-      NCD1EN1  =   1 + NCD1PV8
-      NCD1EN2  =   2 + NCD1PV8
-      NCD1EN3  =   3 + NCD1PV8
-      NCD1EN4  =   4 + NCD1PV8
-      NCD1EN5  =   5 + NCD1PV8
-      NCD1EN6  =   6 + NCD1PV8
-      NCD1EN7  =   7 + NCD1PV8
-      NCD1EN8  =   8 + NCD1PV8
-      NCD1EN9  =   9 + NCD1PV8
-      NCD1EN10 =  10 + NCD1PV8
-      NCD1EN11 =  11 + NCD1PV8
-      NCD1EN12 =  12 + NCD1PV8
-      NCD1EN13 =  13 + NCD1PV8
-      NCD1EN14 =  14 + NCD1PV8
-      NCD1EN15 =  15 + NCD1PV8
+      NCD1EN1  =   1 + NCD1PV8       
+      NCD1EN2  =   2 + NCD1PV8       
+      NCD1EN3  =   3 + NCD1PV8       
+      NCD1EN4  =   4 + NCD1PV8       
+      NCD1EN5  =   5 + NCD1PV8       
+      NCD1EN6  =   6 + NCD1PV8       
+      NCD1EN7  =   7 + NCD1PV8       
+      NCD1EN8  =   8 + NCD1PV8       
+      NCD1EN9  =   9 + NCD1PV8       
+      NCD1EN10 =  10 + NCD1PV8       
+      NCD1EN11 =  11 + NCD1PV8       
+      NCD1EN12 =  12 + NCD1PV8       
+      NCD1EN13 =  13 + NCD1PV8       
+      NCD1EN14 =  14 + NCD1PV8       
+      NCD1EN15 =  15 + NCD1PV8       
       NCD1EN16 =  16 + NCD1PV8
       NCD1VAT  =   1 + NCD1EN16
 C
@@ -249,6 +262,8 @@ C
       NLDPCD   =   32
       NSHPCD   =   33
       NWPPCD   =   34
+      NEWPCD   =  134
+      NMBPLT   =  132
       NSTMCD   =   86
       NSTOVS   =  186
       NSTDWL   =  185
@@ -270,124 +285,24 @@ C
       NHEIGVC  =    2
       NTOVCVC  =    3
       NSCACVC  =    4
-C
-      NVNUMB( 1) =   3
-      NVNUMB( 2) =   4
-      NVNUMB( 3) =   1
-      NVNUMB( 4) =  57
-      NVNUMB( 5) =  29
-      NVNUMB( 6) =   9
-      NVNUMB( 7) =  58
-      NVNUMB( 8) =   2
-      NVNUMB( 9) =  59
-      NVNUMB(10) =  39
-      NVNUMB(11) =  40
-      NVNUMB(12) =  11
-      NVNUMB(13) =  30
-      NVNUMB(14) =  60
-      NVNUMB(15) =  61
-      NVNUMB(16) =  62
-      NVNUMB(17) =  63
-      NVNUMB(18) =  64
-      NVNUMB(19) =  65
-      NVNUMB(20) =  66
-      NVNUMB(21) =  67
-      NVNUMB(22) =  68
-      NVNUMB(23) =  69
-      NVNUMB(24) =  70
-      NVNUMB(25) =  71
-      NVNUMB(26) =  72
-      NVNUMB(27) =  73
-      NVNUMB(28) =  74
-      NVNUMB(29) =  75
-      NVNUMB(30) =  76
-      NVNUMB(31) =  77
-      NVNUMB(32) =  78
-      NVNUMB(33) =  79
-      NVNUMB(34) =  80
-      NVNUMB(35) =  81
-      NVNUMB(36) =  82
-      NVNUMB(37) =  83
-      NVNUMB(38) =  84
-      NVNUMB(39) =  85
-      NVNUMB(40) =  86
-      NVNUMB(41) =  87
-      NVNUMB(42) =  88
-      NVNUMB(43) =  89
-      NVNUMB(44) =  90
-      NVNUMB(45) =  91
-      NVNUMB(46) =  92
-      NVNUMB(47) = 110
-      NVNUMB(48) = 111
-      NVNUMB(49) = 112
-      NVNUMB(50) = 119
-      NVNUMB(51) = 120
-      NVNUMB(52) = 121
-      NVNUMB(53) = 122
-      NVNUMB(54) =   5
-      NVNUMB(55) =   6
-      NVNUMB(56) =  41
-      NVNUMB(57) =  42
-      NVNUMB(58) =  19
-      NVNUMB(59) = 200
-      NVNUMB(60) = 123
-      NVNUMB(61) = 124
-      NVNUMB(62) = 125
-      NVNUMB(63) =   7
-      NVNUMB(64) = 126
-      NVNUMB(65) = 127
-      NVNUMB(66) =   8
-      NVNUMB(67) =  56
-      NVNUMB(68) = 130
+!                         1   2   3   4   5   6   7   8   9  10
+      NVNUMB(  1: 10)=(/  3,  4,  1, 57, 29,  9, 58,  2, 59, 39 /)
+      NVNUMB( 11: 20)=(/ 40, 11, 30, 60, 61, 62, 63, 64, 65, 66 /)
+      NVNUMB( 21: 30)=(/ 67, 68, 69, 70, 71, 72, 73, 74, 75, 76 /)
+      NVNUMB( 31: 40)=(/ 77, 78, 79, 80, 81, 82, 83, 84, 85, 86 /)
+      NVNUMB( 41: 50)=(/ 87, 88, 89, 90, 91, 92,110,111,112,119 /)
+      NVNUMB( 51: 60)=(/120,121,122,  5,  6, 41, 42, 19,200,123 /)
+      NVNUMB( 61: 68)=(/124,125,  7,126,127,  8, 56,130         /)
 C
 C--------------------------------------------------------------------
 C
 C  - 3 -  initialisation comdeck YOMLWP
 C         -----------------------------
-C
-      NLNFHI   =   28
-      NLNFHC   =    8
-      NLNFHR   =    6
-      NLNOHI   =    0
-      NLNOHC   =    0
-      NLNOHR   =    0
-      NLNFBI   =    8
-      NLNFBC   =    0
-      NLNFBR   =   12
-      NLNRBI   =    1
-      NLNRBC   =    0
-      NLNRBR   =    2
-      NLNOBI   =    0
-      NLNOBC   =    0
-      NLNOBR   =    0
-C
-      NCMFHL   = NLNFHI + NLNFHR + NLNFHC
-      NCMFBL   = NLNFBI + NLNFBR + NLNFBC
-      NCMRBL   = NLNRBI + NLNRBR + NLNRBC
-C
-      NLNOBI(NSYNOP) = 2
-      NLNOBI(NAIREP) = 1
-      NLNOBI(NSATOB) = 1
-      NLNOBI(NDRIBU) = 1
-      NLNOBI(NTEMP ) = 2
-      NLNOBI(NPILOT) = 2
-      NLNOBI(NSATEM) = 1
-      NLNOBI(NSCATT) = 1
-C
-      NLNOBR(NTEMP ) = 3
-      NLNOBR(NPILOT) = 3
-      NLNOBR(NSCATT) = 6
-C
-      DO JTO=1,JPNOTP
-        NCMOHL(JTO) = NLNOHI(JTO) + NLNOHR(JTO) + NLNOHC(JTO)
-        NCMOBL(JTO) = NLNOBI(JTO) + NLNOBR(JTO) + NLNOBC(JTO)
-        NCMLET(JTO) = NCMFHL + NCMOHL(JTO)
-        NCMLBO(JTO) = NCMFBL + NCMRBL + NCMOBL(JTO)
-      ENDDO
-C
+
       NCMLET_OLD = 42
       NCMLBO_OLD = 27
 C
+! partie fixe loco
       NCMRLN   =    1
       NCMIRLN  =    2
       NCMHLN   =    3
@@ -432,62 +347,77 @@ C
       NCMMOR   =   40
       NCMTLA   =   41
       NCMTLO   =   42
-C
-      NO1DVLV  =  40
-      NO1DVVA  =   5
-      NO1DVSLV =  16
-C
-      NCMINS   =    1
+C      
+! partie optionnelle de la loco
+
+      NCMINS   =    1  
       NCMREV2  =    2
-      NCMSOE   =    3
-      NCMCHU   =    4
-      NCMDPT   =    5
-      NCMSLC   =    6
-      NCMVS1   =    7
-      NCMOZO   =    8
-      NCMVS2   =    9
-      NCMPP1   =   10
-      NCMCLC   =   11
-      NCMVS3   =   12
-      NCMLSQ   =   13
-      NCMHLS   =   14
-      NCMSKT   =   15
-      NCMPP2   =   16
-      NCMVS4   =   17
-      NCM1DIT  =   18
-      NCM1DER  =   19
-      NCM1DCU  =   20
-      NCM1DCU1 =   21
-      NCM1DPF  =   22
-      NCM11DIN =   23
-      NCM11DFI =   24
-      NCM11DS  =   25
-      NCM1DBP  =    1
-      NCM1DAP  =    2
-      NCM1DBST =    3
-      NCM1DAST =    4
-      NCM1DB2T =    5
-      NCM1DA2T =    6
-      NCM1DB2Q =    7
-      NCM1DA2Q =    8
-      NCM1DBME =    9
-      NCM1DAME =   10
-      NCM1DBTO =   11
-      NCM1DATO =   12
-      NCM1DBCP =   13
-      NCM1DACP =   14
-      NCM1DBCA =   15
-      NCM1DACA =   16
-      NCM1DVP  =    1
-      NCM1DVT1 =    2
-      NCM1DVT2 =    3
-      NCM1DVQ1 =    4
-      NCM1DVQ2 =    5
+!            TOVS                   ATOVS
+      NO1DVLV  =   43   ;      NO1DVLVA  =   43   
+      NO1DVVA  =    7	;      NO1DVVAA  =    7
+      NO1DVSLV =   16	;      NO1DVSLVA =   16
+! TOVS
+      NCMSOE   =    3	
+      NCMCHU   =    4	
+      NCMDPT   =    5	
+      NCMSLC   =    6	
+      NCMVS1   =    7	
+      NCMOZO   =    8	
+      NCMVS2   =    9	
+      NCMPP1   =   10	
+! ATOVS
+      NCMSSIA  =    3
+      NCMSCLA  =    4
+      NCMFOVA  =    5
+      NCMSTHA  =    6
+      NCMSAZA  =    7
+      NCMSABA  =    8
+      NCMSOZA  =    9
+      NCMSOBA  =   10
+!            TOVS                   ATOVS    !sucmaho
+      NCMCLC   =   11	;      NCMCLCA   =   11
+      NCMVS3   =   12	;      NCMVS3A   =   12
+      NCMLSQ   =   13	;      NCMLSQA   =   13
+      NCMHLS   =   14	;      NCMHLSA   =   14
+      NCMSKT   =   15	;      NCMSKTA   =   15
+      NCMPP2   =   16	;      NCMPP2A   =   16
+      NCMVS4   =   17	;      NCMVS4A   =   17
+
+      NCM1DIT  =   18	;      NCM1DITA  =   18
+      NCM1DER  =   19	;      NCM1DERA  =   19
+      NCM1DCU  =   20	;      NCM1DCUA  =   20
+      NCM1DCU1 =   21	;      NCM1DCU1A =   21
+      NCM1DPF  =   22	;      NCM1DPFA  =   22
+      NCM11DIN =   23	;      NCM11DINA =   23
+      NCM11DFI =   24	;      NCM11DFIA =   24
+
+      NCM11DS  =   25	;      NCM11DSA  =   25
+      NCM1DBP  =    1	;      NCM1DBPA  =    1
+      NCM1DAP  =    2	;      NCM1DAPA  =    2
+      NCM1DBST =    3	;      NCM1DBSTA =    3
+      NCM1DAST =    4	;      NCM1DASTA =    4
+      NCM1DB2T =    5	;      NCM1DB2TA =    5
+      NCM1DA2T =    6	;      NCM1DA2TA =    6
+      NCM1DB2Q =    7	;      NCM1DB2QA =    7
+      NCM1DA2Q =    8	;      NCM1DA2QA =    8
+      NCM1DBME =    9	;      NCM1DBMEA =    9
+      NCM1DAME =   10	;      NCM1DAMEA =   10
+      NCM1DBTO =   11	;      NCM1DBTOA =   11
+      NCM1DATO =   12	;      NCM1DATOA =   12
+      NCM1DBCP =   13	;      NCM1DBCPA =   13
+      NCM1DACP =   14	;      NCM1DACPA =   14
+      NCM1DBCA =   15	;      NCM1DBCAA =   15
+      NCM1DACA =   16	;      NCM1DACAA =   16
+
+      NCM1DVP  =    1	;      NCM1DVPA  =    1
+      NCM1DVT1 =    2	;      NCM1DVT1A =    2
+      NCM1DVT2 =    3	;      NCM1DVT2A =    3
+      NCM1DVQ1 =    4	;      NCM1DVQ1A =    4
+      NCM1DVQ2 =    5	;      NCM1DVQ2A =    5
+                               NCM1DVO1A =    6
+                               NCM1DVO2A =    7
 C
-      NLNOHITOV = 2
-      NCM11DL   = NCM11DS + NO1DVSLV
-      NLNOHTOV  = NCM11DS + NCM11DL + NO1DVLV*NO1DVVA
-C
+! partie fixe du wagon
       NCMVNM   =    1
       NCMVCO   =    2
       NCMRDFL  =    3
@@ -510,9 +440,64 @@ C
       NCMFGC1  =   19
       NCMFGC2  =   20
 C
+! ------xxxx
       NCMRBVC  =    1
       NCMRBPIO =    1
       NCMRBOE  =    2
+C
+!------ loco --------------
+! partie fixe de la loco
+      NLNFHI = 28 ; NLNFHC = 8 ; NLNFHR = 6
+      NCMFHL   = NLNFHI + NLNFHR + NLNFHC  
+! partie optionnelle de la loco
+      NLNOHI(:) = 0 ; NLNOHC(:) = 0 ; NLNOHR(:) = 0
+! tovs
+      NLNOHITOV = 2
+      NCM11DL   = NCM11DS-1 + NO1DVSLV
+      NLNOHTOV  = NCM11DL + NO1DVLV*NO1DVVA + 16
+! atovs
+      LATPASS=.TRUE.; LAT1DVA=.FALSE.; LAT1DSL=.FALSE.
+      LAT1DUL=.FALSE.; LATBICO=.TRUE.
+      NLNOHITOVA = 2
+      NCM11DLA = NLNOHITOVA
+      IF(LATPASS) NCM11DLA = NLNOHITOVA +15
+      IF(LAT1DVA) NCM11DLA = NCM11DLA + 7
+      IF(LAT1DSL) NCM11DLA = NCM11DLA + NO1DVSLVA
+      NLNOHTOVA  = NCM11DLA
+      IF(LAT1DUL) NLNOHTOVA = NLNOHTOVA + NO1DVLVA*NO1DVVAA
+      IF(LATBICO) NLNOHTOVA = NLNOHTOVA + 16
+
+!------ wagon --------------
+! partie fixe du wagon
+      NLNFBI = 8 ; NLNFBC = 0 ; NLNFBR = 12
+      NCMFBL   = NLNFBI + NLNFBR + NLNFBC
+! partie du wagon dependante de l'experience
+      NLNRBI = 1 ; NLNRBC = 0 ; NLNRBR = 2
+      NCMRBL   = NLNRBI + NLNRBR + NLNRBC
+C
+C
+! partie du wagon dependante de l'obs
+      NLNOBI(:) = 0 ; NLNOBC(:) = 0 ; NLNOBR(:) = 0
+
+      NLNOBI(NSYNOP) = 2
+      NLNOBI(NAIREP) = 1
+      NLNOBI(NSATOB) = 1
+      NLNOBI(NDRIBU) = 1
+      NLNOBI(NTEMP ) = 2
+      NLNOBI(NPILOT) = 2
+      NLNOBI(NSATEM) = 1
+      NLNOBI(NSCATT) = 1
+C
+      NLNOBR(NTEMP ) = 3
+      NLNOBR(NPILOT) = 3
+      NLNOBR(NSCATT) = 6
+C
+      DO JTO=1,JPNOTP
+        NCMOHL(JTO) = NLNOHI(JTO) + NLNOHR(JTO) + NLNOHC(JTO)
+        NCMOBL(JTO) = NLNOBI(JTO) + NLNOBR(JTO) + NLNOBC(JTO)
+        NCMLET(JTO) = NCMFHL + NCMOHL(JTO)  !loco complete
+        NCMLBO(JTO) = NCMFBL + NCMRBL + NCMOBL(JTO)
+      ENDDO
 C
 C
 C--------------------------------------------------------------------
@@ -691,63 +676,6 @@ C
             ENDIF
 C
  501     CONTINUE
-C
-C--------------------------------------------------------------------
-C
-C  - 6 -  initialisation comdeck YOMCTPM
-C         ------------------------------
-C
- 600  CONTINUE
-C
-         DO 601 J=1,JPNXBDM
-         CLNMS(J) = '          '
- 601     CONTINUE
-C
-C     CLNMS( 11) = 'SYNOP     '      SYNOP
-C     CLNMS( 14) = 'SYNOP     '      SYNOP automatique
-C     CLNMS( 15) = 'SYNOR     '      SYNOR
-C     CLNMS( 21) = 'SHIP      '      SHIP
-C     CLNMS( 24) = 'SHIP      '      SHIP automatique
-C     CLNMS( 32) = 'PILOT     '      PILOT
-C     CLNMS( 33) = 'PILOTSHIP '      PILOT SHIP
-C     CLNMS( 34) = 'EUROPROFIL'      EUROPROFIL
-C     CLNMS( 35) = 'TEMP      '      TEMP
-C     CLNMS( 36) = 'TEMPSHIP  '      TEMP SHIP
-C     CLNMS( 37) = 'TEMPMOBIL '      TEMP mobile
-C     CLNMS( 63) = 'BATHY     '      BATHY
-C     CLNMS( 64) = 'TESAC     '      TESAC
-C     CLNMS( 86) = 'SATEM     '      SATEM 500 km
-C     CLNMS( 88) = 'SATOB     '      SATOB
-C     CLNMS(135) = 'TEMPDROP  '      TEMP DROP
-C     CLNMS(141) = 'AIREP     '      AIREP
-C     CLNMS(144) = 'AMDAR     '      AMDAR
-C     CLNMS(145) = 'ACAR      '      ACAR
-C     CLNMS(165) = 'BUOY      '      BUOY
-C     CLNMS(186) = 'TOVS120   '      TOVS
-C     CLNMS(213) = 'RADIANCE  '      RADIANCE
-C
-      CLNMS( 11) = 'SYNOP     '
-      CLNMS( 14) = 'SYNOP     '
-      CLNMS( 15) = 'SYNOR     '
-      CLNMS( 21) = 'SHIP      '
-      CLNMS( 24) = 'SHIP      '
-      CLNMS( 32) = 'PILOT     '
-      CLNMS( 33) = 'PILOTSHIP '
-      CLNMS( 34) = 'EUROPROFIL'
-      CLNMS( 35) = 'TEMP      '
-      CLNMS( 36) = 'TEMPSHIP  '
-      CLNMS( 37) = 'TEMPMOBIL '
-      CLNMS( 63) = 'BATHY     '
-      CLNMS( 64) = 'TESAC     '
-      CLNMS( 86) = 'SATEM     '
-      CLNMS( 88) = 'SATOB     '
-      CLNMS(135) = 'TEMPDROP  '
-      CLNMS(141) = 'AIREP     '
-      CLNMS(144) = 'AMDAR     '
-      CLNMS(145) = 'ACAR      '
-      CLNMS(165) = 'BUOY      '
-      CLNMS(186) = 'TOVS120   '
-      CLNMS(213) = 'RADIANCE  '
 C
 C--------------------------------------------------------------------
 C
@@ -1021,6 +949,7 @@ C
       ECTERO(NAIREP,1,2,17) = 2.2
       ECTERO(NAIREP,1,2,18) = 2.3
       ECTERO(NAIREP,1,2,19) = 2.4
+      ECTERO(NAIREP,1,2,1:19) = ECTERO(NAIREP,1,2,1:19) / 1.1
 C
 C  TEMP
 C  ----
@@ -1068,6 +997,7 @@ C
       ECTERO(NTEMP ,1,2,17) = 1.8
       ECTERO(NTEMP ,1,2,18) = 1.9
       ECTERO(NTEMP ,1,2,19) = 2.0
+      ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) / 1.2
 C
 C           geopotentiel
 C
@@ -1258,4 +1188,4 @@ C
 1100  CONTINUE
 C
       RETURN
-      END
+      END             

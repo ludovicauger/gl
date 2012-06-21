@@ -9,6 +9,7 @@
 !      BIAIS_QC_3      03/97
 !      BIAIS_QC_4
 !      BIAIS_QC_THIN
+!      BIAIS_QC_RC
 !      BIAIS_MASKRS
 !
 !#####################################################################
@@ -172,7 +173,7 @@ C Temperatures de brillance
 !=====================================================================
 
 
-      LOGICAL FUNCTION LBIAIS_QC_4(PTOVS)
+      LOGICAL FUNCTION LBIAIS_QC_4(PTOVS,PTB)
 
 !=====================================================================
 !  Objet : Controle de qualite
@@ -183,12 +184,14 @@ C Temperatures de brillance
 !
 !  modifications
 !     14/10/98  canal 10 -> canal 8 (V10 et VT10)
+!     05/10/1999 : V08 : separation data_tovs et Tb
 !=====================================================================
 
       USE BIAIS_MODULE
       USE YOMBIAIS
 
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS
+      REAL PTB(2,NBCANOA)
       LBIAIS_QC_4 = .TRUE.
 
 ! recherche des coefficients
@@ -197,8 +200,9 @@ C Temperatures de brillance
      &         IND=3  
 
 ! Controle canal 8
-      IF (PTOVS%NCIEL == 32 ) THEN
-          V8=PTOVS%VTB(2,8)
+      IC=NTNUMCANO(8)
+      IF (PTOVS%NCIEL == 32) THEN
+          V8=PTB(2,IC)
           IF (  (V8 < VT8(1,IND)).OR.(V8 > VT8(2,IND)) ) 
      &        LBIAIS_QC_4 = .FALSE.
       ENDIF
@@ -210,7 +214,7 @@ C Temperatures de brillance
 !=====================================================================
 
 
-      LOGICAL FUNCTION LBIAIS_QC_RC(PTOVS,PTMROG,PTSROG,PFAC)
+      LOGICAL FUNCTION LBIAIS_QC_RC(PTOVS,PTB,PTMROG,PTSROG,PFAC)
 
 !=====================================================================
 !  Objet : verifier le "rogue-test"
@@ -219,6 +223,9 @@ C Temperatures de brillance
 !               PTSROG = ecarts-types
 !               PFAC = facteur
 !     Sortie  : .TRUE. = controle OK
+!
+!---------------------------------------------------------------------
+! 06/10/1999 : V08 : separation data_tovs et Tb
 !=====================================================================
 
       USE BIAIS_MODULE
@@ -226,16 +233,19 @@ C Temperatures de brillance
 
       IMPLICIT LOGICAL(L)
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS
+      REAL, INTENT(IN) :: PTB(2,NBCANOA)
       REAL, INTENT(IN) :: PTMROG(NBCANO)
       REAL, INTENT(IN) :: PTSROG(NBCANO)
       REAL, INTENT(IN) :: PFAC
 
       LBIAIS_QC_RC = .TRUE.
 
-      docanal : DO JC=1,NBCANO
-        IF ( LBIAIS_QC_0(JC,PTOVS) ) THEN
-          ZRES=PTOVS%VTB(2,JC)
-          IF ( ABS(ZRES-PTMROG(JC)) > PTSROG(JC)*PFAC ) THEN
+      docanal : DO JC=1,NBCANOA
+	IC=NTNUMCANO(JC)
+        IF ( LBIAIS_QC_0(IC,PTOVS) ) THEN
+          ZRES=PTB(2,JC)
+	  IC=NTNUMCANO(JC)
+          IF ( ABS(ZRES-PTMROG(IC)) > PTSROG(IC)*PFAC ) THEN
              LBIAIS_QC_RC = .FALSE.
              RETURN
           ENDIF
@@ -258,38 +268,40 @@ C Temperatures de brillance
 !               KTT = compteur de thinning
 !     Sortie  : .TRUE. = controle OK
 !               KTT = compteur de thinning
+!---------------------------------------------------------------------
+!  25/10/1999 : V08 : modif test
+!  14/12/1999 : V08 : retour arriere sur thinning
 !=====================================================================
 
       USE BIAIS_MODULE
       USE YOMBIAIS
 
       TYPE (DATA_TOVS) :: PTOVS
-      INTEGER, INTENT(INOUT) :: KTHIN(3)
+      INTEGER, INTENT(INOUT) :: KTHIN(3,5)
       
-      INTEGER ITREF(3)
-      ITREF=(/2,4,3/)
+      INTEGER ITREF(3,5)  
+      ITREF(:,:)=0
+!      ITREF(1,:)=(/1,3,12,7,5/)  ! terre-nuageux
+!      ITREF(3,:)=(/1,1,4,4,5/)   ! terre-clair
+      ITREF(2,:)=(/1,1,1,2,2/)    ! mer-clair/nuageux
+      ITREF(1,:)=(/1,1,1,4,3/)    ! terre-clair/nuageux
       LBIAIS_QC_THIN = .TRUE.
 
-      SELECT CASE (PTOVS%NPOS)
-! mer - lat > 30
-      CASE (1)
-        IF (PTOVS%VLAT > 30.) THEN
-          KTHIN(1)=KTHIN(1)+1
-          IF( MOD(KTHIN(1),ITREF(1)) /= 0 ) LBIAIS_QC_THIN=.FALSE.
-        ENDIF
+      IB=INT(PTOVS%VLAT/30.000001) +3
+      IC=PTOVS%NPOS+1
 
-! terre
+      SELECT CASE (PTOVS%NPOS)
+! mer IC=2
+      CASE (1)
+        KTHIN(IC,IB)=KTHIN(IC,IB)+1
+        IF ( MOD(KTHIN(IC,IB),ITREF(IC,IB)) /= 0 )
+     &	 LBIAIS_QC_THIN=.FALSE.
+
+! terre IC=1
       CASE (0)
-!     latitude  60 > lat >= 30
-        IF ( (PTOVS%VLAT < 60.).AND.(PTOVS%VLAT >= 30.) ) THEN
-          KTHIN(2)=KTHIN(2)+1
-          IF( MOD(KTHIN(2),ITREF(2)) /= 0 ) LBIAIS_QC_THIN=.FALSE.
-        ENDIF
-!     latitude  >= 60
-        IF ( (PTOVS%VLAT  >= 60.) ) THEN
-          KTHIN(3)=KTHIN(3)+1
-          IF( MOD(KTHIN(3),ITREF(3)) /= 0 ) LBIAIS_QC_THIN=.FALSE.
-        ENDIF
+        KTHIN(IC,IB)=KTHIN(IC,IB)+1
+        IF ( MOD(KTHIN(IC,IB),ITREF(IC,IB)) /= 0 )
+     &	 LBIAIS_QC_THIN=.FALSE.
 
 ! mauvaise position
       CASE DEFAULT

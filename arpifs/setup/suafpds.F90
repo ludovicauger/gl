@@ -9,12 +9,12 @@ USE YOMAFN   , ONLY : CNZ      ,CNSP
 USE YOMFPC   , ONLY : CFPFMT   ,CFP3DF   ,CFP2DF   ,MFP2DF   ,&
             &NFP3DF   ,NFP2DF   ,NFP3H    ,NFP3S    ,LFPNHPD  ,&
             &LFPNHVD  ,LFPNHVW  ,LFPHUM   ,LFPWAT   ,LFPICE   ,&
-            &LFPCFR
+            &LFPCFR   ,LFPO3
 USE YOMAFPDS , ONLY : NFPALEV  ,NAFPOS   ,MFPUT2   ,MFPVT2   ,&
             &MFPTT2   ,MFPQT2   ,MFPWT2   ,MFPST2   ,MFPSVT2  ,&
-            &MFPSPT2  ,MFPAPT2  ,MFPUPT2  ,MFPPDE2  ,MFPVDI2  ,&
+            &MFPSPT2  ,MFPAPT2  ,MFPO3T2  ,MFPUPT2  ,MFPPDE2  ,MFPVDI2  ,&
             &MFPWVE2  ,MFPFI2
-USE YOMGRB   , ONLY : NGRBSP
+USE YOMGRB   , ONLY : NGRBSP   ,NGRBLNSP
 USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef DOC
@@ -58,6 +58,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        ORIGINAL : 94-04-08
 !    R. El Khatib : 97-06-02  3 NH fields
 !    R. El Khatib : 98-12-11 Clean up pp of liquid water
+!    D.Dent       : 99-05-06 support for log surface pressure 
 !     ------------------------------------------------------------------
 #endif
 
@@ -80,6 +81,7 @@ MFPUT2=-999
 MFPVT2=-999
 MFPTT2=-999
 MFPQT2=-999
+MFPO3T2=-999
 MFPWT2=-999
 MFPST2=-999
 MFPSVT2=-999
@@ -96,6 +98,9 @@ DO JI=1,NFP2DF
   IF(LECMWF) THEN
     IF (MFP2DF(JI) == NGRBSP) THEN
       ISURF=1
+    ENDIF
+    IF (MFP2DF(JI) == NGRBLNSP) THEN
+      ISURF=ISURF+1
     ENDIF
   ELSE
     IF (CFP2DF(JI) == CNSP) THEN
@@ -135,6 +140,10 @@ IF (CFPFMT /= 'MODEL'.AND.NFPALEV > 0) THEN
   IPTR=IPTR+NFPALEV
   IF (LFPHUM) THEN
     MFPQT2=IPTR
+    IPTR=IPTR+NFPALEV
+  ENDIF
+  IF (LFPO3) THEN
+    MFPO3T2=IPTR
     IPTR=IPTR+NFPALEV
   ENDIF
   IF (LFPWAT) THEN
@@ -182,9 +191,9 @@ NAFPOS=IPTR-1
 WRITE(UNIT=NULOUT,FMT='('' COMMON YOMAFPDS'')')
 WRITE(UNIT=NULOUT,FMT='('' NFPALEV = '',I2,'' NAFPOS = '',I2)')NFPALEV,NAFPOS
 WRITE(UNIT=NULOUT,FMT='('' MFPUT2 = '',I4,'' MFPVT2 = '',I4,&
-     &'' MFPTT2 = '',I4,'' MFPQT2 = '',I4,'' MFPWT2 = '',I4,&
-     &'' MFPST2 = '',I4,'' MFPSVT2 = '',I4)')&
-     &MFPUT2,MFPVT2,MFPTT2,MFPQT2,MFPWT2,MFPST2,MFPSVT2
+     &'' MFPTT2 = '',I4,'' MFPQT2 = '',I4,'' MFPO3T2 = '',I4,&
+     &'' MFPWT2 = '',I4,'' MFPST2 = '',I4,'' MFPSVT2 = '',I4)')&
+     &MFPUT2,MFPVT2,MFPTT2,MFPQT2,MFPO3T2,MFPWT2,MFPST2,MFPSVT2
 WRITE(UNIT=NULOUT,FMT='('' MFPSPT2 = '',I4,&
      &'' MFPAPT2 = '',I4,'' MFPUPT2 = '',I4,'' MFPPDE2 = '',I4,&
      &'' MFPWVE2 = '',I4,'' MFPVDI2 = '',I4,'' MFPFI2  = '',I4)')&

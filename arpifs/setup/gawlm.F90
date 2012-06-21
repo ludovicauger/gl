@@ -48,6 +48,7 @@ SUBROUTINE GAWLM(PL,DDL,PW,PEPS,KN,KQUAD,KITER,PMOD)
 #include "tsmbkind.h"
 #include "hugekind.h"
 
+USE YOMCT0   , ONLY : LMLTSK
 USE YOMMUL   , ONLY : M
 
 
@@ -71,7 +72,7 @@ INTEGER_M :: KITER(KN)
 REAL_H :: DDL(KN)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IGL, INS2
+INTEGER_M :: JGL, IGL, INS2
 
 !     ------------------------------------------------------------------
 
@@ -79,11 +80,19 @@ INTEGER_M :: IGL, INS2
 !              ---------------------------
 
 INS2=KN/2+MOD(KN,2)
-100 CONTINUE
-IGL=INCINT(M,1)
-IF(IGL <= INS2) THEN
-  CALL GAWL(PL(IGL),DDL(IGL),PW(IGL),PEPS,KN,KQUAD,KITER(IGL),PMOD(IGL))
-  GO TO 100
+IF( LMLTSK )THEN
+  100 CONTINUE
+  IGL=INCINT(M,1)
+  IF(IGL <= INS2) THEN
+    CALL GAWL(PL(IGL),DDL(IGL),PW(IGL),PEPS,KN,KQUAD,KITER(IGL),PMOD(IGL))
+    GO TO 100
+  ENDIF
+ELSE
+!$OMP PARALLEL DO PRIVATE(JGL)
+  DO JGL=1,INS2
+    CALL GAWL(PL(JGL),DDL(JGL),PW(JGL),PEPS,KN,KQUAD,KITER(JGL),PMOD(JGL))
+  ENDDO
+!$OMP END PARALLEL DO
 ENDIF
 
 !     ------------------------------------------------------------------

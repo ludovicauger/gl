@@ -14,7 +14,7 @@ USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,&
             &LSPTRLC1 ,LNEWNORMT0
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMJG    , ONLY : LSUBFG   ,LSTABAL
+USE YOMJG    , ONLY : LSUBFG
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMSKF   , ONLY : LSKF
 USE YOMSP    , ONLY : SPQ
@@ -1010,6 +1010,9 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
   WRITE(NULOUT,'('' LOBSC1='',L1)') LOBSC1
   WRITE(NULOUT,'('' LOBS='',L1)') LOBS
 
+  CALL ALLOCATE_VECTOR (ZVAZY,KDIM)
+  CALL ALLOCATE_VECTOR (ZVAZH,KDIM)
+
 ! setting in 601
 
   L131TL=.FALSE.
@@ -1041,22 +1044,24 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 
 ! from Euclidean inner product to spectral inner product
 
-  CALL LCZTOIFS(1,PVAZIN,ZVAZX)
+  WHERE (SCALPSQRT(:)/= _ZERO_ )
+    ZVAZX(:) = PVAZIN(:) / SCALPSQRT(:)
+  ELSEWHERE
+    ZVAZX(:) = _ZERO_
+  ENDWHERE
+
   ZNORMV0 = SUM(ZVAZX(:)*ZVAZX(:)*ZWEIGHTS(:))
-
-!     - canonical inject
-
-  CALL CAIN (ZVAZX)
-
-!     - zero specific humidity
-
-  SPQ(:,:) = _ZERO_
 
 ! from control to model variables
 
   LSUBFG=.FALSE.
-  CALL CHAVARIN
+  ZVAZY = ZVAZX
+  CALL CHAVARIN (ZVAZY)
   LSUBFG=.TRUE.
+
+!     - zero specific humidity
+
+  SPQ(:,:) = _ZERO_
 
 !     - spectral truncation
 
@@ -1108,14 +1113,19 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
     LSUBFG=.FALSE.
     LLSKF=LSKF
     LSKF=.FALSE.
-    CALL CHAVAR
-    CALL CHAVARAD
+    SPQ(:,:) = _ZERO_
+    CALL CHAVAR   (ZVAZH)
+    CALL CHAVARAD (ZVAZH)
+    SPQ(:,:) = _ZERO_
     LSUBFG=.TRUE.
     LSKF=LLSKF
   ELSE
     CALL CAININ (ZVAZX)
-    CALL LCZTOIFS (3,ZVAZX,ZVAZG)
-    ZVAZG(:) = ZVAZG(:)*ZWEIGHTS(:)
+    WHERE (SCALP(:)/= _ZERO_ )
+      ZVAZG(:) = ZVAZX(:)*ZWEIGHTS(:)/SCALP(:)
+    ELSEWHERE
+      ZVAZG(:) = _ZERO_
+    ENDWHERE
     CALL CAININAD (ZVAZG)
   ENDIF
 
@@ -1151,17 +1161,19 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
     CALL CAININAD (ZVAZG)
   ENDIF
 
+!     - zero specific humidity
+
+  SPQ(:,:) = _ZERO_
+
   ZVAZG(:)=_ZERO_
   CALL CAINAD (ZVAZG)
   ZNORMV6 = SUM(ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
 
   LSUBFG=.FALSE.
-  CALL CHAVARINAD
+  ZVAZH%local(:) = _ZERO_
+  CALL CHAVARINAD (ZVAZH)
+  ZVAZG = ZVAZH
   LSUBFG=.TRUE.
-
-!     - zero specific humidity
-
-  SPQ(:,:) = _ZERO_
 
 !     - adjoint of canonical injection
 
@@ -1177,9 +1189,11 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 
 ! back to Euclidean inner product space
 
-  ITYPE=2
-  CALL LCZTOIFS(ITYPE,PVAZOUT,PVAZOUT)
+  PVAZOUT(:) = PVAZOUT(:) * SCALPSQRT(:)
   ZNORMV6LAN = DOT_PRODUCT (PVAZOUT,PVAZOUT)
+
+  CALL DEALLOCATE_VECTOR (ZVAZY)
+  CALL DEALLOCATE_VECTOR (ZVAZH)
 
 !     - output the norm control
 

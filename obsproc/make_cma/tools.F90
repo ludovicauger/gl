@@ -80,17 +80,17 @@ USE YOMIOD   , ONLY : NOUT
 
 
 IMPLICIT NONE
-CHARACTER*64CLNAMES(NPELEM )
+CHARACTER*64 CLNAMES(NPELEM )
 !    1 CLNAMES(JPELEM )
 
 !-----------------------------------------------------------------------
 
-CHARACTER*24CLUNITS(NPELEM )
+CHARACTER*24 CLUNITS(NPELEM )
 !    1 CLUNITS(JPELEM )
 
 !-----------------------------------------------------------------------
 
-CHARACTER*80CLVALS (NPCVALS)
+CHARACTER*80 CLVALS (NPCVALS)
 !    1 CLVALS (JPCVALS)
 
 !-----------------------------------------------------------------------
@@ -200,16 +200,8 @@ CHARACTER*8 :: CLRUN
 !     LOCAL REAL SCALARS
 REAL_B :: PCONF, PDD, PFF, PTARG
 
-!     LOCAL INTEGER FUNCTIONS
-INTEGER_M :: ICN2FL
-INTEGER_M :: INSERT
 
 
-!     LOCAL REAL FUNCTIONS
-REAL_B :: FOEALFA
-REAL_B :: FOEEWM
-REAL_B :: UCOM
-REAL_B :: VCOM
 
 
 

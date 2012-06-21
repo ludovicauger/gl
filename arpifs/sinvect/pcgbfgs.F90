@@ -1,5 +1,4 @@
-subroutine pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,&
-                    &psy,kpdim,knp,kip,pscale,ldmpcgl)
+subroutine pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,psy,kpdim,knp,kip)
 
 !-----------------------------------------------------------------------
 
@@ -13,7 +12,7 @@ subroutine pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,&
 !  Interface
 !  ---------
 !      CALL pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,
-!    +               psy,kpdim,knp,kip,pscale)
+!    +               psy,kpdim,knp,kip)
 
 !  Explicit Arguments
 !   ------------------
@@ -28,10 +27,6 @@ subroutine pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,&
 !                     (set to 0 first call, leave untouched thereafter)
 !            kip      = index of last BFGS pair
 !                     (set to 0 first call, leave untouched thereafter)
-!            pscale  = Oren Spedicato coefficient
-!                     (set to 1 first call, leave untouched thereafter)
-!            ldmpgcl = T => use preppcm rather than scaled identity as
-!                           the inner matrix of the bfgs preconditioner
 
 !        Implicit arguments :
 !        --------------------
@@ -39,7 +34,9 @@ subroutine pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,&
 
 !     Method.
 !     -------
-!        See "Lecture Notes on Iterative Methods" Henk A. Van der Vorst
+!        Generalized conjugate gradients with variable preconditioner.
+!        (Algorithm 5(a) on page 549 of "Iteratve Solution Methods",
+!         Axelsson (1994) Cambridge University Press.)
 
 !     Externals.
 !     ----------
@@ -72,116 +69,90 @@ IMPLICIT NONE
 
 
 REAL_B,    INTENT(in)    :: pgreduc
-REAL_B,    INTENT(inout) :: pscale
 INTEGER_M, INTENT(in)    :: kmaxiter,kpdim,keq
 INTEGER_M, INTENT(inout) :: knp,kip
-LOGICAL, INTENT(in)    :: ldmpcgl
 
 TYPE (distributed_vector),DIMENSION(kpdim,2),INTENT(inout) :: psy
 TYPE (distributed_vector), INTENT(inout) :: px
 TYPE (distributed_vector), INTENT(in)    :: prhs
 
-INTEGER_M :: j,inew,iysdim,iter
-REAL_B    :: zcalnew,zrho,zrhoold,zrok,zdot,zalpha,zps,zbeta
+INTEGER_M :: j,iter
+REAL_B    :: zrok,zdot,zalpha,zps,zbeta
+REAL_B    :: zgamma(0:kmaxiter)
 
-TYPE (distributed_vector) zp,zq,zr,zw
-TYPE (distributed_vector), DIMENSION(MIN(kpdim,kmaxiter)) :: zy,zs
+TYPE (distributed_vector) zr,zw
+TYPE (distributed_vector), DIMENSION(0:kmaxiter) :: zd,zg
 
-call ALLOCATE_VECTOR (zp,keq)
-call ALLOCATE_VECTOR (zq,keq)
+call ALLOCATE_VECTOR (zd(0),keq)
+call ALLOCATE_VECTOR (zg(0),keq)
 call ALLOCATE_VECTOR (zr,keq)
 call ALLOCATE_VECTOR (zw,keq)
 
-DO j=1,MIN(kpdim,kmaxiter)
-  call ALLOCATE_VECTOR (zy(j),keq)
-  call ALLOCATE_VECTOR (zs(j),keq)
-ENDDO
-
-zcalnew=_ZERO_
-iysdim = MIN(kpdim,kmaxiter)
-
 if (DOT_PRODUCT (px,px)  /=  _ZERO_) then
   call opm (keq,px,zr)
-  zr%local(:) = prhs%local(:) - zr%local(:)
+  zr%local(:) = zr%local(:) - prhs%local(:)
 else
-  zr%local(:) = prhs%local(:)
+  zr%local(:) = -prhs%local(:)
 endif
 
-call bfgs (zr,zw,psy,kpdim,knp,kip,pscale,ldmpcgl)
+zrok = DOT_PRODUCT(zr,zr)
+write (NULOUT,*) 'pcgbfgs: initial residual=',zrok
+zrok = pgreduc*pgreduc*zrok
 
-zrho=DOT_PRODUCT(zr,zw)
-zp%local(:) = zw%local(:)
-call opm (keq,zp,zq)
-zdot = DOT_PRODUCT(zr,zr)
-write (NULOUT,*) 'pcgbfgs: initial residual=',zdot
-zrok = pgreduc*pgreduc*zdot
+zd(0)%local(:) = -zr%local(:)
 
 iter=1
 iter_loop: DO
-  zalpha = zrho / DOT_PRODUCT(zp,zq)
-  if(iter <= iysdim) then
-    zs(iter)%local(:) = px%local(:)
-    zy(iter)%local(:) = zr%local(:)
-  endif
+  call opm(keq,zd(iter-1),zg(iter-1))
+  zgamma(iter-1) = DOT_PRODUCT(zd(iter-1),zg(iter-1))
 
-  px%local(:) = px%local(:) + zalpha*zp%local(:)
-  zr%local(:) = zr%local(:) - zalpha*zq%local(:)
+  zalpha = -DOT_PRODUCT(zr,zd(iter-1))/zgamma(iter-1)
+
+  knp = min(kpdim,knp+1)
+  kip = 1+mod(kip,kpdim)
+  psy(kip,1)%local(:) = px%local(:)
+  psy(kip,2)%local(:) = zr%local(:)
+
+  px%local(:) = px%local(:) + zalpha*zd(iter-1)%local(:)
+  zr%local(:) = zr%local(:) + zalpha*zg(iter-1)%local(:)
 
   zdot = DOT_PRODUCT(zr,zr)
   write (NULOUT,*) 'pcgbfgs: iteration ',iter,' residual=',zdot
 
-  if(iter <= iysdim) then
-    zs(iter)%local(:) = px%local(:) - zs(iter)%local(:)
-    zy(iter)%local(:) = zy(iter)%local(:) - zr%local(:)
-    zps = DOT_PRODUCT(zs(iter),zy(iter))
-    if (zps <= _ZERO_) then
-      write (NULOUT,*) 'pcgbfgs error: zps=',zps
-      call ABOR1('pcgbfgs: negative zps')
-    endif
-    zps = _ONE_/SQRT(zps)
-    zs(iter)%local(:) = zps*zs(iter)%local(:)
-    zy(iter)%local(:) = zps*zy(iter)%local(:)
-    zcalnew = zcalnew +_ONE_/DOT_PRODUCT(zy(iter),zy(iter))
+  psy(kip,1)%local(:) = px%local(:) - psy(kip,1)%local(:)
+  psy(kip,2)%local(:) = zr%local(:) - psy(kip,2)%local(:)
+  zps = DOT_PRODUCT(psy(kip,1),psy(kip,2))
+  if (zps <= _ZERO_) then
+    write (NULOUT,*) 'pcgbfgs error: zps=',zps
+    call ABOR1('pcgbfgs: negative zps')
   endif
+  zps = _ONE_/SQRT(zps)
+  psy(kip,1)%local(:) = zps*psy(kip,1)%local(:)
+  psy(kip,2)%local(:) = zps*psy(kip,2)%local(:)
 
-  if (iter >= kmaxiter .or. DOT_PRODUCT(zr,zr)  <=  zrok) then
-    inew = MIN(iter,iysdim)
-    pscale = (zcalnew+knp*pscale)/(knp+inew)
-    do j=1,inew
-      knp = min(kpdim,knp+1)
-      kip = 1+mod(kip,kpdim)
-      psy(kip,1)%local(:) = zs(j)%local(:)
-      psy(kip,2)%local(:) = zy(j)%local(:)
-    enddo
-    DO j=1,MIN(kpdim,kmaxiter)
-      call DEALLOCATE_VECTOR (zy(j))
-      call DEALLOCATE_VECTOR (zs(j))
-    ENDDO
-    call DEALLOCATE_VECTOR (zp)
-    call DEALLOCATE_VECTOR (zq)
-    call DEALLOCATE_VECTOR (zr)
-    call DEALLOCATE_VECTOR (zw)
-    RETURN
-  endif
+  if (iter >= kmaxiter .or. DOT_PRODUCT(zr,zr)  <=  zrok) EXIT
 
-  call bfgs (zr,zw,psy,kpdim,knp,kip,pscale,ldmpcgl)
+  call bfgs (zr,zw,psy,kpdim,knp,kip)
 
-  zrhoold = zrho
-  zrho = DOT_PRODUCT(zr,zw)
-  zbeta = zrho/zrhoold
-  zp%local(:) = zw%local(:) + zbeta*zp%local(:)
-  call opm(keq,zp,zq)
+  call ALLOCATE_VECTOR (zd(iter),keq)
+  call ALLOCATE_VECTOR (zg(iter),keq)
+
+  zd(iter)%local(:) = -zw%local(:)
+
+  do j=0,iter-1
+    zbeta = DOT_PRODUCT(zw,zg(j))/zgamma(j)
+    zd(iter)%local(:) = zd(iter)%local(:) + zbeta*zd(j)%local(:)
+  enddo
+
   iter = iter+1
 ENDDO iter_loop
 
-call DEALLOCATE_VECTOR (zp)
-call DEALLOCATE_VECTOR (zq)
-call DEALLOCATE_VECTOR (zr)
+do j=iter-1,0,-1
+  call DEALLOCATE_VECTOR (zg(j))
+  call DEALLOCATE_VECTOR (zd(j))
+enddo
 call DEALLOCATE_VECTOR (zw)
-DO j=1,MIN(kpdim,kmaxiter)
-  call DEALLOCATE_VECTOR (zy(j))
-  call DEALLOCATE_VECTOR (zs(j))
-ENDDO
+call DEALLOCATE_VECTOR (zr)
 
 RETURN
 END SUBROUTINE pcgbfgs

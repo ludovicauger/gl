@@ -76,6 +76,7 @@ USE YOMGEM   , ONLY : NGPTOT
 !        Modified : 98-06-16 C. Temperton (TL of semi-Lagrangian)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        Modified : 99-03-15 C. Temperton (TL of s-L, LMESSP=.T.)
 !     ------------------------------------------------------------------
 #endif
 
@@ -186,7 +187,7 @@ ELSE
   IBLOCKS=1
 ENDIF
 
-IF(LSLAG) THEN
+IF(LSLAG.AND..NOT.LMESSP) THEN
   ALLOCATE(ZSLBUF1(NPROMA,NFLDSLB1,ISLB1))
   IF (LALLOPR) WRITE(NULOUT,9990) 'ZSLBUF1  ',SIZE(ZSLBUF1),SHAPE(ZSLBUF1)
 ENDIF

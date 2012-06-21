@@ -382,6 +382,11 @@ DO JGLLOC=ILS,ILF
 
 ENDDO
 
+IF( CDSL == 'OB' )THEN
+  WRITE(NULOUT,'("SLCSET: INITIALISATION COMPLETE FOR CDSL=OB")')
+  RETURN
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       2. COMPUTATION OF KSLCORE:

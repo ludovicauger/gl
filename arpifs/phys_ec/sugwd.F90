@@ -94,13 +94,13 @@ ENDDO
 GSIGCR=0.80_JPRB
 
 GKDRAG =0.3_JPRB
-GKWAKE =_ONE_
+GKWAKE =1._JPRB
 
 GRCRIT =0.25_JPRB
-GFRCRIT=_HALF_
+GFRCRIT=0.5_JPRB
 
-GRAHILO=_ONE_
-GVCRIT =_ZERO_
+GRAHILO=1._JPRB
+GVCRIT =0._JPRB
 
 
 !      ----------------------------------------------------------------

@@ -10,10 +10,8 @@
 !       interne : EXTR_TOVS
 !
 !  Auteur : Puech D.    CNRM/GMAP/AAD
-!  Derniere mise a jour : 05/1999
 !---------------------------------------------------------------------
-!  Usage : fichier NAMELIST = NAMEEXTR
-!          procedures associees : 
+! 29/09/1999 : V04 : separation DATA_TOVS et Tb
 !=====================================================================
 
 
@@ -41,6 +39,7 @@
 
       DO JSAT=1,NBSAT
         INUMSAT=NTSAT(JSAT)
+        NBCANO=NTNBCANO(INUMSAT)
         CALL EXTR_TOVS(INUMSAT)
       ENDDO
 
@@ -66,7 +65,6 @@
 !      extr_archiv.f : EXTR_ARCHIV
 !
 !  Auteur : Puech D.   CNRM/GMAP/AAD
-!  Derniere mise a jour : 
 !
 !=====================================================================
 
@@ -74,27 +72,27 @@
 
       USE EXTR_MODULE
       USE YOMEXTR
-!include "yomextr.h"
 
       INTEGER, INTENT(IN) :: KNUMSAT
 
-      TYPE(DATA_TOVS) :: TOVS_NEW(NBMOCMA)
       TYPE(REF_TOVS) :: REF_NEW
+      TYPE(DATA_TOVS) :: TOVS_NEW(NBMOCMA)
+      REAL ZTB_NEW(NBMOCMA,2,NBCANO)
 
 !  - 1 -  Initialisation des tableaux
 
-      CALL EXTR_INIT_2(TOVS_NEW)
+      CALL EXTR_INIT_2(TOVS_NEW,ZTB_NEW)
 
 !  - 2 -  Recherche des donnees a archiver
 
-      CALL EXTR_LEC(KNUMSAT,REF_NEW,TOVS_NEW,ICRD)
-      IF(ICRD == 2) STOP 1
+      CALL EXTR_LEC(KNUMSAT,REF_NEW,TOVS_NEW,ZTB_NEW,ICRD)
+      IF(ICRD == 2) STOP 2
       IF(ICRD == 1) RETURN
 
 !  - 3 -  Archivage des donnees
 
-      CALL EXTR_ARCHIV(KNUMSAT,REF_NEW,TOVS_NEW,ICRD)
-      IF(ICRD /=0 ) STOP 1
+      CALL EXTR_ARCHIV(KNUMSAT,REF_NEW,TOVS_NEW,ZTB_NEW,ICRD)
+      IF(ICRD /=0 ) STOP 3
 
       RETURN
 

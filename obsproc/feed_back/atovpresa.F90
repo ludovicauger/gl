@@ -184,16 +184,8 @@ REAL_B :: PCONF, PDD, PFF, PTARG, Z1DVAAPL, ZAPLIC,&
           &ZBRPRES, ZBTPRES, ZCENTRE, ZCRPRES, ZCTEMP, &
           &ZCTPRES, ZLAT, ZLON, ZPRESAPL, ZPRESSAP
 
-!     LOCAL INTEGER FUNCTIONS
-INTEGER_M :: ICN2FL
-INTEGER_M :: INSERT
 
 
-!     LOCAL REAL FUNCTIONS
-REAL_B :: FOEALFA
-REAL_B :: FOEEWM
-REAL_B :: UCOM
-REAL_B :: VCOM
 
 
 
@@ -795,10 +787,10 @@ IF(LATOVOH.AND.LATBICO.AND.LATBICF)      THEN
   KTDLSTO (KTDLENO+ 10) = 010003 !bias predictor (Thk)
   KTDLSTO (KTDLENO+ 11) = 012061 !bias predictor (Skt)
   KTDLSTO (KTDLENO+ 12) = 013016 !bias predictor (Tpw)
-  KTDLSTO (KTDLENO+ 13) = 025199 !bias predictor
-  KTDLSTO (KTDLENO+ 14) = 025199 !bias predictor
-  KTDLSTO (KTDLENO+ 15) = 025199 !bias predictor
-  KTDLSTO (KTDLENO+ 16) = 025199 !bias predictor
+  KTDLSTO (KTDLENO+ 13) = 012061 !skin temperature error
+  KTDLSTO (KTDLENO+ 14) = 012061 !skin temperature analysis
+  KTDLSTO (KTDLENO+ 15) = 010003 !bias predictor (Thk)
+  KTDLSTO (KTDLENO+ 16) = 010003 !bias predictor (Thk)
   KTDLENO = KTDLENO + 16
 
 !*          6.2         VALUES

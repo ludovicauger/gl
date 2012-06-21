@@ -1,6 +1,6 @@
 SUBROUTINE SPERAD(PPHYS,PSPEC)
 
-!**** *SPERAD*    - ADJOINT OF SPEREESM = GRIDPOINT TO SPECTRAL
+!**** *SPERAD*    - ADJOINT OF SPEREE = GRIDPOINT TO SPECTRAL
 !                   FOR CANONICAL-NORMED SPACES
 
 !     PURPOSE.
@@ -18,13 +18,13 @@ SUBROUTINE SPERAD(PPHYS,PSPEC)
 !     METHOD.
 !     -------
 !        Remember adjoint definition vs. scalar products
-!        SPEREESM/REESPESM are unitary vs. L2-norms
+!        SPEREE/REESPE are unitary vs. L2-norms
 !        You have their transpose if you normalize/denormalize by the
 !        L2-norm coefficients
 
 !     EXTERNALS.
 !     ----------
-!        REESPESM
+!        REESPE
 
 !     REFERENCE.
 !     ----------
@@ -77,14 +77,14 @@ DO JGL=1,NDGL
   ENDDO
 ENDDO
 
-!*    2.     ADJOINT OF SPEREESM
+!*    2.     ADJOINT OF SPEREE
 !            -------------------
 DO JLAT=1,NDGL
   DO JLON=1,NDLON
     ZPHYS(JLON+NSTAGP(JLAT))=PPHYS(JLON,JLAT)/ZSCAPH(JLON,1,JLAT)
   ENDDO
 ENDDO
-CALL REESPESM(1,1,ZSPEC,ZPHYS)
+CALL REESPE(1,1,ZSPEC,ZPHYS)
 DO J1=1,NSPEC2
   PSPEC(J1)=ZSPEC(1,J1)*ZSCASP(1,J1)
 ENDDO

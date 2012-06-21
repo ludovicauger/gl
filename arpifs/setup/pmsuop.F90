@@ -47,7 +47,7 @@ SUBROUTINE PMSUOP(KTIEN,KT,KLON,KGL,PRES,PARAM)
 !        Modified : 95-12-22 M.Hamrud    Change of ZH layout
 !                   95-12-25 Y.Bouteloup Use of Geopotentiel
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of .FALSE. in 'CALL SPEREESM'.
+!         - removal of .FALSE. in 'CALL SPEREE'.
 !                 98-12-03 P.Neytchev, adding of ZOROG in calls to 
 !                                      PMOP and PMOPAD
 !     ------------------------------------------------------------------
@@ -153,8 +153,8 @@ DO JH=1,NCORR
       ZH(KLON+NSTAGP(KGL))=_ONE_
     ENDIF
 
-    CALL REESPESM (1,1,ZHS,ZH)
-    CALL SPEREESM (1,1,ZHS,ZH)
+    CALL REESPE (1,1,ZHS,ZH)
+    CALL SPEREE (1,1,ZHS,ZH)
     DO JLON=1,NDLON
       DO JGL=1,NDGL
         ZPHYS(JLON,JGL)=ZH(JLON+NSTAGP(JGL))
@@ -185,8 +185,8 @@ DO JH=1,NCORR
     ENDDO
   ENDDO
   IF (.NOT. LVERT) ZH(KLON+NSTAGP(KGL))=ZDPSOL
-  CALL REESPESM (1,1,ZHS,ZH)
-  CALL SPEREESM (1,1,ZHS,ZH)
+  CALL REESPE (1,1,ZHS,ZH)
+  CALL SPEREE (1,1,ZHS,ZH)
   DO JLON=1,NDLON
     DO JGL=1,NDGL
       ZPHYS(JLON,JGL)=ZH(JLON+NSTAGP(JGL))

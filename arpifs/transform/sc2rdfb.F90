@@ -1,5 +1,5 @@
 SUBROUTINE SC2RDFB(LDIO,KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,KLENGPB,&
-                   &PREEL,PGPB,PIFBUF,KLENB)
+                   &PREEL,PGPB,PIFBUF,KLENB,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -32,6 +32,7 @@ USE YOMMP    , ONLY : NPROCM
 !                              PGPB   - fourier buffer
 !                              PIFBUF - IO buffer
 !                              KLENB  - first dimension of PIFBUF
+!                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :  None
 !        --------------------
@@ -54,6 +55,7 @@ USE YOMMP    , ONLY : NPROCM
 !     --------------
 !        Original : 91-10-01
 !        MPP Group: 95-10-01 Support for Distributed Memory version
+!        =99-03-29= Deborah Salmond  JUMP in FTINV changed to 1
 !     ------------------------------------------------------------------
 #endif
 
@@ -63,10 +65,11 @@ IMPLICIT NONE
 
 LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,KLENGPB
+INTEGER_M,INTENT(IN)  :: KFFIELDS
 INTEGER_M,INTENT(IN)  :: KLENB
 REAL_B   ,INTENT(IN)  :: PIFBUF(KLENB)
 REAL_B   ,INTENT(IN)  :: PGPB(:)
-REAL_B   ,INTENT(OUT) :: PREEL(NPROMAG,KFIELDS)
+REAL_B   ,INTENT(OUT) :: PREEL(KFFIELDS,NPROMAG)
 ! === END OF INTERFACE BLOCK ===
 
 !     LOCAL INTEGER SCALARS
@@ -86,8 +89,8 @@ IF(.NOT.LDIO.AND..NOT.LMESSP) THEN
     IR=2*JM+1+KSTADR
     II=2*JM+2+KSTADR
     DO JF=1,KFIELDS
-      PREEL(IR,JF)=PGPB(KSTGB+JM*KSTRIDE+2*JF-1)
-      PREEL(II,JF)=PGPB(KSTGB+JM*KSTRIDE+2*JF  )
+      PREEL(JF,IR)=PGPB(KSTGB+JM*KSTRIDE+2*JF-1)
+      PREEL(JF,II)=PGPB(KSTGB+JM*KSTRIDE+2*JF  )
     ENDDO
   ENDDO
 
@@ -98,8 +101,8 @@ ELSEIF(.NOT.LMESSP) THEN
     IR=2*JM+1+KSTADR
     II=2*JM+2+KSTADR
     DO JF=1,KFIELDS
-      PREEL(IR,JF)=PIFBUF(JM*KSTRIDE+2*JF-1)
-      PREEL(II,JF)=PIFBUF(JM*KSTRIDE+2*JF  )
+      PREEL(JF,IR)=PIFBUF(JM*KSTRIDE+2*JF-1)
+      PREEL(JF,II)=PIFBUF(JM*KSTRIDE+2*JF  )
     ENDDO
   ENDDO
 
@@ -112,8 +115,8 @@ ELSE
     II=2*JM+2+KSTADR
     ISTA=(NSTAGT0B(MSTABF(IPROC))+NPNTGTB0(JM,KLAT))*2*KFIELDS
     DO JF=1,KFIELDS
-      PREEL(IR,JF)=PGPB(ISTA+2*JF-1)
-      PREEL(II,JF)=PGPB(ISTA+2*JF  )
+      PREEL(JF,IR)=PGPB(ISTA+2*JF-1)
+      PREEL(JF,II)=PGPB(ISTA+2*JF  )
     ENDDO
   ENDDO
 ENDIF

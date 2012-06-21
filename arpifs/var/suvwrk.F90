@@ -43,7 +43,8 @@ SUBROUTINE SUVWRK(KULOUT)
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMVWRK  , ONLY : CFVWRK   ,CFVCMA   ,NPCKFTR  ,NEXPBTR  ,LURWRK
+USE YOMVWRK  , ONLY : CFVWRK   ,CFVCMA   ,NPCKFTR  ,NEXPBTR  ,&
+            &NPCKGPTRAJ    ,LURWRK
 
 
 IMPLICIT NONE
@@ -72,9 +73,11 @@ NEXPBTR=6
 IF (LECMWF) THEN
   LURWRK=.TRUE.
   NPCKFTR=1
+  NPCKGPTRAJ=1
 ELSE
   LURWRK=.FALSE.
   NPCKFTR=1
+  NPCKGPTRAJ=1
 ENDIF
 
 !      ----------------------------------------------------------------
@@ -96,6 +99,7 @@ IF(.NOT.LURWRK) THEN
   CFVCMA=' '
 ENDIF
 NPCKFTR=MIN(4,NPCKFTR)
+NPCKGPTRAJ=MIN(2,NPCKGPTRAJ)
 !      ----------------------------------------------------------------
 
 !*       4.    Print final values.
@@ -106,7 +110,7 @@ WRITE(UNIT=KULOUT,FMT='('' LURWRK = '',L2)') LURWRK
 WRITE(UNIT=KULOUT,FMT='('' CFVWRK = '',A25,'' CFVCMA = '',&
  &A25)') CFVWRK,CFVCMA
 WRITE(UNIT=KULOUT,FMT='('' NPCKFTR ='',I2,'' NEXPBTR= '',&
- &I2)') NPCKFTR,NEXPBTR
+ &I2,'' NPCKGPTRAJ ='',I2)') NPCKFTR,NEXPBTR,NPCKGPTRAJ
 
 !     ------------------------------------------------------------------
 

@@ -16,11 +16,9 @@ SAVE
 !                 of the model (incremental)
 ! LOBSTL  : .T. = we use the tangent linear of the observation operators
 !                 (otherwise a finite-difference approximation is used)
-! LTRJPR  : .T. = WE write the prognostic surface fields in the traj file. 
 LOGICAL L131TL
 LOGICAL L801TL
 LOGICAL LTLINT
-LOGICAL LTRJPR
 LOGICAL LOBSTL
 
 !     ------------------------------------------------------------------

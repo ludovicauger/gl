@@ -39,7 +39,7 @@ SUBROUTINE READVEC (cdfile,pritz)
 
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : NPROC    ,LMESSP
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2G  ,NUMP
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS
@@ -58,12 +58,14 @@ REAL_B, INTENT(OUT), OPTIONAL :: pritz
 ! === END OF INTERFACE BLOCK ===
 
 !     LOCAL INTEGER PARAMETERS
+INTEGER_M :: jpgrblen
 INTEGER_M :: jpncodes
 
 PARAMETER (jpncodes=5)
+PARAMETER (jpgrblen=1000000)
 INTEGER_M :: isec0(2),isec1(512),isec2(512),isec3(2),isec4(512),&
-        &igrib(NSPEC2G)
-REAL_B ::    zsec2(512),zsec3(512),zfpdat(NSPEC2G)
+        &igrib(jpgrblen)
+REAL_B ::    zsec2(512),zsec3(512),zfpdat(jpgrblen)
 INTEGER_M, DIMENSION(jpncodes) :: icodes
 LOGICAL llfound((jpncodes-1)*NFLEVG +1)
 
@@ -101,7 +103,7 @@ if (.not.LMESSP .or. MYPROC == 1) then
 
 !--- read the file
 
-    call pbgrib (iunit,igrib,NSPEC2G*NINTLEN,iout,ierr)
+    call pbgrib (iunit,igrib,jpgrblen*NINTLEN,iout,ierr)
     if (ierr == -1) then
       EXIT reading_loop
     else if (ierr /= 0) then
@@ -112,8 +114,8 @@ if (.not.LMESSP .or. MYPROC == 1) then
 !--- decode GRIB sections 0,1 and 2
 
     iret  = 0
-    ilenp = NSPEC2G
-    ileng = NSPEC2G
+    ilenp = jpgrblen
+    ileng = jpgrblen
     call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
      &zfpdat,ilenp,igrib,ileng,iword,'I',ierr)
     if (ierr > 0) then
@@ -149,7 +151,7 @@ if (.not.LMESSP .or. MYPROC == 1) then
 
     if (LMESSP) then
       itag  = MTAGREADVEC + infound
-      iblen = NSPEC2G
+      iblen = jpgrblen
 
       do jproc=2,NPROC
         call MPE_SEND (igrib,iblen,MINTET,NPRCIDS(jproc),itag,0,0,0,ierr)
@@ -171,7 +173,7 @@ else
 
   do jget=1,inwanted
     itag = MTAGREADVEC + jget
-    iblen = NSPEC2G
+    iblen = jpgrblen
 
     call MPE_RECV (igrib,iblen,MINTET,NPRCIDS(1),itag,0,0,0,&
      &imsglen,isendr,itagr,ierr)
@@ -223,8 +225,8 @@ LOGICAL llocal
 REAL_B :: zz
 
 iret  = 0
-ilenp = NSPEC2G
-ileng = NSPEC2G
+ilenp = jpgrblen
+ileng = jpgrblen
 call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
  &zfpdat,ilenp,igrib,ileng,iword,'D',ierr)
 if (ierr > 0) then
@@ -274,6 +276,8 @@ if (llocal) then
           SPQ  (ilevl,inm) = zz
         else if (icode == NGRBLNSP) then
           SPSP       (inm) = zz
+        else
+          continue
         endif
 
       enddo

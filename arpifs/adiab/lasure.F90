@@ -1,14 +1,13 @@
 SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
                  &,KPROMA,KSTART,KPROF,KFLEV,PSTRET,PDT,PVESL &
                  &,LDSPL,LDSPI,LDSPA,LDGPL,LDGPI,LDGPA,LDADVAMV &
-                 &,LDVENIN,LDVADL,LDVADRES &
+                 &,LDVENIN,LDVADRES &
                  &,LDEPHYS,LDMPHYS,LDAGPHY,KNDPSFI,LD2TLFF &
                  &,PGM,PVETAH,PVETAF,PRDELP,PRES0,PRES0F &
                  &,PDTS2,PBETA,PBT &
                  &,LDADVL,LDADVI,LDADVA,KDPSFI,LD2TLFF1 &
                  &,PBDT,PREDIV,PESGP,PESGM &
-                 &,PUSDE1,PUSDE2,PUSDP1,PUSDP2 &
-                 &)
+                 &,PUSDE,PUSDP )
 
 #ifdef DOC
 !**** *LASURE*   Semi-Lagrangian scheme.
@@ -57,8 +56,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !                    cloudiness.
 !          LDVENIN - .T./.F.: Vertical non-interpolating/vertical interpolating
 !                    SL scheme.
-!          LDVADL  - .T./.F.: Residual vertical advections using 
-!                    layer/interlayer (delta p) and (delta eta).
 !          LDVADRES- .T./.F.: Accurate/Original Ritchie formulation for
 !                    vertical residual advections.
 !          LDEPHYS - .T./.F.: ECMWF physics/no ECMWF physics activated.
@@ -91,12 +88,8 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !          PREDIV  - 1. or c**2/GM**2 according to LDSIDG.
 !          PESGP   - (1 + uncentering factor).
 !          PESGM   - (1 - uncentering factor).
-!          PUSDE1  - 1/(delta eta)(l) or 1/(delta eta)(lbar-1) according
-!                    to LDVADL.
-!          PUSDE2  - 1/(delta eta)(l) or 1/(delta eta)(lbar) according
-!                    to LDVADL.
-!          PUSDP1  - 1/(delta p)(l) or 1/(delta p)(lbar-1) according to LDVADL.
-!          PUSDP2  - 1/(delta p)(l) or 1/(delta p)(lbar) according to LDVADL.
+!          PUSDE   - 1/(delta eta)
+!          PUSDP   - 1/(delta p)
 
 
 !        Implicit arguments :
@@ -129,6 +122,7 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !         - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
 !         - merge of VESLA and VESL into VESL
 !         - declare all dummy arguments
+!        Clive Temperton 99-08-16 : remove redundant LVADL
 !     ------------------------------------------------------------------
 #endif
 
@@ -156,7 +150,6 @@ LOGICAL,INTENT(IN) ::  LDGPI
 LOGICAL,INTENT(IN) ::  LDGPA
 LOGICAL,INTENT(IN) ::  LDADVAMV
 LOGICAL,INTENT(IN) ::  LDVENIN
-LOGICAL,INTENT(IN) ::  LDVADL
 LOGICAL,INTENT(IN) ::  LDVADRES
 LOGICAL,INTENT(IN) ::  LDEPHYS
 LOGICAL,INTENT(IN) ::  LDMPHYS
@@ -183,10 +176,8 @@ REAL_B,INTENT(OUT) ::  PBDT(KPROMA)
 REAL_B,INTENT(OUT) ::  PREDIV(KPROMA)
 REAL_B,INTENT(OUT) ::  PESGP
 REAL_B,INTENT(OUT) ::  PESGM
-REAL_B,INTENT(OUT) ::  PUSDE1(KFLEV)
-REAL_B,INTENT(OUT) ::  PUSDE2(KFLEV)
-REAL_B,INTENT(OUT) ::  PUSDP1(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PUSDP2(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PUSDE(KFLEV)
+REAL_B,INTENT(OUT) ::  PUSDP(KPROMA,KFLEV)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
@@ -240,45 +231,14 @@ ENDIF
 !     * 1/(delta p) and 1/(delta eta) for vertical non interpolating scheme.
 
 IF (LDVENIN) THEN
-  IF (LDVADL) THEN
-    DO JLEV=1,KFLEV
-      IF (.NOT.LDVADRES) THEN
-        PUSDE1(JLEV)=_HALF_/(PVETAH(JLEV)-PVETAH(JLEV-1))
-        PUSDE2(JLEV)=_HALF_/(PVETAH(JLEV)-PVETAH(JLEV-1))
-      ENDIF
-      DO JROF=KSTART,KPROF
-        PUSDP1(JROF,JLEV)=PRDELP(JROF,JLEV)
-        PUSDP2(JROF,JLEV)=PRDELP(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ELSE
-    DO JLEV=2,KFLEV-1
-      IF (.NOT.LDVADRES) THEN
-        PUSDE1(JLEV)=_HALF_/(PVETAF(JLEV)-PVETAF(JLEV-1))
-        PUSDE2(JLEV)=_HALF_/(PVETAF(JLEV+1)-PVETAF(JLEV))
-      ENDIF
-      DO JROF=KSTART,KPROF
-        PUSDP1(JROF,JLEV)=_ONE_/(PRES0F(JROF,JLEV)-PRES0F(JROF,JLEV-1))
-        PUSDP2(JROF,JLEV)=_ONE_/(PRES0F(JROF,JLEV+1)-PRES0F(JROF,JLEV))
-      ENDDO
-    ENDDO
+  DO JLEV=1,KFLEV
     IF (.NOT.LDVADRES) THEN
-      PUSDE1(1)=0.25_JPRB/PVETAF(1)
-      PUSDE2(1)=_HALF_/(PVETAF(2)-PVETAF(1))
+      PUSDE(JLEV)=_HALF_/(PVETAH(JLEV)-PVETAH(JLEV-1))
     ENDIF
     DO JROF=KSTART,KPROF
-      PUSDP1(JROF,1)=_HALF_/PRES0F(JROF,1)
-      PUSDP2(JROF,1)=_ONE_/(PRES0F(JROF,2)-PRES0F(JROF,1))
+      PUSDP(JROF,JLEV)=PRDELP(JROF,JLEV)
     ENDDO
-    IF (.NOT.LDVADRES) THEN
-      PUSDE1(KFLEV)=_HALF_/(PVETAF(KFLEV)-PVETAF(KFLEV-1))
-      PUSDE2(KFLEV)=0.25_JPRB/(_ONE_-PVETAF(KFLEV))
-    ENDIF
-    DO JROF=KSTART,KPROF
-      PUSDP1(JROF,KFLEV)=_ONE_/(PRES0F(JROF,KFLEV)-PRES0F(JROF,KFLEV-1))
-      PUSDP2(JROF,KFLEV)=_HALF_/(PRES0(JROF,KFLEV)-PRES0F(JROF,KFLEV))
-    ENDDO
-  ENDIF
+  ENDDO
 ENDIF
 
 !     * Switch to activate option "delta m = 1".

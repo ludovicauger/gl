@@ -102,9 +102,9 @@ IOBSL2=0
 IF (.NOT.LECFIO) GOTO 200
 DO JTYP=1,JPNOTP
   WRITE(NULOUT,*) '  Processing obs type no.',JTYP,' :'
-  IOBTOT1=MOBDD1(NCD1DR,JTYP)
-  IMAXTR1=MOBDD1(NCD1MR,JTYP)
-  ILENGT1=MOBDD1(NCD1RM,JTYP)
+  IOBTOT1=MOBDD1(NCD1DR)
+  IMAXTR1=MOBDD1(NCD1MR)
+  ILENGT1=MOBDD1(NCD1RM)
   WRITE(NULOUT,*) '   Characteristics of the input obs :'
   WRITE(NULOUT,*) '          Number of trains      :',IOBTOT1
   WRITE(NULOUT,*) '          Max length of a train :',IMAXTR1

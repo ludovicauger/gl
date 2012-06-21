@@ -2,20 +2,18 @@
      S                          PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
 
-#include "pardimo_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yompin_oulan.h"
-#include "yomddrp_oulan.h"
-#include "yomtomv_oulan.h"
-#include "yomdirs_oulan.h"
-#include "yomnbob_oulan.h"
-#include "yomdate_oulan.h"
-#include "yomcsts_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yompin.h"
+#include "oulan_yomdirs.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomcsts.h"
 
       PARAMETER ( JP_NBX_PAR = 10000  )
 
       CHARACTER  CLLAT            *  12 , CLLON                   *   12
-      CHARACTER  CDTYPM           *  10
+      CHARACTER  CDTYPM           *  10 , CL_NULL                 *    5
 
       CHARACTER  CL_TYPE_MESS     * 20 , CL_VERS_MESS              * 20
       CHARACTER  CL_MIN_DATE      * 14 , CL_MAX_DATE               * 14
@@ -34,10 +32,12 @@
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 
-#include "yombitu_oulan.h"
+#include "oulan_yombitu.h"
 
       KNBMECR = 0
       KPLEIN  = 0
+
+      CL_NULL  = 'NULL'//CHAR(0)
 
       INCQ(0) = 0
       INCQ(1) = 2
@@ -101,10 +101,10 @@
       CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
      &                       CL_MAX_DATE , CL_AUTORISATION ,
      &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-     &                       CL_LISTE_PARAM , I_NB_PARAM , Z_DONNEES ,
-     &                       CL_DONNEES , I_CQ_BDM , I_TYPE_SORTIE ,
+     &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
+     &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
      &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-     &                       DL_MIN_LON , DL_MAX_LON , CL_LISTE_STAT ,
+     &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
      &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
 
       PRINT *,' '
@@ -234,11 +234,12 @@
 
 !  direction et force du vent
 
-          IF ( Z_DONNEES(ID+4,JO).NE.RABSI .AND.
-     &         Z_DONNEES(ID+5,JO).NE.RABSI .AND.
+          IF ( Z_DONNEES(ID+4,JO).NE.RABSI  .AND.
+     &         Z_DONNEES(ID+5,JO).NE.RABSI  .AND.
      &         Z_DONNEES(ID+4,JO).NE.400.   .AND.
      &         I_CQ_BDM(ID+4,JO).NE.2       .AND.
-     &         I_CQ_BDM(ID+5,JO).NE.2             ) THEN
+     &         I_CQ_BDM(ID+5,JO).NE.2       .AND.
+     &         INT(Z_DONNEES(ID+3,JO)).EQ.0       ) THEN
             INBP = INBP + 1
             IVNM(INBP) = NVNUMB(1)
             ZPOB(INBP) = Z_DONNEES(ID+1,JO)

@@ -72,6 +72,7 @@ USE YOMFHD   , ONLY : LFGPHD
 !        Modified : 94-04-06 R. El Khatib Full-POS implementation
 !        Modified : 95-10-01 MPP Group *ECMWF* Message Passing version
 !        Modified : 14/10/96 M. Tolstykh - Fourier space hor. diffusion
+!        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
 
 !     ------------------------------------------------------------------
 #endif
@@ -94,7 +95,7 @@ LOGICAL LDTRAJ
 
 
 CHARACTER*1 CDCONF
-REAL_B :: PSOA1(0:NLEI3,NLEI2),       PAOA1(0:NLEI3,NLEI2)
+REAL_B :: PSOA1(NLEI2,0:NLEI3),       PAOA1(NLEI2,0:NLEI3)
 REAL_B :: PGPB(:)
 INTEGER_M :: KSTAB(NSTALB:NSTAUB)
 

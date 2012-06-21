@@ -30,6 +30,8 @@
 !      biais_archiv.f : BIAIS_ARCHIV
 !      interne : BIAIS_SCAN, BIAIS_LECSCAN, BIAIS_MOINSCAN, BIAIS_COEF
 !
+!---------------------------------------------------------------------
+! 05/10/1999 : V08 : separation data_tovs et Tb
 !=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
@@ -39,6 +41,7 @@
       INTEGER, INTENT(IN) :: KOBS, KNBTOT
 
       TYPE (DATA_TOVS) :: TOVS(KNBTOT)
+      REAL :: ZTB(KNBTOT,2,NBCANOA)
       REAL ZTSCAN(NBCANO,NBSCAN,NBBAND),ZTCOEF(NBCANO,NBPRED+1)
       INTEGER ITNBSC(NBCANO,NBSCAN,NBBAND)
 
@@ -46,12 +49,12 @@
 
 !  - 1 -  Lecture des donnees
 
-      CALL BIAIS_LECDATA_1(KOBS,KNBTOT,TOVS)
+      CALL BIAIS_LECDATA_1(KOBS,KNBTOT,TOVS,ZTB)
 
 !  - 2 - Calcul ou lecture des scan
 !====================================
       IF ( LCSCAN ) THEN
-          CALL BIAIS_SCAN(KNBTOT,TOVS,ZTSCAN,ITNBSC)
+          CALL BIAIS_SCAN(KNBTOT,TOVS,ZTB,ZTSCAN,ITNBSC)
       ELSE
           CALL BIAIS_LECSCAN(ZTSCAN,KCRD)
       ENDIF
@@ -60,9 +63,9 @@
 !=========================================================
       IF ( LCCOEF ) THEN
 ! elimination des biais angulaires
-          IF ( LUSCAN ) CALL BIAIS_MOINSCAN(KNBTOT,TOVS,ZTSCAN)
+          IF ( LUSCAN ) CALL BIAIS_MOINSCAN(KNBTOT,TOVS,ZTB,ZTSCAN)
 ! calculs
-          CALL BIAIS_COEF(KNBTOT,TOVS,ZTCOEF)
+          CALL BIAIS_COEF(KNBTOT,TOVS,ZTB,ZTCOEF)
       ENDIF
 
 !  - 4 -  Archivage des donnees
@@ -84,7 +87,7 @@
 !=====================================================================
 
 
-      SUBROUTINE BIAIS_SCAN(KNBTOT,PTOVS,PTSCAN,KTNBSC)
+      SUBROUTINE BIAIS_SCAN(KNBTOT,PTOVS,PTB,PTSCAN,KTNBSC)
 
 !=====================================================================
 !
@@ -93,6 +96,7 @@
 !  Arguments =
 !     Entrees : KNBTOT = nb d'obs total a utiliser
 !               PTOVS = données tovs
+!               PTB = Tb
 !     Sortie  : PTSCAN = biais angulaires 
 !                          tab(2,nb predictandes lus,nb angles)
 !               KTNBSC = nb valeurs dans calcul  tab(nb angles)
@@ -101,6 +105,10 @@
 !      biais_control.f : BIAIS_CONTROL_2
 !
 !---------------------------------------------------------------------
+! 05/10/1999 : V08 : separation data_tovs et Tb
+! 25/10/1999 : V08 : FAC=2
+! 14/12/1999 : V08 : FAC=4
+!=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
       USE BIAIS_MODULE
@@ -109,10 +117,12 @@
 
       INTEGER, INTENT(IN) :: KNBTOT
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS(KNBTOT)
+      REAL, INTENT(IN) :: PTB(KNBTOT,2,NBCANOA)
       REAL, INTENT(OUT) :: PTSCAN(NBCANO,NBSCAN,NBBAND)
       INTEGER, INTENT(OUT) :: KTNBSC(NBCANO,NBSCAN,NBBAND)
 
-      REAL ZTMOY(NBCANO,NBSCAN,NBBAND), ZTMROG(NBCANO), ZTSROG(NBCANO)
+      REAL ZTMOY(NBCANO,NBSCAN,NBBAND), ZTMROG(NBCANO)
+      REAL ZTSROG(NBCANO)
       REAL ZTMOY1(NBCANO,NBSCAN,NBBAND), ZTMOY0(NBCANO,NBBAND)
       INTEGER  ITNB1(NBCANO,NBSCAN,NBBAND),ITSEL(KNBTOT)
 
@@ -122,18 +132,18 @@
       ZTMOY0(:,:) = 0.
       KTNBSC(:,:,:) = 0
       ITNB1(:,:,:) = 0
-      ZFAC=3
+      ZFAC=4
 
       WRITE(NULOUT,1001)
 
 !  - 1 -  Controle de qualite avec moyenne et sigma
 
-      CALL BIAIS_SELDATA_2(KNBTOT,PTOVS,ITSEL)
-      CALL BIAIS_CONTROL_2(KNBTOT,PTOVS,ITSEL,ZTMROG,ZTSROG)
+      CALL BIAIS_SELDATA_2(KNBTOT,PTOVS,PTB,ITSEL)
+      CALL BIAIS_CONTROL_2(KNBTOT,PTOVS,PTB,ITSEL,ZTMROG,ZTSROG)
 
 !  - 2 -  Selection des donnees pour scan
 
-      CALL BIAIS_SELDATA_1(KNBTOT,PTOVS,ITSEL)
+      CALL BIAIS_SELDATA_1(KNBTOT,PTOVS,PTB,ITSEL)
 
 !  - 3 -  Calcul des sommes en fonction des angles
 
@@ -141,14 +151,15 @@
 	IF( ITSEL(JO) == 0 ) CYCLE doobs
         IS=PTOVS(JO)%NSCAN
         IB = FLOOR(PTOVS(JO)%VLAT/VBDIV) + NBOFF
-	IF( .NOT.LBIAIS_QC_RC(PTOVS(JO),ZTMROG,ZTSROG,ZFAC) )
+	IF( .NOT.LBIAIS_QC_RC(PTOVS(JO),PTB(JO,:,:),ZTMROG,ZTSROG,ZFAC) ) 
      &    CYCLE doobs
-        docanal : DO JC=1,NBCANO
-        IF ( LBIAIS_QC_0(JC,PTOVS(JO)) ) THEN
-          ZRES=PTOVS(JO)%VTB(2,JC)
-          ZTMOY(JC,IS,IB)=ZTMOY(JC,IS,IB)+ZRES
-          KTNBSC(JC,IS,IB)=KTNBSC(JC,IS,IB)+1
-        ENDIF
+        docanal : DO JC=1,NBCANOA
+	  IC=NTNUMCANO(JC)
+          IF ( LBIAIS_QC_0(IC,PTOVS(JO)) ) THEN
+            ZRES=PTB(JO,2,JC)
+            ZTMOY(IC,IS,IB)=ZTMOY(IC,IS,IB)+ZRES
+            KTNBSC(IC,IS,IB)=KTNBSC(IC,IS,IB)+1
+	  ENDIF
         ENDDO docanal
       ENDDO doobs
 
@@ -252,7 +263,7 @@ C  - 4 -  Fin du sous-programme
 
 !=====================================================================
 
-      SUBROUTINE BIAIS_MOINSCAN(KNBTOT,PTOVS,PTSCAN)
+      SUBROUTINE BIAIS_MOINSCAN(KNBTOT,PTOVS,PTB,PTSCAN)
 
 !=====================================================================
 !
@@ -261,11 +272,14 @@ C  - 4 -  Fin du sous-programme
 !  Arguments =
 !     Entree  : KNBTOT = nb d'obs total a utiliser
 !               PTOVS = données tovs
+!               PTB = Tb
 !               PTSCAN = biais angulaires 
 !
 !     Sortie  : PTOVS = Tb et Res modifies
 !
 !---------------------------------------------------------------------
+! 05/10/1999 : V08 : separation data_tovs et Tb
+!=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
       USE BIAIS_MODULE
@@ -273,6 +287,7 @@ C  - 4 -  Fin du sous-programme
 
       INTEGER, INTENT(IN) :: KNBTOT
       TYPE (DATA_TOVS), INTENT(INOUT) :: PTOVS(KNBTOT)
+      REAL, INTENT(INOUT) :: PTB(KNBTOT,2,NBCANOA)
       REAL, INTENT(IN) :: PTSCAN(NBCANO,NBSCAN,NBBAND)
       REAL ZTBIAIS(NBCANO)
 
@@ -283,10 +298,11 @@ C  - 4 -  Fin du sous-programme
       doobs : DO JO=1, KNBTOT
         IS=PTOVS(JO)%NSCAN
 	CALL GET_SCANBIAIS(IS,PTOVS(JO)%VLAT,PTSCAN,ZTBIAIS)
-        DO JC=1,NBCANO
-          PTOVS(JO)%VTB(1,JC)=PTOVS(JO)%VTB(1,JC)-ZTBIAIS(JC)
-          PTOVS(JO)%VTB(2,JC)=PTOVS(JO)%VTB(2,JC)-ZTBIAIS(JC)
-      ENDDO
+        DO JC=1,NBCANOA
+	  IC=NTNUMCANO(JC)
+          PTB(JO,1,JC)=PTB(JO,1,JC)-ZTBIAIS(IC)
+          PTB(JO,2,JC)=PTB(JO,2,JC)-ZTBIAIS(IC)
+        ENDDO
       ENDDO doobs
 
 !  - 2 -  Formats
@@ -299,7 +315,7 @@ C  - 4 -  Fin du sous-programme
 
 !=====================================================================
 
-      SUBROUTINE BIAIS_COEF(KNBTOT,PTOVS,PTCOEF)
+      SUBROUTINE BIAIS_COEF(KNBTOT,PTOVS,PTB,PTCOEF)
 
 !=====================================================================
 !
@@ -315,6 +331,10 @@ C  - 4 -  Fin du sous-programme
 !      biais_lib.f : INVMAT
 !
 !---------------------------------------------------------------------
+! 05/10/1999 : V08 : separation data_tovs et Tb
+! 22/10/1999 : V08 : chgt ordre MASK et THIN
+! 25/10/1999 : V08 : FAC=2  constant - modif appel thinning
+!=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
       USE BIAIS_MODULE
@@ -323,17 +343,18 @@ C  - 4 -  Fin du sous-programme
 
       INTEGER, INTENT(IN) :: KNBTOT
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS(KNBTOT)
+      REAL, INTENT(IN) :: PTB(KNBTOT,2,NBCANOA)
       REAL, INTENT(OUT) :: PTCOEF(NBCANO,NBPRED+1)
 
       REAL ZTMROG(NBCANO), ZTSROG(NBCANO)
       REAL ZTYMOY(NBCANO), ZTXMOY(NBCANO,NBPRED), ZTYCOV(NBCANO)
       REAL ZTXYCOV(NBCANO,NBPRED), ZTXCOV(NBCANO,NBPRED,NBPRED)
-      INTEGER ITFAC(5), ITHIN(3), ITNB(NBCANO), ITSEL(KNBTOT)
+      INTEGER ITHIN(3,5), ITNB(NBCANO), ITSEL(KNBTOT)
       REAL ZTXYC2(NBPRED), ZTVAP(NBPRED), ZTVEP(NBPRED,NBPRED)
       REAL ZTW(4900), ZTD(NBPRED)
 
-      ITFAC=(/5,4,3,4,5/)
-      ITHIN(:)=0
+      ZFAC=4
+      ITHIN(:,:)=0
       ZTYMOY(:)=0.
       ZTXMOY(:,:)=0.
       ZTXYCOV(:,:)=0.
@@ -346,11 +367,11 @@ C  - 4 -  Fin du sous-programme
 
 !  - 1 -  Selection des donnees
 
-      CALL BIAIS_SELDATA_2(KNBTOT,PTOVS,ITSEL)
+      CALL BIAIS_SELDATA_2(KNBTOT,PTOVS,PTB,ITSEL)
 
 !  - 2 -  Controle de qualite avec moyenne et sigma
 
-      CALL BIAIS_CONTROL_3(KNBTOT,PTOVS,ITSEL,ZTMROG,ZTSROG)
+      CALL BIAIS_CONTROL_3(KNBTOT,PTOVS,PTB,ITSEL,ZTMROG,ZTSROG)
 
 !  - 3 -  Calcul des sommes 
 
@@ -359,29 +380,29 @@ C  - 4 -  Fin du sous-programme
       doobs : DO JO=1,KNBTOT
         IF( ITSEL(JO) == 0 ) CYCLE doobs
         IS=PTOVS(JO)%NSCAN
-        IF ((IS <=2).OR.(IS >= NBSCAN-1)) CYCLE doobs
+        IF ((IS <= NBORSCAN).OR.(IS >= NBSCAN-NBORSCAN+1)) CYCLE doobs
+        IF( .NOT.LBIAIS_QC_THIN(PTOVS(JO),ITHIN) ) CYCLE doobs
         IF( .NOT.LBIAIS_MASKRS(PTOVS(JO)%VLAT,PTOVS(JO)%VLON) ) 
      &	   CYCLE doobs
-        IF( .NOT.LBIAIS_QC_THIN(PTOVS(JO),ITHIN) ) CYCLE doobs
         IB=INT(PTOVS(JO)%VLAT/30.000001)+3
-        ZFAC=ITFAC(IB)
-	IF ( .NOT.LBIAIS_QC_RC(PTOVS(JO),ZTMROG,ZTSROG,ZFAC) )
+	IF(.NOT.LBIAIS_QC_RC(PTOVS(JO),PTB(JO,:,:),ZTMROG,ZTSROG,ZFAC))
      &    CYCLE doobs
 
-        docanal1 : DO JC=1,NBCANO
-          IF ( LBIAIS_QC_0(JC,PTOVS(JO)) ) THEN
-            ZRES=PTOVS(JO)%VTB(2,JC)
-            ZTYMOY(JC)=ZTYMOY(JC) + ZRES
-            ZTYCOV(JC)=ZTYCOV(JC) + ZRES*ZRES
+        docanal1 : DO JC=1,NBCANOA
+	  IC=NTNUMCANO(JC)
+          IF ( LBIAIS_QC_0(IC,PTOVS(JO)) ) THEN
+            ZRES=PTB(JO,2,JC)
+            ZTYMOY(IC)=ZTYMOY(IC) + ZRES
+            ZTYCOV(IC)=ZTYCOV(IC) + ZRES*ZRES
             doprede : DO JPE=1,NBPRED
-              ZTXMOY(JC,JPE)=ZTXMOY(JC,JPE)+PTOVS(JO)%PREDE(JPE)
-              ZTXYCOV(JC,JPE)=ZTXYCOV(JC,JPE)+PTOVS(JO)%PREDE(JPE)*ZRES
+              ZTXMOY(IC,JPE)=ZTXMOY(IC,JPE)+PTOVS(JO)%PREDE(JPE)
+              ZTXYCOV(IC,JPE)=ZTXYCOV(IC,JPE)+PTOVS(JO)%PREDE(JPE)*ZRES
               DO JE=1,NBPRED
-                ZTXCOV(JC,JPE,JE)=ZTXCOV(JC,JPE,JE)
-     &                + PTOVS(JO)%PREDE(JPE)*PTOVS(JO)%PREDE(JE)
+                ZTXCOV(IC,JPE,JE)=ZTXCOV(IC,JPE,JE)
+     &               + PTOVS(JO)%PREDE(JPE)*PTOVS(JO)%PREDE(JE)
               ENDDO
             ENDDO doprede
-          ITNB(JC)=ITNB(JC)+1
+            ITNB(IC)=ITNB(IC)+1
           ENDIF
         ENDDO docanal1
 
@@ -414,7 +435,6 @@ C  - 4 -  Fin du sous-programme
           WRITE(NULOUT,9011) JC
           CYCLE docanal4
         ENDIF
-!        CALL F02ABE(ZTXCOV(JC,:,:),NBPRED,NBPRED,
         CALL F02ABF(ZTXCOV(JC,:,:),NBPRED,NBPRED,
      &         ZTVAP,ZTVEP,NBPRED,ZTW,IFAIL)
         IF (IFAIL /= 0) THEN

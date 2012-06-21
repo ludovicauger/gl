@@ -4,15 +4,16 @@ SUBROUTINE CRR1CBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE,&
                      &KBODYEFL,KBODYERL,KBODYETL,&
                      &KDATEV2                                     )
 
-!**** SUBROUTINE CRR1CBODE - BODY ENTRY (1C LEVEL RADIANCE DEPENDENT
-!                            PART)
+!**** SUBROUTINE CRR1CBODE - BODY ENTRY (1C LEVEL/GEOS RADIANCE
+!                            DEPENDENT PART)
 
 !        D. VASILJEVIC     ECMWF     04/07/94
 
 !     PURPOSE
 !     -------
 
-!        CREATE A CMA BODY ENTRY FOR 1C LEVEL RADIANCE DEPENDENT PART
+!        CREATE A CMA BODY ENTRY FOR 1C LEVEL/GEOS RADIANCE
+!     DEPENDENT PART
 
 !**   INTERFACE
 !     ---------
@@ -97,8 +98,8 @@ INTEGER_M :: IPOS
 
 !*
 
-!        1.             CREATE A BODY ENTRY (1C LEVEL RADIANCE
-!                       --------------------------------------
+!        1.             CREATE A BODY ENTRY (1C LEVEL/GEOS RADIANCE
+!                       -------------------------------------------
 !                       DEPENDENT PART)
 !                       ---------------
 
@@ -107,7 +108,7 @@ INTEGER_M :: IPOS
 
 IPOS = KBODYEFL + KBODYERL
 
-!*          1.2         LEVEL 1C RADIANCE
+!*          1.2         LEVEL 1C/GEOS RADIANCE
 
 IF(KOBTYP == NSATEM.AND.KCDTYP == NGTHRB     )       THEN
 

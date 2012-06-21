@@ -20,7 +20,7 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
           &,PO5,PQ5 &
           &,PUF05,PVF05 &
           &,PUF5,PVF5,PCF5 &
-          &,PUFZ,PVFZ)
+          &,PUFZ,PVFZ,PUFZ5,PVFZ5)
 
 #ifdef DOC
 !**** *LARCIN2TL -semi-LAgrangian scheme:   (tangent-linear version)
@@ -198,6 +198,13 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !          PVFZ    - Interpolated quantity at the origin point
 !                    in the V component of momentum equation
 !                    [used if L2TLFF=.T. in 2TL scheme]
+! ------------------------ trajectory variables ---------------------------
+!          PUFZ5   - Interpolated quantity at the origin point
+!                    in the U component of momentum equation
+!                    [used if L2TLFF=.T. in 2TL scheme]
+!          PVFZ5   - Interpolated quantity at the origin point
+!                    in the V component of momentum equation
+!                    [used if L2TLFF=.T. in 2TL scheme]
 
 !        Implicit arguments :
 !        --------------------
@@ -322,6 +329,8 @@ REAL_B,INTENT(OUT) ::  PVF05(KPROMA)
 REAL_B,INTENT(OUT) ::  PUF5 (KPROMA)
 REAL_B,INTENT(OUT) ::  PVF5 (KPROMA)
 REAL_B,INTENT(OUT) ::  PCF5 (KPROMA)
+REAL_B,INTENT(OUT) ::  PUFZ5(KPROMA)
+REAL_B,INTENT(OUT) ::  PVFZ5(KPROMA)
 
 !     LOCAL:
 REAL_B :: ZDLAT(KPROMA)
@@ -521,13 +530,14 @@ IF (KWISA(1) == 3) THEN
    &,PCSL,PCSL5,PCF,PCF5)
 
   IF (IWLAG == 3) THEN
-! (TL of this loop not done)
-!           Save PUF,PVF in case of refined treatment of
-!           Coriolis term in 2TL scheme:
-!         DO JROF=KSTART,KPROF
-!           PUFZ(JROF)=PUF(JROF)
-!           PVFZ(JROF)=PVF(JROF)
-!         ENDDO
+!      Save PUF,PVF in case of refined treatment of
+!      Coriolis term in 2TL scheme:
+    DO JROF=KSTART,KPROF
+      PUFZ(JROF)=PUF(JROF)
+      PVFZ(JROF)=PVF(JROF)
+      PUFZ5(JROF)=PUF5(JROF)
+      PVFZ5(JROF)=PVF5(JROF)
+    ENDDO
     CALL LAIDLITL(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
      &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),ZDLAT5,ZDLO5(1,1,1)&
      &,IL0(1,1,1),PUSL2,PUSL25,ZUF,ZUF5)

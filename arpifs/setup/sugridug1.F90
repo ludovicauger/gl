@@ -40,7 +40,7 @@ SUBROUTINE SUGRIDUG1
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -124,7 +124,7 @@ IF( LGPQ )THEN
       ZSPQ(NASM0(0))=ZQMIN+ (ZQMAX-ZQMIN)*&
        &MAX(_ZERO_,REAL(2*JLEV,JPRB)/REAL(NFLEVG,JPRB)-_ONE_)
     ENDIF
-    CALL SPEREESM(1,1,ZSPQ,ZZQT0(1,JLEV))
+    CALL SPEREE(1,1,ZSPQ,ZZQT0(1,JLEV))
   ENDDO
   DEALLOCATE(ZSPQ)
   ZQT0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)

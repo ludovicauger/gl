@@ -40,7 +40,7 @@ USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,&
 ! HWOPF(N+1+i)= weight of x(n-i) -N<=i<=N                    
 ! --> SIMFIL (Ideal low-pass, with or without Lanczos window)
 ! --> OPTFIL (Optimal)                                       
-! --> DOLFIL (Dolph-Chebyshev)                               
+! --> DOLFIL (Dolph-Chebyshev, as a filter or a window)                               
 
 !     Externals : DOLFIL, OPTFIL, SIMFIL, RECFIL
 !     ---------
@@ -64,6 +64,7 @@ USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,&
 !                            SIMPFIL-> SIMFIL; call to OPTFIL changed
 !                            filter type now defined by NTPDFI
 !                            no more filtering of boundary fields
+!        P.Gauthier:99-10-07 Dolph-Chebyshev window added (NTPDFI = 5) 
 !----------------------------------------------------------------------
 #endif
 
@@ -86,8 +87,10 @@ LLPRINT = NEDFI == 0
 ! Diabatic steps
 IF (LRECURS) THEN
   CALL RECFIL(NTPDFI,NORDFI,TAUC,RTDFI,2*NSTDFI,HWREC,HWOPF)
+ELSEIF (NTPDFI == 5) THEN
+  CALL DOLFIL(TAUC,RTDFI,NSTDFI,.TRUE.,HWOPF)
 ELSEIF (NTPDFI == 4) THEN
-  CALL DOLFIL(TAUS,RTDFI,NSTDFI,LLPRINT,HWOPF)
+  CALL DOLFIL(TAUS,RTDFI,NSTDFI,.FALSE.,HWOPF)
 ELSEIF (NTPDFI == 3) THEN
   CALL OPTFIL(TAUP,TAUS,RTDFI,NSTDFI,LLPRINT,HWOPF)
 ELSEIF (NTPDFI == 2) THEN
@@ -96,7 +99,7 @@ ELSE
   CALL SIMFIL(NSTDFI,.FALSE.,HWOPF)
 ENDIF
 
-ZS= _ZERO_
+ZS= 0._JPRB
 DO J=1,2*NSTDFI+1
   ZS= ZS + HWOPF(J)
 ENDDO
@@ -109,8 +112,10 @@ LLADFIL= (NSTDFIA /= NSTDFI) .AND.&
 IF (LLADFIL) THEN
   IF (LRECURS) THEN
     CALL RECFIL(NTPDFI,NORDFI,TAUC,RTDFIA,2*NSTDFIA,ZWA,HWOPFA)
+  ELSEIF (NTPDFI == 5) THEN
+    CALL DOLFIL(TAUC,RTDFIA,NSTDFIA,.TRUE.,HWOPFA)
   ELSEIF (NTPDFI == 4) THEN
-    CALL DOLFIL(TAUS,RTDFIA,NSTDFIA,LLPRINT,HWOPFA)
+    CALL DOLFIL(TAUS,RTDFIA,NSTDFIA,.FALSE.,HWOPFA)
   ELSEIF (NTPDFI == 3) THEN
     CALL OPTFIL(TAUP,TAUS,RTDFIA,NSTDFIA,LLPRINT,HWOPFA)
   ELSEIF (NTPDFI == 2) THEN
@@ -119,7 +124,7 @@ IF (LLADFIL) THEN
     CALL SIMFIL(NSTDFIA,.FALSE.,HWOPFA)
   ENDIF
 
-  ZS= _ZERO_
+  ZS= 0._JPRB
   DO J=1,2*NSTDFIA+1
     ZS= ZS + HWOPFA(J)
   ENDDO

@@ -9,11 +9,12 @@ SUBROUTINE CLOUDSC &
      &PVERVEL,  PAP,      PAPH,     PGEO,&
      &PGEOH,    LDCUM,    KCBOT,    KCTOP,   KTYPE,&
      &PLU,      PLUDE,    PMFU,     PMFD,&
-     &LDLAND,       &
+     &LDLAND,   LDSLPHY,&
      &LDSC,     KBOTSC,   PQFLDIA,  PSFLDIA,&
-!---prognostoc fields
+!---prognostic fields
      &PL,       PI,       PA,&
      &PTENL,    PTENI,    PTENA,&
+     &PLIOLD,   PLINEW,&
 !---resulting fluxes
      &PFSQLF,   PFSQIF ,  PFCQNNG,  PFCQLNG,&
      &PFPLSL,   PFPLSN,   PFHPSL,   PFHPSN )
@@ -92,9 +93,9 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &RTICE    ,RTICECU
 USE YOECLDP  , ONLY : RAMID    ,RCLDIFF  ,RCLCRIT  ,RKCONV   ,&
             &RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,&
-            &RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN
-
-
+            &RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN    ,RASMICE  ,&
+            &RBSMICE
+USE YOMSLPHY , ONLY : RSLWX
 
 IMPLICIT NONE
 
@@ -112,7 +113,6 @@ REAL_B :: PTSPHY
 LOGICAL LLO1,LLO2,LLO3,LLO4
 LOGICAL LOH,LOM,LOL
 
-
 !---input variables
 REAL_B ::     PT(KLON,KLEV),          PQ(KLON,KLEV),&
          &PAP(KLON,KLEV),         PAPH(KLON,KLEV+1),&
@@ -125,6 +125,7 @@ REAL_B ::     PDTDIAB(KLON,KLEV),PHRSW(KLON,KLEV),       PHRLW(KLON,KLEV)
 REAL_B ::     PLU(KLON,KLEV),         PLUDE(KLON,KLEV),&
          &PMFU(KLON,KLEV),        PMFD(KLON,KLEV)
 LOGICAL  LDLAND(KLON)
+LOGICAL  LDSLPHY
 REAL_B ::     PQFLDIA(KLON,KLEV+1),   PSFLDIA(KLON,KLEV+1)
 INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON)
 INTEGER_M ::  KBOTSC(KLON),           KTYPE(KLON)
@@ -134,8 +135,8 @@ LOGICAL  LDCUM(KLON),            LDSC(KLON)
 REAL_B ::     PL(KLON,KLEV),        PA(KLON,KLEV),&
          &PI(KLON,KLEV), &
          &PTENL(KLON,KLEV),     PTENA(KLON,KLEV),&
-         &PTENI(KLON,KLEV)
-
+         &PTENI(KLON,KLEV),&
+         &PLIOLD(KLON,KLEV),    PLINEW(KLON,KLEV)
 !---source terms for budget
 REAL_B ::     ZLCOND1(KLON,KLEV),     ZLCOND2(KLON,KLEV),&
          &ZLEVAP(KLON,KLEV),      ZLEROS(KLON,KLEV),&
@@ -150,57 +151,67 @@ REAL_B ::     PFHPSL(KLON,KLEV+1),    PFHPSN(KLON,KLEV+1),&
 
 !---local fields
 REAL_B ::     ZQS(KLON,KLEV),         ZLCLD(KLON),&
-         &ZAMEAN(KLON),           ZACOND(KLON),&
+         &ZAMEAN(KLON,KLEV),      ZACOND(KLON),&
          &ZAEVAP(KLON),&
          &ZAEROS(KLON),&
          &ZADETR(KLON),&
          &ZASCGE(KLON),&
          &ZREVAP(KLON),           ZSEVAP(KLON),&
          &ZDPREC(KLON),           ZSMELT(KLON),&
-         &ZPREC(KLON),            ZPRCADJ(KLON),&
-         &ZCOVPC(KLON),           ZDQSDT(KLON),&
+         &ZPRCADJ(KLON),          ZDQSDT(KLON),&
          &ZTOLD(KLON),            ZQOLD(KLON),&
          &ZQMDL(KLON),            ZPP(KLON),&
-         &ZDTGDP(KLON),           ZTRPAUS(KLON)
+         &ZDTGDP(KLON),           ZTRPAUS(KLON),&
+         &ZCOVPCLR(KLON),         ZCOVPCLD(KLON),&
+         &ZPRECLR(KLON),          ZPRECLD(KLON),&
+         &ztcc(klon),             zsedflx(klon)
 REAL_B ::     ZDTFORC(KLON),          ZDTDIAB(KLON)
 REAL_B ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV)
 REAL_B ::     ZBUOINT(KLON),          ZWENTR(KLON),&
          &ZSFLEN(KLON),           zldefr(klon),&
-         &ZLFLEN(KLON),           &
+         &ZLFLEN(KLON),&
          &ZLUSC(KLON),            ZSUMDP(KLON)
 REAL_B ::     ZALUDEM(KLON),          ZACONDM(KLON),&
          &ZASCGEM(KLON),          ZAEVAPM(KLON),&
-         &ZAEROSM(KLON),          ZLDIFDT(KLON,KLEV)
+         &ZAEROSM(KLON),          ZLDIFDT(KLON,KLEV),&
+         &ZDET(KLON),             ZDTGDPF(KLON),&
+         &ZMFLXDP(KLON),          ZLCUST(KLON),&
+         &ZACUST(KLON)
+
 !---for flux calculation
 REAL_B ::     ZQTORIG(KLON,KLEV),      ZTTORIG(KLON,KLEV),&
          &ZUTORIG(KLON,KLEV),      ZVTORIG(KLON,KLEV)
 REAL_B ::     ZDL(KLON,KLEV),          ZDA(KLON,KLEV)
 REAL_B ::     ZL(KLON,KLEV),           ZA(KLON,KLEV)
 REAL_B ::     ZLNEG(KLON,KLEV)
+REAL_B ::     ZAORIG(KLON,KLEV), ZLORIG(KLON,KLEV)
 LOGICAL  LLFLAG(KLON)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICALL, IK, JK, JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z1D1PA, Z1D1PB, ZAA, ZACPDT, ZADT, ZALFA,&
-          &ZALFA1, zalfacu, ZALFAI, zalfals, ZALFAW, &
-          &ZANEW, ZB, ZBETA, ZBETA1, ZBOTT, ZC, ZCBF, &
-          &ZCDMAX, ZCFPR, ZCKCODT, ZCLDNEW, ZCLDOLD, &
-          &ZCOND, ZCONS1, ZCONS1A, ZCONS2, ZCONS3, ZCOR, &
-          &ZCPDG, ZD, ZDACOND, ZDCLLD, ZDLSUM, ZDLTOP, &
-          &ZDPEVAP, ZDPMXDT, ZDPR, ZDPRADJ, ZDPRSFL, &
-          &ZDPS, ZDPSSFL, ZDQ, ZDQBASE, ZDSV, ZDT, ZDTDP, &
-          &ZDTFLEN, ZE, ZEPSEC, ZFAC, ZGDCP, ZGDPDN, &
-          &ZGDPH, ZGDPUP, ZINEW, ZINT, ZLCRIT, ZLINEW, &
-          &ZLNEW, ZLSEDIM, ZMAGIC, ZMFDN, ZMFLBAS, ZPR, &
-          &ZPRCGEN, ZPRECIP, ZPRNEW, ZPROLD, ZQADIAB, &
-          &ZQCP, ZQCPDT, ZQDNEW, ZQK, ZQKLEV, ZQPH, &
-          &ZQSAT, ZQTMST, ZQUNEW, ZRDCP, ZRHC, ZRHO, &
-          &ZSD, ZSDNEW, ZSIG, ZSIGK, ZSNMLT, ZSU, ZSUNEW, &
-          &ZTADIAB, ZTNEW, ZUDNEW, ZUUNEW, ZVDNEW, ZVICE, &
-          &ZVUNEW, ZWTOT, ZXAB, ZZCO, ZZDL, ZZDQAD, &
-          &ZZRH, ZZZDT
+REAL_B :: Z1D1PA, Z1D1PB, ZAA, ZACPDT,&
+          &ZADT, ZALFA, ZALFA1, zalfacu, zalfals, zalfasmice, &
+          &ZALFAW, ZANEW, zaovlp, ZB, zbeta, ZBETA1, &
+          &ZBOTT, ZC, ZCBF, ZCDMAX, ZCFPR, ZCKCODT, &
+          &ZCLDNEW, ZCLDOLD, ZCOND, ZCONS1, ZCONS1A, &
+          &ZCONS2, ZCONS3, ZCOR, zcorqs, ZCPDG, zd, &
+          &ZD1, zd2, ZDACLDCLR, ZDACLRCLD, ZDACOND, &
+          &zdenom, ZDLSUM, ZDLTOP, ZDPEVAP, ZDPMXDT, &
+          &ZDPR, ZDPRECLDCLR, ZDPRECLRCLD, zdprlim, &
+          &ZDPRSFL, ZDPSSFL, ZDQ, ZDQBASE, zdqlim, zdqsdtemp, &
+          &ZDSV, ZDT, zdtcc, ZDTDP, ZDTFLEN, ZE, ZEPSEC, &
+          &zesdp, ZFAC, zfaci, zfacw, ZGDCP, ZGDPDN, &
+          &ZGDPH, ZGDPUP, zicegm3, ZINEW, ZINT, ZLCRIT, &
+          &ZLINEW, ZLNEW, ZLSEDIM, ZMFDN, ZMFLBAS, &
+          &ZPFPTOT, ZPR, ZPRCGEN, ZPRECIP, ZPRNEW, ZPROLD, &
+          &ZQADIAB, ZQCP, ZQCPDT, ZQDNEW, ZQE, ZQK, &
+          &ZQKLEV, ZQPH, ZQSAT, ZQTMST, ZQUNEW, ZRDCP, &
+          &ZRHC, ZRHO, ZSD, ZSDNEW, ZSIG, ZSIGK, zsmicegm3, &
+          &ZSNMLT, ZSU, ZSUNEW, ZTADIAB, ztccm1, ZTNEW, &
+          &ZUDNEW, ZUUNEW, ZVDNEW, ZVICE, ZVUNEW, ZWTOT, &
+          &ZXAB, ZZCO, ZZDL, ZZDQAD, ZZRH, ZZZDT
 
 
 !DIR$ VFUNCTION EXPHF
@@ -212,14 +223,25 @@ REAL_B :: Z1D1PA, Z1D1PB, ZAA, ZACPDT, ZADT, ZALFA,&
 !              INITIALIZE SOURCE TERMS AND CHECK A AND L
 !              FOR MINIMUM LIMITS
 
-
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    ZL(JL,JK)=PL(JL,JK)+PI(JL,JK)+PTSPHY*(PTENL(JL,JK)+PTENI(JL,JK))
-    ZA(JL,JK)=PA(JL,JK)+PTSPHY*PTENA(JL,JK)
-    ZTP1(JL,JK)=PT(JL,JK)+PTSPHY*PTENT(JL,JK)
-    ZQP1(JL,JK)=PQ(JL,JK)+PTSPHY*PTENQ(JL,JK)
-    ZQP1(JL,JK)=MAX(ZQP1(JL,JK),_ZERO_)
+    IF ( LDSLPHY ) THEN
+      ZL(JL,JK)=PLIOLD(JL,JK)
+      ZLORIG(JL,JK)=PLIOLD(JL,JK)
+      ZA(JL,JK)=PA(JL,JK)
+      ZAORIG(JL,JK)=PA(JL,JK)
+      ZTP1(JL,JK)=PT(JL,JK)
+      ZQP1(JL,JK)=PQ(JL,JK)
+      ZQP1(JL,JK)=MAX(ZQP1(JL,JK),_ZERO_)
+    ELSE
+      ZL(JL,JK)=PL(JL,JK)+PI(JL,JK)+PTSPHY*(PTENL(JL,JK)+PTENI(JL,JK))
+      ZLORIG(JL,JK)=PL(JL,JK)+PI(JL,JK)+PTSPHY*(PTENL(JL,JK)+PTENI(JL,JK))
+      ZA(JL,JK)=PA(JL,JK)+PTSPHY*PTENA(JL,JK)
+      ZAORIG(JL,JK)=PA(JL,JK)+PTSPHY*PTENA(JL,JK)
+      ZTP1(JL,JK)=PT(JL,JK)+PTSPHY*PTENT(JL,JK)
+      ZQP1(JL,JK)=PQ(JL,JK)+PTSPHY*PTENQ(JL,JK)
+      ZQP1(JL,JK)=MAX(ZQP1(JL,JK),_ZERO_)
+    ENDIF
     ZTTORIG(JL,JK)=PTENT(JL,JK)
     ZQTORIG(JL,JK)=PTENQ(JL,JK)
     ZUTORIG(JL,JK)=PTENU(JL,JK)
@@ -252,6 +274,7 @@ DO JK=1,KLEV
       ZA(JL,JK)=_ONE_
     ENDIF
     ZLNEG(JL,JK)=_ZERO_
+    ZAMEAN(JL,JK)=_ZERO_
   ENDDO
 ENDDO
 
@@ -280,9 +303,6 @@ ZCONS2=_ONE_/(RG*PTSPHY)
 ZCONS3=_HALF_*RCPD*RETV
 ZEPSEC=1.E-10_JPRB
 ZCKCODT=RKCONV*PTSPHY
-!--weighting factor for LW heating rate      
-!      ZMAGIC=0.5
-ZMAGIC=_ONE_
 
 DO JL=KIDIA,KFDIA
   IF(LDCUM(JL)) LDSC(JL)=.FALSE.
@@ -311,7 +331,7 @@ DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZLDIFDT(JL,JK)=RCLDIFF*PTSPHY
     IF(KTYPE(JL) == _TWO_.AND.PLUDE(JL,JK) > _ZERO_)&
-     &ZLDIFDT(JL,JK)=5._JPRB*ZLDIFDT(JL,JK)
+     &ZLDIFDT(JL,JK)=10._JPRB*ZLDIFDT(JL,JK)
     ZQS(JL,JK)=FOEEWM(ZTP1(JL,JK))/PAP(JL,JK)
     ZQS(JL,JK)=MIN(_HALF_,ZQS(JL,JK))
     ZQS(JL,JK)=ZQS(JL,JK)/(_ONE_-RETV*ZQS(JL,JK))
@@ -328,16 +348,19 @@ DO JK=1,KLEV-1
 ENDDO
 
 DO JL=KIDIA,KFDIA
-  ZPREC(JL)=_ZERO_
-  ZCOVPC(JL)=_ZERO_
+  ZPRECLR(JL)=_ZERO_
+  ZPRECLD(JL)=_ZERO_
   ZALUDEM(JL)=_ZERO_
   ZACONDM(JL)=_ZERO_
   ZASCGEM(JL)=_ZERO_
   ZAEVAPM(JL)=_ZERO_
   ZAEROSM(JL)=_ZERO_
+  ZCOVPCLR(JL)=_ZERO_
+  ZCOVPCLD(JL)=_ZERO_
   IF(.NOT.LDSC(JL)) ZLUSC(JL)=_ZERO_
   PFPLSL(JL,1)=_ZERO_
   PFPLSN(JL,1)=_ZERO_
+  ZTCC(JL)=_ZERO_
 ENDDO
 
 !----------------------------------------------------------------------
@@ -400,32 +423,51 @@ DO JK=1,KLEV
     ZASCGE(JL)=_ZERO_
     ZDPREC(JL)=_ZERO_
     ZSMELT(JL)=_ZERO_
-    ZSMELT(JL)=_ZERO_
-    ZAMEAN(JL)=_ZERO_
     ZWENTR(JL)=_ZERO_
     ZSFLEN(JL)=_ZERO_
     ZLFLEN(JL)=_ZERO_
     ZDTFORC(JL)=_ZERO_
     ZDTDIAB(JL)=_ZERO_
+    ZMFLXDP(JL)=_ZERO_
+    ZLCUST(JL)=_ZERO_
+    ZACUST(JL)=_ZERO_
+    ZDET(JL)=_ZERO_
+    if(jk > 1) then
+      ZDTGDPF(JL)=PTSPHY*RG/(PAP(JL,JK)-PAP(JL,JK-1))
+    end if
     ZDTGDP(JL)=PTSPHY*RG/(PAPH(JL,JK+1)-PAPH(JL,JK))
     ZLCLD(JL)=ZL(JL,JK)/MAX(ZA(JL,JK),ZEPSEC)
   ENDDO
 !----------------------------------------------------------------------
 
 
-!        3.1      DETRAINMENT OF CLOUD AIR FROM CONVECTIVE UPDRAFTS
-!                 -------------------------------------------------
+!        3.1      SOURCE TERMS FROM CONVECTION
+!                 ----------------------------
 
 
   IF(JK < KLEV) THEN
     DO JL=KIDIA,KFDIA
+
+!        DETRAINMENT
+
       PLUDE(JL,JK)=PLUDE(JL,JK)*ZDTGDP(JL)
       LLO1=LDCUM(JL).AND.PLUDE(JL,JK) > RLMIN.AND.PLU(JL,JK+1)> ZEPSEC
       IF(LLO1) THEN
         ZADETR(JL)=PLUDE(JL,JK)/PLU(JL,JK+1)
+        ZDET(JL)=ZADETR(JL)*ZL(JL,JK)
       ELSE
         PLUDE(JL,JK)=_ZERO_
+        ZDET(JL)=_ZERO_
       ENDIF
+
+!        SUBSIDENCE
+
+      IF((PMFU(JL,JK)+PMFD(JL,JK)) > _ZERO_.AND.JK > 1) THEN
+        ZMFLXDP(JL)=(PMFU(JL,JK)+PMFD(JL,JK))*ZDTGDPF(JL)
+        ZLCUST(JL)=ZMFLXDP(JL)*(ZL(JL,JK-1)-ZL(JL,JK))
+        ZACUST(JL)=ZMFLXDP(JL)*(ZA(JL,JK-1)-ZA(JL,JK))
+      ENDIF
+
 
 !     freezing of detrained water because of different
 !     mixed phase in convection
@@ -456,7 +498,7 @@ DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       LLO1=ZA(JL,JK) > _ZERO_.AND.ZA(JL,JK-1) == _ZERO_
       IF(LLO1) THEN
-        ZWENTR(JL)=-RENTRRA*ZMAGIC*PHRLW(JL,JK)&
+        ZWENTR(JL)=-RENTRRA*PHRLW(JL,JK)&
          &*(PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZCPDG
         ZWENTR(JL)=MAX(_ZERO_,ZWENTR(JL))
       ENDIF
@@ -551,10 +593,9 @@ DO JK=1,KLEV
     ZMFDN=_ZERO_
     IF(JK < KLEV) ZMFDN=PMFU(JL,JK+1)+PMFD(JL,JK+1)
     ZWTOT=PVERVEL(JL,JK)+_HALF_*RG*(PMFU(JL,JK)+PMFD(JL,JK)+ZMFDN)
-    IF(PMFU(JL,JK) > _ZERO_.AND.ZWTOT < _ZERO_) ZWTOT=_ZERO_
     ZWTOT=MIN(ZDPMXDT,MAX(-ZDPMXDT,ZWTOT))
     ZDTFLEN=-ZSFLEN(JL)*ZDTGDP(JL)
-    ZZZDT=PDTDIAB(JL,JK)+PHRSW(JL,JK)+ZMAGIC*PHRLW(JL,JK)
+    ZZZDT=PDTDIAB(JL,JK)+PHRSW(JL,JK)+PHRLW(JL,JK)
     ZDTDIAB(JL)=MIN(ZDPMXDT*ZDTDP,MAX(-ZDPMXDT*ZDTDP,ZZZDT))&
      &*PTSPHY+ZDTFLEN*ZQCP+RALFDCP*ZLDEFR(JL)
     ZDTFORC(JL)=ZDTDP*ZWTOT*PTSPHY+ZDTDIAB(JL)
@@ -579,9 +620,7 @@ DO JK=1,KLEV
   ENDDO
 
 !                 ZDQSDT(JL) > 0:  EVAPORATION OF CLOUDS
-!                 NOTE: THIS PROCESS DECREASES CLW CONTENT
-!                       BUT LEAVES CLOUD AREA UNCHANGED
-!                 ----------------------------------------
+
 
   DO JL=KIDIA,KFDIA
     ZLEVAP(JL,JK)=MAX(ZDQSDT(JL),_ZERO_)
@@ -625,7 +664,8 @@ DO JK=1,KLEV
       ENDIF
       LLO3=ZQP1(JL,JK) >= ZRHC*ZQS(JL,JK)
       IF(LLO3) THEN
-        ZACOND(JL)=-ZDQSDT(JL)/MAX(ZQS(JL,JK)-ZQP1(JL,JK),ZEPSEC)
+        ZACOND(JL)=-(_ONE_-ZA(JL,JK))*ZDQSDT(JL)/&
+         &MAX(_TWO_*(ZQS(JL,JK)-ZQP1(JL,JK)),ZEPSEC)
         ZACOND(JL)=MIN(ZACOND(JL),_ONE_)
         ZLCOND2(JL,JK)=-ZDQSDT(JL)
         ZLCOND2(JL,JK)=MIN(ZLCOND2(JL,JK),&
@@ -648,17 +688,18 @@ DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZAA=ZADETR(JL)+ZASCGE(JL)+ZACOND(JL)
     ZB=ZAEROS(JL)
+    ZC=ZACUST(JL)
     ZINT=EXP(-(ZAA+ZB))
-    ZANEW=MIN(_ONE_,ZAA/MAX(ZAA+ZB,ZEPSEC))*(_ONE_-ZINT)+ZA(JL,JK)*ZINT
+    ZANEW=MIN(_ONE_,(ZAA+ZC)/MAX(ZAA+ZB,ZEPSEC))*(_ONE_-ZINT)+ZA(JL,JK)*ZINT
     ZANEW=MIN(_ONE_,MAX(_ZERO_,ZANEW))
     ZDA(JL,JK)=ZANEW-ZA(JL,JK)
-    ZAMEAN(JL)=_HALF_*(ZANEW+ZA(JL,JK))
+    ZAMEAN(JL,JK)=_HALF_*(ZANEW+ZA(JL,JK))
   ENDDO
   DO JL=KIDIA,KFDIA
-    ZADETR(JL)=(_ONE_-ZAMEAN(JL))*ZADETR(JL)
-    ZASCGE(JL)=(_ONE_-ZAMEAN(JL))*ZASCGE(JL)
-    ZACOND(JL)=(_ONE_-ZAMEAN(JL))*ZACOND(JL)
-    ZAEROS(JL)=ZAMEAN(JL)*ZAEROS(JL)
+    ZADETR(JL)=(_ONE_-ZAMEAN(JL,JK))*ZADETR(JL)
+    ZASCGE(JL)=(_ONE_-ZAMEAN(JL,JK))*ZASCGE(JL)
+    ZACOND(JL)=(_ONE_-ZAMEAN(JL,JK))*ZACOND(JL)
+    ZAEROS(JL)=ZAMEAN(JL,JK)*ZAEROS(JL)
     ZALUDEM(JL)=MAX(ZALUDEM(JL),ZADETR(JL))
     ZASCGEM(JL)=MAX(ZASCGEM(JL),ZASCGE(JL))
     ZACONDM(JL)=MAX(ZACONDM(JL),ZACOND(JL))
@@ -670,15 +711,15 @@ DO JK=1,KLEV
     ZLCOND1(JL,JK)=ZA(JL,JK)*ZLCOND1(JL,JK)
     IF(ZLCOND1(JL,JK) < RLMIN) ZLCOND1(JL,JK)=_ZERO_
     ZDACOND=(_ONE_-(_ONE_-ZA(JL,JK))*EXP(-ZACOND(JL)))-ZA(JL,JK)
-    ZLCOND2(JL,JK)=ZDACOND*ZLCOND2(JL,JK)
+    ZLCOND2(JL,JK)=_HALF_*ZDACOND*ZLCOND2(JL,JK)
     IF(ZLCOND2(JL,JK) < RLMIN) ZLCOND2(JL,JK)=_ZERO_
     ZDLFLEN(JL,JK)=MIN(ZDLFLEN(JL,JK),ZL(JL,JK))
     ZLEROS(JL,JK)=MIN(ZA(JL,JK)*ZLEROS(JL,JK),ZL(JL,JK)-ZDLFLEN(JL,JK))
-    ZLEVAP(JL,JK)=MIN(ZA(JL,JK)*ZLEVAP(JL,JK),ZL(JL,JK)&
-     &-ZDLFLEN(JL,JK)-ZLEROS(JL,JK))
+    ZLEVAP(JL,JK)=MIN(ZA(JL,JK)*ZLEVAP(JL,JK),&
+     &ZL(JL,JK)-ZDLFLEN(JL,JK)-ZLEROS(JL,JK))
     ZDL(JL,JK)=ZDL(JL,JK)+PLUDE(JL,JK)+ZLSCGE(JL,JK)&
      &+ZLCOND1(JL,JK)+ZLCOND2(JL,JK)-ZLEVAP(JL,JK)&
-     &-ZLEROS(JL,JK)-ZDLFLEN(JL,JK)
+     &-ZLEROS(JL,JK)-ZDLFLEN(JL,JK)+ZLCUST(JL)-ZDET(JL)
     LLO1=ZL(JL,JK)+ZDL(JL,JK) <= RLMIN
     IF(LLO1) THEN
       ZDL(JL,JK)=-ZL(JL,JK)
@@ -739,57 +780,130 @@ DO JK=1,KLEV
 !                 --------------------------------------------
 
 
+!                 ACCOUNT FOR TRANSFER OF PRECIPITATION
+!                 FROM CLOUDY TO CLEAR REGIONS AND VICE VERSA,
+!                 CORRECT PRECIP FLUX AND ADL FOR ICE SEDIMENTATION
+!                 AND SET LLFLAG
+!                 -------------------------------------------------
 
-!                 SET FRACTIONAL COVER FOR PRECIPITATING CLOUDS
+
+  DO JL=KIDIA,KFDIA
+    LLFLAG(JL)=ZL(JL,JK)+ZDL(JL,JK) > 0.AND.ZAMEAN(JL,JK) > ZEPSEC
+
+!     calculate total cloud cover for use in cloud/precip overlap
+
+
+    if (JK  >  1) then
+      ztccm1=ztcc(jl)
+      ZTCC(JL) = _ONE_ - (  (_ONE_-ZTCC(JL))*&
+       &(_ONE_ - max(ZAMEAN(JL,JK),ZAMEAN(JL,JK-1)))/&
+       &(_ONE_ - min(ZAMEAN(JL,JK-1),_ONE_-1.E-06_JPRB)) )
+      zdtcc=ztcc(jl)-ztccm1
+    else
+      ZTCC(JL) = ZAMEAN(JL,JK)
+      zdtcc=_ZERO_
+    end if
+
+!     calculate correction for ice sedimentation in overlapping cloud
+!     affects both precip flux and precip area in cloudy sky and
+!     ice tendency in current level
+
+    IF (JK > 1) THEN
+
+      if(zamean(jl,jk) > zepsec.and.zsedflx(jl) > _ZERO_.and.&
+       &ztp1(jl,jk) <= rtice) then
+        zaovlp=MIN(ZAMEAN(JL,jk)-zdtcc,ZAMEAN(JL,JK-1))
+        zdl(jl,jk)=zdl(jl,jk)+zaovlp*zsedflx(jl)*ZDTGDP(JL)
+        pfplsn(jl,jk)=pfplsn(jl,jk)-zaovlp*zsedflx(jl)
+        pfplsn(jl,jk+1)=pfplsn(jl,jk)
+      else
+        zaovlp=_ZERO_
+      endif
+
+!      calculate clear-cloudy and cloudy-clear transitions of precip
+!      following the overlap assumptions
+
+      ZDACLDCLR=ZCOVPCLD(JL)-MIN(ZAMEAN(JL,JK)-zdtcc,ZCOVPCLD(JL))
+      ZDPRECLDCLR=ZPRECLD(JL)*ZDACLDCLR/MAX(ZCOVPCLD(JL),ZEPSEC)
+      ZDACLRCLD=MAX(_ZERO_,&
+       &MIN(ZCOVPCLR(JL),ZAMEAN(JL,JK)-zdtcc-ZAMEAN(JL,JK-1)))
+      ZDPRECLRCLD=ZPRECLR(JL)*ZDACLRCLD/MAX(ZCOVPCLR(JL),ZEPSEC)
+      ZCOVPCLR(JL)=ZCOVPCLR(JL)+ZDACLDCLR-ZDACLRCLD
+      ZCOVPCLD(JL)=ZCOVPCLD(JL)-ZDACLDCLR+ZDACLRCLD
+      ZPRECLR(JL)=ZPRECLR(JL)+ZDPRECLDCLR-ZDPRECLRCLD
+      ZPRECLD(JL)=ZPRECLD(JL)-ZDPRECLDCLR+ZDPRECLRCLD-zaovlp*zsedflx(jl)
+      if(zprecld(jl) < zepsec) ZCOVPCLD(JL)=_ZERO_
+    ENDIF
+  enddo
+
+
+!                 ADD IN ADJUSTMENT TERM
 !                 ---------------------------------------------
 
   DO JL=KIDIA,KFDIA
-    LLFLAG(JL)=ZL(JL,JK)+ZDL(JL,JK) > _ZERO_.AND.ZAMEAN(JL) > ZEPSEC
-    LLO1=LLFLAG(JL).AND.ZCOVPC(JL) == _ZERO_
-    IF(LLO1) THEN
-      ZCOVPC(JL)=ZAMEAN(JL)
+    IF (ZPRCADJ(JL) > ZEPSEC) THEN
+      ZDPR=ZPRCADJ(JL)/ZDTGDP(JL)
+      ZPRECLD(JL)=ZPRECLD(JL)+ZAMEAN(JL,JK)*ZDPR
+      ZPRECLR(JL)=ZPRECLR(JL)+(_ONE_-ZAMEAN(JL,JK))*ZDPR
+      ZCOVPCLD(JL)=ZAMEAN(JL,JK)
+      ZCOVPCLR(JL)=_ONE_-ZAMEAN(JL,JK)
+      ZALFAW=FOEALFA(ZTP1(JL,JK))
+      ZLCVPS(JL,JK)=ZLCVPS(JL,JK)+(_ONE_-ZALFAW)*ZPRCADJ(JL)
+      ZLCVPR(JL,JK)=ZLCVPR(JL,JK)+ZALFAW*ZPRCADJ(JL)
+      PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)+(_ONE_-ZALFAW)*ZDPR
+      PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)+ZALFAW*ZDPR
     ENDIF
-  ENDDO
-
+  enddo
 
 !     1)         ICE CLOUDS: SEDIMENTATION OF ICE
 !                --------------------------------
 
 
   DO JL=KIDIA,KFDIA
+    zsedflx(JL)=_ZERO_
     IF(ZTP1(JL,JK) <= RTICE) THEN
       ZPRCGEN=_ZERO_
       IF(LLFLAG(JL)) THEN
-        ZCLDOLD=ZL(JL,JK)/MAX(ZAMEAN(JL),ZEPSEC)
-        ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL),ZEPSEC)
+        ZCLDOLD=ZL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+        ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
         ZRHO=PAP(JL,JK)/(RD*ZTP1(JL,JK))
-        ZVICE=3.29_JPRB*(ZRHO*(ZCLDOLD+ZC))**0.16_JPRB
-        ZD=ZRHO*ZVICE*ZDTGDP(JL)
+
+!  diagnose amount of small ice crystals 
+!  (McFarquhar and Heymsfield, JAS  1 September 1997)
+
+        zicegm3=1000._JPRB*ZRHO*(ZCLDOLD+ZC)
+        zsmicegm3=min(zicegm3,rasmice*(zicegm3**rbsmice))
+        zalfasmice=zsmicegm3/zicegm3
+
+!  calculate fall speed assuming small particles 
+!  fall with formulation of Heymsfield and Donner (1990)
+
+        ZVICE=3.29_JPRB*(zsmicegm3/1000._JPRB)**0.16_JPRB
+
+!  large ice particles are removed as precip within 1 time-step
+!  (note that because of numerical treatment only 1-1/e parts are
+!  removed) and small ones follow the HD90 formulation
+
+
+        ZD1=ZRHO*ZVICE*ZDTGDP(JL)
+        zd2=_ONE_
+        zd=zalfasmice*zd1+(_ONE_-zalfasmice)*zd2
         ZINT=EXP(-ZD)
         ZCLDNEW=ZCLDOLD*ZINT+ZC/ZD*(_ONE_-ZINT)
         ZCLDNEW=MAX(_ZERO_,ZCLDNEW)
         ZCLDNEW=MIN(RCLDMAX,ZCLDNEW)
         ZLSEDIM=MAX(_ZERO_,ZCLDOLD+ZC-ZCLDNEW)
-        ZDL(JL,JK)=ZDL(JL,JK)-ZLSEDIM*ZAMEAN(JL)
-        PLSEDIM(JL,JK)=-ZLSEDIM*ZAMEAN(JL)
-        IF(JK < KLEV) THEN
-          IF(ZL(JL,JK+1) > _ZERO_) THEN
-            ZDCLLD=ZLSEDIM*MIN(ZAMEAN(JL),ZA(JL,JK+1))
-            ZDL(JL,JK+1)=ZDCLLD*&
-             &(PAPH(JL,JK+1)-PAPH(JL,JK))/(PAPH(JL,JK+2)-&
-             &PAPH(JL,JK+1))
-            ZPRCGEN=ZLSEDIM*MAX(_ZERO_,ZAMEAN(JL)-ZA(JL,JK+1))
-          ELSE
-            ZPRCGEN=ZLSEDIM*ZAMEAN(JL)
-          ENDIF
-        ELSE
-          ZPRCGEN=ZLSEDIM*ZAMEAN(JL)
-        ENDIF
+        ZDL(JL,JK)=ZDL(JL,JK)-ZLSEDIM*ZAMEAN(JL,JK)
+        PLSEDIM(JL,JK)=-ZLSEDIM*ZAMEAN(JL,JK)
+        zsedflx(jl)=zalfasmice*ZLSEDIM/ZDTGDP(JL)
+        ZPRCGEN=ZLSEDIM*ZAMEAN(JL,JK)
       ENDIF
-      ZDPREC(JL)=(ZPRCGEN+ZPRCADJ(JL))/ZDTGDP(JL)
-      ZPREC(JL)=ZPREC(JL)+ZDPREC(JL)
-      ZLCVPS(JL,JK)=ZPRCGEN+ZPRCADJ(JL)
-      PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)+ZDPREC(JL)
+      ZDPR=ZPRCGEN/ZDTGDP(JL)
+      ZPRECLD(JL)=ZPRECLD(JL)+ZDPR
+      IF(ZDPR > ZEPSEC.AND.ZCOVPCLD(JL) < ZAMEAN(JL,JK))&
+       &ZCOVPCLD(JL)=ZAMEAN(JL,JK)
+      ZLCVPS(JL,JK)=ZLCVPS(JL,JK)+ZPRCGEN
+      PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)+ZDPR
     ENDIF
   ENDDO
 
@@ -802,8 +916,8 @@ DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     IF(ZTP1(JL,JK) > RTICE) THEN
       ZPRCGEN=_ZERO_
-      LLO1=LLFLAG(JL).AND.ZCOVPC(JL) > ZEPSEC
-      IF(LLO1) THEN
+
+      IF(LLFLAG(JL)) THEN
 
 !           A) PARAMETERS FOR BERGERON-FINDEISEN PROCESS ( T < -5C )
 
@@ -814,15 +928,16 @@ DO JK=1,KLEV
 
 !           B) PARAMETERS FOR CLOUD COLLECTION BY RAIN DROPS
 
-        ZPRECIP=(PFPLSL(JL,JK+1)+PFPLSN(JL,JK+1))/ZCOVPC(JL)
-        ZCFPR=_ONE_+RPRC1*SQRT(MAX(ZPRECIP,_ZERO_))
+        ZPRECIP=ZPRECLD(JL)/MAX(ZEPSEC,ZCOVPCLD(JL))
+        ZCFPR=_ONE_+RPRC1*SQRT(MAX(ZPRECIP,_ZERO_))*&
+         &ZCOVPCLD(JL)/ZAMEAN(JL,JK) 
         ZZCO=ZZCO*ZCFPR
         ZLCRIT=ZLCRIT/ZCFPR
 
 !           C) ANALYTIC INTEGRATION OF EQUATION FOR L
 
-        ZCLDOLD=ZL(JL,JK)/MAX(ZAMEAN(JL),ZEPSEC)
-        ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL),ZEPSEC)
+        ZCLDOLD=ZL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+        ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
         ZD=ZZCO*(_ONE_-EXP(-((ZCLDOLD+ZC)/ZLCRIT)**2))
         ZINT=EXP(-ZD)
         ZCLDNEW=ZCLDOLD*ZINT+ZC/ZD*(_ONE_-ZINT)
@@ -831,37 +946,24 @@ DO JK=1,KLEV
 
 !           D) CALCULATE PRECIPITATION RATES
 
-        ZPR=(ZCLDOLD+ZC-ZCLDNEW)*ZAMEAN(JL)
+        ZPR=(ZCLDOLD+ZC-ZCLDNEW)*ZAMEAN(JL,JK)
         ZPR=MIN(ZPR,ZL(JL,JK)+ZDL(JL,JK))
         ZPR=MAX(ZPR,_ZERO_)
         ZDL(JL,JK)=ZDL(JL,JK)-ZPR
         ZPRCGEN=ZPR
       ENDIF
-      ZDPREC(JL)=(ZPRCGEN+ZPRCADJ(JL))/ZDTGDP(JL)
-      ZPREC(JL)=ZPREC(JL)+ZDPREC(JL)
+      ZDPR=ZPRCGEN/ZDTGDP(JL)
+      ZPRECLD(JL)=ZPRECLD(JL)+ZDPR
+      IF(ZDPR > ZEPSEC.AND.ZCOVPCLD(JL) < ZAMEAN(JL,JK))&
+       &ZCOVPCLD(JL)=ZAMEAN(JL,JK)
       ZALFAW=FOEALFA(ZTP1(JL,JK))
-      ZALFAI=_ONE_-ZALFAW
-      ZLCVPR(JL,JK)=ZALFAW*(ZPRCGEN+ZPRCADJ(JL))
-      ZLCVPS(JL,JK)=(_ONE_-ZALFAW)*(ZPRCGEN+ZPRCADJ(JL))
-      ZDPR=ZALFAW*ZDPREC(JL)
-      ZDPS=(_ONE_-ZALFAW)*ZDPREC(JL)
-      PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)+ZDPR
-      PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)+ZDPS
+      ZLCVPR(JL,JK)=ZLCVPR(JL,JK)+ZALFAW*ZPRCGEN
+      ZLCVPS(JL,JK)=ZLCVPS(JL,JK)+(_ONE_-ZALFAW)*ZPRCGEN
+      PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)+(_ONE_-ZALFAW)*ZDPR
+      PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)+ZALFAW*ZDPR
     ENDIF
   ENDDO
 
-!                 UPDATE FRACTIONAL COVER FOR PRECIPITATING CLOUDS
-!                 ------------------------------------------------
-
-  DO JL=KIDIA,KFDIA
-    IF(ZPREC(JL) > ZEPSEC) THEN
-      ZDPRADJ=ZPRCADJ(JL)/ZDTGDP(JL)
-      ZCOVPC(JL)=ZCOVPC(JL)+&
-       &MAX(_ZERO_,(ZAMEAN(JL)*ZDPREC(JL)+ZDPRADJ*(_ONE_-ZAMEAN(JL))-&
-       &ZCOVPC(JL)*ZDPREC(JL))/ZPREC(JL))
-      ZCOVPC(JL)=MIN(_ONE_,ZCOVPC(JL))
-    ENDIF
-  ENDDO
 !----------------------------------------------------------------------
 
 
@@ -875,45 +977,72 @@ DO JK=1,KLEV
     LLO1=PFPLSN(JL,JK+1) > _ZERO_.AND.ZTP1(JL,JK) > RTT
     IF(LLO1) THEN
       ZCONS1=ZCONS1A*(_ONE_+_HALF_*(ZTP1(JL,JK)-RTT))
-      ZFAC=ZCONS1*(PAPH(JL,JK+1)-PAPH(JL,JK))
+      ZFAC=ZCONS1*(PAPH(JL,JK+1)-PAPH(JL,JK))*(ZCOVPCLD(JL)+ZCOVPCLR(JL))
       ZSNMLT=MIN(PFPLSN(JL,JK+1),ZFAC*(ZTP1(JL,JK)-RTT))
       ZSMELT(JL)=ZSNMLT*ZDTGDP(JL)
       PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)-ZSNMLT
       PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)+ZSNMLT
       PFPLSL(JL,JK+1)=MAX(_ZERO_,PFPLSL(JL,JK+1))
       PFPLSN(JL,JK+1)=MAX(_ZERO_,PFPLSN(JL,JK+1))
-      ZTP1(JL,JK)=ZTP1(JL,JK)-ZSNMLT/ZFAC
+      ZTP1(JL,JK)=ZTP1(JL,JK)-RALFDCP*ZSMELT(JL)
       ZQS(JL,JK)=FOEEWM(ZTP1(JL,JK))/PAP(JL,JK)
+      ZQS(JL,JK)=MIN(_HALF_,ZQS(JL,JK))
+      ZQS(JL,JK)=ZQS(JL,JK)/(_ONE_-RETV*ZQS(JL,JK))
     ENDIF
   ENDDO
   DO JL=KIDIA,KFDIA
-    ZZRH=0.8_JPRB
-    IF(LDCUM(JL)) ZZRH=0.7_JPRB
-    LLO1=ZPREC(JL) > ZEPSEC.AND.ZCOVPC(JL) > ZAMEAN(JL).AND.&
-     &ZQP1(JL,JK) < ZZRH*ZQS(JL,JK)
+    ZZRH=0.7_JPRB+0.3_JPRB*zcovpclr(jl)/MAX(ZEPSEC,_ONE_-ZAMEAN(JL,JK))
+    zzrh=min(max(zzrh,_ZERO_),_ONE_)
+    ZQE=(ZQP1(JL,JK)-ZAMEAN(JL,JK)*ZQS(JL,JK))/&
+     &MAX(ZEPSEC,_ONE_-ZAMEAN(JL,JK))
+    ZQE=MAX(_ZERO_,MIN(ZQE,ZQS(JL,JK)))
+    LLO1=ZPRECLR(JL) > ZEPSEC.AND.ZQE < ZZRH*ZQS(JL,JK)
     IF(LLO1) THEN
-      ZPROLD=ZPREC(JL)
-      ZDPR=RPECONS*MAX(_ZERO_,ZQS(JL,JK)-ZQP1(JL,JK))*ZCOVPC(JL)*&
-       &(SQRT(PAP(JL,JK)/PAPH(JL,KLEV+1))/5.09E-3_JPRB*&
-       &ZPROLD/MAX(ZCOVPC(JL),ZEPSEC))**0.5777_JPRB*&
-       &(PAPH(JL,JK+1)-PAPH(JL,JK))
-      ZDPR=MIN(ZDPR,MAX(_ZERO_,ZZRH*ZQS(JL,JK)-ZQP1(JL,JK))&
-       &*ZCOVPC(JL)*ZCONS2*(PAPH(JL,JK+1)-PAPH(JL,JK)))
-      ZDPR=MIN(ZDPR,ZPROLD)
-      ZDPEVAP=MAX(_ZERO_,ZDPR*&
-       &MAX((ZCOVPC(JL)-ZAMEAN(JL))/MAX(ZCOVPC(JL),ZEPSEC),_ZERO_))
-      ZPRNEW=ZPREC(JL)-ZDPEVAP
-      ZDPRSFL=ZDPEVAP*PFPLSL(JL,JK+1)*(_ONE_/ZPROLD)
+      ZPROLD=ZPRECLR(JL)
+
+!     calculate dqs/dT correction factor
+
+      zalfaw=foealfa(ztp1(jl,jk))
+      zfacw=r5les/((ztp1(jl,jk)-r4les)**2)
+      zfaci=r5ies/((ztp1(jl,jk)-r4ies)**2)
+      zfac=zalfaw*zfacw+(_ONE_-zalfaw)*zfaci
+      zesdp=foeewm(ztp1(jl,jk))/pap(jl,jk)
+      zcor=_ONE_/_ONE_-retv*zesdp
+      zdqsdtemp=zfac*zcor*zqs(jl,jk)
+      zcorqs=_ONE_+foeldcpm(ztp1(jl,jk))*zdqsdtemp
+
+!     actual microphysics formula in zbeta
+
+      zbeta=rg*rpecons*(SQRT(PAP(JL,JK)/&
+       &PAPH(JL,KLEV+1))/5.09E-3_JPRB*zprold/&
+       &MAX(ZCOVPCLR(JL),ZEPSEC))**0.5777_JPRB
+
+!     implicit solution for evaporation
+
+      zdenom=1+zbeta*ptsphy*zcorqs
+      zdpr=zbeta*MAX(_ZERO_,ZQS(JL,JK)-ZQE)/zdenom*&
+       &(PAPH(JL,JK+1)-PAPH(JL,JK))/rg
+
+!     calculate limiter (only necessary if critical RH < 1. is applied)
+
+      zcorqs=_ONE_+zzrh*foeldcpm(ztp1(jl,jk))*zdqsdtemp
+      zdqlim=max(_ZERO_,(zzrh*zqs(jl,jk)-zqe)/zcorqs)
+      zdprlim=zdqlim/zdtgdp(jl)
+
+      ZDPR=MIN(ZDPR,zdprlim)
+      ZDPR=ZCOVPCLR(JL)*ZDPR
+      ZDPEVAP=MIN(ZDPR,ZPROLD)
+      ZPRNEW=ZPRECLR(JL)-ZDPEVAP
+      ZPFPTOT=PFPLSL(JL,JK+1)+PFPLSN(JL,JK+1)
+      ZDPRSFL=ZDPEVAP*PFPLSL(JL,JK+1)*(_ONE_/ZPFPTOT)
       PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)-ZDPRSFL
       ZREVAP(JL)=ZDPRSFL*ZDTGDP(JL)
-      ZDPSSFL=ZDPEVAP*PFPLSN(JL,JK+1)*(_ONE_/ZPROLD)
+      ZDPSSFL=ZDPEVAP*PFPLSN(JL,JK+1)*(_ONE_/ZPFPTOT)
       PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)-ZDPSSFL
       ZSEVAP(JL)=ZDPSSFL*ZDTGDP(JL)
-      ZPREC(JL)=ZPRNEW
+      ZPRECLR(JL)=ZPRNEW
+      IF (ZPRECLR(JL) == _ZERO_) ZCOVPCLR(JL)=_ZERO_
     ENDIF
-  ENDDO
-  DO JL=KIDIA,KFDIA
-    IF(ZPREC(JL) == _ZERO_) ZCOVPC(JL)=_ZERO_
   ENDDO
 !----------------------------------------------------------------------
 
@@ -928,18 +1057,18 @@ DO JK=1,KLEV
 
 
   DO JL=KIDIA,KFDIA
-    ZLNEW=(PL(JL,JK)+PI(JL,JK))+ZDL(JL,JK)+(PTENL(JL,JK)+PTENI(JL,JK))*PTSPHY
-    ZANEW=PA(JL,JK)+ZDA(JL,JK)+PTENA(JL,JK)*PTSPHY
+    ZLNEW=ZLORIG(JL,JK)+ZDL(JL,JK)
+    ZANEW=ZAORIG(JL,JK)+ZDA(JL,JK)
     LLO1=ZLNEW <= RLMIN.OR.ZANEW <= RAMIN.OR.&
      &(ZANEW > _ZERO_.AND.ZLNEW/MAX(ZANEW,RAMIN) > RCLDMAX)
     IF(LLO1) THEN
       ZLNEG(JL,JK)=-ZLNEW
-      ZDA(JL,JK)=-PA(JL,JK)-PTENA(JL,JK)*PTSPHY
-      ZDL(JL,JK)=-(PL(JL,JK)+PI(JL,JK))-(PTENL(JL,JK)+PTENI(JL,JK))*PTSPHY
+      ZDA(JL,JK)=-ZAORIG(JL,JK)
+      ZDL(JL,JK)=-ZLORIG(JL,JK)
       ZLADJ(JL,JK)=ZLNEW
     ENDIF
     IF(ZANEW > _ONE_) THEN
-      ZDA(JL,JK)=_ONE_-PA(JL,JK)-PTENA(JL,JK)*PTSPHY
+      ZDA(JL,JK)=_ONE_-ZAORIG(JL,JK)
     ENDIF
     ZDLSUM=ZLSCGE(JL,JK)+ZLCOND1(JL,JK)+ZLCOND2(JL,JK)&
      &-ZLEVAP(JL,JK)-ZLEROS(JL,JK)
@@ -951,6 +1080,7 @@ DO JK=1,KLEV
     PTENT(JL,JK)=PTENT(JL,JK)+ZDT*ZQTMST
     PTENA(JL,JK)=PTENA(JL,JK)+ZDA(JL,JK)*ZQTMST
     ZALFAW=FOEALFA(ZTP1(JL,JK))
+
 !     IF((PL(JL,JK)+PI(JL,JK)).GT.ZEPSEC) THEN
 !        ZALFAOLD=PL(JL,JK)/(PL(JL,JK)+PI(JL,JK))
 !     ELSE
@@ -961,12 +1091,19 @@ DO JK=1,KLEV
 !    S             ZPHFLUX*ZQTMST
 !     PTENI(JL,JK)=PTENI(JL,JK)+(1.-ZALFAW)*ZDL(JL,JK)*ZQTMST-
 !    S             ZPHFLUX*ZQTMST
-    ZLINEW=(PL(JL,JK)+PI(JL,JK))+ZDL(JL,JK)+(PTENL(JL,JK)+&
-     &PTENI(JL,JK))*PTSPHY
-    ZLNEW=    ZALFAW *ZLINEW
-    ZINEW=(_ONE_-ZALFAW)*ZLINEW
+
+    IF( LDSLPHY ) THEN
+      PLINEW(JL,JK)=ZLORIG(JL,JK)+ZDL(JL,JK)
+      ZLNEW=    ZALFAW *(RSLWX*PLINEW(JL,JK)+(_ONE_-RSLWX)*PLIOLD(JL,JK))
+      ZINEW=(_ONE_-ZALFAW)*(RSLWX*PLINEW(JL,JK)+(_ONE_-RSLWX)*PLIOLD(JL,JK))
+    ELSE
+      ZLINEW=ZLORIG(JL,JK)+ZDL(JL,JK)
+      ZLNEW=    ZALFAW*ZLINEW
+      ZINEW=(_ONE_-ZALFAW)*ZLINEW
+    ENDIF
     PTENL(JL,JK)=(ZLNEW-PL(JL,JK))*ZQTMST
     PTENI(JL,JK)=(ZINEW-PI(JL,JK))*ZQTMST
+
   ENDDO
 
   DO JL=KIDIA,KFDIA
@@ -1001,8 +1138,8 @@ DO JK=1,KLEV
         ZUDNEW=PU(JL,JK)*Z1D1PB+PU(JL,JK-1)*ZBETA1*Z1D1PA
         ZVUNEW=PV(JL,JK-1)*Z1D1PA+PV(JL,JK)*ZALFA1*Z1D1PB
         ZVDNEW=PV(JL,JK)*Z1D1PB+PV(JL,JK-1)*ZBETA1*Z1D1PA
-        ZACPDT=ZAMEAN(JL)*ZQCPDT
-        ZADT=ZAMEAN(JL)*ZQTMST
+        ZACPDT=ZAMEAN(JL,JK)*ZQCPDT
+        ZADT=ZAMEAN(JL,JK)*ZQTMST
         PTENT(JL,JK)=PTENT(JL,JK)+ZACPDT*(ZSDNEW-ZSD)
         PTENT(JL,JK-1)=PTENT(JL,JK-1)+ZACPDT*(ZSUNEW-ZSU)
         PTENQ(JL,JK)=PTENQ(JL,JK)+ZADT*(ZQDNEW-ZQS(JL,JK))

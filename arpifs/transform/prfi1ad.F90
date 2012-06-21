@@ -1,4 +1,4 @@
-SUBROUTINE PRFI1AD(LDORCTV,KM,PIA,PSPVOR,PSPDIV,PSPHV,PSPSV,PSPSP,PSPOR)
+SUBROUTINE PRFI1AD(KM,PIA,PSPVOR,PSPDIV,PSPHV,PSPSV,PSPSP)
 
 #include "tsmbkind.h"
 
@@ -20,10 +20,10 @@ USE YOMMP    , ONLY : NPSP
 
 !**   Interface.
 !     ----------
-!        *CALL* *PRFI1AD(LDORCTV,KM,PIA,PSPVOR,PSPDIV,PSPHV,
-!                      PSPSV,PSPSP,PSPOR)
+!        *CALL* *PRFI1AD(KM,PIA,PSPVOR,PSPDIV,PSPHV,
+!                      PSPSV,PSPSP)
 
-!        Explicit arguments :  LDORCTV- orography requested or not
+!        Explicit arguments : 
 !        --------------------  KM     - zonal wavenumber
 !                              PIA    - spectral components for transform
 !                              PSPVOR - vorticity
@@ -31,7 +31,6 @@ USE YOMMP    , ONLY : NPSP
 !                              PSPHV  - thermodynamic variables
 !                              PSPSV  - passiv scalar variables
 !                              PSPSP  - surface pressure
-!                              PSPOR  - orography
 
 
 !        Implicit arguments :  None.
@@ -63,17 +62,11 @@ USE YOMMP    , ONLY : NPSP
 
 IMPLICIT NONE
 
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDORCTV
-
-
 INTEGER_M,INTENT(IN) :: KM
 REAL_B :: PIA(NLEI1,NLEI2)
 REAL_B :: PSPVOR(:,:)  ,PSPDIV(:,:)
 REAL_B :: PSPHV (:,:,:),PSPSV (:,:,:)
 REAL_B :: PSPSP (:)
-REAL_B :: PSPOR (:)
 ! === END OF INTERFACE BLOCK ===
 
 !     LOCAL INTEGER SCALARS
@@ -129,13 +122,6 @@ IF (NFLEVL > 0) THEN
   ENDDO
 ENDIF
 
-!*       1.5   OROGRAPHY
-
-
-IF(LDORCTV.AND.NPSP == 1)THEN
-  IOROG=2*NPSP+8*NFLEVL+2*NFLEVL*(NFPASS+NFTHER)+1
-  CALL PRFI1B1AD(KM,PIA(1,IOROG),PSPOR)
-ENDIF
 
 !     ------------------------------------------------------------------
 

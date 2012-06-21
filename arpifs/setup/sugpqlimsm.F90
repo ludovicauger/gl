@@ -20,7 +20,7 @@ SUBROUTINE SUGPQLIMSM(PFTDAT,PSPSP,KLEVEL)
 !     -------
 !        See documentation
 
-!     Externals.  SPEREESM - spectral to grid-point transform
+!     Externals.  SPEREE - spectral to grid-point transform
 !     ----------
 
 !     Reference.
@@ -42,7 +42,7 @@ SUBROUTINE SUGPQLIMSM(PFTDAT,PSPSP,KLEVEL)
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !       - removal of LRPOLE in YOMCT0.
 !       - removal of LLPOLE and code under LRPOLE, LLPOLE.
-!       - removal of LLPOLE in 'CALL SPEREESM'.
+!       - removal of LLPOLE in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -108,8 +108,8 @@ ENDIF
 !*       1.  RE-ORDER AND CONVERT TO GRIDPOINT SPACE.
 !            ----------------------------------------
 
-CALL SPEREESM(1,1,PFTDAT,ZREET)
-CALL SPEREESM(1,1,PSPSP,ZREEP)
+CALL SPEREE(1,1,PFTDAT,ZREET)
+CALL SPEREE(1,1,PSPSP,ZREEP)
 
 !OCL NOVREC
 DO JGL=1,NDGL

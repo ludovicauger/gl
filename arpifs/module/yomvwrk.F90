@@ -20,10 +20,12 @@ SAVE
 
 ! NPCKFTR  : packing factor for trajectory ( <=4)
 ! NEXPBTR  : number of bits used for exponent
+! NPCKGPTRAJ: packing factor for grid point trajectory ( <=2)
 CHARACTER CFVWRK*128
 CHARACTER CFVCMA*128
 INTEGER_M :: NPCKFTR
 INTEGER_M :: NEXPBTR
+INTEGER_M :: NPCKGPTRAJ
 LOGICAL LURWRK
 !     ------------------------------------------------------------------
 END MODULE YOMVWRK

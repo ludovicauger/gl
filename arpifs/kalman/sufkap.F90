@@ -54,7 +54,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JJ, JK, NSELTRAJLVARONLY
+INTEGER_M :: JJ, JK
 
 #include "namkap.h"
 !     ------------------------------------------------------------------

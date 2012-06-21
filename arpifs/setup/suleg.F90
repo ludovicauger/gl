@@ -148,7 +148,7 @@ DA(KKN,KKM)=SQRT( (REAL(2*KKN+1,JPKD)*REAL(KKN-KKM,JPKD)&
 !*       0.    Some initializations.
 !              ---------------------
 
-ZPNMG=_ZERO_
+ZPNMG=0._JPRB
 
 IF (NQUAD == 1) THEN
   WRITE(UNIT=NULOUT,FMT='('' GAUSSIAN QUADRATURE'')')

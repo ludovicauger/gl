@@ -1,5 +1,5 @@
 SUBROUTINE PPUV10MTL(&
-                  &KPROMA,KIDIA,KFDIA,KFLEV,&
+                  &KPROMA,KIDIA,KFDIA,KFLEV,PINTH,&
                   &PUB5,PVB5,PAPHI5,&
                   &PUB,PVB,PAPHI,&
                   &PRI5,PBN5,PBM5,&
@@ -16,9 +16,9 @@ SUBROUTINE PPUV10MTL(&
 !**   INTERFACE
 !     ---------
 !       *CALL* *PPUV10MTL(
-!     C                 KPROMA,KIDIA,KFDIA,NFLEVG,
-!     R                 PUF5(1,NFLEVG),PVF5(1,NFLEVG),PAPHI5(1,NFLEVG),
-!     I                 PUF(1,NFLEVG),PVF(1,NFLEVG),PAPHI(1,NFLEVG),
+!     C                 KPROMA,KIDIA,KFDIA,KFLEV,PINTH,
+!     R                 PUB5,PVB5,PAPHI5,
+!     I                 PUB,PVB,PAPHI,
 !     R                 PRI5,PBN5,ZBM5,
 !     I                 PBN,PBM,
 !     O                 PU10M,PV10M)
@@ -30,7 +30,14 @@ SUBROUTINE PPUV10MTL(&
 !        KIDIA                     - INDEX OF START POINT            (INPUT-C)
 !        KFDIA                     - INDEX OF END   POINT            (INPUT-C)
 !        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS (INPUT-C)
-!        PAPHI(KPROMA)             - GEOPOTENTIAL LOWER MODEL
+!        PINTH(KPROMA)             - INTERPOLATION HEIGHT            (INPUT)
+!        PUB5(KPROMA)              - MODEL VALUE OF THE U-WIND
+!                                    COMPONENT AT THE OBSERVATION
+!                                    POINT                           (INPUT)
+!        PVB5(KPROMA)              - MODEL VALUE OF THE V-WIND
+!                                    COMPONENT AT THE OBSERVATION
+!                                    POINT                           (INPUT)
+!        PAPHI5(KPROMA)            - GEOPOTENTIAL LOWER MODEL
 !                                    LEVEL                           (INPUT)
 !        PUB(KPROMA)               - MODEL VALUE OF THE U-WIND
 !                                    COMPONENT AT THE OBSERVATION
@@ -38,6 +45,8 @@ SUBROUTINE PPUV10MTL(&
 !        PVB(KPROMA)               - MODEL VALUE OF THE V-WIND
 !                                    COMPONENT AT THE OBSERVATION
 !                                    POINT                           (INPUT)
+!        PAPHI(KPROMA)             - GEOPOTENTIAL LOWER MODEL
+!                                    LEVEL                           (INPUT)
 !        PRI(KPROMA)               - RICHARSON NUMBER                (OUTPUT)
 !        PBN(KPROMA)               - NEUTRAL COEFFICIENT             (OUTPUT)
 !        PBM(KPROMA)               - MOMENTUM COEFFICIENT            (OUTPUT)
@@ -65,8 +74,9 @@ SUBROUTINE PPUV10MTL(&
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL   : 92-05-22
-!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!        ORIGINAL    : 92-05-22
+!        L. Isaksen  : 96-02-20  NFLEV --> NFLEVG
+!        D. VASILEVIC: 99-02-08  INTRODUCTION OF INTERPOLATION HEIGHT
 !     ------------------------------------------------------------------
 
 
@@ -98,13 +108,13 @@ REAL_B :: PBM5(KPROMA)
 REAL_B :: PBM(KPROMA)
 REAL_B :: PU10M(KPROMA)
 REAL_B :: PV10M(KPROMA)
+REAL_B :: PINTH(KPROMA)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZHUV,&
-          &ZRAT, ZRAT5, ZRED, ZRED5
+REAL_B :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZRAT, ZRAT5, ZRED, ZRED5
 
 
 
@@ -112,13 +122,13 @@ REAL_B :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZHUV,&
 !            ---------------------------
 
 
-ZHUV=10._JPRB*RG
+!     ZHUV=10.*RG
 
 !*         2.      WIND INTERPOLATION.
 !                  -------------------
 DO JL=KIDIA,KFDIA
-  IF (ZHUV < PAPHI5(JL)) THEN
-    ZRAT5=ZHUV/PAPHI5(JL)
+  IF (PINTH(JL) < PAPHI5(JL)) THEN
+    ZRAT5=PINTH(JL)/PAPHI5(JL)
     ZCBN5=LOG(_ONE_+(EXP(PBN5(JL))-_ONE_)*ZRAT5)
     ZCBS5=-(PBN5(JL)-PBM5(JL))*ZRAT5
     ZCBU5=-LOG(_ONE_+(EXP(PBN5(JL)-PBM5(JL))-_ONE_)*ZRAT5)
@@ -128,7 +138,7 @@ DO JL=KIDIA,KFDIA
       ZRED5=(ZCBN5+ZCBU5)/PBM5(JL)
     ENDIF
 
-    ZRAT=-ZHUV/PAPHI5(JL)**2*PAPHI(JL)
+    ZRAT=-PINTH(JL)/PAPHI5(JL)**2*PAPHI(JL)
     ZCBN=_ONE_/(_ONE_+(EXP(PBN5(JL))-_ONE_)*ZRAT5)*&
      &( EXP(PBN5(JL))*ZRAT5*PBN(JL)&
      &+(EXP(PBN5(JL))-_ONE_)*ZRAT )

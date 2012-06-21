@@ -100,7 +100,7 @@ C
       REAL PAV(NJPLEV,NJPNAV,KNPF),PSAV(NJPNSAV,KNPF)
       REAL PCV(NJPNCV,KNPF),PSSV(NJPNSSV,KNPF),PGRODY(6,KNPF)
       INTEGER KSURF(KNPF)
-      INTEGER IERR(KNPF,NJPNSAT)
+      INTEGER IERR(KNPF,NJPNSAT),IERRL
       DATA ZANGMX/89./,ZPTHMX/1.0E6/
 C      
       IERR(:,:) = 0
@@ -145,7 +145,7 @@ C               ------ ------- -------
 C....check input pressure consistent with RT model for first profile
            DO 205 JL = 1 , KLENPF
                IF(ABS(PPRES(JL)-XPRES(JL)) .GT. 0.1)THEN
-                 IERR(JL,KSAT) = 20
+                 IERR(J,KSAT) = 20
                  RETURN
                ENDIF
  205       CONTINUE
@@ -221,25 +221,25 @@ C      ENDIF
 C  Check surface water vapour within physical limits 
        IF(WMIXS(J).LT.0..OR.WMIXS(J).GT.50.)THEN
          IERR(J,KSAT) = 25
-         WRITE(0,*)' VERY BAD SURFACE Q ',WMIXS(J)
        ENDIF
 C  Check surface wind speed within physical limits 
       IF(SURFW(J).LT.0..OR.SURFW(J).GT.100.)THEN
         IERR(J,KSAT) = 27
       ENDIF
 C 
+      IERRL=0
       DO 330 JL = 1 , KLENPF  ! Start level loop---------------------
 C         
 C  Check temperature profile within soft limits for rttov
         IF ((XPRES(JL).LE.SURFP(J)) .AND.
      *   ((TEMP(JL,J).GT.TMAX(JL,KSAT)).OR.
      *   (TEMP(JL,J).LT.TMIN(JL,KSAT))))THEN
-          IERR(J,KSAT)=11
+          IERRL=11
         ENDIF
 C  Check temperature profile within hard limits
         IF ((XPRES(JL).LE.SURFP(J)) .AND.
      *   ((TEMP(JL,J).GT.400.0) .OR. (TEMP(JL,J).LT.150.0))) THEN
-          IERR(J,KSAT)=21
+          IERRL=21
         ENDIF
 C         
 C  Check water vapour profile within soft limits for rttov
@@ -247,27 +247,27 @@ C       IF ((XPRES(JL).LE.SURFP(J)) .AND.
 C    *   ((WMIX(JL,J).GT.QMAX(JL,KSAT)).OR.
 C    *   (WMIX(JL,J).LT.QMIN(JL,KSAT))))THEN
 C         WRITE(0,*)' BAD Q LEVEL ',JL,WMIX(JL,J)
-C         IERR(J,KSAT)=12
+C         IERRL=12
 C       ENDIF
 C  Check water vapour profile within hard limits for rttov
         IF ((XPRES(JL).LE.SURFP(J)) .AND.
      *   ((WMIX(JL,J).LT.0.).OR.(WMIX(JL,J).GT.50.)))THEN
-          IERR(J,KSAT)=22
-          WRITE(0,*)' VERY BAD Q LEVEL ',JL,WMIX(JL,J)
+          IERRL=22
         ENDIF
 C         
 C  Check ozone profile within soft limits for rttov
         IF ((XPRES(JL).LE.SURFP(J)) .AND.
      * ((OZON(JL,J).GT.OZMAX(JL,KSAT)).OR.
      * (OZON(JL,J).LT.OZMIN(JL,KSAT))))THEN
-          IERR(J,KSAT)=13
+          IERRL=13
         ENDIF
 C  Check ozone profile within hard limits for rttov
         IF ((XPRES(JL).LE.SURFP(J)) .AND.
      * ((OZON(JL,J).LT.0.).OR.(OZON(JL,J).GT.20)))THEN
-          IERR(J,KSAT)=23
+          IERRL=23
         ENDIF
  330  CONTINUE  ! end level loop ------------------------------------
+      IERR(J,KSAT)=IERRL
  350  CONTINUE  ! end profile loop ----------------------------------
 C
 C     -----------------------------------------------------------------

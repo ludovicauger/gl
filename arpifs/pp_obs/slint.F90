@@ -719,7 +719,7 @@ IF(LGOMCIW .OR. LGSMCIW) CALL LAIDLIC(&
              &KASLB1,KPROMB,1,KPROMB,NFLEVG,&
              &IFLDN,IFLDX,NOBB1,&
              &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
-             &POBB1LW5,PSLCLW)
+             &POBB1IW5,PSLCIW)
 
 !*       1.10 CLOUD COVER
 

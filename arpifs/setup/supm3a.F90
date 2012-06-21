@@ -62,8 +62,6 @@ USE YOMPM3A  , ONLY : JPPOINT  ,NLON     ,NGL      ,NTINC    ,&
 IMPLICIT NONE
 
 
-#include "nampm3d.h"
-
 INTEGER_M :: IROF(JPPOINT)
 CHARACTER CLSUF*2
 
@@ -72,6 +70,8 @@ INTEGER_M :: IDEB, IFIC, IFIN, INC, IULOUT, JTIEN
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZVALH, ZVBH
+
+#include "nampm3d.h"
 
 
 !    Setup default value.

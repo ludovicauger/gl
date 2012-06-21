@@ -100,7 +100,6 @@ SAVE
 !  LNMIDB   TRUE for diabatic initialization
 !  LACUMTND TRUE during accumulation of diabatic tendencies
 !  LTIDCEP  TRUE if the CEPMMT scheme is required.
-!  LTIDEME  TRUE if the French EMERAUDE (Geleyn et al.) scheme is required.
 
 ! **** tides ****
 !  LEXTIDE  TRUE if exclusion  of tidal signal during initialization required
@@ -166,7 +165,6 @@ LOGICAL LNMIDB
 LOGICAL LEXTIDE
 LOGICAL LTIDEDG
 LOGICAL LTIDCEP
-LOGICAL LTIDEME
 LOGICAL LACUMTND
 LOGICAL LRPIMP
 LOGICAL LNPROJ

@@ -70,6 +70,7 @@ C     SEE REFERNCES.
 C     EXTERNALS.
 C     ----------
 C     TOVCF   -  INITIALISES TOVS DATA.
+C     SSMCF   -  INITIALISES SSM/I DATA.
 C     EUMCF   -  INITIALISES METEOSAT DATA.
 C     GOESCF  -  INITIALISES GOES DATA.
 
@@ -92,6 +93,7 @@ C     6/12/97   Rose Munro - Modified for multiple satellite series,
 C                            id's and subtypes
 C     18/3/98   Roger Saunders - Modified to generalise no. of levels
 C     18/8/98   Roger Saunders - ADDED KEY ARRAY SIZES TO OUTPUT
+C     06/4/99   Roger Saunders - Added ssm/i
 C
       IMPLICIT LOGICAL(L),CHARACTER*8(C)
 
@@ -109,6 +111,7 @@ C     Local Variables
 C     ---------------
 
       INTEGER :: ISERIES,ISATID,ISUBTYPE,NO_ID
+      INTEGER :: REF_IND
 C
 C     COMMON BLOCKS
 C     -------------
@@ -134,8 +137,8 @@ C*         1.   SET UP PROFILE CONSTANTS.
 C               --- -- ------- ---------
  100  CONTINUE
 C
-      IVCH(:,:)=0 
-      KERR=0
+      IVCH(:,:) = 0 
+      KERR = 0
       KPPF   = JPPF
       KPNSAT = JPNSAT
       KPLEV = JPLEV
@@ -173,6 +176,7 @@ C*    1.2  SET UP SATELLITE-SPECIFIC DATA FOR TOVS/METEOSAT/GOES
 C
 
       MSAT = 0
+      REF_IND = 0
       DO ISERIES = 1, NSERIES
 
         DO ISUBTYPE = 1, NSUBTYPE(ISERIES)
@@ -182,14 +186,23 @@ C
             IF (ISUBTYPE == 1) 
      &      CALL TOVCF(KERR,MSAT,
      &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES),IVCH) ! TOVS
+            REF_IND = MSAT
           CASE(2)
-            MSAT = MSAT + NSATID(ISERIES)                       ! DMSP dummy
+!######################################################################
+            MSAT = MSAT + NSATID(ISERIES) ! remove this line and uncomment 
+!            next 2 when IFS for DMSP sorted out (Roger Saunders)
+!#######################################################################
+!            CALL SSMCF(KERR,MSAT,
+!     &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES),IVCH) ! SSM/I
+!           IF (REF_IND == 0) REF_IND = MSAT
           CASE(3)
             CALL EUMCF(KERR,MSAT,
      &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES),IVCH)  ! METO
+            IF (REF_IND == 0) REF_IND = MSAT
           CASE(4)
             CALL GOESCF(KERR,MSAT,
      &      KSATID(ISERIES,1:NSATID(ISERIES)),NSATID(ISERIES),IVCH)  ! GOES
+            IF (REF_IND == 0) REF_IND = MSAT
           END SELECT
 
         END DO
@@ -200,16 +213,24 @@ CC
 C*         2.1  SET UP PRESSURE LEVEL CONSTANTS AND LIMITS AND OUTPUT
 C               ARRAY FOR IFS
 C
+      IF (REF_IND == 0) THEN
+        IF (( NSERIES == 1 ) .AND. ( KSERIES(1) == 2 )) THEN
+          RETURN
+        ELSE              
+          CALL ABOR1('TOVSCODE - RTTVI: REFERENCE PROFILES INDEX ZERO')
+        ENDIF
+      ENDIF
+
       DO 112 J=1,IPLEV
-           XPRES(J)=PREF(J,1)
+           XPRES(J)=PREF(J,REF_IND)
            XPRES2(J)=XPRES(J)*XPRES(J)
-           PRESLEV(J) = PREF(J,1)*100.
-           OTMIN(J) = TMIN(J,1)
-           OTMAX(J) = TMAX(J,1)
-           OQMIN(J) = QMIN(J,1)
-           OQMAX(J) = QMAX(J,1)
-           OOZMIN(J) = OZMIN(J,1)
-           OOZMAX(J) = OZMAX(J,1)
+           PRESLEV(J) = PREF(J,REF_IND)*100.
+           OTMIN(J) = TMIN(J,REF_IND)
+           OTMAX(J) = TMAX(J,REF_IND)
+           OQMIN(J) = QMIN(J,REF_IND)
+           OQMAX(J) = QMAX(J,REF_IND)
+           OOZMIN(J) = OZMIN(J,REF_IND)
+           OOZMAX(J) = OZMAX(J,REF_IND)
  112  CONTINUE
       DPRES(1)=XPRES(1)
       DO 114 J=2,IPLEV

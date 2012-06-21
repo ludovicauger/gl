@@ -1,4 +1,4 @@
-@OPTIONS OPT(e)
+!OPTIONS OPT(e)
 SUBROUTINE ACTSECAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .

@@ -1,6 +1,9 @@
       SUBROUTINE OULAN_INIT
 C
 C-------------------------------------------------------------------
+C Modifications
+C   24/08/1999 : Puech D. : elimination yomlwp, yomddrp, yomctpm
+C-------------------------------------------------------------------
 C
 C  - 0 -  Declaration et initialisations des variables
 C         --------------------------------------------
@@ -8,14 +11,11 @@ C
       IMPLICIT LOGICAL(L)
 C
 
-#include "pardimo_oulan.h"
-#include "yomddrp_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yompin_oulan.h"
-#include "yomtomv_oulan.h"
-#include "yomcsts_oulan.h"
-#include "yomctpm_oulan.h"
-#include "yomdirs_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yompin.h"
+#include "oulan_yomcsts.h"
+#include "oulan_yomdirs.h"
 C
       REAL*8   ZUN
 C
@@ -23,292 +23,10 @@ C
 C
 C--------------------------------------------------------------------
 C
-C  - 1 -  initialisation comdeck YOMDDRP
+C  - 1 -  initialisation comdeck YOMTOMV
 C         ------------------------------
 C
  100  CONTINUE
-C
-      NLENCD1  = 3072
-      NLEND1I  = 1024
-      NLEND1C  = 1024
-      NLEND1R  = 1024
-C
-      NCD1LN   =   1
-      NCD1IS   =   2
-      NCD1TF   =   3
-      NCD1TS   =   4
-      NCD1IL   =   5
-      NCD1LFS  =   6
-      NCD1LSS  =   7
-      NCD1NL   =   8
-      NCD1CT   =   9
-      NCD1CD   =  10
-      NCD1OT   =  11
-      NCD1OD   =  12
-      NCD1NS   =  13
-      NCD1OP   =  14
-      NCD1NPU  =  15
-      NCD1NUP  =  16
-      NCD1AD   =  17
-      NCD1ND   =  18
-      NCD1DR   =  19
-      NCD1LD   =  20
-      NCD1MR   =  21
-      NCD1RM   =  22
-      NCD1NF   =  23
-      NCD1SQ   =  24
-      NCD1TM   =  25
-      NCD1MOT  =  26
-      NCD1TO   =  27
-      NCD1NSY  =  28
-      NCD1NAI  =  29
-      NCD1NSA  =  30
-      NCD1NDB  =  31
-      NCD1NTE  =  32
-      NCD1NPI  =  33
-      NCD1NSM  =  34
-      NCD1NT   =  35
-      NCD1NPA  =  36
-      NCD1NSC  =  37
-      NCD1NRR  =  38
-      NCD1NAL  =  51
-      NCD1TVA  =  52
-      NCD1CON  =  53
-      NCD1NST  =  54
-      NCD1NC   =  55
-      NCD1BLB  =  56
-      NCD11DL  =  57
-      NCD11DV  =  58
-      NCD11DS  =  59
-      NCD1MPF  =  60
-      NCD1MSV  =  61
-      NCD1MLV  =  62
-      NCD1MUV  =  63
-C
-      NCD1PV1  =   1
-      NCD1PV2  =   2
-      NCD1PV3  =   3
-      NCD1PV4  =   4
-      NCD1PV5  =   5
-      NCD1PV6  =   6
-      NCD1PV7  =   7
-      NCD1PV8  =   8
-      NCD1EN1  =   1 + NCD1PV8
-      NCD1EN2  =   2 + NCD1PV8
-      NCD1EN3  =   3 + NCD1PV8
-      NCD1EN4  =   4 + NCD1PV8
-      NCD1EN5  =   5 + NCD1PV8
-      NCD1EN6  =   6 + NCD1PV8
-      NCD1EN7  =   7 + NCD1PV8
-      NCD1EN8  =   8 + NCD1PV8
-      NCD1EN9  =   9 + NCD1PV8
-      NCD1EN10 =  10 + NCD1PV8
-      NCD1EN11 =  11 + NCD1PV8
-      NCD1EN12 =  12 + NCD1PV8
-      NCD1EN13 =  13 + NCD1PV8
-      NCD1EN14 =  14 + NCD1PV8
-      NCD1EN15 =  15 + NCD1PV8
-      NCD1EN16 =  16 + NCD1PV8
-      NCD1VAT  =   1 + NCD1EN16
-C
-      NLENCD2  = 3072
-      NLEND2I  = 1024
-      NLEND2C  = 1024
-      NLEND2R  = 1024
-C
-      NCD2LN   =    1
-      NCD2NI   =    2
-      NCD2T1   =    3
-      NCD2T2   =    4
-      NCD2IL   =    5
-      NCD2LFS  =    6
-      NCD2LSS  =    7
-      NCD2LND  =    8
-      NCD2TL   =    9
-      NCD2TY   =   10
-      NCD2TM   =   11
-      NCD2SAI1 =   12
-      NCD2SAT1 =   13
-      NCD2SAI2 =   14
-      NCD2SAT2 =   15
-      NCD2SAI3 =   16
-      NCD2SAT3 =   17
-      NCD2SAI4 =   18
-      NCD2SAT4 =   19
-      NCD2SAI5 =   20
-      NCD2SAT5 =   21
-      NCD2SAI6 =   22
-      NCD2SAT6 =   23
-      NCD2NS   =   26
-      NCD2SD   =   27
-C
-      NINTESC  =    1
-      NREALSC  =    2
-      NCHARSC  =    3
-C
-C--------------------------------------------------------------------
-C
-C  - 2 -  initialisation comdeck YOMLWP
-C         -----------------------------
-C
- 200  CONTINUE
-C
-      NLNFHI   =   28
-      NLNFHC   =    8
-      NLNFHR   =    6
-      NLNOHI   =    0
-      NLNOHC   =    0
-      NLNOHR   =    0
-      NLNFBI   =    8
-      NLNFBC   =    0
-      NLNFBR   =   12
-      NLNRBI   =    1
-      NLNRBC   =    0
-      NLNRBR   =    2
-      NLNOBI   =    0
-      NLNOBC   =    0
-      NLNOBR   =    0
-C
-      NCMFHL   = NLNFHI + NLNFHR + NLNFHC
-      NCMOHL   = NLNOHI + NLNOHR + NLNOHC
-      NCMFBL   = NLNFBI + NLNFBR + NLNFBC
-      NCMRBL   = NLNRBI + NLNRBR + NLNRBC
-      NCMOBL   = NLNOBI + NLNOBR + NLNOBC
-C
-      NCMLET   = NCMFHL + NCMOHL
-      NCMLBO   = NCMFBL + NCMRBL + NCMOBL
-C
-      NCMRLN   =    1
-      NCMIRLN  =    2
-      NCMHLN   =    3
-      NCMIHLN  =    4
-      NCMHFLN  =    5
-      NCMFHILN =    6
-      NCMFHCLN =    7
-      NCMOHILN =    8
-      NCMBLN   =    9
-      NCMBILN  =   10
-      NCMBFL   =   11
-      NCMBFIL  =   12
-      NCMBRL   =   13
-      NCMBRIL  =   14
-      NCMBTL   =   15
-      NCMBTIL  =   16
-      NCMONM   =   17
-      NCMOTP   =   18
-      NCMOCH   =   19
-      NCMDAT   =   20
-      NCMETM   =   21
-      NCMNLV   =   22
-      NCMRFL   =   23
-      NCMRST   =   24
-      NCMREV1  =   25
-      NCMRBLE  =   26
-      NCMBOX   =   27
-      NCMSTD   =   28
-C
-      NCMSID   =   29
-      NCMSID2  =   30
-      NCMSID3  =   31
-      NCMSID4  =   32
-      NCMSID5  =   33
-      NCMSID6  =   34
-      NCMSID7  =   35
-      NCMSID8  =   36
-C
-      NCMLAT   =   37
-      NCMLON   =   38
-      NCMALT   =   39
-      NCMMOR   =   40
-      NCMTLA   =   41
-      NCMTLO   =   42
-C
-      NCMINS   =    1
-      NCMREV2  =    2
-      NCMSOE   =    3
-      NCMCHU   =    4
-      NCMDPT   =    5
-      NCMSLC   =    6
-      NCMVS1   =    7
-      NCMOZO   =    8
-      NCMVS2   =    9
-      NCMPP1   =   10
-      NCMCLC   =   11
-      NCMVS3   =   12
-      NCMLSQ   =   13
-      NCMHLS   =   14
-      NCMSKT   =   15
-      NCMPP2   =   16
-      NCMVS4   =   17
-      NCM1DIT  =   18
-      NCM1DER  =   19
-      NCM1DCU  =   20
-      NCM1DCU1 =   21
-      NCM1DPF  =   22
-      NCM11DIN =   23
-      NCM11DFI =   24
-      NCM11DS  =   25
-      NCM1DBP  =    1
-      NCM1DAP  =    2
-      NCM1DBST =    3
-      NCM1DAST =    4
-      NCM1DB2T =    5
-      NCM1DA2T =    6
-      NCM1DB2Q =    7
-      NCM1DA2Q =    8
-      NCM1DBME =    9
-      NCM1DAME =   10
-      NCM1DBTO =   11
-      NCM1DATO =   12
-      NCM1DBCP =   13
-      NCM1DACP =   14
-      NCM1DBCA =   15
-      NCM1DACA =   16
-      NCM11DL  =   17
-      NCM1DVP  =    1
-      NCM1DVT1 =    2
-      NCM1DVT2 =    3
-      NCM1DVQ1 =    4
-      NCM1DVQ2 =    5
-C
-      NO1DVLV   =  40
-      NO1DVVA   =   5
-      NO1DVSLV  =  16
-      NLNOHITOV =   2
-      NLNOHTOV  = NCM11DS + NCM11DL + NO1DVLV*NO1DVVA
-C
-      NCMVNM   =    1
-      NCMVCO   =    2
-      NCMRDFL  =    3
-      NCMFLG   =    4
-      NCMDSTA  =    5
-      NCMDEV1  =    6
-      NCMDBLE  =    7
-      NCMESQN  =    8
-C
-      NCMPPP   =    9
-      NCMPRL   =   10
-      NCMVAR   =   11
-      NCMOMN   =   12
-      NCMOMF   =   13
-      NCMFOE   =   14
-      NCMOER   =   15
-      NCMRER   =   16
-      NCMPER   =   17
-      NCMFGE   =   18
-      NCMFGC1  =   19
-      NCMFGC2  =   20
-C
-      NCMRBVC  =    1
-      NCMRBPIO =    1
-      NCMRBOE  =    2
-C
-C--------------------------------------------------------------------
-C
-C  - 3 -  initialisation comdeck YOMTOMV
-C         ------------------------------
-C
- 300  CONTINUE
 C
       NSYNOP   =    1
       NAIREP   =    2
@@ -352,6 +70,8 @@ C
       NLDPCD   =   32
       NSHPCD   =   33
       NWPPCD   =   34
+      NEWPCD   =  134
+      NMBPLT   =  132
       NSTMCD   =   86
       NSTOVS   =  186
       NSTDWL   =  185
@@ -445,19 +165,19 @@ C
 C
 C--------------------------------------------------------------------
 C
-C  - 4 -  initialisation comdeck YOMCSTS
+C  - 2 -  initialisation comdeck YOMCSTS
 C         ------------------------------
 C
- 400  CONTINUE
+ 200  CONTINUE
 C
-C  4.1  unites logiques
+C  2.1  unites logiques
 C       ---------------
 C
       NULOUT   = 6
       NULOBI   = 1
       NULNAM   = 5
 C
-C  4.2  valeurs manquantes
+C  2.2  valeurs manquantes
 C       ------------------
 C
       NABSI    = 999999
@@ -465,7 +185,7 @@ C
       NABSO    = NABSI
       RABSO    = RABSI
 C
-C  4.3  constantes fondamentales
+C  2.3  constantes fondamentales
 C       ------------------------
 C
       RPI   = 2. * ASIN(1.)
@@ -474,20 +194,20 @@ C
       RKBOL = 1.380658E-23
       RNAVO = 6.0221367E+23
 C
-C  4.4  constantes relatives a la geoide
+C  2.4  constantes relatives a la geoide
 C       --------------------------------
 C
       RG    = 9.80665
       RA    = 6371229.
       R1SA  = SNGL(1.D0/DBLE(RA))
 C
-C   4.5  constantes radiatives
+C  2.5  constantes radiatives
 C        ---------------------
 C
       RSIGMA = 2. * RPI**5 * RKBOL**4 / ( 15.* RCLUM**2 * RHPLA**3 )
       RI0    = 1370.
 C
-C  4.6  constantes thermodynamique, phase gazeuse
+C  2.6  constantes thermodynamique, phase gazeuse
 C       -----------------------------------------
 C
       R      = RNAVO * RKBOL
@@ -503,17 +223,17 @@ C
       RKAPPA = RD / RCPD
       RETV   = RV / RD - 1.
 C
-C  4.7  constante thermodynamique, phase liquide
+C  2.7  constante thermodynamique, phase liquide
 C       ----------------------------------------
 C
       RCW    = 4218.
 C
-C  4.8  constante thermodynamique, phase solide
+C  2.8  constante thermodynamique, phase solide
 C       ----------------------------------------
 C
       RCS    = 2106.
 C
-C  4.9  constantes thermodynamiques, transition de phases
+C  2.9  constantes thermodynamiques, transition de phases
 C       -------------------------------------------------
 C
       RTT    = 273.16
@@ -525,7 +245,7 @@ C
       RLMLT  = RLSTT - RLVTT
       RATM   = 100000.
 C
-C  4.10  tension de vapeur saturante
+C  2.10  tension de vapeur saturante
 C        ---------------------------
 C
       RESTT  = 611.14
@@ -539,7 +259,7 @@ C
       RBETD  = RBETS - RBETW
       RALPD  = RALPS - RALPW
 C
-C  4.11  autres constantes
+C  2.11  autres constantes
 C        -----------------
 C
       RDERAD   = RPI / 180.
@@ -550,69 +270,12 @@ C
 C
 C--------------------------------------------------------------------
 C
-C  - 5 -  initialisation comdeck YOMCTPM
-C         ------------------------------
-C
- 500  CONTINUE
-C
-      DO J=1,JPNXBDM
-         CLNMS(J) = '          '
-      ENDDO
-C
-C     CLNMS( 11) = 'SYNOP     '      SYNOP
-C     CLNMS( 14) = 'SYNOP     '      SYNOP automatique
-C     CLNMS( 15) = 'SYNOR     '      SYNOR
-C     CLNMS( 21) = 'SHIP      '      SHIP
-C     CLNMS( 24) = 'SHIP      '      SHIP automatique
-C     CLNMS( 32) = 'PILOT     '      PILOT
-C     CLNMS( 33) = 'PILOTSHIP '      PILOT SHIP
-C     CLNMS( 34) = 'EUROPROFIL'      EUROPROFIL
-C     CLNMS( 35) = 'TEMP      '      TEMP
-C     CLNMS( 36) = 'TEMPSHIP  '      TEMP SHIP
-C     CLNMS( 37) = 'TEMPMOBIL '      TEMP mobile
-C     CLNMS( 63) = 'BATHY     '      BATHY
-C     CLNMS( 64) = 'TESAC     '      TESAC
-C     CLNMS( 86) = 'SATEM     '      SATEM 500 km
-C     CLNMS( 88) = 'SATOB     '      SATOB
-C     CLNMS(135) = 'TEMPDROP  '      TEMP DROP
-C     CLNMS(141) = 'AIREP     '      AIREP
-C     CLNMS(144) = 'AMDAR     '      AMDAR
-C     CLNMS(145) = 'ACAR      '      ACAR
-C     CLNMS(165) = 'BUOY      '      BUOY
-C     CLNMS(186) = 'TOVS120   '      TOVS
-C     CLNMS(213) = 'RADIANCE  '      RADIANCE
-C
-      CLNMS( 11) = 'SYNOP     '
-      CLNMS( 14) = 'SYNOP     '
-      CLNMS( 15) = 'SYNOR     '
-      CLNMS( 21) = 'SHIP      '
-      CLNMS( 24) = 'SHIP      '
-      CLNMS( 32) = 'PILOT     '
-      CLNMS( 33) = 'PILOTSHIP '
-C     CLNMS( 34) = 'EUROPROFIL'
-      CLNMS( 35) = 'TEMP      '
-      CLNMS( 36) = 'TEMPSHIP  '
-      CLNMS( 37) = 'TEMPMOBIL '
-      CLNMS( 63) = 'BATHY     '
-      CLNMS( 64) = 'TESAC     '
-      CLNMS( 86) = 'SATEM     '
-      CLNMS( 88) = 'SATOB     '
-      CLNMS(135) = 'TEMPDROP  '
-      CLNMS(141) = 'AIREP     '
-      CLNMS(144) = 'AMDAR     '
-      CLNMS(145) = 'ACAR      '
-      CLNMS(165) = 'BUOY      '
-      CLNMS(186) = 'TOVS120   '
-      CLNMS(213) = 'RADIANCE  '
-C
-C--------------------------------------------------------------------
-C
-C  - 6 -  initialisation des NAMELIST NADIRS et NANBOB
+C  - 3 -  initialisation des NAMELIST NADIRS et NANBOB
 C         --------------------------------------------
 C
- 600  CONTINUE
+ 300  CONTINUE
 C
-C  - 6.1 -  initialisation  NADIRS
+C  - 3.1 -  initialisation  NADIRS
 C           ----------------------
       NDATE        = 0
       NRESO        = 0
@@ -640,14 +303,20 @@ C
       LPILOT       = .FALSE.
       LPILOTSHIP   = .FALSE.
       LPILOTMOBIL  = .FALSE.
+      LEUROPROFIL  = .FALSE.
+      LPROFILER    = .FALSE.
       LSATEM       = .FALSE.
+      LMOD1C       = .FALSE.
       LTOVS120     = .FALSE.
       LHIRS        = .FALSE.
       LMSU         = .FALSE.
       LSSU         = .FALSE.
       LTVQEP       = .FALSE.
+      LATOVS       = .FALSE.
+      LHIRSA       = .FALSE.
+      LAMSUA       = .FALSE.
+      LAMSUB       = .FALSE.
       LERS1UWI     = .FALSE.
-      LEUROPROFIL  = .FALSE.
       LZONEA       = .TRUE.
       LZONEB       = .FALSE.
       LZONEC       = .FALSE.
@@ -730,44 +399,27 @@ C
       NBPILOTMOBIL = 0
       NBSATEM      = 0
       NBTOVS120    = 0
+      NBATOVS      = 0
       NBERS1UWI    = 0
       NBEUROPROFIL = 0
+      NBPROFILER   = 0
 C
 C--------------------------------------------------------------------
 C
-C  - 7 -  initialisation comdeck YOMPIN
+C  - 4 -  initialisation comdeck YOMPIN
 C         -----------------------------
 C
- 700  CONTINUE
+ 400  CONTINUE
 C
       NCILET   =   12
       NCILBO   =    5
-C
-      NCIRLN   =    1
-      NCIOTP   =    2
-      NCIOCH   =    3
-      NCILAT   =    4
-      NCILON   =    5
-      NCIDAT   =    6
-      NCIETM   =    7
-      NCISID   =    8
-      NCIALT   =    9
-      NCINLV   =   10
-      NCIRFL   =   11
-      NCISTD   =   12
-C
-      NCIVNM   =    1
-      NCIPPP   =    2
-      NCIPRL   =    3
-      NCIVAR   =    4
-      NCIFLG   =    5
-C
+
 C--------------------------------------------------------------------
 C
-C  - 8 -  fin du sous-programme
+C  - 5 -  fin du sous-programme
 C          ---------------------
 C
- 800  CONTINUE
+ 500  CONTINUE
 C
       RETURN
       END

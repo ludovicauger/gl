@@ -1,4 +1,4 @@
-SUBROUTINE CPG2LGTL(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KSLB1,KSLB2,&
+SUBROUTINE CPG2LGTL(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KASLB1,&
      &PB1,PB2,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,POROG,&
      &PGNORDL,PGNORDM,PCOLON,PSILON,PRINDX,PRINDY,&
      &PUT1,PVT1,PSPT1)
@@ -12,7 +12,8 @@ USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NBFPSL1  ,NBFPSL2  ,&
             &NSLB2    ,NFLDSLB1 ,NFLDSLB2 ,NSLB1EV  ,NSLB2EV
 USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,&
             &MSLB2URL ,MSLB2VRL ,MSLB2URL5,MSLB2VRL5,&
-            &MSLB2USI ,MSLB2VSI
+            &MSLB2USI ,MSLB2VSI ,MSLB2USI5,MSLB2VSI5,&
+            &MSLB2U15 ,MSLB2V15
 USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1U0  ,MSLB1V0  ,&
             &MSLB1SP0 ,MSLB1U9  ,MSLB1V9  ,MSLB1SP9 ,MSLB1UR05,&
             &MSLB1VR05,MSLB1U05 ,MSLB1V05 ,MSLB1SP05,MSLB1U95 ,&
@@ -24,7 +25,6 @@ USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1U0  ,MSLB1V0  ,&
 !     Purpose.
 !     --------
 !           Grid point calculations 2D lagged part (tangent linear).
-!           Currently coded only for the Eulerian scheme.
 
 !**   Interface.
 !     ----------
@@ -39,8 +39,7 @@ USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1U0  ,MSLB1V0  ,&
 !         KNUMB     : number of elements of arrays for which computations
 !                     are performed (used in message passing version).
 !         KSTGLO    : global offset (used in message passing version).
-!         KSLB1     : third dimension (number of buffers) for PB1.
-!         KSLB2     : third dimension (number of buffers) for PB2.
+!         KASLB1    : horizontal dimension for semi-Lagrangian buffer.
 !         PB1       : buffer for quantities to be interpolated.
 !         PB2       : buffer for quantities at the arrival grid-point.
 !         PGM       : mapping factor.
@@ -92,6 +91,8 @@ USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1U0  ,MSLB1V0  ,&
 !      Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
 !      Modified 98-08-05 by K. YESSAD: cleanings according to the CPG2LAG ones.
 !      Modified 98-06-16 by C.Temperton (TL of semi-Lagrangian)
+!      Modified 99-03-10 by C.Temperton (bugfix for LMESSP=.T.)
+!      Modified 99-06-16 by C.Temperton (L2TLFF option added)
 !     ------------------------------------------------------------------
 #endif
 
@@ -110,10 +111,9 @@ INTEGER_M,INTENT(IN) ::  KGL1
 INTEGER_M,INTENT(IN) ::  KGL2
 INTEGER_M,INTENT(IN) ::  KNUMB
 INTEGER_M,INTENT(IN) ::  KSTGLO
-INTEGER_M,INTENT(IN) ::  KSLB1
-INTEGER_M,INTENT(IN) ::  KSLB2
-REAL_B,INTENT(IN) ::  PB1  (NPROMA,NFLDSLB1,KSLB1)
-REAL_B,INTENT(IN) ::  PB2  (NPROMA,NFLDSLB2,KSLB2)
+INTEGER_M,INTENT(IN) ::  KASLB1
+REAL_B,INTENT(IN) ::  PB1  (KASLB1,NFLDSLB1,NSLB1)
+REAL_B,INTENT(IN) ::  PB2  (NPROMA,NFLDSLB2,NSLB2)
 REAL_B,INTENT(IN) ::  PGM  (NPROMA)
 REAL_B,INTENT(IN) ::  PGEMU  (NPROMA)
 REAL_B,INTENT(IN) ::  PGSQM2 (NPROMA)
@@ -137,7 +137,7 @@ INTEGER_M :: IBUFP1(NDGSAG:NDGENG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IB1, IB2, IDONE, IEND, IFLDX, IGLEN, IGLST,&
-             &IPCT, IPCTR, IST, JGL, JROF, KASLB1
+             &IPCT, IPCTR, IST, JGL, JROF
 
 
 !     ------------------------------------------------------------------
@@ -205,7 +205,9 @@ IF(LSLAG) THEN
    &,PB1(1,MSLB1U05,1) ,PB1(1,MSLB1V05,1),PB1(1,MSLB1SP05,1)&
    &,PB1(1,MSLB1U95,1) ,PB1(1,MSLB1V95,1),PB1(1,MSLB1SP95,1)&
    &,PB2(1,MSLB2USI,IB2),PB2(1,MSLB2VSI,IB2)&
-   &,PB2(1,MSLB2U1,IB2),PB2(1,MSLB2V1,IB2),PB2(1,MSLB2SP1,IB2))
+   &,PB2(1,MSLB2USI5,IB2),PB2(1,MSLB2VSI5,IB2)&
+   &,PB2(1,MSLB2U1,IB2),PB2(1,MSLB2V1,IB2),PB2(1,MSLB2SP1,IB2)&
+   &,PB2(1,MSLB2U15,IB2),PB2(1,MSLB2V15,IB2))
 
 ENDIF
 

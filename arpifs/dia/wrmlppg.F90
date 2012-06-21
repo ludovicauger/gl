@@ -49,6 +49,7 @@ SUBROUTINE WRMLPPG(CDCONF)
 !       Modified : 97-01-31 M. Fisher write vectors for the SKF
 !       Modified : 97-10-14 G. Mozdzynski support mpi-io
 !       Modified : 98-06-03 E. Holm (spectral prognostic ozone (EC))
+!       Modified : 99-05-06 D.Dent  (constrain cloud field range)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -83,7 +84,7 @@ USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNRF    ,CFNAN    ,&
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTG
 USE YOMVAR   , ONLY : NSIM4D   ,MCGLVEC  ,MBGVEC   ,LTRREF   ,&
-            &LMADIA   ,LTWANA   ,LTWGRA   ,LTWINC   ,LTWBGV   ,&
+            &LTWANA   ,LTWGRA   ,LTWINC   ,LTWBGV   ,&
             &LTWCGL
 USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
 USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOGPP   ,&
@@ -97,7 +98,7 @@ USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
             &NGRBD    ,NGRBSDOR ,NGRBSWL2 ,NGRBSR   ,NGRBE    ,&
             &NGRBSWL3 ,NGRBSRC  ,NGRBO3   ,NGRBRO   ,NGRBSWL4 ,&
             &NGRBCSF  ,NGRBLSF  ,NGRBFSR  ,NGRBCLWC ,NGRBCIWC ,&
-            &NGRBCC
+            &NGRBCC   ,NGRBMX2T ,NGRBMN2T
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMPPC   , ONLY : M2DGGP   ,M3DSPM   ,M3DGGM   ,NO2DGG   ,&
             &NO3DSPM  ,NO3DGGM  ,LRSUP
@@ -105,6 +106,7 @@ USE YOMNMIA  , ONLY : NVMODT   ,NTIDL    ,NTIDMAX  ,LNMIRQ   ,LEXTIDE
 USE YOMNMIB  , ONLY : TIDE
 USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
 USE YOMSKF   , ONLY : MSKFVEC  ,LTWSKFY  ,LTWSKFZ
+USE YOECLDP  , ONLY : RLMIN    ,RAMIN
 
 
 IMPLICIT NONE
@@ -154,14 +156,14 @@ INTEGER_M :: IBF, IBIT, IBSET, IBYTE, ICODE, ICOUNT, ID1,&
              &IPTO3, IPTQ, IPTS, IRCV, IROUND, IRSERV, &
              &ISEC, ISENDER, ISHMAX, ISND, ISP, IST, ISTAT, &
              &ITAG, ITAGR, IVAR, IWORD, IYEARTD, IYYMMD, &
-             &IYYYY, IYYYY1, J, JA, JCODE, JF, JFLOOP, &
+             &IYYYY, IYYYY1, IZZ, J, JA, JCODE, JF, JFLOOP, &
              &JGL, JL, JLEV, JM, JN, JROF, JSTGLO, JVAR
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLDAT, LLWRITETIDAL, LLWRSURF
+LOGICAL :: LLDAT, LLWRITETIDAL, LLWRSURF, LLZGP
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZD1, ZD2, ZD3, ZD4, ZSCALE
+REAL_B :: ZD1, ZD2, ZD3, ZD4, ZSCALE, ZZSCALE
 
 #include "fcttim.h"
 
@@ -415,22 +417,6 @@ IF(NO3DSPM > 0) THEN
       WRITE(CLFGRA(7:9),'(I3.3)') NSIM4D
       WRITE(CLFGRA(11:),'(I6.6)') IINC
       CLFNSH=CLFGRA
-
-    ELSEIF(LMADIA) THEN
-
-      CLFDEP = CFNDEP
-      IF (NSTEP < 0) THEN
-        CLFDEP(10:10) = '-'
-        IINC = ABS(NSTEP)
-      ELSEIF (NCONF/100 == 1) THEN
-        IMTS = NINT(REAL(NSTEP,JPRB)*TSTEP/60._JPRB)
-        IINC = (IMTS/60)*100+MOD(IMTS,60)
-      ELSE
-        IINC = NSTEP
-      ENDIF
-      WRITE(CLFDEP(7:9),'(I3.3)') NSIM4D
-      WRITE(CLFDEP(11:),'(I6.6)') IINC
-      CLFNSH=CLFDEP
 
     ELSEIF(LTWBGV) THEN
 
@@ -741,7 +727,8 @@ LLWRSURF = .NOT.(LTWBGV.OR.LTWCGL.OR.LTWSKFY.OR.LTWSKFZ) .AND.&
      &(LRSUP.AND.(LMPHYS.OR.LEPHYS).OR.LOBSC1.OR.&
       &NCONF == 151.OR.NCONF == 131.OR.NCONF == 101)
 
-IF (LMESSP.AND.(LGPUA.OR.LLWRSURF)) THEN
+LLZGP = LMESSP.AND.(LGPUA.OR.LLWRSURF).AND.(NPCKFGP /= 1 .OR. NPCKFGU /= 1)
+IF (LLZGP) THEN
   ALLOCATE (ZGP(NPROMA,MAX(NGP,NFGPUA)))
 ENDIF
 
@@ -802,7 +789,13 @@ IF ( LLWRSURF ) THEN
 ! using a simple modulo function
 
   DO J=1,IGGMAX
-    IGRIBIOGG(2,J) = MOD(J-1,NSTROUT)+1
+    II = IGRIBIOGG(1,J)
+! Force max and min 2m T to processor 1 to get gribheader right
+    IF(II == NGRBMX2T .OR. II == NGRBMN2T) THEN
+      IGRIBIOGG(2,J) = 1
+    ELSE
+      IGRIBIOGG(2,J) = MOD(J-1,NSTROUT)+1
+    ENDIF
   ENDDO
 
   IF(NOUTTYPE /= 2.AND. IGGMAX > 0 ) THEN
@@ -851,16 +844,24 @@ IF ( LLWRSURF ) THEN
             ZREAL(JROF) = OROG(JROF)
           ENDDO
         ELSE
+          II=0
           IPCT=1
           DO JSTGLO=1,NGPTOT,NPROMA
             IST=1
             IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-            CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,&
-             &GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,&
-             &IST,IEND,NPCKFGP,NEXPBGP,ZGP)
-            DO J=JSTGLO,JSTGLO+IEND-IST
-              ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
-            ENDDO
+            IF( NPCKFGP == 1 )THEN
+              DO J=JSTGLO,JSTGLO+IEND-IST
+                ZREAL(J)=GPPBUF(II*NPROMA+(IFLDPT(JF)-1)*IEND+J-JSTGLO+1)
+              ENDDO
+              II=II+NGP
+            ELSE
+              CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,&
+               &GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,&
+               &IST,IEND,NPCKFGP,NEXPBGP,ZGP)
+              DO J=JSTGLO,JSTGLO+IEND-IST
+                ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
+              ENDDO
+            ENDIF
           ENDDO
         ENDIF
       ELSE
@@ -1051,10 +1052,13 @@ IF (LGPUA) THEN
       IPT = IPTO3-1
     ELSEIF(ICODE == NGRBCLWC) THEN
       IPT = IPTL-1
+      ZSCALE=RLMIN
     ELSEIF(ICODE == NGRBCIWC) THEN
       IPT = IPTI-1
+      ZSCALE=RLMIN
     ELSEIF(ICODE == NGRBCC  ) THEN
       IPT = IPTA-1
+      ZSCALE=RAMIN
     ELSE
       WRITE(NULERR,'('' WRMLPPG - GRIB CODE UNKNOWN '')')
       WRITE(NULERR,'('' GRIB CODE = '',I3.3)') ICODE
@@ -1120,17 +1124,24 @@ IF (LGPUA) THEN
       IGRIBCD = IGRIBU(JF)
       ILEVEL  = ILEVELU(JF)
       IF(LMESSP) THEN
+        II=0
         IPCT=1
         DO JSTGLO=1,NGPTOT,NPROMA
           IST=1
           IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-          CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,&
-           &GPUABUF,NLENGUB,NSTAGUB(IPCT),JSTGLO,LIOGPUA,&
-           &IST,IEND,NPCKFGU,NEXPBGU,ZGP)
-
-          DO J=JSTGLO,JSTGLO+IEND-IST
-            ZREAL(J) = ZGP(J-JSTGLO+1,IFLDPTU(JF))
-          ENDDO
+          IF( NPCKFGU == 1 )THEN
+            DO J=JSTGLO,JSTGLO+IEND-IST
+              ZREAL(J)=GPUABUF(II*NPROMA+(IFLDPTU(JF)-1)*IEND+J-JSTGLO+1)
+            ENDDO
+            II=II+NFGPUA
+          ELSE
+            CALL SC2RDG(NPROMA,IPCT,NFGPUA,NIOGPUA,NDGSA,&
+             &GPUABUF,NLENGUB,NSTAGUB(IPCT),JSTGLO,LIOGPUA,&
+             &IST,IEND,NPCKFGU,NEXPBGU,ZGP)
+            DO J=JSTGLO,JSTGLO+IEND-IST
+              ZREAL(J) = ZGP(J-JSTGLO+1,IFLDPTU(JF))
+            ENDDO
+          ENDIF
         ENDDO
       ELSE
         IBF = JF
@@ -1157,9 +1168,21 @@ IF (LGPUA) THEN
 
         CALL ORCVGPF(ZBUF,ZREAL,IGRIBCD,ILEVEL)
 
+        IF(IGRIBCD == NGRBCC.OR.&
+         &IGRIBCD == NGRBCLWC.OR.&
+         &IGRIBCD == NGRBCIWC) THEN
+!                 prevent small values falling outside physical range
+          ZZSCALE=_ONE_/ZSCALE
+          DO JL=1,NGPTOTG
+            IZZ=ZBUF(JL)*ZZSCALE
+            ZBUF(JL)=IZZ*ZSCALE
+          ENDDO
+        ENDIF
+
 !*       5.3   WRITE FIELDS
 
         CALL MODNSEC(IGRIBCD,ILEVEL,'GG','ML',ZFPDAT)
+
         CALL GRIBEX(NSEC0,NSEC1,NSEC2GG,RSEC2,NSEC3,RSEC3,NSEC4,&
          &ZBUF,ILENG,IGRIG,ILENG,IWORD,'C',IERR)
 
@@ -1199,7 +1222,7 @@ IF (LGPUA) THEN
 
 ENDIF
 
-IF (LMESSP.AND.(LGPUA.OR.LLWRSURF)) THEN
+IF (LLZGP) THEN
   IF (ALLOCATED(ZGP)) DEALLOCATE(ZGP)
 ENDIF
 

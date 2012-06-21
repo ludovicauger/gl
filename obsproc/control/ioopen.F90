@@ -56,15 +56,15 @@ INTEGER_M :: KFILETYP
 INTEGER_M :: KIORQTYP
 INTEGER_M :: KUNIT
 
-CHARACTER*(*)CDUNIT
+CHARACTER*(*) CDUNIT
 
 !-----------------------------------------------------------------------
 
-CHARACTER*9CLFORM
+CHARACTER*9 CLFORM
 
 !-----------------------------------------------------------------------
 
-CHARACTER*11CLUNFO
+CHARACTER*11 CLUNFO
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ioldstat, IRET, iretlock

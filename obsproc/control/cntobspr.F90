@@ -50,10 +50,12 @@ character*8 clrun
 REAL_H :: zdummy
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: iret
+INTEGER_M :: IRET,ISTACK,ITAG,ILREC,IRECD,I,IERR,J,ITAGR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLRNAML
+
+INTEGER_M :: getstackusage
 
 
 #include "namrun.h"
@@ -329,6 +331,29 @@ if (LMPP) then
   LL_close_logfile  = .TRUE.
   LL_use_lib_option = .TRUE.
   LL_parallel_proc  = .TRUE.
+
+!-- Temporarely commented out on 28-May-1999 --
+!           gather stack usage statistics
+!  ISTACK = GETSTACKUSAGE()
+!  IF(MYPROC == 1) THEN
+!    ITAG=2112
+!    WRITE(NOUT,9001) istack
+!
+!9001 FORMAT("Stack Utilisation Information",/,&
+!      &"=============================",//,&
+!      &"Node           Size(Bytes)",/,&
+!      &"====           ===========",//,&
+!      &"   1",11x,I10)
+!
+!    DO J=2,NPROC
+!      I=J
+!      CALL MPE_RECV(ISTACK,1,1,I,ITAG,0,0,0,ILREC,IRECD,ITAGR,IERR)
+!      WRITE(NOUT,'(I4,11X,I10)') I,ISTACK
+!    ENDDO
+!  ELSE
+!    CALL MPE_SEND(ISTACK,1,1,1,ITAG,0,0,0,IERR)
+!  ENDIF
+!-- End of commented out --
 
   CALL finish_obsort(&
    &NOUT,&

@@ -30,6 +30,8 @@ SUBROUTINE LACDYN(CDCONF,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,PDT &
  &,PSVDL0,PSPDL0,PYL9  ,PX0 &
  &,PUZ9  ,PVZ9  ,PTZ9  ,PQZ9 &
  &,PO3Z9 ,PLZ9  ,PIZ9  ,PAZ9  ,PSVZ9 &
+ &,PULP9 ,PVLP9 ,PTLP9 ,PQLP9 &
+ &,PO3LP9,PLLP9 ,PILP9 ,PALP9 &
  &,PUT1  ,PVT1  ,PTT1  ,PQT1 &
  &,PO3T1 ,PLT1  ,PIT1  ,PAT1  ,PSVT1 ,PSPT1 &
  &,PSVDT1,PSPDT1,PYT1 &
@@ -47,6 +49,7 @@ SUBROUTINE LACDYN(CDCONF,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,PDT &
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPO3    ,&
             &LGPL     ,LGPI     ,LGPA     ,LSPQ     ,LSPO3    ,&
             &LSPL     ,LSPI     ,LSPA
+USE YOMSLPHY , ONLY : LSLPHY
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVENIN   ,LSPRT    ,&
             &LNHDYN   ,LRPLANE  ,LSIDG    ,LRFRIC   ,LVSLWBC  ,&
             &LRADVTORO,LRDAORG
@@ -55,9 +58,9 @@ USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,RKAPPA
 USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,RKRF     ,SIALPH   ,&
             &SILNPR   ,SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
             &NLOSP    ,NVLAG    ,NWLAG    ,NTLAG    ,NQLAG    ,&
-            &NSPDLAG  ,NSVDLAG  ,NVINTSL  ,BETADT   ,&
+            &NSPDLAG  ,NSVDLAG  ,BETADT   ,&
             &SITR     ,SIRPRG   ,SIRPRN   ,VESL     ,&
-            &RCMSLP0  ,XIDT     ,LVADL    ,LVADRES  ,LADVAMV  ,&
+            &RCMSLP0  ,XIDT     ,LVADRES  ,LADVAMV  ,&
             &LADVF    ,LCORAN   ,LIMPF    ,L2TLFF   ,LSETTLS  ,&
             &LELTRA
 USE YOMSTA   , ONLY : RTSUR
@@ -343,6 +346,22 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !                    part containing the semi-lagrangian vertical advection
 !                    in the case of non interpolating vertical scheme.
 !                    (as input contains zero).
+!          PULP9   - additional quantity in U-wind eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PVLP9   - additional quantity in V-wind eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PTLP9   - additional quantity in T eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PQLP9   - additional quantity in q eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PO3LP9  - additional quantity in ozone eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PLLP9   - additional quantity in ql eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PILP9   - additional quantity in qi eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PALP9   - additional quantity in qa eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
 !          PUT1    - t+dt term and other final point terms
 !                    for the U-wind equation.
 !                    (as input contains zero).
@@ -545,6 +564,7 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !        Modified 98-12-04 by K. YESSAD: New option 'lradvtoro'.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        Modified 99-06-07 by I. GOSPODINOV and K. YESSAD: physics for LELTRA.
+!        Modified 99-08-16 by C. Temperton: removal of NVINTSL, LVADL
 !  ------------------------------------------------------------------
 #endif
 
@@ -704,6 +724,14 @@ REAL_B,INTENT(INOUT) ::  PLZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PIZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PAZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSVZ9(KPROMA,NFLSA:NFLEN,KFPASS)
+REAL_B,INTENT(INOUT) ::  PULP9 (KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PVLP9 (KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PTLP9 (KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PQLP9 (KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PO3LP9(KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PLLP9 (KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PILP9 (KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PALP9 (KPROMA,NFLSA:NFLEN)
 ! * t+dt final point provisional quantities.
 REAL_B,INTENT(INOUT) ::  PUT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PVT1(KPROMA,NFLEVG)
@@ -774,10 +802,8 @@ REAL_B :: Z3DIVG(KPROMNH,NFLEVG)
 ! * computed in LASURE:
 REAL_B :: ZBETA, ZBT, ZDT, ZESGM, ZESGP
 REAL_B :: ZREDIV(KPROMA)
-REAL_B :: ZUSDE1(NFLEVG)
-REAL_B :: ZUSDE2(NFLEVG)
-REAL_B :: ZUSDP1(KPROMA,NFLEVG)
-REAL_B :: ZUSDP2(KPROMA,NFLEVG)
+REAL_B :: ZUSDP(KPROMA,NFLEVG)
+REAL_B :: ZUSDE(NFLEVG)
 ! * computed in LASSIE or LANHSI:
 REAL_B :: ZBDT(KPROMA)
 REAL_B :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
@@ -815,13 +841,13 @@ ENDIF
 CALL LASURE(CDCONF,BETADT,LSIDG &
  &,KPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL &
  &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
- &,LVENIN,LVADL,LVADRES &
+ &,LVENIN,LVADRES &
  &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
  &,PGM,VETAH,VETAF,PRDELP,PRES0,PRES0F &
  &,ZDT,ZBETA,ZBT &
  &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
  &,ZBDT,ZREDIV,ZESGP,ZESGM &
- &,ZUSDE1,ZUSDE2,ZUSDP1,ZUSDP2 &
+ &,ZUSDE,ZUSDP &
  &)
 
 !     ------------------------------------------------------------------
@@ -898,7 +924,7 @@ CALL LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,NFLEVG,NFLSA,NFLEN &
  &,Z3DIVG,ZTNDPD,ZTNDVD &
  &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 &
  &,PSPDT0,PSVDT0 &
- &,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PO3T9 &
+ &,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9 &
  &,PSPDT9,PSVDT9 &
  &,PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PSVDNLT9 &
  &,PDATT99 &
@@ -947,7 +973,7 @@ IF (LVENIN) THEN
    &,LGPO3,LLADVL,LLADVI,LLADVA,LNHDYN,IDPSFI,LVADRES &
    &,PDT &
    &,RCMSLP0,POROG,RTSUR,RD,RCORDIH &
-   &,PEVEL,ZUSDP1,ZUSDP2,ZUSDE1,ZUSDE2,ZESGP,ZESGM &
+   &,PEVEL,ZUSDP,ZUSDE,ZESGP,ZESGM &
    &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 &
    &,PTSOL,PQSOL &
    &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9 &
@@ -984,13 +1010,14 @@ ENDIF
 
 CALL LAVABO(KPROMA,KPROMNH,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,KFPASS &
  &,NLOSP,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG &
- &,NVINTSL,LRDAORG,LNHDYN,LVENIN,LL2TLFF1 &
+ &,LRDAORG,LNHDYN,LVENIN,LSLPHY,LL2TLFF1 &
  &,LGPO3,LLADVL,LLADVI,LLADVA &
  &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PCL9,PDACL9,PSVL9 &
  &,PSVDL9,PSPDL9,PYL9 &
  &,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0 &
  &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
- &,PURL0,PVRL0,PWRL0,PURL9,PVRL9)
+ &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
+ &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9)
 
 !     ------------------------------------------------------------------
 

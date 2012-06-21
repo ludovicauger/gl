@@ -1,4 +1,4 @@
-subroutine xformev (kdprob,kmxvec,py,pq)
+subroutine xformev (kdprob,kmxvec)
 
 !-----------------------------------------------------------------------
 !   XFORMEV - Transform eigenvectors from CONGRAD to model variable
@@ -9,12 +9,10 @@ subroutine xformev (kdprob,kmxvec,py,pq)
 
 !   Interface.
 !   ----------
-!      CALL XFORMEV (kdprob,kmxvec,py,pq)
+!      CALL XFORMEV (kdprob,kmxvec)
 
 !      Explicit arguments: kdprob - Dimension of control vector
 !                          kmxvec - Max number of vectors
-!                          py     - MIO buffer assigned to file CEVCGL
-!                          pq     - MIO buffer assigned to file CWKCGL
 
 !      Implicit input: eigenvalues and eigenvectors of the
 !                      preconditioned Hessian in file CEVCGL
@@ -24,7 +22,6 @@ subroutine xformev (kdprob,kmxvec,py,pq)
 !              MIO package
 !              F07FDF (NAG)
 !              PRECOND
-!              CAIN
 !              CHAVARIN
 !              WRMLPP
 !              PPCLOSE
@@ -60,46 +57,47 @@ subroutine xformev (kdprob,kmxvec,py,pq)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D
+USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D    ,NPROMA   ,NDGSA
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMLAP   , ONLY : NSPINDX
-USE YOMCT0   , ONLY : LFDBOP   ,LOBS
-USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT
-USE YOMIOS   , ONLY : NWKCGL   ,NEVCGL   ,NPCCGL   ,NBLCGL   ,NNBCGL
-USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,&
-            &LIOPCCGL ,LIOWKCGL ,LIOEVCGL ,LBGM
+USE YOMCT0   , ONLY : LFDBOP   ,LOBS     ,LMESSP
+USE YOMCT1   , ONLY : LTRAJGP
+USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT_DV
+USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,&
+            &NEXPBANE ,NPCKFANE ,NOANEF
 USE YOMJG    , ONLY : LSUBFG
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLWK   ,VCGLEV   ,&
+USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLEV   ,&
             &RCGLEV   ,NVCGLPC  ,NVCGLEV
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
-USE YOMCAIN  , ONLY : CAIN
 USE YOMVRTL  , ONLY : L131TL
+USE YOMANEB  , ONLY : NLENANEB ,ANEBUF   ,NSTAANEB
 USE YOM_DISTRIBUTED_VECTORS
 
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: kdprob
-INTEGER_M :: kmxvec
+TYPE (distributed_vector), ALLOCATABLE, DIMENSION(:) :: zcglwk
 
-
-
-REAL_B :: pq(NBLCGL,NNBCGL),py(NBLCGL,NNBCGL),&
-     &zlam(kmxvec),zmat(kmxvec,kmxvec),&
+REAL_B :: zlam(kmxvec),zmat(kmxvec,kmxvec),&
      &zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),&
      &zave2d(NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS2D)
+REAL_B, ALLOCATABLE :: zbge(:,:),zane(:,:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: i, info, inpcvs, invecs, invtot, IOUTTYPE, iqbuf, ji, jj, jk, jm
+REAL_B :: za2bmin_ratio
+INTEGER_M :: kdprob,kmxvec,inpcvs,invecs,invtot,i,info &
+       &,IOUTTYPE,ipct,istc,iendc,ikl,iqbuf,idum
+INTEGER_M :: jk,jj,ji,jm,jkg,jkglo
+logical llfdbop,LLPPTSF,LL131TL,LLOBS
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
-
-
+INTERFACE
+#include "sc2rdg.h"
+#include "sc2wrg.h"
+END INTERFACE
+type (distributed_vector) :: zy
 
 !--- read eigenvalues of the preconditioner
 
@@ -109,7 +107,6 @@ if (LMPCGL) then
 else
   inpcvs = 0
 endif
-
 
 !--- read eigenvalues of the preconditioned Hessian
 
@@ -121,28 +118,21 @@ zlam(inpcvs+1:inpcvs+invecs) = RCGLEV(:)
 
 invtot = min(kmxvec,invecs+inpcvs)
 
-DO i=1,SIZE(VCGLWK)
-  CALL DEALLOCATE_VECTOR (VCGLWK(i))
-ENDDO
-DEALLOCATE (VCGLWK)
-
-ALLOCATE (VCGLWK(invtot))
+ALLOCATE (zcglwk(invtot))
 DO i=1,invtot
-  CALL ALLOCATE_VECTOR (VCGLWK(i),kdprob)
+  CALL ALLOCATE_VECTOR (zcglwk(i),kdprob)
 ENDDO
-
 
 !--- copy preconditioner vectors to work file
 
 do jk=1,inpcvs
-  VCGLWK(jk)%local(:) = VCGLPC(jk)%local(:)*sqrt(zlam(jk)-_ONE_)
+  zcglwk(jk)%local(:) = VCGLPC(jk)%local(:)*sqrt(zlam(jk)-_ONE_)
 ENDDO
-
 
 !--- copy and transform eigenvectors of preconditioned Hessian
 
 do jk=1,invecs
-  VCGLWK(jk+inpcvs)%local(:) = VCGLEV(jk)%local(:)&
+  zcglwk(jk+inpcvs)%local(:) = VCGLEV(jk)%local(:)&
    &*sqrt(zlam(jk+inpcvs)-_ONE_)
 ENDDO
 
@@ -150,7 +140,7 @@ ENDDO
 
 do jj=1,invtot
   do ji=jj,invtot
-    zmat(ji,jj) = DOT_PRODUCT (VCGLWK(jj),VCGLWK(ji))
+    zmat(ji,jj) = DOT_PRODUCT (zcglwk(jj),zcglwk(ji))
   ENDDO
 
   zmat(jj,jj) = zmat(jj,jj) + _ONE_
@@ -171,9 +161,9 @@ endif
 
 do ji=1,invtot
   do jm=1,ji-1
-    VCGLWK(ji)%local(:) = VCGLWK(ji)%local(:)-zmat(ji,jm)*VCGLWK(jm)%local(:)
+    zcglwk(ji)%local(:) = zcglwk(ji)%local(:)-zmat(ji,jm)*zcglwk(jm)%local(:)
   enddo
-  VCGLWK(ji)%local(:) = VCGLWK(ji)%local(:)/zmat(ji,ji)
+  zcglwk(ji)%local(:) = zcglwk(ji)%local(:)/zmat(ji,ji)
 ENDDO
 
 !--- Apply the change of variable to the eigenvectors and accumulate
@@ -205,8 +195,29 @@ if (LWRIEVEC) then
   call SUPP (' ')
 endif
 
-!--- Take bg to Fourier space.
-IF(.NOT.LBGM) call STEPO('BE0000000')
+call allocate_vector (zy,NVADIM)
+
+!--- Take bg to Fourier space, if necessary.
+IF(.NOT.(LBGM .OR. LTRAJGP)) call STEPO('BE0000000')
+
+!--- Save background errors in memory.
+IF(LBGM) THEN
+  ALLOCATE(zbge(NGPTOT,NOANEF))
+  ALLOCATE(zane(NPROMA,NOANEF))
+  if(.NOT.LMESSP) CALL ABOR1('XFORMEV: LBGM .NOT.LMESSP, option not coded')
+  ipct=1
+  do jkglo=1,NGPTOT,NPROMA
+    istc=1
+    iendc=min(NPROMA,NGPTOT-jkglo+1)
+    call SC2RDG(NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,&
+     &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+    do jkg=jkglo-1+istc,jkglo-1+iendc
+      ikl = jkg-jkglo+1
+      zbge(jkg,:) = zane(ikl,:)
+    enddo
+  enddo
+ENDIF
 
 LL131TL=L131TL
 LLOBS=LOBS
@@ -216,20 +227,15 @@ do jj=1,invtot
   MCGLVEC = jj
 
   iqbuf = 1
-  pq(1:kdprob,iqbuf) = VCGLWK(jj)
 
-  do jk=1,kdprob
-    if (scalp(jk) == _ZERO_) then
-      py(jk,1) = _ZERO_
-    else
-      py(jk,1) = pq(jk,iqbuf)/scalpsqrt(jk)
-    endif
-  ENDDO
-
-  call CAIN (py(1:NVADIM,1))
+  WHERE (scalpsqrt_dv%local(:) /= _ZERO_)
+    zy%local(:) = zcglwk(jj)%local(:)/scalpsqrt_dv%local(:)
+  ELSEWHERE
+    zy%local(:) = _ZERO_
+  ENDWHERE
 
   LSUBFG = .false.
-  call CHAVARIN
+  call CHAVARIN (zy)
   LSUBFG = .true.
 
 !--- Integrate TL model
@@ -246,8 +252,34 @@ do jj=1,invtot
     call PPCLOSE
   endif
 ENDDO
+
+call deallocate_vector (zy)
 L131TL=LL131TL
 LOBS=LLOBS
+
+!--- Make sure the analysis error is not too small.
+!--- The minimum allowed AN-error (zane) is a percentage
+!--- of the BG-error (zbge). Both are variances.
+za2bmin_ratio=(0.30_JPRB**_TWO_)
+IF(LBGM) THEN
+  ipct=1
+  do jkglo=1,NGPTOT,NPROMA
+    istc=1
+    iendc=min(NPROMA,NGPTOT-jkglo+1)
+    call SC2RDG(NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,&
+     &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+    do jkg=jkglo-1+istc,jkglo-1+iendc
+      ikl = jkg-jkglo+1
+      zane(ikl,:) = MAX(za2bmin_ratio*zbge(jkg,:),zane(ikl,:))
+    enddo
+    call SC2WRG(NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,&
+     &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+  enddo
+  DEALLOCATE(zane)
+  DEALLOCATE(zbge)
+ENDIF
 
 if (LWRIEVEC) then
   LTWCGL = .false.
@@ -270,6 +302,11 @@ do jk=1,NS2D
     SPA2(NSPINDX(jj),jk) = zave2d(jj,jk)
   ENDDO
 ENDDO
+
+DO i=1,SIZE(zcglwk)
+  CALL DEALLOCATE_VECTOR (zcglwk(i))
+ENDDO
+DEALLOCATE (zcglwk)
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 return

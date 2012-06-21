@@ -1,6 +1,5 @@
 SUBROUTINE JACDAV( PRITZ, PV, KEIG, KSTART, KEQ, KINNER,&
-                  &KITER, PEPS, PAV, PBV, PHES1, &
-                  &PHESS1, PRV, PRITZVL )
+                  &KITER, PEPS, PAV, PBV)
 
 !**********************************************************************
 
@@ -14,8 +13,7 @@ SUBROUTINE JACDAV( PRITZ, PV, KEIG, KSTART, KEQ, KINNER,&
 !**   Interface.
 !     ----------
 !        *CALL* *JACDAV( PRITZ, PV, KEIG, KSTART, KEQ, KINNER,
-!     $                  KITER, PEPS, PAV, PBV, PHES1, 
-!     $                  PHESS1, PRV, PRITZVL )
+!     $                  KITER, PEPS, PAV, PBV)
 
 !        Explicit arguments :
 !        --------------------
@@ -82,9 +80,8 @@ SUBROUTINE JACDAV( PRITZ, PV, KEIG, KSTART, KEQ, KINNER,&
 #include "tsmbkind.h"
 
 USE YOMLCZ   , ONLY : MEMBFGS  ,GREDBFGS
-USE YOMCVA   , ONLY : NVADIM   ,SCALP
+USE YOMCVA   , ONLY : SCALP
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR4
-USE YOMVAR   , ONLY : LMPCGL
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -93,9 +90,9 @@ IMPLICIT NONE
 INTEGER_M ::          KEQ, KEIG, KITER, KINNER, KSTART
 REAL_B ::             PEPS
 REAL_B ::             ZEI, PRITZ(KITER),&
-                 &ZWORK(KEQ,3), PHES1(KITER,KITER), &
-                 &PHESS1(KITER,KITER), PRV(KITER,KITER),&
-                 &PRITZVL(KITER)
+                 &ZWORK(KEQ,3), ZHES1(KITER,KITER), &
+                 &ZHESS1(KITER,KITER), ZRV(KITER,KITER),&
+                 &ZRITZVL(KITER)
 
 TYPE (distributed_vector), DIMENSION(KITER) :: PV,PAV,PBV
 TYPE (distributed_vector)                   :: ZR,ZEIVEC,ZBEIVEC
@@ -112,10 +109,7 @@ LOGICAL          LLDOIN
 TYPE (distributed_vector), DIMENSION(MEMBFGS,2) :: zsy
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: i, iend, imem, inp, ip, istart, J, J1, J2, JA
-
-!     LOCAL REAL SCALARS
-REAL_B :: zcale
+INTEGER_M :: i, iend, inp, ip, istart, J, J1, J2, JA
 
 
 DO i=1,MEMBFGS
@@ -133,7 +127,7 @@ iend   = ZR%local_end
 !...     Also compute pav and pbv
 
 DO J = 1, KSTART
-  CALL MORTHODM ( PV, PAV, PBV, PHES1, KITER, KEQ, J )
+  CALL MORTHODM ( PV, PAV, PBV, ZHES1, KITER, KEQ, J )
 ENDDO
 
 ITS = KSTART-1
@@ -145,7 +139,6 @@ ZR0 = _ONE_
 LLDOIN = .TRUE.
 ip=0
 inp=0
-zcale = _ONE_
 
 !...     Begin of outer iteration loop
 10 CONTINUE
@@ -156,38 +149,38 @@ ITS = ITS + 1
 !...        Copy projected matrices:
 DO J1 = 1, ITS
   DO J2 = 1, J1
-    PHESS1(J1,J2) = PHES1(J2,J1)
+    ZHESS1(J1,J2) = ZHES1(J2,J1)
   ENDDO
 ENDDO
 
 !...        Compute Ritzvalues/vector
 INFO = 0
-CALL F02FAF ('V','L',ITS,PHESS1,KITER,PRITZVL,ZWORK,3*KEQ,INFO)
+CALL F02FAF ('V','L',ITS,ZHESS1,KITER,ZRITZVL,ZWORK,3*KEQ,INFO)
 
 IF ( INFO  /=  0 ) THEN
   WRITE(NULOUT,*) ' f02abf failed with info=',info
   CALL ABOR1 ('JACDAV: f02abf failed to solve eigensystem')
 ENDIF
 
-PRV(1:ITS,1:ITS) = PHESS1(1:ITS,1:ITS)
+ZRV(1:ITS,1:ITS) = ZHESS1(1:ITS,1:ITS)
 
 WRITE(NULOUT,*) 'INTERMEDIATE SPECTRUM, ITS =',ITS
 DO J=1,ITS
-  WRITE(NULOUT,201) J,PRITZVL(J)
-  WRITE(NULUSR4,201) J,PRITZVL(J)
+  WRITE(NULOUT,201) J,ZRITZVL(J)
+  WRITE(NULUSR4,201) J,ZRITZVL(J)
 ENDDO
 WRITE(NULUSR4,*)
 201 FORMAT(I3,1X,E20.12)
 
 IL = ITS - IEIG
-ZEI = PRITZVL(IL)
+ZEI = ZRITZVL(IL)
 
 !...        Compute the Ritzvector:
 ZEIVEC%local(:)  = _ZERO_
 ZBEIVEC%local(:) = _ZERO_
 DO J1 = 1, ITS
-  ZEIVEC%local(:)  = ZEIVEC%local(:)+PV(J1)%local(:)  * PRV(J1,IL)
-  ZBEIVEC%local(:) = ZBEIVEC%local(:)+PBV(J1)%local(:) * PRV(J1,IL)
+  ZEIVEC%local(:)  = ZEIVEC%local(:)+PV(J1)%local(:)  * ZRV(J1,IL)
+  ZBEIVEC%local(:) = ZBEIVEC%local(:)+PBV(J1)%local(:) * ZRV(J1,IL)
 ENDDO
 
 !...        compute the residual:
@@ -196,7 +189,7 @@ ZR%local(:) = -ZEI*ZBEIVEC%local(:)
 WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
 
   DO J1 = 1, ITS
-    ZR%local(:) = ZR%local(:) + PAV(J1)%local(:) * PRV(J1,IL)
+    ZR%local(:) = ZR%local(:) + PAV(J1)%local(:) * ZRV(J1,IL)
     WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
     ENDDO
 
@@ -221,14 +214,14 @@ WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
 
 !...               Compute new Ritzvector:
         IL = ITS - IEIG
-        ZEI = PRITZVL(IL)
+        ZEI = ZRITZVL(IL)
 
 !...              Compute the Ritzvector:
         ZEIVEC%local(:)  = _ZERO_
         ZBEIVEC%local(:) = _ZERO_
         DO J1 = 1, ITS
-          ZEIVEC%local(:)  = ZEIVEC%local(:)+PV(J1)%local(:) * PRV(J1,IL)
-          ZBEIVEC%local(:) = ZBEIVEC%local(:)+PBV(J1)%local(:) * PRV(J1,IL)
+          ZEIVEC%local(:)  = ZEIVEC%local(:)+PV(J1)%local(:) * ZRV(J1,IL)
+          ZBEIVEC%local(:) = ZBEIVEC%local(:)+PBV(J1)%local(:) * ZRV(J1,IL)
         ENDDO
 
       ELSE
@@ -258,9 +251,7 @@ WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
 !mf     PV(ITS+1) = ZWORK(:,2)
 
       PV(ITS+1)%local(:) = _ZERO_
-      imem = MEMBFGS
-      call pcgbfgs (PV(ITS+1),ZR,KEQ,KINNER,GREDBFGS,&
-       &zsy,MEMBFGS,inp,ip,zcale,LMPCGL)
+      call pcgbfgs (PV(ITS+1),ZR,KEQ,KINNER,GREDBFGS,zsy,MEMBFGS,inp,ip)
 
 !C      NWOOD=3
 !C      ZWORK(:,1) = ZR
@@ -272,11 +263,12 @@ WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
     WRITE(NULOUT,*) 'ITS JACDAV= ',ITS
 
 !...        M-Orthogonalize the new basis vector:
-    CALL MORTHODM ( PV, PAV, PBV, PHES1, KITER, KEQ, ITS+1 )
+    CALL MORTHODM ( PV, PAV, PBV, ZHES1, KITER, KEQ, ITS+1 )
     GOTO 10
 
     1000 CONTINUE
     KEIG = IEIG
+    KITER= ITS
 
     IF(KEIG >= 3) GOTO 777
 
@@ -297,10 +289,10 @@ WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
 
     DO J1 = 1, ITS
       IL = ITS - J1 + 1
-      PRITZ(J1) = PRITZVL(IL)
+      PRITZ(J1) = ZRITZVL(IL)
       PAV(J1)%local(:) = _ZERO_
       DO JA = 1, ITS
-        PAV(J1)%local(:) = PAV(J1)%local(:)+PV(JA)%local(:) * PRV(JA,IL)
+        PAV(J1)%local(:) = PAV(J1)%local(:)+PV(JA)%local(:) * ZRV(JA,IL)
       ENDDO
 
 !...        The eigenvectors can be B-reorthogonalized here

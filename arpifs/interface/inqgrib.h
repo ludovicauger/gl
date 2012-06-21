@@ -55,7 +55,6 @@ SUBROUTINE INQGRIB (CDFILE,KDATE,KTIME,KNROWS,KLONE,PLON0E,PLATE,&
 !              GRIBEX   - Expand GRIB data (MARS utility routine).
 !              GRPRS1   - | MARS utility routines to print information
 !              GRPRS2   - | from GRIB code information blocks.
-!              M01DAF   - NAG sorting routine
 
 !     Reference.
 !     ----------
@@ -81,6 +80,7 @@ USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMDYN   , ONLY : SIPR
 USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV
 USE YOMGRB   , ONLY : NGRBTBT
+USE ECSORT   , ONLY : KEYSORT
 
 
 IMPLICIT NONE

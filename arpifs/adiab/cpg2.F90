@@ -13,7 +13,7 @@ USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LSLAG    ,&
             &LSIDG    ,LMESSP   ,LTWOTL
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : SIVP     ,TDT      ,RKROMA   ,BETADT   ,LELTRA   ,LIMPF
+USE YOMDYN   , ONLY : SIVP     ,TDT      ,BETADT   ,LELTRA   ,LIMPF
 USE YOMGEM   , ONLY : NLOENG   ,RSTRET
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NDIST    ,NDIEND   ,&
             &NCIST    ,NCIEND   ,NBFPSL1  ,NBFPSL2  ,NLATPBF  ,&
@@ -154,7 +154,11 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !         - LRPOLE removed from YOMCT0 and 'CALL INIPEX'.
 !        Modified 99-01-21 by C.Temperton (semi-Lagrangian trajectory)  
 !        Modified 99-01-26 by C.Temperton (NTRSLTYPE=2)  
+!        Modified 99-03-15 by C.Temperton: Bugfix for semi-Lag. trajectory
+!                                           when LMESSP=.TRUE.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 99-06-17 by C.Temperton (T/L of L2TLFF option)
+!        Modified 99-08-16 by C.Temperton: removed redundant RKROMA
 !     ------------------------------------------------------------------
 #endif
 
@@ -392,16 +396,16 @@ IF(LLSHW)THEN
 
     DO JROF=IST,IEND
       PB2(JROF,MSLB2SP1,IB2)=PB2(JROF,MSLB2SP1,IB2)&
-       &+ZBDT(JROF)*(_TWO_*PDIVT0(JROF)-ZDIVT9(JROF)*RKROMA)
+       &+ZBDT(JROF)*(_TWO_*PDIVT0(JROF)-ZDIVT9(JROF))
       PB2(JROF,MSLB2U1,IB2)=PB2(JROF,MSLB2U1,IB2)&
-       &+ZBT*(_TWO_*PSPT0L(JROF)-ZSPT9L(JROF)*RKROMA)
+       &+ZBT*(_TWO_*PSPT0L(JROF)-ZSPT9L(JROF))
       PB2(JROF,MSLB2V1,IB2)=PB2(JROF,MSLB2V1,IB2)&
-       &+ZBT*(_TWO_*PSPT0M(JROF)-ZSPT9M(JROF)*RKROMA)
+       &+ZBT*(_TWO_*PSPT0M(JROF)-ZSPT9M(JROF))
       IF (LIMPF) THEN
         PB2(JROF,MSLB2U1,IB2)=PB2(JROF,MSLB2U1,IB2)&
-         &-ZBT*PRCORI(JROF)*(_TWO_*PVT0(JROF)-ZVT9(JROF)*RKROMA)
+         &-ZBT*PRCORI(JROF)*(_TWO_*PVT0(JROF)-ZVT9(JROF))
         PB2(JROF,MSLB2V1,IB2)=PB2(JROF,MSLB2V1,IB2)&
-         &+ZBT*PRCORI(JROF)*(_TWO_*PUT0(JROF)-ZUT9(JROF)*RKROMA)
+         &+ZBT*PRCORI(JROF)*(_TWO_*PUT0(JROF)-ZUT9(JROF))
       ENDIF
     ENDDO
 
@@ -412,8 +416,9 @@ IF(LLSHW)THEN
 !*          3.2.1   WRITE t-dt VARIABLES.
 
     IF((NCONF == 421.OR.NCONF == 521).AND.(NTRSLTYPE == 1)) THEN
-      CALL WRSLTRAJ(NSTEP,IST,IEND,0,IPCT,3,ZUT9,ZVT9,ZSPNLT9,&
-       &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+      CALL WRSLTRAJ(NSTEP,IST,IEND,KSTGLO,IPCT,3,&
+       &ZUT9,ZVT9,ZSPNLT9,ZDUM,ZDUM,&
+       &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
     ENDIF
 
 !         * Preliminary fill buffers with zero.
@@ -438,12 +443,14 @@ IF(LLSHW)THEN
 !*          3.2.2   WRITE SL BUFFERS (saving trajectory)
 
     IF((NCONF == 421.OR.NCONF == 521).AND.(NTRSLTYPE == 2)) THEN
-      CALL WRSLTRAJ(NSTEP,IST,IEND,0,IPCT,10,ZDUM,ZDUM,ZDUM,&
+      CALL WRSLTRAJ(NSTEP,IST,IEND,KSTGLO,IPCT,14,ZDUM,ZDUM,ZDUM,&
        &PB1(1,MSLB1U9,IB1),PB1(1,MSLB1V9,IB1),&
        &PB1(1,MSLB1SP9,IB1),PB1(1,MSLB1U0,IB1),&
        &PB1(1,MSLB1V0,IB1),PB1(1,MSLB1SP0,IB1),&
        &PB1(1,MSLB1UR0,IB1),PB1(1,MSLB1VR0,IB1),&
-       &PB2(1,MSLB2URL,IB2),PB2(1,MSLB2VRL,IB2) )
+       &PB2(1,MSLB2URL,IB2),PB2(1,MSLB2VRL,IB2),&
+       &PB2(1,MSLB2USI,IB2),PB2(1,MSLB2VSI,IB2),&
+       &PB2(1,MSLB2U1,IB2),PB2(1,MSLB2V1,IB2) )
     ENDIF
 
   ENDIF

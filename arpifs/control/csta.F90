@@ -36,11 +36,12 @@ SUBROUTINE CSTA
 !     Modifications.
 !     --------------
 !        Original : 87-10-15
+!        M.Hamrud : 99-07-25 Remove LNOR
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LNOR
+USE YOMCT0   , ONLY : LFPART2  ,NCONF
 
 
 IMPLICIT NONE
@@ -56,14 +57,6 @@ IF (.NOT.LFPART2) THEN
   ENDIF
 ELSE
   CALL SUINIF(5)
-ENDIF
-!      -----------------------------------------------------------
-
-!*       2.    Change of orography.
-!              --------------------
-
-IF(LNOR)THEN
-  CALL NOR
 ENDIF
 
 !     ------------------------------------------------------------------

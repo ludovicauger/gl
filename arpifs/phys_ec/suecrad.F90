@@ -63,7 +63,7 @@ USE YOERAD   , ONLY : NAER     ,NMODE    ,NOZOCL   ,&
             &NRADC2F  ,NLW      ,NSW      ,NTSW     ,NCSRADF  ,&
             &LERAD6H  ,LERADHS  ,LEPO3RA  ,LRADLB   ,LONEWSW  ,&
             &LOWCYF   ,LOWCAS   ,LOIEBCU  ,LOISUSH  ,LOIOULI  ,&
-            &LECSRAD
+            &LECSRAD  ,LOPTRPROMA
 USE YOERDU   , ONLY : NUAER    ,NTRAER   ,RCDAY    ,R10E     ,&
             &REPLOG   ,REPSC    ,REPSCO   ,REPSCQ   ,REPSCT   ,&
             &REPSCW   ,DIFF
@@ -81,8 +81,6 @@ IMPLICIT NONE
 INTEGER_M :: KLEV
 INTEGER_M :: KULOUT
 
-!      ----------------------------------------------------------------
-
 REAL_B :: PETAH(KLEV+1)
 
 !     LOCAL INTEGER SCALARS
@@ -94,6 +92,8 @@ LOGICAL :: LLGEOSE, LLGEOSW, LLGMS, LLINDSA, LLMTO
 !     LOCAL REAL SCALARS
 REAL_B :: ZSTPHR, ZTSTEP
 
+
+!      ----------------------------------------------------------------
 
 #include "naerad.h"
 
@@ -175,6 +175,11 @@ REPLOG = 1.E-12_JPRB
 
 CALL POSNAM(NULNAM,'NAERAD')
 READ (NULNAM,NAERAD)
+
+!     DETERMINE WHETHER NRPROMA IS NEGATIVE AND SET LOPTRPROMA
+
+LOPTRPROMA=NRPROMA > 0
+NRPROMA=ABS(NRPROMA)
 
 !     INITIALISE DATA STRUCTURES REQUIRED FOR RADIATION INTERPOLATION
 

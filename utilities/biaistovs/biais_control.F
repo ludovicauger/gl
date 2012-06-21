@@ -82,7 +82,7 @@
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 
-      SUBROUTINE BIAIS_CONTROL_2(KNBTOT,PTOVS,KTSEL,PTMROG,PTSROG)
+      SUBROUTINE BIAIS_CONTROL_2(KNBTOT,PTOVS,PTB,KTSEL,PTMROG,PTSROG)
 
 !=====================================================================
 !  Objet : Verification des donnees d'entree pour scan
@@ -90,8 +90,11 @@
 !  Arguments =
 !     Entrees : KNBTOT = nb d'obs total a utiliser
 !               PTOVS = données tovs
+!               PTB = Tb
 !     Sortie  : PTMROG, PTSROG = moy et sigma du rogue test
 !
+!---------------------------------------------------------------------
+! 06/10/1999 : V08 : separation data_tovs et Tb
 !=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
@@ -101,6 +104,7 @@
 
       INTEGER, INTENT(IN) :: KNBTOT, KTSEL(KNBTOT)
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS(KNBTOT)
+      REAL, INTENT(IN) :: PTB(KNBTOT,2,NBCANOA)
       REAL, INTENT(OUT) :: PTMROG(NBCANO), PTSROG(NBCANO)
       INTEGER ITNB(NBCANO)
       PTMROG(:)=0.
@@ -113,11 +117,12 @@
 
       doobs : DO JO=1,KNBTOT
 	IF( KTSEL(JO) == 0 ) CYCLE doobs
-        docanal : DO JC=1,NBCANO
-          IF ( .NOT.LBIAIS_QC_0(JC,PTOVS(JO)) ) CYCLE docanal
-          PTMROG(JC)=PTMROG(JC)+PTOVS(JO)%VTB(2,JC)
-          PTSROG(JC)=PTSROG(JC)+PTOVS(JO)%VTB(2,JC)*PTOVS(JO)%VTB(2,JC)
-          ITNB(JC)=ITNB(JC)+1
+        docanal : DO JC=1,NBCANOA
+	  IC=NTNUMCANO(JC)
+          IF ( .NOT.LBIAIS_QC_0(IC,PTOVS(JO)) ) CYCLE docanal
+          PTMROG(IC)=PTMROG(IC)+PTB(JO,2,JC)
+          PTSROG(IC)=PTSROG(IC)+PTB(JO,2,JC)*PTB(JO,2,JC)
+          ITNB(IC)=ITNB(IC)+1
         ENDDO docanal
       ENDDO doobs
       WHERE (ITNB(:) /= 0)
@@ -138,7 +143,7 @@
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 
-      SUBROUTINE BIAIS_CONTROL_3(KNBTOT,PTOVS,KTSEL,PTMROG,PTSROG)
+      SUBROUTINE BIAIS_CONTROL_3(KNBTOT,PTOVS,PTB,KTSEL,PTMROG,PTSROG)
 
 !=====================================================================
 !  Objet : Verification des donnees d'entree pour coeff
@@ -149,6 +154,9 @@
 !               KTSEL = valeurs à utiliser (1)  rejet (0)
 !     Sortie  : PTMROG, PTSROG = moy et sigma du rogue test
 !
+!---------------------------------------------------------------------
+! 06/10/1999 : V08 : separation data_tovs et Tb
+! 22/10/1999 : V08 : supression masque RS
 !=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
@@ -158,12 +166,13 @@
 
       INTEGER, INTENT(IN) :: KNBTOT, KTSEL(KNBTOT)
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS(KNBTOT)
+      REAL, INTENT(IN) :: PTB(KNBTOT,2,NBCANOA)
       REAL, INTENT(OUT) :: PTMROG(NBCANO), PTSROG(NBCANO)
-      INTEGER ITNB(NBCANO), ITHIN(3)
+      INTEGER ITNB(NBCANO), ITHIN(3,5)
       PTMROG(:)=0.
       PTSROG(:)=0.
       ITNB(:)=0
-      ITHIN(:)=0
+      ITHIN(:,:)=0
 
       WRITE(NULOUT,1001)
 
@@ -172,15 +181,16 @@
       doobs : DO JO=1,KNBTOT
 	IF( KTSEL(JO) == 0 ) CYCLE doobs
         IS=PTOVS(JO)%NSCAN
-        IF ((IS <= 2).OR.(IS >= NBSCAN-1)) CYCLE doobs
-        IF( .NOT.LBIAIS_MASKRS(PTOVS(JO)%VLAT,PTOVS(JO)%VLON) ) 
-     &	  CYCLE doobs
+        IF ((IS <= NBORSCAN).OR.(IS >= NBSCAN-NBORSCAN+1)) CYCLE doobs
+!        IF( .NOT.LBIAIS_MASKRS(PTOVS(JO)%VLAT,PTOVS(JO)%VLON) ) 
+!     &	  CYCLE doobs
         IF( .NOT.LBIAIS_QC_THIN(PTOVS(JO),ITHIN) ) CYCLE doobs
         docanal : DO JC=1,NBCANO
-          IF ( .NOT.LBIAIS_QC_0(JC,PTOVS(JO)) ) CYCLE docanal
-          PTMROG(JC)=PTMROG(JC)+PTOVS(JO)%VTB(2,JC)
-          PTSROG(JC)=PTSROG(JC)+PTOVS(JO)%VTB(2,JC)*PTOVS(JO)%VTB(2,JC)
-          ITNB(JC)=ITNB(JC)+1
+	  IC=NTNUMCANO(JC)
+          IF ( .NOT.LBIAIS_QC_0(IC,PTOVS(JO)) ) CYCLE docanal
+          PTMROG(IC)=PTMROG(IC)+PTB(JO,2,JC)
+          PTSROG(IC)=PTSROG(IC)+PTB(JO,2,JC)*PTB(JO,2,JC)
+          ITNB(IC)=ITNB(IC)+1
         ENDDO docanal
       ENDDO doobs
       WHERE (ITNB(:) /= 0)

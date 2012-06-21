@@ -343,7 +343,9 @@ ELSEIF(KOBTYP == NSATEM  )            THEN
 
   ELSEIF(KCDTYP == NGTHRB  )            THEN
     KBSUBT = NBSSTHT4
-!         KBSUBT = NBSSTHT5
+!   KBSUBT = NBSSTHT5
+!   KBTYP  = NBOTSATO
+!   KBSUBT = NBSOST87
 
 !*          7.1.5       (3,129)   - TRMM (SAME AS SSMI)
 

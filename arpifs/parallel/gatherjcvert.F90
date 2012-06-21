@@ -1,4 +1,4 @@
-SUBROUTINE GATHERJCVERT(PLOCAL,PGLOBAL,KFIELDS)
+SUBROUTINE GATHERJCVERT(PLOCAL,PGLOBAL,KFIELDS,PSURF,KSURF)
 
 !**** *GATHERJCVERT*  - Gather three arrays partitioned over levels into
 !                       global arrays.
@@ -9,13 +9,15 @@ SUBROUTINE GATHERJCVERT(PLOCAL,PGLOBAL,KFIELDS)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERJCVERT(KFIELDS,PLOCAL,PGLOBAL)
+!        *CALL* *GATHERJCVERT(KFIELDS,PLOCAL,PGLOBAL,PSURF,KSURF)
 
 !        Explicit arguments :
 !        --------------------
 !        PLOCAL(KFIELDS,NUMP,NFLEVL)  : Local part of cost function contribution
 !        PGLOBAL(KFIELDS,NUMP,NFLEVG) : Global version of cost function contribution
-!        KFIELDS                 : Number of fields
+!        KFIELDS                      : Number of 3D fields
+!        PSURF(KSURF,NUMP)            : Surface field cost function contribution
+!        KSURF                        : Number of surface fields
 
 !        Implicit arguments :
 !        --------------------
@@ -40,6 +42,7 @@ SUBROUTINE GATHERJCVERT(PLOCAL,PGLOBAL,KFIELDS)
 !     Modifications.
 !     --------------
 !        Original   : 98-08-08
+!        G.Mozdzynski : 99-09-28 Add communication for surface field(s) 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -47,16 +50,17 @@ SUBROUTINE GATHERJCVERT(PLOCAL,PGLOBAL,KFIELDS)
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NUMP
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRLL   ,MYLEVS   ,MYSENDV  ,&
-            &MYRECVV,  MYRECVSETV   ,NUMLL
+            &MYRECVV,  MYRECVSETV   ,NUMLL   ,NPSP   ,MYSETW
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGCOST
 
 
 IMPLICIT NONE
 
-INTEGER_M,INTENT(IN)  :: KFIELDS
+INTEGER_M,INTENT(IN)  :: KFIELDS,KSURF
 REAL_B,INTENT(IN)     :: PLOCAL(NFLEVL,NUMP,KFIELDS)
 REAL_B,INTENT(OUT)    :: PGLOBAL(NFLEVG,NUMP,KFIELDS)
+REAL_B,INTENT(INOUT)  :: PSURF(KSURF,NUMP)
 
 REAL_B :: ZCOMRECV(NFLEVG*NUMP*KFIELDS)
 
@@ -97,7 +101,7 @@ ELSE
     IF (IERR < 0) CALL ABOR1(' GATHERJCVERT : ERROR IN MPE_SEND')
   ENDDO
 
-!       2.2 Receive and store data in the proper place in global arrays.
+!       2.3 Receive and store data in the proper place in global arrays.
 
   DO JROCB=1,NPRTRV-1
     IRECV  = MYRECVV(JROCB)
@@ -126,6 +130,30 @@ ELSE
       ENDDO
     ENDDO
   ENDDO
+
+!       2.4 Send/Receive surface field contributions
+
+  ISENDLEN=SIZE(PSURF)
+  IRECVLEN=SIZE(PSURF)
+
+  IF (NPSP == 1) THEN
+
+    DO JROCB=1,NPRTRV-1
+      ISEND=MYSENDV(JROCB)
+      CALL MPE_SEND(PSURF,ISENDLEN,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
+      IF (IERR < 0) CALL ABOR1(' GATHERJCVERT : ERROR IN MPE_SEND SURF')
+    ENDDO
+
+  ELSE
+
+    CALL SET2PE(IRECV,0,0,MYSETW,NPRTRV)
+    CALL MPE_RECV(PSURF,IRECVLEN,MREALT,NPRCIDS(IRECV),&
+     &ITAG,0,0,0,ILRECV,IRECVID,ITAGR,IERR)
+    IF (IERR < 0) CALL ABOR1(' GATHERJCVERT : ERROR IN MPE_RECV SURF')
+    IF (ILRECV /= IRECVLEN)&
+     &CALL ABOR1(' GATHERJCVERT : RECEIVED MESSAGE WRONG LENGTH SURF')
+
+  ENDIF
 
 ENDIF
 

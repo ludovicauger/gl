@@ -60,7 +60,8 @@ SAVE
 !        37     NCD1SC       I     NO. OF SCATT. OBS.
 !        38     NCD1NRR      I     NO. OF RAW RADIANCE OBS.
 !        39     NCD1NSSM     I     NO. OF SSMI OBS.
-!        40     NCD1NAT      I     NO. OF SATEM (ATOVS RADIANCE) OBS.
+!        40     NCD1NAT      I     NO. OF SATEM (ATOVS; LEVEL 1C/GEOS
+!                                  RADIANCE) OBS.
 !        41-50               I     RESERVED
 !        51     NCD1AL       I     TOTAL LENGTH OF ECMA
 !        52     NCD1TVA      I     TYPE OF VAR. ANAL.
@@ -94,12 +95,15 @@ SAVE
 !                                  RETRIEVED VARIABLES
 !        77     NCD11DSS     I     NO. OF 1D VAR (SSMI) SINGLE LEVEL
 !                                  RETRIEVED VARIABLES
-!        78     NCD11DLA     I     NO. OF 1D VAR (ATOVS) RETRIEVED LEVELS
-!        79     NCD11DVA     I     NO. OF 1D VAR (ATOVS) UPPER AIR
+!        78     NCD11DLA     I     NO. OF 1D VAR (ATOVS; LEVEL 1C/GEOS)
+!                                  RETRIEVED LEVELS
+!        79     NCD11DVA     I     NO. OF 1D VAR (ATOVS; LEVLE 1C/GEOS)
+!                                  UPPER AIR
 !                                  RETRIEVED VARIABLES
-!        80     NCD11DSA     I     NO. OF 1D VAR (ATOVS) SINGLE LEVEL
-!        81     NCD1SOH      I     TOVS/SSMI/ATOVS OPTIONAL HEADER
-!                                  CONTENT PRESENCE IND.
+!        80     NCD11DSA     I     NO. OF 1D VAR (ATOVS; LEVEL 1C/GEOS)
+!                                  SINGLE LEVEL
+!        81     NCD1SOH      I     TOVS/SSMI/ATOVS(LEVEL 1C/GEOS) OPTIONAL
+!                                  HEADER CONTENT PRESENCE IND.
 !        82-100              I     NOT DEFINED
 !     SELF-DEF  NTSL_STEPSIZE
 !                            I     NO. OF WORDS PER TIMESLOT: 10 + JPMXOTP (or MAX. OBS. TYPE)

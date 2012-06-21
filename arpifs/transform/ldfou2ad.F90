@@ -41,6 +41,7 @@ SUBROUTINE LDFOU2AD(CDCONF,KM,PAIA,PSIA)
 !        M.Hamrud : 94-11-01 New conf 'G' - vor,div->vor,div
 !                            instead of u,v->vor,div
 !        L.Isaksen: 96-02-20 Adapted for Message Passing
+!        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -57,7 +58,7 @@ IMPLICIT NONE
 INTEGER_M :: KM
 
 
-REAL_B :: PSIA(0:NLED1,NLED2),   PAIA(0:NLED1,NLED2)
+REAL_B :: PSIA(NLED2,0:NLED1),   PAIA(NLED2,0:NLED1)
 CHARACTER*1 CDCONF
 
 !     LOCAL INTEGER SCALARS
@@ -76,8 +77,8 @@ ISL=MAX(NDGNH-NDGLU(KM)+1,1)
 IF (CDCONF == 'A'.OR.CDCONF == 'B'.OR.CDCONF == 'C'.OR.CDCONF == 'T') THEN
   DO JGL=ISL,NDGNH
     DO J=1,4*NFLEVL
-      PAIA(JGL,J)=PAIA(JGL,J)*RACTHE(JGL)
-      PSIA(JGL,J)=PSIA(JGL,J)*RACTHE(JGL)
+      PAIA(J,JGL)=PAIA(J,JGL)*RACTHE(JGL)
+      PSIA(J,JGL)=PSIA(J,JGL)*RACTHE(JGL)
     ENDDO
   ENDDO
 ENDIF

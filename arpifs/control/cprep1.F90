@@ -87,7 +87,7 @@ USE YOMCLI   , ONLY : SARGN    ,SSABN, SDEPX
 ! Use PBOPEN instaed of BUFFER IN.
 ! Modified 98-08-10 by K. YESSAD: 
 !  - removal of LRPOLE option, no pole written on ARPEGE files, argument
-!    .FALSE removed from 'CALL SPEREESM'.
+!    .FALSE removed from 'CALL SPEREE'.
 !  - use only the DM-global variables NDGLG, NDGSAG, NDGENG, NLOENG.
 !  - some optimisations using NGPTOTG rather than (NDLON,NDGLG).
 !  - ZFAGG and ZFAGGA have been redimensioned with NGPTOTG.
@@ -205,8 +205,8 @@ CHARACTER(len=20), DIMENSION(11) :: CLLIB =&
 
 TYPE CHAMPSCST
   CHARACTER(len=20) :: CLHAMP    ! Nom du champ
-  REAL              :: ZVALTERRE ! Valeur sur terre (ou globale)
-  REAL              :: ZVALMER   ! Valeur sur mer
+  REAL_B            :: ZVALTERRE ! Valeur sur terre (ou globale)
+  REAL_B            :: ZVALMER   ! Valeur sur mer
   LOGICAL           :: LLISLSM   ! .TRUE. si depend du LS Mask
 END TYPE CHAMPSCST
 
@@ -892,7 +892,7 @@ DO JFILN=1,JPFILN
 ! has to be grid-point.
 
       WRITE(NULOUT,*) 'Call speree.'
-      CALL SPEREESM(1,1,ZFASP,ZFAGGS)
+      CALL SPEREE(1,1,ZFASP,ZFAGGS)
       INDEX=0
       DO JGL=1,NDGLG
         DO JLON=1,NLOENG(JGL)
@@ -913,7 +913,7 @@ DO JFILN=1,JPFILN
         INDEX=INDEX+NLOENG(JGL)
       ENDDO
       WRITE(NULOUT,*) 'Call reespe.'
-      CALL REESPESM(1,1,ZFASP,ZFAGGS)
+      CALL REESPE(1,1,ZFASP,ZFAGGS)
     ENDIF
 
 ! ** Odd scalings.
@@ -964,7 +964,7 @@ DO JFILN=1,JPFILN
         DO JFRE=1,NSPEC2
           ZFASPS(JFRE)=ZFASP(JFRE)
         ENDDO
-        CALL SPEREESM(1,1,ZFASPS,ZFAGGS)
+        CALL SPEREE(1,1,ZFASPS,ZFAGGS)
         ZMIN=ZFAGGS(1+NSTAGP(1))
         ZMAX=ZFAGGS(1+NSTAGP(1))
         DO JGL=1,NDGLG

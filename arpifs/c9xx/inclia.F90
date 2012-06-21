@@ -148,7 +148,7 @@ REAL_B ::&
 INTEGER_M :: IV(JPNAV*2),IDATEF(JPLDAT)
 CHARACTER CLNOMC*16, CLNOMF*14, CLSTTO*7, CLSTTF*6
 CHARACTER CLPREF (0:JPNMOF+JPNFIF)*8, CLSUFF (0:JPNMOF+JPNFIF)*20
-LOGICAL LLTOUT,LLIMST,LLCOSP,LLGARD,LLNOMM,LLERFA
+LOGICAL LLTOUT,LLIMST,LLCOSP,LLGARD,LLNOMM,LLERFA,LLFIT
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICO, IDEC, IDECF, IDECS, IDMOPL, IFL, IINT,&
@@ -591,7 +591,8 @@ IF (LNORO) THEN
 !     In this case another orography and a new land-sea mask -if asked- is used.
 !     It is read on an ARPEGE file and, after checking the *CADRE*, it undergoes
 !     a spectral truncation
-  CALL RELNEW(LNLSM,ITOGOS,ZS(1,2),ZS(1,1))
+  LLFIT=.TRUE.
+  CALL RELNEW(LNLSM,LLFIT,ITOGOS,ZS(1,2),ZS(1,1))
 ELSE
 
 !     Spectral fit to the orography. The ZS(.,2) field, still in meters,

@@ -357,7 +357,7 @@ NCM1DVC  = 3
 
 NCMTORDE = 4
 
-!*          7.3   SATEM (LEVEL-1C RADIANCE)
+!*          7.3   SATEM (LEVEL-1C/GEOS RADIANCE)
 !                 AT THE MOMENT THERE ARE 4 ENTRIES:
 !                 1. DATUM EVENTS (PART 2)
 !                 2. RADIANCE BIAS CORRECTION

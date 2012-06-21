@@ -31,10 +31,10 @@ subroutine suskf
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLSUR   ,NSMAX    ,NSEFRE   ,NS3D     ,NS2D
-USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPQ
 USE YOMLAP   , ONLY : NSPINDX
-USE YOMCVA   , ONLY : NVAFRE   ,NVADIM
-USE YOMJG    , ONLY : LSUBFG   ,LINVJGNRI
+USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NVAFIE   ,SCALP_DV ,SCALPSQRT_DV
+USE YOMJG    , ONLY : LSUBFG   ,LSPFCE
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMSKF   , ONLY : LSKF     ,LWRISKF  ,NSKFVECS ,NWRISKF  ,&
             &SKFROT   ,SKFMAT   ,CINSKFY  ,CINSKFZ
@@ -42,7 +42,6 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMOP    , ONLY : CFNSKFY  ,CFNSKFZ
 USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YOM_DISTRIBUTED_VECTORS
-USE YOM_LCZTOIFS
 
 
 IMPLICIT NONE
@@ -54,11 +53,10 @@ REAL_B :: zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),&
 REAL_B, ALLOCATABLE, DIMENSION(:,:) :: zU,zmat
 REAL_B, ALLOCATABLE, DIMENSION(:)   :: zlam,zwork1,zwork2
 TYPE(distributed_vector), ALLOCATABLE :: zzvecs(:)
-TYPE(distributed_vector)              :: zworkdv
 character*16 clfile
 INTEGER_M :: ji,jj,jvec,istart,iend,itries,jtry,info
 REAL_B :: zritz,zps,zalpha
-LOGICAL llinv
+LOGICAL llspfce
 
 INTERFACE
 #include "readvec.h"
@@ -99,35 +97,11 @@ ALLOCATE (zzvecs(NSKFVECS))
 DO jvec=1,NSKFVECS
   CALL ALLOCATE_VECTOR (zzvecs(jvec),NVADIM)
 ENDDO
-CALL ALLOCATE_VECTOR (zworkdv,NVADIM)
 ALLOCATE (zU     (NSKFVECS,NSKFVECS))
 ALLOCATE (zmat   (NSKFVECS,NSKFVECS))
 ALLOCATE (zlam   (NSKFVECS))
 ALLOCATE (zwork1 (NSKFVECS))
 ALLOCATE (zwork2 (NSKFVECS))
-
-!       4. read vectors and eigenvalues
-
-do jvec=1,NSKFVECS
-  clfile = CINSKFY
-  write(clfile(7:9),'(I3.3)') jvec
-  call readvec (clfile,zritz)
-  zlam(jvec) = zritz
-
-  call CAININ (SKFROT(jvec))
-
-  clfile = CINSKFZ
-  write(clfile(7:9),'(I3.3)') jvec
-  call readvec (clfile)
-
-  call CAININ (zworkdv)
-  call LCZTOIFS (4,zworkdv,zzvecs(jvec))
-  zzvecs(jvec) = zzvecs(jvec)/zlam(jvec)
-enddo
-
-WRITE (NULOUT,*) 'Eigenvalues are: ',zlam(1:NSKFVECS)
-
-!       5. Apply the change of variable (to Euclidean control space)
 
 do jj=NVAFRE+1,NSEFRE
   zave3d(:,jj,:) = SPA3(:,NSPINDX(jj),:)
@@ -139,8 +113,11 @@ enddo
 
 LSUBFG = .false.
 LSKF   = .false.
-LLINV  = LINVJGNRI
-LINVJGNRI = .true.
+LLSPFCE= LSPFCE
+LSPFCE = .true.
+
+!       4. read vectors and eigenvalues and apply the change of variable
+!          (to Euclidean control space)
 
 do jvec=1,NSKFVECS
   do jj=NVAFRE+1,NSEFRE
@@ -148,25 +125,50 @@ do jvec=1,NSKFVECS
     SPA2(  NSPINDX(jj),:) = _ZERO_
   enddo
 
-  call CAIN   (SKFROT(jvec))
-  call CHAVAR
-  call CAININ (zworkdv)
-  call LCZTOIFS (2,zworkdv,SKFROT(jvec))
+  clfile = CINSKFY
+  write(clfile(7:9),'(I3.3)') jvec
+  call readvec (clfile,zritz)
+  zlam(jvec) = zritz
+
+  SPQ(:,:) = 0.
+  call CHAVAR (SKFROT(jvec))
+  SKFROT(jvec)%local(:) = SKFROT(jvec)%local(:) * SCALPSQRT_DV%local(:)
+  istart=SKFROT(jvec)%local_start
+  istart=SKFROT(jvec)%local_end
+  SKFROT(jvec)%local( MAX(istart,NVAFIE*NVAFRE+1):&
+                     &MIN(iend  ,NVADIM         )  ) = 0.
 
   do jj=NVAFRE+1,NSEFRE
     SPA3(:,NSPINDX(jj),:) = _ZERO_
     SPA2(  NSPINDX(jj),:) = _ZERO_
   enddo
 
+  clfile = CINSKFZ
+  write(clfile(7:9),'(I3.3)') jvec
+  call readvec (clfile)
+
+  SPQ(:,:) = 0.
+  call CAININ (zzvecs(jvec))
+  zzvecs(jvec)%local(:) = zzvecs(jvec)%local(:) *SCALP_DV%local(:) /zlam(jvec)
   call CAIN (zzvecs(jvec))
-  call CHAVARINAD
-  call CAININ   (zworkdv)
-  call LCZTOIFS (1,zworkdv,zzvecs(jvec))
+  zzvecs(jvec)%local(:) = _ZERO_
+  call CHAVARINAD (zzvecs(jvec))
+  WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+    zzvecs(jvec)%local(:) = zzvecs(jvec)%local(:) / SCALPSQRT_DV%local(:)
+  ELSEWHERE
+    zzvecs(jvec)%local(:) = _ZERO_
+  ENDWHERE
+  istart=zzvecs(jvec)%local_start
+  istart=zzvecs(jvec)%local_end
+  zzvecs(jvec)%local( MAX(istart,NVAFIE*NVAFRE+1):&
+                     &MIN(iend  ,NVADIM         )  ) = 0.
 enddo
+
+WRITE (NULOUT,*) 'Eigenvalues are: ',zlam(1:NSKFVECS)
 
 LSUBFG = .true.
 LSKF   = .true.
-LINVJGNRI = LLINV
+LSPFCE = LLSPFCE
 
 do jj=NVAFRE+1,NSEFRE
   SPA3(:,NSPINDX(jj),:) = zave3d(:,jj,:)
@@ -271,7 +273,7 @@ do jj=1,NSKFVECS
 enddo
 
 itries=4
-zalpha = _ONE_
+zalpha = 1._JPRB
 DO jtry=1,itries+1
 
   do jj=1,NSKFVECS
@@ -325,7 +327,6 @@ ENDDO
 DO jvec=1,NSKFVECS
   CALL DEALLOCATE_VECTOR (zzvecs(jvec))
 ENDDO
-CALL DEALLOCATE_VECTOR (zworkdv)
 DEALLOCATE (zzvecs)
 DEALLOCATE (zU    )
 DEALLOCATE (zmat  )

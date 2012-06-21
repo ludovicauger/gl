@@ -1,23 +1,23 @@
       SUBROUTINE EXT_TOVS(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      &                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+! 01/01/1999 : mise en place boucle eclatement LMOD1C
+!-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
 
-#include "pardimo_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yompin_oulan.h"
-#include "yomddrp_oulan.h"
-#include "yomtomv_oulan.h"
-#include "yomdirs_oulan.h"
-#include "yomnbob_oulan.h"
-#include "yomdate_oulan.h"
-#include "yomcsts_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yompin.h"
+#include "oulan_yomdirs.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomcsts.h"
 
       PARAMETER ( JP_NBX_PAR = 50  )
 
       CHARACTER  CLLAT            *  12 , CLLON                   *   12
-      CHARACTER  CDTYPM           *  10
+      CHARACTER  CDTYPM           *  10 , CL_NULL                 *    5
 
       CHARACTER  CL_TYPE_MESS     * 20 , CL_VERS_MESS              * 20
       CHARACTER  CL_MIN_DATE      * 14 , CL_MAX_DATE               * 14
@@ -37,12 +37,20 @@
 
       INTEGER    ISTCLC(30,0:3),ISTLSQ(30,0:3),ISTNUM(30)
       INTEGER    ICODCN(0:63),ICODMI(0:3),INCQ(0:3)
+      INTEGER    ITARCH(3)
 
 
-#include "yombitu_oulan.h"
+#include "oulan_yombitu.h"
 
       KNBMECR           = 0
       KPLEIN            = 0
+
+      IBLA=1             ! defaut archivage sans eclatement
+      ITARCH(1)=1        ! hirs
+      ITARCH(2)=1        ! msu
+      ITARCH(3)=1        ! ssu
+
+      CL_NULL  = 'NULL'//CHAR(0)
 
       INCQ(0)           = 0
       INCQ(1)           = 2
@@ -132,10 +140,10 @@
       CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
      &                       CL_MAX_DATE , CL_AUTORISATION ,
      &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-     &                       CL_LISTE_PARAM , I_NB_PARAM , Z_DONNEES ,
-     &                       CL_DONNEES , I_CQ_BDM , I_TYPE_SORTIE ,
+     &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
+     &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
      &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-     &                       DL_MIN_LON , DL_MAX_LON , CL_LISTE_STAT ,
+     &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
      &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
 
       PRINT *,' '
@@ -160,6 +168,23 @@
 !  -----------
 
  200  CONTINUE
+
+ ! definition du type d'archivage
+      IF ( LMOD1C ) THEN  ! defaut = sans eclatement
+        IBLA=0
+        IF ( LHIRS ) THEN
+          IBLA=IBLA+1
+          ITARCH(IBLA)=IBLA
+        ENDIF
+        IF ( LMSU ) THEN
+          IBLA=IBLA+1
+          ITARCH(IBLA)=IBLA
+        ENDIF
+        IF ( LSSU ) THEN
+          IBLA=IBLA+1
+          ITARCH(IBLA)=IBLA
+        ENDIF
+      ENDIF
 
       DO JO=1,I_NB_MESS
         IRLN    = NABSO
@@ -298,20 +323,23 @@
 
 !  information auxiliaire
 
+! info 1  NCMSOE, NCMCHU, NCMDPT, NCMSLC
         IVNM(1) = NVNUMB(59)
-        IF ( Z_DONNEES(15,JO).NE.RABSI ) ZPOB(1) = Z_DONNEES(15,JO)
+        IF ( Z_DONNEES(15,JO).NE.RABSI ) ZPOB(1) = Z_DONNEES(15,JO)  
         IF ( Z_DONNEES(16,JO).NE.RABSI ) ZPRL(1) = Z_DONNEES(16,JO)
         ZVAR(1) = FLOAT( INUACOUV )
         IFLG(1) = NINT(Z_DONNEES(18,JO))
+! info 2  NCMOZO, NCMPP1, NCMCLC, NCMLSQ
         IVNM(2) = NVNUMB(59)
         IF ( Z_DONNEES(19,JO).NE.RABSI ) ZPOB(2) = Z_DONNEES(19,JO)
         IF ( Z_DONNEES(20,JO).NE.RABSI ) ZPRL(2) = Z_DONNEES(20,JO)
         IF ( Z_DONNEES(21,JO).NE.RABSI ) ZVAR(2) = Z_DONNEES(21,JO)
         IFLG(2) = ITERMER
+! info 3  NCMHLS, NCMSKT, NCMPP2
         IVNM(3) = NVNUMB(59)
         ZPOB(3) = Z_DONNEES(23,JO)
         ZPRL(3) = Z_DONNEES(24,JO)
-        ZVAR(3) = Z_DONNEES(25,JO)
+        ZVAR(3) = Z_DONNEES(25,JO) 
 
         INBP = 3
 
@@ -379,80 +407,88 @@
 !         ENDDO
         ENDIF
 
+        INBP0=INBP
+
 !  profil de temperatures de brillances
 
-        IF ( LHIRS ) THEN
-          DO JTB=1,19
-            ID = 79 + JTB
-            IF ( Z_DONNEES(ID,JO).NE.RABSI ) THEN
-              INBP = INBP + 1
-              IVNM(INBP) = NVNUMB(50)
-              ZPOB(INBP) = FLOAT(JTB)
-              ZPRL(INBP) = RABSO
-              ZVAR(INBP) = Z_DONNEES(ID,JO)
-              ICQPA      = 3
-              IF ( I_CQ_BDM(ID,JO).NE.NABSI )
-     &          ICQPA = I_CQ_BDM(ID,JO)
-              IFLG(INBP) = 0
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-            ENDIF
-          ENDDO
-        ENDIF
+        DO J1C = 1, IBLA
 
-        IF ( LMSU ) THEN
-          DO JTB=21,24
-            ID = 79 + JTB
-            IF ( Z_DONNEES(ID,JO).NE.RABSI ) THEN
-              INBP = INBP + 1
-              IVNM(INBP) = NVNUMB(50)
-              ZPOB(INBP) = FLOAT(JTB)
-              ZPRL(INBP) = RABSO
-              ZVAR(INBP) = Z_DONNEES(ID,JO)
-              IF ( I_CQ_BDM(ID,JO).NE.NABSI )
-     &          ICQPA = I_CQ_BDM(ID,JO)
-              IFLG(INBP) = 0
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-            ENDIF
-          ENDDO
-        ENDIF
+          INBP=INBP0
 
-        IF ( LSSU ) THEN
-          DO JTB=25,27
-            ID = 79 + JTB
-            IF ( Z_DONNEES(ID,JO).NE.RABSI ) THEN
-              INBP = INBP + 1
-              IVNM(INBP) = NVNUMB(50)
-              ZPOB(INBP) = FLOAT(JTB)
-              ZPRL(INBP) = RABSO
-              ZVAR(INBP) = Z_DONNEES(ID,JO)
-              IF ( I_CQ_BDM(ID,JO).NE.NABSI )
-     &          ICQPA = I_CQ_BDM(ID,JO)
-              IFLG(INBP) = 0
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-            ENDIF
-          ENDDO
-        ENDIF
+          IF ( ITARCH(1).EQ.J1C ) THEN
+            DO JTB=1,19
+              ID = 79 + JTB
+              IF ( Z_DONNEES(ID,JO).NE.RABSI ) THEN
+                INBP = INBP + 1
+                IVNM(INBP) = NVNUMB(50)
+                ZPOB(INBP) = FLOAT(JTB)
+                ZPRL(INBP) = RABSO
+                ZVAR(INBP) = Z_DONNEES(ID,JO)
+                ICQPA      = 3
+                IF ( I_CQ_BDM(ID,JO).NE.NABSI )
+     &            ICQPA = I_CQ_BDM(ID,JO)
+                IFLG(INBP) = 0
+                IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
+                IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
+                IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
+              ENDIF
+            ENDDO
+          ENDIF
 
-        INLV = INBP
-        IRLN = NCILET + INLV*NCILBO
+          IF ( ITARCH(2).EQ.J1C ) THEN
+            DO JTB=21,24
+              ID = 79 + JTB
+              IF ( Z_DONNEES(ID,JO).NE.RABSI ) THEN
+                INBP = INBP + 1
+                IVNM(INBP) = NVNUMB(50)
+                ZPOB(INBP) = FLOAT(JTB)
+                ZPRL(INBP) = RABSO
+                ZVAR(INBP) = Z_DONNEES(ID,JO)
+                IF ( I_CQ_BDM(ID,JO).NE.NABSI )
+     &            ICQPA = I_CQ_BDM(ID,JO)
+                IFLG(INBP) = 0
+                IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
+                IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
+                IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
+              ENDIF
+            ENDDO
+          ENDIF
+
+          IF ( ITARCH(3).EQ.J1C ) THEN
+            DO JTB=25,27
+              ID = 79 + JTB
+              IF ( Z_DONNEES(ID,JO).NE.RABSI ) THEN
+                INBP = INBP + 1
+                IVNM(INBP) = NVNUMB(50)
+                ZPOB(INBP) = FLOAT(JTB)
+                ZPRL(INBP) = RABSO
+                ZVAR(INBP) = Z_DONNEES(ID,JO)
+                IF ( I_CQ_BDM(ID,JO).NE.NABSI )
+     &            ICQPA = I_CQ_BDM(ID,JO)
+                IFLG(INBP) = 0
+                IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
+                IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
+                IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
+              ENDIF
+            ENDDO
+          ENDIF
+
+          INLV = INBP
+          IRLN = NCILET + INLV*NCILBO
 
 !  Copie de l'observation sur le fichier d'obs.
 
-        IF ( INBP.GT.3 ) THEN
-          WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
+          IF ( INBP.GT.3 ) THEN
+            WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
      &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
      &                     IFLG(J),J=1,INBP)
-          KNBMECR = KNBMECR + 1
-          KNBWAG  = KNBWAG + 1
-        ENDIF
+            KNBMECR = KNBMECR + 1
+            KNBWAG  = KNBWAG + 1
+          ENDIF
+        ENDDO
 
+ 666   continue
       ENDDO
 
 !-----------------------------------------------------------------------

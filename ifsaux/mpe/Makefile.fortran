@@ -13,7 +13,7 @@ OBJECTS	=	$(SOURCE:.F=.o)
 .SUFFIXES:	.o .F
 
 .F.o :
-	$(FC) $(FFLAGS) $(CP_OPT) $*.F
+	$(FC) $(FFLAGS) $(CP_OPT) -Wp,-DMPI $*.F
 
 OBJLIB	=	libmpe.a
 

@@ -113,7 +113,7 @@ IF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL')) THEN
   NLON(1)=NDLON
   RLATN(1)=90._JPRB
   RLATS(1)=-90._JPRB
-  RLONW(1)=_ZERO_
+  RLONW(1)=0._JPRB
   RLONE(1)=360._JPRB
   NFPLUN=0
   NFPLUX=0
@@ -319,7 +319,7 @@ ELSEIF (LELAM.AND.CFPFMT == 'GAUSS') THEN
   NLON(1)=64
   RLATN(1)=90._JPRB
   RLATS(1)=-90._JPRB
-  RLONW(1)=_ZERO_
+  RLONW(1)=0._JPRB
   RLONE(1)=360._JPRB
   NFPLUN=0
   NFPLUX=0
@@ -483,10 +483,10 @@ ELSE
           NROTEQ= 0
           NSOTRP= 0
           NGIV0 = 0
-          ERPK  = _ONE_
-          ELONR = _ZERO_
-          ELATR = _ZERO_
-          EBETA = _ZERO_
+          ERPK  = 1._JPRB
+          ELONR = 0._JPRB
+          ELATR = 0._JPRB
+          EBETA = 0._JPRB
           ELON1 =-10.32313683_JPRB
           ELAT1 = 24.28385931_JPRB
           ELON2 = 44.06090882_JPRB

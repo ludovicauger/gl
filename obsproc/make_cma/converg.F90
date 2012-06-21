@@ -41,11 +41,11 @@ USE YOMIOD   , ONLY : NOUT
 
 
 IMPLICIT NONE
-CHARACTER*5CCOBTYP
+CHARACTER*5 CCOBTYP
 
 !--------------------------------------------------------------------
 
-CHARACTER*3CCVAR
+CHARACTER*3 CCVAR
 
 !--------------------------------------------------------------------
 REAL_B ::PREPORT (NMXCRL  )

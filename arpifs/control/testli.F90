@@ -48,9 +48,10 @@ SUBROUTINE TESTLI
 !        L. Isaksen : 95-06-06 Reordering of spectral arrays
 !        L. Isaksen : 96-02-20 Change VATRA to ZVATRA
 !        M.Hamrud   : 98-01-10 Minimisation parallelized
-!        E.Holm     : 98-04-26 Ozone included
 !        M.Janiskova: 99-03-02 additional call for CNT3 when simplified
 !                              radiation of Meteo-France
+!        E.Holm     : 98-04-26 Ozone included
+!        C.Temperton: 99-06-18 Code change to avoid compiler problem on SGI
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -202,12 +203,24 @@ DO JLAMDA=10,0,-1
 
 
   ZVATRA(7)%LOCAL(:)=ZVATRA(6)%LOCAL(:)-ZVATRA(1)%LOCAL(:)
-  WHERE(ZVATRA(3)%LOCAL(:) /= _ZERO_)
-    ZVATRA(8)%LOCAL(:)=ZVATRA(7)%LOCAL(:)/&
-     &(ZVATRA(3)%LOCAL(:)*10._JPRB**(-JLAMDA))
-  ELSEWHERE
-    ZVATRA(8)%LOCAL(:)=-5555555555._JPRB
-  END WHERE
+
+! *** The following code compiled incorrectly on the SGI:
+! WHERE(ZVATRA(3)%LOCAL(:) /= _ZERO_)
+!   ZVATRA(8)%LOCAL(:)=ZVATRA(7)%LOCAL(:)/&
+!    &(ZVATRA(3)%LOCAL(:)*10._JPRB**(-JLAMDA))
+! ELSEWHERE
+!   ZVATRA(8)%LOCAL(:)=-5555555555._JPRB
+! END WHERE
+! *** ... so I replaced it by the following:  (C.T.)
+
+  DO JJ=1,NVADIM
+    IF (ZVATRA(3)%LOCAL(JJ) == _ZERO_) THEN
+      ZVATRA(8)%LOCAL(JJ)=-5555555555._JPRB
+    ELSE
+      ZVATRA(8)%LOCAL(JJ)=ZVATRA(7)%LOCAL(JJ)/&
+       &(ZVATRA(3)%LOCAL(JJ)*10._JPRB**(-JLAMDA))
+    ENDIF
+  ENDDO
 
 
 !*       2.4   PRINT OF THE RESULTS

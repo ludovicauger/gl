@@ -14,7 +14,7 @@ subroutine writesd (cdfile,cdtype)
 !      CALL WRITEVEC (CDFILE)
 
 !             where CDFILE  =  name of file to be written to
-!                   CDTYPE  =  FDB type ('ef', or 'ea')
+!                   CDTYPE  =  FDB type ('ef', 'eb', or 'ea')
 
 !   Externals.
 !   ----------
@@ -50,8 +50,8 @@ USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMOP    , ONLY : NFDBREF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMVAR   , ONLY : NOANEF   ,NIOANE   ,NPCKFANE ,NEXPBANE ,&
-            &NFGFCLEN ,LIOANE
+USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
+            &NFGFCLEN ,LBGM
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
@@ -75,9 +75,9 @@ REAL_B,    ALLOCATABLE         :: zsig(:), zsigl(:)
 REAL_B ::                            zane(NPROMA,NOANEF)
 INTEGER_M, ALLOCATABLE         :: igrib(:)
 INTEGER_M, DIMENSION(NOANEF)   :: isendu
-CHARACTER*2   cltime
-CHARACTER*3   clpar
-CHARACTER*4   clevel
+CHARACTER*2   cltime,cltype
+CHARACTER*3   clpar,cllevt
+CHARACTER*4   clevel,clchannel
 CHARACTER*6   cldate
 CHARACTER*4   clstep
 
@@ -88,13 +88,13 @@ CHARACTER*4   clstep
 INTEGER_M, PARAMETER :: JPVARS=15
 INTEGER_M, DIMENSION(JPVARS) :: ioff_l,icodes
 INTEGER_M :: istrout,imaxrecs,ireads,idum,imaxrexcs &
-       &,iyymmdd,iyyyy,imm,idd,ihour,imin,icc,iyy,istepi &
+       &,iyymmdd,iyyyy,imm,idd,ihour,imin,icc,iyy &
        &,ISETVALFDB,iret,ifile,ioff,ilevx,igrcode &
        &,ipct,istc,iendc,ikl,ipt,istrow,iendrow,ilon,irof &
        &,ilevc,ilenp,ileng,iword,IWRITEFDB,ierr,istep,iwritepe &
        &,j,JVAR,jkglo,jkg,jjpct,jlat,jlon,jlev
 REAL_B :: zdum
-LOGICAL LLRAD,LLSLVAR
+LOGICAL LLRAD,LLSFC
 
 #include "fcttim.h"
 
@@ -128,14 +128,6 @@ do j=1,NOANEF
   isendu(j)=mod(j-1,istrout)+1
 enddo
 
-if (LIOANE) then
-  imaxrecs=NDGEN-NDGSA+1
-  ireads=0
-  idum=1
-  call MIOBUFR (NIOANE,idum,zdum,zdum,idum)
-  call MIOSREC (NIOANE,ireads,0,imaxrexcs,0,0)
-endif
-
 if (LMESSP) then
   ALLOCATE (zsigl(ngptotmx))
 endif
@@ -154,10 +146,14 @@ imin    = 0
 
 icc = NCENT(NINDAT)
 iyy = NYEARC(NINDAT)
-if (cdtype == 'ef') then
+istep=0
+cltype=cdtype
+if(cdtype == 'ef') then
   istep=NFGFCLEN
+elseif(cdtype == 'eb') then
+  if(LFDBOP) cltype='ef'      ! type eb is not known to fdb.
 else
-  istep=0
+  if(LBGM) istep=NFGFCLEN
 endif
 
 !--- set up FDB parameters or open output file
@@ -168,8 +164,7 @@ if (LFDBOP) then
   iret = ISETVALFDB (NFDBREF,'DATE',cldate)
   write (cltime,'(i2.2)') ihour
   iret = ISETVALFDB (NFDBREF,'TIME',cltime)
-  iret = ISETVALFDB (NFDBREF,'TYPE',cdtype)
-  iret = ISETVALFDB (NFDBREF,'LEVT','m')
+  iret = ISETVALFDB (NFDBREF,'TYPE',cltype)
   iret = ISETVALFDB (NFDBREF,'REPR','gg')
   write (clstep,'(i4.4)') istep
   iret = ISETVALFDB (NFDBREF,'STEP',clstep)
@@ -190,17 +185,26 @@ VARIABLE_LOOP : do jvar=1,JPVARS
   IF (ioff < 0) CYCLE VARIABLE_LOOP
 
 !--- Single level variables, ps and tcw.
-  LLSLVAR=ANY(ioff == (/NANEBSP,NANEBTCW,NANEBTO3 &
-   &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+  LLSFC=ANY(ioff == (/NANEBTCW,NANEBTO3,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
   LLRAD=ioff == NANEBRAD
 
 !--- Set number of levels/channels.
-  IF (LLRAD) THEN
-    ilevx=NANERADS
-  ELSEIF(LLSLVAR) THEN
-    ilevx=1
+  IF(LLRAD .OR. LLSFC) THEN
+    IF(LLSFC) THEN
+      ilevx=1
+    ELSE
+      ilevx=NANERADS
+    ENDIF
+    if(LFDBOP) iret = ISETVALFDB (NFDBREF,'LEVT','s')
+    cllevt='SFC'
   ELSE
-    ilevx=NFLEVG
+    IF(ioff == NANEBSP) THEN
+      ilevx=1
+    ELSE
+      ilevx=NFLEVG
+    ENDIF
+    if(LFDBOP) iret = ISETVALFDB (NFDBREF,'LEVT','m')
+    cllevt='ML '
   ENDIF
 
   igrcode=icodes(jvar)
@@ -211,9 +215,9 @@ VARIABLE_LOOP : do jvar=1,JPVARS
       MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
         istc=1
         iendc=min(NPROMA,NGPTOT-jkglo+1)
-        call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
+        call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
          &NLENANEB,NSTAANEB(ipct),jkglo,&
-         &LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
+         &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
         do jkg=jkglo-1+istc,jkglo-1+iendc
           ikl = jkg-jkglo+1
           zsigl(jkg) = sqrt(max(_ZERO_,zane(ikl,jlev+ioff)))
@@ -229,8 +233,8 @@ VARIABLE_LOOP : do jvar=1,JPVARS
           ipct    = jjpct
           istc    = NCIST(istrow)
           iendc   = NCIEND(iendrow)
-          call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
-           &NLENANEB,NSTAANEB(ipct),1,LIOANE,&
+          call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
+           &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
            &istc,iendc,NPCKFANE,NEXPBANE,zane)
           do jlat=istrow,iendrow
             ilon=NLOEN(jlat)
@@ -257,12 +261,12 @@ VARIABLE_LOOP : do jvar=1,JPVARS
 
       if (LMESSP) call ORCVGPF(zsig,zsigl,igrcode,jlev)
 
-      if (ioff == NANEBRAD) then
+      if(LLRAD) then
         ilevc=NANERADL(jlev)
       else
         ilevc=jlev
       endif
-      call MODNSEC (igrcode,ilevc,'GG','ML ',zdum)
+      call MODNSEC (igrcode,ilevc,'GG',cllevt,zdum)
 
       NSEC1(15) = 1
       NSEC1(16) = istep
@@ -274,8 +278,16 @@ VARIABLE_LOOP : do jvar=1,JPVARS
       NSEC1(13) = ihour
       NSEC1(14) = imin
       NSEC1(24) = 1
-      NSEC1(37) = 1
-      if (cdtype == 'ef') then
+      IF(LLRAD) THEN
+        NSEC1(37) = 14
+        NSEC1(44) = ilevc
+        NSEC1(45) = 1                    ! Scaling factor
+        NSEC1(46) = 27                   ! No of channels
+        NSEC1(47:47+NSEC1(46)-1) = 123   ! Frequencies
+      ELSE
+        NSEC1(37) = 1
+      ENDIF
+      if (cltype == 'ef') then
         NSEC1(39) = 12
       else
         NSEC1(39) = 13
@@ -294,7 +306,11 @@ VARIABLE_LOOP : do jvar=1,JPVARS
         iret = ISETVALFDB (NFDBREF,'PARAMETER',clpar)
         write (clevel,'(i4.4)') NSEC1(8)
         iret = ISETVALFDB (NFDBREF,'LEVEL',clevel)
-        iret = IWRITEFDB  (NFDBREF,igrib,iword)
+        IF(LLRAD) THEN
+          write(clchannel,'(i4.4)') NSEC1(44)
+          iret = ISETVALFDB (NFDBREF,'CHANNEL',clchannel)
+        ENDIF
+        iret = IWRITEFDB(NFDBREF,igrib,iword)
         if (iret < 0) then
           write (NULOUT,*) 'WRITESD: IWRITEFDB error, code =',iret
           call ABOR1 ('WRITESD: IWRITEFDB failed')
@@ -335,10 +351,12 @@ if (LFDBOP) then
   iret = ISETVALFDB (NFDBREF,'TIME',cltime)
 
 else
-  if (MYPROC == istrout) call PBCLOSE (ifile,iret)
-  if (iret /= 0) then
-    write (NULOUT,*) 'WRITESD: PBCLOSE gives error code ',iret
-    call ABOR1 ('WRITESD: error closing grib file')
+  if (MYPROC == istrout) then
+    call PBCLOSE (ifile,iret)
+    if (iret /= 0) then
+      write (NULOUT,*) 'WRITESD: PBCLOSE gives error code ',iret
+      call ABOR1 ('WRITESD: error closing grib file')
+    endif
   endif
 endif
 

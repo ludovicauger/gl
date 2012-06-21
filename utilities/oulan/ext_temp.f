@@ -4,15 +4,13 @@
       IMPLICIT LOGICAL(L)
 
 
-#include "pardimo_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yompin_oulan.h"
-#include "yomddrp_oulan.h"
-#include "yomtomv_oulan.h"
-#include "yomdirs_oulan.h"
-#include "yomnbob_oulan.h"
-#include "yomdate_oulan.h"
-#include "yomcsts_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_yompin.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yomdirs.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomcsts.h"
 
       PARAMETER ( JP_NBX_PAR = 10000  )
 
@@ -38,8 +36,8 @@
       REAL       ZPSTD(19)
 
 
-#include "yomfthermo_oulan.h"
-#include "yombitu_oulan.h"
+#include "oulan_yomfthermo.h"
+#include "oulan_yombitu.h"
 
       EW(T) = EXP( 60.22274788372
      &             - 6822.400210096/T - 5.139266694451*ALOG(T) )
@@ -82,41 +80,35 @@
       CL_TYPE_MESS( 1:10) = CDTYPM
       CL_TYPE_MESS(11:20) = '          '
       CL_VERS_MESS        = '%                   '
+      CL_MIN_DATE         = CDATDEB(2)
+      CL_MAX_DATE         = CDATFIN(2)
 
-      IF ( CDTYPM.EQ.'TEMPDROP  ' ) THEN
-        CL_MIN_DATE = CDATDEB(3)
-        CL_MAX_DATE = CDATFIN(3)
-      ELSE
-        CL_MIN_DATE = CDATDEB(2)
-        CL_MAX_DATE = CDATFIN(2)
-      ENDIF
+      CL_AUTORISATION     = 'OPER                          '
+      CL_LAST_ARRIVED     = 'Y'
+      CL_LISTE_STAT(1)    = 'NULL'
+      CL_LISTE_PARAM(1)   = 'NULL           '
 
-      CL_AUTORISATION   = 'OPER                          '
-      CL_LAST_ARRIVED   = 'Y'
-      CL_LISTE_STAT(1)  = 'NULL'
-      CL_LISTE_PARAM(1) = 'NULL           '
+      I_PAS_DE_TPS        = 0
+      I_NB_PARAM          = 0
+      I_TYPE_SORTIE       = 3
+      I_NBRE_STAT         = 0
+      I_NB_MESS           = KNBMESS
 
-      I_PAS_DE_TPS      = 0
-      I_NB_PARAM        = 0
-      I_TYPE_SORTIE     = 3
-      I_NBRE_STAT       = 0
-      I_NB_MESS         = KNBMESS
-
-      DL_MIN_LAT        = PLATS
-      DL_MAX_LAT        = PLATN
-      DL_MIN_LON        = PLONO
-      DL_MAX_LON        = PLONE
+      DL_MIN_LAT          = PLATS
+      DL_MAX_LAT          = PLATN
+      DL_MIN_LON          = PLONO
+      DL_MAX_LON          = PLONE
 
       DO J2=1,KNBMESS
-        CL_DONNEES(1,J2) = '                              '//
+        CL_DONNEES(1,J2)  = '                              '//
      &    '                                                     '
-        CL_DONNEES(2,J2) = '                              '//
+        CL_DONNEES(2,J2)  = '                              '//
      &    '                                                     '
-        CL_DONNEES(3,J2) = '                              '//
+        CL_DONNEES(3,J2)  = '                              '//
      &    '                                                     '
-        CL_DONNEES(4,J2) = '                              '//
+        CL_DONNEES(4,J2)  = '                              '//
      &    '                                                     '
-        CL_DONNEES(5,J2) = '                              '//
+        CL_DONNEES(5,J2)  = '                              '//
      &    '                                                     '
         DO J1=1,1200
           Z_DONNEES(J1,J2) = RABSI
@@ -211,26 +203,6 @@
      &           NINT( Z_DONNEES(16,JO) )
         IETM = NINT( Z_DONNEES(17,JO) ) * 10000  +
      &         NINT( Z_DONNEES(18,JO) ) * 100
-        ILPREN = 1
-        IF ( CDTYPM.EQ.'TEMPDROP  ' ) THEN
-          IF ( Z_DONNEES(30,JO).NE.RABSI .AND.
-     &         Z_DONNEES(31,JO).NE.RABSI       ) THEN
-            IETMHH = NINT( Z_DONNEES(30,JO) )
-            IETMMN = NINT( Z_DONNEES(31,JO) )
-          ELSE
-            IETMHH = NINT( Z_DONNEES(17,JO) )
-            IETMMN = NINT( Z_DONNEES(18,JO) )
-          ENDIF
-          IDHR = IABS( NRESO - IETMHH )
-          IF ( IDAT.EQ.NDATE .AND. IDHR.LE.3 ) THEN
-            IDIFF = IABS( NRESO*60 - (IETMHH*60+IETMMN) )
-          ELSE
-            IDIFF = 1440 - (IETMHH*60+IETMMN)
-          ENDIF
-          IF ( IDIFF.GT.30 ) ILPREN = 0
-        ENDIF
-        IF ( ILPREN.EQ.0 ) CYCLE OBS_BCLE
-
         IF ( Z_DONNEES(3,JO).EQ.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(1,JO) ) * 1000  +
      &             NINT( Z_DONNEES(2,JO) )

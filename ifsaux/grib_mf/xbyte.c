@@ -18,7 +18,7 @@
 #elif defined(HPPA)
 #define MASK 18446744073709551615ULL  /* Mask of sword bits */
 #elif defined(SX4)
-#define MASK 18446744073709551615UL   /* Mask of sword bits */
+#define MASK 18446744073709551615     /* Mask of sword bits */
 #else
 #define MASK 18446744073709551615     /* Mask of sword bits */
 #endif
@@ -50,6 +50,9 @@
 #if defined(HPPA)
 typedef long long int  ftn_int8;
 typedef long long int  ftn_int;
+#elif defined(SX4)
+typedef long long int  ftn_int8;
+typedef int            ftn_int;
 #else
 typedef long long int  ftn_int8;
 typedef long int       ftn_int;

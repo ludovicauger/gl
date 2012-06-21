@@ -17,7 +17,7 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
           &,PLON5,PLAT5 &
           &,PO5,PQ5 &
           &,PU95,PV95,PC95 &
-          &,PZUZ9,PZVZ9)
+          &,PZUZ9,PZVZ9,PZUZ95,PZVZ95)
 
 #ifdef DOC
 !**** *LAINOR2TL- semi-LAgrangian scheme:   (tangent-linear version)
@@ -165,6 +165,11 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !                    U-component of the wind equation (additional).
 !          PZVZ9   - Interpolated quantity at the origin point for the
 !                    V-component of the wind equation (additional).
+! -------------------------- trajectory variables ---------------------------
+!          PZUZ95  - Interpolated quantity at the origin point for the
+!                    U-component of the wind equation (additional).
+!          PZVZ95  - Interpolated quantity at the origin point for the
+!                    V-component of the wind equation (additional).
 
 !        Implicit arguments :
 !        --------------------
@@ -189,6 +194,8 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !     --------------
 !        Original : 98/06/15
 !        Modified 98-12-15 by C.Temperton: Cleaning, following LAINOR2.
+!        Modified 99-06-16 by C.Temperton: include L2TLFF option.
+!        Modified 99-07-14 by C.Temperton: corrected mistake!
 !     ------------------------------------------------------------------
 #endif
 
@@ -281,6 +288,8 @@ REAL_B,INTENT(OUT) ::  PV95(KPROMA)
 REAL_B,INTENT(OUT) ::  PC95(KPROMA)
 REAL_B,INTENT(OUT) ::  PZUZ9 (KPROMA)
 REAL_B,INTENT(OUT) ::  PZVZ9 (KPROMA)
+REAL_B,INTENT(OUT) ::  PZUZ95(KPROMA)
+REAL_B,INTENT(OUT) ::  PZVZ95(KPROMA)
 
 !     LOCAL:
 INTEGER_M :: IWISA(4)
@@ -322,15 +331,15 @@ ELSE
 
 !           computations on horizontal plans.
 
-    PSINLA5(JROF)=_TWO_*PCOPHI5(JROF)*PSINLA5(JROF)-PGEMU (JROF)
     PSINLA(JROF)=_TWO_*(PCOPHI(JROF)*PSINLA5(JROF)&
      &+PCOPHI5(JROF)*PSINLA(JROF))
-    PSINCO5(JROF)=_TWO_*PCOPHI5(JROF)*PSINCO5(JROF)
     PSINCO(JROF)=_TWO_*(PCOPHI(JROF)*PSINCO5(JROF)&
      &+PCOPHI5(JROF)*PSINCO(JROF))
-    PCOSCO5(JROF)=_TWO_*PCOPHI5(JROF)*PCOSCO5(JROF)-PGSQM2(JROF)
     PCOSCO(JROF)=_TWO_*(PCOPHI(JROF)*PCOSCO5(JROF)&
      &+PCOPHI5(JROF)*PCOSCO(JROF))
+    PSINLA5(JROF)=_TWO_*PCOPHI5(JROF)*PSINLA5(JROF)-PGEMU (JROF)
+    PSINCO5(JROF)=_TWO_*PCOPHI5(JROF)*PSINCO5(JROF)
+    PCOSCO5(JROF)=_TWO_*PCOPHI5(JROF)*PCOSCO5(JROF)-PGSQM2(JROF)
 
 !           Computation of the angle <0,G> before calling LARCIN:
 
@@ -372,7 +381,7 @@ CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX &
            &,PO5,PQ5 &
            &,ZUF05,ZVF05 &
            &,PU95,PV95,PC95 &
-           &,PZUZ9,PZVZ9)
+           &,PZUZ9,PZVZ9,PZUZ95,PZVZ95)
 
 !     ------------------------------------------------------------------
 

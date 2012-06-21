@@ -61,7 +61,6 @@ USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,NPROC
 !      SUIOMI - INITIALIZE IO for minimization
 !      SUZDI  - INITIALIZE ZONAL DIAGNOSTICS
 !      SUECHK - INITIALIZE GRIDPOINT EVOLUTION DIAGNOSTICS
-!      SUYOCOS- INITIALIZE YOMCOS
 !      SUJB   - INITIALIZE Jb parameters
 !      SU0PHY - INITIALIZE Physics switches
 !      SUCFU  - INITIALIZE Cumulated diagnostics switches
@@ -98,6 +97,7 @@ USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,NPROC
 !        F. Bouttier   :96-02-06 Replace sujg0 by sujb, improve listing look
 !        M. Deque      :96-07-01 Call to nudging set-up
 !        R. El Khatib  :98-10-12 Move suafpos into subfpos
+!        D.Dent        :99-05-06 More flexible FULL-POS post-processing options
 !     ------------------------------------------------------------------
 #endif
 
@@ -188,7 +188,7 @@ CALL SUVWRK(NULOUT)
 
 !*    Initialize full post processing (scientif. and techn. options)
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
-CALL SUFPC
+CALL SUFPC(' ')
 
 !*    Initialize Nudging
 WRITE(NULOUT,*) '------ Set up Nudging ',CLINE
@@ -225,10 +225,6 @@ CALL SUZDI
 !*    Initialize gridpoint evolution diagnostics
 WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
 CALL SUECHK
-
-!*    Initialize cost-function
-WRITE(NULOUT,*) '------ Set up cost function ------------',CLINE
-CALL SUYOCOS
 
 !*    Initialize Jb parameters
 WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE

@@ -51,7 +51,6 @@ SUBROUTINE COSTRA
 USE YOMDIM   , ONLY : NFTHER
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF   ,LELAM
-USE YOMVAR   , ONLY : LMOSCA
 USE YOMSENS  , ONLY : NJROPT
 
 
@@ -68,18 +67,12 @@ IMPLICIT NONE
 
 IF((NCONF == 101.OR.NCONF == 801).AND.NFTHER == 2)THEN
   IF(NJROPT == 1)THEN
-    IF(.NOT.LMOSCA)THEN
 !           Usual 3D quadratic spectral cost-function
-      WRITE(NULOUT,*) ' COSTRA ====       '
-      IF (LELAM) THEN
-        CALL ECOSJR
-      ELSE
-        CALL COSJR
-      ENDIF
+    WRITE(NULOUT,*) ' COSTRA ====       '
+    IF (LELAM) THEN
+      CALL ECOSJR
     ELSE
-!           Monitoring of scalar product
-      WRITE(NULOUT,*) ' COSTRA ==== MOSCA '
-      CALL COSMOSC
+      CALL COSJR
     ENDIF
   ELSEIF(NJROPT == 2)THEN
 !         Linear 3D spectral cost-function for sensitivity studies

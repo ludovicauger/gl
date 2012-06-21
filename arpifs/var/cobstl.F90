@@ -43,7 +43,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
             &NFTHER   ,NPROMA   ,NDGSUR   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
-USE YOMDPHY  , ONLY : NGP      ,NVRADF	  ,NVCLIV  
+USE YOMDPHY  , ONLY : NGP      ,NVRADF    ,NVCLIV  
 USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,LRPLANE  ,LMESSP
 USE YOMECTAB , ONLY : NTSLOTNO
 USE YOMGEM   , ONLY : NLOEN

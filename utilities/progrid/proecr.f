@@ -1,6 +1,6 @@
 	SUBROUTINE PROECR(KULSOR,PCHAMP,PTAMP,KLON,KLAT,LINDIP,
      &                                  KINDIP,KCHALU,LLBAVE,
-     &              KSEC1,KSEC2,KFCC)
+     &              KSEC1,KSEC2,KFCC,HOPER)
 !
 !       BUT:
 !       -----
@@ -16,6 +16,7 @@
 !      			KINDIP  NOMBRE DE CHAMPS TAMPONS
 !                       LLBAVE  OPTION BAVARDE OU NON
 !                       KSEC1,KSEC2,KFCC
+!                       HOPER
 !             
 !               EN SORTIE :
 !      			KCHALU  NOMBRE DE CHAMPS LUS ET ECRITS
@@ -35,6 +36,8 @@
 !        MODIFICATIONS.
 !        --------------
 !                      JMA 1/98 f90 etc...
+!     JMA 3/98  pour des %  ksec1(23)=-2
+!      JMA 2/99  introduction d'HOPER en argument 
 !
 !---------------------------------------------------------------------------
 !     
@@ -70,6 +73,8 @@
         INTEGER,DIMENSION(42) ::  KSEC4=(/(0*IFUN,IFUN=1,42)/)
 !        	parameter for GRIB data section 4
         INTEGER :: KFCC 
+        CHARACTER (LEN=1) :: HOPER 
+!                pour dire ce que l'on fait du compactage    C ou K    
 !
        INTEGER,DIMENSION(KLON*KLAT) :: IARRAY
 !              tableau d entier contenant le champ compacte
@@ -80,26 +85,30 @@
         INTEGER :: ILENP, ILENG,IARG
         INTEGER :: IBAV, IRET ,IREPON, IDERCZ
         REAL    :: ZIG,ZMAX,ZMIN
-        CHARACTER (LEN=1) :: HOPER ='D'
-!                pour dire ce que l'on fait du compactage 
+
 !
 !      0.0/  INITIALISATION
 !
 	ZIG=1.
+	KSEC1(23)=0
         IARRAY=0
 	IARG=0
-!               Pour eviter les contoles de gribex 	
+!               Pour eviter les controles de gribex 	
 !
 !      1.0 INVERSION ET CHANGEMENT D UNITE SI NECESSAIRE
 !
-!          pour les nebuls et les humidites
+!          pour les nebuls et les humidites, Albedo,vegetation 
 !
 	IF(KSEC1(6).EQ.52.OR.
-     &       (KSEC1(6).GE.71.AND.KSEC1(6).LE.75)) ZIG=100.
+     &     KSEC1(6).EQ.84.OR.KSEC1(6).EQ.87.OR.
+     &       (KSEC1(6).GE.71.AND.KSEC1(6).LE.75)) THEN
+              ZIG=100.
+	      KSEC1(23)=-2
+	 ENDIF     
 !
 !           pour le relief
 !
-        IF (KSEC1(6).EQ. 8) ZIG=1./9.80665
+        IF (KSEC1(6).EQ. 8.OR.KSEC1(6).EQ. 83) ZIG=1./9.80665
 !
          PSEC4(:,:)= ZIG* ( PCHAMP(:,KLAT:1:-1) )
 !
@@ -149,7 +158,15 @@
         KSEC4(1)=KLON*KLAT
         KSEC4(2)=KFCC
         IBAV=0
-        HOPER='C'
+!
+        IF(HOPER.EQ.'K') THEN
+        KSEC4(4)=64
+        KSEC4(6)=16
+        KSEC4(9)=0
+        KSEC4(10)=16
+        KSEC4(11:15)=0
+        ENDIF
+!       
         ILENP=KLON*KLAT
         ILENG=KLON*KLAT
 !

@@ -66,7 +66,7 @@ SUBROUTINE TRVTOH(KCPEC2,KCPEC2V,KPTRCV,KVMOD,KVMODPP,KUMVMO,&
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPRTRV
+USE YOMCT0   , ONLY : NPROC    ,NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NLAGB    ,MYSENDV  ,&
             &MYRECVV  ,MYSENDSETV,MYRECVSETV,NVMODIST
 USE YOMTAG   , ONLY : MTAGVH
@@ -181,6 +181,16 @@ IF( KSIGN == +1 )THEN
 
   ENDDO
 
+! Perform barrier synchronisation to guarantee all processors have
+! completed communication
+
+  IF( NPROC > 1 )THEN
+    CALL MPE_BARRIER(IERR)
+    IF( IERR /= 0 )THEN
+      CALL ABOR1('TRVTOH: ERROR IN MPE_BARRIER')
+    ENDIF
+  ENDIF
+
 
 !     ------------------------------------------------------------------
 
@@ -274,6 +284,16 @@ ELSEIF( KSIGN == -1 )THEN
     ENDIF
 
   ENDDO
+
+! Perform barrier synchronisation to guarantee all processors have
+! completed communication
+
+  IF( NPROC > 1 )THEN
+    CALL MPE_BARRIER(IERR)
+    IF( IERR /= 0 )THEN
+      CALL ABOR1('TRVTOH: ERROR IN MPE_BARRIER')
+    ENDIF
+  ENDIF
 
 
 !     ------------------------------------------------------------------

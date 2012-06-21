@@ -5,12 +5,13 @@ CP_OPT	=	-Iinclude
 
 #
 # Only the following SOURCE-files will be brought into the library
-# others like gribtrace/gribdiff/grib_set.F are for use by
+# others like gribtrace/gribdiff.F are for use by
 # some miscellaneous utilities only
 #
 
 SOURCE	=\
-grib_close.F grib_open.F grib_read.F grib_rewind.F grib_write.F grib_info.F
+grib_close.F grib_open.F grib_read.F grib_rewind.F grib_write.F grib_info.F \
+grib_set.F
 
 OBJECTS	=	$(SOURCE:.F=.o)
 

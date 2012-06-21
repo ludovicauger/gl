@@ -42,6 +42,7 @@ SUBROUTINE SUFPGRIB
 !        Modified : MARCH 1997 by K. YESSAD: parallelisation of FULL-POS.
 !          - RFPLA(1) becomes RFPLA1.
 !          - RFPLA(NLAT(1)) becomes RFPLANLAT1.
+!        Modified : 98-10-31 D.Dent - MSTEPLPP changed to NSTEPLPP l-p
 !        Modified : 98-10-06 R. El Khatib - replace RFPLA1, RFPLANLAT1 by
 !                   ArcSin (RFPMU(1)), ArcSin(RFPMU(NLAT(1)))
 !     ------------------------------------------------------------------
@@ -52,11 +53,11 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,NCONF    ,NCYCLE
 USE YOMGRB   , ONLY : JPN3SP   ,JPN2SP   ,MSEC1    ,MSEC2SPP ,&
             &MSEC2SPM ,MSEC3    ,MSEC4    ,MGRBS3   ,MGRBS2   ,&
-            &MSTEPLPP ,SSEC3    ,MSEC2GG  ,SSEC2    ,NLOCGRB  ,&
-            &NTOTENS  ,NENSFNB  ,NSMAXNP  ,NBITSSH  ,NBITSGG  ,&
-            &NJDIAG   ,NJDOMAI  ,NJITER   ,MLOCGRB  ,&
-            &MSMAXNP  ,MBITSSH  ,MBITSGG  ,MJDIAG   ,&
-            &MJDOMAI  ,MJITER   ,NGRBZ    ,NGRBT    ,NGRBQ    ,&
+            &NSTEPLPP ,SSEC3    ,MSEC2GG  ,SSEC2    ,NLOCGRB  ,&
+            &NTOTENS  ,NENSFNB  ,MSMAXNP  ,NSMAXNP  ,&
+            &NBITSSH  ,NBITSGG  ,&
+            &NJDIAG   ,NJDOMAI  ,NJITER   ,NJDIAG   ,&
+            &NGRBZ    ,NGRBT    ,NGRBQ    ,&
             &NGRBVO   ,NGRBLNSP ,NGRBD
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RD
@@ -85,14 +86,6 @@ INTEGER_M :: ICLASS, IDGNH, ILAT, J
 !*       0.    READ NAMELIST
 !              -------------
 
-MLOCGRB=1
-NENSFNB=0
-NTOTENS=0
-MBITSSH=16
-MBITSGG=16
-MJDIAG =99
-MJDOMAI=99
-MJITER=0
 IF(NFPMAX(1) >= 213) THEN
   MSMAXNP=20
 ELSE
@@ -131,7 +124,7 @@ IF(NLOCGRB == 0) THEN
   DO J=24,43
     MSEC1(J)=0
   ENDDO
-ELSEIF (MLOCGRB == 7) THEN
+ELSEIF (NLOCGRB == 7) THEN
   MSEC1(1) = 129
   MSEC1(10)=NYEARC(NINDAT)
   MSEC1(11)=NMM(NINDAT)
@@ -153,10 +146,10 @@ ELSEIF (MLOCGRB == 7) THEN
   MSEC1(40)=1036
   CLWORD='    '//CNMEXP(1:4)
   READ(CLWORD,'(A8)') MSEC1(41)
-  MSEC1(42)=MJITER
+  MSEC1(42)=NJITER
   MSEC1(43)=0
-  MSEC1(44)=MJDOMAI
-  MSEC1(45)=MJDIAG
+  MSEC1(44)=NJDOMAI
+  MSEC1(45)=NJDIAG
 ELSEIF (NLOCGRB == 9) THEN
 
 !     singular vectors (conf=601)
@@ -219,7 +212,7 @@ ELSE
   DO J=25,36
     MSEC1(J)=0
   ENDDO
-  MSEC1(37)=MLOCGRB
+  MSEC1(37)=NLOCGRB
   MSEC1(38)=ICLASS
   IF(NTOTENS == 0) THEN
     MSEC1(39)=9
@@ -360,11 +353,13 @@ ENDDO
 
 !*       1.7   REAL BLOCK 2
 
-ALLOCATE(SSEC2  (10+2*(NFPLEV+1)))
-WRITE(NULOUT,9990) 'SSEC2    ',SIZE(SSEC2),SHAPE(SSEC2)
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+IF(.NOT.ALLOCATED(SSEC2)) THEN
+  ALLOCATE(SSEC2  (10+2*(NFPLEV+1)))
+  WRITE(NULOUT,9990) 'SSEC2    ',SIZE(SSEC2),SHAPE(SSEC2)
+  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+ENDIF
 
-SSEC2(1)=_ZERO_
+SSEC2(1)=0._JPRB
 SSEC2(2)=FPSTRET
 DO J=3,10
   SSEC2(J)=_ZERO_
@@ -376,8 +371,8 @@ DO J=0,NFPLEV
 ENDDO
 
 !*       1.8   REAL BLOCK 3
-SSEC3(1)=_ZERO_
-SSEC3(2)=_ZERO_
+SSEC3(1)=0._JPRB
+SSEC3(2)=0._JPRB
 
 
 !     ------------------------------------------------------------------
@@ -412,7 +407,7 @@ ENDIF
 !              --------------------------------------------------
 
 DO J=128,255
-  MSTEPLPP(J)=0
+  NSTEPLPP(J)=0
 ENDDO
 
 !     ------------------------------------------------------------------

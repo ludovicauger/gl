@@ -70,24 +70,37 @@ USE YOMCVA   , ONLY : NVADIM   ,NVAFRE   ,VAZX     ,VAZG     ,&
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LGUESS   ,&
             &LOBS     ,LOBSREF  ,LSIMOB   ,LELAM    ,NHISTS   ,&
             &NFRHIS   ,LOBSC1
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI    ,LRFILAF  ,N1HIS
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR4
 USE YOMECTAB , ONLY : NTSLOTNO
+USE YOEPHY   , ONLY : LEPHYS   ,LEAERO   ,LECOND   ,LECUMF   ,&
+            &LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC   ,LEQNGT   ,&
+            &LERADC   ,LERADI   ,LERADS   ,LESATU   ,LESICE   ,&
+            &LESURF   ,LEVDIF   ,LAGPHY
+USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
+USE YOPHNC   , ONLY : LETRAJP
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMLCZ   , ONLY : LJACDAV
+USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
+            &LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD   ,&
+            &LSTRA    ,LTHERMO  ,LVDIF
+USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS  ,LSMOOTHA ,&
+            &LGWDSP   ,LSTRASP  ,LVDIFSP
+
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMCOSJO , ONLY : LVARQC
 USE YOMMP    , ONLY : MYPROC
 USE YOMLCZ   , ONLY : NITERL   ,NLANTYPE ,NEIGEVO  ,NINNER   ,&
-            &NJDSTOP  ,XKAPA    ,LEVOLC   ,LOCNORM
+            &NJDSTOP  ,XKAPA    ,LEVOLC   ,LOCNORM  ,NOPMSTOP ,&
+            &LJACDAV  ,VAZX0    ,VAZG0
 USE YOMGRB   , ONLY : NSEC1
-USE YOMJG    , ONLY : LSUBFG   ,LSTABAL
+USE YOMJG    , ONLY : LSUBFG
 USE YOMCT3   , ONLY : NSTEP
-USE YOMSKF   , ONLY : LWRISKF  ,NWRISKF  ,MSKFVEC  ,LTWSKFY  ,LTWSKFZ  ,LSKF
+USE YOMSKF   , ONLY : LWRISKF  ,NWRISKF  ,MSKFVEC  ,LTWSKFY  ,LTWSKFZ  ,LSKF&
+                    &,SKFROT
 USE YOMCAIN  , ONLY : CAIN     ,CAININ   ,CAININAD
 USE YOM_DISTRIBUTED_VECTORS
-USE YOM_LCZTOIFS
 USE SUB_SCAAS
 
 
@@ -120,15 +133,15 @@ EXTERNAL SIM4D
 !*    1. Initializations.
 !     -------------------
 WRITE(NULOUT,*) 'ROUTINE CUN3'
+IREP=0
+ISTART=VAZX%LOCAL_START
+IEND=VAZX%LOCAL_END
 
 
 !        1.1   Initialize level 1 commons.
 !              ---------------------------
 
-IREP=0
-CALL SU1YOM
-ISTART=VAZX%LOCAL_START
-IEND=VAZX%LOCAL_END
+CALL SU1YOM     ! Calls SUVAZX
 
 !     ------------------------------------------------------------------
 
@@ -182,29 +195,13 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
   WRITE(NULOUT,*) '--- Setup initial state',&
    &' ----------------------------------'
   WRITE(NULOUT,*) '--- for update no.',NUPTRA
-  IF(NUPTRA == 0) THEN
-    IF(LGUESS) THEN
-      CALL SP7TO3
-    ELSE
-      CALL UPSPEC
-    ENDIF
-  ELSE
-    CALL CAIN (VAZX)
-    CALL CHAVARIN
-  ENDIF
+
   IF (LOBS) THEN
     LOBSREF=.TRUE.
   ELSE
     LOBSREF=.FALSE.
   ENDIF
 
-  WRITE(NULOUT,*) '--- Setup cost-functions ',&
-   &'---------------------------------'
-!   This call should not be needed since it is in su1yom, too.
-!EA     CALL SUCOS
-
-  WRITE(NULOUT,*) '--- Setup linearization ',&
-   &'trajectory -----------------------'
   LRFILAF=.FALSE.
   N1POS=0
   CALL CNT2
@@ -274,10 +271,11 @@ LOBS=.FALSE.
 NCONF=601
 IDIM=NVADIM
 
+NOPMSTOP=NSTOP
 NSTOP=NJDSTOP
 !j      NITERL=2
 !j      NINNER=2 
-IWEIG=NITERL
+IWEIG=NEIGEVO
 ZKAPA=XKAPA
 
 !     7.3 Initialize YOMCT2
@@ -295,8 +293,7 @@ WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',&
 
 !      7.4 Trajectory computation
 
-CALL CAIN (VAZX)
-CALL CHAVARIN
+CALL CHAVARIN (VAZX)
 
 N1HIS=1
 CALL CNT3
@@ -329,38 +326,41 @@ WRITE(NULUSR4,*) 'MITER= ',NITERL,' ','INNER= ',NINNER
 WRITE(NULUSR4,*) IDIM,ZKAPA,NSTOP
 WRITE(NULUSR4,*) 'NLANTYPE= ',NLANTYPE
 
-!    create starting vector 
+!    create starting vector
 !    scalp is related to 601 inner product 
 
-NCONF=601
-CALL SUSCAL
-DO J=1,NVADIM
-  ZVATRA(J)=(_ONE_+SIN(_ONE_+J))*1.E-2_JPRB
-  IF(SCALP(J) == _ZERO_) THEN
-    ZVATRA(J)=_ZERO_
-  ENDIF
-ENDDO
-
-!* surface pressure is zero in control space
-
-IF((NLANTYPE > 4).AND.(.NOT.LSTABAL)) THEN
-  DO J=NVADIM-NVAFRE,NVADIM
-    ZVATRA(J)=_ZERO_
+IF (LSKF) THEN
+  ZVATRA(:) = SKFROT(1)
+ELSE
+  DO J=1,NVADIM
+    ZVATRA(J)=(_ONE_+SIN(_ONE_+J))*1.E-2_JPRB
   ENDDO
 ENDIF
 
-! compute gradient VAZG at background VAZX
+NCONF=601
+CALL SUSCAL
+
+WHERE (SCALP(:)== _ZERO_) ZVATRA(:) = 0.
+
+
+! compute gradient VAZG0 at background VAZX0
 ! used in OPM
+
+CALL ALLOCATE_VECTOR (VAZX0,NVADIM)
+CALL ALLOCATE_VECTOR (VAZG0,NVADIM)
 
 NSIM4D=1
 NCONF=131
 CALL SUSCAL
 ISTOP=NSTOP
-NSTOP=0
-CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,NSIM4D)
+NSTOP=NOPMSTOP
+
+VAZX0 = VAZX
+CALL SIM4D(4,NVADIM,VAZX0,ZF,VAZG0,NSIM4D)
+
 NSTOP=ISTOP
-CALL SCAAS(NVADIM,VAZG,VAZG,ZDUMMY)
-WRITE(NULOUT,*) 'NORM VAZG IN CUN3=',ZDUMMY
+CALL SCAAS(NVADIM,VAZG0,VAZG0,ZDUMMY)
+WRITE(NULOUT,*) 'NORM VAZG0 IN CUN3=',ZDUMMY
 
 CALL NALAN2 (IDIM,NITERL,NINNER,IWEIG,ZKAPA,ZVATRA,NVADIM)
 
@@ -490,14 +490,19 @@ IF(LEVOLC) THEN
           LSUBFG=.FALSE.
           LLSKF=LSKF
           LSKF=.FALSE.
-          CALL CHAVAR
-          CALL CHAVARAD
+          SPQ(:,:) = _ZERO_
+          CALL CHAVAR   (VAZG)
+          CALL CHAVARAD (VAZG)
+          SPQ(:,:) = _ZERO_
           LSUBFG=.TRUE.
           LSKF=LLSKF
         ELSE
           CALL CAININ (VAZX)
-          CALL LCZTOIFS (3,VAZX,VAZG)
-          VAZG%LOCAL(:) = VAZG%LOCAL(:)*ZWEIGHTS%LOCAL(:)
+          WHERE (SCALP_DV%local(:)/= _ZERO_ )
+            VAZG%LOCAL(:) = VAZX%LOCAL(:)*ZWEIGHTS%LOCAL(:) /SCALP_DV%local(:)
+          ELSEWHERE
+            VAZG%LOCAL(:) = _ZERO_
+          ENDWHERE
           CALL CAININAD (VAZG)
         ENDIF
 
@@ -542,6 +547,9 @@ IF(MYPROC == IOMASTER) THEN
     CALL ABOR1('CUN2: PBCLOSE FAILED')
   ENDIF
 ENDIF
+
+CALL DEALLOCATE_VECTOR (VAZX0)
+CALL DEALLOCATE_VECTOR (VAZG0)
 !     -----------------------------------------------------------------
 
 WRITE(NULOUT,*) 'END OF JACOBI-DAVIDSON'

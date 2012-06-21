@@ -49,6 +49,7 @@ SUBROUTINE PRFI2B(LDIO,KFIELD,KSTAB,KLENB,KLENGPB,KM,KMLOC,&
 !     --------------
 !        Original : 90-07-01
 !        MPP Group: 95-10-01 Support for Distributed Memory version
+!        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -66,7 +67,7 @@ IMPLICIT NONE
 LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KFIELD,KLENB,KLENGPB,KM,KMLOC
 INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
-REAL_B   ,INTENT(OUT) :: PAIA(0:NLED1,NLED2),PSIA(0:NLED1,NLED2)
+REAL_B   ,INTENT(OUT) :: PAIA(NLED2,0:NLED1),PSIA(NLED2,0:NLED1)
 REAL_B   ,INTENT(IN)  :: PGPB(:)
 REAL_B   ,INTENT(IN)  :: PBUF(:,:)
 END SUBROUTINE PRFI2B

@@ -109,8 +109,8 @@ IF ((NSUCOV == 0).OR.(NSUCOV == 1).OR.(NSUCOV == 2)) THEN
 
 !         1.3 Compute estimate of spectral attenuation = pole value
 
-  CALL REESPESM(1,1,ZSPEC,ZPHYS)
-  ZPOLE=_ZERO_
+  CALL REESPE(1,1,ZSPEC,ZPHYS)
+  ZPOLE=0._JPRB
   DO JN=0,NSMAX
     ZPOLE=ZPOLE+ZSPEC(1,NASM0(0)+JN*2)*SQRT(REAL(2*JN+1,JPRB))
   ENDDO

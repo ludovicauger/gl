@@ -16,10 +16,9 @@ SAVE
 ! LNEGHYP : .T. WE constrain Q to be between 0. and 1.1 Qsat
 ! QNLMINQ : minimum Q returned by QNEGLIM (and TOVCLR)
 ! QNLCURV : controls curvature of QNEGLIM transfer function for small Q
-! LIORINC : .T. => increment saved in file
 
-! SPA3I   : array to hold increment in the case LIORINC=.F.
-! SPA2I   : array to hold increment in the case LIORINC=.F.
+! SPA3I   : array to hold increment
+! SPA2I   : array to hold increment
 
 !     ------------------------------------------------------------------
 
@@ -32,7 +31,6 @@ REAL_B,ALLOCATABLE:: SPA3I(:,:,:)
 REAL_B,ALLOCATABLE:: SPA2I(:,:)
 
 LOGICAL LNEGHYP
-LOGICAL LIORINC
 REAL_B :: QNLMINQ
 REAL_B :: QNLCURV
 

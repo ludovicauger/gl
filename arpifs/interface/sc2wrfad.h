@@ -1,5 +1,5 @@
 SUBROUTINE SC2WRFAD(LDIO,CDCONF,KGL1,KGL2,KSTAB,KLENB,&
-                  &KFIELDS,PGA,PGPB,KLENGPB)
+                  &KFIELDS,PGA,PGPB,KLENGPB,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -32,6 +32,7 @@ USE YOMMP    , ONLY : NPROCM
 !                              PGA  - gridpoint array
 !                              PGPB   - fourier buffer
 !                              KLENGPB - dimension of PGPB
+!                              KFFIELDS -  dimension for max number of fields 
 !        Implicit arguments :
 !        --------------------
 
@@ -54,6 +55,7 @@ USE YOMMP    , ONLY : NPROCM
 !        Original  : 91-10-01
 !        M. Hamrud : 93-11-19 Use only one Fourier file
 !        L. Isaksen: 96-02-20 Adapted for Message Passing
+!        =99-03-29= Deborah Salmond  JUMP in FFT changed to 1
 !     ------------------------------------------------------------------
 #endif
 
@@ -65,7 +67,8 @@ IMPLICIT NONE
 CHARACTER*1 CDCONF
 LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KLENB,KLENGPB
+INTEGER_M,INTENT(IN)  :: KFFIELDS
 INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
-REAL_B   ,INTENT(OUT) :: PGA(NPROMAG,KFIELDS)
+REAL_B   ,INTENT(OUT) :: PGA(KFFIELDS,NPROMAG)
 REAL_B   ,INTENT(IN)  :: PGPB(:)
 END SUBROUTINE SC2WRFAD

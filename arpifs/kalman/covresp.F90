@@ -20,11 +20,11 @@ SUBROUTINE COVRESP(PDG)
 
 !     Method.
 !     -------
-!        Variant/contravariant space change using REESPESM
+!        Variant/contravariant space change using REESPE
 
 !     Externals.
 !     ----------
-!        REESPESM
+!        REESPE
 
 !     Reference.
 !     ----------
@@ -77,7 +77,7 @@ DO JLON=1,NDLON
         ZPHYS(J1+NSTAGP(J2))=PDG(J1,J2,JLON,JGL)
       ENDDO
     ENDDO
-    CALL REESPESM(1,1,ZSPEC,ZPHYS)
+    CALL REESPE(1,1,ZSPEC,ZPHYS)
     DO JJ=1,NSEFRE
       ZTRA(JJ,JLON,JGL)=ZSPEC(1,NSPINDX(JJ))
     ENDDO
@@ -93,7 +93,7 @@ DO JJ=1,NVADIM
       ZPHYS(JLON+NSTAGP(JGL))=ZTRA(JJ,JLON,JGL)
     ENDDO
   ENDDO
-  CALL REESPESM(1,1,ZSPEC,ZPHYS)
+  CALL REESPE(1,1,ZSPEC,ZPHYS)
   DO JK=1,NVADIM
     RCOVK(JJ,JK)=ZSPEC(1,NSPINDX(JK))
   ENDDO

@@ -1,0 +1,265 @@
+      PROGRAM BUFR_SCREEN
+C
+C**** *BUFR*
+C
+C     PURPOSE.
+C     --------
+C     Pre-screen input 1c satellite data     
+C
+C     METHOD
+C     ------
+C     Decode input BUFR file - screen/thin data and recode output BUFR file
+C
+C     EXTERNALS.
+C     ----------
+C         CALL BUSEL
+C         CALL BUFREX
+C         CALL BUFREN
+C         CALL BUPRS0
+C         CALL BUPRS1
+C         CALL BUPRS2
+C         CALL BUPRS3
+C         CALL BUPRT
+C         CALL BUUKEY
+C
+C     AUTHOR.
+C     -------
+C          TONY MCNALLY     *ECMWF*       April 98  
+C
+      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
+     1          JSEC4=   2,JELEM=20000,JSUBS=400,JCVAL=150 ,JBUFL=8192,
+     2          JBPW =  32,JTAB =1000,JCTAB=120,JCTST=1800,JCTEXT=1200,
+     3          JWORK=80000,JKEY=46,JBYTE=80000)
+C
+C     PARAMETER (KELEM=153  )
+      PARAMETER (KELEM=20000)
+      PARAMETER (KVALS=80000)
+      PARAMETER (KDLEN=3    )
+C 
+      DIMENSION KBUFF(JBUFL)
+      DIMENSION KBUFR(JBUFL)
+      DIMENSION KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
+      DIMENSION KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
+      DIMENSION KEY  (JKEY),KREQ(2)
+C
+      DIMENSION VALUES(KVALS),XVALUES(KVALS),VALUE(KVALS)
+      DIMENSION KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM),RQV(KELEM)
+      DIMENSION KDATA(KDLEN),KBOXR(JELEM*4),VALS(KVALS)
+      DIMENSION IPOS(20)
+      REAL SKINT(720,361),TCWV(720,361)
+      INTEGER HIRS,HIRS_LINE_THIN,HIRS_FOV_THIN,HIRS_DTLIM,
+     *MSU,MSU_LINE_THIN,MSU_FOV_THIN,MSU_DTLIM,
+     *SSU,SSU_LINE_THIN,SSU_FOV_THIN,SSU_DTLIM,
+     *AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM,
+     *AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
+C
+      CHARACTER*64 CNAMES(KELEM),CBOXN(JELEM*4)
+      CHARACTER*24 CUNITS(KELEM),CBOXU(JELEM*4)
+      CHARACTER*80 CVALS(KVALS)
+      CHARACTER*80 CVAL(KVALS)
+C                                                                       
+C     ------------------------------------------------------------------
+C  SET PARAMETERS FOR PRE-SCREENING
+      READ(5,*)HIRS,HIRS_LINE_THIN,HIRS_FOV_THIN,HIRS_DTLIM
+      READ(5,*)MSU , MSU_LINE_THIN, MSU_FOV_THIN, MSU_DTLIM
+      READ(5,*)SSU , SSU_LINE_THIN, SSU_FOV_THIN, SSU_DTLIM
+      READ(5,*)AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM
+      READ(5,*)AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
+      
+      print*,
+     *'Pre-screening parameters: (on/off, ln_thin, fov_thin, delta_T)'
+      print*,'HIRS  ',HIRS,HIRS_LINE_THIN,HIRS_FOV_THIN,HIRS_DTLIM
+      print*,'MSU   ',MSU , MSU_LINE_THIN, MSU_FOV_THIN, MSU_DTLIM
+      print*,'SSU   ',SSU , SSU_LINE_THIN, SSU_FOV_THIN, SSU_DTLIM
+      print*,'AMSUA ',AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM
+      print*,'AMSUB ',AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
+      IUNIT=1
+      OUNIT=2
+
+C* INITIALIZE CONSTANTS AND VARIABLES.
+      RVIND=1.7E38
+      nvind=2147483647
+      eps=10.E-10
+      n=0
+C
+C     OPEN AND MAP FILES CONTAINING GRIB SURFACE FIELDS (HIRS only)
+      IF(HIRS.EQ.1)THEN
+C       GET GRIB SURFACE FIELDS FROM MARS
+C       CALL SYSTEM('mars skint_mars_request')
+C       CALL SYSTEM('mars tcwv_mars_request')
+        PRINT*,'OPENING AND MAPPING GRIB FILES:'
+        CALL GRIBORG('skint.grib',SKINT,'no')
+        CALL GRIBORG('tcwv.grib',TCWV,'no')
+      ENDIF
+
+C* OPEN FILE CONTAINING ORIGINAL BUFR DATA.
+      IRET=0 
+      CALL PBOPEN(OUNIT,'bufr.psc','w',IRET)
+      CALL PBOPEN(IUNIT,'bufr.full','r',IRET)
+      IF(IRET.EQ.-1) STOP 'open failed'
+      IF(IRET.EQ.-2) STOP 'Invalid file name'
+      IF(IRET.EQ.-3) STOP 'Invalid open mode specified'
+c
+C* READ BUFR MESSAGE.
+ 300  CONTINUE
+      IERR=0
+      KBUFL=0
+      IRET=0
+      CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET) 
+      IF(IRET.EQ.-1) THEN
+         print*,'Number of messages    ',n,' IRET=',IRET
+         STOP 'EOF'
+      END IF
+      N=N+1
+C
+C* EXPAND BUFR MESSAGE.
+      CALL BUS012(KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KERR)
+      IF(KERR.NE.0) THEN
+         PRINT*,'Error in BUS012: ',KERR
+         PRINT*,' BUFR MESSAGE NUMBER ',N,' CORRUPTED.'
+         KERR=0
+         GO TO 300
+      END IF
+C
+      IF(KSUP(6).GT.1) THEN
+         KEL=JWORK/KSUP(6)
+         CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,
+     1            KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+      ELSE 
+         KEL=KELEM
+         CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,
+     1            KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+      END IF
+C
+      CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
+      IF(KERR.NE.0) CALL EXIT(2)
+C
+      NPASS=0
+c     print*,'input pack contains:',KSUP(6),' subs: len=',KEL
+C     
+C     LOOP OVER ALL SUBSETS IN ORIGINAL PACKET
+      DO IK=1,KSUP(6)
+      ISAT=NINT( min(1000.,VALUES((IK-1)*KEL+7)) )
+      ISSI=NINT( min(1000.,VALUES((IK-1)*KEL+8)) )
+      IHOUR=NINT( min(1000.,VALUES((IK-1)*KEL+19)) )
+      XLAT=VALUES((IK-1)*KEL+22)
+      XLON=VALUES((IK-1)*KEL+23)
+      IFOV=NINT( min(1000.,VALUES((IK-1)*KEL+12)) )
+      LINE=NINT( min(100001.,VALUES((IK-1)*KEL+11)) )
+      IF(XLAT.GT.90. .OR. XLAT.LT.-90. .OR. 
+     & XLON.GT.180. .OR. XLON.LT.-180. .OR.
+     & IFOV.GT.90   .OR. IFOV.LT.-90   .OR.
+     & LINE.GT.100000 .OR. LINE.LT.0) THEN
+      PRINT*,'REJECTING:',XLAT,XLON,ISSI,IFOV,LINE,ISAT
+      ISSI=999
+      ENDIF
+      IOK=1
+
+      IF(HIRS.EQ.1.AND.ISSI.EQ.0)THEN  !HIRS DATA
+
+         IOK=1 
+         XOB8=VALUES((IK-1)*KEL+85)
+         XLAT=VALUES((IK-1)*KEL+22)
+         XLON=VALUES((IK-1)*KEL+23)
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) )
+         XANG=ABS(-49.5 + (IFOV-1)*1.8) * 3.142/180.0
+C
+C        INTERPOLATE GRIB FIELDS TO OBS LOCATION
+         GLAT=((90.0  - XLAT)/0.5) + 1.0
+         IF (XLON.EQ.180.0) XLON =  - 180.0
+         GLON=((180.0 + XLON)/0.5) + 1.0
+         CALL SCINEX(GLON,GLAT,SKINTOB,SKINT,1,720  ,1,361 )
+         CALL SCINEX(GLON,GLAT,TCWVOB,TCWV ,1,720  ,1,361 )
+   
+C        COMPUTE PSEUDO  HIRS-8 VALUE
+         RTX = SKINTOB - 0.15*TCWVOB/COS(XANG)
+C   
+C        APPLY REQUIRED THRESHOLD TO OBS-RTX DEPARTURE
+         IF(ABS(XOB8-RTX).LE.HIRS_DTLIM)THEN
+          IF(MOD(LINE,HIRS_LINE_THIN).EQ.0.AND.
+     *    MOD(IFOV,HIRS_FOV_THIN).EQ.0) IOK=0
+         ELSE IF(MOD(LINE,2*HIRS_LINE_THIN).EQ.0.AND.
+     *   MOD(IFOV,2*HIRS_FOV_THIN).EQ.0)THEN
+         IOK=0
+         ENDIF
+
+      ELSE IF (MSU.EQ.1.AND.ISSI.EQ.1)THEN !MSU DATA
+
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) )
+         IF(MOD(LINE,MSU_LINE_THIN).EQ.0.AND.
+     *   MOD(IFOV,MSU_FOV_THIN).EQ.0)THEN
+         IOK=0
+         ENDIF
+
+      ELSE IF (SSU.EQ.1.AND.ISSI.EQ.2)THEN !SSU DATA
+
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) )
+         IF(MOD(LINE,SSU_LINE_THIN).EQ.0.AND.
+     *   MOD(IFOV,SSU_FOV_THIN).EQ.0)THEN
+         IOK=0
+         ENDIF
+
+      ELSE IF (AMSUA.EQ.1.AND.ISSI.EQ.3)THEN !AMSU-A DATA
+         
+         IOK=1 
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) ) 
+         IF(MOD(LINE,AMSUA_LINE_THIN).EQ.0.AND.
+     *   MOD(IFOV,AMSUA_FOV_THIN).EQ.0)THEN
+         IOK=0
+         ENDIF
+
+        
+      ELSE IF (AMSUB.EQ.1.AND.ISSI.EQ.4)THEN !AMSU-B DATA
+         
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) ) 
+         IF(MOD(LINE,AMSUB_LINE_THIN).EQ.0.AND.
+     *   MOD(IFOV,AMSUB_FOV_THIN).EQ.0)THEN
+         IOK=0
+         ENDIF
+
+      ENDIF
+
+      IF(IHOUR.EQ.24) IOK=1 !reject funny time data
+
+      IF(IOK.EQ.0)THEN
+ 
+      NPASS=NPASS+1 
+      DO IE=1,KEL
+      XVALUES((NPASS-1)*KEL+IE)=VALUES((IK-1)*KEL+IE)
+      ENDDO
+      ENDIF
+      ENDDO   
+
+      KSEC3(3)=NPASS
+      KBUFL=JBUFL
+      KDATA(1)=0
+      KDATA(2)=0
+      KDATA(3)=0
+      IWLEN=4
+
+c     print*,'output pack contains:',NPASS,' subs: len=',KEL
+c     print*,' '
+      IF(NPASS.GT.0) THEN
+      CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,
+     1             KTDLEN,KTDLST,KDLEN,KDATA,KEL,
+     2             KVALS,XVALUES,CVALS,KBUFL,KBUFR,KERR) 
+      CALL PBWRITE(OUNIT,KBUFR,KBUFL*IWLEN,KRET)
+      ENDIF
+C
+      GO TO 300
+C     -----------------------------------------------------------------
+C
+      CALL PBCLOSE(IUNIT,IRET)
+      CALL PBCLOSE(OUNIT,IRET)
+C     
+      STOP
+      END
+

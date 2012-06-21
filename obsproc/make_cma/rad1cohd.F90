@@ -4,7 +4,7 @@ SUBROUTINE RAD1COHD(KOBTYP ,KCDTYP  ,KOBSQNO ,KCDSQNO,&
                     &PSSI   ,PSCL    ,PFOV    ,PSTH    ,PSAZ   ,&
                     &PSAB   ,PSOZ    ,PSOB   )
 
-!**** SUBROUTINE RAD1COHD - FILL UP CMA'S RADIANCE 1C LEVEL
+!**** SUBROUTINE RAD1COHD - FILL UP CMA'S RADIANCE 1C LEVEL/GEOS
 !                           REPORT HEADER
 
 !        D. VASILJEVIC     ECMWF     04/07/94
@@ -12,7 +12,7 @@ SUBROUTINE RAD1COHD(KOBTYP ,KCDTYP  ,KOBSQNO ,KCDSQNO,&
 !     PURPOSE
 !     -------
 
-!        STORE CMA RADIANCE 1C LEVEL REPORT'S HEADER VALUES.
+!        STORE CMA RADIANCE 1C LEVEL/GEOS REPORT'S HEADER VALUES.
 
 !**   INTERFACE
 !     ---------
@@ -107,16 +107,8 @@ INTEGER_M :: IINSWR, IOFF, IREV2WR, KBP, KVAL, KVAR
 !     LOCAL REAL SCALARS
 REAL_B :: PCONF, PDD, PFF, PTARG
 
-!     LOCAL INTEGER FUNCTIONS
-INTEGER_M :: ICN2FL
-INTEGER_M :: INSERT
 
 
-!     LOCAL REAL FUNCTIONS
-REAL_B :: FOEALFA
-REAL_B :: FOEEWM
-REAL_B :: UCOM
-REAL_B :: VCOM
 
 
 
@@ -126,8 +118,10 @@ REAL_B :: VCOM
 !*
 !-----------------------------------------------------------------------
 
-!        1.             RADIANCE 1C LEVEL OBSERVATION HEADER (OPT. PART)
-!                       ------------------------------------------------
+!        1.             LEVEL 1C/GEOS RADIANCE OBSERVATION HEADER
+!                       -----------------------------------------
+!                       (OPT. PART)
+!                       ----------
 
 IOFF                  = NCMFHL
 

@@ -8,14 +8,13 @@ C-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 C
 
-#include "pardimo_oulan.h"
-#include "nanbob_oulan.h"
-#include "yomdirs_oulan.h"
-#include "nadirs_oulan.h"
-#include "yomnbob_oulan.h"
-#include "yomdate_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yomcsts_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_nanbob.h"
+#include "oulan_yomdirs.h"
+#include "oulan_nadirs.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomcsts.h"
 C
       CHARACTER   CL_EXP_RESS_UTIL*31,CL_DATE_RESS_PROD*14
       CHARACTER   CL_DATE_RUTIL*14
@@ -192,9 +191,11 @@ C
       IF ( LPILOTSHIP  ) CLTYPO(17) = '.T.'
       IF ( LPILOTMOBIL ) CLTYPO(18) = '.T.'
       IF ( LEUROPROFIL ) CLTYPO(19) = '.T.'
-      IF ( LSATEM      ) CLTYPO(20) = '.T.'
-      IF ( LTOVS120    ) CLTYPO(21) = '.T.'
-      IF ( LERS1UWI    ) CLTYPO(22) = '.T.'
+      IF ( LPROFILER   ) CLTYPO(20) = '.T.'
+      IF ( LSATEM      ) CLTYPO(21) = '.T.'
+      IF ( LTOVS120    ) CLTYPO(22) = '.T.'
+      IF ( LATOVS      ) CLTYPO(23) = '.T.'
+      IF ( LERS1UWI    ) CLTYPO(24) = '.T.'
 C
          IF ( LZONEA ) THEN
             WRITE (CLIMP1(23:26),'(I4)') INT(ALANZA)
@@ -263,14 +264,6 @@ C
             NRESUPD  = 1
             NODEPT   = 0
             CLINCR   = '.T.'
-C
-            NLNRBI   = 1
-            NLNRBC   = 0
-            NLNRBR   = NRESUPD*(4+NODEPT) + 2
-            NCMRBL   = NLNRBI + NLNRBR + NLNRBC
-            NCMLBO   = NCMFBL + NCMRBL + NCMOBL
-            NCMRBPIO = NRESUPD*(4+NODEPT) + NCMRBPIO
-            NCMRBOE  = NRESUPD*(4+NODEPT) + NCMRBOE
          ELSE
             NRESUPD = 0
             NODEPT  = 0
@@ -308,9 +301,11 @@ C
       IF ( LPILOTSHIP  ) WRITE (CLNBOB(17),'(I5)') NBPILOTSHIP
       IF ( LPILOTMOBIL ) WRITE (CLNBOB(18),'(I5)') NBPILOTMOBIL
       IF ( LEUROPROFIL ) WRITE (CLNBOB(19),'(I5)') NBEUROPROFIL
-      IF ( LSATEM      ) WRITE (CLNBOB(20),'(I5)') NBSATEM
-      IF ( LTOVS120    ) WRITE (CLNBOB(21),'(I5)') NBTOVS120
-      IF ( LERS1UWI    ) WRITE (CLNBOB(22),'(I5)') NBERS1UWI
+      IF ( LPROFILER   ) WRITE (CLNBOB(20),'(I5)') NBPROFILER
+      IF ( LSATEM      ) WRITE (CLNBOB(21),'(I5)') NBSATEM
+      IF ( LTOVS120    ) WRITE (CLNBOB(22),'(I5)') NBTOVS120
+      IF ( LATOVS      ) WRITE (CLNBOB(23),'(I5)') NBATOVS   
+      IF ( LERS1UWI    ) WRITE (CLNBOB(24),'(I5)') NBERS1UWI
 C
 C-----------------------------------------------------------------------
 C
@@ -327,10 +322,10 @@ C
      &                     CDATDEB(2),CDATFIN(2)
       ENDIF
       WRITE (NULOUT,402)
-      WRITE (NULOUT,403) (CLTYPO(J),J=1,22)
+      WRITE (NULOUT,403) (CLTYPO(J),J=1,24)
       WRITE (NULOUT,404) CLIMP5,CLIMP1,CLIMP2,CLIMP3,CLIMP4
       WRITE (NULOUT,405)
-      WRITE (NULOUT,403) (CLNBOB(J),J=1,22)
+      WRITE (NULOUT,403) (CLNBOB(J),J=1,24)
       WRITE (NULOUT,411) CLRH2Q,CLINCR,NRESUPD,NODEPT,CLFTSY,NINIT
 C
 C-----------------------------------------------------------------------
@@ -346,16 +341,17 @@ C
      &       ': ',A20,/,'  Reseau demande',12X,': ',A10,/,'  Fourchett',
      &       'es d''extraction  : ',A14,' - ',A14,/,30X,A14,' - ',A14,/,
      &       30X,A14,' - ',A14,/)
- 402  FORMAT(/,'     Messages a extraires ')
+ 402  FORMAT(/,'     Messages a extraire ')
  403  FORMAT(/'  SYNOP      : ',A5,'    SHIP        : ',A5,'    SYNOR ',
      &  '     : ',A5,/,'  AIREP      : ',A5,'    AMDAR       : ',A5,
      &  '    ACAR       : ',A5,/,'  SATOB      : ',A5,'    SATGEO     ',
      &  ' : ',A5,/,'  BUOY       : ',A5,'    BATHY       : ',A5,'    T',
      &  'ESAC      : ',A5,/,'  TEMP       : ',A5,'    TEMPSHIP    : ',
      &  A5,'    TEMPDROP   : ',A5,'    TEMPMOBIL  : ',A5,/,'  PILOT   ',
-     &  '   : ',A5,'    PILOTSHIP   : ',A5,'    PILOTMOBIL : ',A5,'   ',
-     &  ' EUROPROFIL : ',A5,/,'  SATEM      : ',A5,'    TOVS120     : ',
-     &  A5,/,'  ERS1UWI    : ',A5,/)
+     &  '   : ',A5,'    PILOTSHIP   : ',A5,'    PILOTMOBIL : ',A5,/,
+     &  '  EUROPROFIL : ',A5,'    PROFILER    : ',A5,/,'  SATEM      :',
+     &  ' ',A5,'    TOVS120     : ',A5,'    ATOVS      : ',A5,/,'  ERS',
+     &  '1UWI    : ',A5,/)
  404  FORMAT('     Zones geographiques de recherche ',//,
      &       A90,//,A90,/,A90,/,A90,/,A90,/)
  405  FORMAT(/,'     Nombres maximum de messages a extraire ')

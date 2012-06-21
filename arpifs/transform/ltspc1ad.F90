@@ -1,4 +1,4 @@
-SUBROUTINE LTSPC1AD(LDDERR,LDORCTV,KM,PEPSNM,PIA)
+SUBROUTINE LTSPC1AD(LDDERR,KM,PEPSNM,PIA)
 
 
 #include "tsmbkind.h"
@@ -20,10 +20,10 @@ USE YOMMP    , ONLY : NPSP
 
 !**   Interface.
 !     ----------
-!        *CALL* *LTSPC1AD(LDDERR,LDORCTV,KM,PEPSNM,PIA)*
+!        *CALL* *LTSPC1AD(LDDERR,KM,PEPSNM,PIA)*
 
 !        Explicit arguments :  LDDERR - derivatives requested or not
-!        --------------------  LDORCTV- orography requested or not
+!        --------------------  
 !                              KM - zonal wavenumber
 !                              PEPSNM - REPSNM for wavenumber KM
 !                              PIA(NLEI1,NLEI2) - spectral fields
@@ -80,7 +80,6 @@ INTEGER_M :: KM
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDERR
-LOGICAL LDORCTV
 
 
 REAL_B :: PEPSNM(0:NTMAX+2)
@@ -121,10 +120,6 @@ IF(LADER.AND.LDDERR)THEN
   IPS=8*NFLEVL+1
   IPSD=8*NFLEVL+2*NPSP+2*NFLEVL*NFPASS+2*NFLEVL*NFTHER+1
   IFLDS=NPSP+NFPASS*NFLEVL+IFTHER*NFLEVL
-  IF(LDORCTV)THEN
-    IPSD=IPSD+2
-    IFLDS=IFLDS+1
-  ENDIF
   CALL SPNSDEAD(KM,IFLDS,PEPSNM,PIA(1,IPS),PIA(1,IPSD))
 ENDIF
 

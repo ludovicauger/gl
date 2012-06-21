@@ -154,6 +154,8 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
 
 !               Each zonal wave number has to be treated separately
 
+!$OMP PARALLEL DO SCHEDULE(STATIC,1)&
+!$OMP&PRIVATE(JMLOCF,IM,ISTA,IEND)
           DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
             IM=MYMS(JMLOCF)
             ISTA=NSPSTAF(IM)
@@ -161,6 +163,7 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
             CALL SPCSI(CDCONF,IM,ISTA,IEND,LLONEM,ISPEC2V,&
              &ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)
           ENDDO
+!$OMP END PARALLEL DO
 
         ELSE
 

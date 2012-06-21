@@ -1,4 +1,4 @@
-SUBROUTINE JGCORI(LDTOUQ,KSPSTA,KSPEND)
+SUBROUTINE JGCORI(LDTOUQ,KSPSTA,KSPEND,PVAZX)
 
 !**** *JGCORI*    - INTERFACE TO MULTIPLICATION/DIVISION
 !*                  BY SQRT OF INVERSE CORRELATION MATRIX
@@ -56,13 +56,17 @@ SUBROUTINE JGCORI(LDTOUQ,KSPSTA,KSPEND)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,&
-            &NSPEC2   ,NUMP     ,LSPO3
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPO3     ,SPSP
+            &NSPEC2   ,NUMP     ,LSPO3    ,NS3D     ,NS2D
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
+            &SPO3     ,SPSP     ,SPA3     ,SPA2
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
 USE YOMJG    , ONLY : LNOQ     ,NGEOCOR
 USE YOMCT0   , ONLY : NPRTRV   ,LELAM
 USE YOMMUL   , ONLY : M
 USE YOMMP    , ONLY : NSPEC2V
+USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES, MSCALE
+USE YOMCAIN  , ONLY : CAIN
+USE YOM_DISTRIBUTED_VECTORS
 
 
 IMPLICIT NONE
@@ -78,11 +82,11 @@ INTEGER_M :: KSPSTA
 
 
 
-
+TYPE (distributed_vector), INTENT(INOUT) :: PVAZX
 LOGICAL LDTOUQ
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUFLEN, ICOUNT, IDIM, IM, ISP2END, ISP2STA, ISURDIM
+INTEGER_M :: IBUFLEN, ICOUNT, IDIM, IM, ISP2END, ISP2STA, ISURDIM, JSCALE
 
 
 INTERFACE
@@ -98,12 +102,48 @@ REAL_B :: ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
 REAL_B :: ZSPTG(NFLEVG,NSPEC2V),   ZSPQG(NFLEVG,NSPEC2V)
 REAL_B :: ZSPO3G(NFLEVG,NSPEC2V),  ZSPSP(NSPEC2V)
 
+REAL_B, ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
+
 !     ------------------------------------------------------------------
+
+IF (LJBWAVELET .AND. NGEOCOR == 1) THEN
+
+  ALLOCATE (ZSPA3(NFLSUR,NSPEC2,NS3D))
+  ALLOCATE (ZSPA2(NSPEC2,NS2D))
+
+  ZSPA3(:,:,:) = _ZERO_
+  ZSPA2(:,:)   = _ZERO_
+
+  DO JSCALE=1,N_WAVELET_SCALES+1
+    MSCALE=JSCALE
+    SPA3(:,:,:) = _ZERO_
+    SPA2(:,:)   = _ZERO_
+    CALL CAIN (PVAZX,JSCALE)
+    CALL STEPO ('0AA00QAG0')
+    CALL WAVXFORM (JSCALE,SPA3,SPA2)
+
+    ZSPA3(:,:,:) = ZSPA3(:,:,:) + SPA3(:,:,:)
+    ZSPA2(:,:)   = ZSPA2(:,:)   + SPA2(:,:)
+  ENDDO
+
+  SPA3(:,:,:) = ZSPA3(:,:,:)
+  SPA2(:,:)   = ZSPA2(:,:)
+
+  DEALLOCATE (ZSPA3)
+  DEALLOCATE (ZSPA2)
+
+!         1.4  Multiply by horizontal correlations
+
+  CALL JGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,KSPEND,NVALUE)
+
 
 !*    1.    HOMOGENEOUS ISOTROPIC CORRELATIONS ON WORK SPHERE
 !           -------------------------------------------------
 
-IF(NGEOCOR == 1)THEN
+ELSEIF(NGEOCOR == 1)THEN
+
+  CALL CAIN (PVAZX)
+
   IF (NPRTRV > 1) THEN
 
 !         1.1  Transpose spectral data to vertical columns
@@ -147,6 +187,8 @@ IF(NGEOCOR == 1)THEN
 !           ---------------------------------------------------
 
 ELSEIF(NGEOCOR == 2)THEN
+
+  CALL CAIN (PVAZX)
 
 !       2.1 Work array dimensioning and overdimensioning
 

@@ -310,14 +310,14 @@ IF(NARGS > 0.OR.LFPART2) THEN
       ELSE
         NUDGL=JPDGEN
         IIAUX=0
-        UGEMU=_ZERO_
+        UGEMU=0._JPRB
         CALL ECHIEN(CLLEC,IIAUX,NUSTTYP,LLMAP,NUSMAX,NUDGL,&
          &NUDLON,IULIM,IUMEN,UGEMU,UBETA,NUFLEV,ZPREF,UVALH,UVBH,&
          &1,ZEPS,NULOUT)
-        UMUCEN=_ONE_
-        ULOCEN=_ZERO_
+        UMUCEN=1._JPRB
+        ULOCEN=0._JPRB
         IF (LLMAP) THEN
-          USTRET=_ONE_
+          USTRET=1._JPRB
         ELSE
           USTRET=-_ONE_
         ENDIF
@@ -436,9 +436,9 @@ IF(NARGS > 0.OR.LFPART2) THEN
         NUSMAX=IUSMAX
         NUSTTYP=IUSTTYP
 !                 Horizontal geometry
-        USTRET=_ONE_
-        UMUCEN=_ONE_
-        ULOCEN=_ZERO_
+        USTRET=1._JPRB
+        UMUCEN=1._JPRB
+        ULOCEN=0._JPRB
       ENDIF
 
 !              Vertical coordinate
@@ -450,10 +450,10 @@ IF(NARGS > 0.OR.LFPART2) THEN
        &.OR.NUCONF == 621.OR.NUCONF == 622.OR.NUCONF == 623 &
        &)THEN
         NUFLEV=1
-        UVALH(0)=_ZERO_
-        UVALH(1)=_ZERO_
-        UVBH (0)=_ZERO_
-        UVBH (1)=_ONE_
+        UVALH(0)=0._JPRB
+        UVALH(1)=0._JPRB
+        UVBH (0)=0._JPRB
+        UVBH (1)=1._JPRB
       ELSE
         NUFLEV=IUFLEV
         DO JLEV=0,NUFLEV
@@ -607,9 +607,9 @@ IF(NARGS > 0.OR.LFPART2) THEN
           UMUCEN=ZMUCEN
           ULOCEN=ZLOCEN
         ELSE
-          USTRET=_ONE_
-          UMUCEN=_ONE_
-          ULOCEN=_ZERO_
+          USTRET=1._JPRB
+          UMUCEN=1._JPRB
+          ULOCEN=0._JPRB
         ENDIF
         IUFLEV=NUFLEV
         DO JLEV=0,NUFLEV
@@ -702,8 +702,8 @@ IF(NARGS > 0) THEN
     IDGNH=(NUDGL+1)/2
     DO JGL=1,IDGNH
       WRITE(NULOUT,&
-       &FMT='(2('' NULOEN ('',I3,'') = '',I3,&
-       &'' NUMEN   ('',I3,'') = '',I3,3X))')&
+       &FMT='(2('' NULOEN ('',I3,'') = '',I4,&
+       &'' NUMEN   ('',I3,'') = '',I4,3X))')&
        &JGL,NULOEN(JGL),JGL,NUMEN(JGL),&
        &JGL+IDGNH,NULOEN(IDGNH+1-JGL),JGL+IDGNH,NUMEN(IDGNH+1-JGL)
     ENDDO

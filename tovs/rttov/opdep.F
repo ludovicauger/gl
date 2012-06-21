@@ -65,10 +65,12 @@ C          SEE *COMMON* DECK.
 #include "prfcon.h"
 #include "taucfn.h"
 #include "xxtau.h"
+#include "emismw.h"
 C
       INTEGER, INTENT(IN) :: KNCHPF
       INTEGER, INTENT(IN) :: KCHAN(KNCHPF),KPROF(KNCHPF)
       REAL ZOPDP(KNCHPF,NJPLEV)
+      LOGICAL LINFRD
       OPDP(:,:) = 0.0
       OPDPA(:) = 0.0
 C
@@ -78,14 +80,18 @@ C               --------- ----- ------- ------- ------ -------
       DO J=1,KNCHPF
         ICH=KCHAN(J)
         IPF=KPROF(J)
+        LINFRD = .FALSE.
+        IF(ICH.LE.JPHIR+JPMSU+JPSSU)LINFRD = .TRUE.        
+!        IF(MPOL(ICH,KSAT).EQ.0 .OR. 
+!     *    (ICH.GT.JPHIR .AND. ICH.LT.(JPHIR+JPMSU)))LINFRD = .TRUE.
         DO JL=1,JPLEV
-          IF(ICH.LE.JPHIR+JPMSU+JPSSU)THEN
-            SQQQ = SQQ(JL,IPF)             ! HIRS PREDICTORS
+          IF(LINFRD)THEN
+            SQQQ = SQQ(JL,IPF)             ! IR PREDICTORS
             ZXW5 = XXW(JL,IPF,5)
             ZXW6 = XXW(JL,IPF,6)
             ZXW7 = XXW(JL,IPF,7)
           ELSE
-            SQQQ = SQQA(JL,IPF)            ! AMSU PREDICTORS
+            SQQQ = SQQA(JL,IPF)            ! Mwave PREDICTORS (not MSU)
             ZXW5 = XXW(JL,IPF,5)/SQTPTH(IPF)
             ZXW6 = XXW(JL,IPF,6)/SQTPTH(IPF)
             ZXW7 = XXW(JL,IPF,7)/SQTPTH(IPF)
@@ -119,9 +125,9 @@ C
      *               CFW(JL,ICH,KSAT,9)*XXW(JL,IPF,9)+
      *               CFW(JL,ICH,KSAT,10) )
 C
-C*         1.3  OZONE  (only for HIRS channels)
+C*         1.3  OZONE  (only for IR channels)
 C
-          IF(ICH.LT.JPHIR) THEN
+          IF(LINFRD.AND.ICH.LT.JPHIR) THEN
             ZOPDP(J,JL)=ZOPDP(J,JL)+SQQO(JL,IPF)*(
      *               CFO(JL,ICH,KSAT,1)*XXO(JL,IPF,1)+
      *               CFO(JL,ICH,KSAT,2)*XXO(JL,IPF,2)+

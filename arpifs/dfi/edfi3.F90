@@ -7,11 +7,11 @@ SUBROUTINE EDFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
 USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NFD2D    ,&
             &NFLSUR   ,NSPEC2   ,NS3D
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : NOPGMR   ,LFROG    ,LTWOTL   ,LELAM    ,&
+USE YOMCT0   , ONLY : NOPGMR   ,LTWOTL   ,LELAM    ,&
             &LSIDG    ,LNHDYN   ,LRUBC
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA   ,NSITER
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMZDI   , ONLY : LZDIFF
@@ -84,6 +84,8 @@ USE YOMFHD   , ONLY : LFGPHD
 !        D. Giard : 98-01-29 : non-hydrostatic
 !        D. Giard : 98-01-29 : horizontal diffusion for adiabatic time-steps
 !        D. Giard : 98-08-27 : modifications for finalisation
+!        C.Temperton : 99-08-16 : removed redundant RKROMA
+!        M.Hamrud : 99-07-25 : Remove Matsuno
 !     ------------------------------------------------------------------
 #endif
 
@@ -292,7 +294,7 @@ DO JSTEP=ISTART,ISTOP
   IF (JSTEP == 0.OR. LTWOTL) THEN
     TDT=TSTEP
   ELSE
-    TDT=(_ONE_+RKROMA)*TSTEP
+    TDT=_TWO_*TSTEP
   ENDIF
   CALL UPDTIM(JSTEP,TDT,TSTEP,.FALSE.)
 
@@ -313,7 +315,6 @@ DO JSTEP=ISTART,ISTOP
 
 !       Reset YOMCT3
   NSTEP=JSTEP
-  NSPLI=1
 !       Non-hydrostatic time-step
   IF ((LNHDYN.OR.LRUBC) .AND. NSITER > 0) THEN
     CLCONF(9:9)='N'
@@ -331,11 +332,6 @@ DO JSTEP=ISTART,ISTOP
     CLCONF(9:9)=CL9
   ELSE
 !       Ordinary time step
-    CALL STEPO(CLCONF)
-  ENDIF
-!       Second part of Matsuno scheme.
-  IF (.NOT.LFROG) THEN
-    NSPLI=2
     CALL STEPO(CLCONF)
   ENDIF
 !       Writing fields at half the time-span for finalisation
@@ -383,7 +379,6 @@ ENDDO
 !      ------------
 
 NSTEP=0
-NSPLI=1
 
 RETURN
 END SUBROUTINE EDFI3

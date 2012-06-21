@@ -68,7 +68,7 @@ SAVE
 !     NPH9 : 1 ==> physic's fields at time t-dt allocated  0 ==> not
 !     NPHS : 1 ==> physic's climatalogical flds allocated  0 ==> not
 
-
+!     NVTEND: number of tendencies used in 2.order scheme
 INTEGER_M :: NGP
 INTEGER_M :: NGPP
 INTEGER_M :: NVPD
@@ -119,5 +119,6 @@ INTEGER_M :: NPH0
 INTEGER_M :: NPH5
 INTEGER_M :: NPH9
 INTEGER_M :: NPHS
+INTEGER_M :: NVTEND
 !     ------------------------------------------------------------------
 END MODULE YOMDPHY

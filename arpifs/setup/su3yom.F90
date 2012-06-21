@@ -41,7 +41,7 @@ SUBROUTINE SU3YOM
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LFPART2
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI    ,LGPQINSP
+USE YOMCT3   , ONLY : NSTEP    ,LGPQINSP
 
 
 IMPLICIT NONE
@@ -55,7 +55,6 @@ IMPLICIT NONE
 IF (.NOT.LFPART2) THEN
   NSTEP=-999
 ENDIF
-NSPLI=-999
 LGPQINSP=.FALSE.
 
 !      -----------------------------------------------------------

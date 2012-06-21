@@ -1,4 +1,4 @@
-      SUBROUTINE OULAN
+      PROGRAM OULAN
 C
 C--------------------------------------------------------------------
 C  DK OULAN : constitution des fichiers d'observations pour ARPEGE
@@ -12,7 +12,7 @@ C  - 0 -  Declaration et initialisations des variables
 C         --------------------------------------------
 C
 
-#include "yomcsts_oulan.h"
+#include "oulan_yomcsts.h"
 
 C
 C--------------------------------------------------------------------

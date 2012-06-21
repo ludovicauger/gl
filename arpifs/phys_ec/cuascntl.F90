@@ -3,7 +3,7 @@ SUBROUTINE CUASCNTL &
    &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
    &, PTSPHY &
    &, PTENH5,   PQENH5,   PUEN5,    PVEN5 &
-   &, PTEN5,    PQEN5,    PQSEN5 &
+   &, PTEN5,    PQEN5,    PQSEN5,   PLITOT5 &
    &, PGEO5,    PGEOH5,   PAP5,     PAPH5 &
    &, PTENQ5,   PVERVEL5, KLWMIN &
    &, LDLAND,   LDCUM,    KTYPE,    KLAB &
@@ -79,6 +79,7 @@ SUBROUTINE CUASCNTL &
 !    *PQEN5*        PROVISIONAL ENVIRONMENT SPEC. HUMIDITY (T+1)(Trajectory)
 !    *PQSEN5*       ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1) (Trajectory)
 !    *PGEO5*        GEOPOTENTIAL                                (Trajectory)
+!    *PLITOT5*      GRID MEAN LIQUID WATER+ICE CONTENT          (Trajectory)
 !    *PGEOH5*       GEOPOTENTIAL ON HALF LEVELS                 (Trajectory)
 !    *PAP5*         PROVISIONAL PRESSURE ON FULL LEVELS         (Trajectory)
 !    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS         (Trajectory)
@@ -174,9 +175,10 @@ USE YOMCST   , ONLY : RG       ,RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
             &RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,&
-            &RTICE
+            &RTICE    ,RTICECU
 USE YOECUMF  , ONLY : RMFCMIN  ,RPRCON   ,LMFDUDV
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOECLDP  , ONLY : RLMIN
 
 
 IMPLICIT NONE
@@ -201,6 +203,7 @@ REAL_B ::     PTENH5(KLON,KLEV),      PQENH5(KLON,KLEV),&
          &PGEO5(KLON,KLEV),       PGEOH5(KLON,KLEV+1),&
          &PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1),&
          &PQSEN5(KLON,KLEV),      PTENQ5(KLON,KLEV),&
+         &PLITOT5(KLON,KLEV),&
          &PVERVEL5(KLON,KLEV)
 
 REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
@@ -257,17 +260,17 @@ LOGICAL  LLFLAG(KLON),           LLO1(KLON),LLO2,                   LLO3
 INTEGER_M :: ICALL, IK, IS, JK, JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: CLCRIT, CLDMAX, CPRC2, CWDRAG, CWIFRAC, RTICECU,&
+REAL_B :: CLCRIT, CLDMAX, CPRC2, CWDRAG, CWIFRAC, &
           &Z10S5, Z1S5, Z2S5, Z3S5, Z4S5, Z6S5, Z7S5, &
           &Z8S5, Z9S5, ZALFAW5, ZBC5, ZBE5, ZBUOC5, &
           &ZC5, ZCBF5, ZCONS2, ZD5, ZDFI5, ZDKBUO5, &
           &ZDKEN5, ZDMFDU5, ZDMFEU5, ZDNOPRC5, ZDPHI5, &
           &ZDT5, ZFAC5, ZFACBUO, ZINT5, ZKEDKE5, ZLCRIT5, &
-          &ZLNEW5, ZMFMAX5, ZMFTEST5, ZMFULK5, ZMFUN5, &
-          &ZMFUQK5, ZMFUSK5, ZOEALFA5, ZOEALFAP5, ZPRCDGW, &
-          &ZPRCON5, ZQEEN5, ZQUDE5, ZRNEW5, ZROLD5, &
-          &ZSCDE5, ZSEEN5, ZTGLACE, ZVI5, ZVV5, ZVW5, &
-          &ZWU5, ZZ5, ZZCO5
+          &ZLEEN5, ZLNEW5, ZMFMAX5, ZMFTEST5, ZMFULK5, &
+          &ZMFUN5, ZMFUQK5, ZMFUSK5, ZOEALFA5, ZOEALFAP5, &
+          &ZPRCDGW, ZPRCON5, ZQEEN5, ZQUDE5, ZRNEW5, &
+          &ZROLD5, ZSCDE5, ZSEEN5, ZTGLACE, ZVI5, ZVV5, &
+          &ZVW5, ZWU5, ZZ5, ZZCO5
 
 
 
@@ -487,12 +490,17 @@ DO JK=KLEV-1,3,-1
         PMFU5(JL,JK)=PMFU5(JL,JK+1)+ZDMFEN5(JL)-ZDMFDE5(JL)
         ZQEEN5=PQENH5(JL,JK+1)*ZDMFEN5(JL)
         ZSEEN5=(RCPD*PTENH5(JL,JK+1)+PGEOH5(JL,JK+1))*ZDMFEN5(JL)
+        IF(PLITOT5(JL,JK) > RLMIN) THEN
+          ZLEEN5=PLITOT5(JL,JK)*ZDMFEN5(JL)
+        ELSE
+          ZLEEN5=_ZERO_
+        ENDIF
         ZSCDE5=(RCPD*PTU5(JL,JK+1)+PGEOH5(JL,JK+1))*ZDMFDE5(JL)
         ZQUDE5=PQU5(JL,JK+1)*ZDMFDE5(JL)
         PLUDE5(JL,JK)=PLU5(JL,JK+1)*ZDMFDE5(JL)
         ZMFUSK5=PMFUS5(JL,JK+1)+ZSEEN5-ZSCDE5
         ZMFUQK5=PMFUQ5(JL,JK+1)+ZQEEN5-ZQUDE5
-        ZMFULK5=PMFUL5(JL,JK+1)    -PLUDE5(JL,JK)
+        ZMFULK5=PMFUL5(JL,JK+1)+ZLEEN5-PLUDE5(JL,JK)
 !jfm            PLU5(JL,JK)=ZMFULK5*(1./MAX(RMFCMIN,PMFU5(JL,JK)))
 !jfm            PQU5(JL,JK)=ZMFUQK5*(1./MAX(RMFCMIN,PMFU5(JL,JK)))
 !jfm            PTU5(JL,JK)=(ZMFUSK5*(1./MAX(RMFCMIN,PMFU5(JL,JK)))-
@@ -591,11 +599,25 @@ DO JK=KLEV-1,3,-1
           ELSE
             Z3S5 = _ONE_/PMFU5(JL,JK+1)
           ENDIF
-          IF (((_ONE_ + RG*CWDRAG)* ZDMFEN5(JL)*Z3S5) < _ONE_) THEN
-            ZDKEN5 = (_ONE_ + RG*CWDRAG)* ZDMFEN5(JL)*Z3S5
-          ELSE
-            ZDKEN5 = _ONE_
-          ENDIF
+!
+! either use entrainment rate or if zero
+! use detrainmnet rate as a subsitute for 
+! mixing and "pressure" gradient term in upper
+! troposphere
+!          
+          if(zdmfen5(jl) > _ZERO_)then
+           IF (((_ONE_ + RG*CWDRAG)* ZDMFEN5(JL)*Z3S5) < _ONE_) THEN
+             ZDKEN5 = (_ONE_ + RG*CWDRAG)* ZDMFEN5(JL)*Z3S5
+           ELSE
+             ZDKEN5 = _ONE_
+           ENDIF
+          else
+           IF (((_ONE_ + RG*CWDRAG)* ZDMFDE5(JL)*Z3S5) < _ONE_) THEN
+             ZDKEN5 = (_ONE_ + RG*CWDRAG)* ZDMFDE5(JL)*Z3S5
+           ELSE
+             ZDKEN5 = _ONE_
+           ENDIF
+          end if           
           ZKINE5(JL,JK)=(ZKINE5(JL,JK+1)*(1-ZDKEN5)+ZDKBUO5)/(1+ZDKEN5)
           IF(ZBUO5(JL,JK) < _ZERO_.AND.KLAB(JL,JK+1) == 2) THEN
 !jfm               ZKEDKE5=ZKINE5(JL,JK)/MAX(1.E-10,ZKINE5(JL,JK+1))
@@ -656,7 +678,7 @@ DO JK=KLEV-1,3,-1
           ELSE
             ZWU5 = 10._JPRB
           ENDIF
-          ZPRCON5=ZPRCDGW/ZWU5
+          ZPRCON5=ZPRCDGW/(0.75_JPRB*ZWU5)
 
 !           PARAMETERS FOR BERGERON-FINDEISEN PROCESS (T < -5C)
 

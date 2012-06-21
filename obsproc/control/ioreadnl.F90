@@ -47,6 +47,7 @@ USE COMDIA
 USE COMTOOLS
 USE YOMIOD
 USE YOMSSMI
+USE YOMTRMM
 USE YOMNUMC
 USE YOMFDBAC
 USE YOMGLP
@@ -55,14 +56,7 @@ USE YOMOCMA
 USE YOMLVLY
 USE YOMERR
 
-
 IMPLICIT NONE
-
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KUNIT
-
-CHARACTER*(*)CDNAMELI,CDUNIT
 
 #include "namrun.h"
 #include "nammkcma.h"
@@ -79,6 +73,13 @@ CHARACTER*(*)CDNAMELI,CDUNIT
 #include "namlvly.h"
 #include "namerr.h"
 #include "namssmi.h"
+#include "namtrmm.h"
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KUNIT
+
+CHARACTER*(*)CDNAMELI,CDUNIT
 !*
 !-----------------------------------------------------------------------
 
@@ -161,7 +162,12 @@ ELSEIF(CDNAMELI == 'NAMERR')             THEN
 ELSEIF(CDNAMELI == 'NAMSSMI')            THEN
   READ(KUNIT,NAMSSMI)
 
-!*          1.16   NOT KNOWN NAMELIST NAME
+!*          1.16   TRMM NAMELIST (NAMTRMM)
+
+ELSEIF(CDNAMELI == 'NAMTRMM')            THEN
+  READ(KUNIT,NAMTRMM)
+
+!*          1.17   NOT KNOWN NAMELIST NAME
 
 ELSE
   WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADNL'')')

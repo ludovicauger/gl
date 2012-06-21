@@ -76,10 +76,12 @@ C          SEE *COMMON* DECK.
 #include "prfcon.h"
 #include "taucfn.h"
 #include "xxtautl.h"
+#include "emismw.h"
 C
       INTEGER, INTENT(IN) :: KNCHPF
       INTEGER, INTENT(IN) :: KCHAN(KNCHPF),KPROF(KNCHPF)
       REAL ZOPDP(KNCHPF,NJPLEV)
+      LOGICAL LINFRD
 
       OPDPA(:) = 0.
 C
@@ -125,8 +127,12 @@ C
       DO J=1,KNCHPF
         ICH = KCHAN(J)
         IPF = KPROF(J)
+        LINFRD = .FALSE.
+        IF(ICH.LE.JPHIR+JPMSU+JPSSU)LINFRD = .TRUE.         
+!        IF(MPOL(ICH,KSAT).EQ.0 .OR. 
+!     *    (ICH.GT.JPHIR .AND. ICH.LT.(JPHIR+JPMSU)))LINFRD = .TRUE.        
         DO JL=NJPLEV,1,-1
-          IF(ICH.LT.JPHIR) THEN
+          IF(LINFRD.AND.ICH.LT.JPHIR) THEN
             ZOK=CFO(JL,ICH,KSAT,1)*XXO5(JL,IPF,1)+
      *          CFO(JL,ICH,KSAT,2)*XXO5(JL,IPF,2)+
      *          CFO(JL,ICH,KSAT,3)*XXO5(JL,IPF,3)+
@@ -154,13 +160,13 @@ C
 C
 C*         1.2  WATER VAPOUR
 C
-          IF(ICH.LE.JPHIR+JPMSU+JPSSU) THEN
-            SQQQ5 = SQQ5(JL,IPF)             ! HIRS PREDICTORS
+          IF(LINFRD) THEN
+            SQQQ5 = SQQ5(JL,IPF)             ! IR PREDICTORS
             ZXW55 = XXW5(JL,IPF,5)
             ZXW65 = XXW5(JL,IPF,6)
             ZXW75 = XXW5(JL,IPF,7)
           ELSE
-            SQQQ5 = SQQA5(JL,IPF)            ! AMSU PREDICTORS
+            SQQQ5 = SQQA5(JL,IPF)            ! MWAVE PREDICTORS
             ZXW55 = XXW5(JL,IPF,5)/SQTPTH(IPF)
             ZXW65 = XXW5(JL,IPF,6)/SQTPTH(IPF)
             ZXW75 = XXW5(JL,IPF,7)/SQTPTH(IPF)
@@ -188,7 +194,7 @@ C
           ZXW7         =              CFW(JL,ICH,KSAT,7)*ZWWK
           XXW(JL,IPF,8)=XXW(JL,IPF,8)+CFW(JL,ICH,KSAT,8)*ZWWK
           XXW(JL,IPF,9)=XXW(JL,IPF,9)+CFW(JL,ICH,KSAT,9)*ZWWK
-          IF(ICH.LE.JPHIR+JPMSU+JPSSU)THEN
+          IF(LINFRD)THEN
             SQQ(JL,IPF) = SQQ(JL,IPF)+ZSQQ
             XXW(JL,IPF,5)=XXW(JL,IPF,5)+ZXW5
             XXW(JL,IPF,6)=XXW(JL,IPF,6)+ZXW6

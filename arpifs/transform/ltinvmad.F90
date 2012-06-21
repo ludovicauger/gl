@@ -50,6 +50,7 @@ USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
 !                            for uv formulation
 !        Modified : 95-06-06 L.Isaksen - Reordering of spectral arrays
 !        Modified : 95-10-01 MPP Group - Support for Distributed Memory
+!        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
 !     ------------------------------------------------------------------
 #endif
 
@@ -69,7 +70,7 @@ REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
 
 REAL_B :: ZIA(NLEI1,NLEI2)
 REAL_B :: ZLEPO(0:NLEI3,NLEI4),       ZEPSNM(0:NTMAX+2)
-REAL_B :: ZSOA1(0:NLEI3,NLEI2),       ZAOA1(0:NLEI3,NLEI2)
+REAL_B :: ZSOA1(NLEI2,0:NLEI3),       ZAOA1(NLEI2,0:NLEI3)
 REAL_B :: ZBUF(KLENB,NDGL)
 
 CHARACTER*1 CDCONF

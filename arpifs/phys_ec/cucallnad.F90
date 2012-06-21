@@ -1,9 +1,9 @@
 SUBROUTINE CUCALLNAD &
   &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
-  &,  KSTEP,    KSTART,   LDZERO,   LDLAND &
+  &,  KSTEP,    KSTART,   LDLAND &
   &,  PTSPHY &
-  &,  PTM15,    PQM15,    PUM15,    PVM15 &
-  &,  PVERVEL5, PQHFL5,   PAHFS5,   PAPHM15 &
+  &,  PTM15,    PQM15,    PUM15,    PVM15,   PLITOT5 &
+  &,  PVERVEL5, PQHFL5,   PAHFS5,  PAPHM15 &
   &,  PAP5,     PAPH5,    PGEO5,    PGEOH5 &
   &,  PTENT5,   PTENQ5,   PTENU5,   PTENV5,  PARPRC5 &
   &,  KTOPC,    KBASEC,   KTYPE &
@@ -58,7 +58,6 @@ SUBROUTINE CUCALLNAD &
 
 !     INPUT PARAMETERS (LOGICAL)
 
-!    *LDZERO*       TRUE IF NO UPDATING OF TENDENCIES
 !    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
 
 !     INPUT PARAMETERS (REAL)
@@ -68,6 +67,7 @@ SUBROUTINE CUCALLNAD &
 !    *PQM15*        SPECIFIC HUMIDITY (T-1)                     (Trajectory)
 !    *PUM15*        X-VELOCITY COMPONENT (T-1)                  (Trajectory)
 !    *PVM15*        Y-VELOCITY COMPONENT (T-1)                  (Trajectory)
+!    *PLITOT5*      GRID MEAN LIQUID WATER+ICE CONTENT          (Trajectory)
 !    *PVERVEL5*     VERTICAL VELOCITY                           (Trajectory)
 !    *PQHFL5*       MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)      (Trajectory)
 !    *PAHFS5*       SENSIBLE HEAT FLUX                          (Trajectory)
@@ -203,7 +203,6 @@ INTEGER_M :: KSTEP
 INTEGER_M :: KTDIA
 
 !     DUMMY LOGICAL SCALARS
-LOGICAL LDZERO
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTSPHY
@@ -215,6 +214,7 @@ REAL_B ::     PTM15(KLON,KLEV),       PQM15(KLON,KLEV)&
   &,      PUM15(KLON,KLEV),       PVM15(KLON,KLEV)&
   &,      PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV)&
   &,      PTENU5(KLON,KLEV),      PTENV5(KLON,KLEV)&
+  &,      PLITOT5(KLON,KLEV)&
   &,      PVERVEL5(KLON,KLEV),    PGEO5(KLON,KLEV)&
   &,      PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1)&
   &,      PQHFL5(KLON,KLEV+1),    PGEOH5(KLON,KLEV+1)&
@@ -370,7 +370,7 @@ ZQSAT55A(:,:)=ZQSAT5(:,:)
 !      CALL CUMASTRN
 !     *  (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV 
 !     *  ,  KSTEP,    KSTART,   LDLAND,   PTSPHY 
-!     *  ,  ZTP15,    ZQP15,    ZUP15,    ZVP15 
+!     *  ,  ZTP15,    ZQP15,    ZUP15,    ZVP15,    PLITOT5 
 !     *  ,  PVERVEL5, ZQSAT5,   PQHFL5,   PAHFS5 
 !     *  ,  PAP5,     PAPH5,    PGEO5,    PGEOH5 
 !     *  ,  PTENT5,   PTENQ5,   PTENU5,   PTENV5 
@@ -487,16 +487,6 @@ end if
 ! 5135 CONTINUE
 ! 5145 CONTINUE
 
-!      IF(LDZERO) THEN 
-!         DO 5325 JK=1,KLEV
-!         DO 5315 JL=KIDIA,KFDIA
-!         PTENQ5(JL,JK)=ZQEA5(JL,JK)
-!         PTENT5(JL,JK)=ZTEA5(JL,JK)
-!         PTENV5(JL,JK)=ZVEA5(JL,JK)
-!         PTENU5(JL,JK)=ZUEA5(JL,JK)
-! 5315    CONTINUE
-! 5325    CONTINUE
-!      ENDIF
 
 !------------------------------------------------------------------------
 
@@ -551,7 +541,7 @@ end if
 CALL CUMASTRNAD &
   &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
   &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
-  &,  ZTP15,    ZQP15,    ZUP15,    ZVP15 &
+  &,  ZTP15,    ZQP15,    ZUP15,    ZVP15,    PLITOT5 &
   &,  PVERVEL5, ZQSAT55A, PQHFL5,   PAHFS5 &
   &,  PAP5,     PAPH5,    PGEO5,    PGEOH5 &
   &,  ZTENT55A, ZTENQ55A, ZTENU55A, ZTENV55A &

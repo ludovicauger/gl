@@ -105,6 +105,22 @@ SAVE
 !     * MSLB1V95  : as MSLB1V9 but for trajectory (used in TL/AD)
 !     * MSLB1SP95 : as MSLB1SP9 but for trajectory (used in TL/AD)
 !     * MSLB1DER  : pointer for zonal derivatives necessary for CUD-5 interp.
+!     * MSLB1UP9  : pointer for U-wind eqn term to be interpolated at O:
+!                   tendency in split physics (if LSLPHY=.T. only). 
+!     * MSLB1VP9  : pointer for V-wind eqn term to be interpolated at O:
+!                   tendency in split physics (if LSLPHY=.T. only). 
+!     * MSLB1TP9  : pointer for T eqn term to be interpolated at O:
+!                   tendency in split physics (if LSLPHY=.T. only). 
+!     * MSLB1QP9  : pointer for q eqn term to be interpolated at O:
+!                   tendency in split physics (if LSLPHY=.T. only). 
+!     * MSLB1O3P9 : pointer for ozone eqn term to be interpolated at O:
+!                   tendency in split physics (if LSLPHY=.T. only). 
+!     * MSLB1LP9  : pointer for ql eqn term to be interpolated at O:
+!                   tendency in split physics (if LSLPHY=.T. only). 
+!     * MSLB1IP9  : pointer for qi eqn term to be interpolated at O:
+!                   tendency in split physics (if LSLPHY=.T. only). 
+!     * MSLB1AP9  : pointer for qa eqn term to be interpolated at O:
+!                   tendency in split physics (if LSLPHY=.T. only). 
 
 REAL_B,ALLOCATABLE:: RPARSL1(:)
 
@@ -168,4 +184,12 @@ INTEGER_M :: MSLB1U95
 INTEGER_M :: MSLB1V95
 INTEGER_M :: MSLB1SP95
 INTEGER_M :: MSLB1DER
+INTEGER_M :: MSLB1UP9
+INTEGER_M :: MSLB1VP9
+INTEGER_M :: MSLB1TP9
+INTEGER_M :: MSLB1QP9
+INTEGER_M :: MSLB1O3P9
+INTEGER_M :: MSLB1LP9
+INTEGER_M :: MSLB1IP9
+INTEGER_M :: MSLB1AP9
 END MODULE PTRSLB1

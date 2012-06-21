@@ -6,7 +6,7 @@ SUBROUTINE SUJBDAT(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,&
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,LSPO3
 USE YOMCT0   , ONLY : NPROC    ,LMESSP
-USE YOMJG    , ONLY : LGSA     ,LSTABAL  ,LJBENER  ,REDNMC   ,&
+USE YOMJG    , ONLY : LGSA     ,LJBENER  ,REDNMC   ,&
             &RAMENER  ,RSCENER  ,FP2TPS
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMGEM   , ONLY : VP00
@@ -126,12 +126,7 @@ IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
        &CALL ABOR1('BAD INTERFACE TO SUJBDAT')
 
 WRITE(NULOUT,*) 'SUJBDAT: Jb data is initialized as follows:'
-IF (CDJBTYPE=='NONSEP93') THEN
-  WRITE(NULOUT,*) '   covP  = sigam.adjust.covTps(nlev,nlev,n)'
-  WRITE(NULOUT,*) '   covUM = covP'
-  WRITE(NULOUT,*) '   covD  = covP'
-  WRITE(NULOUT,*) '   covQ  = covq(nlev,nlev,n)'
-ELSEIF (CDJBTYPE=='STABAL96') THEN
+IF (CDJBTYPE=='STABAL96') THEN
   WRITE(NULOUT,*) '   covs implied by statistical balance.'
 ELSEIF (CDJBTYPE=='TOTENRGY') THEN
   WRITE(NULOUT,*) '   covs implied by total energy weights.'
@@ -147,7 +142,6 @@ IF (.NOT.(LGSA)) CALL ABOR1('Jb files must be in GSA format.')
 !           1.0.0 Read GSA file preamble to determine data resolution
 
 IOMASTER=1
-IF (CDJBTYPE=='NONSEP93') CLFILE='nonsep93.cv'
 IF (CDJBTYPE=='STABAL96') CLFILE='stabal96.cv'
 IF ((.NOT.LMESSP).OR.(MYPROC==IOMASTER)) THEN
   WRITE(NULOUT,*) '  Opening input file ',CLFILE
@@ -195,10 +189,12 @@ WRITE(NULOUT,9990) 'ZFCOVQ    ',SIZE(ZFCOVQ),SHAPE(ZFCOVQ)
 IF(CDJBTYPE=='STABAL96')THEN
   ALLOCATE(ZFCOVD (NFLEVG,NFLEVG,0:INMAXF))
   ALLOCATE(ZFCOVP (NFLEVG,NFLEVG,0:INMAXF))
-  IF (LSPO3) ALLOCATE(ZFCOVO3 (NFLEVG,NFLEVG,0:INMAXF))
   WRITE(NULOUT,9990) 'ZFCOVD    ',SIZE(ZFCOVD),SHAPE(ZFCOVD)
   WRITE(NULOUT,9990) 'ZFCOVP    ',SIZE(ZFCOVP),SHAPE(ZFCOVP)
-  WRITE(NULOUT,9990) 'ZFCOVO3   ',SIZE(ZFCOVO3),SHAPE(ZFCOVO3)
+  IF (LSPO3) THEN
+    ALLOCATE(ZFCOVO3 (NFLEVG,NFLEVG,0:INMAXF))
+    WRITE(NULOUT,9990) 'ZFCOVO3   ',SIZE(ZFCOVO3),SHAPE(ZFCOVO3)
+  ENDIF
 ENDIF
 
 !           1.1 Read GSA covariances on master PE
@@ -206,7 +202,7 @@ ENDIF
 IF ((.NOT.LMESSP).OR.(MYPROC==IOMASTER)) THEN
 
 !         1.1.1. Open & read GSA file header
-  IF ((CDJBTYPE=='NONSEP93').OR.(CDJBTYPE=='STABAL96')) THEN
+  IF (CDJBTYPE=='STABAL96') THEN
     OPEN(NULTMP,FILE=CLFILE,FORM='unformatted')
     READ(NULTMP) CLID
     WRITE(NULOUT,*) 'GSA ID=',CLID
@@ -229,28 +225,6 @@ IF ((.NOT.LMESSP).OR.(MYPROC==IOMASTER)) THEN
     IF(KPRT>=1) WRITE(NULOUT,*) ' Matrix input levels=',ZPDAT(1:IDIM1)
     IF(ITYPDI1/=1) CALL ABOR1('Matrix not on pressure levels')
     IF(IPAR1/=4) CALL ABOR1('Not vorticity in GSA set 1')
-  ENDIF
-
-!        1.1.3. read NONSEP93 GSA covariances (except 1st header)
-  IF (CDJBTYPE=='NONSEP93') THEN
-    WRITE(NULOUT,*) '1.Reading NONSEP93 GSA covariances'
-!          GSA set 1, (T,LnPs) covs
-    DO JN=0,INMAXF
-      READ(NULTMP) ZDUMMY
-      READ(NULTMP) ((ZFCOVTPS(JJ,JK,JN),JJ=1,NFLEVG+1),JK=1,NFLEVG+1),ICHKWD
-      IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
-    ENDDO
-!          GSA set 2,q covs
-    READ(NULTMP)
-    READ(NULTMP)
-    READ(NULTMP)
-    READ(NULTMP)
-    DO JN=0,INMAXF
-      READ(NULTMP) ZDUMMY
-      READ(NULTMP) ((ZFCOVQ(JJ,JK,JN),JJ=1,NFLEVG),JK=1,NFLEVG),ICHKWD
-      IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
-    ENDDO
-    CLOSE(NULTMP)
   ENDIF
 
 !        1.1.4 read STABAL 96 GSA covariances (except 1st header)
@@ -312,9 +286,7 @@ IF ((.NOT.LMESSP).OR.(MYPROC==IOMASTER)) THEN
     CLOSE(NULTMP)
   ENDIF
 
-  IF(CDJBTYPE=='NONSEP93') THEN
-    WRITE(NULOUT,*) 'NONSEP93 GSA data read ok.'
-  ELSEIF(CDJBTYPE=='STABAL96') THEN
+  IF(CDJBTYPE=='STABAL96') THEN
     WRITE(NULOUT,*) 'STABAL96 GSA data read ok.'
   ELSEIF(CDJBTYPE=='TOTENRGY') THEN
     WRITE(NULOUT,*) 'Initializing with total energy weights'
@@ -332,9 +304,7 @@ ENDIF
 
 !        1.9 Determine model vertical geometry
 
-IF (CDJBTYPE=='NONSEP93') THEN
-  CALL SUPRECOV(KPRT,.TRUE.,ZSIG,.TRUE.,ZVI,ZPDAT,NFLEVG+1,ILV100)
-ELSEIF (CDJBTYPE=='STABAL96') THEN
+IF (CDJBTYPE=='STABAL96') THEN
   CALL SUPRECOV(KPRT,.FALSE.,ZSIG,.FALSE.,ZVI,ZPDAT,NFLEVG+1,ILV100)
   WRITE(NULOUT,*) ' 100hPa is just below level no.',ILV100
   ILV100=0    ! temporary patch for historical reasons
@@ -344,14 +314,7 @@ ENDIF
 
 !       2. Load covariance arrays
 
-IF (CDJBTYPE=='NONSEP93') THEN
-  WRITE(NULOUT,*) '2.Interpolate covariances on model ',&
-   &'p-levels using PPINTP on left and right'
-  IMN=MIN(NSMAX,INMAXF)
-  PCOVTPS(:,:,:)=ZFCOVTPS(:,:,0:IMN)
-  PCOVQ(:,:,:)  =ZFCOVQ(:,:,0:IMN)
-
-ELSEIF (CDJBTYPE=='STABAL96') THEN
+IF (CDJBTYPE=='STABAL96') THEN
   WRITE(NULOUT,*) ' No vertical interpolation of covariances.'
   IF (NFLEVG/=NFLEVG) CALL ABOR1(&
    &'Vertical interpolation of Jb-STABAL is not implemented.')
@@ -407,7 +370,6 @@ ELSEIF (CDJBTYPE=='TOTENRGY') THEN
   PCOVD  (:,:,:)=ZTEPCOVD  (:,:,:)
   PCOVQ  (:,:,:)=ZTEPCOVQ  (:,:,:)
   PCOVTPS(:,:,:)=ZTEPCOVTPS(:,:,:)
-  LSTABAL=.TRUE.
 ENDIF
 !------------------------------------------------------------------------
 
@@ -415,20 +377,9 @@ ENDIF
 
 WRITE(NULOUT,*) '3.Covariance preprocessing :'
 
-!          3.1 Large-scale hacking
-
-IF(CDJBTYPE=='NONSEP93')THEN
-  WRITE(NULOUT,*) '  Do not use error statistics for n<2'
-  DO JN=0,1
-    PCOVTPS(:,:,JN)=PCOVTPS(:,:,2)
-    PCOVQ  (:,:,JN)=PCOVQ  (:,:,2)
-  ENDDO
-ENDIF
-
 !          3.2 Wavenumber-wise extrapolations
 
-IF((CDJBTYPE=='NONSEP93').OR.(CDJBTYPE=='STABAL96').OR.&
-   &(CDJBTYPE=='TOTENRGY'))THEN
+IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY'))THEN
   IF(NSMAX>INMAXF)THEN
     WRITE(NULOUT,*) '  Extrapolate statistics beyond n=',INMAXF
     DO JN=INMAXF+1,NSMAX
@@ -449,41 +400,6 @@ IF((CDJBTYPE=='NONSEP93').OR.(CDJBTYPE=='STABAL96').OR.&
   ENDIF
 ENDIF
 
-!          3.3 Adjust standard dev of Ps and T so that the vertical SIGAM
-!           integral integrates to zero on the interval Ps to top of
-!           model. This is a condition for the P correlations to go
-!           towards zero for large vertical separations.
-
-IF(CDJBTYPE=='NONSEP93')THEN
-!       Prepare Ps->ln(Ps) conversion
-  Z2LNPS=_ONE_
-  IF (NLOSP == 1) Z2LNPS=VP00
-  WRITE(NULOUT,*) '  Modify (T,Ps) variances in order to ',&
-   &'nullify SIGAM integral'
-  DO JN=0,NSMAX
-    DO J=1,NFLEVG+1
-      ZVARTPS(J,JN) = SQRT(PCOVTPS(J,J,JN))
-    ENDDO
-    DO J2=1,NFLEVG+1
-      DO J1=1,NFLEVG+1
-        ZCORTPS(J1,J2) = PCOVTPS(J1,J2,JN)/(ZVARTPS(J1,JN)*ZVARTPS(J2,JN))
-      ENDDO
-    ENDDO
-    ZSUM= - SUM( ZSIG(1,1:NFLEVG)*ZCORTPS(NFLEVG+1,1:NFLEVG)&
-     &*ZVARTPS(1:NFLEVG,JN) ) / ZSIG(1,NFLEVG+1)
-    ZFAC=SQRT(ZVARTPS(NFLEVG+1,JN)/ZSUM)
-    IF(KPRT >= 2)WRITE(NULOUT,*) ' *ZFAC T AND PS: ',ZFAC,_ONE_/ZFAC
-
-    ZVARTPS(1:NFLEVG,JN)=ZVARTPS(1:NFLEVG,JN)*ZFAC
-    ZVARTPS(NFLEVG+1,JN)=ZVARTPS(NFLEVG+1,JN)/ZFAC * Z2LNPS
-    DO J2=1,NFLEVG+1
-      DO J1=1,NFLEVG+1
-        PCOVTPS(J1,J2,JN) = ZCORTPS(J1,J2)*ZVARTPS(J1,JN)*ZVARTPS(J2,JN)
-      ENDDO
-    ENDDO
-  ENDDO
-ENDIF
-
 !          3.4 Reset q correlations to zero in the stratosphere (above 100hPa)
 
 !     ILV100 has been precomputed in SUPRECOV
@@ -494,52 +410,12 @@ ENDDO
 
 !------------------------------------------------------------------------
 
-!       4. (T,Ps)->(P) conversion and inverse operator using SIGAM matrix
-
-IF (CDJBTYPE=='NONSEP93') THEN
-  WRITE(NULOUT,*) '4.Conversion from (T,Ps) to (P) covariances'
-  WRITE(NULOUT,*) '  For each wavenumber n, compute',&
-   &' FP2TPS=COVTPS * (ZSIG**T) * (COVP**[-1])'
-  DO JN=0,NSMAX
-    CALL MXMAOP(PCOVTPS(1,1,JN),1,NFLEVG+1,ZSIG,NFLEVG,1,&
-     &ZTM,1,NFLEVG+1,NFLEVG+1,NFLEVG+1,NFLEVG)
-    CALL MXMAOP(ZSIG,1,NFLEVG,ZTM,1,NFLEVG+1,&
-     &ZCOVP,1,NFLEVG,NFLEVG,NFLEVG+1,NFLEVG)
-    PCOVP(:,:,JN)=ZCOVP(:,:)
-    ZDET=_ZERO_
-    ZEPS=100._JPRB*TINY(ZEPS)
-    ZCOVPI(:,:)=ZCOVP(:,:)
-    CALL MINV(ZCOVPI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
-    CALL MXMAOP(ZTM,1,NFLEVG+1,ZCOVPI,1,NFLEVG,&
-     &FP2TPS(1,1,JN),1,NFLEVG+1,NFLEVG+1,NFLEVG,NFLEVG)
-  ENDDO
-ENDIF
-!------------------------------------------------------------------------
-
 !       5.  Any other covariance preprocessing
 
-IF(CDJBTYPE=='NONSEP93') THEN
-  WRITE(NULOUT,*) '5. Use P statistics for unbalanced mass ','and divergence'
-
-!FB      ** This is wrong ! What we should do is copy the covs normalized
-!FB         by 2n+1, so now we have 5/3 times too much variance at n=1
-!FB         (and 5 times too much at n=0). Perhaps this explains the
-!FB         large-scale fiddling in costrajg, but we better not touch anything
-!FB         before an extensive revalidation of the assimilation
-!FB         behaviour... (pointed out by P.Courtier on 31 Jul 96 on the 
-!FB         phone from Canada !) **
-
-  PCOVU(:,:,:)=PCOVP(:,:,:)
-  PCOVD(:,:,:)=PCOVP(:,:,:)
-
-ELSEIF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
-!       Security : force dummy covariances for vor/div at n=0
-  PCOVP(:,:,0)=_ZERO_
-  PCOVD(:,:,0)=_ZERO_
-  DO JJ=1,NFLEVG
-    PCOVP(JJ,JJ,0)=_ONE_
-    PCOVD(JJ,JJ,0)=_ONE_
-  ENDDO
+IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
+!mf     Security : force covariances for vor/div at n=0 to n=1 values
+  PCOVP(:,:,0)=PCOVP(:,:,1)
+  PCOVD(:,:,0)=PCOVD(:,:,1)
 !       Dummy covariances for old mass
   PCOVU(:,:,:)=_ZERO_
   DO JJ=1,NFLEVG

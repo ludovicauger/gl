@@ -253,7 +253,6 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KLEVS &
 #include "tsmbkind.h"
 
 USE YOMPHY2  , ONLY : TSPHY
-USE YOEPHY   , ONLY : LEZERO
 USE YOERAD   , ONLY : NSW      ,NTSW     ,NMODE
 USE YOERDI   , ONLY : RCARDI
 USE YOESOIL  , ONLY : RQSNCR   ,RWLMAX   ,RDAW
@@ -434,6 +433,7 @@ REAL_B :: ZTRSOD5(KLON)
 REAL_B :: ZCEMTR5(KLON,0:1) , ZCTRSO5(KLON,0:1)
 REAL_B :: ZEMIR5(KLON),       ZEMIW5(KLON)
 REAL_B :: ZT5(KLON,KLEV)
+REAL_B :: ZLITOT5(KLON,KLEV) 
 !---- added for convenience                    
 REAL_B :: ZTHT5(KLON,KLEV+1), ZEMIT5(KLON)
 
@@ -480,6 +480,9 @@ REAL_B :: ZTENT55E (KLON,KLEV),ZTENQ55E (KLON,KLEV),&
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFLAG, JK, JL, JSW
 
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLSLPHY
+
 !     LOCAL REAL SCALARS
 REAL_B :: ZCARDI
 
@@ -499,6 +502,8 @@ REAL_B :: ZCARDI
 
 ZCARDI = _ZERO_
 ZCHAR(:)=RCHAR
+ZLITOT5(:,:)=_ZERO_
+LLSLPHY=.FALSE.
 
 
 !*       1.1   FIRST TIME-STEP
@@ -671,7 +676,7 @@ IF ( LERADI2 ) THEN
   ZCTRSO5(:,:) = _ZERO_
 
   CALL RADHEAT &
-   &(  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV   ,LEZERO &
+   &(  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV &
    &,  PALB5  , PAPRS5 , PAPRSF5, PNEB5 &
    &,  PDELP5 , PEMIS5 , PEMTD5 , PEMTU5 , PMU0 &
    &,  PQICE5 , PQLI5  , PQ5 &
@@ -732,7 +737,7 @@ ENDDO
 IF ( LEVDIF2 ) THEN
 
   CALL VDFMAIN (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP &
-   &, LLLAND,LLSICE ,LEZERO &
+   &, LLLAND,LLSICE &
    &, TSPHY &
    &, PU5   , PV5    , PT5   , PQ5    , PAPRS5 , ZGEOM15 &
    &, PTL5  , PTSA5(1,1)     , ZSNM1M5, ZWLM1M5, ZWSAM1M5 &
@@ -805,7 +810,6 @@ IF ( LEGWDG2 ) THEN
 
   CALL GWDRAG &
    &( KIDIA   , KFDIA  , KLON  , KTDIA , KLEV &
-   &, LEZERO &
    &, TSPHY   , KSTEP  , KSTART &
    &, PAPRS5  , PAPRSF5, ZGEOM15, PT5   , PU5 &
    &, PV5     , ZHSTD  , PGAMMA , PTHETA, PSIG &
@@ -853,7 +857,7 @@ IF (LECUMF2) THEN
 
 !         CALL CUCALL
 !    &     ( KIDIA   , KFDIA , KLON  , KTDIA , KLEV
-!    &     , KSTEP   , KSTART, LEZERO, LLLAND
+!    &     , KSTEP   , KSTART, LLLAND
 !    &     , TSPHY
 !    &     , PT5     , PQ5    , PU5    , PV5
 !    &     , PVERVEL5, PDIFTQ5, PDIFTS5, PAPRS5
@@ -867,9 +871,9 @@ IF (LECUMF2) THEN
 
     CALL CUCALLN &
      &( KIDIA   , KFDIA , KLON  , KTDIA , KLEV &
-     &, KSTEP   , KSTART, LEZERO, LLLAND &
+     &, KSTEP   , KSTART, LLLAND,LLSLPHY &
      &, TSPHY &
-     &, PT5     , PQ5   ,  PU5    , PV5 &
+     &, PT5     , PQ5   ,  PU5    , PV5 , ZLITOT5 &
      &, PVERVEL5, PDIFTQ5, PDIFTS5, PAPRS5 &
      &, PRSF15  , PRS15  , ZGEOM15, ZGEOMH5 &
      &, PTENT5  , PTENQ5 , PTENU5 , PTENV5 , PACPR5 &
@@ -927,7 +931,7 @@ IF ( LECOND2 ) THEN
 
 
   CALL COND &
-   &( KIDIA , KFDIA , KLON  , KTDIA , KLEV, LEZERO &
+   &( KIDIA , KFDIA , KLON  , KTDIA , KLEV , LLSLPHY &
    &, TSPHY &
    &, PT5    , PQ5    , PRS15,   PRSF15 &
    &, PTENT5,  PTENQ5 &
@@ -1174,7 +1178,7 @@ PFPLSN(:,:)=_ZERO_
 IF ( LECOND2 ) THEN
 
   CALL CONDAD &
-   &( KIDIA , KFDIA , KLON  , KTDIA , KLEV, LEZERO &
+   &( KIDIA , KFDIA , KLON  , KTDIA , KLEV &
    &, TSPHY &
    &, PT5    , PQ5    , PRS15,   PRSF15 &
    &, ZTENT55E, ZTENQ55E &
@@ -1196,7 +1200,7 @@ IF (LECUMF2) THEN
 
 !            CALL CUCALLJ
 !     I     (  KIDIA   , KFDIA  , KLON   , KTDIA , KLEV
-!     I     ,  KSTEP   , KSTART , LEZERO , LLLAND
+!     I     ,  KSTEP   , KSTART ,  LLLAND
 !     R     ,  TSPHY
 !     R     ,  PT5     , PQ5    , PU5    , PV5
 !     R     ,  PVERVEL5, PDIFTQ5, PDIFTS5, PAPRS5
@@ -1213,9 +1217,9 @@ IF (LECUMF2) THEN
 
     CALL CUCALLNAD &
      &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
-     &,  KSTEP,    KSTART,   LEZERO,   LLLAND &
+     &,  KSTEP,    KSTART,   LLLAND &
      &,  TSPHY &
-     &,  PT5,      PQ5,      PU5,      PV5 &
+     &,  PT5,      PQ5,      PU5,      PV5  ,   ZLITOT5 &
      &,  PVERVEL5, PDIFTQ5,  PDIFTS5,  PAPRS5 &
      &,  PRSF15,   PRS15,    ZGEOM15,  ZGEOMH5 &
      &,  ZTENT55D, ZTENQ55D, ZTENU55D, ZTENV55D,PACPR5 &
@@ -1272,7 +1276,6 @@ IF ( LEGWDG2 ) THEN
 
   CALL GWDRAGAD &
    &( KIDIA    , KFDIA  , KLON  , KTDIA , KLEV &
-   &, LEZERO &
    &, TSPHY    , KSTEP   , KSTART &
    &, PAPRS5   , PAPRSF5 , ZGEOM15, PT5    , PU5 &
    &, PV5      , ZHSTD   , PGAMMA,  PTHETA , PSIG &
@@ -1311,7 +1314,7 @@ ENDDO
 IF ( LEVDIF2 ) THEN
 
   CALL VDFMAINAD (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP &
-   &,  LLLAND,LLSICE,LEZERO &
+   &,  LLLAND,LLSICE &
    &,  TSPHY &
    &,  PU5   ,PV5   ,PT5    ,PQ5    ,PAPRS5  ,ZGEOM15 &
    &,  PTL5  ,PTSA5(1,1)    ,ZWSAM1M5 &
@@ -1366,7 +1369,7 @@ IF ( LERADI2 ) THEN
   PFRTHD(:)  = _ZERO_
 
   CALL RADHEATAD &
-   &(  KIDIA   , KFDIA   , KLON    , KTDIA   , KLEV , LEZERO &
+   &(  KIDIA   , KFDIA   , KLON    , KTDIA   , KLEV &
    &,  PAPRS5  , PAPRSF5 &
    &,  PEMIS5  , PEMTD5  , PMU0 &
    &,  PQ5   &

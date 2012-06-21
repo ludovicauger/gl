@@ -89,7 +89,7 @@ RLPBETA=0.2_JPRB
 !*         4.     SET CONSTANTS RELATED TO GRAVITY WAVE DRAG
 !                 ------------------------------------------
 
-RLPDRAG=_ZERO_
+RLPDRAG=0._JPRB
 
 
 !*         5.     SET CONSTANTS RELATED TO RAINFALL EVAPORATION 

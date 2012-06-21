@@ -22,39 +22,15 @@ SAVE
 !     LUVPAT : .F. ===> Horiz. pattern of bg errs = vorticity pattern T= YES
 !     L3DBGERR:.T. ===> Use 3d (nonseperable) variances of background error
 !     LNONSEP: .T. ===> Use non-separable str. functions              T= YES
-!     LVTPEC : .T. ===> Include vertical prediction error correlations = YES
 !     LFGNMI : .T. ===> Normal Mode Initialization of first guess= YES
-!     LJGFLT : .T. ===> Hough filtering of increments prior to Jo and Jg
-!                       computations so as to improve conditioning
-!     LJGBAL : .T. ===> Jg Cost Function computation in terms of Rossby
-!                       and gravity components - see also EPSBALM/W
-!     LINBAL:  .T. ===> Use Lin. Bal. Eq. instead of FLTMODE
-!              .F. ===> Use FLTMODE
-!     LJGTROP  .T. Special jb for balance in Tropics
-!     LJGUTRP  .T. Univariate Jb in Tropics
-!     LSTABAL  Statistical balance formulation of statistics
 !     LGSA     To read Jb covs from GSA file, not binary files (default)
-!     LSAMPL   To do the sampling of one Jb structure function
 !     LMOCV    To activate the modification of vertical correlations
 !     LJBTEST  To activate the technical test of Jb components
-!     RLJGMV : Latitude (deg N) at which Jg is fully multivariate
-!     RLJGUV : Latitude (deg N) at which Jg is maximally univariate
 !     RJGMUR : Ratio multivariate/univariate sigma_b at latitude RLJGUV
 !     REDNMC   Rate of standard deviation reduction from the NMC covariances
-!     SMAEPSM, SMAEPSW     values of EPSBAL at small scales for mass and wind
-!     BIGEPSM, BIGEPSW     values of EPSBAL at large scales for mass and wind
-!     SAMPLAT, SAMPLON     lat and lon (degrees) at which to sample
-!     SAMPPRE              pressure (hPa) at which to sample
-!     LFACHR : Increase background errors in tropics using ad hoc factor
 !     LFACHRO: Increase climate variance in tropics using ad hoc factor
 !     LCLMSFCE: Use climatalogical variances in error growth model
 !     LRDQERR: T=Read background error for Q from file. F=Calculate it.
-!     NFGM   : 1 If P is to be used as mass variable in Jg computations
-!              any other value if T and Ps are to be used
-!     NFGMASS: Wavenumber limit up to which the mass term in the
-!              multivariate Jg has appreciable weight.
-!     NFGGRAV: Meridional wavenumber limit for analysing gravity modes
-!              with same weight as Rossby modes (zonal modes 0,1,2).
 !     NSUSIG:  choice of forecast error (0=ECMWF, 1=CANARI, 2=FRENCH VAR)
 !     NGEOBAL:   1 ===> (default) spectral balance on work sphere
 !                2 ===> balance on geographical sphere using TRAGEO
@@ -63,9 +39,6 @@ SAVE
 !                2 ===> homogeneous correls on geographical sphere using SPDICO
 !     NJBVERB  level of diagnostics printouts in Jb setups : (default is 1)
 !              0=terse  1=normal  2=verbose
-!     NBIGEPS  limit of large wavenumbers in EPSBAL
-!     NSMAEPS  limit of small wavenumbers in EPSBAL
-!     NSAMPVA  variable for which sampling is done (1=U 2=V 3=z 4=T 5=q 6=O3 7=Ps)
 !     LJBENER  make Jb equal to a total energy scalar product
 !     RAMENER  amount of energy vs. standard Jb (LJBENER option)
 !     RSCENER  scaling of the total energy Jb (LJBENER option)
@@ -92,9 +65,6 @@ SAVE
 !     NFCEMTU : location of unbalanced temperature errors in FCEMN
 !     NFCEMD  : location of divergence errors in FCEMN
 !     NFCEMO3 : location of unbalanced ozone errors in FCEMN
-!     FGTVR   : VERTICAL GUESS TEMPERATURE VARIANCES
-!     FGSPR   : SURFACE PRESSURE REFERENCE VALUES USED TO FOR THE VERTICAL
-!               PREDICTION ERROR CORRELATIONS.
 
 !     FGEGVNS : MATRIX OF EIGENVALUES OF BALANCED PART (VORTICITY)
 !     FGEDVNS : MATRIX OF EIGENVECTORS OF BALANCED PART (VORTICITY)
@@ -139,12 +109,7 @@ SAVE
 !              This is an internal switch used to control the
 !              operation of routines CVAR2, CVAR3, CVARBL, FLTRG and
 !              their inverses and adjoints.
-!     LJGG     .T. Now normalizing Gravity part
-!     LJGR     .T. Now normalizing Rossby part
-!     LJGU     .T. Now normalizing Univariate part
 
-!     LIOFCE : .T. if IO on forecast error
-!     NIOFCE : Data set reference for forecast error file (MIO package)
 !     NOFCEF : Number of fields on forecast error file
 !     NPCKFFCE : Packing factor
 !     NEXPBFCE : Number of bits for exponent
@@ -153,34 +118,20 @@ SAVE
 !     EPSBALM: Relative weight given to Gravity mode terms compared to
 !              Rossby in Jg cost function. For Mass and for Wind.
 
-!     CIOFCE:  Name of forecast error file (internal only)
 
-LOGICAL LIOFCE
 LOGICAL LEXPRI
-LOGICAL LVTPEC
-LOGICAL LJGBAL
-LOGICAL LINBAL
 LOGICAL LUVPAT
 LOGICAL L3DBGERR
 LOGICAL LGRBTER
-LOGICAL LJGFLT
 LOGICAL LCFCE
 LOGICAL LNONSEP
 LOGICAL LNOQ
 LOGICAL LSUBFG
 LOGICAL LBEQLTL
 LOGICAL LMVCHV
-LOGICAL LJGTROP
-LOGICAL LJGUTRP
-LOGICAL LJGG
-LOGICAL LJGR
-LOGICAL LJGU
-LOGICAL LFACHR
 LOGICAL LRDQERR
 LOGICAL LGSA
-LOGICAL LSAMPL
 LOGICAL LMOCV
-LOGICAL LSTABAL
 LOGICAL LJBTEST
 LOGICAL LSPFCE
 LOGICAL LJBENER
@@ -189,15 +140,10 @@ LOGICAL LCLMSFCE
 LOGICAL LCORCOSU
 LOGICAL LINVJGNRI
 
-INTEGER_M :: NFGMASS
-INTEGER_M :: NFGGRAV
 INTEGER_M :: NSUSIG
 INTEGER_M :: NGEOBAL
 INTEGER_M :: NGEOCOR
 INTEGER_M :: NJBVERB
-INTEGER_M :: NSAMPVA
-INTEGER_M :: NBIGEPS
-INTEGER_M :: NSMAEPS
 INTEGER_M :: NBMOCV
 INTEGER_M :: NFCEMVO
 INTEGER_M :: NFCEMU
@@ -209,20 +155,12 @@ INTEGER_M :: NFCEMD
 INTEGER_M :: NFCEMO3
 
 REAL_B :: REDNMC
-REAL_B :: SMAEPSM
-REAL_B :: SMAEPSW
-REAL_B :: BIGEPSM
-REAL_B :: BIGEPSW
-REAL_B :: SAMPLAT
-REAL_B :: SAMPLON
-REAL_B :: SAMPPRE
 REAL_B :: RAMENER
 REAL_B :: RSCENER
 
 REAL_B,ALLOCATABLE:: SIBI(:,:)
 REAL_B,ALLOCATABLE:: FP2TPS(:,:,:)
 REAL_B,ALLOCATABLE:: FGSCNM(:,:)
-REAL_B,ALLOCATABLE:: FGTVR(:)
 
 REAL_B,ALLOCATABLE:: FGEDVNS(:,:,:)
 REAL_B,ALLOCATABLE:: FGEGVNS(:,:)
@@ -236,7 +174,6 @@ REAL_B,ALLOCATABLE:: FGEDVNO3(:,:,:)
 REAL_B,ALLOCATABLE:: FGEGVNO3(:,:)
 REAL_B,ALLOCATABLE:: EPSBALM(:)
 REAL_B,ALLOCATABLE:: EPSBALW(:)
-REAL_B,ALLOCATABLE:: FGSPR(:)
 REAL_B,ALLOCATABLE:: FCEMN(:,:)
 REAL_B,ALLOCATABLE:: FCEIMN(:)
 REAL_B,ALLOCATABLE:: FGMWNE(:)
@@ -253,17 +190,12 @@ REAL_B,ALLOCATABLE:: FMOCVP(:,:,:,:)
 REAL_B,ALLOCATABLE:: FMOCVQ(:,:,:,:)
 INTEGER_M,ALLOCATABLE:: MAPMOCV(:)
 
-CHARACTER*128 CIOFCE
-INTEGER_M :: NFGM
-INTEGER_M :: NIOFCE
 INTEGER_M :: NOFCEF
 INTEGER_M :: NPCKFFCE
 INTEGER_M :: NEXPBFCE
 INTEGER_M :: NKDIM
 REAL_B :: FCEMNP
 REAL_B :: FCEMNPU
-REAL_B :: RLJGMV
-REAL_B :: RLJGUV
 REAL_B :: RJGMUR
 LOGICAL LFGNMI
 

@@ -46,7 +46,7 @@ SUBROUTINE COSJL
 !       Modified E.Holm     : 97-12-01 Ozone included
 !       Modified G.Hello    : 98-      Surface of masq and cleaning
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -136,11 +136,11 @@ IF(NLOSP == 1) THEN
   ENDIF
 ELSE
 !         Log of surface pressure
-  CALL SPEREESM(1,1,SPSP,ZGDSP)
+  CALL SPEREE(1,1,SPSP,ZGDSP)
   DO JVAL=1,NBDYSZ
     ZGDSP(JVAL)=EXP(ZGDSP(JVAL))-VP00
   ENDDO
-  CALL REESPESM(1,1,SPSP,ZGDSP)
+  CALL REESPE(1,1,SPSP,ZGDSP)
 ENDIF
 
 !*
@@ -238,11 +238,11 @@ IF (NPSP == 1) THEN
     ZGDSP(:)=_ZERO_
     ZGDSP2(:)=_ZERO_
 !* Gradient w.r.t. Log(Ps) directly in gridpoint space *!
-    CALL SPEREESM(1,1,SP5SP,ZGDSP)
+    CALL SPEREE(1,1,SP5SP,ZGDSP)
     DO JVAL=1,NBDYSZ
       ZGDSP2(JVAL)=ZSP*EXP(ZGDSP(JVAL))
     ENDDO
-    CALL REESPESM(1,1,SPSP,ZGDSP2)
+    CALL REESPE(1,1,SPSP,ZGDSP2)
 
     IF(MYSETW == NPROCM(0)) THEN
       SPSP(2*(NSMAX+1):NSPEC2)=SPSP(2*(NSMAX+1):NSPEC2)*_TWO_

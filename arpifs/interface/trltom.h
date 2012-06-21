@@ -1,4 +1,4 @@
-SUBROUTINE TRLTOM(PFBUF,KFBUFL,KLENL,KLENM,KSTA,KFIELD)
+SUBROUTINE TRLTOM(PFBUF,PFBUF_IN,KFBUFL,KLENL,KLENM,KSTA,KFIELD)
 
 !**** *trltom * - transposition in Fourierspace
 
@@ -48,13 +48,14 @@ SUBROUTINE TRLTOM(PFBUF,KFBUFL,KLENL,KLENM,KSTA,KFIELD)
 !        Original : 95-10-01
 !        Modified : 97-06-18 G. Mozdzynski - control MPI mailbox use
 !                                            (NCOMBFLEN) for nphase.eq.1
+!        Modified : 99-05-28  D.Salmond - Optimise copies. 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,LFAST
 USE YOMMP    , ONLY : NPRCIDS  ,NPHASE   ,MYSETW   ,MYSENDA  ,&
-            &MYRECVA  ,MYMSGS   ,MYSENDSETA,MYRECVSETA,NCOMBFLEN
+            &MYRECVA  ,MYMSGS   ,MYSENDSETA,MYRECVSETA,NCOMBFLEN,MYPROC
 USE YOMTAG   , ONLY : MTAGLM
 USE YOMMPI   , ONLY : MREALT
 USE YOMGT0B  , ONLY : MSTABF   ,NLENGB
@@ -68,4 +69,5 @@ INTEGER_M,INTENT(IN)  :: KLENL(1:NPRTRW+1)
 INTEGER_M,INTENT(IN)  :: KLENM(1:NPRTRW+1)
 INTEGER_M,INTENT(IN)  :: KSTA (1:NPRTRW+1)
 REAL_B   ,INTENT(INOUT)  :: PFBUF(:)
+REAL_B   ,INTENT(INOUT)  :: PFBUF_IN(:)
 END SUBROUTINE TRLTOM

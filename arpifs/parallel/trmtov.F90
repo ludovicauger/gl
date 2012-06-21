@@ -62,7 +62,7 @@ SUBROUTINE TRMTOV(KCPEC2,KCPEC2V,KPTRCV,PSPVOR,PSPDIV,PSPT,PSPSP,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
-USE YOMCT0   , ONLY : NPRTRV
+USE YOMCT0   , ONLY : NPROC    ,NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NLAGB    ,NUMLL    ,&
             &NPTRLL   ,MYLEVS   ,MYSENDV  ,MYRECVV  ,MYSENDSETV,&
             &MYRECVSETV,NPSURF   ,NPSP
@@ -200,6 +200,16 @@ IF( KSIGN == -1 )THEN
 
   ENDDO
 
+! Perform barrier synchronisation to guarantee all processors have
+! completed communication
+
+  IF( NPROC > 1 )THEN
+    CALL MPE_BARRIER(IERR)
+    IF( IERR /= 0 )THEN
+      CALL ABOR1('TRMTOV: ERROR IN MPE_BARRIER')
+    ENDIF
+  ENDIF
+
 
 
 !     ------------------------------------------------------------------
@@ -311,6 +321,16 @@ ELSEIF( KSIGN == +1 )THEN
     ENDIF
 
   ENDDO
+
+! Perform barrier synchronisation to guarantee all processors have
+! completed communication
+
+  IF( NPROC > 1 )THEN
+    CALL MPE_BARRIER(IERR)
+    IF( IERR /= 0 )THEN
+      CALL ABOR1('TRMTOV: ERROR IN MPE_BARRIER')
+    ENDIF
+  ENDIF
 
 
 !     ------------------------------------------------------------------

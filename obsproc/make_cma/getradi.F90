@@ -65,7 +65,7 @@ USE COMBUFR  , ONLY : NBRADPOS
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,&
             &NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,NBOTAIRE ,&
             &NBOTSATO ,NBOTERS1 ,NBERST03 ,NBOTPAOB ,NBSSTHT5 ,&
-            &NBSSSTTR
+            &NBSSSTTR ,NBSOST89
 USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
             &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
             &RTICE    ,RMDI     ,EPSMAC
@@ -106,16 +106,8 @@ INTEGER_M :: IRAD, IRADFLG, KBP, KVAL, KVAR
 !     LOCAL REAL SCALARS
 REAL_B :: PCONF, PDD, PFF, PTARG, ZRADI
 
-!     LOCAL INTEGER FUNCTIONS
-INTEGER_M :: ICN2FL
-INTEGER_M :: INSERT
 
 
-!     LOCAL REAL FUNCTIONS
-REAL_B :: FOEALFA
-REAL_B :: FOEEWM
-REAL_B :: UCOM
-REAL_B :: VCOM
 
 
 
@@ -161,6 +153,18 @@ ELSEIF(KBOBTYP == NBOTAIRE)           THEN
 !                       ------
 
 ELSEIF(KBOBTYP == NBOTSATO)               THEN
+  IF(KBCDTYP == NBSOST89)                   THEN
+
+!*          3.1         RADIANCE
+
+    CALL GETVLFL(KFLPOS,KSBPOS,&
+     &KN,PVALUES,KDIM1,KDIM2,&
+     &LDQC,LDBIAS,&
+     &IRAD  ,&
+     &ZRADI ,IRADFLG,LDBIASCVT)
+    PRADI   = ZRADI
+    KRADFLG = IRADFLG
+  ENDIF
 !*
 !-----------------------------------------------------------------------
 

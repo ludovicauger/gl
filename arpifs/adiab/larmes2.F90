@@ -110,6 +110,8 @@ USE YOMMP    , ONLY : NSLCORE
 !                    towards the geographical north pole.
 !          PNORDM  - meridian component of the normalized vector directed
 !                    towards the geographical north pole.
+!          PR      - first element of the wind displacement matrix.
+!          PS      - second element of the wind displacement matrix.
 
 !        OUTPUT:
 !          PLON    - computational sphere longitude of interpolation point.
@@ -123,8 +125,6 @@ USE YOMMP    , ONLY : NSLCORE
 !          PSINLA  - sinus of the interpolation point geographical latitude.
 !          PCOPHI  - cosinus of the geographical angle between the
 !                    interpolation point and the grid-point.
-!          PR      - first element of the wind displacement matrix.
-!          PS      - second element of the wind displacement matrix.
 !          PC0     - Interpolated quantity at the medium point for the
 !                    continuity equation.
 
@@ -230,9 +230,9 @@ REAL_B,INTENT(OUT) ::  PCOSCO(KPROMA)
 REAL_B,INTENT(OUT) ::  PSINCO(KPROMA)
 REAL_B,INTENT(OUT) ::  PSINLA(KPROMA)
 REAL_B,INTENT(OUT) ::  PCOPHI(KPROMA)
-REAL_B,INTENT(OUT) ::  PR (KPROMA)
-REAL_B,INTENT(OUT) ::  PS (KPROMA)
 REAL_B,INTENT(OUT) ::  PC0 (KPROMA)
+REAL_B,INTENT(INOUT)  ::  PR (KPROMA)
+REAL_B,INTENT(INOUT)  ::  PS (KPROMA)
 
 !     LOCAL:
 REAL_B :: ZUF(KPROMA)
@@ -283,7 +283,7 @@ IF (ZNOR > ZVMAX2) THEN
       IROFEXP=JROF
     ENDIF
   ENDDO
-  WRITE(KULOUT,*) ' V WIND TOO STRONG, EXPLOSION.'
+  WRITE(KULOUT,*) ' V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
   WRITE(KULOUT,*) ' POINT= ',IROFEXP
   WRITE(KULOUT,*) ' PCOLON= ',PCOLON(IROFEXP)
   WRITE(KULOUT,*) ' PGEMU = ',PGEMU(IROFEXP)
@@ -292,13 +292,13 @@ ENDIF
 IF (LMESSP.AND.ZEW > ZVMAX2) THEN
   ZEW=_ZERO_
   DO JROF=KSTART,KPROF
-    ZEWX=PVRL(JROF)*PVRL(JROF)
+    ZEWX=PURL(JROF)*PURL(JROF)
     ZEW=MAX(ZEWX,ZEW)
     IF(ZEW == ZEWX) THEN
       IROFEXP=JROF
     ENDIF
   ENDDO
-  WRITE(KULOUT,*) ' U WIND TOO STRONG, EXPLOSION.'
+  WRITE(KULOUT,*) ' U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
   WRITE(KULOUT,*) ' POINT= ',IROFEXP
   WRITE(KULOUT,*) ' PCOLON= ',PCOLON(IROFEXP)
   WRITE(KULOUT,*) ' PGEMU = ',PGEMU(IROFEXP)

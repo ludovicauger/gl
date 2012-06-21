@@ -67,6 +67,7 @@ USE YOMGEM   , ONLY : NLOENG
 !       K. YESSAD (JAN 1998): 
 !        - adapt to new content of SLEXTPOL. 
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!       99-06-21  Remove !OCL SCALAR  D.SALMOND
 
 !     ------------------------------------------------------------------
 #endif
@@ -119,7 +120,6 @@ ENDDO
 !        1) pole mimics from core data.
 !        2) end of latitude star copies (extmerb equivalent operations).
 
-!ocl scalar
 DO JGLLOC=ILSB,ILFB
 
   IGLGLO=JGLLOC+NFRSTLOFF

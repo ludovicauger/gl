@@ -35,7 +35,6 @@ subroutine invjgnri (px,prhs,keq,kmaxiter,pgreduc)
 !          YOM_DISTRIBUTED_VECTORS
 !          CAIN
 !          CAININ
-!          LCZTOIFS
 !          STEPO
 !          ABOR1
 
@@ -57,8 +56,8 @@ subroutine invjgnri (px,prhs,keq,kmaxiter,pgreduc)
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCAIN  , ONLY : CAIN, CAININ
+USE YOMCVA   , ONLY : SCALPSQRT_DV
 USE YOM_DISTRIBUTED_VECTORS
-USE YOM_LCZTOIFS
 
 
 IMPLICIT NONE
@@ -71,8 +70,7 @@ INTEGER_M, INTENT(in)                    :: kmaxiter,keq
 
 INTEGER_M                              :: iter
 REAL_B                                 :: zalpha,zeps,zdelta,zrok
-REAL_B, DIMENSION(keq)                 :: zwork1,zwork2
-TYPE (distributed_vector)            :: zx,zrhs,zp,zq,zr,zs
+TYPE (distributed_vector)              :: zx,zrhs,zp,zq,zr,zs
 
 if (DOT_PRODUCT (prhs,prhs)  ==  _ZERO_) then
   px(:) = _ZERO_
@@ -88,32 +86,33 @@ call ALLOCATE_VECTOR (zs,keq)
 
 ! switch to a Euclidean space
 
-call LCZTOIFS (2,prhs,zwork1)
-zrhs = zwork1(:)
+zrhs = prhs(:)
+zrhs%local(:) = zrhs%local(:) * SCALPSQRT_DV%local(:)
 
 ! initial guess
 
 call CAIN (prhs)
 call STEPO('0AA00GAG0')
-call CAININ (zwork1)
-call LCZTOIFS (2,zwork1,zwork2)
-zx = zwork2(:)
+call CAININ (zx)
+zr%local(:) = zx%local(:)
+zx%local(:) = zx%local(:) * SCALPSQRT_DV%local(:)
 
 ! initial residual, etc.
 
-call CAIN (zwork1)
+call CAIN (zr)
 call STEPO('0AA00XAG0')
-call CAININ (zwork1)
-call LCZTOIFS (2,zwork1,zwork2)
-zr = zrhs - zwork2(:)
+call CAININ (zr)
+zr%local(:) = zrhs%local(:) - zr%local(:) * SCALPSQRT_DV%local(:)
 
-zwork1(:) = zr
-call LCZTOIFS (1,zwork1,zwork2)
-call CAIN (zwork2)
+WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+  zp%local(:) = zr%local(:) / SCALPSQRT_DV%local(:)
+ELSEWHERE
+  zp%local(:) = _ZERO_
+ENDWHERE
+call CAIN (zp)
 call STEPO('0AA00GAG0')
-call CAININ (zwork1)
-call LCZTOIFS (2,zwork1,zwork2)
-zp = zwork2(:)
+call CAININ (zp)
+zp%local(:) = zp%local(:) * SCALPSQRT_DV%local(:)
 zs = zp
 
 zeps = DOT_PRODUCT (zr,zs)
@@ -123,13 +122,15 @@ zrok = pgreduc*pgreduc*zeps
 
 iter=1
 iter_loop: DO
-  zwork1(:) = zp
-  call LCZTOIFS (1,zwork1,zwork2)
-  call CAIN (zwork2)
+  WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+    zq%local(:) = zp%local(:) / SCALPSQRT_DV%local(:)
+  ELSEWHERE
+    zq%local(:) = _ZERO_
+  ENDWHERE
+  call CAIN (zq)
   call STEPO('0AA00XAG0')
-  call CAININ (zwork1)
-  call LCZTOIFS (2,zwork1,zwork2)
-  zq = zwork2(:)
+  call CAININ (zq)
+  zq%local(:) = zq%local(:) * SCALPSQRT_DV%local(:)
 
   zalpha = zeps / DOT_PRODUCT(zp,zq)
 
@@ -137,13 +138,15 @@ iter_loop: DO
   zr = zr - zalpha*zq
 
   zdelta = zeps
-  zwork1(:) = zr
-  call LCZTOIFS (1,zwork1,zwork2)
-  call CAIN (zwork2)
+  WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+    zs%local(:) = zr%local(:) / SCALPSQRT_DV%local(:)
+  ELSEWHERE
+    zs%local(:) = _ZERO_ 
+  ENDWHERE
+  call CAIN (zs)
   call STEPO('0AA00GAG0')
-  call CAININ (zwork1)
-  call LCZTOIFS (2,zwork1,zwork2)
-  zs = zwork2(:)
+  call CAININ (zs)
+  zs%local(:) = zs%local(:) * SCALPSQRT_DV%local(:)
 
   zeps = DOT_PRODUCT (zr,zs)
 
@@ -162,8 +165,14 @@ ENDDO iter_loop
 write (NULOUT,*) 'invjgnri: final residual=',zeps, ' after ',iter,&
                  &' iterations'
 
-zwork1(:) = zx
-call LCZTOIFS (1,zwork1,px)
+WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+  zx%local(:) = zx%local(:) / SCALPSQRT_DV%local(:)
+ELSEWHERE
+  zx%local(:) = _ZERO_
+ENDWHERE
+
+px(:) = zx
+
 call DEALLOCATE_VECTOR (zx)
 call DEALLOCATE_VECTOR (zrhs)
 call DEALLOCATE_VECTOR (zp)

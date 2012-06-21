@@ -23,11 +23,13 @@ INTEGER_M,ALLOCATABLE:: NSTAGT5B(:)
 ! NGPSTROW              : grid-point start row
 ! NGPENDROW             : grid-point end row
 ! GPTRAJ                : grid point trajectory
+! GPTRAJPK              : grid point trajectory - packed version
+!                         Either GPTRAJ or GPTRAJPK is used
 
 INTEGER_M :: NGPSTROW
 INTEGER_M :: NGPENDROW
 
-REAL_B,ALLOCATABLE:: GPTRAJ(:,:,:,:)
+REAL_B,ALLOCATABLE:: GPTRAJ(:,:,:,:), GPTRAJPK(:,:,:)
 
 !      containing pointers
 

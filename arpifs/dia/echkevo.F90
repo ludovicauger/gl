@@ -45,7 +45,7 @@ USE YOMCHK   , ONLY : LECHKTND ,LECHKPS  ,NXCHK    ,NYCHK    ,&
 
 !     Externals.
 !     ----------
-!       SPEREESM/ESPEREESM, SPEUVSM/ESPVDDUV : inverse spectral transforms
+!       SPEREE/ESPEREESM, SPEUV/ESPVDDUV : inverse spectral transforms
 !       EINTFAC : Aladin interface routine
 
 !     Reference.
@@ -69,7 +69,7 @@ USE YOMCHK   , ONLY : LECHKTND ,LECHKPS  ,NXCHK    ,NYCHK    ,&
 !        G. Ganev : 98-04-29 bug in call ESPVDUV: missing CDCONF
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of LRPOLE in YOMCT0.
-!         - removal of LRPOLE in 'CALL SPEUVSM' and .FALSE. in 'CALL SPEREESM'.
+!         - removal of LRPOLE in 'CALL SPEUV' and .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 #endif
 
@@ -229,7 +229,7 @@ DO JF=1,NFLDCHK
       CALL EINTFAC(ZUVM,-1)
     ELSE
       LLCOP=.TRUE.
-      CALL SPEUVSM(SPVOR(ILEV,1),SPDIV(ILEV,1),ZREEL,ZREDUMY,NFLSUR,1,1)
+      CALL SPEUV(SPVOR(ILEV,1),SPDIV(ILEV,1),ZREEL,ZREDUMY,NFLSUR,1,1)
     ENDIF
 
 ! v:
@@ -248,7 +248,7 @@ DO JF=1,NFLDCHK
       CALL EINTFAC(ZUVM,-1)
     ELSE
       LLCOP= .TRUE.
-      CALL SPEUVSM(SPVOR(ILEV,1),SPDIV(ILEV,1),ZREDUMY,ZREEL,NFLSUR,1,1)
+      CALL SPEUV(SPVOR(ILEV,1),SPDIV(ILEV,1),ZREDUMY,ZREEL,NFLSUR,1,1)
     ENDIF
 
 ! thermodynamic variables:
@@ -283,7 +283,7 @@ DO JF=1,NFLDCHK
     IF (LELAM) THEN
       CALL ESPEREESM(1,1,ZSPEC,ZREEL)
     ELSE
-      CALL SPEREESM(1,1,ZSPEC,ZREEL)
+      CALL SPEREE(1,1,ZSPEC,ZREEL)
     ENDIF
   ENDIF
 

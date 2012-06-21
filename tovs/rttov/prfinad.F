@@ -143,20 +143,14 @@ C
       DO 280 J=1,KNPF
 C...temperature profile.......
            DO 210 JL=1,KLENPF
-                PAV(JL,1,J)=TEMP(JL,J)         ! temp in degK
- 210       CONTINUE
+             PAV(JL,1,J)=TEMP(JL,J)       ! temp in degK
 C....water vapour profile......
-           DO 220 JL=1,KLENPF
-                PAV(JL,2,J)=WMIX(JL,J)*1000. ! water in g/kg --> kg/kg  
- 220       CONTINUE
+             PAV(JL,2,J)=WMIX(JL,J)*1000. ! water in g/kg --> kg/kg  
 C.....ozone profile......
-           DO 230 JL=1,KLENPF
-                PAV(JL,3,J)=OZON(JL,J)*RCNV  !ozone in ppmv --> kg/kg
- 230       CONTINUE
+             PAV(JL,3,J)=OZON(JL,J)*RCNV  ! ozone in ppmv --> kg/kg
 C...cloud liquid water  
-           DO 240 JL=1,KLENPF              ! Cloud liquid water (kg/kg)
-              PAV(JL,4,J) = CLDW(JL,J) 
- 240       CONTINUE
+             PAV(JL,4,J)=CLDW(JL,J) 
+ 210       CONTINUE
 C
           PSAV(1,J) = TA(J)                ! 2m temp
           PSAV(2,J) = 0.                   !NOT CURRENTLY USED

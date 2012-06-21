@@ -10,9 +10,8 @@ C
 C  - 0 -  Declaration et initialisations des variables
 C         --------------------------------------------
 C
-
-#include "yomcsts_bator.h"
-
+#include "bator_yomcsts.h"
+C
 C
 C--------------------------------------------------------------------
 C

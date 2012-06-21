@@ -1,7 +1,7 @@
 SUBROUTINE CUMASTRNTL &
   &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
   &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
-  &,  PTEN5,    PQEN5,    PUEN5,    PVEN5 &
+  &,  PTEN5,    PQEN5,    PUEN5,    PVEN5,    PLITOT5 &
   &,  PVERVEL5, PQSEN5,   PQHFL5,   PAHFS5 &
   &,  PAP5,     PAPH5,    PGEO5,    PGEOH5   &
   &,  PTENT5,   PTENQ5,   PTENU5,   PTENV5 &
@@ -94,6 +94,7 @@ SUBROUTINE CUMASTRNTL &
 !    *PQEN5*        PROVISIONAL ENVIRONMENT SPEC. HUMIDITY (T+1) (Trajectory)
 !    *PUEN5*        PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)     (Trajectory)
 !    *PVEN5*        PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)     (Trajectory)
+!    *PLITOT5*      GRID MEAN LIQUID WATER+ICE CONTENT           (Trajectory)
 !    *PVERVEL5*     VERTICAL VELOCITY                            (Trajectory)
 !    *PQSEN5*       ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1)  (Trajectory)
 !    *PQHFL5*       MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)       (Trajectory) 
@@ -248,6 +249,7 @@ REAL_B :: PTSPHY
 
 REAL_B ::     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),&
          &PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),&
+         &PLITOT5(KLON,KLEV),&
          &PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV),&
          &PTENU5(KLON,KLEV),      PTENV5(KLON,KLEV),&
          &PQSEN5(KLON,KLEV),      PGEO5(KLON,KLEV),&
@@ -327,7 +329,7 @@ INTEGER_M :: IKB, ITOPM2, JK, JL
 REAL_B :: Z1S5, Z3S5, ZALFAW5, ZALV5, ZC4LES5, ZC5LDCP5,&
           &ZCONS2, ZDH5, ZDQMIN5, ZDZ5, ZEPS5, ZFAC5, &
           &ZGAM5, ZHHAT5, ZHSAT5, ZMFMAX5, ZPBMPT5, &
-          &ZQALV5, ZQUMQE5, ZRO5, ZTAU, ZZZ5
+          &ZQALV5, ZQUMQE5, ZRO5, ztau, ZZZ5
 
 
 #include "fcttre.h"
@@ -344,7 +346,17 @@ ZCONS2=_ONE_/(RG*PTSPHY)
 
 ! in this case we set adj timescale to 7200 sec for T63
 
-ZTAU  =(63._JPRB/NSMAX)*7200.0_JPRB
+!      ZTAU  =(63./NSMAX)*7200.0
+
+! MODIFICATION
+
+! FORCE ZTAU TO BE 60 MINUTES for resolutions finer than TL159
+
+if(nsmax <= 159)then
+  ztau=7200.0_JPRB
+else
+  ZTAU=3600.0_JPRB
+end if
 
 !----------------------------------------------------------------------
 
@@ -542,7 +554,7 @@ CALL CUASCNTL &
    &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
    &, PTSPHY &
    &, ZTENH5,   ZQENH5,   PUEN5,    PVEN5 &
-   &, PTEN5,    PQEN5,    PQSEN5 &
+   &, PTEN5,    PQEN5,    PQSEN5,   PLITOT5 &
    &, PGEO5,    PGEOH5,   PAP5,     PAPH5 &
    &, PTENQ5,   PVERVEL5, ILWMIN &
    &, LDLAND,   LDCUM,    KTYPE,    ILAB &
@@ -775,7 +787,7 @@ CALL CUASCNTL &
    &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
    &, PTSPHY &
    &, ZTENH5,   ZQENH5,   PUEN5,    PVEN5 &
-   &, PTEN5,    PQEN5,    PQSEN5 &
+   &, PTEN5,    PQEN5,    PQSEN5,   PLITOT5 &
    &, PGEO5,    PGEOH5,   PAP5,     PAPH5 &
    &, PTENQ5,   PVERVEL5, ILWMIN &
    &, LDLAND,   LDCUM,    KTYPE,    ILAB &

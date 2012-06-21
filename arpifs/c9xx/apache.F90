@@ -1,9 +1,9 @@
 SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
            &PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,&
-           &PQL1,PQI1,PQA1,PSPD1,PWW1,LDPDEP,LDWHALF,LDWFULL,&
-           &LDHUM,LDWAT,LDICE,LDCFR,&
+           &PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,LDPDEP,LDWHALF,LDWFULL,&
+           &LDHUM,LDWAT,LDICE,LDCFR,LDO3,&
            &PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,&
-           &PQL2,PQI2,PQA2,PSPD2,PWH2,PWF2,&
+           &PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,&
            &PFI2,PRH2,PEORG,LDOBS,&
            &PEPR2F,PPR2H,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,&
            &LDNEIG1,LDNEIG2,PDTDZSG)
@@ -18,11 +18,12 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !     ----------
 !        *CALL* *APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,
 !    *           PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,
-!    *           PQL1,PQI1,PSPD1,PWW1,
+!    *           PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,LDPDEP,LDWHALF,LDWFULL,
+!    *           LDHUM,LDWAT,LDICE,LDCFR,LDO3,
 !    *           PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,
-!    *           PQL2,PQI2,PSPD2,PWH2,PWF2,
+!    *           PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,
 !    *           PFI2,PRH2,PEORG,LDOBS,
-!    *           PEPR2F,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
+!    *           PEPR2F,PPR2H,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
 !    *           LDNEIG1,LDNEIG2,PDTDZSG)
 
 !        EXPLICIT ARGUMENTS :
@@ -44,6 +45,7 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !        PQL1      : Liquid water 1
 !        PQI1      : Ice 1
 !        PQA1      : CLOUD COVER 1
+!        PO31      : ozone mixing ratio 1
 !        PSPD1     : Pressure Departure 1 (unscaled)
 !        PWW1      : Vertical Divergence 1 at half levels
 !        PORO2     : Orography 2
@@ -69,6 +71,7 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !        LDWAT     : pp of liquid water requested
 !        LDICE     : pp of ice requested
 !        LDCFR     : pp of cloud fraction requested
+!        LDO3     : pp of ozone mixing ratio requested
 !        LDPDEP    : pp of NH pressure departure requested
 !        LDWHALF   : pp of NH vertic. velocity at half levels requested
 !        LDWFULL   : pp of NH vertic. velocity at full levels requested
@@ -82,6 +85,7 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !        PQL2      : Liquid water 2
 !        PQI2      : Ice 2
 !        PQA2      : CLOUD COVER 2
+!        PO32      : ozone mixing ratio 2
 !        PSPD2     : Pressure Departure 2 (unscaled)
 !        PWH2,PWF2 : Vertical velocity w half and full levels 2
 !        PEPS2     : Surface Pressure 2
@@ -161,13 +165,13 @@ REAL_B :: PV00
 
 
 
-LOGICAL, INTENT(IN) :: LDHUM,   LDWAT,   LDICE,   LDCFR,   LDPDEP
+LOGICAL, INTENT(IN) :: LDHUM, LDWAT, LDICE, LDCFR, LDO3, LDPDEP
 LOGICAL, INTENT(IN) :: LDWHALF, LDWFULL
 
 REAL_B ::    PT1  (KPROMA,0:KLEV),    PQ1  (KPROMA,0:KLEV)
 REAL_B ::    PU1  (KPROMA,0:KLEV),    PV1  (KPROMA,0:KLEV)
 REAL_B ::    PQL1 (KPROMA,0:KLEV),    PQI1 (KPROMA,0:KLEV)
-REAL_B ::    PQA1 (KPROMA,0:KLEV)
+REAL_B ::    PQA1 (KPROMA,0:KLEV),    PO31 (KPROMA,0:KLEV)
 REAL_B ::    PSPD1(KPROMA,0:KLEV),    PWW1 (KPROMA,0:KLEV)
 
 REAL_B ::    PTS1  (KPROMA)     ,    PTS2  (KPROMA)
@@ -183,8 +187,8 @@ REAL_B ::    PT2   (KPROMA,KOPLEV),     PQ2  (KPROMA,KOPLEV)
 REAL_B ::    PU2   (KPROMA,KOPLEV),     PV2  (KPROMA,KOPLEV)
 REAL_B ::    PFI2  (KPROMA,KOPLEV),     PRH2 (KPROMA,KOPLEV)
 REAL_B ::    PQL2  (KPROMA,KOPLEV),     PQI2 (KPROMA,KOPLEV)
-REAL_B ::    PQA2  (KPROMA,KOPLEV),     PWF2 (KPROMA,KOPLEV)
-REAL_B ::    PSPD2 (KPROMA,KOPLEV)
+REAL_B ::    PQA2  (KPROMA,KOPLEV),     PO32  (KPROMA,KOPLEV)
+REAL_B ::    PSPD2 (KPROMA,KOPLEV),     PWF2 (KPROMA,KOPLEV)
 REAL_B ::    PWH2  (KPROMA,KOPLEV,0:1)
 
 ! *** Local Arrays ***
@@ -316,9 +320,10 @@ CALL AVAL(KPROMA,ISTART,IPROF,KLEV,KOPLEV,&
           &PPR2H,PEPR2F,PORO2,ZALFAF,ZALFAH,ZLNPR,ZALPH,ZDELP,&
           &ZRDELP,ZRTGR,ZRPRES,ZRPP,ZVDELB,ZVC,&
           &PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,ZR,&
-          &PQL1,PQI1,PQA1,PSPD1,PWW1,PQL2,PQI2,PQA2,PSPD2,PWH2,&
+          &PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,&
+          &PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,&
           &PWF2,ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,&
-          &LDOBS,LDHUM,LDWAT,LDICE,LDCFR,LDPDEP,LDWHALF,LDWFULL,&
+          &LDOBS,LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDPDEP,LDWHALF,LDWFULL,&
           &PEPS2)
 
 

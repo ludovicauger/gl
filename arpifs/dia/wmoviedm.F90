@@ -31,7 +31,7 @@ SUBROUTINE WMOVIEDM (CDCOMM,KLEV,PFPDAT,KPARAM,KTYP)
 !        Modified : 97-08-06 P. Lamboley format 4.2
 !        Modified : 97-12-15 D. Giard call to espeeresm
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of argument .FALSE. in 'CALL SPEREEDM'.
+!         - removal of argument .FALSE. in 'CALL SPEREE'.
 !         - removal of the last argument (.TRUE.) in 'CALL DIWRGRID'.
 !        Phasing  :  98-12-13 M. Zitouni:Removed LMESSP,NSTAGP,NLOENG because
 !                                        they were not used.
@@ -116,7 +116,7 @@ ICOMPRESS=0
 IDIMG=NDLON*(NDGLG+2)
 IF (KTYP == 0) THEN
   IOPROC=NAGDIO(1,KPARAM)
-  CALL SPEREEDM (1,1,PFPDAT,ZWRK)
+  CALL SPEREE (1,1,PFPDAT,ZWRK)
   IF (MYPROC /= IOPROC) THEN
     KGLEV(KPARAM)=KLEV
     CALL DIWRGRID(IOPROC,KPARAM,0,NGPTOT,ZWRK)

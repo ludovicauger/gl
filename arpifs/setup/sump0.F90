@@ -42,15 +42,16 @@ subroutine sump0(kulout,kulnam)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NINSTR1  ,NINSTR2  ,&
+USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
             &NPRINTLEV,LFDBOP   ,LMESSP   ,LALLOPR  ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT   ,LSLSYNC  ,&
+USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT    ,&
             &LSPLITIN ,LSPLITOUT,NPHASE   ,NLAGA    ,NVALAG   ,&
             &NCOSTLAG ,NLAGB    ,NSTRIN   ,NSTROUT  ,NFLDIN   ,&
             &NFLDOUT  ,NSLPAD   ,NLAGBDY  ,NINTYPE  ,NOUTTYPE ,&
-            &NLAGBDY  ,NUMLL    ,NPSURF   ,LBIDIR   ,NAPLAT   ,&
+            &NLAGBDY  ,NUMLL    ,NPSURF   ,LBIDIR   ,NAPSETS  ,&
             &NCOMBFLEN,LOCKIO
+USE YOMOMPDIST , ONLY : LOMPDIST
 USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
 
 
@@ -99,9 +100,7 @@ endif
 lockio=.true.
 lpptsf=.true.
 nslpad=0
-naplat=0
-ninstr1=0
-ninstr2=0
+napsets=0
 nphase=1
 nlaga=0
 nlagb=0
@@ -129,6 +128,8 @@ endif
 ncombflen=1800000
 nppbuflen=100000
 nppfiles=0
+
+lompdist=.false.
 
 call posnam(kulnam,'NAMPAR1')
 read(kulnam,nampar1)

@@ -3,7 +3,8 @@
    UTIL_ALLOC_IOBUF: Activates full, partial or no I/O-buffering for opened file
    UTIL_FREE_IOBUF : Frees allocated I/O-buffer space
 
-   Sami Saarinen, ECMWF, 13/3/96
+   Sami Saarinen, ECMWF, 13/03/96
+     "              "    16/08/99 : Change to use filehandle via pbfp()            
 
 */
 
@@ -14,6 +15,8 @@
 #include <sys/stat.h>
 #include <stdlib.h>
 #include <unistd.h>
+
+extern FILE *pbfp(long khandle);
 
 #ifdef RS6K
 #define util_alloc_iobuf_  util_alloc_iobuf
@@ -45,8 +48,7 @@ static void allocate_iobuf_data()
   }
 }
 
-void util_alloc_iobuf_(
-		       FILE **kunit, /* Already opened file pointer  */
+void util_alloc_iobuf_(long *khandle,      /* Already opened file handle */
 		 long *ibufsize,     /* 0      : "no" buffering => use system defaults & return
 					n  < 0 : device specific optimal buffer size is allocated 
 					n  > 0 : full buffering up to n bytes
@@ -54,15 +56,16 @@ void util_alloc_iobuf_(
 		 long *kret)         /* Return value: 0 = successful */
 {
   struct stat buf;
+  FILE *fp = pbfp(*khandle);
 
   *kret = 0;
 
-  if (fstat(fileno(*kunit),&buf) != 0) {    
+  if (fstat(fileno(fp),&buf) != 0) {    
     perror("UTIL_ALLOC_IOBUF");
     *kret = -1;
   }
   else if (*ibufsize != 0) {
-    int fildes = fileno(*kunit);
+    int fildes = fileno(fp);
     int length = 0;
     int bufsize = abs(*ibufsize);
     int optimal_size = (buf.st_blksize > 0) ? buf.st_blksize : BUFSIZ;
@@ -81,7 +84,7 @@ void util_alloc_iobuf_(
 	*kret = -1;
       }
 
-      if (setvbuf(*kunit, buffer, _IOFBF, n) != 0) {
+      if (setvbuf(fp, buffer, _IOFBF, n) != 0) {
 	perror("UTIL_ALLOC_IOBUF");
 	*kret = -1;
       }
@@ -104,10 +107,11 @@ void util_alloc_iobuf_(
 }
 
 
-void util_free_iobuf_(FILE **kunit,   /* Already opened file pointer  */
+void util_free_iobuf_(long *khandle,  /* Already opened file handle */
 		      long *kret)     /* Return value: 0 = successful */
 {
-  int fildes = fileno(*kunit);
+  FILE *fp = pbfp(*khandle);
+  int fildes = fileno(fp);
   *kret = 0;
 
   if (!iobuf_data) return;

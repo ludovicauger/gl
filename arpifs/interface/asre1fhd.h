@@ -3,7 +3,7 @@ SUBROUTINE ASRE1FHD(LDIO,KFIELD,KFLD2,KSTAB,KLENB,KLENGPB,KM,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NFLEVL   ,NLEI3    ,&
+USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NFLEVL   ,NLEI2,   NLEI3    ,&
             &NSTALB   ,NSTAUB
 USE YOMCT0   , ONLY : LMESSP
 USE YOMGEM   , ONLY : NDGLU
@@ -59,6 +59,7 @@ USE YOMMP    , ONLY : NPROCL   ,NPSP
 !     Modifications.
 !     --------------
 !        Original : 24-10-96
+!        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
 
 !     ------------------------------------------------------------------
 #endif
@@ -80,7 +81,7 @@ LOGICAL LDIO
 
 
 
-REAL_B :: PSOA(0:NLEI3,2*KFIELD),      PAOA(0:NLEI3,2*KFIELD)
+REAL_B :: PSOA(NLEI2,0:NLEI3),      PAOA(NLEI2,0:NLEI3)
 REAL_B :: PGPB(:)
 REAL_B :: PBUF(KLENB,NDGLG)
 INTEGER_M :: KSTAB(NSTALB:NSTAUB)

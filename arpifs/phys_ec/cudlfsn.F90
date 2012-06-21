@@ -14,6 +14,7 @@ SUBROUTINE CUDLFSN &
 
 !          M.TIEDTKE         E.C.M.W.F.    12/86 MODIF. 12/89
 
+
 !          PURPOSE.
 !          --------
 !          TO PRODUCE LFS-VALUES FOR CUMULUS DOWNDRAFTS
@@ -97,6 +98,7 @@ SUBROUTINE CUDLFSN &
 !          MODIFICATIONS
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
+!             99-06-04 : Optimisation        D.SALMOND 
 
 !----------------------------------------------------------------------
 
@@ -197,22 +199,35 @@ IF(LMFDD) THEN
 
 
   DO JK=3,KLEV-2
+
+   IF (LPHYLIN) THEN
+
     DO JL=KIDIA,KFDIA
-      IF (LPHYLIN) THEN
         ZTARG=PTEN(JL,JK)
         ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
         ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
         ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
         ZOELHM =ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI
         ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+ZOELHM             *PQSEN(JL,JK)
-      ELSE
-        ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+FOELHMCU(PTEN(JL,JK))*PQSEN(JL,JK)
-      ENDIF
       IF(ZHSK < ZHSMIN(JL)) THEN
         ZHSMIN(JL)=ZHSK
         IKHSMIN(JL)=JK
       ENDIF
     ENDDO
+
+   ELSE
+
+    DO JL=KIDIA,KFDIA
+        ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+FOELHMCU(PTEN(JL,JK))*PQSEN(JL,JK)
+      IF(ZHSK < ZHSMIN(JL)) THEN
+        ZHSMIN(JL)=ZHSK
+        IKHSMIN(JL)=JK
+      ENDIF
+    ENDDO
+
+   ENDIF
+
+
   ENDDO
   IKE=KLEV-3
   DO JK=3,IKE

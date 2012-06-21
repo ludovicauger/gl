@@ -4,7 +4,7 @@
 !
 !  Modules :
 !      EXTR_POSRES         12/97
-!      GETPREF (arpege)    12/97
+!      IPOS_CANAL          09/99
 !
 !  Auteur : Puech D.    CNRM/GMAP/AAD
 !
@@ -27,7 +27,6 @@
 
       USE EXTR_MODULE
       USE YOMEXTR
-!include "yomextr.h"
 
       INTEGER, INTENT(IN) :: KNBRES
       TYPE(REF_TOVS), INTENT(IN) :: PREF_NEW, PREF_ARCH(NBRESM)
@@ -77,55 +76,29 @@
 
 !=====================================================================
 
-!:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-
-      SUBROUTINE EXTR_CALPRED(PMODEL,PTPRED)
+      FUNCTION IPOS_CANAL(KNUMSAT,KNUMCANAL)
 
 !=====================================================================
-!  Objet : calcul des predicteurs a partir du profile modele
-!         - epaisseur 1000/300 hpa, 200/50hPa, Ts modele
-!           model total column water vapour
-!
-! niveaux de pression : cf extr_init.f
+!  Objet : Recherche position du canal dans le tableau d'archive
 !
 !  Arguments =
-!     Entree  : PMODEL = profiles modeles
-!     Sortie  : PTPRED = predicteurs 
-!               KCRD = 0:remplacement    1:ajout
-!
-!  Mises a jour
-!    06/05/1999 : V03 : modif niveaux predicteurs
+!     Entree  : KNUMSAT= numero de satellite
+!               KNUMCANAL = numero du canal
+!     Sortie  : IPOS_CANAL = prosition dans le tableau
 !=====================================================================
 
-      USE EXTR_MODULE
       USE YOMEXTR
-!include "yomextr.h"
+  
+      IPOS_CANAL=0
 
-      TYPE(VAL_MODELE), INTENT(IN) :: PMODEL
-      REAL, INTENT(OUT) :: PTPRED(NBPRED)
+      DO JC=1,NBCANO
+       IF( KNUMCANAL == NTNUMCANO(KNUMSAT,JC) ) THEN
+          IPOS_CANAL=JC
+	  RETURN
+       ENDIF
+      ENDDO
 
-      REAL ZTTV(NBNIMOD), ZTHU(NBNIMOD)
-      PTPRED(:)=0.
-
-! definition des constantes
-      ZCT1 = 287.0597*.5/9.80665
-      ZCT2 = 100.*.5/9.80665
-
-!  Calcul des Tv
-!--DP--      ZTHU(1:NBNIMOD-NBNIMOD) = 0.
-      ZTHU(1:NBNIMOD) = PMODEL%HU(1:NBNIMOD)
-      ZTTV = PMODEL%T / (1. - .6*ZTHU)
-
-!  Calcul des predicteurs
-      PTPRED(1) = 
-     &   ZCT1 * SUM((ZTTV(26:42) + ZTTV(25:41))*QTDLOGP(25:41))
-      PTPRED(2) = 
-     &   ZCT1 * SUM((ZTTV(14:21) + ZTTV(13:20))*QTDLOGP(13:20))
-      PTPRED(3) = PMODEL%TS
-      PTPRED(4) = 
-     &   ZCT2 * SUM((ZTHU(2:43) + ZTHU(1:42))*QTDP(1:42))
-      RETURN
-
-      END SUBROUTINE EXTR_CALPRED
+      RETURN 
+      END FUNCTION IPOS_CANAL
 
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

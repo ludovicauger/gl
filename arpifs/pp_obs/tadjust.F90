@@ -32,7 +32,6 @@ SUBROUTINE TADJUST(KOBS,KSET,POROG,KSAVE)
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RG
-USE YOMCT0   , ONLY : LSIMUL
 USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
 USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMALT
 USE YOMCMBDY , ONLY : NCMVNM   ,NCMVAR
@@ -76,13 +75,6 @@ IBODLN = INTREA(ROBSAR(ICURPO+NCMBLN))
 ZSTHE  = ROBSAR(ICURPO+NCMALT)
 ZOROG  = POROG / RG
 ZDIF   = ZSTHE-ZOROG
-!     if missing, replace station altitude with model orographie.
-IF( LSIMUL )    THEN
-  if (zsthe == RMDI) then
-    ROBSAR(ICURPO+NCMALT) = zorog
-    ZSTHE = ZOROG
-  endif
-ENDIF
 
 !*       1.1      LOOP OVER THE OBS.
 

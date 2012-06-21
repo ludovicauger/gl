@@ -57,6 +57,7 @@ C          SEE *COMMON* DECK.
 #include "prfvar.h"
 #include "geopth.h"
 #include "xxtau.h"
+#include "prflim.h"
 C
       INTEGER, INTENT(IN) :: KNPF
       REAL ZVAP(KNPF),ZOZO(KNPF)
@@ -87,7 +88,7 @@ C               CALCULATE LAYER WATER VAPOUR
            ZVAP(JK)=DPRES(1)*WMIX(1,JK)
            SQWVAP(1,JK)=SQRT(ZVAP(JK))
 C               CALCULATE LAYER OZONE
-           ZOZO(JK)=DPRES(1)*OZON(1,JK)
+           ZOZO(JK)=DPRES(1)*MAX(OZON(1,JK),OZMIN(1,KSAT))
            SQOZON(1,JK)=SQRT(ZOZO(JK))
  210  CONTINUE
       DO 230 JL=2,JPLEV
@@ -99,7 +100,9 @@ C               CALCULATE LAYER OZONE
                      ZVAP(JK)=DPRES(JL)*0.5*(WMIX(JL,JK)+WMIX(JL-1,JK))
                 ENDIF
                 SQWVAP(JL,JK)=SQRT(ZVAP(JK))
-                ZOZO(JK)=DPRES(JL)*0.5*(OZON(JL,JK)+OZON(JL-1,JK))
+                ZOZO(JK)=DPRES(JL)*0.5
+     *                  *( MAX(OZON(JL  ,JK),OZMIN(JL  ,KSAT))
+     *                    +MAX(OZON(JL-1,JK),OZMIN(JL-1,KSAT)))
                 SQOZON(JL,JK)=SQRT(ZOZO(JK))
  220       CONTINUE
  230  CONTINUE

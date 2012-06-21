@@ -41,6 +41,7 @@ SUBROUTINE WRPLPPG(CDCONF)
 !        Modified : 95-10-20 M.Hamrud - Interface block for EXTGPF
 !        Modified : 95-10-20 M.Hamrud (Merge with DM version)
 !        Modified : 97-10-14 G.Mozdzynski (support mpi-io)
+!        Modified : 99-05-07 D.Dent       (remove scaling for relative humidity)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -58,14 +59,14 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NPROMA   ,&
             &NFGPUA   ,NG2D1    ,NSMAX    ,NSPEC2G  ,NSPEC2   ,&
             &LGPUA    ,LGPQ     ,LGPL     ,LGPI     ,LGPA     ,&
-            &LSPQ     ,NFPAUXB
+            &LSPQ     ,LGPO3    ,NFPAUXB
 USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPP ,NSEC3    ,&
             &NSEC4    ,RSEC3    ,NSEC2GG  ,RSEC2    ,NTOTENS  ,&
             &NENSFNB  ,NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBW    ,&
             &NGRBVO   ,NGRBD    ,NGRBR    ,NGRBCLWC ,NGRBCIWC ,&
-            &NGRBCC
+            &NGRBCC   ,NGRBO3
 USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNPL    ,LINC     ,&
             &NFDBREF  ,NLPATH
 USE YOMPPC   , ONLY : M3DSPP   ,M3DGGP   ,NO3DSP   ,NOPLEV   ,NO3DGGP  ,LMSLP
@@ -104,7 +105,7 @@ INTEGER_M :: IBF, IBSET, ICODE, ICOUNT, ID1, IDAY, IDD,&
              &IGRIBCD, IHOUR, IHOUR1, IHOURS, II, IINC, &
              &IJUMP, ILEN, ILENF, ILENG, ILENR, ILEVEL, &
              &ILEVLC, ILOCLV, IM1, IMIN, IMM, IMTS, INF, &
-             &IPARAM, IPROCA, IPT, IPTA, IPTI, IPTL, IPTQ, &
+             &IPARAM, IPROCA, IPT,IPTA,IPTI,IPTL,IPTQ,IPTO3,&
              &IRCV, ISEC, ISENDER, ISHMAX, ISKIP, ISND, &
              &ISP, IST, ISTAT, ITAG, ITAGR, IWORD, IYYMMD, &
              &IYYYY, IYYYY1, J, JA, JCODE, JF, JFLOOP, &
@@ -432,9 +433,8 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
 
 !     RELATIVE HUMIDITY.
 
-        ZFAC=100._JPRB
         DO J=1,NSPEC2
-          ZFPDAT1(J)=SPAUX(ILOCLV,J,2)*ZFAC
+          ZFPDAT1(J)=SPAUX(ILOCLV,J,2)
         ENDDO
       ELSEIF( IPARAM == 151 )THEN
 
@@ -563,12 +563,17 @@ IF (LGPUA) THEN
   ENDIF
 
   IPTQ  = -99999
+  IPTO3 = -99999
   IPTL  = -99999
   IPTI  = -99999
   IPTA  = -99999
   IPT = 1
   IF (LGPQ) THEN
     IPTQ = IPT
+    IPT  = IPT+NOPLEV
+  ENDIF
+  IF (LGPO3) THEN
+    IPTO3 = IPT
     IPT  = IPT+NOPLEV
   ENDIF
   IF (LGPL) THEN
@@ -586,8 +591,10 @@ IF (LGPUA) THEN
   ICOUNT = 0
   DO JCODE=1,NO3DGGP
     ICODE = M3DGGP(JCODE)
-    IF    (ICODE == NGRBQ   ) THEN
+    IF    (ICODE == NGRBQ  ) THEN
       IPT = IPTQ-1
+    ELSEIF(ICODE == NGRBO3  ) THEN
+      IPT = IPTO3-1
     ELSEIF(ICODE == NGRBCLWC) THEN
       IPT = IPTL-1
     ELSEIF(ICODE == NGRBCIWC) THEN

@@ -89,7 +89,7 @@ CALL setparam_obsort(NOUT,'SYNC_READ',    lsyncread, iret)
 CALL setparam_obsort(NOUT,'WRITE_ZERO_BUFR',.TRUE., iret)
 
 i_seqno_offset(:) = 0
-increment = 1000000     ! Keep this less than 21 million / JPMXBF6H
+increment = 2000000     ! Keep this less than 21 million / JPMXBF6H
 i_seqno_offset(1) = 0
 !     do j=2,JPMXBF6H
 !     do j=2,JPMXBF6H+1

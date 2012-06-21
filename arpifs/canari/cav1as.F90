@@ -1,5 +1,5 @@
 SUBROUTINE CAV1AS(KPROMA,KNBPT,KTASK,PSLN,PGP,PESIG,PCAGUE,&
-                  &PGELAT,PGELAM,PGNORDL,PGNORDM,PGM,PRCORI)
+                  &PGELAT,PGELAM,PGNORDL,PGNORDM,PGM)
 !****-------------------------------------------------------------------
 !****   CAV1AS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE VENT A 10M
 !****-------------------------------------------------------------------
@@ -10,8 +10,8 @@ SUBROUTINE CAV1AS(KPROMA,KNBPT,KTASK,PSLN,PGP,PESIG,PCAGUE,&
 !***              IN       KTASK  : numero de la tache (multitasking)
 !***              IN       PSLN   :
 !***              IN/OUT   PGP    : buffer des champs pdg de l'analyse
-!***              IN       PESIG, PCAGUE, PGELAT, PGELAM :
-!***              IN       PGNORDL, PGNORDM, PGM, PRCORI :
+!***              IN       PESIG, PCAGUE, PGELAT, PGELAM
+!***              IN       PGNORDL, PGNORDM, PGM
 
 !     COMMONS: - QADOCK - CONTIENT LA TABLE DE CONTINGENCE
 !     -------             PREDICTEURS/PREDICTANTS ET DES CONTRAINTES
@@ -28,7 +28,6 @@ SUBROUTINE CAV1AS(KPROMA,KNBPT,KTASK,PSLN,PGP,PESIG,PCAGUE,&
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG
 USE QAPAVU   , ONLY : JPPXU1    ,JPPXV1  
-USE YOMCST   , ONLY : ROMEGA
 USE YOMDPHY  , ONLY : NGP
 USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NAV1
 USE QADOCK   , ONLY : QDSTVA   ,MINMA
@@ -46,7 +45,7 @@ INTEGER_M :: KTASK
 
 
 
-REAL_B :: PSLN(KPROMA), PGP(KPROMA,NGP), PRCORI(KNBPT)
+REAL_B :: PSLN(KPROMA), PGP(KPROMA,NGP)
 REAL_B :: PGELAT(KNBPT), PGELAM(KNBPT), PGNORDL(KNBPT), PGNORDM(KNBPT)
 REAL_B :: PESIG(2*NFLEVG+5,KNBPT), PCAGUE(2,KNBPT), PGM(KNBPT)
 
@@ -86,8 +85,8 @@ ZGNORDL(:) = PGNORDL(:)/PGM(:)
 !**          --------------------------------------------
 
 DO JROF = 1 , KNBPT
-  ZSIGPS(JROF) = PESIG(NFLEVG,JROF)/MAX(ROMEGA,ABS(PRCORI(JROF)))
-  ZSIGPS(JROF+KNBPT) = PESIG(NFLEVG,JROF)/ MAX(ROMEGA,ABS(PRCORI(JROF)))
+  ZSIGPS(JROF) = PESIG(2*NFLEVG+5,JROF)
+  ZSIGPS(JROF+KNBPT) = PESIG(2*NFLEVG+5,JROF)
 ENDDO
 
 !**---------------------------------------------------------------------
@@ -102,7 +101,7 @@ INXI(1) = JPPXU1
 INXI(2) = JPPXV1
 
 ZDELPI = 5000._JPRB
-ZCORMIN = 0.15_JPRB
+ZCORMIN = 0.10_JPRB
 
 ZDSTVA = _ZERO_
 

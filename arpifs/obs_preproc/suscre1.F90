@@ -46,12 +46,12 @@ SUBROUTINE SUSCRE1
 #include "tsmbkind.h"
 
 USE YOMSCREE , ONLY : NIDAIR   ,NGLSYN   ,NGLSHI   ,NGLAIR   ,&
-            &NGLDRI   ,NGLTOV   ,NGLSSM   ,NGLSAT   ,NCDYTL   ,&
-            &NCDSTL   ,NCDATL   ,NCDDTL   ,NCDTTL   ,NCDITL   ,&
-            &NCDWTL   ,&
-            &NRDBRR   ,&
-            &NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,&
-            &NDEPNE
+            &NGLDRI   ,NGLTOV   ,NGLGEO   ,NGLSSM   ,NGLSAT   ,&
+            &NGLSAM   ,NCDYTL   ,NCDSTL   ,NCDATL   ,NCDDTL   ,&
+            &NCDTTL   ,NCDGTL   ,NCDITL   ,NCDWTL   ,NCDMTL   ,&
+            &NRDBRR   ,NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,&
+            &NDEPEX   ,NDEPNE
+
 USE YOMLEVSE , ONLY : NLLNVA   ,NLLNDA   ,N2MUPNT  ,N2MVPNT  ,&
             &N2MTPNT  ,N2MRPNT  ,NUPNT    ,NVPNT    ,NZPNT    ,&
             &NTPNT    ,NRPNT    ,RSTDPL
@@ -143,8 +143,10 @@ NGLSHI = 0
 NGLAIR = 0
 NGLDRI = 0
 NGLTOV = 0
+NGLGEO = 0
 NGLSSM = 0
 NGLSAT = 0
+NGLSAM = 0
 
 !*          6.3   NUMBER OF ITEMS PER REPORT IN TIME-LOCATION ARRAYS
 
@@ -168,13 +170,21 @@ NCDDTL = 13
 
 NCDTTL = 13
 
-!*             6.3.6   SSMI REPORTS
+!*             6.3.6   GEOS REPORTS
+
+NCDGTL = 10
+
+!*             6.3.7   SSMI REPORTS
 
 NCDITL = 13
 
-!*             6.3.7   SATOB REPORTS
+!*             6.3.8   SATOB REPORTS
 
 NCDWTL = 13
+
+!*             6.3.8   SATAM REPORTS
+
+NCDMTL = 14
 
 !*          6.4   RDB-FLAGGED REPORTS/DATUMS
 

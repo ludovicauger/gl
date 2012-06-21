@@ -55,6 +55,7 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC &
 !        Original : 88-02-04
 !        Modified : 94-10-11 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
+!        Modified : 99-06-04 Optimisation   D.SALMOND
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -83,10 +84,11 @@ REAL_B :: PRTGR(KPROMA,KFLEV)
 REAL_B :: PRPRES(KPROMA,KFLEV),PRPP(KPROMA,KFLEV)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IFIRST, JLEV, JLON
+INTEGER_M :: IFIRST, JLEV, JLON, JJ, JTEMP, JM
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZTOPPRES
+REAL_B :: ZRPRES(KPROMA,2)
 
 !     ------------------------------------------------------------------
 
@@ -119,19 +121,35 @@ ENDIF
 
 
 IF(NDLNPR == 0) THEN
+
+  JJ=1
+  JM=2
+
+  DO JLON=KSTART,KPROF
+    ZRPRES(JLON,JM)=_ONE_/PRES(JLON,IFIRST-1)
+  ENDDO
+
   DO JLEV=IFIRST,KFLEV
     DO JLON=KSTART,KPROF
+
+      ZRPRES(JLON,JJ)=_ONE_/PRES(JLON,JLEV)
+
       PDELP (JLON,JLEV)=PRES(JLON,JLEV)-PRES(JLON,JLEV-1)
       PRDELP(JLON,JLEV)=_ONE_/PDELP(JLON,JLEV)
-      PRPP  (JLON,JLEV)=_ONE_/(PRES(JLON,JLEV)*PRES(JLON,JLEV-1))
-      PLNPR (JLON,JLEV)=LOG(PRES(JLON,JLEV)/PRES(JLON,JLEV-1))
+      PRPP  (JLON,JLEV)=ZRPRES(JLON,JJ)*ZRPRES(JLON,JM)
+      PLNPR (JLON,JLEV)=LOG(PRES(JLON,JLEV)*ZRPRES(JLON,JM))
       PALPH (JLON,JLEV)=_ONE_-PRES(JLON,JLEV-1)*PRDELP(JLON,JLEV)&
        &*PLNPR(JLON,JLEV)
       PRTGR (JLON,JLEV)=PRDELP(JLON,JLEV)&
        &*(PVDELB(JLEV)+PVC(JLEV)*PLNPR(JLON,JLEV)*PRDELP(JLON,&
        &JLEV))
-      PRPRES(JLON,JLEV)=_ONE_/PRES(JLON,JLEV)
+      PRPRES(JLON,JLEV)=ZRPRES(JLON,JJ)
     ENDDO
+
+    JTEMP=JM
+    JM=JJ
+    JJ=JTEMP
+
   ENDDO
 
   DO JLEV=1,IFIRST-1

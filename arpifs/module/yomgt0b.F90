@@ -13,6 +13,8 @@ SAVE
 
 ! NLENGT0B : length of buffer
 ! GT0BUF   : buffer
+! GPDEPART : Gridpoint departures (used to run 4dVar without the model in
+!            the truncated Newton minimization scheme).
 ! NSTAGT0B : start adresses for segments within buffer (according to
 !            to processors to whom data is gonna be sent)
 ! NSTAGT1B : start adresses for segments within buffer - same as NSTAGT0B
@@ -31,7 +33,7 @@ INTEGER_M :: NFLDSGT1
 INTEGER_M :: NLENGT0B1
 INTEGER_M :: NLENGT1B1
 
-REAL_B,ALLOCATABLE:: GT0BUF(:)
+REAL_B,ALLOCATABLE:: GT0BUF(:), GPDEPART(:,:,:)
 INTEGER_M,ALLOCATABLE:: NSTAGT0B(:)
 INTEGER_M,ALLOCATABLE:: NSTAGT1B(:)
 INTEGER_M,ALLOCATABLE:: NLTSGTB(:)

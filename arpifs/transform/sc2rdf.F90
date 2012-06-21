@@ -1,5 +1,5 @@
 SUBROUTINE SC2RDF(LDIO,KGL1,KGL2,KFIELDS,KSTAB,KLENB,&
-                  &KIOFOU,PGPB,KLENGPB,PGA,KSTRIDE)
+                  &KIOFOU,PGPB,KLENGPB,PGA,KSTRIDE,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -30,6 +30,7 @@ USE YOMSC2   , ONLY : NSTABUF
 !                              KLENGPB - dimension of PGPB
 !                              PGA - grid point array
 !                              KSTRIDE - Buffer stride
+!                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :  None
 !        --------------------
@@ -53,6 +54,7 @@ USE YOMSC2   , ONLY : NSTABUF
 !        Original : 91-10-01
 !        Modified : 93-05-25 M.Hamrud (reduce unesseccery IO)
 !        Modified : 94-04-06 R. El Khatib (KSTRIDE instead of LDDERR)
+!        =99-03-29= Deborah Salmond  JUMP in FTINV changed to 1
 !     ------------------------------------------------------------------
 #endif
 
@@ -63,10 +65,11 @@ IMPLICIT NONE
 
 LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KLENB,KIOFOU
+INTEGER_M,INTENT(IN)  :: KFFIELDS
 REAL_B   ,INTENT(IN)  :: PGPB(:)
 INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
 INTEGER_M,INTENT(IN)  :: KLENGPB,KSTRIDE
-REAL_B   ,INTENT(OUT) :: PGA(NPROMAG,KFIELDS)
+REAL_B   ,INTENT(OUT) :: PGA(KFFIELDS,NPROMAG)
 ! === END OF INTERFACE BLOCK ===
 REAL_B :: ZIFBUF(KLENB)
 
@@ -78,37 +81,42 @@ INTERFACE
 #include "sc2rdfb.h"
 END INTERFACE
 
-!     ------------------------------------------------------------------
-
-!*       1.    READ IN FOURIER DATA.
-!              ----------------------
-DO JGL=KGL1,KGL2
-
-  IF(LDIO) THEN
+IF (LDIO) THEN
+  DO JGL=KGL1,KGL2
     ILEN=KSTRIDE*NMEN(JGL)+2*KFIELDS
     IBLKS=(ILEN-1)/512+1
     ILEN=IBLKS*512
     IREC=JGL
     IZBUF=LOC(ZIFBUF)
     CALL MIOREAD(KIOFOU,IREC,ILEN,IZBUF,'WAIT')
-  ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       2.    COPY VARIABLES.
-!              ---------------
-
-  ISTADR=NSTABUF(JGL)
-  IF (LMESSP) THEN
-    ISTGB=0
-  ELSE
-    ISTGB=KSTAB(JGL)
-  ENDIF
-  ILAT=JGL
-  CALL SC2RDFB(LDIO,KFIELDS,ILAT,ISTADR,ISTGB,KSTRIDE,KLENGPB,&
-   &PGA,PGPB,ZIFBUF,KLENB)
-
-ENDDO
+    ISTADR=NSTABUF(JGL)
+    IF (LMESSP) THEN
+      ISTGB=0
+    ELSE
+      ISTGB=KSTAB(JGL)
+    ENDIF
+    ILAT=JGL
+    CALL SC2RDFB(LDIO,KFIELDS,ILAT,ISTADR,ISTGB,KSTRIDE,KLENGPB,&
+     &PGA,PGPB,ZIFBUF,KLENB,KFFIELDS)
+  ENDDO
+ELSE
+!$OMP PARALLEL PRIVATE(JGL,ISTADR,ISTGB,ILAT)
+!$OMP DO SCHEDULE(STATIC,1)
+  DO JGL=KGL1,KGL2
+    ISTADR=NSTABUF(JGL)
+    IF (LMESSP) THEN
+      ISTGB=0
+    ELSE
+      ISTGB=KSTAB(JGL)
+    ENDIF
+    ILAT=JGL
+    CALL SC2RDFB(LDIO,KFIELDS,ILAT,ISTADR,ISTGB,KSTRIDE,KLENGPB,&
+     &PGA,PGPB,ZIFBUF,KLENB,KFFIELDS)
+  ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
+ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -40,7 +40,7 @@ SUBROUTINE SPECRTSM(KDIR)
 !        M.Hamrud : 95-10-20 Interface block for EXTGPF
 !        F.Rabier : 95-12-12 Also computes T from TV and Q
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - one dummy argument less in SPEREESM.
+!         - one dummy argument less in SPEREE.
 !         - ZREAL does not contain any longer polar value, non polar values
 !           are stored from elements 1 to NGPTOTG of ZREAL.
 !     ------------------------------------------------------------------
@@ -92,7 +92,7 @@ END INTERFACE
 
 DO JLEV=1,NFLEVG
   IFLP=0
-  CALL SPEREESM(NFLSUR,1,SPT(JLEV,1),ZT)
+  CALL SPEREE(NFLSUR,1,SPT(JLEV,1),ZT)
   IF(LGPQ) THEN
     INF=1
     IBF=1
@@ -109,7 +109,7 @@ DO JLEV=1,NFLEVG
     ENDDO
     IFLP=IFLP+NFLEVG
   ELSE
-    CALL SPEREESM(NFLSUR,1,SPQ(JLEV,1),ZQ)
+    CALL SPEREE(NFLSUR,1,SPQ(JLEV,1),ZQ)
   ENDIF
 
   IF(LGPO3) IFLP=IFLP+NFLEVG
@@ -130,7 +130,7 @@ DO JLEV=1,NFLEVG
     ENDDO
     IFLP=IFLP+NFLEVG
   ELSEIF(LSPL) THEN
-    CALL SPEREESM(NFLSUR,1,SPW(JLEV,1),ZL)
+    CALL SPEREE(NFLSUR,1,SPW(JLEV,1),ZL)
   ENDIF
   IF(LGPI) THEN
     INF=1
@@ -147,7 +147,7 @@ DO JLEV=1,NFLEVG
       ENDDO
     ENDDO
   ELSEIF(LSPI) THEN
-    CALL SPEREESM(NFLSUR,1,SPS(JLEV,1),ZI)
+    CALL SPEREE(NFLSUR,1,SPS(JLEV,1),ZI)
   ENDIF
   DO JGL=1,NDGL
     CALL GPRCP(NDLON,1,NLOEN(JGL),1,ZQ(1+NSTAGP(JGL)),&
@@ -163,7 +163,7 @@ DO JLEV=1,NFLEVG
       ENDDO
     ENDIF
   ENDDO
-  CALL REESPESM(NFLSUR,1,SPT(JLEV,1),ZT)
+  CALL REESPE(NFLSUR,1,SPT(JLEV,1),ZT)
 ENDDO
 
 !     ------------------------------------------------------------------

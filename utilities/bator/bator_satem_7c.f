@@ -7,16 +7,13 @@
 !  - 0 -  Declaration et initialisations des variables
 !         --------------------------------------------
 
-
-#include "pardimo_bator.h"
-#include "yomddrp_bator.h"
-#include "yomlwp_bator.h"
-#include "yompin_bator.h"
-#include "yomtomv_bator.h"
-#include "yomcsts_bator.h"
-#include "yomctpm_bator.h"
-
-C------------------------------------------------------------------------
+#include "bator_pardimo.h"
+#include "bator_yomddrp.h"
+#include "bator_yomlwp.h"
+#include "bator_yompin.h"
+#include "bator_yomtomv.h"
+#include "bator_yomcsts.h"
+#include "bator_yomctpm.h"
 
       INTEGER   MOBS(KDIMO),KADRO(KNBOBS)
       REAL      ROLL(KDIMO)
@@ -26,8 +23,7 @@ C------------------------------------------------------------------------
       REAL      ZPBASZ(JPNNCZ),ZPHAUTZ(JPNNCZ)
       REAL      ZODZ(JPONCZ),ZNDZ(JPNNCZ),ZNPBAS(JPNNCZ)
 
-
-#include "yombitu_bator.h"
+#include "bator_yombitu.h"
 
       ZPBASZ( 1) = 100000.
       ZPBASZ( 2) =  70000.
@@ -67,7 +63,7 @@ C------------------------------------------------------------------------
         INLV = MOBS(IADO+NCINLV)
         DO JW=1,INLV
           IADW = IADO + NCILET + (JW-1)*NCILBO
-          IVNM = MOBS(IADW+NCIVNM)
+          IVNM = MOBS(IADW+NCIVNM) 
           IF ( IVNM.EQ.NVNUMB(67) ) THEN
             MOBS(IADW+NCIVNM) = NVNUMB(4)
             ROLL(IADW+NCIVAR) = RCOEF*RG*ROLL(IADW+NCIVAR)*
@@ -95,7 +91,7 @@ C------------------------------------------------------------------------
           IF ( IVNM.EQ.NVNUMB(4) ) THEN
 
             IF ( ZPPP.EQ.85000. ) THEN
-              INDICE = 1
+              INDICE = 1 
               IF ( ZPRL.NE.ZPBASZ(1) ) ZNPBAS(1) = ZPRL
               IPREF  = 1
             ELSE IF ( ZPPP.EQ.70000. ) THEN
@@ -213,7 +209,7 @@ C------------------------------------------------------------------------
 
         IF ( ZODZ(10).NE.RABSI .AND. ZODZ(11).NE.RABSI ) THEN
           ZNDZ(5) = ZODZ(10) + ZODZ(11)
-        ELSE IF ( ZODZ(11).NE.RABSI  ) THEN
+        ELSE IF ( ZODZ(11).NE.RABSI  ) THEN 
           ZNDZ(5) = ZODZ(11)
         ENDIF
 
@@ -221,7 +217,7 @@ C------------------------------------------------------------------------
 
         IF ( ZODZ(13).NE.RABSI .AND. ZODZ(14).NE.RABSI ) THEN
           ZNDZ(7) = ZODZ(13) + ZODZ(14)
-        ELSE IF ( ZODZ(14).NE.RABSI  ) THEN
+        ELSE IF ( ZODZ(14).NE.RABSI  ) THEN 
           ZNDZ(7) = ZODZ(14)
         ENDIF
 
@@ -230,25 +226,25 @@ C------------------------------------------------------------------------
 !  - 4 -  Modification des codes qualite
 !         ------------------------------
 
-        INCQCV(1) = MAX0(IOCQCV(1),IOCQCV(2))
+        INCQCV(1) = MAX0(IOCQCV(1),IOCQCV(2)) 
         INCQCV(2) = IOCQCV(3)
-        INCQCV(3) = MAX0(IOCQCV(4),IOCQCV(5))
-        INCQCV(4) = MAX0(IOCQCV(6),IOCQCV(7),IOCQCV(8),IOCQCV(9))
-        INCQCV(5) = MAX0(IOCQCV(10),IOCQCV(11))
+        INCQCV(3) = MAX0(IOCQCV(4),IOCQCV(5)) 
+        INCQCV(4) = MAX0(IOCQCV(6),IOCQCV(7),IOCQCV(8),IOCQCV(9)) 
+        INCQCV(5) = MAX0(IOCQCV(10),IOCQCV(11)) 
         INCQCV(6) = IOCQCV(12)
-        INCQCV(7) = MAX0(IOCQCV(13),IOCQCV(14))
+        INCQCV(7) = MAX0(IOCQCV(13),IOCQCV(14)) 
 
-        INCQPA(1) = MAX0(IOCQPA(1),IOCQPA(2))
+        INCQPA(1) = MAX0(IOCQPA(1),IOCQPA(2)) 
         INCQPA(2) = IOCQPA(3)
-        INCQPA(3) = MAX0(IOCQPA(4),IOCQPA(5))
-        INCQPA(4) = MAX0(IOCQPA(6),IOCQPA(7),IOCQPA(8),IOCQPA(9))
-        INCQPA(5) = MAX0(IOCQPA(10),IOCQPA(11))
+        INCQPA(3) = MAX0(IOCQPA(4),IOCQPA(5)) 
+        INCQPA(4) = MAX0(IOCQPA(6),IOCQPA(7),IOCQPA(8),IOCQPA(9)) 
+        INCQPA(5) = MAX0(IOCQPA(10),IOCQPA(11)) 
         INCQPA(6) = IOCQPA(12)
-        INCQPA(7) = MAX0(IOCQPA(13),IOCQPA(14))
+        INCQPA(7) = MAX0(IOCQPA(13),IOCQPA(14)) 
 
 !-----------------------------------------------------------------------
 
-!  - 6 -  Ecriture des wagons non concernes par la transformation
+!  - 6 -  Ecriture des wagons non concernes par la transformation 
 !         du profil
 !         -------------------------------------------------------
 

@@ -125,7 +125,7 @@ ELSEIF (KSW == 4) THEN
 ELSE
   STOP 'SUAERSN: WRONG NUMBER OF SPECTRAL INTERVALS'
 ENDIF
-PRINT *,'END OF SUAERSN'
+
 !      ----------------------------------------------------------------
 
 RETURN

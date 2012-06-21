@@ -41,6 +41,7 @@ SUBROUTINE GPNORM1(PFLD,KDIM,KFIELDS,KSTGLO,KTYPE)
 !     Modifications.
 !     --------------
 !        Original : 96-07-07
+!        Modified : 99-09-05 Inserted SET2PE. D.Salmond 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -165,7 +166,8 @@ IF (NPROC > 1) THEN
       DO JB=1,NPRGPEW
         DO JA=1,NPRGPNS
 
-          IRCV = (JB-1)*NPRGPNS + JA
+          CALL SET2PE(IRCV,JA,JB,0,0)
+
           IF (IRCV == IGPNMASTER) THEN
             ZSTOBUF(IST:IEND,:)=ZSTOLOCAL(IST:IEND,:)
           ELSE

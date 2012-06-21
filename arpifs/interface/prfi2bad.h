@@ -48,6 +48,8 @@ SUBROUTINE PRFI2BAD(LDIO,KFIELD,KSTAB,KLENB,KLENGPB,KM,KMLOC,&
 !     --------------
 !        Original : 90-07-01
 !        L. Isaksen 96-02-20 - Adapted for Message Passing
+!        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
+!        C. Temperton 99-06-15 - Bugfix for LMESSP=.FALSE.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -65,7 +67,7 @@ IMPLICIT NONE
 LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KFIELD,KLENB,KLENGPB,KM,KMLOC
 INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
-REAL_B   ,INTENT(IN)  :: PAIA(0:NLED1,NLED2),PSIA(0:NLED1,NLED2)
+REAL_B   ,INTENT(IN)  :: PAIA(NLED2,0:NLED1),PSIA(NLED2,0:NLED1)
 REAL_B   ,INTENT(OUT) :: PGPB(:)
 REAL_B   ,INTENT(OUT) :: PBUF(:,:)
 END SUBROUTINE PRFI2BAD

@@ -1,4 +1,5 @@
-SUBROUTINE GAVGE(PAVE,PFLD,KDIM,KSTGLO,KTYPE,KGL1,KGL2)
+SUBROUTINE GAVGE(PAVE,KGL1,KGL2,PGPNAUX,PSTOBUF)
+
 
 !**** *gavge * - Routine to calculate reproducible global average
 
@@ -8,16 +9,14 @@ SUBROUTINE GAVGE(PAVE,PFLD,KDIM,KSTGLO,KTYPE,KGL1,KGL2)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GAVGE(PFLD,KDIM,KSTGLO,KTYPE) *
+!        *CALL* *GAVGE(GAVGE(PAVE,KGL1,KGL2,PGPNAUX,PSTOBUF)*
 
 !        Explicit arguments :
 !        --------------------
-!        PAVE     : The global average of the field (output)
-!        PFLD     : if nproc is > 1 then PFLD is the distributed field
-!        KDIM     : work dimension
-!        KSTGLO   : Offset identifying where actual work package starts
-!        KTYPE    : =1 If field only contains points from real Globe
-!                   =2 If field contains extension point and latitudes
+!        PAVE      : The global average of the field (output)
+!        KGL1,KGL2 : first and last latitudes
+!        PGPNAUX   : Global field
+!        PSTOBUF   : Local field
 
 !        Implicit arguments :
 !        --------------------
@@ -42,6 +41,7 @@ SUBROUTINE GAVGE(PAVE,PFLD,KDIM,KSTGLO,KTYPE,KGL1,KGL2)
 !        This routine : 97-01-30, Based on GPNORM1
 !        GPNORM1 : 96-07-07 L. Isaksen *ECMWF*
 !        L. Isaksen 98-01-01 : Fix for NPRTRV>1
+!        G. Mozdzynski 99-10-06 : reorganisation for OpenMP
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -53,7 +53,6 @@ USE YOMTAG   , ONLY : MTAGGPNORM
 USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
 USE YOMDIM   , ONLY : NDGL
-USE YOMSC2   , ONLY : NSTABUF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMLEG   , ONLY : RW
@@ -67,28 +66,19 @@ INTEGER_M :: KGL1
 INTEGER_M :: KGL2
 
 
-
-INTEGER_M,INTENT(IN) :: KDIM,KSTGLO,KTYPE
-REAL_B,INTENT(IN)    :: PFLD (KDIM)
+REAL_B :: PGPNAUX (NGPTOTG), PSTOBUF(NGPTOTMX)
 REAL_B,INTENT(OUT)   :: PAVE
 
 REAL_B,ALLOCATABLE :: ZCOMBUF(:)
 
-!     ZSTOBUF and ZGPNAUX should persist between calls when NPROMA
-!     striding is used.
-REAL_B,POINTER :: ZSTOBUF(:)
-REAL_B,POINTER :: ZGPNAUX(:)
-SAVE ZSTOBUF,ZGPNAUX,IOFF
-DATA IOFF/0/
-
 INTEGER_M :: ICOMBFLENP, ITAGGPNORM
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUFLEN, IEND, IENDP, IENLOOP, IERR, IGL1,&
+INTEGER_M :: IBUFLEN, IEND, IENLOOP, IERR, IGL1,&
              &IGL2, IGLG, IGLOFF, IGPNMASTER, IGPPC, ILAST, &
-             &ILEN, ILENR, ILOFF, INMAX, INUMCOM, IOFF, &
-             &IPOS, IRCV, ISENDER, IST, ISTLOOP, ISTP, &
-             &ITAG, ITAGR, J, JA, JB, JCOM, JGL, JL, JLON
+             &ILEN, ILENR, ILOFF, INUMCOM, IOFF, &
+             &IPOS, IRCV, ISENDER, IST, ISTLOOP, &
+             &ITAG, ITAGR, J, JA, JB, JCOM, JGL, JLON, IOFF
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZAVE, ZLATOT
@@ -103,41 +93,6 @@ PAVE=_ZERO_
 !     The global surface pressure average has to be available on the PE that owns
 !     wavenumber zero (a_set=NPROCM(0)) and the surface pressure (b_set=NBSETSP)
 CALL SET2PE(IGPNMASTER,0,0,NPROCM(0),NBSETSP)
-INMAX=KSTGLO+KDIM-1
-
-IF (.NOT.ASSOCIATED(ZGPNAUX)) ALLOCATE (ZGPNAUX(NGPTOTG))
-IF (.NOT.ASSOCIATED(ZSTOBUF)) ALLOCATE (ZSTOBUF(NGPTOTMX))
-
-IF (NPROC == 1) THEN
-!       Serial
-  IF (KTYPE == 2) THEN
-    DO JGL=KGL1,KGL2
-      ISTP=NSTABUF(JGL)+1
-      IENDP=ISTP+NLOEN(JGL)-1
-      DO JL=ISTP,IENDP
-        IOFF=IOFF+1
-        ZGPNAUX(IOFF)=PFLD(JL)
-      ENDDO
-    ENDDO
-  ELSE
-    DO JL=KSTGLO,MIN(INMAX,NGPTOT)
-      ZGPNAUX(JL)=PFLD(JL-KSTGLO+1)
-    ENDDO
-  ENDIF
-ELSE
-!       Parallel
-  DO JL=KSTGLO,MIN(INMAX,NGPTOT)
-    ZSTOBUF(JL)=PFLD(JL-KSTGLO+1)
-  ENDDO
-ENDIF
-
-!     If NPROMA striding is not finished then return
-IF (KTYPE == 1.AND.INMAX < NGPTOT) RETURN
-IF (KTYPE == 2.AND.IOFF < NGPTOT) RETURN
-IF(NPROC == 1.AND.KTYPE == 2.AND.IOFF /= NGPTOT) THEN
-!        This should not happen
-  CALL ABOR1('GAVGE problem')
-ENDIF
 IOFF=0
 
 !     Send data to IGPNMASTER
@@ -151,7 +106,7 @@ IF (NPROC > 1) THEN
     ITAG = ITAGGPNORM+MYPROC*200+JCOM
     IST=(JCOM-1)*IGPPC+1
     IEND=MIN(IST+IGPPC-1,NGPTOTMX)
-    ZCOMBUF(1:IEND-IST+1)=ZSTOBUF(IST:IEND)
+    ZCOMBUF(1:IEND-IST+1)=PSTOBUF(IST:IEND)
     CALL MPE_SEND(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IGPNMASTER),ITAG,0,0,0,IERR)
     IF( IERR < 0 )THEN
       CALL ABOR1(' GAVGE: ERROR IN MPE_SEND')
@@ -168,7 +123,7 @@ IF (NPROC > 1) THEN
           IF( IERR < 0 )THEN
             CALL ABOR1(' GAVGE: ERROR IN MPE_RECV')
           ENDIF
-          ZSTOBUF(IST:IEND)=ZCOMBUF(1:IEND-IST+1)
+          PSTOBUF(IST:IEND)=ZCOMBUF(1:IEND-IST+1)
 
 !             Take split latitudes into account
 
@@ -194,7 +149,7 @@ IF (NPROC > 1) THEN
             ISTLOOP=MAX(1,IST-ILEN)
             IENLOOP=MIN(NONL(IGLG,JB),IEND-ILEN)
             DO JLON=ISTLOOP,IENLOOP
-              ZGPNAUX(IOFF+ILOFF+NSTA(IGLG,JB)+JLON-1)=ZSTOBUF(ILEN+JLON)
+              PGPNAUX(IOFF+ILOFF+NSTA(IGLG,JB)+JLON-1)=PSTOBUF(ILEN+JLON)
             ENDDO
             ILEN = ILEN + NONL(IGLG,JB)
             ILOFF = ILOFF + NLOENG(JGL)
@@ -210,7 +165,7 @@ IF (NPROC > 1) THEN
   DEALLOCATE (ZCOMBUF)
 ENDIF
 
-! Now ZGPNAUX contains the core region for the whole Globe organised
+! Now PGPNAUX contains the core region for the whole Globe organised
 ! from N-S and E-W
 
 IF (MYPROC == IGPNMASTER.OR.NPROC == 1) THEN
@@ -222,7 +177,7 @@ IF (MYPROC == IGPNMASTER.OR.NPROC == 1) THEN
   DO JGL=1,NDGL
     ZLATOT=_ZERO_
     DO JLON=1,NLOENG(JGL)
-      ZLATOT=ZLATOT+ZGPNAUX(IPOS)
+      ZLATOT=ZLATOT+PGPNAUX(IPOS)
       IPOS=IPOS+1
     ENDDO
     ZAVE=ZAVE+ZLATOT*RW(JGL)/NLOENG(JGL)
@@ -237,8 +192,6 @@ IF (MYPROC == IGPNMASTER.OR.NPROC == 1) THEN
 
 ENDIF
 
-DEALLOCATE (ZGPNAUX)
-DEALLOCATE (ZSTOBUF)
 
 RETURN
 END SUBROUTINE GAVGE

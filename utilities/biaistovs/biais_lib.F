@@ -63,7 +63,7 @@
 !=====================================================================
 !  Objet : Calcul d'une nouvelle date = date + nb de reseaux
 !  Arguments =
-!     Entree  : KDATE = date yymmddhh
+!     Entree  : KDATE = date yyyymmddhh
 !               KNBJ = nb de reseaux
 !=====================================================================
 

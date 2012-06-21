@@ -3,20 +3,25 @@ SUBROUTINE SUAFN3
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOS3DF  ,JPOS2DF  ,JPOSPHY
+USE PARFPOS  , ONLY : JPOS3DF  ,JPOS2DF  ,JPOSPHY  ,JPOSSCVA
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &CNQ      ,CNR      ,CNVV     ,CNVOR    ,CNDIV    ,&
             &CNPSI    ,CNKHI    ,CNW      ,CNS      ,CNTH     ,&
             &CNTPW    ,CNCLF    ,CNWND    ,CNETH    ,CNABS    ,&
             &CNSTD    ,CNPV     ,CNWPV    ,CNSCVA   ,CNSHD    ,&
-            &CNP      ,CNUA1    ,CNUA2    ,CNUA3    ,CNSP     ,&
+            &CNP      ,CNPD     ,CNVD     ,CNVW     ,&
+            &CNUA1    ,CNUA2    ,CNUA3    ,CNSP     ,&
             &CNMSL    ,CNFIS    ,CNGM     ,CNFOL    ,CNSU1    ,&
-            &CNSU2    ,CNSU3    ,CNSU4    ,CNSU5    ,CNLSM    ,&
+            &CNSU2    ,CNSU3    ,CNSU4    ,CNSU5    ,CNWWS    ,&
+            &CNLNSP   ,CNLSM    ,&
             &CNGFIS   ,CNST     ,CNDST    ,CNRDST   ,CNSSW    ,&
             &CNDSW    ,CNRDSW   ,CNCSSW   ,CNCDSW   ,CNSD     ,&
             &CNSR     ,CNBSR    ,CNAL     ,CNEMIS   ,CNSDOG   ,&
-            &CNVEG    ,CNLAN    ,CNACOT   ,CNDPAT   ,CNCLSP   ,&
+            &CNVEG    ,CNLAN    ,CNACOT   ,CNDPAT   ,CNIVEG   ,&
+            &CNRSMIN  ,CNARG    ,CNSAB    ,CND2     ,CNLAI    ,&
+            &CNHV     ,CNZ0H    ,CNIC     ,CNALSN   ,CNSNDE   ,&
+            &CNBAAL   ,CNCLSP   ,&
             &CNCCP    ,CNCLSS   ,CNCCSF   ,CNCUSS   ,CNCVSS   ,&
             &CNCSSH   ,CNCSLH   ,CNCTSP   ,CNCTCC   ,CNCBLD   ,&
             &CNCSSR   ,CNCSMR   ,CNCSTR   ,CNCTSR   ,CNCTTR   ,CNCCCC   ,&
@@ -36,19 +41,24 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &CNXSTR   ,CNXTSR   ,CNXTTR   ,CNXUBL   ,CNXVBL   ,&
             &CNXTBL   ,CNXQBL   ,CNXGBL   ,CNXST    ,CNXDT    ,&
             &CNXSW    ,CNXDW    ,CNXSNS   ,CNFDSW   ,CNFSSW   ,&
-            &MNAM3DS  ,MNAM2DS  ,MNAMPDS  ,&
+            &CNO3MX   ,MNAM3DS  ,MNAM2DS  ,MNAMPDS  ,&
             &NBZ      ,NBT      ,NBU      ,NBV      ,&
             &NBQ      ,NBR      ,NBS      ,NBVV     ,NBVOR    ,&
             &NBDIV    ,NBTH     ,NBPSI    ,NBKHI    ,NBW      ,&
             &NBTPW    ,NBCLF    ,NBWND    ,NBETH    ,NBABS    ,&
             &NBSTD    ,NBSHD    ,NBPV     ,NBWPV    ,NBSCVA   ,&
-            &NBP      ,NBUA1    ,NBUA2    ,NBUA3    ,NBSP     ,&
+            &NBP      ,NBPD     ,NBVD     ,NBVW     ,&
+            &NBUA1    ,NBUA2    ,NBUA3    ,NBSP     ,&
             &NBMSL    ,NBFIS    ,NBGM     ,NBFOL    ,NBSU1    ,&
-            &NBSU2    ,NBSU3    ,NBSU4    ,NBSU5    ,NBLSM    ,&
+            &NBSU2    ,NBSU3    ,NBSU4    ,NBSU5    ,NBWWS    ,&
+            &NBLNSP   ,NBLSM    ,&
             &NBGFIS   ,NBST     ,NBDST    ,NBRDST   ,NBSSW    ,&
             &NBDSW    ,NBRDSW   ,NBCSSW   ,NBCDSW   ,NBSD     ,&
             &NBSR     ,NBBSR    ,NBAL     ,NBEMIS   ,NBSDOG   ,&
-            &NBVEG    ,NBLAN    ,NBACOT   ,NBDPAT   ,NBCLSP   ,&
+            &NBVEG    ,NBLAN    ,NBACOT   ,NBDPAT   ,NBIVEG   ,&
+            &NBRSMIN  ,NBARG    ,NBSAB    ,NBD2     ,NBLAI    ,&
+            &NBHV     ,NBZ0H    ,NBIC     ,NBALSN   ,NBSNDE   ,&
+            &NBBAAL   ,NBCLSP   ,&
             &NBCCP    ,NBCLSS   ,NBCCSF   ,NBCUSS   ,NBCVSS   ,&
             &NBCSSH   ,NBCSLH   ,NBCTSP   ,NBCTCC   ,NBCBLD   ,&
             &NBCSSR   ,NBCSMR   ,NBCSTR   ,NBCTSR   ,NBCTTR   ,NBCCCC   ,&
@@ -67,7 +77,8 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &NBXLSP   ,NBXCP    ,NBXLSS   ,NBXCSF   ,NBXSSR   ,&
             &NBXSTR   ,NBXTSR   ,NBXTTR   ,NBXUBL   ,NBXVBL   ,&
             &NBXTBL   ,NBXQBL   ,NBXGBL   ,NBXST    ,NBXDT    ,&
-            &NBXSW    ,NBXDW    ,NBXSNS   ,NBFDSW   ,NBFSSW
+            &NBXSW    ,NBXDW    ,NBXSNS   ,NBFDSW   ,NBFSSW   ,&
+            &NBO3MX
 
 #ifdef DOC
 
@@ -109,6 +120,10 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
 !        ORIGINAL : 98-04-08 from SUAFN
 !        D. Giard : 99-03-15 superficial frozen water
 !        1999-04-19, J.M. Piriou: Moon radiation.
+!        1999-10-12, K.YESSAD: additional cleaning:
+!          - print all variables used at METEO-FRANCE (add missing prints)
+!          - print variables in the same order as they are computed in
+!            suafn1.f90 and suafn2.f90.
 !     ------------------------------------------------------------------
 #endif
 
@@ -117,7 +132,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: J
+INTEGER_M :: I,J,JVAR
 
 
 !     ------------------------------------------------------------------
@@ -127,6 +142,14 @@ INTEGER_M :: J
 
 WRITE(UNIT=NULOUT,FMT='('' MODULE YOMAFN'')')
 WRITE(UNIT=NULOUT,FMT='(/,'' UPPER AIR FIELDS FROM DYNAMIC :'')')
+
+I=JPOSSCVA
+DO JVAR=1,I
+  WRITE(UNIT=NULOUT,FMT=&
+   &'(1X,A42,1X,I2,'' : CNSCVA = '',A12,4X,''   NBSCVA = '',I2)')&
+   &'Passive scalar nr',JVAR,CNSCVA(JVAR),NBSCVA(JVAR)
+ENDDO
+
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNZ    = '',A12,4X,''   NBZ    = '',I2)')&
  &'Geopotential',CNZ,NBZ
@@ -146,26 +169,11 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNR    = '',A12,4X,''   NBR    = '',I2)')&
  &'Relative humidity',CNR,NBR
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNVV   = '',A12,4X,''   NBVV   = '',I2)')&
- &'Vertical velocity',CNVV,NBVV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNW    = '',A12,4X,''   NBW    = '',I2)')&
- &'atmospheric liquid water',CNW,NBW
-WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNS    = '',A12,4X,''   NBS    = '',I2)')&
  &'atmospheric solid water',CNS,NBS
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCLF  = '',A12,4X,''   NBCLF  = '',I2)')&
- &'cloud fraction',CNCLF,NBCLF
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSCVA = '',A12,4X,''   NBSCVA = '',I2)')&
- &'Passive scalars',CNSCVA(1),NBSCVA(1)
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,''            '',A12,4X,''            '',I2)')&
- &'               ',CNSCVA(2),NBSCVA(2)
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,''            '',A12,4X,''            '',I2)')&
- &'               ',CNSCVA(3),NBSCVA(3)
+ &'(1X,A45,'' : CNVV   = '',A12,4X,''   NBVV   = '',I2)')&
+ &'Vertical velocity',CNVV,NBVV
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNVOR  = '',A12,4X,''   NBVOR  = '',I2)')&
  &'Vorticity',CNVOR,NBVOR
@@ -173,17 +181,26 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNDIV  = '',A12,4X,''   NBDIV  = '',I2)')&
  &'Divergence',CNDIV,NBDIV
 WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNTH   = '',A12,4X,''   NBTH   = '',I2)')&
+ &'Potential temperature',CNTH,NBTH
+WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNPSI  = '',A12,4X,''   NBPSI  = '',I2)')&
  &'velocity potential',CNPSI,NBPSI
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNKHI  = '',A12,4X,''   NBKHI  = '',I2)')&
  &'Stream function',CNKHI,NBKHI
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNTH   = '',A12,4X,''   NBTH   = '',I2)')&
- &'Potential temperature',CNTH,NBTH
+ &'(1X,A45,'' : CNW    = '',A12,4X,''   NBW    = '',I2)')&
+ &'atmospheric liquid water',CNW,NBW
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNTPW  = '',A12,4X,''   NBTPW  = '',I2)')&
  &'theta prime w',CNTPW,NBTPW
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNCLF  = '',A12,4X,''   NBCLF  = '',I2)')&
+ &'cloud fraction',CNCLF,NBCLF
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNO3MX = '',A12,4X,''   NBO3MX = '',I2)')&
+ &'ozone',CNO3MX,NBO3MX
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNWND  = '',A12,4X,''   NBWND  = '',I2)')&
  &'Wind velocity',CNWND,NBWND
@@ -208,6 +225,15 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNP    = '',A12,4X,''   NBP    = '',I2)')&
  &'Pressure',CNP,NBP
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNPD   = '',A12,4X,''   NBPD   = '',I2)')&
+ &'Rescaled Pressure Departure',CNPD,NBPD
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNVD   = '',A12,4X,''   NBVD   = '',I2)')&
+ &'Rescaled Pseudo Vertical Divergence',CNVD,NBVD
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNVW   = '',A12,4X,''   NBVW   = '',I2)')&
+ &'True Vertical NH Velocity',CNVW,NBVW
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNUA1  = '',A12,4X,''   NBUA1  = '',I2)')&
  &'Free upper air field nr 1',CNUA1,NBUA1
@@ -249,6 +275,12 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNSU5  = '',A16,''   NBSU5  = '',I2)')&
  &'ICAO Tropopause temperature',CNSU5,NBSU5
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNWWS  = '',A16,''   NBWWS  = '',I2)')&
+ &'Surface NH Vertical Velocity',CNWWS,NBWWS
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNLNSP = '',A16,''   NBLNSP = '',I2)')&
+ &'Logarithm of Surface pressure',CNLNSP,NBLNSP
 
 WRITE(UNIT=NULOUT,FMT='(/,'' SURFACE FIELDS FROM PHYSIC :'')')
 WRITE(UNIT=NULOUT,FMT=&
@@ -272,12 +304,6 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNDSW  = '',A16,''   NBDSW  = '',I2)')&
  &'Deep soil wetness',CNDSW,NBDSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNFSSW = '',A16,''   NBFSSW = '',I2)')&
- &'Frozen superficial soil wetness',CNFSSW,NBFSSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNFDSW = '',A16,''   NBFDSW = '',I2)')&
- &'Frozen deep soil wetness',CNFDSW,NBFDSW
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNRDSW = '',A16,''   NBRDSW = '',I2)')&
  &'Relaxation deep soil wetness',CNRDSW,NBRDSW
@@ -317,6 +343,49 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNDPAT = '',A16,''   NBDPAT = '',I2)')&
  &'Direction of main axis of topography',CNDPAT,NBDPAT
+! * ISBA fields 
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNIVEG = '',A16,''   NBIVEG = '',I2)')&
+ &'Index of vegetation',CNIVEG,NBIVEG
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNRSMIN= '',A16,''   NBRSMIN= '',I2)')&
+ &'Stomatal minimum resistance',CNRSMIN,NBRSMIN
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNARG  = '',A16,''   NBARG  = '',I2)')&
+ &'Percentage of clay within soil',CNARG,NBARG
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNSAB  = '',A16,''   NBSAB  = '',I2)')&
+ &'Percentage of sand within soil',CNSAB,NBSAB
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CND2   = '',A16,''   NBD2   = '',I2)')&
+ &'Soil depth',CND2,NBD2
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNLAI  = '',A16,''   NBLAI  = '',I2)')&
+ &'Leaf area index',CNLAI,NBLAI
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNHV   = '',A16,''   NBHV   = '',I2)')&
+ &'Resistance to evapotranspiration',CNHV,NBHV
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNZ0H  = '',A16,''   NBZ0H  = '',I2)')&
+ &'(Roughness length for heat)*g',CNZ0H,NBZ0H
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNIC   = '',A16,''   NBIC   = '',I2)')&
+ &'Interception content',CNIC,NBIC
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNALSN = '',A16,''   NBALSN = '',I2)')&
+ &'Surface snow albedo',CNALSN,NBALSN
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNSNDE = '',A16,''   NBSNDE = '',I2)')&
+ &'Surface snow density',CNSNDE,NBSNDE
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNBAAL = '',A16,''   NBBAAL = '',I2)')&
+ &'Surface albedo for non snowed areas',CNBAAL,NBBAAL
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNFDSW = '',A16,''   NBFDSW = '',I2)')&
+ &'Frozen deep soil wetness',CNFDSW,NBFDSW
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNFSSW = '',A16,''   NBFSSW = '',I2)')&
+ &'Frozen superficial soil wetness',CNFSSW,NBFSSW
 
 WRITE(UNIT=NULOUT,FMT='(/,'' CUMULATED FLUXES :'')')
 WRITE(UNIT=NULOUT,FMT=&
@@ -355,9 +424,6 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCSSR = '',A16,''   NBCSSR = '',I2)')&
  &'Surface solar radiation',CNCSSR,NBCSSR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSMR = '',A16,''   NBCSMR = '',I2)')&
- &'Surface downward moon radiation',CNCSMR,NBCSMR
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCSTR = '',A16,''   NBCSTR = '',I2)')&
  &'Surface Thermal radiation',CNCSTR,NBCSTR
@@ -481,8 +547,14 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCTP  = '',A16,''   NBCTP  = '',I2)')&
  &'Transpiration',CNCTP,NBCTP
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNCSMR = '',A16,''   NBCSMR = '',I2)')&
+ &'Surface downward moon radiation',CNCSMR,NBCSMR
 
 WRITE(UNIT=NULOUT,FMT='(/,'' INSTANTANEOUS DIAGNOSTICS :'')')
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNXTCC = '',A16,''   NBXTCC = '',I2)')&
+ &'Total Cloud cover',CNXTCC,NBXTCC
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNX10U = '',A16,''   NBX10U = '',I2)')&
  &'U-component of wind at 10 meters (pbl)',CNX10U,NBX10U
@@ -490,26 +562,14 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNX10V = '',A16,''   NBX10V = '',I2)')&
  &'V-component of wind at 10 meters (pbl)',CNX10V,NBX10V
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXX2T = '',A16,''   NBXX2T = '',I2)')&
- &'Maximum temperature at 2 meters',CNXX2T,NBXX2T
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXN2T = '',A16,''   NBXN2T = '',I2)')&
- &'Minimum temperature at 2 meters',CNXN2T,NBXN2T
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXC   = '',A16,''   NBXC   = '',I2)')&
- &'Cloudiness',CNXC,NBXC
-WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNX2T  = '',A16,''   NBX2T  = '',I2)')&
- &'Temerature at 2 meters (pbl)',CNX2T,NBX2T
+ &'Temperature at 2 meters (pbl)',CNX2T,NBX2T
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNX2SH = '',A16,''   NBX2SH = '',I2)')&
  &'Specific Humidity at 2 meters (pbl)',CNX2SH,NBX2SH
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNX2RH = '',A16,''   NBX2RH = '',I2)')&
  &'Relative Humidity at 2 meters (pbl)',CNX2RH,NBX2RH
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXTCC = '',A16,''   NBXTCC = '',I2)')&
- &'Total Cloud cover',CNXTCC,NBXTCC
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXCCC = '',A16,''   NBXCCC = '',I2)')&
  &'Convective Cloud Cover',CNXCCC,NBXCCC
@@ -522,6 +582,15 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXLCC = '',A16,''   NBXLCC = '',I2)')&
  &'Low Cloud Cover',CNXLCC,NBXLCC
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNXX2T = '',A16,''   NBXX2T = '',I2)')&
+ &'Maximum temperature at 2 meters',CNXX2T,NBXX2T
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNXN2T = '',A16,''   NBXN2T = '',I2)')&
+ &'Minimum temperature at 2 meters',CNXN2T,NBXN2T
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNXC   = '',A16,''   NBXC   = '',I2)')&
+ &'Cloudiness',CNXC,NBXC
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXCVU = '',A16,''   NBXCVU = '',I2)')&
  &'Contribution of Convection to U',CNXCVU,NBXCVU
@@ -547,6 +616,12 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXTUS = '',A16,''   NBXTUS = '',I2)')&
  &'Contribution of Turbulence to Cp.T',CNXTUS,NBXTUS
 WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNXGDU = '',A16,''   NBXGDU = '',I2)')&
+ &'Contribution of Gravity Wave drag to U',CNXGDU,NBXGDU
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNXGDV = '',A16,''   NBXGDV = '',I2)')&
+ &'Contribution of Gravity Wave drag to V',CNXGDV,NBXGDV
+WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXLSP = '',A16,''   NBXLSP = '',I2)')&
  &'Large Scale Precipitation',CNXLSP,NBXLSP
 WRITE(UNIT=NULOUT,FMT=&
@@ -558,12 +633,6 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXCSF = '',A16,''   NBXCSF = '',I2)')&
  &'Convective Snow Fall',CNXCSF,NBXCSF
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXGDU = '',A16,''   NBXGDU = '',I2)')&
- &'Contribution of Gravity Wave drag to U',CNXGDU,NBXGDU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXGDV = '',A16,''   NBXGDV = '',I2)')&
- &'Contribution of Gravity Wave drag to V',CNXGDV,NBXGDV
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXSSR = '',A16,''   NBXSSR = '',I2)')&
  &'Surface solar radiation',CNXSSR,NBXSSR
@@ -606,6 +675,7 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXSNS = '',A16,''   NBXSNS = '',I2)')&
  &'Snow mass',CNXSNS,NBXSNS
+
 WRITE(UNIT=NULOUT,FMT='(5('' ('',I5,'')''))')(MNAM3DS(J), J=1,JPOS3DF)
 WRITE(UNIT=NULOUT,FMT='(4('' ('',I5,'')''))')(MNAM2DS(J),J=1,JPOS2DF)
 WRITE(UNIT=NULOUT,FMT='(4('' ('',I5,'')''))')(MNAMPDS(J),J=1,JPOSPHY)

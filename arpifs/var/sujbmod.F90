@@ -171,7 +171,7 @@ IF(CDJBTYPE == 'NONSEP93') THEN
 !       1.2 Check validity of input data
 
   ALLOCATE(ZVAR(IDIM1))
-  ZDMX=_ZERO_
+  ZDMX=0._JPRB
   DO JJ=1,IDIM1
     ZVAR(JJ)=ZMAT(JJ,JJ)
     DO JK=1,JJ-1
@@ -191,7 +191,7 @@ IF(CDJBTYPE == 'NONSEP93') THEN
   IF (ZVMI < 1.E-5_JPRB*ZMAX) CALL ABOR1('Too small variances')
 
 !       Check Schwartz inequality (necessary but not sufficient !)
-  ZCMAX=_ZERO_
+  ZCMAX=0._JPRB
   DO JJ=1,IDIM1
     DO JK=1,JJ-1
       ZCMAX=MAX( ZCMAX,ABS( ZMAT(JJ,JK)/SQRT(ZVAR(JJ)*ZVAR(JK)) ) )
@@ -283,7 +283,7 @@ IF(CDJBTYPE == 'NONSEP93') THEN
 !       the full correction is always in the list even if lambda=1
 !       is not actually used.
   NBMOCV=1
-  ZLAMB(1)=_ONE_
+  ZLAMB(1)=1._JPRB
   DO JJ=1,NBDYSZ
     IF((ZLAMBDA(JJ)>ZEPS).AND.&
      &(MINVAL(ABS(ZLAMB(1:NBMOCV)-ZLAMBDA(JJ)) )>ZEPS)) THEN
@@ -380,7 +380,7 @@ IF(CDJBTYPE == 'NONSEP93') THEN
     ZTARGV(:,:)= ZL*ZMOCV(:,:) + (_ONE_-ZL)*ZCORV(:,:)
 
 !           Security check : are they correl matrices ?
-    ZDIS=_ZERO_
+    ZDIS=0._JPRB
     DO JJ=1,IFLEV
       ZDIS=MAX( ZDIS, ABS(ZTARGP(JJ,JJ)-_ONE_) )
       ZDIS=MAX( ZDIS, ABS(ZTARGV(JJ,JJ)-_ONE_) )
@@ -454,12 +454,12 @@ IF(CDJBTYPE == 'NONSEP93') THEN
       WRITE(NULOUT,*) 'Diagnosing modified T-cors'
 !             Reconstruct effective P correls
       ZBUFPP(:,:)=ZCORP(:,:)
-      ZDET=_ZERO_
+      ZDET=0._JPRB
       ZEPS=100._JPRB*TINY(ZZZ)
       CALL MINV(ZBUFPP,IFLEV,IFLEV,ZWK,ZDET,ZEPS,0,1)
       ZBUFPP(:,:)=MATMUL(ZBUFPP(:,:),FMOCVP(:,:,1,1))
       ZBUFPP(:,:)=MATMUL(TRANSPOSE(FMOCVP(:,:,1,1)),ZBUFPP(:,:))
-      ZDET=_ZERO_
+      ZDET=0._JPRB
       ZEPS=100._JPRB*TINY(ZZZ)
       CALL MINV(ZBUFPP,IFLEV,IFLEV,ZWK,ZDET,ZEPS,0,1)
 !             Put them into T space using old P stdev profile
@@ -488,12 +488,12 @@ IF(CDJBTYPE == 'NONSEP93') THEN
       WRITE(NULOUT,*) 'Diagnosing modified Vor-cors'
 !             Reconstruct effective Vor correls
       ZBUFPP(:,:)=ZCORV(:,:)
-      ZDET=_ZERO_
+      ZDET=0._JPRB
       ZEPS=100._JPRB*TINY(ZZZ)
       CALL MINV(ZBUFPP,IFLEV,IFLEV,ZWK,ZDET,ZEPS,0,1)
       ZBUFPP(:,:)=MATMUL(ZBUFPP(:,:),FMOCVV(:,:,1,1))
       ZBUFPP(:,:)=MATMUL(TRANSPOSE(FMOCVV(:,:,1,1)),ZBUFPP(:,:))
-      ZDET=_ZERO_
+      ZDET=0._JPRB
       ZEPS=100._JPRB*TINY(ZZZ)
       CALL MINV(ZBUFPP,IFLEV,IFLEV,ZWK,ZDET,ZEPS,0,1)
 !             write effective Vor-cors

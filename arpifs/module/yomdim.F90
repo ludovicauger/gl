@@ -58,6 +58,9 @@ SAVE
 ! NGPBLKS: number of grid point blocks, i.e. the number of calls
 !          to cpg and cpglag per scan2mdm call.It is only used in
 !          DM version and defined as (NGPTOT-1)/NPROMA+1
+! LOPTPROMA : .TRUE. NPROMA will be optimised
+!           : .FALSE. NPROMA will not be optimised (forced by
+!           : negative NPROMA in namelist)
 
 ! === NUMBER OF FIELDS ===
 
@@ -470,6 +473,7 @@ LOGICAL LSPA
 LOGICAL LOZSP
 LOGICAL LGPQIN
 LOGICAL LCLDPIN
+LOGICAL LOPTPROMA
 
 INTEGER_M :: NFPXLEV
 INTEGER_M :: NFPGT1

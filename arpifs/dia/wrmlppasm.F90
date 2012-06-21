@@ -4,8 +4,8 @@ SUBROUTINE WRMLPPASM(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
-USE YOMCT0   , ONLY : NCONF    ,LIOGPP   ,LIOGPUA  ,LCOORD   ,          &
-                    & LNHDYN   ,LOBSC1   ,LFBDAP   ,LRPLANE  ,LCANARI
+USE YOMCT0   , ONLY : NCONF    ,LIOGPP   ,LIOGPUA, LNHDYN, LOBSC1, &
+                    & LCANARI  ,LRPLANE  ,LFBDAP
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,                    &
@@ -30,8 +30,7 @@ USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNRF    ,CFNAN    ,          &
                     & NLPATH
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ   ,NGPTOTG
-USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LMADIA   ,LTWANA   ,          &
-                    & LTWGRA   ,LTWLCZ
+USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LTWANA   ,LTWGRA   ,LTWLCZ
 USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
 USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOGPP   ,          &
                     & NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
@@ -106,8 +105,10 @@ USE YOMINI   , ONLY : LINITER
 !        non polar values are now stored from element 1 to element NGPTOTG.
 !       Modified  98-09-07  D. Giard (save grid-point fields - finalisation)
 !       Modified  98-09-10  C. Fischer: change name of passive tracers
+!       Modified  99-10-20  R. El Khatib : use suppdate
 !       Modified  99-07-06  A.Peuch : add ozone
 !       Modified  99-07-19  D. Giard (LINITER moved from YOMNMIA to YOMINI)
+!       Modified  99-07-20  M.Hamrud  remove options
 !     ------------------------------------------------------------------
 #endif
 
@@ -142,13 +143,13 @@ INTEGER_M :: IFLDPTU(NFGPUA),ILEVEL(NFGPUA)
 INTEGER_M :: ILMO(12)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBF, IBUFNO, ICHUNKS, ICOUNT, IDMOPL, IEF,&
+INTEGER_M :: IBF, ICHUNKS, ICOUNT, IDMOPL, IEF,&
              &IFCAN, IFIELD, IFIELDST, IFIELM, IFISBA, &
-             &IFLDSCH, IFTHER, IINC, ILEV, IMNUM, IMTS, &
+             &IFLDSCH, IFTHER, IINC, ILEV, IMTS, &
              &INBARI, INBARP, INBCSP, INBPDG, IND, INDEX, &
              &INF, INGRIB, INGRIG, INIMES, IPT, IPUILA, &
              &IREP, ISEC, ISTRON, JC, JCH, JF, JGL, JJ, &
-             &JLEV, JLON, JNM, JSP, JV, JVAR
+             &JLEV, JLON, JNM, JSP, JV, JVAR, IDTIME
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZWGHT
@@ -231,27 +232,6 @@ ELSEIF(LTWGRA) THEN
   CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFGRA,'UNKNOWN',&
    &.TRUE.,.TRUE.,INIMES,INBARP,INBARI,CNMCA)
 
-ELSEIF(LMADIA) THEN
-
-  CLFDEP=CFNDEP
-  IF (NSTEP < 0) THEN
-    CLFDEP(10:10)='-'
-    IINC=ABS(NSTEP)
-  ELSEIF (NCONF/100 == 1) THEN
-    IMTS=NINT(REAL(NSTEP,JPRB)*TSTEP/60._JPRB)
-    IINC=(IMTS/60)*100+MOD(IMTS,60)
-  ELSE
-    IINC=NSTEP
-  ENDIF
-  WRITE(CLFDEP(7:9),'(I3.3)') NSIM4D
-  WRITE(CLFDEP(11:14),'(I4.4)') IINC
-  WRITE(NULOUT,'('' WRITE MOD-AN DEP. ON FILE '',A16)') CLFDEP
-  INBARP = NFLEV * NS3D + NS2D
-  INIMES = 0
-  INBARI = 0
-  CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFDEP,'UNKNOWN',&
-   &.TRUE.,.TRUE.,INIMES,INBARP,INBARI,CNMCA)
-
 ELSEIF (LTWLCZ) THEN
   CLFSV="SVARPE000+0000"
   IF (NSTEP < 0) THEN
@@ -314,47 +294,8 @@ CALL LFIMST(IREP,NTRJSH,.FALSE.)
 
 !*       1.2   DECIDE ON SUITABLE TIME UNIT.
 
-IMNUM=2**16-1
-ISEC=NINT(REAL(NSTEP,JPRB)*TSTEP)
-IBUFNO=2
-!    YEAR
-IDATEF(1) = NINDAT / 10000
-!    MONTH
-IDATEF(2) = (NINDAT - 10000*IDATEF(1) ) / 100
-!    DAY IN THE MONTH
-IDATEF(3) = NINDAT - 10000*IDATEF(1) - 100*IDATEF(2)
-!    HOUR IN THE DAY   (0 OR 12)
-IDATEF(4) = NSSSSS / 3600
-!    MINUTE IN THE HOUR  (0)
-IDATEF(5) = 0
-
-ISEC=ISEC/3600
-IF (ISEC <= 0) THEN
-!  ANALYSE INITIALISEE
-  IDATEF(6) = 1
-  IDATEF(7) = 0
-  IDATEF(8) = 0
-  IDATEF(9) = 1
-ELSE
-! PREVISION A N HEURES D ECHEANCE (OU A N JOURS)
-  IF (ISEC < 65000) THEN
-    IDATEF(6) = 1
-    IDATEF(7) = ISEC
-  ELSE
-    IDATEF(6) = 2
-    IDATEF(7) = ISEC/24
-  ENDIF
-  IDATEF(8) = 0
-  IDATEF(9) = 10
-ENDIF
-IF (NCONF == 701) THEN
-!  ANALYSE NON INITIALISEE
-  IDATEF(7) = 0
-  IDATEF(8) = 0
-  IDATEF(9) = 0
-ENDIF
-IDATEF(10) = 0
-IDATEF(11) = 0
+IDTIME=0
+CALL SUPPDATE(IDTIME,IDATEF)
 CALL FANDAR(IREP,NTRJSH,IDATEF)
 
 !  IDENTIFICATEUR DES FICHIERS D EBAUCHES
@@ -486,9 +427,9 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
 !       Write gradient w.r.t. surface pressure
 !       dJ/dps=dJ/(ps.dLogps)
     WRITE(NULOUT,*) ' CONVERTING GRAD/LOGSP INTO GRAD/SP'
-    CALL SPEREESM(1,1,SPSP,ZGDSP)
+    CALL SPEREE(1,1,SPSP,ZGDSP)
     IF(NCONF/100 /= 1)THEN
-      CALL SPEREESM(1,1,SP5SP,ZGDSP5)
+      CALL SPEREE(1,1,SP5SP,ZGDSP5)
     ELSE
 !       In variational, SP5SP is corrupted by COSJC and COSJG
 !       Use approximate Ps=1015hPa
@@ -504,7 +445,7 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
          &EXP(ZGDSP5(JLON+NSTAGP(JGL)))
       ENDDO
     ENDDO
-    CALL REESPESM(1,1,ZFPDAT,ZGDSP)
+    CALL REESPE(1,1,ZFPDAT,ZGDSP)
   ENDIF
   CALL FAIENC(IREP,NTRJSH,'SURF',1,'PRESSION',ZFPDAT,.TRUE.)
 
@@ -844,35 +785,6 @@ IF (LCUMFU.AND.LFBDAP.AND.&
     &(((CDCONF == 'A'.OR.CDCONF == 'F').AND.(NSTEP > 0)).OR.&
       &(CDCONF == 'G'))) THEN
   CALL WRFUSM(NTRJSH)
-ENDIF
-
-!     ------------------------------------------------------------------
-!*       9.    WRITE MODEL COORDINATES.
-!              -----------------------
-
-IF(LCOORD) THEN
-
-!         LONGITUDE.
-
-  INDEX=0
-  DO JGL=1,NDGL
-    DO JLON=1,NLOEN(JGL)
-      ZGELA(INDEX+JLON) = GELAM (JLON+NSTAGP(JGL))
-    ENDDO
-    INDEX=INDEX+NLOEN(JGL)
-  ENDDO
-  CALL FAIENC(IREP,NTRJSH,'SURF',1,'LONGITUDE   ',ZGELA,.FALSE.)
-
-!         LATITUDE.
-
-  INDEX=0
-  DO JGL=1,NDGL
-    DO JLON=1,NLOEN(JGL)
-      ZGELA(INDEX+JLON) = GELAT (JLON+NSTAGP(JGL))
-    ENDDO
-    INDEX=INDEX+NLOEN(JGL)
-  ENDDO
-  CALL FAIENC(IREP,NTRJSH,'SURF',1,'LATITUDE    ',ZGELA,.FALSE.)
 ENDIF
 
 !     ------------------------------------------------------------------

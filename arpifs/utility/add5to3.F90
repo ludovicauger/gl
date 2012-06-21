@@ -37,6 +37,7 @@ SUBROUTINE ADD5TO3
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFD2D    ,LSPO3
+USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,&
             &SP5VOR   ,SP5DIV   ,SPT      ,SPQ      ,SPO3     ,&
             &SP5T     ,SP5Q     ,SP5O3
@@ -62,7 +63,9 @@ IF (LSPO3) THEN
   SPO3(:,:) = SPO3(:,:) + SP5O3(:,:)
 ENDIF
 
-SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
+IF(NPSP == 1) THEN
+  SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
+ENDIF
 
 !     ------------------------------------------------------------------
 

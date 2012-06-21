@@ -1,5 +1,5 @@
 SUBROUTINE SC2RDFAD(LDIO,KGL1,KGL2,KFIELDS,KSTAB,&
-           &KLENB,KIOFOU,PGPB,KLENGPB,PGA,LDDERR)
+           &KLENB,KIOFOU,PGPB,KLENGPB,PGA,LDDERR,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -29,6 +29,7 @@ USE YOMSC2   , ONLY : NSTABUF
 !                              KLENGPB - dimension of PGPB
 !                              PGA - grid point array
 !                              LDDERR - .TRUE. if derivatives req.
+!                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :  None
 !        --------------------
@@ -51,6 +52,7 @@ USE YOMSC2   , ONLY : NSTABUF
 !     --------------
 !        Original  : 91-10-01
 !        MPP Group : 96-02-02 Adapted for Message Passing
+!        =99-03-29= Deborah Salmond  JUMP in FFT changed to 1
 !     ------------------------------------------------------------------
 #endif
 
@@ -70,8 +72,9 @@ LOGICAL LDDERR
 CHARACTER*1 CDCONF
 LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KLENB,KLENGPB
+INTEGER_M,INTENT(IN)  :: KFFIELDS
 INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
-REAL_B   ,INTENT(IN)  :: PGA(NPROMAG,KFIELDS)
+REAL_B   ,INTENT(IN)  :: PGA(KFFIELDS,NPROMAG)
 REAL_B   ,INTENT(OUT) :: PGPB(:)
 ! === END OF INTERFACE BLOCK ===
 REAL_B :: ZIFBUF(KLENB)
@@ -99,7 +102,7 @@ DO JGL=KGL1,KGL2
     ISTRIDE=NUBLITB
   ENDIF
   CALL SC2RDFBAD(LDIO,KFIELDS,ILAT,ISTADR,ISTGB,ISTRIDE,KLENGPB,&
-   &PGA,PGPB,ZIFBUF,KLENB)
+   &PGA,PGPB,ZIFBUF,KLENB,KFFIELDS)
 
 
 !     ------------------------------------------------------------------

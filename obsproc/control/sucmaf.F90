@@ -82,7 +82,7 @@ CALL SUCMAHF
 
 !*          2.2    OPTIONAL (OBS./CODE TYPE DEPENDENT)
 
-CALL SUCMAHO(KMDI)
+CALL SUCMAHO(LDINCREM,LDCANARI,KMDI)
 !*
 !-----------------------------------------------------------------------
 

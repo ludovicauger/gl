@@ -94,6 +94,7 @@ SUBROUTINE CUDTDQNAD &
 
 !               96-09-20       : changed so can be used with diagnostic 
 !                                cloud scheme      D.GREGORY
+!               99-06-04       : Optimisation      D.SALMOND
 
 !----------------------------------------------------------------------
 
@@ -209,16 +210,14 @@ end if
 
 DO JK=KTOPM2,KLEV
 
+ IF (LPHYLIN) THEN
+
   IF(JK < KLEV) THEN
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN) THEN
-          ZTARG5=PTEN5(JL,JK)
-          ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
-          ZALV5=ZOEALFA5*RLVTT+(_ONE_-ZOEALFA5)*RLSTT
-        ELSE
-          ZALV5=FOELHM(PTEN5(JL,JK))
-        ENDIF
+        ZTARG5=PTEN5(JL,JK)
+        ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
+        ZALV5=ZOEALFA5*RLVTT+(_ONE_-ZOEALFA5)*RLSTT
         ZDTDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
          &(PMFUS5(JL,JK+1)-PMFUS5(JL,JK)+&
          &PMFDS5(JL,JK+1)-PMFDS5(JL,JK)&
@@ -245,13 +244,9 @@ DO JK=KTOPM2,KLEV
   ELSE
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN) THEN
-          ZTARG5=PTEN5(JL,JK)
-          ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
-          ZALV5=ZOEALFA5*RLVTT+(_ONE_-ZOEALFA5)*RLSTT
-        ELSE
-          ZALV5=FOELHM(PTEN5(JL,JK))
-        ENDIF
+        ZTARG5=PTEN5(JL,JK)
+        ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
+        ZALV5=ZOEALFA5*RLVTT+(_ONE_-ZOEALFA5)*RLSTT
         ZDTDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
          &(PMFUS5(JL,JK)+PMFDS5(JL,JK)+RLMLT*PDPMEL5(JL,JK)-&
          &ZALV5*&
@@ -268,6 +263,59 @@ DO JK=KTOPM2,KLEV
       ENDIF
     ENDDO
   ENDIF
+
+ ELSE
+
+  IF(JK < KLEV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        ZALV5=FOELHM(PTEN5(JL,JK))
+        ZDTDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+         &(PMFUS5(JL,JK+1)-PMFUS5(JL,JK)+&
+         &PMFDS5(JL,JK+1)-PMFDS5(JL,JK)&
+         &+RLMLT*PLGLAC5(JL,JK)&
+         &-RLMLT*PDPMEL5(JL,JK)&
+         &-ZALV5*(PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
+         &PLUDE5(JL,JK)-&
+         &(PDMFUP5(JL,JK)+PDMFDP5(JL,JK))))
+
+! increment of dry static energy
+        PENTH5(JL,JK)= ZDTDT5*RCPD
+
+        PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
+        ZDQDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(PMFUQ5(JL,JK+1)-PMFUQ5(JL,JK)+&
+         &PMFDQ5(JL,JK+1)-PMFDQ5(JL,JK)+&
+         &PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
+         &PLUDE5(JL,JK)-&
+         &(PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))
+        PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
+      ENDIF
+    ENDDO
+
+  ELSE
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        ZALV5=FOELHM(PTEN5(JL,JK))
+        ZDTDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+         &(PMFUS5(JL,JK)+PMFDS5(JL,JK)+RLMLT*PDPMEL5(JL,JK)-&
+         &ZALV5*&
+         &(PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))
+        PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
+
+! increment of dry static energy
+        PENTH5(JL,JK)= ZDTDT5*RCPD
+
+        ZDQDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(PMFUQ5(JL,JK)+PMFDQ5(JL,JK)+&
+         &(PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))
+        PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
+      ENDIF
+    ENDDO
+  ENDIF
+
+ ENDIF
+
 
 ENDDO
 

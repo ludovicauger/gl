@@ -30,6 +30,7 @@ C     --------------
 C     Rose Munro (Dec 97) MSAT changed to be an input parameter
 C     Roger Saunders (Apr 98) modified for 43 levels
 C     Roger Saunders (Nov 98) updated for IEEE
+C     Roger Saunders (Mar 99) updated for MSG-1
 C
       USE DISTIO , ONLY : MRFSFILE
       USE YOMLUN , ONLY : NULOUT
@@ -57,7 +58,7 @@ C
 
            CHARACTER(LEN=255) :: filename
 
-           INTEGER MSAT,INSAT
+           INTEGER MSAT,INSAT,ICH(JPNSAT)
            INTEGER :: IVCH(JPCH,JPNSAT)           
            INTEGER STATUS(27,JPNSAT)
            INTEGER SATID,IFOUND
@@ -66,9 +67,6 @@ C
            REAL ZHTSAT(JPNSAT)                ! SAT HEIGHT
            LOGICAL LLGET
            DATA REARTH/6371.03/               ! RADIUS OF EARTH
-           DATA IPCH/2/
-C .....IPCH IS 2 BECAUSE FILES HAVE RECORDS ONLY FOR CHANS 1-2
-C ....change this for MSG
 ************************************************************************************
 *1. READ TRANSMISSION COEFFICIENTS,GAMMAS,WAVENUMBERS                                *
 ************************************************************************************
@@ -85,9 +83,6 @@ C ....change this for MSG
            RETURN
       ENDIF
       
-      IF (IPCH.GT.JPHIR)KERR=3   ! CANNOT HAVE MORE THAN HIRS
-      IF(KERR.NE.0)RETURN
-            
       DO 5 JSAT = 1 , KNSAT
       IF ((KIDSAT(JSAT) - 4).LT.1.OR.(KIDSAT(JSAT) - 4).GT.JPMET) THEN
            KERR=9
@@ -115,7 +110,7 @@ C...now skip over early satellite records not interested in
       IF ( IFOUND .LT. KNSAT)THEN
         IF(LLIEEE) THEN
           READ(IU1) SATID,IJPCH,IILEV
-          IF(IJPCH.GT.IPCH .OR. IILEV.NE.ILEV) THEN
+          IF((SATID.LE.7.AND.IJPCH.GT.2) .OR. IILEV.NE.ILEV) THEN
             KERR = 11
             RETURN
           ENDIF
@@ -140,6 +135,7 @@ C..is this a satellite we want?
 C
         IF(LLIEEE) THEN
           IF(LLGET) THEN
+            ICH(MSAT) = IJPCH
             READ(IU1) ZPEEDL,ZPCON1,ZPCON2,ZHTSAT(MSAT),NBIAS,NRTTOV
             READ(IU1) M,STATUS(:,MSAT),WVNUM(:,MSAT)
      &               ,TC1(:,MSAT),TC2(:,MSAT),GAMMA(:,MSAT)
@@ -164,7 +160,8 @@ C
         ELSE
           READ(IU1,105)header,NUMHD,NUMDT,header1,NBIAS,header2,
      &    NRTTOV,HEADER3,IILEV,HEADER4,IJPCH,HEADER5
-          IF(IJPCH.NE.IPCH .OR. IILEV.NE.ILEV) THEN
+          ICH(MSAT) = IJPCH
+          IF((SATID.LE.7.AND.IJPCH.GT.2) .OR. IILEV.NE.ILEV) THEN
             KERR = 11
             RETURN
           ENDIF
@@ -273,7 +270,7 @@ C
 C*         2.1  STORE  PLANCK FUNCTION COEFFICIENTS + VALID CHAN IDS.
 C
       MCHUS = 0
-      DO 410 JCH=1,IJPCH
+      DO 410 JCH=1,ICH(JSAT)
            BCON1(JCH,JSAT)=ZPCON1*WVNUM(JCH,JSAT)**3
            BCON2(JCH,JSAT)=ZPCON2*WVNUM(JCH,JSAT)
            IF(STATUS(JCH,JSAT).EQ.1)THEN

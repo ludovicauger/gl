@@ -3,9 +3,9 @@
 !     -----------------------------------------------------------------------
 NAMELIST/NAMPAR0/ NPROC,NPROCA,NPROCB,NOUTPUT,&
                  &NPRGPNS,NPRGPEW,NPRTRW,NPRTRV,&
-                 &NPROCK,&
+                 &NPROCK,NTRACE_STATS,&
                  &LMESSP,LMPDIAG,&
-                 &LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS
+                 &LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS
 !     ------------------------------------------------------------------
 
 

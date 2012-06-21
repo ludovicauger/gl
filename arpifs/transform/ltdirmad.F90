@@ -49,6 +49,7 @@ USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
 !        Modified : 91-07-01 Philippe Courtier/Mats Hamrud - Rewrite
 !                            for uv formulation
 !        Modified : 95-06-06 L.Isaksen - Reordering of spectral arrays
+!        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !     ------------------------------------------------------------------
 #endif
 
@@ -67,9 +68,9 @@ REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
 
 !*    ZSIA etc. - work space for tranforms (see documentation)
 
-REAL_B :: ZSIA(0:NLED1,NLED2),       ZAIA(0:NLED1,NLED2)
+REAL_B :: ZSIA(NLED2,0:NLED1),       ZAIA(NLED2,0:NLED1)
 REAL_B :: ZLEPO(NLED3,0:NLED1),      ZEPSNM(0:NTMAX+2)
-REAL_B :: ZOA1(NLED4,NLED2),         ZOA2(NLED4,NLED5)
+REAL_B :: ZOA1(NLED4,NLED2),         ZOA2(NLED4,NLED2)
 REAL_B :: ZBUF(KLENB,NDGL)
 CHARACTER*1 CDCONF
 

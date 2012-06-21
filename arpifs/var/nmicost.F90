@@ -42,6 +42,8 @@ SUBROUTINE NMICOST(PVORDI,PDIVDI,PTDI,PSPDI)
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 96-02-20 L.Isaksen   Adapted for Message Passing
 !        Modified : 96-07-25 E.Andersson Fujitsu vectorisation
+!        Modified : 99-09-28 G.Mozdzynski Correct surface field(s) contribution
+!                                         to cost function when NPRTRV > 1
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -54,7 +56,6 @@ USE YOMGEM   , ONLY : VAH      ,VDELB
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
 USE YOMVAR   , ONLY : ALPHAG
-USE YOMJG    , ONLY : NFGGRAV
 USE YOMMP    , ONLY : NPSP     ,MYLEVS
 
 
@@ -67,6 +68,7 @@ REAL_B :: PVORDI(NFLEVL,NSPEC2),PDIVDI(NFLEVL,NSPEC2),&
 REAL_B :: ZSIPR(NFLEVL)
 REAL_B :: ZWKL(NFLEVL,NUMP,3)
 REAL_B :: ZWKG(NFLEVG,NUMP,3)
+REAL_B :: ZWKS(1,NUMP)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IGRAV0, IGRAV1, IGRAV2, ILEV, IM, INM, JIR, JLEV, JMLOC, JN
@@ -83,9 +85,9 @@ REAL_B :: ZCO, ZFACT1, ZFACT2, ZFACT3, ZMET, ZSIC
 
 !*       1.1   DEFINE CONSTANTS.
 !              -----------------
-IGRAV0 = NFGGRAV
-IGRAV1 = NFGGRAV+1
-IGRAV2 = NFGGRAV+2
+IGRAV0 = -1
+IGRAV1 = IGRAV0+1
+IGRAV2 = IGRAV0+2
 
 !*       1.2   COMPUTATION OF |dG/dt|2.
 !              ------------------------
@@ -101,11 +103,11 @@ ELSEIF(NLOSP == 1) THEN
   ZSIC=_ONE_/SIPR
 ELSE
   ZSIC=_ZERO_
-  PRINT *,' NMICOST -BAD NLOSP'
   CALL ABOR1('NMICOST - BAD NLOSP')
 ENDIF
 
 ZWKL(:,:,:)=_ZERO_
+ZWKS(:,:)=_ZERO_
 
 ! -----  VORTICITY, DIVERGENCE, TEMPERATURE, and SURFACE PRESSURE 
 
@@ -140,15 +142,17 @@ DO JMLOC=1,NUMP
       IF (NPSP == 1) THEN
         ZFACT3=RD*SITR*ZSIC/_TWO_*ALPHAG*ZCO
         FJCCOST(NF3D+1,JMLOC)=FJCCOST(NF3D+1,JMLOC)+ZMET*ZFACT3*PSPDI(INM)**2
+        ZWKS(1,JMLOC)=FJCCOST(NF3D+1,JMLOC)
         SPSP(INM)  =SPSP(INM)+RINCLJC(NF3D+1)*ZFACT3*PSPDI(INM)*_TWO_
       ENDIF
     ENDDO
   ENDDO
 ENDDO
 
-CALL GATHERJCVERT(ZWKL,ZWKG,3)
+CALL GATHERJCVERT(ZWKL,ZWKG,3,ZWKS,1)
 
 FJCCOST(1:3,:)=FJCCOST(1:3,:)+TRANSPOSE(SUM(ZWKG(:,:,:),DIM=1))
+FJCCOST(NF3D+1,:)=ZWKS(1,:)
 
 
 !    -------------------------------------------------------------

@@ -44,7 +44,7 @@ SUBROUTINE COVGAIN(KOBTODO)
 !        Modified  95-10-12   F.Veerse     add an argument to BALADS interface
 !        Modified  96-04-04   L.Isaksen    add an argument to BALADS interface
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!         - removal of argument .FALSE. in 'CALL SPEREESM'.
+!         - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -92,7 +92,7 @@ IF(LVERBAN) THEN
       ZVBZX(NSPINDX(JSP))=VBZX(JSP)
     ENDDO
     CALL BALADS(.FALSE.,_ONE_/RG,1,1,NUMP,NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
-    CALL SPEREESM(1,1,ZPHI,ZINT)
+    CALL SPEREE(1,1,ZPHI,ZINT)
     DO JGL=1,NDGL
       DO JLO=1,NDLON
         ZGDPT(JLO,JGL)=ZINT(JLO+NSTAGP(JGL))
@@ -170,7 +170,7 @@ IF(LVERBAN) THEN
       ZVBZX(NSPINDX(JSP))=VBZX(JSP)
     ENDDO
     CALL BALADS(.FALSE.,_ONE_/RG,1,1,NUMP,NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
-    CALL SPEREESM(1,1,ZPHI,ZINT)
+    CALL SPEREE(1,1,ZPHI,ZINT)
     DO JGL=1,NDGL
       DO JLO=1,NDLON
         ZGDPT(JLO,JGL)=ZINT(JLO+NSTAGP(JGL))

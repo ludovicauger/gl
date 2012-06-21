@@ -46,7 +46,7 @@ USE YOMLEG   , ONLY : RW       ,RLATIG
 !        CHIEN
 !        Some FA routines: FAITOU,FADIES,FACIES,FANDAR,FACILE,FAIENC,FAIRME
 !        Some LFI routines: LFIMST,LFILAF
-!        SPREORD,SPEREESM
+!        SPREORD,SPEREE
 !        CPEQMS
 
 
@@ -78,7 +78,7 @@ USE YOMLEG   , ONLY : RW       ,RLATIG
 !        Modified : 98-03-17  R. El Khatib    SPREORD
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option + cleanings: 
 !         - removal of comparison of polar values in files.
-!         - removal of argument .FALSE. in 'CALL SPEREESM'.
+!         - removal of argument .FALSE. in 'CALL SPEREE'.
 !         - use CHIEN to compare the frames to the namelist variables,
 !           and the frames each other.
 !         - bugs corrections, major cleaning. 
@@ -384,7 +384,7 @@ DO JM=1,JPMAXFI
         ZSPEC(2,JSE)=ZSEXP(JSE)
       ENDDO
 
-      CALL SPEREESM(2,2,ZSPEC,ZREEL)
+      CALL SPEREE(2,2,ZSPEC,ZREEL)
 
       INDEX=0
       DO JGL=1,NDGLG

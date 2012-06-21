@@ -14,6 +14,6 @@
 !     NTSAT : 203 - 205 :  numeros des satellites  
 !
 !-----------------------------------------------------------------------
-      NAMELIST / NAARG / IOPER, NBSAT, NTSAT
+      NAMELIST / NAARG / NBRESM, NBSAT, NTSAT
 
 

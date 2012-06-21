@@ -5,7 +5,7 @@ SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NSMAX    ,&
-            &NSPEC2   ,NUMP     ,LSPQ     ,LSPL     ,LSPI
+           &NSPEC2   ,NUMP     ,LSPQ     ,LSPL     ,LSPI     ,NFLSUR
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMCST   , ONLY : ROMEGA   ,RA
@@ -50,23 +50,19 @@ USE YOMMP    , ONLY : MYLEVS   ,NPSP
 !     --------------
 !        Original : 97-09-18 from SUINIF (CY12R1 MPP version)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEREE'.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDINOR
-LOGICAL LDSPOR
-
-
-
-REAL_B :: PSPVOR(:,:),PSPDIV(:,:)
-REAL_B :: PSPT  (:,:),PSPQ  (:,:)
-REAL_B :: PSPW  (:,:),PSPS  (:,:)
-REAL_B :: PSPSP (:),PSPOR(:)
+LOGICAL,   INTENT(IN)  :: LDINOR
+LOGICAL,   INTENT(OUT) :: LDSPOR
+REAL_B,    INTENT(OUT) :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B,    INTENT(OUT) :: PSPT  (:,:),PSPQ  (:,:)
+REAL_B,    INTENT(OUT) :: PSPW  (:,:),PSPS  (:,:)
+REAL_B,    INTENT(OUT) :: PSPSP (:),PSPOR(:)
 
 
 END SUBROUTINE SUSPECG1

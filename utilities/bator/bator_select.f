@@ -11,16 +11,14 @@ C
 C  - 0 -  Declaration et initialisations des variables
 C         --------------------------------------------
 C
-
-#include "pardimo_bator.h"
-#include "yomddrp_bator.h"
-#include "yomlwp_bator.h"
-#include "yompin_bator.h"
-#include "yomtomv_bator.h"
-#include "yomcsts_bator.h"
-#include "yomctpm_bator.h"
-#include "yomdate_bator.h"
-
+#include "bator_pardimo.h"
+#include "bator_yomddrp.h"
+#include "bator_yomlwp.h"
+#include "bator_yompin.h"
+#include "bator_yomtomv.h"
+#include "bator_yomcsts.h"
+#include "bator_yomctpm.h"
+#include "bator_yomdate.h"
 C
       CHARACTER CDSID(KNBOBS)*8,CLSID(JPNBDB)*8,CLTP*8,CLSY*8
       INTEGER   MOBS(KDIMO),MADRO(KNBOBS)
@@ -510,7 +508,7 @@ C
                   IVNM = MOBS(IADW+NCIVNM)
                   ZPPP = ROLL(IADW+NCIPPP)
                   IF ( ( IVNM.EQ.NVNUMB(1) .OR. IVNM.EQ.NVNUMB(2) )
-     S                 .AND. ZPPP.GE.ZPSY )
+     S                 .AND. ZPPP.GE.ZPSY ) 
      S               MOBS(IADW+NCIFLG) = 1000 + MOBS(IADW+NCIFLG)
                   ENDDO
 C

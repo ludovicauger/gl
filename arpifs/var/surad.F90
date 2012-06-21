@@ -60,7 +60,7 @@ SUBROUTINE SURAD
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NOBFNUM  ,NLSAT    ,&
+USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NLSAT    ,&
             &NMXTCH   ,NMXTCHU  ,NDZLAY
 USE YOMOBA   , ONLY : MOBDD2
 USE YOMCT0   , ONLY : LCANARI  ,LSCREEN  ,NPRINTLEV,LALLOPR
@@ -258,7 +258,7 @@ IF(LECMWF) IPRT=1
 WRITE(NULOUT,*) ' LIST OF TOVS CHANNELS: '
 DO JAREA = 1,MIN(NMXAREA,IPRT)
   DO JS= 1,MIN(NMXSOBT,IPRT)
-    WRITE(NULOUT,'(1x,3(A,I3),A,25I3)')&
+    WRITE(NULOUT,'(1x,3(A,I3),A,25I3,/,29X,25I3)')&
      &' NO: ',MNRCH(JS,JAREA)&
      &,' AREA: ',JAREA,' SUB-TYPE: ',JS &
      &,' CHAN: ',(MCHNUM(JCH,JS,JAREA),JCH=1,MNRCH(JS,JAREA))
@@ -476,7 +476,7 @@ ENDIF
 !                 ORERPWC= round off error
 
 OERRPWCREL=0.15_JPRB
-ORERPWC=_HALF_
+ORERPWC=0.5_JPRB
 !*    ------------------------------------------------------------------
 !*       4. SET UP LOGISTIC PARAMETRES FOR SATEM PWC COST FUNCTIONS
 !           ------------------------------------------------------

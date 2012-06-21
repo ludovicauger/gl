@@ -14,6 +14,13 @@
 !              (-4/4, 11=-5/8, 14=-6/8)
 !          selection canaux terre +4,5,6,11,23
 !     28/01/1999 : introduction de la glace de mer
+!     23/08/1999 : noaa 15
+!     23/08/1999 : V08 : changement numero de version
+!     06/10/1999 : NBCANO=47 modif def NCCL ....
+!     25/10/1999 : changement num canaux - cht limite canal 8
+!     10/03/2000 : chg init canaux  terre=+35 glace de mer= -33,-34
+!     13/03/2000 : cht limite canal 8 -> -4/6
+!     
 !====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
@@ -37,10 +44,10 @@
 
 !  - 2 -  initialisation common REFDATA
 
-      NBCANO = 27
+      NBCANO = 47
       NBRESM = 150
       NBSCAN = 18
-      NVERSION = 7
+      NVERSION = 8
 
 !  - 3 -  Initialisation de la namelist NAARG 
 
@@ -65,28 +72,40 @@
       NCTER(:)=0
       NCICE(:)=0
 !  bornes canal 8 par satellite
-      VTMIN8(:)=-6
-      VTMAX8(:)=8
+      VTMIN8(:)=-4
+      VTMAX8(:)=6
 !  canaux                1  2  3  4  5  6  7  8  9 10 11 12 13 14 15
-!                       16 17 18 19 20 21 22 23 24 25 26 27
+!                       16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+!                       31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+!                       46 47 
       NCCL(1:NBCANO) =(/ 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1,
-     &                   0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0  /)
+     &                   0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0,
+     &                   0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+     &                   0, 0  /)
       NCNU(1:NBCANO) =(/ 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-     &                   0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0  /)
+     &                   0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0,
+     &                   0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+     &                   0, 0  /)
       NCMER(1:NBCANO)=(/ 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1,
-     &                   0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0  /)
+     &                   0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0,
+     &                   0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+     &                   0, 0  /)
       NCTER(1:NBCANO)=(/ 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0,
-     &                   0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0  /)
+     &                   0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0,
+     &                   0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+     &                   0, 0  /)
       NCICE(1:NBCANO)=(/ 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-     &                   0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0  /)
+     &                   0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0,
+     &                   0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+     &                   0, 0  /)
       LFSCAN = .TRUE.
       LFCOEF = .TRUE.
 
 !  - 4 -  initialisation common REFSAT
 
       NTSAT(:)=NABSI
-! satellite 200 (NOAA 8) a 205 (NOAA 14)
-      NTSAT(0:5)=(/ 8,9,10,11,12,14 /)
+! satellite 200 (NOAA 8) a 206 (NOAA 15)
+      NTSAT(0:6)=(/ 8,9,10,11,12,14,15 /)
 ! bornes canal 8
       VT8(:,:)=RABSI
 

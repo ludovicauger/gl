@@ -194,14 +194,14 @@ IF (KBINL == 1) THEN
 !          * Preliminary initialisation of ZWLSI1 to ZWLSI4, ZWLSI14, ZWLSI15,
 !            ZWLSI17.
 
-    ZWLSI1=_ONE_
-    ZWLSI2=_ONE_
-    ZWLSI3=_ONE_
-    ZWLSI4=_ONE_
+    ZWLSI1=1._JPRB
+    ZWLSI2=1._JPRB
+    ZWLSI3=1._JPRB
+    ZWLSI4=1._JPRB
 
-    ZWLSI14=_ZERO_
-    ZWLSI15=_ZERO_
-    ZWLSI17=_ZERO_
+    ZWLSI14=0._JPRB
+    ZWLSI15=0._JPRB
+    ZWLSI17=0._JPRB
 
 !          * Modification of ZWLSI1 to ZWLSI4, ZWLSI14, ZWLSI15,
 !            ZWLSI17 according to value of the land/sea/ice mask.
@@ -300,24 +300,24 @@ IF (KBINL == 0) THEN
 
 !          * Preliminary initialisation of ZWLSI1 to ZWLSI17.
 
-    ZWLSI1=_ONE_
-    ZWLSI2=_ONE_
-    ZWLSI3=_ONE_
-    ZWLSI4=_ONE_
-    ZWLSI5=_ONE_
-    ZWLSI6=_ONE_
-    ZWLSI7=_ONE_
-    ZWLSI8=_ONE_
-    ZWLSI9=_ONE_
-    ZWLSI10=_ONE_
-    ZWLSI11=_ONE_
-    ZWLSI12=_ONE_
+    ZWLSI1=1._JPRB
+    ZWLSI2=1._JPRB
+    ZWLSI3=1._JPRB
+    ZWLSI4=1._JPRB
+    ZWLSI5=1._JPRB
+    ZWLSI6=1._JPRB
+    ZWLSI7=1._JPRB
+    ZWLSI8=1._JPRB
+    ZWLSI9=1._JPRB
+    ZWLSI10=1._JPRB
+    ZWLSI11=1._JPRB
+    ZWLSI12=1._JPRB
 
-    ZWLSI13=_ZERO_
-    ZWLSI14=_ZERO_
-    ZWLSI15=_ZERO_
-    ZWLSI16=_ZERO_
-    ZWLSI17=_ZERO_
+    ZWLSI13=0._JPRB
+    ZWLSI14=0._JPRB
+    ZWLSI15=0._JPRB
+    ZWLSI16=0._JPRB
+    ZWLSI17=0._JPRB
 
 !          * Modification of ZWLSI1 to ZWLSI17
 !            according to value of the land/sea/ice mask.

@@ -36,7 +36,7 @@ SUBROUTINE CAN1
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP   ,NPROC
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCMA   , ONLY : LECFIO
 USE QACTEX   , ONLY : LAEICS
@@ -73,7 +73,6 @@ CALL SU2YOM
 CALL SU3YOM
 
 NSTEP = 0
-NSPLI = 1
 
 !-----------------------------------------------------------------------
 !  - 3 -  CHARGEMENT DES OBSERVATIONS

@@ -16,7 +16,8 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNSSW    ,&
             &CNDPAT   ,CNIVEG   ,CNRSMIN  ,CNARG    ,CNSAB    ,&
             &CND2     ,CNLAI    ,CNZ0H    ,CNALSN   ,CNSNDE   ,&
             &CNBSR    ,CNBAAL   ,CNHV     ,CNIC     ,CNFDSW   ,&
-            &CNFSSW
+            &CNBSR    ,CNBAAL   ,CNHV     ,CNIC     ,CNFDSW   ,&
+            &CNFSSW   ,CNBV
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY
 USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL    ,LFGELS
 USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS
@@ -63,6 +64,7 @@ USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS
 !        ORIGINAL : 94-04-08
 !        Modified : 96-02-07 R. El Khatib (ISBA Fields in FULL-POS)
 !        Modified : 99-03-15 D. Giard (superficial frozen water)
+!        Modified : 99-05-06 D.Dent       (allow budget values)
 !     ------------------------------------------------------------------
 #endif
 
@@ -86,6 +88,7 @@ INTEGER_M :: IERR, JFLD
 
 IERR=0
 DO JFLD=1,NFPPHY
+  IF(  (CFPPHY(JFLD) == CNBV)) CYCLE
   IF(  (CFPPHY(JFLD) == CNLSM  .AND.MVFITM   == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNST   .AND.MTRENU0  == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNDST  .AND.MTSLNU0  == KINDEF)&

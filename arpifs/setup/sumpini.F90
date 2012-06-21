@@ -48,9 +48,9 @@ USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
 USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,&
             &NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    ,&
-            &CNPPATH  ,CFDIRLST ,CNDISPP  ,NFRPLT   ,NCONF    ,&
+            &CNPPATH  ,CFDIRLST ,CNDISPP  ,NCONF    ,&
             &NTASKS   ,NSPACE   ,NCYCLE   ,NFFTCR   ,NSTART   ,&
-            &NSTOP    ,NTSPL    ,NQUAD    ,N2DINI   ,NSPPR    ,&
+            &NSTOP    ,NQUAD    ,N2DINI   ,NSPPR    ,&
             &NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,&
             &NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,&
             &NFRDHP   ,NFRCO    ,NOPGMR   ,NPROC    ,&
@@ -58,16 +58,16 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &NI1      ,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
             &NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,NPROCK   ,&
             &LCRAYPVP ,LMLTSK   ,&
-            &LNOR     ,LMPLOT   ,LGRBOP   ,LIOLPOL  ,LIOFOU1  ,&
-            &LIOFOU2  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,&
+            &LGRBOP   ,LIOLPOL  ,LIOFOU1  ,&
+            &LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,&
             &LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,&
-            &LIOGPUA  ,LCOORD   ,LARPEGEF ,LSMSSIG  ,&
-            &LSEPPH   ,LFROG    ,LSLAG    ,LAPRXPK  ,&
+            &LIOGPUA  ,LARPEGEF ,LSMSSIG  ,&
+            &LSLAG    ,LAPRXPK  ,&
             &LTWOTL   ,LFPOS    ,LAGHIS   ,LIOGAUX  ,&
             &LOPDIS   ,LVENIN   ,LREGETA  ,LSPRT    ,LNHDYN   ,&
-            &LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,LTRAJGG  ,&
-            &LGUESS   ,LCVROSS  ,LOBS     ,LOBSC1   ,LOBSREF  ,&
-            &LOBSIO   ,LSIMOB   ,LSIMUL   ,LMDYPP   ,LELAM    ,&
+            &LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,&
+            &LGUESS   ,LOBS     ,LOBSC1   ,LOBSREF  ,&
+            &LSIMOB   ,LELAM    ,&
             &LRPLANE  ,LFBDAP   ,LSIDG    ,LCUD     ,LMESSP   ,&
             &LIOSPEC  ,LIOSPBUF ,LBACKG   ,LMINIM   ,LSCREEN  ,&
             &LREFOUT  ,LIOSSU   ,LIOSCF   ,LIOSXF   ,&
@@ -79,7 +79,8 @@ USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,LPARALLEL
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
-USE YOMSTATS , ONLY : LSTATS   ,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS
+USE YOMSTATS , ONLY : LSTATS   ,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,&
+            &LTRACE_STATS,NTRACE_STATS
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -95,7 +96,7 @@ character*1 YLSERIAL
 INTEGER_M :: IDV_CHUNK_SIZE, ierr, isqr, ja, NPROCA, NPROCB
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LCASIG, LECMWF, LFAST, LFDBOP, LNEWFFT, LRUBC, LVSLWBC
+LOGICAL :: LCASIG, LECMWF, LFAST, LFDBOP, LNEWFFT, LRUBC, LSLPHY, LVSLWBC
 
 #include "nampar0.h"
 #include "namct0.h"

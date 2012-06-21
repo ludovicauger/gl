@@ -1,7 +1,7 @@
 SUBROUTINE LAVABO(KPROMA,KPROMNH &
                  &,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS &
                  &,KLOSP,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG &
-                 &,KVINTSL,LDDAORG,LDNHDYN,LDVENIN,LD2TLFF1 &
+                 &,LDDAORG,LDNHDYN,LDVENIN,LDSLPHY,LD2TLFF1 &
                  &,LDGPO3,LDADVL,LDADVI,LDADVA &
                  &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9,PAL9 &
                  &,PCL9,PDACL9,PSVL9 &
@@ -9,7 +9,8 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
                  &,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0 &
                  &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9 &
                  &,PSVZ9 &
-                 &,PURL0,PVRL0,PWRL0,PURL9,PVRL9)
+                 &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
+                 &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9)
 
 #ifdef DOC
 !**** *LAVABO*   Semi-Lagrangian scheme.
@@ -44,14 +45,12 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !          KQLAG   - type of discretization of moisture equation.
 !          KSVDLAG - type of discretization of vertical divergence equation.
 !          KSPDLAG - type of discretization of pressure departure equation.
-!          KVINTSL - type of vertical extrapolation:
-!                     1: no use of top and bottom quantities.
-!                     2: use of top and bottom quantities (not yet implemented).
 !          LDDAORG - .T.: doubly sp.averaged orography
 !                    .F.: no double sp.averaging of orography.
 !          LDNHDYN - Non-hydrostatic dynamics
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
+!          LDSLPHY - .T.: split physics tendencies
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
@@ -107,6 +106,8 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !                    for the temperature equation.
 !          PQL0    - semi-lagrangian quantity to be interpolated at the
 !                    medium point for the moisture equation.
+!          PCL0    - 3D semi-lagrangian quantity to be interpolated at the
+!                    medium point for the continuity equation.
 !          PSVDL0  - semi-lagrangian quantity to be interpolated at the
 !                    medium point if KSVDLAG=1, or second quantity to be
 !                    interpolated (linearly) at the origin point if KSVDLAG=3,
@@ -115,8 +116,6 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !                    medium point if KSPDLAG=1, or second quantity to be
 !                    interpolated (linearly) at the origin point if KSPDLAG=3,
 !                    for the pressure departure equation.
-!          PCL0    - 3D semi-lagrangian quantity to be interpolated at the
-!                    medium point for the continuity equation.
 !          PUZ9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point (if KWLAG=2 or 3) or at the medium
 !                    point (if KWLAG=1) for the wind equation: U-component.
@@ -167,6 +166,22 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !                    origin point (if LD2TLFF1=.T. only).
 !          PVRL9   - V-component of the wind to be interpolated at the
 !                    origin point (if LD2TLFF1=.T. only).
+!          PULP9   - additional quantity in U-wind eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PVLP9   - additional quantity in V-wind eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PTLP9   - additional quantity in T eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PQLP9   - additional quantity in q eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PO3LP9  - additional quantity in ozone eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PLLP9   - additional quantity in ql eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PILP9   - additional quantity in qi eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PALP9   - additional quantity in qa eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
 
 !        Implicit arguments :
 !        --------------------
@@ -215,6 +230,7 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !        Modified 98-05-26 by E. Holm : Order of ozone changed in call
 !                                      and inside routine.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 99-08-16 by C. Temperton: removed KVINTSL (redundant) 
 !     ------------------------------------------------------------------
 #endif
 
@@ -239,10 +255,10 @@ INTEGER_M,INTENT(IN) ::  KTLAG
 INTEGER_M,INTENT(IN) ::  KQLAG
 INTEGER_M,INTENT(IN) ::  KSVDLAG
 INTEGER_M,INTENT(IN) ::  KSPDLAG
-INTEGER_M,INTENT(IN) ::  KVINTSL
 LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDNHDYN
 LOGICAL,INTENT(IN) ::  LDVENIN
+LOGICAL,INTENT(IN) ::  LDSLPHY
 LOGICAL,INTENT(IN) ::  LD2TLFF1
 LOGICAL,INTENT(IN) ::  LDGPO3
 LOGICAL,INTENT(IN) ::  LDADVL
@@ -286,6 +302,14 @@ REAL_B,INTENT(INOUT) ::  PVRL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PWRL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PURL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVRL9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PULP9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PVLP9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PTLP9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PQLP9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PO3LP9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PLLP9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PILP9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PALP9(KPROMA,KFLSA:KFLEN)
 
 !     ------------------------------------------------------------------
 
@@ -294,8 +318,6 @@ REAL_B,INTENT(INOUT) ::  PVRL9(KPROMA,KFLSA:KFLEN)
 !              NORMALLY THESE EXTRAPOLATED VALUES ARE ALWAYS MULTIPLIED
 !              BY 0. WE PUT THEM TO 0.
 !              --------------------------------------------------------
-
-IF (KVINTSL == 1) THEN
 
 !        1.1   U,V,T,q,O3,ql,qi,neb and passive scalars.
 
@@ -364,6 +386,19 @@ IF (KVINTSL == 1) THEN
   PSVL9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
   PSVL9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
 
+  IF( LDSLPHY ) THEN
+    PULP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+    PVLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+    PTLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+    PQLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+
+    IF(LDGPO3) PO3LP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+    IF(LDADVL) PLLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+    IF(LDADVI) PILP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+    IF(LDADVA) PALP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  ENDIF
+
+
   IF (LDVENIN) THEN
     PUZ9(KSTART:KPROF,0)=_ZERO_
     PVZ9(KSTART:KPROF,0)=_ZERO_
@@ -398,21 +433,6 @@ IF (KVINTSL == 1) THEN
       PDACL9(KSTART:KPROF,KFLEV+1)=_ZERO_
     ENDIF
   ENDIF
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       2.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
-!              USING PHYSICS OUTPUTS CORRESPONDING TO TOP AND
-!              BOTTOM VALUES.
-!              ----------------------------------------------
-
-IF (KVINTSL == 2) THEN
-
-!     Not yet implemented.
-
-ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
 subroutine vec2gp (cdconf,kstrowl,kendrowl,knumb,kstglo &
                   &,pu ,pv ,pt ,pq ,pvor ,po3 ,psp &
-                  &,pu5,pv5,pt5,pq5,pvor5,po35,psp5,porog)
+                  &,pu5,pv5,pt5,pq5,pvor5,po35,psp5,porog,ppertts)
 
 !*** *VEC2GP*
 
@@ -29,6 +29,7 @@ subroutine vec2gp (cdconf,kstrowl,kendrowl,knumb,kstglo &
 !                     po3      - gridpoint values of ozone
 !                     psp      - gridpoint values of LNSP
 !                     porog    - gridpoint values of orography
+!                     ppertts  - gridpoint values of Ts perturpations
 !                     pxx5     - gridpoint trajectory values
 
 !   Implicit Arguments:
@@ -59,8 +60,8 @@ subroutine vec2gp (cdconf,kstrowl,kendrowl,knumb,kstglo &
 
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,LSPO3
 USE YOMCT0   , ONLY : LMESSP   ,LIOGPP
-USE YOMVAR   , ONLY : NOANEF   ,NIOANE   ,NPCKFANE ,NEXPBANE ,&
-            &LIOANE   ,LBGOBS
+USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
+            &LBGOBS
 USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND   ,NLATPBF
 USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,ANEBUF   ,&
@@ -85,7 +86,7 @@ INTEGER_M, INTENT(IN) :: kstrowl,kendrowl,knumb,kstglo
 REAL_B, INTENT(IN), DIMENSION(NPROMA,NFLEVG) ::&
       &pu ,pv ,pt ,pq ,pvor ,po3 &
      &,pu5,pv5,pt5,pq5,pvor5,po35
-REAL_B, INTENT(IN), DIMENSION(NPROMA)        :: psp,psp5,porog
+REAL_B, INTENT(IN), DIMENSION(NPROMA)        :: psp,psp5,porog,ppertts
 
 !--- locals
 
@@ -112,7 +113,7 @@ REAL_B,POINTER :: zanesp (:)
 REAL_B :: ZGP(NPROMA,NGP)
 
 INTEGER_M :: ist,iend,istc,iendc,ipct,ILEN,IAREA,ISOBT,ISAT,INRCH &
-       &,jlev,jrof,jch
+       &,jlev,jrof,jch,idum
 REAL_B :: zsign
 
 INTERFACE
@@ -166,9 +167,9 @@ else
   ipct  = NLATPBF(kstrowl)
 endif
 
-call SC2RDG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
+call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
              &NLENANEB,NSTAANEB(ipct),kstglo,&
-             &LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
+             &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
 
 !--- read surface fields
 
@@ -192,7 +193,7 @@ IF(LBGOBS) THEN
    &,ZGP(ist,MVFITM) ,ZGP(ist,MTSLNU0),ZGP(ist,MQLINU0)&
    &,ZGP(ist,MFSNNU0),ZGP(ist,MVFZ0F) ,ZGP(ist,MVFVEG)&
    &,PU(ist,1),PV(ist,1),PT(ist,1) &
-   &,PQ(ist,1) ,PO3(ist,1),PSP(ist)&
+   &,PQ(ist,1) ,PO3(ist,1),PSP(ist),PPERTTS(ist)&
    &,PU5(ist,1),PV5(ist,1),PT5(ist,1)&
    &,PQ5(ist,1),PO35(ist,1),PSP5(ist)&
    &,ZUPP(ist,1),ZVPP(ist,1),ZTPP(ist,1)&
@@ -256,9 +257,9 @@ enddo
 
 !--- write buffer
 
-call SC2WRG (NPROMA,ipct,NOANEF,NIOANE,NDGSA,ANEBUF,&
+call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
              &NLENANEB,NSTAANEB(ipct),kstglo,&
-             &LIOANE,istc,iendc,NPCKFANE,NEXPBANE,zane)
+             &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
 
 return
 end

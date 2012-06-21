@@ -1,9 +1,9 @@
 SUBROUTINE CUCALLNTL &
   &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
-  &,  KSTEP,    KSTART,   LDZERO,   LDLAND &
+  &,  KSTEP,    KSTART,   LDLAND &
   &,  PTSPHY &
-  &,  PTM15,    PQM15,    PUM15,    PVM15 &
-  &,  PVERVEL5, PQHFL5,   PAHFS5,   PAPHM15 &
+  &,  PTM15,    PQM15,    PUM15,    PVM15,   PLITOT5 &
+  &,  PVERVEL5, PQHFL5,   PAHFS5,  PAPHM15 &
   &,  PAP5,     PAPH5,    PGEO5,    PGEOH5 &
   &,  PTENT5,   PTENQ5,   PTENU5,   PTENV5,  PARPRC5 &
   &,  KTOPC,    KBASEC,   KTYPE &
@@ -57,7 +57,6 @@ SUBROUTINE CUCALLNTL &
 
 !     INPUT PARAMETERS (LOGICAL)
 
-!    *LDZERO*       TRUE IF NO UPDATING OF TENDENCIES
 !    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
 
 !     INPUT PARAMETERS (REAL)
@@ -67,6 +66,7 @@ SUBROUTINE CUCALLNTL &
 !    *PQM15*        SPECIFIC HUMIDITY (T-1)                     (Trajectory)
 !    *PUM15*        X-VELOCITY COMPONENT (T-1)                  (Trajectory)
 !    *PVM15*        Y-VELOCITY COMPONENT (T-1)                  (Trajectory)
+!    *PLITOT5*      GRID MEAN LIQUID WATER+ICE CONTENT          (Trajectory)
 !    *PVERVEL5*     VERTICAL VELOCITY                           (Trajectory)
 !    *PQHFL5*       MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)      (Trajectory)
 !    *PAHFS5*       SENSIBLE HEAT FLUX                          (Trajectory)
@@ -185,7 +185,7 @@ USE YOMCST   , ONLY : RG       ,R        ,RV       ,RCPD     ,&
             &RGAMD
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
-            &R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+            &R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU
 USE YOEPHY   , ONLY : LEPCLD
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
@@ -203,7 +203,6 @@ INTEGER_M :: KSTEP
 INTEGER_M :: KTDIA
 
 !     DUMMY LOGICAL SCALARS
-LOGICAL LDZERO
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTSPHY
@@ -215,6 +214,7 @@ REAL_B ::     PTM15(KLON,KLEV),       PQM15(KLON,KLEV)&
   &,      PUM15(KLON,KLEV),       PVM15(KLON,KLEV)&
   &,      PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV)&
   &,      PTENU5(KLON,KLEV),      PTENV5(KLON,KLEV)&
+  &,      PLITOT5(KLON,KLEV)&
   &,      PVERVEL5(KLON,KLEV),    PGEO5(KLON,KLEV)&
   &,      PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1)&
   &,      PQHFL5(KLON,KLEV+1),    PGEOH5(KLON,KLEV+1)&
@@ -281,7 +281,7 @@ REAL_B :: ZCONDFLL(KLON),ZCONDFLN(KLON)
 INTEGER_M :: JK, JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: RTICECU, ZALFAW5, ZCP5, ZGDPH5
+REAL_B :: ZALFAW5, ZCP5, ZGDPH5
 
 
 
@@ -357,7 +357,7 @@ ENDDO
 CALL CUMASTRNTL &
   &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
   &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
-  &,  ZTP15,    ZQP15,    ZUP15,    ZVP15 &
+  &,  ZTP15,    ZQP15,    ZUP15,    ZVP15,    PLITOT5 &
   &,  PVERVEL5, ZQSAT5,   PQHFL5,   PAHFS5 &
   &,  PAP5,     PAPH5,    PGEO5,    PGEOH5 &
   &,  PTENT5,   PTENQ5,   PTENU5,   PTENV5 &
@@ -483,17 +483,6 @@ DO JK=1,KLEV
     PFCQIF5(JL,JK+1)=ZCONDFLN5(JL)
   ENDDO
 ENDDO
-
-IF(LDZERO) THEN
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      PTENQ5(JL,JK)=ZQEA5(JL,JK)
-      PTENT5(JL,JK)=ZTEA5(JL,JK)
-      PTENV5(JL,JK)=ZVEA5(JL,JK)
-      PTENU5(JL,JK)=ZUEA5(JL,JK)
-    ENDDO
-  ENDDO
-ENDIF
 
 !---------------------------------------------------------------------
 

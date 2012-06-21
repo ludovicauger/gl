@@ -5,33 +5,33 @@ SUBROUTINE CVA1
 
 USE PARDIMO  , ONLY : JPNOTP   ,JPXVAR
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVG
-USE YOMDIMO  , ONLY : NOBFNUM
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ       ,&
             &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
             &SPSV     ,SPSP     ,SPOR
-USE YOMVAR   , ONLY : CFNSIGF  ,NITER    ,NSIMU    ,NINFRA   ,&
+USE YOMVAR   , ONLY : CFNSIGF  ,NITER    ,NSIMU    ,NINFRA    ,&
             &NMIMP    ,NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA   ,&
             &NBGVECS  ,RDX      ,RXMIN    ,RCVGE    ,CFNSIGA  ,&
             &R_NORM_REDUCTION_ABORT_LEVEL ,LTEST    ,LTRREF   ,&
-            &LWRIFI   ,LAVCGL   ,LMOSCARQ ,LWRISIGA ,LWRISIGF ,&
-            &L_CHECK_CONVERGENCE,LADVSIGA ,LWRISIGB ,CFNSIGB  ,&
-            &LBGM               ,ZEPSNEG  ,LTNBFGS  ,LN1CG1   ,&
+            &LAVCGL   ,LWRISIGA ,LWRISIGF ,&
+            &L_CHECK_CONVERGENCE,LWRISIGB ,CFNSIGB  ,&
+            &LBGM     ,LBGOBS   ,LGCV     ,LGCVJO   ,LJC      ,&
+            &LADJUSTAE,NITERGCV ,GCVJO                        ,&
+            &ZEPSNEG  ,LTNBFGS  ,LN1CG1                       ,&
             &N1IMP    ,NSELECT  ,NPRECO   ,NBFGSB   ,LMULTINC
-USE YOMVFP   , ONLY : LARCHFP
-USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
+USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG     ,NVAFRE   ,NVAFIE
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LGUESS   ,LOBS     ,&
-            &LOBSREF  ,LOBSIO   ,LSIMOB   ,LELAM    ,LSLAG    ,&
-            &LBACKG   ,LFDBOP
+            &LOBSREF ,LSIMOB   ,LELAM    ,LSLAG    ,&
+            &LBACKG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT   ,NCMAFL   ,NULERR
 USE YOMCUN   , ONLY : CMAFILES
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
-USE YOMIOMI  , ONLY : NMUPD    ,LINMEM   ,LWARM
+USE YOMIOMI  , ONLY : NMUPD    ,LWARM
 USE YOEPHY   , ONLY : LEPHYS   ,LEAERO   ,LECOND   ,LECUMF   ,&
             &LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC   ,LEQNGT   ,&
             &LERADC   ,LERADI   ,LERADS   ,LESATU   ,LESICE   ,&
-            &LESURF   ,LEVDIF   ,LEDYNT   ,LEZERO   ,LAGPHY
+            &LESURF   ,LEVDIF   ,LAGPHY
 USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
 USE YOPHNC   , ONLY : LETRAJP
 USE YOMVRTL  , ONLY : L131TL
@@ -42,13 +42,13 @@ USE YOMPHY0  , ONLY : USURIC
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS
 USE YEMSP    , ONLY : SPUB     ,SPVB
-USE YOMCOSJO , ONLY : LVARQC   ,NITERQC
+USE YOMCOSJO , ONLY : LVARQC   ,NITERQC  ,NOTVAR    ,NGCVVAR
 USE YOMMP    , ONLY : MYPROC
 USE YOMTNEWT , ONLY : LTNEWT   ,NITERIN  ,GREDTN
 USE YOMCMA   , ONLY : NRESUPD
 USE YOM_DISTRIBUTED_VECTORS
 USE SUB_SCAAS
-USE YOMDYN   , ONLY : LFREIN
+USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF
 
 #ifdef DOC
 
@@ -66,7 +66,6 @@ USE YOMDYN   , ONLY : LFREIN
 !     ----------   SUALLT - allocate additional memory for trajectory
 !                  SUSPEC - initialize initial conditions
 !                  CNT2   - control integration of model at level 2
-!                  CAIN   - canonical injection
 !                  CHAVARIN- change variable
 !                  SUOBS  - Initialize obs. processing
 !                  SIM4D  - simulator (for X computes J and grad(J) )
@@ -127,36 +126,33 @@ USE YOMDYN   , ONLY : LFREIN
 !     ------------------------------------------------------------------
 #endif
 
-USE YOMCAIN , ONLY : CAIN
-USE YEMECAIN, ONLY : ECAIN
-
 
 IMPLICIT NONE
 
 INTEGER_M :: ITBMIN  (5),IPRINT(2),&
         &ISTORE0,ISTORE1,IILM0,IILM1,&
         &ILM0(NMUPD+3),ILM1(NMUPD+3)
-
-LOGICAL LLVARQC(JPXVAR,JPNOTP)
+INTEGER_M , ALLOCATABLE, DIMENSION(:,:) :: IGCVVAR
 
 REAL_B :: ZSIZE0,ZSIZE1
 
 TYPE (DISTRIBUTED_VECTOR) :: ZYBAR0(NMUPD),ZSBAR0(NMUPD)
 TYPE (DISTRIBUTED_VECTOR) :: ZYBAR1(NMUPD),ZSBAR1(NMUPD)
 TYPE (DISTRIBUTED_VECTOR) :: ZYBAR(NMUPD),ZSBAR(NMUPD)
-TYPE (DISTRIBUTED_VECTOR) :: ZDIAG
+TYPE (DISTRIBUTED_VECTOR) :: ZDIAG, ZLANCZOS, ZVAZXAN, ZVAZGAN
 
 EXTERNAL SIM4D,CTONB,CTCAB
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADDRC, IMP, INDIC, INFO, INMUPD, IO, ISIM,&
-             &itdone, ITER, JCMNUM, JUPD
+INTEGER_M :: IADDRC, IMP, INDIC, INFO, INMUPD, INOBS,&
+             &IO, ISIM, itdone, ITER, JCMNUM, JUPD
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLFIRST, LLINOR, LLSPOR
+LOGICAL :: LLFIRST, LLINOR, LLJC, LLSPOR
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO
+REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGCV, ZGE,&
+          &ZGI, ZGOLUBL, ZGOLUBU, ZVAZGNO
 
 REAL_B :: ZWORK(NVADIM)
 
@@ -229,7 +225,12 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
   ENDIF
   LRFILAF=.FALSE.
   N1POS=0
-  IF (.NOT.LECMWF) CALL SUCOS
+  IF(LECMWF) THEN
+    LFREIN=.FALSE.
+    IF(LFREINF) LCHDIF=.TRUE.
+  ELSE
+    CALL SUCOS
+  ENDIF
   CALL CNT2
 
 !       switch off brake for adjoint whatever the setup is
@@ -254,8 +255,6 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
       LESICE=.FALSE.
       LEAERO=.FALSE.
       LEDCLD=.FALSE.
-      LEDYNT=.FALSE.
-      LEZERO=.FALSE.
       LESATU=.FALSE.
       LAGPHY=.FALSE.
 
@@ -284,6 +283,7 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
       LNEBT=.FALSE.
       LNEBCO=.FALSE.
       LNEBN=.FALSE.
+      LNEIGE=.FALSE.
       LHMTO=.FALSE.
 
       IF (LTRAJPS.OR.LIOTRPS) THEN
@@ -305,17 +305,15 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
 ENDIF
 !     ------------------------------------------------------------------
 
-!        5.    Preconditioning. (if LSIMOB=.T.)
-!              --------------------------------
+!        5.    Preconditioning.  -  Diagnose B-matrix.
+!              ---------------------------------------
 
-IF(LMOSCARQ) CALL MOSCA(20)
-
-!        5.1 Diagnose background error setup
-IF (LBACKG .AND. (LAVCGL .OR. NBGVECS>0) ) THEN
+!        5.2 Diagnose background error setup
+IF (LBACKG .AND. LAVCGL) THEN
   WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
    &'error setup ----------------------------'
   CALL BGVECS
-  IF (LWRISIGB .and. .not.LFDBOP)  CALL WRITESD (CFNSIGB,'eb')
+  IF(LWRISIGB)  CALL WRITESD(CFNSIGB,'eb')
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -328,16 +326,11 @@ ENDIF
 WRITE(NULOUT,*) '--- Variational job : initial call to ',&
                 &'simulator ----------------------------'
 
-!     Variational quality control is not allowed until main minimization
-LLVARQC(:,:)=LVARQC(:,:)
-LVARQC(:,:)=.FALSE.
-
 ZF=_ZERO_
 NSIM4D=0
 N1POS=1
 N1SDI=1
 N1GDI=1
-call simplify (.false.)
 CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,NSIM4D)
 ZVAZGNO=_ZERO_
 ZFI=ZF
@@ -358,7 +351,6 @@ IF(LTEST) THEN
   N1SDI=0
   N1GDI=0
   NSIM4D=0
-  call simplify (.false.)
   CALL GRTEST(SIM4D,SCAAS_DV_DV,NVADIM,VAZX,ZF,VAZG,RDX,28,NULOUT)
   NSIM4D=1
   NDIAG=1
@@ -394,24 +386,9 @@ IILM1=ISTORE1+3
 
 !        7.3   Minimize.
 
-!     Variational quality control may only be allowed during main minimization
-LVARQC(:,:)=LLVARQC(:,:)
-
 WRITE(NULOUT,*) ' '
-IF (LAVCGL) THEN
-  WRITE(NULOUT,*) '--- Variational job : minimization ',&
-   &'(conjuguate-gradient method)-----------'
-  CALL CONGRAD (NVADIM,VAZX,VAZG,ZEPS,ITER)
-ELSEIF (LTNEWT) THEN
-  WRITE(NULOUT,*) '--- Variational job : minimization ',&
-   &'(truncated-Newton method)------------------'
-  CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
-   &ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
-  INFO=1
-  call tnewt (VAZX,ZF,VAZG,NVADIM,NITER,NSIMU,NITERIN,&
-   &SIM4D,SCAAS_DV_DV,CTONB,CTCAB,itdone,GREDTN,ZDX,&
-   &ZDF1,IMP,INFO,ITBMIN)
-  WRITE(UNIT=NULOUT,FMT='('' tnewt did '',i4,'' iterations'')')itdone
+IF (ZFI.LT.SQRT(TINY(ZFI))) THEN
+  WRITE(NULOUT,*) '--- Initial cost is tiny: Skipping the minimization ---'
 ELSEIF (LN1CG1) THEN
   WRITE(NULOUT,*) '--- Variational job : minimization ',&
    &'(Preconditioned  CG  method)-----------'
@@ -422,10 +399,10 @@ ELSEIF (LN1CG1) THEN
     ENDDO
     IF (LMULTINC) THEN
       CALL SUHMINC(ISTORE0,NVADIM,ZDIAG,ZYBAR0,ZSBAR0,&
-       &ITBMIN,ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
+       &ITBMIN,ILM0,IILM0,ZSIZE0,LWARM)
     ELSE
       CALL SUHESS(ISTORE0,NVADIM,ZDIAG,ZYBAR0,ZSBAR0,&
-       &ITBMIN,ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
+       &ITBMIN,ILM0,IILM0,ZSIZE0,LWARM)
     ENDIF
   ENDIF
 
@@ -449,7 +426,7 @@ ELSEIF (LN1CG1) THEN
   ENDIF
 
   IF (NBFGSB == 2) THEN
-    CALL SAVMINI(ITBMIN,ZDIAG,ZYBAR1,ZSBAR1,VAZX,NVADIM,ISTORE1,&
+    CALL SAVHESS (ITBMIN,ZDIAG,ZYBAR1,ZSBAR1,NVADIM,ISTORE1,&
      &ILM1,IILM1,ZSIZE1)
     DO JUPD = 1,ISTORE1
       CALL DEALLOCATE_VECTOR(ZYBAR1(JUPD))
@@ -457,51 +434,69 @@ ELSEIF (LN1CG1) THEN
     ENDDO
   ENDIF
 ELSE
-  WRITE(NULOUT,*) '--- Variational job : minimization ',&
-   &'(quasi-Newton method)------------------'
-  CALL ALLOCATE_VECTOR(ZDIAG,NVADIM)
-  IF (LINMEM) THEN
+  IF (LAVCGL) THEN
+    WRITE(NULOUT,*) '--- Variational job : minimization ',&
+     &'(Lanczos method)-----------'
+
+    CALL ALLOCATE_VECTOR(ZLANCZOS,NVADIM)
+    ZLANCZOS = VAZG
+    CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,ITER,ZGOLUBU,ZGOLUBL,.TRUE., .TRUE.)
+    CALL DEALLOCATE_VECTOR(ZLANCZOS)
+
+  ELSEIF (LTNEWT) THEN
+    WRITE(NULOUT,*) '--- Variational job : minimization ',&
+     &'(truncated-Newton method)------------------'
+    INFO=1
+    call tnewt (VAZX,ZF,VAZG,NVADIM,NITER,NSIMU,NITERIN,&
+     &SIM4D,SCAAS_DV_DV,CTONB,CTCAB,itdone,GREDTN,ZDX,&
+     &ZDF1,IMP,INFO,ITBMIN)
+    WRITE(UNIT=NULOUT,FMT='('' tnewt did '',i4,'' iterations'')')itdone
+  ELSE
+    WRITE(NULOUT,*) '--- Variational job : minimization ',&
+     &'(quasi-Newton method)------------------'
+    CALL ALLOCATE_VECTOR(ZDIAG,NVADIM)
     INMUPD=NMUPD
-  ELSE
-    INMUPD=1
-  ENDIF
-  DO JUPD=1,INMUPD
-    CALL ALLOCATE_VECTOR(ZYBAR(JUPD),NVADIM)
-    CALL ALLOCATE_VECTOR(ZSBAR(JUPD),NVADIM)
-  ENDDO
-  IF (LMULTINC) THEN
-    CALL SUHMINC(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
-     &ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
-  ELSE
-    CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
-     &ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
-  ENDIF
-  CALL M1QN3(SIM4D,SCAAS_DV_DV,CTONB,CTCAB,NVADIM,VAZX,ZF,VAZG,ZDX &
-   &,ZDF1,ZEPS,IMP,IO,INFO &
-   &,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
-  WRITE(NULOUT,*) 'Output mode of m1qn3=',INFO,' which means :'
-  IF(INFO<0)  WRITE(NULOUT,*) ' simulator returned indic<0'
-  IF(INFO==0) WRITE(NULOUT,*) ' simulator returned indic=0'
-  IF(INFO==1) WRITE(NULOUT,*) ' gradient test is satisfied'
-  IF(INFO==2) WRITE(NULOUT,*) ' error in m1qn3 input arguments'
-  IF(INFO==3) WRITE(NULOUT,*) ' line-search blocked on tmax'
-  IF(INFO==4) WRITE(NULOUT,*) ' max number of iterations reached'
-  IF(INFO==5) WRITE(NULOUT,*) ' max number of simulations reached'
-  IF(INFO==6) WRITE(NULOUT,*) ' line-search blocked on dxmin'
-  IF(INFO==7) WRITE(NULOUT,*) ' bad gradient, line-search failed'
-  IF(INFO>7)  WRITE(NULOUT,*) '   (unknown output mode ???)'
+    DO JUPD=1,INMUPD
+      CALL ALLOCATE_VECTOR(ZYBAR(JUPD),NVADIM)
+      CALL ALLOCATE_VECTOR(ZSBAR(JUPD),NVADIM)
+    ENDDO
+    IF (LMULTINC) THEN
+       CALL SUHMINC(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
+        &ILM0,IILM0,ZSIZE0,LWARM)
+    ELSE
+       CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
+        &ILM0,IILM0,ZSIZE0,LWARM)
+    ENDIF
+    CALL M1QN3(SIM4D,SCAAS_DV_DV,CTONB,CTCAB,NVADIM,VAZX,ZF,VAZG,ZDX &
+     &,ZDF1,ZEPS,IMP,IO,INFO &
+     &,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
+    WRITE(NULOUT,*) 'Output mode of m1qn3=',INFO,' which means :'
+    IF(INFO<0)  WRITE(NULOUT,*) ' simulator returned indic<0'
+    IF(INFO==0) WRITE(NULOUT,*) ' simulator returned indic=0'
+    IF(INFO==1) WRITE(NULOUT,*) ' gradient test is satisfied'
+    IF(INFO==2) WRITE(NULOUT,*) ' error in m1qn3 input arguments'
+    IF(INFO==3) WRITE(NULOUT,*) ' line-search blocked on tmax'
+    IF(INFO==4) WRITE(NULOUT,*) ' max number of iterations reached'
+    IF(INFO==5) WRITE(NULOUT,*) ' max number of simulations reached'
+    IF(INFO==6) WRITE(NULOUT,*) ' line-search blocked on dxmin'
+    IF(INFO==7) WRITE(NULOUT,*) ' bad gradient, line-search failed'
+    IF(INFO>7)  WRITE(NULOUT,*) '   (unknown output mode ???)'
 
-  IF (MYPROC == 1) THEN
-    IF (INFO<0.OR. INFO==2.OR. INFO==3.OR. INFO>6) THEN
+    IF (MYPROC == 1) THEN
+      IF (INFO<0.OR. INFO==2.OR. INFO==3.OR. INFO>6) THEN
 
-      WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS: '//&
-       &'OUTPUT MODE OF M1QN3 UNACCEPTABLE ',INFO
-      IF (L_CHECK_CONVERGENCE .OR. INFO==2) THEN
-        CALL ABOR1 ('CVA1: CONVERGENCE CHECK FAILS')
-      ELSE
-        WRITE (NULOUT,*)'ABORT DISABLED BECAUSE L_CHECK_CONVERGENCE==.FALSE.'
+        WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS: '//&
+         &'OUTPUT MODE OF M1QN3 UNACCEPTABLE ',INFO
+        IF (L_CHECK_CONVERGENCE .OR. INFO==2) THEN
+          CALL ABOR1 ('CVA1: CONVERGENCE CHECK FAILS')
+        ELSE
+          WRITE (NULOUT,*)'ABORT DISABLED BECAUSE L_CHECK_CONVERGENCE==.FALSE.'
+        ENDIF
       ENDIF
     ENDIF
+
+    CALL SAVHESS (ITBMIN,ZDIAG,ZYBAR,ZSBAR,NVADIM,INMUPD,&
+     &ILM0,IILM0,ZSIZE0)
   ENDIF
 
 ENDIF
@@ -522,14 +517,12 @@ WRITE(NULOUT,*) ' '
 
 WRITE(NULOUT,*) '--- Variational job : final call to simulator ',&
                 &'-----------------------------'
-LWRIFI=.FALSE.
 N1SDI=1
 N1GDI=1
 N1POS=1
 INDIC=4
 ZF=_ZERO_
 NSIM4D=NSIM4DL
-call simplify (.false.)
 CALL SIM4D(INDIC,NVADIM,VAZX,ZF,VAZG,NSIM4D)
 ZVAZGNO=_ZERO_
 CALL SCAAS(NVADIM,VAZG,VAZG,ZVAZGNO)
@@ -561,6 +554,15 @@ ENDIF
 N1SDI=0
 N1GDI=0
 
+!         Save the analysis and gradient for the GCV calculation
+
+IF (LAVCGL .AND. LGCV) THEN
+  CALL ALLOCATE_VECTOR(ZVAZXAN,NVADIM)
+  CALL ALLOCATE_VECTOR(ZVAZGAN,NVADIM)
+  ZVAZXAN = VAZX
+  ZVAZGAN = VAZG
+ENDIF
+
 !        8.2   CHECK GRADIENT.
 
 IF(LTEST .AND. NITER > 0) THEN
@@ -568,7 +570,6 @@ IF(LTEST .AND. NITER > 0) THEN
    &'minimization ----------------------'
   NDIAG=0
   N1POS=0
-  call simplify (.false.)
   CALL GRTEST(SIM4D,SCAAS_DV_DV,NVADIM,VAZX,ZF,VAZG,RDX,28,NULOUT)
   NDIAG=1
 ENDIF
@@ -581,66 +582,131 @@ ENDIF
 
 !              SAVMINFP performs internal FullPos - Not Yet!
 !              Instead, use normal MX-files, produced by STEPO elsewhere.
-!              SAVMINI not needed for 3d-var, if LARCHFP.
+!              SAVMINI not needed for 3d-var.
 
 IF ( (.NOT.LAVCGL).AND.(.NOT.LN1CG1).AND.&
      &((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) ) THEN
   WRITE(NULOUT,*) '--- Variational job : write estimate ',&
    &'of the Hessian -----------------------'
 
-  IF(LARCHFP) THEN
-!EA       ------ CALL SAVMINFP(ITBMIN,ZVATRA,VAZX,NMTRA,NVADIM)
-    IF(NCONF == 131.AND.NSTOP > 0.AND.NUPTRA /= NRESUPD-1) THEN
-      CALL SAVMINI(ITBMIN,ZDIAG,ZYBAR,ZSBAR,VAZX,NVADIM,INMUPD,&
-       &ILM0,IILM0,ZSIZE0)
-    ELSE
-      WRITE(NULOUT,*)' LARCHFP=T, CALL TO SAVMINI SUPPRESSED IN 3D-VAR!'
-    ENDIF
-  ELSE
-    CALL SAVMINI(ITBMIN,ZDIAG,ZYBAR,ZSBAR,VAZX,NVADIM,INMUPD,&
-     &ILM0,IILM0,ZSIZE0)
+  IF(NCONF == 131.AND.NSTOP > 0.AND.NUPTRA /= NRESUPD-1) THEN
+    CALL SAVMINI (VAZX)
   ENDIF
 ENDIF
 
 !         9.2 Save observation files with feed-back diagnostics.
 
-IF ((.NOT.LSIMOB) .AND. LOBS .AND. (.NOT.LOBSIO) .AND.(.NOT.LAVCGL)) THEN
+IF ((.NOT.LSIMOB) .AND. LOBS .AND.(.NOT.LAVCGL)) THEN
   CALL GSTATS(47,0)
   WRITE(NULOUT,*) '--- Variational job : write final obs ',&
    &'files -------------------------------'
-  DO JCMNUM=1,NOBFNUM
-    WRITE(NULOUT,'('' ** WRITE-OUT OBS. (CMA) '')')
-    WRITE(NULOUT,'(''    FILE UNIT NO.: '',I4)') NCMAFL  (JCMNUM)
-    WRITE(NULOUT,'(''    FILE NAME    : '',A)') CMAFILES(JCMNUM)
-    IADDRC=NTSLPT(JCMNUM)+1
-    CALL WRITEOBA(NCMAFL(JCMNUM),CMAFILES(JCMNUM),JCMNUM,IADDRC)
-  ENDDO
+  WRITE(NULOUT,'('' ** WRITE-OUT OBS. (CMA) '')')
+  WRITE(NULOUT,'(''    FILE UNIT NO.: '',I4)') NCMAFL  (1)
+  WRITE(NULOUT,'(''    FILE NAME    : '',A)') CMAFILES(1)
+  IADDRC=NTSLPT(1)+1
+  CALL WRITEOBA(NCMAFL(1),CMAFILES(1),IADDRC)
   CALL GSTATS(47,1)
 ENDIF
 
-!         9.3 Estimate and write out standard dev of analysis/forecast errors
+
+!         9.4 Estimate and write out standard dev of an/fc errors.
+!             We do ESTSIGA if LBGOBS in order to have BgQC unaffected
+!             for all conventional data.
 
 IF (LWRISIGA .OR. LWRISIGF) THEN
   WRITE(NULOUT,*) '--- Variational job : write estimates of ',&
    &'analysis/forecast errors-----------------'
-  IF (NBGVECS==0) CALL ESTSIGA ('an')
+
+  IF (LADJUSTAE) CALL ADJUSTAE
+
+  IF (NBGVECS==0.OR.(LBGOBS .AND. .NOT.LBGM)) CALL ESTSIGA ('an')
   IF (LWRISIGA) CALL WRITESD (CFNSIGA,'ea')
 
   IF (LWRISIGF) THEN
-    IF (LADVSIGA) THEN
-      IF (LELAM) THEN
-        CALL ECAIN (VAZX)
-      ELSE
-        CALL CAIN (VAZX)
-      ENDIF
-      CALL CHAVARIN
-      CALL ADVSIGA
-      CALL ESTSIGA ('an')
-    ENDIF
-    IF(.NOT.LBGM) CALL ESTSIG
+    CALL ESTSIG
     CALL WRITESD(CFNSIGF,'ef')
   ENDIF
 ENDIF
+
+!        9.5  Calculate Generalized Cross-Validation function
+
+IF (LAVCGL .AND. LGCV) THEN
+
+!         Calculate the numerator (the contribution to Jo at the
+!         analysis point from the selected observations). Store in ZGCV.
+
+  NSIM4D=0
+  LLJC=LJC
+  LJC=.FALSE.
+  ALLOCATE (IGCVVAR(JPXVAR,JPNOTP))
+  IGCVVAR(:,:) = NOTVAR (:,:)
+  NOTVAR (:,:) = NGCVVAR(:,:)
+  ZF=_ZERO_
+  N1POS=1
+  N1SDI=1
+  N1GDI=1
+
+  CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,NSIM4D)
+
+  ZGCV = GCVJO
+  LJC=LLJC
+
+!         Calculate the denominator (trace(I-A))
+
+  VAZX = _ZERO_
+  LGCVJO=.TRUE.
+  NSIM4D=0
+  N1POS=1
+  N1SDI=1
+  N1GDI=1
+  CALL ALLOCATE_VECTOR(ZLANCZOS,NVADIM)
+
+  CALL SIM4D(4,NVADIM,VAZX,ZF,ZLANCZOS,NSIM4D)
+
+  ZLANCZOS%local(MAX(ZLANCZOS%local_start,NVAFIE*NVAFRE+1):&
+                &MIN(ZLANCZOS%local_end  ,NVADIM         )  ) = 0.
+
+  INOBS = NINT(ZF)
+
+  LGCVJO=.FALSE.
+  NSIM4D=0
+  N1POS=1
+  N1SDI=1
+  N1GDI=1
+  NOTVAR(:,:) = IGCVVAR(:,:)
+  DEALLOCATE (IGCVVAR)
+
+  VAZX = ZVAZXAN
+  VAZG = ZVAZGAN
+  CALL DEALLOCATE_VECTOR(ZVAZXAN)
+  CALL DEALLOCATE_VECTOR(ZVAZGAN)
+
+  ITER = NITERGCV
+
+  CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,ITER,ZGOLUBU,ZGOLUBL,&
+   &.FALSE., .FALSE.)
+  CALL DEALLOCATE_VECTOR(ZLANCZOS)
+
+  WRITE (NULOUT,'(''---- Summary of GCV calculation ----''/)')
+  WRITE (NULOUT,*) 'Jo at analysis point        =',ZGCV
+  WRITE (NULOUT,*) 'Number of obs. departures   =',INOBS
+  WRITE (NULOUT,*) 'Bounds on estimated trace(A)=',ZGOLUBU,ZGOLUBL
+
+  IF (ABS(ZGOLUBU-ZGOLUBL)  >  1E-2_JPRB*ABS(ZGOLUBU+ZGOLUBL)) THEN
+    WRITE (NULOUT,*) 'WARNING: Bounds have not converged'
+  ENDIF
+
+  IF (SQRT(ZGOLUBU*ZGOLUBL) > REAL(INOBS,JPRB)) THEN
+    WRITE (NULOUT,*) 'ERROR: Trace(A) > Number of obs'
+    CALL ABOR1 ('CVA1: GCV has Trace(A) > Number of obs')
+  ENDIF
+
+  ZGCV = INOBS * ZGCV / (REAL(INOBS,JPRB)-SQRT(ZGOLUBU*ZGOLUBL))**2
+
+  WRITE (NULOUT,*) 'Generalized Cross Validation Function = ',ZGCV
+  WRITE (NULOUT,*)
+ENDIF
+
 
 !     ------------------------------------------------------------------
 

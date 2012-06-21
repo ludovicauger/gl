@@ -3,10 +3,11 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
            &PEPESH,PEPESF,PEXES,PEXESO,PVAH1,PVBH1,PEORG,&
            &PEPR2H,PEPR2F,PORO2,PALFA,PALFAH,PLNPR,PALPH,PDELP,&
            &PRDELP,PRTGR,PRPRES,PRPP,PVDELB,PVC,&
-           &PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,PQL1,&
-           &PQI1,PQA1,PSPD1,PWW1,PQL2,PQI2,PQA2,PSPD2,PWH2,PWF2,&
+           &PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,&
+           &PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,&
+           &PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,&
            &PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS,&
-           &LDHUM,LDWAT,LDICE,LDCFR,LDPDEP,LDWHALF,LDWFULL,PEPS2)
+           &LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDPDEP,LDWHALF,LDWFULL,PEPS2)
 
 !**** *AVAL* - Arpege - Vertical - Arpege - Liasion.
 
@@ -23,8 +24,10 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !     *           PEPR2H,PEPR2F,PORO2,PALFA,PALFAH,PLNPR,PALPH,PDELP,
 !     *           PRDELP,PRTGR,PRPRES,PRPP,PVDELB,PVC,
 !     *           PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,
-!     *           PQL1,PQI1,PQA1,PSPD1,PWW1,PQL2,PQI2,PQA2,PSPD2,PWH2,PWF2,
-!     *           PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS)
+!     *           PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,
+!     *           PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,
+!     *           PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS,
+!     *           LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDPDEP,LDWHALF,LDWFULL,PEPS2)
 
 
 !        EXPLICIT ARGUMENTS :   KPROMA    : HORIZONTAL DIMENSIONING.
@@ -61,6 +64,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !                               PQL1      : Liquid water 1
 !                               PQI1      : Ice 1
 !                               PQA1      : Cloud Cover 1           
+!                               PO31      : Ozone mixing ratio 1           
 !                               PSPD1     : Pressure Departure 1
 !                               PWW1      : Vert. velocity w at half levels 1
 !                               PR        : GAS CONSTANT.( ACC. TO Q).
@@ -80,6 +84,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !                               LDWAT     : pp of liquid water requested
 !                               LDICE     : pp of ice requested
 !                               LDCFR     : pp of cloud fraction requested
+!                               LDO3      : pp of ozone mixing ratio requested
 !                               LDPDEP    : pp of NH pressure departure requested
 !                               LDWHALF   : pp of NH vertic. velocity at half levels requested
 !                               LDWFULL   : pp of NH vertic. velocity at full levels requested
@@ -91,6 +96,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !                               PQL2      : Liquid water 2
 !                               PQI2      : Ice 2
 !                               PQA2      : Cloud Cover 2
+!                               PO32      : Ozone mixing ratio 2
 !                               PSPD2     : Pressure Departure 2
 !                               PWH2,PWF2 : Vert. velocity half/full lev. 2
 !                               PRH2      : RELATIVE HUMID.SYSTEM 2.
@@ -177,7 +183,7 @@ REAL_B :: PV00
 
 
 
-LOGICAL, INTENT(IN) :: LDHUM,   LDWAT,   LDICE,   LDCFR,   LDPDEP
+LOGICAL, INTENT(IN) :: LDHUM, LDWAT, LDICE, LDCFR, LDO3, LDPDEP
 LOGICAL, INTENT(IN) :: LDWHALF, LDWFULL
 
 ! INPUT - SYSTEM 1 :  DECLARATION.
@@ -197,7 +203,7 @@ REAL_B ::    PRPP  (KPROMA,KLEV)
 REAL_B ::    PT1   (KPROMA,0:KLEV)  ,   PQ1   (KPROMA,0:KLEV)
 REAL_B ::    PU1   (KPROMA,0:KLEV)  ,   PV1   (KPROMA,0:KLEV)
 REAL_B ::    PQL1  (KPROMA,0:KLEV)  ,   PQI1 (KPROMA,0:KLEV)
-REAL_B ::    PQA1  (KPROMA,0:KLEV)
+REAL_B ::    PQA1  (KPROMA,0:KLEV)  ,   PO31 (KPROMA,0:KLEV)
 REAL_B ::    PSPD1 (KPROMA,0:KLEV)  ,   PWW1 (KPROMA,0:KLEV)
 REAL_B ::    PR    (KPROMA,KLEV)    ,   PCP   (KPROMA,KLEV)
 REAL_B ::    PKAPA (KPROMA,KLEV)
@@ -211,7 +217,8 @@ REAL_B ::    PU2   (KPROMA,KOPLEV)  ,   PV2   (KPROMA,KOPLEV)
 REAL_B ::    PRH2  (KPROMA,KOPLEV)  ,   PFI2  (KPROMA,KOPLEV)
 REAL_B ::    PTS2  (KPROMA)         ,   PORO2 (KPROMA)
 REAL_B ::    PQL2  (KPROMA,KOPLEV)  ,   PQI2  (KPROMA,KOPLEV)
-REAL_B ::    PQA2  (KPROMA,KOPLEV)  ,   PEPS2 (KPROMA)
+REAL_B ::    PQA2  (KPROMA,KOPLEV)  ,   PO32  (KPROMA,KOPLEV)   
+REAL_B ::    PEPS2 (KPROMA)
 REAL_B ::    PSPD2 (KPROMA,KOPLEV)  ,   PWF2  (KPROMA,KOPLEV)
 REAL_B ::    PWH2  (KPROMA,KOPLEV,0:1), PALFAH(KPROMA,KOPLEV,0:1)
 
@@ -237,6 +244,7 @@ REAL_B ::    ZTE   (KPROMA,0:KLEV),   ZQE   (KPROMA,0:KLEV)
 REAL_B ::    ZUE   (KPROMA,0:KLEV),   ZVE   (KPROMA,0:KLEV)
 REAL_B ::    ZQLE  (KPROMA,0:KLEV),   ZQIE  (KPROMA,0:KLEV)
 REAL_B ::    ZSPDE (KPROMA,0:KLEV),   ZWWDE (KPROMA,0:KLEV)
+REAL_B ::    ZQAE  (KPROMA,0:KLEV),   ZO3E  (KPROMA,0:KLEV)
 REAL_B ::    ZWORK (KPROMA,KOPLEV),   ZWORK1(KPROMA,KOPLEV)
 
 !     LOCAL INTEGER SCALARS
@@ -387,6 +395,12 @@ ELSE
       IF(LDICE) THEN
         ZQIE(JROF,JLEV) = PQI1(JROF,JLEV)
       ENDIF
+      IF (LDCFR) THEN
+        ZQAE(JROF,JLEV) = PQA1(JROF,JLEV)
+      ENDIF
+      IF (LDO3) THEN
+        ZO3E(JROF,JLEV) = PO31(JROF,JLEV)
+      ENDIF
       IF(LDPDEP) THEN
         ZSPDE(JROF,JLEV) = PSPD1(JROF,JLEV)
       ENDIF
@@ -446,7 +460,7 @@ CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
 LNEIGE=LDNEIG1
 ZRHMAX=_ONE_
 ZRHMIN=_ZERO_
-CALL PPRH(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
+CALL PPRH(.FALSE.,KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
          &PEPR2F,LLBELO,LLBLO,ZRHMAX,ZRHMIN,PEPXP,PEPXPD,&
          &PQ1,PT1,PRH2)
 
@@ -497,11 +511,19 @@ IF (LDCFR) THEN
 
 ENDIF
 
+IF (LDO3) THEN
+
+!*          2.10   OZONE 1 ---> POST PROC. ---> 2    
+  CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
+   &PEPR2F,LLBELO,LLBLO,PEPXP,PEPXPD,&
+   &PO31,PO32)
+
+ENDIF
 
 
 IF(LDPDEP) THEN
 
-!*          2.9.1   PRESSURE DEPARTURE 1 ---> POST PROC. ---> 2
+!*          2.11   PRESSURE DEPARTURE 1 ---> POST PROC. ---> 2
   CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
    &PEPR2F,LLBELO,LLBLO,PEPXP,PEPXPD,&
    &PSPD1,PSPD2)
@@ -615,7 +637,7 @@ IF( .NOT. LECMWF ) THEN
 
     ZRHMAX=_ONE_
     ZRHMIN=_ZERO_
-    CALL PPRH(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
+    CALL PPRH(.FALSE.,KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
      &PEPR2F,LLBELO,LLBLO,ZRHMAX,ZRHMIN,PEXES,PEXESO,&
      &ZQE,ZTE,ZWORK)
 
@@ -742,6 +764,37 @@ IF( .NOT. LECMWF ) THEN
 
   ENDIF
 
+  IF (LDCFR) THEN
+
+!*          3.9.7   CLOUD COVER E ---> POST PROC. ---> ZWORK
+    CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
+     &PEPR2F,LLBELO,LLBLO,PEXES,PEXESO,&
+     &ZQAE,ZWORK)
+
+    DO JLEV = 1,KOPLEV
+      DO JROF = KSTART,KPROF
+        PQA2(JROF,JLEV) = PALFA(JROF,JLEV)*PQA2(JROF,JLEV)&
+         &+(_ONE_-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
+      ENDDO
+    ENDDO
+
+  ENDIF
+
+  IF (LDO3) THEN
+
+!*          3.9.8   OZONE E ---> POST PROC. ---> ZWORK
+    CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
+     &PEPR2F,LLBELO,LLBLO,PEXES,PEXESO,&
+     &ZO3E,ZWORK)
+
+    DO JLEV = 1,KOPLEV
+      DO JROF = KSTART,KPROF
+        PO32(JROF,JLEV) = PALFA(JROF,JLEV)*PO32(JROF,JLEV)&
+         &+(_ONE_-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
+      ENDDO
+    ENDDO
+
+  ENDIF
 
   IF(LDPDEP) THEN
 

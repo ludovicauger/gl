@@ -22,7 +22,7 @@ SUBROUTINE SUGPSPG(PFPDAT,KLEVEL)
 !     -------
 !        See documentation
 
-!     Externals.  REESPESM -  grid-point to spectral transform
+!     Externals.  REESPE -  grid-point to spectral transform
 !     ----------
 
 !     Reference.
@@ -137,7 +137,7 @@ DO JGL=1,NDGL
   ZREEL(NLOEN(JGL)+1+NSTAGP(JGL)) = ZREEL(1+NSTAGP(JGL))
   ZREEL(NLOEN(JGL)+2+NSTAGP(JGL)) = ZREEL(2+NSTAGP(JGL))
 ENDDO
-CALL REESPESM(1,1,PFPDAT,ZREEL)
+CALL REESPE(1,1,PFPDAT,ZREEL)
 
 !     ------------------------------------------------------------------
 

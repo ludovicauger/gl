@@ -27,11 +27,9 @@ C  - 0 -  Declaration et initialisations des variables
 C         --------------------------------------------
 C
 
-#include "pardimo_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yomddrp_oulan.h"
-#include "yomtomv_oulan.h"
-#include "yomcsts_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yomcsts.h"
 
 C
       CHARACTER   CDTYPM*10,CLABORT*15
@@ -107,8 +105,10 @@ C
          ELSE IF ( CDTYPM.EQ.'PILOTSHIP ' ) THEN
             KNCMOCH = NSHPCD
          ELSE IF ( CDTYPM.EQ.'PILOTMOBIL' ) THEN
-            KNCMOCH = 132
+            KNCMOCH = NMBPLT
          ELSE IF ( CDTYPM.EQ.'EUROPROFIL' ) THEN
+            KNCMOCH = NEWPCD
+         ELSE IF ( CDTYPM.EQ.'PROFILER  ' ) THEN
             KNCMOCH = NWPPCD
          ELSE IF ( CDTYPM.EQ.'SATEM     ' ) THEN
             KNCMOCH = NSTMCD

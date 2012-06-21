@@ -46,6 +46,55 @@
 
 
 !
+      if(icc.eq.1)then
+
+      do j=1,m
+        offset = aoffset + (j-1)*apadlen
+!OCL  NOVREC
+        do i=1,nrp
+          a(offset + i)=SA(1+(I-1)*IAC+(J-1)*IAR)
+        enddo
+      enddo
+!
+      do k=1,ncp
+        offset = boffset + (k-1)*bpadlen
+!OCL  NOVREC
+        do j=1,m
+          a(offset + j)=SB(1+(J-1)*IBC+(K-1)*IBR)
+        enddo
+      enddo
+
+      call dvmggm(a(aoffset+1),apadlen,a(boffset+1),bpadlen,
+     &            sc,icr,nrp,m,ncp,icon)
+      if(icon.ne.0) stop 'icon error at dvmggm SGEMMX.f'
+
+
+      else if(iac.eq.1)then
+
+!
+      do k=1,ncp
+        offset = boffset + (k-1)*bpadlen
+!OCL  NOVREC
+        do j=1,m
+          a(offset + j)=SB(1+(J-1)*IBC+(K-1)*IBR)
+        enddo
+      enddo
+
+      call dvmggm(sa,iar,a(boffset+1),bpadlen,
+     &            a(coffset+1),cpadlen,nrp,m,ncp,icon)
+      if(icon.ne.0) stop 'icon error at dvmggm SGEMMX.f'
+
+
+      do k=1,ncp
+        offset = coffset + (k-1)*cpadlen
+!OCL  NOVREC
+        do i=1,nrp
+          SC(1+(I-1)*ICC+(K-1)*ICR)=a(offset +i)
+        enddo
+      enddo
+
+      else
+
       do j=1,m
         offset = aoffset + (j-1)*apadlen
 !OCL  NOVREC
@@ -74,6 +123,8 @@
           SC(1+(I-1)*ICC+(K-1)*ICR)=a(offset +i)
         enddo
       enddo
+
+      endif
 
       deallocate(a)
 

@@ -39,6 +39,8 @@ SUBROUTINE RAD1CEMIS( KCURPO,ISSIOB,PANGL,ZANGL,&
 
 #include "tsmbkind.h"
 
+USE PARCMA   , ONLY : JPSMETSND
+
 USE YOMOBA   , ONLY : ROBSAR
 USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMNLV
 USE YOMCMBDY , ONLY : NCMFBL   ,NCMPPP   ,NCMTORB ,&
@@ -84,7 +86,7 @@ IF (ISSIOB == 1.OR.ISSIOB == 3.OR.ISSIOB == 4) THEN
    &ZWS5,&
    &ZEMIS    )
 
-ELSEIF (ISSIOB == 0) THEN
+ELSEIF (ISSIOB == 0 .OR. ISSIOB == JPSMETSND) THEN
 
   CALL EMIS_IR(ISSIOB,&
    &PANGL,&
@@ -96,6 +98,10 @@ ELSEIF (ISSIOB == 0) THEN
    &ZSN5,&
    &ZWS5,&
    &ZEMIS    )
+ 
+ELSEIF (ISSIOB == 2) THEN
+
+! no need for an SSU emissivity calculation
 
 ELSE
 
@@ -127,6 +133,14 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
       ENDIF
     ENDDO
 
+  ELSEIF(ISSIOB == 2)THEN !SSU
+
+    DO INN = 1,3
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBSAR(ILEV+NCMPER) = _ONE_        
+      ENDIF
+    ENDDO
+
   ELSEIF(ISSIOB == 3)THEN !AMSU-A
 
     DO INN = 1,15
@@ -143,6 +157,13 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
       ENDIF
     ENDDO
 
+  ELSEIF(ISSIOB == JPSMETSND)THEN !Meteosat Sounder
+
+    DO INN = 1,2
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBSAR(ILEV+NCMPER) = ZEMIS(INN)
+      ENDIF
+    ENDDO
 
   ENDIF
 

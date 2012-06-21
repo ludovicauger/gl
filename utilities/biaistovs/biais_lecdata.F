@@ -10,6 +10,8 @@
 !
 !  Auteur : Puech D.   CNRM/GMAP/AAD
 !
+!=====================================================================
+!  05/10/1999 : V08 : separation data_tovs et Tb
 !#####################################################################==
 
 
@@ -44,7 +46,8 @@
       OPEN(NULTOVS,FILE='data_tovs',FORM='UNFORMATTED',STATUS='OLD',
      & ERR=901)
 
-      READ(NULTOVS,ERR=902) NUMSAT, INBRES
+      READ(NULTOVS,ERR=902) 
+     &	NUMSAT, INBRES, NBCANOA, NTNUMCANO(1:NBCANOA)
       NINDSAT=NUMSAT-(NUMSAT/10)*10
       IF (INBRES == 0) THEN
           WRITE(NULOUT,9003)
@@ -52,6 +55,12 @@
           RETURN
       ENDIF
       READ(NULTOVS,ERR=902,IOSTAT=numerr)  (REF(J), J=1,INBRES) 
+! initialisation
+      IF ( NUMSAT <= 205 ) THEN
+	NBORSCAN=2
+      ELSE
+	NBORSCAN=3
+      ENDIF
 
 !  - 3 -  Traitement des dates
 
@@ -147,7 +156,7 @@
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 
-      SUBROUTINE BIAIS_LECDATA_1(KOBS,KNBTOT,PTOVS)
+      SUBROUTINE BIAIS_LECDATA_1(KOBS,KNBTOT,PTOVS,PTB)
 
 !=====================================================================
 !
@@ -157,6 +166,7 @@
 !     Entree  : KOBS = nb max d'obs par reseau
 !               KNBTOT = nb d'obs total 
 !     Sorties : PTOVS = donnees tovs
+!               PTB = Tb
 !
 !  Appels =  
 !      biais_lib.f : DATE_PLUS
@@ -166,6 +176,7 @@
 !    14/10/1998 : modif indice boucle 'JC =='
 !    04/02/1999 : test canal 8 en dehors boucle masque canal
 !    26/03/1999 : passage version 7
+!    05/10/1999 : V08 : separation data_tovs et Tb
 !=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
@@ -175,9 +186,11 @@
 
       INTEGER, INTENT(IN) :: KOBS, KNBTOT
       TYPE (DATA_TOVS), INTENT(OUT) :: PTOVS(KNBTOT)
+      REAL, INTENT(OUT) :: PTB(KNBTOT,2,NBCANOA)
 
       TYPE (REF_TOVS) :: REF(NBRESM)
       TYPE (DATA_TOVS) :: LECTOVS(KOBS)
+      REAL :: LECPTB(KOBS,2,NBCANOA)
       INTEGER ITBD(5)
 
       ITBD(:)=0
@@ -205,7 +218,7 @@
         IDATRES=REF(JRES)%NDATE*100+REF(JRES)%NHEUR
         INBO=REF(JRES)%NBTOVS
 
-        READ(NULTOVS,ERR=902)  (LECTOVS(J),J=1,INBO)
+        READ(NULTOVS,ERR=902)  (LECTOVS(J),LECPTB(J,:,:),J=1,INBO)
 
 !  - 3 -  selection des journees
 
@@ -213,6 +226,7 @@
 	JR=JR+1
 	lecobs : DO JO=1,INBO
           PTOVS(JVAL)=LECTOVS(JO)
+	  PTB(JVAL,:,:)=LECPTB(JO,:,:)
           JVAL=JVAL+1
         ENDDO lecobs
 
@@ -247,7 +261,7 @@
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 
-      SUBROUTINE BIAIS_SELDATA_1(KNBTOT,PTOVS,KTSEL)
+      SUBROUTINE BIAIS_SELDATA_1(KNBTOT,PTOVS,PTB,KTSEL)
 
 !=====================================================================
 !  Objet : selection des donnees pour scan
@@ -261,6 +275,7 @@
 !  Arguments =
 !     Entrees : KNBTOT = Nb total d'obs 
 !               PTOVS = donnees
+!               PTB = Tb
 !     Sorties : KTSEL =  0=rejet   1=retenu
 !
 !  Appels =
@@ -269,6 +284,7 @@
 !  Modifs
 !    04/02/1999 : test canal 8 en dehors boucle masque canal
 !    26/03/1999 : passage version 7 
+!    05/10/1999 : V08 : separation data_tovs et Tb
 !=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
@@ -278,6 +294,7 @@
 
       INTEGER, INTENT(IN) :: KNBTOT
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS(KNBTOT)
+      REAL, INTENT(IN) :: PTB(KNBTOT,2,NBCANOA)
       INTEGER, INTENT(OUT) :: KTSEL(KNBTOT)
 
       INTEGER ITBD(5),ITSELBD(5)
@@ -285,14 +302,16 @@
       ITSELBD=(/ 1,1,1,1,1 /)
 
       KTSEL(:)=0
+      IT=0
 
       lecobs : DO JO=1,KNBTOT
-        IF (.NOT.LBIAIS_QC_1(PTOVS(JO),ITBD,ITSELBD) ) CYCLE lecobs
-        IF ( .NOT.LBIAIS_QC_4(PTOVS(JO)) ) CYCLE lecobs !canal 8
-        leccanal : DO JC=1,NBCANO
-          IF ( LBIAIS_QC_0(JC,PTOVS(JO)) ) THEN
-            IF ( .NOT.LBIAIS_QC_2(PTOVS(JO)%VTB(1,JC)) ) CYCLE lecobs !Tb
-            IF ( .NOT.LBIAIS_QC_3(PTOVS(JO)%VTB(2,JC)) ) CYCLE lecobs !Re
+        IF (.NOT.LBIAIS_QC_1(PTOVS(JO),ITBD,ITSELBD) )  CYCLE lecobs
+        IF ( .NOT.LBIAIS_QC_4(PTOVS(JO),PTB(JO,:,:)) )  CYCLE lecobs !canal 8
+        leccanal : DO JC=1,NBCANOA
+	  IC=NTNUMCANO(JC)
+          IF ( LBIAIS_QC_0(IC,PTOVS(JO)) ) THEN
+            IF ( .NOT.LBIAIS_QC_2(PTB(JO,1,JC)) ) CYCLE lecobs !Tb
+            IF ( .NOT.LBIAIS_QC_3(PTB(JO,2,JC)) ) CYCLE lecobs !Re
           ENDIF
         ENDDO leccanal
 	KTSEL(JO)=1
@@ -313,7 +332,7 @@
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 
-      SUBROUTINE BIAIS_SELDATA_2(KNBTOT,PTOVS,KTSEL)
+      SUBROUTINE BIAIS_SELDATA_2(KNBTOT,PTOVS,PTB,KTSEL)
 
 !=====================================================================
 !  Objet : selection des donnees pour coef
@@ -327,6 +346,7 @@
 !  Arguments =
 !     Entrees : KNBTOT = Nb total d'obs 
 !               PTOVS = donnees
+!               PTB = Tb
 !     Sorties : KTSEL =  0=rejet   1=retenu
 !
 !  Appels =
@@ -335,6 +355,7 @@
 !  Modifs
 !    04/02/1999 : test canal 8 en dehors boucle masque canal
 !    26/03/1999 : passage version 7 
+!    05/10/1999 : V08 : separation data_tovs et Tb
 !=====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
@@ -344,6 +365,7 @@
 
       INTEGER, INTENT(IN) :: KNBTOT
       TYPE (DATA_TOVS), INTENT(IN) :: PTOVS(KNBTOT)
+      REAL, INTENT(IN) :: PTB(KNBTOT,2,NBCANOA)
       INTEGER, INTENT(OUT) :: KTSEL(KNBTOT)
 
       INTEGER ITBD(5),ITSELBD(5)
@@ -354,11 +376,12 @@
 
       lecobs : DO JO=1,KNBTOT
         IF (.NOT.LBIAIS_QC_1(PTOVS(JO),ITBD,ITSELBD) ) CYCLE lecobs
-        IF ( .NOT.LBIAIS_QC_4(PTOVS(JO)) ) CYCLE lecobs !canal 8
-        leccanal : DO JC=1,NBCANO
-          IF ( LBIAIS_QC_0(JC,PTOVS(JO)) ) THEN
-            IF ( .NOT.LBIAIS_QC_2(PTOVS(JO)%VTB(1,JC)) ) CYCLE lecobs !Tb
-            IF ( .NOT.LBIAIS_QC_3(PTOVS(JO)%VTB(2,JC)) ) CYCLE lecobs !Re
+        IF ( .NOT.LBIAIS_QC_4(PTOVS(JO),PTB(JO,:,:)) ) CYCLE lecobs !canal 8
+        leccanal : DO JC=1,NBCANOA
+	  IC=NTNUMCANO(JC)
+          IF ( LBIAIS_QC_0(IC,PTOVS(JO)) ) THEN
+            IF ( .NOT.LBIAIS_QC_2(PTB(JO,1,JC)) ) CYCLE lecobs !Tb
+            IF ( .NOT.LBIAIS_QC_3(PTB(JO,2,JC)) ) CYCLE lecobs !Tb
           ENDIF
         ENDDO leccanal
 	KTSEL(JO)=1

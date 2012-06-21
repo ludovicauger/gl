@@ -56,6 +56,7 @@ USE YOMVAR   , ONLY : LJCDFI
 !     D. Giard     : 98-01-29 key LADIFH
 !     D. Giard     : 98-08-27 Set-up through command line
 !     D. Giard     : 99-07-20 Set-up through command line for 4d-var
+!     D. Giard     : 99-10-22 Dolph window (from P. Gauthier)
 !     ------------------------------------------------------------------
 #endif
 
@@ -166,8 +167,11 @@ IF (LRECURS) THEN
    &CALL ABOR1(' NUMBER OF TIME-STEPS LOWER THAN ORDER !')
 
 ELSE
-  IF (NTPDFI < 1.OR.NTPDFI > 4) NTPDFI=1
-  IF (NTPDFI == 4) THEN
+  IF (NTPDFI < 1.OR.NTPDFI > 5) NTPDFI=1
+  IF (NTPDFI == 5) THEN
+    IF (TAUC <= _ZERO_) CALL ABOR1(' CHECK CUT-OFF PERIOD !')
+    TAUS= NSTDFI*RTDFI
+  ELSEIF (NTPDFI == 4) THEN
     IF (TAUS <= _ZERO_) CALL ABOR1(' CHECK STOP-BAND PERIOD !')
     TAUC= _TWO_*TAUS
   ELSEIF (NTPDFI == 3) THEN
@@ -277,6 +281,12 @@ IF (LRECURS) THEN
   WRITE(NULOUT,'('' BASIC DFI WEIGHTS :'')')
   WRITE(NULOUT,'(10E11.3E2)') (HWREC(J+1),J=0,NORDFI)
   WRITE(NULOUT,'(10E11.3E2)') (HWREC(J+NORDFI+1),J=1,NORDFI)
+
+ELSEIF (NTPDFI == 5) THEN
+  WRITE(NULOUT,'('' A DOLPH-CHEBYSHEV WINDOW IS USED'')')
+  WRITE(NULOUT,&
+   &'(''   CUT-OFF PERIOD='',F7.3,''h  TIME-SPAN='',F7.3,''h'')')&
+   &TAUC/ZH,ZSPAN/ZH
 
 ELSEIF (NTPDFI == 4) THEN
   WRITE(NULOUT,'('' A DOLPH-CHEBYSHEV FILTER IS USED'')')

@@ -1,4 +1,5 @@
-SUBROUTINE GPRH(KPROMA,KSTART,KPROF,KFLEV,PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH)
+SUBROUTINE GPRH(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,&
+               &PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH)
 
 !**** *GPRH* - COMPUTES ES AND RH FROM T AND Q
 
@@ -13,6 +14,7 @@ SUBROUTINE GPRH(KPROMA,KSTART,KPROF,KFLEV,PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH)
 !        EXPLICIT ARGUMENTS
 !        --------------------
 
+!        LDWMORH              - WMO CONSIDER WATER PHASE ONLY          (INPUT)
 !        KPROMA               - HORIZONTAL DIMENSIONS.                 (INPUT)
 !        KSTART               - START OF WORK                          (INPUT)
 !        KPROF                - DEPTH OF WORK                          (INPUT)
@@ -49,6 +51,7 @@ SUBROUTINE GPRH(KPROMA,KSTART,KPROF,KFLEV,PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH)
 !     --------------
 !        ORIGINAL : 88-02-04
 !     Per Unden : 1997-04-29  Use Tetens formula with new coefficients
+!     E. Andersson  99-08-17  and Pedro, WMO consider water phase only.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -77,7 +80,7 @@ INTEGER_M :: KSTART
 REAL_B :: PRHMAX
 REAL_B :: PRHMIN
 
-
+LOGICAL :: LDWMORH
 
 REAL_B :: PQ(KPROMA,KFLEV)
 REAL_B :: PT(KPROMA,KFLEV)
@@ -104,9 +107,15 @@ REAL_B :: RTICECU, ZDELTA, ZRH
 
 DO JLEV=1,KFLEV
   IF(LECMWF) THEN
-    DO JL=KSTART,KPROF
-      PES(JL,JLEV)=(RETV+_ONE_)*FOEEWM(PT(JL,JLEV))
-    ENDDO
+    IF(LDWMORH) THEN
+      DO JL=KSTART,KPROF
+        PES(JL,JLEV)=(RETV+_ONE_)*FOEEWMO(PT(JL,JLEV))
+      ENDDO
+    ELSE
+      DO JL=KSTART,KPROF
+        PES(JL,JLEV)=(RETV+_ONE_)*FOEEWM(PT(JL,JLEV))
+      ENDDO
+    ENDIF
   ELSE
     IF(LNEIGE) THEN
       DO JL=KSTART,KPROF

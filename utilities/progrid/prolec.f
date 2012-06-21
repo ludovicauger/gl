@@ -1,6 +1,6 @@
 	SUBROUTINE PROLEC(KULA,KCHAAL,KNUL,KLON,KLAT,
      &                      KDATE,CDOMT,KCHALU,LLBAVE,
-     &     KSEC1,KSEC2,KFCC)
+     &     KSEC1,KSEC2,KFCC,CHOPER)
 !
 !       BUT:
 !       -----
@@ -15,6 +15,7 @@
 !                               CDOMT   NOM DOMAINE
 !                               LLBAVE  VERSION BAVARDE OU NON
 !                               KSEC1,KSEC2,KFCC
+!                               CHOPER
 !
 !               EN SORTIE :
 !      			KCHALU NOMBRE DE CHAMPS LUS ET ECRITS
@@ -33,6 +34,8 @@
 !
 !        MODIFICATIONS.
 !        --------------
+!                         JMA nov 98 
+!                         JMA  fev 99 ( Hoper argument)
 !
 !---------------------------------------------------------------------------
 !--
@@ -44,7 +47,7 @@
 	INTEGER :: KLAT
 	INTEGER :: KLON
 	INTEGER , DIMENSION(11):: KDATE
-	CHARACTER (LEN=8) :: CDOMT
+	CHARACTER (LEN=12) :: CDOMT
 	LOGICAL  :: LLBAVE 
 	INTEGER :: KCHALU
 !                nombre de champs	
@@ -53,15 +56,11 @@
        INTEGER,DIMENSION(22) :: KSEC2
 !      parameter for GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
-        REAL,DIMENSION(10)   :: PSEC2
-!        	real parameter for GRIB section 2
-        INTEGER,DIMENSION(2) ::  KSEC3
-!         	parameter for grib section 3 bip map section
-        REAL,DIMENSION(2)    :: PSEC3
-!        	real parameter for GRIB section 3 missing data value
         INTEGER ::  KFCC
 !        	Compactage KSEC4(2) parameter for GRIB data section 4
 !	
+        CHARACTER  (LEN=1) :: CHOPER
+!      compactage  C ou K       
         INTEGER :: KULOUT =6
 	CHARACTER (LEN=16) :: CDNOMA
 	CHARACTER (LEN=4)  :: CDPREF
@@ -126,15 +125,16 @@
 !
 !         2.2 Controle niveau de codage GRIB et nombre de bits
 !
-! 
-           IF (KNGRIB.NE.2.AND.LLBAVE) THEN
-           WRITE(KULOUT,*) ' FANION -> KNGRIB ', KNGRIB
-           ENDIF
+!         ce test a ete debranche par commodite 
+!           IF (KNGRIB.NE.2.AND.LLBAVE) THEN
+!          WRITE(KULOUT,*) ' FANION -> KNGRIB ', KNGRIB
+!          ENDIF
 !
-           IF (KFCC.NE.KNBITS.AND.LLBAVE)  THEN
-!--------------------- on pourrait forcer a la valeur de compactage rentrante
-           WRITE(KULOUT,*) 'POUR ',CDNOMA,' KFCC ',
+           IF (KFCC.GT.KNBITS.AND.KNBITS.NE.0)  THEN
+!--------------------- on  force a la valeur de compactage rentrante
+           IF(LLBAVE) WRITE(KULOUT,*) 'POUR ',CDNOMA,' KFCC ',
      &                  KFCC,' et KNBITS ',KNBITS
+           KFCC=KNBITS
            ENDIF
 !-----------------------------------------------------
 !
@@ -142,9 +142,9 @@
 !
 	   CALL FACILE(IREP,KULA,CDPREF,KNIV,CDSUFF,ZCHAMP,LDF)
 !
-	  IF(IREP.NE.0) THEN
+	  IF(IREP.NE.0.OR.LDF) THEN
 	   WRITE(KULOUT,*) ' PROB FACILE ',IREP,CDPREF,' ',KNIV,' ',
-     &                  CDSUFF,' ',CDNOMA
+     &                  CDSUFF,' ',CDNOMA,' LDF ',LDF
            ELSE
 !
 !      3.0/ ECRITURE SEQUENTIEL
@@ -152,7 +152,7 @@
 	    IINDIP=NINDIP
 	    CALL PROECR(KNUL,ZCHAMP,ZTAMP,KLON,KLAT,
      &                   LINDIP,IINDIP,KCHALU,LLBAVE,
-     &      KSEC1,KSEC2,KFCC)
+     &      KSEC1,KSEC2,KFCC,CHOPER)
 !
            ENDIF
           ELSE

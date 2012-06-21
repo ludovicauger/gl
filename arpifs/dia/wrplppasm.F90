@@ -51,7 +51,7 @@ SUBROUTINE WRPLPPASM(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
-USE YOMCT0   , ONLY : NCONF    ,LFDBOP   ,LMDYPP   ,LMESSP
+USE YOMCT0   , ONLY : NCONF    ,LFDBOP   ,LMESSP
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,&
@@ -68,8 +68,6 @@ USE YOMPPC   , ONLY : M3DSPP   ,MPLEV    ,NO3DSP   ,NOPLEV   ,&
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOTG
-USE YOMPPDY  , ONLY : CILIPDY  ,NFPPYU   ,NCOMPDY  ,NDYLSTP  ,&
-            &LWPDYPP  ,LWPDYDI
 USE YOMCST   , ONLY : RDAY
 
 
@@ -376,57 +374,6 @@ DO JVAR=1,NFPASS
     ENDDO
   ENDIF
 ENDDO
-
-
-!--------------------------------------------------------------------
-!*    6.0- WRITE ON FILE MODERN DYN. MET. POST-PROCESSED FIELDS
-
-
-!     some print out first
-IF ( LMDYPP .AND. LWPDYDI .AND. NCOMPDY > 0 ) THEN
-  CALL PP2DIOD
-ENDIF
-
-IF ( LMDYPP .AND. LWPDYPP ) THEN
-
-  IF ( NCOMPDY == 0 ) THEN
-    WRITE (NULOUT,*) ' '
-    WRITE (NULOUT,*) ' WR-pp - 2D DYN. MET FIELDS : ',&
-     &' THEY SHOULD GO ON FILE BUT HAVE NOT BEEN COMPUTED '
-    WRITE (NULOUT,*) ' '
-
-  ELSE
-    WRITE (NULOUT,*) ' '
-    WRITE (NULOUT,*) ' WRpp - 2D DYN MET FIELDS TO BE WRITTEN'
-    WRITE (NULOUT,*) ' COMPUTED AT TIME STEP ',NDYLSTP
-    WRITE (NULOUT,*) ' CURRENT STEP : ',NSTEP
-    WRITE (NULOUT,*) ' '
-
-    IF (LMOVIE) THEN
-! NOT IMPLEMENTED
-    ELSEIF ( LFDBOP ) THEN
-!  NOT IMPLEMENTED
-    ELSE
-
-      DO JFDY = 1, NFPPYU
-
-        INDEX = 0
-        DO JGL=1,NDGL
-          DO JLON = 1, NLOEN(JGL)
-            ZREAL(INDEX+JLON) = XPPMDY(JLON,JFDY,JGL)
-          ENDDO
-          INDEX = INDEX + NLOEN(JGL)
-        ENDDO
-
-        IFLD = NPDYRQ( JFDY )
-        WRITE (NULOUT,*) ' WRITE FIELD ',JFDY,' : ',CILIPDY(IFLD)
-        CALL FAIENC (IREP,NPPPSH,'DM2D',1,CILIPDY(IFLD),ZREAL,.FALSE.)
-
-      ENDDO
-    ENDIF
-  ENDIF
-
-ENDIF
 
 
 !     ------------------------------------------------------------------

@@ -3,24 +3,23 @@ SUBROUTINE CNT4AD
 
 #include "tsmbkind.h"
 
-USE YOMDIMO  , ONLY : NACTIM   ,NOBFNUM
+USE YOMDIMO  , ONLY : NACTIM
 USE YOMECTAB , ONLY : NTSLOTNO
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
      &NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
      &NFRDHFD  ,NFRDHP   ,NOPGMR   ,NFRMASSCON,LTWOTL   ,&
-     &LFPOS    ,LOBS     ,LOBSIO   ,LSIMOB   ,LSIDG    ,&
+     &LFPOS    ,LOBS     ,LSIMOB   ,LSIDG    ,&
      &LMESSP   ,LSITRIC  ,NPRINTLEV
 USE YOMCT1   , ONLY : LTRAJGP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-USE YOMCOS   , ONLY : NGMCOS   ,NGSJOPNT
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA
-USE YOMCVA   , ONLY : NVADIM
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TSTEP    ,TDT      
+USE YOMCVA   , ONLY : NVAFIE   ,NVAFRE   ,NVATOV
 USE YOMRIP   , ONLY : RSTATI
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NFRREF   ,NFRANA   ,&
-     &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTRREF   ,LANDIA   ,&
-     &LFODIA   ,LMADIA   ,LTWGRA   ,LGRASCAL, LJCDFI
+           &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTRREF   ,&
+           &LTWGRA   ,LGRASCAL, LJCDFI
 USE YOMCFU   , ONLY : NFRCFU
 USE YOMXFU   , ONLY : NFRXFU
 USE YOMSENS  , ONLY : NPSCAL   ,NGNMI    ,NJROPT
@@ -32,6 +31,7 @@ USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMCAIN  , ONLY : CAIN, CAININ, CAINAD
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMTNEWT , ONLY : LIDMODEL
 
 !  - EXTRA MODULES NECESSARY FOR THE USE OF THE DFI APPLIED TO THE INCREMENTS
 
@@ -103,6 +103,7 @@ USE YOMJCDFI   , ONLY : RSTOSPA3, RSTOSPA2, RSTOSPA1
 !        G. Hello   : 97-08-05 Write gradient with implicit inner product
 !        F. Rabier  : 98-01-06 call PPFLUSH in nconf 801
 !        C. Temperton 98-11-05: adjoint of two-time-level scheme
+!        C. Temperton 99-08-16: removed redundant RKROMA
 !        P. Gauthier :99-08-10: Jc-dfi (adjoint)
 !     ------------------------------------------------------------------
 #endif
@@ -125,9 +126,8 @@ CHARACTER*9 CLCON9
 !     ZVANA : working array containing the model state.
 !     ZVAGR : working array containing the gradient.
 !     LLSLOT: logical switched on if a slot is available.
-!     LLDONE: logical switch for done stepo/stepoad.
 
-REAL_B :: ZVANA(NVADIM),ZVAGR(NVADIM)
+REAL_B :: ZVANA(NVAFIE*NVAFRE+NVATOV),ZVAGR(NVAFIE*NVAFRE+NVATOV)
 
 INTEGER_M :: IPOSTS(0:NSTOP/NFRPOS)
 INTEGER_M :: IPISPS(0:NSTOP/NFRISP)
@@ -147,13 +147,13 @@ INTEGER_M :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
 INTEGER_M :: IMASSCONS(0:NSTOP/NFRMASSCON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IACTIM, IDIGLST, IHO, IHOUR, IOUTTYPE, ITIME, JHSLOT, JSTEP
+INTEGER_M :: IACTIM, IDIGLST, IHOUR, IOUTTYPE, ITIME, JHSLOT, JSTEP
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LL3DVAR, LLDONE, LLMLPP, LLNOPPFIL, LLSLOT
+LOGICAL :: LL3DVAR,  LLMLPP, LLNOPPFIL, LLSLOT
 
 !     LOCAL REAL SCALARS
-REAL_B :: CLYFILE, ZCT, ZDEP, ZHO, ZHOUR, ZINTMAX, ZINTMIN, ZTISL, ZVT, ZWT
+REAL_B :: CLYFILE, ZCT, ZHOUR, ZINTMAX, ZINTMIN, ZTISL, ZVT, ZWT
 
 !        IPOSTS : ARRAY CONTAINING POST-PROCESSING TIME STEPS
 !        IHISTS : ARRAY CONTAINING TRAJECTORY TIME STEPS
@@ -212,7 +212,6 @@ NSTEP = NSTOP
 
 
 LLSLOT = .FALSE.
-LLDONE = .FALSE.
 CALL UPDTIM(NSTEP,TSTEP,TSTEP,.FALSE.)
 LLMLPP = LTWSKFZ .AND. IHISTS(NSTEP/NFRHIS) == 1.AND. MOD(NSTEP,NFRHIS) == 0
 
@@ -222,11 +221,8 @@ ZTISL = RSTATI
 ZINTMIN = ZTISL-TSTEP/_TWO_
 ZINTMAX = ZTISL+TSTEP/_TWO_
 IACTIM = NACTIM
-NSPLI = 1
 CLCONF(1:9) = '000000000'
-IF (.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3) == 0)          THEN
-! Do nothing
-ELSEIF (.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3) == 1)      THEN
+IF (.NOT.LSIMOB) THEN
   IF(NCONF/100 == 1) THEN
     IF (LMESSP.AND.LOBSTL.AND.LOBS) THEN
 
@@ -245,33 +241,28 @@ ELSEIF (.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3) == 1)      THEN
       CALL OBSVAD
     ENDIF
     IF (LL3DVAR.OR.RSTATI > ZINTMIN.AND.RSTATI <= ZINTMAX) THEN
-      IF (LL3DVAR.AND.(LOBSIO.OR.(NOBFNUM > 1))) THEN
-        CALL OBSIO3AD
-        LLDONE = .TRUE.
-      ELSE
-        LLSLOT=.TRUE.
-        NTSLOTNO = IACTIM
-        IACTIM = IACTIM-1
-        WRITE(UNIT=NULOUT,FMT='('' TIME SLOT NO : '',I3 &
-         &,'' NSTEP : '',I3 &
-         &,'' MODEL TIME (SINCE START) : '',F6.0)')&
-         &NTSLOTNO,NSTEP,RSTATI
-        IF (LOBS)      THEN
-          CALL OBSPREP('V')
-        ENDIF
-        IF (LMESSP.AND.LOBSTL) THEN
+      LLSLOT=.TRUE.
+      NTSLOTNO = IACTIM
+      IACTIM = IACTIM-1
+      WRITE(UNIT=NULOUT,FMT='('' TIME SLOT NO : '',I3 &
+       &,'' NSTEP : '',I3 &
+       &,'' MODEL TIME (SINCE START) : '',F6.0)')&
+       &NTSLOTNO,NSTEP,RSTATI
+      IF (LOBS)      THEN
+        CALL OBSPREP('V')
+      ENDIF
+      IF (LMESSP.AND.LOBSTL) THEN
 !     GOM-ARRAYS ALREADY PREPARED
+      ELSE
+        CLCONF(1:1) = 'B'
+        IF(LL3DVAR) THEN
+          CLCONF(2:2) = 'K'
+          CLCONF(3:3) = 'D'
         ELSE
-          CLCONF(1:1) = 'B'
-          IF(LL3DVAR) THEN
-            CLCONF(2:2) = 'K'
-            CLCONF(3:3) = 'D'
-          ELSE
-            CLCONF(2:2) = 'E'
-            CLCONF(3:3) = 'C'
-          ENDIF
-          CLCONF(6:6) = 'V'
+          CLCONF(2:2) = 'E'
+          CLCONF(3:3) = 'C'
         ENDIF
+        CLCONF(6:6) = 'V'
       ENDIF
     ELSE
       CLCONF(6:6) = '0'
@@ -279,8 +270,7 @@ ELSEIF (.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3) == 1)      THEN
   ELSE
     CLCONF(6:6) = '0'
   ENDIF
-ELSEIF((.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3) == 2)&
-         &.OR.LSIMOB)                   THEN
+ELSE
   CLCONF(1:9) = 'B00000000'
 ENDIF
 
@@ -289,53 +279,22 @@ IF(ISDITS(NSTEP/NFRSDI) == 1.AND.MOD(NSTEP,NFRSDI) == 0) THEN
   CALL SPNORM(0)
 ENDIF
 
-IF(.NOT.LLDONE) CALL STEPO(CLCONF)
+CALL STEPO(CLCONF)
 
-IF (.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3) == 1)          THEN
+IF (.NOT.LSIMOB) THEN
   CLCON9(1:9) = '000000000'
-  IF (LLSLOT.AND..NOT.LLDONE) THEN
+  IF (LLSLOT) THEN
     IF (LL3DVAR) THEN
       CLCON9(2:2) = 'G'
       CLCON9(3:3) = 'B'
-    ELSE
+    ELSE IF (.NOT.LIDMODEL) THEN
       CLCON9(2:2) = 'A'
       CLCON9(3:3) = 'A'
     ENDIF
     CLCON9(6:6) = 'V'
   ENDIF
-  CALL STEPOAD(CLCON9)
-ENDIF
-
-!       ----- comparison with analysis management ----------------
-
-IF (LANDIA.AND.NDIAG /= 0) THEN
-  ZDEP=ZHOUR-REAL(IHOUR,JPRB)
-  IF(ZDEP == _ZERO_) THEN
-    IF(MOD(IHOUR,NFRCAN) == 0) THEN
-
-!   ----- save spa3 and spa2 arrays --------------------------
-
-      CALL CAININ (ZVANA)
-
-      LFODIA=.TRUE.
-      IF(NSIM4D == 0.OR.NSIM4D == NSIM4DL) THEN
-        LMADIA=.TRUE.
-      ENDIF
-      CLCONF(1:9)='B00000000'
-      CALL STEPO(CLCONF)
-      CALL COMPMA
-      IF(NSIM4D == 0.OR.NSIM4D == NSIM4DL) THEN
-        CLCONF(1:1)='A'
-        CALL STEPO(CLCONF)
-      ENDIF
-      LFODIA=.FALSE.
-      LMADIA=.FALSE.
-      CALL CAIN (ZVANA)
-    ENDIF
-  ENDIF
-ENDIF
-
-IF (LSIMOB) THEN
+  IF (CLCON9(1:9)/='000000000') CALL STEPOAD(CLCON9)
+ELSE
   IF(NCONF == 101.OR.NCONF == 121.OR.&
    &NCONF == 122.OR.NCONF == 123.OR.&
    &NCONF == 801.OR.NCONF == 821) THEN
@@ -444,7 +403,7 @@ DO JSTEP=NSTOP2-1,NSTAR2,-1
   IF(JSTEP == 0.OR.LTWOTL)THEN
     TDT=TSTEP
   ELSE
-    TDT=(_ONE_+RKROMA)*TSTEP
+    TDT=_TWO_*TSTEP
   ENDIF
 
 !*    3.3 Reset of time dependant constants (clock,astronomy...)
@@ -489,16 +448,27 @@ DO JSTEP=NSTOP2-1,NSTAR2,-1
   ENDIF
 !     Initialize CLCONF for call to STEPO (trajectory)
 
-  NSPLI=1
   CLCONF(1:9)='BE0000000'
 
 !     Initialize CLCON9 for call to STEPOAD
 
   CLCON9(1:9)='0AAA00AAA'
 
+  IF (LIDMODEL) THEN
+    IF (JSTEP/=0) THEN
+      CLCON9(2:2)='0'
+      CLCON9(3:3)='0'
+    ENDIF
+    CLCON9(4:4)='0'
+    CLCON9(5:5)='0'
+    CLCON9(7:7)='0'
+    CLCON9(8:8)='0'
+    CLCON9(9:9)='0'
+  ENDIF
+
 ! Real observations
 
-  IF (.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3) == 1)          THEN
+  IF (.NOT.LSIMOB)          THEN
     DO JHSLOT=IHOUR,0,-1
       ZTISL=REAL(JHSLOT,JPRB)*3600._JPRB
       ZINTMIN=ZTISL-TSTEP/_TWO_
@@ -529,39 +499,9 @@ DO JSTEP=NSTOP2-1,NSTAR2,-1
     IF(LLSLOT) THEN
       CLCON9(6:6)='V'
     ENDIF
-    CALL STEPOAD(CLCON9)
+    IF (CLCON9(1:9)/='000000000') CALL STEPOAD(CLCON9)
 
-!   ----- comparison with analysis management ----------------
-
-    ZHO = RSTATI/3600._JPRB
-    IHO = NINT(ZHO)
-    IF (LANDIA) THEN
-      ZDEP=ZHO-REAL(IHO,JPRB)
-      IF(ZDEP == _ZERO_) THEN
-        IF(MOD(IHO,NFRCAN) == 0) THEN
-
-!   -------  save spa3 and spa2 arrays --------------------------
-
-          CALL CAININ (ZVANA)
-
-          LFODIA=.TRUE.
-          IF(NSIM4D == 0.OR.NSIM4D == NSIM4DL) THEN
-            LMADIA=.TRUE.
-          ENDIF
-          CLCONF(1:9)='B00000000'
-          CALL STEPO(CLCONF)
-          CALL COMPMA
-          IF(NSIM4D == 0.OR.NSIM4D == NSIM4DL) THEN
-            CLCONF(1:1)='A'
-            CALL STEPO(CLCONF)
-          ENDIF
-          LFODIA=.FALSE.
-          LMADIA=.FALSE.
-          CALL CAIN (ZVANA)
-        ENDIF
-      ENDIF
-    ENDIF
-  ELSEIF (LSIMOB)                                      THEN
+  ELSE
 
 ! Simulated observations
 
@@ -593,10 +533,6 @@ DO JSTEP=NSTOP2-1,NSTAR2,-1
         ENDIF
       ENDIF
     ENDIF
-
-  ELSE
-! other values for NGMCOS obsolete
-    CALL ABOR1('CNT4AD, OBSOLETE NGMCOS')
   ENDIF
 
 !     .  3.1  Time filtering constraint based on digital filter is being computed

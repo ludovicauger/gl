@@ -74,7 +74,7 @@ INTEGER_M :: JK
 !              ----------
 
 
-RANVA  = _TWO_
+RANVA  = 2._JPRB
 RANVB  = 0.3_JPRB
 RANVH  = 0.4_JPRB
 RCCA   = 0.125_JPRB

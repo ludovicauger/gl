@@ -284,6 +284,8 @@ SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !         - rewrite code in a more vectorisable way.
 !        E. Holm 98-05-26: Order of ozone changed in call. 
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        K. YESSAD 14-10-1999: inhibit stable extrapolation in wind-eqn
+!         if LSETTLS=T and VESL>0 (because deteriorates scores).
 !     ------------------------------------------------------------------
 #endif
 
@@ -414,7 +416,7 @@ REAL_B,INTENT(OUT) ::  PTSI(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSPDSI(KPROMNH,KFLEV)
 REAL_B,INTENT(OUT) ::  PSVDSI(KPROMNH,KFLEV)
 
-!     LOCAL:
+!     LOCAL REAL ARRAYS:
 !     Variables depending on second-order uncentering "xidt":
 !       - first timestep: ZXIGM=1-xidt; ZXIGP=1+xidt
 !       - other timesteps: ZXIGM=ZXIGP=1+xidt
@@ -450,6 +452,9 @@ REAL_B :: ZDATT0(KPROMA)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF, JVAR
 
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLSETTLSW
+
 !     LOCAL REAL SCALARS
 REAL_B :: ZCMSLP, ZXIGM, ZXIGP
 
@@ -466,6 +471,10 @@ ELSE
 ENDIF
 
 !*       1.   Momentum equation. 
+
+! * LDSETTLS is replaced by LLSETTLSW=.FALSE. for wind-eqn if VESL>0 because
+!   stable extrapolation deteriorates scores without improving stability.
+LLSETTLSW=.FALSE.
 
 IF (LDTWOTL) THEN
 
@@ -508,7 +517,7 @@ IF (LDTWOTL) THEN
            &-_HALF_*PUNLT9(KSTART:KPROF,JLEV)
         ENDIF
       ELSE
-        IF (LDSETTLS) THEN
+        IF (LLSETTLSW) THEN
           ZMOYUNL(KSTART:KPROF)=(_ONE_+PESGM)&
            &*(ZMOY1U(KSTART:KPROF)+PUSI(KSTART:KPROF,JLEV))&
            &-PUNLT9(KSTART:KPROF,JLEV)
@@ -579,7 +588,7 @@ IF (LDTWOTL) THEN
         ENDIF
         PUSI(KSTART:KPROF,JLEV)=ZXIGP*PUSI(KSTART:KPROF,JLEV)
       ELSE
-        IF (LDSETTLS) THEN
+        IF (LLSETTLSW) THEN
           PUL0(KSTART:KPROF,JLEV)=PUL0(KSTART:KPROF,JLEV)&
            &+ZMOYUNL(KSTART:KPROF)-PESGM*PUSI(KSTART:KPROF,JLEV)
           PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
@@ -623,7 +632,7 @@ IF (LDTWOTL) THEN
            &-_HALF_*PVNLT9(KSTART:KPROF,JLEV)
         ENDIF
       ELSE
-        IF (LDSETTLS) THEN
+        IF (LLSETTLSW) THEN
           ZMOYVNL(KSTART:KPROF)=(_ONE_+PESGM)&
            &*(ZMOY1V(KSTART:KPROF)+PVSI(KSTART:KPROF,JLEV))&
            &-PVNLT9(KSTART:KPROF,JLEV)
@@ -694,7 +703,7 @@ IF (LDTWOTL) THEN
         ENDIF
         PVSI(KSTART:KPROF,JLEV)=ZXIGP*PVSI(KSTART:KPROF,JLEV)
       ELSE
-        IF (LDSETTLS) THEN
+        IF (LLSETTLSW) THEN
           PVL0(KSTART:KPROF,JLEV)=PVL0(KSTART:KPROF,JLEV)&
            &+ZMOYVNL(KSTART:KPROF)-PESGM*PVSI(KSTART:KPROF,JLEV)
           PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&

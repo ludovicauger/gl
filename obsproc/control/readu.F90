@@ -64,7 +64,7 @@ INTEGER_M :: KUNIT
 !     DUMMY REAL SCALARS
 REAL_B :: PBUF
 
-D I M E N S I O NPBUF  (  KLEN),KRECLT(KTBLEN)
+DIMENSION PBUF  (  KLEN),KRECLT(KTBLEN)
 
 !-----------------------------------------------------------------------
 

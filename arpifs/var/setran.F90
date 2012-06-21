@@ -1,4 +1,4 @@
-subroutine setran
+subroutine setran (KCONSEED)
 
 !*** *SETRAN* - Sets the seed for the random number generator
 
@@ -10,7 +10,9 @@ subroutine setran
 !   Interface.
 !   ----------
 
-!      CALL SETRAN
+!      CALL SETRAN(KCONSEED)
+
+!      INPUT: KCONSEED - integer to control the seeding
 
 !   Externals.
 !   ----------
@@ -19,7 +21,8 @@ subroutine setran
 !   Method.
 !   -------
 
-!      The seed is set to a function of the initial time of the run.
+!      The seed is set to a function of the initial time of the run,
+!      and of an input integer KCONSEED.
 !      For dates chosen at random, the seeds are approximately
 !      uniformly distributed between 1 and HUGE(0). A highly nonlinear
 !      function is used to reduce the possibility of correlations
@@ -39,6 +42,7 @@ subroutine setran
 !      M. Fisher     20/09/95  -  reduce chance of the same seed being
 !                                 repeated.
 !      M. Fisher     15/01/96  -  fortran 90
+!      R. Buizza     15/12/98  -  add input integer KCONSEED
 
 !-----------------------------------------------------------------------
 
@@ -46,11 +50,11 @@ subroutine setran
 #include "tsmbkind.h"
 
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMLUN   , ONLY : NULOUT
 
 
 IMPLICIT NONE
 
+INTEGER_M, INTENT(IN) :: KCONSEED
 INTEGER_M, DIMENSION(:), ALLOCATABLE :: iseed
 REAL_B,    DIMENSION(100) :: zran
 
@@ -72,15 +76,16 @@ zirr2 = _ONE_/(8._JPRB*atan(_ONE_))
 call RANDOM_SEED (SIZE = isize)
 ALLOCATE (iseed(isize))
 
-!--- generate a unique number from the date
+!--- generate a unique number from the date and the input KCONSEED
 
 ztim = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
-      &-1720994.5_JPRB + real(NSSSSS,JPRB)/86400._JPRB
+      &-1720994.5_JPRB + real(NSSSSS,JPRB)/86400._JPRB &
+      &-2581470.3_JPRB*KCONSEED
 
-!--- multiply by an irrational number to randmoise the bits and scale
+!--- multiply by an irrational number to randomize the bits and scale
 !--- to between 0 and 1.
 
-ztim = FRACTION(zirr1*ztim)
+ztim = FRACTION(zirr1*ABS(ztim))
 
 !--- loop over the number of seeds
 
@@ -109,7 +114,6 @@ enddo
 
 call RANDOM_SEED (PUT = iseed)
 
-write (NULOUT,*) 'Random number seed(s) set to ',iseed
 DEALLOCATE (iseed)
 
 !--- exercise the generator to remove any trace of correlation

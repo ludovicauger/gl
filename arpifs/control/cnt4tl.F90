@@ -3,31 +3,31 @@ SUBROUTINE CNT4TL
 
 #include "tsmbkind.h"
 
-USE YOMDIMO  , ONLY : NOBFNUM  ,NOBTOTG
+USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
             &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTWANA, LJCDFI
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
             &NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
             &NFRDHFD  ,NFRDHP   ,NOPGMR   ,NPRINTLEV,NFRMASSCON,&
-            &LFDBOP   ,LFROG    ,LTWOTL   ,LFPOS    ,LOBSIO   ,&
+            &LFDBOP   ,LTWOTL   ,LFPOS    ,&
             &LSIDG    ,LSITRIC  ,LOBS     ,LMESSP
 USE YOMCT1   , ONLY : LTRAJGP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TSTEP    ,TDT      
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU
 USE YOMXFU   , ONLY : NFRXFU
 USE YOMRES   , ONLY : NFRRES
 USE YOMVRTL  , ONLY : L131TL,LOBSTL
-USE YOMVFP   , ONLY : LARCHFP
 USE YOMSKF   , ONLY : LTWSKFY
 USE YOMFHD   , ONLY : LFGPHD
 USE YOMPPC   , ONLY : LOPPCNT
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMTNEWT , ONLY : LIDMODEL
 
 !  - EXTRA MODULES NECESSARY FOR THE USE OF THE DFI APPLIED TO THE INCREMENTS
 
@@ -92,6 +92,7 @@ USE YEMSP    , ONLY: SPA1
 !        M. TOLSTYKH  (OCT 1996): Fourier space horizontal diffusion
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
 !        C. Temperton 98-07-16: two-time-level scheme
+!        C. Temperton 99-08-16: removed redundant RKROMA
 !        P. GAUTHIER  99-07-21: introduction of JC-DFI
 !     ------------------------------------------------------------------
 #endif
@@ -131,7 +132,7 @@ INTEGER_M :: IMASSCONS(0:NSTOP/NFRMASSCON)
 INTEGER_M :: IACTIM, IDIGLST, IOUTTYPE, ISTM1, ISTOP, ITIME, J, JS, JSTEP
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCOLA, LLCONF, LLDIAB, LLDONE, LLFDBOP,&
+LOGICAL :: LL3DVAR,LLCOLA, LLCONF, LLDIAB, LLDONE, LLFDBOP,&
            &LLMLPP, LLNOPPFIL, LLPLPP, LLSLOT
 
 
@@ -164,7 +165,7 @@ END INTERFACE
 CALL GSTATS(22,0)
 WRITE(NULOUT,'('' START CNT4TL '')')
 
-LLCONF=NCONF == 151.OR.(NCONF == 131.AND.NSTOP == 0)
+LL3DVAR=NCONF == 151.OR.(NCONF == 131.AND.NSTOP == 0)
 
 !      -----------------------------------------------------------------
 
@@ -198,7 +199,6 @@ IF (NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'('' AN WRITE-OUT EVENTS, IANATS '')')
   WRITE(NULOUT,'(40I2)') (IANATS(J),J=0,NSIMU/NFRANA)
 ENDIF
-LLDONE=.FALSE.
 IACTIM=1
 !      -----------------------------------------------------------------
 
@@ -218,8 +218,6 @@ ENDIF
 !     Temporal loop begins ...
 
 TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
-!* not yet implemented
-  LLCOLA=.FALSE.
 
 !     .  3.1  Time filtering constraint based on digital filter is being computed
 
@@ -247,7 +245,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
   IF(JSTEP == 0.OR.LTWOTL)THEN
     TDT=TSTEP
   ELSE
-    TDT=(_ONE_+RKROMA)*TSTEP
+    TDT=_TWO_*TSTEP
   ENDIF
 
 !*    3.3 Reset of time dependant constants (clock,astronomy...)
@@ -270,23 +268,12 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 !*    3.5 Reset YOMCT3
 
   NSTEP=JSTEP
-  NSPLI=1
 
 !*       3.6 Reset time dependent variables
 
   LLMLPP = LTWSKFY .AND. IHISTS(JSTEP/NFRHIS) == 1 &
    &.AND. MOD(JSTEP,NFRHIS) == 0
 
-!*       3.66 Prepare for post-processing
-
-
-  IF(LOPPCNT.AND.LLMLPP.AND..NOT.LFPOS) THEN
-    ITIME=JSTEP*TSTEP+_HALF_
-    CALL PPREQ(ITIME,LLNOPPFIL,CLYFILE)
-    IF(LLNOPPFIL) THEN
-      LLMLPP=.FALSE.
-    ENDIF
-  ENDIF
 
 !*    3.6 Some diagnostics
 
@@ -295,11 +282,6 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     CALL SPNORM(0)
   ENDIF
 
-  IF(JSTEP >= 1) THEN
-    IF(IGDITS(ISTM1/NFRGDI) == 1.AND.MOD(ISTM1,NFRGDI) == 0) THEN
-!           CALL GPNORM(0)
-    ENDIF
-  ENDIF
 
   LLPLPP =IPOSTS(JSTEP/NFRPOS) == 1.AND.MOD(JSTEP,NFRPOS) == 0
 
@@ -329,18 +311,12 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 
   IF(.NOT.LTRAJGP) THEN
     CLCONF(1:1)='B'
-    IF(LLCONF) THEN
+    IF(LL3DVAR) THEN
       CLCONF(2:2)='K'
     ELSE
       CLCONF(2:2)='E'
     ENDIF
-    CLCONF(3:3)='0'
-    CLCONF(4:4)='0'
-    CLCONF(5:5)='0'
-    CLCONF(6:6)='0'
-    CLCONF(7:7)='0'
-    CLCONF(8:8)='0'
-    CLCONF(9:9)='0'
+    CLCONF(3:9)='0000000'
     CALL STEPO(CLCONF)
   ENDIF
 
@@ -349,7 +325,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 
   IF(LLPLPP.AND.(((IANATS(NSIM4D/NFRANA) == 1 &
    &.AND.MOD(NSIM4D,NFRANA) == 0)&
-   &.OR. NSIM4D == NSIM4DL).AND.LARCHFP)) THEN
+   &.OR. NSIM4D == NSIM4DL))) THEN
 
     CLCONF(1:9)='A00000000'
     LLFDBOP=LFDBOP
@@ -368,188 +344,77 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     LLPLPP=.FALSE.
   ENDIF
 
-  IF(LLPLPP) THEN
-    IF(L131TL.AND.JSTEP == 0) THEN
-      CLCONF(1:1)='I'
-    ELSE
-      CLCONF(1:1)='0'
-    ENDIF
-
-    CLCONF(2:2)='A'
-    CLCONF(3:3)='A'
-    CLCONF(4:4)='0'
-! This configuration is not yet available it should be B
-    CLCONF(5:5)='0'
-    CLCONF(6:6)='0'
-    CLCONF(7:7)='B'
-    CLCONF(8:8)='B'
-    CLCONF(9:9)='0'
-
-    CALL STEPOTL(CLCONF)
-
-    CALL SPNORM(1)
-
-    CLCONF(1:1)='C'
-    CLCONF(2:2)='0'
-    CLCONF(3:3)='0'
-    IF(JSTEP < NSTOP.OR.(JSTEP == NSTOP.AND.LLCOLA))THEN
-      CLCONF(3:3)='A'
-      CLCONF(4:4)='A'
-    ELSE
-      CLCONF(3:3)='0'
-      CLCONF(4:4)='0'
-    ENDIF
-    CLCONF(5:5)='0'
-    CLCONF(6:6)='0'
-
-!*       3.7.5 COMPARISON TO OBSERVATIONS WHEN L131TL.
-
-    IF(L131TL) THEN
-      LLSLOT=.FALSE.
-      LLDONE=.FALSE.
-      IF(LLCONF.AND.(LOBSIO.OR.(NOBFNUM > 1))) THEN
-        CALL OBSIO3(CLCONF(1:1))
-        LLDONE = .TRUE.
-      ELSE
-        CALL CHKOBTIM(LLSLOT,IACTIM)
-        IF(LLSLOT) THEN
-          IF(LLCONF) THEN
-            CLCONF(2:2)='G'
-            CLCONF(3:3)='B'
-          ELSE
-            CLCONF(2:2)='A'
-            CLCONF(3:3)='A'
-          ENDIF
-          CLCONF(6:6)='V'
-        ENDIF
-      ENDIF
-    ENDIF
-    IF(JSTEP < NSTOP)THEN
-      CLCONF(7:7)='A'
-      CLCONF(8:8)='A'
-      CLCONF(9:9)='A'
-      LFGPHD = .TRUE.
-    ELSE
-      CLCONF(7:7)='0'
-      CLCONF(8:8)='0'
-      CLCONF(9:9)='0'
-      LFGPHD = .FALSE.
-    ENDIF
-
-    IF(.NOT.LLDONE) THEN
-      CALL STEPOTL(CLCONF)
-    ENDIF
-
-  ELSE
 
 
 !* 3.8 ORDINARY TIME STEP
 
-    IF(L131TL.AND.JSTEP == 0) THEN
-      CLCONF(1:1)='I'
-    ELSEIF (LLMLPP) THEN
-      CLCONF(1:1)='A'
-    ELSE
-      CLCONF(1:1)='0'
-    ENDIF
+  IF(L131TL.AND.JSTEP == 0) THEN
+    CLCONF(1:1)='I'
+  ELSEIF (LLMLPP) THEN
+    CLCONF(1:1)='A'
+  ELSE
+    CLCONF(1:1)='0'
+  ENDIF
 
 
-    IF(JSTEP < NSTOP.OR.(JSTEP == NSTOP.AND.LLCOLA))THEN
-      CLCONF(2:2)='A'
-      CLCONF(3:3)='A'
-      CLCONF(4:4)='A'
-    ELSE
-      CLCONF(2:2)='0'
-      CLCONF(3:3)='0'
-      CLCONF(4:4)='0'
-    ENDIF
+  IF(JSTEP < NSTOP)THEN
+    CLCONF(2:2)='A'
+    CLCONF(3:3)='A'
+    CLCONF(4:4)='A'
+  ELSE
+    CLCONF(2:2)='0'
+    CLCONF(3:3)='0'
+    CLCONF(4:4)='0'
+  ENDIF
 
-    CLCONF(5:5)='0'
-    CLCONF(6:6)='0'
+  CLCONF(5:5)='0'
+  CLCONF(6:6)='0'
 
 !*       3.8.5 COMPARISON TO OBSERVATIONS WHEN L131TL.
 
-    IF(L131TL) THEN
-      LLSLOT=.FALSE.
-      LLDONE=.FALSE.
-      IF(LLCONF.AND.(LOBSIO.OR.(NOBFNUM > 1))) THEN
-        CALL OBSIO3(CLCONF(1:1))
-        LLDONE = .TRUE.
+  IF(L131TL) THEN
+    LLSLOT=.FALSE.
+    CALL CHKOBTIM(LLSLOT,IACTIM)
+    IF(LLSLOT) THEN
+      IF(LL3DVAR) THEN
+        CLCONF(2:2)='G'
+        CLCONF(3:3)='B'
       ELSE
-        CALL CHKOBTIM(LLSLOT,IACTIM)
-        IF(LLSLOT) THEN
-          IF(LLCONF) THEN
-            CLCONF(2:2)='G'
-            CLCONF(3:3)='B'
-          ELSE
-            CLCONF(2:2)='A'
-            CLCONF(3:3)='A'
-          ENDIF
-          CLCONF(6:6)='V'
-        ENDIF
+        CLCONF(2:2)='A'
+        CLCONF(3:3)='A'
       ENDIF
+      CLCONF(6:6)='V'
     ENDIF
-    IF(JSTEP < NSTOP)THEN
-      CLCONF(7:7)='A'
-      CLCONF(8:8)='A'
-      CLCONF(9:9)='A'
-      LFGPHD = .TRUE.
-    ELSE
-      CLCONF(7:7)='0'
-      CLCONF(8:8)='0'
-      CLCONF(9:9)='0'
-      LFGPHD = .FALSE.
-    ENDIF
-
-    IF(.NOT.LLDONE) THEN
-      CALL STEPOTL(CLCONF)
-    ENDIF
-
-
   ENDIF
-
-!* 3.9 Second part of Matsuno scheme.
-
-  IF (.NOT.LFROG.AND.JSTEP < NSTOP) THEN
-    NSPLI=2
-
-!* 53.9 Manage trajectory
-
-    CLCONF(1:1)='B'
-    CLCONF(2:2)='E'
-    CLCONF(3:3)='F'
-    CLCONF(4:4)='0'
-    CLCONF(5:5)='0'
-    CLCONF(6:6)='0'
+  IF(JSTEP < NSTOP)THEN
+    CLCONF(7:7)='A'
+    CLCONF(8:8)='A'
+    CLCONF(9:9)='A'
+    LFGPHD = .TRUE.
+  ELSE
     CLCONF(7:7)='0'
     CLCONF(8:8)='0'
     CLCONF(9:9)='0'
     LFGPHD = .FALSE.
-    CALL STEPO(CLCONF)
+  ENDIF
 
-    IF(L131TL.AND.JSTEP == 0) THEN
-      CLCONF(1:1)='I'
-    ELSEIF (LLMLPP) THEN
-      CLCONF(1:1)='A'
-    ELSE
-      CLCONF(1:1)='0'
+! Identity model (I)
+  IF (LIDMODEL) THEN
+    IF (JSTEP/=0) THEN
+      CLCONF(2:2)='0'
+      CLCONF(3:3)='0'
     ENDIF
-    CLCONF(2:2)='A'
-    CLCONF(3:3)='B'
-    CLCONF(4:4)='A'
+    CLCONF(4:4)='0'
     CLCONF(5:5)='0'
-    CLCONF(6:6)='0'
-    IF(JSTEP == ISTOP)THEN
-      CLCONF(7:7)='D'
-    ELSE
-      CLCONF(7:7)='A'
-    ENDIF
-    CLCONF(8:8)='A'
-    CLCONF(9:9)='A'
-    LFGPHD = .TRUE.
+    CLCONF(7:7)='0'
+    CLCONF(8:8)='0'
+    CLCONF(9:9)='0'
+  ENDIF
 
+  IF(CLCONF(1:9)/='000000000') THEN
     CALL STEPOTL(CLCONF)
   ENDIF
+  
 
 !*       3.10.2 Signal SMS event for completion of post_processing
 
@@ -562,6 +427,8 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     ENDIF
   ENDIF
 ENDDO TEMPORAL_LOOP
+
+! Computations in observation space
 
 IF(LOBS.AND.LMESSP.AND.NOBTOTG > 0) THEN
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)

@@ -166,7 +166,6 @@ DO J1=1,NDLON
             ENDIF
 !*        full stack exception
           ELSE
-            PRINT*,'FULL STACK ERROR IN CORCON: ISTACK=',ISTACK
             CALL ABOR1('CORCONX: ABOR1 CALLED')
           ENDIF
 

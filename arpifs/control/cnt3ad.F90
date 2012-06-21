@@ -3,13 +3,13 @@ SUBROUTINE CNT3AD
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LCVROSS  ,LSIMOB
+USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB
 USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,&
             &LNPROJ   ,LRPROJ   ,LGPROJ
 USE YOMVAR   , ONLY : LJC
-USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
-USE YOMJG    , ONLY : LBEQLTL  ,LSTABAL
+USE YOMSENS  , ONLY : NGNMI
+USE YOMJG    , ONLY : LBEQLTL
 USE YOMMP    , ONLY : NUMVMO
 
 #ifdef DOC
@@ -68,10 +68,6 @@ USE YOMMP    , ONLY : NUMVMO
 
 IMPLICIT NONE
 
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLGPROJ, LLNITER, LLNPROJ, LLRPROJ
-
 !      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS.
@@ -98,27 +94,12 @@ CALL CNT4AD
 !              ---------
 
 
-!*       4.4   Jg COMPUTATION.
-!              ---------------
-
-IF (.NOT.LBEQLTL .AND. .NOT. LSTABAL) THEN
-  IF((NCONF == 101.OR.NCONF == 131.OR.NCONF == 151).AND..NOT.LSIMOB) THEN
-    IF (LGUESS) THEN
-      CALL COSJG
-    ENDIF
-  ELSEIF(NCONF/100 == 8.AND.LOROCTV)THEN
-    IF (LGUESS) THEN
-      CALL COSJGOR
-    ENDIF
-  ENDIF
-ENDIF
-
 
 !*       4.3   Jc COMPUTATION.
 !              ---------------
 
 IF (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151) THEN
-  IF (LJC .AND. .NOT.LCVROSS) THEN
+  IF (LJC) THEN
     CALL COSJC
   ENDIF
 ENDIF
@@ -133,30 +114,7 @@ ENDIF
 !              -----------------------------------
 
 IF(LNMIRQ.AND.NGNMI == 0) THEN
-  IF (.NOT.LCVROSS) THEN
-    CALL CNMIAD
-  ELSE
-!           SAVE SETTINGS
-    LLNITER = LINITER
-    LLNPROJ = LNPROJ
-    LLRPROJ = LRPROJ
-    LLGPROJ = LGPROJ
-
-!           SET SWITCHES FOR PROJECTION ON TO GRAVITY MODES ONLY
-    LINITER =.FALSE.
-    LNPROJ  =.TRUE.
-    LRPROJ  =.TRUE.
-    LGPROJ  =.FALSE.
-
-!           PROJECT
-    CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
-
-!           RESET SWITCHES
-    LINITER = LLNITER
-    LNPROJ  = LLNPROJ
-    LRPROJ  = LLRPROJ
-    LGPROJ  = LLGPROJ
-  ENDIF
+  CALL CNMIAD
 ENDIF
 
 !      -----------------------------------------------------------

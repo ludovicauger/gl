@@ -34,10 +34,10 @@ SUBROUTINE RELSPE(KPDG,POCE,PREL,PSPCM)
 !     ----------
 
 !           INIPZ
-!           REESPESM
+!           REESPE
 !           SIMREL
 !           APLM1G
-!           SPEREESM
+!           SPEREE
 !           CHKREL
 
 !     AUTHOR.
@@ -114,7 +114,7 @@ CALL INIPZ (POCE,PSPCM,KPDG)
 
 !     Spectral coefficients
 
-CALL REESPESM(1,1,ZRNM,XREV)
+CALL REESPE(1,1,ZRNM,XREV)
 
 !     Reorder from model state form to control variable form
 
@@ -166,7 +166,7 @@ CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
 
 CALL CHKREL(2)
 
-CALL SPEREESM(1,1,ZRNM,XREV)
+CALL SPEREE(1,1,ZRNM,XREV)
 INDIK=0
 DO JK=1,NDGL
   DO JI=1,NLOEN(JK)

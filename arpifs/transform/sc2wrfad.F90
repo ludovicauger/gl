@@ -1,5 +1,5 @@
 SUBROUTINE SC2WRFAD(LDIO,CDCONF,KGL1,KGL2,KSTAB,KLENB,&
-                  &KFIELDS,PGA,PGPB,KLENGPB)
+                  &KFIELDS,PGA,PGPB,KLENGPB,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -32,6 +32,7 @@ USE YOMMP    , ONLY : NPROCM
 !                              PGA  - gridpoint array
 !                              PGPB   - fourier buffer
 !                              KLENGPB - dimension of PGPB
+!                              KFFIELDS -  dimension for max number of fields 
 !        Implicit arguments :
 !        --------------------
 
@@ -54,6 +55,7 @@ USE YOMMP    , ONLY : NPROCM
 !        Original  : 91-10-01
 !        M. Hamrud : 93-11-19 Use only one Fourier file
 !        L. Isaksen: 96-02-20 Adapted for Message Passing
+!        =99-03-29= Deborah Salmond  JUMP in FFT changed to 1
 !     ------------------------------------------------------------------
 #endif
 
@@ -65,8 +67,9 @@ IMPLICIT NONE
 CHARACTER*1 CDCONF
 LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KLENB,KLENGPB
+INTEGER_M,INTENT(IN)  :: KFFIELDS
 INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
-REAL_B   ,INTENT(OUT) :: PGA(NPROMAG,KFIELDS)
+REAL_B   ,INTENT(OUT) :: PGA(KFFIELDS,NPROMAG)
 REAL_B   ,INTENT(IN)  :: PGPB(:)
 ! === END OF INTERFACE BLOCK ===
 REAL_B :: ZDFBUF(KLENB)
@@ -118,8 +121,8 @@ DO JGL=KGL1,KGL2
       IR=2*JM+1+NSTABUF(JGL)
       II=2*JM+2+NSTABUF(JGL)
       DO JF=1,KFIELDS
-        PGA(IR,JF)=ZDFBUF(JM*ISTRIDE+2*JF-1)
-        PGA(II,JF)=ZDFBUF(JM*ISTRIDE+2*JF  )
+        PGA(JF,IR)=ZDFBUF(JM*ISTRIDE+2*JF-1)
+        PGA(JF,II)=ZDFBUF(JM*ISTRIDE+2*JF  )
       ENDDO
     ENDDO
   ELSEIF(.NOT.LMESSP) THEN
@@ -127,8 +130,8 @@ DO JGL=KGL1,KGL2
       IR=2*JM+1+NSTABUF(JGL)
       II=2*JM+2+NSTABUF(JGL)
       DO JF=1,KFIELDS
-        PGA(IR,JF)=PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF-1)
-        PGA(II,JF)=PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF  )
+        PGA(JF,IR)=PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF-1)
+        PGA(JF,II)=PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF  )
       ENDDO
     ENDDO
   ELSE
@@ -140,8 +143,8 @@ DO JGL=KGL1,KGL2
 !OCL NOVREC
       ISTA=(NSTAGT1B(MSTABF(IPROC))+NPNTGTB0(JM,JGL))*2*KFIELDS
       DO JF=1,KFIELDS
-        PGA(IR,JF)=PGPB(ISTA+2*JF-1)
-        PGA(II,JF)=PGPB(ISTA+2*JF  )
+        PGA(JF,IR)=PGPB(ISTA+2*JF-1)
+        PGA(JF,II)=PGPB(ISTA+2*JF  )
       ENDDO
     ENDDO
   ENDIF

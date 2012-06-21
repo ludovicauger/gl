@@ -9,7 +9,8 @@ USE YOMCT0   , ONLY : NCONF    ,NPROC    ,LCRAYPVP ,LELAM    ,&
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOP    , ONLY : NFDBREF
-USE YOMMP    , ONLY : LPARALLEL,NOUTTYPE
+USE YOMMP    , ONLY : NOUTTYPE,LPARALLEL,MYPROC
+USE YOMMPI   , ONLY : MINTET
 USE YOMIO    , ONLY : LPPTSF
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMLCZ   , ONLY : LJACDAV
@@ -76,7 +77,7 @@ INTEGER_M, EXTERNAL :: ICLOSEFDB
 LOGICAL :: LLFIRSTCALL=.TRUE.
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICONFI, IERR, ISTAT
+INTEGER_M :: I, ICONFI, IERR, ILREC, IRECD, ISTACK, ISTAT, ITAG
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLEND
@@ -90,6 +91,7 @@ INTERFACE
 END INTERFACE
 
 INTEGER_M, EXTERNAL :: GETHWM
+INTEGER_M :: getstackusage
 
 CHARACTER*9 CDCONF
 
@@ -273,17 +275,34 @@ ENDIF
 WRITE(NULOUT,*) ' *** END CNT0 *** '
 
 IF(LLEND) THEN
-  IF (NPROC > 1) THEN
-    IF(LOUTPUT) THEN
-      CLOSE(NULOUT)
-    ENDIF
-    CALL MPE_BARRIER(IERR)
-  ENDIF
   IF (LPARALLEL) THEN
+!           gather stack usage statistics
+    ISTACK = GETSTACKUSAGE()
+    IF(MYPROC == 1) THEN
+      WRITE(NULOUT,9000) istack
+
+      9000 FORMAT("Stack Utilisation Information",/,&
+       &"=============================",//,&
+       &"Node           Size(Bytes)",/,&
+       &"====           ===========",//,&
+       &"   1",11x,I10)
+
+      DO I=2,NPROC
+        CALL MPE_RECV(ISTACK,1,MINTET,I,I,0,0,0,ILREC,IRECD,ITAG,IERR)
+        WRITE(NULOUT,'(I4,11X,I10)') I,ISTACK
+      ENDDO
+    ELSE
+      CALL MPE_SEND(ISTACK,1,MINTET,1,MYPROC,0,0,0,IERR)
+    ENDIF
+    IF (NPROC > 1) THEN
+      IF(LOUTPUT) THEN
+        CLOSE(NULOUT)
+      ENDIF
+      CALL MPE_BARRIER(IERR)
+    ENDIF
     CALL MPE_END(IERR)
   ENDIF
 ENDIF
-
 
 !      -----------------------------------------------------------
 

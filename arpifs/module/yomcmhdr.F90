@@ -276,6 +276,13 @@ INTEGER_M :: NCMRBLOC
 !         "     NCMREV2      I     REPORT EVENTS (PART 2) WORD POS.
 !         "     NCMMOPR      I     BEGINNIG OF MODEL PROFILE SECT.
 
+!     SYNOP:
+
+!     WORD NO./ VARIABLE / TYPE /                MEANING               /
+!     --------  --------   ----                  -------
+!               NCMHOANS     I     HEIGHT OF ANEMOMETER
+!               NCMHOBAS     I     HEIGHT OF BAROMETRE
+
 !     SATOB:
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
@@ -286,6 +293,27 @@ INTEGER_M :: NCMRBLOC
 !               NCMSBQI1     I     QUALITY INDICATOR 1
 !               NCMSBQI2     I     QUALITY INDICATOR 2
 !               NCMSBQI3     I     QUALITY INDICATOR 3
+
+!    DRIBU
+
+!     WORD NO./ VARIABLE / TYPE /                MEANING               /
+!     --------  --------   ----                  -------
+!               NCMHOAND     I     HEIGHT OF ANEMOMETER
+!               NCMHOBAD     I     HEIGHT OF BAROMETRE
+
+!    TEMP
+
+!     WORD NO./ VARIABLE / TYPE /                MEANING               /
+!     --------  --------   ----                  -------
+!               NCMHOANT     I     HEIGHT OF ANEMOMETER
+!               NCMHOBAT     I     HEIGHT OF BAROMETRE
+
+!    PILOT
+
+!     WORD NO./ VARIABLE / TYPE /                MEANING               /
+!     --------  --------   ----                  -------
+!               NCMHOANP     I     HEIGHT OF ANEMOMETER
+!               NCMHOBAP     I     HEIGHT OF BAROMETRE
 
 !     SATEM (TOVS RADIANCES)
 
@@ -359,7 +387,7 @@ INTEGER_M :: NCMRBLOC
 !               NCM1BCP15    I     PREDICTOR 15
 !               NCM1BCP16    I     PREDICTOR 16
 
-!     SATEM (LEVEL-1C RADIANCES)
+!     SATEM (LEVEL-1C/GEOS RADIANCES)
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
@@ -425,13 +453,14 @@ INTEGER_M :: NCMRBLOC
 !               NCM1BCP7A    I     PREDICTOR 7
 !               NCM1BCP8A    I     PREDICTOR 8
 !               NCM1BCP9A    I     PREDICTOR 9
-!               NCM1BCP10A    I     PREDICTOR 10
-!               NCM1BCP11A    I     PREDICTOR 11
-!               NCM1BCP12A    I     PREDICTOR 12
-!               NCM1BCP13A    I     PREDICTOR 13
-!               NCM1BCP14A    I     PREDICTOR 14
-!               NCM1BCP15A    I     PREDICTOR 15
-!               NCM1BCP16A    I     PREDICTOR 16
+!               NCM1BCP10A   I     PREDICTOR 10
+!               NCM1BCP11A   I     PREDICTOR 11
+!               NCM1BCP12A   I     PREDICTOR 12
+!               NCM1BCP13A   I     PREDICTOR 13
+!               NCM1BCP14A   I     PREDICTOR 14
+!               NCM1BCP15A   I     PREDICTOR 15
+!               NCM1BCP16A   I     PREDICTOR 16
+!               NCM1BCPTS1   I     SKIN TEMPERATURE, per NRESUPD
 
 !     SATEM (SSMI/TRMM)
 
@@ -532,6 +561,14 @@ INTEGER_M :: NCMOHIL(JPMXOCT,JPMXOTP) ! L
 INTEGER_M :: NCMINS(JPMXOCT,JPMXOTP)  ! I
 INTEGER_M :: NCMREV2(JPMXOCT,JPMXOTP) ! B
 INTEGER_M :: NCMMOPR(JPMXOCT,JPMXOTP) ! I
+INTEGER_M :: NCMHOANS          ! R
+INTEGER_M :: NCMHOAND          ! R
+INTEGER_M :: NCMHOANT          ! R
+INTEGER_M :: NCMHOANP          ! R
+INTEGER_M :: NCMHOBAS          ! R
+INTEGER_M :: NCMHOBAD          ! R
+INTEGER_M :: NCMHOBAT          ! R
+INTEGER_M :: NCMHOBAP          ! R
 INTEGER_M :: NCMSBCMM          ! R
 INTEGER_M :: NCMSBIUP          ! R
 INTEGER_M :: NCMSBDPT          ! R
@@ -664,6 +701,7 @@ INTEGER_M :: NCM1BCP13A        ! R
 INTEGER_M :: NCM1BCP14A        ! R
 INTEGER_M :: NCM1BCP15A        ! R
 INTEGER_M :: NCM1BCP16A        ! R
+INTEGER_M :: NCM1BCPTS1(JPMXUP)! R
 INTEGER_M :: NCMSCSAT          ! R
 INTEGER_M :: NCMSCCNO          ! I
 INTEGER_M :: NCMSCPFL          ! B

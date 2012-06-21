@@ -1,4 +1,4 @@
-SUBROUTINE FTINV(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
+SUBROUTINE FTINV(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS,KFFIELDS)
 
 !**** *FTINV* - Inverse Fourier transform
 
@@ -18,6 +18,7 @@ SUBROUTINE FTINV(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
 !                              PGA   - grid point array
 !                              PWORK(KWORK) - working array for the FFT
 !                              KFIELDS - number of fields in PGA
+!                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :
 !        --------------------
@@ -48,6 +49,7 @@ SUBROUTINE FTINV(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
 !                                                     t-dt initialization
 !                                                     grid extensions
 !        =95-10-01= MPP Group *ECMWF* Message Passing option added
+!        =99-03-29= Deborah Salmond  JUMP changed to 1
 !     ------------------------------------------------------------------
 
 
@@ -65,6 +67,7 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KFIELDS
+INTEGER_M :: KFFIELDS
 INTEGER_M :: KGL1
 INTEGER_M :: KGL2
 INTEGER_M :: KWORK
@@ -72,10 +75,11 @@ INTEGER_M :: KWORK
 
 
 
-REAL_B :: PWORK(KWORK),PGA(NPROMAG,KFIELDS)
+REAL_B :: PWORK(KWORK),PGA(KFFIELDS,NPROMAG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IJUMP, ILEN, IST, JLAT
+INTEGER_M :: II,    JJ
 
 
 !     ------------------------------------------------------------------
@@ -83,16 +87,23 @@ INTEGER_M :: IJUMP, ILEN, IST, JLAT
 !*       1.    RESET TO 0 OUTSIDE TRUNCATION, FOURIER TRANSFORM.
 !              -------------------------------------------------
 
+!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JLAT,IST,ILEN,IJUMP,JJ,PWORK)
 DO JLAT=KGL1,KGL2
   IST=2*(NMEN(JLAT)+1)+1
   ILEN=NLOEN(JLAT)+3-IST
-  IJUMP=NPROMAG
+  IJUMP=1
 
-  CALL ZERO(PGA(IST+NSTABUF(JLAT),1),ILEN,IJUMP,KFIELDS)
+  DO JJ=1,ILEN
+    DO II=1,KFIELDS
+      PGA(II,IST+NSTABUF(JLAT)+JJ-1)=0.0
+    ENDDO
+  ENDDO
 
-  CALL FFT99(PGA(NCIST(JLAT),1),PWORK,TRIGS(1,JLAT),&
-   &NFAX(1,JLAT),1,NPROMAG,NLOEN(JLAT),KFIELDS,1)
+  CALL FFT99(PGA(1,NCIST(JLAT)),PWORK,TRIGS(1,JLAT),&
+   &NFAX(1,JLAT),KFFIELDS,IJUMP,NLOEN(JLAT),KFIELDS,1)
+
 ENDDO
+!$OMP END PARALLEL DO
 
 !     ------------------------------------------------------------------
 
@@ -100,8 +111,19 @@ ENDDO
 !              --------------------
 
 IF (.NOT.LMESSP) THEN
-  CALL EXTMERB(KGL1,KGL2,NPROMAG,KFIELDS,NDGSAL,NDGENL,NSTABUF,NLOEN,PGA)
+
+DO JLAT=KGL1,KGL2
+
+  DO II=1,KFIELDS
+    PGA(II,NSTABUF(JLAT))=PGA(II,NSTABUF(JLAT)+NLOEN(JLAT))
+    PGA(II,NSTABUF(JLAT)+NLOEN(JLAT)+1)=PGA(II,NSTABUF(JLAT)+1)
+    PGA(II,NSTABUF(JLAT)+NLOEN(JLAT)+2)=PGA(II,NSTABUF(JLAT)+2)
+  ENDDO
+
+ENDDO
+
 ENDIF
+
 
 !     ------------------------------------------------------------------
 

@@ -36,7 +36,8 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFGETRL ,&
             &MVXTSC   ,MVXWSC   ,MVXSNO   ,MVXPWS   ,MVXPWP   ,&
             &MVXORO   ,MVXTPC   ,MVEXTR2  ,MVVARG   ,MVVD2    ,&
             &MVFZ0RLF ,MVVIVEG  ,MVVSAB   ,MVVRSMIN ,MVVLAI   ,&
-            &MVVZ0H   ,MVFALBSF ,MVXSAB   ,MVXD2    ,MVVHV
+            &MVVZ0H   ,MVFALBSF ,MVXSAB   ,MVXD2    ,MVVHV    ,&
+            &MVDTCW
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCFU   , ONLY : NFDCFU   ,LTSTRD   ,LTSTRC   ,LTSTRT   ,&
@@ -109,20 +110,21 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CND2     ,CNSAB    ,CNARG    ,CNRSMIN  ,CNIVEG   ,&
             &CNFSSW   ,CNFDSW   ,CNAM3DS  ,CNAM2DS  ,CNSP     ,&
             &CNSU1    ,CNSU2    ,CNU      ,CNV      ,CNSTD    ,&
-            &CNSHD    ,CNVOR    ,CNDIV    ,CNABS    ,CNCSMR
-USE YOMFPC   , ONLY : NFPDOM   ,NFPCLI   ,CFPFMT   ,&
+            &CNSHD    ,CNVOR    ,CNDIV    ,CNABS    ,CNCSMR   ,&
+            &CNTCWV   ,CNLNSP
+USE YOMFPC   , ONLY : NFPDOM   ,NFPCLI   ,LFPLOSP,&
             &WSXI     ,WDXI     ,RFPCORR  ,RFPCSAB  ,RFPCD2
 USE YOMFP4   , ONLY : NAUX3FP  ,NGT03FP
 USE PTRFP4   , ONLY : NFLDFPP  ,NFLDFPX
 USE YOMVPOS  , ONLY : NLEVUMOM ,NLEVDIVE ,NLEVABSV ,NLEVSTDF ,&
             &NLEVSHDF ,NLEVVORT ,LFPSP    ,LFPSU1   ,LFPSU2   ,&
-            &LFIT2    ,LFIT3
+            &LFIT2    ,LFIT3    ,LFPLNSP
 USE PTRFPB2  , ONLY : NFPVT0   ,MATS0    ,MAHS0    ,MATSI    ,&
             &MASDO    ,MADOU    ,MADOV    ,MAACT    ,MAFIS
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMDYN   , ONLY : NLOSP
-USE YOMFPG   , ONLY : LFPOSHOR ,LFPOSBUF
+USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMPHY1  , ONLY : GCONV    ,RD1
 
 #ifdef DOC
@@ -215,6 +217,7 @@ USE YOMPHY1  , ONLY : GCONV    ,RD1
 !        Modified : 98-09-10 by R. El Khatib CVLANISO ; full case LFPOSHOR=.F.
 !        Modified : 99-03-15 by D. Giard (Wdf,Hu,Wsf,ACSOLW)
 !        Modified : 99-04-19 by J.M. Piriou (Moon radiation).
+!    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps)
 !     ------------------------------------------------------------------
 #endif
 
@@ -253,6 +256,7 @@ CHARACTER  CL2FIELD*16, CL3FIELD*12
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IADDABS, IADDDIV, IADDEND, IADDSHD, IADDSTD,&
+             &IADDPS, IADDLNPS,&
              &IADDVOR, IB1, IB1Y, IB2, IB2Y, IEND, IENDM, &
              &IFLD, IGL1, IGL2, INFLEV, IPCT, IPCTY, IPCTY2, &
              &IPTR, IST, ISTM, ITS0, IUSE, IUSE2, IUSEY, &
@@ -328,6 +332,26 @@ ELSE
   IADDVOR=NAUX3FP-(NLEVDIVE+NLEVVORT)+1
   IADDDIV=NAUX3FP-(NLEVDIVE)+1
   IADDEND=NAUX3FP+1
+ENDIF
+IF (LFIT2) THEN
+  IF (LFPSP) THEN
+    IADDPS=NGT03FP+1
+    IF (LFPLNSP) THEN
+      IADDLNPS=NGT03FP+2 
+    ELSE
+      IADDLNPS=-999
+    ENDIF
+  ELSE
+    IADDPS=-999
+    IF (LFPLNSP) THEN
+      IADDLNPS=NGT03FP+1
+    ELSE
+      IADDLNPS=-999
+    ENDIF
+  ENDIF
+ELSE
+  IADDPS=-999
+  IADDLNPS=-999
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -414,23 +438,29 @@ DO JFLD=1,KGT0FPB
     ELSE
       PFPBUF1(IST:IEND,IFLD,IB1)=PGT0(IST:IEND,JFLD)
     ENDIF
-  ELSEIF(JFLD == NGT03FP+1.AND.LFPSP.AND.LFIT2) THEN
+  ELSEIF(JFLD == IADDPS ) THEN
+!           Ps :
     IF (LFPOSHOR) THEN
-!     True interpolations => store Log(Ps) : 
-      IF (NLOSP == 1) THEN
+!     True interpolations => store Ln(Ps) : 
+      IF (LFPLOSP .AND. NLOSP == 0) THEN
+        PFPBUF1(IST:IEND,IFLD,IB1)=PGT0(IST:IEND,JFLD)
+      ELSE
+        PFPBUF1(IST:IEND,IFLD,IB1)=LOG(PGT0(IST:IEND,JFLD))
+      ENDIF
+    ELSE
+!     Sampling or identity => store Ps as it is
+      PFPBUF1(IST:IEND,IFLD,IB1)=PGT0(IST:IEND,JFLD)
+    ENDIF
+  ELSEIF(JFLD == IADDLNPS ) THEN
+    IF (LFPOSHOR) THEN
+!     True interpolations => store Ln(Ps) :
+      IF (.NOT.LFPLOSP .AND. NLOSP == 1) THEN
         PFPBUF1(IST:IEND,IFLD,IB1)=LOG(PGT0(IST:IEND,JFLD))
       ELSE
         PFPBUF1(IST:IEND,IFLD,IB1)=PGT0(IST:IEND,JFLD)
       ENDIF
-    ELSEIF(LFPOSBUF.OR.CFPFMT.NE.'MODEL') THEN
-!     Sampling or identity => store Ps : 
-      IF (NLOSP == 0) THEN
-        PFPBUF1(IST:IEND,IFLD,IB1)=EXP(PGT0(IST:IEND,JFLD))
-      ELSE
-        PFPBUF1(IST:IEND,IFLD,IB1)=PGT0(IST:IEND,JFLD)
-      ENDIF
     ELSE
-!     "Model" => keep Ps as it is
+!     Sampling or identity => store Ln(Ps) as it is
       PFPBUF1(IST:IEND,IFLD,IB1)=PGT0(IST:IEND,JFLD)
     ENDIF
   ELSE
@@ -496,21 +526,26 @@ IF (KFLDAUX > 0) THEN
     IFLD=IFLD+1
     IF (CL2FIELD == CNSP) THEN
       IF (LFPOSHOR) THEN
-!       True interpolations => store Log(Ps) : 
-        IF (NLOSP == 1) THEN
+!       True interpolations => store Ln(Ps) : 
+        IF (LFPLOSP .AND. NLOSP == 0) THEN
+          PFPBUF1(IST:IEND,IFLD,IB1)=ZAUX(IST:IEND,JFLD)
+        ELSE
+          PFPBUF1(IST:IEND,IFLD,IB1)=LOG(ZAUX(IST:IEND,JFLD))
+        ENDIF
+      ELSE
+!       Sampling or identity => store Ps as it is
+        PFPBUF1(IST:IEND,IFLD,IB1)=ZAUX(IST:IEND,JFLD)
+      ENDIF
+    ELSEIF(CL2FIELD == CNLNSP) THEN
+      IF (LFPOSHOR) THEN
+!       True interpolations => store Ln(Ps) :
+        IF (.NOT.LFPLOSP .AND. NLOSP == 1) THEN
           PFPBUF1(IST:IEND,IFLD,IB1)=LOG(ZAUX(IST:IEND,JFLD))
         ELSE
           PFPBUF1(IST:IEND,IFLD,IB1)=ZAUX(IST:IEND,JFLD)
         ENDIF
-      ELSEIF(LFPOSBUF.OR.CFPFMT.NE.'MODEL') THEN
-!       Sampling or identity => store Ps :) THEN
-        IF (NLOSP == 0) THEN
-          PFPBUF1(IST:IEND,IFLD,IB1)=EXP(ZAUX(IST:IEND,JFLD))
-        ELSE
-          PFPBUF1(IST:IEND,IFLD,IB1)=ZAUX(IST:IEND,JFLD)
-        ENDIF
       ELSE
-!       "Model" => keep Ps as it is
+!       Sampling or identity => store Ln(Ps) as it is
         PFPBUF1(IST:IEND,IFLD,IB1)=ZAUX(IST:IEND,JFLD)
       ENDIF
     ELSEIF(CL2FIELD == CNSU1.OR.CL2FIELD == CNSU2) THEN
@@ -927,6 +962,8 @@ IF (KFLDPHY > 0) THEN
     ELSEIF (CL2FIELD == CNLZ0H) THEN
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MVDLZ0H)
     ELSEIF (CL2FIELD == CNTCW) THEN
+      PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MVDTCW)
+    ELSEIF (CL2FIELD == CNTCWV) THEN
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MVDTCWV)
     ELSEIF (CL2FIELD == CNSSRD) THEN
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MVDSSRD)

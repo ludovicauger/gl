@@ -33,7 +33,7 @@
      &'-------------------------')
  1010 FORMAT(5X,'NDATFIN = ',I10,'  NBRESEAUX = ',I2)
  1030 FORMAT(5X,'Canaux utilises ')
- 1031 FORMAT(1X,A3,' : ',27I3)
+ 1031 FORMAT(1X,A3,' : ',24I3,/,7X,23I3)
 
 !  - 3 -  Fin du sous-programme
 
@@ -58,8 +58,8 @@
 !  - 1 -  bornes canal 8
 
       WRITE(NULOUT,1001)
-      WRITE(NULOUT,1002) 'terre ',VT8(1,2),VT8(2,2)
-      WRITE(NULOUT,1002) 'mer   ',VT8(1,1),VT8(2,1)
+      WRITE(NULOUT,1002) 'terre ',VT8(1,1),VT8(2,1)
+      WRITE(NULOUT,1002) 'mer   ',VT8(1,2),VT8(2,2)
       WRITE(NULOUT,1002) 'glace ',VT8(1,3),VT8(2,3)
 
 !  - 2 -  Formats

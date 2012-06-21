@@ -4,10 +4,11 @@ SUBROUTINE SUJBCOV
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMJG    , ONLY : LNONSEP  ,LSTABAL  ,LJBTEST  ,LJBENER  ,NJBVERB
+USE YOMJG    , ONLY : LNONSEP  ,LJBTEST  ,LJBENER  ,NJBVERB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : LEKF
 USE YOMKAL   , ONLY : LEXPJB
+USE YOMWAVELET,ONLY : LJBWAVELET
 
 #ifdef DOC
 !**** *SUJBCOV* - Setup of the background error constraint Jb
@@ -68,12 +69,7 @@ CLINE='----------------------------------'
 
 !           1.1 Select and describe type of Jb configuration
 
-IF (LNONSEP .AND. .NOT.LSTABAL .AND. .NOT.LJBENER) THEN
-  CLJBTYPE='NONSEP93'
-  WRITE(NULOUT,*) ' Using non-separable formulation ',CLJBTYPE
-  WRITE(NULOUT,*) ' developed at ECMWF in 1993 ',&
-   &'by F. Rabier, E. Andersson, T. McNally'
-ELSEIF (LNONSEP .AND. LSTABAL) THEN
+IF (LNONSEP) THEN
   CLJBTYPE='STABAL96'
   WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
   WRITE(NULOUT,*) ' developed at ECMWF in 1996 ','by J. Derber'
@@ -94,8 +90,7 @@ ENDIF
 
 !          1.2 Allocate work arrays
 
-IF ((CLJBTYPE == 'NONSEP93').OR.&
-    &(CLJBTYPE == 'STABAL96').OR.&
+IF ((CLJBTYPE == 'STABAL96').OR.&
     &(CLJBTYPE == 'TOTENRGY')    ) THEN
 !       covariances are function of total wavenumber n
   ALLOCATE (ZCOVTPS(NFLEVG+1,NFLEVG+1,0:NSMAX))
@@ -113,9 +108,6 @@ ENDIF
 IF (CLJBTYPE == 'STABAL96') THEN
   CALL SUJBDAT(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
    &ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
-ELSE
-  CALL SUJBDON(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
-   &SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 ENDIF
 
 !        2. Set up error covariance operator
@@ -141,17 +133,19 @@ IF (LEKF) THEN
   IF (LEXPJB) CALL SUJBKAL
 ENDIF
 
+IF (LJBWAVELET) THEN
+  WRITE(NULOUT,*) '---- Set up Matrices for Wavelet Jb -',CLINE
+  CALL SUJBWAVELET
+ENDIF
+
 !        3. Postprocessing
 
-!     Diagnose implied variances and correlations
-CALL SUJBDIAG(CLJBTYPE,NJBVERB)
 !     Statistics to update the covariances
 CALL SUJBSTAT
 !     Rewrite useful data files
 CALL SUJBWRIT
 
-IF ((CLJBTYPE == 'NONSEP93').OR.&
-    &(CLJBTYPE == 'STABAL96').OR.&
+IF ((CLJBTYPE == 'STABAL96').OR.&
     &(CLJBTYPE == 'TOTENRGY')    ) THEN
   DEALLOCATE (ZCOVTPS)
   DEALLOCATE (ZCOVP)

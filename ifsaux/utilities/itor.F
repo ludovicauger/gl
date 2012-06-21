@@ -20,20 +20,16 @@ C
 C                                                                               
 C-----------------------------------------------------------------------        
 C                                                                               
-#ifndef SGI
       implicit none
       integer n
 c-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-C#ifdef F90
-C      real(8) real_v(n)
-C#else
       real  real_v(n)
-C#endif
       integer int_v(n)
       integer i
 
       do i=1,n
-         real_v(i) = min(max(-2147483648,int_v(i)),2147483647)
+         real_v(i) = min(max(-2147483647,int_v(i)),2147483647)
       enddo
-#endif
+
+      return
       END

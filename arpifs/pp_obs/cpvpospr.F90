@@ -1,8 +1,9 @@
 SUBROUTINE CPVPOSPR(LDDIM,KGPP,KGPAUX,KPROMA,LDFIT2,LDFIT3,LDUVDZ,&
-                &LDMSLP,LDORO ,LDGM  ,LDSP  ,LDFOL ,&
+                &LDMSLP,LDORO ,LDGM  ,LDSP  ,LDLNSP ,LDFOL ,&
                 &LDSU1 ,LDSU2 ,LDSU3 ,LDSU4 ,LDSU5 , LDWWS ,&
                 &KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,&
                 &KLEVRHUM,KLEVSCVA,KLEVLWAT,KLEVSNOW,KLEVCLFR,&
+                &KLEVO3MX,&
                 &KLEVDIVE,KLEVPSI ,KLEVTETA,KLEVTHPW,KLEVVVEL,&
                 &KLEVEPTH,KLEVABSV,KLEVSTDF,KLEVSHDF,KLEVPOTV,&
                 &KLEVWEPV,KLEVVMOM,KLEVVORT,KLEVKHI ,KLEVPRES,&
@@ -10,20 +11,20 @@ SUBROUTINE CPVPOSPR(LDDIM,KGPP,KGPAUX,KPROMA,LDFIT2,LDFIT3,LDUVDZ,&
                 &KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,&
                 &KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,&
                 &KLEVUA16,KLEVPDEP,KLEVVDIV,KLEVWVEL,&
-                &LDUMOM,LDVMOM,LDTEMP,LDLWAT,LDSNOW,LDCLFR,LDGEOP,&
+                &LDUMOM,LDVMOM,LDTEMP,LDLWAT,LDSNOW,LDCLFR,LDO3,LDGEOP,&
                 &LDWIND,LDSHUM,LDRHUM,LDDIVE,LDVORT,LDPSI ,LDKHI ,&
                 &LDTETA,LDTHPW,LDVVEL,LDEPTH,LDABSV,LDSTDF,LDSHDF,&
                 &LDPOTV,LDWEPV,LDSCVA,LDPRES,LDUA01,LDUA02,LDUA03,&
                 &LDUA04,LDUA05,LDUA06,LDUA07,LDUA08,LDUA09,LDUA10,&
                 &LDUA11,LDUA12,LDUA13,LDUA14,LDUA15,LDUA16,LDPDEP,&
                 &LDVDIV,LDWVEL,&
-                &KUPP ,KVBB ,KTPP ,KQPP ,KWPP ,KSPP ,KAPP ,KGEOP,&
+                &KUPP ,KVBB ,KTPP ,KQPP ,KWPP ,KSPP ,KAPP ,KO3PP,KGEOP,&
                 &KWIND,KHRL ,KSVPP,KDIV ,KVORB,KDIVB,KVOR ,KPSI ,&
                 &KKHIB,KPSIB,KKHI ,KTETA,KTHPW,KVVEL,KEPTH,KABSV,&
                 &KABSB,KSTDF,KSHDF,KPOTV,KWEPV,KMSLP,KORO ,KGM  ,&
-                &KSP  ,KFOL ,KPRES,KUA01,KUA02,KUA03,KUA04,KUA05,&
-                &KUA06,KUA07,KUA08,KUA09,KUA10,KUA11,KUA12,KUA13,&
-                &KUA14,KUA15,KUA16,KPDEP,KVDIV,KWVEL,&
+                &KSP  ,KLNSP,KFOL ,KPRES,KUA01,KUA02,KUA03,KUA04,&
+                &KUA05,KUA06,KUA07,KUA08,KUA09,KUA10,KUA11,KUA12,&
+                &KUA13,KUA14,KUA15,KUA16,KPDEP,KVDIV,KWVEL,&
                 &KSU01,KSU02,KSU03,KSU04,KSU05,KWWS ,&
                 &KFLDGT1,KFLDPDG,KSPA,KSPD,KSPB,KFLDGT0,KFLDYN,&
                 &KAVEC,KBVEC,KASCA,KBSCA,KLEI,KLED,KAUX3,KGT03,&
@@ -33,7 +34,8 @@ SUBROUTINE CPVPOSPR(LDDIM,KGPP,KGPAUX,KPROMA,LDFIT2,LDFIT3,LDUVDZ,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFPASS
-USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA
+USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA&
+                     &,LFPGPO3
 
 #ifdef DOC
 
@@ -69,6 +71,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA
 !        LDORO    : .TRUE. if pp of orography in the model
 !        LDGM     : .TRUE. if pp of map factor
 !        LDSP     : .TRUE. if pp of surface pressure
+!        LDLNSP   : .TRUE. if pp of log. surface pressure
 !        LDFOL    : .TRUE. if pp of tropopause folding ind.
 !        LDSU1    : .TRUE. if pp of surface field nr 1
 !        LDSU2    : .TRUE. if pp of surface field nr 2
@@ -87,6 +90,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA
 !        KLEVLWAT : number of pp levels for liquid water
 !        KLEVSNOW : number of pp levels for snow
 !        KLEVCLFR : number of pp levels for cloud fraction
+!        KLEVO3MX : number of pp levels for ozone mixing ratio
 !        KLEVDIVE : number of pp levels for Divergence
 !        KLEVVORT : number of pp levels for Vorticity
 !        KLEVPSI  : number of pp levels for Potential velocity
@@ -125,6 +129,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA
 !        KORO     : pointer for orography in the model
 !        KGM      : pointer for map factor
 !        KSP      : pointer for surface pressure
+!        KLNSP    : pointer for log. surface pressure
 !        KFOL     : pointer for tropopause folding ind.
 !        KWWS     : pointer for surface vertical velocity
 !        KUPP     : pointer for U momentum
@@ -138,6 +143,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA
 !        KWPP     : pointer for liquid water
 !        KSPP     : pointer for snow
 !        KAPP     : pointer for cloud fraction
+!        KO3PP    : pointer for ozone mixing ratio
 !        KDIV     : pointer for Divergence
 !        KVORB    : pointer for Vorticity counterpart of Divergence
 !        KVOR     : pointer for Vorticity
@@ -192,6 +198,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA
 !        LDLWAT   : .TRUE. if liquid water                   pp is requested
 !        LDSNOW   : .TRUE. if snow                           pp is requested
 !        LDCLFR   : .TRUE. if cloud fraction                 pp is requested
+!        LDO3     : .TRUE. if ozone mixing ratio             pp is requested
 !        LDDIVE   : .TRUE. if Divergence                     pp is requested
 !        LDVORT   : .TRUE. if Vorticity                      pp is requested
 !        LDPSI    : .TRUE. if Potential velocity             pp is requested
@@ -268,6 +275,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA
 !                   3D fields if LDDER=.TRUE., except wind component and Psi/Khi)
 !    R. El Khatib : 97-06-02  3 NH fields
 !    R. El Khatib : 98-12-11 Cleanup pp of liquid water
+!    D.Dent       : 99-05-06 Support for log surface pressure
 !     ------------------------------------------------------------------
 #endif
 
@@ -279,6 +287,7 @@ IMPLICIT NONE
 INTEGER_M :: KABSB
 INTEGER_M :: KABSV
 INTEGER_M :: KAPP
+INTEGER_M :: KO3PP
 INTEGER_M :: KASCA
 INTEGER_M :: KAUX3
 INTEGER_M :: KAVEC
@@ -304,6 +313,7 @@ INTEGER_M :: KLED
 INTEGER_M :: KLEI
 INTEGER_M :: KLEVABSV
 INTEGER_M :: KLEVCLFR
+INTEGER_M :: KLEVO3MX
 INTEGER_M :: KLEVDIVE
 INTEGER_M :: KLEVEPTH
 INTEGER_M :: KLEVGEOP
@@ -345,6 +355,7 @@ INTEGER_M :: KLEVVVEL
 INTEGER_M :: KLEVWEPV
 INTEGER_M :: KLEVWIND
 INTEGER_M :: KLEVWVEL
+INTEGER_M :: KLNSP
 INTEGER_M :: KMSLP
 INTEGER_M :: KORO
 INTEGER_M :: KPDEP
@@ -400,6 +411,7 @@ INTEGER_M :: KWWS
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDABSV
 LOGICAL LDCLFR
+LOGICAL LDO3
 LOGICAL LDDER
 LOGICAL LDDIM
 LOGICAL LDDIVE
@@ -410,6 +422,7 @@ LOGICAL LDFOL
 LOGICAL LDGEOP
 LOGICAL LDGM
 LOGICAL LDKHI
+LOGICAL LDLNSP
 LOGICAL LDLWAT
 LOGICAL LDMSLP
 LOGICAL LDORO
@@ -481,6 +494,7 @@ LDTEMP=KLEVTEMP > 0
 LDLWAT=KLEVLWAT > 0
 LDSNOW=KLEVSNOW > 0
 LDCLFR=KLEVCLFR > 0
+LDO3  =KLEVO3MX > 0
 LDGEOP=KLEVGEOP > 0
 LDWIND=KLEVWIND > 0
 LDSHUM=KLEVSHUM > 0
@@ -853,6 +867,10 @@ IF (LDSHUM.AND.LFPGPQ) THEN
   KQPP=IPTR
   IPTR=IPTR+KPROMA*KLEVSHUM
 ENDIF
+IF (LDO3.AND.LFPGPO3) THEN
+  KO3PP=IPTR
+  IPTR=IPTR+KPROMA*KLEVO3MX
+ENDIF
 IF (LDLWAT.AND.LFPGPL) THEN
   KWPP=IPTR
   IPTR=IPTR+KPROMA*KLEVLWAT
@@ -944,6 +962,10 @@ ENDIF
 !     *****************************************************
 IF (LDSP) THEN
   KSP =IPTR
+  IPTR=IPTR+KPROMA
+ENDIF
+IF (LDLNSP) THEN
+  KLNSP =IPTR
   IPTR=IPTR+KPROMA
 ENDIF
 IF (LDMSLP) THEN
@@ -1095,6 +1117,9 @@ IF (LDDIM) THEN
     IF (LDSP) THEN
       IGPP2=IGPP2+1
     ENDIF
+    IF (LDLNSP) THEN
+      IGPP2=IGPP2+1
+    ENDIF
     IF (LDMSLP) THEN
       IGPP2=IGPP2+1
     ENDIF
@@ -1106,6 +1131,9 @@ IF (LDDIM) THEN
       IAUX2=IAUX2+1
     ENDIF
     IF (LDSP) THEN
+      IAUX2=IAUX2+1
+    ENDIF
+    IF (LDLNSP) THEN
       IAUX2=IAUX2+1
     ENDIF
     IF (LDMSLP) THEN

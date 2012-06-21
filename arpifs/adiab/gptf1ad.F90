@@ -46,6 +46,7 @@ SUBROUTINE GPTF1AD(KSTART,KPROF,LDLSTEP,&
 !        Original : 92-03-17
 !        Modified 96-02-20 by L.Isaksen (Adapted for Message Passing)
 !        Modified 98-01-08 by E.Holm (Included ozone)
+!        Modified 99-08-16 by C.Temperton (removed redundant RKROMA)
 !        Modofied 98-11-20 By M.Charron (Included NH variables)
 !     ------------------------------------------------------------------
 
@@ -54,7 +55,7 @@ SUBROUTINE GPTF1AD(KSTART,KPROF,LDLSTEP,&
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
-USE YOMDYN   , ONLY : REPS1    ,REPS2    ,RKROMA   ,REPSM1   ,REPSM2
+USE YOMDYN   , ONLY : REPS1    ,REPS2    ,REPSM1   ,REPSM2
 USE YOMCT0   , ONLY : LNHDYN   ,LVSLWBC
 
 
@@ -107,8 +108,9 @@ REAL_B :: ZREST, ZRESTM
 !           ----------------------------
 
 
-ZREST=(_ONE_-(REPS1+REPS2))*RKROMA
-ZRESTM = (_ONE_-(REPSM1+REPSM2))*RKROMA
+ZREST= _ONE_ - (REPS1+REPS2)
+ZRESTM = _ONE_ - (REPSM1+REPSM2)
+
 IF(.NOT.LDLSTEP) THEN
   DO JK=1,NFLEVG
     DO JROF=KSTART,KPROF

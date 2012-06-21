@@ -16,8 +16,8 @@ SUBROUTINE GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
 !        KDIM  ( NF3D+NFD2D or NF3D+NFD2D+NFC2D ) : Dimension
 !        PJBCOST(KDIM,NUMP)      : Local contribution to JB
 !        PJCCOST(KDIM,NUMP)      : Local contribution to JC
-!        PFJBCOSTG(KDIM,0:NSMAX) : Global version of JB
-!        PFJCCOSTG(KDIM,0:NSMAX) : Global version of JC
+!        PFJBCOSTG(KDIM,0:NVARMAX) : Global version of JB
+!        PFJCCOSTG(KDIM,0:NVARMAX) : Global version of JC
 
 !        Implicit arguments :
 !        --------------------
@@ -43,11 +43,12 @@ SUBROUTINE GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
 !     --------------
 !        Original   : 96-04-04
 !        L. Isaksen : 96-07-07 Fix and cleaning
+!        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSMAX    ,NUMP
+USE YOMDIM   , ONLY : NVARMAX  ,NUMP
 USE YOMCT0   , ONLY : NPRTRW
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : NPRCIDS  ,NCOSTLAG ,NUMPP    ,NPTRMS   ,&
@@ -65,7 +66,7 @@ INTEGER_M :: KDIM
 
 REAL_B,INTENT(IN)  :: PJBCOST(:,:)
 REAL_B,INTENT(IN)  :: PJCCOST(:,:)
-REAL_B,INTENT(OUT) :: PFJBCOSTG(KDIM,0:NSMAX)
-REAL_B,INTENT(OUT) :: PFJCCOSTG(KDIM,0:NSMAX)
+REAL_B,INTENT(OUT) :: PFJBCOSTG(KDIM,0:NVARMAX)
+REAL_B,INTENT(OUT) :: PFJCCOSTG(KDIM,0:NVARMAX)
 
 END SUBROUTINE GATHERCOST1

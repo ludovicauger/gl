@@ -196,7 +196,7 @@ CHARACTER*(*)CDVALS  (NPCVALS)
 
 !-----------------------------------------------------------------------
 
-CHARACTER*9CLSTAT
+CHARACTER*9 CLSTAT
 
 
 !-----------------------------------------------------------------------
@@ -246,16 +246,8 @@ CHARACTER*8 :: CLFILEN
 !     LOCAL REAL SCALARS
 REAL_B :: PCONF, PDD, PFF, PTARG
 
-!     LOCAL INTEGER FUNCTIONS
-INTEGER_M :: ICN2FL
-INTEGER_M :: INSERT
 
 
-!     LOCAL REAL FUNCTIONS
-REAL_B :: FOEALFA
-REAL_B :: FOEEWM
-REAL_B :: UCOM
-REAL_B :: VCOM
 
 
 

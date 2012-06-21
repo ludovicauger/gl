@@ -5,12 +5,14 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG,LDDAORG,LDVENIN &
           &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
-          &,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
+          &,LDSLPHY,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
           &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PDATL9,PTL0,PQL9 &
           &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PDACL9,PX,PX0 &
           &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
           &,PUZ9,PVZ9,PTZ9,PQZ9 &
-          &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9,PDUR,PINDX,PINDY &
+          &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9,PDUR &
+          &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+          &,PINDX,PINDY &
           &,PVETAF,PVETAH,PVETAON,PVETAOX &
           &,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
           &,KINDLAT,PDLLAT,KRLATX &
@@ -23,7 +25,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,PDP9,PDP0,PU9,PV9,PT9,PDAT9,PQ9 &
           &,PO39,PL9,PI9,PA9,PSV9,PC9,PDAC9,PSVD9,PSPD9,PY9 &
           &,PZUZ9,PZVZ9,PZTZ9,PZQZ9 &
-          &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9)
+          &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9 &
+          &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9)
 
 #ifdef DOC
 !**** *LAINOR- semi-LAgrangian scheme:
@@ -87,6 +90,7 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    for field X (Wind,Temp,Press,q,passive var, NH var).
 !          LDQMH[X]- use quasi-monotone interpolation in the horizontal
 !                    for field X (Wind,Temp,Press,q,passive var, NH var).
+!          LDSLPHY - split physics in semi lagrangian mode
 !          LDGPO3  - Grid-point prognostic ozone (EC).
 !          LDADVL  - Advect cloud liquid water.
 !          LDADVI  - Advect cloud ice.
@@ -181,6 +185,22 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    of non interpolating vertical scheme.
 !          PDUR    - Zonal derivatives of all fields
 !                    for CUD interpolation at the origin point.
+!          PULP9   - additional quantity in U-wind eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PVLP9   - additional quantity in V-wind eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PTLP9   - additional quantity in T eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PQLP9   - additional quantity in q eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PO3LP9  - additional quantity in ozone eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PLLP9   - additional quantity in ql eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PILP9   - additional quantity in qi eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
+!          PALP9   - additional quantity in qa eqn for split physics to be
+!                    interpolated at the origin point (if LDSLPHY=.T. only).
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
 !          PVETAF  - Values of ETA at full levels.
@@ -313,6 +333,22 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !          PZSVZ9  - Interpolated quantity at the origin point for
 !                    passive scalars,
 !                    containing the vertical derivative.
+!          PUP9    - Interpolated quantity at the origin point in U-wind eqn
+!                    for split physics (if LDSLPHY=.T. only).
+!          PVP9    - Interpolated quantity at the origin point in V-wind eqn
+!                    for split physics (if LDSLPHY=.T. only).
+!          PTP9    - Interpolated quantity at the origin point in T eqn
+!                    for split physics (if LDSLPHY=.T. only).
+!          PQP9    - Interpolated quantity at the origin point in q eqn
+!                    for split physics (if LDSLPHY=.T. only).
+!          PO3P9   - Interpolated quantity at the origin point in ozone eqn
+!                    for split physics (if LDSLPHY=.T. only).
+!          PLP9    - Interpolated quantity at the origin point in ql eqn
+!                    for split physics (if LDSLPHY=.T. only).
+!          PIP9    - Interpolated quantity at the origin point in qi eqn
+!                    for split physics (if LDSLPHY=.T. only).
+!          PAP9    - Interpolated quantity at the origin point in qa eqn
+!                    for split physics (if LDSLPHY=.T. only).
 
 !        Implicit arguments :
 !        --------------------
@@ -375,6 +411,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !             - Less severe vertical bounding for O/A.
 !        Modified 98-01-19 by C. Temperton:
 !               2D (SWE) options removed and transferred to LAINOR2
+!        Modified 98-09-01 by N. Wedi:
+!                 split physics in semi-lagrangian mode
 !        K. YESSAD 98-05-06: new quantities PURL and PVRL if LD2TLFF1=.T..
 !        Modified July 1998 by K. YESSAD: cleaning
 !             - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
@@ -437,6 +475,7 @@ LOGICAL,INTENT(IN) ::  LDQMVD
 LOGICAL,INTENT(IN) ::  LDQMHVD
 LOGICAL,INTENT(IN) ::  LDQMPD
 LOGICAL,INTENT(IN) ::  LDQMHPD
+LOGICAL,INTENT(IN) ::  LDSLPHY
 LOGICAL,INTENT(IN) ::  LDGPO3
 LOGICAL,INTENT(IN) ::  LDADVL
 LOGICAL,INTENT(IN) ::  LDADVI
@@ -476,6 +515,14 @@ REAL_B,INTENT(IN) ::  PIZ9 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PAZ9 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PSVZ9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PDUR (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PULP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PVLP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PTLP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PQLP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PO3LP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PLLP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PILP9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PALP9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PINDX(KPROMA)
 REAL_B,INTENT(IN) ::  PINDY(KPROMA)
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
@@ -553,6 +600,14 @@ REAL_B,INTENT(OUT) ::  PZLZ9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZIZ9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZAZ9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZSVZ9(KPROMA,KFLEV,KFPASS)
+REAL_B,INTENT(OUT) ::  PUP9 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PVP9 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PTP9 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PQP9 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PO3P9(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PLP9 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PIP9 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PAP9 (KPROMA,KFLEV)
 
 !     LOCAL:
 INTEGER_M :: IWISA(3)
@@ -650,7 +705,7 @@ CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,KFPASS,KBUF,KSTABUF,KBUFP,IWISA,IXLAG,IROT,LDDAORG &
            &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
            &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD &
-           &,LDQMHPD,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
+           &,LDQMHPD,LDSLPHY,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
            &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
            &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -662,14 +717,17 @@ CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PDACL9 &
            &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
            &,PUZ9,PVZ9,PTZ9,PQZ9 &
-           &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9,PDUR,KPTX &
+           &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9,PDUR &
+           &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+           &,KPTX &
            &,PLON,PLAT &
            &,PO,PQ &
            &,ZUF0,ZVF0,ZWF0,PDP9,PDP0 &
            &,PU9,PV9,PT9,PDAT9,PQ9 &
            &,PO39,PL9,PI9,PA9,PSV9,PC9,PDAC9,PSVD9,PSPD9,PY9 &
            &,PZUZ9,PZVZ9,PZTZ9,PZQZ9 &
-           &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9)
+           &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9 &
+           &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9)
 
 !     ------------------------------------------------------------------
 

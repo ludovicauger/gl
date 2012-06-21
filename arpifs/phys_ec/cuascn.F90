@@ -3,7 +3,7 @@ SUBROUTINE CUASCN &
    &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
    &, PTSPHY &
    &, PTENH,    PQENH,    PUEN,     PVEN &
-   &, PTEN,     PQEN,     PQSEN &
+   &, PTEN,     PQEN,     PQSEN,    PLITOT &
    &, PGEO,     PGEOH,    PAP,      PAPH &
    &, PTENQ,    PVERVEL,  KLWMIN &
    &, LDLAND,   LDCUM,    KTYPE,    KLAB &
@@ -67,6 +67,7 @@ SUBROUTINE CUASCN &
 !    *PQEN*         PROVISIONAL ENVIRONMENT SPEC. HUMIDITY (T+1) KG/KG
 !    *PQSEN*        ENVIRONMENT SPEC. SATURATION HUMIDITY (T+1)  KG/KG
 !    *PGEO*         GEOPOTENTIAL                                 M2/S2
+!    *PLITOT*       GRID MEAN LIQUID WATER+ICE CONTENT           KG/KG
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                  M2/S2
 !    *PAP*          PROVISIONAL PRESSURE ON FULL LEVELS           PA
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
@@ -122,6 +123,7 @@ SUBROUTINE CUASCN &
 !          MODIFICATIONS
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
+!             99-06-14 : Optimisation        D.SALMOND
 
 !----------------------------------------------------------------------
 
@@ -135,6 +137,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &RTBERCU  ,RTICE    ,RTICECU
 USE YOECUMF  , ONLY : RMFCMIN  ,RPRCON   ,LMFDUDV
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOECLDP  , ONLY : RLMIN
 
 
 IMPLICIT NONE
@@ -159,6 +162,7 @@ REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
          &PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1),&
          &PAP(KLON,KLEV),         PAPH(KLON,KLEV+1),&
          &PQSEN(KLON,KLEV),       PTENQ(KLON,KLEV),&
+         &PLITOT(KLON,KLEV),&
          &PVERVEL(KLON,KLEV)
 
 REAL_B ::     PTU(KLON,KLEV),         PQU(KLON,KLEV),&
@@ -194,10 +198,10 @@ REAL_B :: CLCRIT, CLDMAX, CPRC2, CWDRAG, CWIFRAC, ZALFAW,&
           &ZBC, ZBE, ZBUOC, ZC, ZCBF, ZCONS2, ZD, ZDFI, &
           &ZDKBUO, ZDKEN, ZDMFDU, ZDMFEU, ZDNOPRC, ZDPHI, &
           &ZDT, ZFAC, ZFACBUO, ZINT, ZKEDKE, ZLCRIT, &
-          &ZLNEW, ZMFMAX, ZMFTEST, ZMFULK, ZMFUN, ZMFUQK, &
-          &ZMFUSK, ZOEALFA, ZOEALFAP, ZPRCDGW, ZPRCON, &
-          &ZQEEN, ZQUDE, ZRNEW, ZROLD, ZSCDE, ZSEEN, &
-          &ZTGLACE, ZVI, ZVV, ZVW, ZWU, ZZ, ZZCO
+          &ZLEEN, ZLNEW, ZMFMAX, ZMFTEST, ZMFULK, ZMFUN, &
+          &ZMFUQK, ZMFUSK, ZOEALFA, ZOEALFAP, ZPRCDGW, &
+          &ZPRCON, ZQEEN, ZQUDE, ZRNEW, ZROLD, ZSCDE, &
+          &ZSEEN, ZTGLACE, ZVI, ZVV, ZVW, ZWU, ZZ, ZZCO
 
 
 
@@ -381,12 +385,17 @@ DO JK=KLEV-1,3,-1
         PMFU(JL,JK)=PMFU(JL,JK+1)+ZDMFEN(JL)-ZDMFDE(JL)
         ZQEEN=PQENH(JL,JK+1)*ZDMFEN(JL)
         ZSEEN=(RCPD*PTENH(JL,JK+1)+PGEOH(JL,JK+1))*ZDMFEN(JL)
+        IF(PLITOT(JL,JK) > RLMIN) THEN
+          ZLEEN=PLITOT(JL,JK)*ZDMFEN(JL)
+        ELSE
+          ZLEEN=_ZERO_
+        ENDIF
         ZSCDE=(RCPD*PTU(JL,JK+1)+PGEOH(JL,JK+1))*ZDMFDE(JL)
         ZQUDE=PQU(JL,JK+1)*ZDMFDE(JL)
         PLUDE(JL,JK)=PLU(JL,JK+1)*ZDMFDE(JL)
         ZMFUSK=PMFUS(JL,JK+1)+ZSEEN-ZSCDE
         ZMFUQK=PMFUQ(JL,JK+1)+ZQEEN-ZQUDE
-        ZMFULK=PMFUL(JL,JK+1)    -PLUDE(JL,JK)
+        ZMFULK=PMFUL(JL,JK+1)+ZLEEN-PLUDE(JL,JK)
         PLU(JL,JK)=ZMFULK*(_ONE_/MAX(RMFCMIN,PMFU(JL,JK)))
         PQU(JL,JK)=ZMFUQK*(_ONE_/MAX(RMFCMIN,PMFU(JL,JK)))
         PTU(JL,JK)=(ZMFUSK*(_ONE_/MAX(RMFCMIN,PMFU(JL,JK)))-&
@@ -414,21 +423,34 @@ DO JK=KLEV-1,3,-1
      &, IK &
      &, ZPH,      PTU,      PQU,      LLFLAG,  ICALL )
 
+
+  IF (LPHYLIN) THEN
+
 !DIR$ IVDEP
 !OCL NOVREC
     DO JL=KIDIA,KFDIA
       IF(LLFLAG(JL).AND.PQU(JL,JK) /= ZQOLD(JL)) THEN
-        IF (LPHYLIN) THEN
           ZOEALFA   = _HALF_*(TANH(RLPAL1*(PTU(JL,JK  )-RLPTRC))+_ONE_)
           ZOEALFAP  = _HALF_*(TANH(RLPAL1*(PTU(JL,JK+1)-RLPTRC))+_ONE_)
           PLGLAC(JL,JK)=PLU(JL,JK)*((_ONE_-ZOEALFA)-(_ONE_-ZOEALFAP))
-        ELSE
-          PLGLAC(JL,JK)=PLU(JL,JK)*((_ONE_-FOEALFCU(PTU(JL,JK)))-&
-           &(_ONE_-FOEALFCU(PTU(JL,JK+1))))
-        ENDIF
         PTU(JL,JK)=PTU(JL,JK)+RALFDCP*PLGLAC(JL,JK)
       ENDIF
     ENDDO
+
+  ELSE
+
+!DIR$ IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      IF(LLFLAG(JL).AND.PQU(JL,JK) /= ZQOLD(JL)) THEN
+          PLGLAC(JL,JK)=PLU(JL,JK)*((_ONE_-FOEALFCU(PTU(JL,JK)))-&
+           &(_ONE_-FOEALFCU(PTU(JL,JK+1))))
+        PTU(JL,JK)=PTU(JL,JK)+RALFDCP*PLGLAC(JL,JK)
+      ENDIF
+    ENDDO
+
+  ENDIF
+
     DO JL=KIDIA,KFDIA
       IF(LLFLAG(JL).AND.PQU(JL,JK) /= ZQOLD(JL)) THEN
         KLAB(JL,JK)=2
@@ -457,8 +479,20 @@ DO JK=KLEV-1,3,-1
            &+ZBUO(JL,JK+1)/(PTENH(JL,JK+1)*(_ONE_+RETV*&
            &PQENH(JL,JK+1))))*_HALF_
           ZDKBUO=(PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZFACBUO*ZBUOC
-          ZDKEN=MIN(_ONE_,(1 + RG*CWDRAG)*&
-           &ZDMFEN(JL)/MAX(RMFCMIN,PMFU(JL,JK+1)))
+!
+! either use entrainment rate or if zero
+! use detrainmnet rate as a subsitute for 
+! mixing and "pressure" gradient term in upper
+! troposphere
+!          
+          if(zdmfen(jl) > _ZERO_)then
+           ZDKEN=MIN(_ONE_,(1 + RG*CWDRAG)*&
+            &ZDMFEN(JL)/MAX(RMFCMIN,PMFU(JL,JK+1)))
+          else
+           ZDKEN=MIN(_ONE_,(1 + RG*CWDRAG)*&
+            &ZDMFDE(JL)/MAX(RMFCMIN,PMFU(JL,JK+1)))
+          end if
+          
           ZKINE(JL,JK)=(ZKINE(JL,JK+1)*(1-ZDKEN)+ZDKBUO)/(1+ZDKEN)
           IF(ZBUO(JL,JK) < _ZERO_.AND.KLAB(JL,JK+1) == 2) THEN
             ZKEDKE=ZKINE(JL,JK)/MAX(1.E-10_JPRB,ZKINE(JL,JK+1))
@@ -495,7 +529,7 @@ DO JK=KLEV-1,3,-1
         ENDIF
         IF(ZPBASE(JL)-PAPH(JL,JK) >= ZDNOPRC) THEN
           ZWU=MIN(10._JPRB,SQRT(_TWO_*MAX(0.1_JPRB,ZKINE(JL,JK+1))))
-          ZPRCON=ZPRCDGW/ZWU
+          ZPRCON=ZPRCDGW/(0.75_JPRB*ZWU)
 
 !           PARAMETERS FOR BERGERON-FINDEISEN PROCESS (T < -5C)
 
@@ -518,16 +552,15 @@ DO JK=KLEV-1,3,-1
         ENDIF
       ENDIF
     ENDDO
+
+  IF (LPHYLIN) THEN
+
     DO JL=KIDIA,KFDIA
       IF(LLO1(JL)) THEN
         IF(ZLRAIN(JL,JK) > _ZERO_) THEN
           ZVW=21.18_JPRB*ZLRAIN(JL,JK)**0.2_JPRB
           ZVI=CWIFRAC*ZVW
-          IF (LPHYLIN) THEN
-            ZALFAW=_HALF_*(TANH(RLPAL1*(PTU(JL,JK)-RLPTRC))+_ONE_)
-          ELSE
-            ZALFAW=FOEALFCU(PTU(JL,JK))
-          ENDIF
+          ZALFAW=_HALF_*(TANH(RLPAL1*(PTU(JL,JK)-RLPTRC))+_ONE_)
           ZVV=ZALFAW*ZVW+(_ONE_-ZALFAW)*ZVI
           ZROLD=ZLRAIN(JL,JK)-ZPRECIP(JL)
           ZC=ZPRECIP(JL)
@@ -540,6 +573,30 @@ DO JK=KLEV-1,3,-1
         ENDIF
       ENDIF
     ENDDO
+
+  ELSE
+
+    DO JL=KIDIA,KFDIA
+      IF(LLO1(JL)) THEN
+        IF(ZLRAIN(JL,JK) > _ZERO_) THEN
+          ZVW=21.18_JPRB*ZLRAIN(JL,JK)**0.2_JPRB
+          ZVI=CWIFRAC*ZVW
+          ZALFAW=FOEALFCU(PTU(JL,JK))
+          ZVV=ZALFAW*ZVW+(_ONE_-ZALFAW)*ZVI
+          ZROLD=ZLRAIN(JL,JK)-ZPRECIP(JL)
+          ZC=ZPRECIP(JL)
+          ZWU=MIN(10._JPRB,SQRT(_TWO_*MAX(0.1_JPRB,ZKINE(JL,JK))))
+          ZD=ZVV/ZWU
+          ZINT=EXP(-ZD)
+          ZRNEW=ZROLD*ZINT+ZC/ZD*(_ONE_-ZINT)
+          ZRNEW=MAX(_ZERO_,MIN(ZLRAIN(JL,JK),ZRNEW))
+          ZLRAIN(JL,JK)=ZRNEW
+        ENDIF
+      ENDIF
+    ENDDO
+
+  ENDIF
+
     DO JL=KIDIA,KFDIA
       IF(LLFLAG(JL)) THEN
         PMFUL(JL,JK)=PLU(JL,JK)*PMFU(JL,JK)

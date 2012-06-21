@@ -11,21 +11,21 @@ USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,&
             &NSTTYP   ,RSTRET   ,NGPTOT   ,NBDYSZ
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFROG    ,LSLAG    ,&
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR    ,LSLAG    ,&
             &LAPRXPK  ,LTWOTL   ,LVENIN   ,LNHDYN   ,LSIMOB   ,&
             &LELAM    ,LRPLANE  ,LSIDG    ,LCUD     ,LMESSP   ,&
-            &LSITRIC  ,NSTOP    ,LFPART2  ,LRUBC    ,NPRINTLEV,&
-            &LALLOPR  ,LRADVTORO,LRDAORG
+            &LSITRIC  ,NSTOP    ,LFPOS    ,LFPART2  ,LRUBC    ,&
+            &NPRINTLEV,LALLOPR  ,LRADVTORO,LRDAORG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,&
             &SIB      ,SIMO     ,SIMI     ,SIVP     ,SIRUB    ,&
             &SITRUB   ,SIPRUB   ,&
             &S2ETA    ,NSREFDHU ,NLOSP    ,NVLAG    ,NWLAG    ,&
-            &NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,NVINTSL  ,&
+            &NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,&
             &NITMP    ,NSITER   ,NSREFDH  ,NORMV    ,NSLTOR   ,&
             &NDLNPR   ,TSTEP    ,TDT      ,REPS1    ,&
-            &REPS2    ,RKROMA   ,REPSP1   ,REXPDH   ,HDIRVOR  ,&
+            &REPS2    ,REPSP1   ,REXPDH   ,HDIRVOR  ,&
             &HDIRDIV  ,HDIRT    ,HDIRQ    ,HDIRPD   ,HDIRVD   ,&
             &HDIRSV   ,HDIRSP   ,HDUTIME  ,RSTRETE  ,REXPDHU  ,&
             &SLEVDHU  ,SLEVDHU2 ,HDURVOR  ,HDURDIV  ,HDURT    ,&
@@ -38,15 +38,15 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &RFREIN   ,REPSM1   ,REPSM2   ,RCMSLP0  ,XIDT     ,&
             &VETAON   ,VETAOX   ,HDFRVOR  ,HDFRDIV  ,HDFRT    ,&
             &HDFRQ    ,HDFRPD   ,HDFRVD   ,HDFRSV   ,HDFRSP   ,&
-            &LVADL    ,LVADRES  ,LFREIN   ,LADVAMV  ,LADVF    ,&
+            &LVADRES  ,LFREIN   ,LADVAMV  ,LADVF    ,&
             &LCORAN   ,LIMPF    ,LQMW     ,LQMHW    ,LQMT     ,&
             &LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,LQMHQ    ,&
             &LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,LQMVD    ,&
-            &LQMHVD   ,LEVGO    ,L2TLFF   ,NRUBC    ,&
+            &LQMHVD   ,LEVGO    ,L2TLFF   ,LFREINF  ,NRUBC    ,&
             &LHVSV    ,LSETTLS  ,LELTRA   ,LCUTRA   ,RTEMRB   ,&
             &VMAXTORO ,VCFLTORO ,RWTORO
 USE YOMCST   , ONLY : RG       ,R        ,RD       ,RA
-USE YOMJG    , ONLY : LSTABAL  ,LJBENER  ,SIBI
+USE YOMJG    , ONLY : LJBENER  ,SIBI
 USE YOMNMIA  , ONLY : LCONMO
 USE YOMMCC   , ONLY : LMCC01
 USE YOMLEG   , ONLY : RW       ,RMU
@@ -213,19 +213,21 @@ USE YOMVAR   , ONLY : LJCDFI
 !            - Add LCUTRA in YOMDYN and NAMDYN.
 !            - Removal of VESLA.
 !            - LEVGO set to F by default for EUL model (if LECMWF=F).
+!        K. YESSAD (98-12-04): new option 'lradvtoro'.
 !        L. Gerard   : 98-12-07 : RPRESCR (Lvl from which horiz diff >)
 !        K. YESSAD (98-12-18): LELTRA also for:
 !            - 3D model (LSETTLS = T or F for RHS equations).
 !            - 2D model with LSETTLS = T for RHS equations.
 !        C. Temperton : 99-01-05 : NVLAG=2 for SWE model
-!        K. YESSAD (98-12-04): new option 'lradvtoro'.
-!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
-!        R. El Khatib : 99-05-21 default value of BETADT = 1. always. 
 !        R. El Khatib : 99-03-30 : NRUBC
 !         + additional correction of K. YESSAD: BETADT has to be reset to 1
 !           for SL2TL even if a value different from 1 is specified
 !           in the namelist.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        R. El Khatib : 99-05-21 default value of BETADT = 1. always. 
 !        P. Gauthier  : 99-07-xx additional controls for Jc-dfi
+!        C. Temperton : 99-08-16 : Removed redundant NVINTSL,RKROMA,LVADL;
+!            check value of NQLAG only if LVENIN is true
 
 !     ------------------------------------------------------------------
 
@@ -282,7 +284,7 @@ REAL_B :: ZC, ZDET, ZDGMRPC, ZEPS, ZGMRA0, ZGMRA1,&
 !*       1.    Set default values.
 !              -------------------
 
-ZDET=_ZERO_
+ZDET=0._JPRB
 IER=0
 IF (NCONF/100 == 2.OR. NCONF/10 == 12.OR.&
     &NCONF/10  == 32.OR. NCONF/10 == 42.OR.&
@@ -391,11 +393,11 @@ IF(LECMWF) THEN
   REPSM2=.1_JPRB
 ELSE
   IF (LSLAG.AND.LTWOTL) THEN
-    REPS1=_ZERO_
-    REPS2=_ZERO_
-    REPSP1=_ZERO_
-    REPSM1=_ZERO_
-    REPSM2=_ZERO_
+    REPS1=0._JPRB
+    REPS2=0._JPRB
+    REPSP1=0._JPRB
+    REPSM1=0._JPRB
+    REPSM2=0._JPRB
   ELSE
     REPS1=.05_JPRB
     REPS2=.05_JPRB
@@ -404,28 +406,27 @@ ELSE
     REPSM2=.05_JPRB
   ENDIF
 ENDIF
-RKROMA=_ONE_
 
 !        1.3  Horizontal diffusion.
 
 IF(LECMWF) THEN
   REXPDH=4._JPRB
-  FRANDH=_ZERO_
+  FRANDH=0._JPRB
   REXPDHU=4._JPRB
-  HDURVOR=_ZERO_
-  HDURDIV=_ZERO_
-  HDURT  =_ZERO_
-  HDURQ  =_ZERO_
-  HDURPD =_ZERO_
-  HDURVD =_ZERO_
-  HDURSV =_ZERO_
-  HDURSP =_ZERO_
-  HDFRVOR=_ZERO_
-  HDFRDIV=_ZERO_
-  HDFRT  =_ZERO_
-  HDFRQ  =_ZERO_
-  HDFRSP =_ZERO_
-  HDFRSV =_ZERO_
+  HDURVOR=0._JPRB
+  HDURDIV=0._JPRB
+  HDURT  =0._JPRB
+  HDURQ  =0._JPRB
+  HDURPD =0._JPRB
+  HDURVD =0._JPRB
+  HDURSV =0._JPRB
+  HDURSP =0._JPRB
+  HDFRVOR=0._JPRB
+  HDFRDIV=0._JPRB
+  HDFRT  =0._JPRB
+  HDFRQ  =0._JPRB
+  HDFRSP =0._JPRB
+  HDFRSV =0._JPRB
   IF(NSMAX == 213) THEN
     HDIRVOR=2700._JPRB
     HDIRDIV=2700._JPRB
@@ -434,7 +435,7 @@ IF(LECMWF) THEN
     HDIRPD =2700._JPRB
     HDIRVD =2700._JPRB
     HDIRSV =2700._JPRB
-    HDIRSP =_ZERO_
+    HDIRSP =0._JPRB
   ELSEIF(NSMAX == 319) THEN
     HDIRVOR=2100._JPRB
     HDIRDIV=2100._JPRB
@@ -443,7 +444,7 @@ IF(LECMWF) THEN
     HDIRPD =2100._JPRB
     HDIRVD =2100._JPRB
     HDIRSV =2100._JPRB
-    HDIRSP =_ZERO_
+    HDIRSP =0._JPRB
   ELSEIF(NSMAX == 159) THEN
     HDIRVOR=5400._JPRB
     HDIRDIV=5400._JPRB
@@ -452,7 +453,7 @@ IF(LECMWF) THEN
     HDIRPD =5400._JPRB
     HDIRVD =5400._JPRB
     HDIRSV =5400._JPRB
-    HDIRSP =_ZERO_
+    HDIRSP =0._JPRB
   ELSEIF(NSMAX == 106) THEN
     HDIRVOR=12570._JPRB
     HDIRDIV=5028._JPRB
@@ -461,7 +462,7 @@ IF(LECMWF) THEN
     HDIRQ  =12570._JPRB
     HDIRPD =12570._JPRB
     HDIRVD =5028._JPRB
-    HDIRSP =_ZERO_
+    HDIRSP =0._JPRB
   ELSEIF(NSMAX == 63) THEN
     HDIRVOR=43200._JPRB
     HDIRDIV=17280._JPRB
@@ -470,7 +471,7 @@ IF(LECMWF) THEN
     HDIRPD =43200._JPRB
     HDIRVD =17280._JPRB
     HDIRSV =43200._JPRB
-    HDIRSP =_ZERO_
+    HDIRSP =0._JPRB
   ELSE
     HDIRVOR=216000._JPRB
     HDIRDIV=86400._JPRB
@@ -479,10 +480,10 @@ IF(LECMWF) THEN
     HDIRPD =216000._JPRB
     HDIRVD =86400._JPRB
     HDIRSV =216000._JPRB
-    HDIRSP =_ZERO_
+    HDIRSP =0._JPRB
   ENDIF
 ELSE
-  FRANDH=_ZERO_
+  FRANDH=0._JPRB
   CALL SUHDOC(NSMAX,RSTRET,REXPDH,REXPDHU &
    &,HDIRDIV,HDIRVOR,HDIRT,HDIRQ,HDIRSV &
    &,HDIRSP,HDIRPD,HDIRVD &
@@ -496,11 +497,11 @@ ELSE
   HDFRSV = 0.8_JPRB*HDURSV
 ENDIF
 
-RPRESCR=_ZERO_
-SLEVDH=_ONE_
+RPRESCR=0._JPRB
+SLEVDH=1._JPRB
 SLEVDH2=0.01_JPRB
 NSREFDH=NSMAX
-SLEVDHU=_ONE_
+SLEVDHU=1._JPRB
 SLEVDHU2=0.01_JPRB
 NSREFDHU=NSMAX
 
@@ -508,23 +509,27 @@ NSREFDHU=NSMAX
 
 LMASCOR=.FALSE.
 LMASPRT=.FALSE.
-GMASSI=_ZERO_
-GMASS0=_ZERO_
-GMASS9=_ZERO_
+GMASSI=0._JPRB
+GMASS0=0._JPRB
+GMASS9=0._JPRB
 
 !        1.5  Enhanced horizontal diffusion.
 
 IF (LECMWF) THEN
   IF(LSLAG) THEN
     LFREIN=.FALSE.
+    LFREINF=.FALSE.
   ELSE
     IF(NCONF == 1) THEN
       LFREIN=.TRUE.
+      LFREINF=.FALSE.
     ELSE
       LFREIN=.FALSE.
+      LFREINF=.TRUE.
     ENDIF
   ENDIF
-  FLCCRI=1.008596614562_JPRB
+!        FLCCRI=1.008596614562
+  FLCCRI=0.9_JPRB
   RFREIN=2.5_JPRB
 ELSE
   IF (LSLAG) THEN
@@ -532,6 +537,7 @@ ELSE
   ELSE
     LFREIN=.TRUE.
   ENDIF
+  LFREINF=.FALSE.
   FLCCRI=0.9_JPRB
   RFREIN=2.2_JPRB
 ENDIF
@@ -539,18 +545,18 @@ ENDIF
 !        1.6  Other quantities.
 
 VMXPLA=1.E+12_JPRB
-BETAZQ=_ZERO_
+BETAZQ=0._JPRB
 
 REFGEO=100000._JPRB
-RCMSLP0=_ONE_
+RCMSLP0=1._JPRB
 
-BETADT=_ONE_
+BETADT=1._JPRB
 
 IF (LECMWF) THEN
   LLN2HYD=.TRUE.
   NLOSP=0
   IF (LL2D) THEN
-    XIDT=_ZERO_
+    XIDT=0._JPRB
     LELTRA=LTWOTL
     LCUTRA=.FALSE.
     LADVF=.FALSE.
@@ -577,8 +583,7 @@ IF (LECMWF) THEN
       NITMP=2
     ENDIF
   ENDIF
-  VESL=_ZERO_
-  LVADL =.TRUE.
+  VESL=0._JPRB
   LVADRES =.FALSE.
   LCORAN=.TRUE.
   IF (LSLAG) THEN
@@ -588,9 +593,8 @@ IF (LECMWF) THEN
   ENDIF
 ELSE
   LIMPF=.FALSE.
-  XIDT=_ZERO_
+  XIDT=0._JPRB
   LLN2HYD=.FALSE.
-  LVADL =.TRUE.
   LVADRES =.TRUE.
   LIMPF=.FALSE.
   IF (LTWOTL) THEN
@@ -611,7 +615,7 @@ ELSE
     LEVGO=.TRUE.
   ELSE
     NLOSP=1
-    VESL=_ZERO_
+    VESL=0._JPRB
     LEVGO=.FALSE.
   ENDIF
 ENDIF
@@ -649,9 +653,8 @@ ELSE
   LADVAMV = .FALSE.
   LQMV  = .FALSE.
 ENDIF
-NVINTSL=1
 NSLTOR=2
-NQLAG=1
+NQLAG=1          ! Remark: NQLAG is only meaningful if LVENIN is true
 LQMW  = .FALSE.
 LQMT  = .FALSE.
 LQMHQ = .FALSE.
@@ -671,7 +674,7 @@ IF (LECMWF) THEN
     IF (_HALF_*VAH(1) < 100.0_JPRB) THEN
       SITR=350._JPRB
       SIPR=100000._JPRB
-      XIDT=_ZERO_
+      XIDT=0._JPRB
     ELSE
       SITR=300._JPRB
       SIPR=100000._JPRB
@@ -690,14 +693,14 @@ ELSE
     SIPR=80000._JPRB
   ENDIF
 ENDIF
-ZTES=_ZERO_
+ZTES=0._JPRB
 NSITER=0
 
 NORMV = 1
 IF (LECMWF) THEN
   VNORM = 0.04_JPRB
 ELSE
-  VNORM = _ONE_
+  VNORM = 1._JPRB
 ENDIF
 
 IF (NSTTYP == 1) THEN
@@ -740,13 +743,13 @@ IF (LELAM) THEN
   LJBENER=.FALSE.
 ENDIF
 
-RHYDR0=_ONE_
+RHYDR0=1._JPRB
 NDLNPR=0
 NRUBC=0
 IF (LRUBC) THEN
   RTEMRB=280._JPRB
-  SITRUB=_ZERO_
-  SIPRUB=_ZERO_
+  SITRUB=0._JPRB
+  SIPRUB=0._JPRB
   NDLNPR=1
   NRUBC=1
 ENDIF
@@ -754,15 +757,15 @@ IF (NOPGMR == 2) THEN
   RSTRETE=-999._JPRB
 ENDIF
 
-VCFLTORO=_HALF_
-RWTORO=_ONE_
+VCFLTORO=0.5_JPRB
+RWTORO=1._JPRB
 
 !*       1.7 Physical fields for animation.
 
 IF (LMOVPH) THEN
   ALLOCATE(FTHSOR(NGPTOT))
   WRITE(NULOUT,9990) 'FTHSOR   ',SIZE(FTHSOR   ),SHAPE(FTHSOR   )
-  FTHSOR=_ZERO_
+  FTHSOR=0._JPRB
 ENDIF
 
 
@@ -792,11 +795,6 @@ IF(LLN2HYD) THEN
 ENDIF
 TDT=TSTEP
 
-IF (.NOT.LFROG) THEN
-  REPS1=_ONE_
-  REPS2=_ONE_
-  RKROMA=_ZERO_
-ENDIF
 
 IF (NCONF/100 == 1 .AND. LJCDFI) THEN
   IF (TSTEP /= RTDFI .OR. NSTOP /= 2*NSTDFI) THEN
@@ -873,7 +871,7 @@ ELSE
     WRITE(NULOUT,*) '3D MODEL. NTLAG MUST BE BETWEEN 1 AND 3.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-  IF (NQLAG < 1.OR.NQLAG > 2) THEN
+  IF (LVENIN.AND.(NQLAG < 1.OR.NQLAG > 2)) THEN
     WRITE(NULOUT,*) '3D MODEL. NQLAG MUST BE BETWEEN 1 AND 2.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
@@ -952,7 +950,7 @@ ELSE
     WRITE(NULOUT,*) ' LADVAMV=TRUE NOT ALLOWED IN EULERIAN.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-  IF(LGPO3.AND..NOT.LSLAG) THEN
+  IF(LGPO3.AND..NOT.LSLAG.AND..NOT.LFPOS) THEN
     WRITE(NULOUT,*) ' LGPO3=TRUE NOT ALLOWED IN EULERIAN.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
@@ -985,22 +983,22 @@ ENDIF
 !     Reset BETADT to 1 for SL2TL if a value different from 1 has been
 !      specified in the namelist.
 IF (LL2D) THEN
-  XIDT=_ZERO_
+  XIDT=0._JPRB
 ELSE
   IF (LSLAG.AND.LTWOTL) THEN
-    BETADT=_ONE_
+    BETADT=1._JPRB
     IF (XIDT > _ZERO_) THEN
       WRITE(NULOUT,*) ' SUDYN: NON-ZERO XIDT IS REQUESTED,',&
        &' SO VESL IS RESET TO ZERO.'
-      VESL=_ZERO_
+      VESL=0._JPRB
     ENDIF
     IF (XIDT < _ZERO_) THEN
       WRITE(NULOUT,*) ' SUDYN: XIDT<0. NOT ALLOWED,',&
        &' SO XIDT IS RESET TO ZERO.'
-      XIDT=_ZERO_
+      XIDT=0._JPRB
     ENDIF
   ELSE
-    XIDT=_ZERO_
+    XIDT=0._JPRB
   ENDIF
 ENDIF
 
@@ -1037,7 +1035,7 @@ ENDIF
 
 IF(NLOSP == 1)THEN
   SIRPRG=RD*SITR/SIPR
-  SIRPRN=_ONE_
+  SIRPRN=1._JPRB
 ELSEIF(NLOSP == 0)THEN
   SIRPRG=RD*SITR
   SIRPRN=_ONE_/SIPR
@@ -1088,7 +1086,7 @@ ELSE
   NRUBC=0
 ENDIF
 IF (.NOT.LEVGO) THEN
-  RCMSLP0=_ZERO_
+  RCMSLP0=0._JPRB
 ENDIF
 
 !*       2.4   INITIALIZE STANDARD ATMOSPHERE.
@@ -1115,9 +1113,7 @@ WRITE(UNIT=KULOUT,FMT='('' COMMON YOMDYN '')')
 WRITE(UNIT=KULOUT,FMT='('' TSTEP  = '',E14.8 &
      &,'' TDT    = '',E14.8 )') TSTEP,TDT
 WRITE(UNIT=KULOUT,FMT='('' REPS1  = '',E14.8 &
-     &,'' REPS2  = '',E14.8,'' RKROMA = '',E14.8 &
-     &)')&
- &REPS1 ,REPS2 ,RKROMA
+     &,'' REPS2  = '',E14.8)') REPS1 ,REPS2
 WRITE(UNIT=KULOUT,FMT='('' REPSM1  = '',E14.8 &
      &,'' REPSM2  = '',E14.8 &
      &,'' REPSP1  = '',E14.8)')&
@@ -1176,7 +1172,6 @@ WRITE(UNIT=KULOUT,FMT='('' BETADT = '',E14.8,'' XIDT = '',E14.8 &
      &,'' SIPR   = '',E14.8,'' SIQR   = '',E14.8 &
      &,'' NSITER = '',I2)')&
  &BETADT,XIDT,BETAZQ,SITR,SIPR,SIQR,NSITER
-WRITE(UNIT=KULOUT,FMT='('' NVINTSL= '',I1)') NVINTSL
 WRITE(UNIT=KULOUT,FMT='('' NITMP= '',I2)') NITMP
 WRITE(UNIT=KULOUT,FMT='('' NSLTOR= '',I1)') NSLTOR
 WRITE(UNIT=KULOUT,FMT='('' REFGEO = '',E14.8 &
@@ -1207,7 +1202,6 @@ WRITE(UNIT=KULOUT &
 WRITE(UNIT=KULOUT,FMT=&
   &'('' N.B.: VMAX1, VMAX2 WILL BE RECOMPUTED IN SUSC2'')')
 WRITE(UNIT=KULOUT,FMT='('' VESL  = '',E10.4)') VESL
-WRITE(UNIT=KULOUT,FMT='('' LVADL = '',L2)') LVADL
 WRITE(UNIT=KULOUT,FMT='('' LVADRES = '',L2)') LVADRES
 WRITE(UNIT=KULOUT,FMT='('' LIMPF = '',L2)') LIMPF
 WRITE(UNIT=KULOUT,FMT='('' LADVF = '',L2)') LADVF
@@ -1222,6 +1216,7 @@ WRITE(UNIT=KULOUT,FMT='('' RHYDR0= '',E10.4)') RHYDR0
 WRITE(UNIT=KULOUT,FMT='('' LFREIN = '',L2,'' RFREIN = '',E14.8 &
                      &,'' FLCCRI = '',E14.8)')&
       &LFREIN,RFREIN,FLCCRI
+WRITE(UNIT=KULOUT,FMT='('' LFREINF = '',L2)') LFREINF
 WRITE(UNIT=KULOUT,FMT='('' NDLNPR= '',I1)') NDLNPR
 IF (LRUBC) THEN
   WRITE(UNIT=KULOUT,FMT='('' RTEMRB= '',E10.4)') RTEMRB
@@ -1316,7 +1311,7 @@ IF(NFLEVG > 1) THEN
 !   -NFLEVG- CHANGES , C.TEMPERTON  09/91)
 
   DO J=1,NFLEVG
-    ZSUM = _ZERO_
+    ZSUM = 0._JPRB
     DO JJ=1,NFLEVG
       IF (NORMV == 0) ZSUM=ZSUM+SIMO(JJ,J)*SIMO(JJ,J)
       IF (NORMV == 1) ZSUM=ZSUM+SIMO(JJ,J)*SIMO(JJ,J)*SIDELP(JJ)
@@ -1448,114 +1443,6 @@ ENDIF
 IF (NOPGMR == 4) THEN
   HDUTIME=-_ONE_
   CALL SUFGPHD
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*    6.0   CALCULATE INVERSE OF THE B MATRIX.
-!           ----------------------------------
-
-IF((NCONF/100==1).AND.(.NOT.LSIMOB).AND.(.NOT.LSTABAL)&
-                 &.AND.(.NOT.LJBENER)) THEN
-  DO JL1=1,NFLEVG
-    DO JL2=1,NFLEVG
-      SIBI(JL1,JL2) = SIB(JL1,JL2)
-    ENDDO
-  ENDDO
-
-  ZEPS=100.0_JPRB*TINY(_ONE_)
-  CALL MINV(SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
-ENDIF
-!     ------------------------------------------------------------------
-!                                                     -1
-!*       7.0   COMPUTES SIRUB, THE KERNEL OF -SIGAM->B  -SITNU->
-!              -------------------------------------------------
-
-IF((NCONF/100==1).AND.(.NOT.LSIMOB).AND.(.NOT.LSTABAL)&
-   &.AND.(.NOT.LJBENER).AND.(NFLEVG>1).AND.(.NOT.LMCC01)) THEN
-
-  DO JX=0,NFLEVG
-    DO JY=0,NFLEVG
-      ZL(JX,JY)=_ONE_-MIN(ABS(REAL(JX-JY,JPRB)),_ONE_)
-    ENDDO
-  ENDDO
-!        * Computes transpose of L
-!          since surface pressure has to be contiguous in memory.
-  CALL SIGAM(NFLEVG+1,1,ZD(0,1),ZL(0,1),ZL(0,0),NFLEVG+1)
-  CALL MXMAOP(SIBI,1,NFLEVG,ZD(0,1),NFLEVG+1,1,ZDD(0,1),&
-   &NFLEVG+1,1,NFLEVG,NFLEVG,NFLEVG+1)
-  CALL SITNU(NFLEVG+1,1,ZDD(0,1),ZTL(0,1),ZTL(0,0),NFLEVG+1)
-  DO JX=0,NFLEVG
-    DO JY=0,NFLEVG
-      ZL(JX,JY)=ZTL(JY,JX)
-    ENDDO
-  ENDDO
-  CALL EIGSOL(NFLEVG+1,NFLEVG+1,ZL,ZAR,ZAI,1,ZTL,IWO,ZWO,IER)
-  IF(IER /= 0)THEN
-    CALL ABOR1('ABORT IN SUDYN AFTER CALL TO RG FOR L')
-  ENDIF
-!        * Find the eigen-value close to 0.
-  ZEPS=SQRT(EPSILON(_ONE_))
-  I0=0
-  DO JX=0,NFLEVG
-    IF(ABS(ZAR(JX)) <= ZEPS) I0=JX
-  ENDDO
-!        * Check that the other eigen-values are close to 1.
-  DO JX=0,NFLEVG
-    IF(ABS(ZAR(JX)-_ONE_) > ZEPS.AND.JX /= I0) THEN
-      WRITE(UNIT=KULOUT,FMT='('' ERROR IN SUDYN, L '',I6,E20.14)')JX,ZAR(JX)
-    ENDIF
-  ENDDO
-  CALL SISCAL(1,NFLEVG,ZTL(1,I0),ZTL(0,I0),ZTL(1,I0),ZTL(0,I0),ZZS,1)
-  DO JX=0,NFLEVG
-    SIRUB(JX)=ZTL(JX,I0)/SQRT(ZZS)
-  ENDDO
-
-!        FIX THE SIGNS OF THE EIGENVECTORS
-  IF (SIRUB(NFLEVG) < _ZERO_) THEN
-    DO JX=0,NFLEVG
-      SIRUB(JX)=-SIRUB(JX)
-    ENDDO
-  ENDIF
-  WRITE(UNIT=KULOUT,FMT='('' SIRUB, PS '',E13.7)')SIRUB(0)
-  WRITE(UNIT=KULOUT,FMT='('' SIRUB, T  '',10(1X,E10.4))')&
-   &(SIRUB(JX),JX=1,NFLEVG)
-
-!        DEFINE THE LAPLACIAN MATRIX  (S)
-  DO J1=1,NFLEVG-2
-    DO J2=1,NFLEVG
-      ZC = (SIDELP(J1+2)-SIDELP(J1))/&
-       &(SIDELP(J1+2)+_TWO_*SIDELP(J1+1)+SIDELP(J1))
-      ZS(J1,J2) = _ZERO_
-      IF(J2 == J1)   ZS(J1,J2)= _ONE_+ZC
-      IF(J2 == J1+1) ZS(J1,J2)=-_TWO_
-      IF(J2 == J1+2) ZS(J1,J2)= _ONE_-ZC
-    ENDDO
-  ENDDO
-!                            t
-!        COMPUTE THE MATRIX S S  (S2ETA)
-  CALL MXMAOP(ZS,NFLEVG-2,1,ZS,1,NFLEVG-2,&
-   &ZMO,1,NFLEVG,NFLEVG,NFLEVG-2,NFLEVG)
-!                             t
-!        COMPUTE THE VECTOR (S S).SIRUB
-  DO J2=1,NFLEVG
-    S2ETA(J2)=_ZERO_
-    DO J1=1,NFLEVG
-      S2ETA(J2)=S2ETA(J2)+ZMO(J2,J1)*SIRUB(J1)
-    ENDDO
-  ENDDO
-!                                t  t
-!        COMPUTE THE LENGTH SIRUB.(S S).SIRUB
-  ZLSSL=_ZERO_
-  DO J1=1,NFLEVG
-    ZLSSL=ZLSSL+SIRUB(J1)*S2ETA(J1)
-  ENDDO
-
-!        DIVIDE S2ETA BY THE ABOVE LENGTH
-  DO J1=1,NFLEVG
-    S2ETA(J1)=S2ETA(J1)/ZLSSL
-  ENDDO
-
 ENDIF
 
 !     ------------------------------------------------------------------

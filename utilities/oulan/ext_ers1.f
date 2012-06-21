@@ -2,21 +2,19 @@
      S                    PLATN,PLATS,PLONO,PLONE,KPLEIN)
 C-----------------------------------------------------------------------
 
-#include "pardimo_oulan.h"
-#include "yomlwp_oulan.h"
-#include "yompin_oulan.h"
-#include "yomddrp_oulan.h"
-#include "yomtomv_oulan.h"
-#include "yomdirs_oulan.h"
-#include "yomnbob_oulan.h"
-#include "yomdate_oulan.h"
-#include "yomcsts_oulan.h"
+#include "oulan_pardimo.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yompin.h"
+#include "oulan_yomdirs.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomcsts.h"
 
 C
       PARAMETER ( JP_NBX_PAR = 30      , JP_DIM_STRUCT = 59*361       )
 C
       CHARACTER  CLLAT            * 12 , CLLON                     * 12
-      CHARACTER  CDTYPM           * 10
+      CHARACTER  CDTYPM           * 10 , CL_NULL                 *    5
 C
       CHARACTER  CL_TYPE_MESS     * 20 , CL_VERS_MESS              * 20
       CHARACTER  CL_MIN_DATE      * 14 , CL_MAX_DATE               * 14
@@ -37,7 +35,9 @@ C
       REAL      ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 C
 
-#include "yombitu_oulan.h"
+#include "oulan_yombitu.h"
+
+      CL_NULL  = 'NULL'//CHAR(0)
 
       INCQ(0) = 0
       INCQ(1) = 2
@@ -132,10 +132,10 @@ C
       CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
      S                       CL_MAX_DATE , CL_AUTORISATION ,
      S                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-     S                       CL_LISTE_PARAM , I_NB_PARAM , Z_DONNEES ,
-     S                       CL_DONNEES , I_CQ_BDM , I_TYPE_SORTIE ,
+     S                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
+     S                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
      S                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-     S                       DL_MIN_LON , DL_MAX_LON , CL_LISTE_STAT ,
+     S                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
      S                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
 C
       PRINT *,' '
