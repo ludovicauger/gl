@@ -21,7 +21,6 @@
 
 !     Externals.   SC2CGAP - compute pointers for gridpoint array
 !     ----------   
-!                  SC2GTP  - get pole values
 !                  FTINVH  - inverse Fourier tranform
 !                  CPG     - non-lagged part of grid point computations
 !                  CPG2    - non-lagged part of grid point computations (2D)
@@ -48,15 +47,22 @@
 !     L. Isaksen 97-05-05 : Distributed memory version of SCAN2MSM
 !     E.Andersson 97-11-17 : Introduce O3 and CIW to obs points
 !     E. Holm    97-12-18  : Ozone included in assimilation/Eulerian model
-!        L. Isaksen  97-05-05: Distributed memory version of SCAN2MSM
-!        P.Le Moigne 97-12-02: cdconf(3:3)='2' in case of canari and Aladin
-!        R.El Khatib 97-06-02: 3 NH fields
-!        F.Taillefer 98-02-04: CANARI MP development (CAPOTX call)
-!        K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
-!           relative to the halo.
-!           - FPEXTPOL and SLEXTPOL merged into SLEXTPOL.
-!           - FPREAD,FPWRIT and SLCOMM merged into SLCOMM.
-!           - call to FPADD3P replaced by a simple memory transfer.
+!     L. Isaksen  97-05-05: Distributed memory version of SCAN2MSM
+!     P.Le Moigne 97-12-02: cdconf(3:3)='2' in case of canari and Aladin
+!     R.El Khatib 97-06-02: 3 NH fields
+!     F.Taillefer 98-02-04: CANARI MP development (CAPOTX call)
+!     K. YESSAD (JAN 1998): merge of some FULL-POS and SL routines
+!        relative to the halo.
+!        - FPEXTPOL and SLEXTPOL merged into SLEXTPOL.
+!        - FPREAD,FPWRIT and SLCOMM merged into SLCOMM.
+!        - call to FPADD3P replaced by a simple memory transfer.
+!     K. YESSAD 98-07-31: Removal of useless RSQM2 in 'CALL CPG'.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of false comments about calls to SC2GTP.
+!        R.El Khatib 98-08-27: cleanup adiabatic pp.
+!        98-10-08 R.El Khatib remove useless ISTGLO while calling 
+!                 ENDVPOS or HPOSLAG ; fullpos communications only if
+!                 NFPWIDE >0
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NFLEVL   ,NFLEVG   ,
@@ -127,8 +133,6 @@
      &           NSLSTA    ,NFPSTA    ,NSLONL    ,NFPONL    ,
      &           NSLOFF    ,NFPOFF    ,NPSP      ,NSLPAD
       USE YOMMPAUX , ONLY : TIMARI   ,TIMCOM
-      USE YOMLEG   , ONLY : RSQM2
-      USE YOMFPT0  , ONLY : FPTS0
       USE YOMSTOPH , ONLY : RSTOPHU  ,RSTOPHV  ,RSTOPHT  ,RSTOPHQ
       USE YOMPM3A  , ONLY : NKVERT
       USE QASSET   , ONLY : ESIG
@@ -504,7 +508,7 @@
      &                  ,KWORK,ZWORK,IMLAT,ZSLBUF1AUX,ZGP(1,1,IBL)
      &                  ,RCORI(IOFF),GEMU(IOFF),GSQM2(IOFF),GELAM(IOFF)
      &                  ,GESLO(IOFF),GECLO(IOFF),GM(IOFF),RATATH(IOFF)
-     &                  ,RATATX(IOFF),RSQM2(IOFF),GOMVRL(IOFF)
+     &                  ,RATATX(IOFF),GOMVRL(IOFF)
      &                  ,GOMVRM(IOFF),GNORDL(IOFF),GNORDM(IOFF)
      &                  ,OROG(IOFF),OROGL(IOFF),OROGM(IOFF)
      &                  ,OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF)
@@ -737,7 +741,7 @@
      &                       ,ZGP(1,IAT0  ,IBL),ZGP(1,ISPD0 ,IBL)
      &                       ,ZGP(1,ISVD0 ,IBL)
      &                       ,OROG(IOFF)  ,RCORI(IOFF) ,GM(IOFF)
-     &                       ,OROGL(IOFF) ,OROGM(IOFF) ,FPTS0(IOFF)
+     &                       ,OROGL(IOFF) ,OROGM(IOFF)
      &                       ,LFPMSLP,LFPORO,LFPGM ,LFPSP ,LFPFOL
      &                       ,LFPSU1 ,LFPSU2,LFPSU3,LFPSU4,LFPSU5,LFPWWS
      &                       ,NLEVUMOM,NLEVTEMP,NLEVGEOP,NLEVWIND
@@ -770,7 +774,7 @@
                   ENDDO
                 ELSE
                   IPCT=IMLATLAG
-                  CALL ENDVPOS(CDCONF(5:5),IPCT,1
+                  CALL ENDVPOS(CDCONF(5:5),IPCT
      &                        ,LFPMSLP,LFPORO,LFPGM,LFPSP,LFPFOL
      &                        ,LFPSU1,LFPSU2,LFPSU3,LFPSU4,LFPSU5,LFPWWS
      &                        ,NLEVUMOM,NLEVTEMP,NLEVGEOP,NLEVWIND
@@ -805,6 +809,11 @@
 
 !*          4.2  HORIZONTAL POST-PROCESSING COMPUTATIONS.
 
+          IF (NFPWIDE.GT.0) THEN
+            IAFPB1=NAFPB1
+          ELSE
+            IAFPB1=NPROMA*NGPBLKS
+          ENDIF
           IF (IMLAT.GE.NDGSA.AND.IMLAT.LE.NSLBR) THEN
             IF (NSLBCT(3,IMLAT) .EQ. 1) THEN
               ISTROW  = MAX(1,NSLBCT(1,IMLAT))
@@ -834,9 +843,9 @@
               IF (.NOT.ALLOCATED(ZFPBUF2AUX))
      &         ALLOCATE(ZFPBUF2AUX(NPROMA,NFPVT0))
               IF (.NOT.ALLOCATED(ZFPBUF1))
-     &         ALLOCATE(ZFPBUF1(NAFPB1,KDIM2FP1))
+     &         ALLOCATE(ZFPBUF1(IAFPB1,KDIM2FP1))
               IF (.NOT.ALLOCATED(ZFPBUF2))
-     &         ALLOCATE(ZFPBUF2(NAFPB1,NFPVT0))
+     &         ALLOCATE(ZFPBUF2(IAFPB1,NFPVT0))
               ZPARFP1(:)=1.
               ZPARFP2(:)=1.
               DO JKGLO=1,NGPTOT,NPROMA
@@ -845,20 +854,37 @@
                 IOFF=JKGLO
                 CALL HPOS(CDCONF(5:5),ISTROW,IENDROW,ICEND,JKGLO,
      &                    NFPB1,NFPB2,
-     &                    RCORI(IOFF),GM(IOFF),
-     &                    OROG(IOFF),FPTS0(IOFF),
+     &                    RCORI(IOFF),GM(IOFF),OROG(IOFF),
      &                    KDIM2FP1,IGT0FPB,IFLDAUX,IFLDXFU,IFLDCFU,
      &                    IFLDPHY,ZGP(1,1,IBL),ZPARFP1,ZPARFP2,
      &                    ZFPBUF1AUX,ZFPBUF2AUX)
                 IF (KDIM2FP1.GT.0) THEN
-                  DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
-                    ZFPBUF1(NFPCORE(JROF),:)=ZFPBUF1AUX(JROF-JKGLO+1,:)
-                  ENDDO
+                  IF (NFPWIDE.GT.0) THEN
+                    DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+                      ZFPBUF1(NFPCORE(JROF),:)=
+     &                ZFPBUF1AUX(JROF-JKGLO+1,:)
+                    ENDDO
+                  ELSE
+                    IOFFBL=(IBL-1)*NPROMA
+                    DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+                      ZFPBUF1(IOFFBL+JROF-JKGLO+1,:)=
+     &                ZFPBUF1AUX(JROF-JKGLO+1,:)
+                    ENDDO
+                  ENDIF
                 ENDIF
                 IF (CDCONF(5:5).NE.'A'.AND.NFPVT0.GT.0) THEN
-                  DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
-                    ZFPBUF2(NFPCORE(JROF),:)=ZFPBUF2AUX(JROF-JKGLO+1,:)
-                  ENDDO
+                  IF (NFPWIDE.GT.0) THEN
+                    DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+                      ZFPBUF2(NFPCORE(JROF),:)=
+     &                ZFPBUF2AUX(JROF-JKGLO+1,:)
+                    ENDDO
+                  ELSE
+                    IOFFBL=(IBL-1)*NPROMA
+                    DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+                      ZFPBUF2(IOFFBL+JROF-JKGLO+1,:)=
+     &                ZFPBUF2AUX(JROF-JKGLO+1,:)
+                    ENDDO
+                  ENDIF
                 ENDIF
               ENDDO
               IF (ALLOCATED(ZFPBUF1AUX)) DEALLOCATE(ZFPBUF1AUX)
@@ -866,31 +892,36 @@
 
 !*          4.2.2 DISTRIBUTED MEMORY: COMMUNICATION BETWEEN PROCESSORS
 
-!             Buffer "FPBUF1":
+              IF (NFPWIDE.GT.0) THEN
+ 
+!               Buffer "FPBUF1":
 
-              IF (KDIM2FP1.GT.0) THEN
-                IF (NPROC.GT.1) THEN
-                  CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,NFPRPT,
-     &             NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,
-     &             NFPCOMM,KDIM2FP1,ZFPBUF1)
+                IF (KDIM2FP1.GT.0) THEN
+                  IF (NPROC.GT.1) THEN
+                    CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,
+     &               NFPRPT,NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,
+     &               NFPRECVPTR,NFPCOMM,KDIM2FP1,ZFPBUF1)
+                  ENDIF
+
+                  CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,
+     &             KDIM2FP1,ZFPBUF1,ZPARFP1)
                 ENDIF
 
-                CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,
-     &           KDIM2FP1,ZFPBUF1,ZPARFP1)
-              ENDIF
+!               Buffer "FPBUF2":
 
-!             Buffer "FPBUF2":
+                IF (CDCONF(5:5).NE.'A'.AND.NFPVT0.GT.0) THEN
+                  IF (NPROC.GT.1) THEN
+                    CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,
+     &               NFPRPT,NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,
+     &               NFPRECVPTR,NFPCOMM,NFPVT0,ZFPBUF2)
+                  ENDIF
 
-              IF (CDCONF(5:5).NE.'A'.AND.NFPVT0.GT.0) THEN
-                IF (NPROC.GT.1) THEN
-                  CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,NFPRPT,
-     &             NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,
-     &             NFPCOMM,NFPVT0,ZFPBUF2)
+                  CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,
+     &             NFPVT0,ZFPBUF2,ZPARFP2)
                 ENDIF
 
-                CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,
-     &           NFPVT0,ZFPBUF2,ZPARFP2)
               ENDIF
+
             ENDIF
           ENDIF
 
@@ -914,8 +945,8 @@
               ELSE
                 CALL ABOR1('SCAN2MDM : INTERNAL ERROR CDCONF(5:5)')
               ENDIF
-              CALL HPOSLAG(ISTROWL,IENDROWL,1,NMESSP,NMESSP,
-     &                     KDIM2FP1,IFPDYN,IFPPHY,NAFPB1,
+              CALL HPOSLAG(ISTROWL,IENDROWL,NMESSP,NMESSP,
+     &                     KDIM2FP1,IFPDYN,IFPPHY,IAFPB1,
      &                     CDCONF(5:5),NFPVT0,ZFPBUF1,ZFPBUF2)
             ENDIF
           ENDIF

@@ -3,7 +3,7 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
       USE YOMCVA   , ONLY : SCALPSQRT
-      USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0
+      USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0,LEVOLC
       USE YOMGRB   , ONLY : NSEC1
       USE YOMMP    , ONLY : MYPROC
       USE YOMCAIN  , ONLY : CAIN     ,CAININ
@@ -13,6 +13,9 @@
       USE SUB_SCAAS
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT0   , ONLY : LELAM
+      USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
+      USE YOMCT1   , ONLY : N1HIS
+      USE YOMCT3   , ONLY : NSTEP
 
 #ifdef DOC
 
@@ -56,6 +59,7 @@
 !        R. Buizza      : 96-06-05 Output in GRIB format    
 !        T. Bergot      : 98-02    Output in FA format
 !        C. Fischer     : 98-05-13 Update for Aladin/LAM model
+!        T. Bergot      : 98-08    tests if not LECMWF
 !     -----------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -175,27 +179,29 @@
 
 !     Open svifs file svifs where SVs(t=0) are going to be written
 
-      IOMASTER=1
-      IF(MYPROC.EQ.IOMASTER) THEN
-        IRET=0 
-        CALL PBOPEN(IINSV,'svifs','W',IRET)
-        IF(IRET.NE.0) THEN
-          WRITE(NULOUT,'('' >> Sub NALAN1: PBOPEN FAILED on svifs'')')
-          WRITE(NULOUT,'(''                IRET='',I10)') IRET
-          CALL ABOR1('NALAN1: PBOPEN ERROR')
+      IF (LECMWF) THEN
+        IOMASTER=1
+        IF(MYPROC.EQ.IOMASTER) THEN
+          IRET=0 
+          CALL PBOPEN(IINSV,'svifs','W',IRET)
+          IF(IRET.NE.0) THEN
+            WRITE(NULOUT,'('' >> Sub NALAN1: PBOPEN FAILED on svifs'')')
+            WRITE(NULOUT,'(''                IRET='',I10)') IRET
+            CALL ABOR1('NALAN1: PBOPEN ERROR')
+          ENDIF
         ENDIF
-      ENDIF
 
 !     Define the number of SVs computed and set sector parameter
 
 !     NSEC1(44) = number of SVs computed (to be set later in NALAN1
 !                 after call to LANCZOS code)
 
-      NSEC1(44)=IRITZREAD
+        NSEC1(44)=IRITZREAD
 
 !     IRITZREAD: number of acceptable eigenvectors read from the NAG
 !                Lanczos working unit IEV
 
+      ENDIF
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
       DO JEIG =1,IRITZREAD
@@ -282,6 +288,7 @@
           ENDDO
         ENDIF
 
+        IF (LECMWF) THEN
 !     Define the SVs ordering number and the eigenvalue 
 !     Set sector parameter
 
@@ -292,28 +299,78 @@
 !                    NSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*NSEC1(54) )
 !                    Thus: RITZ=NSEC1(55)*EXP( LOG(10.)*NSEC1(54) )
 
-        NSEC1(42)=JEIG
-        NSEC1(54)=NINT( LOG10(ZRITZ(IEIG))-5 )
-        NSEC1(55)=NINT( ZRITZ(IEIG)/(EXP(LOG(10.)*NSEC1(54))) )
+          NSEC1(42)=JEIG
+          NSEC1(54)=NINT( LOG10(ZRITZ(IEIG))-5 )
+          NSEC1(55)=NINT( ZRITZ(IEIG)/(EXP(LOG(10.)*NSEC1(54))) )
 
 !     Define the SVs number and the 
 
 !     5.2 Write the results in the output file IEV99 changing the output
 !         format (from IFS format to mars or FA format)
 
-        if (LECMWF) then
           if (LELAM) then
             call EWRTLLCZ(IINSV,ZVEIG)
           else
             call WRTLLCZ (IINSV,ZVEIG)
           endif
-        else
+        ELSE
+
+! ecriture du SV numero jeig en fichier FA a t=0
+
           if (LELAM) then
             call EWRTSV(ZVEIG,KDIM,JEIG)
           else
             call WRTSV(ZVEIG,KDIM,JEIG)
           endif
-        endif
+
+! test de croissance et ecriture en fichier FA a t
+          IF (LEVOLC) then
+
+!       Linear model integration
+
+            CALL SCAAS(KDIM,ZVEIG,ZVEIG,ZPS01)
+            IF (LELAM) THEN
+              CALL ECAIN(ZVEIG)
+            ELSE
+              CALL CAIN(ZVEIG)
+            ENDIF
+            NSIM4D=NSIM4DL
+
+!      TL integration
+
+            N1HIS=0
+            CALL CNT3TL
+            N1HIS=1
+
+!      Local projection operator
+
+!           IF(LOCNORM) THEN
+!             CALL LCNORTL
+!           ENDIF
+
+!      Ouput the finale state in FA file
+
+            IF (LELAM) THEN
+              CALL ECAININ(ZVEIG)
+            ELSE
+              CALL CAININ(ZVEIG)
+            ENDIF
+            IF (LELAM) THEN
+              CALL EWRTSV(ZVEIG,KDIM,JEIG)
+            ELSE
+              CALL WRTSV(ZVEIG,KDIM,JEIG)
+            ENDIF
+            NSTEP=0
+
+!      test output
+
+            CALL SCAAS(KDIM,ZVEIG,ZVEIG,ZPS03)
+            WRITE(NULOUT,'('' Growth rate test '')')
+            WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
+            WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03
+          ENDIF
+        ENDIF
+
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
       ENDDO
@@ -322,13 +379,16 @@
 
 !     Close svifs file
 
-      IF(MYPROC.EQ.IOMASTER) THEN
-        IRET=0
-        CALL PBCLOSE(IINSV,IRET)
-        IF(IRET.NE.0) THEN
-          WRITE(NULOUT,'('' >> Sub NALAN1: PBCLOSE FAILED on svifs'')')
-          WRITE(NULOUT,'(''                IRET='',I10)') IRET
-          CALL ABOR1('NALAN1: PBCLOSE ERROR')
+      IF (LECMWF) THEN
+        IF(MYPROC.EQ.IOMASTER) THEN
+          IRET=0
+          CALL PBCLOSE(IINSV,IRET)
+          IF(IRET.NE.0) THEN
+            WRITE(NULOUT,'('' >> Sub NALAN1:
+     &         PBCLOSE FAILED on svifs'')')
+            WRITE(NULOUT,'(''                IRET='',I10)') IRET
+            CALL ABOR1('NALAN1: PBCLOSE ERROR')
+          ENDIF
         ENDIF
       ENDIF
 !     ------------------------------------------------------------------

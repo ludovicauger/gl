@@ -15,6 +15,8 @@
 !*** -------
 !*** COMMONS:  YOMCST - QAPASS - QACOSS - QAPABL - QACOST
 !*** -------
+!
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !****-------------------------------------------------------------------
 
 

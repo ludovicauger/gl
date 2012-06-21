@@ -13,7 +13,7 @@
      &             NBGTRUNC, NITERIN, MEMTN,
      &             RCVGE, RDX, ALPHAG, RXMIN, GREDTN, EVBCGL,
      &             R_NORM_REDUCTION_ABORT_LEVEL,
-     &             CFNSIGB, CFNSIGA, CFNSIGF, CFNPCV
+     &             CFNSIGB, CFNSIGA, CFNSIGF, CFNPCV, LWREINI
 
 !     ------------------------------------------------------------------
 

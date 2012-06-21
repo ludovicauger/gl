@@ -1,5 +1,5 @@
       SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,
-     &           PEPRSH,PEPRSF,PEPXP,PEPXPD,PTS1,PTS2,PTS00,PORO1,
+     &           PEPRSH,PEPRSF,PEPXP,PEPXPD,PTS1,PTS2,PORO1,
      &           PEPESH,PEPESF,PEXES,PEXESO,PVAH1,PVBH1,PEORG,
      &           PEPR2H,PEPR2F,PORO2,PALFA,PALFAH,PLNPR,PALPH,PDELP,
      &           PRDELP,PRTGR,PRPRES,PRPP,PVDELB,PVC,
@@ -18,7 +18,7 @@
 !     ----------
 
 !        *CALL* *AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,
-!     *           PEPRSH,PEPRSF,PEPXP,PEPXPD,PTS1,PTS2,PTS00,PORO1,
+!     *           PEPRSH,PEPRSF,PEPXP,PEPXPD,PTS1,PTS2,PORO1,
 !     *           PEPESH,PEPESF,PEXES,PEXESO,PVAH1,PVBH1,PEORG,
 !     *           PEPR2H,PEPR2F,PORO2,PALFA,PALFAH,PLNPR,PALPH,PDELP,
 !     *           PRDELP,PRTGR,PRPRES,PRPP,PVDELB,PVC,
@@ -40,7 +40,6 @@
 !                               PTS1       : SURF. TEMP. SYSTEM 1.
 !                               PTS2       : SURF. TEMP. SYSTEM 2.
 !                               PEPS2      : SURF. PRES. SYSTEM 2.
-!                               PTS00     : SURF. TEMP. STANDARD.
 !                               PORO1     : OROGRAPHIE SYSTEM 1.
 !                               PORO2     : OROGRAPHIE SYSTEM 2.
 !                               PEPESH    : HALF PRES. SYSTEM ESC.
@@ -135,6 +134,7 @@
 !        Modified : 94-05-13 by Eric Bazile ( Liquid Water and Ice )
 !        Modified : 95-02-13 by Radmila Bubnova (NH variables)
 !    R. El Khatib : 97-06-02  3 NH fields
+!    R. El Khatib : 98-09-01 Remove unused arg. PTS00
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LGPA     ,LSPL     ,
@@ -157,7 +157,7 @@
       REAL    PEXES (KPROMA,0:KLEV,4),   PEXESO(KPROMA,0:KLEV,4)
       REAL    PVBH1 (0:KLEV)         ,   PVDELB(KLEV)
       REAL    PVAH1 (0:KLEV)         ,   PVC   (KLEV)
-      REAL    PTS1  (KPROMA)         ,   PTS00 (KPROMA)
+      REAL    PTS1  (KPROMA)
       REAL    PORO1 (KPROMA)
       REAL    PLNPR (KPROMA,KLEV)    ,   PALPH (KPROMA,KLEV)
       REAL    PDELP (KPROMA,KLEV)    ,   PRDELP(KPROMA,KLEV)

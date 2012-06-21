@@ -44,10 +44,13 @@
 !      Modified     96-01-29  M.Fisher (Use NSMAX rather than NTLMAX)
 !      Modified     96-02-20  L. Isaksen (Adapted for Message Passing)
 !      Modified     98-01     T. Bergot (traj. at lower trunc. : NTLMAX)
+!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LIOGPP   ,
-     &            LIOGP5   ,LRPOLE   ,LTRAJGG  ,LOBSREF
+     &            LIOGP5   ,LTRAJGG  ,LOBSREF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFPASS   ,
      &            NPROMA   ,NFLSUR   ,NS3D     ,NS2D     ,NSMAX    ,
@@ -203,13 +206,8 @@
         DO JJPCT=NDGSA,NSLBR
 
           IF(NSLBCT(3,JJPCT).EQ.1) THEN
-            IF(LRPOLE) THEN
-              IGLST=MAX(0,NSLBCT(1,JJPCT))
-              IGLEN=MIN(NDGL+1,NSLBCT(2,JJPCT))
-            ELSE
-              IGLST=MAX(1,NSLBCT(1,JJPCT))
-              IGLEN=MIN(NDGL,NSLBCT(2,JJPCT))
-            ENDIF
+            IGLST=MAX(1,NSLBCT(1,JJPCT))
+            IGLEN=MIN(NDGL,NSLBCT(2,JJPCT))
             IPCT = JJPCT
             IST  = NCIST(IGLST)
             IEND = NCIEND(IGLEN)
@@ -230,7 +228,6 @@
 !*       3.3   COPY SURFACE FIELDS
 !*   WORKS ONLY AS LONG AS THE SURFACE FIELDS ARE KEPT CONSTANT
         IF(NPH0.NE.0 .AND. NPH5.NE.0) THEN
-          LLPOLE=LRPOLE.AND.NDGSA.LT.0
           IF(LIOGPP) THEN
             IMAXRECS=NDGEN-NDGSA+1
             IREADS=0
@@ -248,13 +245,8 @@
               IPCT=JJPCT
               IGL1=NSLBCT(1,IPCT)
               IGL2=NSLBCT(2,IPCT)
-              IF(LLPOLE) THEN
-                IGLST=MAX(0,IGL1)
-                IGLEN=MIN(NDGL+1,IGL2)
-              ELSE
-                IGLST=MAX(1,IGL1)
-                IGLEN=MIN(NDGL,IGL2)
-              ENDIF
+              IGLST=MAX(1,IGL1)
+              IGLEN=MIN(NDGL,IGL2)
               IST  = NCIST(IGLST)
               IEND = NCIEND(IGLEN)
 
@@ -298,13 +290,8 @@
         DO JJPCT=NDGSA,NSLBR
 
           IF(NSLBCT(3,JJPCT).EQ.1) THEN
-            IF(LRPOLE) THEN
-              IGLST=MAX(0,NSLBCT(1,JJPCT))
-              IGLEN=MIN(NDGL+1,NSLBCT(2,JJPCT))
-            ELSE
-              IGLST=MAX(1,NSLBCT(1,JJPCT))
-              IGLEN=MIN(NDGL,NSLBCT(2,JJPCT))
-            ENDIF
+            IGLST=MAX(1,NSLBCT(1,JJPCT))
+            IGLEN=MIN(NDGL,NSLBCT(2,JJPCT))
             IPCT = JJPCT
             IST  = NCIST(IGLST)
             IEND = NCIEND(IGLEN)

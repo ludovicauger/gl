@@ -59,6 +59,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-01-25
+!     Mike O'Neill  98-03-16  Vectorised for Fujitsu VPP performance
 !     Erik Andersson 97-10-20 : Change to using F90 ANY-intrinsic
 !     ------------------------------------------------------------------
 
@@ -74,27 +75,44 @@
       LOGICAL LDBELS(KPROMA,KLEVP)
       LOGICAL LDBLOW(KLEVP)
       LOGICAL LDBLES(KLEVP)
+cmeon
+      logical leureka(kstart:kprof,klevp)
+cmeon
 
 !     ------------------------------------------------------------------
 
 !*       1.    FIND INPUT GRID LEVELS BELOW OUTPUT GRID LEVELS.
 !              ------------------------------------------------
-
+cmeon
+cmeon    1.0   Initialise eureka array
+cmeon
+      do jlevp=1,klevp
+        do jl=kstart,kprof
+           leureka( jl,jlevp )=.false.
+        enddo
+      enddo
+cmeon
 
 !*       1.1   FIND HALF AND FULL LEVEL BELOW SPECIFIED PRESSURE.
 
-      KLEVB(:,:,1)=KFLEV
-      DO JLEV=1,KFLEV-1
-        DO JLEVP=1,KLEVP
-          DO JL=KSTART,KPROF
-            IF(PRPRESH(JL,JLEV).GT.PRPRES(JL,JLEVP)
-     S     .AND. KLEVB(JL,JLEVP,1).EQ.KFLEV) KLEVB(JL,JLEVP,1)=JLEV
-          ENDDO
-        ENDDO
-      ENDDO
-
+      do jlevp=1,klevp
+        do ilevp=1,kflev
+          do jl=kstart,kprof
+            if( (prpresh(jl,ilevp).gt.prpres(jl,jlevp))
+     &        .and.(.not.leureka(jl,jlevp)) ) then
+              leureka(jl,jlevp)=.true.
+              klevb(jl,jlevp,1)=ilevp
+            endif
+          enddo
+        enddo
+        do jl=kstart,kprof
+          if (.not.leureka(jl,jlevp)) klevb(jl,jlevp,1)=kflev+1
+        enddo
+      enddo
+cmeon
       DO JLEVP=1,KLEVP
         DO JL=KSTART,KPROF
+          KLEVB(JL,JLEVP,1)=MIN(KLEVB(JL,JLEVP,1),KFLEV)
           ILB=KLEVB(JL,JLEVP,1)
           IF ( PRPRESF(JL,ILB)-PRPRES(JL,JLEVP) .GE. 0. ) THEN
             KLEVB(JL,JLEVP,2)=ILB

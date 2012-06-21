@@ -15,7 +15,7 @@
      &                 ,PVETAF,PVETAH,KVAUTF,KVAUTN
      &                 ,PVCUICO,KRLEVX,PVRLEVX
      &                 ,PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW
-     &                 ,PVDERW,PHVW,PIL
+     &                 ,PVDERW,PHVW
      &                 )
 
 
@@ -37,25 +37,15 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *LASCAW(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KGLN,KGLX
-!                      ,KFLDN,KFLDX,KSTABUF,KBUFP,KWIS,KHOR,KHVI
-!                      ,P4JP,PIS2,PLSDEPI,PLATI
-!                      ,PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV
-!                      ,PVETAF,PVETAH,KVAUTF,KVAUTN
-!                      ,PVCUICO,KRLEVX,PVRLEVX
-!                      ,PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW
-!                      ,PVDERW,PHVW,PIL
-!                      )
+!        *CALL* *LASCAW( ... )
 
 !        Explicit arguments :
 !        --------------------
 
 !        INPUT:
 !          KPROMA  - horizontal dimension for grid-point quantities.
-!          KPROMB  - horizontal dimension for interpolation point
-!                    quantities.
-!          KSTART  - first element of arrays where
-!                    computations are performed.
+!          KPROMB  - horizontal dimension for interpolation point quantities.
+!          KSTART  - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
 !          KFLEV   - vertical dimension.
 !          KGLN    - lower dimension for latitude.
@@ -76,15 +66,15 @@
 !          P4JP    - Approximative inverse of the differences of latitudes.
 !          PIS2    - PI / 2
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
-!          PLATI   - latitude on the work sphere.
+!          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   - coefficients for the bicubic interpolations.
 !          PIPI2   - coefficients for the bicubic interpolations.
-!          PLON    - Interpolation point longitude on the work sphere.
-!          PLAT    - Interpolation point latitude on the work sphere.
+!          PLON    - Interpolation point longitude on the computational sphere.
+!          PLAT    - Interpolation point latitude on the computational sphere.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          PVETAF  - Values of ETA at full levels
-!          PVETAH  - Values of ETA at half levels
+!          PVETAF  - Values of ETA at full levels.
+!          PVETAH  - Values of ETA at half levels.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
 !          KVAUTN  - Help table for vertical box search: gives the number
@@ -105,29 +95,27 @@
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
-!                    Hermite interpolations or 12 points interpolations.
 !          KLEV    - lower level of the vertical interpolation
-!                    grid needed for vertical interpolations (LAIVRE).
+!                    grid needed for vertical interpolations.
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
-!          PVINTW  - Vertical cubic interpolation weights
+!          PVINTW  - Vertical cubic interpolation weights.
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
-!          PIL     - needed for cubic Hermite interpolations.
 
 !        Implicit arguments :
 !        --------------------
 
 !     Method.
 !     -------
-!        See documentation
+!        See documentation about semi-Lagrangian scheme.
 
 !     Externals.
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
+!        Called by LARCIN, LARCIN2, SLINT, SLINTAD.
 
 !     Reference.
 !     ----------
@@ -150,39 +138,63 @@
 !               temperature and moisture equations, changing values
 !               for switch KWIS.
 !        K. YESSAD (AUGUST 1996): Hermite vertical interpolations.
+!        K. YESSAD (JULY 1998): cleaning
+!          - removal of the useless sequence 2.02 (KWIS=202)
+!          - removal of the useless dummy argument PIL.
+!          - correction of false comments.
+!          - complete declaration of dummy arguments.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
+
 !     INPUT:
-      INTEGER KSTABUF(KGLN:KGLX)
-      INTEGER KBUFP(KGLN:KGLX)
-      REAL PLSDEPI(KGLN:KGLX)
-      REAL PLATI(KGLN:KGLX)
-      REAL PIPI0(KGLN:KGLX)
-      REAL PIPI1(KGLN:KGLX)
-      REAL PIPI2(KGLN:KGLX)
-      REAL PLON(KPROMB,KFLEV)
-      REAL PLAT(KPROMB,KFLEV)
-      REAL PLEV(KPROMB,KFLEV)
-      REAL PVETAF(0:KFLEV+1)
-      REAL PVETAH(0:KFLEV)
-      INTEGER KVAUTF(0:KRLEVX)
-      INTEGER KVAUTN(0:KRLEVX)
-      REAL PVCUICO(4,0:KFLEV-1)
+      INTEGER,INTENT(IN) ::  KPROMA
+      INTEGER,INTENT(IN) ::  KPROMB
+      INTEGER,INTENT(IN) ::  KSTART
+      INTEGER,INTENT(IN) ::  KPROF
+      INTEGER,INTENT(IN) ::  KFLEV
+      INTEGER,INTENT(IN) ::  KGLN
+      INTEGER,INTENT(IN) ::  KGLX
+      INTEGER,INTENT(IN) ::  KFLDN
+      INTEGER,INTENT(IN) ::  KFLDX
+      INTEGER,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
+      INTEGER,INTENT(IN) ::  KBUFP(KGLN:KGLX)
+      INTEGER,INTENT(IN) ::  KWIS
+      INTEGER,INTENT(IN) ::  KHOR
+      INTEGER,INTENT(IN) ::  KHVI
+      REAL,INTENT(IN) ::  P4JP
+      REAL,INTENT(IN) ::  PIS2
+      REAL,INTENT(IN) ::  PLSDEPI(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PLATI(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PIPI0(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PIPI1(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PIPI2(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PLON(KPROMB,KFLEV)
+      REAL,INTENT(IN) ::  PLAT(KPROMB,KFLEV)
+      REAL,INTENT(IN) ::  PLEV(KPROMB,KFLEV)
+      REAL,INTENT(IN) ::  PVETAF(0:KFLEV+1)
+      REAL,INTENT(IN) ::  PVETAH(0:KFLEV)
+      INTEGER,INTENT(IN) ::  KVAUTF(0:KRLEVX)
+      INTEGER,INTENT(IN) ::  KVAUTN(0:KRLEVX)
+      REAL,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
+      INTEGER,INTENT(IN) ::  KRLEVX
+      REAL,INTENT(IN) ::  PVRLEVX
+
 !     OUTPUT:
-      REAL PDLAT(KPROMB,KFLEV)
-      REAL PCLA (KPROMB,KFLEV,2:4)
-      REAL PDLO (KPROMB,KFLEV,0:3)
-      INTEGER KL0 (KPROMB,KFLEV,0:3)
-      INTEGER KLH0(KPROMB,KFLEV,0:3)
-      INTEGER KLEV(KPROMB,KFLEV)
-      REAL PDVER(KPROMB,KFLEV)
-      REAL PVINTW(KPROMB,KFLEV,2:4)
-      REAL PVDERW(KPROMB,KFLEV,2*KHVI,2*KHVI)
-      REAL PHVW(KPROMB,KFLEV,4*KHVI)
-      REAL PIL  (KPROMB,KFLEV,4)
+      REAL,INTENT(OUT) ::  PDLAT(KPROMB,KFLEV)
+      REAL,INTENT(OUT) ::  PCLA (KPROMB,KFLEV,2:4)
+      REAL,INTENT(OUT) ::  PDLO (KPROMB,KFLEV,0:3)
+      INTEGER,INTENT(OUT) ::  KL0 (KPROMB,KFLEV,0:3)
+      INTEGER,INTENT(OUT) ::  KLH0(KPROMB,KFLEV,0:3)
+      INTEGER,INTENT(OUT) ::  KLEV(KPROMB,KFLEV)
+      REAL,INTENT(OUT) ::  PDVER(KPROMB,KFLEV)
+      REAL,INTENT(OUT) ::  PVINTW(KPROMB,KFLEV,2:4)
+      REAL,INTENT(OUT) ::  PVDERW(KPROMB,KFLEV,2*KHVI,2*KHVI)
+      REAL,INTENT(OUT) ::  PHVW(KPROMB,KFLEV,4*KHVI)
+
 !     LOCAL:
       INTEGER IADDR(KGLN:KGLX)
+
 !     FUNCTIONS:
       FHLO1(PD)= (1.-PD)*(1.-PD)*(1.+2.*PD)
       FHLO2(PD)= PD*PD*(3.-2.*PD)
@@ -545,42 +557,6 @@
 
       ENDIF
 
-!        2.02  Coordinates and weights for horizontal cubic Hermite
-!              interpolations.
-
-      IF (KWIS.EQ.202) THEN
-
-        DO JLEV=1,KFLEV
-          IF (KHOR.EQ.0) ILEV=JLEV
-          IF (KHOR.EQ.1) ILEV=KFLDN
-          DO JROF=KSTART,KPROF
-
-            IZLAT =INT(P4JP*(PIS2-PLAT(JROF,JLEV))+0.75)-NFRSTLOFF
-            ILA   =IZLAT+NINT(SIGN(0.5,PLATI(IZLAT)-PLAT(JROF,JLEV))-
-     &       1.5)
-            PDLAT(JROF,JLEV)=(PLAT(JROF,JLEV)-PLATI(ILA+1))
-     &       /(PLATI(ILA+2)-PLATI(ILA+1))
-
-            ZLO1  =PLON(JROF,JLEV)*PLSDEPI(ILA+1)
-            ILO1  =INT(ZLO1)
-            PDLO(JROF,JLEV,1)=ZLO1-REAL(ILO1)
-            ZLO2  =PLON(JROF,JLEV)*PLSDEPI(ILA+2)
-            ILO2  =INT(ZLO2)
-            PDLO(JROF,JLEV,2)=ZLO2-REAL(ILO2)
-
-            KL0(JROF,JLEV,1)=IADDR(ILA+1)+NSLEXT(ILO1,ILA+1)+KPROMA*ILEV
-            KL0(JROF,JLEV,2)=IADDR(ILA+2)+NSLEXT(ILO2,ILA+2)+KPROMA*ILEV
-
-            PIL(JROF,JLEV,1)=1./PLSDEPI(ILA+1)
-            PIL(JROF,JLEV,2)=1./PLSDEPI(ILA+2)
-            PIL(JROF,JLEV,3)=PLATI(ILA+2)-PLATI(ILA+1)
-            PIL(JROF,JLEV,4)=(PLATI(ILA+2)-PLATI(ILA+1))*0.5
-
-          ENDDO
-        ENDDO
-
-      ENDIF
-
 !        2.03  Coordinates and weights for 12 points interpolations.
 
       IF (KWIS.EQ.203) THEN
@@ -667,7 +643,7 @@
             PDLO(JROF,JLEV,3)=ZLO3-REAL(ILO3)
 
             ILEV  =KVAUTN(NINT(PLEV(JROF,JLEV)*ZFAC))
-! ADJUSTMENT OF ILEV BY +/-1 IF NECESSARY:
+!           * ADJUSTMENT OF ILEV BY +/-1 IF NECESSARY:
             IF(PLEV(JROF,JLEV).LT.PVETAF(ILEV)) THEN
               ILEVM1=MAX(ILEV-1,1)
               IF(ABS(PLEV(JROF,JLEV)-PVETAF(ILEVM1)).LT.
@@ -729,7 +705,7 @@
             PDLO(JROF,JLEV,3)=ZLO3-REAL(ILO3)
 
             ILEVV =KVAUTN(NINT(PLEV(JROF,JLEV)*ZFAC))
-! ADJUSTMENT OF ILEVV BY +/-1 IF NECESSARY:
+!           * ADJUSTMENT OF ILEVV BY +/-1 IF NECESSARY:
             IF(PLEV(JROF,JLEV).LT.PVETAF(ILEVV)) THEN
               ILEVM1=MAX(ILEVV-1,1)
               IF(ABS(PLEV(JROF,JLEV)-PVETAF(ILEVM1)).LT.

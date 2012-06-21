@@ -1,6 +1,6 @@
       SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,
      &           PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,
-     &           KHTYP,KFLEV,PREF,PVALH,PVBH,LDPOLE,KQUAD,KINF,
+     &           KHTYP,KFLEV,PREF,PVALH,PVBH,KQUAD,KINF,
      &           KDGSA,KDGEN,PEPS,LDFICP,KULOUT)
 
 !**** *CHIEN*  - CHeck Input ENvironment
@@ -15,9 +15,9 @@
 !**   Interface.
 !     ----------
 !        *CALL* *CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,
-!    S           PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,
-!    S           KHTYP,KFLEV,PREF,PVALH,PVBH,LDPOLE,KQUAD,KINF,
-!    S           KDGSA,KDGEN,PEPS,LDFICP,KULOUT)
+!    &           PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,
+!    &           KHTYP,KFLEV,PREF,PVALH,PVBH,KQUAD,KINF,
+!    &           KDGSA,KDGEN,PEPS,LDFICP,KULOUT)
 
 !        Explicit arguments :
 !        --------------------
@@ -50,7 +50,6 @@
 !        PREF          ...   Reference pressure
 !        PVALH         ...   "A" coefficients of vertical system
 !        PVBH          ...   "B" coefficients of vertical system
-!        LDPOLE        ...   .TRUE.  if model computes the poles
 !        KQUAD         ...   Quadrature ( 1 : Gauss ; 2 : Lobatto)
 !        LDFICP        ...   .TRUE.  if file contains the poles
 !   -----------------------------------------------------------------
@@ -113,6 +112,8 @@
 !        Modification : 93-03-03  R El Khatib (NHTYP=2 recoded)
 !        Modification : 93-05-04  R El Khatib (KNOZPA NOT tested when KINF=-1)
 !        Modification : 97-07-22  R El Khatib (Deep cleanup)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         -> LDPOLE, LLPOLE become .false. and disappear.
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 !     ------------------------------------------------------------------
@@ -172,24 +173,20 @@
 
 !              Poles story
 
-      LLPOLE=KDGSA.LE.0.AND.LDPOLE
-
       ZMUNPOL = 1. - PEPS
       IF(ZSINLA(1).GE.ZMUNPOL) THEN
         WRITE(KULOUT,*) ' FILE CONTAINS THE POLES '
         LDFICP = .TRUE.
         IDGL = INLATI - 2
         IDGNH = (IDGL+1)/2
-        IF(.NOT.LLPOLE) THEN
-!         The following test ensures that the fields of the file
-!         will be read properly :
-          IF(INLOPA(1).NE.INLOPA(2)) THEN
-            WRITE(KULOUT,*) ' FILE ROWS #1 AND #2 DO NOT HAVE THE ',
-     &      'SAME NUMBER OF LONGITUDES'
-            WRITE(KULOUT,*) ' THIS MAKES THE MODEL UNABLE TO READ THE '
-     &      ,'FILE PROPERLY'
-            CALL ABOR1('CHIEN: ABOR1 CALLED')
-          ENDIF
+!       The following test ensures that the fields of the file
+!       will be read properly :
+        IF(INLOPA(1).NE.INLOPA(2)) THEN
+          WRITE(KULOUT,*) ' FILE ROWS #1 AND #2 DO NOT HAVE THE ',
+     &    'SAME NUMBER OF LONGITUDES'
+          WRITE(KULOUT,*) ' THIS MAKES THE MODEL UNABLE TO READ THE '
+     &    ,'FILE PROPERLY'
+          CALL ABOR1('CHIEN: ABOR1 CALLED')
         ENDIF
       ELSE
         WRITE(KULOUT,*) ' FILE DOES NOT CONTAINS THE POLES '
@@ -256,11 +253,7 @@
      &      ,'FILE = ',INLATI, ' INCLUDING POLES ; ARGUMENT = ',KDGL
             IERR=1
           ELSE
-            IF(LLPOLE) THEN
-              ISTROW=0
-            ELSE
-              ISTROW=1
-            ENDIF
+            ISTROW=1
             DO JLAT = ISTROW, (INLATI-1)/2
               IF(KNLOPA(JLAT).NE.INLOPA(JLAT+1)) THEN
                 WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',

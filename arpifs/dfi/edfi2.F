@@ -80,6 +80,7 @@
 !        E. Holm  : 97-11-28 call to SUSPEC changed (incl. ozone)
 !        D. Giard : 98-01-29 LDIFH as argument
 !        R. El Khatib : 98-04-02 : Cleanup arguments to SUSPEC
+!        D. Giard : 98-08-27 modifications for finalisation
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -195,8 +196,14 @@
         IDFI=999
       ENDIF
       CALL EREAST(IDFI,KSTDFI,ININDAT,INSSSSS,IDEC)
-      IF (LREASUR.AND.IDFI.EQ.999)
-     &  CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
+      IF (LREASUR) THEN
+        IF (IDFI.EQ.999) THEN
+          CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
+        ELSE 
+          CALL SUGRIDF(LLFIRST,3,SPOR,LLINOR,LLSPOR)
+          CALL EREDATE
+        ENDIF     
+      ENDIF
       LMPHYS = LLMPHYS
       LEPHYS = LLEPHYS
       TSTEP  = ZTSTEP

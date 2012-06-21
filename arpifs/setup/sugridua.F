@@ -36,12 +36,15 @@
 !     Modifications.
 !     --------------
 !        Original : 95-01-12
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NDLSM    ,NFLEVG   ,NPROMA   ,NFGPUA   ,LGPUA    ,
      &            LGPQ     ,LGPL     ,LGPI     ,LGPA
-      USE YOMCT0   , ONLY : LIOGPUA  ,LRPOLE
+      USE YOMCT0   , ONLY : LIOGPUA
       USE YOMCT3   , ONLY : LGPQINSP
       USE YOMSC2   , ONLY : NSLBCT   ,NCIST    ,NCIEND   ,NSLBR
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
@@ -51,7 +54,11 @@
 
 
 
-      REAL ZFPDGG(NDLON*(NDGL+2)),ZREAL(0:NDLSM,NDGSA:NDGEN)
+!     * Remark: the actual useful dimension for ZFPDGG is NGPTOTG.
+!       NDLON*(NDGL+2) is currently let for consistency with subroutine
+!       GRIBEX.
+!     REAL ZFPDGG(NDLON*(NDGL+2))
+      REAL ZREAL(0:NDLSM,NDGSA:NDGEN)
       INTEGER IGRIG(NDLON*NDGL)
       INTEGER   ISEC0(2),ISEC1(25),ISEC2(22+(NDGEN-NDGSA+1)),
      &          ISEC3(2),ISEC4(42)
@@ -183,13 +190,8 @@
         CALL TSKVAL(ITASK,IGPTSK)
         DO JJPCT=NDGSA,NSLBR
           IF (NSLBCT(3,JJPCT) .EQ. 1 .AND. LGPUA) THEN
-            IF (LRPOLE) THEN
-              ISTROW  = MAX(0,NSLBCT(1,JJPCT))
-              IENDROW = MIN(NDGL+1,NSLBCT(2,JJPCT))
-            ELSE
-              ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-              IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-            ENDIF
+            ISTROW  = MAX(1,NSLBCT(1,JJPCT))
+            IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
             IST    = NCIST(ISTROW)
             IEND   = NCIEND(IENDROW)
             IPCT   = JJPCT

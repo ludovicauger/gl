@@ -3,15 +3,16 @@
       IMPLICIT NONE
       SAVE
 
-!     ------------------------------------------------------------------
+!     -------------------------------------------------------------------------
 
 !*    Control variables for the DYNAMICS
 
-!=========== TIME STEPPING ================
+!=========== TIME STEPPING ====================================================
 
 ! TSTEP   : length of the timestep in seconds
 ! TDT     : For leap-frog scheme:
 !            2*TSTEP except at the first time step where it is TSTEP
+!           For a two-time level scheme (semi-Lagrangian), TDT is always TSTEP.
 ! REPS1   : timefiltering constant applied to t-1
 ! REPS2   : timefiltering constant applied to t+1
 ! REPSM1  : timefiltering constant applied to t-1 (moisture vars.)
@@ -22,179 +23,157 @@
 !====== NUMERICAL PART OF UNIFIED HORIZONTAL DIFFUSION SCHEME =================
 !======= (COMPUTATIONAL SPHERE) ===============================================
 
-!        CHARACTERISTIC TIMES:
-! HDIRVOR  : DIFFUSION OF VORTICITY
-! HDIRDIV  :              DIVERGENCE
-! HDIRT    :              TEMPERATURE
-! HDIRQ    :              HUMIDITY
-! HDIRPD   :              PRESSURE DEPARTURE (non hydrostatic)
-! HDIRVD   :              VERTICAL DIVERGENCE(non hydrostatic)
-! HDIRSV   :              PASSIVES SCALAR VARIABLES
-! HDIRSP   :              SURFACE PRESSURE
+! * CHARACTERISTIC TIMES:
+! HDIRVOR  : for numerical diffusion of vorticity.
+! HDIRDIV  : for numerical diffusion of divergence.
+! HDIRT    : for numerical diffusion of temperature.
+! HDIRQ    : for numerical diffusion of humidity.
+! HDIRPD   : for numerical diffusion of pressure departure (non hydrostatic).
+! HDIRVD   : for numerical diffusion of vertical divergence (non hydrostatic).
+! HDIRSV   : for numerical diffusion of passive scalars.
+! HDIRSP   : for numerical diffusion of surface pressure.
 
-! REXPDH  : EXPONENT FOR THE WAVENUMBER DEPENDENCY
-! FRANDH  : THRESHOLD FOR THE WAVENUMBER DEPENDENCY
-! SLEVDH  : FIRST  THRESHOLD FOR THE PRESSURE DEPENDENCY SCALED BY VP00
-! SLEVDH2 : SECOND THRESHOLD FOR THE PRESSURE DEPENDENCY SCALED BY VP00
-! NSREFDH : THRESHOLD FOR THE TRUNCATION DEPENDENCY
-! VMXPLA  : MAXIMUM VELOCITY BEYOND ABORT
+! REXPDH   : order of the numerical diffusion 
+!            (exponent for the wavenumber dependency).
+! FRANDH   : threshold for the wavenumber dependency.
+! SLEVDH   : first threshold for the pressure dependency scaled by VP00.
+! SLEVDH2  : second threshold for the pressure dependency scaled by VP00.
+! NSREFDH  : threshold for the truncation dependency.
 
-! LEVEL AND WAVENUMBER DEPENDENT INVERSE CHAR. TIMES
-
-! RDIVOR(NFLEVL,0:NSMAX)  : DIFFUSION OF VORTICITY
-! RDIDIV(NFLEVL,0:NSMAX)  :              DIVERGENCE
-! RDITG (NFLEVG,0:NSMAX)  :              TEMPERATURE
-! RDIQ  (NFLEVL,0:NSMAX)  :              HUMIDITY
-! RDIPD (NFLEVL,0:NSMAX)  :              PRESSURE DEPARTURE (non hydrostatic)
-! RDIVD (NFLEVL,0:NSMAX)  :              VERTICAL DIVERGENCE(non hydrostatic)
-! RDISV (NFLEVL,0:NSMAX)  :              PASSIVES SCALAR VARIABLES
-! RDISP (0:NSMAX)         :              SURFACE PRESSURE
+! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
+! RDIVOR(NFLEVL,0:NSMAX) : for numerical diffusion of vorticity.
+! RDIDIV(NFLEVL,0:NSMAX) : for numerical diffusion of divergence.
+! RDITG (NFLEVG,0:NSMAX) : for numerical diffusion of temperature.
+! RDIQ  (NFLEVL,0:NSMAX) : for numerical diffusion of humidity.
+! RDIPD (NFLEVL,0:NSMAX) : for numerical diffusion of pressure departure (NH).
+! RDIVD (NFLEVL,0:NSMAX) : for numerical diffusion of vertical divergence (NH).
+! RDISV (NFLEVL,0:NSMAX) : for numerical diffusion of passive scalars.
+! RDISP (0:NSMAX)        : for numerical diffusion of surface pressure.
 
 !====== GEOGRAPHICAL PART OF UNIFIED HORIZONTAL DIFFUSION SCHEME ==============
 
-! GMR((NSMAX+1)*(NSMAX+2)/2,3): COEFFICIENTS FOR MULTIPLICATION BY
-!                               (GM**r) IN SPECTRAL SPACE.
+! * CHARACTERISTIC TIMES:
+! HDURVOR  : for geographical diffusion of vorticity.
+! HDURDIV  : for geographical diffusion of divergence.
+! HDURT    : for geographical diffusion of temperature.
+! HDURQ    : for geographical diffusion of humidity.
+! HDURPD   : for geographical diffusion of pressure departure (non hydrostatic).
+! HDURVD   : for geographical diffusion of vertical divergence (non hydrostatic).
+! HDURSV   : for geographical diffusion of passive scalars.
+! HDURSP   : for geographical diffusion of surface pressure.
 
-! RSTRETE : VALUE OF GMR**(1/r) AT STRETCHING POLE.
-! REXPDHU : ORDER OF GEOGRAPHICAL HORIZONTAL DIFFUSION.
-! SLEVDHU : FIRST  THRESHOLD FOR THE PRESSURE DEPENDENCY SCALED BY VP00
-! SLEVDHU2: SECOND THRESHOLD FOR THE PRESSURE DEPENDENCY SCALED BY VP00
-! NSREFDHU: THRESHOLD FOR THE TRUNCATION DEPENDENCY
+! GMR((NSMAX+1)*(NSMAX+2)/2,3): coefficients for multiplication by
+!                               (GM**r) in spectral space.
 
-!        CHARACTERISTIC TIMES FOR UNIFIED HORIZONTAL DIFFUSION.
-! HDURVOR  : DIFFUSION OF VORTICITY
-! HDURDIV  :              DIVERGENCE
-! HDURT    :              TEMPERATURE
-! HDURQ    :              HUMIDITY
-! HDURPD   :              PRESSURE DEPARTURE (non hydrostatic)
-! HDURVD   :              VERTICAL DIVERGENCE(non hydrostatic)
-! HDURSV   :              PASSIVES SCALAR VARIABLES
-! HDURSP   :              SURFACE PRESSURE
+! RSTRETE  : value of GMR**(1/r) at the high resolution pole.
+! REXPDHU  : order of the geographical horizontal diffusion
+!            (exponent for the wavenumber dependency).
+! SLEVDHU  : first threshold for the pressure dependency scaled by VP00.
+! SLEVDHU2 : second threshold for the pressure dependency scaled by VP00.
+! NSREFDHU : threshold for the truncation dependency.
 
-!        Characteristic times for Fourier space horizontal diffusion.
-! HDFRVOR  : DIFFUSION OF VORTICITY
-! HDFRDIV  :              DIVERGENCE
-! HDFRT    :              TEMPERATURE
-! HDFRQ    :              HUMIDITY
-! HDFRPD   :              PRESSURE DEPARTURE (non hydrostatic)
-! HDFRVD   :              VERTICAL DIVERGENCE(non hydrostatic)
-! HDFRSV   :              PASSIVES SCALAR VARIABLES
-! HDFRSP   :              SURFACE PRESSURE
+! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
+! RDUVOR(NFLEVL,0:NSMAX) : for geographical diffusion of vorticity.
+! RDUDIV(NFLEVL,0:NSMAX) : for geographical diffusion of divergence.
+! RDUT  (NFLEVL,0:NSMAX) : for geographical diffusion of temperature.
+! RDUQ  (NFLEVL,0:NSMAX) : for geographical diffusion of humidity.
+! RDUPD (NFLEVL,0:NSMAX) : for geographical diffusion of pressure departure (NH).
+! RDUVD (NFLEVL,0:NSMAX) : for geographical diffusion of vertical divergence (NH).
+! RDUSV (NFLEVL,0:NSMAX) : for geographical diffusion of passive scalars.
+! RDUSP (0:NSMAX)        : for geographical diffusion of surface pressure.
 
-! LEVEL AND WAVENUMBER DEPENDENT INVERSE CHAR. TIMES
+! RDHU(NFLEVL*(2+NFTHER+NFPASS)+1,(NSMAX+1)*(NSMAX+2)/2,5): unified horizontal
+!  diffusion operator.
 
-! RDUVOR(NFLEVL,0:NSMAX)  : DIFFUSION OF VORTICITY
-! RDUDIV(NFLEVL,0:NSMAX)  :              DIVERGENCE
-! RDUT  (NFLEVL,0:NSMAX)  :              TEMPERATURE
-! RDUQ  (NFLEVL,0:NSMAX)  :              HUMIDITY
-! RDUPD (NFLEVL,0:NSMAX)  :              PRESSURE DEPARTURE (non hydrostatic)
-! RDUVD (NFLEVL,0:NSMAX)  :              VERTICAL DIVERGENCE(non hydrostatic)
-! RDUSV (NFLEVL,0:NSMAX)  :              PASSIVES SCALAR VARIABLES
-! RDUSP (0:NSMAX)         :              SURFACE PRESSURE
+! HDUTIME: TDT (if not, the unified horizontal diffusion operator
+!          is recomputed).
 
-! RDHU(NFLEVL*(2+NFTHER+NFPASS)+1,(NSMAX+1)*(NSMAX+2)/2,5):
-!     UNIFIED HORIZONTAL DIFFUSION OPERATOR.
+!======  HORIZONTAL DIFFUSION SCHEME IN FOURIER SPACE =========================
 
-! HDUTIME: TDT (IF NOT, THE UNIFIED HORIZONTAL DIFFUSION OPERATOR
-!          IS RECOMPUTED).
+! * CHARACTERISTIC TIMES:
+! HDFRVOR  : for Fourier diffusion of vorticity.
+! HDFRDIV  : for Fourier diffusion of divergence.
+! HDFRT    : for Fourier diffusion of temperature.
+! HDFRQ    : for Fourier diffusion of humidity.
+! HDFRPD   : for Fourier diffusion of pressure departure (non hydrostatic).
+! HDFRVD   : for Fourier diffusion of vertical divergence (non hydrostatic).
+! HDFRSV   : for Fourier diffusion of passive scalars.
+! HDFRSP   : for Fourier diffusion of surface pressure.
 
-!======  QUANTITIES FOR ALL DIFFUSION SCHEMES ======
-
-! RCORDIT(NFLEVG)         : CORRECTION TERM FOR DIFFUSION OF TEMPERATURE
-
-!====== TERMS FOR NEW THERMODYNAMIC EQUATION =======
-
-! RCORDIH(0:NFLEVG)       : VALUES AT HALF LEVELS
-! RCORDIF(NFLEVG)         : VALUES AT FULL LEVELS
-
-!==== MAXIMUM V-WINDS ALLOWED IN THE SEMI-LAGRANGIAN MODEL ====
-
-! VMAX1 : IF V>VMAX1, WARNING.
-! VMAX2 : IF V>VMAX2, CALL ABORT.
-
-!================== SPECTRAL ENHANCED DIFFUSION =======================
+!================== SPECTRAL ENHANCED DIFFUSION ===============================
 
 ! LFREIN  : switch to use spectral "enhanced diffusion" (.TRUE. if active)
 ! FLCCRI  : critical value of CFL criterion
-! RFREIN  : constant for spectral "enhanced diffusion"
+! RFREIN  : constant for spectral "enhanced diffusion".
 
-!================== DELTA FORMULATION =======================
+!======  QUANTITIES TO CHANGE THE VARIABLE IN THE T-EQN =======================
+
+! RCORDIT(NFLEVG)    : correction term at full-levels for diffusion of T.
+! RCORDIH(0:NFLEVG)  : correction term at half-levels for SL T-eqn if LEVGO=T.
+! RCORDIF(NFLEVG)    : correction term at full-levels for SL T-eqn if LEVGO=T.
+
+!==== MAXIMUM V-WINDS ALLOWED IN THE SEMI-LAGRANGIAN MODEL ====================
+
+! VMXPLA  : if SQRT(U**2+V**2)>VMXPLA,
+!           abort in the zonal diagnostics routine ZODIDY.
+! VMAX1   : if V>VMAX1 (SM) or SQRT(U**2+V**2)>VMAX1 (DM),
+!           warning in the SL scheme.
+! VMAX2   : if V>VMAX2 (SM) or SQRT(U**2+V**2)>VMAX2 (DM),
+!           abort in the SL scheme.
+
+!================== DELTA FORMULATION =========================================
 
 ! NDLNPR : NDLNPR=0: conventional formulation of delta, i.e. ln(P(l)/P(l-1)).
 !          NDLNPR=1: formulation of delta used in non hydrostatic model,
 !                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1)).
 
-!==== RAYLEIGH FRICTION ====
+!==== RAYLEIGH FRICTION =======================================================
 
 ! RKRF(NFLEVG) : coefficient of Rayleigh friction 
 
-!==== OTHER ITEMS ====
-
+!==== UPPER RADIATIVE BOUNDARY CONDITION ======================================
 
 ! RHYDR0 - upper boundary contition for hydrostatic
 ! RTEMRB - tuning temperature for upper radiative b. c. (LRUBC)
 
-! LADVAMV : if TRUE advect "additional moisture vars" else not
-      REAL,ALLOCATABLE:: RDIVOR(:,:) 
-      REAL,ALLOCATABLE:: RDIDIV(:,:) 
-      REAL,ALLOCATABLE:: RDITG(:,:) 
-      REAL,ALLOCATABLE:: RDIQ(:,:) 
-      REAL,ALLOCATABLE:: RDIPD(:,:) 
-      REAL,ALLOCATABLE:: RDIVD(:,:) 
-      REAL,ALLOCATABLE:: RDISV(:,:) 
-      REAL,ALLOCATABLE:: RDISP(:) 
-      REAL,ALLOCATABLE:: RCORDIT(:) 
-      REAL,ALLOCATABLE:: RCORDIH(:) 
-      REAL,ALLOCATABLE:: RCORDIF(:) 
+!==== SEMI-IMPLICIT SCHEME AND VERTICAL EIGENMODES  ===========================
 
-      REAL,ALLOCATABLE:: GMR(:,:) 
-      REAL,ALLOCATABLE:: RDUVOR(:,:) 
-      REAL,ALLOCATABLE:: RDUDIV(:,:) 
-      REAL,ALLOCATABLE:: RDUT(:,:) 
-      REAL,ALLOCATABLE:: RDUQ(:,:) 
-      REAL,ALLOCATABLE:: RDUPD(:,:) 
-      REAL,ALLOCATABLE:: RDUVD(:,:) 
-      REAL,ALLOCATABLE:: RDUSV(:,:) 
-      REAL,ALLOCATABLE:: RDUSP(:) 
-      REAL,ALLOCATABLE:: RDHU(:,:,:) 
+! BETADT  : coefficient for the semi-implicit treatment of divergence,
+!           temperature, continuity (and NH if required) equations.
+! BETAZQ  : coefficient for the semi-implicit treatment of vorticity and
+!           humidity equations.
+! REFGEO  : reference geopotentiel for shallow-water model.
+! SIPR    : reference surface pressure.
+! SITR    : reference temperature.
+! SIQR    : reference humidity.
+! SITRUB : ref. temper. for SI corr. of temper.(for LRUBC=.T.)
+! SIPRUB : coef. for SI corr. of surf. press.  (for LRUBC=.T.)
+! SITIME  : =TDT (if not, Helmholtz matrices are recomputed in CNT4).
+! SIRPRG  : auxiliary variable for SIGAM,SIGAMA.
+! SIRPRN  : auxiliary variable for SITNU,SITNUA
+! NSITER  : number of iterations to treat the non linear semi-implicit terms
+!           in the non-hydrostatic scheme.
 
-      REAL,ALLOCATABLE:: RKRF(:) 
+! * PRESSURES LINKED TO A REFERENCE PRESSURE = SIPR
+! SIALPH(NFLEVG)  : coefficients "alpha" of hydrostatics.
+! SILNPR(NFLEVG)  : Log of ratio of pressures between levels.
+! SIDELP(NFLEVG)  : pressure differences across layers.
+! SIRDEL(NFLEVG)  : their inverse.
+! SITLAH(0:NFLEVG): half-level pressures.
+! SITLAF(NFLEVG)  : full-level pressures.
+! SIDPHI(NFLEVG)  : geopotential differences across layers.
 
-!=========== SEMI-IMPLICIT    ===================
-
-! BETADT  : COEFFICENT FOR SEMI-IMPLICIT TREATMENT OF DIV AND TEMP
-! BETAZQ  : COEFFICENT FOR SEMI-IMPLICIT TREATMENT OF VOR AND HUMIDITY
-! XIDT    : COEFF. FOR ALTERNATIVE SECOND-ORDER AVERAGING IN 2TL SCHEME
-! SIPR    : REFERENCE SURFACE PRESSURE
-! SITR    : REFERENCE TEMPERATURE
-! SIQR    : REFERENCE HUMIDITY
-! SITIME  : =TDT (IF NOT, HELMHOLTZ MATRICES RECOMPUTED IN CNT4)
-! REFGEO  : VALUE OF THE REFERENCE GEOPOTENTIEL (S.W.M.)
-! SIRPRG  : AUXILLARY VARIABLE FOR SIGAM,SIGAMA
-! SIRPRN  : AUXILLARY VARIABLE FOR SITNU,SITNUA
-! NSITER  : NUMBER OF ITERATIONS OF THE S.-I. SCHEME (non hydrostatic only)
-
-! SIALPH(NFLEVG)  : COEFFICIENTS OF HYDROSTATICS
-! SILNPR(NFLEVG)  : LOG OF RATIO OF PRESSURES BETWEEN LEVELS
-! SIDELP(NFLEVG)  : PRESSURE DIFFERENCES ACROSS LAYERS
-! SIRDEL(NFLEVG)  : THEIR INVERSE
-! SITLAH(0:NFLEVG): HALF-LEVEL PRESSURES
-! SITLAF(NFLEVG)  : FULL-LEVEL PRESSURES
-! SIDPHI(NFLEVG)  : GEOPOTENCIAL DIFFERENCES ACROSS LAYERS
-
-! SCGMAP((NSMAX+1)*(NSMAX+2)/2,3): COEFFICIENTS FOR MULTIPLICATION BY
-!                                  (GM**2) IN SPECTRAL SPACE.
-! SIB(NFLEVG,NFLEVG)           : DIV ===> DP/DT=B.DIV
-! SIMO(NFLEVG,NFLEVG)          : EIGEN VECTORS OF B
-! SIMI(NFLEVG,NFLEVG)          : SIMO**-1
-! SIVP(NFLEVG)                 : EIGENVALUES OF B
+! SCGMAP((NSMAX+1)*(NSMAX+2)/2,3): coefficients for multiplication by (GM**2)
+!                                  in spectral space.
+! SIB(NFLEVG,NFLEVG)   : operator "B" of the SI scheme (DIV ===> DP/DT=B.DIV).
+! SIMO(NFLEVG,NFLEVG)  : eigenvectors of "B".
+! SIMI(NFLEVG,NFLEVG)  : SIMO**-1
+! SIVP(NFLEVG)         : eigenvalues of "B".
 ! SIHEG(NFLEVG,(NSMAX+1)*(NSMAX+2)/2,3), SIHEG2(NFLEVG,NSMAX+1,2:3):
-!      HELMHOLZ OPERATOR IN CASE OF
-!      SEMI-IMPLICIT COMPUTATIONS WITH NOT REDUCED DIVERGENCE.
-! SITRICA(NSMAX,NFLEVG)  :   )  COEFFICIENTS USED IN TRIDIAGONAL
-! SITRICB(NSMAX,NFLEVG)  :   )  SOLVER FOR THE VERTICALLY-COUPLED
-! SITRICC(NSMAX,NFLEVG)  :   )  SEMI-IMPLICIT EQUATIONS
-
+!  Helmholtz operator in case of SI computations with not reduced divergence. 
+! SITRICA(NSMAX,NFLEVG):   )  coefficients used in tridiagonal solver
+! SITRICB(NSMAX,NFLEVG):   )  for the vertically-coupled semi-implicit
+! SITRICC(NSMAX,NFLEVG):   )  equations (case LSITRIC=T).
 
 ! SIRUB(0:NFLEVG)             :  Kernel of the operator
 !                  SIGAM    SITNU
@@ -205,68 +184,91 @@
 ! S2ETA(NFLEVG)              : S S SIRUB, where S is a Laplacian operator
 !    used to eliminate the 2 delta eta wave in the vertical temperature field
 
-! NORMV : SCALING OF VERTICAL EIGENMODES
-!      0 : L2-NORM      1 : NEW SCALING (TEMPERTON, 09/91)
-! VNORM : CONSTANT FOR NEW SCALING
-      REAL,ALLOCATABLE:: SCGMAP(:,:) 
-      REAL,ALLOCATABLE:: SIALPH(:) 
-      REAL,ALLOCATABLE:: SILNPR(:) 
-      REAL,ALLOCATABLE:: SIDELP(:) 
-      REAL,ALLOCATABLE:: SIRDEL(:) 
-      REAL,ALLOCATABLE:: SITLAH(:) 
-      REAL,ALLOCATABLE:: SITLAF(:) 
-      REAL,ALLOCATABLE:: SIDPHI(:) 
-      REAL,ALLOCATABLE:: SIB(:,:) 
-      REAL,ALLOCATABLE:: SIMO(:,:) 
-      REAL,ALLOCATABLE:: SIMI(:,:) 
-      REAL,ALLOCATABLE:: SIVP(:) 
-      REAL,ALLOCATABLE:: SIHEG(:,:,:) 
-      REAL,ALLOCATABLE:: SIHEG2(:,:,:) 
-      REAL,ALLOCATABLE:: SITRICA(:,:) 
-      REAL,ALLOCATABLE:: SITRICB(:,:) 
-      REAL,ALLOCATABLE:: SITRICC(:,:) 
-      REAL,ALLOCATABLE:: SIRUB(:) 
-      REAL,ALLOCATABLE:: S2ETA(:) 
-!=========== SURFACE PRESSURE REPR. ==================
+! NORMV : scaling of vertical eigenmodes.
+!         0 : L2-norm
+!         1 : new scaling (TEMPERTON, 09/91)
+! VNORM : constant for new scaling.
 
-! NLOSP   : 0 LOG OF SURFACE PRESSURE, 1 SURFACE PRESSURE
+!=========== SURFACE PRESSURE REPR. ===========================================
 
-!=========== SEMI-LAGRANGIAN SWITCHES AND WEIGHTS ================
+! NLOSP : switch for type of variable used in the 3D continuity equation.
+!         0: log of surface pressure.
+!         1: surface pressure.
 
+!=========== SEMI-LAGRANGIAN SWITCHES AND WEIGHTS =============================
+!=========== + ADDITIONAL "ADVECTION" SWITCHES ALSO USED IN EULERIAN ========== 
+
+! * Switches NxLAG:
 ! NVLAG   :  switch for formulation or discretisation of continuity equation.
 ! NWLAG   :  switch for formulation or discretisation of momentum equations.
 ! NTLAG   :  switch for formulation or discretisation of temperature equation.
 ! NQLAG   :  switch for formulation or discretisation of moisture equation.
-!            NxLAG=1 -> interpolation of R.H.S. of the corresponding eq.
-!                       to the middle of the trajectory
-!            NxLAG=2 -> averaging of R.H.S. of the corresponding eq.
-!                       along the trajectory with the part corresponding
-!                       to the departure point added to the t-dt term
-!            NxLAG=3 -> averaging of R.H.S. of the corresponding eq.
-!                       along the trajectory with the part corresponding
-!                       to the departure point interpolated linearly
-!            Note! NQLAG=3 not implemented
-!                  With lagged physics NQLAG is meaningful only in the
-!                  non-interpolating semi-lagrangian scheme
 ! NSPDLAG :  switch for formulation or discretisation of P-hat equation.
 ! NSVDLAG :  switch for formulation or discretisation of d-hat equation.
-! NVINTSL :  TYPE OF VERTICAL EXTRAPOLATIONS.
+! Remarks about NxLAG:
+! a) possible value for NxLAG:
+!    NxLAG=1 -> interpolation of R.H.S. of the corresponding eq.
+!               to the middle of the trajectory
+!    NxLAG=2 -> averaging of R.H.S. of the corresponding eq.
+!               along the trajectory with the part corresponding
+!               to the departure point added to the t-dt term
+!    NxLAG=3 -> averaging of R.H.S. of the corresponding eq.
+!               along the trajectory with the part corresponding
+!               to the departure point interpolated linearly
+! b) NQLAG=3 is not implemented
+!    NQLAG is meaningful only in the non-interpolating semi-lagrangian scheme
+! c) For NVLAG and 2D model: 
+!    NVLAG>0 stands for the conventional formulation of continuity equation.
+!    NVLAG<0 stands for the Lagrangian formulation of continuity equation:
+!     in this case the remark a) is valid for ABS(NVLAG).
+
+! NVINTSL :  type of vertical extrapolations in routine LAVABO.
 !             1: No use of boundary values corresponding to eta=0 and eta=1.
 !             2: Use of boundary values corresponding to eta=0 and eta=1.
-! NITMP   :  Number of iterations for computing the medium point of the
-!            semi-lagrangian trajectory.
-! VESL    : UNCENTERING FACTOR FOR SEMI-LAGRANGIAN SCHEME
-! LVADL   : .F.: IN THE NON INTERPOLATING VERTICAL SEMI-LAG SCHEME,
-!                VERTICAL DERIVATIVES ARE COMPUTED WITH INTERLAYERS
-!                DELTA P AND DELTA ETA.
-! LVADL   : .T.: IN THE NON INTERPOLATING VERTICAL SEMI-LAG SCHEME,
-!                VERTICAL DERIVATIVES ARE COMPUTED WITH LAYERS
-!                DELTA P AND DELTA ETA.
-! LVADRES : .F.: IN THE NON INTERPOLATING VERTICAL SEMI-LAG SCHEME,
-!                CONVENTIONAL COMPUTATION OF RESIDUAL VERTICAL ADVECTIONS
-!                (LIKE IN THE ECMWF MODEL).
-! LVADRES : .T.: IN THE NON INTERPOLATING VERTICAL SEMI-LAG SCHEME,
-!                COMPUTATION OF "EXACT" RESIDUAL VERTICAL ADVECTIONS.
+!                (currently not yet coded).
+
+! * Research of semi-Lagrangian trajectory:
+! NITMP   : Number of iterations for computing the medium point of the
+!           semi-lagrangian trajectory.
+! NSLTOR  : switch for search of E- origin points of trajectories in Aladin:
+!           1: origin is at the calculated crossing with the real zone.
+!           2: origin is at the closest real zone point to the E-departure.
+! VETAON  : VETAON*eta(layer nr 1)+(1.-VETAON)*eta(top) is the lower
+!           value allowed for ETA of the origin/anterior point in
+!           the 3D model.
+! VETAOX  : VETAOX*eta(bottom layer)+(1.-VETAOX)*eta(ground) is the
+!           upper value allowed for ETA of the origin/anterior point
+!           in the 3D model.
+! LSETTLS : type of extrapolations needed in the algorithm of trajectory
+!           research in the 2TL SL scheme.
+!           .F.: linear extrapolations (conventional algorithm).
+!           .T.: stable extrapolations combining spatio-temporal extrapolations.
+! LELTRA  : if TRUE then use "elegant" algorithm to find departure point
+!           (only applicable in 2TL scheme for the shallow-water equations)
+! LCUTRA  : T/F: Cubic/Linear interpolations for the wind quantity used in
+!           the algorithm of research trajectory
+!           (currently available for 2D model only).
+
+! * Uncentering factor in the semi-Lagrangian scheme:
+! VESL    : first order uncentering factor applied to non linear and linear
+!           terms.
+! XIDT    : pseudo-second order uncentering factor applied to linear terms,
+!           when an alternative second-order averaging is required in the 
+!           2TL SL scheme.
+
+! * Options for 3TL vertical non interpolating SL scheme:
+! LVADL   : way of computing the vertical derivatives "etadot dX/(d eta)" and
+!           "dX/(d eta)".
+!           .F.: use of interlayers "Delta p" and "Delta eta".
+!           .T.: use of layers "Delta p" and "Delta eta", like in the Eulerian
+!                scheme.
+! LVADRES : way of computing the vertical residual advections.
+!           .F.: conventional computation of residual vertical advections,
+!                according to (Ritchie,1986).
+!           .T.: a more accurate way of computing the residual vertical
+!                advections.
+
+! * Switches for use of quasi-monotone interpolations:
 ! LQMW    :  Use quasi-monotone three-dimensional interpolations for wind
 ! LQMHW   :  Use quasi-monotone interpolations in the horizontal for wind
 ! LQMT    :  Use quasi-monotone three-dimensional interpolations for temperature
@@ -284,44 +286,151 @@
 ! LQMVD   :  Use quasi-monotone three-dimensional interpolations for d-hat eqn.
 ! LQMHVD  :  Use quasi-monotone interpolations in the horizontal for d-hat eqn.
 
+! * Switches for use of Hermite vertical interpolations:
 ! LHVSV   :  Use Hermite vertical interpolations for passive scalars.
 
-! LADVF   : if TRUE then use "advective" treatment of Coriolis terms
-! LCORAN  : if TRUE analytical computation of 2*Omega*Vec*r when LADVF=.T.
-! LIMPF   : if TRUE then use implicit treatment of Coriolis terms
-! L2TLFF  : if TRUE then use refined treatment of Coriolis term in 2TL scheme
-! LSETTLS : if TRUE then SETTLS two-time-level scheme
-! LELTRA  : if TRUE then use "elegant" algorithm to find departure point
-!           (only applicable in 2TL scheme for the shallow-water equations)
-! LEVGO   : if TRUE then use "Eulerian V.grad(orography)" in SL continuity eqn
-!           (Tanguay/Ritchie correction).
-! L2TLAW  : .TRUE./.FALSE.: Accurate/Conventional discretisation of momentum
-!           equation in the 2TL SL scheme.
-! L2TLAT  : .TRUE./.FALSE.: Accurate/Conventional discretisation of temperature
-!           equation in the 2TL SL scheme.
-! NODEC   : Order of decentering (1 or 2).
+! * Treatment of Coriolis term:
+! LADVF   : if TRUE then use "advective" treatment of Coriolis terms (SL)
+! LCORAN  : if TRUE analytical computation of 2*Omega*Vec*r when LADVF=.T. (SL)
+! LIMPF   : if TRUE then use implicit treatment of Coriolis terms (EUL and SL)
+! L2TLFF  : if TRUE then use refined treatment of Coriolis term in 2TLSL scheme
+!           (can be currently used also with the 3TL SL vertical interpolating
+!           scheme).
+
+! * Change variable with an Eulerian treatment of orography:
+! LEVGO   : if TRUE then use "Eulerian V.grad(orography)" in SL continuity
+!           and T equations (Tanguay/Ritchie correction) for 3D model, in SL
+!           continuity equation for 2D model.
 ! RCMSLP0 : Real for tuning of the Tanguay/Ritchie correction in SL continuity
-!           equation.
+!           and temperature equations for 3D model.
 
-! NSLTOR  :  switch for search of E- origin points of trajectories in Aladin:
-!            1: origin is at the calculated crossing with the real zone.
-!            2: origin is at the closest real zone point to the E-departure.
-! VETAON  : VETAON*eta(layer nr 1)+(1.-VETAON)*eta(top) is the lower
-!           value allowed for ETA of the origin/anterior point in
-!           the 3D model.
-! VETAOX  : VETAOX*eta(bottom layer)+(1.-VETAOX)*eta(ground) is the
-!           upper value allowed for ETA of the origin/anterior point
-!           in the 3D model.
+! LADVAMV : if TRUE advect "additional moisture vars" else not
 
-! RCUDWL  :  Weights to compute zonal derivatives in CUD-5 interpolations.
-! RCUDWM  :  Weights to compute meridian derivatives in CUD-5 interpolations.
+! RCUDWL  : weights to compute zonal derivatives in CUD-5 interpolations.
+! RCUDWM  : weights to compute meridian derivatives in CUD-5 interpolations.
 
+!     -------------------------------------------------------------------------
 
-      REAL,ALLOCATABLE:: RCUDWL(:) 
-      REAL,ALLOCATABLE:: RCUDWM(:,:) 
+      REAL TSTEP
+      REAL TDT
+      REAL REPS1
+      REAL REPS2
+      REAL REPSM1
+      REAL REPSM2
+      REAL RKROMA
+      REAL REPSP1
 
-      INTEGER NSREFDHU 
-      INTEGER NLOSP 
+      REAL HDIRVOR
+      REAL HDIRDIV
+      REAL HDIRT
+      REAL HDIRQ
+      REAL HDIRPD
+      REAL HDIRVD
+      REAL HDIRSV
+      REAL HDIRSP
+      REAL REXPDH
+      REAL FRANDH
+      REAL SLEVDH
+      REAL SLEVDH2
+      INTEGER NSREFDH
+      REAL,ALLOCATABLE:: RDIVOR(:,:)
+      REAL,ALLOCATABLE:: RDIDIV(:,:)
+      REAL,ALLOCATABLE:: RDITG(:,:)
+      REAL,ALLOCATABLE:: RDIQ(:,:)
+      REAL,ALLOCATABLE:: RDIPD(:,:)
+      REAL,ALLOCATABLE:: RDIVD(:,:)
+      REAL,ALLOCATABLE:: RDISV(:,:)
+      REAL,ALLOCATABLE:: RDISP(:)
+
+      REAL HDURVOR
+      REAL HDURDIV
+      REAL HDURT
+      REAL HDURQ
+      REAL HDURPD
+      REAL HDURVD
+      REAL HDURSV
+      REAL HDURSP
+      REAL,ALLOCATABLE:: GMR(:,:)
+      REAL RSTRETE
+      REAL REXPDHU
+      REAL SLEVDHU
+      REAL SLEVDHU2
+      INTEGER NSREFDHU
+      REAL,ALLOCATABLE:: RDUVOR(:,:)
+      REAL,ALLOCATABLE:: RDUDIV(:,:)
+      REAL,ALLOCATABLE:: RDUT(:,:)
+      REAL,ALLOCATABLE:: RDUQ(:,:)
+      REAL,ALLOCATABLE:: RDUPD(:,:)
+      REAL,ALLOCATABLE:: RDUVD(:,:)
+      REAL,ALLOCATABLE:: RDUSV(:,:)
+      REAL,ALLOCATABLE:: RDUSP(:)
+      REAL,ALLOCATABLE:: RDHU(:,:,:)
+      REAL HDUTIME
+
+      REAL HDFRVOR
+      REAL HDFRDIV
+      REAL HDFRT
+      REAL HDFRQ
+      REAL HDFRPD
+      REAL HDFRVD
+      REAL HDFRSV
+      REAL HDFRSP
+
+      LOGICAL LFREIN
+      REAL FLCCRI
+      REAL RFREIN
+
+      REAL,ALLOCATABLE:: RCORDIT(:)
+      REAL,ALLOCATABLE:: RCORDIH(:)
+      REAL,ALLOCATABLE:: RCORDIF(:)
+
+      REAL VMXPLA
+      REAL VMAX1
+      REAL VMAX2
+
+      INTEGER NDLNPR
+
+      REAL,ALLOCATABLE:: RKRF(:)
+
+      REAL RHYDR0
+      REAL RTEMRB
+
+      REAL BETADT
+      REAL BETAZQ
+      REAL REFGEO
+      REAL SIPR
+      REAL SITR
+      REAL SITRUB
+      REAL SIPRUB
+      REAL SIQR
+      REAL SITIME
+      REAL SIRPRG
+      REAL SIRPRN
+      INTEGER NSITER
+      REAL,ALLOCATABLE:: SIALPH(:)
+      REAL,ALLOCATABLE:: SILNPR(:)
+      REAL,ALLOCATABLE:: SIDELP(:)
+      REAL,ALLOCATABLE:: SIRDEL(:)
+      REAL,ALLOCATABLE:: SITLAH(:)
+      REAL,ALLOCATABLE:: SITLAF(:)
+      REAL,ALLOCATABLE:: SIDPHI(:)
+      REAL,ALLOCATABLE:: SCGMAP(:,:)
+      REAL,ALLOCATABLE:: SIB(:,:)
+      REAL,ALLOCATABLE:: SIMO(:,:)
+      REAL,ALLOCATABLE:: SIMI(:,:)
+      REAL,ALLOCATABLE:: SIVP(:)
+      REAL,ALLOCATABLE:: SIHEG(:,:,:)
+      REAL,ALLOCATABLE:: SIHEG2(:,:,:)
+      REAL,ALLOCATABLE:: SITRICA(:,:)
+      REAL,ALLOCATABLE:: SITRICB(:,:)
+      REAL,ALLOCATABLE:: SITRICC(:,:)
+      REAL,ALLOCATABLE:: SIRUB(:)
+      REAL,ALLOCATABLE:: S2ETA(:)
+      INTEGER NORMV
+      REAL VNORM
+
+      INTEGER NLOSP
+
       INTEGER NVLAG 
       INTEGER NWLAG 
       INTEGER NTLAG 
@@ -330,107 +439,45 @@
       INTEGER NSVDLAG 
       INTEGER NVINTSL 
       INTEGER NITMP 
-      INTEGER NSITER 
-      INTEGER NSREFDH 
-      INTEGER NORMV 
       INTEGER NSLTOR 
-      INTEGER NDLNPR 
-      INTEGER NODEC 
-      REAL TSTEP 
-      REAL TDT 
-      REAL REPS1 
-      REAL REPS2 
-      REAL RKROMA 
-      REAL REPSP1 
-      REAL REXPDH 
-      REAL HDIRVOR 
-      REAL HDIRDIV 
-      REAL HDIRT 
-      REAL HDIRQ 
-      REAL HDIRPD 
-      REAL HDIRVD 
-      REAL HDIRSV 
-      REAL HDIRSP 
-      REAL HDUTIME 
-      REAL RSTRETE 
-      REAL REXPDHU 
-      REAL SLEVDHU 
-      REAL SLEVDHU2 
-      REAL HDURVOR 
-      REAL HDURDIV 
-      REAL HDURT 
-      REAL HDURQ 
-      REAL HDURPD 
-      REAL HDURVD 
-      REAL HDURSV 
-      REAL HDURSP 
-      REAL BETADT 
-      REAL BETAZQ 
-      REAL REFGEO 
-      REAL SIPR 
-      REAL SITR 
-      REAL SIQR 
-      REAL SITIME 
-      REAL SIRPRG 
-      REAL SIRPRN 
-      REAL FRANDH 
-      REAL SLEVDH 
-      REAL SLEVDH2 
-      REAL VMXPLA 
-      REAL VNORM 
-      REAL VMAX1 
-      REAL VMAX2 
-      REAL VESL 
-      REAL VESLA 
-      REAL RHYDR0 
-      REAL RTEMRB 
-      REAL FLCCRI 
-      REAL RFREIN 
-      REAL REPSM1 
-      REAL REPSM2 
-      REAL RCMSLP0 
-      REAL XIDT 
-      REAL VETAON 
-      REAL VETAOX 
-      REAL HDFRVOR 
-      REAL HDFRDIV 
-      REAL HDFRT 
-      REAL HDFRQ 
-      REAL HDFRPD 
-      REAL HDFRVD 
-      REAL HDFRSV 
-      REAL HDFRSP 
-      LOGICAL LVADL 
-      LOGICAL LVADRES 
-      LOGICAL LFREIN 
-      LOGICAL LADVAMV 
-      LOGICAL LADVF 
-      LOGICAL LCORAN 
-      LOGICAL LIMPF 
-      LOGICAL LQMW 
-      LOGICAL LQMHW 
-      LOGICAL LQMT 
-      LOGICAL LQMHT 
-      LOGICAL LQMP 
-      LOGICAL LQMHP 
-      LOGICAL LQMQ 
-      LOGICAL LQMHQ 
-      LOGICAL LQMV 
-      LOGICAL LQMHV 
-      LOGICAL LQMPD 
-      LOGICAL LQMHPD 
-      LOGICAL LQMVD 
-      LOGICAL LQMHVD 
-      LOGICAL L2TLAW 
-      LOGICAL L2TLAT 
-      LOGICAL LEVGO 
-      LOGICAL L2TLFF 
-      LOGICAL LHVSV 
+      REAL VETAON
+      REAL VETAOX
       LOGICAL LSETTLS
-      LOGICAL LELTRA 
+      LOGICAL LELTRA
+      LOGICAL LCUTRA
+      REAL VESL 
+      REAL XIDT 
+      LOGICAL LVADL
+      LOGICAL LVADRES
+      LOGICAL LQMW
+      LOGICAL LQMHW
+      LOGICAL LQMT
+      LOGICAL LQMHT
+      LOGICAL LQMP
+      LOGICAL LQMHP
+      LOGICAL LQMQ
+      LOGICAL LQMHQ
+      LOGICAL LQMV
+      LOGICAL LQMHV
+      LOGICAL LQMPD
+      LOGICAL LQMHPD
+      LOGICAL LQMVD
+      LOGICAL LQMHVD
 
+      LOGICAL LHVSV
 
+      LOGICAL LADVF
+      LOGICAL LCORAN
+      LOGICAL LIMPF
+      LOGICAL L2TLFF
 
+      LOGICAL LEVGO
+      REAL RCMSLP0
+
+      LOGICAL LADVAMV 
+
+      REAL,ALLOCATABLE:: RCUDWL(:)
+      REAL,ALLOCATABLE:: RCUDWM(:,:)
 
 !     ------------------------------------------------------------------
       END MODULE YOMDYN

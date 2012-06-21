@@ -50,6 +50,8 @@
 !     97-02-05 F.Bouttier : enforce compactly supported horizontal correls
 !     97-09-25 E.Holm     : ozone included
 !     98-01-01 L.Isaksen  : distribute eigenvector calculations
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -551,7 +553,7 @@
      &           SQRT(REAL(2*JN+1))/(FGSCNM(IFIL,JN)**2)
             ENDDO
           ENDDO
-          CALL SPEREESM(NFLEVG,IFLEV,ZSPECS,ZREEL,.FALSE.)
+          CALL SPEREESM(NFLEVG,IFLEV,ZSPECS,ZREEL)
           DO JLEV=1,IFLEV
             WRITE(NULTMP,*) 'GRIDPOINT CORRELATION FOR VARIABLE ',
      &                       JFIL,' AT LEVEL ',JLEV,' :'

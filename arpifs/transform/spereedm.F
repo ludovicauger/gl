@@ -1,4 +1,4 @@
-      SUBROUTINE SPEREEDM(KFLSUR,KFIELD,PSPEC,PREEL,LDPOLE)
+      SUBROUTINE SPEREEDM(KFLSUR,KFIELD,PSPEC,PREEL)
 
 !**** *SPEREEDM* -Inverse transform to Grid-point space
 
@@ -16,7 +16,6 @@
 !           KFIELD   : number of fields to be transformed
 !           PSPEC    : spectral input array
 !           PREEL    : grid point output array
-!           LDPOLE   : true if pole point requested
 
 !        Implicit arguments :
 !        --------------------
@@ -40,6 +39,8 @@
 !     Modifications.
 !     --------------
 !        Original : 95-10-01
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDPOLE, and code under LDPOLE.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGLL    ,NDLSUR   ,NPROMA   ,
@@ -80,9 +81,6 @@
 
 !  INITIALISATION
 
-      IF( LDPOLE )THEN
-        CALL ABOR1(' SPEREEDM : LDPOLE=.TRUE. NOT SUPPORTED')
-      ENDIF
       IF( KFIELD.EQ.1 )THEN
         DO JROCB=1,NPROCB-1
           INUMLF(JROCB)=0

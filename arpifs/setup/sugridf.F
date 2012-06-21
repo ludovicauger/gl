@@ -10,8 +10,8 @@
      &            NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,
      &            NVCLIV   ,NVCLIX   ,NVCAN
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-      USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LRPOLE   ,
-     &            LFPOS    ,LTRAJGG  ,LMESSP   ,LCANARI
+      USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LFPOS    ,
+     &            LTRAJGG  ,LMESSP   ,LCANARI
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMPHY   , ONLY : LSOLV
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
@@ -89,6 +89,12 @@
 !                   97-08-20  DG (call to SUGRIDVA and so on)
 !                   97-12-01  R. El Khatib (arg. IFILE to SUGRCLIA)
 !                   97-12-01  R. El Khatib (SM/DM to SUCACLIA, SUGRCLIA & SUGRIDVA)
+!                   98-08-10  K. YESSAD: removal of LRPOLE option.
+!                             - removal of LRPOLE in YOMCT0.
+!                             - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!                             - one can read ARPEGE files with or without 
+!                               poles, but polar values are never copied 
+!                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
 !     ----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -96,7 +102,6 @@
       REAL PSPOR(:)
 ! === END OF INTERFACE BLOCK ===
 
-      REAL ZREAL(NDLON*(NDGL+2))
       REAL ZFIELD(NBDYSZ,NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX)
       REAL ZGPP(NPROMA,NGP)
 
@@ -118,14 +123,8 @@
         ENDDO
       ENDDO
 
-      LLPOLE=LRPOLE.AND.NDGSA.LT.0
-      IF (LLPOLE) THEN
-        IGLN=0
-        IGLS=NDGL+1
-      ELSE
-        IGLN=1
-        IGLS=NDGL
-      ENDIF
+      IGLN=1
+      IGLS=NDGL
 
 !*       1.1   OCEAN
 
@@ -338,23 +337,6 @@
             ZFIELD(NSTAGP(JGL)+NLOEN(JGL)+2,JF)=ZFIELD(NSTAGP(JGL)+2,JF)
           ENDDO
         ENDDO
-
-!*       5.2   COMPUTE POLE POINTS AS MEAN OF NEAREST ROW
-
-        IF (IDEB.EQ.1.AND.LLPOLE) THEN
-          DO JF=1,IFIELD
-            ZNP=0.0
-            ZSP=0.0
-            DO JLON=1,NLOEN(1)
-              ZNP=ZNP+ZFIELD(NSTAGP(1)+JLON,JF)/NLOEN(1)
-              ZSP=ZSP+ZFIELD(NSTAGP(NDGL)+JLON,JF)/NLOEN(1)
-            ENDDO
-            DO JLON=0,NLOEN(1)+2
-              ZFIELD(NSTAGP(0)+JLON,JF)=ZNP
-              ZFIELD(NSTAGP(NDGL+1)+JLON,JF)=ZSP
-            ENDDO
-          ENDDO
-        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -374,13 +356,8 @@
             IPCT=JJPCT
             IGL1=NSLBCT(1,IPCT)
             IGL2=NSLBCT(2,IPCT)
-            IF(LLPOLE) THEN
-              IGLST=MAX(0,IGL1)
-              IGLEN=MIN(NDGL+1,IGL2)
-            ELSE
-              IGLST=MAX(1,IGL1)
-              IGLEN=MIN(NDGL,IGL2)
-            ENDIF
+            IGLST=MAX(1,IGL1)
+            IGLEN=MIN(NDGL,IGL2)
             IST=NCIST(IGLST)
             IEND=NCIEND(IGLEN)
 
@@ -513,16 +490,20 @@
 !              --------------------------------------------
 
       WRITE(NULOUT,'(A)') ' SUGRIDF: STATISTICS FOR ALL GPPBUF FIELDS'
-      WRITE(NULOUT,'(A)') ' PROGNOSTIC VARIABLES'
-      CALL GPNORM2(NGPP,1,NGP,NIOGPP,GPPBUF,NLENGPPB,
+      IF (NGPP.GT.0) THEN
+        WRITE(NULOUT,'(A)') ' PROGNOSTIC VARIABLES'
+        CALL GPNORM2(NGPP,1,NGP,NIOGPP,GPPBUF,NLENGPPB,
      &             NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
-      WRITE(NULOUT,'(A)') ' VARSF'
-      CALL GPNORM2(NVSF,MVARSF,NGP,NIOGPP,GPPBUF,NLENGPPB,
+      ENDIF
+      IF (NVSF.GT.0) THEN
+        WRITE(NULOUT,'(A)') ' VARSF'
+        CALL GPNORM2(NVSF,MVARSF,NGP,NIOGPP,GPPBUF,NLENGPPB,
      &             NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
+      ENDIF
       IF (LSOLV) THEN
         WRITE(NULOUT,'(A)') ' VCLIV'
         CALL GPNORM2(NVCLIV,MVCLIV,NGP,NIOGPP,GPPBUF,NLENGPPB,
-     s               NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
+     &               NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
       ENDIF
 
       IF(LTRAJGG.AND.NG3D5.NE.0) THEN

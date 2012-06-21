@@ -1,4 +1,4 @@
-      SUBROUTINE MODGRIN(KFIELDS,KMAXFI,KPAR,KIND,LDCPOLE,PFPDGG)
+      SUBROUTINE MODGRIN(KFIELDS,KMAXFI,KPAR,PFPDGG)
 
 !**** *MODGRIN*  - Modify the gridpoint fields retrieved from MARS
 
@@ -13,8 +13,6 @@
 !        Explicit arguments : KFIELDS - number of fields
 !        -------------------- KMAXFI  - maximum number fo fields
 !                             KPAR    - GRIB codes for fields
-!                             KIND    - position of row 1
-!                             LDCPOLE - if .T. compute pole values
 !                             PFPDGG  - array containing fields
 
 !        Implicit arguments :
@@ -38,6 +36,9 @@
 !     Modifications.
 !     --------------
 !        Original : 93-05-15 (From CPREP1)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDCPOLE and parts under LDCPOLE.
+!         - removal of dummy argument KIND.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL
@@ -107,13 +108,6 @@
         ENDDO
       ENDDO
 
-      IND=KIND
-      DO JGL=1,NDGL
-        IND=IND+NLOEN(JGL)
-      ENDDO
-      INDS=IND-NLOEN(NDGL)
-      
-
 !*    1.4   MODIFICATIONS DEPENDENT ON LAND SEA MASK
       ILSM=ISRCHEQ(KFIELDS,KPAR,1,NGRBLSM)
       IF(ILSM.GT.KFIELDS) THEN
@@ -175,7 +169,6 @@
         WRITE(NULOUT,*) ' SNOW DEPTH NOT FOUND ON FILE '
         CALL ABOR1(' ERROR in MODGRIN')
       ENDIF
-      IND=KIND
       DO JROF=1,NBDYSZ
         IF(PFPDGG(JROF,ILSM).LE.0.5) THEN
           IF(LECMWF) PFPDGG(JROF,ITSK) =PFPDGG(JROF,ITSA1)
@@ -190,28 +183,6 @@
           IF(LECMWF) PFPDGG(JROF,ISD)  =0.
         ENDIF
       ENDDO
-
-!*    1.5   COMPUTE POLE POINTS AS MEAN OF NEAREST ROW
-      IF( .NOT.LMESSP )THEN
-        IF(LDCPOLE) THEN
-          DO JFLD=1,KFIELDS
-            ZNP=0.0
-            ZSP=0.0
-            DO JLON=1,NLOEN(1)
-              ZNP=ZNP+PFPDGG(JLON+NLOEN(1),JFLD)/NLOEN(1)
-              ZSP=ZSP+PFPDGG(JLON+INDS,JFLD)/NLOEN(1)
-            ENDDO
-            DO JLON=1,NLOEN(1)
-              PFPDGG(JLON,JFLD)=ZNP
-              PFPDGG(JLON+INDS+NLOEN(NDGL),JFLD)=ZSP
-            ENDDO
-          ENDDO
-        ENDIF
-      ELSE
-        IF(LDCPOLE) THEN
-          CALL ABOR1 (' NOT PARALLELIZED CODE IN MODGRIN ')
-        ENDIF
-      ENDIF
 
 !     ------------------------------------------------------------------
 

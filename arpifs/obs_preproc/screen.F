@@ -47,6 +47,7 @@
 
 
       USE YOMDIMO  , ONLY : NOBTOT   ,NACTIM   ,NOBTOV
+      USE YOMOBS   , ONLY : LMFSCREEN
       USE YOMLUN   , ONLY : NULOUT
       USE YOMSCC   , ONLY : LSCRE4D
       USE YOMECTAB , ONLY : NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,NTSLTOVOFF
@@ -79,6 +80,10 @@
 !*          1.4   INITIALIZE BLACKLISTING INTERFACE
 
       CALL BLINIT
+
+!*          1.5   FLAG CONVERSION FOR METEO-FRANCE
+
+      IF ( LMFSCREEN ) CALL FLAGO2N(1)
 !*
 !     ------------------------------------------------------------------
 
@@ -151,7 +156,11 @@
 
       CALL DEALSCR(LLLAST)
 
-!*          3.2   RETURN
+!*          3.2   FLAG CONVERSION FOR METEO-FRANCE
+
+      IF ( LMFSCREEN ) CALL FLAGO2N(-1)
+
+!*          3.3   RETURN
 
       RETURN
       END SUBROUTINE SCREEN

@@ -36,7 +36,7 @@
       USE QAOBEX   , ONLY : MOXPNT   ,MNBOTL
       USE YOMMP    , ONLY : MYPROC
       USE YOMANCS  , ONLY : RMDI
-      USE YOMDIMHA , ONLY : NOBSTOTHA
+      USE YOMDIMHA , ONLY : NOBSTOTHA,NOBSTOTHA2
       USE YOMGLOBS , ONLY : NSTAGLOBS
       USE YOMGLOBS2, ONLY : NSELOBS
 
@@ -118,13 +118,21 @@
         ALLOCATE(NSELOBS(NOBTOTG))
         IOFF = NSTAGLOBS(MYPROC,1)
         IOBSMP = NOBTOT - NOBSTOTHA(MYPROC)
-        DO JO=1,NOBTOT
+        DO JO = 1 , NOBTOT
 ! Si l'obs JO est dans le halo, on ne s'y interesse pas
           IF (INUMOB(JO).GT.IOBSMP) CYCLE
           NSELOBS(IOFF+INUMOB(JO)) = ILEPRI(JO)
         ENDDO
+        IF (NPROC.GT.1) THEN
 ! Echange de donnees pour mettre a jour NSELOBS (obs des autres proc)
-        IF (NPROC.GT.1) CALL CAEXSO
+          CALL CAEXSO
+! Calcul nb d'obs selectionnees dans le halo
+          DO JO = 1 , NOBTOT
+            IF (INUMOB(JO).GT.IOBSMP.AND.ILEPRI(JO).EQ.1) THEN
+              NOBSTOTHA2=NOBSTOTHA2+1
+            ENDIF
+          ENDDO
+        ENDIF
       ENDIF
 
       INBO = 0

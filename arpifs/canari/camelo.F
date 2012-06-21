@@ -18,7 +18,6 @@
 !  Sous-programmes aval : 
 !  --------------------   
 !     CASTRO : selection des observations
-!     CANIVO : calcul des coord. des obs. sur la sphere transformee
 !     CARACO : tri des observations
 !     CABIYO : initialisation des ecarts-types d'erreur d'obs.
 !     CALICO : saisie des ecarts-types d'erreur d'obs.
@@ -33,9 +32,9 @@
       IMPLICIT  LOGICAL(L)
 
       IF ( .NOT. LAEOBS .OR. .NOT. LECFIO ) NOBTOT = 0
-      IF ( .NOT. LAEOBS ) GOTO 700
-      WRITE (NULOUT,801)
-      IF ( .NOT. LECFIO ) GOTO 600
+      IF ( .NOT. LAEOBS ) GOTO 600
+      WRITE (NULOUT,701)
+      IF ( .NOT. LECFIO ) GOTO 500
 
 !--------------------------------------------------------------------
 !  - 1 -  Selection des observations
@@ -44,52 +43,46 @@
       CALL CASTRO
 
 !--------------------------------------------------------------------
-!  - 2 -  Calcul des coord. des obs. sur la sphere transformee
-!         ----------------------------------------------------
-
-      CALL CANIVO
-
-!--------------------------------------------------------------------
-!  - 3 -  Tri des observations
+!  - 2 -  Tri des observations
 !         --------------------
 
       CALL CARACO
 
 !--------------------------------------------------------------------
-!  - 4 -  Initialisation des ecarts-types d'erreurs d'observation
+!  - 3 -  Initialisation des ecarts-types d'erreurs d'observation
 !         -------------------------------------------------------
 
       CALL CABIYO
 
 !--------------------------------------------------------------------
-!  - 5 -  Saisie des ecarts-types d'erreurs d'observation
+!  - 4 -  Saisie des ecarts-types d'erreurs d'observation
 !         -----------------------------------------------
 
       CALL CALICO
 
 !--------------------------------------------------------------------
-!  - 6 -  Impressions recapitulatives
+!  - 5 -  Impressions recapitulatives
 !         ---------------------------
 
- 600  CONTINUE
+ 500  CONTINUE
 
       CALL CAPITO( NULOUT , LAEOBS )
 
-      WRITE (NULOUT,802)
+      WRITE (NULOUT,702)
 
 !------------------------------------------------------------------
-!  - 7 -  Vidage du buffer de sortie
+!  - 6 -  Vidage du buffer de sortie
 !         --------------------------
 
- 700  CONTINUE
+ 600  CONTINUE
 
       CALL FLUSH( NULOUT )
 
 !------------------------------------------------------------------
-!  - 8 -  Formats
+!  - 7 -  Formats
 !         -------
 
- 801  FORMAT(///,'            *******************************',
+ 701  FORMAT(///,'            *******************************',
      &       '*************************************************',
      &       '************',/,12X,'*',90(' '),'*',/,'          ',
      &       '  *      C H A R G E M E N T   D E S   O B S    E',
@@ -97,7 +90,7 @@
      &       12X,'*',90(' '),'*',/,'            ***************',
      &       '*************************************************',
      &       '****************************',//)
- 802  FORMAT(//,'            *******************************',
+ 702  FORMAT(//,'            *******************************',
      &       '*************************************************',
      &       '************',/,12X,'*',90(' '),'*',/,'          ',
      &       '  *                                F I N   D E   ',

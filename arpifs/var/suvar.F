@@ -66,7 +66,7 @@
      &            LGRASCAL ,LWRIBVEC ,LWRIEVEC ,LWRISIGB ,LWRISIGA ,
      &            LWRISIGF ,LIOANE   ,LIOPCCGL ,LIOWKCGL ,LIOEVCGL ,
      &            L_CHECK_CONVERGENCE,NBGTRUNC ,LBGTRUNC ,LADVSIGA ,
-     &            LEKF
+     &            LEKF     ,LWREINI
       USE YOMSENS  , ONLY : LGRVOL   ,NPSCAL   ,NGNMI    ,NJROPT   ,
      &            RPLON    ,RPLAT    ,SIGOR    ,ESIGOR   ,SCALOR   ,
      &            LOROCTV  ,LSTEP    ,LMINI
@@ -120,6 +120,7 @@
       CIOANE = 'CANERV'
       LOBSNMI=.FALSE.
       LZOWA=.TRUE.
+      LWREINI=.FALSE.         
       LNORT0=.FALSE.
       LWRIFI=.TRUE.
       LTWANA=.FALSE.
@@ -274,7 +275,8 @@
 
       WRITE(KULOUT,'('' COMMON YOMVAR '')')
       WRITE(KULOUT,'('' LINDES = '',L2,'' LTEST = '',L2
-     &    ,'' LTRREF = '',L2,'' LOBSNMI = '',L2,'' LZOWA = '',L2)')
+     &    ,'' LTRREF = '',L2,'' LOBSNMI = '',L2,'' LZOWA = '',L2
+     &    ,'' LWREINI = '',L2)')
      & LINDES,LTEST,LTRREF,LOBSNMI,LZOWA
       WRITE(KULOUT,'('' LJC = '',L2,'' LJCNMI = '',L2
      &    ,'' LJCNMTL= '',L2,'' ALPHAG = '',E13.7,/

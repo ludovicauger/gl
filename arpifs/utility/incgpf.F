@@ -9,7 +9,7 @@
 !     Write in model fields into the model gridpoint buffer. 
 !     Performs a transpose from ordering by fields to an ordering by the
 !     NPROMA based packets used in the gridpoint calculations.
-!     Warning : it is considered that PREAL contains the poles values in case ARPEGE/IFS
+!     Warning : it is considered that PREAL never contain polar values.
 
 !**   Interface.
 !     ----------
@@ -58,9 +58,13 @@
 !     Modifications.
 !     --------------
 !        Original : 95-07-19
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         -> polar values are not computed and stored any longer, only
+!            non polar values are stored in the elements 1 to NGPTOTG of PREAL,
+!            only non polar values are written on PGPBUF.
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : LELAM
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NDLSM    ,NPROMA
       USE YOMGEM   , ONLY : NLOEN
@@ -69,6 +73,8 @@
 
       IMPLICIT LOGICAL(L)
       INTEGER KSTAGPB(NDGSA:NSLBR),KFLDPTP(KGP)
+!     * first dimension of PREAL is kept to NDLON*(NDGL+2) for consistency with
+!       routines calling INCGPF, but the useful dimension is actually NGPTOTG.
       REAL PREAL(NDLON*(NDGL+2),KFIELDS)
       REAL ZFIELD(0:NDLSM,KFIELDS,NDGSA:NDGEN)
       REAL PGPBUF(KLENGPB)
@@ -84,22 +90,11 @@
 !*       1.    PREPARATIONS.
 !              --------------
 
-      LLPOLE=LRPOLE.AND.NDGSA.LE.0
-
 !     Find start index : 
-      IF (LLPOLE.OR.LELAM) THEN
-        IINDEX=0
-      ELSE
-        IINDEX=NLOEN(1)
-      ENDIF
+      IINDEX=0
 !     Find first and last latitudes : 
-      IF (LLPOLE) THEN
-        IDEB=0
-        IFIN=NDGL+1
-      ELSE
-        IDEB=1
-        IFIN=NDGL
-      ENDIF
+      IDEB=1
+      IFIN=NDGL
 
       DO JF=1,KFIELDS
 
@@ -136,13 +131,8 @@
           IPCT=JJPCT
           IGL1=NSLBCT(1,IPCT)
           IGL2=NSLBCT(2,IPCT)
-          IF(LLPOLE) THEN
-            IGLST=MAX(0,IGL1)
-            IGLEN=MIN(NDGL+1,IGL2)
-          ELSE
-            IGLST=MAX(1,IGL1)
-            IGLEN=MIN(NDGL,IGL2)
-          ENDIF
+          IGLST=MAX(1,IGL1)
+          IGLEN=MIN(NDGL,IGL2)
           IST=NCIST(IGLST)
           IEND=NCIEND(IGLEN)
           CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSA,

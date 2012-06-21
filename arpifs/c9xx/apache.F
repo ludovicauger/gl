@@ -120,6 +120,7 @@
 !           94-05-13:   by Eric Bazile (Liquid Water and Ice)
 !           95-02-13:   by Radmila Bubnova (NH variables)
 !    R. El Khatib : 97-06-02  3 NH fields
+!    R. El Khatib : 98-09-01 Remove unused arg. PTS00 from AVAL
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LSPL     ,LSPI
@@ -290,7 +291,7 @@
 
 
       CALL AVAL(KPROMA,ISTART,IPROF,KLEV,KOPLEV,
-     &          ZPRESH,ZPRESF,ZPXP,ZPXPD,PTS1,PTS2,PTS00,PORO1,
+     &          ZPRESH,ZPRESF,ZPXP,ZPXPD,PTS1,PTS2,PORO1,
      &          ZPESCH,ZPESCF,ZPXES,ZPXDES,PVAH1,PVBH1,PEORG,
      &          PPR2H,PEPR2F,PORO2,ZALFAF,ZALFAH,ZLNPR,ZALPH,ZDELP,
      &          ZRDELP,ZRTGR,ZRPRES,ZRPP,ZVDELB,ZVC,

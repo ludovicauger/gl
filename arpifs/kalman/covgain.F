@@ -43,6 +43,8 @@
 !        Modified : 95-12-22 M.Hamrud    Change of ZINT layout
 !        Modified  95-10-12   F.Veerse     add an argument to BALADS interface
 !        Modified  96-04-04   L.Isaksen    add an argument to BALADS interface
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2   ,NUMP
@@ -81,7 +83,7 @@
           ENDDO
           CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
      &     NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
-          CALL SPEREESM(1,1,ZPHI,ZINT,.FALSE.)
+          CALL SPEREESM(1,1,ZPHI,ZINT)
           DO JGL=1,NDGL
             DO JLO=1,NDLON
               ZGDPT(JLO,JGL)=ZINT(JLO+NSTAGP(JGL))
@@ -162,7 +164,7 @@
           ENDDO
           CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
      &     NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
-          CALL SPEREESM(1,1,ZPHI,ZINT,.FALSE.)
+          CALL SPEREESM(1,1,ZPHI,ZINT)
           DO JGL=1,NDGL
             DO JLO=1,NDLON
               ZGDPT(JLO,JGL)=ZINT(JLO+NSTAGP(JGL))

@@ -7,7 +7,8 @@
       USE YOMDIM   , ONLY : NSPEC2   ,NFGPUA   ,NFLEVL   ,NS2D     ,
      &            NS3D
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOSUA   ,
-     &            NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
+     &            NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP  ,
+     &            NIOSSU
       USE YOMGPSK  , ONLY : GPSUABUF
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
       USE YOMLUN   , ONLY : NULOUT

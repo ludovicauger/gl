@@ -29,7 +29,7 @@
 
 !     Externals.
 !     ----------
-!        COVREAD,COVWRIT,COVOUT,COVSIGZ,BALADS,SPEREE
+!        COVREAD,COVWRIT,COVOUT,COVSIGZ,BALADS,SPEREESM
 
 !     Reference.
 !     ----------
@@ -47,6 +47,8 @@
 !        Modified 95-12-22 M.Hamrud    Change of ZTRA layout
 !        Modified 95-10-12 F.veerse      add an argument to BALADS interface
 !        Modified 96-04-04 L. Isaksen    add an argument to BALADS interface
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLSUR   ,NSMAX    ,
@@ -102,7 +104,7 @@
         ENDDO
         CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
      &              NSMAX,NASM0,NSPEC2,ZVOR,ZPHI)
-        CALL SPEREESM(1,1,ZPHI,ZTRA,.FALSE.)
+        CALL SPEREESM(1,1,ZPHI,ZTRA)
         DO JGL=1,NDGL
           DO JLON=1,NDLON
             ZGDPT(JLON,JGL)=5560.+ZTRA(JLON+NSTAGP(JGL))

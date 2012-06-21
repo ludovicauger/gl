@@ -275,6 +275,8 @@
      &                /(MAX(ZEPS1,ZPCTDT)*RLMLT)))
           ENDIF
 !
+          ZTSP = ZTSP - ZPCTDT * RLMLT * PFONTE(JLON)
+!
           IF (LFGEL) THEN
             ZZK=PITM(JLON)*GCGEL*
      &          MAX(0.,1.-PVEG(JLON)/GVEGMX)*
@@ -316,11 +318,18 @@
 !     COMPUTATION OF DEPP RUN-OFFS.
 !*******************************************************************************
 
-        ZFLDT=TSPHY*(ZBFLO+PFTR(JLON))
-        PRUISP(JLON)=ZITSP*PITM(JLON)*(ZFLDT-MIN(PWPMX(JLON)
+        ZFLDT=TSPHY*(ZBFLO+PFTR(JLON)-PFGEL(JLON))
+        IF (LFGEL) THEN
+           ZWPMX = MAX(0.,PWPMX(JLON)-PWPI(JLON))
+           ZWFC  = MAX(0.,PWFC(JLON)*PD2(JLON)*ZCONV-PWPI(JLON))
+        ELSE
+           ZWPMX = PWPMX(JLON)
+           ZWFC  = PWFC(JLON)*PD2(JLON)*ZCONV
+        ENDIF
+
+        PRUISP(JLON)=ZITSP*PITM(JLON)*(ZFLDT-MIN(ZWPMX
      &   -PWP(JLON),MAX(-PWP(JLON),ZFLDT)))
-     &   +PC3(JLON)*ZITS(JLON)*MAX(0.,PWP(JLON)-PWFC(JLON)
-     &   *PD2(JLON)*ZCONV)
+     &   +PC3(JLON)*ZITS(JLON)*MAX(0.,PWP(JLON)-ZWFC)
       ENDDO
       RETURN
       END SUBROUTINE ACDROV

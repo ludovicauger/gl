@@ -1,8 +1,7 @@
       MODULE YEMCLI
 
-
-
       IMPLICIT NONE
+      SAVE
 
 #ifdef DOC
 

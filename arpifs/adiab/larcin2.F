@@ -1,18 +1,15 @@
       SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX
      &          ,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
-     &          ,KCUD,KULOUT,KBUF,KSTABUF,KBUFP
-     &          ,KWISA,KXLAG,KROT,KANTW,KANTV,LDPLANE
+     &          ,KBUF,KSTABUF,KBUFP
+     &          ,KWISA,KXLAG,KROT,LDPLANE
      &          ,LDQMHW,LDQMHP
      &          ,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2
-     &          ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM
+     &          ,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2
      &          ,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO
      &          ,PCOSCO,PSINCO,PSINLA,PCOPHI
-     &          ,KINDLAT,PDLLAT,KRLATX
      &          ,PURL0,PVRL0
      &          ,PUSL,PVSL,PCSL,PUSL2,PVSL2,PCSL2
-     &          ,PDUR,KPTX
-     &          ,PLON,PLAT
-     &          ,PO,PQ
+     &          ,PLON,PLAT,PO,PQ
      &          ,PUF0,PVF0
      &          ,PUF,PVF,PCF
      &          ,PUFZ,PVFZ)
@@ -33,14 +30,13 @@
 !       from the interpolation point to the grid point.
 !       At last determines the interpolation grid:
 !       - computation of the latitude and the longitude of the
-!         point situated at the upper left corner of the 16 points
-!         square (more points if CUD-5 interpolation),
+!         point situated at the upper left corner of the 16 points square,
 !         and of the interpolation point.
 !       - interpolations.
 
 !**   Interface.
 !     ----------
-!        *CALL* *LARCIN(......)
+!        *CALL* *LARCIN2(......)
 
 !        Explicit arguments :
 !        --------------------
@@ -59,34 +55,26 @@
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KCUD    - switch for CUD interpolation at origin pointS, 1->ON.
-!          KULOUT  - Output logical unity.
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
 !          KWISA   - array containing switches.
-!                    KWISA(1)=1: medium point interpolations for wind
-!                                to find trajectory.
-!                    KWISA(1)=2 (resp. 3, 4): medium (resp. origin, anterior)
-!                                point interp.
+!                    KWISA(1)=1: interpolations for wind to find trajectory.
+!                    KWISA(1)=2 (resp. 3): medium (resp. origin) point interp.
 !                    KWISA(2)=2          : 2D model.
 !                    KWISA(4)=0 (resp. 1): linear (resp. cubic) interpolations
-!                                          to find trajectory [N.B. KWISA(4)=1
-!                                          only valid for 2D model]
+!                                          to find trajectory
 !          KXLAG   - array containing switches concerning discretisations
 !                    of equations (NVLAG,NTLAG,NQLAG,NWLAG,NSVDLAG,NSPDLAG).
+!                    Only KXLAG(1) and KXLAG(4) are used in the 2D model.
 !          KROT    - KROT=1: computation of the elements po and pq
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
-!          KANTW   - 1/0: interpolation/no interpolation required at the
-!                    anterior point for momentum equation.
-!          KANTV   - 1/0: interpolation/no interpolation required at the
-!                    anterior point for continuity equation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          LDQMHX  - Use quasi-monotone interpolation in the horizontal
-!                    for field X.
+!          LDQMH[X]- Use quasi-monotone interpolation in the horizontal
+!                    for field X (Wind, eq. height).
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
 !          PC2M1   - c*c-1.
@@ -95,41 +83,32 @@
 !          PI      - number PI
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
-!          PLOCEN  - geographic longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographic latitude of the stretching
-!                    pole.
+!          PLOCEN  - geographical longitude of the stretching pole.
+!          PMUCEN  - sinus of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
-!          PLATI   - latitude on the work sphere.
+!          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCUDWM  - weights for CUD-5 meridian derivatives.
 !          PCOLON  - cosinus of the grid-point longitude on the
-!                    work sphere.
+!                    computational sphere.
 !          PSILON  - sinus of the grid-point longitude on the
-!                    work sphere.
-!          PGEMU   - sinus of the grid-point geographic latitude.
-!          PGSQM2  - cosinus of the grid-point geographic latitude.
-!          PGECLO  - cosinus of the grid-point geographic longitude.
-!          PGESLO  - sinus of the grid-point geographic longitude.
+!                    computational sphere.
+!          PGEMU   - sinus of the grid-point geographical latitude.
+!          PGSQM2  - cosinus of the grid-point geographical latitude.
+!          PGECLO  - cosinus of the grid-point geographical longitude.
+!          PGESLO  - sinus of the grid-point geographical longitude.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: x - coordinate (fractional system).
 !          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sinus of the interpolation point geographic latitude.
-!          PCOPHI  - cosinus of the geographic angle between the
+!          PSINLA  - sinus of the interpolation point geographical latitude.
+!          PCOPHI  - cosinus of the geographical angle between the
 !                    interpolation point and the grid-point.
-!          KINDLAT - Help table for horizontal box search: gives the number
-!                    of the latitude immediately north of the interpolation
-!                    point.
-!          PDLLAT  - Help table to find the normalised distance (linear weight)
-!                    between the interpolation point and the latitude
-!                    immediately north.
-!          KRLATX  - Dimension of KINDLAT and PDLLAT.
 !          PURL0   - U-component of the wind.
 !          PVRL0   - V-component of the wind.
 !          PUSL    - Quantity to interpolate at the origin or medium point
@@ -144,11 +123,6 @@
 !                    (if NWLAG=3) in the V-component of the wind equation.
 !          PCSL2   - Second quantity to interpolate at the origin point
 !                    (if NVLAG=3) in the continuity equation.
-!          PDUR    - Longitudinal derivatives of all fields at the origin point
-!                    for CUD interpolation.
-
-!        INPUT/OUTPUT:
-!          KPTX    - index for locating in array PDUR.
 
 !        OUTPUT:
 !          PLON    - computational sphere longitude of interpolation point.
@@ -175,15 +149,14 @@
 
 !     Method.
 !     -------
-!        See documentation
+!        See documentation about semi-Lagrangian scheme.
 
 !     Externals.
 !     ----------
 
-!        Called by LARMES, ELARMES and LAINOR.
-!        Calls LARCHE, LASCAW, ELASCAW,
-!              LAIDDI, LACUDW, ELACUDW, LAICDD, ELARCHE,
-!              LAIDQM.
+!        Called by LARMES2, ELARMES2 and LAINOR2.
+!        Calls LARCHE, LASCAW, ELARCHE, ELASCAW,
+!              LAIDDI, LAIDLI, LAIDQM.
 
 !     Reference.
 !     ----------
@@ -195,71 +168,97 @@
 !     Modifications.
 !     --------------
 !        Original : 98/01/19
+!        Modified July 1998 by K. YESSAD and C. TEMPERTON: cleaning
+!               - removal of the CUD-5 interpolations.
+!               - removal of the useless dummy arguments. 
+!               - complete declaration of dummy arguments.
+!               - correction of false comments.
+!               - improvement of code readability (indentation and numbering
+!                 of comments for ex.).
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
 !     INPUT:
-      INTEGER KSTABUF(KGLN:KGLX)
-      INTEGER KBUFP(KGLN:KGLX)
-      INTEGER KWISA(4)
-      INTEGER KXLAG(6)
-      REAL PLSDEPI(KGLN:KGLX)
-      REAL PLATI(KGLN:KGLX)
-      REAL PIPI0(KGLN:KGLX)
-      REAL PIPI1(KGLN:KGLX)
-      REAL PIPI2(KGLN:KGLX)
-      REAL PCUDWM(-3:6,2)
-      REAL PCOLON(KPROMA)
-      REAL PSILON(KPROMA)
-      REAL PGEMU (KPROMA)
-      REAL PGSQM2(KPROMA)
-      REAL PGECLO(KPROMA)
-      REAL PGESLO(KPROMA)
-      REAL PCOSCO(KPROMA)
-      REAL PSINCO(KPROMA)
-      REAL PSINLA(KPROMA)
-      REAL PCOPHI(KPROMA)
-      INTEGER KINDLAT(KRLATX)
-      REAL PDLLAT(KRLATX)
-      REAL PURL0(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PUSL (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PVSL (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PCSL (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PUSL2(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PVSL2(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PCSL2(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PDUR  (KASLB1,KFLDN:KFLDX,KBUF)
+      INTEGER,INTENT(IN) ::  KASLB1
+      INTEGER,INTENT(IN) ::  KPROMA
+      INTEGER,INTENT(IN) ::  KSTART
+      INTEGER,INTENT(IN) ::  KPROF
+      INTEGER,INTENT(IN) ::  KGLN
+      INTEGER,INTENT(IN) ::  KGLX
+      INTEGER,INTENT(IN) ::  KFLDN
+      INTEGER,INTENT(IN) ::  KFLDX
+      INTEGER,INTENT(IN) ::  KDLUN
+      INTEGER,INTENT(IN) ::  KDLUX
+      INTEGER,INTENT(IN) ::  KDGUN
+      INTEGER,INTENT(IN) ::  KDGUX
+      INTEGER,INTENT(IN) ::  KBUF
+      INTEGER,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
+      INTEGER,INTENT(IN) ::  KBUFP(KGLN:KGLX)
+      INTEGER,INTENT(IN) ::  KWISA(4)
+      INTEGER,INTENT(IN) ::  KXLAG(6)
+      INTEGER,INTENT(IN) ::  KROT
+      LOGICAL,INTENT(IN) ::  LDPLANE
+      LOGICAL,INTENT(IN) ::  LDQMHW
+      LOGICAL,INTENT(IN) ::  LDQMHP
+      INTEGER,INTENT(IN) ::  KSTTYP
+      REAL,INTENT(IN) ::  PDSTRET
+      REAL,INTENT(IN) ::  PC2M1
+      REAL,INTENT(IN) ::  PC2P1
+      REAL,INTENT(IN) ::  P4JP
+      REAL,INTENT(IN) ::  PI
+      REAL,INTENT(IN) ::  PDEPI
+      REAL,INTENT(IN) ::  PIS2
+      REAL,INTENT(IN) ::  PLOCEN
+      REAL,INTENT(IN) ::  PMUCEN
+      REAL,INTENT(IN) ::  PLSDEPI(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PLATI(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PIPI0(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PIPI1(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PIPI2(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PCOLON(KPROMA)
+      REAL,INTENT(IN) ::  PSILON(KPROMA)
+      REAL,INTENT(IN) ::  PGEMU (KPROMA)
+      REAL,INTENT(IN) ::  PGSQM2(KPROMA)
+      REAL,INTENT(IN) ::  PGECLO(KPROMA)
+      REAL,INTENT(IN) ::  PGESLO(KPROMA)
+      REAL,INTENT(IN) ::  PCOSCO(KPROMA)
+      REAL,INTENT(IN) ::  PSINCO(KPROMA)
+      REAL,INTENT(IN) ::  PSINLA(KPROMA)
+      REAL,INTENT(IN) ::  PCOPHI(KPROMA)
+      REAL,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PUSL (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PVSL (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PCSL (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PUSL2(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PVSL2(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PCSL2(KASLB1,KFLDN:KFLDX,KBUF)
+
 !     OUTPUT:
-      REAL PLON(KPROMA)
-      REAL PLAT(KPROMA)
-      REAL PO  (KPROMA)
-      REAL PQ  (KPROMA)
-      REAL PUF0(KPROMA)
-      REAL PVF0(KPROMA)
-      REAL PUF (KPROMA)
-      REAL PVF (KPROMA)
-      REAL PCF (KPROMA)
-      REAL PUFZ(KPROMA)
-      REAL PVFZ(KPROMA)
+      REAL,INTENT(OUT) ::  PLON(KPROMA)
+      REAL,INTENT(OUT) ::  PLAT(KPROMA)
+      REAL,INTENT(OUT) ::  PO  (KPROMA)
+      REAL,INTENT(OUT) ::  PQ  (KPROMA)
+      REAL,INTENT(OUT) ::  PUF0(KPROMA)
+      REAL,INTENT(OUT) ::  PVF0(KPROMA)
+      REAL,INTENT(OUT) ::  PUF (KPROMA)
+      REAL,INTENT(OUT) ::  PVF (KPROMA)
+      REAL,INTENT(OUT) ::  PCF (KPROMA)
+      REAL,INTENT(OUT) ::  PUFZ(KPROMA)
+      REAL,INTENT(OUT) ::  PVFZ(KPROMA)
+
 !     LOCAL:
       REAL ZDLAT(KPROMA)
-      REAL ZCLA (KPROMA,1,2-KCUD:4)
-      REAL ZDLO (KPROMA,1,-3*KCUD:3+3*KCUD)
-      REAL ZDX1 (KCUD*KPROMA,1,-1:3)
-      REAL ZDX2 (KCUD*KPROMA,1,-1:3)
-      REAL ZDX3 (KCUD*KPROMA,1,-1:3)
-      REAL ZDX4 (KCUD*KPROMA,1,-1:3)
-      INTEGER IL0  (KPROMA,1,-3*KCUD:3+3*KCUD)
-      INTEGER ILH0 (KPROMA,1,-3*KCUD:3+3*KCUD)
-      INTEGER ILEV (KPROMA)
-      REAL ZDVER   (KPROMA)
-      REAL ZVINTW  (KPROMA,1,2:4)
-      REAL ZIL     (KPROMA,1,4)
+      REAL ZCLA (KPROMA,1,2:4)
+      REAL ZDLO (KPROMA,1,0:3)
+      INTEGER IL0  (KPROMA,1,0:3)
+      INTEGER ILH0 (KPROMA,1,0:3)
       REAL ZUF     (KPROMA)
       REAL ZVF     (KPROMA)
       REAL ZTF     (KPROMA)
+!     * ZIL will become useless when removing sequence 2.02 in ELASCAW
+      REAL ZIL
 
 !     ------------------------------------------------------------------
 
@@ -268,31 +267,34 @@
 
       IHOR=0
 
+!     * I[X]LAG:
       IVLAG=KXLAG(1)
       IWLAG=KXLAG(4)
 
-      IF (KCUD.EQ.1.AND.KWISA(1).EQ.3) THEN
-        INCUD=1
-      ELSEIF (KCUD.EQ.1.AND.KWISA(1).EQ.4) THEN
-        IF (IWLAG.EQ.3.AND.IVLAG.EQ.3) THEN
-          INCUD=0
-        ELSE
-          INCUD=1
-        ENDIF
+!     * Cubic interpolations required for trajectory or not.
+      IF (KWISA(4).EQ.1) THEN
+        LLCUTRA=.TRUE.
       ELSE
-        INCUD=0
+        LLCUTRA=.FALSE.
       ENDIF
 
-      IF (KWISA(1).EQ.0) THEN
-        IWIS=201
-      ELSEIF (KWISA(1).EQ.-1) THEN
-        IWIS=202
-      ELSEIF (KWISA(1).EQ.1.OR.KWISA(1).EQ.2.OR.KWISA(1).EQ.3) THEN
+!     * Input variable IWIS for LASCAW.
+      IF (KWISA(1).EQ.1) THEN
+!       * trajectory research.
+        IF (LLCUTRA) THEN
+          IWIS=203
+        ELSE
+          IWIS=201
+        ENDIF
+      ELSEIF (KWISA(1).EQ.2) THEN
+!       * medium point interpolations.
+        IWIS=203
+      ELSEIF (KWISA(1).EQ.3) THEN
+!       * origin point interpolations.
         IWIS=203
       ELSE
         IWIS=-999
-        WRITE (KULOUT,*) 'LARCIN: WRONG VALUE FOR IWIS.'
-        CALL ABOR1('LARCIN: ABOR1 CALLED')
+        CALL ABOR1('LARCIN2: WRONG VALUE FOR IWIS')
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -305,6 +307,9 @@
 !                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
 !              PQ = (-1 / (1+cos(PHI)) )
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
+!
+!              Variables, the name of which ends by 'USELESS', are useless
+!              in a 2D model.
 !     ------------------------------------------------------------------
 
       IF (LDPLANE) THEN
@@ -315,25 +320,16 @@
      &     PCOSCO,PSINCO,PO,PQ,PLON,PLAT)
         ENDIF
 
-        IF (INCUD.EQ.0) THEN
-          CALL ELASCAW(KASLB1,KPROMA,KSTART,KPROF,1,KGLN,KGLX
-     &     ,KDLUN,KDLUX,KDGUN,KDGUX
-     &     ,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0
-     &     ,PCOSCO,PSINCO,ZLEV
-     &     ,ZVETAF,ZVETAH,IVAUTF,IVAUTN,ZVCUICO,1,1.0
-     &     ,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)
-     &     ,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW,ZIL
-     &     )
-        ELSE
-          CALL ELACUDW(KASLB1,KPROMA,KSTART,KPROF,1,KGLN,KGLX
-     &     ,KDLUN,KDLUX,KDGUN,KDGUX
-     &     ,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR
-     &     ,PCOSCO,PSINCO,ZLEV
-     &     ,ZVETAF,IVAUTF,IVAUTN,ZVCUICO,1,1.0
-     &     ,ZDLAT,ZCLA
-     &     ,ZDLO,ZDX1,ZDX2,ZDX3,ZDX4
-     &     ,IL0,ILH0,ILEV,ZDVER,ZVINTW)
-        ENDIF
+        CALL ELASCAW(KASLB1,KPROMA,KSTART,KPROF,1,KGLN,KGLX
+     &   ,KDLUN,KDLUX,KDGUN,KDGUX
+     &   ,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0
+     &   ,PCOSCO,PSINCO,ZLEVUSELESS
+     &   ,ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS,IVAUTNUSELESS
+     &   ,ZVCUICOUSELESS,1,1.0
+     &   ,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)
+     &   ,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS
+     &   ,ZHVWUSELESS,ZIL
+     &   )
 
       ELSE
 
@@ -344,42 +340,28 @@
      &   ,PCOSCO,PSINCO,PSINLA,PCOPHI
      &   ,KROT,PLON,PLAT,PO,PQ)
 
-        IF (INCUD.EQ.0) THEN
-          CALL LASCAW(KASLB1,KPROMA,KSTART,KPROF,1,KGLN,KGLX
-     &     ,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0
-     &     ,P4JP,PIS2,PLSDEPI,PLATI
-     &     ,PIPI0,PIPI1,PIPI2,PLON,PLAT,ZLEV
-     &     ,ZVETAF,ZVETAH,IVAUTF,IVAUTN,ZVCUICO,1,1.0
-     &     ,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)
-     &     ,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW,ZIL)
-        ELSE
-          CALL LACUDW(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX
-     &     ,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR
-     &     ,P4JP,PI,PIS2,PLSDEPI,PLATI
-     &     ,PLON,PLAT,ZLEV
-     &     ,ZVETAF,IVAUTF,IVAUTN,ZVCUICO,1,1.0
-     &     ,KINDLAT,PDLLAT,KRLATX
-     &     ,ZDLAT,ZCLA
-     &     ,ZDLO,ZDX1,ZDX2,ZDX3,ZDX4
-     &     ,IL0,ILH0,ILEV,ZDVER,ZVINTW)
-        ENDIF
+        CALL LASCAW(KASLB1,KPROMA,KSTART,KPROF,1,KGLN,KGLX
+     &   ,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0
+     &   ,P4JP,PIS2,PLSDEPI,PLATI
+     &   ,PIPI0,PIPI1,PIPI2,PLON,PLAT,ZLEVUSELESS
+     &   ,ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS,IVAUTNUSELESS
+     &   ,ZVCUICOUSELESS,1,1.0
+     &   ,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)
+     &   ,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS
+     &   ,ZHVWUSELESS)
 
       ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.    MEDIUM POINT INTERPOLATIONS OF WIND
-!              FOR COMPUTATION OF MEDIUM POINT.
-!              -----------------------------------
+!*       3.    INTERPOLATIONS OF WIND FOR TRAJECTORY RESEARCH.
+!              -----------------------------------------------
 
       IF (KWISA(1).EQ.1) THEN
 
-!*        3.2  2D SHALLOW WATER MODEL.
-
         LLTDLX=.FALSE.
-        IF (KWISA(4).EQ.1) THEN
-
-!*        3.21 12 points interpolations.
+        IF (LLCUTRA) THEN
+!*        * 12 points interpolations.
           CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
      &     ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
      &     ,PURL0,PUF0)
@@ -387,8 +369,7 @@
      &     ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
      &     ,PVRL0,PVF0)
         ELSE
-
-!*        3.22 Linear interpolations.
+!*        * Bilinear interpolations.
           CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
      &     ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)
      &     ,PURL0,PUF0)
@@ -401,16 +382,14 @@
 
 !     ------------------------------------------------------------------
 
-!*       5.    MEDIUM POINT INTERPOLATIONS. 2D MODEL.
-!              --------------------------------------
+!*       4.    MEDIUM POINT INTERPOLATIONS.
+!              ----------------------------
 
       IF (KWISA(1).EQ.2.AND.IVLAG.EQ.1) THEN
 
         LLTDLX=.FALSE.
 
-!*       5.01  12 points interpolations for semi lagrangian terms
-!              in continuity equation (NVLAG=1).
-!              (2D shallow water model).
+!*      12 points interpolations for continuity equation term.
 
         CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
      &   ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
@@ -420,77 +399,42 @@
 
 !     ------------------------------------------------------------------
 
-!*       7.    ORIGIN POINT INTERPOLATIONS. 2D MODEL.
-!              --------------------------------------
+!*       5.    ORIGIN POINT INTERPOLATIONS.
+!              ----------------------------
 
       IF (KWISA(1).EQ.3) THEN
 
-        IF (KCUD.EQ.1) THEN
-
-!           Initialisation of indices for array PDUR.
-
-          ILVP2=1
-          IPTX=KFLDN
-          IDU=IPTX
-          IPTX=IPTX+ILVP2
-          IDV=IPTX
-          IPTX=IPTX+ILVP2
-          IDC=IPTX
-          IPTX=IPTX+ILVP2
-
-        ENDIF
-
-!*       7.01 Interpolations for semi lagrangian terms
-!              (2D shallow water model).
-
         LLTDLX=.FALSE.
-        IF (KCUD.EQ.1) THEN
-          CALL LAICDD(KASLB1,KPROMA,KSTART,KPROF,1
-     &     ,KFLDN,KFLDX,KBUF,ZDLAT,ZDLO
-     &     ,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,IL0,LLTDLX,KDLX,PCUDWM
-     &     ,PUSL,PDUR(1,IDU,1),PUF)
-          CALL LAICDD(KASLB1,KPROMA,KSTART,KPROF,1
-     &     ,KFLDN,KFLDX,KBUF,ZDLAT,ZDLO
-     &     ,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,IL0,LLTDLX,KDLX,PCUDWM
-     &     ,PVSL,PDUR(1,IDV,1),PVF)
-          CALL LAICDD(KASLB1,KPROMA,KSTART,KPROF,1
-     &     ,KFLDN,KFLDX,KBUF,ZDLAT,ZDLO
-     &     ,ZDX1,ZDX2,ZDX3,ZDX4,ZCLA,IL0,LLTDLX,KDLX,PCUDWM
-     &     ,PCSL,PDUR(1,IDC,1),PCF)
+        IF(.NOT.LDQMHW) THEN
+          CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
+     &     ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &     ,PUSL,PUF)
+          CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
+     &     ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &     ,PVSL,PVF)
         ELSE
-          IF(.NOT.LDQMHW) THEN
-            CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PUSL,PUF)
-            CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PVSL,PVF)
-          ELSE
-            CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PUSL,PUF)
-            CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PVSL,PVF)
-          ENDIF
-          IF(.NOT.LDQMHP) THEN
-            CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PCSL,PCF)
-          ELSE
-            CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
-     &       ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
-     &       ,PCSL,PCF)
-          ENDIF
+          CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
+     &     ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &     ,PUSL,PUF)
+          CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
+     &     ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &     ,PVSL,PVF)
+        ENDIF
+        IF(.NOT.LDQMHP) THEN
+          CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
+     &     ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &     ,PCSL,PCF)
+        ELSE
+          CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
+     &     ,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX
+     &     ,PCSL,PCF)
         ENDIF
 
         IF (IWLAG.EQ.3) THEN
-!           Save PUF,PVF in case of refined treatment of
-!           Coriolis term in 2TL scheme:
-          DO JROF=KSTART,KPROF
-            PUFZ(JROF)=PUF(JROF)
-            PVFZ(JROF)=PVF(JROF)
-          ENDDO
+!         Save PUF,PVF in case of refined treatment of
+!         Coriolis term in 2TL scheme:
+          PUFZ(KSTART:KPROF)=PUF(KSTART:KPROF)
+          PVFZ(KSTART:KPROF)=PVF(KSTART:KPROF)
           CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN
      &     ,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)
      &     ,PUSL2,ZUF)
@@ -513,14 +457,6 @@
         ENDIF
 
       ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       9.    ANTERIOR POINT INTERPOLATIONS. 2D MODEL.
-!              ----------------------------------------
-
-!C    For two time level scheme if interpolations of t-dt values are needed.
-!C    To be coded later.
 
 !     ------------------------------------------------------------------
 

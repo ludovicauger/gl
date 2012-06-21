@@ -1,7 +1,7 @@
       SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG
      &                 ,PBT,KSTEP,LDTWOTL,LDSETTLS,PXI              
-     &                 ,KNODEC,PESGP,PESGM,PESGA
-     &                 ,PD3Y0,PD3Y9,PYNLT9,PYL0,PYL9,PYL99,PYT1
+     &                 ,PESGP,PESGM
+     &                 ,PD3Y0,PD3Y9,PYNLT9,PYL0,PYL9,PYT1
      &                 )
 
 #ifdef DOC
@@ -26,9 +26,7 @@
 !          prognostic variable, like in routine LATTEX, with a t-dt value 
 !          (for 3TL SL scheme) or t value (for 2TL SL scheme) equal to zero, 
 !          but with the following simplifications and differences:
-!          - Explicit adiabatic contribution (term ZMOY1Y) is zero. The
-!            consequence is that PYNLT9 is dimensioned to (KPROMA,KFLEV)
-!            and not (KPROMA,KFLEV,2) and only contains SI contribution.
+!          - Explicit adiabatic contribution (term ZMOY1Y) is zero.
 !          - There is no physics, so all SI terms are added to PYT1 in
 !            this routine and ZYSI is not saved in an array.
 !          - Only KYLAG=3 is currently coded. Instructions for KYLAG=1
@@ -38,8 +36,6 @@
 !            for 2TL SL scheme (resp. for 3TL SL scheme) and physics are zero.
 !          - For a 3TL SL scheme, code is identical for KYLAG=1,2 or 3.
 !          - For a 2TL SL scheme, code is identical for KYLAG=2 or 3.
-!          - KNODEC=2 is not yet coded for non-hydrostatic scheme, so
-!            corresponding instructions are provisionally commented.
 
 !          The following quantities (after interpolations for quantities,
 !          the name of which starts by "PYL") will be necessary in routine
@@ -72,24 +68,22 @@
 !                    time-integration steps of a leap-frog scheme.
 !          KSTEP   - Number of the current time-step.
 !          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
-           LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL
+!          LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL
 !          PXI     - coeff. for "alternative averaging" in 2TL scheme      
-!          KNODEC  - Order of the decentering (1 or 2).
-!          PESGP   - (1 + decentering factor) for linear terms (SI scheme).
-!          PESGM   - (1 - KNODEC * decentering factor) for linear terms.
-!          PESGA   - ( (KNODEC-1) * decentering factor ) for linear terms.
+!          PESGP   - (1 + uncentering factor).
+!          PESGM   - (1 - uncentering factor).
 !          PD3Y0   - semi-implicit term at time t for Y equation.
 !          PD3Y9   - semi-implicit term at time t-dt for Y equation.
 
 !        INPUT/OUTPUT:
 !          PYNLT9  - nonlinear term in Y-equn at t-dt.
+
+!        OUTPUT:
 !          PYL0    - semi-lagrangian quantity to be interpolated at the
 !                    medium point if KWLAG=1 and 2TL SL scheme
 !                    for the Y equation.
 !          PYL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the Y equation.
-!          PYL99   - semi-lagrangian quantity to be interpolated at the
-!                    anterior point for the Y equation.
 !          PYT1    - t+dt term and other final point terms
 !                    for the Y equation.
 
@@ -122,80 +116,142 @@
 !        Modified JUL 1997 by R. BUBNOVA: introducing XIDT, new treatment
 !          for 2TL scheme.
 !        Modified June 1998 by Martin Charron: Introduction of 
-!              LSETTLS=.T. and correction of an error on the variable 
-!              PYT1.
+!              LSETTLS=.T. and correction of an error on the variable PYT1.
+!        K. YESSAD (July 1998): cleaning
+!         - removal of option NODEC=2
+!         - clearer writing of options LSETTLS=T/F
+!         - clearer writing of options XIDT>0/VESL>0
+!         - add uncentering in the stable extrapolation (under LDSETTLS)
+!           when VESL>0 to avoid instability in the momentum equation.
+!         - activation of KYLAG=1
+!         - rewrite code in a more vectorisable way.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
 !     INPUT:
-      REAL PESGP
-      REAL PESGM
-      REAL PESGA
-      REAL PD3Y0(KPROMA,KFLEV)
-      REAL PD3Y9(KPROMA,KFLEV)
+      INTEGER,INTENT(IN) ::  KPROMA
+      INTEGER,INTENT(IN) ::  KSTART
+      INTEGER,INTENT(IN) ::  KPROF
+      INTEGER,INTENT(IN) ::  KFLEV
+      INTEGER,INTENT(IN) ::  KFLSA
+      INTEGER,INTENT(IN) ::  KFLEN
+      INTEGER,INTENT(IN) ::  KYLAG
+      REAL,INTENT(IN) ::  PBT
+      INTEGER,INTENT(IN) ::  KSTEP
+      LOGICAL,INTENT(IN) ::  LDTWOTL
+      LOGICAL,INTENT(IN) ::  LDSETTLS
+      REAL,INTENT(IN) ::  PXI
+      REAL,INTENT(IN) ::  PESGP
+      REAL,INTENT(IN) ::  PESGM
+      REAL,INTENT(IN) ::  PD3Y0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PD3Y9(KPROMA,KFLEV)
+
 !     INPUT/OUTPUT:
-      REAL PYNLT9(KPROMA,KFLEV)
-      REAL PYL0(KPROMA,KFLSA:KFLEN)
-      REAL PYL9(KPROMA,KFLSA:KFLEN)
-      REAL PYL99(KPROMA,KFLSA:KFLEN)
-      REAL PYT1(KPROMA,KFLEV)
+      REAL,INTENT(INOUT) ::  PYNLT9(KPROMA,KFLEV)
+
+!     OUTPUT:
+      REAL,INTENT(OUT) ::  PYL0(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(OUT) ::  PYL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(OUT) ::  PYT1(KPROMA,KFLEV)
+
+!     LOCAL:
+      REAL ZYSI(KPROMA)
+      REAL ZMOYYNL(KPROMA)
+      REAL ZYNLT0(KPROMA)
 
 !     ------------------------------------------------------------------
+
+      IF (KSTEP.LE.0) THEN
+        ZXIGM=(1.-PXI)
+        ZXIGP=(1.+PXI)
+      ELSE
+        ZXIGM=(1.+PXI)
+        ZXIGP=(1.+PXI)
+      ENDIF
 
 !*       1.   Strange variable "Y" equation.
 
       IF (LDTWOTL) THEN
 
         DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
 
-            ZYSI=PBT*PD3Y0(JROF,JLEV)
+          ZYSI(KSTART:KPROF)=PBT*PD3Y0(KSTART:KPROF,JLEV)
 
-            IF (KSTEP.LE.0) THEN
-              ZYNLT9SI=ZYSI
-              ZMOYYSI=ZYSI
+          IF (KSTEP.LE.0) THEN
+            ZMOYYNL(KSTART:KPROF)=ZYSI(KSTART:KPROF)
+            ZYNLT0(KSTART:KPROF)=ZYSI(KSTART:KPROF)
+          ELSE
+            IF (PXI.GT.0.) THEN
+              IF (LDSETTLS) THEN
+                ZMOYYNL(KSTART:KPROF)=2.*(1.+PXI)*ZYSI(KSTART:KPROF)
+     &           -PYNLT9(KSTART:KPROF,JLEV)
+                ZYNLT0(KSTART:KPROF)=(1.+PXI)*ZYSI(KSTART:KPROF)
+              ELSE
+                ZMOYYNL(KSTART:KPROF)=1.5*(1.+PXI)*ZYSI(KSTART:KPROF)
+     &           -0.5*PYNLT9(KSTART:KPROF,JLEV)
+              ENDIF
             ELSE
-              ZYNLT9SI=PYNLT9(JROF,JLEV)
-              ZMOYYSI=1.5*ZYSI-0.5*ZYNLT9SI
+              IF (LDSETTLS) THEN
+                ZMOYYNL(KSTART:KPROF)=(1.+PESGM)*ZYSI(KSTART:KPROF)
+     &           -PYNLT9(KSTART:KPROF,JLEV)
+                ZYNLT0(KSTART:KPROF)=ZYSI(KSTART:KPROF)
+              ELSE
+                ZMOYYNL(KSTART:KPROF)=1.5*ZYSI(KSTART:KPROF)
+     &           -0.5*PYNLT9(KSTART:KPROF,JLEV)
+              ENDIF
             ENDIF
-            PYNLT9(JROF,JLEV)=ZYSI
-            ZZYSI=ZYSI+0.5*PXI*(ZYNLT9SI-ZYSI)
-!C           IF (KYLAG.EQ.1) THEN
-!C              PYL0(JROF,JLEV)=PYL0(JROF,JLEV)+2.*ZMOYYSI
-!C              PYL9(JROF,JLEV)=PYL9(JROF,JLEV)-PESGM*ZYSI
-!CC             IF (KNODEC.EQ.2) THEN
-!CC                PYL99(JROF,JLEV)=PYL99(JROF,JLEV)
-!CC  S                             -PESGA*ZYNLT9SI
-!CC             ENDIF
-!C           ELSE IF (KYLAG.EQ.2.OR.KYLAG.EQ.3) THEN
-            IF (LDSETTLS) THEN
-              PYL9(JROF,JLEV)=(1.+PXI)*(-PESGM*ZYSI+2.*ZYSI-ZYNLT9SI)
-              PYT1(JROF,JLEV)=ZYSI
+          ENDIF
+          IF (PXI.GT.0.) THEN
+            PYNLT9(KSTART:KPROF,JLEV)=(1.+PXI)*ZYSI(KSTART:KPROF)
+          ELSE
+            PYNLT9(KSTART:KPROF,JLEV)=ZYSI(KSTART:KPROF)
+          ENDIF
+          IF (KYLAG.EQ.1) THEN
+            IF (PXI.GT.0.) THEN
+              PYL0(KSTART:KPROF,JLEV)=2.*ZMOYYNL(KSTART:KPROF)
+              PYT1(KSTART:KPROF,JLEV)=0.
+              PYL9(KSTART:KPROF,JLEV)=-ZXIGM*ZYSI(KSTART:KPROF)
             ELSE
-              PYL9(JROF,JLEV)=PESGM*(ZMOYYSI-ZZYSI)
-              PYT1(JROF,JLEV)=PESGP*ZMOYYSI*(1.0+PXI)
+              PYL0(KSTART:KPROF,JLEV)=2.*ZMOYYNL(KSTART:KPROF)
+              PYT1(KSTART:KPROF,JLEV)=0.
+              PYL9(KSTART:KPROF,JLEV)=-PESGM*ZYSI(KSTART:KPROF)
             ENDIF
-!CC             IF (KNODEC.EQ.2) THEN
-!CC                PYL99(JROF,JLEV)=PYL99(JROF,JLEV)
-!CC  S                             +PESGA*(ZMOYYSI-ZYNLT9SI)
-!CC             ENDIF
-!C           ENDIF
+          ELSE IF (KYLAG.EQ.2.OR.KYLAG.EQ.3) THEN
+            IF (PXI.GT.0.) THEN
+              IF (LDSETTLS) THEN
+                PYL9(KSTART:KPROF,JLEV)=ZMOYYNL(KSTART:KPROF)
+     &           -ZXIGM*ZYSI(KSTART:KPROF)
+                PYT1(KSTART:KPROF,JLEV)=ZYNLT0(KSTART:KPROF)
+              ELSE
+                PYL9(KSTART:KPROF,JLEV)=ZMOYYNL(KSTART:KPROF)
+     &           -ZXIGM*ZYSI(KSTART:KPROF)
+                PYT1(KSTART:KPROF,JLEV)=ZMOYYNL(KSTART:KPROF)
+              ENDIF
+            ELSE
+              IF (LDSETTLS) THEN
+                PYL9(KSTART:KPROF,JLEV)=ZMOYYNL(KSTART:KPROF)
+     &           -PESGM*ZYSI(KSTART:KPROF)
+                PYT1(KSTART:KPROF,JLEV)=PESGP*ZYNLT0(KSTART:KPROF)
+              ELSE
+                PYL9(KSTART:KPROF,JLEV)=PESGM*(ZMOYYNL(KSTART:KPROF)
+     &           -ZYSI(KSTART:KPROF))
+                PYT1(KSTART:KPROF,JLEV)=PESGP*ZMOYYNL(KSTART:KPROF)
+              ENDIF
+            ENDIF
+          ENDIF
 
-          ENDDO
         ENDDO
 
       ELSE
 
         DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
 
-            PYL9(JROF,JLEV)=PESGM*PBT      
-     &       *(PD3Y0(JROF,JLEV)-PD3Y9(JROF,JLEV))
-            PYT1(JROF,JLEV)=PESGP*PBT      
-     &       *PD3Y0(JROF,JLEV)
+          PYL9(KSTART:KPROF,JLEV)=PESGM*PBT      
+     &     *(PD3Y0(KSTART:KPROF,JLEV)-PD3Y9(KSTART:KPROF,JLEV))
+          PYT1(KSTART:KPROF,JLEV)=PESGP*PBT      
+     &     *PD3Y0(KSTART:KPROF,JLEV)
 
-          ENDDO
         ENDDO
 
       ENDIF

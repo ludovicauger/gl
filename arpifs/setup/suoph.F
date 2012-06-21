@@ -82,6 +82,8 @@
 !                                            coef. for simpl.rad.scheme
 !        Modified by M.Fisher     : 97-01-28 added CFNSKFY and CFNSKFZ
 !        R. El Khatib : 98-01-30  : "exact" majoration for MAXFIELD
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LLPOLE, LLPOLE1 and these variables in CALL SUFRAME.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -175,14 +177,9 @@
 
 !*       3.2  DEFINE STANDARD FRAME
 
-        IF (NCONF.EQ.951.OR.NCONF.EQ.952) THEN
-          LLPOLE=.FALSE.
-        ELSE
-          LLPOLE=.TRUE.
-        ENDIF
         CNMCA = 'CADRE.STANDARD  '
         LLGARD = .TRUE.
-        CALL SUFRAME(CNMCA,LLPOLE,RMUCEN,RLOCEN,RSTRET,NSTTYP,NSMAX,
+        CALL SUFRAME(CNMCA,RMUCEN,RLOCEN,RSTRET,NSTTYP,NSMAX,
      &   NDGLG,NDLON,NLOENG(1),NMENG(1),RMU(1),LLGARD,NFLEVG,
      &   VP00,VALH,VBH)
 
@@ -199,9 +196,8 @@
      &       IIDMOPL)
           ENDIF
 
-          LLPOLE1=.FALSE.
           CTCCA = 'CADRE.RADCOEF  '
-          CALL SUFRAME(CTCCA,LLPOLE1,RMUCEN,RLOCEN,RSTRET,NSTTYP,
+          CALL SUFRAME(CTCCA,RMUCEN,RLOCEN,RSTRET,NSTTYP,
      &     NTCMAX,NDGLG,NDLON,NLOENG(1),NMENTC(1),RMU(1),
      &     LLGARD,NFLEVG,VP00,VALH,VBH)
 

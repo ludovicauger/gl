@@ -2,11 +2,11 @@
 
 
       USE YOMCT0   , ONLY : NCONF    ,NPROCB   ,NPROCNPH ,NPRINTLEV,
-     &            LIOLPOL  ,LFPOS    ,LMESSP   ,LALLOPR  ,LELAM
+     &            LIOLPOL  ,LMESSP   ,LALLOPR  ,LELAM
       USE YOMDIM   , ONLY : NDGLL    ,NDGSA    ,NDGSAG   ,NDGSAL   ,
      &            NDGEN    ,NDGENG   ,NDGENL   ,NSMAX    ,
      &            NSPOLEGL ,NLEI3    ,NUMP     ,NUMCP    ,NMSMAX
-      USE YOMMP    , ONLY : NPHASE   ,NUMPROCGP,NUMVMO   ,NUMVMOJB ,
+      USE YOMMP    , ONLY : NPHASE   ,NUMVMO   ,NUMVMOJB ,
      &            MYLATS   ,NVMODIST
       USE YOMLAP   , ONLY : MYMS
       USE YOMLUN   , ONLY : NULOUT
@@ -53,6 +53,7 @@
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS,
 !         allocation of NFPCORE.
 !        K. YESSAD (APRIL 1997): add NUMPROCGP.
+!        Modified : 98-10-06 R. El Khatib - Remove NUMPROCGP
 !     ------------------------------------------------------------------
 
 #endif
@@ -90,11 +91,6 @@
           ALLOCATE(NLENGB(NPROCNPH,NPROCNPH))
           IF(LLP)WRITE(IU,9) 'NLENGB   ',SIZE(NLENGB),SHAPE(NLENGB)
         ENDIF
-      ENDIF
-
-      IF (LMESSP.AND.LFPOS) THEN
-        ALLOCATE(NUMPROCGP(NGPTOTG))
-        IF(LLP)WRITE(IU,9) 'NUMPROCGP',SIZE(NUMPROCGP),SHAPE(NUMPROCGP)
       ENDIF
 
       IF (.NOT.(NCONF.EQ.911.OR.NCONF.EQ.912.OR.LIOLPOL.OR.LELAM)) THEN

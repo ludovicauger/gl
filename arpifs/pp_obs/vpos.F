@@ -6,7 +6,7 @@
      &                PTT0 ,PTT0L ,PTT0M ,PQT0 ,PQT0L ,PQT0M ,
      &                PLT0 ,PLT0L ,PLT0M ,PIT0 ,PIT0L ,PIT0M ,
      &                PSPT0,PSPT0L,PSPT0M,PSVT0,PAT0  ,PSPD0 ,PSVD0,
-     &                POROG,PRCORI,PGM   ,POROGL,POROGM,PFPTS0,
+     &                POROG,PRCORI,PGM   ,POROGL,POROGM,
      &                LDMSLP,LDORO,LDGM,LDSP,LDFOL,
      &                LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,LDWWS,
      &                KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,
@@ -45,6 +45,7 @@
       USE PTRGPD   , ONLY : MVARSF   ,MVEXTRA
       USE YOMCST   , ONLY : RG
       USE YOMSTA   , ONLY : RDTDZ1
+      USE YOMGEM   , ONLY : VBH      ,VAH    
 
 #ifdef DOC
 
@@ -98,7 +99,6 @@
 !        POROG     : Orography
 !        PRCORI    : Coriolis force
 !        PGM       : Map factor
-!        PFPTS0    : Surface temperature based on standard atmosphere.
 !   --  longitudinal derivatives ---
 !        PTT0L     : temperature time t
 !        PSPT0L    : surface pressure variable time t
@@ -245,6 +245,7 @@
 !        Modified : 95-03-01 by M.Hamrud (F90 re-write)
 !        Modified : MARCH 1997 by K. YESSAD (parallelisation).
 !    R. El Khatib : 97-06-02  3 NH fields
+!    R. El Khatib : 98-08-27  Adiabatic pp.
 !     ------------------------------------------------------------------
 #endif
 
@@ -253,7 +254,6 @@
 
 !     ==== CONTROL VARIABLES ===
 
-!     LLPHY   : .TRUE. if parameterisations are active
 !     LLUAPP  : .TRUE. if any actual post-processing is requested
 
 !     LLUMOM  : .TRUE. if U momentum                         pp is requested
@@ -342,7 +342,7 @@
       REAL PSPT0(NPROMA), PSPT0L(NPROMA), PSPT0M(NPROMA)
 
       REAL POROG(NPROMA), PRCORI(NPROMA), PGM   (NPROMA)
-      REAL POROGL(NPROMA),POROGM(NPROMA), PFPTS0(NPROMA)
+      REAL POROGL(NPROMA),POROGM(NPROMA)
 
 !     External orography and surface temperature for post-processing :
       REAL    ZXTSURF(NPROMA), ZXTCORR(NPROMA)
@@ -363,6 +363,7 @@
       REAL    ZSURF(NPROMA), ZPP(NPROMA)
       REAL    ZSVPP(NPROMA,NFPXLEV,NFPASS)
       INTEGER ILVPDUMM(NFPXLEV)
+      REAL,ALLOCATABLE :: ZIPH(:,:), ZIPF(:,:), ZTSTAR(:), ZTSEA(:)
 
       INTERFACE
 #include "sc2rdg.h"
@@ -378,7 +379,6 @@
 !        1.2   INTERFACE TO SURFACE VARIABLES ARRAY
 
       IEXTPTR=1
-      LLPHY=LMPHYS.OR.LEPHYS
       IF( CDCONF.EQ.'H'.OR.CDCONF.EQ.'S'.OR.
      &   ( NVEXTR.GT.0.AND.NCEXTR.GT.0 ) ) THEN
 
@@ -387,13 +387,33 @@
         CALL SC2RDG(NPROMA,KPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
      &   NLENGPPB,NSTAGPPB(KPCT),KSTGLO,LIOGPP,
      &   KST,KEND,NPCKFGP,NEXPBGP,ZGPP)
-        DO JROF=KST,KEND
+
+        ZIOROG(KST:KEND)=ZGPP(KST:KEND,MVARSF-1+NVSF)
+
 ! not used for LECMWF:  ZITSURF substituted by T1(NFLEV-1)
 !                       ZXTSURF not used (only one T profile )
-          ZITSURF(JROF)=ZGPP(JROF,MRESVR0-1+NVRS)
-          ZXTSURF(JROF)=ZGPP(JROF,MTRENU0)
-          ZIOROG (JROF)=ZGPP(JROF,MVARSF-1+NVSF)
-        ENDDO
+        IF (LMPHYS.OR.LEPHYS) THEN
+          ZITSURF(KST:KEND)=ZGPP(KST:KEND,MRESVR0-1+NVRS)
+          ZXTSURF(KST:KEND)=ZGPP(KST:KEND,MTRENU0)
+        ELSE
+!         Compute T* :
+          ALLOCATE(ZIPH(NPROMA,0:NFLEVG))
+          ALLOCATE(ZIPF(NPROMA,NFLEVG))
+          ALLOCATE(ZTSTAR(NPROMA))
+          ALLOCATE(ZTSEA(NPROMA))
+          ZIPH(KST:KEND,NFLEVG)=PSPT0(KST:KEND)
+          CALL GPPRE(NPROMA,KST,KEND,NFLEVG,VAH,VBH,ZIPH,ZIPF)
+          CALL CTSTAR(NPROMA,KST,KEND,PTT0(1,NFLEVG-1),
+     &     ZIPH(1,NFLEVG),ZIPF(1,NFLEVG-1),POROG,ZTSTAR,ZTSEA)
+          ZITSURF(KST:KEND)=ZTSTAR(KST:KEND)
+          DO JGL=KST,KEND
+            ZXTSURF(JGL)=ZTSEA(JGL)+(RDTDZ1/RG)*ZIOROG(JGL)
+          ENDDO
+          DEALLOCATE(ZIPH)
+          DEALLOCATE(ZIPF)
+          DEALLOCATE(ZTSTAR)
+          DEALLOCATE(ZTSEA)
+        ENDIF
 
         DO JROF=KST,KEND
           ZXTCORR(JROF)=ZITSURF(JROF)+
@@ -864,14 +884,6 @@
             PGPP(JL,JFLD)=ZFP(JL,JFLD) 
           ENDDO
         ENDDO
-      ENDIF
-
-
-!*       7.    COMPUTE ADIABATIC SURFACE TEMPERATURE
-!              -------------------------------------
-
-      IF (CDCONF.EQ.'H'.AND.KFPVT0.GT.0.AND..NOT.LLPHY) THEN
-        CALL GPOS(CDCONF,KST,KEND,PTT0,PSPT0,POROG,PFPTS0)
       ENDIF
 
 !     ------------------------------------------------------------------

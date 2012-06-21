@@ -37,17 +37,20 @@
 !     Modifications.
 !     --------------
 !        Original : 95-10-01
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of code under LRPOLE.
 !     ------------------------------------------------------------------
 
       USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT   ,MYSETA   ,
      &            MYSETB   ,NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,
      &            NLSTLAT  ,NFRSTLOFF,NAPLAT   ,NPTRFLOFF
       USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGSAG   ,NDGEN    ,
-     &            NDGENL   ,NDLON    ,NPROMA
+     &            NDGENL   ,NDLON    ,NPROMA   ,NDGSUR
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,RMUCEN   ,
      &            RLOCEN   ,RSTRET   ,TEQREF   ,RNLGINC
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LRPOLE   ,
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,
      &            LMESSP   ,LOUTPUT  ,LMPDIAG
       USE YOMTAG   , ONLY : MTAGPART
       USE YOMMPI   , ONLY : MINTET
@@ -316,31 +319,13 @@
         CALL ABOR1(' SUMP: inconsistent partitioning')
       ENDIF
 
-      IF (.NOT.LMESSP.AND.NDGSAG.LE.0) THEN
-        IDGSUR=1-NDGSAG
-        IF (LRPOLE) THEN
-          IF (NPROMA.GE.(NDLON+3)) THEN
-            NSTA(0,1)=1
-            NONL(0,1)=NLOENG(0)
-            NSTA(NDGLG+1,1)=1
-            NONL(NDGLG+1,1)=NLOENG(NDGLG)
-          ELSE
-            CALL ABOR1(' SUSTAONL: pole value not yet defined')
-          ENDIF
-          DO JS=2,IDGSUR
-            NONL(1-JS,1)=NONL(JS-1,1)
-            NSTA(1-JS,1)=NSTA(JS-1,1)
-            NONL(NDGLG+JS,1)=NONL(NDGLG+2-JS,1)
-            NSTA(NDGLG+JS,1)=NSTA(NDGLG+2-JS,1)
-          ENDDO
-        ELSE
-          DO JS=1,IDGSUR
-            NONL(1-JS,1)=NONL(JS,1)
-            NSTA(1-JS,1)=NSTA(JS,1)
-            NONL(NDGLG+JS,1)=NONL(NDGLG+1-JS,1)
-            NSTA(NDGLG+JS,1)=NSTA(NDGLG+1-JS,1)
-          ENDDO
-        ENDIF
+      IF (.NOT.LMESSP.AND.NDGSUR.GT.0) THEN
+        DO JS=1,NDGSUR
+          NONL(1-JS,1)=NONL(JS,1)
+          NSTA(1-JS,1)=NSTA(JS,1)
+          NONL(NDGLG+JS,1)=NONL(NDGLG+1-JS,1)
+          NSTA(NDGLG+JS,1)=NSTA(NDGLG+1-JS,1)
+        ENDDO
       ENDIF
 
       IF (LOUTPUT.AND.LMPDIAG) THEN

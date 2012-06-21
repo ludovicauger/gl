@@ -19,12 +19,18 @@
 !     E. BAZILE   01/97  Lecture du biais moyen de temperature et d'humidite
 !     F.Taillefer 02/98  Utilisation GPPBUF pour stocker les champs lus
 !     F.Taillefer 02/98  Codage cas LMESSP=.T.
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!      - LRPOLE removed from YOMCT0 and 'CALL CHIEN'.
+!      - LLPOLE renamed into LLFICP.
+!      - ZREAL can still contain or not polar values according to LLFICP
+!        after reading the ARPEGE files, but these polar values are ignored
+!        after.
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
      &            NDGSA    ,NFLEVG   ,NSMAX    ,NPROMA
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM    ,
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,
      &            LIOGPP
       USE YOMSC2   , ONLY : NLATPBF
       USE YOMDPHY  , ONLY : NGP      ,NVCAN
@@ -46,7 +52,12 @@
 
       INTEGER IDATEF(11)
       CHARACTER CLNOMF*16,CLMESS(3)*40
-      REAL ZREAL(NDLON*(NDGLG+2),5),ZFIELD(NGPTOT,5),ZFIELDBUF(NGPTOTG)
+!     * Pour le moment on laisse la premiere dimension de ZREAL a NDLON*(NDGL+2)
+!       par coherence avec le code de 'CALINCWSM', mais la dimension utile est:
+!       - NLOEN(1)+NLOEN(NDGL)+NGPTOTG s'il y a des poles dans le fichier lu.
+!       - NGPTOTG s'il n'y a pas de poles dans le fichier lu.
+      REAL ZREAL(NDLON*(NDGLG+2),5)
+      REAL ZFIELD(NGPTOT,5),ZFIELDBUF(NGPTOTG)
       REAL,ALLOCATABLE :: ZGPP(:,:)
 
       INTERFACE
@@ -83,7 +94,7 @@
         ZREAL(:,:)=0.
 
         LLFILE=.FALSE.
-        LLPOLE=.FALSE.
+        LLFICP=.FALSE.
 
         CLNOMF='ICMSH'//CNMEXP(1:4)//'LISSE  '
         CLMESS(1)=' CHAMP 1 MANQUANT - PAS DE LISSAGE'
@@ -115,14 +126,14 @@
         IF ( .NOT.LELAM )  THEN
           CALL CHIEN('CADRE ISBA      ',NSTTYP,RMUCEN,RLOCEN,RSTRET,
      &               NSMAX,NDGLG,NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,
-     &               VP00,VALH,VBH,LRPOLE,NQUAD,-1,NDGSAG,NDGENG,1.E-7,
-     &               LLPOLE,NULOUT)
+     &               VP00,VALH,VBH,NQUAD,-1,NDGSAG,NDGENG,1.E-7,
+     &               LLFICP,NULOUT)
         ELSE
           CALL CCHIEN('CADRE ISBA      ',IUNIT,-1)
-          LLPOLE= .FALSE.
+          LLFICP= .FALSE.
         ENDIF
 
-        IF ( LLPOLE ) THEN
+        IF ( LLFICP ) THEN
           WRITE(NULOUT,*) ' POINTS AUX POLES PRESENTS DANS LE FICHIER '
           INDEX1=NLOENG(1)
         ELSE

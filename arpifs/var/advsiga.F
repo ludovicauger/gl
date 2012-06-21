@@ -27,6 +27,8 @@
 !   --------------
 !      Original   97-04-28
 !      M.Hamrud   98-06-02 Changed forced by change of reespe/speree
+!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of argument .FALSE. in 'CALL SPEREESM'.
 
 !-----------------------------------------------------------------------
 
@@ -165,9 +167,9 @@
 !--- transform advected errors back to gridpoint values
 
       if (LMESSP) then
-        call SPEREESM (NFLSUR,NFLEVG,SPSV,zreel,.FALSE.)
+        call SPEREESM (NFLSUR,NFLEVG,SPSV,zreel)
       else
-        call SPEREESM (NFLSUR,NFLEVG,SPSV,zreel,.FALSE.)
+        call SPEREESM (NFLSUR,NFLEVG,SPSV,zreel)
       endif
 
 !--- copy advected errors back into the analysis error buffer

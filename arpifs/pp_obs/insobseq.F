@@ -45,7 +45,7 @@
 !       F.Taillefer 97-06-02  Adds DL and DM arrays
 !       F.Taillefer 97-10-10  Adds model errors arrays
 !       E.Andersson 97-11-08  Introduce O3 and CIW. Flexible GOM arrays.
-!       J.N Thepaut 98-03-03  Avoid filling LS mask with 0 if .lobstl.
+!       J.N Thepaut 98-03-03  Avoid filling LS mask with 0 in case of .lobstl.
 !       D. Paradis  98-03-05  Add CANARI with LMESSP=.T. case
 !       F.Taillefer 98-07-10  Suppress previous mod (cause done in MPOBSEQ)
 !    -------------------------------------------------------------------
@@ -262,14 +262,16 @@
 !OCL NOVREC
       DO JOBS = 1 , KPROMBMP
         INUMA = KOBNUMA(JOBS)
-        ECOROG(INUMA) = PSLOROGMP(JOBS)
-        ECCORI(INUMA) = PSLCORIMP(JOBS)
-        ECALBE(INUMA) = PSLALBEMP(JOBS)
-        ECEMIS(INUMA) = PSLEMISMP(JOBS)
-        ECLSMA(INUMA) = PSLLSMAMP(JOBS)
-        ECVEGE(INUMA) = PSLVEGEMP(JOBS)
-        ECDL  (INUMA) = PSLDLMP  (JOBS)
-        ECDM  (INUMA) = PSLDMMP  (JOBS)
+        IF(LDMVO5.OR..NOT.LOBSTL) THEN
+          ECOROG(INUMA) = PSLOROGMP(JOBS)
+          ECCORI(INUMA) = PSLCORIMP(JOBS)
+          ECALBE(INUMA) = PSLALBEMP(JOBS)
+          ECEMIS(INUMA) = PSLEMISMP(JOBS)
+          ECLSMA(INUMA) = PSLLSMAMP(JOBS)
+          ECVEGE(INUMA) = PSLVEGEMP(JOBS)
+          ECDL  (INUMA) = PSLDLMP  (JOBS)
+          ECDM  (INUMA) = PSLDMMP  (JOBS)
+        ENDIF
 
         IF (LCASIG) THEN
           DO JLEV=1,NFLEVG

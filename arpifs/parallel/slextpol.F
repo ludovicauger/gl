@@ -12,7 +12,6 @@
 !****-------------------------------------------------------------------
 !**** *SLEXTPOL* - Communication for horizontal interpolations: 
 !                  Special Pole treatment.
-!                  Is currently coded without points at the poles (LRPOLE=.F.).
 
 !                  This routine is called only if distributed memory.
 !                  Computations are DM-local.
@@ -67,6 +66,7 @@
 !        - extension to any value of NDGSUR.
 !        - merge with FPEXTPOL: can now be used also for FULL-POS buffers. 
 !        - some cleaning.
+!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 
 !     ------------------------------------------------------------------
 #endif

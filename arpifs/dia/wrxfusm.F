@@ -8,7 +8,7 @@
      &            LXSOIL   ,LTXTRD   ,LTXTRC   ,LTXTRT   ,LTXPLC   ,
      &            LTXPLS   ,LTXR     ,LTXNEB
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
+      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOTG
       USE YOMCT0   , ONLY : LIOXFU   ,LRPLANE
       USE YOMCT3   , ONLY : NSTEP
       USE YOMPHY   , ONLY : LNEIGE   ,LSOLV
@@ -63,9 +63,15 @@
 !        Modified : 07/10/94 EB and DG (surface fluxes)
 !        Modififed: 95-06-02 by R. El Khatib (GRNORM)
 !        Modified : 95-10-22 by M.Hamrud (interface block for EXTGPFT)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         As consequences, no polar values are written on FA files and
+!         the length of data written on files is now NGPTOTG.
 !-----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
+!     * Dimension of ZREAL is provisionally let to NDLON*(NDGL+2) for
+!       consistency with call to EXTGPFT, but actually only the NGPTOTG
+!       first elements are used.
       REAL ZREAL(NDLON*(NDGL+2),2*(NFLEVG+1))
       INTEGER IFLDPT(NFDXFU)
 
@@ -81,11 +87,8 @@
 
       ZREAL=0.
 
-!     Number of points to be written out on file : reduced grid + poles :
-      IRD=NLOEN(1)+NLOEN(NDGL)
-      DO JGL=1,NDGL
-        IRD=IRD+NLOEN(JGL)
-      ENDDO 
+!     Number of points to be written out on file :
+      IRD=NGPTOTG
 ! LAST LAYER PRESSURE SUPERIOR TO 850 HPA, 550 HPA
       CALL SEAPRE(85000.,INF850,STPRE,NFLEVG)
       CALL SEAPRE(55000.,INF550,STPRE,NFLEVG)
@@ -123,7 +126,7 @@
      &     NBLIOXF,LIOXFU,XFUBUF,NLENXFUB,NSTAXFUB,IFLDPT,
      &     NPCKFXF,NEXPBXF,ZREAL)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1, NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -147,7 +150,7 @@
      &     NBLIOXF,LIOXFU,XFUBUF,NLENXFUB,NSTAXFUB,IFLDPT,
      &     NPCKFXF,NEXPBXF,ZREAL)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1, NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -181,7 +184,7 @@
      &     NBLIOXF,LIOXFU,XFUBUF,NLENXFUB,NSTAXFUB,IFLDPT,
      &     NPCKFXF,NEXPBXF,ZREAL)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1, NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -205,7 +208,7 @@
      &     NBLIOXF,LIOXFU,XFUBUF,NLENXFUB,NSTAXFUB,IFLDPT,
      &     NPCKFXF,NEXPBXF,ZREAL)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1, NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -266,7 +269,7 @@
      &     NBLIOXF,LIOXFU,XFUBUF,NLENXFUB,NSTAXFUB,IFLDPT,
      &     NPCKFXF,NEXPBXF,ZREAL)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1, NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -290,7 +293,7 @@
      &     NBLIOXF,LIOXFU,XFUBUF,NLENXFUB,NSTAXFUB,IFLDPT,
      &     NPCKFXF,NEXPBXF,ZREAL)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1, NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -531,7 +534,7 @@
      &   NBLIOXF,LIOXFU,XFUBUF,NLENXFUB,NSTAXFUB,IFLDPT,
      &   NPCKFXF,NEXPBXF,ZREAL)
         IF (LRPLANE) THEN
-          INDEX=NLOEN(1)
+          INDEX=0
           DO JGL=1, NDGL
             DO JLON=1,NLOEN(JGL)
               ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -550,7 +553,7 @@
         CALL FAIENC(IREP,KNUMER,CXREF(75),0,CFIELD(75),
      &   ZREAL(1,IFLDM),.FALSE.)
         IF (LRPLANE) THEN
-          INDEX=NLOEN(1)
+          INDEX=0
           DO JGL=1, NDGL
             DO JLON=1,NLOEN(JGL)
               ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -614,7 +617,7 @@
      &   NBLIOXF,LIOXFU,XFUBUF,NLENXFUB,NSTAXFUB,IFLDPT,
      &   NPCKFXF,NEXPBXF,ZREAL)
         IF (LRPLANE) THEN
-          INDEX=NLOEN(1)
+          INDEX=0
           DO JGL=1, NDGL
             DO JLON=1,NLOEN(JGL)
               ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -631,7 +634,7 @@
      &   NBLIOXF,LIOXFU,XFUBUF,NLENXFUB,NSTAXFUB,IFLDPT,
      &   NPCKFXF,NEXPBXF,ZREAL)
         IF (LRPLANE) THEN
-          INDEX=NLOEN(1)
+          INDEX=0
           DO JGL=1, NDGL
             DO JLON=1,NLOEN(JGL)
               ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)

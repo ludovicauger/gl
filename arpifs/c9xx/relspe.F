@@ -46,7 +46,10 @@
 !         Modified by R. EL Khatib : 94-03-08 comdeck PTRSPOR
 !         Modified by L. Isaksen   : 95-06-06  Reordering of spectral arrays
 !         Modified : 95-12-22 M.Hamrud    Change of XREV,XPDS layout
-!        98-03-17: R. EL KHATIB : SPREORD
+!         98-03-17: R. EL KHATIB : SPREORD
+!         Modified by P. Le Moigne : 98-09-29 , minimization parallelized.
+!         Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of one dummy argument in 'CALL SPEREESM'.
 
 
       USE YOMLUN   , ONLY : NULOUT
@@ -54,11 +57,13 @@
       USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
       USE YOMLAP   , ONLY : NSPINDX
+      USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT LOGICAL(L)
 
       REAL ZRNM(NSPEC2)
       REAL POCE(KPDG),PREL(KPDG)
+      TYPE (DISTRIBUTED_VECTOR) :: ZXRNM,ZXSNM
 
 !     ------------------------------------------------------------------
 
@@ -110,7 +115,15 @@
 
       ZSJ=0.
       IBID=0.
-      CALL SIMREL(IBID,NSEFRE,XRNM,ZSJ,XSNM,0)
+      CALL ALLOCATE_VECTOR(ZXRNM,NSEFRE)
+      CALL ALLOCATE_VECTOR(ZXSNM,NSEFRE)
+      ZXRNM%LOCAL(:)=XRNM(ZXRNM%LOCAL_START:ZXRNM%LOCAL_END)
+      ZXSNM%LOCAL(:)=XSNM(ZXSNM%LOCAL_START:ZXSNM%LOCAL_END)
+      CALL SIMREL(IBID,NSEFRE,ZXRNM,ZSJ,ZXSNM,0)
+      XRNM(:)=ZXRNM
+      XSNM(:)=ZXSNM
+      CALL DEALLOCATE_VECTOR(ZXRNM)
+      CALL DEALLOCATE_VECTOR(ZXSNM)
       WRITE(NULOUT,9001)ZSJ
 9001  FORMAT(' INITIAL VALUE ',E12.5)
 
@@ -129,7 +142,7 @@
 
       CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
        
-      CALL SPEREESM(1,1,ZRNM,XREV,.FALSE.)
+      CALL SPEREESM(1,1,ZRNM,XREV)
       INDIK=0
       DO JK=1,NDGL
         DO JI=1,NLOEN(JK)

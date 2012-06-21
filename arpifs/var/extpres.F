@@ -33,7 +33,7 @@
 !     Mike O'Neill    98/03/17 - Vectorised for VPP performance
 !    -------------------------------------------------------------------
 
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMOCH
      &                     ,NCMBFL   ,NCMBRIL
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP   ,NCMFLG

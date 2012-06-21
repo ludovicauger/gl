@@ -1,11 +1,7 @@
       SUBROUTINE EREAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
 
-      USE YOMCST   , ONLY : RDAY     ,REA      ,REPSM    ,RV       ,
-     &            RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,
-     &            RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,
-     &            RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,
-     &            RGAMD
+      USE YOMCST   , ONLY : RDAY
       USE YOMDYN   , ONLY : TSTEP
       USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
       USE YOMDFI   , ONLY : HWREC    ,NORDFI   ,LRECURS
@@ -55,25 +51,38 @@
 !        D. Giard : 94-01-03 case KDFI=5, recursive filfering
 !        D. Giard : 94-10-18 effective delay for recursive filters
 !        V. Ivanovici, D. Giard : 95-01-19 backward+forward filtering
+!        D. Giard : 98-08-27 modifications for finalisation
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 #include "fcttim.h"
-#include "fctast.h"
-#include "fcttrm.h"
 !     ------------------------------------------------------------------
 
-!*             CHECK SITUATION.
-!              ----------------
-
       LLCHANGE=.FALSE.
-! potential shift in NSTEP
-      KDEC=0
+
+!*             POTENTIAL SHIFT IN NSTEP.
+!              -------------------------
+
+! corresponding step for filtered fields, in case of finalisation
       IF (LRECURS) THEN
         IDEC= MAX(0,2*KDIGLST-NINT(HWREC(2*NORDFI+3)/ABS(TSTEP)))
       ELSE
         IDEC= KDIGLST
       ENDIF
+! check effective shift
+      KDEC=0
+! forward filtering -> finalisation or
+!  initialisation (recursive filtering with time-span lower than delay)
+      IF (KDFI.EQ.4 .OR. KDFI.EQ.998) THEN
+        KDEC= IDEC
+! backward+forward dfi sessions
+      ELSEIF (KDFI.EQ.6) THEN
+        KDEC= -MAX(0,SIGN(IDEC,NINT(TSTEP)))
+      ENDIF
+
+!*             CURRENT TIME.
+!              -------------
+
 ! forward dfi session (t<=0)
       IF (KDFI.EQ.2) THEN
         NSSSSS=KSSS-INT(KDIGLST*ABS(TSTEP))
@@ -82,12 +91,10 @@
         NSSSSS=KSSS-INT((KDIGLST+1)*ABS(TSTEP))
 ! backward+forward dfi sessions
       ELSEIF (KDFI.EQ.6) THEN
-        KDEC= -MAX(0,SIGN(IDEC,NINT(TSTEP)))
         NSSSSS=KSSS+INT(KDEC*ABS(TSTEP))
 ! forward filtering -> finalisation or
 !  initialisation (recursive filtering with time-span lower than delay)
       ELSEIF (KDFI.EQ.998) THEN
-        KDEC= IDEC
         NSSSSS=KSSS+INT(KDEC*ABS(TSTEP))
         IF (NSSSSS.EQ.KSSS) LLCHANGE=.TRUE.
 ! backward dfi session (t<=0) : KDFI=1    !

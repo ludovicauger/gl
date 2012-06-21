@@ -3,7 +3,6 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NSEFRE   ,
      &            NSPEC2G
-      USE YOMCT0   , ONLY : LRPOLE
       USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPV     ,
      &            RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,
      &            RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,
@@ -80,12 +79,23 @@
 ! Original : 97-02-20
 !        98-03-17: R. EL KHATIB : SPREORD
 ! Modified 98-02-12 by M. Deque: add solid water reservoir and STOP
+! Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!  - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!  - removal of argument .FALSE. in 'CALL SPEREESM' and 'CALL SPEUVSM'.
+!  - in the new configuration the two ARPEGE files must be without poles,
+!    and the arrays dimensioned with NDLON*(NDGL+2) do not contain polar
+!    values and have their non polar values in elements 1 to NGPTOTG.
 ! -----------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
       IMPLICIT CHARACTER*80 (C)
 
+!     * Remark: after removal of points at the poles, the dimension of
+!       arrays dimensioned with NDLON*(NDGL+2) can be lowered to NGPTOTG,
+!       ITOGO1 and ITOGO2 have to be equal to NGPTOTG. That concerns
+!       arrays ZZ,ZPS1,ZOROG1,ZPS2,ZTOGOS1,ZLPS1,ZLPS2,ZTS1,ZTS2,ZTL1,
+!       ZTP1,ZTP2,ZVP1,ZWP1,ZPP1.
 
       REAL ZAHYBR (0:999), ZBHYBR (0:999)
       REAL ZAF2(999), ZBF2(999)
@@ -114,11 +124,6 @@
       ICOUNT=0
 100   CONTINUE
       ICOUNT=ICOUNT+1
-      IF(LRPOLE) THEN
-        CALL ABOR1(' ERROR : SOURCE GRID WITH POLES ')
-!     The problem is: MARS provides fields without poles.
-!     However the restart is created with polar values
-      ENDIF
       WRITE(CLNIN,'(''Mars.data'',I1)')ICOUNT
       OPEN(NINISH,FILE=CLNIN,ERR=9999,STATUS='OLD',FORM='UNFORMATTED')
       WRITE(NULOUT,'('' New File '',A16)')CLNIN
@@ -176,12 +181,28 @@
 !     to go from the source to the target and completed by zeros in
 !     the inverse transform
       ENDIF
+      ZEPS2=1.E-10
+      IF (ZSINLA(1).GT.1.-ZEPS2) THEN
+        WRITE(NULOUT,FMT='(A)') ' FILE NULCL1 CONTAINS POLES '
+        WRITE(NULOUT,FMT='(A)') ' FILE NPOSSH CONTAINS POLES '
+        WRITE(NULOUT,FMT='(A)') ' UNITS NULCL1 AND NPOSSH MUST BE',
+     &   ' WITHOUT POLES.'
+        CALL ABOR1(' CPREP5: NOT CODED FOR FILES WITH POLES')
+      ELSE
+        WRITE(NULOUT,FMT='(A)') ' FILE NULCL1 DOES NOT CONTAIN POLES '
+        WRITE(NULOUT,FMT='(A)') ' FILE NPOSSH DOES NOT CONTAIN POLES '
+      ENDIF
       ITOGO2=0
       DO J=1,IPNJP/2
         ITOGO2=ITOGO2+2*INIP(J)
         INIP(IPNJP+1-J)=INIP(J)
         ZSINLA(IPNJP+1-J)=-ZSINLA(J)
       ENDDO
+      IF (ITOGO2.NE.ITOGO1) THEN
+        WRITE(NULOUT,FMT='(A)') ' ITOGO2 IS DIFFERENT FROM ITOGO1 '
+        WRITE(NULOUT,FMT='(A)') ' CPREP5 CAN WORK ONLY IF ITOGO2=ITOGO1'
+        CALL ABOR1(' CPREP5: INCONSISTENCY BETWEEN ITOGO1 AND ITOGO2')
+      ENDIF
       DO JLEV=1,INIVER
         ZAF2(JLEV)=(ZAHYBR(JLEV)+ZAHYBR(JLEV-1))*0.5*ZPREFR
         ZBF2(JLEV)=(ZBHYBR(JLEV)+ZBHYBR(JLEV-1))*0.5
@@ -196,7 +217,7 @@
       CALL FACILE(IREP,NULCL1,'SPEC',0,'SURFGEOPOTEN',ZOROG2S,.TRUE.)
       CALL FAIENC(IREP,NPOSSH,'SPEC',0,'SURFGEOPOTEN',ZOROG2S,.TRUE.)
       CALL SPREORD(1,ZOROG2S,ZOROG2B,.TRUE.)
-      CALL SPEREESM(1,1,ZOROG2B,ZFAGGS,.FALSE.)
+      CALL SPEREESM(1,1,ZOROG2B,ZFAGGS)
       INDEX=0
       DO JGL=1,NDGL
         DO JLON=1,NLOEN(JGL)
@@ -240,7 +261,7 @@
 !     6. LOG SURFACE PRESSURE
 
       READ(NINISH)ILMX,(ZZ(J),J=1,ILMX)
-      CALL SPEREESM(1,1,ZZ,ZFAGGS,.FALSE.)
+      CALL SPEREESM(1,1,ZZ,ZFAGGS)
       INDEX=0
       DO JGL=1,NDGL
         DO JLON=1,NLOEN(JGL)
@@ -286,7 +307,7 @@
 
       DO JLEV=1,NFLEVG
         READ(NINISH)ILMX,(ZZ(J),J=1,ILMX)
-        CALL SPEREESM(1,1,ZZ,ZFAGGS,.FALSE.)
+        CALL SPEREESM(1,1,ZZ,ZFAGGS)
         INDEX=0
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
@@ -339,7 +360,7 @@
       DO JLEV=1,NFLEVG
         READ(NINISH)ILMX,(ZZ(J),J=1,ILMX)
         READ(NINISH)ILMX,(ZW(J),J=1,ILMX)
-        CALL SPEUVSM(ZZ,ZW,ZFAGGS,ZFBGGS,1,1,1,.FALSE.)
+        CALL SPEUVSM(ZZ,ZW,ZFAGGS,ZFBGGS,1,1,1)
         INDEX=0
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)

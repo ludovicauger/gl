@@ -37,6 +37,10 @@
 !     Modifications.
 !     --------------
 !        Original : 97-09-22 
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
@@ -44,7 +48,7 @@
      &            LGPUA    ,LGPQ     ,LGPL     ,LGPI     ,LGPA     ,
      &            LGPO3
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LIOGPUA  ,LRPOLE   ,LMESSP
+      USE YOMCT0   , ONLY : LIOGPUA  ,LMESSP
       USE YOMCT3   , ONLY : LGPQINSP
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
@@ -104,7 +108,7 @@
             ZSPQ(NASM0(0))=ZQMIN+ (ZQMAX-ZQMIN)*
      &        MAX(0.,REAL(2*JLEV)/REAL(NFLEVG)-1.)
           ENDIF
-          CALL SPEREESM(1,1,ZSPQ,ZZQT0(1,JLEV),.FALSE.)
+          CALL SPEREESM(1,1,ZSPQ,ZZQT0(1,JLEV))
         ENDDO
         DEALLOCATE(ZSPQ)
         ZQT0 => ZGPUA(1:NPROMA,IPT+1:IPT+NFLEVG)
@@ -161,13 +165,8 @@
           CALL TSKVAL(ITASK,IGPTSK)
           DO JJPCT=NDGSA,NSLBR
             IF (NSLBCT(3,JJPCT) .EQ. 1 ) THEN
-              IF (LRPOLE) THEN
-                ISTROW  = MAX(0,NSLBCT(1,JJPCT))
-                IENDROW = MIN(NDGL+1,NSLBCT(2,JJPCT))
-              ELSE
-                ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-                IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-              ENDIF
+              ISTROW  = MAX(1,NSLBCT(1,JJPCT))
+              IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
               IST    = NCIST(ISTROW)
               IEND   = NCIEND(IENDROW)
               IPCT   = JJPCT

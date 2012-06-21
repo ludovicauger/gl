@@ -158,11 +158,11 @@
       GC32=-1.043
 
       RD1=1.E-2
-      RC1MAX=100.
+      RC1MAX=500.
       RCTGLA=5.5E-6
-      RCGMAX=2.E-5
-      LIMC=.FALSE.
-      LIMW=.FALSE.
+      RCGMAX=0.8E-5
+      LIMC=.TRUE.
+      LIMW=.TRUE.
 !  ISBA - vegetation
       GF1=0.55
       GWLEX=2./3.
@@ -171,29 +171,29 @@
       DO J=1,18
         GF3(J)=0.
         GF4(J)=0.0016
-        RCTVEG(J)=2.E-5
+        RCTVEG(J)=0.8E-5
         RGL(J)=100.
         TREF4(J)=298.
       ENDDO
       GF3(4)=40.
       RGL(4)=30.
 !  ISBA - roughness length
-      GCZ0H(0,1)=6.8741
-      GCZ0H(1,1)=2.6933
-      GCZ0H(2,1)=-0.3601
-      GCZ0H(3,1)=0.0154
-      GCZ0H(0,2)=0.5233
-      GCZ0H(1,2)=-0.0815
-      GCZ0H(2,2)=0.0135
-      GCZ0H(3,2)=-0.001
-      GCZ0H(0,3)=3.2165
-      GCZ0H(1,3)=4.3431
-      GCZ0H(2,3)=0.536
-      GCZ0H(3,3)=-0.0781
-      GCZ0H(0,4)=0.5802
-      GCZ0H(1,4)=-0.1571
-      GCZ0H(2,4)=0.0327
-      GCZ0H(3,4)=-0.0026
+      GCZ0H(0,1)=7.5
+      GCZ0H(1,1)=2.39037
+      GCZ0H(2,1)=-.28583
+      GCZ0H(3,1)=.01074
+      GCZ0H(0,2)=.5
+      GCZ0H(1,2)=-.07028
+      GCZ0H(2,2)=.01023
+      GCZ0H(3,2)=-.00067
+      GCZ0H(0,3)=5.0
+      GCZ0H(1,3)=4.51268
+      GCZ0H(2,3)=.34012
+      GCZ0H(3,3)=-.05330
+      GCZ0H(0,4)=.5
+      GCZ0H(1,4)=-.09421
+      GCZ0H(2,4)=.01463
+      GCZ0H(3,4)=-.00099
 !  ISBA - snow
       ALBMAX=0.85
       ALBMIN=0.50
@@ -209,7 +209,7 @@
       GSNC1=RPI/(2.22*RCS*RDAY*1000.)
       GSNC2=2.885 
 !   ISBA - C1 vapour phase
-      LC1VAP=.FALSE.
+      LC1VAP=.TRUE.
       GTSVAP=0.
       GC1S1= 1.19
       GC1S2=-5.09
@@ -217,8 +217,8 @@
       GC1S4= 17.86E+2
       GC1Y1=10.
 !   Soil freezing
-      GVEGMX=1.
-      GLAIMX=6.
+      GVEGMX=5.
+      GLAIMX=30.
       GNEIMX=1.
       GWPIMX=150.
       GCGEL=0.2

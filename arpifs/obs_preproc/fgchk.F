@@ -33,11 +33,13 @@
 !**   MODIFICATIONS
 !     -------------
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
-!     ------------------------------------------------------------------
+!      J.N. Thepaut 26 august 98 : use geographical coordinate for diagnostics.
+!     -------------------------------------------------------------------------
 
 
       USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMOTP   ,NCMOCH   ,
-     &            NCMNLV   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC
+     &            NCMNLV   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC   ,
+     &            NCMLAT   ,NCMLON
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMESQN  ,NCMPPP   ,
      &            NCMVAR   ,NCMOMF   ,NCMFOE   ,NCMFGE
       USE YOMLUN   , ONLY : NULOUT
@@ -104,8 +106,8 @@
       IOBTYP = INTREA(PREPORT(NCMOTP))
       ICMOCH = INTREA(PREPORT(NCMOCH))
       ICDTYP = IBITS(ICMOCH,NCDTBP,NCDTOC)
-      ZOBLAT = PREPORT(NCMTLA)*RDEGREES
-      ZOBLON = PREPORT(NCMTLO)*RDEGREES
+      ZOBLAT = PREPORT(NCMLAT)*RDEGREES
+      ZOBLON = PREPORT(NCMLON)*RDEGREES
 !*
 !              2.2.2   OBSERVATION
 

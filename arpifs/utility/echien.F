@@ -105,6 +105,8 @@
 !        Modification : 97-07-22  R El Khatib (Deep cleanup+KINF=-2/-3)
 !        Modification : 97-09-17  R El Khatib + J.-F. Estrade (Bugfix on 
 !                                 arrays  dimensionnings)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of some obsolete comments about poles.
 !     ------------------------------------------------------------------
 
       USE YOMCST   , ONLY : RPI

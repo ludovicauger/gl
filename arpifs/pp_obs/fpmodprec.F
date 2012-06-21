@@ -25,7 +25,6 @@
 !     PURPOSE.
 !     --------
 !        To modify precipitation fields before horizontal post-processing.
-!        Poles rows are ignored in the post-processing.
 
 !**   INTERFACE.
 !     ----------
@@ -90,6 +89,11 @@
 !          - call to FPREAD+FPWRIT replaced by call to SLCOMM.
 !          - call to FPADD3P replaced by a simple memory transfer.
 !        R. El Khatib 98-07-24 : enable LSPLIT=.TRUE.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - INIPEX looses one argument.
+!         - for SM INCR is now zero: of course ZREAL does not contain any
+!           polar value and non polar values are stored in the elements
+!           1 to NGPTOTG.
 !     ------------------------------------------------------------------
 #endif
 
@@ -341,6 +345,8 @@
 
 !          *** Extraction by EXTGPF, then transfer data in a buffer ZDATAI.
 
+!         * ZREAL is allocated with NDLON*(NDGLG+2) for consistency with 
+!           EXTGPF/INCGPF, but the actual useful dimension is NGPTOTG.
           ALLOCATE(ZREAL(NDLON*(NDGLG+2),INF))
 
           CALL EXTGPF(INF,KFLD,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
@@ -348,15 +354,7 @@
 
           ALLOCATE(ZDATAI(NPROMA,INF,IFPB1))
 
-          IF (LELAM) THEN
-            INCR =0
-          ELSE
-            IF (NDGSUR.GT.0) THEN
-              INCR=NLOENG(0)
-            ELSE
-              INCR=NLOENG(1)
-            ENDIF
-          ENDIF
+          INCR=0
           DO JF=1,INF
             IROF=INCR
             DO JSLBR=NDGSAG,NSLBR
@@ -383,7 +381,7 @@
 
           DO JGL=1,NDGSUR
 
-            CALL INIPEX(JGL,.FALSE.,NDGLG,NDGSUR,IX,IY)
+            CALL INIPEX(JGL,NDGLG,NDGSUR,IX,IY)
 
             IF(IX.NE.-999)THEN
 
@@ -400,7 +398,7 @@
 
           DO JGL=NDGLG+1-NDGSUR,NDGLG
 
-            CALL INIPEX(JGL,.FALSE.,NDGLG,NDGSUR,IX,IY)
+            CALL INIPEX(JGL,NDGLG,NDGSUR,IX,IY)
 
             IF(IX.NE.-999)THEN
 

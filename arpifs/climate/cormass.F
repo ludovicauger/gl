@@ -77,7 +77,9 @@
 !     --------------
 !        Original : 95-11-09
 !        Modified : 96-05-29 M.Deque  P.Marquet (phasing to cycle 15)
-!     98-03-17  R. El Khatib    SPREORD
+!        98-03-17  R. El Khatib    SPREORD
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of '.FALSE.' in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 #endif
 
@@ -298,10 +300,10 @@
 
       IF(PSPSPI(NASM0(0)).GT.8.E+4) THEN
         WRITE(NULOUT,*) '   KEEP PS  '
-        CALL SPEREESM(1,1,PSPSPI,ZPSI,.FALSE.)
+        CALL SPEREESM(1,1,PSPSPI,ZPSI)
       ELSE
         WRITE(NULOUT,*) '   CHANGE : LN(PS) --> PS  '
-        CALL SPEREESM(1,1,PSPSPI,ZREE,.FALSE.)
+        CALL SPEREESM(1,1,PSPSPI,ZREE)
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
             ZPSI(JLON+NSTAGP(JGL)) = EXP(ZREE(JLON+NSTAGP(JGL)))
@@ -313,10 +315,10 @@
 
       IF(PSPSPF(NASM0(0)).GT.8.E+4) THEN
         WRITE(NULOUT,*) '   KEEP PS  '
-        CALL SPEREESM(1,1,PSPSPF,ZPSF,.FALSE.)
+        CALL SPEREESM(1,1,PSPSPF,ZPSF)
       ELSE
         WRITE(NULOUT,*) '   CHANGE : LN(PS) --> PS  '
-        CALL SPEREESM(1,1,PSPSPF,ZREE,.FALSE.)
+        CALL SPEREESM(1,1,PSPSPF,ZREE)
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
             ZPSF(JLON+NSTAGP(JGL)) = EXP(ZREE(JLON+NSTAGP(JGL)))
@@ -360,7 +362,7 @@
 !           ZSPQ(NSPINDX(JSE)) = ZSPEC(JSE)
 !        END DO
         CALL SPREORD(1,ZSPEC,ZSPQ,.TRUE.)
-        CALL SPEREESM(1,1,ZSPQ,ZREE,.FALSE.)
+        CALL SPEREESM(1,1,ZSPQ,ZREE)
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
             ZPVI(JLON+NSTAGP(JGL))=ZPVI(JLON+NSTAGP(JGL))
@@ -376,7 +378,7 @@
 !           ZSPQ(NSPINDX(JSE)) = ZSPEC(JSE)
 !        END DO
         CALL SPREORD(1,ZSPEC,ZSPQ,.TRUE.)
-        CALL SPEREESM(1,1,ZSPQ,ZREE,.FALSE.)
+        CALL SPEREESM(1,1,ZSPQ,ZREE)
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
             ZPVF(JLON+NSTAGP(JGL))=ZPVF(JLON+NSTAGP(JGL))
@@ -524,7 +526,7 @@
 !     ---------------
         CALL FACILE(IREP,NTRJSH,'SURF',1,'PRESSION',ZSPEC,LLT)
         CALL SPREORD(1,ZSPEC,PSPSPF,.TRUE.)
-        CALL SPEREESM(1,1,PSPSPF,ZREE,.FALSE.)
+        CALL SPEREESM(1,1,PSPSPF,ZREE)
         DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
             ZPSF(JLON+NSTAGP(JGL)) = EXP(ZREE(JLON+NSTAGP(JGL)))

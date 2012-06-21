@@ -29,6 +29,8 @@
 !        Original : 93-04-01
 !        Modified : 97-08-06 P. Lamboley format 4.2
 !        Modified : 98-03-13 VALPARAISO
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of the last argument (.TRUE.) in 'CALL DIWRGRID'.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
@@ -55,11 +57,11 @@
 
       IF (LMESSP) THEN
         IF (MYPROC.NE.IOPROC) THEN
-          CALL DIWRGRID(IOPROC,1,0,NGPTOT,POROG,.TRUE.)
+          CALL DIWRGRID(IOPROC,1,0,NGPTOT,POROG)
         ELSE
           ZPOROGG(1:NGPTOT)=POROG(1:NGPTOT)
           IF (NPROC.GT.1)
-     &        CALL DIWRGRID(IOPROC,1,1,NGPTOTG,ZPOROGG,.TRUE.)
+     &        CALL DIWRGRID(IOPROC,1,1,NGPTOTG,ZPOROGG)
         ENDIF
       ELSE
         JROF=0

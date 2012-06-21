@@ -61,21 +61,19 @@
 !        ORIGINAL : 94-04-08
 !        M.Hamrud : 95-10-30 Changed CDCONF def.
 !    R. El Khatib : 98-04-06  Tunable spectral packing
+!        R. El Khatib 98-08-14 Simplify(?) scan controls
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
-      CHARACTER*1 CLVFP,CLHFP,CLLFP,CLWFP, CL
+      CHARACTER*1 CLVFP,CLHFP,CLLFP,CLWFP
       CHARACTER*9 CDCONF
-      LOGICAL LLSCAN(0:5)
-      CHARACTER*4 CLINC
 
 !     CLVFP : Configuration for vertical post-processing
 !     CLHFP : Configuration for horizontal post-processing
 !     CLLFP : Configuration for lagged post-processing
 !     CLWFP : Configuration for IOPACK
-!     LLSCAN: .TRUE. if post-processing sequence is not empty
 
 
 !*       1. FIND SCANS TO PERFORM
@@ -88,39 +86,51 @@
         IST=0
         IEN=0
       ENDIF
-      DO JSCAN=IST,IEN
-        CALL SUFPCONF(JSCAN,CLVFP,CLHFP,CLLFP,CLWFP,CFPFMT)
-        CALL SUVFPOS(CLVFP,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,NGT0FPB,
-     &   NDYNFPB,NAVECFP,NBVECFP,NASCAFP,NBSCAFP,NLEIFP,
-     &   NLEDFP,NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,NBITFPD,
-     &   NDOMFPD,NINDFPD,NFLDAFP,NFLDDFP,RLEVAFP,RLEVDFP,
-     &   NFLDFPX,RLEVFPX,NBITFPX,NCSPAFP,NCSPDFP)
-        LLSCAN(JSCAN)=NSPAFP+NSPDFP+NAUXFPB.GT.0
-      ENDDO
 
 
 !*       2. LOOP ON SCANS
 !           -------------
 
       DO JSCAN=IST,IEN
-        IF (LLSCAN(JSCAN)) THEN
 
-!*       2.1 PREPARATIONS
+!*     2.1 PREPARATIONS
 
 
-!*       2.1.1 INITIALIZE CONFIGURATION
+!*     2.1.1 INITIALIZE CONFIGURATION
 
-          CALL SUFPCONF(JSCAN,CLVFP,CLHFP,CLLFP,CLWFP,CFPFMT)
+        CALL SUFPCONF(JSCAN,CLVFP,CLHFP,CLLFP,CLWFP,CFPFMT)
 
-!*       2.1.2 INITIALIZE VERTICAL AND HORIZONTAL POST-PROCESSING
+!*     2.1.2 INITIALIZE VERTICAL AND HORIZONTAL POST-PROCESSING
 
+        IF (CLLFP.EQ.'0') THEN
+!         Normal scan
           CALL SUVFPOS(CLVFP,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,
-     &     NGT0FPB,
-     &     NDYNFPB,NAVECFP,NBVECFP,NASCAFP,NBSCAFP,NLEIFP,
+     a     NGT0FPB,NDYNFPB,NAVECFP,NBVECFP,NASCAFP,NBSCAFP,NLEIFP,
      &     NLEDFP,NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,NBITFPD,
      &     NDOMFPD,NINDFPD,NFLDAFP,NFLDDFP,RLEVAFP,RLEVDFP,
      &     NFLDFPX,RLEVFPX,NBITFPX,NCSPAFP,NCSPDFP)
+        ELSE
+!         Find first is lagged vertical pp is effective :
+          CALL SUVFPOS(CLLFP,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,
+     a     NGT0FPB,NDYNFPB,NAVECFP,NBVECFP,NASCAFP,NBSCAFP,NLEIFP,
+     &     NLEDFP,NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,NBITFPD,
+     &     NDOMFPD,NINDFPD,NFLDAFP,NFLDDFP,RLEVAFP,RLEVDFP,
+     &     NFLDFPX,RLEVFPX,NBITFPX,NCSPAFP,NCSPDFP)         
+          IF (NDYNFPB.GT.0) THEN
+!           scan starts on model fields
+            CALL SUVFPOS(CLVFP,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,
+     a       NGT0FPB,NDYNFPB,NAVECFP,NBVECFP,NASCAFP,NBSCAFP,NLEIFP,
+     &       NLEDFP,NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,NBITFPD,
+     &       NDOMFPD,NINDFPD,NFLDAFP,NFLDDFP,RLEVAFP,RLEVDFP,
+     &       NFLDFPX,RLEVFPX,NBITFPX,NCSPAFP,NCSPDFP)
+          ELSE
+!           No scan on this kind of level
+            CYCLE
+          ENDIF
+        ENDIF
 
+        IF (NDYNFPB.GT.0) THEN
+         
 !*       2.1.3 PRINT OUT DIMENSIONNING
 
           IF (LTRACEFP) THEN
@@ -166,10 +176,9 @@
           ENDIF
           CALL STEPO(CDCONF)
 
-!        2.2.2 HORIZONTAL POST-PROCESSING
+!        2.2.2 HORIZONTAL POST-PROCESSING & LAGGED VERTICAL PP.
 
           IF (CLHFP.NE.'0') THEN
-!           Horizontal post-processing then lagged post-processing
             CDCONF(1:1)='0'
             IF (NSPAFP+NSPDFP.GT.0) THEN
 !              All output fields (fited or not) in grid points
@@ -185,14 +194,7 @@
             CDCONF(6:9)='0000'
             CALL STEPO(CDCONF)
             IF (CLLFP.NE.'0') THEN
-              IF (CLLFP.EQ.'L') THEN
-                CL='H'
-              ELSEIF (CLLFP.EQ.'Y') THEN
-                CL='S'
-              ELSE
-                CALL ABOR1('INTERNAL ERROR CLLFP')
-              ENDIF
-              CALL SUVFPOS(CL,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,
+              CALL SUVFPOS(CLLFP,NGT1FP,NAUXFPB,NSPAFP,NSPDFP,NSPBFP,
      &         NGT0FPB,
      &         NDYNFPB,NAVECFP,NBVECFP,NASCAFP,NBSCAFP,NLEIFP,
      &         NLEDFP,NAUX3FP,NGT03FP,NFLDFPD,RLEVFPD,NBITFPD,
@@ -200,7 +202,7 @@
      &         NFLDFPX,RLEVFPX,NBITFPX,NCSPAFP,NCSPDFP)
               IF (LTRACEFP) THEN
                 WRITE(UNIT=NULOUT,FMT='('' DYNFPOS PRINTS OUT FOR'',
-     &           ''  CONFIGURATION '',3A1)') CL,CLHFP,CLWFP
+     &           ''  CONFIGURATION '',3A1)') CLHFP,CLLFP,CLWFP
                 WRITE(UNIT=NULOUT,FMT='('' NGT1FP = '',I4
      &           ,'' NAUXFPB = '',I4,'' NSPAFP = '',I4
      &           ,'' NSPDFP = '',I4,'' NSPBFP = '',I4

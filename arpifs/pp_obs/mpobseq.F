@@ -88,7 +88,6 @@
      &            ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,
      &            ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,
      &            ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
-      USE YOMDIMO  , ONLY : NOBTOTG
 
       IMPLICIT LOGICAL(L)
 
@@ -136,8 +135,6 @@
 
       REAL ZBUFS(MAXSENDOBS*(10*NFLEVG+7+15+4)) ! Send buffer
       REAL ZBUFR(MAXRECVOBS*(10*NFLEVG+7+15+4)) ! Receive buffer
-      INTEGER ISEL(NOBTOTG)
-      INTEGER ISEL1(NOBTOTG)
 
 !    -------------------------------------------------------------------
 !*       0.  BUFFER LENGTHS.
@@ -410,166 +407,178 @@
           IF (IERR.LT.0) CALL ABOR1(' MPOBSEQ: ERROR IN MPE_RECV')
 
 !*        2.2.2  UNPACK RECEIVE BUFFER
+
           IBP = 0
           IOFF = NSTARECV(IRECV,ITS)
-          JJOBS = 0
           DO JOBS = 1,NOBSRECV(IRECV,ITS)
             IOBS = NLOCRECV(IOFF+JOBS)
             ITYP = KOBTYP(IOBS)
-!*Si on selectionne des obs parmi d'autres il faut ajouter ce test.  
-!*Test indispensable pour Aladin mais necessaire a ARPEGE seulement si des types d'obs ne sont 
-!*pas selectionnes.
-            IF (NSELOBS(IOBS).EQ.1)THEN
-               JJOBS = JJOBS + 1
-               IOBS = JJOBS
-            ELSE
-               CYCLE
-            ENDIF
-            INUM = KOBNUM(IOBS)
 
-            IF (ITYP.EQ.NSATEM) THEN
-!            Copy model variables for SATEM/TOVS obs operators
-              DO J = 1,NFLEVG
-                IF(LDMVO5) THEN
-                  IF(LGSMU)  GSMU5  (J,INUM) = ZBUFR(IBP+ISU*NFLEVG+J)
-                  IF(LGSMV)  GSMV5  (J,INUM) = ZBUFR(IBP+ISV*NFLEVG+J)
-                  IF(LGSMT)  GSMT5  (J,INUM) = ZBUFR(IBP+IST*NFLEVG+J)
-                  IF(LGSMQ)  GSMQ5  (J,INUM) = ZBUFR(IBP+ISQ*NFLEVG+J)
-                  IF(LGSMO3) GSMO35 (J,INUM) = ZBUFR(IBP+ISO3*NFLEVG+J)
-                  IF(LGSMCLW)GSMCLW5(J,INUM) = ZBUFR(IBP+ISCLW*NFLEVG+J)
-                  IF(LGSMCIW)GSMCIW5(J,INUM) = ZBUFR(IBP+ISCIW*NFLEVG+J)
-                  IF(LGSMCC) GSMCC5 (J,INUM) = ZBUFR(IBP+ISCC*NFLEVG+J)
-                ELSE
-                  IF(LGSMU)  GSMU  (J,INUM) = ZBUFR(IBP+ISU*NFLEVG+J)
-                  IF(LGSMV)  GSMV  (J,INUM) = ZBUFR(IBP+ISV*NFLEVG+J)
-                  IF(LGSMT)  GSMT  (J,INUM) = ZBUFR(IBP+IST*NFLEVG+J)
-                  IF(LGSMQ)  GSMQ  (J,INUM) = ZBUFR(IBP+ISQ*NFLEVG+J)
-                  IF(LGSMO3) GSMO3 (J,INUM) = ZBUFR(IBP+ISO3*NFLEVG+J)
-                  IF(LGSMCLW)GSMCLW(J,INUM) = ZBUFR(IBP+ISCLW*NFLEVG+J)
-                  IF(LGSMCIW)GSMCIW(J,INUM) = ZBUFR(IBP+ISCIW*NFLEVG+J)
-                  IF(LGSMCC) GSMCC (J,INUM) = ZBUFR(IBP+ISCC*NFLEVG+J)
-                ENDIF
-              ENDDO
-              IBP = IBP+ISN*NFLEVG
-              IF(LDMVO5) THEN
-                IF(.NOT.LGSMU) GSSUL5(INUM) = ZBUFR(IBP+1)
-                IF(.NOT.LGSMV) GSSVL5(INUM) = ZBUFR(IBP+2)
-                GSSP5 (INUM) = ZBUFR(IBP+3)
-                GSSTS5(INUM) = ZBUFR(IBP+4)
-                GSSWS5(INUM) = ZBUFR(IBP+5)
-                GSSSN5(INUM) = ZBUFR(IBP+6)
-                GSSZ05(INUM) = ZBUFR(IBP+7)
-                GSSWL5(INUM) = ZBUFR(IBP+8)
+! test suivant indispensable dans le cas ou une selection a ete faite sur les obs
+!  (Aladin notamment)
+            IF (ITYP.GT.99) THEN
+              ITYP=ITYP-100
+              IF (ITYP.EQ.NSATEM) THEN
+                IBP = IBP+ISN*NFLEVG
+                IBP = IBP+8
+              ELSEIF (ITYP.EQ.NSCATT) THEN
+                IBP = IBP+7
               ELSE
-                IF(.NOT.LGSMU) GSSUL(INUM) = ZBUFR(IBP+1)
-                IF(.NOT.LGSMV) GSSVL(INUM) = ZBUFR(IBP+2)
-                GSSP (INUM) = ZBUFR(IBP+3)
-                GSSTS(INUM) = ZBUFR(IBP+4)
-                GSSWS(INUM) = ZBUFR(IBP+5)
-                GSSSN(INUM) = ZBUFR(IBP+6)
-                GSSZ0(INUM) = ZBUFR(IBP+7)
-                GSSWL(INUM) = ZBUFR(IBP+8)
+                IBP = IBP+ION*NFLEVG
+                IBP = IBP+6
               ENDIF
               IBP = IBP+8
-
-            ELSEIF (ITYP.EQ.NSCATT) THEN
-!            Copy model variables for Scatterometer obs operators
-              IF(LDMVO5) THEN
-                GSCU5 (INUM) = ZBUFR(IBP+1)
-                GSCV5 (INUM) = ZBUFR(IBP+2)
-                GSCT5 (INUM) = ZBUFR(IBP+3)
-                GSCQ5 (INUM) = ZBUFR(IBP+4)
-                GSCPS5(INUM) = ZBUFR(IBP+5)
-                GSCTS5(INUM) = ZBUFR(IBP+6)
-                GSCZ05(INUM) = ZBUFR(IBP+7)
-              ELSE
-                GSCU (INUM) = ZBUFR(IBP+1)
-                GSCV (INUM) = ZBUFR(IBP+2)
-                GSCT (INUM) = ZBUFR(IBP+3)
-                GSCQ (INUM) = ZBUFR(IBP+4)
-                GSCPS(INUM) = ZBUFR(IBP+5)
-                GSCTS(INUM) = ZBUFR(IBP+6)
-                GSCZ0(INUM) = ZBUFR(IBP+7)
-              ENDIF
-              IBP = IBP+7
+              IF (LCANARI.AND.LCASIG) IBP = IBP+2*NFLEVG+1
+              IF (LCANARI) IBP = IBP+7
+              IF (LCANARI.AND.LSOLV) IBP = IBP+4
 
             ELSE
-!            Copy model variables for conventional obs operators
-              DO J = 1,NFLEVG
-                IF(LDMVO5) THEN
-                  IF(LGOMU)  GOMU5  (J,INUM) = ZBUFR(IBP+IOU*NFLEVG+J)
-                  IF(LGOMV)  GOMV5  (J,INUM) = ZBUFR(IBP+IOV*NFLEVG+J)
-                  IF(LGOMT)  GOMT5  (J,INUM) = ZBUFR(IBP+IOT*NFLEVG+J)
-                  IF(LGOMQ)  GOMQ5  (J,INUM) = ZBUFR(IBP+IOQ*NFLEVG+J)
-                  IF(LGOMO3) GOMO35 (J,INUM) = ZBUFR(IBP+IOO3*NFLEVG+J)
-                  IF(LGOMCLW)GOMCLW5(J,INUM) = ZBUFR(IBP+IOCLW*NFLEVG+J)
-                  IF(LGOMCIW)GOMCIW5(J,INUM) = ZBUFR(IBP+IOCIW*NFLEVG+J)
-                  IF(LGOMCC) GOMCC5 (J,INUM) = ZBUFR(IBP+IOCC*NFLEVG+J)
-                ELSE
-                  IF(LGOMU)  GOMU  (J,INUM) = ZBUFR(IBP+IOU*NFLEVG+J)
-                  IF(LGOMV)  GOMV  (J,INUM) = ZBUFR(IBP+IOV*NFLEVG+J)
-                  IF(LGOMT)  GOMT  (J,INUM) = ZBUFR(IBP+IOT*NFLEVG+J)
-                  IF(LGOMQ)  GOMQ  (J,INUM) = ZBUFR(IBP+IOQ*NFLEVG+J)
-                  IF(LGOMO3) GOMO3 (J,INUM) = ZBUFR(IBP+IOO3*NFLEVG+J)
-                  IF(LGOMCLW)GOMCLW(J,INUM) = ZBUFR(IBP+IOCLW*NFLEVG+J)
-                  IF(LGOMCIW)GOMCIW(J,INUM) = ZBUFR(IBP+IOCIW*NFLEVG+J)
-                  IF(LGOMCC) GOMCC (J,INUM) = ZBUFR(IBP+IOCC*NFLEVG+J)
-                ENDIF
-              ENDDO
-              IBP = IBP+ION*NFLEVG
-              IF(LDMVO5) THEN
-                GOSP5 (INUM) = ZBUFR(IBP+1)
-                GOSTS5(INUM) = ZBUFR(IBP+2)
-                GOSWS5(INUM) = ZBUFR(IBP+3)
-                GOSSN5(INUM) = ZBUFR(IBP+4)
-                GOSZ05(INUM) = ZBUFR(IBP+5)
-                GOSWL5(INUM) = ZBUFR(IBP+6)
-              ELSE
-                GOSP (INUM) = ZBUFR(IBP+1)
-                GOSTS(INUM) = ZBUFR(IBP+2)
-                GOSWS(INUM) = ZBUFR(IBP+3)
-                GOSSN(INUM) = ZBUFR(IBP+4)
-                GOSZ0(INUM) = ZBUFR(IBP+5)
-                GOSWL(INUM) = ZBUFR(IBP+6)
-              ENDIF
-              IBP = IBP+6
-            ENDIF
-            INUMA = KOBNUMA(IOBS)
-            ECOROG(INUMA) = ZBUFR(IBP+1)
-            ECCORI(INUMA) = ZBUFR(IBP+2)
-            ECALBE(INUMA) = ZBUFR(IBP+3)
-            ECEMIS(INUMA) = ZBUFR(IBP+4)
-            ECLSMA(INUMA) = ZBUFR(IBP+5)
-            ECVEGE(INUMA) = ZBUFR(IBP+6)
-            ECDL  (INUMA) = ZBUFR(IBP+7)
-            ECDM  (INUMA) = ZBUFR(IBP+8)
-            IBP = IBP+8
+              INUM = KOBNUM(IOBS)
 
-            IF (LCANARI.AND.LCASIG) THEN
-              DO JLEV = 1,NFLEVG
-                EMMZ(JLEV,INUMA) = ZBUFR(IBP+JLEV)
-                EMMH(JLEV,INUMA) = ZBUFR(IBP+NFLEVG+JLEV)
-              ENDDO
-              IBP = IBP+2*NFLEVG
-              EMMST(INUMA) = ZBUFR(IBP+1)
-              IBP=IBP+1
-            ENDIF
-            IF (LCANARI) THEN
-              ECPRWA(INUMA)   = ZBUFR(IBP+1)
-              ECPRSN(INUMA)   = ZBUFR(IBP+2)
-              ECCLITS(INUMA)  = ZBUFR(IBP+3)
-              ECCLIWS(INUMA)  = ZBUFR(IBP+4)
-              ECCLIWP(INUMA)  = ZBUFR(IBP+5)
-              ECCLISN(INUMA)  = ZBUFR(IBP+6)
-              ECCLITP(INUMA)  = ZBUFR(IBP+7)
-              IBP = IBP+7
-            ENDIF  
-            IF (LCANARI .AND. LSOLV) THEN
-              ECARG (INUMA) = ZBUFR(IBP+1)
-              ECSAB (INUMA) = ZBUFR(IBP+2)
-              ECHV  (INUMA) = ZBUFR(IBP+3)
-              ECZ0H (INUMA) = ZBUFR(IBP+4)
-              IBP = IBP+4
+              IF (ITYP.EQ.NSATEM) THEN
+!              Copy model variables for SATEM/TOVS obs operators
+                DO J = 1,NFLEVG
+                  IF(LDMVO5) THEN
+                    IF(LGSMU)  GSMU5  (J,INUM)=ZBUFR(IBP+ISU*NFLEVG+J)
+                    IF(LGSMV)  GSMV5  (J,INUM)=ZBUFR(IBP+ISV*NFLEVG+J)
+                    IF(LGSMT)  GSMT5  (J,INUM)=ZBUFR(IBP+IST*NFLEVG+J)
+                    IF(LGSMQ)  GSMQ5  (J,INUM)=ZBUFR(IBP+ISQ*NFLEVG+J)
+                    IF(LGSMO3) GSMO35 (J,INUM)=ZBUFR(IBP+ISO3*NFLEVG+J)
+                    IF(LGSMCLW)GSMCLW5(J,INUM)=ZBUFR(IBP+ISCLW*NFLEVG+J)
+                    IF(LGSMCIW)GSMCIW5(J,INUM)=ZBUFR(IBP+ISCIW*NFLEVG+J)
+                    IF(LGSMCC) GSMCC5 (J,INUM)=ZBUFR(IBP+ISCC*NFLEVG+J)
+                  ELSE
+                    IF(LGSMU)  GSMU  (J,INUM)=ZBUFR(IBP+ISU*NFLEVG+J)
+                    IF(LGSMV)  GSMV  (J,INUM)=ZBUFR(IBP+ISV*NFLEVG+J)
+                    IF(LGSMT)  GSMT  (J,INUM)=ZBUFR(IBP+IST*NFLEVG+J)
+                    IF(LGSMQ)  GSMQ  (J,INUM)=ZBUFR(IBP+ISQ*NFLEVG+J)
+                    IF(LGSMO3) GSMO3 (J,INUM)=ZBUFR(IBP+ISO3*NFLEVG+J)
+                    IF(LGSMCLW)GSMCLW(J,INUM)=ZBUFR(IBP+ISCLW*NFLEVG+J)
+                    IF(LGSMCIW)GSMCIW(J,INUM)=ZBUFR(IBP+ISCIW*NFLEVG+J)
+                    IF(LGSMCC) GSMCC (J,INUM)=ZBUFR(IBP+ISCC*NFLEVG+J)
+                  ENDIF
+                ENDDO
+                IBP = IBP+ISN*NFLEVG
+                IF(LDMVO5) THEN
+                  IF(.NOT.LGSMU) GSSUL5(INUM) = ZBUFR(IBP+1)
+                  IF(.NOT.LGSMV) GSSVL5(INUM) = ZBUFR(IBP+2)
+                  GSSP5 (INUM) = ZBUFR(IBP+3)
+                  GSSTS5(INUM) = ZBUFR(IBP+4)
+                  GSSWS5(INUM) = ZBUFR(IBP+5)
+                  GSSSN5(INUM) = ZBUFR(IBP+6)
+                  GSSZ05(INUM) = ZBUFR(IBP+7)
+                  GSSWL5(INUM) = ZBUFR(IBP+8)
+                ELSE
+                  IF(.NOT.LGSMU) GSSUL(INUM) = ZBUFR(IBP+1)
+                  IF(.NOT.LGSMV) GSSVL(INUM) = ZBUFR(IBP+2)
+                  GSSP (INUM) = ZBUFR(IBP+3)
+                  GSSTS(INUM) = ZBUFR(IBP+4)
+                  GSSWS(INUM) = ZBUFR(IBP+5)
+                  GSSSN(INUM) = ZBUFR(IBP+6)
+                  GSSZ0(INUM) = ZBUFR(IBP+7)
+                  GSSWL(INUM) = ZBUFR(IBP+8)
+                ENDIF
+                IBP = IBP+8
+
+              ELSEIF (ITYP.EQ.NSCATT) THEN
+!              Copy model variables for Scatterometer obs operators
+                IF(LDMVO5) THEN
+                  GSCU5 (INUM) = ZBUFR(IBP+1)
+                  GSCV5 (INUM) = ZBUFR(IBP+2)
+                  GSCT5 (INUM) = ZBUFR(IBP+3)
+                  GSCQ5 (INUM) = ZBUFR(IBP+4)
+                  GSCPS5(INUM) = ZBUFR(IBP+5)
+                  GSCTS5(INUM) = ZBUFR(IBP+6)
+                  GSCZ05(INUM) = ZBUFR(IBP+7)
+                ELSE
+                  GSCU (INUM) = ZBUFR(IBP+1)
+                  GSCV (INUM) = ZBUFR(IBP+2)
+                  GSCT (INUM) = ZBUFR(IBP+3)
+                  GSCQ (INUM) = ZBUFR(IBP+4)
+                  GSCPS(INUM) = ZBUFR(IBP+5)
+                  GSCTS(INUM) = ZBUFR(IBP+6)
+                  GSCZ0(INUM) = ZBUFR(IBP+7)
+                ENDIF
+                IBP = IBP+7
+
+              ELSE
+!              Copy model variables for conventional obs operators
+                DO J = 1,NFLEVG
+                  IF(LDMVO5) THEN
+                    IF(LGOMU)  GOMU5  (J,INUM)=ZBUFR(IBP+IOU*NFLEVG+J)
+                    IF(LGOMV)  GOMV5  (J,INUM)=ZBUFR(IBP+IOV*NFLEVG+J)
+                    IF(LGOMT)  GOMT5  (J,INUM)=ZBUFR(IBP+IOT*NFLEVG+J)
+                    IF(LGOMQ)  GOMQ5  (J,INUM)=ZBUFR(IBP+IOQ*NFLEVG+J)
+                    IF(LGOMO3) GOMO35 (J,INUM)=ZBUFR(IBP+IOO3*NFLEVG+J)
+                    IF(LGOMCLW)GOMCLW5(J,INUM)=ZBUFR(IBP+IOCLW*NFLEVG+J)
+                    IF(LGOMCIW)GOMCIW5(J,INUM)=ZBUFR(IBP+IOCIW*NFLEVG+J)
+                    IF(LGOMCC) GOMCC5 (J,INUM)=ZBUFR(IBP+IOCC*NFLEVG+J)
+                  ELSE
+                    IF(LGOMU)  GOMU  (J,INUM)=ZBUFR(IBP+IOU*NFLEVG+J)
+                    IF(LGOMV)  GOMV  (J,INUM)=ZBUFR(IBP+IOV*NFLEVG+J)
+                    IF(LGOMT)  GOMT  (J,INUM)=ZBUFR(IBP+IOT*NFLEVG+J)
+                    IF(LGOMQ)  GOMQ  (J,INUM)=ZBUFR(IBP+IOQ*NFLEVG+J)
+                    IF(LGOMO3) GOMO3 (J,INUM)=ZBUFR(IBP+IOO3*NFLEVG+J)
+                    IF(LGOMCLW)GOMCLW(J,INUM)=ZBUFR(IBP+IOCLW*NFLEVG+J)
+                    IF(LGOMCIW)GOMCIW(J,INUM)=ZBUFR(IBP+IOCIW*NFLEVG+J)
+                    IF(LGOMCC) GOMCC (J,INUM)=ZBUFR(IBP+IOCC*NFLEVG+J)
+                  ENDIF
+                ENDDO
+                IBP = IBP+ION*NFLEVG
+                IF(LDMVO5) THEN
+                  GOSP5 (INUM) = ZBUFR(IBP+1)
+                  GOSTS5(INUM) = ZBUFR(IBP+2)
+                  GOSWS5(INUM) = ZBUFR(IBP+3)
+                  GOSSN5(INUM) = ZBUFR(IBP+4)
+                  GOSZ05(INUM) = ZBUFR(IBP+5)
+                  GOSWL5(INUM) = ZBUFR(IBP+6)
+                ELSE
+                  GOSP (INUM) = ZBUFR(IBP+1)
+                  GOSTS(INUM) = ZBUFR(IBP+2)
+                  GOSWS(INUM) = ZBUFR(IBP+3)
+                  GOSSN(INUM) = ZBUFR(IBP+4)
+                  GOSZ0(INUM) = ZBUFR(IBP+5)
+                  GOSWL(INUM) = ZBUFR(IBP+6)
+                ENDIF
+                IBP = IBP+6
+              ENDIF
+              INUMA = KOBNUMA(IOBS)
+              ECOROG(INUMA) = ZBUFR(IBP+1)
+              ECCORI(INUMA) = ZBUFR(IBP+2)
+              ECALBE(INUMA) = ZBUFR(IBP+3)
+              ECEMIS(INUMA) = ZBUFR(IBP+4)
+              ECLSMA(INUMA) = ZBUFR(IBP+5)
+              ECVEGE(INUMA) = ZBUFR(IBP+6)
+              ECDL  (INUMA) = ZBUFR(IBP+7)
+              ECDM  (INUMA) = ZBUFR(IBP+8)
+              IBP = IBP+8
+
+              IF (LCANARI.AND.LCASIG) THEN
+                DO JLEV = 1,NFLEVG
+                  EMMZ(JLEV,INUMA) = ZBUFR(IBP+JLEV)
+                  EMMH(JLEV,INUMA) = ZBUFR(IBP+NFLEVG+JLEV)
+                ENDDO
+                IBP = IBP+2*NFLEVG
+                EMMST(INUMA) = ZBUFR(IBP+1)
+                IBP=IBP+1
+              ENDIF
+              IF (LCANARI) THEN
+                ECPRWA(INUMA)  = ZBUFR(IBP+1)
+                ECPRSN(INUMA)  = ZBUFR(IBP+2)
+                ECCLITS(INUMA) = ZBUFR(IBP+3)
+                ECCLIWS(INUMA) = ZBUFR(IBP+4)
+                ECCLIWP(INUMA) = ZBUFR(IBP+5)
+                ECCLISN(INUMA) = ZBUFR(IBP+6)
+                ECCLITP(INUMA) = ZBUFR(IBP+7)
+                IBP = IBP+7
+              ENDIF  
+              IF (LCANARI.AND.LSOLV) THEN
+                ECARG (INUMA) = ZBUFR(IBP+1)
+                ECSAB (INUMA) = ZBUFR(IBP+2)
+                ECHV  (INUMA) = ZBUFR(IBP+3)
+                ECZ0H (INUMA) = ZBUFR(IBP+4)
+                IBP = IBP+4
+              ENDIF
             ENDIF
 
           ENDDO
@@ -582,17 +591,14 @@
 
       IOFFS = NSTASEND(MYPROC,ITS)-NSTASEND(1,ITS) ! Offset within timeslot
       IOFFR = NSTARECV(MYPROC,ITS)                 ! Global offset
-      JJOBS = 0
       DO JOBS = 1,NOBSSEND(MYPROC,ITS)
         IOBSL = IOFFS+JOBS
         IOBS  = NLOCRECV(IOFFR+JOBS)
         ITYP = KOBTYP(IOBS)
-        IF(NSELOBS(IOBS).EQ.1)THEN
-          JJOBS = JJOBS + 1
-          IOBS = JJOBS
-        ELSE
-          CYCLE
-        ENDIF
+! test suivant indispensable dans le cas ou une selection a ete faite sur les obs
+!  (Aladin notamment)
+        IF (ITYP.GT.99) CYCLE
+
         INUM = KOBNUM(IOBS)
         IF (ITYP.EQ.NSATEM) THEN
           DO J=1,NFLEVG
@@ -642,17 +648,15 @@
       ENDDO
 
 !OCL NOVREC
-      JJOBS = 0
       DO JOBS = 1,NOBSSEND(MYPROC,ITS)
         IOBSL = IOFFS+JOBS
         IOBS  = NLOCRECV(IOFFR+JOBS)
         ITYP = KOBTYP(IOBS)
-        IF(NSELOBS(IOBS).EQ.1)THEN
-          JJOBS = JJOBS + 1
-          IOBS = JJOBS
-        ELSE
-          CYCLE
-        ENDIF
+
+! test suivant indispensable dans le cas ou une selection a ete faite sur les obs
+!  (Aladin notamment)
+        IF (ITYP.GT.99) CYCLE
+
         INUM = KOBNUM(IOBS)
 
 !*          2. Copy model surface variables
@@ -716,17 +720,15 @@
       ENDDO
 
 !OCL NOVREC
-      JJOBS = 0
       DO JOBS = 1,NOBSSEND(MYPROC,ITS)
         IOBSL = IOFFS+JOBS
         IOBS  = NLOCRECV(IOFFR+JOBS)
         ITYP = KOBTYP(IOBS)
-        IF(NSELOBS(IOBS).EQ.1)THEN
-          JJOBS = JJOBS + 1
-          IOBS = JJOBS
-        ELSE
-          CYCLE
-        ENDIF
+
+! test suivant indispensable dans le cas ou une selection a ete faite sur les obs
+!  (Aladin notamment)
+        IF (ITYP.GT.99) CYCLE
+
         INUMA = KOBNUMA(IOBS)
 
         ECOROG(INUMA) = PSLOROG(IOBSL)

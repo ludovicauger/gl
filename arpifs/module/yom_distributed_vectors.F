@@ -73,6 +73,7 @@
 
 
       IMPLICIT NONE
+      SAVE
       PRIVATE
       PUBLIC  distributed_vector, allocate_vector, deallocate_vector,
      &        ndv_chunk_size, ASSIGNMENT(=), OPERATOR(+), OPERATOR(-),

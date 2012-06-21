@@ -16,6 +16,7 @@
 !     Explicit arguments - input :
 !     -------------------- 
 !                          KDGSA      -first latitude (grid-space)
+!                                      (may be different from NDGSA).
 !                          KDGL       -last  latitude
 !                          KPROCA     -number of processors in A direction
 !                          KMYSETA    -process number in A direction
@@ -62,10 +63,12 @@
 !     --------------
 !        Original : 95-10-01
 !        David Dent:97-06-02 parameters KFRSTLAT etc added
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option + cleanings.
+!         (correct computation of extrapolar latitudes for KPROCL).
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG
+      USE YOMDIM   , ONLY : NDGSA    ,NDGSUR
       USE YOMGEM   , ONLY : NLOENG
       USE YOMLUN   , ONLY : NULOUT
 

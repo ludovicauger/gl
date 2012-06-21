@@ -22,7 +22,7 @@
      &            LIOFOU1  ,LIOFOU2  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,
      &            LIOGPP   ,LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,
      &            LIOPIN   ,LIOGPUA  ,LCOORD   ,LARPEGEF ,LSMSSIG  ,
-     &            LMULC2   ,LSEPPH   ,LFROG    ,LSLAG    ,LRPOLE   ,
+     &            LMULC2   ,LSEPPH   ,LFROG    ,LSLAG    ,
      &            LAPRXPK  ,LMLTTH   ,LTWOTL   ,LFPOS    ,LAGHIS   ,
      &            LIOGAUX  ,LOPDIS   ,LVENIN   ,LREGETA  ,LSPRT    ,
      &            LNHDYN   ,LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,
@@ -117,6 +117,10 @@
 !        R. El Khatib  :97-06-02 3 NH fields
 !        M. Siroka :   97-11-13 : protect LTREC and LWRTC in lam case
 !        P. Le Moigne: 97-10-24   setup of LELAM
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LRPOLE in YOMCT0 and NAMCT0.
+!         - removal of LRPOLE calculation.
+!        C. Fischer+C. Soci 98-09-24: NTRALO=1 for 801 / meteo-france
 !     ------------------------------------------------------------------
 #endif
 
@@ -327,7 +331,6 @@
         ENDIF
         LSIMUL=.FALSE.
         LSMSSIG =.FALSE.
-        LRPOLE=.FALSE.
         LMLTSK=.TRUE.
         LFBDAP=.FALSE.
         LCOORD=.FALSE.
@@ -556,19 +559,6 @@
           LREGETA=.FALSE.
         ENDIF
         IF (NCONF.EQ.1) THEN
-          IF (LSLAG.AND..NOT.LELAM) THEN
-            LRPOLE=.TRUE.
-          ELSE
-            LRPOLE=.FALSE.
-          ENDIF
-        ELSEIF (NCONF.EQ.923 .AND. .NOT.LELAM) THEN
-          LRPOLE=.TRUE.
-        ELSEIF (NCONF.EQ.926) THEN
-          LRPOLE=.TRUE.
-        ELSE
-          LRPOLE=.FALSE.
-        ENDIF
-        IF (NCONF.EQ.1) THEN
           IF (NARGS.NE.0) THEN
             ZEPS=1.E-12
             IF (ABS(USTRET-1.).GT.ZEPS) THEN
@@ -611,6 +601,7 @@
         CFCLASS='rd'
         IF (ABS(NCONF)/100.EQ.8) THEN
           CTYPE='sg'
+          NTRALO=1
         ELSE
           CTYPE='fc'
         ENDIF
@@ -781,7 +772,7 @@
       ENDIF
       IF ( .NOT.LMLTSK ) NTASKS = 1
       NDISPL=1
-      NTRALO=0
+      IF ((ICONF.NE.8).OR.LECMWF) NTRALO=0
 
       IF (LFPART2) THEN
         LSLAG=.FALSE.
@@ -846,11 +837,6 @@
         LTWOTL=.FALSE.
       ENDIF
 
-      IF (NCONF.EQ.701) LRPOLE=.FALSE.
-
-      IF (NCONF.EQ.923 .AND. .NOT.(LSLAG.AND.LRPOLE) .AND. .NOT.LELAM)
-     &   WRITE(KULOUT,*) ' CAUTION : CONF. 923 WITHOUT POLE POINTS !' 
-
       IF (NOPGMR.NE.0.AND.NOPGMR.NE.2.AND.NOPGMR.NE.4) THEN
         WRITE (KULOUT,*)
         WRITE (KULOUT,*) ' ABORT IN SUCT0!'
@@ -906,11 +892,6 @@
         CALL ABOR1('SUCT0: LRETC AND LWRTC cannot be both to TRUE.')
       ENDIF
       IF (LRETC.OR.LWRTC) THEN
-        IF (LRPOLE) THEN
-          WRITE (NULERR,*) 'SUCT0: LRETC OR LWRTC ',
-     &     'can be used only without points at the poles.'
-          CALL ABOR1('SUCT0: ABOR1 CALLED')
-        ENDIF
         IF (LMESSP) THEN
           WRITE (NULERR,*) 'SUCT0: LRETC OR LWRTC ',
      &     'cannot yet be used with distributed memory.'
@@ -956,8 +937,8 @@
       WRITE(UNIT=KULOUT,FMT='('' CNMEXP = '',A16)')CNMEXP
       WRITE(UNIT=KULOUT,FMT='('' CFPATH  = '',A200)') CFPATH
       WRITE(UNIT=KULOUT,FMT='('' LSEPPH = '',L2,'' LFROG = '',L2
-     &     ,'' LSLAG = '',L2,'' LRPOLE = '',L2,'' LMULC2 = '',L2)')
-     & LSEPPH,LFROG ,LSLAG,LRPOLE,LMULC2
+     &     ,'' LSLAG = '',L2,'' LMULC2 = '',L2)')
+     & LSEPPH,LFROG ,LSLAG,LMULC2
       WRITE(UNIT=KULOUT,FMT='('' LCUD = '',L2,'' LRUBC = '',L2)') 
      &      LCUD,LRUBC
       WRITE(UNIT=KULOUT,FMT='('' LVSLWBC = '',L2)') LVSLWBC

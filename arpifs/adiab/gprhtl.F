@@ -107,14 +107,17 @@
      &                                      ZALFATL)
           ENDDO
         ELSE
-          DO JL=KSTART,KPROF
-            IF(LNEIGE) THEN
+          IF(LNEIGE) THEN
+            DO JL=KSTART,KPROF
               ZDELTA=MAX(0.,SIGN(1.,RTT-PT5(JL,JLEV)))
-            ELSE
+              PES(JL,JLEV)=FOEWTL(PT(JL,JLEV),PT5(JL,JLEV),ZDELTA)
+            ENDDO
+          ELSE
+            DO JL=KSTART,KPROF
               ZDELTA=0.0
-            ENDIF
-            PES(JL,JLEV)=FOEWTL(PT(JL,JLEV),PT5(JL,JLEV),ZDELTA)
-          ENDDO
+              PES(JL,JLEV)=FOEWTL(PT(JL,JLEV),PT5(JL,JLEV),ZDELTA)
+            ENDDO
+          ENDIF
         ENDIF
         DO JL=KSTART,KPROF
           ZRH5=(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+1.))

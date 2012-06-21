@@ -15,15 +15,13 @@
 
 ! NFPMAX : truncation order
 ! RFPLA : latitudes of the output points (DM-local).
-! RFPLA1: latitude of the first output point in a DM-global sense (DM-global).
-! RFPLANLAT1: latitude of the output point number NLAT(1) in a DM-global sense 
-!             (DM-global).
 ! RFPLO : longitudes of the output points (DM-local).
-! NFPRGPG : effective number of output points (DM-global).
-! NFPRGPL : DM-local effective number of output points for one processor
-!           (DM-local).
-! NFPRGPLX: Maximum of the NFPRGPL of all the processors (DM-global).
+! NFPRGPG : global number of output points
+! NFPRGPL : local  number of output points
+! NFPRGPLX: Maximum value of NFPRGPL of all the processors
 ! LFPOSHOR : .TRUE. for actual horizontal processing
+! LFPEZO   : .TRUE. for actual biperiodicisation
+! LFPOSBUF : .TRUE. to set up fullpos buffer (else : model-shaped buffer)
 
 !========== FOR GAUSSIAN GRID OR ALADIN SUBDOMAIN AS OUTPUT ONLY =======
 
@@ -52,7 +50,6 @@
 !             ANYWHERE ON THE REAL EARTH.
 ! NFPQUAD : Quadrature ( 1 : Gauss ; 2 : Lobatto)
 ! RFPMU   : sine of the outpu gaussian latitudes
-! LFPOLE  : .TRUE. if points at the poles are required
 
 !========== FOR ALADIN SUBDOMAIN AS OUTPUT ONLY =============
 
@@ -128,11 +125,10 @@
       REAL FPLAT0 
       REAL FPRPK 
       REAL FPNLGINC 
-      REAL RFPLA1 
-      REAL RFPLANLAT1 
-      LOGICAL LFPOLE 
       LOGICAL LFPMAP 
       LOGICAL LFPOSHOR 
+      LOGICAL LFPEZO 
+      LOGICAL LFPOSBUF
 
 
 

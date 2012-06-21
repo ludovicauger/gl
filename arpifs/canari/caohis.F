@@ -1,8 +1,8 @@
       SUBROUTINE CAOHIS (LDACT,KREP)
 !****--------------------------------------------------------------------------
-!****  DK CAOHIS : OUVERTURE FICHIER HISTORIQUE DE L'ANALYSE 
-!****     ------   
-!****  Auteur :       F. TAILLEFER  10/95
+!****   CAOHIS : OUVERTURE FICHIER HISTORIQUE DE L'ANALYSE 
+!****   ------   
+!****   Auteur :     F. TAILLEFER  10/95
 !****--------------------------------------------------------------------------
 !  BUT : OUVERTURE DU FICHIER HISTORIQUE DE L'ANALYSE (STAT et INCR HU2m)
 !  ---   
@@ -24,14 +24,19 @@
 !     Explicite :  KREP  : code reponse ouverture fichier
 !                           1 --> OK    2 --> pb fichier
 
+!  MODIFICATIONS:
+!  --------------
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!      - LRPOLE removed from YOMCT0 and 'CALL CHIEN'.
+!      - LLFPOL renamed into LLFICP.
+
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
      &            NFLEVG   ,NSMAX
       USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RTIMTR
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM    ,
-     &            LMESSP
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
       USE YOMOP    , ONLY : CNMCA
@@ -44,10 +49,9 @@
 
       PARAMETER(JPCYCL=6)
       INTEGER IDATEF(11)
-      LOGICAL LLFPOL, LLFILE
+      LOGICAL LLFICP, LLFILE
       CHARACTER *16 CLNOMF, CLIDEN
       REAL ZGAUSS(NDGSAG:NDGENG), ZEPS
-
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
@@ -65,7 +69,7 @@
 
       IF ( .NOT. LDACT ) THEN
 
-        IF (MYPROC.LE.NSTRIN.OR..NOT.LMESSP) THEN
+        IF (MYPROC.LE.NSTRIN) THEN
 
           CLNOMF='ICMSH'//CNMEXP(1:4)//'STAT   '
           WRITE(NULOUT,'('' OUVERTURE FICHIER STATISTIQUE GUESS'')')
@@ -89,13 +93,13 @@
             ZEPS=1.0E-7
             CALL CHIEN('CADRE STAT      ',NSTTYP,RMUCEN,RLOCEN,RSTRET,
      &                 NSMAX,NDGLG,NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,
-     &                 NFLEVG,VP00,VALH,VBH,LRPOLE,NQUAD,0,NDGSAG,
-     &                 NDGENG,ZEPS,LLFPOL,NULOUT)
+     &                 NFLEVG,VP00,VALH,VBH,NQUAD,0,NDGSAG,
+     &                 NDGENG,ZEPS,LLFICP,NULOUT)
           ELSE
 !* Learn Geometry of ALADIN domain From the Given Namelist
             IFILE=17
             CALL CCHIEN('CADRE STAT      ',IFILE,0)
-            LLFPOL=.FALSE.
+            LLFICP=.FALSE.
           ENDIF
 
 !*    2.3.  Impression identificateur (modele origine)
@@ -123,7 +127,7 @@
 
       ELSE
 
-        IF (MYPROC.LE.NSTROUT.OR..NOT.LMESSP) THEN
+        IF (MYPROC.LE.NSTROUT) THEN
 
           WRITE(NULOUT,'(/,'' OUVERTURE FICHIER STATISTIQUE ANALYSE'')')
           CLNOMF='ICMSH'//CNMEXP(1:4)//'STA2   '

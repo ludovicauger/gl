@@ -66,6 +66,7 @@
 ! NBGVECS : Number of random background vectors to be generated.
 ! LBGTRUNC: .T. ===> filter the randomization estimate of sigma_b.
 ! NBGTRUNC: wavenumber above which sigma_b coefficients are zero.
+! LWREINI : .T. ===> write perturbed initial file for LELAM and not LTEST
 ! LWRIBVEC: .T. ===> write random background vectors to files
 ! LWRIEVEC: .T. ===> write eigenvectors of the Hessian to files
 ! LWRISIGB: .T. ===> write standard deviation of background error
@@ -221,6 +222,6 @@
       LOGICAL L_CHECK_CONVERGENCE 
       LOGICAL LADVSIGA
       LOGICAL LEKF
-
+      LOGICAL LWREINI
 !     ------------------------------------------------------------------
       END MODULE YOMVAR

@@ -77,6 +77,8 @@
 !        Original : 93-05-15  (from SUGRIDP and CPREP1)
 !        R. El Khatib : 95-01-31 new option KFILE=5
 !        Modified : 95-01-25 M.Hamrud (use PBGRIB instead of BUFFER IN)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of obsolete arguments in 'CALL MODGRIN'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -88,6 +90,9 @@
       PARAMETER(JPEDIM=12)
       REAL ZFPDGG(NBDYSZ,NGPP+NVSF+NVCLIP+JPEDIM)
       REAL ZSPOR(1,NSPEC2) , ZREEL(NBDYSZ)
+!     * Remark: the actual useful dimension for ZBUF is NGPTOTG.
+!       NDLON*(NDGL+2) is currently let for consistency with subroutines
+!       ISNDGPF and GRIBEX.
       REAL ZBUF(NDLON*(NDGL+2))
       REAL ZFLD(NGPTOTMX)
       INTEGER IGRIBIO(3,NGPP+NVSF+NVCLIP+JPEDIM)
@@ -442,7 +447,7 @@
 !              ------------------------
 
       IFIELDS=IGGMAX
-      CALL MODGRIN(IFIELDS,IMAXFI,IPAR,0,.FALSE.,ZFPDGG)
+      CALL MODGRIN(IFIELDS,IMAXFI,IPAR,ZFPDGG)
 
 !     ------------------------------------------------------------------
 

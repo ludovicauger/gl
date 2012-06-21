@@ -65,8 +65,8 @@
 !        1.1 Set implicit default values
 
 
-      XMULAF=1.
-      XMUCVPP=1.
+      XMULAF=-1.75
+      XMUCVPP=0.
       HCLP=1500.
       HTCLS=2.
       HVCLS=10.

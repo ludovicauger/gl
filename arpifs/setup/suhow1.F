@@ -1,5 +1,4 @@
-      SUBROUTINE SUHOW1(LDPOLMODEL,LDPOLFPOS,KDGLG,
-     &                  KDGSA,KDGEN,KFRSTLOFF,P4JP,PI,KLOEN,PLATIN,
+      SUBROUTINE SUHOW1(KDGSA,KDGEN,KFRSTLOFF,P4JP,PI,KLOEN,PLATIN,
      &                  KBINL,PLAT,PLON,KLEN,
      &                  KLA,KLON,KLONN,KLOS,KLOSS,
      &                  PDLAT,PDLO,PDLO1,PDLO2,PDLO3)
@@ -27,12 +26,6 @@
 !       - computation of the latitude and the longitude of the
 !         points numbered 13, 7, 9, 15.
 !       - computation of linear weights.
-!       - if LDPOLMODEL is .true. and LDPOLFPOS is .false. latitudes 0 and
-!         KDGLG+1 are not used for FULL-POS interpolations, 
-!         a latitude jump can occur if
-!         latitude 0 or KDGLG+1 is between latitude of points 5 and 6 and
-!         latitude of points 11 and 12. Case LDPOLFPOS=.TRUE. and 
-!         LDPOLMODEL=.FALSE. is not coded.
 !       Storage of coordinates and weights.
 
 !       For distributed memory SUHOW1 is executed locally on each processor
@@ -49,13 +42,6 @@
 !        --------------------
 
 !     INPUT:
-!      LDPOLMODEL: Use of points at the poles in the model integration.
-!                  (DM-global).
-!      LDPOLFPOS : Use of points at the poles in FULL-POS interpolations.
-!                  (DM-global).
-!      KDGLG     : Global numbering of latitudes is between 1 and KDGLG,
-!                  poles are latitudes 0 and KDGLG+1 if LDPOLMODEL=.TRUE..
-!                  (DM-global).
 !      KDGSA     : Lower DM-locally numbered latitude 'jgl' involved.
 !                  (DM-local).
 !      KDGEN     : Upper DM-locally numbered latitude 'jgl' involved.
@@ -136,14 +122,16 @@
 !     -------------
 !        K.YESSAD : (AUGUST 1997):
 !          - cleaning for cy18: corrections or removal of false comments.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         -> dummy arguments LDPOLMODEL,LDPOLFPOS become always .false. and
+!            disappear, dummy argument KDGLG becomes useless and disappears.
 
 !--------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
 !     INPUT:
-      LOGICAL,INTENT(IN) :: LDPOLMODEL,LDPOLFPOS
-      INTEGER,INTENT(IN) :: KDGLG,KDGSA,KDGEN,KFRSTLOFF
+      INTEGER,INTENT(IN) :: KDGSA,KDGEN,KFRSTLOFF
       REAL,INTENT(IN) :: P4JP,PI
       INTEGER,INTENT(IN) :: KLOEN(KDGSA+KFRSTLOFF:KDGEN+KFRSTLOFF)
       REAL,INTENT(IN) :: PLATIN(KDGSA+KFRSTLOFF:KDGEN+KFRSTLOFF)
@@ -172,11 +160,6 @@
 !*       0. INITIAL SETTING.
 !           ----------------
 
-      IF((.NOT.LDPOLMODEL).AND.LDPOLFPOS) THEN
-        CALL ABOR1
-     &   (' SUHOW1 : LDPOLMODEL=.F. and LDPOLFPOS=.T. not coded ')
-      ENDIF
-
       ZDEPI=2.*PI
 
 !     Numbering of latitudes is DM-local in ZLSDEPI.
@@ -190,124 +173,48 @@
 !*       1. COORDINATES.
 !           ------------
 
-      IF (LDPOLMODEL.AND.(.NOT.LDPOLFPOS)) THEN
-
-!        Latitudes of points 5,1,3,11 are not always contiguous.
-!        Values of ILA+KFRSTLOFF,ILA1+KFRSTLOFF,ILA2+KFRSTLOFF,
-!         ILA3+KFRSTLOFF are never 0 or KDGLG+1.
-
-        DO JLEN = 1,KLEN
-
-          IZLAT =INT(P4JP*(0.5*PI-PLAT(JLEN))+0.75)-KFRSTLOFF
-          IZLATG=IZLAT+KFRSTLOFF
-          ILA   =IZLAT+NINT(SIGN(0.5,PLATIN(IZLATG)-PLAT(JLEN))-1.5)
-
-!          * Latitude of point 1:
-          ILA1G =ILA+1+KFRSTLOFF
-!          * Substract 1 to ILA1G if ILA1G=0, no correction if ILA1G ne 0.
-          ILA1G =ILA1G-MAX(0,1-ABS(ILA1G))
-          ILA1  =ILA1G-KFRSTLOFF
-
-!          * Latitude of point 3:
-          ILA2G =ILA1G+1
-!          * Add 1 to ILA2G if ILA2G=0 or ILA2G=KDGLG+1:
-          ILA2G =ILA2G+MAX(0,1-ABS(ILA2G))
-          ILA2G =ILA2G+MAX(0,1-ABS(ILA2G-(KDGLG+1)))
-          ILA2  =ILA2G-KFRSTLOFF
-
-          ZDY   =PLAT(JLEN)-PLATIN(ILA1G)
-          ZDLAT =ZDY/(PLATIN(ILA2G)-PLATIN(ILA1G))
-          KLA(JLEN)=ILA1
-          PDLAT(JLEN)=ZDLAT
-
-          ZLOO = MOD(PLON(JLEN),ZDEPI)
-
-          ZLO1  =ZLOO*ZLSDEPI(ILA1)
-          ILO1  =INT(ZLO1)
-          ZDLO1 =ZLO1-REAL(ILO1)
-          KLON(JLEN)=ILO1
-          PDLO1(JLEN)=ZDLO1
-          ZLO2  =ZLOO*ZLSDEPI(ILA2)
-          ILO2  =INT(ZLO2)
-          ZDLO2 =ZLO2-REAL(ILO2)
-          KLOS(JLEN)=ILO2
-          PDLO2(JLEN)=ZDLO2
-
-          IF(KBINL.EQ.0) THEN
-
-!             * Latitude of point 5:
-            ILAG  =ILA1G-1
-!             * Substract 1 to ILAG if ILAG=0:
-            ILAG  =ILAG-MAX(0,1-ABS(ILAG)) 
-            ILA   =ILAG-KFRSTLOFF
-
-!             * Latitude of point 11:
-            ILA3G =ILA2G+1
-!             * Add 1 to ILA3G if ILA3G=KDGLG+1:
-            ILA3G =ILA3G+MAX(0,1-ABS(ILA3G-(KDGLG+1)))
-            ILA3  =ILA3G-KFRSTLOFF
-
-            ZLO   =ZLOO*ZLSDEPI(ILA  )
-            ILO   =INT(ZLO )
-            ZDLO  =ZLO -REAL(ILO )
-            KLONN(JLEN)=ILO
-            PDLO(JLEN)=ZDLO
-            ZLO3  =ZLOO*ZLSDEPI(ILA3)
-            ILO3  =INT(ZLO3)
-            ZDLO3 =ZLO3-REAL(ILO3)
-            KLOSS(JLEN)=ILO3
-            PDLO3(JLEN)=ZDLO3
-
-          ENDIF
-
-        ENDDO
-
-      ELSE
-
 !        Latitudes of points 5,1,3,11 are always contiguous.
 
-        DO JLEN = 1,KLEN
+      DO JLEN = 1,KLEN
 
-          IZLAT =INT(P4JP*(0.5*PI-PLAT(JLEN))+0.75)-KFRSTLOFF
-          IZLATG=IZLAT+KFRSTLOFF
-          ILA   =IZLAT+NINT(SIGN(0.5,PLATIN(IZLATG)-PLAT(JLEN))-1.5)
-          ILAG  =ILA+KFRSTLOFF
-          ZDY   =PLAT(JLEN)-PLATIN(ILAG+1)
-          ZDLAT =ZDY/(PLATIN(ILAG+2)-PLATIN(ILAG+1)) 
-          KLA(JLEN)=ILA+1
-          PDLAT(JLEN)=ZDLAT
+        IZLAT =INT(P4JP*(0.5*PI-PLAT(JLEN))+0.75)-KFRSTLOFF
+        IZLATG=IZLAT+KFRSTLOFF
+        ILA   =IZLAT+NINT(SIGN(0.5,PLATIN(IZLATG)-PLAT(JLEN))-1.5)
+        ILAG  =ILA+KFRSTLOFF
+        ZDY   =PLAT(JLEN)-PLATIN(ILAG+1)
+        ZDLAT =ZDY/(PLATIN(ILAG+2)-PLATIN(ILAG+1)) 
+        KLA(JLEN)=ILA+1
+        PDLAT(JLEN)=ZDLAT
 
-          ZLOO = MOD(PLON(JLEN),ZDEPI) 
+        ZLOO = MOD(PLON(JLEN),ZDEPI) 
 
-          ZLO1  =ZLOO*ZLSDEPI(ILA+1)
-          ILO1  =INT(ZLO1)
-          ZDLO1 =ZLO1-REAL(ILO1) 
-          KLON(JLEN)=ILO1
-          PDLO1(JLEN)=ZDLO1
-          ZLO2  =ZLOO*ZLSDEPI(ILA+2)
-          ILO2  =INT(ZLO2)
-          ZDLO2 =ZLO2-REAL(ILO2)
-          KLOS(JLEN)=ILO2
-          PDLO2(JLEN)=ZDLO2
+        ZLO1  =ZLOO*ZLSDEPI(ILA+1)
+        ILO1  =INT(ZLO1)
+        ZDLO1 =ZLO1-REAL(ILO1) 
+        KLON(JLEN)=ILO1
+        PDLO1(JLEN)=ZDLO1
+        ZLO2  =ZLOO*ZLSDEPI(ILA+2)
+        ILO2  =INT(ZLO2)
+        ZDLO2 =ZLO2-REAL(ILO2)
+        KLOS(JLEN)=ILO2
+        PDLO2(JLEN)=ZDLO2
 
-          IF(KBINL.EQ.0) THEN
+        IF(KBINL.EQ.0) THEN
 
-            ZLO   =ZLOO*ZLSDEPI(ILA  )
-            ILO   =INT(ZLO )
-            ZDLO  =ZLO -REAL(ILO )
-            KLONN(JLEN)=ILO 
-            PDLO(JLEN)=ZDLO
-            ZLO3  =ZLOO*ZLSDEPI(ILA+3)
-            ILO3  =INT(ZLO3)
-            ZDLO3 =ZLO3-REAL(ILO3)
-            KLOSS(JLEN)=ILO3
-            PDLO3(JLEN)=ZDLO3
+          ZLO   =ZLOO*ZLSDEPI(ILA  )
+          ILO   =INT(ZLO )
+          ZDLO  =ZLO -REAL(ILO )
+          KLONN(JLEN)=ILO 
+          PDLO(JLEN)=ZDLO
+          ZLO3  =ZLOO*ZLSDEPI(ILA+3)
+          ILO3  =INT(ZLO3)
+          ZDLO3 =ZLO3-REAL(ILO3)
+          KLOSS(JLEN)=ILO3
+          PDLO3(JLEN)=ZDLO3
 
-          ENDIF
+        ENDIF
 
-        ENDDO
-
-      ENDIF
+      ENDDO
 
 !     ---------------------------------------------------------------------
 

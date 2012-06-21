@@ -50,6 +50,11 @@
 !        Modified : 96-06-13 M. Deque    reordering of spectral arrays
 !        98-03-17: R. EL KHATIB : SPREORD
 !        Modified : 98-02-13 M. Deque    adding ice in the soil and NDGSA>0
+!        Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!         - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN',
+!           'CALL SPEREESM' and 'CALL SPEUVSM' (assumed to be F).
+!         - The climatology read is still assumed to have poles.
+!         - Write poles on FA files is still made.
 
 
 
@@ -57,7 +62,7 @@
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NSMAX    ,NSEFRE   ,NSPEC2
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMLEG   , ONLY : RMU
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
      &            VBH      ,NSTTYP   ,NHTYP    ,NBDYSZ   ,RMUCEN   ,
@@ -162,7 +167,7 @@
      &             INIMES,INBARP,INBARI,CLCADS)
       CALL CHIEN(CLCADS,NSTTYP,RMUCEN,RLOCEN,RSTRET
      &            ,NSMAX,NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV
-     &            ,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,NDGSA,NDGEN
+     &            ,VP00,VALH,VBH,NQUAD,IINF,NDGSA,NDGEN
      &            ,ZEPS,LLFICP,NULOUT)
 
       INUMET=21
@@ -172,7 +177,7 @@
      &             INIMES,INBARP,INBARI,CLCADT)
       CALL CHIEN(CLCADT,NSTTYP,RMUCEN,RLOCEN,RSTRET
      &            ,NSMAX,NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV
-     &            ,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,NDGSA,NDGEN
+     &            ,VP00,VALH,VBH,NQUAD,IINF,NDGSA,NDGEN
      &            ,ZEPS,LLFICP,NULOUT)
       CALL FADIES (IREP,INUMET,IDATEF)
 
@@ -252,7 +257,7 @@
         CALL FACILE (IREP,INUMET,CLPREF,JL,CLSUFR(JPNCP+3),
      &   ZSRI,.TRUE.)
         CALL SPREORD(1,ZSRI,ZSR,.TRUE.)
-        CALL SPEREESM(1,1,ZSR,ZPR,LRPOLE)
+        CALL SPEREESM(1,1,ZSR,ZPR)
         CALL FACILE (IREP,INUMES,CLPREF,JL,CLSUFS(3),
      &   ZPS,.FALSE.)
         INDIK=0
@@ -284,7 +289,7 @@
         CALL FACILE (IREP,INUMET,CLPREF,JL,CLSUFR(JPNCP+2),
      &   ZSVI,.TRUE.)
         CALL SPREORD(1,ZSVI,ZSV,.TRUE.)
-        CALL SPEUVSM(ZSU,ZSV,ZPU,ZPV,1,1,2,LRPOLE)
+        CALL SPEUVSM(ZSU,ZSV,ZPU,ZPV,1,1,2)
         CALL FACILE (IREP,INUMES,CLPREF,JL,CLSUFS(1),
      &   ZUS,.FALSE.)
         CALL FACILE (IREP,INUMES,CLPREF,JL,CLSUFS(2),
@@ -320,7 +325,7 @@
         CALL FACILE (IREP,INUMET,CLPREF,JL,CLSUFR(JPNCP+4),
      &   ZSRI,.TRUE.)
         CALL SPREORD(1,ZSRI,ZSR,.TRUE.)
-        CALL SPEREESM(1,1,ZSR,ZPR,LRPOLE)
+        CALL SPEREESM(1,1,ZSR,ZPR)
         CALL FACILE (IREP,INUMES,CLPREF,JL,CLSUFS(4),
      &   ZPS,.FALSE.)
         INDIK=0

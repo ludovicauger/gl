@@ -14,12 +14,12 @@
      &            NFPCFU   ,NFPXFU   ,NFP3P    ,NFP3H    ,NFP3TH   ,
      &            NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,
      &            NDOMFP   ,NFPSPLIT ,MFP3DYN  ,MFP2DYN  ,NFPTRSPLIT,
-     &            NKORR2   ,WSXO     ,WDXO     ,WCXO     ,FPBL     ,
+     &            WSXO     ,WDXO     ,WCXO     ,FPBL     ,
      &            RFPCORR  ,RFPMXZ   ,LFPBACK  ,LFPSPEC  ,LFIT2D   ,
      &            LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS    ,
      &            LFPUVDZ  ,LFPUVKP  ,LFPQ     ,LSNOWI   ,LSNOWO   ,
      &            LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,
-     &            NFPMOIS  ,LFPMOIS  ,
+     &            LFPMOIS  ,
      &            LFPNORM  ,LTRACEFP ,LFPCNT   ,LASQ     ,LFPSPLIT
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
      &            CNAMXDS  ,C1NAM3   ,C1NAM2   ,CNFIS    ,CNGFIS   ,
@@ -101,8 +101,10 @@
 !          due to the removal of the 'EQUIVALENCE' instructions in YOMFPC,
 !          removal of the useless variables M1FP3DF,M1FP2DF,M1FPPHY,M1FPCFU,
 !          M1FPXFU. 
-!    R. El Khatib : 98-02-26  NFPMOIS
+!    R. El Khatib : 98-02-26  LFPMOIS
 !    R. El Khatib : 98-04-06  Tunable spectral packing
+!    R. El Khatib : 98-04-06  Test (LMPHYS or LEPHYS with NFPPHY)
+!    R. El Khatib : 98-09-17 Remove NKORR2
 !     ------------------------------------------------------------------
 #endif
 
@@ -121,7 +123,6 @@
       LFPNORM=.TRUE.
       LTRACEFP=.FALSE.
       NFPGRIB=2
-      NFPMOIS=0
       LFPMOIS=.FALSE.
       NDOMFP=0
       IF (LFPART2) THEN
@@ -223,11 +224,6 @@
         NFPSPLIT=1
       ENDIF
 
-      IF (LECMWF) THEN
-        NKORR2=1
-      ELSE
-        NKORR2=2
-      ENDIF
 
 !*       2. READ NAMELIST
 !           -------------
@@ -270,18 +266,27 @@
         LFITV=.TRUE.
         NFPCLI=0
         LFPSPLIT=.FALSE.
-        NDOMFP=1
-      ELSE
-        IF (CFPFMT.EQ.'LALON') THEN
-          LFPSPEC=.FALSE.
-          NDOMFP=0
-        ELSEIF (CFPFMT.EQ.'MODEL') THEN
+      ENDIF
+
+      IF (CFPFMT.EQ.'LALON') THEN
+        NDOMFP=0
+      ELSEIF (CFPFMT.EQ.'GAUSS') THEN
+        NDOMFP=0
+      ELSEIF (CFPFMT.EQ.'LELAM') THEN
+        IF (LFPSPEC) THEN
           NDOMFP=-1
-          LFPSPEC=.FALSE.
+        ELSE
+          NDOMFP=MAX(-1,MIN(0,NDOMFP))
+        ENDIF
+      ELSEIF (CFPFMT.EQ.'MODEL') THEN
+        IF (LELAM) THEN
+          NDOMFP=1
+        ELSE
+          NDOMFP=0
         ENDIF
       ENDIF
+
       IF ((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.LFPSPEC) THEN
-        NDOMFP=-1
         IF (.NOT.LFPART2) THEN
           NRFP3S(1)=1
           DO J=2, JPOS3S
@@ -289,7 +294,7 @@
           ENDDO
         ENDIF
       ENDIF
-
+       
       DO J=1, JPOSDOM
         IF (CFPDOM(J).EQ.' ') EXIT
       ENDDO
@@ -336,18 +341,22 @@
 
         IF ((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.LFPSPEC) THEN
 !         Prepare for vertical interpolation in part 2 of CPREP4
-          I=INDEX(C1FPPHY,CNST)
-          IF (I.EQ.0.AND.(LMPHYS.OR.LEPHYS)) THEN
-            NFPPHY=NFPPHY+1
-            CFPPHY(NFPPHY)=CNST
-            C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
-          ENDIF
+!         Output surface geopotential : 
           NFPPHY=NFPPHY+1
           CFPPHY(NFPPHY)=CNGFIS
           C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
-          NFPPHY=NFPPHY+1
-          CFPPHY(NFPPHY)=CNRDST
-          C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
+          IF (LMPHYS.OR.LEPHYS) THEN
+!           Output surface temperature :
+            IF (INDEX(C1FPPHY,CNST).EQ.0) THEN          
+              NFPPHY=NFPPHY+1
+              CFPPHY(NFPPHY)=CNST
+              C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
+            ENDIF
+!           Interpolated surface temperature :
+            NFPPHY=NFPPHY+1
+            CFPPHY(NFPPHY)=CNRDST
+            C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
+          ENDIF
         ENDIF
 
         DO J=1, JPOSCFU
@@ -569,6 +578,16 @@
 
       ENDIF
 
+      IF (.NOT.LMPHYS.AND..NOT.LEPHYS.AND.
+     &    NFPPHY+NFPCFU+NFPXFU.GT.0) THEN
+        IF (NFPCFU.GT.0.OR.NFPXFU.GT.0.OR.
+     &      NFPPHY.GT.1.OR.CFPPHY(1).NE.CNGFIS) THEN
+          IERR=IERR+1
+          WRITE(NULOUT,*) 
+     &     'PHYS.FIELDS/FLUXES ARE NOT AVAILABLE IN THE ADIABATIC MODEL'
+        ENDIF
+      ENDIF
+
       IF (CFPFMT.EQ.'GAUSS'
      & .OR.CFPFMT.EQ.'LELAM'.OR.CFPFMT.EQ.'MODEL') THEN
         IF (NFPDOM.GT.1) THEN
@@ -601,13 +620,13 @@
 !      Case of ISBA fields    
 !
       IF (NFPCLI.EQ.3) THEN
-        IF (.NOT.LSOLV)THEN
+        IF (LMPHYS.AND..NOT.LSOLV) THEN
           IERR=IERR+1
           WRITE(NULOUT,FMT='('' POST-PROCESSING OF ISBA FIELDS '',
      &                    ''IS NOT ALLOWED WITHOUT ISBA FILE'')') 
         ENDIF
       ELSEIF (NFPCLI.EQ.2) THEN
-        IF (LSOLV) THEN 
+        IF (LMPHYS.AND.LSOLV) THEN 
           IERR=IERR+1
           WRITE(NULOUT,FMT='('' NFPCLI=2 IS UNSAFE WITH ISBA FILE'',
      &          '' RATHER SET NFPCLI=3'')')

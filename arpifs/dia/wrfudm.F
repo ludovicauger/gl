@@ -46,6 +46,8 @@
 !        Modififed: 95-06-02 by R. El Khatib (GRNORMA)
 !        Modified : 95-10-22 by M.Hamrud (inteface block for EXTGPFT)
 !        Modified : 97-02-27 by J.Ph. Piedelievre (Distributed Memory)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of the last argument (.F. or .T.) in 'CALL DIWRGRID'.
 !        -----------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
@@ -69,6 +71,8 @@
       USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
 
       IMPLICIT LOGICAL (L)
+!     * Remark: the actual useful dimension for ZREALG is NGPTOTG.
+!       Dimension NDLON*(NDGLG+2) is kept for consistency with DIWRGRID.
       REAL ZREALG(NDLON*(NDGLG+2),NFDCFU)
       REAL ZREAL(NGPTOT,NFDCFU)
       REAL ZGP(NPROMA,NFDCFU)
@@ -172,7 +176,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(1)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -197,7 +201,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(2)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -225,7 +229,7 @@
           ILEV(IFLD)=IJLEV1
           CLPARA(IFLD)=CFIELD(3)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -244,7 +248,7 @@
           ILEV(IFLD)=IJLEV1
           CLPARA(IFLD)=CFIELD(4)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -264,7 +268,7 @@
           ILEV(IFLD)=IJLEV2
           CLPARA(IFLD)=CFIELD(5)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -284,7 +288,7 @@
           ILEV(IFLD)=IJLEV2
           CLPARA(IFLD)=CFIELD(6)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -313,7 +317,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(7)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -333,7 +337,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(8)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -362,7 +366,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(9)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -382,7 +386,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(10)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -412,7 +416,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(11)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -433,8 +437,7 @@
             ILEV(IFLD)=IJLEV
             CLPARA(IFLD)=CFIELD(44)
             IF(MYPROC.NE.IOPROC) THEN
-              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,
-     &         ZREAL(1,IFLD),.FALSE.)
+              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
             ELSE
               DO J=1,NGPTOT
                 ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -457,8 +460,7 @@
             ILEV(IFLD)=IJLEV
             CLPARA(IFLD)=CFIELD(13)
             IF(MYPROC.NE.IOPROC) THEN
-              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,
-     &         ZREAL(1,IFLD),.FALSE.)
+              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
             ELSE
               DO J=1,NGPTOT
                 ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -479,8 +481,7 @@
               ILEV(IFLD)=IJLEV
               CLPARA(IFLD)=CFIELD(45)
               IF(MYPROC.NE.IOPROC) THEN
-                CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,
-     &           ZREAL(1,IFLD),.FALSE.)
+                CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
               ELSE
                 DO J=1,NGPTOT
                   ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -512,7 +513,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(12)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -533,8 +534,7 @@
             ILEV(IFLD)=IJLEV
             CLPARA(IFLD)=CFIELD(46)
             IF(MYPROC.NE.IOPROC) THEN
-              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,
-     &         ZREAL(1,IFLD),.FALSE.)
+              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
             ELSE
               DO J=1,NGPTOT
                 ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -557,8 +557,7 @@
             ILEV(IFLD)=IJLEV
             CLPARA(IFLD)=CFIELD(14)
             IF(MYPROC.NE.IOPROC) THEN
-              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,
-     &         ZREAL(1,IFLD),.FALSE.)
+              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
             ELSE
               DO J=1,NGPTOT
                 ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -579,8 +578,7 @@
               ILEV(IFLD)=IJLEV
               CLPARA(IFLD)=CFIELD(47)
               IF(MYPROC.NE.IOPROC) THEN
-                CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,
-     &           ZREAL(1,IFLD),.FALSE.)
+                CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
               ELSE
                 DO J=1,NGPTOT
                   ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -612,7 +610,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(15)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -633,7 +631,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(16)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -661,7 +659,7 @@
           ILEV(IFLD)=IJLEV
           CLPARA(IFLD)=CFIELD(17)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -677,7 +675,7 @@
         ILEV(IFLD)=0
         CLPARA(IFLD)=CFIELD(18)
         IF(MYPROC.NE.IOPROC) THEN
-          CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+          CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
         ELSE
           DO J=1,NGPTOT
             ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -692,7 +690,7 @@
           ILEV(IFLD)=0
           CLPARA(IFLD)=CFIELD(JNUM)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -708,7 +706,7 @@
           ILEV(IFLD)=0
           CLPARA(IFLD)=CFIELD(JNUM)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -723,8 +721,7 @@
             ILEV(IFLD)=0
             CLPARA(IFLD)=CFIELD(JNUM)
             IF(MYPROC.NE.IOPROC) THEN
-              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,
-     &         ZREAL(1,IFLD),.FALSE.)
+              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
             ELSE
               DO J=1,NGPTOT
                 ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -742,7 +739,7 @@
         ILEV(IFLD)=0
         CLPARA(IFLD)=CFIELD(JNUM)
         IF(MYPROC.NE.IOPROC) THEN
-          CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+          CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
         ELSE
           DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -758,7 +755,7 @@
           ILEV(IFLD)=0
           CLPARA(IFLD)=CFIELD(JNUM)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -773,7 +770,7 @@
           ILEV(IFLD)=0
           CLPARA(IFLD)=CFIELD(22)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -787,7 +784,7 @@
           ILEV(IFLD)=0
           CLPARA(IFLD)=CFIELD(JNUM)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -801,7 +798,7 @@
           ILEV(IFLD)=0
           CLPARA(IFLD)=CFIELD(JNUM)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -815,7 +812,7 @@
           ILEV(IFLD)=0
           CLPARA(IFLD)=CFIELD(JNUM)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -833,7 +830,7 @@
             ILEV(IFLD)=JLEV
             CLPARA(IFLD)=CFIELD(JNUM)
             IF(MYPROC.NE.IOPROC) THEN
-              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+              CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
             ELSE
               DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -851,7 +848,7 @@
           ILEV(IFLD)=0
           CLPARA(IFLD)=CFIELD(JNUM)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -867,7 +864,7 @@
           ILEV(IFLD)=0
           CLPARA(IFLD)=CFIELD(JNUM)
           IF(MYPROC.NE.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD),.FALSE.)
+            CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,IFLD)=ZREAL(J,IFLD)
@@ -883,12 +880,12 @@
       IF (LRPLANE) THEN
         IOPROC=NAGDIO(1,IFLD+1)
         IF(MYPROC.NE.IOPROC) THEN
-          CALL DIWRGRID(IOPROC,IFLD+1,0,NGPTOT,GM,.TRUE.)
+          CALL DIWRGRID(IOPROC,IFLD+1,0,NGPTOT,GM)
         ELSE
           DO J=1,NGPTOT
             ZGMG(J)=GM(J)
           ENDDO
-          CALL DIWRGRID(IOPROC,IFLD+1,1,NGPTOTG,ZGMG,.TRUE.)
+          CALL DIWRGRID(IOPROC,IFLD+1,1,NGPTOTG,ZGMG)
         ENDIF
       ENDIF
 
@@ -896,7 +893,7 @@
       DO IFLD=1,NBCFU
         IF (NAGDIO(1,IFLD).EQ.MYPROC) THEN
            IOPROC=NAGDIO(1,IFLD)
-           CALL DIWRGRID(IOPROC,IFLD,1,IDIMG,ZREALG(1,IFLD),.FALSE.)
+           CALL DIWRGRID(IOPROC,IFLD,1,IDIMG,ZREALG(1,IFLD))
            CALL FACOND (IREP,KNUMER,CLTYP(IFLD),ILEV(IFLD),CLPARA(IFLD),
      &                 ZREALG(1,IFLD),.FALSE.,CLNOMA(IFLD),ILNOMA(IFLD),
      &                 ZVALCO(1,IFLD),ILONGD(IFLD))

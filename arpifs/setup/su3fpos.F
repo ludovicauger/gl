@@ -1,7 +1,7 @@
       SUBROUTINE SU3FPOS
 
 
-      USE YOMCT0   , ONLY : LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : LELAM
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAFPH ,NDGENFPH ,NSMAX    ,
      &            NCMAX    ,NFPSPD   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,
      &            NDGUXG
@@ -16,7 +16,7 @@
       USE YOMMP    , ONLY : NFRSTLOFF
       USE YOMLEG   , ONLY : RLATIG
       USE YEMGEO   , ONLY : EDELX    ,EDELY
-
+      USE YOMFPEZO , ONLY : EFPGM    ,EFPNORX  ,EFPNORY
 #ifdef DOC
 
 !**** *SU3FPOS*  - INITIALIZE FULL-POS level 3
@@ -44,7 +44,6 @@
 !     EXTERNALS.
 !     ----------
 !      SUHOW1, SUEHOW1, SURFPBUF, SUWFPBUF.
-!      Called by CNT3.
 
 !     REFERENCE.
 !     ----------
@@ -63,7 +62,13 @@
 !          - Preliminary optimisations necessary for parallelisation.
 !          - Parallelisation of FULL-POS.
 !        C.Fischer: 97-10-23 Plug in SUEHOW1 for Aladin
-
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of NDGLG, LRPOLE and LLPOLE in 'CALL SUHOW1'.
+!        G. Radnoti: 98-09-07 deallocation of ezone arrays 
+!            of map-factor and compass
+!        98-10-16 R. El Khatib : no more interpolations below surfpbuf
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -83,51 +88,45 @@
 
 !     ------------------------------------------------------------------
 
-!*       1. COMPUTE COORDINATES OF THE NORTH-WESTERN MODEL POINT OF
-!           INTERPOLATION POINTS.
-!           -------------------------------------------------------
+!*       1. INITIALIZE BUFFER RFPBUF
+!           ------------------------
 
-      IBINL=0
-      LLPOLE=.FALSE.
+      IF (NRFPOS.GT.0) THEN
+        CALL SURFPBUF
+      ENDIF 
 
-      IF (LELAM) THEN
-        CALL SUEHOW1(NDGLG,
-     &              NDGSAFPH,NDGENFPH,NFRSTLOFF,RPI,
-     &              NLOENG(NDGSAFPH+NFRSTLOFF),
-     &              IBINL,RFPLA,RFPLO,NFPRGPL,
-     &              EDELX,EDELY,
-     &              NDLUNG,NDLUXG,NDGUNG,NDGUXG,
-     &              ILA,ILON,ILONN,ILOS,ILOSS,
-     &              ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
-      ELSE
-        CALL SUHOW1(LRPOLE,LLPOLE,NDGLG,
-     &              NDGSAFPH,NDGENFPH,NFRSTLOFF,R4JP,RPI,
-     &              NLOENG(NDGSAFPH+NFRSTLOFF),
-     &              RLATIG(NDGSAFPH+NFRSTLOFF),
-     &              IBINL,RFPLA,RFPLO,NFPRGPL,
-     &              ILA,ILON,ILONN,ILOS,ILOSS,
-     &              ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
+!     ------------------------------------------------------------------
+
+!*       2. INITIALIZE BUFFER WFPBUF
+!           ------------------------
+
+      IF (NWFPOS.GT.0) THEN
+        IBINL=0
+        LLPOLE=.FALSE.
+        IF (LELAM) THEN
+          CALL SUEHOW1(NDGLG,
+     &                NDGSAFPH,NDGENFPH,NFRSTLOFF,RPI,
+     &                NLOENG(NDGSAFPH+NFRSTLOFF),
+     &                IBINL,RFPLA,RFPLO,NFPRGPL,
+     &                EDELX,EDELY,
+     &                NDLUNG,NDLUXG,NDGUNG,NDGUXG,
+     &                ILA,ILON,ILONN,ILOS,ILOSS,
+     &                ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
+        ELSE
+          CALL SUHOW1(NDGSAFPH,NDGENFPH,NFRSTLOFF,R4JP,RPI,
+     &                NLOENG(NDGSAFPH+NFRSTLOFF),
+     &                RLATIG(NDGSAFPH+NFRSTLOFF),
+     &                IBINL,RFPLA,RFPLO,NFPRGPL,
+     &                ILA,ILON,ILONN,ILOS,ILOSS,
+     &                ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
+        ENDIF
+        CALL SUWFPBUF(IBINL,ILA,ILON,ILONN,ILOS,ILOSS,ZDLAT,ZDLO,
+     &                ZDLO1,ZDLO2,ZDLO3)
       ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       2. INITIALIZE BUFFER RFPBUF
-!           ------------------------
-
-      IF (NRFPOS.GT.0) CALL SURFPBUF(IBINL,ILA,ILON,ILONN,ILOS,ILOSS,
-     &                               ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
-
-!     ------------------------------------------------------------------
-
-!*       3. INITIALIZE BUFFER WFPBUF
-!           ------------------------
-
-      IF (NWFPOS.GT.0) CALL SUWFPBUF(IBINL,ILA,ILON,ILONN,ILOS,ILOSS,
-     &                               ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
-
-!     ------------------------------------------------------------------
-
-!*       4. INITIALIZE FILTERS ARRAY
+!*       3. INITIALIZE FILTERS ARRAY
 !           ------------------------
 
       IF (LFPFIL.AND.(NCMAX.GT.NSMAX)) THEN
@@ -138,7 +137,7 @@
 
 !     ------------------------------------------------------------------
 
-!*       5. RELEASE SORTED WORKING ARRAYS
+!*       4. RELEASE SORTED WORKING ARRAYS
 !           -----------------------------
 
       IF (ALLOCATED(RFPGM)) DEALLOCATE(RFPGM)
@@ -146,7 +145,9 @@
       IF (ALLOCATED(RFPNORY)) DEALLOCATE(RFPNORY)
       IF (ALLOCATED(RFPLA)) DEALLOCATE(RFPLA)
       IF (ALLOCATED(RFPLO)) DEALLOCATE(RFPLO)
-
+      IF (ALLOCATED(EFPGM)) DEALLOCATE(EFPGM)
+      IF (ALLOCATED(EFPNORX)) DEALLOCATE(EFPNORX)
+      IF (ALLOCATED(EFPNORY)) DEALLOCATE(EFPNORY)
 !     ------------------------------------------------------------------
 
       RETURN

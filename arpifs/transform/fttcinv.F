@@ -22,9 +22,9 @@
 !            KGL1         - first row of latitude.
 !            KGL2         - last row of latitude.
 !            KNDGSA       - lower bound for Gaussian/Lobatto latitudes, 
-!                           including poles and polar extra-latitudes.
+!                           including extrapolar latitudes.
 !            KNDGEN       - upper bound for Gaussian/Lobatto latitudes,
-!                           including poles and polar extra-latitudes.
+!                           including extrapolar latitudes.
 !            KPROMA       - dimension for grid-point arrays.
 !            KFIELDS      - number of fields in PGA.
 !            KWORK        - dimension of PWORK.
@@ -81,6 +81,8 @@
 !            to allow use of this routine with a truncation different
 !            from the model one.
 !          - rewriting according to F90 norms.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of obsolete comments about poles.
 !     ------------------------------------------------------------------
 #endif
 

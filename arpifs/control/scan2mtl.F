@@ -69,6 +69,8 @@
 !        Modified 97-12-02 F. Taillefer :  add ESIG in COBS calls
 !        Modified 98-01-21 K. YESSAD: merge of some FULL-POS and SL routines
 !           relative to the halo.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NFLEVL   ,NFLEVG   ,
@@ -76,7 +78,7 @@
      &            NG2D0    ,NG2D1    ,NG3D0    ,NG3D1    ,NG2D5    ,
      &            NG3D5    ,NGT0     ,NGT1     ,LSPQ     ,LSPO3
       USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NMESSP   ,LMLTSK   ,
-     &            LSLAG    ,LRPOLE   ,LOBS     ,LMESSP   ,LRETC    ,
+     &            LSLAG    ,LOBS     ,LMESSP   ,LRETC    ,
      &            LWRTC    ,LRUBC
       USE YOMMUL   , ONLY : MLAT
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NSC2EV   ,NSC2EVO  ,
@@ -354,21 +356,11 @@
             IENDROWL=MIN(NDGL,NSLBCT(2,IMLATLAG))
             IF(LMLTSK.AND.NSLWIDE.NE.0) THEN
               IF(LSLAG) THEN
-                IF (LRPOLE) THEN
-                  IGLN=0
-                  IGLX=MIN(NDGL+1,IENDROWL+NSLWIDE)
-                ELSE
-                  IGLN=1
-                  IGLX=MIN(NDGL,IENDROWL+NSLWIDE)
-                ENDIF
+                IGLN=1
+                IGLX=MIN(NDGL,IENDROWL+NSLWIDE)
               ELSE
-                IF (LRPOLE) THEN
-                  IGLN=0
-                  IGLX=MIN(NDGL+1,IENDROWL)
-                ELSE
-                  IGLN=1
-                  IGLX=MIN(NDGL,IENDROWL)
-                ENDIF
+                IGLN=1
+                IGLX=MIN(NDGL,IENDROWL)
               ENDIF
               DO JLAT = IGLN,IGLX
                 CALL EVWAIT(NSC2EV(JLAT))

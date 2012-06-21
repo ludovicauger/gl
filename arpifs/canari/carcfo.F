@@ -1,7 +1,7 @@
       SUBROUTINE CARCFO
 !-----------------------------------------------------------------------
-!  DK CARCFO : Recopie du fichier d'observations a l'issue de CANARI
-!  ---------
+!   CARCFO : Recopie du fichier d'observations a l'issue de CANARI
+!   ------
 !  auteur        : Ph.Caille  01/92 
 !  modifications : Ph.Caille  08/96  passage du cmafoc au cmafoc
 !                  D. Paradis 11/97  retrait du halo si LMESSP=T
@@ -18,7 +18,7 @@
      &            NCMOTP   ,NCMNLV   ,NCMONM   ,NCMRLN
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMPRL   ,NCMRBPIO
       USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
       USE YOMANCS  , ONLY : RMDI
       USE YOMCMDDR , ONLY : NCD1AL   ,NCD1DR   ,NCD1TO   ,
      &            NCD1RM   ,NCD1NSY  ,NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,
@@ -32,6 +32,7 @@
       USE YOMDIMHA , ONLY : NOBSTOTHA,NOBSLENHA,NOBSMXLHA,
      &          NOBSHADDR1,NOBSHADDR2
       USE YOMGLOBS , ONLY : NOBTOTP
+      USE YOMCUN   , ONLY : CMAFILES
 
       IMPLICIT   LOGICAL(L)
 
@@ -141,15 +142,14 @@
         WRITE (NULOUT,401)
         CALL WRITEOBA(20,'CMAFOCF',1,1)
       ELSE
-        WRITE (NULOUT,402)
-        CALL SUOBSORT
-        CALL RESCCMA
+        WRITE (NULOUT,402) CMAFILES(1)
+        CALL WRITEOBA(NCMAFL(1),CMAFILES(1),1,1)
       ENDIF
 
       WRITE (NULOUT,403)
 
  401  FORMAT(/,' Creation du fichier CMAFOCF ')
- 402  FORMAT(/,' Creation du fichier CMAFOCF --> passage OBSORT !')
+ 402  FORMAT(/,' Creation du fichier ',A12)
  403  FORMAT(/,6X,21('*'),/,6X,'*   Fin de CARCFO   *',/,6X,21('*'),//)
 
 !-----------------------------------------------------------------------

@@ -1,25 +1,26 @@
-      SUBROUTINE SURFPBUF(KBINL,KLA,KLON,KLONN,KLOS,KLOSS,
-     &                    PDLAT,PDLO,PDLO1,PDLO2,PDLO3)
-
+      SUBROUTINE SURFPBUF
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMAFN   , ONLY : CNGFIS
-      USE YOMFPC   , ONLY : NFPCLI
-      USE YOMDIM   , ONLY : NDGSAG
+      USE YOMFPC   , ONLY : NFPCLI   ,NDOMFP
+      USE YOMDIM   , ONLY : NDGSAL
       USE YOMSC2   , ONLY : NSLBR
       USE YOMFPG   , ONLY : RFPGM    ,RFPNORX  ,RFPNORY  ,NFPRGPG  ,
-     &            NFPRGPL  ,NFPRGPLX
+     &            NFPRGPL  ,NFPRGPLX ,LFPEZO
       USE YOMFPSC2 , ONLY : NFPBSR   ,NFPROMAL ,NFPTBSRL
-      USE YOMFPSC2B, ONLY : NFPROF   ,NFPSORT  ,NFPSTAP
+      USE YOMFPSC2B, ONLY : NFPINT   ,NFPSORT  ,NFPSTAP
       USE YOMFPIOS , ONLY : NIOFPR   ,NBLIOFPR ,NIOBFFPR ,NPCKFFPR ,
      &            NEXPBFPR ,LIOFPR
+      USE YOMFPIOE , ONLY : LIOFPEZO, NIOFPE, NIOBFFPE,
+     &                      NBLIOFPE, NPCKFFPE, NEXPBFPE     
       USE YOMRFPDS , ONLY : CFPVSO   ,NFPVSO   ,NRFPOS   ,MFPGMO   ,
-     &            MFPGNXO  ,MFPGNYO  ,MFPFISO
+     &            MFPGNXO  ,MFPGNYO
       USE YOMRFPB  , ONLY : NLENRFPBL,RFPBUF   ,NSTARFPB
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LMESSP
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMMP    , ONLY : MYSETA   ,MYSETB
-
+      USE YOMCT0   , ONLY : NPROC    ,LMESSP   ,LARPEGEF
+      USE YOMMP    , ONLY : MYPROC   ,NSTRIN
+      USE YOMFPEZO , ONLY : NFPEL    ,NFPROMEL ,EFPBUF   ,NSTREFP  ,
+     &            NFPEG    ,EFPGM    ,EFPNORX  ,EFPNORY  ,NFPEX    ,
+     &            NFPROMEL ,NFPEBLKS ,NLENEFPBL,NSTAEFPB
 #ifdef DOC
 
 !**** *SURFPBUF*  - INITIALIZE BUFFER RFPBUF, WHICH CONTAINS THE THE OUTPUT
@@ -27,15 +28,7 @@
 
 !     PURPOSE.
 !     --------
-!       READ OR COMPUTE OUTPUT CLIMATOLOGY, COPY GEOMETRY THEN FILL BUFFER
-!       Numbering of the points (I is the interpolation point):
-!                     13       5       6      14
-!                      7       1       2       8
-!                                 (I)
-!                      9       3       4      10
-!                     15      11      12      16
-!       Points number 1 to 12 are used if 12 points interpolations.
-!       Points number 1 to 4 are used if bilinear interpolations.
+!       READ OUTPUT CLIMATOLOGY, COPY GEOMETRY THEN FILL BUFFER
 
 !**   INTERFACE.
 !     ----------
@@ -43,31 +36,7 @@
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!     INPUT:
-!      KBINL    : Options for choice of interpolations:
-!                 = 0 ==> 12 points interpolation
-!                 = 1 ==> bilinear interpolation
-!                 (DM-global).
-!      KLA      : Latitude index of the point numbered 1
-!                 (DM-local).
-!      KLON     : Longitude index of the point numbered 7
-!                 (DM-local).
-!      KLONN    : Longitude index of the point numbered 13
-!                 (DM-local).
-!      KLOS     : Longitude index of the point numbered 9
-!                 (DM-local).
-!      KLOSS    : Longitude index of the point numbered 15
-!                 (DM-local).
-!      PDLAT    : Meridian linear weight.
-!                 (DM-local).
-!      PDLO     : Zonal linear weight for the latitude of the point numbered 5.
-!                 (DM-local).
-!      PDLO1    : Zonal linear weight for the latitude of the point numbered 1.
-!                 (DM-local).
-!      PDLO2    : Zonal linear weight for the latitude of the point numbered 3.
-!                 (DM-local).
-!      PDLO3    : Zonal linear weight for the latitude of the point numbered 11.
-!                 (DM-local).
+!          None
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -80,11 +49,10 @@
 !     EXTERNALS.
 !     ----------
 !      Calls:
-!       - CPCLIMO,RDCLIMO,RDECCLIMO,SC2WRG
+!       - RDCLIMO,RDECCLIMO,SC2WRG
 !       - the DM processor communication routines
-!         ISNDGPFFP,IRCVGPFFP,MPE_BARRIER
+!         ISNDGPFFP,IRCVGPFFP
 !       - MIOBUFR,MIOSREC
-!      Is called by SU3FPOS.
 
 !     REFERENCE.
 !     ----------
@@ -108,28 +76,22 @@
 !          - make tests on ZDIFMAX DM-local and not DM-global, removal of
 !            useless communications between processors.
 !        R. El Khatib : 98-03-18 Interpolated orography not pre-computed
+!        R. El Khatib : 98-03-18 No pre-interpolations
+!        G. Radnoti   : 98-09-26 Reading ezone
+!        R. El Khatib : 98-10-07 Simplified scanning ; no interpolated fields
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
-!     DUMMY:
-      INTEGER,INTENT(IN) :: KBINL
-      INTEGER,INTENT(IN) :: KLA(NFPRGPL)
-      INTEGER,INTENT(IN) :: KLON(NFPRGPL)
-      INTEGER,INTENT(IN) :: KLONN(NFPRGPL)
-      INTEGER,INTENT(IN) :: KLOS(NFPRGPL)
-      INTEGER,INTENT(IN) :: KLOSS(NFPRGPL)
-      REAL,INTENT(IN) :: PDLAT(NFPRGPL)
-      REAL,INTENT(IN) :: PDLO (NFPRGPL)
-      REAL,INTENT(IN) :: PDLO1(NFPRGPL)
-      REAL,INTENT(IN) :: PDLO2(NFPRGPL)
-      REAL,INTENT(IN) :: PDLO3(NFPRGPL)
-
-!     LOCAL:
       REAL ZFIELD(NFPRGPLX,NRFPOS)
-      REAL,ALLOCATABLE :: ZFIELDG(:,:)
+      REAL ZFIELDE(NFPEX,NRFPOS)      
+      REAL ZFIELDG(NFPRGPG,NRFPOS)
+      REAL ZFIELDEG(NFPEG,NRFPOS)      
       REAL ZFP(NFPROMAL,NRFPOS)
+      REAL ZFPE(NFPROMEL,NRFPOS)
+      INTEGER IAFPIO(NFPVSO)
+      LOGICAL LLMASK(NFPVSO)
 
       INTERFACE
 #include "sc2wrg.h"
@@ -137,110 +99,85 @@
 
 !     ------------------------------------------------------------------
 
-!*       0. PRELIMINARY INITIALISATIONS 
-!           ---------------------------
-
-      IF (LMESSP) THEN
-        ISLBRN=1
-        ISLBRX=NSLBR
-      ELSE
-        ISLBRN=NDGSAG
-        ISLBRX=NSLBR
-      ENDIF
-
-!     * Define "main" processor IPROC1.
-
-      IPROCA1=1
-      IPROCB1=1
-      IPROC1=(IPROCB1-1)*NPROCA+IPROCA1
-      LLPROC1=(MYSETA.EQ.IPROCA1).AND.(MYSETB.EQ.IPROCB1)
-
-      IF (LMESSP.AND.LLPROC1.AND.(NFPRGPG*NRFPOS.GT.0))
-     &  ALLOCATE(ZFIELDG(NFPRGPG,NRFPOS))
-
-!     ------------------------------------------------------------------
-
 !*       1. READ OR COMPUTE OUTPUT CLIMATOLOGY
 !           ----------------------------------
 
-      IF (NFPVSO.GT.0) THEN
-
-        IF (NFPCLI.EQ.0) THEN
-
-!           * Compute DM-local array ZFIELD (fields 1 to NFPVSO) in CPCLIMO.
-
-          DO JFIELD=1,NFPVSO
-
-            CALL CPCLIMO(KBINL,KLA,KLON,KLONN,KLOS,KLOSS,
-     &       PDLAT,PDLO,PDLO1,PDLO2,PDLO3,
-     &       ZFIELD(1,JFIELD),NFPRGPL,1,CFPVSO(JFIELD))
-
-          ENDDO
-
-        ELSEIF (NFPCLI.GE.1.AND.NFPCLI.LE.3) THEN
-
-          IF (LMESSP) THEN
-
-!              * in the "main" processor IPROC1, reads the DM-global data
-!                ZFIELDG (fields 1 to NFPVSO) in a ARPEGE or GRIB file. 
-!                ZFIELD does not contain any polar value. 
-
-            IF (LLPROC1) THEN
-
-              IF (LECMWF) THEN 
-                CALL RDECCLIMO
-     &           (ZFIELDG(1,1),NFPRGPG,NFPVSO,CFPVSO,NFPCLI)
-              ELSE
-                CALL RDCLIMO
-     &           (ZFIELDG(1,1),NFPRGPG,NFPVSO,CFPVSO,NFPCLI)
-              ENDIF
-
-            ENDIF
-
-!              * dispatches DM-global data ZFIELDG (fields 1 to NFPVSO)
-!                to the DM-local array ZFIELD of each processor where 
-!                NFPRGPL is non zero.
-
-
-            DO JFIELD=1,NFPVSO
-
-              IPARAM=JFIELD+250
-              IF (LLPROC1) THEN
-                CALL ISNDGPFFP(ZFIELDG(1,JFIELD),ZFIELD(1,JFIELD),
-     &           IPARAM,0)
-              ENDIF
-
-              CALL IRCVGPFFP(ZFIELD(1,JFIELD),ZFIELDG(1,JFIELD),
-     &         IPARAM,0,IPROC1)
-
-              IF( NPROC.GT.1 )THEN
-                CALL MPE_BARRIER(IERR)
-                IF( IERR.NE.0 )THEN
-                  CALL ABOR1(' SURFPBUF: ERROR IN MPE_BARRIER')
-                ENDIF
-              ENDIF
-
-            ENDDO
-
-          ELSE
-
-!              * reads the data ZFIELD in a ARPEGE or GRIB file.
-
-            IF (LECMWF) THEN
-              CALL RDECCLIMO
-     &         (ZFIELD(1,1),NFPRGPG,NFPVSO,CFPVSO,NFPCLI)
-            ELSE
-              CALL RDCLIMO(ZFIELD(1,1),NFPRGPG,NFPVSO,CFPVSO,NFPCLI)
-            ENDIF
-
-          ENDIF
-
+      IF (NFPCLI.LE.1) THEN
+!       so few fields
+        ISTRIN=1 
+      ELSE
+!       it is worth distributing       
+        ISTRIN=NSTRIN
+        IF (LFPEZO) THEN
+!         bug in communications 
+          ISTRIN=1
         ENDIF
-
       ENDIF
 
+      IF (NFPVSO.GT.0) THEN
 
-      IF (ALLOCATED(ZFIELDG)) DEALLOCATE(ZFIELDG)
+        IAFPIO(:) = -999
+        LLMASK(:) = .FALSE.
+        DO JFIELD=1,NFPVSO
+          IAFPIO(JFIELD) = MOD(JFIELD-1,ISTRIN)+1
+          LLMASK(JFIELD) = MYPROC.NE.IAFPIO(JFIELD)
+        ENDDO
+
+        IF (MYPROC.LE.ISTRIN) THEN
+!         "input" processors read the global fields
+          IF (.NOT.LARPEGEF) THEN
+            CALL RDECCLIMO(ZFIELDG,NFPRGPG,NFPVSO,CFPVSO,NFPCLI,LLMASK)
+          ELSE
+            CALL RDCLIMO(LFPEZO,ZFIELDEG,NFPEG,ZFIELDG,NFPRGPG,NFPVSO,
+     &       CFPVSO,NFPCLI,LLMASK)
+          ENDIF
+        ENDIF
+
+        IF (NPROC.EQ.1) THEN
+!         Data transfers
+          DO JFLD=1,NFPVSO
+            ZFIELD(1:NFPRGPL,JFLD)=ZFIELDG(1:NFPRGPL,JFLD)
+            IF (LFPEZO) THEN
+              ZFIELDE(1:NFPEL,JFLD)=ZFIELDEG(1:NFPEL,JFLD)
+            ENDIF 
+          ENDDO
+        ELSE
+!         Distributions from (fields) to (gridpoints) ; to be optimised
+!         Loop to send : 
+          DO JFIELD=1,NFPVSO
+            IPARAM=JFIELD+250
+            IF (IAFPIO(JFIELD).EQ.MYPROC) THEN
+!             Send my fields to all processors
+              CALL ISNDGPFFP(ZFIELDG(1,JFIELD),ZFIELD(1,JFIELD),
+     &         IPARAM,0)
+            ENDIF
+          ENDDO
+!         Loop to recieve : 
+          DO JFIELD=1,NFPVSO
+            IPARAM=JFIELD+250
+!           Recieve fields from "input" processors :  
+            CALL IRCVGPFFP(ZFIELD(1,JFIELD),ZFIELDG(1,JFIELD),
+     &       IPARAM,0,IAFPIO(JFIELD))
+          ENDDO
+          IF (LFPEZO) THEN
+            DO JFIELD=1,NFPVSO
+              IPARAM=JFIELD+250
+              IF (IAFPIO(JFIELD).EQ.MYPROC) THEN
+!               Send my fields to  processors #1 to #NSTREFP
+                CALL ISNDEZON(ZFIELDEG(1,JFIELD),ZFIELDE(1,JFIELD),
+     &           IPARAM,0)
+              ENDIF              
+            ENDDO
+!           Loop to recieve :
+            DO JFIELD=1,NFPVSO
+              IPARAM=JFIELD+250
+!             Processors #1 to #NSTREFP recieve fields from "input" processors :
+              CALL IRCVEZON(ZFIELDE(1,JFIELD),ZFIELDEG(1,JFIELD),
+     &        IPARAM,0,IAFPIO(JFIELD))
+            ENDDO
+          ENDIF 
+        ENDIF
+      ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -248,15 +185,34 @@
 !           --------------------
 
       IF (MFPGMO.GT.0) THEN
-        DO JFP=1,NFPRGPL
-          ZFIELD(JFP,MFPGMO)=RFPGM(JFP)
-        ENDDO
+        IF (NFPRGPL.GT.0) THEN
+          ZFIELD(1:NFPRGPL,MFPGMO)=RFPGM(1:NFPRGPL)
+        ENDIF
+        IF (LFPEZO) THEN
+          IF (NFPEL.GT.0) THEN
+            ZFIELDE(1:NFPEL,MFPGMO)=EFPGM(1:NFPEL)
+          ENDIF
+        ENDIF 
       ENDIF
-      IF (MFPGNXO.GT.0.AND.MFPGNYO.GT.0) THEN
-        DO JFP=1,NFPRGPL
-          ZFIELD(JFP,MFPGNXO)=RFPNORX(JFP)
-          ZFIELD(JFP,MFPGNYO)=RFPNORY(JFP)
-        ENDDO
+      IF (MFPGNXO.GT.0) THEN
+        IF (NFPRGPL.GT.0) THEN
+          ZFIELD(1:NFPRGPL,MFPGNXO)=RFPNORX(1:NFPRGPL)
+        ENDIF
+        IF (LFPEZO) THEN
+          IF (NFPEL.GT.0) THEN
+            ZFIELDE(1:NFPEL,MFPGNXO)=EFPNORX(1:NFPEL)
+          ENDIF
+        ENDIF
+      ENDIF
+      IF (MFPGNYO.GT.0) THEN
+        IF (NFPRGPL.GT.0) THEN
+          ZFIELD(1:NFPRGPL,MFPGNYO)=RFPNORY(1:NFPRGPL)
+        ENDIF
+        IF (LFPEZO) THEN
+          IF (NFPEL.GT.0) THEN
+            ZFIELDE(1:NFPEL,MFPGNYO)=EFPNORY(1:NFPEL)
+          ENDIF
+        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -266,47 +222,75 @@
 
 !*       3.1 INFORMATION ON WORKFILE
 
-      IF(LIOFPR) THEN
-        IF (LMESSP) THEN
-          CALL ABOR1(' SURFPBUF: IO SCHEME NOT AVAILABLE WITH DM ')
-        ENDIF
+      IF (LIOFPR) THEN
         IREADS=0
         CALL MIOBUFR(NIOFPR,NIOBFFPR,ZDUM,ZDUM,NBLIOFPR)
         CALL MIOSREC(NIOFPR,IREADS,0,NFPTBSRL,0,0)
       ENDIF
+      IF (LFPEZO) THEN
+        IF (LIOFPEZO) THEN
+          IREADS=0
+          CALL MIOBUFR(NIOFPE,NIOBFFPE,ZDUM,ZDUM,NBLIOFPE)
+          CALL MIOSREC(NIOFPE,IREADS,0,NFPEBLKS,0,0) 
+        ENDIF
+      ENDIF
 
 !*       3.2 ALLOCATE BUFFER
 
-      IF ((.NOT.LIOFPR).AND.(NLENRFPBL.GT.0)) THEN     
-        ALLOCATE(RFPBUF(NLENRFPBL))
-        WRITE(NULOUT,9990) 'RFPBUF   ',SIZE(RFPBUF   ),SHAPE(RFPBUF   )
+      ALLOCATE(RFPBUF(NLENRFPBL))
+      WRITE(NULOUT,9990) 'RFPBUF   ',SIZE(RFPBUF   ),SHAPE(RFPBUF   )
+      IF (LFPEZO) THEN
+        ALLOCATE(EFPBUF(NLENEFPBL))
+        WRITE(NULOUT,9990) 'EFPBUF   ',SIZE(EFPBUF   ),SHAPE(EFPBUF   )
       ENDIF
 
 !*       3.3 FILL BUFFER AND WRITE RECORD
 
-      DO JSLBR=ISLBRN,ISLBRX
+      DO JSLBR=NDGSAL,NSLBR
         DO JBSR=1,NFPBSR(JSLBR)
 
-          ISTARFPB=NSTARFPB(JSLBR)+NFPROMAL*NRFPOS*(JBSR-1)-1
-          IFPTR=NFPSTAP(JSLBR)+JBSR
-          IFPCT=IFPTR+ISLBRN-1
-          IST=1
-          IEND=NFPROF(IFPTR)
+          IFPCT=NFPSTAP(JSLBR)+JBSR
+          IST =NFPINT(IFPCT,1)
+          IEND=NFPINT(IFPCT,2)
 
           DO JFLD=1,NRFPOS
             DO JFP=IST,IEND
-              ZFP(JFP,JFLD)=ZFIELD(NFPSORT(JFP,IFPTR),JFLD)
+              ZFP(JFP,JFLD)=ZFIELD(NFPSORT(JFP,IFPCT),JFLD)
             ENDDO
             DO JFP=IEND+1,NFPROMAL
               ZFP(JFP,JFLD)=0.
             ENDDO
           ENDDO
 
-          CALL SC2WRG(NFPROMAL,IFPCT,NRFPOS,NIOFPR,ISLBRN,RFPBUF,
-     &     NLENRFPBL,ISTARFPB,1,LIOFPR,IST,IEND,NPCKFFPR,NEXPBFPR,ZFP)
+          CALL SC2WRG(NFPROMAL,IFPCT,NRFPOS,NIOFPR,1,RFPBUF,NLENRFPBL,
+     &     NSTARFPB(IFPCT),1,LIOFPR,IST,IEND,NPCKFFPR,NEXPBFPR,ZFP)
 
         ENDDO
       ENDDO
+
+      IF (LFPEZO) THEN 
+        IF (MYPROC.LE.NSTREFP) THEN
+          ILAST=MOD(NFPEL,NFPROMEL)
+          IF (ILAST.EQ.0) THEN
+            ILAST=NFPROMEL
+          ENDIF
+          DO JEPCT=1,NFPEBLKS
+            IST=1
+            IEND=(1-JEPCT/NFPEBLKS)*NFPROMEL + (JEPCT/NFPEBLKS) * ILAST
+            IOFF=(JEPCT-1)*NFPROMEL
+            DO JFLD=1,NRFPOS
+              DO JFP=IST,IEND
+                ZFPE(JFP,JFLD)=ZFIELDE(IOFF+JFP,JFLD)  
+              ENDDO
+              DO JFP=IEND+1,NFPROMEL
+                ZFPE(JFP,JFLD)=0.
+              ENDDO
+            ENDDO
+            CALL SC2WRG(NFPROMEL,JEPCT,NRFPOS,NIOFPE,1,EFPBUF,NLENEFPBL,
+     &       NSTAEFPB(JEPCT),1,LIOFPEZO,IST,IEND,NPCKFFPE,NEXPBFPE,ZFPE)
+          ENDDO
+        ENDIF  
+      ENDIF  
 
 ! ---------------------------------------------------------------------
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     

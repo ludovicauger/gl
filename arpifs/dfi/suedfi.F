@@ -2,13 +2,14 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+      USE YOMCT0   , ONLY : NSTOP    ,LELAM
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR
       USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,
      &            NORDFI   ,NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,
      &            TAUP     ,TAUC     ,RTDFI    ,RTDFIA   ,LRECURS  ,
      &            LADIFH
-      USE YOMARG   , ONLY : NARGS
+      USE YOMARG   , ONLY : NARGS    ,UTSTEP
 
 #ifdef DOC
 
@@ -50,9 +51,11 @@
 !                             filter type defined by NTPDFI
 !                             initialization of boundary fields suppressed
 !     D. Giard     : 98-01-29 key LADIFH
+!     D. Giard     : 98-08-27 Set-up through command line
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
+      EXTERNAL FSPAND
 #include "namdfi.h"
 
 !       1. SET UP DEFAULT VALUES FOR NAMDFI
@@ -81,6 +84,21 @@
 ! Modifications if command line is used
 
       IF (NARGS.NE.0) THEN
+        LADIFH = .TRUE.
+        NTPDFI = 4
+        NEDFI  = 7
+        RTDFI  = UTSTEP
+        RTDFIA = UTSTEP
+        IF (LELAM) THEN
+          TAUS =  3.*ZH
+        ELSE
+          TAUS =  5.*ZH
+        ENDIF      
+        ZRI = .05
+        LLD = .TRUE.
+        ZSP = FSPAND(TAUS,ZRI,LLD,RTDFI)
+        NSTDFI = NINT(ZSP/2.)
+        IF (2.*NSTDFI.LT.ZSP) NSTDFI=NSTDFI+1
       ELSE
       ENDIF      
 
@@ -181,6 +199,10 @@
         ENDIF
         WRITE(NULOUT,
      &  '('' FILTERED FIELDS VALID AT INITIAL DATE +'',I6,''s'')') ID
+        IF (.NOT.(LBIAS.OR.LINCR)) THEN
+          NSTOP = 0
+          WRITE(UNIT=NULOUT,FMT='('' NSTOP RESET TO 0 !!'')')
+        ENDIF
       ENDIF
       IF (NEDFI.EQ.7)
      &  WRITE(NULOUT,'('' BACKWARD+FORWARD DFI FOR INITIAL FIELDS'')')
@@ -236,6 +258,11 @@
         WRITE(NULOUT,
      &  '(''   STOP-BAND EDGE='',F7.3,''h  TIME-SPAN='',F7.3,''h'')')
      &  TAUS/ZH,ZSPAN/ZH
+        ZRI = .05
+        LLD = NEDFI.EQ.7
+        ZSP = FSPAND(TAUS,ZRI,LLD,RTDFI)
+        WRITE(NULOUT,
+     &  '(''   MINIMUM TIME-SPAN (r=.05) ='',F7.3,''h'')') ZSP*RTDFI/ZH
 
       ELSEIF (NTPDFI.EQ.3) THEN
         WRITE(NULOUT,'('' AN OPTIMAL FILTER IS USED'')')

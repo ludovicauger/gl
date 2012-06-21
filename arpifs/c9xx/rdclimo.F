@@ -1,4 +1,5 @@
-      SUBROUTINE RDCLIMO(PFIELD,KGP,KFIELDS,CDNAME,KLI)
+      SUBROUTINE RDCLIMO(LDEZON,PFIELDE,KGPE,PFIELD,KGP,
+     & KFIELDS,CDNAME,KLI,LDMASK)
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NULFP01  ,NULFP02  ,NULFP03  ,
@@ -16,7 +17,8 @@
      &            NFPHTYP  ,NFPTTYP  ,NFPQUAD  ,NMFPMAX  ,NFPROTEQ ,
      &            NFPSOTRP ,NFPGIV0  ,FPMUCEN  ,FPLOCEN  ,FPSTRET  ,
      &            FPBETA   ,FPVP00   ,FPLX     ,FPLY     ,FPLONR   ,
-     &            FPLATR   ,FPLON0   ,FPLAT0   ,FPRPK    ,LFPMAP
+     &            FPLATR   ,FPLON0   ,FPLAT0   ,FPRPK    ,LFPMAP   ,
+     &            LFPOSBUF
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCST   , ONLY : RPI      ,RDAY
       USE YOMRIP   , ONLY : NINDAT
@@ -36,12 +38,16 @@
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
+!        LDEZONE: TRUE if ezone reading is necessary
+!        PFIELDE: OUTPUT EZONE FIELD  ARRAY
+!        KGPE   : NUMBER OF OUTPUT POINTS IN EZONE
 !        PFIELD : OUTPUT FIELDS ARRAY
 !        KGP    : NUMBER OF OUTPUT POINTS
 !        KFIELDS: NUMBER OF OUTPUT FIELDS
 !        CDNAME : ARPEGE NAMES OF THE FIELDS TO BE INTERPOLATED
 !        KLI    : CLIMATOLOGY OPTION (1 => constant values ;
 !                                     2 or 3 => monthly values)
+!        LDMASK : logical mask in order to skip fields.
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -67,18 +73,22 @@
 !        ORIGINAL : 94-04-08
 !        g radnoti : 95-02-28: aladin case
 !        K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
-!    R. El Khatib : 97-11-07 : cleanups
-!    R. El Khatib : 98-02-26 : LFPMOIS
-!    R. El Khatib : 98-07-23 : cleanups
+!        R. El Khatib : 97-11-07 : cleanups
+!        R. El Khatib : 98-02-26 : LFPMOIS
+!        R. El Khatib : 98-07-23 : cleanups
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - remove LRPOLE in YOMCT0 and in 'CALL CHIEN'.
+!    G. Radnoti   : 98-09-09 : read EZONE arrays
+!    R. El Khatib : 98-10-16 : LDMASK (for DM efficiency) ; LFPOSBUF
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
-
-      INTEGER, INTENT(IN) :: KGP, KFIELDS, KLI 
+      INTEGER, INTENT(IN) :: KGP, KFIELDS, KLI, KGPE
+      LOGICAL, INTENT(IN) :: LDEZON, LDMASK(KFIELDS)
       CHARACTER*16, INTENT(IN) :: CDNAME(KFIELDS)
       REAL, INTENT(OUT) :: PFIELD(KGP,KFIELDS)
-
+      REAL, INTENT(OUT) :: PFIELDE(KGPE,KFIELDS)
 !     IULFP    : logical unit number of output files
 !     IPTR     : pointer of each subdomain in the general output array
 !     ZREAL    : field read on a file ARPEGE(/ALADIN), 
@@ -192,7 +202,7 @@
      &   THEN
           CALL CHIEN(CLLEC,NFPTTYP,FPMUCEN,FPLOCEN,FPSTRET,
      &     NFPMAX(1),NLAT(1),NLON(1),NFPRGRI,NFPMEN,RFPMU,
-     &     NFPHTYP,NFPLEV,FPVP00,FPVALH,FPVBH,.FALSE.,NFPQUAD,
+     &     NFPHTYP,NFPLEV,FPVP00,FPVALH,FPVBH,NFPQUAD,
      &     -1,1,NLAT(1),ZEPS,LLFICP,NULOUT)
           ILENZ = NLON(1)*(NLAT(1)+2)
         ELSEIF (CFPFMT.EQ.'LELAM'.OR.
@@ -284,45 +294,71 @@
 
         ALLOCATE(ZREAL(ILENZ))
         DO JFLD=1,KFIELDS
-          IF ((CFPFMT.EQ.'GAUSS'.OR.
-     &     (.NOT.LELAM.AND.CFPFMT.EQ.'MODEL')).AND.LLFICP) THEN
-!        Gaussian grid with poles => forget the poles
-            CALL FACILE(IREP,IULFP(JD),CDNAME(JFLD)(1:4),1,
-     &       CDNAME(JFLD)(5:16),ZREAL,.FALSE.)
+
+          IF (LDMASK(JFLD)) THEN
+            WRITE(NULOUT,FMT='('' OUTPUT '',A16,
+     &       '' SKIPPED BY MYPROC '')') CDNAME(JFLD)
+            CYCLE
+          ELSE
+            WRITE(NULOUT,FMT='('' OUTPUT '',A16,
+     &       '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)')
+     &       CDNAME(JFLD), CFPDOM(JD)
+          ENDIF
+
+          CALL FACILE(IREP,IULFP(JD),CDNAME(JFLD)(1:4),1,
+     &     CDNAME(JFLD)(5:16),ZREAL,.FALSE.)
+
+          IF (CFPFMT.EQ.'GAUSS'.OR.
+     &        (.NOT.LELAM.AND.CFPFMT.EQ.'MODEL')) THEN
+!           Gaussian grid
+            IF (LLFICP) THEN
+!             forget the poles
+              IOFF=NFPRGRI(1)
+            ELSE
+!             straight copy
+              IOFF=0
+            ENDIF
             DO JI=1,KGP
-              PFIELD(JI,JFLD)=ZREAL(JI+NFPRGRI(1))
-            ENDDO
-          ELSEIF (CFPFMT.EQ.'LELAM'.OR.
-     &     (LELAM.AND.CFPFMT.EQ.'MODEL')) THEN
-!        Actual grid Aladin with extension zone => forget extension zone
-            CALL FACILE(IREP,IULFP(JD),CDNAME(JFLD)(1:4),1,
-     &       CDNAME(JFLD)(5:16),ZREAL,.FALSE.)
-            ISTCI=0
-            ISTAE=0
-            DO JFPGL=1,NFPGUX
-              DO JFPLON=1,NFPLUX
-                PFIELD(ISTCI+JFPLON,JFLD)=ZREAL(ISTAE+JFPLON)
-              ENDDO
-              ISTCI=ISTCI+NFPLUX
-              ISTAE=ISTAE+INXLON
+              PFIELD(JI,JFLD)=ZREAL(JI+IOFF)
             ENDDO
           ELSE
-!        Grid lalon with possible extension zone => forget extension zone
-            CALL FACILE(IREP,IULFP(JD),CDNAME(JFLD)(1:4),1,
-     &       CDNAME(JFLD)(5:16),ZREAL,.FALSE.)
+!           Limited area grid            
+!           Select the "core" area  from the "extension" : 
+            IF (CFPFMT.EQ.'LALON') THEN
+              IXLAT=NLAT(JD)
+              IXLON=NLON(JD)
+            ELSE
+              IF (LFPOSBUF) THEN
+                IXLAT=NFPGUX
+                IXLON=NFPLUX
+              ELSE
+                IXLAT=NLAT(JD)
+                IXLON=NLON(JD)
+              ENDIF
+            ENDIF
             ISTCI=0
             ISTAE=0
-            DO JFPGL=1,NLAT(JD)
-              DO JFPLON=1,NLON(JD)
+            DO JFPGL=1,IXLAT
+              DO JFPLON=1,IXLON
                 PFIELD(ISTCI+JFPLON+IPTR(JD)-1,JFLD)=ZREAL(ISTAE+JFPLON)
               ENDDO
-              ISTCI=ISTCI+NLON(JD)
-              ISTAE=ISTAE+INXLON
+              ISTAE=ISTAE+NLON(JD)
+              ISTCI=ISTCI+IXLON
             ENDDO
+!           Select the extension
+            IF (LDEZON) THEN
+              IND1=1
+              DO JFPGL=1,NLAT(1)
+                ISTART=1+NFPLUX*MIN(1,NFPGUX/JFPGL)
+                DO JFPLON=ISTART,NLON(1)
+                  IND=(JFPGL-1)*NLON(1)+JFPLON
+                  PFIELDE(IND1,JFLD)=ZREAL(IND)
+                  IND1=IND1+1
+                ENDDO
+              ENDDO   
+            ENDIF
           ENDIF
-          WRITE(NULOUT,FMT='('' OUTPUT '',A16,
-     &     '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)')
-     &     CDNAME(JFLD), CFPDOM(JD)
+
         ENDDO
         DEALLOCATE(ZREAL)
 

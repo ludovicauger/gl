@@ -39,6 +39,10 @@
 !     L.Isaksen   96-07-07 Adapted for Message Passing
 !     E.Andersson 96-07-29 Separate LMESSP subroutine SUGPQLIMDM
 !     Per Unden   97-03-04 Use Tetens formula with new constants
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!       - removal of LRPOLE in YOMCT0.
+!       - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!       - removal of LLPOLE in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLSM    ,
@@ -53,7 +57,7 @@
       USE YOMDYN   , ONLY : NLOSP
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
      &            NBDYSZ
-      USE YOMCT0   , ONLY : LIOGPUA  ,LRPOLE   ,LSPRT    ,LMESSP
+      USE YOMCT0   , ONLY : LIOGPUA  ,LSPRT    ,LMESSP
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
@@ -89,10 +93,8 @@
 !*       1.  RE-ORDER AND CONVERT TO GRIDPOINT SPACE.
 !            ----------------------------------------
 
-      LLPOLE=LRPOLE.AND.NDGSA.LE.0
-
-      CALL SPEREESM(1,1,PFTDAT,ZREET,LLPOLE)
-      CALL SPEREESM(1,1,PSPSP,ZREEP,LLPOLE)
+      CALL SPEREESM(1,1,PFTDAT,ZREET)
+      CALL SPEREESM(1,1,PSPSP,ZREEP)
 
 !OCL NOVREC
       DO JGL=1,NDGL
@@ -129,13 +131,8 @@
 
       DO JJPCT=NDGSA,NSLBR
         IF (NSLBCT(3,JJPCT) .EQ. 1 .AND. LGPUA) THEN
-          IF(LLPOLE) THEN
-            ISTROW  = MAX(0,NSLBCT(1,JJPCT))
-            IENDROW = MIN(NDGL+1,NSLBCT(2,JJPCT))
-          ELSE
-            ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-            IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-          ENDIF
+          ISTROW  = MAX(1,NSLBCT(1,JJPCT))
+          IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
           IST    = NCIST(ISTROW)
           IEND   = NCIEND(IENDROW)
           IPCT   = JJPCT

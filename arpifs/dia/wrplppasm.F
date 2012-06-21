@@ -39,14 +39,20 @@
 !        ORIGINAL : 94-06-20 (From WRPLPP)
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 98-02-13 J.P. Piedelievre - bug in indices
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0.
+!        - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!        - The consequence is that polar values are not computed and
+!          stored any longer. In ZREAL only the NGPTOTG non polar values
+!          are stored. 
+!        Modified : 98-09-10 C. Fischer change name of passive tracers
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
-      USE YOMCT0   , ONLY : NCONF    ,LFDBOP   ,LRPOLE   ,LMDYPP   ,
-     &            LMESSP
+      USE YOMCT0   , ONLY : NCONF    ,LFDBOP   ,LMDYPP   ,LMESSP
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLON    ,NFLEV    ,
+      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,
      &            NFPASS   ,NSEFRE   ,NSPEC2   ,NS3D     ,NS2D
       USE YOMLAP   , ONLY : NVALUE   ,NSPINDX  ,NSPINDXG ,RLAPIN
       USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,
@@ -59,7 +65,7 @@
      &            LMSLP    ,LMOVIE
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMVAR   , ONLY : NSIM4D
-      USE YOMGEM   , ONLY : NLOEN
+      USE YOMGEM   , ONLY : NLOEN    ,NGPTOTG
       USE YOMPPDY  , ONLY : CILIPDY  ,NFPPYU   ,NCOMPDY  ,NDYLSTP  ,
      &            LWPDYPP  ,LWPDYDI
       USE YOMCST   , ONLY : RDAY
@@ -70,7 +76,7 @@
       CHARACTER CLFNSH*16,CLFLNAM*16
       REAL ZFPDAT(NSPEC2),ZFPDATI(NSEFRE)
       REAL ZSPTMP(NSPEC2)
-      REAL ZREAL(NDLON*(NDGL+2))
+      REAL ZREAL(NGPTOTG)
       INTEGER IDATEF(11)
       CHARACTER CLPAS*16
       LOGICAL LLSCVA(NFPASS+1)
@@ -342,7 +348,7 @@
 !*       2.9   CODE AND WRITE OUT SCALAR VARIABLES.
       DO JVAR=1,NFPASS
         IF(LLSCVA(JVAR)) THEN
-          WRITE(UNIT=CLPAS,FMT='(''SCALAIRE.'',I1)') JVAR
+          WRITE(UNIT=CLPAS,FMT='(''#'',I3.3,''.SCALAR '')') JVAR
           DO JLEV=1,NOPLEV
             IF (LMOVIE) THEN
 ! NOT IMPLEMENTED
@@ -388,43 +394,16 @@
           ELSEIF ( LFDBOP ) THEN
 !  NOT IMPLEMENTED
           ELSE
-            LLPOLE = LRPOLE .AND. NDGSA.LE.0
-            IF ( LLPOLE ) THEN
-              WRITE (NULOUT,*) ' POLES ARE WRITTEN '
-              IDEB = 0
-              IFIN = NDGL + 1
-            ELSE
-              WRITE (NULOUT,*) ' POLES ARE COMPUTED AND WRITTEN '
-              IDEB = 1
-              IFIN = NDGL
-            ENDIF
 
             DO JFDY = 1, NFPPYU
 
-              IF ( LLPOLE ) THEN
-                INDEX = 0
-              ELSE
-                INDEX = NLOEN(1)
-                ZXPDY1 = 0.
-                ZXPDY2 = 0.
-                DO JLON = 1, NLOEN(1)
-                  ZXPDY1 = ZXPDY1 + XPPMDY(JLON,JFDY,1)/NLOEN(1)
-                  ZXPDY2 = ZXPDY2 + XPPMDY(JLON,JFDY,NDGL)/NLOEN(1)
-                ENDDO
-              ENDIF
-
-              DO JGL = IDEB, IFIN
+              INDEX = 0
+              DO JGL=1,NDGL
                 DO JLON = 1, NLOEN(JGL)
                   ZREAL(INDEX+JLON) = XPPMDY(JLON,JFDY,JGL)
                 ENDDO
                 INDEX = INDEX + NLOEN(JGL)
               ENDDO
-              IF ( .NOT.LLPOLE ) THEN
-                DO JLON = 1, NLOEN(1)
-                  ZREAL(JLON) = ZXPDY1
-                  ZREAL(INDEX+JLON) = ZXPDY2
-                ENDDO
-              ENDIF
 
               IFLD = NPDYRQ( JFDY )
               WRITE (NULOUT,*) ' WRITE FIELD ',JFDY,' : ',

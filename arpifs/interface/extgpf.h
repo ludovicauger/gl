@@ -6,7 +6,7 @@
      &            NPROMA
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR
-      USE YOMCT0   , ONLY : LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : LELAM
       USE YOMGEM   , ONLY : NLOEN
 
 #ifdef DOC
@@ -21,16 +21,16 @@
 !     to an ordering by fields. The result is in the form of an
 !     array PREAL dimensioned PREAL(NDLON*(NDGL+2),KFIELDS) containing
 !     the extracted fields stored from the north pole to the south
-!     (including the poles) stored in a compact way taking into
+!     (poles excluded) stored in a compact way taking into
 !     account the reduced grid. The result is suitable for being
 !     fed directly to the output routines (FAIENC) or grib packing
 !     routines (GRIBEX)
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLPP(CDCONF)
+!        *CALL* *EXTGPF(...)
 
-!        Explicit arguments :     CDCONF - configuration of call
+!        Explicit arguments :
 !        --------------------
 
 !        KFIELDS   - number of fields to be extracted from wrk file
@@ -72,6 +72,9 @@
 !     --------------
 !        Original : 92-10-01
 !        M.Hamrud : 95-10-15 Interface block
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         -> polar values are not computed and stored any longer, only
+!            non polar values are stored in the elements 1 to NGPTOTG of PREAL.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -81,6 +84,8 @@
       INTEGER,INTENT(IN)  :: KLENGPB,KSTAF,KPCKF,KEXPB
       INTEGER,INTENT(IN)  :: KSTAGPB(NDGSA:NSLBR),KFLDPTP(KGP)
       REAL   ,INTENT(IN)  :: PGPBUF(:)
+!     * first dimension of PREAL is kept to NDLON*(NDGL+2) for consistency with
+!       routines calling EXTGPF, but the useful dimension is actually NGPTOTG.
       REAL   ,INTENT(OUT) :: PREAL(NDLON*(NDGL+2),KFIELDS)
 
       END SUBROUTINE EXTGPF

@@ -40,6 +40,7 @@
       USE YOMMCC   , ONLY : LMCC01
       USE YOMSENS  , ONLY : LGRVOL
       USE YOMIOS   , ONLY : NEXPBGP  ,NPCKFGP  ,NIOGPP
+      USE YOMNMIA  , ONLY : LINITER
 
 #ifdef DOC
 
@@ -51,7 +52,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLPPA(CDCONF)
+!        *CALL* *WRMLPPADM(CDCONF)
 
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
@@ -76,9 +77,14 @@
 
 !     Modifications.
 !     --------------
-!        Original : 96-02-05 (From WRMLPP)
-!       Modified  98-04-06  R. El Khatib No packing for surface geopotential
-!        Modified : 98-02-13 R. El Khatib DIWRSPE -> DIWRSPE+SPREORD
+!        Original 96-02-05 (From WRMLPP)
+!        Modified 98-04-06  R. El Khatib No packing for surface geopotential
+!        Modified 98-02-13 R. El Khatib DIWRSPE -> DIWRSPE+SPREORD
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of argument .FALSE. in 'CALL SPEREESM'.
+!         - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
+!        Modified 98-09-07 D. Giard (save grid-point fields - finalisation)
+!        Modified 98-09-10 C. Fischer change name of passive tracers
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -142,7 +148,7 @@
 !*       2.    SEND SPECTRAL DATA ON MODEL LEVELS.
 !              ----------------------------------
 
-      IF(LRMLP.AND.
+      IF(LRMLP.AND.(.NOT.LINITER).AND.
      &   (CDCONF.EQ.'A').OR.(CDCONF.EQ.'F').OR.
      &   (CDCONF.EQ.'D').OR.(CDCONF.EQ.'J')) THEN
 
@@ -321,10 +327,10 @@
 !           Write gradient w.r.t. surface pressure
 !           dJ/dps=dJ/(ps.dLogps)
             WRITE(NULOUT,*) ' CONVERTING GRAD/LOGSP INTO GRAD/SP'
-            CALL SPEREEDM(1,1,ZSPECBUF,ZGDSP,.FALSE.)
+            CALL SPEREEDM(1,1,ZSPECBUF,ZGDSP)
             IF(NCONF/100.NE.1)THEN
               ZSPECBUF(1:NSPEC2)=SP5SP(1:NSPEC2)
-              CALL SPEREEDM(1,1,ZSPECBUF,ZGDSP5,.FALSE.)
+              CALL SPEREEDM(1,1,ZSPECBUF,ZGDSP5)
             ELSE
 !             In variational, SP5SP is corrupted by COSJC and COSJG
 !             Use approximate Ps=1015hPa
@@ -393,8 +399,8 @@
 
         DO JVAR=1,NFPASS
 
-          IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : SCALAIRE ',JVAR
-          WRITE(UNIT=CLASS,FMT='(''SCALAIRE.'',I3.3)') JVAR
+          IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : SCALAR  ',JVAR
+          WRITE(UNIT=CLASS,FMT='(''#'',I3.3,''.SCALAR '')') JVAR
           INUML=INUMG+NPTRLL(MYSETB)-1
           DO JLEV=1,NFLEVL
             JLEVG=NPTRLL(MYSETB)+JLEV-1
@@ -496,7 +502,7 @@
                   IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                     IOPROC=NAGDIO(1,JNUMG)
                     CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                            ZREALBUF(1,IFIELM),.FALSE.)
+     &                            ZREALBUF(1,IFIELM))
                   ELSE
                     DO J=1,NGPTOT
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -522,7 +528,7 @@
                   IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                     IOPROC=NAGDIO(1,JNUMG)
                     CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                            ZREALBUF(1,IFIELM),.FALSE.)
+     &                            ZREALBUF(1,IFIELM))
                   ELSE
                     DO J=1,NGPTOT
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -548,7 +554,7 @@
                   IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                     IOPROC=NAGDIO(1,JNUMG)
                     CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                            ZREALBUF(1,IFIELM),.FALSE.)
+     &                            ZREALBUF(1,IFIELM))
                   ELSE
                     DO J=1,NGPTOT
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -574,7 +580,7 @@
                   IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                     IOPROC=NAGDIO(1,JNUMG)
                     CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                            ZREALBUF(1,IFIELM),.FALSE.)
+     &                            ZREALBUF(1,IFIELM))
                   ELSE
                     DO J=1,NGPTOT
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -599,7 +605,7 @@
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                     IOPROC=NAGDIO(1,JNUMG)
                   CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                          ZREALBUF(1,IFIELM),.FALSE.)
+     &                          ZREALBUF(1,IFIELM))
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -623,7 +629,7 @@
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                   IOPROC=NAGDIO(1,JNUMG)
                   CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                          ZREALBUF(1,IFIELM),.FALSE.)
+     &                          ZREALBUF(1,IFIELM))
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -661,7 +667,7 @@
                   IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                     IOPROC=NAGDIO(1,JNUMG)
                     CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                            ZREALBUF(1,IFIELM),.FALSE.)
+     &                            ZREALBUF(1,IFIELM))
                   ELSE
                     DO J=1,NGPTOT
                       ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -691,7 +697,7 @@
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                   IOPROC=NAGDIO(1,JNUMG)
                   CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                          ZREALBUF(1,IFIELM),.FALSE.)
+     &                          ZREALBUF(1,IFIELM))
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -715,7 +721,7 @@
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                   IOPROC=NAGDIO(1,JNUMG)
                   CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                          ZREALBUF(1,IFIELM),.FALSE.)
+     &                          ZREALBUF(1,IFIELM))
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -739,7 +745,7 @@
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                   IOPROC=NAGDIO(1,JNUMG)
                   CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                          ZREALBUF(1,IFIELM),.FALSE.)
+     &                          ZREALBUF(1,IFIELM))
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -763,7 +769,7 @@
                 IF (NAGDIO(1,JNUMG).NE.MYPROC) THEN
                   IOPROC=NAGDIO(1,JNUMG)
                   CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,
-     &                          ZREALBUF(1,IFIELM),.FALSE.)
+     &                          ZREALBUF(1,IFIELM))
                 ELSE
                   DO J=1,NGPTOT
                     ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
@@ -840,7 +846,7 @@ cjfe &                 ZVALCO(1,IFL),ILONGD(IFL))
         IF (NAGDIO(1,IFLD).EQ.MYPROC) THEN
 !  Recv grid point field and write it
           IOPROC=NAGDIO(1,JFLD-NBSOUT)
-          CALL DIWRGRID(IOPROC,JFLD,1,IDIMG,ZREALG(1,IFLD),.FALSE.)
+          CALL DIWRGRID(IOPROC,JFLD,1,IDIMG,ZREALG(1,IFLD))
           CALL FACOND (IREP,NTRJSH,CLTYP(JFLD),1,CLPARA(JFLD),
      &                 ZREALG(1,IFLD),.FALSE.,CLNOMA(IFLD),ILNOMA(IFLD),
      &                 ZVALCO(1,IFLD),ILONGD(IFLD))

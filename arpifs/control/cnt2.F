@@ -38,6 +38,7 @@
 !        Original : 87-10-15
 !        Modified : 91-09-25 Jean-Noel THEPAUT. cleaning of TL and AD.
 !        Modified : 96-09-25 Florence Rabier. allocation for nconf=801
+!        Modified : 98-08    Thierry Bergot. allocation for nconf=601 
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NCONF    ,LELAM
@@ -55,7 +56,7 @@
 
 !*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
 
-      IF(NCONF/100.EQ.1.OR.NCONF.EQ.801) THEN
+      IF(NCONF/100.EQ.1.OR.NCONF.EQ.801.OR.NCONF.EQ.601) THEN
         CALL SUALLT
         IF (LELAM) CALL SUELLT
       ENDIF

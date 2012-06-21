@@ -42,6 +42,8 @@
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of ZH layout
 !                   95-12-25 Y.Bouteloup Use of Geopotentiel
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
 
@@ -124,7 +126,7 @@
           ENDIF      
 
           CALL REESPESM (1,1,ZHS,ZH)
-          CALL SPEREESM (1,1,ZHS,ZH,.FALSE.)
+          CALL SPEREESM (1,1,ZHS,ZH)
           DO JLON=1,NDLON
             DO JGL=1,NDGL
               ZPHYS(JLON,JGL)=ZH(JLON+NSTAGP(JGL))
@@ -156,7 +158,7 @@
         ENDDO
         IF (.NOT. LVERT) ZH(KLON+NSTAGP(KGL))=ZDPSOL
         CALL REESPESM (1,1,ZHS,ZH)
-        CALL SPEREESM (1,1,ZHS,ZH,.FALSE.)
+        CALL SPEREESM (1,1,ZHS,ZH)
         DO JLON=1,NDLON
           DO JGL=1,NDGL
             ZPHYS(JLON,JGL)=ZH(JLON+NSTAGP(JGL))

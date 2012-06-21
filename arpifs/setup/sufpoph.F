@@ -13,7 +13,7 @@
      &            NFPTTYP  ,NMFPMAX  ,NFPROTEQ ,NFPSOTRP ,NFPGIV0  ,
      &            FPMUCEN  ,FPLOCEN  ,FPSTRET  ,FPBETA   ,FPVP00   ,
      &            FPLX     ,FPLY     ,FPLONR   ,FPLATR   ,FPLON0   ,
-     &            FPLAT0   ,FPRPK    ,LFPOLE   ,LFPMAP
+     &            FPLAT0   ,FPRPK    ,LFPMAP
       USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
       USE YOMCST   , ONLY : RPI
 
@@ -58,8 +58,12 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
-!      g radnoti: 95-02-28: aladin case
-!      R. El Khatib : 97-07-17 : case ALADIN files : no recomputation of corners by EGGX
+!        g radnoti: 95-02-28: aladin case
+!        R. El Khatib : 97-07-17 : 
+!         - case ALADIN files : no recomputation of corners by EGGX
+!        Modified 98-08-10 by K. YESSAD: removal of LFPOLE option.
+!         - removal of LFPOLE in YOMFPG.
+!         - removal of LFPOLE in 'CALL SUFRAME'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -87,7 +91,7 @@
         IF (CFPFMT.EQ.'GAUSS'.OR.(CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) 
      &   THEN
           CFPCA(1) = 'CADRE.SORTIE    '
-          CALL SUFRAME(CFPCA(1),LFPOLE,FPMUCEN,FPLOCEN,FPSTRET,NFPTTYP,
+          CALL SUFRAME(CFPCA(1),FPMUCEN,FPLOCEN,FPSTRET,NFPTTYP,
      &     NFPMAX(1),NLAT(1),NLON(1),NFPRGRI,NFPMEN,RFPMU,
      &     LLGARD,NFPLEV,FPVP00,ZVALH,FPVBH)
 

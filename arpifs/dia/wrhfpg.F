@@ -20,8 +20,7 @@
      &            NFPCFU   ,NFPXFU   ,NDOMFP   ,LFPSPEC  ,LFPNORM  ,
      &            LTRACEFP
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPD1
-      USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPRGPG  ,NFPRGPL  ,
-     &            LFPOLE
+      USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPRGPG  ,NFPRGPL
       USE YOMFPIOS , ONLY : NIOFPD   ,NBLIOFPD ,NIOBFFPD ,NPCKFFPD ,
      &            NEXPBFPD ,NIOFPP   ,NBLIOFPP ,NIOBFFPP ,NPCKFFPP ,
      &            NEXPBFPP ,NFPXFLD  ,LIOFPD   ,LIOFPP
@@ -93,6 +92,14 @@
 !     ORIGINAL : 95-10-01
 !     K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
 !     R. El Khatib (98-05-05) : Remove boolean LELAM
+!     Modified 98-08-10 by K. YESSAD: removal of LFPOLE option and of
+!      the calculation of any polar value.
+!      The consequence is that polar values are no longer computed
+!      in ZREAL, and the start index IP to store non polar values
+!      in ZREAL is now IPTR(NINDFPL(JD,JFLD)). In part 4.2.1 IST
+!      is now always zero, one does not any longer store polar values
+!      in ZREAL or ZREALL. 
+!     R. El Khatib (98-10-05) : calling sequence to extfpf
 !     ------------------------------------------------------------------
 #endif
 
@@ -377,35 +384,30 @@
 
 !     4.2.1 Extract fields
 
-        IF ((CFPFMT.EQ.'GAUSS'.AND.LFPOLE).OR.
-     &   (CFPFMT.EQ.'MODEL')) THEN
-          IST=NFPRGRI(1)
-        ELSE
-          IST=0
-        ENDIF
+        IST=0
         IF (LMESSP) THEN
           IFPD1L=NFPRGPL
           IF (LLDYN.OR.LLPHY) THEN
             ALLOCATE(ZREALL(IFPD1L,NFPXFLD))
           ENDIF
           IF    (LLDYN) THEN
-            CALL EXTFPF(INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,
+            CALL EXTFPF(INF,INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,
      &               GDFPBUF,NLENDFPBL,NSTADFPB,IDFLDPTR,IBF,
-     &               NPCKFFPD,NEXPBFPD,ZREALL,IFPD1L,IST)
+     &               NPCKFFPD,NEXPBFPD,ZREALL,IFPD1L,1,.TRUE.)
           ELSEIF(LLPHY) THEN
-            CALL EXTFPF(INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
+            CALL EXTFPF(INF,INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
      &               GPFPBUF,NLENPFPBL,NSTAPFPB,IPFLDPTR,IBF,
-     &               NPCKFFPP,NEXPBFPP,ZREALL,IFPD1L,IST)
+     &               NPCKFFPP,NEXPBFPP,ZREALL,IFPD1L,1,.TRUE.)
           ENDIF
         ELSE
           IF    (LLDYN) THEN
-            CALL EXTFPF(INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,
+            CALL EXTFPF(INF,INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,
      &               GDFPBUF,NLENDFPBL,NSTADFPB,IDFLDPTR,IBF,
-     &               NPCKFFPD,NEXPBFPD,ZREAL,NFPD1,IST)
+     &               NPCKFFPD,NEXPBFPD,ZREAL,NFPD1,1,.TRUE.)
           ELSEIF(LLPHY) THEN
-            CALL EXTFPF(INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
+            CALL EXTFPF(INF,INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
      &               GPFPBUF,NLENPFPBL,NSTAPFPB,IPFLDPTR,IBF,
-     &               NPCKFFPP,NEXPBFPP,ZREAL,NFPD1,IST)
+     &               NPCKFFPP,NEXPBFPP,ZREAL,NFPD1,1,.TRUE.)
           ENDIF
         ENDIF
 !     -??? now communicate all local ZREALL to processor (iproca=1,iprocb=1),
@@ -417,30 +419,6 @@
           WRITE(NULOUT,*) 
      &     'NFPDYNB= ',NFPDYNB,' IBF= ',IBF,' IST= ',IST
         ENDIF
-
-
-!     4.2.2 Add poles values
-!     NFPRGRI(1)==NFPRGRI(NLAT(1))
-
-        IF ((CFPFMT.EQ.'GAUSS'.AND.LFPOLE).OR.
-     &   (CFPFMT.EQ.'MODEL')) THEN
-          INDX=NFPRGRI(1)+NFPRGPG
-          IROWN=NFPRGRI(1)
-          IROWS=INDX-NFPRGRI(1)
-          DO JF=1,INF
-            ZNP=0.0
-            ZSP=0.0
-            DO JLON=1,NFPRGRI(1)
-              ZNP=ZNP+ZREAL(IROWN+JLON,JF)/NFPRGRI(1)
-              ZSP=ZSP+ZREAL(IROWS+JLON,JF)/NFPRGRI(1)
-            ENDDO
-            DO JLON=1,NFPRGRI(1)
-              ZREAL(JLON,JF)=ZNP
-              ZREAL(INDX+JLON,JF)=ZSP
-            ENDDO
-          ENDDO
-        ENDIF
-
 
 !     4.2.4 Loop on fields in a packet to write out on output files
 
@@ -473,20 +451,15 @@
 
             SUBDO1_LOOP:DO JD=1,NDOMFPL(JFLD)
               ID=NINDFPL(JD,JFLD)
-              IP=IPTR(NINDFPL(JD,JFLD))+NFPRGRI(1)
+              IP=IPTR(NINDFPL(JD,JFLD))
         
 !     WRITE OUT upper air fields or surface fields on model level 1
 !     NORMS 
 
               IF (LFPNORM) THEN
-                LFPOLE=.FALSE.
                 IF (CFPFMT.EQ.'GAUSS'.OR.
      &           (CFPFMT.EQ.'MODEL')) THEN
-                  IF (LFPOLE) THEN
-                    INP=NFPRGPG+NFPRGRI(1)+NFPRGRI(NLAT(1))
-                  ELSE
-                    INP=NFPRGPG
-                  ENDIF
+                  INP=NFPRGPG
                 ELSEIF ((CFPFMT.EQ.'LELAM'.AND.NDOMFP.NE.0).OR.
      &           (CFPFMT.EQ.'MODEL')) THEN   
                   INP=NLAT(1)*NLON(1)
@@ -512,7 +485,6 @@
      &             E21.15)') 'SURF ',CNAM2DS(IFLD),
      &             CFPDOM(ID),ZMEAN
                 ENDIF
-                LFPOLE=.TRUE.  
               ENDIF
 
               LLUA=.FALSE.
@@ -678,7 +650,7 @@
             INBIT=NBITFPP(JFLD)
             SUBDO2_LOOP:DO JD=1,NDOMFPP(JFLD)
               ID=NINDFPP(JD,JFLD)
-              IP=IPTR(NINDFPP(JD,JFLD))+NFPRGRI(1)
+              IP=IPTR(NINDFPP(JD,JFLD))
 
               LLPAR=NPHYFPB.GT.0.AND.JFLD.GT.0.AND.JFLD.LE.NPHYFPB
               LLCFU=NCFUFPB.GT.0.AND.
@@ -736,14 +708,9 @@
               ENDIF
 !     Norms output 
               IF (LFPNORM) THEN
-                LFPOLE=.FALSE. 
                 IF (CFPFMT.EQ.'GAUSS'.OR.
      &           ( CFPFMT.EQ.'MODEL')) THEN
-                  IF (LFPOLE) THEN
-                    INP=NFPRGPG+NFPRGRI(1)+NFPRGRI(NLAT(1))
-                  ELSE
-                    INP=NFPRGPG
-                  ENDIF
+                  INP=NFPRGPG
                 ELSEIF ((CFPFMT.EQ.'LELAM'.AND.NDOMFP.NE.0)) THEN
                   INP=NLAT(1)*NLON(1)
                 ELSE
@@ -767,7 +734,6 @@
      &             'INTERNAL ERROR IN WRHFP-NORMS PHYSICS'
                   CALL ABOR1('WRHFPG')
                 ENDIF
-                LFPOLE=.TRUE.
               ENDIF
 
               LLMS=.FALSE.    

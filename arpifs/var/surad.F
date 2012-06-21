@@ -162,33 +162,23 @@
 !*              will handle multiple satellite series, satid's and
 !*              subtypes etc 
 
-      IF (LECMWF) THEN
-
-        IF (MNSERIES /= 0) THEN
-
-          IF (LSCREEN) 
-     &    CALL SUADVAR(INLEV,ZPRTV,MSATDIM,MSUBDIM,MNSERIES,
-     &    MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)
-
-          CALL RTSETUP(INLEV,ZPRTV)
-
-          IF(INLEV.NE.NLSAT) THEN
-            WRITE(NULERR,'('' INLEV = '',I10,2X
+      IF (MNSERIES /= 0) THEN
+        IF (LSCREEN) 
+     &    CALL SUADVAR(INLEV,ZPRTV,MSATDIM,MSUBDIM,MNSERIES,MNSATID,
+     &                 MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)
+        CALL RTSETUP(INLEV,ZPRTV)
+        IF ( INLEV.NE.NLSAT ) THEN
+          WRITE(NULERR,'('' INLEV = '',I10,2X
      &       ,''IS INCONSISTENT WITH NLSAT = '',I10)') INLEV,NLSAT
-            CALL ABOR1('SURAD: INLEV IS INCONSISTENT WITH NLSAT')
-          ELSE
-            RADPRE(1:NLSAT) = ZPRTV(1:NLSAT)
-          ENDIF
-
+          CALL ABOR1('SURAD: INLEV IS INCONSISTENT WITH NLSAT')
         ELSE
-          WRITE(NULOUT,*)'SURAD: NO SATEMS IN CMA'
-        END IF
-
-        WRITE(NULOUT,*) ' SURAD NJPPF= ',NJPPF
+          RADPRE(1:NLSAT) = ZPRTV(1:NLSAT)
+        ENDIF
       ELSE
-        INLEV=NLSAT
-        RADPRE(:)=0.
-      ENDIF
+        WRITE(NULOUT,*)'SURAD: NO SATEMS IN CMA'
+      END IF
+      WRITE(NULOUT,*) ' SURAD NJPPF= ',NJPPF
+
 !*          1.4 REPEAT FOR OLD-STYLE SATEM SAT ID
       ISAT(1:6,1)=(/235,236,237,239,037,038/)
       ISAT(1:6,2)=(/ 10, 11, 12, 14, 12, 14/)

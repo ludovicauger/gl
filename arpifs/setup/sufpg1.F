@@ -1,4 +1,4 @@
-      SUBROUTINE SUFPG1(KFPRGP)
+      SUBROUTINE SUFPG1(KFPRGP,LDSAME,LDEZO)
 !-----------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
@@ -10,17 +10,16 @@
      &            NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX   ,
      &            LGPL     ,LGPI     ,LGPA     ,LGPQIN   ,LCLDPIN
       USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,
-     &            NFP3S    ,LFPSPEC
+     &            NFP3S    ,LFPSPEC  ,NDOMFP
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,
      &            NFPLUX   ,NFPGUX   ,      
-     &            RLONW    ,RLONE    ,NFPSIZEG ,NFPGP
+     &            RLONW    ,RLONE    ,NFPSIZEG
       USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,
      &            RFPMU    ,NFPMEN   ,NFPLEV   ,NFPHTYP  ,NFPTTYP  ,
      &            NFPQUAD  ,NMFPMAX  ,NFPROTEQ ,NFPSOTRP ,NFPGIV0  ,
      &            FPMUCEN  ,FPLOCEN  ,FPSTRET  ,FPBETA   ,FPVP00   ,
      &            FPLX     ,FPLY     ,FPLONR   ,FPLATR   ,FPLON0   ,
-     &            LFPOSHOR ,
-     &            FPLAT0   ,FPRPK    ,FPNLGINC ,LFPOLE   ,LFPMAP
+     &            FPLAT0   ,FPRPK    ,FPNLGINC ,LFPMAP
       USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,
      &            NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
       USE YOMCST   , ONLY : RPI
@@ -42,8 +41,10 @@
 !        EXPLICIT ARGUMENTS :
 !        ------------------
 !        OUTPUT:
-!        KFPRGP : Number of points on the (complete) output grid.
-!                 (DM-global).
+!        KFPRGP : Number of points on the global output grid.
+!        LDSAME : .TRUE. if the output grid is the same as the input grid 
+!                  (horizontal aspects only)
+!        LDEZO  : .TRUE. if biperiodicisation will take place
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -57,7 +58,6 @@
 !     EXTERNALS.
 !     ----------
 !      Calls SUGAW, REMARK2
-!      Called by SUFPG.
 
 !     AUTHOR.    RYAD EL KHATIB *METEO-FRANCE*
 !     -------
@@ -65,10 +65,17 @@
 !     --------------
 !        970304 ORIGINAL from previous SUFPG+SUEFPG
 !        9703   K.YESSAD: parallelisation of FULL-POS.
-!        970717 R. El Khatib (compute LFPOSHOR)
-!        Modified : 97-31-10 R. El Khatib (Modify default values)
-!        Modified : 98-03-17 P. Le Moigne (Non linear grid truncation)
-!        Modified : 98-06    R. El Khatib LFPOLE=.FALSE. always!
+!        970717 R. El Khatib (compute LDSAME)
+!        97-31-10 R. El Khatib (Modify default values)
+!        98-03-17 P. Le Moigne (Non linear grid truncation)
+!        98-06    R. El Khatib LFPOLE=.FALSE. always!
+!        98-08-10 K. YESSAD: removal of LFPOLE option.
+!         - removal of LFPOLE in YOMFPG and in 'CALL SUNMEN'.
+!         - removal of LFPOLE calculation. 
+!        98-08-26 R. El Khatib case LMAP=.FALSE.
+!        98-10-01 R. El Khatib Remove NFPGP ; move computation of NFPSIZEG
+!                  from SUFPD to SUFPG1 ; compute LDEZO ;  LFPOSHOR=> LDSAME
+!                           
 #endif
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -76,6 +83,7 @@
 
 !     DUMMY:
       INTEGER,INTENT(OUT)  :: KFPRGP
+      LOGICAL,INTENT(OUT)  :: LDSAME, LDEZO
 
 !     LOCAL:
       CHARACTER*39 CL
@@ -132,7 +140,6 @@
           FPBETA = 0.
           FPLX = 0.
           FPLY = 0.
-          LFPMAP = .TRUE.
 
         ELSEIF (CFPFMT.EQ.'LALON') THEN
 
@@ -163,7 +170,6 @@
           FPBETA = 0.
           FPLX = 0.
           FPLY = 0.
-          LFPMAP = .TRUE.
 
         ELSEIF (CFPFMT.EQ.'LELAM') THEN
 
@@ -183,7 +189,6 @@
           NFPMAX(1) = INT(Z1)
           NMFPMAX   = INT(Z2)
 
-          LFPMAP = .TRUE.
           FPLX = 5448300.
           FPLY = 5448300.
           NFPROTEQ = 0
@@ -264,7 +269,6 @@
           FPBETA = 0.
           FPLX = 0.
           FPLY = 0.
-          LFPMAP = .TRUE.
 
         ELSEIF (CFPFMT.EQ.'LALON') THEN
 
@@ -295,7 +299,6 @@
           FPBETA=EBETA*ZRDTODG
           FPLX=ELX
           FPLY=ELY
-          LFPMAP=LMAP
 
         ELSEIF (CFPFMT.EQ.'LELAM'.OR.CFPFMT.EQ.'MODEL') THEN
 
@@ -326,7 +329,6 @@
           FPBETA=EBETA*ZRDTODG
           FPLX=ELX
           FPLY=ELY
-          LFPMAP=LMAP
 
         ENDIF
       ENDIF
@@ -478,6 +480,7 @@
 
       ELSEIF (CFPFMT.EQ.'LELAM') THEN
 
+        LFPMAP  = FPSTRET.GE.0.
         FPSTRET = 1.
         NFPTTYP = 1
         FPMUCEN = 1.
@@ -494,6 +497,10 @@
       IF (NFPTTYP.EQ.1) THEN
         FPMUCEN = 1.
         FPLOCEN = 0.
+      ENDIF
+
+      IF (.NOT.LFPMAP) THEN
+        FPRPK = -9.
       ENDIF
 
       IF( LFPART2 ) THEN
@@ -601,54 +608,60 @@
       IF (IERR.GT.0) CALL ABOR1('SUFPG1: ABOR1 CALLED')
 
 
-      LFPOSHOR=.FALSE.
+      LDSAME=.TRUE.
       IF ((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'MODEL').AND..NOT.LELAM) THEN
-        IF (ABS(FPSTRET-RSTRET).GT.ZEPS) LFPOSHOR=.TRUE.
-        IF (NFPTTYP.NE.NSTTYP)           LFPOSHOR=.TRUE.
-        IF (ABS(FPMUCEN-RMUCEN).GT.ZEPS) LFPOSHOR=.TRUE.
-        IF (ABS(FPLOCEN-RLOCEN).GT.ZEPS) LFPOSHOR=.TRUE.
-        IF (NFPQUAD.NE.NQUAD)            LFPOSHOR=.TRUE.
-        IF (NLON(1).NE.NDLON)            LFPOSHOR=.TRUE.
+        IF (ABS(FPSTRET-RSTRET).GT.ZEPS) LDSAME=.FALSE.
+        IF (NFPTTYP.NE.NSTTYP)           LDSAME=.FALSE.
+        IF (ABS(FPMUCEN-RMUCEN).GT.ZEPS) LDSAME=.FALSE.
+        IF (ABS(FPLOCEN-RLOCEN).GT.ZEPS) LDSAME=.FALSE.
+        IF (NFPQUAD.NE.NQUAD)            LDSAME=.FALSE.
+        IF (NLON(1).NE.NDLON)            LDSAME=.FALSE.
         IF (NLAT(1).NE.NDGLG) THEN
-          LFPOSHOR=.TRUE.
+          LDSAME=.FALSE.
         ELSE
           DO JGL=1,NDGLG
             IF (NFPRGRI(JGL).NE.NLOENG(JGL)) THEN
-              LFPOSHOR=.TRUE.
+              LDSAME=.FALSE.
               EXIT
             ENDIF
           ENDDO
         ENDIF
       ELSEIF((CFPFMT.EQ.'LELAM'.OR.CFPFMT.EQ.'MODEL').AND.LELAM) THEN
-        Z=ABS(MOD(FPLONR  -ELONR*ZRDTODG,360.))
-        IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LFPOSHOR=.TRUE.
-        Z=ABS(MOD(FPLATR  -ELATR*ZRDTODG,360.))
-        IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LFPOSHOR=.TRUE.
-        Z=ABS(MOD(FPLON0  -ELON0*ZRDTODG,360.))
-        IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LFPOSHOR=.TRUE.
-        Z=ABS(MOD(FPLAT0  -ELAT0*ZRDTODG,360.))
-        IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LFPOSHOR=.TRUE.
-        Z=ABS(MOD(FPBETA  -EBETA*ZRDTODG,360.))
-        IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LFPOSHOR=.TRUE.
-        Z=ABS(MOD(RLATS(1)-ELAT1*ZRDTODG,360.))
-        IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LFPOSHOR=.TRUE.
-        Z=ABS(MOD(RLONW(1)-ELON1*ZRDTODG,360.))
-        IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LFPOSHOR=.TRUE.
-        Z=ABS(MOD(RLATN(1)-ELAT2*ZRDTODG,360.))
-        IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LFPOSHOR=.TRUE.
-        Z=ABS(MOD(RLONE(1)-ELON2*ZRDTODG,360.))
-        IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LFPOSHOR=.TRUE.
-        IF (ABS(FPRPK-ERPK).GT.ZEPS)        LFPOSHOR=.TRUE.
-        IF (NFPROTEQ.NE.NROTEQ)             LFPOSHOR=.TRUE.
-        IF (NFPGIV0.NE.NGIV0)               LFPOSHOR=.TRUE.
-        IF (NFPLUX.NE.NDLUXG)               LFPOSHOR=.TRUE.
-        IF (NFPGUX.NE.NDGUXG)               LFPOSHOR=.TRUE.
+        IF (LMAP) THEN
+          Z=ABS(MOD(FPLONR  -ELONR*ZRDTODG,360.))
+          IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LDSAME=.FALSE.
+          Z=ABS(MOD(FPLATR  -ELATR*ZRDTODG,360.))
+          IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LDSAME=.FALSE.
+          Z=ABS(MOD(FPLON0  -ELON0*ZRDTODG,360.))
+          IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LDSAME=.FALSE.
+          Z=ABS(MOD(FPLAT0  -ELAT0*ZRDTODG,360.))
+          IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LDSAME=.FALSE.
+          Z=ABS(MOD(FPBETA  -EBETA*ZRDTODG,360.))
+          IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LDSAME=.FALSE.
+          Z=ABS(MOD(RLATS(1)-ELAT1*ZRDTODG,360.))
+          IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LDSAME=.FALSE.
+          Z=ABS(MOD(RLONW(1)-ELON1*ZRDTODG,360.))
+          IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LDSAME=.FALSE.
+          Z=ABS(MOD(RLATN(1)-ELAT2*ZRDTODG,360.))
+          IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LDSAME=.FALSE.
+          Z=ABS(MOD(RLONE(1)-ELON2*ZRDTODG,360.))
+          IF (Z.GT.ZEPS.AND.(360.-Z).GT.ZEPS) LDSAME=.FALSE.
+          IF (ABS(FPRPK-ERPK).GT.ZEPS)        LDSAME=.FALSE.
+          IF (NFPROTEQ.NE.NROTEQ)             LDSAME=.FALSE.
+          IF (NFPGIV0.NE.NGIV0)               LDSAME=.FALSE.
+        ELSE
+          IF (ABS(FPLX-ELX).GT.ZEPS)        LDSAME=.FALSE.
+          IF (ABS(FPLY-ELY).GT.ZEPS)        LDSAME=.FALSE.
+        ENDIF 
+        IF (NFPLUX.NE.NDLUXG)               LDSAME=.FALSE.
+        IF (NFPGUX.NE.NDGUXG)               LDSAME=.FALSE.
       ELSE
-        LFPOSHOR=.TRUE.
+        LDSAME=.FALSE.
       ENDIF
 
-      LFPOLE=.FALSE.
-
+      LDEZO=(NDOMFP.NE.0).AND.( (.NOT.LDSAME).OR.
+     &                  (NDLON-NDLUXG.NE.NLON(1)-NFPLUX).OR.
+     &                  (NDGLG-NDGUXG.NE.NLAT(1)-NFPGUX) )
 
 !*       4. COMPUTE POSSIBLY REDUCED OUTPUT GAUSSIAN GRID
 !           ---------------------------------------------
@@ -662,22 +675,37 @@
           ZSQM2(JGL) = SQRT(1.-RFPMU(JGL)*RFPMU(JGL))
         ENDDO
         CALL SUNMEN(NFPMAX(1),NFPHTYP,NLAT(1),NFPRGRI,ZSQM2,1,NLAT(1),
-     &              .FALSE.,NFPMEN,FPNLGINC)
+     &              NFPMEN,FPNLGINC)
       ENDIF
 
 
-!*       5. (PRELIMINARY) TOTAL NUMBER OF OUTPUT POINTS
-!           -------------------------------------------
+!*       5. GLOBAL NUMBER OF OUTPUT POINTS
+!           ------------------------------
 
-      IF (CFPFMT.EQ.'GAUSS'.OR.(CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
-        KFPRGP = 0
-        DO JGL = 1, NLAT(1)
-          KFPRGP = KFPRGP + NFPRGRI(JGL)
-        ENDDO
-        NFPSIZEG(1)=KFPRGP
-      ELSE
-        KFPRGP = NFPGP
-      ENDIF
+      KFPRGP = 0
+      NFPSIZEG(:)=0
+      DO J=1, NFPDOM
+        IF (CFPFMT.EQ.'GAUSS'.OR.
+     &      (CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
+!         Gaussian grid
+          DO JGL = 1, NLAT(J)
+            NFPSIZEG(J) = NFPSIZEG(J) + NFPRGRI(JGL)
+          ENDDO
+        ELSEIF (CFPFMT.EQ.'LELAM'.OR.(CFPFMT.EQ.'MODEL'.AND.LELAM)) THEN
+!         LAM domain => 
+          IF (.NOT.LDSAME.OR.LDEZO) THEN
+!           select C+I area if true horizontal processing
+            NFPSIZEG(J)=NFPLUX*NFPGUX
+          ELSE 
+!           else : full buffer transfers
+            NFPSIZEG(J)=NLAT(J)*NLON(J)
+          ENDIF
+        ELSE
+!         LAtxLON subdomains
+          NFPSIZEG(J)=NLAT(J)*NLON(J)
+        ENDIF
+        KFPRGP=KFPRGP+NFPSIZEG(J)
+      ENDDO
 
 
 !*       6. PRINT OUT FINAL VALUES
@@ -685,8 +713,8 @@
 
       WRITE(UNIT=NULOUT,FMT='('' COMMON YOMFPG'')')
       WRITE(UNIT=NULOUT,FMT='('' NFPTTYP = '',
-     &      I6,'' NFPHTYP = '',I6,'' NFPQUAD = '',I6,'' LFPOLE  = '',
-     &      L2)') NFPTTYP, NFPHTYP, NFPQUAD, LFPOLE
+     &      I6,'' NFPHTYP = '',I6,'' NFPQUAD = '',I6)')
+     &      NFPTTYP, NFPHTYP, NFPQUAD
       WRITE(UNIT=NULOUT,FMT='('' FPMUCEN = '',E13.7,'' FPLOCEN = '',
      &      E13.7,'' FPSTRET = '',E13.7,'' FPNLGINC = '',E13.7)') 
      &      FPMUCEN,FPLOCEN,FPSTRET,FPNLGINC
@@ -698,18 +726,21 @@
      &        (J,NFPRGRI(J),NFPMEN(J),J = 1,NLAT(1))
         ENDIF
       ENDIF
-      WRITE(UNIT=NULOUT,FMT='('' LFPMAP = '',L2, I6,'' NFPROTEQ = '',
+      WRITE(UNIT=NULOUT,FMT='('' LFPMAP = '',L2,'' NFPROTEQ = '',
      &      I2,'' NFPSOTRP = '',I2,'' NFPGIV0 = '',I2)') 
-     &      LFPMAP,NMFPMAX,NFPROTEQ,NFPSOTRP,NFPGIV0
-      WRITE(UNIT=NULOUT,FMT='('' FPLX = '',E13.7,'' FPLY = '',
-     &      E13.7,'' FPLONR = '',E13.7,'' FPLATR = '',E13.7,
+     &      LFPMAP,NFPROTEQ,NFPSOTRP,NFPGIV0
+      IF (.NOT.LFPMAP) THEN
+        WRITE(UNIT=NULOUT,FMT='('' FPLX = '',E13.7,'' FPLY = '',
+     &      E13.7)') FPLX, FPLY
+      ENDIF
+      WRITE(UNIT=NULOUT,FMT='('' FPLONR = '',E13.7,'' FPLATR = '',E13.7,
      &      '' FPLON0 = '',E13.7,'' FPLAT0 = '',E13.7,'' FPRPK = '',
      &      E13.7,'' FPBETA = '',E13.7)')
-     &      FPLX, FPLY, FPLONR,FPLATR,FPLON0,FPLAT0,FPRPK,FPBETA
+     &      FPLONR,FPLATR,FPLON0,FPLAT0,FPRPK,FPBETA
 
-      WRITE(UNIT=NULOUT,FMT='('' (J, NFPMAX) '')')
-      WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,I5,'')''))')
-     &      (J,NFPMAX(J), J = 1,NFPDOM)
+      WRITE(UNIT=NULOUT,FMT='('' (J  NFPMAX  NFPSIZEG) '')')
+      WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,2X,I5,2X,I5,'')''))')
+     &      (J,NFPMAX(J),NFPSIZEG(J), J = 1,NFPDOM)
       WRITE(UNIT=NULOUT,FMT='('' NMFPMAX = '',I6)') NMFPMAX
 
       WRITE(UNIT=NULOUT,FMT='('' NFPLEV  = '',I6)') NFPLEV

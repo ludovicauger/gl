@@ -44,6 +44,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
+!        R. El Khatib 98-08-14 Simplify scan controls
 !     ------------------------------------------------------------------
 #endif
 
@@ -78,13 +79,12 @@
           CDVFP='H'
           CDHFP='0'
           CDLFP='0'
-          CDWFP='U'
         ELSE
-          CDVFP='L'
+          CDVFP='M'
           CDHFP='Z'
           CDLFP='L'
-          CDWFP='U'
         ENDIF
+        CDWFP='U'
       ELSEIF (KSCAN.EQ.3) THEN
 !        Post-processing on PV levels :
         CDVFP='V'
@@ -111,13 +111,12 @@
           CDVFP='S'
           CDHFP='0'
           CDLFP='0'
-          CDWFP='Z'
         ELSE
-          CDVFP='Y'
+          CDVFP='M'
           CDHFP='E'
           CDLFP='Y'
-          CDWFP='Z'
         ENDIF
+        CDWFP='Z'
       ELSE
         CALL ABOR1 ('UNKNOWN VERTICAL LEVEL TYPE OF POST-PROCESSING !')
       ENDIF
@@ -125,5 +124,3 @@
 !     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE SUFPCONF
-
-

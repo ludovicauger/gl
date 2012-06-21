@@ -72,6 +72,10 @@
 !        Yves Bouteloup 96-07-14 : Now SUPMP0 is called by CALICE
 !                         at the end of optimal interpolation job 
 !        D.Dent         97-10-06 : Replace SECOND by USER_CLOCK
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - ZTAB does not contain any polar value and not polar values are
+!            stored in elements 1 to NGPTOTG.
+!          - cleaning: "NULOUT" and not "6" in "CALL SUGAW".
 !     ------------------------------------------------------------------
 #endif
 
@@ -84,6 +88,8 @@
 
       CHARACTER CLWRIT*16,CLNOMG*16
 
+!     Remark: the actual useful dimension of ZTAB is NGPTOTG.
+!     Dimension is currently let to NDLON*(NDGL+2) for consistency with EXTGPF
       REAL ZTAB(NDLON*(NDGL+2))
       REAL ZIN(0:NDLON+2,-1:NDGL+2)
       REAL ZTSIN(0:NDLON+2,-1:NDGL+2),ZLSMIN(0:NDLON+2,-1:NDGL+2)
@@ -134,7 +140,7 @@
         INOZPA(JGL)=MSMAX
       ENDDO
       LLGARD=.TRUE.
-      CALL SUGAW(6,1,MGL,ZSINLA,DLSINLA,ZW)
+      CALL SUGAW(NULOUT,1,MGL,ZSINLA,DLSINLA,ZW)
 
 !   Define output frame, open output file and define its date
 
@@ -288,7 +294,7 @@
       CALL EXTGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,
      &            GPPBUF,NLENGPPB,NSTAGPPB,NFLDPTP,IBUF,
      &            NPCKFGP,NEXPBGP,ZTAB)
-      INDEX=NLOEN(1)
+      INDEX=0
       DO JGL = 1 , NDGL
         DO JLON = 1 , NLOEN(JGL)
           INDEX=INDEX+1

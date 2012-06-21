@@ -24,8 +24,8 @@
 !            KM          - zonal wavenumber.
 !            LDIO        - IO scheme or not. 
 !            KFIELD      - number of fields.
-!            KNDGL       - number of Gaussian/Lobatto latitudes, poles
-!                          and extra-polar latitudes excluded.
+!            KNDGL       - number of Gaussian/Lobatto latitudes,
+!                          extra-polar latitudes excluded.
 !            KNDGNH      - KNDGL/2 if KNDGL is even.
 !                          KNDGL/2 + 1 if KNDGL is odd.
 !            KNDGSA      - lower bound for Gaussian/Lobatto latitudes.
@@ -78,6 +78,8 @@
 !            to allow use of this routine with a truncation different
 !            from the model one.
 !          - rewriting according to F90 norms.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of obsolete comments about poles.
 !     ------------------------------------------------------------------
 #endif
 #

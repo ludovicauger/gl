@@ -1,13 +1,12 @@
-      SUBROUTINE LAVABO(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS
+      SUBROUTINE LAVABO(KPROMA,KPROMNH
+     &                 ,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS
      &                 ,KLOSP,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG
      &                 ,KVINTSL,LDNHDYN,LDVENIN,LD2TLFF1
-     &                 ,LDADVL,LDADVI,LDADVA,LDGPO3,LD2TLAW,LD2TLAT
-     &                 ,KNODEC
+     &                 ,LDADVL,LDADVI,LDADVA,LDGPO3
      &                 ,PUL9,PVL9,PTL9,PQL9,PLL9,PIL9,PAL9,PO3L9,PCL9
      &                 ,PSVL9
      &                 ,PSVDL9,PSPDL9,PYL9                           
      &                 ,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0
-     &                 ,PUL99,PVL99,PTL99,PCL99
      &                 ,PUZ9,PVZ9,PTZ9,PQZ9,PLZ9,PIZ9,PAZ9,PO3Z9
      &                 ,PSVZ9
      &                 ,PURL0,PVRL0,PWRL0,PURL9,PVRL9)
@@ -31,6 +30,7 @@
 
 !        INPUT:
 !          KPROMA  - horizontal dimension.
+!          KPROMNH - horizontal dimension for NH variables.
 !          KSTART  - first element of work.
 !          KPROF   - depth of work.
 !          KFLEV   - last precomputed level.
@@ -57,9 +57,6 @@
 !          LDADVI  - Advection of cloud ice.
 !          LDADVA  - Advection of cloudiness.
 !          LDGPO3  - prognostic ozone (grid-point) (EC).
-!          LD2TLAW - .T./.F.: Accurate/conventional 2TL SL scheme for wind eq.
-!          LD2TLAT - .T./.F.: Accurate/conventional 2TL SL scheme for T eq.
-!          KNODEC  - Order of the decentering (1 or 2).
 
 !        INPUT/OUTPUT:
 !          PUL9    - semi-lagrangian quantity to be interpolated at the
@@ -104,19 +101,15 @@
 !          PQL0    - semi-lagrangian quantity to be interpolated at the
 !                    medium point for the moisture equation.
 !          PSVDL0  - semi-lagrangian quantity to be interpolated at the
-!                    medium point for the vertical divergence equation.
+!                    medium point if KSVDLAG=1, or second quantity to be
+!                    interpolated (linearly) at the origin point if KSVDLAG=3,
+!                    for the vertical divergence equation.
 !          PSPDL0  - semi-lagrangian quantity to be interpolated at the
-!                    medium point for the pressure departure equation.
+!                    medium point if KSPDLAG=1, or second quantity to be
+!                    interpolated (linearly) at the origin point if KSPDLAG=3,
+!                    for the pressure departure equation.
 !          PCL0    - 3D semi-lagrangian quantity to be interpolated at the
 !                    medium point for the continuity equation.
-!          PUL99   - semi-lagrangian quantity to be interpolated at the
-!                    anterior point for the wind equation: U-component.
-!          PVL99   - semi-lagrangian quantity to be interpolated at the
-!                    anterior point for the wind equation: V-component.
-!          PTL99   - semi-lagrangian quantity to be interpolated at the
-!                    anterior point for the temperature equation.
-!          PCL99   - 3D semi-lagrangian quantity to be interpolated at the
-!                    anterior point for the continuity equation.
 !          PUZ9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point (if KWLAG=2 or 3) or at the medium
 !                    point (if KWLAG=1) for the wind equation: U-component.
@@ -204,54 +197,78 @@
 !                                      semi-lagrangian momentum equations.
 !        Modified in AUGUST 1995 by K. YESSAD:
 !           - Accurate formulation for two-time level SL scheme.
-!           - Second order decentering for two-time level SL scheme.
+!           - Second order uncentering for two-time level SL scheme.
 !           - DO loops recoded according to F90 norms.
 !        Modified 96-05-24 by R. Bubnova & M. Janousek: non-hydrostatic
 !        Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
 !        K. YESSAD 98-05-06: new quantities PURL9 and PVRL9 if LD2TLFF1=.T..
+!        K. YESSAD (July 1998): cleaning
+!         - F90 writing (for more efficiency and readability).
+!         - removal of options requiring an anterior point.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
+!     INPUT.
+      INTEGER,INTENT(IN) ::  KPROMA
+      INTEGER,INTENT(IN) ::  KPROMNH
+      INTEGER,INTENT(IN) ::  KSTART
+      INTEGER,INTENT(IN) ::  KPROF
+      INTEGER,INTENT(IN) ::  KFLEV
+      INTEGER,INTENT(IN) ::  KFLSA
+      INTEGER,INTENT(IN) ::  KFLEN
+      INTEGER,INTENT(IN) ::  KFPASS
+      INTEGER,INTENT(IN) ::  KLOSP
+      INTEGER,INTENT(IN) ::  KVLAG
+      INTEGER,INTENT(IN) ::  KWLAG
+      INTEGER,INTENT(IN) ::  KTLAG
+      INTEGER,INTENT(IN) ::  KQLAG
+      INTEGER,INTENT(IN) ::  KSVDLAG
+      INTEGER,INTENT(IN) ::  KSPDLAG
+      INTEGER,INTENT(IN) ::  KVINTSL
+      LOGICAL,INTENT(IN) ::  LDNHDYN
+      LOGICAL,INTENT(IN) ::  LDVENIN
+      LOGICAL,INTENT(IN) ::  LD2TLFF1
+      LOGICAL,INTENT(IN) ::  LDADVL
+      LOGICAL,INTENT(IN) ::  LDADVI
+      LOGICAL,INTENT(IN) ::  LDADVA
+      LOGICAL,INTENT(IN) ::  LDGPO3
+
 !     INPUT/OUTPUT.
-      REAL PUL9(KPROMA,KFLSA:KFLEN)
-      REAL PVL9(KPROMA,KFLSA:KFLEN)
-      REAL PTL9(KPROMA,KFLSA:KFLEN)
-      REAL PQL9(KPROMA,KFLSA:KFLEN)
-      REAL PLL9(KPROMA,KFLSA:KFLEN)
-      REAL PIL9(KPROMA,KFLSA:KFLEN)
-      REAL PAL9(KPROMA,KFLSA:KFLEN)
-      REAL PO3L9(KPROMA,KFLSA:KFLEN)
-      REAL PCL9(KPROMA,KFLSA:KFLEN)
-      REAL PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
-      REAL PSVDL9(KPROMA,KFLSA:KFLEN)
-      REAL PSPDL9(KPROMA,KFLSA:KFLEN)
-      REAL PYL9(KPROMA,KFLSA:KFLEN)
-      REAL PUL0(KPROMA,KFLSA:KFLEN)
-      REAL PVL0(KPROMA,KFLSA:KFLEN)
-      REAL PTL0(KPROMA,KFLSA:KFLEN)
-      REAL PQL0(KPROMA,KFLSA:KFLEN)
-      REAL PCL0(KPROMA,KFLSA:KFLEN)
-      REAL PSVDL0(KPROMA,KFLSA:KFLEN)
-      REAL PSPDL0(KPROMA,KFLSA:KFLEN)
-      REAL PUL99(KPROMA,KFLSA:KFLEN)
-      REAL PVL99(KPROMA,KFLSA:KFLEN)
-      REAL PTL99(KPROMA,KFLSA:KFLEN)
-      REAL PCL99(KPROMA,KFLSA:KFLEN)
-      REAL PUZ9(KPROMA,KFLSA:KFLEN)
-      REAL PVZ9(KPROMA,KFLSA:KFLEN)
-      REAL PTZ9(KPROMA,KFLSA:KFLEN)
-      REAL PQZ9(KPROMA,KFLSA:KFLEN)
-      REAL PLZ9(KPROMA,KFLSA:KFLEN)
-      REAL PIZ9(KPROMA,KFLSA:KFLEN)
-      REAL PAZ9(KPROMA,KFLSA:KFLEN)
-      REAL PO3Z9(KPROMA,KFLSA:KFLEN)
-      REAL PSVZ9(KPROMA,KFLSA:KFLEN,KFPASS)
-      REAL PURL0(KPROMA,KFLSA:KFLEN)
-      REAL PVRL0(KPROMA,KFLSA:KFLEN)
-      REAL PWRL0(KPROMA,KFLSA:KFLEN)
-      REAL PURL9(KPROMA,KFLSA:KFLEN)
-      REAL PVRL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PUL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PLL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PIL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PAL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PCL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
+      REAL,INTENT(INOUT) ::  PSVDL9(KPROMNH,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PSPDL9(KPROMNH,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PYL9(KPROMNH,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PUL0(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PVL0(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PTL0(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PQL0(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PCL0(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PSVDL0(KPROMNH,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PSPDL0(KPROMNH,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PUZ9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PVZ9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PTZ9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PQZ9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PLZ9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PIZ9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PAZ9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PO3Z9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PSVZ9(KPROMA,KFLSA:KFLEN,KFPASS)
+      REAL,INTENT(INOUT) ::  PURL0(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PVRL0(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PWRL0(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PURL9(KPROMA,KFLSA:KFLEN)
+      REAL,INTENT(INOUT) ::  PVRL9(KPROMA,KFLSA:KFLEN)
 
 !     ------------------------------------------------------------------
 
@@ -265,135 +282,94 @@
 
 !        1.1   U,V,T,q,ql,qi,neb and passive scalars.
 
-        DO JROF=KSTART,KPROF
-          PURL0(JROF,0)=0.
-          PVRL0(JROF,0)=0.
-          PWRL0(JROF,0)=0.
-          PURL0(JROF,KFLEV+1)=0.
-          PVRL0(JROF,KFLEV+1)=0.
-          PWRL0(JROF,KFLEV+1)=0.
-          IF (LD2TLFF1) THEN
-            PURL9(JROF,0)=0.
-            PVRL9(JROF,0)=0.
-            PURL9(JROF,KFLEV+1)=0.
-            PVRL9(JROF,KFLEV+1)=0.
+        PURL0(KSTART:KPROF,0)=0.
+        PVRL0(KSTART:KPROF,0)=0.
+        PWRL0(KSTART:KPROF,0)=0.
+        PURL0(KSTART:KPROF,KFLEV+1)=0.
+        PVRL0(KSTART:KPROF,KFLEV+1)=0.
+        PWRL0(KSTART:KPROF,KFLEV+1)=0.
+        IF (LD2TLFF1) THEN
+          PURL9(KSTART:KPROF,0)=0.
+          PVRL9(KSTART:KPROF,0)=0.
+          PURL9(KSTART:KPROF,KFLEV+1)=0.
+          PVRL9(KSTART:KPROF,KFLEV+1)=0.
+        ENDIF
+        PUL9(KSTART:KPROF,0)=0.
+        PVL9(KSTART:KPROF,0)=0.
+        PTL9(KSTART:KPROF,0)=0.
+        PQL9(KSTART:KPROF,0)=0.
+        IF(LDADVL) PLL9(KSTART:KPROF,0)=0.
+        IF(LDADVI) PIL9(KSTART:KPROF,0)=0.
+        IF(LDADVA) PAL9(KSTART:KPROF,0)=0.
+        IF(LDGPO3) PO3L9(KSTART:KPROF,0)=0.
+        IF (KWLAG.NE.2) THEN
+          PUL0(KSTART:KPROF,0)=0.
+          PVL0(KSTART:KPROF,0)=0.
+        ENDIF
+        IF (KTLAG.NE.2) PTL0(KSTART:KPROF,0)=0.
+        IF (LDVENIN.AND.KQLAG.EQ.1) PQL0(KSTART:KPROF,0)=0.
+        PUL9(KSTART:KPROF,KFLEV+1)=0.
+        PVL9(KSTART:KPROF,KFLEV+1)=0.
+        PTL9(KSTART:KPROF,KFLEV+1)=0.
+        PQL9(KSTART:KPROF,KFLEV+1)=0.
+        IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=0.
+        IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=0.
+        IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=0.
+        IF(LDGPO3) PO3L9(KSTART:KPROF,KFLEV+1)=0.
+        IF (KWLAG.NE.2) THEN
+          PUL0(KSTART:KPROF,KFLEV+1)=0.
+          PVL0(KSTART:KPROF,KFLEV+1)=0.
+        ENDIF
+        IF (KTLAG.NE.2) PTL0(KSTART:KPROF,KFLEV+1)=0.
+        IF (LDVENIN.AND.KQLAG.EQ.1) PQL0(KSTART:KPROF,KFLEV+1)=0.
+        IF (LDNHDYN) THEN
+          PSVDL9(KSTART:KPROF,0) = 0.
+          PSPDL9(KSTART:KPROF,0) = 0.
+          PSVDL9(KSTART:KPROF,KFLEV+1) = 0.
+          PSPDL9(KSTART:KPROF,KFLEV+1) = 0.
+          IF (KSVDLAG.NE.2) THEN
+            PSVDL0(KSTART:KPROF,0) = 0.
+            PSVDL0(KSTART:KPROF,KFLEV+1) = 0.
           ENDIF
-          PUL9(JROF,0)=0.
-          PVL9(JROF,0)=0.
-          PTL9(JROF,0)=0.
-          PQL9(JROF,0)=0.
-          IF(LDADVL) PLL9(JROF,0)=0.
-          IF(LDADVI) PIL9(JROF,0)=0.
-          IF(LDADVA) PAL9(JROF,0)=0.
-          IF(LDGPO3) PO3L9(JROF,0)=0.
-          IF (KWLAG.NE.2) THEN
-            PUL0(JROF,0)=0.
-            PVL0(JROF,0)=0.
+          IF (KSPDLAG.NE.2) THEN
+            PSPDL0(KSTART:KPROF,0) = 0.
+            PSPDL0(KSTART:KPROF,KFLEV+1) = 0.
           ENDIF
-          IF (KTLAG.NE.2) PTL0(JROF,0)=0.
-          IF (LDVENIN.AND.KQLAG.EQ.1) PQL0(JROF,0)=0.
-          PUL9(JROF,KFLEV+1)=0.
-          PVL9(JROF,KFLEV+1)=0.
-          PTL9(JROF,KFLEV+1)=0.
-          PQL9(JROF,KFLEV+1)=0.
-          IF(LDADVL) PLL9(JROF,KFLEV+1)=0.
-          IF(LDADVI) PIL9(JROF,KFLEV+1)=0.
-          IF(LDADVA) PAL9(JROF,KFLEV+1)=0.
-          IF(LDGPO3) PO3L9(JROF,KFLEV+1)=0.
-          IF (KWLAG.NE.2) THEN
-            PUL0(JROF,KFLEV+1)=0.
-            PVL0(JROF,KFLEV+1)=0.
-          ENDIF
-          IF (KTLAG.NE.2) PTL0(JROF,KFLEV+1)=0.
-          IF (LDVENIN.AND.KQLAG.EQ.1) PQL0(JROF,KFLEV+1)=0.
-          IF (LDNHDYN) THEN
-            PSVDL9(JROF,0) = 0.
-            PSPDL9(JROF,0) = 0.
-            PSVDL9(JROF,KFLEV+1) = 0.
-            PSPDL9(JROF,KFLEV+1) = 0.
-            IF (KSVDLAG.NE.2) THEN
-              PSVDL0(JROF,0) = 0.
-              PSVDL0(JROF,KFLEV+1) = 0.
-            ENDIF
-            IF (KSPDLAG.NE.2) THEN
-              PSPDL0(JROF,0) = 0.
-              PSPDL0(JROF,KFLEV+1) = 0.
-            ENDIF
-            PYL9(JROF,0) = 0.
-            PYL9(JROF,KFLEV+1) = 0.
-          ENDIF
-        ENDDO
-
-        DO JROF=KSTART,KPROF
-          IF (LD2TLAW.OR.(KNODEC.EQ.2)) THEN
-            PUL99(JROF,0)=0.
-            PVL99(JROF,0)=0.
-            PUL99(JROF,KFLEV+1)=0.
-            PVL99(JROF,KFLEV+1)=0.
-          ENDIF
-          IF (LD2TLAT.OR.(KNODEC.EQ.2)) THEN
-            PTL99(JROF,0)=0.
-            PTL99(JROF,KFLEV+1)=0.
-          ENDIF
-        ENDDO
-
-        DO JVAR=1,KFPASS
-          DO JROF=KSTART,KPROF
-            PSVL9(JROF,0,JVAR)=0.
-            PSVL9(JROF,KFLEV+1,JVAR)=0.
-          ENDDO
-        ENDDO
+          PYL9(KSTART:KPROF,0) = 0.
+          PYL9(KSTART:KPROF,KFLEV+1) = 0.
+        ENDIF
+        PSVL9(KSTART:KPROF,0,1:KFPASS)=0.
+        PSVL9(KSTART:KPROF,KFLEV+1,1:KFPASS)=0.
 
         IF (LDVENIN) THEN
-
-          DO JROF=KSTART,KPROF
-            PUZ9(JROF,0)=0.
-            PVZ9(JROF,0)=0.
-            PTZ9(JROF,0)=0.
-            PQZ9(JROF,0)=0.
-            IF(LDADVL) PLZ9(JROF,0)=0.
-            IF(LDADVI) PIZ9(JROF,0)=0.
-            IF(LDADVA) PAZ9(JROF,0)=0.
-            IF(LDGPO3) PO3Z9(JROF,0)=0.
-            PUZ9(JROF,KFLEV+1)=0.
-            PVZ9(JROF,KFLEV+1)=0.
-            PTZ9(JROF,KFLEV+1)=0.
-            PQZ9(JROF,KFLEV+1)=0.
-            IF(LDADVL) PLL9(JROF,KFLEV+1)=0.
-            IF(LDADVI) PIL9(JROF,KFLEV+1)=0.
-            IF(LDADVA) PAL9(JROF,KFLEV+1)=0.
-            IF(LDGPO3) PO3Z9(JROF,KFLEV+1)=0.
-          ENDDO
-
-          DO JVAR=1,KFPASS
-            DO JROF=KSTART,KPROF
-              PSVZ9(JROF,0,JVAR)=0.
-              PSVZ9(JROF,KFLEV+1,JVAR)=0.
-            ENDDO
-          ENDDO
-
+          PUZ9(KSTART:KPROF,0)=0.
+          PVZ9(KSTART:KPROF,0)=0.
+          PTZ9(KSTART:KPROF,0)=0.
+          PQZ9(KSTART:KPROF,0)=0.
+          IF(LDADVL) PLZ9(KSTART:KPROF,0)=0.
+          IF(LDADVI) PIZ9(KSTART:KPROF,0)=0.
+          IF(LDADVA) PAZ9(KSTART:KPROF,0)=0.
+          IF(LDGPO3) PO3Z9(KSTART:KPROF,0)=0.
+          PUZ9(KSTART:KPROF,KFLEV+1)=0.
+          PVZ9(KSTART:KPROF,KFLEV+1)=0.
+          PTZ9(KSTART:KPROF,KFLEV+1)=0.
+          PQZ9(KSTART:KPROF,KFLEV+1)=0.
+          IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=0.
+          IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=0.
+          IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=0.
+          IF(LDGPO3) PO3Z9(KSTART:KPROF,KFLEV+1)=0.
+          PSVZ9(KSTART:KPROF,0,1:KFPASS)=0.
+          PSVZ9(KSTART:KPROF,KFLEV+1,1:KFPASS)=0.
         ENDIF
 
 !        1.2   Continuity equation terms.
 
         IF (KVLAG.EQ.1) THEN
-
-          DO JROF=KSTART,KPROF
-            PCL0(JROF,0)=0.
-            PCL0(JROF,KFLEV+1)=0.
-          ENDDO
-
+          PCL0(KSTART:KPROF,0)=0.
+          PCL0(KSTART:KPROF,KFLEV+1)=0.
         ELSEIF (KVLAG.EQ.2.OR.KVLAG.EQ.3) THEN
-
-          DO JROF=KSTART,KPROF
-            PCL9(JROF,0)=0.
-            PCL9(JROF,KFLEV+1)=0.
-            IF (KNODEC.EQ.2) THEN
-              PCL99(JROF,0)=0.
-              PCL99(JROF,KFLEV+1)=0.
-            ENDIF
-          ENDDO
-
+          PCL9(KSTART:KPROF,0)=0.
+          PCL9(KSTART:KPROF,KFLEV+1)=0.
         ENDIF
 
       ENDIF

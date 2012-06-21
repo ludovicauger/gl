@@ -3,13 +3,13 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NFLEV    ,NFLEVG   ,NSMAX
+     &            NFLEVG   ,NSMAX
       USE YOMCST   , ONLY : RDAY
       USE YOMDPHY  , ONLY : NVCLIX
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
      &            VBH      ,NSTTYP   ,NHTYP    ,NBDYSZ   ,RMUCEN   ,
      &            RLOCEN   ,RSTRET   ,VP00
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
       USE YOMRIP   , ONLY : NINDAT
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMPHYDS , ONLY : CVCLIX   ,NFLDPTP
@@ -62,11 +62,20 @@
 !        Modified : R. El Khatib 95-09-12 (LELAM case)
 !        Modified : B. Urban 97-02-20 (merging with CALCLI)
 !        Modified : R. El Khatib 97-12-02 from SUGRCLIASM)
+!        Modified 98-08-10 by K. YESSAD: 
+!         - removal of LRPOLE option.
+!           * removal of LRPOLE in YOMCT0.
+!           * removal of LRPOLE in 'CALL CHIEN'.
+!           * one can read files with or without poles, but only the
+!             non polar values are stored in PFIELD.
+!           * ZRREF and ZRREF2 can contain or not poles according to LLFICP.
+!         - minor cleanings (use sequence of exclusive IF conditions to 
+!           test the climatologies present, use a new variable LLFICP
+!           to test the presence of poles in clim files).
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
-      REAL ZREAL(NDLON*(NDGL+2))
       REAL PFIELD(NBDYSZ,KGP)
       REAL ZGEMU(NDGSA:NDGEN)
       INTEGER IDATEF(11)
@@ -77,7 +86,7 @@
       INTEGER IDATE(11,2),ILONMOI(12),IFILE(2)
       REAL ZGAUSS(NDGL+2)
       REAL ZRREF(NDLON*(NDGL+2),NVCLIX),ZRREF2(NDLON*(NDGL+2),NVCLIX)
-      LOGICAL LLEX(2)
+      LOGICAL LLEX(2),LLFICP
       CHARACTER*13 CLCLIM(2),CLCLIMX
 
 #include "fcttim.h"
@@ -142,24 +151,21 @@
       INQUIRE(FILE=CLCLIM(1),EXIST=LLEX(1))
       INQUIRE(FILE=CLCLIM(2),EXIST=LLEX(2))
 
-!     Pas de fichier clim present
+!     Pas de fichier clim present -> return
+!     Un seul fichier clim present, ce n'est pas fatal -> ICL corrige a 1.
 
       IF (.NOT.LLEX(1).AND..NOT.LLEX(2)) THEN
         WRITE(NULOUT,'(''   ATTENTION: PAS DE CLIM DE SURFACE !!!'',/)')
         LCLIM=.FALSE.
         RETURN
-      ENDIF
-
-!     Un seul fichier clim present, ce n'est pas fatal.
-
-      IF (.NOT.LLEX(1).OR..NOT.LLEX(2)) ICL=1
-      IF (.NOT.LLEX(1)) THEN
+      ELSEIF (.NOT.LLEX(1).AND.LLEX(2)) THEN
         WRITE(NULOUT,'(''   SEUL SECONDE CLIM DE SURFACE PRESENTE'')')
         IFILE(1)=IFILE(2)
         CLCLIM(1)=CLCLIM(2)
-      ENDIF
-      IF (.NOT.LLEX(2)) THEN
+        ICL=1
+      ELSEIF (LLEX(1).AND..NOT.LLEX(2)) THEN
         WRITE(NULOUT,'(''   SEUL PREMIERE CLIM DE SURFACE PRESENTE'')')
+        ICL=1
       ENDIF
 
 !*       1.3   Test date fichiers
@@ -226,19 +232,12 @@
 
       IF ( .NOT.LELAM ) THEN
         CALL CHIEN('CADRE LECTURE   ',NSTTYP,RMUCEN,RLOCEN,RSTRET,
-     &             NSMAX,NDGL,NDLON,NLOEN,NMEN,ZGAUSS,NHTYP,NFLEV,
-     &             VP00,VALH,VBH,LRPOLE,NQUAD,-1,NDGSA,NDGEN,1.0E-7,
-     &             LLEX(1),NULOUT)
-        LLPOLE=LRPOLE.AND.NDGSA.LT.0
+     &             NSMAX,NDGL,NDLON,NLOEN,NMEN,ZGAUSS,NHTYP,NFLEVG,
+     &             VP00,VALH,VBH,NQUAD,-1,NDGSA,NDGEN,1.0E-7,
+     &             LLFICP,NULOUT)
       ELSE
         CALL CCHIEN('CADRE LECTURE   ',IFILE(1),-1)
-        LLPOLE=.FALSE.
-        LLEX(1)=.FALSE.
-      ENDIF
-      IF ( LELAM ) THEN
-        INDEX=0
-      ELSE
-        INDEX=NLOEN(1)
+        LLFICP=.FALSE.
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -247,25 +246,15 @@
 
 !*       2.1   Lecture des champs pour le mois courant
 
-      IF (LLEX(1)) THEN
+      IF (LLFICP) THEN
         WRITE(NULOUT,FMT='(A)') '  FILE CONTAINS POLES '
-        IDEB1=0
-        IF (LLPOLE) THEN
-          WRITE(NULOUT,FMT='(A)') '  MODEL CONTAINS POLES '
-          KDEB2=0
-          KFIN=NDGL+1
-        ELSE
-          WRITE(NULOUT,FMT='(A)') '  MODEL DOES NOT CONTAINS POLES '
-          KDEB2=1
-          KFIN=NDGL
-        ENDIF
       ELSE
         WRITE(NULOUT,FMT='(A)') '  FILE DOES NOT CONTAIN POLES '
-        IDEB1=1
-        KDEB2=1
-        KFIN=NDGL
       ENDIF
-      IF ((LLEX(1).AND..NOT.LLPOLE).OR..NOT.LELAM) THEN
+      KDEB2=1
+      KFIN=NDGL
+
+      IF (LLFICP) THEN
         IINDEX=NLOEN(1)
       ELSE
         IINDEX=0

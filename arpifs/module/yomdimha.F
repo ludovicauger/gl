@@ -1,6 +1,7 @@
       MODULE YOMDIMHA
 
       IMPLICIT NONE
+      SAVE
 
 !*
 !      YOMDIMHA DESCRIPTION OF HALO OF OBSERVATIONS
@@ -12,6 +13,8 @@
 !     ----       ----     -------
 
 !     NOBSTOTHA   I         : TOTAL NUMBER OF HALO's OBS ON EACH PROC
+!
+!     NOBSTOTHA2  I         : NUMBER OF HALO's OBS AFTER SELECTION ON MYPROC
 !
 !     NOBSLENHA   I         : TOTAL LENGTH OF HALO's OBS ON MYPROC
 !
@@ -43,7 +46,8 @@
 !                       (12): NUMBER OF MESSAGES FROM SAT Q IN THE HALO
 
       INTEGER , ALLOCATABLE :: NOBSTOTHA(:)
-      INTEGER  NOBSLENHA, NOBSMXLHA, NOBSHADDR1(11), NOBSHADDR2(12)
+      INTEGER  NOBSLENHA, NOBSMXLHA, NOBSTOTHA2
+      INTEGER  NOBSHADDR1(11), NOBSHADDR2(12)
 
 !     ------------------------------------------------------------------
 

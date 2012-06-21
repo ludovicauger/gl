@@ -39,17 +39,23 @@
 !     96-12-20  M. Hamrud       Bug in Aladin call to EBECHFI
 !     97-12-15  D. Giard        Call to espereesm
 !     98-02-13  R. El Khatib    SPREORD
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!      - removal of LRPOLE in YOMCT0.
+!      - removal of code under LRPOLE.
+!      - removal of 'LLP' or '.FALSE.' in 'CALL SPEREESM'.
 !****------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NDLSM    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,
-     &            NFLEV    ,NFLSUR   ,NSMAX    ,NSEFRE   ,NSPEC2
+     &            NFLEV    ,NFLSUR   ,NSMAX    ,NSEFRE   ,NSPEC2   ,
+     &            NMSMAX
       USE YOMLUN   , ONLY : NULOUT   ,NULASE
-      USE YOMCT0   , ONLY : LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : LELAM
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
      &            NBDYSZ
       USE YOMGC    , ONLY : GELAT
-      USE YOMLAP   , ONLY : NASM0
+      USE YOMLAP   , ONLY : NASM0    ,MYMS
+      USE YEMLAP   , ONLY : NCPLM    ,NESM0
       USE QALORI   , ONLY : RCAPRP   ,NCAMNS   ,NCAPLS
       USE QACTAN   , ONLY : NCANLI   ,NCANLS
       USE QACOST   , ONLY : QPOVZ
@@ -127,16 +133,11 @@
 
 !*    1.2.  Passage en points de grille
 
-      IF ( LRPOLE ) THEN
-        LLP=.TRUE.
-      ELSE
-        LLP=.FALSE.
-      ENDIF
       IF ( .NOT. LELAM ) THEN
         CALL SPREORD(NFLEV,ZIPHI,ZSPHI,.TRUE.)
         CALL SPREORD(NFLEV,ZIHU,ZSHU,.TRUE.)
-        CALL SPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI,LLP)
-        CALL SPEREESM(NFLSUR,NFLEV,ZSHU,ZEHU,LLP)
+        CALL SPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI)
+        CALL SPEREESM(NFLSUR,NFLEV,ZSHU,ZEHU)
       ELSE
         CALL ESPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI)
         CALL ESPEREESM(NFLSUR,NFLEV,ZSHU,ZEHU)
@@ -431,6 +432,9 @@
 !**         ------------------------------------
 
 !**** LISSAGE SUR L'HORIZONTALE
+!        - passage espace points de grille --> espace spectral
+!        - application fonction filtre pour tronquer le spectre
+!        - passage espace spectral --> espace points de grille
 
       IF ( .NOT.LELAM ) THEN
 
@@ -444,17 +448,18 @@
 
         ZCST = -8.*LOG(0.1)
         ZB   = -0.5*ZCST/(NSMAX*NSMAX)
-        DO JN = 1 , NFLEV
-          DO JJN = 1 , NSMAX
-            DO JJM = 0 , JJN
-              IND = NASM0(JJM)+(JJN-JJM)*2
-              ZSPHI(JN,IND) = ZSPHI(JN,IND)*EXP(ZB*JJN*JJN)
-              ZSPHI(JN,IND+1) = ZSPHI(JN,IND+1)*EXP(ZB*JJN*JJN)
+        DO JJN = 0 , NSMAX
+          ZFONC = EXP(ZB*JJN*JJN)
+          DO JJM = 0 , JJN
+            IND = NASM0(JJM)+(JJN-JJM)*2
+            DO JN = 1 , NFLEV
+              ZSPHI(JN,IND) = ZSPHI(JN,IND)*ZFONC
+              ZSPHI(JN,IND+1) = ZSPHI(JN,IND+1)*ZFONC
             ENDDO
           ENDDO
         ENDDO
 
-        CALL SPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI,.FALSE.)
+        CALL SPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI)
 
         DO JN = 1 , NFLEV
           DO JPG = 1 , NBDYSZ
@@ -464,7 +469,32 @@
 
       ELSE
 
-        CALL EBECHFI(ZAEPHI,ZEPHI)
+        CALL EREESPESM(NFLSUR,NFLEV,ZIPHI,ZAEPHI)
+
+        ZRBELL = -2.*LOG(0.1)
+        DO JM = 0 , NMSMAX
+          DO JN = 0 , NCPLM(JM)-1
+            ZARG = (REAL(JN)/REAL(NSMAX))**2 +
+     &             (REAL(JM)/REAL(NMSMAX))**2
+            ZTLUM = EXP(-ZRBELL*ZARG)
+            ISTART = NESM0(JM)+4*JN
+            IEND   = ISTART + 3
+            DO JIND = ISTART , IEND
+              DO JLEV = 1 , NFLEV
+                ZIPHI(JLEV,JIND) = ZIPHI(JLEV,JIND)*ZTLUM
+              ENDDO
+            ENDDO
+          ENDDO
+        ENDDO
+
+        CALL ESPEREESM(NFLSUR,NFLEV,ZIPHI,ZAEPHI)
+
+        DO JN = 1 , NFLEV
+          DO JPG = 1 , NBDYSZ
+            ESIG(JN,JPG)  = ZAEPHI(JPG,JN)
+            ZEPHI(JPG,JN) = ZAEPHI(JPG,JN)
+          ENDDO
+        ENDDO
 
       ENDIF
 

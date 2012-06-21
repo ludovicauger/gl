@@ -34,23 +34,28 @@
 !        Modified : 98-03-13 VALPARAISO
 !        Modified : 98-06-28 P.Neytchev - remouving never used last 
 !                                       dummy argument of routine-KPARAM
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of argument .FALSE. in 'CALL SPEREESM'.
+!         - correction of a bug in the computation of ZMIN, ZMAX
+!           (ZWRK is a NBDYSZ-array with extra-longitudes and extra-latitudes
+!           and not a NGPTOTG-array).
+!         - use only the DM-global variables NDGLG, NGPTOTG.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
-      USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDLON    ,NSPEC2   ,
+      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NSPEC2   ,
      &            NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDLSUR
       USE YOMPPC   , ONLY : MPLEV
       USE YOMDYN   , ONLY : TSTEP
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOTG  ,NBDYSZ   ,
-     &            NGPTOT
+      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOTG  ,NBDYSZ
 
       IMPLICIT LOGICAL (L)
       CHARACTER CDCOMM*(*),CLCOMM *30
       INTEGER KLEV,ISEC,JI,JJ
       REAL PFPDAT (NSPEC2)
       REAL ZWRK(NBDYSZ)
-      REAL ZPDG(NDLON,NDGL)
+      REAL ZPDG(NDLON,NDGLG)
       REAL ZTIME
       INTEGER (KIND=2) ISHORT(NGPTOTG)
       INTEGER (KIND=4) JLEV,IBITS,ICOMPRESS
@@ -75,12 +80,15 @@
       ZEPS=EPSILON(1.)*100.
       IBITS=16
       ICOMPRESS=0
-      IDIMG=NDLON*(NDGLG+2)
-      CALL SPEREESM (1,1,PFPDAT,ZWRK,.FALSE.)
+      CALL SPEREESM (1,1,PFPDAT,ZWRK)
       ZMIN=ZWRK(1+NSTAGP(1))
       ZMAX=ZMIN
-      ZMIN=MIN(ZMIN,MINVAL(ZWRK(1:NGPTOTG)))
-      ZMAX=MAX(ZMAX,MAXVAL(ZWRK(1:NGPTOTG)))
+      DO JGL=1,NDGLG
+        ILOSTA=NSTAGP(JGL)+1
+        ILOEND=NSTAGP(JGL)+NLOENG(JGL)
+        ZMIN=MIN(ZMIN,MINVAL(ZWRK(ILOSTA:ILOEND)))
+        ZMAX=MAX(ZMAX,MAXVAL(ZWRK(ILOSTA:ILOEND)))
+      ENDDO
       IF (ZMAX-ZMIN.LT.ZEPS) THEN
         ZRA=1.
       ELSE

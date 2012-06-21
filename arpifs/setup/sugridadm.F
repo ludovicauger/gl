@@ -2,7 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
-     &            NPPPSH   ,NBIAS
+     &            NPPPSH   ,NBIAS    ,NTIDE
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
      &            NFLEVG   ,NSMAX    ,NDGUXG   ,NDLUXG
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
@@ -13,13 +13,13 @@
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,RMUCEN   ,
      &            RLOCEN   ,RSTRET   ,VP00
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,LRPOLE   ,
-     &            LELAM
+      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,LELAM    ,
+     &            CNMEXP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
-     &            CFNBS    ,NAGDIO   ,MAXFIELD
+     &            CFNBS    ,CFANS    ,NAGDIO   ,MAXFIELD
       USE YEMOP    , ONLY : CEFNLSH
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,
@@ -75,6 +75,10 @@
 !                   97-11-15 D. Giard : cleaning
 !        Modified : 97-12-02 R. El Khatib (RDGPFA)
 !        R. EL Khatib : 98-04-15 Move print out of NFLDPTP to SUPHYDS
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LRPOLE in YOMCT0 and in 'CALL CHIEN'.
+!         - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!        D. Giard     : 98-09-07 KFILE=8 for ALADIN
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -128,12 +132,28 @@
         ELSE   ! LELAM
 
           IF (LFPART2) THEN
+!  Part 2 of 927
             IUNTIN = NPPPSH
             CLFNISH=CFNPL
           ELSEIF (LDFIRST.AND..NOT.LFPART2) THEN
-            IUNTIN = NINISH
-            CLFNISH=CFNISH
+            WRITE(UNIT=NULOUT,FMT='(A)')
+     &            ' GRIDPOINT DATA TO BE READ FROM FILE  ',KFILE
+!  Initial file
+            IF (KFILE.EQ.3) THEN
+!  Finalisation
+              IUNTIN = NBIAS
+              CLFNISH=CFNBS
+            ELSEIF (KFILE.EQ.8) THEN
+!  Surface analysis
+              IUNTIN = NTIDE
+              CLFNISH=CFANS
+            ELSE
+!  Usual case
+              IUNTIN = NINISH
+              CLFNISH=CFNISH
+            ENDIF
           ELSEIF (.NOT.LFPART2) THEN
+!  Coupling file
             IUNTIN = NINISH
             CLFNISH=CEFNLSH
           ELSE
@@ -174,13 +194,11 @@
         LLFICP=.FALSE.
         IF (LELAM) THEN
           CALL CCHIEN (CLLEC,IUNTIN,0)
-          LLPOLE=.FALSE.
         ELSE
           CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,
      &               NDLON,NLOENG,NMENG,ZGEMU,NHTYP,NFLEVG,VP00,VALH,
-     &               VBH,LRPOLE,NQUAD,0,NDGSAG,NDGENG,ZEPS,LLFICP,
+     &               VBH,NQUAD,0,NDGSAG,NDGENG,ZEPS,LLFICP,
      &               NULOUT)
-          LLPOLE=LRPOLE.AND.NDGSAG.LT.0
         ENDIF
 
 !*    1.3   READ AND TEST FILE IDENT AND DATE
@@ -265,21 +283,12 @@
         ENDIF
         IF (LLFICP) THEN
           WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
-          IF (LLPOLE) THEN
-            WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
-            KDEB=0
-            KFIN=NDGLG+1
-          ELSE
-            WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAINS POLES '
-            KDEB=1
-            KFIN=NDGLG
-          ENDIF
         ELSE
           WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
-          KDEB=1
-          KFIN=NDGLG
         ENDIF
-        IF (LLFICP.AND..NOT.LLPOLE ) THEN
+        KDEB=1
+        KFIN=NDGLG
+        IF (LLFICP) THEN
           IINDEX=NLOENG(1)
         ELSE
           IINDEX=0

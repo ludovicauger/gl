@@ -6,7 +6,7 @@
       USE YOMDPHY  , ONLY : NCSS
       USE YOMLUN   , ONLY : NULOUT
       USE YOMPHY   , ONLY : LSOLV
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,
      &            RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,
      &            RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,
@@ -86,7 +86,6 @@
 !     INTER6
 !     INTER8
 !     INCLAG
-!     POLADD
 !     FA-LFI package (FAITOU,FACILE,FAIENC,LFILAF,FAIRME)
 !     CHIEN
 
@@ -101,6 +100,11 @@
 !       M. Deque   8/07/1997 : 2 fields for temperature (land and sea)
 !       D. Giard  22/10/1997 : call to INTER6 (one argument suppressed)
 !       D. Giard  21/11/1997 : NCSS=1 for ISBA
+!       Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!       - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
+!       - The climatology read is still assumed to have poles.
+!       - Call to POLADD and write poles on FA files is still made.
+!       D. Giard  24/08/1998 : suppression of pole points (no pole written).
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -116,13 +120,13 @@
 
 
       REAL ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNFLD)
-     &    ,ZS((NDGL+2)*NDLON,(NCSS+JPNC)*12)
-     &    ,ZALB((NDGL+2)*NDLON),ZEMI((NDGL+2)*NDLON)
-     &    ,ZGEO((NDGL+2)*NDLON),ZLSM((NDGL+2)*NDLON)
-     &    ,ZITP((NDGL+2)*NDLON),ZCMP(NDGL*NDLON,JPNFLD),ZTSHT(NCSS+1)
-     &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
+     &    ,ZS(NDGL*NDLON,(NCSS+JPNC)*12)
+     &    ,ZLSM(NDGL*NDLON),ZGEO(NDGL*NDLON)
+     &    ,ZALB(NDGL*NDLON),ZEMI(NDGL*NDLON),ZITP(NDGL*NDLON)
+     &    ,ZCMP(NDGL*NDLON,JPNFLD),ZTSHT(NCSS+1)
+     &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)
      &    ,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
-      INTEGER INIP(NDGL+2),IDATEF(11)
+      INTEGER IDATEF(11)
       CHARACTER CLPREF(NCSS+JPNC)*8,CLSUFF(NCSS+JPNC)*12
      &         ,CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
 
@@ -203,11 +207,9 @@
       ICO=NPINT*NPINT
       INJQ=NDGL*NPINT
       INIQ=NDLON*NPINT
-      ILEN=NDGL*NDLON
-      ILENT=(NDGL+2)*NDLON
+      ILENT=NDGL*NDLON
       IDATY=NDATY+2*JPBY
       IDATX=NDATX+2*JPBX
-      IPPO=NLOEN(1)
 
 !     1.4 ARPEGE and data files
 
@@ -295,8 +297,8 @@
      &            IMES,IARP,IARI,CLNOMC)
       CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
      &           NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-     &           LRPOLE,NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
-      IF(.NOT.LLPOLE) CALL ABOR1(' CLIM. FILES MUST HAVE POLES !')
+     &           NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+      IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
 !  Read land-sea mask and height
       INIV=0
@@ -339,20 +341,20 @@
 
 !  Interpolation of mask (4 points -  no mask on sea)
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,
-     &            ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP(1,1),ZFLD(1,1,1),
+     &            ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,1),ZFLD(1,1,1),
      &            ZSLA,ZSLO,ZCLO)
 
 !  Interpolation of glacier fraction (4 points - no mask on sea)
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,
-     &            ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP(1,3),ZFLD(1,1,3),
+     &            ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,3),ZFLD(1,1,3),
      &            ZSLA,ZSLO,ZCLO)
 
 !  Interpolation of T, Td, and SST (12/4 points - mask on sea)
       INFL=JPNFLD-JPNFIX
       CALL INTER6(NDGL,NDLON,IDATY,IDATX,INFL,NPINT,ILENE,
-     &            ICO,INJQ,INIQ,NLOEN(1),ILEN,
+     &            ICO,INJQ,INIQ,NLOEN(1),ILENT,
      &            ZCMP(1,JPNFIX+1),ZFLD(1,1,JPNFIX+1),ZSLA,ZSLO,ZCLO,
-     &            ZFLD(1,1,1),ZLSM(IPPO+1),SMASK)
+     &            ZFLD(1,1,1),ZLSM(1),SMASK)
 
 !     ------------------------------------------------------------------
 
@@ -376,9 +378,9 @@
         IMF=(JMOIS-1)*IPNF
         IMD=JPNFIX+(JMOIS-1)*JPNVAR
         DO J=1,ILENE
-          IF (ZLSM(IPPO+J).GE.SMASK) THEN
-            ZTS=ZCMP(J,IMD+1)+ZGST*ZGEO(IPPO+J)
-            ZTD=ZCMP(J,IMD+2)+ZGST*ZGEO(IPPO+J)
+          IF (ZLSM(J).GE.SMASK) THEN
+            ZTS=ZCMP(J,IMD+1)+ZGST*ZGEO(J)
+            ZTD=ZCMP(J,IMD+2)+ZGST*ZGEO(J)
             ZS(J,IMF+1)=ZTS
             ZHU=FOHU(MIN(ZTD,ZTS),ZTS)
             ZWR=FOWR(MAX(0.,MIN(1.,ZHU)))
@@ -387,7 +389,7 @@
             ZS(J,IMF+IWR)=ZWR
             ZS(J,IMF+ISN)=FOSN(ZXSN,ZYSN)
           ELSE
-            ZS(J,IMF+1)=ZCMP(J,IMD+3)+ZGST*ZGEO(IPPO+J)
+            ZS(J,IMF+1)=ZCMP(J,IMD+3)+ZGST*ZGEO(J)
             ZS(J,IMF+IWR)=1.
             ZS(J,IMF+ISN)=0.
           ENDIF
@@ -416,15 +418,15 @@
         IMF=(JMOIS-1)*IPNF
         DO JCS=2,ICS
           DO J=1,ILENE
-            IF (ZLSM(IPPO+J).LT.SMASK) ZS(J,IMF+JCS)=ZS(J,IMF+1)
+            IF (ZLSM(J).LT.SMASK) ZS(J,IMF+JCS)=ZS(J,IMF+1)
           ENDDO
         ENDDO
         DO J=1,ILENE
-          IF (ZLSM(IPPO+J).LT.SMASK) ZS(J,IMF+IWR+1)=ZS(J,IMF+IWR)
+          IF (ZLSM(J).LT.SMASK) ZS(J,IMF+IWR+1)=ZS(J,IMF+IWR)
         ENDDO
         IF (.NOT.LLNEW) THEN      
           DO J=1,ILENE
-            IF (ZLSM(IPPO+J).LT.SMASK) ZS(J,IMF+IWR+2)=ZS(J,IMF+IWR)
+            IF (ZLSM(J).LT.SMASK) ZS(J,IMF+IWR+2)=ZS(J,IMF+IWR)
           ENDDO
         ENDIF
       ENDDO
@@ -440,13 +442,7 @@
         ENDDO
       ENDIF
 
-!     4.3 Addition of "polar" values
-
-      IFLD=12*IPNF
-      CALL POLADD(IFLD,IFLD,NDGL,ILENE,ILENT,NLOEN(1),INIP,ZS(1,1),
-     &            SMASK)
-
-!     4.4 Corrections according to land use type
+!     4.3 Corrections according to land use type
 
       IF (LLTYP) THEN
         DO JMOIS=1,12

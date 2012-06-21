@@ -100,8 +100,6 @@
 !  nprocm(0:ncmax) :  gives process which is responsible for Legendre
 !             transforms, nmi, and spectral space calculations for a
 !             certain wave number m
-!  numprocgp(ngptotg) : gives process which is responsible for a
-!              certain model grid point. This is only used in FULL-POS.
 !  numprocfp(nfprgpg) : gives process which is responsible for FULL-POS
 !             horizontal interpolation point. This is only used in
 !             FULL-POS.
@@ -346,7 +344,6 @@
       INTEGER,ALLOCATABLE:: NUMPP(:) 
       INTEGER,ALLOCATABLE:: NUMXPP(:) 
       INTEGER,ALLOCATABLE:: NPROCM(:) 
-      INTEGER,ALLOCATABLE:: NUMPROCGP(:) 
       INTEGER,ALLOCATABLE:: NUMPROCFP(:) 
       INTEGER,ALLOCATABLE:: NPTRMS(:) 
       INTEGER,ALLOCATABLE:: NALLMS(:) 

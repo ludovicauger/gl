@@ -1,4 +1,4 @@
-      SUBROUTINE ENDVPOS(CDCONF,KPCT,KSTGLO,
+      SUBROUTINE ENDVPOS(CDCONF,KPCT,
      &                LDMSLP,LDORO,LDGM,LDSP,LDFOL,
      &                LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,LDWWS,
      &                KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,
@@ -22,10 +22,10 @@
      &                KOPLEV,PXLEV)
 
 
-      USE YOMDIM   , ONLY : NDGSAL   ,NFPASS   ,NFPXLEV  ,NFPDYNB
+      USE YOMDIM   , ONLY : NFPASS   ,NFPXLEV  ,NFPDYNB
       USE YOMFPC   , ONLY : NFP3H    ,NFP3S
       USE YOMFPSC2 , ONLY : NFPBSR   ,NFPROMAL
-      USE YOMFPSC2B, ONLY : NFPROF   ,NFPSTAP
+      USE YOMFPSC2B, ONLY : NFPINT   ,NFPSTAP
       USE YOMFPIOS , ONLY : NIOFPD   ,NPCKFFPD ,NEXPBFPD ,NIOFPA   ,
      &            NPCKFFPA ,NEXPBFPA ,LIOFPD   ,LIOFPA
       USE YOMAFPDS , ONLY : NFPALEV  ,NAFPOS   ,MFPUT2   ,MFPVT2   ,
@@ -53,7 +53,6 @@
 !        --------------------
 !     CDCONF    : configuration of work
 !     KPCT      : packet number
-!     KSTGLO    : global offset (used in message passing version)
 !     LDMSLP    : .TRUE. if pp of mean sea level pressure
 !     LDORO     : .TRUE. if pp of orography in the model
 !     LDGM      : .TRUE. if pp of map factor
@@ -180,6 +179,7 @@
 !        Modified by K. YESSAD (MARCH 1997):
 !          - parallelisation of FULL-POS.
 !        97-06-02 R.El Khatib 3 NH fields
+!        R. El Khatib : 98-10-07 Simplified scanning
 !     ------------------------------------------------------------------
 #endif
 
@@ -187,7 +187,7 @@
 
 !     ==== CONTROL VARIABLES ===
 
-!     IFPTR   : pointer of the subrow
+!     IFPCT   : pointer of the subrow
 !     LLUMOM  : .TRUE. if U momentum                         pp is requested
 !     LLVMOM  : .TRUE. if V momentum                         pp is requested
 !     LLTEMP  : .TRUE. if temperature                        pp is requested
@@ -293,18 +293,14 @@
 !           ----------------------------------
 
       DO JBSR=1,NFPBSR(KPCT)
-        IFPTR=NFPSTAP(KPCT)+JBSR
-        IFPCT=IFPTR+NDGSAL-1
-        IST=1
-        IEND=NFPROF(IFPTR)
+        IFPCT=NFPSTAP(KPCT)+JBSR
+        IST =NFPINT(IFPCT,1)
+        IEND=NFPINT(IFPCT,2)
 
 !        2.1 READ INPUT DATA
 
-        ISTAAFPB=NSTAAFPB(KPCT)+NFPROMAL*NAFPOS*(JBSR-1)-1
-     &   +NAFPOS*(KSTGLO-1)
-        CALL SC2RDG(NFPROMAL,IFPCT,NAFPOS,NIOFPA,NDGSAL,
-     &   AFPBUF,NLENAFPBL,ISTAAFPB,1,LIOFPA,
-     &   IST,IEND,NPCKFFPA,NEXPBFPA,ZGT2)
+        CALL SC2RDG(NFPROMAL,IFPCT,NAFPOS,NIOFPA,1,AFPBUF,NLENAFPBL,
+     &   NSTAAFPB(IFPCT),1,LIOFPA,IST,IEND,NPCKFFPA,NEXPBFPA,ZGT2)
 
 
 !        2.2 SPLIT WORKING ARRAY FOR OUTPUT FIELDS
@@ -427,11 +423,8 @@
 
 !        2.4 WRITE OUT OUTPUT FIELDS IN ARRAY/WORKFILE
 
-        ISTADFPB=NSTADFPB(KPCT)+NFPROMAL*NFPDYNB*(JBSR-1)-1
-     &   +NFPDYNB*(KSTGLO-1)
-        CALL SC2WRG(NFPROMAL,IFPCT,NFPDYNB,NIOFPD,NDGSAL,
-     &   GDFPBUF,NLENDFPBL,ISTADFPB,1,LIOFPD,IST,IEND,
-     &   NPCKFFPD,NEXPBFPD,ZDFP)
+        CALL SC2WRG(NFPROMAL,IFPCT,NFPDYNB,NIOFPD,1,GDFPBUF,NLENDFPBL,
+     &   NSTADFPB(IFPCT),1,LIOFPD,IST,IEND,NPCKFFPD,NEXPBFPD,ZDFP)
 
 
       ENDDO

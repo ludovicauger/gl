@@ -4,7 +4,91 @@
       SAVE
 
 
-!     SEMILAGRANGIAN BUFFER 1
+!     SEMI LAGRANGIAN BUFFER 1
+
+!     Abbreviations:
+!     "O" stands for "origin point", "M" stands for medium point.
+!     "NH" stands for "non hydrostatic", "SI" stands for "semi-implicit". 
+
+!     * RPARSL1   : parities for extrapolar extensions for interpol. buffers.
+!     * MSLBUF1   : start pointer for interpolation buffer 1.
+!     * MSLB1U9   : pointer for U-wind eqn term to be interpolated at O.
+!     * MSLB1V9   : pointer for V-wind eqn term to be interpolated at O.
+!     * MSLB1T9   : pointer for T eqn term to be interpolated at O.
+!     * MSLB1Q9   : pointer for q eqn term to be interpolated at O.
+!     * MSLB1O39  : pointer for g.p. ozon eqn term to be interpolated at O.
+!     * MSLB1L9   : pointer for liq water eqn term to be interpolated at O.
+!     * MSLB1I9   : pointer for ice eqn term to be interpolated at O.
+!     * MSLB1A9   : pointer for cloudiness eqn term to be interpolated at O.
+!     * MSLB1SV9  : pointer for passive scalar eqn term to be interpolated at O.
+!     * MSLB1PD9  : pointer for Pcha eqn term to be interpolated at O (NH).
+!     * MSLB1VD9  : pointer for dcha eqn term to be interpolated at O (NH).
+!     * MSLB1Y9   : pointer for "Y" SI term to be interpolated at O (NH).
+!     * MSLB1UR0  : pointer for U-wind to be interpolated for traj research.
+!     * MSLB1VR0  : pointer for V-wind to be interpolated for traj research.
+!     * MSLB1WR0  : pointer for "ETA" to be interpolated for traj research.
+!     * MSLB1UR9  : pointer for t-dt U-wind to be interpolated at O for 
+!                   Coriolis term refined recalculation (L2TLFF=T).
+!     * MSLB1VR9  : pointer for t-dt V-wind to be interpolated at O for
+!                   Coriolis term refined recalculation (L2TLFF=T).
+!     * MSLB1U0   : pointer for U-wind eqn term to be interpolated at M or O
+!                   according to NWLAG.
+!     * MSLB1V0   : pointer for V-wind eqn term to be interpolated at M or O
+!                   according to NWLAG.
+!     * MSLB1T0   : pointer for T eqn term to be interpolated at M or O
+!                   according to NTLAG.
+!     * MSLB1Q0   : pointer for q eqn term to be interpolated at M.
+!                   (currently only used if LVENIN=T).
+!     * MSLB1PD0  : pointer for Pcha eqn term to be interpolated at M or O
+!                   according to NPDLAG.
+!     * MSLB1VD0  : pointer for dcha eqn term to be interpolated at M or O
+!                   according to NVDLAG.
+!     * MSLB1C9   : pointer for 3D continuity eqn term to be interpolated at O.
+!     * MSLB1SP9  : pointer for 2D continuity eqn term to be interpolated at O.
+!     * MSLB1SP0  : pointer for 2D continuity eqn term to be interpolated at 
+!                   M or O according to NVLAG.
+!     * MSLB1C0   : pointer for 3D continuity eqn term to be interpolated at
+!                   M or O according to NVLAG.
+!     * MSLB1UZ9  : pointer for U-wind eqn term to be interpolated at O:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1VZ9  : pointer for V-wind eqn term to be interpolated at O:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1TZ9  : pointer for T eqn term to be interpolated at O:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1QZ9  : pointer for q eqn term to be interpolated at O:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1O3Z9 : pointer for g.p. ozon eqn term to be interpolated at O:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1LZ9  : pointer for liquid water eqn term to be interpolated at O:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1IZ9  : pointer for ice eqn term to be interpolated at O:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1AZ9  : pointer for cloudiness eqn term to be interpolated at O:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1SVZ9 : pointer for pass. scalar eqn term to be interpolated at O:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1UZ0  : pointer for U-wind eqn term to be interpolated at M:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1VZ0  : pointer for V-wind eqn term to be interpolated at M:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1TZ0  : pointer for T eqn term to be interpolated at M:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1QZ0  : pointer for q eqn term to be interpolated at M:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1O3Z0 : pointer for g.p. ozon eqn term to be interpolated at M:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1LZ0  : pointer for liquid water eqn term to be interpolated at M:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1IZ0  : pointer for ice eqn term to be interpolated at M:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1AZ0  : pointer for cloudiness eqn term to be interpolated at M:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1SVZ0 : pointer for pass. scalar eqn term to be interpolated at M:
+!                   residual vertical advection contribution (case LVENIN=T).
+!     * MSLB1URL  : linked with MSLB1UR0.
+!     * MSLB1VRL  : linked with MSLB1VR0.
+!     * MSLB1WRL  : linked with MSLB1WR0.
+!     * MSLB1DER  : pointer for zonal derivatives necessary for CUD-5 interp.
 
       REAL,ALLOCATABLE:: RPARSL1(:) 
 
@@ -36,11 +120,6 @@
       INTEGER MSLB1SP9 
       INTEGER MSLB1SP0 
       INTEGER MSLB1C0 
-      INTEGER MSLB1U99 
-      INTEGER MSLB1V99 
-      INTEGER MSLB1T99 
-      INTEGER MSLB1C99 
-      INTEGER MSLB1SP99 
       INTEGER MSLB1UZ9 
       INTEGER MSLB1VZ9 
       INTEGER MSLB1TZ9 

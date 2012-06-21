@@ -59,13 +59,15 @@
 !                                   for data assimilation
 !        Modified 98-03-04 C. Temperton : bugfix for adjoint of SWE
 !        Modified 98-01-21 K. YESSAD : add dummy arguments to SLEXTPOLAD.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NFLEVL   ,NFLEVG   ,
      &            NFTHER   ,NFPASS   ,NPROMA   ,NFGPUA   ,NGTC     ,
      &            NG2D5    ,NG3D5    ,NGT0     ,NGT1     ,LSPQ     ,
      &            LSPO3
-      USE YOMCT0   , ONLY : NCONF    ,NMESSP   ,LMLTSK   ,LRPOLE   ,
+      USE YOMCT0   , ONLY : NCONF    ,NMESSP   ,LMLTSK   ,
      &            LOBS     ,LMESSP   ,LRETC    ,LRUBC
       USE YOMSENS  , ONLY : LOROCTV
       USE YOMMUL   , ONLY : MLAT
@@ -221,13 +223,8 @@
 
         IF(IMLAT.GE.NDGSA.AND.IMLAT.LE.NSLBR) THEN
           IF(NSLBCT(3,IMLAT).EQ.1) THEN
-            IF(LRPOLE) THEN
-              ISTROW=MAX(0,NSLBCT(1,IMLAT))
-              IENDROW=MIN(NDGL+1,NSLBCT(2,IMLAT))
-            ELSE
-              ISTROW=MAX(1,NSLBCT(1,IMLAT))
-              IENDROW=MIN(NDGL,NSLBCT(2,IMLAT))
-            ENDIF
+            ISTROW=MAX(1,NSLBCT(1,IMLAT))
+            IENDROW=MIN(NDGL,NSLBCT(2,IMLAT))
             CALL SC2CGAP(IVORT0,IDIVT0,IUT0,IVT0,IUT0L,IVT0L
      &       ,IHVT0,ITT0,IQT0,IO3T0,ILT0,IIT0,ISPD0,ISVD0
      &       ,IHVT0L,ITT0L,IQT0L,IO3T0L,ILT0L,IIT0L,ISPD0L,ISVD0L

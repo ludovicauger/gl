@@ -21,6 +21,11 @@
 !  -----------------
 !  ARGUMENT DE SORTIE :
 !  ------------------
+
+!  MODIFICATIONS :
+!  -------------
+!    Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!      - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGSA    ,NPROMA
@@ -43,6 +48,8 @@
 
       INTEGER IDATEF(11)
       CHARACTER CLNOMF*16,CLMESS(3)*40
+!     * Remark: the actual useful dimension for ZREAL is NGPTOTG.
+!       Dimension NDLON*(NDGLG+2) is kept for consistency with DIWRGRID.
       REAL ZREAL(NDLON*(NDGLG+2),5),ZFIELD(NGPTOT,5)
       REAL,ALLOCATABLE :: ZGPP(:,:)
 
@@ -90,7 +97,7 @@
 
       IF ( MYPROC.NE.IPROLEC ) THEN
         DO JFLD = 1 , IFLD
-          CALL DIWRGRID(IPROLEC,JFLD,0,NGPTOT,ZFIELD(1,JFLD),.FALSE.)
+          CALL DIWRGRID(IPROLEC,JFLD,0,NGPTOT,ZFIELD(1,JFLD))
         ENDDO
       ELSE
         ZREAL(1:NGPTOT,:)=ZFIELD(1:NGPTOT,:)
@@ -136,7 +143,7 @@
 !*    2.4.  attente champs globaux
 
         DO JFLD = 1 , IFLD
-          CALL DIWRGRID(IPROLEC,JFLD,1,IDIMG,ZREAL(1,JFLD),.FALSE.)
+          CALL DIWRGRID(IPROLEC,JFLD,1,IDIMG,ZREAL(1,JFLD))
         ENDDO
         
 !*    2.5.  boucle sur les reseaux

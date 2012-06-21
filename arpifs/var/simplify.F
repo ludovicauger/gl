@@ -10,6 +10,7 @@
       USE YOMCOSJO
       USE YOMVAR
       USE YOMTNEWT , ONLY : LSIMPLE
+      USE YOMCT0B , ONLY : LECMWF
       implicit logical (l)
 
       lsimple = (ldflag .and. .not. LAVCGL)
@@ -21,11 +22,13 @@
         LVARQCG = .false.
         LQSCATT = .true.
       else
-        LEPHYS  = .true.
-        LAGPHY  = .true.
-        LSPHLC  = .false.
-        LVARQCG = .true.
-        LQSCATT = .false.
+        IF(LECMWF) THEN
+          LEPHYS  = .true.
+          LAGPHY  = .true.
+          LSPHLC  = .false.
+          LVARQCG = .true.
+          LQSCATT = .false.
+        ENDIF
       endif
 
       return

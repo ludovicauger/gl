@@ -40,27 +40,26 @@
 !     Modifications.
 !     --------------
 !        Original : 96-03-19
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - PFLD does not contain polar values any longer, and non polar
+!            values are stored from its element 1.
 !     ------------------------------------------------------------------
 
       USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,
      &            NFRSTLAT ,NLSTLAT
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
-      USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NGPTOTMX
+      USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX
 
       IMPLICIT LOGICAL (L)
 
+!     * Remark: the actual useful dimension for PRCV is NGPTOTG.
+!       Dimension NDLON*(NDGLG+2) is kept for consistency with callers.
       REAL,INTENT(OUT)    :: PRCV (NDLON*(NDGL+2))
       REAL,INTENT(IN)     :: PFLD (NGPTOTMX)
       INTEGER,INTENT(IN)  :: KPARAM,KLEVEL
-
-      IF(LMESSP) THEN
-        IFPT = 1
-      ELSE
-        IFPT = NLOEN(1)+1
-      ENDIF
 
       DO JB=1,NPROCB
         DO JA=1,NPROCA
@@ -93,7 +92,7 @@
           DO JGL=IGL1,IGL2
             DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB)
               PRCV(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1)=
-     &          PFLD(ILEN+JLON+IFPT-1)
+     &          PFLD(ILEN+JLON)
             ENDDO
             ILEN = ILEN + NONL(IGLOFF+JGL-IGL1,JB)
             ILOFF = ILOFF + NLOENG(JGL)

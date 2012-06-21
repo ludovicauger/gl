@@ -135,7 +135,6 @@
 ! LFROG   : .TRUE. = leap-frog (otherwise Matsuno)
 ! LSLAG   : .TRUE. = semi-lagrangian on
 ! LTWOTL  : .TRUE. if two-time-level semi-Lagrangian scheme will be used
-! LRPOLE  : .TRUE. = point at the poles
 ! LRFRIC  : .TRUE. = Rayleigh friction in zonal wind (for p < 1.1hPa)
 ! LAPRXPK : APPROXIMATE DEFINITION OF FULL LEVELS, FOR CHEAPER GPPRE
 !           IF TRUE, FULL LEVELS ARE CALCULATED PK=(PK+1/2 + PK-1/2)*0.5
@@ -373,7 +372,6 @@
       LOGICAL LSEPPH 
       LOGICAL LFROG 
       LOGICAL LSLAG 
-      LOGICAL LRPOLE 
       LOGICAL LAPRXPK 
       LOGICAL LMLTTH 
       LOGICAL LTWOTL 

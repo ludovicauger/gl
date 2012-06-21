@@ -52,7 +52,10 @@
 !         Modified by P. Le Moigne : 98-01-26 , call to ESPERAD instead
 !                                    of EREESPESM
 !         Modified by D. Giard     : 98-01-30 , reordering of spectral arrays
-!        98-03-17: R. EL KHATIB : SPREORD
+!         98-03-17: R. EL KHATIB : SPREORD
+!         Modified by P. Le Moigne : 98-09-29 , minimization parallelized.
+!         Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of one dummy argument in 'CALL SPEREESM'.
 
 
       USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2
@@ -63,28 +66,32 @@
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
       USE YOMCT0   , ONLY : LELAM
       USE YOMLAP   , ONLY : NSPINDX
+      USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT LOGICAL(L)
 
       INTEGER, INTENT(IN) :: KITER
 
       REAL ZS(NBDYSZ)
-      REAL PX(NSEFRE),PG(NSEFRE)
+      TYPE (DISTRIBUTED_VECTOR),INTENT(INOUT)  :: PX
+      TYPE (DISTRIBUTED_VECTOR),INTENT(OUT)    :: PG
       REAL ZX1(NSPEC2),ZG1(NSPEC2)
+      REAL ZPX(NSEFRE),ZPG(NSEFRE)
 
 !     ------------------------------------------------------------------
 
 !*    1. SPECTRAL - GRID POINT TRANSFORM OF THE ARGUMENT
 !        -----------------------------------------------
 
+      ZPX(:)=PX
       IF (LELAM) THEN
         DO J=1,NSEFRE
-          ZX1(NSPINDX(J))=PX(J)
+          ZX1(NSPINDX(J))=ZPX(J)
         ENDDO
         CALL ESPEREESM(1,1,ZX1,ZS)
       ELSE
-        CALL SPREORD(1,PX,ZX1,.TRUE.)
-        CALL SPEREESM(1,1,ZX1,ZS,.FALSE.)
+        CALL SPREORD(1,ZPX,ZX1,.TRUE.)
+        CALL SPEREESM(1,1,ZX1,ZS)
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -151,8 +158,11 @@
         CALL REESPESM(1,1,ZG1,ZS)
       ENDIF
       DO J=1,NSEFRE
-        PG(J)=ZG1(NSPINDX(J))
+        ZPG(J)=ZG1(NSPINDX(J))
       ENDDO
+
+      PG%LOCAL(:)=ZPG(PG%LOCAL_START:PG%LOCAL_END)
+      PX%LOCAL(:)=ZPX(PX%LOCAL_START:PX%LOCAL_END)
 
       RETURN
       END SUBROUTINE SIMREL

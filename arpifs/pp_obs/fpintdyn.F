@@ -1,33 +1,16 @@
-      SUBROUTINE FPINTDYN(KORR2,KDYN,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,KL0,
-     &                    KFPDYNB,KFPROMA,KFLDFPB,
-     &                    KFPB1,KBOX)
+      SUBROUTINE FPINTDYN(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PW,PBUF,
+     & KL0,KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KBOX,KW,LD3D,CD3,CD2,KDER)
 
 
-      USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNR      ,CNSP     ,
-     &            CNSU3
-      USE YOMFPC   , ONLY : NFPDOM
-      USE YOMFP4   , ONLY : NSPAFP   ,NSPDFP   ,NGT0FPB  ,NAUX3FP  ,
-     &            NGT03FP
-      USE PTRFP4   , ONLY : NFLDFPD
+      USE YOMAFN   , ONLY : CNSU3
 
 #ifdef DOC
 
-!**** *FPINTDYN*  - FULL-POS horizontal interpolator for dynamic fields
-
-!                   Calculations are DM-local if distributed memory.
+!**** *FPINTDYN*  - FULL-POS horizontal interpolations of dynamic fields
 
 !     PURPOSE.
 !     --------
-!        Performs 12-points interpolations for each point of each field
-!        within a post-processing subrow.
-!        Numbering of the points (I is the interpolation point):
-!                     13       5       6      14
-
-!                      7       1       2       8
-!                                 (I)
-!                      9       3       4      10
-
-!                     15      11      12      16
+!        Performs horizontal interpolations or buffer transfers.
 
 !**   INTERFACE.
 !     ----------
@@ -35,30 +18,32 @@
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        Variables KORR2,KDYN,KFPDYNB,KFLDFPB are DM-global.
-!        Variables KAFPB,KST,KEND,PDYN,PWSTD,PBUF,KL0,KFPROMA,KFPB1,KBOX
-!         are DM-local.
 
 !        INPUT:
-!         KORR2  : second control integer for kind of
-!                  correction to perform after interpolations.
-!         KDYN   : number of dynamic fields in buffer.
-!         KAFPB  : horizontal dimension of a field in the buffer.
-!         KST    : first output point in row.
-!         KEND   : last output point in row.
-!         PWSTD  : weights for interpolations.
-!         PBUF   : buffer which contain the fields to interpolate.
-!         KL0    : index of the four western point (numbered 13, 7, 9, 15)
-!                  of the 16 points interpolation grid.
-!         KFPDYNB: maximum number of fields for dynamics.
-!         KFPROMA: length of the output subrow.
-!         KFLDFPB: number of fields in buffer.
-!         KFPB1  : number of packets in buffer
-!                  (necessary equal to 1 if distributed memory).
-!         KBOX   : subdomain pointer.
-
+!         KFIELDS  : number of fields to treat
+!         KFLDOFF  : offset between two consecutive fields in input buffer
+!         KGPST    : first output point in row.
+!         KGPEND   : last output point in row.
+!         PW       : weights for interpolations.
+!         PBUF     : buffer which contain the fields to interpolate.
+!         KL0      : indexes of the western points, from north to south :
+!                    4 points (n³13,7,9,15) if KW=3 ;
+!                    2 points (n³7,9) if KW=1
+!         KFLDROW  : number of fields in row.
+!         KFPROMA  : length of the output row.
+!         KFLDBUF  : number of fields in input buffer
+!         KFLDSIZB : dimension of a field in the buffer.
+!         KBOX     : index of the subdomain each point belongs.
+!                    Used for for pp. of stretched filtred derivatives.
+!         KW       : Kind of computation :
+!                    KW=3 : 12 points interpolations
+!                    KW=1 : 4 points or nearest point interpolation
+!         LD3D     : .TRUE. if the field is 3D ; else 2D
+!         CD3      : name of 3D field
+!         CD2      : name of 2D field
+!         KDER     : Number of "boxes" for each field
 !        OUTPUT:
-!         PDYN   : output row for dynamics.
+!         PROW     : interpolated fields.
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -70,8 +55,7 @@
 
 !     EXTERNALS.
 !     ----------
-!      Calls FPINT12, FPAERO, FPHOR12.
-!      Is called by FPOSHOR.
+!      Calls FPINT12
 
 !     REFERENCE.
 !     ----------
@@ -90,134 +74,74 @@
 !           using array KL0, prior to parallelisation.
 !         - parallelisation of FULL-POS.
 !         - some cleaning.
+!        Ryad El Khatib : 98-08-02 Interpolations only (no corrections)
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
-!     INPUT:
-      INTEGER, INTENT(IN) :: KORR2,KDYN,KAFPB,KST,KEND
-      INTEGER, INTENT(IN) :: KFPDYNB,KFPROMA,KFLDFPB,KFPB1
-      REAL, INTENT(IN)  :: PWSTD(KFPROMA,12), PBUF(KAFPB*KFLDFPB*KFPB1)
-      INTEGER, INTENT(IN) :: KBOX(KFPROMA)
-      INTEGER, INTENT(IN) :: KL0(KFPROMA,0:3)
-!     OUTPUT:
-      REAL, INTENT(OUT) :: PDYN(KFPROMA,KFPDYNB)
-!     LOCAL:
-      CHARACTER*16 CLP, CLD*12
-      REAL ZNULL(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
+      INTEGER, INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
+      INTEGER, INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
+      INTEGER, INTENT(IN) :: KBOX(KFPROMA), KDER(KFIELDS)
+      INTEGER, INTENT(IN) :: KL0(KFPROMA,KW+1)
+      REAL,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
+      LOGICAL, INTENT(IN) :: LD3D(KFIELDS)
+      CHARACTER, INTENT(IN) :: CD2*16(KFIELDS), CD3*12(KFIELDS)
+
+      REAL,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+
+!     LLMISS : .TRUE. for "missing point" esoteric option
+!     LLMONO : .TRUE. for monotonic interpolations
+!     LLMNMX : .TRUE. to replace interpolations by the search of the 
+!              nearest point
+!     LLMASK : logical mask : .TRUE. => no interpolation
+
+      LOGICAL LLMISS(KFIELDS), LLMONO(KFIELDS)
+      LOGICAL LLMNMX(KFIELDS), LLMASK(KFIELDS)
 
 !     ------------------------------------------------------------------
 
-!*       1. DYNAMICS
-!           --------
+!*       1. PREPARATIONS
+!           ------------
 
-      ISPA2=NGT0FPB-NGT03FP
-      ISPA3=NSPAFP-ISPA2
-      ISPD =NSPDFP
-      IAUX3=NAUX3FP
-!     IAUX2 currently useless.
-!     IAUX2=NAUXFPB-NAUX3FP
-!     fields are stored in the following order :
-!     ISPA3 ISPD ISPA2 IAUX3 IAUX2
+!     Monotonic fields : 
+      LLMONO(:)=.FALSE.
 
-!     * Ordinary fitted 3D:
-
-      DO JFLD=1,ISPA3
-        IADD=KAFPB*(JFLD-1)
-        CLD=CNAM3DS(NFLDFPD(JFLD))
-        IF (CLD.EQ.CNR) THEN
-!          Relative moisture         
-          ZMIN(KST:KEND)=0.
-          ZMAX(KST:KEND)=1.
-          CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
-     &     KL0,KFPDYNB,KFPROMA,
-     &     KFLDFPB,KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,
-     &     ZMIN,ZMAX,ZDUM,ZDUM)
-        ELSE
-          CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
-     &     KL0,KFPDYNB,KFPROMA,
-     &     KFLDFPB,KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &     ZDUM,ZDUM,ZDUM,ZDUM)
+!     Search for fields with missing points : 
+      LLMISS(:)=.FALSE.
+      DO JFLD=1,KFIELDS
+        IF (.NOT.LD3D(JFLD)) THEN
+          IF (CD2(JFLD).EQ.CNSU3) THEN
+!           Special case for ICAO jet :
+            LLMISS(JFLD)=.TRUE.
+          ENDIF
         ENDIF
       ENDDO
 
-!     * 3D "derivatives":
+!     Any replacement by search of nearest point ?
+      LLMNMX(:)=.FALSE.
 
-      DO JFLD=ISPA3+1,ISPA3+ISPD
-        IFLD=JFLD-ISPA3
-        IADD=KAFPB*(JFLD-1 + (IFLD-1)*(NFPDOM-1))
-        CALL FPHOR12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,KL0,
-     &             KFPDYNB,KFPROMA,KFLDFPB,KFPB1,KBOX,NFPDOM)
-      ENDDO
+!*       2. INTERPOLATIONS
+!           --------------
 
-!     * Fitted 2D:
+!     Interpolate everything :
+      LLMASK(:)=.FALSE.
+      IF (KW.EQ.3) THEN
+        CALL FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,
+     &   KFLDBUF,KFLDOFF,KDER,LLMISS,LLMNMX,LLMONO,KBOX,KL0,PW,LLMASK,
+     &   PBUF,PROW)
+      ELSEIF(KW.EQ.1) THEN
+        CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,
+     &   KFLDBUF,KFLDOFF,KDER,LLMISS,LLMNMX,KBOX,KL0,PW,LLMASK,PBUF,
+     &   PROW)
+      ELSE
+        CALL ABOR1('FPINTDYN : INTERNAL ERROR ON KW')
+      ENDIF
 
-      DO JFLD=ISPA3+ISPD+1,ISPA3+ISPD+ISPA2
-        IADD=KAFPB*(JFLD-1+ISPD*(NFPDOM-1))
-        CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
-     &             KL0,KFPDYNB,KFPROMA,
-     &             KFLDFPB,KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &             ZDUM,ZDUM,ZDUM,ZDUM)
-        CLP=CNAM2DS(NFLDFPD(JFLD))
-        IF (CLP.EQ.CNSP) THEN
-!          Interpolation of log(Ps) for better consistency with PHIs
-!          Recover Ps
-          DO JI=KST,KEND
-            PDYN(JI,JFLD)=EXP(PDYN(JI,JFLD))
-          ENDDO
-        ENDIF
-      ENDDO
-
-!     * Unfitted 3D:
-
-      DO JFLD=ISPA3+ISPD+ISPA2+1,ISPA3+ISPD+ISPA2+IAUX3
-        IADD=KAFPB*(JFLD-1+ISPD*(NFPDOM-1))
-        CLD=CNAM3DS(NFLDFPD(JFLD))
-        IF (CLD.EQ.CNR) THEN
-          ZMIN(KST:KEND)=0.
-          ZMAX(KST:KEND)=1.
-          CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
-     &     KL0,KFPDYNB,KFPROMA,
-     &     KFLDFPB,KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,
-     &     ZMIN,ZMAX,ZDUM,ZDUM)
-        ELSE
-          CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
-     &     KL0,KFPDYNB,KFPROMA,
-     &     KFLDFPB,KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &     ZDUM,ZDUM,ZDUM,ZDUM)
-        ENDIF
-      ENDDO
-
-!     * Unfitted 2D:
-
-      DO JFLD=ISPA3+ISPD+ISPA2+IAUX3+1,KDYN
-        IADD=KAFPB*(JFLD-1+ISPD*(NFPDOM-1))
-        CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,
-     &             KL0,KFPDYNB,KFPROMA,
-     &             KFLDFPB,KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
-     &             ZDUM,ZDUM,ZDUM,ZDUM)
-        CLP=CNAM2DS(NFLDFPD(JFLD))
-        IF (CLP.EQ.CNSP) THEN
-!          Interpolation of log(Ps) for better consistency with PHIs
-!          Recover Ps
-          DO JI=KST,KEND
-            PDYN(JI,JFLD)=EXP(PDYN(JI,JFLD))
-          ENDDO
-        ELSEIF(CLP.EQ.CNSU3) THEN
-!          Jet pressure : jet may be missing
-          CALL FPAERO(JFLD,IADD,KAFPB,KST,KEND,PDYN,PWSTD,PBUF,KL0,
-     &     KFPDYNB,KFPROMA,KFLDFPB,KFPB1)
-        ENDIF
-      ENDDO
-
-!     * Set to zero for memaining fields by security.
-
-      DO JFLD=KDYN+1,KFPDYNB
-        DO JI=KST,KEND
-          PDYN(JI,JFLD)=0.                            ! useful ?
-        ENDDO
-      ENDDO
+!     Set to zero remaining fields for security (useful ?)
+      IF (KFLDROW.GT.KFIELDS) THEN
+        PROW(KGPST:KGPEND,KFIELDS+1:KFLDROW)=0.
+      ENDIF
 
 !     ------------------------------------------------------------------
 

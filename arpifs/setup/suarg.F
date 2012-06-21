@@ -63,6 +63,9 @@
 !        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 case ALADIN)
 !        Modified : 96-01-03 Ryad El Khatib (Substential rewrite for GRIB files)
 !        Modified : 97-12-04 Ryad El Khatib (LFI portability)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LLPOLE in 'CALL CHIEN'.
+!        Modified : 98-08-26 Ryad El Khatib (correct comment on UGEMU)
 !     ------------------------------------------------------------------
 #endif
 
@@ -279,7 +282,7 @@ C             using 'mpirun -np NPROC ifsMASTER -v .........'
             IF (.NOT.LLAM) THEN
               CALL CHIEN(CLLEC,NUSTTYP,UMUCEN,ULOCEN,USTRET,
      &         NUSMAX,NUDGL,NUDLON,IULOEN,IUMEN,ZGEMU,
-     &         NUHTYP,NUFLEV,ZPREF,UVALH,UVBH,LLPOLE,
+     &         NUHTYP,NUFLEV,ZPREF,UVALH,UVBH,
      &         NUQUAD,1,JPDGSA,JPDGEN,ZEPS,LLFICP,
      &         NULOUT)
               DO JGL=1,NUDGL
@@ -290,13 +293,16 @@ C             using 'mpirun -np NPROC ifsMASTER -v .........'
               NUDGL=JPDGEN
               IIAUX=0
               UGEMU=0.
-              CALL ECHIEN(CLLEC,IIAUX,NUSTTYP,LLARG1,
-     &         NUSMAX,NUDGL,NUDLON,IULIM,IUMEN,UGEMU,
-     &         UBETA,NUFLEV,ZPREF,UVALH,UVBH,
+              CALL ECHIEN(CLLEC,IIAUX,NUSTTYP,LLMAP,NUSMAX,NUDGL,
+     &         NUDLON,IULIM,IUMEN,UGEMU,UBETA,NUFLEV,ZPREF,UVALH,UVBH,
      &         1,ZEPS,NULOUT)
               UMUCEN=1.
               ULOCEN=0.
-              USTRET=1.
+              IF (LLMAP) THEN
+                USTRET=1.
+              ELSE
+                USTRET=-1.
+              ENDIF
               NUHTYP=0
               NUQUAD=1
               DO JGL=1,8
@@ -715,10 +721,10 @@ C             using 'mpirun -np NPROC ifsMASTER -v .........'
      &     UGEMU(6), UGEMU(7), UGEMU(8), UGEMU(9)  
           WRITE(UNIT=NULOUT,FMT='(
      &     '' ZRPK  = '',E13.3,  
-     &     '' ZDELX = '',E13.3, '' ZDELY = '',E13.3)') 
+     &     '' ZLX   = '',E13.3, '' ZLY   = '',E13.3)') 
      &     UGEMU(10), UGEMU(13), UGEMU(14)
           WRITE(UNIT=NULOUT,FMT='(
-     &     '' ZLX   = '',E13.3, '' ZLY   = '',E13.3, 
+     &     '' ZDELX = '',E13.3, '' ZDELY = '',E13.3, 
      &     '' ZXWN  = '',E13.3, '' ZYWN  = '',E13.3)') 
      &     UGEMU(15), UGEMU(16), UGEMU(17), UGEMU(18) 
         ENDIF

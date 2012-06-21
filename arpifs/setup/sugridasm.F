@@ -2,7 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
-     &                      NPPPSH   ,NTIDE
+     &                      NPPPSH   ,NBIAS    ,NTIDE
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEVG   ,NSMAX    ,NDLUX    ,NDGUX
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
@@ -13,13 +13,13 @@
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
      &            VBH      ,NSTTYP   ,NHTYP    ,NBDYSZ   ,RMUCEN   ,
      &            RLOCEN   ,RSTRET   ,VP00
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,LRPOLE   ,
-     &            LELAM
+      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,LELAM    ,
+     &            CNMEXP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
-     &            CFANS
+     &            CFNBS    ,CFANS
       USE YEMOP    , ONLY : CEFNLSH
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,
@@ -71,20 +71,30 @@
 !     Modifications.
 !     --------------
 !        Original : 93-05-15  M.Hamrud (from old routine SUGRIDP)
-!        Modified : V. Ducrocq 92-07-17 (some little bugs)
-!                   E. CORDO 92-11-26 (for CY10_3)
-!                   94-10-07  EB and DG (implementation of ISBA)
-!                   95-09-19  D. Giard (extra fields for CANARI)
-!                   J. Boutahar 95-12-15 (read the NPPPSH unit in
+!        Modified : 92-07-17 V. Ducrocq (some little bugs)
+!                   92-11-26 E. CORDO  (for CY10_3)
+!                   94-10-07 EB and DG (implementation of ISBA)
+!                   95-09-19 D. Giard (extra fields for CANARI)
+!                   95-12-15 J. Boutahar (read the NPPPSH unit in
 !                                         the 2th part of FULL-POS)
-!        Modified : Mehdi ELABED 95-12-18 (call SUGRCLIA)
+!                   95-12-18 Mehdi ELABED (call SUGRCLIA)
 !                   97-11-14 D. Giard (cleaning)
-!        R. EL Khatib : 98-04-15 Move print out of NFLDPTP to SUPHYDS
+!                   98-04-15 REK (move print out of NFLDPTP to SUPHYDS)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LRPOLE in YOMCT0 and in 'CALL CHIEN'.
+!         - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!         - one can read ARPEGE files with or without poles, but polar
+!           values are never copied in array PFIELD from
+!           now on. ZREAL can contain polar values or not according to LLFICP.
+!        Modified  98-09-07  D. Giard KFILE=3 for finalisation, 8 for ALADIN
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
       REAL PFIELD(NBDYSZ,KGP)
+!     * Remark: the actual useful dimension of ZREAL is
+!       NLOENG(1)+NGPTOTG+NLOENG(NDGL) if ARPEGE file contains poles.
+!       NGPTOTG if ARPEGE file does not contain poles.
       REAL ZREAL(NDLON*(NDGL+2))
       REAL ZGEMU(NDGSA:NDGEN)
       INTEGER IDATEF(11)
@@ -112,12 +122,12 @@
         ELSEIF (KFILE.EQ.2) THEN
           IUNTIN = NFGISH
           CLFNISH=CFNRF
+        ELSEIF (KFILE.EQ.3) THEN
+          IUNTIN = NBIAS
+          CLFNISH=CFNBS
         ELSEIF (KFILE.EQ.5) THEN
           IUNTIN = NPPPSH
           CLFNISH=CFNPL
-        ELSEIF (KFILE.EQ.8) THEN
-            IUNTIN=NTIDE
-            CLFNISH=CFANS
         ELSE
           WRITE(*,'('' SUGRIDF - INVALID ARGUMENT, KFILE='',I3)') KFILE
           CALL ABOR1('SUGRIDASM: ABOR1 CALLED')
@@ -126,12 +136,28 @@
       ELSE
 
         IF (LFPART2) THEN
+!  Part 2 of 927
           IUNTIN = NPPPSH
           CLFNISH=CFNPL
         ELSEIF (LDFIRST.AND..NOT.LFPART2) THEN
-          IUNTIN = NINISH
-          CLFNISH=CFNISH
+          WRITE(UNIT=NULOUT,FMT='(A)')
+     &          ' GRIDPOINT DATA TO BE READ FROM FILE  ',KFILE
+!  Initial file
+          IF (KFILE.EQ.3) THEN
+!  Finalisation
+            IUNTIN = NBIAS
+            CLFNISH=CFNBS
+          ELSEIF (KFILE.EQ.8) THEN
+!  Surface analysis
+            IUNTIN = NTIDE
+            CLFNISH=CFANS
+          ELSE
+!  Usual case
+            IUNTIN = NINISH
+            CLFNISH=CFNISH
+          ENDIF
         ELSEIF (.NOT.LFPART2) THEN
+!  Coupling file
           IUNTIN = NINISH
           CLFNISH=CEFNLSH
         ELSE
@@ -160,12 +186,10 @@
       LLFICP=.FALSE.
       IF (LELAM) THEN
         CALL CCHIEN (CLLEC,IUNTIN,0)
-        LLPOLE=.FALSE.
       ELSE
         CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,NDLON,
      &             NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &             LRPOLE,NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
-        LLPOLE=LRPOLE.AND.NDGSA.LT.0
+     &             NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
       ENDIF
 
 !*       1.3   READ AND TEST FILE IDENT AND DATE
@@ -249,21 +273,12 @@
       ENDIF
       IF (LLFICP) THEN
         WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
-        IF (LLPOLE) THEN
-          WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
-          KDEB=0
-          KFIN=NDGL+1
-        ELSE
-          WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAINS POLES '
-          KDEB=1
-          KFIN=NDGL
-        ENDIF
       ELSE
         WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
-        KDEB=1
-        KFIN=NDGL
       ENDIF
-      IF (LLFICP.AND..NOT.LLPOLE ) THEN
+      KDEB=1
+      KFIN=NDGL
+      IF (LLFICP) THEN
         IINDEX=NLOEN(1)
       ELSE
         IINDEX=0

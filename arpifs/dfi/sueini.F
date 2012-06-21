@@ -52,6 +52,7 @@
 !      and D. Giard            LBIAS , LINCR
 !      D. Giard     : 96-01-18 initialization for boundary fields suppressed
 !      D. Giard     : 97-06-27 call to SUENMI suppressed
+!      D. Giard     : 98-09-16 change set-up through command line (no nmi)
 !     -------------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -77,9 +78,6 @@
           ENDIF
         ENDIF
       ELSE
-        IF (NARGS.NE.0) THEN
-          IF (NCONF.EQ.1) NEINI=1
-        ENDIF
       ENDIF
 
 !*      2. READ NAMINI

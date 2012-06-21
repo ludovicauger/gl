@@ -103,6 +103,7 @@
 !        Modified by M. Deque     : 97-05-25 Frozen FMR
 !        Modified by E.Bazile     : 97-11-18 Soil freezing (LFGEL)
 !        Modified by M. Deque     : 98-01-05 Cleaning of NDPSFI
+!        Modified by T. Bergot    : 98-08  Full MF physics set-up for 601
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -397,7 +398,7 @@
         ENDIF
       ELSE
         IF ((NCONF.EQ.1).OR.(NCONF.EQ.701).OR.(NCONF.EQ.351)
-     &   .OR.(NCONF.EQ.801)) THEN
+     &   .OR.(NCONF.EQ.801).OR.(NCONF.EQ.601)) THEN
           LMPHYS=.TRUE.
           LTHERMO=.TRUE.
           LVDIF=.TRUE.
@@ -411,8 +412,10 @@
           LNEIGE=.TRUE.
           LHMTO=.TRUE.
           LAGPHY=.FALSE.
+          LSOLV=.TRUE.
+          LFGEL=.TRUE.
         ENDIF
-        IF ((NCONF.EQ.1).OR.(NCONF.EQ.801)) THEN
+        IF ((NCONF.EQ.1).OR.(NCONF.EQ.801).OR.(NCONF.EQ.601)) THEN
           LNEBCO=.FALSE.
         ENDIF
       ENDIF

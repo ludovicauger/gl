@@ -16,6 +16,8 @@
      &            CNU      ,CNV      ,CNT      ,CNQ      ,CNW      ,
      &            CNS      ,CNCLF    ,CNSCVA   ,CNPSI    ,CNKHI    ,
      &            CNPD     ,CNVW     ,CNWWS   ,CNVD 
+      USE YOMPHY   , ONLY : LMPHYS
+      USE YOEPHY   , ONLY : LEPHYS
 
 #ifdef DOC
 
@@ -70,6 +72,9 @@
 !        ORIGINAL : 97-06-12
 !        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code.
 !        R. El Khatib : 97-12-24 : fully rewritten for efficiency of DM
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of .FALSE. in 'CALL SPEREEDM'.
+!        R. El Khatib : 98-08-31 : adiabatic pp.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -122,9 +127,14 @@
       IFLDSP=0
       IFLDFT=0
 
-!     interpolated orography, interpolated Ts, target Ts, target Td : 
-      IFLDGP=IFLDGP+4
-      IFLDFT=IFLDFT+4
+!     interpolated orography
+      IFLDGP=IFLDGP+1
+      IFLDFT=IFLDFT+1 
+      IF (LMPHYS.OR.LEPHYS) THEN
+!       interpolated Ts, target Ts, target Td : 
+        IFLDGP=IFLDGP+3
+        IFLDFT=IFLDFT+3
+      ENDIF
       IF (LXFU.AND.LXCLS.AND.LREAXFU) THEN
 !       T2m, Tmin, Tmax :
         IFLDGP=IFLDGP+3
@@ -197,35 +207,34 @@
       IFTLEV  (IGPOR)=1 
       IPTGP=IPTGP+1
 
-!     interpolated surface temperature : 
-      ITSI = IPTGP
-      CLGPPREF(ITSI)=CNRDST(1:4)
-      CLGPSUFF(ITSI)=CNRDST(5:)
-      IGPLEV  (ITSI)=1 
-      CLFTPREF(ITSI)=CNRDST(1:4)
-      CLFTSUFF(ITSI)=CNRDST(5:)
-      IFTLEV  (ITSI)=1 
-      IPTGP=IPTGP+1
+!     interpolated surface temperature, output temperature, deep soil temperature
+      IF (LMPHYS.OR.LEPHYS) THEN
+        ITSI = IPTGP
+        CLGPPREF(ITSI)=CNRDST(1:4)
+        CLGPSUFF(ITSI)=CNRDST(5:)
+        IGPLEV  (ITSI)=1 
+        CLFTPREF(ITSI)=CNRDST(1:4)
+        CLFTSUFF(ITSI)=CNRDST(5:)
+        IFTLEV  (ITSI)=1 
+        IPTGP=IPTGP+1
+        ITSO = IPTGP
+        CLGPPREF(ITSO)=CNST(1:4)
+        CLGPSUFF(ITSO)=CNST(5:)
+        IGPLEV  (ITSO)=1 
+        CLFTPREF(ITSO)=CNST(1:4)
+        CLFTSUFF(ITSO)=CNST(5:)
+        IFTLEV  (ITSO)=1 
+        IPTGP=IPTGP+1
+        ITDO = IPTGP
+        CLGPPREF(ITDO)=CNDST(1:4)
+        CLGPSUFF(ITDO)=CNDST(5:)
+        IGPLEV  (ITDO)=1 
+        CLFTPREF(ITDO)=CNDST(1:4)
+        CLFTSUFF(ITDO)=CNDST(5:)
+        IFTLEV  (ITDO)=1 
+        IPTGP=IPTGP+1
 
-!     output temperature :   
-      ITSO = IPTGP
-      CLGPPREF(ITSO)=CNST(1:4)
-      CLGPSUFF(ITSO)=CNST(5:)
-      IGPLEV  (ITSO)=1 
-      CLFTPREF(ITSO)=CNST(1:4)
-      CLFTSUFF(ITSO)=CNST(5:)
-      IFTLEV  (ITSO)=1 
-      IPTGP=IPTGP+1
-
-!     deep soil temperature : 
-      ITDO = IPTGP
-      CLGPPREF(ITDO)=CNDST(1:4)
-      CLGPSUFF(ITDO)=CNDST(5:)
-      IGPLEV  (ITDO)=1 
-      CLFTPREF(ITDO)=CNDST(1:4)
-      CLFTSUFF(ITDO)=CNDST(5:)
-      IFTLEV  (ITDO)=1 
-      IPTGP=IPTGP+1
+      ENDIF
 
 !     T2m, Txx, Tnn :   
       IF (LXFU.AND.LXCLS.AND.LREAXFU) THEN
@@ -516,11 +525,11 @@
         DO JS=1,NSPEC2
           ZSPEC(1:NSPEC2)=ZSPFIELDS(ISPFI,1:NSPEC2)
         ENDDO
-        CALL SPEREEDM(1,1,ZSPEC,ZFTFI,.FALSE.)
+        CALL SPEREEDM(1,1,ZSPEC,ZFTFI)
 !       Gridpoint interpolated orography after fit : 
         ZREEL(1:NGPTOT)=ZGPFIELDS(1:NGPTOT,IGPOR)
         CALL REESPEDM(1,1,ZSPEC,ZREEL)
-        CALL SPEREEDM(1,1,ZSPEC,ZFTOR,.FALSE.)
+        CALL SPEREEDM(1,1,ZSPEC,ZFTOR)
 !       overwrite fitted wind by spectral Psi, Khi :
         DO JLEV=1,NFLEVL
           DO JS=1,NSPEC2
@@ -570,9 +579,11 @@
      &  ''INCREASE RFPMXZ IN NAMELIST NAMFPC '')')
         CALL ABOR1('SPECFITADM : ABOR1 CALLED')
       ELSE
-        DO JROF=1,NGPTOT
-          ZGPFIELDS(JROF,ITSI)=ZGPFIELDS(JROF,ITSI)+ZDTSGDZ*ZDIF(JROF)
-        ENDDO
+        IF (LMPHYS.OR.LEPHYS) THEN
+          DO JROF=1,NGPTOT
+            ZGPFIELDS(JROF,ITSI)=ZGPFIELDS(JROF,ITSI)+ZDTSGDZ*ZDIF(JROF)
+          ENDDO
+        ENDIF
       ENDIF
 
 
@@ -594,10 +605,12 @@
      &  ''INCREASE RFPMXZ IN NAMELIST NAMFPC '')')
         CALL ABOR1('SPECFITADM : ABOR1 CALLED')
       ELSE
-        DO JROF=1,NGPTOT
-          ZGPFIELDS(JROF,ITSO)=ZGPFIELDS(JROF,ITSO)+ZDTSGDZ*ZDIF(JROF)
-          ZGPFIELDS(JROF,ITDO)=ZGPFIELDS(JROF,ITDO)+ZDTSGDZ*ZDIF(JROF)
-        ENDDO
+        IF (LMPHYS.OR.LEPHYS) THEN
+          DO JROF=1,NGPTOT
+            ZGPFIELDS(JROF,ITSO)=ZGPFIELDS(JROF,ITSO)+ZDTSGDZ*ZDIF(JROF)
+            ZGPFIELDS(JROF,ITDO)=ZGPFIELDS(JROF,ITDO)+ZDTSGDZ*ZDIF(JROF)
+          ENDDO
+        ENDIF
         IF (LXFU.AND.LXCLS.AND.LREAXFU) THEN
           DO JROF=1,NGPTOT
             ZGPFIELDS(JROF,IT2M)=ZGPFIELDS(JROF,IT2M)+ZDTSGDZ*ZDIF(JROF)

@@ -52,8 +52,10 @@
      &            NCMFOE   ,NCMOER
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCST   , ONLY : RG
+      USE YOMOBS   , ONLY : LMFSCRE
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
-      USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP    ,NPILOT
+      USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP    ,NPILOT   ,NSHSCD   ,
+     &                      NATSHS
       USE YOMANCS  , ONLY : RMDI
       USE YOMVNMB  , ONLY : NVNUMB
       USE YOMCTOBS , ONLY : ECOROG
@@ -105,8 +107,13 @@
           IF(IOBTYP.EQ.NSYNOP .OR.
      &       IOBTYP.EQ.NTEMP  .OR.
      &       IOBTYP.EQ.NPILOT     ) THEN
-            CALL CHRSTA(ROBSAR(ICURPO+1),IRLN,  '  REJECT')
-            CALL CHREVE(ROBSAR(ICURPO+1),IRLN,NR1EVENT(13))
+            IF ( IOBTYP.EQ.NSYNOP .AND. LMFSCRE(NSYNOP) .AND.
+     &           ( ICDTYP.EQ.NSHSCD .OR. ICDTYP.EQ.NATSHS )   ) THEN
+!             no rejection
+            ELSE
+              CALL CHRSTA(ROBSAR(ICURPO+1),IRLN,  '  REJECT')
+              CALL CHREVE(ROBSAR(ICURPO+1),IRLN,NR1EVENT(13))
+            ENDIF
           ENDIF
         ENDIF
 !*

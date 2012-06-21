@@ -16,6 +16,9 @@
      &            MFPVEGO  ,MFPGZ0O  ,MFPANIO  ,MFPDIRO  ,MFPIVEGO ,
      &            MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,MFPLAIO  ,
      &            MFPZ0HO  ,MFPBSRO  ,MFPBAALO
+      USE YOMPHY   , ONLY : LMPHYS
+      USE YOEPHY   , ONLY : LEPHYS
+      USE YOMFPG   , ONLY : LFPOSHOR
 
 #ifdef DOC
 
@@ -62,6 +65,9 @@
 !        Modified : 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
 !        Modified : 97-10-01 by Adam Dziedzic(ISBA schema Douville Fields in FULL-POS)
 !        R. El Khatib : 98-03-18 Interpolated orography not pre-computed
+!        R. El Khatib : 98-08-28 Adiabatic pp.
+!        R. El Khatib : 98-09-11 MFPFISO and MFPLSMO for output clim only
+!        R. El Khatib : 98-09-11 LFPOSHOR
 !     ------------------------------------------------------------------
 #endif
 
@@ -107,105 +113,115 @@
 !*       2. CLIMATOLOGICAL OUTPUT FIELDS
 !           ----------------------------
 
-
-!*       2.1 LAND-SEA MASK AND SURF. GEOPOTENTIAL
-
-      IPTR=IPTR+1
-      CFPVSO(IPTR)=CNLSM
-      MFPLSMO=IPTR
-      IPTR=IPTR+1
-      CFPVSO(IPTR)=CNGFIS
-      MFPFISO=IPTR
-
-!*       2.2 OTHER FIELDS
-
-      IF (NFPCLI.GE.2) THEN
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNST
-        MFPCSTO=IPTR
+      IF (NFPCLI.GT.0) THEN
 
         IPTR=IPTR+1
-        CFPVSO(IPTR)=CNDST
-        MFPDSTO=IPTR
+        CFPVSO(IPTR)=CNGFIS
+        MFPFISO=IPTR
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNCSSW
-        MFPCSWO=IPTR
+        IF (LMPHYS.OR.LEPHYS) THEN
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNSD
-        MFPSDO =IPTR
+          IF (NFPCLI.GE.1) THEN
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNCDSW
-        MFPDSWO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNLSM
+            MFPLSMO=IPTR
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNAL
-        MFPALBO=IPTR
+          ENDIF
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNEMIS
-        MFPEMIO=IPTR
+          IF (NFPCLI.GE.2) THEN
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNSDOG
-        MFPDEVO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNST
+            MFPCSTO=IPTR
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNVEG
-        MFPVEGO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNDST
+            MFPDSTO=IPTR
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNSR
-        MFPGZ0O=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNCSSW
+            MFPCSWO=IPTR
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNACOT
-        MFPANIO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNSD
+            MFPSDO =IPTR
 
-        IPTR=IPTR+1
-        CFPVSO(IPTR)=CNDPAT
-        MFPDIRO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNCDSW
+            MFPDSWO=IPTR
 
-        IF (NFPCLI.GE.3) THEN
-          IPTR=IPTR+1
-          CFPVSO(IPTR)=CNIVEG
-          MFPIVEGO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNAL
+            MFPALBO=IPTR
 
-          IPTR=IPTR+1
-          CFPVSO(IPTR)=CNRSMIN
-          MFPRSMINO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNEMIS
+            MFPEMIO=IPTR
 
-          IPTR=IPTR+1
-          CFPVSO(IPTR)=CNARG
-          MFPARGO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNSDOG
+            MFPDEVO=IPTR
 
-          IPTR=IPTR+1
-          CFPVSO(IPTR)=CNSAB
-          MFPSABO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNVEG
+            MFPVEGO=IPTR
+  
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNSR
+            MFPGZ0O=IPTR
 
-          IPTR=IPTR+1
-          CFPVSO(IPTR)=CND2
-          MFPD2O=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNACOT
+            MFPANIO=IPTR
+  
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNDPAT
+            MFPDIRO=IPTR
+ 
+          ENDIF
 
-          IPTR=IPTR+1
-          CFPVSO(IPTR)=CNLAI
-          MFPLAIO=IPTR
+          IF (NFPCLI.GE.3) THEN
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNIVEG
+            MFPIVEGO=IPTR
 
-          IPTR=IPTR+1
-          CFPVSO(IPTR)=CNZ0H
-          MFPZ0HO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNRSMIN
+            MFPRSMINO=IPTR
 
-          IPTR=IPTR+1
-          CFPVSO(IPTR)=CNBSR
-          MFPBSRO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNARG
+            MFPARGO=IPTR
 
-          IPTR=IPTR+1
-          CFPVSO(IPTR)=CNBAAL
-          MFPBAALO=IPTR
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNSAB
+            MFPSABO=IPTR
+
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CND2
+            MFPD2O=IPTR
+ 
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNLAI
+            MFPLAIO=IPTR
+
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNZ0H
+            MFPZ0HO=IPTR
+
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNBSR
+            MFPBSRO=IPTR
+
+            IPTR=IPTR+1
+            CFPVSO(IPTR)=CNBAAL
+            MFPBAALO=IPTR
+
+          ENDIF
 
         ENDIF
+
       ENDIF
 
       NFPVSO=IPTR
@@ -214,12 +230,14 @@
 !*       4. OUTPUT GEOMETRY
 !           ---------------
 
-      IPTR=IPTR+1
-      MFPGMO=IPTR
-      IPTR=IPTR+1
-      MFPGNXO=IPTR
-      IPTR=IPTR+1
-      MFPGNYO=IPTR
+      IF (LFPOSHOR) THEN
+        IPTR=IPTR+1
+        MFPGMO=IPTR
+        IPTR=IPTR+1
+        MFPGNXO=IPTR
+        IPTR=IPTR+1
+        MFPGNYO=IPTR
+      ENDIF
 
 !*       5. TOTAL NUMBER OF FIELDS
 !           ----------------------
@@ -232,19 +250,20 @@
       WRITE(UNIT=NULOUT,FMT='('' COMMON YOMRFPDS'')')
       WRITE(UNIT=NULOUT,FMT='('' NFPVSO = '',I2,'' NRFPOS = '',I2)')
      &   NFPVSO,NRFPOS
-      WRITE(UNIT=NULOUT,FMT='('' MFPLSMO = '',I4,'' MFPFISO = '',I4,
-     &     '' MFPCSTO = '',I4,'' MFPCSWO = '',I4,'' MFPSDO  = '',I4,
-     &     '' MFPRSTO = '',I4)')
-     &     MFPLSMO,MFPFISO,MFPCSTO,MFPCSWO,MFPSDO,MFPRSTO
-      WRITE(UNIT=NULOUT,FMT='('' MFPRSWO = '',I4,'' MFPDSTO = '',I4,
-     &     '' MFPDSWO = '',I4,'' MFPGMO  = '',I4,'' MFPGNXO = '',I4,
-     &     '' MFPGNYO = '',I4,/,
+      WRITE(UNIT=NULOUT,  FMT='('' MFPFISO = '',I4,'' MFPLSMO = '',I4,
+     &     '' MFPCSTO = '',I4,'' MFPDSTO = '',I4,'' MFPCSWO = '',I4,
+     &     '' MFPSDO  = '',I4,/,'' MFPDSWO = '',I4,'' MFPALBO = '',I4,
+     &     '' MFPEMIO = '',I4,'' MFPDEVO = '',I4,'' MFPVEGO = '',I4,
+     &     '' MFPGZ0O = '',I4,/,'' MFPANIO = '',I4,'' MFPDIRO = '',I4,
      &     '' MFPIVEGO= '',I4,''MFPRSMINO= '',I4,'' MFPARGO = '',I4,
-     &     '' MFPSABO = '',I4,'' MFPD2O  = '',I4,'' MFPLAIO = '',I4,/,
-     &     '' MFPZ0HO = '',I4,''MFPBSRO   = '',I4,''MFPBAALO = '',I4)')
-     &     MFPRSWO,MFPDSTO,MFPDSWO,MFPGMO,MFPGNXO,MFPGNYO,MFPIVEGO,
-     &     MFPRSMINO,MFPARGO,MFPSABO,MFPD2O,MFPLAIO,MFPZ0HO,MFPBSRO,
-     &     MFPBAALO
+     &     '' MFPSABO = '',I4,/,'' MFPD2O  = '',I4,'' MFPLAIO = '',I4,
+     &     '' MFPZ0HO = '',I4,'' MFPBSRO = '',I4,'' MFPBAALO= '',I4,
+     &     '' MFPGMO  = '',I4,/,'' MFPGNXO = '',I4,'' MFPGNYO = '',I4)')
+     & MFPFISO,MFPLSMO,MFPCSTO,MFPDSTO,MFPCSWO,MFPSDO,MFPDSWO,MFPALBO,
+     & MFPEMIO,MFPDEVO,MFPVEGO,MFPGZ0O,MFPANIO,MFPDIRO,MFPIVEGO,
+     & MFPRSMINO,MFPARGO,MFPSABO,MFPD2O,MFPLAIO,MFPZ0HO,MFPBSRO,
+     & MFPBAALO,MFPGMO,MFPGNXO,MFPGNYO
+
       IF (NFPVSO.GT.0) THEN
         WRITE(UNIT=NULOUT,FMT='('' (JF CFPVSO)'')')
         WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))')

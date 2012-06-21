@@ -1,17 +1,16 @@
       SUBROUTINE SPECFITASM
 
 
-      USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH
+      USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEVG   ,NFPASS   ,NSMAX    ,NSEFRE   ,NSPEC2   ,
      &            LSPQ     ,LSPL     ,LSPI
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
      &            VBH      ,NSTTYP   ,NHTYP    ,NBDYSZ   ,RMUCEN   ,
-     &            RLOCEN   ,RSTRET   ,VP00
+     &            RLOCEN   ,RSTRET   ,VP00     ,NGPTOTG
       USE YOMLAP   , ONLY : NSPINDX
       USE YOMCST   , ONLY : RDAY     ,RG
-      USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,LRPOLE   ,LELAM    ,
-     &            LNHDYN
+      USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,LELAM    ,LNHDYN
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMOP    , ONLY : CFNPL
@@ -24,6 +23,8 @@
      &            CNPD     ,CNVW     ,CNVD
       USE YOMSTA   , ONLY : RDTDZ1
       USE YOMFPC   , ONLY : RFPMXZ
+      USE YOMPHY   , ONLY : LMPHYS
+      USE YOEPHY   , ONLY : LEPHYS
 
 #ifdef DOC
 
@@ -70,7 +71,6 @@
 !        EREESPESM
 !        SPEREESM
 !        ESPEREESM
-!        SPEUVSM
 !        SUOZON
 
 !     Reference.
@@ -94,7 +94,16 @@
 !        Modified : 96-02-07 R. El Khatib (use NLOSP to fit Ps or Log(Ps))
 !        Modified : 96-02-20 L. Isaksen    NFLEV --> NFLEVG
 !        Modified : 97-06-02 R. El Khatib  3 NH fields
-!    R. El Khatib : 98-04-06 No packing of orography
+!        R. El Khatib : 98-04-06 No packing of orography
+!        Modified 98-08-10 by K. YESSAD: 
+!         - removal of LRPOLE option: 
+!           * removal of LRPOLE in YOMCT0.
+!           * from now on one reads ARPEGE files
+!             without poles, one writes ARPEGE files without poles.
+!           * removal of LRPOLE in 'CALL CHIEN'.
+!           * removal of LLFICP in 'CALL SPEUVSM'.
+!         - correction of some false comments, some false prints.
+!    R. El Khatib : 98-08-31 Adiabatic pp.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -107,7 +116,7 @@
       REAL ZFISI (NBDYSZ), ZFISO (NBDYSZ)
       REAL ZSPOR(NSPEC2), ZSPORI(NSEFRE)
       REAL ZREE2(NBDYSZ)
-      REAL ZREAL(NDLON*(NDGL+2)), ZREA2(NDLON*(NDGL+2))
+      REAL ZREAL(NGPTOTG), ZREA2(NGPTOTG)
       REAL ZSPEC (NSPEC2), ZSPECI(NSEFRE)
       INTEGER IDATEF(11)
       REAL ZGEMU(NDGSA:NDGEN)
@@ -155,7 +164,7 @@
       IF (.NOT.LELAM ) THEN
         CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
      &   NDGL,NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,
-     &   VP00,VALH,VBH,LRPOLE,NQUAD,0,NDGSA,NDGEN,
+     &   VP00,VALH,VBH,NQUAD,0,NDGSA,NDGEN,
      &   ZEPS,LLFICP,NULOUT)
       ELSE
         CALL CCHIEN(CLLEC,IUNTIN,0)
@@ -246,8 +255,10 @@
 
       IF (LLFICP) THEN
         WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
-        IDEB1=0
-        IFIN1=NDGL+1
+        WRITE(NULOUT,FMT='(A)') ' CASE NO LONGER SUPPORTED '
+        WRITE(NULOUT,FMT='(A)') ' FILES PRODUCED BY THE FIRST PART',
+     &   ' OF FULL-POS-927 MUST BE WITHOUT POLES.'
+        CALL ABOR1(' SPECFITASM: ABOR1 CALLED ')
       ELSE
         WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
         IDEB1=1
@@ -300,7 +311,7 @@
       ENDDO
       IF (.NOT.LELAM) THEN
         CALL REESPESM(1,1,ZSPEC,ZREEL)
-        CALL SPEREESM(1,1,ZSPEC,ZFISI,LLFICP)
+        CALL SPEREESM(1,1,ZSPEC,ZFISI)
       ELSE
         CALL EREESPESM(1,1,ZSPEC,ZREEL)
         CALL ESPEREESM(1,1,ZSPEC,ZFISI)
@@ -330,7 +341,7 @@
       ENDDO
       IF (.NOT.LELAM) THEN
         CALL REESPESM(1,1,ZSPEC,ZREE2)
-        CALL SPEREESM(1,1,ZSPEC,ZFISO,LLFICP)
+        CALL SPEREESM(1,1,ZSPEC,ZFISO)
       ELSE
         CALL EREESPESM(1,1,ZSPEC,ZREE2)
         CALL ESPEREESM(1,1,ZSPEC,ZFISO)
@@ -371,9 +382,9 @@
       WRITE (NULOUT,FMT='(
      & '' MAX. DIFFERENCE BETWEEN FITTED'',
      & '' AND UNFITTED INTERPOLATED OROGRAPHIES :  '',
-     & F9.2, '' MGP '')') ZDIFMAX
+     & F9.2, '' J/kg '')') ZDIFMAX
       WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
-     & F9.2,'' MGP '')') RFPMXZ
+     & F9.2,'' J/kg '')') RFPMXZ
       IF (ZDIFMAX.GT.RFPMXZ) THEN
 !        Abort
         WRITE (NULOUT,FMT='(
@@ -382,17 +393,21 @@
         CALL ABOR1
      &   ('FITTED AND UNFITTED INTERPOLATED OROGRAPHIES MISMATCH ')
       ELSE
-!        Correct interpolated surface temperature
-        CALL FACILE(IREP,IUNTIN,CNRDST(1:4),1,CNRDST(5:),ZREAL,.FALSE.)
-        INDEX=IINDEX
-        DO JGL=IDEB1,IFIN1
-          DO JLON=1,NLOEN(JGL)
-            ZREAL(INDEX+JLON) = ZREAL(INDEX+JLON)+
-     &       ZDTSGDZ*ZDIFINT(JLON+NSTAGP(JGL))
+        IF (LMPHYS.OR.LEPHYS) THEN
+!         Correct interpolated surface temperature
+          CALL FACILE(IREP,IUNTIN,CNRDST(1:4),1,CNRDST(5:),ZREAL,
+     &     .FALSE.)
+          INDEX=IINDEX
+          DO JGL=IDEB1,IFIN1
+            DO JLON=1,NLOEN(JGL)
+              ZREAL(INDEX+JLON) = ZREAL(INDEX+JLON)+
+     &         ZDTSGDZ*ZDIFINT(JLON+NSTAGP(JGL))
+            ENDDO
+            INDEX=INDEX+NLOEN(JGL)
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
-        ENDDO
-        CALL FAIENC(IREP,IUNTIN,CNRDST(1:4),1,CNRDST(5:),ZREAL,.FALSE.)
+          CALL FAIENC(IREP,IUNTIN,CNRDST(1:4),1,CNRDST(5:),ZREAL,
+     &     .FALSE.)
+        ENDIF
       ENDIF
 !     Output one
       ZDIFMAX=0.
@@ -404,9 +419,9 @@
       WRITE (NULOUT,FMT='(
      & '' MAX. DIFFERENCE BETWEEN FITTED'',
      & '' AND UNFITTED OUTPUT OROGRAPHIES :  '',
-     & F9.2, '' MGP '')') ZDIFMAX
+     & F9.2, '' J/kg '')') ZDIFMAX
       WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
-     & F9.2,'' MGP '')') RFPMXZ
+     & F9.2,'' J/kg '')') RFPMXZ
       IF (ZDIFMAX.GT.RFPMXZ) THEN
 !        Abort
         WRITE (NULOUT,FMT='(
@@ -415,18 +430,20 @@
         CALL ABOR1
      &   ('FITTED AND UNFITTED OUTPUT OROGRAPHIES MISMATCH ')
       ELSE
-!        Correct output surface temperature
-        CALL FACILE(IREP,IUNTIN,CNST(1:4),1,CNST(5:),ZREAL,.FALSE.)
-        INDEX=IINDEX
-        DO JGL=IDEB1,IFIN1
-          DO JLON=1,NLOEN(JGL)
-            ZREAL(INDEX+JLON) = ZREAL(INDEX+JLON)+
+        IF (LMPHYS.OR.LEPHYS) THEN
+!         Correct output surface temperature
+          CALL FACILE(IREP,IUNTIN,CNST(1:4),1,CNST(5:),ZREAL,.FALSE.)
+          INDEX=IINDEX
+          DO JGL=IDEB1,IFIN1
+            DO JLON=1,NLOEN(JGL)
+              ZREAL(INDEX+JLON) = ZREAL(INDEX+JLON)+
      &                          ZDTSGDZ*ZDIFOUT(JLON+NSTAGP(JGL))
+            ENDDO
+            INDEX=INDEX+NLOEN(JGL)
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
-        ENDDO
-        CALL FAIENC(IREP,IUNTIN,CNST(1:4),1,CNST(5:),ZREAL,.FALSE.)
-!        Correct output deep soil temperature
+          CALL FAIENC(IREP,IUNTIN,CNST(1:4),1,CNST(5:),ZREAL,.FALSE.)
+        ENDIF
+!       Correct output deep soil temperature
         CALL LFINFO(IREP,IUNTIN,CNDST,ILONG,IPOSEX)
         IF (ILONG.NE.0) THEN
           CALL FACILE(IREP,IUNTIN,CNDST(1:4),1,CNDST(5:),ZREAL,.FALSE.)
@@ -501,7 +518,7 @@
       WRITE (NULOUT,FMT='(
      & '' MAX. DIFFERENCE BETWEEN FITTED OUTPUT'',
      & '' AND FITTED INTERPOLATED OROGRAPHIES :  '',
-     & F9.2, '' MGP '')') ZDIFMAX
+     & F9.2, '' J/kg '')') ZDIFMAX
 
 !*    1.5   READ AND WRITE 3D FIELDS
 
@@ -584,7 +601,7 @@
 
         DO JVAR=1,NFPASS
           INDEX=IINDEX
-          CALL FACILE(IREP,NINISH,'S',JLEV,CNSCVA(JVAR),ZREAL,.FALSE.)
+          CALL FACILE(IREP,IUNTIN,'S',JLEV,CNSCVA(JVAR),ZREAL,.FALSE.)
           DO JGL=IDEB1,IFIN1
             DO JLON=1,NLOEN(JGL)
               ZREEL(JLON+NSTAGP(JGL)) = ZREAL(INDEX+JLON)

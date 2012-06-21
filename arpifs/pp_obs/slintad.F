@@ -43,6 +43,7 @@
 !     97-12-01 F.Veerse    : quick dirty fix for idlx bug
 !     97-03-15 R. Randriamampianina : ALADIN 3DVAR
 !     98-05-27 M. Siroka   : correction in calling ELASCAW
+!     98-07-31 K. YESSAD   : removal of useless seq 2.02 and arg ZIL in LASCAW.
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,
@@ -79,9 +80,11 @@
       INTEGER ILH0  (KPROMB,1,0:3), ILEV  (KPROMB,1)
       INTEGER IDLX  (1)
       INTEGER ISTALAT(NDGSAH:NDGENH)
-      REAL    ZDVER (KPROMB,1),     ZIL   (KPROMB,1,4)
+      REAL    ZDVER (KPROMB,1)
       INTEGER IL0ULI(KPROMB,2,2)   ,IL0UDI(KPROMB,0:3,0:3)
       INTEGER ITRANS(0:KASLB1)
+!     * ZIL will become useless when removing sequence 2.02 in ELASCAW
+      REAL ZIL
 
 !    -------------------------------------------------------------------
 !*       1. INTERPOLATION AT OBS. POINTS
@@ -146,7 +149,7 @@
      &               PLON,PLAT,ZLEV,
      &               ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
      &               ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,
-     &               ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+     &               ZDVER,ZDUM3,ZDUM4,ZDUM5)
       ENDIF
        
       DO J=0,KASLB1
@@ -279,7 +282,7 @@
 !CC     .     PLON,PLAT,ZLEV,
 !CC     .     ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
 !CC     .     ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
-!CC     .     ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+!CC     .     ZDVER,ZDUM3,ZDUM4,ZDUM5)
 !CC        ENDIF
 
 !CC        DO J1 = 1 , KPROMB

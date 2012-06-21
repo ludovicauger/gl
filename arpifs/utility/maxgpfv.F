@@ -3,7 +3,7 @@
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LIOGPP   ,
-     &            LELAM    ,LMESSP
+     &            LMESSP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,
      &            NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,
      &            NPROMA
@@ -68,6 +68,10 @@
 !        M.Hamrud : 95-10-20 Interface block for EXTGPF
 !        Modified : 95-12-18 R. El Khatib (case LRPOLE)
 !        Modified by K. YESSAD (APRIL 1997): parallelisation of FULL-POS.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - ZREAL does not contain polar values any longer, and non polar
+!            values are stored from its element 1, so (IGL1,IGL2) is always
+!            (1,NDGLG).
 !     ------------------------------------------------------------------
 #endif
 
@@ -77,6 +81,9 @@
       INTEGER,INTENT(IN) :: KFLDPTP
       REAL,INTENT(OUT) :: PMAX
 !     LOCAL: 
+!     * Remark: the actual useful dimension for ZREAL and ZREALG is NGPTOTG.
+!       Dimension NDLON*(NDGLG+2) is kept for consistency with ORCVGPF and 
+!       EXTGPF.
       REAL ZREAL(NDLON*(NDGLG+2))
       REAL ZREALG(NDLON*(NDGLG+2))
       REAL,ALLOCATABLE :: ZREALL(:)
@@ -178,13 +185,8 @@
      &     NEXPBGP,ZREAL)
 
 !         First and last rows in ZREAL : 
-          IF (.NOT.LELAM) THEN
-            IGL1=0
-            IGL2=NDGLG+1
-          ELSE
-            IGL1=1
-            IGL2=NDGLG
-          ENDIF
+          IGL1=1
+          IGL2=NDGLG
 
         ENDIF
 

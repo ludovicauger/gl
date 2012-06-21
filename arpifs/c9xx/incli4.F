@@ -3,7 +3,7 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NSMAX
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCST   , ONLY : RG
       USE YOMLEG   , ONLY : RMU
@@ -70,7 +70,6 @@
 !     GEO923
 !     INTER8
 !     INTER10
-!     POLADD
 !     FA-LFI package (FAITOU,FACILE,FAIENC,LFILAF,FAIRME)
 !     CHIEN
 !     ABOR1
@@ -86,6 +85,11 @@
 !     D. Giard 97-10-16 roughness length from vegetation and urbanisation
 !     E. Bazile 98-03-04 : Use the final land-sea mask in EINTER10
 !     P. Le Moigne 98-06-09 : optimization under LIEEE switch
+!     Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!       - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
+!       - The climatology read is still assumed to have poles.
+!       - Call to POLADD and write poles on FA files is still made.
+!     D. Giard 98-08-24 suppression of pole points (no pole written on file).
  
 #endif
       IMPLICIT LOGICAL(L)
@@ -99,14 +103,12 @@
 
       REAL ZVEG(NDATX,NDATY),ZZ0V(NDATX,NDATY),ZALV(NDATX,NDATY)
      &    ,ZLAI(NDATX,NDATY),ZRSM(NDATX,NDATY)
-      REAL ZRES((NDGL+2)*NDLON,-2:JPNVAR+2)
-      REAL ZLSR((NDGL+2)*NDLON)
-      REAL ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNVAR,2)
-     &    ,ZCMP((NDGL+2)*NDLON,JPNVAR,2),ZCMS((NDGL+2)*NDLON,JPNVAR,2)
-     &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
+      REAL ZRES(NDGL*NDLON,-2:JPNVAR+2)
+      REAL ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNVAR,2),ZLSR(NDGL*NDLON)
+     &    ,ZCMP(NDGL*NDLON,JPNVAR,2),ZCMS(NDGL*NDLON,JPNVAR,2)
+     &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)
      &    ,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
       REAL ,ALLOCATABLE :: ZAUX(:)
-      INTEGER INIP(NDGL+2)
       CHARACTER CLPREF(-2:JPNVAR+2)*8,CLSUFF(-2:JPNVAR+2)*12
       CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
 
@@ -121,13 +123,10 @@
       ICO=NPINT*NPINT
       IJQ=NDGL*NPINT
       IIQ=NDLON*NPINT
-      ILEN=NDGL*NDLON
-      ILENT=(NDGL+2)*NDLON
+      ILENT=NDGL*NDLON
       IDATX=NDATX+2*JPBX
       IDATY=NDATY+2*JPBY
       ILEND=IDATX*IDATY
-      IFSL = 0
-      IPPO=NLOEN(1)
 
 !     1.2 Type of data files.
 
@@ -249,8 +248,8 @@
      &            IMES,IARP,IARI,CLNOMC)
       CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
      &           NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-     &           LRPOLE,NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
-      IF (.NOT.LLPOLE) CALL ABOR1(' CLIM. FILES MUST HAVE POLES !')
+     &           NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+      IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
       CLSUFF(-2)='PROP.URBANIS'
       CLSUFF(-1)='PROP.TERRE  '
@@ -330,24 +329,16 @@
 
       IFLD=1
       DO J=1,JPNVAR
-        CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,ICO,IJQ,
-     &   IIQ,
+        CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,
+     &   NPINT,ILENE,ICO,IJQ,IIQ,
      &   NLOEN(1),ILENT,ZCMP(1,J,2),ZCMS(1,J,2),ZFLD(1,1,J,2),
-     &   ZSLA,ZSLO,ZCLO,ZFLD(1,1,J,1),ZCMP(1,J,1),ZLSR(IPPO+1),
-     &   ZCMS(1,J,1),SMASK)
+     &   ZSLA,ZSLO,ZCLO,
+     &   ZFLD(1,1,J,1),ZCMP(1,J,1),ZLSR(1),ZCMS(1,J,1),SMASK)
       ENDDO
 
-!     3.4 Addition of polar values
+!     3.4 Modification (1-3) or creation (4-6) of ARPEGE fields
 
-      IFLD=2*JPNVAR
-      ILENI=ILENE
-      CALL POLADD(IFLD,IFSL,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP,SMASK)
-      ILENI=ILENE
-      CALL POLADD(IFLD,IFSL,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMS,SMASK)
-
-!     3.5 Modification (1-3) or creation (4-6) of ARPEGE fields
-
-      DO J=1,ILENI
+      DO J=1,ILENE
 
 !  First define initial value
 

@@ -95,6 +95,7 @@
 !        MPPGroup ECMWF:95-10-01 Support for distributed memory
 !        F. Bouttier   :96-02-06 Replace sujg0 by sujb, Improve listing look
 !        M. Deque      :96-07-01 Call to nudging set-up
+!        R. El Khatib  :98-10-12 Move suafpos into subfpos
 !     ------------------------------------------------------------------
 #endif
 
@@ -238,10 +239,6 @@
 !*    Initialize relative pointers for physics arrays
       WRITE(NULOUT,*) '------ Set up physics array pointers ---',CLINE
       CALL SUGPPRP
-
-!*    Initialize horizontal post-processing (1st part)
-      WRITE(NULOUT,*) '------ Set up F-post processing part I -',CLINE
-      CALL SUAFPOS
 
 !*    Allocate grid point and spectral arrays
       WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE

@@ -62,7 +62,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,
      &            NSIM4D   ,NSIM4DL  ,RDX      ,RXMIN    ,RCVGE    ,
-     &            LTEST    ,LTWANA
+     &            LTEST    ,LTWANA   ,LWREINI
       USE YOMSENS  , ONLY : LSTEP    ,LMINI
       USE YOMVRTL  , ONLY : L801TL
       USE YOMIOMI  , ONLY : NMUPD    ,NMTRA    ,LINMEM   ,LWARM
@@ -179,9 +179,13 @@
 
 !*       3.    Test of the gradient.
 !              ---------------------
-
       IF(LTEST)THEN
         CALL GRTEST(SIM4D,SCAAS_DV_DV,NVADIM,VAZX,ZF,VAZG,RDX,15,NULOUT)
+      ELSEIF(LELAM .AND. LWREINI) THEN
+
+!        3.1   Write perturbed initial file for Aladin 
+!              --------------------------------------
+        CALL EWREINI(SIM4D,NVADIM,VAZX,VAZG,RDX)
       ENDIF
 !      -----------------------------------------------------------------
 

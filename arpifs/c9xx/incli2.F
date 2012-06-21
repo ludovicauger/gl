@@ -3,7 +3,7 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NSMAX
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMLUN   , ONLY : NULOUT
       USE YOMPHY   , ONLY : LSOLV
       USE YOMCST   , ONLY : RG
@@ -81,7 +81,6 @@
 !     GEO923
 !     INTER8
 !     INTER10
-!     POLADD
 !     FA-LFI package (FAITOU,FACILE,FAIENC,LFILAF,FAIRME)
 !     CHIEN
 !     ABOR1
@@ -98,6 +97,11 @@
 !               97-12-01 : maximum soil depth
 !     E. Bazile 98-03-03 : Use the final land sea mask in INTER10
 !     P. Le Moigne 98-06-09 : optimization under LIEEE switch
+!     Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!      - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F).
+!      - The climatology read is still assumed to have poles.
+!      - Call to POLADD and write poles on FA files is still made.
+!     D. Giard 98-08-24 : suppression of pole points (no pole written on file).
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -113,13 +117,13 @@
 
       REAL,ALLOCATABLE :: ZFLD (:,:,:),ZITP(:)
       REAL,ALLOCATABLE :: ZAUX1(:),ZAUX2(:),ZAUX3(:)
-      REAL ZRES((NDGL+2)*NDLON,-1:JPNFIX)
-      REAL ZLSR((NDGL+2)*NDLON)
-      REAL ZCMP((NDGL+2)*NDLON,JPNF),ZCMS((NDGL+2)*NDLON,JPNF)
+      REAL ZRES(NDGL*NDLON,-1:JPNFIX)
+      REAL ZLSR(NDGL*NDLON)
+      REAL ZCMP(NDGL*NDLON,JPNF),ZCMS(NDGL*NDLON,JPNF)
      &    ,ZIVD(NDLON*NDGL),ZIVS(NDLON*NDGL)
-     &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
+     &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)
      &    ,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
-      INTEGER INIP(NDGL+2),IPTS(JPTYVE)
+      INTEGER IPTS(JPTYVE)
       CHARACTER CLPREF(-1:JPNFIX+2)*8,CLSUFF(-1:JPNFIX+2)*12
       CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
 
@@ -134,13 +138,10 @@
       ICO=NPINT*NPINT
       INJQ=NDGL*NPINT
       INIQ=NDLON*NPINT
-      ILEN=NDGL*NDLON
-      ILENT=(NDGL+2)*NDLON
+      ILENT=NDGL*NDLON
       IDATX=NDATX+2*JPBX
       IDATY=NDATY+2*JPBY
       ILEND=IDATX*IDATY
-      IFSL = 0
-      IPPO=NLOEN(1)
 
 !     1.2 Type of data files.
 
@@ -199,8 +200,8 @@
      &            IMES,IARP,IARI,CLNOMC)
       CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
      &           NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-     &           LRPOLE,NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
-      IF (.NOT.LLPOLE) CALL ABOR1(' CLIM. FILES MUST HAVE POLES !')
+     &           NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+      IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
       DO J=-1,0 
         CALL FACILE(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),LLCOSP)
@@ -308,7 +309,7 @@
       DO J=1,ILENE
         IVD=NINT(ZIVD(J))
         IVS=NINT(ZIVS(J))
-        ITM=NINT(ZRES(J+IPPO,0))
+        ITM=NINT(ZRES(J,0))
 ! Water -> Dominant type must be 1 (sea or lake)
         IF (ITM.EQ.0) IVD=NTPMER
 ! Land / Dominant type is 1 -> take secondary type
@@ -336,45 +337,10 @@
         ZIVD(J)=REAL(IVD)
       ENDDO
 
-!     2.7 Addition of polar values
+!     2.7 ARPEGE field
 
-      IVN=0
-      IVS=0
-      DO JT=1,JPTYVE
-        IPTS(JT)=0.
-      ENDDO
-      DO J=1,IPPO    
-        IPTS(NINT(ZIVD(J)))=IPTS(NINT(ZIVD(J)))+1
-      ENDDO
-      IPMAX=0.
-      DO JT=1,JPTYVE
-        IF (IPTS(JT).GT.IPMAX) THEN
-          IPMAX=IPTS(JT)
-          IVN=JT
-        ENDIF
-        IPTS(JT)=0
-      ENDDO
-      DO J=ILENE-NLOEN(NDGL),ILENE
-        IPTS(NINT(ZIVD(J)))=IPTS(NINT(ZIVD(J)))+1
-      ENDDO
-      IPMAX=0
-      DO JT=1,JPTYVE
-        IF (IPTS(JT).GT.IPMAX) THEN
-          IPMAX=IPTS(JT)
-          IVS=JT
-        ENDIF
-      ENDDO
-
-!     2.8 ARPEGE field
-
-      DO J=1,IPPO
-        ZRES(J,1)=REAL(IVN)
-      ENDDO
-      DO J=IPPO+1,IPPO+ILENE
-        ZRES(J,1)=ZIVD(J-IPPO)
-      ENDDO
-      DO J=IPPO+ILENE+1,IPPO+ILENE+NLOEN(NDGL)
-        ZRES(J,1)=REAL(IVS)
+      DO J=1,ILENE
+        ZRES(J,1)=ZIVD(J)
       ENDDO
 
 !     ------------------------------------------------------------------
@@ -450,7 +416,7 @@
         CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
      &             ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,2),ZCMS(1,2),
      &             ZFLD(1,1,2),ZSLA,ZSLO,ZCLO,
-     &             ZFLD(1,1,1),ZCMP(1,1),ZLSR(IPPO+1),ZCMS(1,1),SMASK)
+     &             ZFLD(1,1,1),ZCMP(1,1),ZLSR(1),ZCMS(1,1),SMASK)
       ENDIF
 
 !     3.5 Deallocate temporary space
@@ -461,17 +427,9 @@
         DEALLOCATE (ZAUX2)
       ENDIF
 
-!     3.6 Add polar values
+!     3.6 Move to ARPEGE fields
 
-      IFLD=3
-      ILENI=ILENE
-      CALL POLADD(IFLD,IFSL,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP,SMASK)
-      ILENI=ILENE
-      CALL POLADD(IFLD,IFSL,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMS,SMASK)
-
-!     3.7 Move to ARPEGE fields
-
-      DO J=1,ILENI
+      DO J=1,ILENE
         IF (MIN(ZCMP(J,2),ZCMP(J,3)).LE.SMANQ) THEN
           ZRES(J,2)=ZCMS(J,2)
           ZRES(J,3)=ZCMS(J,3)
@@ -550,7 +508,7 @@
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
      &           ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,2),ZCMS(1,2),
      &           ZFLD(1,1,2),ZSLA,ZSLO,ZCLO,
-     &           ZFLD(1,1,1),ZCMP(1,1),ZLSR(IPPO+1),ZCMS(1,1),SMASK)
+     &           ZFLD(1,1,1),ZCMP(1,1),ZLSR(1),ZCMS(1,1),SMASK)
 
 !     4.5 Deallocate temporary space
 
@@ -561,17 +519,9 @@
         DEALLOCATE (ZAUX3)
       ENDIF
 
-!     4.6 Add polar values
+!     4.6 Move to ARPEGE fields
 
-      IFLD=4
-      ILENI=ILENE
-      CALL POLADD(IFLD,IFSL,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP,SMASK)
-      ILENI=ILENE
-      CALL POLADD(IFLD,IFSL,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMS,SMASK)
-
-!     4.7 Move to ARPEGE fields
-
-      DO J=1,ILENI
+      DO J=1,ILENE
         IF (MIN(ZCMP(J,2),ZCMP(J,3),ZCMP(J,4)).LE.SMANQ) THEN
           ZRES(J,4)=ZCMS(J,2)
           ZRES(J,5)=ZCMS(J,3)
@@ -653,7 +603,7 @@
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
      &           ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,2),ZCMS(1,2),
      &           ZFLD(1,1,2),ZSLA,ZSLO,ZCLO,
-     &           ZFLD(1,1,1),ZCMP(1,1),ZLSR(IPPO+1),ZCMS(1,1),SMASK)
+     &           ZFLD(1,1,1),ZCMP(1,1),ZLSR(1),ZCMS(1,1),SMASK)
 
       IFLD=1
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
@@ -664,7 +614,7 @@
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,
      &           ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,4),ZCMS(1,4),
      &           ZFLD(1,1,4),ZSLA,ZSLO,ZCLO,
-     &           ZFLD(1,1,3),ZCMP(1,3),ZLSR(IPPO+1),ZCMS(1,3),SMASK)
+     &           ZFLD(1,1,3),ZCMP(1,3),ZLSR(1),ZCMS(1,3),SMASK)
 
 !     5.5 Deallocate temporary space
 
@@ -674,17 +624,9 @@
         DEALLOCATE (ZAUX2)
       ENDIF
 
-!     5.6 Add polar values
+!     5.6 Move to ARPEGE field (vegetation cover) and modify useful soil depth
 
-      IFLD=4
-      ILENI=ILENE
-      CALL POLADD(IFLD,IFSL,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP,SMASK)
-      ILENI=ILENE
-      CALL POLADD(IFLD,IFSL,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMS,SMASK)
-
-!     5.7 Move to ARPEGE field (vegetation cover) and modify useful soil depth
-
-      DO J=1,ILENI
+      DO J=1,ILENE
         IF (ZCMP(J,2).LE.SMANQ) THEN
           ZV=ZCMS(J,2)
         ELSE
@@ -716,7 +658,7 @@
 !  New fields
 
       IF (LSOLV) THEN
-        DO J=1,ILENI
+        DO J=1,ILENE
           IV=NINT(ZRES(J,1))
 !  Sea or lake
           IF (IV.EQ.NTPMER) THEN
@@ -757,7 +699,7 @@
 
       ELSE
         ZFZ0=(SFCZ0*RG)**2
-        DO J=1,ILENI
+        DO J=1,ILENE
 !  Sea or lake
           IF ( NINT(ZRES(J,0)).EQ.0 ) THEN
             IF (ZRES(J,2).LE..5*(SALBM+SALBB)) THEN

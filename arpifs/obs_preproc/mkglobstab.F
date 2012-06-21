@@ -31,17 +31,17 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LCANARI  ,
-     &                      LELAM
+     &            LELAM
       USE YOMANCS  , ONLY : RMDI
       USE YOMCST   , ONLY : RPI
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL   ,
-     &                      NDLUN    ,NDLUX    ,NDGUN    
+     &            NDLUN    ,NDLUX    ,NDGUN    
       USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOTG  ,NACTIM   ,NOBTOTM
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETB   ,NSTA     ,
      &            NONL     ,MYLATS   ,NSLSTA   ,NSLONL   ,NFRSTLOFF,
      &            MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF
       USE YOMMPI   , ONLY : MINTET   ,MREALT
-      USE YOMGEM   , ONLY : NLOENG
+      USE YOMGEM   , ONLY : NLOENG   ,NSTTYP
       USE YOMLEG   , ONLY : RLATIG
       USE YOMSC2   , ONLY : NSLWIDE
       USE YOMOBA   , ONLY : ROBSAR
@@ -59,6 +59,8 @@
       USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOBG
       USE YOMTAG   , ONLY : MTAGGLOBSI,MTAGGLOBSR
 
+      IMPLICIT NONE
+
       REAL    ZBUFS(2*NOBTOTM)      ! Real send buffer
       REAL    ZBUFR(2*NOBTOTM)      ! Real recieve buffer
       INTEGER IBUFS(4*NOBTOTM+2)    ! Integer send buffer
@@ -74,7 +76,7 @@
       INTEGER IUSEQOBS(NOBTOTG)     ! Unique seq.no. of obs (global)
       INTEGER ILOCNOBS(NOBTOTG)     ! Local observation no. (global) 
       LOGICAL LLP
-      INTEGER IU,ILENSR,ILENSI,ILENRR,ILENRI,IOFF,ICURPNT,IOBS
+      INTEGER IU,ILENSR,ILENSI,ILENRR,ILENRI,IOFF,ICURPNT,IOBS,IBTOT
       INTEGER ISEND,ITAG,ILEN,IERR,IRECV,IBUFLEN,ILREC,IRECVID
       INTEGER IOBTOT,IFAIL,IGLG,IPTW,IPTE,IWRONG1,ILSB,ILFB,IWRONG2
       INTEGER IPROC,IOFFS,IOFFRAD,IOFFG,INOBS,IOFFTS,ISTA,INDEX
@@ -165,25 +167,30 @@
         ENDIF
         DO JOBS=1,NTSLTOBP(MYPROC,JTSLOT)
           IF(LELAM.AND.ROBSAR(ICURPNT+NCMTLA).NE.RMDI
-     &     .AND.ROBSAR(ICURPNT+NCMTLO).NE.RMDI) THEN
+     &       .AND.ROBSAR(ICURPNT+NCMTLO).NE.RMDI) THEN
             IBTOT=IBTOT+1
           ENDIF
           IF (LCANARI) THEN
-           IF (LELAM.AND.ROBSAR(ICURPNT+NCMTLA).NE.RMDI)THEN
-               RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)+1.
-               RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)+1.
-               ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)+1.
-               ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)+1.
+            IF (LELAM.AND.ROBSAR(ICURPNT+NCMTLA).NE.RMDI)THEN
+              RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)+1.
+              RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)+1.
+              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)+1.
+              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)+1.
             ELSE
-               ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
-               ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
-               RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
-               RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
+              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
+              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
+              RLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
+              RLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
             ENDIF
             NPROCOBS(IOFF+JOBS) = MYPROC
           ELSE
-            ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLAT)
-            ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLON)
+            IF(NSTTYP.GT.1) THEN
+              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLA)
+              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMTLO)
+            ELSE
+              ZLATOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLAT)
+              ZLONOBS (IOFF+JOBS) = ROBSAR(ICURPNT+NCMLON)
+            ENDIF
           ENDIF
           IPROCOBS(IOFF+JOBS) = MYPROC
           IUSEQOBS(IOFF+JOBS) = INTREA(ROBSAR(ICURPNT+NCMONM))
@@ -295,70 +302,68 @@
       LLMYAREA(:)   = .FALSE.
 
       IF ( LELAM ) THEN
-!*
-!* Aladin Case (No RLATIG for Aladin)
-!*
-       DO JGL=1,NDGENL
-         IGLG = MYLATS(JGL)
-         IF(IGLG.EQ.NDGUN) THEN
-           ZLATRS = REAL(NDGUN)
-         ELSE
-           ZLATRS = REAL(IGLG-1)
-         ENDIF
-         IF(IGLG.EQ.NDGLG) THEN
-           ZLATRN = REAL(NDGLG)
-         ELSE
-           ZLATRN = REAL(IGLG)
-         ENDIF
-         IPTW = NSTA(NPTRFLOFF+JGL,MYSETB)
-         IPTE = IPTW+NONL(NPTRFLOFF+JGL,MYSETB)-1
-         ZLONW =REAL(MAX(NDLUN,MIN(NDLUX,IPTW)))
-         ZLONE =REAL(MAX(NDLUN,MIN(NDLUX,IPTE)))
-         DO JOBS=1,NOBTOTG
+
+!  Aladin Case (No RLATIG for Aladin)
+
+        DO JGL=1,NDGENL
+          IGLG = MYLATS(JGL)
+          IF(IGLG.EQ.NDGUN) THEN
+            ZLATRS = REAL(NDGUN)
+          ELSE
+            ZLATRS = REAL(IGLG-1)
+          ENDIF
+          IF(IGLG.EQ.NDGLG) THEN
+            ZLATRN = REAL(NDGLG)
+          ELSE
+            ZLATRN = REAL(IGLG)
+          ENDIF
+          IPTW = NSTA(NPTRFLOFF+JGL,MYSETB)
+          IPTE = IPTW+NONL(NPTRFLOFF+JGL,MYSETB)-1
+          ZLONW =REAL(MAX(NDLUN,MIN(NDLUX,IPTW)))
+          ZLONE =REAL(MAX(NDLUN,MIN(NDLUX,IPTE)))
+          DO JOBS=1,NOBTOTG
             ZLAT = ZLATOBS(JOBS)
             ZLON = ZLONOBS(JOBS)
             IF(ZLAT.NE.RMDI  .AND.ZLON.NE.RMDI  .AND.
      &         ZLAT.LE.ZLATRN.AND.ZLAT.GE.ZLATRS.AND.
      &         ZLON.GE.ZLONW .AND.ZLON.LE.ZLONE  ) THEN
-                 LLMYAREA(JOBS) = .TRUE.
+              LLMYAREA(JOBS) = .TRUE.
             ENDIF
-         ENDDO
-       ENDDO
+          ENDDO
+        ENDDO
 
       ELSE
-!
-!* Global model case
-!
-       DO JGL=1,NDGENL
-        IGLG  = MYLATS(JGL)
-        IF(IGLG.EQ.1) THEN
-          ZLATRN = RPI*0.5
-        ELSE
-          ZLATRN = RLATIG(IGLG)
-        ENDIF  
-        IF(IGLG.EQ.NDGLG) THEN
-          ZLATRS = -RPI*0.5-EPSILON(Z)
-        ELSE
-          ZLATRS = RLATIG(IGLG+1)
-        ENDIF  
-        ZDPISNL = 2.*RPI/REAL(NLOENG(IGLG))
-        IPTW = NSTA(NPTRFLOFF+JGL,MYSETB)
-        ZLONW = ZDPISNL*REAL(IPTW-1) 
-        IPTE = IPTW+NONL(NPTRFLOFF+JGL,MYSETB)
-        IF(IPTE-1.EQ.NLOENG(IGLG)) THEN
-          ZLONE = 2.*RPI
-        ELSE
-          ZLONE = ZDPISNL*REAL(IPTE-1) 
-        ENDIF
-        DO JOBS=1,NOBTOTG
-          ZLAT = MAX(-RPI*0.5,MIN(RPI*0.5,ZLATOBS (JOBS)))
-          ZLON = MOD(ZLONOBS (JOBS) +2.* RPI,2.*RPI)
-          IF(ZLAT.LE.ZLATRN.AND.ZLAT.GT.ZLATRS.AND.
-     &       (ZLON.GE.ZLONW .AND.ZLON.LT.ZLONE)) THEN
-            LLMYAREA(JOBS) = .TRUE.
+
+        DO JGL=1,NDGENL
+          IGLG  = MYLATS(JGL)
+          IF(IGLG.EQ.1) THEN
+            ZLATRN = RPI*0.5
+          ELSE
+            ZLATRN = RLATIG(IGLG)
+          ENDIF  
+          IF(IGLG.EQ.NDGLG) THEN
+            ZLATRS = -RPI*0.5-EPSILON(Z)
+          ELSE
+            ZLATRS = RLATIG(IGLG+1)
+          ENDIF  
+          ZDPISNL = 2.*RPI/REAL(NLOENG(IGLG))
+          IPTW = NSTA(NPTRFLOFF+JGL,MYSETB)
+          ZLONW = ZDPISNL*REAL(IPTW-1) 
+          IPTE = IPTW+NONL(NPTRFLOFF+JGL,MYSETB)
+          IF(IPTE-1.EQ.NLOENG(IGLG)) THEN
+            ZLONE = 2.*RPI
+          ELSE
+            ZLONE = ZDPISNL*REAL(IPTE-1) 
           ENDIF
+          DO JOBS=1,NOBTOTG
+            ZLAT = MAX(-RPI*0.5,MIN(RPI*0.5,ZLATOBS (JOBS)))
+            ZLON = MOD(ZLONOBS (JOBS) +2.* RPI,2.*RPI)
+            IF(ZLAT.LE.ZLATRN.AND.ZLAT.GT.ZLATRS.AND.
+     &         (ZLON.GE.ZLONW .AND.ZLON.LT.ZLONE)) THEN
+              LLMYAREA(JOBS) = .TRUE.
+            ENDIF
+          ENDDO
         ENDDO
-       ENDDO
 
       ENDIF
 
@@ -387,73 +392,69 @@
       ENDIF
 
       IF ( LELAM ) THEN
-!
-!* LAM case
-!
-       DO JGL=ILSB,ILFB
+!  LAM case
+        DO JGL=ILSB,ILFB
 
-         IGLG = JGL + NFRSTLOFF
-         IF(IGLG.LT.NDGUN.OR.IGLG.GT.NDGLG) CYCLE
-         IF(IGLG.EQ.NDGUN) THEN
-           ZLATRS = REAL(NDGUN)-EPSILON(Z)
-         ELSE
-           ZLATRS = REAL(IGLG-1)
-         ENDIF
-         IF(IGLG.EQ.NDGLG) THEN
-           ZLATRN = REAL(NDGLG)
-         ELSE
-           ZLATRN = REAL(IGLG)
-         ENDIF
-         IPTW = NSLSTA(JGL)
-         IPTE = IPTW+NSLONL(JGL)-1
-         ZLONW =REAL(MAX(NDLUN,MIN(NDLUX,IPTW)))
-         ZLONE =REAL(MAX(NDLUN,MIN(NDLUX,IPTE)))
-         DO JOBS=1,NOBTOTG
+          IGLG = JGL + NFRSTLOFF
+          IF(IGLG.LT.NDGUN.OR.IGLG.GT.NDGLG) CYCLE
+          IF(IGLG.EQ.NDGUN) THEN
+            ZLATRS = REAL(NDGUN)-EPSILON(Z)
+          ELSE
+            ZLATRS = REAL(IGLG-1)
+          ENDIF
+          IF(IGLG.EQ.NDGLG) THEN
+            ZLATRN = REAL(NDGLG)
+          ELSE
+            ZLATRN = REAL(IGLG)
+          ENDIF
+          IPTW = NSLSTA(JGL)
+          IPTE = IPTW+NSLONL(JGL)-1
+          ZLONW =REAL(MAX(NDLUN,MIN(NDLUX,IPTW)))
+          ZLONE =REAL(MAX(NDLUN,MIN(NDLUX,IPTE)))
+          DO JOBS=1,NOBTOTG
             ZLAT = ZLATOBS(JOBS)
             ZLON = ZLONOBS(JOBS)
             IF(ZLAT.NE.RMDI  .AND.ZLON.NE.RMDI  .AND.
      &         ZLAT.LE.ZLATRN.AND.ZLAT.GT.ZLATRS.AND.
      &         ZLON.GE.ZLONW .AND.ZLON.LT.ZLONE  ) THEN
-                 LLMYAREAAD(JOBS) = .TRUE.
+              LLMYAREAAD(JOBS) = .TRUE.
             ENDIF
-         ENDDO
-       ENDDO
+          ENDDO
+        ENDDO
 
       ELSE
-!
-!* Global model case
-!
-       DO JGL=ILSB,ILFB
-        IGLG = JGL+NFRSTLOFF
-        IF(IGLG.LT.1.OR.IGLG.GT.NDGLG) CYCLE
-        IF(IGLG.LE.1) THEN
-          ZLATRN = RPI*0.5
-        ELSE
-          ZLATRN = RLATIG(IGLG)
-        ENDIF  
-        IF(IGLG.GE.NDGLG) THEN
-          ZLATRS = -RPI*0.5-EPSILON(Z)
-        ELSE
-          ZLATRS = RLATIG(IGLG+1)
-        ENDIF  
-        ZDPISNL = 2.*RPI/REAL(NLOENG(IGLG))
-        IPTW = NSLSTA(JGL)
-        ZLONW = ZDPISNL*REAL(IPTW-1) 
-        IPTE = IPTW+NSLONL(JGL)-1
-        IF(IPTE.EQ.NLOENG(IGLG)) THEN
-          ZLONE = 2.*RPI
-        ELSE
-          ZLONE = ZDPISNL*REAL(IPTE-1) 
-        ENDIF
-        DO JOBS=1,NOBTOTG
-          ZLAT = MAX(-RPI*0.5,MIN(RPI*0.5,ZLATOBS (JOBS)))
-          ZLON = MOD(ZLONOBS (JOBS) +2.* RPI,2.*RPI)
-          IF(ZLAT.LE.ZLATRN.AND.ZLAT.GT.ZLATRS.AND.
-     &       (ZLON.GE.ZLONW .AND.ZLON.LT.ZLONE)) THEN
-            LLMYAREAAD(JOBS) = .TRUE.
+
+        DO JGL=ILSB,ILFB
+          IGLG = JGL+NFRSTLOFF
+          IF(IGLG.LT.1.OR.IGLG.GT.NDGLG) CYCLE
+          IF(IGLG.LE.1) THEN
+            ZLATRN = RPI*0.5
+          ELSE
+            ZLATRN = RLATIG(IGLG)
+          ENDIF  
+          IF(IGLG.GE.NDGLG) THEN
+            ZLATRS = -RPI*0.5-EPSILON(Z)
+          ELSE
+            ZLATRS = RLATIG(IGLG+1)
+          ENDIF  
+          ZDPISNL = 2.*RPI/REAL(NLOENG(IGLG))
+          IPTW = NSLSTA(JGL)
+          ZLONW = ZDPISNL*REAL(IPTW-1) 
+          IPTE = IPTW+NSLONL(JGL)-1
+          IF(IPTE.EQ.NLOENG(IGLG)) THEN
+            ZLONE = 2.*RPI
+          ELSE
+            ZLONE = ZDPISNL*REAL(IPTE-1) 
           ENDIF
+          DO JOBS=1,NOBTOTG
+            ZLAT = MAX(-RPI*0.5,MIN(RPI*0.5,ZLATOBS (JOBS)))
+            ZLON = MOD(ZLONOBS (JOBS) +2.* RPI,2.*RPI)
+            IF(ZLAT.LE.ZLATRN.AND.ZLAT.GT.ZLATRS.AND.
+     &         (ZLON.GE.ZLONW .AND.ZLON.LT.ZLONE)) THEN
+              LLMYAREAAD(JOBS) = .TRUE.
+            ENDIF
+          ENDDO
         ENDDO
-       ENDDO
       ENDIF
 
       IWRONG2 = 0
@@ -575,38 +576,38 @@
       ENDDO
 
 !*       2.2.5 SORT BY UNIQUE SEQUENCE NUMBER FOR ADJOINT
-!
+
 ! This is not required for Canari/Aladin
-!
-      IF (.NOT. (LELAM.AND.LCANARI)) THEN
-       DO JTSLOT=1,NACTIM
-        INOBS = MAPRECVOBSAD(JTSLOT)
-        IOFFTS = NSTARECVAD(1,JTSLOT)
-        ISTA  = IOFFTS+1
-        IF (INOBS.GT.0) THEN
-          IFAIL=0
-          CALL M01DBF(ISORTTBLAD(ISTA,3),1,INOBS,'A',IINDEX,IFAIL)
-          IF (IFAIL.NE.0) THEN
-            WRITE(NULERR,'(1X,A,I8)')
-     &            ' MKGLOBSTAB: ERROR IN SUBR. M01DBF!, IFAIL:',IFAIL
-            CALL ABOR1('MKGLOBSTAB: ERROR IN M01DBF')
-          ENDIF
-          IFAIL=0
-          CALL M01ZAF(IINDEX,1,INOBS,IFAIL)
-          IF (IFAIL.NE.0) THEN
-            WRITE(NULERR,'(1X,A,I8)')
-     &            ' MKGLOBSTAB: ERROR IN SUBR. M01ZAF!, IFAIL:',IFAIL
-            CALL ABOR1('MKGLOBSTAB: ERROR IN M01ZAF')
-          ENDIF
 
-          DO JOBS=1,INOBS
-            INDEX = IINDEX(JOBS)
-            IOFF  = NSTARECVAD(ISORTTBLAD(IOFFTS+INDEX,2),JTSLOT)
-            NGLOBKEYAD(IOFF+ISORTTBLAD(IOFFTS+INDEX,1)) = JOBS
-          ENDDO
+      IF (.NOT.(LELAM.AND.LCANARI)) THEN
+        DO JTSLOT=1,NACTIM
+          INOBS = MAPRECVOBSAD(JTSLOT)
+          IOFFTS = NSTARECVAD(1,JTSLOT)
+          ISTA  = IOFFTS+1
+          IF (INOBS.GT.0) THEN
+            IFAIL=0
+            CALL M01DBF(ISORTTBLAD(ISTA,3),1,INOBS,'A',IINDEX,IFAIL)
+            IF (IFAIL.NE.0) THEN
+              WRITE(NULERR,'(1X,A,I8)')
+     &              ' MKGLOBSTAB: ERROR IN SUBR. M01DBF!, IFAIL:',IFAIL
+              CALL ABOR1('MKGLOBSTAB: ERROR IN M01DBF')
+            ENDIF
+            IFAIL=0
+            CALL M01ZAF(IINDEX,1,INOBS,IFAIL)
+            IF (IFAIL.NE.0) THEN
+              WRITE(NULERR,'(1X,A,I8)')
+     &              ' MKGLOBSTAB: ERROR IN SUBR. M01ZAF!, IFAIL:',IFAIL
+              CALL ABOR1('MKGLOBSTAB: ERROR IN M01ZAF')
+            ENDIF
 
-        ENDIF
-       ENDDO
+            DO JOBS=1,INOBS
+              INDEX = IINDEX(JOBS)
+              IOFF  = NSTARECVAD(ISORTTBLAD(IOFFTS+INDEX,2),JTSLOT)
+              NGLOBKEYAD(IOFF+ISORTTBLAD(IOFFTS+INDEX,1)) = JOBS
+            ENDDO
+
+          ENDIF
+        ENDDO
       ENDIF
 
 !*       2.3   BUILD RECEIVE TABLES (SEND FOR ADJOINT)
@@ -734,13 +735,13 @@
         WRITE(NULOUT,'(A,/(10I8))') ' NOBSSENDAD= ',NOBSSENDAD(:,JTSLOT)
         WRITE(NULOUT,'(A,/(10I8))') ' NOBSRECVAD= ',NOBSRECVAD(:,JTSLOT)
       ENDDO
-!*
-!* In Aladin Case NOBTOT is smaller
-!*
-      IF(LELAM.AND.LCANARI) THEN
-          IOBTOT=IBTOT
+
+!  In Aladin Case NOBTOT is smaller
+
+      IF (LELAM.AND.LCANARI) THEN
+        IOBTOT=IBTOT
       ELSE
-          IOBTOT=NOBTOT
+        IOBTOT=NOBTOT
       ENDIF
       IF (ICOUNT.NE.IOBTOT) THEN
         WRITE(NULERR,'(A,2I10)')

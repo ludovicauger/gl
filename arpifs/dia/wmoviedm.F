@@ -30,10 +30,13 @@
 !        Modified : 95-12-22 M.Hamrud    Change of ZWRK layout
 !        Modified : 97-08-06 P. Lamboley format 4.2
 !        Modified : 97-12-15 D. Giard call to espeeresm
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of argument .FALSE. in 'CALL SPEREEDM'.
+!         - removal of the last argument (.TRUE.) in 'CALL DIWRGRID'.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
-      USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDLON    ,NSPEC2   ,
+      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NSPEC2   ,
      &            NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDLSUR
       USE YOMPPC   , ONLY : MPLEV
       USE YOMDYN   , ONLY : TSTEP
@@ -49,7 +52,6 @@
       INTEGER KLEV,ISEC,JI,JJ
       REAL PFPDAT (NSPEC2)
       REAL ZWRK(NBDYSZ)
-      REAL ZPDG(NDLON,NDGL)
       REAL ZTIME
       INTEGER (KIND=2) ISHORT(NGPTOTG)
       INTEGER IBITS,ICOMPRESS
@@ -94,10 +96,10 @@
       IDIMG=NDLON*(NDGLG+2)
       IF (KTYP.EQ.0) THEN
         IOPROC=NAGDIO(1,KPARAM)
-        CALL SPEREEDM (1,1,PFPDAT,ZWRK,.FALSE.)
+        CALL SPEREEDM (1,1,PFPDAT,ZWRK)
         IF (MYPROC.NE.IOPROC) THEN
           KGLEV(KPARAM)=KLEV
-          CALL DIWRGRID(IOPROC,KPARAM,0,NGPTOT,ZWRK,.TRUE.)
+          CALL DIWRGRID(IOPROC,KPARAM,0,NGPTOT,ZWRK)
         ELSE
           DO J=1,NGPTOT
             ZWRKG(J,KPARAM)=ZWRK(J)
@@ -107,7 +109,7 @@
         DO IFLD=1,KPARAM
           IOPROC=NAGDIO(1,IFLD)
           IF (MYPROC.EQ.IOPROC) THEN
-            CALL DIWRGRID(IOPROC,KPARAM,1,IDIMG,ZWRKG(1,IFLD),.TRUE.) 
+            CALL DIWRGRID(IOPROC,KPARAM,1,IDIMG,ZWRKG(1,IFLD)) 
             ZMIN=ZWRKG(1,IFLD)
             ZMAX=ZMIN
             ZMIN=MIN(ZMIN,MINVAL(ZWRKG(1:NGPTOTG,IFLD)))

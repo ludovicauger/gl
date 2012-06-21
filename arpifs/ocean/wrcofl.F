@@ -1,24 +1,26 @@
       SUBROUTINE WRCOFL(PSTRDU,PZREAL)
 
-!**** *WRCOFL* - auxiliaire de wrco
+!**** *WRCOFL* - transfers data from a NBDYSZ-array to a NGPTOTG-array.
 
 !     Purpose.
 !     --------
-!     Resolution du pb point aux poles
+!      Transfers data from a NBDYSZ-array (with extra-longitudes and 
+!      extrapolar latitudes) to a NGPTOTG-array (without extra-longitudes and
+!      without extrapolar latitudes).
+!      Only works for shared-memory (useless for distributed memory). 
 
 !**   Interface.
 !     ----------
 !        *CALL* *WRCOFL(PSTRDU,PZREAL)
 
-!        Explicit arguments :     PSTRDU - tableau depart
-!        --------------------     PZREAL - tableau d'arrivee
-
+!        Explicit arguments :
+!        --------------------
+!         PSTRDU  - input NBDYSZ-array 
+!         PZREAL  - output NGPTOTG-array
 
 !     Method.
 !     -------
 !        See documentation
-
-
 
 !     Author.
 !     -------
@@ -30,57 +32,38 @@
 !        P. Marquet : 96-09-18 : Changes after unsigned modifs (15R2) of
 !                  G. Mosdzynski : yomgco,suallo,sugem2,sugco,wrco,cumco
 !        Modified 97-03-20 by M. Deque (fix of the above modifs)
+!        Modified 98-08-10 by K. YESSAD: 
+!         - removal of LRPOLE option.
+!           The consequence is that no polar value is computed nor stored
+!           in PZREAL, where the non polar values are stored from now on in 
+!           elements 1 to NGPTOTG.
+!         - use the DM-global variables NDGLG, NLOENG.
+!         - correction of false or obsolete comments.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLON
-      USE YOMCT0   , ONLY : LRPOLE
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
+      USE YOMDIM   , ONLY : NDGLG
+      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NBDYSZ   ,NGPTOTG
 
       IMPLICIT LOGICAL (L)
 
-      REAL PSTRDU(NBDYSZ), PZREAL(NDLON*(NDGL+2))
+!     INPUT:
+      REAL PSTRDU(NBDYSZ)
+
+!     OUTPUT:
+      REAL PZREAL(NGPTOTG)
 
 !     ------------------------------------------------------------------
 
+!*       1.0   FILL PZREAL
+!              -----------
 
-!*       1.0   COMPUTE MEAN OF ROW CLOSEST TO POLES
-!              -------------------------------------
-
-
-      LLPOLE=LRPOLE.AND.NDGSA.LE.0
-      IF (LLPOLE) THEN
-        IDEB=0
-        IFIN=NDGL+1
-        Z1=0.
-        Z2=0.
-      ELSE
-        IDEB=1
-        IFIN=NDGL
-        Z1=0.
-        Z2=0.
-        DO JLON=1,NLOEN(1)
-          Z1=Z1+PSTRDU(NSTAGP(1)+   JLON)/NLOEN(1)
-          Z2=Z2+PSTRDU(NSTAGP(NDGL)+JLON)/NLOEN(NDGL)
-        ENDDO
-      ENDIF
-
-      IF(LLPOLE) THEN
-        INDEX=0
-      ELSE
-        INDEX=NLOEN(1)
-      ENDIF
-      DO JGL=IDEB,IFIN
-        DO JLON=1,NLOEN(JGL)
+      INDEX=0
+      DO JGL=1,NDGLG
+        DO JLON=1,NLOENG(JGL)
           PZREAL(INDEX+JLON) = PSTRDU(NSTAGP(JGL)+JLON)
         ENDDO
-        INDEX=INDEX+NLOEN(JGL)
+        INDEX=INDEX+NLOENG(JGL)
       ENDDO
-      IF(.NOT.LLPOLE) THEN
-        DO JLON=1,NLOEN(1)
-          PZREAL(JLON)      =Z1
-          PZREAL(INDEX+JLON)=Z2
-        ENDDO
-      ENDIF
 
 !     ------------------------------------------------------------------
 

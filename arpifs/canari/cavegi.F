@@ -104,6 +104,7 @@
       SNEIGT  = 0.
       NNEIGT  = 1
       SNEIGW  = 0.
+      NNEIGW  = 1.
       SCOEFT  = 0.
       SCOEFH  = 0.
 

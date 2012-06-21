@@ -1,4 +1,4 @@
-      SUBROUTINE SPEUVDM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP,LDPOLE)
+      SUBROUTINE SPEUVDM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 
 
 !**** *SPEUVDM - Transform from spectral fields to winds in physical space - DM
@@ -11,7 +11,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPEUVDM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP,LDPOLE)
+!        *CALL* *SPEUVDM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 
 !        Explicit arguments :
 !        --------------------
@@ -23,7 +23,6 @@
 !           KFIELD                     : Number of fields
 !           KINP                       : KINP=1 - input vor/div
 !                                      : KINP=2 - input psi/kai
-!           LDPOLE                     : true if pole point requested
 
 !        Implicit arguments :
 !        --------------------
@@ -47,6 +46,8 @@
 !     Modifications.
 !     --------------
 !        Original : 95-10-01 Based on SPEUVSM
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDPOLE, and code under LDPOLE.
 
 !     ------------------------------------------------------------------
 
@@ -100,9 +101,6 @@
 
 !  INITIALISATION
 
-      IF( LDPOLE )THEN
-        CALL ABOR1(' SPEUVDM : LDPOLE=.TRUE. NOT SUPPORTED')
-      ENDIF
       IF( KFIELD.EQ.1 )THEN
         DO JROCB=1,NPROCB-1
           INUMLF(JROCB)=0

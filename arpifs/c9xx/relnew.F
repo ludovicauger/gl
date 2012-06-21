@@ -5,11 +5,11 @@
      &            NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NFLEV    ,
      &            NSMAX    ,NSEFRE   ,NSPEC2
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : NQUAD    ,LELAM
       USE YOMCST   , ONLY : RG
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
      &            VBH      ,NBDYSZ   ,NSTTYP   ,NHTYP    ,RMUCEN   ,
-     &            RLOCEN   ,RSTRET   ,VP00
+     &            RLOCEN   ,RSTRET   ,VP00     ,NGPTOTG
       USE YOMLEG   , ONLY : RMU
       USE YOMLAP   , ONLY : NSPINDX
       USE PTRSPOR  , ONLY : XRNM     ,XREV
@@ -61,6 +61,12 @@
 !     Modified by D.Giard      : 97-03-13 Options LDITM and LELAM 
 !     Modified by P.Le Moigne  : 98-05-26 Read spectral orog. if pdg orog.
 !                                         doesn't exist in input file.
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!      - LRPOLE removed from YOMCT0, 'CALL CHIEN', 'CALL SPEREESM'.
+!      - LLPOLE renamed into LLFICP.
+!      - for spherical geometry, check that the output arrays PZM and PZR have
+!        no polar values and have their non polar values in elements
+!        1 to NGPTOTG.
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -78,7 +84,7 @@
       CLNOMC='Cadre.orog      '
       ZEPS=1.E-6
 
-      LLPOLE=.FALSE.
+      LLFICP=.FALSE.
       IXF= 1
       INC= 1
       ISH= 1
@@ -106,7 +112,7 @@
         IINF=-1
         CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,NDLON,
      &             NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-     &             LRPOLE,NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+     &             NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
       ENDIF
 
 !     2. READS AND TRANSFORMS OROGRAPHY.
@@ -189,7 +195,7 @@
           CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',PZR,.FALSE.)
 
           INDIK=0
-          IF(LLPOLE) INDIK=NLOEN(1)
+          IF(LLFICP) INDIK=NLOEN(1)
           DO JJ=1,NDGL
             DO J=1,NLOEN(JJ)
               INDIK=INDIK+1
@@ -232,14 +238,13 @@
         ELSE
 ! ARPEGE
           CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',PZM,.FALSE.)
-          IF (LLPOLE) THEN
-            INDIK=0
-            DO JJ =1,NDGL
-              DO JI=1,NLOEN(JJ)
-                INDIK=INDIK+1
-                PZM(INDIK)=PZM(INDIK+NLOEN(1))
-              ENDDO
-            ENDDO
+          IF (LLFICP) THEN
+!           * use of ZW as work array to write a vectorisable memory transfer.
+!             The number of transferred values is NGPTOTG, so ZW is correctly
+!             (over)dimensioned. Polar values have to be removed from PZM,
+!             and non polar values written from the first element of PZM.
+            ZW(1:NGPTOTG)=PZM(NLOEN(1)+1:NLOEN(1)+NGPTOTG)
+            PZM(1:NGPTOTG)=ZW(1:NGPTOTG)
           ENDIF
         ENDIF
 

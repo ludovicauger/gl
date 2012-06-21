@@ -34,6 +34,8 @@
 !     modifications.
 !     --------------
 !        original : 95-10-01
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
 
 !     ------------------------------------------------------------------
 
@@ -55,7 +57,7 @@
      &            LIOFOU2  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
      &            LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,
      &            LIOGPUA  ,LCOORD   ,LARPEGEF ,LSMSSIG  ,LMULC2   ,
-     &            LSEPPH   ,LFROG    ,LSLAG    ,LRPOLE   ,LAPRXPK  ,
+     &            LSEPPH   ,LFROG    ,LSLAG    ,LAPRXPK  ,
      &            LMLTTH   ,LTWOTL   ,LFPOS    ,LAGHIS   ,LIOGAUX  ,
      &            LOPDIS   ,LVENIN   ,LREGETA  ,LSPRT    ,LNHDYN   ,
      &            LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,LTRAJGG  ,

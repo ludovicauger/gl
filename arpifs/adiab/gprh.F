@@ -86,14 +86,17 @@
             PES(JL,JLEV)=(RETV+1.)*FOEEWM(PT(JL,JLEV))
           ENDDO
         ELSE
-          DO JL=KSTART,KPROF
-            IF(LNEIGE) THEN
+          IF(LNEIGE) THEN
+            DO JL=KSTART,KPROF
               ZDELTA=MAX(0.,SIGN(1.,RTT-PT(JL,JLEV)))
-            ELSE
+              PES(JL,JLEV)=FOEW(PT(JL,JLEV),ZDELTA)
+            ENDDO
+          ELSE
+            DO JL=KSTART,KPROF
               ZDELTA=0.0
-            ENDIF      
-            PES(JL,JLEV)=FOEW(PT(JL,JLEV),ZDELTA)
-          ENDDO
+              PES(JL,JLEV)=FOEW(PT(JL,JLEV),ZDELTA)
+            ENDDO
+          ENDIF      
         ENDIF
         DO JL=KSTART,KPROF
           ZRH=(PRESF(JL,JLEV)*PQ(JL,JLEV)*(RETV+1.))

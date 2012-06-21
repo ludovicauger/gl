@@ -38,7 +38,7 @@
       USE YOEPHY   , ONLY : LEPHYS   ,LEZERO   ,LAGPHY   ,LEO3CH
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVXP     ,NVXP2    ,
      &            NCSS     ,NCXP     ,NVRADF   ,NVEXTR   ,NVXTR2   ,
-     &            NCEXTR   ,NVCLIS   ,NTOZ2D   ,NTOZ3D
+     &            NCEXTR   ,NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D
       USE YOPHNC   , ONLY : LETRAJP
       USE YOMTEND  , ONLY : GTENDU   ,GTENDV   ,GTENDT   ,GTNDPS   ,
      &            NTNDPNT
@@ -48,8 +48,7 @@
      &            MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,MSLB1VR9 ,
      &            MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1Q0  ,
      &            MSLB1PD0 ,MSLB1VD0 ,MSLB1C9  ,MSLB1SP9 ,MSLB1SP0 ,
-     &            MSLB1C0  ,MSLB1U99 ,MSLB1V99 ,MSLB1T99 ,MSLB1C99 ,
-     &            MSLB1SP99,MSLB1UZ9 ,MSLB1VZ9 ,MSLB1TZ9 ,MSLB1QZ9 ,
+     &            MSLB1C0  ,MSLB1UZ9 ,MSLB1VZ9 ,MSLB1TZ9 ,MSLB1QZ9 ,
      &            MSLB1O3Z9,MSLB1LZ9 ,MSLB1IZ9 ,MSLB1AZ9 ,MSLB1SVZ9,
      &            MSLB1UZ0 ,MSLB1VZ0 ,MSLB1TZ0 ,MSLB1QZ0 ,MSLB1O3Z0,
      &            MSLB1LZ0 ,MSLB1IZ0 ,MSLB1AZ0 ,MSLB1SVZ0,MSLB1DER
@@ -180,6 +179,9 @@
 !      Modified 97-05-29 by M. Deque : Frozen FMR                   
 !      Modified 97-06-13 by J. Bidlot : add wave specific fields
 !      Modified 98-01-08 by E. Holm : Included ozone in Eulerian model
+!      Modified 98-07-31 by K. YESSAD: cleaning
+!      Modified 98-10-21 by Z. Bencetic Klaic: control on NTOZ1D
+!        - removal of options requiring an anterior point in the 2TLSL
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -487,8 +489,6 @@
      &   ,PB1(1,MSLB1QZ0,IB1),PB1(1,MSLB1LZ0,IB1) ,PB1(1,MSLB1IZ0,IB1)
      &   ,PB1(1,MSLB1AZ0,IB1),PB1(1,MSLB1O3Z0,IB1)
      &   ,PB1(1,MSLB1SVZ0,IB1),PB1(1,MSLB1DER,1)
-     &   ,PB1(1,MSLB1U99,1)  ,PB1(1,MSLB1V99,1)   ,PB1(1,MSLB1T99,1)
-     &   ,PB1(1,MSLB1C99,1)  ,PB1(1,MSLB1SP99,1)
      &   ,PB2(1,MSLB2U1,IB2) ,PB2(1,MSLB2V1,IB2)  ,PB2(1,MSLB2T1,IB2)
      &   ,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2L1,IB2)  ,PB2(1,MSLB2I1,IB2)
      &   ,PB2(1,MSLB2A1,IB2) ,PB2(1,MSLB2O31,IB2)
@@ -634,7 +634,7 @@
 !*       3.10 OZONE CHEMISTRY.
 
       IF(LEO3CH) THEN
-        IF(NTOZ3D.GT.0.OR.NTOZ2D.GT.0) THEN
+        IF(NTOZ3D.GT.0.OR.NTOZ2D.GT.0.OR.NTOZ1D.GT.0) THEN
           IF (LMESSP) THEN
             CALL GPINOZSTDM(IST,IEND,KSTGLO,ZKOZO)
           ELSE

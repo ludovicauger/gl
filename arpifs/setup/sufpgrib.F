@@ -44,6 +44,8 @@
 !        Modified : MARCH 1997 by K. YESSAD: parallelisation of FULL-POS.
 !          - RFPLA(1) becomes RFPLA1.
 !          - RFPLA(NLAT(1)) becomes RFPLANLAT1.
+!        Modified : 98-10-06 R. El Khatib - replace RFPLA1, RFPLANLAT1 by
+!                   ArcSin (RFPMU(1)), ArcSin(RFPMU(NLAT(1)))
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
@@ -61,7 +63,7 @@
       USE YOMFPD   , ONLY : NLAT     ,NLON
       USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,
      &            NFPLEV   ,NFPHTYP  ,NFPTTYP  ,FPMUCEN  ,FPLOCEN  ,
-     &            FPSTRET  ,RFPLA1   ,RFPLANLAT1
+     &            FPSTRET  ,RFPMU
 
       IMPLICIT LOGICAL(L)
 
@@ -320,21 +322,16 @@
       ENDIF
       MSEC2GG(1)=4
       MSEC2GG(2)=NLON(1)
-!      IF (.NOT.LFPART2) THEN
-! adding pole values
-!         ILAT=NLAT(1)+2
-!      ELSE 
       ILAT=NLAT(1)
-!      ENDIF 
       MSEC2GG(3)=ILAT
-      MSEC2GG(4)=180./RPI*1000.*RFPLA1
+      MSEC2GG(4)=180./RPI*1000.*ASIN(RFPMU(1))
       MSEC2GG(5)=0
       MSEC2GG(6)=0
-      MSEC2GG(7)=180./RPI*1000.*RFPLANLAT1
+      MSEC2GG(7)=180./RPI*1000.*ASIN(RFPMU(NLAT(1)))
       MSEC2GG(8)=(360*1000*NLON(1))/(NLON(1)+1)
       MSEC2GG(9)=360*1000/(NLON(1)+1)
-      MDGNH =(ILAT+1)/2
-      MSEC2GG(10)=MDGNH
+      IDGNH =(ILAT+1)/2
+      MSEC2GG(10)=IDGNH
       MSEC2GG(11)=0
       MSEC2GG(12)=0
       MSEC2GG(13)=0

@@ -1,4 +1,4 @@
-      SUBROUTINE SUFRAME(CDMCA,LDPOLE,PMUCEN,PLOCEN,PSTRET,KSTTYP,KSMAX,
+      SUBROUTINE SUFRAME(CDMCA,PMUCEN,PLOCEN,PSTRET,KSTTYP,KSMAX,
      &                   KDGL,KDLON,KLOEN,KMEN,PMU,LDGARD,KFLEV,PVP00,
      &                   PVALH,PVBH)
 
@@ -16,7 +16,6 @@
 !        Explicit arguments :
 !        --------------------
 !     CDMCA : name of the frame
-!     LDPOLE: .TRUE. if poles are written
 !     PMUCEN: Sine of the latitude of the pole of interest
 !     PLOCEN: longitude of the pole of interest
 !     PSTRET: stretching factor
@@ -53,6 +52,8 @@
 !     Modifications.
 !     --------------
 !        Original : 94-04-29 from SUOPH
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDPOLE and of code under LDPOLE.
 !     ------------------------------------------------------------------
 #endif
 
@@ -79,48 +80,23 @@
       INLATI = KDGL
       INXLON = KDLON
       IDGNH  = (KDGL+1)/2
-      IF (LDPOLE) THEN
-        INLATI = KDGL+2
-        INLOPB(0) = KLOEN(1)
-        INOZPB(0) = KMEN(1)
-        ZSINLB(0) = 1.
-        DO JGL=1,IDGNH
-          INLOPB(JGL) = KLOEN(JGL)
-          INOZPB(JGL) = KMEN(JGL)
-          ZSINLB(JGL) = PMU(JGL)
-        ENDDO
-        IF (KFLEV.GT.1) THEN
-          CALL FACADE(CDMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
-     &     INLATI,INXLON,INLOPB,INOZPB,ZSINLB,KFLEV,PVP00,
-     &     PVALH,PVBH,LDGARD)
-        ELSE
-          ZVALH(1) = 0.
-          ZVALH(2) = 0.
-          ZVBH(1) = 0.
-          ZVBH(2) = 1.
-          CALL FACADE(CDMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
-     &     INLATI,INXLON,INLOPB,INOZPB,ZSINLB,KFLEV,PVP00,
-     &     ZVALH,ZVBH,LDGARD)
-        ENDIF
+      DO JGL=1,IDGNH
+        INLOPA(JGL) = KLOEN(JGL)
+        INOZPA(JGL) = KMEN(JGL)
+        ZSINLA(JGL) = PMU(JGL)
+      ENDDO
+      IF (KFLEV.GT.1) THEN
+        CALL FACADE(CDMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
+     &   INLATI,INXLON,INLOPA,INOZPA,ZSINLA,KFLEV,PVP00,
+     &   PVALH,PVBH,LDGARD)
       ELSE
-        DO JGL=1,IDGNH
-          INLOPA(JGL) = KLOEN(JGL)
-          INOZPA(JGL) = KMEN(JGL)
-          ZSINLA(JGL) = PMU(JGL)
-        ENDDO
-        IF (KFLEV.GT.1) THEN
-          CALL FACADE(CDMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
-     &     INLATI,INXLON,INLOPA,INOZPA,ZSINLA,KFLEV,PVP00,
-     &     PVALH,PVBH,LDGARD)
-        ELSE
-          ZVALH(1) = 0.
-          ZVALH(2) = 0.
-          ZVBH(1) = 0.
-          ZVBH(2) = 1.
-          CALL FACADE(CDMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
-     &     INLATI,INXLON,INLOPA,INOZPA,ZSINLA,KFLEV,PVP00,
-     &     ZVALH,ZVBH,LDGARD)
-        ENDIF
+        ZVALH(1) = 0.
+        ZVALH(2) = 0.
+        ZVBH(1) = 0.
+        ZVBH(2) = 1.
+        CALL FACADE(CDMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
+     &   INLATI,INXLON,INLOPA,INOZPA,ZSINLA,KFLEV,PVP00,
+     &   ZVALH,ZVBH,LDGARD)
       ENDIF
 
 ! -------------------------------------------------------------------

@@ -38,12 +38,15 @@
 !     --------------
 !        Original : 95-11-16 : from SUSPGPG
 !        Modified : 96-02-02 P. Unden        Change of ZREET etc. layout
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LRPOLE in YOMCT0.
+!         - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEVG   ,NPROMA   ,NFGPUA   ,NSPEC    ,LGPUA    ,LGPQ
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
-      USE YOMCT0   , ONLY : LIOGPUA  ,LRPOLE
+      USE YOMCT0   , ONLY : LIOGPUA
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR
@@ -54,7 +57,6 @@
 
 
       REAL PFPDAT(2*NSPEC)
-      REAL ZFPDGG(NDLON*(NDGL+2))
       REAL ZREEL(NBDYSZ)
       REAL,TARGET  :: ZGPUA(NPROMA,NFGPUA)
       REAL,POINTER :: ZQT0 (:,:)
@@ -71,7 +73,6 @@
 
 !*       1.1  OPEN WORK FILE
 
-      LLPOLE=LRPOLE.AND.NDGSA.LE.0
       IF(LIOGPUA.AND.LGPUA) THEN
         IMAXRECS=NDGEN-NDGSA+1
         IREADS=0
@@ -84,13 +85,8 @@
 
       DO JJPCT=NDGSA,NSLBR
         IF (NSLBCT(3,JJPCT) .EQ. 1 .AND. LGPUA) THEN
-          IF (LLPOLE) THEN
-            ISTROW  = MAX(0,NSLBCT(1,JJPCT))
-            IENDROW = MIN(NDGL+1,NSLBCT(2,JJPCT))
-          ELSE
-            ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-            IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-          ENDIF
+          ISTROW  = MAX(1,NSLBCT(1,JJPCT))
+          IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
           IST    = NCIST(ISTROW)
           IEND   = NCIEND(IENDROW)
           IPCT   = JJPCT

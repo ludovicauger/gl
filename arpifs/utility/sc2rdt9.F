@@ -5,43 +5,75 @@
      & ,PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9
      & ,PVORT9,PUT9L,PVT9L )
 
-!**** *SC2WRG* - Write out gridpoint array to work file
+!**** *SC2RDT9* - Read in gridpoint array from work file
 
-!     Purpose.  Write out the gridpoint array to work file
-!     --------  or alternativly copy to grid-point buffer.
-!               Optionally the fields are packed before writing out.
+!     Purpose.  Read in the t-dt gridpoint array from work file
+!     --------  or alternativly read from grid-point buffer.
+!               Optionally the fields are unpacked after reading.
 !               Release gridpoint array.
 
 !**   Interface.
 !     ----------
-!        *CALL* *SC2WRG(...)*
+!        *CALL* *SC2RDT9(...)*
 
-!        Explicit arguments :  KPROMA -  dimensioning         (input)
-!        --------------------  KPCT   - packet number         (input)
-!                              KFIELDS - number of fields     (input)
-!                              KGP   - pointer to array       (input)
-!                              KGPTSK - for ALLOCA            (input)
-!                              KIOGP- I/O unit for workfile   (input)
-!                              CDNAME - name for ALLOCA       (input)
-!                              PGPBUF - grid-point buffer     (input)
-!                              KBLEN  - length of PGPBUF      (input)
-!                              KSTAGPB - start adress in buf. (input)
-!                              LDWRITE - .TRUE. if write/copy (input)
-!                              KSTA    - start address        (input)
-!                              KJUMP - start address in gp array (input)
-!                              KEND    - end adress           (input)
-!                              KPACK   - packing factor       (input)
-!                              KEXPB - exp. bits fro packing  (input)
-!                              LDIO    - .TRUE. if IO scheme  (input)
+!        Explicit arguments :
+!        --------------------
+!        abbreviations: 
+!         NH = non hydrostatic; NL = non linear; SI = semi-implicit.
 
-!        Implicit arguments :  None
+!         INPUT:
+!           KSTA       - start of work.
+!           KEND       - depth of work.
+!           KJUMP      - jump.
+!           KPCT       - packet number.
+!           KFIELDS    - number of fields stored in the buffer.
+
+!         OUTPUT:
+!           PDIVT9     - t-dt divergence.
+!           PUT9       - t-dt U-wind.
+!           PVT9       - t-dt V-wind.
+!           PTT9       - t-dt temperature.
+!           PQT9       - t-dt moisture.
+!           PO3T9      - t-dt grid-point ozone.
+!           PLT9       - t-dt liquid water.
+!           PIT9       - t-dt ice.
+!           PAT9       - t-dt cloud fraction.
+!           PSVT9      - t-dt passive scalars.
+!           PSPT9      - t-dt ps or ln(ps) according to 'nlosp'.
+!           PTT9L      - zonal derivative of t-dt temperature. 
+!           PTT9M      - meridian derivative of t-dt temperature.
+!           PSPT9L     - zonal derivative of t-dt ps or ln(ps).
+!           PSPT9M     - meridian derivative of t-dt ps or ln(ps).
+!           PSPD9      - t-dt rescaled pressure departure 'Pcha' (NH).
+!           PSVD9      - t-dt rescaled pseudo vertical divergence 'dcha' (NH).
+!           PSPD9L     - zonal derivative of t-dt 'Pcha' (NH).
+!           PSVD9L     - zonal derivative of t-dt 'dcha' (NH).
+!           PSPD9M     - meridian derivative of t-dt 'Pcha' (NH).
+!           PSVD9M     - meridian derivative of t-dt 'dcha' (NH).
+!           PEDOTT9    - t-dt 'eta dot' (used in SL2TL for traj research).
+!           PUNLT9     - t-dt NL term for extrapolation in 2TLSL U-wind eqn.
+!           PVNLT9     - t-dt NL term for extrapolation in 2TLSL V-wind eqn.
+!           PTNLT9     - t-dt NL term for extrapolation in 2TLSL T eqn.
+!           PSPNLT9    - t-dt NL term for extrapolation in 2TLSL continuity eq.
+!           PSVDNLT9   - t-dt NL term for extrapolation in 2TLSL 'dcha' eqn.
+!           PSPDNLT9   - t-dt NL term for extrapolation in 2TLSL 'Pcha' eqn.
+!           PYNLT9     - t-dt NL term for extrapolation in 2TLSL eqns,
+!                        relative to the 'Y' term (NL SI terms).
+!           PVORT9     - t-dt vorticity.
+!           PUT9L      - zonal derivative of t-dt U-wind.
+!           PVT9L      - zonal derivative of t-dt V-wind.
+
+!        Implicit arguments :
 !        --------------------
 
 !     Method.
 !     -------
 
-!     Externals. MIOWRITE - write routine from MIO package
-!     ---------- FILLB    - interface to packing routines
+!     Externals.
+!     ----------
+!      EMPTB
+!      MIOREAD
+!      Is called by CPG, CPGAD, CPGTL, CPG2, CPG2AD, CPG2TL.
 
 !     Reference.
 !     ----------
@@ -64,6 +96,10 @@
 !          - SL scheme for non-hydrostatic model.
 !        Modified : 98-01-07 E.Holm - Include spectral ozone switch
 !        Modified : 98-01-19 C. Temperton - 2TL SL scheme for SWE model
+!        Modified : 98-07-31 by K. YESSAD: cleanings
+!          - No longer third dimension to 'NLT9' arrays (removal of VESLA).
+!          - Correction of false comments.
+!          - Complete declaration of dummy arguments.
 !     ------------------------------------------------------------------
 
 
@@ -76,40 +112,48 @@
 
       IMPLICIT LOGICAL (L)
 
+!     INPUT:
+      INTEGER,INTENT(IN) ::  KSTA
+      INTEGER,INTENT(IN) ::  KEND
+      INTEGER,INTENT(IN) ::  KJUMP
+      INTEGER,INTENT(IN) ::  KPCT
+      INTEGER,INTENT(IN) ::  KFIELDS
 
-      REAL PDIVT9  (NPROMA,NFLEVG)
-      REAL PUT9    (NPROMA,NFLEVG)
-      REAL PVT9    (NPROMA,NFLEVG)
-      REAL PTT9    (NPROMA,NFLEVG)
-      REAL PQT9    (NPROMA,NFLEVG)
-      REAL PO3T9   (NPROMA,NFLEVG)
-      REAL PLT9    (NPROMA,NFLEVG)
-      REAL PIT9    (NPROMA,NFLEVG)
-      REAL PAT9    (NPROMA,NFLEVG)
-      REAL PSVT9   (NPROMA,NFLEVG,NFPASS)
-      REAL PSPT9   (NPROMA)
-      REAL PTT9L   (NPROMA,NFLEVG)
-      REAL PTT9M   (NPROMA,NFLEVG)
-      REAL PSPT9L  (NPROMA)
-      REAL PSPT9M  (NPROMA)
-      REAL PSPD9   (NPROMA,NFLEVG)
-      REAL PSVD9   (NPROMA,NFLEVG)
-      REAL PSPD9L  (NPROMA,NFLEVG)
-      REAL PSVD9L  (NPROMA,NFLEVG)
-      REAL PSPD9M  (NPROMA,NFLEVG)
-      REAL PSVD9M  (NPROMA,NFLEVG)
-      REAL PEDOTT9 (NPROMA,NFLEVG)
-      REAL PUNLT9  (NPROMA,NFLEVG,2)
-      REAL PVNLT9  (NPROMA,NFLEVG,2)
-      REAL PTNLT9  (NPROMA,NFLEVG,2)
-      REAL PSPNLT9 (NPROMA,NFLEVG,2)
-      REAL PSVDNLT9(NPROMA,NFLEVG,2)
-      REAL PSPDNLT9(NPROMA,NFLEVG,2)
-      REAL PYNLT9  (NPROMA,NFLEVG)
-      REAL PVORT9  (NPROMA,NFLEVG)
-      REAL PUT9L   (NPROMA,NFLEVG)
-      REAL PVT9L   (NPROMA,NFLEVG)
+!     OUTPUT:
+      REAL,INTENT(OUT) ::  PDIVT9  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PUT9    (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PVT9    (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PTT9    (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PQT9    (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PO3T9   (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PLT9    (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PIT9    (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PAT9    (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSVT9   (NPROMA,NFLEVG,NFPASS)
+      REAL,INTENT(OUT) ::  PSPT9   (NPROMA)
+      REAL,INTENT(OUT) ::  PTT9L   (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PTT9M   (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSPT9L  (NPROMA)
+      REAL,INTENT(OUT) ::  PSPT9M  (NPROMA)
+      REAL,INTENT(OUT) ::  PSPD9   (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSVD9   (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSPD9L  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSVD9L  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSPD9M  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSVD9M  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PEDOTT9 (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PUNLT9  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PVNLT9  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PTNLT9  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSPNLT9 (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSVDNLT9(NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PSPDNLT9(NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PYNLT9  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PVORT9  (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PUT9L   (NPROMA,NFLEVG)
+      REAL,INTENT(OUT) ::  PVT9L   (NPROMA,NFLEVG)
 
+!     LOCAL:
       REAL ZGPB    (((NPROMA*KFIELDS-1)/512+1)*512)
       INTEGER LOC
 
@@ -120,15 +164,15 @@
 !     ------------------------------------------------------------------
 
 
-!*       1.    WRITE OUT GRIDPOINT ARRAY.
-!              --------------------------
+!*       1.    READ IN GRIDPOINT ARRAY.
+!              ------------------------
 
 !*       1.1       CALCULATE LENGTHS
 
       ILEN   = NPROMA*KFIELDS
       IWORDS = KEND-KSTA+1
 
-!*       1.2       WRITE OUT BUFFER
+!*       1.2       READ IN BUFFER
 
       IF(LIOTMDT) THEN
         IZGPB = LOC(ZGPB)
@@ -142,12 +186,10 @@
         IF (NPCKFT9.EQ.1) THEN
           ISTAGPB = NSTAGT9B(KPCT)+1+IJUMP*KFIELDS
         ELSE
-
-!  It is assumed that GT9BUF data always is read/written in
-!  NPROMA chunks (except for the last potentially smaller chunk).
-!  Restrictions are necessary because reading/writing of packed
-!  data has to start on a word boundary.
-
+!         * It is assumed that GT9BUF data always is read/written in
+!           NPROMA chunks (except for the last potentially smaller chunk).
+!           Restrictions are necessary because reading/writing of packed
+!           data has to start on a word boundary.
           IBLOCKS=IJUMP/NPROMA
           IF (IBLOCKS*NPROMA.NE.IJUMP)
      &     CALL ABOR1('SC2RDT9: INCONSISTENT WRITING OF PACKED DATA')
@@ -166,35 +208,21 @@
             IF (NFLEVG.GT.1) THEN
               CALL EMPTB(IWORDS,PEDOTT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PUNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+              CALL EMPTB(IWORDS,PUNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PUNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
-     &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PVNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
-     &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PVNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+              CALL EMPTB(IWORDS,PVNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
             ENDIF
             IF (NFTHER.GT.0) THEN
-              CALL EMPTB(IWORDS,PTNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
-     &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PTNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+              CALL EMPTB(IWORDS,PTNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
             ENDIF
-            CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+            CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &       NPCKFT9,NEXPBT9)
-            IF (NFLEVG.GT.1) THEN
-              CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
-     &         NPCKFT9,NEXPBT9)
-            ENDIF
             IF (LNHDYN) THEN
-              CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+              CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
-     &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
-     &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+              CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
               CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
      &         NPCKFT9,NEXPBT9)
@@ -209,35 +237,21 @@
             IF (NFLEVG.GT.1) THEN
               CALL EMPTB(IWORDS,PEDOTT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PUNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
+              CALL EMPTB(IWORDS,PUNLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PUNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
-     &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PVNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
-     &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PVNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
+              CALL EMPTB(IWORDS,PVNLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &         NPCKFT9,NEXPBT9)
             ENDIF
             IF (NFTHER.GT.0) THEN
-              CALL EMPTB(IWORDS,PTNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
-     &         NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PTNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
+              CALL EMPTB(IWORDS,PTNLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &         NPCKFT9,NEXPBT9)
             ENDIF
-            CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
+            CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &       NPCKFT9,NEXPBT9)
-            IF (NFLEVG.GT.1) THEN
-              CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
-     &         NPCKFT9,NEXPBT9)
-            ENDIF
             IF (LNHDYN) THEN
-              CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF,1),GT9BUF,ILENB,
+              CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF),GT9BUF,ILENB,
      &         ISTAGPB,NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF,2),GT9BUF,ILENB,
-     &         ISTAGPB,NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF,1),GT9BUF,ILENB,
-     &         ISTAGPB,NPCKFT9,NEXPBT9)
-              CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF,2),GT9BUF,ILENB,
+              CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),GT9BUF,ILENB,
      &         ISTAGPB,NPCKFT9,NEXPBT9)
               CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
      &         NPCKFT9,NEXPBT9)

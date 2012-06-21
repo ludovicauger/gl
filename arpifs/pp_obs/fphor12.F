@@ -1,28 +1,43 @@
-      SUBROUTINE FPHOR12(KFLD,KADFLD,KAFPB,KST,KEND,PROW,PW,PBUF,KL0,
-     &                   KFLDMAX,KFPROMA,KFLDBUF,
-     &                   KPKTBUF,KBOX,KFPDOM)
+      SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,
+     &                   PLSM,PMIN,PMAX,PSCAL,PTT)
 
 #ifdef DOC
 
-!**** *FPHOR12*  - FULL-POS 12-points horizontal interpolator for
-!                  "derivatives"
-
-!                  Calculations are DM-local if distributed memory.
+!**** *FPHOR12*  - FULL-POS corrector after horizontal interpolations,
+!                  in order to prevent from overshoots due to the
+!                  interpolations.
 
 !     PURPOSE.
 !     --------
-!        Performs 12-points interpolations for each point of a row and
-!        for one field.
-!        Loop on subdomains to compute only the points related to one
-!        given subdomain.
-!        Numbering of the points (I is the interpolation point):
-!                     13       5       6      14
-
-!                      7       1       2       8
-!                                 (I)
-!                      9       3       4      10
-
-!                     15      11      12      16
+!        Correct each point of a row, according to a rule defined by 
+!        KORR : 
+!        - option 1 is usually for deep soil temperature :
+!                   over sea, the output field is reset to an other given
+!                   field (surface temperature usualy)
+!        - option 2 is usually for snow cover :
+!                   The output field is filtered in order to remain above
+!                   zero.Then it is reset to zero over sea, and over land
+!                   if the surface temperature at this point is below a
+!                   threshold.
+!        - option 3 is usually for wetness :
+!                   The output field is filtered in order to remain between
+!                   a minimum and a maximum value ; then it is reset to
+!                   the maximum value over sea
+!        - option 4 is usually for positive fields :
+!                   The output field is filtered in order to remain above
+!                   a minimum value
+!        - option 5 is usually for land-sea mask
+!                   The output field is modified in order to be 0. or 1.
+!        - option 6 is usually for normed fields :
+!                   The output field is filtered in order to remain between
+!                   a minimum value and a maximum value.
+!        - option 7 is usually for ECMWF skin reservoir contents,snow depth :
+!                   The output field is filtered in order to remain above
+!                   a minimum value over land and set to a fixed value over sea
+!        - option 8 is usually for constant fields or ECMWF soil wetness : 
+!                   The output field is filtered in order to remain between
+!                   a minimum value and a maximum value over land, and set to 
+!                   a fixed value over sea.
 
 
 !**   INTERFACE.
@@ -31,26 +46,20 @@
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        Variables KFLD,KADFLD,KFLDMAX,KFLDBUF,KPKTBUF,KFPDOM are DM-global.
-!        Variables KAFPB,KST,KEND,PROW,PW,PBUF,KL0,KFPROMA,KBOX are DM-local.
 
 !        INPUT:
 !         KFLD   : field index in output row.
-!         KADFLD : field index in input buffer.
-!         KAFPB  : horizontal dimension of a field in the buffer.
 !         KST    : first output point in row.
 !         KEND   : last output point in row.
-!         PW     : weights for interpolations.
-!         PBUF   : buffer which contain the fields to interpolate.
-!         KL0    : index of the four western point (numbered 13, 7, 9, 15)
-!                  of the 16 points interpolation grid.
-!         KFLDMAX: maximum number of fields in row.
+!         KFLDROW: total number of fields in row.
 !         KFPROMA: length of the output row.
-!         KFLDBUF: number of fields in buffer.
-!         KPKTBUF: number of packets in buffer
-!                  (necessary equal to 1 if distributed memory).
-!         KBOX   : subdomain pointer
-!         KFPDOM : total number of subdomains
+!         KORR   : kind of correction to perform after interpolations.
+!         PSEA   : auxilary field value on sea
+!         PLSM   : land-sea mask.
+!         PMIN   : minimum value of the field in output.
+!         PMAX   : maximum value of the field in output.
+!         PSCAL  : scaling factor.
+!         PTT    : threshold.
 
 !        OUTPUT:
 !         PROW   : interpolated field.
@@ -61,12 +70,11 @@
 
 !     METHOD.
 !     -------
-!        12-points interpolation
+!        
 
 !     EXTERNALS.
 !     ----------
-!      None.
-!      Is called by FPINTDYN.
+!      None
 
 !     REFERENCE.
 !     ----------
@@ -84,54 +92,71 @@
 !         - rewriting in a way more consistent with routine LAIDDI,
 !           using array KL0, prior to parallelisation.
 !         - parallelisation of FULL-POS.
-!         - some cleaning.
+!         - some cleaning. 
+!        R. El Khatib 98-02-13 PMIN and PMAX as arrays
+!        R. El Khatib 98-09-02 substantial rewrite
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
-!     INPUT:
-      INTEGER,INTENT(IN) :: KFLD,KADFLD,KAFPB,KST,KEND,KFLDMAX
-      INTEGER,INTENT(IN) :: KFPROMA,KFLDBUF,KPKTBUF,KFPDOM
-      REAL,INTENT(IN) :: PW(KFPROMA,12)
-      REAL,INTENT(IN) :: PBUF(KAFPB*KFLDBUF*KPKTBUF)
-      INTEGER,INTENT(IN) :: KL0(KFPROMA,0:3)
-      INTEGER,INTENT(IN) :: KBOX(KFPROMA)
-!     OUTPUT:
-      REAL,INTENT(OUT) :: PROW(KFPROMA,KFLDMAX)
+      INTEGER, INTENT(IN) :: KFLD, KFLDROW, KST, KEND, KFPROMA, KORR
+      REAL,    INTENT(IN) :: PMIN(KFPROMA), PMAX(KFPROMA)
+      REAL,    INTENT(IN) :: PLSM(KFPROMA), PSEA(KFPROMA)
+      REAL,    INTENT(IN) :: PTT (KFPROMA), PSCAL(KFPROMA)
+
+      REAL,    INTENT(INOUT) :: PROW(KFPROMA,KFLDROW)
 
 !     ------------------------------------------------------------------
 
-!*       1. INTERPOLATION
-!           -------------
+!*       1. SPECIFIC CORRECTIONS
+!           --------------------
 
-      DO JFP=KST,KEND
-        PROW(JFP,KFLD) = 0.
-      ENDDO
-
-      DO JDOM=1,KFPDOM
-        IADFLD=KADFLD+KAFPB*(JDOM-1)
+      IF (KORR.EQ.1) THEN
         DO JFP=KST,KEND
-          PROW(JFP,KFLD) = PROW(JFP,KFLD) +
-     &                     REAL(1-MIN(ABS(JDOM-KBOX(JFP)),1))*
-     &                     ( PW(JFP, 1)*PBUF(IADFLD+KL0(JFP,1)+1)
-     &                     + PW(JFP, 2)*PBUF(IADFLD+KL0(JFP,1)+2)
-     &                     + PW(JFP, 3)*PBUF(IADFLD+KL0(JFP,2)+1)
-     &                     + PW(JFP, 4)*PBUF(IADFLD+KL0(JFP,2)+2)
-     &                     + PW(JFP, 5)*PBUF(IADFLD+KL0(JFP,0)+1)
-     &                     + PW(JFP, 6)*PBUF(IADFLD+KL0(JFP,0)+2)
-     &                     + PW(JFP, 7)*PBUF(IADFLD+KL0(JFP,1)  )
-     &                     + PW(JFP, 8)*PBUF(IADFLD+KL0(JFP,1)+3)
-     &                     + PW(JFP, 9)*PBUF(IADFLD+KL0(JFP,2)  )
-     &                     + PW(JFP,10)*PBUF(IADFLD+KL0(JFP,2)+3)
-     &                     + PW(JFP,11)*PBUF(IADFLD+KL0(JFP,3)+1)
-     &                     + PW(JFP,12)*PBUF(IADFLD+KL0(JFP,3)+2) )
+          PROW(JFP,KFLD) = PSCAL(JFP)*
+     &         (PLSM(JFP)*PROW(JFP,KFLD) + (1.-PLSM(JFP))*PSEA(JFP))
         ENDDO
-      ENDDO 
+      ELSEIF (KORR.EQ.2) THEN
+        DO JFP=KST,KEND
+          PROW(JFP,KFLD) = PSCAL(JFP)*
+     &                  MAX(0.,PROW(JFP,KFLD))*
+     &                  PLSM(JFP)*MAX(0.,SIGN(1.,PTT(JFP)-PSEA(JFP)))
+        ENDDO
+      ELSEIF (KORR.EQ.3) THEN
+        DO JFP=KST,KEND
+          PROW(JFP,KFLD)=MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
+          PROW(JFP,KFLD) = PSCAL(JFP)*
+     &          (PLSM(JFP)*PROW(JFP,KFLD) + (1.-PLSM(JFP))*PMAX(JFP))
+        ENDDO
+      ELSEIF (KORR.EQ.4) THEN
+        DO JFP=KST,KEND
+          PROW(JFP,KFLD) = MAX(PMIN(JFP),PROW(JFP,KFLD))
+        ENDDO
+      ELSEIF (KORR.EQ.5) THEN
+        DO JFP=KST,KEND
+          PROW(JFP,KFLD) = MAX(0.,SIGN(1.,PROW(JFP,KFLD)-PTT(JFP)))
+        ENDDO
+      ELSEIF (KORR.EQ.6) THEN
+        DO JFP=KST,KEND
+          PROW(JFP,KFLD)=MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
+        ENDDO
+      ELSEIF (KORR.EQ.7) THEN
+        DO JFP=KST,KEND
+          PROW(JFP,KFLD) = PLSM(JFP)*MAX(PMIN(JFP),PROW(JFP,KFLD))
+     &                    + (1.-PLSM(JFP))*PSEA(JFP)
+        ENDDO
+      ELSEIF (KORR.EQ.8) THEN
+        DO JFP=KST,KEND
+          PROW(JFP,KFLD)=PLSM(JFP)*
+     &                   MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
+     &                    + (1.-PLSM(JFP))*PSEA(JFP)
+        ENDDO
+      ELSE
+        CALL ABOR1(' FPHOR12 : INTERNAL ERROR ON KORR')
+      ENDIF
 
 !     ------------------------------------------------------------------
 
       RETURN
       END SUBROUTINE FPHOR12
-
-

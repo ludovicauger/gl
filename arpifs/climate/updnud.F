@@ -40,8 +40,15 @@
 
 !     MODIFICATIONS.
 !     --------------
-!     L.Isaksen  96-12-12 : Distributed memory version of spectral fields
+!        L.Isaksen  96-12-12 : Distributed memory version of spectral fields
 !        98-03-17: R. EL KHATIB : SPREORD
+!        Modified 98-08-10 by K. YESSAD: 
+!         * removal of LRPOLE option.
+!           - removal of LRPOLE in YOMCT0 and 'CALL CHIEN'.
+!           - removal of LLPOLE and code under LRPOLE,LLPOLE.
+!           - check that memory transfers between ZREAL and ZFIELD are 
+!             correct according to LLFICP.
+!         * removal of useless (and false!) extra-polar extensions.
 
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSUR   ,NDGSA    ,NDGSAG   ,
@@ -55,7 +62,7 @@
       USE YOMLEG   , ONLY : RMU
       USE YOMLAP   , ONLY : NVALUE   ,NVAINDX  ,RLAPDI
       USE YOMDPHY  , ONLY : NGP
-      USE YOMCT0   , ONLY : NQUAD    ,LIOGPP   ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD    ,LIOGPP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
@@ -72,6 +79,8 @@
 
       IMPLICIT LOGICAL(L)
 
+!     * remark: the actual useful dimension of ZREAL is 
+!       NLOEN(1)+NLOEN(NDGL)+NGPTOTG
       REAL ZREAL(NDLON*(NDGL+2))
       REAL ZFIELD(0:NDLSM,KGP,NDGSA:NDGEN)
       REAL ZSP1(NSEFRE),ZSP2(NSPEC2G)
@@ -151,7 +160,7 @@
         IINF=0
         CALL CHIEN  (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET
      &   ,NSMAX,NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV
-     &   ,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,NDGSA,NDGEN
+     &   ,VP00,VALH,VBH,NQUAD,IINF,NDGSA,NDGEN
      &   ,ZEPS,LLFICP,NULOUT)
         CALL FADIES(IREP,NULCL1,IDATEF)
         IF(  (IDATEF(1).NE.IYEAR).OR.(IDATEF(2).NE.IMONTH)
@@ -186,20 +195,9 @@
 
 !*    2.3 Indices for horizontal loops
 
-        LLPOLE=LRPOLE.AND.NDGSA.LT.0
+        IDEB2=1
+        IFIN=NDGL
         IF (LLFICP) THEN
-          IF (LLPOLE) THEN
-            IDEB2=0
-            IFIN=NDGL+1
-          ELSE
-            IDEB2=1
-            IFIN=NDGL
-          ENDIF
-        ELSE
-          IDEB2=1
-          IFIN=NDGL
-        ENDIF
-        IF (LLFICP.AND..NOT.LLPOLE ) THEN
           IINDEX=NLOEN(1)
         ELSE
           IINDEX=0
@@ -265,75 +263,16 @@
           WRITE(NULOUT,'(2X,''SURFRESERV.NEIGE READ FROM ARPEGE FILE'',
      &     '' FIELD:'',I3)') IFIELD
         ENDIF
+
 !*    2.5 Field extension
 
-!     Eulerian case when LLPOLE=LRPOLE.AND.NDGSA.LT.0
-!     average of "1" in "0"  and  average of "NDGL" in "NDGL+1"
         DO JF=1,IFIELD
-          DO JGL=IDEB2,IFIN
+          DO JGL=IGLST,IGLEN
             ZFIELD(0,JF,JGL)=ZFIELD(NLOEN(JGL),JF,JGL)
             ZFIELD(NLOEN(JGL)+1,JF,JGL)=ZFIELD(1,JF,JGL)
             ZFIELD(NLOEN(JGL)+2,JF,JGL)=ZFIELD(2,JF,JGL)
           ENDDO
         ENDDO
-        IF(IDEB2.EQ.1.AND.LLPOLE) THEN
-          DO JF=1,IFIELD
-            ZNP=0.0
-            ZSP=0.0
-            DO JLON=1,NLOEN(1)
-              ZNP=ZNP+ZFIELD(JLON,JF,1)/NLOEN(1)
-              ZSP=ZSP+ZFIELD(JLON,JF,NDGL)/NLOEN(1)
-            ENDDO
-            DO JLON=0,NLOEN(1)+2
-              ZFIELD(JLON,JF,0)=ZNP
-              ZFIELD(JLON,JF,NDGL+1)=ZSP
-            ENDDO
-          ENDDO
-        ENDIF
-!     Additional case for Semi-Lagrangian when NDGSUR=2 (more if LCUD)
-!     (See RMU array in  suleg.F  and   RATATH array in sugem1b.F)
-!     If  LRPOLE : "0"  average  of "1"  ; "NDGL+1" average  of "NDGL"
-!     If  LRPOLE : "-1" symetric of "1"  ; "NDGL+2" symetric of "NDGL"
-!     If  .NOT.  : "0"  symetric of "1"  ; "NDGL+1" symetric of "NDGL"
-!     If  .NOT.  : "-1" symetric of "2"  ; "NDGL+2" symetric of "NDGL-1"
-        IF(NDGSAG.LE.0) THEN
-          DO JF=1,IFIELD            ! THE LOOP OVER FIELD ***
-            IF(LRPOLE) THEN           ! There are points at the poles
-              ZNP=0.0 ; ZSP=0.0     
-              DO JLON=1,NLOEN(1)            ! Compute average values
-                ZNP=ZNP+ZFIELD(JLON,JF,1)/NLOEN(1)
-                ZSP=ZSP+ZFIELD(JLON,JF,NDGL)/NLOEN(1)
-              ENDDO
-              DO JLON=0,NLOEN(1)+2          ! Set "0" and "NDGL+1"
-                ZFIELD(JLON,JF,  0   )=ZNP
-                ZFIELD(JLON,JF,NDGL+1)=ZSP
-              ENDDO
-              DO JGLSUR=2,NDGSUR            ! Loop over extra latitudes
-                DO JLON=0,NLOEN(1-JGLSUR)+2   
-                  ZFIELD(JLON,JF,1-JGLSUR)=ZFIELD(JLON,JF,JGLSUR-1)
-                ENDDO
-              ENDDO
-              DO JGLSUR=2,NDGSUR            ! Loop over extra latitudes
-                DO JLON=0,NLOEN(NDGL+JGLSUR)+2  
-                  ZFIELD(JLON,JF,NDGL+JGLSUR)=ZFIELD(JLON,JF,NDGL+2-
-     &             JGLSUR)
-                ENDDO
-              ENDDO
-            ELSE                      ! There are not points at the poles
-              DO JGLSUR=1,NDGSUR            ! Loop over extra latitudes
-                DO JLON=0,NLOEN(1-JGLSUR)+2   
-                  ZFIELD(JLON,JF,1-JGLSUR)=ZFIELD(JLON,JF,JGLSUR)
-                ENDDO
-              ENDDO
-              DO JGLSUR=1,NDGSUR            ! Loop over extra latitudes
-                DO JLON=0,NLOEN(NDGL+JGLSUR)+2  
-                  ZFIELD(JLON,JF,NDGL+JGLSUR)=ZFIELD(JLON,JF,NDGL+1-
-     &             JGLSUR)
-                ENDDO
-              ENDDO
-            ENDIF
-          ENDDO                     ! END LOOP OVER FIELD ***
-        ENDIF
 
 !*
 !     3. BUFFERS.
@@ -350,13 +289,8 @@
             IGPTSK=1
             IGL1=NSLBCT(1,IPCT)
             IGL2=NSLBCT(2,IPCT)
-            IF(LLPOLE) THEN
-              IGLST=MAX(0,IGL1)
-              IGLEN=MIN(NDGL+1,IGL2)
-            ELSE
-              IGLST=MAX(1,IGL1)
-              IGLEN=MIN(NDGL,IGL2)
-            ENDIF
+            IGLST=MAX(1,IGL1)
+            IGLEN=MIN(NDGL,IGL2)
             IST  = NCIST(IGLST)
             IEND = NCIEND(IGLEN)
             CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,

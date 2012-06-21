@@ -119,6 +119,13 @@
 !     Modified by M. Deque     : 96-05-30 cleaning unnecessary tests
 !     Modified by M.Hamrud     : 97-01-15 Changed some arrays to allocatable
 !                                         to save memory on Fujitsu
+!     Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!         - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN'
+!           (assumed to be F).
+!         - The climatology read may still have poles or not according to
+!           LLFICP.
+!         - Call to POLADD + some additional computation of polar values 
+!           (5.1.4) and write poles on FA files is still made.
 
 
 
@@ -127,7 +134,7 @@
       USE YOMCLC   , ONLY : NPNPPC
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
      &            NDLON    ,NFLEV    ,NSMAX
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMLUN   , ONLY : NULOUT
       USE YOMLEG   , ONLY : RW       ,RMU
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
@@ -373,7 +380,7 @@
 
       CALL CHIEN (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
      &            NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-     &            LRPOLE,NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
+     &            NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
 
 
       CLPREF='SURF'

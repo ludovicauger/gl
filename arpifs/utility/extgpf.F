@@ -6,7 +6,7 @@
      &            NPROMA
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR
-      USE YOMCT0   , ONLY : LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : LELAM
       USE YOMGEM   , ONLY : NLOEN
 
 #ifdef DOC
@@ -21,16 +21,16 @@
 !     to an ordering by fields. The result is in the form of an
 !     array PREAL dimensioned PREAL(NDLON*(NDGL+2),KFIELDS) containing
 !     the extracted fields stored from the north pole to the south
-!     (including the poles) stored in a compact way taking into
+!     (poles excluded) stored in a compact way taking into
 !     account the reduced grid. The result is suitable for being
 !     fed directly to the output routines (FAIENC) or grib packing
 !     routines (GRIBEX)
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLPP(CDCONF)
+!        *CALL* *EXTGPF(...)
 
-!        Explicit arguments :     CDCONF - configuration of call
+!        Explicit arguments :
 !        --------------------
 
 !        KFIELDS   - number of fields to be extracted from wrk file
@@ -72,6 +72,9 @@
 !     --------------
 !        Original : 92-10-01
 !        M.Hamrud : 95-10-15 Interface block
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         -> polar values are not computed and stored any longer, only
+!            non polar values are stored in the elements 1 to NGPTOTG of PREAL.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -81,6 +84,8 @@
       INTEGER,INTENT(IN)  :: KLENGPB,KSTAF,KPCKF,KEXPB
       INTEGER,INTENT(IN)  :: KSTAGPB(NDGSA:NSLBR),KFLDPTP(KGP)
       REAL   ,INTENT(IN)  :: PGPBUF(:)
+!     * first dimension of PREAL is kept to NDLON*(NDGL+2) for consistency with
+!       routines calling EXTGPF, but the useful dimension is actually NGPTOTG.
       REAL   ,INTENT(OUT) :: PREAL(NDLON*(NDGL+2),KFIELDS)
 
 ! === END OF INTERFACE BLOCK ===
@@ -97,8 +102,6 @@
 !*       1.    PREPARATIONS.
 !              --------------
 
-      LLPOLE=LRPOLE.AND.NDGSA.LE.0
-
 !*       4.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
       IF(LDIOGP) THEN
         IMAXRECS=NDGEN-NDGSA+1
@@ -107,24 +110,15 @@
         CALL MIOSREC(KIOGP,IREADS,0,IMAXRECS,0,0)
       ENDIF
 
-      IF(LLPOLE.OR.LELAM) THEN
-        INDEX=0
-      ELSE
-        INDEX=NLOEN(1)
-      ENDIF
+      INDEX=0
 
       PACKETS_LOOP : DO JJPCT=NDGSA,NSLBR
         IF(NSLBCT(3,JJPCT).EQ.1) THEN
           IPCT=JJPCT
           IGL1=NSLBCT(1,IPCT)
           IGL2=NSLBCT(2,IPCT)
-          IF(LLPOLE) THEN
-            IGLST=MAX(0,IGL1)
-            IGLEN=MIN(NDGL+1,IGL2)
-          ELSE
-            IGLST=MAX(1,IGL1)
-            IGLEN=MIN(NDGL,IGL2)
-          ENDIF
+          IGLST=MAX(1,IGL1)
+          IGLEN=MIN(NDGL,IGL2)
           IST=NCIST(IGLST)
           IEND=NCIEND(IGLEN)
           CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSA,
@@ -144,25 +138,6 @@
 
         ENDIF
       ENDDO PACKETS_LOOP
-
-!*       4.2   COMPUTE POLE POINTS AS MEAN OF NEAREST ROW
-
-      IF(.NOT.LLPOLE.AND..NOT.LELAM) THEN
-        IROWN=NLOEN(1)
-        IROWS=INDEX-NLOEN(NDGL)
-        DO JF=1,KFIELDS
-          ZNP=0.0
-          ZSP=0.0
-          DO JLON=1,NLOEN(1)
-            ZNP=ZNP+PREAL(IROWN+JLON,JF)/NLOEN(1)
-            ZSP=ZSP+PREAL(IROWS+JLON,JF)/NLOEN(1)
-          ENDDO
-          DO JLON=1,NLOEN(1)
-            PREAL(JLON,JF)=ZNP
-            PREAL(INDEX+JLON,JF)=ZSP
-          ENDDO
-        ENDDO
-      ENDIF
 
 !     ------------------------------------------------------------------
 

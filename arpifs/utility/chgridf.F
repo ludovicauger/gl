@@ -56,9 +56,12 @@
 !        Original   : 96-04-25
 !        L. Isaksen : 96-05-05  Adapted for Message Passing
 !        A. Simmons : 96-11-25  No increment for low humidity values
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal code under LRPOLE.
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LRPOLE   ,LMESSP
+      USE YOMCT0   , ONLY : LMESSP
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NPROMA
       USE YOMSC2   , ONLY : NSLBCT   ,NCIST    ,NCIEND   ,NLATPBF  ,
      &            NSLBR
@@ -163,13 +166,8 @@
         SMPACKETS_LOOP: DO JLAT=NDGSA,NSLBR
 
           IF(NSLBCT(3,JLAT).EQ.1) THEN
-            IF(LRPOLE) THEN
-              ISTROW=MAX(0,NSLBCT(1,JLAT))
-              IENDROW=MIN(NDGL+1,NSLBCT(2,JLAT))
-            ELSE
-              ISTROW=MAX(1,NSLBCT(1,JLAT))
-              IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-            ENDIF
+            ISTROW=MAX(1,NSLBCT(1,JLAT))
+            IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
             IPCT = NLATPBF(ISTROW)
             IST  = NCIST(ISTROW)
             IEND = NCIEND(IENDROW)

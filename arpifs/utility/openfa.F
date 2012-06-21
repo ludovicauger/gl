@@ -9,7 +9,7 @@
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,
      &            VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,
      &            RSTRET   ,VP00
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMOP    , ONLY : CFNPL    ,CFNISH
@@ -64,7 +64,11 @@
 !     Modifications.
 !     --------------
 !        ORIGINAL : 97-11-17
-!    R. El Khatib : 98-02-26 : NFPMOIS
+!        R. El Khatib : 98-02-26 : NFPMOIS
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of LRPOLE in 'CALL CHIEN'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -272,33 +276,21 @@
       IF (.NOT.LELAM) THEN
         CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,
      &   NDLON,NLOENG,NMENG,ZGEMU,NHTYP,NFLEVG,VP00,VALH,
-     &   VBH,LRPOLE,NQUAD,ITEST,NDGSAG,NDGENG,ZEPS,LLFICP,
+     &   VBH,NQUAD,ITEST,NDGSAG,NDGENG,ZEPS,LLFICP,
      &   NULOUT)
-        LLPOLE=LRPOLE.AND.NDGSAG.LT.0
       ELSE
         CALL CCHIEN (CLLEC,KUNTIN,ITEST)
-        LLPOLE=.FALSE.
         LLFICP=.FALSE.
       ENDIF
 
       IF (LLFICP) THEN
         WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
-        IDEB1=0
-        IF (LLPOLE) THEN
-          WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
-          KDEB2=0
-          KFIN=NDGLG+1
-        ELSE
-          WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAIN POLES '
-          KDEB2=1
-          KFIN=NDGLG
-        ENDIF
       ELSE
         WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
-        KDEB2=1
-        KFIN=NDGLG
       ENDIF
-      IF (LLFICP.AND..NOT.LLPOLE) THEN
+      KDEB2=1
+      KFIN=NDGLG
+      IF (LLFICP) THEN
         KINDEX=NLOENG(1)
       ELSE
         KINDEX=0

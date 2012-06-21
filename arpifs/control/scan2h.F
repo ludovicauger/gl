@@ -7,7 +7,7 @@
       USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,NFFTCR   ,NSTOP    ,
      &            NPROC    ,LMLTSK   ,LIOFOU1  ,LIOTMDT  ,LIODTND  ,
      &            LIOFOU15 ,LIOGPP   ,LIOCFU   ,LIOXFU   ,LIOGPUA  ,
-     &            LSLAG    ,LRPOLE   ,LMLTTH   ,LFPOS    ,LIOGAUX  ,
+     &            LSLAG    ,LMLTTH   ,LFPOS    ,LIOGAUX  ,
      &            LOBSC1   ,LMESSP   ,LALLOPR
       USE YOMJG    , ONLY : LIOFCE   ,NIOFCE
       USE YOMFFT   , ONLY : NFFTW
@@ -92,6 +92,8 @@
 !        Modified : 94-04-08 M.Hamrud (upper air grid point workfile)
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
 !        Modified by D. Dent (OCTOBER 1997): replace SECOND by USER_CLOCK
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -372,26 +374,16 @@
         ENDDO
 
         IF (NSLWIDE.NE.0.AND..NOT.LMESSP) THEN
-          IF (LRPOLE) THEN
-            IGLN=0
-            IGLX=NDGL+1
-          ELSE
-            IGLN=1
-            IGLX=NDGL
-          ENDIF
+          IGLN=1
+          IGLX=NDGL
           DO JGL=IGLN,IGLX
             CALL EVCLEAR(NSC2EV(JGL))
             CALL EVCLEAR(NSC2EVO(JGL))
           ENDDO
         ENDIF
         IF (LLHFP.AND..NOT.LMESSP) THEN
-          IF (LRPOLE) THEN
-            IGLN=0
-            IGLX=NDGL+1
-          ELSE
-            IGLN=1
-            IGLX=NDGL
-          ENDIF
+          IGLN=1
+          IGLX=NDGL
           DO JGL=IGLN,IGLX
             CALL EVCLEAR(NSC2EVH(JGL))
           ENDDO

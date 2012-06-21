@@ -7,15 +7,14 @@
       USE YEMDIM   , ONLY : NBZONG   ,NBZONL
       USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NDOMFP
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,
-     &            RLONW    ,RLONE    ,NFPSIZEG ,NFPLUN   ,NFPLUX   ,
-     &            NFPGUN   ,NFPGUX   ,NFPGP    ,NFPZONL  ,NFPZONG  ,
-     &            NFPD1
+     &            RLONW    ,RLONE    ,NFPLUN   ,NFPLUX   ,
+     &            NFPGUN   ,NFPGUX   ,NFPZONL  ,NFPZONG
       USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,
      &            ELONR    ,ELATR    ,ELON1    ,ELAT1    ,ELON2    ,
      &            ELAT2    ,ELON0    ,ELAT0    ,EBETA
       USE YOMCT0   , ONLY : LFPART2  ,LELAM
       USE YOMCST   , ONLY : RPI      ,RA
-      USE YOMARG   , ONLY : NARGS    ,UGEMU    ,UBETA
+      USE YOMARG   , ONLY : NARGS    ,UGEMU    ,UBETA    ,USTRET
 
 #ifdef DOC
 
@@ -24,8 +23,7 @@
 !     PURPOSE.
 !     --------
 !        SETS DEFAULT VALUES, THEN READS NAMELIST NAMFPD AND CHECKS IT.
-!        COMPUTES TOTAL NUMBER OF OUTPUT POINTS (INCLUDING THE POLES IF
-!        THE OUTPUT GRID IS GAUSSIAN).
+!        COMPUTES TOTAL NUMBER OF OUTPUT POINTS.
 
 !**   INTERFACE.
 !     ----------
@@ -68,6 +66,12 @@
 !        Modified : 98-06-09 R. El Khatib (Set default latlon domain inside
 !                   aladin small enough to remain 2 rows within the model area
 !                   in order not to degenerate horizontal interpolations.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - remove obsolete comments about poles.
+!         - remove poles from NFPD1 calculation for spherical geometry output.
+!        Modified : 98-07-07  R. El Khatib (Move computation of NFPD1 to SUFPG)
+!        Modified : 98-10-01  R. El Khatib (Move computation of NFPSIZEG to SUFPG1)
+!        Modified : 98-10-01  R. El Khatib (Remove NFPGP)
 !     ------------------------------------------------------------------
 #endif
 
@@ -100,6 +104,15 @@
         NFPZONL=0
         NFPZONG=0
       ELSEIF (LELAM.AND.(CFPFMT.EQ.'LELAM'.OR.CFPFMT.EQ.'MODEL')) THEN
+!       Read namelist or command line, waiting for a cleanup
+        CALL POSNAM(NULNAM,'NEMGEO')
+        READ(NULNAM,NEMGEO)
+        IF (NARGS.NE.0.OR.LFPART2) THEN
+          ELAT1=MOD(UGEMU(5)*180./RPI,360.)
+          ELON1=MOD(UGEMU(4)*180./RPI,360.)
+          ELAT2=MOD(UGEMU(7)*180./RPI,360.)
+          ELON2=MOD(UGEMU(6)*180./RPI,360.)
+        ENDIF
 !       Default values as the LAM model
         IF (NDOMFP.EQ.0) THEN
           NLAT(1)=NDGUX-NDGUN+1
@@ -114,30 +127,21 @@
         NFPGUX=NDGUX
         NFPZONL=NBZONL
         NFPZONG=NBZONG
-        IF (NARGS.NE.0.OR.LFPART2) THEN
-          RLATS(1)=MOD(UGEMU(5)*180./RPI,360.)
-          RLONW(1)=MOD(UGEMU(4)*180./RPI,360.)
-          RLATN(1)=MOD(UGEMU(7)*180./RPI,360.)
-          RLONE(1)=MOD(UGEMU(6)*180./RPI,360.)
-          IF (RLATS(1).GT.180.+ZEPS) THEN
-            RLATS(1)=RLATS(1)-360.
-          ENDIF
-          IF (RLATN(1).GT.180.+ZEPS) THEN
-            RLATN(1)=RLATN(1)-360.
-          ENDIF
-          IF (RLONW(1).GT.180.+ZEPS) THEN
-            RLONW(1)=RLONW(1)-360.
-          ENDIF
-          IF (RLONE(1).GT.180.+ZEPS) THEN
-            RLONE(1)=RLONE(1)-360.
-          ENDIF
-        ELSE
-          CALL POSNAM(NULNAM,'NEMGEO')
-          READ(NULNAM,NEMGEO)
-          RLATS(1)=ELAT1
-          RLONW(1)=ELON1
-          RLATN(1)=ELAT2
-          RLONE(1)=ELON2
+        RLATS(1)=ELAT1
+        IF (RLATS(1).GT.180.+ZEPS) THEN
+          RLATS(1)=RLATS(1)-360.
+        ENDIF
+        RLATN(1)=ELAT2
+        IF (RLATN(1).GT.180.+ZEPS) THEN
+          RLATN(1)=RLATN(1)-360.
+        ENDIF
+        RLONW(1)=ELON1
+        IF (RLONW(1).GT.180.+ZEPS) THEN
+          RLONW(1)=RLONW(1)-360.
+        ENDIF
+        RLONE(1)=ELON2
+        IF (RLONE(1).GT.180.+ZEPS) THEN
+          RLONE(1)=RLONE(1)-360.
         ENDIF
       ELSEIF (.NOT.LELAM.AND.CFPFMT.EQ.'LELAM') THEN
         IF     (CFPDOM(1).EQ.'BELG') THEN
@@ -485,7 +489,7 @@
               ZLAMAX= ZZGLAT(NDLUN+1,NDGUX-1)
               ZLAMIN= ZZGLAT(NDLUN+1,NDGUN+1)
               ZLOMAX= ZZGLAM(NDLUX-1,NDGUN+1)
-              ZLOMIN= ZZGLAM(NDLUN+1,NDGUN-1)
+              ZLOMIN= ZZGLAM(NDLUN+1,NDGUN+1)
               DO JI=NDLUN+1,NDLUX-1
                 ZLAMAX=MIN(ZZGLAT(JI,NDGUX-1),ZLAMAX)
                 ZLAMIN=MAX(ZZGLAT(JI,NDGUN+1),ZLAMIN)
@@ -541,10 +545,8 @@
         ENDIF
       ENDIF
 
-
 !*       3. CHECK VALUES
 !           ------------
-
 
       IERR=0
       CL=' '
@@ -609,61 +611,25 @@
         ENDIF
       ENDDO
 
-      IF (IERR.GT.0) CALL ABOR1('SUFPD: ABOR1 CALLED')
 
-
-!*       4. COMPUTE TOTAL NUMBER OF OUTPUT POINTS
-!           -------------------------------------
-
-
-
-      IF (CFPFMT.EQ.'LELAM'.OR.(LELAM.AND.(CFPFMT.EQ.'MODEL'))) THEN
-        DO J=1, NFPDOM
-          NFPSIZEG(J)=(NFPLUX-NFPLUN+1)*(NFPGUX-NFPGUN+1)
-        ENDDO
-      ELSE
-        DO J=1, NFPDOM
-          NFPSIZEG(J)=NLAT(J)*NLON(J)
-        ENDDO
-      ENDIF
-
-      NFPGP=0
-      DO J=1, NFPDOM
-        NFPGP=NFPGP+NFPSIZEG(J)
-      ENDDO
-
-      IF (CFPFMT.EQ.'LELAM'.OR.(LELAM.AND.(CFPFMT.EQ.'MODEL'))) THEN
-        NFPD1=NLON(1)*NLAT(1)
-        IF (NDOMFP.EQ.0.AND.NFPD1.NE.NFPGP) THEN
-          CALL ABOR1('NDOMFP=0 BUT EXTENTION ZONE EXISTS')
-        ENDIF
-      ELSEIF (CFPFMT.EQ.'GAUSS'.OR.
-     &        (.NOT.LELAM.AND.(CFPFMT.EQ.'MODEL'))) THEN
-        NFPD1=NLON(1)*(NLAT(1)+2)
-      ELSE
-        NFPD1=NFPGP
-      ENDIF
-
-
-!*       5. PRINT OUT FINAL VALUES
+!*       4. PRINT OUT FINAL VALUES
 !           ----------------------
 
 
       WRITE(UNIT=NULOUT,FMT='('' COMMON YOMFPD'')')
       IF (NFPDOM.GT.0) THEN
         WRITE(UNIT=NULOUT,FMT=
-     &   '('' (J CFPDOM NLAT NLON RLATN RLATS RLONW RLONE NFPSIZEG)'')')
-        WRITE(UNIT=NULOUT,FMT='(2('' ('',I2,1X,A7,2I5,4F8.2,I7,'')''))')
+     &   '('' (J CFPDOM NLAT NLON RLATN RLATS RLONW RLONE)'')')
+        WRITE(UNIT=NULOUT,FMT='(2('' ('',I2,1X,A7,2I5,4F8.2,'')''))')
      &      (J,CFPDOM(J),NLAT(J),NLON(J),RLATN(J),RLATS(J),RLONW(J),
-     &       RLONE(J),NFPSIZEG(J),J=1,NFPDOM)
-        WRITE(UNIT=NULOUT,FMT='('' NFPGP = '',I7,
+     &       RLONE(J),J=1,NFPDOM)
+        WRITE(UNIT=NULOUT,FMT='(
      &   '' NFPLUN = '',I4,'' NFPLUX = '',I4,'' NFPGUN = '',I4,
      &   '' NFPGUX = '',I4,'' NFPZONL = '',I4,'' NFPZONG = '',I4)')
-     &   NFPGP,NFPLUN,NFPLUX,NFPGUN,NFPGUX,
-     &   NFPZONL,NFPZONG
-        WRITE(UNIT=NULOUT,FMT='('' NFPD1 = '',I7)')NFPD1
+     &   NFPLUN,NFPLUX,NFPGUN,NFPGUX,NFPZONL,NFPZONG
       ENDIF
 
+      IF (IERR.GT.0) CALL ABOR1('SUFPD: ABOR1 CALLED')
 
       RETURN
       END SUBROUTINE SUFPD

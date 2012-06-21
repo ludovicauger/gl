@@ -52,6 +52,8 @@
 !        Modified 97-08-04 G.Hello : read external files or traj (801)
 !        Modified 97-10-30 F.Veerse  (No call to WRTTL at DMN)
 !        Modified 97-05-23 L. Dragulanescu : ALADIN 3DVAR
+!        Modified 98-09-24 C. Fischer+C. Soci: read traj in core if NTRAJE=0
+!        Modified 98-10-14 R. El Khatib Full-POS Aladin extension zone
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LCRAYPVP ,
@@ -67,7 +69,7 @@
       USE YOMMP    , ONLY : NOUTTYPE
       USE YOMSENS  , ONLY : NJROPT
       USE YOMVAR   , ONLY : LTRREF
-
+      USE YOMFPG   , ONLY : LFPEZO
       IMPLICIT LOGICAL(L)
       CHARACTER*1 CDCONF
 
@@ -123,7 +125,12 @@
       IF(LLB) THEN
         IF(NTRAJE.EQ.0) THEN
           IF (LL801 .AND. NJROPT.EQ.1) THEN
-            CALL RD801
+            IF (.NOT.LTRREF.AND..NOT.LTRAJ) THEN
+              CALL COPTRA(CDCONF)
+              IF (LELAM) CALL ECOPTRA(CDCONF)
+            ELSE
+              CALL RD801
+            ENDIF
           ELSE 
             CALL COPTRA(CDCONF)
             IF (LELAM) CALL ECOPTRA(CDCONF)
@@ -151,7 +158,15 @@
       ENDIF
       IF(LLV) THEN
         IF(NCONF.EQ.821.OR.((NCONF.EQ.801).AND.(NJROPT.EQ.1)))THEN
-          IF (LELAM) THEN
+          IF(NTRAJE.EQ.0) THEN
+            CALL COPTRA(CDCONF)
+            IF (LELAM) THEN
+              CALL ECOPTRA(CDCONF)  
+              CALL ADD3TO5
+              CALL SUSPE0
+              CALL SUESPE0
+            ENDIF
+          ELSE IF (LELAM) THEN
             CALL RDTRA(CDCONF)
             CALL ECOPTRA(CDCONF)
             CALL ADD3TO5
@@ -253,6 +268,9 @@
               CALL WRSFP(CDCONF)
             ENDIF
           ELSE
+            IF (LFPEZO) THEN
+              CALL FPEZO2H('D')
+            ENDIF
             CALL WRHFP(CDCONF)
           ENDIF
         ENDIF

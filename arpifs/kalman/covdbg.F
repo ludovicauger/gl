@@ -43,6 +43,8 @@
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of ZPHYS layout
 !        Modified : 98-03-17  R. El Khatib    SPREORD
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2
@@ -88,7 +90,7 @@
 
       WRITE(NULOUT,*) 'GRIDPOINT VALUES :'
       CALL SPREORD(1,VBZG,ZVBZG,.TRUE.)
-      CALL SPEREESM(1,1,ZVBZG,ZPHYS,.FALSE.)
+      CALL SPEREESM(1,1,ZVBZG,ZPHYS)
       DO JGL=1,NDGL
         WRITE(NULOUT,132) JGL,(ZPHYS(JJ+NSTAGP(JGL)),JJ=1,8)
 132     FORMAT(1X,I3,':',8(1X,E8.2))

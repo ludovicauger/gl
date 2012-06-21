@@ -1,5 +1,5 @@
       SUBROUTINE LEGVINAD(KM,KMLOC,KFLSUR,KFIELD,PSPVOR,PSPDIV,PREELU,
-     &                    PREELV,PLPBUF,LDPOLE)
+     &                    PREELV,PLPBUF)
 
 
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSPEC2   ,NTMAX    ,
@@ -19,8 +19,7 @@
 
 !**   Interface.
 !     ----------
-!     *CALL* LEGVINAD(KM,KFLSUR,KFIELD,PSPVOR,PSPDIV,PREELU,PREELV,PLPBUF,
-!                   LDPOLE)
+!     *CALL* LEGVINAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -33,7 +32,6 @@
 !           PREELU                     : fourier space u wind (output)
 !           PREELV                     : fourier space v wind (output)
 !           PLPBUF(NBLIOLP,NIOBFLP)    : IO buffer
-!           LDPOLE                     : true if pole point requested
 
 !        Implicit arguments :
 !        --------------------
@@ -60,6 +58,8 @@
 !        L.Isaksen    modified 95-06-06 Reordering of spectral arrays
 !        MPP Group    modified 95-10-01 Adapted for Message Passing
 !        M.Hamrud     modified 95-12-22 Change of PREELx layout
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDPOLE, and code under LDPOLE.
 
 !     ------------------------------------------------------------------
 #endif
@@ -93,16 +93,10 @@
 !*       5.    DIVISION BY A*COS(THETA) SYMMETRIC/ANTISYMMETRIC RECOMBINATION.
 !              --------------------------------------
 
-
-!*       5.3   ASSYMETRIC/SYMMETRIC RECOMBINATION.
+!*       5.2   ASSYMETRIC/SYMMETRIC RECOMBINATION.
       CALL ASRE1BOAD(KFIELD,KM,ZAOA,ZSOA,PREELU)
       IV=2*KFIELD+1
       CALL ASRE1BOAD(KFIELD,KM,ZAOA(0,IV),ZSOA(0,IV),PREELV)
-
-!*       5.2   POLE COMPUTATIONS.
-      IF(LDPOLE) THEN
-        CALL ABOR1(' ERROR LEGVINAD - POLES NOT IMPLEMENTED')
-      ENDIF
 
 !*       5.1   DIVISON BY A*COS(THETA)
       ISL=NDGNH-NDGLU(KM)+1

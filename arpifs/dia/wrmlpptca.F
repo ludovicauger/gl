@@ -2,7 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NTCSR
-      USE YOMCT0   , ONLY : NCONF    ,LRPOLE
+      USE YOMCT0   , ONLY : NCONF
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NFTC1    ,NGTC     ,
@@ -63,6 +63,9 @@
 !       Modified : 96-11    M.Janiskova (writting transmission coef. 
 !                                        for radiation)
 !       Modified : 97-11-14 correction of writting spectral fields
+!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0.
+!        - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -85,7 +88,6 @@
 !*       1.1   OPEN FILES: REFERENCE TRAJECTORY OR CURRENT TRAJECTORY
       IREP=0
       IINC=0
-      LLPOLE = LRPOLE .AND. NDGSA.LE.0
 
       CLR1 = CFNTC(1:5)
       CLR2 = CFNTC(6:9)

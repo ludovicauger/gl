@@ -7,21 +7,20 @@
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSEFRE   ,NSPEC2   ,
-     &            NFLEVL   ,NSPEC2G
+     &            NSPEC2G
       USE YOMCT0   , ONLY : LELAM
-      USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+      USE YOMGEM   , ONLY : NBDYSZ
       USE YOMLUN   , ONLY : NULOUT   ,NULASS
-      USE YOMMP    , ONLY : NBSETSP  ,MYSETB   ,MYPROC   ,MYSETA   ,
-     &            NPTRLL
+      USE YOMMP    , ONLY : MYPROC   ,MYSETA
       USE YOMOP    , ONLY : NASPIO
       USE YOMMPG   , ONLY : NPOSSP
-      USE QACTEX   , ONLY : LAEUVT   ,LAEKAL
+      USE QACTEX   , ONLY : LAEUVT   ,LAEHUM   ,LAEKAL
       USE QASSET   , ONLY : ESIG
       USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
 #ifdef DOC
 !* BUT : CALCUL DES ECART-TYPES D'ERREUR D'ANALYSE POUR PHI ET HU (SI ELLES
-!* ---   ONT ETE ANALYSEES BIEN SUR !!!) SUR LES NFLEV NIVEAUX DU MODELE.
+!* ---   ONT ETE ANALYSEES BIEN SUR !!!) SUR LES NFLEVG NIVEAUX DU MODELE.
 !*       OUVERTURE ET ALIMENTATION DU FICHIER STATISTIQUE PAR CES DEUX CHAMPS
 !*       (POUR INTEGRATION DANS LE CALCUL DES ECART-TYPES D'ERREUR DE
 !*       PREVISION DANS LA FUTURE ANALYSE QUI UTILISERA UN GUESS FABRIQUE A
@@ -51,14 +50,14 @@
 !*                             en points de grille).
 !*     95-12-25 Y. Bouteloup : Recuperation d'ecarts types utiles en previsibilite
 !*     97-12-15 D. Giard     : call to EREESPESM
-!      98-02-13 R. El Khatib : DIWRSPE -> DIWRSPE+SPREORD
+!*     98-02-13 R. El Khatib : DIWRSPE -> DIWRSPE+SPREORD
 !****--------------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
       CHARACTER *8 CLTYP(2*NFLEVG)
       INTEGER ILEV(2*NFLEVG)
-      REAL ZCH1(NBDYSZ,NFLEVL), ZCH2(NBDYSZ,NFLEVL), ZECH(NSPEC2)
+      REAL ZCH1(NBDYSZ,NFLEVG), ZCH2(NBDYSZ,NFLEVG), ZECH(NSPEC2)
       REAL ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
       REAL ZSPECG(NSPEC2G,2*NFLEVG), ZDATA(NSEFRE)
 
@@ -84,60 +83,59 @@
 
 !*    3.1.  Passage des champs d'ecart-type dans l'espace spectral
 
-      IF (MYSETB.EQ.NBSETSP) THEN
-
-        DO JN = 1 , NFLEVL
-          DO JPG = 1 , NBDYSZ
-            ZCH1(JPG,JN)=RSGPHI(JN,JPG)
-            ZCH2(JPG,JN)=RSGHUM(JN,JPG)
-          ENDDO
+      DO JN = 1 , NFLEVG
+        DO JPG = 1 , NBDYSZ
+          ZCH1(JPG,JN)=RSGPHI(JN,JPG)
+          ZCH2(JPG,JN)=RSGHUM(JN,JPG)
         ENDDO
+      ENDDO
 
-        INUML=0
-        IF ( .NOT. LELAM ) THEN
-          CALL REESPEDM(NFLSUR,NFLEVL,ZICH1,ZCH1)
-          CALL REESPEDM(NFLSUR,NFLEVL,ZICH2,ZCH2)
-        ELSE
-          CALL EREESPEDM(NFLSUR,NFLEVL,ZICH1,ZCH1)
-          CALL EREESPEDM(NFLSUR,NFLEVL,ZICH2,ZCH2)
-        ENDIF
-        DO JLEV = 1 , NFLEVL
-          IJLEVG=NPTRLL(MYSETB)+JLEV-1
-          INUML=INUML+1
-          CLTYP(INUML)='ETAPHI'
-          ILEV(INUML)=IJLEVG
-          ZECH(:)=ZICH1(JLEV,:)
-          IF (NASPIO(1,INUML).NE.MYPROC) THEN
-            IOPROC=NASPIO(1,INUML)
-            CALL DIWRSPE(IOPROC,INUML,0,IJLEVG,NSPEC2,ZECH)
-          ELSE
-            IND=1
-            DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
-              ZSPECG(JSP,INUML)=ZECH(IND)
-              IND=IND+1
-            ENDDO
-          ENDIF
-          INUML=INUML+1
-          ZECH(:)=ZICH2(JLEV,:)
-          CLTYP(INUML)='ETAHU'
-          ILEV(INUML)=IJLEVG
-          IF (NASPIO(1,INUML).NE.MYPROC) THEN
-            IOPROC=NASPIO(1,INUML)
-            CALL DIWRSPE(IOPROC,INUML,0,IJLEVG,NSPEC2,ZECH)
-          ELSE
-            IND=1
-            DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
-              ZSPECG(JSP,INUML)=ZECH(IND)
-              IND=IND+1
-            ENDDO
-          ENDIF
-        ENDDO
-
+      IF ( .NOT. LELAM ) THEN
+        CALL REESPEDM(NFLSUR,NFLEVG,ZICH1,ZCH1)
+        CALL REESPEDM(NFLSUR,NFLEVG,ZICH2,ZCH2)
+      ELSE
+        CALL EREESPEDM(NFLSUR,NFLEVG,ZICH1,ZCH1)
+        CALL EREESPEDM(NFLSUR,NFLEVG,ZICH2,ZCH2)
       ENDIF
+
+!*    3.2.  Envoi des champs aux processeurs concernes
+
+      CALL SUARPIO(2)
+      INUML=0
+      DO JLEV = 1 , NFLEVG
+        INUML=INUML+1
+        CLTYP(INUML)='ETAPHI'
+        ILEV(INUML)=JLEV
+        ZECH(:)=ZICH1(JLEV,:)
+        IF (NASPIO(1,INUML).NE.MYPROC) THEN
+          IOPROC=NASPIO(1,INUML)
+          CALL DIWRSPE(IOPROC,INUML,0,JLEV,NSPEC2,ZECH)
+        ELSE
+          IND=1
+          DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
+            ZSPECG(JSP,INUML)=ZECH(IND)
+            IND=IND+1
+          ENDDO
+        ENDIF
+        INUML=INUML+1
+        ZECH(:)=ZICH2(JLEV,:)
+        CLTYP(INUML)='ETAHU'
+        ILEV(INUML)=JLEV
+        IF (NASPIO(1,INUML).NE.MYPROC) THEN
+          IOPROC=NASPIO(1,INUML)
+          CALL DIWRSPE(IOPROC,INUML,0,JLEV,NSPEC2,ZECH)
+        ELSE
+          IND=1
+          DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
+            ZSPECG(JSP,INUML)=ZECH(IND)
+            IND=IND+1
+          ENDDO
+        ENDIF
+      ENDDO
 
       KBSOUT=INUML
 
-!*    3.2.  Alimentation fichier
+!*    3.3.  Alimentation fichier apres reception des champs
 
       WRITE(NULOUT,'(/,'' --> alimentation par ecart-types''
      &                ,'' d erreur d analyse'')')

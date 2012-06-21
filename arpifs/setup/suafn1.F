@@ -50,6 +50,7 @@
 !        Modified by D. Giard (97-12-16) - frozen soil water
 !        R. El Khatib : 98-04-06 simplifications
 !        R. El Khatib : 98-04-06 Do not pack orography by default
+!        C. Fischer : 98-09-10 change name of passive scalars
 !     ------------------------------------------------------------------
 #endif
 
@@ -107,7 +108,7 @@
         CNUA15='UPPER_AIR.15'  ; NBUA15=24 ; NSUA15=24
         CNUA16='UPPER_AIR.16'  ; NBUA16=24 ; NSUA16=24
         DO JVAR=1,JPOSSCVA
-          WRITE(CNSCVA(JVAR),'(''SCALAIRE.'',I3.3)') JVAR
+          WRITE(CNSCVA(JVAR),'(''#'',I3.3,''.SCALAR '')') JVAR
           NBSCVA(JVAR)=24
           NSSCVA(JVAR)=24
         ENDDO
@@ -300,7 +301,7 @@
         CNUA15='UPPER_AIR.15'  ; NBUA15=24 ; NSUA15=24
         CNUA16='UPPER_AIR.16'  ; NBUA16=24 ; NSUA16=24
         DO JVAR=1,JPOSSCVA
-          WRITE(CNSCVA(JVAR),'(''SCALAIRE.'',I3.3)') JVAR
+          WRITE(CNSCVA(JVAR),'(''#'',I3.3,''.SCALAR '')') JVAR
           NBSCVA(JVAR)=24
           NSSCVA(JVAR)=24
         ENDDO

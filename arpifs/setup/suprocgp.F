@@ -1,112 +1,174 @@
-      subroutine suprocgp
+      SUBROUTINE SUPROCGP(KPROCGP)
 
-!****   suprocgp  ****  routine to initialize array NUMPROCGP         
-!
-!       purpose
-!       -------
-! For each model grid point : compute processor number which treats this point
-!
-! This subroutine replaces gl2ll(kglatno,kglonno,kpe,klolatno,klolonno)
-!
-      USE YOMDIM, ONLY : NDGLG
-      USE YOMGEM, ONLY : NLOENG, NGPTOTG
-      USE YOMMP , ONLY : NUMPROCGP, NSTA, NONL, NPTRFRSTLAT,NFRSTLAT,
-     &                   NLSTLAT
-      USE YOMCT0, ONLY : NPROCA, NPROCB
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCT0   , ONLY : NPROCA   ,NPROCB
+      USE YOMDIM   , ONLY : NDGLG
+      USE YOMGEM   , ONLY : NLOENG   ,NGPTOTG
+      USE YOMMP    , ONLY : NSTA     ,NONL     ,NFRSTLAT ,NLSTLAT  ,
+     &          NPTRFRSTLAT, NPTRLSTLAT
 
-      implicit logical(l)
+#ifdef DOC
 
-! optimise case with nprocb = 1
+!**** *SUPROCGP*  - Setup processor number - Fullpos
 
-      if (nprocb .eq. 1) then
-! find only the a-set
-      irof = 1
-      do kglatno = 1,ndglg
-       do kglonno = 1,nloeng(kglatno)
-         iaset=1
-         do ja=1,nproca
-           igloff=nptrfrstlat(ja)
-           if(ja.gt.1) then
-             if(nlstlat(ja-1).eq.nfrstlat(ja)) then
-               ifirst=nlstlat(ja-1)
-               if(kglatno.gt.ifirst) then
-                 iaset=ja
-               elseif (kglatno.eq.ifirst) then
-                 if(nonl(igloff,1).gt.0.and.
-     &              nsta(igloff,1).le.kglonno) iaset=ja
-               endif
-             else
-               ifirst=nlstlat(ja-1)+1
-               if(kglatno.ge.ifirst) iaset=ja
-             endif
-           endif
-         enddo
-         numprocgp(irof) = iaset
-         irof = irof+1
-       enddo
-      enddo
+!     PURPOSE.
+!     --------
+!        To initialize the array telling for each model point which 
+!        processor treats this point
 
-! general case if nprocb > 1
-      else
+!**   INTERFACE.
+!     ----------
+!       *CALL* *SUPROCGP*
 
-! find first a-set
-     
-      irof = 1
-      do kglatno = 1,ndglg
-       do kglonno = 1,nloeng(kglatno)
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!         OUTPUT : 
+          KPROCGP : processor number corresponding to each point
 
-         iaset=1
-         do ja=1,nproca
-           igloff=nptrfrstlat(ja)
-           if(ja.gt.1) then
-             if(nlstlat(ja-1).eq.nfrstlat(ja)) then
-               ifirst=nlstlat(ja-1)
-               if(kglatno.gt.ifirst) then
-                 iaset=ja
-               elseif (kglatno.eq.ifirst) then
-                 do jb=1,nprocb
-                   if(nonl(igloff,jb).gt.0.and.
-     &              nsta(igloff,jb).le.kglonno) iaset=ja
-                 enddo
-               endif
-             else
-               ifirst=nlstlat(ja-1)+1
-               if(kglatno.ge.ifirst) iaset=ja
-             endif
-           endif
-         enddo
+!        IMPLICIT ARGUMENTS
+!        --------------------
+!        See module above
 
-!  find the b-set
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
 
-         ibset=-999
-         igloff=nptrfrstlat(iaset)
-         igl1  =nfrstlat(iaset)
-         igl2  =nlstlat(iaset)
-         do jgl=igl1,igl2
-           if(jgl.eq.kglatno) then
-             do jb=1,nprocb
-               ist=nsta(igloff+jgl-igl1,jb)
-               iend=nsta(igloff+jgl-igl1,jb)+nonl(igloff+jgl-igl1,jb)-1
-               if(kglonno.ge.ist.and.kglonno.le.iend) then
-                 ibset=jb
-                 klolonno=kglonno-ist+1
-               endif
-             enddo
-           endif
-         enddo
+!     EXTERNALS.
+!     ----------
+!       None
 
-         if(iaset.le.0.or.iaset.gt.nproca.or.ibset.le.0
-     &     .or.ibset.gt.nprocb) call abor1('gl2ll : error')
-         klolatno=kglatno-nfrstlat(iaset)+1
-         kpe=(ibset-1)*nproca + iaset
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+!        Documentation about FULL-POS.
 
-         numprocgp(irof) = kpe
-         irof = irof+1
-       enddo
-      enddo
+!     AUTHOR.
+!     -------
+!        ???
 
-      endif
+!     MODIFICATIONS.
+!     --------------
+!        Original     : ??? 
+!        R. El Khatib : 98-10-06 Cleanups
+!     ------------------------------------------------------------------
+#endif
 
-      return
-      end
-           
+      IMPLICIT LOGICAL(L)
+
+      INTEGER, INTENT(OUT) :: KPROCGP(NGPTOTG)
+
+!     IGPTOTL : Number of model points in each processor
+
+      INTEGER IGPTOTL(NPROCA,NPROCB)
+
+!-----------------------------------------------------------------------
+
+
+!     1. Number of model points in each processor
+!        ----------------------------------------
+
+      IGPTOTT = 0
+      DO JA=1,NPROCA
+        DO JB=1,NPROCB
+          IGPTOT=0
+          DO JGL=NPTRFRSTLAT(JA),NPTRLSTLAT(JA)
+            IGPTOT=IGPTOT+NONL(JGL,JB)
+          ENDDO
+          IGPTOTL(JA,JB)=IGPTOT
+          IGPTOTT=IGPTOTT + IGPTOTL(JA,JB)
+        ENDDO
+      ENDDO
+      IF (IGPTOTT .NE. NGPTOTG) THEN
+        WRITE(NULOUT,*) 'SUPROCGP : NGPTOTG = ',NGPTOTG
+        WRITE(NULOUT,*) 'SUPROCGP : IGPTOTT = ',IGPTOTT
+        CALL ABOR1('SUPROCGP : IGPTOTT .NE. NGPTOTG ! ')
+      ENDIF
+
+
+!     2. Processor number each model point belongs
+!        -----------------------------------------
+
+      IF (NPROCB.EQ.1) THEN
+
+!       Optimised initialization of array KPROCGP :
+        IFRSTGP=1
+        DO JA=1,NPROCA
+          DO JB=1,NPROCB
+            IPROC=(JB-1)*NPROCA + JA
+            ILASTGP=IFRSTGP + IGPTOTL(JA,JB) - 1
+            DO JGP=IFRSTGP,ILASTGP
+              KPROCGP(JGP)=IPROC
+            ENDDO
+            IFRSTGP=ILASTGP+1
+          ENDDO
+        ENDDO
+
+      ELSE      ! NPROCB test
+
+!       General case when NPROCB > 1
+        IROF = 1
+        DO JGLG = 1,NDGLG
+          DO JLONG = 1,NLOENG(JGLG)
+
+!           find first a-set
+            IASET=1
+            DO JA=1,NPROCA
+              IGLOFF=NPTRFRSTLAT(JA)
+              IF (JA.GT.1) THEN
+                IF (NLSTLAT(JA-1).EQ.NFRSTLAT(JA)) THEN
+                  IFIRST=NLSTLAT(JA-1)
+                  IF (JGLG.GT.IFIRST) THEN
+                    IASET=JA
+                  ELSEIF (JGLG.EQ.IFIRST) THEN
+                    DO JB=1,NPROCB
+                      IF (NONL(IGLOFF,JB).GT.0.AND.
+     &                    NSTA(IGLOFF,JB).LE.JLONG) THEN
+                        IASET=JA
+                      ENDIF
+                    ENDDO
+                  ENDIF
+                ELSE
+                  IFIRST=NLSTLAT(JA-1)+1
+                  IF (JGLG.GE.IFIRST) THEN
+                    IASET=JA
+                  ENDIF
+                ENDIF
+              ENDIF
+            ENDDO
+
+!           Then find the b-set
+            IBSET=-999
+            IGLOFF=NPTRFRSTLAT(IASET)
+            IGL1  =NFRSTLAT(IASET)
+            IGL2  =NLSTLAT (IASET)
+            DO JGLA=IGL1,IGL2
+              IF (JGLA.EQ.JGLG) THEN
+                IGLL=JGLA-IGL1+IGLOFF
+                DO JB=1,NPROCB
+                  IST=NSTA(IGLL,JB)
+                  IEND=NSTA(IGLL,JB)+NONL(IGLL,JB)-1
+                  IF (JLONG.GE.IST.AND.JLONG.LE.IEND) THEN
+                    IBSET=JB
+                  ENDIF
+                ENDDO
+              ENDIF
+            ENDDO
+
+!           Test the validity and setup
+            IF (IASET.LE.0.OR.IASET.GT.NPROCA.OR.
+     &          IBSET.LE.0.OR.IBSET.GT.NPROCB) THEN
+              WRITE(NULOUT,*) 'ERROR COMPUTING KPROCGP'
+              CALL ABOR1('SUPROCGP : ABOR1 CALLED')
+            ELSE
+              KPROCGP(IROF) = IASET + (IBSET-1)*NPROCA
+              IROF = IROF+1
+            ENDIF
+
+          ENDDO
+        ENDDO
+
+      ENDIF
+
+
+      RETURN
+      END SUBROUTINE SUPROCGP

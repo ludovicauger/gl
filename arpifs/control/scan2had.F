@@ -5,7 +5,7 @@
      &            NPROMA   ,NGPBLKS
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NTASKS   ,NFFTCR   ,LMLTSK   ,LIOFOU1  ,
-     &            LIOTMDT  ,LIOFOU15 ,LIOGPP   ,LSLAG    ,LRPOLE   ,
+     &            LIOTMDT  ,LIOFOU15 ,LIOGPP   ,LSLAG    ,
      &            LMLTTH   ,LMESSP   ,LALLOPR
       USE YOMJG    , ONLY : LIOFCE   ,NIOFCE
       USE YOMFFT   , ONLY : NFFTW
@@ -70,6 +70,8 @@
 !        Modified : 95-10-30 M.Hamrud (Change CDCONF def.)
 !        Modified : 96-02-20 L.Isaksen (Message Passing option added)
 !        Modified : 97-10-02 D.Dent    (SECOND replaced by USER_CLOCK)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -226,13 +228,8 @@
         ENDDO
 
         IF(NSLWIDE.NE.0) THEN
-          IF (LRPOLE) THEN
-            IGLN=0
-            IGLX=NDGL+1
-          ELSE
-            IGLN=1
-            IGLX=NDGL
-          ENDIF
+          IGLN=1
+          IGLX=NDGL
           DO JGL=IGLN,IGLX
             CALL EVCLEAR(NSC2EV(JGL))
             CALL EVCLEAR(NSC2EVO(JGL))

@@ -48,6 +48,7 @@
 !     Modifications.
 !     --------------
 !        Original : 93-05-05
+!        T. Szabo, D. Iorgulescu: 98-10-26 Correction of bugs in the new lbc
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,LGRAQ    ,LGPL     ,LGPI     ,
@@ -145,6 +146,10 @@
 
 #include "fcttrm.h"
 
+!     ------------------------------------------------------------------
+
+      ZRG2=RG*RG
+
 ! NO SEMI-IMPLICIT NOR DELTA-M TERM IF ADIABATIC NNMI ITERATION
 
       ZBDT=0.
@@ -224,13 +229,13 @@
           ZDIFFU = ZDELTU
      &           * (POROGL(JROF)*PUT0L(JROF,NFLEVG)
      &             +POROGM(JROF)*PVT0L(JROF,NFLEVG)
-     &             +2*PUT0(JROF,NFLEVG)*POROGLL(JROF)
-     &             +2*PVT0(JROF,NFLEVG)*POROGLM(JROF))
+     &             +PUT0(JROF,NFLEVG)*POROGLL(JROF)
+     &             +PVT0(JROF,NFLEVG)*POROGLM(JROF))
           ZDIFFV = ZDELTV
      &         * (POROGL(JROF)*(PVT0L(JROF,NFLEVG)-PVORT0(JROF,NFLEVG))
      &           +POROGM(JROF)*(PDIVT0(JROF,NFLEVG)-PUT0L(JROF,NFLEVG))
-     &           +2*PUT0(JROF,NFLEVG)*POROGLM(JROF)
-     &           +2*PVT0(JROF,NFLEVG)*POROGMM(JROF))
+     &           +PUT0(JROF,NFLEVG)*POROGLM(JROF)
+     &           +PVT0(JROF,NFLEVG)*POROGMM(JROF))
         ZWTL =-SITLAF(2)/(PRE0F(JROF,2)-PRE0F(JROF,1))
         ZWSL =-SITLAF(NFLEVG)/(PRE0F(JROF,NFLEVG)-PRE0F(JROF,NFLEVG-1))
         PSVD1(JROF,1)  = PSVD1(JROF,1) - RG*RG*ZWTL*(PSPD0(JROF,1)-

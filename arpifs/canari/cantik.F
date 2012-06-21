@@ -46,8 +46,8 @@
       INTEGER   ITOTW(0:JPNVX),  ICORW(0:JPNVX)
       INTEGER   IINCW1(0:JPNVX), IINCW2(0:JPNVX), IINCW3(0:JPNVX)
       INTEGER   IINCW4(0:JPNVX), IINCW5(0:JPNVX)
-      INTEGER   IADWH(500),IADWQ(500),IADWT(500)
-      REAL      ZPPPH(500),ZPPPQ(500),ZPPPT(500)
+      INTEGER   IADWH(500),IADWQ(500),IADWT(500),IADWU(500),IADWV(500)
+      REAL      ZPPPH(500),ZPPPQ(500),ZPPPT(500),ZPPPU(500),ZPPPV(500)
       REAL      ZWTOT(JPNOTP,0:JPNVX),  ZWCOR(JPNOTP,0:JPNVX)
       REAL      ZWINC1(JPNOTP,0:JPNVX), ZWINC2(JPNOTP,0:JPNVX)
       REAL      ZWINC3(JPNOTP,0:JPNVX), ZWINC4(JPNOTP,0:JPNVX)
@@ -130,38 +130,53 @@
           INBWAG = INTREA(ROBSAR(IADO+NCMNLV))
           IOLN   = 0
 !
-!  si conversion des humidites relatives des SYNOPs et des TEMPs
-!
-          IF ( LLH2Q ) THEN
-            IADWH  = 0
-            IADWQ  = 0
-            IADWT  = 0
-            ZPPPH  = 0.
-            ZPPPQ  = 0.
-            ZPPPT  = 0.
-            INBH   = 0
-            INBQ   = 0
-            INBT   = 0
-            DO JW = 1 , INBWAG
-              IADW = IADO + ICMHLN + (JW-1)*ICMBLN
-              IVNM = INTREA(ROBSAR(IADW+NCMVNM))
-              IF ( IVNM.EQ.NVNUMB(5) .OR. IVNM.EQ.NVNUMB(7) ) THEN
-                INBH        = INBH + 1
-                IADWH(INBH) = JW
-                ZPPPH(INBH) = ROBSAR(IADW+NCMPPP)
-              ELSE IF ( IVNM.EQ.NVNUMB(63) ) THEN
-                INBQ        = INBQ + 1
-                IADWQ(INBQ) = JW
-                ZPPPQ(INBQ) = ROBSAR(IADW+NCMPPP)
-              ELSE IF ( IVNM.EQ.NVNUMB(8) .OR. IVNM.EQ.NVNUMB(10) ) THEN
-                INBT        = INBT + 1
-                IADWT(INBT) = JW
-                ZPPPT(INBT) = ROBSAR(IADW+NCMPPP)
-              ELSE
-                CYCLE
-              ENDIF
-            ENDDO
-          ENDIF
+!  saisie d'informations utilisees lors du controle de coherence des codes
+!  des humidites specifiques des SYNOPs et des TEMPs et des couples de
+!  composantes du vent
+!  
+          IADWH  = 0
+          IADWQ  = 0
+          IADWT  = 0
+          IADWU  = 0
+          IADWV  = 0
+          ZPPPH  = 0.
+          ZPPPQ  = 0.
+          ZPPPT  = 0.
+          ZPPPU  = 0.
+          ZPPPV  = 0.
+          INBH   = 0
+          INBQ   = 0
+          INBT   = 0
+          INBU   = 0
+          INBV   = 0
+          DO JW = 1 , INBWAG
+            IADW = IADO + ICMHLN + (JW-1)*ICMBLN
+            IVNM = INTREA(ROBSAR(IADW+NCMVNM))
+            IF ( IVNM.EQ.NVNUMB(5) .OR. IVNM.EQ.NVNUMB(7) ) THEN
+              INBH        = INBH + 1
+              IADWH(INBH) = JW
+              ZPPPH(INBH) = ROBSAR(IADW+NCMPPP)
+            ELSE IF ( IVNM.EQ.NVNUMB(63) ) THEN
+              INBQ        = INBQ + 1
+              IADWQ(INBQ) = JW
+              ZPPPQ(INBQ) = ROBSAR(IADW+NCMPPP)
+            ELSE IF ( IVNM.EQ.NVNUMB(8) .OR. IVNM.EQ.NVNUMB(10) ) THEN
+              INBT        = INBT + 1
+              IADWT(INBT) = JW
+              ZPPPT(INBT) = ROBSAR(IADW+NCMPPP)
+            ELSE IF ( IVNM.EQ.NVNUMB(1) .OR. IVNM.EQ.NVNUMB(56) ) THEN
+              INBU        = INBU + 1
+              IADWU(INBU) = JW
+              ZPPPU(INBU) = ROBSAR(IADW+NCMPPP)
+            ELSE IF ( IVNM.EQ.NVNUMB(2) .OR. IVNM.EQ.NVNUMB(57) ) THEN
+              INBV        = INBV + 1
+              IADWV(INBV) = JW
+              ZPPPV(INBV) = ROBSAR(IADW+NCMPPP)
+            ELSE
+              CYCLE
+            ENDIF
+          ENDDO
+
           DO JW = 1 , INBWAG
             ICFORC = 0
             ICPRET = 0
@@ -233,60 +248,134 @@
             ROBSAR(IADW+NCMFLG) = REAINT(IFLG)
           ENDDO
 
+!  controle coherence des codes qualite sur les composantes du vent
+!  ----------------------------------------------------------------
+
+          IF ( INBV.GT.INBU ) THEN
+            DO JW=1,INBV
+              IADV = IADO + ICMHLN + (IADWV(JW)-1)*ICMBLN
+              IWU  = 0
+              IF ( JW.LE.INBU .AND. 
+     &             NINT(ZPPPV(JW)*0.1).EQ.NINT(ZPPPU(JW)*0.1) ) THEN
+                IWU = JW
+              ELSE
+                DO JWU=1,INBU
+                  IF ( NINT(ZPPPV(JW)*0.1).EQ.NINT(ZPPPU(JWU)*0.1) )
+     &            IWU = JWU
+                ENDDO
+              ENDIF
+              IF ( IWU.EQ.0 ) THEN
+                IVFLG = INTREA(ROBSAR(IADV+NCMFLG))
+                IVFLG = KBIT1OU0(IVFLG,0,NCQFCO)
+                IVFLG = KBIT1OU0(IVFLG,0,NCQFPC)
+                IVFLG = KBIT1OU0(IVFLG,0,NCQFPI)
+                IVFLG = KBIT1OU0(IVFLG,1,NCQFIN)
+                ROBSAR(IADV+NCMFLG) = REAINT(IVFLG)
+              ENDIF
+            ENDDO
+          ENDIF
+
+          DO JW=1,INBU
+            IADU  = IADO + ICMHLN + (IADWU(JW)-1)*ICMBLN
+            IUFLG = INTREA( ROBSAR(IADU+NCMFLG) )
+            IUQF1 = KBITLU(IUFLG,NCQFCO,1)
+            IUQF2 = KBITLU(IUFLG,NCQFPC,1)
+            IUQF3 = KBITLU(IUFLG,NCQFPI,1)
+            IUQF4 = KBITLU(IUFLG,NCQFIN,1)
+            IUQFL = IUQF1*1000 + IUQF2*100 + IUQF3*10 + IUQF4
+            IWV   = 0
+            IF ( JW.LE.INBV .AND. 
+     &           NINT(ZPPPU(JW)*0.1).EQ.NINT(ZPPPV(JW)*0.1) ) THEN
+              IWV = JW
+            ELSE
+              DO JWV=1,INBV
+                IF ( NINT(ZPPPU(JW)*0.1).EQ.NINT(ZPPPV(JWV)*0.1) )
+     &          IWV = JWV
+              ENDDO
+            ENDIF
+            IF ( IWV.NE.0 ) THEN
+              IADV  = IADO + ICMHLN + (IADWV(IWV)-1)*ICMBLN
+              IVFLG = INTREA(ROBSAR(IADV+NCMFLG))
+              IVQF1 = KBITLU(IVFLG,NCQFCO,1)
+              IVQF2 = KBITLU(IVFLG,NCQFPC,1)
+              IVQF3 = KBITLU(IVFLG,NCQFPI,1)
+              IVQF4 = KBITLU(IVFLG,NCQFIN,1)
+              IVQFL = IVQF1*1000 + IVQF2*100 + IVQF3*10 + IVQF4
+              IF ( IUQFL.EQ.IVQFL ) THEN
+                CYCLE
+              ELSE IF ( IUQFL.GT.IVQFL ) THEN
+                IUFLG = KBIT1OU0(IUFLG,IVQF1,NCQFCO)
+                IUFLG = KBIT1OU0(IUFLG,IVQF2,NCQFPC)
+                IUFLG = KBIT1OU0(IUFLG,IVQF3,NCQFPI)
+                IUFLG = KBIT1OU0(IUFLG,IVQF4,NCQFIN)
+                ROBSAR(IADU+NCMFLG) = REAINT(IUFLG)
+              ELSE IF ( IUQFL.LT.IVQFL ) THEN
+                IVFLG = KBIT1OU0(IVFLG,IUQF1,NCQFCO)
+                IVFLG = KBIT1OU0(IVFLG,IUQF2,NCQFPC)
+                IVFLG = KBIT1OU0(IVFLG,IUQF3,NCQFPI)
+                IVFLG = KBIT1OU0(IVFLG,IUQF4,NCQFIN)
+                ROBSAR(IADV+NCMFLG) = REAINT(IVFLG)
+              ENDIF
+            ELSE
+              IUFLG = KBIT1OU0(IUFLG,0,NCQFCO)
+              IUFLG = KBIT1OU0(IUFLG,0,NCQFPC)
+              IUFLG = KBIT1OU0(IUFLG,0,NCQFPI)
+              IUFLG = KBIT1OU0(IUFLG,1,NCQFIN)
+              ROBSAR(IADU+NCMFLG) = REAINT(IUFLG)
+            ENDIF
+          ENDDO
+
 !  saisie des codes qualite pour les humidites specifiques
 !  -------------------------------------------------------
-
 !   si NCQFCO vaut 1 pour T et Hu, NCQFCO est mis a 1 pour q
 !   sinon NCQFPI vaut 1 pour q
 
-          IF ( LLH2Q ) THEN
-            DO JW = 1 , INBQ
-              IADQ   = IADO + ICMHLN + (IADWQ(JW)-1)*ICMBLN
-              IWH    = 0
-              IWT    = 0
-              ILEBON = 0
-              IF ( JW.LE.INBH .AND. 
-     &             NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPH(JW)*0.1) ) THEN
-                IWH = JW
-              ELSE
-                DO JWH = 1 , INBH
-                  IF ( NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPH(JWH)*0.1) )
-     &               IWH = JWH
-                ENDDO
-              ENDIF
-              IF ( JW.LE.INBT .AND. 
-     &             NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPT(JW)*0.1) ) THEN
-                IWT = JW
-              ELSE
-                DO JWT = 1 , INBT
-                  IF ( NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPT(JWT)*0.1) )
-     &               IWT = JWT
-                ENDDO
-              ENDIF
-              IF ( IWH.NE.0 .AND. IWT.NE.0 ) THEN
-                IADH  = IADO + ICMHLN + (IADWH(IWH)-1)*ICMBLN
-                IHFLG = INTREA(ROBSAR(IADH+NCMFLG))
-                IHQF  = KBITLU(IHFLG,NCQFCO,1)
-                IADT  = IADO + ICMHLN + (IADWT(IWT)-1)*ICMBLN
-                ITFLG = INTREA(ROBSAR(IADT+NCMFLG))
-                ITQF  = KBITLU(ITFLG,NCQFCO,1)
-                IF ( IHQF+ITQF.EQ.2 ) ILEBON = 1
-              ENDIF
-              IQFLG = INTREA( ROBSAR(IADQ+NCMFLG) ) 
-              IF ( ILEBON.EQ.1 ) THEN
-                IQFLG = KBIT1OU0(IQFLG,IUN  ,NCQFCO)
-                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPC)
-                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPI)
-                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFIN)
-              ELSE
-                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFCO)
-                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPC)
-                IQFLG = KBIT1OU0(IQFLG,IUN  ,NCQFPI)
-                IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFIN)
-              ENDIF
-              ROBSAR(IADQ+NCMFLG) = REAINT(IQFLG)
-            ENDDO
-          ENDIF
+          DO JW=1,INBQ
+            IADQ   = IADO + ICMHLN + (IADWQ(JW)-1)*ICMBLN
+            IWH    = 0
+            IWT    = 0
+            ILEBON = 0
+            IF ( JW.LE.INBH .AND. 
+     &           NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPH(JW)*0.1) ) THEN
+              IWH = JW
+            ELSE
+              DO JWH=1,INBH
+                IF ( NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPH(JWH)*0.1) )
+     &          IWH = JWH
+              ENDDO
+            ENDIF
+            IF ( JW.LE.INBT .AND. 
+     &           NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPT(JW)*0.1) ) THEN
+              IWT = JW
+            ELSE
+              DO JWT=1,INBT
+                IF ( NINT(ZPPPQ(JW)*0.1).EQ.NINT(ZPPPT(JWT)*0.1) )
+     &            IWT = JWT
+              ENDDO
+            ENDIF
+            IF ( IWH.NE.0 .AND. IWT.NE.0 ) THEN
+              IADH  = IADO + ICMHLN + (IADWH(IWH)-1)*ICMBLN
+              IHFLG = INTREA(ROBSAR(IADH+NCMFLG))
+              IHQF  = KBITLU(IHFLG,NCQFCO,1)
+              IADT  = IADO + ICMHLN + (IADWT(IWT)-1)*ICMBLN
+              ITFLG = INTREA(ROBSAR(IADT+NCMFLG))
+              ITQF  = KBITLU(ITFLG,NCQFCO,1)
+              IF ( IHQF+ITQF.EQ.2 ) ILEBON = 1
+            ENDIF
+            IQFLG = INTREA( ROBSAR(IADQ+NCMFLG) ) 
+            IF ( ILEBON.EQ.1 ) THEN
+              IQFLG = KBIT1OU0(IQFLG,IUN  ,NCQFCO)
+              IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPC)
+              IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPI)
+              IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFIN)
+            ELSE
+              IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFCO)
+              IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPC)
+              IQFLG = KBIT1OU0(IQFLG,IUN  ,NCQFPI)
+              IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFIN)
+            ENDIF
+            ROBSAR(IADQ+NCMFLG) = REAINT(IQFLG)
+          ENDDO
 
 !  statistiques sommaires sur les parametres hors liste noire
 !  ----------------------------------------------------------
@@ -426,7 +515,7 @@
           ZINCW5(J1) = 100.0 * REAL(IINCW5(J1)) / REAL(ITOTW(J1))
         ENDIF
       ENDDO
-      DO J1 = 1 , JPNOTP
+      DO J1=1,JPNOTP
         DO J2 = 1 , 7
           IF (IOLINOG(J1,J2).NE.0)
      &       WRITE (CLLINO(J1,J2),'(I9)') IOLINOG(J1,J2)

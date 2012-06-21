@@ -129,15 +129,19 @@
      &                                     ZALFAAD)
           ENDDO
         ELSE
-          DO JL=KSTART,KPROF
-            IF(LNEIGE) THEN
+          IF(LNEIGE) THEN
+            DO JL=KSTART,KPROF
               ZDELTA=MAX(0.,SIGN(1.,RTT-PT5(JL,JLEV)))
-            ELSE
-              ZDELTA=0.0
-            ENDIF
-            PT(JL,JLEV)=PT(JL,JLEV)+
+              PT(JL,JLEV)=PT(JL,JLEV)+
      &                  FOEWAD(PES(JL,JLEV),PT5(JL,JLEV),ZDELTA)
-          ENDDO
+            ENDDO
+          ELSE
+            DO JL=KSTART,KPROF
+              ZDELTA=0.0
+              PT(JL,JLEV)=PT(JL,JLEV)+
+     &                  FOEWAD(PES(JL,JLEV),PT5(JL,JLEV),ZDELTA)
+            ENDDO
+          ENDIF
         ENDIF
       ENDDO
 

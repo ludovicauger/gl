@@ -43,6 +43,8 @@
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
 !                   95-12-25 Y.Bouteloup Use of Geopotentiel 
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
 
@@ -85,19 +87,19 @@
           DO JSE=1,NSPEC2
             ZSPEC(JSE)=ZSPA3(JLEV,JSE,3)
           ENDDO  
-          CALL SPEREESM(1,1,ZSPEC,ZREEL,.FALSE.)
+          CALL SPEREESM(1,1,ZSPEC,ZREEL)
           PTF(JLEV)=ZREEL(IROF)
           PTG(JLEV)=ZREEL(IROF)
         ELSEIF (MPARAM.EQ.129) THEN
           DO JSE=1,NSPEC2
             ZSPEC (JSE)=ZSPA3(JLEV,JSE,1)
           ENDDO  
-          CALL SPEREESM(1,1,ZSPEC,ZREEL,.FALSE.)
+          CALL SPEREESM(1,1,ZSPEC,ZREEL)
           PTF(JLEV)=ZREEL(IROF)
           DO JSE=1,NSPEC2  
             ZSPEC(JSE)=ZSPA3(JLEV,JSE,3)
           ENDDO  
-          CALL SPEREESM(1,1,ZSPEC,ZREEL,.FALSE.)
+          CALL SPEREESM(1,1,ZSPEC,ZREEL)
           PTG(JLEV)=ZREEL(IROF)
         ELSE
           WRITE(0,*) 'MPARAM Improper : ',MPARAM
@@ -106,14 +108,14 @@
         DO JSE=1,NSPEC2
           ZSPEC(JSE)=ZSPA3(JLEV,JSE,4)
         ENDDO
-        CALL SPEREESM(1,1,ZSPEC,ZREEL,.FALSE.)
+        CALL SPEREESM(1,1,ZSPEC,ZREEL)
         PQ(JLEV)=ZREEL(IROF)       
       ENDDO
 
       DO JSE=1,NSPEC2
         ZSPEC(JSE)=ZSPA2(JSE,1)
       ENDDO
-      CALL SPEREESM(1,1,ZSPEC,ZREEL,.FALSE.)
+      CALL SPEREESM(1,1,ZSPEC,ZREEL)
       IF (NLOSP.EQ.0) THEN
         PSOL=EXP(ZREEL(KLON+NSTAGP(KGL)))
       ELSE   

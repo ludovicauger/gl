@@ -78,6 +78,11 @@
 !     --------------
 !        ORIGINAL : 95-09-28
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - SPEREESM looses 1 argument
+!         - ZREAL does not contain polar value any longer, the non polar
+!           values are now stored in the elements 1 to NGPTOTG.  
+!         - no polar values are written on ARPEGE files.
 !     ------------------------------------------------------------------
 #endif
 
@@ -89,6 +94,8 @@
       CHARACTER CLFNISH*13,CLLEC*16
       CHARACTER CLFN*128
       CHARACTER CLTIME*8,CLUPTRA*2
+!     * First dimension of ZREAL is let to NDLON*(NDGL+2) for consistency with
+!       EXTGPF, but the actual useful dimension is NGPTOTG.
       REAL ZREAL (NDLON*(NDGL+2),NFPXFLD)
       REAL ZRSP(0:NDLSM,NDGSA:NDGEN)
       INTEGER IFLDPTR(NFPAUXB)
@@ -294,7 +301,7 @@
             IF (NLOSP.EQ.0) THEN
               IF(ZPA2(NASM0(0),1).GT.8.E+4) THEN
                 WRITE(NULOUT,*) ' ** WRSFPMIO PS ----> LN(PS) **'
-                CALL SPEREESM(1,1,ZPA2(1,1),ZRSP,.FALSE.)
+                CALL SPEREESM(1,1,ZPA2(1,1),ZRSP)
                 DO JGL=1,NDGL
                   DO JLON=1,NLOEN(JGL)
                     ZRSP(JLON,JGL) = LOG(ZRSP(JLON,JGL))

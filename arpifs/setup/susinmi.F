@@ -7,27 +7,8 @@
       USE YOMCT0   , ONLY : LSIDG
       USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,
      &            SITLAH   ,SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,
-     &            SIMI     ,SIVP     ,NSREFDHU ,NLOSP    ,NVLAG    ,
-     &            NWLAG    ,NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,
-     &            NVINTSL  ,NITMP    ,NSITER   ,NSREFDH  ,NORMV    ,
-     &            NSLTOR   ,NDLNPR   ,NODEC    ,TSTEP    ,REPS1    ,
-     &            REPS2    ,RKROMA   ,REPSP1   ,REXPDH   ,HDIRVOR  ,
-     &            HDIRDIV  ,HDIRT    ,HDIRQ    ,HDIRPD   ,HDIRVD   ,
-     &            HDIRSV   ,HDIRSP   ,RSTRETE  ,REXPDHU  ,SLEVDHU  ,
-     &            SLEVDHU2 ,HDURVOR  ,HDURDIV  ,HDURT    ,HDURQ    ,
-     &            HDURPD   ,HDURVD   ,HDURSV   ,HDURSP   ,BETADT   ,
-     &            BETAZQ   ,REFGEO   ,SIPR     ,SITR     ,SIQR     ,
-     &            SITIME   ,FRANDH   ,SLEVDH   ,SLEVDH2  ,VMXPLA   ,
-     &            VNORM    ,VMAX1    ,VMAX2    ,VESL     ,VESLA    ,
-     &            FLCCRI   ,RFREIN   ,REPSM1   ,REPSM2   ,RCMSLP0  ,
-     &            XIDT     ,VETAON   ,VETAOX   ,HDFRVOR  ,HDFRDIV  ,
-     &            HDFRT    ,HDFRQ    ,HDFRPD   ,HDFRVD   ,HDFRSV   ,
-     &            HDFRSP   ,LVADL    ,LVADRES  ,LFREIN   ,LADVAMV  ,
-     &            LADVF    ,LCORAN   ,LIMPF    ,LQMW     ,LQMHW    ,
-     &            LQMT     ,LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,
-     &            LQMHQ    ,LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,
-     &            LQMVD    ,LQMHVD   ,L2TLAW   ,L2TLAT   ,LEVGO    ,
-     &            L2TLFF   ,LHVSV 
+     &            SIMI     ,SIVP     ,NORMV    ,REFGEO   ,SIPR     ,
+     &            SITR     ,SITIME   ,VNORM
       USE YOMCST   , ONLY : RG       ,RD
       USE YOMNMIA  , ONLY : LCONMO
 
@@ -51,12 +32,11 @@
 
 !        Explicit arguments :
 !        --------------------
-!        KULOUT : Logical unit for the output
+!        KULOUT : Logical unit for the output      (I)
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMDYN
-!        COMMON YOMARG
+!         See above.
 
 !     Method.
 !     -------
@@ -64,14 +44,15 @@
 
 !     Externals.
 !     ----------
-!     GPPRE  - compute pressures
+!     GPPREH - compute half-layers pressures
+!     GPPREF - compute full-layers pressures
 !     GPXYB  - compute auxillary variables for hybrid coordinates
-!     SUSMAP - initialize coefficients for spectral multiplications
-!              by (GM**2) (GM=map factor).
 !     SUBMAT - compute vertical structure matrix B
 !     SUHEG  - solve helmholtz equation if LSIDG=.T.
 !     RG     - from EISPACK, eigenvalue/vector solver
+!     EIGSOL - interface for RG.
 !     SCORDO - sort eigenvalues/vectors
+!     MINV   - matrix inversion.
 
 !     Called by CNT3 or CNT3AD.
 
@@ -86,6 +67,9 @@
 !     Modifications.
 !     --------------
 !        Original : 96-01-09
+!        K. YESSAD: 98-08-10: 
+!         - removal of obsolete and useless variables in  'USE YOMDYN'.
+!         - correction of some false comments.
 !     ------------------------------------------------------------------
 
 #endif

@@ -30,6 +30,8 @@
 !     MODIFIED
 !     --------
 !     98-01-02 J.M. Piriou: pole points weights are initialized to a zero value.
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!      - modification of a comment.
 
 
 !     ------------------------------------------------------------------
@@ -68,8 +70,7 @@
           DO JLON=0,NLOEN(JGL)+2
 !
 !           Compute IBIN: 1 if inside significant part
-!           of gaussian grid, 0 if ARPEGE pole points
-!           or ALADIN extension areas.
+!           of gaussian grid, 0 if ALADIN extension areas.
 !
 !           Longitude part of IBIN.
 !

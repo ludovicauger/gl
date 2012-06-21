@@ -20,7 +20,8 @@
      &            NOBFNUM
       USE YOMCST   , ONLY : RG
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MPROTP   ,MNBOTP
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MNBOTP   ,MOBPNT
+      USE YOMCMHDR , ONLY : NCMOTP   ,NCMSTD  
       USE YOMCMDDR , ONLY : NCD1OT   ,NCD1OD
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,
@@ -36,6 +37,10 @@
       USE QAOBEX   , ONLY : MNBOTL   ,NOEXLN
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE QAREF    , ONLY : REF_STAT
+      USE YOMCT0   , ONLY : NPROC
+      USE YOMMP    , ONLY : NPRCIDS  ,NCOSTLAG ,MYSENDG ,MYRECVG
+      USE YOMMPI   , ONLY : MREALT
+      USE YOMTAG   , ONLY : MTAGCOST
 
 #ifdef DOC
 !  But : impressions  destinees a eclairer l'utilisateur  de CAMELO
@@ -61,10 +66,63 @@
 #endif
       IMPLICIT LOGICAL(L)
 
-
       LOGICAL   LDONAO,LLMPTO(JPNOTP)
       CHARACTER CLAQUE(JPNOTP)*16,CLONE(JPNOTP)*16,CLADAT*11
       INTEGER   INOBOI(JPBNLA-2),INDJLO(JPBNLO)
+      INTEGER   ZNBOTL(JPNOTP),ZNBOTP(JPNOTP),ZPROTP(JPNOTP)
+      REAL ZCOMSEND(3*JPNOTP)
+      REAL ZCOMRECV(3*JPNOTP)
+!
+#include "qabitu.h"
+#include "fcobs.h"
+!
+      IBUFSEND = SIZE(ZCOMSEND)
+      IBUFRECV = SIZE(ZCOMRECV)
+      ISZFDP = JPNOTP
+!
+      ZNBOTL(:) = MNBOTL(:)
+      ZNBOTP(:) = MNBOTP(:)
+      ZPROTP(:) = 0.
+!
+      DO JO = 1 , NOBTOT
+        IADO = MOBPNT(JO)
+        IOTP = INTREA(ROBSAR(IADO+NCMOTP))
+        ISTD = INTREA(ROBSAR(IADO+NCMSTD))
+        IHALO = KBITLU(ISTD,9,1)
+        IF (IHALO.NE.1) ZPROTP(IOTP) = ZPROTP(IOTP) + 1
+      ENDDO
+
+      IF (NPROC.GT.1) THEN
+        ITAG = MTAGCOST
+        ZCOMSEND(1:ISZFDP) = ZNBOTL(:)
+        ZCOMSEND(ISZFDP+1:2*ISZFDP) = ZNBOTP(:)
+        ZCOMSEND(2*ISZFDP+1:3*ISZFDP) = ZPROTP(:)
+        DO JROC=1,NPROC-1+NCOSTLAG
+
+          IF (JROC.LT.NPROC) THEN
+            ISEND = MYSENDG(JROC)
+            CALL MPE_SEND(ZCOMSEND,IBUFSEND,MREALT,NPRCIDS(ISEND),
+     &       ITAG,0,0,0,IERR)
+            IF(IERR.LT.0) CALL ABOR1(' CAPITO : ERROR IN MPE_SEND')
+          ENDIF
+
+          IF (JROC.GT.NCOSTLAG) THEN
+            IRECV = MYRECVG(JROC)
+            CALL MPE_RECV(ZCOMRECV,IBUFRECV,MREALT,NPRCIDS(IRECV),
+     &       ITAG,0,0,0,ILREC,IRECVID,ITAGR,IERR)
+            IF(IERR.LT.0) CALL ABOR1(' CAPITO : ERROR IN MPE_RECV')
+
+            IF (ILREC.NE.3*JPNOTP) 
+     &       CALL ABOR1
+     &       ('CAPITO : RECEIVED MESSAGE HAS WRONG LENGTH')
+
+            ZNBOTL(:) = ZNBOTL(:) + ZCOMRECV(1:ISZFDP)
+	    ZNBOTP(:) = ZNBOTP(:) + ZCOMRECV(ISZFDP+1:2*ISZFDP)
+	    ZPROTP(:) = ZPROTP(:) + ZCOMRECV(2*ISZFDP+1:3*ISZFDP)
+
+          ENDIF
+        ENDDO
+      ENDIF
 
       CLADAT  = '       --  '
 
@@ -130,28 +188,27 @@
       LLMPTO = .FALSE.
 
       IF (  ( LADSY1 .OR. LADSY2 .OR. LADSY3 .OR. LADSY4 )  .AND.
-     &      MNBOTP(NSYNOP).GT.0  )               LLMPTO(NSYNOP) = .TRUE.
+     &      ZNBOTP(NSYNOP).GT.0  )               LLMPTO(NSYNOP) = .TRUE.
       IF (  ( LADAI1 .OR. LADAI2 .OR. LADAI3 )  .AND.
-     &      MNBOTP(NAIREP).GT.0  )               LLMPTO(NAIREP) = .TRUE.
+     &      ZNBOTP(NAIREP).GT.0  )               LLMPTO(NAIREP) = .TRUE.
       IF (  ( LADSB1 .OR. LADSB2 .OR. LADSB3 .OR. LADSB4 .OR.
      &        LADSB5 )  .AND. 
-     &      MNBOTP(NSATOB).GT.0 ) LLMPTO(NSATOB) = .TRUE.
+     &      ZNBOTP(NSATOB).GT.0 ) LLMPTO(NSATOB) = .TRUE.
       IF (  ( LADDR1 .OR. LADDR2 .OR. LADDR3 .OR. LADDR4 )  .AND.
-     &      MNBOTP(NDRIBU).GT.0  )               LLMPTO(NDRIBU) = .TRUE.
+     &      ZNBOTP(NDRIBU).GT.0  )               LLMPTO(NDRIBU) = .TRUE.
       IF (  ( LADTP1 .OR. LADTP2 )  .AND.
-     &      MNBOTP(NTEMP).GT.0   )               LLMPTO(NTEMP)  = .TRUE.
+     &      ZNBOTP(NTEMP).GT.0   )               LLMPTO(NTEMP)  = .TRUE.
       IF (  ( LADPL1 .OR. LADPL2 )  .AND. 
-     &      MNBOTP(NPILOT).GT.0  )               LLMPTO(NPILOT) = .TRUE.
+     &      ZNBOTP(NPILOT).GT.0  )               LLMPTO(NPILOT) = .TRUE.
       IF (  ( LADST1 .OR. LADST2 .OR. LADST3 )  .AND.
-     &      MNBOTP(NSATEM).GT.0  )               LLMPTO(NSATEM) = .TRUE.
-      IF (  LADPB1 .AND. MNBOTP(NPAOB).GT.0   )  LLMPTO(NPAOB)  = .TRUE.
-      IF (  LADSC1 .AND. MNBOTP(NSCATT).GT.0  )  LLMPTO(NSCATT) = .TRUE.
-      IF (  LADRA1 .AND. MNBOTP(NRARAD).GT.0  )  LLMPTO(NRARAD) = .TRUE.
+     &      ZNBOTP(NSATEM).GT.0  )               LLMPTO(NSATEM) = .TRUE.
+      IF (  LADPB1 .AND. ZNBOTP(NPAOB).GT.0   )  LLMPTO(NPAOB)  = .TRUE.
+      IF (  LADSC1 .AND. ZNBOTP(NSCATT).GT.0  )  LLMPTO(NSCATT) = .TRUE.
+      IF (  LADRA1 .AND. ZNBOTP(NRARAD).GT.0  )  LLMPTO(NRARAD) = .TRUE.
 
 !--------------------------------------------------------------------
 !  - 1 -  IMPRESSIONS CONCERNANT LE CHARGEMENT DES OBS.
 !         --------------------------------------------
-
 
       IAN    = NINDAT / 10000
       IMOIS  = MOD( NINDAT/100 , 100 )
@@ -167,9 +224,9 @@
         WRITE (KUNIT,1101) IJOUR,IMOIS,IAN,IHEURE,IMINUT
         WRITE (KUNIT,1103) CLADAT
         WRITE (KUNIT,1108)
-        WRITE (KUNIT,1107) MNBOTL
-        WRITE (KUNIT,1104) MNBOTP
-        WRITE (KUNIT,1105) MPROTP
+        WRITE (KUNIT,1107) ZPROTP
+        WRITE (KUNIT,1104) ZNBOTL
+        WRITE (KUNIT,1105) ZNBOTP
       ELSE
         WRITE (KUNIT,1109)
       ENDIF
@@ -186,7 +243,6 @@
 !--------------------------------------------------------------------
 !  - 2 -  IMPRESSION DES ECART-TYPES D'ERREUR D'OBSERVATION.
 !         -------------------------------------------------
-
 
       WRITE (KUNIT,1200)
 
@@ -268,40 +324,8 @@
 !  - 2.10 -  pour la categorie NRARAD
 
 !--------------------------------------------------------------------
-!  - 3 -  NOMBRE D'OBSERVATIONS PAR BOITES GEOGRAPHIQUES.
-!         ----------------------------------------------
-
-
-      ILSOTE = 1
-      IF ( ILSOTE.EQ.1 ) GOTO 1000
-
-      WRITE (KUNIT,1300)
-
-      DO J0 = 1 , JPNOTP
-
-        IF ( LLMPTO(J0) ) THEN
-          WRITE (KUNIT,1301) CLAQUE(J0),CLONE(J0),
-     &     MNBOBO(1,J0),MNBOBO(JPBNBT,J0)
-          DO J1 = 1 , JPBNLO
-            JJ    = INDJLO(J1)
-            ILONO = (JJ-1) * JPBDLO
-            ILONE = ILONO + JPBDLO
-            DO J2 = 1 , JPBNLA-2
-              INOBOI(J2) = 1 + (J2-1)*JPBNLO + JJ
-            ENDDO
-            WRITE (KUNIT,1302) ILONO,ILONE,
-     &       (MNBOBO(INOBOI(J3),J0),J3=1,JPBNLA-2)
-          ENDDO
-          WRITE (KUNIT,1303)
-        ENDIF
-
-      ENDDO
-
-!--------------------------------------------------------------------
 !  - 10 -  FORMATS.
 !          -------
-
-1000  CONTINUE
 
 1101  FORMAT(/,6X,67('*'),/,6X,'*   LECTURE DU FICHIER D''OBSERVATI',
      &       'ONS DU ',I2,'/',I2,'/',I4,' A ',I2,'H',I2,' UTC   *',/,
@@ -310,8 +334,8 @@
 1108  FORMAT(/,24X,'SY-SH',5X,'AIREP',5X,'SATOB',5X,'DRIBU',5X,' TEMP',
      &       5X,'PILOT',5X,'SATEM',5X,'PAOB ',5X,'SCAT.',5X,' RAD.',/)
 1107  FORMAT(' Nombre d''obs. lues ',10(1X,I9))
-1104  FORMAT(' Nombre d''obs. char.',10(1X,I9))
-1105  FORMAT(' (No ord-1) 1e obs. ',10(1X,I9))
+1104  FORMAT(' Nombre d''obs lu+hal',10(1X,I9))
+1105  FORMAT(' Nombre d''obs ch+hal',10(1X,I9))
 1109  FORMAT(/,8X,64('*'),/,8X,'*   La lecture des observations n''es',
      &       't pas demandee   *',/,8X,64('*'),//)
 1110  FORMAT(//,' Nombre maximum de types d''observations          ',

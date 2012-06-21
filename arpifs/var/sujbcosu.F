@@ -53,6 +53,8 @@
 !     Modifications :
 !     ---------------
 !     97-02-06 F.Bouttier : write original
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -107,7 +109,7 @@
           ENDDO
 !                  structure diagnostic does not support message passing
           IF (NPROC==1) THEN
-            CALL SPEREESM(NFLEVG,1,ZSPECS,ZREEL,.FALSE.)
+            CALL SPEREESM(NFLEVG,1,ZSPECS,ZREEL)
             DO JGL=1,NDGL
               ZBUFGP(JGL)=ZREEL(1+NSTAGP(JGL),1)
             ENDDO
@@ -195,7 +197,7 @@
           ENDDO
 !                    Structure diagnostic does not support message passing
           IF (NPROC==1) THEN
-            CALL SPEREESM(NFLEVG,1,ZSPECS,ZREEL,.FALSE.)
+            CALL SPEREESM(NFLEVG,1,ZSPECS,ZREEL)
             DO JGL=1,NDGL
               ZCORGP(JGL)=ZREEL(1+NSTAGP(JGL),1)
             ENDDO

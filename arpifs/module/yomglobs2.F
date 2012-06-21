@@ -1,6 +1,7 @@
       MODULE YOMGLOBS2
 
       IMPLICIT NONE
+      SAVE
 
       INTEGER,ALLOCATABLE :: NSELOBS(:) 
 

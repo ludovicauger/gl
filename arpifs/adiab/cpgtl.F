@@ -177,6 +177,9 @@
 !        E. Holm      : 98-01-14 Included ozone
 !        F. Veerse    : 97-11-13 Dimensions of ZUNTL9,ZVNLT9,ZTNLT9,ZSPNLT9
 !        R. El Khatib : 97-12-23 PEVT0 ,LRUBC in GPCTY
+!        Modified 98-07-31 by K. YESSAD: cleanings.
+!         - No longer third dimension to 'NLT9' arrays (removal of VESLA).
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -298,10 +301,10 @@
       REAL ZSPD9M  (NPROMA,NFLEVG)
       REAL ZSVD9M  (NPROMA,NFLEVG)
       REAL ZEDOTT9 (NPROMA,NFLEVG)
-      REAL ZUNLT9  (NPROMA,NFLEVG,2)
-      REAL ZVNLT9  (NPROMA,NFLEVG,2)
-      REAL ZTNLT9  (NPROMA,NFLEVG,2)
-      REAL ZSPNLT9 (NPROMA,NFLEVG,2)
+      REAL ZUNLT9  (NPROMA,NFLEVG)
+      REAL ZVNLT9  (NPROMA,NFLEVG)
+      REAL ZTNLT9  (NPROMA,NFLEVG)
+      REAL ZSPNLT9 (NPROMA,NFLEVG)
 
 !     === COMPUTED BY GPPRE AND GPPRETL ===
 ! ZPRE0  : (NPROMA,0:NFLEVG)     ; HALF LEVEL PRESSURE
@@ -632,9 +635,6 @@
 !              NOT CODED YET
 
 !*       1.5  INFORMATION ON INTERNAL AREAS - DIAGNOSTICS DDH
-!*            POLE POINTS (SEMI-LAG VERSION.) ARE
-!*            ASSIGNED TO AN ARBITRARY AREA, WITH A ZERO WEIGHT:
-!*            THEY ARE EXCLUDED FROM DDH DIAGNOSTICS (SEE ROUTINE SUMDDH)
 !              NOT CODED YET
 
 !*       1.6   MAP FACTOR

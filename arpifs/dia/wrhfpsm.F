@@ -11,11 +11,11 @@
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
      &            CNAMXDS
       USE YOMFPC   , ONLY : CFPFMT   ,CFPIDEN  ,NFPDOM   ,NFPPHY   ,
-     &            NFPCFU   ,NFPXFU   ,NFPGRIB  ,NDOMFP   ,LFPSPEC  ,
+     &            NFPCFU   ,NFPXFU   ,NFPGRIB  ,LFPSPEC  ,
      &            LFPNORM
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPLUN   ,
      &            NFPLUX   ,NFPGUN   ,NFPGUX   ,NFPD1
-      USE YOMFPG   , ONLY : NFPRGPG
+      USE YOMFPG   , ONLY : NFPRGPG  ,LFPEZO
       USE YOMFPIOS , ONLY : NIOFPD   ,NBLIOFPD ,NIOBFFPD ,NPCKFFPD ,
      &            NEXPBFPD ,NIOFPP   ,NBLIOFPP ,NIOBFFPP ,NPCKFFPP ,
      &            NEXPBFPP ,NFPXFLD  ,LIOFPD   ,LIOFPP
@@ -83,6 +83,8 @@
 !        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code.
 !        Modified : 98-07-07 R. El Khatib Back to shared memory code only
 !        Modified : 98-04-06 R. El Khatib (do not pack on more than 31 bits)
+!        Modified : 98-08-20 R. El Khatib (cleanups)
+!        Modified : 98-10-14 G. radnoti (fusion with ezone through EXBIP)
 !     ------------------------------------------------------------------
 #endif
 
@@ -98,9 +100,6 @@
       CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM), CLINC*4
       CHARACTER CLFNISH*13,CLLEC*16
       REAL ZREAL(NFPD1,NFPXFLD)
-      REAL,ALLOCATABLE :: ZFLDL(:)
-      REAL,ALLOCATABLE :: ZREALL(:,:)
-      REAL,ALLOCATABLE :: ZREALG(:)
       INTEGER IDFLDPTR(NDYNFPL), IPFLDPTR(NPHYFPB+NCFUFPB+NXFUFPB)
       INTEGER IULFP(JPOSDOM), IDATEF(11), IPTR(NFPDOM), IREC(NFPDOM)
       INTEGER INGRIB(NFPDOM),INBPDG(NFPDOM),INBCSP(NFPDOM)
@@ -331,6 +330,8 @@
 
       IF (LFPNORM) THEN
         WRITE(NULOUT,FMT='(''FULL-POS NORMS'')')
+        WRITE(NULOUT,FMT='(29X,3(6X,A7,9X))') 
+     &   'AVERAGE','MINIMUM','MAXIMUM'
       ENDIF
 
 !*       4.2 LOOP ON PACKETS OF FIELDS
@@ -346,35 +347,22 @@
 
 !        4.2.1 Extract fields
 
-        ISTGLO=0
-        ISTLOC=0
-
 !          * extracts data, put them in ZREAL.
 
         IF    (LLDYN) THEN
-          CALL EXTFPF(INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,
+          CALL EXTFPF(INF,INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,
      &     GDFPBUF,NLENDFPBL,NSTADFPB,IDFLDPTR,IBF,
-     &     NPCKFFPD,NEXPBFPD,ZREAL,NFPD1,ISTGLO)
+     &     NPCKFFPD,NEXPBFPD,ZREAL,NFPD1,1,.TRUE.)
         ELSEIF(LLPHY) THEN
-          CALL EXTFPF(INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
+          CALL EXTFPF(INF,INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
      &     GPFPBUF,NLENPFPBL,NSTAPFPB,IPFLDPTR,IBF,
-     &     NPCKFFPP,NEXPBFPP,ZREAL,NFPD1,ISTGLO)
+     &     NPCKFFPP,NEXPBFPP,ZREAL,NFPD1,1,.TRUE.)
         ENDIF
 
 !        4.2.2 biperiodicization if extension zone is required
 
-        IF ((NDOMFP.NE.0).AND.
-     &      (CFPFMT.EQ.'LELAM'.OR.
-     &       (CFPFMT.EQ.'MODEL'.AND.LELAM))) THEN
-          IF (LLDYN.OR.(LLPHY.AND..NOT.LFPART2.AND.LFPSPEC)) THEN
-!            Effective biperiodicisation
-            CALL FPBIPER(NFPLUN,NFPLUX,NFPGUN,NFPGUX,NLON(1),NLAT(1),
-     &       INF,NFPD1,ZREAL,.TRUE.,.TRUE.)
-          ELSEIF (LLPHY) THEN
-!            Fill extension zone with mean value of C+I zone
-            CALL FPBIPER(NFPLUN,NFPLUX,NFPGUN,NFPGUX,NLON(1),NLAT(1),
-     &       INF,NFPD1,ZREAL,.FALSE.,.FALSE.)
-          ENDIF
+        IF (LFPEZO) THEN
+          CALL EXBIP(LLDYN,LLPHY,IDFLDPTR,IBF,INF,IPFLDPTR,ZREAL,INF,1)
         ENDIF
 
 !        4.2.4 Loop on fields in a packet to write out on output files

@@ -1,6 +1,7 @@
       MODULE YOMDMOBA
 
       IMPLICIT NONE
+      SAVE
 
 !*
 !      YOMDMOBA (lat,lon) CORNERS OF OBS AREA

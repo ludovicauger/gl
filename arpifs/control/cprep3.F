@@ -1,5 +1,19 @@
       SUBROUTINE CPREP3
 
+      USE PARDIM   , ONLY : JPMXLE   ,JPMXGL
+      USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NINIGG
+      USE YOMCT0   , ONLY : NQUAD    ,LMESSP
+      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NSEFRE   ,NSPEC2   ,
+     &            NSMAX    ,NFLEVG   ,NDGSAG   ,NDGENG 
+      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NHTYP    ,NBDYSZ   ,
+     &            NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,
+     &            VP00     ,VALH     ,VBH
+      USE YOMOP    , ONLY : CFNISH   ,CFNIGG   ,CNMCA
+      USE YOMDIF   , ONLY : JPMAXFI  ,CFIELD   ,CXREF    ,NNIVO    ,
+     &            LWIND
+
+#ifdef DOC
+
 !**** *CPREP3*  - extract some fields
 
 !     Purpose.
@@ -23,10 +37,10 @@
 
 !     Externals.
 !     ----------
-!          FAITOU
-!          FADIES
-!          FACILE
-!          FAIRME
+!        CHIEN
+!        Some FA routines: FAITOU,FADIES,FACIES,FANDAR,FACILE,FAIENC,FAIRME
+!        Some LFI routines: LFIMST,LFILAF
+!        SPREORD,SPEREESM
 
 
 !     Reference.
@@ -51,45 +65,58 @@
 !        06/06/95: L. ISAKSEN :  reordering of spectral arrays
 !        95-12-22: M.Hamrud   : Change of ZREEL layout
 !        98-03-17: R. EL KHATIB : SPREORD
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option + cleanings.
+!         - removal of LRPOLE in YOMCT0.
+!         - removal of argument .FALSE. in 'CALL SPEREESM'.
+!         - removal of argument LLPOL in 'CALL SPEUVSM'.
+!         - use CHIEN to compare the frame to the namelist variables.
+!         - bugs corrections, major cleaning.
+!         - correction of false comments.
 !     ------------------------------------------------------------------
-
-      USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NINIGG
-      USE YOMCT0   , ONLY : LRPOLE
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLON    ,NSEFRE   ,
-     &            NSPEC2
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NHTYP    ,NBDYSZ
-      USE YOMOP    , ONLY : CFNISH   ,CFNIGG   ,CNMCA
-      USE YOMDIF   , ONLY : JPMAXFI  ,CFIELD   ,CXREF    ,NNIVO    ,
-     &            LWIND
+#endif
 
       IMPLICIT LOGICAL(L)
 
-      REAL ZRREF(NDLON,0:NDGL+1),ZREXP(NDLON,0:NDGL+1)
-      REAL ZLEC1(NDLON*(NDGL+2))
-      REAL ZRDIF(NDLON,0:NDGL+1)
-      REAL ZSINLA(500),ZAHYBR(100),ZBHYBR(100)
-      REAL ZSREFI(NSEFRE)
-      REAL ZSREF(NSPEC2)
+!     LOCAL CHARACTER:
+      CHARACTER*16 CLEXP,CLEXPU,CLEXPV,CLKHI,CLPSI,CLPKHI,CLPPSI
+      CHARACTER*16 CLLEC
+
+!     LOCAL INTEGER:
+      INTEGER IDATEF(11),IPSI,IKHI
+      INTEGER INLOPA(JPMXGL/2),INOZPA(JPMXGL/2)
+
+!     LOCAL LOGICAL:
+      LOGICAL LLVENT,LLKHI,LLPSI,LLHTYP,LLFICP
+
+!     LOCAL REAL:
+      REAL ZREXP(NDLON,NDGLG)
+!     * Remark: the actual useful dimension for array ZLECE
+!       may be lower than NDLON*(NDGLG+2) according to the values of LLFICP,
+!       IHTYP and NHTYP.
+      REAL ZLECE(NDLON*(NDGLG+2))
+      REAL ZSINLA(JPMXGL/2),ZAHYBR(JPMXLE),ZBHYBR(JPMXLE)
+      REAL ZSEXPI(NSEFRE)
+      REAL ZSEXP(NSPEC2)
       REAL ZKHI(1,NSPEC2),ZPSI(1,NSPEC2)
       REAL ZREEL(NBDYSZ),ZSPEC(1,NSPEC2)
       REAL ZU(NBDYSZ),ZV(NBDYSZ)
-      INTEGER IDATEF(11),IPSI,IKHI
-      INTEGER INLOPA(500),INOZPA(500)
-      CHARACTER*16 CLREF,CLEXP,CLKHI,CLPSI,CLPKHI,CLPPSI
-      CHARACTER*16 CLLEC
-      LOGICAL LLVENT,LLKHI,LLPSI,LLPOL
+      REAL ZGEMU(NDGSAG:NDGENG)
 
 !     ------------------------------------------------------------------
 
 !*       1.    START OF ROUTINE.
 !              -----------------
-      INBARI=0
-      INBARP=0
-      IREP=0
 
 !*       1.1   INITIALISATIONS
 
+      WRITE(NULOUT,*)
       WRITE(NULOUT,*) ' ENTRANCE IN CPREP3   !!!!!!! '
+      WRITE(NULOUT,*)
+      IF (LMESSP) THEN
+        WRITE(NULOUT,*) ' DM CODE NOT AVAILABLE FOR CPREP3.'
+        CALL ABOR1('CPREP3: ABOR1 CALLED')
+      ENDIF
+
       IPSI=-1
       IKHI=-1
       CLLEC='CADRE LECTURE'
@@ -100,19 +127,25 @@
       LLKHI=.FALSE.
       LLPSI=.FALSE.
       LLVENT=.FALSE.
+      IREP=0
+      ZEPS2=1.E-10
 
 !*      1.2   OPEN INPUT FILE.
 
-      INIMES = 1
+      INIMES=1
+      INBARP=0
+      INBARI=0
       CALL FAITOU(IREP,NINISH,.TRUE.,CFNISH,'OLD',.TRUE.,
      &              .TRUE.,INIMES,INBARP,INBARI,CLLEC)
       CALL LFIMST(IREP,NINISH,.FALSE.)
       CALL LFILAF(IREP,NINISH,.FALSE.)
       CALL FADIES(IREP,NINISH,IDATEF)
+
+!     * First reading of the file frame to get IHTYP and ZSINLA.
       CALL FACIES(CLLEC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
      & INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREFER,ZAHYBR,
      & ZBHYBR,.FALSE.)
-      ZEPS2=1.E-10
+
       IF (INLOPA(1).NE.INXLON) THEN
         IF(INLOPA(1).EQ.16) THEN
           IHTYP = 1
@@ -126,25 +159,51 @@
         IHTYP = 0
       ENDIF
       IF (ZSINLA(1).GT.1.-ZEPS2) THEN
-        LLFICP=.TRUE.
         WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
         IPLUS=1
-        IST=INLOPA(1)+1
+        ILENE=INLOPA(1)
       ELSE
-        LLFICP=.FALSE.
         WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
         IPLUS=0
-        IST=1
+        ILENE=0
       ENDIF
-      IF (LLFICP.AND.INLATI.NE.NDGL+2) THEN
-        WRITE(NULOUT,FMT='(A)') ' INTERNAL FILE INCONSISTENCY '
-        CALL ABOR1('CPREP3: ABOR1 CALLED')
-      ELSEIF (.NOT.LLFICP.AND.INLATI.NE.NDGL) THEN
-        WRITE(NULOUT,FMT='(A)') ' INTERNAL FILE INCONSISTENCY '
+      IST=ILENE+1
+
+!     * CHIEN does a second call to FACIES, but we do not want to
+!       compare (NHTYP,NLOENG,NMENG) with (IHTYP,INLOPA,INOZPA)
+!       in this call to CHIEN.
+      CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
+     & NDGLG,NDLON,INLOPA(1+IPLUS),INOZPA(1+IPLUS),ZGEMU,IHTYP,
+     & NFLEVG,VP00,VALH,VBH,
+     & NQUAD,0,NDGSAG,NDGENG,ZEPS2,LLFICP,NULOUT)
+
+      WRITE(NULOUT,FMT='(A)')
+     & ' NAMELIST DATA ARE CONSISTENT WITH FILE FRAME ONES.'
+      WRITE(NULOUT,*)
+
+!*      1.3   COMPARISON OF IHTYP AND NHTYP.
+!             IHTYP has not been compared to NHTYP in CHIEN.
+!             We want to accept the following constraints.
+!             - IHTYP can be equal to NHTYP.
+!             - If NHTYP=0, IHTYP can be > 0.
+
+      INOCOH=0
+!     * Are IHTYP and NHTYP consistent?
+      LLHTYP=.NOT.((NHTYP.EQ.IHTYP).OR.(NHTYP.EQ.0))
+      IF (LLHTYP) THEN
+        INOCOH=INOCOH+1
+        WRITE(NULOUT,FMT='(A)')
+     &   ' - Inconsistent values of IHTYP and NHTYP.'
+        WRITE(NULOUT,FMT='(A)')
+     &   '   Relaunch with NHTYP=0 or NHTYP=IHTYP.'
+      ENDIF
+
+      WRITE(NULOUT,*)
+      IF (INOCOH.GT.0) THEN
         CALL ABOR1('CPREP3: ABOR1 CALLED')
       ENDIF
 
-!*      1.3   OPEN RETURN FILE.
+!*      1.4   OPEN RETURN FILE.
 
       INBARP=3
       CALL FAITOU(IREP,NINIGG,.TRUE.,CFNIGG,'UNKNOWN',.TRUE.,
@@ -158,138 +217,145 @@
 !              ---------------------
 
       DO JM=1,JPMAXFI
-        IF (NNIVO(JM).NE.-1) THEN
-          IF (NNIVO(JM).NE.0) THEN
 
-!*          2.1   READ SPECTRAL FIELDS.
+!*      2.1  CASE NNIVO=-1 : EXIT THE LOOP
 
-            CALL FACILE(IREP,NINISH,CXREF(JM)
-     &           ,NNIVO(JM),CFIELD(JM),ZSREFI,.TRUE.)
-            CALL SPREORD(1,ZSREFI,ZSREF,.TRUE.)
+        IF (NNIVO(JM).EQ.-1) EXIT
 
-!                MAIN WIND TESTING
+!*      2.2  CASE NNIVO > 0 :
+!            READ SPECTRAL FIELDS.
 
-            WRITE(NULOUT,*) 'JM=',JM,' CFIELD=',CFIELD(JM)
-            IF (LWIND.AND.(CFIELD(JM)(1:10).EQ.CLKHI(1:10))) THEN
-              WRITE(NULOUT,*) ' LLKHI IS SET'
-              LLKHI=.TRUE.
-              DO JSE=1,NSPEC2
-                ZKHI(1,JSE)=ZSREF(JSE)
-              ENDDO
-              IKHI=NNIVO(JM)
-              CLPKHI=CXREF(JM)
-            ELSEIF (LWIND.AND.(CFIELD(JM)(1:10).EQ.CLPSI(1:10))) THEN
-              WRITE(NULOUT,*) ' LLPSI IS SET'
-              LLPSI=.TRUE.
-              DO JSE=1,NSPEC2
-                ZPSI(1,JSE)=ZSREF(JSE)
-              ENDDO
-              IPSI=NNIVO(JM)
-              CLPPSI=CXREF(JM)
-            ENDIF
+        IF (NNIVO(JM).GT.0) THEN
 
-!*          2.2   RETURN IN GRID POINT SPACE OR COMPUTE WIND.
+!*        2.2.1  READ THE SPECTRAL FIELDS.
 
-            LLVENT
-     &       =LLKHI.AND.LLPSI.AND.(IPSI.EQ.IKHI).AND.(CLPPSI.EQ.CLPKHI)
+          CALL FACILE(IREP,NINISH,CXREF(JM)
+     &     ,NNIVO(JM),CFIELD(JM),ZSEXPI,.TRUE.)
+          CALL SPREORD(1,ZSEXPI,ZSEXP,.TRUE.)
 
-            IF (.NOT.(LLKHI.OR.LLPSI)) THEN
-              WRITE(NULOUT,*) 'WRITING A NON-WIND FIELD:',CFIELD(JM)
-              CLREF=CFIELD(JM)
-              DO JSE=1,NSPEC2
-                ZSPEC(1,JSE)=ZSREF(JSE)
-              ENDDO
-              CALL SPEREESM(1,1,ZSPEC,ZREEL,.FALSE.)
-              INDEX=0
-              DO JGL=1,NDGL
-                DO JLON=1,NLOEN(JGL)
-                  ZLEC1(INDEX+JLON)=ZREEL(JLON+NSTAGP(JGL))
-                ENDDO
-                INDEX=INDEX+NLOEN(JGL)
-              ENDDO
-              CALL FAIENC(IREP,NINIGG,CXREF(JM),NNIVO(JM),CLREF
-     &         ,ZLEC1,.FALSE.)
-            ELSEIF (LLVENT) THEN
-              WRITE(NULOUT,*) 'COMPUTING AND WRITING WIND COMPONENTS'
-              LLPOL=LRPOLE.AND.(NDGSA.LE.0)
-              CALL SPEUVSM(ZPSI,ZKHI,ZU,ZV,1,1,2,LLPOL)
-              INDEX=0
-              DO JGL=1,NDGL
-                DO JLON=1,NLOEN(JGL)
-                  ZLEC1(INDEX+JLON)=ZU(JLON+NSTAGP(JGL))
-                ENDDO
-                INDEX=INDEX+NLOEN(JGL)
-              ENDDO
-              CLREF='U_COMPONENT'
-              CALL FAIENC(IREP,NINIGG,CLPKHI,IKHI,CLREF,ZLEC1
-     &         ,.FALSE.)
-              INDEX=0
-              DO JGL=1,NDGL
-                DO JLON=1,NLOEN(JGL)
-                  ZLEC1(INDEX+JLON)=ZV(JLON+NSTAGP(JGL))
-                ENDDO
-                INDEX=INDEX+NLOEN(JGL)
-              ENDDO
-              CLEXP='V_COMPONENT'
-              CALL FAIENC(IREP,NINIGG,CLPPSI,IPSI,CLEXP,ZLEC1
-     &         ,.FALSE.)
-              LLKHI=.FALSE.
-              LLPSI=.FALSE.
-              LLVENT=.FALSE.
-              IPSI=-1
-              IKHI=-1
-              CLPPSI='            '
-              CLPKHI='            '
-            ENDIF
-          ELSE
+!         2.2.2  MAIN WIND TESTING.
 
-!*          2.3  READ GRID POINT FIELDS.
-
-            WRITE(NULOUT,*) 'WRITING A GRID-POINT FIELD:',CFIELD(JM)
-            CALL FACILE(IREP,NINISH,CXREF(JM),1,CFIELD(JM),ZLEC1
-     &                 ,.FALSE.)
-            IF (LLFICP) THEN
-              ILEN=INLOPA(1)
-            ELSE
-              ILEN=0
-            ENDIF
-            CLREF=CFIELD(JM)
-            IF (NHTYP.EQ.IHTYP) THEN
-              CALL FAIENC(IREP,NINIGG,CXREF(JM),1,CLREF,ZLEC1(IST)
-     &         ,.FALSE.)
-            ELSEIF (NHTYP.EQ.0) THEN
-              DO JGL=1,NDGL
-                IGL=JGL+IPLUS
-                IF (JGL.GT.NDGL/2) IGL=NDGL-JGL+1+IPLUS
-                DO JLON=1,NDLON
-                  ILON=NINT( 1.+REAL(JLON-1)*REAL(INLOPA(IGL))/
-     &             REAL(NDLON))
-                  ILON=1+MOD(ILON-1,INLOPA(IGL))
-                  ZRREF(JLON,JGL)=ZLEC1(ILON+ILEN)
-                ENDDO
-                ILEN=ILEN+INLOPA(IGL)
-              ENDDO
-              CALL FAIENC(IREP,NINIGG,CXREF(JM),1,CLREF,ZRREF(1,1)
-     &         ,.FALSE.)
-            ELSEIF (IHTYP.EQ.0) THEN
-              WRITE (NULOUT,*) ' GRID CANNOT BE REDUCED !!!'
-              CALL ABOR1('CPREP3: ABOR1 CALLED')
-            ELSE
-              WRITE (NULOUT,*) ' REDUCED GRID CANNOT BE MODIFIED !!!'
-              CALL ABOR1('CPREP3: ABOR1 CALLED')
-            ENDIF
+          WRITE(NULOUT,*) 'JM=',JM,' CFIELD=',CFIELD(JM)
+          IF (LWIND.AND.(CFIELD(JM)(1:10).EQ.CLKHI(1:10))) THEN
+            WRITE(NULOUT,*) ' LLKHI IS SET'
+            LLKHI=.TRUE.
+            DO JSE=1,NSPEC2
+              ZKHI(1,JSE)=ZSEXP(JSE)
+            ENDDO
+            IKHI=NNIVO(JM)
+            CLPKHI=CXREF(JM)
+          ELSEIF (LWIND.AND.(CFIELD(JM)(1:10).EQ.CLPSI(1:10))) THEN
+            WRITE(NULOUT,*) ' LLPSI IS SET'
+            LLPSI=.TRUE.
+            DO JSE=1,NSPEC2
+              ZPSI(1,JSE)=ZSEXP(JSE)
+            ENDDO
+            IPSI=NNIVO(JM)
+            CLPPSI=CXREF(JM)
           ENDIF
-        ELSE
-          GOTO 300
+
+!*        2.2.3   RETURN IN GRID POINT SPACE OR COMPUTE WIND.
+
+          LLVENT
+     &     =LLKHI.AND.LLPSI.AND.(IPSI.EQ.IKHI).AND.(CLPPSI.EQ.CLPKHI)
+
+          IF (.NOT.(LLKHI.OR.LLPSI)) THEN
+            WRITE(NULOUT,*) 'WRITING A NON-WIND FIELD:',CFIELD(JM)
+            CLEXP=CFIELD(JM)
+            DO JSE=1,NSPEC2
+              ZSPEC(1,JSE)=ZSEXP(JSE)
+            ENDDO
+            CALL SPEREESM(1,1,ZSPEC,ZREEL)
+            INDEX=0
+            DO JGL=1,NDGLG
+              DO JLON=1,NLOENG(JGL)
+                ZLECE(INDEX+JLON)=ZREEL(JLON+NSTAGP(JGL))
+              ENDDO
+              INDEX=INDEX+NLOENG(JGL)
+            ENDDO
+            CALL FAIENC(IREP,NINIGG,CXREF(JM),NNIVO(JM),CLEXP
+     &       ,ZLECE,.FALSE.)
+          ELSEIF (LLVENT) THEN
+            WRITE(NULOUT,*) 'COMPUTING AND WRITING WIND COMPONENTS'
+            CALL SPEUVSM(ZPSI,ZKHI,ZU,ZV,1,1,2)
+            INDEX=0
+            DO JGL=1,NDGLG
+              DO JLON=1,NLOENG(JGL)
+                ZLECE(INDEX+JLON)=ZU(JLON+NSTAGP(JGL))
+              ENDDO
+              INDEX=INDEX+NLOENG(JGL)
+            ENDDO
+            CLEXPU='U_COMPONENT'
+            CALL FAIENC(IREP,NINIGG,CLPKHI,IKHI,CLEXPU,ZLECE
+     &       ,.FALSE.)
+            INDEX=0
+            DO JGL=1,NDGLG
+              DO JLON=1,NLOENG(JGL)
+                ZLECE(INDEX+JLON)=ZV(JLON+NSTAGP(JGL))
+              ENDDO
+              INDEX=INDEX+NLOENG(JGL)
+            ENDDO
+            CLEXPV='V_COMPONENT'
+            CALL FAIENC(IREP,NINIGG,CLPPSI,IPSI,CLEXPV,ZLECE
+     &       ,.FALSE.)
+            LLKHI=.FALSE.
+            LLPSI=.FALSE.
+            LLVENT=.FALSE.
+            IPSI=-1
+            IKHI=-1
+            CLPPSI='            '
+            CLPKHI='            '
+          ENDIF
+
         ENDIF
-!                END OF MAIN LOOP
+
+!*      2.3  CASE NNIVO = 0 :
+!            READ GRID POINT FIELDS.
+
+        IF (NNIVO(JM).EQ.0) THEN
+
+!*        2.3.1  READ THE GRID POINT FIELDS.
+
+          WRITE(NULOUT,*) 'WRITING A GRID-POINT FIELD:',CFIELD(JM)
+          CALL FACILE(IREP,NINISH,CXREF(JM),1,CFIELD(JM),ZLECE
+     &     ,.FALSE.)
+
+!*        2.3.2  WRITE OUTPUT FIELDS.
+
+          CLEXP=CFIELD(JM)
+
+          IF (NHTYP.EQ.IHTYP) THEN
+
+            CALL FAIENC(IREP,NINIGG,CXREF(JM),1,CLEXP,ZLECE(IST)
+     &       ,.FALSE.)
+
+          ELSEIF ((NHTYP.EQ.0).AND.(NHTYP.NE.IHTYP)) THEN
+
+            ILEN=0
+            DO JGL=1,NDGLG
+              IGL=JGL+IPLUS
+              IF (JGL.GT.NDGLG/2) IGL=NDGLG-JGL+1+IPLUS
+              DO JLON=1,NDLON
+                ILON=NINT( 1.+REAL(JLON-1)*REAL(INLOPA(IGL))/
+     &           REAL(NDLON))
+                ILON=1+MOD(ILON-1,INLOPA(IGL))
+                ZREXP(JLON,JGL)=ZLECE(ILON+ILEN+ILENE)
+              ENDDO
+              ILEN=ILEN+INLOPA(IGL)
+            ENDDO
+            CALL FAIENC(IREP,NINIGG,CXREF(JM),1,CLEXP,ZREXP(1,1)
+     &       ,.FALSE.)
+          ENDIF
+
+        ENDIF
+
       ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       3.    CLOSE FILES.
 !              ------------
- 300  CONTINUE
+
       CALL LFILAF(IREP,NINIGG,.FALSE.)
       CALL FAIRME(IREP,NINISH,'UNKNOWN')
       CALL FAIRME(IREP,NINIGG,'UNKNOWN')

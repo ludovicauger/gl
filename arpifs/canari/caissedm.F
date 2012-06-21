@@ -16,8 +16,8 @@
 
 !  SOUS-PROGRAMME APPELE :  FACILE
 !  ---------------------    CAPDGU CAINSU
-!                           GPPRE  SPEREESM REESPESM SPREORD
-!                           ETIBIHI EBECHFI
+!                           GPPRE  SPEREEDM REESPEDM SPREORD
+!                           ETIBIHI EREESPEDM ESPEREEDM
 
 !  ARGUMENT D'ENTREE :
 !  -----------------
@@ -39,22 +39,27 @@
 !     96-12-20  M. Hamrud       Bug in Aladin call to EBECHFI
 !     97-12-15  D. Giard        Call to espereesm
 !     98-02-13  R. El Khatib    SPREORD
+!     98-08-10  K. YESSAD       removal of LRPOLE option
+!        - removal of LRPOLE in YOMCT0.
+!        - removal of code under LRPOLE.
+!        - removal of 'LLP' or '.FALSE.' in 'CALL SPEREEDM'. 
+!        - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !****------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NDLON    ,NDLUNG   ,
+      USE YOMDIM   , ONLY : NDGENL   ,NDLON    ,NDLSM    ,NDLUNG   ,
      &            NDGUNG   ,NDLUXG   ,NDGUXG   ,NDGLG    ,NDGENG   ,
-     &            NDLSM    ,NDGUNL   ,NDGUXL   ,NDLUN    ,NDLUX    ,
      &            NFLEVG   ,NFLSUR   ,NSMAX    ,NSEFRE   ,NSPEC2   ,
-     &            NSPEC2G  ,NFLEVL   ,NUMP     ,NDGSAG
+     &            NSPEC2G  ,NUMP     ,NDGSAG   ,NMSMAX
       USE YOMLUN   , ONLY : NULOUT   ,NULASE
-      USE YOMCT0   , ONLY : LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : LELAM
       USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,NGPTOT   ,
      &            NLOENG   ,NGPTOTG
       USE YOMGC    , ONLY : GELAT
       USE YOMLAP   , ONLY : NASM0    ,MYMS
-      USE YOMMP    , ONLY : NSTA     ,NONL     ,NBSETLEV ,NPTRLL   ,
-     &            MYPROC   ,NPTRFLOFF,MYSETB,MYLATS
-      USE YOMOP    , ONLY : NASPIO   ,NAGDIO
+      USE YEMLAP   , ONLY : NESM0    ,NCPLM
+      USE YOMMP    , ONLY : NSTA     ,NONL     ,MYPROC   ,NPTRFLOFF,
+     &            MYSETB
+      USE YOMOP    , ONLY : NASPIO
       USE YOMMPG   , ONLY : NPOSSP
       USE QALORI   , ONLY : RCAPRP   ,NCAMNS   ,NCAPLS
       USE QACTAN   , ONLY : NCANLI   ,NCANLS
@@ -65,12 +70,11 @@
       IMPLICIT LOGICAL (L)
 
       REAL ZEPHI(NGPTOT,NFLEVG), ZEHU (NGPTOT,NFLEVG)
-      REAL ZGESIG(NFLEVG,NGPTOTG)
-      REAL ZAEPHI(NGPTOT,NFLEVG)
       REAL ZIPHI(NFLSUR,NSPEC2), ZIHU(NFLSUR,NSPEC2)
+      REAL ZGESIG(NGPTOTG,NFLEVG), ZZEPHI(0:NDLSM,NFLEVG,NDGSAG:NDGENG)
+      REAL ZFIELDBUF(NDLON*NDGLG), ZAEPHI(NGPTOT)
       REAL ZDATA(NSEFRE), ZSPECBUF(NSPEC2G+1), ZSPEC(NSPEC2)
-      REAL ZSPHI(NFLSUR,NSPEC2), ZSHU(NFLSUR,NSPEC2)
-      REAL ZBID (NDLON,NDGENL,NFLEVG)
+      REAL ZBID(NDLON,NDGENL,NFLEVG)
       REAL ZPRESH(0:NFLEVG),ZPRESF(NFLEVG),ZPOIDS(NFLEVG),ZSTR(2)
 
       INTEGER ITOT(12,NFLEVG),ITOTL(12),ITOTV(NFLEVG)
@@ -78,9 +82,6 @@
       INTEGER ICPB(12,NFLEVG),ICPBL(12),ICPBV(NFLEVG)
       INTEGER , ALLOCATABLE :: ISTAGP(:)
       CHARACTER *1 CLVAR(10)
-
-      REAL ZZEPHI(1:NDLON,NFLEVG,NDGSAL:NDGLG)
-      REAL ZFIELDBUF(NDLON*NDGLG)
 
 #include "qastat.h"
 
@@ -100,12 +101,12 @@
 !  De meme, ce tableau ISTAGP a ete introduit dans CABANE.
 
        IF (LELAM) THEN
-        ALLOCATE(ISTAGP(1:NDGLG))
-        IROF = 1
-        DO JGL = 1 , NDGLG
-          ISTAGP(JGL)=IROF
-          IROF=IROF+NLOENG(JGL)
-        ENDDO
+         ALLOCATE(ISTAGP(1:NDGLG))
+         IROF = 1
+         DO JGL = 1 , NDGLG
+           ISTAGP(JGL)=IROF
+           IROF=IROF+NLOENG(JGL)
+         ENDDO
        ENDIF
 
 !**--------------------------------------------------------------------------
@@ -120,94 +121,70 @@
 !  Initialisation des differents tableaux
       ZEPHI(:,:) = 0.
       ZEHU (:,:) = 0.
-      ZSPHI(:,:) = 0.
-      ZSHU (:,:) = 0.
       ZIPHI(:,:) = 0.
       ZIHU (:,:) = 0.
 
 !  Lecture par les processeurs concernes
+      CALL SUARPIO(1)
       INUM=0
       DO JLEV = 1 , NFLEVG
-        IBSET=NBSETLEV(JLEV)
-        ILOCLV=JLEV-NPTRLL(IBSET)+1
-
 !   Traitement du champ concernant PHI: lecture puis envoi
         INUM=INUM+1
         IF (NASPIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,NULASE,'S',JLEV,'ETAPHI',ZDATA,.TRUE.)
           CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
           CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
-     &                 LLNOREA)
-          IF (IBSET.EQ.MYSETB) THEN
-            I=0
-            DO JSE = NPOSSP(MYPROC) , NPOSSP(MYPROC+1)-1
-              I=I+1
-              ZIPHI(ILOCLV,I)=ZSPECBUF(JSE)
-            ENDDO
-          ENDIF
+     &                 .FALSE.)
+          I=0
+          DO JSE = NPOSSP(MYPROC) , NPOSSP(MYPROC+1)-1
+            I=I+1
+            ZIPHI(JLEV,I)=ZSPECBUF(JSE)
+          ENDDO
         ENDIF
-
 !   Traitement du champ concernant HU: lecture puis envoi
         INUM=INUM+1
         IF (NASPIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,NULASE,'S',JLEV,'ETAHU',ZDATA,.TRUE.)
           CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
           CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
-     &                 LLNOREA)
-          IF (IBSET.EQ.MYSETB) THEN
-            I=0
-            DO JSE = NPOSSP(MYPROC) , NPOSSP(MYPROC+1)-1
-              I=I+1
-              ZIHU(ILOCLV,I)=ZSPECBUF(JSE)
-            ENDDO
-          ENDIF
+     &                 .FALSE.)
+          I=0
+          DO JSE = NPOSSP(MYPROC) , NPOSSP(MYPROC+1)-1
+            I=I+1
+            ZIHU(JLEV,I)=ZSPECBUF(JSE)
+          ENDDO
         ENDIF
-
       ENDDO
 
 !  Reception par les processeurs qui ne lisent pas
       INUM=0
       DO JLEV = 1 , NFLEVG
-        IBSET=NBSETLEV(JLEV)
-        ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
-
         INUM = INUM+1
         IF (NASPIO(1,INUM).NE.MYPROC) THEN
-          IF (IBSET.EQ.MYSETB) THEN
-            CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
-     &                   LLNOREA)
-            DO JSP = 1 , NSPEC2
-              ZIPHI(ILOCLV,JSP) = ZSPEC(JSP)
-            ENDDO
-          ENDIF
+          CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &                 .FALSE.)
+          DO JSP = 1 , NSPEC2
+            ZIPHI(JLEV,JSP) = ZSPEC(JSP)
+          ENDDO
         ENDIF
-
         INUM = INUM+1
         IF (NASPIO(1,INUM).NE.MYPROC) THEN
-          IF (IBSET.EQ.MYSETB) THEN
-            CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
-     &                   LLNOREA)
-            DO JSP = 1 , NSPEC2
-              ZIHU(ILOCLV,JSP) = ZSPEC(JSP)
-            ENDDO
-          ENDIF
+          CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &                 .FALSE.)
+          DO JSP = 1 , NSPEC2
+            ZIHU(JLEV,JSP) = ZSPEC(JSP)
+          ENDDO
         ENDIF
-
       ENDDO
             
 !*    1.2.  Passage en points de grille
 
-      IF ( LRPOLE ) THEN
-        LLP=.TRUE.
-      ELSE
-        LLP=.FALSE.
-      ENDIF
       IF ( .NOT. LELAM ) THEN
-        CALL SPEREEDM(NFLSUR,NFLEVL,ZSPHI,ZEPHI,LLP)
-        CALL SPEREEDM(NFLSUR,NFLEVL,ZSHU,ZEHU,LLP)
+        CALL SPEREEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
+        CALL SPEREEDM(NFLSUR,NFLEVG,ZIHU,ZEHU)
       ELSE
-        CALL ESPEREEDM(NFLSUR,NFLEVL,ZSPHI,ZEPHI)
-        CALL ESPEREEDM(NFLSUR,NFLEVL,ZSHU,ZEHU)
+        CALL ESPEREEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
+        CALL ESPEREEDM(NFLSUR,NFLEVG,ZIHU,ZEHU)
       ENDIF
 
 !**--------------------------------------------------------------------------
@@ -225,7 +202,7 @@
           IROF=NSTAGP(JLA)-1
           IF (LELAM) IROF=ISTAGP(JLA)-1
           DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+     &          NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=ZEPHI(IROF,JN)
           ENDDO
@@ -253,8 +230,8 @@
         DO JLA = 1 , NDGENL
           IROF=NSTAGP(JLA)-1
           IF (LELAM) IROF=ISTAGP(JLA)-1
-            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &          NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=ESIG(JN,IROF)
           ENDDO
@@ -303,8 +280,8 @@
         DO JLA = 1 , NDGENL 
           IROF=NSTAGP(JLA)-1
           IF (LELAM) IROF=ISTAGP(JLA)-1
-            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &          NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=ESIG(JN,IROF)
           ENDDO
@@ -332,8 +309,8 @@
         DO JLA = 1 , NDGENL
           IROF=NSTAGP(JLA)-1
           IF (LELAM) IROF=ISTAGP(JLA)-1
-            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &          NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=RSGPHI(JN,IROF)
           ENDDO
@@ -361,8 +338,8 @@
         DO JLA = 1 , NDGENL
           IROF=NSTAGP(JLA)-1
           IF (LELAM) IROF=ISTAGP(JLA)-1
-            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &          NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ZBID(JLON,JLA,JN)=RSGHUM(JN,IROF)
           ENDDO
@@ -408,8 +385,8 @@
           IROF=NSTAGP(JLA)-1
           IF (LELAM) IROF=ISTAGP(JLA)-1
           IILA=(12*(JLA-1))/NDGENL+1
-            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &      NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
+          DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
+     &          NSTA(NPTRFLOFF+JLA,MYSETB)+NONL(NPTRFLOFF+JLA,MYSETB)-1
             IROF=IROF+1
             ITOT(IILA,JN)=ITOT(IILA,JN)+1
             IF (RSGPHI(JN,IROF).GT.0.40) ICPH(IILA,JN)=ICPH(IILA,JN)+1
@@ -494,59 +471,50 @@
 !****** Passage a un tableau global pour effectuer la biperiodicisation
 !****** puis distribution du nouveau tableau sur les proc
 
-        IDIMG = NGPTOTG
-        IFLDGP = NFLEVG
         IPROC = 1
         ZZEPHI(:,:,:)=0.
         ZGESIG(:,:)=0.
-        IF (MYPROC.NE.IPROC) THEN
-          DO JFLD = 1 , IFLDGP
-            CALL DIWRGRID(MYPROC,JFLD,0,NGPTOT,ESIG(JFLD,1),.FALSE.)
-          ENDDO
-        ELSE
-          ZGESIG(:,1:NGPTOT)=ESIG(:,1:NGPTOT)
-          DO JFLD = 1 , IFLDGP
-            CALL DIWRGRID(IPROC,JFLD,1,IDIMG,ZGESIG(JFLD,1),.FALSE.)
-          ENDDO
-          DO JFLD = 1 , IFLDGP
-            DO JLA = 1 , NDGLG
-              DO JLON = 1 , NLOENG(JLA)
-                ZZEPHI(JLON,JFLD,JLA)=ZGESIG(JFLD,JLON+ISTAGP(JLA)-1)
+        DO JLEV = 1 , NFLEVG
+          IF (MYPROC.NE.IPROC) THEN
+            ZAEPHI(:)=ESIG(JLEV,:)
+            CALL DIWRGRID(IPROC,JLEV,0,NGPTOT,ZAEPHI)
+          ELSE
+            DO J = 1 , NGPTOT
+              ZGESIG(J,JLEV)=ESIG(JLEV,J)
+            ENDDO
+          ENDIF
+        ENDDO
+        IF (MYPROC.EQ.IPROC) THEN
+          DO JLEV = 1 , NFLEVG
+            CALL DIWRGRID(IPROC,JLEV,1,NGPTOTG,ZGESIG(1,JLEV))
+            DO JLA = NDGUNG , NDGUXG
+              DO JLON = NDLUNG , NDLUXG
+                ZZEPHI(JLON,JLEV,JLA)=ZGESIG(JLON+ISTAGP(JLA)-1,JLEV)
               ENDDO
             ENDDO
           ENDDO
           CALL ETIBIHI(NDLUNG,NDLON,NDGUNG,NDGLG,NFLEVG,NDLUXG,NDGUXG,0,
      &                 NDLSM,NDGSAG,NDGENG,ZZEPHI,.TRUE.,.TRUE.,NULOUT)
-          DO JFLD = 1 , IFLDGP
+          DO JLEV = 1 , NFLEVG
             DO JLA = 1 , NDGLG
-              DO JLON=1,NLOENG(JLA)
-                ZGESIG(JFLD,JLON+ISTAGP(JLA)-1) = ZZEPHI(JLON,JFLD,JLA)
-                IF (JFLD.EQ.27)
-     &           WRITE(0,*)'ZGESIG(',JFLD,',',JLON,'+ISTAGP(',JLA,')-1='
-     &                         ,JLON+ISTAGP(JLA)-1,')=',
-     &                      ZGESIG(JFLD,JLON+ISTAGP(JLA)-1)
+              DO JLON = 1 , NLOENG(JLA)
+                ZGESIG(JLON+ISTAGP(JLA)-1,JLEV) = ZZEPHI(JLON,JLEV,JLA)
               ENDDO
             ENDDO
+            DO J = 1 , NGPTOT
+              ESIG(JLEV,J)=ZGESIG(J,JLEV)
+            ENDDO
+            CALL DISGRID_C(IPROC,JLEV,0,NGPTOTG,ZGESIG(1,JLEV))
           ENDDO
         ENDIF
-        DO JFLD = 1 , IFLDGP
-          IF (MYPROC.EQ.IPROC) THEN
-            ESIG(:,1:NGPTOT) = ZGESIG(:,1:NGPTOT)
-            CALL DIWRGRID(IPROC,JFLD,0,IDIMG,ZGESIG(JFLD,1),.FALSE.) 
-!          ELSE
-!            CALL DIWRGRID(MYPROC,JFLD,1,NGPTOT,ESIG(JFLD,1),.FALSE.)
+        DO JLEV = 1 , NFLEVG
+          IF (MYPROC.NE.IPROC) THEN
+            CALL DISGRID_C(IPROC,JLEV,1,NGPTOT,ZAEPHI)
+            ESIG(JLEV,:)=ZAEPHI(:)
           ENDIF
         ENDDO
-        DO JN = 1 , NFLEVG
-          DO JLA = 1 , NDGENL
-            DO JLON = NSTA(NPTRFLOFF+JLA,MYSETB) ,
-     &                NSTA(NPTRFLOFF+JLA,MYSETB) +
-     &                NONL(NPTRFLOFF+JLA,MYSETB)-1
-              ZAEPHI(JLON+ISTAGP(JLA)-1,JN)=ESIG(JN,JLON+ISTAGP(JLA)-1)
-            ENDDO
-          ENDDO
-        ENDDO
       ENDIF
+
       RSGPHI(:,:)=ESIG(1:NFLEVG,:)
 
 !**--------------------------------------------------------------------------
@@ -554,45 +522,66 @@
 !**         ------------------------------------
 
 !**** LISSAGE SUR L'HORIZONTALE
+!        - passage espace points de grille --> espace spectral
+!        - application fonction filtre pour tronquer le spectre
+!        - passage espace spectral --> espace points de grille
+
+      DO JN = 1 , NFLEVG
+        DO JPG = 1 , NGPTOT
+          ZEPHI(JPG,JN)=RSGPHI(JN,JPG)
+        ENDDO
+      ENDDO
 
       IF ( .NOT.LELAM ) THEN
 
-        DO JN = 1 , NFLEVG
-          DO JPG = 1 , NGPTOT
-            ZEPHI(JPG,JN)=RSGPHI(JN,JPG)
-          ENDDO
-        ENDDO
-
-        CALL REESPEDM(NFLSUR,NFLEVL,ZSPHI,ZEPHI)
+        CALL REESPEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
 
         ZCST = -8.*ALOG(0.1)
         ZB   = -0.5*ZCST/(NSMAX*NSMAX)
-        DO JN = 1 , NFLEVG
-          DO JJNLOC = 1 , NUMP
-            JJN=MYMS(JJNLOC)
-            IF (JJN.NE.0) THEN
-              DO JJM = 0 , JJN
-                IND = NASM0(JJM)+(JJN-JJM)*2
-                ZSPHI(JN,IND) = ZSPHI(JN,IND)*EXP(ZB*JJN*JJN)
-                ZSPHI(JN,IND+1) = ZSPHI(JN,IND+1)*EXP(ZB*JJN*JJN)
-              ENDDO
-            ENDIF
+        DO JMLOC = 1 , NUMP
+          IM=MYMS(JMLOC)
+          DO JN = IM , NSMAX
+            IND = NASM0(IM)+(JN-IM)*2
+            ZFONC = EXP(ZB*JN*JN)
+            DO JLEV = 1 , NFLEVG
+              ZIPHI(JLEV,IND) = ZIPHI(JLEV,IND)*ZFONC
+              ZIPHI(JLEV,IND+1) = ZIPHI(JLEV,IND+1)*ZFONC
+            ENDDO
           ENDDO
         ENDDO
 
-        CALL SPEREEDM(NFLSUR,NFLEVL,ZSPHI,ZEPHI,.FALSE.)
-
-        DO JN = 1 , NFLEVG
-          DO JPG = 1 , NGPTOT
-            ESIG(JN,JPG)=ZEPHI(JPG,JN)
-          ENDDO
-        ENDDO
+        CALL SPEREEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
 
       ELSE
 
-        CALL EBECHFI(ZAEPHI,ZEPHI)
+        CALL EREESPEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
+
+        ZRBELL = -2.*LOG(0.1)
+        DO JM = 1 , NUMP
+          IM = MYMS(JM)
+          DO JN = 0 , NCPLM(IM)-1
+            ZARG = (REAL(JN)/REAL(NSMAX))**2 +
+     &             (REAL(IM)/REAL(NMSMAX))**2
+            ZTLUM = EXP(-ZRBELL*ZARG)
+            ISTART = NESM0(IM)+4*JN
+            IEND   = ISTART + 3
+            DO JIND = ISTART , IEND
+              DO JLEV = 1 , NFLEVG
+                ZIPHI(JLEV,JIND) = ZIPHI(JLEV,JIND)*ZTLUM
+              ENDDO
+            ENDDO
+          ENDDO
+        ENDDO
+
+        CALL ESPEREEDM(NFLSUR,NFLEVG,ZIPHI,ZEPHI)
 
       ENDIF
+
+      DO JN = 1 , NFLEVG
+        DO JPG = 1 , NGPTOT
+          ESIG(JN,JPG)=ZEPHI(JPG,JN)
+        ENDDO
+      ENDDO
 
       DO JN = 1 , NFLEVG
         DO JLA = 1 , NDGENL

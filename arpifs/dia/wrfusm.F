@@ -45,6 +45,9 @@
 !        Modified : 94-06-06 by J.L. Ricard (Cleaning LFSOIL)
 !        Modififed: 95-06-02 by R. El Khatib (GRNORMA)
 !        Modified : 95-10-22 by M.Hamrud (inteface block for EXTGPFT)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option. 
+!         As consequences, no polar values are written on FA files and
+!         the length of data written on files is now NGPTOTG.
 !        -----------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
@@ -54,7 +57,7 @@
      &            LNEBPAR  ,LTSTRD   ,LTSTRC   ,LTSTRT   ,LTFPLC   ,
      &            LTFPLS   ,LTFR     ,LTNEB
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
+      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOTG
       USE YOMCT0   , ONLY : LIOCFU   ,LRPLANE
       USE YOMPHY   , ONLY : LCONDWT  ,LNEIGE   ,LOZONE   ,LSOLV
       USE YOMSTA   , ONLY : STPRE
@@ -65,6 +68,9 @@
       USE YOMGC    , ONLY : GM
 
       IMPLICIT LOGICAL (L)
+!     * Dimension of ZREAL is provisionally let to NDLON*(NDGL+2) for
+!       consistency with call to EXTGPFT, but actually only the NGPTOTG
+!       first elements are used. 
       REAL ZREAL(NDLON*(NDGL+2),2*(NFLEVG+1))
       INTEGER IFLDPT(NFDCFU)
 
@@ -80,11 +86,8 @@
 
       ZREAL=0.
 
-!     Number of points to be written out on file : reduced grid + poles :
-      IRD=NLOEN(1)+NLOEN(NDGL)
-      DO JGL=1,NDGL
-        IRD=IRD+NLOEN(JGL)
-      ENDDO 
+!     Number of points to be written out on file:
+      IRD=NGPTOTG
 ! LAST LAYER PRESSURE SUPERIOR TO 850 HPA, 550 HPA
       CALL SEAPRE(85000.,INF850,STPRE,NFLEVG)
       CALL SEAPRE(55000.,INF550,STPRE,NFLEVG)
@@ -139,7 +142,7 @@
      &     NBLIOCF,LIOCFU,GFUBUF,NLENGFUB,NSTAGFUB,IFLDPT,
      &     NPCKFCF,NEXPBCF,ZREAL)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1,NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -151,7 +154,7 @@
           CALL FAIENC(IREP,KNUMER,CXREF(2),IJLEV,CFIELD(2),
      &     ZREAL(1,IFLDM),.FALSE.)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1,NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -184,7 +187,7 @@
           CALL FAIENC(IREP,KNUMER,CXREF(3),IJLEV1,CFIELD(3),
      &     ZREAL(1,IFLDM),.FALSE.)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1,NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -208,7 +211,7 @@
           CALL FAIENC(IREP,KNUMER,CXREF(4),IJLEV1,CFIELD(4),
      &     ZREAL(1,IFLDM),.FALSE.)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1,NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -270,7 +273,7 @@
           CALL FAIENC(IREP,KNUMER,CXREF(7),IJLEV,CFIELD(7),
      &     ZREAL(1,IFLDM),.FALSE.)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1,NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)
@@ -295,7 +298,7 @@
           CALL FAIENC(IREP,KNUMER,CXREF(8),IJLEV,CFIELD(8),
      &     ZREAL(1,IFLDM),.FALSE.)
           IF (LRPLANE) THEN
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1,NDGL
               DO JLON=1,NLOEN(JGL)
                 ZREAL(INDEX+JLON,IFLDM)=ZREAL(INDEX+JLON,IFLDM)

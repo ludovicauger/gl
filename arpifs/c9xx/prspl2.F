@@ -33,33 +33,37 @@
 
 !         Y. BOUTELOUP and M. DEQUE   1 FEB 91.
 !         Modified by P. Le Moigne: 98-01-22, scalar product in LAM case.
+!         Modified by P. Le Moigne: 98-09-29, minimization parallelized.
 
 
       USE YOMDIM   , ONLY : NSMAX
       USE YOMCT0   , ONLY : LELAM
+      USE YOM_DISTRIBUTED_VECTORS
 
       IMPLICIT LOGICAL(L)
 
-      REAL PA(KN),PB(KN)
+      TYPE (DISTRIBUTED_VECTOR),    INTENT(IN)  :: PA,PB
+      REAL,INTENT(OUT) :: PS
+      REAL ZPA(KN),ZPB(KN)
 
 !     ------------------------------------------------------------------
 
 !*    1. PROCESSING.
 !        -----------
 
-      PS = 0.
       IF (.NOT.LELAM) THEN
+        PS = 0.
+        ZPA(:)=PA
+        ZPB(:)=PB
         DO JI=1,KN
-          PS = PS + 2.*PA(JI)*PB(JI)
+          PS = PS + 2.*ZPA(JI)*ZPB(JI)
         ENDDO
         DO JI=0,NSMAX
           IJI=1+JI*(JI+1)
-          PS=PS-PA(IJI)*PB(IJI)
+          PS=PS-ZPA(IJI)*ZPB(IJI)
         ENDDO
       ELSE
-        DO JI=1,KN
-          PS = PS + PA(JI)*PB(JI)
-        ENDDO
+        PS=DOT_PRODUCT(PA,PB)
       ENDIF
 
       RETURN

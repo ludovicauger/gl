@@ -59,6 +59,8 @@
 !        Modified 95-10-12 F. Veerse     Add an argument to BALADS interface
 !        Modified 96-04-04 L.Isaksen     Add an argument to BALADS interface
 !        Modified 97-11-14 E.Andersson   GOM-Variables more flexible
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,NFLSUR   ,
@@ -278,7 +280,7 @@
                 ZPSI(NSPINDX(III))=VBZX(III)*RLAPDI(JN)
               ENDDO
             ENDDO
-            CALL SPEREESM(1,1,ZPSI,ZTRA,.FALSE.)
+            CALL SPEREESM(1,1,ZPSI,ZTRA)
             DO JGL=1,NDGL
               DO JLON=1,NDLON
                 ZGDPT(JLON,JGL)=ZTRA(JLON+NSTAGP(JGL))

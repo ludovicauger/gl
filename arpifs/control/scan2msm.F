@@ -23,7 +23,6 @@
 !     ----------   
 !                  SC2CGAPTC - compute pointers for gridpoint array
 !                              corresponding to radiation coefficients
-!                  SC2GTP  - get pole values
 !                  FTINVH  - inverse Fourier tranform
 !                  CPG     - non-lagged part of grid point computations
 !                  CPG2    - non-lagged part of grid point computations (2D)
@@ -75,6 +74,12 @@
 !        97-12-02 P.Le Moigne cdconf(3:3)='2' in case of canari and Aladin
 !        98-02-10 F.Taillefer change of CANARI data flux (CAPOTX call)
 !        97-12-18 E. Holm     Ozone included in assimilation/Eulerian model
+!        98-07-31 K. YESSAD   Removal of useless RSQM2 in 'CALL CPG'.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        - removal of false comments about calls to SC2GTP.
+!        98-08-27 R.El Khatib cleanup adiabatic pp
+!        98-10-08 R.El Khatib remove useless ISTGLO while calling ENDVPOS or HPOSLAG
 
 !    -------------------------------------------------------------------
 
@@ -85,7 +90,7 @@
      &            NPROMV   ,LGPUA    ,LSPQ     ,LSPO3    ,NFPGT0B  ,
      &            NDSUR1
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LIOGPUA  ,LSLAG    ,
-     &            LRPOLE   ,LMLTTH   ,LFPOS    ,LSPRT    ,LOBS     ,
+     &            LMLTTH   ,LFPOS    ,LSPRT    ,LOBS     ,
      &            LOBSC1   ,LOBSREF  ,LMESSP   ,LRETC    ,LWRTC    ,
      &            LIOGPP   ,LRUBC
       USE YOMCT3   , ONLY : NSTEP
@@ -142,8 +147,6 @@
       USE YOMPHY   , ONLY : LMPHYS
       USE YOMMP    , ONLY : NPSP
       USE YOMMPAUX , ONLY : TIMARI
-      USE YOMLEG   , ONLY : RSQM2
-      USE YOMFPT0  , ONLY : FPTS0
       USE YOMSTOPH , ONLY : RSTOPHU  ,RSTOPHV  ,RSTOPHT  ,RSTOPHQ
       USE YOMPM3A  , ONLY : NKVERT
       USE QASSET   , ONLY : ESIG
@@ -335,13 +338,8 @@
 
         IF (LSPRT) THEN
           IF (NSLBCT(3,IMLAT) .EQ. 1) THEN
-            IF (LRPOLE) THEN
-              ISTROW=MAX(0,NSLBCT(1,IMLAT))
-              IENDROW=MIN(NDGL+1,NSLBCT(2,IMLAT))
-            ELSE
-              ISTROW=MAX(1,NSLBCT(1,IMLAT))
-              IENDROW=MIN(NDGL,NSLBCT(2,IMLAT))
-            ENDIF
+            ISTROW=MAX(1,NSLBCT(1,IMLAT))
+            IENDROW=MIN(NDGL,NSLBCT(2,IMLAT))
             IF (CDCONF(3:3).EQ.'A'.OR.CDCONF(3:3).EQ.'B') THEN
               CALL CTVTOT(ISTROW,IENDROW,IDUM,IDUM
      &                   ,ZGT0(1,ITT0),ZGT0(1,IQT0)
@@ -462,7 +460,7 @@
      &                ,ZWORK,IMLAT,PSLBUF1,PSLBUF2
      &                ,RCORI(IOFF),GEMU(IOFF),GSQM2(IOFF),GELAM(IOFF)
      &                ,GESLO(IOFF),GECLO(IOFF),GM(IOFF),RATATH(IOFF)
-     &                ,RATATX(IOFF),RSQM2(IOFF),GOMVRL(IOFF)
+     &                ,RATATX(IOFF),GOMVRL(IOFF)
      &                ,GOMVRM(IOFF),GNORDL(IOFF),GNORDM(IOFF)
      &                ,OROG(IOFF),OROGL(IOFF),OROGM(IOFF),OROGLL(IOFF)
      &                ,OROGMM(IOFF),OROGLM(IOFF)
@@ -525,21 +523,11 @@
             IENDROWL = MIN(NDGL,NSLBCT(2,IMLATLAG))
             IF (LMLTSK .AND. NSLWIDE.NE.0) THEN
               IF(LSLAG) THEN
-                IF (LRPOLE) THEN
-                  IGLN=0
-                  IGLX=MIN(NDGL+1,IENDROWL+NSLWIDE)
-                ELSE
-                  IGLN=1
-                  IGLX=MIN(NDGL,IENDROWL+NSLWIDE)
-                ENDIF
+                IGLN=1
+                IGLX=MIN(NDGL,IENDROWL+NSLWIDE)
               ELSE
-                IF (LRPOLE) THEN
-                  IGLN=0
-                  IGLX=MIN(NDGL+1,IENDROWL)
-                ELSE
-                  IGLN=1
-                  IGLX=MIN(NDGL,IENDROWL)
-                ENDIF
+                IGLN=1
+                IGLX=MIN(NDGL,IENDROWL)
               ENDIF
               DO JLAT = IGLN,IGLX
                 CALL EVWAIT(NSC2EV(JLAT))
@@ -645,7 +633,7 @@
      &             ,ZGT0(1,ISVT0 ),ZGT0(1,IAT0  ),ZGT0(1,ISPD0 )
      &             ,ZGT0(1,ISVD0 )
      &             ,OROG(IOFF)  ,RCORI(IOFF) ,GM(IOFF)
-     &             ,OROGL(IOFF) ,OROGM(IOFF) ,FPTS0(IOFF)
+     &             ,OROGL(IOFF) ,OROGM(IOFF)
      &             ,LFPMSLP,LFPORO,LFPGM ,LFPSP ,LFPFOL
      &             ,LFPSU1 ,LFPSU2,LFPSU3,LFPSU4,LFPSU5,LFPWWS
      &             ,NLEVUMOM,NLEVTEMP,NLEVGEOP,NLEVWIND,NLEVSHUM
@@ -669,7 +657,7 @@
      &             ,XFPLEV,NXFPLEV,ZGT1,NFPVT0,CFPFMT)
                 ELSE
                   IPCT=IMLATLAG
-                  CALL ENDVPOS(CDCONF(5:5),IPCT,1,
+                  CALL ENDVPOS(CDCONF(5:5),IPCT,
      &             LFPMSLP,LFPORO,LFPGM,LFPSP,LFPFOL,
      &             LFPSU1,LFPSU2,LFPSU3,LFPSU4,LFPSU5,LFPWWS,
      &             NLEVUMOM,NLEVTEMP,NLEVGEOP,NLEVWIND,NLEVSHUM,
@@ -731,8 +719,7 @@
               ZPARFP2(:)=1.
               CALL HPOS(CDCONF(5:5),ISTROW,IENDROW,IDUM,1,
      &                  NFPB1,NFPB2,
-     &                  RCORI(IOFF),GM(IOFF),
-     &                  OROG(IOFF),FPTS0(IOFF),
+     &                  RCORI(IOFF),GM(IOFF),OROG(IOFF),
      &                  KDIM2FP1,IGT0FPB,IFLDAUX,IFLDXFU,IFLDCFU,
      &                  IFLDPHY,ZGT0,ZPARFP1,ZPARFP2,PFPBUF1,PFPBUF2)
 
@@ -775,7 +762,7 @@
                 CALL ABOR1('SCAN2MSM: INTERNAL ERROR CDCONF(5:5)')
               ENDIF
 
-              CALL HPOSLAG(ISTROWL,IENDROWL,1,NFPB1,NFPB2,
+              CALL HPOSLAG(ISTROWL,IENDROWL,NFPB1,NFPB2,
      &                     KDIM2FP1,IFPDYN,IFPPHY,NPROMA,
      &                     CDCONF(5:5),NFPVT0,PFPBUF1,PFPBUF2)
 

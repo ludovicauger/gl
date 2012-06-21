@@ -1,5 +1,5 @@
       SUBROUTINE LEGVIN(KM,KMLOC,KFLSUR,KFIELD,PSPVOR,PSPDIV,PREELU,
-     &                  PREELV,PLPBUF,LDPOLE)
+     &                  PREELV,PLPBUF)
 
 
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSPEC2   ,NTMAX    ,
@@ -19,8 +19,7 @@
 
 !**   Interface.
 !     ----------
-!     *CALL* LEGVIN(KM,KFLSUR,KFIELD,PSPVOR,PSPDIV,PREELU,PREELV,PLPBUF,
-!                   LDPOLE)
+!     *CALL* LEGVIN(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -33,7 +32,6 @@
 !           PREELU                     : fourier space u wind (output)
 !           PREELV                     : fourier space v wind (output)
 !           PLPBUF(NBLIOLP,NIOBFLP)    : IO buffer
-!           LDPOLE                     : true if pole point requested
 
 !        Implicit arguments :
 !        --------------------
@@ -64,6 +62,9 @@
 !        Modified : 95-06-06 L.Isaksen - Reordering of spectral arrays
 !        Modified : 95-10-01 MPP Group - Adapted for Message Passing
 !        Modified : 95-12-22 M.Hamrud    Change of PREELx layout
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDPOLE, and code under LDPOLE.
+!         - removal of calls to LTPOLV.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -137,26 +138,7 @@
         ENDDO
       ENDDO
 
-!*       5.2   POLE COMPUTATIONS.
-      IF(LDPOLE) THEN
-        IF(KM.EQ.1) THEN
-          DO JF=1,KFIELD
-            DO J=0,NLOEN(0)+2
-              PREELU(J+NSTAGP(0),JF  )=0.0
-              PREELU(J+NSTAGP(NDGL+1),JF)=0.0
-              PREELV(J+NSTAGP(0),JF     )=0.0
-              PREELV(J+NSTAGP(NDGL+1),JF)=0.0
-            ENDDO
-          ENDDO
-          DO JF=1,KFIELD
-            CALL LTPOLV(1,1,ZIA(1,IVOR+2*(JF-1)),ZIA(1,IDIV+2*(JF-1)),
-     &       PREELU(3+NSTAGP(0),JF),PREELU(3+NSTAGP(NDGL+1),JF),
-     &       PREELV(3+NSTAGP(0),JF),PREELV(3+NSTAGP(NDGL+1),JF))
-          ENDDO
-        ENDIF
-      ENDIF
-
-!*       5.3   ASSYMETRIC/SYMMETRIC RECOMBINATION.
+!*       5.2   ASSYMETRIC/SYMMETRIC RECOMBINATION.
       CALL ASRE1BO(KFIELD,KM,ZAOA,ZSOA,PREELU)
       IV=2*KFIELD+1
       CALL ASRE1BO(KFIELD,KM,ZAOA(0,IV),ZSOA(0,IV),PREELV)

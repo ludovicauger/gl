@@ -37,6 +37,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 97-09-01 (From WRPLPPG)
+!       R. El Khatib 98-10-05 calling sequence to extfpf
 !     ------------------------------------------------------------------
 
       USE YOMMSC   , ONLY : NINTLEN
@@ -1435,9 +1436,9 @@
                 IST = 0
 
                 IF( CFPFMT.EQ.'GAUSS' ) THEN
-                  CALL EXTFPF(INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,
+                  CALL EXTFPF(INF,INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,
      &             LIOFPD,GDFPBUF,NLENDFPBL,NSTADFPB,IFLDPTU,IBF,
-     &             NPCKFFPD,NEXPBFPD,ZREAL,NFPD1,IST)
+     &             NPCKFFPD,NEXPBFPD,ZREAL,NFPD1,1,.TRUE.)
                 ELSE
                   CALL EXTGPF(INF,NFPAUXB,NIOGAUX,1,1,LIOGAUX,
      &             GAUXBUF,NLENAUXB,NSTAAUXB,IFLDPTU,IBF,NPCKFGX,

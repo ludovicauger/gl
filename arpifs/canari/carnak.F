@@ -344,19 +344,6 @@
         ELSEIF ( JJK.EQ.NKZV .AND. IPPXX.EQ.JPPXU ) THEN
           IPPXX = JPPXV
           GOTO 308
-        ELSEIF ( JJK.EQ.NKZV .AND. IPPXX.EQ.JPPXV ) THEN
-
-! si on a rejete une composante de vent, l'autre est probablement incorrecte
-
-          DO JW = 1 , INWAG1(JPPXU)
-            IWU = IJW(JW,JPPXU)
-            IWV = IJW(JW,JPPXV)
-            IF ( IFLAGW(IWU).LE.3 .OR. IFLAGW(IWV).LE.3 ) THEN
-              IFLAGW(IWU) = MIN( IFLAGW(IWU), IFLAGW(IWV) )
-              IFLAGW(IWV) = MIN( IFLAGW(IWU), IFLAGW(IWV) )
-            ENDIF
-          ENDDO
-
         ENDIF
 
       ENDDO

@@ -3,7 +3,7 @@
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NSMAX
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCST   , ONLY : RPI      ,RG
       USE YOMLEG   , ONLY : RMU
@@ -108,6 +108,11 @@
 !     D. Giard 97-10-16 roughness length of vegetation as output
 !              97-12-01 maximum soil depth + root depth
 !     P. Le Moigne 98-06-09 optimization under LIEEE switch
+!     Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!       - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
+!       - The climatology read is still assumed to have poles.
+!       - computation of poles (4.2) and write poles on FA files is still made.
+!     D. Giard 98-08-24 suppression of pole points (no poles written on file).
  
 #endif
       IMPLICIT LOGICAL(L)
@@ -118,16 +123,13 @@
      &    ,ZVGX0(NDATX,NDATY),ZVEG0(NDATX,NDATY),ZLAI0(NDATX,NDATY)
      &    ,ZRSM0(NDATX,NDATY),ZZ0V0(NDATX,NDATY),ZALV0(NDATX,NDATY)
      &    ,ZDPR0(NDATX,NDATY),ZMSK0(NDATX,NDATY)
-      REAL ZALB1((NDGL+2)*NDLON),ZALS1((NDGL+2)*NDLON)
-     &    ,ZEMI1((NDGL+2)*NDLON),ZARG1((NDGL+2)*NDLON)
-     &    ,ZSAB1((NDGL+2)*NDLON),ZDEP1((NDGL+2)*NDLON)
-     &    ,ZITP1((NDGL+2)*NDLON),ZVGX1((NDGL+2)*NDLON)
-     &    ,ZVEG1((NDGL+2)*NDLON),ZLAI1((NDGL+2)*NDLON)
-     &    ,ZRSM1((NDGL+2)*NDLON),ZGZ01((NDGL+2)*NDLON)
-     &    ,ZITM1((NDGL+2)*NDLON),ZLND1((NDGL+2)*NDLON)
-     &    ,ZGZR1((NDGL+2)*NDLON),ZGZT1((NDGL+2)*NDLON)
-     &    ,ZURB1((NDGL+2)*NDLON),ZGZV1((NDGL+2)*NDLON)
-     &    ,ZDPS1((NDGL+2)*NDLON)
+      REAL ZALB1(NDGL*NDLON),ZALS1(NDGL*NDLON),ZEMI1(NDGL*NDLON)
+     &    ,ZARG1(NDGL*NDLON),ZSAB1(NDGL*NDLON),ZDEP1(NDGL*NDLON)
+     &    ,ZITP1(NDGL*NDLON),ZVGX1(NDGL*NDLON),ZVEG1(NDGL*NDLON)
+     &    ,ZLAI1(NDGL*NDLON),ZRSM1(NDGL*NDLON),ZGZ01(NDGL*NDLON)
+     &    ,ZITM1(NDGL*NDLON),ZLND1(NDGL*NDLON),ZGZR1(NDGL*NDLON)
+     &    ,ZGZT1(NDGL*NDLON),ZURB1(NDGL*NDLON),ZGZV1(NDGL*NDLON)
+     &    ,ZDPS1(NDGL*NDLON)
       REAL ZITP(JPTYVE)
       REAL ,ALLOCATABLE :: ZAUX1(:), ZAUX2(:)
       CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
@@ -561,8 +563,8 @@
      &            IMES,IARP,IARI,CLNOMC)
       CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
      &           NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-     &           LRPOLE,NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
-      IF (.NOT.LLPOLE) CALL ABOR1(' CLIM. FILES MUST HAVE POLES !')
+     &           NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+      IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
       CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZITM1,LLCOSP)
       CALL FACILE(IREP,INUM,'SURF',INIV,'PROP.TERRE  ',ZLND1,LLCOSP)
@@ -591,7 +593,7 @@
 
 !     4.1 Standard grid
 
-      I=NLOEN(1)
+      I=0
       IM=0 
       IT=0 
       DO JJ=1,NDGL
@@ -792,57 +794,6 @@
       IF (IM.EQ.0) CALL ABOR1(' ERROR IN INCLI5 : NO MODIFICATION !') 
       WRITE(NULOUT,'(I6,''/'',I6,'' POINTS MODIFIED BY INCLI5'')') IM,IT
       WRITE(NULOUT,'(I2,'' FIELDS MODIFIED BY INCLI5'')') IC
-      ILENI= I+NLOEN(1)
-      ILENE= I-NLOEN(1)
-
-!     4.2 Polar values
-
-      IF (ZITM1(1).GT.SMASK) THEN
-        IJ=1
-        DO J=NLOEN(1)+1,2*NLOEN(1)
-          IF (ZITM1(J).GT.SMASK) IJ=J
-        ENDDO
-        DO J=1,NLOEN(1)
-          ZVEG1(J)= ZVEG1(IJ)
-          ZVGX1(J)= ZVGX1(IJ)
-          ZITP1(J)= ZITP1(IJ)
-          ZLAI1(J)= ZLAI1(IJ)
-          ZRSM1(J)= ZRSM1(IJ)
-          ZDEP1(J)= ZDEP1(IJ)
-          ZGZ01(J)= ZGZ01(IJ)
-          ZGZV1(J)= ZGZV1(IJ)
-          ZGZT1(J)= ZGZT1(IJ)
-          ZALB1(J)= ZALB1(IJ)
-          ZALS1(J)= ZALS1(IJ)
-          ZEMI1(J)= ZEMI1(IJ)
-          ZARG1(J)= ZARG1(IJ)
-          ZSAB1(J)= ZSAB1(IJ)
-          ZDPS1(J)= ZDPS1(IJ)
-        ENDDO
-      ENDIF
-      IF (ZITM1(ILENI).GT.SMASK) THEN
-        IJ=ILENI
-        DO J=ILENE+1,ILENE+NLOEN(1)
-          IF (ZITM1(J).GT.SMASK) IJ=J
-        ENDDO
-        DO J=ILENE+NLOEN(1)+1,ILENE+2*NLOEN(1)
-          ZVEG1(J)= ZVEG1(IJ)
-          ZVGX1(J)= ZVGX1(IJ)
-          ZITP1(J)= ZITP1(IJ)
-          ZLAI1(J)= ZLAI1(IJ)
-          ZRSM1(J)= ZRSM1(IJ)
-          ZDEP1(J)= ZDEP1(IJ)
-          ZGZ01(J)= ZGZ01(IJ)
-          ZGZV1(J)= ZGZV1(IJ)
-          ZGZT1(J)= ZGZT1(IJ)
-          ZALB1(J)= ZALB1(IJ)
-          ZALS1(J)= ZALS1(IJ)
-          ZEMI1(J)= ZEMI1(IJ)
-          ZARG1(J)= ZARG1(IJ)
-          ZSAB1(J)= ZSAB1(IJ)
-          ZDPS1(J)= ZDPS1(IJ)
-        ENDDO
-      ENDIF
 
 !     ------------------------------------------------------------------
 

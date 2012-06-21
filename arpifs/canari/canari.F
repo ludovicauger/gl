@@ -46,7 +46,7 @@
       USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS   ,NULERR
       USE YOMCMDDR , ONLY : NCD1NUP
       USE YOMOBA   , ONLY : MOBDD1
-      USE YOMMP    , ONLY : MYPROC   ,NSTRIN
+      USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
       USE QAPABL   , ONLY : JP3KSE
       USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
       USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
@@ -173,10 +173,10 @@
      &        ':',CLTIM(5:6),'         1er calcul des residus '
 
         IF ( NAEINC.EQ.2 ) THEN
-          NRESECR = NCMOMN
-        ELSE
-          NRESECR = NCMOMF
+          NCMOMF = NCMOMN 
         ENDIF
+        NRESECR = NCMOMF
+
         LRESCPL = .TRUE.
         LCASIG  = .TRUE.
 
@@ -381,7 +381,7 @@
       IF ( LAESTA ) THEN
         IF (IREPN.NE.1) CALL CAOHIS(.TRUE.,IREPN)
         ICOM=ICOM+1
-        WRITE(NULOUT,'(''REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
+        WRITE(NULOUT,'(//,''REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
         IF (LMESSP) THEN
           CALL CALICEDM
         ELSE
@@ -408,7 +408,7 @@
           CALL CAEINCWSM
         ENDIF
       ENDIF
-      IF (IREPN.EQ.1) THEN
+      IF (IREPN.EQ.1.AND.MYPROC.LE.NSTROUT) THEN
         WRITE(NULOUT,'(''    '')')
         CALL FAIRME(IREP,NULASS,'KEEP')
       ENDIF

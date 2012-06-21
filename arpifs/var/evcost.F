@@ -65,7 +65,7 @@
      &            NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,
      &            NTSLOTNO
       USE YOMLUN   , ONLY : NULOUT   ,NCMAFL   ,NFFUNC   ,NFSPNC   ,
-     &            NULERR
+     &            NULUSR4  ,NULERR
       USE YOMCUN   , ONLY : CMAFILES
       USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL  ,NITER4D  ,
      &            LZOWA    ,LNORT0   ,LJC      ,LWRIFI
@@ -278,7 +278,7 @@
               IF(IOBTOT.NE.0) THEN
                 CALL OBATABS(IADDR,IOBTOT,IOBTOV,IOBNTV,IOBSCA,
      &           IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA)
-                CALL PRTDPST(NULOUT,IOBTOT,IOFFTOT)
+                CALL PRTDPST(NULOUT,NULUSR4,IOBTOT,IOFFTOT)
               ENDIF
             ENDDO
           ENDIF
@@ -399,7 +399,7 @@
           DO  JVAR=1,NFD2D
             ZZCOST=0.
             DO JM=0,NSMAX
-              ZZCOST=ZZCOST+ZSPALTG(JLEV,JVAR,JM)*FALTSEL(JLEV,JVAR)
+              ZZCOST=ZZCOST+ZSPSURG(JVAR,JM)*FSURSEL(JVAR)
             ENDDO  
             WRITE(UNIT=NULOUT,FMT='(1X,''SUR JVAR = '',I3,'' COST = '',
      &      E12.6)') JVAR,ZZCOST

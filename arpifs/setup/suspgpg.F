@@ -39,12 +39,16 @@
 !        Original : 94-06-13
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of ZREEL layout
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of argument LLPOLE in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEVG   ,NPROMA   ,NFGPUA   ,NSPEC    ,LGPUA    ,LGPQ
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-      USE YOMCT0   , ONLY : LIOGPUA  ,LRPOLE   ,LMESSP
+      USE YOMCT0   , ONLY : LIOGPUA  ,LMESSP
       USE YOMCT3   , ONLY : LGPQINSP
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
@@ -57,7 +61,6 @@
 
 
       REAL PFPDAT(2*NSPEC)
-      REAL ZFPDGG(NDLON*(NDGL+2))
       REAL ZREEL(NBDYSZ)
       REAL,TARGET  :: ZGPUA(NPROMA,NFGPUA)
       REAL,POINTER :: ZQT0 (:,:)
@@ -72,8 +75,7 @@
 !*       1.  CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------
 
-      LLPOLE=LRPOLE.AND.NDGSA.LE.0
-      CALL SPEREESM(1,1,PFPDAT,ZREEL,LLPOLE)
+      CALL SPEREESM(1,1,PFPDAT,ZREEL)
 
       IF( .NOT.LMESSP )THEN
 
@@ -103,13 +105,8 @@
 
         DO JJPCT=NDGSA,NSLBR
           IF (NSLBCT(3,JJPCT) .EQ. 1 .AND. LGPUA) THEN
-            IF (LLPOLE) THEN
-              ISTROW  = MAX(0,NSLBCT(1,JJPCT))
-              IENDROW = MIN(NDGL+1,NSLBCT(2,JJPCT))
-            ELSE
-              ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-              IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-            ENDIF
+            ISTROW  = MAX(1,NSLBCT(1,JJPCT))
+            IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
             IST    = NCIST(ISTROW)
             IEND   = NCIEND(IENDROW)
             IPCT   = JJPCT

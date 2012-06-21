@@ -14,12 +14,6 @@
 
 !  *!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*
 !  *                                                               *
-!  *    INPUT GRID IS TAKEN HERE ALWAYS OF TYPE  LRPOLE = .FALSE.  *
-!  *                                                               *
-!  *!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*
-
-!  *!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*
-!  *                                                               *
 !  *      ALL(!)  OUTPUT ARRAYS MUST BE IN 1 - D VECTOR FORM       *
 !  *                                                               *
 !  *!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!*
@@ -29,9 +23,7 @@
 
 !**   Interface.
 !**   ---------
-!**   CALL HORIBL(PARIN,KDLON,KDGL,KDGSA,KDGEN,KLOEN,PLATIN,
-!**  S            PTSIN,PLSMIN,PTSOUT,PLSMOUT,KLSIM,KBINL,KVEKT,
-!**  S            PAROUT,PLAT,PLON,KLEN)
+!**   CALL HORIBL(...)
 !**
 !     PARIN   : INPUT ARRAY
 !     KDLON   : FIRST DIM OF INPUT ARRAY
@@ -76,6 +68,7 @@
 !     Doina Banciu : introduction of special option for the interpolation
 !                                             of precipitations
 !     Date   : 94-01-20
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 
 !--------------------------------------------------------------------
 

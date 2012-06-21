@@ -1,73 +1,33 @@
-      SUBROUTINE FPINT12(KFLD,KADFLD,KAFPB,KST,KEND,PROW,PW,PBUF,KL0,
-     &                   KFLDMAX,KFPROMA,KFLDBUF,KPKTBUF,LDAMLY,
-     &                   KORR,KORR2,PVAL,PTS,PLSM,PMIN,PMAX,
-     &                   PSCAL,PTT)
+      SUBROUTINE FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,
+     & KFLDSIZB,KFLDBUF,KFLDOFF,KDER,LDMISS,LDNRST,LDMONO,KBOX,KL0,PW,
+     & LDMASK,PBUF,PROW)
 
 #ifdef DOC
 
-!**** *FPINT12*  - FULL-POS 12-points horizontal interpolator.
-!                  Version adapted to FULL-POS of the semi-Lagrangian
-!                  interpolation routine LAIDDI, the monotonic version
-!                  equivalent to SL interpolation routine LAIDQM can
-!                  be activated here with KCOR2=2, KCOR=6.
-
-!                  Calculations are DM-local if distributed memory. 
+!**** *FPINT12*  - FULL-POS horizontal interpolator.
 
 !     PURPOSE.
 !     --------
+
+!        Performs interpolations for each point of a row and for a set 
+!        of fields.
 !        Numbering of the points (I is the interpolation point):
-!                     13       5       6      14
+
+!                      13      5       6      14 
 
 !                      7       1       2       8
 !                                 (I)
 !                      9       3       4      10
 
-!                     15      11      12      16
-!        Performs 12-points interpolations for each point of a row and
-!        for one field.
-!        If the field is an anomaly, a correcting field is added to
-!        recover the absolute value of the field.
-!        A final correction is done, depending on the input field itself,
-!        (integer KORR).
-!        - option 0 means no corrections
-!        If KORR2=1:
-!           ECMWF:
-!        - option 1 is usually for skin reservoir contents,snow depth : 
-!                   over sea, reset to zero.
-!                   over land, non negative. 
-!        - option 2 is usually for soil wetness :
-!                   The output field is filtered in order to remain between
-!                   a minimum and a maximum value ; then it is reset to
-!                   the maximum value over sea
-!        - option 3 is usually for Charnock parameter:
-                    over land, reset to 0.018.
-                    over sea, non negative.
-!        - option 4 or 5 or 6 or 7: no correction. 
-!        If KORR2=2:
-!           ARPEGE:
-!        - option 1 is usually for deep soil temperature :
-!                   over sea, the output field is reset to an other given
-!                   field (surface temperature usualy)
-!        - option 2 is usually for snow cover :
-!                   The output field is filtered in order to remain above
-!                   zero.Then it is reset to zero over sea, and over land
-!                   if the surface temperature at this point is below a
-!                   threshold.
-!        - option 3 is usually for wetness :
-!                   The output field is filtered in order to remain between
-!                   a minimum and a maximum value ; then it is reset to
-!                   the maximum value over sea
-!        - option 4 is usually for positive fields :
-!                   The output field is filtered in order to remain above
-!                   a minimum value
-!        - option 5 is usually for land-sea mask
-!                   The output field is modified in order to be 0. or 1.
-!        - option 6 is usually for normed fields :
-!                   The output field is filtered in order to remain between
-!                   a minimum value and a maximum value.
-!        - option 7 is usually for precipitations :
-!                   The output field is filtered in order to remain greater
-!                   than a minimum value and to prevent overshoots/undershoots
+!                      15     11      12      16 
+!        Special case of "missing points" : 
+!        should any surrounding point be missing, then the nearest "non-missing"
+!        point is chosen instead of any interpolation.
+!        Should all surrounding points be missing, then the resulting point is
+!        considered to be missing as well(value = 0.)
+!        NB : a "missing point" is "found" whenever the product of the surrounding 
+!        points is less than 1.e-12 ... So beware of this esoteric option which 
+!        is used, actually, only for computing the very non-scientific ICAO jet !
 
 
 !**   INTERFACE.
@@ -76,40 +36,32 @@
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        Variables KFLD,KADFLD,KFLDMAX,KFLDBUF,KPKTBUF,LDAMLY,KORR,KORR2,
-!         PMIN,PMAX,PSCAL and PTT are DM-global.
-!        Variables KAFPB,KST,KEND,PROW,PW,PBUF,KL0,KFPROMA,PVAL,PTS and PLSM
-!         are DM-local.
 
 !        INPUT:
-!         KFLD   : field index in output row.
-!         KADFLD : field index in input buffer.
-!         KAFPB  : horizontal dimension of a field in the buffer.
-!         KST    : first output point in row.
-!         KEND   : last output point in row.
-!         PW     : weights for interpolations.
-!         PBUF   : buffer which contain the fields to interpolate.
-!         KL0    : index of the four western point (numbered 13, 7, 9, 15)
-!                  of the 16 points interpolation grid.
-!         KFLDMAX: maximum number of fields in row.
-!         KFPROMA: length of the output row.
-!         KFLDBUF: number of fields in buffer.
-!         KPKTBUF: number of packets in buffer
-!                  (necessary equal to 1 if distributed memory). 
-!         LDAMLY : .TRUE. if the input field is an anomaly.
-!         KORR   : kind of correction to perform after interpolations.
-!         KORR2  : second control integer for kind of 
-!                  correction to perform after interpolations.
-!         PVAL   : correcting field if anomaly (climatology).
-!         PTS    : auxillary surface temperature.
-!         PLSM   : land-sea mask.
-!         PMIN   : minimum value of the field in output.
-!         PMAX   : maximum value of the field in output.
-!         PSCAL  : scaling factor.
-!         PTT    : threshold.
-
+!         KFIELDS  : Number of fields to treat
+!         KFLDROW  : number of fields in row.
+!         KGPST    : first output point in row.
+!         KGPEND   : last output point in row.
+!         KFPROMA  : length of the output row.
+!         KFLDSIZB : dimension of a field in the buffer.
+!         KFLDBUF  : number of fields in input buffer
+!         KFLDOFF  : offset between two consecutive fields in input buffer
+!         KDER     : number of "boxes" for each field (used for
+!                    "horizontal derivative" in stretched mode). 
+!         LDMISS   : .TRUE. to use the nearest non-missing point if there 
+!                    are missing points
+!         LDNRST   : .TRUE. to replace interpolations by the search of 
+!                    the nearest point
+!         LDMONO   : .TRUE. if monotonic interpolations
+!         KBOX     : index of the subdomain each point belongs.
+!                    Used for for pp. of stretched filtred derivatives.
+!         KL0      : indexes of the western points, from north to south :
+!                    4 points (n³13, 7, 9, 15)
+!         PW       : weights for interpolations.
+!         LDMASK   : logical mask : .TRUE. => no computation
+!         PBUF     : buffer which contain the fields to interpolate.
 !        OUTPUT:
-!         PROW   : interpolated field.
+!         PROW     : interpolated fields.
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -117,12 +69,17 @@
 
 !     METHOD.
 !     -------
-!        12-points interpolation
+!        Horizontal interpolations : with 12 points.
+!        can also be used for buffer transfer if there is no 
+!        interpolations to perform.
+!        Note that the adress of the input field may depend of the 
+!        output point (in the case  field is considered as an 
+!        "horizontal derivative".
+!        Anyway, the computation is done only if the logical mask is .TRUE.
 
 !     EXTERNALS.
 !     ----------
 !      None
-!      Is called by FPSURF, FPINTDYN, FPINTPHY.
 
 !     REFERENCE.
 !     ----------
@@ -142,141 +99,177 @@
 !         - parallelisation of FULL-POS.
 !         - some cleaning. 
 !        R. El Khatib 98-02-13 PMIN and PMAX as arrays
+!        R. El Khatib 98-09-01 
+!           split into FPINT12 and FPCOR12
+!           merge with FPHOR12, FPMIMAX and FPAERO
+!           loop on fields for FPINT12 ; 
+!           prepare for 4 points interpolations/nearest point
+!           case no interpolations
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
+      PARAMETER(JPW=12, JPL0=4)
 
-!     INPUT:
-      INTEGER,INTENT(IN) :: KFLD,KADFLD,KAFPB,KST,KEND
-      INTEGER,INTENT(IN) :: KFLDMAX,KFPROMA,KFLDBUF,KPKTBUF
-      INTEGER,INTENT(IN) :: KORR,KORR2
-      INTEGER,INTENT(IN) :: KL0(KFPROMA,0:3)
-      REAL,INTENT(IN) :: PMIN(KFPROMA),PMAX(KFPROMA),PTT
-      REAL,INTENT(IN) :: PW(KFPROMA,12)
-      REAL,INTENT(IN) :: PBUF(KAFPB*KFLDBUF*KPKTBUF), PSCAL(KFPROMA)
-      REAL,INTENT(IN) :: PLSM(KFPROMA), PTS(KFPROMA), PVAL(KFPROMA)
-      LOGICAL,INTENT(IN) :: LDAMLY
-!     OUTPUT:
-      REAL,INTENT(OUT) :: PROW(KFPROMA,KFLDMAX)
+      INTEGER, INTENT(IN) :: KFIELDS, KFLDROW, KFLDSIZB
+      INTEGER, INTENT(IN) :: KGPST, KGPEND, KFPROMA, KDER(KFIELDS)
+      INTEGER, INTENT(IN) :: KFLDBUF, KFLDOFF, KBOX(KFPROMA)
+      INTEGER, INTENT(IN) :: KL0(KFPROMA,JPL0)
+      LOGICAL, INTENT(IN) :: LDMISS(KFIELDS), LDMASK(KFIELDS)
+      LOGICAL, INTENT(IN) :: LDNRST(KFIELDS), LDMONO(KFIELDS)
+      REAL,    INTENT(IN) :: PW(KFPROMA,JPW), PBUF(KFLDSIZB*KFLDBUF)
+
+      REAL,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+
+!     IADD : field index in input buffer.
+!     ZBUF : local copy of surrounding points
+!     ZPROD: product of the surrounding points
+!     INRST: location in input buffer of the points with highest weight 
+
+      INTEGER IADD(KFPROMA), IMAX(1), INRST(KFPROMA), IADDFLD(KFIELDS)
+      REAL, ALLOCATABLE :: ZBUF(:,:), ZPROD(:)
 
 !     ------------------------------------------------------------------
 
-!*       1. INTERPOLATION
-!           -------------
+!*    1. SET FIELDS ADRESSES IN INPUT BUFFER
+!        -----------------------------------
 
-      DO JFP=KST,KEND
-        PROW(JFP,KFLD) = ( PW(JFP, 1)*PBUF(KADFLD+KL0(JFP,1)+1)
-     &                   + PW(JFP, 2)*PBUF(KADFLD+KL0(JFP,1)+2)
-     &                   + PW(JFP, 3)*PBUF(KADFLD+KL0(JFP,2)+1)
-     &                   + PW(JFP, 4)*PBUF(KADFLD+KL0(JFP,2)+2)
-     &                   + PW(JFP, 5)*PBUF(KADFLD+KL0(JFP,0)+1)
-     &                   + PW(JFP, 6)*PBUF(KADFLD+KL0(JFP,0)+2)
-     &                   + PW(JFP, 7)*PBUF(KADFLD+KL0(JFP,1)  )
-     &                   + PW(JFP, 8)*PBUF(KADFLD+KL0(JFP,1)+3)
-     &                   + PW(JFP, 9)*PBUF(KADFLD+KL0(JFP,2)  )
-     &                   + PW(JFP,10)*PBUF(KADFLD+KL0(JFP,2)+3)
-     &                   + PW(JFP,11)*PBUF(KADFLD+KL0(JFP,3)+1)
-     &                   + PW(JFP,12)*PBUF(KADFLD+KL0(JFP,3)+2) )
+      IADDFLD(1)=0 
+      DO JF = 2, KFIELDS
+        IADDFLD(JF)=IADDFLD(JF-1) + KDER(JF-1)
+      ENDDO
+      IF (KFLDBUF.LT.IADDFLD(KFIELDS)+KDER(KFIELDS)) THEN
+        CALL ABOR1('FPINT12 : INTERNAL ERROR IADDFLD')
+      ENDIF
+
+
+*     2.  SEARCH FOR NEAREST POINT IF NEEDED
+!         ----------------------------------
+
+      DO JF = 1, KFIELDS
+        IF (LDNRST(JF)) THEN
+          DO JI=KGPST,KGPEND
+            IMAX=MAXLOC(PW(JI,1:JPW))
+            IF     (IMAX(1).EQ.1) THEN
+              INRST(JI)=KL0(JI,2)+1
+            ELSEIF (IMAX(1).EQ.2) THEN
+              INRST(JI)=KL0(JI,2)+2
+            ELSEIF (IMAX(1).EQ.3) THEN
+              INRST(JI)=KL0(JI,3)+1
+            ELSEIF (IMAX(1).EQ.4) THEN
+              INRST(JI)=KL0(JI,3)+2
+            ELSEIF (IMAX(1).EQ.5) THEN
+              INRST(JI)=KL0(JI,1)+1
+            ELSEIF (IMAX(1).EQ.6) THEN
+              INRST(JI)=KL0(JI,1)+2
+            ELSEIF (IMAX(1).EQ.7) THEN
+              INRST(JI)=KL0(JI,2)
+            ELSEIF (IMAX(1).EQ.8) THEN
+              INRST(JI)=KL0(JI,2)+3
+            ELSEIF (IMAX(1).EQ.9) THEN
+              INRST(JI)=KL0(JI,3)
+            ELSEIF (IMAX(1).EQ.10) THEN
+              INRST(JI)=KL0(JI,3)+3
+            ELSEIF (IMAX(1).EQ.11) THEN
+              INRST(JI)=KL0(JI,4)+1
+            ELSEIF (IMAX(1).EQ.12) THEN
+              INRST(JI)=KL0(JI,4)+2
+            ENDIF
+          ENDDO
+          EXIT
+        ENDIF
       ENDDO
 
-!     ------------------------------------------------------------------
 
-!*       2. ANOMALY CORRECTION
-!           ------------------
+!*    3. LOOP ON ALL FIELDS
+!        ------------------
 
-      IF (LDAMLY) THEN
-        DO JFP=KST,KEND
-          PROW(JFP,KFLD) = PROW(JFP,KFLD) + PVAL(JFP)
+      DO JF = 1, KFIELDS
+
+!*      3.1 SKIP THE FIELD IF THE LOGICAL MASK IS .FALSE.
+
+        IF (LDMASK(JF)) THEN
+          CYCLE
+        ENDIF
+
+!*      3.2 COMPUTE INPUT FIELD ADRESS
+
+!       IDER=0, or 1 if derivative
+        IDER=MIN(KDER(JF)-1,1)
+        DO JI=KGPST,KGPEND
+          IADD(JI)=KFLDOFF*(IADDFLD(JF)+(KBOX(JI)-1)*IDER)
         ENDDO
-      ENDIF
 
-!     ------------------------------------------------------------------
+!*      3.3 COMPUTE OUTPUT POINT
 
-!*       3. SPECIFIC CORRECTIONS
-!           --------------------
-
-      IF( KORR2.EQ.1 ) THEN
-
-        IF ( KORR.EQ.1 ) THEN
-          DO JFP=KST,KEND
-            PROW(JFP,KFLD)= PLSM(JFP)*MAX(0.,PROW(JFP,KFLD)) 
+        IF (.NOT.LDNRST(JF)) THEN
+          DO JI=KGPST,KGPEND
+            PROW(JI,JF)=( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)
+     &                  + PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)
+     &                  + PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)
+     &                  + PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2)
+     &                  + PW(JI, 5)*PBUF(IADD(JI)+KL0(JI,1)+1)
+     &                  + PW(JI, 6)*PBUF(IADD(JI)+KL0(JI,1)+2)
+     &                  + PW(JI, 7)*PBUF(IADD(JI)+KL0(JI,2)  )
+     &                  + PW(JI, 8)*PBUF(IADD(JI)+KL0(JI,2)+3)
+     &                  + PW(JI, 9)*PBUF(IADD(JI)+KL0(JI,3)  )
+     &                  + PW(JI,10)*PBUF(IADD(JI)+KL0(JI,3)+3)
+     &                  + PW(JI,11)*PBUF(IADD(JI)+KL0(JI,4)+1)
+     &                  + PW(JI,12)*PBUF(IADD(JI)+KL0(JI,4)+2) )
           ENDDO
-        ELSEIF( KORR.EQ.2 ) THEN
-          DO JFP=KST,KEND
-            PROW(JFP,KFLD)= PLSM(JFP)*
-     &       MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
-          ENDDO         
-        ELSEIF( KORR.EQ.3 ) THEN
-          DO JFP=KST,KEND
-            PROW(JFP,KFLD) = PSCAL(JFP)*PLSM(JFP) +
-     &       (1.-PLSM(JFP))*MAX(PMIN(JFP),PROW(JFP,KFLD))
+          IF (LDMONO(JF)) THEN
+            DO JI=KGPST,KGPEND
+              ZMAX=MAX(PBUF(IADD(JI)+KL0(JI,2)+1),
+     &                 PBUF(IADD(JI)+KL0(JI,2)+2),
+     &                 PBUF(IADD(JI)+KL0(JI,3)+1),
+     &                 PBUF(IADD(JI)+KL0(JI,3)+2))
+              ZMIN=MIN(PBUF(IADD(JI)+KL0(JI,2)+1),
+     &                 PBUF(IADD(JI)+KL0(JI,2)+2),
+     &                 PBUF(IADD(JI)+KL0(JI,3)+1),
+     &                 PBUF(IADD(JI)+KL0(JI,3)+2))
+              PROW(JI,JF) = MIN(ZMAX,MAX(ZMIN,PROW(JI,JF)))
+            ENDDO
+          ENDIF
+          IF (LDMISS(JF)) THEN
+            ALLOCATE(ZBUF(KFPROMA,JPW))
+            DO JFP=KGPST,KGPEND
+              ZBUF(JFP, 1)=PBUF(IADD(JI)+KL0(JFP,2)+1)
+              ZBUF(JFP, 2)=PBUF(IADD(JI)+KL0(JFP,2)+2)
+              ZBUF(JFP, 3)=PBUF(IADD(JI)+KL0(JFP,3)+1)
+              ZBUF(JFP, 4)=PBUF(IADD(JI)+KL0(JFP,3)+2)
+              ZBUF(JFP, 5)=PBUF(IADD(JI)+KL0(JFP,1)+1)
+              ZBUF(JFP, 6)=PBUF(IADD(JI)+KL0(JFP,1)+2)
+              ZBUF(JFP, 7)=PBUF(IADD(JI)+KL0(JFP,2)  )
+              ZBUF(JFP, 8)=PBUF(IADD(JI)+KL0(JFP,2)+3)
+              ZBUF(JFP, 9)=PBUF(IADD(JI)+KL0(JFP,3)  )
+              ZBUF(JFP,10)=PBUF(IADD(JI)+KL0(JFP,3)+3)
+              ZBUF(JFP,11)=PBUF(IADD(JI)+KL0(JFP,4)+1)
+              ZBUF(JFP,12)=PBUF(IADD(JI)+KL0(JFP,4)+2)
+            ENDDO
+            ALLOCATE(ZPROD(KFPROMA))
+            ZPROD(:)=1.
+            ZEPS=1.E-12
+            DO JW=1,JPW
+              ZPROD(KGPST:KGPEND)=ZPROD(KGPST:KGPEND)
+     &                           *ZBUF(KGPST:KGPEND,JW)
+            ENDDO
+            DO JFP=KGPST,KGPEND
+              IF (ZPROD(JFP).LT.ZEPS) THEN
+                IMAX=MAXLOC(PW(JFP,1:JPW))
+                PROW(JFP,JF) = ZBUF(JFP,IMAX(1))
+              ENDIF
+            ENDDO
+            DEALLOCATE(ZBUF)
+            DEALLOCATE(ZPROD)
+          ENDIF
+        ELSE
+          DO JI=KGPST,KGPEND
+            PROW(JI,JF) = PBUF(IADD(JI)+INRST(JI))
           ENDDO
-        ELSEIF( KORR.LT.0 ) THEN
-          CALL ABOR1(' FPINT12 : UNKNOWN OPTION KORR')
-        ELSEIF( KORR.GT.7 ) THEN
-          CALL ABOR1(' FPINT12 : UNKNOWN OPTION KORR')
         ENDIF
 
-      ELSEIF ( KORR2.EQ.2 ) THEN 
-
-        IF (KORR.EQ.1) THEN
-          DO JFP=KST,KEND
-            PROW(JFP,KFLD) = PSCAL(JFP)*
-     &           (PLSM(JFP)*PROW(JFP,KFLD) + (1.-PLSM(JFP))*PTS(JFP))
-          ENDDO
-        ELSEIF (KORR.EQ.2) THEN
-          DO JFP=KST,KEND
-            PROW(JFP,KFLD) = PSCAL(JFP)*
-     &                    MAX(0.,PROW(JFP,KFLD))*
-     &                    PLSM(JFP)*MAX(0.,SIGN(1.,PTT-PTS(JFP)))
-          ENDDO
-        ELSEIF (KORR.EQ.3) THEN
-          DO JFP=KST,KEND
-            PROW(JFP,KFLD) = MIN(PMAX(JFP),
-     &                       MAX(PMIN(JFP),PROW(JFP,KFLD)))
-            PROW(JFP,KFLD) = PSCAL(JFP)*
-     &                (PLSM(JFP)*PROW(JFP,KFLD)
-     &              + (1.-PLSM(JFP))*PMAX(JFP))
-          ENDDO
-        ELSEIF (KORR.EQ.4) THEN
-          DO JFP=KST,KEND
-            PROW(JFP,KFLD) = MAX(PMIN(JFP),PROW(JFP,KFLD))
-          ENDDO
-        ELSEIF (KORR.EQ.5) THEN
-          DO JFP=KST,KEND
-            PROW(JFP,KFLD) = MAX(0.,SIGN(1.,PROW(JFP,KFLD)-0.5))
-          ENDDO
-        ELSEIF (KORR.EQ.6) THEN
-          DO JFP=KST,KEND
-            PROW(JFP,KFLD) = MIN(PMAX(JFP),
-     &                       MAX(PMIN(JFP),PROW(JFP,KFLD)))
-          ENDDO
-        ELSEIF (KORR.EQ.7) THEN
-!         monotonic interpolation, cf. routine LAIDQM.
-          DO JFP=KST,KEND
-            ZMAX=MAX(PBUF(KADFLD+KL0(JFP,1)+1),
-     &                 PBUF(KADFLD+KL0(JFP,1)+2),
-     &                 PBUF(KADFLD+KL0(JFP,2)+1),
-     &                 PBUF(KADFLD+KL0(JFP,2)+2))
-            ZMIN=MIN(PBUF(KADFLD+KL0(JFP,1)+1),
-     &                 PBUF(KADFLD+KL0(JFP,1)+2),
-     &                 PBUF(KADFLD+KL0(JFP,2)+1),
-     &                 PBUF(KADFLD+KL0(JFP,2)+2))
-            PROW(JFP,KFLD) = MIN(ZMAX,MAX(ZMIN,PROW(JFP,KFLD)))
-            PROW(JFP,KFLD) = MAX(PMIN(JFP),PROW(JFP,KFLD))
-          ENDDO
-        ELSEIF( KORR.LT.0 ) THEN
-          CALL ABOR1(' FPINT12 : UNKNOWN OPTION KORR')
-        ELSEIF( KORR.GT.7 ) THEN
-          CALL ABOR1(' FPINT12 : UNKNOWN OPTION KORR')
-        ENDIF
-
-      ENDIF
-
+      ENDDO
 !     ------------------------------------------------------------------
 
       RETURN
       END SUBROUTINE FPINT12
-
-

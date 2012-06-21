@@ -1,4 +1,4 @@
-      SUBROUTINE RDECCLIMO(PFIELD,KGP,KFIELDS,CDNAME,KLI)
+      SUBROUTINE RDECCLIMO(PFIELD,KGP,KFIELDS,CDNAME,KLI,LDMASK)
 
 
       USE YOMLUN   , ONLY : NULOUT
@@ -20,7 +20,6 @@
 !     PURPOSE.
 !     --------
 !        Open output climatology files and read the needed fields
-!        In case of a file GRIB, poles values are not read.
 
 !**   INTERFACE.
 !     ----------
@@ -34,6 +33,7 @@
 !        CDNAME : ARPEGE NAMES OF THE FIELDS TO BE INTERPOLATED
 !        KLI    : CLIMATOLOGY OPTION (1 => constant values ;
 !                                     2 or 3 => monthly values)
+!        LDMASK : logical mask in order to skip fields.
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -58,16 +58,19 @@
 !     --------------
 !        ORIGINAL : 95-12-15
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!    R. El Khatib : 98-10-16 : LDMASK (for DM efficiency)
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
 !     IPTR     : pointer of each subdomain in the general output array
-!     ZREAL    : field read on a file ARPEGE, including poles
+!     ZREAL    : field read on a file ARPEGE.
 
       REAL PFIELD(KGP,KFIELDS), ZREAL(KGP)
       CHARACTER*16 CDNAME(KFIELDS)
+      LOGICAL, INTENT(IN) :: LDMASK(KFIELDS) 
 
       INTEGER IPTR(NFPDOM)
       CHARACTER*(15+JPOSLEN) CLFPFN(2)
@@ -162,8 +165,13 @@
           IF ( ( (IPARAM.EQ.NGRBZ).AND.(CDNAME(JFLD).EQ.CNGFIS) ).OR.
      &     ( (IPARAM.EQ.NGRBLSM).AND.(CDNAME(JFLD).EQ.CNLSM) ) ) THEN
 
-            WRITE(NULOUT,*) 'PARAMETER ',IPARAM,' READ FROM CLIMATE 
-     &       FILE'
+            IF (LDMASK(JFLD)) THEN
+              WRITE(NULOUT,*) 'PARAMETER ',IPARAM,' SKIPPED BY MYPROC'
+              CYCLE
+            ELSE
+              WRITE(NULOUT,*) 'PARAMETER ',IPARAM,' READ FROM CLIMATE ',
+     &         'FILE'
+            ENDIF
 
 !     *     1.2.1    CHECK PARAMETER.
 

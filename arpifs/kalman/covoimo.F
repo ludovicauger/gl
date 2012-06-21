@@ -45,6 +45,8 @@
 !        Modified 95-12-22 M.Hamrud      Change of ZGDPT layout
 !        Modified 95-10-12 F. Veerse     Add an argument to BALADS interface
 !        Modified 96-04-04 L.Isaksen     Add an argument to BALADS interface
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2   ,NUMP
@@ -94,7 +96,7 @@
         ENDDO
         CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
      &              NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
-        CALL SPEREESM(1,1,ZPHI,ZGDPT,.FALSE.)
+        CALL SPEREESM(1,1,ZPHI,ZGDPT)
         DO JLON=1,NDLON
           DO JGL=1,NDGL
             ZCHAINC(JLON,JGL)=ZGDPT(JLON+NSTAGP(JGL))

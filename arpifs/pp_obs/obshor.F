@@ -106,6 +106,7 @@
       USE YOMMP    , ONLY : MYPROC
       USE YOMGLOBS , ONLY : NSTAGLOBS,NTYPEOBS ,NSTASEND ,RLATSEND ,
      &            RLONSEND ,NOBTOTP
+      USE YOMGLOBS2, ONLY : NSELOBS
       USE QARBUR   , ONLY : MORDCA , MTYPCA
 
       IMPLICIT LOGICAL(L)
@@ -219,11 +220,19 @@
         IOFFTOT = NTSLTOBOFF(ITS)
 
         IF (LCANARI) THEN
+          IOBNUM(:)=0
+          IOBNUMA(:)=0
+          ICOMP=0
           DO JOBS = 1 , KPROMBMP
-            IOBS = MORDCA(JOBS)
-            IOBTYP (JOBS) = MTYPCA(JOBS)
-            IOBNUM (JOBS) = MAPOMM(IOBS)
-            IOBNUMA(JOBS) = IOBS
+            IF (NSELOBS(IOFF+JOBS).EQ.1) THEN
+              ICOMP=ICOMP+1
+              IOBS = MORDCA(ICOMP)
+              IOBTYP (JOBS) = MTYPCA(ICOMP)
+              IOBNUM (JOBS) = MAPOMM(IOBS)
+              IOBNUMA(JOBS) = IOBS
+            ELSE
+              IOBTYP (JOBS) = 100 + NTYPEOBS(IOFF+JOBS)
+            ENDIF
           ENDDO
         ELSE
           DO JOBS = 1 , KPROMBMP

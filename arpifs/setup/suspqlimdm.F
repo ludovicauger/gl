@@ -38,6 +38,10 @@
 !     --------------
 !        Original : 96-07-03
 !        F. Taillefer : 98-03-28  message passing implementation
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of argument LLPOLE in 'CALL SPEREEDM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NFLEVG   ,NSPEC    ,
@@ -49,7 +53,6 @@
       USE YOMDYN   , ONLY : NLOSP
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
      &            NBDYSZ
-      USE YOMCT0   , ONLY : LRPOLE
       USE YOMPHY   , ONLY : LNEIGE
 
       IMPLICIT LOGICAL (L)
@@ -71,18 +74,16 @@
 !*       1.  RE-ORDER AND CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------------------
 
-      LLPOLE=LRPOLE.AND.NDGSAL.LE.0
-
 !*      1.1  TRANSFORM T and Tref
 
-      CALL SPEREEDM(1,1,PFTDAT,ZREET,LLPOLE)
-      CALL SPEREEDM(1,1,PTREF,ZDTREF,LLPOLE)
+      CALL SPEREEDM(1,1,PFTDAT,ZREET)
+      CALL SPEREEDM(1,1,PTREF,ZDTREF)
 
 !*      1.2  TRANSFORM Q,Qref AND Qold
 
-      CALL SPEREEDM(1,1,PFQDAT,ZREEQ,LLPOLE)
-      CALL SPEREEDM(1,1,PQOLD,ZRQOLD,LLPOLE)
-      CALL SPEREEDM(1,1,PQDREF,ZDQREF,LLPOLE)
+      CALL SPEREEDM(1,1,PFQDAT,ZREEQ)
+      CALL SPEREEDM(1,1,PQOLD,ZRQOLD)
+      CALL SPEREEDM(1,1,PQDREF,ZDQREF)
 
 !     ------------------------------------------------------------------
 !*       2.  ADD TO UPPER AIR GRIDPOINT WORKFILE.

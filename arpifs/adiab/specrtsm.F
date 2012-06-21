@@ -39,6 +39,10 @@
 !        Modified : 95-12-22 M.Hamrud    Change of ZT etc. layout
 !        M.Hamrud : 95-10-20 Interface block for EXTGPF
 !        F.Rabier : 95-12-12 Also computes T from TV and Q
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - one dummy argument less in SPEREESM.
+!         - ZREAL does not contain any longer polar value, non polar values
+!           are stored from elements 1 to NGPTOTG of ZREAL.
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : LIOGPUA  ,LMESSP
@@ -57,6 +61,8 @@
       REAL ZCP (NDLON)
       REAL ZR  (NDLON)
       REAL ZKAP(NDLON)
+!     * Dimension of ZREAL is provisionally kept to NDLON*(NDGL+2) for
+!       consistency with EXTGPF but the actual useful dimension is NGPTOTG.
       REAL ZREAL(NDLON*(NDGL+2),1)
       INTEGER IFLDPT(1)
 
@@ -72,7 +78,7 @@
 
       DO JLEV=1,NFLEVG
         IFLP=0
-        CALL SPEREESM(NFLSUR,1,SPT(JLEV,1),ZT,.FALSE.)
+        CALL SPEREESM(NFLSUR,1,SPT(JLEV,1),ZT)
         IF(LGPQ) THEN
           INF=1
           IBF=1
@@ -80,7 +86,7 @@
           CALL EXTGPF(INF,NFGPUA,NIOGPUA,1,1,LIOGPUA,
      &                GPUABUF,NLENGUB,NSTAGUB,IFLDPT,IBF,
      &                NPCKFGU,NEXPBGU,ZREAL)
-          IROF=NLOEN(1)
+          IROF=0
           DO JGL=1,NDGL
             DO JLON=1,NLOEN(JGL)
               IROF=IROF+1
@@ -89,7 +95,7 @@
           ENDDO
           IFLP=IFLP+NFLEVG
         ELSE
-          CALL SPEREESM(NFLSUR,1,SPQ(JLEV,1),ZQ,.FALSE.)
+          CALL SPEREESM(NFLSUR,1,SPQ(JLEV,1),ZQ)
         ENDIF   
         IF(LGPL) THEN
           INF=1
@@ -98,7 +104,7 @@
           CALL EXTGPF(INF,NFGPUA,NIOGPUA,1,1,LIOGPUA,
      &                GPUABUF,NLENGUB,NSTAGUB,IFLDPT,IBF,
      &                NPCKFGU,NEXPBGU,ZREAL)
-          IROF=NLOEN(1)
+          IROF=0
           DO JGL=1,NDGL
             DO JLON=1,NLOEN(JGL)
               IROF=IROF+1
@@ -107,7 +113,7 @@
           ENDDO
           IFLP=IFLP+NFLEVG
         ELSEIF(LSPL) THEN
-          CALL SPEREESM(NFLSUR,1,SPW(JLEV,1),ZL,.FALSE.)
+          CALL SPEREESM(NFLSUR,1,SPW(JLEV,1),ZL)
         ENDIF   
         IF(LGPI) THEN
           INF=1
@@ -116,7 +122,7 @@
           CALL EXTGPF(INF,NFGPUA,NIOGPUA,1,1,LIOGPUA,
      &                GPUABUF,NLENGUB,NSTAGUB,IFLDPT,IBF,
      &                NPCKFGU,NEXPBGU,ZREAL)
-          IROF=NLOEN(1)
+          IROF=0
           DO JGL=1,NDGL
             DO JLON=1,NLOEN(JGL)
               IROF=IROF+1
@@ -124,7 +130,7 @@
             ENDDO
           ENDDO
         ELSEIF(LSPI) THEN
-          CALL SPEREESM(NFLSUR,1,SPS(JLEV,1),ZI,.FALSE.)
+          CALL SPEREESM(NFLSUR,1,SPS(JLEV,1),ZI)
         ENDIF   
         DO JGL=1,NDGL
           CALL GPRCP(NDLON,1,NLOEN(JGL),1,ZQ(1+NSTAGP(JGL)),

@@ -1,5 +1,5 @@
       SUBROUTINE GNHPDVD(KPROMA,KPROMNH,KSTART,KPROF,KFLEV
-     &                  ,LDSLAG,LDTWOTL,LDPLANE
+     &                  ,LDSLAG,LDTWOTL,LDPLANE,LDVSLWBC
      &                  ,PRG,PSIDPHI,PSITLAF,PSIDELP,PSIRDEL
      &                  ,PRCORI,PRATAX,PRATAH
      &                  ,POROGL,POROGM,POROGLL,POROGMM,POROGLM
@@ -7,11 +7,9 @@
      &                  ,PDIVT0,PEVEL,PVVEL,PRDELP,PLNPR0,PLNPR9,PRES0F
      &                  ,PRTR0,PRRED0,PSPDT0,PSVDT0,PTT9,PSVDT9
      &                  ,PKAP,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM
-     &                  ,PTNDPD,PTNDVD,P3DIVG,PD3Y0,PD3Y9
      &                  ,PVORT0,PUT0L,PVT0L
-     &                  ,PALPH0,PDT,PUL9,PVL9)
-
-      USE YOMCT0   , ONLY : LVSLWBC
+     &                  ,PALPH0,PUL9,PVL9
+     &                  ,PTNDPD,PTNDVD,P3DIVG,PD3Y0,PD3Y9)
 
 #ifdef DOC
 !**** *GNHPDVD* 
@@ -34,12 +32,17 @@
 
 !        INPUT:
 !          KPROMA   - horizontal dimension.
+!          KPROMNH  - horizontal dimension of non-hydrostatic work tables
+!                     (KPROMNH= KPROMA if LNHDYN=.TRUE.)
 !          KSTART   - first element of work.
 !          KPROF    - depth of work.
 !          KFLEV    - nomber of layers.
 !          LDSLAG   - .T./.F.: Semi-Lagrangian/Eulerian scheme.
 !          LDTWOTL  - .T./.F.: 2TL/3TL semi-Lagrangian scheme.
 !          LDPLANE  - .T./.F.: Plane/Spherical geometry.
+!          LDVSLWBC - .T./.F.: Refined/Conventional calculation of surface
+!                     velocity in the rescaled "pseudo" vertical divergence
+!                     equation (lower boundary condition).
 !          PRG      - constant g (gravitation acceleration).
 !          PSIDPHI  - geopotential differences across layers for SI ref state.
 !          PSITLAF  - full level pressures (on layers) for SI ref state.
@@ -66,13 +69,14 @@
 !          PVVEL    - w/P a t.
 !          PRDELP   - 1/(pressure depth of layers at t).
 !          PLNPR0   - logarithm of ratio of pressure at t.
-!          PLNPR9   - logarithm of ratio of pressure at t.
+!          PLNPR9   - logarithm of ratio of pressure at t-dt.
 !          PRES0F   - pressure on a layer at t.
-!          PRTR0     - RT/(1 + P-hat) at t (R=air constant).
+!          PRTR0    - RT/(1 + P-hat) at t (R=air constant).
 !          PRRED0   - R/(1 + P-hat) at t.
 !          PSPDT0   - rescaled pressure departure "P-hat" at t.
 !          PSVDT0   - rescaled "pseudo" vertical divergence "d" at t.
 !          PTT9     - temperature at t-dt.
+!          PSVDT9   - rescaled "pseudo" vertical divergence "d" at t-dt.
 !          PKAP     - R/CP at t.
 !          PSGRTL   - zonal component of the pressure force
 !                     (grad(phi)+RT grad(p)).
@@ -81,17 +85,12 @@
 !          PGPHM    - meridian comp. of geopotential gradient on interlayers.
 !          PGRAWL   - zonal comp. of (g*w) gradient on interlayers.
 !          PGRAWM   - meridian comp. of (g*w) gradient on interlayers.
-!          PVORT0   - vorticity at time t
-!          PUT0L    - zonal wind at time t
-!          PVT0L    - meridional wind at time t
-!          PALPH0   - logarithmic pressure depth of half-layers at t
-!          PRTR0    - R*T/(1+Prond) at t
-!          PDT      - for a leap-frog scheme (three time level scheme):
-!                     delta t at the first time-step, 2 delta t otherwise
-!          PUL9     - physics at t-dt
-!          PVL9     - physics at t-dt
-!          KPROMNH  - horizontal dimension of non-hydrostatic work tables
-!                     (KPROMNH= KPROMA if LNHDYN=.TRUE.,)
+!          PVORT0   - vorticity at time t.
+!          PUT0L    - zonal derivative of U-wind at time t.
+!          PVT0L    - zonal derivative of V-wind at time t.
+!          PALPH0   - logarithmic pressure depth of half-layers at t.
+!          PUL9     - physics at t-dt for U-wind equation.
+!          PVL9     - physics at t-dt for V-wind equation.
 
 !        OUTPUT:
 !          PTNDPD   - explicit adiabatic contribution in RHS of "P-hat" eqn.
@@ -107,7 +106,7 @@
 
 !     Method.
 !     -------
-!        See documentation
+!        See documentation.
 
 !     Externals.
 !     ----------
@@ -130,65 +129,79 @@
 !        Original : APRIL 1996.
 !        Modified : JUNE  1998 by Danijel Cemas (Lower boundary 
 !                   condition for pseudo vertical divergence)
-!        Modified : July  1998 by C. Fischer change PVIDT0 to PDIVT0 for clarity
+!        Modified : JULY 1998 by K. YESSAD and C. FISCHER: some cleaning.
+!         - removal of PVIDT0 which is identical to PDIVT0, and useless PDT.
+!         - order of the dummy arguments put in a more logical way.
+!         - LVSLWBC changed into dummy argument LDVSLWBC.
+!         - complete declaration of dummy arguments.
+!         - correction of false comments.
 #endif
 
       IMPLICIT LOGICAL (L)
 
-!     DUMMY ARRAYS.
 !     INPUT:
-      REAL PSIDPHI(KFLEV)
-      REAL PSITLAF(KFLEV)
-      REAL PSIDELP(KFLEV)
-      REAL PSIRDEL(KFLEV)
-      REAL PRCORI (KPROMA)
-      REAL PRATAX (KPROMA)
-      REAL PRATAH (KPROMA)
-      REAL POROGL (KPROMA)
-      REAL POROGM (KPROMA)
-      REAL POROGLL(KPROMNH)
-      REAL POROGMM(KPROMNH)
-      REAL POROGLM(KPROMNH)
-      REAL PUT0(KPROMA,KFLEV)
-      REAL PVT0(KPROMA,KFLEV)
-      REAL PLHU0(KPROMNH,0:KFLEV)
-      REAL PLHV0(KPROMNH,0:KFLEV)
-      REAL PUT9(KPROMA,KFLEV)
-      REAL PVT9(KPROMA,KFLEV)
-      REAL PLHU9(KPROMNH,0:KFLEV)
-      REAL PLHV9(KPROMNH,0:KFLEV)
-      REAL PDIVT0(KPROMA,KFLEV)
-      REAL PEVEL(KPROMA,0:KFLEV)
-      REAL PVVEL(KPROMA,KFLEV)
-      REAL PRDELP(KPROMA,KFLEV)
-      REAL PLNPR0(KPROMA,KFLEV)
-      REAL PLNPR9(KPROMA,KFLEV)
-      REAL PRES0F(KPROMA,KFLEV)
-      REAL PRTR0(KPROMA,KFLEV)
-      REAL PRRED0(KPROMA,KFLEV)
-      REAL PSPDT0(KPROMA,KFLEV)
-      REAL PSVDT0(KPROMA,KFLEV)
-      REAL PTT9(KPROMA,KFLEV)
-      REAL PSVDT9(KPROMA,KFLEV)
-      REAL PKAP(KPROMA,KFLEV)
-      REAL PSGRTL(KPROMA,KFLEV)
-      REAL PSGRTM(KPROMA,KFLEV)
-      REAL PGPHL(KPROMA,0:KFLEV)
-      REAL PGPHM(KPROMA,0:KFLEV)
-      REAL PGRAWL(KPROMA,0:KFLEV)
-      REAL PGRAWM(KPROMA,0:KFLEV)
-      REAL PVORT0(KPROMA,KFLEV)
-      REAL PUT0L(KPROMA,KFLEV)
-      REAL PVT0L(KPROMA,KFLEV)
-      REAL PALPH0(KPROMA,KFLEV)      
-      REAL PUL9(KPROMA,KFLEV)
-      REAL PVL9(KPROMA,KFLEV)
+      INTEGER,INTENT(IN) ::  KPROMA
+      INTEGER,INTENT(IN) ::  KPROMNH
+      INTEGER,INTENT(IN) ::  KSTART
+      INTEGER,INTENT(IN) ::  KPROF
+      INTEGER,INTENT(IN) ::  KFLEV
+      LOGICAL,INTENT(IN) ::  LDSLAG
+      LOGICAL,INTENT(IN) ::  LDTWOTL
+      LOGICAL,INTENT(IN) ::  LDPLANE
+      LOGICAL,INTENT(IN) ::  LDVSLWBC
+      REAL,INTENT(IN) ::  PRG
+      REAL,INTENT(IN) ::  PSIDPHI(KFLEV)
+      REAL,INTENT(IN) ::  PSITLAF(KFLEV)
+      REAL,INTENT(IN) ::  PSIDELP(KFLEV)
+      REAL,INTENT(IN) ::  PSIRDEL(KFLEV)
+      REAL,INTENT(IN) ::  PRCORI (KPROMA)
+      REAL,INTENT(IN) ::  PRATAX (KPROMA)
+      REAL,INTENT(IN) ::  PRATAH (KPROMA)
+      REAL,INTENT(IN) ::  POROGL (KPROMA)
+      REAL,INTENT(IN) ::  POROGM (KPROMA)
+      REAL,INTENT(IN) ::  POROGLL(KPROMNH)
+      REAL,INTENT(IN) ::  POROGMM(KPROMNH)
+      REAL,INTENT(IN) ::  POROGLM(KPROMNH)
+      REAL,INTENT(IN) ::  PUT0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PVT0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PLHU0(KPROMNH,0:KFLEV)
+      REAL,INTENT(IN) ::  PLHV0(KPROMNH,0:KFLEV)
+      REAL,INTENT(IN) ::  PUT9(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PVT9(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PLHU9(KPROMNH,0:KFLEV)
+      REAL,INTENT(IN) ::  PLHV9(KPROMNH,0:KFLEV)
+      REAL,INTENT(IN) ::  PDIVT0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PEVEL(KPROMA,0:KFLEV)
+      REAL,INTENT(IN) ::  PVVEL(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PRDELP(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PLNPR0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PLNPR9(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PRES0F(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PRTR0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PRRED0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PSPDT0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PSVDT0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PTT9(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PSVDT9(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PKAP(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PSGRTL(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PSGRTM(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PGPHL(KPROMA,0:KFLEV)
+      REAL,INTENT(IN) ::  PGPHM(KPROMA,0:KFLEV)
+      REAL,INTENT(IN) ::  PGRAWL(KPROMA,0:KFLEV)
+      REAL,INTENT(IN) ::  PGRAWM(KPROMA,0:KFLEV)
+      REAL,INTENT(IN) ::  PVORT0(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PUT0L(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PVT0L(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PALPH0(KPROMA,KFLEV)      
+      REAL,INTENT(IN) ::  PUL9(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PVL9(KPROMA,KFLEV)
 !     OUTPUT:
-      REAL PTNDPD(KPROMA,KFLEV)
-      REAL PTNDVD(KPROMA,KFLEV)
-      REAL P3DIVG(KPROMA,KFLEV)
-      REAL PD3Y0 (KPROMA,KFLEV)
-      REAL PD3Y9 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PTNDPD(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PTNDVD(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  P3DIVG(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PD3Y0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PD3Y9 (KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
 
@@ -208,7 +221,7 @@
         ENDDO
       ENDDO
 
-      IF (LVSLWBC) THEN
+      IF (LDVSLWBC) THEN
 
         DO JROF=KSTART,KPROF
 

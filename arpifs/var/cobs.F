@@ -35,15 +35,19 @@
 !     E.Andersson  97-11-17 : Introduce CIW and O3
 !     E.Holm       98-01-05 : Include logical switch LSPO3 for ozone
 !     F.Taillefer  97-10-09 : added PESIG (model errors for CANARI)
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!       - removal of LRPOLE in YOMCT0.
+!       - removal of code under LRPOLE.
+!       - use routine INIPEX.
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
-     &            NFTHER   ,NPROMA   ,
+     &            NFTHER   ,NPROMA   ,NDGSUR   ,
      &            LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,
      &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA     
       USE YOMDPHY  , ONLY : NGP      ,NGP5     ,NVCLIV   ,NVRADF
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LIOGPP   ,LIOGP5   ,
-     &            LRPOLE   ,LCANARI  ,LOBSC1   ,LOBSREF  ,LRPLANE  ,
+     &            LCANARI  ,LOBSC1   ,LOBSREF  ,LRPLANE  ,
      &            LMESSP
       USE YOMECTAB , ONLY : NTSLOTNO
       USE YOEPHY   , ONLY : LEPHYS
@@ -364,22 +368,9 @@
 
         IF (.NOT.LRPLANE) THEN
 
-          DO JLAT = KGL1 , KGL2
-            IF (JLAT.EQ.1.AND.LRPOLE) THEN
-              IY=-1
-            ELSEIF (JLAT.EQ.1.AND..NOT.LRPOLE) THEN
-              IY=0
-            ELSEIF (JLAT.EQ.2.AND..NOT.LRPOLE) THEN
-              IY=-1
-            ELSEIF (JLAT.EQ.NDGL.AND.LRPOLE) THEN
-              IY=NDGL+2
-            ELSEIF (JLAT.EQ.NDGL.AND..NOT.LRPOLE) THEN
-              IY=NDGL+1
-            ELSEIF (JLAT.EQ.NDGL-1.AND..NOT.LRPOLE) THEN
-              IY=NDGL+2
-            ELSE
-              IY=-999
-            ENDIF
+          DO JGL = KGL1 , KGL2
+
+            CALL INIPEX(JGL,NDGL,NDGSUR,IX,IY)
 
             IF (IY.NE.-999) THEN
               DO J = 1 , 2*NFLEVG
@@ -391,7 +382,7 @@
               IPCTY = NLATPBF(IY)
               IB1Y = MGETBUF(IPCTY,NSLBCT(5,IPCTY),NBFPOB1,NOBB1,
      &                       NLOCKOB1,NOBB1EV,LMLTSK,LLNEWB)
-              CALL EXTPOLB(JLAT,IY,NPROMA,NFLDOBB1,NSTABUF,NLOEN(JLAT),
+              CALL EXTPOLB(JGL,IY,NPROMA,NFLDOBB1,NSTABUF,NLOEN(JGL),
      &                 PB1(1,IOBBUF1,IB1),PB1(1,IOBBUF1,IB1Y),ZPARITY)
               CALL EXTMERB(IY,IY,NPROMA,NFLDOBB1,NDGSA,NDGEN,NSTABUF,
      &                     NLOEN,PB1(1,IOBBUF1,IB1Y))

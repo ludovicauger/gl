@@ -45,15 +45,18 @@
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMHLN   ,NCMONM   ,
      &            NCMOCH   ,NCMDAT   ,NCMETM   ,NCMNLV   ,NCMSID   ,
-     &            NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC   ,NCMDPT   ,
-     &            NCMSLC   ,NCMLSQ   ,NCMORNO  ,NCMPNAS  ,NCMTOS
+     &            NCMLAT   ,NCMLON   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,
+     &            NCDTOC   ,NCMDPT   ,NCMSLC   ,NCMLSQ   ,NCMORNO  ,
+     &            NCMPNAS  ,NCMTOS
       USE YOMCMBDY , ONLY : NCMPPP
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB   ,NSETOT
+      USE YOMOBS   , ONLY : LMFSCREEN
       USE YOMCOCTP , ONLY : NSYNOP   ,NSHSCD   ,NABSCD   ,NSHRED   ,
      &            NATSHS   ,NAIREP   ,
      &            NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,
-     &            NSATEM   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB
+     &            NSATEM   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,
+     &            NSTMCD
       USE YOMANCS  , ONLY : NMDI
       USE YOMSCC   , ONLY : LSCDPR
       USE YOMSCREE , ONLY : NGLSYN   ,NGLSHI   ,NGLAIR   ,NGLDRI   ,
@@ -178,7 +181,8 @@
 !*          1.11  SATEM REPORTS. 120KM SATEM AND CLEAR RADIANCE OBS.
 
           ELSEIF(IOBTYP.EQ.NSATEM .AND. 
-     &     (ICDTYP.EQ.NGTHR1.OR.ICDTYP.EQ.NGTHR2)) THEN
+     &     (ICDTYP.EQ.NGTHR1.OR.ICDTYP.EQ.NGTHR2.
+     &                       OR.ICDTYP.EQ.NSTMCD)) THEN
 
 !*          1.11.1 GET SAT ID
 
@@ -664,7 +668,8 @@
 !*          3.10  SATEM REPORTS. 120KM SATEM AND CLEAR RADIANCE OBS.
 
           ELSEIF(IOBTYP.EQ.NSATEM .AND.
-     &           (ICDTYP.EQ.NGTHR1 .OR. ICDTYP.EQ.NGTHR2)) THEN
+     &           (ICDTYP.EQ.NGTHR1 .OR. ICDTYP.EQ.NGTHR2.
+     &                       OR.ICDTYP.EQ.NSTMCD)) THEN
 !*
 !*             3.10.0.1 GET SAT ID
 
@@ -693,11 +698,19 @@
 !*
 !              3.10.4  LATITUDE
 
-            RGLTOV( 4,IGLTOV) = ROBSAR(ICURPO+NCMTLA)
+            IF ( LMFSCREEN ) THEN
+              RGLTOV( 4,IGLTOV) = ROBSAR(ICURPO+NCMLAT)
+            ELSE
+              RGLTOV( 4,IGLTOV) = ROBSAR(ICURPO+NCMTLA)
+            ENDIF
 !*
 !              3.10.5  LONGITUDE
 
-            RGLTOV( 5,IGLTOV) = ROBSAR(ICURPO+NCMTLO)
+            IF ( LMFSCREEN ) THEN
+              RGLTOV( 5,IGLTOV) = ROBSAR(ICURPO+NCMLON)
+            ELSE
+              RGLTOV( 5,IGLTOV) = ROBSAR(ICURPO+NCMTLO)
+            ENDIF
 !*
 !              3.10.6  SATELLITE DATA PROCESSING TECHNIQUE USED
 

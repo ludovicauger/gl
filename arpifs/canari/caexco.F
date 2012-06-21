@@ -55,8 +55,8 @@
       USE YOMGEM   , ONLY : RSTRET
       USE YOMCST   , ONLY : RA
       USE YOMDMOBA , ONLY : ROBLATNW ,ROBLATSE
-      USE YOMDIMHA , ONLY : NOBSTOTHA,NOBSLENHA,NOBSMXLHA,
-     &            NOBSHADDR1, NOBSHADDR2
+      USE YOMDIMHA , ONLY : NOBSTOTHA,NOBSLENHA,NOBSMXLHA,NOBSTOTHA2,
+     &            NOBSHADDR1,NOBSHADDR2
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,
      &            NRARAD   ,NSTMCD   ,NGTHR2
@@ -129,11 +129,12 @@
       ENDDO
 
 ! Some initialisations for the halo
-      NOBSTOTHA = 0
+      NOBSTOTHA(:) = 0
+      NOBSTOTHA2 = 0
       NOBSLENHA = 0
       NOBSMXLHA = MOBDD1(NCD1RM,1)
-      NOBSHADDR1 = 0
-      NOBSHADDR2 = 0
+      NOBSHADDR1(:) = 0
+      NOBSHADDR2(:) = 0
       DO J = 1 , 6
         ISAT = MOBDD2(NCD2SAT1+(J-1)*2,1)
         IF (ISAT.GT.0) THEN

@@ -37,6 +37,10 @@
 !     Modifications.
 !     --------------
 !        Original : 96-07-03
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of argument LLPOLE in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLSM    ,NFLEV    ,
@@ -48,7 +52,6 @@
       USE YOMDYN   , ONLY : NLOSP
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,
      &            NBDYSZ
-      USE YOMCT0   , ONLY : LRPOLE
       USE YOMPHY   , ONLY : LNEIGE
 
       IMPLICIT LOGICAL (L)
@@ -71,18 +74,16 @@
 !*       1.  RE-ORDER AND CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------------------
 
-      LLPOLE=LRPOLE.AND.NDGSA.LE.0
-
 !*      1.1  TRANSFORM T and Tref
 
-      CALL SPEREESM(1,1,PFTDAT,ZREET,LLPOLE)
+      CALL SPEREESM(1,1,PFTDAT,ZREET)
       DO JGL=1,NDGL
         ZREET(0+NSTAGP(JGL))            = ZREET(NLOEN(JGL)+NSTAGP(JGL))
         ZREET(NLOEN(JGL)+1+NSTAGP(JGL)) = ZREET(1+NSTAGP(JGL))
         ZREET(NLOEN(JGL)+2+NSTAGP(JGL)) = ZREET(2+NSTAGP(JGL))
       ENDDO    
 
-      CALL SPEREESM(1,1,PTREF,ZDTREF,LLPOLE)
+      CALL SPEREESM(1,1,PTREF,ZDTREF)
       DO JGL=1,NDGL
         ZDTREF(0+NSTAGP(JGL))            = ZDTREF(NLOEN(JGL)+
      &                                            NSTAGP(JGL))
@@ -92,14 +93,14 @@
 
 !*      1.2  TRANSFORM Q,Qref AND Qold
 
-      CALL SPEREESM(1,1,PFQDAT,ZREEQ,LLPOLE)
+      CALL SPEREESM(1,1,PFQDAT,ZREEQ)
       DO JGL=1,NDGL
         ZREEQ(0+NSTAGP(JGL))            = ZREEQ(NLOEN(JGL)+NSTAGP(JGL))
         ZREEQ(NLOEN(JGL)+1+NSTAGP(JGL)) = ZREEQ(1+NSTAGP(JGL))
         ZREEQ(NLOEN(JGL)+2+NSTAGP(JGL)) = ZREEQ(2+NSTAGP(JGL))
       ENDDO    
 
-      CALL SPEREESM(1,1,PQOLD,ZRQOLD,LLPOLE)
+      CALL SPEREESM(1,1,PQOLD,ZRQOLD)
       DO JGL=1,NDGL
         ZRQOLD(0+NSTAGP(JGL))            = ZRQOLD(NLOEN(JGL)+
      &                                            NSTAGP(JGL))
@@ -107,7 +108,7 @@
         ZRQOLD(NLOEN(JGL)+2+NSTAGP(JGL)) = ZRQOLD(2+NSTAGP(JGL))
       ENDDO    
 
-      CALL SPEREESM(1,1,PQDREF,ZDQREF,LLPOLE)
+      CALL SPEREESM(1,1,PQDREF,ZDQREF)
       DO JGL=1,NDGL
         ZDQREF(0+NSTAGP(JGL))            = ZDQREF(NLOEN(JGL)+
      &                                            NSTAGP(JGL))

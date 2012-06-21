@@ -8,7 +8,7 @@
      &            CNAMXDS
       USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NDOMFP
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPD1
-      USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG  ,LFPOLE
+      USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG
       USE YOMFPIOS , ONLY : NFPXFLD 
       USE YOMMP    , ONLY : MYPROC
 
@@ -66,6 +66,8 @@
 !     --------------
 !        ORIGINAL : 95-10-05
 !        Modified : 98-06-02 (from FPNORM) by Jean Latour (Valparaiso Team) 
+!        Modified 98-08-10 by K. YESSAD: removal of LFPOLE option.
+!         - removal of LFPOLE in YOMFPG and code under LFPOLE.
 !
 !     ----------------------------------------------------------------------
 #endif

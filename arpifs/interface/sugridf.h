@@ -10,8 +10,8 @@
      &            NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,
      &            NVCLIV   ,NVCLIX   ,NVCAN
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-      USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LRPOLE   ,
-     &            LFPOS    ,LTRAJGG  ,LMESSP   ,LCANARI
+      USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LFPOS    ,
+     &            LTRAJGG  ,LMESSP   ,LCANARI
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
       USE YOMPHY   , ONLY : LSOLV
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
@@ -89,6 +89,12 @@
 !                   97-08-20  DG (call to SUGRIDVA and so on)
 !                   97-12-01  R. El Khatib (arg. IFILE to SUGRCLIA)
 !                   97-12-01  R. El Khatib (SM/DM to SUCACLIA, SUGRCLIA & SUGRIDVA)
+!                   98-08-10  K. YESSAD: removal of LRPOLE option.
+!                             - removal of LRPOLE in YOMCT0.
+!                             - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!                             - one can read ARPEGE files with or without
+!                               poles, but polar values are never copied
+!                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
 !     ----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

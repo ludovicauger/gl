@@ -29,6 +29,8 @@
 !   --------------
 !      Original   97-05-19
 !      M.Hamrud   98-06-02 Changed forced by change of reespe/speree
+!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM/DM'.
 !-----------------------------------------------------------------------
 
 
@@ -141,9 +143,9 @@
       enddo
 
       if (LMESSP) then
-        call SPEREEDM (NOANEF,NOANEF,zspec,zreel,.FALSE.)
+        call SPEREEDM (NOANEF,NOANEF,zspec,zreel)
       else
-        call SPEREESM (NOANEF,NOANEF,zspec,zreel,.FALSE.)
+        call SPEREESM (NOANEF,NOANEF,zspec,zreel)
       endif
 
 !--- copy errors back into the analysis error buffer

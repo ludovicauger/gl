@@ -69,15 +69,16 @@
       CLNOM(57)= ' VENT V A 10M                   '
       CLNOM(58)= ' HUMIDITE RELATIVE DE COUCHE    '
 
-      ITOT (:,:)   = 0
+      ITOT (:,:)    = 0
       IREJL (:,:,:) = 0
       ZMREL (:,:,:) = 0.
       INBCLL(:,:,:) = 0
       INBCLG(:,:,:) = 0
 
-      ZPRB = RMDI
-      ILEN = 1
-      IWAG = 0
+      ZPRB     = RMDI
+      ILEN     = 1
+      ILENF    = 4
+      IWAG     = 0
       LLTYP(:) = .FALSE.
 
 ! On n'est pas en multi-taches, donc ITASK doit valoir 1.
@@ -299,50 +300,53 @@
         ITY    = INTREA(ROBSAR(IADO+NCMOTP))
         INLV   = INTREA(ROBSAR(IADO+NCMNLV))
 
-        DO JW = 1 , INLV
+        DO JW = 1 , INLV-1
           IF ( ICODW(JOBS,JW).EQ.0 ) CYCLE
-          IADW    = IADO + ICMHLN + (JW-1)*ICMBLN            
-          IFLG    = INTREA(ROBSAR(IADW+NCMFLG))
-          ICEPB1  = KBITLU(IFLG,NCQEPI,ILEN)
-          ICEPB2  = KBITLU(IFLG,NCQEIN,ILEN)
-          ICEPBF1 = KBITLU(IFLG,NCQFPI,ILEN)
-          ICEPBF2 = KBITLU(IFLG,NCQFIN,ILEN)
+          IADW  = IADO + ICMHLN + (JW-1)*ICMBLN            
+          IFLG  = INTREA(ROBSAR(IADW+NCMFLG))
+          ICQF  = KBITLU(IFLG,1,ILENF)
+          ZPRES = ROBSAR(IADW+NCMPPP)
 
-          IF ( ICEPB1+ICEPB2.GE.1 ) THEN
-            ZPRES = ROBSAR(IADW+NCMPPP)
+          DO JWB = JW+1 , INLV
+            IF ( ICODW(JOBS,JWB).EQ.0 ) CYCLE
+            IADWB  = IADO + ICMHLN + (JWB-1)*ICMBLN            
+            ZPRESB = ROBSAR(IADWB+NCMPPP)
 
-            DO JWB = 1 , INLV
-              IF ( ICODW(JOBS,JWB).EQ.0 .OR. JW.EQ.JWB ) CYCLE
-              IADWB  = IADO + ICMHLN + (JWB-1)*ICMBLN            
-              ZPRESB = ROBSAR(IADWB+NCMPPP)
-
-              IF ( ZPRES.EQ.ZPRESB ) THEN
-                IVNMB   = INTREA(ROBSAR(IADWB+NCMVNM))
-                IFLGB   = INTREA(ROBSAR(IADWB+NCMFLG))
-                ICEPBB1 = KBITLU(IFLGB,NCQEPI,ILEN)
-                ICEPBB2 = KBITLU(IFLGB,NCQEIN,ILEN)
-
-                IF ( ICEPBB1+ICEPBB2.EQ.0 ) THEN
-                  IFLGLNB = KBITLU(IFLGB,NCLNIN,ILEN)
-                  IFLAG = 0
-                  IFLGB = KBIT1OU0(IFLGB,IFLAG,NCQECO)
-                  IFLGB = KBIT1OU0(IFLGB,IFLAG,NCQEPC)
-                  IFLGB = KBIT1OU0(IFLGB,ICEPB1,NCQEPI)
-                  IFLGB = KBIT1OU0(IFLGB,ICEPB2,NCQEIN)
-                  IFLGB = KBIT1OU0(IFLGB,IFLAG,NCQFCO)
-                  IFLGB = KBIT1OU0(IFLGB,IFLAG,NCQFPC)
-                  IFLGB = KBIT1OU0(IFLGB,ICEPBF1,NCQFPI)
-                  IFLGB = KBIT1OU0(IFLGB,ICEPBF2,NCQFIN)
-                  ROBSAR(IADWB+NCMFLG) = REAINT(IFLGB)
-                  INMB  = NVMXINV(IVNMB)
-                  IREJL(INMB,ITY,IFLGLNB)=IREJL(INMB,ITY,IFLGLNB)+1
-                ENDIF
-
+            IF ( ZPRES.EQ.ZPRESB ) THEN
+              IVNMB = INTREA(ROBSAR(IADWB+NCMVNM))
+              IFLGB = INTREA(ROBSAR(IADWB+NCMFLG))
+              ICQFB = KBITLU(IFLG,1,ILENF)
+              IF ( ICQF.EQ.ICQFB ) THEN
+                CYCLE
+              ELSE IF ( ICQF.GT.ICQFB ) THEN
+                IFLGLU = IFLG
+                IFLGEC = IFLGB
+                IADWEC = IADWB
+                IVNMEC = IVNMB
+              ELSE IF ( ICQF.LT.ICQFB ) THEN
+                IFLGLU = IFLGB
+                IFLGEC = IFLG
+                IADWEC = IADW
+                IVNMEC = IVNM
               ENDIF
-
-            ENDDO
-
-          ENDIF
+              ICQF1O = KBITLU(IFLGEC,1,ILEN)
+              ICQF2O = KBITLU(IFLGEC,2,ILEN)
+              ICQF1  = KBITLU(IFLGLU,1,ILEN)
+              ICQF2  = KBITLU(IFLGLU,2,ILEN)
+              ICQF3  = KBITLU(IFLGLU,3,ILEN)
+              ICQF4  = KBITLU(IFLGLU,4,ILEN)
+              IFLGEC = KBIT1OU0(IFLGEC,ICQF1,1)
+              IFLGEC = KBIT1OU0(IFLGEC,ICQF2,2)
+              IFLGEC = KBIT1OU0(IFLGEC,ICQF3,3)
+              IFLGEC = KBIT1OU0(IFLGEC,ICQF4,4)
+              ROBSAR(IADWEC+NCMFLG) = REAINT(IFLGEC)
+              IF ( ICQF1O+ICQF2O.EQ.0 ) THEN
+                IFLGLNB = KBITLU(IFLGB,NCLNIN,ILEN)
+                INMB    = NVMXINV(IVNMEC)
+                IREJL(INMB,ITY,IFLGLNB) = IREJL(INMB,ITY,IFLGLNB) + 1
+              ENDIF
+            ENDIF
+          ENDDO
 
         ENDDO
 

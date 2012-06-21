@@ -30,7 +30,7 @@
      &            NPROC    ,NPRINTLEV,LMLTSK   ,LIOFOU1  ,LIOFOU2  ,
      &            LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,LIOGP5   ,
      &            LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,LIOGPUA  ,
-     &            LSLAG    ,LRPOLE   ,LTWOTL   ,LFPOS    ,LIOGAUX  ,
+     &            LSLAG    ,LTWOTL   ,LFPOS    ,LIOGAUX  ,
      &            LOBS     ,LOBSC1   ,LELAM    ,LMESSP   ,LOUTPUT  ,
      &            LMPDIAG  ,LALLOPR  ,LRETC    ,LWRTC
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NMENTC   ,NMENG    ,
@@ -39,8 +39,7 @@
       USE YEMGEO   , ONLY : EDELX    ,EDELY
       USE YOMLEG   , ONLY : RLATIG   ,RLATI    ,RIPI0    ,RIPI1    ,
      &            RIPI2
-      USE YOMDYN   , ONLY : NODEC    ,TSTEP    ,VMAX1    ,VMAX2    ,
-     &            LFREIN   ,L2TLAW   ,L2TLAT
+      USE YOMDYN   , ONLY : TSTEP    ,VMAX1    ,VMAX2    ,LFREIN
       USE YOMIOS   , ONLY : LTRACEIO ,NPCKFT9  ,NPCKFGU  ,NPCKFGP  ,
      &            NPCKFGP5 ,NPCKFGX
       USE YOMNMIA  , ONLY : NVMODM   ,NFILTM   ,LNMIRQ   ,LNMIDB   ,
@@ -93,6 +92,7 @@
       USE YOMSIMPHL, ONLY : LTRAJPS  ,LIOTRPS
       USE YOMGTCB  , ONLY : NLENGTCB ,GTCBUF   ,NSTAGTCB
       USE YOMVRTL  , ONLY : L801TL
+      USE YOMFPG   , ONLY : LFPOSBUF
 
 #ifdef DOC
 
@@ -111,9 +111,9 @@
 
 !        Explicit arguments : None
 !        ------------------
-!        Implicit arguments : COMMON YOMSC2
+!        Implicit arguments :
 !        ------------------
-!        see lower #include
+!        see above "USE MODULE"
 
 !     Method.
 !     -------
@@ -124,7 +124,7 @@
 !        Several multitasking routines (LOCK... and EV... routines).
 !        TRMTOL (transpositions for distributed memory).
 !        MIOOPEN (IO scheme).
-!        SUSIZBUF,SUSLB,SLCSET
+!        SUSIZBUF,SUSLB,SUSLB2,SLCSET
 
 
 !     Author.
@@ -194,6 +194,13 @@
 !         SLCSET + some optimisations of Lars Isaksen.
 !        C.Temperton : 98-01-19 2TL SL scheme for SWE model.
 !        C. Fischer: 98-06-17 remove calls to ESLCSET and SUEFPCSET (Ald)
+!        K. YESSAD: 98-08-05. Cleaning.
+!         - SUSLB split into SUSLB and SUSLB2.
+!         - removal of the 2TLSL options requiring an anterior point.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!        R. El Khatib 98-10-06 LFPOSBUF
 !     ------------------------------------------------------------------
 #endif
 
@@ -296,13 +303,8 @@
       ENDIF
 
       IGL = 0
-      IF (LRPOLE .AND. NDGSA.LE.0) THEN
-        IST1 = 0
-        IEN1 = NDGLL + 1
-      ELSE
-        IST1 = 1
-        IEN1 = NDGLL
-      ENDIF
+      IST1 = 1
+      IEN1 = NDGLL
 
       IGLSTA = NDGSAL - 1
       IGLEND = IGLSTA
@@ -450,11 +452,7 @@
 
         IF (LSLAG) THEN
           IF (LTWOTL) THEN
-            IF (L2TLAW.OR.L2TLAT.OR.(NODEC.EQ.2)) THEN
-              ZLTRAJ=2.
-            ELSE
-              ZLTRAJ=1.
-            ENDIF
+            ZLTRAJ=1.
           ELSE
             ZLTRAJ=2.
           ENDIF
@@ -534,7 +532,11 @@
 
         ENDIF
 
-        CALL SUSLB(LL2D)
+        IF (LL2D) THEN
+          CALL SUSLB2
+        ELSE
+          CALL SUSLB
+        ENDIF 
 
       ENDIF
 
@@ -547,7 +549,11 @@
 !     -- Computation of NFPWIDE and NFPB1.
 
       IF (LFPOS) THEN
-        NFPWIDE=3
+        IF (LFPOSBUF) THEN
+          NFPWIDE=3
+        ELSE
+          NFPWIDE=0
+        ENDIF
         CALL SUSIZBUF(NFPWIDE, IFPWID2, NFPB1)
         NFPB1=MAX(1,NFPB1)
       ELSE
@@ -749,9 +755,22 @@
               ENDIF
             ENDDO
           ENDIF
-          IF (LFPOS) THEN
-            IJ3S = MAX(MAX(NDGUN,NDGSA),IST-NFPWIDE)
-            IJ3E = MIN(MIN(NDGUX,NDGEN),IEN+NFPWIDE)
+        ENDDO
+        IF (LFPOS) THEN
+          IF (NFPWIDE.EQ.0) THEN
+            IDGUN=NDGSA
+            IDGUX=NDGEN
+          ELSE
+            IDGUN=NDGUN
+            IDGUX=NDGUX
+          ENDIF
+          DO J2 = NDGSA,NSLBR
+            IST = MAX(1,MAX(IDGUN,NSLBCT(1,J2)))
+            IEN = MIN(NDGL,MIN(IDGUX,NSLBCT(2,J2)))
+            ISTP = MAX(IST1,NSLBCT(1,J2))
+            IENP = MIN(IEN1,NSLBCT(2,J2))
+            IJ3S = MAX(MAX(IDGUN,NDGSA),IST-NFPWIDE)
+            IJ3E = MIN(MIN(IDGUX,NDGEN),IEN+NFPWIDE)
             IF (IEN.GE.IST) THEN
               DO J3 = IJ3S,IJ3E
                 IF (J3.GE.NSLBCT(1,J1).AND.J3.LE.NSLBCT(2,J1)) THEN
@@ -760,8 +779,8 @@
                 ENDIF
               ENDDO
             ENDIF
-          ENDIF
-        ENDDO
+          ENDDO
+        ENDIF
       ENDDO
 
 !     -- Now we know NSLWIDE and NFPWIDE,

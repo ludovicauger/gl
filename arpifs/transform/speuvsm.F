@@ -1,4 +1,4 @@
-      SUBROUTINE SPEUVSM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP,LDPOLE)
+      SUBROUTINE SPEUVSM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 
 
 !**** *SPEUVSM - Transform from spectral fields to winds in physical space
@@ -11,7 +11,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPEUVSM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP,LDPOLE)
+!        *CALL* *SPEUVSM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 
 !        Explicit arguments :
 !        --------------------
@@ -23,7 +23,6 @@
 !           KFIELD                     : Number of fields
 !           KINP                       : KINP=1 - input vor/div
 !                                      : KINP=2 - input psi/kai
-!           LDPOLE                     : true if pole point requested
 
 !        Implicit arguments :
 !        --------------------
@@ -52,6 +51,9 @@
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of PU,PV layout
 !        Modified : 95-10-01 MPP Group   Adapted for Message Passing
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDPOLE, and code under LDPOLE.
+!         - removal of LDPOLE in 'CALL SPEUVDM', 'CALL LEGVIN'.
 
 !     ------------------------------------------------------------------
 
@@ -82,7 +84,7 @@
 !*       0.    Temporary special treatment for DM version
 
       IF (LMESSP) THEN
-        CALL SPEUVDM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP,LDPOLE)
+        CALL SPEUVDM(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
         RETURN
       ENDIF
 !     ------------------------------------------------------------------
@@ -132,8 +134,7 @@
 !*       2.2   TRANSFORM.
 
       DO JM=0,NSMAX
-        CALL LEGVIN(JM,JM+1,KFLSUR,KFIELD,ZETPSI,ZDIKHI,PU,PV,ZLPBUF,
-     &   LDPOLE)
+        CALL LEGVIN(JM,JM+1,KFLSUR,KFIELD,ZETPSI,ZDIKHI,PU,PV,ZLPBUF)
       ENDDO
 
 !      --------------------------------------------------
@@ -141,13 +142,8 @@
 !*        3.   RESET TO 0 OUTSIDE TRUNCATION
 !              -----------------------------
 
-      IF (LDPOLE.AND.NDGSA.LT.1) THEN
-        ISL=0
-        IEL=NDGL+1
-      ELSE
-        ISL=1
-        IEL=NDGL
-      ENDIF
+      ISL=1
+      IEL=NDGL
       DO JGL=ISL,IEL
         DO JLEV=1,KFIELD
           DO JM=2*(NMEN(JGL)+1)+1,NLOEN(JGL)+2

@@ -1,12 +1,12 @@
       SUBROUTINE CASINO
 !-----------------------------------------------------------------------
-!  DK CASINO : Initialisations de variables relatives aux observations
-!     ------   et a leur utilisation dans CANARI
+!   CASINO : Initialisations de variables relatives aux observations
+!   ------   et a leur utilisation dans CANARI
 
-!  Auteurs   : Ph.Caille  03/90 
-!              V. Casse   07/93
-!              Ph. Caille  03/96
-!              Y. Bouteloup  07/96  (pour conf. 351)
+!  Auteurs : Ph.Caille  03/90 
+!            V. Casse   07/93
+!            Ph. Caille  03/96
+!            Y. Bouteloup  07/96  (pour conf. 351)
 !-----------------------------------------------------------------------
 
       USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBLOE   ,JPBLOW   ,
@@ -59,13 +59,11 @@
 !-----------------------------------------------------------------------
 #endif
 
-
       REAL ZPIN(0:NFLEV),ZPOUT(0:NKVERT)
 
 !----------------------------------------------------------------------
 !  - 1 -  Initialisation partielle du common "YOMOBA"
 !         -------------------------------------------
-
 
       MNBOTP(:) = 0
       MPROTP(:) = 0
@@ -74,14 +72,12 @@
 !  - 2 -  Initialisation du common "QABOIT"
 !         ---------------------------------
 
-
       MNBOBO(:,:) = 0
       MPROBO(:,:) = 0
 
 !-----------------------------------------------------------------------
 !  - 3 -  Initialisation du common "QALOLA"
 !         ---------------------------------
-
 
 !  - 3.1 -  test sur la repartition des boites
 
@@ -113,7 +109,6 @@
 !-----------------------------------------------------------------------
 !  - 4 -  Initialisation du common "QAVARA"
 !         ---------------------------------
-
 
       NVXINV(:)  = 0
       NVMXINV(:) = 0
@@ -206,7 +201,6 @@
 !  - 5 -  Initialisation du common "QAKEKI"
 !         ---------------------------------
 
-
       NDBCVS   =  1
       NDBCVPR  =  2
       NDBCVF   =  3
@@ -255,7 +249,6 @@
 !--------------------------------------------------------------------
 !  - 6 -  Initialisation des niveaux des sorties utiles pour C351
 !         -------------------------------------------------------
-
 
       IF (LAEKAL) THEN
 

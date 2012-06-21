@@ -39,11 +39,12 @@
 !        K. YESSAD (APRIL 1997): add NPROCGP.
 !        Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
 !        Modified : ??-??-?? J.Latour optimised computation of NPROCGP
+!        Modified : 98-10-06 R. El Khatib move SUPROCGP etc to SUPROCFP
 !     ------------------------------------------------------------------
 
       USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,MYSETA   ,MYSETB   ,
      &            NPHASE   ,NLAGA    ,NVALAG   ,NCOSTLAG ,NLAGB    ,
-     &            NLAGBDY  ,MYSETAF  ,NUMPP    ,NPROCM   ,NUMPROCGP,
+     &            NLAGBDY  ,MYSETAF  ,NUMPP    ,NPROCM   ,
      &            NPTRMS   ,NALLMS   ,NLATLS   ,NLATLE   ,NULTPP   ,
      &            NULTPPF  ,NPTRLS   ,NPTRLSF  ,NPTRSV   ,NPTRCV   ,
      &            NPTRTV   ,NPTRSVF  ,NPTRMF   ,NSPSTAF  ,NUMLL    ,
@@ -73,7 +74,7 @@
      &            RSTRET   ,TEQREF   ,RNLGINC
       USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPROCA   ,NPROCB   ,
      &            NPROCNPH ,NPRINTLEV,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,
-     &            NPRTRNS  ,NPRTRV   ,LFPOS    ,LMESSP   ,
+     &            NPRTRNS  ,NPRTRV   ,LMESSP   ,
      &            LOUTPUT  ,LALLOPR
       USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
       USE YOMINI   , ONLY : NEINI
@@ -552,42 +553,6 @@
         DO JLT=ISTAL,IENDL
           MYLATS(JLT)=JLT
         ENDDO
-      ENDIF
-
-!     * Compute NUMPROCGP if distributed memory: for each model grid point, 
-!       processor which treats this point.
-
-      IF (LMESSP.AND.LFPOS) THEN
-        IF (NPROCB.EQ.1) THEN
-!         check that sum(IGPTOTL) = NGPTOTG
-          IGPTOTT = 0
-          DO JA=1,NPROCA
-            DO JB=1,NPROCB
-              IGPTOTT=IGPTOTT + IGPTOTL(JA,JB)
-            ENDDO
-          ENDDO
-          WRITE(NULOUT,*)'SUMP : IGPTOTL = ',IGPTOTL
-          IF (IGPTOTT .NE. NGPTOTG) THEN
-            WRITE(NULOUT,*)'SUMP : NGPTOTG = ',NGPTOTG
-            WRITE(NULOUT,*)'SUMP : IGPTOTT = ',IGPTOTT
-            CALL ABOR1('SUMP : IGPTOTT .NE. NGPTOTG ! ')
-          ENDIF
-!         Optimised initialization of array NUMPROCGP :
-          IMIN=1
-          DO JA=1,NPROCA
-            DO JB=1,NPROCB
-              IPROC=(JB-1)*NPROCA + JA
-              IMAX=IMIN + IGPTOTL(JA,JB) - 1
-              DO KPROC=IMIN,IMAX
-                NUMPROCGP(KPROC)=IPROC
-              ENDDO
-              IMIN=IMAX+1
-            ENDDO
-          ENDDO
-        ELSE      ! NPROCB test
-!         General case when NPROCB > 1
-          CALL SUPROCGP
-        ENDIF
       ENDIF
 
 

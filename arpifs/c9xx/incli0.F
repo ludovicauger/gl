@@ -103,6 +103,7 @@
 !      D. Giard     : 97-10-16 modifications for ALADIN, from Luc Gerard
 !      D. Giard     : 97-10-24 call to INCLIE suppressed
 !                              (INCLIE suppressed  by ECMWF)
+!      D. Giard     : 98-11-03 check boundaries for Part 5 + new defaults
 
 #endif
 
@@ -269,11 +270,12 @@
           NDATX = 8640
           NDATY = 4320
         ELSEIF (N923 .EQ. 2) THEN
-          LIEEE =.FALSE.
           IF (LSOLV) THEN
+            LIEEE =.TRUE.
             NDATX = 360
             NDATY = 180
           ELSE
+            LIEEE =.FALSE.
             NDATX = 432
             NDATY = 216
           ENDIF
@@ -282,11 +284,11 @@
           NDATX = 432
           NDATY = 216
         ELSEIF (N923 .EQ. 4) THEN
-          LIEEE =.FALSE.
+          LIEEE =.TRUE.
           NDATX = 360
           NDATY = 180
         ELSE IF (N923 .EQ. 6) THEN
-          LIEEE =.FALSE.
+          LIEEE =.TRUE.
           NDATX = 240
           NDATY = 120
         ENDIF
@@ -301,12 +303,12 @@
         ENDIF
         IF (N923 .EQ. 5) THEN
           LGLOBE=.FALSE.
-          LIEEE =.FALSE.
+          LIEEE =.TRUE.
           NPINT = 1
-          NDATX = 370
-          NDATY = 370
-          ELONSW = -10.95
-          ELATSW =  35.05
+          NDATX = 860
+          NDATY = 420
+          ELONSW = -25.0
+          ELATSW =  30.0
           EDLON = 0.1
           EDLAT = 0.1
           ELONNE = ELONSW + EDLON*NDATX
@@ -442,20 +444,31 @@
         NPINT = MAX(IPINT,NPINT)
 
 !*** Control of boundaries
-        IF (N923.NE.5 .AND. .NOT.LGLOBE) THEN
 !  ALADIN
-          IF (LELAM) THEN
-            IDINT= NPINT/2
-            ZCV = 180./RPI
+        IF (LELAM .AND. .NOT.LGLOBE) THEN
+          IDINT= NPINT/2
+          ZCV = 180./RPI
 !  Latitude boundary
-            ZLATN = 0.
-            ZLATS = RPI
-            DO J=NDLUN,NDLUX
-              ZLATN = MAX(ZLATN,(GELAT(J+NSTAGP(NDGUX))))
-              ZLATS = MIN(ZLATS,(GELAT(J+NSTAGP(NDGUN))))
-            ENDDO
-            ZLATN = ZLATN*ZCV + (IDINT+1)*EDLAT
-            ZLATS = ZLATS*ZCV - (IDINT+1)*EDLAT
+          ZLATN = 0.
+          ZLATS = RPI
+          DO J=NDLUN,NDLUX
+            ZLATN = MAX(ZLATN,(GELAT(J+NSTAGP(NDGUX))))
+            ZLATS = MIN(ZLATS,(GELAT(J+NSTAGP(NDGUN))))
+          ENDDO
+          ZLATN = ZLATN*ZCV + (IDINT+1)*EDLAT
+          ZLATS = ZLATS*ZCV - (IDINT+1)*EDLAT
+          IF (N923.EQ.5) THEN
+            IF (ELATSW .GE. ZLATN) THEN
+              WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
+     &        '' ELATSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELATSW,ZLATN
+              RETURN
+            ENDIF
+            IF (ELATNE .LE. ZLATS) THEN
+              WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
+     &        '' ELATNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELATNE,ZLATS
+              RETURN
+            ENDIF
+          ELSE
             IF (ELATSW .GT. ZLATS) THEN
               WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
      &        '' ELATSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELATSW,ZLATS
@@ -466,15 +479,28 @@
      &        '' ELATNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELATNE,ZLATN
               CALL ABOR1('INCLI0')
             ENDIF
+          ENDIF
 !  Longitude boundary
-            ZX = 1./MAX(ZEPS, SIN(RPI-AMAX1(ABS(ZLATN),ABS(ZLATS))/ZCV))
-            IX = MIN(NGLOBX/4,INT(ZX))
-            ZLONW = GELAM(    1+NSTAGP(NDGUX))*ZCV
-            ZLONE = GELAM(NDLUX+NSTAGP(NDGUX))*ZCV
-            ZLONW = ZLONW-(1.-SIGN(1.,180.-ZLONW))*180.
-            ZLONE = ZLONE-(1.-SIGN(1.,180.-ZLONE))*180.
-            ZLONW = ZLONW - (IX+IDINT)*EDLON
-            ZLONE = ZLONE + (IX+IDINT)*EDLON
+          ZX = 1./MAX(ZEPS, SIN(RPI-AMAX1(ABS(ZLATN),ABS(ZLATS))/ZCV))
+          IX = MIN(NGLOBX/4,INT(ZX))
+          ZLONW = GELAM(    1+NSTAGP(NDGUX))*ZCV
+          ZLONE = GELAM(NDLUX+NSTAGP(NDGUX))*ZCV
+          ZLONW = ZLONW-(1.-SIGN(1.,180.-ZLONW))*180.
+          ZLONE = ZLONE-(1.-SIGN(1.,180.-ZLONE))*180.
+          ZLONW = ZLONW - (IX+IDINT)*EDLON
+          ZLONE = ZLONE + (IX+IDINT)*EDLON
+          IF (N923.EQ.5) THEN
+            IF (ELONSW .GE. ZLONE) THEN
+              WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
+     &        '' ELONSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELONSW,ZLONE
+              RETURN
+            ENDIF
+            IF (ELONNE .LE. ZLONW) THEN
+              WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
+     &        '' ELONNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELONNE,ZLONW
+              RETURN
+            ENDIF
+          ELSE
             IF (ELONSW .GT. ZLONW) THEN
               WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
      &        '' ELONSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELONSW,ZLONW
@@ -485,10 +511,11 @@
      &        '' ELONNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELONNE,ZLONE
               CALL ABOR1('INCLI0')
             ENDIF
-!  ARPEGE
-          ELSE
-            CALL ABOR1(' GLOBAL DATASETS REQUIRED')
           ENDIF
+        ENDIF
+!  ARPEGE
+        IF (.NOT.LELAM .AND. .NOT.LGLOBE .AND. N923.NE.5) THEN
+          CALL ABOR1(' GLOBAL DATASETS REQUIRED')
         ENDIF
 
 !*** Listing

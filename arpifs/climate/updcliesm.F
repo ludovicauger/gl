@@ -39,6 +39,9 @@
 !                                      SST ADDED)
 !         T.Stockdale  24.08.95   OASIS coupling with unformatted i/o
 !         G.Mozdzynski 19.03.96   support distributed memory
+!         Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE, and code under LRPOLE, LLPOLE.
 
 
       USE YOMMSC   , ONLY : NINTLEN
@@ -49,7 +52,7 @@
       USE YOMCST   , ONLY : RDAY     ,R
       USE YOEVDF   , ONLY : RTFREEZ
       USE YOMDPHY  , ONLY : NGP
-      USE YOMCT0   , ONLY : CNMEXP   ,LIOGPP   ,LRPOLE   ,LMESSP
+      USE YOMCT0   , ONLY : CNMEXP   ,LIOGPP   ,LMESSP
       USE YOMMCC   , ONLY : LMCC04   ,LMCCIEC
       USE YOMRIP   , ONLY : NINDAT   ,NSTADD
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
@@ -67,6 +70,7 @@
       INTEGER   ISEC0(2),ISEC1(60),ISEC2(22+(NDGEN-NDGSA+1)),
      &          ISEC3(2),ISEC4(42)
       REAL      ZSEC2(10+2*(NFLEV+1)),ZSEC3(2)
+!     * remark: the actual useful dimension of ZREAL is NGPTOTG.
       REAL ZREAL(NDLON*(NDGL+2))
       REAL ZSST(NDLON,NDGL), ZICE(NDLON,NDGL)
       REAL ZFIELD(0:NDLSM,2,NDGSA:NDGEN)
@@ -249,9 +253,8 @@
         ENDDO
       ENDIF
 
-!*    2.7 Field extension to the poles
+!*    2.7 Field extension for extra-longitudes.
 
-      LLPOLE=LRPOLE.AND.NDGSA.LT.0
       DO JF=1,2
         DO JGL=1,NDGL
           ZFIELD(0,JF,JGL)=ZFIELD(NLOEN(JGL),JF,JGL)
@@ -259,20 +262,6 @@
           ZFIELD(NLOEN(JGL)+2,JF,JGL)=ZFIELD(2,JF,JGL)
         ENDDO
       ENDDO
-      IF(LLPOLE) THEN
-        DO JF=1,2
-          ZNP=0.0
-          ZSP=0.0
-          DO JLON=1,NLOEN(1)
-            ZNP=ZNP+ZFIELD(JLON,JF,1)/NLOEN(1)
-            ZSP=ZSP+ZFIELD(JLON,JF,NDGL)/NLOEN(1)
-          ENDDO
-          DO JLON=0,NLOEN(1)+2
-            ZFIELD(JLON,JF,0)=ZNP
-            ZFIELD(JLON,JF,NDGL+1)=ZSP
-          ENDDO
-        ENDDO
-      ENDIF
 
 !*
 !     3. TIME INTERPOLATION.
@@ -296,13 +285,8 @@
           IGPTSK=1
           IGL1=NSLBCT(1,IPCT)
           IGL2=NSLBCT(2,IPCT)
-          IF(LLPOLE) THEN
-            IGLST=MAX(0,IGL1)
-            IGLEN=MIN(NDGL+1,IGL2)
-          ELSE
-            IGLST=MAX(1,IGL1)
-            IGLEN=MIN(NDGL,IGL2)
-          ENDIF
+          IGLST=MAX(1,IGL1)
+          IGLEN=MIN(NDGL,IGL2)
           IST  = NCIST(IGLST)
           IEND = NCIEND(IGLEN)
           CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,

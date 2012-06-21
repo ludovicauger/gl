@@ -22,14 +22,15 @@
 !     --------------
 !        Original : 96-01-01
 !        Original : 98-03-13 Remove LSPLITOUT case
+!        D. Giard : 98-09-07 Save grid-point fields for finalisation
 !     ------------------------------------------------------------------
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
       USE YOMMP    , ONLY : MYPROC   ,NSTROUT
       USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNRF    ,CFNAN    ,
-     &            CFNGR    ,CFNHWF   ,CFNDEP   ,LINC     ,NLPATH   ,
-     &            NBGOUT   ,NBSOUT
+     &            CFNGR    ,CFNHWF   ,CFNDEP   ,CFNBS    ,LINC     ,
+     &            NLPATH   ,NBGOUT   ,NBSOUT
       USE YOMDIM   , ONLY : NFLEVG   ,NS3D     ,NS2D
       USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LMADIA   ,LTWANA   ,
      &            LTWGRA   ,LTWLCZ
@@ -38,6 +39,8 @@
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMDYN   , ONLY : TSTEP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+      USE YOMDPHY  , ONLY : NGPP
+      USE YOMNMIA  , ONLY : LINITER
 
       IMPLICIT LOGICAL (L)
 
@@ -175,6 +178,13 @@
          INBARP = NFLEVG * NS3D + NS2D
          INIMES = 0
          INBARI = 0
+
+      ELSEIF (LINITER) THEN
+
+        CLFCFIC=CFNBS
+        INBARP = NGPP
+        INIMES = 0
+        INBARI = 0
 
       ELSE
 

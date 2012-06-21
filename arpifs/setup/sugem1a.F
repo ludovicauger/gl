@@ -8,7 +8,7 @@
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,
      &            RMUCEN   ,RLOCEN   ,RSTRET   ,TEQREF   ,RNLGINC
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,NPRINTLEV,
-     &            LRPOLE   ,LOUTPUT
+     &            LOUTPUT
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
       USE YOEPHY   , ONLY : LEPHYS
@@ -82,6 +82,9 @@
 !        Modified 97-04-17 by J.M. Piriou: TEQREF default value.
 !        Modified 97-09-09 by K. YESSAD: cleaning for cy18. Correction of
 !                 bugs and false comments.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0 and in 'CALL SUNMEN'.
+!          - removal of code under LRPOLE.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -238,31 +241,16 @@
         ZSQM2(JGL)=SNGL(DSQRT(1.D0-DLMU(JGL)*DLMU(JGL)))
       ENDDO
       IF (NDGSAG.LE.-1) THEN
-        IF (LRPOLE) THEN
-          ZSQM2(0)=0.
-          ZSQM2(NDGLG+1)=0.
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JGLSUR = 2, NDGSUR
-            ZSQM2(1-JGLSUR)=ZSQM2(JGLSUR-1)
-          ENDDO
+        DO JGLSUR = 1, NDGSUR
+          ZSQM2(1-JGLSUR)=ZSQM2(JGLSUR)
+        ENDDO
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JGLSUR = 2, NDGSUR
-            ZSQM2(NDGLG+JGLSUR)=ZSQM2(NDGLG+2-JGLSUR)
-          ENDDO
-        ELSE
-!DIR$ IVDEP
-!OCL NOVREC
-          DO JGLSUR = 1, NDGSUR
-            ZSQM2(1-JGLSUR)=ZSQM2(JGLSUR)
-          ENDDO
-!DIR$ IVDEP
-!OCL NOVREC
-          DO JGLSUR = 1, NDGSUR
-            ZSQM2(NDGLG+JGLSUR)=ZSQM2(NDGLG+1-JGLSUR)
-          ENDDO
-        ENDIF
+        DO JGLSUR = 1, NDGSUR
+          ZSQM2(NDGLG+JGLSUR)=ZSQM2(NDGLG+1-JGLSUR)
+        ENDDO
       ENDIF
 
 !*    3.2   Initialize NLOENG, NHTYP = 0
@@ -297,21 +285,12 @@
         ENDDO
 
         IF (NDGSAG.LE.-1) THEN
-          IF (LRPOLE) THEN
 !DIR$ IVDEP
 !OCL NOVREC
-            DO JGLSUR = 2, NDGSUR
-              NLOENG(1-JGLSUR)=NLOENG(JGLSUR-1)
-              NLOENG(NDGLG+JGLSUR)=NLOENG(NDGLG+2-JGLSUR)
-            ENDDO
-          ELSE
-!DIR$ IVDEP
-!OCL NOVREC
-            DO JGLSUR = 1, NDGSUR
-              NLOENG(1-JGLSUR)=NLOENG(JGLSUR)
-              NLOENG(NDGLG+JGLSUR)=NLOENG(NDGLG+1-JGLSUR)
-            ENDDO
-          ENDIF
+          DO JGLSUR = 1, NDGSUR
+            NLOENG(1-JGLSUR)=NLOENG(JGLSUR)
+            NLOENG(NDGLG+JGLSUR)=NLOENG(NDGLG+1-JGLSUR)
+          ENDDO
         ENDIF
 
 !*    3.4   Initialize NLOENG from namelist namgem1, NHTYP = 2
@@ -332,21 +311,12 @@
         ENDIF
 
         IF (NDGSAG.LE.-1) THEN
-          IF (LRPOLE) THEN
 !DIR$ IVDEP
 !OCL NOVREC
-            DO JGLSUR = 2, NDGSUR
-              NLOENG(1-JGLSUR)=NLOENG(JGLSUR-1)
-              NLOENG(NDGLG+JGLSUR)=NLOENG(NDGLG+2-JGLSUR)
-            ENDDO
-          ELSE
-!DIR$ IVDEP
-!OCL NOVREC
-            DO JGLSUR = 1, NDGSUR
-              NLOENG(1-JGLSUR)=NLOENG(JGLSUR)
-              NLOENG(NDGLG+JGLSUR)=NLOENG(NDGLG+1-JGLSUR)
-            ENDDO
-          ENDIF
+          DO JGLSUR = 1, NDGSUR
+            NLOENG(1-JGLSUR)=NLOENG(JGLSUR)
+            NLOENG(NDGLG+JGLSUR)=NLOENG(NDGLG+1-JGLSUR)
+          ENDDO
         ENDIF
       ELSE
         WRITE(UNIT=NULOUT,FMT='('' ERROR NHTYP '')')
@@ -367,22 +337,14 @@
         ENDIF
 
         IF (NDGSAG.LE.-1) THEN
-          IF (LRPOLE) THEN
 !DIR$ IVDEP
-            DO JGLSUR = 2, NDGSUR
-              NMENG(1-JGLSUR)=NMENG(JGLSUR-1)
-              NMENG(NDGLG+JGLSUR)=NMENG(NDGLG+2-JGLSUR)
-            ENDDO
-          ELSE
-!DIR$ IVDEP
-            DO JGLSUR = 1, NDGSUR
-              NMENG(1-JGLSUR)=NMENG(JGLSUR)
-              NMENG(NDGLG+JGLSUR)=NMENG(NDGLG+1-JGLSUR)
-            ENDDO
-          ENDIF
+          DO JGLSUR = 1, NDGSUR
+            NMENG(1-JGLSUR)=NMENG(JGLSUR)
+            NMENG(NDGLG+JGLSUR)=NMENG(NDGLG+1-JGLSUR)
+          ENDDO
         ENDIF
       ELSE
-        CALL SUNMEN(NSMAX,NHTYP,NDGLG,NLOENG,ZSQM2,NDGSAG,NDGENG,LRPOLE,
+        CALL SUNMEN(NSMAX,NHTYP,NDGLG,NLOENG,ZSQM2,NDGSAG,NDGENG,
      &              NMENG,RNLGINC)
       ENDIF
 

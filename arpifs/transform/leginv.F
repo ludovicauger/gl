@@ -1,4 +1,4 @@
-      SUBROUTINE LEGINV(KM,KFLSUR,KFIELD,PSPEC,PREEL,PLPBUF,LDPOLE)
+      SUBROUTINE LEGINV(KM,KFLSUR,KFIELD,PSPEC,PREEL,PLPBUF)
 
 !**** *LEGINV* - Inverse Legendre transform
 
@@ -8,7 +8,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *LEGINV(KM,KFLSUR,KFIELD,PSPEC,PREEL,PLPBUF,LDPOLE)
+!        *CALL* *LEGINV(KM,KFLSUR,KFIELD,PSPEC,PREEL,PLPBUF)
 
 !        Explicit arguments :
 !        --------------------
@@ -18,7 +18,7 @@
 !           PSPEC(KFLSUR,NSPEC2)       : spectral input array
 !           PREEL(NBDYSZ,KFIELD)       : fourier output array
 !           PLPBUF(NBLIOLP,NIOBFLP)    : IO buffer
-!           LDPOLE                     : true if pole point requested
+
 !        Implicit arguments :
 !        --------------------
 !        None
@@ -46,6 +46,9 @@
 !        Modified : 94-08-02 R. El Khatib - interface to PRFI1B
 !        Modified : 95-06-06 L.Isaksen - Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of PREEL layout
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDPOLE, and code under LDPOLE.
+!         - removal of calls to LTPOLS.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NSPEC2   ,NLEI1    ,NLEI3    ,
@@ -86,22 +89,6 @@
 
       IFC=2*KFIELD
       CALL LEINV(KM,IFC,ZIA,ZAOA,ZSOA,ZLEPO)
-
-!*       3.2   POLE COMPUTATIONS.
-      IF(LDPOLE) THEN
-        IF(KM.EQ.0) THEN
-          DO JF=1,KFIELD
-            DO J=0,NLOEN(0)+2
-              PREEL(J+NSTAGP(0),JF)      = 0.0
-              PREEL(J+NSTAGP(NDGL+1),JF) = 0.0
-            ENDDO
-          ENDDO
-          DO JF=1,KFIELD
-            CALL LTPOLS(1,1,ZIA(1,2*JF-1),PREEL(1+NSTAGP(0),JF),
-     &                  PREEL(1+NSTAGP(NDGL+1),JF))
-          ENDDO
-        ENDIF
-      ENDIF
 
 !     ------------------------------------------------------------------
 

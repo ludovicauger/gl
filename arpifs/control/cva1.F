@@ -114,6 +114,7 @@
 !        M.Janiskova : 97-11-14 - changed set-up of MF low res. physics
 !        L.Dragulanescu:97-11-04- 3DVAR ALADIN
 !        R. El Khatib: 98-04-02 - Cleanup 3DVAR ALADIN
+!        J.N. Thepaut: 98-09-02 - tidy up LFREIN
 !     ------------------------------------------------------------------
 #endif
 
@@ -197,12 +198,11 @@
         ENDIF
         LRFILAF=.FALSE.
         N1POS=0
-        IF (.NOT.LECMWF.AND..NOT.LSLAG) THEN
-         LLFREIN=LFREIN
-         LFREIN=.TRUE.
-        ENDIF
         CALL CNT2
-        IF (.NOT.LECMWF.AND..NOT.LSLAG) LFREIN=LLFREIN
+!
+!       switch off brake for adjoint whatever the setup is
+!
+        LFREIN=.FALSE.
         N1POS=1
         LOBSREF=.FALSE.
         IF(L131TL) THEN
@@ -254,7 +254,6 @@
             LNEBN=.FALSE.
             LNEIGE=.FALSE.
             LHMTO=.FALSE.
-            LFREIN=LLFREIN
 
             IF (LTRAJPS.OR.LIOTRPS) THEN
               LSIMPH=.TRUE.

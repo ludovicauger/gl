@@ -31,6 +31,7 @@
      &            LGRAQ    ,LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,
      &            LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPT     ,
      &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA     ,
+     &            LOZSP    ,
      &            LGPQIN   ,LCLDPIN  ,NFPXLEV  ,NFPGT1   ,NFPAUXB  ,
      &            NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPGT0B  ,NFPPHYB  ,
      &            NFPDYNB  ,NFPAVEC  ,NFPBVEC  ,NFPASCA  ,NFPBSCA  ,
@@ -38,7 +39,7 @@
       USE YOMDGC5  , ONLY : NG52C
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,NOPGMR   ,
-     &            NPRTRV   ,LSLAG    ,LRPOLE   ,LTWOTL   ,LFPOS    ,
+     &            NPRTRV   ,LSLAG    ,LTWOTL   ,LFPOS    ,
      &            LSPRT    ,LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,
      &            LOBSC1   ,LOBSREF  ,LSIMOB   ,LMDYPP   ,LELAM    ,
      &            LCUD     ,LMESSP   ,LRETC    ,LWRTC    ,LRUBC    ,
@@ -55,7 +56,8 @@
      &            NTSL     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIN   ,
      &            NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,NVEXTR   ,
      &            NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,NVCLIX   ,
-     &            NVCLIS   ,NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,
+     &            NVCLIS   ,NTOZ1D   ,
+     &            NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,
      &            NLOA     ,NLOE     ,NCHAC    ,NCHIN    ,NSIRA    ,
      &            NPH0     ,NPH5     ,NPH9     ,NPHS     ,NVCAN
       USE YOMVAR   , ONLY : LJC      ,LAVCGL   ,LADVSIGA
@@ -229,6 +231,18 @@
 !      Modified by J.M. Piriou  : 97-12-22 dimensioning NVCLIN after NAMDIM read.
 !      Modified by J.M. Piriou  : 97-12-23 dimensioning NVCLIN independent from LNOINI.
 !      Modified by M. Deque     : 98-02-20 NVCLIN when LNEBR AND LNEBCO
+!      Modified by Z. Bencetic Klaic: 98-10-20 switch for ozone coefficients (LOZSP);
+!                                 NVCLIS variables stored as 1d fields (NTOZ1D)
+!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0.
+!        - removal of code under LRPOLE.
+!      Modified by T. Bergot  : 98-08 dimensioning for conf 601 MF.
+!      Modified by K. YESSAD    : 98-08-07 : rewrite the computation of NG3D9 and
+!       NG2D9 in a more readable way for 3D and 2D models, make this part of
+!       code consistent with the number of t-dt variables read/written in 
+!       SC2RDT9/SC2WRT9 (and probably correct some bugs).
+!      Modified by R. El Khatib : 98-08-31 Adiabatic pp.
+!      Modified by R. El Khatib : 98-11-03 IPROM2 in namelist replaces NPROMA if fullpos LFPART2
 !     ------------------------------------------------------------------
 #endif
 
@@ -239,6 +253,7 @@
 #include "nammcc.h"
 
       INTEGER IKNTMP(0:500),IKMTMP(0:500) 
+      INTEGER IPROM2
 
 !     ------------------------------------------------------------------
 !*       1. SET DEFAULT VALUES AND MODIFY THEM.
@@ -292,11 +307,11 @@
       NPH9=1
       NPHS=1
       NVOC=0
-      NVSO=2
+      NVSO=3
       NVEG=0
       NVSC=0
       NVSG=1
-      NVRS=2
+      NVRS=3
       NVWV=0
       NVXP=0
       NVXP2=0
@@ -317,7 +332,7 @@
       NSIRA=2
       NVSF=7
       NVCLIP=0
-      NVCLIV=0
+      NVCLIV=8
       NVCLIN=3
       NVCLIA=0
       NVCLIG=0
@@ -338,6 +353,7 @@
       NCRADF=0
       NTSSG=0
       NVCLIS=0
+      NTOZ1D=0
       NTOZ2D=0
       NTOZ3D=0
 
@@ -347,6 +363,7 @@
       LSPL = .FALSE.
       LSPI = .FALSE.
       LSPA = .FALSE.
+      LOZSP= .FALSE.
       LGPQ = .FALSE.
       LGPO3= .FALSE.
       LGPL = .FALSE.
@@ -408,6 +425,7 @@
           LSPL = .FALSE.
           LSPI = .FALSE.
           LSPA = .FALSE.
+          LOZSP= .FALSE.
           LGPQ = .TRUE.
           LGPO3= .FALSE.
           LGPL = .TRUE.
@@ -453,6 +471,7 @@
         IF (NCONF.EQ.1.AND.LEO3CH) THEN
           NTOZ3D=0
           NTOZ2D=1
+          NTOZ1D=0
           NVCLIS=7
         ENDIF
         NVWV=1
@@ -474,7 +493,7 @@
           NCMAX = NUCMAX
           NPMAX = NUSMAX
           ZEPS=1.E-12
-          IF (ANY(SPREAD(NCONF,1,3).EQ.(/1,801,940/))) THEN
+          IF (ANY(SPREAD(NCONF,1,4).EQ.(/1,601,801,940/))) THEN
             IF (ABS(USTRET-1.).LE.ZEPS) THEN
               NCMAX = NUSMAX
               NUCMAX = NUSMAX
@@ -508,7 +527,7 @@
             NDGUX=NULIM(6)
           ENDIF
         ENDIF
-        IF(ANY(SPREAD(NCONF,1,4).EQ.(/1,2,801,940/))) THEN
+        IF(ANY(SPREAD(NCONF,1,5).EQ.(/1,2,601,801,940/))) THEN
           NVCLIN=3
           NVSF=8
           IF (NEINI.EQ.1 .OR. NEINI.EQ.3) THEN
@@ -558,7 +577,7 @@
           ENDIF
         ENDIF
         IF (LSOLV.AND.NCONF.NE.923) THEN 
-          NVCLIV=7
+          NVCLIV=8
           NVRS=3
           IF (LSNV) THEN
             NVSF=10
@@ -574,6 +593,12 @@
       CALL POSNAM(NULNAM,'NAMDIM')
       READ(NULNAM,NAMDIM)
 
+      IF (.NOT.LFPART2) THEN
+        IPROM2=NPROMA
+      ELSE
+        NPROMA=IPROM2
+      ENDIF
+
 !-----------------------------------------------------------------------
 !     CHOIX DE LA VALEUR DE NVCLIN, DIMENSION DU TABLEAU DE VALEURS
 !     PSEUDO-HISTORIQUES VCLIN (PNEBH DANS APLPAR):
@@ -585,7 +610,7 @@
 !-----------------------------------------------------------------------
 
       IF (.NOT.LECMWF .AND. ((NCONF.EQ.1).OR.(NCONF.EQ.801) 
-     &    .OR.(NCONF.EQ.131)).AND.LMPHYS) THEN
+     &    .OR.(NCONF.EQ.601).OR.(NCONF.EQ.131)).AND.LMPHYS) THEN
         IF(LNEBN) THEN
           NVCLIN=NFLEVG+1
         ELSEIF(LNEBCO.AND.LNEBT) THEN
@@ -763,6 +788,7 @@
         LSPL = .FALSE.
         LSPI = .FALSE.
         LSPA = .FALSE.
+        LOZSP=.FALSE.
         LGPQ = .FALSE.
         LGPO3= .FALSE.
         LGPL = .FALSE.
@@ -791,6 +817,7 @@
         LSPL = .FALSE.
         LSPI = .FALSE.
         LSPA = .FALSE.
+        LOZSP= .FALSE.
         LGPQ = .FALSE.
         LGPO3= .FALSE.
         LGPL = .FALSE.
@@ -815,6 +842,7 @@
         NVCLIS=0
         NTSSG=0
         NVDIAG=0
+        NTOZ1D=0
         NTOZ2D=0
         NTOZ3D=0
         NVCLIN=0
@@ -832,6 +860,7 @@
         LSPL = .FALSE.
         LSPI = .FALSE.
         LSPA = .FALSE.
+        LOZSP= .FALSE.
         LGPQ = .FALSE.
         LGPO3= .FALSE.
         LGPL = .FALSE.
@@ -862,6 +891,7 @@
         LSPL = .FALSE.
         LSPI = .FALSE.
         LSPA = .FALSE.
+        LOZSP= .FALSE.
         LGPQ = .FALSE.
         LGPO3= .FALSE.
         LGPL = .FALSE.
@@ -882,7 +912,9 @@
       IF (LFPART2) THEN
         NVCLIX=0
         NVSF=NVSF+1
-        NVRS=NVRS+1
+        IF (LMPHYS.OR.LEPHYS) THEN
+          NVRS=NVRS+1
+        ENDIF
       ENDIF
 
       IF (NRLATX.LT.50000.AND.LCUD) THEN
@@ -906,22 +938,25 @@
      &   'SUDIM: NTSSG.EQ.1 IS NOT IMPLEMENTED FOR MESSAGE PASSING')
       ENDIF
       IF (LOZONE) THEN
-        IF (NVCLIS*(NTOZ2D+NTOZ3D).LT.4) THEN
+        IF (NVCLIS*(NTOZ1D+NTOZ2D+NTOZ3D).LT.4) THEN
           CALL ABOR1('SUDIM: LOZONE INCONSISTENT WITH YOMDPHY ')
         ENDIF
       ENDIF
-      IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
+      IF (.NOT.LECMWF .AND. 
+     &     (NCONF.EQ.1.OR.NCONF.EQ.801.OR.NCONF.EQ.601) 
      &    .AND. (LMPHYS.AND.LNEBT.AND.LNEBCO)
      &    .AND. (NVCLIN.LT.3)) THEN
         CALL ABOR1('SUDIM: LNEBCO INCONSISTENT WITH YOMDPHY')
       ENDIF
-      IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
+      IF (.NOT.LECMWF .AND. 
+     &     (NCONF.EQ.1.OR.NCONF.EQ.801.OR.NCONF.EQ.601)
      &    .AND. (LMPHYS.AND.LNEBR.AND.LNEBCO)
      &    .AND. (NVCLIN.LT.NFLEVG+4)) THEN   
         WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
-      IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
+      IF (.NOT.LECMWF .AND. 
+     &     (NCONF.EQ.1.OR.NCONF.EQ.801.OR.NCONF.EQ.601)
      &    .AND. (LMPHYS.AND.LNEBN)
      &    .AND. (NVCLIN.LT.NFLEVG+1)) THEN
         WRITE(NULOUT,FMT='('' LNEBN INCONSISTENT WITH YOMDPHY '')')
@@ -959,7 +994,7 @@
         CALL ABOR1('SUDIM:CHEMISTRY CALLED BUT O3 NOT ADVECTED') 
       ENDIF
       IF (LEO3CH) THEN
-        IF (NVCLIS*(NTOZ2D+NTOZ3D).LT.7) THEN
+        IF (NVCLIS*(NTOZ1D+NTOZ2D+NTOZ3D).LT.7) THEN
           WRITE(NULERR,FMT='('' LEO3CH=.T. BUT NTOZ2D=0 AND NTOZ3D=0 '',
      &                       '' OR NVCLIS.NE.7 ! '')')
           CALL ABOR1('SUDIM: ABOR1 CALLED')
@@ -1008,8 +1043,9 @@
      &               ,' NVCLIG = ',NVCLIG
       WRITE(NULOUT,*) ' NVDIAG = ',NVDIAG,' NCRADF = ',NCRADF
      &               ,' NCEXTR = ',NCEXTR,' NVCLIX = ',NVCLIX
-      WRITE(NULOUT,*) ' NVCLIS = ',NVCLIS,' NTOZ2D = ',NTOZ2D
-     &               ,' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG
+      WRITE(NULOUT,*) ' NVCLIS = ',NVCLIS,' NTOZ1D = ',NTOZ1D,
+     &                ' NTOZ2D = ',NTOZ2D
+      WRITE(NULOUT,*) ' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG
       WRITE(NULOUT,*) ' NPH0 = ',NPH0,' NPH9 = ',NPH9
      &               ,' NPH5 = ',NPH5,' NPHS = ',NPHS
 
@@ -1191,14 +1227,7 @@
       IF (LELAM) THEN
         NDGSUR=0
       ELSE
-!        IDGSURPOLE: number of extra-latitudes needed to store points at the
-!        poles.
-        IF (LRPOLE) THEN
-          IDGSURPOLE=1
-        ELSE
-          IDGSURPOLE=0
-        ENDIF
-!        IDGSURSL: number of extra-latitudes needed for SL interpolations.
+!       * IDGSURSL: number of extra-latitudes needed for SL interpolations.
         IF (LSLAG) THEN
           IF(LCUD) THEN
             IDGSURSL=5
@@ -1208,26 +1237,21 @@
         ELSE
           IDGSURSL=0
         ENDIF
-!        IDGSUROBS: number of extra-latitudes needed for obs interpolations. 
+!       * IDGSUROBS: number of extra-latitudes needed for obs interpolations. 
         IF (.NOT.LSIMOB.OR.NCONF/100.EQ.3) THEN
           IDGSUROBS=2
         ELSE
           IDGSUROBS=0
         ENDIF
-!        IDGSURFPOS: number of extra-latitudes needed for FULL-POS 
-!        interpolations.
+!       * IDGSURFPOS: number of extra-latitudes needed for FULL-POS 
+!         interpolations.
         IF (LFPOS) THEN
-          IF (LRPOLE) THEN
-            IDGSURFPOS=3
-          ELSE
-            IDGSURFPOS=2
-          ENDIF
+          IDGSURFPOS=2
         ELSE
           IDGSURFPOS=0
         ENDIF
-!        NDGSUR is the max of IDGSURPOLE, IDGSURSL, IDGSUROBS, IDGSURFPOS.
+!        NDGSUR is the max of IDGSURSL, IDGSUROBS, IDGSURFPOS.
         IDGSUR=0
-        IDGSUR=MAX(IDGSUR,IDGSURPOLE)
         IDGSUR=MAX(IDGSUR,IDGSURSL)
         IDGSUR=MAX(IDGSUR,IDGSUROBS)
         IDGSUR=MAX(IDGSUR,IDGSURFPOS)
@@ -1624,39 +1648,81 @@
         NG3D1=NF3D+MAX(NFAUX,NFPP3M+IFPP2T3)
         NG2D1=IFD2DD
         NG3D1N=NF3D+NFAUX
+
+!       * Computation of NG3D9 and NG2D9 (has to be consistent with the
+!         number of fields read/written in SC2RDT9/SC2WRT9).
+        LLSHW=NCONF.EQ.201.OR.NCONF.EQ.121.OR.NCONF.EQ.321.OR.
+     &        NCONF.EQ.421.OR.NCONF.EQ.521.OR.NCONF.EQ.621.OR.
+     &        NCONF.EQ.821
+        LLVEQ=NCONF.EQ.202.OR.NCONF.EQ.122.OR.NCONF.EQ.322.OR.
+     &        NCONF.EQ.422.OR.NCONF.EQ.522.OR.NCONF.EQ.622
+        LLGRW=NCONF.EQ.203.OR.NCONF.EQ.123.OR.NCONF.EQ.323.OR.
+     &        NCONF.EQ.423.OR.NCONF.EQ.523.OR.NCONF.EQ.623
+        LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
         IF((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0)
      &     .OR.(LFPOS.AND.NSTOP.EQ.0)) .AND..NOT.LLNMI) THEN
           NG3D9=0
-        ELSEIF (NCONF.EQ.201) THEN
+        ELSEIF (LL2D) THEN
+!         * no t-dt 3D quantity is used in this case.
           NG3D9=0
         ELSE
-          NG3D9=NF3D+3+NFTHERG+NFPASSG
           IF (LTWOTL) THEN
-            NG3D9=MAX(NG3D9,11)
-          ENDIF
-          IF(LNHDYN) THEN
-            IF (LTWOTL) THEN
-              NG3D9=NG3D9 + 5
-            ELSE
-              NG3D9=NG3D9 + 4
-              IF (LVSLWBC) THEN
-                NG3D9=NG3D9 + 3
-              ENDIF
-            ENDIF
+!           * the t-dt 3D variables used are:
+!             - "UT9","VT9","EDOTT9","UNLT9","VNLT9","SPNLT9" (always)
+!             - "TNLT9" if NFTHER > 0
+!             - "SVDNLT9","SPDNLT9","YNLT9" if LNHDYN.
+            IG3D9=6
+            IF (NFTHER.GT.0) IG3D9=IG3D9+1
+            IF (LNHDYN) IG3D9=IG3D9+3
+            NG3D9=IG3D9
+          ELSE
+!           * the t-dt 3D variables used are:
+!             - "DIVT9","UT9","VT9" (always).
+!             - "VORT9","UT9L","VT9L" if LVSLWBC=T.
+!             - "TT9","TT9L","TT9M" if NFTHER > 0
+!             - "QT9" if (LSPQ=T or LGPQ=T).
+!             - "LT9" if (LSPL=T or LGPL=T).
+!             - "IT9" if (LSPI=T or LGPI=T).
+!             - "AT9" if (LSPA=T or LGPA=T) [LSPA=T is currently not yet coded].
+!             - "O3T9" if (LSPO3=T or LGPO3=T).
+!             - "SPD9","SVD9","SPD9L","SVD9L","SPD9M","SVD9M" if LNHDYN.
+!             - "SVT9" if NFPASS>0 [the cases NFPASSG>O if LGPA=F, or
+!               NFPASSG>1 if LGPA=T, are not coded and not taken in account].
+            IG3D9=3
+            IF (LVSLWBC) IG3D9=IG3D9+3
+            IF (NFTHER.GT.0) IG3D9=IG3D9+3
+            IF (LSPQ.OR.LGPQ) IG3D9=IG3D9+1
+            IF (LSPL.OR.LGPL) IG3D9=IG3D9+1
+            IF (LSPI.OR.LGPI) IG3D9=IG3D9+1
+            IF (LSPA.OR.LGPA) IG3D9=IG3D9+1
+            IF (LSPO3.OR.LGPO3) IG3D9=IG3D9+1
+            IF (LNHDYN) IG3D9=IG3D9+6
+            IF (NFPASS.GT.0) IG3D9=IG3D9+NFPASS
+            NG3D9=IG3D9
           ENDIF
         ENDIF
         IF((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0))
      &     .AND..NOT.LLNMI)THEN
           NG2D9=0
-        ELSEIF (NCONF.EQ.201.OR.NCONF.EQ.421.OR.NCONF.EQ.521) THEN
+        ELSEIF (LL2D) THEN
           IF (LTWOTL) THEN
+!           * the t-dt variables used are "UT9","VT9","SPNLT9".
             NG2D9=3
           ELSE
+!           * the t-dt var used are "DIVT9","UT9","VT9","SPT9","SPT9L","SPT9M".
             NG2D9=6
           ENDIF
         ELSE
-          NG2D9=3*IFD2DD
+          IF (LTWOTL) THEN
+!           * no t-dt 2D quantity is used in this case.
+            NG2D9=0
+          ELSE
+!           * the t-dt 2D variables used are "SPT9","SPT9L","SPT9M".
+!             (IFD2DD=1 for config calling CPG or CPGAD or CPGTL).
+            NG2D9=3*IFD2DD
+          ENDIF
         ENDIF
+
         IF(NCONF/100.EQ.0.OR.NCONF/100.EQ.2) THEN
           NG3D5=0
           NG2D5=0
@@ -1700,8 +1766,8 @@
       WRITE(UNIT=NULOUT,FMT='('' LGPQIN='',L2,'' LCLDPIN='',L2)')
      &      LGPQIN,LCLDPIN
       WRITE(UNIT=NULOUT,FMT='('' LSPQ='',L2,'' LSPL='',L2,
-     &                        '' LSPI='',L2,'' LSPA='',L2)')
-     &      LSPQ,LSPL,LSPI,LSPA
+     &       '' LSPI='',L2,'' LSPA='',L2,'' LOZSP='',L2)')
+     &      LSPQ,LSPL,LSPI,LSPA,LOZSP
       WRITE(UNIT=NULOUT,FMT='(
      &        '' LGPUA ='',L2,'' LGPQ  ='',L2,'' LGPO3 ='',L2,
      &        '' LGPL  ='',L2,'' LGPI ='',L2,'' LGPA  ='',L2)')

@@ -12,7 +12,8 @@
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMPHY   , ONLY : LMPHYS
       USE PTRGP0   , ONLY : MSOILB0  ,MQLINU0  ,MWRENU0
-
+      USE YOMFPG   , ONLY : LFPOSHOR, LFPEZO
+      USE YOMFPEZO , ONLY : NLENAUXFPBL, GFPAUXBUF
 #ifdef DOC
 
 !**** *GRIDFPOS*  - Full Post-Processing on grid point fields
@@ -67,6 +68,8 @@
 !        Modified : K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
 !        Modified : 97-08-15 by N. Wedi (LDLAG)
 !        Modified : 98-01-28 by R. El Khatib (Modularity : PREGPFPOS)
+!        Modified : 98-09-11 by R. El Khatib (modify fluxes only if LFPOSHOR)
+!        Modified : 98-09-16 by G. Radnoti   ezone computations
 !     ------------------------------------------------------------------
 #endif
 
@@ -94,11 +97,13 @@
 !*       2. MODIFY PRECIPITATIONS FIELDS
 !           ----------------------------
 
-        IF (LLCFU) THEN
-          CALL FPMODCFU
-        ENDIF
-        IF (LLXFU) THEN
-          CALL FPMODXFU
+        IF (LFPOSHOR) THEN
+          IF (LLCFU) THEN
+            CALL FPMODCFU
+          ENDIF
+          IF (LLXFU) THEN
+            CALL FPMODXFU
+          ENDIF
         ENDIF
 
 
@@ -157,9 +162,16 @@
           CALL ABOR1(' GRIDFPOS : OVERFLOW IS EXPECTED ON GPFPBUF !')
         ELSE
           ALLOCATE(GPFPBUF(NLENPFPBL))
-          IF (LALLOPR) WRITE(NULOUT,9990) 'GPFPBUF  ',SIZE(GPFPBUF),
-     &     SHAPE(GPFPBUF)
- 9990     FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+          IF (LALLOPR) THEN
+            WRITE(NULOUT,9990) 'GPFPBUF  ',SIZE(GPFPBUF),SHAPE(GPFPBUF)
+          ENDIF
+          IF (LFPEZO) THEN
+            ALLOCATE(GFPAUXBUF(NLENAUXFPBL))
+            IF (LALLOPR) THEN
+              WRITE(NULOUT,9990) 'GFPAUXBUF ',SIZE(GFPAUXBUF),
+     &        SHAPE(GFPAUXBUF)
+            ENDIF
+          ENDIF
         ENDIF
 
 !*       6. PERFORM POST-PROCESSING
@@ -167,6 +179,9 @@
 
         CLCONF(1:9)='0000P0000'
         CALL SCAN2H(CLCONF)
+        IF (LFPEZO) THEN
+          CALL FPEZO2H(CLCONF(5:5))
+        ENDIF        
         IF(LARPEGEF) THEN
           CALL WRHFP('I')
         ELSE
@@ -182,8 +197,15 @@
 !           --------------
 
         DEALLOCATE(GPFPBUF)
-        IF (LALLOPR) WRITE(NULOUT,9991) 'GPFPBUF  '
- 9991   FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
+        IF (LALLOPR) THEN
+          WRITE(NULOUT,9991) 'GPFPBUF  '
+        ENDIF 
+        IF (LFPEZO) THEN
+          DEALLOCATE(GFPAUXBUF)
+          IF (LALLOPR) THEN
+            WRITE(NULOUT,9991) 'GFPAUXBUF'
+          ENDIF
+        ENDIF
 
 
 !*       8. RESET MAX. VALUES RELATED TO SOIL MOISTURE
@@ -213,5 +235,8 @@
 
       ENDIF
 ! ---------------------------------------------------------------------
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+ 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
+
       RETURN
       END SUBROUTINE GRIDFPOS

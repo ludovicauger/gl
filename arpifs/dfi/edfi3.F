@@ -81,6 +81,7 @@
 !        D.Dent   : 97-10-03 replace SECOND by USER_CLOCK
 !        D. Giard : 98-01-29 : non-hydrostatic
 !        D. Giard : 98-01-29 : horizontal diffusion for adiabatic time-steps
+!        D. Giard : 98-08-27 : modifications for finalisation
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -90,7 +91,7 @@
       END INTERFACE
 
       REAL PSPA3(NFLSUR,NSPEC2,NS3D),PSPA2(NSPEC2,NFD2D),PSPA1(NFLEVL,2)
-      CHARACTER CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL4*1, CL9*1
+      CHARACTER CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL4*1, CL9*1, CLWR*9
 
 !* 1.  Set up for different DFI sessions
 !      ---------------------------------
@@ -104,6 +105,10 @@
       CLCONF(7:7)='A'
       CLCONF(8:8)='A'
 ! CLCONF(9:9)='A' if horizontal diffusion required, 'I' else
+
+      LLWRITE=.FALSE.
+      CLWR='A00000000'
+
 !                              *********************************
 !        1.1   DFI session:    *        BACKWARD               *
 !                              *********************************
@@ -165,6 +170,7 @@
           LEPHYS=.FALSE.
           CLCONF(9:9)='I'
         ENDIF
+        LLWRITE=.TRUE.
 !                              *********************************
 !        1.5   DFI session:    *   ONE STEP FORWARD FOR MDDFI  *
 !                              *********************************
@@ -303,6 +309,8 @@
           NSPLI=2
           CALL STEPO(CLCONF)
         ENDIF
+!       Writing fields at half the time-span for finalisation
+        IF (LLWRITE.AND.NSTEP.EQ.IDEC) CALL STEPO(CLWR)
 
 !        2.6  Printings
 

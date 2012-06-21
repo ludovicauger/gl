@@ -37,20 +37,21 @@
 
 !*    MODIFICATIONS
 !     -------------
-!     Ph. Caille     960401 : CMA files new format
-!     Erik Andersson 971104 : Time correlation of SYNOP/DRIBU
-!     Erik Andersson 971106 : Space correlation of AIREP
-!     F.  Veerse 04/11/97 :  SURAD called by CANARI
-!     F.  Veerse 17/11/97 :  Correct the call to SUVNMB
+!     Ph. Caille   960401 : CMA files new format
+!     E. Andersson 971104 : Time correlation of SYNOP/DRIBU
+!     E. Andersson 971106 : Space correlation of AIREP
+!     F.  Veerse 04/11/97 : SURAD called by CANARI
+!     F.  Veerse 17/11/97 : Correct the call to SUVNMB
+!     JN Thepaut 980826   : Move call to mkglobstab to SUOBS
 
 !     ------------------------------------------------------------------
 
       USE PARCMA   , ONLY : JPMXVAR
       USE YOMDIMO  , ONLY : NOBTOV   ,NACTIM
-      USE YOMCMA   , ONLY : NMXVAR
+      USE YOMCMA   , ONLY : NMXVAR   ,LECFIO
       USE YOMOBS   , ONLY : NSUSDO
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LCANARI  ,NCONF
+      USE YOMCT0   , ONLY : LCANARI  ,NCONF    ,LMESSP
       USE YOMANA   , ONLY : NANDAT
       USE YOMCST   , ONLY : RPI      ,RG
       USE YOMCOSJO , ONLY : LTC      ,LAUSC    ,LATSC    ,LRSVCZ
@@ -68,9 +69,9 @@
       INTEGER IYMD2C
 
 !     ------------------------------------------------------------------
-
-!        1.       PRE-SET OBSERVATION PROCESSING
+!*       1.       PRE-SET OBSERVATION PROCESSING
 !                 ------------------------------
+
       WRITE(NULOUT,'('' ENTER SUOBS '')')
 
 !*       1.0  set-up analysis constants
@@ -113,8 +114,7 @@
       CALL PREAMB
 
 !     ------------------------------------------------------------------
-
-!        2.       GET OBSERVATIONS INTO MEMORY
+!*       2.       GET OBSERVATIONS INTO MEMORY
 !                 ----------------------------
 
       CALL SUOBA
@@ -137,30 +137,34 @@
         IOFFSCA = NTSLSCAOFF(NTSLOTNO)
         IF(IOBTOT.NE.0) THEN
           CALL OBATABS(IADDR,IOBTOT,IOBTOV,IOBNTV,IOBSCA,
-     &     IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA)
+     &                 IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA)
         ENDIF
       ENDDO
 
-!*       2.2   MODIFICATION OF THE OBS. ERROR VARIANCES
+!*       2.2   CREATE GLOBAL OBSERVATION TABLES
+
+      IF (LMESSP.AND.LECFIO) CALL MKGLOBSTAB
+
+!*       2.3   MODIFICATION OF THE OBS. ERROR VARIANCES
 
       IF(NSUSDO.NE.0) CALL SUSTDO
 
 !     ------------------------------------------------------------------
-
-!        3.       SPECIAL SET UPS FOR RADIANCES
+!*       3.       SPECIAL SET UPS FOR RADIANCES
 !                 -----------------------------
 
       IF(NOBTOV.NE.0 ) CALL SURAD
 
 !     ------------------------------------------------------------------
-
-!        4.       SET UPS FOR OBSERVATION ERROR CORRELATION
+!*       4.       SET UPS FOR OBSERVATION ERROR CORRELATION
 !                 -----------------------------------------
 
 !*       4.1   Set-up radiosonde vertical observaton error corr.
+
       IF(LRSVCZ) CALL SUERCOOB
 
 !*       4.2   Set-up time correlation of SYNOP/DRIBU
+
       IF(NCONF/100.EQ.1 .AND. NACTIM.GT.1) THEN
         IF(LTC) CALL SETTC
       ELSE
@@ -168,6 +172,7 @@
       ENDIF
 
 !*       4.3   Set-up spatial correlation of AIREP
+
       IF(NCONF/100.EQ.1) THEN
         IF(LAUSC) CALL SETAUSC
         IF(LATSC) CALL SETATSC
@@ -177,6 +182,5 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE SUOBS

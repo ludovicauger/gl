@@ -5,7 +5,7 @@
      &            NFLEVG   ,NSMAX
       USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV
       USE YOMLUN   , ONLY : NULOUT   ,NULCL1
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
       USE YOMRIP   , ONLY : NINDAT
       USE YOMCST   , ONLY : RDAY
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
@@ -55,11 +55,22 @@
 !     --------------
 !        Original : 95-08-09  reads monthly gridpoint fields
 !        D. Giard : 07->11-97 updating
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of LRPOLE in 'CALL CHIEN'.
+!          - one can read ARPEGE files with or without
+!            poles, but polar values are never copied
+!            in array PFIELD from now on.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
       REAL PFIELD(NBDYSZ,KGP)
+!     * Remark: the actual useful dimension for ZREAL is:
+!        NLOENG(1)+NGPTOTG+NLOENG(NDGLG) if ARPEGE file has poles.
+!        NGPTOTG if ARPEGE file has no poles.
+!       NDLON*(NDGL+2) is currently let for consistency with some loops on J.
       REAL ZREAL(NDLON*(NDGL+2)),ZGEMU(NDGSA:NDGEN)
       INTEGER IDATEF(11)
       CHARACTER CLLEC*16, CLCLIM*13
@@ -85,12 +96,10 @@
       LLFICP=.FALSE.
       IF (.NOT.LELAM) THEN
         CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,NDLON,
-     &             NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,LRPOLE,
+     &             NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
      &             NQUAD,-1,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
-        LLPOLE=LRPOLE.AND.NDGSA.LT.0
       ELSE
         CALL CCHIEN (CLLEC,IUNIT,-1)
-        LLPOLE=.FALSE.
       ENDIF
 
       CALL FADIES(IREP,IUNIT,IDATEF)
@@ -105,21 +114,12 @@
 
       IF (LLFICP) THEN
         WRITE(NULOUT,*) ' FILE CONTAINS POLES'
-        IF (LLPOLE) THEN
-          WRITE(NULOUT,*) ' MODEL CONTAINS POLES'
-          KDEB=0
-          KFIN=NDGL+1
-        ELSE
-          WRITE(NULOUT,*) ' MODEL DOES NOT CONTAINS POLES'
-          KDEB=1
-          KFIN=NDGL
-        ENDIF
       ELSE
         WRITE(NULOUT,*) ' FILE DOES NOT CONTAIN POLES'
-        KDEB=1
-        KFIN=NDGL
       ENDIF
-      IF (LLFICP.AND..NOT.LLPOLE ) THEN
+      KDEB=1
+      KFIN=NDGL
+      IF (LLFICP) THEN
         IINDEX=NLOEN(1)
       ELSE
         IINDEX=0

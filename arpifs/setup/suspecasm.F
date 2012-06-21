@@ -14,7 +14,7 @@
       USE YOMCST   , ONLY : RDAY
       USE YOMPHY0  , ONLY : LRDSPIL
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
-     &            LRPOLE   ,LNHDYN   ,LELAM    ,LMESSP   ,LBLEND
+     &            LNHDYN   ,LELAM    ,LMESSP   ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
@@ -26,6 +26,7 @@
       USE YEMLAP   , ONLY : NESM0
       USE YEMOP    , ONLY : CEFNLSH
       USE YEMDYN   , ONLY : TEFRCL
+      USE YOMAFN   , ONLY : CNSCVA
 
 #ifdef DOC
 
@@ -67,7 +68,7 @@
 !     Externals.
 !     ----------
 
-!        ABORT
+!        ABOR1
 !        CCHIEN
 !        CHIEN
 !        FACILE
@@ -79,11 +80,9 @@
 !        LFIMST
 !        LFINFO
 !        REESPESM
-!        EREESPE
+!        EREESPESM
 !        SPEREESM
-!        ESPEREE
-!        SPEUVSM
-!        ESPUVVD
+!        ESPEREESM
 !        SUOZON
 
 !     Reference.
@@ -120,6 +119,15 @@
 !        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
 !        98-03-17: R. EL KHATIB : SPREORD
 !        98-04-01: R. EL KHATIB : EUVGEOVD
+!        98-09-08: C. Fischer: read passive tracers for Aladin
+!        98-09-24: C. Fischer+C. Soci: bypass the conflict in model versus file
+!                                      date for Aladin conf 801
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of LRPOLE in 'CALL CHIEN'.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -148,11 +156,9 @@
       REAL ZGEMU(NDGSA:NDGEN)
       REAL    Z2SINLA(NDGL)
       CHARACTER*16 CLIDEN,CLLEC,CLBL
-      CHARACTER*16 CLPAS
       CHARACTER CLFNISH*19, CLFNISH1*19
       REAL ZPRFO3(0:NFLEVG),ZPRESI(0:NFLEVG),ZRDELP(NFLEVG)
       REAL ZSPUB(NFLSUR), ZSPVB(NFLSUR)
-      INTEGER ,ALLOCATABLE ::  ILONG(:)
       INTEGER I2NLOP(NDGL),I2NOZP(NDGL)
 
 #include "fcttim.h"
@@ -163,8 +169,6 @@
       END INTERFACE
 
 !      -----------------------------------------------------------
-
-      IF (NFPASS.GT.0) ALLOCATE(ILONG(0:NFPASS))
 
       ZREEL=0.
       ZSPEC=0.
@@ -299,7 +303,7 @@
           ZEPS=1.E-10
           CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
      &     NDGL,NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &     LRPOLE,NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
+     &     NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
 
           ISEFRE=(NSMAX+1)*(NSMAX+1)
 
@@ -350,7 +354,12 @@
               IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
                 WRITE(NULOUT,*)
      &           ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
-                CALL ABOR1('SUSPECASM: ABOR1 CALLED')
+                IF (NCONF.NE.801) THEN
+                  CALL ABOR1('SUSPECASM: ABOR1 CALLED')
+                ELSE
+                  WRITE(NULOUT,*)
+     &             ' BEWARE: CONF 801 BYPASSES THIS CONFLICT '
+                ENDIF
               ENDIF
             ELSE
               ISTEP=MAX(NSTEP,0)
@@ -490,7 +499,7 @@
                 IF (LELAM) THEN
                   CALL ESPEREESM(1,1,PSPSP,ZREEL)
                 ELSE
-                  CALL SPEREESM(1,1,PSPSP,ZREEL,.FALSE.)
+                  CALL SPEREESM(1,1,PSPSP,ZREEL)
                 ENDIF
                 DO JGL=1,NDGL
                   DO JLON=1,NLOEN(JGL)
@@ -525,7 +534,7 @@
                 IF (LELAM) THEN
                   CALL ESPEREESM(1,1,PSPSP,ZREEL)
                 ELSE
-                  CALL SPEREESM(1,1,PSPSP,ZREEL,.FALSE.)
+                  CALL SPEREESM(1,1,PSPSP,ZREEL)
                 ENDIF
                 DO JGL=1,NDGL
                   DO JLON=1,NLOEN(JGL)
@@ -696,57 +705,22 @@
               CALL EBLEND(NFLSUR,NFLEV,PSPDIV,ZSPDIVBL)
             ENDIF 
 
-!*          ADDITIONAL INITIALIZATION OF TRACERS
-
-            DO JVAR=1,NFPASS
-              DO JLEV=1,NFLEV
-                DO JSE=1,NSEFRE
-                  PSPSV(JLEV,JSE,JVAR)=0.
-                ENDDO
-              ENDDO
-            ENDDO
-
-          ELSE
+          ENDIF
+        ENDIF
 
 !*        1.6   ADDITIONAL INITIALIZATION OF TRACERS
 
-            DO JVAR=1,NFPASS
-              WRITE(UNIT=CLPAS,FMT='(''S001SCALAIRE.'',I3.3)') JVAR
-              CALL LFINFO(IREP,IUNTIN,CLPAS,ILONG(JVAR),IPOSEX)
-              IF (ILONG(JVAR).EQ.0) THEN
-                WRITE(NULOUT,*) ' THE FILE DOES NOT CONTAIN ',CLPAS
-                WRITE(NULOUT,*) ' IT IS THUS INITIALIZED BY A PROFILE '
-     &           ,' CLIM O3 M ON THE FIRST SPECTRAL COEF.   '
-                ZPRESI(0)=VP00*VETAH(0)
-                DO JLEV=1,NFLEVG
-                  ZPRESI(JLEV)=VP00*VETAH(JLEV)
-                  ZRDELP(JLEV)=1./VP00/(VETAH(JLEV)-VETAH(JLEV-1))
-                ENDDO
-                CALL SUOZON (1,1,1,NFLEVG,ZPRFO3,.FALSE.,ZPRESI,ZRDELP)
-              ENDIF
+        DO JVAR=1,NFPASS
+          DO JLEV=1,NFLEVG
+            CALL FACILE(IREP,IUNTIN,'S',JLEV,CNSCVA(JVAR),ZSPEC,.TRUE.)
+            DO JSE=1,MIN(NSEFRE,ISEFRE)
+              PSPSV(JLEV,NSPINDX(JSE),JVAR) = ZSPEC(JSE)
             ENDDO
-            DO JVAR=1,NFPASS
-              WRITE(UNIT=CLPAS,FMT='(''SCALAIRE.'',I3.3)') JVAR
-              DO JLEV=1,NFLEVG
-                IF (ILONG(JVAR).NE.0) THEN
-                  CALL FACILE(IREP,IUNTIN,'S',JLEV,CLPAS,ZSPEC,.TRUE.)
-                  DO JSE=1,MIN(NSEFRE,ISEFRE)
-                    PSPSV(JLEV,NSPINDX(JSE),JVAR) = ZSPEC(JSE)
-                  ENDDO
-                ELSE
-                  PSPSV(JLEV,1,JVAR) = ZPRFO3(JLEV)
-                  DO JSE=2,MIN(NSEFRE,ISEFRE)
-                    PSPSV(JLEV,NSPINDX(JSE),JVAR) = 0.
-                  ENDDO
-                ENDIF
-              ENDDO
-            ENDDO
-
-          ENDIF
-
-        ENDIF
+          ENDDO
+        ENDDO
 
 !*       1.7   LIQUID WATER
+
         IF (LSPL) THEN
           CALL LFINFO(IREP,IUNTIN,'S001EAU.LIQUIDE ',
      &     ILENG,IPOSEX)
@@ -770,6 +744,7 @@
         ENDIF
 
 !*       1.8   ICE
+
         IF (LSPI) THEN
           CALL LFINFO(IREP,IUNTIN,'S001EAU.SOLIDE  ',
      &     ILENG,IPOSEX)
@@ -793,6 +768,7 @@
         ENDIF
 
 !*       1.9   CLOSE FILE
+
         CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
 
 !     ------------------------------------------------------------------

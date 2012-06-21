@@ -182,7 +182,7 @@
         ZREJECT=IREJECT
         IF(NCONF.EQ.1.AND.NUPTRA.GT.0.AND..NOT.LECMWF) THEN
           IPOSRD=J+ICMBFL+ICMBRIL
-          IF(NINT(ROBSAR(IPOSRD+NCMOMN)).EQ.IREJECT) CYCLE BODY_LOOP
+          IF(NINT(ROBSAR(J+NCMOMN)).EQ.IREJECT) CYCLE BODY_LOOP
         ENDIF
 
 !*          1.2.1 CHECK IF U10M COMPONENT IF V10M COMPONENT FOLLOWS,
@@ -227,7 +227,7 @@
                 IF (.NOT.LECMWF) THEN
                  IPOSRD=J+ICMBFL+ICMBRIL
                  ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                 ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                 ROBSAR(J+NCMOMN)=ZREJECT
                 ENDIF
                 CYCLE BODY_LOOP
               ENDIF
@@ -237,7 +237,7 @@
                   IF (.NOT.LECMWF) THEN
                     IPOSRD=J+ICMBFL+ICMBRIL
                     ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                    ROBSAR(J+NCMOMN)=ZREJECT
                   ENDIF
                   CYCLE BODY_LOOP
                 ENDIF
@@ -248,7 +248,7 @@
                   IF (.NOT.LECMWF) THEN
                     IPOSRD=J+ICMBFL+ICMBRIL
                     ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                    ROBSAR(J+NCMOMN)=ZREJECT
                   ENDIF
                   CYCLE BODY_LOOP
                 ENDIF
@@ -257,7 +257,7 @@
                   IF (.NOT.LECMWF) THEN
                     IPOSRD=J+ICMBFL+ICMBRIL
                     ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                    ROBSAR(J+NCMOMN)=ZREJECT
                   ENDIF
                   CYCLE BODY_LOOP
                 ENDIF
@@ -271,7 +271,7 @@
                 IF (.NOT.LECMWF) THEN
                   IPOSRD=J+ICMBFL+ICMBRIL
                   ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                  ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ROBSAR(J+NCMOMN)=ZREJECT
                 ENDIF
                 CYCLE BODY_LOOP
               ENDIF
@@ -281,7 +281,7 @@
                   IF (.NOT.LECMWF) THEN
                     IPOSRD=J+ICMBFL+ICMBRIL
                     ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                    ROBSAR(J+NCMOMN)=ZREJECT
                   ENDIF
                   CYCLE BODY_LOOP
                 ENDIF
@@ -292,7 +292,7 @@
                   IF (.NOT.LECMWF) THEN
                     IPOSRD=J+ICMBFL+ICMBRIL
                     ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                    ROBSAR(J+NCMOMN)=ZREJECT
                   ENDIF
                   CYCLE BODY_LOOP
                 ENDIF
@@ -306,7 +306,7 @@
                 IF (.NOT.LECMWF) THEN
                   IPOSRD=J+ICMBFL+ICMBRIL
                   ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                  ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                  ROBSAR(J+NCMOMN)=ZREJECT
                 ENDIF
                 CYCLE BODY_LOOP
               ENDIF
@@ -316,7 +316,7 @@
                   IF (.NOT.LECMWF) THEN
                     IPOSRD=J+ICMBFL+ICMBRIL
                     ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                    ROBSAR(J+NCMOMN)=ZREJECT
                   ENDIF
                   CYCLE BODY_LOOP
                 ENDIF
@@ -327,7 +327,7 @@
                   IF (.NOT.LECMWF) THEN
                     IPOSRD=J+ICMBFL+ICMBRIL
                     ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                    ROBSAR(J+NCMOMN)=ZREJECT
                   ENDIF
                   CYCLE BODY_LOOP
                 ENDIF
@@ -349,7 +349,7 @@
               IF (.NOT.LECMWF) THEN
                 IPOSRD=J+ICMBFL+ICMBRIL
                 ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                ROBSAR(J+NCMOMN)=ZREJECT
               ENDIF
               CYCLE BODY_LOOP
             ENDIF
@@ -360,7 +360,7 @@
               IF (.NOT.LECMWF) THEN
                 IPOSRD=J+ICMBFL+ICMBRIL
                 ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                ROBSAR(J+NCMOMN)=ZREJECT
               ENDIF
               CYCLE BODY_LOOP
             ENDIF
@@ -371,7 +371,7 @@
               IF (.NOT.LECMWF) THEN
                 IPOSRD=J+ICMBFL+ICMBRIL
                 ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                ROBSAR(IPOSRD+NCMOMN)=ZREJECT
+                ROBSAR(J+NCMOMN)=ZREJECT
               ENDIF
               CYCLE BODY_LOOP
             ENDIF

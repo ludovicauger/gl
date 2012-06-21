@@ -1,7 +1,7 @@
-      SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,KSTGLO,KFLEV,KGLN
+      SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN
      &          ,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
      &          ,KCUD,KHVI,LDHVSV
-     &          ,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP,KCONF,KLOSP
+     &          ,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP
      &          ,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG
      &          ,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDSETTLS,LDCUTRA
      &          ,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
@@ -35,7 +35,7 @@
 !     Purpose.
 !     --------
 
-!      The computation of the location of the medium point I of
+!      The computation of the location of the medium point "M" of
 !     the lagrangian trajectory is performed by an iterative
 !     method described by Robert and adapted to the sphere by M. Rochas.
 !     Trajectories are great circles.
@@ -53,7 +53,6 @@
 !          KSTART  - first element of arrays where
 !                    computations are performed.
 !          KPROF   - depth of work.
-!          KSTGLO  - global offset into nproma buffer.
 !          KFLEV   - vertical dimension.
 !          KGLN    - lower dimension for latitude.
 !          KGLX    - upper dimension for latitude.
@@ -69,41 +68,34 @@
 !          LDHVSV  - T/F: Hermite cubic/4 points cubic vertical interpolations
 !                    for passive scalars.
 !          KFPASS  - number of passive scalars.
-!          KULOUT  - Output logical unity.
+!          KULOUT  - output logical unit.
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
-!          KCONF   - Configuration.
-!          KLOSP   - In 3D model, ln(ps) is prognostic variable if
-!                    KLOSP=0, ps is prognostic variable if KLOSP=1.
-!          KVLAG   - Switch for different discretizations of continuity
-!                    equation.
-!          KWLAG   - Switch for different discretizations of momentum
-!                    equations.
-!          KTLAG   - Switch for different discretizations of temperature
-!                    equation.
-!          KQLAG   - Switch for different discretizations of moisture
-!                    equation.
-!          KSVDLAG - Switch for different discretizations of vertical divergence
-!                    equation.
-!          KSPDLAG - Switch for different discretizations of pressure departure
-!                    equation.
-!          KITER   - Number of iterations for computing the medium
-!                    point.
+!          KVLAG   - Switch for discretization of continuity equation.
+!          KWLAG   - Switch for discretization of momentum equation.
+!          KTLAG   - Switch for discretization of temperature equation.
+!          KQLAG   - Switch for discretization of moisture equation.
+!          KSVDLAG - Switch for discretization of vertical divergence equation.
+!          KSPDLAG - Switch for discretization of pressure departure equation.
+!          KITER   - Number of iterations for computing the medium point.
 !          PVMAX1  - For a wind above this value, print of a warning.
 !          PVMAX2  - For a wind above this value, CALL ABOR1.
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          LDSETTLS- switch: .T. = SETTLS two-time-level scheme
-!          LDCUTRA - switch: .T. = cubic interpolation to find origin point
+!          LDSETTLS- .T./.F.: Stable/Conventional algorithm of trajectory
+!                    research in the 2TLSL scheme.
+!          LDCUTRA - .T./.F.: Cobic/Trilinear interpolation for wind used in
+!                    the algorithm of trajectory research.
+!                    (currently only LDCUTRA=.F. is coded in the 3D model).
 !          LDNHDYN - switch: .T. = non-hydrostatic dyn.; .F. = hydrostatic dyn..
-!          LDQMX   - Use three-dimensional quasi-monotone interpolation
-!                    for field X (Wind,Temp,Pressure,Q, or passive Variables).
-!          LDQMHX  - Use quasi-monotone interpolation in the horizontal
-!                    for field X.
+!          LDQM[X] - Use three-dimensional quasi-monotone interpolation
+!                    for field X (Wind,Temp,Pressure,q,passive var., NH var.).
+!          LDQMH[X]- Use quasi-monotone interpolation in the horizontal
+!                    for field X (Wind,Temp,Pressure,q,passive var., NH var.).
 !          LDADVL  - Advect cloud liquid water.
 !          LDADVI  - Advect cloud ice.
 !          LDADVA  - Advect cloud fraction.
@@ -166,8 +158,8 @@
 !                    of non interpolating vertical scheme.
 !          PDUR    - Longitudinal derivatives of all fields at the origin point
 !                    for CUD interpolation (not used here).
-!          PVETAF  - Values of full-level vertical coordinate
-!          PVETAH  - Values of ETA at half levels
+!          PVETAF  - Values of ETA at full-levels.
+!          PVETAH  - Values of ETA at half levels.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
 !          KVAUTN  - Help table for vertical box search: gives the number
@@ -191,29 +183,29 @@
 !          PI      - number PI
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
-!          PDTSA   - (Delta t/a)
-!          PDTS62  - (Delta t/a)*(Delta t/a)/6
-!          PDTS22  - (Delta t/a)*(Delta t/a)/2
-!          PDT     - For leap-frog scheme (three-time level scheme):
+!          PDTSA   - (0.5 PDT /a)
+!          PDTS62  - (0.5 PDT /a)*(0.5 PDT /a)/6 
+!          PDTS22  - (0.5 PDT /a)*(0.5 PDT /a)/2
+!          PDT     - For leap-frog scheme (EU or 3TLSL):
 !                      Delta t at the first time-step.
 !                      2 * Delta t otherwise.
-!          PLOCEN  - geographic longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographic latitude of the
-!                    pole.
+!                    For a 2TLSL scheme, PDT is always the timestep Delta t.
+!          PLOCEN  - geographical longitude of the stretching pole.
+!          PMUCEN  - sinus of the geographical latitude of the stratching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
-!          PLATI   - latitude on the work sphere.
+!          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
 !          PCUDWM  - weights for CUD-5 meridian derivatives.
 !          PCOLON  - cosinus of the grid-point longitude on the
-!                    work sphere.
+!                    computational sphere.
 !          PSILON  - sinus of the grid-point longitude on the
-!                    work sphere.
-!          PGEMU   - sinus of the grid-point geographic latitude.
-!          PGSQM2  - cosinus of the grid-point geographic latitude.
-!          PGECLO  - cosinus of the grid-point geographic longitude.
-!          PGESLO  - sinus of the grid-point geographic longitude.
+!                    computational sphere.
+!          PGEMU   - sinus of the grid-point geographical latitude.
+!          PGSQM2  - cosinus of the grid-point geographical latitude.
+!          PGECLO  - cosinus of the grid-point geographical longitude.
+!          PGESLO  - sinus of the grid-point geographical longitude.
 !          PNORDL  - zonal component of the normalized vector directed
 !                    towards the geographical north pole.
 !          PNORDM  - meridian component of the normalized vector directed
@@ -222,13 +214,13 @@
 !          PLON    - computational sphere longitude of interpolation point.
 !          PLAT    - computational sphere latitude of interpolation point.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
 !          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
-!          PSINLA  - sinus of the interpolation point geographic latitude.
-!          PCOPHI  - cosinus of the geographic angle between the
+!          PSINLA  - sinus of the interpolation point geographical latitude.
+!          PCOPHI  - cosinus of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
 !          KDLX    - for the package of latitudes considered, and level JLEV:
@@ -286,7 +278,7 @@
 
 !     Method.
 !     -------
-!        See documentation
+!        See documentation about semi-Lagrangian scheme.
 
 !     Externals.
 !     ----------
@@ -356,88 +348,162 @@
 !        Modified 98-01-19 by C. Temperton:
 !                 2D (SWE) options removed and transferred to LARMES2
 !        Modified 98-03-04 by C. Temperton: remove redundant ILOC function
+!        Modified July 1998 by K. YESSAD: cleaning
+!             - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
+!             - removal of useless dummy arguments.
+!             - complete declaration of dummy arguments.
+!             - correction of false comments.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
-
 !     INPUT:
-      INTEGER KSTABUF(KGLN:KGLX)
-      INTEGER KBUFP(KGLN:KGLX)
-      REAL PURL0(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PWRL0(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PURL(KPROMA,KFLEV)
-      REAL PVRL(KPROMA,KFLEV)
-      REAL PWRL(KPROMA,KFLEV)
-      REAL PUL0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PVL0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PTL0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PQL0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PSVL0(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PCL0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PSVDL0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PSPDL0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PX   (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PUZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PVZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PTZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PQZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PLZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PIZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PAZ0 (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PO3Z0(KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PDUR (KASLB1,KFLDN:KFLDX,KBUF)
-      REAL PVETAF(0:KFLEV+1)
-      REAL PVETAH(0:KFLEV)
-      INTEGER KVAUTF(0:KRLEVX)
-      INTEGER KVAUTN(0:KRLEVX)
-      REAL PVCUICO(4,0:KFLEV-1)
-      INTEGER KINDLAT(KRLATX)
-      REAL PDLLAT(KRLATX)
-      REAL PLSDEPI(KGLN:KGLX)
-      REAL PLATI(KGLN:KGLX)
-      REAL PIPI0(KGLN:KGLX)
-      REAL PIPI1(KGLN:KGLX)
-      REAL PIPI2(KGLN:KGLX)
-      REAL PCUDWM(-3:6,2)
-      REAL PCOLON(KPROMA)
-      REAL PSILON(KPROMA)
-      REAL PGEMU (KPROMA)
-      REAL PGSQM2(KPROMA)
-      REAL PGECLO(KPROMA)
-      REAL PGESLO(KPROMA)
-      REAL PNORDL(KPROMA)
-      REAL PNORDM(KPROMA)
+      INTEGER,INTENT(IN) ::  KASLB1
+      INTEGER,INTENT(IN) ::  KPROMA
+      INTEGER,INTENT(IN) ::  KSTART
+      INTEGER,INTENT(IN) ::  KPROF
+      INTEGER,INTENT(IN) ::  KFLEV
+      INTEGER,INTENT(IN) ::  KGLN
+      INTEGER,INTENT(IN) ::  KGLX
+      INTEGER,INTENT(IN) ::  KFLDN
+      INTEGER,INTENT(IN) ::  KFLDX
+      INTEGER,INTENT(IN) ::  KDLUN
+      INTEGER,INTENT(IN) ::  KDLUX
+      INTEGER,INTENT(IN) ::  KDGUN
+      INTEGER,INTENT(IN) ::  KDGUX
+      INTEGER,INTENT(IN) ::  KCUD
+      INTEGER,INTENT(IN) ::  KHVI
+      LOGICAL,INTENT(IN) ::  LDHVSV
+      INTEGER,INTENT(IN) ::  KFPASS
+      INTEGER,INTENT(IN) ::  KULOUT
+      INTEGER,INTENT(IN) ::  KBUF
+      INTEGER,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
+      INTEGER,INTENT(IN) ::  KBUFP(KGLN:KGLX)
+      INTEGER,INTENT(IN) ::  KVLAG
+      INTEGER,INTENT(IN) ::  KWLAG
+      INTEGER,INTENT(IN) ::  KTLAG
+      INTEGER,INTENT(IN) ::  KQLAG
+      INTEGER,INTENT(IN) ::  KSVDLAG
+      INTEGER,INTENT(IN) ::  KSPDLAG
+      INTEGER,INTENT(IN) ::  KITER
+      REAL,INTENT(IN) ::  PVMAX1
+      REAL,INTENT(IN) ::  PVMAX2
+      LOGICAL,INTENT(IN) ::  LDVENIN
+      LOGICAL,INTENT(IN) ::  LDPLANE
+      LOGICAL,INTENT(IN) ::  LDSETTLS
+      LOGICAL,INTENT(IN) ::  LDCUTRA
+      LOGICAL,INTENT(IN) ::  LDNHDYN
+      LOGICAL,INTENT(IN) ::  LDQMW
+      LOGICAL,INTENT(IN) ::  LDQMHW
+      LOGICAL,INTENT(IN) ::  LDQMT
+      LOGICAL,INTENT(IN) ::  LDQMHT
+      LOGICAL,INTENT(IN) ::  LDQMP
+      LOGICAL,INTENT(IN) ::  LDQMHP
+      LOGICAL,INTENT(IN) ::  LDQMQ
+      LOGICAL,INTENT(IN) ::  LDQMHQ
+      LOGICAL,INTENT(IN) ::  LDQMV
+      LOGICAL,INTENT(IN) ::  LDQMHV
+      LOGICAL,INTENT(IN) ::  LDQMVD
+      LOGICAL,INTENT(IN) ::  LDQMHVD
+      LOGICAL,INTENT(IN) ::  LDQMPD
+      LOGICAL,INTENT(IN) ::  LDQMHPD
+      LOGICAL,INTENT(IN) ::  LDADVL
+      LOGICAL,INTENT(IN) ::  LDADVI
+      LOGICAL,INTENT(IN) ::  LDADVA
+      LOGICAL,INTENT(IN) ::  LDGPO3
+      REAL,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PWRL0(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PURL(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PVRL(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PWRL(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PUL0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PVL0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PTL0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PQL0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PSVL0(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PCL0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PX   (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PSVDL0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PSPDL0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PUZ0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PVZ0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PTZ0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PQZ0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PLZ0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PIZ0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PAZ0 (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PO3Z0(KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PDUR (KASLB1,KFLDN:KFLDX,KBUF)
+      REAL,INTENT(IN) ::  PVETAF(0:KFLEV+1)
+      REAL,INTENT(IN) ::  PVETAH(0:KFLEV)
+      INTEGER,INTENT(IN) ::  KVAUTF(0:KRLEVX)
+      INTEGER,INTENT(IN) ::  KVAUTN(0:KRLEVX)
+      REAL,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
+      INTEGER,INTENT(IN) ::  KRLEVX
+      REAL,INTENT(IN) ::  PVRLEVX
+      INTEGER,INTENT(IN) ::  KINDLAT(KRLATX)
+      REAL,INTENT(IN) ::  PDLLAT(KRLATX)
+      INTEGER,INTENT(IN) ::  KRLATX
+      INTEGER,INTENT(IN) ::  KSTTYP
+      REAL,INTENT(IN) ::  PDSTRET
+      REAL,INTENT(IN) ::  PC2M1
+      REAL,INTENT(IN) ::  PC2P1
+      REAL,INTENT(IN) ::  P4JP
+      REAL,INTENT(IN) ::  PI
+      REAL,INTENT(IN) ::  PDEPI
+      REAL,INTENT(IN) ::  PIS2
+      REAL,INTENT(IN) ::  PDTSA
+      REAL,INTENT(IN) ::  PDTS62
+      REAL,INTENT(IN) ::  PDTS22
+      REAL,INTENT(IN) ::  PDT
+      REAL,INTENT(IN) ::  PLOCEN
+      REAL,INTENT(IN) ::  PMUCEN
+      REAL,INTENT(IN) ::  PLSDEPI(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PLATI(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PIPI0(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PIPI1(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PIPI2(KGLN:KGLX)
+      REAL,INTENT(IN) ::  PCUDWM(-3:6,2)
+      REAL,INTENT(IN) ::  PCOLON(KPROMA)
+      REAL,INTENT(IN) ::  PSILON(KPROMA)
+      REAL,INTENT(IN) ::  PGEMU (KPROMA)
+      REAL,INTENT(IN) ::  PGSQM2(KPROMA)
+      REAL,INTENT(IN) ::  PGECLO(KPROMA)
+      REAL,INTENT(IN) ::  PGESLO(KPROMA)
+      REAL,INTENT(IN) ::  PNORDL(KPROMA)
+      REAL,INTENT(IN) ::  PNORDM(KPROMA)
+
 !     OUTPUT:
-      REAL PLON(KPROMA,KFLEV)
-      REAL PLAT(KPROMA,KFLEV)
-      REAL PCOSCO(KPROMA,KFLEV)
-      REAL PSINCO(KPROMA,KFLEV)
-      REAL PSINLA(KPROMA,KFLEV)
-      REAL PCOPHI(KPROMA,KFLEV)
-      REAL PLEV  (KPROMA,KFLEV)
-      INTEGER KDLX(KFLEV)
-      REAL PR (KPROMA,KFLEV)
-      REAL PS (KPROMA,KFLEV)
-      REAL PDP0(KPROMA,KFLEV)
-      REAL PU0 (KPROMA,KFLEV)
-      REAL PV0 (KPROMA,KFLEV)
-      REAL PT0 (KPROMA,KFLEV)
-      REAL PQ0 (KPROMA,KFLEV)
-      REAL PSV0(KPROMA,KFLEV,KFPASS)
-      REAL PC0 (KPROMA,KFLEV)
-      REAL PSVD0 (KPROMA,KFLEV)
-      REAL PSPD0 (KPROMA,KFLEV)
-      REAL PWF(KPROMA,KFLEV)
-      REAL PZUZ0 (KPROMA,KFLEV)
-      REAL PZVZ0 (KPROMA,KFLEV)
-      REAL PZTZ0 (KPROMA,KFLEV)
-      REAL PZQZ0 (KPROMA,KFLEV)
-      REAL PZLZ0 (KPROMA,KFLEV)
-      REAL PZIZ0 (KPROMA,KFLEV)
-      REAL PZAZ0 (KPROMA,KFLEV)
-      REAL PZO3Z0(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PLON(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PLAT(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PCOSCO(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PSINCO(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PSINLA(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PCOPHI(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PLEV  (KPROMA,KFLEV)
+      INTEGER,INTENT(OUT) ::  KDLX(KFLEV)
+      REAL,INTENT(OUT) ::  PR (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PS (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PDP0(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PU0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PV0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PT0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PQ0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PSV0(KPROMA,KFLEV,KFPASS)
+      REAL,INTENT(OUT) ::  PC0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PSVD0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PSPD0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PWF(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PZUZ0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PZVZ0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PZTZ0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PZQZ0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PZLZ0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PZIZ0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PZAZ0 (KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PZO3Z0(KPROMA,KFLEV)
+
 !     LOCAL:
       REAL ZUF(KPROMA,KFLEV)
       REAL ZVF(KPROMA,KFLEV)
@@ -544,11 +610,14 @@
 
       DO JITER=1,KITER
 
-!*       2.1   DETERMINATION OF THE MEDIUM POINT "I".
+!*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
 
-!       computation of the norm of the real wind vector.
-!       computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
-!       then computation of the coordinates of the medium point "I".
+!       Computation of the norm of the real wind vector.
+!       Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
+!       then computation of the coordinates of the medium point "M".
+!       If LDSETTLS=T and JITER < KITER the origin point "O" is computed
+!       instead of the medium point "M", and "M" is computed only at
+!       the last iteration (JITER = KITER).
 
         ZLEVT=PVETAF(0)
         ZLEVB=PVETAF(KFLEV+1)
@@ -699,7 +768,7 @@
                 ZLEVO=2.*PLEV(JROF,JLEV)-PVETAF(JLEV)
                 ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
                 ILEV=KVAUTN(NINT(ZLEVO*ZFAC))
-!                 Adjustement of ILEV by +/-1 if necessary:
+!               * Adjustement of ILEV by +/-1 if necessary:
                 IF(ZLEVO.LT.PVETAF(ILEV)) THEN
                   ILEVM1=MAX(ILEV-1,1)
                   IF(ABS(ZLEVO-PVETAF(ILEVM1)).LT.
@@ -721,9 +790,13 @@
         ENDIF
 
 
-!*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "I".
+!*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "M".
 
         IF(JITER.NE.KITER) THEN
+
+!         If LDSETTLS=T and JITER < KITER the wind is interpolated at
+!         the origin point "O" instead of at the medium point "M".
+!         In the other cases the wind is interpolated at "M".
 
           IWIS0=0
           IWISA(1)=1
@@ -732,20 +805,20 @@
 
 !          Warning: ZX,ZX0,ZUL0,ZVL0,ZTL0,ZQL0,
 !                   ZLL0,ZIL0,ZAL0,ZO3L0,ZSVL0,ZCL0,
-!                   ZUZ0,ZVZ0,ZTZ0,ZQZ0
+!                   ZSVDL0,ZSPDL0,ZYL0,
+!                   ZUZ0,ZVZ0,ZTZ0,ZQZ0,
 !                   ZLZ0,ZIZ0,ZAZ0,ZO3Z0,ZSVZ0,PDUR,
 !                   ZDP,ZDP0,
 !                   ZU0,ZV0,ZT0,ZQ0,
-!                   ZL0,ZI0,ZA0,ZO30,ZSV0,ZC0,
-!                   ZSVDL0,ZSVDL0,ZSPDL0,ZSPDL0,ZYL0,ZSVD0,ZSPD0,ZY0
+!                   ZL0,ZI0,ZA0,ZO30,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0,
 !                   ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0,
 !                   ZZLZ0,ZZIZ0,ZZAZ0,ZZO3Z0,ZZSVZ0
 !                   are not used in this call of LARCIN.
 
           CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN
      &     ,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
-     &     ,KCUD,KHVI,LDHVSV,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP
-     &     ,IWISA,IXLAG,IROT,0,0,0,LDPLANE,LDNHDYN
+     &     ,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP
+     &     ,IWISA,IXLAG,IROT,LDPLANE,LDNHDYN
      &     ,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &     ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD
      &     ,LDQMPD,LDQMHPD,LDADVL,LDADVI,LDADVA,LL2TLFFM,LDGPO3
@@ -797,8 +870,8 @@
           IF (IWIS0.NE.-999) CALL LARCIN(
      &     KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN
      &     ,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX
-     &     ,KCUD,KHVI,LDHVSV,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP
-     &     ,IWISA,IXLAG,IROT,0,0,0,LDPLANE,LDNHDYN
+     &     ,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP
+     &     ,IWISA,IXLAG,IROT,LDPLANE,LDNHDYN
      &     ,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP
      &     ,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD
      &     ,LDQMPD,LDQMHPD,LDADVL,LDADVI,LDADVA,LL2TLFFM,LDGPO3

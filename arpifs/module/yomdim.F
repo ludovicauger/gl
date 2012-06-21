@@ -119,6 +119,8 @@
 ! LSPL  : .TRUE. if liquid water spectral field
 ! LSPI  : .TRUE. if ice water as spectral field
 ! LSPA  : .TRUE. if cloud fraction as spectral field
+! LOZSP : .TRUE. if ozone coefficients are read as spectral fields (.FALSE. if
+!                they are read as grid-point fields)
 
 ! LGPUA : .TRUE. if any non-spectral upper air fields
 ! LGPQ  : .TRUE. if q as upper air grid-point field
@@ -457,6 +459,7 @@
       LOGICAL LSPL 
       LOGICAL LSPI 
       LOGICAL LSPA 
+      LOGICAL LOZSP
       LOGICAL LGPQIN 
       LOGICAL LCLDPIN 
 

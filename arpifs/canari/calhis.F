@@ -25,10 +25,19 @@
 
 !  ARGUMENT DE SORTIE : aucun
 !  ------------------
+
+!  MODIFICATIONS :
+!  -------------
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - If LDACT=T, the file read is now assumed to be without poles.
+!          - If LDACT=F, the file written is now assumed to be without poles.
+!          - ZH2HIS does not contain polar values any longer, and non polar
+!            values are stored from its element 1.
+!          - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !****--------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NDGSAL
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG
+      USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
       USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS
       USE YOMSC2   , ONLY : NLATPBF
       USE YOMMP    , ONLY : MYPROC
@@ -42,6 +51,9 @@
 
       IMPLICIT LOGICAL (L)
 
+!     * Remark: the actual useful dimension for ZH2HIS is NGPTOTG.
+!       Dimension NDLON*(NDGLG+2) is kept for consistency with INCGPF and
+!       EXTGPF.
       REAL ZH2HIS(NDLON*(NDGLG+2)), ZFIELD(NGPTOT), ZFIELDBUF(NGPTOTG)
       REAL,ALLOCATABLE :: ZGPP(:,:)
 
@@ -78,15 +90,7 @@
         IF ( LMESSP ) THEN
 
           IF ( MYPROC.EQ.IPROLEC ) THEN
-            INDEX=NLOENG(1)
-            IROF=1
-            DO JGL = 1 , NDGLG
-              DO JLON = 1 , NLOENG(JGL)
-                ZFIELDBUF(IROF)=ZH2HIS(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
+            ZFIELDBUF(1:NGPTOTG)=ZH2HIS(1:NGPTOTG)
             CALL DISGRID(1,0,NGPTOTG,ZFIELDBUF)
             ZFIELD(1:NGPTOT)=ZFIELDBUF(1:NGPTOT)
           ELSE
@@ -144,10 +148,10 @@
           DEALLOCATE(ZGPP)
 
           IF ( MYPROC.NE.IPROLEC ) THEN
-            CALL DIWRGRID(IPROLEC,1,0,NGPTOT,ZFIELD,.FALSE.)
+            CALL DIWRGRID(IPROLEC,1,0,NGPTOT,ZFIELD)
           ELSE
             ZH2HIS(1:NGPTOT)=ZFIELD(:)
-            CALL DIWRGRID(IPROLEC,1,1,IDIMG,ZH2HIS,.FALSE.)
+            CALL DIWRGRID(IPROLEC,1,1,IDIMG,ZH2HIS)
             CALL FAIENC(IREP,NULASS,CCANRI(IHIS)(1:4),INIV,
      &                  CCANRI(IHIS)(5:),ZH2HIS,.FALSE.)
           ENDIF

@@ -77,6 +77,8 @@
 !        Original : 93-05-15  (from SUGRIDP and CPREP1)
 !        R. El Khatib : 95-01-31 new option KFILE=5
 !        Modified : 95-01-25 M.Hamrud (use PBGRIB instead of BUFFER IN)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of obsolete arguments in 'CALL MODGRIN'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

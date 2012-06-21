@@ -1,4 +1,4 @@
-      SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL,LDWRMO)
+      SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL)
 
 
       USE YOMLUN   , ONLY : NULOUT
@@ -6,11 +6,9 @@
      &            NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LELAM   ,
-     &            NPRINTLEV
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV
       USE YOMMPI   , ONLY : MREALT
       USE YOMPPC   , ONLY : LMOVIE
-      USE YOMDIM   , ONLY : NDGLG
 
 #ifdef DOC
 
@@ -45,6 +43,10 @@
 !     --------------
 !        Modified : 97-12-08 R. El Khatib NPRINTLEV
 !        Modified : 98-03-13 VALPARAISO team
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - PREAL does not contain polar values any longer, and non polar
+!            values are stored from its element 1 in all cases.
+!          - removal of dummy argument LDWRMO.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -133,30 +135,7 @@
           ENDDO
         ENDDO
 
-        IF (.NOT.LELAM.AND..NOT.LDWRMO) THEN
-          IDEB1=1
-          IFIN1=NLOENG(1)
-          IDEB2=IFIN1+1
-          IFIN2=IDEB2+NGPTOTG-1
-          IDEB3=IFIN2+1
-          IFIN3=KDIM
-          ZNP=0.
-          DO JLON=1,NLOENG(1)
-            ZNP=ZNP+ZREALTOT(JLON)
-          ENDDO
-          ZNP=ZNP/NLOENG(1)
-          ZSP=0.
-          DO JLON=1,NLOENG(NDGLG)
-            ZSP=ZSP+ZREALTOT(NGPTOTG-NLOENG(NDGLG)+JLON)
-          ENDDO
-          ZSP=ZSP/NLOENG(NDGLG)
-
-          PREAL(IDEB1:IFIN1) = ZNP
-          PREAL(IDEB2:IFIN2) = ZREALTOT(:)
-          PREAL(IDEB3:IFIN3) = ZSP
-        ELSE
-          PREAL=ZREALTOT
-        ENDIF
+        PREAL(1:NGPTOTG)=ZREALTOT(1:NGPTOTG)
 
       ENDIF
 

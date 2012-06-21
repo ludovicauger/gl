@@ -102,7 +102,7 @@
 
 !*    3.2.  Alimentation fichier
 
-      WRITE(NULOUT,'(/,'' --> alimentation par ecart-types''
+      WRITE(NULOUT,'('' --> alimentation par ecart-types''
      &               ,'' d erreur d analyse'')')
 
       DO JLEV = 1 , NFLEVG

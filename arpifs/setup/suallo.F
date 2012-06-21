@@ -6,20 +6,21 @@
       USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPROCA   ,NPRINTLEV,
      &            LIOFOU1  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
      &            LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,
-     &            LIOGPUA  ,LSLAG    ,LRPOLE   ,LFPOS    ,LIOGAUX  ,
+     &            LIOGPUA  ,LSLAG    ,LFPOS    ,LIOGAUX  ,
      &            LGUESS   ,LOBS     ,LOBSC1   ,LMESSP   ,LALLOPR  ,
      &            LRETC    ,LWRTC,   LELAM
       USE YOMLUN   , ONLY : NULOUT
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG   ,NDGEN    ,
      &            NDGENG   ,NDLSM    ,NFLEV    ,NFLEVL   ,NFLEVG   ,
-     &            NFTHER   ,NFPASS   ,NFLSUR   ,NFLPFLPSUR,NG2D0    ,
+     &            NFTHER   ,NFPASS   ,NFLSUR   ,NFLPFLPSUR,NG2D0   ,
      &            NG2D1    ,NG3D0    ,NG3D1    ,NG3D9    ,NG2D5    ,
      &            NG3D5    ,NMSMAX   ,NSMAX    ,NSPEC2   ,NCMAX    ,
      &            NTCMAX   ,NTCPEC2  ,NXMAX    ,NXPECG   ,NTMAX    ,
      &            NRLEVX   ,NRLATX   ,NSTALB   ,NSTAUB   ,LGPUA    ,
      &            NFPGT1   ,NFPAUXB  ,NFPGT0B  ,NG2D9
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,
-     &            NVCLIX   ,NVCLIS   ,NTOZ2D   ,NTOZ3D   ,NTSSG
+     &            NVCLIX   ,NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D   ,
+     &            NTSSG
       USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,
      &            NLACN    ,NLCN     ,NLTN     ,NASN0    ,NASM0    ,
      &            NASM0G   ,NASRN    ,NACM0    ,NATM0    ,NATLM0   ,
@@ -67,7 +68,7 @@
       USE YOMGT9B  , ONLY : NSTAGT9B
       USE YOMGT5B  , ONLY : NSTAGT5B
       USE YOMGTNB  , ONLY : NSTAGTNB
-      USE YOMOZOSM , ONLY : TOZ2D    ,TOZ3DB
+      USE YOMOZOSM , ONLY : TOZ1D    ,TOZ2D    ,TOZ3DB
       USE YOMGPPB  , ONLY : NSTAGPPB
       USE YOMGP5B  , ONLY : NSTAGP5B
       USE YOMGFUB  , ONLY : NSTAGFUB
@@ -77,8 +78,6 @@
       USE YOMPINB  , ONLY : NSTAPINB
       USE YOMAUXB  , ONLY : NSTAAUXB
       USE YOMCHK   , ONLY : LECHKEVO ,TENDCHK  ,NCHKTEND
-      USE YOMPOLE  , ONLY : RPOLE0   ,RPOLE1   ,RPOLE2   ,RPOLE05  ,
-     &            RPOLE15  ,RPOLE25
       USE YOMSSG   , ONLY : TSSGB
       USE YOMJG    , ONLY : LJGBAL   ,LFGNMI
       USE YOMGPUAB , ONLY : NSTAGUB
@@ -202,6 +201,10 @@
 !      Modified 97-06-27 by P. Le Moigne (remove call to suelctv ALADIN)
 !      C. FISCHER 97-12-01: allocation of NSE0, NDGLU, test before NFPSENDNUM
 !      K. YESSAD (JAN 1998): removal of arrays NFPSENDNUM and NFPRECVNUM.
+!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0.
+!        - removal of YOMPOLE and of the allocation of all arrays of YOMPOLE.
+!      Modified 98-10-23 by Z. Bencetic Klaic: 1d array for ozone added (TOZ1D)
 !     ------------------------------------------------------------------
 
 #endif
@@ -657,25 +660,6 @@
 !     ALLOCATE(TLUCUC(IPTLUCU))
 !     IF(LLP)WRITE(IU,9) 'TLUCUC   ',SIZE(TLUCUC),SHAPE(TLUCUC)
 
-!*       1.19  POLES
-
-      IF(LRPOLE.AND.NDGSA.LE.0) THEN
-        ALLOCATE(RPOLE0(2*NFLEVG*(4+NFTHER+NFPASS)+2,2))
-        IF(LLP)WRITE(IU,9) 'RPOLE0   ',SIZE(RPOLE0),SHAPE(RPOLE0)
-        ALLOCATE(RPOLE1(4*NFLEVG*(1+NFTHER+NFPASS)+4,2))
-        IF(LLP)WRITE(IU,9) 'RPOLE1   ',SIZE(RPOLE1),SHAPE(RPOLE1)
-        ALLOCATE(RPOLE2(4*NFLEVG                    ,2))
-        IF(LLP)WRITE(IU,9) 'RPOLE2   ',SIZE(RPOLE2),SHAPE(RPOLE2)
-      ENDIF
-      IF(LRPOLE.AND.NDGSA.LE.0.AND.NG3D5.NE.0) THEN
-        ALLOCATE(RPOLE05(2*NFLEVG*(4+NFTHER+NFPASS)+2,2))
-        IF(LLP)WRITE(IU,9) 'RPOLE05  ',SIZE(RPOLE05),SHAPE(RPOLE05)
-        ALLOCATE(RPOLE15(4*NFLEVG*(1+NFTHER+NFPASS)+4,2))
-        IF(LLP)WRITE(IU,9) 'RPOLE15  ',SIZE(RPOLE15),SHAPE(RPOLE15)
-        ALLOCATE(RPOLE25(4*NFLEVG                    ,2))
-        IF(LLP)WRITE(IU,9) 'RPOLE25  ',SIZE(RPOLE25),SHAPE(RPOLE25)
-      ENDIF
-
 !*       1.20  CLIMATOLOGICAL PHYSICS FIELDS
 
       IF (.NOT.LMESSP) THEN
@@ -687,6 +671,11 @@
           ALLOCATE(TOZ2D(NFLEVG*NVCLIS*NTOZ2D,NDGSA:NDGEN))
           IF(LLP)WRITE(IU,9) 'TOZ2D    ',SIZE(TOZ2D),SHAPE(TOZ2D)
         ENDIF  
+        IF(NVCLIS*NTOZ1D.GT.0) THEN
+          ALLOCATE(TOZ1D(NFLEVG*NVCLIS*NTOZ1D))
+          IF(LLP)WRITE(IU,9) 'TOZ1D    ',SIZE(TOZ1D),SHAPE(TOZ1D)
+        ENDIF  
+        
         IF(NTSSG.GT.0) THEN
           ALLOCATE(TSSGB(0:NDLSM,NTSSG,NDGSA:NDGEN))
           IF(LLP)WRITE(IU,9) 'TSSGB    ',SIZE(TSSGB),SHAPE(TSSGB)

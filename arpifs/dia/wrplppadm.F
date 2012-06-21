@@ -39,6 +39,9 @@
 !        ORIGINAL : 94-06-20 (From WRPLPP)
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !                   97-01-29 JPh. Piedelievre - Distributed Memory Version
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         Only commented instructions are updated here, according to WRPLPPASM.
+!        Modified : 98-09-10 C. Fischer change name of passive tracers
 !     -----------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
@@ -62,6 +65,7 @@
       USE YOMVAR   , ONLY : NSIM4D
       USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTROUT
       USE YOMMPG   , ONLY : NPOSSP
+!JPH  USE YOMGEM   , ONLY : NGPTOTG
 
       IMPLICIT LOGICAL(L)
 
@@ -78,7 +82,7 @@
       REAL ZFPDAT(NSPEC2)
       REAL ZSPECG(NSPEC2G,NOPLEV)
       REAL ZDATA(NSEFRE)
-!JPH  REAL ZREAL(NDLON*(NDGL+2))
+!JPH  REAL ZREAL(NGPTOTG)
 
       REAL ZVALCO(2+NDLON*(NDGLG+2),NOPLEV)
       REAL ZZVALCO(2+NDLON*(NDGLG+2))
@@ -462,7 +466,7 @@
 !*       2.9   CODE AND WRITE OUT SCALAR VARIABLES.
       DO JVAR=1,NFPASS
         IF (LLSCVA(JVAR)) THEN
-          WRITE(UNIT=CLPAS,FMT='(''SCALAIRE.'',I1)') JVAR
+          WRITE(UNIT=CLPAS,FMT='(''#'',I3.3,''.SCALAR '')') JVAR
           IPARAM=IPARAM+1
           DO JLEV=1,NOPLEV
             JLEVG=JLEV
@@ -508,7 +512,7 @@
 !JPH        IF ( NCOMPDY.EQ.0 ) THEN
 !JPH          WRITE (NULOUT,*) ' '
 !JPH          WRITE (NULOUT,*) ' WR-pp - 2D DYN. MET FIELDS : ',
-!JPH    W      ' THEY SHOULD GO ON FILE BUT HAVE NOT BEEN COMPUTED '
+!JPH    &      ' THEY SHOULD GO ON FILE BUT HAVE NOT BEEN COMPUTED '
 !JPH          WRITE (NULOUT,*) ' '
 
 !JPH        ELSE
@@ -523,51 +527,24 @@
 !JPH          ELSEIF ( LFDBOP ) THEN
 !JPH  NOT IMPLEMENTED
 !JPH          ELSE
-!JPH            LLPOLE = LRPOLE .AND. NDGSA.LE.0
-!JPH            IF ( LLPOLE ) THEN
-!JPH              WRITE (NULOUT,*) ' POLES ARE WRITTEN '
-!JPH              IDEB = 0
-!JPH              IFIN = NDGL + 1
-!JPH            ELSE
-!JPH              WRITE (NULOUT,*) ' POLES ARE COMPUTED AND WRITTEN '
-!JPH              IDEB = 1
-!JPH              IFIN = NDGL
-!JPH            END IF
 
-!JPH            DO 610  JFDY = 1, NFPPYU
+!JPH            DO JFDY = 1, NFPPYU
 
-!JPH            IF ( LLPOLE ) THEN
 !JPH              INDEX = 0
-!JPH            ELSE
-!JPH              INDEX = NLOEN(1)
-!JPH              ZXPDY1 = 0.
-!JPH              ZXPDY2 = 0.
-!JPH              DO 612  JLON = 1, NLOEN(1)
-!JPH              ZXPDY1 = ZXPDY1 + XPPMDY(JLON,JFDY,1)/NLOEN(1)
-!JPH              ZXPDY2 = ZXPDY2 + XPPMDY(JLON,JFDY,NDGL)/NLOEN(1)
-!JPH 612          CONTINUE
-!JPH            END IF
+!JPH              DO JGL=1,NDGL
+!JPH                DO JLON=1,NLOEN(JGL)
+!JPH                  ZREAL(INDEX+JLON) = XPPMDY(JLON,JFDY,JGL)
+!JPH                ENDDO
+!JPH                INDEX = INDEX + NLOEN(JGL)
+!JPH              ENDDO
 
-!JPH            DO 614  JGL = IDEB, IFIN
-!JPH            DO 616  JLON = 1, NLOEN(JGL)
-!JPH            ZREAL(INDEX+JLON) = XPPMDY(JLON,JFDY,JGL)
-!JPH 616        CONTINUE
-!JPH            INDEX = INDEX + NLOEN(JGL)
-!JPH 614        CONTINUE
-!JPH            IF ( .NOT.LLPOLE ) THEN
-!JPH              DO 618  JLON = 1, NLOEN(1)
-!JPH              ZREAL(JLON) = ZXPDY1
-!JPH              ZREAL(INDEX+JLON) = ZXPDY2
-!JPH 618          CONTINUE
-!JPH            END IF
+!JPH              IFLD = NPDYRQ( JFDY )
+!JPH              WRITE (NULOUT,*) ' WRITE FIELD ',JFDY,' : ',
+!JPH    &          CILIPDY(IFLD)
+!JPH              CALL FAIENC (IREP,NPPPSH,'DM2D',1,CILIPDY(IFLD),
+!JPH    &          ZREAL,.FALSE.)
 
-!JPH            IFLD = NPDYRQ( JFDY )
-!JPH            WRITE (NULOUT,*) ' WRITE FIELD ',JFDY,' : ',
-!JPH    W        CILIPDY(IFLD)
-!JPH            CALL FAIENC (IREP,NPPPSH,'DM2D',1,CILIPDY(IFLD),
-!JPH    W        ZREAL,.FALSE.)
-
-!JPH 610        CONTINUE
+!JPH            ENDDO
 !JPH          END IF
 !JPH        END IF
 

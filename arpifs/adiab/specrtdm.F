@@ -39,6 +39,8 @@
 !        Modified : 95-12-22 M.Hamrud    Change of ZT etc. layout
 !        M.Hamrud : 95-10-20 Interface block for EXTGPF
 !        F.Rabier : 95-12-12 Also computes T from TV and Q
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - one dummy argument less in CALL SPEREEDM.
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : LIOGPUA
@@ -85,7 +87,7 @@
         IFLP=IFLP+NFLEVG
       ENDIF
 
-      CALL SPEREEDM(NFLSUR,NFLEVG,SPT,ZT,.FALSE.)
+      CALL SPEREEDM(NFLSUR,NFLEVG,SPT,ZT)
       IF(LGPQ) THEN
         DO JKGLO=1,NGPTOT,NPROMA
           IST =1
@@ -101,7 +103,7 @@
           ENDDO
         ENDDO
       ELSE
-        CALL SPEREEDM(NFLSUR,NFLEVG,SPQ,ZQ,.FALSE.)
+        CALL SPEREEDM(NFLSUR,NFLEVG,SPQ,ZQ)
       ENDIF   
       IF(LGPL) THEN
         DO JKGLO=1,NGPTOT,NPROMA
@@ -118,7 +120,7 @@
           ENDDO
         ENDDO
       ELSEIF(LSPL) THEN
-        CALL SPEREEDM(NFLSUR,NFLEVG,SPW,ZL,.FALSE.)
+        CALL SPEREEDM(NFLSUR,NFLEVG,SPW,ZL)
       ENDIF   
       IF(LGPI) THEN
         DO JKGLO=1,NGPTOT,NPROMA
@@ -135,7 +137,7 @@
           ENDDO
         ENDDO
       ELSEIF(LSPI) THEN
-        CALL SPEREEDM(NFLSUR,NFLEVG,SPS,ZI,.FALSE.)
+        CALL SPEREEDM(NFLSUR,NFLEVG,SPS,ZI)
       ENDIF  
  
       

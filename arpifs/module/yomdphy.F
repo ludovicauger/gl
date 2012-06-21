@@ -47,6 +47,7 @@
 
 !     NTSL : nombre de types de sols nus.
 !     NTSV : nombre de types de vegetations.
+!     NTOZ1D: 1 si representation 1D des NVCLIS variables , 0 sinon
 !     NTOZ2D: 1 si representation 2D des NVCLIS variables , 0 sinon
 !     NTOZ3D: 1 si representation 3D des NVCLIS variables , 0 sinon
 !     NLOA : nombre de longueurs d'ondes pour le spectre d'albedo.
@@ -100,6 +101,7 @@
       INTEGER NCEXTR 
       INTEGER NVCLIX 
       INTEGER NVCLIS 
+      INTEGER NTOZ1D
       INTEGER NTOZ2D 
       INTEGER NTOZ3D 
       INTEGER NTSSG 

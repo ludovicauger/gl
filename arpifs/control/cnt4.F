@@ -120,6 +120,7 @@
 !        R. El Khatib : 98-04-22 call to SUALSPA moved inside RDSPEC
 !        R Buizza and L Isaksen 97-11-20:  Stochastic diabatic forcing
 !        R. El Khatib : 98-07-02 Write model time and program clock on stderr
+!        T. Bergot    98-08   : conf 601 and HISTS
 #endif
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -678,8 +679,14 @@
 
 !*       3.8   Ordinary time step
 
+!*       3.8.1 fic HIST
 
-!*       3.8.1 Traj will be written first
+          IF (NCONF.EQ.601 .AND. LLMLPP .AND. LLWRTRA) THEN
+            CLCONF(1:9)='A00000000'
+            CALL STEPO(CLCONF)
+          ENDIF
+
+!*       3.8.2 Traj will be written first
 
 
           IF(LTRAJ.OR.LLFGAT) THEN

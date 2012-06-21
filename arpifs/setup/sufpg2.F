@@ -1,4 +1,5 @@
-      SUBROUTINE SUFPG2(KFPRGP,PFPLA,PFPLO,PFPGM,PFPNORX,PFPNORY)
+      SUBROUTINE SUFPG2(KFPRGP,LDSAME,LDPOSHOR,PFPLA,PFPLO,PFPGM,
+     &                  PFPNORX,PFPNORY)
 !-----------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
@@ -12,14 +13,15 @@
       USE YOMFPG   , ONLY : NFPRGRI  ,RFPMU    ,RFPDX    ,RFPDY    ,
      &            NFPTTYP  ,NFPROTEQ ,NFPSOTRP ,NFPGIV0  ,FPMUCEN  ,
      &            FPLOCEN  ,FPSTRET  ,FPBETA   ,FPLONR   ,FPLATR   ,
-     &            FPLON0   ,FPLAT0   ,FPRPK    ,LFPOSHOR
+     &            FPLON0   ,FPLAT0   ,FPRPK    ,LFPMAP   ,
+     &            FPLX     ,FPLY
       USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,
      &            NLOENG   ,NGPTOTG
       USE YOMCST   , ONLY : RPI      ,RA
       USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,
      &            ELONR    ,ELATR    ,ELON1    ,ELAT1    ,ELON2    ,
      &            ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,
-     &            EBETA
+     &            EBETA    ,LMAP
       USE YOMLEG   , ONLY : RMU
 
 #ifdef DOC
@@ -43,8 +45,10 @@
 
 !         INPUT:
 !         KFPRGP           : number of points on the (complete) output grid(s) 
-
+!         LDSAME           : .TRUE. if the input grid is the same as the output grid
+         
 !         OUTPUT:
+!         LDPOSHOR         : .TRUE. if actual horizontal processing
 !         PFPLA, PFPLO     : relative locations (latitudes/longitudes or x/y) 
 !                            of output points
 !         PFPGM            : output map factor
@@ -71,12 +75,17 @@
 !        9703   K. YESSAD: parallelisation of FULL-POS.
 !        971013 R. El Khatib : Use LFPOSHOR
 !               + Rotation matrix may include the division by map factor
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        981001 R. El Khatib LFPOSHOR =>LDSAME+LDPOSHOR
 #endif
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
 !     DUMMY: 
       INTEGER, INTENT(IN) ::  KFPRGP
+      LOGICAL, INTENT(IN) :: LDSAME
+
+      LOGICAL, INTENT(OUT) :: LDPOSHOR
       REAL, INTENT(OUT) :: PFPLA(KFPRGP), PFPLO(KFPRGP)
       REAL, INTENT(OUT) :: PFPGM(KFPRGP)
       REAL, INTENT(OUT) :: PFPNORX(KFPRGP), PFPNORY(KFPRGP)
@@ -161,14 +170,12 @@
             IFPGUN=NFPGUN
             IFPGUX=NFPGUX
           ENDIF
-          CALL EGGX(RPI,RA,NFPROTEQ,ZLONR,ZLATR,ZBETA,ZLONW,ZLATS,ZLONE,
-     &              ZLATN,ZLON0,ZLAT0,FPRPK,NULOUT,NFPSOTRP,NFPGIV0,
-     &              ZGELAM(IPTR),ZGELAT(IPTR),PFPGM(IPTR),
-     &              ZFPNX2(IPTR),ZFPNY2(IPTR),
-     &              IFPLUN,IFPLUX,IFPGUN,IFPGUX,
-     &              IFPLUN,IFPLUX,IFPGUN,IFPGUX,RFPDX(J),RFPDY(J))
-          IPTR = IPTR + (IFPLUX-IFPLUN+1)*(IFPGUX-IFPGUN+1)
-          IF (CFPFMT.NE.'LALON') THEN
+          CALL EGGX(RPI,RA,NFPROTEQ,ZLONR,ZLATR,ZBETA,ZLONW,ZLATS,
+     &     ZLONE,ZLATN,ZLON0,ZLAT0,FPRPK,NULOUT,NFPSOTRP,NFPGIV0,
+     &     ZGELAM(IPTR),ZGELAT(IPTR),PFPGM(IPTR),ZFPNX2(IPTR),
+     &     ZFPNY2(IPTR),IFPLUN,IFPLUX,IFPGUN,IFPGUX,IFPLUN,IFPLUX,
+     &     IFPGUN,IFPGUX,RFPDX(J),RFPDY(J))
+          IF (FPRPK.GE.0) THEN
             RLATN(J) = ZLATN * Z180SPI    !  Overwrite the coordinates
             RLATS(J) = ZLATS * Z180SPI    !  of corners because
             RLONE(J) = ZLONE * Z180SPI    !  they might have been modified
@@ -177,6 +184,11 @@
               RLONW(J)=RLONW(J)-360.
             ENDIF
           ENDIF
+          IF (LFPMAP) THEN
+            RFPDX(J)=FPLX/REAL(NLON(J))
+            RFPDY(J)=FPLY/REAL(NLAT(J))
+          ENDIF
+          IPTR = IPTR + (IFPLUX-IFPLUN+1)*(IFPGUX-IFPGUN+1)
         ENDDO
         DO J = 1, KFPRGP
           ZGELAM(J) = MOD(ZGELAM(J),Z2PI)
@@ -291,100 +303,118 @@
 
 !       3.1 LIMITED AREA CASE
 
-      IF (LELAM.AND.LFPOSHOR) THEN
+      IF (LELAM.AND..NOT.LDSAME) THEN
 
-!       3.1.1 Set up model geometry 
-!             (fill YEMGGCM to enable the use of EGGDIR/EGGRVS ; 
-!             correct dimensionning is not necessary)
+        IF (LMAP) THEN
 
-        ALLOCATE(ZMGELAM(0:NDLSUR,NDGSAG:NDGENG))
-        ALLOCATE(ZMGELAT(0:NDLSUR,NDGSAG:NDGENG))
-        ALLOCATE(ZMGM(0:NDLSUR,NDGSAG:NDGENG))
-        ALLOCATE(ZMGENORX(0:NDLSUR,NDGSAG:NDGENG))
-        ALLOCATE(ZMGENORY(0:NDLSUR,NDGSAG:NDGENG))
-        CALL EGGX(RPI,RA,NROTEQ,ELONR,ELATR,EBETA,ELON1,ELAT1,ELON2,
-     &            ELAT2,ELON0,ELAT0,ERPK,NULOUT,NSOTRP,NGIV0,ZMGELAM,
-     &            ZMGELAT,ZMGM,ZMGENORX,ZMGENORY,
-     &            0,NDLSUR,NDGSAG,NDGENG,NDLUN,NDLUX,NDGUN,NDGUX,
-     &            ZDELX,ZDELY)
-        DEALLOCATE(ZMGELAM)
-        DEALLOCATE(ZMGELAT)
-        DEALLOCATE(ZMGM)
-        DEALLOCATE(ZMGENORX)
-        DEALLOCATE(ZMGENORY)
+!         3.1.1 Set up model geometry 
+!               (fill YEMGGCM to enable the use of EGGDIR/EGGRVS ; 
+!               correct dimensionning is not necessary)
 
-!       3.1.2 Compute relative locations of output grid points
+          ALLOCATE(ZMGELAM(0:NDLSUR,NDGSAG:NDGENG))
+          ALLOCATE(ZMGELAT(0:NDLSUR,NDGSAG:NDGENG))
+          ALLOCATE(ZMGM(0:NDLSUR,NDGSAG:NDGENG))
+          ALLOCATE(ZMGENORX(0:NDLSUR,NDGSAG:NDGENG))
+          ALLOCATE(ZMGENORY(0:NDLSUR,NDGSAG:NDGENG))
+          CALL EGGX(RPI,RA,NROTEQ,ELONR,ELATR,EBETA,ELON1,ELAT1,ELON2,
+     &     ELAT2,ELON0,ELAT0,ERPK,NULOUT,NSOTRP,NGIV0,ZMGELAM,ZMGELAT,
+     &     ZMGM,ZMGENORX,ZMGENORY,0,NDLSUR,NDGSAG,NDGENG,NDLUN,NDLUX,
+     &     NDGUN,NDGUX,ZDELX,ZDELY)
+          DEALLOCATE(ZMGELAM)
+          DEALLOCATE(ZMGELAT)
+          DEALLOCATE(ZMGM)
+          DEALLOCATE(ZMGENORX)
+          DEALLOCATE(ZMGENORY)
 
-        ZEGG=EPSILON(1.)*100000.    ! large tolerance  for EGGX !!
-        ALLOCATE(ZX(KFPRGP))
-        ALLOCATE(ZY(KFPRGP))
-        ZX=ZGELAM
-        ZY=ZGELAT
-        CALL EGGDIR(RPI,RA,EDELX,EDELY,KFPRGP,1,KFPRGP,NULOUT,ZX,ZY)
-        PFPLA=ZY
-        IF (LRPLANE) THEN
-          PFPLO=ZX
-        ELSE
-          DO J=1,KFPRGP
-            PFPLO(J)=MOD(ZX(J)+Z2PI,Z2PI)
-     &        *MAX(0.,SIGN(1.,ABS(MOD(ZX(J)+Z2PI,Z2PI)-Z2PI)-ZEGG))
-          ENDDO
-        ENDIF
+!         3.1.2 Compute relative locations of output grid points
 
-!       3.1.3 Geographical compass, seen from input geometry 
-!             + internal test on EGGX
-
-        ALLOCATE(ZRVLAT(KFPRGP))
-        ALLOCATE(ZRVLAM(KFPRGP))
-        ALLOCATE(ZFPNX1(KFPRGP))
-        ALLOCATE(ZFPNY1(KFPRGP))
-        ALLOCATE(ZWORK(KFPRGP))
-        ZRVLAM=ZX
-        ZRVLAT=ZY
-        CALL EGGRVS(RPI,RA,EDELX,EDELY,KFPRGP,1,KFPRGP,NULOUT,
-     &              ZRVLAM,ZRVLAT,ZWORK,ZFPNX1,ZFPNY1)
-
-        DO J=1,KFPRGP
-          ZRVLAM(J)=MOD(ZRVLAM(J),Z2PI)
-        ENDDO
-        IERR=0
-        DO J=1,KFPRGP
-          ZDIF1 = ABS(MOD(ZRVLAM(J)-ZGELAM(J),Z2PI))
-          ZDIF2 = ABS(ZDIF1 - Z2PI)
-          ZDIF3 = ABS(ZRVLAT(J)-ZGELAT(J))
-          IF ((ZDIF1.GT.ZEGG.AND.ZDIF2.GT.ZEGG).OR.ZDIF3.GT.ZEGG) THEN
-            WRITE(NULOUT,*) ' EGGDIR >> ', J, ' : ZGELAM, ZGELAT = ',
-     &                      ZGELAM(J),ZGELAT(J)
-            WRITE(NULOUT,*) ' EGGRVS >> ', J, ' : ZGELAM, ZGELAT = ',
-     &                      ZRVLAM(J),ZRVLAT(J)
-            IERR=IERR+1
+          ZEGG=EPSILON(1.)*100000.    ! large tolerance  for EGGX !!
+          ALLOCATE(ZX(KFPRGP))
+          ALLOCATE(ZY(KFPRGP))
+          ZX=ZGELAM
+          ZY=ZGELAT
+          CALL EGGDIR(RPI,RA,EDELX,EDELY,KFPRGP,1,KFPRGP,NULOUT,ZX,ZY)
+          PFPLA=ZY
+          IF (LRPLANE) THEN
+            PFPLO=ZX
+          ELSE
+            DO J=1,KFPRGP
+              PFPLO(J)=MOD(ZX(J)+Z2PI,Z2PI)
+     &          *MAX(0.,SIGN(1.,ABS(MOD(ZX(J)+Z2PI,Z2PI)-Z2PI)-ZEGG))
+            ENDDO
           ENDIF
-        ENDDO
-        IF (IERR.NE.0) THEN
-          CALL ABOR1
-     &     (' SUFPG2: EGGX PROBLEM : EGGRVS NOT REVERSE OF EGGDIR')
+
+!         3.1.3 Geographical compass, seen from input geometry 
+!               + internal test on EGGX
+
+          ALLOCATE(ZRVLAT(KFPRGP))
+          ALLOCATE(ZRVLAM(KFPRGP))
+          ALLOCATE(ZFPNX1(KFPRGP))
+          ALLOCATE(ZFPNY1(KFPRGP))
+          ALLOCATE(ZWORK(KFPRGP))
+          ZRVLAM=ZX
+          ZRVLAT=ZY
+          CALL EGGRVS(RPI,RA,EDELX,EDELY,KFPRGP,1,KFPRGP,NULOUT,
+     &     ZRVLAM,ZRVLAT,ZWORK,ZFPNX1,ZFPNY1)
+
+          DO J=1,KFPRGP
+            ZRVLAM(J)=MOD(ZRVLAM(J),Z2PI)
+          ENDDO
+          IERR=0
+          DO J=1,KFPRGP
+            ZDIF1 = ABS(MOD(ZRVLAM(J)-ZGELAM(J),Z2PI))
+            ZDIF2 = ABS(ZDIF1 - Z2PI)
+            ZDIF3 = ABS(ZRVLAT(J)-ZGELAT(J))
+            IF ((ZDIF1.GT.ZEGG.AND.ZDIF2.GT.ZEGG).OR.ZDIF3.GT.ZEGG) THEN
+              WRITE(NULOUT,*) ' EGGDIR >> ', J, ' : ZGELAM, ZGELAT = ',
+     &                        ZGELAM(J),ZGELAT(J)
+              WRITE(NULOUT,*) ' EGGRVS >> ', J, ' : ZGELAM, ZGELAT = ',
+     &                        ZRVLAM(J),ZRVLAT(J)
+              IERR=IERR+1
+            ENDIF
+          ENDDO
+          IF (IERR.NE.0) THEN
+            WRITE(NULOUT,*) 'EGGRVS NOT REVERSE OF EGGDIR'
+            CALL ABOR1('SUFPG2 : ABOR1 CALLED')
+          ENDIF
+
+!         3.1.4 Final rotation
+
+          DO J = 1, KFPRGP
+            PFPNORX(J)=-ZFPNX1(J)*ZFPNY2(J)+ZFPNY1(J)*ZFPNX2(J)
+            PFPNORY(J)=ZFPNY1(J)*ZFPNY2(J)+ZFPNX1(J)*ZFPNX2(J)
+          ENDDO
+
+          DEALLOCATE(ZX)
+          DEALLOCATE(ZY)
+          DEALLOCATE(ZRVLAT)
+          DEALLOCATE(ZRVLAM)
+          DEALLOCATE(ZFPNX1)
+          DEALLOCATE(ZFPNY1)
+          DEALLOCATE(ZWORK)
+          DEALLOCATE(ZFPNX2)
+          DEALLOCATE(ZFPNY2)
+
+        ELSE
+
+          IPTR=0
+          DO JDOM = 1, NFPDOM
+            DO JLAT = NFPGUN, NFPGUX
+              DO JLON = NFPLUN, NFPLUX
+                IPTR=IPTR+1
+                PFPLO(IPTR) = REAL(JLON-NFPLUN)*RFPDX(JDOM)
+                PFPLA(IPTR) = REAL(JLAT-NFPGUN)*RFPDY(JDOM)
+              ENDDO
+            ENDDO
+          ENDDO
+          PFPNORX(:)=ZFPNX2(:)
+          PFPNORY(:)=ZFPNY2(:)
+
         ENDIF
-
-!       3.1.4 Final rotation
-
-        DO J = 1, KFPRGP
-          PFPNORX(J)=-ZFPNX1(J)*ZFPNY2(J)+ZFPNY1(J)*ZFPNX2(J)
-          PFPNORY(J)=ZFPNY1(J)*ZFPNY2(J)+ZFPNX1(J)*ZFPNX2(J)
-        ENDDO
-
-        DEALLOCATE(ZX)
-        DEALLOCATE(ZY)
-        DEALLOCATE(ZRVLAT)
-        DEALLOCATE(ZRVLAM)
-        DEALLOCATE(ZFPNX1)
-        DEALLOCATE(ZFPNY1)
-        DEALLOCATE(ZWORK)
-        DEALLOCATE(ZFPNX2)
-        DEALLOCATE(ZFPNY2)
 
 !       3.2 GLOBAL CASE
 
-      ELSEIF (.NOT.LELAM.AND.LFPOSHOR) THEN
+      ELSEIF (.NOT.LELAM.AND..NOT.LDSAME) THEN
 
 !       3.2.1 Relative output coordinates
 
@@ -463,7 +493,7 @@
 !*       4. OUTPUT POINTS AT GEOGRAPHICAL POLES
 !           -----------------------------------
 
-      IF (LFPOSHOR) THEN
+      IF (.NOT.LDSAME) THEN
 
 !       Here it is considered for the time being that LALON grid cannot 
 !       be a rotated grid
@@ -624,10 +654,10 @@
         ENDDO
       ENDIF
 
-!*       6. FINAL VALUE FOR LFPOSHOR
-!           ------------------------         
+!*       6. COMPUTE LDPOSHOR
+!           ----------------         
 
-      IF (LFPOSHOR) THEN
+      IF (.NOT.LDSAME) THEN
 !       Check if the output grid is a sub-set of the input grid
         LLSUBSET=.TRUE.
         ZEPS=1.E-4
@@ -674,10 +704,12 @@
         IF (LLSUBSET) THEN
           WRITE(NULOUT,*) 
      &     'THE OUTPUT GRID IS A SUB-SET OF THE INPUT ONE'
-          LFPOSHOR=.FALSE.
         ENDIF
+      ELSE
+        LLSUBSET=.FALSE.
       ENDIF
-      WRITE(UNIT=NULOUT,FMT='('' LFPOSHOR = '',L2)') LFPOSHOR
+    
+      LDPOSHOR=.NOT.(LDSAME.OR.LLSUBSET)
 
 !-----------------------------------------------------------------------
       RETURN

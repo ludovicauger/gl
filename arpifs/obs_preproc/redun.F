@@ -95,7 +95,7 @@
 
 !**   MODIFICATIONS
 !     -------------
-
+!     98082900 : J-N Thepaut : allow for the use of french SYNOR stations
 !     ------------------------------------------------------------------
 
 
@@ -105,6 +105,7 @@
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB   ,NSETOT
       USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,
      &            NABSCD   ,NSHRED   ,NATSHS   ,NDRIBU   ,NTEMP    ,
+     &            NSYRCD   ,
      &            NPILOT   ,NPAOB
       USE YOMNMEV  , ONLY : NR1EVENT
 
@@ -163,7 +164,8 @@
 !*
 !             2.6.1   LAND SYNOP. SEARCH GLOBALLY (TIME-LOCATION ARRAY).
 
-            IF(ICDTYP.EQ.NSRSCD .OR. ICDTYP.EQ.NATSCD) THEN
+            IF(ICDTYP.EQ.NSRSCD .OR. ICDTYP.EQ.NATSCD . OR.
+     &         ICDTYP.EQ.NSYRCD ) THEN
               CALL REDRP(JSET,JOBS,LLREDUN)
 !*
 !             2.6.2   SHIP SYNOP. DONE SEPARATELY USING GLOBAL ARRAY.

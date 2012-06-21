@@ -44,6 +44,9 @@
 !        Modified : 96-04    A.Untch  (grid-point prognostic ozone)
 !        E. Andersson 960425 : Read AN and FG grid-point q
 !        E. Andersson 960726 : Bug reading ANIUA and FGIUA, LMESSP=t
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !     ------------------------------------------------------------------
 
       USE YOMMSC   , ONLY : NINTLEN
@@ -53,7 +56,7 @@
      &            LGPQIN   ,LCLDPIN
       USE YOMLUN   , ONLY : NULOUT   ,NINIGG   ,NULERR
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV,
-     &            LIOGPUA  ,LRPOLE   ,LFPART2  ,LMESSP
+     &            LIOGPUA  ,LFPART2  ,LMESSP
       USE YOMCT3   , ONLY : LGPQINSP
       USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,
      &            NGPTOT   ,NGPTOTG  ,NGPTOTMX ,NBDYSZ
@@ -74,6 +77,9 @@
 
 
       REAL ZREAL(NBDYSZ)
+!     * Remark: the actual useful dimension for ZBUF is NGPTOTG.
+!       NDLON*(NDGL+2) is currently let for consistency with subroutines
+!       ISNDGPF, IRCVGPF and GRIBEX.
       REAL ZBUF(NDLON*(NDGL+2))
       REAL ZFLD(NGPTOTMX)
       INTEGER IGRIBIO(4,NFGPUA)
@@ -508,13 +514,8 @@
           CALL TSKVAL(ITASK,IGPTSK)
           DO JJPCT=NDGSA,NSLBR
             IF (NSLBCT(3,JJPCT) .EQ. 1 ) THEN
-              IF (LRPOLE) THEN
-                ISTROW  = MAX(0,NSLBCT(1,JJPCT))
-                IENDROW = MIN(NDGL+1,NSLBCT(2,JJPCT))
-              ELSE
-                ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-                IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-              ENDIF
+              ISTROW  = MAX(1,NSLBCT(1,JJPCT))
+              IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
               IST    = NCIST(ISTROW)
               IEND   = NCIEND(IENDROW)
               IPCT   = JJPCT

@@ -35,11 +35,13 @@
 !     --------------
 !        Original : 87-11-18
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0.
+!        - removal of code under LRPOLE.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMCT0   , ONLY : NFFTCR   ,NPRINTLEV,LRPOLE   ,LMESSP   ,
-     &            LALLOPR
+      USE YOMCT0   , ONLY : NFFTCR   ,NPRINTLEV,LMESSP   ,LALLOPR
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMDIM   , ONLY : NDGLL    ,NDGSUR   ,NDLON
       USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW    ,NMAIMU   ,
@@ -71,16 +73,10 @@
 
 !     1.3 Allocate FAX and TRIGS to cover local latitude range
 
-      IF ((.NOT.LMESSP).AND.LRPOLE.AND.(NDGSUR.GT.0)) THEN
-        INCR=1
-      ELSE
-        INCR=0
-      ENDIF
-
       LLP = NPRINTLEV.GE.1 .OR. LALLOPR
-      ALLOCATE(TRIGS(NDLON*NFFTCR,1-INCR:NDGLL+INCR))
+      ALLOCATE(TRIGS(NDLON*NFFTCR,1:NDGLL))
       IF(LLP)WRITE(NULOUT,9) 'TRIGS    ',SIZE(TRIGS),SHAPE(TRIGS)
-      ALLOCATE(NFAX(19,1-INCR:NDGLL+INCR))
+      ALLOCATE(NFAX(19,1:NDGLL))
       IF(LLP)WRITE(NULOUT,9) 'NFAX     ',SIZE(NFAX),SHAPE(NFAX)
 
       CALL POSNAM(NULNAM,'NAMFFT')
@@ -90,11 +86,11 @@
      &  '' NMAIMU = '',I6,'' NMADMU = '',I6)')NFFTW,NMAIMU,NMADMU
 
       IF(NFFTCR.EQ.1) THEN
-        DO JGL=1-INCR,NDGLL+INCR
+        DO JGL=1,NDGLL
           CALL SET99(TRIGS(1,JGL),NFAX(1,JGL),NLOEN(JGL))
         ENDDO
       ELSEIF(NFFTCR.EQ.2)THEN
-        DO JGL=1-INCR,NDGLL+INCR
+        DO JGL=1,NDGLL
           CALL FFTFAX(NLOEN(JGL),NFAX(1,JGL),TRIGS(1,JGL))
         ENDDO
       ELSE

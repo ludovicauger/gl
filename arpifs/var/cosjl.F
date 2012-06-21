@@ -45,6 +45,8 @@
 !       Modified G.Hello    : 97-07-22 Set-up. mask definition
 !       Modified E.Holm     : 97-12-01 Ozone included
 !       Modified G.Hello    : 98-      Surface of masq and cleaning
+!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL, NUMP, NSMAX, NSPEC2, LSPO3 
@@ -123,7 +125,7 @@
         ENDIF
       ELSE
 !         Log of surface pressure
-        CALL SPEREESM(1,1,SPSP,ZGDSP,.FALSE.)
+        CALL SPEREESM(1,1,SPSP,ZGDSP)
         DO JVAL=1,NBDYSZ
           ZGDSP(JVAL)=EXP(ZGDSP(JVAL))-VP00
         ENDDO
@@ -225,7 +227,7 @@
              ZGDSP(:)=0.
              ZGDSP2(:)=0.
 !* Gradient w.r.t. Log(Ps) directly in gridpoint space *!
-             CALL SPEREESM(1,1,SP5SP,ZGDSP,.FALSE.)
+             CALL SPEREESM(1,1,SP5SP,ZGDSP)
              DO JVAL=1,NBDYSZ
                 ZGDSP2(JVAL)=ZSP*EXP(ZGDSP(JVAL))
              ENDDO

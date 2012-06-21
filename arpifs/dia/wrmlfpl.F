@@ -39,7 +39,7 @@
 !     Modifications.
 !     --------------
 !       Original : 97-02-20 adapted from WRMLPPG,WRHFPG
-
+!       R. El Khatib 98-10-05 calling sequence to extfpf
 !     ------------------------------------------------------------------
 
       USE YOMMSC   , ONLY : NINTLEN
@@ -395,9 +395,9 @@
                 INF = 1
                 IST = 0
                 
-                CALL EXTFPF(INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
-     &           GPFPBUF,NLENPFPBL,NSTAPFPB,IFLDPT,IBF,
-     &           NPCKFFPP,NEXPBFPP,ZREAL,NFPD1,IST)
+                CALL EXTFPF(INF,INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,
+     &           LIOFPP,GPFPBUF,NLENPFPBL,NSTAPFPB,IFLDPT,IBF,
+     &           NPCKFFPP,NEXPBFPP,ZREAL,NFPD1,1,.TRUE.)
               ENDIF       
 
 !*       4.2   SCALINGS FOR ECMWF MARS ARCHIVING

@@ -44,6 +44,12 @@
 !        Original : AUDOIN J-MARC
 !        Modified : 95-11-15 R. El Khatib (KFILE=6)
 !        Modified : 98-01-05 D. Giard (soil fluxes)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LRPOLE in YOMCT0 and in 'CALL CHIEN'.
+!         - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!         - one can read ARPEGE files with or without poles, but polar
+!           values are never copied in arrays ZFIELD, ZGFU, GFUBUF from
+!           now on. ZREAL can contain polar values or not according to LLFICP.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NINIGG   ,
@@ -60,7 +66,7 @@
      &            VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,
      &            RSTRET   ,VP00
       USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,NQUAD    ,LIOCFU   ,
-     &            LRPOLE   ,LELAM    ,LRPLANE
+     &            LELAM    ,LRPLANE
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMOP    , ONLY : CFNGG    ,CFNISH   ,CFNPL    ,CFNRF    ,
      &            CFNGSH
@@ -81,6 +87,9 @@
 !JL   POINTER (IGFU,GFU)
       REAL ZGFU(NPROMA,NFDCFU)
       REAL ZFIELD(0:NDLSM,NFDCFU,NDGSA:NDGEN)
+!     * Remark: the actual useful dimension of ZREAL is
+!       NLOENG(1)+NGPTOTG+NLOENG(NDGL) if ARPEGE file contains poles.
+!       NGPTOTG if ARPEGE file does not contain poles.
       REAL ZREAL(NDLON*(NDGL+2)), ZGEMU(NDGSA:NDGEN)
       INTEGER IFLDPT(NFDCFU), IDATEF(11)
       CHARACTER*16 CLIDEN, CLLEC, CLPAS
@@ -156,11 +165,9 @@
       IF (.NOT.LELAM) THEN
         CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,
      &             NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &             LRPOLE,NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
-        LLPOLE=LRPOLE.AND.NDGSA.LT.0
+     &             NQUAD,0,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
       ELSE
         CALL CCHIEN (CLLEC,IUNTIN,0)
-        LLPOLE=.FALSE.
       ENDIF
 
 !*    1.3   READ AND TEST FILE IDENT AND DATE
@@ -246,21 +253,12 @@
       ENDIF
       IF (LLFICP) THEN
         WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
-        IF (LLPOLE) THEN
-          WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
-          IDEB=0
-          IFIN=NDGL+1
-        ELSE
-          WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAINS POLES '
-          IDEB=1
-          IFIN=NDGL
-        ENDIF
       ELSE
         WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
-        IDEB=1
-        IFIN=NDGL
       ENDIF
-      IF (LLFICP.AND..NOT.LLPOLE ) THEN
+      IDEB=1
+      IFIN=NDGL
+      IF (LLFICP) THEN
         IINDEX=NLOEN(1)
       ELSE
         IINDEX=0
@@ -1480,23 +1478,6 @@
         ZFIELD(NLOEN(JGL)+2,1:IFIELD,JGL)=ZFIELD(2,1:IFIELD,JGL)
       ENDDO
 
-!*       5.2   COMPUTE POLE POINTS AS MEAN OF NEAREST ROW
-
-      IF(IDEB.EQ.1.AND.LLPOLE) THEN
-        DO JF=1,IFIELD
-          ZNP=0.0
-          ZSP=0.0
-          DO JLON=1,NLOEN(1)
-            ZNP=ZNP+ZFIELD(JLON,JF,1)/NLOEN(1)
-            ZSP=ZSP+ZFIELD(JLON,JF,NDGL)/NLOEN(1)
-          ENDDO
-          DO JLON=0,NLOEN(1)+2
-            ZFIELD(JLON,JF,0)=ZNP
-            ZFIELD(JLON,JF,NDGL+1)=ZSP
-          ENDDO
-        ENDDO
-      ENDIF
-
 !     ------------------------------------------------------------------
 
 !        6.    WRITE WORKFILE.
@@ -1535,13 +1516,8 @@
           ENDDO
           IGL1=NSLBCT(1,IPCT)
           IGL2=NSLBCT(2,IPCT)
-          IF(LLPOLE) THEN
-            IGLST=MAX(0,IGL1)
-            IGLEN=MIN(NDGL+1,IGL2)
-          ELSE
-            IGLST=MAX(1,IGL1)
-            IGLEN=MIN(NDGL,IGL2)
-          ENDIF
+          IGLST=MAX(1,IGL1)
+          IGLEN=MIN(NDGL,IGL2)
           DO JF=1,IFIELD
             IROF=NSTABUF(IGLST)-1
             DO JGL =IGLST,IGLEN

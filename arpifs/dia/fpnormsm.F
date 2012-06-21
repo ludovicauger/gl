@@ -7,7 +7,7 @@
      &            CNAMXDS
       USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NDOMFP
       USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPD1
-      USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG  ,LFPOLE
+      USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG
 
 #ifdef DOC
 
@@ -54,6 +54,8 @@
 !     --------------
 !        ORIGINAL : 95-10-05
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!        Modified 98-08-10 by K. YESSAD: removal of LFPOLE option.
+!         - removal of LFPOLE in YOMFPG and code under LFPOLE.
 !     ------------------------------------------------------------------
 #endif
 
@@ -68,11 +70,7 @@
 
       IF (CFPFMT.EQ.'GAUSS'.OR.
      &  (CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
-        IF (LFPOLE) THEN
-          INP=NFPRGPG+NFPRGRI(1)+NFPRGRI(NLAT(1))
-        ELSE
-          INP=NFPRGPG
-        ENDIF
+        INP=NFPRGPG
       ELSEIF ((CFPFMT.EQ.'LELAM'.AND.NDOMFP.NE.0).OR.
      &              (CFPFMT.EQ.'MODEL'.AND.LELAM)) THEN
         INP=NLAT(1)*NLON(1)

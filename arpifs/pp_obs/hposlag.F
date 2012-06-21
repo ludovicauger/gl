@@ -1,4 +1,4 @@
-      SUBROUTINE HPOSLAG(KGL1,KGL2,KSTGLO,KFPB1,KFPB2,KFLDFPB,
+      SUBROUTINE HPOSLAG(KGL1,KGL2,KFPB1,KFPB2,KFLDFPB,
      &                   KDYN,KPHY,KAFPB1,CDCONF,KFPVT0,PFPBUF1,PFPBUF2)
 
 
@@ -27,13 +27,12 @@
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !          Variables KFPB1,KFPB2,KFLDFPB,KDYN,KPHY,CDCONF,KFPVT0 are DM-global.
-!          Variables KGL1,KGL2,KSTGLO,KAFPB1,PFPBUF1,PFPBUF2 are DM-local.
+!          Variables KGL1,KGL2,KAFPB1,PFPBUF1,PFPBUF2 are DM-local.
 
 !          All dummy arguments are input variables.
 
 !          KGL1   : first latitude of computation
 !          KGL2   : last latitude of computation
-!          KSTGLO : global offset (used in message passing version)
 !          KFPB1  : number of packets in buffer 1
 !                   KFPB1 is necessary equal to 1 if distributed memory.
 !          KFPB2  : number of packets in buffer 2
@@ -79,13 +78,14 @@
 !          - parallelisation of FULL-POS.
 !        K.YESSAD : (AUGUST 1997):
 !          - cleaning for cy18: corrections of false comments.
+!        R. El Khatib 98-10-08 Remove useless KSTGLO, replace by KGL1, case NFPWIDE=0
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
 !     DUMMY (INPUT):
-      INTEGER,INTENT(IN) :: KGL1,KGL2,KSTGLO,KFPB1,KFPB2
+      INTEGER,INTENT(IN) :: KGL1,KGL2,KFPB1,KFPB2
       INTEGER,INTENT(IN) :: KFLDFPB,KDYN,KPHY,KAFPB1,KFPVT0
       CHARACTER*1,INTENT(IN) :: CDCONF
       REAL,INTENT(IN) :: PFPBUF1(KAFPB1,KFLDFPB,KFPB1)
@@ -123,8 +123,15 @@
 !           Computation of IBUFP1 and IBUFP2 (useless if LMESSP=.T.).
 
       IF (.NOT.LMESSP) THEN
-        IGLST=MAX(KGL1-NFPWIDE,MAX(NDGSAG,NDGUN))
-        IGLEN=MIN(KGL2+NFPWIDE,MIN(NDGENG,NDGUX))
+        IF (NFPWIDE.EQ.0) THEN
+          IDGUN=NDGSAG
+          IDGUX=NDGENG
+        ELSE
+          IDGUN=NDGUN
+          IDGUX=NDGUX
+        ENDIF
+        IGLST=MAX(KGL1-NFPWIDE,MAX(NDGSAG,IDGUN))
+        IGLEN=MIN(KGL2+NFPWIDE,MIN(NDGENG,IDGUX))
         DO JGL=NDGSAG,NDGENG
           IBUFP1(JGL)=0
         ENDDO
@@ -149,7 +156,7 @@
 !           -------------------------
 
       IPCT=NLATPBF(KGL1)
-      CALL FPOSHOR(IPCT,KSTGLO,IBUFP1,NDGSAFPH,NDGENFPH,PFPBUF1,KAFPB1,
+      CALL FPOSHOR(IPCT,KGL1,IBUFP1,NDGSAFPH,NDGENFPH,PFPBUF1,KAFPB1,
      &             KFLDFPB,KFPB1,
      &             KDYN,KPHY,ISTALAT,CDCONF,IBUFP2,PFPBUF2,KFPB2)
 

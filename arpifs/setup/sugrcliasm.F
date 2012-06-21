@@ -9,8 +9,7 @@
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
      &            VBH      ,NSTTYP   ,NHTYP    ,NBDYSZ   ,RMUCEN   ,
      &            RLOCEN   ,RSTRET   ,VP00
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LCANARI  ,
-     &            LELAM
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LCANARI  ,LELAM
       USE YOMRIP   , ONLY : NINDAT
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMPHYDS , ONLY : CVCLIX   ,NFLDPTP
@@ -63,6 +62,12 @@
 !        Modified : B. Urban 97-02-20 (merging with CALCLI)
 !        Modified : R. El Khatib 97-12-02 (move CANARI to SUCACLIASM)
 !        Modified : R. El Khatib 98-02-26 LFPMOIS
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LRPOLE in YOMCT0 and in 'CALL CHIEN'.
+!         - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!         - one can read ARPEGE files with or without poles, but polar
+!           values are never copied in array PFIELD from
+!           now on. ZREAL can contain polar values or not according to LLFICP.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -70,6 +75,9 @@
 
 
 
+!     * Remark: the actual useful dimension of ZREAL is
+!       NLOENG(1)+NGPTOTG+NLOENG(NDGL) if ARPEGE file contains poles.
+!       NGPTOTG if ARPEGE file does not contain poles.
       REAL ZREAL(NDLON*(NDGL+2))
       REAL PFIELD(NBDYSZ,KGP)
       REAL ZGEMU(NDGSA:NDGEN)
@@ -139,34 +147,21 @@
       IF (.NOT.LELAM) THEN
         CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,
      &   NDLON,NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,
-     &   VBH,LRPOLE,NQUAD,-1,NDGSA,NDGEN,ZEPS,LLFICP,
+     &   VBH,NQUAD,-1,NDGSA,NDGEN,ZEPS,LLFICP,
      &   NULOUT)
-        LLPOLE=LRPOLE.AND.NDGSA.LT.0
       ELSE
         CALL CCHIEN (CLLEC,IUNTIN,-1)
-        LLPOLE=.FALSE.
         LLFICP=.FALSE.
       ENDIF
 
       IF (LLFICP) THEN
         WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
-        IDEB1=0
-        IF (LLPOLE) THEN
-          WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
-          KDEB2=0
-          KFIN=NDGL+1
-        ELSE
-          WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAINS POLES '
-          KDEB2=1
-          KFIN=NDGL
-        ENDIF
       ELSE
         WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
-        IDEB1=1
-        KDEB2=1
-        KFIN=NDGL
       ENDIF
-      IF ((LLFICP.AND..NOT.LLPOLE).OR..NOT.LELAM) THEN
+      KDEB2=1
+      KFIN=NDGL
+      IF (LLFICP) THEN
         IINDEX=NLOEN(1)
       ELSE
         IINDEX=0

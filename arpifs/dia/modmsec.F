@@ -42,6 +42,8 @@
 !       Modified : 95-01-25 M.Hamrud (packing factors for clouds etc.)
 !       Modified : 95-10-03 N. Wedi ( new sections MSEC etc. )
 ! temporary version valid only for one subdomain 
+!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of a commented part adding some polar values.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
@@ -249,11 +251,6 @@
           IPTS = IPTS+NFPRGRI(JGL)
         ENDDO
          
-! add poles 
-!         IF( .NOT.LFPART2 ) THEN 
-!            IPTS = IPTS+2*NFPRGRI(1)
-!         ENDIF
-
         MSEC4(1) = IPTS
         MSEC4(3) = 0
       ELSE

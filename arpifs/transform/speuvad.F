@@ -1,4 +1,4 @@
-      SUBROUTINE SPEUVAD(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP,LDPOLE)
+      SUBROUTINE SPEUVAD(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 
 
 !**** *SPEUVAD - Transform from spectral fields to winds in physical space
@@ -11,7 +11,7 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPEUVAD(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP,LDPOLE)
+!        *CALL* *SPEUVAD(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 
 !        Explicit arguments :
 !        --------------------
@@ -23,7 +23,6 @@
 !           KFIELD                     : Number of fields
 !           KINP                       : KINP=1 - input vor/div
 !                                      : KINP=2 - input psi/kai
-!           LDPOLE                     : true if pole point requested
 
 !        Implicit arguments :
 !        --------------------
@@ -52,6 +51,9 @@
 !        Modified : 95-06-06 Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of PU,PV layout
 !        Modified : 96-02-20 L.Isaksen   Adapted for Message Passing
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDPOLE, and code under LDPOLE.
+!         - removal of LDPOLE in 'CALL SPEUVDMAD', 'CALL LEGVINAD'.
 
 !     ------------------------------------------------------------------
 
@@ -83,7 +85,7 @@
 !*       0.    Temporary special treatment for DM version
 
       IF (LMESSP) THEN
-!DWD    CALL SPEUVDMAD(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP,LDPOLE)
+!DWD    CALL SPEUVDMAD(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
         CALL ABOR1('SPEUVAD not supported with LMESSP=true')
         RETURN
       ENDIF
@@ -97,13 +99,8 @@
 !*       4.    INVERSE FOURIER TRANSFORMS
 !              --------------------------
 
-      IF (LDPOLE.AND.NDGSA.LT.1) THEN
-        ISL=0
-        IEL=NDGL+1
-      ELSE
-        ISL=1
-        IEL=NDGL
-      ENDIF
+      ISL=1
+      IEL=NDGL
       DO JFLD=1,KFIELD
         DO JGL=ISL,IEL
           CALL FFT99AD(PU(1+NSTAGP(JGL),JFLD),ZWORK,TRIGS(1,JGL),
@@ -142,8 +139,7 @@
 !*       2.2   TRANSFORM.
 
       DO JM=0,NSMAX
-        CALL LEGVINAD(JM,JM+1,KFLSUR,KFIELD,ZETPSI,ZDIKHI,PU,PV,ZLPBUF,
-     &                LDPOLE)
+        CALL LEGVINAD(JM,JM+1,KFLSUR,KFIELD,ZETPSI,ZDIKHI,PU,PV,ZLPBUF)
       ENDDO
 
 !     ------------------------------------------------------------------

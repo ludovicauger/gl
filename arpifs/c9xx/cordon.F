@@ -15,17 +15,13 @@
 
 !**   Interface.
 !     ----------
-!     *CALL      CORDON(KDGL1,KDGSA1,KDGEN1,KXLON1,KNLOP1,PSINLA1,
-!    S                  KTYP1,PSLAP1,PCLOP1,PSLOP1,PCDIL1,
-!    S                  KDGL2,KDGSA2,KDGEN2,KXLON2,KNLOP2,PSINLA2,
-!    S                  KTYP2,PSLAP2,PCLOP2,PSLOP2,PCDIL2,
-!    S                  PLAT,PLONG,KLEN)
+!     *CALL      CORDON(...)
 
 !        Explicit arguments :
 !        --------------------
 !        Input:  first geometry:
 
-!        KDGL1      :     Number of latitudes without poles
+!        KDGL1      :     Number of latitudes
 !        KDGSA1     :     Index of the first latitude in *FA*
 !        KDGEN1     :     Index of the last latitude in *FA*
 !        KXLON1     :     Maximal number of longitudes on a parallel
@@ -39,7 +35,7 @@
 
 !        Input:  second geometry:
 
-!        KDGL2      :     Number of latitudes without poles
+!        KDGL2      :     Number of latitudes
 !        KDGSA2     :     Index of the first latitude in *FA*
 !        KDGEN2     :     Index of the last latitude in *FA*
 !        KXLON2     :     Maximal number of longitudes on a parallel
@@ -86,6 +82,7 @@
 !     Modifications.
 !     --------------
 !        Original : 92-02-19
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !     ------------------------------------------------------------------
 
 
@@ -120,11 +117,6 @@
 !     ZSLOR         Sinus of longitudes       - " -
 !     ZCLOR         Cosinus of longitudes     - " -
 
-!      -----------------------------------------------------------
-!      !!! WARNING !!!
-!      The "cordon" is taken without the poles - TRACARE and
-!      TRARECA do not work for the poles
-!                                                        !!!
 !      -----------------------------------------------------------
 
 !*       1.    Compute coordinates.

@@ -3,11 +3,10 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
       USE YOMCT0   , ONLY : NCONF    ,LIOGPP   ,LIOGPUA  ,LCOORD   ,
-     &            LRPOLE   ,LNHDYN   ,LOBSC1   ,LFBDAP   ,LRPLANE  ,
-     &            LCANARI
+     &            LNHDYN   ,LOBSC1   ,LFBDAP   ,LRPLANE  ,LCANARI
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLON    ,NFLEV    ,
+      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,
      &            NFTHER   ,NFPASS   ,NFGPUA   ,NSEFRE   ,NSPEC2   ,
      &            NS3D     ,NS2D     ,LGPUA    ,LGPQ     ,LGPL     ,
      &            LGPI     ,LGPA     ,LSPQ     ,LSPL     ,LSPI
@@ -25,9 +24,10 @@
       USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNRF    ,CFNAN    ,
-     &            CFNGR    ,CFNHWF   ,CFNDEP   ,LINC     ,NLPATH
+     &            CFNGR    ,CFNHWF   ,CFNDEP   ,CFNBS    ,LINC     ,
+     &            NLPATH
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
+      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ   ,NGPTOTG
       USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LMADIA   ,LTWANA   ,
      &            LTWGRA   ,LTWLCZ
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
@@ -43,6 +43,7 @@
       USE YOMMCC   , ONLY : LMCC01
       USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
       USE YOMSENS  , ONLY : LGRVOL
+      USE YOMNMIA  , ONLY : LINITER
 
 #ifdef DOC
 
@@ -97,6 +98,12 @@
 !       Modified  97-08     T. Bergot : clean gradient processing
 !       Modified  98-02     T. Bergot : SV processing
 !       Modified  98-04-06  R. El Khatib No packing for surface geopotential
+!       Modified  98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        The consequence is that polar values are not computed and written
+!        any longer. ZREAL and ZGELA do not contain any polar values and
+!        non polar values are now stored from element 1 to element NGPTOTG.
+!       Modified  98-09-07  D. Giard (save grid-point fields - finalisation)
+!       Modified  98-09-10  C. Fischer: change name of passive tracers
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -112,8 +119,12 @@
        CHARACTER CLFSV*16
       CHARACTER CLFDEP*20
       CHARACTER CLINC*4
-      REAL ZGELA(NDLON*(NDGL+2))
-      REAL ZFPDAT(NSEFRE),ZREAL(NDLON*(NDGL+2),JPMAXFL)
+      REAL ZGELA(NGPTOTG)
+      REAL ZFPDAT(NSEFRE)
+!     * Dimension of ZREAL is provisionally let to NDLON*(NDGL+2) for
+!       consistency with EXTGPF, but actually only the elements 1 to NGPTOTG
+!       are filled.
+      REAL ZREAL(NDLON*(NDGL+2),JPMAXFL)
       REAL ZSPTMP(NSPEC2)
       REAL ZGDSP(NBDYSZ),ZGDSP5(NBDYSZ)
       INTEGER IGRIB(NSPEC2),IDATEF(11),IGRIG(NDLON*NDGL)
@@ -132,7 +143,6 @@
 
       IREP=0
       IINC=0
-      LLPOLE = LRPOLE .AND. NDGSA.LE.0
 
       IF (LTRREF) THEN
 
@@ -240,6 +250,15 @@
         CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFSV,'UNKNOWN',
      &   .TRUE.,.TRUE.,INIMES,INBARP,INBARI,CNMCA)
 
+      ELSEIF (LINITER) THEN
+
+        CLFNSH=CFNBS
+        INBARP = NGPP
+        INIMES = 0
+        INBARI = 0
+        CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFNSH,'UNKNOWN',
+     &              .TRUE.,.TRUE., INIMES,INBARP,INBARI,CNMCA)
+
       ELSE
 
         CLFNSH(1:NLPATH+4)=CFNSH(1:NLPATH+4)
@@ -323,7 +342,7 @@
 !*       2.    WRITE SPECTRAL DATA ON MODEL LEVELS.
 !              -----------------------------------
 
-      IF(LRMLP.AND.
+      IF(LRMLP.AND.(.NOT.LINITER).AND.
      &   (CDCONF.EQ.'A').OR.(CDCONF.EQ.'F').OR.
      &   (CDCONF.EQ.'D').OR.(CDCONF.EQ.'J')) THEN
 
@@ -444,9 +463,9 @@
 !       Write gradient w.r.t. surface pressure
 !       dJ/dps=dJ/(ps.dLogps)
           WRITE(NULOUT,*) ' CONVERTING GRAD/LOGSP INTO GRAD/SP'
-          CALL SPEREESM(1,1,SPSP,ZGDSP,.FALSE.)
+          CALL SPEREESM(1,1,SPSP,ZGDSP)
           IF(NCONF/100.NE.1)THEN
-            CALL SPEREESM(1,1,SP5SP,ZGDSP5,.FALSE.)
+            CALL SPEREESM(1,1,SP5SP,ZGDSP5)
           ELSE
 !       In variational, SP5SP is corrupted by COSJC and COSJG
 !       Use approximate Ps=1015hPa
@@ -485,7 +504,7 @@
 !*       2.7   CODE AND WRITE OUT SCALAR VARIABLES.
 
         DO JVAR=1,NFPASS
-          WRITE(UNIT=CLASS,FMT='(''SCALAIRE.'',I3.3)') JVAR
+          WRITE(UNIT=CLASS,FMT='(''#'',I3.3,''.SCALAR '')') JVAR
           DO JLEV=1,NFLEV
             ZWGHT=1.
             IF(LTWGRA.AND.LGRVOL) ZWGHT=1./SIDELP(JLEV)
@@ -510,13 +529,6 @@
      &    .OR.NCONF.EQ.131.OR.NCONF.EQ.101) THEN
 
 !*       4.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
-
-        IFPT=NLOEN(1)+1
-        IPTS=0
-        DO JGL=1,NDGL
-          IPTS=IPTS+NLOEN(JGL)
-        ENDDO
-        ILPT=IFPT+IPTS-1
 
         IFIELDST=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG
         IFLDSCH=JPMAXFL
@@ -642,7 +654,7 @@
                 IF (LRPLANE) THEN
                   IF (CCANRI(JC).EQ.'CLSVENT.ZONAL   '.OR.
      &                CCANRI(JC).EQ.'CLSVENT.MERIDIEN'    ) THEN
-                    IND=NLOEN(1)
+                    IND=0
                     DO JGL = 1 , NDGL
                       DO JLON = 1 , NLOEN(JGL)
                         ZREAL(IND+JLON,IFIELM)=
@@ -734,13 +746,6 @@
 
 !*       5.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
 
-        IFPT = NLOEN(1)+1
-        IPTS = 0
-        DO JGL=1,NDGL
-          IPTS = IPTS+NLOEN(JGL)
-        ENDDO
-        ILPT = IFPT+IPTS-1
-
         IPT = 0
         ICOUNT = 0
         IF (LGPQ) THEN
@@ -829,70 +834,28 @@
 !              -----------------------
 
       IF(LCOORD) THEN
-        IF ( LLPOLE ) THEN
-          WRITE (NULOUT,*) ' POLES ARE WRITTEN '
-          IDEB = 0
-          IFIN = NDGL + 1
-        ELSE
-          WRITE (NULOUT,*) ' POLES ARE COMPUTED AND WRITTEN '
-          IDEB = 1
-          IFIN = NDGL
-        ENDIF
 
 !         LONGITUDE.
 
-        ZGELAM1=0.
-        ZGELAM2=0.
-        IF(LLPOLE) THEN
-          INDEX=0
-        ELSE
-          INDEX=NLOEN(1)
-          DO JLON = 1, NLOEN(1)
-            ZGELAM1 = ZGELAM1 + GELAM (JLON+NSTAGP(   1))/NLOEN(1)
-            ZGELAM2 = ZGELAM2 + GELAM (JLON+NSTAGP(NDGL))/NLOEN(1)
-          ENDDO
-        ENDIF
-        DO JGL=IDEB,IFIN
-          IOFF=NSTAGP(JGL)
+        INDEX=0
+        DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
-            ZGELA(INDEX+JLON) = GELAM (JLON+IOFF)
+            ZGELA(INDEX+JLON) = GELAM (JLON+NSTAGP(JGL))
           ENDDO
           INDEX=INDEX+NLOEN(JGL)
         ENDDO
-        IF(.NOT.LLPOLE) THEN
-          DO JLON=1,NLOEN(1)
-            ZGELA(JLON)      =ZGELAM1
-            ZGELA(INDEX+JLON)=ZGELAM2
-          ENDDO
-        ENDIF
         CALL FAIENC(IREP,NTRJSH,'SURF',1,'LONGITUDE   ',ZGELA,
      &              .FALSE.)
 
 !         LATITUDE.
 
-        ZGELAT1=0.
-        ZGELAT2=0.
-        IF(LLPOLE) THEN
-          INDEX=0
-        ELSE
-          INDEX=NLOEN(1)
-          DO JLON = 1, NLOEN(1)
-            ZGELAT1 = ZGELAT1 + GELAT (JLON+NSTAGP(1))/NLOEN(1)
-            ZGELAT2 = ZGELAT2 + GELAT (JLON+NSTAGP(NDGL))/NLOEN(1)
-          ENDDO
-        ENDIF
-        DO JGL=IDEB,IFIN
+        INDEX=0
+        DO JGL=1,NDGL
           DO JLON=1,NLOEN(JGL)
             ZGELA(INDEX+JLON) = GELAT (JLON+NSTAGP(JGL))
           ENDDO
           INDEX=INDEX+NLOEN(JGL)
         ENDDO
-        IF(.NOT.LLPOLE) THEN
-          DO JLON=1,NLOEN(1)
-            ZGELA(JLON)      =ZGELAT1
-            ZGELA(INDEX+JLON)=ZGELAT2
-          ENDDO
-        ENDIF
         CALL FAIENC(IREP,NTRJSH,'SURF',1,'LATITUDE    ',ZGELA,
      &              .FALSE.)
       ENDIF

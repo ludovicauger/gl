@@ -1,5 +1,4 @@
-      SUBROUTINE FPVERT(CDCONF,KSTART,KPROF,KPCT,KFPCT,KBSR,KSTGLO,
-     &                  PTSO,PTSI,PFISI,PFISO,PIN)
+      SUBROUTINE FPVERT(CDCONF,KSTART,KPROF,KFPCT,PTSO,PTSI,PFISO,PIN)
 
 
       USE YOMDIM   , ONLY : NDGSAL   ,NFLEVG   ,NFPASS   ,LGPQ     ,
@@ -7,9 +6,9 @@
      &            LSPI     ,LSPA     ,NFPDYNB
       USE YOMGEM   , ONLY : VBH      ,VAH
       USE YOMFPC   , ONLY : RFP3H    ,NRFP3S   ,NFP3H    ,NFP3S    ,
-     &            LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,
+     &            LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,NFPCLI   ,
      &            FPBL     ,LFPQ     ,LSNOWI   ,LSNOWO
-      USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
+      USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV   ,LFPOSHOR
       USE YOMVPOS  , ONLY : NLEVSCVA ,NLEVUMOM ,NLEVTEMP ,NLEVGEOP ,
      &            NLEVWIND ,NLEVSHUM ,NLEVRHUM ,NLEVLWAT ,NLEVSNOW ,
      &            NLEVCLFR ,NLEVVMOM ,NLEVDIVE ,NLEVPSI  ,NLEVTETA ,
@@ -31,6 +30,9 @@
       USE YOMFPSC2 , ONLY : NFPROMAL
       USE YOMFPIOS , ONLY : NIOFPA   ,NPCKFFPA ,NEXPBFPA ,LIOFPA
       USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
+      USE YOMPHY   , ONLY : LMPHYS
+      USE YOEPHY   , ONLY : LEPHYS
+      USE YOMDYN   , ONLY : NLOSP
 
 #ifdef DOC
 
@@ -52,13 +54,9 @@
 !        CDCONF    : configuration of work
 !        KSTART    : start of work
 !        KPROF     : depth of work
-!        KPCT      : model packet pointer
 !        KFPCT     : pos-processing packet pointer
-!        KBSR      : buffer subrow
-!        KSTGLO    : global offset (used in message passing version)
-!        PTSO      : output surface temperature
-!        PTSI      : interpolated surf. temperature without altitude correction
-!        PFISI     : input surface geopotential
+!        PTSO      : Physical output surface temperature
+!        PTSI      : Physical interpolated surf. temperature without altitude correction
 !        PFISO     : output surface geopotential
 !        PIN       : horizontally interpolated data on model levels 
 
@@ -88,6 +86,8 @@
 !        L. Isaksen: 96-02-20  NFLEV --> NFLEVG
 !        K.YESSAD (MARCH 1997): parallelisation of FULL-POS.
 !        R. El Khatib : 97-06-02  3 NH fields
+!        R. El Khatib : 97-08-31 Adiabatic pp.
+!        R. El Khatib : 98-10-07 Simplified scanning
 !     ------------------------------------------------------------------
 #endif
 
@@ -118,10 +118,12 @@
       REAL ZAT0(NFPROMAL,0:NFLEVG), ZWWT0(NFPROMAL,0:NFLEVG)
       REAL ZSVT0(NFPROMAL,0:NFLEVG,NFPASS)
       REAL ZPDT0(NFPROMAL,0:NFLEVG)
-      REAL PFISO(NFPROMAL),PFISI(NFPROMAL),PTSO(NFPROMAL),PTSI(NFPROMAL)
+      REAL PFISO(NFPROMAL),PTSO(NFPROMAL),PTSI(NFPROMAL)
       REAL ZRH(NFPROMAL,NFPALEV), ZTSC(NFPROMAL), ZORG(NFPROMAL,NFPALEV)
       REAL,ALLOCATABLE :: ZWVELH2(:,:,:)
       REAL,ALLOCATABLE :: ZPRESH (:,:,:)
+      REAL,ALLOCATABLE :: ZIPH(:,:), ZIPF(:,:), ZTSTAR(:), ZTSEA(:)
+      REAL ZTSI(NFPROMAL), ZTSO(NFPROMAL), ZFISO(NFPROMAL)
 
 
 !     ==== OUTPUT BASIC FIELDS ON POST-PROCESSING LEVELS ===
@@ -182,71 +184,6 @@
         ENDIF
       ENDDO
 
-
-!*       2.    SPLIT OUTPUT ARRAY 
-!              ------------------
-
-      DO JFLD=1,NAFPOS
-        DO JGL=KSTART,KPROF
-          ZGT2(JGL,JFLD)=0.
-        ENDDO
-      ENDDO
-
-
-!*       4.    TRANSFORM OUTPUT LEVELS INTO PRESSURES
-!              --------------------------------------
-
-      IF (CDCONF.EQ.'Z') THEN
-        IF (NFP3H.EQ.0) THEN
-!           Only surface pressure >> arbitrary upper air pressure
-          IOPLEV=1
-          ALLOCATE(ZPRESH(NFPROMAL,IOPLEV,0:1))
-          DO JI=KSTART,KPROF
-            ZGT2(JI,MFPUPT2)=RATM
-          ENDDO
-        ELSE
-          IOPLEV=NFP3H
-          ALLOCATE(ZPRESH(NFPROMAL,IOPLEV,0:1))
-          CALL FPPS(CDCONF,NFPROMAL,KSTART,KPROF,IOPLEV,
-     &     RFP3H,
-     &     FPVALH,FPVBH,NFPLEV,NRFP3S,
-     &     PFISI,PFISO,
-     &     PIN(1,ITPP),PIN(1,IQPP),PIN(1,ISPP),PIN(1,IWPP),
-     &     PIN(1,ISP),PTSI,ZGT2(1,MFPUPT2),ZPRESH)
-        ENDIF
-      ELSEIF (CDCONF.EQ.'E') THEN
-        IF (NFP3S.EQ.0) THEN
-!           Only surface pressure >> arbitrary upper air pressure
-          IOPLEV=1
-          ALLOCATE(ZPRESH(NFPROMAL,IOPLEV,0:1))
-          DO JI=KSTART,KPROF
-            ZGT2(JI,MFPUPT2)=RATM
-          ENDDO
-        ELSE
-          IOPLEV=NFP3S
-          ALLOCATE(ZPRESH(NFPROMAL,IOPLEV,0:1))
-          CALL FPPS(CDCONF,NFPROMAL,KSTART,KPROF,IOPLEV,
-     &     RFP3H,
-     &     FPVALH,FPVBH,NFPLEV,NRFP3S,
-     &     PFISI,PFISO,
-     &     PIN(1,ITPP),PIN(1,IQPP),PIN(1,ISPP),PIN(1,IWPP),
-     &     PIN(1,ISP),PTSI,ZGT2(1,MFPUPT2),ZPRESH)
-        ENDIF
-      ELSE
-        CALL ABOR1 (' FPVERT : UNKNOWN CONFIGURATION')
-      ENDIF
-      LLNIVP=.TRUE.
-
-
-!*       5.    PERFORM VERTICAL POST-PROCESSING
-!              --------------------------------
-      IF (MFPFI2.GT.0.AND.CDCONF.EQ.'E') THEN
-        LLOBS=.TRUE.
-      ELSE
-        LLOBS=.FALSE.
-      ENDIF
-      ZV00=RATM
-      ZDTDZSG=RDTDZ1/RG
       DO JL=1,NFLEVG
         DO JGL=KSTART,KPROF
           ZUT0(JGL,JL)=PIN(JGL,IUPP+JL-1)
@@ -299,21 +236,123 @@
           ENDDO
         ENDDO  
       ENDIF
+!     Get Ps instead of Ln(Ps) : 
+      IF (.NOT.LFPOSHOR.AND.NLOSP.EQ.0) THEN
+        DO JGL=KSTART,KPROF
+          PIN(JGL,ISP)=EXP(PIN(JGL,ISP))
+        ENDDO
+      ENDIF
+
+!*       2.    SPLIT OUTPUT ARRAY 
+!              ------------------
+
+      DO JFLD=1,NAFPOS
+        DO JGL=KSTART,KPROF
+          ZGT2(JGL,JFLD)=0.
+        ENDDO
+      ENDDO
+
+!*       3.    SET SURFACE TEMPERATURES AND OUTPUT OROGRAPHY
+!              ---------------------------------------------
+
+      IF (NFPCLI.GT.0) THEN
+        ZFISO(KSTART:KPROF)=PFISO(KSTART:KPROF)
+      ELSE
+        ZFISO(KSTART:KPROF)=PIN(KSTART:KPROF,IORO)
+      ENDIF
+      IF (LMPHYS.OR.LEPHYS) THEN
+        ZTSI(KSTART:KPROF)=PTSI(KSTART:KPROF)
+        ZTSO(KSTART:KPROF)=PTSO(KSTART:KPROF)
+      ELSE
+!       Compute T* :
+        ALLOCATE(ZIPH(NFPROMAL,0:NFLEVG))
+        ALLOCATE(ZIPF(NFPROMAL,NFLEVG))
+        ALLOCATE(ZTSTAR(NFPROMAL))
+        ALLOCATE(ZTSEA(NFPROMAL))
+        ZIPH(KSTART:KPROF,NFLEVG)=PIN(KSTART:KPROF,ISP)
+        CALL GPPRE(NFPROMAL,KSTART,KPROF,NFLEVG,VAH,VBH,ZIPH,ZIPF)
+        CALL CTSTAR(NFPROMAL,KSTART,KPROF,ZTT0(1,NFLEVG-1),
+     &   ZIPH(1,NFLEVG),ZIPF(1,NFLEVG-1),PIN(1,IORO),ZTSTAR,ZTSEA)
+        ZTSI(KSTART:KPROF)=ZTSTAR(KSTART:KPROF)
+        DO JGL=KSTART,KPROF
+          ZTSO(JGL)=ZTSEA(JGL)+(RDTDZ1/RG)*ZFISO(JGL)
+        ENDDO
+        DEALLOCATE(ZIPH)
+        DEALLOCATE(ZIPF)
+        DEALLOCATE(ZTSTAR)
+        DEALLOCATE(ZTSEA)
+      ENDIF 
+
+
+!*       4.    TRANSFORM OUTPUT LEVELS INTO PRESSURES
+!              --------------------------------------
+
+      IF (CDCONF.EQ.'Z') THEN
+        IF (NFP3H.EQ.0) THEN
+!           Only surface pressure >> arbitrary upper air pressure
+          IOPLEV=1
+          ALLOCATE(ZPRESH(NFPROMAL,IOPLEV,0:1))
+          DO JI=KSTART,KPROF
+            ZGT2(JI,MFPUPT2)=RATM
+          ENDDO
+        ELSE
+          IOPLEV=NFP3H
+          ALLOCATE(ZPRESH(NFPROMAL,IOPLEV,0:1))
+          CALL FPPS(CDCONF,NFPROMAL,KSTART,KPROF,IOPLEV,
+     &     RFP3H,
+     &     FPVALH,FPVBH,NFPLEV,NRFP3S,
+     &     PIN(1,IORO),ZFISO,
+     &     PIN(1,ITPP),PIN(1,IQPP),PIN(1,ISPP),PIN(1,IWPP),
+     &     PIN(1,ISP),ZTSI,ZGT2(1,MFPUPT2),ZPRESH)
+        ENDIF
+      ELSEIF (CDCONF.EQ.'E') THEN
+        IF (NFP3S.EQ.0) THEN
+!           Only surface pressure >> arbitrary upper air pressure
+          IOPLEV=1
+          ALLOCATE(ZPRESH(NFPROMAL,IOPLEV,0:1))
+          DO JI=KSTART,KPROF
+            ZGT2(JI,MFPUPT2)=RATM
+          ENDDO
+        ELSE
+          IOPLEV=NFP3S
+          ALLOCATE(ZPRESH(NFPROMAL,IOPLEV,0:1))
+          CALL FPPS(CDCONF,NFPROMAL,KSTART,KPROF,IOPLEV,
+     &     RFP3H,
+     &     FPVALH,FPVBH,NFPLEV,NRFP3S,
+     &     PIN(1,IORO),ZFISO,
+     &     PIN(1,ITPP),PIN(1,IQPP),PIN(1,ISPP),PIN(1,IWPP),
+     &     PIN(1,ISP),ZTSI,ZGT2(1,MFPUPT2),ZPRESH)
+        ENDIF
+      ELSE
+        CALL ABOR1 (' FPVERT : UNKNOWN CONFIGURATION')
+      ENDIF
+      LLNIVP=.TRUE.
+
+
+!*       5.    PERFORM VERTICAL POST-PROCESSING
+!              --------------------------------
+      IF (MFPFI2.GT.0.AND.CDCONF.EQ.'E') THEN
+        LLOBS=.TRUE.
+      ELSE
+        LLOBS=.FALSE.
+      ENDIF
+      ZV00=RATM
+      ZDTDZSG=RDTDZ1/RG
       DO JGL=KSTART,KPROF
-        ZTSC(JGL)=PTSI(JGL)+ZDTDZSG*(PFISO(JGL)-PFISI(JGL))
+        ZTSC(JGL)=ZTSI(JGL)+ZDTDZSG*(ZFISO(JGL)-PIN(JGL,IORO))
       ENDDO
       ZMDTDZSG=-ZDTDZSG
       ALLOCATE(ZWVELH2(NFPROMAL,IOPLEV,0:1))
       LLNHVD=LFPNHVD.AND.CDCONF.EQ.'E'
       CALL APACHE(LLNIVP,NFPROMAL,KSTART,KPROF,NFLEVG,IOPLEV,
-     &            ZTT0,ZQT0,ZUT0,ZVT0,PIN(1,ISP),PFISI,VAH,VBH,
+     &            ZTT0,ZQT0,ZUT0,ZVT0,PIN(1,ISP),PIN(1,IORO),VAH,VBH,
      &            ZWT0,ZST0,ZAT0,ZPDT0,ZWWT0,LFPNHPD,LLNHVD,LFPNHVW,
      &            ZGT2(1,MFPTT2),ZGT2(1,MFPQT2),ZGT2(1,MFPUT2),
-     &            ZGT2(1,MFPVT2),ZGT2(1,MFPSPT2),PFISO,FPVALH,FPVBH,
+     &            ZGT2(1,MFPVT2),ZGT2(1,MFPSPT2),ZFISO,FPVALH,FPVBH,
      &            ZGT2(1,MFPWT2),ZGT2(1,MFPST2),ZGT2(1,MFPAPT2),
      &            ZGT2(1,MFPPDE2),ZWVELH2,ZGT2(1,MFPWVE2),
      &            ZGT2(1,MFPFI2),ZRH,ZORG,LLOBS,ZGT2(1,MFPUPT2),
-     &            ZPRESH,PTSI,PTSO,ZTSC,FPBL,ZV00,LFPQ,
+     &            ZPRESH,ZTSI,ZTSO,ZTSC,FPBL,ZV00,LFPQ,
      &            LSNOWI,LSNOWO,ZMDTDZSG)
       IF (LLNHVD) THEN
         DO JL=1,IOPLEV
@@ -329,11 +368,8 @@
 !*       6.    WRITE OUT OUTPUT DATA
 !              ---------------------
 
-      ISTAAFPB=NSTAAFPB(KPCT)+NFPROMAL*NAFPOS*(KBSR-1)-1
-     &                       +NAFPOS*(KSTGLO-1)
-      CALL SC2WRG(NFPROMAL,KFPCT,NAFPOS,NIOFPA,NDGSAL,
-     &            AFPBUF,NLENAFPBL,ISTAAFPB,1,LIOFPA,
-     &            KSTART,KPROF,NPCKFFPA,NEXPBFPA,ZGT2)
+      CALL SC2WRG(NFPROMAL,KFPCT,NAFPOS,NIOFPA,1,AFPBUF,NLENAFPBL,
+     & NSTAAFPB(KFPCT),1,LIOFPA,KSTART,KPROF,NPCKFFPA,NEXPBFPA,ZGT2)
 
 !     ------------------------------------------------------------------
       RETURN

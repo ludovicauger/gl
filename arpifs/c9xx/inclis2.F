@@ -41,6 +41,12 @@
 
 !     MODIFICATIONS.
 !     --------------
+!        Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!         - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN'
+!           (assumed to be F).
+!         - The climatology read may still have poles or not according to
+!           LLFICP.
+!         - Call to POLADD and write poles on FA files is still made.
 
 
 
@@ -50,7 +56,7 @@
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NSMAX
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMLEG   , ONLY : RW       ,RMU
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
      &            VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,
@@ -190,7 +196,7 @@
       IINF=0
       CALL CHIEN  (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET
      &            ,NSMAX,NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV
-     &            ,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,NDGSA,NDGEN
+     &            ,VP00,VALH,VBH,NQUAD,IINF,NDGSA,NDGEN
      &            ,ZEPS,LLFICP,NULOUT)
       CALL FAITOU (IREP,INUMP,LLNOMM,'Alti.Parm','NEW',LLERFA,LLIMST,
      &             INIMES,INBARP,INBARI,CLNOMC)
@@ -224,8 +230,8 @@
 
 !        Interpolation of N80 data (12 points)
           CALL INTER2 (NDGL,NDLON,IJNT,IINT,1,NPNPPS,ITOGOS
-     &     ,ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP(1,JL),ZFLD,ZSLAC,ZSLOC,
-     &  ZCLOC)
+     &     ,ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP(1,JL),ZFLD,ZSLAC,ZSLOC
+     &     ,ZCLOC)
         ENDDO
 
 !        Vertical interpolation (linear in pressure)
@@ -238,10 +244,10 @@
 !         ITOGO2 and ZS are overwritten
         CALL POLADD(NFLEV,NFLEV,NDGL,ITOGO2,ILEN1,NLOEN(1),INIP,ZS
      &   ,ZSPCM)
-        DO JL=1,NFLEV
 
 !         Writing
 
+        DO JL=1,NFLEV
           CALL FAIENC (IREP,INUMP,CLPREF,JL,CLSUFF(JF)
      &     ,ZS(1,JL),LLCOSP)
         ENDDO

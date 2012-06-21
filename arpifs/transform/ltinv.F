@@ -7,7 +7,7 @@
      &            NFTHER   ,NFPASS   ,NSMAX    ,NTCMAX   ,NTMAX    ,
      &            NLEI1    ,NLEI2    ,NLEI3    ,NLEI4    ,NLEI6    ,
      &            NLEI7    ,NLEITC1  ,NLEITC2  ,NLEITC4  ,LADER
-      USE YOMCT0   , ONLY : LIOFOU1  ,LIOFOU15 ,LRPOLE   ,LRETC
+      USE YOMCT0   , ONLY : LIOFOU1  ,LIOFOU15 ,LRETC
       USE YOMSENS  , ONLY : LOROCTV
       USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,
@@ -16,8 +16,6 @@
      &            SP7SP
       USE YOMGT0B  , ONLY : NLENGT0B ,GT0BUF   ,NSTAGT0B
       USE YOMGT5B  , ONLY : NLENGT5B ,GT5BUF   ,NSTAGT5B
-      USE YOMPOLE  , ONLY : RPOLE0   ,RPOLE1   ,RPOLE2   ,RPOLE05  ,
-     &            RPOLE15  ,RPOLE25
       USE YOMFP4   , ONLY : NGT0FPB
       USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
       USE YOMMP    , ONLY : NPSP
@@ -74,7 +72,6 @@
 !         LTSPC1  - spectral computations
 !         LEINV   - Inverse Legendre transform
 !         LETCINV - Inverse Legendre transform for transmission coefficients.
-!         LTPOLE  - special computations for the pole
 !         ASRE1   - recombination of symmetric/antisymmetric part
 !         ASRECT1 - recombination of symmetric/antisymmetric part
 !                   for transmission coefficients.
@@ -101,6 +98,11 @@
 !        MPP Group: 95-10-01 Support for Distributed Memory version
 !        Modified : 95-09-26 R. El Khatib Full-POS no poles rows
 !        Modified : AUGUST96 K. YESSAD: Leg transf for radiation coef.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of YOMPOLE.
+!          - removal of call to LTPOLE.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -217,44 +219,13 @@
 
 !     ------------------------------------------------------------------
 
-
-!*       5.    COMPUTATIONS FOR THE POLE.
-!              --------------------------
-
+!*       5.    RECOMBINATION SYMMETRIC/ANTISYMMETRIC PART.
+!              --------------------------------------------
 
       LLABC=CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'
       LLDEF=CDCONF.EQ.'D'.OR.CDCONF.EQ.'E'.OR.CDCONF.EQ.'F'
       LLGHI=CDCONF.EQ.'G'.OR.CDCONF.EQ.'H'.OR.CDCONF.EQ.'I'
       LLJKL=CDCONF.EQ.'J'.OR.CDCONF.EQ.'K'.OR.CDCONF.EQ.'L'
-
-      LLPOLE=LRPOLE.AND.NDGSA.LT.1
-      IF(LLPOLE) THEN
-
-!***   N.B. THE USE OF SPECIFIC ELEMENT OF THE RPOLE.. ARRAYS
-!           IS NECESSARY TO AVOID PROBLEMS WITH POINTER ARRAYS
-!           IN CONJUNCTION WITH MULTI-TASKING (ALT. INTERFACE BLOCK)
-
-        IF(LLABC.OR.LLGHI) THEN
-          CALL LTPOLE(LLDERR,KM,PIA,
-     &    RPOLE0(1,1),RPOLE1(1,1),RPOLE2(1,1))
-        ELSEIF(LLDEF.OR.LLJKL) THEN
-          CALL LTPOLE(LLDERR,KM,PIA,
-     &    RPOLE05(1,1),RPOLE15(1,1),RPOLE25(1,1))
-!       ELSEIF(CDCONF.EQ.'M') THEN
-!         CALL LTPOLE(LLDERR,KM,PIA,
-!     &   RPOLE01(1,1),RPOLE11(1,1),RPOLE21(1,1))
-        ELSEIF(CDCONF.NE.'P') THEN
-          CALL ABOR1(' LTINV - CONFIGURATION NOT SUPPORTED ')
-        ENDIF
-      ENDIF
-
-!     LRPOLE=.T. not coded for option LLRETC=.T.
-
-!     ------------------------------------------------------------------
-
-!*       6.    RECOMBINATION SYMMETRIC/ANTISYMMETRIC PART.
-!              --------------------------------------------
-
 
       IF(LLABC.OR.LLGHI.OR.(CDCONF.EQ.'P')) THEN
         LLIO=LIOFOU1

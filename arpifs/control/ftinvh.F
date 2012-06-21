@@ -36,6 +36,10 @@
 !       L. Isaksen : 96-02-20  Trajectory handling for Message Passing
 !                  : 97-04-04  Spectral transforms for rad.coefficients
 !       E. Holm    : 97-12-18  Call to SC2CGAP changed (incl. ozone)
+!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        - removal of useless YOMPOLE.
+!        - removal of calls to SC2GTP.
 !     ------------------------------------------------------------------
 
 
@@ -44,7 +48,7 @@
      &            NFGPUA   ,NGTC     ,NG2D0    ,NG3D0    ,NGT0     ,
      &            LADER
       USE YOMCT0   , ONLY : NCONF    ,NFFTCR   ,NPROCB   ,NMESSP   ,
-     &            LIOFOU1  ,LIOFOU15 ,LRPOLE   ,LMESSP   ,LOUTPUT
+     &            LIOFOU1  ,LIOFOU15 ,LMESSP   ,LOUTPUT
       USE YOMIOS   , ONLY : NIOFOU1  ,NUBLITB  ,NUBLITD  ,NUBLITP  ,
      &            NBLIOIFB ,NBLIOIFD ,NIOFOU15 ,NBLIOIFB5,NBLIOIFD5,
      &            NBLIODFA ,NBLIODFP ,NUBLITTC
@@ -52,8 +56,6 @@
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NSLBR
       USE YOMGT0B  , ONLY : NLENGT0B ,GT0BUF   ,NSTAGT0B
       USE YOMGT5B  , ONLY : NLENGT5B ,GT5BUF
-      USE YOMPOLE  , ONLY : RPOLE0   ,RPOLE1   ,RPOLE2   ,RPOLE05  ,
-     &            RPOLE15  ,RPOLE25
       USE YOMFP4   , ONLY : NGT0FPB
       USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
       USE YOMLUN   , ONLY : NULOUT
@@ -216,27 +218,6 @@
           ENDIF
         ENDIF
 
-!*       1.4   GET POLE VALUES
-
-        IF (NSLBCT(3,KMLAT).EQ.1.AND.LRPOLE.AND.NCONF/100.NE.5) THEN
-          KSTROW=MAX(0,NSLBCT(1,KMLAT))
-          KENDROW=MIN(NDGL+1,NSLBCT(2,KMLAT))
-          IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B') THEN
-            CALL SC2GTP(KSTROW,KENDROW,IFLDSGT,RPOLE0,RPOLE1,RPOLE2
-     &       ,ZGTF,ZGTF(1,IVORT),ZGTF(1,IDIVT),ZGTF(1,IUT),ZGTF(1,IVT)
-     &       ,ZGTF(1,IHVT),ZGTF(1,ISVT),ZGTF(1,ISPT),ZGTF(1,IUTL)
-     &       ,ZGTF(1,IVTL),ZGTF(1,IHVTL),ZGTF(1,ISVTL),ZGTF(1,ISPTL)
-     &       ,ZGTF(1,IHVTM),ZGTF(1,ISVTM),ZGTF(1,ISPTM),LDERR)
-          ELSEIF (CDCONF.EQ.'C'.OR.CDCONF.EQ.'D') THEN
-            CALL SC2GTP(KSTROW,KENDROW,IFLDSGT,RPOLE05,RPOLE15,RPOLE25
-     &       ,ZGTF,ZGTF(1,IVORT),ZGTF(1,IDIVT),ZGTF(1,IUT),ZGTF(1,IVT)
-     &       ,ZGTF(1,IHVT),ZGTF(1,ISVT),ZGTF(1,ISPT),ZGTF(1,IUTL)
-     &       ,ZGTF(1,IVTL),ZGTF(1,IHVTL),ZGTF(1,ISVTL),ZGTF(1,ISPTL)
-     &       ,ZGTF(1,IHVTM),ZGTF(1,ISVTM),ZGTF(1,ISPTM),LDERR)
-          ELSEIF (CDCONF.EQ.'1'.OR.CDCONF.EQ.'2') THEN
-            CALL ABOR1(' **SCAN2M** configuration not validated')
-          ENDIF
-        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -245,7 +226,7 @@
 
       IF (KMLAT.LE.NSLBR) THEN
 
-!*       2.1   FOURIER SPACE COMPUTATIONS (NOT POLE ROWS)
+!*       2.1   FOURIER SPACE COMPUTATIONS
 
         IF (NSLBCT(4,KMLAT) .EQ. 1) THEN
           KSTROW=MAX(1,NSLBCT(1,KMLAT))
@@ -270,13 +251,8 @@
 !*       2.2   INVERSE FOURIER TRANSFORM
 
         IF (NSLBCT(3,KMLAT) .EQ. 1) THEN
-          IF (LRPOLE) THEN
-            KSTROW=MAX(0,NSLBCT(1,KMLAT))
-            KENDROW=MIN(NDGL+1,NSLBCT(2,KMLAT))
-          ELSE
-            KSTROW=MAX(1,NSLBCT(1,KMLAT))
-            KENDROW=MIN(NDGL,NSLBCT(2,KMLAT))
-          ENDIF
+          KSTROW=MAX(1,NSLBCT(1,KMLAT))
+          KENDROW=MIN(NDGL,NSLBCT(2,KMLAT))
           CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
           IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
      &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1'

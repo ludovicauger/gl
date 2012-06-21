@@ -1,9 +1,9 @@
       SUBROUTINE CPREP1
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
+      USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSAG   ,NDGENG   ,
      &            NDLON    ,NDLSM    ,NFLEVG   ,NSMAX    ,NSEFRE   ,
-     &            NSPEC    ,NSPEC2   ,NS3D     ,NS2D     ,NDGLG
+     &            NSPEC    ,NSPEC2   ,NS3D     ,NS2D
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
      &            NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,
@@ -11,8 +11,8 @@
       USE YOMCT0   , ONLY : CNMEXP   ,NCONF
       USE YOMCST   , ONLY : RG       ,R
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPOSSH   ,NINISH
-      USE YOMGEM   , ONLY : NLOEN    ,NHTYP    ,NBDYSZ   ,NSTAGP   ,
-     &            NLOENG
+      USE YOMGEM   , ONLY : NLOENG   ,NHTYP    ,NBDYSZ   ,NSTAGP   ,
+     &            NGPTOTG
       USE YOMLAP   , ONLY : NVALUE   ,NSPINDX  ,RLAPIN
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,
@@ -34,7 +34,7 @@
 ! Purpose.
 ! --------
 ! 901 : GRIB file format
-! 902 : GRIB file format modified for transmission to Paris
+! 902 : GRIB file format modified for transmission to METEO-FRANCE
 
 ! **   Interface.
 ! ----------
@@ -85,6 +85,12 @@
 ! instead of namelist directed reading.
 ! Modification : 95-12-20 (J.M. Piriou *CNRM/GMAP*)
 ! Use PBOPEN instaed of BUFFER IN.
+! Modified 98-08-10 by K. YESSAD: 
+!  - removal of LRPOLE option, no pole written on ARPEGE files, argument
+!    .FALSE removed from 'CALL SPEREESM'.
+!  - use only the DM-global variables NDGLG, NDGSAG, NDGENG, NLOENG.
+!  - some optimisations using NGPTOTG rather than (NDLON,NDGLG).
+!  - ZFAGG and ZFAGGA have been redimensioned with NGPTOTG.
 ! -----------------------------------------------------------------
 #endif
 
@@ -97,18 +103,18 @@
       CHARACTER CLFISH*16,CLFIGG*16
       CHARACTER CLPREF*4,CLSUFF*16
       INTEGER IDATEF(11)
-      INTEGER IGRIB(MAX(2*NSPEC,NDLON*(NDGL+2)))
-      INTEGER ISEC0(2),ISEC1(60),ISEC2(22+(NDGEN-NDGSA+1))
+      INTEGER IGRIB(MAX(2*NSPEC,NDLON*(NDGLG+2)))
+      INTEGER ISEC0(2),ISEC1(60),ISEC2(22+(NDGENG-NDGSAG+1))
       INTEGER ISEC3(2),ISEC4(42)
-      REAL ZGRBDAT(MAX(2*NSPEC,NDLON*(NDGL+2)))
+      REAL ZGRBDAT(MAX(2*NSPEC,NDLON*(NDGLG+2)))
       REAL ZSEC2(10+2*(NFLEVG+1)),ZSEC3(2)
-      REAL ZSINLA(NDGSA:NDGEN)
+      REAL ZSINLA(NDGSAG:NDGENG)
       REAL ZFASP(NSPEC2) ! Spectral data to write on FA file.
       REAL ZFASPS(NSPEC2) ! Spectral data to send/receive to reespe/speree.
       REAL ZFPDAT(NSEFRE) ! Spectral working array.
-      REAL ZFAGG(NDLON*(NDGL+2)) ! Grid-point data to write on FA file.
+      REAL ZFAGG(NGPTOTG) ! Grid-point data to write on FA file.
       PARAMETER(JPSTOIA=4) ! maximum number of intermediate grid-point arrays to be stored.
-      REAL ZFAGGA(NDLON*(NDGL+2),JPSTOIA) ! Grid-point data to store.
+      REAL ZFAGGA(NGPTOTG,JPSTOIA) ! Grid-point data to store.
       INTEGER IGRBS(JPSTOIA) ! grib codes of the stored fields.
       REAL ZFAGGS(NBDYSZ) ! Grid-point data to send/receive to reespe/speree.
 
@@ -143,11 +149,12 @@
      &       'CPREP1: PROBLEM IN PBOPEN, IRET=',IRET
             CALL ABOR1('CPREP1: PROBLEM IN PBOPEN')
           ENDIF
-          ILENWOR=MAX(2*NSPEC,NDLON*(NDGL+2)) ! array dimension in words.
+          ILENWOR=MAX(2*NSPEC,NDLON*(NDGLG+2)) ! array dimension in words.
           ILENBYT=ILENWOR*NINTLEN ! array dimension in bytes.
 
 ! Control dimensioning.
 
+          WRITE(NULOUT,*) '* CPREP1 outputs:'
           WRITE(NULOUT,*) 'ILENWOR=',ILENWOR
           WRITE(NULOUT,*) 'ILENBYT=',ILENBYT
           WRITE(NULOUT,*) 'NSPEC=',NSPEC
@@ -155,11 +162,12 @@
           WRITE(NULOUT,*) 'NSEFRE=',NSEFRE
           WRITE(NULOUT,*) 'NDLSM=',NDLSM
           WRITE(NULOUT,*) 'NDLON=',NDLON
-          WRITE(NULOUT,*) 'NDGL=',NDGL
-          WRITE(NULOUT,*) 'NDGEN=',NDGEN
-          WRITE(NULOUT,*) 'NDGSA=',NDGSA
+          WRITE(NULOUT,*) 'NDGLG=',NDGLG
+          WRITE(NULOUT,*) 'NDGENG=',NDGENG
+          WRITE(NULOUT,*) 'NDGSAG=',NDGSAG
           WRITE(NULOUT,*) 'NFLEVG=',NFLEVG
-          WRITE(NULOUT,*) 'NLOEN=',NLOEN
+          WRITE(NULOUT,*) 'NLOENG=',NLOENG
+          WRITE(NULOUT,*) 'NGPTOTG=',NGPTOTG
 
   100     CONTINUE
 
@@ -324,6 +332,7 @@
                 ENDIF
               ENDDO
             ENDDO
+
           ELSEIF(IDATRT.EQ.IDATRTG) THEN
 
 ! The field is grid-point type.
@@ -331,34 +340,24 @@
             WRITE(NULOUT,*) 'Grid-point field read.'
             LLINPFS=.FALSE.
 
-! Initialize to zero.
-
-            DO JINDEX=1,NDLON*(NDGL+2)
-              ZFAGG(JINDEX)=0.
-            ENDDO
-
 ! Initialize from grib file.
 
-            ILENG=0
-            INDEX=NLOEN(1)
-            DO JGL=1,NDGL
-              DO JLON=1,NLOEN(JGL)
-                ILENG=ILENG+1
-                ZFAGG(INDEX+JLON)=ZGRBDAT(INDEX+JLON-NLOEN(1))
-              ENDDO
-              INDEX=INDEX+NLOEN(JGL)
-            ENDDO
-            WRITE(NULOUT,*)
-     &       'model information size in words ILENG = ',ILENG
-            IF(ILENG.NE.IDONR) THEN
-              WRITE(NULOUT,*) 'ERROR in size: ',ILENG,IDONR
+            ZFAGG(1:NGPTOTG)=ZGRBDAT(1:NGPTOTG)
+
+            IF(NGPTOTG.NE.IDONR) THEN
+              WRITE(NULOUT,*) ' NGPTOTG=',NGPTOTG,' is different from',
+     &         ' IDONR=',IDONR
+              CALL ABOR1(' CPREP1: INCONSISTENCE NGPTOTG,IDONR ')
               STOP
             ENDIF
+
           ELSE
+
             WRITE(NULOUT,*)
      &       'CPREP1 parameter',IPARAM,': idatrt wrong 1!...'
             WRITE(NULOUT,*) 'ISEC2=',ISEC2
             CALL ABOR1('CPREP1: ABOR1 CALLED')
+
           ENDIF
 
 ! Check consistency between grib file grid and ARPEGE grid.
@@ -373,13 +372,13 @@
             CALL ABOR1('ERROR CPREP1 NDGNH')
           ENDIF
           IF(.NOT.LLINPFS.AND.NHTYP.NE.0) THEN
-            DO JGL=1,NDGL
-              IF(NLOEN(JGL).NE.ISEC2(22+JGL)) THEN
+            DO JGL=1,NDGLG
+              IF(NLOENG(JGL).NE.ISEC2(22+JGL)) THEN
                 WRITE(NULOUT,*) 'INCONSISTENT REDUCED GRID'
-                WRITE(NULOUT,*) 'IN MODEL ',(NLOEN(JB),JB=1,NDGL)
+                WRITE(NULOUT,*) 'IN MODEL ',(NLOENG(JB),JB=1,NDGLG)
                 WRITE(NULOUT,*) 'IN FILE  ',
-     &           (ISEC2(22+JB),JB=1,NDGL),'!'
-                CALL ABOR1('ERROR CPREP1 NLOEN!')
+     &           (ISEC2(22+JB),JB=1,NDGLG),'!'
+                CALL ABOR1('ERROR CPREP1 NLOENG!')
               ENDIF
             ENDDO
           ENDIF
@@ -509,12 +508,8 @@
 
 ! Orography: variance (old).
 
-            INDEX=NLOEN(1)
-            DO JGL=1,NDGL
-              DO JLON=1,NLOEN(JGL)
-                ZFAGG(INDEX+JLON)=RG*SQRT(ZFAGG(INDEX+JLON))
-              ENDDO
-              INDEX=INDEX+NLOEN(JGL)
+            DO JGPTOTG=1,NGPTOTG
+              ZFAGG(JGPTOTG)=RG*SQRT(ZFAGG(JGPTOTG))
             ENDDO
             LLOUTFS=.FALSE.
             CLPREF='SURF'
@@ -707,8 +702,8 @@
 ! has to be grid-point.
 
             WRITE(NULOUT,*) 'Call speree.'
-            CALL SPEREESM(1,1,ZFASP,ZFAGGS,.FALSE.)
-            INDEX=NLOEN(1)
+            CALL SPEREESM(1,1,ZFASP,ZFAGGS)
+            INDEX=0
             DO JGL=1,NDGLG
               DO JLON=1,NLOENG(JGL)
                 ZFAGG(INDEX+JLON)=ZFAGGS(JLON+NSTAGP(JGL))
@@ -720,7 +715,7 @@
 ! The input field is grid-point and the output one
 ! has to be spectral.
 
-            INDEX=NLOEN(1)
+            INDEX=0
             DO JGL=1,NDGLG
               DO JLON=1,NLOENG(JGL)
                 ZFAGGS(JLON+NSTAGP(JGL))=ZFAGG(INDEX+JLON)
@@ -768,13 +763,7 @@
 ! is grid-point type.
 
             WRITE(NULOUT,*) 'Scaling: ',ZSCALE
-            INDEX=NLOEN(1)
-            DO JGL=1,NDGL
-              DO JLON=1,NLOEN(JGL)
-                ZFAGG(INDEX+JLON)=ZFAGG(INDEX+JLON)*ZSCALE
-              ENDDO
-              INDEX=INDEX+NLOEN(JGL)
-            ENDDO
+            ZFAGG(1:NGPTOTG)=ZFAGG(1:NGPTOTG)*ZSCALE
           ELSEIF(LLSCAL) THEN
 
 ! A scaling is required and the output field
@@ -782,30 +771,7 @@
 
             CALL ABOR1('CPREP1 scaling on spectral!...')
           ENDIF
-          IF(.NOT.LLOUTFS) THEN
 
-! ** Compute pole points as mean of nearest row.
-
-! Compute index of last non pole row.
-            INDLNPR=NLOEN(1)
-            DO JGL=1,NDGL-1
-              INDLNPR=INDLNPR+NLOEN(JGL)
-            ENDDO
-! Compute mean value of first non pole row.
-            ZNP=0.
-            ZSP=0.
-            DO JLON=1,NLOEN(1)
-              ZNP=ZNP+ZFAGG(NLOEN(1)+JLON)/REAL(NLOEN(1))
-              ZSP=ZSP+ZFAGG(INDLNPR+JLON)/REAL(NLOEN(1))
-            ENDDO
-            WRITE(NULOUT,*)
-     &       'Compute pole points: np=',ZNP,' sp=',ZSP
-! Affect this value to pole row.
-            DO JLON=1,NLOEN(1)
-              ZFAGG(JLON)=ZNP
-              ZFAGG(INDLNPR+NLOEN(1)+JLON)=ZSP
-            ENDDO
-          ENDIF
           IF(LLWRIF) THEN
 
 ! ** Write field on FA file.
@@ -824,7 +790,7 @@
               DO JFRE=1,NSPEC2
                 ZFASPS(JFRE)=ZFASP(JFRE)
               ENDDO
-              CALL SPEREESM(1,1,ZFASPS,ZFAGGS,.FALSE.)
+              CALL SPEREESM(1,1,ZFASPS,ZFAGGS)
               ZMIN=ZFAGGS(1+NSTAGP(1))
               ZMAX=ZFAGGS(1+NSTAGP(1))
               DO JGL=1,NDGLG
@@ -864,16 +830,9 @@
             WRITE(NULOUT,*) 'Field ',IGRBSN
      &       ,' stored in an intermediate array.'
             INDEX=0
-            ZMIN=ZFAGG(INDEX+1)
-            ZMAX=ZFAGG(INDEX+1)
-            DO JGL=0,NDGL+1
-              DO JLON=1,NLOEN(MIN(MAX(JGL,1),NDGL))
-                ZFAGGA(INDEX+JLON,IGRBSN)=ZFAGG(INDEX+JLON)
-                ZMIN=MIN(ZMIN,ZFAGG(INDEX+JLON))
-                ZMAX=MAX(ZMAX,ZFAGG(INDEX+JLON))
-              ENDDO
-              INDEX=INDEX+NLOEN(MIN(MAX(JGL,1),NDGL))
-            ENDDO
+            ZMIN=MINVAL(ZFAGG(1:NGPTOTG))
+            ZMAX=MAXVAL(ZFAGG(1:NGPTOTG))
+            ZFAGGA(1:NGPTOTG,IGRBSN)=ZFAGG(1:NGPTOTG)
             WRITE(NULOUT,*) 'Min=',ZMIN,' Max=',ZMAX
           ENDIF
 
@@ -897,9 +856,7 @@
 
       WRITE(NULOUT,*) 'Surface emissivity field'
       ZVAL=0.995
-      DO JINDEX=1,NDLON*(NDGL+2)
-        ZFAGG(JINDEX)=ZVAL
-      ENDDO
+      ZFAGG(1:NGPTOTG)=ZVAL
       WRITE(NULOUT,*) 'Min=',ZVAL,' Max=',ZVAL
       LLOUTFS=.FALSE.
       CLPREF='SURF'
@@ -919,13 +876,7 @@
 ! The result is put on FA file.
 
         WRITE(NULOUT,*) 'Orography variance'
-        INDEX=0
-        DO JGL=0,NDGL+1
-          DO JLON=1,NLOEN(MIN(MAX(JGL,1),NDGL))
-            ZFAGG(INDEX+JLON)=0.
-          ENDDO
-          INDEX=INDEX+NLOEN(MIN(MAX(JGL,1),NDGL))
-        ENDDO
+        ZFAGG(1:NGPTOTG)=0.
         DO JSTOIA=1,IGRBSN
           IF(IGRBS(JSTOIA).EQ.190
      &     .OR.IGRBS(JSTOIA).EQ.191
@@ -935,32 +886,14 @@
 ! The stored field has to be cumulated in the total
 ! variance.
 
-            INDEX=0
-            DO JGL=0,NDGL+1
-              DO JLON=1,NLOEN(MIN(MAX(JGL,1),NDGL))
-                ZFAGG(INDEX+JLON)=ZFAGG(INDEX+JLON)
-     &           +ZFAGGA(INDEX+JLON,JSTOIA)
-              ENDDO
-              INDEX=INDEX+NLOEN(MIN(MAX(JGL,1),NDGL))
-            ENDDO
+            ZFAGG(1:NGPTOTG)=ZFAGG(1:NGPTOTG)+ZFAGGA(1:NGPTOTG,JSTOIA)
           ENDIF
         ENDDO
-        INDEX=0
-        LLINIM=.TRUE.
-        DO JGL=0,NDGL+1
-          DO JLON=1,NLOEN(MIN(MAX(JGL,1),NDGL))
-            ZFAGG(INDEX+JLON)=RG*SQRT(ZFAGG(INDEX+JLON))
-            IF(LLINIM) THEN
-              ZMIN=ZFAGG(INDEX+JLON)
-              ZMAX=ZFAGG(INDEX+JLON)
-              LLINIM=.FALSE.
-            ELSE
-              ZMIN=MIN(ZMIN,ZFAGG(INDEX+JLON))
-              ZMAX=MAX(ZMAX,ZFAGG(INDEX+JLON))
-            ENDIF
-          ENDDO
-          INDEX=INDEX+NLOEN(MIN(MAX(JGL,1),NDGL))
+        DO JGPTOTG=1,NGPTOTG
+          ZFAGG(JGPTOTG)=RG*SQRT(ZFAGG(JGPTOTG))
         ENDDO
+        ZMIN=MINVAL(ZFAGG(1:NGPTOTG))
+        ZMAX=MAXVAL(ZFAGG(1:NGPTOTG))
         WRITE(NULOUT,*) 'Min=',ZMIN,' Max=',ZMAX
         LLOUTFS=.FALSE.
         CLPREF='SURF'
@@ -975,5 +908,6 @@
 
       CALL LFILAF(IREP,NPOSSH,.FALSE.)
       CALL FAIRME(IREP,NPOSSH,'UNKNOWN')
+
       RETURN
       END SUBROUTINE CPREP1

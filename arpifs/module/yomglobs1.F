@@ -1,6 +1,7 @@
       MODULE YOMGLOBS1
 
       IMPLICIT NONE
+      SAVE
 
       INTEGER,ALLOCATABLE:: NOBSUSE(:,:) 
 

@@ -1,17 +1,13 @@
       SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG
-     &                 ,KPROMA,KSTART,KPROF,KFLEV,PSTRET,PDT
-     &                 ,LDTWOTL,KSTEP,KNODEC 
-     &                 ,PVESL,PVESLA
+     &                 ,KPROMA,KSTART,KPROF,KFLEV,PSTRET,PDT,PVESL
      &                 ,LDSPL,LDSPI,LDSPA,LDGPL,LDGPI,LDGPA,LDADVAMV
      &                 ,LDVENIN,LDVADL,LDVADRES
-     &                 ,LDEPHYS,LDMPHYS,LDAGPHY,KNDPSFI
-     &                 ,LD2TLAW,LD2TLAT
+     &                 ,LDEPHYS,LDMPHYS,LDAGPHY,KNDPSFI,LD2TLFF
      &                 ,PGM,PVETAH,PVETAF,PRDELP,PRES0,PRES0F
      &                 ,PDTS2,PBETA,PBT
-     &                 ,LDADVL,LDADVI,LDADVA,KDPSFI
-     &                 ,PBDT,PREDIV,PESGP,PESGM,PESGA,PESAP,PESAM,PESAA
+     &                 ,LDADVL,LDADVI,LDADVA,KDPSFI,LD2TLFF1
+     &                 ,PBDT,PREDIV,PESGP,PESGM
      &                 ,PUSDE1,PUSDE2,PUSDP1,PUSDP2
-     &                 ,PCMMIW,PCMORW,PCMANW,PCMMIT,PCMORT,PCMANT
      &                 )
 
 #ifdef DOC
@@ -44,13 +40,7 @@
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; 2*time step for the following
 !                    time-integration steps of a leap-frog scheme.
-!          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
-!          KSTEP   - Number of the current time-step.
-!          KNODEC  - Order of the uncentering (1 or 2).
-!          PVESL   - Constant part of the uncentering factor for linear terms
-!                    (semi-implicit scheme).
-!          PVESLA  - Constant part of the uncentering factor for non-linear
-!                    terms.
+!          PVESL   - uncentering factor.
 !          LDSPL   - .T./.F.: Spectral computations/No spectral computations
 !                    on liquid water.
 !          LDSPI   - .T./.F.: Spectral computations/No spectral computations
@@ -75,8 +65,8 @@
 !          LDMPHYS - .T./.F.: MF physics/no MF physics activated.
 !          LDAGPHY - .T./.F.: Physics at final/origin point.
 !          KNDPSFI - option "delta m = kndpsfi".
-!          LD2TLAW - .T./.F.: Accurate/conventional 2TL SL scheme for wind eq.
-!          LD2TLAT - .T./.F.: Accurate/conventional 2TL SL scheme for T eq.
+!          LD2TLFF - option "refined evaluation of the origin point for
+!                    Coriolis term".
 !          PGM     - mapping factor.
 !          PVETAH  - hybrid vertical coordinate eta on half layers.
 !          PVETAF  - hybrid vertical coordinate eta on full layers.
@@ -94,26 +84,19 @@
 !          KDPSFI  - option "delta m = 1" activated in computation of
 !                    vertical residual advections, according to value of
 !                    KNDPSFI, CDCONF and some physics switches.
+!          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
+!                    the origin point when there is t-dt (or t in SL2TL)
+!                    physics / Other cases.
 !          PBDT    - PBT or PBT*(c**2/GM**2) according to LDSIDG.
 !          PREDIV  - 1. or c**2/GM**2 according to LDSIDG.
-!          PESGP   - (1 + uncentering factor) for linear terms (SI scheme).
-!          PESGM   - (1 - KNODEC * uncentering factor) for linear terms.
-!          PESGA   - ( (KNODEC-1) * uncentering factor ) for linear terms.
-!          PESAP   - (1 + uncentering factor) for non linear terms.
-!          PESAM   - (1 - KNODEC * uncentering factor) for non linear terms.
-!          PESAA   - ( (KNODEC-1) * uncentering factor ) for linear terms.
+!          PESGP   - (1 + uncentering factor).
+!          PESGM   - (1 - uncentering factor).
 !          PUSDE1  - 1/(delta eta)(l) or 1/(delta eta)(lbar-1) according
 !                    to LDVADL.
 !          PUSDE2  - 1/(delta eta)(l) or 1/(delta eta)(lbar) according
 !                    to LDVADL.
 !          PUSDP1  - 1/(delta p)(l) or 1/(delta p)(lbar-1) according to LDVADL.
 !          PUSDP2  - 1/(delta p)(l) or 1/(delta p)(lbar) according to LDVADL.
-!          PCMMIW  - coefficient for t+dt/2 term. Wind equation.
-!          PCMORW  - coefficient for t term. Wind equation.
-!          PCMANW  - coefficient for t-dt term. Wind equation.
-!          PCMMIT  - coefficient for t+dt/2 term. Temperature equation.
-!          PCMORT  - coefficient for t term. Temperature equation.
-!          PCMANT  - coefficient for t-dt term. Temperature equation.
 
 
 !        Implicit arguments :
@@ -142,25 +125,64 @@
 !        Original : JULY 1995.
 !        Clive Temperton 96-03-06 : Time-filtering removed from 2TL scheme
 !        Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
+!        K. YESSAD (July 1998): cleaning
+!         - removal of options NODEC=2, L2TLAW=T, L2TLAT=T
+!         - merge of VESLA and VESL into VESL
+!         - declare all dummy arguments
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
-      CHARACTER*1 CDCONF
 
 !     INPUT:
-      REAL PGM   (KPROMA)
-      REAL PVETAH(0:KFLEV)
-      REAL PVETAF(0:KFLEV+1)
-      REAL PRDELP(KPROMA,KFLEV)
-      REAL PRES0(KPROMA,0:KFLEV)
-      REAL PRES0F(KPROMA,KFLEV)
+      CHARACTER*1,INTENT(IN) ::  CDCONF
+      REAL,INTENT(IN) ::  PBETADT
+      LOGICAL,INTENT(IN) ::  LDSIDG
+      INTEGER,INTENT(IN) ::  KPROMA
+      INTEGER,INTENT(IN) ::  KSTART
+      INTEGER,INTENT(IN) ::  KPROF
+      INTEGER,INTENT(IN) ::  KFLEV
+      REAL,INTENT(IN) ::  PSTRET
+      REAL,INTENT(IN) ::  PDT
+      REAL,INTENT(IN) ::  PVESL
+      LOGICAL,INTENT(IN) ::  LDSPL
+      LOGICAL,INTENT(IN) ::  LDSPI
+      LOGICAL,INTENT(IN) ::  LDSPA
+      LOGICAL,INTENT(IN) ::  LDGPL
+      LOGICAL,INTENT(IN) ::  LDGPI
+      LOGICAL,INTENT(IN) ::  LDGPA
+      LOGICAL,INTENT(IN) ::  LDADVAMV
+      LOGICAL,INTENT(IN) ::  LDVENIN
+      LOGICAL,INTENT(IN) ::  LDVADL
+      LOGICAL,INTENT(IN) ::  LDVADRES
+      LOGICAL,INTENT(IN) ::  LDEPHYS
+      LOGICAL,INTENT(IN) ::  LDMPHYS
+      LOGICAL,INTENT(IN) ::  LDAGPHY
+      INTEGER,INTENT(IN) ::  KNDPSFI
+      LOGICAL,INTENT(IN) ::  LD2TLFF
+      REAL,INTENT(IN) ::  PGM   (KPROMA)
+      REAL,INTENT(IN) ::  PVETAH(0:KFLEV)
+      REAL,INTENT(IN) ::  PVETAF(0:KFLEV+1)
+      REAL,INTENT(IN) ::  PRDELP(KPROMA,KFLEV)
+      REAL,INTENT(IN) ::  PRES0(KPROMA,0:KFLEV)
+      REAL,INTENT(IN) ::  PRES0F(KPROMA,KFLEV)
+
 !     OUTPUT:
-      REAL PBDT(KPROMA)
-      REAL PREDIV(KPROMA)
-      REAL PUSDE1(KFLEV)
-      REAL PUSDE2(KFLEV)
-      REAL PUSDP1(KPROMA,KFLEV)
-      REAL PUSDP2(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PDTS2
+      REAL,INTENT(OUT) ::  PBETA
+      REAL,INTENT(OUT) ::  PBT
+      LOGICAL,INTENT(OUT) ::  LDADVL
+      LOGICAL,INTENT(OUT) ::  LDADVI
+      LOGICAL,INTENT(OUT) ::  LDADVA
+      INTEGER,INTENT(OUT) ::  KDPSFI
+      LOGICAL,INTENT(OUT) ::  LD2TLFF1
+      REAL,INTENT(OUT) ::  PBDT(KPROMA)
+      REAL,INTENT(OUT) ::  PREDIV(KPROMA)
+      REAL,INTENT(OUT) ::  PESGP
+      REAL,INTENT(OUT) ::  PESGM
+      REAL,INTENT(OUT) ::  PUSDE1(KFLEV)
+      REAL,INTENT(OUT) ::  PUSDE2(KFLEV)
+      REAL,INTENT(OUT) ::  PUSDP1(KPROMA,KFLEV)
+      REAL,INTENT(OUT) ::  PUSDP2(KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
 
@@ -193,19 +215,8 @@
 !     * ( 1 + uncentering factor ) and other quantities linked with
 !       uncentering factor.
 
-      IF (KNODEC.EQ.1) THEN
-        PESGP = 1. + PVESL
-        PESGM = 1. - PVESL
-        PESAP = 1. + PVESLA
-        PESAM = 1. - PVESLA
-      ELSEIF (KNODEC.EQ.2) THEN
-        PESGP = 1. + PVESL
-        PESGM = 1. - 2. * PVESL
-        PESGA = PVESL
-        PESAP = 1. + PVESLA
-        PESAM = 1. - 2. * PVESLA
-        PESAA = PVESLA
-      ENDIF
+      PESGP = 1. + PVESL
+      PESGM = 1. - PVESL
 
 !     * Switches for advection of liquid water, ice and cloudiness.
 
@@ -278,36 +289,12 @@
         KDPSFI = 0
       ENDIF
 
-!     * Coefficients for t+dt/2, t and t-dt terms, according to the values
-!       of LD2TLAW and LD2TLAT (two-time level SL scheme).
+!     * Switch to activate two additional interpolations for refined
+!       computation of Coriolis term.
 
-      IF (LDTWOTL) THEN
-
-        IF (LD2TLAW) THEN
-          PCMMIW=10./9.
-          PCMORW=-1./6.
-          PCMANW=1./18.
-        ELSE
-          PCMMIW=1.
-          PCMORW=0.
-          PCMANW=0.
-        ENDIF
-
-        IF (LD2TLAT) THEN
-          PCMMIT=10./9.
-          PCMORT=-1./6.
-          PCMANT=1./18.
-        ELSE
-          PCMMIT=1.
-          PCMORT=0.
-          PCMANT=0.
-        ENDIF
-
-      ENDIF
+      LD2TLFF1=LD2TLFF.AND.(LDMPHYS.OR.LDEPHYS).AND.(.NOT.LDAGPHY)
 
 !     ------------------------------------------------------------------
 
       RETURN
       END SUBROUTINE LASURE
-
-

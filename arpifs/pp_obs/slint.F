@@ -99,6 +99,7 @@
 !     97-05-26 F.Taillefer : add DL and DM arrays for wind treatment
 !     97-10-10 F.Taillefer : add model errors (used in CANARI only)
 !     97-11-17 E.Andersson : Introduce CIW and O3
+!     98-07-31 K. YESSAD   : removal of useless seq 2.02 and arg ZIL in LASCAW.
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,
@@ -204,12 +205,14 @@
       REAL    ZDSLAT(KPROMB,1)
       REAL    ZCSLA (KPROMB,1,2:4)
       REAL    ZDSLON(KPROMB,1,0:3)
-      REAL    ZDVER (KPROMB,1),     ZIL   (KPROMB,1,4)
+      REAL    ZDVER (KPROMB,1)
       INTEGER IL0S  (KPROMB,1,0:3)
       INTEGER ILH0  (KPROMB,1,0:3), ILEV  (KPROMB,1)
       INTEGER IDLX  (1)
       INTEGER ISTALAT(NDGSAH:NDGENH)
       INTEGER IL0ULI(KPROMB,2,2)   ,IL0UDI(KPROMB,0:3,0:3)
+!     * ZIL will become useless when removing sequence 2.02 in ELASCAW
+      REAL ZIL
 
 !    -------------------------------------------------------------------
 !*       1. INTERPOLATION AT OBS. POINTS
@@ -272,7 +275,7 @@
      &              PLON,PLAT,ZLEV,
      &              ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
      &              ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,
-     &              ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+     &              ZDVER,ZDUM3,ZDUM4,ZDUM5)
       ENDIF
 
       IF (IWIS.EQ.201) THEN
@@ -458,7 +461,7 @@
      &                PLON,PLAT,ZLEV,
      &                ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
      &                ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,
-     &                ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+     &                ZDVER,ZDUM3,ZDUM4,ZDUM5)
         ENDIF
 
         DO J1 = 1 , KPROMB

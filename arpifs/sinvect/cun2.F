@@ -4,8 +4,9 @@
       USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : LTRAJ    ,LELAM
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
+      USE YOMCVA   , ONLY : NVADIM
       USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
       USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,
      &            LEVOLC
@@ -75,16 +76,18 @@
 !                      L Isaksen 96-02-20 Change VATRA to ZVATRA
 !                       Buizza   96-06-05 Output in GRIB format 
 !                      C Fischer 98-05-05 Add Aladin specific routines
+!                      T Bergot  98-08    tests in NALAN1 if not LECMWF
+!                                         + traj in cun1
 !     ------------------------------------------------------------------
 #endif
       USE YOMCAIN , ONLY : CAIN,  CAININ
       USE YEMECAIN, ONLY : ECAIN, ECAININ
-      USE YOM_DISTRIBUTED_VECTORS
       USE SUB_SCAAS
       IMPLICIT LOGICAL(L)
 !     ------------------------------------------------------------------
       REAL ZVEIG(NVADIM)
       REAL,ALLOCATABLE :: ZVATRA(:)
+      REAL ZVAZX(NVADIM),ZVAZG(NVADIM)
 !     ------------------------------------------------------------------
 
 !*    1. Initializations.
@@ -96,33 +99,37 @@
 
 !     1.2  Allocate extra space for trajectory
 
-      CALL SUALLT
-      IF (LELAM) CALL SUELLT
+      IF (LECMWF) THEN
+        CALL SUALLT
+        IF (LELAM) CALL SUELLT
+      ENDIF
 
 !     1.3 Initialization of the perturbation
 
       ZVALU=.000001
-      CALL SUPERT(0,VAZX,ZVALU)
+      CALL SUPERT(0,ZVAZX,ZVALU)
 
-!     1.4 Trajectory computation
+!     1.4 Trajectory computation (if LECMWF else -> cun1 : TB)
 
-      IF (LELAM) THEN
-        CALL ESPNORMSM(0)
-      ELSE
-        CALL SPNORM(0)
-      ENDIF
-      N1HIS=1
+      IF(LECMWF) THEN
+        IF (LELAM) THEN
+          CALL ESPNORMSM(0)
+        ELSE
+          CALL SPNORM(0)
+        ENDIF
+        N1HIS=1
 
 !     Trajectory computation
 !     (trajectory is computed only if LTRAJ=.F., otherwise it is read
 !      from the file miotra, where it has been writted before, e.g.
 !      because computed at higher resolution)
 
-      IF(.NOT.LTRAJ) THEN     
-        WRITE(NULOUT,'('' >> Sub CUN2 : COMPUTE TRAJECTORY'')')
-        CALL CNT3
-      ELSE
-        WRITE(NULOUT,'('' >> Sub CUN2 : TRAJECTORY READ'')')
+        IF(.NOT.LTRAJ) THEN     
+          WRITE(NULOUT,'('' >> Sub CUN2 : COMPUTE TRAJECTORY'')')
+          CALL CNT3
+        ELSE
+          WRITE(NULOUT,'('' >> Sub CUN2 : TRAJECTORY READ'')')
+        ENDIF
       ENDIF
 !     -----------------------------------------------------------------
 
@@ -190,7 +197,7 @@
         IMTRA=IWRKDIM+2*NITERL+1
         WRITE(NULOUT,*) ' Work array size (ex-NMTRA) = ',IMTRA
         ALLOCATE(ZVATRA(IMTRA))
-        ZVATRA(1:NVADIM)=VAZX
+        ZVATRA(1:NVADIM)=ZVAZX(1:NVADIM)
 
         CALL NALAN1 (IDIM,IWRKDIM,IITER,IWEIG,ZKAPA,ZVATRA,IMTRA)
       ENDIF
@@ -199,7 +206,7 @@
 !*    3. Test the growth rate of some modes
 !     -------------------------------------
 
-      IF(LEVOLC) THEN
+      IF(LEVOLC .AND. LECMWF) THEN
 
 !     Open files: input svifs where SVs(t=0) have been written by NALAN1
 !                 output svevo where to write SVs(t=tend)
@@ -284,17 +291,17 @@
 !     3.3.3 Ouput the finale state in unit IEV98
 
             IF (LELAM) THEN
-              CALL ECAININ(VAZG)
+              CALL ECAININ(ZVAZG)
             ELSE
-              CALL CAININ(VAZG)
+              CALL CAININ(ZVAZG)
             ENDIF
             IF (LELAM) THEN
-              CALL EWRTLLCZ(IOUSV,VAZG)
+              CALL EWRTLLCZ(IOUSV,ZVAZG)
             ELSE
-              CALL WRTLLCZ (IOUSV,VAZG)
+              CALL WRTLLCZ (IOUSV,ZVAZG)
             ENDIF
 
-            CALL SCAAS(NVADIM,VAZG,VAZG,ZPS03)
+            CALL SCAAS(NVADIM,ZVAZG,ZVAZG,ZPS03)
             WRITE(NULOUT,'('' Growth rate test '')')
             WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
             WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03

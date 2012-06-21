@@ -3,7 +3,7 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULLEG
       USE YOMCT0   , ONLY : NTASKS   ,NQUAD    ,LMLTSK   ,LIOLPOL  ,
-     &            LSLAG    ,LRPOLE   ,LCUD     ,LMESSP
+     &            LSLAG    ,LCUD     ,LMESSP
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCST   , ONLY : RPI      ,RA
       USE YOMDIM   , ONLY : NDGL     ,NDGSUR   ,NDGSA    ,NDGEN    ,
@@ -86,6 +86,9 @@
 !        Modified by K. YESSAD (MARCH 1995): Extra-latitudes computations
 !                 according to value of NDGSUR and LRPOLE only.
 !                 + change fancy loop numbering.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of code under LRPOLE.
 !     ------------------------------------------------------------------
 
 #endif
@@ -317,89 +320,35 @@
 !              ---------------------
 
 
-      IF(NDGSA.LE.-1)THEN
-
-        IF(LRPOLE)THEN
-
-          RMU  (0)=1.
-          DLRMU (0)=1.D0
-          R1MU2(0)=0.
-          R1MUI(0)=HUGE(ZZZ)
-          R1MUA(0)=HUGE(ZZZ)
-          RSQM2(0)=0.
-          R1QM2(0)=HUGE(ZZZ)
-          RACTHE(0)=HUGE(ZZZ)
-          RLATIG(0)=RPI*.5
-
-          RMU  (NDGL+1)=-1.
-          DLRMU (NDGL+1)=-1.D0
-          R1MU2(NDGL+1)=0.
-          R1MUI(NDGL+1)=HUGE(ZZZ)
-          R1MUA(NDGL+1)=HUGE(ZZZ)
-          RSQM2(NDGL+1)=0.
-          R1QM2(NDGL+1)=HUGE(ZZZ)
-          RACTHE(NDGL+1)=HUGE(ZZZ)
-          RLATIG(NDGL+1)=-RPI*.5
+      IF(NDGSUR.GE.1)THEN
 
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JGLSUR=2,NDGSUR
-            RMU(1-JGLSUR)=RMU(JGLSUR-1)
-            DLRMU(1-JGLSUR)=DLRMU(JGLSUR-1)
-            R1MU2(1-JGLSUR)=R1MU2(JGLSUR-1)
-            R1MUI(1-JGLSUR)=R1MUI(JGLSUR-1)
-            R1MUA(1-JGLSUR)=R1MUA(JGLSUR-1)
-            RSQM2(1-JGLSUR)=RSQM2(JGLSUR-1)
-            R1QM2(1-JGLSUR)=R1QM2(JGLSUR-1)
-            RACTHE(1-JGLSUR)=RACTHE(JGLSUR-1)
-            RLATIG(1-JGLSUR)=RPI-RLATIG(JGLSUR-1)
-          ENDDO
+        DO JGLSUR=1,NDGSUR
+          RMU(1-JGLSUR)=RMU(JGLSUR)
+          DLRMU(1-JGLSUR)=DLRMU(JGLSUR)
+          R1MU2(1-JGLSUR)=R1MU2(JGLSUR)
+          R1MUI(1-JGLSUR)=R1MUI(JGLSUR)
+          R1MUA(1-JGLSUR)=R1MUA(JGLSUR)
+          RSQM2(1-JGLSUR)=RSQM2(JGLSUR)
+          R1QM2(1-JGLSUR)=R1QM2(JGLSUR)
+          RACTHE(1-JGLSUR)=RACTHE(JGLSUR)
+          RLATIG(1-JGLSUR)=RPI-RLATIG(JGLSUR)
+        ENDDO
 
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JGLSUR=2,NDGSUR
-            RMU(NDGL+JGLSUR)=RMU(NDGL+2-JGLSUR)
-            DLRMU(NDGL+JGLSUR)=DLRMU(NDGL+2-JGLSUR)
-            R1MU2(NDGL+JGLSUR)=R1MU2(NDGL+2-JGLSUR)
-            R1MUI(NDGL+JGLSUR)=R1MUI(NDGL+2-JGLSUR)
-            R1MUA(NDGL+JGLSUR)=R1MUA(NDGL+2-JGLSUR)
-            RSQM2(NDGL+JGLSUR)=RSQM2(NDGL+2-JGLSUR)
-            R1QM2(NDGL+JGLSUR)=R1QM2(NDGL+2-JGLSUR)
-            RACTHE(NDGL+JGLSUR)=RACTHE(NDGL+2-JGLSUR)
-            RLATIG(NDGL+JGLSUR)=-RPI-RLATIG(NDGL+2-JGLSUR)
-          ENDDO
-
-        ELSE
-
-!DIR$ IVDEP
-!OCL NOVREC
-          DO JGLSUR=1,NDGSUR
-            RMU(1-JGLSUR)=RMU(JGLSUR)
-            DLRMU(1-JGLSUR)=DLRMU(JGLSUR)
-            R1MU2(1-JGLSUR)=R1MU2(JGLSUR)
-            R1MUI(1-JGLSUR)=R1MUI(JGLSUR)
-            R1MUA(1-JGLSUR)=R1MUA(JGLSUR)
-            RSQM2(1-JGLSUR)=RSQM2(JGLSUR)
-            R1QM2(1-JGLSUR)=R1QM2(JGLSUR)
-            RACTHE(1-JGLSUR)=RACTHE(JGLSUR)
-            RLATIG(1-JGLSUR)=RPI-RLATIG(JGLSUR)
-          ENDDO
-
-!DIR$ IVDEP
-!OCL NOVREC
-          DO JGLSUR=1,NDGSUR
-            RMU(NDGL+JGLSUR)=RMU(NDGL+1-JGLSUR)
-            DLRMU(NDGL+JGLSUR)=DLRMU(NDGL+1-JGLSUR)
-            R1MU2(NDGL+JGLSUR)=R1MU2(NDGL+1-JGLSUR)
-            R1MUI(NDGL+JGLSUR)=R1MUI(NDGL+1-JGLSUR)
-            R1MUA(NDGL+JGLSUR)=R1MUA(NDGL+1-JGLSUR)
-            RSQM2(NDGL+JGLSUR)=RSQM2(NDGL+1-JGLSUR)
-            R1QM2(NDGL+JGLSUR)=R1QM2(NDGL+1-JGLSUR)
-            RACTHE(NDGL+JGLSUR)=RACTHE(NDGL+1-JGLSUR)
-            RLATIG(NDGL+JGLSUR)=-RPI-RLATIG(NDGL+1-JGLSUR)
-          ENDDO
-
-        ENDIF
+        DO JGLSUR=1,NDGSUR
+          RMU(NDGL+JGLSUR)=RMU(NDGL+1-JGLSUR)
+          DLRMU(NDGL+JGLSUR)=DLRMU(NDGL+1-JGLSUR)
+          R1MU2(NDGL+JGLSUR)=R1MU2(NDGL+1-JGLSUR)
+          R1MUI(NDGL+JGLSUR)=R1MUI(NDGL+1-JGLSUR)
+          R1MUA(NDGL+JGLSUR)=R1MUA(NDGL+1-JGLSUR)
+          RSQM2(NDGL+JGLSUR)=RSQM2(NDGL+1-JGLSUR)
+          R1QM2(NDGL+JGLSUR)=R1QM2(NDGL+1-JGLSUR)
+          RACTHE(NDGL+JGLSUR)=RACTHE(NDGL+1-JGLSUR)
+          RLATIG(NDGL+JGLSUR)=-RPI-RLATIG(NDGL+1-JGLSUR)
+        ENDDO
 
       ENDIF
 

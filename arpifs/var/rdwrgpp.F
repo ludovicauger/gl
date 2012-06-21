@@ -33,9 +33,12 @@
 !     Modifications.
 !     --------------
 !        Original : 93-12-01
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LIOGPP   ,LIOGP5   ,LRPOLE
+      USE YOMCT0   , ONLY : LIOGPP   ,LIOGP5
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,
      &            NPH0     ,NPH5
@@ -84,19 +87,13 @@
 
 !*       1.2  LOOP OVER PACKETS
 
-        LLPOLE = LRPOLE.AND.NDGSA.LT.0
         DO JJPCT=NDGSA,NSLBR
           IF(NSLBCT(3,JJPCT).EQ.1) THEN
             IPCT = JJPCT
             IGL1 = NSLBCT(1,IPCT)
             IGL2 = NSLBCT(2,IPCT)
-            IF(LLPOLE) THEN
-              IGLST = MAX(0,IGL1)
-              IGLEN = MIN(NDGL+1,IGL2)
-            ELSE
-              IGLST = MAX(1,IGL1)
-              IGLEN = MIN(NDGL,IGL2)
-            ENDIF
+            IGLST = MAX(1,IGL1)
+            IGLEN = MIN(NDGL,IGL2)
             IST  = NCIST(IGLST)
             IEND = NCIEND(IGLEN)
 

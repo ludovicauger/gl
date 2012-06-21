@@ -65,7 +65,6 @@
 !      RELNEW
 !      RELSPE
 !      LISLAP
-!      POLADD
 !      FA-LFI package (FACADE,FAITOU,FANDAR,FAVEUR,FAGOTE,FAIENC,LFILAF,FAIRME)
 
 !     AUTHORS.
@@ -79,16 +78,19 @@
 !      D. Giard 97-03-12 : cleaning, calls to GEO923 and RELNEW
 !               97-04-29 : urbanization fraction
 !      P. Le Moigne 98-06-04 : new argument to RELNEW (only Aladin)
+!      Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!       - Call to POLADD and write poles on FA files is still made.
+!      D. Giard 98-08-24 : suppression of pole points (no pole written on file).
 !     ------------------------------------------------------------------
 
 #endif
       IMPLICIT LOGICAL(L)
 
-      REAL ZS((NDGL+2)*NDLON,14),ZSINLA(NDGNH+1)
-     &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
+      REAL ZS(NDGL*NDLON,14),ZSINLA(NDGNH)
+     &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)
      &    ,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
       REAL,ALLOCATABLE :: ZVA (:,:)
-      INTEGER INIP(NDGL+2),INOZPA(NDGNH+1),IDATEF(11),IARRAY32(NDATX)
+      INTEGER INLOPA(NDGNH),INOZPA(NDGNH),IDATEF(11),IARRAY32(NDATX)
       INTEGER*2 IARRAY16(NDATX)
       CHARACTER CLNOMC*16,CLNOMF*10,CLPREF(0:9)*8,CLSUFF(0:9)*12
       CHARACTER*1 CLARRAY(NDATX)
@@ -105,8 +107,7 @@
       ICO=NPINT*NPINT
       INJQ=NDGL*NPINT
       INIQ=NDLON*NPINT
-      ILEN=NDGL*NDLON
-      ILENT=(NDGL+2)*NDLON
+      ILENT=NDGL*NDLON
       ILEND=NDATX*NDATY
       IFLD=1
       ILENE=0
@@ -441,21 +442,7 @@
      &   ZS(1,1),SMASK)
       ENDDO
 
-!     5.2 Addition of "polar" values
-
-      INFCF=5
-      INCHF=8
-!  ILENE and ZS are overwritten
-      CALL POLADD(INCHF,INFCF,NDGL,ILENE,ILENT,NLOEN(1),INIP,ZS,SMASK)
-!  At the poles, the orography variance is isotropic
-      DO J=1,NLOEN(1)
-        ZS(J,4)=1.
-        ZS(J,5)=0.
-        ZS(ILENE-NLOEN(1)+J,4)=1.
-        ZS(ILENE-NLOEN(1)+J,5)=0.
-      ENDDO
-
-!     5.3 Translation into final units.
+!     5.2 Translation into final units.
 
       DO J=1,ILENE
         ZS(J,1)=MAX(0.,SIGN(1.,SMASK-ZS(J,1)))
@@ -468,7 +455,7 @@
         XRNM(J)=RG*XRNM(J)
       ENDDO
 
-!     5.4 Final writing on ARPEGE files as results.
+!     5.3 Final writing on ARPEGE files as results.
 
 !  Field identifiers
 
@@ -497,15 +484,12 @@
 
 !  CADRE
       CLNOMC='Const.Clim.Surfa'
-      ITYPTR=NSTTYP
-      ITRONC=NSMAX
       LLKEEP=.TRUE.
 
-      INOZPA(1)=NMEN(1)
-      ZSINLA(1)=1.
-      DO J=2,NDGNH+1
-        INOZPA(J)=NMEN(J-1)
-        ZSINLA(J)=RMU(J-1)
+      DO J=1,NDGNH
+        INLOPA(J)=NLOEN(J)
+        INOZPA(J)=NMEN(J)
+        ZSINLA(J)=RMU(J)
       ENDDO
 
 !  Date
@@ -538,8 +522,8 @@
 
 !  Define the CADRE
 
-      CALL FACADE(CLNOMC,ITYPTR,SLAPO,GLOPO,SLOPO,FACDI,
-     &            ITRONC,NDGL+2,NDLON,INIP(1),INOZPA(1),ZSINLA(1),
+      CALL FACADE(CLNOMC,NSTTYP,SLAPO,GLOPO,SLOPO,FACDI,
+     &            NSMAX,NDGL,NDLON,INLOPA,INOZPA,ZSINLA,
      &            NFLEV,VP00,VALH,VBH,LLKEEP)
 
 !  Open the file and write the date

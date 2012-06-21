@@ -16,6 +16,7 @@
 !     Explicit arguments - input :
 !     -------------------- 
 !                          KDGSA      -first latitude (grid-space)
+!                                      (may be different from NDGSA).
 !                          KDGL       -last  latitude
 !                          KPROCA     -number of processors in A direction
 !                          KMYSETA    -process number in A direction
@@ -62,10 +63,12 @@
 !     --------------
 !        Original : 95-10-01
 !        David Dent:97-06-02 parameters KFRSTLAT etc added
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option + cleanings
+!         (correct computation of extrapolar latitudes for KPROCL).
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG
+      USE YOMDIM   , ONLY : NDGSA    ,NDGSUR
       USE YOMGEM   , ONLY : NLOENG
       USE YOMLUN   , ONLY : NULOUT
 
@@ -94,7 +97,7 @@
       INTEGER ILAST(KPROCA),IPP1(KPROCA),ILAST1(KPROCA)
       INTEGER IPP(KPROCA), IBRAKE(KPROCA), INDIC(KPROCA)
       INTEGER IFIRST(KPROCA)
-      INTEGER IPTRLAT(NDGL)
+      INTEGER IPTRLAT(KDGL)
 
 !      -----------------------------------------------------------------
 
@@ -110,7 +113,7 @@
         IMEDIA = IMEDIA + NLOENG(JGL)
       ENDDO
       KMEDIAP = IMEDIA / KPROCA
-      IF (KMEDIAP .LT. NLOENG(NDGL/2)) THEN
+      IF (KMEDIAP .LT. NLOENG(KDGL/2)) THEN
         CALL ABOR1 ('SUMPLAT: KPROCA TOO BIG FOR THIS RESOLUTION')
       ENDIF
       KRESTM = IMEDIA - KMEDIAP * KPROCA
@@ -352,13 +355,15 @@
         ISTART = ISTART + KULTPP(JA)
       ENDDO
 
-! Extend definition of nprocl to handle poles
+! Extend definition of nprocl to handle extrapolar latitudes
 
-      IF (NDGSAG.LE.0) THEN
-        KPROCL(-1)=KPROCL(2)
-        KPROCL(0)=KPROCL(1)
-        KPROCL(KDGL+1)=KPROCL(KDGL)
-        KPROCL(KDGL+2)=KPROCL(KDGL-1)
+      IF(NDGSUR.GE.1)THEN
+!DIR$ IVDEP
+!OCL NOVREC
+        DO JGLSUR=1,NDGSUR
+          KPROCL(1-JGLSUR)=KPROCL(JGLSUR)
+          KPROCL(KDGL+JGLSUR)=KPROCL(KDGL+1-JGLSUR)
+        ENDDO
       ENDIF
 
       IA = KPROCL(1)

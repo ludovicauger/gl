@@ -15,7 +15,7 @@
      &            NCVALUE  ,MYMS     ,NSPINDX  ,RLAPDI   ,RCAPIN   ,
      &            RTAPDI
       USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,N2DINI   ,NPROC    ,
-     &            NPROCA   ,LARPEGEF ,LRPOLE   ,LMESSP
+     &            NPROCA   ,LARPEGEF ,LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT
@@ -92,6 +92,9 @@
 !        Modified : 98-01-19 L.Isaksen (bugfix)
 !        Modified : 98-01-19 C.Temperton (changed amplitude of R-H wave)
 !        98-03-17: R. EL KHATIB : SPREORD
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LRPOLE in 'CALL CHIEN'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

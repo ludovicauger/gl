@@ -1,4 +1,4 @@
-      SUBROUTINE SPEREESM(KFLSUR,KFIELD,PSPEC,PREEL,LDPOLE)
+      SUBROUTINE SPEREESM(KFLSUR,KFIELD,PSPEC,PREEL)
 
 !**** *SPEREESM* -Inverse transform to Grid-point space
 
@@ -16,7 +16,6 @@
 !           KFIELD                            : number of fields to be transformed
 !           PSPEC(KFLSUR,NSPEC2)              : spectral input array
 !           PREEL(NBDYSZ,KFIELD)              : grid point output array
-!           LDPOLE                            : true if pole point requested
 
 !        Implicit arguments :
 !        --------------------
@@ -42,6 +41,9 @@
 !        Original : 87-10-15
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of PREEL layout
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of dummy argument LDPOLE, and code under LDPOLE.
+!         - removal of LDPOLE in 'CALL SPEREEDM', 'CALL LEGINV'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLSUR   ,NSMAX    ,
@@ -60,7 +62,7 @@
 !*       0.    Temporary special interface to DM version
 
       IF (LMESSP) THEN
-        CALL SPEREEDM(KFLSUR,KFIELD,PSPEC,PREEL,LDPOLE)
+        CALL SPEREEDM(KFLSUR,KFIELD,PSPEC,PREEL)
         RETURN
       ENDIF 
 !     ------------------------------------------------------------------
@@ -77,20 +79,15 @@
       ENDIF
 !*       1.2   TRANSFORM.
       DO JM=0,NSMAX
-        CALL LEGINV(JM,KFLSUR,KFIELD,PSPEC,PREEL,ZLPBUF,LDPOLE)
+        CALL LEGINV(JM,KFLSUR,KFIELD,PSPEC,PREEL,ZLPBUF)
       ENDDO
 !     ------------------------------------------------------------------
 
 !     2.    RESET TO 0 OUTSIDE TRUNCATION.
 !     ------------------------------------
 
-      IF (LDPOLE.AND.NDGSA.LT.1) THEN
-        ISL=0
-        IEL=NDGL+1
-      ELSE
-        ISL=1
-        IEL=NDGL
-      ENDIF
+      ISL=1
+      IEL=NDGL
       DO JGL=ISL,IEL
         DO JFIE=1,KFIELD
           DO JM=2*(NMEN(JGL)+1)+1,NLOEN(JGL)+2

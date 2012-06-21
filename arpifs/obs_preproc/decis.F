@@ -42,6 +42,7 @@
 
 
       USE YOMOBSET , ONLY : NSETOT
+      USE YOMOBS   , ONLY : LMFSCREEN
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL(L)
@@ -69,7 +70,11 @@
 
 !           2.3   BLACKLISTING
 
-        CALL BLACK(JSET)
+        IF ( LMFSCREEN ) THEN
+          CALL BLACKTOVS(JSET)
+        ELSE
+          CALL BLACK(JSET)
+        ENDIF
 
 !           2.4   FIRST GUESS CHECK
 

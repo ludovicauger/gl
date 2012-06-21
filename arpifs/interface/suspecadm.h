@@ -15,7 +15,7 @@
       USE YOMCST   , ONLY : RDAY
       USE YOMPHY0  , ONLY : LRDSPIL
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
-     &            NPROC    ,LRPOLE   ,LNHDYN   ,LELAM    ,LBLEND
+     &            NPROC    ,LNHDYN   ,LELAM    ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
@@ -69,7 +69,7 @@
 !     Externals.
 !     ----------
 
-!        ABORT
+!        ABOR1
 !        CCHIEN
 !        CHIEN
 !        FACILE
@@ -81,11 +81,9 @@
 !        LFIMST
 !        LFINFO
 !        REESPESM
-!        EREESPE
+!        EREESPEDM
 !        SPEREESM
-!        ESPEREE
-!        SPEUVSM
-!        ESPUVVD
+!        ESPEREEDM
 !        SUOZON
 
 !     Reference.
@@ -126,6 +124,11 @@
 !        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
 !        Modified : 98-02-13 R. El Khatib SPREORD
 !        Modified : 98-04-01 R. El Khatib EUVGEOVD
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of LRPOLE in 'CALL CHIEN'.
+!          - removal of argument .FALSE. in 'CALL SPEREEDM'.
 !     ----------------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

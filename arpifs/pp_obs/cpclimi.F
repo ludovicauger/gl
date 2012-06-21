@@ -3,7 +3,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROC    ,LIOGPP   ,LRPOLE
+      USE YOMCT0   , ONLY : NPROC    ,LIOGPP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGSAL   ,
      &            NDGENG   ,NDGENL   ,NDLON    ,NDGUN    ,NDGUX    ,
      &            NDLUN    ,NDLUX    ,NDGSAFPH ,NDGENFPH ,NPROMA   ,
@@ -115,6 +115,10 @@
 !          - call to FPEXTPOL replaced by call to SLEXTPOL.
 !          - call to FPREAD+FPWRIT replaced by call to SLCOMM.
 !          - call to FPADD3P replaced by a simple memory transfer.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0, LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of NDGLG, LRPOLE, LLPOLE in 'CALL FPSCAW'.
+!          - removal of LRPOLE in 'CALL INIPEX'. 
 
 !     ------------------------------------------------------------------
 #endif
@@ -132,7 +136,7 @@
       CHARACTER*16,INTENT(IN) :: CDNAME(KFIELDS)
       REAL,INTENT(OUT) :: 
      & PFIELD(KMESSP*NAFPB1+(1-KMESSP)*(NSLBR-NDGSAG+1)*NPROMA,KFIELDS)
-      INTEGER,INTENT(OUT) :: KL0(KFPRGP,0:3) 
+      INTEGER,INTENT(OUT) :: KL0(KFPRGP,NFPWIDE+1) 
 
 !     LOCAL:
       CHARACTER*39 CL
@@ -143,9 +147,8 @@
       INTEGER,ALLOCATABLE :: IIBUFP(:)
 
       INTERFACE
-#include "extgpf.h"
 #include "sc2rdg.h"
-      END INTERFACE            
+      END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -160,8 +163,6 @@
         CALL ABOR1(' CPCLIMI : UNAUTHORIZED VALUE OF KMESSP. ')
       ENDIF
 
-      LLPOLE=.FALSE.
-
 !     ------------------------------------------------------------------
 
 !*       1. STORE MODEL FIELDS.
@@ -170,7 +171,6 @@
       IF (LLMESSP) THEN
 
 !*       1.1 DISTRIBUTED MEMORY: COMPUTATIONS ARE DM-LOCAL.
-!            Storage is made with no point at the pole.
 
 !*         1.1.1 Preliminary initialisations, call FPSCAW to compute
 !                array KL0.
@@ -193,12 +193,12 @@
 
 !        IIBUFP not used if LLMESSP=.T.
 
-        CALL FPSCAW(LRPOLE,LLPOLE,NDGLG,NFRSTLOFF,
-     &   LLMESSP,NAFPB1,KFPRGP,1,KFPRGP,NDGSAFPH,NDGENFPH,
+        CALL FPSCAW(NFRSTLOFF,
+     &   LLMESSP,NPROMA,KFPRGP,1,KFPRGP,NDGSAFPH,NDGENFPH,
      &   IDIM1N,IDIM1X,IDIM2N,IDIM2X,
      &   NDLUN,NDLUX,NDGUN,NDGUX,
-     &   IFLDX,ISTALAT,NFPEXT,IIBUFP,KBINL,
-     &   KLONN,KLON,KLOS,KLOSS,KLA,KL0)
+     &   IFLDX,ISTALAT,NFPEXT,IIBUFP,NFPWIDE,IGL1,
+     &   KLONN,KLON,KLOS,KLOSS,KLA,KL0,1)
 
         DO JFLD=1,KFIELDS
 
@@ -327,7 +327,7 @@
           ISTROW =NSLBCT(1,JSLBR)
           IENDROW=NSLBCT(2,JSLBR)
           DO JGL=ISTROW,IENDROW
-!            -??? IIBUFP=NLATPBF ?
+!           -??? IIBUFP=NLATPBF ?
             IIBUFP(JGL)=JSLBR+1-NDGSAG
           ENDDO
         ENDDO
@@ -337,12 +337,12 @@
         IDIM2N=NDGSAG
         IDIM2X=NDGENG
 
-        CALL FPSCAW(LRPOLE,LLPOLE,NDGLG,NFRSTLOFF,
+        CALL FPSCAW(NFRSTLOFF,
      &   LLMESSP,NPROMA,KFPRGP,1,KFPRGP,NDGSAG,NDGENG,
      &   IDIM1N,IDIM1X,IDIM2N,IDIM2X,
      &   NDLUN,NDLUX,NDGUN,NDGUX,
-     &   IFLDX,ISTALAT,NFPEXT,IIBUFP,KBINL,
-     &   KLONN,KLON,KLOS,KLOSS,KLA,KL0)
+     &   IFLDX,ISTALAT,NFPEXT,IIBUFP,NFPWIDE,ISTROW,
+     &   KLONN,KLON,KLOS,KLOSS,KLA,KL0,1)
 
         DO JFLD=1,KFIELDS
 
@@ -375,13 +375,8 @@
             ALLOCATE(ZGPP(NPROMA,NGP))
             DO JSLBR=NDGSAG,NSLBR
               IF (NSLBCT(3,JSLBR).EQ.1) THEN
-                IF (LRPOLE.AND.(NDGSUR.GE.1)) THEN
-                  ISTROW=MAX(0,NSLBCT(1,JSLBR))
-                  IENDROW=MIN(NDGLG+1,NSLBCT(2,JSLBR))
-                ELSE
-                  ISTROW=MAX(1,NSLBCT(1,JSLBR))
-                  IENDROW=MIN(NDGLG,NSLBCT(2,JSLBR))
-                ENDIF
+                ISTROW=MAX(1,NSLBCT(1,JSLBR))
+                IENDROW=MIN(NDGLG,NSLBCT(2,JSLBR))
                 IST=NCIST(ISTROW)
                 IEND=NCIEND(IENDROW)
                 CALL SC2RDG(NPROMA,JSLBR,NGP,NIOGPP,NDGSAG,GPPBUF,
@@ -396,32 +391,6 @@
               ENDIF
             ENDDO
             DEALLOCATE(ZGPP)
-
-            IF (LRPOLE.AND.(NDGSUR.GE.1)) THEN
-!                Add poles as mean of nearest row.
-!                * North pole.
-              ISLBRNP=IIBUFP(0)
-              ISLBR1 =IIBUFP(1)
-              ZNP=0.
-              DO JLON=1,NLOENG(1)
-                ZNP=ZNP+ZFPBUF1(NSTABUF(1)+JLON,ISLBR1)
-              ENDDO
-              ZNP=ZNP/NLOENG(1)
-              DO JLON=1,NLOENG(0)
-                ZFPBUF1(NSTABUF(0)+JLON,ISLBRNP)=ZNP
-              ENDDO
-!                * South pole.
-              ISLBRSP=IIBUFP(NDGLG+1)
-              ISLBRNDGL=IIBUFP(NDGLG)
-              ZSP=0.
-              DO JLON=1,NLOENG(NDGLG)
-                ZSP=ZSP+ZFPBUF1(NSTABUF(NDGLG)+JLON,ISLBRNDGL)
-              ENDDO
-              ZSP=ZSP/NLOENG(NDGLG)
-              DO JLON=1,NLOENG(NDGLG+1)
-                ZFPBUF1(NSTABUF(NDGLG+1)+JLON,ISLBRSP)=ZSP
-              ENDDO
-            ENDIF
 
             ZPARFP1=1.
 
@@ -439,20 +408,6 @@
               ENDDO
             ENDDO
 
-            IF (LRPOLE.AND.(NDGSUR.GE.1)) THEN
-!                Add poles as mean of nearest row.
-!                * North pole.
-              ISLBRNP=IIBUFP(0)
-              DO JLON=1,NLOENG(0)
-                ZFPBUF1(NSTABUF(0)+JLON,ISLBRNP)=-999
-              ENDDO
-!                * South pole.
-              ISLBRSP=IIBUFP(NDGLG+1)
-              DO JLON=1,NLOENG(NDGLG+1)
-                ZFPBUF1(NSTABUF(NDGLG+1)+JLON,ISLBRSP)=-999
-              ENDDO
-            ENDIF
-
             ZPARFP1=1.
 
           ELSE
@@ -468,22 +423,19 @@
 
 !          1.2.3 Extrapolar latitudes and extra-longitudes extensions.
 
-          INCR=0
-          IF (LRPOLE) INCR=1
-
           DO JSLBR=NDGSAG,NSLBR
 
-            ISTROW=MAX(1-INCR,NSLBCT(1,JSLBR))
-            IENDROW=MIN(NDGLG+INCR,NSLBCT(2,JSLBR))
+            ISTROW=MAX(1,NSLBCT(1,JSLBR))
+            IENDROW=MIN(NDGLG,NSLBCT(2,JSLBR))
 
             CALL EXTMERB(ISTROW,IENDROW,NPROMA,IFLDX,NDGSAG,NDGENG,
      &       NSTABUF,NLOENG,ZFPBUF1(1,JSLBR+1-NDGSAG))
 
           ENDDO
 
-          DO JGL=1,NDGSUR-INCR
+          DO JGL=1,NDGSUR
 
-            CALL INIPEX(JGL,LRPOLE,NDGLG,NDGSUR,IX,IY)
+            CALL INIPEX(JGL,NDGLG,NDGSUR,IX,IY)
 
             IF(IX.NE.-999)THEN
 
@@ -498,9 +450,9 @@
 
           ENDDO
 
-          DO JGL=NDGLG+1-NDGSUR+INCR,NDGLG
+          DO JGL=NDGLG+1-NDGSUR,NDGLG
 
-            CALL INIPEX(JGL,LRPOLE,NDGLG,NDGSUR,IX,IY)
+            CALL INIPEX(JGL,NDGLG,NDGSUR,IX,IY)
 
             IF(IX.NE.-999)THEN
 

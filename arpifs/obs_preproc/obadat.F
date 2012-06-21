@@ -61,7 +61,7 @@
      &            NCD11DS  ,NCD1MPF  ,NCD1MSV  ,NCD1MLV  ,NCD1MUV  ,
      &            NCD11DLS ,NCD11DVS ,NCD11DSS ,NCD1PV1  ,NCD1PV8  ,
      &            NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C  ,NCD2TL   ,
-     &            NCD1SOH
+     &            NCD1SOH  ,NCD1TSL_NUMSLOTS
       USE YOMANA   , ONLY : NANDAT   ,NANTIM
       USE YOMOBS   , ONLY : LINCREM
       USE YOMOBF   , ONLY : CCPREOBVN
@@ -234,11 +234,12 @@
       
 !*          1.9.7 TOTAL NO. OF TIME SLOTS
 
-      IF(LECMWF) THEN
-        NACTIM=IDDR1(NCD1TM)
+      IF (.NOT.LMESSP) THEN
+        NACTIM = 1
       ELSE
-        NACTIM=NOBFNUM
+        NACTIM = IDDR1(NCD1TSL_NUMSLOTS)
       ENDIF
+      WRITE(NULOUT,*) 'NACTIM: ',NACTIM,' NOBFNUM: ',NOBFNUM
 
 !*          1.9.8 TOTAL NO. OF OBS. DEP.
 
@@ -368,12 +369,12 @@
      &        LATOVOH,LATPASS,LAT1DVA,LAT1DSL,LAT1DUL,LATBICO
 
       ELSE
-        LTOVSOH = .FALSE.
-        LTOPASS = .FALSE.
-        LTO1DVA = .FALSE.
-        LTO1DSL = .FALSE.
-        LTO1DUL = .FALSE.
-        LTOBICO = .FALSE.
+        LTOVSOH = .TRUE.
+        LTOPASS = .TRUE.
+        LTO1DVA = .TRUE.
+        LTO1DSL = .TRUE.
+        LTO1DUL = .TRUE.
+        LTOBICO = .TRUE.
         LSSMIOH = .FALSE.
         LSSPASS = .FALSE.
         LSS1DVA = .FALSE.

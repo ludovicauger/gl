@@ -9,7 +9,7 @@
       USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS
       USE YOMSENS  , ONLY : NPSCAL   ,LOROCTV
       USE YOMCST   , ONLY : RCPD     ,RLVTT
-      USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
+      USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN   ,RLAPDI
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,
      &            SPT      ,SPQ      ,SPO3     ,SPSP     ,SPOR
       USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,
@@ -17,6 +17,7 @@
       USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC
       USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
       USE YOMGRB   , ONLY : NSEC1
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMCAIN  , ONLY : CAININ
       USE YOM_DISTRIBUTED_VECTORS
 
@@ -73,10 +74,12 @@
 !     E.Holm      97-12-15 : Ozone included 
 !     M.Hamrud    98-01-10 : Scalp etc. also as distributed vectors
 !     M.Hamrud    98-03-06 : Stop over-writing spectral orography 
+!     T. Bergot   98-08    : SCALP in FA format (601)
 !    ----------------------------------------------------------------
 !        Modified R. Buizza 96-07-31 Wq weights written in GRIB (conf 601)
 #endif
       IMPLICIT LOGICAL(L)
+      REAL ZSCAL(NVADIM)
 !      -----------------------------------------------------------
 
 !*       1.    Initialize spectral array (used as work space).
@@ -352,42 +355,69 @@
         SCALP_DV = SCALP
         SCALPSQRT_DV = SCALPSQRT
 
-!     2.4   Write the weigth SCALP in unit IESCA 
+!     2.4   Write the weigth SCALP  
 
-!     Write the weigth SCALP in unit IESCA (GRIB format)
 
       IF(NCONF.EQ.601) THEN
         IF(LSCALC) THEN
-          IOMASTER=1
-          IF(MYPROC.EQ.IOMASTER) THEN
-            IRET=0
-            CALL PBOPEN(IESCA,'scalw','W',IRET)
-            IF(IRET.NE.0) THEN
-              WRITE(NULOUT,'('' >> Sub SUSCAL: PBOPEN FAILED'',
+          IF (LECMWF) THEN
+
+! grib format
+
+            IOMASTER=1
+            IF(MYPROC.EQ.IOMASTER) THEN
+              IRET=0
+              CALL PBOPEN(IESCA,'scalw','W',IRET)
+              IF(IRET.NE.0) THEN
+                WRITE(NULOUT,'('' >> Sub SUSCAL: PBOPEN FAILED'',
      &                       '' on scalw'')')
-              WRITE(NULOUT,'(''                IRET='',I10)') IRET
-              CALL ABOR1('SUSCAL: PBOPEN ERROR')
-            ENDIF
+                WRITE(NULOUT,'(''                IRET='',I10)') IRET
+                CALL ABOR1('SUSCAL: PBOPEN ERROR')
+              ENDIF
 
 !     Set some local sectors: set the singular vector number NSEC1(42),
 !     and the ritz value NSEC1(54,55) to 0
 
-            NSEC1(42)=0
-            NSEC1(54)=0
-            NSEC1(55)=0
+              NSEC1(42)=0
+              NSEC1(54)=0
+              NSEC1(55)=0
 
 !     Write using wrtllcz subroutine
 
-            CALL WRTLLCZ(IESCA,SCALP)
-            IRET=0
-            CALL PBCLOSE(IESCA,IRET)
-            IF(IRET.NE.0) THEN
-              WRITE(NULOUT,'('' >> Sub SUSCAL: PBSCLOSE FAILED'',
+              CALL WRTLLCZ(IESCA,SCALP)
+              IRET=0
+              CALL PBCLOSE(IESCA,IRET)
+              IF(IRET.NE.0) THEN
+                WRITE(NULOUT,'('' >> Sub SUSCAL: PBSCLOSE FAILED'',
      &                       '' on scalw'')')
-              WRITE(NULOUT,'(''                IRET='',I10)') IRET
-              CALL ABOR1('SUSCAL: PBSCLOSE ERROR')
-              WRITE(NULOUT,'(''                IRET='',I10)') IRET
+                WRITE(NULOUT,'(''                IRET='',I10)') IRET
+                CALL ABOR1('SUSCAL: PBSCLOSE ERROR')
+                WRITE(NULOUT,'(''                IRET='',I10)') IRET
+              ENDIF
             ENDIF
+          ELSE
+
+! FA format
+
+            WRITE(NULOUT,'('' >> Sub SUSCAL: ecriture fic FA'')')
+            DO JMLOC=1,NUMP
+              IM=MYMS(JMLOC)
+              ZMFACT=1.+REAL(MIN(1,IM))
+              DO JIR=0,MIN(1,IM)
+                DO JN=IM,NSMAX
+                  INM=NASM0(IM)+(JN-IM)*2+JIR
+                  DO JLEV=1,NFLEVL
+                    ILEV=MYLEVS(JLEV)
+                    SPVOR(JLEV,INM)=SPVOR(JLEV,INM)
+     &                              *RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)
+                    SPDIV(JLEV,INM)=SPDIV(JLEV,INM)
+     &                              *RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)
+                  ENDDO
+                ENDDO
+              ENDDO
+            ENDDO
+            CALL CAININ(ZSCAL)
+            CALL WRTSV(ZSCAL,NVADIM,0)
           ENDIF
         ENDIF
       ENDIF

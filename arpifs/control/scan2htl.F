@@ -6,7 +6,7 @@
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,NFFTCR   ,LMLTSK   ,
      &            LIOFOU1  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
-     &            LSLAG    ,LRPOLE   ,LMLTTH   ,LMESSP   ,LALLOPR
+     &            LSLAG    ,LMLTTH   ,LMESSP   ,LALLOPR
       USE YOMFFT   , ONLY : NFFTW
       USE YOMMUL   , ONLY : NTSKCA   ,MLAT     ,NSTKSZ   ,NSTKINC
       USE YOMIOS   , ONLY : LTRACEIO ,NIOFOU1  ,NIOFOU15 ,NBLIOIFB5,
@@ -72,6 +72,8 @@
 !        Modified : 95-12-05 F. Bouttier (alloc trajectory obs arrays)
 !        Modified : 96-02-20 L.Isaksen (Message Passing option added)
 !        Modified : 97-10-02 D. Dent   (replace SECOND by USER_CLOCK)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -236,13 +238,8 @@
         ENDDO
 
         IF(NSLWIDE.NE.0) THEN
-          IF (LRPOLE) THEN
-            IGLN=0
-            IGLX=NDGL+1
-          ELSE
-            IGLN=1
-            IGLX=NDGL
-          ENDIF
+          IGLN=1
+          IGLX=NDGL
           DO JGL=IGLN,IGLX
             CALL EVCLEAR(NSC2EV(JGL))
             CALL EVCLEAR(NSC2EVO(JGL))

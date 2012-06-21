@@ -25,7 +25,7 @@
 !            LDIO        - IO scheme or not.
 !            KFIELD      - number of fields.
 !            KNDGL       - number of Gaussian/Lobatto latitudes (not
-!                          including poles and extra-polar latitudes).
+!                          including extra-polar latitudes).
 !            KNDGNH      - half of the even integer > or = the number
 !                          of Gaussian/Lobatto latitudes.
 !            KNDGSA      - lower bound for Gaussian/Lobatto latitudes.
@@ -76,6 +76,8 @@
 !            to allow use of this routine with a truncation different
 !            from the model one.
 !          - rewriting according to F90 norms.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of obsolete comments about poles.
 !     ------------------------------------------------------------------
 #endif
 

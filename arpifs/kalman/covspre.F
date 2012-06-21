@@ -39,6 +39,8 @@
 !        Original : 92-04-02 Francois Bouttier
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified : 95-12-22 M.Hamrud    Change of ZPHYS layout
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSEFRE   ,NSPEC2
@@ -63,7 +65,7 @@
         DO JK=1,NSEFRE
           ZSPEC(1,NSPINDX(JK))=RCOVK(JK,JJ)
         ENDDO
-        CALL SPEREESM(1,1,ZSPEC,ZPHYS,.FALSE.)
+        CALL SPEREESM(1,1,ZSPEC,ZPHYS)
         DO JLON=1,NDLON
           DO JGL=1,NDGL
             ZTRA(JJ,JLON,JGL)=ZPHYS(JLON+NSTAGP(JGL))
@@ -79,7 +81,7 @@
           DO JJ=1,NSEFRE
             ZSPEC(1,NSPINDX(JK))=ZTRA(JJ,JLON,JGL)
           ENDDO
-          CALL SPEREESM(1,1,ZSPEC,ZPHYS,.FALSE.)
+          CALL SPEREESM(1,1,ZSPEC,ZPHYS)
           DO J1=1,NDLON
             DO J2=1,NDGL
               PDG(JLON,JGL,J1,J2)=ZPHYS(J1+NSTAGP(J2))

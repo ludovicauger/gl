@@ -4,7 +4,7 @@
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,NFTHER   ,
      &            NFPASS   ,NFLSUR   ,NSPEC2
       USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
-      USE YOMCT0   , ONLY : CNMEXP   ,NSTOP    ,LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : CNMEXP   ,NSTOP    ,LELAM
       USE YOMCT2   , ONLY : NSTAR2
       USE YOMOP    , ONLY : CNMCA
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
@@ -66,6 +66,9 @@
 !        D. Giard : 95-12-04 LECHKPS to get Ps instead of ln(Ps)
 !        D. Giard : 96-01-29 more informations about geometry
 !        G. Ganev : 98-04-29 bug in call ESPVDUV: missing CDCONF
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LRPOLE in YOMCT0.
+!         - removal of LRPOLE in 'CALL SPEUVSM' and .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -205,7 +208,7 @@
           ELSE
             LLCOP=.TRUE.
             CALL SPEUVSM(SPVOR(ILEV,1),SPDIV(ILEV,1),ZREEL,ZREDUMY,
-     &       NFLSUR,1,1,LRPOLE)
+     &       NFLSUR,1,1)
           ENDIF
 
 ! v:
@@ -225,7 +228,7 @@
           ELSE
             LLCOP= .TRUE.
             CALL SPEUVSM(SPVOR(ILEV,1),SPDIV(ILEV,1),ZREDUMY,ZREEL,
-     &       NFLSUR,1,1,LRPOLE)
+     &       NFLSUR,1,1)
           ENDIF
 
 ! thermodynamic variables:
@@ -260,7 +263,7 @@
           IF (LELAM) THEN
             CALL ESPEREESM(1,1,ZSPEC,ZREEL)
           ELSE
-            CALL SPEREESM(1,1,ZSPEC,ZREEL,.FALSE.)
+            CALL SPEREESM(1,1,ZSPEC,ZREEL)
           ENDIF
         ENDIF
 

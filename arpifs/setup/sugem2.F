@@ -8,7 +8,7 @@
       USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,
      &            NLOENG   ,NSTAGP   ,NSTTYP   ,NBDYSZ   ,RMUCEN   ,
      &            RLOCEN   ,RSTRET   ,RC2P1    ,RC2M1
-      USE YOMCT0   , ONLY : NFRCO    ,NPRINTLEV,LRPOLE   ,LNHDYN   ,
+      USE YOMCT0   , ONLY : NFRCO    ,NPRINTLEV,LNHDYN   ,
      &            LRPLANE  ,LMESSP   ,LOUTPUT  ,LALLOPR
       USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,
      &            GELAT    ,GECLO    ,GESLO    ,GM       ,GOMVRL   ,
@@ -23,7 +23,7 @@
      &            FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,
      &            FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,
      &            TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL
-      USE YOMDPHY  , ONLY : NTOZ2D   ,NTOZ3D   ,NTSSG
+      USE YOMDPHY  , ONLY : NTOZ1D   ,NTOZ2D   ,NTOZ3D   ,NTSSG
 
 #ifdef DOC
 
@@ -81,6 +81,10 @@
 !          - replace NLOEN by NLOENG, NDGSA by NDGSAG, NDGEN by NDGENG.
 !        V. CASSE: (SPRING 1997): F90 writing, removal of double precision
 !          computations.
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0 and of the code under LRPOLE.
+!        Z. Bencetic Klaic: 98-10-21 ozone coefficients stored in 1d arrays 
+!              (NTOZ1D)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -118,7 +122,8 @@
       IF(LLP)WRITE(IU,9) 'GNORDM   ',SIZE(GNORDM   ),SHAPE(GNORDM   )
       ALLOCATE(GAW (NBDYSZ))
       IF(LLP)WRITE(IU,9) 'GAW      ',SIZE(GAW      ),SHAPE(GAW      )
-      LLSERIALOZON=.NOT.LMESSP.AND.(NTOZ3D.GT.0.OR.NTOZ2D.GT.0)
+      LLSERIALOZON=.NOT.LMESSP.AND.(NTOZ3D.GT.0.OR.NTOZ2D.GT.0
+     &.OR.NTOZ1D.GT.0)
       IF (LLSERIALOZON) THEN
         ALLOCATE(NGPLAT (NBDYSZ))
         IF(LLP)WRITE(IU,9) 'NGPLAT   ',SIZE(NGPLAT   ),SHAPE(NGPLAT   )
@@ -216,18 +221,10 @@
         ZUS2C = 0.5 / RSTRET
         DO JGL = ISTLAT,IENDLAT
           IGLG=MYLATS(JGL)
-          IF (LRPOLE) THEN
-            IF ((IGLG.LT.0).OR.(IGLG.GT.NDGLG+1)) THEN
-              ZINCR=RPI
-            ELSE
-              ZINCR=0.
-            ENDIF
+          IF ((IGLG.LE.0).OR.(IGLG.GE.NDGLG+1)) THEN
+            ZINCR=RPI
           ELSE
-            IF ((IGLG.LE.0).OR.(IGLG.GE.NDGLG+1)) THEN
-              ZINCR=RPI
-            ELSE
-              ZINCR=0.
-            ENDIF
+            ZINCR=0.
           ENDIF
           ZDPISNL= 2*RPI/REAL(NLOENG(IGLG))
           ZMUNUM = RC2M1 + RC2P1 * RMU(IGLG)
@@ -259,8 +256,7 @@
             GNORDL(IROF)=0.
             GNORDM(IROF)=1.
             IF ((.NOT.LMESSP).AND.(IGLG.LT.1.OR.IGLG.GT.NDGL)) THEN
-!             zero is definite value for poles, provisional value for other
-!             extrapolar latitudes before call to EXTPOLB.
+!             zero is provisional value for extrapolar latitudes.
               GAW(IROF)=0.
             ELSE
               GAW(IROF)=RW(IGLG)/(REAL(NLOENG(IGLG))*GM(IROF)**2)
@@ -285,18 +281,10 @@
 
         DO  JGL = ISTLAT,IENDLAT
           IGLG  = MYLATS(JGL)
-          IF (LRPOLE) THEN
-            IF ((IGLG.LT.0).OR.(IGLG.GT.NDGLG+1)) THEN
-              ZINCR=RPI
-            ELSE
-              ZINCR=0.
-            ENDIF
+          IF ((IGLG.LE.0).OR.(IGLG.GE.NDGLG+1)) THEN
+            ZINCR=RPI
           ELSE
-            IF ((IGLG.LE.0).OR.(IGLG.GE.NDGLG+1)) THEN
-              ZINCR=RPI
-            ELSE
-              ZINCR=0.
-            ENDIF
+            ZINCR=0.
           ENDIF
           ZDPISNL= 2.*RPI/REAL(NLOENG(IGLG))
           ZSLAC = RMU(IGLG)
@@ -342,8 +330,7 @@
             GNORDL(IROF) = ZSA1 * ZQM2
             GNORDM(IROF) = ZCA1 * ZQM2
             IF ((.NOT.LMESSP).AND.(IGLG.LT.1.OR.IGLG.GT.NDGL)) THEN
-!             zero is definite value for poles, provisional value for other
-!             extrapolar latitudes before call to EXTPOLB.
+!             zero is provisional value for extrapolar latitudes.
               GAW(IROF)=0.
             ELSE
               GAW(IROF)=RW(IGLG)/(REAL(NLOENG(IGLG))*GM(IROF)**2)
@@ -421,18 +408,10 @@
 
       DO JGL = ISTLAT,IENDLAT
         IGLG=MYLATS(JGL)
-        IF (LRPOLE) THEN
-          IF ((IGLG.LT.0).OR.(IGLG.GT.NDGLG+1)) THEN
-            ZINCR=RPI
-          ELSE
-            ZINCR=0.
-          ENDIF
+        IF ((IGLG.LE.0).OR.(IGLG.GE.NDGLG+1)) THEN
+          ZINCR=RPI
         ELSE
-          IF ((IGLG.LE.0).OR.(IGLG.GE.NDGLG+1)) THEN
-            ZINCR=RPI
-          ELSE
-            ZINCR=0.
-          ENDIF
+          ZINCR=0.
         ENDIF
         ZDPISNL=2.*RPI/REAL(NLOENG(IGLG))
         IF ( LMESSP ) THEN

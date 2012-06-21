@@ -16,10 +16,11 @@
       USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,
      &            SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,
      &            SIB      ,SIMO     ,SIMI     ,SIVP     ,SIRUB    ,
+     &            SITRUB   ,SIPRUB   ,
      &            S2ETA    ,NSREFDHU ,NLOSP    ,NVLAG    ,NWLAG    ,
      &            NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,NVINTSL  ,
      &            NITMP    ,NSITER   ,NSREFDH  ,NORMV    ,NSLTOR   ,
-     &            NDLNPR   ,NODEC    ,TSTEP    ,TDT      ,REPS1    ,
+     &            NDLNPR   ,TSTEP    ,TDT      ,REPS1    ,
      &            REPS2    ,RKROMA   ,REPSP1   ,REXPDH   ,HDIRVOR  ,
      &            HDIRDIV  ,HDIRT    ,HDIRQ    ,HDIRPD   ,HDIRVD   ,
      &            HDIRSV   ,HDIRSP   ,HDUTIME  ,RSTRETE  ,REXPDHU  ,
@@ -28,7 +29,7 @@
      &            BETADT   ,BETAZQ   ,REFGEO   ,SIPR     ,SITR     ,
      &            SIQR     ,SITIME   ,SIRPRG   ,SIRPRN   ,FRANDH   ,
      &            SLEVDH   ,SLEVDH2  ,VMXPLA   ,VNORM    ,VMAX1    ,
-     &            VMAX2    ,VESL     ,VESLA    ,RHYDR0   ,FLCCRI   ,
+     &            VMAX2    ,VESL     ,RHYDR0   ,FLCCRI   ,
      &            RFREIN   ,REPSM1   ,REPSM2   ,RCMSLP0  ,XIDT     ,
      &            VETAON   ,VETAOX   ,HDFRVOR  ,HDFRDIV  ,HDFRT    ,
      &            HDFRQ    ,HDFRPD   ,HDFRVD   ,HDFRSV   ,HDFRSP   ,
@@ -36,8 +37,8 @@
      &            LCORAN   ,LIMPF    ,LQMW     ,LQMHW    ,LQMT     ,
      &            LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,LQMHQ    ,
      &            LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,LQMVD    ,
-     &            LQMHVD   ,L2TLAW   ,L2TLAT   ,LEVGO    ,L2TLFF   ,
-     &            LHVSV    ,LSETTLS  ,LELTRA   ,RTEMRB
+     &            LQMHVD   ,LEVGO    ,L2TLFF   ,
+     &            LHVSV    ,LSETTLS  ,LELTRA   ,LCUTRA   ,RTEMRB
       USE YOMCST   , ONLY : RG       ,R        ,RD
       USE YOMJG    , ONLY : LSTABAL  ,LJBENER  ,SIBI
       USE YOMNMIA  , ONLY : LCONMO
@@ -173,14 +174,14 @@
 !        K. YESSAD (MARCH 1996):
 !            - New switch LCORAN.
 !        Modified by K. YESSAD (AUGUST 1996):
-!               - Hermite cubic vertical interpolations for passive scalars.
-!                 Not yet coded for plane geometry.
-!                 Not yet coded for CUD-5 scheme.
-!               - New variables VETAON and VETAOX to bound vertical position
-!                 of the origin point. Equivalent of what existed in the
-!                 cycle 15 is VETAON=VETAOX=1.
-!               - Change for some default values (SL and HDIF schemes).
-!               - Removal of variable uncentering.
+!            - Hermite cubic vertical interpolations for passive scalars.
+!              Not yet coded for plane geometry.
+!              Not yet coded for CUD-5 scheme.
+!            - New variables VETAON and VETAOX to bound vertical position
+!              of the origin point. Equivalent of what existed in the
+!              cycle 15 is VETAON=VETAOX=1.
+!            - Change for some default values (SL and HDIF schemes).
+!            - Removal of variable uncentering.
 !        M. TOLSTYKH (OCT 1996): Fourier space horizontal diffusion
 !        C. Temperton : 96-10-23 : Default timesteps for 2TL scheme
 !                                  - also default values for T159, T319
@@ -194,6 +195,18 @@
 !        K. YESSAD (98-05-07): use of L2TLFF also for non lagged physics,
 !         NSTTYP=2, 3TLSLI scheme. 
 !        J. Boutahar : 98-06-15 : LJBENER to FALSE in case LELAM
+!        K. YESSAD (98-08-05): cleanings.
+!            - Removal of NODEC, L2TLAT, L2TLAW.
+!            - Redefinition of NVLAG for 2D model:
+!              NVLAG<0: Lagrangian formulation of continuity eqn.
+!              NVLAG>0: Conventional formulation of continuity eqn.
+!            - Redefinition of NWLAG for 2D model for consistency with 3D:
+!              NWLAG=1 becomes NWLAG=2.
+!            - Cleaning in some tests.
+!            - Add LCUTRA in YOMDYN and NAMDYN.
+!            - Removal of VESLA.
+!            - LEVGO set to F by default for EUL model (if LECMWF=F).
+! 
 !     ------------------------------------------------------------------
 
 #endif
@@ -489,6 +502,7 @@
         IF (LL2D) THEN
           XIDT=0.0
           LELTRA=LTWOTL
+          LCUTRA=.FALSE.
           LADVF=.FALSE.
           L2TLFF=.FALSE.
           LIMPF=.TRUE.
@@ -497,6 +511,7 @@
         ELSE
           XIDT=0.05
           LELTRA=.FALSE.
+          LCUTRA=.FALSE.
           L2TLFF=.TRUE.
           LSETTLS=LTWOTL
           IF(NCONF.EQ.1.AND.LSLAG.AND.LTWOTL) THEN
@@ -513,13 +528,9 @@
           ENDIF
         ENDIF
         VESL=0.
-        VESLA=0.
         LVADL =.TRUE.
         LVADRES =.FALSE.
         LCORAN=.TRUE.
-        L2TLAW=.FALSE.
-        L2TLAT=.FALSE.
-        NODEC=1
         LEVGO=.TRUE.
       ELSE
         LIMPF=.FALSE.
@@ -538,25 +549,18 @@
         L2TLFF=.FALSE.
         LSETTLS=.FALSE.
         LELTRA=.FALSE.
+        LCUTRA=.FALSE.
         NITMP=2
-        L2TLAW=.FALSE.
-        L2TLAT=.FALSE.
-        NODEC=1
-        LEVGO=.TRUE.
         IF (LSLAG) THEN
           NLOSP=0
           BETADT=1.0
           VESL=0.1
-          IF (LL2D) THEN
-            VESLA=0.
-          ELSE
-            VESLA=0.1
-          ENDIF
+          LEVGO=.TRUE.
         ELSE
           NLOSP=1
           BETADT=0.75
           VESL=0.
-          VESLA=0.
+          LEVGO=.FALSE.
         ENDIF
       ENDIF
 
@@ -581,13 +585,8 @@
         ENDIF
         LQMV  = .TRUE.
       ELSE
-        IF (LL2D) THEN
-          NVLAG=1
-          NWLAG=1
-        ELSE
-          NVLAG=3
-          NWLAG=3
-        ENDIF
+        NVLAG=3
+        NWLAG=3
         NTLAG=3
         NSPDLAG=3
         NSVDLAG=3
@@ -657,16 +656,16 @@
 
 !     For SLI scheme, VETAON=VETAOX=0 highly desirable for ozon.
       IF (NFPASS.EQ.0) THEN
-!        Provisional maintain of the old solution.
+!       * Provisional maintain of the old solution.
         VETAON=1
         VETAOX=1
       ELSE
         IF (LVENIN) THEN
-!           VETAON and VETAOX are "inactive" in this case.
+!         * VETAON and VETAOX are "inactive" in this case.
           VETAON=1
           VETAOX=1
         ELSE
-!           Highly desirable value especially for ozon.
+!         * Highly desirable value especially for ozon.
           VETAON=0
           VETAOX=0
         ENDIF
@@ -677,11 +676,13 @@
       ENDIF
 
       RHYDR0=1.0
-
-      RTEMRB=280.
-
       NDLNPR=0
-
+      IF (LRUBC) THEN
+        RTEMRB=280.
+        SITRUB=0.
+        SIPRUB=0.
+        NDLNPR=1
+      ENDIF
       IF (NOPGMR.EQ.2) THEN
         RSTRETE=-999.
       ENDIF
@@ -728,14 +729,31 @@
       ENDIF
 
       IF (LL2D) THEN
-        IF (NVLAG.LT.1.OR.NVLAG.GT.3) THEN
-          WRITE(KULOUT,*) '2D MODEL. NVLAG MUST BE BETWEEN 1 AND 3.'
+
+!       * N[X]LAG out of bounds?
+        IF ((NVLAG.NE.1).AND.(NVLAG.NE.3).AND.(NVLAG.NE.-2)) THEN
+          WRITE(KULOUT,*) '2D MODEL. NVLAG MUST BE -2 OR 1 OR 3.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
-        IF (NWLAG.NE.1.AND.NWLAG.NE.3) THEN
-          WRITE(KULOUT,*) '2D MODEL. NWLAG MUST BE 1 OR 3.'
+        IF ((NVLAG.EQ.-2).AND.LTWOTL) THEN
+          WRITE(KULOUT,*) '2D MODEL. 2TLSL NOT CODED FOR NVLAG=-2.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
+        IF (NWLAG.NE.2.AND.NWLAG.NE.3) THEN
+          WRITE(KULOUT,*) '2D MODEL. NWLAG MUST BE 2 OR 3.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+!       * Use LSETTLS=T when not coded?
+        IF (LSETTLS.AND.LELTRA) THEN
+          WRITE(NULOUT,*) 'LSETTLS and LELTRA CANNOT BOTH BE TRUE.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+        IF (LSETTLS.AND..NOT.(NWLAG.EQ.3.AND.NVLAG.EQ.3
+     &   .AND.LTWOTL)) THEN
+          WRITE(NULOUT,*) 'LSETTLS ONLY WORKS WITH NWLAG=NVLAG=3'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+!       *  Proper use of LADVF/LIMPF?
         IF (LADVF.AND.LIMPF) THEN
           WRITE(NULOUT,*) 'LADVF and LIMPF CANNOT BOTH BE TRUE.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
@@ -744,16 +762,30 @@
           WRITE(NULOUT,*) 'FOR 2TL, LADVF OR LIMPF MUST BE TRUE.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
-        IF (LSETTLS.AND.LELTRA) THEN
-          WRITE(NULOUT,*) 'LSETTLS and LELTRA CANNOT BOTH BE TRUE.'
-          CALL ABOR1('SUDYN: ABOR1 CALLED')
-        ENDIF
         IF (LIMPF.AND.(NSTTYP.NE.1.OR.RSTRET.NE.1.0)) THEN
           WRITE(NULOUT,*) 'LIMPF CANNOT BE USED WITH TILTING OR',
-     $                    ' STRETCHING.'
+     &     ' STRETCHING.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
+!       * Use unavailable CUD-5 interpolations?
+        IF (LCUD) THEN
+          WRITE(NULOUT,*) 'CUD-5 INTERP NOT AVAILABLE FOR 2D MODEL.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+!       * Use LEVGO=T when not available?
+        IF (LEVGO.AND.(.NOT.LSLAG)) THEN
+          WRITE(NULOUT,*) 'LEVGO=T CAN BE USED ONLY FOR SL SCHEME.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+        IF (LEVGO.AND.LSLAG.AND.(NVLAG.LT.0)) THEN
+          WRITE(NULOUT,*) 'LEVGO=T CANNOT BE USED FOR LAGRANGIAN',
+     &     ' FORMULATION OF CONTINUITY EQUATION.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+
       ELSE
+
+!       * N[X]LAG out of bounds?
         IF (NVLAG.LT.1.OR.NVLAG.GT.3) THEN
           WRITE(NULOUT,*) '3D MODEL. NVLAG MUST BE BETWEEN 1 AND 3.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
@@ -770,15 +802,40 @@
           WRITE(NULOUT,*) '3D MODEL. NTLAG MUST BE BETWEEN 1 AND 3.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
-        IF (LSETTLS.AND..NOT.(NWLAG.EQ.3.AND.NTLAG.EQ.3.AND.NVLAG.EQ.3
-     &      .AND.LTWOTL)) THEN
-          WRITE(NULOUT,*) 'LSETTLS ONLY WORKS WITH NWLAG=NTLAG=NVLAG=3'
-          CALL ABOR1('SUDYN: ABOR1 CALLED')
-        ENDIF
-        IF (LVENIN.AND.(NQLAG.LT.1.OR.NQLAG.GT.2)) THEN
+        IF (NQLAG.LT.1.OR.NQLAG.GT.2) THEN
           WRITE(NULOUT,*) '3D MODEL. NQLAG MUST BE BETWEEN 1 AND 2.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
+        IF (LNHDYN.AND.(NSPDLAG.LT.1.OR.NSPDLAG.GT.3)) THEN
+          WRITE(NULOUT,*) '3D MODEL. NSPDLAG MUST BE BETWEEN 1 AND 3.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+        IF (LNHDYN.AND.(NSVDLAG.LT.1.OR.NSVDLAG.GT.3)) THEN
+          WRITE(NULOUT,*) '3D MODEL. NSVDLAG MUST BE BETWEEN 1 AND 3.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+!       * Use LSETTLS=T when not coded?
+        IF (LSETTLS.AND..NOT.(NWLAG.EQ.3.AND.NTLAG.EQ.3.AND.NVLAG.EQ.3
+     &   .AND.LTWOTL)) THEN
+          WRITE(NULOUT,*) 'LSETTLS ONLY WORKS WITH NWLAG=NTLAG=NVLAG=3'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+        IF (LNHDYN.AND.LSETTLS.AND..NOT.(NSPDLAG.EQ.3.AND.NSVDLAG.EQ.3
+     &   .AND.LTWOTL)) THEN
+          WRITE(NULOUT,*) 'LSETTLS ONLY WORKS WITH NSPDLAG=NSVDLAG=3'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+!       * Use LVENIN=T when not coded?
+        IF (LVENIN.AND.LTWOTL) THEN
+          WRITE(NULOUT,*) 'LVENIN ONLY WORKS FOR 3TLSL SCHEME'
+          WRITE(NULOUT,*) 'FOR 2TL, LVENIN MUST BE FALSE.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+        IF (LVENIN.AND.LNHDYN) THEN
+          WRITE(NULOUT,*) 'LVENIN ONLY WORKS FOR HYDROSTATIC MODEL'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+!       *  Proper use of LADVF/LIMPF?
         IF (LADVF.AND.LIMPF) THEN
           WRITE(NULOUT,*) 'LADVF and LIMPF CANNOT BOTH BE TRUE.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
@@ -787,29 +844,31 @@
           WRITE(NULOUT,*) 'FOR 2TL, LADVF OR LIMPF MUST BE TRUE.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
-        IF (LTWOTL.AND.LVENIN) THEN
-          WRITE(NULOUT,*) 'FOR 2TL, LVENIN MUST BE FALSE.'
+        IF (LIMPF.AND.(NSTTYP.NE.1.OR.RSTRET.NE.1.0)) THEN
+          WRITE(NULOUT,*) 'LIMPF CANNOT BE USED WITH TILTING OR',
+     &     ' STRETCHING.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
-        IF (.NOT.LTWOTL.AND.(NODEC.EQ.2)) THEN
-          WRITE(NULOUT,*) 'FOR 3TL, NODEC=1 ONLY '
-     &     ,'(first order decentering).'
+!       * Use unavailable CUD-5 interpolations?
+        IF (LCUD.AND.LMESSP) THEN
+          WRITE(NULOUT,*) 'CUD-5 INTERP NOT AVAILABLE FOR DM CODE.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
+!       * Use LHVSV when not coded?
         IF (LHVSV.AND.LRPLANE) THEN
-          WRITE(NULOUT,*) 'FOR 2TL, LHVSV=T'
-     &     ,' not yet coded for plane geometry.'
+          WRITE(NULOUT,*) 'LHVSV=T NOT CODED FOR PLANE GEOMETRY.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
         IF (LHVSV.AND.LCUD) THEN
-          WRITE(NULOUT,*) 'FOR 2TL, LHVSV=T'
-     &     ,' not yet coded for CUD5 interpolations.'
+          WRITE(NULOUT,*) 'LHVSV=T NOT CODED FOR CUD5 INTERPOLATIONS.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
+!       * Proper use of LSITRIC?
         IF (LSITRIC.AND.(LIMPF.OR.LSIDG)) THEN
           WRITE(NULOUT,*) 'LSITRIC MUST BE FALSE.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
+!       * Use Eulerian scheme with options only available in SL?
         IF(LADVAMV.AND..NOT.LSLAG) THEN
           WRITE(NULOUT,*) ' LADVAMV=TRUE NOT ALLOWED IN EULERIAN.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
@@ -818,39 +877,66 @@
           WRITE(NULOUT,*) ' LGPO3=TRUE NOT ALLOWED IN EULERIAN.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
-        IF(LGPO3.AND.LCUD) THEN
+!       * Use CUD-5 interpolations for variables not available with this option?
+        IF(LCUD.AND.LGPO3) THEN
           WRITE(NULOUT,*) ' CUD-5 INTERPOLATIONS NOT YET CODED',
      &     ' FOR PROGNOSTIC GRID-POINT OZONE (LGPO3=TRUE).'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
-        IF (LIMPF.AND.(NSTTYP.NE.1.OR.RSTRET.NE.1.0)) THEN
-          WRITE(NULOUT,*) 'LIMPF CANNOT BE USED WITH TILTING OR',
-     $                    ' STRETCHING.'
+        IF(LCUD.AND.LNHDYN) THEN
+          WRITE(NULOUT,*) ' CUD-5 INTERPOLATIONS NOT YET CODED',
+     &     ' FOR NON HYDROSTATIC VARIABLES.'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
+!       * Use unavailable LCUTRA option?
+        IF (LCUTRA) THEN
+          WRITE(NULOUT,*) ' LCUTRA=T NOT AVAILABLE FOR 3D MODEL '
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+!       * Use unavailable LELTRA option?
+        IF (LELTRA) THEN
+          WRITE(NULOUT,*) ' LELTRA=T NOT AVAILABLE FOR 3D MODEL '
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+!       * Use LEVGO=T when not available?
+        IF (LEVGO.AND.(.NOT.LSLAG)) THEN
+          WRITE(NULOUT,*) 'LEVGO=T CAN BE USED ONLY FOR SL SCHEME.'
+          CALL ABOR1('SUDYN: ABOR1 CALLED')
+        ENDIF
+
       ENDIF
 
-!     Check settings of BETADT and XIDT:
-      IF (LSLAG.AND.LTWOTL) THEN
-        BETADT=1.0
-      ELSE
-        XIDT=0.0
-      ENDIF
+!     Check settings of BETADT and XIDT.
+!     Reset VESL to zero when XIDT is non zero.
       IF (LL2D) THEN
         XIDT=0.0
+      ELSE
+        IF (LSLAG.AND.LTWOTL) THEN
+          BETADT=1.0
+          IF (XIDT.GT.0.) THEN
+            WRITE(NULOUT,*) ' SUDYN: NON-ZERO XIDT IS REQUESTED,',
+     &       ' SO VESL IS RESET TO ZERO.'
+            VESL=0.
+          ENDIF
+          IF (XIDT.LT.0.) THEN
+            WRITE(NULOUT,*) ' SUDYN: XIDT<0. NOT ALLOWED,',
+     &       ' SO XIDT IS RESET TO ZERO.'
+            XIDT=0.
+          ENDIF
+        ELSE
+          XIDT=0.0
+        ENDIF
       ENDIF
 
 !     Check L2TLFF and reset if necessary:
 !     Refined computation of 2*Omega*Vec*r can be activated only if:
 !      - 3TL SLI scheme, LADVF=.T., LCORAN=.T. or
 !        2TL SL scheme, LADVF=.T., LCORAN=.T., 
-!        no anterior point (NODEC=1, L2TLAW=F, L2TLAT=F).
 !      - NWLAG=3.
 
       LL2TLFFX=L2TLFF.AND.LADVF.AND.LCORAN
       LL3TLSLI=LSLAG.AND.(.NOT.LTWOTL).AND.(.NOT.LVENIN)
-      LLNOANT=(NODEC.EQ.1).AND.(.NOT.L2TLAW).AND.(.NOT.L2TLAT)
-      LL2TLNOANT=LSLAG.AND.LTWOTL.AND.LLNOANT
+      LL2TLNOANT=LSLAG.AND.LTWOTL
       IF ((LL3TLSLI.OR.LL2TLNOANT).AND.(NWLAG.EQ.3).AND.LL2TLFFX) THEN
         L2TLFF=.TRUE.
       ELSE
@@ -900,9 +986,9 @@
           WRITE(KULOUT,*)'Radiative upper boundary not ready for ARPEGE'
           WRITE(KULOUT,*)'with LRUBC=.T. you can run Aladin only'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
-        ELSEIF (NLOSP.NE.1 .OR. NDLNPR.NE.1 .OR. NSITER.NE.1) THEN  
-          WRITE(KULOUT,*)'for LRUBC' 
-          WRITE(KULOUT,*)'is needed NLOSP=1, NDLNPR=1, NSITER=1'
+        ELSEIF (NDLNPR.NE.1 .OR. NSITER.NE.1) THEN  
+          WRITE(KULOUT,*)'for LRUBC=.T.' 
+          WRITE(KULOUT,*)'is needed NDLNPR=1, NSITER=1'
           CALL ABOR1('SUDYN: ABOR1 CALLED')
         ENDIF
       ENDIF
@@ -1026,9 +1112,7 @@
      &   VETAON,VETAOX
       WRITE(UNIT=KULOUT,FMT=
      &  '('' N.B.: VMAX1, VMAX2 WILL BE RECOMPUTED IN SUSC2'')')
-      WRITE(UNIT=KULOUT,FMT='('' VESL  = '',E10.4
-     &                       ,'' VESLA = '',E10.4)')
-     &              VESL,VESLA
+      WRITE(UNIT=KULOUT,FMT='('' VESL  = '',E10.4)') VESL
       WRITE(UNIT=KULOUT,FMT='('' LVADL = '',L2)') LVADL
       WRITE(UNIT=KULOUT,FMT='('' LVADRES = '',L2)') LVADRES
       WRITE(UNIT=KULOUT,FMT='('' LIMPF = '',L2)') LIMPF
@@ -1037,17 +1121,19 @@
       WRITE(UNIT=KULOUT,FMT='('' L2TLFF = '',L2)') L2TLFF
       WRITE(UNIT=KULOUT,FMT='('' LSETTLS = '',L2)') LSETTLS
       WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
+      WRITE(UNIT=KULOUT,FMT='('' LCUTRA = '',L2)') LCUTRA
       WRITE(UNIT=KULOUT,FMT='('' LEVGO = '',L2)') LEVGO
-      WRITE(UNIT=KULOUT,FMT='('' L2TLAW = '',L2)') L2TLAW
-      WRITE(UNIT=KULOUT,FMT='('' L2TLAT = '',L2)') L2TLAT
-      WRITE(UNIT=KULOUT,FMT='('' NODEC = '',I1)') NODEC
       WRITE(UNIT=KULOUT,FMT='('' RCMSLP0 ='',E14.8)') RCMSLP0
       WRITE(UNIT=KULOUT,FMT='('' RHYDR0= '',E10.4)') RHYDR0
-      WRITE(UNIT=KULOUT,FMT='('' RTEMRB= '',E10.4)') RTEMRB
       WRITE(UNIT=KULOUT,FMT='('' LFREIN = '',L2,'' RFREIN = '',E14.8
      &                     ,'' FLCCRI = '',E14.8)')
      &      LFREIN,RFREIN,FLCCRI
       WRITE(UNIT=KULOUT,FMT='('' NDLNPR= '',I1)') NDLNPR
+      IF (LRUBC) THEN 
+        WRITE(UNIT=KULOUT,FMT='('' RTEMRB= '',E10.4)') RTEMRB
+        WRITE(UNIT=KULOUT,FMT='('' SITRUB= '',E10.4)') SITRUB
+        WRITE(UNIT=KULOUT,FMT='('' SIPRUB= '',E10.4)') SIPRUB
+      ENDIF
 
 !     ------------------------------------------------------------------
 

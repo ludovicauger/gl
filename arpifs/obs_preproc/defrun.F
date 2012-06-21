@@ -39,7 +39,8 @@
      &            LSLRW10  ,LSLRT2   ,LSLRRH2  ,LHDREJ   ,LHDRW10  ,
      &            LHDRT2   ,LHDRRH2  ,LSCASUR  ,LPRTGOM  ,NOCTRQ   ,
      &            NTIMSL   ,NUMTIM   ,NOBSHOR  ,NSUSDO   ,RDINLAT  ,
-     &            RDISLAT  ,RDIWLON  ,RDIELON  ,LOBSSU
+     &            RDISLAT  ,RDIWLON  ,RDIELON  ,LOBSSU   ,LMFSCRE  ,
+     &            LMFSCREEN
       USE QACOBS   , ONLY : OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON
       USE YOMCMA   , ONLY : NMXVAR   ,NDEPLISL ,NDEPLIST ,NODEPT
       USE YOMCOSJO , ONLY : NOTAREA  ,NOTVAR   ,NOTSOBT  ,NITERQC  ,
@@ -55,6 +56,9 @@
       USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D  ,LSIGL    ,RMIND_TOV,
      &            RFIND_TOV,RMIND_SSMI,RFIND_SSMI,RMIND_SATOB,
      &            RFIND_SATOB
+      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
+     &                      NTEMP    ,NPILOT   ,NSATEM   ,NSCATT   ,
+     &                      NPAOB    ,NRARAD
 
       IMPLICIT LOGICAL(L)
 
@@ -68,15 +72,14 @@
 !*       1.       DEFINE DEFAULT VALUES
 !                 ---------------------
 
-      IF ( LCANARI ) THEN
-!             DEFINE AREA WITHIN WHICH OBSERVATIONS ARE USED
-        OBNLAT= 90.
-        OBSLAT=-90.
-        OBWLON=-180.
-        OBELON= 180.
-      ENDIF
+!          1.1   DEFINE AREA WITHIN WHICH OBS. ARE USED IN THE FRENCH O.I.
 
-!*         1.4   ARE DIAGNOSTICS REQUESTED? IF SO, FOR WHAT AREA?
+      OBNLAT= 90.
+      OBSLAT=-90.
+      OBWLON=-180.
+      OBELON= 180.
+
+!*         1.2   ARE DIAGNOSTICS REQUESTED? IF SO, FOR WHAT AREA?
 
       LOBAPR=.FALSE.
       LOBSSU=.FALSE.
@@ -86,14 +89,14 @@
       RDIELON=999.
       NOCTRQ=999
 
-!*         1.5   DEFINE ANALYSIS AREA
+!*         1.3   DEFINE ANALYSIS AREA
 
       ALATNB=  90.
       ALATSB= -90.
       ALONWB=-180.
       ALONEB= 180.
 
-!*         1.6   DEFINE DEPARTURES/UPDATES TO BE SAVED
+!*         1.4   DEFINE DEPARTURES/UPDATES TO BE SAVED
 
       DO JDEP = 0,NDEPLISL
         NDEPLIST(JDEP) = 0
@@ -109,11 +112,11 @@
 !     LOBCLN   CLEAN THE NON WANTED WAGONS OF THE OBS ARRAY
       LOBCLN =.FALSE.
 
-!*         1.7   OBSERVATION INTERPOLATION TECHNIQUE
+!*         1.5   OBSERVATION INTERPOLATION TECHNIQUE
 
       NOBSHOR = 203
 
-!*         1.8   SEA/LAND REJECTION SWITCH
+!*         1.6   SEA/LAND REJECTION SWITCH
 
       LSLREJ = .TRUE.
       LSLRW10= .TRUE.
@@ -125,19 +128,19 @@
       LHDRRH2= .TRUE.
 
 
-!*          1.9.1 USE FOR SCAT THE SAME OBS OPERATOR AS FOR SYNOP WINDS
+!*          1.7.1 USE FOR SCAT THE SAME OBS OPERATOR AS FOR SYNOP WINDS
       LSCASUR = .TRUE.
 
-!*          1.9.2 USE OF QUADRATIC COST FUNCTION FOR SCATT
+!*          1.7.2 USE OF QUADRATIC COST FUNCTION FOR SCATT
       LQSCATT = .FALSE.
 
-!*          1.9.3 DIAGNOSTIC PRINT OF GOM ARRAYS
+!*          1.7.3 DIAGNOSTIC PRINT OF GOM ARRAYS
       LPRTGOM = .TRUE.
 
-!*         1.10 LVARQCG: VAR-QC GLOBAL SWITCH, AND
-!*              LVARQC:  SWITCH, BY VARIABLE AND OBS. TYPES
-!*              RAQC  :  GROSS ERR PROB. BY VARIABLE AND OBS. TYPES
-!*              RLQC  :  RANGE OF POSSIBLE VALUES, IN STD DEVIATIONS
+!*         1.8  LVARQCG : VAR-QC GLOBAL SWITCH, AND
+!*              LVARQC  : SWITCH, BY VARIABLE AND OBS. TYPES
+!*              RAQC    : GROSS ERR PROB. BY VARIABLE AND OBS. TYPES
+!*              RLQC    : RANGE OF POSSIBLE VALUES, IN STD DEVIATIONS
 
 
       IF(LECMWF) THEN
@@ -149,7 +152,8 @@
       RAQC  (:,:) = RMDI
       RLQC  (:,:) = RMDI
 
-!*          1.10.1 SYNOP
+!*          1.8.1 SYNOP
+
       LVARQC( 1,1) = .TRUE.
       RAQC  ( 1,1) = 0.00001
       RLQC  ( 1,1) = 5.0
@@ -166,7 +170,8 @@
       RAQC  (16,1) = 0.01
       RLQC  (16,1) = 5.0
 
-!*          1.10.2 AIREP
+!*          1.8.2 AIREP
+
       LVARQC( 1,2) = .TRUE.
       RAQC  ( 1,2) = 0.00006
       RLQC  ( 1,2) = 5.0
@@ -177,7 +182,8 @@
       RAQC  ( 7,2) = 0.02
       RLQC  ( 7,2) = 5.0
 
-!*          1.10.3 SATOB
+!*          1.8.3 SATOB
+
       LVARQC( 1,3) = .TRUE.
       RAQC  ( 1,3) = 0.05
       RLQC  ( 1,3) = 2.00
@@ -185,7 +191,8 @@
       RAQC  ( 2,3) = 0.05
       RLQC  ( 2,3) = 2.00
 
-!*          1.10.4 DRIBU
+!*          1.8.4 DRIBU
+
       LVARQC( 1,4) = .TRUE.
       RAQC  ( 1,4) = 0.005
       RLQC  ( 1,4) = 5.0
@@ -199,7 +206,8 @@
       RAQC  (16,4) = 0.1
       RLQC  (16,4) = 5.0
 
-!*          1.10.5 TEMP
+!*          1.8.5 TEMP
+
       LVARQC( 1,5) = .TRUE.
       RAQC  ( 1,5) = 0.001
       RLQC  ( 1,5) = 5.0
@@ -219,7 +227,8 @@
       RAQC  (19,5) = 0.01
       RLQC  (19,5) = 5.0
 
-!*          1.10.6 PILOT
+!*          1.8.6 PILOT
+
       LVARQC( 1,6) = .TRUE.
       RAQC  ( 1,6) = 0.001
       RLQC  ( 1,6) = 5.0
@@ -227,7 +236,7 @@
       RAQC  ( 2,6) = 0.001
       RLQC  ( 2,6) = 5.0
 
-!*          1.10.7 SATEM/TOVS
+!*          1.8.7 SATEM/TOVS
 
       LVARQC(13,7)=.TRUE.
       RAQC(13,7)=0.01
@@ -236,7 +245,8 @@
       RAQC(23,7)=0.40
       RLQC(23,7)=3.0
 
-!*          1.10.8 PAOB
+!*          1.8.8 PAOB
+
       LVARQC( 8,8) = .TRUE.
       RAQC  ( 8,8) = 0.1
       RLQC  ( 8,8) = 5.0
@@ -244,12 +254,13 @@
       RAQC  (16,8) = 0.1
       RLQC  (16,8) = 5.0
 
-!*          1.10.9 SCAT
+!*          1.8.9 SCAT
+
       LVARQC(20,9) = .TRUE.
       RAQC  (20,9) = 0.008
       RLQC  (20,9) = 5.0
 
-!*         1.11 OTHER VAR_QC PARAMETERS
+!*         1.9 OTHER VAR_QC PARAMETERS
 
       NITERQC = 40
       NODRQC1 = 1
@@ -257,13 +268,15 @@
       NQCPRTF = 10
       RQCPRTL = 0.75
 
-!*         1.12 CORRELATION OF OBSERVATION ERRORS
+!*         1.10 CORRELATION OF OBSERVATION ERRORS
 
-!*          1.12.1 VERTICAL CORRELATION
+!*          1.10.1 VERTICAL CORRELATION
+
       LRSVCZ=.TRUE.
       RRSZPART=0.8
 
-!*          1.12.2 TIME CORRELATION
+!*          1.10.2 TIME CORRELATION
+
       LTC=.TRUE.
       RTCEFT=6.*60.*60.
       RTCPART=0.3
@@ -271,7 +284,8 @@
       NTCOBS_L=0
       NTCLOC=0
 
-!*          1.12.3 SPATIAL CORRELATION-wind
+!*          1.10.3 SPATIAL CORRELATION-wind
+
       LAUSC=.FALSE.
       RAUSCPART=0.1
       RAUSCEFD=200000.
@@ -280,7 +294,8 @@
       NAUSCLOC=0
       NAUSCMAX=0
 
-!*          1.12.4 SPATIAL CORRELATION-temperature
+!*          1.10.4 SPATIAL CORRELATION-temperature
+
       LATSC=.FALSE.
       RATSCPART=0.1
       RATSCEFD=200000.
@@ -289,21 +304,21 @@
       NATSCLOC=0
       NATSCMAX=0
 
-!*         1.14 OBSERVATION SCREENING CONTROL PARAMETERS
+!*         1.11 OBSERVATION SCREENING CONTROL PARAMETERS
 
-!*          1.14.1 SCREENING DIAGNOSTIC PRINTOUT
+!*          1.11.1 SCREENING DIAGNOSTIC PRINTOUT
 
       LSCDPR = .FALSE.
 
-!*          1.14.2 SCREENING IN 4D-MODE
+!*          1.11.2 SCREENING IN 4D-MODE
 
       LSCRE4D = .TRUE.
 
-!*          1.14.3 USE SIGNIFICANT LEVELS. U,V,T,Q - NOT Z.
+!*          1.11.3 USE SIGNIFICANT LEVELS. U,V,T,Q - NOT Z.
 
       LSIGL = .TRUE.
 
-!*          1.14.4 Thinning of satellite obs
+!*          1.11.4 Thinning of satellite obs
 
       RMIND_TOV  = 0.6
       RFIND_TOV  = 2.5
@@ -311,6 +326,16 @@
       RFIND_SSMI = 2.5
       RMIND_SATOB = 0.6
       RFIND_SATOB = 1.25
+
+!*          1.11.5 METEO-FRANCE SCREENING ADITIONALS SWITCHES
+
+      LMFSCREEN = .FALSE.
+
+      IF ( LECMWF ) THEN
+        LMFSCRE = .FALSE.
+      ELSE
+        LMFSCRE = .TRUE.
+      ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -353,14 +378,21 @@
 !        3.       CHECK VALUES FOR CONSISTENCY
 !                 ----------------------------
 
-      IF (LCANARI) THEN
+      IF ( LMFSCRE(NSYNOP) .OR. LMFSCRE(NAIREP) .OR.
+     &     LMFSCRE(NSATOB) .OR. LMFSCRE(NDRIBU) .OR.
+     &     LMFSCRE(NTEMP ) .OR. LMFSCRE(NPILOT) .OR.
+     &     LMFSCRE(NSATEM) .OR. LMFSCRE(NSCATT) .OR.
+     &     LMFSCRE(NPAOB ) .OR. LMFSCRE(NRARAD)      ) 
+     &  LMFSCREEN = .TRUE.
+
+      IF ( LCANARI ) THEN
 
 !*          3.1   CHECK FOR VALID OBSERVATION AREA BOUNDARY
 
-        IF (OBNLAT.GT.  90.01  .OR.    OBNLAT.LT. -90.01 .OR.
-     &   OBSLAT.GT.  90.01  .OR.    OBSLAT.LT. -90.01 .OR.
-     &   OBWLON.LT.-180.01  .OR.    OBWLON.GT. 180.01 .OR.
-     &   OBELON.LT.-180.01  .OR.    OBELON.GT. 180.01     ) THEN
+        IF ( OBNLAT.GT.  90.01 .OR. OBNLAT.LT. -90.01 .OR.
+     &       OBSLAT.GT.  90.01 .OR. OBSLAT.LT. -90.01 .OR.
+     &       OBWLON.LT.-180.01 .OR. OBWLON.GT. 180.01 .OR.
+     &       OBELON.LT.-180.01 .OR. OBELON.GT. 180.01      ) THEN
           WRITE(NULOUT,9901)
           WRITE(NULOUT,'('' INVALID OBSERVATION AREA BOUNDARY'')')
           WRITE(NULOUT,'('' OBNLAT = '',F20.6)') OBNLAT
@@ -373,7 +405,7 @@
 
 !*          3.2   CHECK FOR EMPTY OBSERVATION AREA
 
-        IF (OBNLAT.LE.OBSLAT .OR. OBWLON.EQ.OBELON) THEN
+        IF ( OBNLAT.LE.OBSLAT .OR. OBWLON.EQ.OBELON ) THEN
           WRITE(NULOUT,9902)
           WRITE(NULOUT,'('' OBSERVATION AREA EMPTY'',/,
      &     '' NO OBSERVATIONS WILL BE USED IN THE ANALYSIS'')')
@@ -383,9 +415,6 @@
           WRITE(NULOUT,'('' OBELON = '',F20.6)') OBELON
           WRITE(NULOUT,9902)
         ENDIF
-
-!        IF (OBWLON.GT.180.) OBWLON=OBWLON-360.
-!        IF (OBELON.GT.180.) OBELON=OBELON-360.
 
       ENDIF
 
@@ -542,6 +571,7 @@
      &       LSCASUR,LPRTGOM,NOBSHOR,NSUSDO
       WRITE(NULOUT,'('' NDEPLIST '')')
       WRITE(NULOUT,'(40(1X,I2))') NDEPLIST(:)
+      WRITE(NULOUT,'('' LMFSCRE = '',10L2)') LMFSCRE
 
       WRITE(NULOUT,'('' NAMELIST NAMSCC '')')
       WRITE(NULOUT,

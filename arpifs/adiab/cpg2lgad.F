@@ -1,36 +1,42 @@
       SUBROUTINE CPG2LGAD(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,PB2,PGM,
      &                    PUT1,PVT1,PSPT1)
 
-      USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NDGUN    ,NDGUX    ,
+      USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDGUN    ,NDGUX    ,
      &            NPROMA
       USE YOMCT0   , ONLY : LMLTSK   ,LSLAG    ,LMESSP
       USE YOMSC2   , ONLY : NSLBCT   ,NDIST    ,NDIEND   ,NBFPSL1  ,
      &            NBFPSL2  ,NLATPBF  ,NLOCKSL1 ,NLOCKSL2 ,NSLWIDE  ,
-     &            NSLB1    ,NSLB2    ,NFLDSLB2 ,NSLB1EV  ,NSLB2EV
+     &            NSLB1    ,NSLB2    ,NFLDSLB1 ,NFLDSLB2 ,NSLB1EV  ,
+     &            NSLB2EV
+      USE PTRSLB2  , ONLY : MSLB2U1,MSLB2V1,MSLB2SP1
 
 #ifdef DOC
 !**** *CPG2LGAD* - Grid point calculations 2D lagged part .(ADJ.)
 
 !     Purpose.
 !     --------
-!           Grid point calculations 2D lagged part.
-!                                                   (adjoint)
+!           Grid point calculations 2D lagged part (adjoint).
+!           Currently coded only for the Eulerian scheme.
+!
 !**   Interface.
 !     ----------
 !        *CALL* *CPG2LGAD(...)*
 
 !        Explicit arguments :
 !        --------------------
-!        CDCONF    : configuration of work
-!        KGL1,KGL2 : first and last latitude of computations
-!        KNUMB     : number of elements of arrays for which computations
-!                    are performed (used in message passing version)
-!        KSTGLO    : Global offset for surface fields
-!        PB2       : semi-Lagrangian buffer 2
-!        PGM       : map factor
-!        PUT1      : u at time t+dt
-!        PVT1      : v at time t+dt
-!        PSPT1     : surface pressure variable at time t+dt
+!        ASSOCIATED WITH INPUT IN CPG2LAG:
+!         CDCONF    : configuration of work (currently useless).          (I)
+!         KGL1,KGL2 : first and last latitude of computations.            (I)
+!         KNUMB     : number of elements of arrays for which computations (I)
+!                     are performed (used in message passing version).
+!         KSTGLO    : global offset (used in message passing version).    (I)
+!         PB2       : buffer for quantities at the arrival grid-point.    (O)
+!         PGM       : mapping factor.                                     (I)
+
+!        ASSOCIATED WITH OUTPUT IN CPG2LAG:
+!         PUT1      : t+dt U-wind.                                        (IO)
+!         PVT1      : t+dt V-wind.                                        (IO)
+!         PSPT1     : t+dt equivalent height.                             (IO)
 
 !        Implicit arguments :
 !        --------------------
@@ -41,6 +47,7 @@
 
 !     Externals.
 !     ----------
+!      Is called by SCAN2MAD.
 
 !     Reference.
 !     ----------
@@ -55,24 +62,28 @@
 !      Original : 92-04-01
 !      Modified 95-03-01 by M.Hamrud (F90 re-write)
 !      Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
+!      Modified 98-08-05 by K. YESSAD: cleanings according to the CPG2LAG ones.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
 
-      CHARACTER*1 CDCONF
-      REAL PB2  (NPROMA,NFLDSLB2,NSLB2)
-      REAL PGM  (NPROMA)
-      REAL PUT1 (NPROMA)
-      REAL PVT1 (NPROMA)
-      REAL PSPT1(NPROMA)
+!     ASSOCIATED WITH INPUT IN CPG2LAG:
+      CHARACTER*1,INTENT(IN) ::  CDCONF
+      INTEGER,INTENT(IN) ::  KGL1
+      INTEGER,INTENT(IN) ::  KGL2
+      INTEGER,INTENT(IN) ::  KNUMB
+      INTEGER,INTENT(IN) ::  KSTGLO
+      REAL,INTENT(OUT) ::  PB2  (NPROMA,NFLDSLB2,NSLB2)
+      REAL,INTENT(IN) ::  PGM  (NPROMA)
 
-!     ------------------------------------------------------------------
+!     ASSOCIATED WITH OUTPUT IN CPG2LAG:
+      REAL,INTENT(INOUT) ::  PUT1(NPROMA)
+      REAL,INTENT(INOUT) ::  PVT1(NPROMA)
+      REAL,INTENT(INOUT) ::  PSPT1(NPROMA)
 
-!     Local arrays.
-!     -------------
-
-      INTEGER IBUFP1(NDGSA:NDGEN)
+!     LOCAL:
+      INTEGER IBUFP1(NDGSAG:NDGENG)
 
       INTERFACE
 #include "mgetbuf.h"
@@ -80,23 +91,22 @@
 
 !     ------------------------------------------------------------------
 
+!*       1.    PRELIMINARY COMPUTATIONS.
+!              -------------------------
 
-!*       1.    Interface to global arrays.
-!              ---------------------------
-
-
-!*       1.1   INITIAL COMPUTATIONS
-
-
-!*       1.2   SEMI-LAGRANGIAN BUFFERS
+!*       1.1   COMPUTE "IST", "IEND"
 
       IF (LMESSP) THEN
-        IST =1
-        IEND=KNUMB
+        IST   = 1
+        IEND  = KNUMB
       ELSE
-        IST =NDIST(KGL1)
-        IEND=NDIEND(KGL2)
+        IST   = NDIST(KGL1)
+        IEND  = NDIEND(KGL2)
       ENDIF
+
+!*       1.2   COMPUTE "IB1" AND "IB2".
+!              SET "PB2" TO ZERO
+
       IF (LMESSP) THEN
         IB2=(KSTGLO-1)/NPROMA+1
       ELSE
@@ -105,13 +115,7 @@
         IB2 =MGETBUF(IPCT,IUSE,NBFPSL2,NSLB2,NLOCKSL2,NSLB2EV,
      &               LMLTSK,LLNEWB)
       ENDIF
-      ISLBUF2 = 1
-      ISLB2U1 = ISLBUF2
-      ISLB2V1 = ISLB2U1 + 1
-      ISLB2SP1= ISLB2V1 + 1
-      IF(LLNEWB) THEN
-        PB2(:,:,IB2)=0.
-      ENDIF
+
       IF (LSLAG) THEN
         IF (LMESSP) THEN
           IB1=1
@@ -121,23 +125,20 @@
           IB1 = MGETBUF(IPCT,IUSE,NBFPSL1,NSLB1,NLOCKSL1,NSLB1EV,
      &                  LMLTSK,LLNEWB)
         ENDIF
-        ISLBUF1 = 1
-        ISLB1U9 = ISLBUF1
-        ISLB1V9 = ISLB1U9   + 1
-        ISLB1SP9= ISLB1V9   + 1
-        ISLB1SP0= ISLB1SP9  + 1
-        ISLB1UR0= ISLB1SP0  + 1
-        ISLB1VR0= ISLB1UR0  + 1
-        ISLBUF1D= ISLB1VR0  + 1
-        IURL = ISLB1UR0
-        IVRL = ISLB1VR0
       ENDIF
 
-!*       1.4   BUFFER POINTER
+      IF(LLNEWB) THEN
+        PB2(:,:,IB2)=0.
+      ENDIF
 
-      IF(LSLAG.AND..NOT.LMESSP) THEN
-        IGLST=MAX(KGL1-NSLWIDE,MAX(NDGSA,NDGUN))
-        IGLEN=MIN(KGL2+NSLWIDE,MIN(NDGEN,NDGUX))
+!*       1.3   BUFFER POINTER
+
+      IF(LSLAG.AND.(.NOT.LMESSP)) THEN
+        DO JGL=NDGSAG,NDGENG
+          IBUFP1(JGL)=0
+        ENDDO
+        IGLST=MAX(KGL1-NSLWIDE,MAX(NDGSAG,NDGUN))
+        IGLEN=MIN(KGL2+NSLWIDE,MIN(NDGENG,NDGUX))
         DO JGL = IGLST,IGLEN
           IPCTY=NLATPBF(JGL)
           IUSEY=NSLBCT(5,IPCTY)
@@ -151,7 +152,6 @@
 !*       2.   LAGGED PART OF GRIDPOINT COMPUTATIONS
 !             -------------------------------------
 
-
 !*       2.4  DIVIDE BY MAP FACTOR
 
       DO JROF=IST,IEND
@@ -159,28 +159,31 @@
         PVT1(JROF)=PVT1(JROF)/PGM(JROF)
       ENDDO
 
-!*       2.2  EULERIAN
+!*       2.2  COMMON PART FOR LAGGED EUL AND SL CALCULATIONS.
 
-      IF(.NOT.LSLAG) THEN
-        DO JROF=IST,IEND
-          PB2(JROF,ISLB2U1,IB2)=PB2(JROF,ISLB2U1,IB2)+PUT1(JROF)
-          PB2(JROF,ISLB2V1,IB2)=PB2(JROF,ISLB2V1,IB2)+PVT1(JROF)
-        ENDDO
-        DO JROF=IST,IEND
-          PB2(JROF,ISLB2SP1,IB2)=PB2(JROF,ISLB2SP1,IB2)+PSPT1(JROF)
-        ENDDO
+      DO JROF=IST,IEND
+        PB2(JROF,MSLB2U1,IB2)=PB2(JROF,MSLB2U1,IB2)+PUT1(JROF)
+        PB2(JROF,MSLB2V1,IB2)=PB2(JROF,MSLB2V1,IB2)+PVT1(JROF)
+        PB2(JROF,MSLB2SP1,IB2)=PB2(JROF,MSLB2SP1,IB2)+PSPT1(JROF)
+      ENDDO
 
-!*       2.1  SEMI-LAGRANGIAN
+!*       2.1  LAGGED SEMI-LAGRANGIAN CALCULATIONS
 
-      ELSE
-!       IFLDX=NFLDSLB1
-!       CALL LADINEAD(KGL1,KGL2,NPROMA,1,IFLDX,NSLB1,IBUFP1
-!    S              ,SLB1UR0,SLB1VR0,URL,VRL
-!    S              ,SLB1U0,SLB1V0,SLB1SP0,SLB1WR0,SLB1U9,SLB1V9,SLB1SP9
-!    S              ,PUT1,PVT1,PSPT1)
+      IF(LSLAG) THEN
+
+        CALL ABOR1(' CPG2LGAD: ADJOINT NOT CODED FOR S.L 2D')
+        IFLDX=NFLDSLB1
+!!      CALL LADINEAD(IST,IEND,KASLB1,NPROMA,1,IFLDX,NSLB1,IBUFP1
+!!   &   ,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL
+!!   &   ,PGNORDM,PRINDX,PRINDY
+!!   &   ,PB1(1,MSLB1UR0,1),PB1(1,MSLB1VR0,1)
+!!   &   ,PB2(1,MSLB2URL,IB2),PB2(1,MSLB2VRL,IB2)
+!!   &   ,PB1(1,MSLB1U0,1),PB1(1,MSLB1V0,1),PB1(1,MSLB1SP0,1)
+!!   &   ,PB1(1,MSLB1U9,1),PB1(1,MSLB1V9,1),PB1(1,MSLB1SP9,1)
+!!   &   ,PB2(1,MSLB2USI,IB2),PB2(1,MSLB2VSI,IB2)
+!!   &   ,PB2(1,MSLB2U1,IB2),PB2(1,MSLB2V1,IB2),PB2(1,MSLB2SP1,IB2))
 
       ENDIF
-
 
 !     ------------------------------------------------------------------
 

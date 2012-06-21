@@ -13,7 +13,6 @@
 !**** *SLEXTPOLAD* - Communication for horizontal interpolations: 
 !                  Adjoint of SLEXTPOL.
 !                  Special Pole treatment.
-!                  Is currently coded without points at the poles (LRPOLE=.F.).
 
 !                  This routine is called only if distributed memory.
 !                  Computations are DM-local.
@@ -66,6 +65,7 @@
 !     --------------
 !       K. YESSAD (JAN 1998): 
 !        - adapt to new content of SLEXTPOL. 
+!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 
 !     ------------------------------------------------------------------
 #endif

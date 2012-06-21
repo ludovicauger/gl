@@ -42,7 +42,6 @@
 !     Externals.
 !     ----------
 !        Calls 'FA' and LFI routines.
-!        Calls CHIEN and CCHIEN.
 !        Is called by SUGRIDF
 
 !     Reference.
@@ -58,6 +57,7 @@
 !     Modifications.
 !     --------------
 !        ORIGINAL : 97-11-17
+!        Modified 98-08-10 by K. YESSAD: removal of a false comment.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

@@ -43,6 +43,12 @@
 !     MODIFICATIONS.
 !     --------------
 !       D. Giard  22/10/1997 : call to INTER6 (one argument suppressed)
+!       Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!         - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN'
+!           (assumed to be F).
+!         - The climatology read may still have poles or not according to
+!           LLFICP.
+!         - Call to POLADD and write poles on FA files is still made.
 
 
       USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,
@@ -51,7 +57,7 @@
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NSMAX
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMLEG   , ONLY : RW       ,RMU
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
@@ -179,7 +185,7 @@
       IINF=0
       CALL CHIEN  (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET
      &            ,NSMAX,NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV
-     &            ,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,NDGSA,NDGEN
+     &            ,VP00,VALH,VBH,NQUAD,IINF,NDGSA,NDGEN
      &            ,ZEPS,LLFICP,NULOUT)
       CALL FAITOU (IREP,INUMP,LLNOMM,'Soil.Parm','NEW',LLERFA,LLIMST,
      &             INIMES,INBARP,INBARI,CLNOMC)

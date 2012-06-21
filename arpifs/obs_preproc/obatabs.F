@@ -8,12 +8,10 @@
 
 !*    METHOD
 !     ------
-
 !        THE OBS. (CMA) ARRAY FILE IS SEARCHED AND TABLES CREATED.1RAY
 
 !*    EXTERNALS
 !     ---------
-
 !        CALL OBATABS(KADDR)
 !     WHERE KADDR = AN ADDRESS (STARTING) OF OBS. (CMA) ARRAY
 
@@ -22,19 +20,19 @@
 !*    EXTERNALS
 !     ---------
 
-
 !**   MODIFICATIONS
 !     -------------
-
 !        Heikki Jarvinen 95-09-20 : New CMA- file format
 !        Mats hamrud     95-09-20 : New CMA- file format
 !        Erik Andersson  97-01-08 : Prepare for RTOVS
 !        R. Randriamampianina 97-04-17 : ALADIN 3DVAR
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LRPOLE in YOMCT0 and of code under LRPOLE.
+!        J.N. Thepaut    98-08-26 : initialise NCMESQN
 
 !     ------------------------------------------------------------------
 
-
-      USE YOMCT0   , ONLY : LRPOLE   ,LMESSP   ,LELAM
+      USE YOMCT0   , ONLY : LMESSP   ,LELAM
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDGUN    ,
      &            NDGUX    ,NDLUN    ,NDLUX
       USE YOMDIMO  , ONLY : NMXOBS
@@ -42,7 +40,9 @@
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
       USE YOMECTAB , ONLY : MPROMOBS ,NOOPOT
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMLAT   ,
-     &            NCMLON   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC
+     &            NCMLON   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC   ,
+     &            NCMBLN   ,NCMHLN   ,NCMNLV   ,NCMREV1
+      USE YOMCMBDY , ONLY : NCMDEV1  ,NCMDSTA  ,NCMESQN  ,NCMFLG
       USE YOMLUN   , ONLY : NULERR   ,NULOUT
       USE YOMCST   , ONLY : RPI      ,RA
       USE YOMCOCTP , ONLY : NSATEM   ,NSTMCD   ,NSTOVS   ,NGTHR1   ,
@@ -56,118 +56,134 @@
 
       IMPLICIT LOGICAL(L)
 
-
       REAL ZGL1(NDGSA:NDGEN),ZGL2(NDGSA:NDGEN)
+      REAL ZSLAR(NMXOBS), ZSLOR(NMXOBS), ZCLOR(NMXOBS)
+      REAL ZSLAC(NMXOBS), ZSLOC(NMXOBS), ZCLOC(NMXOBS)
       REAL PGX(NMXOBS), PGY(NMXOBS)
       INTEGER IOBNUMA(NMXOBS)
+
 #include "fcobs.h"
 
-!        1.       CREATE REQUIRED TABLES
+!     ------------------------------------------------------------------
+!*       1.       CREATE REQUIRED TABLES
 !                 ----------------------
 
 !*          1.0   PRESET
 
-      INOOBS    =   0
-      INOTOVS   =   KOFFTOV
-      INONTOVS  =   KOFFNTV
-      ISCATT    =   KOFFSCA
-      ICURPNT   =   KADDR
-      Z2PI      = 2.*RPI
+      INOOBS   = 0
+      INOTOVS  = KOFFTOV
+      INONTOVS = KOFFNTV
+      ISCATT   = KOFFSCA
+      ICURPNT  = KADDR
+      Z2PI     = 2.*RPI
 
-      DO JT0  =   1   ,  NMXOTP
-        NOOPOT(JT0        )  =  0
+      DO JT0 = 1 , NMXOTP
+        NOOPOT(JT0) = 0
       ENDDO
 
-      DO JOBS=1,KOBTOT 
+      DO JOBS = 1 , KOBTOT 
         IOBS = KOFFTOT+JOBS
-        MAPOMM(IOBS)          =  0
-        MOBPNT(IOBS)          =  0
+        MAPOMM(IOBS) = 0
+        MOBPNT(IOBS) = 0
       ENDDO
 
 !*          1.1   TABLES: *MOBPNT*
 
-      DO JOBS=1,KOBTOT
+      DO JOBS = 1 , KOBTOT
         IOBS = KOFFTOT+JOBS
-
 
 !*          1.1.2 INCREASE OBS. COUNTER
 
-        INOOBS           =   INOOBS + 1
+        INOOBS = INOOBS + 1
 
-!*          1.1.3 CHECK THE CHANGE OF THE ROW??
+!*          1.1.3 STORE THE POINTER OF THE CURRENT OBS.
 
-        IF (NSTTYP .EQ. 1) THEN
-          ROBSAR(ICURPNT+NCMTLA) = ROBSAR(ICURPNT+NCMLAT)
-          IF (ROBSAR(ICURPNT+NCMLON) .LT. 0.) THEN
-            ROBSAR(ICURPNT+NCMTLO) = Z2PI + ROBSAR(ICURPNT+NCMLON)
-          ELSE
-            ROBSAR(ICURPNT+NCMTLO) = ROBSAR(ICURPNT+NCMLON)
-          ENDIF
-        ELSEIF (NSTTYP .EQ. 2) THEN
+        MOBPNT(IOBS) = ICURPNT
 
-          IAD         = ICURPNT
-          ZSLAR = SIN(ROBSAR(IAD+NCMLAT))
-          ZSLOR = SIN(ROBSAR(IAD+NCMLON))
-          ZCLOR = COS(ROBSAR(IAD+NCMLON))
+!*          1.1.4 FIND OUT OBS. TYPE
 
-          ZSLAP  = RMUCEN
-          ZCLAP  = SQRT(1. - RMUCEN**2)
-          ZSLOP  = SIN(RLOCEN)
-          ZCLOP  = COS(RLOCEN)
-          ZFACDI = RSTRET
-          ITYP   = 2
-          CALL TRARECA(ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,1,
-     &                 ZSLAP,ZCLAP,ZSLOP,ZCLOP,ZFACDI,ITYP)
+        IOTP = INTREA(ROBSAR(ICURPNT+NCMOTP))
+        NOOPOT(IOTP) = NOOPOT(IOTP) + 1
 
-          ROBSAR(IAD+NCMTLA) = ASIN(ZSLAC)
+!*          1.1.5 MAPPING OF OBS. ARRAY TO MODEL ARRAYS
 
-          IF ( ZSLOC.LT.0 ) THEN
-            ROBSAR(IAD+NCMTLO) = Z2PI - ACOS(ZCLOC)
-          ELSE
-            ROBSAR(IAD+NCMTLO) = ACOS(ZCLOC)
-          ENDIF
-
-        ENDIF
-
-!*          1.1.4 STORE THE POINTER OF THE CURRENT OBS.
-
-        MOBPNT  (IOBS) = ICURPNT
-
-!*          1.1.5 FIND OUT OBS. TYPE
-
-        IOTP             =   INTREA(ROBSAR  (ICURPNT+NCMOTP))
-        NOOPOT  (IOTP  ) =   NOOPOT  (IOTP          ) + 1
-
-!*          1.1.6 MAPPING OF OBS. ARRAY TO MODEL ARRAYS
-
-        IF(IOTP.EQ.NSATEM)       THEN
+        IF (IOTP.EQ.NSATEM) THEN
           ICMOCH = INTREA(ROBSAR(ICURPNT+NCMOCH))
           ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
           IF(ICDTYP.EQ.NGTHR1 .OR. ICDTYP.EQ.NGTHR2 .OR.
      &       ICDTYP.EQ.NSTMCD .OR.
      &       ICDTYP.EQ.NSTOVS .OR.
      &       ICDTYP.EQ.NSSMI       ) THEN
-            INOTOVS       =   INOTOVS + 1
-            MAPOMM(IOBS)  =   INOTOVS
+            INOTOVS = INOTOVS + 1
+            MAPOMM(IOBS) = INOTOVS
           ENDIF
-        ELSEIF(IOTP.EQ.NSCATT)  THEN
-          ISCATT        =   ISCATT + 1
-          MAPOMM(IOBS)  =   ISCATT
+        ELSEIF(IOTP.EQ.NSCATT) THEN
+          ISCATT = ISCATT + 1
+          MAPOMM(IOBS) = ISCATT
         ELSE
-          INONTOVS      =   INONTOVS + 1
-          MAPOMM(IOBS)  =   INONTOVS
+          INONTOVS = INONTOVS + 1
+          MAPOMM(IOBS) = INONTOVS
         ENDIF
 
-!*          1.2   REDIFINE THE POINTER AND GO FOR THE NEXT OBS.
+!*          1.1.6 INITALIZE NCMESQN
 
-        ICURPNT = ICURPNT + INTREA(ROBSAR  (ICURPNT+NCMRLN))
+        IOTP   = INTREA(ROBSAR(ICURPNT+NCMOTP))
+        ICMHLN = INTREA(ROBSAR(ICURPNT+NCMHLN))
+        ICMBLN = INTREA(ROBSAR(ICURPNT+NCMBLN))
+        INBWAG = INTREA(ROBSAR(ICURPNT+NCMNLV))
+        DO JW = 1,INBWAG
+           IADW = ICURPNT + ICMHLN +(JW-1)*ICMBLN
+           ROBSAR(IADW+NCMESQN)=REAINT(JW)
+        ENDDO
+
+!*          1.2   REDEFINE THE POINTER AND GO FOR THE NEXT OBS.
+
+        ICURPNT = ICURPNT + INTREA(ROBSAR(ICURPNT+NCMRLN))
       ENDDO
 
-!
-!       For the limited area model ALADIN
-!       ----------------------------------
-!
-      IF ( LELAM ) THEN
+!*          1.3   CHECK THE CHANGE OF THE ROW??
+
+      IF ( .NOT.LELAM ) THEN
+
+        IF (NSTTYP .EQ. 1) THEN
+          DO JOBS = 1 , KOBTOT
+            IAD = MOBPNT(KOFFTOT+JOBS)
+            ROBSAR(IAD+NCMTLA) = ROBSAR(IAD+NCMLAT)
+            IF (ROBSAR(IAD+NCMLON).LT.0.) THEN
+              ROBSAR(IAD+NCMTLO) = Z2PI + ROBSAR(IAD+NCMLON)
+            ELSE
+              ROBSAR(IAD+NCMTLO) = ROBSAR(IAD+NCMLON)
+            ENDIF
+          ENDDO
+        ELSEIF (NSTTYP.EQ.2) THEN
+          DO JOBS = 1 , KOBTOT
+            IAD = MOBPNT(KOFFTOT+JOBS)
+            ZSLAR(JOBS) = SIN(ROBSAR(IAD+NCMLAT))
+            ZSLOR(JOBS) = SIN(ROBSAR(IAD+NCMLON))
+            ZCLOR(JOBS) = COS(ROBSAR(IAD+NCMLON))
+          ENDDO
+          ZSLAP  = RMUCEN
+          ZCLAP  = SQRT(1. - RMUCEN**2)
+          ZSLOP  = SIN(RLOCEN)
+          ZCLOP  = COS(RLOCEN)
+          ZFACDI = RSTRET
+          ITYP   = 2
+          CALL TRARECA(ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,KOBTOT,
+     &                 ZSLAP,ZCLAP,ZSLOP,ZCLOP,ZFACDI,ITYP)
+          DO JOBS = 1 , KOBTOT
+            IAD = MOBPNT(KOFFTOT+JOBS)
+            ROBSAR(IAD+NCMTLA) = ASIN(ZSLAC(JOBS))
+            IF ( ZSLOC(JOBS).LT.0 ) THEN
+              ROBSAR(IAD+NCMTLO) = Z2PI - ACOS(ZCLOC(JOBS))
+            ELSE
+              ROBSAR(IAD+NCMTLO) = ACOS(ZCLOC(JOBS))
+            ENDIF
+          ENDDO
+        ENDIF
+
+      ELSE
+!         For the limited area model ALADIN
+
 
         ZEXT = (15.*RPI)/180.
         ZELAT1 = ELAT1 - ZEXT
@@ -182,7 +198,7 @@
         ZY2 = REAL(NDGUX-1)
 
 !  initialisation (X,Y) coordinates to the missing value (RMDI)
-        DO JOBS = 1,KOBTOT
+        DO JOBS = 1 , KOBTOT
           IAD = MOBPNT(KOFFTOT+JOBS)
           ROBSAR(IAD+NCMTLA) = RMDI
           ROBSAR(IAD+NCMTLO) = RMDI
@@ -190,7 +206,7 @@
 
 !  transformation from the sphere to the working grid 
         IOBS = 0
-        DO JOBS = 1,KOBTOT 
+        DO JOBS = 1 , KOBTOT 
           IAD  = MOBPNT(KOFFTOT+JOBS)
           ZLAT = ROBSAR(IAD+NCMLAT)
           ZLON = ROBSAR(IAD+NCMLON)
@@ -216,14 +232,14 @@
           ZY  = PGY(JOBS) / EDELY
           ZX  = PGX(JOBS) / EDELX
           IF ( ZX.GE.ZX1 .AND. ZX.LE.ZX2 .AND.
-     &     ZY.GE.ZY1 .AND. ZY.LE.ZY2      ) THEN
+     &         ZY.GE.ZY1 .AND. ZY.LE.ZY2      ) THEN
             ROBSAR(IAD+NCMTLA) = ZY
             ROBSAR(IAD+NCMTLO) = ZX
           ENDIF
         ENDDO
       ENDIF
 
-!*          1.3   COUNT NUMBER OF OBS. IN LATITUDE BANDS
+!*          1.4   COUNT NUMBER OF OBS. IN LATITUDE BANDS
 
       IF (.NOT.LMESSP) THEN
         DO JJPCT = NDGSA,NSLBR
@@ -233,13 +249,8 @@
 !ocl scalar
         DO JJPCT = NDGSA,NSLBR
           IF (NSLBCT(3,JJPCT) .EQ. 1) THEN
-            IF (.NOT. LELAM .AND. LRPOLE) THEN
-              IGL1 = MAX(0,NSLBCT(1,JJPCT))
-              IGL2 = MIN(NDGL+1,NSLBCT(2,JJPCT))
-            ELSE
-              IGL1 = MAX(1,NSLBCT(1,JJPCT))
-              IGL2 = MIN(NDGL,NSLBCT(2,JJPCT))
-            ENDIF
+            IGL1 = MAX(1,NSLBCT(1,JJPCT))
+            IGL2 = MIN(NDGL,NSLBCT(2,JJPCT))
             ISTART = IGL1-1
             IF (IGL2 .EQ. NDGL) THEN
               IEND = NDGL+1
@@ -284,67 +295,60 @@
         DO JJPCT = NDGSA,NSLBR
           IOBTOT = IOBTOT + MPROMOBS(JJPCT)
         ENDDO
-        IF(.NOT.LELAM.AND.(IOBTOT.NE.KOBTOT)) THEN
+        IF (.NOT.LELAM.AND.(IOBTOT.NE.KOBTOT)) THEN
           WRITE(NULERR,'(A,2I8)')
-     &     ' OBATABS : SUM OF  MPROMOBS .NE. KOBTOT ',IOBTOT,KOBTOT
+     &         ' OBATABS : SUM OF  MPROMOBS .NE. KOBTOT ',IOBTOT,KOBTOT
           CALL ABOR1('OBATABS: ABOR1 CALLED')
         ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!        2.       TERMINATE SCAN
+!*       2.       TERMINATE SCAN
 !                 --------------
-
 
 !*          2.1   CHECK ACTUAL NOS OF OBSERVATIONS
 
-      INOTOVS   = INOTOVS  -  KOFFTOV
-      INONTOVS  = INONTOVS -  KOFFNTV
-      ISCATT    = ISCATT   -  KOFFSCA
+      INOTOVS  = INOTOVS  - KOFFTOV
+      INONTOVS = INONTOVS - KOFFNTV
+      ISCATT   = ISCATT   - KOFFSCA
 
       ICHECK = 1
-      IF(KOBTOT.NE.INOOBS)      THEN
-        WRITE(NULERR,'('' ** TOTAL NO. OF OBSERVATIONS INCONSISTENT'')'
-     &   )
+      IF (KOBTOT.NE.INOOBS) THEN
+        WRITE(NULERR,'('' ** TOTAL NO. OF OBSERVATIONS INCONSISTENT'')')
         WRITE(NULERR,'('' ** KOBTOT (COMING FROM THE SETUP-PREOB):'',
-     &   I10)') KOBTOT
+     &        I10)') KOBTOT
         WRITE(NULERR,'('' ** INOOBS (FOUND IN SUOBA)             :'',
-     &   I10)') INOOBS
+     &        I10)') INOOBS
         ICHECK = 0
       ENDIF
-      IF(KOBTOV.NE.INOTOVS)     THEN
-        WRITE(NULERR,'('' ** NO. OF TOVS OBS. INCONSISTENT'')'
-     &   )
+      IF (KOBTOV.NE.INOTOVS) THEN
+        WRITE(NULERR,'('' ** NO. OF TOVS OBS. INCONSISTENT'')')
         WRITE(NULERR,'('' ** KOBTOV (COMING FROM THE SETUP-PREOB):'',
-     &   I10)') KOBTOV
+     &        I10)') KOBTOV
         WRITE(NULERR,'('' ** INOTOVS (FOUND IN SUOBA)            :'',
-     &   I10)') INOTOVS
+     &        I10)') INOTOVS
         ICHECK = 0
       ENDIF
-      IF(KOBNTV.NE.INONTOVS)     THEN
-        WRITE(NULERR,'('' ** NO. OF NON-TOVS OBS. INCONSISTENT'')'
-     &   )
+      IF (KOBNTV.NE.INONTOVS) THEN
+        WRITE(NULERR,'('' ** NO. OF NON-TOVS OBS. INCONSISTENT'')')
         WRITE(NULERR,'('' ** KOBNTV (COMING FROM THE SETUP-PREOB):'',
-     &   I10)') KOBNTV
+     &        I10)') KOBNTV
         WRITE(NULERR,'('' ** INONTOVS (FOUND IN SUOBA)           :'',
-     &   I10)') INONTOVS
+     &        I10)') INONTOVS
         ICHECK = 0
       ENDIF
-      IF(KOBSCA.NE.ISCATT)     THEN
-        WRITE(NULERR,'('' ** NO. OF SCATT. OBS. INCONSISTENT'')'
-     &   )
+      IF (KOBSCA.NE.ISCATT) THEN
+        WRITE(NULERR,'('' ** NO. OF SCATT. OBS. INCONSISTENT'')')
         WRITE(NULERR,'('' ** KOBSCA (COMING FROM THE SETUP-PREOB):'',
-     &   I10)') KOBSCA
+     &        I10)') KOBSCA
         WRITE(NULERR,'('' ** ISCATT (FOUND IN SUOBA)           :'',
-     &   I10)') ISCATT
+     &        I10)') ISCATT
         ICHECK = 0
       ENDIF
-      IF (ICHECK .NE. 1 ) THEN
+      IF (ICHECK.NE.1) THEN
         CALL ABOR1(' OBATABS: INCONSISTENCIES')
       ENDIF
-!*
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE OBATABS

@@ -1,4 +1,4 @@
-      SUBROUTINE SUSLB(LD2D)
+      SUBROUTINE SUSLB
 
 
       USE YOMLUN   , ONLY : NULOUT
@@ -8,8 +8,7 @@
       USE YOMCT0   , ONLY : NPRINTLEV,LSLAG    ,LVENIN   ,LSPRT    ,
      &            LNHDYN   ,LCUD     ,LALLOPR  ,LTWOTL
       USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,NQLAG    ,
-     &            NSPDLAG  ,NSVDLAG  ,NODEC    ,LADVAMV  ,L2TLAW   ,
-     &            L2TLAT   ,LSETTLS  ,L2TLFF
+     &            NSPDLAG  ,NSVDLAG  ,LADVAMV  ,LSETTLS  ,L2TLFF
       USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
       USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
       USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 ,NBFLDA
@@ -19,8 +18,8 @@
      &            MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,MSLB1VR9 ,
      &            MSLB1U0  ,MSLB1V0  ,
      &            MSLB1T0  ,MSLB1Q0  ,MSLB1PD0 ,MSLB1VD0 ,MSLB1C9  ,
-     &            MSLB1SP9 ,MSLB1SP0 ,MSLB1C0  ,MSLB1U99 ,MSLB1V99 ,
-     &            MSLB1T99 ,MSLB1C99 ,MSLB1SP99,MSLB1UZ9 ,MSLB1VZ9 ,
+     &            MSLB1SP9 ,MSLB1SP0 ,MSLB1C0  ,
+     &            MSLB1UZ9 ,MSLB1VZ9 ,
      &            MSLB1TZ9 ,MSLB1QZ9 ,MSLB1O3Z9,MSLB1LZ9 ,MSLB1IZ9 ,
      &            MSLB1AZ9 ,MSLB1SVZ9,MSLB1UZ0 ,MSLB1VZ0 ,MSLB1TZ0 ,
      &            MSLB1QZ0 ,MSLB1O3Z0,MSLB1LZ0 ,MSLB1IZ0 ,MSLB1AZ0 ,
@@ -33,7 +32,7 @@
      &            MSLB2I9  ,MSLB2A9  ,MSLB2PD9 ,MSLB2VD9 ,MSLB2SV9 ,
      &            MSLB2SP9 ,MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI,
      &            MSLB2VDSI,MSLB2SPSI,MSLB2VVEL,MSLB2URL ,MSLB2VRL ,
-     &            MSLB2WRL
+     &            MSLB2WRL ,MSLB2E1  ,MSLB2E9
 
 #ifdef DOC
 
@@ -41,30 +40,33 @@
 
 !     Purpose.
 !     --------
-!           Initialize POMSLB1 and POMSLB2, commons that contain
+!           Initialize PTRSLB1 and PTRSLB2, modules that contain
 !           the relative pointers for the semi-lagrangian buffers.
-!           These are used in GPG and CPGLAG to compute the absolute
+!           These are used in CPG and CPGLAG to compute the absolute
 !           pointers required. Also computes the parities needed for
 !           the extension of semi-lagrangian buffer 1 over the poles.
-!           Compute total number of fields in semi-lagrngian buffers.
+!           Compute total number of fields in semi-lagrangian buffers.
 
 !**   Interface.
 !     ----------
 !        *CALL* *SUSLB*
 
-!        Explicit arguments : LD2D - 2-D model
+!        Explicit arguments : none
 !        --------------------
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON POMSLB1, POMSLB2
+!        modules PTRSLB1, PTRSLB2
 
 !     Method.
 !     -------
 !        See documentation
 
-!     Externals.  None.
+!     Externals.
 !     ----------
+!      None
+!      Is called by SUSC2.
+
 !     Reference.
 !     ----------
 
@@ -109,6 +111,10 @@
 !        C.Temperton: 98-03-04: Repair 3TL semi-Lagrangian scheme
 !        K. YESSAD: 98-03-20: bug corrections.
 !        K. YESSAD: 98-05-07: adapt L2TLFF to LAGPHY=.F. + cleaning.
+!        K. YESSAD: July 1998: some cleanings
+!            - removal of SL2TL options requiring an anterior point.
+!            - correction of false comments.
+!            - transfer of 2D model items in new SUSLB2. 
 !     ------------------------------------------------------------------
 
 #endif
@@ -169,6 +175,8 @@
       MSLB2URL =1
       MSLB2VRL =1
       MSLB2WRL =1
+      MSLB2E1  =1
+      MSLB2E9  =1
 
 !*       Definite computation of pointers.
 
@@ -181,23 +189,6 @@
       MSLB2V1 = IPTX
       IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2V1   = ',IPTX,NFLEVG
       IPTX    = IPTX + NFLEVG
-      IF (LD2D) THEN
-        MSLB2SP1  = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2SP1  = ',IPTX,1
-        IPTX      = IPTX + 1
-        MSLB2USI  = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2USI  = ',IPTX,1
-        IPTX      = IPTX + 1
-        MSLB2VSI  = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VSI  = ',IPTX,1
-        IPTX      = IPTX + 1
-        MSLB2URL  = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2URL  = ',IPTX,1
-        IPTX      = IPTX + 1
-        MSLB2VRL  = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VRL  = ',IPTX,1
-        IPTX      = IPTX + 1
-      ENDIF
       MSLB2T1 = IPTX
       IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2T1   = ',IPTX,NFLEVG
       IPTX    = IPTX + NFLEVG
@@ -247,39 +238,37 @@
      &   WRITE(IU,'(1X,A12,2I4)') 'MSLB2SV1  = ' ,IPTX,NFLEVG*NFPASS
         IPTX      = IPTX + NFLEVG*NFPASS
       ENDIF
-      IF (.NOT.LD2D) THEN
-        MSLB2SP1  = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2SP1  = ',IPTX,1
-        IPTX      = IPTX + 1
-        MSLB2USI  = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2USI  = ',IPTX,NFLEVG
-        IPTX      = IPTX + NFLEVG
-        MSLB2VSI  = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VSI  = ',IPTX,NFLEVG
-        IPTX      = IPTX + NFLEVG
-        MSLB2TSI  = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2TSI  = ',IPTX,NFLEVG
-        IPTX      = IPTX + NFLEVG
-        MSLB2SPSI = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2SPSI = ',IPTX,1
-        IPTX      = IPTX + 1
-        MSLB2VVEL = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VVEL = ',IPTX,NFLEVG
-        IPTX      = IPTX + NFLEVG
-        MSLB2URL = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2URL  = ',IPTX,NFLEVG
+      MSLB2SP1  = IPTX
+      IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2SP1  = ',IPTX,1
+      IPTX      = IPTX + 1
+      MSLB2USI  = IPTX
+      IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2USI  = ',IPTX,NFLEVG
+      IPTX      = IPTX + NFLEVG
+      MSLB2VSI  = IPTX
+      IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VSI  = ',IPTX,NFLEVG
+      IPTX      = IPTX + NFLEVG
+      MSLB2TSI  = IPTX
+      IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2TSI  = ',IPTX,NFLEVG
+      IPTX      = IPTX + NFLEVG
+      MSLB2SPSI = IPTX
+      IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2SPSI = ',IPTX,1
+      IPTX      = IPTX + 1
+      MSLB2VVEL = IPTX
+      IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VVEL = ',IPTX,NFLEVG
+      IPTX      = IPTX + NFLEVG
+      MSLB2URL = IPTX
+      IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2URL  = ',IPTX,NFLEVG
+      IPTX    = IPTX + NFLEVG
+      MSLB2VRL = IPTX
+      IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VRL  = ',IPTX,NFLEVG
+      IPTX    = IPTX + NFLEVG
+      MSLB2WRL = IPTX
+      IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2WRL  = ',IPTX,NFLEVG
+      IPTX    = IPTX + NFLEVG
+      IF(LSPRT) THEN
+        MSLB2T0 = IPTX
+        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2T0   = ',IPTX,NFLEVG
         IPTX    = IPTX + NFLEVG
-        MSLB2VRL = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VRL  = ',IPTX,NFLEVG
-        IPTX    = IPTX + NFLEVG
-        MSLB2WRL = IPTX
-        IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2WRL  = ',IPTX,NFLEVG
-        IPTX    = IPTX + NFLEVG
-        IF(LSPRT) THEN
-          MSLB2T0 = IPTX
-          IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2T0   = ',IPTX,NFLEVG
-          IPTX    = IPTX + NFLEVG
-        ENDIF   
       ENDIF   
       IPTE      = IPTX
       IPTR2     = IPTX
@@ -354,11 +343,7 @@
       ENDIF
 
       IFLDSLB2 = IPTR2-1
-      IF(LD2D) THEN
-        NFLDSLB2=7
-      ELSE
-        NFLDSLB2 = IFLDSLB2
-      ENDIF
+      NFLDSLB2 = IFLDSLB2
 
 !*       1.2  COMPUTE POINTERS FOR SLBUF1
 
@@ -392,11 +377,6 @@
       MSLB1SP9 =1
       MSLB1SP0 =1
       MSLB1C0  =1
-      MSLB1U99 =1
-      MSLB1V99 =1
-      MSLB1T99 =1
-      MSLB1C99 =1
-      MSLB1SP99=1
       MSLB1UZ9 =1
       MSLB1VZ9 =1
       MSLB1TZ9 =1
@@ -513,34 +493,6 @@
           IPTX     = IPTX + ILVP2
           MSLB1Y9  = IPTX
           IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1Y9     = ',IPTX,ILVP2
-          IPTX     = IPTX + ILVP2
-        ENDIF
-        IF ((L2TLAW.OR.NODEC.EQ.2).AND.(NWLAG.EQ.1.OR.NWLAG.EQ.2)) THEN
-          MSLB1U99 = IPTX
-          IF (LLP)
-     &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1U99    = ',IPTX,ILVP2
-          IPTX     = IPTX + ILVP2
-          MSLB1V99 = IPTX
-          IF (LLP)
-     &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1V99    = ',IPTX,ILVP2
-          IPTX     = IPTX + ILVP2
-        ENDIF
-        IF ((L2TLAT.OR.NODEC.EQ.2).AND.(NTLAG.EQ.1.OR.NTLAG.EQ.2)) THEN
-          MSLB1T99 = IPTX
-          IF (LLP)
-     &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1T99    = ',IPTX,ILVP2
-          IPTX     = IPTX + ILVP2
-        ENDIF
-        IF ((NODEC.EQ.2).AND.(NVLAG.EQ.1.OR.NVLAG.EQ.2)) THEN
-          MSLB1SP99 = IPTX
-          IF (LLP)
-     &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP99   = ',IPTX,1
-          IPTX     = IPTX + 1
-        ENDIF
-        IF ((NODEC.EQ.2).AND.(NVLAG.EQ.2)) THEN
-          MSLB1C99 = IPTX
-          IF (LLP)
-     &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1C99    = ',IPTX,ILVP2
           IPTX     = IPTX + ILVP2
         ENDIF
 
@@ -736,28 +688,6 @@
             IPTX     = IPTX + ILVP2
           ENDIF
         ENDIF
-        IF ((L2TLAW.OR.NODEC.EQ.2).AND.(NWLAG.EQ.3)) THEN
-          MSLB1U99 = IPTX
-          IF (LLP)
-     &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1U99    = ',IPTX,ILVP2
-          IPTX     = IPTX + ILVP2
-          MSLB1V99 = IPTX
-          IF (LLP)
-     &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1V99    = ',IPTX,ILVP2
-          IPTX     = IPTX + ILVP2
-        ENDIF
-        IF ((L2TLAT.OR.NODEC.EQ.2).AND.(NTLAG.EQ.3)) THEN
-          MSLB1T99 = IPTX
-          IF (LLP)
-     &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1T99    = ',IPTX,ILVP2
-          IPTX     = IPTX + ILVP2
-        ENDIF
-        IF ((NODEC.EQ.2).AND.(NVLAG.EQ.3)) THEN
-          MSLB1C99 = IPTX
-          IF (LLP)
-     &     WRITE(IU,'(1X,A14,2I4)') 'MSLB1C99    = ',IPTX,ILVP2
-          IPTX     = IPTX + ILVP2
-        ENDIF
 
 !        * Global buffer for derivatives needed for CUD-5.
 !          Caution! SLB1DER must absolutely be at the end of SLB1.
@@ -826,36 +756,6 @@
             IF (LLP) WRITE(IU,'(1X,A14,2I4)')
      &       'MSLB1DERSV9 = ',ISLB1DERSV9,ILVP2*NFPASS
             IPTXDER  = IPTXDER + ILVP2*NFPASS
-          ENDIF
-          IF ((L2TLAW.OR.NODEC.EQ.2)
-     &     .AND.(NWLAG.EQ.1.OR.NWLAG.EQ.2)) THEN
-            ISLB1DERU99 = IPTXDER+IPTX
-            IF (LLP) WRITE(IU,'(1X,A14,2I4)')
-     &       'MSLB1DERU99 = ',ISLB1DERU99,ILVP2
-            IPTXDER  = IPTXDER + ILVP2
-            ISLB1DERV99 = IPTXDER+IPTX
-            IF (LLP) WRITE(IU,'(1X,A14,2I4)')
-     &       'MSLB1DERV99 = ',ISLB1DERV99,ILVP2
-            IPTXDER  = IPTXDER + ILVP2
-          ENDIF
-          IF ((L2TLAT.OR.NODEC.EQ.2)
-     &     .AND.(NTLAG.EQ.1.OR.NTLAG.EQ.2)) THEN
-            ISLB1DERT99 = IPTXDER+IPTX
-            IF (LLP) WRITE(IU,'(1X,A14,2I4)')
-     &       'MSLB1DERT99 = ',ISLB1DERT99,ILVP2
-            IPTXDER  = IPTXDER + ILVP2
-          ENDIF
-          IF ((NODEC.EQ.2).AND.(NVLAG.EQ.1.OR.NVLAG.EQ.2)) THEN
-            ISLB1DERSP99 = IPTXDER+IPTX
-            IF (LLP) WRITE(IU,'(1X,A14,2I4)')
-     &       'MSLB1DERSP99 = ',ISLB1DERSP99,1
-            IPTXDER  = IPTXDER + 1
-          ENDIF
-          IF ((NODEC.EQ.2).AND.(NVLAG.EQ.2)) THEN
-            ISLB1DERC99 = IPTXDER+IPTX
-            IF (LLP) WRITE(IU,'(1X,A14,2I4)')
-     &       'MSLB1DERC99 = ',ISLB1DERC99,ILVP2
-            IPTXDER  = IPTXDER + ILVP2
           ENDIF
 
           IF (LVENIN) THEN
@@ -933,25 +833,13 @@
      &   WRITE(IU,'(1X,A14,2I4)') 'MSLB1WRL    = ',MSLB1WRL,NFLEVG
 
         IFLDSLB1 = IPTX - 1
+        NFLDSLB1 = IFLDSLB1
 
-        IF(LD2D) THEN
-          IF (NWLAG.EQ.1) THEN  
-            NFLDSLB1=6
-          ELSEIF (NWLAG.EQ.3) THEN
-            NFLDSLB1=8
-          ENDIF
-          IF (LCUD) THEN
-            NFLDSLB1=NFLDSLB1+3
-            NBFLDA=3
-          ELSE
-            NBFLDA=0
-          ENDIF
-        ELSE
-          NFLDSLB1 = IFLDSLB1
-        ENDIF
       ELSE
+
         NFLDSLB1 = 0
         NBFLDA=0
+
       ENDIF
 
       IF (LLP) WRITE (IU,*)
@@ -967,7 +855,7 @@
       ENDIF
  9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-      IF (LSLAG.AND.(.NOT.LD2D)) THEN
+      IF (LSLAG) THEN
 
 !        2.11 Computation of RPARSL1 for U,V,T,PD,VD,q,ql,qi,qa equations terms.
 
@@ -1042,16 +930,6 @@
               RPARSL1(JF+IPD0)=1.
             ENDIF
           ENDIF
-          IF (L2TLAW.OR.NODEC.EQ.2) THEN
-            IU99=MSLB1U99-1
-            RPARSL1(JF+IU99)=-1.
-            IV99=MSLB1V99-1
-            RPARSL1(JF+IV99)=-1.
-          ENDIF
-          IF (L2TLAT.OR.NODEC.EQ.2) THEN
-            IT99=MSLB1T99-1
-            RPARSL1(JF+IT99)=1.
-          ENDIF
           IF (LVENIN) THEN
             IUZ9=MSLB1UZ9-1
             RPARSL1(JF+IUZ9)=-1.
@@ -1105,10 +983,6 @@
             IC9=MSLB1C9-1
             RPARSL1(JF+IC9)=1.
           ENDIF
-          IF ((NODEC.EQ.2).AND.(NVLAG.EQ.2.OR.NVLAG.EQ.3)) THEN
-            IC99=MSLB1C99-1
-            RPARSL1(JF+IC99)=1.
-          ENDIF
         ENDDO
 
 !        2.14 Computation of RPARSL1 for 2D continuity equation terms.
@@ -1121,10 +995,6 @@
         ELSEIF (NVLAG.EQ.2) THEN
           ISP9=MSLB1SP9-1
           RPARSL1(1+ISP9)=1.
-        ENDIF
-        IF ((NODEC.EQ.2).AND.(NVLAG.EQ.1.OR.NVLAG.EQ.2)) THEN
-          ISP99=MSLB1SP99-1
-          RPARSL1(1+ISP99)=1.
         ENDIF
 
 !        2.2 Computation of RPARSL1 for derivatives needed 
@@ -1162,18 +1032,6 @@
                 IDERA9=ISLB1DERA9-1
                 RPARSL1(JF+IDERA9)=1.
               ENDIF
-            ENDIF
-            IF ((L2TLAW.OR.NODEC.EQ.2)
-     &       .AND.(NWLAG.EQ.1.OR.NWLAG.EQ.2)) THEN
-              IDERU99=ISLB1DERU99-1
-              RPARSL1(JF+IDERU99)=-1.
-              IDERV99=ISLB1DERV99-1
-              RPARSL1(JF+IDERV99)=-1.
-            ENDIF
-            IF ((L2TLAT.OR.NODEC.EQ.2)
-     &       .AND.(NTLAG.EQ.1.OR.NTLAG.EQ.2)) THEN
-              IDERT99=ISLB1DERT99-1
-              RPARSL1(JF+IDERT99)=1.
             ENDIF
             IF (LVENIN) THEN
               IF (NWLAG.EQ.2) THEN
@@ -1227,42 +1085,14 @@
               IDERC9=ISLB1DERC9-1
               RPARSL1(JF+IDERC9)=1.
             ENDIF
-            IF ((NODEC.EQ.2).AND.(NVLAG.EQ.2)) THEN
-              IDERC99=ISLB1DERC99-1
-              RPARSL1(JF+IDERC99)=1.
-            ENDIF
           ENDDO
 
 !           * 2.24 Derivative of 2D continuity equation terms.
           IDERSP9=ISLB1DERSP9-1
           RPARSL1(1+IDERSP9)=1.
-          IF ((NODEC.EQ.2).AND.(NVLAG.EQ.1.OR.NVLAG.EQ.2)) THEN
-            IDERSP99=ISLB1DERSP99-1
-            RPARSL1(1+IDERSP99)=1.
-          ENDIF
 
         ENDIF
 
-      ENDIF
-
-      IF (LSLAG.AND.LD2D) THEN
-        RPARSL1(1)=-1.0
-        RPARSL1(2)=-1.0
-        RPARSL1(3)=+1.0
-        IZP=3
-        IF (NWLAG.EQ.3) THEN
-          RPARSL1(4)=-1.0
-          RPARSL1(5)=-1.0
-          IZP=5
-        ENDIF
-        RPARSL1(IZP+1)=+1.0
-        RPARSL1(IZP+2)=-1.0
-        RPARSL1(IZP+3)=-1.0
-        IF (LCUD) THEN
-          RPARSL1(IZP+4)=-1.0
-          RPARSL1(IZP+5)=-1.0
-          RPARSL1(IZP+6)=+1.0
-        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------

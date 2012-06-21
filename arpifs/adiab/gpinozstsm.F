@@ -3,11 +3,12 @@
 
       USE YOMCT0   , ONLY : LMESSP
       USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-      USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,NTOZ3D   ,NTSSG
+      USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D 
+     &             ,NTSSG
       USE YOMGEM   , ONLY : NLOEN
       USE YOMSC2   , ONLY : NSTABUF
       USE YOMGC    , ONLY : NGPLAT
-      USE YOMOZOSM , ONLY : TOZ2D    ,TOZ3DB
+      USE YOMOZOSM , ONLY : TOZ1D    ,TOZ2D    ,TOZ3DB
       USE YOMSSG   , ONLY : TSSGB
 
       IMPLICIT LOGICAL (L)
@@ -72,6 +73,26 @@
             ENDDO
           ENDDO
         ENDIF
+      ENDDO
+
+      DO JVAR=1,NTOZ1D*NVCLIS*NFLEVG
+        IROF=NSTABUF(KGL1)
+        DO JGL =KGL1,KGL2
+          IF(JGL.EQ.KGL1) THEN
+            IST1=1
+          ELSE
+            IST1=0
+          ENDIF
+          IF(JGL.EQ.KGL2) THEN
+            IEN1=NLOEN(JGL)
+          ELSE
+            IEN1=NLOEN(JGL)+2
+          ENDIF
+          DO JLON=IST1,IEN1
+            IROF=IROF+1
+            PKOZO(IROF,JVAR)=TOZ1D(JGL)
+          ENDDO
+        ENDDO
       ENDDO
 
       DO JVAR=1,NTSSG

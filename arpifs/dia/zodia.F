@@ -1,10 +1,8 @@
       SUBROUTINE ZODIA
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
-     &            NFPASS   ,LVOR
+      USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NFPASS   ,LVOR
       USE YOMLUN   , ONLY : NULOUT   ,NULZDID  ,NULZDIF
-      USE YOMCT0   , ONLY : LRPOLE
       USE YOMCT3   , ONLY : NSTEP
       USE YOMZDI   , ONLY : AZIVO    ,AZIDI    ,AZIU     ,AZIV     ,
      &            AZICPT   ,AZIQ     ,AZILQ    ,AZIDELP  ,AZIFSPS  ,
@@ -80,6 +78,8 @@
 !        Modified 93-03-29 by C.Dreveton (solid and liquid humidity)
 !        Modified 93-31-12 by K. YESSAD (map factor and CFL diagnostics).
 !        Modified 94-07-05 by D. Giard
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option + use NDGLG.
+!         - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !     ------------------------------------------------------------------
 
 #endif
@@ -91,32 +91,32 @@
       CHARACTER*7 CLSTTU
       CHARACTER*16 CLSV
 
-      REAL ZTRAV1(NDGL)
-      REAL ZTRAV2(NDGL)
-      REAL ZTRAV3(NDGL)
-      REAL ZTRAV4(NDGL)
-      REAL ZTRAV5(NDGL)
-      REAL ZTRAV6(NDGL)
-      REAL ZTRAV7(NDGL)
-      REAL ZTRAV8(NDGL)
-      REAL ZTRAV9(NDGL)
-      REAL ZTRAV10(NDGL)
-      REAL ZTRAV11(NDGL)
-      REAL ZTRAV12(NDGL)
-      REAL ZTRAV13(NDGL)
-      REAL ZTRAV14(NDGL)
-      REAL ZTRAV15(NDGL)
-      REAL ZTRAV16(NDGL)
-      REAL ZTRAV17(NDGL)
-      REAL ZTRAV18(NDGL)
-      REAL ZTRAV19(NDGL)
-      REAL ZTRAV20(NDGL)
-      REAL ZTRAV21(NDGL)
-      REAL ZTRAV22(NDGL)
-      REAL ZTRAV23(NDGL)
-      REAL ZTRAV24(NDGL)
-      REAL ZTRAV25(NDGL)
-      REAL ZTRAP  (NDGL,0:NFPASS)
+      REAL ZTRAV1(NDGLG)
+      REAL ZTRAV2(NDGLG)
+      REAL ZTRAV3(NDGLG)
+      REAL ZTRAV4(NDGLG)
+      REAL ZTRAV5(NDGLG)
+      REAL ZTRAV6(NDGLG)
+      REAL ZTRAV7(NDGLG)
+      REAL ZTRAV8(NDGLG)
+      REAL ZTRAV9(NDGLG)
+      REAL ZTRAV10(NDGLG)
+      REAL ZTRAV11(NDGLG)
+      REAL ZTRAV12(NDGLG)
+      REAL ZTRAV13(NDGLG)
+      REAL ZTRAV14(NDGLG)
+      REAL ZTRAV15(NDGLG)
+      REAL ZTRAV16(NDGLG)
+      REAL ZTRAV17(NDGLG)
+      REAL ZTRAV18(NDGLG)
+      REAL ZTRAV19(NDGLG)
+      REAL ZTRAV20(NDGLG)
+      REAL ZTRAV21(NDGLG)
+      REAL ZTRAV22(NDGLG)
+      REAL ZTRAV23(NDGLG)
+      REAL ZTRAV24(NDGLG)
+      REAL ZTRAV25(NDGLG)
+      REAL ZTRAP  (NDGLG,0:NFPASS)
 
 !     ------------------------------------------------------------------
 
@@ -188,7 +188,7 @@
 
           ZUSNPTS=1./REAL(NFLEVG)
 
-          DO JGL=1,NDGL
+          DO JGL=1,NDGLG
             IF (LVOR) ZTRAV1(JGL)=0.
             ZTRAV2(JGL)=0.
             ZTRAV3(JGL)=0.
@@ -204,13 +204,13 @@
           ENDDO
 
           DO JVAR=1,NFPASS
-            DO JGL=1,NDGL
+            DO JGL=1,NDGLG
               ZTRAP(JGL,JVAR)=0.
             ENDDO
           ENDDO
 
           DO JLEV=1,NFLEVG
-            DO JGL=1,NDGL
+            DO JGL=1,NDGLG
               IF (LVOR) ZTRAV1(JGL)=ZTRAV1(JGL)+AZIVO(JLEV,JGL)
               ZTRAV2(JGL)=ZTRAV2(JGL)+AZIDI  (JLEV,JGL)
               ZTRAV3(JGL)=ZTRAV3(JGL)+AZIU   (JLEV,JGL)
@@ -228,29 +228,29 @@
 
           DO JVAR=1,NFPASS
             DO JLEV=1,NFLEVG
-              DO JGL=1,NDGL
+              DO JGL=1,NDGLG
                 ZTRAP(JGL,JVAR)=ZTRAP(JGL,JVAR)+AZISV(JLEV,JGL,JVAR)
               ENDDO
             ENDDO
           ENDDO
 
           IF (LVOR) THEN
-            ZVO  =SDOT(NDGL,ZTRAV1(1),1,RW(1),1)*ZUSNPTS
+            ZVO  =SDOT(NDGLG,ZTRAV1(1),1,RW(1),1)*ZUSNPTS
           ELSE
             ZVO  =0.
           ENDIF
-          ZDI  =SDOT(NDGL,ZTRAV2(1),1,RW(1),1)*ZUSNPTS
-          ZU   =SDOT(NDGL,ZTRAV3(1),1,RW(1),1)*ZUSNPTS
-          ZV   =SDOT(NDGL,ZTRAV4(1),1,RW(1),1)*ZUSNPTS
-          ZCPT =SDOT(NDGL,ZTRAV5(1),1,RW(1),1)*ZUSNPTS
-          ZQ   =SDOT(NDGL,ZTRAV6(1),1,RW(1),1)*ZUSNPTS
-          ZLQ  =SDOT(NDGL,ZTRAV7(1),1,RW(1),1)*ZUSNPTS
-          ZDELP=SDOT(NDGL,ZTRAV8(1),1,RW(1),1)*ZUSNPTS
-          ZRH  =SDOT(NDGL,ZTRAV9(1),1,RW(1),1)*ZUSNPTS
-          ZNEB =SDOT(NDGL,ZTRAV10(1),1,RW(1),1)*ZUSNPTS
-          ZQICE=SDOT(NDGL,ZTRAV11(1),1,RW(1),1)*ZUSNPTS
-          ZQLI =SDOT(NDGL,ZTRAV12(1),1,RW(1),1)*ZUSNPTS
-          ZFSPS=SDOT(NDGL,AZIFSPS(1),1,RW(1),1)
+          ZDI  =SDOT(NDGLG,ZTRAV2(1),1,RW(1),1)*ZUSNPTS
+          ZU   =SDOT(NDGLG,ZTRAV3(1),1,RW(1),1)*ZUSNPTS
+          ZV   =SDOT(NDGLG,ZTRAV4(1),1,RW(1),1)*ZUSNPTS
+          ZCPT =SDOT(NDGLG,ZTRAV5(1),1,RW(1),1)*ZUSNPTS
+          ZQ   =SDOT(NDGLG,ZTRAV6(1),1,RW(1),1)*ZUSNPTS
+          ZLQ  =SDOT(NDGLG,ZTRAV7(1),1,RW(1),1)*ZUSNPTS
+          ZDELP=SDOT(NDGLG,ZTRAV8(1),1,RW(1),1)*ZUSNPTS
+          ZRH  =SDOT(NDGLG,ZTRAV9(1),1,RW(1),1)*ZUSNPTS
+          ZNEB =SDOT(NDGLG,ZTRAV10(1),1,RW(1),1)*ZUSNPTS
+          ZQICE=SDOT(NDGLG,ZTRAV11(1),1,RW(1),1)*ZUSNPTS
+          ZQLI =SDOT(NDGLG,ZTRAV12(1),1,RW(1),1)*ZUSNPTS
+          ZFSPS=SDOT(NDGLG,AZIFSPS(1),1,RW(1),1)
 
           WRITE(UNIT=NULOUT,FMT='(
      &     '' DIAGNOSTICS COMING FROM ZODIFI, GLOBAL AVERAGE '',
@@ -283,7 +283,7 @@
      &     ,E20.14)') ZQLI/ZDELP
 
           DO JVAR=1,NFPASS
-            ZSV =SDOT(NDGL,ZTRAP(1,JVAR),1,RW(1),1)*ZUSNPTS
+            ZSV =SDOT(NDGLG,ZTRAP(1,JVAR),1,RW(1),1)*ZUSNPTS
             WRITE(UNIT=CLSV,FMT='('' PASS SCAL. '',I3,'' '')') JVAR
             WRITE(UNIT=NULOUT,FMT='(A16,E20.14)') CLSV,ZSV/ZDELP
           ENDDO
@@ -293,7 +293,7 @@
         IF(MOD(NSTEP,NFRZFI*NFRZFIP).EQ.0.AND.LLZDIPL)THEN
 
           DO JLEV=1,NFLEVG
-            DO JGL=1,NDGL
+            DO JGL=1,NDGLG
               IF (LVOR) AZIVO(JLEV,JGL)=AZIVO(JLEV,JGL)/AZIDELP(JLEV,
      &         JGL)
               AZIDI (JLEV,JGL)=AZIDI (JLEV,JGL)/AZIDELP(JLEV,JGL)
@@ -311,7 +311,7 @@
 
           DO JVAR=1,NFPASS
             DO JLEV=1,NFLEVG
-              DO JGL=1,NDGL
+              DO JGL=1,NDGLG
                 AZISV(JLEV,JGL,JVAR)=AZISV(JLEV,JGL,JVAR)/AZIDELP(JLEV,
      &           JGL)
               ENDDO
@@ -321,33 +321,33 @@
           WRITE(UNIT=NULOUT,FMT='(
      &     '' WRITE ZODIFI DIAGNOSTICS ON LFI FILE '')')
           IF (LVOR) CALL LFIECR(IR,NULZDID,' VORTICITY      ',
-     &     AZIVO(1,1),NDGL*NFLEVG)
+     &     AZIVO(1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' DIVERGENCE     ',
-     &     AZIDI  (1,1),NDGL*NFLEVG)
+     &     AZIDI  (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' U WIND         ',
-     &     AZIU   (1,1),NDGL*NFLEVG)
+     &     AZIU   (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' V WIND         ',
-     &     AZIV   (1,1),NDGL*NFLEVG)
+     &     AZIV   (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' CP*TEMPERATURE ',
-     &     AZICPT (1,1),NDGL*NFLEVG)
+     &     AZICPT (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' SPEC. HUMIDITY ',
-     &     AZIQ   (1,1),NDGL*NFLEVG)
+     &     AZIQ   (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' L * SPEC.HUM.  ',
-     &     AZILQ  (1,1),NDGL*NFLEVG)
+     &     AZILQ  (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' DELTA P        ',
-     &     AZIDELP(1,1),NDGL*NFLEVG)
+     &     AZIDELP(1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' RELA. HUMIDITY ',
-     &     AZIRH  (1,1),NDGL*NFLEVG)
+     &     AZIRH  (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' CLOUDINESS     ',
-     &     AZINEB (1,1),NDGL*NFLEVG)
+     &     AZINEB (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' SOL. HUMIDITY  ',
-     &     AZIQICE(1,1),NDGL*NFLEVG)
+     &     AZIQICE(1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' LIQ. HUMIDITY  ',
-     &     AZIQLI (1,1),NDGL*NFLEVG)
+     &     AZIQLI (1,1),NDGLG*NFLEVG)
 
           DO JVAR=1,NFPASS
             WRITE(UNIT=CLSV,FMT='('' PASS SCAL.  '',I3)') JVAR
-            CALL LFIECR(IR,NULZDID,CLSV,AZISV(1,1,JVAR),NDGL*NFLEVG)
+            CALL LFIECR(IR,NULZDID,CLSV,AZISV(1,1,JVAR),NDGLG*NFLEVG)
           ENDDO
 
         ENDIF
@@ -365,17 +365,8 @@
 
         IF(MOD(NSTEP,NFRZDY*NFRZDYR).EQ.0)THEN
 
-          IF ((NDGSA.LT.1).AND.LRPOLE) THEN
-            IGLN=0
-          ELSE
-            IGLN=1
-          ENDIF
-
-          IF ((NDGEN.GT.NDGL).AND.LRPOLE) THEN
-            IGLX=NDGL+1
-          ELSE
-            IGLX=NDGL
-          ENDIF
+          IGLN=1
+          IGLX=NDGLG
 
           IMWIN=ISMAX((IGLX-IGLN+1)*NFLEVG,AMAWIN(1,IGLN),1)
           IMWINGL=(IMWIN-1)/NFLEVG+IGLN
@@ -463,15 +454,15 @@
           WRITE(UNIT=NULOUT,FMT='(
      &     '' WRITE ZODIDY DIAGNOSTICS ON LFI FILE '')')
           CALL LFIECR(IR,NULZDID,' MAX WIND       ',
-     &     AMAWIN (1,1),NDGL*NFLEVG)
+     &     AMAWIN (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' MAX VERT VEL   ',
-     &     AMAVVL (1,1),NDGL*NFLEVG)
+     &     AMAVVL (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' HOR CFL        ',
-     &     AMACSH (1,1),NDGL*NFLEVG)
+     &     AMACSH (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' VER CFL        ',
-     &     AMACSV (1,1),NDGL*NFLEVG)
+     &     AMACSV (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' SLAG DIV CRIT  ',
-     &     AMACSD (1,1),NDGL*NFLEVG)
+     &     AMACSD (1,1),NDGLG*NFLEVG)
 
         ENDIF
 
@@ -485,7 +476,7 @@
 
         IF(MOD(NSTEP,NFRZGI*NFRZGIR).EQ.0)THEN
 
-          DO JGL=1,NDGL
+          DO JGL=1,NDGLG
             ZTRAV1(JGL)=0.
             ZTRAV2(JGL)=0.
             ZTRAV3(JGL)=0.
@@ -499,7 +490,7 @@
           ENDDO
 
           DO JLEV=1,NFLEVG
-            DO JGL=1,NDGL
+            DO JGL=1,NDGLG
               ZTRAV1(JGL)=ZTRAV1(JGL)+AZIMAS(JLEV,JGL)
               ZTRAV3(JGL)=ZTRAV3(JGL)+AZIPNE(JLEV,JGL)
               ZTRAV4(JGL)=ZTRAV4(JGL)+AZIKNE(JLEV,JGL)
@@ -512,16 +503,16 @@
             ENDDO
           ENDDO
 
-          ZMAS=SDOT(NDGL,ZTRAV1(1),1,RW(1),1)
-          ZPNE=SDOT(NDGL,ZTRAV3(1),1,RW(1),1)
-          ZKNE=SDOT(NDGL,ZTRAV4(1),1,RW(1),1)
-          ZMC1=SDOT(NDGL,ZTRAV5(1),1,RW(1),1)
-          ZMC2=SDOT(NDGL,ZTRAV6(1),1,RW(1),1)
-          ZMC3=SDOT(NDGL,ZTRAV7(1),1,RW(1),1)
-          ZENT=SDOT(NDGL,ZTRAV8(1),1,RW(1),1)
-          ZPTE=SDOT(NDGL,ZTRAV9(1),1,RW(1),1)
+          ZMAS=SDOT(NDGLG,ZTRAV1(1),1,RW(1),1)
+          ZPNE=SDOT(NDGLG,ZTRAV3(1),1,RW(1),1)
+          ZKNE=SDOT(NDGLG,ZTRAV4(1),1,RW(1),1)
+          ZMC1=SDOT(NDGLG,ZTRAV5(1),1,RW(1),1)
+          ZMC2=SDOT(NDGLG,ZTRAV6(1),1,RW(1),1)
+          ZMC3=SDOT(NDGLG,ZTRAV7(1),1,RW(1),1)
+          ZENT=SDOT(NDGLG,ZTRAV8(1),1,RW(1),1)
+          ZPTE=SDOT(NDGLG,ZTRAV9(1),1,RW(1),1)
           IF (LVOR)THEN
-            ZPVO=SDOT(NDGL,ZTRAV10(1),1,RW(1),1)
+            ZPVO=SDOT(NDGLG,ZTRAV10(1),1,RW(1),1)
           ELSE
             ZPVO=0.
           ENDIF
@@ -559,7 +550,7 @@
      &     '' WRITE ZODIGI DIAGNOSTICS ON LFI FILE '')')
 
           DO JLEV=1,NFLEVG
-            DO JGL=1,NDGL
+            DO JGL=1,NDGLG
               AZIPNE(JLEV,JGL)=AZIPNE(JLEV,JGL)/AZIMAS(JLEV,JGL)
               AZIKNE(JLEV,JGL)=AZIKNE(JLEV,JGL)/AZIMAS(JLEV,JGL)
               AZIMC1(JLEV,JGL)=AZIMC1(JLEV,JGL)/AZIMAS(JLEV,JGL)
@@ -573,21 +564,21 @@
           ENDDO
 
           CALL LFIECR(IR,NULZDID,' POTENT ENERGY  ',
-     &     AZIPNE (1,1),NDGL*NFLEVG)
+     &     AZIPNE (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' KINETIC ENERGY ',
-     &     AZIKNE (1,1),NDGL*NFLEVG)
+     &     AZIKNE (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' AXIAL ANG MOM  ',
-     &     AZIMC1 (1,1),NDGL*NFLEVG)
+     &     AZIMC1 (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' EQ2 ANG MOM    ',
-     &     AZIMC2 (1,1),NDGL*NFLEVG)
+     &     AZIMC2 (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' EQ3 ANG MOM    ',
-     &     AZIMC3 (1,1),NDGL*NFLEVG)
+     &     AZIMC3 (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' TOTAL ENTROPY  ',
-     &     AZIENT (1,1),NDGL*NFLEVG)
+     &     AZIENT (1,1),NDGLG*NFLEVG)
           CALL LFIECR(IR,NULZDID,' POTENTIAL TEMP ',
-     &     AZIPTE (1,1),NDGL*NFLEVG)
+     &     AZIPTE (1,1),NDGLG*NFLEVG)
           IF (LVOR) CALL LFIECR(IR,NULZDID,' POTENTIAL VORT ',
-     &     AZIPVO (1,1),NDGL*NFLEVG)
+     &     AZIPVO (1,1),NDGLG*NFLEVG)
 
         ENDIF
 
@@ -603,7 +594,7 @@
 
           ZUSNPTS=1./REAL(NFLEVG+1)
 
-          DO JGL=1,NDGL
+          DO JGL=1,NDGLG
             ZTRAV1(JGL)=0.
             ZTRAV2(JGL)=0.
             ZTRAV3(JGL)=0.
@@ -632,7 +623,7 @@
           ENDDO
 
           DO JLEV=0,NFLEVG
-            DO JGL=1,NDGL
+            DO JGL=1,NDGLG
               ZTRAV1(JGL)=ZTRAV1(JGL)+AZDIFCQ(JLEV,JGL)
               ZTRAV2(JGL)=ZTRAV2(JGL)+AZDIFCS(JLEV,JGL)
               ZTRAV3(JGL)=ZTRAV3(JGL)+AZDIFTQ(JLEV,JGL)
@@ -659,29 +650,29 @@
             ENDDO
           ENDDO
 
-          ZDIFCQ=SDOT(NDGL,ZTRAV1 (1),1,RW(1),1)
-          ZDIFCS=SDOT(NDGL,ZTRAV2 (1),1,RW(1),1)
-          ZDIFTQ=SDOT(NDGL,ZTRAV3 (1),1,RW(1),1)
-          ZDIFTS=SDOT(NDGL,ZTRAV4 (1),1,RW(1),1)
-          ZFPLCL=SDOT(NDGL,ZTRAV5 (1),1,RW(1),1)
-          ZFPLCN=SDOT(NDGL,ZTRAV6 (1),1,RW(1),1)
-          ZFPLSL=SDOT(NDGL,ZTRAV7 (1),1,RW(1),1)
-          ZFPLSN=SDOT(NDGL,ZTRAV8 (1),1,RW(1),1)
-          ZFHP  =SDOT(NDGL,ZTRAV9 (1),1,RW(1),1)
-          ZFDIS =SDOT(NDGL,ZTRAV10(1),1,RW(1),1)
-          ZFRSO =SDOT(NDGL,ZTRAV13(1),1,RW(1),1)
-          ZFRTH =SDOT(NDGL,ZTRAV14(1),1,RW(1),1)
-          ZSTRCU=SDOT(NDGL,ZTRAV15(1),1,RW(1),1)
-          ZSTRCV=SDOT(NDGL,ZTRAV16(1),1,RW(1),1)
-          ZSTRDU=SDOT(NDGL,ZTRAV17(1),1,RW(1),1)
-          ZSTRDV=SDOT(NDGL,ZTRAV18(1),1,RW(1),1)
-          ZSTRTU=SDOT(NDGL,ZTRAV19(1),1,RW(1),1)
-          ZSTRTV=SDOT(NDGL,ZTRAV20(1),1,RW(1),1)
-          ZFCQNG=SDOT(NDGL,ZTRAV21(1),1,RW(1),1)
-          ZSTRMU=SDOT(NDGL,ZTRAV22(1),1,RW(1),1)
-          ZSTRMV=SDOT(NDGL,ZTRAV23(1),1,RW(1),1)
-          ZFRMH =SDOT(NDGL,ZTRAV24(1),1,RW(1),1)
-          ZFCHOZ=SDOT(NDGL,ZTRAV25(1),1,RW(1),1)
+          ZDIFCQ=SDOT(NDGLG,ZTRAV1 (1),1,RW(1),1)
+          ZDIFCS=SDOT(NDGLG,ZTRAV2 (1),1,RW(1),1)
+          ZDIFTQ=SDOT(NDGLG,ZTRAV3 (1),1,RW(1),1)
+          ZDIFTS=SDOT(NDGLG,ZTRAV4 (1),1,RW(1),1)
+          ZFPLCL=SDOT(NDGLG,ZTRAV5 (1),1,RW(1),1)
+          ZFPLCN=SDOT(NDGLG,ZTRAV6 (1),1,RW(1),1)
+          ZFPLSL=SDOT(NDGLG,ZTRAV7 (1),1,RW(1),1)
+          ZFPLSN=SDOT(NDGLG,ZTRAV8 (1),1,RW(1),1)
+          ZFHP  =SDOT(NDGLG,ZTRAV9 (1),1,RW(1),1)
+          ZFDIS =SDOT(NDGLG,ZTRAV10(1),1,RW(1),1)
+          ZFRSO =SDOT(NDGLG,ZTRAV13(1),1,RW(1),1)
+          ZFRTH =SDOT(NDGLG,ZTRAV14(1),1,RW(1),1)
+          ZSTRCU=SDOT(NDGLG,ZTRAV15(1),1,RW(1),1)
+          ZSTRCV=SDOT(NDGLG,ZTRAV16(1),1,RW(1),1)
+          ZSTRDU=SDOT(NDGLG,ZTRAV17(1),1,RW(1),1)
+          ZSTRDV=SDOT(NDGLG,ZTRAV18(1),1,RW(1),1)
+          ZSTRTU=SDOT(NDGLG,ZTRAV19(1),1,RW(1),1)
+          ZSTRTV=SDOT(NDGLG,ZTRAV20(1),1,RW(1),1)
+          ZFCQNG=SDOT(NDGLG,ZTRAV21(1),1,RW(1),1)
+          ZSTRMU=SDOT(NDGLG,ZTRAV22(1),1,RW(1),1)
+          ZSTRMV=SDOT(NDGLG,ZTRAV23(1),1,RW(1),1)
+          ZFRMH =SDOT(NDGLG,ZTRAV24(1),1,RW(1),1)
+          ZFCHOZ=SDOT(NDGLG,ZTRAV25(1),1,RW(1),1)
 
           WRITE(UNIT=NULOUT,FMT='(
      &     '' DIAGNOSTICS COMING FROM ZODIFF, GLOBAL AVERAGE '')')
@@ -739,7 +730,7 @@
         IF(MOD(NSTEP+1,NFRZFFP).EQ.0.AND.LLZDIPL)THEN
 
           DO JLEV=0,NFLEVG
-            DO JGL=1,NDGL
+            DO JGL=1,NDGLG
               AZDIFCQ(JLEV,JGL)=AZDIFCQ(JLEV,JGL)/AZIGM(JGL)
               AZDIFCS(JLEV,JGL)=AZDIFCS(JLEV,JGL)/AZIGM(JGL)
               AZDIFTQ(JLEV,JGL)=AZDIFTQ(JLEV,JGL)/AZIGM(JGL)
@@ -768,7 +759,7 @@
 
           WRITE(UNIT=NULOUT,FMT='(
      &     '' WRITE ZODIFF DIAGNOSTICS ON LFI FILE '')')
-          IPTS=NDGL*(NFLEVG+1)
+          IPTS=NDGLG*(NFLEVG+1)
           CALL LFIECR(IR,NULZDIF,' CONV FLUX OF Q ',AZDIFCQ(0,1),IPTS)
           CALL LFIECR(IR,NULZDIF,' CONV FLUX ENTH ',AZDIFCS(0,1),IPTS)
           CALL LFIECR(IR,NULZDIF,' TURB FLUX OF Q ',AZDIFTQ(0,1),IPTS)

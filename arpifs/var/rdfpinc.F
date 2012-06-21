@@ -54,6 +54,8 @@
 !     J.-N. Thepaut  : 97-03-12  No humidity increment above 375 hPa
 !     F. Taillefer   : 98-03-28  Message Passing for MF
 !     F.Bouttier/M.Hortal 98-01-23 Shrink LADJORO constructs to ease maintenance
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM/DM'.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -300,9 +302,9 @@
           ALLOCATE(ZFQDAT(NSPEC2))
 
           IF (LMESSP) THEN
-            CALL SPEREEDM(1,1,SPSP,ZSPGP0,.FALSE.)
+            CALL SPEREEDM(1,1,SPSP,ZSPGP0)
           ELSE
-            CALL SPEREESM(1,1,SPSP,ZSPGP0,.FALSE.)
+            CALL SPEREESM(1,1,SPSP,ZSPGP0)
             DO JGL=1,NDGL
               ZSPGP0(0+NSTAGP(JGL)) = ZSPGP0(NLOEN(JGL)+NSTAGP(JGL))
               ZSPGP0(NLOEN(JGL)+1+NSTAGP(JGL)) = ZSPGP0(1+NSTAGP(JGL))

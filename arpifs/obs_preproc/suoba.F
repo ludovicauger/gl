@@ -93,17 +93,6 @@
         CALL REINI
       END IF
 
-!       CREATE GLOBAL OBSERVATION TABLES
-
-      IF (LMESSP) THEN
-        IF (LCANARI.AND.LECFIO) THEN
-          CALL CANOVO
-          CALL MKGLOBSTAB
-        ELSEIF (.NOT.LCANARI) THEN
-          CALL MKGLOBSTAB
-        ENDIF
-      ENDIF
-
 !     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE SUOBA

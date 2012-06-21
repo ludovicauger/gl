@@ -90,6 +90,8 @@
 !        E. Holm    :  97-11-28 - Call to SUSPEC changed (incl. ozone) 
 !        L. Dragulanescu :  97 MAY - ALADIN 3DVAR
 !        R. El Khatib : 98-04-02 - Cleanup ALADIN 3DVAR
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -163,7 +165,7 @@
       IF(LELAM) THEN
         CALL ESPEREESM(1,1,SP7SP,ZFIELD)
       ELSE
-        CALL SPEREESM(1,1,SP7SP,ZFIELD,.FALSE.)
+        CALL SPEREESM(1,1,SP7SP,ZFIELD)
       ENDIF
 
 !*    2.2   Initialise surface fields for use in SUSHFCE

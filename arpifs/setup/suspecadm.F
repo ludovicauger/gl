@@ -15,7 +15,7 @@
       USE YOMCST   , ONLY : RDAY
       USE YOMPHY0  , ONLY : LRDSPIL
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
-     &            NPROC    ,LRPOLE   ,LNHDYN   ,LELAM    ,LBLEND
+     &            NPROC    ,LNHDYN   ,LELAM    ,LBLEND
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
@@ -30,6 +30,7 @@
       USE YOMCT3   , ONLY : NSTEP
       USE YOMINI   , ONLY : LBIAS
       USE YEMDYN   , ONLY : TEFRCL
+      USE YOMAFN   , ONLY : CNSCVA
 
 #ifdef DOC
 
@@ -69,7 +70,7 @@
 !     Externals.
 !     ----------
 
-!        ABORT
+!        ABOR1
 !        CCHIEN
 !        CHIEN
 !        FACILE
@@ -81,11 +82,9 @@
 !        LFIMST
 !        LFINFO
 !        REESPESM
-!        EREESPE
+!        EREESPEDM
 !        SPEREESM
-!        ESPEREE
-!        SPEUVSM
-!        ESPUVVD
+!        ESPEREEDM
 !        SUOZON
 
 !     Reference.
@@ -126,6 +125,14 @@
 !        Modified 98-01-12 P.Le Moigne : test of consistency of the date.
 !        Modified : 98-02-13 R. El Khatib SPREORD
 !        Modified : 98-04-01 R. El Khatib EUVGEOVD
+!        Modified : 98-09-08 C. Fischer: read passive tracers in Aladin
+!        Modified : 98-09-24 C. Fischer+C. Soci: bypass the conflict file versus
+!                            model date for Aladin conf 801
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of LRPOLE in 'CALL CHIEN'.
+!          - removal of argument .FALSE. in 'CALL SPEREEDM'.
 !     ----------------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -152,11 +159,9 @@
       REAL ZGEMU(NDGSAG:NDGENG)
       REAL    Z2SINLA(NDGLG)
       CHARACTER*16 CLIDEN,CLLEC,CLBL
-      CHARACTER*16 CLPAS
       CHARACTER*50 CLFNISH,CLFNISH1
       REAL ZPRFO3(0:NFLEVG),ZPRESI(0:NFLEVG),ZRDELP(NFLEVG)
       REAL ZSPUB(NFLSUR), ZSPVB(NFLSUR)
-      INTEGER ,ALLOCATABLE ::  ILONG(:)
       REAL ,ALLOCATABLE ::  ZSPECBL(:)
       REAL ,ALLOCATABLE ::  ZSPVORBL(:,:),ZSPDIVBL(:,:)
       REAL ,ALLOCATABLE ::  ZSPTBL(:,:),ZSPQBL(:,:)
@@ -179,8 +184,6 @@
 !      ================================================================
 
       IF (.NOT.LELAM) LBLEND=.FALSE.
-
-      IF (NFPASS.GT.0) ALLOCATE(ILONG(0:NFPASS))
 
       IF (LBLEND.AND.LELAM) THEN
         ALLOCATE(ZSPECBL(1:NSPEC2))
@@ -329,7 +332,7 @@
           ZEPS=1.E-10
           CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
      &     NDGLG,NDLON,NLOENG,NMENG,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &     LRPOLE,NQUAD,0,NDGSAG,NDGENG,ZEPS,LLFICP,NULOUT)
+     &     NQUAD,0,NDGSAG,NDGENG,ZEPS,LLFICP,NULOUT)
 
         ENDIF   ! LELAM
 
@@ -378,7 +381,12 @@
               IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
                 WRITE(NULOUT,*)
      &           ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
-                CALL ABOR1('SUSPECASM: ABOR1 CALLED')
+                IF (NCONF.NE.801) THEN
+                  CALL ABOR1('SUSPECASM: ABOR1 CALLED')
+                ELSE
+                  WRITE(NULOUT,*)
+     &             ' BEWARE: CONF 801 BYPASSES THIS CONFLICT '
+                ENDIF
               ENDIF
             ELSE
               ISTEP=MAX(NSTEP,0)
@@ -728,59 +736,24 @@
 
 !*        1.6   ADDITIONAL INITIALIZATION OF TRACERS
 
-
-      IF (.NOT.LELAM) THEN
-
-        IF (MYPROC.EQ.1) THEN
-          DO JVAR=1,NFPASS
-            WRITE(UNIT=CLPAS,FMT='(''S001SCALAIRE.'',I3.3)') JVAR
-            CALL LFINFO(IREP,IUNTIN,CLPAS,ILONG(JVAR),IPOSEX)
-
-            IF (ILONG(JVAR).EQ.0) THEN   ! PROFILING
-
-              WRITE(NULOUT,*) ' WARNING !!! BE CAREFULL !!!'
-              WRITE(NULOUT,*) ' THE FILE DOES NOT CONTAIN ',CLPAS
-              WRITE(NULOUT,*) ' IT IS THUS INITIALIZED BY A PROFILE '
-     &        ,' CLIM O3 M ON THE FIRST SPECTRAL COEF.   '
-!JPH          ZPRESI(0)=VP00*VETAH(0)
-!JPH          DO JLEV=1,NFLEVG
-!JPH            ZPRESI(JLEV)=VP00*VETAH(JLEV)
-!JPH            ZRDELP(JLEV)=1./VP00/(VETAH(JLEV)-VETAH(JLEV-1))
-!JPH          ENDDO
-!JPH          CALL SUOZON (1,1,1,NFLEVG,ZPRFO3,.FALSE.,ZPRESI,ZRDELP)
-!JPH          ISEFRE=(NSMAX+1)*(NSMAX+1)
-!JPH           ISEFRE=NSPNSUM(NFILTM)
-!JPH          DO JLEV=1,NFLEVG
-!JPH            PSPSV(JLEV,1,JVAR) = ZPRFO3(JLEV)
-!JPH            DO JSE=2,MIN(NSEFRE,ISEFRE)
-!JPH              PSPSV(JLEV,NSPINDX(JSE),JVAR) = 0.
-!JPH            ENDDO
-!JPH          ENDDO
+      DO JVAR=1,NFPASS
+        DO JLEV=1,NFLEVG
+          IBSET=NBSETLEV(JLEV)
+          ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
+          INUM = INUM+1
+          IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
+            CALL FACILE(IREP,IUNTIN,'S',JLEV,CNSCVA(JVAR),ZDATA,.TRUE.)
+            CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
+            CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
+     &       .FALSE.)
+            IF (IBSET.EQ.MYSETB) THEN
+              DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
+                PSPSV(ILOCLV,JSE-NPOSSP(MYPROC)+1,JVAR)=ZSPECBUF(JSE)
+              ENDDO
             ENDIF
-          ENDDO
-        ENDIF
-
-        DO JVAR=1,NFPASS
-          WRITE(UNIT=CLPAS,FMT='(''SCALAIRE.'',I3.3)') JVAR
-          DO JLEV=1,NFLEVG
-            IBSET=NBSETLEV(JLEV)
-            ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
-            INUM = INUM+1
-            IF (NASPIO(1,INUM).EQ.MYPROC) THEN   ! READ AND SEND
-              CALL FACILE(IREP,IUNTIN,'S',JLEV,CLPAS,ZDATA,.TRUE.)
-              CALL SPREORD(1,ZDATA,ZSPECBUF,.TRUE.)
-              CALL DISSPEC(NASPIO(1,INUM),INUM,0,JLEV,NSPEC2G,ZSPECBUF,
-     &         .FALSE.)
-              IF (IBSET.EQ.MYSETB) THEN
-                DO JSE=NPOSSP(MYPROC),NPOSSP(MYPROC+1)-1
-                  PSPSV(ILOCLV,JSE-NPOSSP(MYPROC)+1,JVAR)=ZSPECBUF(JSE)
-                ENDDO
-              ENDIF
-            ENDIF
-          ENDDO   ! JLEV
-        ENDDO     ! JVAR
-
-      ENDIF   ! .NOT. LELAM
+          ENDIF
+        ENDDO   ! JLEV
+      ENDDO     ! JVAR
 
 
 !*       1.7   LIQUID WATER
@@ -1025,25 +998,22 @@
 
       ENDDO     ! LOOP JLEV
 
-      IF (.NOT.LELAM) THEN
-        DO JVAR=1,NFPASS
-          WRITE(UNIT=CLPAS,FMT='(''SCALAIRE.'',I3.3)') JVAR
-          DO JLEV=1,NFLEVG
-            IBSET=NBSETLEV(JLEV)
-            ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
-            INUM = INUM+1
-            IF (NASPIO(1,INUM).NE.MYPROC) THEN
-              IF (IBSET.EQ.MYSETB) THEN
-                CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
-     &           .FALSE.)
-                DO JSP=1,NSPEC2
-                  PSPSV(ILOCLV,JSP,JVAR) = ZSPEC(JSP)
-                ENDDO
-              ENDIF
+      DO JVAR=1,NFPASS
+        DO JLEV=1,NFLEVG
+          IBSET=NBSETLEV(JLEV)
+          ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
+          INUM = INUM+1
+          IF (NASPIO(1,INUM).NE.MYPROC) THEN
+            IF (IBSET.EQ.MYSETB) THEN
+              CALL DISSPEC(NASPIO(1,INUM),INUM,1,JLEV,NSPEC2,ZSPEC,
+     &         .FALSE.)
+              DO JSP=1,NSPEC2
+                PSPSV(ILOCLV,JSP,JVAR) = ZSPEC(JSP)
+              ENDDO
             ENDIF
-          ENDDO   ! JLEV
-        ENDDO     ! JVAR
-      ENDIF       ! .NOT. LELAM
+          ENDIF
+        ENDDO   ! JLEV
+      ENDDO     ! JVAR
 
       IF(LSPL) THEN   ! S. EAU.LIQUIDE
         DO JLEV=1,NFLEVG
@@ -1134,7 +1104,7 @@
               IF (LELAM) THEN
                 CALL ESPEREEDM(1,1,PSPSP,ZREEL)
               ELSE
-                CALL SPEREESM(1,1,PSPSP,ZREEL,.FALSE.)
+                CALL SPEREESM(1,1,PSPSP,ZREEL)
               ENDIF
 
               DO  JK=1,NGPTOT
@@ -1168,7 +1138,7 @@
               IF (LELAM) THEN
                 CALL ESPEREEDM(1,1,PSPSP,ZREEL)
               ELSE
-                CALL SPEREESM(1,1,PSPSP,ZREEL,.FALSE.)
+                CALL SPEREESM(1,1,PSPSP,ZREEL)
               ENDIF
 
               DO  JK=1,NGPTOT
@@ -1208,19 +1178,6 @@
 
       ENDIF   ! NBSETSP.EQ.MYSETB
 
-      IF (LELAM) THEN
-
-        DO JVAR=1,NFPASS
-          DO JLEV=1,NFLEV
-            DO JSE=1,NSPEC2
-              PSPSV(JLEV,JSE,JVAR)=0.
-            ENDDO
-          ENDDO
-        ENDDO
-
-      ENDIF
-
-
       IF (LSPL) THEN
         CALL LFINFO(IREP,IUNTIN,'S001EAU.LIQUIDE ',
      &              ILENG,IPOSEX)
@@ -1249,6 +1206,17 @@
         ENDIF
       ENDIF
 
+      IF (LBLEND.AND.LELAM) THEN
+        DEALLOCATE(ZSPECBL)
+        DEALLOCATE(ZSPVORBL)
+        DEALLOCATE(ZSPDIVBL)
+        DEALLOCATE(ZSPTBL)
+        DEALLOCATE(ZSPQBL)
+        DEALLOCATE(ZSPPDBL)
+        DEALLOCATE(ZSPVDBL)
+        DEALLOCATE(ZSPUBL)
+        DEALLOCATE(ZSPVBL)
+      ENDIF
 
 ! Before going around again and sending more fields lets wait till
 ! all the processor are ready, in particular those that had to do

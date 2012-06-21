@@ -41,7 +41,7 @@
 
 #ifdef DOC
 
-!**** *SPECFITG*  - spectral fit of dynamic fields from FP-file.
+!**** *SPECFITGSM*  - spectral fit of dynamic fields from FP-file.
 !     and altitude correction on surface fields
 
 !     Purpose.
@@ -55,7 +55,7 @@
 
 !**   Interface.
 !     ----------
-!     *CALL* *SPECFITG*
+!     *CALL* *SPECFITGSM*
 
 !     Explicit arguments :
 !     --------------------
@@ -71,10 +71,9 @@
 !     Externals.
 !     ----------
 
-!     ABORT
-!     REESPE
+!     ABOR1
+!     REESPESM
 !     SPEREESM
-!     SPEUV
 
 !     Reference.
 !     ----------
@@ -89,6 +88,9 @@
 !     Modifications.
 !     --------------
 !     ORIGINAL : 95-11-20 based on SUSPECG,WRMLPPG
+!     Modified 98-08-10 by K. YESSAD: 
+!      - removal of LRPOLE option: removal of .FALSE. in 'CALL SPEREEDM'.
+!      - correction of some false comments and false prints.
 
 !     ---------------------------------------------------------------
 #endif
@@ -165,8 +167,8 @@
         CALL PBOPEN(IOUTSH,CFNPL,'w',IRET)
         IF(IRET.NE.0) THEN
           WRITE(NULERR,'(A,I2)')
-     &     'SPECFITG: PROBLEM IN PBOPEN, IRET=',IRET
-          CALL ABOR1('SPECFITG:')
+     &     'SPECFITGSM: PROBLEM IN PBOPEN, IRET=',IRET
+          CALL ABOR1('SPECFITGSM:')
         ENDIF
       
 !     *   0.1  OPEN SFC OUTPUT FILE FOR CORRECTED SFC FIELDS 
@@ -179,8 +181,8 @@
         
         IF(IRET.NE.0) THEN
           WRITE(NULERR,'(A,I2)')
-     &     'SPECFITG: PROBLEM IN PBOPEN, IRET=',IRET
-          CALL ABOR1('SPECFITG:')
+     &     'SPECFITGSM: PROBLEM IN PBOPEN, IRET=',IRET
+          CALL ABOR1('SPECFITGSM:')
         ENDIF
         WRITE(UNIT=NULOUT,FMT='(A,A16)')
      &   ' SFC DATA WRITTEN OUT TO FILE ',CLFPFN1
@@ -193,8 +195,8 @@
 
         IF(IRET.NE.0) THEN
           WRITE(NULERR,'(A,I2)')
-     &     'SPECFITG: PROBLEM IN PBOPEN, IRET=',IRET
-          CALL ABOR1('SPECFITG:')
+     &     'SPECFITGSM: PROBLEM IN PBOPEN, IRET=',IRET
+          CALL ABOR1('SPECFITGSM:')
         ENDIF
 
         WRITE(UNIT=NULOUT,FMT='(A,A16)')
@@ -636,12 +638,12 @@
 
           IF(IREPRT.NE.4) THEN
             WRITE(NULERR,*) ' DATA REPRESENTATION TYPE ' ,IREPRT
-            CALL ABOR1('SPECFITG:')
+            CALL ABOR1('SPECFITGSM:')
           ENDIF
           IF(ISEC2(10).NE.NDGNH) THEN
             WRITE(NULERR,*) ' RESOLUTION OF MODEL ',NDGNH
      &       ,' ,OF INITIAL DATA ',ISEC2(10)
-            CALL ABOR1('SPECFITG:')
+            CALL ABOR1('SPECFITGSM:')
           ENDIF
 
           IF(NHTYP.NE.0) THEN
@@ -650,7 +652,7 @@
                 WRITE(NULERR,*) ' INCONSISTENT REDUCED GRID'
                 WRITE(NULERR,*) ' IN MODEL ',(NLOENG(J),J=1,NDGLG)
                 WRITE(NULERR,*) ' IN FILE  ',(ISEC2(22+J),J=1,NDGLG)
-                CALL ABOR1('SPECFITG:')
+                CALL ABOR1('SPECFITGSM:')
               ENDIF
             ENDDO
           ENDIF
@@ -877,7 +879,7 @@
             ENDDO
             CALL REESPESM(1,1,ZSPORI,ZREAL)
             ZFISI(:)=0.0
-            CALL SPEREESM(1,1,ZSPORI,ZFISI,.FALSE.)
+            CALL SPEREESM(1,1,ZSPORI,ZFISI)
             IF( .NOT.LMESSP )THEN
               DO JGL=1,NDGL
                 ZFISI(0+NSTAGP(JGL)) = ZFISI(NLOEN(JGL)+NSTAGP(JGL))
@@ -1056,8 +1058,8 @@
           CALL PBOPEN(INSPOROG,'sporog','r',IRET) 
           IF(IRET.NE.0) THEN
             WRITE(NULERR,'(A,I2)')
-     &       'SPECFITG: PROBLEM IN PBOPEN, IRET=',IRET
-            CALL ABOR1('SPECFITG:')
+     &       'SPECFITGSM: PROBLEM IN PBOPEN, IRET=',IRET
+            CALL ABOR1('SPECFITGSM:')
           ENDIF
 
 
@@ -1193,7 +1195,7 @@
             ENDDO
 
             ZFISO(:)=0.0
-            CALL SPEREESM(1,1,ZFLD,ZFISO,.FALSE.)
+            CALL SPEREESM(1,1,ZFLD,ZFISO)
 
             IF( .NOT.LMESSP )THEN
               DO JGL=1,NDGL
@@ -1267,9 +1269,9 @@
         WRITE (NULOUT,FMT='(
      &   '' MAX. DIFFERENCE BETWEEN FITTED OUTPUT'',
      &   '' AND FITTED INTERPOLATED OROGRAPHIES :  '',
-     &   F9.2, '' MGP '')') ZDIFMAX
+     &   F9.2, '' J/kg '')') ZDIFMAX
         WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
-     &   F9.2,'' MGP '')') RFPCORR
+     &   F9.2,'' J/kg '')') RFPCORR
         IF (ZDIFMAX.GT.RFPCORR) THEN
           WRITE (NULOUT,FMT='(
      &   '' TOO MUH DIFFERENCE >> '',
@@ -1284,14 +1286,14 @@
         WRITE (NULOUT,FMT='(
      &   '' MAX. DIFFERENCE BETWEEN FITTED OUTPUT'',
      &   '' AND UNFITTED INTERPOLATED OROGRAPHIES :  '',
-     &   F9.2, '' MGP '')') ZDIFMAX
+     &   F9.2, '' J/kg '')') ZDIFMAX
         WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
-     &   F9.2,'' MGP '')') RFPCORR
+     &   F9.2,'' J/kg '')') RFPCORR
         IF (ZDIFMAX.GT.RFPCORR) THEN
           WRITE (NULOUT,FMT='(
      &     '' TOO MUCH DIFFERENCE >> '',
      &   ''INCREASE RFPCORR IN NAMELIST NAMFPC '')')
-          CALL ABOR1('SPECFITG:')
+          CALL ABOR1('SPECFITGSM:')
         ENDIF
         
         ZDIFMAX=0.
@@ -1301,15 +1303,15 @@
         WRITE (NULOUT,FMT='(
      &   '' MAX. DIFFERENCE BETWEEN FITTED'',
      &   '' AND UNFITTED INTERPOLATED OROGRAPHIES :  '',
-     &   F9.2, '' MGP '')') ZDIFMAX
+     &   F9.2, '' J/kg '')') ZDIFMAX
         WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
-     &   F9.2,'' MGP '')') RFPCORR
+     &   F9.2,'' J/kg '')') RFPCORR
         
         IF (ZDIFMAX.GT.RFPCORR) THEN
           WRITE (NULOUT,FMT='(
      &     '' TOO MUCH DIFFERENCE >> '',
      &     ''INCREASE RFPCORR IN NAMELIST NAMFPC '')')
-          CALL ABOR1('SPECFITG:')
+          CALL ABOR1('SPECFITGSM:')
         ENDIF
 
       ENDIF
@@ -1578,7 +1580,7 @@
             IF (IERR.GT.0) THEN
               WRITE(NULERR,'(A,I3)')
      &         ' RETURN CODE FOR GRIBEX ',IERR
-              CALL ABOR1('SPECFITG: error coding grib')
+              CALL ABOR1('SPECFITGSM: error coding grib')
             ENDIF
         
             IF( LLSFC ) THEN
@@ -1687,7 +1689,7 @@
             IF (IERR.GT.0) THEN
               WRITE(NULERR,'(A,I3)')
      &         ' RETURN CODE FOR GRIBEX ',IERR
-              CALL ABOR1('SPECFITG: error coding sh grib')
+              CALL ABOR1('SPECFITGSM: error coding sh grib')
             ENDIF
           
             CALL PBWRITE(IOUTSH,IGRIB,IWORD*NINTLEN,IRET)

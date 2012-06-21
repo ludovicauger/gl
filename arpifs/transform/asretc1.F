@@ -46,7 +46,7 @@
 !            NLEITC2     - number of 2D spectral fields to be transformed
 !                          for transmission coefficients.
 !            NDGL        - number of Gaussian/Lobatto latitudes (not
-!                          including poles and extra-polar latitudes).
+!                          including extra-polar latitudes).
 !            NDGNH       - half of the even integer > or = the number
 !                          of Gaussian/Lobatto latitudes.
 !            NDGSA       - lower bound for Gaussian/Lobatto latitudes.
@@ -83,6 +83,8 @@
 !     Modifications.
 !     --------------
 !        Original : 96-08-30
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of obsolete comments about poles.
 !     ------------------------------------------------------------------
 #endif
 

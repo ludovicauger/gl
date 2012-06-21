@@ -47,6 +47,8 @@
 !     Modifications.
 !     --------------
 !        Original : 97-09-18 from SUINIF (CY12R1 MPP version)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)

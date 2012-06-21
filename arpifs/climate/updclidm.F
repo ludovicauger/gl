@@ -70,6 +70,11 @@
 !        Modified 96-07-29 by JPh. Piedelievre (Message passing)
 !        Modified 97-04-10 by M. Deque (sea-ice cleanings)            
 !        Modified 97-05-10 by M. Deque (frozen FMR)            
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of LRPOLE in YOMCT0 and 'CALL CHIEN'.
+!         - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!         - check that ZREALG does not contain any polar value and that
+!           non polar values are stored in elements 1 to NGPTOTG.
 
 
       USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGSA    ,NDGSAG   ,
@@ -91,7 +96,7 @@
       USE YOMDPHY  , ONLY : NGP      ,NCSS     ,NVSF     ,NVCLIP   ,
      &            NVCLIV   ,NVCLIA   ,NVCLIG   ,NVCLIS   ,NTOZ2D   ,
      &            NTOZ3D   ,NTSSG
-      USE YOMCT0   , ONLY : NQUAD    ,NPROC    ,LIOGPP   ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD    ,NPROC    ,LIOGPP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMMCC   , ONLY : LMCC02   ,LMCC03
       USE YOMRIP   , ONLY : NINDAT   ,NSTADD
@@ -120,6 +125,8 @@
 #include "fcttim.h"
 
       PARAMETER(JPCCL=20)
+!     * Dimension of ZREALG is currently let to NDLON*(NDGLG+2) for consistency
+!       with DISGRID_C, but the actually useful dimension is NGPTOTG.
       REAL ZREALG(NDLON*(NDGLG+2))
       REAL ZREAL(NGPTOT)
       REAL ZFIELD(NGPTOT,KGP)
@@ -354,7 +361,7 @@
         IINF=0
         CALL CHIEN (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET
      &   ,NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG
-     &   ,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,NDGSAG,NDGENG
+     &   ,VP00,VALH,VBH,NQUAD,IINF,NDGSAG,NDGENG
      &   ,ZEPS,LLFICP,NULOUT)
         CALL FADIES (IREP,INULCL1,IDATEF)
         IF (IDATEF(2).NE.IMT1) THEN
@@ -399,7 +406,7 @@
      &       LLIMST,INIMES,INBARP,INBARI,CLNOMM)
             CALL CHIEN  (CLNOMM,NSTTYP,RMUCEN,RLOCEN,RSTRET,
      &       NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,
-     &       NFLEVG,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,
+     &       NFLEVG,VP00,VALH,VBH,NQUAD,IINF,
      &       NDGSAG,NDGENG,ZEPS,LLFICQ,NULOUT)
             IF ((LLFICQ.AND..NOT.LLFICP).OR.
      &       (.NOT.LLFICQ.AND.LLFICP)) THEN
@@ -413,20 +420,9 @@
 
 !*    2.4 Indices for horizontal loops
 
-      LLPOLE=LRPOLE.AND.NDGSA.LT.0
+      IDEB2=1
+      IFIN=NDGLG
       IF (LLFICP) THEN
-        IF (LLPOLE) THEN
-          IDEB2=0
-          IFIN=NDGLG+1
-        ELSE
-          IDEB2=1
-          IFIN=NDGLG
-        ENDIF
-      ELSE
-        IDEB2=1
-        IFIN=NDGLG
-      ENDIF
-      IF (LLFICP.AND..NOT.LLPOLE ) THEN
         IINDEX=NLOENG(1)
       ELSE
         IINDEX=0

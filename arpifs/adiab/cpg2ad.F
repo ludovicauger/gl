@@ -7,8 +7,8 @@
      &                  PUT5,PVT5,PUT5L,PVT5L,PDIVT5,PVORT5,
      &                  PSPT5,PSPT5L,PSPT5M)
 
-      USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NDGUN    ,NDGUX    ,
-     &            NFLEVG   ,NFPASS   ,NPROMA   ,NG2D9    ,NG3D9
+      USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDGUN    ,NDGUX    ,
+     &            NPROMA   ,NG2D9    ,NG3D9
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LSLAG    ,LSIDG    ,
      &            LMESSP
@@ -21,6 +21,8 @@
      &            NBFPSL1  ,NBFPSL2  ,NLATPBF  ,NLOCKSL1 ,NLOCKSL2 ,
      &            NSLWIDE  ,NSLB1    ,NSLB2    ,NFLDSLB1 ,NFLDSLB2 ,
      &            NSLB1EV  ,NSLB2EV
+      USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,
+     &            MSLB2VSI ,MSLB2URL ,MSLB2VRL ,MSLBUF2
 
 #ifdef DOC
 
@@ -36,51 +38,45 @@
 
 !        Explicit arguments :
 !        --------------------
-!        CDCONF    : configuration   (input)
-!        KGL1,KGL2 : kgl1 to kgl2 latitudes of work   (input)
-!        KNUMB     : number of elements of arrays for which computations
-!                    are performed (used in message passing version)
-!        KSTGLO    : global offset
-!        PRCORI    : Coriolis force
-!        PGM       : Weighting factor
-!        PRATATH   : RA*TAN(THETA) on real sphere
-!        PRATATX   : Curvature term for LAM (for u eq.)
-!        POROG5    : Orography
-!        POROG5L   : Orography zonal derivative
-!        POROG5M   : Orography meridional derivative
-!        PVORT0    : vorticity  time t
-!        PDIVT0    : divergence  time t
-!        PUT0      : zonal wind time t
-!        PVT0      : meridional wind time t
-!        PSPT0     : surface pressure variable time t
-!        POROG     : orography variable time t
-!   --  longitudinal derivatives ---
-!        PUT0L     : zonal wind time t
-!        PVT0L     : meridional wind time t
-!        PSPT0L    : surface pressure variable time t
-!        POROGL    : orography variable time t
-!   --  meridional derivatives ---
-!        PSPT0M    : surface pressure variable time t
-!        POROGM    : orography variable time t
-!   --------------------------------------------------------------------
-!   --  arrays 5 : idem arrays 0 for the trajectory --
 
-!        PVORT5    : vorticity  time t
-!        PDIVT5    : divergence  time t
-!        PUT5      : zonal wind time t
-!        PVT5      : meridional wind time t
-!        PSPT5     : surface pressure variable time t
-!   --  longitudinal derivatives ---
-!        PUT5L     : zonal wind time t
-!        PVT5L     : meridional wind time t
-!        PSPT5L    : surface pressure variable time t
-!   --  meridional derivatives ---
-!        PSPT5M    : surface pressure variable time t
+!        CDCONF    : configuration of work                       (I)
+!        KGL1,KGL2 : first and last latitude of computations     (I)
+!        KNUMB     : number of elements of arrays for which
+!                    computations are performed (MP version)     (I)
+!        KSTGLO    : global offset (MP version)                  (I)
+!        PB2       : Buffer for t+dt quantities                  (I)
+!        PRCORI    : Coriolis parameter                          (I)
+!        PGM       : Mapping factor                              (I)
+!        PRATATH   : First curvature term                        (I)
+!        PRATATX   : Second curvature term                       (I)
+!        POROG5    : Orography (trajectory)                      (I)
+!        POROG5L   : Zonal component of POROG5 derivative        (I)
+!        POROG5M   : Meridian component of POROG5 derivative     (I)
+!        POROG     : Orography                                   (I/O)
+!        POROGL    : Zonal component of orography derivative     (I/O)
+!        POROGM    : Meridian component of orography derivative  (I/O)
+!        PUT0      : zonal wind time t                           (I/O)
+!        PVT0      : meridian wind time t                        (I/O)
+!        PUT0L     : zonal derivative of zonal wind time t       (I/O)
+!        PVT0L     : zonal derivative of meridian wind time t    (I/O)
+!        PDIVT0    : divergence  time t                          (I/O)
+!        PVORT0    : vorticity  time t                           (I/O)
+!        PSPT0     : equivalent height time t                    (I/O)
+!        PSPT0L    : zonal derivative of PSPT0                   (I/O)
+!        PSPT0M    : meridian derivative of PSPT0                (I/O)
+!        PUT5      : zonal wind time t (trajectory)              (I/O)
+!        PVT5      : meridian wind time t (trajectory)           (I/O)
+!        PUT5L     : zonal deriv of zonal wind time t (traj)     (I/O)
+!        PVT5L     : zonal deriv of meridian wind time t (traj)  (I/O)
+!        PDIVT5    : divergence  time t (trajectory)             (I/O)
+!        PVORT5    : vorticity  time t (trajectory)              (I/O)
+!        PSPT5     : equivalent height time t (trajectory)       (I)
+!        PSPT5L    : zonal derivative of PSPT5                   (I/O)
+!        PSPT5M    : meridian derivative of PSPT5                (I/O)
 
 
 !        Implicit arguments :
 !        --------------------
-!       OROG5,OROG5L,OROG5M (YOMGC5) trajectory orography
 
 !     Method.
 !     -------
@@ -88,6 +84,8 @@
 
 !     Externals.
 !     ----------
+!      Calls MFINDBUF,MDONEBUF if shared memory.
+!      Is called by SCAN2MAD.
 
 !     Reference.
 !     ----------
@@ -110,85 +108,80 @@
 !                   with not reduced divergence + harmonisation of
 !                   notations between eulerian and semi-lag computations
 !                   + correction of bugs.
-!      Modified 95-03-01 by M.Hamrud (F90 re-write)
-!      Modified (OCT 1995) by K. YESSAD: redimensioning of Z(X)NLT9 for
+!        Modified 95-03-01 by M.Hamrud (F90 re-write)
+!        Modified (OCT 1995) by K. YESSAD: redimensioning of Z(X)NLT9 for
 !           2TL SL scheme.
-!      Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
-!      Modified 98-01-14 by E.Holm (ozone in calls to SC2RDT9/WRT9 
+!        Modified 96-04-04 by L.Isaksen (Adapted for Message Passing)
+!        Modified 98-01-14 by E.Holm (ozone in calls to SC2RDT9/WRT9 
 !                                   and GPTF1AD/2AD)
-!      Modified 98-03-04 by C. Temperton (calling sequence changed to
+!        Modified 98-03-04 by C. Temperton (calling sequence changed to
 !                                         match that of CPG2TL)
-
+!        Modified 98-08-05 by K. YESSAD and C. TEMPERTON: cleanings.
+!          - change NFLEVG into "1"
+!          - add missing dummy arguments in CALL SC2WRT9/SC2RDT9.
+!          - Use PTRSLB1 and PTRSLB2 pointers.
+!          - Correction of false comments.
+!          - additional cleanings consistent to the CPG2 and CPG2TL ones.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      CHARACTER*1 CDCONF
 
+      IMPLICIT LOGICAL (L)
 
 !     ------------------------------------------------------------------
 
-!     arrays.
-!     -------
+!     DUMMY:
+      CHARACTER*1,INTENT(IN) ::  CDCONF
+      INTEGER,INTENT(IN) ::  KGL1
+      INTEGER,INTENT(IN) ::  KGL2
+      INTEGER,INTENT(IN) ::  KNUMB
+      INTEGER,INTENT(IN) ::  KSTGLO
+      REAL,INTENT(IN) :: PB2(NPROMA,NFLDSLB2,NSLB2)
+!     * geometry, orography:
+      REAL,INTENT(IN) ::  PRCORI(NPROMA)
+      REAL,INTENT(IN) ::  PGM(NPROMA)
+      REAL,INTENT(IN) ::  PRATATH(NPROMA)
+      REAL,INTENT(IN) ::  PRATATX(NPROMA)
+      REAL,INTENT(IN) ::  POROG5(NPROMA)
+      REAL,INTENT(IN) ::  POROG5L(NPROMA)
+      REAL,INTENT(IN) ::  POROG5M(NPROMA)
+      REAL,INTENT(INOUT) ::  POROG(NPROMA)
+      REAL,INTENT(INOUT) ::  POROGL(NPROMA)
+      REAL,INTENT(INOUT) ::  POROGM(NPROMA)
+!     * time 0.
+      REAL,INTENT(INOUT) ::  PUT0  (NPROMA)
+      REAL,INTENT(INOUT) ::  PVT0  (NPROMA)
+      REAL,INTENT(INOUT) ::  PUT0L (NPROMA)
+      REAL,INTENT(INOUT) ::  PVT0L (NPROMA)
+      REAL,INTENT(INOUT) ::  PDIVT0(NPROMA)
+      REAL,INTENT(INOUT) ::  PVORT0(NPROMA)
+      REAL,INTENT(INOUT) ::  PSPT0 (NPROMA)
+      REAL,INTENT(INOUT) ::  PSPT0L(NPROMA)
+      REAL,INTENT(INOUT) ::  PSPT0M(NPROMA)
+!     * time 5 (trajectory).
+      REAL,INTENT(INOUT) ::  PUT5  (NPROMA)
+      REAL,INTENT(INOUT) ::  PVT5  (NPROMA)
+      REAL,INTENT(INOUT) ::  PUT5L (NPROMA)
+      REAL,INTENT(INOUT) ::  PVT5L (NPROMA)
+      REAL,INTENT(INOUT) ::  PDIVT5(NPROMA)
+      REAL,INTENT(INOUT) ::  PVORT5(NPROMA)
+      REAL,INTENT(IN) ::  PSPT5 (NPROMA)
+      REAL,INTENT(INOUT) ::  PSPT5L(NPROMA)
+      REAL,INTENT(INOUT) ::  PSPT5M(NPROMA)
 
-      REAL PB2  (NPROMA,NFLDSLB2,NSLB2)
-
-!     boundaries
-      REAL PRCORI (NPROMA)
-      REAL PGM    (NPROMA)
-      REAL PRATATH(NPROMA)
-      REAL PRATATX(NPROMA)
-      REAL POROG5 (NPROMA)
-      REAL POROG5L(NPROMA)
-      REAL POROG5M(NPROMA)
-!     time 0.
-      REAL PUT0  (NPROMA),PVT0  (NPROMA)
-      REAL PUT0L (NPROMA),PVT0L (NPROMA)
-      REAL PDIVT0(NPROMA),PVORT0(NPROMA)
-      REAL PSPT0 (NPROMA),PSPT0L(NPROMA),PSPT0M(NPROMA)
-      REAL POROG (NPROMA),POROGL(NPROMA),POROGM(NPROMA)
-
-!     time 5 (trajectory).
-      REAL PUT5  (NPROMA),PVT5  (NPROMA)
-      REAL PUT5L (NPROMA),PVT5L (NPROMA)
-      REAL PDIVT5(NPROMA),PVORT5(NPROMA)
-      REAL PSPT5 (NPROMA),PSPT5L(NPROMA),PSPT5M(NPROMA)
-
-!     time 9.
-
+!     LOCAL:
+!     * time 9:
       REAL ZDIVT9  (NPROMA)
       REAL ZUT9    (NPROMA)
       REAL ZVT9    (NPROMA)
-      REAL ZTT9    (NPROMA)
-      REAL ZQT9    (NPROMA)
-      REAL ZO3T9   (NPROMA)
-      REAL ZLT9    (NPROMA)
-      REAL ZIT9    (NPROMA)
-      REAL ZAT9    (NPROMA)
-      REAL ZSVT9   (NPROMA,NFPASS)
       REAL ZSPT9   (NPROMA)
-      REAL ZTT9L   (NPROMA)
-      REAL ZTT9M   (NPROMA)
       REAL ZSPT9L  (NPROMA)
       REAL ZSPT9M  (NPROMA)
-      REAL ZSPD9   (NPROMA)
-      REAL ZSVD9   (NPROMA)
-      REAL ZSPD9L  (NPROMA)
-      REAL ZSVD9L  (NPROMA)
-      REAL ZSPD9M  (NPROMA)
-      REAL ZSVD9M  (NPROMA)
-      REAL ZEDOTT9 (NPROMA)
-      REAL ZUNLT9  (NPROMA,2)
-      REAL ZVNLT9  (NPROMA,2)
-      REAL ZTNLT9  (NPROMA,2)
-      REAL ZSPNLT9 (NPROMA,2)
-
-      REAL ZHC2SM2(NPROMA)
-      REAL ZBDT   (NPROMA)
-      REAL ZPARITY(NFLDSLB1)
-
+!     * boundaries:
       REAL ZOROG5 (NPROMA)
       REAL ZOROG5L(NPROMA)
       REAL ZOROG5M(NPROMA)
+!     * other:
+      REAL ZBDT(NPROMA)
       REAL ZDUM(NPROMA)
 
       INTERFACE
@@ -196,12 +189,10 @@
 #include "mdonebuf.h"
       END INTERFACE
 
-
 !     ------------------------------------------------------------------
 
-!*       1.    Time dimension.
-!              --------------
-
+!*       1.    PRELIMINARY INITIALISATIONS.
+!              ----------------------------
 
       IF    (CDCONF.EQ.'A')THEN
         ZDT=TDT
@@ -214,6 +205,7 @@
         ZTE=0.
         CALL ABOR1(' CPG2AD - UNKNOWN CONFIGURATION ')
       ENDIF
+
       LLSHW=NCONF.EQ.201.OR.NCONF.EQ.121.OR.NCONF.EQ.321.OR.
      &      NCONF.EQ.421.OR.NCONF.EQ.521.OR.NCONF.EQ.621.OR.
      &      NCONF.EQ.821
@@ -238,6 +230,7 @@
       ELSE
         LLLSTEP=.TRUE.
       ENDIF
+
       IF (LMESSP) THEN
         IST =1
         IEND=KNUMB
@@ -258,22 +251,25 @@
 
 !     ------------------------------------------------------------------
 
-!*       2.    Interface to global arrays.
-!              ---------------------------
+!*       2.    INTERFACE TO GLOBAL ARRAYS (FIRST PART)
+!              ---------------------------------------
 
 
-!*       2.1   T-DT
+!*       2.1   GET t-dt VARIABLES.
 
       LLREAD=.NOT.LLLSTEP
-      IFLDT9=NG3D9*NFLEVG+NG2D9
+      IFLDT9=NG3D9+NG2D9
 
       IF(LLREAD) THEN
         CALL SC2RDT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
-     &   ,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZLT9,ZIT9,ZAT9,ZSVT9,ZSPT9
-     &   ,ZTT9L,ZTT9M,ZSPT9L,ZSPT9M
-     &   ,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M
-     &   ,ZEDOTT9,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9,ZDUM,ZDUM,ZDUM )
+     &   ,ZDIVT9,ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZSPT9
+     &   ,ZDUM,ZDUM,ZSPT9L,ZSPT9M
+     &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM
+     &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM
+     &   ,ZDUM,ZDUM,ZDUM)
       ENDIF
+
+!        2.3   BOUNDARY CONDITIONS.
 
       IF(LOROCTV)THEN
         DO JROF=IST,IEND
@@ -289,28 +285,12 @@
         ENDDO
       ENDIF
 
-!*       2.4   LOCATE SEMI-LAGRANGIAN BUFFERS
+!*       2.4   LOCATE SEMI-LAGRANGIAN BUFFERS: COMPUTE "IB2".
 
       IF (LMESSP) THEN
         IB2 = (KSTGLO-1)/NPROMA+1
       ELSE
         IB2 = MFINDBUF(IPCT,NBFPSL2,NSLB2)
-      ENDIF
-      ISLB2U1 = 1
-      ISLB2V1 = 2
-      ISLB2SP1= 3
-      IF (LSLAG) THEN
-
-        WRITE(NULOUT,'(A)') ' ADJOINT OF SEMILAGRANGIAN NOT CODED'
-        CALL ABOR1('CPG2AD')
-        ISLBUF1  = 1
-        ISLB1U9  = 1
-        ISLB1V9  = 2
-        ISLB1SP9 = 3
-        ISLB1SP0 = 4
-        ISLB1UR0 = 5
-        ISLB1VR0 = 6
-        ISLBUF1D = 7
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -318,13 +298,16 @@
 !*       8.    LATERAL BOUNDARY EXTRAPOLATIONS.
 !              --------------------------------
 
+!     Not yet coded
+!!    IF(LSLAG.AND..NOT.LMESSP) THEN
+!!    ENDIF
 
-      IF(LSLAG)THEN
-      ENDIF
 !     ------------------------------------------------------------------
 
 !*       7.    TIME FILTER (PART 1)
 !              --------------------
+
+!*       7.1   TIME FILTER (PART 1)
 
       CALL GPTF1AD(IST,IEND,LLLSTEP,
      & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM ,ZDUM ,ZDUM ,PSPT0,PSPT0L,
@@ -382,119 +365,114 @@
 
         IF(.NOT.LSLAG) THEN
 
-!*    3.2   SEMI-IMPLICIT ADJUSTMENT.
+!*        3.1  EULERIAN SCHEME.
 
+!*        3.1.2   SEMI-IMPLICIT ADJUSTMENT FOR EULERIAN SCHEME.
 
           ZBT=BETADT*0.5*ZDT*ZTE
           DO JROF=IST,IEND
             IF (LSIDG) THEN
-              ZHC2SM2(JROF)=SIVP(1)
-              ZBDT(JROF)=ZBT*ZHC2SM2(JROF)
+              ZBDT(JROF)=ZBT*SIVP(1)
             ELSE
-              ZHC2SM2(JROF)=SIVP(1)*RSTRET*RSTRET/(PGM(JROF)*PGM(JROF))
-              ZBDT(JROF)=ZBT*ZHC2SM2(JROF)
+              ZBDT(JROF)=ZBT*SIVP(1)*RSTRET*RSTRET/(PGM(JROF)*PGM(JROF))
             ENDIF
           ENDDO
 
           DO JROF=IST,IEND
             PDIVT0(JROF)=PDIVT0(JROF)+
-     &       PB2(JROF,ISLB2SP1,IB2)*ZBDT(JROF)*2.
+     &       PB2(JROF,MSLB2SP1,IB2)*ZBDT(JROF)*2.
             ZDIVT9(JROF)=ZDIVT9(JROF)-
-     &       PB2(JROF,ISLB2SP1,IB2)*ZBDT(JROF)*RKROMA
+     &       PB2(JROF,MSLB2SP1,IB2)*ZBDT(JROF)*RKROMA
             PSPT0L(JROF)=PSPT0L(JROF)+
-     &       PB2(JROF,ISLB2U1 ,IB2)*ZBT*2.
+     &       PB2(JROF,MSLB2U1 ,IB2)*ZBT*2.
             ZSPT9L(JROF)=ZSPT9L(JROF)-
-     &       PB2(JROF,ISLB2U1 ,IB2)*ZBT*RKROMA
+     &       PB2(JROF,MSLB2U1 ,IB2)*ZBT*RKROMA
             PSPT0M(JROF)=PSPT0M(JROF)+
-     &       PB2(JROF,ISLB2V1 ,IB2)*ZBT*2.
+     &       PB2(JROF,MSLB2V1 ,IB2)*ZBT*2.
             ZSPT9M(JROF)=ZSPT9M(JROF)-
-     &       PB2(JROF,ISLB2V1 ,IB2)*ZBT*RKROMA
+     &       PB2(JROF,MSLB2V1 ,IB2)*ZBT*RKROMA
           ENDDO
 
-!*    3.1   EXPLICIT STEP.
-
+!*        3.1.1   EXPLICIT STEP FOR EULERIAN SCHEME.
 
           DO JROF=IST,IEND
             ZUT9  (JROF)=ZUT9  (JROF)+
-     &       PB2(JROF,ISLB2U1,IB2)*ZTE
+     &       PB2(JROF,MSLB2U1,IB2)*ZTE
             PVORT0(JROF)=PVORT0(JROF)+
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT*PVT5  (JROF)
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT*PVT5  (JROF)
             PVT0  (JROF)=PVT0  (JROF)+
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT*PVORT5(JROF)
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT*PVORT5(JROF)
             PVT0L (JROF)=PVT0L (JROF)-
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT*PVT5  (JROF)
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT*PVT5  (JROF)
             PVT0  (JROF)=PVT0  (JROF)-
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT*PVT5L (JROF)
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT*PVT5L (JROF)
             PUT0L (JROF)=PUT0L (JROF)-
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT*PUT5  (JROF)
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT*PUT5  (JROF)
             PUT0  (JROF)=PUT0  (JROF)-
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT*PUT5L (JROF)
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT*PUT5L (JROF)
             PUT0  (JROF)=PUT0  (JROF)+
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT*PUT5  (JROF)*PRATATX(JROF)
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT*PUT5  (JROF)*PRATATX(JROF)
             PVT0  (JROF)=PVT0  (JROF)+
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT*PVT5  (JROF)*PRATATX(JROF)
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT*PVT5  (JROF)*PRATATX(JROF)
             PVT0  (JROF)=PVT0  (JROF)+
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT*PRCORI(JROF)
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT*PRCORI(JROF)
             PSPT0L(JROF)=PSPT0L(JROF)-
-     &       PB2(JROF,ISLB2U1,IB2)*ZDT
+     &       PB2(JROF,MSLB2U1,IB2)*ZDT
 
             ZVT9  (JROF)=ZVT9  (JROF)+
-     &       PB2(JROF,ISLB2V1,IB2)*ZTE
+     &       PB2(JROF,MSLB2V1,IB2)*ZTE
             PDIVT0(JROF)=PDIVT0(JROF)-
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT*PVT5  (JROF)
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT*PVT5  (JROF)
             PVT0  (JROF)=PVT0  (JROF)-
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT*PDIVT5(JROF)
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT*PDIVT5(JROF)
             PVT0L (JROF)=PVT0L (JROF)-
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT*PUT5  (JROF)
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT*PUT5  (JROF)
             PUT0  (JROF)=PUT0  (JROF)-
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT*PVT5L (JROF)
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT*PVT5L (JROF)
             PUT0L (JROF)=PUT0L (JROF)+
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT*PVT5  (JROF)
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT*PVT5  (JROF)
             PVT0  (JROF)=PVT0  (JROF)+
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT*PUT5L (JROF)
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT*PUT5L (JROF)
             PUT0  (JROF)=PUT0  (JROF)-
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT*PUT5  (JROF)*PRATATH(JROF)
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT*PUT5  (JROF)*PRATATH(JROF)
             PVT0  (JROF)=PVT0  (JROF)-
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT*PVT5  (JROF)*PRATATH(JROF)
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT*PVT5  (JROF)*PRATATH(JROF)
             PUT0  (JROF)=PUT0  (JROF)-
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT*PRCORI(JROF)
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT*PRCORI(JROF)
             PSPT0M(JROF)=PSPT0M(JROF)-
-     &       PB2(JROF,ISLB2V1,IB2)*ZDT
+     &       PB2(JROF,MSLB2V1,IB2)*ZDT
 
             ZSPT9 (JROF)=ZSPT9 (JROF)+
-     &       PB2(JROF,ISLB2SP1,IB2)*ZTE
+     &       PB2(JROF,MSLB2SP1,IB2)*ZTE
             PUT0  (JROF)=PUT0  (JROF)-
-     &       PB2(JROF,ISLB2SP1,IB2)*ZDT*(PSPT5L(JROF)-ZOROG5L(JROF))
+     &       PB2(JROF,MSLB2SP1,IB2)*ZDT*(PSPT5L(JROF)-ZOROG5L(JROF))
             PSPT0L(JROF)=PSPT0L(JROF)-
-     &       PB2(JROF,ISLB2SP1,IB2)*ZDT*PUT5  (JROF)
+     &       PB2(JROF,MSLB2SP1,IB2)*ZDT*PUT5  (JROF)
             PVT0  (JROF)=PVT0  (JROF)-
-     &       PB2(JROF,ISLB2SP1,IB2)*ZDT*(PSPT5M(JROF)-ZOROG5M(JROF))
+     &       PB2(JROF,MSLB2SP1,IB2)*ZDT*(PSPT5M(JROF)-ZOROG5M(JROF))
             PSPT0M(JROF)=PSPT0M(JROF)-
-     &       PB2(JROF,ISLB2SP1,IB2)*ZDT*PVT5  (JROF)
+     &       PB2(JROF,MSLB2SP1,IB2)*ZDT*PVT5  (JROF)
             PDIVT0(JROF)=PDIVT0(JROF)-
-     &       PB2(JROF,ISLB2SP1,IB2)*ZDT*(PSPT5 (JROF)-ZOROG5 (JROF))
+     &       PB2(JROF,MSLB2SP1,IB2)*ZDT*(PSPT5 (JROF)-ZOROG5 (JROF))
             PSPT0 (JROF)=PSPT0 (JROF)-
-     &       PB2(JROF,ISLB2SP1,IB2)*ZDT*PDIVT5(JROF)
+     &       PB2(JROF,MSLB2SP1,IB2)*ZDT*PDIVT5(JROF)
             IF(LOROCTV)THEN
               POROG (JROF)=POROG (JROF)+
-     &         PB2(JROF,ISLB2SP1,IB2)*ZDT*PDIVT5(JROF)
+     &         PB2(JROF,MSLB2SP1,IB2)*ZDT*PDIVT5(JROF)
               POROGL(JROF)=POROGL(JROF)+
-     &         PB2(JROF,ISLB2SP1,IB2)*ZDT*PUT5  (JROF)
+     &         PB2(JROF,MSLB2SP1,IB2)*ZDT*PUT5  (JROF)
               POROGM(JROF)=POROGM(JROF)+
-     &         PB2(JROF,ISLB2SP1,IB2)*ZDT*PVT5  (JROF)
+     &         PB2(JROF,MSLB2SP1,IB2)*ZDT*PVT5  (JROF)
             ENDIF
           ENDDO
 
         ELSE
 
-!*          3.3   SEMI-LAGRANGIAN INITIALIZATIONS
+!*        3.2  SEMI-LAGRANGIAN SCHEME.
 
-!*          3.4   SEMI-LAGRANGIAN CONTINUITY EQUATION.
+!         Not yet coded.
 
-!*          3.5   MOMENTUM EQUATION AND REAL WIND.
-
-!           Caution for AD users: Do not use adjoint
-!            semi-lagrangian scheme. To be coded later.
+!!        CALL LACDYNSHWAD(...)
 
         ENDIF
 
@@ -511,47 +489,47 @@
           ZSPT9 (JROF)=0.
           ZSPT9L(JROF)=0.
           ZSPT9M(JROF)=0.
-          ZUT9  (JROF)=ZUT9  (JROF)+PB2(JROF,ISLB2U1,IB2)*ZTE
-          PVORT0(JROF)=PVORT0(JROF)+PB2(JROF,ISLB2U1,IB2)*ZDT*
+          ZUT9  (JROF)=ZUT9  (JROF)+PB2(JROF,MSLB2U1,IB2)*ZTE
+          PVORT0(JROF)=PVORT0(JROF)+PB2(JROF,MSLB2U1,IB2)*ZDT*
      &     PVT5  (JROF)
-          PVT0  (JROF)=PVT0  (JROF)+PB2(JROF,ISLB2U1,IB2)*ZDT*
+          PVT0  (JROF)=PVT0  (JROF)+PB2(JROF,MSLB2U1,IB2)*ZDT*
      &     PVORT5(JROF)
-          PVT0L (JROF)=PVT0L (JROF)-PB2(JROF,ISLB2U1,IB2)*ZDT*
+          PVT0L (JROF)=PVT0L (JROF)-PB2(JROF,MSLB2U1,IB2)*ZDT*
      &     PVT5  (JROF)
-          PVT0  (JROF)=PVT0  (JROF)-PB2(JROF,ISLB2U1,IB2)*ZDT*
+          PVT0  (JROF)=PVT0  (JROF)-PB2(JROF,MSLB2U1,IB2)*ZDT*
      &     PVT5L (JROF)
-          PUT0L (JROF)=PUT0L (JROF)-PB2(JROF,ISLB2U1,IB2)*ZDT*
+          PUT0L (JROF)=PUT0L (JROF)-PB2(JROF,MSLB2U1,IB2)*ZDT*
      &     PUT5  (JROF)
-          PUT0  (JROF)=PUT0  (JROF)-PB2(JROF,ISLB2U1,IB2)*ZDT*
+          PUT0  (JROF)=PUT0  (JROF)-PB2(JROF,MSLB2U1,IB2)*ZDT*
      &     PUT5L (JROF)
-          PVT0  (JROF)=PVT0  (JROF)+PB2(JROF,ISLB2U1,IB2)*ZDT*
+          PVT0  (JROF)=PVT0  (JROF)+PB2(JROF,MSLB2U1,IB2)*ZDT*
      &     PRCORI(JROF)
 
-          ZVT9  (JROF)=ZVT9  (JROF)+PB2(JROF,ISLB2V1,IB2)*ZTE
-          PDIVT0(JROF)=PDIVT0(JROF)-PB2(JROF,ISLB2V1,IB2)*ZDT*
+          ZVT9  (JROF)=ZVT9  (JROF)+PB2(JROF,MSLB2V1,IB2)*ZTE
+          PDIVT0(JROF)=PDIVT0(JROF)-PB2(JROF,MSLB2V1,IB2)*ZDT*
      &     PVT5  (JROF)
-          PVT0  (JROF)=PVT0  (JROF)-PB2(JROF,ISLB2V1,IB2)*ZDT*
+          PVT0  (JROF)=PVT0  (JROF)-PB2(JROF,MSLB2V1,IB2)*ZDT*
      &     PDIVT5(JROF)
-          PVT0L (JROF)=PVT0L (JROF)-PB2(JROF,ISLB2V1,IB2)*ZDT*
+          PVT0L (JROF)=PVT0L (JROF)-PB2(JROF,MSLB2V1,IB2)*ZDT*
      &     PUT5  (JROF)
-          PUT0  (JROF)=PUT0  (JROF)-PB2(JROF,ISLB2V1,IB2)*ZDT*
+          PUT0  (JROF)=PUT0  (JROF)-PB2(JROF,MSLB2V1,IB2)*ZDT*
      &     PVT5L (JROF)
-          PUT0L (JROF)=PUT0L (JROF)+PB2(JROF,ISLB2V1,IB2)*ZDT*
+          PUT0L (JROF)=PUT0L (JROF)+PB2(JROF,MSLB2V1,IB2)*ZDT*
      &     PVT5  (JROF)
-          PVT0  (JROF)=PVT0  (JROF)+PB2(JROF,ISLB2V1,IB2)*ZDT*
+          PVT0  (JROF)=PVT0  (JROF)+PB2(JROF,MSLB2V1,IB2)*ZDT*
      &     PUT5L (JROF)
-          PUT0  (JROF)=PUT0  (JROF)-PB2(JROF,ISLB2V1,IB2)*ZDT*
+          PUT0  (JROF)=PUT0  (JROF)-PB2(JROF,MSLB2V1,IB2)*ZDT*
      &     PRCORI(JROF)
-          PUT0  (JROF)=PUT0  (JROF)-PB2(JROF,ISLB2V1,IB2)*ZDT*
+          PUT0  (JROF)=PUT0  (JROF)-PB2(JROF,MSLB2V1,IB2)*ZDT*
      &     PUT5  (JROF)
      &     *PRATATH(JROF)
-          PUT0  (JROF)=PUT0  (JROF)+PB2(JROF,ISLB2U1,IB2)*ZDT*
+          PUT0  (JROF)=PUT0  (JROF)+PB2(JROF,MSLB2U1,IB2)*ZDT*
      &     PUT5  (JROF)
      &     *PRATATX(JROF)
-          PVT0  (JROF)=PVT0  (JROF)-PB2(JROF,ISLB2V1,IB2)*ZDT*
+          PVT0  (JROF)=PVT0  (JROF)-PB2(JROF,MSLB2V1,IB2)*ZDT*
      &     PVT5  (JROF)
      &     *PRATATH(JROF)
-          PVT0  (JROF)=PVT0  (JROF)+PB2(JROF,ISLB2U1,IB2)*ZDT*
+          PVT0  (JROF)=PVT0  (JROF)+PB2(JROF,MSLB2U1,IB2)*ZDT*
      &     PVT5  (JROF)
      &     *PRATATX(JROF)
         ENDDO
@@ -565,14 +543,19 @@
       ELSEIF(LLGRW)THEN
         ZMEHEI=SIVP(1)
         DO JROF=IST,IEND
-          ZUT9  (JROF)=ZUT9  (JROF)+PB2(JROF,ISLB2U1,IB2)*ZTE
-          PSPT0L(JROF)=PSPT0L(JROF)-PB2(JROF,ISLB2U1,IB2)*ZDT
-          ZVT9  (JROF)=ZVT9  (JROF)+PB2(JROF,ISLB2V1,IB2)*ZTE
-          PSPT0M(JROF)=PSPT0M(JROF)-PB2(JROF,ISLB2V1,IB2)*ZDT
-          ZSPT9 (JROF)=ZSPT9 (JROF)+PB2(JROF,ISLB2SP1,IB2)*ZTE
-          PDIVT0(JROF)=PDIVT0(JROF)-SIVP(1)*ZDT*PB2(JROF,ISLB2SP1,IB2)
+          ZUT9  (JROF)=ZUT9  (JROF)+PB2(JROF,MSLB2U1,IB2)*ZTE
+          PSPT0L(JROF)=PSPT0L(JROF)-PB2(JROF,MSLB2U1,IB2)*ZDT
+          ZVT9  (JROF)=ZVT9  (JROF)+PB2(JROF,MSLB2V1,IB2)*ZTE
+          PSPT0M(JROF)=PSPT0M(JROF)-PB2(JROF,MSLB2V1,IB2)*ZDT
+          ZSPT9 (JROF)=ZSPT9 (JROF)+PB2(JROF,MSLB2SP1,IB2)*ZTE
+          PDIVT0(JROF)=PDIVT0(JROF)-SIVP(1)*ZDT*PB2(JROF,MSLB2SP1,IB2)
         ENDDO
       ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       2.    INTERFACE TO GLOBAL ARRAYS (SECOND PART)
+!              ----------------------------------------
 
 !*       2.3   MAP FACTOR
 
@@ -597,36 +580,49 @@
         ZSPT9M(JROF)=ZSPT9M(JROF)* PGM(JROF)
       ENDDO
 
+!*       2.2   TIME FILTER (PART 2).
+
       CALL GPTF2AD(IST,IEND,LLRSTEP,
      & PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM ,ZDUM ,ZDUM ,PSPT0,PSPT0L,
      & PSPT0M,
      & ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM ,ZDUM ,ZDUM ,ZSPT9,ZSPT9L,
      & ZSPT9M)
 
+!     ------------------------------------------------------------------
+
+!*       7.
+
+!*       7.2   WRITE THE FUTURE t-dt VARIABLES.
+
       LLWRITE=.NOT.LLFSTEP
       IF(LLWRITE) THEN
         CALL SC2WRT9(ISTC,IENDC,KSTGLO-1,IPCT,IFLDT9
-     &   ,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZLT9,ZIT9,ZAT9,ZSVT9,ZSPT9
-     &   ,ZTT9L,ZTT9M,ZSPT9L,ZSPT9M
-     &   ,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M
-     &   ,ZEDOTT9,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9,ZDUM,ZDUM,ZDUM )
+     &   ,ZDIVT9,ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZSPT9
+     &   ,ZDUM,ZDUM,ZSPT9L,ZSPT9M
+     &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM
+     &   ,ZDUM,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM
+     &   ,ZDUM,ZDUM,ZDUM )
       ENDIF
 
-!*       9.1  SIGNAL BUFFER HAS BEEN USED
+!     ------------------------------------------------------------------
 
-      IF(LSLAG) THEN
-        IGLST=MAX(KGL1-NSLWIDE,MAX(NDGSA,NDGUN))
-        IGLEN=MIN(KGL2+NSLWIDE,MIN(NDGEN,NDGUX))
-        DO JGL = IGLST,IGLEN
-          IPCT=NLATPBF(JGL)
-          IDONE=MDONEBUF(IPCT,NBFPSL1,NSLB1,
-     &                   NLOCKSL1,NSLB1EV,LMLTSK)
-        ENDDO
-      ELSE
+!*       9    SIGNAL BUFFER HAS BEEN USED
+!             ---------------------------
+
+      IF (.NOT.LMESSP) THEN
+        IF(LSLAG) THEN
+          IGLST=MAX(KGL1-NSLWIDE,MAX(NDGSAG,NDGUN))
+          IGLEN=MIN(KGL2+NSLWIDE,MIN(NDGENG,NDGUX))
+          DO JGL = IGLST,IGLEN
+            IPCT=NLATPBF(JGL)
+            IDONE=MDONEBUF(IPCT,NBFPSL1,NSLB1,
+     &       NLOCKSL1,NSLB1EV,LMLTSK)
+          ENDDO
+        ENDIF
         DO JGL=KGL1,KGL2
           IPCT=NLATPBF(JGL)
           IDONE=MDONEBUF(IPCT,NBFPSL2,NSLB2,
-     &                   NLOCKSL2,NSLB2EV,LMLTSK)
+     &     NLOCKSL2,NSLB2EV,LMLTSK)
         ENDDO
       ENDIF
 

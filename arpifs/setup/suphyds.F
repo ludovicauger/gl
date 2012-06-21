@@ -100,6 +100,7 @@
 !        E. Bazile    : 97-11-18 Soil freezing (LFGEL)
 !        C. Madeira   : 97-07-23 ISBA Fields in FULL-POS
 !        R. EL Khatib : 98-04-15 Move print out of NFLDPTP from SUGRIDASM/DM
+!        R. EL Khatib : 98-08-31 Adiabatic pp.
 !     ------------------------------------------------------------------
 #endif
 
@@ -302,10 +303,10 @@
       ENDIF
 
       IF (LFPART2) THEN
-        IF (LECMWF) THEN
+        IF (LEPHYS) THEN
           CRESVR(NVRS) = 'INTSURFTEMPERATURE'
           NRESVRGB(NVRS) = NGRBSTL1
-        ELSE
+        ELSEIF(LMPHYS) THEN
           CRESVR(NVRS) = 'INTSURFTEMPERATURE'
           NRESVRGB(NVRS) = NGRBSTL1           
         ENDIF

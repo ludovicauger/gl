@@ -39,10 +39,13 @@
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified 96-02-02 by L.Isaksen : Message Passing option added
 !        Modified 97-10-28 by E.Andersson : Loops faster than F90-RESHAPE
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - LRPOLE removed from YOMCT0.
+!         - LLPOLE removed, all parts under LRPOLE and LLPOLE removed.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULERR
-      USE YOMCT0   , ONLY : LIOGPP   ,LIOGP5   ,LRPOLE   ,LMESSP
+      USE YOMCT0   , ONLY : LIOGPP   ,LIOGP5   ,LMESSP
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA   ,
      &            NFLEVL   ,NS3D     ,NS2D     ,NSPEC2
@@ -127,7 +130,6 @@
 !*   WORKS ONLY AS LONG AS THE SURFACE FIELDS ARE KEPT CONSTANT
 
           IF(NPH0.NE.0 .AND. NPH5.NE.0) THEN
-            LLPOLE=LRPOLE.AND.NDGSA.LT.0
             IF(LIOGPP) THEN
               IMAXRECS=NDGEN-NDGSA+1
               IREADS=0
@@ -170,13 +172,8 @@
                   IPCT=JJPCT
                   IGL1=NSLBCT(1,IPCT)
                   IGL2=NSLBCT(2,IPCT)
-                  IF(LLPOLE) THEN
-                    IGLST=MAX(0,IGL1)
-                    IGLEN=MIN(NDGL+1,IGL2)
-                  ELSE
-                    IGLST=MAX(1,IGL1)
-                    IGLEN=MIN(NDGL,IGL2)
-                  ENDIF
+                  IGLST=MAX(1,IGL1)
+                  IGLEN=MIN(NDGL,IGL2)
                   IST  = NCIST(IGLST)
                   IEND = NCIEND(IGLEN)
 

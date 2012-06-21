@@ -2,8 +2,8 @@
 
 
       USE YOMCST   , ONLY : RPI      ,RA
-      USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGLL    ,NDGNH    ,
-     &            NDGSUR   ,NDGSA    ,NDGSAG   ,NDGENG   ,NDGENL   ,
+      USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGNH    ,
+     &            NDGSUR   ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL   ,
      &            NSMAX    ,NTCMAX   ,NDSUR1
       USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,
      &            NMEN     ,NMENTC   ,NMENG    ,NDGLU    ,NSTAGP   ,
@@ -11,11 +11,12 @@
      &            RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,
      &            RCOR0    ,RCOR1    ,RCOR2    ,TEQA     ,TEQREF   ,
      &            RNLGINC  
-      USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,NPRINTLEV,LRPOLE   ,
+      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,
      &            LMESSP   ,LOUTPUT  ,LALLOPR  ,LRETC    ,LWRTC
       USE YOMLUN   , ONLY : NULOUT
       USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NPTRLS   ,NSTA     ,
      &            NONL     ,MYLATS   ,NPTRFLOFF
+      USE YOMLEG   , ONLY : RMU      ,RSQM2
 
 #ifdef DOC
 
@@ -44,7 +45,9 @@
 
 !     Externals.
 !     ----------
-!                   SUGAW -  calculate Gaussian Latitudes
+!        None
+!        Is called by SUGEM.
+
 !     Reference
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -59,6 +62,20 @@
 !        Modified : 95-11-24 Patrick Le Moigne (default value for TEQREF)
 !        Modified : 97-11-14 M. Janiskova (initialization of NMENTC) 
 !        Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
+!        Modified 98-08-10 by K. YESSAD: 
+!          - removal of LRPOLE option.
+!            * removal of LRPOLE in YOMCT0.
+!            * removal of code under LRPOLE.
+!          - cleanings and optimisations:
+!            * use RMU, RSQM2, RC2P1 and RC2M1 to compute RATATH (so part 4
+!              is done before computation of RATATH), removal of useless
+!              call to SUGAW.
+!            * for SM, simplification of the computation of the extrapolar
+!              values of RATATH and RATATX, since these values do not depend
+!              on computational sphere longitude.
+!            * use only NDGLG or NDGLL, but not NDGL.
+!            * use only NDGSAG or NDGSAL, but not NDGSA.
+!            * use only NDGENG or NDGENL, but not NDGEN.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -66,9 +83,7 @@
 #include "namgem.h"
 !     ------------------------------------------------------------------
 
-      DOUBLE PRECISION DLMU(NDGLG), DLSTRET
-      REAL ZSQM2(NDGSAG:NDGENG),ZW(NDGLG)
-      INTEGER IDGLU(0:NSMAX,NDGSA:NDGNH)
+      INTEGER IDGLU(0:NSMAX,NDGSAG:NDGNH)
 
 !     ------------------------------------------------------------------
 
@@ -112,24 +127,19 @@
 !*       3.    Initialize NDGLU.
 !              -----------------
 
-      DO JGL=NDGSA,NDGNH
+      DO JGL=NDGSAG,NDGNH
         DO JM=NMENG(JGL)+1,NSMAX
           IDGLU(JM,JGL)=0
         ENDDO
       ENDDO
-      DO JGL=NDGSA,NDGNH
+      DO JGL=NDGSAG,NDGNH
         DO JM=0,NMENG(JGL)
           IDGLU(JM,JGL)=1
         ENDDO
       ENDDO
-      IF(LRPOLE) THEN
-        ISGL=MAX(NDGSA,0)
-      ELSE
-        ISGL=1
-      ENDIF
       DO JM=0,NSMAX
         NDGLU(JM)=0
-        DO JGL=ISGL,NDGNH
+        DO JGL=1,NDGNH
           NDGLU(JM)=NDGLU(JM)+IDGLU(JM,JGL)
         ENDDO
       ENDDO
@@ -137,149 +147,6 @@
         WRITE(UNIT=NULOUT,FMT='('' (JM,NDGLU) '')')
         WRITE(UNIT=NULOUT,FMT='(10(1X,''('',I4,I4,'')''))')
      &      (JM,NDGLU(JM),JM=0,NSMAX)
-      ENDIF
-
-!     ------------------------------------------------------------------
-
-
-!    ALLOCATE AND COMPUTE START POSITION OF LATITUDES IN GRID POINT 
-!    ARRAYS LIKE RATATH
-
-      IF (LMESSP) THEN
-        ISTALAT=1
-        IENDLAT=NDGENL
-      ELSE
-        ISTALAT=NDGSAG
-        IENDLAT=NDGENG
-      ENDIF
-      LLP = NPRINTLEV.GE.1 .OR. LALLOPR
-      IU = NULOUT
-      ALLOCATE(NSTAGP(ISTALAT:IENDLAT))
-      IF(LLP)WRITE(IU,9) 'NSTAGP   ',SIZE(NSTAGP ),SHAPE(NSTAGP )
-
-      IROF=1
-      IF (LMESSP) THEN
-        DO JGL=ISTALAT,IENDLAT
-          IF (NONL(NPTRFLOFF+JGL,MYSETB).GT.0) THEN
-            NSTAGP(JGL)=IROF
-            IROF=IROF+NONL(NPTRFLOFF+JGL,MYSETB)
-          ELSE
-            NSTAGP(JGL)=0
-          ENDIF
-        ENDDO
-      ELSE
-        DO JGL=ISTALAT,IENDLAT
-          NSTAGP(JGL)=IROF
-          IROF=IROF+NLOENG(JGL)+NDSUR1
-        ENDDO
-        NBDYSZG=IROF-1
-      ENDIF
-      NBDYSZ=IROF-1
-
-      IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
-        WRITE(UNIT=NULOUT,FMT='('' NSTAGP'')')
-        WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')
-     &     (NSTAGP(JGL),JGL=ISTALAT,IENDLAT)
-      ENDIF
-
-!*        ALLOCATE SPACE FOR AND INITIALIZE CURVATURE TERMS RATATH, RATATX
-!         ----------------------------------------------------------------
-
-      ALLOCATE(RATATH (NBDYSZ))
-      IF(LLP)WRITE(IU,9) 'RATATH   ',SIZE(RATATH   ),SHAPE(RATATH   )
-      ALLOCATE(RATATX (NBDYSZ))
-      IF(LLP)WRITE(IU,9) 'RATATX   ',SIZE(RATATX   ),SHAPE(RATATX   )
- 9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-
-      CALL SUGAW(-999,NQUAD,NDGLG,ZSQM2(1),DLMU,ZW)
-
-      DLSTRET=DBLE(RSTRET)
-
-      IF (LMESSP) THEN
-        ISTALAT=1
-        IENDLAT=NDGENL
-      ELSE
-        ISTALAT=1
-        IENDLAT=NDGLL
-      ENDIF
-
-      IROF=0
-      DO JGLLOC = ISTALAT,IENDLAT
-        IGL=MYLATS(JGLLOC)
-        IF( LMESSP )THEN
-          IROF=NSTAGP(JGLLOC)-1
-        ELSE
-          IROF=NSTAGP(JGLLOC)
-        ENDIF
-        DO JLON = NSTA(NPTRFLOFF+JGLLOC,MYSETB),
-     &            NSTA(NPTRFLOFF+JGLLOC,MYSETB)+
-     &            NONL(NPTRFLOFF+JGLLOC,MYSETB)-1
-          IROF=IROF+1
-          RATATH(IROF)=SNGL(((DLSTRET**2-1.D0)+DLMU(IGL)*(DLSTRET**2
-     &       +1.D0))/(DLSTRET*DSQRT(1.D0-DLMU(IGL)*DLMU(IGL))
-     &       *DBLE(RA)))
-          RATATX(IROF) = 0.
-        ENDDO
-      ENDDO
-
-!  The RATAT_ data structure requires an extension zone in the SM version
-
-      IF (.NOT.LMESSP) THEN
-        DO JGL=1,NDGLG
-          RATATH (0+NSTAGP(JGL))=  RATATH (NLOENG(JGL)+NSTAGP(JGL))
-          RATATH (NLOENG(JGL)+1+NSTAGP(JGL))=RATATH (1+NSTAGP(JGL))
-          RATATH (NLOENG(JGL)+2+NSTAGP(JGL))=RATATH (2+NSTAGP(JGL))
-          RATATX (0+NSTAGP(JGL))=  RATATX (NLOENG(JGL)+NSTAGP(JGL))
-          RATATX (NLOENG(JGL)+1+NSTAGP(JGL))=RATATX (1+NSTAGP(JGL))
-          RATATX (NLOENG(JGL)+2+NSTAGP(JGL))=RATATX (2+NSTAGP(JGL))
-        ENDDO 
-        IF(NDGSA.LE.-1)THEN
-          IF(LRPOLE)THEN
-            DO JLON = 0, NLOEN(0) + 2
-              RATATH(JLON+NSTAGP(0))=HUGE(ZZZ)
-            ENDDO
-            DO JLON = 0, NLOEN(NDGL+1) + 2
-              RATATH(JLON+NSTAGP(NDGL+1))=HUGE(ZZZ)
-            ENDDO
-            DO JGLSUR=2,NDGSUR
-              DO JLON = 0, NLOEN(1-JGLSUR) + 2
-                RATATH(JLON+NSTAGP(1-JGLSUR))=RATATH(JLON+NSTAGP(JGLSUR-
-     &           1))
-              ENDDO
-            ENDDO
-            DO JGLSUR=2,NDGSUR
-              DO JLON = 0, NLOEN(NDGL+JGLSUR) + 2
-                RATATH(JLON+NSTAGP(NDGL+JGLSUR))=RATATH(JLON+
-     &           NSTAGP(NDGL+2-JGLSUR))
-              ENDDO
-            ENDDO
-          ELSE
-            DO JGLSUR=1,NDGSUR
-              DO JLON = 0, NLOEN(1-JGLSUR) + 2
-                RATATH(JLON+NSTAGP(1-JGLSUR))=RATATH(JLON+
-     &           NSTAGP(JGLSUR))
-              ENDDO
-            ENDDO
-            DO JGLSUR=1,NDGSUR
-              DO JLON = 0, NLOEN(NDGL+JGLSUR) + 2
-                RATATH(JLON+NSTAGP(NDGL+JGLSUR))=RATATH(JLON+
-     &           NSTAGP(NDGL+1-JGLSUR))
-              ENDDO
-            ENDDO
-          ENDIF
-
-          DO JGLSUR=1,NDGSUR
-            DO JLON = 0, NLOEN(1-JGLSUR) + 2
-              RATATX(JLON+NSTAGP(1-JGLSUR))=0.
-            ENDDO
-          ENDDO
-          DO JGLSUR=1,NDGSUR
-            DO JLON = 0, NLOEN(NDGL+JGLSUR) + 2
-              RATATX(JLON+NSTAGP(NDGL+JGLSUR))=0.
-            ENDDO
-          ENDDO
-
-        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -328,6 +195,117 @@
 
       WRITE(UNIT=NULOUT,FMT='(2(A,E16.7))')
      &' TEQREF= ',TEQREF,' TEQA= ',TEQA
+
+!     ------------------------------------------------------------------
+
+!*       5.     Compute NSTAGP, NBDYSZ, NBDYSZG.
+!               --------------------------------
+
+      IF (LMESSP) THEN
+        ISTALAT=NDGSAL
+        IENDLAT=NDGENL
+      ELSE
+        ISTALAT=NDGSAG
+        IENDLAT=NDGENG
+      ENDIF
+      LLP = NPRINTLEV.GE.1 .OR. LALLOPR
+      IU = NULOUT
+      ALLOCATE(NSTAGP(ISTALAT:IENDLAT))
+      IF(LLP)WRITE(IU,9) 'NSTAGP   ',SIZE(NSTAGP ),SHAPE(NSTAGP )
+
+      IROF=1
+      IF (LMESSP) THEN
+        DO JGL=ISTALAT,IENDLAT
+          IF (NONL(NPTRFLOFF+JGL,MYSETB).GT.0) THEN
+            NSTAGP(JGL)=IROF
+            IROF=IROF+NONL(NPTRFLOFF+JGL,MYSETB)
+          ELSE
+            NSTAGP(JGL)=0
+          ENDIF
+        ENDDO
+      ELSE
+        DO JGL=ISTALAT,IENDLAT
+          NSTAGP(JGL)=IROF
+          IROF=IROF+NLOENG(JGL)+NDSUR1
+        ENDDO
+        NBDYSZG=IROF-1
+      ENDIF
+      NBDYSZ=IROF-1
+
+      IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
+        WRITE(UNIT=NULOUT,FMT='('' NSTAGP'')')
+        WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')
+     &     (NSTAGP(JGL),JGL=ISTALAT,IENDLAT)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       6.     Compute the curvature terms RATATH and RATATX.
+!               ----------------------------------------------
+
+!*       6.1    allocation of RATATH and RATATX.
+
+      ALLOCATE(RATATH (NBDYSZ))
+      IF(LLP)WRITE(IU,9) 'RATATH   ',SIZE(RATATH   ),SHAPE(RATATH   )
+      ALLOCATE(RATATX (NBDYSZ))
+      IF(LLP)WRITE(IU,9) 'RATATX   ',SIZE(RATATX   ),SHAPE(RATATX   )
+ 9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+!*       6.2    computation of RATATH and RATATX for non extrapolar latitudes.
+
+      IF (LMESSP) THEN
+        ISTALAT=NDGSAL
+        IENDLAT=NDGENL
+      ELSE
+        ISTALAT=1
+        IENDLAT=NDGLG
+      ENDIF
+
+      IROF=0
+      DO JGLLOC = ISTALAT,IENDLAT
+        IGL=MYLATS(JGLLOC)
+        IF( LMESSP )THEN
+          IROF=NSTAGP(JGLLOC)-1
+        ELSE
+          IROF=NSTAGP(JGLLOC)
+        ENDIF
+        DO JLON = NSTA(NPTRFLOFF+JGLLOC,MYSETB),
+     &            NSTA(NPTRFLOFF+JGLLOC,MYSETB)+
+     &            NONL(NPTRFLOFF+JGLLOC,MYSETB)-1
+          IROF=IROF+1
+          RATATH(IROF)=(RC2M1+RMU(IGL)*RC2P1)/(RSTRET*RA*RSQM2(IGL))
+          RATATX(IROF) = 0.
+        ENDDO
+      ENDDO
+
+!*       6.3    if SM, computation of RATATH and RATATX:
+!               - for extrapolar latitudes.
+!               - for extra-longitudes.
+
+      IF ((.NOT.LMESSP).AND.(NDGSUR.GE.1)) THEN
+        DO JGLSUR=1,NDGSUR
+          IGLN=1-JGLSUR
+          DO JLON=1,NLOENG(IGLN)
+            IROF=JLON+NSTAGP(IGLN)
+            RATATH(IROF)=(RC2M1+RMU(IGLN)*RC2P1)/(RSTRET*RA*RSQM2(IGLN))
+            RATATX(IROF)=0.
+          ENDDO
+          IGLS=NDGLG+JGLSUR
+          DO JLON=1,NLOENG(IGLS)
+            IROF=JLON+NSTAGP(IGLS)
+            RATATH(IROF)=(RC2M1+RMU(IGLS)*RC2P1)/(RSTRET*RA*RSQM2(IGLS))
+            RATATX(IROF)=0.
+          ENDDO
+        ENDDO
+        DO JGL=NDGSAG,NDGENG
+          RATATH (0+NSTAGP(JGL))=  RATATH (NLOENG(JGL)+NSTAGP(JGL))
+          RATATH (NLOENG(JGL)+1+NSTAGP(JGL))=RATATH (1+NSTAGP(JGL))
+          RATATH (NLOENG(JGL)+2+NSTAGP(JGL))=RATATH (2+NSTAGP(JGL))
+          RATATX (0+NSTAGP(JGL))=  RATATX (NLOENG(JGL)+NSTAGP(JGL))
+          RATATX (NLOENG(JGL)+1+NSTAGP(JGL))=RATATX (1+NSTAGP(JGL))
+          RATATX (NLOENG(JGL)+2+NSTAGP(JGL))=RATATX (2+NSTAGP(JGL))
+        ENDDO 
+      ENDIF
 
 !     ------------------------------------------------------------------
 

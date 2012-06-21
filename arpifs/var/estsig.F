@@ -18,7 +18,7 @@
 !   ----------
 
 !      MIO routines  INQGRIB   READGRIB   COMMFCE1    COMMFCE2
-!      SUHIFCE       SPEREEDM  SC2RDG     SC2WRG      GPPRE
+!      SUHIFCE       SPEREESM  SC2RDG     SC2WRG      GPPRE
 !      SUVIFCE
 
 !   Reference.
@@ -37,6 +37,8 @@
 !      M. Fisher  96-07-11 Modified error growth model for Q
 !      M. Fisher  96-10-08 Spatially varying asymptotic std deviations
 !      E. Holm    98-01-12 Included ozone
+!      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
 
 !-----------------------------------------------------------------------
 
@@ -217,7 +219,7 @@
 
 !--- transform background surface pressure to gridpoint space
 
-        CALL SPEREESM(1,1,SP7SP,ZPFIELD,.FALSE.)
+        CALL SPEREESM(1,1,SP7SP,ZPFIELD)
       ENDIF
 
 !--- apply error growth model to standard deviations of analysis error

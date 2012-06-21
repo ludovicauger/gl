@@ -38,6 +38,9 @@
 !     -------------
 !     D. Giard 97-10-16 SURFZ0VEG.FOIS.G already in clim. ARPEGE files
 !     D. Giard 97-11-21 SURFEPAI.SOL.MAX in ARPEGE files
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!      - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN'.
+!     D. Giard 98-08-24 suppression of pole points (no pole written on files).
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -52,7 +55,7 @@
 
 !#include "yomleg.h"
 
-      REAL ZRES((NDGL+2)*NDLON,JPNTOT),ZS(JPNTOT,JPTYVE,4)
+      REAL ZRES(NDGL*NDLON,JPNTOT),ZS(JPNTOT,JPTYVE,4)
       INTEGER IPTS(JPTYVE)
       CHARACTER CLPREF(JPNTOT)*4,CLSUFF(JPNTOT)*12
 !     CHARACTER CLNOMC*16,CLNOMF*10
@@ -93,10 +96,10 @@
       LLCOSP=.FALSE.
 
 !     CALL FAITOU(IREP,KNUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,
-!    s            IMES,IARP,IARI,CLNOMC)
+!    &            IMES,IARP,IARI,CLNOMC)
 !     CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
-!    s           NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-!    s           LRPOLE,NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+!    &           NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
+!    &           NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
 
       DO J=0,JPNTOT
         CLPREF(J)='SURF'
@@ -146,7 +149,7 @@
       IVG= JPNFIX+JPNCLI+1
       ZEPS= 1.E-10
 
-      I=NLOEN(1)
+      I=0
       DO JJ=1,NDGL
         DO J=1,NLOEN(JJ)
           I=I+1
@@ -175,7 +178,6 @@
           ENDDO
         ENDDO
       ENDDO
-      I=I-NLOEN(1)
 
       IPT=0
       DO JT=1,JPTYVE

@@ -5,7 +5,7 @@
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NFLEVL   ,NFTHER   ,
      &            NFPASS   ,NSPEC2   ,NTMAX    ,NLEI1    ,NLEI2    ,
      &            NLEI3    ,NLEI4    ,NLEI6    ,NLEI7    ,LADER
-      USE YOMCT0   , ONLY : LIOFOU1  ,LIOFOU15 ,LRPOLE
+      USE YOMCT0   , ONLY : LIOFOU1  ,LIOFOU15
       USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,
      &            SP7VOR   ,SP7DIV   ,SPHV     ,SP5HV    ,SP7HV    ,
@@ -54,7 +54,6 @@
 !         PRFI1AD - prepares the spectral fields
 !         LTSPC1AD- spectral computations
 !         LEINVAD - Inverse Legendre transform
-!         LTPOLEAD- special computations for the pole
 !         ASRE1AD - recombination of symmetric/antisymmetric part
 
 !     Reference.
@@ -76,6 +75,10 @@
 !                            the dimension NLEI2 to implement Full-POS
 !        Modified : 95-06-06 L.Isaksen - Reordering of spectral arrays
 !        Modified : 96-02-20 L.Isaksen - Adapted for Message Passing
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of call to LTPOLEAD.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -107,11 +110,10 @@
 !     ------------------------------------------------------------------
 
 
-!*       6.    RECOMBINATION SYMMETRIC/ANTISYMMETRIC PART.
+!*       5.    RECOMBINATION SYMMETRIC/ANTISYMMETRIC PART.
 !              --------------------------------------------
 
       LLDERR=LLE(CDCONF,'F')
-      LLPOLE=LRPOLE.AND.NDGSA.LT.1
       LLABC=CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'
       LLDEF=CDCONF.EQ.'D'.OR.CDCONF.EQ.'E'.OR.CDCONF.EQ.'F'
       LLGHI=CDCONF.EQ.'G'.OR.CDCONF.EQ.'H'.OR.CDCONF.EQ.'I'
@@ -132,16 +134,6 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
-!*       5.    COMPUTATIONS FOR THE POLE.
-!              --------------------------
-
-!     IF(LLPOLE) THEN
-!       CALL LTPOLEAD(LLDERR,KM,PIA,PAOA1,PSOA1,PAOA2,PSOA2)
-!     ENDIF
-
-!     ------------------------------------------------------------------
-
 
 !*       4.    INVERSE LEGENDRE TRANSFORM.
 !              ---------------------------

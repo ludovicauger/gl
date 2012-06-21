@@ -37,12 +37,16 @@
 !     --------------
 !        Original : 95-12-19
 !        Modified : 96-01-15 M.Hamrud    Change of ZREEQ layout
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!          - removal of argument LLPOLE in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
      &            NPROMA   ,NFGPUA   ,NSPEC    ,LGPUA    ,LGPQ
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
-      USE YOMCT0   , ONLY : LIOGPUA  ,LRPOLE
+      USE YOMCT0   , ONLY : LIOGPUA
       USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NSLBR
@@ -68,8 +72,7 @@
 !*       1.  CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------
 
-      LLPOLE=LRPOLE.AND.NDGSA.LE.0
-      CALL SPEREESM(1,1,PFPDAT,ZREEQ,LLPOLE)
+      CALL SPEREESM(1,1,PFPDAT,ZREEQ)
       DO JGL=1,NDGL
         ZREEQ(0+NSTAGP(JGL))            = ZREEQ(NLOEN(JGL)+NSTAGP(JGL))
         ZREEQ(NLOEN(JGL)+1+NSTAGP(JGL)) = ZREEQ(1+NSTAGP(JGL))
@@ -97,13 +100,8 @@
 
       DO JJPCT=NDGSA,NSLBR
         IF (NSLBCT(3,JJPCT) .EQ. 1 .AND. LGPUA) THEN
-          IF (LLPOLE) THEN
-            ISTROW  = MAX(0,NSLBCT(1,JJPCT))
-            IENDROW = MIN(NDGL+1,NSLBCT(2,JJPCT))
-          ELSE
-            ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-            IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-          ENDIF
+          ISTROW  = MAX(1,NSLBCT(1,JJPCT))
+          IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
           IST    = NCIST(ISTROW)
           IEND   = NCIEND(IENDROW)
           IPCT   = JJPCT

@@ -3,7 +3,7 @@
 
       USE YOMLUN   , ONLY : NSCRTCH  ,NULOUT
       USE YOMOP    , ONLY : CNMCA
-      USE YOMCT0   , ONLY : LMESSP   ,NPROC    ,LOUTPUT  ,LELAM
+      USE YOMCT0   , ONLY : LMESSP   ,NPROC    ,LOUTPUT
       USE YOMMP    , ONLY : MYPROC
       USE YOMSC2   , ONLY : NSLBR    ,NLATPBF
       USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGLG    ,NDLON
@@ -68,6 +68,10 @@
 !        K. YESSAD (APRIL 1997): parallelisation of FULL-POS.
 !        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code
 !        Modified : 98-02-11 R. El Khatib Restructuration & actual DM version
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - ZREALG does not contain polar values any longer, and non polar
+!            values are stored from its element 1.
+!          - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !     ------------------------------------------------------------------
 #endif
 
@@ -128,6 +132,9 @@
 !*       1.3 PACK DATA THROUGH WRITE AND READ
 !            --------------------------------
 
+!       * Remark: the actual useful dimension for ZREALG is NGPTOTG.
+!       Dimension NDLON*(NDGLG+2) is kept for consistency with
+!       EXTGPF, INCGPF, DIWRGRID and DISGRID_C.
         IDIMG=NDLON*(NDGLG+2)
         ALLOCATE(ZGPP(NPROMA,KGP))
         ALLOCATE(ZREALL(NGPTOT,KFIELDG))
@@ -151,25 +158,20 @@
 
         DO JF=1,KFIELDG
           IF (IASPIO(JF).NE.MYPROC) THEN
-            CALL DIWRGRID(IASPIO(JF),JF,0,NGPTOT,ZREALL(1,JF),.FALSE.)
+            CALL DIWRGRID(IASPIO(JF),JF,0,NGPTOT,ZREALL(1,JF))
           ENDIF
         ENDDO
 
 !*       1.3.2 Receive, pack and send back the fields I pack
 
-        IF (.NOT.LELAM) THEN
-          INDEX=NLOENG(1)+1
-        ELSE
-          INDEX=1
-        ENDIF
         DO JF=1,KFIELDG
           IF (IASPIO(JF).EQ.MYPROC) THEN
             ZREALG(1:NGPTOT,1)=ZREALL(1:NGPTOT,JF)
-            CALL DIWRGRID(IASPIO(JF),JF,1,IDIMG,ZREALG,.FALSE.)
+            CALL DIWRGRID(IASPIO(JF),JF,1,IDIMG,ZREALG)
             CALL FAIENC(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG,.FALSE.)
             CALL FACILE(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG,.FALSE.)
-            CALL DISGRID_C(IASPIO(JF),JF,0,NGPTOTG,ZREALG(INDEX,1))
-            ZREALL(1:NGPTOT,JF)=ZREALG(INDEX:NGPTOT+INDEX-1,1)
+            CALL DISGRID_C(IASPIO(JF),JF,0,NGPTOTG,ZREALG(1,1))
+            ZREALL(1:NGPTOT,JF)=ZREALG(1:NGPTOT,1)
           ENDIF
         ENDDO
 

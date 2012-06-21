@@ -50,12 +50,15 @@
 !        Modified : 94-05-16 M.Hamrud (Add NSTEPLPP to NAMRCF)
 !        Modified : 94-10-27 M.Hamrud (Restart for upper-air t grid-point)
 !        Modified : 95-06-06 L. Isaksen (Reordering of spectral arrays)
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of code under LRPOLE.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULRCF
       USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LCRAYPVP ,
      &            LIOTMDT  ,LIOGPP   ,LIOCFU   ,LIOXFU   ,LIOGPUA  ,
-     &            LRPOLE   ,LMESSP
+     &            LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEV    ,
      &            NFLEVG   ,NPROMA   ,NFGPUA   ,NFLSUR   ,NG2D9    ,
@@ -458,13 +461,8 @@
         DO JLAT=NDGSA,NSLBR
 
           IF(NSLBCT(3,JLAT).EQ.1) THEN
-            IF(LRPOLE) THEN
-              ISTROW=MAX(0,NSLBCT(1,JLAT))
-              IENDROW=MIN(NDGL+1,NSLBCT(2,JLAT))
-            ELSE
-              ISTROW=MAX(1,NSLBCT(1,JLAT))
-              IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-            ENDIF
+            ISTROW=MAX(1,NSLBCT(1,JLAT))
+            IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
             IPCT = NLATPBF(ISTROW)
             IST  = NCIST(ISTROW)
             IEND = NCIEND(IENDROW)
@@ -587,13 +585,8 @@
         DO JLAT=NDGSA,NSLBR
 
           IF(NSLBCT(3,JLAT).EQ.1) THEN
-            IF(LRPOLE) THEN
-              ISTROW=MAX(0,NSLBCT(1,JLAT))
-              IENDROW=MIN(NDGL+1,NSLBCT(2,JLAT))
-            ELSE
-              ISTROW=MAX(1,NSLBCT(1,JLAT))
-              IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-            ENDIF
+            ISTROW=MAX(1,NSLBCT(1,JLAT))
+            IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
             IPCT = NLATPBF(ISTROW)
             IST  = NCIST(ISTROW)
             IEND = NCIEND(IENDROW)
@@ -723,13 +716,8 @@
           DO JLAT=NDGSA,NSLBR
 
             IF(NSLBCT(3,JLAT).EQ.1) THEN
-              IF(LRPOLE) THEN
-                ISTROW=MAX(0,NSLBCT(1,JLAT))
-                IENDROW=MIN(NDGL+1,NSLBCT(2,JLAT))
-              ELSE
-                ISTROW=MAX(1,NSLBCT(1,JLAT))
-                IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-              ENDIF
+              ISTROW=MAX(1,NSLBCT(1,JLAT))
+              IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
               IPCT = NLATPBF(ISTROW)
               IST  = NCIST(ISTROW)
               IEND = NCIEND(IENDROW)
@@ -859,13 +847,8 @@
           DO JLAT=NDGSA,NSLBR
 
             IF(NSLBCT(3,JLAT).EQ.1) THEN
-              IF(LRPOLE) THEN
-                ISTROW=MAX(0,NSLBCT(1,JLAT))
-                IENDROW=MIN(NDGL+1,NSLBCT(2,JLAT))
-              ELSE
-                ISTROW=MAX(1,NSLBCT(1,JLAT))
-                IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-              ENDIF
+              ISTROW=MAX(1,NSLBCT(1,JLAT))
+              IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
               IPCT = NLATPBF(ISTROW)
               IST  = NCIST(ISTROW)
               IEND = NCIEND(IENDROW)
@@ -993,13 +976,8 @@
           DO JLAT=NDGSA,NSLBR
 
             IF(NSLBCT(3,JLAT).EQ.1) THEN
-              IF(LRPOLE) THEN
-                ISTROW=MAX(0,NSLBCT(1,JLAT))
-                IENDROW=MIN(NDGL+1,NSLBCT(2,JLAT))
-              ELSE
-                ISTROW=MAX(1,NSLBCT(1,JLAT))
-                IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-              ENDIF
+              ISTROW=MAX(1,NSLBCT(1,JLAT))
+              IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
               IPCT = NLATPBF(ISTROW)
               IST  = NCIST(ISTROW)
               IEND = NCIEND(IENDROW)

@@ -60,8 +60,9 @@
 !     Philippe Caille 96/04/03 : New CMA/CMAFOC file format
 !     Erik Andersson  02/10/97 : Time correlation
 !     Erik Andersson  17/11/97 : GOM-variables more flexible
-
 !     ------------------------------------------------------------------
+
+      USE PARDIMO  , ONLY : JPNOTP
 
       USE YOMDIM   , ONLY : NFLEVG   ,NPPM
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NMXLEN
@@ -70,13 +71,13 @@
       USE YOMANCS  , ONLY : NMDI
       USE YOMDYN   , ONLY : NLOSP
       USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,
      &            NCMBRIL  ,NCMOCH   ,NCMALT   ,NARETBP  ,NARETOC
       USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMPRL   ,NCMVAR   ,
      &            NCMFGE   ,NCMIFC1  ,NCMRBPIO
       USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMOBS   , ONLY : LSCASUR
+      USE YOMOBS   , ONLY : LSCASUR  ,LMFSCRE  ,LMFSCREEN
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
       USE YOMCOSJO , ONLY : NVAR     ,NITERQC  ,LVARQCG  ,LVARQC   ,
      &            LQSCATT  ,LTC
@@ -91,6 +92,7 @@
       CHARACTER*8 CLTSUR
       CHARACTER*3 CLUV
       REAL PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
+
 !                   LOCAL ARRAYS
 !                   ------------
 !   ZPRESH5 :   HALF LEVEL PRESSURE VALUES AT OBS POINTS OF SET KSET
@@ -278,6 +280,7 @@
 !     ------------------------------------------------------------------
 !*    1.       COMPUTATIONS OF AUX. ARRAYS
 !              ---------------------------
+
       ILGSET=MLNSET(KSET)
       IOBSTYPE = MTYPOB(KSET)
       IF(IOBSTYPE.EQ.NTEMP .OR. IOBSTYPE.EQ.NPILOT) THEN
@@ -288,7 +291,7 @@
 
 !*          1.0   TEMPORARY PRESET
 
-      IF(LCANARI) THEN
+      IF ( LCANARI ) THEN
         LLVARIAT = .FALSE.
         LLFJO    = .FALSE.
       ELSE
@@ -453,7 +456,9 @@
 
 !*          2.3   FIND OUT OBSERVATION AREA
 
-        IF(LCANARI .OR. .NOT.LECMWF) THEN
+        IF ( LMFSCRE(NSYNOP) .OR. LMFSCRE(NDRIBU) .OR. 
+     &       LMFSCRE(NSCATT) .OR. LMFSCRE(NPAOB ) .OR.
+     &       LMFSCRE(NTEMP ) .OR. LMFSCRE(NPILOT)      ) THEN
           IAREA(JOBS) = 1
         ELSE
           ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
@@ -462,7 +467,8 @@
 
 !*          2.3.1 CHECK MODEL HEIGHT AGAINST OBS. HEIGHT
 
-        IF(LCANARI) THEN
+        IF ( LMFSCRE(NSYNOP) .OR. LMFSCRE(NDRIBU) .OR. 
+     &       LMFSCRE(NPAOB ) .OR. LMFSCRE(NSCATT)      ) THEN
           ZORO2(JOBS) = ROBSAR(ICURPO+NCMALT)
           ZPSOL    = LOG(ZPRESH5(JOBS,NFLEVG))
           ZPSOLPPP = ZPRESH5(JOBS,NFLEVG)
@@ -475,11 +481,11 @@
 
           DO JWAG = ICURPO+ICMHLN,ICURPO+IRLN-1,ICMBLN
             ROBSAR(JWAG+ICMBFL+ICMBRIL+NCMRBPIO) = ZPSOL
-            IF (ROBSAR(JWAG+NCMPPP).EQ.1. )
+            IF (ROBSAR(JWAG+NCMPPP).LE.1. )
      &       ROBSAR(JWAG+NCMPPP) = ZPSOLPPP
           ENDDO
 
-        ELSEIF(IOBSTYPE.NE.NSCATT) THEN
+        ELSE IF ( IOBSTYPE.NE.NSCATT ) THEN
           CALL TADJUST(JOBS,KSET,ZOROG(JOBS),1)
         ENDIF
 
@@ -517,7 +523,7 @@
 
 !*          2.5.1 10M U AND V COMPONENT PRESSURES
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
             CALL EXTPRES(NMXLEN,NMXNVO,JOBS,KSET,NVNUMB(56),ICOUNTU
      &       ,IPOSU,ZPUO)
@@ -566,7 +572,7 @@
 
         IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU .OR.
      &   IOBSTYPE.EQ.NPAOB) THEN
-          IF(LCANARI) THEN
+          IF ( LCANARI .OR. LMFSCREEN ) THEN
             CALL EXTPRES(NMXLEN,NMXNVO,JOBS,KSET,NVNUMB(3),ICOUNTZ
      &       ,IPOSZ,ZPZO)
           ELSE
@@ -579,7 +585,7 @@
 
 !*          2.5.4 Ps AND MSLP
 
-        IF(.NOT.LCANARI) THEN
+        IF ( .NOT.LCANARI .AND. .NOT.LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU .OR.
      &     IOBSTYPE.EQ.NPAOB) THEN
             IF(ICHP.NE.-1) THEN
@@ -591,7 +597,7 @@
 
 !*          2.5.5 REL. HUMIDITY
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP) THEN
             CALL EXTPRES(NMXLEN,NMXNVO,JOBS,KSET,NVNUMB(7),ICOUNTH2
      &       ,IPOSH2,ZPHO2)
@@ -626,7 +632,7 @@
 
 !*          2.5.6 2M TEMPERATURE
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
             CALL EXTPRES(NMXLEN,NMXNVO,JOBS,KSET,NVNUMB(10),ICOUNTT
      &       ,IPOST,ZPTO)
@@ -643,7 +649,7 @@
 
 !*          2.5.7 NEIGE
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP) THEN
             CALL EXTPRES(NMXLEN,NMXNVO,JOBS,KSET,NVNUMB(34),ICOUNTRR
      &       ,IPOSRR,ZPRRO)
@@ -654,15 +660,17 @@
 
 !*          2.5.8 SURFACE TEMPERATURE
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
             CALL EXTPRES(NMXLEN,NMXNVO,JOBS,KSET,NVNUMB(12),ICOUNTTS
      &       ,IPOSTS,ZPTSO)
           ENDIF
         ENDIF
+
 !*          2.6   CLOSE THE LOOP OVER OBSERVATIONS
 
       ENDDO OBS_LOOP1
+
 !     ------------------------------------------------------------------
 !*       3.       POSTPROCESSING OF THE MODEL VARIABLES Z.F5(.,.) TO
 !                 --------------------------------------------------
@@ -671,7 +679,7 @@
 
 !*          3.1   10M U AND V COMPONENTS
 
-      IF(LCANARI) THEN
+      IF ( LCANARI .OR. LMFSCREEN ) THEN
         IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
           CALL PPOBSAC('U10',KSET,ZORO2,ZOROG,
      &                 ZPRESH5,ZPRESF5,ZUF5,ZVF5,ZTF5,ZQF5,
@@ -714,7 +722,7 @@
 
 !*          3.3   2M TEMPERATURE
 
-      IF(LCANARI) THEN
+      IF ( LCANARI .OR. LMFSCREEN ) THEN
         IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
           CALL PPOBSAC('T2',KSET,ZORO2,ZOROG,
      &                 ZPRESH5,ZPRESF5,ZUF5,ZVF5,ZTF5,ZQF5,
@@ -733,7 +741,7 @@
 
 !*          3.4   REL. HUMIDITY
 
-      IF(LCANARI) THEN
+      IF ( LCANARI .OR. LMFSCREEN ) THEN
         IF(IOBSTYPE.EQ.NSYNOP) THEN
           CALL PPOBSAC('H2',KSET,ZORO2,ZOROG,
      &                 ZPRESH5,ZPRESF5,ZUF5,ZVF5,ZTF5,ZQF5,
@@ -763,7 +771,7 @@
 
       IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU .OR.
      &   IOBSTYPE.EQ.NPAOB) THEN
-        IF(LCANARI .OR. CLTSUR.EQ.'TSTAR') THEN
+        IF ( LCANARI .OR. CLTSUR.EQ.'TSTAR' .OR. LMFSCREEN ) THEN
           CALL PPOBSA('Z',KSET,ICOUNTZ,ZPZO,
      &          ZOROG,
      &          ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,
@@ -780,7 +788,7 @@
 
 !*          3.6   Ps
 
-      IF(.NOT.LCANARI) THEN
+      IF ( .NOT.LCANARI .AND. .NOT.LMFSCREEN ) THEN
         IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU .OR.
      &     IOBSTYPE.EQ.NPAOB) THEN
           IF(CLTSUR.EQ.'TSTAR') THEN
@@ -801,7 +809,7 @@
 
 !*          3.7   NEIGE
 
-      IF(LCANARI) THEN
+      IF ( LCANARI .OR. LMFSCREEN ) THEN
         IF(IOBSTYPE.EQ.NSYNOP) THEN
           CALL PPOBSN('R*',KSET,ZORO2,ZOROG,
      &                 ZPRESH5,ZPRESF5,ZUF5,ZVF5,ZTF5,ZQF5,
@@ -838,13 +846,14 @@
 
 !*          3.8   SURFACE TEMPERATURE (FOR SST)
 
-      IF(LCANARI) THEN
+      IF ( LCANARI .OR. LMFSCREEN ) THEN
         IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
           CALL PPOBSAC('TS',KSET,ZORO2,ZOROG,
      &                 ZPRESH5,ZPRESF5,ZUF5,ZVF5,ZTF5,ZQF5,
      &                 ZUPP,ZVPP,ZTPP,ZHPPL,ZTSPP)
         ENDIF
       ENDIF
+
 !     ------------------------------------------------------------------
 !*       4.       COMPUTATION OF THE DEPARTURES (OBS-MODEL) AND COST
 !                 ---------------------------------------------------
@@ -852,7 +861,7 @@
 !*          4.0   OPTIONAL COMPUTATION OF THE MODEL ERRORS AT OBS POINTS
 !                 (NOT IMPLEMENTED YET)
 
-      IF ( LCANARI ) THEN
+      IF ( LCANARI .OR. LMFSCREEN ) THEN
         IRDB = 0
         CALL CALVER(KSET,IPOSU,ZPUO,ICOUNTU,ZPRESF5,NCMFGE,IRDB)
         CALL CALVER(KSET,IPOSV,ZPVO,ICOUNTV,ZPRESF5,NCMFGE,IRDB)
@@ -916,7 +925,7 @@
 
 !*          4.3.1 10M U DEPARTURE
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
             CALL DEPART(NMXLEN,NMXNVO,NMXXENT*NMXNVO,
      &       ICHU,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTU,IPOSU,
@@ -936,7 +945,7 @@
 
 !*          4.3.2 10M V DEPARTURE
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
             CALL DEPART(NMXLEN,NMXNVO,NMXXENT*NMXNVO,
      &       ICHV,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTV,IPOSV,
@@ -956,7 +965,7 @@
 
 !*          4.3.3 2M T DEPARTURE
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
             CALL DEPART(NMXLEN,NMXNVO,NMXXENT*NMXNVO,
      &       ICHT,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTT,IPOST,
@@ -975,7 +984,7 @@
 
 !*          4.3.4 RH DEPARTURE
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP) THEN
             CALL DEPART(NMXLEN,NMXNVO,NMXXENT*NMXNVO,
      &       ICHH,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTH2,IPOSH2,
@@ -1008,7 +1017,7 @@
 
 !*          4.3.6 Ps DEPARTURE
 
-        IF(.NOT.LCANARI) THEN
+        IF ( .NOT.LCANARI .AND. .NOT.LCANARI ) THEN
           IF(IOBSTYPE.EQ.NSYNOP.OR. IOBSTYPE.EQ.NDRIBU.OR.
      &     IOBSTYPE.EQ.NPAOB) THEN
             CALL DEPART(NMXLEN,NMXNVO,NMXXENT*NMXNVO,
@@ -1020,7 +1029,7 @@
 
 !*          4.3.7 NEIGE
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP) THEN
             CALL DEPART(NMXLEN,NMXNVO,NMXXENT*NMXNVO,
      &       ICHRR,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTRR,IPOSRR,
@@ -1035,7 +1044,7 @@
 
 !*          4.3.8 TS DEPARTURE
 
-        IF(LCANARI) THEN
+        IF ( LCANARI .OR. LMFSCREEN ) THEN
           IF(IOBSTYPE.EQ.NSYNOP .OR. IOBSTYPE.EQ.NDRIBU) THEN
             CALL DEPART(NMXLEN,NMXNVO,NMXXENT*NMXNVO,
      &       ICHT,JOBS,KSET,LLVARIAT,ICOUNT,ICOUNTTS,IPOSTS,
@@ -1112,6 +1121,7 @@
           ENDIF
 
 !*          4.6.1b Save result of O-1 and QC in CMA for use in adjoint
+
           CALL SETQCCMA(NMXLEN,NMXNVO,NMXXENT*NMXNVO,LLVARQCU
      &     ,JOBS,ICURPO,ICOUNTU,IPOSU
      &     ,ZOM1DEPQC(IADDU),ZQCW(IADDU))
@@ -1120,6 +1130,7 @@
      &     ,ZOM1DEPQC(IADDV),ZQCW(IADDV))
 
 !*          4.6.1c Diagnostic print-out of VarQC
+
           IF(LLVARQCU)
      &     CALL PRTQC(NMXLEN,NMXNVO,NMXXENT*NMXNVO
      &     ,JOBS,ICURPO,ICOUNTU,'U10'
@@ -1238,7 +1249,5 @@
       ENDDO OBS_LOOP2
 
 !     ------------------------------------------------------------------
-!*       9.       RETURN
-!                 ------
       RETURN
       END SUBROUTINE SURFACEO

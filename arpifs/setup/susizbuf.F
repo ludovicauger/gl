@@ -25,7 +25,6 @@
 !*
 !* YOMCT0 :
 !*          NTASKS : number of tasks
-!*          LRPOLE : .TRUE. if there are poles
 !* YOMDIM :
 !*          NDGL   : number of latitudes
 !*          NDGSA  : first packet
@@ -33,9 +32,13 @@
 !*          NSLBR  : last packet
 !*          NSLBCT(1,x) : first latitude of packet x
 !*          NSLBCT(2,x) : last latitude of packet x
+!
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of LRPOLE in YOMCT0.
+!          - removal of code under LRPOLE.
 !**---------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NTASKS   ,LRPOLE
+      USE YOMCT0   , ONLY : NTASKS
       USE YOMDIM   , ONLY : NDGL     ,NDGSUR   ,NDGSA
       USE YOMSC2   , ONLY : NSLBCT   ,NSLBR
 
@@ -104,8 +107,8 @@
 
         DO JL = NSLBCT(1,IMIN), NSLBCT(2,IMAX)
           IF ( JL .GE. 1 .AND. JL .LE. (NDGSUR-1) ) IS = IS + 1
-          IF ( JL .EQ. NDGSUR .AND. .NOT. LRPOLE  ) IS = IS + 1
-          IF ( JL .EQ. (NDGL+1-NDGSUR) .AND. .NOT. LRPOLE ) IS = IS + 1
+          IF ( JL .EQ. NDGSUR ) IS = IS + 1
+          IF ( JL .EQ. (NDGL+1-NDGSUR) ) IS = IS + 1
           IF ( JL .LE. NDGL .AND. JL .GE. (NDGL+2-NDGSUR) ) IS = IS + 1
         ENDDO
 

@@ -35,6 +35,7 @@
 !     FAIRME
 !     SC2RDG
 !     SC2WRG
+!     EXTPOLB
 
 !     AUTHORS.
 !     --------
@@ -71,14 +72,22 @@
 !        Modified 96-08-07 by J.Ph. Piedelievre (Message passing)             
 !        Modified 97-04-10 by M. Deque (sea-ice cleanings)            
 !        Modified 97-05-10 by M. Deque (frozen FMR)            
+!        Modified 98-08-10 by K. YESSAD: 
+!         * removal of LRPOLE option.
+!           - removal of LRPOLE in YOMCT0 and 'CALL CHIEN'.
+!           - removal of LLPOLE and code under LRPOLE, LLPOLE.
+!           - check that memory transfers between ZREAL and ZFIELD are
+!             correct according to LLFICP.
+!         * correction of bugs in extrapolar extensions.
+!         * use only the DM-global variables NDGLG, NDGSAG, NDGENG, NLOENG,
+!           NMENG, NFLEVG.
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSUR   ,NDGSA    ,NDGSAG   ,
-     &            NDGEN    ,NDLON    ,NDLSM    ,NFLEV    ,NPROMA   ,
-     &            NSMAX
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGENG   ,
+     &            NDLON    ,NDLSM    ,NFLEVG   ,NPROMA   ,NSMAX
       USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR2  ,
      &            NULCO
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
+      USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
       USE YOMLEG   , ONLY : RMU
       USE YOMCST   , ONLY : RDAY     ,RG
@@ -92,8 +101,7 @@
       USE YOMDPHY  , ONLY : NGP      ,NCSS     ,NVSF     ,NVCLIP   ,
      &            NVCLIV   ,NVCLIA   ,NVCLIG   ,NVCLIS   ,NTOZ2D   ,
      &            NTOZ3D   ,NTSSG
-      USE YOMCT0   , ONLY : NSTOP    ,NQUAD    ,LIOGPP   ,LRPOLE   ,
-     &            LMESSP
+      USE YOMCT0   , ONLY : NSTOP    ,NQUAD    ,LIOGPP   ,LMESSP
       USE YOMCT3   , ONLY : NSTEP
       USE YOMMCC   , ONLY : LMCC02   ,LMCC03
       USE YOMRIP   , ONLY : NINDAT   ,NSTADD
@@ -121,10 +129,13 @@
 #include "fcttim.h"
 
       PARAMETER(JPCCL=20)
-      REAL ZREAL(NDLON*(NDGL+2))
-      REAL ZFIELD(0:NDLSM,KGP,NDGSA:NDGEN)
+!     * remark: the actual useful dimension of ZREAL is 
+!       NLOENG(1)+NLOENG(NDGLG)+NGPTOTG.
+      REAL ZREAL(NDLON*(NDGLG+2))
+      REAL ZFIELD(0:NDLSM,KGP,NDGSAG:NDGENG)
       REAL ZGP (NPROMA,NGP)
       INTEGER ILMOIS(12),IDATEF(11)
+      INTEGER ISTAB(NDGSAG:NDGENG)
       CHARACTER CLNOMC*16, CLNOMM*16, CLNOMF*14, CLSTTO*7, CLSTTF*6
       CHARACTER CLNOMS*16, CLCH*16  , CLSUO3*20, CLSUFF*4
       CHARACTER CLVSF(JPCCL)*20,CLVCP(JPCCL)*20,CLVCV(JPCCL)*20
@@ -132,7 +143,7 @@
      &         ,CLVCG(JPCCL)*20
 !*  Local variables needed for coupling + include file for albedo
       CHARACTER*8 CLPIPE, CLFIELD
-      REAL ZTEMP(NDLON*NDGL)
+      REAL ZTEMP(NDLON*NDGLG)
 
       INTERFACE
 #include "sc2rdg.h"
@@ -193,7 +204,6 @@
       CLNOMM='Cadre.Coup'
       INIVAU=0
       LLCOSP=.FALSE.
-      LLFICQ=.FALSE.
       LLFICP=.FALSE.
       ICPLSTEP=0
 
@@ -318,7 +328,7 @@
 !*    1.5 IO Scheme
 
       IF(LIOGPP) THEN
-        IMAXRECS=NDGEN-NDGSA+1
+        IMAXRECS=NDGENG-NDGSAG+1
         IREADS=0
         CALL MIOBUFR(NIOGPP,NIOBFGP,ZDUM
      &   ,ZDUM,NBLIOGP)
@@ -338,8 +348,8 @@
       ZEPS=1.E-10
       IINF=0
       CALL CHIEN  (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET
-     &            ,NSMAX,NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV
-     &            ,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,NDGSA,NDGEN
+     &            ,NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG
+     &            ,VP00,VALH,VBH,NQUAD,IINF,NDGSAG,NDGENG
      &            ,ZEPS,LLFICP,NULOUT)
       CALL FADIES(IREP,NULCL1,IDATEF)
       IF(IDATEF(2).NE.IMT1)THEN
@@ -362,21 +372,10 @@
 
 !*    2.4 Indices for horizontal loops
 
-      LLPOLE=LRPOLE.AND.NDGSA.LT.0
+      IDEB2=1
+      IFIN=NDGLG
       IF (LLFICP) THEN
-        IF (LLPOLE) THEN
-          IDEB2=0
-          IFIN=NDGL+1
-        ELSE
-          IDEB2=1
-          IFIN=NDGL
-        ENDIF
-      ELSE
-        IDEB2=1
-        IFIN=NDGL
-      ENDIF
-      IF (LLFICP.AND..NOT.LLPOLE ) THEN
-        IINDEX=NLOEN(1)
+        IINDEX=NLOENG(1)
       ELSE
         IINDEX=0
       ENDIF
@@ -391,10 +390,10 @@
         CALL FACILE(IREP,NULCL1,CLVSF(JV)(1:4),1,
      &   CLVSF(JV)(5:),ZREAL,.FALSE.)
         DO JGL=IDEB2,IFIN
-          DO JLON=1,NLOEN(JGL)
+          DO JLON=1,NLOENG(JGL)
             ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
+          INDEX=INDEX+NLOENG(JGL)
         ENDDO
         WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &   '' FIELD:'',I3)') CLVSF(JV),IFIELD
@@ -414,10 +413,10 @@
         CALL FACILE(IREP,NULCL1,CLVCP(JV)(1:4),1,
      &   CLVCP(JV)(5:),ZREAL,.FALSE.)
         DO JGL=IDEB2,IFIN
-          DO JLON=1,NLOEN(JGL)
+          DO JLON=1,NLOENG(JGL)
             ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
+          INDEX=INDEX+NLOENG(JGL)
         ENDDO
         WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &   '' FIELD:'',I3)') CLVCP(JV),IFIELD
@@ -426,10 +425,10 @@
         CALL FACILE(IREP,NULCL2,CLVCP(JV)(1:4),1,
      &   CLVCP(JV)(5:),ZREAL,.FALSE.)
         DO JGL=IDEB2,IFIN
-          DO JLON=1,NLOEN(JGL)
+          DO JLON=1,NLOENG(JGL)
             ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
+          INDEX=INDEX+NLOENG(JGL)
         ENDDO
         WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &   '' FIELD:'',I3)') CLVCP(JV),IFIELD
@@ -454,10 +453,10 @@
           CALL FACILE(IREP,NULCL1,CLVCV(JV)(1:4),1,
      &     CLVCV(JV)(5:),ZREAL,.FALSE.)
           DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOEN(JGL)
+            DO JLON=1,NLOENG(JGL)
               ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
             ENDDO
-            INDEX=INDEX+NLOEN(JGL)
+            INDEX=INDEX+NLOENG(JGL)
           ENDDO
           WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &     '' FIELD:'',I3)') CLVCV(JV),IFIELD
@@ -467,10 +466,10 @@
         CALL FACILE(IREP,NULCL2,CLVCV(6)(1:4),1,
      &   CLVCV(6)(5:),ZREAL,.FALSE.)
         DO JGL=IDEB2,IFIN
-          DO JLON=1,NLOEN(JGL)
+          DO JLON=1,NLOENG(JGL)
             ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
+          INDEX=INDEX+NLOENG(JGL)
         ENDDO
         WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &   '' FIELD:'',I3)') CLVCV(6),IFIELD
@@ -480,10 +479,10 @@
           CALL FACILE(IREP,NULCL1,CLVCV(7)(1:4),1,
      &     CLVCV(7)(5:),ZREAL,.FALSE.)
           DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOEN(JGL)
+            DO JLON=1,NLOENG(JGL)
               ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
             ENDDO
-            INDEX=INDEX+NLOEN(JGL)
+            INDEX=INDEX+NLOENG(JGL)
           ENDDO
           WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &     '' FIELD:'',I3)') CLVCV(7),IFIELD
@@ -510,10 +509,10 @@
         CALL FACILE(IREP,NULCL1,CLVCA(JV)(1:4),1,
      &   CLVCA(JV)(5:),ZREAL,.FALSE.)
         DO JGL=IDEB2,IFIN
-          DO JLON=1,NLOEN(JGL)
+          DO JLON=1,NLOENG(JGL)
             ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
+          INDEX=INDEX+NLOENG(JGL)
         ENDDO
         WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &   '' FIELD:'',I3)') CLVCA(JV),IFIELD
@@ -558,7 +557,7 @@
           ENDIF
           OPEN ( UNIT=NULUSR2,FILE='sstatmos',FORM='UNFORMATTED',
      &     STATUS='UNKNOWN')
-          CALL LOCREAD(CLFIELD,ZTEMP,NDLON*NDGL,NULUSR2,IFLAG)
+          CALL LOCREAD(CLFIELD,ZTEMP,NDLON*NDGLG,NULUSR2,IFLAG)
           IF (IFLAG .NE. 0) THEN
             WRITE (NULOUT, FMT = *) 'Problem in reading UNIT 96'
             WRITE (NULOUT, FMT = *) 
@@ -568,50 +567,25 @@
             CALL ABOR1('Stop in UPDCLISM')
           ENDIF 
 
-!* Add pole values to arpege field
-
-!* Get number of additional points on pole
-
-          IF (LRPOLE) THEN 
-            IPOLE = NLOEN(1)
-          ELSE
-            IPOLE = 0
-          ENDIF
-
 !* itogos is the number of points on the reduced gaussian grid 
 
           ITOGOS = 0
-          DO  JLON = NDGSA, NDGEN
-            ITOGOS = ITOGOS + NLOEN(JLON)
+          DO  JLON = NDGSAG, NDGENG
+            ITOGOS = ITOGOS + NLOENG(JLON)
           ENDDO
-          Z1N = 0.0
-          Z1S = 0.0
-          DO JLON = 1, IPOLE
-            Z1N = Z1N + ZTEMP(JLON)
-            Z1S = Z1S + ZTEMP(ITOGOS - IPOLE + JLON)
-          ENDDO
-          Z1N = Z1N / REAL(MAX(IPOLE,1))
-          Z1S = Z1S / REAL(MAX(IPOLE,1))
 
 !* Store coupling field arrays in local array zreal
-
-!* Pole points
-
-          DO JLON = 1, IPOLE
-            ZREAL(JLON) = Z1N
-            ZREAL(ITOGOS + IPOLE + JLON) = Z1S
-          ENDDO
 
 !* All other points
 
           DO JJ = 1, ITOGOS
-            ZREAL(JJ + IPOLE) = ZTEMP(JJ)
+            ZREAL(JJ) = ZTEMP(JJ)
           ENDDO
           DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOEN(JGL)
+            DO JLON=1,NLOENG(JGL)
               ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
             ENDDO
-            INDEX=INDEX+NLOEN(JGL)
+            INDEX=INDEX+NLOENG(JGL)
           ENDDO
           WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &     '' FIELD:'',I3)') CLOST(JV),IFIELD
@@ -623,10 +597,10 @@
           CALL FACILE(IREP,NULCO,CLSUFF(1:4),1,
      &     CLOST(1)(5:),ZREAL,.FALSE.)
           DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOEN(JGL)
+            DO JLON=1,NLOENG(JGL)
               ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
             ENDDO
-            INDEX=INDEX+NLOEN(JGL)
+            INDEX=INDEX+NLOENG(JGL)
           ENDDO
           WRITE(NULOUT,'(2X,A4,A,'' READ FROM ARPEGE FILE'',
      &     '' FIELD:'',I3)') CLSUFF(1:4),CLOST(1)(5:),IFIELD
@@ -636,23 +610,23 @@
         CALL FACILE(IREP,NULCL1,'SURF',1,'GEOPOTENTIEL',ZREAL,.FALSE.)
         IFFF=IFIELD-NTSSG-1
         DO JGL=IDEB2,IFIN
-          DO JLON=1,NLOEN(JGL)
+          DO JLON=1,NLOENG(JGL)
             ZFIELD(JLON,IFFF,JGL) =
      &       ZFIELD(JLON,IFFF,JGL) + RDTDZ1/RG *ZREAL(INDEX+JLON)
           ENDDO
           IF(L2PHYS) THEN
 !  DUPLICATION OF CORRECTED COUPLER SST ON VFSST
-            DO JLON=1,NLOEN(JGL)
+            DO JLON=1,NLOENG(JGL)
               ZFIELD(JLON,IZFSST,JGL)=ZFIELD(JLON,IZOT,JGL)
             ENDDO
           ENDIF
           DO JS=1,NTSSG
-            DO JLON=1,NLOEN(JGL)
+            DO JLON=1,NLOENG(JGL)
               ZFIELD(JLON,IFFF+1+JS,JGL) =
-     &         ZFIELD(JLON,IFFF+1+JS,JGL) + RDTDZ1/RG *ZREAL(INDEX+JLON)
+     &         ZFIELD(JLON,IFFF+1+JS,JGL)+RDTDZ1/RG*ZREAL(INDEX+JLON)
             ENDDO
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
+          INDEX=INDEX+NLOENG(JGL)
         ENDDO
 
 !*    2.81 Reading fluxes over sea-ice (VCLIG)
@@ -671,10 +645,10 @@
           CALL FACILE(IREP,NULCO,CLVCG(JV)(1:4),1,
      &     CLVCG(JV)(5:),ZREAL,.FALSE.)
           DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOEN(JGL)
+            DO JLON=1,NLOENG(JGL)
               ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
             ENDDO
-            INDEX=INDEX+NLOEN(JGL)
+            INDEX=INDEX+NLOENG(JGL)
           ENDDO
           WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &     '' FIELD:'',I3)') CLVCG(JV),IFIELD
@@ -689,10 +663,10 @@
         CALL FACILE(IREP,NULCL1,CLCST(1)(1:4),1,
      &   CLCST(1)(5:),ZREAL,.FALSE.)
         DO JGL=IDEB2,IFIN
-          DO JLON=1,NLOEN(JGL)
+          DO JLON=1,NLOENG(JGL)
             ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
+          INDEX=INDEX+NLOENG(JGL)
         ENDDO
         WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &   '' FIELD:'',I3)') CLCST(1),IFIELD
@@ -702,17 +676,17 @@
         CALL FACILE(IREP,NULCL2,CLCST(1)(1:4),1,
      &   CLCST(1)(5:),ZREAL,.FALSE.)
         DO JGL=IDEB2,IFIN
-          DO JLON=1,NLOEN(JGL)
+          DO JLON=1,NLOENG(JGL)
             ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
           ENDDO
-          INDEX=INDEX+NLOEN(JGL)
+          INDEX=INDEX+NLOENG(JGL)
         ENDDO
         WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
      &   '' FIELD:'',I3)') CLCST(1),IFIELD
         IF(L2PHYS) THEN
 !  DUPLICATION OF CLIMATOLOGICAL SST ON VFSST
           DO JGL=IDEB2,IFIN
-            DO JLON=1,NLOEN(JGL)
+            DO JLON=1,NLOENG(JGL)
               ZFIELD(JLON,IZFSST,JGL)=(ZFIELD(JLON,IZCT1,JGL)+
      &         ZFIELD(JLON,IZCT2,JGL))/2.
             ENDDO
@@ -722,68 +696,31 @@
 
 !*    2.10 Field extension
 
-!     Longitude extensions (Eulerian and Semi-Lagrangian) :
+!     * Latitude extensions (all variables are assumed to be scalars):
+      ISTAB(NDGSAG:NDGENG)=0
+      ZMUL=1.
+      IF(NDGSAG.LE.0) THEN
+        DO JF=1,IFIELD
+          DO JGLSUR=1,NDGSUR
+            IXN=JGLSUR
+            IYN=1-JGLSUR
+            IXS=NDGLG+1-JGLSUR
+            IYS=NDGLG+JGLSUR
+            CALL EXTPOLB(IXN,IYN,NLOENG(IXN),1,ISTAB,NLOENG(IXN),
+     &       ZFIELD(1,JF,IXN),ZFIELD(1,JF,IYN),ZMUL)
+            CALL EXTPOLB(IXS,IYS,NLOENG(IXS),1,ISTAB,NLOENG(IXS),
+     &       ZFIELD(1,JF,IXS),ZFIELD(1,JF,IYS),ZMUL)
+          ENDDO
+        ENDDO
+      ENDIF
+!     * Longitude extensions:
       DO JF=1,IFIELD
-        DO JGL=IDEB2,IFIN
-          ZFIELD(0,JF,JGL)=ZFIELD(NLOEN(JGL),JF,JGL)
-          ZFIELD(NLOEN(JGL)+1,JF,JGL)=ZFIELD(1,JF,JGL)
-          ZFIELD(NLOEN(JGL)+2,JF,JGL)=ZFIELD(2,JF,JGL)
+        DO JGL=NDGSAG,NDGENG
+          ZFIELD(0,JF,JGL)=ZFIELD(NLOENG(JGL),JF,JGL)
+          ZFIELD(NLOENG(JGL)+1,JF,JGL)=ZFIELD(1,JF,JGL)
+          ZFIELD(NLOENG(JGL)+2,JF,JGL)=ZFIELD(2,JF,JGL)
         ENDDO
       ENDDO
-!     Latitude extensions :
-!     Eulerian case when LLPOLE=LRPOLE.AND.NDGSA.LT.0
-!     average of "1" in "0"  and  average of "NDGL" in "NDGL+1"
-      IF(IDEB2.EQ.1.AND.LLPOLE) THEN
-        DO JF=1,IFIELD
-          ZNP=0.0
-          ZSP=0.0
-          DO JLON=1,NLOEN(1)
-            ZNP=ZNP+ZFIELD(JLON,JF,1)/NLOEN(1)
-            ZSP=ZSP+ZFIELD(JLON,JF,NDGL)/NLOEN(1)
-          ENDDO
-          DO JLON=0,NLOEN(1)+2
-            ZFIELD(JLON,JF,0)=ZNP
-            ZFIELD(JLON,JF,NDGL+1)=ZSP
-          ENDDO
-        ENDDO
-      ENDIF
-!     Latitude extensions :
-!     Additional case for Semi-Lagrangian when NDGSUR=2 (more if LCUD)
-!     (See RMU array in  suleg.F  and   RATATH array in sugem1b.F)
-!     If  LRPOLE : "0"  average  of "1"  ; "NDGL+1" average  of "NDGL"
-!     If  LRPOLE : "-1" symetric of "1"  ; "NDGL+2" symetric of "NDGL"
-!     If  .NOT.  : "0"  symetric of "1"  ; "NDGL+1" symetric of "NDGL"
-!     If  .NOT.  : "-1" symetric of "2"  ; "NDGL+2" symetric of "NDGL-1"
-      IF(NDGSAG.LE.0) THEN
-        DO JF=1,IFIELD            ! THE LOOP OVER FIELD ***
-          IF(LRPOLE) THEN           ! There are points at the poles
-            ZNP=0.0 ; ZSP=0.0     
-            DO JLON=1,NLOEN(1)            ! Compute average values
-              ZNP=ZNP+ZFIELD(JLON,JF,1)/NLOEN(1)
-              ZSP=ZSP+ZFIELD(JLON,JF,NDGL)/NLOEN(1)
-            ENDDO
-            DO JLON=0,NLOEN(1)+2          ! Set "0" and "NDGL+1"
-              ZFIELD(JLON,JF,  0   )=ZNP
-              ZFIELD(JLON,JF,NDGL+1)=ZSP
-            ENDDO
-            DO JGLSUR=2,NDGSUR            ! Loop over extra latitudes
-              DO JLON=0,NLOEN(1-JGLSUR)+2   
-                ZFIELD(JLON,JF,  1-JGLSUR )=ZFIELD(JLON,JF, JGLSUR-1 )
-                ZFIELD(JLON,JF,NDGL+JGLSUR)=ZFIELD(JLON,JF,NDGL+2-
-     &           JGLSUR)
-              ENDDO
-            ENDDO
-          ELSE                      ! There are not points at the poles
-            DO JGLSUR=1,NDGSUR            ! Loop over extra latitudes
-              DO JLON=0,NLOEN(1-JGLSUR)+2   
-                ZFIELD(JLON,JF,  1-JGLSUR )=ZFIELD(JLON,JF, JGLSUR )
-                ZFIELD(JLON,JF,NDGL+JGLSUR)=ZFIELD(JLON,JF,NDGL+1-
-     &           JGLSUR)
-              ENDDO
-            ENDDO
-          ENDIF
-        ENDDO                     ! END LOOP OVER FIELD ***
-      ENDIF
 
 !*
 !     3. TIME INTERPOLATION.
@@ -795,7 +732,7 @@
       ZPOIB1=REAL(IJB2-IJOUR)/REAL(IJB2-IJB1)
       ZPOIB2=1.-ZPOIB1
 
-      DO JJPCT=NDGSA,NSLBR
+      DO JJPCT=NDGSAG,NSLBR
 !        THE NEXT BLOCK IS NOT INDENTED (LOOP 301)
         IF(NSLBCT(3,JJPCT).EQ.1) THEN
 
@@ -805,16 +742,11 @@
           IGPTSK=1
           IGL1=NSLBCT(1,IPCT)
           IGL2=NSLBCT(2,IPCT)
-          IF(LLPOLE) THEN
-            IGLST=MAX(0,IGL1)
-            IGLEN=MIN(NDGL+1,IGL2)
-          ELSE
-            IGLST=MAX(1,IGL1)
-            IGLEN=MIN(NDGL,IGL2)
-          ENDIF
+          IGLST=MAX(1,IGL1)
+          IGLEN=MIN(NDGLG,IGL2)
           IST  = NCIST(IGLST)
           IEND = NCIEND(IGLEN)
-          CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
+          CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAG,
      &     GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &     IST,IEND,NPCKFGP,NEXPBGP,ZGP)
 
@@ -851,7 +783,7 @@
           LLSIFL=(NVCLIG.GE.7.AND.LMCC03)
           IROF=NSTABUF(IGLST)-1
           DO JGL =IGLST,IGLEN
-            DO JLON=0,NLOEN(JGL)+2
+            DO JLON=0,NLOENG(JGL)+2
               IROF=IROF+1
               ZGP(IROF,MVFZ0F   )=ZFIELD(JLON,IZFZ0F  ,JGL)
               ZGP(IROF,MVFALBF  )=ZFIELD(JLON,IZFALBF ,JGL)
@@ -923,7 +855,7 @@
 
           IROF=NSTABUF(IGLST)-1
           DO JGL =IGLST,IGLEN
-            DO JLON=0,NLOEN(JGL)+2
+            DO JLON=0,NLOENG(JGL)+2
               IROF=IROF+1
               IF(ZGP(IROF,MVFITM).EQ.1.)THEN
 !      Land
@@ -1188,7 +1120,7 @@
 
 !*    3.5   Writes the buffers
 
-          CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
+          CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSAG,
      &     GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
      &     IST,IEND,NPCKFGP,NEXPBGP,ZGP)
         ENDIF
@@ -1199,16 +1131,16 @@
 
       IF(LMCC03)THEN
         DO JS=1,NTSSG
-          DO JJ=NDGSA,NDGEN
-            DO JI=0,NLOEN(JJ)+2
+          DO JJ=NDGSAG,NDGENG
+            DO JI=0,NLOENG(JJ)+2
               TSSGB(JI,JS,JJ)=ZFIELD(JI,IZOSSG+JS-1,JJ)
             ENDDO
           ENDDO
         ENDDO
       ELSE
         DO JS=1,NTSSG
-          DO JJ=NDGSA,NDGEN
-            DO JI=0,NLOEN(JJ)+2
+          DO JJ=NDGSAG,NDGENG
+            DO JI=0,NLOENG(JJ)+2
               TSSGB(JI,JS,JJ)=ZFIELD(JI,IZCT1,JJ)
             ENDDO
           ENDDO
@@ -1222,7 +1154,7 @@
 
       IF(LOZONE)THEN
 !        THE NEXT BLOCK IS NOT INDENTED (LOOP 401)
-        DO JFLEV=1,NFLEV
+        DO JFLEV=1,NFLEVG
           IFIELD=0
           DO JVCLIS=1,7
             WRITE(UNIT=CLSUO3,FMT='(''OZONE.A'',I1)')JVCLIS
@@ -1233,30 +1165,30 @@
             IFIELD=IFIELD+1
             CALL FACILE(IREP,NULCL1,'S',JFLEV,CLSUO3,ZREAL,.FALSE.)
             DO JGL=IDEB2,IFIN
-              DO JLON=1,NLOEN(JGL)
+              DO JLON=1,NLOENG(JGL)
                 ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
               ENDDO
-              INDEX=INDEX+NLOEN(JGL)
+              INDEX=INDEX+NLOENG(JGL)
             ENDDO
             IFIELD=IFIELD+1
             INDEX=IINDEX
             CALL FACILE(IREP,NULCL2,'S',JFLEV,CLSUO3,ZREAL,.FALSE.)
             DO JGL=IDEB2,IFIN
-              DO JLON=1,NLOEN(JGL)
+              DO JLON=1,NLOENG(JGL)
                 ZFIELD(JLON,IFIELD,JGL) = ZREAL(INDEX+JLON)
               ENDDO
-              INDEX=INDEX+NLOEN(JGL)
+              INDEX=INDEX+NLOENG(JGL)
             ENDDO
-            IF(JVCLIS.EQ.NVCLIS.AND.JFLEV.EQ.NFLEV)THEN
+            IF(JVCLIS.EQ.NVCLIS.AND.JFLEV.EQ.NFLEVG)THEN
               WRITE(NULOUT,'('' OZONE.A1 TO OZONE.A'',I1,'' LEVEL 1 
      &         TO '',I3,
      &         '' READ FROM ARPEGE FILE''/
-     &         ''    FOR 2 CONSECUTIVE MONTHS'')') NVCLIS,NFLEV
+     &         ''    FOR 2 CONSECUTIVE MONTHS'')') NVCLIS,NFLEVG
             ENDIF
           ENDDO
           IF(NVCLIS.EQ.4)THEN
             DO JGL=IDEB2,IFIN
-              DO JLON=1,NLOEN(JGL)
+              DO JLON=1,NLOENG(JGL)
                 ZFIELD(JLON,1,JGL)=ZFIELD(JLON,3,JGL)
      &           -ZFIELD(JLON,5,JGL)*ZFIELD(JLON,1,JGL)
      &           -ZFIELD(JLON,7,JGL)*ZFIELD(JLON,9,JGL)
@@ -1277,78 +1209,41 @@
 
 !*    4.2 Field extension
 
-!     Longitude extensions (Eulerian and Semi-Lagrangian) :
+!         * Latitude extensions (all variables are assumed to be scalars):
+          ISTAB(NDGSAG:NDGENG)=0
+          ZMUL=1.
+          ISTAB(NDGSAG:NDGENG)=0
+          IF(NDGSAG.LE.0) THEN
+            DO JF=1,IFIELD
+              DO JGLSUR=1,NDGSUR
+                IXN=JGLSUR
+                IYN=1-JGLSUR
+                IXS=NDGLG+1-JGLSUR
+                IYS=NDGLG+JGLSUR
+                CALL EXTPOLB(IXN,IYN,NLOENG(IXN),1,ISTAB,NLOENG(IXN),
+     &           ZFIELD(1,JF,IXN),ZFIELD(1,JF,IYN),ZMUL)
+                CALL EXTPOLB(IXS,IYS,NLOENG(IXS),1,ISTAB,NLOENG(IXS),
+     &           ZFIELD(1,JF,IXS),ZFIELD(1,JF,IYS),ZMUL)
+              ENDDO
+            ENDDO
+          ENDIF
+!         * Longitude extensions:
           DO JF=1,IFIELD
-            DO JGL=IDEB2,IFIN
-              ZFIELD(0,JF,JGL)=ZFIELD(NLOEN(JGL),JF,JGL)
-              ZFIELD(NLOEN(JGL)+1,JF,JGL)=ZFIELD(1,JF,JGL)
-              ZFIELD(NLOEN(JGL)+2,JF,JGL)=ZFIELD(2,JF,JGL)
+            DO JGL=NDGSAG,NDGENG
+              ZFIELD(0,JF,JGL)=ZFIELD(NLOENG(JGL),JF,JGL)
+              ZFIELD(NLOENG(JGL)+1,JF,JGL)=ZFIELD(1,JF,JGL)
+              ZFIELD(NLOENG(JGL)+2,JF,JGL)=ZFIELD(2,JF,JGL)
             ENDDO
           ENDDO
-!     Latitude extensions :
-!     Eulerian case when LLPOLE=LRPOLE.AND.NDGSA.LT.0
-!     average of "1" in "0"  and  average of "NDGL" in "NDGL+1"
-          IF(IDEB2.EQ.1.AND.LLPOLE) THEN
-            DO JF=1,IFIELD
-              ZNP=0.0
-              ZSP=0.0
-              DO JLON=1,NLOEN(1)
-                ZNP=ZNP+ZFIELD(JLON,JF,1)/NLOEN(1)
-                ZSP=ZSP+ZFIELD(JLON,JF,NDGL)/NLOEN(1)
-              ENDDO
-              DO JLON=0,NLOEN(1)+2
-                ZFIELD(JLON,JF,0)=ZNP
-                ZFIELD(JLON,JF,NDGL+1)=ZSP
-              ENDDO
-            ENDDO
-          ENDIF
-!     Latitude extensions :
-!     Additional case for Semi-Lagrangian when NDGSUR=2 (more if LCUD)
-!     (See RMU array in  suleg.F  and   RATATH array in sugem1b.F)
-!     If  LRPOLE : "0"  average  of "1"  ; "NDGL+1" average  of "NDGL"
-!     If  LRPOLE : "-1" symetric of "1"  ; "NDGL+2" symetric of "NDGL"
-!     If  .NOT.  : "0"  symetric of "1"  ; "NDGL+1" symetric of "NDGL"
-!     If  .NOT.  : "-1" symetric of "2"  ; "NDGL+2" symetric of "NDGL-1"
-          IF(NDGSAG.LE.0) THEN
-            DO JF=1,IFIELD            ! THE LOOP OVER FIELD ***
-              IF(LRPOLE) THEN           ! There are points at the poles
-                ZNP=0.0 ; ZSP=0.0     
-                DO JLON=1,NLOEN(1)            ! Compute average values
-                  ZNP=ZNP+ZFIELD(JLON,JF,1)/NLOEN(1)
-                  ZSP=ZSP+ZFIELD(JLON,JF,NDGL)/NLOEN(1)
-                ENDDO
-                DO JLON=0,NLOEN(1)+2          ! Set "0" and "NDGL+1"
-                  ZFIELD(JLON,JF,  0   )=ZNP
-                  ZFIELD(JLON,JF,NDGL+1)=ZSP
-                ENDDO
-                DO JGLSUR=2,NDGSUR            ! Loop over extra latitudes
-                  DO JLON=0,NLOEN(1-JGLSUR)+2   
-                    ZFIELD(JLON,JF,  1-JGLSUR )=ZFIELD(JLON,JF, JGLSUR-
-     &               1 )
-                    ZFIELD(JLON,JF,NDGL+JGLSUR)=ZFIELD(JLON,JF,NDGL+2-
-     &               JGLSUR)
-                  ENDDO
-                ENDDO
-              ELSE                      ! There are not points at the poles
-                DO JGLSUR=1,NDGSUR            ! Loop over extra latitudes
-                  DO JLON=0,NLOEN(1-JGLSUR)+2   
-                    ZFIELD(JLON,JF,  1-JGLSUR )=ZFIELD(JLON,JF, JGLSUR )
-                    ZFIELD(JLON,JF,NDGL+JGLSUR)=ZFIELD(JLON,JF,NDGL+1-
-     &               JGLSUR)
-                  ENDDO
-                ENDDO
-              ENDIF
-            ENDDO                     ! END LOOP OVER FIELD ***
-          ENDIF
 
 !*    4.3 Fills the common
 
           DO JVCLIS=1,NVCLIS
-            ICH=(JVCLIS-1)*NFLEV+JFLEV
+            ICH=(JVCLIS-1)*NFLEVG+JFLEV
             IF(NTOZ3D.EQ.1)THEN
 !           FULL 3D COMMON
-              DO JJ=NDGSA,NDGEN
-                DO JI=0,NLOEN(JJ)+2
+              DO JJ=NDGSAG,NDGENG
+                DO JI=0,NLOENG(JJ)+2
                   TOZ3DB(JI,ICH,JJ)=ZFIELD(JI,2*JVCLIS-1,JJ)*ZPOID1
      &             +ZFIELD(JI,2*JVCLIS,JJ)*ZPOID2
                 ENDDO
@@ -1362,7 +1257,7 @@
      &           ,'' NSTTYP = '',I4)')NTOZ2D,NSTTYP
                 CALL ABOR1('UPDCLISM: ABOR1 CALLED')
               ENDIF
-              DO JJ=NDGSA,NDGEN
+              DO JJ=NDGSAG,NDGENG
                 TOZ2D(ICH,JJ)=ZFIELD(1,2*JVCLIS-1,JJ)*ZPOID1
      &           +ZFIELD(1,2*JVCLIS,JJ)*ZPOID2
               ENDDO
@@ -1382,5 +1277,6 @@
       IF(LMCC03)THEN
         CALL FAIRME (IREG,NULCO,CLSTTF)
       ENDIF
+
       RETURN
       END SUBROUTINE UPDCLISM

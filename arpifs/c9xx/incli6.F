@@ -4,7 +4,7 @@
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
      &            NFLEV    ,NSMAX
       USE YOMDPHY  , ONLY : NCSS
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMLUN   , ONLY : NULOUT
       USE YOMPHY   , ONLY : LSOLV
       USE YOMCST   , ONLY : RG       ,RTT
@@ -48,7 +48,6 @@
 !     INTER8
 !     INTER10
 !     CHK923
-!     POLADD
 !     FA-LFI package (FAITOU,FACILE,FAIENC,LFILAF,FAIRME)
 !     CHIEN
  
@@ -64,6 +63,11 @@
 !      D. Giard  21/11/1997 : relaxation fields equal to deep ones
 !      E. Bazile 98-03-03 : Use the final land sea mask in INTER10
 !      P. Le Moigne 98-06-09 : optimization under LIEEE switch
+!      Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!       - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
+!       - The climatology read is still assumed to have poles.
+!       - Call to POLADD and write poles on FA files is still made.
+!      D. Giard  24/08/1998 : suppression of pole points (no pole written). 
 
 #endif
  
@@ -82,15 +86,14 @@
 !  Work array
       REAL ZXMS(NDGL*NDLON)
 !  ARPEGE fields
-      REAL ZLS((NDGL+2)*NDLON),ZGO((NDGL+2)*NDLON),ZIV((NDGL+2)*NDLON)
-     &    ,ZAL((NDGL+2)*NDLON),ZEM((NDGL+2)*NDLON)
-     &    ,ZTS((NDGL+2)*NDLON),ZTP((NDGL+2)*NDLON)
-     &    ,ZWS((NDGL+2)*NDLON),ZWP((NDGL+2)*NDLON),ZSN((NDGL+2)*NDLON)
-     &    ,ZLSR((NDGL+2)*NDLON)
+      REAL ZLS(NDGL*NDLON),ZGO(NDGL*NDLON),ZIV(NDGL*NDLON)
+     &    ,ZAL(NDGL*NDLON),ZEM(NDGL*NDLON)
+     &    ,ZTS(NDGL*NDLON),ZTP(NDGL*NDLON)
+     &    ,ZWS(NDGL*NDLON),ZWP(NDGL*NDLON),ZSN(NDGL*NDLON)
+     &    ,ZLSR(NDGL*NDLON)
 !  Geometry
-      REAL ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
+      REAL ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)
      &    ,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
-      INTEGER INIP(NDGL+2)
       CHARACTER CLNOMC*16,CLNOMF*16,CLFORM*12
  
 !     ------------------------------------------------------------------
@@ -115,11 +118,9 @@
       ICO=NPINT*NPINT
       INJQ=NDGL*NPINT
       INIQ=NDLON*NPINT
-      ILEN=NDGL*NDLON
-      ILENT=(NDGL+2)*NDLON
+      ILENT=NDGL*NDLON
       IDATY=NDATY+2*JPBY
       IDATX=NDATX+2*JPBX
-      IPPO=NLOEN(1)
  
 !     1.3 ARPEGE and data files
  
@@ -260,8 +261,8 @@
      &            IMES,IARP,IARI,CLNOMC)
       CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
      &           NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-     &           LRPOLE,NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
-      IF (.NOT.LLPOLE) CALL ABOR1(' CLIM. FILES MUST HAVE POLES !')
+     &           NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+      IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
  
 !     2.4 Read ARPEGE fields - surface constants
  
@@ -269,8 +270,8 @@
 !  Land-sea mask
       CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLS,LLCOSP)
       DO J=1,ILENT
-         ZLSR(J)=1.-ZLS(J)
-      END DO
+        ZLSR(J)=1.-ZLS(J)
+      ENDDO
 !  Orography*g (if required for temperature)
       IF (LLRE.OR.LLST) THEN
         CALL FACILE(IREP,INUM,'SURF',INIV,'GEOPOTENTIEL',ZGO,LLCOSP)
@@ -284,7 +285,7 @@
         CALL FACILE(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZAL,LLCOSP)
         CALL FACILE(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEM,LLCOSP)
       ENDIF
- 
+
 !     2.5 Read ARPEGE fields - climatology
  
       INIV=1
@@ -336,8 +337,8 @@
 !  Interpolate temperature with land-sea mask (12/4 points)
  
       CALL INTER6(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &            NLOEN(1),ILEN,ZCMP(1,1),ZFLD,ZSLA,ZSLO,ZCLO,
-     &            ZITM,ZLS(IPPO+1),SMASK)
+     &            NLOEN(1),ILENT,ZCMP(1,1),ZFLD,ZSLA,ZSLO,ZCLO,
+     &            ZITM,ZLS(1),SMASK)
  
       DEALLOCATE ( ZFLD )
       DEALLOCATE ( ZITM )
@@ -345,15 +346,10 @@
         DEALLOCATE (ZAUX1)
         DEALLOCATE (ZAUX2)
       ENDIF
- 
-!  Add pole points
- 
-      ILENI=ILENE
-      CALL POLADD(1,1,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP(1,1),SMASK)
- 
+
 !  Move to model height
  
-      DO J=1,ILENI
+      DO J=1,ILENE
         ZCMP(J,1)=ZCMP(J,1)+ZGST*ZGO(J)
       ENDDO
  
@@ -430,17 +426,17 @@
 !  Interpolate mask
  
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &              NLOEN(1),ILEN,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
+     &              NLOEN(1),ILENT,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
  
 !  Interpolate with land-sea mask (4 points)
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &             NLOEN(1),ILEN,ZCMP(1,2),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
+     &             NLOEN(1),ILENT,ZCMP(1,2),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
+     &             ZMSK,ZXMP,ZLSR(1),ZXMS,SMASK)
  
       DO J=1,ILENE
-        IF (ZLS(IPPO+J).LE.SMASK) THEN
-          ZCMP(J,2)= ZTS(IPPO+J)
+        IF (ZLS(J).LE.SMASK) THEN
+          ZCMP(J,2)= ZTS(J)
         ELSE
           IF (ZCMP(J,2).LE.SMANQ) ZCMP(J,2)= ZCMS(J)
         ENDIF
@@ -451,15 +447,10 @@
       IF (LIEEE) THEN
         DEALLOCATE (ZAUX1)
       ENDIF
- 
-!  Add pole points
- 
-      ILENI=ILENE
-      CALL POLADD(1,1,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP(1,2),SMASK)
- 
+
 !  Move to model height
  
-      DO J=1,ILENI
+      DO J=1,ILENE
         ZCMP(J,2)=ZCMP(J,2)+ZGST*ZGO(J)
       ENDDO
  
@@ -506,17 +497,17 @@
 !  Interpolate mask
  
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &            NLOEN(1),ILEN,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
+     &            NLOEN(1),ILENT,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
  
 !  Interpolate with land-sea mask (4 points)
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &             NLOEN(1),ILEN,ZCMP(1,3),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
+     &             NLOEN(1),ILENT,ZCMP(1,3),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
+     &             ZMSK,ZXMP,ZLSR(1),ZXMS,SMASK)
  
       DO J=1,ILENE
-        IF (ZLS(IPPO+J).LE.SMASK) THEN
-          ZCMP(J,3)= ZTP(IPPO+J)
+        IF (ZLS(J).LE.SMASK) THEN
+          ZCMP(J,3)= ZTP(J)
         ELSE
           IF (ZCMP(J,3).LE.SMANQ) ZCMP(J,3)= ZCMS(J)
         ENDIF
@@ -527,15 +518,10 @@
       IF (LIEEE) THEN
         DEALLOCATE (ZAUX1)
       ENDIF
- 
-!  Add pole points
- 
-      ILENI=ILENE
-      CALL POLADD(1,1,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP(1,3),SMASK)
- 
+
 !  Move to model height
  
-      DO J=1,ILENI
+      DO J=1,ILENE
         ZCMP(J,3)=ZCMP(J,3)+ZGST*ZGO(J)
       ENDDO
  
@@ -582,16 +568,16 @@
 !  Interpolate mask
  
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &            NLOEN(1),ILEN,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
+     &            NLOEN(1),ILENT,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
  
 !  Interpolate with land-sea mask (4 points)
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &             NLOEN(1),ILEN,ZCMP(1,4),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
+     &             NLOEN(1),ILENT,ZCMP(1,4),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
+     &             ZMSK,ZXMP,ZLSR(1),ZXMS,SMASK)
  
       DO J=1,ILENE
-        IF (ZLS(IPPO+J).LE.SMASK) THEN
+        IF (ZLS(J).LE.SMASK) THEN
           ZCMP(J,4)= 1.
         ELSE
           IF (ZCMP(J,4).LE.SMANQ) ZCMP(J,4)= ZCMS(J)
@@ -603,12 +589,7 @@
       IF (LIEEE) THEN
         DEALLOCATE (ZAUX1)
       ENDIF
- 
-!  Add pole points
- 
-      ILENI=ILENE
-      CALL POLADD(1,1,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP(1,4),SMASK)
- 
+
 !     3.6 Soil moisture
  
  360  IF (.NOT.LLWP) GO TO 370
@@ -651,16 +632,16 @@
 !  Interpolate mask
  
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &            NLOEN(1),ILEN,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
+     &            NLOEN(1),ILENT,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
  
 !  Interpolate with land-sea mask (4 points)
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &             NLOEN(1),ILEN,ZCMP(1,5),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
+     &             NLOEN(1),ILENT,ZCMP(1,5),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
+     &             ZMSK,ZXMP,ZLSR(1),ZXMS,SMASK)
  
       DO J=1,ILENE
-        IF (ZLS(IPPO+J).LE.SMASK) THEN
+        IF (ZLS(J).LE.SMASK) THEN
           ZCMP(J,5)= 1.
         ELSE
           IF (ZCMP(J,5).LE.SMANQ) ZCMP(J,5)= ZCMS(J)
@@ -672,12 +653,7 @@
       IF (LIEEE) THEN
         DEALLOCATE (ZAUX1)
       ENDIF
- 
-!  Add pole points
- 
-      ILENI=ILENE
-      CALL POLADD(1,1,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP(1,5),SMASK)
- 
+
 !     3.7 Snow cover
  
  370  IF (.NOT.LLSN) GO TO 400
@@ -720,16 +696,16 @@
 !  Interpolate mask
  
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &            NLOEN(1),ILEN,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
+     &            NLOEN(1),ILENT,ZXMP,ZMSK,ZSLA,ZSLO,ZCLO)
  
 !  Interpolate with land-sea mask (4 points)
  
       CALL INTER10(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,
-     &             NLOEN(1),ILEN,ZCMP(1,6),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
-     &             ZMSK,ZXMP,ZLSR(IPPO+1),ZXMS,SMASK)
+     &             NLOEN(1),ILENT,ZCMP(1,6),ZCMS,ZFLD,ZSLA,ZSLO,ZCLO,
+     &             ZMSK,ZXMP,ZLSR(1),ZXMS,SMASK)
  
       DO J=1,ILENE
-        IF (ZLS(IPPO+J).LE.SMASK) THEN
+        IF (ZLS(J).LE.SMASK) THEN
           ZCMP(J,6)= 0.
         ELSE
           IF (ZCMP(J,6).LE.SMANQ) ZCMP(J,6)= ZCMS(J)
@@ -741,12 +717,7 @@
       IF (LIEEE) THEN
         DEALLOCATE (ZAUX1)
       ENDIF
- 
-!  Add pole points
- 
-      ILENI=ILENE
-      CALL POLADD(1,1,NDGL,ILENI,ILENT,NLOEN(1),INIP,ZCMP(1,6),SMASK)
- 
+
 !     ------------------------------------------------------------------
  
 !     4. MODIFY INITIAL FIELDS.
@@ -757,7 +728,7 @@
 !     4.1 Modifications on sea
  
       IF (LLST) THEN
-        DO J=1,ILENI
+        DO J=1,ILENE
           IF (ZLS(J).LE.SMASK) THEN
             ZTS(J)=MAX(0.,ZCMP(J,1))
             ZTP(J)=MAX(0.,ZCMP(J,1))
@@ -775,7 +746,7 @@
 !     4.2 Modifications on land
  
       IF (LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN) THEN
-        DO J=1,ILENI
+        DO J=1,ILENE
           IF (ZLS(J).GT.SMASK) THEN
 !  Read new fields
             IF (LLTS) ZTS(J)=MAX(0.,ZCMP(J,2))

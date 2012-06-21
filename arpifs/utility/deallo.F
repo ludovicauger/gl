@@ -85,8 +85,6 @@
       USE YOMXFUB  , ONLY : NSTAXFUB
       USE YOMAUXB  , ONLY : NSTAAUXB
       USE YOMCHK   , ONLY : TENDCHK
-      USE YOMPOLE  , ONLY : RPOLE0   ,RPOLE1   ,RPOLE2   ,RPOLE05  ,
-     &            RPOLE15  ,RPOLE25
       USE YOMSSG   , ONLY : TSSGB
       USE YOMJG    , ONLY : FMOCVV   ,FMOCVD   ,FMOCVP   ,FMOCVQ   ,
      &            MAPMOCV
@@ -96,7 +94,7 @@
      &            RFDAL    ,RFVAL    ,RFTAL    ,RFQAL    ,RFSAL    ,
      &            RFHDSV
       USE YOMMP    , ONLY : NUMPP    ,NUMXPP   ,
-     &            NPROCM   ,NUMPROCGP,NPTRMS   ,NALLMS   ,
+     &            NPROCM   ,NPTRMS   ,NALLMS   ,
      &            NLATLS   ,NLATLE   ,NULTPP   ,NPTRLS   ,NPTRSV   ,
      &            NPTRCV   ,NPTRTV   ,NPTRSVF  ,NPTRMF   ,NSPSTAF  ,
      &            NPTRLL   ,NUMVMO   ,NUMVMOJB ,MYLEVS   ,
@@ -226,6 +224,9 @@
 !         and unify SL and FPOS code relatively to these arrays. Now FPOS
 !         and SL arrays are deallocated in the same subroutine (DEALSC2 or
 !         DEALLO).
+!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!         - removal of YOMPOLE and desallocations of the arrays of YOMPOLE.
+!        Modified : 98-10-06 R. El Khatib - Remove NUMPROCGP
 
 !     ------------------------------------------------------------------
 
@@ -527,12 +528,6 @@
       IF (ALLOCATED(CVDAEL15)) DEALLOCATE(CVDAEL15)
       IF (ALLOCATED(CVDAEU15)) DEALLOCATE(CVDAEU15)
       IF (ALLOCATED(CVDAED15)) DEALLOCATE(CVDAED15)
-      IF (ALLOCATED(RPOLE0)) DEALLOCATE(RPOLE0)
-      IF (ALLOCATED(RPOLE1)) DEALLOCATE(RPOLE1)
-      IF (ALLOCATED(RPOLE2)) DEALLOCATE(RPOLE2)
-      IF (ALLOCATED(RPOLE05)) DEALLOCATE(RPOLE05)
-      IF (ALLOCATED(RPOLE15)) DEALLOCATE(RPOLE15)
-      IF (ALLOCATED(RPOLE25)) DEALLOCATE(RPOLE25)
       IF(LMESSP) THEN 
         IF (ALLOCATED(TOZ3DBDM)) DEALLOCATE(TOZ3DBDM)
         IF (ALLOCATED(TOZ2DDM)) DEALLOCATE(TOZ2DDM)
@@ -669,7 +664,6 @@
       IF (ALLOCATED(NPNTGTB0)) DEALLOCATE(NPNTGTB0)
       IF (ALLOCATED(NPNTGTB1)) DEALLOCATE(NPNTGTB1)
       IF (ALLOCATED(NLENGB)) DEALLOCATE(NLENGB)
-      IF (ALLOCATED(NUMPROCGP)) DEALLOCATE(NUMPROCGP)
       IF (ALLOCATED(GTENDU)) DEALLOCATE(GTENDU)
       IF (ALLOCATED(GTENDV)) DEALLOCATE(GTENDV)
       IF (ALLOCATED(GTENDT)) DEALLOCATE(GTENDT)

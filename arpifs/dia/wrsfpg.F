@@ -18,7 +18,7 @@
      &            CNFIS
       USE YOMFPC   , ONLY : NFPPHY   ,NFPCFU   ,NFPXFU   ,LFPNORM
       USE YOMFPD   , ONLY : NLAT     ,NFPD1
-      USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG  ,LFPOLE
+      USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG
       USE YOMFP4L  , ONLY : NFLDAFPL ,NFLDDFPL ,NFLDFPXL ,RLEVAFPL ,
      &            RLEVDFPL ,RLEVFPXL ,NBITFPXL ,NAUXFPL  ,NAUX3FPL ,
      &            NGT0FPL  ,NGT03FPL ,NSPAFPL  ,NSPDFPL
@@ -74,6 +74,9 @@
 !     ------------------------------------------------------------------
 !     g radnoti 95:02:28: aladin case
 !     Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!     Modified 98-08-10 by K. YESSAD: removal of LFPOLE,LRPOLE options.
+!      The consequence is that ZREAL does not contain any polar value,
+!      non polar values start from element 1.
 #endif
 
       IMPLICIT LOGICAL(L)
@@ -408,7 +411,7 @@
 
         DYNFLD_LOOP:DO JFLD=IBF,IEF
           IFIELM=JFLD-IBF+1
-          IP=NFPRGRI(1)+1
+          IP=1
           IFLD=NFLDFPXL(JFLD)
           INBIT=NBITFPXL(JFLD)
           LLUPPER=(LLDYN.AND.JFLD.LE.NAUX3FPL)
@@ -425,12 +428,7 @@
           ENDIF
 
           IF (LFPNORM) THEN
-            LFPOLE=.FALSE.
-            IF (LFPOLE) THEN
-              INP=NFPRGPG+NFPRGRI(1)+NFPRGRI(NLAT(1))
-            ELSE
-              INP=NFPRGPG
-            ENDIF
+            INP=NFPRGPG
             ZMEAN=SSUM(INP,ZREAL(IP,IFIELM),1)/REAL(INP)
             IF ((CLP.EQ.'P'.OR.CLP.EQ.'H').AND.LLUPPER) THEN
               WRITE(NULOUT,FMT='(1X, A1,I5.5,A12,'' : '',E21.15)')

@@ -33,6 +33,9 @@
 !     ---------------
 !     96-02-07 F.Bouttier : write original
 !     97-11-18 E.Holm     : ozone included
+!     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!          - removal of argument .FALSE. in 'CALL SPEUVSM'.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -92,7 +95,7 @@
 
 !         Search for the closest full model level - SAMPPRE is in Pa
         ZSP(:)=SP7SP(:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZPRESH(NFLEV)=ZGP(ILON+NSTAGP(ILAT))
         IF(NLOSP.EQ.0) ZPRESH(NFLEV)=EXP(ZPRESH(NFLEV))
         IF(NSAMPVA.NE.7)THEN
@@ -116,7 +119,7 @@
           ZGP(:)=0.
           ZGP(ILON+NSTAGP(ILAT))=1.
           CALL REESPESM(1,1,ZSP,ZGP)
-          CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+          CALL SPEREESM(1,1,ZSP,ZGP)
           ZRED=ZGP(ILON+NSTAGP(ILAT))
           WRITE(NULOUT,*) ' Correct a scalar spectral aliasing of ',ZRED
           ZSP(:)=ZSP(:)/ZRED
@@ -129,7 +132,7 @@
           IF(NSAMPVA.EQ.2) ZV(ILON+NSTAGP(ILAT))=1.
 !         This should be SPEUVAD but it does not seem to work (why ?)
           CALL UVSPESM(ZVOR,ZDIV,ZU,ZV,1,1,1)
-          CALL SPEUVSM(ZVOR,ZDIV,ZU,ZV,1,1,1,.FALSE.)
+          CALL SPEUVSM(ZVOR,ZDIV,ZU,ZV,1,1,1)
           IF(NSAMPVA.EQ.1) ZRED=ZU(ILON+NSTAGP(ILAT))
           IF(NSAMPVA.EQ.2) ZRED=ZV(ILON+NSTAGP(ILAT))
           WRITE(NULOUT,*) ' Correct a wind spectral aliasing of ',ZRED
@@ -172,17 +175,17 @@
 
 !         Get input values at test point
         ZSP(:)=SPVOR(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZSP(:)=SPDIV(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZSP(:)=SPT(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZSP(:)=SPQ(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZSP(:)=SPO3(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZSP(:)=SPSP(:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
 !       inverse adjoint of the preconditioner (without trajectory)
         LLSUBFG=LSUBFG
         CALL CHAVARINAD
@@ -190,33 +193,33 @@
 !         Compute output field values at test point
 !         Vorticity
         ZSP(:)=SPVOR(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZPVOR=ZGP(ILON+NSTAGP(ILAT))
 !         Divergence
         ZSP(:)=SPDIV(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZPDIV=ZGP(ILON+NSTAGP(ILAT))
 !         U and V wind
         ZVOR(:)=SPVOR(ILEV,:)
         ZDIV(:)=SPDIV(ILEV,:)
-        CALL SPEUVSM(ZVOR,ZDIV,ZU,ZV,1,1,1,.FALSE.)
+        CALL SPEUVSM(ZVOR,ZDIV,ZU,ZV,1,1,1)
         ZPU=ZU(ILON+NSTAGP(ILAT))
         ZPV=ZV(ILON+NSTAGP(ILAT))
 !         Temperature
         ZSP(:)=SPT(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZPT=ZGP(ILON+NSTAGP(ILAT))
 !         q Humidity
         ZSP(:)=SPQ(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZPQ=ZGP(ILON+NSTAGP(ILAT))
 !         O3 Ozone
         ZSP(:)=SPO3(ILEV,:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZPO3=ZGP(ILON+NSTAGP(ILAT))
 !         Surface pressure
         ZSP(:)=SPSP(:)
-        CALL SPEREESM(1,1,ZSP,ZGP,.FALSE.)
+        CALL SPEREESM(1,1,ZSP,ZGP)
         ZPSP=ZGP(ILON+NSTAGP(ILAT))
         IF(NLOSP.EQ.0) ZPSP=ZPSP*ZPRESH(NFLEV)
 

@@ -102,7 +102,7 @@
       EVAP=4.8E+06
       FONT=2.4E+04
       GALP=0.53
-      GCCSV=1.
+      GCCSV=0.
       GDDEVA=0.5
       GDDSDE=0.5
       GRCVPP=1.
@@ -164,7 +164,7 @@
       USURIC=0.5
       VCHRNK=0.021
       VKARMN=0.4
-      VZ0CM=1.5E-04
+      VZ0CM=0.5E-04
       XNBMAX=1.
       LRDSPIL=.FALSE.
       AHCLPV=1000.

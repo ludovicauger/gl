@@ -47,6 +47,10 @@
 !        modified by M. Deque 95-10-30 (new input fields)
 !        modified by M. Deque 96-05-02 (new input fields)
 !        modified by M. Deque 98-02-09 (close fields)
+!        Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
+!         - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' 
+!           (assumed to be F).
+!         - Call to POLADD and write poles on FA files is still made.
 
 
       USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,
@@ -55,7 +59,7 @@
       USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
      &            NDLON    ,NFLEV    ,NSMAX
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
+      USE YOMCT0   , ONLY : NQUAD
       USE YOMLEG   , ONLY : RW       ,RMU
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,
@@ -66,11 +70,11 @@
       IMPLICIT LOGICAL(L)
 
 !     PARAMETER (JPLAT=31,JPLON=2,JPINT=JPLON+4,JPJNT=JPLAT+2,
-!    $JPNIV=32,JPNMOI=12,JPNCH=7)
+!    & JPNIV=32,JPNMOI=12,JPNCH=7)
 !     PARAMETER (JPLAT=36,JPLON=2,JPINT=JPLON+4,JPJNT=JPLAT+4,
-!    $JPNIV=40,JPNMOI=12,JPNCH=7)
+!    & JPNIV=40,JPNMOI=12,JPNCH=7)
       PARAMETER (JPLAT=64,JPLON=2,JPINT=JPLON+4,JPJNT=JPLAT+4,
-     &JPNIV=26,JPNMOI=12,JPNCH=7)
+     & JPNIV=26,JPNMOI=12,JPNCH=7)
 
 !     JPLAT : Number of latitudes of the Source grid.
 !     JPLON : Number of longitudes of the Source grid.
@@ -82,8 +86,8 @@
 !     JPNCH : Number of fields
 
       REAL ZS((NDGL+2)*NDLON,NFLEV),ZBO(NDGL+1),ZLONG(NDGL)
-     &,ZCMP(NDGL*NDLON,JPNIV),ZSINLA(NDGNH+1),ZSLAC(NDGL*NPNPPB)
-     &,ZSLOC(NDLON*NPNPPB,NDGL),ZCLOC(NDLON*NPNPPB,NDGL)
+     & ,ZCMP(NDGL*NDLON,JPNIV),ZSINLA(NDGNH+1),ZSLAC(NDGL*NPNPPB)
+     & ,ZSLOC(NDLON*NPNPPB,NDGL),ZCLOC(NDLON*NPNPPB,NDGL)
       INTEGER INIP(NDGL+2),INOZPA(NDGL+2)
       CHARACTER CLPREF(NFLEV)*4
 
@@ -150,8 +154,8 @@
       ENDDO
 
 !     CALL FACADE (CLNOMC,ITYPTR,SLAPO,GLOPO,SLOPO,FACDI,
-!    $             ITRONC,NDGL+2,NDLON,INIP(1),INOZPA(1),ZSINLA(1),
-!    $             NFLEV,VP00,VALH,VBH,LLGARD)
+!    &             ITRONC,NDGL+2,NDLON,INIP(1),INOZPA(1),ZSINLA(1),
+!    &             NFLEV,VP00,VALH,VBH,LLGARD)
 
       LLNOMM=.TRUE.
       CLSTTO='OLD'
@@ -228,7 +232,7 @@
         IINF=0
         CALL CHIEN  (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET
      &   ,NSMAX,NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV
-     &   ,VP00,VALH,VBH,LRPOLE,NQUAD,IINF,NDGSA,NDGEN
+     &   ,VP00,VALH,VBH,NQUAD,IINF,NDGSA,NDGEN
      &   ,ZEPS,LLFICP,NULOUT)
 
 !        Read the header of Source file
@@ -301,7 +305,7 @@
           CALL POLADD(NFLEV,NFLEV,NDGL,ITOGO2,ILEN1,NLOEN(1),INIP,ZS,
      &     ZSPCM)
 
-!     Writing on Arpege file
+!        Writing on Arpege file
 
           DO JL=1,NFLEV
             CALL FAIENC (IREP,INUMER,CLPREF(JL),JL,CLSUFF(JCH),

@@ -2,9 +2,7 @@
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMCT0   , ONLY : NTASKS   ,LCRAYPVP ,LMLTSK   ,LMESSP
       USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB
-      USE YOMIOS   , ONLY : JPLWFIO  ,LTRACEIO
       USE YOMFPIOS , ONLY : CIOFPR   ,CIOFPW   ,CIOFPD   ,CIOFPP   ,
      &            CIOFPA   ,NIOFPR   ,NBLIOFPR ,NIOBFFPR ,NPCKFFPR ,
      &            NEXPBFPR ,NIOFPW   ,NBLIOFPW ,NIOBFFPW ,NPCKFFPW ,
@@ -13,18 +11,35 @@
      &            NEXPBFPP ,NIOFPA   ,NBLIOFPA ,NIOBFFPA ,NPCKFFPA ,
      &            NEXPBFPA ,NFPXFLD  ,LIOFPR   ,LIOFPW   ,LIOFPD   ,
      &            LIOFPP   ,LIOFPA
+      USE YOMFPIOE , ONLY : LIOFP2   ,NIOFP2   ,NPCKFFP2 ,NEXPBFP2 ,
+     &            CIOFP2   ,NBLIOFP2 ,NIOBFFP2 ,LIOFPEZO ,NIOFPE   ,
+     &            NPCKFFPE ,NEXPBFPE ,CIOFPE   ,NBLIOFPE ,NIOBFFPE ,
+     &            NIOFPED  ,NIOFPEP  ,NBLIOEDFP,NBLIOEPFP,CIOFPEP  ,
+     &            CIOFPED  ,NIOBFFPEP,NIOBFFPED
       USE YOMFPSC2 , ONLY : NFPROMAL ,NFPTBSRL
       USE YOMRFPDS , ONLY : NRFPOS
       USE YOMWFPDS , ONLY : NWFPOS
       USE YOMAFPDS , ONLY : NAFPOS
+      USE YOMRFPB  , ONLY : NLENRFPBL,NSTARFPB
+      USE YOMWFPB  , ONLY : NLENWFPBL,NSTAWFPB
+      USE YOMDFPB  , ONLY : NLENDFPBL,NSTADFPB
+      USE YOMPFPB  , ONLY : NLENPFPBL,NSTAPFPB
+      USE YOMAFPB  , ONLY : NLENAFPBL,NSTAAFPB
+      USE YOMFPG   , ONLY : NFPRGPL  ,LFPEZO
+      USE YOMFPEZO , ONLY : NFPROMEL ,NFPEL    ,NFPEBLKS ,NSTAFPAUX ,
+     &          NLENAUXFPBL,NSTAEFPB ,NLENEFPBL,NSTAEDFPB,NLENEDFPBL,
+     &            NSTAEPFPB,NLENEPFPBL
+      USE PTRFPB2  , ONLY : NFPVT0
 
 #ifdef DOC
 
-!**** *SUFPIOS* - SET UP FOR USING WORK FILES ON POST-PROCESSING BUFFERS
+!**** *SUFPIOS* - SET UP FULLPOS I/O SCHEME
 
 !     Purpose.   TO SET UP COMMMON BLOCK YOMFPIOS WHICH CONTAINS   -
 !     --------   PARAMETERS FOR USING THE MIO PACKAGE ON WORK
 !                FILES. OPENS WORK FILES.
+!                SET UP CONTROL ARRAYS AND LENGHTS OF BUFFERS
+!                IF NO WORKFILES
 
 !**   Interface.
 !     ----------
@@ -35,15 +50,14 @@
 
 !        Implicit arguments :
 !        --------------------
-!         See #include below.
+!         See modules above.
 
 !     Method.
 !     -------
 
 !     Externals.
 !     ----------
-!      Calls MIOOPEN.
-!      Is called by SUBFPOS.
+!       SUFPSC2B.
 
 !     Reference.
 !     ----------
@@ -60,12 +74,14 @@
 !        Modified : 95-11-08 R. El Khatib (NFPXFLD moved to YOMFPIOS)
 !        Modified : 95-11-08 R. El Khatib (Cray switch)
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!        Modified : 98-09-09 G. Radnoti (I/O scheme for EZONE)
+!        R. El Khatib : 98-10-08 New purpose for SUFPSC2B
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 #include "namfpios.h"
-
 !     ------------------------------------------------------------------
+
 
 !*       1.    I/O PARAMETERS UNDER USER CONTROL.
 !              ----------------------------------
@@ -73,131 +89,171 @@
 !*       1.1   SET DEFAULT VALUES
 
       NFPXFLD=MAX(NFPDYNB,NFPPHYB)
+
       LIOFPR=.FALSE.
       CIOFPR='miofpaux'
       NPCKFFPR=1
       NEXPBFPR=6
+
       LIOFPW=.FALSE.
       CIOFPW='miofpwork'
       NPCKFFPW=1
       NEXPBFPW=6
+
       LIOFPD=.FALSE.
       CIOFPD='miofpdyn'
       NPCKFFPD=1
       NEXPBFPD=6
+
       LIOFPP=.FALSE.
       CIOFPP='miofpphy'
       NPCKFFPP=1
       NEXPBFPP=6
+
       LIOFPA=.FALSE.
       CIOFPA='miofpapa'
       NPCKFFPA=1
       NEXPBFPA=6
+
+      LIOFP2=.FALSE.
+      CIOFP2='miofp2'
+      NPCKFFP2=1
+      NEXPBFP2=6
+
+      LIOFPEZO=.FALSE.
+      CIOFPE='miofpezo'
+      NPCKFFPE=1
+      NEXPBFPE=6
+
+      LIOFPEP=.FALSE.
+      CIOFPEP='miofpezop'
+
+      LIOFPED=.FALSE.
+      CIOFPED='miofpezod'
 
 !*       1.2   READ NAMELIST.
 
       CALL POSNAM(NULNAM,'NAMFPIOS')
       READ(NULNAM,NAMFPIOS)
 
-      IF (LIOFPR.AND.NRFPOS.EQ.0) LIOFPR=.FALSE.
-      IF (LIOFPW.AND.NWFPOS.EQ.0) LIOFPW=.FALSE.
-      IF (LIOFPA.AND.NAFPOS.EQ.0) LIOFPA=.FALSE.
-      IF (LIOFPD.AND.NFPDYNB.EQ.0) LIOFPD=.FALSE.
-      IF (LIOFPP.AND.NFPPHYB.EQ.0) LIOFPP=.FALSE.
       NFPXFLD=MIN(NFPXFLD,MAX(NFPDYNB,NFPPHYB))
 
-      IF (LMESSP) THEN
-        WRITE (NULOUT,*) ' SUFPIOS: DISTRIBUTED MEMORY. '
-        WRITE (NULOUT,*) ' * IO SCHEME NOT AVAILABLE '
-        WRITE (NULOUT,*) 
-     &   ' * LIOFPR,LIOFPW,LIOFPA,LIOFPD,LIOFPP ARE RESET TO .FALSE. '
-        LIOFPR=.FALSE.
-        LIOFPW=.FALSE.
-        LIOFPA=.FALSE.
-        LIOFPD=.FALSE.
-        LIOFPP=.FALSE.
-      ENDIF
-
-      IF(.NOT.LCRAYPVP) THEN
-        LIOFPR=.FALSE.
-        LIOFPW=.FALSE.
-        LIOFPA=.FALSE.
-        LIOFPD=.FALSE.
-        LIOFPP=.FALSE.
-      ENDIF
-
-!     ------------------------------------------------------------------
 
 !*       2.    PARAMETERS OUT OF USER CONTROL
 !              ------------------------------
 
-!*       2.1   AUXILARY FIELDS
 
-      ILEN=NFPROMAL*NRFPOS
-      NBLIOFPR=((ILEN-1)/JPLWFIO+1)*JPLWFIO
-      NIOBFFPR=NTASKS
+!*       2.1   Climatology & geometry buffer/workfile
 
-!*       2.2   WORKING FIELDS
+      ALLOCATE(NSTARFPB(NFPTBSRL))
+      WRITE(NULOUT,9990) 'NSTARFPB  ',SIZE(NSTARFPB  ),SHAPE(NSTARFPB  )
+      CALL SUFPSC2B(LIOFPR,NRFPOS,NBLIOFPR,NIOBFFPR,CIOFPR,NIOFPR,
+     & NSTARFPB,NLENRFPBL,ILENR,NFPROMAL,NFPTBSRL)
 
-      ILEN=NFPROMAL*NWFPOS
-      NBLIOFPW=((ILEN-1)/JPLWFIO+1)*JPLWFIO
-      NIOBFFPW=NTASKS
 
-!*       2.3   DYNAMIC FIELDS
+!*       2.2   Weights & adresses buffer/workfile
 
-      ILEN=NFPROMAL*NFPDYNB
-      NBLIOFPD=((ILEN-1)/JPLWFIO+1)*JPLWFIO
-      NIOBFFPD=NTASKS
+      ALLOCATE(NSTAWFPB(NFPTBSRL))
+      WRITE(NULOUT,9990) 'NSTAWFPB  ',SIZE(NSTAWFPB  ),SHAPE(NSTAWFPB  )
+      CALL SUFPSC2B(LIOFPW,NWFPOS,NBLIOFPW,NIOBFFPW,CIOFPW,NIOFPW,
+     & NSTAWFPB,NLENWFPBL,ILENW,NFPROMAL,NFPTBSRL)
 
-!*       2.4   PHYSIC FIELDS
 
-      ILEN=NFPROMAL*NFPPHYB
-      NBLIOFPP=((ILEN-1)/JPLWFIO+1)*JPLWFIO
-      NIOBFFPP=NTASKS
+!*       2.3   Intermediate buffer/workfile to store fields after apache
 
-!*       2.5   FIELDS FROM APACHE
+      ALLOCATE(NSTAAFPB(NFPTBSRL))
+      WRITE(NULOUT,9990) 'NSTAAFPB  ',SIZE(NSTAAFPB  ),SHAPE(NSTAAFPB  )
+      CALL SUFPSC2B(LIOFPA,NAFPOS,NBLIOFPA,NIOBFFPA,CIOFPA,NIOFPA,
+     & NSTAAFPB,NLENAFPBL,ILENA,NFPROMAL,NFPTBSRL)
 
-      ILEN=NFPROMAL*NAFPOS
-      NBLIOFPA=((ILEN-1)/JPLWFIO+1)*JPLWFIO
-      NIOBFFPA=NTASKS
 
-!     ------------------------------------------------------------------
+!*       2.4   Dynamical fields buffer/workfile
 
-!       3.    OPEN FILES.
-!             -----------
+      ALLOCATE(NSTADFPB(NFPTBSRL))
+      WRITE(NULOUT,9990) 'NSTADFPB  ',SIZE(NSTADFPB  ),SHAPE(NSTADFPB  )
+      CALL SUFPSC2B(LIOFPD,NFPDYNB,NBLIOFPD,NIOBFFPD,CIOFPD,NIOFPD,
+     & NSTADFPB,NLENDFPBL,ILEND,NFPROMAL,NFPTBSRL)
 
-      IF(LMLTSK) THEN
-        IUSERS=NTASKS+1
+
+!*       2.5   Physical fields buffer/workfile
+
+      ALLOCATE(NSTAPFPB(NFPTBSRL))
+      WRITE(NULOUT,9990) 'NSTAPFPB  ',SIZE(NSTAPFPB  ),SHAPE(NSTAPFPB  )
+      CALL SUFPSC2B(LIOFPP,NFPPHYB,NBLIOFPP,NIOBFFPP,CIOFPP,NIOFPP,
+     & NSTAPFPB,NLENPFPBL,ILENP,NFPROMAL,NFPTBSRL)
+
+!*       2.5   Auxilary buffer #2
+
+      ALLOCATE(NSTAFPAUX(NFPTBSRL))
+      WRITE(NULOUT,9990) 'NSTAFPAUX ',SIZE(NSTAFPAUX ),SHAPE(NSTAFPAUX )
+      CALL SUFPSC2B(LIOFP2,NFPVT0,NBLIOFP2,NIOBFFP2,CIOFP2,NIOFP2,
+     & NSTAFPAUX,NLENAUXFPBL,ILEN2,NFPROMAL,NFPTBSRL)
+
+!*       2.6   Extension zone for aladin
+
+      IF (LFPEZO) THEN
+
+!*      2.6.1   Climatology and geometry
+
+        ALLOCATE(NSTAEFPB(NFPEBLKS))
+        WRITE(NULOUT,9990) 'NSTAEFPB ',SIZE(NSTAEFPB ),SHAPE(NSTAEFPB )
+        CALL SUFPSC2B(LIOFPEZO,NRFPOS,NBLIOFPE,NIOBFFPE,CIOFPE,NIOFPE,
+     &   NSTAEFPB,NLENEFPBL,ILENE,NFPROMEL,NFPEBLKS)
+
+!*      2.6.2   Dynamical fields
+
+        ALLOCATE(NSTAEDFPB(NFPEBLKS))
+        WRITE(NULOUT,9990) 'NSTAEDFPB',SIZE(NSTAEDFPB),SHAPE(NSTAEDFPB)
+        CALL SUFPSC2B(LIOFPED,NFPDYNB,NBLIOEDFP,NIOBFFPED,CIOFPED,
+     &   NIOFPED,NSTAEDFPB,NLENEDFPBL,ILENED,NFPROMEL,NFPEBLKS)
+
+!*      2.6.3   Physical fields
+
+        ALLOCATE(NSTAEPFPB(NFPEBLKS))
+        WRITE(NULOUT,9990) 'NSTAEPFPB',SIZE(NSTAEPFPB),SHAPE(NSTAEPFPB)
+        CALL SUFPSC2B(LIOFPEP,NFPPHYB,NBLIOEPFP,NIOBFFPEP,CIOFPEP,
+     &   NIOFPEP,NSTAEPFPB,NLENEPFPBL,ILENEP,NFPROMEL,NFPEBLKS)
+
+      ENDIF
+!*
+
+
+!*       3.    EVALUATE THE MEMORY LOST BY UNBALANCED PACKETS
+!              ----------------------------------------------
+
+      IF (NFPTBSRL.EQ.0) THEN
+        ZLOST=0.
       ELSE
-        IUSERS=1
+        ZLOST=REAL(NFPROMAL*NFPTBSRL-NFPRGPL)/REAL(NFPROMAL*NFPTBSRL)
       ENDIF
+      IMEMLOST=NINT(REAL(MAX(ILEND,ILENP)+ILENR+ILENW)*ZLOST)
 
-      IF (LIOFPR) THEN
-        CALL MIOOPEN(CIOFPR,NIOFPR,'RAW',NFPTBSRL,IUSERS,
-     &   LTRACEIO,.TRUE.)
-      ENDIF
-      IF (LIOFPW) THEN
-        CALL MIOOPEN(CIOFPW,NIOFPW,'RAW',NFPTBSRL,IUSERS,
-     &   LTRACEIO,.TRUE.)
-      ENDIF
-      IF (LIOFPD) THEN
-        CALL MIOOPEN(CIOFPD,NIOFPD,'RAW',NFPTBSRL,IUSERS,
-     &   LTRACEIO,.TRUE.)
-      ENDIF
-      IF (LIOFPP) THEN
-        CALL MIOOPEN(CIOFPP,NIOFPP,'RAW',NFPTBSRL,IUSERS,
-     &   LTRACEIO,.TRUE.)
-      ENDIF
-      IF (LIOFPA) THEN
-        CALL MIOOPEN(CIOFPA,NIOFPA,'RAW',NFPTBSRL,IUSERS,
-     &   LTRACEIO,.TRUE.)
-      ENDIF
 
 ! -------------------------------------------------------------------
 
 !*       4.  PRINT OUT FINAL VALUES
 !            ----------------------
 
+      WRITE(UNIT=NULOUT,FMT='(A)') ' '
+      WRITE(NULOUT,'('' SUFPIOS PRINTS OUT'')')
+      WRITE(NULOUT,'('' NLENRFPBL = '',I8,'' NLENWFPBL = '',I8,
+     &               '' NLENDFPBL = '',I8,'' NLENPFPBL = '',I8,
+     &               '' NLENAUXFPBL = '',I8)')
+     &   NLENRFPBL,NLENWFPBL,NLENDFPBL,NLENPFPBL,NLENAUXFPBL
+      WRITE(UNIT=NULOUT,FMT='(A)') ' '
+      WRITE(NULOUT,'('' TOTAL MEMORY LOST IN WORDS = '',I8)')IMEMLOST
+      WRITE(UNIT=NULOUT,FMT='(A)') ' '
+      WRITE(NULOUT,*) 
+     & ' (IFPCT NSTARFPB NSTAWFPB NSTADFPB NSTAPFPB NSTAAFPB NSTAFPAUX)'
+      DO JSLBR=1,NFPTBSRL
+        WRITE(NULOUT,'(I6,5I9)') JSLBR,NSTARFPB(JSLBR),NSTAWFPB(JSLBR),
+     &   NSTADFPB(JSLBR),NSTAPFPB(JSLBR),NSTAAFPB(JSLBR),
+     &   NSTAFPAUX(JSLBR)
+      ENDDO
+      WRITE(UNIT=NULOUT,FMT='(A)') ' '
+      WRITE(NULOUT,'('' LIOFPR = '',L2,'' LIOFPW = '',L2,'' LIOFPA = '',
+     & L2,'' LIOFPD = '',L2,'' LIOFPP = '',L2,'' LIOFP2 = '',L2)') 
+     & LIOFPR,LIOFPW,LIOFPA,LIOFPD,LIOFPP,LIOFP2
       IF (LIOFPR) THEN
         WRITE(NULOUT,'('' CIOFPR = '',A)') CIOFPR
         WRITE(NULOUT,'('' NPCKFFPR = '',I6,'' NEXPBFPR = '',I6,
@@ -228,8 +284,45 @@
      &   '' NBLIOFPA = '',I6,'' NIOBFFPA = '',I6)')
      &   NPCKFFPA,NEXPBFPA,NBLIOFPA,NIOBFFPA
       ENDIF
+      IF (LIOFP2) THEN
+        WRITE(NULOUT,'('' CIOFP2 = '',A)') CIOFP2
+        WRITE(NULOUT,'('' NPCKFFP2 = '',I6,'' NEXPBFP2 = '',I6,
+     &   '' NBLIOFP2 = '',I6,'' NIOBFFP2 = '',I6)')
+     &   NPCKFFP2,NEXPBFP2,NBLIOFP2,NIOBFFP2
+      ENDIF
+      IF (LFPEZO) THEN
+        WRITE(UNIT=NULOUT,FMT='(A)') ' '
+        WRITE(NULOUT,'('' NLENEFPBL = '',I6,
+     &   '' NLENEDFPBL = '',I6,'' NLENEPFPBL = '',I6)') 
+     &   NLENEFPBL,NLENEDFPBL,NLENEPFPBL
+        WRITE(NULOUT,*) ' (IECT NSTAEFPB NSTAEDFPB NSTAEPFPB)'
+        DO JECT=1,NFPEBLKS
+          WRITE(NULOUT,'(I6,3I9)') JECT, 
+     &     NSTAEFPB(JECT),NSTAEDFPB(JECT),NSTAEPFPB(JECT)
+        ENDDO
+        WRITE(NULOUT,'('' LIOFPEZO = '',L2,'' LIOFPED = '',L2,
+     &   '' LIOFPEP = '',L2L2)') LIOFPEZO, LIOFPED, LIOFPEP
+        IF (LIOFPEZO) THEN
+          WRITE(NULOUT,'('' CIOFPE = '',A)') CIOFPE
+          WRITE(NULOUT,'('' NPCKFFPE = '',I6,'' NEXPBFPE = '',I6,
+     &     '' NBLIOFPE = '',I6,'' NIOBFFPE = '',I6)')
+     &     NPCKFFPE,NEXPBFPE,NBLIOFPE,NIOBFFPE
+        ENDIF
+        IF (LIOFPED) THEN
+          WRITE(NULOUT,'('' CIOFPED = '',A)') CIOFPED
+          WRITE(NULOUT,'('' NBLIOEDFP = '',I6,'' NIOBFFPED = '',I6)')
+     &     NBLIOEDFP,NIOBFFPED
+        ENDIF
+        IF (LIOFPEP) THEN
+          WRITE(NULOUT,'('' CIOFPEP = '',A)') CIOFPEP
+          WRITE(NULOUT,'('' NBLIOEPFP = '',I6,'' NIOBFFPEP = '',I6)')
+     &     NBLIOEPFP,NIOBFFPEP 
+        ENDIF
+      ENDIF
+      WRITE(UNIT=NULOUT,FMT='(A)') ' '
       WRITE(NULOUT,'('' NFPXFLD = '',I6)') NFPXFLD
 
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
 
       RETURN

@@ -75,6 +75,9 @@
 !        Modified : 95-01-20 Thierry Bergot (spectral filtering for all
 !                   fields in PV levels except wind component and Psi/Khi)
 !        R. El Khatib : 97-06-02  3 NH fields
+!        R. El Khatib : 98-08-14 reestablish missing preliminary scan 'M' if 
+!                       post-processing on height or eta levels exists.
+!        R. El Khatib 98-08-14 Simplify scan controls
 !     ------------------------------------------------------------------
 #endif
 
@@ -449,7 +452,7 @@
 
 !     ===== OTHER LOCAL VARIABLES =====
 
-      CHARACTER*1 CLVFP,CLHFP,CLLFP,CLWFP
+      CHARACTER*1 CLVFP,CLHFP,CLLFP,CLWFP, CL
       CHARACTER*120 CLYFILE
       LOGICAL LLSCVA(NFPASS)
       INTEGER ISVPP(NFPASS)
@@ -491,9 +494,15 @@
         IEN=0
       ENDIF
 
-      DO JSCAN=IST,IEN
+      JSCAN=IEN
+      DO WHILE (JSCAN.GE.IST)
         CALL SUFPCONF(JSCAN,CLVFP,CLHFP,CLLFP,CLWFP,CFPFMT)
-        CALL UPDVPOS(CLVFP,
+        IF (CLLFP.EQ.'0') THEN
+          CL=CLVFP
+        ELSE
+          CL=CLLFP
+        ENDIF
+        CALL UPDVPOS(CL,
      &   ITFPP,ITFPH,ITFPTH,ITFPPV,ITFPS,IOFP2F,
      &   IOFPP,IOFPH,IOFPTH,IOFPPV,IOFPS,
      &   IAFPP,IAFPH,IAFPT,IAFPV,IAFPS,IOFP2A,
@@ -596,6 +605,12 @@
         KFPLEI =MAX(KFPLEI ,ILEIFP)
         KFPLED =MAX(KFPLED ,ILEDFP)
 
+        IF (IDYNFPB.GT.0.AND.CLLFP.NE.'0') THEN
+!         There are height or eta levels pp. => add preliminary scan
+          IST=0
+        ENDIF
+
+        JSCAN=JSCAN-1
       ENDDO
 
 
