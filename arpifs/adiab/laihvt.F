@@ -1,0 +1,227 @@
+      SUBROUTINE LAIHVT(KPROMA,KPROMB,KSTART,KPROF,KFLEV
+     &                 ,KFLDN,KFLDX,KBUF
+     &                 ,PDLAT,PCLA,PDLO,KL0,PDVER,PVDERW,PDZ
+     &                 ,PXSL,PXF)
+
+#ifdef DOC
+!**** *LAIHVT  -  semi-LAgrangian scheme:
+!                 TRI-dimensional interpolations.
+!                   12 points horizontal interpolations.
+!                   Hermite cubic vertical interpolations.
+
+!     Purpose.
+!     --------
+!       Performs tri-dimensional interpolations.
+
+!         ------------- Layer 'SS'
+
+!         ------------- Layer 'SI'
+!               O       (interpolation point).
+!         ------------- Layer 'IS'
+
+!         ------------- Layer 'II'
+
+!         Horizontal interpolation: 12 points on layers 'SI' and 'IS'.
+!                                   bilinear on layers 'SS' and 'II'.
+!         Vertical interpolation: Hermite cubic interpolation.
+
+!**   Interface.
+!     ----------
+!        *CALL* *LAIHVT(...)
+
+!        Explicit arguments :
+!        --------------------
+
+!        INPUT:
+!          KPROMA  - horizontal dimension for grid-point quantities.
+!          KPROMB  - horizontal dimension for interpolation point
+!                    quantities.
+!          KSTART  - first element of arrays where
+!                    computations are performed.
+!          KPROF   - depth of work.
+!          KFLEV   - vertical dimension.
+!          KFLDN   - number of the first field.
+!          KFLDX   - number of the last field.
+!          KBUF    - number of buffers.
+!          PDLAT   - weight (distance) for horizontal linear interpolation
+!                    on a same latitude.
+!          PCLA    - weights (distances) for horizontal cubic interpolation
+!                    on a same latitude.
+!          PDLO    - weights (distances) for horizontal cubic interpolation
+!                    on a same longitude.
+!          KROF0   - index of the four western points
+!                    of the 16 points interpolation grid.
+!          PDVER   - weights for linear vertical interpolation
+!          PVDERW  - weights for computation of vertical derivatives.
+!          PDZ     - weights for Hermite cubic vertical interpolation
+!          PXSL    - semi-lagrangian variable.
+
+!        OUTPUT:
+!          PXF     - interpolated variable.
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!        No external.
+!        Called by LARCIN.
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        K. YESSAD
+!        METEO-FRANCE, CNRM/GMAP.
+
+!     Modifications.
+!     --------------
+!        Original : AUGUST 1996.
+!     ------------------------------------------------------------------
+#endif
+!     INPUT:
+      REAL PDLAT(KPROMB,KFLEV)
+      REAL PCLA (KPROMB,KFLEV,2:4)
+      REAL PDLO (KPROMB,KFLEV,0:3)
+      INTEGER KL0(KPROMB,KFLEV,0:3)
+      REAL PDVER(KPROMB,KFLEV)
+      REAL PVDERW(KPROMB,KFLEV,2,2)
+      REAL PDZ(KPROMB,KFLEV,4)
+      REAL PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+!     OUTPUT:
+      REAL PXF (KPROMB,KFLEV)
+!     FUNCTIONS:
+      FCLO1(PD)=-PD*(PD-1.)*(PD-2.)/6.
+      FCLO2(PD)= 0.5*(PD+1.)*(PD-2.)*(PD-1.)
+      FCLO3(PD)=-0.5*(PD+1.)*(PD-2.)* PD
+      FCLO4(PD)=PD*(PD-1.)*(PD+1.)/6.
+
+!     ------------------------------------------------------------------
+
+!*       1.    INTERPOLATIONS.
+!              ---------------
+
+      IV0L1=1
+      IV0L2=2
+      IV1L0=  KPROMA
+      IV1L1=1+KPROMA
+      IV1L2=2+KPROMA
+      IV1L3=3+KPROMA
+      IV2L0=IV1L0+KPROMA
+      IV2L1=IV1L1+KPROMA
+      IV2L2=IV1L2+KPROMA
+      IV2L3=IV1L3+KPROMA
+      IV3L1=IV2L1+KPROMA
+      IV3L2=IV2L2+KPROMA
+
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+
+          ZDVER =PDVER(JROF,JLEV)
+
+          ZDLAT =PDLAT(JROF,JLEV)
+
+          ZCLA2 =PCLA(JROF,JLEV,2)
+          ZCLA3 =PCLA(JROF,JLEV,3)
+          ZCLA4 =PCLA(JROF,JLEV,4)
+
+          ZDLO  =PDLO(JROF,JLEV,0)
+          ZDLO1 =PDLO(JROF,JLEV,1)
+          ZDLO2 =PDLO(JROF,JLEV,2)
+          ZDLO3 =PDLO(JROF,JLEV,3)
+
+          ZF111=PXSL(KL0(JROF,JLEV,1)+IV1L1)      
+          ZF211=PXSL(KL0(JROF,JLEV,1)+IV1L2)
+          ZF121=PXSL(KL0(JROF,JLEV,2)+IV1L1)
+          ZF221=PXSL(KL0(JROF,JLEV,2)+IV1L2)
+          ZF112=PXSL(KL0(JROF,JLEV,1)+IV2L1)      
+          ZF212=PXSL(KL0(JROF,JLEV,1)+IV2L2)
+          ZF122=PXSL(KL0(JROF,JLEV,2)+IV2L1)
+          ZF222=PXSL(KL0(JROF,JLEV,2)+IV2L2)
+
+!         Zonal interpolation.
+
+          ZSSLO1=PXSL(KL0(JROF,JLEV,1)+IV0L1) + ZDLO1*
+     &     ( PXSL(KL0(JROF,JLEV,1)+IV0L2)-PXSL(KL0(JROF,JLEV,1)+IV0L1) )
+          ZSSLO2=PXSL(KL0(JROF,JLEV,2)+IV0L1) + ZDLO2*
+     &     ( PXSL(KL0(JROF,JLEV,2)+IV0L2)-PXSL(KL0(JROF,JLEV,2)+IV0L1) )
+
+          ZSILO =PXSL(KL0(JROF,JLEV,0)+IV1L1) + ZDLO *
+     &     ( PXSL(KL0(JROF,JLEV,0)+IV1L2)-PXSL(KL0(JROF,JLEV,0)+IV1L1) )
+          ZSILO1=PXSL(KL0(JROF,JLEV,1)+IV1L0)
+     &                                 +FCLO2(ZDLO1)*
+     &     ( ZF111-PXSL(KL0(JROF,JLEV,1)+IV1L0) )
+     &                                 +FCLO3(ZDLO1)*
+     &     ( ZF211-PXSL(KL0(JROF,JLEV,1)+IV1L0) )
+     &                                 +FCLO4(ZDLO1)*
+     &     ( PXSL(KL0(JROF,JLEV,1)+IV1L3)-PXSL(KL0(JROF,JLEV,1)+IV1L0) )
+          ZSILO2=PXSL(KL0(JROF,JLEV,2)+IV1L0)
+     &                                 +FCLO2(ZDLO2)*
+     &     ( ZF121-PXSL(KL0(JROF,JLEV,2)+IV1L0) )
+     &                                 +FCLO3(ZDLO2)*
+     &     ( ZF221-PXSL(KL0(JROF,JLEV,2)+IV1L0) )
+     &                                 +FCLO4(ZDLO2)*
+     &     ( PXSL(KL0(JROF,JLEV,2)+IV1L3)-PXSL(KL0(JROF,JLEV,2)+IV1L0) )
+          ZSILO3=PXSL(KL0(JROF,JLEV,3)+IV1L1) + ZDLO3*
+     &     ( PXSL(KL0(JROF,JLEV,3)+IV1L2)-PXSL(KL0(JROF,JLEV,3)+IV1L1) )
+
+          ZISLO =PXSL(KL0(JROF,JLEV,0)+IV2L1) + ZDLO *
+     &     ( PXSL(KL0(JROF,JLEV,0)+IV2L2)-PXSL(KL0(JROF,JLEV,0)+IV2L1) )
+          ZISLO1=PXSL(KL0(JROF,JLEV,1)+IV2L0)
+     &                                 +FCLO2(ZDLO1)*
+     &     ( ZF112-PXSL(KL0(JROF,JLEV,1)+IV2L0) )
+     &                                 +FCLO3(ZDLO1)*
+     &     ( ZF212-PXSL(KL0(JROF,JLEV,1)+IV2L0) )
+     &                                 +FCLO4(ZDLO1)*
+     &     ( PXSL(KL0(JROF,JLEV,1)+IV2L3)-PXSL(KL0(JROF,JLEV,1)+IV2L0) )
+          ZISLO2=PXSL(KL0(JROF,JLEV,2)+IV2L0)
+     &                                 +FCLO2(ZDLO2)*
+     &     ( ZF122-PXSL(KL0(JROF,JLEV,2)+IV2L0) )
+     &                                 +FCLO3(ZDLO2)*
+     &     ( ZF222-PXSL(KL0(JROF,JLEV,2)+IV2L0) )
+     &                                 +FCLO4(ZDLO2)*
+     &     ( PXSL(KL0(JROF,JLEV,2)+IV2L3)-PXSL(KL0(JROF,JLEV,2)+IV2L0) )
+          ZISLO3=PXSL(KL0(JROF,JLEV,3)+IV2L1) + ZDLO3*
+     &     ( PXSL(KL0(JROF,JLEV,3)+IV2L2)-PXSL(KL0(JROF,JLEV,3)+IV2L1) )
+
+          ZIILO1=PXSL(KL0(JROF,JLEV,1)+IV3L1) + ZDLO1*
+     &     ( PXSL(KL0(JROF,JLEV,1)+IV3L2)-PXSL(KL0(JROF,JLEV,1)+IV3L1) )
+          ZIILO2=PXSL(KL0(JROF,JLEV,2)+IV3L1) + ZDLO2*
+     &     ( PXSL(KL0(JROF,JLEV,2)+IV3L2)-PXSL(KL0(JROF,JLEV,2)+IV3L1) )
+
+!         Meridian interpolation.
+
+          ZSS   = ZSSLO1 + ZDLAT * (ZSSLO2-ZSSLO1)
+          ZSI   = ZSILO  + ZCLA2 * (ZSILO1-ZSILO )
+     &                   + ZCLA3 * (ZSILO2-ZSILO )
+     &                   + ZCLA4 * (ZSILO3-ZSILO )
+          ZIS   = ZISLO  + ZCLA2 * (ZISLO1-ZISLO )
+     &                   + ZCLA3 * (ZISLO2-ZISLO )
+     &                   + ZCLA4 * (ZISLO3-ZISLO )
+          ZII   = ZIILO1 + ZDLAT * (ZIILO2-ZIILO1)
+
+!         Vertical interpolation.
+
+          ZDV1SI=PVDERW(JROF,JLEV,1,1)*(ZSI-ZSS)
+     &          +PVDERW(JROF,JLEV,2,1)*(ZIS-ZSI)
+          ZDV1IS=PVDERW(JROF,JLEV,1,2)*(ZIS-ZSI)
+     &          +PVDERW(JROF,JLEV,2,2)*(ZII-ZIS)
+
+          PXF(JROF,JLEV)= PDZ(JROF,JLEV,1)*ZSI
+     &                   +PDZ(JROF,JLEV,2)*ZIS
+     &                   +PDZ(JROF,JLEV,3)*ZDV1SI
+     &                   +PDZ(JROF,JLEV,4)*ZDV1IS
+
+        ENDDO
+      ENDDO
+
+      RETURN
+      END SUBROUTINE LAIHVT
+
+

@@ -1,0 +1,150 @@
+      SUBROUTINE PPITPQTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KSL,
+     &                    PRPRES,PRXP,PFLD,
+     &                    PRXP5,PFLD5,
+     &                    PZPP)
+
+!**** *PPITPQTL* - POST-PROCESS TOP LEVELS QUADRATICALLY, TL
+
+!     PURPOSE.
+!     --------
+!           FITS A QUADRATIC POLYNOMIAL TO THE TO THREE LEVELS OF THE
+!       MODEL. POST-PROCESSED VALUES ABOVE THE SECOND LEVEL ARE
+!       OWER WRITTEN WITH NEW QUADRATICALLY INTERPOLATED VALUES.
+
+!**   INTERFACE.
+!     ----------
+!        *CALL* *PPITPQTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KSL
+!                         PRPRES,PRXP,PFLD,
+!                         PRXP5,PFLD5,
+!                         PZPP)
+
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+
+!        KPROMA                    - HORIZONTAL DIMENSION.             (INPUT-C)
+!        KSTART                    - START OF WORK.                    (INPUT-C)
+!        KPROF                     - DEPTH OF WORK.                    (INPUT-C)
+!        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
+!        KLEVP                     - NUMBER OF OUTPUT PRESSURE LEVELS  (INPUT-C)
+!        KLOLEV                    - BEGINING FOR THE INTERPOLATION    (INPUT-C)
+!        KSL                       - 1:  FIELD GIVEN ON HALF LEVELS.
+!                                        INTERPOLATE IN P
+!                                  - 2:  FIELD GIVEN ON FULL LEVELS.
+!                                        INTERPOLATE IN P
+!                                  - 3:  FIELD GIVEN ON HALF LEVELS.
+!                                        INTERPOLATE IN LN(P)
+!                                  - 4:  FIELD GIVEN ON FULL LEVELS.
+!                                        INTERPOLATE IN LN(P)          (INPUT-C)
+!        PRPRES(KPROMA,KLEVP)      -  LOG(POST-PROCESSING LEVEL PRES.) (INPUT-C)
+!        PRXP(KPROMA,0:KFLEV,NPPM) - HALF,FULL AND LN HALF,FULL LEVEL
+!                                    PRESSURES (SEE PPINIT)            (INPUT)
+!        PFLD(KPROMA,0:KFLEV)      - MODEL LEVEL FIELD VALUES          (INPUT)
+
+!        PRXP5(KPROMA,0:KFLEV,NPPM)- HALF,FULL AND LN HALF,FULL LEVEL
+!                                    PRESSURES (SEE PPINIT)            (INPUT-R)
+!        PFLD5(KPROMA,0:KFLEV)     - MODEL LEVEL FIELD VALUES          (INPUT-R)
+
+
+!        PZPP(KPROMA,KLEVP)        - POST-PROCESSED GEOPOTENTIAL       (OUTPUT)
+
+!        IMPLICIT ARGUMENTS :  CONSTANTS FROM YOMCST
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.  NONE
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!        ERIK ANDERSSON  *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 92-04-07
+!     ------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NPPM
+
+      IMPLICIT LOGICAL (L)
+      REAL PRPRES(KPROMA,KLEVP)
+      REAL PRXP(KPROMA,0:KFLEV,NPPM)
+      REAL PZPP(KPROMA,KLEVP)
+      REAL PFLD(KPROMA,0:KFLEV)
+
+      REAL PRXP5(KPROMA,0:KFLEV,NPPM)
+      REAL PFLD5(KPROMA,0:KFLEV)
+
+!     ------------------------------------------------------------------
+
+!*       1.    POST-PROCESS TOP LEVELS
+!              -----------------------
+
+
+!*       1.0   SET POINTERS TO TOP LEVELS
+
+      IF(KSL.EQ.1 .OR. KSL.EQ.3) THEN
+        I1=0
+        I2=1
+        I3=2
+      ELSE
+        I1=1
+        I2=2
+        I3=3
+      ENDIF
+
+!*       1.2   MODIFY INTERPOLATION/EXTRAPOLATION ABOVE SECOND
+!*          LEVEL (JLEV=I2). FIT QUADRATIC POLYNOMIAL IN LN(P) TO THE
+!*          GEOPOTENTIAL AT THE TOP THREE LEVELS (JLEV=I1,I2,I3) AND
+!*          APPLY TO PRESSURES ABOVE THE SECOND LEVEL FROM THE TOP
+!*          (JLEV=I2).
+
+      DO JK=KLOLEV,KLEVP
+        DO JL=KSTART,KPROF
+          IF(PRPRES(JL,JK).LT.PRXP5(JL,I2,KSL)) THEN
+            ZDEN15=(PRXP5(JL,I2,KSL)-PRXP5(JL,I1,KSL))
+     &            *(PRXP5(JL,I1,KSL)-PRXP5(JL,I3,KSL))
+            ZDEN25=(PRXP5(JL,I2,KSL)-PRXP5(JL,I3,KSL))
+     &            *(PRXP5(JL,I1,KSL)-PRXP5(JL,I3,KSL))
+            ZDEN1=-(PRXP5(JL,I1,KSL)-PRXP5(JL,I3,KSL))*PRXP(JL,I1,KSL)
+     &            +(PRXP5(JL,I2,KSL)-PRXP5(JL,I1,KSL))*PRXP(JL,I1,KSL)
+     &            +(PRXP5(JL,I1,KSL)-PRXP5(JL,I3,KSL))*PRXP(JL,I2,KSL)
+     &            -(PRXP5(JL,I2,KSL)-PRXP5(JL,I1,KSL))*PRXP(JL,I3,KSL)
+            ZDEN2= (PRXP5(JL,I2,KSL)-PRXP5(JL,I3,KSL))*PRXP(JL,I1,KSL)
+     &            +(PRXP5(JL,I1,KSL)-PRXP5(JL,I3,KSL))*PRXP(JL,I2,KSL)
+     &            -(PRXP5(JL,I1,KSL)-PRXP5(JL,I3,KSL))*PRXP(JL,I3,KSL)
+     &            -(PRXP5(JL,I2,KSL)-PRXP5(JL,I3,KSL))*PRXP(JL,I3,KSL)
+            PZPP(JL,JK)=PFLD(JL,I2)
+     &  -(PFLD5(JL,I2)-PFLD5(JL,I1))*(PRPRES(JL,JK)-PRXP5(JL,I2,KSL))
+     &                      *(PRPRES(JL,JK)-PRXP5(JL,I3,KSL))
+     &                      /(ZDEN15*ZDEN15) * ZDEN1
+     &  +(PFLD5(JL,I2)-PFLD5(JL,I3))*(PRPRES(JL,JK)-PRXP5(JL,I1,KSL))
+     &                      *(PRPRES(JL,JK)-PRXP5(JL,I2,KSL))
+     &                      /(ZDEN25*ZDEN25) * ZDEN2
+     &+(PRPRES(JL,JK)-PRXP5(JL,I2,KSL))*(PRPRES(JL,JK)-PRXP5(JL,I3,KSL))
+     &                      /ZDEN15 * (PFLD(JL,I2)-PFLD(JL,I1))
+     &-(PRPRES(JL,JK)-PRXP5(JL,I1,KSL))*(PRPRES(JL,JK)-PRXP5(JL,I2,KSL))
+     &                      /ZDEN25 * (PFLD(JL,I2)-PFLD(JL,I3))
+     &  +(PFLD5(JL,I2)-PFLD5(JL,I3))*(PRPRES(JL,JK)-PRXP5(JL,I2,KSL))
+     &                      /ZDEN25 * PRXP(JL,I1,KSL)
+     &  -(PFLD5(JL,I2)-PFLD5(JL,I1))*(PRPRES(JL,JK)-PRXP5(JL,I3,KSL))
+     &                      /ZDEN15 * PRXP(JL,I2,KSL)
+     &  +(PFLD5(JL,I2)-PFLD5(JL,I3))*(PRPRES(JL,JK)-PRXP5(JL,I1,KSL))
+     &                      /ZDEN25 * PRXP(JL,I2,KSL)
+     &  -(PFLD5(JL,I2)-PFLD5(JL,I1))*(PRPRES(JL,JK)-PRXP5(JL,I2,KSL))
+     &                      /ZDEN15 * PRXP(JL,I3,KSL)
+          ENDIF
+        ENDDO
+      ENDDO
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE PPITPQTL

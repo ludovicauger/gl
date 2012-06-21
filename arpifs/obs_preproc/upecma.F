@@ -1,0 +1,218 @@
+      SUBROUTINE UPECMA
+
+!**** *UPECMA* - UPDATES THE EXTENDED CMA FILE FOR COMPRESSION
+
+!          HEIKKI JARVINEN      ECMWF       15/SEP/1995
+
+!*    PURPOSE
+!     -------
+
+!       AFTER ALL THE SCREENING DECISIONS THE EXTENDED CMA (ECMA)
+!     IS UPDATED FOR THE COMPRESSION.
+!     1) REPORT:
+!        - ACTIVATE IF NOT REJECTED/BLACKLISTED
+!        - REJECT IF ALL DATA REJECTED
+!        - FOR SCATTEROMETER REPORTS TAKE INTO ACCOUNT THE THINNING
+!          FLAG THAT HAS BEEN SET IN COH (WHEN CMA-FILE IS CREATED)
+!     2) DATUM
+!        - ACTIVATE IF NOT REJECTED/BLACKLISTED
+!        - REJECT IF THE REPORT IS NOT ACTIVE
+!        - REJECT TOVS THICKNESSES IF "NOT PREDEFINED LAYER"
+
+!*    INTERFACE
+!     ---------
+
+!*      CALL UPECMA
+
+!       UPECMA IS CALLED FROM SCREEN
+
+!*    METHOD
+!     ------
+
+!        LOOP OVER THE CMA AND CHECK THE REPORT/DATUM STATUS. HIT PROPER
+!     EVENT FLAG.
+
+!     EXTERNALS
+!     ---------
+
+!        GERSTA - GET REPORT STATUS
+!        CHRSTA - CHANGE THE REPORT STATUS
+!        CHREVE - CHANGE (ADD) A REPORT EVENT
+!        GEDSTA - GET DATUM STATUS
+!        CHDSTA - CHANGE DATUM STATUS
+!        CHDEVE - CHANGE (ADD) A DATUM EVENT
+
+!     MODIFICATIONS
+!     -------------
+
+!*   ------------------------------------------------------------------
+
+
+      USE PARCMA   , ONLY : JPMXRE2  ,JPMXDE2
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMDIMO  , ONLY : NOBTOT   ,NOBFNUM
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBDD2
+      USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
+      USE YOMCMDDR , ONLY : NCD2TL   ,NCD2TY   ,NCD2TM
+      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMOTP   ,
+     &            NCMNLV
+      USE YOMCMBDY , ONLY : NCMVNM
+      USE YOMTVRAD , ONLY : JPSLAY
+      USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
+      USE YOMVNMB  , ONLY : NVNUMB
+      USE YOMSCC   , ONLY : LSCDPR
+
+      IMPLICIT LOGICAL (L)
+
+
+      INTEGER IRSTA(4),IDSTA(4)
+      INTEGER IREPEV2(JPMXRE2),IDATEV2(JPMXDE2)
+
+#include "fcobs.h"
+!*
+!     ----------------------------------------------------------------
+
+!        0.       INITIALIZE
+!                 ----------
+!*
+!           1.0   INITIALIZE OBSERVATION ARRAY POINTERS
+
+      WRITE(NULOUT,'('' *** UPDATING ECMA FOR COMPRESSION '')')
+      ICURPO = 0
+      INEWPO = ICURPO
+!*
+!           1.1   CHECK NUMBER OF OBSERVATION FILES
+
+      IF(NOBFNUM.NE.1) THEN
+        WRITE(NULOUT,'('' ERROR IN UPECMA '')')
+        WRITE(NULOUT,'('' - NUMBER OF OBSERVATION FILES '',I4)') NOBFNUM
+        CALL ABOR1('UPECMA: ERROR 1')
+      ENDIF
+!*
+!     ----------------------------------------------------------------
+
+!        1.       UPDATE THE DDR
+!                 --------------
+!*
+!           1.1   NUMBER OF SATEM LAYERS
+
+      MOBDD2(NCD2TL,NOBFNUM) = JPSLAY
+      MOBDD2(NCD2TY,NOBFNUM) = JPSLAY
+      MOBDD2(NCD2TM,NOBFNUM) = JPSLAY
+
+!     ------------------------------------------------------------------
+
+!        2.       LOOP OVER THE OBSERVATION ARRAY (ECMA)
+!                 --------------------------------------
+!*
+!           2.0   START LOOP
+
+      OBS_LOOP: DO JOBS = 1,NOBTOT
+!*
+!           2.1   COLLECT ALL RELEVANT HEADER INFORMATION
+
+        ICMRLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+        ICMHLN = INTREA(ROBSAR(ICURPO+NCMHLN))
+        ICMBLN = INTREA(ROBSAR(ICURPO+NCMBLN))
+        ICMNLV = INTREA(ROBSAR(ICURPO+NCMNLV))
+!*
+!           2.2   GET REPORT STATUS
+
+        CALL GERSTA(ROBSAR(ICURPO+1),ICMRLN,INSTA,IRSTA)
+!*
+!           2.3   IF REPORT REJECTED/BLACKLISTED, REJECT ACTIVE THE DATA
+
+        IF(IRSTA(3).EQ.1 .OR. IRSTA(4).EQ.1) THEN
+          DO JNLV = 1, ICMNLV
+            CALL GEDSTA(ROBSAR(ICURPO+1),ICMRLN,JNLV,INSTA,IDSTA)
+            IF(IDSTA(3).NE.1 .AND. IDSTA(4).NE.1) THEN
+              CALL CHDSTA(ROBSAR(ICURPO+1),ICMRLN,JNLV,  '  REJECT')
+              CALL CHDEVE(ROBSAR(ICURPO+1),ICMRLN,JNLV,ND1EVENT(26))
+            ENDIF
+          ENDDO
+          ICURPO = ICURPO + ICMRLN
+          CYCLE OBS_LOOP
+        ENDIF
+!*
+!           2.4   REJECT SCATTEROMETER REPORTS FLAGGED IN COH
+
+        IOBTYP = INTREA(ROBSAR(ICURPO+NCMOTP))
+        IF(IOBTYP.EQ.NSCATT) THEN
+          CALL GEREVE2(ROBSAR(ICURPO+1),ICMRLN,IREPEV2)
+          IF(IREPEV2(1).EQ.1) THEN
+            CALL CHRSTA(ROBSAR(ICURPO+1),ICMRLN,'  REJECT')
+            IF(LSCDPR) THEN
+              WRITE(NULOUT,'('' SCATT REP.EV2: '',32(I1,1X))') IREPEV2
+            ENDIF
+            DO JNLV = 1, ICMNLV
+              CALL CHDSTA(ROBSAR(ICURPO+1),ICMRLN,JNLV,  '  REJECT')
+              CALL CHDEVE(ROBSAR(ICURPO+1),ICMRLN,JNLV,ND1EVENT(26))
+            ENDDO
+            ICURPO = ICURPO + ICMRLN
+            CYCLE OBS_LOOP
+          ENDIF
+        ENDIF
+!*
+!           2.5   LOOP OVER THE BODY ENTRIES; INITIALIZE COUNTER
+
+        INRJLV = 0
+        DAT_LOOP: DO JNLV = 1, ICMNLV
+          ILEV = ICURPO+ICMHLN+(JNLV-1)*ICMBLN
+          IVAR = INTREA(ROBSAR(ILEV+NCMVNM))
+!*
+!           2.6   INCREASE COUNTER IF DATUM STATUS REJECTED/BLACKLISTED
+
+          CALL GEDSTA(ROBSAR(ICURPO+1),ICMRLN,JNLV,INSTA,IDSTA)
+          IF(IDSTA(3).EQ.1 .OR. IDSTA(4).EQ.1) THEN
+            INRJLV = INRJLV + 1
+            CYCLE DAT_LOOP
+          ENDIF
+!*
+!           2.7   REJECT TOVS THICKNESSES IF "NOT PREDEFINED LAYER"
+
+          IF(IOBTYP.EQ.NSATEM .AND. IVAR.EQ.NVNUMB( 4)) THEN
+            CALL GEDEVE2(ROBSAR(ICURPO+1),ICMRLN,JNLV,IDATEV2)
+            IF(IDATEV2(1).EQ.1) THEN
+              CALL CHDSTA(ROBSAR(ICURPO+1),ICMRLN,JNLV,'  REJECT')
+              INRJLV = INRJLV + 1
+              IF(LSCDPR) THEN
+                WRITE(NULOUT,'('' TOVS DAT.EV2: '',32(I1,1X))') IDATEV2
+              ENDIF
+              CYCLE DAT_LOOP
+            ENDIF
+          ENDIF
+!*
+!           2.8   DATUM APPARENTLY AN ACTIVE ONE
+
+          CALL CHDSTA(ROBSAR(ICURPO+1),ICMRLN,JNLV,'  ACTIVE')
+
+        ENDDO DAT_LOOP
+!*
+!           2.9   IF ALL DATA REJECTED, REJECT THE REPORT AS WELL
+!                 AND HIT A PROPER EVENT
+
+        IF(INRJLV.EQ.ICMNLV) THEN
+          CALL CHRSTA(ROBSAR(ICURPO+1),ICMRLN,  '  REJECT')
+          CALL CHREVE(ROBSAR(ICURPO+1),ICMRLN,NR1EVENT( 2))
+!*
+!           2.10  REPORT APPARENTLY AN ACTIVE ONE
+
+        ELSE
+          CALL CHRSTA(ROBSAR(ICURPO+1),ICMRLN,'  ACTIVE')
+        ENDIF
+!*
+!           2.11  UPDATE THE REPORT POINTER
+
+        ICURPO = ICURPO + ICMRLN
+!*
+!           2.12  CLOSE THE LOOP
+
+      ENDDO OBS_LOOP
+!*
+!     -----------------------------------------------------------------
+
+!        3.       RETURN
+!                 ------
+
+      RETURN
+      END SUBROUTINE UPECMA

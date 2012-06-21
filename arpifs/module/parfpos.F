@@ -1,0 +1,52 @@
+      MODULE PARFPOS
+
+      USE PARDIM
+
+      IMPLICIT NONE
+
+!     ------------------------------------------------------------------
+
+! === basic dimensions for Full POST-PROCESSING ===
+
+!     JPOSDOM : Maximum number of horizontal (sub)domains
+!     JPOSFRQ : Maximum number of output frequencies
+!     JPOSLEN : Maximum length of a (sub)domain name
+!     JPOSLIS : Maximum number of groups of subdomains
+!     JPOSDIR : Maximum length of the path (or prefix) for the output files
+!     JPOSLE  : Maximum number of eta levels on the output subdomain
+!     JPOSGL  : Maximum number of latitude rows of the output gaussian grid
+!     JPOS3DF : Maximum number of specific 3D dynamic fields
+!     JPOSSCVA: Maximum number of post-processable passive scalars
+!     JPOS2DF : Maximum number of specific 2D dynamic fields
+!     JPOSPHY : Maximum number of surface fields
+!     JPOSCFU : Maximum number of cumulated fluxes
+!     JPOSXFU : Maximum number of instantaneous fluxes
+!     JPOS3P  : Maximum number of pp. pressure levels
+!     JPOS3H  : Maximum number of pp. height (above orography) levels
+!     JPOS3TH : Maximum number of pp. potential temperature levels
+!     JPOS3PV : Maximum number of pp. potential vorticity levels
+!     JPOS3S  : Maximum number of pp. eta levels
+!     JPOSVSO : Maximum number of climatologic fields of output format
+
+
+      INTEGER, PARAMETER :: JPOSDOM=15 
+      INTEGER, PARAMETER :: JPOSFRQ=10 
+      INTEGER, PARAMETER :: JPOSLEN=7 
+      INTEGER, PARAMETER :: JPOSLIS=10 
+      INTEGER, PARAMETER :: JPOSDIR=180 
+      INTEGER, PARAMETER :: JPOSLE=JPMXLE 
+      INTEGER, PARAMETER :: JPOSGL=JPMXGL 
+      INTEGER, PARAMETER :: JPOS3DF=45 
+      INTEGER, PARAMETER :: JPOS2DF=15 
+      INTEGER, PARAMETER :: JPOSPHY=110 
+      INTEGER, PARAMETER :: JPOSCFU=60 
+      INTEGER, PARAMETER :: JPOSXFU=50 
+      INTEGER, PARAMETER :: JPOS3P=30 
+      INTEGER, PARAMETER :: JPOS3H=65 
+      INTEGER, PARAMETER :: JPOS3TH=10 
+      INTEGER, PARAMETER :: JPOS3PV=10 
+      INTEGER, PARAMETER :: JPOS3S=JPOSLE 
+      INTEGER, PARAMETER :: JPOSVSO=20 
+      INTEGER, PARAMETER :: JPOSSCVA=3 
+!     ------------------------------------------------------------------
+      END MODULE PARFPOS

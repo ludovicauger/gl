@@ -1,0 +1,23 @@
+C*
+C     ------------------------------------------------------------------
+#ifdef DOC
+C     ADJOINT OF LINEAR OF THERMODYNAMICAL FUNCTIONS .
+C
+C     Pressure of water vapour at saturation
+C        INPUT : PESARG = GRADIENT WITH RESPECT TO ES
+C                PTARG5 = TRAJECTORY TEMPERATURE
+C                PALFAAD= ADJOINT OF ALFA OPERATOR
+C        OUTPUT:          EPS*GRADIENT WITH RESPECT TO TEMPERATURE
+#endif
+      FESW(PTARG) = R2ES * EXP(R3LES*(PTARG-RTT)/(PTARG-R4LES))
+      FESI(PTARG) = R2ES * EXP(R3IES*(PTARG-RTT)/(PTARG-R4IES))
+C
+      FESIAD(PESARG,PTARG5) = R3IES*(RTT-R4IES)/(PTARG5-R4IES)**2 *
+     S                        FESI(PTARG5) *(1.-FOEALFA(PTARG5))*PESARG
+      FESWAD(PESARG,PTARG5) = R3LES*(RTT-R4LES)/(PTARG5-R4LES)**2 *
+     S                          FESW(PTARG5) * FOEALFA(PTARG5)*PESARG
+      FALFAAD(PTARG5) = (FESW(PTARG5)-FESI(PTARG5))
+      FOEEWMAD(PESARG,PTARG5,PALFAAD) = FESIAD(PESARG,PTARG5) +
+     S                         FESWAD(PESARG,PTARG5) +
+     S                         FALFAAD(PTARG5)*PALFAAD
+C

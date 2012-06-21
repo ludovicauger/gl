@@ -1,0 +1,9 @@
+      PROGRAM MASTER
+      EXTERNAL SULWBD,SUSWBD
+      CALL CNT0
+      WRITE(20,*) '*** RETURNED FROM CNT0'
+      CLOSE(20)
+      STOP
+      END
+
+

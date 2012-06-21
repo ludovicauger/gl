@@ -1,0 +1,416 @@
+      MODULE COMBUFR
+
+      USE PARBUFR
+
+      IMPLICIT NONE
+
+
+!*     COMBUFR - VARIOUS BUFR PARAMETERS/ARRAYS
+
+!          D. VASILJEVIC   ECMWF     19/9/94
+
+
+!     NAME            TYPE          MEANING
+!     ----            ----          -------
+!     NMXBOT             I      MAX. NO. OF BUFR OBS. TYPES
+!     NMXBST             I      MAX. NO. OF BUFR SUBTYPES
+!     NMXBUEL            I      MAX. NO. OF BUFR ELEMENTS IN EXPECTED
+!                               ARRAYS
+
+!     NBUFRLN ()         I      EXPECTED BUFR LENGTHS
+!     NBYEAPOS()         I      EXPECTED POS. FOR YEAR
+!     NBMONPOS()         I      EXPECTED POS. FOR MONTH
+!     NBDAYPOS()         I      EXPECTED POS. FOR DAY
+!     NBHOUPOS()         I      EXPECTED POS. FOR HOUR
+!     NBMINPOS()         I      EXPECTED POS. FOR MINUTE
+!     NBSECPOS()         I      EXPECTED POS. FOR SECOND
+!     NBLATPOS()         I      EXPECTED POS. FOR LAT.
+!     NBLONPOS()         I      EXPECTED POS. FOR LON.
+!     NBALTPOS()         I      EXPECTED POS. FOR ALT.
+!     NBSIDPOS()         I      EXPECTED POS. FOR STATION ID.
+!     NBPAFPOS()         I      EXPECTED POS. FOR AIR. FLIGHT PHASE
+!     NBSDIPOS()         I      EXPECTED POS. FOR SHIP DIRECTION
+!     NBSSPPOS()         I      EXPECTED POS. FOR SHIP SPEED
+!     NBWBLPOS()         I      EXPECTED POS. FOR WMO BLOCK
+!     NBDRFPOS()         I      EXPECTED POS. FOR DELAYED REPLICATION
+!                               FACTOR
+!     NBSATPOS()         I      EXPECTED POS. FOR SATELLITE TRACK
+!     NMXGIBUL           I      LEN. OF MEMORY RESIDENT IN. BUFR OBS.
+!     NMXGRBUL           I      LEN. OF MEMORY RESIDENT REAL BUFR OBS.
+!     NMXBR              I      MAX. NO. OF BUFR MESSAGES
+!     NPBFLI             I      LEN. OF INPUT BUFR RECORD
+!     NPSUP              I      LEN. OF BUFR SOFTWARE SUPPLEMENTARY
+!                               ARRAY
+!     NPSEC0             I      LEN. OF EXPANDED BUFR SECTION 0 ARRAY
+!     NPSEC1             I      LEN. OF EXPANDED BUFR SECTION 1 ARRAY
+!     NPSEC2             I      LEN. OF EXPANDED BUFR SECTION 2 ARRAY
+!     NPSEC3             I      LEN. OF EXPANDED BUFR SECTION 3 ARRAY
+!     NPSEC4             I      LEN. OF EXPANDED BUFR SECTION 4 ARRAY
+!     NPKEY              I      LEN. OF EXPANDED RDB KEY
+!     NPELEM             I      MAX. FIRST DIMENSION OF BUFR VALUES
+!                               ARRAY
+!     NPVALS             I      MAX. TOTAL LENGTH OF BUFR VALUES ARRAY
+!     NPDREP             I      MAX. NO. OF DELAYED REPLIC. FACTORS
+!     NPCVALS            I      LEN. OF BUFR CVALS ARRAY
+
+!     NPTSELM            I      MAX FIRST DIMENSION OF SATEM/TOVS BUFR
+!                               VALUES ARRAY
+!     NPTSPKT            I      MAX NUMBER OF SATEM/TOVS REPORTS TO BE
+!                               COMPRESSED 
+!     NPTSPFM            I      MAX NUMBER OF SATEM/TOVS PLATFORMS TO BE
+!                               ACCUMULATED
+
+!     NPSCELM            I      MAX FIRST DIMENSION OF SCAT. BUFR
+!                               VALUES ARRAY
+!     NPSCPKT            I      MAX NUMBER OF SCAT. REPORTS TO BE
+!                               COMPRESSED 
+!     NPSCPFM            I      MAX NUMBER OF SCAT. PLATFORMS TO BE
+!                               ACCUMULATED
+
+!     NPPLELM            I      MAX FIRST DIMENSION OF PLATFORM BUFR
+!                               VALUES ARRAY
+!     NPPLPKT            I      MAX NUMBER OF PLATFORM REPORTS TO BE
+!                               COMPRESSED 
+!     NPPLPFM            I      MAX NUMBER OF PLATFORMS TO BE
+!                               ACCUMULATED
+
+!     NOBUFRF            I      NO. OF VARIOUS BUFR FILES
+
+!     NBUFRSL            I      LEN. OF BUFF STRING
+!     NBUFRED            I      BUFF EDITION
+
+!     LCONVF()           I      CON. OBS. BUFR FILES
+!     LTOVSF()           I      TOVS OBS. BUFR FILES
+!     LSCATF()           I      SCAT. OBS. BUFR FILES
+!     LSSMIF()           I      SSMI OBS. BUFR FILES
+!     LAUXBF()           I      AUX. OBS. BUFR FILES
+!     LFDBBF             I      FEEDBACK OBS. BUFR FILE
+!     LTEMBF             I      TEMPORARY BUFR FILE
+!     LCODDR()           I      CON. OBS. BUFR FILE DDRS
+!     LTVDDR()           I      TOVS BUFR FILE DDRS
+!     LSCDDR()           I      SCATT. BUFR FILE DDRS
+!     LSCDDR()           I      SSMI BUFR FILE DDRS
+!     LAUDDR()           I      AUX. BUFR FILE DDRS
+!     LFBDDR             I      FEEDBACK OBS. BUFR FILE DDR
+!     LTEMDR             I      TEMPORARY BUFR FILE DDR
+!     NBFDATE()          I      BUFR FILES DATE
+!     NBFTIME()          I      BUFR FILES TIME
+
+!     NBUCDL             I      BUFR DDR (COMPRESSED) LENGTH
+!     NBUEDL             I      BUFR DDR (EXPANDED) LENGTH
+!     NBUDLEN            I      BUFR DDR LEN. POSITION
+!     NBUDYEA            I      BUFR DDR YEAR POSITION
+!     NBUDMON            I      BUFR DDR MONTH POSITION
+!     NBUDDAY            I      BUFR DDR DAY POSITION
+!     NBUDHOU            I      BUFR DDR HOUR POSITION
+!     NBUDMIN            I      BUFR DDR MINUTE POSITION
+
+!     LBOTLSUR           L      LAND SURFACE SWITCH
+!     LBLSSTSY           L      SYNOP (NORMAL)
+!     LBLSSTH1           L      SYNOP (HIGH LEVEL)
+!     LBLSSTSA           L      ABBREVIATED SYNOP (NORMAL)
+!     LBLSSTH2           L      ABBREVIATED SYNOP (HIGH LEVEL)
+!     LBLSSTAS           L      AUTOMATIC LAND SYNOP (NORMAL)
+!     LBLSSTH3           L      AUTOMATIC LAND SYNOP (HIGH LEVEL)
+
+!     LBOTSSUR           L      SEA  SURFACE SWITCH
+!     LBSSSTD1           L      DRIBU 1
+!     LBSSSTAS           L      AUTOMATIC SHIP
+!     LBSSSTRS           L      REDUCED SHIP
+!     LBSSSTS1           L      SHIP 1
+!     LBSSSTS2           L      SHIP 2
+!     LBSSSTD2           L      SHIP 3 (BATHY)
+!     LBSSSTD3           L      SHIP 3 (TESAC)
+
+!     LBUFRFC            L      BUFR FORMAT CHECKING SWITCH
+!     LBIGVALU           L      BUFR PACKING OF BIG VALUES SWITCH
+!     LSPEEDUP           L      BUFR SOFTWARE SPEEDUP SWITCH
+!     LBSSPLIT           L      BUFR SOFTWARE MULTI SUBSET SPLIT UP
+!     LBSCOMPR           L      BUFR SOFTWARE MULTI SUBSET COMPRESS
+!     LHATBUEN           L      BUFR HAT ENCODER IN OPERATION
+!     LBOPRPRO           L      BUFR OBS. PRE-PROCESSING
+
+!     LIBUFMER           L      INPUT BUFR OBS. MEMORY RESIDENT
+!     LOBUFMER           L      OUTPUT BUFR OBS. MEMORY RESIDENT
+
+      INTEGER NMXBOT 
+      INTEGER NMXBST 
+      INTEGER NMXBUEL 
+      INTEGER NBUFRLN(JPMXBST,JPMXBOT) 
+      INTEGER NBUFRQC(JPMXBST,JPMXBOT) 
+      INTEGER NBYEAPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBMONPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBDAYPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBHOUPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBMINPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBSECPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBLATPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBLONPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBALTPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBSIDPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBWBLPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBDRFPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBPAFPOS(JPMXBST) 
+      INTEGER NBSDIPOS(JPMXBST) 
+      INTEGER NBSSPPOS(JPMXBST) 
+      INTEGER NBSATPOS(JPMXBST) 
+      INTEGER NMXGIBUL 
+      INTEGER NMXGRBUL 
+      INTEGER NMXBR 
+      INTEGER NPBFLI 
+      INTEGER NPSUP 
+      INTEGER NPSEC0 
+      INTEGER NPSEC1 
+      INTEGER NPSEC2 
+      INTEGER NPSEC3 
+      INTEGER NPSEC4 
+      INTEGER NPKEY 
+      INTEGER NPELEM 
+      INTEGER NPVALS 
+      INTEGER NPDREP 
+      INTEGER NPCVALS 
+      INTEGER NPPLELM 
+      INTEGER NPPLPKT 
+      INTEGER NPPLPFM 
+      INTEGER NPTSELM 
+      INTEGER NPTSPKT 
+      INTEGER NPTSPFM 
+      INTEGER NPSCELM 
+      INTEGER NPSCPKT 
+      INTEGER NPSCPFM 
+      INTEGER NOBUFRF 
+      INTEGER NBUFRED 
+      INTEGER NBUFRSL 
+      INTEGER NBUCDL 
+      INTEGER NBUEDL 
+      INTEGER NBUDLEN 
+      INTEGER NBUDYEA 
+      INTEGER NBUDMON 
+      INTEGER NBUDDAY 
+      INTEGER NBUDHOU 
+      INTEGER NBUDMIN 
+      INTEGER NBFDATE(JPX6HTSL) 
+      INTEGER NBFTIME(JPX6HTSL) 
+
+
+
+
+
+
+
+
+
+
+
+
+      LOGICAL LCONVF(JPX6HTSL) 
+      LOGICAL LTOVSF(JPX6HTSL) 
+      LOGICAL LSCATF(JPX6HTSL) 
+      LOGICAL LSSMIF(JPX6HTSL) 
+      LOGICAL LAUXBF(JPX6HTSL) 
+      LOGICAL LFDBBF 
+      LOGICAL LTEMBF 
+      LOGICAL LCODDR(JPX6HTSL) 
+      LOGICAL LTVDDR(JPX6HTSL) 
+      LOGICAL LSCDDR(JPX6HTSL) 
+      LOGICAL LSSDDR(JPX6HTSL) 
+      LOGICAL LAUDDR(JPX6HTSL) 
+      LOGICAL LFBDDR 
+      LOGICAL LTEMDR 
+      LOGICAL LBUFRFC 
+      LOGICAL LBIGVALU 
+      LOGICAL LSPEEDUP 
+      LOGICAL LBOPRPRO 
+      LOGICAL LIBUFMER 
+      LOGICAL LOBUFMER 
+      LOGICAL LBSSPLIT 
+      LOGICAL LBSCOMPR 
+      LOGICAL LHATBUEN 
+
+
+
+!-----------------------------------------------------------------------
+
+!*     COMBUFCO - VARIOUS BUFR PARAMETERS/ARRAYS
+
+!          D. VASILJEVIC   ECMWF     19/9/94
+
+
+!     NAME            TYPE          MEANING
+!     ----            ----          -------
+!     NBPREPOS()         I      EXPECTED POS. FOR PRESSURE
+!     NBRLPPOS()         I      EXPECTED POS. FOR REF. LEV. PRESSURE
+!     NBPRTPOS()         I      EXPECTED POS. FOR PRESSURE TENDENCY
+!     NBHAIPOS()         I      EXPECTED POS. FOR HEIGHT
+!     NBWDIPOS()         I      EXPECTED POS. FOR WIND DIRECTION
+!     NBWSPPOS()         I      EXPECTED POS. FOR WIND SPEED
+!     NBTEMPOS()         I      EXPECTED POS. FOR TEMPERATURE
+!     NBDEWPOS()         I      EXPECTED POS. FOR DEW POINT
+!     NBMSLPOS()         I      EXPECTED POS. FOR MSL PRESSURE
+!     NBREPPOS()         I      EXPECTED POS. FOR REPORTED PRESSURE
+!     NBSNOPOS()         I      EXPECTED POS. FOR SNOW
+!     NBRAIPOS()         I      EXPECTED POS. FOR RAIN
+!     NBPWCPOS()         I      EXPECTED POS. OF PWC INFO.
+!     NBRADPOS()         I      EXPECTED POS. OF RADIANCE INFO.
+!     NBSG0POS()         I      EXPECTED POS. FOR SIGMA 0
+!     NBRIAPOS()         I      EXPECTED POS. FOR RADAR INC. ANGLE
+!     NBRBAPOS()         I      EXPECTED POS. FOR RADAR BEAM AZIMUTH
+!     NBNFPOS ()         I      EXPECTED POS. FOR NOISE FIGURE
+!     NBMPCPOS()         I      EXPECTED POS. FOR MISSING PACKET COUN.
+
+      INTEGER NBMSLPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBREPPOS(JPMXBST) 
+      INTEGER NBSNOPOS(JPMXBST) 
+      INTEGER NBRAIPOS(JPMXBST) 
+      INTEGER NBPREPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBRLPPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBPRTPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBHAIPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBWDIPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBWSPPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBTEMPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBDEWPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBPWCPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBRADPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBSG0POS(JPMXBST,JPMXBOT) 
+      INTEGER NBRIAPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBRBAPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBNFPOS(JPMXBST,JPMXBOT) 
+      INTEGER NBMPCPOS(JPMXBST,JPMXBOT) 
+
+!-----------------------------------------------------------------------
+
+!*     COMBUFSC - VARIOUS BUFR PARAMETERS/ARRAYS FOR SCAT. OBS.
+
+!          D. VASILJEVIC   ECMWF     19/9/94
+
+
+!     NAME            TYPE          MEANING
+!     ----            ----          -------
+!     NBSCDASP()         I      POS. OF SCAT. DATE SECTION
+!     NBSCRASP()         I      POS. OF SCAT. RADAR SECTION
+!     NBSCNORS()         I      NO. OF RADAR SECTIONS
+!     NBSCRASL()         I      LEN. OF RADAR SECTION
+!     NBSCRIAP()         I      POS. OF INCIDENCE ANGLE INFO.
+!     NBSCRLAP()         I      POS. OF LOOK ANGLE INFO.
+!     NBSCRBSP()         I      POS. OF SIGMA 0 INFO.
+!     NBSCRNFP()         I      POS. OF NOISE FIGURE POS.
+!     NBSCRMPP()         I      POS. OF MISSING PACKET COUNTER INFO.
+!     NBSCESSP()         I      POS. SCAT. ESA SECTION
+!     NBSCNOES()         I      NO. OF ESA SECTIONS
+!     NBSCESSL()         I      LEN. OF ESA SECTION
+!     NBSCEWSP()         I      POS. OF ESA WIND SPEED INFO.
+!     NBSCEWDP()         I      POS. OF ESA WIND DIRECTION INFO.
+!     NBSCEUWP()         I      POS. OF ESA UWI FLAG
+!     NBUWIPOS()         I      POS. OF UWI FLAG
+
+      INTEGER NBSCDASP(JPMXBST) 
+      INTEGER NBSCRASP(JPMXBST) 
+      INTEGER NBSCNORS(JPMXBST) 
+      INTEGER NBSCRASL(JPMXBST) 
+      INTEGER NBSCRIAP(JPMXBST) 
+      INTEGER NBSCRLAP(JPMXBST) 
+      INTEGER NBSCRBSP(JPMXBST) 
+      INTEGER NBSCRNFP(JPMXBST) 
+      INTEGER NBSCRMPP(JPMXBST) 
+      INTEGER NBSCESSP(JPMXBST) 
+      INTEGER NBSCNOES(JPMXBST) 
+      INTEGER NBSCESSL(JPMXBST) 
+      INTEGER NBSCEWSP(JPMXBST) 
+      INTEGER NBSCEWDP(JPMXBST) 
+      INTEGER NBSCEUWP(JPMXBST) 
+      INTEGER NBUWIPOS(JPMXBST) 
+
+!-----------------------------------------------------------------------
+
+!*     COMBUFTS - VARIOUS BUFR PARAMETERS/ARRAYS FOR TOVS/SATEM/
+!                       SSMI                              
+
+!          D. VASILJEVIC   ECMWF     19/9/94
+
+
+!     NAME            TYPE          MEANING
+!     ----            ----          -------
+!     NBCHUPOS          I        CHANNELS USED
+!     NBDPTPOS          I        DATA PROCESSING TECHNIQUE
+!     NBINSPOS          I        INSTRUMENT SPECIFICATION
+
+!     NBTOVTSP          I        TOVS VIRTUAL TEMPERATURE (VT) SEC. POS.
+!     NBTONOVS          I        NO. OF VT's
+!     NBTOVTSL          I        LEN. OF VT INFO. RELATED SUB-SECTION
+!     NBTPTPOS          I        POS. OF TOP (VT) PRESSURE INFO.
+!     NBRPTPOS          I        POS. OF REF. LEVEL (VT) PRESSURE INFO.
+!     NBVTEPOS          I        POS. OF VT INFO.
+
+!     NBTOPWSP          I        TOVS PWC SECTION POSITION
+!     NBTONOWS          I        NO. OF PWC's
+!     NBTOPWSL          I        LEN. OF PWC INFO. RELATED SUB-SECTION
+!     NBTPWPOS          I        POS. OF TOP (PWC) PRESSURE INFO.
+!     NBRPWPOS          I        POS. OF REF. LEVEL (PWC) PRESSURE INFO.
+!     NBPWPOS           I        POS. OF PWC INFO.
+
+!     NBTORASP          I        TOVS RADIANCE SECTION POS.
+!     NBTONORS          I        NO. OF RADIANCES
+!     NBTORASL          I        LEN. OF RADIANCE INFO. RELATED SUB-SEC.
+!     NBEBTPOS          I        POS. FOR BRIGHTNESS TEMPERATURE
+
+      INTEGER NBCHUPOS(JPMXBST) 
+      INTEGER NBDPTPOS(JPMXBST) 
+      INTEGER NBINSPOS(JPMXBST) 
+      INTEGER NBTOVTSP(JPMXBST) 
+      INTEGER NBTONOVS(JPMXBST) 
+      INTEGER NBTOVTSL(JPMXBST) 
+      INTEGER NBTPTPOS(JPMXBST) 
+      INTEGER NBRPTPOS(JPMXBST) 
+      INTEGER NBVTEPOS(JPMXBST) 
+      INTEGER NBTOPWSP(JPMXBST) 
+      INTEGER NBTONOWS(JPMXBST) 
+      INTEGER NBTOPWSL(JPMXBST) 
+      INTEGER NBTPWPOS(JPMXBST) 
+      INTEGER NBRPWPOS(JPMXBST) 
+      INTEGER NBPWPOS(JPMXBST) 
+      INTEGER NBTORASP(JPMXBST) 
+      INTEGER NBTONORS(JPMXBST) 
+      INTEGER NBTORASL(JPMXBST) 
+      INTEGER NBEBTPOS(JPMXBST) 
+
+
+
+!-----------------------------------------------------------------------
+
+!*     COMBUFSS - VARIOUS BUFR PARAMETERS/ARRAYS FOR SSMI
+
+!          D. VASILJEVIC   ECMWF     19/9/94
+
+
+!     NAME            TYPE          MEANING
+!     ----            ----          -------
+!     NSCLINOP          I        SSMI SCAN LINE NO. POSITION
+!     NPONOASP          I        SSMI POSITION NO. ALONG SCAN POSITION
+!     NTYOSURP          I        SSMI TYPE OF SURFACE POSITION
+
+      INTEGER NSCLINOP 
+      INTEGER NPONOASP 
+      INTEGER NTYOSURP 
+
+
+!-----------------------------------------------------------------------
+
+!*     COMBUFSB - VARIOUS BUFR PARAMETERS/ARRAYS FOR SATOB
+
+!          D. VASILJEVIC   ECMWF     19/9/94
+
+
+!     NAME            TYPE          MEANING
+!     ----            ----          -------
+!     NBCCMPOS          I        SATOB CLOUD MOTION COMP. METHOD POS.
+!     NBSIPPOS          I        SATOB INS. DATA USED IN PROC. POS.
+!     NBSPTPOS          I        SATOB DATA PROC. TECHNIQUE USED POS.
+
+      INTEGER NBCCMPOS(JPMXBST) 
+      INTEGER NBSIPPOS(JPMXBST) 
+      INTEGER NBSPTPOS(JPMXBST) 
+
+!-----------------------------------------------------------------------
+
+      END MODULE COMBUFR

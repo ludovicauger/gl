@@ -1,0 +1,97 @@
+      SUBROUTINE ASRE1BOAD(KFIELD,KM,PAOA,PSOA,PREEL)
+
+!**** *ASRE1BAD* - Recombine antisymmetric and symmetric parts, adjoint
+
+!     Purpose.
+!     --------
+!        To recombine the antisymmetric and symmetric parts of the
+!        Fourier arrays and update the correct parts of the state
+!        variables.
+
+!**   Interface.
+!     ----------
+!        *CALL* *ASRE1BOAD(LDIO,KFIELD,KGD,KLENB,KM,PAOA,PSOA,PREEL,PBUF)
+
+!        Explicit arguments :
+!        -------------------   KFIELD - number of fields
+!                              KM - zonal wavenumber
+!                              PAOA - antisymmetric part of Fourier
+!                              fields for zonal wavenumber KM
+!                              PSOA - symmetric part of Fourier
+!                              fields for zonal wavenumber KM
+!                              PREEL - gridpoint array
+!        Implicit arguments :  None
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.   None.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud and Philippe Courtier  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 95-04-13 F. Bouttier  from ASRE1BO
+!        Modified : 95-12-22 M.Hamrud    Change of PREEL layout
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NLEI3
+      USE YOMGEM   , ONLY : NDGLU    ,NSTAGP   ,NBDYSZ
+
+      IMPLICIT LOGICAL (L)
+
+
+      REAL PSOA(0:NLEI3,2*KFIELD),      PAOA(0:NLEI3,2*KFIELD)
+      REAL PREEL(NBDYSZ,KFIELD)
+
+!     ------------------------------------------------------------------
+
+!*       1.    RECOMBINATION  OF SYMMETRIC AND ANTSYMMETRIC PARTS.
+!              ---------------------------------------------------
+      IR=2*KM
+      II=2*KM+1
+      ISL=NDGNH-NDGLU(KM)+1
+      ISL=MAX(ISL,1)
+
+!     Security
+      DO JJ=0,NLEI3
+        DO JK=1,2*KFIELD
+          PSOA(JJ,JK)=0.
+          PAOA(JJ,JK)=0.
+        ENDDO
+      ENDDO
+
+!*       1.1      RECOMBINE
+
+      DO JFLD=1,KFIELD
+        IJR=2*(JFLD-1)+1
+        IJI=IJR+1
+!DIR$ IVDEP
+!OCL NOVREC
+        DO JGL=ISL,NDGNH
+          IGLS=NDGL+1-JGL
+          PSOA(JGL,IJI)= PREEL(II+1+NSTAGP(IGLS),JFLD)+
+     &     PREEL(II+1+NSTAGP(JGL) ,JFLD)
+          PAOA(JGL,IJI)=-PREEL(II+1+NSTAGP(IGLS),JFLD)+
+     &     PREEL(II+1+NSTAGP(JGL) ,JFLD)
+          PSOA(JGL,IJR)= PREEL(IR+1+NSTAGP(IGLS),JFLD)+
+     &     PREEL(IR+1+NSTAGP(JGL) ,JFLD)
+          PAOA(JGL,IJR)=-PREEL(IR+1+NSTAGP(IGLS),JFLD)+
+     &     PREEL(IR+1+NSTAGP(JGL) ,JFLD)
+        ENDDO
+      ENDDO
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE ASRE1BOAD
+

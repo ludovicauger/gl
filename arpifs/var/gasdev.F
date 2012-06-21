@@ -1,0 +1,74 @@
+      subroutine gasdev (pvec,klen)
+
+!**** *GASDEV*   -  Gaussian Random Number Generator.
+
+!     PURPOSE.
+!     --------
+
+!        To generate a vector of independent, normally distributed
+!        random numbers, each with zero mean and unit variance.
+
+!     INTERFACE.
+!     ----------
+
+!       *CALL* *GASDEV* (PVEC,KLEN)
+
+!       INPUT:   KLEN  -  Number of random numbers required.
+!       OUTPUT:  PVEC  -  Vector of random numbers.
+
+!     METHOD.
+!     -------
+
+!       The routine is a vectorized version of the routine 'gasdev'
+!       from the book Numerical Recipies (2nd edition, 1992, Press et
+!       al., Pub: CUP). It uses the Box-Muller method. See Numerical
+!       Recipies for a derivation.
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+
+!       Numerical Recipies, 2nd Edition, 1992, Press et al., pp 279-280
+
+!     AUTHOR.
+!     -------
+
+!     Mike Fisher *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+
+!     Original:   94:12:13
+!     Mike Fisher 96:08:01 - Improved vectorization on the Fujitsu
+
+!-----------------------------------------------------------------------
+
+      real pvec(klen),zv(klen+1)
+
+!--- generate random points in the square -1<x<1, -1<y<1
+
+      call random_number(zv)
+
+!--- generate gaussian deviates using Box-Muller method
+
+      ztwopi = 8.0*atan(1.0)
+
+      do j=1,klen-1,2
+        zfac = sqrt(-2.*log(zv(j)))
+        pvec(j  ) = zfac*cos(ztwopi*zv(j+1))
+        pvec(j+1) = zfac*sin(ztwopi*zv(j+1))
+      enddo
+
+!--- generate last point if klen is odd
+
+      if (mod(klen,2).ne.0) then
+        zfac = sqrt(-2.*log(zv(klen)))
+        pvec(klen) = zfac*cos(ztwopi*zv(klen+1))
+      endif
+
+      return
+      end
+
+

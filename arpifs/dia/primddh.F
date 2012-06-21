@@ -1,0 +1,38 @@
+      SUBROUTINE PRIMDDH (KMA,KDLO,KLOI,KLOF,KLA,CDTIT,KULOUT)
+!****
+
+!     IMPRESSION D'UN MASQUE ENTIER, D'UN TABLEAU ENTIER
+!     MISE AU POINT DDH
+!     ------------------------------------------------------------------
+
+!                               A.JOLY, 23/3/90
+
+!     KMA(KDLO,KLA) : MASQUE A IMPRIMER
+!      *** CETTE VERSION DE MISE AU POINT ADMET
+!         - L IMPRESSION DE 40 PSEUDO-LONGITUDES AU PLUS
+!         - L IMPRESSION DE VALEURS ENTRE 0 ET 99
+!      ***
+!     KLOI, KLOF : LONGITUDES DEBUT ET FIN
+!     CDTIT : TITRE D IMPRESSION
+!     KULOUT : UNITE LISTING
+
+      INTEGER KMA(KDLO,KLA)
+      CHARACTER *(*) CDTIT
+
+      WRITE (KULOUT,'(''1'')')
+      WRITE (KULOUT,*) ' DDH * DDH * DDH * DDH * DDH *'
+      WRITE (KULOUT,*) ' '
+      WRITE (KULOUT,*) CDTIT
+      WRITE (KULOUT,*) ' '
+
+      DO JLA = 1, KLA
+        WRITE (KULOUT,500) (KMA(JLO,JLA),JLO=KLOI,MIN(KLOF,40))
+  500   FORMAT (T5,40(I2,1X))
+      ENDDO
+
+      WRITE (KULOUT,'(//,T5,50(''-''))')
+
+      RETURN
+      END SUBROUTINE PRIMDDH
+
+

@@ -1,0 +1,78 @@
+      SUBROUTINE CHAR2INT(CDSTRING,KSTRING,KSTART,KEND,KNO)
+
+!**** SUBROUTINE CHAR2INT - STORE CHARACTER INTO INTEGER
+
+!        D. VASILJEVIC     ECMWF     04/07/94
+
+!     PURPOSE
+!     -------
+
+!        STORE CHARACTER INTO INTEGER
+
+!**   INTERFACE
+!     ---------
+
+!        CALL CHAR2INT(CDSTRING,KSTRING,KSTART,KEND,KNO)
+!     WHERE:
+!            CDSTRING= CH. STRING
+!            KSTRING = IMTEGER STORE
+!            KSTART  = START CH. POS.
+!            KEND    = END CH. POS.
+!            KNO     = NO. OF CH.
+
+!        CHAR2INT IS CALLED BY SUBROUTINES:
+
+!     METHOD
+!     ------
+
+!        INTERNAL READ
+
+
+!     EXTERNALS
+!     ---------
+
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+#include "implic.h"
+      CHARACTER*(*)
+     & CDSTRING
+
+!-----------------------------------------------------------------------
+
+      INTEGER
+     & KSTRING(      KNO)
+!*
+!-----------------------------------------------------------------------
+
+!        0.             PRESET
+!                       ------
+
+
+!*
+!-----------------------------------------------------------------------
+
+!        1.             CHARACTER TO INTEGER STORE
+!                       --------------------------
+
+
+!*          1.1         STORE IT (INTERNAL READ)
+
+      DO JSTO = KSTART,KEND
+        ISTO = (JSTO - KSTART) + 1
+        READ(CDSTRING(JSTO:JSTO),'(A1)') KSTRING(ISTO)
+      ENDDO
+!*
+!-----------------------------------------------------------------------
+
+!        2.             RETURN
+!                       ------
+
+      RETURN
+      END SUBROUTINE CHAR2INT
+
+

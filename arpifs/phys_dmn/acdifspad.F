@@ -1,0 +1,1598 @@
+      SUBROUTINE ACDIFSPAD (KIDIA,KFDIA,KLON,KTDIA,KLEV,
+!-----------------------------------------------------------------------
+! - INPUT  2D .
+     &                    PAPHI5,PAPHIF5,PDELP5,PRDELP5,PT5,PQ5,
+     &                    PU5,PV5,PKTROV5,PKUROV5,PXTROV5,PXUROV5,
+     &                    PAPHI,PAPHIF,PDELP,PRDELP,PT,PQ,
+     &                    PU,PV,PKTROV,PKUROV,PXTROV,PXUROV,
+! - INPUT  1D .
+     &                    PCDROV5,PCHROV5,PXDROV5,PXHROV5,
+     &                    PCDROV,PCHROV,PXDROV,PXHROV,
+     &                    PITM,PNEIJ,PQS,PTS,PNTS,PTS1,PQS1,
+! - OUTPUT 2D .
+     &                    PDIFTQ5,PDIFTS5,PSTRTU5,PSTRTV5,
+     &                    PDIFTQ,PDIFTS,PSTRTU,PSTRTV,
+! - OUTPUT 1D .
+     &                    PFCLL,PFCLN,PFCS,PFEVL,PFEVN,PLHS,
+! - LOCK ARGUMENTS .
+     &                    CDLOCK)
+
+!**** *ACDIFSPAD * - ADJOINT COMPUTATION OF VERTICAL TURBULENT
+!                    DIFFUSION - SIMPLIFIED
+
+!     Subject.
+!     --------
+!     Adjoint computation of:
+!     - COMPUTATION OF VERTICAL TURBULENT DIFFUSION INCLUDING A NEGATIVE
+!       HUMIDITY CORRECTION : VERTICAL TURBULENT FLUXES, CALL TO THE
+!       CHARNOCK FORMULA, THERMAL RADIATION FLUXES' CORRECTION AND ALL
+!       CORRESPONDING FLUXES AT THE SURFACE OR IN THE SOIL .
+!       SIMPLIFICATION OF ORIGINAL ACDIFUS IS BASED ON ASSUMPTION
+!       OF CONSTANT FIELDS FOR Ts and Qs.
+
+
+!**   Interface.
+!     ----------
+!        *CALL* *ACDIFSPAD*
+
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS FOR INPUT
+!     -------------------
+
+! - DIMENSIONAL PARAMETERS OF PHYSICS.
+
+! KIDIA      : START OF HORIZONTAL LOOP (IST in CPG)
+! KFDIA      : END OF HORIZONTAL LOOP.
+! KLON       : HORIZONTAL DIMENSION.
+! KTDIA      : START OF THE VERTICAL LOOP IN THE PHYSICS (1 IN GENERAL)
+! KLEV       : END OF VERTICAL LOOP AND VERTICAL DIMENSION "FULL LEVEL"
+!              (NFLEV in CPG)
+
+! - THE NAME OF THE PHYSICAL VARIABLES.
+
+! - 2D (0:KLEV) .
+
+! PAPHI      : GEOPOTENTIAL ON HALF LEVEL.
+! PKTROV     : VERTICAL EXCHANGE COEFFICIENT OF T AND Q IN KG/(M*M*S).
+! PKUROV     : VERTICAL EXCHANGE COEFFICIENT OF U AND V IN KG/(M*M*S).
+! PXTROV     : "ANTI-FIBRILLATION" MULTIPLICATOR OF PKTROV.
+! PXUROV     : "ANTI-FIBRILLATION" MULTIPLICATOR OF PKUROV.
+
+! The same but for the trajectory
+! -------------------------------
+! PAPHI5     : GEOPOTENTIAL ON HALF LEVEL.
+! PKTROV5    : VERTICAL EXCHANGE COEFFICIENT OF T AND Q IN KG/(M*M*S).
+! PKUROV5    : VERTICAL EXCHANGE COEFFICIENT OF U AND V IN KG/(M*M*S).
+! PXTROV5    : "ANTI-FIBRILLATION" MULTIPLICATOR OF PKTROV.
+! PXUROV5    : "ANTI-FIBRILLATION" MULTIPLICATOR OF PKUROV.
+
+
+! - 2D (1:KLEV) .
+
+! PAPHIF     : GEOPOTENTIAL ON FULL LEVELS.
+! PDELP      : LAYER THICKNESS IN PRESSURE UNITS.
+! PQ         : SPECIFIC HUMIDITY OF WATER VAPOR.
+! PRDELP     : INVERSE VALUE OF LAYER THICKNESS (OF PDELP).
+! PT         : TEMPERATURE.
+! PU         : X - COMPONENT OF WIND.
+! PV         : Y - COMPONENT OF WIND.
+
+! The same but for trajectory
+! ---------------------------
+! PAPHIF5    : GEOPOTENTIAL ON FULL LEVELS.
+! PDELP5     : LAYER THICKNESS IN PRESSURE UNITS.
+! PQ5        : SPECIFIC HUMIDITY OF WATER VAPOR.
+! PRDELP5    : INVERSE VALUE OF LAYER THICKNESS (OF PDELP).
+! PT5        : TEMPERATURE.
+! PU5        : X - COMPONENT OF WIND.
+! PV5        : Y - COMPONENT OF WIND.
+
+! - 1D (PROGNOSTIC) .
+
+! PTS        : SURFACE TEMPERATURE.
+! PNTS       : SURFACE TEMPERATURE AT TIME t+dt.
+! PQS        : SURFACE SPECIFIC HUMIDITY.
+! PQS1       : SURFACE SPECIFIC HUMIDITY AT t+dt.
+
+! - 1D (GEOGRAPHIQUE) .
+
+! PITM       : LAND/SEA MASK.
+
+! - 1D (DIAGNOSTIQUE) .
+
+! PCDROV     : PCD RENORME EN DENSITE FOIS VITESSE.
+! PCHROV     : PCH RENORME EN DENSITE FOIS VITESSE.
+! PNEIJ      : FRACTION OF SOIL COVERED BY SNOW.
+! PQS        : SURFACE SPECIFIC HUMIDITY.
+! PXDROV     : "ANTI-FIBRILLATION" MULTIPLICATOR OF PCDROV.
+! PXHROV     : "ANTI-FIBRILLATION" MULTIPLICATOR OF PCHROV.
+
+! The same but for trajectory
+! ---------------------------
+! PCDROV5    : PCD RENORME EN DENSITE FOIS VITESSE.
+! PCHROV5    : PCH RENORME EN DENSITE FOIS VITESSE.
+! PXDROV5    : "ANTI-FIBRILLATION" MULTIPLICATOR OF PCDROV.
+! PXHROV5    : "ANTI-FIBRILLATION" MULTIPLICATOR OF PCHROV.
+
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS FOR OUTPUT.
+!     ---------------------
+
+! - 2D (0:KLEV) .
+
+! PDIFTQ     : TURBULENT FLUX (INC. Q NEGATIVE) OF SPECIFIC HUMIDITY.
+! PDIFTS     : TURBULENT FLUX OF ENTHALPY (OR DRY STATIC ENERGY).
+! PSTRTU     : TURBULENT FLUX OF MOMENTUM "U".
+! PSTRTV     : TURBULENT FLUX OF MOMENTUM "V".
+
+! The same but for trajectory
+! ---------------------------
+! PDIFTQ5    : TURBULENT FLUX (INC. Q NEGATIVE) OF SPECIFIC HUMIDITY.
+! PDIFTS5    : TURBULENT FLUX OF ENTHALPY (OR DRY STATIC ENERGY).
+! PSTRTU5    : TURBULENT FLUX OF MOMENTUM "U".
+! PSTRTV5    : TURBULENT FLUX OF MOMENTUM "V".
+
+! - 1D (DIAGNOSTIC) .
+
+! PFCLL      : LATENT HEAT FLUX OVER LIQUID WATER (OR WET SOIL).
+! PFCLN      : LATENT HEAT FLUX OVER SNOW (OR ICE).
+! PFCS       : SENSIBLE HEAT FLUX AT SURFACE LEVEL.
+! PFEVL      : WATER VAPOR FLUX OVER LIQUID WATER (OR WET SOIL).
+! PFEVN      : WATER VAPOR FLUX OVER SNOW (OR ICE).
+! PLHS       : LATENT HEAT AT THE SURFACE.
+
+!-----------------------------------------------------------------------
+
+! -   IMPLICIT ARGUMENTS
+!     -------------------
+
+! COMMON/YOMPHY /
+! COMMON/YOMCST /
+! COMMON/YOMPHY0/
+! COMMON/YOMPHY1/
+! COMMON/YOMPHY2/
+! COMMON/FCTTRM/
+
+!-----------------------------------------------------------------------
+
+!     Externals.
+!     ----------
+
+!     Methode.
+!     --------
+
+!     Authors.
+!     --------
+!          95-11, M.Janiskova
+
+!     Modifications.
+!     --------------
+!        97-08, introduce CDLOCK - J.M. Piriou.
+
+!-----------------------------------------------------------------------
+
+
+      USE YOMPHY   , ONLY : LNEIGE
+      USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RV       ,
+     &            RCPD     ,RCPV     ,RCW      ,RCS      ,RBETW    ,
+     &            RGAMW    ,RBETD    ,RGAMD
+      USE YOMPHY1  , ONLY : TMERGL
+      USE YOMPHY2  , ONLY : TSPHY
+
+      IMPLICIT LOGICAL (L)
+      IMPLICIT DOUBLE PRECISION (Z)
+
+
+      CHARACTER*7 CDLOCK
+      REAL PKTROV(KLON,0:KLEV),PKUROV(KLON,0:KLEV),PXUROV(KLON,0:KLEV)
+     &    ,PXTROV(KLON,0:KLEV),PDIFTQ(KLON,0:KLEV),PDIFTS(KLON,0:KLEV)
+     &    ,PSTRTU(KLON,0:KLEV),PSTRTV(KLON,0:KLEV),PAPHI(KLON,0:KLEV)
+     &    ,PAPHIF(KLON,KLEV),PDELP(KLON,KLEV),PRDELP(KLON,KLEV)
+     &    ,PQ(KLON,KLEV),PT(KLON,KLEV),PU(KLON,KLEV)
+     &    ,PV(KLON,KLEV),PCDROV(KLON),PCHROV(KLON),PITM(KLON)
+     &    ,PNEIJ(KLON),PNTS(KLON),PQS(KLON),PTS(KLON)
+     &    ,PQS1(KLON),PTS1(KLON)
+     &    ,PFCLL(KLON),PFCLN(KLON),PFCS(KLON),PLHS(KLON)
+     &    ,PFEVL(KLON),PFEVN(KLON),PXDROV(KLON),PXHROV(KLON)
+      DOUBLE PRECISION ZKTROV(KLON,0:KLEV),ZKUROV(KLON,0:KLEV)
+     &    ,ZXUROV(KLON,0:KLEV),ZXTROV(KLON,0:KLEV)
+     &    ,ZDIFTQ(KLON,0:KLEV),ZDIFTS(KLON,0:KLEV)
+     &    ,ZSTRTU(KLON,0:KLEV),ZSTRTV(KLON,0:KLEV),ZAPHI(KLON,0:KLEV)
+     &    ,ZAPHIF(KLON,KLEV),ZDELP(KLON,KLEV),ZRDELP(KLON,KLEV)
+     &    ,ZQ(KLON,KLEV),ZT(KLON,KLEV),ZU(KLON,KLEV)
+     &    ,ZV(KLON,KLEV),ZCDROV(KLON),ZCHROV(KLON),ZITM(KLON)
+     &    ,ZNEIJ(KLON),ZNTS(KLON),ZQS(KLON),ZTS(KLON)
+     &    ,ZQS1(KLON),ZTS1(KLON)
+     &    ,ZFCLL(KLON),ZFCLN(KLON),ZFCS(KLON),ZPLHS(KLON)
+     &    ,ZFEVL(KLON),ZFEVN(KLON),ZXDROV(KLON),ZXHROV(KLON)
+      DOUBLE PRECISION ZKSRV(KLON,0:KLEV),ZXTRO(KLON,0:KLEV)
+     &    ,ZXURO(KLON,0:KLEV),ZFCQNG(KLON,0:KLEV)
+     &    ,ZDSE(KLON,KLEV),ZIPOI(KLON,KLEV),ZPOID(KLON,KLEV)
+     &    ,ZN1(KLON,KLEV),ZN2(KLON,KLEV),ZN3(KLON,KLEV),ZN4(KLON,KLEV)
+     &    ,ZQCOR(KLON,KLEV),ZSUB1(KLON,KLEV),ZSUB2(KLON,KLEV)
+     &    ,ZCP(KLON,KLEV)
+     &    ,ZCHRS(KLON),ZDSES1(KLON),ZDLLS(KLON),ZDLLW(KLON)
+     &    ,ZDLS(KLON),ZLHS(KLON),ZLHW(KLON),ZPN(KLON)
+     &    ,ZXDRO(KLON),ZXSRO(KLON),ZCPS1(KLON)
+
+      REAL PKTROV5(KLON,0:KLEV),PKUROV5(KLON,0:KLEV)
+     &    ,PXUROV5(KLON,0:KLEV),PXTROV5(KLON,0:KLEV)
+     &    ,PSTRTU5(KLON,0:KLEV),PSTRTV5(KLON,0:KLEV)
+     &    ,PDIFTQ5(KLON,0:KLEV),PDIFTS5(KLON,0:KLEV)
+     &    ,PAPHI5(KLON,0:KLEV)
+     &    ,PAPHIF5(KLON,KLEV),PDELP5(KLON,KLEV),PRDELP5(KLON,KLEV)
+     &    ,PQ5(KLON,KLEV),PT5(KLON,KLEV),PU5(KLON,KLEV)
+     &    ,PV5(KLON,KLEV)
+     &    ,PCDROV5(KLON),PCHROV5(KLON),PXDROV5(KLON),PXHROV5(KLON)
+      DOUBLE PRECISION ZKTROV5(KLON,0:KLEV),ZKUROV5(KLON,0:KLEV)
+     &    ,ZXUROV5(KLON,0:KLEV),ZXTROV5(KLON,0:KLEV)
+     &    ,ZSTRTU5(KLON,0:KLEV),ZSTRTV5(KLON,0:KLEV)
+     &    ,ZDIFTQ5(KLON,0:KLEV),ZDIFTS5(KLON,0:KLEV)
+     &    ,ZAPHI5(KLON,0:KLEV)
+     &    ,ZAPHIF5(KLON,KLEV),ZDELP5(KLON,KLEV),ZRDELP5(KLON,KLEV)
+     &    ,ZQ5(KLON,KLEV),ZT5(KLON,KLEV),ZU5(KLON,KLEV)
+     &    ,ZV5(KLON,KLEV)
+     &    ,ZCDROV5(KLON),ZCHROV5(KLON),ZXDROV5(KLON),ZXHROV5(KLON)
+      DOUBLE PRECISION ZKSRV5(KLON,0:KLEV),ZXTRO5(KLON,0:KLEV)
+     &    ,ZXURO5(KLON,0:KLEV),ZFCQNG5(KLON,0:KLEV)
+     &    ,ZDSE5(KLON,KLEV),ZIPOI5(KLON,KLEV),ZPOID5(KLON,KLEV)
+     &    ,ZN15(KLON,KLEV),ZN25(KLON,KLEV),ZN35(KLON,KLEV)
+     &    ,ZN45(KLON,KLEV),ZQCOR5(KLON,KLEV),ZSUB15(KLON,KLEV)
+     &    ,ZSUB25(KLON,KLEV),ZCP5(KLON,KLEV),ZQCORP5(KLON,KLEV)
+     &    ,ZMUL15(KLON,KLEV),ZELIM15(KLON,KLEV),ZNB15(KLON,KLEV)
+     &    ,ZNB25(KLON,KLEV),ZMUL25(KLON,KLEV),ZELIM25(KLON,KLEV)
+     &    ,ZNB35(KLON,KLEV),ZNB45(KLON,KLEV)
+     &    ,ZCHRS5(KLON),ZDLLS5(KLON),ZDLLW5(KLON),ZDLS5(KLON)
+     &    ,ZXDRO5(KLON),ZXSRO5(KLON),ZDLDQ5(KLON),ZFQ5(KLON)
+     &    ,ZFENT5(KLON),ZDSES15(KLON)
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+      IF(CDLOCK.NE.'DIFSPAD') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+
+!*
+!     ------------------------------------------------------------------
+!     I - AUXILIARY CONSTANTS.
+
+
+      ZCPVMD=RCPV-RCPD
+      ZCPVMW=RCPV-RCW
+      ZCPVMS=RCPV-RCS
+
+!*
+!     ------------------------------------------------------------------
+!     II - COMPUTATION OF DERIVED PARAMETERS AND SECURITY CONSTANT (FOR
+!     CSDT).
+
+
+      ZGDT=RG*TSPHY
+      ZGDTI=1./ZGDT
+      ZPUL=2.*RPI/RDAY
+
+      ZEPS1=1.E-08
+
+      ZZ0=0.
+      ZZ1=1.
+
+!     Conversion from single to double precision
+
+      DO JLON=KIDIA,KFDIA
+
+        DO JLEV=KTDIA,KLEV
+          ZAPHIF5(JLON,JLEV)=PAPHIF5(JLON,JLEV)
+          ZDELP5(JLON,JLEV)=PDELP5(JLON,JLEV)
+          ZRDELP5(JLON,JLEV)=PRDELP5(JLON,JLEV)
+          ZT5(JLON,JLEV)=PT5(JLON,JLEV)
+          ZQ5(JLON,JLEV)=PQ5(JLON,JLEV)
+          ZU5(JLON,JLEV)=PU5(JLON,JLEV)
+          ZV5(JLON,JLEV)=PV5(JLON,JLEV)
+        ENDDO
+
+        DO JLEV=0,KLEV
+          ZAPHI5(JLON,JLEV)=PAPHI5(JLON,JLEV)
+          ZKTROV5(JLON,JLEV)=PKTROV5(JLON,JLEV)
+          ZKUROV5(JLON,JLEV)=PKUROV5(JLON,JLEV)
+          ZXTROV5(JLON,JLEV)=PXTROV5(JLON,JLEV)
+          ZXUROV5(JLON,JLEV)=PXUROV5(JLON,JLEV)
+        ENDDO
+
+        ZCDROV5(JLON)=PCDROV5(JLON)
+        ZCHROV5(JLON)=PCHROV5(JLON)
+        ZXDROV5(JLON)=PXDROV5(JLON)
+        ZXHROV5(JLON)=PXHROV5(JLON)
+
+        ZITM(JLON)=PITM(JLON)
+        ZNEIJ(JLON)=PNEIJ(JLON)
+        ZQS(JLON)=PQS(JLON)
+        ZTS(JLON)=PTS(JLON)
+        ZNTS(JLON)=PNTS(JLON)
+        ZTS1(JLON)=PTS1(JLON)
+        ZQS1(JLON)=PQS1(JLON)
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     0. 3 - Computation of specific heat at constant pressure for air
+!     Cp and at the surface Cps
+
+! - TEMPORARY 1D.
+
+! ZCPS1    : VALUE OF Cp AT THE SURFACE
+
+! For the trajectory
+! ------------------
+! - TEMPORARY 2D.
+
+! ZCP5     : VALUE OF ATMOSPHERIC Cp
+
+
+
+      DO JLON=KIDIA,KFDIA
+        ZCPS1(JLON)=RCPD+ZCPVMD*ZQS1(JLON)
+
+        DO JLEV=KTDIA,KLEV
+          ZCP5(JLON,JLEV)=RCPD*(1.-ZQ5(JLON,JLEV))+RCPV*ZQ5(JLON,JLEV)
+        ENDDO
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     0. 4 - Preliminary computations of dry static energy, specific
+!     humidity corrected of its negative values through upwards pumping
+!     (expect in the case of the lowest level assumed to posses a
+!     fictitious source at the surface) and of layers' characteristics
+!     in the units of the normalized exchange coefficients (kg/m**2/s)
+!     for "POID" and its inverse for "IPOI".
+
+
+! For the trajectory
+! ------------------
+! - TEMPORARY(S) 2D (0:KLEV) .
+
+! ZXURO5    : ZKUROV MODIFIED TO ATTENUATE FIBRILLATIONS.
+! ZFCQNG5   : PSEUDO-FLUX OF WATER TO CORRECT FOR Q<0.
+
+! - TEMPORARY(S) 2D (1:KLEV) .
+
+! ZPOID5    : DP/(RG*DT) FOR A GIVEN LAYER AND A GIVEN TIME STEP.
+! ZIPOI5    : INVERSE OF ZPOID.
+! ZDSE5     : LOCAL ARRAY FOR DRY STATIC ENERGIES.
+! ZQCOR5    : LOCAL ARRAY FOR Q AFTER CORRECTION OF NEGATIVE VALUES.
+
+! - TEMPORARY 1D.
+
+! ZXDRO5    : ZCDROV MODIFIED TO ATTENUATE FIBRILLATIONS.
+! ZDSES15   : LOCAL ARRAY FOR DRY STATIC ENERGIES AT THE SURFACE.
+
+
+
+      DO JLON=KIDIA,KFDIA
+        ZFCQNG5(JLON,KTDIA-1)=0.
+        ZDSES15(JLON)=ZCPS1(JLON)*ZTS1(JLON)+PAPHI5(JLON,KLEV)
+      ENDDO
+
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA
+          ZPOID5(JLON,JLEV)=ZDELP5(JLON,JLEV)*ZGDTI
+          ZIPOI5(JLON,JLEV)=ZRDELP5(JLON,JLEV)*ZGDT
+          ZDSE5(JLON,JLEV)=ZCP5(JLON,JLEV)*ZT5(JLON,JLEV)+ZAPHIF5(JLON,
+     &     JLEV)
+
+          ZQCORP5(JLON,JLEV)=ZQ5(JLON,JLEV)
+     &     +ZFCQNG5(JLON,JLEV-1)*ZIPOI5(JLON,JLEV)
+          ZFCQNG5(JLON,JLEV)=-DMAX1(ZZ0,-ZQCORP5(JLON,JLEV))
+     &     *ZPOID5(JLON,JLEV)
+          ZQCOR5(JLON,JLEV)=ZQCORP5(JLON,JLEV)
+     &     +DMAX1(ZZ0,-ZQCORP5(JLON,JLEV))
+        ENDDO
+      ENDDO
+
+!     Potential "anti/fibrillation" amplification of the exchange
+!     coefficients.
+
+      DO JLON=KIDIA,KFDIA
+        ZXDRO5(JLON)=ZCDROV5(JLON)*ZXDROV5(JLON)
+      ENDDO
+
+      DO JLEV=KTDIA,KLEV-1
+        DO JLON=KIDIA,KFDIA
+          ZXURO5(JLON,JLEV)=ZKUROV5(JLON,JLEV)*ZXUROV5(JLON,JLEV)
+
+        ENDDO
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     0. 5  - Computations for momentum / elimination part. In all the
+!     following one will use ZELIM1 and ZELIM2 (1 for the couple U,V
+!     and 2 for the couple S,Q) to name the subdiagonal element by
+!     which one should multiply the preceeding line to eliminate it by
+!     substraction and ZMUL1 and ZMUL2 (1 for the couple U,V and
+!     2 for the couple S,Q) to name the multyplying factor to put the
+!     main diagonal to "1". ZSUB1 and ZSUB2 will contain the modified
+!     superdiagonal coefficients that will be used in the substitution
+!     (1 for the couple U,V and 2 for Q,S) and ZN1, ZN2, ZN3 and ZN4
+!     will contain the right hand sides due to become the final values
+!     (1 for U, 2 for V, 3 for S and 4 for Q).
+
+
+! For the trajectory
+! ------------------
+! - TEMPORARY(S) 2D (1:KLEV) .
+
+! ZSUB15    : ARRAY OF COEFFICIENTS FOR THE U,V SUBSTITUTION.
+! ZSUB25    : ARRAY OF COEFFICIENTS FOR THE S,Q SUBSTITUTION.
+! ZN15      : ARRAY OF RIGH HAND SIDES FOR U.
+! ZN25      : ARRAY OF RIGHT HAND SIDES FOR V.
+! ZN35      : ARRAY OF RIGH HAND SIDES FOR S (S=CP*T+PHI).
+! ZN45      : ARRAY OF RIGHT HAND SIDES FOR Q.
+
+
+
+!     Elimination at the top.
+
+      DO JLON=KIDIA,KFDIA
+        ZMUL15(JLON,KTDIA)=1./(1.+ZXURO5(JLON,KTDIA)*ZIPOI5(JLON,KTDIA))
+        ZSUB15(JLON,KTDIA)=ZMUL15(JLON,KTDIA)*ZXURO5(JLON,KTDIA)
+     &   *ZIPOI5(JLON,KTDIA)
+
+        ZN15(JLON,KTDIA)=ZMUL15(JLON,KTDIA)*ZU5(JLON,KTDIA)
+        ZN25(JLON,KTDIA)=ZMUL15(JLON,KTDIA)*ZV5(JLON,KTDIA)
+      ENDDO
+
+!     Elimination for a standard level.
+
+      DO JLEV=KTDIA+1,KLEV-1
+        DO JLON=KIDIA,KFDIA
+          ZELIM15(JLON,JLEV)=ZXURO5(JLON,JLEV-1)*ZIPOI5(JLON,JLEV)
+          ZMUL15(JLON,JLEV)=1./(1.+ZELIM15(JLON,JLEV)
+     &     *(1.-ZSUB15(JLON,JLEV-1))+ZXURO5(JLON,JLEV)
+     &     *ZIPOI5(JLON,JLEV))
+          ZSUB15(JLON,JLEV)=ZMUL15(JLON,JLEV)*ZXURO5(JLON,JLEV)
+     &     *ZIPOI5(JLON,JLEV)
+
+          ZN15(JLON,JLEV)=ZMUL15(JLON,JLEV)*(ZU5(JLON,JLEV)
+     &     +ZELIM15(JLON,JLEV)*ZN15(JLON,JLEV-1))
+          ZN25(JLON,JLEV)=ZMUL15(JLON,JLEV)*(ZV5(JLON,JLEV)
+     &     +ZELIM15(JLON,JLEV)*ZN25(JLON,JLEV-1))
+        ENDDO
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     0. 6 - Computation for momentum: surface condition, "Charnock-type"
+!     calculation then substitution with fluxes' computation at all
+!     levels.
+
+
+
+!     Surface calculations.
+
+      DO JLON=KIDIA,KFDIA
+        ZELIM15(JLON,KLEV)=ZXURO5(JLON,KLEV-1)*ZIPOI5(JLON,KLEV)
+        ZMUL15(JLON,KLEV)=1./(1.+ZELIM15(JLON,KLEV)
+     &   *(1.-ZSUB15(JLON,KLEV-1))+ZXDRO5(JLON)
+     &   *ZIPOI5(JLON,KLEV))
+
+        ZN15(JLON,KLEV)=ZMUL15(JLON,KLEV)*(ZU5(JLON,KLEV)
+     &   +ZELIM15(JLON,KLEV)*ZN15(JLON,KLEV-1))
+        ZN25(JLON,KLEV)=ZMUL15(JLON,KLEV)*(ZV5(JLON,KLEV)
+     &   +ZELIM15(JLON,KLEV)*ZN25(JLON,KLEV-1))
+
+        ZSTRTU5(JLON,KLEV)=ZCDROV5(JLON)*ZN15(JLON,KLEV)
+        ZSTRTV5(JLON,KLEV)=ZCDROV5(JLON)*ZN25(JLON,KLEV)
+      ENDDO
+
+!     Back-substitution for a standard layer and at the top.
+
+      DO JLEV=KLEV-1,KTDIA,-1
+        DO JLON=KIDIA,KFDIA
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZNB15(JLON,JLEV)=ZN15(JLON,JLEV)+ZSUB15(JLON,JLEV)
+     &       *ZN15(JLON,JLEV+1)
+            ZNB25(JLON,JLEV)=ZN25(JLON,JLEV)+ZSUB15(JLON,JLEV)
+     &       *ZN25(JLON,JLEV+1)
+
+            ZSTRTU5(JLON,JLEV)=ZKUROV5(JLON,JLEV)*(ZNB15(JLON,JLEV)
+     &       -ZN15(JLON,JLEV+1))
+            ZSTRTV5(JLON,JLEV)=ZKUROV5(JLON,JLEV)*(ZNB25(JLON,JLEV)
+     &       -ZN25(JLON,JLEV+1))
+          ELSE
+            ZNB15(JLON,JLEV)=ZN15(JLON,JLEV)+ZSUB15(JLON,JLEV)
+     &       *ZNB15(JLON,JLEV+1)
+            ZNB25(JLON,JLEV)=ZN25(JLON,JLEV)+ZSUB15(JLON,JLEV)
+     &       *ZNB25(JLON,JLEV+1)
+
+            ZSTRTU5(JLON,JLEV)=ZKUROV5(JLON,JLEV)*(ZNB15(JLON,JLEV)
+     &       -ZNB15(JLON,JLEV+1))
+            ZSTRTV5(JLON,JLEV)=ZKUROV5(JLON,JLEV)*(ZNB25(JLON,JLEV)
+     &       -ZNB25(JLON,JLEV+1))
+          ENDIF
+        ENDDO
+      ENDDO
+
+!     Upper boundary condition.
+
+      DO JLON=KIDIA,KFDIA
+        ZSTRTU5(JLON,KTDIA-1)=0.
+        ZSTRTV5(JLON,KTDIA-1)=0.
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     0. 7 - Preliminary computations at the surface for the coupling of
+!     the implicit solutions in S and Q through the TS value (one will
+!     have two values, a priori identical, of the normalized CH
+!     coeeficient to allow sensitivity studies for sensible/latent
+!     heats).
+
+
+      DO JLON=KIDIA,KFDIA
+
+!     Computations corresponding to evaporation/sublimation.
+
+! - TEMPORARY(S) 1D .
+
+! ZPN       : PROPORTION OF THE SURFACE EVAPORATING IN ICE PHASE.
+
+        IF (LNEIGE) THEN
+          ZPN(JLON)=ZITM(JLON)*ZNEIJ(JLON)+(1.-ZITM(JLON))
+     &     *DMAX1(ZZ0,DSIGN(ZZ1,TMERGL-ZTS(JLON)))
+        ELSE
+          ZPN(JLON)=0.
+        ENDIF
+
+!     Computation of the weighted latent heat and of its two components
+!     through calls to the defined function.
+
+! - TEMPORARY(S) 1D .
+
+! ZLHW      : CONTRIBUTION OF THE LIQUID PHASE TO THE LATENT HEAT.
+! ZLHS      : CONTRIBUTION OF THE ICE PHASE TO THE LATENT HEAT.
+
+        ZLHW(JLON)=(1.-ZPN(JLON))*RV * (
+     &   ( RBETW+ZZ0*RBETD )
+     &   - ( RGAMW+ZZ0*RGAMD ) * ZTS(JLON))
+        ZLHS(JLON)=ZPN(JLON)*RV * (
+     &   ( RBETW+ZZ1*RBETD )
+     &   - ( RGAMW+ZZ1*RGAMD ) * ZTS(JLON))
+        ZPLHS(JLON)=ZLHW(JLON)+ZLHS(JLON)
+
+!     Differentiation between the surface exchange coefficients for
+!     latent/sensible heat.
+
+!     Potential "anti-fibrillation" amplification of the exchange
+!     coefficients.
+
+! For trajectory
+! ---------------
+! - TEMPORARY(S) 1D .
+
+! ZCHRS5    : EXCHANGE COEFFICIENT ZCHROV FOR SENSIBLE HEAT.
+! ZXSRO5    : ZCHRS MODIFIED TO ATTENUATE FIBRILLATIONS.
+
+        ZCHRS5(JLON)=ZCHROV5(JLON)
+        ZXSRO5(JLON)=ZCHRS5(JLON)*ZXHROV5(JLON)
+
+!     Contribution to the coefficients of the tridiagonal matrix.
+
+
+! For trajectory
+! --------------
+! - TEMPORARY(S) 1D .
+
+! ZDLS5     : TEMPERATURE DERIVATIVE OF THE TOTAL FLUX ; SENSIBLE PART.
+! ZDLLW5    : AS ZDLS ; MINUS LATENT PART, LIQUID PHASE.
+! ZDLLS5    : AS ZDLS ; MINUS LATENT PART, ICE PHASE.
+
+        ZDLS5(JLON)=(ZQS(JLON)-ZQ5(JLON,KLEV))*ZCHRS5(JLON)*ZCPVMD
+        ZDLLW5(JLON)=(ZQS(JLON)-ZQ5(JLON,KLEV))*ZCHRS5(JLON)*ZCPVMW*(1.
+     &   -ZPN(JLON))
+        ZDLLS5(JLON)=(ZQS(JLON)-ZQ5(JLON,KLEV))*ZCHRS5(JLON)*ZCPVMS
+     &   *ZPN(JLON)
+        ZDLDQ5(JLON)=ZDLLW5(JLON)+ZDLLS5(JLON)-ZDLS5(JLON)*ZTS(JLON)
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     0. 8 - Computation for temperature and specific humidity:
+!     elimination part. Like at the surface one differentiates the
+!     (a priori equal) normalized coefficients for S and Q.
+
+
+! The same but for trajectory
+! ---------------------------
+! - TEMPORARY(S) 2D (0:KLEV) .
+
+! ZKSRV5    : VALUE (DUPLICATED FROM ZKTROV) FOR THE S DIFFUSION.
+! ZXTRO5    : ZKSRV MODIFIED TO ATTENUATE FIBRILLATIONS.
+
+
+
+!     The vertical exchange coefficient for S and Q.
+
+!     Potential "anti-fibrillation" amplification of the exchange
+!     coefficient.
+
+      DO JLEV=KTDIA,KLEV-1
+        DO JLON=KIDIA,KFDIA
+          ZKSRV5(JLON,JLEV)=ZKTROV5(JLON,JLEV)
+          ZXTRO5(JLON,JLEV)=ZKSRV5(JLON,JLEV)*ZXTROV5(JLON,JLEV)
+        ENDDO
+      ENDDO
+
+!     Top elimination for the dry static energy, S and for the specific
+!     humidity corrected from negative values, Q.
+
+      DO JLON=KIDIA,KFDIA
+        ZMUL25(JLON,KTDIA)=1./(1.+ZXTRO5(JLON,KTDIA)*ZIPOI5(JLON,KTDIA))
+        ZSUB25(JLON,KTDIA)=ZMUL25(JLON,KTDIA)*ZXTRO5(JLON,KTDIA)
+     &   *ZIPOI5(JLON,KTDIA)
+
+        ZN35(JLON,KTDIA)=ZMUL25(JLON,KTDIA)*ZDSE5(JLON,KTDIA)
+        ZN45(JLON,KTDIA)=ZMUL25(JLON,KTDIA)*ZQCOR5(JLON,KTDIA)
+      ENDDO
+
+!     Elimination for a standard layer for S and Q.
+
+      DO JLEV=KTDIA+1,KLEV-1
+        DO JLON=KIDIA,KFDIA
+          ZELIM25(JLON,JLEV)=ZXTRO5(JLON,JLEV-1)*ZIPOI5(JLON,JLEV)
+          ZMUL25(JLON,JLEV)=1./(1.+ZELIM25(JLON,JLEV)
+     &     *(1.-ZSUB25(JLON,JLEV-1))+ZXTRO5(JLON,JLEV)
+     &     *ZIPOI5(JLON,JLEV))
+          ZSUB25(JLON,JLEV)=ZMUL25(JLON,JLEV)*ZXTRO5(JLON,JLEV)
+     &     *ZIPOI5(JLON,JLEV)
+
+          ZN35(JLON,JLEV)=ZMUL25(JLON,JLEV)*(ZDSE5(JLON,JLEV)
+     &     +ZELIM25(JLON,JLEV)*ZN35(JLON,JLEV-1))
+          ZN45(JLON,JLEV)=ZMUL25(JLON,JLEV)*(ZQCOR5(JLON,JLEV)
+     &     +ZELIM25(JLON,JLEV)*ZN45(JLON,JLEV-1))
+        ENDDO
+      ENDDO
+
+!     Surface elimination calculation for S and Q.
+
+      DO JLON=KIDIA,KFDIA
+        ZELIM25(JLON,KLEV)=ZXTRO5(JLON,KLEV-1)*ZIPOI5(JLON,KLEV)
+        ZMUL25(JLON,KLEV)=1./(1.+ZELIM25(JLON,KLEV)
+     &   *(1.-ZSUB25(JLON,KLEV-1))
+     &   +ZXSRO5(JLON)*ZIPOI5(JLON,KLEV))
+
+        ZN35(JLON,KLEV)=ZMUL25(JLON,KLEV)*(ZDSE5(JLON,KLEV)
+     &   +ZXSRO5(JLON)*ZIPOI5(JLON,KLEV)*ZDSES15(JLON)
+     &   +ZELIM25(JLON,KLEV)*ZN35(JLON,KLEV-1))
+        ZN45(JLON,KLEV)=ZMUL25(JLON,KLEV)*(ZQCOR5(JLON,KLEV)
+     &   +ZXSRO5(JLON)*ZIPOI5(JLON,KLEV)*ZQS1(JLON)
+     &   +ZELIM25(JLON,KLEV)*ZN45(JLON,KLEV-1))
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     0. 9 - Computations for temperature and specific humidity :
+!     back-substitution part and calculation of fluxes at all levels as
+!     well as at the surface and in the soil.
+
+
+
+!     Surface and soil fluxes.
+
+
+      DO JLON=KIDIA,KFDIA
+        ZFQ5(JLON)=ZCHRS5(JLON)*(ZN45(JLON,KLEV)-ZQS1(JLON))
+
+        ZFENT5(JLON)=ZCHRS5(JLON)*(ZN35(JLON,KLEV)-ZDSES15(JLON))
+
+        ZDIFTQ5(JLON,KLEV)=ZFQ5(JLON)+ZFCQNG5(JLON,KLEV)
+        ZDIFTS5(JLON,KLEV)=ZFENT5(JLON) 
+      ENDDO
+
+!     Back-substitution for a standard level and at the top for S and Q.
+!     Atmospheric fluxes.
+
+      DO JLEV=KLEV-1,KTDIA,-1
+        DO JLON=KIDIA,KFDIA
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZNB35(JLON,JLEV)=ZN35(JLON,JLEV)+ZSUB25(JLON,JLEV)
+     &       *ZN35(JLON,JLEV+1)
+
+            ZNB45(JLON,JLEV)=ZN45(JLON,JLEV)+ZSUB25(JLON,JLEV)
+     &       *ZN45(JLON,JLEV+1)
+          ELSE
+            ZNB35(JLON,JLEV)=ZN35(JLON,JLEV)+ZSUB25(JLON,JLEV)
+     &       *ZNB35(JLON,JLEV+1)
+
+            ZNB45(JLON,JLEV)=ZN45(JLON,JLEV)+ZSUB25(JLON,JLEV)
+     &       *ZNB45(JLON,JLEV+1)
+          ENDIF
+
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZDIFTQ5(JLON,JLEV)=ZKSRV5(JLON,JLEV)*(ZNB45(JLON,JLEV)
+     &       -ZN45(JLON,JLEV+1))+ZFCQNG5(JLON,JLEV)
+            ZDIFTS5(JLON,JLEV)=ZKSRV5(JLON,JLEV)*(ZNB35(JLON,JLEV)
+     &       -ZN35(JLON,JLEV+1))
+          ELSE
+            ZDIFTQ5(JLON,JLEV)=ZKSRV5(JLON,JLEV)*(ZNB45(JLON,JLEV)
+     &       -ZNB45(JLON,JLEV+1))+ZFCQNG5(JLON,JLEV)
+            ZDIFTS5(JLON,JLEV)=ZKSRV5(JLON,JLEV)*(ZNB35(JLON,JLEV)
+     &       -ZNB35(JLON,JLEV+1))
+          ENDIF
+        ENDDO
+      ENDDO
+
+
+!     Upper boundary condition.
+
+      DO JLON=KIDIA,KFDIA
+        ZDIFTQ5(JLON,KTDIA-1)=0.      
+        ZDIFTS5(JLON,KTDIA-1)=0.      
+      ENDDO
+
+!     Conversion from double to single precision
+
+      DO JLON=KIDIA,KFDIA
+        DO JLEV=0,KLEV
+          PDIFTQ5(JLON,JLEV)=ZDIFTQ5(JLON,JLEV)
+          PDIFTS5(JLON,JLEV)=ZDIFTS5(JLON,JLEV)
+          PSTRTU5(JLON,JLEV)=ZSTRTU5(JLON,JLEV)
+          PSTRTV5(JLON,JLEV)=ZSTRTV5(JLON,JLEV)
+        ENDDO
+      ENDDO
+
+!*
+!     INITIALIZATION OF THE LOCAL VARIABLES
+
+      DO JLON=KIDIA,KFDIA
+        ZCHRS(JLON)=0.
+        ZDLLS(JLON)=0.
+        ZDLLW(JLON)=0.
+        ZDLS(JLON)=0.
+        ZXDRO(JLON)=0.
+        ZXSRO(JLON)=0.
+
+        ZFCLL(JLON)=0.
+        ZFCLN(JLON)=0.
+        ZFCS(JLON)=0.
+        ZFEVL(JLON)=0.
+        ZFEVN(JLON)=0.
+        ZPLHS(JLON)=0.     
+
+        ZCDROV(JLON)=0.
+        ZCHROV(JLON)=0.
+        ZXDROV(JLON)=0.
+        ZXHROV(JLON)=0.
+        ZDSES1(JLON)=0.
+
+        DO JLEV=KTDIA,KLEV
+          ZDSE(JLON,JLEV)=0.
+          ZIPOI(JLON,JLEV)=0.
+          ZPOID(JLON,JLEV)=0.
+          ZN1(JLON,JLEV)=0.
+          ZN2(JLON,JLEV)=0.
+          ZN3(JLON,JLEV)=0.
+          ZN4(JLON,JLEV)=0.
+          ZQCOR(JLON,JLEV)=0.
+          ZSUB1(JLON,JLEV)=0.
+          ZSUB2(JLON,JLEV)=0.
+          ZCP(JLON,JLEV)=0.
+
+          ZAPHIF(JLON,JLEV)=0.
+          ZDELP(JLON,JLEV)=0.
+          ZRDELP(JLON,JLEV)=0.
+          ZQ(JLON,JLEV)=0.
+          ZT(JLON,JLEV)=0.
+          ZU(JLON,JLEV)=0.
+          ZV(JLON,JLEV)=0.     
+        ENDDO
+      ENDDO
+
+      DO JLON=KIDIA,KFDIA
+        DO JLEV=0,KLEV
+          ZKSRV(JLON,JLEV)=0.
+          ZXTRO(JLON,JLEV)=0.
+          ZXURO(JLON,JLEV)=0.
+          ZFCQNG(JLON,JLEV)=0.
+
+          ZDIFTQ(JLON,JLEV)=0.
+          ZDIFTS(JLON,JLEV)=0.
+          ZSTRTU(JLON,JLEV)=0.
+          ZSTRTV(JLON,JLEV)=0.
+
+          ZKTROV(JLON,JLEV)=0.
+          ZKUROV(JLON,JLEV)=0.
+          ZXTROV(JLON,JLEV)=0.
+          ZXUROV(JLON,JLEV)=0.
+
+          ZAPHI(JLON,JLEV)=0.
+        ENDDO
+      ENDDO
+
+      ZQCORP=0.
+      ZMUL1=0.
+      ZELIM1=0.
+      ZDLDQ=0.
+      ZMUL2=0.
+      ZELIM2=0.
+      ZFQ=0.
+      ZFENT=0.
+
+!*
+!     --------------------------------------------------------------------
+!     CONVERSION FROM DOUBLE TO SINGLE PRECISION (since it's adjoint it is
+!     opposite)
+
+      DO JLON=KIDIA,KFDIA
+        ZPLHS(JLON)=ZPLHS(JLON)+PLHS(JLON)
+        PLHS(JLON)=0.
+
+        ZFEVN(JLON)=ZFEVN(JLON)+PFEVN(JLON)
+        PFEVN(JLON)=0.
+
+        ZFEVL(JLON)=ZFEVL(JLON)+PFEVL(JLON)
+        PFEVL(JLON)=0.
+
+        ZFCS(JLON)=ZFCS(JLON)+PFCS(JLON)
+        PFCS(JLON)=0.
+
+        ZFCLN(JLON)=ZFCLN(JLON)+PFCLN(JLON)
+        PFCLN(JLON)=0.
+
+        ZFCLL(JLON)=ZFCLL(JLON)+PFCLL(JLON)
+        PFCLL(JLON)=0.
+
+        DO JLEV=0,KLEV
+          ZSTRTV(JLON,JLEV)=ZSTRTV(JLON,JLEV)+PSTRTV(JLON,JLEV)
+          PSTRTV(JLON,JLEV)=0.
+
+          ZSTRTU(JLON,JLEV)=ZSTRTU(JLON,JLEV)+PSTRTU(JLON,JLEV)
+          PSTRTU(JLON,JLEV)=0.
+
+          ZDIFTS(JLON,JLEV)=ZDIFTS(JLON,JLEV)+PDIFTS(JLON,JLEV)
+          PDIFTS(JLON,JLEV)=0.
+
+          ZDIFTQ(JLON,JLEV)=ZDIFTQ(JLON,JLEV)+PDIFTQ(JLON,JLEV)
+          PDIFTQ(JLON,JLEV)=0.
+        ENDDO
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     IX - COMPUTATIONS FOR TEMPERATURE AND SPECIFIC HUMIDITY :
+!     BACK-SUBSTITUTION PART AND CALCULATION OF FLUXES AT ALL LEVELS AS
+!     WELL AS AT THE SURFACE AND IN THE SOIL.
+
+
+
+!     UPPER BOUNDARY CONDITION.
+
+      DO JLON=KIDIA,KFDIA
+        ZDIFTS(JLON,KTDIA-1)=0.
+        ZDIFTQ(JLON,KTDIA-1)=0.
+      ENDDO
+
+
+!     ATMOSPHERIC FLUXES.
+!     BACK-SUBSTITUTION FOR A STANDART LEVEL AND AT THE TOP FOR S AND Q.
+
+      DO JLEV=KTDIA,KLEV-1
+        DO JLON=KIDIA,KFDIA
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZKSRV(JLON,JLEV)=ZKSRV(JLON,JLEV)
+     &       +(ZNB35(JLON,JLEV)-ZN35(JLON,JLEV+1))
+     &       *ZDIFTS(JLON,JLEV)
+          ELSE
+            ZKSRV(JLON,JLEV)=ZKSRV(JLON,JLEV)
+     &       +(ZNB35(JLON,JLEV)-ZNB35(JLON,JLEV+1))
+     &       *ZDIFTS(JLON,JLEV)
+          ENDIF
+          ZN3(JLON,JLEV)=ZN3(JLON,JLEV)+ZKSRV5(JLON,JLEV)*ZDIFTS(JLON,
+     &     JLEV)
+          ZN3(JLON,JLEV+1)=ZN3(JLON,JLEV+1)
+     &     -ZKSRV5(JLON,JLEV)*ZDIFTS(JLON,JLEV)
+          ZDIFTS(JLON,JLEV)=0.
+
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZKSRV(JLON,JLEV)=ZKSRV(JLON,JLEV)
+     &       +(ZNB45(JLON,JLEV)-ZN45(JLON,JLEV+1))
+     &       *ZDIFTQ(JLON,JLEV)
+          ELSE
+            ZKSRV(JLON,JLEV)=ZKSRV(JLON,JLEV)
+     &       +(ZNB45(JLON,JLEV)-ZNB45(JLON,JLEV+1))
+     &       *ZDIFTQ(JLON,JLEV)
+          ENDIF
+          ZN4(JLON,JLEV)=ZN4(JLON,JLEV)+ZKSRV5(JLON,JLEV)*ZDIFTQ(JLON,
+     &     JLEV)
+          ZN4(JLON,JLEV+1)=ZN4(JLON,JLEV+1)
+     &     -ZKSRV5(JLON,JLEV)*ZDIFTQ(JLON,JLEV)
+          ZFCQNG(JLON,JLEV)=ZFCQNG(JLON,JLEV)+ZDIFTQ(JLON,JLEV)
+          ZDIFTQ(JLON,JLEV)=0.
+
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZSUB2(JLON,JLEV)=ZSUB2(JLON,JLEV)
+     &       +ZN45(JLON,JLEV+1)*ZN4(JLON,JLEV)
+          ELSE
+            ZSUB2(JLON,JLEV)=ZSUB2(JLON,JLEV)
+     &       +ZNB45(JLON,JLEV+1)*ZN4(JLON,JLEV)
+          ENDIF
+          ZN4(JLON,JLEV+1)=ZN4(JLON,JLEV+1)+ZSUB25(JLON,JLEV)*ZN4(JLON,
+     &     JLEV)
+          ZN4(JLON,JLEV)=ZN4(JLON,JLEV)
+
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZSUB2(JLON,JLEV)=ZSUB2(JLON,JLEV)
+     &       +ZN35(JLON,JLEV+1)*ZN3(JLON,JLEV)
+          ELSE
+            ZSUB2(JLON,JLEV)=ZSUB2(JLON,JLEV)
+     &       +ZNB35(JLON,JLEV+1)*ZN3(JLON,JLEV)
+          ENDIF
+          ZN3(JLON,JLEV+1)=ZN3(JLON,JLEV+1)+ZSUB25(JLON,JLEV)*ZN3(JLON,
+     &     JLEV)
+          ZN3(JLON,JLEV)=ZN3(JLON,JLEV)
+        ENDDO
+      ENDDO
+
+
+!     SURFACE AND SOIL FLUXES.
+
+
+      DO JLON=KIDIA,KFDIA
+        ZFENT=ZFENT+ZDIFTS(JLON,KLEV)
+        ZDIFTS(JLON,KLEV)=0.
+
+        ZFQ=ZFQ+ZDIFTQ(JLON,KLEV)
+        ZFCQNG(JLON,KLEV)=ZFCQNG(JLON,KLEV)+ZDIFTQ(JLON,KLEV)
+        ZDIFTQ(JLON,KLEV)=0.
+
+        ZFENT=ZFENT+ZFCS(JLON)
+        ZFQ=ZFQ-ZCPVMD*ZTS(JLON)*ZFCS(JLON)
+        ZDLS(JLON)=ZDLS(JLON)+(ZNTS(JLON)-ZTS(JLON))*ZFCS(JLON)
+        ZFCS(JLON)=0.
+
+        ZCHRS(JLON)=ZCHRS(JLON)+(ZN35(JLON,KLEV)
+     &   -ZDSES15(JLON))*ZFENT
+        ZN3(JLON,KLEV)=ZN3(JLON,KLEV)+ZCHRS5(JLON)*ZFENT
+        ZDSES1(JLON)=ZDSES1(JLON)-ZCHRS5(JLON)*ZFENT
+        ZFENT=0.
+
+        ZFQ=ZFQ+ZLHS(JLON)*ZFCLN(JLON)
+        ZDLLS(JLON)=ZDLLS(JLON)-(ZNTS(JLON)-ZTS(JLON))*ZFCLN(JLON)
+        ZFCLN(JLON)=0.
+
+        ZFQ=ZFQ+ZLHW(JLON)*ZFCLL(JLON)
+        ZDLLW(JLON)=ZDLLW(JLON)-(ZNTS(JLON)-ZTS(JLON))*ZFCLL(JLON)
+        ZFCLL(JLON)=0.
+
+        ZFQ=ZFQ+ZPN(JLON)*ZFEVN(JLON)
+        ZFEVN(JLON)=0.
+
+        ZFQ=ZFQ+(1.-ZPN(JLON))*ZFEVL(JLON)
+        ZFEVL(JLON)=0.
+
+        ZCHRS(JLON)=ZCHRS(JLON)+(ZN45(JLON,KLEV)-ZQS1(JLON))*ZFQ
+        ZN4(JLON,KLEV)=ZN4(JLON,KLEV)+ZCHRS5(JLON)*ZFQ
+        ZFQ=0.
+
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     VIII - COMPUTATION FOR TEMPERATURE AND SPECIFIC HUMIDITY :
+!     ELIMINATION PART. LIKE AT THE SURFACE ONE DIFFERENTIATES THE
+!     (A PRIORI EQUAL) NORMALIZED COEFFICIENTS FOR S AND Q.
+
+! - TEMPORARY(S) 2D (0:KLEV) .
+
+! ZKSRV     : VALUE (DUPLICATED FROM ZKTROV) FOR THE S DIFFUSION.
+! ZXTRO     : ZKSRV MODIFIED TO ATTENUATE FIBRILLATIONS.
+
+
+!     SURFACE ELIMINATION CALCULATION FOR S AND Q.
+
+      DO JLON=KIDIA,KFDIA
+        ZMUL2=ZMUL2+(ZQCOR5(JLON,KLEV)
+     &   +ZXSRO5(JLON)*ZIPOI5(JLON,KLEV)*ZQS1(JLON)
+     &   +ZELIM25(JLON,KLEV)*ZN45(JLON,KLEV-1))*ZN4(JLON,KLEV)
+        ZQCOR(JLON,KLEV)=ZQCOR(JLON,KLEV)+ZMUL25(JLON,KLEV)*ZN4(JLON,
+     &   KLEV)
+        ZIPOI(JLON,KLEV)=ZIPOI(JLON,KLEV)+ZQS1(JLON)*ZMUL25(JLON,KLEV)
+     &   *ZXSRO5(JLON)*ZN4(JLON,KLEV)
+        ZXSRO(JLON)=ZXSRO(JLON)+ZQS1(JLON)*ZMUL25(JLON,KLEV)
+     &   *ZIPOI5(JLON,KLEV)*ZN4(JLON,KLEV)
+        ZN4(JLON,KLEV-1)=ZN4(JLON,KLEV-1)+ZMUL25(JLON,KLEV)
+     &   *ZELIM25(JLON,KLEV)*ZN4(JLON,KLEV)
+        ZELIM2=ZELIM2+ZMUL25(JLON,KLEV)*ZN45(JLON,KLEV-1)*ZN4(JLON,KLEV)
+        ZN4(JLON,KLEV)=0.
+
+        ZMUL2=ZMUL2+(ZDSE5(JLON,KLEV)
+     &   +ZXSRO5(JLON)*ZIPOI5(JLON,KLEV)*ZDSES15(JLON)
+     &   +ZELIM25(JLON,KLEV)*ZN35(JLON,KLEV-1))*ZN3(JLON,KLEV)
+        ZDSE(JLON,KLEV)=ZDSE(JLON,KLEV)+ZMUL25(JLON,KLEV)*ZN3(JLON,KLEV)
+        ZIPOI(JLON,KLEV)=ZIPOI(JLON,KLEV)+ZDSES15(JLON)
+     &   *ZMUL25(JLON,KLEV)*ZXSRO5(JLON)*ZN3(JLON,KLEV)
+        ZXSRO(JLON)=ZXSRO(JLON)+ZDSES15(JLON)*ZMUL25(JLON,KLEV)
+     &   *ZIPOI5(JLON,KLEV)*ZN3(JLON,KLEV)
+        ZDSES1(JLON)=ZDSES1(JLON)+ZMUL25(JLON,KLEV)*ZXSRO5(JLON)
+     &   *ZIPOI5(JLON,KLEV)*ZN3(JLON,KLEV)
+        ZN3(JLON,KLEV-1)=ZN3(JLON,KLEV-1)+ZMUL25(JLON,KLEV)
+     &   *ZELIM25(JLON,KLEV)*ZN3(JLON,KLEV)
+        ZELIM2=ZELIM2+ZMUL25(JLON,KLEV)*ZN35(JLON,KLEV-1)*ZN3(JLON,KLEV)
+        ZN3(JLON,KLEV)=0.
+
+        ZSUB2(JLON,KLEV-1)=ZSUB2(JLON,KLEV-1)+ZELIM25(JLON,KLEV)*ZMUL2
+     &   /(1.+ZELIM25(JLON,KLEV)*(1.-ZSUB25(JLON,KLEV-1))
+     &   +ZXSRO5(JLON)*ZIPOI5(JLON,KLEV))**2
+        ZELIM2=ZELIM2-(1.-ZSUB25(JLON,KLEV-1))*ZMUL2
+     &   /(1.+ZELIM25(JLON,KLEV)*(1.-ZSUB25(JLON,KLEV-1))
+     &   +ZXSRO5(JLON)*ZIPOI5(JLON,KLEV))**2
+        ZIPOI(JLON,KLEV)=ZIPOI(JLON,KLEV)-ZXSRO5(JLON)*ZMUL2
+     &   /(1.+ZELIM25(JLON,KLEV)*(1.-ZSUB25(JLON,KLEV-1))
+     &   +ZXSRO5(JLON)*ZIPOI5(JLON,KLEV))**2
+        ZXSRO(JLON)=ZXSRO(JLON)-ZIPOI5(JLON,KLEV)*ZMUL2
+     &   /(1.+ZELIM25(JLON,KLEV)*(1.-ZSUB25(JLON,KLEV-1))
+     &   +ZXSRO5(JLON)*ZIPOI5(JLON,KLEV))**2
+        ZMUL2=0.
+
+        ZIPOI(JLON,KLEV)=ZIPOI(JLON,KLEV)+ZXTRO5(JLON,KLEV-1)*ZELIM2
+        ZXTRO(JLON,KLEV-1)=ZXTRO(JLON,KLEV-1)+ZIPOI5(JLON,KLEV)*ZELIM2
+        ZELIM2=0.
+      ENDDO
+
+!     ELIMINATION FOR A STANDART LAYER FOR S AND Q.
+
+      DO JLEV=KLEV-1,KTDIA+1,-1
+        DO JLON=KIDIA,KFDIA
+          ZMUL2=ZMUL2+(ZQCOR5(JLON,JLEV)+ZELIM25(JLON,JLEV)
+     &     *ZN45(JLON,JLEV-1))*ZN4(JLON,JLEV)
+          ZQCOR(JLON,JLEV)=ZQCOR(JLON,JLEV)+ZMUL25(JLON,JLEV)*ZN4(JLON,
+     &     JLEV)
+          ZN4(JLON,JLEV-1)=ZN4(JLON,JLEV-1)+ZMUL25(JLON,JLEV)
+     &     *ZELIM25(JLON,JLEV)*ZN4(JLON,JLEV)
+          ZELIM2=ZELIM2+ZMUL25(JLON,JLEV)*ZN45(JLON,JLEV-1)*ZN4(JLON,
+     &     JLEV)
+          ZN4(JLON,JLEV)=0.
+
+          ZMUL2=ZMUL2+(ZDSE5(JLON,JLEV)+ZELIM25(JLON,JLEV)
+     &     *ZN35(JLON,JLEV-1))*ZN3(JLON,JLEV)
+          ZDSE(JLON,JLEV)=ZDSE(JLON,JLEV)+ZMUL25(JLON,JLEV)*ZN3(JLON,
+     &     JLEV)
+          ZN3(JLON,JLEV-1)=ZN3(JLON,JLEV-1)+ZMUL25(JLON,JLEV)
+     &     *ZELIM25(JLON,JLEV)*ZN3(JLON,JLEV)
+          ZELIM2=ZELIM2+ZMUL25(JLON,JLEV)*ZN35(JLON,JLEV-1)*ZN3(JLON,
+     &     JLEV)
+          ZN3(JLON,JLEV)=0.
+
+          ZMUL2=ZMUL2+ZXTRO5(JLON,JLEV)*ZIPOI5(JLON,JLEV)*ZSUB2(JLON,
+     &     JLEV)
+          ZXTRO(JLON,JLEV)=ZXTRO(JLON,JLEV)+ZMUL25(JLON,JLEV)
+     &     *ZIPOI5(JLON,JLEV)*ZSUB2(JLON,JLEV)
+          ZIPOI(JLON,JLEV)=ZIPOI(JLON,JLEV)+ZMUL25(JLON,JLEV)
+     &     *ZXTRO5(JLON,JLEV)*ZSUB2(JLON,JLEV)
+          ZSUB2(JLON,JLEV)=0.
+
+          ZSUB2(JLON,JLEV-1)=ZSUB2(JLON,JLEV-1)+ZELIM25(JLON,JLEV)*ZMUL2
+     &     /(1.+ZELIM25(JLON,JLEV)*(1.-ZSUB25(JLON,JLEV-1))
+     &     +ZXTRO5(JLON,JLEV)*ZIPOI5(JLON,JLEV))**2
+          ZELIM2=ZELIM2-(1.-ZSUB25(JLON,JLEV-1))*ZMUL2
+     &     /(1.+ZELIM25(JLON,JLEV)*(1.-ZSUB25(JLON,JLEV-1))
+     &     +ZXTRO5(JLON,JLEV)*ZIPOI5(JLON,JLEV))**2
+          ZIPOI(JLON,JLEV)=ZIPOI(JLON,JLEV)-ZXTRO5(JLON,JLEV)*ZMUL2
+     &     /(1.+ZELIM25(JLON,JLEV)*(1.-ZSUB25(JLON,JLEV-1))
+     &     +ZXTRO5(JLON,JLEV)*ZIPOI5(JLON,JLEV))**2
+          ZXTRO(JLON,JLEV)=ZXTRO(JLON,JLEV)-ZIPOI5(JLON,JLEV)*ZMUL2
+     &     /(1.+ZELIM25(JLON,JLEV)*(1.-ZSUB25(JLON,JLEV-1))
+     &     +ZXTRO5(JLON,JLEV)*ZIPOI5(JLON,JLEV))**2
+          ZMUL2=0.
+
+          ZIPOI(JLON,JLEV)=ZIPOI(JLON,JLEV)+ZXTRO5(JLON,JLEV-1)*ZELIM2
+          ZXTRO(JLON,JLEV-1)=ZXTRO(JLON,JLEV-1)+ZIPOI5(JLON,JLEV)*ZELIM2
+          ZELIM2=0.
+        ENDDO
+      ENDDO
+
+!     TOP ELIMINATION FOR THE DRY STATIC ENERGY, S AND FOR THE SPECIFIC
+!     HUMIDITY CORRECTED FROM NEGATIVE VALUES, Q.
+
+      DO JLON=KIDIA,KFDIA
+        ZQCOR(JLON,KTDIA)=ZQCOR(JLON,KTDIA)
+     &   +ZMUL25(JLON,KTDIA)*ZN4(JLON,KTDIA)
+        ZMUL2=ZMUL2+ZQCOR5(JLON,KTDIA)*ZN4(JLON,KTDIA)
+        ZN4(JLON,KTDIA)=0.
+
+        ZDSE(JLON,KTDIA)=ZDSE(JLON,KTDIA)
+     &   +ZMUL25(JLON,KTDIA)*ZN3(JLON,KTDIA)
+        ZMUL2=ZMUL2+ZDSE5(JLON,KTDIA)*ZN3(JLON,KTDIA)
+        ZN3(JLON,KTDIA)=0.
+
+        ZMUL2=ZMUL2
+     &   +ZXTRO5(JLON,KTDIA)*ZIPOI5(JLON,KTDIA)*ZSUB2(JLON,KTDIA)
+        ZXTRO(JLON,KTDIA)=ZXTRO(JLON,KTDIA)+ZMUL25(JLON,KTDIA)
+     &   *ZIPOI5(JLON,KTDIA)*ZSUB2(JLON,KTDIA)
+        ZIPOI(JLON,KTDIA)=ZIPOI(JLON,KTDIA)+ZMUL25(JLON,KTDIA)
+     &   *ZXTRO5(JLON,KTDIA)*ZSUB2(JLON,KTDIA)
+        ZSUB2(JLON,KTDIA)=0.
+
+        ZIPOI(JLON,KTDIA)=ZIPOI(JLON,KTDIA)-ZXTRO5(JLON,KTDIA)*ZMUL2
+     &   /(1.+ZXTRO5(JLON,KTDIA)*ZIPOI5(JLON,KTDIA))**2
+        ZXTRO(JLON,KTDIA)=ZXTRO(JLON,KTDIA)-ZIPOI5(JLON,KTDIA)*ZMUL2
+     &   /(1.+ZXTRO5(JLON,KTDIA)*ZIPOI5(JLON,KTDIA))**2
+        ZMUL2=0.
+      ENDDO
+
+
+!     THE VERTICAL EXCHANGE COEFFICIENT FOR S AND Q.
+
+!     POTENTIAL "ANTI-FIBRILLATION" AMPLIFICATION OF THE EXCHANGE
+!     COEFFICIENT.
+
+      DO JLEV=KTDIA,KLEV-1
+        DO JLON=KIDIA,KFDIA
+          ZXTROV(JLON,JLEV)=ZXTROV(JLON,JLEV)
+     &     +ZKSRV5(JLON,JLEV)*ZXTRO(JLON,JLEV)
+          ZKSRV(JLON,JLEV)=ZKSRV(JLON,JLEV)
+     &     +ZXTROV5(JLON,JLEV)*ZXTRO(JLON,JLEV)
+          ZXTRO(JLON,JLEV)=0.
+
+          ZKTROV(JLON,JLEV)=ZKTROV(JLON,JLEV)+ZKSRV(JLON,JLEV)
+          ZKSRV(JLON,JLEV)=0.
+        ENDDO
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     VII - PRELIMINARY COMPUTATIONS AT THE SURFACE FOR THE COUPLING OF
+!     THE IMPLICIT SOLUTIONS IN S AND Q THROUGH THE TS VALUE (ONE WILL
+!     HAVE TWO VALUES, A PRIORI IDENTICAL, OF THE NORMALIZED CH
+!     COEFFICIENT TO ALLOW SENSITIVITY STUDIES FOR SENSIBLE/LATENT
+!     HEATS).
+
+
+      DO JLON=KIDIA,KFDIA
+
+
+!     CONTRIBUTION TO THE COEFFICIENTS OF THE TRIDIAGONAL MATRIX.
+
+! - TEMPORARY(S) 1D .
+
+! ZDLS      : TEMPERATURE DERIVATIVE OF THE TOTAL FLUX ; SENSIBLE PART.
+! ZDLLW     : AS ZDLS ; MINUS LATENT PART, LIQUID PHASE.
+! ZDLLS     : AS ZDLS ; MINUS LATENT PART, ICE PHASE.
+
+        ZDLLW(JLON)=ZDLLW(JLON)+ZDLDQ
+        ZDLLS(JLON)=ZDLLS(JLON)+ZDLDQ
+        ZDLS(JLON)=ZDLS(JLON)-ZTS(JLON)*ZDLDQ
+        ZDLDQ=0.
+
+        ZCHRS(JLON)=ZCHRS(JLON)+(ZQS(JLON)-ZQ5(JLON,KLEV))*ZCPVMS
+     &   *ZPN(JLON)*ZDLLS(JLON)
+        ZQ(JLON,KLEV)=ZQ(JLON,KLEV)-ZCHRS5(JLON)*ZCPVMS
+     &   *ZPN(JLON)*ZDLLS(JLON)
+        ZDLLS(JLON)=0.
+
+        ZCHRS(JLON)=ZCHRS(JLON)+(ZQS(JLON)-ZQ5(JLON,KLEV))*ZCPVMW
+     &   *(1.-ZPN(JLON))*ZDLLW(JLON)
+        ZQ(JLON,KLEV)=ZQ(JLON,KLEV)-ZCPVMW*(1.-ZPN(JLON))*ZCHRS5(JLON)
+     &   *ZDLLW(JLON)
+        ZDLLW(JLON)=0.
+
+        ZCHRS(JLON)=ZCHRS(JLON)+(ZQS(JLON)-ZQ5(JLON,KLEV))*ZCPVMD
+     &   *ZDLS(JLON)
+        ZQ(JLON,KLEV)=ZQ(JLON,KLEV)-ZCPVMD*ZCHRS5(JLON)*ZDLS(JLON)
+        ZDLS(JLON)=0.
+
+
+!     DIFFERENTIATION BETWEEN THE SURFACE EXCHANGE COEFFICIENTS FOR
+!     LATENT/SENSIBLE HEAT.
+
+!     POTENTIAL "ANTI-FIBRILLATION" AMPLIFICATION OF THE EXCHANGE
+!     COEFFICIENTS.
+
+! - TEMPORARY(S) 1D .
+
+! ZCHRS     : EXCHANGE COEFFICIENT ZCHROV FOR SENSIBLE HEAT.
+! ZXSRO     : ZCHRS MODIFIED TO ATTENUATE FIBRILLATIONS.
+
+        ZXHROV(JLON)=ZXHROV(JLON)+ZCHRS5(JLON)*ZXSRO(JLON)
+        ZCHRS(JLON)=ZCHRS(JLON)+ZXHROV5(JLON)*ZXSRO(JLON)
+        ZXSRO(JLON)=0.
+
+        ZCHROV(JLON)=ZCHROV(JLON)+ZCHRS(JLON)
+        ZCHRS(JLON)=0.
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     VI - COMPUTATION FOR MOMENTUM: SURFACE CONDITION, "CHARNOCK-TYPE"
+!     CALCULATION THEN SUBSTITUTION WITH FLUXES' COMPUTATION AT ALL
+!     LEVELS.
+
+
+
+!     UPPER BOUNDARY CONDITION.
+
+      DO JLON=KIDIA,KFDIA
+        ZSTRTV(JLON,KTDIA-1)=0.
+        ZSTRTU(JLON,KTDIA-1)=0.
+      ENDDO
+
+!     BACK-SUBSTITUTION FOR A STANDART LAYER AND AT THE TOP.
+
+      DO JLEV=KTDIA,KLEV-1
+        DO JLON=KIDIA,KFDIA
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZKUROV(JLON,JLEV)=ZKUROV(JLON,JLEV)
+     &       +(ZNB25(JLON,JLEV)-ZN25(JLON,JLEV+1))*ZSTRTV(JLON,JLEV)
+          ELSE
+            ZKUROV(JLON,JLEV)=ZKUROV(JLON,JLEV)
+     &       +(ZNB25(JLON,JLEV)-ZNB25(JLON,JLEV+1))*ZSTRTV(JLON,JLEV)
+          ENDIF
+          ZN2(JLON,JLEV)=ZN2(JLON,JLEV)+ZKUROV5(JLON,JLEV)*ZSTRTV(JLON,
+     &     JLEV)
+          ZN2(JLON,JLEV+1)=ZN2(JLON,JLEV+1)
+     &     -ZKUROV5(JLON,JLEV)*ZSTRTV(JLON,JLEV)
+          ZSTRTV(JLON,JLEV)=0.
+
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZKUROV(JLON,JLEV)=ZKUROV(JLON,JLEV)
+     &       +(ZNB15(JLON,JLEV)-ZN15(JLON,JLEV+1))*ZSTRTU(JLON,JLEV)
+          ELSE
+            ZKUROV(JLON,JLEV)=ZKUROV(JLON,JLEV)
+     &       +(ZNB15(JLON,JLEV)-ZNB15(JLON,JLEV+1))*ZSTRTU(JLON,JLEV)
+          ENDIF
+          ZN1(JLON,JLEV)=ZN1(JLON,JLEV)+ZKUROV5(JLON,JLEV)*ZSTRTU(JLON,
+     &     JLEV)
+          ZN1(JLON,JLEV+1)=ZN1(JLON,JLEV+1)
+     &     -ZKUROV5(JLON,JLEV)*ZSTRTU(JLON,JLEV)
+          ZSTRTU(JLON,JLEV)=0.
+
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZSUB1(JLON,JLEV)=ZSUB1(JLON,JLEV)
+     &       +ZN25(JLON,JLEV+1)*ZN2(JLON,JLEV)
+          ELSE
+            ZSUB1(JLON,JLEV)=ZSUB1(JLON,JLEV)
+     &       +ZNB25(JLON,JLEV+1)*ZN2(JLON,JLEV)
+          ENDIF
+          ZN2(JLON,JLEV+1)=ZN2(JLON,JLEV+1)+ZSUB15(JLON,JLEV)*ZN2(JLON,
+     &     JLEV)
+          ZN2(JLON,JLEV)=ZN2(JLON,JLEV)
+
+          IF (JLEV.EQ.(KLEV-1)) THEN
+            ZSUB1(JLON,JLEV)=ZSUB1(JLON,JLEV)
+     &       +ZN15(JLON,JLEV+1)*ZN1(JLON,JLEV)
+          ELSE
+            ZSUB1(JLON,JLEV)=ZSUB1(JLON,JLEV)
+     &       +ZNB15(JLON,JLEV+1)*ZN1(JLON,JLEV)
+          ENDIF
+          ZN1(JLON,JLEV+1)=ZN1(JLON,JLEV+1)
+     &     +ZSUB15(JLON,JLEV)*ZN1(JLON,JLEV)
+          ZN1(JLON,JLEV)=ZN1(JLON,JLEV)
+        ENDDO
+      ENDDO
+
+
+!     SURFACE CALCULATIONS.
+
+      DO JLON=KIDIA,KFDIA
+        ZN2(JLON,KLEV)=ZN2(JLON,KLEV)+ZCDROV5(JLON)*ZSTRTV(JLON,KLEV)
+        ZCDROV(JLON)=ZCDROV(JLON)+ZN25(JLON,KLEV)*ZSTRTV(JLON,KLEV)
+        ZSTRTV(JLON,KLEV)=0.
+
+        ZN1(JLON,KLEV)=ZN1(JLON,KLEV)+ZCDROV5(JLON)*ZSTRTU(JLON,KLEV)
+        ZCDROV(JLON)=ZCDROV(JLON)+ZN15(JLON,KLEV)*ZSTRTU(JLON,KLEV)
+        ZSTRTU(JLON,KLEV)=0.
+
+        ZMUL1=ZMUL1+(ZV5(JLON,KLEV)+ZELIM15(JLON,KLEV)*ZN25(JLON,KLEV-
+     &   1))
+     &   *ZN2(JLON,KLEV)
+        ZV(JLON,KLEV)=ZV(JLON,KLEV)+ZMUL15(JLON,KLEV)*ZN2(JLON,KLEV)
+        ZN2(JLON,KLEV-1)=ZN2(JLON,KLEV-1)+ZMUL15(JLON,KLEV)
+     &   *ZELIM15(JLON,KLEV)*ZN2(JLON,KLEV)
+        ZELIM1=ZELIM1+ZMUL15(JLON,KLEV)*ZN25(JLON,KLEV-1)*ZN2(JLON,KLEV)
+        ZN2(JLON,KLEV)=0.
+
+        ZMUL1=ZMUL1+(ZU5(JLON,KLEV)+ZELIM15(JLON,KLEV)*ZN15(JLON,KLEV-
+     &   1))
+     &   *ZN1(JLON,KLEV)
+        ZU(JLON,KLEV)=ZU(JLON,KLEV)+ZMUL15(JLON,KLEV)*ZN1(JLON,KLEV)
+        ZN1(JLON,KLEV-1)=ZN1(JLON,KLEV-1)+ZMUL15(JLON,KLEV)
+     &   *ZELIM15(JLON,KLEV)*ZN1(JLON,KLEV)
+        ZELIM1=ZELIM1+ZMUL15(JLON,KLEV)*ZN15(JLON,KLEV-1)*ZN1(JLON,KLEV)
+        ZN1(JLON,KLEV)=0.
+
+        ZSUB1(JLON,KLEV-1)=ZSUB1(JLON,KLEV-1)+ZELIM15(JLON,KLEV)*ZMUL1
+     &   /(1.+ZELIM15(JLON,KLEV)*(1.-ZSUB15(JLON,KLEV-1))
+     &   +ZXDRO5(JLON)*ZIPOI5(JLON,KLEV))**2
+        ZELIM1=ZELIM1-(1.-ZSUB15(JLON,KLEV-1))*ZMUL1
+     &   /(1.+ZELIM15(JLON,KLEV)*(1.-ZSUB15(JLON,KLEV-1))
+     &   +ZXDRO5(JLON)*ZIPOI5(JLON,KLEV))**2
+        ZIPOI(JLON,KLEV)=ZIPOI(JLON,KLEV)-ZXDRO5(JLON)*ZMUL1
+     &   /(1.+ZELIM15(JLON,KLEV)*(1.-ZSUB15(JLON,KLEV-1))
+     &   +ZXDRO5(JLON)*ZIPOI5(JLON,KLEV))**2
+        ZXDRO(JLON)=ZXDRO(JLON)-ZIPOI5(JLON,KLEV)*ZMUL1
+     &   /(1.+ZELIM15(JLON,KLEV)*(1.-ZSUB15(JLON,KLEV-1))
+     &   +ZXDRO5(JLON)*ZIPOI5(JLON,KLEV))**2
+        ZMUL1=0.
+
+        ZIPOI(JLON,KLEV)=ZIPOI(JLON,KLEV)+ZXURO5(JLON,KLEV-1)*ZELIM1
+        ZXURO(JLON,KLEV-1)=ZXURO(JLON,KLEV-1)+ZIPOI5(JLON,KLEV)*ZELIM1
+        ZELIM1=0.
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     V - COMPUTATIONS FOR MOMENTUM / ELIMINATION PART. IN ALL THE
+!     FOLLOWING ONE WILL USE ZELIM1 AND ZELIM2 (1 FOR THE COUPLE U,V
+!     AND 2 FOR THE COUPLE S,Q) TO NAME THE SUBDIAGONAL ELEMENT BY
+!     WHICH ONE SHOULD MULTIPLY THE PRECEEDING LINE TO ELIMINATE IT BY
+!     SUBSTRACTION AND ZMUL1 AND ZMUL2 (1 FOR THE COUPLE U,V AND
+!     2 FOR THE COUPLE S,Q) TO NAME THE MULTIPLYING FACTOR TO PUT THE
+!     MAIN DIAGONAL TO "1". ZSUB1 AND ZSUB2 WILL CONTAIN THE MODIFIED
+!     SUPERDIAGONAL COEFFICIENTS THAT WILL BE USED IN THE SUBSTITUTION
+!     (1 FOR THE COUPLE U,V AND 2 FOR Q,S) AND ZN1, ZN2, ZN3 AND ZN4
+!     WILL CONTAIN THE RIGHT HAND SIDES DUE TO BECOME THE FINAL VALUES
+!     (1 FOR U, 2 FOR V, 3 FOR S AND 4 FOR Q).
+
+! - TEMPORARY(S) 2D (1:KLEV) .
+
+! ZSUB1     : ARRAY OF COEFFICIENTS FOR THE U,V SUBSTITUTION.
+! ZSUB2     : ARRAY OF COEFFICIENTS FOR THE S,Q SUBSTITUTION.
+! ZN1       : ARRAY OF RIGH HAND SIDES FOR U.
+! ZN2       : ARRAY OF RIGHT HAND SIDES FOR V.
+! ZN3       : ARRAY OF RIGH HAND SIDES FOR S (S=CP*T+PHI).
+! ZN4       : ARRAY OF RIGHT HAND SIDES FOR Q.
+
+
+
+!     ELIMINATION FOR A STANDART LEVEL.
+
+      DO JLEV=KLEV-1,KTDIA+1,-1
+        DO JLON=KIDIA,KFDIA
+          ZMUL1=ZMUL1+(ZV5(JLON,JLEV)+ZELIM15(JLON,JLEV)*ZN25(JLON,JLEV-
+     &     1))
+     &     *ZN2(JLON,JLEV)
+          ZV(JLON,JLEV)=ZV(JLON,JLEV)+ZMUL15(JLON,JLEV)*ZN2(JLON,JLEV)
+          ZN2(JLON,JLEV-1)=ZN2(JLON,JLEV-1)+ZMUL15(JLON,JLEV)
+     &     *ZELIM15(JLON,JLEV)*ZN2(JLON,JLEV)
+          ZELIM1=ZELIM1+ZMUL15(JLON,JLEV)*ZN25(JLON,JLEV-1)*ZN2(JLON,
+     &     JLEV)
+          ZN2(JLON,JLEV)=0.
+
+          ZMUL1=ZMUL1+(ZU5(JLON,JLEV)+ZELIM15(JLON,JLEV)*ZN15(JLON,JLEV-
+     &     1))
+     &     *ZN1(JLON,JLEV)
+          ZU(JLON,JLEV)=ZU(JLON,JLEV)+ZMUL15(JLON,JLEV)*ZN1(JLON,JLEV)
+          ZN1(JLON,JLEV-1)=ZN1(JLON,JLEV-1)+ZMUL15(JLON,JLEV)
+     &     *ZELIM15(JLON,JLEV)*ZN1(JLON,JLEV)
+          ZELIM1=ZELIM1+ZMUL15(JLON,JLEV)*ZN15(JLON,JLEV-1)*ZN1(JLON,
+     &     JLEV)
+          ZN1(JLON,JLEV)=0.
+
+          ZMUL1=ZMUL1+ZXURO5(JLON,JLEV)*ZIPOI5(JLON,JLEV)*ZSUB1(JLON,
+     &     JLEV)
+          ZXURO(JLON,JLEV)=ZXURO(JLON,JLEV)+ZMUL15(JLON,JLEV)
+     &     *ZIPOI5(JLON,JLEV)*ZSUB1(JLON,JLEV)
+          ZIPOI(JLON,JLEV)=ZIPOI(JLON,JLEV)+ZMUL15(JLON,JLEV)
+     &     *ZXURO5(JLON,JLEV)*ZSUB1(JLON,JLEV)
+          ZSUB1(JLON,JLEV)=0.
+
+          ZSUB1(JLON,JLEV-1)=ZSUB1(JLON,JLEV-1)+ZELIM15(JLON,JLEV)*ZMUL1
+     &     /(1.+ZELIM15(JLON,JLEV)*(1.-ZSUB15(JLON,JLEV-1))
+     &     +ZXURO5(JLON,JLEV)*ZIPOI5(JLON,JLEV))**2
+          ZELIM1=ZELIM1-(1.-ZSUB15(JLON,JLEV-1))*ZMUL1
+     &     /(1.+ZELIM15(JLON,JLEV)*(1.-ZSUB15(JLON,JLEV-1))
+     &     +ZXURO5(JLON,JLEV)*ZIPOI5(JLON,JLEV))**2
+          ZIPOI(JLON,JLEV)=ZIPOI(JLON,JLEV)-ZXURO5(JLON,JLEV)*ZMUL1
+     &     /(1.+ZELIM15(JLON,JLEV)*(1.-ZSUB15(JLON,JLEV-1))
+     &     +ZXURO5(JLON,JLEV)*ZIPOI5(JLON,JLEV))**2
+          ZXURO(JLON,JLEV)=ZXURO(JLON,JLEV)-ZIPOI5(JLON,JLEV)*ZMUL1
+     &     /(1.+ZELIM15(JLON,JLEV)*(1.-ZSUB15(JLON,JLEV-1))
+     &     +ZXURO5(JLON,JLEV)*ZIPOI5(JLON,JLEV))**2
+          ZMUL1=0.
+
+          ZIPOI(JLON,JLEV)=ZIPOI(JLON,JLEV)+ZXURO5(JLON,JLEV-1)*ZELIM1
+          ZXURO(JLON,JLEV-1)=ZXURO(JLON,JLEV-1)+ZIPOI5(JLON,JLEV)*ZELIM1
+          ZELIM1=0.
+        ENDDO
+      ENDDO
+
+
+!     ELIMINATION AT THE TOP.
+
+      DO JLON=KIDIA,KFDIA
+        ZV(JLON,KTDIA)=ZV(JLON,KTDIA)+ZMUL15(JLON,KTDIA)*ZN2(JLON,KTDIA)
+        ZMUL1=ZMUL1+ZV5(JLON,KTDIA)*ZN2(JLON,KTDIA)
+        ZN2(JLON,KTDIA)=0.
+
+        ZU(JLON,KTDIA)=ZU(JLON,KTDIA)+ZMUL15(JLON,KTDIA)*ZN1(JLON,KTDIA)
+        ZMUL1=ZMUL1+ZU5(JLON,KTDIA)*ZN1(JLON,KTDIA)
+        ZN1(JLON,KTDIA)=0.
+
+        ZMUL1=ZMUL1
+     &   +ZXURO5(JLON,KTDIA)*ZIPOI5(JLON,KTDIA)*ZSUB1(JLON,KTDIA)
+        ZXURO(JLON,KTDIA)=ZXURO(JLON,KTDIA)+ZMUL15(JLON,KTDIA)
+     &   *ZIPOI5(JLON,KTDIA)*ZSUB1(JLON,KTDIA)
+        ZIPOI(JLON,KTDIA)=ZIPOI(JLON,KTDIA)+ZMUL15(JLON,KTDIA)
+     &   *ZXURO5(JLON,KTDIA)*ZSUB1(JLON,KTDIA)
+        ZSUB1(JLON,KTDIA)=0.
+
+        ZIPOI(JLON,KTDIA)=ZIPOI(JLON,KTDIA)-ZXURO5(JLON,KTDIA)*ZMUL1
+     &   /(1.+ZXURO5(JLON,KTDIA)*ZIPOI5(JLON,KTDIA))**2
+        ZXURO(JLON,KTDIA)=ZXURO(JLON,KTDIA)-ZIPOI5(JLON,KTDIA)*ZMUL1
+     &   /(1.+ZXURO5(JLON,KTDIA)*ZIPOI5(JLON,KTDIA))**2
+        ZMUL1=0.
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     IV - PRELIMINARY COMPUTATIONS OF DRY STATIC ENERGY, SPECIFIC
+!     HUMIDITY CORRECTED OF ITS NEGATIVE VALUES THROUGH UPWARDS PUMPING
+!     (EXCEPT IN THE CASE OF THE LOWEST LEVEL ASSUMED TO POSSES A
+!     FICTITIOUS SOURCE AT THE SURFACE) AND OF LAYERS' CHARACTERISTICS
+!     IN THE UNITS OF THE NORMALIZED EXCHANGE COEFFICIENTS (KG/M**2/S)
+!     FOR "POID" AND ITS INVERSE FOR "IPOI".
+
+! - TEMPORARY(S) 2D (0:KLEV) .
+
+! ZXURO     : ZKUROV MODIFIED TO ATTENUATE FIBRILLATIONS.
+! ZFCQNG    : PSEUDO-FLUX OF WATER TO CORRECT FOR Q<0.
+
+! - TEMPORARY(S) 2D (1:KLEV) .
+
+! ZPOID     : DP/(RG*DT) FOR A GIVEN LAYER AND A GIVEN TIME STEP.
+! ZIPOI     : INVERSE OF ZPOID.
+! ZDSE      : LOCAL ARRAY FOR DRY STATIC ENERGIES.
+! ZQCOR     : LOCAL ARRAY FOR Q AFTER CORRECTION OF NEGATIVE VALUES.
+
+! - TEMPORARY 1D.
+
+! ZXDRO     : ZCDROV MODIFIED TO ATTENUATE FIBRILLATIONS.
+! ZDSES     : LOCAL ARRAY FOR DRY STATIC ENERGIES AT THE SURFACE.
+
+
+
+
+!     POTENTIAL "ANTI-FIBRILLATION" AMPLIFICATION OF THE EXCHANGE
+!     COEFFICIENTS.
+
+      DO JLEV=KTDIA,KLEV-1
+        DO JLON=KIDIA,KFDIA
+          ZXUROV(JLON,JLEV)=ZXUROV(JLON,JLEV)
+     &     +ZKUROV5(JLON,JLEV)*ZXURO(JLON,JLEV)
+          ZKUROV(JLON,JLEV)=ZKUROV(JLON,JLEV)
+     &     +ZXUROV5(JLON,JLEV)*ZXURO(JLON,JLEV)
+          ZXURO(JLON,JLEV)=0.
+        ENDDO
+      ENDDO
+
+      DO JLON=KIDIA,KFDIA
+        ZXDROV(JLON)=ZXDROV(JLON)+ZCDROV5(JLON)*ZXDRO(JLON)
+        ZCDROV(JLON)=ZCDROV(JLON)+ZXDROV5(JLON)*ZXDRO(JLON)
+        ZXDRO(JLON)=0.
+      ENDDO
+
+      DO JLEV=KLEV,KTDIA,-1
+        DO JLON=KIDIA,KFDIA
+          IF ((-ZQCORP5(JLON,JLEV)).GT.0.) THEN
+            ZQCOR(JLON,JLEV)=0.
+          ELSE
+            ZQCORP=ZQCORP+ZQCOR(JLON,JLEV)
+            ZQCOR(JLON,JLEV)=0.
+          ENDIF
+
+          IF ((-ZQCORP5(JLON,JLEV)).GT.0.) THEN
+            ZPOID(JLON,JLEV)=ZPOID(JLON,JLEV)
+     &       +ZQCORP5(JLON,JLEV)*ZFCQNG(JLON,JLEV)
+            ZQCORP=ZQCORP+ZPOID5(JLON,JLEV)*ZFCQNG(JLON,JLEV)
+            ZFCQNG(JLON,JLEV)=0.
+          ELSE
+            ZFCQNG(JLON,JLEV)=0.
+          ENDIF
+
+          ZQ(JLON,JLEV)=ZQ(JLON,JLEV)+ZQCORP
+          ZIPOI(JLON,JLEV)=ZIPOI(JLON,JLEV)+ZFCQNG5(JLON,JLEV-1)*ZQCORP
+          ZFCQNG(JLON,JLEV-1)=ZFCQNG(JLON,JLEV-1)+ZIPOI5(JLON,JLEV)*
+     &     ZQCORP
+          ZQCORP=0.
+
+          ZT(JLON,JLEV)=ZT(JLON,JLEV)+ZCP5(JLON,JLEV)*ZDSE(JLON,JLEV)
+          ZCP(JLON,JLEV)=ZCP(JLON,JLEV)+ZT5(JLON,JLEV)*ZDSE(JLON,JLEV)
+          ZAPHIF(JLON,JLEV)=ZAPHIF(JLON,JLEV)+ZDSE(JLON,JLEV)
+          ZDSE(JLON,JLEV)=0.
+
+          ZRDELP(JLON,JLEV)=ZRDELP(JLON,JLEV)+ZGDT*ZIPOI(JLON,JLEV)
+          ZIPOI(JLON,JLEV)=0.
+
+          ZDELP(JLON,JLEV)=ZDELP(JLON,JLEV)+ZGDTI*ZPOID(JLON,JLEV)
+          ZPOID(JLON,JLEV)=0.
+        ENDDO
+      ENDDO
+
+      DO JLON=KIDIA,KFDIA
+        PAPHI(JLON,KLEV)=PAPHI(JLON,KLEV)+ZDSES1(JLON)
+        ZDSES1(JLON)=0.
+        ZFCQNG(JLON,KTDIA-1)=0.
+      ENDDO
+
+!*
+!     ------------------------------------------------------------------
+!     III - COMPUTATION OF SPECIFIC HEAT AT CONSTANT PRESSURE FOR AIR
+!     Cp AND AT THE SURFACE Cps
+
+! - TEMPORARY 2D.
+
+! ZCP      : VALUE OF ATMOSPHERIC Cp
+
+! - TEMPORARY 1D.
+
+! ZCPS     : VALUE OF Cp AT THE SURFACE
+
+
+      DO JLON=KIDIA,KFDIA
+        DO JLEV=KTDIA,KLEV
+          ZQ(JLON,JLEV)=ZQ(JLON,JLEV)-RCPD*ZCP(JLON,JLEV)
+          ZQ(JLON,JLEV)=ZQ(JLON,JLEV)+RCPV*ZCP(JLON,JLEV)
+          ZCP(JLON,JLEV)=0.
+        ENDDO
+      ENDDO
+
+!     --------------------------------------------------------------------
+!     CONVERSION FROM SINGLE TO DOUBLE PRECISION (since it's adjoint it is
+!     opposite)
+
+      DO JLON=KIDIA,KFDIA
+        PXHROV(JLON)=PXHROV(JLON)+ZXHROV(JLON)
+        ZXHROV(JLON)=0.
+
+        PXDROV(JLON)=PXDROV(JLON)+ZXDROV(JLON)
+        ZXDROV(JLON)=0.
+
+        PCHROV(JLON)=PCHROV(JLON)+ZCHROV(JLON)
+        ZCHROV(JLON)=0.      
+
+        PCDROV(JLON)=PCDROV(JLON)+ZCDROV(JLON)
+        ZCDROV(JLON)=0.
+
+        DO JLEV=0,KLEV
+          PXUROV(JLON,JLEV)=PXUROV(JLON,JLEV)+ZXUROV(JLON,JLEV)
+          ZXUROV(JLON,JLEV)=0.
+
+          PXTROV(JLON,JLEV)=PXTROV(JLON,JLEV)+ZXTROV(JLON,JLEV) 
+          ZXTROV(JLON,JLEV)=0.
+
+          PKUROV(JLON,JLEV)=PKUROV(JLON,JLEV)+ZKUROV(JLON,JLEV)
+          ZKUROV(JLON,JLEV)=0.
+
+          PKTROV(JLON,JLEV)=PKTROV(JLON,JLEV)+ZKTROV(JLON,JLEV)
+          ZKTROV(JLON,JLEV)=0.
+
+          PAPHI(JLON,JLEV)=PAPHI(JLON,JLEV)+ZAPHI(JLON,JLEV)
+          ZAPHI(JLON,JLEV)=0.
+        ENDDO
+
+        DO JLEV=KTDIA,KLEV
+          PV(JLON,JLEV)=PV(JLON,JLEV)+ZV(JLON,JLEV)
+          ZV(JLON,JLEV)=0.
+
+          PU(JLON,JLEV)=PU(JLON,JLEV)+ZU(JLON,JLEV)
+          ZU(JLON,JLEV)=0.
+
+          PQ(JLON,JLEV)=PQ(JLON,JLEV)+ZQ(JLON,JLEV)
+          ZQ(JLON,JLEV)=0.
+
+          PT(JLON,JLEV)=PT(JLON,JLEV)+ZT(JLON,JLEV)
+          ZT(JLON,JLEV)=0.
+
+          PRDELP(JLON,JLEV)=PRDELP(JLON,JLEV)+ZRDELP(JLON,JLEV)
+          ZRDELP(JLON,JLEV)=0.
+
+          PDELP(JLON,JLEV)=PDELP(JLON,JLEV)+ZDELP(JLON,JLEV)
+          ZDELP(JLON,JLEV)=0.
+
+          PAPHIF(JLON,JLEV)=PAPHIF(JLON,JLEV)+ZAPHIF(JLON,JLEV)
+          ZAPHIF(JLON,JLEV)=0.
+        ENDDO
+      ENDDO
+
+      RETURN
+      END SUBROUTINE ACDIFSPAD

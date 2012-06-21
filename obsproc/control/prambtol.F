@@ -1,0 +1,312 @@
+      SUBROUTINE PRAMBTOL
+
+!**** SUBROUTINE PRAMBTOL - PRINT THE PREAMBLE FOR TOOLS
+
+!        D. VASILJEVIC   ECMWF     28/9/94
+
+!     PURPOSE
+!     -------
+
+!        PRINT THE PREAMBLE TO THE DATA ASSIMILATION
+!     PRE-PROCESSING TOOLS RUN
+
+!**   INTERFACE
+!     ---------
+
+
+!        PRAMBTOL IS CALLED FROM PREAMB
+
+!     METHOD
+!     ------
+
+!        THE DATE AND TIME OF EXECUTION ARE PRINTED. THE USER MAY SUPPLY
+!     ANY NUMBER OF RUN COMMENT CARDS, TERMINATED BY A CARD WITH 'END'
+!     IN COLUMNS 1-3, AND THESE ARE READ AND LISTED. THE ANALYSIS DATE,
+!     TIME AND RESOLUTION ARE PRINTED, FOLLOWED BY THE OTHER RUN
+!     CONTROL PARAMETERS.
+
+!     EXTERNALS
+!     ---------
+
+
+!-----------------------------------------------------------------------
+
+
+
+      USE COMBUFR  , ONLY : LBUFRFC  ,LBSSPLIT ,LHATBUEN
+      USE YOMCMA   , ONLY : NDEPLISL ,NDEPLIST ,NODEPT   ,NRESUPD  ,
+     &            NUSDUPD  ,NOSIMUL  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,
+     &            NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,NOMODLV  ,NOMODUV  ,
+     &            NOMODSV  ,LMODPRF  ,LMPSYNOP ,LMPAIREP ,LMPSATOB ,
+     &            LMPDRIBU ,LMPTEMP  ,LMPPILOT ,LMPSATEM ,LMPPAOB  ,
+     &            LMPSCAT  ,LMPRRAWR
+      USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LCANARI  ,NANDAT   ,
+     &            NANTIM
+      USE COMTOOLS , ONLY : LBUFTOOL ,LSPLITR  ,LBUGDE   ,LBUGEN   ,
+     &            LBUGKY   ,LBUGRE   ,LCMATOOL ,LSIMTOOL ,LSIMCONV
+      USE PARDIA   , ONLY : JPMXSRLL
+      USE COMDIA   , ONLY : LOPRCMA  ,LOPRCMD  ,LOPRBUFR ,RDINLAT  ,
+     &            RDISLAT  ,RDIWLON  ,RDIELON  ,NOCTRQ   ,NBURAN1  ,
+     &            NBURAN2  ,NSKIPBR
+      USE YOMIOD   , ONLY : NOUT
+
+#include "implic.h"
+!*
+!-----------------------------------------------------------------------
+
+!        1.       PRESET
+!                 ------
+
+!*
+!-----------------------------------------------------------------------
+
+!        2.       TOOLS PREAMBLE
+!                 --------------
+
+
+!*          2.1   BUFR TOOL
+
+      IF(LBUFTOOL)         THEN
+        WRITE(NOUT,'(''0BUFR TOOLS'')')
+
+!*          2.1.1 SPLIT REPORTS
+
+        IF(LSPLITR)        THEN
+          WRITE(NOUT,'(''0BUFR REPORTS SPLITTING'')')
+          IF(LBSSPLIT)       THEN
+            WRITE(NOUT,'(''0BUFR SOFTWARE MULTI SUBSET'',
+     &       '' SPLIT IS ON'')')
+          ELSE
+            WRITE(NOUT,'(''0BUFR SOFTWARE MULTI SUBSET'',
+     &       '' SPLIT IS OFF'')')
+          ENDIF
+          IF(LHATBUEN)       THEN
+            WRITE(NOUT,'(''0HAT BUFR ENCODER IS ON'')')
+          ELSE
+            WRITE(NOUT,'(''0BUFR LIB ENCODER IS ON'')')
+          ENDIF
+        ENDIF
+
+!*          2.1.2 PRINT REPORTS
+
+        IF(LOPRBUFR)       THEN
+          WRITE(NOUT,'(''0BUFR REPORTS PRINTING'')')
+          WRITE(NOUT,'('' FOR THE AREA AND OBS./SUBTYPE:'')')
+          WRITE(NOUT,'('' NORTH LAT.  :'',F10.2)') RDINLAT
+          WRITE(NOUT,'('' SOUTH LAT.  :'',F10.2)') RDISLAT
+          WRITE(NOUT,'('' WEST LON.   :'',F10.2)') RDIWLON
+          WRITE(NOUT,'('' EAST LON.   :'',F10.2)') RDIELON
+          WRITE(NOUT,'('' TYPE/SUBTYPE:'',I5)') NOCTRQ
+        ENDIF
+
+!*          2.1.3 DEBUG DECODER
+
+        IF(LBUGDE)        THEN
+          WRITE(NOUT,'(''0BUFR DECODER DEBUGGING'')')
+        ENDIF
+
+!*          2.1.4 DEBUG ENCODER
+
+        IF(LBUGEN)        THEN
+          WRITE(NOUT,'(''0BUFR ENCODER DEBUGGING'')')
+          IF(LBUGKY)        THEN
+            WRITE(NOUT,'('' BUFR KEY CASE'')')
+          ELSE  
+            WRITE(NOUT,'('' BUFR REPORT CASE'')')
+          ENDIF
+        ENDIF
+
+!*          2.1.5 DEBUG DECODER (FOR RANGE)
+
+        IF(LBUGRE)        THEN
+          WRITE(NOUT,'(''0BUFR DECODER DEBUGGING (FOR RANGE)'')')
+        ENDIF
+
+!*          2.3.6 OBS. TO BE SKIPPED
+
+        IC = 0
+ 2361   CONTINUE
+        IC = IC +1
+        IF(IC.GT.JPMXSRLL)                           GO TO 237
+        IF(NSKIPBR(IC).NE.0)         THEN
+          WRITE(NOUT,'(''0BUFR REPORT NO.: '',I10,
+     &     '' TO BE SKIPPED'')')       NSKIPBR(IC)
+          GO TO 2361
+        ENDIF
+
+!*          2.3.7 OBS. RANGE TO BE WRITTEN OUT
+
+ 237    CONTINUE
+        IF(NBURAN1.NE.0.AND.
+     &   NBURAN2.NE.0     )         THEN
+          WRITE(NOUT,'(''0BUFR REPORT(S) FROM: '',I10,'' TO '',I10,
+     &     '' TO BE WRITTEN OUT FOR DEBUGGING'')')
+     &     NBURAN1,NBURAN2
+        ENDIF
+
+!*          2.3.8 OBS. TO BE SKIPPED
+
+        IF(LBUFRFC)                   THEN  
+          WRITE(NOUT,'(''0BUFR FORMAT CHECKING IS ON'')')
+        ELSE
+          WRITE(NOUT,'(''0BUFR FORMAT CHECKING IS OFF'')')
+        ENDIF
+      ENDIF
+
+!*          2.2   CMA TOOL
+
+      IF(LCMATOOL)         THEN
+        WRITE(NOUT,'(''0CMA TOOLS'')')
+
+!*          2.2.1 DDR PRINT
+
+        IF(LOPRCMD)       THEN
+          WRITE(NOUT,'(''0CMA DDR PRINTING'')')
+        ENDIF
+
+!*          2.2.2 REPORT PRINT
+
+        IF(LOPRCMA)       THEN
+          WRITE(NOUT,'(''0CMA REPORTS PRINTING'')')
+          WRITE(NOUT,'('' FOR THE AREA AND OBS./SUBTYPE:'')')
+          WRITE(NOUT,'('' NORTH LAT.  :'',F10.2)') RDINLAT
+          WRITE(NOUT,'('' SOUTH LAT.  :'',F10.2)') RDISLAT
+          WRITE(NOUT,'('' WEST LON.   :'',F10.2)') RDIWLON
+          WRITE(NOUT,'('' EAST LON.   :'',F10.2)') RDIELON
+          WRITE(NOUT,'('' TYPE/SUBTYPE:'',I5)') NOCTRQ
+        ENDIF
+
+!*          2.2.3 ANALYSIS TYPE
+
+
+!*          2.2.31CANARI
+
+        IF(LCANARI)        THEN
+          WRITE(NOUT,'(''0CANARI ANALYSIS RUN CMA'')')
+
+!*          2.2.32ANALYSIS TYPE
+
+        ELSE
+          IF(L3DVAR)         THEN
+            WRITE(NOUT,'(''03D VARAITIONAL ANALYSIS RUN CMA'')')
+          ELSE
+            WRITE(NOUT,'(''04D VARAITIONAL ANALYSIS RUN CMA'')')
+          ENDIF
+
+!*          2.2.33NO. OF SIMULATIONS
+
+          WRITE(NOUT,'('' NO. OF SIMULATIONS DONE:'',I5)') NOSIMUL
+        ENDIF
+
+!*          2.2.4 INCREMENTAL/NON-INCREMENTAL APPROACH
+
+        IF(LINCREM)        THEN
+          WRITE(NOUT,'(''0CMA INTENDED/USED IN'',
+     &     '' INCREMENTAL APPROACH'')')
+          WRITE(NOUT,'('' WITH NO. OF PLANNED/USED UPDATES:'',
+     &     2(I5,1X))') NRESUPD,NUSDUPD
+        ENDIF
+
+!*          2.2.5 ADDITIONAL DEPARTURES AVAILABLE
+
+        WRITE(NOUT,'(''0NO. ADDITIONAL DEPARTURES AVAILABLE:'',I5)')
+     &   NODEPT
+        IF(NODEPT.GT.0)    THEN
+          WRITE(NOUT,'('' LIST OF SIMULATIONS FOR WHICH DEPARTURES''
+     &     '' ARE SAVED'')')
+          DO JDEP = 0,NDEPLISL
+            IF(JDEP.LT.NOSIMUL)          THEN
+              IF(NDEPLIST(JDEP).EQ.1)      THEN
+                WRITE(NOUT,'('' SIMULATION NO.:'',I5)') JDEP
+              ENDIF
+            ENDIF
+          ENDDO
+        ENDIF
+
+!*          2.2.6 DATE/TIME
+
+        WRITE(NOUT,'(''0CMA FOR ANALYSIS DATE:'',I10)') NANDAT
+        WRITE(NOUT,'('' CMA FOR ANALYSIS TIME:'',I10)') NANTIM
+
+!*          2.2.7 NO. OF 1D VAR RETRIEVED LEVELS
+
+        WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) RETRIEVED LEVs.:''
+     &   ,                  I5)') NO1DVLV
+        WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) RETRIEVED LEVs.:''
+     &   ,                  I5)') NO1DVLVS
+
+!*          2.2.8 NO. OF 1D VAR UPPERAIR RETRIEVED VARIABLES
+
+        WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) UPPERAIR RETREIVED''
+     &   ,               '' VAR.:'',I5)') NO1DVVA
+        WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) UPPERAIR RETREIVED''
+     &   ,               '' VAR.:'',I5)') NO1DVVAS
+
+!*          2.2.9 NO. OF 1D VAR SINGLE LEVEL RETRIEVED VARIABLES
+
+        WRITE(NOUT,'(''0NO. OF 1D VAR (TOVS) SINGLE LEVEL RETREIVED''
+     &   ,               '' VAR.:'',I5)') NO1DVSLV
+        WRITE(NOUT,'(''0NO. OF 1D VAR (SSMI) SINGLE LEVEL RETREIVED''
+     &   ,               '' VAR.:'',I5)') NO1DSLVS
+
+!*          2.2.10 MODEL PROFILE
+
+        IF(LMODPRF)       THEN
+          WRITE(NOUT,'(''0MODEL PROFILE ASKED FOR:'')')
+          IF(LMPSYNOP)      THEN 
+            WRITE(NOUT,'('' SYNOPS'')')
+          ENDIF
+          IF(LMPAIREP)      THEN 
+            WRITE(NOUT,'('' AIREPS'')')
+          ENDIF
+          IF(LMPSATOB)      THEN 
+            WRITE(NOUT,'('' SATOBS'')')
+          ENDIF
+          IF(LMPDRIBU)      THEN 
+            WRITE(NOUT,'('' DRIBUS'')')
+          ENDIF
+          IF(LMPTEMP )      THEN 
+            WRITE(NOUT,'('' TEMPS'')')
+          ENDIF
+          IF(LMPPILOT)      THEN 
+            WRITE(NOUT,'('' PILOTS'')')
+          ENDIF
+          IF(LMPSATEM)      THEN 
+            WRITE(NOUT,'('' SATEMS'')')
+          ENDIF
+          IF(LMPPAOB )      THEN 
+            WRITE(NOUT,'('' PAOBS'')')
+          ENDIF
+          IF(LMPSCAT )      THEN 
+            WRITE(NOUT,'('' SCATS'')')
+          ENDIF
+          IF(LMPRRAWR)      THEN 
+            WRITE(NOUT,'('' RAW RADIANCES'')')
+          ENDIF
+
+          WRITE(NOUT,'(''0NO. OF MODEL SURFACE VARs.:'',I5)') NOMODSV
+          WRITE(NOUT,'(''0NO. OF MODEL LEVELS       :'',I5)') NOMODLV
+          WRITE(NOUT,'(''0NO. OF MODEL UPP.AIR VARs.:'',I5)') NOMODUV
+        ENDIF
+      ENDIF
+
+
+!*          2.3   SIM. OBS. TOOL
+
+      IF(LSIMTOOL)         THEN
+        WRITE(NOUT,'(''0SIMULATED OBS. TOOLS'')')
+        IF(LSIMCONV)      THEN 
+          WRITE(NOUT,'('' CONVERT STANDARD SIM. OBS REPRTS TO ONES'',
+     &     '' SUITABLE FOR BUFRisation'')')
+        ENDIF
+      ENDIF
+
+      WRITE(NOUT,'(''0'')')
+!*
+!-----------------------------------------------------------------------
+
+!        3.       RETURN
+!                 ------
+
+      RETURN
+      END SUBROUTINE PRAMBTOL

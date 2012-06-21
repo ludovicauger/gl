@@ -1,0 +1,320 @@
+      SUBROUTINE SU0YOMB
+
+
+      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSMIN    ,
+     &            NCMAX    ,NTMAX
+      USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,
+     &            NULROTC
+      USE YOMCT0   , ONLY : NCONF    ,LFPOS    ,LBACKG
+      USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
+      USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
+      USE YOMLDDH  , ONLY : LSDDH
+      USE YOMLCZ   , ONLY : LANCZOS
+      USE PTRFPB2  , ONLY : NFPVT0
+
+#ifdef DOC
+
+!**** *SU0YOMB*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 2)
+
+!     PURPOSE.
+!     --------
+!           INITIALIZE LEVEL 0 COMMONS (CONSTANT ALONG ALL THE JOB)
+!        AND SOME HIGHER LEVEL COMMONS. CALLS ROUTINES THAT PERFORM
+!        ALL THE PREPARATIONS NEEDED TO EXECUTE MODEL. THE TASK OF
+!        INITIALIZING THE COMMONS IS DIVIDED BETWEEN TWO ROUTINES
+!        (SU0YOMA AND SU0YOMB) TO AVOID PROBLEMS WITH USING POINTER
+!        ARRAYS WHOSE DIMENSIONS ARE NOT DEFINED UNTIL AFTER CALLING
+!        SUDIM.
+
+!     INTERFACE.
+!     ----------
+!        *CALL* *SU0YOMB*
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!        NONE
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+!        NONE
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+!      SUPHYDS- Initialize Physics descriptors
+!      SUPP   - INITIALIZE POST-PROCESSING
+!      SUMUL  - INITIALIZE Multitasking.
+!      SUIOS  - INITIALIZE IO SCHEME
+!      SUMP   - INITIALIZE MESSAGE PASIING DISTRIBUTION
+!      SUALSPA- ALLOCATE SPECTRAL SPA3 ARRAYS
+!      SUALSPA1-ALLOCATE SPECTRAL SPA2 ARRAYS
+!      SUALGES - ALLOCATE SPACE FOR JB COMPUTATIONS
+!      SULAP  - INITIALIZE LAPLACE SPACE CONSTANTS COMMONS
+!      SUVERT - INITIALIZE VERTICAL GEOMETRY
+!      SUGEM1A- INITIALIZE GEOMETRY PART 1-a
+!      SUGEM -  INITIALIZE GEOMETRY
+!      SUGEM2 - INITIALIZE GEOMETRY
+!      SUFPG  - INITIALIZE OUTPUT GEOMETRY (Full-POS)
+!      SULFI  - READ SOME FEATURES OF LFI FILES ( FOR SUDIL OR SUROT).
+!      SUDIL  - INITIALIZE DILATATION AND CONTRACTION MATRIX.
+!      SUROT  - INITIALIZE ROTATION MATRIX.
+!      MATOPEN- OPEN ROTATION, DILATATION AND CONTRACTION MATRIXES
+!      SUFFT  - INITIALIZE FFT'S
+!      SUMDDH - INITIALIZE DOMAINE AND MASKS FOR DDH
+!      SUGRIB - INITIALIZE GRIB CODING PARAMETERS
+!      SUOPH  - INITIALISE INPUT/OUTPUT HANDLING
+!      SUDIF  - INITIALISE INPUT/OUTPUT HANDLING
+!      SUDYN  - INITIALISE DYNAMICS
+!      SUMCC  - INITIALIZE SPECIAL KEYS FOR THE CLIMATE VERSION
+!      SUPHY  - INITIALISE PHYSICS
+!      SURES  - Initialize restart
+!      SUSC2  - INITIALIZE Multitasking.
+!      SUBFPOS- INITIALIZE FULL POST-PROCESSING (2nd part)
+!      SUALTDH- MEMORY ALLOCATION FOR CUMULATED DDH ARRAYS
+!      SUMODE3 - INITIALIZE HORIZONTAL NORMAL MODES
+!      SULCZ  - INITIALIZE LANCZOS VARIABLES
+!      SUJBCOV - INITIALIZE Jb ERROR COVARIANCE MODEL
+!      SUSCAL - INITIALIZE SCALAR PRODUCT
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL      : 87-10-15
+!        BILL HECKLEY  : 88-12-07  INTRODUCTION OF OPTION OF COMPUTING
+!                                NORMAL MODES LCONMO
+!        ALAIN JOLY    : 10-8-90, 1/91, INTRODUCTION DIAGNOSTICS DDH
+!        PASCAL MARQUET: 90-12-15, INTRODUCTION OF UNIT "NPINMI" IN SUMODE3
+!        PASCAL MARQUET: 90-04-01, CALL SUMODE3 without argument.
+!        BILL HECKLEY  : 91-02-20  COMPUTATION OF FIRST GUESS ERRORS
+!        BILL HECKLEY  : 91-06-05  NORMAL MODES COMPUTED ACCORDING TO LCONMO
+!        Roberto Buizza: 92-02-26 Unstable modes computation using Lanczos
+!        D. GIARD      : 92-01-16, tests of LCONMO suppressed, since :
+!                        - these tests are done in SUNMI or SUMODE3
+!                        - normal modes CAN be read from files in SUMODE3
+!        D. GIARD      : 92-03-09, SUMODE3 is not called if LNOINI
+!        Y. BOUTELOUP  : 92-04-15, SUMUL and SUSC2 are not called if
+!                                  LMLTSK = FALSE
+!        J.M. PIRIOU   : 92-05-05, CALL SUALTDH moved after CALL SUSC2.
+!        P.Courtier    : 92-12-18, move sumul to allow multitasking of suleg
+!        D. Giard      : 92-12-08, call SULFI before SUROT or SUDIL
+!        D. Giard      : 92-12-08, call SULFI before SUROT or SUDIL
+!        Bill Heckley  : 93-05-19, call SUECGES after SUGERCO
+!        R. El Khatib  : 94-02-03, SULEG and SUGEM1 moved inside SUGEM
+!        K. YESSAD     : 93-07-30, SULEG not called in conf 911.
+!       Erik Andersson : 06:07:93  Non-separable structure functions
+!        Roberto Buizza: 93-10-27 Covariance matrix constraint when
+!                                 computing optimal perturbations
+!        R. El Khatib  : 94-03-03, Full-POS implementation
+!        R. El Khatib  : 94-04-18, More Full-POS implementation
+!        D. Giard      : 94-07-26, call to MATOPEN; SULFI changed
+!        L. Isaksen    : 95-06-06, Set-up for distributed memory version
+!        F. Bouttier   : 96-02-02 New Jb setup, Improve readability
+!        M.Hamrud      : 96-03-10  Remove call to SUMNFCE
+!        P. Le Moigne  : 96-03-18, SUSCAL not called if conf 9*
+!     ------------------------------------------------------------------
+#endif
+      IMPLICIT LOGICAL(L)
+
+
+      CHARACTER*35 CLINE
+!     ------------------------------------------------------------------
+      CLINE='----------------------------------'
+
+      ICONF=NCONF/100
+!*    Initialize physics fields descriptors
+      WRITE(NULOUT,*) '---- Set up physics fields descript.s',CLINE
+      CALL SUPHYDS
+
+!*    Initialize post-processing
+      WRITE(NULOUT,*) '---- Set up post-processing ---------',CLINE
+      CALL SUPP(' ')
+
+!*    Initialize multitasking
+      IF(NCONF.NE.926.AND.NCONF.NE.923) THEN
+        WRITE(NULOUT,*) '---- Set up multitasking ----------',CLINE
+        CALL SUMUL(NULOUT)
+      ENDIF
+
+!*    Initialize I/O-scheme
+      WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
+      CALL SUIOS
+
+!*    Initialize geometry (very first part)
+      WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
+      CALL SUGEM1A
+
+!     Initialize distributed memory partitioning parameters
+      WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
+      CALL SUMP
+
+!     Allocate spectral arrays
+      WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
+      IF(NCONF.NE.1) THEN
+        CALL SUALSPA
+      ENDIF
+      CALL SUALSPA1
+      IF (ICONF.EQ.1.OR.ICONF.EQ.6..OR.ICONF.EQ.8) THEN
+        CALL SUALLR
+      ENDIF
+      CALL SUALCOS
+
+!     Initialize Laplace space constants commons
+      WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
+      CALL SULAP
+
+!*    Initialize geometry (first part) and Legendre polynomials
+      WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
+      CALL SUVERT
+      WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
+      CALL SUGEM
+
+!*    Allocate background constraint arrays
+      WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
+      CALL SUALGES
+
+!*    Initialize dilatation or rotation matrix
+      IF (NCONF.EQ.911) THEN
+        WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
+        CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
+        CALL SUDIL(NSMAX,NSMIN,NDGL,NDGNH
+     &             ,NULDILA,NULCONT,NULOUT,RSTRET
+     &             ,LLIMST,INIMES,IFACTD)
+        STOP
+      ENDIF
+      IF (NCONF.EQ.912) THEN
+        WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
+        ZLATI=ASIN(RMUCEN)
+        CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
+        CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC'
+     &             ,LLIMST,INIMES,IFACTR)
+        STOP
+      ENDIF
+      CALL MATOPEN(NTMAX,NCMAX,RSTRET,NSTTYP)
+
+!*    Initialize geometry (second part)
+      WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
+      CALL SUGEM2
+
+!*    Initialize output geometry (Full-POS)
+      IF (LFPOS) THEN
+        WRITE(NULOUT,*) '-- Set up F-post processing geometry ',CLINE
+        CALL SUFPG
+      ENDIF
+
+!*    Initialize FFT'S.
+      WRITE(NULOUT,*) '---- Set up Fast Fourier Transforms -',CLINE
+      CALL SUFFT
+
+!*    Initialize domains and masks for DDH
+
+      CALL SUALMDH
+
+      IF ( LSDDH ) THEN
+        WRITE(NULOUT,*) '---- Set up DDH diagnostic domains ',CLINE
+        CALL SUMDDH
+      ENDIF
+
+
+!     Initialize model:
+
+!*    Initialize Dynamics
+      WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
+      CALL SUDYN(NULOUT)
+!*    Initialize Physics
+      WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
+      CALL SUPHY(NULOUT)
+!*    Initialize special keys for the climate version
+      WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
+      CALL SUMCC(NULOUT)
+
+!*    Initialize GRIB coding parameters
+      WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
+      CALL SUGRIB
+!*    Initialize file handling
+      WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
+      CALL SUOPH
+!*    Initialize FA (Arpege files) field names
+      WRITE(NULOUT,*) '---- Set up files : FA field names --',CLINE
+      CALL SUDIF
+
+!*    Initialise restart mechanism
+      WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
+      CALL SURES(NULOUT)
+
+!*    Initialize buffers for gridpoint scanning
+      IF (NCONF.NE.926.AND.NCONF.NE.923.AND.NCONF.NE.951
+     &    .AND.NCONF.NE.952) THEN
+        WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
+        CALL SUSC2
+      ENDIF
+
+!*    Full Post-processing (2nd part)
+      IF (LFPOS) THEN
+        WRITE(NULOUT,*) '- Set up F-post processing, part 2',CLINE
+        CALL SUBFPOS
+      ELSE
+!       Security         
+        NFPVT0 = 0
+      ENDIF      
+
+!*    Memory allocation for cumulated DDH arrays (horizontal domains diags)
+      WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
+      CALL SUALTDH
+
+!*    Initialize normal modes if initialization code is actually used
+      IF (.NOT.LNOINI) THEN
+        WRITE(NULOUT,*) '----- Set up normal modes --------',CLINE
+        CALL SUMODE3(NVMODM)
+      ENDIF
+
+!*    Initialize incremental 3D/4D-var
+      IF(.NOT.(ICONF.EQ.7.OR.ICONF.EQ.9)) THEN
+        WRITE(NULOUT,*) '--- Set up incremental assimilation',CLINE
+        CALL SURINC
+      ENDIF
+
+!*    Initialize control of the Lanczos algorithm
+      IF(.NOT.(ICONF.EQ.0.OR.ICONF.EQ.2)) THEN
+        WRITE(NULOUT,*) '---- Set up Lanczos algorithm -------',CLINE
+        CALL SULCZ
+      ENDIF
+
+!*    Initialize Jb error covariance model
+      IF (LBACKG) THEN
+        WRITE(NULOUT,*) '---- Set up Jb error covariances --',CLINE
+        CALL SUJBCOV
+      ENDIF
+
+!*    Initialize scalar product
+      IF(.NOT.(NCONF.EQ.1.OR.ICONF.EQ.2.OR.ICONF.EQ.9)) THEN
+        WRITE(NULOUT,*) '---- Set up scalar product --------',CLINE
+        CALL SUSCAL
+      ENDIF
+
+!     Set up Simplified Kalman Filter
+      IF (LBACKG) THEN
+        WRITE(NULOUT,*) '-- Set up Simplified Kalman Filter --',CLINE
+        CALL SUSKF
+      ENDIF
+
+      WRITE(NULOUT,*) '-------------------------------------',CLINE
+      WRITE(NULOUT,*) '------ END OF SETUPS at level 0 -----',CLINE
+      WRITE(NULOUT,*) '-------------------------------------',CLINE
+      WRITE(NULOUT,*) ' '
+      WRITE(NULOUT,*) ' '
+      CALL FLUSH(NULOUT)
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE SU0YOMB

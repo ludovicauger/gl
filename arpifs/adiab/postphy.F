@@ -1,0 +1,490 @@
+      SUBROUTINE POSTPHY(       KST    ,KEND   ,LDFSTEP,LDMLPP
+     & ,KPROC  ,KLEVS  ,KLEVXP ,KFLDXP ,KPROMT ,KSTGLO
+     & ,KFLDXP2,PDTPHY ,KGL1   ,KGL2   ,KPCT   ,KWORK  ,PWORK  ,KGPTSK
+     & ,PSLB2T9,PSLB2Q9,PSLB2U9,PSLB2V9,PSLB2L9,PSLB2I9,PSLB2A9
+     & ,PSLB2O39
+     & ,PSLB2T1,PSLB2Q1,PSLB2U1,PSLB2V1,PSLB2L1,PSLB2I1,PSLB2A1
+     & ,PSLB2O31
+     & ,PCP9   ,PDELP9 ,PDIFTQ ,PDIFCQ ,PDIFTS ,PDIFCS
+     & ,PFRSO  ,PFRSOD ,PFRTH  ,PFRTHD
+     & ,PFHPCL ,PFHPCN ,PFHPSL ,PFHPSN ,PFPLCL
+     & ,PFPLCN ,PFPLSL ,PFPLSN ,PSTRCU ,PSTRCV ,PSTRDU ,PSTRDV
+     & ,PDIFTQN,PDIFTQL,PFCCQN ,PFCCQL ,PFCSQN ,PFCSQL ,PFCQLNG
+     & ,PFCQNNG,PSTRTU ,PSTRTV ,PRDELP9
+     & ,PHIF9  ,PTRENU9,PQS    ,POROG  ,PFEVL  ,PFEVN
+     & ,PGESLO ,PGECLO ,PVFITM ,PVFVEG ,PVDZ0F
+     & ,PTSAE1 ,PTLE1  ,PWSAE1 ,PWLE1  ,PSNSE1 ,PEXTRE1,PXTR2E1
+     & ,PFSNNU1,PTSLNU1,PWRENU1,PTRENU1,PQLINU1,PEXTRP1,PXTRP21
+     & ,PUT1   ,PVT1   ,PTT1   ,PQT1   ,PLT1   ,PIT1   ,PAT1   ,PO3T1
+     & ,PRE9   ,PRE9F  ,PFSNNU0,PWRENU0,PFCLL  ,PFCLN
+     & ,PTRENU0,PTSLNU0,PQLINU0,PTCLS
+     & ,PQCLS  ,PUCLS  ,PVCLS  ,PVDLZ0H,PVDALB
+     & ,PVDIS  ,PVDISG ,PUSTRG
+     & ,PVSTRG ,PRUISS
+     & ,PVDLSP ,PVDCP  ,PVDSF  ,PVDBLD ,PVDSSHF,PVDSLHF,PVDMSL
+     & ,PVDSSR ,PVDSTR ,PVDSSRD,PVDSTRD
+     & ,PVDTSR ,PVDTTR ,PVDIEWSS,PVDINSSS
+     & ,PVDEWSS,PVDNSSS,PVDE   ,PVDLGWS,PVDISSHF,PVDIE ,PVDTCW ,PVDTCWV
+     & ,PVDMGWS,PVDGWD ,PVDMX2T,PVDMN2T,PVDRO  ,PVDCSF ,PVDLSSF,PVDTCO3
+     & ,PGNORDL,PGNORDM,PGEMU  ,PGSQM2 ,PGELAM ,PGAW
+     & ,PFCQNG ,PFCHSP ,PFLWSP
+     & ,PFONTE ,PRUISP )
+
+
+      USE YOMCST   , ONLY : RG
+      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGUN    ,NDGUX    ,
+     &            NDLUN    ,NDLUX    ,NFLEVG   ,NPROMA
+      USE YOMCT0   , ONLY : LMESSP
+      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
+      USE YOMSC2   , ONLY : NSTABUF
+      USE YOEPHY   , ONLY : LEPHYS   ,LEZERO
+      USE YOMNMIA  , ONLY : LINITER  ,LACUMTND
+      USE YOMLDDH  , ONLY : LSDDH    ,LHDREP   ,LHDHKS   ,LHDMCI   ,
+     &            LHDENT   ,LHDVRF
+      USE YOMMDDH  , ONLY : NDHCSSU  ,NDHCVSUL ,NVDHLO   ,NVDHGL   ,
+     &            NDDHI    ,HDSF
+      USE YOESOIL  , ONLY : RDAT
+      USE YOEVEG   , ONLY : RVZ0SN
+      USE YOEVDF   , ONLY : RTFREEZ
+      USE YOMPPC   , ONLY : LRSACC
+
+#ifdef DOC
+!**** *POSTPHY - Post physics computations
+
+!     Purpose.
+!     --------
+!           To perform the computations related to the physics
+!       done after the call to APLPAR including the computation
+!       of tendencies, the accumalation of diabatic tendencies for
+!       NMI and diagnostics. The main reason for creating the routine
+!       is memory savings.
+
+!**   Interface.
+!     ----------
+!        *CALL* *POSTPHY*
+
+!        Explicit arguments : see CPG,CPGLAG, all names the same
+!        -------------------- except for DOCTOR norm modifications
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ARPEGE documentation vol 2 ch 1 and vol 3 ch 6
+
+!     Author.
+!     -------
+!        Mats Hamrud  *ECMWF*
+
+!     Modifications.
+!     --------------
+!      Original : 93-02-15
+!      D. Giard : 93-05-24 ACUMTNDx --> CPACTNDx
+!      Modification : 93-06-01 M.Hamrud (Runoff fields)
+!      Modification : 93-10-05 M.Hamrud (New surface scheme)
+!      Modification : 94-05-20 C.Temperton (Change call to CPACTND0
+!                                     to include spectral RT option)
+!      Modification : 96-03 A. Untch (grid-point prognostic ozone (EC))
+!      Modification : 97-06 D. Dent  (reset accumulated fluxes)
+!     ------------------------------------------------------------------
+#endif
+      IMPLICIT LOGICAL (L)
+
+      REAL POROG    (NPROMA )
+      REAL PGEMU    (NPROMA )
+      REAL PGNORDL  (NPROMA )
+      REAL PGNORDM  (NPROMA )
+      REAL PGSQM2   (NPROMA )
+      REAL PGELAM   (NPROMA )
+      REAL PGAW     (NPROMA)
+      REAL PGESLO   (NPROMA )
+      REAL PGECLO   (NPROMA )
+      REAL PSLB2U1  (NPROMA,NFLEVG)
+      REAL PSLB2V1  (NPROMA,NFLEVG)
+      REAL PSLB2T1  (NPROMA,NFLEVG)
+      REAL PSLB2Q1  (NPROMA,NFLEVG)
+      REAL PSLB2L1  (NPROMA,NFLEVG)
+      REAL PSLB2I1  (NPROMA,NFLEVG)
+      REAL PSLB2A1  (NPROMA,NFLEVG)
+      REAL PSLB2U9  (NPROMA,NFLEVG)
+      REAL PSLB2V9  (NPROMA,NFLEVG)
+      REAL PSLB2T9  (NPROMA,NFLEVG)
+      REAL PSLB2Q9  (NPROMA,NFLEVG)
+      REAL PSLB2L9  (NPROMA,NFLEVG)
+      REAL PSLB2I9  (NPROMA,NFLEVG)
+      REAL PSLB2A9  (NPROMA,NFLEVG)
+      REAL PSLB2O31 (NPROMA,NFLEVG)
+      REAL PSLB2O39 (NPROMA,NFLEVG)
+      REAL PTSLNU0  (NPROMA,KLEVS)
+      REAL PQLINU0  (NPROMA,KLEVS)
+      REAL PFSNNU0  (NPROMA)
+      REAL PTRENU0  (NPROMA)
+      REAL PWRENU0  (NPROMA)
+      REAL PTSLNU1  (NPROMA,KLEVS)
+      REAL PQLINU1  (NPROMA,KLEVS)
+      REAL PFSNNU1  (NPROMA)
+      REAL PTRENU1  (NPROMA)
+      REAL PWRENU1  (NPROMA)
+      REAL PTRENU9  (NPROMA)
+      REAL PEXTRP1  (NPROMA,KLEVXP,KFLDXP),PXTRP21(NPROMA,KFLDXP2)
+      REAL PUT1     (NPROMA,NFLEVG)
+      REAL PVT1     (NPROMA,NFLEVG)
+      REAL PTT1     (NPROMA,NFLEVG)
+      REAL PQT1     (NPROMA,NFLEVG)
+      REAL PLT1     (NPROMA,NFLEVG)
+      REAL PIT1     (NPROMA,NFLEVG)
+      REAL PAT1     (NPROMA,NFLEVG)
+      REAL PO3T1    (NPROMA,NFLEVG)
+      REAL PWORK    (KWORK)
+
+! PRE9  : (NPROMA,0:NFLEVG)     ; HALF LEVEL PRESSURE
+! PRE9F : (NPROMA,NFLEVG)       ; FULL LEVEL PRESSURE
+! PCP9   : (NPROMA,NFLEVG)       ; CP
+      REAL PRE9(NPROMA,0:NFLEVG),PRE9F(NPROMA,NFLEVG)
+      REAL PCP9(NPROMA,NFLEVG)
+      REAL PDELP9(NPROMA,0:NFLEVG+1),PRDELP9(NPROMA,NFLEVG)
+! PHIF9 : (NPROMA,  NFLEVG)     ; FULL LEVEL GEOPOTENTIAL
+
+      REAL PHIF9(NPROMA,NFLEVG)
+
+!     --- FLUXES FROM PARAMETERISATIONS ---
+      REAL PDIFCQ(NPROMA,0:NFLEVG), PDIFCS(NPROMA,0:NFLEVG)
+      REAL PDIFTQ(NPROMA,0:NFLEVG), PDIFTS(NPROMA,0:NFLEVG)
+      REAL PFCQNG(NPROMA,0:NFLEVG), PFPLCL(NPROMA,0:NFLEVG)
+      REAL PFPLCN(NPROMA,0:NFLEVG), PFPLSL(NPROMA,0:NFLEVG)
+      REAL PFPLSN(NPROMA,0:NFLEVG)
+      REAL PFRSO (NPROMA,0:NFLEVG), PFRSOD(NPROMA)
+      REAL PFRTH (NPROMA,0:NFLEVG), PFRTHD(NPROMA)
+      REAL PSTRCU(NPROMA,0:NFLEVG), PSTRCV(NPROMA,0:NFLEVG)
+      REAL PSTRDU(NPROMA,0:NFLEVG), PSTRDV(NPROMA,0:NFLEVG)
+      REAL PSTRTU(NPROMA,0:NFLEVG), PSTRTV(NPROMA,0:NFLEVG)
+      REAL PFHPSL(NPROMA,0:NFLEVG), PFHPSN(NPROMA,0:NFLEVG)
+      REAL PFHPCL(NPROMA,0:NFLEVG), PFHPCN(NPROMA,0:NFLEVG)
+      REAL PDIFTQN(NPROMA,0:NFLEVG),PDIFTQL(NPROMA,0:NFLEVG)
+      REAL PFCCQN(NPROMA,0:NFLEVG), PFCCQL(NPROMA,0:NFLEVG)
+      REAL PFCSQN(NPROMA,0:NFLEVG), PFCSQL(NPROMA,0:NFLEVG)
+      REAL PFCQLNG(NPROMA,0:NFLEVG),PFCQNNG(NPROMA,0:NFLEVG)
+
+!     --- SURFACE TENDENCIES ---
+      REAL PSNSE1(NPROMA), PTSAE1(NPROMA,KLEVS), PTLE1(NPROMA)
+      REAL PWSAE1(NPROMA,KLEVS) , PWLE1(NPROMA)
+      REAL PEXTRE1(NPROMA,KLEVXP,KFLDXP),PXTR2E1(NPROMA,KFLDXP2)
+
+!     --- DIAGNOSTIC FIELDS ---
+      REAL PVFITM  (NPROMA)
+      REAL PVFVEG  (NPROMA)
+      REAL PVDZ0F  (NPROMA)
+      REAL PVDLSP  (NPROMA)
+      REAL PVDCP   (NPROMA)
+      REAL PVDSF   (NPROMA)
+      REAL PVDBLD  (NPROMA)
+      REAL PVDSSHF (NPROMA)
+      REAL PVDSLHF (NPROMA)
+      REAL PVDMSL  (NPROMA)
+      REAL PVDSSR  (NPROMA)
+      REAL PVDSTR  (NPROMA)
+      REAL PVDSSRD (NPROMA)
+      REAL PVDSTRD (NPROMA)
+      REAL PVDTSR  (NPROMA)
+      REAL PVDTTR  (NPROMA)
+      REAL PVDEWSS (NPROMA)
+      REAL PVDNSSS (NPROMA)
+      REAL PVDE    (NPROMA)
+      REAL PVDIE   (NPROMA)
+      REAL PVDTCW  (NPROMA)
+      REAL PVDTCWV (NPROMA)
+      REAL PVDLGWS (NPROMA)
+      REAL PVDMGWS (NPROMA)
+      REAL PVDGWD  (NPROMA)
+      REAL PVDMX2T (NPROMA)
+      REAL PVDMN2T (NPROMA)
+      REAL PVDRO   (NPROMA)
+      REAL PVDCSF  (NPROMA)
+      REAL PVDLSSF (NPROMA)
+      REAL PVDTCO3 (NPROMA)
+      REAL PVDIEWSS(NPROMA)
+      REAL PVDINSSS(NPROMA)
+      REAL PVDISSHF(NPROMA)
+!     --- 1D DIAGNOSTIC FIELDS, SURFACE FLUXES
+      REAL PFCHSP (NPROMA),PFCLL  (NPROMA),PFCLN  (NPROMA)
+      REAL PFEVL (NPROMA), PFEVN (NPROMA)
+      REAL PFLWSP (NPROMA)
+      REAL PFONTE (NPROMA)
+      REAL PRUISP (NPROMA)
+      REAL PRUISS(NPROMA), PQS  (NPROMA)
+      REAL PVDIS(NPROMA)
+      REAL PUSTRG(NPROMA),PVSTRG(NPROMA),PVDISG(NPROMA)
+!     --- DIAGNOSTIC FIELDS STATE OF SURFACE BOUNDARY LAYER ---
+      REAL PTCLS  (NPROMA),PQCLS  (NPROMA),PUCLS  (NPROMA)
+     &    ,PVCLS  (NPROMA),PVDLZ0H(NPROMA),PVDALB (NPROMA)
+
+!     tendencies
+
+      REAL ZTENDH (KPROMT,NFLEVG),   ZTENDQ(KPROMT,NFLEVG)
+      REAL ZTENDU (NPROMA,NFLEVG),   ZTENDV(NPROMA,NFLEVG)
+      REAL ZTENDT (NPROMA,NFLEVG),   ZTNDPS(NPROMA)
+      REAL ZFDIS  (KPROMT,0:NFLEVG), ZFHP  (KPROMT,0:NFLEVG)
+      REAL ZVDZ0H (NPROMA),ZVDZ0F (NPROMA)
+
+      REAL ZDUM (NPROMA,0:NFLEVG)
+      REAL ZDUM1(NPROMA)
+!     --- DIAGNOSTICS DDH ---
+!     IDDHI(NPROMA) : DISTRIBUTION OF INTERNAL AREAS INDEXES
+!     ZDHSF(NPROMA) : DISTRIBUTION OF HORIZONTAL MEANS WEIGHTS
+!                        --------------------------
+!     ZUZGEO, ZVMGEO : GEOGRAPHICAL ZONAL AND MERIDIAN WIND
+!                    (INITIALISED IF LHDHKS OR LHDMCI TRUE)
+
+      INTEGER IDDHI(NPROMA)
+      LOGICAL LLLAND(NPROMA),LLSICE(NPROMA)
+      REAL ZENES  (NPROMA,KLEVS),ZCVSNOW(NPROMA),ZSN0(NPROMA)
+      REAL ZCPT1  (NPROMA),ZCPT234(NPROMA)
+      REAL ZWL1   (NPROMA),ZW234  (NPROMA)
+      REAL ZDHSF(NPROMA)
+      REAL ZDHCV(NPROMA,0:NFLEVG,NDHCVSUL)
+      REAL ZDHCS(NPROMA,NDHCSSU)
+      REAL ZUZGEO(NPROMA,NFLEVG), ZVMGEO(NPROMA,NFLEVG)
+
+!     ------------------------------------------------------------------
+
+
+!*       1.    UPDATE T+1 VARIABLES.
+!              ---------------------
+
+
+!*    1.1  Updates of Q,T,U,V when ECMWF physics is called sequentially
+
+      IF (.NOT.LEZERO) THEN
+        CALL CPQTUV( NPROMA, KST,KEND,NFLEVG, PDTPHY,
+     &   PSLB2T9,PSLB2Q9,PSLB2U9,PSLB2V9,PSLB2L9,PSLB2I9,PSLB2A9,
+     &   PSLB2O39,PSLB2T1,PSLB2Q1,PSLB2U1,PSLB2V1,PSLB2L1,PSLB2I1,
+     &   PSLB2A1,PSLB2O31)
+      ELSE
+
+!*    1.2   CPTEND+CPUTQY = Old( CPATY + CPDUP + CPDTHP )
+!           Calcul des tendances de T , U et de Q et modifications
+!            eventuelles de W et de OMEGA/P
+
+!   **************************************************
+!   *** OPTION NOT SUPPORTED *************************
+!   **************************************************
+        CALL ABOR1('POSTPHY - LEZERO=TRUE NOT SUPPORTED')
+
+!*       1.3   Calcul de T , Q et du Vent a l'instant 1
+
+      ENDIF
+
+!*        1.4   UPDATE SURFACE VARIABLES
+
+      CALL CPSPE ( NPROMA,KST,KEND,KLEVS,KLEVXP,KFLDXP,KFLDXP2,PDTPHY,
+     & PTSAE1 , PTLE1  ,PWSAE1 ,PWLE1  ,PSNSE1 ,PEXTRE1,PXTR2E1,
+     & PTSLNU1, PTRENU1,PQLINU1,PWRENU1,PFSNNU1,PEXTRP1,PXTRP21)
+
+
+!     ------------------------------------------------------------------
+
+!*        2.  Accumulation of diabatic tendencies, for diab. NMI
+!             --------------------------------------------------
+
+
+      IF(LACUMTND) THEN
+
+        IF (LMESSP) THEN
+          CALL CPACTND(KST,KEND,PSLB2U1,PSLB2V1,PSLB2T1,PSLB2Q1,
+     &     PSLB2L1,PSLB2I1,
+     &     PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PRE9,PRE9,PRE9,
+     &     LEZERO)
+        ELSE
+          CALL CPACTND0(KST,KEND,PSLB2U1,PSLB2V1,PSLB2T1,PSLB2Q1,
+     &     PSLB2L1,PSLB2I1,
+     &     PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PRE9,PRE9,PRE9,
+     &     ZTENDU,ZTENDV,ZTENDT,ZTNDPS,LEZERO)
+          CALL CPACTND1(KGL1,KGL2,KST,KEND,KPCT,KWORK,PWORK,
+     &     ZTENDU,ZTENDV,ZTENDT,ZTNDPS)
+        ENDIF
+
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*        3.  DIAGNOSTICS.
+!             ------------
+
+
+!*    3.1   ECMWF SPECIFIC  DIAGNOSTICS
+
+      IF(LEPHYS) THEN
+        CALL CPEDIA(NPROMA,KST,KEND,LDFSTEP,LDMLPP,LRSACC
+     &   , PFPLCL ,PFPLCN ,PFPLSL ,PFPLSN
+     &   , PFRSO  ,PFRSOD ,PFRTH  ,PFRTHD
+     &   , PDIFTS ,PDIFTQ ,PSTRTU ,PSTRTV
+     &   , PFCLL  ,PFCLN  ,PTCLS
+     &   , PVDIS  ,PVDISG ,PUSTRG
+     &   , PVSTRG ,PRUISS ,PRUISP
+     &   , PRE9   ,PRE9F  ,PDELP9
+     &   , PSLB2T9,PSLB2Q9,PSLB2L9,PSLB2I9,PSLB2O39,POROG
+     &   , PVDLSP ,PVDCP  ,PVDSF  ,PVDBLD
+     &   , PVDSSHF,PVDSLHF,PVDMSL
+     &   , PVDSSR ,PVDSTR ,PVDSSRD,PVDSTRD,PVDTSR ,PVDTTR
+     &   , PVDEWSS,PVDNSSS,PVDE   ,PVDLGWS
+     &   , PVDMGWS,PVDGWD ,PVDMX2T,PVDMN2T,PVDRO
+     &   , PVDCSF ,PVDLSSF
+     &   , PVDIEWSS,PVDINSSS,PVDISSHF,PVDIE,PVDTCW,PVDTCWV,PVDTCO3)
+      ENDIF
+
+!*    3.2   ANGULAR MOMENTUM
+
+      IF(LDMLPP) THEN
+        CALL CPANGM(NPROMA,NFLEVG,KST,KEND,
+     &   PSLB2U9,PSLB2V9,PGEMU,PGSQM2,PGESLO,PGECLO,
+     &   PRE9,PDELP9,PGAW)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*        4.  DDH.
+!             ----
+
+
+!*    4.1 INITIALIZATION
+
+      IF ( LSDDH ) THEN
+        IF(LMESSP) THEN
+          DO JROF=KST,KEND
+            IDDHI(JROF)=NDDHI(JROF+KSTGLO-1)
+            ZDHSF(JROF)=HDSF(JROF+KSTGLO-1)
+          ENDDO
+        ELSE
+
+          IROF=NSTABUF(KGL1)-1
+          DO JGL=KGL1,KGL2
+            DO JLON=0,NLOEN(JGL)+2
+              IROF=IROF+1
+              IBIN=MAX(0,SIGN(1,JGL-NDGUN))
+              IBIN=MIN(IBIN,MAX(0,SIGN(1,NDGUX-JGL)))
+              IBIN=MIN(IBIN,MAX(0,SIGN(1,JLON-NDLUN)))
+              IBIN=MIN(IBIN,MAX(0,SIGN(1,NLOEN(JGL)-JLON)))
+              IBIN=MIN(IBIN,MAX(0,SIGN(1,NDLUX-JLON)))
+              ILON=MAX(1,MIN(NLOEN(JGL),JLON))
+              IGL=MAX(1,MIN(NDGL,JGL))
+              IDDHI(IROF)=NDDHI(ILON+NSTAGP(IGL))
+              ZDHSF(IROF)=REAL(IBIN)*HDSF(ILON+NSTAGP(IGL))
+            ENDDO
+          ENDDO
+        ENDIF
+
+!        INITIALISATION OF INTERMEDIATE COMPUTATION ARRAYS
+!        IN ORDER TO MAKE THE ACCUMULATION EASIER
+
+        DO JSU=1,NDHCVSUL
+          DO JROF=KST,KEND
+            ZDHCV(JROF,0   ,JSU)=0.
+          ENDDO
+        ENDDO  
+
+!        INITIALISATION IN CASE OF CONTROL OPTION
+
+        IVDHGO=0
+        IVDHJ=1
+        IF (LHDVRF) THEN
+          IF (NVDHGL.GE.KGL1.AND.NVDHGL.LE.KGL2) THEN
+            IVDHGO=1
+            IVDHJ=NSTABUF(NVDHGL)+NVDHLO
+          ENDIF
+        ENDIF
+      ENDIF
+
+!*       4.2  COMP. OF PHYS. FIELDS AND SURFACE FLUXES
+
+
+      IF (LSDDH.AND..NOT.LINITER) THEN
+
+!     CALCUL DES VENTS ZONAL ET MERIDIEN VRAIS, GEOGRAPHIQUES
+        IF ( LHDHKS .OR. LHDMCI .OR. LHDENT ) THEN
+          DO JLEV = 1, NFLEVG
+            DO JROF=KST,KEND
+              ZUZGEO(JROF,JLEV) = PGNORDM(JROF)*PSLB2U9(JROF,JLEV)-
+     &         PGNORDL(JROF)*PSLB2V9(JROF,JLEV)
+              ZVMGEO(JROF,JLEV) = PGNORDL(JROF)*PSLB2U9(JROF,JLEV)+
+     &         PGNORDM(JROF)*PSLB2V9(JROF,JLEV)
+            ENDDO
+          ENDDO
+        ENDIF
+
+        DO JL=KST,KEND
+          ZSN0(JL)=PFSNNU0(JL)*1.E-3
+          ZVDZ0F(JL) = PVDZ0F(JL) /RG
+          ZVDZ0H(JL) = EXP(PVDLZ0H(JL))
+          LLLAND(JL) = PVFITM(JL).GT.0.5
+          LLSICE(JL) = .NOT.LLLAND(JL).AND.PTSLNU0(JL,1).LE.RTFREEZ
+          ZCVSNOW(JL)   = MIN(1.,ZSN0(JL)/(RVZ0SN*ZVDZ0F(JL)))
+        ENDDO
+        CALL SRFENE(KST,KEND,NPROMA,KLEVS,
+     &   LLLAND,LLSICE,
+     &   ZSN0,ZCVSNOW,PTSLNU0,PVFVEG,
+     &   ZENES)
+        DO JL=KST,KEND
+          ZCPT1(JL)  =ZENES(JL,1)*RDAT(1)
+          ZCPT234(JL)=ZENES(JL,2)*RDAT(2)+
+     &     ZENES(JL,3)*RDAT(3)+
+     &     ZENES(JL,4)*RDAT(4)
+          ZWL1(JL)   =PQLINU0(JL,1)+PWRENU0(JL)
+          ZW234(JL)  =PQLINU0(JL,2)+PQLINU0(JL,3)+PQLINU0(JL,4)
+        ENDDO
+        LLDYN=.FALSE.
+        LLPHY=.TRUE.
+        IF (LHDREP) THEN
+          IPROC=KPROC-NDGSA+1
+        ELSE
+          IPROC=KGPTSK
+        ENDIF
+        CALL CPPHDDHE(NPROMA,KST,KEND,NFLEVG,IPROC,
+     &   IDDHI  ,ZDHSF  ,PGNORDL,PGNORDM,ZUZGEO ,ZVMGEO ,
+     &   PGEMU  ,PGSQM2 ,PGELAM ,
+     &   ZDUM   ,ZDUM   ,ZDUM   ,ZDUM   ,
+     &   ZDUM   ,ZDUM   ,ZDUM   ,
+     &   ZDUM   ,ZDUM   ,ZDUM   ,ZDUM   ,ZDUM   ,
+     &   PFSNNU0,ZCPT234,ZCPT1  ,ZW234  ,ZWL1   ,
+     &   PSLB2T9,
+     &   ZDUM1  ,ZDUM1  ,ZDUM1  ,PVFITM ,ZDUM1  ,ZDUM1  ,ZDUM1 ,
+     &   PDIFCQ ,PDIFCS ,PDIFTQ ,PDIFTS ,PFCQNG ,
+     &   PFPLCL ,PFPLCN ,PFPLSL ,PFPLSN ,
+     &   PFRSO  ,PFRTH  ,
+     &   PFHPCL ,PFHPCN ,PFHPSL ,PFHPSN ,
+     &   PSTRCU ,PSTRCV ,PSTRDU ,PSTRDV ,PSTRTU ,PSTRTV ,
+     &   ZDUM   ,ZDUM   ,ZDUM   ,ZDUM   ,ZDUM   ,ZDUM   ,ZDUM  ,
+     &   PVDALB ,ZDUM1  ,ZDUM1  ,ZDUM1  ,ZDUM1  ,
+     &   PFCHSP ,PFCLL  ,PFCLN  ,PDIFTS(1,NFLEVG),
+     &   PFEVL  ,PFEVN  ,PFLWSP,
+     &   PFONTE ,ZDUM1  ,ZDUM1  ,ZDUM1  ,ZDUM1  ,PRUISP ,PRUISS,
+     &   PUCLS  ,PVCLS  ,PTCLS  ,PQCLS  ,PTRENU0,ZVDZ0F ,ZVDZ0H,
+     &   PFRSOD ,PFRTHD ,
+     &   ZDUM   ,ZDUM   ,
+     &   PFCQLNG,PFCQNNG,
+     &   PFCCQL ,PFCCQN ,PFCSQL ,PFCSQN ,
+     &   ZDHCV  ,ZDHCS  ,IVDHGO ,IVDHJ)
+
+
+!*    4.3   STORE/ACCUM. IN HORIZONTAL MEAN ARRAYS
+
+        IF (LHDREP) THEN
+          IPROC=KPROC-NDGSA+1
+        ELSE
+          IPROC=KGPTSK
+        ENDIF
+        CALL CPCUDDH (NPROMA,KST,KEND,IPROC,IDDHI,ZDHSF,
+     &   ZDHCV,ZDHCS,LLDYN,LLPHY)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE POSTPHY

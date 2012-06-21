@@ -1,0 +1,559 @@
+#ifdef VPP
+@OPTIONS XOPT(HSFUN)
+#endif
+      SUBROUTINE VDFMAIN( KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,
+     &     LDLAND,LDSICE, LDZERO,
+     &     PTSPHY,
+     &     PUM1  ,PVM1  ,PTM1  ,PQM1  ,PAPHM1,PGEOM1,
+     &     PTSKM1M,PTSM1M,PSNM1M,PWLM1M,PWSAM1M,
+     &     PVGRAT,PSSRFL,PSLRFL,PRCORI,PEMIS,
+     &     PCVS  ,PCVW  ,PWLMX ,PUSTR ,PVSTR ,PAHFS ,PEVAP ,
+     &     PCHAR ,
+!-OUTPUT
+     &     PZ0M ,PZ0H ,PQSA,
+     &     PVDIS , PAHFLEV,
+     &     PAHFLSB,PTHFL ,PQHFL ,PDHFT ,PDHFQ ,PDHFQW,
+     &     PDHFQS,PCVGHL, PFWSB,
+     &     PU10M ,PV10M ,PT2M  ,PD2M ,PQ2M ,
+!-OUTPUT TENDENCIES
+     &     PTE   ,PQE   ,PVOM  ,PVOL  ,PTSKE1,
+!-OUTPUT FLUXES
+     &     PDIFTS,PDIFTQ,PSTRTU,PSTRTV)
+
+!***
+
+!**   *VDFMAIN* - DOES THE VERTICAL EXCHANGE OF U,V,T,Q BY TURBULENCE.
+
+!     J.F.GELEYN       E.C.M.W.F.         20/04/82.
+!     MODIFIED BY
+!     C.A.BLONDIN      E.C.M.W.F.         18/12/86.
+!     IFS-VERSION (TECHNICAL REVISION OF *CY34*) BY
+!     A.C.M. BELJAARS  E.C.M.W.F.         20/10/89.
+
+!     OBUKHOV-L UPDATE      ACMB          26/03/90.
+
+!     PURPOSE.
+!     --------
+
+!          THIS ROUTINE COMPUTES THE PHYSICAL TENDENCIES OF THE FOUR
+!     PROGNOSTIC VARIABLES U,V,T AND Q DUE TO THE VERTICAL EXCHANGE BY
+!     TURBULENT (= NON-MOIST CONVECTIVE) PROCESSES. THESE TENDENCIES ARE
+!     OBTAINED AS THE DIFFERENCE BETWEEN THE RESULT OF AN IMPLICIT
+!     TIME-STEP STARTING FROM VALUES AT T-1 AND THESE T-1 VALUES. ALL
+!     THE DIAGNOSTIC COMPUTATIONS (EXCHANGE COEFFICIENTS, ...) ARE DONE
+!      FROM THE T-1 VALUES. AS A BY-PRODUCT THE ROUGHNESS LENGTH OVER SEA
+!     IS UPDATED ACCORDINGLY TO THE *CHARNOCK FORMULA. HEAT AND MOISTURE
+!     SURFACE FLUXES AND THEIR DERIVATIVES AGAINST TS, WS AND WL
+!     (THE LATTER WILL BE LATER WEIGHTED WITH THE SNOW FACTOR IN
+!     *VDIFF*), LATER TO BE USED FOR SOIL PROCESSES TREATMENT, ARE ALSO
+!     COMPUTED AS WELL AS A STABILITY VALUE TO BE USED AS A DIAGNOSTIC
+!     OF THE DEPTH OF THE WELL MIXED LAYER IN CONVECTIVE COMPUTATIONS.
+
+!     INTERFACE.
+!     ----------
+!          *VDIFF* TAKES THE MODEL VARIABLES AT T-1 AND RETURNS THE VALUES
+!     FOR THE PROGNOSTIC TIME T+1 DUE TO VERTICAL DIFFUSION.
+!     THE MODEL VARIABLES, THE MODEL DIMENSIONS AND THE DIAGNOSTICS DATA
+!     ARE PASSED AS SUBROUTINE ARGUMENTS. CONSTANTS THAT DO NOT CHANGE
+!     DURING A MODEL RUN (E.G. PHYSICAL CONSTANTS, SWITCHES ETC.) ARE
+!     STORED IN A SINGLE COMMON BLOCK *YOMVDF*, WHICH IS INITIALIZED
+!     BY SET-UP ROUTINE *SUVDF*.
+
+!     PARAMETER     DESCRIPTION                                   UNITS
+!     ---------     -----------                                   -----
+!     INPUT PARAMETERS (INTEGER):
+
+!    *KIDIA*        START POINT
+!    *KFDIA*        END POINT
+!    *KLEV*         NUMBER OF LEVELS
+!    *KLON*         NUMBER OF GRID POINTS PER PACKET
+!    *KLEVS*         NUMBER OF SOIL LAYERS
+!    *KSTEP*        CURRENT TIME STEP INDEX
+
+!     INPUT PARAMETERS (LOGICAL)
+
+!    *LDZERO*       TRUE IF NO UPDATING OF TENDENCIES
+
+!     INPUT PARAMETERS (REAL)
+
+!    *PTSPHY*       TIME STEP FOR THE PHYSICS
+
+
+!     INPUT PARAMETERS AT T-1 OR CONSTANT IN TIME (REAL):
+
+!    *PUM1*         X-VELOCITY COMPONENT                          M/S
+!    *PVM1*         Y-VELOCITY COMPONENT                          M/S
+!    *PTM1*         TEMPERATURE                                   K
+!    *PQM1*         SPECIFIC HUMIDITY                             KG/KG
+!    *PAPHM1*       PRESSURE                                      PA
+!    *PGEOM1*       GEOPOTENTIAL                                  M2/S2
+!    *PTSKM1M*      SKIN TEMPERATURE                              K
+!    *PTSM1M*       SURFACE TEMPERATURE                           K
+!    *PSNM1M*       SNOW (EQUIVALENT WATER LAYER)                 M
+!    *PWLM1M*       WATER IN SKIN RESERVOIR                       M
+!    *PWSAM1M*      SOIL MOISTURE ALL LAYERS                   SCALED M
+!    *PVGRAT*       VEGETATION RATIO
+!    *PSSRFL*       NET SHORTWAVE RADIATION FLUX AT SURFACE      W/M2
+!    *PSLRFL*       NET LONGWAVE RADIATION FLUX AT SURFACE       W/M2
+!    *PRCORI*       CORIOLIS PARAMETER
+!    *PEMIS*        MODEL SURFACE LONGWAVE EMISSIVITY
+!    *PCVS*         SNOW COVER (GRID BOX FRACTION)
+!    *PCVW*         SKIN RESERVOIR COVER (GRID BOX FRACTION)
+!    *PWLMX*        MAXIMUM SKIN RESERVOIR CAPACITY
+!    *PUSTR*        SURFACE U-STRESS
+!    *PVSTR*        SURFACE V-STRESS
+!    *PAHFS*        SURFACE SENSIBLE HEAT FLUX
+!    *PEVAP*        SURFACE MOISTURE FLUX
+!    *PCHAR*        "EQUIVALENT" CHARNOCK PARAMETER
+
+!    INPUT PARAMETERS (LOGICAL):
+
+!    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
+!    *LDSICE*       SEA ICE MASK (.TRUE. OVER SEA ICE)
+
+
+!    CONTRIBUTIONS TO BUDGETS (OUTPUT,REAL):
+
+!    *PVDIS*        DISSIPATION                                   W/M2
+!    *PAHFLEV*      LATENT HEAT FLUX  (SNOW FREE PART)            W/M2
+!    *PAHFLSB*      LATENT HEAT FLUX  (SNOW COVERED PART)         W/M2
+
+
+!    UPDATED PARAMETERS (REAL):
+
+!    *PTE*          TEMPERATURE TENDENCY                          K/S
+!    *PQE*          MOISTURE TENDENCY                        KG/(KG S)
+!    *PVOM*         MERIODINAL VELOCITY TENDENCY (DU/DT)          M/S2
+!    *PVOL*         LATITUDE TENDENCY            (DV/DT)          M/S2
+!    *PTSKE1*       SKIN TEMPERATURE TENDENCY                     K/S
+!    *PZ0M*         AERODYNAMIC ROUGHNESS LENGTH                   M
+!    *PZ0H*         ROUGHNESS LENGTH FOR HEAT                      M
+!    *PQSA*         APPARENT SURFACE HUMIDITY                     KG/KG
+
+!    OUTPUT PARAMETERS (REAL):
+
+!    *PTHFL*        SENSIBLE + LATENT HEAT FLUX                   W/M2
+!    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)    KG/(SM2)
+!    *PDHFT*        D/DTS (JH)
+!    *PDHFQ*        D/DWS (JQV+JQG)
+!    *PDHFQW*       D/DWL (JQL)
+!    *PDHFQS*       D/DSN (JQSN)
+!    *PCVGHL*       JQV/(JQV+JQG)
+!    *PFWSB*        SOIL EVAPORATION OF SNOW/ICE            KG/(M**2*S)
+!    *PU10M*        U-COMPONENT WIND AT 10 M                      M/S
+!    *PV10M*        V-COMPONENT WIND AT 10 M                      M/S
+!    *PT2M*         TEMPERATURE AT 2M                                K
+!    *PD2M*         DEW POINT TEMPERATURE AT 2M                      K
+!    *PQ2M*         SPECIFIC HUMIDITY AT 2M                       KG/KG
+!    *PSTRTU*       TURBULENT FLUX OF U-MOMEMTUM         KG*(M/S)/(M2*S)
+!    *PSTRTV*       TURBULENT FLUX OF V-MOMEMTUM         KG*(M/S)/(M2*S)
+!    *PDIFTS*       TURBULENT FLUX OF HEAT                      J/(M2*S)
+!    *PDIFTQ*       TRUBULENT FLUX OF SPECIFIC HUMIDITY        KG/(M2*S)
+
+
+
+!     METHOD.
+!     -------
+
+!          FIRST AN AUXIALIARY VARIABLE CP(Q)T+GZ IS CREATED ON WHICH
+!     THE VERTICAL DIFFUSION PROCESS WILL WORK LIKE ON U,V AND Q. THEN
+!     ALONG THE VERTICAL AND AT THE SURFACE, EXCHANGE COEFFICIENTS (WITH
+!     THE DIMENSION OF A PRESSURE THICKNESS) ARE COMPUTED FOR MOMENTUM
+!     AND FOR HEAT (SENSIBLE PLUS LATENT). THE LETTERS M AND H ARE USED
+!     TO DISTINGUISH THEM AND THE COMPUTATION IS THE RESULT OF A
+!     CONDITIONAL MERGE BETWEEN THE STABLE AND THE UNSTABLE CASE
+!     (DEPENDING ON THE SIGN OF THE *RICHARDSON BULK NUMBER).
+!          IN THE SECOND PART OF THE ROUTINE THE IMPLICIT LINEAR
+!     SYSTEMS FOR U,V FIRST AND T,Q SECOND ARE SOLVED BY A *GAUSSIAN
+!     ELIMINATION BACK-SUBSTITUTION METHOD. FOR T AND Q THE LOWER
+!     BOUNDARY CONDITION DEPENDS ON THE SURFACE STATE.
+!     OVER LAND, TWO DIFFERENT REGIMES OF EVAPORATION PREVAIL:
+!     A STOMATAL RESISTANCE DEPENDENT ONE OVER THE VEGETATED PART
+!     AND A SOIL RELATIVE HUMIDITY DEPENDENT ONE OVER THE
+!     BARE SOIL PART OF THE GRID MESH.
+!     POTENTIAL EVAPORATION TAKES PLACE OVER THE SEA, THE SNOW
+!     COVERED PART AND THE LIQUID WATER COVERED PART OF THE
+!     GRID MESH AS WELL AS IN CASE OF DEW DEPOSITION.
+!          FINALLY ONE RETURNS TO THE VARIABLE TEMPERATURE TO COMPUTE
+!     ITS TENDENCY AND THE LATER IS MODIFIED BY THE DISSIPATION'S EFFECT
+!     (ONE ASSUMES NO STORAGE IN THE TURBULENT KINETIC ENERGY RANGE) AND
+!     THE EFFECT OF MOISTURE DIFFUSION ON CP. Z0 IS UPDATED AND THE
+!     SURFACE FLUXES OF T AND Q AND THEIR DERIVATIVES ARE PREPARED AND
+!     STORED LIKE THE DIFFERENCE BETWEEN THE IMPLICITELY OBTAINED
+!     CP(Q)T+GZ AND CP(Q)T AT THE SURFACE.
+
+!     EXTERNALS.
+!     ----------
+
+!     *VDFMAIN* CALLS SUCESSIVELY:
+!         *VDFSURF*
+!         *VDFEXCS*
+!         *VDFEVAP*
+!         *VDFEXCU*
+!         *VDFDIFM*
+!         *VDFDIFH*
+!         *VDFINCR*
+!         *VDFSDRV*
+!         *VDFPPCFL*
+!         *VDFUPDZ0*
+
+
+!     REFERENCE.
+!     ----------
+
+!          SEE VERTICAL DIFFUSION'S PART OF THE MODEL'S DOCUMENTATION
+!     FOR DETAILS ABOUT THE MATHEMATICS OF THIS ROUTINE.
+
+!     ------------------------------------------------------------------
+
+      USE YOEVDF   , ONLY : RKAP     ,REPDU2
+      USE YOMCST   , ONLY : RG       ,R        ,RD       ,RCPD     ,RETV
+      USE YOETHF   , ONLY : RVTMP2
+      USE YOEPHLI  , ONLY : LPHYLIN
+
+      IMPLICIT LOGICAL (L)
+
+      LOGICAL LDZERO
+      REAL    PUM1(KLON,KLEV) ,PVM1(KLON,KLEV) ,PTM1(KLON,KLEV) ,
+     &        PQM1(KLON,KLEV)
+      REAL    PAPHM1(KLON,KLEV+1)
+      REAL    PGEOM1(KLON,KLEV)
+      REAL    PZ0M(KLON)       ,
+     &        PTSKM1M(KLON)    ,PZ0H(KLON)       ,
+     &        PQSA(KLON)       ,
+     &        PTSM1M(KLON)     ,PSNM1M(KLON)     ,
+     &        PWLM1M(KLON)     ,PWSAM1M(KLON,KLEVS),
+     &        PVGRAT(KLON)     ,PSSRFL(KLON)     ,PSLRFL(KLON)    ,
+     &        PRCORI(KLON)     ,PEMIS(KLON)
+      REAL    PUSTR(KLON)      ,PVSTR(KLON)      ,PAHFS(KLON)     ,
+     &        PEVAP(KLON)      ,PCHAR(KLON)
+      LOGICAL LDLAND(KLON),LDSICE(KLON)
+      REAL    PVDIS(KLON)      ,PAHFLEV(KLON)    ,PAHFLSB(KLON)
+      REAL    PTE(KLON,KLEV)   ,PQE(KLON,KLEV)
+      REAL    PTHFL(KLON)      ,PQHFL(KLON)      ,PFWSB(KLON)      ,
+     &        PDHFT(KLON)      ,PDHFQ(KLON)      ,PDHFQW(KLON)     ,
+     &        PDHFQS(KLON)     ,PCVGHL(KLON)     ,PCVS(KLON)       ,
+     &        PCVW(KLON)       ,PWLMX(KLON)      ,PT2M(KLON)       ,
+     &        PD2M(KLON)       ,PQ2M(KLON)       ,PU10M(KLON)      ,
+     &        PV10M(KLON)
+      REAL    PVOM(KLON,KLEV) ,PVOL(KLON,KLEV)
+      REAL    PDIFTQ(KLON,KLEV+1) , PDIFTS(KLON,KLEV+1)
+     &  ,     PSTRTU(KLON,KLEV+1) , PSTRTV(KLON,KLEV+1)
+      REAL    PTSKE1(KLON)
+
+!*         0.     LOCAL VARIABLES.
+!                 ----- ----------
+
+      LOGICAL LLINIT
+      REAL    ZCPTGZ(KLON,KLEV), ZCFM(KLON,KLEV)  , ZCFH(KLON,KLEV)  ,
+     &        ZUDIF(KLON,KLEV) , ZVDIF(KLON,KLEV) ,
+     &        ZTDIF(KLON,KLEV) , ZQDIF(KLON,KLEV)
+      REAL    ZUP1(KLON,KLEV) ,ZVP1(KLON,KLEV) ,ZTP1(KLON,KLEV) ,
+     &        ZQP1(KLON,KLEV) ,ZCPTGZP1(KLON,KLEV)
+      REAL    ZWET(KLON)  , ZQS(KLON)   , ZDQS(KLON)  ,
+     &        ZCPTS(KLON) , ZCFNC(KLON) , ZTSK(KLON)  ,
+     &        ZCDN(KLON)  , ZRS0(KLON)  , ZHUM(KLON)  ,
+     &        ZCSAT(KLON) , ZCAIR(KLON) , ZWLMXI(KLON),
+     &        ZRICLS(KLON), ZZDL(KLON)  ,
+     &        ZCFQ(KLON)  , ZZ0Q(KLON)  ,
+     &        ZBUOM(KLON) , ZQSP1(KLON) , ZCPTSP1(KLON),
+     &        ZKMFL(KLON) , ZKHFL(KLON) , ZKQFL(KLON)
+      REAL    ZQEA(KLON,KLEV), ZTEA(KLON,KLEV), ZTEWODIS(KLON,KLEV),
+     &        ZUEA(KLON,KLEV), ZVEA(KLON,KLEV)
+      REAL    ZZ0MW(KLON),ZZ0HW(KLON),ZZ0QW(KLON)
+
+      INTEGER IHPBL(KLON)
+
+
+
+!     ------------------------------------------------------------------
+
+!*         1.     INITIALIZE CONSTANTS
+!                 ---------- ---------
+
+
+      ZTMST=PTSPHY
+
+!          1.1  GET PROVISONAL T+DT WINDS
+
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZUP1(JL,JK)=PUM1(JL,JK)
+          ZVP1(JL,JK)=PVM1(JL,JK)
+          ZTP1(JL,JK)=PTM1(JL,JK)+PTSPHY*PTE (JL,JK)
+          ZQP1(JL,JK)=PQM1(JL,JK)+PTSPHY*PQE (JL,JK)
+          ZQEA(JL,JK)=PQE(JL,JK)
+          ZTEA(JL,JK)=PTE(JL,JK)
+          ZUEA(JL,JK)=PVOM(JL,JK)
+          ZVEA(JL,JK)=PVOL(JL,JK)
+        ENDDO
+      ENDDO
+
+
+!          1.2 ESTIMATE SURF.FL. FOR STEP 0
+!              (ASSUME NEUTRAL STRATIFICATION)
+
+      IF (KSTEP .EQ. 0) THEN
+        DO JL=KIDIA,KFDIA
+          ZDUA=SQRT(MAX(REPDU2,PUM1(JL,KLEV)**2+PVM1(JL,KLEV)**2))
+          ZRHO=PAPHM1(JL,KLEV+1)
+     &     /( RD*PTM1(JL,KLEV)*(1.+RETV*PQM1(JL,KLEV)) )
+          ZZCDN=(RKAP/LOG(1.+PGEOM1(JL,KLEV)/(RG*PZ0M(JL))))**2
+          PUSTR(JL)=ZRHO*PUM1(JL,KLEV)*ZDUA*ZZCDN
+          PVSTR(JL)=ZRHO*PVM1(JL,KLEV)*ZDUA*ZZCDN
+          PAHFS(JL)=0.
+          PEVAP(JL)=0.
+        ENDDO
+      ENDIF
+
+!          1.3  UPDATE Z0
+
+      CALL VDFUPDZ0(KIDIA,KFDIA,KLON,KLEV,LDLAND,LDSICE,
+     &              PUM1,PVM1,
+     &              PTM1,PQM1,PAPHM1,PGEOM1,PUSTR,PVSTR,PAHFS,PEVAP,
+     &              PTSM1M,PCHAR,PZ0M,PZ0H,ZZ0Q,ZBUOM,ZZDL)
+
+
+!*         2.     NEW THERMODYNAMIC VARIABLE AND BOUNDARY CONDITIONS.
+!                 --- ------------- -------- --- -------- -----------
+
+
+!*         2.1     REPLACE T BY CP(Q)*T+GZ IN THE ATMOSPHERE.
+
+
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZCPTGZ(JL,JK)=
+     &     PGEOM1(JL,JK)+PTM1(JL,JK)*RCPD*(1.+RVTMP2*PQM1(JL,JK))
+          ZCPTGZP1(JL,JK)=
+     &     PGEOM1(JL,JK)+ZTP1(JL,JK)*RCPD*(1.+RVTMP2*ZQP1(JL,JK))
+        ENDDO
+      ENDDO
+
+!          2.2    PREPARE SURFACE BOUNDARY CONDITIONS FOR T AND Q
+
+      CALL VDFSURF(KIDIA,KFDIA,KLON,KLEV,KLEVS,
+     &             LDLAND,
+     &             PQM1  ,PAPHM1,
+     &             PTSKM1M,PWSAM1M,
+     &             PSSRFL ,
+     &             PWLMX ,ZQS   ,ZWLMXI,ZDQS  ,
+     &             ZHUM  ,PQSA ,ZCPTS ,ZWET  ,ZRS0  )
+
+!     ------------------------------------------------------------------
+
+!*         3.     EXCHANGE COEFFICIENTS.
+!                 -------- -------------
+
+
+!          3.1    SURFACE EXCHANGE COEFFICIENTS
+
+      LLINIT=KSTEP.EQ.0
+      IF (KSTEP.LE.3) THEN
+        IITT=3
+      ELSE
+        IITT=1
+      ENDIF
+      CALL VDFEXCS(KIDIA,KFDIA,KLON,KLEV,IITT,LLINIT,ZTMST,
+     &             ZUP1,ZVP1,ZTP1,ZQP1,PAPHM1,PGEOM1,ZCPTGZP1(1,KLEV),
+     &             ZCPTS,PQSA,PZ0M,PZ0H,ZZ0Q,ZZDL,ZBUOM,
+     &             ZRICLS,ZCDN,ZCFNC,ZCFM(1,KLEV),ZCFH(1,KLEV),
+     &             ZCFQ,ZZDL)
+
+!*         3.2     EQUIVALENT EVAPOTRANSPIRATION EFFICIENCY COEFFICIENT
+
+
+      CALL VDFEVAP(KIDIA,KFDIA,KLON,KLEV,
+     &             LDLAND,ZTMST ,
+     &             PTM1  ,PQM1  ,PAPHM1,
+     &             PTSKM1M,PVGRAT,PCVS  ,PCVW ,
+     &             ZQS   ,ZCFQ  ,ZHUM  ,ZWET ,
+     &             ZCPTS ,ZCSAT ,ZCAIR )
+
+!          3.2A    COMPUTE SURFACE FLUXES
+!                  ------- ------- ------
+
+      IF (.NOT.LPHYLIN) THEN
+        CALL VDFSFLX(KIDIA,KFDIA,KLON,KLEV,ZTMST,
+     &   PUM1,PVM1,PTM1,PQM1,PAPHM1,
+     &   ZCPTGZ,ZCPTS,ZQS,ZCFM,ZCFH,ZCFQ,ZCAIR,ZCSAT,
+     &   ZKMFL,ZKHFL,ZKQFL)
+      ENDIF
+
+!*         3.3     COMPUTATION OF THE PBL EXTENSION.
+!                  ----------- -- --- --- ----------
+
+
+!     SET PBL HEIGHT-INDEX TO 1
+
+      DO JL=KIDIA,KFDIA
+        IHPBL(JL)=1
+      ENDDO
+      ITOP=1
+
+      IF (.NOT.LPHYLIN) THEN
+        CALL VDFHGHT(KIDIA,KFDIA,KLON,KLEV,IHPBL,ZTMST,
+     &   PUM1,PVM1,PTM1,PQM1,PAPHM1,PGEOM1,PZ0M,
+     &   ZRICLS,ZCDN,ZCFNC,ZCFM,ZCPTGZ,PRCORI)
+      ENDIF
+
+!*         3.4     EXCHANGE COEFFICIENTS ABOVE THE SURFACE LAYER
+
+
+      CALL VDFEXCU(KIDIA,KFDIA,KLON,KLEV,ZTMST,
+     &             IHPBL,PZ0M,
+     &             ZUP1,ZVP1,ZTP1,ZQP1,PAPHM1,PGEOM1,ZCPTGZP1,
+     &             ZKMFL,ZKHFL,ZKQFL,ZCFM,ZCFH)
+
+!     ------------------------------------------------------------------
+
+!*         4.     SOLVE DIFFUSION EQUATION.
+!                 ----- --------- ---------
+
+
+!          4.1    MOMENTUM
+
+      CALL VDFDIFM(KIDIA,KFDIA,KLON,KLEV,ITOP,
+     &             ZTMST,PUM1,PVM1,PAPHM1,ZCFM,
+     &             PVOM,PVOL,ZUDIF,ZVDIF)
+
+!          4.2    DRY STATIC ENERGY AND MOISTURE
+
+      CALL VDFDIFH(KIDIA,KFDIA,KLON, KLEV ,ITOP   ,
+     &             LDLAND,ZTMST,
+     &             PSSRFL,PSLRFL,PEMIS,
+     &             ZCPTGZ,PTM1   ,PQM1  ,PAPHM1,ZCFH  ,ZCFQ   ,
+     &             ZTDIF ,ZQDIF ,ZCPTS ,ZQS   ,ZCAIR  ,ZCSAT,
+     &             ZDQS  ,PTSKM1M,ZTSK ,PTSM1M ,PCVS,
+     &             ZQSP1 ,ZCPTSP1,PTE  ,PQE)
+
+!          4.3     INCREMENTATION OF U AND V TENDENCIES, STORAGE OF
+!                  THE DISSIPATION, COMPUTATION OF MULTILEVEL FLUXES.
+
+      CALL VDFINCR(KIDIA,KFDIA,KLON,KLEV,ITOP,ZTMST,
+     &             PUM1,PVM1,PTM1,PQM1,PAPHM1,PGEOM1,
+     &             ZCFM,ZCFH,ZCPTGZ,ZUDIF,ZVDIF,ZTDIF,ZQDIF,
+     &             PVOM,PVOL,PTE,PQE,ZTEWODIS,
+     &             PVDIS,PDIFTS,PDIFTQ,PSTRTU,PSTRTV)
+
+!     ------------------------------------------------------------------
+
+!*         5.      STORAGE OF THE SURFACE HEAT (S.+L.) AND MOISTURE
+!*                 FLUXES AND THEIR DERIVATIVES
+!*                 AGAINST SURFACE VARIABLES
+
+      CALL VDFSDRV(KIDIA,KFDIA,KLON,KLEV,KLEVS,
+     &             LDLAND,LDSICE,
+     &             ZTMST ,PTM1  ,PQM1  ,PAPHM1,ZCFH  ,ZCFQ ,
+     &             ZTDIF ,ZQDIF ,
+     &             PTSKM1M,PWSAM1M,PVGRAT,PCVS  ,
+     &             PCVW  ,ZQS   ,ZWLMXI,ZDQS  ,ZCPTS ,ZCPTGZ,
+     &             ZCAIR ,ZCSAT ,ZHUM  ,ZWET  ,ZRS0  ,
+     &             ZQSP1 ,ZCPTSP1,PDIFTS(1,KLEV+1) , PAHFLEV,
+     &             PAHFLSB,PDIFTQ(1,KLEV+1),PTHFL ,PQHFL ,PDHFT ,
+     &             PDHFQ ,PDHFQW,PDHFQS,PCVGHL,PFWSB)
+
+!     -----------------------------------------------------------------
+
+!*       6.    COMPUTE 2M TEMPERATURE AND HUMIDITY, 10M WIND,
+!              ------- -- ----------- --- --------  --- ----
+!              APP. SURF. HUMIDITY
+!              ---  ----  --------
+
+
+!*       6.1  UPDATE APP.SURF. HUMIDITY
+
+      DO JL=KIDIA,KFDIA
+        PQSA(JL)=PQM1(JL,KLEV)*(1.-ZCAIR(JL))+ZCSAT(JL)*ZQS(JL)
+        PQSA(JL)=MAX(1.0E-12,PQSA(JL))
+      ENDDO
+
+!        6.2   CALL "POST-PROCESSING" (VERT. INTERPOLATION) ROUTINE
+
+
+!              POST-PROCESSING WITH LOCAL INSTEAD OF EFFECTIVE
+!              SURFACE ROUGHNESS LENGTH. THE LOCAL ONES ARE FOR
+!              WMO-TYPE WIND STATIONS I.E. OPEN TERRAIN WITH GRASS
+
+      CZ0MWMO=0.03
+      CZ0HWMO=0.003
+      DO JL=KIDIA,KFDIA
+        IF (LDLAND(JL) .AND. PZ0M(JL) .GT. CZ0MWMO) THEN
+          ZZ0MW(JL)=CZ0MWMO
+          ZZ0HW(JL)=CZ0HWMO
+          ZZ0QW(JL)=CZ0HWMO
+        ELSE
+          ZZ0MW(JL)=PZ0M(JL)
+          ZZ0HW(JL)=PZ0H(JL)
+          ZZ0QW(JL)=ZZ0Q(JL)
+        ENDIF
+      ENDDO
+      IITT=1
+
+      IF (LPHYLIN) THEN      
+        CALL VDFPPCFLS(KIDIA,KFDIA,KLON,KLEV,
+     &   PUM1,PVM1,PTM1,PQM1,PAPHM1,PGEOM1,ZCPTGZ(1,KLEV),
+     &   ZCPTS,PQSA,ZZ0MW,ZZ0HW,ZZ0QW,ZBUOM,
+     &   PU10M ,PV10M ,PT2M  ,PD2M ,PQ2M )
+      ELSE
+        CALL VDFEXCS(KIDIA,KFDIA,KLON,KLEV,IITT,LLINIT,ZTMST,
+     &   PUM1,PVM1,PTM1,PQM1,PAPHM1,PGEOM1,ZCPTGZ(1,KLEV),
+     &   ZCPTS,PQSA,ZZ0MW,ZZ0HW,ZZ0QW,ZZDL,ZBUOM,
+     &   ZRICLS,ZCDN,ZCFNC,ZCFM(1,KLEV),ZCFH(1,KLEV),
+     &   ZCFQ,ZZDL)
+
+        CALL VDFPPCFL(KIDIA,KFDIA,KLON,KLEV,
+     &   PUM1  ,PVM1  ,PQM1  ,PGEOM1,ZCPTS ,ZCPTGZ,
+     &   PAPHM1,ZZ0MW ,ZZ0HW ,ZZ0QW ,ZZDL  ,PQSA  ,
+     &   PU10M ,PV10M ,PT2M  ,PD2M ,PQ2M  )
+      ENDIF
+
+
+!*       6.3  UNPACK, UPDATE AND REPACK, T2MIN AND T2MAX
+
+
+!     ------------------------------------------------------------------
+
+!*         7.     FLUX COMPUTATIONS AND SKIN TEMP. TENDENCY
+!                 ----------------- --- ---- ----  --------
+
+
+      DO JL=KIDIA,KFDIA
+        PDIFTQ(JL,1)=0.
+        PDIFTS(JL,1)=0.
+        PSTRTU(JL,1)=0.
+        PSTRTV(JL,1)=0.
+      ENDDO
+
+      DO JK=KLEV,2,-1
+        DO JL=KIDIA,KFDIA
+
+          ZGDPH=-RG/(PAPHM1(JL,JK)-PAPHM1(JL,JK+1))
+!...change of dry static energy is converted to flux of d.s.e.
+          ZCP=RCPD*(1+RVTMP2*PQM1(JL,JK))
+          PDIFTS(JL,JK)=ZCP*(ZTEWODIS(JL,JK)-ZTEA(JL,JK))
+     &     /ZGDPH+PDIFTS(JL,JK+1)
+!...changes in Q,U,V tendencies are converted to fluxes
+          PDIFTQ(JL,JK)=(PQE (JL,JK)-ZQEA(JL,JK))/ZGDPH+PDIFTQ(JL,JK+1)
+          PSTRTU(JL,JK)=(PVOM(JL,JK)-ZUEA(JL,JK))/ZGDPH+PSTRTU(JL,JK+1)
+          PSTRTV(JL,JK)=(PVOL(JL,JK)-ZVEA(JL,JK))/ZGDPH+PSTRTV(JL,JK+1)
+        ENDDO
+      ENDDO
+
+      DO JL=KIDIA,KFDIA
+        PTSKE1(JL)=PTSKE1(JL)+(ZTSK(JL)-PTSKM1M(JL))/ZTMST
+      ENDDO
+
+      IF(LDZERO) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PQE(JL,JK) = ZQEA(JL,JK)
+            PTE(JL,JK) = ZTEA(JL,JK)
+            PVOM(JL,JK)= ZUEA(JL,JK)
+            PVOL(JL,JK)= ZVEA(JL,JK)
+          ENDDO
+        ENDDO
+      ENDIF
+
+      RETURN
+      END SUBROUTINE VDFMAIN

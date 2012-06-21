@@ -1,0 +1,139 @@
+      SUBROUTINE SUALMDH
+!****
+!     ------------------------------------------------------------------
+
+!     SUALMDH * DECLARATION DES MASQUES ET DE LEURS AUXILLIAIRES
+!     DIAGNOSTICS PAR DOMAINES HORIZONTAUX
+!     ------------------------------------
+
+!       -------------------------------------------------------
+!     BUT
+!     ---
+!       COMPTE TENU DES INDICATEURS LOGIQUES, DECLARE ET ALLOUE DE
+!     DE LA MEMOIRE AUX MASQUES DES DIFFERENTS DOMAINES HORIZONAUX
+
+!     ARGUMENTS D ENTREE
+!     ------------------
+
+!     ARGUMENTS IMPLICITES
+!     --------------------
+!       UNITE NULOUT
+!       INDICATEURS LOGIQUES, COMMON /YOMLDDH/
+!         DANS LE COMDECK * YOMMDDH * POUR LES MASQUES
+!       DIMENSIONS PROPRES AUX MASQUES DIAGNOSTIQUES DDH, COMMON /DDHDIM/
+!       POINTEURS PROPRES AUX MASQUES DIAGNOSTIQUES DDH, COMMON /POMMDDH/
+!       DECLARATION DES MASQUES ET LEURS AUXILLIAIRES
+
+!     AUTRES ENTREES
+!     --------------
+
+!     SORTIES
+!     -------
+!       INITIALISE LES POINTEURS /POMMDDH/
+
+!     ECRIT PAR
+!     --------- ALAIN JOLY
+
+!     13/4/90 - 10/90
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIM   , ONLY : NFLEVG
+      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LMESSP   ,LALLOPR
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLDDH  , ONLY : LSDDH    ,LHDZON   ,LHDDOP
+      USE YOMMDDH  , ONLY : NDHKD    ,NDHNPU   ,NDHBPX   ,NDHNOM   ,
+     &            NDHDDX   ,VDHV0    ,VDHV1    ,VDHF0    ,VDHF1    ,
+     &            NDDHLA   ,NDDHPU   ,NDDHI    ,NLRDDH   ,NURDDH   ,
+     &            NLXDDH   ,NUXDDH   ,HDSFLA   ,HDSFDU   ,HDSF
+      USE YOMPADDH , ONLY : NGLALIST ,NGPUMASK
+      USE YOMGEM   , ONLY : NBDYSZ
+
+      IMPLICIT LOGICAL (L)
+
+
+      LLP = NPRINTLEV.GE.1 .OR. LALLOPR
+      IU = NULOUT
+      IF (LLP) THEN
+        WRITE (NULOUT,*) ' DDH* DECLARATION DES PLANS MEMOIRES '
+        WRITE (NULOUT,*) '      ------------------------------ '
+
+        WRITE (NULOUT,*) '         PLANS BANDES ZONALES'
+      ENDIF
+!     MASQUES BANDES DE LATITUDES
+!     ---------------------------
+      IF ( LHDZON ) THEN
+        ALLOCATE(NDDHLA(NBDYSZ))
+        IF(LLP)WRITE(IU,9) 'NDDHLA   ',SIZE(NDDHLA),SHAPE(NDDHLA)
+
+!     AUXILLIAIRES DE LECTURE DES DOMAINES INTERNES EN DOMAINES UTILISATEUR
+!     ------------------------------------------------------------------
+        ALLOCATE(NLRDDH(NDHDDX,NDHKD))
+        IF(LLP)WRITE(IU,9) 'NLRDDH   ',SIZE(NLRDDH),SHAPE(NLRDDH)
+        ALLOCATE(NLXDDH(NDHKD))
+        IF(LLP)WRITE(IU,9) 'NLXDDH   ',SIZE(NLXDDH),SHAPE(NLXDDH)
+
+!     TABLEAUX DE POIDS POUR LES MOYENNES ZONALES
+!     ------------------------------------------------------------------
+        ALLOCATE(HDSFLA(NDHKD))
+        IF(LLP)WRITE(IU,9) 'HDSFLA   ',SIZE(HDSFLA),SHAPE(HDSFLA)
+        IF (LMESSP) THEN
+          ALLOCATE(NGLALIST(NDHKD+1,NPROC))
+          IF(LLP)WRITE(IU,9) 'NGLALIST ',SIZE(NGLALIST),SHAPE(NGLALIST)
+        ENDIF
+
+      ENDIF
+
+      IF ( LHDDOP ) THEN
+        IF (LLP) WRITE (NULOUT,*) '         PLANS UTILISATEUR '
+
+!     MASQUES UTILISATEUR
+!     -------------------
+        ALLOCATE(NDDHPU(NBDYSZ,NDHNPU))
+        IF(LLP)WRITE(IU,9) 'NDDHPU   ',SIZE(NDDHPU),SHAPE(NDDHPU)
+
+!     AUXILLIAIRES DE LECTURE DES DOMAINES INTERNES EN DOMAINES UTILISATEUR
+!     ------------------------------------------------------------------
+        ALLOCATE(NURDDH(NDHDDX,0:NDHBPX,NDHNPU))
+        IF(LLP)WRITE(IU,9) 'NURDDH   ',SIZE(NURDDH),SHAPE(NURDDH)
+        ALLOCATE(NUXDDH(0:NDHBPX,NDHNPU))
+        IF(LLP)WRITE(IU,9) 'NUXDDH   ',SIZE(NUXDDH),SHAPE(NUXDDH)
+
+!     TABLEAUX DE POIDS POUR LES MOYENNES HORIZONTALES
+!     ------------------------------------------------------------------
+        ALLOCATE(HDSFDU(0:NDHBPX,NDHNPU))
+        IF(LLP)WRITE(IU,9) 'HDSFDU   ',SIZE(HDSFDU),SHAPE(HDSFDU)
+        IF (LMESSP) THEN
+          ALLOCATE(NGPUMASK(NDHNOM,NPROC))
+          IF(LLP)WRITE(IU,9) 'NGPUMASK ',SIZE(NGPUMASK),SHAPE(NGPUMASK)
+        ENDIF
+      ENDIF
+
+      IF ( LSDDH ) THEN
+        IF (LLP)
+     &   WRITE (NULOUT,*) '  DECLARE MASQUE INTERNE ET POIDS LOCAUX '
+        ALLOCATE(NDDHI(NBDYSZ))
+        IF(LLP)WRITE(IU,9) 'NDDHI    ',SIZE(NDDHI ),SHAPE(NDDHI )
+        ALLOCATE(HDSF(NBDYSZ))
+        IF(LLP)WRITE(IU,9) 'HDSF     ',SIZE(HDSF  ),SHAPE(HDSF  )
+      ENDIF
+
+!     TABLEAUX DE VERIFICATION EVENTUELLE
+!     -----------------------------------
+      IF ( LSDDH ) THEN
+        ALLOCATE(VDHV0(NFLEVG))
+        IF(LLP)WRITE(IU,9) 'VDHV0    ',SIZE(VDHV0),SHAPE(VDHV0)
+        ALLOCATE(VDHV1(NFLEVG))
+        IF(LLP)WRITE(IU,9) 'VDHV1    ',SIZE(VDHV1),SHAPE(VDHV1)
+        ALLOCATE(VDHF0(0:NFLEVG))
+        IF(LLP)WRITE(IU,9) 'VDHF0    ',SIZE(VDHF0),SHAPE(VDHF0)
+        ALLOCATE(VDHF1(0:NFLEVG))
+        IF(LLP)WRITE(IU,9) 'VDHF1    ',SIZE(VDHF1),SHAPE(VDHF1)
+      ENDIF
+
+
+ 9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+      RETURN
+      END SUBROUTINE SUALMDH

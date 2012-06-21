@@ -1,0 +1,281 @@
+      SUBROUTINE COBSTL(KGL1,KGL2,KSTART,KPROF,KSTGLO,PB1
+     &                 ,PGNORDL,PGNORDM,PGM,POROG,PRCORI
+     &                 ,PUT,PVT,PTT,PQT,PSPT)
+
+!**** *COBSTL* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
+
+!     Interface.
+!     ----------
+!        *CALL* *COBSTL(...)
+
+!        Explicit arguments :
+!        --------------------
+!        KGL1,KGL2 : first and last latitude of computations
+!        PB1       : fields buffer for horiz interpolation at obs points
+!        PUT       : zonal wind
+!        PVT       : meridional
+!        PTT       : temperature
+!        PQT       : humidity
+!        PSPT      : surface pressure
+
+!     Author.
+!     -------
+!        F. Bouttier *ECMWF*
+
+!     Modifications.
+!     --------------
+!      Original :   95-12-05  according to cobs (Hamrud,Vasiljevic,Casse)
+!      L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!    -------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
+     &            NFTHER   ,NPROMA
+      USE YOMDPHY  , ONLY : NGP      ,NVRADF
+      USE YOMCT0   , ONLY : NCONF    ,LRPOLE   ,LOBSC1   ,LRPLANE  ,
+     &            LMESSP
+      USE YOMECTAB , ONLY : NTSLOTNO
+      USE YOMGEM   , ONLY : NLOEN
+      USE YOMSC2   , ONLY : NSTABUF  ,NDIST    ,NDIEND   ,NCIST    ,
+     &            NCIEND   ,NBFPOB1  ,NLATPBF  ,NOBB1    ,NFLDOBB1
+      USE YOEPHY   , ONLY : LEPHYS
+      USE YOMPHY   , ONLY : LSOLV
+      USE PTRGPD5  , ONLY : MVFALBF5 ,MVFEMISF5,MVFITM5  ,MVFVEG5
+      USE PTRGP0   , ONLY : MTSLNU0  ,MQLINU0  ,MFSNNU0
+      USE PTRGPD   , ONLY : MVFZ0F   ,MVRCLFR  ,MVRCLLW
+
+      IMPLICIT LOGICAL (L)
+
+
+      REAL PB1(NPROMA,NFLDOBB1,NOBB1)
+      REAL PGNORDL(NPROMA),PGNORDM(NPROMA)
+      REAL PGM(NPROMA),POROG(NPROMA),PRCORI (NPROMA)
+      REAL PUT(NPROMA,NFLEVG),PVT(NPROMA,NFLEVG)
+      REAL PTT(NPROMA,NFLEVG),PQT(NPROMA,NFLEVG)
+      REAL PSPT(NPROMA)
+
+
+      REAL ZPARITY(NFLDOBB1),ZGP(NPROMA,NGP),ZGM(NPROMA)
+
+      INTERFACE
+#include "mfindbuf.h"
+      END INTERFACE
+!    -------------------------------------------------------------------
+!*       1.    SET-UP.
+!              -------
+
+      IPCT  = NLATPBF(KGL1)
+      IF (LMESSP) THEN
+        IST   = KSTART
+        IEND  = KPROF
+        ISTC  = KSTART
+        IENDC = KPROF
+      ELSE
+        IST   = NDIST(KGL1)
+        IEND  = NDIEND(KGL2)
+        ISTC  = NCIST(KGL1)
+        IENDC = NCIEND(KGL2)
+      ENDIF
+!    -------------------------------------------------------------------
+!*       2.    Interface to global arrays.
+!              ---------------------------
+
+!*       2.1   PREPARE MAPPING FACTOR
+
+      DO JROF = IST , IEND
+        ZGM(JROF) = PGM(JROF)
+      ENDDO
+
+!*       2.2   LOCATE BUFFERS
+
+!     Buffers have same location in POBB1 and POBB5, pointer is NBFPOB1.
+!     Pointer must have been computed in COBS before COBSTL.
+
+      IF (LMESSP) THEN
+        IB1=(KSTGLO-1)/NPROMA+1
+      ELSE
+        IB1=MFINDBUF(IPCT,NBFPOB1,NOBB1)
+      ENDIF
+
+      IOBBUF1 = 1
+      IOBB1U  = IOBBUF1
+      IOBB1V  = IOBB1U   + NFLEVG
+      IOBB1T  = IOBB1V   + NFLEVG
+      IOBB1Q  = IOBB1T   + NFLEVG
+      IOBB1CLW= IOBB1Q   + NFLEVG
+      IOBB1CC = IOBB1CLW + NFLEVG
+      IOBB1SP = IOBB1CC  + NFLEVG
+      IOBB1TS = IOBB1SP  + 1
+      IOBB1WS = IOBB1TS  + 1
+      IOBB1SN = IOBB1WS  + 1
+      IOBB1Z0 = IOBB1SN  + 1
+      IOBB1WL = IOBB1Z0  + 1
+      IOBB1OR = IOBB1WL  + 1
+      IOBB1CO = IOBB1OR  + 1
+      IOBB1DL = IOBB1CO  + 1
+      IOBB1DM = IOBB1DL  + 1
+      IOBB1AL = IOBB1DM  + 1
+      IOBB1EM = IOBB1AL  + 1
+      IOBB1LS = IOBB1EM  + 1
+      IOBB1VG = IOBB1LS  + 1
+      IOBB1PRW= IOBB1VG  + 1
+      IOBB1PRS= IOBB1PRW + 1
+      IF ( LSOLV ) THEN
+        IOBB1ARG= IOBB1PRS + 1
+        IOBB1SAB= IOBB1ARG + 1
+        IOBB1HV = IOBB1SAB + 1
+        IOBB1Z0H= IOBB1HV  + 1
+      ENDIF
+
+!*       2.3   READ SURFACE FIELDS
+
+!               TL/AD note :
+!      The gridpoint fields are not yet part of the control variable.
+!      However they are allocated and (should be) processed as if the gridpoint
+!      perturbations were actually used in the observation operators.
+!      Here the gridpoint perturbations are set to zero (TL of constants).
+!      In the future they should be read from some 'perturbed gridpoint'
+!      buffers using a SC2RDG (hence written using an additive SC2WRG
+!      in the AD like in the comment below.        (F.B.)
+
+!CC         CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
+!CC     S               GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
+!CC     S               ISTC,IENDC,NPCKFGP,NEXPBGP,ZGP)
+
+      ZGP(:,:)=0.
+
+!    -------------------------------------------------------------------
+!*       3.    FILL OBBUFFERS.
+!              ---------------
+
+!*       3.0   PRESET PB1
+!                 Preset PB1 in case not all fields are filled to
+!                 avoid floating point errors in subsequent code
+      PB1(:,:,IB1)=0.
+
+!*       3.1   COPY
+!              WIND : MAP FACTOR (V.Casse)
+!              T and Q : if exist
+!              WC and CC : if exist
+
+      DO JLEV = 1 , NFLEVG
+        ILEVU   = IOBB1U+JLEV-1
+        ILEVV   = IOBB1V+JLEV-1
+        ILEVT   = IOBB1T+JLEV-1
+        ILEVQ   = IOBB1Q+JLEV-1
+        ILEVCLW = IOBB1CLW+JLEV-1
+        ILEVCC  = IOBB1CC+JLEV-1
+        DO JROF = IST , IEND
+          PB1(JROF,ILEVU,IB1) = PUT (JROF,JLEV) * ZGM(JROF)
+          PB1(JROF,ILEVV,IB1) = PVT (JROF,JLEV) * ZGM(JROF)
+
+          IF (NFTHER.NE.0) THEN
+            PB1(JROF,ILEVT,IB1) = PTT(JROF,JLEV)
+            PB1(JROF,ILEVQ,IB1) = PQT(JROF,JLEV)
+          ENDIF
+
+          IF (NCONF.EQ.1 .AND. LOBSC1 .AND. NTSLOTNO.GT.1 .AND.
+     &        LEPHYS .AND. NVRADF.GE.6)  THEN
+            PB1(JROF,ILEVCC ,IB1) = ZGP(JROF,MVRCLFR+JLEV-1)
+            PB1(JROF,ILEVCLW,IB1) = ZGP(JROF,MVRCLLW+JLEV-1)
+          ELSE
+            PB1(JROF,ILEVCLW,IB1)= 1.
+            PB1(JROF,ILEVCC ,IB1)= 1.
+          ENDIF
+        ENDDO
+      ENDDO
+
+!*       3.2   SURFACE PRESSURE
+
+!         In barotropic vorticity model we may use PSPT to hold z500 data
+      IF ( (MOD(NCONF,100).NE.22 .AND. NCONF.NE.202) .OR.
+!              trick to avoid testing PSPT5
+     &      ABS(PSPT(IST)).LT.20000. )     THEN
+        DO JROF = IST , IEND
+          PB1(JROF,IOBB1SP,IB1) = PSPT(JROF)
+        ENDDO
+      ENDIF
+
+!*       3.3   PHYSICAL AND CONSTANT FIELDS
+
+!     Security : no surface in vorticity model
+      IF ( MOD(NCONF,100).NE.22 .AND. NCONF.NE.202 ) THEN
+
+!       Orography & Coriolis factor are constants
+!     WARNING here we put their TRAJECTORY values because there is no
+!     clean separation between traj/pert arrays in SLINT for those fields
+!     This is dirty, should be corrected by putting ECOROG etc. in YOMMVO (FB)
+        DO JROF = IST , IEND
+          PB1(JROF,IOBB1OR,IB1) = POROG(JROF)
+          PB1(JROF,IOBB1CO,IB1) = PRCORI(JROF)
+          PB1(JROF,IOBB1DL,IB1) = PGNORDL(JROF)
+          PB1(JROF,IOBB1DM,IB1) = PGNORDM(JROF)
+        ENDDO
+
+        DO JROF = IST , IEND
+!          Note: there is no TL code for Canari obs, nor for LSOLV fields
+          PB1(JROF,IOBB1TS,IB1) = ZGP(JROF,MTSLNU0 )
+          PB1(JROF,IOBB1WS,IB1) = ZGP(JROF,MQLINU0 )
+          PB1(JROF,IOBB1SN,IB1) = ZGP(JROF,MFSNNU0 )
+          PB1(JROF,IOBB1Z0,IB1) = ZGP(JROF,MVFZ0F  )
+!          Note: WL,ALBF,EMISF,FITM and FVEG are constants
+          PB1(JROF,IOBB1WL,IB1) = 0.
+!     WARNING here we put their TRAJECTORY values because there is no
+!     clean separation between traj/pert arrays in SLINT for those fields
+!     This is dirty, should be corrected by putting ECOROG etc. in YOMMVO (FB)
+          PB1(JROF,IOBB1AL,IB1) = ZGP(JROF,MVFALBF5 )
+          PB1(JROF,IOBB1EM,IB1) = ZGP(JROF,MVFEMISF5)
+          PB1(JROF,IOBB1LS,IB1) = ZGP(JROF,MVFITM5  )
+          PB1(JROF,IOBB1VG,IB1) = ZGP(JROF,MVFVEG5  )
+        ENDDO
+      ENDIF
+
+!    -------------------------------------------------------------------
+!*       4.    LATERAL BOUNDARY EXTRAPOLATIONS.
+!              --------------------------------
+
+      IF (.NOT.LMESSP) THEN
+        CALL EXTMERB(KGL1,KGL2,NPROMA,NFLDOBB1,NDGSA,NDGEN,NSTABUF,
+     &   NLOEN,PB1(1,IOBBUF1,IB1))
+
+        IF (.NOT.LRPLANE) THEN
+
+          DO JLAT = KGL1 , KGL2
+            IF (JLAT.EQ.1.AND.LRPOLE) THEN
+              IY=-1
+            ELSEIF (JLAT.EQ.1.AND..NOT.LRPOLE) THEN
+              IY=0
+            ELSEIF (JLAT.EQ.2.AND..NOT.LRPOLE) THEN
+              IY=-1
+            ELSEIF (JLAT.EQ.NDGL.AND.LRPOLE) THEN
+              IY=NDGL+2
+            ELSEIF (JLAT.EQ.NDGL.AND..NOT.LRPOLE) THEN
+              IY=NDGL+1
+            ELSEIF (JLAT.EQ.NDGL-1.AND..NOT.LRPOLE) THEN
+              IY=NDGL+2
+            ELSE
+              IY=-999
+            ENDIF
+
+            IF (IY.NE.-999) THEN
+              DO J = 1 , 2*NFLEVG
+                ZPARITY(J)=-1.0
+              ENDDO
+              DO J = 2*NFLEVG+1 , NFLDOBB1
+                ZPARITY(J)=+1.0
+              ENDDO
+              IPCTY=NLATPBF(IY)
+              IB1Y=MFINDBUF(IPCTY,NBFPOB1,NOBB1)
+              CALL EXTPOLB(JLAT,IY,NPROMA,NFLDOBB1,NSTABUF,
+     &         NLOEN(JLAT),PB1(1,IOBBUF1,IB1),
+     &         PB1(1,IOBBUF1,IB1Y),ZPARITY)
+              CALL EXTMERB(IY,IY,NPROMA,NFLDOBB1,NDGSA,NDGEN,
+     &         NSTABUF,NLOEN,PB1(1,IOBBUF1,IB1Y))
+            ENDIF
+          ENDDO
+
+        ENDIF
+      ENDIF
+
+!    -------------------------------------------------------------------
+      RETURN
+      END SUBROUTINE COBSTL

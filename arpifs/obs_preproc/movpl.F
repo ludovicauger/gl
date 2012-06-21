@@ -1,0 +1,270 @@
+      SUBROUTINE MOVPL
+
+!**** SUBROUTINE MOVPL - GLOBAL REDUNDANCY CHECK FOR MOVING PLATFORMS
+
+!          HEIKKI JARVINEN   ECMWF          15/MAR/1995
+
+!*    PURPOSE
+!     -------
+
+!        GLOBAL REDUNDANCY CHECK FOR MOVING PLATFORMS, AT THE MOMENT FOR
+!     AIREPS.  SHIPS AND DRIBUS ARE GLOBALLY TREATED IN REDRP.
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL MOVPL
+
+!        MOVPL IS CALLED BY SUBROUTINE REDUN
+
+!*    METHOD
+!     ------
+
+!        REDUNDANT REPORTS ARE SEARCED FOR EACH PLATFORM SEPARATELY.
+!     GLOBAL TIME-LOCATION ARRAY FOR AIREPS (CREATED IN SUBROUTINE GLOBA)
+!     IS LOOPED OVER TWICE. AT THE FIRST TIME, NUMBER OF DIFFERENT PATHS
+!     IS CALCULATED, WHERE "A PATH" IS A UNIQUE FLIGHT PATH OF AN AIRCRAFT
+!     AT A GIVEN ALTITUDE, I.E. THE SAME
+!     - OBSERVATION TYPE
+!     - CODE TYPE
+!     - INSTRUMENT TYPE
+!     - STATION ID
+!     - LAYER OF THE FLIGHT PATH (INDEX OF STD-PRESSURE LEVEL)
+!     AT THE SECOND TIME, A POINTER TABLE TO THE REPORTS OF EACH PATH IN
+!     GLOBAL ARRAY IS FORMED.
+!        NEXT, THE REDUNDANCIES ARE SEARCHED FOR WITH AID OF THE POINTER
+!     TABLES SEPARATELY FOR EACH PATH. THE ALGORITHM IS ACTUALLY VERY
+!     SIMILAR TO THAT OF TOVS THINNING: THINNING BOXES ARE USED WHEREBY
+!     REDUNDANCIES ARE SEARCHED OVER A LIMITED AREA AND THE EFFECT OF ONE
+!     DECISION DOES NOT EXTEND OVER LARGE DISTANCES. 
+!     MOVPL IS CALLED ONLY ONE TIME.
+
+!*    EXTERNALS
+!     ---------
+
+!        FINDL  = FIND CLOSEST STANDARD (MANDATORY) PRESSURE LEVEL
+!        THIAIR = MAKE SELECTION AMONG MOVING PLATFORMS (THINNING)
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMCOCTP , ONLY : NAIREP
+      USE YOMSCREE , ONLY : NIDAIR   ,NGLAIR   ,MIDAIR   ,MIDNAI   ,
+     &            MIDPAI   ,RGLAIR   ,CIDAIR
+
+      IMPLICIT LOGICAL(L)
+
+
+      CHARACTER*8 CLOBID
+
+#include "fcobs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        1.       STUDY THE POINTER TABLE DIMENSIONS
+!                 ----------------------------------
+
+!*          1.0   CHECK THE NUMBER OF ACTIVE AIREP REPORTS
+
+      WRITE(NULOUT,'('' *** THINNING OF AIRCRAFT OBSERVATIONS '')')
+      IF(NGLAIR.EQ.0) GOTO 5
+
+!           1.1   INITIALIZE THE PATH COUNTER
+
+      NIDAIR = 0
+
+!*          1.2   FIRST LOOP OVER THE GLOBAL AIREP TIME-LOCATION ARRAY
+
+      LOOP_GL1: DO JOBS = 1, NGLAIR
+
+!*          1.3   TEST OBSERVATION TYPE
+
+        IOBTYP = INTREA(RGLAIR( 6,JOBS))
+        IF(IOBTYP.NE.NAIREP)CYCLE LOOP_GL1
+
+!*          1.4   EXTRACT CODE TYPE/INST.TYPE/STAT.ID
+
+        ICMOCH = INTREA(RGLAIR( 7,JOBS))
+        IOBCTP = IBITS(ICMOCH,NCDTBP,NCDTOC)
+        IOBITP = IBITS(ICMOCH,NINSTBP,NINSTOC)
+        WRITE(CLOBID(1:8),'(A8)') RGLAIR(10,JOBS)
+
+!*          1.5   FIND INDEX OF CLOSEST STD-PRESS LEVEL
+
+        IF(INTREA(RGLAIR(12,JOBS)).GT.0) THEN
+          ZOBPPP = RGLAIR(13,JOBS)
+          CALL FINDL(ZOBPPP,IOBIND,ZDIFF)
+        ELSE
+          WRITE(NULOUT,'('' WARNING: NO BODY ENTRIES '',I2)') IOBTYP
+          CYCLE LOOP_GL1
+        ENDIF
+
+!*          1.6   COMPOSE AN IDENTIFIER
+
+        IOBIDE = 1000000*IOBCTP + 1000*IOBITP + IOBIND
+
+!*          1.7   CHECK IF THIS PATH IS ALREADY LISTED
+
+        DO J = 1, NIDAIR
+          IF(IOBIDE.EQ.MIDAIR(J) .AND. CLOBID.EQ.CIDAIR(J)) THEN
+            MIDNAI(J) = MIDNAI(J) + 1
+            CYCLE LOOP_GL1
+          ENDIF
+        ENDDO
+
+!*          1.8   ADD THE PATH OF THIS AIRCRAFT INTO A LIST
+
+        NIDAIR = NIDAIR + 1
+        MIDNAI(NIDAIR) = 1
+        MIDAIR(NIDAIR) = IOBIDE
+        CIDAIR(NIDAIR) = CLOBID
+
+!*          1.9   CLOSE THE FIRST LOOP OVER GLOBAL ARRAY
+
+      ENDDO LOOP_GL1
+!*
+!     ------------------------------------------------------------------
+
+!        2.       ALLOCATE TABLES
+!                 ---------------
+
+!*          2.0   CHECK THAT ALL REPORTS REALLY ARE IN THE PATHS
+
+      INRP = 0
+      DO J = 1, NIDAIR
+        INRP = INRP + MIDNAI(J)
+      ENDDO
+      IF(INRP.NE.NGLAIR) THEN
+        WRITE(NULERR,'('' *** ERROR (1) IN MOVPL: '')')
+        WRITE(NULERR,'(''   - GLOBAL NUMBER OF AIREPS '',I5)') NGLAIR
+        WRITE(NULERR,'(''   - FOUND IN THE PATHS      '',I5)') INRP
+        WRITE(NULERR,'(''   - NUMBER OF PATHS         '',I5)') NIDAIR
+        CALL ABOR1('MOVPL: ERROR 1')
+      ENDIF
+
+!*          2.1   FIND OUT MAXIMUM NUMBER OF REPORTS IN ONE PATH
+
+      IMAX = 0
+      DO J = 1, NIDAIR
+        IF(MIDNAI(J).GT.IMAX) IMAX = MIDNAI(J)
+        MIDNAI(J) = 0
+      ENDDO
+
+!*          2.2   ALLOCATE AND INITIALIZE A POINTER TABLE
+
+      WRITE(NULOUT,'('' *** MOVPL ALLOCATION :: '')')
+      ALLOCATE(MIDPAI(NIDAIR,IMAX))
+
+      WRITE(NULOUT,9990) 'MIDPAI   ',SIZE(MIDPAI   ),SHAPE(MIDPAI   )
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+      DO J1 = 1, NIDAIR
+        DO J2 = 1, IMAX
+          MIDPAI(J1,J2) = 0
+        ENDDO
+      ENDDO
+!*
+!     ------------------------------------------------------------------
+
+!        3.       COMPOSE POINTER TABLES FOR ALL FLIGHT PATHS
+!                 -------------------------------------------
+
+!*          3.1   SECOND LOOP OVER THE GLOBAL AIREP ARRAY
+
+      LOOP_GL2: DO JOBS = 1, NGLAIR
+
+!*          3.2   TEST OBSERVATION TYPE
+
+        IOBTYP = INTREA(RGLAIR( 6,JOBS))
+        IF(IOBTYP.NE.NAIREP) CYCLE LOOP_GL2
+
+!*          3.3   EXTRACT CODE TYPE/INST.TYPE/STAT.ID
+
+        ICMOCH = INTREA(RGLAIR( 7,JOBS))
+        IOBCTP = IBITS(ICMOCH,NCDTBP,NCDTOC)
+        IOBITP = IBITS(ICMOCH,NINSTBP,NINSTOC)
+        WRITE(CLOBID(1:8),'(A8)') RGLAIR(10,JOBS)
+
+!*          3.4   FIND INDEX OF CLOSEST STD-PRESS LEVEL
+
+        IF(INTREA(RGLAIR(12,JOBS)).GT.0) THEN
+          ZOBPPP = RGLAIR(13,JOBS)
+          CALL FINDL(ZOBPPP,IOBIND,ZDIFF)
+        ELSE
+          CYCLE LOOP_GL2
+        ENDIF
+
+!*          3.5   COMPOSE AN IDENTIFIER
+
+        IOBIDE = 1000000*IOBCTP + 1000*IOBITP + IOBIND
+
+!*          3.6   ADD THE PATH OF THIS AIRCRAFT INTO A LIST
+
+        DO J = 1, NIDAIR
+          IF(IOBIDE.EQ.MIDAIR(J) .AND. CLOBID.EQ.CIDAIR(J)) THEN
+            MIDNAI(J) = MIDNAI(J) + 1
+            MIDPAI(J,MIDNAI(J)) = JOBS
+            CYCLE LOOP_GL2
+          ENDIF
+        ENDDO
+
+!*          3.7   CLOSE THE SECOND LOOP OVER GLOBAL ARRAY
+
+      ENDDO LOOP_GL2
+
+!*          3.9   REPEAT THE CHECK
+
+      INRP = 0
+      DO J = 1, NIDAIR
+        INRP = INRP + MIDNAI(J)
+      ENDDO
+      IF(INRP.NE.NGLAIR) THEN
+        WRITE(NULERR,'('' *** ERROR IN MOVPL (2): '')')
+        WRITE(NULERR,'(''   - GLOBAL NUMBER OF AIREPS '',I5)') NGLAIR
+        WRITE(NULERR,'(''   - FOUND IN THE PATHS      '',I5)') INRP
+        WRITE(NULERR,'(''   - NUMBER OF PATHS         '',I5)') NIDAIR
+        CALL ABOR1('MOVPL: ERROR 2')
+      ENDIF
+!*
+!     ------------------------------------------------------------------
+
+!        4.       START REDUNDANCY CHECK
+!                 ----------------------
+
+!*          4.1   SET THE SIZE OF THINNING BOX
+!                 - 0.45  <=>  50km
+!                 - 0.675 <=>  75km
+!                 - 1.125 <=> 125km
+
+      ZBSIZE = 1.125
+
+!*          4.2   LOOP OVER ALL THE PATHS
+
+      PATH_LOOP: DO JJPATH = 1, NIDAIR
+
+!*          4.3   TEST THE DIMENSION OF THE PATH
+
+        INOAIR = MIDNAI(JJPATH)
+        IF(INOAIR.LE.1) CYCLE PATH_LOOP
+
+!*          4.4   CALL THINNING ROUTINE (SIMILAR TO TOVS THINNING)
+
+        CALL THIAIR(JJPATH,INOAIR,ZBSIZE)
+
+!*          4.5   CLOSE THE LOOP
+
+      ENDDO PATH_LOOP
+!*
+!     ------------------------------------------------------------------
+
+!        5.       RETURN
+!                 ------
+
+ 5    CONTINUE
+      RETURN
+      END SUBROUTINE MOVPL

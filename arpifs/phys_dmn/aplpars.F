@@ -1,0 +1,551 @@
+      SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,
+     & KSGST  , 
+!---------------------------------------------------------------------
+! - INPUT .
+     & PAPHI  , PAPRS  , PAPHIF , PAPRSF , PDELP  , PRDELP , 
+     & PU     , PV     , PT     , PQ     , PCVGQ  , 
+     & PSNS   , PTS    , PQS    , 
+     & PTS1   , PQS1   ,
+     & PGETRL , PITM   , PVEG   , PGZ0F  , PVRLAN , PVRLDI , 
+     & PALBF  , PEMISF , PMU0   , PGM    , 
+     & PAC    , PCOR   ,
+     & PRAB3C , PRAB3N , PRAB4C , PRAB4N , PRAB6C , PRAB6N ,
+     & PRAT1C , PRAT1N , PRAT2C , PRAT2N , PRAT3C , PRAT3N ,
+     & PRAT4C , PRAT4N , PRAT5C , PRAT5N,           
+! - OUTPUT .                                       
+     & PDIFCQ , PDIFCS , PDIFTQ , PDIFTS ,
+     & PFCCQL , PFCCQN , PFCSQL , PFCSQN , 
+     & PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  , PFRTH  ,
+     & PSTRCU , PSTRCV , PSTRDU , PSTRDV , PSTRTU , PSTRTV ,
+! - LOCK ARGUMENTS .
+     & CDLOCK)
+
+!**** *APLPARS - CALL THE SIMPLIFIED PHYSICAL PARAMETRIZATIONS.
+
+!     Subject.
+!     --------
+!     - CALL THE SUBROUTINES OF THE SIMPLIFIED PHYSICAL PARAMETRIZATIONS.
+
+!**   Interface.
+!     ----------
+!        *CALL* *APLPARS*
+
+!-----------------------------------------------------------------------
+
+! -   INPUT ARGUMENTS.
+!     -------------------
+
+! - DIMENSIONAL PARAMETERS.
+
+! KIDIA, KFDIA : START/END OF HORIZONTAL LOOP  (IST,IEND IN *CPG*).
+! KLON : HORIZONTAL DIMENSION                  (NPROMA IN *CPG*).
+! KTDIA : START OF THE VERTICAL LOOP IN THE PHYSICS (IF SOME LEVELS ARE
+!                      SKIPPED AT THE TOP OF THE MODEL).
+! KLEV  : END OF VERTICAL LOOP AND VERTICAL DIMENSION (NFLEV IN *CPG*)
+! KSGST : NUMBER OF SUBGRID SURFACE TEMPERATURES AND FLUXES
+!                      (NTSSG IN *CPG*)
+
+
+! - THE NAMES OF THE PHYSICAL VARIABLES.
+
+! - 2D (0:KLEV) .
+
+! PAPHI      : GEOPOTENTIAL ON HALF-LEVELS.
+! PAPRS      : PRESSURE ON HALF-LEVELS.
+
+! - 2D (1:KLEV) .
+
+! PAPHIF     : GEOPOTENTIAL ON FULL LEVELS.
+! PAPRSF     : PRESSURE ON FULL LEVELS.
+! PDELP      : LAYER THICKNESS IN PRESSURE UNITS.
+! PRDELP     : INVERSE OF PDELP.
+! PU         : X-COMPONENT OF WIND.
+! PV         : Y-COMPONENT OF WIND.
+! PT         : TEMPERATURE.
+! PQ         : SPECIFIC HUMIDITY OF WATER VAPOUR.
+! PCVGQ      : CONVERGENCE OF HUMIDITY.
+
+! - 1D (PROGNOSTIC QUANTITIES) .
+
+! PSNS       : MASS OF SNOW PER UNIT SURFACE.
+! PTS        : SURFACE LAYER TEMPERATURE.
+! PQS        : SURFACE SPECIFIC HUMIDITY.
+
+! - 1D (GEOGRAPHICAL DISTRIBUTION) .
+
+! PGETRL     : STANDARD DEVIATION OF OROGRAPHY  (UNIT: J/KG).
+! PITM       : LAND/SEA MASK.
+! PVEG       : FRACTIONAL COVER BY VEGETATION.
+! PVRLAN     : ANISOTROPY OF THE RELIEF (1 = ISOTROPY).
+! PVRLDI     : ANGLE OF MAXIMAL GRADIENT OF RELIEF WITH x-AXIS.
+! PGZ0F      : GRAVITY * ROUGHNESS LENGTH (TIME VARIABLE).
+! PALBF      : BACKGROUND SURFACE SHORTWAVE ALBEDO (SNOW-FREE).
+! PEMISF     : BACKGROUND SURFACE LONGWAVE EMISSIVITY (SNOW-FREE).
+
+! - 1D (DIAGNOSTIC QUANTITIES).
+
+! PMU0       : LOCAL COSINE OF INSTANTENOUS SOLAR ZENITH ANGLE.
+! PNEBH      : CONVECTIVE CLOUDINESS.
+
+! - CONSTANTES
+
+! PAC       : CURTIS MATRIX FOR THERMAL RADIATION FOR CLEAR SKY
+! PCOR      : CORRECTION FOR CLOUDINESS FOR THERMAL RADIATION
+
+! PRAB3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.  ---    
+! PRAB4C    : CLEAR-SKY DIFFUSE TRANSMISSIVITY.            | equivalent
+! PRAB6C    : CLEAR-SKY DIFFUSE REFLECTIVITY.              | coefficients
+! PRAB3N    : CLOUDY PARALLEL/DIFFUSE REFLECTIVITY.        | from bottom 
+! PRAB4N    : CLOUDY DIFFUSE TRANSMISSIVITY.               | to given 
+! PRAB6N    : CLOUDY DIFFUSE REFLECTIVITY.              ---  level
+
+! PRAT1C    : CLEAR-SKY PARALLEL TRANSMISSIVITY.        ---
+! PRAT2C    : CLEAR-SKY PARALLEL/DIFFUSE TRANSMISSIVITY.   | 
+! PRAT3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.     | 
+! PRAT4C    : CLEAR-SKY DIFFUSE TRANSMISSIVITY.            | equivalent
+! PRAT5C    : CLEAR-SKY DIFFUSE REFLECTIVITY.              | coefficients
+! PRAT1N    : CLOUDY PARALLEL TRANSMISSIVITY.              | from top 
+! PRAT2N    : CLOUDY PARALLEL/DIFFUSE TRANSMISSIVITY.      | to given 
+! PRAT3N    : CLOUDY PARALLEL/DIFFUSE REFLECTIVITY.        | level
+! PRAT4N    : CLOUDY DIFFUSE TRANSMISSIVITY.               |
+! PRAT5N    : CLOUDY DIFFUSE REFLECTIVITY.              ---   
+
+!-----------------------------------------------------------------------
+
+! -   OUTPUT ARGUMENTS.
+!     --------------------
+
+! - THE NAMES OF THE PHYSICAL VARIABLES.
+
+! - 2D (0:KLEV) .
+
+! PDIFCQ     : CONVECTIVE FLUX OF SPECIFIC HUMIDITY (NOT RAIN/SNOW).
+! PDIFCS     : CONVECTIVE FLUX OF ENTHALPY (NOT RAIN/SNOW).
+! PDIFTQ     : TURBULENT FLUX (INC. Q NEGATIVE) OF SPECIFIC HUMIDITY.
+! PDIFTS     : TURBULENT FLUX OF ENTHALPY (OR DRY STATIC ENERGY).
+! PFCCQN     : CONVECTIVE CONDENSATION FLUX FOR ICE.
+! PFCCQL     : CONVECTIVE CONDENSATION FLUX FOR LIQUID WATER.
+! PFPLCL     : CONVECTIVE PRECIPITATION AS RAIN.
+! PFPLCN     : CONVECTIVE PRECIPITATION AS SNOW.
+! PFPLSL     : STRATIFORM PRECIPITATION AS RAIN.
+! PFPLSN     : STRATIFORM PRECIPITATION AS SNOW.
+! PFRSO      : SHORTWAVE RADIATIVE FLUX.
+! PFRTH      : LONGWAVE RADIATIVE FLUX.
+! PFCSQN     : STRATIFORM CONDENSATION FLUX FOR ICE.
+! PFCSQL     : STRATIFORM CONDENSATION FLUX FOR LIQUID WATER.
+! PSTRCU     : CONVECTIVE FLUX OF MOMENTUM "U".
+! PSTRCV     : CONVECTIVE FLUX OF MOMENTUM "V".
+! PSTRDU     : GRAVITY WAVE DRAG FLUX "U".
+! PSTRDV     : GRAVITY WAVE DRAG FLUX "V".
+! PSTRTU     : TURBULENT FLUX OF MOMENTUM "U".
+! PSTRTV     : TURBULENT FLUX OF MOMENTUM "V".
+
+
+!-----------------------------------------------------------------------
+
+! -   IMPLICIT ARGUMENTS.
+!     ---------------------
+
+! COMMON/YOMLUN /: UNITE NULOUT.
+! COMMON/YOMCST /: UNIVERSAL CONSTANTS.
+! COMMON/YOMPHY /: LOGICAL INDICATORS.
+! COMMON/YOMPHY0, YOMPHY1, YOMPHY2, YOMPHY3/:
+!       PHYSICAL CONSTANTS   (USED WITHIN METEO-FRANCE PHYSICS)
+!       ( TEMPORARILY DIMENSIONLESS VERTICAL COORDINATE /YOMGEM/).
+
+!-----------------------------------------------------------------------
+
+!     Externes.
+!     ---------
+
+!     Methode.
+!     --------
+!     - THE INITIALIZATION OF THE PHYSICAL FLUXES.
+!     - CALL THE ACTUAL PHYSICS SUBROUTINES OF SIMPLIFIED PHYSICAL
+!        PARAMETRIZATIONS.
+
+!     Author.
+!     -------
+!     95-12-05 M. Janiskova
+
+!     Modifications.
+!     --------------
+!        96-11, transmission coefficients for radiation scheme
+!        97-08, introduce CDLOCK - J.M. Piriou.
+
+!-----------------------------------------------------------------------
+
+      USE YOMGEM   , ONLY : TEQA
+      USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LNEIGE
+      USE YOMCST   , ONLY : RG
+      USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,EMCRIN   ,
+     &            WCRIN
+      USE YOMSIMPHL, ONLY : LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,
+     &            LVDIFSP
+
+      IMPLICIT LOGICAL (L)
+!     ------------------------------------------------------------------
+
+
+!*
+!     ------------------------------------------------------------------
+!     DECLARATION OF THE ARGUMENTS
+
+      CHARACTER*7 CDLOCK
+      REAL PAPHI(KLON,0:KLEV),PAPRS(KLON,0:KLEV)
+      REAL PAPHIF(KLON,KLEV) , PAPRSF(KLON,KLEV)
+      REAL PDELP(KLON,KLEV)  , PRDELP(KLON,KLEV)
+      REAL PU(KLON,KLEV), PV(KLON,KLEV), PT(KLON,KLEV), PQ(KLON,KLEV)
+      REAL PCVGQ(KLON,KLEV)
+
+      REAL PTS(KLON)  ,PSNS(KLON)  ,PQS(KLON)   ,
+     &     PTS1(KLON) ,PQS1(KLON)  ,PGETRL(KLON),PITM(KLON)  ,
+     &     PVEG(KLON) ,PGZ0F(KLON) ,PVRLAN(KLON),PVRLDI(KLON),
+     &     PALBF(KLON),PEMISF(KLON),PMU0(KLON)  ,PGM(KLON)
+
+      REAL PAC(KLON,(KLEV+1)*(KLEV+1))
+      REAL PCOR(KLON,KLEV)
+
+      REAL PRAB3C(KLON,KLEV),PRAB3N(KLON,KLEV),PRAB4C(KLON,KLEV)
+     &    ,PRAB4N(KLON,KLEV),PRAB6C(KLON,KLEV),PRAB6N(KLON,KLEV)
+      REAL PRAT1C(KLON,KLEV),PRAT1N(KLON,KLEV),PRAT2C(KLON,KLEV)
+     &    ,PRAT2N(KLON,KLEV),PRAT3C(KLON,KLEV),PRAT3N(KLON,KLEV)
+     &    ,PRAT4C(KLON,KLEV),PRAT4N(KLON,KLEV),PRAT5C(KLON,KLEV)
+     &    ,PRAT5N(KLON,KLEV)
+
+      REAL PDIFCS(KLON,0:KLEV),PDIFTS(KLON,0:KLEV),
+     &   PDIFCQ(KLON,0:KLEV),PDIFCQN(KLON,0:KLEV),PDIFCQL(KLON,0:KLEV),
+     &   PDIFTQ(KLON,0:KLEV),PDIFTQN(KLON,0:KLEV),PDIFTQL(KLON,0:KLEV),
+     &   PFCQNG(KLON,0:KLEV),PFPLCL (KLON,0:KLEV),PFPLCN (KLON,0:KLEV),
+     &   PFPLSL(KLON,0:KLEV),PFPLSN (KLON,0:KLEV),
+     &   PFRSO(KLON,0:KLEV,KSGST+1),PFRTH(KLON,0:KLEV,KSGST+1),
+     &   PSTRCU(KLON,0:KLEV),
+     &   PSTRCV(KLON,0:KLEV),PSTRDU(KLON,0:KLEV),PSTRDV(KLON,0:KLEV),
+     &   PSTRTU(KLON,0:KLEV),PSTRTV(KLON,0:KLEV)
+
+      REAL PFCCQN(KLON,0:KLEV),PFCCQL(KLON,0:KLEV),
+     &     PFCSQN(KLON,0:KLEV),PFCSQL(KLON,0:KLEV)
+
+!*
+!     -----------------------------------------------------------------
+!     DECLARATION OF LOCAL VARIABLES OF PARAMETRIZATION
+
+! - 2D (0:KLEV) .
+
+! ZKTROV     : VERTICAL EXCHANGE COEFFICIENT OF T AND Q IN KG/(M*M*S).
+! ZKUROV     : VERTICAL EXCHANGE COEFFICIENT OF U AND V IN KG/(M*M*S).
+! ZXTROV     : "ANTI-FIBRILLATION" MULTIPLICATOR OF PKTROV.
+! ZXUROV     : "ANTI-FIBRILLATION" MULTIPLICATOR OF PKUROV.
+
+! - 1D (DIAGNOSTIC) .
+
+! ZCDROV     : PCD NORMALIZED BY WIND SPEED TIMES DENSITY.
+! ZCHROV     : PCH NORMALIZED BY WIND SPEED TIMES DENSITY.
+! ZXDROV     : "ANTI-FIBRILLATION" MULTIPLICATOR OF PCDROV.
+! ZXHROV     : "ANTI-FIBRILLATION" MULTIPLICATOR OF PCHROV.
+! ZNEIJ      : FRACTION OF SOIL COVERED BY SNOW.
+! ZFCLL      : LATENT HEAT FLUX OVER LIQUID WATER (OR WET SOIL).
+! ZFCLN      : LATENT HEAT FLUX OVER SNOW (OR ICE).
+! ZFCS       : SENSIBLE HEAT FLUX AT SURFACE LEVEL.
+! ZFEVL      : WATER VAPOR FLUX OVER LIQUID WATER (OR WET SOIL).
+! ZFEVN      : WATER VAPOR FLUX OVER SNOW (OR ICE).
+! ZLHS       : LATENT HEAT AT THE SURFACE.
+! ZALB       : MODEL SURFACE SHORT ALBEDO.
+! ZEMIS      : MODEL SURFACE LONGWAVE EMISSIVITY.
+
+! - 1D (GEOGRAPHIC) .
+
+! ZGZ0       : GRAVITY * ROUGHNESS LENGTH.
+
+! - OTHER TEMPORARY 1D FIELD
+
+! ZDELT     : ONE FOR SATURATION CALCULATION FOR ICE, ZERO OTHERWISE.
+! ZESP      : SATURATION WATER VAPOUR PRESSURE OVER PRESSURE.
+! ZQSATS    : SPECIFIC HUMIDITY OF SATURATION AT THE SURFACE.
+! ZWSMX     : MAXIMUM CONTENT OF THE SURFACE RESERVOIR.
+
+
+      REAL ZXTROV(KLON,0:KLEV),ZXUROV(KLON,0:KLEV)
+      REAL ZKTROV(KLON,0:KLEV),ZKUROV(KLON,0:KLEV)
+
+      REAL ZXDROV(KLON),ZXHROV(KLON),ZCDROV(KLON),ZCHROV(KLON),
+     & ZGZ0(KLON),ZNEIJ(KLON),
+     & ZLHS(KLON),ZFEVL(KLON),ZFEVN(KLON),
+     & ZFCLL(KLON),ZFCLN(KLON),ZFCS(KLON),
+     & ZALB(KLON),ZEMIS(KLON)
+
+      REAL ZNTS(KLON)
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+      IF(CDLOCK.NE.'APLPARS') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+
+
+!     ------------------------------------------------------------------
+
+!*
+!**
+!     -----------------------------------------------------------------
+!     I - SOME INITIALIZATION AND SET VARIABLES TO ZERO IN THE CASE OF  
+!         NON-CALLING PARAMETRIZATIONS AND AVOIDING OF OVERWRITTING OF
+!         THE FLUXES WHICH ARE ALREADY COMPUTED IN FULL PHYSICS.
+!     ------------------------------------------------------------------
+
+      IJN=KLON
+
+      IF (LMPHYS) THEN
+        IF (LCVRASP) THEN
+          DO JLEV = 0, KLEV
+            DO JLON = KIDIA,KFDIA
+              PDIFCQ(JLON,JLEV) = 0.
+              PDIFCS(JLON,JLEV) = 0.
+              PFCCQN(JLON,JLEV) = 0.
+              PFCCQL(JLON,JLEV) = 0.
+              PFPLCL(JLON,JLEV) = 0.
+              PFPLCN(JLON,JLEV) = 0.
+              PSTRCU(JLON,JLEV) = 0.
+              PSTRCV(JLON,JLEV) = 0.
+            ENDDO
+          ENDDO
+        ENDIF
+        IF (LGWDSP) THEN
+          DO JLEV = 0, KLEV
+            DO JLON = KIDIA,KFDIA
+              PSTRDU(JLON,JLEV) = 0.
+              PSTRDV(JLON,JLEV) = 0.
+            ENDDO
+          ENDDO
+        ENDIF
+        IF (LSTRASP) THEN
+          DO JLEV = 0, KLEV
+            DO JLON = KIDIA,KFDIA
+              PFPLSL(JLON,JLEV) = 0.
+              PFPLSN(JLON,JLEV) = 0.
+              PFCSQN(JLON,JLEV) = 0.
+              PFCSQL(JLON,JLEV) = 0.
+            ENDDO
+          ENDDO
+        ENDIF
+        IF (LVDIFSP) THEN
+          DO JLEV = 0, KLEV
+            DO JLON = KIDIA,KFDIA
+              PDIFTQ(JLON,JLEV) = 0.
+              PDIFTS(JLON,JLEV) = 0.
+              PSTRTU(JLON,JLEV) = 0.
+              PSTRTV(JLON,JLEV) = 0.
+            ENDDO
+          ENDDO
+        ENDIF
+        IF (LRAYSP) THEN
+          DO JSG  = 1, KSGST+1
+            DO JLEV = 0, KLEV
+              DO JLON = KIDIA,KFDIA
+                PFRSO(JLON,JLEV,JSG) = 0.
+                PFRTH(JLON,JLEV,JSG) = 0.
+              ENDDO
+            ENDDO
+          ENDDO
+        ENDIF
+
+      ELSE
+        DO JLEV = 0, KLEV
+          DO JLON = KIDIA,KFDIA
+            PDIFCQ(JLON,JLEV) = 0.
+            PDIFCS(JLON,JLEV) = 0.
+            PDIFTQ(JLON,JLEV) = 0.
+            PDIFTS(JLON,JLEV) = 0.
+            PFPLCL(JLON,JLEV) = 0.
+            PFPLCN(JLON,JLEV) = 0.
+            PFPLSL(JLON,JLEV) = 0.
+            PFPLSN(JLON,JLEV) = 0.
+            PFCCQN(JLON,JLEV) = 0.
+            PFCCQL(JLON,JLEV) = 0.
+            PFCSQN(JLON,JLEV) = 0.
+            PFCSQL(JLON,JLEV) = 0.
+            PSTRCU(JLON,JLEV) = 0.
+            PSTRCV(JLON,JLEV) = 0.
+            PSTRDU(JLON,JLEV) = 0.
+            PSTRDV(JLON,JLEV) = 0.
+            PSTRTU(JLON,JLEV) = 0.
+            PSTRTV(JLON,JLEV) = 0.
+          ENDDO
+        ENDDO
+        DO JSG  = 1, KSGST+1
+          DO JLEV = 0, KLEV
+            DO JLON = KIDIA,KFDIA
+              PFRSO(JLON,JLEV,JSG) = 0.
+              PFRTH(JLON,JLEV,JSG) = 0.
+            ENDDO
+          ENDDO
+        ENDDO
+      ENDIF
+
+      DO JLON = KIDIA,KFDIA
+        ZFCLL(JLON) = 0.
+        ZFCLN(JLON) = 0.
+        ZFCS(JLON)  = 0.
+        ZFEVL(JLON) = 0.
+        ZFEVN(JLON) = 0.
+        ZLHS(JLON)  = 0.
+      ENDDO
+
+!*
+!     -------------------------------------------------------------------
+!     II - COMPUTATION OF FRACTION OF SOIL COVERED BY SNOW AND ROUGHNESS 
+!     -------------------------------------------------------------------
+      DO JLON=KIDIA,KFDIA
+
+!     COMPUTATIONS CONCERNING THE PRESENCE OR ABSENCE OF SNOW ON GROUND.
+
+        Z0CR=RG*ALRCN1
+        Z0CRIW=1./(RG*ALRCN2)
+
+        IF (LNEIGE) THEN
+          ZNEIJ(JLON)=PITM(JLON)*PSNS(JLON)/(PSNS(JLON)+WCRIN)
+          ZGZ0(JLON)=PGZ0F(JLON)+(Z0CR-PGZ0F(JLON))*PITM(JLON)*
+     &     PSNS(JLON)
+     &     /(PSNS(JLON)+WCRIN+Z0CRIW*PGZ0F(JLON))
+        ELSE
+          ZNEIJ(JLON)=0.
+          ZGZ0(JLON)=PGZ0F(JLON)
+        ENDIF
+
+      ENDDO
+
+!*
+!     -------------------------------------------------------------------
+!     III - COMPUTATION OF RADIATIVE FLUXES
+!     -------------------------------------------------------------------
+
+      IF (LRAYSP) THEN
+
+!        ALBEDO AND EMISSIVITY WITH SNOW
+
+        DO JLON=KIDIA,KFDIA
+          ZALB(JLON)=PALBF(JLON)-ZNEIJ(JLON)*(PALBF(JLON)
+     &     -MAX(PALBF(JLON),ALCRIN))
+          ZEMIS(JLON)=PEMISF(JLON)-ZNEIJ(JLON)*(PEMISF(JLON)-EMCRIN)
+        ENDDO
+
+!        COMPUTATION OF THE FLUXES
+
+        CALL ACRADS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,IJN,
+     &   PT,PAPHI,PAPHIF,PAPRSF,PQ,PDELP,
+     &   ZALB,ZEMIS,PMU0,
+     &   PTS,PQS,
+     &   PAC,PCOR,
+     &   PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,
+     &   PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,
+     &   PRAT4C,PRAT4N,PRAT5C,PRAT5N,           
+     &   PFRSO,PFRTH,'ACRADS ')
+      ENDIF
+
+!*
+!     ------------------------------------------------------------------
+!     IV - COMPUTATION OF VERTICAL TURBULENT EXCHANGE COEFFICIENTS 
+!          AND SURFACE EXCHANGE COEFFICIENTS AND COMPUTATION OF
+!          VERTICAL TURBULENT DIFFUSION
+!     ------------------------------------------------------------------
+      IF ( LVDIFSP) THEN
+        DO JLON=KIDIA, KFDIA
+
+          ZNTS(JLON)=PTS1(JLON)  
+
+        ENDDO
+
+        CALL ACTSEC (KIDIA,KFDIA,KLON,KTDIA,KLEV,
+     &   PAPHI,PAPHIF,PAPRS,PAPRSF,PQ,PT,PU,PV,
+     &   PQS,PTS,ZGZ0,
+     &   ZKTROV,ZKUROV,ZXTROV,ZXUROV,
+     &   ZCDROV,ZCHROV,
+     &   ZXDROV,ZXHROV,'ACTSEC ' )
+
+        CALL ACDIFSP (KIDIA,KFDIA,KLON,KTDIA,KLEV,
+     &   PAPHI,PAPHIF,PDELP,PRDELP,PT,PQ,
+     &   PU,PV,ZKTROV,ZKUROV,ZXTROV,ZXUROV,
+     &   ZCDROV,ZCHROV,ZXDROV,ZXHROV,
+     &   PITM,ZNEIJ,PQS,PTS,ZNTS,PTS1,PQS1,
+     &   PDIFTQ,PDIFTS,PSTRTU,PSTRTV,
+     &   ZFCLL,ZFCLN,ZFCS,ZFEVL,ZFEVN,ZLHS,'ACDIFSP')
+      ENDIF
+
+!*
+!     ------------------------------------------------------------------
+!     V - COMPUTATION OF OROGRAPHIC GRAVITY WAVE DRAG
+!     ------------------------------------------------------------------
+      IF ( LGWDSP ) THEN
+        CALL ACDRAGL (KIDIA,KFDIA,KLON,KTDIA,KLEV,
+     &   PAPHI,PAPHIF,PAPRS,PAPRSF,PDELP,PRDELP,
+     &   PU,PV,PT,PQ,
+     &   PGETRL,PVRLAN,PVRLDI,PTS,PQS,
+     &   PSTRDU,PSTRDV,'ACDRAGL')
+      ENDIF
+
+!*
+!     ------------------------------------------------------------------
+!     VI - COMPUTING CONVECTIVE PRECIPITATIONS, DEEP CONVECTIVE SCHEME
+!     ------------------------------------------------------------------
+
+      IF ( LVDIFSP.AND.LCVRASP ) THEN
+!        THE DYNAMIC TENDENCY OF Q IS MULTIPLIED BY CORRECTION FACTOR
+!        OF LOCAL RESOLUTION OF THE MODEL AND BY ARGUMENT OF THE
+!        EVAPORATION OF THE SURFACE
+
+        DO JLEV=KTDIA,KLEV
+          DO JLON=KIDIA,KFDIA
+            PCVGQ(JLON,JLEV)=PCVGQ(JLON,JLEV)/(1.+PGM(JLON)*TEQA)
+     &       -RG*PRDELP(JLON,JLEV)
+     &       *(PDIFTQ(JLON,JLEV)-PDIFTQ(JLON,JLEV-1))
+          ENDDO
+        ENDDO
+      ENDIF
+
+      IF ( LCVRASP ) THEN
+        CALL ACCONV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,
+     &   PAPHIF,PAPRS,PAPRSF,PCVGQ,
+     &   PDELP,PQ,PRDELP,PT,PU,PV,
+     &   PTS,
+     &   PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV,
+     &   'ACCONV ')
+      ENDIF
+
+!*
+!     ------------------------------------------------------------------
+!     VII - COMPUTATION OF WET-BULB CHARACTERISTICS AND STRATIFORM
+!           PRECIPITATION FLUXES
+!     ------------------------------------------------------------------
+      IF ( LSTRASP ) THEN
+        CALL ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,
+     &   PQ,PT,PAPRSF,PDELP,
+     &   PFPLSL,PFPLSN,'ACQWLSR' )
+      ENDIF
+
+!*
+!     ------------------------------------------------------------------
+!     VIII - COMPUTATION OF THE FLUXES OF ENTHALPY AND SENSIBLE HEAT
+!            (THE FUNCTION OF THE FLUXES OF PRECIPITATIONS AND
+!             CONDENSATION)
+!     ------------------------------------------------------------------
+
+!      - IF IT IS NOT LIQUID WATER, THEN 
+!                   THE FLUX OF CONDENSATION = THE FLUX OF PRECIPITATION
+
+      IF (.NOT.LCONDWT) THEN
+        DO JLEV = KTDIA, KLEV
+          DO JLON = KIDIA, KFDIA
+            PFCCQL(JLON,JLEV) = PFPLCL(JLON,JLEV)
+            PFCCQN(JLON,JLEV) = PFPLCN(JLON,JLEV)
+            PFCSQL(JLON,JLEV) = PFPLSL(JLON,JLEV)
+            PFCSQN(JLON,JLEV) = PFPLSN(JLON,JLEV)
+          ENDDO
+        ENDDO
+      ENDIF
+
+!C
+!     ------------------------------------------------------------------
+
+
+
+
+      RETURN
+      END SUBROUTINE APLPARS

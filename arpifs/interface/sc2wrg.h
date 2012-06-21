@@ -1,0 +1,63 @@
+      SUBROUTINE SC2WRG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,
+     &                  PGPBUF,KBLEN,KSTAGPB,LDIO,
+     &                  KSTA,KEND,KPACK,KEXPB,PGP)
+#ifdef DOC
+
+!**** *SC2WRG* - Write out gridpoint array to work file
+
+!     Purpose.  Write out the gridpoint array to work file
+!     --------  or alternativly copy to grid-point buffer.
+!               Optionally the fields are packed before writing out.
+
+!**   Interface.
+!     ----------
+!        *CALL* *SC2WRG(...)*
+
+!        Explicit arguments :  KPROMA -  dimensioning         (input)
+!        --------------------  KPCT   - packet number         (input)
+!                              KFIELDS - number of fields     (input)
+!                              KIOGP- I/O unit for workfile   (input)
+!                              KDGSA   - "firsts" latitude
+!                              PGPBUF - grid-point buffer     (output)
+!                              KBLEN  - length of PGPBUF      (input)
+!                              KSTAGPB - start adress in buf. (input)
+!                              KSTA    - start adress         (input)
+!                              KEND    - end adress           (input)
+!                              KPACK   - packing factor       (input)
+!                              KEXPB - exp. bits fro packing  (input)
+!                              LDIO    - .TRUE. if IO scheme  (input)
+!                              PGP     - input array         (input)
+
+!        Implicit arguments :  None
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals. MIOWRITE - write routine from MIO package
+!     ---------- FILLB    - interface to packing routines
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+!        MIO documentation
+
+!     Author.
+!     -------
+!        Mats Hamrud  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 92-08-01
+!        Modified : 92-12-20 M.Hamrud - packing and compacting of fields
+!     ------------------------------------------------------------------
+#endif
+
+      IMPLICIT LOGICAL (L)
+
+      INTEGER,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KIOGP,KDGSA
+      REAL   ,INTENT(OUT) :: PGPBUF(:)
+      INTEGER,INTENT(IN)  :: KBLEN,KSTAGPB,KSTA,KEND,KPACK,KEXPB
+      LOGICAL,INTENT(IN)  :: LDIO
+      REAL   ,INTENT(IN)  :: PGP(KPROMA,KFIELDS)
+      END SUBROUTINE SC2WRG

@@ -1,0 +1,310 @@
+      SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,
+!-----------------------------------------------------------------------
+! - INPUT  2D .
+     &                    PQ,PQSAT,PT,PFPLC,PRDELP,
+! - OUTPUT 2D .
+     &                    PNEB,PQICE,PQLI,
+! - OUTPUT 1D .
+     &                    PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,
+! - CONSTANTES .
+     &                    PHUC,
+! - LOCK ARGUMENTS .
+     &                    CDLOCK)
+
+!**** *ACNEBN * - CALCUL DES DIAGNOSTICS NUAGEUX .
+
+!     Sujet.
+!     ------
+!     - ROUTINE DE CALCUL ACTIF .
+!       CALCUL DES DIAGNOSTICS NUAGEUX .
+
+!**   Interface.
+!     ----------
+!        *CALL* *ACNEBN*
+
+!-----------------------------------------------------------------------
+! WARNING: THE ENGLISH VERSION OF VARIABLES' NAMES IS TO BE READ IN THE
+!          "APLPAR" CODE.
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS D'ENTREE.
+!     -------------------
+
+! - NOM DES PARAMETRES DE DIMENSIONNEMENT DE LA PHYSIQUE.
+
+! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
+! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
+! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
+! KTDIA      : INDICE DE DEPART DES BOUCLES VERTICALES (1 EN GENERAL).
+! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
+
+
+! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
+!   CATEGORIE).
+
+! - 2D (1:KLEV) .
+
+! PFPLC      : PRECIPITATIONS CONVECTIVES.
+! PQ         : HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.
+! PQSAT      : HUMIDITE SPECIFIQUE DE SATURATION.
+! PRDELP     : INVERSE DE L'EPAISSEUR EN PRESSION DE LA COUCHE.
+! PT         : TEMPERATURE.
+
+! - CONSTANTES .
+
+! PHUC(KLEV) : HUMIDITE CRITIQUE (PAR NIVEAU) POUR LE CALCUL DE PNEB.
+
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS DE SORTIE.
+!     --------------------
+
+! - 2D (1:KLEV) .
+
+! PNEB       : NEBULOSITE PARTIELLE "RADIATIVE".
+! PQICE      : HUMIDITE SPECIFIQUE SOLIDE "RADIATIVE".
+! PQLI       : HUMIDITE SPECIFIQUE LIQUIDE "RADIATIVE".
+
+! - 1D (DIAGNOSTIQUE) .
+
+! PCLCC      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE CONVECTIVE.
+! PCLCH      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE HAUTE.
+! PCLCL      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE BASSE.
+! PCLCM      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE MOYENNE.
+! PCLCT      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE TOTALE.
+
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS IMPLICITES.
+!     ---------------------
+
+! COMMON/YOMPHY /
+! COMMON/YOMCST /
+! COMMON/YOMPHY0/
+! COMMON/YOMPHY2/
+! COMMON/YOMPHY3/
+
+!-----------------------------------------------------------------------
+
+!     Externes.
+!     ---------
+
+!     Methode.
+!     --------
+
+!     Auteur.
+!     -------
+!        97-02, J.M. Piriou.
+
+!     Modifications.
+!     --------------
+!        97-04, QLIMI renomme en QSUSX - J.M. Piriou.
+!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
+
+!-----------------------------------------------------------------------
+
+
+      USE YOMPHY   , ONLY : LNEIGE   ,LRNUMX
+      USE YOMCST   , ONLY : RG       ,RTT      ,RDT
+      USE YOMPHY0  , ONLY : QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS
+      USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,TSPHY
+      USE YOMPHY3  , ONLY : QSUSX
+
+      IMPLICIT LOGICAL (L)
+
+
+      CHARACTER*7 CDLOCK
+      REAL PQ(KLON,KLEV),PQSAT(KLON,KLEV),PT(KLON,KLEV)
+     &    ,PFPLC(KLON,0:KLEV),PRDELP(KLON,KLEV),PNEB(KLON,KLEV)
+     &    ,PQICE(KLON,KLEV),PQLI(KLON,KLEV),PCLCC(KLON),PCLCH(KLON)
+     &    ,PCLCL(KLON),PCLCM(KLON),PCLCT(KLON),PHUC(KLEV)
+      REAL ZNEBC(KLON,KLEV)
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+      IF(CDLOCK.NE.'ACNEBN ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+
+!     ------------------------------------------------------------------
+!     INITIALISATION.
+
+      DO JLON=KIDIA,KFDIA
+        PCLCC(JLON)=0.
+        PCLCH(JLON)=0.
+        PCLCL(JLON)=0.
+        PCLCM(JLON)=0.
+        PCLCT(JLON)=0.
+      ENDDO
+      ZGAUSS=1./(2.*RDT**2)
+      ZEPSNEB=1.E-10
+
+!     ------------------------------------------------------------------
+!     DIAGNOSTICS D'EAU CONDENSEE ET DE NEBULOSITE.
+!     CLOUD CONTENTS AND CLOUDINESS DIAGNOSTIC.
+
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA
+
+!             PARTIE STRATIFORME.
+!             STRATIFORM PART.
+
+          ZQSS=QSSUSS*MAX(0.,PQ(JLON,JLEV)
+     &     -PHUC(JLEV)*PQSAT(JLON,JLEV))
+          ZQSS=QSUSX*(1.-EXP(-ZQSS/QSUSX))
+          ZNEBS=MAX(ZEPSNEB,MIN(1.-ZEPSNEB,QSNEBS
+     &     *SQRT(ZQSS/PQSAT(JLON,JLEV))))
+
+!             PARTIE CONVECTIVE.
+!             CONVECTIVE PART.
+
+          ZQSC=MAX(0.,PFPLC(JLON,JLEV)-PFPLC(JLON,JLEV-1))
+     &     *PRDELP(JLON,JLEV)*RG*QSSUSC*TSPHY
+          ZQSC=QSUSX*(1.-EXP(-ZQSC/QSUSX))
+          ZNEBC(JLON,JLEV)=MAX(ZEPSNEB,MIN(1.-ZEPSNEB,QSNEBC*ZQSC))
+
+!             TOTAL.
+
+          ZQS=ZQSS+ZQSC
+          PNEB(JLON,JLEV)=ZNEBS+(1.-ZNEBS)*ZNEBC(JLON,JLEV)
+
+!             CALCULS DEPENDANT DE L'OPTION NEIGE.
+!             SNOW OPTION DEPENDENT CALCULATIONS.
+
+          IF (LNEIGE) THEN
+            ZDELTA=MAX(0.,SIGN(1.,RTT-PT(JLON,JLEV)))
+            ZPLS=ZDELTA*(1.-EXP(-(RTT-PT(JLON,JLEV))**2*ZGAUSS))
+            PQLI(JLON,JLEV)=ZQS*(1.-ZPLS)
+            PQICE(JLON,JLEV)=ZQS*ZPLS
+          ELSE
+            PQLI(JLON,JLEV)=ZQS
+            PQICE(JLON,JLEV)=0.
+          ENDIF
+
+!             PQLI ET PQICE DOIVENT REPRESENTER LA QUANTITE
+!             SUSTENDUE DANS LE NUAGE, ET NON A L'ECHELLE DE LA MAILLE.
+!             PQLI AND PQICE HAVE TO BE THE SPECIFIC VALUES
+!             IN THE CLOUD AND NOT AT THE GRID-POINT SCALE.
+
+          PQLI(JLON,JLEV)=PQLI(JLON,JLEV)/PNEB(JLON,JLEV)
+          PQICE(JLON,JLEV)=PQICE(JLON,JLEV)/PNEB(JLON,JLEV)
+        ENDDO
+      ENDDO
+
+!     ------------------------------------------------------------------
+!     NEBULOSITES PARTIELLES: LE CALCUL EST EFFECTUE POUR LE COMPLEMENT A UN.
+!     PARTIAL COUDINESSES: COMPUTATION IS DONE FOR COMPLEMENT TO ONE.
+
+      DO JLON=KIDIA,KFDIA
+        PCLCH(JLON)=1.
+        PCLCM(JLON)=1.
+        PCLCL(JLON)=1.
+        PCLCC(JLON)=1.
+      ENDDO
+
+!     ------------------------------------------------------------------
+!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
+!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
+
+      DO JLEV=KTDIA,NTSHM
+        DO JLON=KIDIA,KFDIA
+
+!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
+!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
+
+          IF (LRNUMX.AND.JLEV.GT.KTDIA) THEN
+            ZB1=(1.-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.
+     &       -PNEB(JLON,JLEV-1))
+          ELSE
+            ZB1=1.-PNEB(JLON,JLEV)
+          ENDIF
+          PCLCH(JLON)=PCLCH(JLON)*ZB1
+        ENDDO
+      ENDDO
+      DO JLEV=NTSHM+1,NTSML
+        DO JLON=KIDIA,KFDIA
+
+!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
+!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
+
+          IF (LRNUMX.AND.JLEV.GT.NTSHM+1) THEN
+            ZB1=(1.-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.
+     &       -PNEB(JLON,JLEV-1))
+          ELSE
+            ZB1=1.-PNEB(JLON,JLEV)
+          ENDIF
+          PCLCM(JLON)=PCLCM(JLON)*ZB1
+        ENDDO
+      ENDDO
+      DO JLEV=NTSML+1,KLEV
+        DO JLON=KIDIA,KFDIA
+
+!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
+!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
+
+          IF (LRNUMX.AND.JLEV.GT.NTSML+1) THEN
+            ZB1=(1.-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.
+     &       -PNEB(JLON,JLEV-1))
+          ELSE
+            ZB1=1.-PNEB(JLON,JLEV)
+          ENDIF
+          PCLCL(JLON)=PCLCL(JLON)*ZB1
+        ENDDO
+      ENDDO
+
+!     ------------------------------------------------------------------
+!     NEBULOSITE CONVECTIVE DE CONVECTION PROFONDE, INTEGREE SUR LA VERTICALE.
+!     DEEP CONVECTION CLOUDINESS, VERTICALLY INTEGRATED.
+
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA
+
+!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
+!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
+
+          IF (LRNUMX.AND.JLEV.GT.KTDIA) THEN
+            ZB1=(1.-MAX(ZNEBC(JLON,JLEV),ZNEBC(JLON,JLEV-1)))/(1.
+     &       -ZNEBC(JLON,JLEV-1))
+          ELSE
+            ZB1=1.-ZNEBC(JLON,JLEV)
+          ENDIF
+          PCLCC(JLON)=PCLCC(JLON)*ZB1
+        ENDDO
+      ENDDO
+
+!     ------------------------------------------------------------------
+!     ON VEUT EN SORTIE LA NEBULOSITE ET NON SON COMPLEMENT A UN.
+!     ONE NEEDS AS OUTPUT CLOUDINESS AND NOT ITS COMPLEMENT TO ONE.
+
+      DO JLON=KIDIA,KFDIA
+        PCLCH(JLON)=1.-PCLCH(JLON)
+        PCLCM(JLON)=1.-PCLCM(JLON)
+        PCLCL(JLON)=1.-PCLCL(JLON)
+        PCLCC(JLON)=1.-PCLCC(JLON)
+      ENDDO
+
+!     ------------------------------------------------------------------
+!     DIAGNOSTIC DE LA NEBULOSITE TOTALE.
+!     DIAGNOSTIC OF TOTAL CLOUDINESS.
+
+      DO JLON=KIDIA,KFDIA
+        PCLCT(JLON)=1.
+      ENDDO
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA
+
+!             CALCULS OPTIONNELS SUIVANT LA GEOMETRIE NUAGEUSE CHOISIE.
+!             OPTIONAL COMPUTATIONS ACCORDING TO THE CHOSEN GEOMETRY.
+
+          IF (LRNUMX.AND.JLEV.GT.KTDIA) THEN
+            ZB1=(1.-MAX(PNEB(JLON,JLEV),PNEB(JLON,JLEV-1)))/(1.
+     &       -PNEB(JLON,JLEV-1))
+          ELSE
+            ZB1=1.-PNEB(JLON,JLEV)
+          ENDIF
+          PCLCT(JLON)=PCLCT(JLON)*ZB1
+        ENDDO
+      ENDDO
+      DO JLON=KIDIA,KFDIA
+        PCLCT(JLON)=1.-PCLCT(JLON)
+      ENDDO
+      RETURN
+      END SUBROUTINE ACNEBN

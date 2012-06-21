@@ -1,0 +1,410 @@
+      SUBROUTINE OBSHOR(
+     & KGL1,KGL2,LDMVO5,KIBUFP1,KSTOSQN,KENOSQN,KASLB1,KPROMB,KPROMBMP,
+     & POBB1U5  , POBB1V5  , POBB1T5 , POBB1Q5 ,
+     & POBB1LW5 , POBB1CC5 ,
+     & POBB1SP5 ,
+     & POBB1TS5 , POBB1WS5 , POBB1SN5, POBB1Z05, POBB1WL5,
+     & POBB1OR5 , POBB1CO5 , POBB1DL5, POBB1DM5,
+     & POBB1AL5 , POBB1EM5 , POBB1LS5,
+     & POBB1VG5 , POBB1PW5 , POBB1PS5,
+     & POBB1ARG5, POBB1SAB5, POBB1HV5, POBB1Z0H5,
+     & POBB1XTS , POBB1XWS , POBB1XWP, POBB1XSN , POBB1XTP)
+
+!     *OBSHOR* - Horizontal interpolation of the model variables
+!                from grid points to observation points.
+
+!     Purpose.
+!     -------
+!        To prepare use of semi-lagrangian interpolation routines.
+
+!     Interface.
+!     ---------
+!        CALL OBSHOR(...)
+
+!     Explicit arguments.
+!     ------------------
+!            KGL1     = START LAT.
+!            KGL2     = END LAT.
+!            KIBUFP1  = S/L BUFFERS TABLE
+!            LDMVO5   = LOAD GOMU5 ETC. ARRAYS IN YOMMVO WITH TRAJECTORY VALUES
+!            POBB1U5  = PART OF S/L BUFFER FOR U
+!            POBB1V5  = PART OF S/L BUFFER FOR V
+!            POBB1T5  = PART OF S/L BUFFER FOR T
+!            POBB1Q5  = PART OF S/L BUFFER FOR Q
+!            POBB1LW5 = PART OF S/L BUFFER FOR CLW
+!            POBB1CC5 = PART OF S/L BUFFER FOR CC
+!            POBB1SP5 = PART OF S/L BUFFER FOR Ps
+!            POBB1TS5 = PART OF S/L BUFFER FOR Ts
+!            POBB1WS5 = PART OF S/L BUFFER FOR Ws
+!            POBB1SN5 = PART OF S/L BUFFER FOR SNOW
+!            POBB1Z05 = PART OF S/L BUFFER FOR Z0
+!            POBB1LS5 = PART OF S/L BUFFER FOR SEA/LAND MASK
+!            POBB1WL5 = PART OF S/L BUFFER FOR Wl
+!       Note: OR,CO,AL,EM,LS,VG,PRW,PRS,ARG,SAB,HV,Z0H are constants,
+!             thus neither included in TL nor AD code.
+!            POBB1OR5 = PART OF S/L BUFFER FOR OROGRAPHY
+!            POBB1CO5 = PART OF S/L BUFFER FOR CORIOLIS PARAMETER
+!            POBB1DL5 = PART OF S/L BUFFER FOR GEOGRAPHICAL NORTH DIRECTION (cos)
+!            POBB1DM5 = PART OF S/L BUFFER FOR GEOGRAPHICAL NORTH DIRECTION (sin)
+!            POBB1AL5 = PART OF S/L BUFFER FOR ALBEDO
+!            POBB1EM5 = PART OF S/L BUFFER FOR EMISSIVITY
+!            POBB1LS5 = PART OF S/L BUFFER FOR SEA/LAND MASK
+!            POBB1VG5 = PART OF S/L BUFFER FOR VEGETATION
+!            POBB1PW5 = PART OF S/L BUFFER FOR WATER PRECIPITATION
+!            POBB1PS5 = PART OF S/L BUFFER FOR SNOW PRECIPITATION
+!            POBB1ARG5= PART OF S/L BUFFER FOR SILT PERCENT OF CLAY
+!            POBB1SAB5= PART OF S/L BUFFER FOR SILT PERCENT OF SAND
+!            POBB1HV5 = PART OF S/L BUFFER FOR RESISTANCE TO EVAPOTRANSPIRATION
+!            POBB1Z0H5= PART OF S/L BUFFER FOR G*THERMAL ROUGHNESS LENGTH
+!            POBB1XTS = PART OF S/L BUFFER FOR Ts clim
+!            POBB1XWS = PART OF S/L BUFFER FOR Ws clim
+!            POBB1XWP = PART OF S/L BUFFER FOR Wp clim
+!            POBB1XSN = PART OF S/L BUFFER FOR neige clim
+!            POBB1XTP = PART OF S/L BUFFER FOR Tp clim
+
+!     Externals.
+!     ---------
+!        SLINT - S/L INTERPOLATOR
+!        MPOBSEQ - MESSAGE PASSING OF GOM ARRAYS
+
+!     Modifications.
+!     -------------
+!     90-05-19 Original by D. Vasiljevic
+!     92-12-01 Jean Noel Thepaut : change of name conventions.
+!     92-11-03 F. Bouttier : Process just one obs for the E.K.F.
+!     94-01-05 P. Moll : Add the precipitations
+!     95-09-20 H. Jarvinen : New CMA- file format
+!     95-12-07 F. Bouttier : Add LDMVO5 option
+!     96-12-01 M.Hamrud : Message passing including 4D-var
+!     97-02-20 B. Urban : Add surface climatology for Canari
+!     97-05-23 F. Taillefer: Add geog. North direction interpolation
+!    -------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVG
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCT0   , ONLY : NPROC    ,LELAM    ,LRPLANE  ,LMESSP
+      USE YOMCST   , ONLY : RPI
+      USE YOMGEM   , ONLY : NSTTYP
+      USE YOMLEG   , ONLY : RLATI
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
+      USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCMTLA   ,NCMTLO   ,
+     &            NCDTBP   ,NCDTOC
+      USE YOMANCS  , ONLY : RMDI
+      USE YOMSC2   , ONLY : NOBB1    ,NFLDOBB1
+      USE YOMECTAB , ONLY : NTSLTOBOFF,NTSLOTNO
+      USE YOMMP    , ONLY : MYPROC
+      USE YOMGLOBS , ONLY : NSTAGLOBS,NTYPEOBS ,NSTASEND ,RLATSEND ,
+     &            RLONSEND
+
+      IMPLICIT LOGICAL(L)
+
+
+      REAL,INTENT(IN) ::  POBB1U5 (KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1V5 (KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1T5 (KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1Q5 (KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1LW5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1CC5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1SP5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1TS5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1WS5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1SN5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1Z05(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1WL5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1OR5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1CO5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1DL5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1DM5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1AL5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1EM5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1LS5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1VG5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1PW5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1PS5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1ARG5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1SAB5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1HV5 (KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1Z0H5(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1XTS(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1XWS(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1XWP(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1XSN(KASLB1,NFLDOBB1,NOBB1)
+      REAL,INTENT(IN) ::  POBB1XTP(KASLB1,NFLDOBB1,NOBB1)
+
+      INTEGER,INTENT(IN) ::  KIBUFP1(NDGSA:NDGEN)
+      INTEGER,INTENT(IN) :: KGL1,KGL2
+      LOGICAL,INTENT(IN) :: LDMVO5
+
+      REAL ZSLU    (KPROMB,NFLEVG)
+      REAL ZSLV    (KPROMB,NFLEVG)
+      REAL ZSLT    (KPROMB,NFLEVG)
+      REAL ZSLQ    (KPROMB,NFLEVG)
+      REAL ZSLCLW  (KPROMB,NFLEVG)
+      REAL ZSLCC   (KPROMB,NFLEVG)
+      REAL ZSLSP   (KPROMB)
+      REAL ZSLTS   (KPROMB)
+      REAL ZSLWS   (KPROMB)
+      REAL ZSLSN   (KPROMB)
+      REAL ZSLZ0   (KPROMB)
+      REAL ZSLWL   (KPROMB)
+      REAL ZSLOROG (KPROMB)
+      REAL ZSLCORI (KPROMB)
+      REAL ZSLDL   (KPROMB)
+      REAL ZSLDM   (KPROMB)
+      REAL ZSLALBE (KPROMB)
+      REAL ZSLEMIS (KPROMB)
+      REAL ZSLLSMA (KPROMB)
+      REAL ZSLVEGE (KPROMB)
+      REAL ZSLPRWA (KPROMB)
+      REAL ZSLPRSN (KPROMB)
+      REAL ZSLARG  (KPROMB)
+      REAL ZSLSAB  (KPROMB)
+      REAL ZSLHV   (KPROMB)
+      REAL ZSLZ0H  (KPROMB)
+      REAL ZSLXTP  (KPROMB)
+      REAL ZSLXTS  (KPROMB)
+      REAL ZSLXWP  (KPROMB)
+      REAL ZSLXWS  (KPROMB)
+      REAL ZSLXSN  (KPROMB)
+      REAL ZSLUMP  (KPROMBMP,NFLEVG)
+      REAL ZSLVMP  (KPROMBMP,NFLEVG)
+      REAL ZSLTMP  (KPROMBMP,NFLEVG)
+      REAL ZSLQMP  (KPROMBMP,NFLEVG)
+      REAL ZSLCLWMP(KPROMBMP,NFLEVG)
+      REAL ZSLCCMP (KPROMBMP,NFLEVG)
+      REAL ZSLSPMP (KPROMBMP)
+      REAL ZSLTSMP (KPROMBMP)
+      REAL ZSLWSMP (KPROMBMP)
+      REAL ZSLSNMP (KPROMBMP)
+      REAL ZSLZ0MP (KPROMBMP)
+      REAL ZSLWLMP (KPROMBMP)
+      REAL ZSLOROGMP (KPROMBMP)
+      REAL ZSLCORIMP (KPROMBMP)
+      REAL ZSLDLMP (KPROMBMP)
+      REAL ZSLDMMP (KPROMBMP)
+      REAL ZSLALBEMP (KPROMBMP)
+      REAL ZSLEMISMP (KPROMBMP)
+      REAL ZSLLSMAMP (KPROMBMP)
+      REAL ZSLVEGEMP (KPROMBMP)
+      REAL ZSLPRWAMP (KPROMBMP)
+      REAL ZSLPRSNMP (KPROMBMP)
+      REAL ZSLARGMP  (KPROMBMP)
+      REAL ZSLSABMP  (KPROMBMP)
+      REAL ZSLHVMP   (KPROMBMP)
+      REAL ZSLZ0HMP  (KPROMBMP)
+      REAL ZSLXTPMP  (KPROMBMP)
+      REAL ZSLXTSMP  (KPROMBMP)
+      REAL ZSLXWPMP  (KPROMBMP)
+      REAL ZSLXWSMP  (KPROMBMP)
+      REAL ZSLXSNMP  (KPROMBMP)
+      REAL ZLON(KPROMB,NFLEVG),ZLAT(KPROMB,NFLEVG)
+      REAL ZDM(KPROMB),ZDL(KPROMB)
+      INTEGER IOBTYP(KPROMBMP),ICDTYP (KPROMBMP)
+      INTEGER IOBNUM(KPROMBMP),IOBNUMA(KPROMBMP)
+
+#include "fcobs.h"
+!    --------------------------------------------------------------------
+!*       1. PRESET
+!           ------
+
+      ITS = NTSLOTNO
+
+
+!*       1.1   EXTRACT LAT., LON., OBS. TYPE AND OBS. NUMBERS
+
+      IF (LMESSP) THEN
+        IOFFTS = NSTASEND(1,ITS)
+        DO JLEV=1,NFLEVG
+          DO JOBS=1,KPROMB
+            ZLAT(JOBS,JLEV) = RLATSEND(IOFFTS+JOBS)
+            ZLON(JOBS,JLEV) = RLONSEND(IOFFTS+JOBS)
+            IF (ZLON(JOBS,JLEV).LT.0.) THEN
+              ZLON(JOBS,JLEV) = ZLON(JOBS,JLEV) + 2.*RPI
+            ENDIF
+            IF (ZLON(JOBS,JLEV).GE.2.*RPI) THEN
+              ZLON(JOBS,JLEV) = ZLON(JOBS,JLEV) - 2.*RPI
+            ENDIF
+          ENDDO
+        ENDDO
+        IOFF = NSTAGLOBS(MYPROC,ITS)
+        IOFFTOT = NTSLTOBOFF(ITS)
+        DO JOBS=1,KPROMBMP
+          IOBS = IOFFTOT + JOBS
+          IOBTYP (JOBS) = NTYPEOBS(IOFF+JOBS)
+          IOBNUM (JOBS) = MAPOMM(IOBS)
+          IOBNUMA(JOBS) = IOBS
+        ENDDO
+
+      ELSE
+        IOBS = 0
+
+        IOFFTOT = NTSLTOBOFF(ITS)
+        DO JOBS = KSTOSQN , KENOSQN
+          ICURPO = MOBPNT(IOFFTOT+JOBS)
+          ZZ = ROBSAR(ICURPO+NCMTLA)
+          IF ( LELAM ) THEN
+            IF (ZZ.EQ.RMDI .OR. ZZ.LT.KGL1 .OR. ZZ.GT.KGL2) CYCLE
+          ELSE
+            IF (ZZ.GT.RLATI(KGL1) .OR. ZZ.LT.RLATI(KGL2)) CYCLE
+          ENDIF
+          IOBS = IOBS + 1
+          DO JLEV = 1 , NFLEVG
+            IF ( LRPLANE ) THEN
+              ZLAT(IOBS,JLEV) = ROBSAR(ICURPO+NCMTLA) + 1.
+              ZLON(IOBS,JLEV) = ROBSAR(ICURPO+NCMTLO) + 1.
+            ELSE
+              ZLAT(IOBS,JLEV) = ROBSAR(ICURPO+NCMTLA)
+              ZLON(IOBS,JLEV) = ROBSAR(ICURPO+NCMTLO)
+              IF (ZLON(IOBS,JLEV).LT.0.) THEN
+                ZLON(IOBS,JLEV) = ZLON(IOBS,JLEV) + 2.*RPI
+              ENDIF
+              IF (ZLON(IOBS,JLEV).GE.2.*RPI) THEN
+                ZLON(IOBS,JLEV) = ZLON(IOBS,JLEV) - 2.*RPI
+              ENDIF
+            ENDIF
+          ENDDO  
+          IOBTYP (IOBS) = INTREA(ROBSAR(ICURPO+NCMOTP))
+          ICMOCH        = INTREA(ROBSAR(ICURPO+NCMOCH))
+          ICDTYP (IOBS) = IBITS(ICMOCH, NCDTBP , NCDTOC)
+          IOBNUM(IOBS)  = MAPOMM(IOFFTOT+JOBS)
+          IOBNUMA(IOBS) = IOFFTOT+JOBS
+        ENDDO
+        IF (IOBS.NE.KPROMB) THEN
+          WRITE(NULOUT,FMT='('' IOBS AND KPROMB DO NOT AGREE'')')
+          WRITE(NULOUT,FMT='('' IOBS  ='',I10)') IOBS
+          WRITE(NULOUT,FMT='('' KPROMB='',I10)') KPROMB
+          CALL ABOR1('OBSHOR')
+        ENDIF
+      ENDIF
+
+!    -------------------------------------------------------------------
+!*       2. S/L INTERPOLATOR
+!           ----------------
+
+      CALL SLINT(
+     &  KSTOSQN,KENOSQN,KPROMB,KGL1,KGL2,KIBUFP1,KASLB1,
+     &  ZLAT     ,ZLON,
+     &  POBB1U5  ,POBB1V5  ,POBB1T5 ,POBB1Q5  ,
+     &  POBB1LW5 ,POBB1CC5 ,
+     &  POBB1SP5 ,
+     &  POBB1TS5 ,POBB1WS5 ,POBB1SN5,POBB1Z05 ,POBB1WL5,
+     &  POBB1OR5 ,POBB1CO5 ,POBB1DL5,POBB1DM5 ,POBB1AL5,
+     &  POBB1EM5 ,POBB1LS5 ,POBB1VG5,POBB1PW5 ,POBB1PS5,
+     &  POBB1ARG5,POBB1SAB5,POBB1HV5,POBB1Z0H5,
+     &  POBB1XTS ,POBB1XWS , 
+     &  POBB1XWP ,POBB1XSN ,POBB1XTP, 
+     &  ZSLXTS   ,ZSLXWS   , 
+     &  ZSLXWP   ,ZSLXSN   ,ZSLXTP  , 
+     &  ZSLU     ,ZSLV     ,ZSLT    ,ZSLQ     ,
+     &  ZSLCLW   ,ZSLCC    ,
+     &  ZSLSP    ,
+     &  ZSLTS    ,ZSLWS    ,ZSLSN   ,ZSLZ0    ,ZSLWL   ,
+     &  ZSLDL    ,ZSLDM    ,
+     &  ZSLCORI  ,ZSLALBE  ,ZSLEMIS ,ZSLLSMA  ,
+     &  ZSLVEGE  ,ZSLPRWA  ,ZSLPRSN ,ZSLARG   ,ZSLSAB  ,
+     &  ZSLHV    ,ZSLZ0H   ,ZSLOROG  )
+
+!*       2.1  Convert u and v in geographical axes
+
+      IF ( NSTTYP.GT.1 .OR. LELAM ) THEN
+        ZEPS=1.E-8
+        DO JOBS = 1 , IOBS
+          IF (ABS(ZSLDL(JOBS)).GT.1.) ZSLDL(JOBS)=SIGN(1.,ZSLDL(JOBS))
+          IF (ABS(ZSLDM(JOBS)).GT.1.) ZSLDM(JOBS)=SIGN(1.,ZSLDM(JOBS))
+          ZDL2=ZSLDL(JOBS)*ZSLDL(JOBS)
+          ZDM2=ZSLDM(JOBS)*ZSLDM(JOBS)
+          IF (ABS(ZDL2+ZDM2-1.).GT.ZEPS)
+     &     ZSLDM(JOBS)=SIGN(SQRT(1.-ZDL2),ZSLDM(JOBS))
+        ENDDO
+        DO JLEV = 1 , NFLEVG
+          DO JOBS = 1 , IOBS
+            ZLON(JOBS,JLEV) = ZSLU(JOBS,JLEV)*ZSLDM(JOBS) -
+     &       ZSLV(JOBS,JLEV)*ZSLDL(JOBS)
+            ZLAT(JOBS,JLEV) = ZSLU(JOBS,JLEV)*ZSLDL(JOBS) +
+     &       ZSLV(JOBS,JLEV)*ZSLDM(JOBS)
+          ENDDO
+          DO JOBS = 1 , IOBS
+            ZSLU(JOBS,JLEV) = ZLON(JOBS,JLEV)
+            ZSLV(JOBS,JLEV) = ZLAT(JOBS,JLEV)
+          ENDDO
+        ENDDO
+      ENDIF
+
+!    -------------------------------------------------------------------
+!*        3. INSERT INTERPOLATED VARIABLES IN GOMU ETC.
+!            ------------------------------------------
+
+!*       3.1  EXCHANGE OBS.EQ.
+
+      IF (NPROC.GT.1) THEN
+        CALL MPOBSEQ(
+     &    KPROMB   ,KPROMBMP ,IOBTYP   ,
+     &    ZSLU     ,ZSLV     ,ZSLT     ,ZSLQ     ,
+     &    ZSLCLW   ,ZSLCC    ,
+     &    ZSLSP    ,
+     &    ZSLTS    ,ZSLWS    ,ZSLSN    ,ZSLZ0    ,ZSLWL   ,
+     &    ZSLCORI  ,ZSLALBE  ,ZSLEMIS  ,ZSLLSMA  ,
+     &    ZSLVEGE  ,ZSLPRWA  ,ZSLPRSN  ,ZSLARG   ,ZSLSAB  ,
+     &    ZSLHV    ,ZSLZ0H   ,ZSLOROG  ,ZSLDL    ,ZSLDM   ,
+     &    ZSLXTS   ,ZSLXWS   ,ZSLXWP   ,ZSLXSN   ,ZSLXTP  ,
+     &    ZSLUMP   ,ZSLVMP   ,ZSLTMP   ,ZSLQMP   ,
+     &    ZSLCLWMP ,ZSLCCMP  ,
+     &    ZSLSPMP  ,
+     &    ZSLTSMP  ,ZSLWSMP  ,ZSLSNMP  ,ZSLZ0MP  ,ZSLWLMP ,
+     &    ZSLCORIMP,ZSLALBEMP,ZSLEMISMP,ZSLLSMAMP,
+     &    ZSLVEGEMP,ZSLPRWAMP,ZSLPRSNMP,ZSLARGMP ,ZSLSABMP,
+     &    ZSLHVMP  ,ZSLZ0HMP ,ZSLOROGMP,ZSLDLMP  ,ZSLDMMP ,
+     &    ZSLXTSMP ,ZSLXWSMP ,ZSLXWPMP ,ZSLXSNMP ,ZSLXTPMP)
+
+      ELSE
+
+        ZSLUMP(:,:)   = ZSLU(:,:)
+        ZSLVMP(:,:)   = ZSLV(:,:)
+        ZSLTMP(:,:)   = ZSLT(:,:)
+        ZSLQMP(:,:)   = ZSLQ(:,:)
+        ZSLCLWMP(:,:) = ZSLCLW(:,:)
+        ZSLCCMP(:,:)  = ZSLCC(:,:)
+        ZSLSPMP(:)   = ZSLSP(:)
+        ZSLTSMP(:)   = ZSLTS(:)
+        ZSLWSMP(:)   = ZSLWS(:)
+        ZSLSNMP(:)   = ZSLSN(:)
+        ZSLZ0MP(:)   = ZSLZ0(:)
+        ZSLWLMP(:)   = ZSLWL(:)
+        ZSLOROGMP(:) = ZSLOROG(:)
+        ZSLCORIMP(:) = ZSLCORI(:)
+        ZSLALBEMP(:) = ZSLALBE(:)
+        ZSLEMISMP(:) = ZSLEMIS(:)
+        ZSLLSMAMP(:) = ZSLLSMA(:)
+        ZSLVEGEMP(:) = ZSLVEGE(:)
+        ZSLPRWAMP(:) = ZSLPRWA(:)
+        ZSLPRSNMP(:) = ZSLPRSN(:)
+        ZSLARGMP (:) = ZSLARG (:)
+        ZSLSABMP (:) = ZSLSAB (:)
+        ZSLHVMP  (:) = ZSLHV  (:)
+        ZSLZ0HMP (:) = ZSLZ0H (:)
+        ZSLDLMP  (:) = ZSLDL  (:)
+        ZSLDMMP  (:) = ZSLDM  (:)
+        ZSLXTSMP (:) = ZSLXTS (:)
+        ZSLXWSMP (:) = ZSLXWS (:)
+        ZSLXWPMP (:) = ZSLXWP (:)
+        ZSLXSNMP (:) = ZSLXSN (:)
+        ZSLXTPMP (:) = ZSLXTP (:)
+      ENDIF
+
+!*       3.2  INSERT OBS EQ. IN GOM..  ARRAYS.
+
+      CALL INSOBSEQ(
+     &  KPROMBMP  ,IOBNUM    ,IOBTYP    ,IOBNUMA   ,LDMVO5  ,
+     &  ZSLUMP    ,ZSLVMP    ,ZSLTMP    ,ZSLQMP    ,
+     &  ZSLCLWMP  ,ZSLCCMP   ,
+     &  ZSLSPMP   ,
+     &  ZSLTSMP   ,ZSLWSMP   ,ZSLSNMP   ,ZSLZ0MP   ,ZSLWLMP ,
+     &  ZSLCORIMP ,ZSLALBEMP ,ZSLEMISMP ,ZSLLSMAMP ,
+     &  ZSLVEGEMP ,ZSLPRWAMP ,ZSLPRSNMP ,ZSLARGMP  ,ZSLSABMP,
+     &  ZSLHVMP   ,ZSLZ0HMP  ,ZSLOROGMP ,ZSLDLMP   ,ZSLDMMP ,
+     &  ZSLXTSMP  ,ZSLXWSMP  ,ZSLXWPMP  ,ZSLXSNMP  ,ZSLXTPMP)
+
+!    -------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE OBSHOR

@@ -1,0 +1,258 @@
+      SUBROUTINE SUOBAREA
+
+!**** *SUOBAREA* - Set up AREA in CMA-file
+
+!     Purpose.
+!     -------
+!           Assign each observation to an 'AREA' and store the value
+!     in CMA. The sub-division into areas is done in different ways
+!     for different observation types. For most types, AREA can be one of
+!     three latitude bands. For satellite observations AREA may depend
+!     on land/sea mask and sea-ice boundary. Sea-ice is determined from
+!     Ts (surface temperature) of the background-field.
+
+!**   Interface.
+!**   ---------
+!**   *CALL* * SUOBAREA *
+!**         The common YOMOBA is an implicit INPUT and OUTPUT of SUOBAREA.
+
+!     Author: Erik Andersson
+!     Date  : 92-03-04
+
+!     Modifications
+!     -------------
+!     EA920622 - Introduce SATEM and SSM/I
+!     Heikki Jarvinen  15/Sep/95  New CMA- file format
+!     E.Andersson 960201 : Incorporating Scat in SURFACEO
+!     E.Andersson 960304 : Merging TOVS DZ and PWC with RAD-reports
+!     E.Andersson 960806 : TOVS AREA has to be reset on each processor
+!     E.Andersson 961017 : TOVS data usage managed through blacklist
+!     E.Andersson 970108 : Prepare for RTOVS
+!     E.Andersson 970214 : Additional SATOB sat id numbers
+
+!     ------------------------------------------------------------------
+
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMCST   , ONLY : RTT
+      USE YOMANCS  , ONLY : RDEGREES
+      USE YOMCT0   , ONLY : NCONF    ,LSIMUL   ,LSCREEN
+      USE YOMCT0B  , ONLY : LECMWF
+      USE YOMCOCTP , ONLY : NSATOB   ,NSATEM   ,NSTMCD   ,NGTHR1   ,
+     &            NGTHR2   ,NSSMI
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
+      USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCMSID   ,NCMLAT   ,
+     &            NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,NRETTBP  ,
+     &            NRETTOC  ,NARETBP  ,NARETOC
+      USE YOMCTOBS , ONLY : ECLSMA
+      USE YOMTVRAD , ONLY : CIDSAT   ,CIDSATS
+      USE YOMMVO   , ONLY : GSSTS
+      USE YOMECTAB , ONLY : NTSLTOB  ,NTSLTOBOFF,NTSLOTNO
+
+      IMPLICIT LOGICAL (L)
+
+
+      CHARACTER(LEN=8) CLSATNB
+      LOGICAL LLAND
+
+#include "fcobs.h"
+
+!     -------------------------------------------------------------
+
+!*       1. INITIALIZE
+!*          ----------
+
+!      IF ( LCANARI) RETURN
+
+!*       1.1   30 degrees in radiance. Melting of sea-ice.
+      I20DEG=2000
+      ZSEAICE=RTT-1.7
+
+
+!*       1.2   INDEX TO SAY THAT SOME OBSERVATION HAS NOT BEEN
+!*             ALLOCATED AN 'AREA'
+      IAREAD=0
+
+!     -------------------------------------------------------------
+
+!*       2. Loop CMA observation array
+!           --------------------------
+
+!*          2.1   Start loop over CMA
+
+      IOBTOT = NTSLTOB(NTSLOTNO)
+      IOFFTOT = NTSLTOBOFF(NTSLOTNO)
+      OBS_LOOP: DO JOBS = IOFFTOT+1,IOFFTOT+IOBTOT
+        ICURPO = MOBPNT(JOBS)
+
+!*          2.1.1 CHECK IF AREA ALREADY DEFINED (FOR REUSED OBS. FLES)
+
+!*                                    redundend, iarea is overwritten in
+!            preob-verification-mode (postprocessor of cmafiles). Therefore
+!                                     reestablish the satellite identifiers.
+
+        ICMOCH   = INTREA(ROBSAR(ICURPO+NCMOCH))
+        IAREAAUX = IBITS(ICMOCH, NARETBP, NARETOC )
+        ICDTYPE  = IBITS(ICMOCH, NCDTBP , NCDTOC )
+        ITYPE    = INTREA(ROBSAR(ICURPO+NCMOTP))
+        LLTOVS   = ITYPE.EQ.NSATEM .AND. ICDTYPE.NE.NSSMI
+
+        IF(IAREAAUX.NE.0 .AND. .NOT. LSIMUL) THEN
+          IF ( LECMWF .OR. NCONF.EQ.131 .OR.
+     &     ( ITYPE.NE.NSATEM .AND. ITYPE.NE.NSATOB ) ) THEN
+            IAREAD = IAREAD + 1
+            IF(.NOT.LLTOVS) CYCLE OBS_LOOP
+          ENDIF
+        ENDIF
+
+        CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
+
+!*   SATOB
+!    IAREA=1 : METEOSAT
+!    IAREA=2 : INSAT
+!    IAREA=3 : HIMAWARI
+!    IAREA=4 : GOES
+!    IAREA=5 : un-identified  !!!
+        IF(ITYPE.EQ.NSATOB) THEN
+          IF(CLSATNB(6:6).EQ.'0') THEN
+            IAREA=1
+          ELSEIF(CLSATNB(6:6).EQ.'4') THEN
+            IAREA=2
+          ELSEIF(CLSATNB(6:6).EQ.'1') THEN
+            IAREA=3
+          ELSEIF(CLSATNB(6:6).EQ.'2') THEN
+            IAREA=4
+          ELSE
+            IAREA=5
+          ENDIF
+
+!*   SATEM Lannion
+        ELSEIF ( ITYPE.EQ.NSATEM .AND. ICDTYPE.EQ.NSTMCD .AND.
+     &   CLSATNB(6:6).EQ.'0' ) THEN
+          IAREA = 5
+
+!*   SATEM - TOVS RADIANCES, AND THICKNESSES AND PWC
+        ELSEIF(ITYPE.EQ.NSATEM .AND.
+     &   (ICDTYPE.EQ.NGTHR1 .OR. ICDTYPE.EQ.NGTHR2) ) THEN
+
+          IF(CLSATNB.EQ.CIDSAT(1,1).OR.CLSATNB.EQ.CIDSAT(1,2)) THEN
+            ISAT=1
+          ELSEIF(CLSATNB.EQ.CIDSAT(2,1).OR.CLSATNB.EQ.CIDSAT(2,2)) THEN
+            ISAT=2
+          ELSE
+            WRITE(NULERR,*) ' WRONG SAT ID IN SUOBAREA: ',CLSATNB
+     &       ,((CIDSAT(J1,J2),J1=1,2),J2=1,2)
+            CALL ABOR1('SUOBAREA: WRONG SAT ID  ')
+          ENDIF
+          IAREA=ISAT
+
+!*   SATEM - SSMI PWC
+        ELSEIF(ITYPE.EQ.NSATEM .AND. ICDTYPE.EQ.NSSMI) THEN
+          IPOSM = MAPOMM(JOBS)
+          IABNO = JOBS
+
+          ZTS=GSSTS(IPOSM)
+          LLAND=ECLSMA(IABNO).GE.0.2 .OR. ZTS.LT.ZSEAICE
+
+          IF(LLAND) THEN
+            IAREA = 5
+          ELSE
+            IAREA = 1
+          ENDIF
+
+!*   SATEM - THICKNESSES AND PWC
+        ELSEIF(ITYPE.EQ.NSATEM) THEN
+
+          IF(LECMWF)THEN
+
+            IABNO = JOBS
+            LLAND=ECLSMA(IABNO).GE.0.2
+
+            IF(CLSATNB.EQ.CIDSAT(1,1) .OR. CLSATNB.EQ.CIDSAT(1,2)
+     &       .OR. CLSATNB.EQ.CIDSATS(1)) THEN
+              ISAT=1
+            ELSEIF(CLSATNB.EQ.CIDSAT(2,1) .OR. CLSATNB.EQ.CIDSAT(2,2)
+     &       .OR. CLSATNB.EQ.CIDSATS(2)) THEN  
+              ISAT=2
+            ELSEIF( LSCREEN .OR. CLSATNB.EQ.CIDSATS(3) ) THEN
+              ISAT=3
+            ELSE
+              WRITE(NULERR,*) ' WRONG SAT ID IN SUOBAREA: ',CLSATNB
+     &         ,((CIDSAT(J1,J2),J1=1,2),J2=1,2)
+     &         ,CIDSATS(1),CIDSATS(2),CIDSATS(3)
+              CALL ABOR1('SUOBAREA: WRONG SAT ID (2)')
+            ENDIF
+
+            IAREA=ISAT
+
+          ELSE
+
+            IPOSM = MAPOMM(JOBS)
+            IABNO = JOBS
+            LLAND=ECLSMA(IABNO).GE.0.2
+            CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
+            IF(CLSATNB.EQ.CIDSAT(1,1) .OR. CLSATNB.EQ.CIDSAT(1,2)
+     &       .OR. CLSATNB.EQ.CIDSATS(1)) THEN
+              ISAT=1
+            ELSEIF(CLSATNB.EQ.CIDSAT(2,1) .OR. CLSATNB.EQ.CIDSAT(2,2)
+     &       .OR. CLSATNB.EQ.CIDSATS(2)) THEN  
+              ISAT=2
+            ELSEIF( LSCREEN .OR. CLSATNB.EQ.CIDSATS(3) ) THEN
+              ISAT=3
+            ELSE
+              WRITE(NULOUT,*) ' SATEM - thicknesses and pwc '
+              WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA: ',CLSATNB
+     &         ,((CIDSAT(J1,J2),J1=1,2),J2=1,2)
+     &         ,CIDSATS(1),CIDSATS(2),CIDSATS(3)
+              CALL ENDRUN
+            ENDIF
+
+            IAREA=(ISAT-1)*2+1
+            IF(LLAND .AND. ISAT.LE.2) IAREA=IAREA+1
+
+          ENDIF
+
+!*   I20DEG=20 degrees. Defines N.HEM/TROPICS/S.HEM
+        ELSE
+          ZLATOB=ROBSAR(ICURPO+NCMLAT)
+          ILATOB=NINT(ZLATOB*RDEGREES*100.)
+          IF(ILATOB.GE.I20DEG) THEN
+            IAREA=1
+          ELSEIF(ILATOB.GT.-I20DEG) THEN
+            IAREA=2
+          ELSE
+            IAREA=3
+          ENDIF
+        ENDIF
+
+!*          2.4   Put AREA in CMA
+        II4    = IBITS(ICMOCH, NRETTBP, NRETTOC)
+        IIC    = IBITS(ICMOCH, NINSTBP, NINSTOC)
+        ICMOCH = 0
+        ICMOCH = INSERT(ICMOCH ,IAREA   ,NARETBP)
+        ICMOCH = INSERT(ICMOCH ,II4     ,NRETTBP)
+        ICMOCH = INSERT(ICMOCH ,IIC     ,NINSTBP)
+        ICMOCH = INSERT(ICMOCH ,ICDTYPE ,NCDTBP )
+        ROBSAR(ICURPO+NCMOCH) = REAINT(ICMOCH)
+
+!*          2.5   NEXT REPORT
+
+      ENDDO OBS_LOOP
+
+!     -------------------------------------------------------------
+
+!*       3. CHECK FOR SUCCESSFULNESS
+!           ------------------------
+
+      IF(IAREAD.NE.0) THEN
+        WRITE(NULOUT,'('' AREA HAS ALREADY BEEN DEFINED'')')
+        IF(IAREAD.NE.IOBTOT) THEN
+          WRITE(NULOUT,'('' BUT IT WAS DEFINED FOR: '',I10,
+     &     '' REPORTS, OUT OF: '',I10)')
+     &     IAREAD,IOBTOT
+        ENDIF
+      ENDIF
+
+!     -------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE SUOBAREA

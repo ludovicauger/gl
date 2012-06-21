@@ -1,0 +1,277 @@
+      SUBROUTINE SATOBOUT(LDTAKEN,KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,
+     &                    KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,
+     &                    KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,
+     &                    KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
+     &                    PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
+     &                    KDIM1,KDIM2,KVLENO,
+     &                    PCMAREP,KCMAREP                         )
+
+!**** SUBROUTINE SATOBOUT - PROCESS OUTPUT CMA SATOB REPORT
+
+!        D. VASILJEVIC     ECMWF     27/10/94
+
+!     PURPOSE
+!     -------
+
+!        PROCESS OUTPUT SATOB REPORT
+
+!**   INTERFACE
+!     ---------
+
+!        CALL SATOBOUT(LDTAKEN,KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,
+!                      KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,
+!                      KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,
+!                      KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
+!                      PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
+!                      KDIM1,KDIM2,KVLENO,
+!                      PCMAREP,KCMAREP                         )
+!     WHERE:
+!            LDTAKEN = REPORT TAKEN SWITCH
+!            KBOBTYP = BUFR OBS. TYPE
+!            KBCDTYP = BUFR SUB TYPE
+!            KCOBTYP = CMA OBS. TYPE
+!            KCCDTYP = CMA CODE TYPE
+!            KSUP    = BUFR SUP. ARRAY
+!            KSEC0   = BUFR SECTION 0
+!            KSEC1   = BUFR SECTION 1
+!            KSEC2   = BUFR SECTION 2
+!            KSEC3   = BUFR SECTION 3
+!            KSEC4   = BUFR SECTION 4
+!            KEY     = BUFR KEY
+!            KTDLSTI = NON EXPANDED BUFR DESCRIPTORS
+!            KTDLENI = LEN. OF KTDLST
+!            KTDEXPI = EXPANDED BUFR DESCRIPTORS
+!            KTDEXLI = LEN. OF KTDEXP
+!            KTDLSTO = NON EXPANDED BUFR DESCRIPTORS
+!            KTDLENO = LEN. OF KTDLST
+!            KTDEXPO = EXPANDED BUFR DESCRIPTORS
+!            KTDEXLO = LEN. OF KTDEXP
+!            PVALUES = EXPANDED BUFR VALUES
+!            CDNAMES = EXPANDED BUFR NAMES
+!            CDUNITS = EXPANDED BUFR UNITS
+!            CDVALS  = EXPANDED BUFR CHARACTER VALUES
+!            KDIM1   = DIMENSION 1
+!            KDIM2   = DIMENSION 2
+!            KVLENO  = VALUES ARRAY LEN.
+!            PCMAREP = CMA REPORT
+!            KCMAREP = CMA REPORT
+
+!        SATOBOUT IS CALLED BY SUBROUTINE SCANCMA
+
+!     METHOD
+!     ------
+
+!        AFTER A PRELIMINARY PRESET, THE BUFR FEEDBACK SATOB RECORD
+!     IS BUILT UP FROM THE CMA REPORT.
+
+
+!     EXTERNALS
+!     ---------
+
+!        REPEVST  - REPORT EVENTS/STATUS
+!        FINSINP  - FIND SINGLE LEVEL CMA REPORT ANAL. VARIABLES POS.
+!        ADDAVAR  - ADD ANALYSIS VARIABLES ONTO BUFR FEEDBACK REPORT
+!        DATESFD  - VARIATIONAL ANALYSIS QC INFO. AND DIFFERENCESE
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+
+      USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
+     &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
+     &            NPDREP
+      USE YOMCMA   , ONLY : NMXCRL
+      USE YOMNUMC  , ONLY : RADIANS  ,RDEGREE  ,RTT      ,R2ES     ,
+     &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
+     &            RTICE    ,EPSMAC
+      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMLAT   ,NCMLON
+      USE YOMGLP   , ONLY : L3DVAR
+      USE YOMFDBAC , ONLY : LFBREVST ,LFBREVE1 ,LFBREVE2 ,LFBRSTAT
+
+#include "implic.h"
+      CHARACTER*(*)
+     & CDNAMES(NPELEM)
+
+!-----------------------------------------------------------------------
+
+      CHARACTER*(*)
+     & CDUNITS(NPELEM)
+
+!-----------------------------------------------------------------------
+
+      CHARACTER*(*)
+     & CDVALS (KDIM1,KDIM2)
+
+
+!-----------------------------------------------------------------------
+
+      REAL
+     & PVALUES(NPVALS     )
+
+     & ,PCMAREP(NMXCRL     )
+
+!-----------------------------------------------------------------------
+
+      INTEGER
+     & KSUP    (NPSUP        ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)
+     & ,KSEC2   (NPSEC2       ) , KSEC3  (NPSEC3       ) , 
+     &  KSEC4 (NPSEC4)
+     & ,KEY     (NPKEY        )
+
+     & ,KTDLSTI (NPELEM       ) , KTDEXPI(NPELEM       )
+     & ,KTDLSTO (NPELEM       ) , KTDEXPO(NPELEM       )
+
+     & ,KDATA   (NPDREP       )
+
+     & ,KCMAREP (NMXCRL       )
+
+     & ,IPOS    (            4)
+
+!-----------------------------------------------------------------------
+
+#include "stmfun.h"
+!*
+
+!        1.             PRESET
+!                       ------
+
+
+!*          1.1         PRESET LOCAL VARIABLES
+
+      ZLAT     = PCMAREP(NCMLAT)*RDEGREE
+      ZLON     = PCMAREP(NCMLON)*RDEGREE
+
+!*          1.2         VARIOUS PRESETS
+
+
+!*          1.2.1       NO. ANALYSIS VARIABLES
+
+      IAVAR  = 2
+
+!*          1.2.2       PSOITION ARRAY LEN.
+
+      IPOSLN = 4
+
+!*          1.2.3       ORIGINATING CENTRE AND APPLICATION
+
+      ZCENTRE= 98.
+      IF(L3DVAR)       THEN
+        ZAPLIC = 61.
+      ELSE
+        ZAPLIC = 65.
+      ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        2.             SAVE VALUES FROM ORIGINAL BUFR REPORT
+!                       -------------------------------------
+
+
+!*          2.1         DELAYED DESCRIPTOR REPLICATION FACTORS
+!                       FROM THE ORIGINAL EXPANDED BUFR REPORT
+
+      IDPOS = 0
+!*
+!-----------------------------------------------------------------------
+
+!        3.             3D/4D VARIATIONAL ANALYSIS BUFR FEEDBACK
+!                       ----------------------------------------
+!                       REPORT CREATION
+!                       ---------------
+
+
+!*          3.1         ANALYSIS REPORT FLAGS, EVENTS AND STATUS
+
+      IF(LFBREVST.AND.
+     &   (LFBREVE1.OR.
+     &    LFBREVE2.OR.
+     &    LFBRSTAT    ))    THEN
+
+!*          3.1.1       APPLICATION CODE
+
+        IF(L3DVAR)       THEN
+          ZAPLEVST = 60.
+        ELSE
+          ZAPLEVST = 64.
+        ENDIF
+
+!*          3.1.2       FEEDBACK
+
+        CALL REPEVST(ZCENTRE,ZAPLIC,ZAPLEVST,
+     &   PCMAREP,KCMAREP,
+     &   KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO)
+        LDTAKEN = .TRUE.
+      ENDIF
+
+!*          3.2         ANALYSIS VARIABLES
+
+
+!*          3.2.1       CHECK IF BODY PRESENT (SHORT CMA REPORT)
+
+      IRPLEN = KCMAREP(NCMRLN)
+      IF(IRPLEN.EQ.KCMAREP(NCMHLN))                  THEN
+!        WRITE(NOUT,'(''0SUBROUTINE SATOBOUT:'')')
+!        WRITE(NOUT,'('' EMPTY (NO BODY) CMA REPORT'')')
+!        WRITE(NOUT,'('' LATITUDE = '',F10.2)') ZLAT
+!        WRITE(NOUT,'('' LONGITUDE= '',F10.2)') ZLON
+        GO TO 4
+      ENDIF
+
+!*          3.2.2       FIND VARIABLE POSITIONS IN CMA REPORT
+
+      IDPR    = 0
+      LLPSPRE = .FALSE.
+      CALL FINSINP(PCMAREP,KCMAREP,LLPSPRE,IPPOS,
+     &             IPOS,IPOSLN,IDPR)
+
+!*          3.2.3       IF THE CMA REPORT DOES NOT CONTAIN ANY
+!                       VARIABLES, SKIP IT
+      IF(IDPR.EQ.0)                                  THEN
+!        WRITE(NOUT,'(''0SUBROUTINE SATOBOUT:'')')
+!        WRITE(NOUT,'('' CMA REPORT DOES NOT CONTAIN ANY VARIABLES'')')
+!        WRITE(NOUT,'('' LATITUDE = '',F10.2)') ZLAT
+!        WRITE(NOUT,'('' LONGITUDE= '',F10.2)') ZLON
+        GO TO 4
+      ENDIF
+
+!*          3.2.4       ADD IT TO BUFR FEEDBACK REPORT
+
+      CALL ADDAVAR('SATOB',PCMAREP,KCMAREP,LLPSPRE,
+     &             KTDLSTO,NPELEM,KTDLENO,KTDEXPI,KTDEXLI,
+     &             PVALUES,NPVALS,KVLENO,
+     &             IPOS,IPOSLN,IPPOS,
+     &             IAVAR,
+     &             ZCENTRE,ZAPLIC              )
+      LDTAKEN = .TRUE.
+
+!*          3.3         DATUM QUALITY CONTROL, EVENTS AND DIFFERENCES
+
+
+!*          3.3.1       CONSTRUCT THE BUFR DESCRIPTORS AND VALUES FOR
+!                       3D/4D ANALYSIS DATUM:
+!                       1. ERROR STATISTICS
+!                       2. QUALITY CONTROL
+!                       3. DATUM EVENTS
+!                       4. DIFFERENCES
+
+      LLDELAY = .FALSE.
+      IDPOS   = 1
+      LLPSVAR = .FALSE.
+      CALL DATESFD(ZCENTRE,ZAPLIC,
+     &             PCMAREP,KCMAREP,
+     &             KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
+     &             IPOS,IAVAR,LLDELAY,KDATA,NPDREP,IDPOS,
+     &             LLPSVAR,LLPSPRE,IPPOS)
+      LDTAKEN = .TRUE.
+!*
+!-----------------------------------------------------------------------
+
+!         4.            RETURN
+!                       ------
+
+ 4    CONTINUE
+      RETURN
+      END SUBROUTINE SATOBOUT

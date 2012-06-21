@@ -1,0 +1,8 @@
+      MODULE YOMCLP
+
+      IMPLICIT NONE
+
+
+      INTEGER NPNPPP 
+
+      END MODULE YOMCLP

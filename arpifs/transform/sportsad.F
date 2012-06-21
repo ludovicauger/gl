@@ -1,0 +1,143 @@
+      SUBROUTINE SPORTSAD(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,
+     &                    KNSMIN,KNSMAX,KASM0,KSPEC2,
+     &                    KTYP2,CDNOM,PSPECI,PSPECF)
+#ifdef DOC
+
+!**** *SPORTSAD* - Organisation of rotations in spectral space, for
+!                  each total wave number JN: adjoint. Reading of rotation
+!                  matrices is made on a LFI file.
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!         *CALL* SPORTSAD(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,
+!                         KNSMIN,KNSMAX,KASM0,KSPEC2,
+!                         KTYP2,CDNOM,PSPECI,PSPECF)
+
+!        Explicit arguments :
+!        --------------------
+
+!      KULROT      - Logical unit number where rotations matrices     (INPUT)
+!                    are stored.
+!      LDOPEN      - if .F., matrix files are to be opened and closed (INPUT)
+!      KULOUT      - Output logical unit.                             (INPUT)
+!      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
+!      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
+!      KNSMIN      - Integer between 0 and KNSMAX.                    (INPUT)
+!      KNSMAX      - Troncature.                                      (INPUT)
+!      KASM0       - KACM0(JM): index of the coefficient              (INPUT)
+!                    corresponding to the wave number (m=JM,n=JM)
+!                    for the larger troncature.
+!      KSPEC2      - Dimension for spectral arrays (PSPECI,PSPECF).   (INPUT)
+!      KTYP2       - KTYP2=0: All coefficients computed.              (INPUT)
+!                             KNSMIN must be equal to KNSMAX.
+!                  - KTYP2=1: For JN>KNSMIN and JM>KNSMIN
+!                             PSPECI contains ZEROS.
+!                  - KTYP2=-1: For JN>KNSMIN and JM>KNSMIN
+!                              PSPECF contains ZEROS.
+!      CDNOM       - Name for logical unit KULROT.                    (INPUT)
+!      PSPECF      - Fields before adjoint of rotation.               (INPUT)
+
+!      PSPECI      - Fields after adjoint of rotation.                (OUTPUT)
+
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals:
+!     ----------
+!       Calls LFIOUV, SPROTAAD, LFIFER.
+!       Called by TRAGEOAD.
+
+!     Reference.
+!     ----------
+!        ARPEGE/IFS note number 19 (in French).
+
+!     Author.
+!     -------
+!        K. YESSAD. (METEO-FRANCE/CNRM/GMAP)
+
+!     Modifications.
+!     --------------
+!        Original : APRIL 1993.
+!        Modification by D. Giard : July 1994
+!         (matrix files opened/closed earlier/later or not : LDOPEN)
+!        Modified by L. Isaksen 95-06-06 : Reordering of spectral arrays
+!     ------------------------------------------------------------------
+#endif
+
+!     INPUT:
+      LOGICAL LDOPEN
+      INTEGER KASM0(0:KNSMAX)
+      CHARACTER*7 CDNOM
+      REAL PSPECF(KFLDSUR,KSPEC2)
+!     OUTPUT:
+      REAL PSPECI(KFLDSUR,KSPEC2)
+
+      IRP=0
+      INARI=0
+
+!        1.    DUMMY ARGUMENTS CHECKING.
+!        -------------------------------
+
+!     * KNSMIN,KNSMAX,KTYP2:
+      IF (KNSMAX.LT.KNSMIN) THEN
+        KNSMIN=KNSMAX
+        WRITE (KULOUT,'(A)')
+     &  ' WARNING: KNSMIN CHANGED; KNSMIN=KNSMAX.'
+      ENDIF
+      IF (IABS(KTYP2).GT.1) THEN
+        WRITE (KULOUT,'(A)')
+     &  ' FATAL  : KTYP2 MUST BE EQUAL TO -1,0 OR 1.'
+        CALL ABOR1('SPORTSAD: ABOR1 CALLED')
+      ENDIF
+      IF (KTYP2.EQ.0.AND.KNSMAX.NE.KNSMIN) THEN
+        WRITE (KULOUT,'(A)')
+     &  ' FATAL  : IF KTYP2=0, KNSMAX MUST BE EQUAL TO KNSMIN.'
+        CALL ABOR1('SPORTSAD: ABOR1 CALLED')
+      ENDIF
+      IF (KTYP2.NE.0.AND.KNSMAX.EQ.KNSMIN) THEN
+        WRITE (KULOUT,'(A)')
+     &  ' FATAL  : IF KNSMAX=KNSMIN, KTYP2 MUST BE EQUAL TO 0.'
+        CALL ABOR1('SPORTSAD: ABOR1 CALLED')
+      ENDIF
+!     * KFLDSUR:
+      IF (KFLDSUR.LT.KFIELD) THEN
+        WRITE (KULOUT,'(A)')
+     &  ' FATAL  : KFLDSUR MUST BE GREATER OR EQUAL THAN KFIELD.'
+        CALL ABOR1('SPORTSAD: ABOR1 CALLED')
+      ELSEIF (MOD(KFLDSUR,2).EQ.0) THEN
+        WRITE (KULOUT,'(A)')
+     &  ' WARNING: KFLDSUR=ODD NUMBER WOULD BE BETTER FOR OPTIMIZATION.'
+      ENDIF
+
+
+!        2.    ROTATIONS.
+!        ----------------
+
+      ISMXSUR=KNSMAX+1+MOD(KNSMAX,2)
+      INAR=2*KNSMAX
+
+      IF (LDOPEN) THEN
+        CALL LFIPOS(IRP,KULROT)
+      ELSE
+        CALL LFIOUV(IRP,KULROT,.TRUE.,CDNOM,'UNKNOWN',.TRUE.,.FALSE.,1,
+     &              INAR,INARI)
+      ENDIF
+
+      DO JN=0,KNSMAX
+        CALL SPROTAAD(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,KNSMAX,
+     &   ISMXSUR,KASM0,JN,KSPEC2,KTYP2,PSPECI,PSPECF)
+      ENDDO
+
+      IF (.NOT.LDOPEN) CALL LFIFER(IRP,KULROT,'UNKNOWN')
+
+      RETURN
+      END SUBROUTINE SPORTSAD
+
+

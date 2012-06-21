@@ -1,0 +1,120 @@
+      SUBROUTINE MATOPEN(KSMIN,KSMAX,PSTRET,KSTTYP)
+
+
+      USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
+      USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,
+     &            NULROTC
+      USE YOMCT0   , ONLY : NCONF    ,N2DINI   ,LFPOS
+      USE YOMNMIA  , ONLY : LTRANS   ,LNOINI
+
+#ifdef DOC
+
+!**** *MATOPEN* - Routine to open rotation or contraction/dilatation matrixes
+!                 Sous-programme d'ouverture des matrices de rotation ou de
+!                 contraction et dilatation, permettant la specification, via
+!                 NAMLFI, de quelques caracteristiques des fichiers associes.
+
+!     Purpose / But
+!     -------------
+!           Open MATROTC, MATCONT, MATDILA / Ouvre MATROTC, MATCONT, MATDILA
+
+!**   Interface
+!     ---------
+!        *CALL* *MATOPEN(KSMIN,KSMAX,PSTRET,KSTTYP)*   (SU0YOMB)
+
+!        Explicit arguments / Arguments explicites :
+!        -----------------------------------------
+!            KSMIN  : working truncature on transformed sphere
+!                     troncature de travail sur la sphere transformed
+!            KSMAX  : truncature on real sphere
+!                     troncature sur la sphere reelle
+!            PSTRET : stretching factor
+!                     facteur d'etirement
+!            KSTTYP : tilting (1->no 2->yes)
+!                     basculement (1->non 2->oui)
+
+!        Implicit arguments / Arguments implicites :  Namelist NAMLFI
+!        -----------------------------------------
+
+!     Externals / Sous-programmes appeles
+!     -----------------------------------
+!        SULFI, LFIAFM, LFIOUV
+
+!     Reference
+!     ---------
+!        Note de travail ARPEGE n12 et additifs
+
+!     Author / Auteur
+!     ---------------
+!        D. Giard  *METEO-FRANCE*
+
+!     Modifications
+!     -------------
+!        Original    : 94-07-26
+!        D. Giard    : 94-12-22 extension simple au cas de Full-Pos
+!     ------------------------------------------------------------------
+#endif
+      IMPLICIT LOGICAL (L)
+
+!     ------------------------------------------------------------------
+
+!        1.  Check / Conditions d'ouverture
+!        ----------------------------------
+
+
+! Contraction / Dilatation
+      LLDIL = ABS(PSTRET-1.).GE.1.E-14 .AND.
+     &  ( .NOT.(LNOINI.OR.LTRANS) .OR.
+     &((NCONF.EQ.201.OR.NCONF.EQ.121.OR.NCONF.EQ.321.OR.NCONF.EQ.421.OR.
+     &  NCONF.EQ.521.OR.NCONF.EQ.621.OR.NCONF.EQ.821).AND.N2DINI.EQ.1) )
+      LLFPOS=  ABS(PSTRET-1.).GE.1.E-14 .AND. LFPOS
+
+! Rotation
+      LLROT = KSTTYP.NE.1 .AND.
+     &  ( .NOT.(LNOINI.OR.LTRANS) .OR.
+     &((NCONF.EQ.201.OR.NCONF.EQ.121.OR.NCONF.EQ.321.OR.NCONF.EQ.421.OR.
+     &  NCONF.EQ.521.OR.NCONF.EQ.621.OR.NCONF.EQ.821).AND.N2DINI.EQ.1) )
+
+      IF (LLDIL .OR. LLROT .OR. LLFPOS) THEN
+
+!     ------------------------------------------------------------------
+
+!*       2.  Read NAMLFI / Lecture de NAMLFI
+!        -----------------------------------
+
+        CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
+
+!     ------------------------------------------------------------------
+
+!*       3.  Open / Ouvertures
+!        ---------------------
+
+        IF (LLDIL .AND. LOPDIL) THEN
+          IARP= KSMIN+1
+          CALL LFIAFM(IREP,NULDILA,IFACTD)
+          CALL LFIOUV(IREP,NULDILA,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,
+     &                LLIMST,INIMES,IARP,IARI)
+          WRITE(NULOUT,'(A)')
+     &    ' OUVERTURE DE LA MATRICE DE DILATATION / MATDILA OPENED'
+          CALL LFIAFM(IREP,NULCONT,IFACTD)
+          CALL LFIOUV(IREP,NULCONT,.TRUE.,'MATCONT','UNKNOWN',.TRUE.,
+     &                LLIMST,INIMES,IARP,IARI)
+          WRITE(NULOUT,'(A)')
+     &    ' OUVERTURE DE LA MATRICE DE CONTRACTION / MATCONT OPENED'
+        ENDIF
+
+        IF (LLROT .AND. LOPROT) THEN
+          IARP= 2*KSMAX
+          CALL LFIAFM(IREP,NULROTC,IFACTR)
+          CALL LFIOUV(IREP,NULROTC,.TRUE.,'MATROTC','UNKNOWN',.TRUE.,
+     &                LLIMST,INIMES,IARP,IARI)
+          WRITE(NULOUT,'(A)')
+     &    ' OUVERTURE DE LA MATRICE DE ROTATION / MATROTC OPENED'
+        ENDIF
+
+!     ------------------------------------------------------------------
+
+      ENDIF
+
+      RETURN
+      END SUBROUTINE MATOPEN

@@ -1,0 +1,312 @@
+      SUBROUTINE CMADDR(KSLOT  ,
+     &                  PCMDDR1,KCMDDR1 ,PCMDDR2,KCMDDR2 ,
+     &                  KCMPROR,KCMREPE ,KCMREPL,KMXRRL  , 
+     &                  KSATIDS,KNOSATOB                  )
+
+!**** SUBROUTINE CMADDR - CREATION OF CMA DDRS
+
+!        D. VASILJEVIC    ECMWF    17/10/1994
+
+!     PURPOSE
+!     -------
+
+!        CREATE CMA DDRS
+
+!**   INTERFACE
+!     ---------
+
+!        CALL CMADDR(KSLOT  ,
+!                    PCMDDR1,KCMDDR1 ,PCMDDR2,KCMDDR2 ,
+!                    KCMPROR,KCMREPE ,KCMREPL,KMXRRL  , 
+!                    KSATIDS,KNOSATOB                  )
+!     WHERE:
+
+!        CMADDR IS CALLED BY SUBROUTINE MAKECMA
+
+!     METHOD
+!     ------
+
+!        CMA CONTAINS TWO DDRS AND THIS IS MASTER SUBRROUTINE FOR THE
+!     CREATION OF CMA DDRS.
+
+!**   EXTERNALS
+!     ---------
+
+!     IOREQ   - IO
+!     CMOCTMAP- MAP CMA OBS./CODE TYPE
+!     CONICD2R- CONVERT INTEGER PART OF CMA DDR TO REAL
+!     CONCCD2R- CONVERT CHARACTER PART OF CMA DDR TO REAL
+!     CMADDR1 - FIRST CMA DDR CREATION
+!     CMADDR2 - SECOND CMA DDR CREATION
+!     ENDRUN  - ABORT
+
+!-----------------------------------------------------------------------
+
+
+      USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT   ,NMXSATS  ,NMXDCL
+      USE YOMOCMA  , ONLY : LOCMAF   ,NOCLESTL ,NOCLOSTL ,NOMICSTL
+      USE YOMCMDDR , ONLY : NCD1LN   ,NCD2LN
+      USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NAIREP   ,NAIRCD   ,
+     &            NSATOB   ,NSTBCD   ,NDRIBU   ,NDRBCD   ,NTEMP    ,
+     &            NLDTCD   ,NPILOT   ,NLDPCD   ,NSATEM   ,NGTHR1   ,
+     &            NGTHR2   ,NSSMI    ,NPAOB    ,NPABCD   ,NSCATT   ,
+     &            NSCAT1   ,NRARAD   ,NRARA1
+      USE YOMLVLY  , ONLY : NOTHLAY
+      USE YOMCIOD  , ONLY : CLUNIT   ,CCMAIO
+      USE YOMIOD   , ONLY : NOUT     ,NCMAIO   ,NIORQTYP ,NFILETYP
+
+#include "implic.h"
+      REAL
+     & PCMDDR1(NMXDCL       ) , PCMDDR2(NMXDCL       )
+
+!-----------------------------------------------------------------------
+
+      INTEGER
+     & KCMDDR1(NMXDCL       ) , KCMDDR2 (NMXDCL       )
+     & ,KCMPROR(NMXOCT,NMXOTP) , KCMREPE (NMXOCT,NMXOTP)
+     & ,KCMREPL(NMXOCT,NMXOTP)
+     & ,KSATIDS(NMXSATS      ) , KNOSATOB(NMXSATS      )
+
+!-----------------------------------------------------------------------
+
+!        1.       PRESET
+!                 ------
+
+
+!*          1.1   NO. OF DATE RECORDS
+
+      INDATRE = 0
+      DO JOTP = 1 , NMXOTP
+        DO JCTP = 1 , NMXOCT
+!     INDATRE = INDATRE + KCMPROR(JCTP,JOTP)
+          INDATRE = INDATRE + KCMREPE(JCTP,JOTP)
+        ENDDO
+      ENDDO
+
+!*          1.2   MAX. DATA/CMA REC LEN.
+
+      IMXDRL = KMXRRL
+      IMXCRL = KMXRRL
+
+!*          1.3   NO. OF OBSERVATIOS
+
+      INOOBS = 0
+      DO JOTP = 1 , NMXOTP
+        DO JCTP = 1 , NMXOCT
+          INOOBS = INOOBS +  KCMREPE(JCTP,JOTP)
+        ENDDO
+      ENDDO
+
+!*          1.3.1 NO. OF SYNOPS
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NSYNOP,NSRSCD,IOBTSQN,ICDTSQN)
+      INOSYNO = 0 
+      DO JCTP = 1 , NMXOCT
+        INOSYNO = INOSYNO + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+
+!*          1.3.2 NO. OF AIREPS
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NAIREP,NAIRCD,IOBTSQN,ICDTSQN)
+      INOAIRE = 0 
+      DO JCTP = 1 , NMXOCT
+        INOAIRE = INOAIRE + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+
+!*          1.3.3 NO. OF SATOBS
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NSATOB,NSTBCD,IOBTSQN,ICDTSQN)
+      INOSATO = 0 
+      DO JCTP = 1 , NMXOCT
+        INOSATO = INOSATO + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+
+!*          1.3.4 NO. OF DRIBUS
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NDRIBU,NDRBCD,IOBTSQN,ICDTSQN)
+      INODRIB = 0 
+      DO JCTP = 1 , NMXOCT
+        INODRIB = INODRIB + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+
+!*          1.3.5 NO. OF TEMPS
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NTEMP ,NLDTCD,IOBTSQN,ICDTSQN)
+      INOTEMP = 0 
+      DO JCTP = 1 , NMXOCT
+        INOTEMP = INOTEMP + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+
+!*          1.3.6 NO. OF PILOTS
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NPILOT,NLDPCD,IOBTSQN,ICDTSQN)
+      INOPILO = 0 
+      DO JCTP = 1 , NMXOCT
+        INOPILO = INOPILO + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+
+!*          1.3.7 NO. OF SATEM (RADIANCES)
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NSATEM,NGTHR2,IOBTSQN,ICDTSQN)
+      INOSTRA = 0 
+      INOSTRA = INOSTRA + KCMREPE(ICDTSQN,IOBTSQN)
+      CALL CMOCTMAP('CODETOSQ',NOUT,NSATEM,NGTHR1,IOBTSQN,ICDTSQN)
+      INOSTRA = INOSTRA + KCMREPE(ICDTSQN,IOBTSQN)
+
+!*          1.3.8  NO. OF SSMIs
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NSATEM,NSSMI ,IOBTSQN,ICDTSQN)
+      INOSSMI = 0 
+      INOSSMI = INOSSMI + KCMREPE(ICDTSQN,IOBTSQN)
+
+!*          1.3.9 NO. OF SATEM (NON-RADIANCES/NON-SMMI)
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NSATEM,NGTHR2,IOBTSQN,ICDTSQN)
+      INOSTNR = 0 
+      DO JCTP = 1 , NMXOCT
+        INOSTNR = INOSTNR + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+      INOSTNR = INOSTNR - (INOSTRA+INOSSMI)
+
+!*          1.3.10 NO. OF PAOBS
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NPAOB ,NPABCD,IOBTSQN,ICDTSQN)
+      INOPAOB = 0 
+      DO JCTP = 1 , NMXOCT
+        INOPAOB = INOPAOB + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+
+!*          1.3.11 NO. OF SCATTS
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NSCATT,NSCAT1,IOBTSQN,ICDTSQN)
+      INOSCAT = 0 
+      DO JCTP = 1 , NMXOCT
+        INOSCAT = INOSCAT + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+
+!*          1.3.12 NO. OF RAW RAD.
+
+      CALL CMOCTMAP('CODETOSQ',NOUT,NRARAD,NRARA1,IOBTSQN,ICDTSQN)
+      INORRAD = 0 
+      DO JCTP = 1 , NMXOCT
+        INORRAD = INORRAD + KCMREPE(JCTP,IOBTSQN)
+      ENDDO
+
+!*          1.4   TOTAL CMA LEN.
+
+      ICMALEN= 0
+      DO JOTP = 1 , NMXOTP
+        DO JCTP = 1 , NMXOCT
+          ICMALEN= ICMALEN + KCMREPL(JCTP,JOTP)
+        ENDDO
+      ENDDO
+
+!*          1.5   NO. OF SATEM CLEAR THICKNESSES
+
+      INSCLETH = NOTHLAY
+      IF(LOCMAF)        THEN
+        INSCLETH = NOCLESTL
+      ENDIF
+
+!*          1.6   NO. OF SATEM PARTLY CLOUDY THICKNESSES
+
+      INSCLOTH = NOTHLAY
+      IF(LOCMAF)        THEN
+        INSCLOTH = NOCLOSTL
+      ENDIF
+
+!*          1.8   NO. OF SATEM MICROWAVE THICKNESSES
+
+      INSMICTH = NOTHLAY
+      IF(LOCMAF)        THEN
+        INSMICTH = NOMICSTL
+      ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        2.       FIRST CMA DDR CREATION
+!                 ----------------------
+
+
+!*          2.1   FIRST CMA DDR
+
+
+!*          2.1.1 MAKE IT
+
+      CALL CMADDR1(KSLOT  ,
+     &             PCMDDR1,KCMDDR1,
+     &             INDATRE,IMXDRL ,IMXCRL ,INOOBS ,
+     &             INOSYNO,INOAIRE,INOSATO,INODRIB,
+     &             INOTEMP,INOPILO,INOSTNR,INOSTRA,
+     &             INOPAOB,INOSCAT,INORRAD,INOSSMI,
+     &             ICMALEN                         )
+
+!*          2.1.2 CONVERT IT TO REAL
+
+      CALL CONICD2R('DDR 1',PCMDDR1,KCMDDR1)
+      CALL CONCCD2R('DDR 1',PCMDDR1,KCMDDR1)
+
+!*          2.1.3 WRITE IT OUT
+
+      ILENIN   = KCMDDR1(NCD1LN)
+      ILENOUT  = ILENIN
+      IUNIT    = NCMAIO(KSLOT)
+      CLUNIT   = CCMAIO(KSLOT)
+      ICMOU    = 0
+      IORQTYP  = NIORQTYP(21)
+      CLFILEN  = 'CMA'
+      IFILETYP = NFILETYP( 4)
+      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &           PCMDDR1,ILENIN,ILENOUT,ICMOU)
+      IF(ICMOU.NE.-1)        THEN
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMADDR; IO ERROR'')')
+        WRITE(NOUT,'('' PROBLEM ON FIRST CMA DDR'')')
+        WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
+        WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
+        WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
+        CALL ENDRUN
+      ENDIF
+
+!*          2.2   SECOND CMA DDR
+
+      CALL CMADDR2(KSLOT   ,
+     &             PCMDDR2 ,KCMDDR2,
+     &             INSCLETH,INSCLOTH,INSMICTH,
+     &             KSATIDS ,KNOSATOB          )
+
+!*          2.2.1 MAKE IT
+
+
+!*          2.2.2 CONVERT IT TO REAL
+
+      CALL CONICD2R('DDR 2',PCMDDR2,KCMDDR2)
+      CALL CONCCD2R('DDR 2',PCMDDR2,KCMDDR2)
+
+!*          2.2.3 WRITE IT OUT
+
+      ILENIN   = KCMDDR2(NCD2LN)
+      ILENOUT  = ILENIN
+      IUNIT    = NCMAIO(KSLOT)
+      CLUNIT   = CCMAIO(KSLOT)
+      ICMOU    = 0
+      IORQTYP  = NIORQTYP(21)
+      CLFILEN  = 'CMA'
+      IFILETYP = NFILETYP( 4)
+      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &           PCMDDR2,ILENIN,ILENOUT,ICMOU)
+      IF(ICMOU.NE.-1)        THEN
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMADDR; IO ERROR'')')
+        WRITE(NOUT,'('' PROBLEM ON SECOND CMA DDR'')')
+        WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
+        WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
+        WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
+        CALL ENDRUN
+      ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        3.       RETURN
+!                 ------
+
+      RETURN
+      END SUBROUTINE CMADDR

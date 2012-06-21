@@ -1,0 +1,38 @@
+      MODULE YOMSIM
+
+      USE PARBUFR
+
+      IMPLICIT NONE
+
+
+!*     YOMSIM - VARIOUS SIM. OBS. PARAMETERS
+
+!        D. VASILJEVIC   ECMWF     15/9/94
+
+
+!     NAME      TYPE                  MEANING
+!     ----      ----                  -------
+!     LSIMULF()   L    SIM. OBS. FILE PRESENT SWITCH
+!     LISIMMER    L    INPUT CMA MEMORY RESIDENT
+
+!     NMXGISML    I    MAX. LENGTH OF INTEGER SIM. OBS. GLOBAL ARRAY
+!     NMXGRSML    I    MAX. LENGTH OF REAL SIM. OBS. GLOBAL ARRAY
+!     NMXCRL      I    MAX. LENGTH OF SIM. OBS. REPORT ARRAY
+!     NMXSHEL     I    MAX. LENGTH OF SIM. OBS. HEADER ARRAY
+!     NMXSBEL     I    MAX. LENGTH OF SIM. OBS. BODY ENTRY ARRAY
+!     NMXCRLB     I    MAX. LENGTH OF SIM. OBS. (FOR BUFR) REP. ARRAY
+
+
+      LOGICAL LSIMULF(JPX6HTSL) 
+      LOGICAL LISIMMER 
+
+      INTEGER NMXGISML 
+      INTEGER NMXGRSML 
+      INTEGER NMXSRL 
+      INTEGER NMXSHEL 
+      INTEGER NMXSBEL 
+      INTEGER NMXSRLB 
+
+!-----------------------------------------------------------------------
+
+      END MODULE YOMSIM

@@ -1,0 +1,194 @@
+      MODULE YOMFPC
+
+      USE PARFPOS
+
+      IMPLICIT NONE
+
+!     ------------------------------------------------------------------
+
+!*    Scientific and technical variables
+
+! === TECHNICAL VARIABLES ===
+
+!     CFPDIR : prefix (path) for the output files
+!     CFPIDEN: identificator of the output files
+!     CFPFMT : format of the output files ('MODEL', 'GAUSS', 'LELAM' or 'LALON')
+!     CFPDOM, C1FPDOM : names of the subdomains
+!     CFP3DF, C1FP3DF : names of the 3D dynamics fields to be post-processed
+!     CFP2DF, C1FP2DF : names of the 2D dynamics fields to be post-processed
+!     CFPPHY, C1FPPHY : names of the physical fields to be post-processed
+!     CFPCFU, C1FPCFU : names of the cumulated fluxes fields to be post-processed
+!     CFPXFU, C1FPXFU : names of the instantaneous fluxes fields to be post-proc
+!     Remark: C1FPXXX=CFPXXX(1)//CFPXXX(2)//...//CFPXXX(JPOSXXX)
+!      for XXX=DOM,3DF,2DF,PHY,CFU,XFU.
+
+!     Variables used for ECMWF 
+
+!     MFP3DF : Gribcodes of the 3D dynamics fields to be post-processed
+!     MFP2DF : Gribcodes of the 2D dynamics fields to be post-processed
+!     MFPPHY : Gribcodes of the physical fields to be post-processed 
+!     MFPCFU : Gribcodes of the accumulated fields/fluxes to be post-proc.
+!     MFPXFU : Gribcodes of the instantaneous fields/fluxes to be post-proc.
+
+!     RFP3P  : post-processing pressure levels
+!     RFP3H  : post-processing height (above orography) levels
+!     RFP3TH : post-processing potential temperature levels
+!     RFP3PV : post-processing potential vorticity levels
+!     NRFP3S : post-processing eta levels (CONF. 927 only)
+
+!     LFPCNT : control varying output variables according to time step
+!     LFPNORM: print out the mean of each post-processed field for each
+!              subdomain
+!     LTRACEFP: trace for Full-POS
+!     NFPGRIB : level of GRIB coding in output file ARPEGE/ALADIN for
+!               gridpoint arrays.
+!     NFPGRSP : level of GRIB coding in output file ARPEGE/ALADIN for
+!               spectral arrays.
+
+!     LFPBACK : .TRUE. to return to initial geometry (case LFPSPEC)
+
+!     NFPDOM : useful dimension of CFPDOM
+!     NFP3DF : useful dimension of CFP3DF
+!     NFP2DF : useful dimension of CFP2DF
+!     NFPPHY : useful dimension of CFPPHY
+!     NFPCFU : useful dimension of CFPCFU
+!     NFPXFU : useful dimension of CFPXFU
+!     NFP3P  : useful dimension of RFP3P
+!     NFP3H  : useful dimension of RFP3H
+!     NFP3TH : useful dimension of RFP3TH
+!     NFP3PV : useful dimension of RFP3PV
+!     NFP3S  : useful dimension of NRFP3S
+
+! === SCIENTIFIC VARIABLES ===
+
+!     LFPSPEC: =.T. if pp. dyn. fields are written out as spectral coefficients
+!              =.F. if pp. dyn. fields are written out as grid point values.
+!     LFIT2D : =1 if 2D dyn. pp. fields should be fited ; =0 otherwise
+!     LFITP  : =1 if pp. fields on P levels should be fited ; =0 otherwise
+!     LFITH  : =1 if pp. fields on H levels should be fited ; =0 otherwise
+!     LFITT  : =1 if pp. fields on THETA levels should be fited ; =0 otherwise
+!     LFITV  : =1 if pp. fields on PV levels should be fited ; =0 otherwise
+!     LFITS  : =1 if pp. fields on eta levels should be fited ; =0 otherwise
+
+!     LFPUVDZ: =.TRUE. if divergence and vorticity should be post-processed with
+!                      respect to the wind components.
+!     LFPUVKP: =.TRUE. if stream function and potential velocity should be
+!                      post-processed with respect to the wind components ;
+!                      other wise they are post-processed with respect to the
+!                      divergence and the vorticity
+!     NFPCLI : usage level for climatology
+!              =0 no climatology
+!              =1 orography and land-sea mask of output only
+!              =2 all available climatological fields of the current month
+!              =3 shifting mean from the climatological fields of the current
+!                 month to the ones of the closest month
+!     NDOMFP : Domain written on output file (for ALADIN only) :
+!              = 1 for (C+I)+E with spectral fit
+!              =-1 for (C+I)+E without spectral fit
+!              = 0 for (C+I) only without spectral fit
+
+
+!     LFPQ   : =.TRUE. if specific humidity is interpolated
+!            : =.FALSE. if relative humidity is interpolated
+!     LASQ   : =.TRUE. if ASQ set to 80% saturation
+
+!     WSXI   : max. surface moisture in input
+!     WDXI   : max. deep soil moisture in input
+!     WSXO   : max. surface moisture in output
+!     WDXO   : max. deep soil moisture in output
+!     WCXO   : max. "climatological" moisture in output
+
+!     LSNOWI : snow in the input file
+!     LSNOWO : snow in the output file
+
+!     FPBL   : Critical Thickness of PBL
+!     RFPCORR: Critical orography difference for correcting surface
+!              temperature through standart profile.
+!     RFPMXZ : Non-critical maximum difference between interpolated
+!              orography and output orography.
+
+!     LFPSPLIT:.TRUE. if split of fpos-postprocessing of dynamic fields
+!     NFPSPLIT: number of dynamic fields to be postprocessed at a time
+!     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
+!     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
+!     NFPTRSPLIT: ptr to actual postprocessing package of dyn. fields
+
+!     NKORR2: control variable for correction of interpolated fields
+!             after interpolations.
+
+
+      CHARACTER*(JPOSDIR) CFPDIR 
+      CHARACTER*5 CFPFMT 
+      CHARACTER*8 CFPIDEN 
+      CHARACTER*(JPOSLEN) CFPDOM(JPOSDOM) 
+      CHARACTER*12 CFP3DF(JPOS3DF) 
+      CHARACTER*16 CFP2DF(JPOS2DF) 
+      CHARACTER*16 CFPPHY(JPOSPHY) 
+      CHARACTER*16 CFPCFU(JPOSCFU) 
+      CHARACTER*16 CFPXFU(JPOSXFU) 
+      CHARACTER*(12*JPOS3DF) C1FP3DF 
+      CHARACTER*(16*JPOS2DF) C1FP2DF 
+      CHARACTER*(16*JPOSPHY) C1FPPHY 
+      CHARACTER*(16*JPOSCFU) C1FPCFU 
+      CHARACTER*(16*JPOSXFU) C1FPXFU 
+      CHARACTER*(JPOSLEN*JPOSDOM) C1FPDOM 
+      INTEGER MFP3DF(JPOS3DF) 
+      INTEGER MFP2DF(JPOS2DF) 
+      INTEGER MFPPHY(JPOSPHY) 
+      INTEGER MFPCFU(JPOSCFU) 
+      INTEGER MFPXFU(JPOSXFU) 
+
+      REAL RFP3P(JPOS3P) 
+      REAL RFP3H(JPOS3H) 
+      REAL RFP3TH(JPOS3TH) 
+      REAL RFP3PV(JPOS3PV) 
+      INTEGER NRFP3S(JPOS3S) 
+
+      INTEGER NFPDOM 
+      INTEGER NFP3DF 
+      INTEGER NFP2DF 
+      INTEGER NFPPHY 
+      INTEGER NFPCFU 
+      INTEGER NFPXFU 
+      INTEGER NFP3P 
+      INTEGER NFP3H 
+      INTEGER NFP3TH 
+      INTEGER NFP3PV 
+      INTEGER NFP3S 
+      INTEGER NFPGRIB 
+      INTEGER NFPGRSP 
+      INTEGER NFPCLI 
+      INTEGER NDOMFP 
+      INTEGER NFPSPLIT 
+      INTEGER MFP3DYN 
+      INTEGER MFP2DYN 
+      INTEGER NFPTRSPLIT 
+      INTEGER NKORR2 
+      REAL WSXI 
+      REAL WDXI 
+      REAL WSXO 
+      REAL WDXO 
+      REAL WCXO 
+      REAL FPBL 
+      REAL RFPCORR 
+      REAL RFPMXZ 
+      LOGICAL LFPBACK 
+      LOGICAL LFPSPEC 
+      LOGICAL LFIT2D 
+      LOGICAL LFITP 
+      LOGICAL LFITH 
+      LOGICAL LFITT 
+      LOGICAL LFITV 
+      LOGICAL LFITS 
+      LOGICAL LFPUVDZ 
+      LOGICAL LFPUVKP 
+      LOGICAL LFPQ 
+      LOGICAL LSNOWI 
+      LOGICAL LSNOWO 
+      LOGICAL LFPNORM 
+      LOGICAL LTRACEFP 
+      LOGICAL LFPCNT 
+      LOGICAL LASQ 
+      LOGICAL LFPSPLIT 
+!     ------------------------------------------------------------------
+      END MODULE YOMFPC

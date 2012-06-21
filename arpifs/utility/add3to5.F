@@ -1,0 +1,56 @@
+      SUBROUTINE ADD3TO5
+
+!**** *ADD5TO3* - ROUTINE TO ADD SP5 AND SP3 SPECTRAL ARRAYS
+
+!     PURPOSE.
+!     --------
+
+!**   INTERFACE.
+!     ----------
+!        *CALL* *ADD3TO5*
+
+!        IMPLICIT ARGUMENTS :  SP5Ax and SPAx
+!        --------------------
+
+!     METHOD.
+!     -------
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!        J.N. Thepaut based on ADD5TO3  *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 94-07-29
+!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
+!        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
+
+
+      USE YOMDIM   , ONLY : NFD2D
+      USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,
+     &            SP5VOR   ,SP5DIV   ,SPT      ,SPQ      ,SP5T     ,SP5Q
+
+      IMPLICIT LOGICAL (L)
+!     ------------------------------------------------------------------
+
+!*    1.    ADD SP5Ax to SPAx.
+!           ------------------
+
+      SP5VOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
+      SP5DIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
+      SP5T(:,:)   = SPT(:,:)   + SP5T(:,:)
+      SP5Q(:,:)   = SPQ(:,:)   + SP5Q(:,:)
+
+      SP5A2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE ADD3TO5

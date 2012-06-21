@@ -1,0 +1,90 @@
+      SUBROUTINE SCALJGG
+
+!**** *SCALJGS*  - DEFINE INNER PRODUCT FOR JG, GRID POINT COMPUTATIONS
+
+!     PURPOSE.
+!     --------
+
+!     DEFINE THE INNER PRODUCT FOR THE MINIMIZATION
+
+!**   INTERFACE.
+!     ----------
+
+!        *CALL* *SCALJGG*
+
+!        INPUT:
+
+!        OUTPUT:
+
+!     METHOD.
+!     -------
+
+
+!     EXTERNALS.
+!     ----------
+
+
+!     REFERENCE.
+!     ----------
+
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+
+!        W. HECKLEY    *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+
+!        NONE.
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 91-02-01
+!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
+!                            Use of MIOLIB for IO on forecast error files
+!        MODIFIED W. HECKLEY 92-09-22 provision for NCNTVAR=3
+!        MODIFIED M. Hamrud  95-12-15 remove  NCNTVAR=3,cleaning
+!     ------------------------------------------------------------------
+
+      USE YOMLUN   , ONLY : NULOUT
+
+      IMPLICIT LOGICAL(L)
+
+!     ------------------------------------------------------------------
+      WRITE(NULOUT,'('' SCALJGG'')')
+
+!*    1.    NORMALISATION BY FORECAST ERRORS
+!*          AND VERTICAL PROJECTIONS (OPTIONAL)
+!*          --------------------------------
+
+!           NORMALISATION IN GRID-POINT SPACE
+
+!*    CONVERT DIFFERENCES FROM VORTICITY, DIVERGENCE TO U,V AND
+!*    TRANSFORM FROM SPHERICAL HARMONICS TO MODEL GRID
+!*    INPUT TAKEN FROM SP, OUTPUT IN TIME T GRID POINT ARRAYS
+!*    : STEPO("0AA000000")
+!*
+!*    NORMALISE THE DIFFERENCES WRT THE FORECAST ERROR VARIANCES
+!*    INPUT IN TIME T GRID POINT ARRAYS, OUTPUT IN T + DT ARRAYS
+! *** AND IF (LVTPEC) THEN ***
+!     PROJECT ONTO THE EIGENVECTORS OF THE VERTICAL PREDICTION
+!     ERROR CORRELATION MATRICES
+!     AND MULTIPLY BY THE SQUARE ROOT OF THE EIGENVALUES
+!*    INPUT IN TIME T + DT GRID POINT ARRAYS, OUTPUT IN T + DT ARRAYS
+!*    : STEPO("00000G000")
+!*
+!*    TRANSFORM NORMALISED VALUES FROM THE MODEL GRID TO
+!*    SPHERICAL HARMONICS AND CONVERT FROM U,V TO VORTICITY
+!*    AND DIVERGENCE
+!*    INPUT IN T + DT GRID POINT ARRAYS, OUTPUT IN SP ARRAYS
+!*    : STEPO("000000AA0")
+
+      CALL STEPO('0AA00GAA0')
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE SCALJGG
+

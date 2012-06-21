@@ -1,0 +1,95 @@
+      SUBROUTINE OBSFLG(KLTFLG,KLNFLG,KDTFLG,KTMFLG,KALFLG,
+     &                  KRPFLG                             )
+
+!**** SUBROUTINE OBSFLG - CREATE OBS. (REPORT) FLAG
+
+!        D. VASILJEVIC     ECMWF     04/07/94
+
+!     PURPOSE
+!     -------
+
+!        REPORT'S FLAG CREATION.
+
+!**   INTERFACE
+!     ---------
+
+!        CALL OBSFLG(KLTFLG,KLNFLG,KDTFLG,KTMFLG,KALFLG,
+!    1               KRPFLG                             )
+!     WHERE:
+!           KLTFLG  = FLAG ON LATITUDE
+!           KLNFLG  = FLAG ON LONGITUDE
+!           KDTFLG  = FLAG ON DATE
+!           KTMFLG  = FLAG ON TIME
+!           KALFLG  = FLAG ON ALTITUDE
+!           KRPFLG  = CMA REPORT FLAG
+
+!        OBSFLG IS CALLED BY SUBROUTINES:
+
+!     METHOD
+!     ------
+
+!        THE CMA FLAG WARD IS PACKED WITH SEVERAL FLAGS STRUCTURES FOR
+!     LAT, LON, DATE, TIME AND ALT. EACH FLAG STRUCTURE OCCUPIES 6 BITS.
+!     BITS AT POSITION 3 AND 4 ARE HOLDING THE ACTUAL FLAG.
+
+!     EXTERNALS
+!     ---------
+
+!        NONE
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+
+      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
+     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
+     &            EPSMAC
+      USE YOMCMHDR , ONLY : NLTFLBP  ,NLNFLBP  ,NDTFLBP  ,NTMFLBP  ,
+     &            NALFLBP  ,NFLGBP
+
+#include "implic.h"
+#include "stmfun.h"
+!*
+
+!        1.             CMA OBSERVATION FLAGS
+!                       ---------------------
+
+
+!*          1.1         REPORT FLAGS
+
+
+!*          1.1.1       LATITUDE FLAG
+
+      IFLGBP = NLTFLBP + NFLGBP
+      KRPFLG=INSERT(KRPFLG,KLTFLG,NLTFLBP+NFLGBP)
+
+!*          1.1.2       LONGITUDE FLAG
+
+      IFLGBP = NLNFLBP + NFLGBP
+      KRPFLG=INSERT(KRPFLG,KLNFLG,NLNFLBP+NFLGBP)
+
+!*          1.1.3       DATE FLAG
+
+      IFLGBP = NDTFLBP + NFLGBP
+      KRPFLG=INSERT(KRPFLG,KDTFLG,NDTFLBP+NFLGBP)
+
+!*          1.1.4       TIME FLAG
+
+      IFLGBP = NTMFLBP + NFLGBP
+      KRPFLG=INSERT(KRPFLG,KTMFLG,NTMFLBP+NFLGBP)
+
+!*          1.1.5       ALTITUDE FLAG
+
+      IFLGBP = NALFLBP + NFLGBP
+      KRPFLG=INSERT(KRPFLG,KALFLG,NALFLBP+NFLGBP)
+!*
+!-----------------------------------------------------------------------
+
+!        2.             RETURN
+!                       ------
+
+      RETURN
+      END SUBROUTINE OBSFLG

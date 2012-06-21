@@ -1,0 +1,115 @@
+      SUBROUTINE MATRIXIN(CDMETHOD,LDCHECK,PMATRIX,KDIM1,KDIM2,PEPS)
+
+!**** MATRIXIN - A HAT ROUTINE FOR MATIX INVERTION
+
+!      D. VASILJEVIC        ECMWF      20/11/90
+
+!     PURPOSE
+!     -------
+
+!        THE AIM OF THIS ROUTINE IS TO COMPUTE THE INVERSE OF THE OBSE-
+!     RVATION ERROR CORRELATION MATRIX USING EITHER MINV (CRAY ROUTINE)
+!     OR SYMINV (ECMWF ECLIB ROUTINE) OR MAYBE OTHER IN THE FUTURE.
+
+!**   INTERFACE
+!     ---------
+
+!        CALL MATRIXIN(PMATRIX,KDIM1,KDIM2,PSCRAT,PEPS)
+
+!     WHERE CDMETHOD = CHOSEN METHOD FOR MATRIX INVERTION
+!           KDIM1   = MATRIX ORDER
+!           KDIM2   = LEADING DIMENSION
+!           PEPS    = TOLERANCE
+
+
+!**   METHOD
+!     ------
+
+!        THE SUBSEQUENT MATRIX INVERTION ROUTINE IS CALLED
+
+
+!     MODIFICATIONS
+!     -------------
+
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMLUN   , ONLY : NULOUT
+
+      IMPLICIT LOGICAL(L)
+      CHARACTER*(*) CDMETHOD
+      REAL PMATRIX(KDIM2,KDIM2)
+      REAL ZMATRIX(KDIM2,KDIM2)
+      REAL ZREZULT(KDIM2,KDIM2)
+      REAL ZSCRAT (3*KDIM2)
+      REAL ZAUXMAT(KDIM1,KDIM1)
+
+!     ------------------------------------------------------------------
+
+!        1.       MATRIX INVERTION
+!                 ----------------
+
+      IF(LDCHECK)         THEN
+        DO JC1 = 1 , KDIM2
+          DO JC2 = 1 , KDIM2
+            ZMATRIX(JC1,JC2) = PMATRIX(JC1,JC2)
+          ENDDO
+        ENDDO
+      ENDIF
+
+!*          1.1   GAUSS ELIMINATION (ROUTINE MINV)
+
+      IF(CDMETHOD.EQ.'GAUSS')         THEN
+        CALL MINV(PMATRIX,KDIM1,KDIM2,ZSCRAT,ZDET,PEPS,0,1)
+
+!*          1.2   CHOLESKI'S METHOD (ROUTINE SYMINV)
+
+      ELSEIF(CDMETHOD.EQ.'CHOLESKI')         THEN
+        ZCOND=0.
+        CALL SYMINV(PMATRIX,KDIM2,KDIM1,ZCOND,ZSCRAT)
+        IF(ZCOND.LT.PEPS)       THEN
+          WRITE(NULOUT,'('' ILL-CONDITION'',2(E12.6,1X))')
+     &     ZCOND,PEPS
+        ENDIF
+
+!*          1.2.1 COPY THE LOWER PART
+
+        DO JC1=1,KDIM1
+          DO JC2=1,JC1
+            PMATRIX(JC2,JC1)=PMATRIX(JC1,JC2)
+          ENDDO
+        ENDDO
+
+!*          1.3   NOT KNOWN METHOD
+
+      ELSE
+        WRITE(NULOUT,'('' *** ERROR IN MATRIXIN: METHOD UNKNOWN'',A)')
+     &   CDMETHOD
+        CALL ABOR1('MATRIXIN: ABOR1 CALLED')
+      ENDIF
+
+!*          1.4   A*A-1
+
+      IF(LDCHECK)        THEN
+        CALL MXMAOP(ZMATRIX,KDIM2,1,PMATRIX,KDIM2,1,
+     &   ZREZULT,KDIM2,1,KDIM1,KDIM1,KDIM1)
+        WRITE(NULOUT,'('' MATRIXIN: ORIGINAL MATRIX (A)'')')
+        DO J1=1,KDIM1
+          WRITE(NULOUT,'('' '',15(F7.2,1X))')
+     &     (ZMATRIX(J1,J2),J2=1,KDIM1)
+        ENDDO
+        WRITE(NULOUT,'('' MATRIXIN: INVERTED MATRIX (A-1)'')')
+        DO J1=1,KDIM1
+          WRITE(NULOUT,'('' '',15(F7.2,1X))')
+     &     (PMATRIX(J1,J2),J2=1,KDIM1)
+        ENDDO
+        WRITE(NULOUT,'('' MATRIXIN: A*A-1'')')
+        DO J1=1,KDIM1
+          WRITE(NULOUT,'('' '',15(F7.2,1X))')
+     &     (ZREZULT(J1,J2),J2=1,KDIM1)
+        ENDDO
+      ENDIF
+
+      RETURN
+      END SUBROUTINE MATRIXIN

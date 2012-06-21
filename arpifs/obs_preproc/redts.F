@@ -1,0 +1,156 @@
+      SUBROUTINE REDTS(PTEMP,KTEMP,PSYNOP,KSYNOP)
+
+!**** SUBROUTINE REDTS - REDUNDANT MASS OBSERVATION IN TEMP?SYNOP PAIR
+
+!          HEIKKI JARVINEN   ECMWF          15/OCT/1995
+
+!*    PURPOSE
+!     -------
+
+!        FOR COLLOCATED TEMP AND SYNOP OBSERVATIONS, A SYNOP MASS
+!     OBSERVATION MAY BE REDUNDANT FOR THE TEMP MASS OBSERVATION.
+
+!**   INTERFACE
+!     ---------
+
+!        CALL REDTS(PTEMP,KTEMP,PSYNOP,KSYNOP)
+!     WHERE PTEMP  = REAL ARRAY FOR TEMP-REPORT
+!           KTEMP  = TEMP-REPORT LENGTH
+!           PSYNOP = REAL ARRAY FOR SYNOP-REPORT
+!           KSYNOP = SYNOP-REPORT LENGTH
+
+!        REDTS IS CALLED BY SUBROUTINE REDOR
+
+!*    METHOD
+!     ------
+
+
+!*    EXTERNALS
+!     ---------
+
+!        GEDSTA - GET DATUM STATUS
+!        CHDSTA - CHANGE DATUM STATUS
+!        CHDEVE - CHANGE DATUM EVENT
+
+!**   MODIFICATIONS
+!     -------------
+!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+!     ------------------------------------------------------------------
+
+
+      USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMOTP   ,NCMNLV
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMVAR
+      USE YOMLUN   , ONLY : NULERR
+      USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP
+      USE YOMANCS  , ONLY : RMDI
+      USE YOMTHLIM , ONLY : RREDTSL
+      USE YOMVNMB  , ONLY : NVNUMB
+      USE YOMNMEV  , ONLY : ND1EVENT
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTEGER IDSTA(4)
+      REAL PTEMP(KTEMP),PSYNOP(KSYNOP)
+
+#include "fcobs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        1.       INITIALIZE WITH THE TEMP REPORT
+!                 -------------------------------
+!*
+!           1.1   COLLECT HEADER INFORMATION OF REFERENCE REPORT
+
+      IOTP = INTREA(PTEMP(NCMOTP))
+      IHLN = INTREA(PTEMP(NCMHLN))
+      IBLN = INTREA(PTEMP(NCMBLN))
+      INLV = INTREA(PTEMP(NCMNLV))
+!*
+!           1.2   CHECK THAT IT REALLY IS A TEMP
+
+      IF(IOTP.NE.NTEMP) THEN
+        WRITE(UNIT=NULERR,FMT='('' LOGICAL ERROR (1) IN REDTS '')')
+        CALL ABOR1('REDTS: LOGICAL ERROR (1)') 
+      ENDIF
+      ZCMPPP = RMDI
+!*
+!           1.3   START LOOPING OVER THE TEMP REPORT
+
+      DAT_LOOP1: DO JNLV = 1, INLV
+        ILEV = IHLN + (JNLV-1)*IBLN
+!*
+!           1.4   SEARCH FOR THE LOWEST ACTIVE TEMP GEOPOTENTIAL DATUM
+
+        IF(INTREA(PTEMP(ILEV+NCMVNM)).EQ.NVNUMB( 3)) THEN
+          CALL GEDSTA(PTEMP(1),KTEMP,JNLV,ICOUNT,IDSTA)
+          IF(IDSTA(2).EQ.1 .OR. IDSTA(3).EQ.1 .OR. IDSTA(4).EQ.1) THEN
+            CYCLE DAT_LOOP1
+          ELSE
+            ZCMPPP = PTEMP(ILEV+NCMPPP)
+            EXIT DAT_LOOP1
+          ENDIF
+        ENDIF
+      ENDDO DAT_LOOP1
+!*
+!           1.6   DID YOU FIND ANY ACTIVE ONES?
+
+      IF(ZCMPPP.EQ.RMDI) GOTO 3
+!*
+!     ------------------------------------------------------------------
+
+!        2.       NOW LOOK INSIDE THE SYNOP REPORT
+!                 ------------------------------
+!*
+!           2.1   COLLECT HEADER INFORMATION
+
+      IOTP = INTREA(PSYNOP(NCMOTP))
+      IHLN = INTREA(PSYNOP(NCMHLN))
+      IBLN = INTREA(PSYNOP(NCMBLN))
+      INLV = INTREA(PSYNOP(NCMNLV))
+!*
+!           2.3   CHECK THAT IT REALLY IS A SYNOP
+
+      IF(IOTP.NE.NSYNOP) THEN
+        WRITE(UNIT=NULERR,FMT='('' LOGICAL ERROR (2) IN REDTS '')')
+        CALL ABOR1('REDTS:  LOGICAL ERROR (2)')
+      ENDIF
+!*
+!           2.4   START LOOPING OVER THE SYNOP REPORT
+
+      DAT_LOOP2: DO JNLV = 1, INLV
+        ILEV = IHLN + (JNLV-1)*IBLN
+!*
+!           2.5   SYNOP GEOPOTENTIAL OBSERVATION. ACTIVE?
+
+        IF(INTREA(PSYNOP(ILEV+NCMVNM)).EQ.NVNUMB( 3)) THEN
+          CALL GEDSTA(PSYNOP(1),KSYNOP,JNLV,ICOUNT,IDSTA)
+          IF(IDSTA(2).EQ.1 .OR. IDSTA(3).EQ.1 .OR. IDSTA(4).EQ.1) THEN
+            CYCLE DAT_LOOP2
+          ENDIF
+          IF((PSYNOP(ILEV+NCMPPP)-RREDTSL).LT.ZCMPPP) THEN
+            CALL CHDSTA(PSYNOP(1),KSYNOP,JNLV,'  REJECT')
+            CALL CHDEVE(PSYNOP(1),KSYNOP,JNLV,ND1EVENT(13))
+          ENDIF
+!*
+!           2.6   SYNOP PRESSURE OBSERVATION. ACTIVE?
+
+        ELSEIF(INTREA(PSYNOP(ILEV+NCMVNM)).EQ.NVNUMB(47)) THEN
+          CALL GEDSTA(PSYNOP(1),KSYNOP,JNLV,ICOUNT,IDSTA)
+          IF(IDSTA(2).EQ.1 .OR. IDSTA(3).EQ.1 .OR. IDSTA(4).EQ.1) THEN
+            CYCLE DAT_LOOP2
+          ENDIF
+          IF((PSYNOP(ILEV+NCMVAR)-RREDTSL).LT.ZCMPPP) THEN
+            CALL CHDSTA(PSYNOP(1),KSYNOP,JNLV,'  REJECT')
+            CALL CHDEVE(PSYNOP(1),KSYNOP,JNLV,ND1EVENT(13))
+          ENDIF
+        ENDIF
+      ENDDO DAT_LOOP2
+!*
+!     ------------------------------------------------------------------
+
+!        3.       RETURN
+!                 ------
+ 3    CONTINUE
+      RETURN
+      END SUBROUTINE REDTS

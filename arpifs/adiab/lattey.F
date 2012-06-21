@@ -1,0 +1,199 @@
+      SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG
+     &                 ,PBT,KSTEP,LDTWOTL,PREPSNL,PRESTNL
+     &                 ,KNODEC,PESGP,PESGM,PESGA
+     &                 ,PD3Y0,PD3Y9,PYNLT9,PYL0,PYL9,PYL99,PYT1
+     &                 )
+
+#ifdef DOC
+!**** *LATTEY*   Semi-Lagrangian scheme.
+!                Computation of the t and t-dt useful quantities
+!                 at grid-points. Equations for tri-dimensional
+!                 variable Y for non hydrostatic scheme (non-linear
+!                 part of the 3D divergence used in an iterative
+!                 algorithm to stabilize the semi-implicit scheme).
+
+!     Purpose.
+!     --------
+!          This subroutine computes the quantities to be
+!          interpolated at each grid-point 
+!          of the colocation grid (Gauss grid and poles at all levels). 
+!          The quantity here considered is the non-linear part
+!          of the 3D divergence used in an iterative
+!          algorithm to stabilize the semi-implicit scheme,
+!          in the non-hydrostatic scheme.
+
+!          That leads to a way of coding which seems to treat Y like a
+!          prognostic variable, like in routine LATTEX, with a t-dt value 
+!          (for 3TL SL scheme) or t value (for 2TL SL scheme) equal to zero, 
+!          but with the following simplifications and differences:
+!          - Explicit adiabatic contribution (term ZMOY1Y) is zero. The
+!            consequence is that PYNLT9 is dimensioned to (KPROMA,KFLEV)
+!            and not (KPROMA,KFLEV,2) and only contains SI contribution.
+!          - There is no physics, so all SI terms are added to PYT1 in
+!            this routine and ZYSI is not saved in an array.
+!          - Only KYLAG=3 is currently coded. Instructions for KYLAG=1
+!            and KYLAG=2 are provisionally commented.
+!          - For KYLAG=3, buffer PYL9 is used instead of PYL0 to store
+!            terms to be tri-linearly interpolated because PYT0 (resp. PYT9)
+!            for 2TL SL scheme (resp. for 3TL SL scheme) and physics are zero.
+!          - For a 3TL SL scheme, code is identical for KYLAG=1,2 or 3.
+!          - For a 2TL SL scheme, code is identical for KYLAG=2 or 3.
+!          - KNODEC=2 is not yet coded for non-hydrostatic scheme, so
+!            corresponding instructions are provisionally commented.
+
+!          The following quantities (after interpolations for quantities,
+!          the name of which starts by "PYL") will be necessary in routine
+!          GNHSIM to achieve the iterative part of the semi-implicit scheme
+!          concerning the non-linear part of the 3D divergence.
+
+
+!**   Interface.
+!     ----------
+!        *CALL* *LATTEY(..)
+
+!        Explicit arguments :
+!        --------------------
+
+!        INPUT:
+!          KPROMA  - horizontal dimension.
+!          KSTART  - first element of work.
+!          KPROF   - depth of work.
+!          KFLEV   - number of layers.
+!          KFLSA   - lower number of layer for arrays with extra-layers.
+!          KFLEN   - upper number of layer for arrays with extra-layers.
+!          KYLAG   - type of SL discretisation for "Y" equation.
+!                    (only KYLAG=3 is currently available).
+!          PBT     - ZDTS2*BETADT (BETADT is in YOMDYN) or zero 
+!                    according to the value of CDCONF (in LACDYN), 
+!                    where ZDTS2 is:
+!                    0.5*time step for the first time-integration step of
+!                    a leap-frog scheme or all time-integration steps of
+!                    a two-time level scheme; time step for the following
+!                    time-integration steps of a leap-frog scheme.
+!          KSTEP   - Number of the current time-step.
+!          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
+!          PREPSNL - Time-filtering used for extrapolated terms in two-time
+!                    level SL scheme.
+!          PRESTNL - 1.0-PREPSNL or 1.0-2.0*PREPSNL according to KSTEP.
+!          KNODEC  - Order of the decentering (1 or 2).
+!          PESGP   - (1 + decentering factor) for linear terms (SI scheme).
+!          PESGM   - (1 - KNODEC * decentering factor) for linear terms.
+!          PESGA   - ( (KNODEC-1) * decentering factor ) for linear terms.
+!          PD3Y0   - semi-implicit term at time t for Y equation.
+!          PD3Y9   - semi-implicit term at time t-dt for Y equation.
+
+!        INPUT/OUTPUT:
+!          PYNLT9  - nonlinear term in Y-equn at t-dt.
+!          PYL0    - semi-lagrangian quantity to be interpolated at the
+!                    medium point if KWLAG=1 and 2TL SL scheme
+!                    for the Y equation.
+!          PYL9    - semi-lagrangian quantity to be interpolated at the
+!                    origin point for the Y equation.
+!          PYL99   - semi-lagrangian quantity to be interpolated at the
+!                    anterior point for the Y equation.
+!          PYT1    - t+dt term and other final point terms
+!                    for the Y equation.
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!           none
+!           Called by LACDYN.
+
+!     Reference.
+!     ----------
+!             Arpege documentation about semi-Lagrangian scheme.
+
+!     Author.
+!     -------
+!        K. YESSAD (METEO FRANCE/CNRM/GMAP) after LATTEX and code
+!        introduced by M. JANOUSEK and R. BUBNOVA concerning NH scheme. 
+
+!     Modifications.
+!     --------------
+!        Original : APRIL 1996.
+!        Modified OCT 1996 by K. YESSAD: removal of variable uncentering,
+!          arrays PESGP, PESGM, PESGA become scalar.
+!     ------------------------------------------------------------------
+#endif
+      IMPLICIT LOGICAL (L)
+
+!     INPUT:
+      REAL PESGP
+      REAL PESGM
+      REAL PESGA
+      REAL PD3Y0(KPROMA,KFLEV)
+      REAL PD3Y9(KPROMA,KFLEV)
+!     INPUT/OUTPUT:
+      REAL PYNLT9(KPROMA,KFLEV)
+      REAL PYL0(KPROMA,KFLSA:KFLEN)
+      REAL PYL9(KPROMA,KFLSA:KFLEN)
+      REAL PYL99(KPROMA,KFLSA:KFLEN)
+      REAL PYT1(KPROMA,KFLEV)
+
+!     ------------------------------------------------------------------
+
+!*       1.   Strange variable "Y" equation.
+
+      IF (LDTWOTL) THEN
+
+        DO JLEV=1,KFLEV
+          DO JROF=KSTART,KPROF
+
+            ZYSI=PBT*PD3Y0(JROF,JLEV)
+            IF (KSTEP.LE.0) THEN
+              ZYNLT9SI=ZYSI
+              ZMOYYSI=ZYSI
+              PYNLT9(JROF,JLEV)=PRESTNL*ZYSI
+            ELSE
+              ZYNLT9SI=PYNLT9(JROF,JLEV)+PREPSNL*ZYSI
+              ZMOYYSI=1.5*ZYSI-0.5*ZYNLT9SI
+              PYNLT9(JROF,JLEV)=PREPSNL*ZYNLT9SI+PRESTNL*ZYSI
+            ENDIF
+!C           IF (KYLAG.EQ.1) THEN
+!C              PYL0(JROF,JLEV)=PYL0(JROF,JLEV)+2.*ZMOYYSI
+!C              PYL9(JROF,JLEV)=PYL9(JROF,JLEV)-PESGM*ZYSI
+!CC             IF (KNODEC.EQ.2) THEN
+!CC                PYL99(JROF,JLEV)=PYL99(JROF,JLEV)
+!CC  S                             -PESGA*ZYNLT9SI
+!CC             ENDIF
+!C           ELSE IF (KYLAG.EQ.2.OR.KYLAG.EQ.3) THEN
+            PYL9(JROF,JLEV)=PYL9(JROF,JLEV)
+     &       +PESGM*(ZMOYYSI-ZYSI)
+            PYT1(JROF,JLEV)=PYT1(JROF,JLEV)+PESGP*ZMOYYSI
+!CC             IF (KNODEC.EQ.2) THEN
+!CC                PYL99(JROF,JLEV)=PYL99(JROF,JLEV)
+!CC  S                             +PESGA*(ZMOYYSI-ZYNLT9SI)
+!CC             ENDIF
+!C           ENDIF
+
+          ENDDO
+        ENDDO
+
+      ELSE
+
+        DO JLEV=1,KFLEV
+          DO JROF=KSTART,KPROF
+
+            PYL9(JROF,JLEV)=PYL9(JROF,JLEV)
+     &       +PESGM*PBT*(PD3Y0(JROF,JLEV)-PD3Y9(JROF,JLEV))
+            PYT1(JROF,JLEV)=PYT1(JROF,JLEV)
+     &       +PESGP*PBT*PD3Y0(JROF,JLEV)
+
+          ENDDO
+        ENDDO
+
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE LATTEY
+
+

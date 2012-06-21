@@ -1,0 +1,73 @@
+      SUBROUTINE CALIFE(KREP1,KREP2)
+!****---------------------------------------------------------------------------
+!****  DK CALIFE : GESTION DE L'EBAUCHE ET INITIALISATION DES STATISTIQUES.
+!****     ------
+!****  Auteurs : YD 11/89, JH 04/90, AAD 93, VC 04/94, FT 10/95
+!****---------------------------------------------------------------------------
+
+      USE QAPASS   , ONLY : JPNBGU
+      USE QACTEX   , ONLY : LAESTU   ,LAESTA
+
+#ifdef DOC
+!***
+!***  BUT : verification du guess trouve par rapport a celui demande en namelist
+!***  ---   initialisations d'elements du modele statistique : portees, coefs.
+!***        divers et ecart-types pour PHI et Hu. Ces initialisations dependent
+!***        de l'echeance du guess IGUESS et de l'utilisation selon LAESTU
+!***        d'ecart-type autres que ceux en DATA (assimilation des stats)
+!***        A la fin de CALIFE, les commons QACOSS et QASSET sont remplis.
+!***
+!***  ROUTINE APPELANTE : CANARI
+!***  -----------------
+!***
+!***  SOUS-PROGRAMMES APPELES :
+!***  -----------------------
+!***      - CAISSE : initialisation assimilee des ecart-types de PHI et Hu.
+!***      - CANIFE : ecriture sur fichier des ecart-types d'erreur de PHI et Hu.
+!***
+!***  COMMON utilises : QAPASS pour JPNBGU
+!***  ---------------   QACTEX pour LAESTU et LAESTA
+!***----------------------------------------------------------------------------
+#endif
+
+
+!**-----------------------------------------------------------------------------
+!**   1.    Test de compatibilite du guess lu.
+!**         ---------------------------------
+!**
+
+      IGUESS = JPNBGU
+      CALL CAGADE (IGUESS)
+
+!**-----------------------------------------------------------------------------
+!**   2.    Initialisations.
+!**         ---------------
+!**
+
+      CALL CANAPE
+      CALL CABANE
+
+!**-----------------------------------------------------------------------------
+!**   3.    Assimilation des ecart-types.
+!**         ----------------------------
+!**
+
+!  Utilisation des statistiques assimilees si c'est demande et si le guess n'est
+!  pas une climatologie, utilisation de valeurs tabulees ("climatologie" pour
+!  ecart-types) sinon.
+
+      IF ( LAESTU ) THEN
+        IF (IGUESS.LT.JPNBGU) THEN
+          IF (KREP1.NE.1) CALL CAOHIS (.FALSE.,KREP1)
+          IF (KREP1.EQ.1) CALL CAISSE (IGUESS)
+        ENDIF
+      ENDIF
+!  Sauvegarde des ecart-types d'erreur du guess
+      IF ( LAESTA ) THEN
+        IF (KREP2.NE.1) CALL CAOHIS (.TRUE.,KREP2)
+        IF (KREP2.EQ.1) CALL CANIFE
+      ENDIF
+
+!**-----------------------------------------------------------------------------
+      RETURN
+      END SUBROUTINE CALIFE

@@ -1,0 +1,8 @@
+      MODULE YOMCLW
+
+      IMPLICIT NONE
+
+
+      INTEGER NPNPPW 
+
+      END MODULE YOMCLW

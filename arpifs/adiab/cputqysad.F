@@ -1,0 +1,191 @@
+      SUBROUTINE CPUTQYSAD ( KPROMA, KSTART, KPROF, KFLEV, PDT,
+!  Variables 2D Input
+     &                      PTENDH5, PTENDQ5, PTENDU5, PTENDV5,
+     &                      PCP95, PDELP95, PTT95, PUT95, PVT95,
+     &                      PTENDH, PTENDQ, PTENDU, PTENDV,
+     &                      PCP9, PDELP9, PTT9, PUT9, PVT9,
+!  Variables 2D In/Out
+     &                      PFDIS,PTT1, PQT1, PUT1, PVT1 )
+
+!     ------------------------------------------------------
+!**** *CPUTQYSAD*  ADJOINT OF EVOLUTION OF T, WIND, Q 
+!     ------------------------------------------------------
+
+!     ARGUMENTS FOR INPUT
+!     --------------------
+!       KPROMA : HORIZONTAL DIMENSION.
+!       KSTART : START OF HORIZONTAL LOOP.
+!       KPROF : END OF HORIZONTAL LOOP.
+!       KFLEV : VERTICAL DIMENSION (FULL LEVELS).
+!       PDT : PAS DE TEMPS EFFECTIF
+
+! - 2D (KFLEV)
+!   ----------
+!       PTENDH  : TENDENCY OF ENTHALPY
+!       PTENDQ  : TENDENCY OF HUMIDITY
+!       PTENDU  : TENDENCY OF U COMPONENT OF WIND
+!       PTENDV  : TENDENCY OF V COMPONENT OF WIND
+!       PCP9    : SPECIFIC HEAT AT CONST.PRESSURE FOR AIR AT T=9
+!       PDELP9  : LAYER THICKNESS IN PRESSURE UNITS AT T=9
+!       PTT9    : TEMPERATURE AT T=9
+!       PUT9    : X-COMPONENT OF WIND AT T=9
+!       PVT9    : Y-COMPONENT OF WIND AT T=9
+
+!   The same but for trajectory
+!   ---------------------------
+!       PTENDH5 : TENDENCY OF ENTHALPY
+!       PTENDQ5 : TENDENCY OF HUMIDITY
+!       PTENDU5 : TENDENCY OF U COMPONENT OF WIND
+!       PTENDV5 : TENDENCY OF V COMPONENT OF WIND
+!       PCP95   : SPECIFIC HEAT AT CONST.PRESSURE FOR AIR AT T=9
+!       PDELP95 : LAYER THICKNESS IN PRESSURE UNITS AT T=9
+!       PTT95   : TEMPERATURE AT T=9
+!       PUT95   : X-COMPONENT OF WIND AT T=9
+!       PVT95   : Y-COMPONENT OF WIND AT T=9
+!     IMPLICITE ARGUMENTS
+!     --------------------
+!       UNIVERSAL CONSTANTS  = COMMON /YOMCST/:  RG,RCPD,RCPV,RCS,RCW
+
+! --------------------------------------------------------------------
+!    ARGUMENTS FOR OUTPUT
+!    ---------------------
+
+!  - 2D (KFLEV)
+!    -----------
+!       PTT1  : TEMPERATURE AT T=1
+!       PQT1  : SPECIFIC HUMIDITY AT T=1
+!       PUT1  : X-COMPONENT OF WIND AT T=1 
+!       PVT1  : Y-COMPONENT OF WIND AT T=1
+!       PFDIS : FLUX ENTHALPIE DU A LA DISSIPATION EC
+
+! -------------------------------------------------------------------
+
+!   Author
+!   ------
+!         95-12-11, M. Janiskova
+
+! -------------------------------------------------------------------
+
+
+      USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV
+
+      IMPLICIT LOGICAL (L)
+
+
+      REAL PTENDH(KPROMA,KFLEV), PTENDQ(KPROMA,KFLEV),
+     & PTENDU(KPROMA,KFLEV), PTENDV(KPROMA,KFLEV)
+      REAL PCP9(KPROMA,KFLEV), PTT9(KPROMA,KFLEV),
+     & PDELP9(KPROMA,KFLEV),
+     & PUT9(KPROMA,KFLEV), PVT9(KPROMA,KFLEV)
+      REAL PTT1(KPROMA,KFLEV), PQT1(KPROMA,KFLEV),
+     & PUT1(KPROMA,KFLEV), PVT1(KPROMA,KFLEV)
+      REAL PFDIS(KPROMA,0:KFLEV)
+
+      REAL PTENDH5(KPROMA,KFLEV), PTENDQ5(KPROMA,KFLEV),
+     & PTENDU5(KPROMA,KFLEV), PTENDV5(KPROMA,KFLEV)
+      REAL PCP95(KPROMA,KFLEV)  , PTT95(KPROMA,KFLEV),
+     & PDELP95(KPROMA,KFLEV),
+     & PUT95(KPROMA,KFLEV), PVT95(KPROMA,KFLEV)
+
+      REAL ZTDCP5(KPROMA,KFLEV), ZCPF5(KPROMA,KFLEV),
+     & ZDEC5 (KPROMA,KFLEV), ZH95 (KPROMA,KFLEV)
+
+!  ------------------------------------------------------------
+!   0. 1 Calculation of evolution of wind, q and temperature
+!  ------------------------------------------------------------
+
+      IF (PDT.LE.0.) THEN
+        ZFLAG=0.
+        ZRDT= 0.
+      ELSE
+        ZFLAG=1.
+        ZRDT= 1./PDT
+      ENDIF
+      ZRRG   = 1./RG
+
+      DO JLEV = 1, KFLEV
+        DO JROF = KSTART, KPROF
+
+          ZTDCP5(JROF,JLEV)=(RCPV - RCPD)*PTENDQ5(JROF,JLEV)
+          ZCPF5(JROF,JLEV)=1./(PCP95(JROF,JLEV)+PDT*ZTDCP5(JROF,JLEV))
+
+          ZDEC5(JROF,JLEV)=PDT*(PUT95(JROF,JLEV)*PTENDU5(JROF,JLEV)
+     &     +PVT95(JROF,JLEV)*PTENDV5(JROF,JLEV)+0.5*PDT 
+     &     *((PTENDU5(JROF,JLEV))**2+(PTENDV5(JROF,JLEV))**2))
+          ZH95(JROF,JLEV)=PCP95(JROF,JLEV)*PTT95(JROF,JLEV)
+
+        ENDDO
+      ENDDO
+
+
+!*
+!     INITIALIZATION OF THE LOCAL VARIABLES
+
+
+      ZTDCP=0.
+      ZCPF=0.
+      ZDEC=0.
+      ZH9=0.
+
+!  ------------------------------------------------------------
+!   1. CALCULATION OF EVOLUTION OF WIND, Q AND TEMPERATURE
+!  ------------------------------------------------------------
+
+      DO JLEV = KFLEV, 1, -1
+        DO JROF = KSTART, KPROF
+
+          PFDIS(JROF,JLEV-1)=PFDIS(JROF,JLEV-1)+PFDIS(JROF,JLEV)
+          ZDEC=ZDEC+ZRDT*ZRRG*PDELP95(JROF,JLEV)*PFDIS(JROF,JLEV)
+          PDELP9(JROF,JLEV)=PDELP9(JROF,JLEV)+ZRDT*ZRRG*ZDEC5(JROF,JLEV)
+     &     *PFDIS(JROF,JLEV)
+          PFDIS(JROF,JLEV)=0.
+
+          ZCPF=ZCPF+ZFLAG*(ZH95(JROF,JLEV)-ZDEC5(JROF,JLEV)
+     &     +PDT*PTENDH5(JROF,JLEV))*PTT1(JROF,JLEV)
+          ZH9=ZH9+ZFLAG*ZCPF5(JROF,JLEV)*PTT1(JROF,JLEV)
+          ZDEC=ZDEC-ZFLAG*ZCPF5(JROF,JLEV)*PTT1(JROF,JLEV)
+          PTENDH(JROF,JLEV)=PTENDH(JROF,JLEV)+ZFLAG*PDT*ZCPF5(JROF,JLEV)
+     &     *PTT1(JROF,JLEV)
+          PTT9(JROF,JLEV)=PTT9(JROF,JLEV)-ZFLAG*PTT1(JROF,JLEV)
+          PTT1(JROF,JLEV)=PTT1(JROF,JLEV)
+
+          PTT9(JROF,JLEV)=PTT9(JROF,JLEV)+PCP95(JROF,JLEV)*ZH9
+          PCP9(JROF,JLEV)=PCP9(JROF,JLEV)+PTT95(JROF,JLEV)*ZH9
+          ZH9=0.
+
+          PTENDU(JROF,JLEV)=PTENDU(JROF,JLEV)
+     &     +(PDT*PUT95(JROF,JLEV)+PDT**2*PTENDU5(JROF,JLEV))*ZDEC
+          PUT9(JROF,JLEV)=PUT9(JROF,JLEV)+PDT*PTENDU5(JROF,JLEV)*ZDEC
+          PTENDV(JROF,JLEV)=PTENDV(JROF,JLEV)
+     &     +(PDT*PVT95(JROF,JLEV)+PDT**2*PTENDV5(JROF,JLEV))*ZDEC
+          PVT9(JROF,JLEV)=PVT9(JROF,JLEV)+PDT*PTENDV5(JROF,JLEV)*ZDEC
+          ZDEC=0.
+
+          PCP9(JROF,JLEV)=PCP9(JROF,JLEV)
+     &     -ZCPF/(PCP95(JROF,JLEV)+PDT*ZTDCP5(JROF,JLEV))**2
+          ZTDCP=ZTDCP
+     &     -PDT*ZCPF/(PCP95(JROF,JLEV)+PDT*ZTDCP5(JROF,JLEV))**2    
+          ZCPF=0.
+
+          PTENDQ(JROF,JLEV)=PTENDQ(JROF,JLEV)+(RCPV - RCPD)*ZTDCP
+          ZTDCP=0.
+
+          PTENDQ(JROF,JLEV)=PTENDQ(JROF,JLEV)+PDT*PQT1(JROF,JLEV)
+          PQT1(JROF,JLEV)=PQT1(JROF,JLEV)
+
+          PTENDV(JROF,JLEV)=PTENDV(JROF,JLEV)+PDT*PVT1(JROF,JLEV)
+          PVT1(JROF,JLEV)=PVT1(JROF,JLEV)
+
+          PTENDU(JROF,JLEV)=PTENDU(JROF,JLEV)+PDT*PUT1(JROF,JLEV)
+          PUT1(JROF,JLEV)=PUT1(JROF,JLEV)
+
+        ENDDO
+      ENDDO
+
+      DO JROF=KSTART,KPROF
+        PFDIS(JROF,0)=0.
+      ENDDO
+
+      RETURN
+      END SUBROUTINE CPUTQYSAD
+

@@ -1,0 +1,134 @@
+      SUBROUTINE SUAERV15 ( KLEV  , PETAH
+     &                  , PVDAES,PVDAEL,PVDAEU,PVDAED
+     &                  , PTRBGA,PVOBGA,PSTBGA,PAEOPS,PAEOPL,PAEOPU
+     &                  , PAEOPD,PTRPT,PAEADK,PAEADM,  PAEROS      )
+
+
+!**** *SUAERV15* - PARAM. FOR THE VERTICAL DISTRIBUTIONS OF AEROSOLS.
+!****              FROZEN VERSION (CYCLE 15) OF SUAERV
+
+!     PURPOSE.
+!     --------
+
+!          THIS ROUTINE COMPUTES THE VALUES *PVDAEN* (*N=*S,*L,*U OR *D
+!     FOR SEA,LAND,URBAN OR DESERT) OF A SURFACE-NORMALISED VERTICAL
+!     DISTRIBUTION OF AEROSOLS' OPTICAL DEPHTS FROM THE ARGUMENT *PETAH*
+!     (VERTICAL COORDINATE) AT *KLEVP1* LEVELS. IT ALSO SETS VALUES FOR
+!     NON-GEOGRAPHICALLY WEIGHTED TOTAL OPTICAL DEPTHS (AT 0.55 E-06
+!     WAVE-LENGTH) *PAEOPN* FOR THE SAME FOUR TYPES AND SIMILEAR OPTICAL
+!     DEPHTS DIVIDED BY PRESSURE FOR BACKGROUND WELL-MIXED AEROSOLS
+!     OF THREE TYPES *PMNBGA* (*MN*=*TR*,*VO* OR *ST* FOR TROPOSPHERIC,
+!     VOLCANIC (STRATOSPHERIC ASHES) OR STRATOSPHERIC (SULFURIC TYPE)).
+!     IT FINALLY SET VALUES FOR THE POWER TO BE APPLIED TO A TEMPERATURE
+!     RATIO SMALLER THAN ONE IN ORDER TO OBTAIN AN IDEX ONE IN THE
+!     STRATOSPHERE AND ZERO IN THE TROPOSPHERE WITH A RELATIVELY SMOOTH
+!     TRANSITION (*PTRPT*), AS WELL AS FOR ADSORPTION COEFFICIENTS FOR
+!     WATER TO THE THREE TYPE OF TROPOSPHERIC AEROSOLS (*PAEADK*) WITH
+!     A MINIMUM VALUE (IN THE WHOLE ATMOSPHERE) FOR THE SUM OF THE
+!     PRODUCTS OF *PAEADK* BY THE OPTICAL DEPTHS DIVIDED BY PRESURE
+!     THICKNESS: *PAEADM*.
+
+!**   INTERFACE.
+!     ----------
+
+!          *SUAERV15* IS CALLED FROM *SUECRAD15*.
+!          THERE ARE SIXTEEN DUMMY ARGUMENTS: *PETAH* IS THE VERTICAL
+!     COORDINATE.
+!                                             *PVDAEN* (*N=*S,*L,*U OR
+!     *D) ARE THE NORMALISED VERTICAL DISTRIBUTIONS.
+!                                             *KLEVP1* IS THE NUMBER OF
+!     LEVELS.
+!                                             *PMNBGA* (*MN*=*TR*,*VO*
+!     OR *ST*) ARE THE BACKGROUND OPTICAL DEPTHS DIVIDED BY PRESSURE.
+!                                             *PAEOPN* (*N=*S,*L,*U OR
+!     *D) ARE THE TOTAL OPTICAL DEPHTS FOR THE VERTICALLY VARYING
+!     AEROSOLS.
+!                                             *PTRPT* IS THE TEMPERATURE
+!     EXPONENT FOR THE STRATOSPHERIC DEFINITION.
+!                                             *PAEADK* (1,2,3) AND
+!     AND *PAEADM* ARE THE CONSTANTS FOR THE DEFINITION OF THE QUANTITY
+!     OF WATER VAPOUR THAT WILL BE ADSORBED TO THE DRY AEROSOLS TO FORM
+!     MOIST AEROSOLS.
+
+!     METHOD.
+!     -------
+
+!          STRAIGHTFORWARD, EQUIVALENT HEIGTHS ARE GIVEN IN METERS (8434
+!     FOR THE ATMOSPHERE) AND TROPOSPHERIC AND STRATOSPHERIC PRESSURE
+!     BOUNDARY VALUES ARE SET AT 101325 AND 19330 *PASCAL.
+
+!     EXTERNALS.
+!     ----------
+
+!          NONE.
+
+!     REFERENCE.
+!     ----------
+
+!          NONE.
+
+!     AUTHOR
+!     ------
+!        96-11: Ph. Dandin. Meteo-France
+!     J.-J. MORCRETTE  E.C.M.W.F.     91/07/14   ADAPTATION TO I.F.S.
+!     J.-F. GELEYN     E.C.M.W.F.     04/11/82.
+
+!     MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      IMPLICIT LOGICAL (L)
+!     ------------------------------------------------------------------
+      REAL PETAH(KLEV+1)
+
+      REAL PVDAES(KLEV+1),PVDAEL(KLEV+1),PVDAEU(KLEV+1),PVDAED(KLEV+1)
+      REAL PAEADK(3)
+
+!     ------------------------------------------------------------------
+
+
+!*         1.     COMPUTATIONS.
+!                 -------------
+
+
+      ZHSS=MAX(1.,8434./1000.)
+      ZHSL=MAX(1.,8434./1000.)
+      ZHSU=MAX(1.,8434./1000.)
+      ZHSD=MAX(1.,8434./3000.)
+      PVDAES(1)=0.
+      PVDAEL(1)=0.
+      PVDAEU(1)=0.
+      PVDAED(1)=0.
+      IF(PETAH(1).NE.0.) THEN
+        PVDAES(1)=PETAH(1)**ZHSS
+        PVDAEL(1)=PETAH(1)**ZHSL
+        PVDAEU(1)=PETAH(1)**ZHSU
+        PVDAED(1)=PETAH(1)**ZHSD
+      ENDIF
+      DO JK=2,KLEV+1
+        PVDAES(JK)=PETAH(JK)**ZHSS
+        PVDAEL(JK)=PETAH(JK)**ZHSL
+        PVDAEU(JK)=PETAH(JK)**ZHSU
+        PVDAED(JK)=PETAH(JK)**ZHSD
+      ENDDO
+      PTRBGA=0.03/(101325.-19330.)
+      PVOBGA=0.007/19330.
+      PSTBGA=0.045/19330.
+      PAEOPS=0.05
+      PAEOPL=0.2
+      PAEOPU=0.1
+      PAEOPD=1.9
+      PTRPT=30.
+      PAEADK(1)=+.3876E-03
+      PAEADK(2)=+.6693E-02
+      PAEADK(3)=+.8563E-03
+      PAEADM=2.6E-10
+
+      PAEROS=0.1462E-16
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE SUAERV15

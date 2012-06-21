@@ -1,0 +1,34 @@
+      MODULE PAROCMA
+
+      IMPLICIT NONE
+
+!*    PAROCMA - OLD CMA VARIOUS PARAMETERS
+
+!        D. VASILJEVIC    ECMWF    19/09/94
+
+
+!     NAME                    MEANING
+!     ----                    -------
+
+!     SIM. OBS. ARRAY/FILE PARAMETERS:
+!     --------------------------------
+
+!     JPXOCMDL    I    MAX. LENGTH OLD CMA DDR
+!     JPXOCMBL    I    MAX. LENGTH OLD CMA BODY ENTRY. ARRAY
+!     JPXOCMHL    I    MAX. LENGTH OF OLD CMA HEADER
+!     JPXROCML    I    MAX. LENGTH OF ROW OF OLD CMA OBS.
+!     JPXGLOCM    I    MAX. LENGTH OF GLOBAL OLD CMA ARRAY
+!     JPXOCMRL    I    MAX. LENGTH OF OLD CMA REPORT
+!     JPXROWS     I    MAX. NO. OF OLD CMA ROWS
+
+      INTEGER, PARAMETER :: JPXOCMDL=512 
+      INTEGER, PARAMETER :: JPXGLOCM=12000000 
+      INTEGER, PARAMETER :: JPXROCML=300000 
+      INTEGER, PARAMETER :: JPXOCMRL=34200 
+      INTEGER, PARAMETER :: JPXOCMHL=17 
+      INTEGER, PARAMETER :: JPXOCMBL=19 
+      INTEGER, PARAMETER :: JPMXROWS=321 
+
+!-----------------------------------------------------------------------
+
+      END MODULE PAROCMA

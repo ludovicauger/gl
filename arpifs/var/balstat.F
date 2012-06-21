@@ -1,0 +1,112 @@
+      SUBROUTINE BALSTAT(KFLEV,KSMAX,KASM0,KSPEC2,
+     &                   PVOR,PDIV,
+     &                   PZZP,PFACT1,PFACT2)
+
+!**** *BALSTAT*  - statistical tridiagonal linear balance equation
+
+!     Purpose.
+!     --------
+!           vorticity to equivalent perturbation height (p) and 
+!           divergence conversion
+!           using statistical balance equation
+
+!**   Interface. CALL BALSTAT(...)
+!     ----------
+
+!     Explicit arguments :
+!     --------------------
+!      Input:
+!        KFLEV number of fields to process
+!        KSMAX truncation n of spectral arrays
+!        KASM0(0:KSMAX) index of spectral array coeff (n,m) for each m
+!        KSPEC2 dimension of spectral arrays=(nsmax+1)*(nsmax+2)
+!        PVOR(KFLEV,KSPEC2) total vorticity 
+!        PDIV(KFLEV,KSPEC2) total divergence
+!        PFACT1(KSPEC2),PFACT2(KSPEC2)  balance equation coefficients 
+
+!      Output:
+!        PZZP(KFLEV,KSPEC2)       horizontal linear balance results
+
+!     Method.
+!     -------
+!       Solve statistical balance equation in spectral space
+!       to convert vorticity into geopotential(P) and divergence.
+!            (total = balanced + unbalanced )
+!         The balance leads from correlation space :
+!            (total Vor, unbal Div, unbal T/ps)
+!         To model space :
+!            (total Vor, total Div, total T/ps)
+!         In 2 steps :
+
+!       (1)     [P]tot = [A].[Vor]tot  (A=tridiag matrix for each m)
+!                                      (Pt=total mass)
+
+!       (2)  [T,ps]tot = [T,ps]unbal + [B].[P]tot + [C].[Div]unbal
+!            [Div]tot  = [Div]unbal  + [D].[P]tot
+
+!               (B,C,D=full vertical matrices for each n)
+
+!         This routine does step 1.  Step 2 is performed by BALVERT.
+
+!     Author.        John Derber, 1996
+!     -------
+
+!     Modifications.
+!     --------------
+!        Original : 96-01-04 John Derber 
+!        Modified   96-07-18 F.Bouttier   : doctorize & comment
+!        Modified   96-08-10 J.Derber     : multitask and split off balvert
+!     ------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NFLSUR   ,NUMP
+      USE YOMLAP   , ONLY : MYMS
+
+      IMPLICIT LOGICAL(L)
+
+      INTEGER,INTENT(IN) :: KFLEV,KSMAX,KASM0(0:KSMAX),KSPEC2
+      REAL,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2)
+      REAL,INTENT(INOUT) :: PDIV(NFLSUR,KSPEC2)
+      REAL,INTENT(IN) :: PFACT1(KSPEC2),PFACT2(KSPEC2)
+      REAL,INTENT(OUT) ::  PZZP(NFLSUR,KSPEC2)
+
+!     ------------------------------------------------------------------
+
+!      1. Solve balance equation.
+
+      PZZP(:,:)=0.
+
+!           1.1 statistical balance, step 1
+
+      M1_LOOP : DO JMLOC=1,NUMP
+        JM=MYMS(JMLOC)
+        IF(JM .EQ. 0)THEN
+          PVOR(1:KFLEV,KASM0(0))=0.
+          PDIV(1:KFLEV,KASM0(0))=0.
+        ENDIF
+        RI1_LOOP : DO JRI=0,MIN(1,JM)
+          ISPA=KASM0(JM)-JM*2+JRI
+!                                  first and last lines of matrix
+          INM1=ISPA+JM*2
+          INM2=ISPA+KSMAX*2
+          IF (JM<KSMAX) THEN
+            PZZP(1:KFLEV,INM1)=PFACT1(INM1)*PVOR(1:KFLEV,INM1+2)
+!           PZZP(1:KFLEV,INM2)=PFACT2(INM2)*PVOR(1:KFLEV,INM2-2)
+          ENDIF
+!                                  central lines of tridiagonal matrix
+          IF (JM+1<=KSMAX-1) THEN
+            DO JN=JM+1,KSMAX-1
+              INM=ISPA+JN*2
+              DO JF=1,KFLEV
+                PZZP(JF,INM)=PFACT2(INM)
+     &            *PVOR(JF,INM-2)+PFACT1(INM)*PVOR(JF,INM+2)
+              ENDDO
+            ENDDO
+          ENDIF
+
+        ENDDO RI1_LOOP
+      ENDDO M1_LOOP
+
+
+!     ----------------------------
+      RETURN
+      END SUBROUTINE BALSTAT

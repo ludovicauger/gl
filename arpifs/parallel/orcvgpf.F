@@ -1,0 +1,104 @@
+      SUBROUTINE ORCVGPF(PRCV,PFLD,KPARAM,KLEVEL)
+
+!**** *orcvgpf * - Routine to receive a distributed output grid point field
+
+!     Purpose.
+!     --------
+! receive a distributed output grid point field from the required 
+! processors, as per the NPROCA/NPROCB distribution.
+
+!**   Interface.
+!     ----------
+!        *CALL* *orcvgpf *
+
+!        Explicit arguments :
+!        --------------------
+!        PRCV   : global grid point field to be received
+!        PFLD   : if nproc is > 1 then PFLD is the distributed field
+!        KPARAM : grib code or other code to discriminate field
+!                 from other fields being distributed and buffered
+!        KLEVEL : field level (this should be 0 for surface fields)
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.   NONE.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        MPP Group *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 96-03-19
+!     ------------------------------------------------------------------
+
+      USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,
+     &            NFRSTLAT ,NLSTLAT
+      USE YOMTAG   , ONLY : MTAGDISTGP
+      USE YOMMPI   , ONLY : MREALT
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LMESSP
+      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
+      USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NGPTOTMX
+
+      IMPLICIT LOGICAL (L)
+
+      REAL PRCV (NDLON*(NDGL+2))
+      REAL PFLD (NGPTOTMX)
+
+      IF(LMESSP) THEN
+        IFPT = 1
+      ELSE
+        IFPT = NLOEN(1)+1
+      ENDIF
+
+      DO JB=1,NPROCB
+        DO JA=1,NPROCA
+          IGLOFF = NPTRFRSTLAT(JA)
+          IGL1 = NFRSTLAT(JA)
+          IGL2 = NLSTLAT(JA)
+          IOFF = 0
+          IF(JA.GT.1) THEN
+            IF( NLSTLAT(JA-1).EQ.NFRSTLAT(JA) )THEN
+              ILAST = NLSTLAT(JA-1)-1
+            ELSE
+              ILAST = NLSTLAT(JA-1)
+            ENDIF
+            DO J=NFRSTLAT(1),ILAST
+              IOFF = IOFF+NLOENG(J)
+            ENDDO
+          ENDIF
+          IF( NPROC.GT.1 )THEN
+            IRCV = (JB-1)*NPROCA + JA
+            ITAG = MTAGDISTGP+(KPARAM*NFLEVG+KLEVEL)*NPROC+IRCV
+            ILENB = NDLON*(NDGL+2)
+            CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),
+     &                    ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
+            IF( IERR.LT.0 )THEN
+              CALL ABOR1(' ORCVGPF: GG ERROR IN MPE_RECV')
+            ENDIF
+          ENDIF
+          ILEN = 0
+          ILOFF = 0
+          DO JGL=IGL1,IGL2
+            DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB)
+              PRCV(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1)=
+     &          PFLD(ILEN+JLON+IFPT-1)
+            ENDDO
+            ILEN = ILEN + NONL(IGLOFF+JGL-IGL1,JB)
+            ILOFF = ILOFF + NLOENG(JGL)
+          ENDDO
+        ENDDO
+      ENDDO
+
+      RETURN
+      END SUBROUTINE ORCVGPF

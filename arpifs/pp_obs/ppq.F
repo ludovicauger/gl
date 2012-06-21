@@ -1,0 +1,111 @@
+      SUBROUTINE PPQ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV
+     &              ,KLEVB,PRPRES,LDBELO,LDBLOW
+     &              ,PRXP,PRXPD,PQF,PQPP)
+
+!**** *PPQ* - POST-PROCESS SPECIFIC HUMIDITY.
+
+!     PURPOSE.
+!     --------
+!           PERFORMS THE VERTICAL INTERPOLATION OF SPECIFIC HUMIDITY GIVEN
+!       MODEL CO-ORDINATE LEVEL.
+
+!**   INTERFACE.
+!     ----------
+!        *CALL* *PPQ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV
+!    1              ,KLEVB,PRPRES,LDBELO,LDBLOW
+!    2              ,PRXP,PRXPD,PQF,PQPP)
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+
+!        KPROMA                    - HORIZONTAL DIMENSION.             (INPUT-C)
+!        KSTART                    - START OF WORK.                    (INPUT-C)
+!        KPROF                     - DEPTH OF WORK.                    (INPUT-C)
+!        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
+!        KLEVP                     - NUMBER OF OUTPUT PRESSURE LEVELS  (INPUT-C)
+!        KLOLEV                    - BEGINING FOR THE INTERPOLATION    (INPUT-C)
+!        KLEVB(KPROMA,KLEVP,NPPM)  - INPUT LEVEL BELOW PRPRES          (INPUT-C)
+!                                    (SEE PPFLEV)
+!        PRPRES(KPROMA,KLEVP)      - POST PROCESS LEVEL PRESSURES       (INPUT_C)
+!        LDBELO(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
+!                                     LOWEST (FULL) MODEL LEVEL        (INPUT-C)
+!        LDBLOW(KLEVP)             - .TRUE. IF LDBELO(J) IS CONTAINING
+!                                    AT LEAST ONE .TRUE.               (INPUT-C)
+!        PRXP(KPROMA,0:KFLEV,NPPM) - HALF,FULL AND LN HALF,FULL LEVEL
+!                                    PRESSURES (SEE PPINIT)            (INPUT)
+!        PRXPD(KPROMA,0:KFLEV,NPPM)- 1./D(P) AND 1./D(LN(P))           (INPUT)
+!        PQF(KPROMA,0:KFLEV)       - SPECIFIC HUMIDITY ON FULL INPUT
+!                                    LEVELS.                           (INPUT)
+
+!        PQPP(KPROMA,KLEVP)        - POST-PROCESSED SPECIFIC HUMIDITY  (OUTPUT)
+
+!        IMPLICIT ARGUMENTS :  NONE.
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.  PPINTP - LINEAR INTERPOLATION
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!        MATS HAMRUD AND PHILIPPE COURTIER  *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 89-01-26
+!     ------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NPPM
+
+      IMPLICIT LOGICAL (L)
+
+      LOGICAL LDBELO(KPROMA,KLEVP)
+      LOGICAL LDBLOW(KLEVP)
+      INTEGER KLEVB(KPROMA,KLEVP,NPPM)
+      REAL PRPRES(KPROMA,KLEVP)
+      REAL PRXP(KPROMA,0:KFLEV,NPPM)
+      REAL PRXPD(KPROMA,0:KFLEV,NPPM)
+      REAL PQF(KPROMA,0:KFLEV)
+      REAL PQPP(KPROMA,KLEVP)
+!     ------------------------------------------------------------------
+
+!*       1.    POST-PROCESS SPECIFIC HUMIDITY.
+!              -------------------------------
+
+
+!*       1.1   PREPARE FOR EXTRAPOLATION ABOVE TOP
+
+      DO JL=KSTART,KPROF
+        PQF(JL,0)=PQF(JL,1)
+      ENDDO
+
+!*       1.2   INTERPOLATE SPECIFIC HUMIDITY.
+      ISLCT=2
+      CALL PPINTP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,
+     &            KLEVB,ISLCT,
+     &            LDBELO,LDBLOW,PRPRES,PRXP,PRXPD,
+     &            PQF,PQPP)
+
+!*       1.3   EXTRAPOLATE  BELOW SURFACE.
+
+      DO JLEVP=KLOLEV,KLEVP
+        IF (LDBLOW(JLEVP)) THEN
+          DO JL=KSTART,KPROF
+            IF(LDBELO(JL,JLEVP)) THEN
+              PQPP(JL,JLEVP)=PQF(JL,KFLEV)
+            ENDIF
+          ENDDO
+        ENDIF
+      ENDDO
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE PPQ

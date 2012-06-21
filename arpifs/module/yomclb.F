@@ -1,0 +1,8 @@
+      MODULE YOMCLB
+
+      IMPLICIT NONE
+
+
+      INTEGER NPNPPB 
+
+      END MODULE YOMCLB

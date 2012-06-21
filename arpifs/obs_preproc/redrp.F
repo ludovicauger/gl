@@ -1,0 +1,236 @@
+      SUBROUTINE REDRP(KSET,KOBS,LDREDUN)
+
+!**** SUBROUTINE REDRP - FIND REDUNDANT REPORTS
+
+!          HEIKKI JARVINEN   ECMWF          15/MAR/1995
+
+!*    PURPOSE
+!     -------
+
+!       FIND REDUNDANT REPORTS GLOBALLY. THE REFERENCE REPORT IS FROM
+!     THE LOCAL CMA, BUT THE SEARCH IS PERFORMED GLOBALLY THROUGH A TIME-
+!     LOCATION ARRAY.
+!     SHIP SYNOPS AND DRIBUS ARE HANDLED IN REDGL, AND AIREPS IN MOVPL.
+
+!**   INTERFACE
+!     ---------
+
+!        CALL REDRP(KSET,KOBS,LDREDUN)
+!     WHERE KSET    = NUMBER OF CURRENT OBSERVATION SET
+!           KOBS    = POSITION OF REFERENCE REPORT IN KSET
+!           LDREDUN = TRUE IN OUTPUT IF REFERENCE REPORT IS REDUNDANT
+
+!        REDRP IS CALLED BY SUBROUTINE REDUN
+
+!*    METHOD
+!     ------
+
+!        REDUNDANT REPORTS ARE SEARCED FOR GLOBALLY. USUALLY FOR THE
+!     "STATIC" PLATFORMS ONLY THE REPORT CLOSEST TO THE ANALYSIS TIME
+!     IS RETAINED AND THE REST ARE REDUNDANT.
+
+!*    EXTERNALS
+!     ---------
+
+!        GERSTA - GET REPORT STATUS
+!        REFTIM - GET REFERENCE TIME
+!        CHRSTA - CHANGE REPORT STATUS
+!        CHREVE - CHANGE REPORT EVENT
+!        GENADA - GET NUMBER OF ACTIVE DATA
+!        STORD  - STORE DATUM POINTERS INTO LEVEL TABLES
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+      USE YOMCMHDR , ONLY : NCMRLN   ,NCMONM   ,NCMOTP   ,NCMOCH   ,
+     &            NCMDAT   ,NCMETM   ,NCMSID   ,NCMTLA   ,NCMTLO   ,
+     &            NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMOBSET , ONLY : MABNOB
+      USE YOMCOCTP , ONLY : NSYNOP   ,NDRIBU   ,NPAOB
+      USE YOMANA   , ONLY : NANDAT   ,NANTIM
+      USE YOMANCS  , ONLY : RDEGREES
+      USE YOMSCREE , ONLY : NGLSYN   ,RGLSYN
+      USE YOMSCC   , ONLY : LSCDPR
+      USE YOMNMEV  , ONLY : NR1EVENT
+      USE YOMMP    , ONLY : MYPROC
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTEGER IRSTA(4)
+      CHARACTER (LEN=8) CLRFID, CLSTID
+      CHARACTER (LEN=5) CLOBTYP
+      LOGICAL LDREDUN,LLPRINT
+
+#include "fcobs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        1.       INITIALIZE
+!                 ----------
+
+!*          1.0   INITIALIZE LOGICAL SWITCHES
+
+      LDREDUN = .FALSE.
+      LLPRINT = .FALSE.
+      LLEXIT_GLOBAL_LOOP = .FALSE.
+
+!*          1.1   FIND OUT OBSERVATION POINTER TO REFERENCE REPORT
+
+      IABNOB = MABNOB(KOBS,KSET)
+      IREFPO = MOBPNT(IABNOB)
+!*
+!           1.2   CHECK REPORT STATUS FOR REFERENCE REPORT
+
+      IRLN = INTREA(ROBSAR(IREFPO+NCMRLN))
+      CALL GERSTA(ROBSAR(IREFPO+1),IRLN,ICOUNT,IRSTA)
+      IF(IRSTA(2).EQ.1 .OR. IRSTA(3).EQ.1 .OR. IRSTA(4).EQ.1) THEN
+        GOTO 5
+      ENDIF
+!*
+!           1.3   COLLECT HEADER INFORMATION OF REFERENCE REPORT
+
+      ZRFLAT =        ROBSAR(IREFPO+NCMTLA)
+      ZRFLON =        ROBSAR(IREFPO+NCMTLO)
+      IRFDAT = INTREA(ROBSAR(IREFPO+NCMDAT))
+      IRFETM = INTREA(ROBSAR(IREFPO+NCMETM))
+      IRFONM = INTREA(ROBSAR(IREFPO+NCMONM))
+      IRFOTP = INTREA(ROBSAR(IREFPO+NCMOTP))
+      IRFOCH = INTREA(ROBSAR(IREFPO+NCMOCH))
+      CALL RTOC(ROBSAR(IREFPO+NCMSID),CLRFID,8)
+      IRFCTP = IBITS(IRFOCH,NCDTBP,NCDTOC)
+      IRFITP = IBITS(IRFOCH,NINSTBP,NINSTOC)
+!*
+!           1.4   GET THE REFERENCE TIME
+
+      CALL REFTIM(IRFDAT,IRFETM,IRF)
+      CALL REFTIM(NANDAT,NANTIM,IAN)
+!*
+!           1.5   GET THE NUMBER OF ACTIVE DATA IN REFERENCE REPORT
+
+      CALL GENADA(ROBSAR(IREFPO+1),IRLN,IACD1)
+!*
+!     ------------------------------------------------------------------
+
+!        2.       STUDY THE GLOBAL TIME-LOCATION ARRAY FOR SYNOPTIC REPS.
+!                 -------------------------------------------------------
+
+!*          2.1   LOOP OVER THE GLOBAL ARRAY
+
+      GLOBAL_LOOP: DO JOBS = 1, NGLSYN
+
+!*          2.2   OBSERVATION TYPE
+
+        IOBTYP = INTREA(RGLSYN( 6,JOBS))
+        IF(IRFOTP.NE.IOBTYP) CYCLE GLOBAL_LOOP
+
+!*          2.2   CHECK WHETHER REPORT STILL ACTIVE
+
+        IF(RGLSYN( 3,JOBS) .EQ. 1.) CYCLE GLOBAL_LOOP
+
+!*          2.3   LATITUDE, LONGITUDE
+
+        ZOBLAT = RGLSYN( 4,JOBS)
+        IF(ZRFLAT.NE.ZOBLAT) CYCLE GLOBAL_LOOP
+        ZOBLON = RGLSYN( 5,JOBS)
+        IF(ZRFLON.NE.ZOBLON) CYCLE GLOBAL_LOOP
+
+!*          2.4   CODE AND INSTRUMENT TYPE
+
+        ICMOCH = INTREA(RGLSYN( 7,JOBS))
+        IOBCTP = IBITS(ICMOCH,NCDTBP,NCDTOC)
+        IF(IRFCTP.NE.IOBCTP) CYCLE GLOBAL_LOOP
+        IOBITP = IBITS(ICMOCH,NINSTBP,NINSTOC)
+        IF(IRFITP.NE.IOBITP) CYCLE GLOBAL_LOOP
+!*
+!           2.5   UNIQUE OBSERVATION SEQUENCE NUMBER
+
+        ICMONM = INTREA(RGLSYN(11,JOBS))
+        IF(IRFONM.EQ.ICMONM) CYCLE GLOBAL_LOOP
+
+!*          2.6   STATION ID
+
+        WRITE(CLSTID(1:8),'(A8)') RGLSYN(10,JOBS)
+        IF(CLRFID.NE.CLSTID) CYCLE GLOBAL_LOOP
+!*
+!           2.7   CHECK REPORT STATUS (NOT NEEDED, ALL ACTIVE IN RGLSYN)
+!*
+!           2.8   DATE, TIME, OWNER, POINTER AND NO. ACTIVE DATA
+
+        IOBDAT = INTREA(RGLSYN( 8,JOBS))
+        IOBETM = INTREA(RGLSYN( 9,JOBS))
+        IOWNER = INTREA(RGLSYN( 1,JOBS))
+        ICURPO = INTREA(RGLSYN( 2,JOBS))
+        IACD2  = INTREA(RGLSYN(12,JOBS))
+!*
+!     ------------------------------------------------------------------
+
+!        3.       FIND OUT THE OBSERVATION WITH HIGHER PRIORITY
+!                 ---------------------------------------------
+!*
+!           3.0   GET THE REFERENCE TIME
+
+        CALL REFTIM(IOBDAT,IOBETM,ICU)
+!*
+!           3.1   COMPOSE THE PRIORITY FIGURES
+
+        IPR1 = 1000*ABS(IRF-IAN) + 10*(99-IACD1)
+        IPR2 = 1000*ABS(ICU-IAN) + 10*(99-IACD2)
+        IF(IRFONM.GT.ICMONM) IPR1 = IPR1 + 1
+        IF(IRFONM.LT.ICMONM) IPR2 = IPR2 + 1
+!*
+!           3.2   SELECT THE ONE WITH LOWER PRIORITY FIGURE
+
+        IF(IPR1.LT.IPR2) THEN
+          RGLSYN( 3,JOBS) = 1.
+          IF(MYPROC.EQ.IOWNER) THEN
+            IREPLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+            CALL CHRSTA(ROBSAR(ICURPO+1),IREPLN,  '  REJECT')
+            CALL CHREVE(ROBSAR(ICURPO+1),IREPLN,NR1EVENT(10))
+            LLPRINT = .TRUE.
+          ENDIF
+        ELSE
+          LLEXIT_GLOBAL_LOOP = .TRUE.
+          LLPRINT = .TRUE.
+        ENDIF
+!*
+!           3.4   PRINT WHILE TESTING
+
+        IF(LSCDPR .AND. LLPRINT) THEN
+          IF(IOBTYP.EQ.NSYNOP) CLOBTYP = 'SYNOP'
+          IF(IOBTYP.EQ.NDRIBU) CLOBTYP = 'DRIBU'
+          IF(IOBTYP.EQ.NPAOB ) CLOBTYP = ' PAOB'
+          WRITE(NULOUT,'('' REDUNDANT '',A5,'' ID '',A8,'' AT '',
+     &          2(F7.2,1X),'' AN-TIME '',I8,1X,I6,'' REF: DT/NDATA '',
+     &          I4,''/'',I1,'' OBS: DT/NDATA '',I4,''/'',I1)')
+     &          CLOBTYP,CLSTID,ZOBLAT*RDEGREES,ZOBLON*RDEGREES,
+     &          NANDAT,NANTIM,(IRF-IAN),IACD1,(ICU-IAN),IACD2
+          LLPRINT = .FALSE.
+        ENDIF
+!*
+!           3.5   IS IT TIME TO EXIT GLOBAL_LOOP
+
+        IF(LLEXIT_GLOBAL_LOOP) THEN
+          LDREDUN = .TRUE.
+          EXIT GLOBAL_LOOP
+        ENDIF
+
+!     ------------------------------------------------------------------
+
+!        4.       CLOSE THE GLOBAL LOOP
+!                 ---------------------
+
+      ENDDO GLOBAL_LOOP
+!*
+!     ------------------------------------------------------------------
+
+!        5.       RETURN
+!                 ------
+ 5    CONTINUE
+      RETURN
+      END SUBROUTINE REDRP

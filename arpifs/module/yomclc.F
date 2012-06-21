@@ -1,0 +1,8 @@
+      MODULE YOMCLC
+
+      IMPLICIT NONE
+
+
+      INTEGER NPNPPC 
+
+      END MODULE YOMCLC

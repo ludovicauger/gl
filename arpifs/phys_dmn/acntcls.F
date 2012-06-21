@@ -1,0 +1,232 @@
+      SUBROUTINE ACNTCLS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,
+!-----------------------------------------------------------------------
+! - INPUT  2D .
+     &                    PAPRS,PAPRSF,PCP,PQ,PT,PU,PV,
+! - INPUT  1D .
+     &                    PCD,PCDN,PCDNH,PCH,PCPS,PDPHI,PDPHIT,PDPHIV,
+     &                    PQS,PSTAB,PTS,
+! - INPUT  LOGIQUE
+     &                    LDZ0H,
+! - OUTPUT 1D .
+     &                    PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,
+! - LOCK ARGUMENTS .
+     &                    CDLOCK)
+
+!**** *ACNTCLS * - INTERP. DES PARAMETRES U,V,T,Q AUX HAUTEURS CHOISIES.
+
+!     Sujet.
+!     ------
+
+!     - ROUTINE DE CALCUL ACTIF .
+!          INTERPOLATION DES TEMPERATURES, HUMIDITES (SPECIFIQUES ET
+!          RELATIVES) ET VENTS AUX HAUTEURS "METEO" .
+
+!          TEMPERATURE, MOISTURE (SPECIFIC AND RELATIVE) AND WIND
+!          INTERPOLATION AT STANDARD "METEOROLOGICAL" LEVELS .
+
+
+!**   Interface.
+!     ----------
+!        *CALL* *ACNTCLS*
+
+!-----------------------------------------------------------------------
+! WARNING: THE ENGLISH VERSION OF VARIABLES' NAMES IS TO BE READ IN THE
+!          "APLPAR" CODE.
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS D'ENTREE.
+!     -------------------
+
+! - NOM DES PARAMETRES DE DIMENSIONNEMENT DE LA PHYSIQUE.
+
+! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
+! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
+! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
+! KTDIA      : INDICE DE DEPART DES BOUCLES VERTICALES (1 EN GENERAL).
+! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
+
+! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
+!   CATEGORIE).
+
+! - 2D (0:KLEV) .
+
+! PAPRS      : PRESSION AUX DEMI-NIVEAUX.
+
+! - 2D (1:KLEV) .
+
+! PAPRSF     : PRESSION AUX NIVEAUX.
+! PCP        : CHALEUR MASSIQUE A PRESSION CONSTANTE DE L'AIR.
+! PQ         : HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.
+! PT         : TEMPERATURE.
+! PU         : COMPOSANTE EN X DU VENT.
+! PV         : COMPOSANTE EN Y DU VENT.
+
+! - LOGIQUES .
+
+! LDZ0H      : DIFFERENTES LONGUEURS DE RUGOSITE DYN/THER.
+
+! - 1D (DIAGNOSTIQUE) .
+
+! PCD        : COEFFICIENT D'ECHANGE EN SURFACE POUR U ET V.
+! PCDN       : COEFFICIENT NEUTRE D'ECHANGE EN SURFACE.
+! PCDNH      : COEFFICIENT THERMIQUE NEUTRE D'ECHANGE EN SURFACE.
+! PCH        : COEFFICIENT D'ECHANGE EN SURFACE POUR T ET Q.
+! PCPS       : CHALEUR MASSIQUE A PRESSION CONSTANTE DE L'AIR AU SOL.
+! PQS        : HUMIDITE SPECIFIQUE DE SURFACE.
+! PSTAB      : INDICE DE STABILITE A LA SURFACE.
+
+! - 1D (PROGNOSTIQUE) .
+
+! PTS        : TEMPERATURE DE SURFACE.
+
+! - 1D (SPECIFIQUE) .
+
+! PDPHIT     : HAUTEUR D INTERPOLATION POUR T ET Q (EN GEOPOTENTIEL).
+! PDPHIT     : HAUTEUR D INTERPOLATION POUR T ET Q (EN GEOPOTENTIEL).
+! PDPHIV     : HAUTEUR D INTERPOLATION POUR U ET V (EN GEOPOTENTIEL).
+
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS DE SORTIE.
+!     --------------------
+
+! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
+!   CATEGORIE).
+
+! - 1D (DIAGNOSTIQUE) .
+
+! PQCLS      : SORTIE DIAGNOSTIQUE DE L'HUMIDITE SPECIFIQUE A HTQ METEO.
+! PRHCLS     : SORTIE DIAGNOSTIQUE DE L'HUMIDITE RELATIVE A HTQ METEO.
+! PTCLS      : SORTIE DIAGNOSTIQUE DE LA TEMPERATURE A HTQ METEO.
+! PUCLS      : SORTIE DIAGNOSTIQUE DU VENT EN X A HUV METEO.
+! PVCLS      : SORTIE DIAGNOSTIQUE DU VENT EN Y A HUV METEO.
+
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS IMPLICITES.
+!     ---------------------
+
+! COMMON/YOMPHY /
+! COMMON/YOMCST /
+! COMMON/YOMPHY0/
+! COMMON/FCTTRM /
+
+!-----------------------------------------------------------------------
+
+!     Externes.
+!     ---------
+
+!     Methode.
+!     --------
+
+!     Auteur.
+!     -------
+!        92-05, J.F. Geleyn.
+
+!     Modifications.
+!     --------------
+!        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
+
+!-----------------------------------------------------------------------
+
+
+      USE YOMPHY   , ONLY : LNEIGE
+      USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,
+     &            RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,
+     &            RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,
+     &            RGAMS    ,RALPD    ,RBETD    ,RGAMD
+      USE YOMPHY0  , ONLY : VKARMN
+
+      IMPLICIT LOGICAL (L)
+
+
+      CHARACTER*7 CDLOCK
+      REAL PAPRS(KLON,0:KLEV),PAPRSF(KLON,KLEV),PCP(KLON,KLEV)
+     &    ,PQ(KLON,KLEV),PT(KLON,KLEV),PU(KLON,KLEV),PV(KLON,KLEV)
+     &    ,PCD(KLON),PCDN(KLON),PCDNH(KLON),PCH(KLON),PCPS(KLON)
+     &    ,PDPHI(KLON),PDPHIT(KLON),PDPHIV(KLON),PQS(KLON),PSTAB(KLON)
+     &    ,PTS(KLON),PQCLS(KLON),PRHCLS(KLON),PTCLS(KLON),PUCLS(KLON)
+     &    ,PVCLS(KLON)
+
+#include "fcttrm.h"
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+      IF(CDLOCK.NE.'ACNTCLS') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+
+!*
+!     ------------------------------------------------------------------
+!     I - CONSTANTES AUXILIAIRES.
+
+!         AUXILIARY CONSTANTS.
+
+
+      ZCPVMD=RCPV-RCPD
+
+!*
+!     ------------------------------------------------------------------
+!     II - INTERPOLATION.
+
+!          INTERPOLATION.
+
+
+      DO JLON=KIDIA,KFDIA
+
+!     CALCULS PREPARATOIRES.
+!     PREPARATORY CALCULATIONS.
+
+        ZBN=VKARMN/SQRT(PCDN(JLON))
+
+!     CALCULS DIFFERENTIES SELON QU'ON A UN OU DEUX Z0.
+!     DIFFERENT COMPUTATIONS DEPENDING WHETHER WE HAVE ONE OR TWO Z0.
+
+        IF (LDZ0H) THEN
+          ZBNH=VKARMN*SQRT(PCDN(JLON))/PCDNH(JLON)
+        ELSE
+          ZBNH=ZBN
+        ENDIF
+
+        ZBD=VKARMN/SQRT(PCD(JLON))
+        ZBH=VKARMN*SQRT(PCD(JLON))/PCH(JLON)
+        ZRU=PDPHIV(JLON)/PDPHI(JLON)
+        ZRS=PDPHIT(JLON)/PDPHI(JLON)
+        ZLOGU=LOG(1.+ZRU*(EXP(ZBN)-1.))
+        ZLOGS=LOG(1.+ZRS*(EXP(ZBNH)-1.))
+        ZCORU=PSTAB(JLON)*ZRU*(ZBN-ZBD)+(1.-PSTAB(JLON))*LOG(1.+ZRU
+     &   *(EXP(MAX(0.,ZBN-ZBD))-1.))
+        ZCORS=PSTAB(JLON)*ZRS*(ZBNH-ZBH)+(1.-PSTAB(JLON))*LOG(1.+ZRS
+     &   *(EXP(MAX(0.,ZBNH-ZBH))-1.))
+
+!     INTERPOLATION DES COMPOSANTES DU VENT.
+!     INTERPOLATION OF WIND COMPONENTS.
+
+        ZIV=MAX(0.,MIN(1.,(ZLOGU-ZCORU)/ZBD))
+        PUCLS(JLON)=PU(JLON,KLEV)*ZIV
+        PVCLS(JLON)=PV(JLON,KLEV)*ZIV
+
+!     INTERPOLATION DES VARIABLES THERMODYNAMIQUES.
+!     INTERPOLATION OF THERMODYNAMIC VARIABLES.
+
+        ZIV=MAX(0.,MIN(1.,(ZLOGS-ZCORS)/ZBH))
+        PQCLS(JLON)=PQS(JLON)+ZIV*(PQ(JLON,KLEV)-PQS(JLON))
+        PTCLS(JLON)=(PCPS(JLON)*PTS(JLON)+ZIV*(PCP(JLON,KLEV)
+     &   *PT(JLON,KLEV)-PCPS(JLON)*PTS(JLON)+PDPHI(JLON))
+     &   -PDPHIT(JLON))/(RCPD+ZCPVMD*PQCLS(JLON))
+
+!     CALCUL DE L'HUMIDITE RELATIVE.
+!     RELATIVE HUMIDITY COMPUTATION.
+
+        IF (LNEIGE) THEN
+          ZDELTA=MAX(0.,SIGN(1.,RTT-PTCLS(JLON)))
+        ELSE
+          ZDELTA=0.
+        ENDIF
+
+        ZPCLS=PAPRS(JLON,KLEV)+ZRS*(PAPRSF(JLON,KLEV)-PAPRS(JLON,KLEV))
+        ZEW= FOEW (PTCLS(JLON),ZDELTA)
+        PRHCLS(JLON)=(ZPCLS*PQCLS(JLON)*(RETV+1.))/(ZEW*(1.+RETV
+     &   *PQCLS(JLON)))
+      ENDDO
+
+      RETURN
+      END SUBROUTINE ACNTCLS

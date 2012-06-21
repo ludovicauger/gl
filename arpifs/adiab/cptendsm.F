@@ -1,0 +1,430 @@
+!---------------------------------------------------------------
+      SUBROUTINE CPTENDSM( KPROMA, KSTART, KPROF, KFLEV,
+!---------------------------------------------------------------      
+!  INPUT 2D 
+     &                     PDIFCQ , PDIFCS , PDIFTQ , PDIFTS ,
+     &                     PFCCQL , PFCCQN , PFCSQL , PFCSQN ,
+     &                     PFPLCL , PFPLCN , PFPLSL , PFPLSN ,
+     &                     PFRSO  , PFRTH  ,
+     &                     PSTRCU , PSTRCV , PSTRDU , PSTRDV ,
+     &                     PSTRTU , PSTRTV , 
+     &                     PRDELP , PAPHIF , 
+     &                     PU     , PV     , PT     , PQ     ,          
+!  INPUT 1D 
+     &                     PQS    , PTS    , POROG  ,      
+!  OUTPUT 2D 
+     &                     PTENDU , PTENDV , PTENDH ,
+     &                     PTENDQ ,
+     &                     ZFHPCL , ZFHPCN , ZFHPSL , ZFHPSN ,
+     &                     ZFHSCL , ZFHSCN , ZFHSSL , ZFHSSN )
+
+!**** *CPTENDSM* - COMPUTATION OF PHYSICAL TENDENCIES FOR THE SIMPLIFIED
+!                  PHYSICS
+
+!    Subject.
+!    --------
+!     - COMPUTATION OF THE FLUXES OF ENTHALPY AND SENSIBLE HEAT FOR
+!       PRECIPITATION AND CONDENSATION
+!     - COMPUTATION OF PHYSICAL TENDENCIES FOR U, V, ENTHALPY H, 
+!       SPECIFIC HUMIDITY Q AND FOR TEMPERATURE
+
+!     SEE THE DOCUMENTATION - INTERFACE PHYSICO-DYNAMIQUE
+
+! --------------------------------------------------------------------
+
+! -   ARGUMENTS FOR INPUT
+!     -------------------
+
+! - DIMENSIONAL PARAMETERS
+
+!     KSTART : START OF HORIZONTAL LOOP.
+!     KPROF  : END OF HORIZONTAL LOOP.
+!     KPROMA : HORIZONTAL DIMENSION.
+!     KFLEV  : VERTICAL DIMENSION (FULL LEVELS).
+
+
+! - 2D (0:KFLEV).
+!   -------------
+!     PDIFCQ     : CONVECTIVE FLUX OF SPECIFIC HUMIDITY (NOT RAIN/SNOW).
+!     PDIFCS     : CONVECTIVE FLUX OF ENTHALPY (NOT RAIN/SNOW).
+!     PDIFTQ     : TURBULENT FLUX (INC. Q NEGATIVE) OF SPECIFIC HUMIDITY.
+!     PDIFTS     : TURBULENT FLUX OF ENTHALPY (OR DRY STATIC ENERGY).
+!     PFCCQL     : CONVECTIVE CONDENSATION FLUX FOR LIQUID WATER.
+!     PFCCQN     : CONVECTIVE CONDENSATION FLUX FOR ICE. 
+!     PFCSQL     : STRATIFORM CONDENSATION FLUX FOR LIQUID WATER.
+!     PFCSQN     : STRATIFORM CONDENSATION FLUX FOR ICE.
+!     PFPLCL     : CONVECTIVE PRECIPITATION AS RAIN.
+!     PFPLCN     : CONVECTIVE PRECIPITATION AS SNOW.
+!     PFPLSL     : STRATIFORM PRECIPITATION AS RAIN.
+!     PFPLSN     : STRATIFORM PRECIPITATION AS SNOW.
+!     PFRSO      : SHORTWAVE RADIATIVE FLUX.
+!     PFRTH      : LONGWAVE RADIATIVE FLUX.
+!     PSTRCU     : CONVECTIVE FLUX OF MOMENTUM "U".
+!     PSTRCV     : CONVECTIVE FLUX OF MOMENTUM "V".
+!     PSTRDU     : GRAVITY WAVE DRAG FLUX "U".
+!     PSTRDV     : GRAVITY WAVE DRAG FLUX "V".
+!     PSTRTU     : TURBULENT FLUX OF MOMENTUM "U".
+!     PSTRTV     : TURBULENT FLUX OF MOMENTUM "V".
+
+! - 2D (1:KFLEV).
+!   --------------
+!     PRDELP     : INVERSE OF LAYER THICKNESS IN PRESSURE UNITS.
+!     PAPHIF     : GEOPOTENTIAL ON FULL LEVELS.
+!     PU         : X COMPONENT OF WIND.
+!     PV         : Y COMPONENT OF WIND.
+!     PT         : TEMPERATURE.
+!     PQ         : SPECIFIC HUMIDITY OF WATER VAPOUR.
+
+! --- INPUT 1D.
+!     ----------
+!     PTS        : SURFACE TEMPERATURE. 
+!     PQS        : SURFACE SPECIFIC HUMIDITY. 
+!     POROG      : SURFACE GEOPOTENTIAL.
+
+! ---------------------------------------------------------------------
+
+! -   ARGUMENTS FOR OUTPUT.
+!     ----------------------
+
+! --- 2D (1,KFLEV).
+!     -------------
+!     PTENDU     : TENDENCY OF U COMPONENT OF WIND.
+!     PTENDV     : TENDENCY OF V COMPONENT OF WIND.
+!     PTENDH     : TENDENCY OF ENTHALPY. 
+!     PTENDQ     : TENDENCY OF HUMIDITY.
+
+!---------------------------------------------------------------------
+
+! -  IMPLICIT ARGUMENTS.
+!    -------------------
+
+!     COMMON YOMCST : RG,RCPD,RCPV,RCW,RCS,RLVZER,RLSZER
+!     COMMON YOMPHY : NDPSFI,LCONDWT
+
+!---------------------------------------------------------------------  
+
+!     Methode.
+!     --------
+
+!     Author.
+!     -------
+!        see CPFHPFS and CPTEND
+
+!     Modifications.
+!     --------------
+!        95-11, merging CPFHPFS and CPTEND together and excluding 
+!               the compuations which are not necessary for simplified
+!               physical parametrization (M. Janiskova)
+
+
+!------------------------------------------------------------------------
+
+
+
+      USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV     ,RCW      ,
+     &            RCS      ,RLVZER   ,RLSZER
+      USE YOMPHY   , ONLY : NDPSFI
+
+      IMPLICIT LOGICAL (L)
+
+
+      REAL PDIFTQ (KPROMA,0:KFLEV), PDIFCQ (KPROMA,0:KFLEV),
+     & PDIFTS (KPROMA,0:KFLEV), PDIFCS (KPROMA,0:KFLEV),
+     & PFCCQL (KPROMA,0:KFLEV), PFCCQN (KPROMA,0:KFLEV),
+     & PFCSQL (KPROMA,0:KFLEV), PFCSQN (KPROMA,0:KFLEV),
+     & PFPLCL (KPROMA,0:KFLEV), PFPLCN (KPROMA,0:KFLEV),
+     & PFPLSL (KPROMA,0:KFLEV), PFPLSN (KPROMA,0:KFLEV)
+      REAL PFRSO  (KPROMA,0:KFLEV), PFRTH  (KPROMA,0:KFLEV)
+      REAL PSTRCU (KPROMA,0:KFLEV), PSTRCV (KPROMA,0:KFLEV),
+     & PSTRDU (KPROMA,0:KFLEV), PSTRDV (KPROMA,0:KFLEV),
+     & PSTRTU (KPROMA,0:KFLEV), PSTRTV (KPROMA,0:KFLEV)
+
+      REAL PRDELP(KPROMA,KFLEV),PAPHIF(KPROMA,KFLEV),
+     & PU(KPROMA,KFLEV),PV(KPROMA,KFLEV),PT(KPROMA,KFLEV),
+     & PQ(KPROMA,KFLEV)
+
+      REAL PTS(KPROMA), PQS(KPROMA), POROG(KPROMA)
+
+      REAL PTENDH (KPROMA,KFLEV), PTENDQ (KPROMA,KFLEV),
+     & PTENDU (KPROMA,KFLEV), PTENDV (KPROMA,KFLEV)
+
+!     ZH : ENTHALPIE = CpT + Phi + Ec
+      REAL ZH(KPROMA,KFLEV),ZGSDP(KPROMA,KFLEV),
+     & ZCP(KPROMA,KFLEV)
+!C
+      REAL ZFHSCL(KPROMA,0:KFLEV),ZFHSCN(KPROMA,0:KFLEV)
+      REAL ZFHSSL(KPROMA,0:KFLEV),ZFHSSN(KPROMA,0:KFLEV)
+      REAL ZFHPCL(KPROMA,0:KFLEV),ZFHPCN(KPROMA,0:KFLEV)
+      REAL ZFHPSL(KPROMA,0:KFLEV),ZFHPSN(KPROMA,0:KFLEV)
+      REAL ZFHP  (KPROMA,0:KFLEV),ZFP   (KPROMA,0:KFLEV)
+      REAL ZFEPFP(KPROMA,0:KFLEV)
+
+      REAL ZCPS (KPROMA)
+
+!*
+!     ---------------------------------------------------
+!     I - AUXILIARY CONSTANTS
+
+
+      ZDPSFI = REAL( NDPSFI )
+      ZCVMCD = RCPV - RCPD
+      ZCVMCW = RCPV - RCW
+      ZCVMCS = RCPV - RCS
+
+!*
+!     -----------------------------------------------------
+!     II - COMPUTATION OF Cp.
+
+
+! - TEMPORARY 2D
+
+!     ZCP  : VALUE OF ATMOSPHERIC Cp
+
+! - TEMPORARY 1D
+
+!     ZCPS  : SPECIFIC HEAT AT THE SURFACE
+
+      DO JLON=KSTART,KPROF 
+
+        ZCPS(JLON)=RCPD*(1.-PQS(JLON))+RCPV*PQS(JLON)
+        DO JLEV=1,KFLEV
+
+          ZCP(JLON,JLEV)=RCPD*(1.-PQ(JLON,JLEV))+RCPV*PQ(JLON,JLEV)
+        ENDDO
+      ENDDO
+
+!*
+!     ----------------------------------------------------------
+!     III - COMPUTATION OF THE FLUXES OF ENTHALPY AND SENSIBLE HEAT FOR
+!           PRECIPITATION AND CONDENSATION
+
+! - TEMPORARY 2D (0:KFLEV).
+
+!     ZFHSCL : CONVECTIVE SENSIBLE HEAT FLUX FOR LIQUID WATER.
+!     ZFHSCN : CONVECTIVE SENSIBLE HEAT FLUX FOR SNOW.
+!     ZFHSSL : STRATIFORM SENSIBLE HEAT FLUX FOR LIQUID WATER.
+!     ZFHSSN : STRATIFORM SENSIBLE HEAT FLUX FOR SNOW.
+!     ZFHPCL : FLUX OF ENTHALPY FOR LIQUID CONVECTIVE CONDENSATION.
+!     ZFHPCN : FLUX OF ENTHALPY FOR SNOW CONVECTIVE CONDENSATION.
+!     ZFHPSL : FLUX OF ENTHALPY FOR LIQUID STRATIFORM CONDENSATION.
+!     ZFHPSN : FLUX OF ENTHALPY FOR SNOW STRATIFORM CONDENSATION.
+!     ZFHP   : TOTAL FLUX OF ENTHALPY + SENSIBLE HEAT.
+!     ZFP    : TOTAL FLUX OF PRECIPITATIONS.
+!     ZFEPFP : PSEUDO-FLUX OF ENTHALPY FOR ENERGY OF PRECIPITATIONS.
+
+
+! --- COMPUTATION AT THE TOP.
+!     -----------------------
+
+
+      DO JLON=KSTART,KPROF
+        ZFHSCL(JLON,0)=PFPLCL(JLON,0)*PT(JLON,1)
+     &   *(RCW-RCPD*(1.-ZDPSFI))
+        ZFHSCN(JLON,0)=PFPLCN(JLON,0)*PT(JLON,1)
+     &   *(RCS-RCPD*(1.-ZDPSFI))
+        ZFHSSL(JLON,0)=PFPLSL(JLON,0)*PT(JLON,1)
+     &   *(RCW-RCPD*(1.-ZDPSFI))
+        ZFHSSN(JLON,0)=PFPLSN(JLON,0)*PT(JLON,1)
+     &   *(RCS-RCPD*(1.-ZDPSFI))
+
+        ZFHPCL(JLON,0)= - RLVZER * PFCCQL(JLON,0)
+        ZFHPCN(JLON,0)= - RLSZER * PFCCQN(JLON,0)
+        ZFHPSL(JLON,0)= - RLVZER * PFCSQL(JLON,0)
+        ZFHPSN(JLON,0)= - RLSZER * PFCSQN(JLON,0)
+
+        ZFP(JLON,0)= PFPLCL(JLON,0)+PFPLCN(JLON,0)
+     &   + PFPLSL(JLON,0)+PFPLSN(JLON,0)
+
+        ZFEPFP(JLON,0)= - ZDPSFI * ZCP(JLON,1) * PT(JLON,1) 
+     &   *   ZFP(JLON,0)
+
+        ZFHP(JLON,0) = ZFHSCL(JLON,0) + ZFHSCN(JLON,0) 
+     &   + ZFHSSL(JLON,0) + ZFHSSN(JLON,0) 
+     &   + ZFHPCL(JLON,0) + ZFHPCN(JLON,0) 
+     &   + ZFHPSL(JLON,0) + ZFHPSN(JLON,0) 
+     &   + ZFEPFP(JLON,0)
+      ENDDO
+
+
+! --- CALCULATION THE FLUXES AT THE LEVELS
+!     -------------------------------------
+
+      DO JLEV = 1 , KFLEV-1
+        DO JLON = KSTART , KPROF
+          ZTI = 0.5 * ( PT(JLON,JLEV) + PT(JLON,JLEV+1) )
+          ZCPI= 0.5 * ( ZCP(JLON,JLEV) + ZCP(JLON,JLEV+1) )
+
+          ZFHSCL(JLON,JLEV)=PFPLCL(JLON,JLEV)*ZTI
+     &     *(RCW-RCPD*(1.-ZDPSFI))
+          ZFHSCN(JLON,JLEV)=PFPLCN(JLON,JLEV)*ZTI
+     &     *(RCS-RCPD*(1.-ZDPSFI))
+          ZFHSSL(JLON,JLEV)=PFPLSL(JLON,JLEV)*ZTI
+     &     *(RCW-RCPD*(1.-ZDPSFI))
+          ZFHSSN(JLON,JLEV)=PFPLSN(JLON,JLEV)*ZTI
+     &     *(RCS-RCPD*(1.-ZDPSFI))
+
+          ZFHPCL(JLON,JLEV)= - RLVZER * PFCCQL(JLON,JLEV)
+          ZFHPCN(JLON,JLEV)= - RLSZER * PFCCQN(JLON,JLEV)
+          ZFHPSL(JLON,JLEV)= - RLVZER * PFCSQL(JLON,JLEV)
+          ZFHPSN(JLON,JLEV)= - RLSZER * PFCSQN(JLON,JLEV)
+
+          ZFP(JLON,JLEV)= PFPLCL(JLON,JLEV)+PFPLCN(JLON,JLEV)
+     &     + PFPLSL(JLON,JLEV)+PFPLSN(JLON,JLEV)
+
+          ZFEPFP(JLON,JLEV)= - ZDPSFI * ZCPI * ZTI * ZFP(JLON,JLEV)
+
+          ZFHP(JLON,JLEV) = ZFHSCL(JLON,JLEV) + ZFHSCN(JLON,JLEV) 
+     &     + ZFHSSL(JLON,JLEV) + ZFHSSN(JLON,JLEV) 
+     &     + ZFHPCL(JLON,JLEV) + ZFHPCN(JLON,JLEV) 
+     &     + ZFHPSL(JLON,JLEV) + ZFHPSN(JLON,JLEV) 
+     &     + ZFEPFP(JLON,JLEV)
+        ENDDO
+      ENDDO
+
+
+! --- SURFACE CALCULATIONS.
+!     ----------------------
+
+      DO JLON=KSTART,KPROF
+        ZFHSCL(JLON,KFLEV)=PFPLCL(JLON,KFLEV)*PTS(JLON)
+     &   *(RCW-RCPD*(1.-ZDPSFI))
+        ZFHSCN(JLON,KFLEV)=PFPLCN(JLON,KFLEV)*PTS(JLON)
+     &   *(RCS-RCPD*(1.-ZDPSFI))
+        ZFHSSL(JLON,KFLEV)=PFPLSL(JLON,KFLEV)*PTS(JLON)
+     &   *(RCW-RCPD*(1.-ZDPSFI))
+        ZFHSSN(JLON,KFLEV)=PFPLSN(JLON,KFLEV)*PTS(JLON)
+     &   *(RCS-RCPD*(1.-ZDPSFI))
+
+        ZFHPCL(JLON,KFLEV)= - RLVZER * PFCCQL(JLON,KFLEV)
+        ZFHPCN(JLON,KFLEV)= - RLSZER * PFCCQN(JLON,KFLEV)
+        ZFHPSL(JLON,KFLEV)= - RLVZER * PFCSQL(JLON,KFLEV)
+        ZFHPSN(JLON,KFLEV)= - RLSZER * PFCSQN(JLON,KFLEV)
+
+        ZFP(JLON,KFLEV)= PFPLCL(JLON,KFLEV)+PFPLCN(JLON,KFLEV)
+     &   + PFPLSL(JLON,KFLEV)+PFPLSN(JLON,KFLEV)
+
+        ZFEPFP(JLON,KFLEV)= - ZDPSFI * ZCPS(JLON) * PTS(JLON) 
+     &   * ZFP(JLON,KFLEV)
+
+        ZFHP(JLON,KFLEV) = ZFHSCL(JLON,KFLEV) + ZFHSCN(JLON,KFLEV) 
+     &   + ZFHSSL(JLON,KFLEV) + ZFHSSN(JLON,KFLEV) 
+     &   + ZFHPCL(JLON,KFLEV) + ZFHPCN(JLON,KFLEV) 
+     &   + ZFHPSL(JLON,KFLEV) + ZFHPSN(JLON,KFLEV) 
+     &   + ZFEPFP(JLON,KFLEV)
+      ENDDO
+
+!*
+!     ---------------------------------------------------------------
+!     IV - CALCULATION OF THE EVOLUTION Q AND dU/dT AND dH/dt
+!          (WITH H = CpT + Phi + Ec )
+
+
+      DO JLEV = 1, KFLEV
+        DO JROF = KSTART, KPROF
+
+          ZGSDP(JROF,JLEV)=RG*PRDELP(JROF,JLEV)
+
+          PTENDU(JROF,JLEV) = ZGSDP(JROF,JLEV)
+     &     *((PSTRCU(JROF,JLEV-1) - PSTRCU(JROF,JLEV)) 
+     &     + (PSTRDU(JROF,JLEV-1) - PSTRDU(JROF,JLEV)) 
+     &     + (PSTRTU(JROF,JLEV-1) - PSTRTU(JROF,JLEV)))
+
+          PTENDV(JROF,JLEV) = ZGSDP(JROF,JLEV)
+     &     *((PSTRCV(JROF,JLEV-1) - PSTRCV(JROF,JLEV)) 
+     &     + (PSTRDV(JROF,JLEV-1) - PSTRDV(JROF,JLEV)) 
+     &     + (PSTRTV(JROF,JLEV-1) - PSTRTV(JROF,JLEV)))
+
+          PTENDQ(JROF,JLEV) = ZGSDP(JROF,JLEV)
+     &     *((PDIFTQ(JROF,JLEV-1) - PDIFTQ(JROF,JLEV)) 
+     &     + (PDIFCQ(JROF,JLEV-1) - PDIFCQ(JROF,JLEV)) 
+     &     + (PFCCQL(JROF,JLEV-1) - PFCCQL(JROF,JLEV)) 
+     &     + (PFCCQN(JROF,JLEV-1) - PFCCQN(JROF,JLEV)) 
+     &     + (PFCSQL(JROF,JLEV-1) - PFCSQL(JROF,JLEV)) 
+     &     + (PFCSQN(JROF,JLEV-1) - PFCSQN(JROF,JLEV)))
+
+          PTENDH(JROF,JLEV) = ZGSDP(JROF,JLEV)
+     &     *((PFRSO (JROF,JLEV-1) - PFRSO (JROF,JLEV)) 
+     &     + (PFRTH (JROF,JLEV-1) - PFRTH (JROF,JLEV)) 
+     &     + (PDIFTS(JROF,JLEV-1) - PDIFTS(JROF,JLEV)) 
+     &     + (PDIFCS(JROF,JLEV-1) - PDIFCS(JROF,JLEV)) 
+     &     + (ZFHP  (JROF,JLEV-1) - ZFHP  (JROF,JLEV)))
+
+        ENDDO
+      ENDDO
+
+
+!*
+!------------------------------------------------------------------------
+!     V - EVENTUAL TRANSPORT OF DRY STATIC ENERGY, THE QUANTITY OF
+!         MOVEMENT BY RAIN 
+
+
+      IF ( NDPSFI.EQ.1 ) THEN
+
+! - CALCULATION OF THE ENTHALPY.
+!-------------------------------
+
+        DO JLEV = 1, KFLEV
+          DO JROF = KSTART, KPROF
+            ZH(JROF,JLEV) = ZCP(JROF,JLEV) * PT(JROF,JLEV) 
+     &         + PAPHIF(JROF,JLEV) + 0.5 * ( PU(JROF,JLEV)*PU(JROF,JLEV)
+     &         + PV(JROF,JLEV)*PV(JROF,JLEV) )
+            PTENDQ(JROF,JLEV) = PTENDQ(JROF,JLEV) 
+     &                        - ZGSDP(JROF,JLEV) * PQ(JROF,JLEV) 
+     &                        * (ZFP (JROF,JLEV-1) - ZFP (JROF,JLEV))
+            ZGSDP(JROF,JLEV)= - 0.5 * ZGSDP(JROF,JLEV)
+          ENDDO
+        ENDDO
+
+! - COMPUTATION AT THE TOP.
+!--------------------------
+
+        DO JROF = KSTART, KPROF
+          ZFPDP = ZGSDP(JROF,1) * ZFP(JROF,1)
+          PTENDU(JROF,1)=PTENDU(JROF,1)+ZFPDP*(PU(JROF,2)-PU(JROF,1))
+          PTENDV(JROF,1)=PTENDV(JROF,1)+ZFPDP*(PV(JROF,2)-PV(JROF,1))
+          PTENDH(JROF,1)=PTENDH(JROF,1)+ZFPDP*(ZH(JROF,2)-ZH(JROF,1))
+        ENDDO
+
+! - COMPUTATION IN THE MIDDLE.
+!------------------------------
+
+        DO JLEV = 2, KFLEV-1
+          DO JROF = KSTART, KPROF
+
+            PTENDU(JROF,JLEV) = PTENDU(JROF,JLEV) + ZGSDP(JROF,JLEV) 
+     &            *( ZFP(JROF,JLEV-1) * (PU(JROF,JLEV)-PU(JROF,JLEV-1)) 
+     &            +  ZFP(JROF,JLEV  ) * (PU(JROF,JLEV+1)-PU(JROF,JLEV)))
+
+            PTENDV(JROF,JLEV) = PTENDV(JROF,JLEV) + ZGSDP(JROF,JLEV) 
+     &            *( ZFP(JROF,JLEV-1) * (PV(JROF,JLEV)-PV(JROF,JLEV-1)) 
+     &            +  ZFP(JROF,JLEV  ) * (PV(JROF,JLEV+1)-PV(JROF,JLEV)))
+
+            PTENDH(JROF,JLEV) = PTENDH(JROF,JLEV) + ZGSDP(JROF,JLEV) 
+     &            *( ZFP(JROF,JLEV-1) * (ZH(JROF,JLEV)-ZH(JROF,JLEV-1)) 
+     &            +  ZFP(JROF,JLEV  ) * (ZH(JROF,JLEV+1)-ZH(JROF,JLEV)))
+
+          ENDDO
+        ENDDO
+
+! - CONDITION AT THE BOTTOM: OROGRAPHY.
+!--------------------------------------
+        DO JROF = KSTART, KPROF
+
+          PTENDU(JROF,KFLEV) = PTENDU(JROF,KFLEV)+ZGSDP(JROF,KFLEV)
+     &     *(ZFP(JROF,KFLEV-1) * (PU(JROF,KFLEV)-PU(JROF,KFLEV-1))
+     &     - 2. * ZFP(JROF,KFLEV) * PU(JROF,KFLEV) )
+          PTENDV(JROF,KFLEV) = PTENDV(JROF,KFLEV)+ZGSDP(JROF,KFLEV)
+     &     *(ZFP(JROF,KFLEV-1) * (PV(JROF,KFLEV)-PV(JROF,KFLEV-1))
+     &     - 2. * ZFP(JROF,KFLEV) * PV(JROF,KFLEV) )
+
+          PTENDH(JROF,KFLEV) = PTENDH(JROF,KFLEV)+ZGSDP(JROF,KFLEV)
+     &     *(ZFP(JROF,KFLEV-1) * (ZH(JROF,KFLEV)-ZH(JROF,KFLEV-1)) 
+     &     + 2. * ZFP(JROF,KFLEV) * ( (RCPD + ZCVMCD*PQS(JROF)) 
+     &     * PTS(JROF) + POROG(JROF) - ZH(JROF,KFLEV) ) )
+        ENDDO
+
+      ENDIF
+
+      RETURN
+      END SUBROUTINE CPTENDSM

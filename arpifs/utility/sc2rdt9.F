@@ -1,0 +1,340 @@
+      SUBROUTINE SC2RDT9(KSTA,KEND,KJUMP,KPCT,KFIELDS
+     & ,PDIVT9,PUT9,PVT9,PTT9,PQT9,PLT9,PIT9,PAT9,PO3T9,PSVT9,PSPT9
+     & ,PTT9L,PTT9M,PSPT9L,PSPT9M
+     & ,PSPD9,PSVD9,PSPD9L,PSVD9L,PSPD9M,PSVD9M
+     & ,PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9 )
+
+!**** *SC2WRG* - Write out gridpoint array to work file
+
+!     Purpose.  Write out the gridpoint array to work file
+!     --------  or alternativly copy to grid-point buffer.
+!               Optionally the fields are packed before writing out.
+!               Release gridpoint array.
+
+!**   Interface.
+!     ----------
+!        *CALL* *SC2WRG(...)*
+
+!        Explicit arguments :  KPROMA -  dimensioning         (input)
+!        --------------------  KPCT   - packet number         (input)
+!                              KFIELDS - number of fields     (input)
+!                              KGP   - pointer to array       (input)
+!                              KGPTSK - for ALLOCA            (input)
+!                              KIOGP- I/O unit for workfile   (input)
+!                              CDNAME - name for ALLOCA       (input)
+!                              PGPBUF - grid-point buffer     (input)
+!                              KBLEN  - length of PGPBUF      (input)
+!                              KSTAGPB - start adress in buf. (input)
+!                              LDWRITE - .TRUE. if write/copy (input)
+!                              KSTA    - start adress         (input)
+!                              KJUMP   - offset into gp array (input)
+!                              KEND    - end adress           (input)
+!                              KPACK   - packing factor       (input)
+!                              KEXPB - exp. bits fro packing  (input)
+!                              LDIO    - .TRUE. if IO scheme  (input)
+
+!        Implicit arguments :  None
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals. MIOWRITE - write routine from MIO package
+!     ---------- FILLB    - interface to packing routines
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+!        MIO documentation
+
+!     Author.
+!     -------
+!        Mats Hamrud  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 92-08-01
+!        Modified : 92-12-20 M.Hamrud - packing and compacting of fields
+!        Modified OCT 1995 by K. YESSAD:
+!          - Update dimension of P(X)NLT9 for accurate 2TL SL scheme.
+!        Modified : 96-03 A. Untch - grid-point prognostic ozone
+!        Modified : 96-05-05 L.Isaksen - Adapted for Message Passing
+!        Modified MAY 1996 by K. YESSAD and R. BUBNOVA:
+!          - SL scheme for non-hydrostatic model.
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NFTHER   ,NFPASS   ,
+     &            NPROMA   ,LGPL     ,LGPI     ,LGPA     ,LGPO3    ,
+     &            LSPL     ,LSPI     ,LSPA
+      USE YOMCT0   , ONLY : LIOTMDT  ,LTWOTL   ,LNHDYN
+      USE YOMIOS   , ONLY : NIOTMDT  ,NPCKFT9  ,NEXPBT9
+      USE YOMGT9B  , ONLY : NLENGT9B ,GT9BUF   ,NSTAGT9B
+
+      IMPLICIT LOGICAL (L)
+
+
+      REAL PDIVT9  (NPROMA,NFLEVG)
+      REAL PUT9    (NPROMA,NFLEVG)
+      REAL PVT9    (NPROMA,NFLEVG)
+      REAL PTT9    (NPROMA,NFLEVG)
+      REAL PQT9    (NPROMA,NFLEVG)
+      REAL PLT9    (NPROMA,NFLEVG)
+      REAL PIT9    (NPROMA,NFLEVG)
+      REAL PAT9    (NPROMA,NFLEVG)
+      REAL PSVT9   (NPROMA,NFLEVG,NFPASS)
+      REAL PO3T9   (NPROMA,NFLEVG)
+      REAL PSPT9   (NPROMA)
+      REAL PTT9L   (NPROMA,NFLEVG)
+      REAL PTT9M   (NPROMA,NFLEVG)
+      REAL PSPT9L  (NPROMA)
+      REAL PSPT9M  (NPROMA)
+      REAL PSPD9   (NPROMA,NFLEVG)
+      REAL PSVD9   (NPROMA,NFLEVG)
+      REAL PSPD9L  (NPROMA,NFLEVG)
+      REAL PSVD9L  (NPROMA,NFLEVG)
+      REAL PSPD9M  (NPROMA,NFLEVG)
+      REAL PSVD9M  (NPROMA,NFLEVG)
+      REAL PEDOTT9 (NPROMA,NFLEVG)
+      REAL PUNLT9  (NPROMA,NFLEVG,2)
+      REAL PVNLT9  (NPROMA,NFLEVG,2)
+      REAL PTNLT9  (NPROMA,NFLEVG,2)
+      REAL PSPNLT9 (NPROMA,NFLEVG,2)
+      REAL PSVDNLT9(NPROMA,NFLEVG)
+      REAL PSPDNLT9(NPROMA,NFLEVG)
+      REAL PYNLT9  (NPROMA,NFLEVG)
+
+      REAL ZGPB    (((NPROMA*KFIELDS-1)/512+1)*512)
+      INTEGER LOC
+
+      INTERFACE
+#include "emptb.h"
+      END INTERFACE
+
+!     ------------------------------------------------------------------
+
+
+!*       1.    WRITE OUT GRIDPOINT ARRAY.
+!              --------------------------
+
+!*       1.1       CALCULATE LENGTHS
+
+      ILEN   = NPROMA*KFIELDS
+      IWORDS = KEND-KSTA+1
+
+!*       1.2       WRITE OUT BUFFER
+
+      IF(LIOTMDT) THEN
+        IZGPB = LOC(ZGPB)
+        IREC=KPCT-NDGSA+1
+        ILENR=0
+        CALL MIOREAD(NIOTMDT,IREC,ILENR,IZGPB,'WAIT')
+        ISTA=1
+      ELSE
+        ISTAGPB = NSTAGT9B(KPCT)+1+KJUMP*KFIELDS
+        ILENB   = NLENGT9B
+      ENDIF  
+
+      IF (LTWOTL) THEN
+        IF(LIOTMDT) THEN
+          DO JF=1,NFLEVG  
+            CALL EMPTB(IWORDS,PUT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PVT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PEDOTT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PUNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PUNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PVNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PVNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PTNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PTNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF,1),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF,2),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            IF (LNHDYN) THEN
+              CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+          ENDDO
+        ELSE  
+          DO JF=1,NFLEVG
+            CALL EMPTB(IWORDS,PUT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PVT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PEDOTT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PUNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PUNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PVNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PVNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PTNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PTNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF,1),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF,2),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            IF (LNHDYN) THEN
+              CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+          ENDDO
+        ENDIF
+      ELSE  
+        IF(LIOTMDT) THEN
+          DO JF=1,NFLEVG  
+            CALL EMPTB(IWORDS,PDIVT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PUT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PVT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &       NPCKFT9,NEXPBT9)
+            IF(NFTHER.GT.0) THEN
+              CALL EMPTB(IWORDS,PTT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PQT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PTT9L(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PTT9M(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LSPL.OR.LGPL) THEN
+              CALL EMPTB(IWORDS,PLT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LSPI.OR.LGPI) THEN
+              CALL EMPTB(IWORDS,PIT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LSPA.OR.LGPA) THEN
+              CALL EMPTB(IWORDS,PAT9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LGPO3) THEN
+              CALL EMPTB(IWORDS,PO3T9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LNHDYN) THEN
+              CALL EMPTB(IWORDS,PSPD9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSVD9(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSPD9L(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSVD9L(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSPD9M(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSVD9M(KSTA,JF),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+          ENDDO  
+          DO JVAR=1,NFPASS
+            DO JF=1,NFLEVG
+              CALL EMPTB(IWORDS,PSVT9(KSTA,JF,JVAR),ZGPB,ILENR,ISTA,
+     &         NPCKFT9,NEXPBT9)
+            ENDDO
+          ENDDO  
+          CALL EMPTB(IWORDS,PSPT9(KSTA),ZGPB,ILENR,ISTA,
+     &     NPCKFT9,NEXPBT9)
+          CALL EMPTB(IWORDS,PSPT9L(KSTA),ZGPB,ILENR,ISTA,
+     &     NPCKFT9,NEXPBT9)
+          CALL EMPTB(IWORDS,PSPT9M(KSTA),ZGPB,ILENR,ISTA,
+     &     NPCKFT9,NEXPBT9)
+        ELSE
+          DO JF=1,NFLEVG  
+            CALL EMPTB(IWORDS,PDIVT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PUT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            CALL EMPTB(IWORDS,PVT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &       NPCKFT9,NEXPBT9)
+            IF(NFTHER.GT.0) THEN
+              CALL EMPTB(IWORDS,PTT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PQT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PTT9L(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &        NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PTT9M(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LSPL.OR.LGPL) THEN
+              CALL EMPTB(IWORDS,PLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LSPI.OR.LGPI) THEN
+              CALL EMPTB(IWORDS,PIT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LSPA.OR.LGPA) THEN
+              CALL EMPTB(IWORDS,PAT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LGPO3) THEN
+              CALL EMPTB(IWORDS,PO3T9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+            IF(LNHDYN) THEN
+              CALL EMPTB(IWORDS,PSPD9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSVD9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSPD9L(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSVD9L(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSPD9M(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+              CALL EMPTB(IWORDS,PSVD9M(KSTA,JF),GT9BUF,ILENB,ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDIF
+          ENDDO  
+
+          DO JVAR=1,NFPASS
+            DO JF=1,NFLEVG
+              CALL EMPTB(IWORDS,PSVT9(KSTA,JF,JVAR),GT9BUF,ILENB,
+     &         ISTAGPB,
+     &         NPCKFT9,NEXPBT9)
+            ENDDO
+          ENDDO  
+
+          CALL EMPTB(IWORDS,PSPT9(KSTA),GT9BUF,ILENB,ISTAGPB,
+     &     NPCKFT9,NEXPBT9)
+          CALL EMPTB(IWORDS,PSPT9L(KSTA),GT9BUF,ILENB,ISTAGPB,
+     &     NPCKFT9,NEXPBT9)
+          CALL EMPTB(IWORDS,PSPT9M(KSTA),GT9BUF,ILENB,ISTAGPB,
+     &     NPCKFT9,NEXPBT9)
+        ENDIF
+      ENDIF 
+
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE SC2RDT9
+

@@ -1,0 +1,855 @@
+      SUBROUTINE DUPLI
+
+!**** SUBROUTINE DUPLI - REMOVE DUPLICATED AIREPS GLOBALLY
+
+!          HEIKKI JARVINEN   ECMWF          30/DEC/1996
+
+!*    PURPOSE
+!     -------
+
+!        SEARCH GLOBALLY FOR DUPLICATED (AIREP) DATA. USUALLY, THERE
+!     ARE AIREP REPORTS THAT HAVE THE SAME DATE/TIME, ROUGHLY THE SAME
+!     LOCATION AND, AT LEAST PARTIALLY, THE SAME DATA. THE STATION ID
+!     IS USUALLY SLIGHTLY DIFFERENT. THE PURPOSE IS TO SELECT THE BEST
+!     DATA AND TO THE REMOVE REDUNDANCIES.
+!     THE SEARCH IS DONE GLOBALLY, AS ONLY THE THE RESULT IS REPRODU-
+!     CIBLE. WE CANNOT RELY ON THE UNDERLYING ASSUMPTION THAT ALL THESE
+!     (AIREP) REPORTS ARE WITHIN THE SAME PROCESSOR!
+
+!     REMOVE DUPLICATED AIREPS.
+!       - DUPLICATES: SAME REPORT MAY APPEAR UNDER SLIGHTLY DIFFERENT
+!         STATION IDENTIFIER.  THE BEST DATA IS RETAINED AND REDUNDAN-
+!         CIES REMOVED. THE CHECK IS PERFORMED HERE SO THAT IT DOES
+!         NOT AFFECT THE CREATION OF GLOBAL AIREP ARRAY WHICH SHOULD
+!         ONLY CONTAIN ACTIVE UNIQUE AIREP REPORTS
+!       - THE REMOVAL MUST NOT RELY ON HAVING REPORTS FROM THE SAME
+!         PLATFORM ON THE SAME PROCESSOR.
+!       - THE AIREPS ARE COPIED INTO A GLOBAL ARRAY OF REPORTS. ALSO
+!         AN ARRAY WITH THE MINIMUM NECESSARY INFORMATION IS CREATED.
+!         THESE ARRAYS ARE COMMUNICATED AMONG THE PROCESSORS.
+!       - THE LATTER ARRAY IS ALSO SORTED ACCORDING TO TIME AND THE
+!         UNIQUE SEQUENCE NUMBER OF THE REPORT. OTHERWISE IT ISN'T
+!         POSSIBLE TO REPRODUCE THE RESULT OF THINNING WITH A
+!         DIFFERENT COMPUTER CONFIGURATION.
+
+!*    INTERFACE
+!     ---------
+
+!     ***CALL DUPLI
+
+!        DUPLI IS CALLED BY SUBROUTINE DECIS
+
+!*    METHOD
+!     ------
+
+!*    EXTERNALS
+!     ---------
+
+!        GERSTA  - GET THE REPORT STATUS
+!        GENADA  - GET NUMBER OF ACTIVE DATA IN THE REPORT
+!        GLOBAL  - CALCULATE THE GLOBAL SUM
+!        COLLECT - MAKE 'ALL-TO-ALL' DISTRIBUTION
+!        REFTIM  - GET THE REFERENCE TIME
+!        KEYSORT - SORT A 2-DIM ARRAY
+!        GEDSTA  - GET THE DATUM STATUS
+!        CHDSTA  - CHANGE THE DATUM STATUS
+!        CHDEVE  - CHANGE THE DATUM EVENT
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIMO  , ONLY : NOBFNUM
+      USE YOMCT0   , ONLY : NPROC    ,LMESSP
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MOBPNT
+      USE YOMCMDDR , ONLY : NCD1NAI
+      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMONM   ,
+     &            NCMOCH   ,NCMDAT   ,NCMETM   ,NCMNLV   ,NCMSID   ,
+     &            NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP   ,NCMOMF   ,
+     &            NCMFGE
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB   ,NSETOT
+      USE YOMCOCTP , ONLY : NAIREP
+      USE YOMANA   , ONLY : NANDAT   ,NANTIM
+      USE YOMANCS  , ONLY : RDEGREES
+      USE YOMSCC   , ONLY : LSCDPR
+      USE YOMVNMB  , ONLY : NVNUMB
+      USE YOMNMEV  , ONLY : ND1EVENT
+      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+      USE YOMMPI   , ONLY : MREALT
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTEGER IRSTA(4), IDSTA(4), ISUM(2), IILEVS(20), IISQNS(20)
+      REAL,POINTER     :: ZGLPOI(:,:)
+      REAL,ALLOCATABLE :: ZGLAIR(:)
+      CHARACTER(LEN=8) CLRFID, CLOBID
+
+#include "fcobs.h"
+
+      INTERFACE GLOBAL
+#include "int_global.h"
+#include "real_global.h"
+      END INTERFACE
+      INTERFACE COLLECT
+#include "int_collect.h"
+#include "real_collect.h"
+      END INTERFACE
+      INTERFACE KEYSORT
+#include "real_keysort.h"
+      END INTERFACE
+
+!     ------------------------------------------------------------------
+
+!*       0.       INITIALIZE
+!                 ----------
+!*
+!           0.1   INFORM
+
+      WRITE(NULOUT,'('' *** REMOVE DUPLICATED AIREPS *'')')
+!*
+!           0.2   CHECK NUMBER OF OBSERVATION FILES
+
+      IF(NOBFNUM.NE.1) THEN
+        WRITE(NULOUT,'('' ERROR IN DUPLI '')')
+        WRITE(NULOUT,'('' - NUMBER OF OBSERVATION FILES '',I4)') NOBFNUM
+        CALL ABOR1('DUPLI: ERROR 1')
+      ENDIF
+!*
+!           0.3   NUMBER OF REPORTS IN GLOBAL TIME-LOCATION ARRAYS
+
+      INUM = 0
+      ILEN = 0
+      ISUM(:) = 0
+
+!     ------------------------------------------------------------------
+
+!*       1.       CALCULATE THE LENGTHS OF THE GLOBAL AIREP ARRAYS
+!                 ------------------------------------------------
+!*
+!           1.1   LOOP OVER THE SETS
+
+      SET_LOOP1: DO JSET = 1, NSETOT
+!*
+!           1.2   SELECT OBSERVATION TYPES
+
+
+        IOBTYP = MOD(MTYPOB(JSET),100)
+        IF(IOBTYP.NE.NAIREP) CYCLE SET_LOOP1
+!*
+!           1.3   LOOP OVER THE OBSERVATIONS
+
+        OBS_LOOP1: DO JOBS = 1, MLNSET(JSET)
+
+!*          1.4   FIND OUT OBSERVATION POINTER
+
+          IABNOB = MABNOB(JOBS,JSET)
+          ICURPO = MOBPNT(IABNOB)
+          ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
+          ICMRLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+          ICDTYP = IBITS(ICMOCH,NCDTBP,NCDTOC)
+
+!*          1.5   ACCEPT ACTIVE REPORTS ONLY
+
+          CALL GERSTA(ROBSAR(ICURPO+1),ICMRLN,INSTA,IRSTA)
+          IF(IRSTA(2).EQ.1 .OR. IRSTA(3).EQ.1 .OR. IRSTA(4).EQ.1) THEN
+            CYCLE OBS_LOOP1
+          ENDIF
+
+!*          1.6   ACCEPT ONLY REPORTS CONTAINING ACTIVE DATA
+
+          CALL GENADA(ROBSAR(ICURPO+1),ICMRLN,INOACD)
+          IF(INOACD.EQ.0) THEN
+            CYCLE OBS_LOOP1
+          ENDIF
+
+!*          1.7   NUMBER AND VOLUME OF AIREP REPORTS
+
+          INUM = INUM + 1
+          ILEN = ILEN + ICMRLN
+
+!*          1.8   CLOSE THE LOOP OVER CURRENT SET
+
+        ENDDO OBS_LOOP1
+
+!*          1.9   CLOSE THE LOOP OVER THE SETS
+
+      ENDDO SET_LOOP1
+!*
+!     ------------------------------------------------------------------
+
+!        2.       ALLOCATE THE GLOBAL ARRAYS
+!                 --------------------------
+
+!*          2.0   INFORM LOCAL NUMBER AND CHECK FOR CONSISTENCY
+
+      IF(LSCDPR) THEN
+        WRITE(NULOUT,'('' *** LOCAL AIREP ARRAY: '')')
+        WRITE(NULOUT,'(''     - NUMBER     '',1X,I8)') INUM
+        WRITE(NULOUT,'(''     - LENGTH     '',1X,I8)') ILEN
+      ENDIF
+
+      ICD1NAI = MOBDD1(NCD1NAI,NOBFNUM)
+      IF(INUM.GT.ICD1NAI) THEN
+        WRITE(NULOUT,'('' ERROR: CMA vs DDR INCONSISTENT IN DUPLI '')')
+        CALL ABOR1('DUPLI: CMA vs DDR INCONSISTENT')
+      ENDIF
+
+!*          2.1   STORE NUMBERS OF REPORTS LOCALLY
+
+      ILNUM = INUM
+      ILLEN = ILEN
+
+!*          2.2   SUM GLOBALLY THE ARRAY LENGTHS
+
+      IF(LMESSP) THEN
+        ISUM(1) = INUM
+        ISUM(2) = ILEN
+
+        CALL GLOBAL('SUM',NULOUT,ISUM,SIZE(ISUM),-1)
+
+        IGNUM = ISUM(1)
+        IGLEN = ISUM(2)
+      ENDIF
+
+!*          2.3   INFORM AND CHECK GLOBAL DIMENSION
+
+      IF(LSCDPR) THEN
+        WRITE(NULOUT,'('' *** GLOBAL AIREP ARRAY: '')')
+        WRITE(NULOUT,'(''     - NUMBER     '',1X,I8)') IGNUM
+        WRITE(NULOUT,'(''     - LENGTH     '',1X,I8)') IGLEN
+      ENDIF
+      IF(IGNUM.EQ.0 .AND. IGLEN.EQ.0) GOTO 7
+
+!*          2.4   ALLOCATE THE GLOBAL ARRAYS
+
+!*             2.4.1   GLOBAL TIME-LOCATION AIREP ARRAY
+
+      WRITE(NULOUT,'('' *** DUPLI ALLOCATION :: '')')
+
+      ALLOCATE(ZGLPOI(5,IGNUM))
+      WRITE(NULOUT,9990) 'ZGLPOI   ',SIZE(ZGLPOI), SHAPE(ZGLPOI)
+
+!*             2.4.2   GLOBAL ARRAY OF AIREPS
+
+      ALLOCATE(ZGLAIR(IGLEN))
+      WRITE(NULOUT,9990) 'ZGLAIR   ',SIZE(ZGLAIR), SHAPE(ZGLAIR)
+
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+!*          2.5   INITIALIZE DIMENSIONS AND GLOBAL ARRAYS
+
+      INUM = 0
+      ILEN = 0
+      IPOI = 0
+      ZGLPOI(:,:) = 0.
+      ZGLAIR(:) = 0.
+!*
+!     ------------------------------------------------------------------
+
+!        3.       FILL THE GLOBAL ARRAYS
+!                 ----------------------
+!*
+!           3.0   LOOP OVER THE SETS (IF ANY LOCAL AIREPS)
+
+      SET_LOOP2: DO JSET = 1, NSETOT
+
+        IF(ILNUM.EQ.0) EXIT SET_LOOP2
+!*
+!           3.1   SELECT OBSERVATION TYPES
+
+
+        IOBTYP = MOD(MTYPOB(JSET),100)
+        IF(IOBTYP.NE.NAIREP) CYCLE SET_LOOP2
+!*
+!           3.2   LOOP OVER THE OBSERVATIONS
+
+        OBS_LOOP2: DO JOBS = 1, MLNSET(JSET)
+
+!*          3.3   FIND OUT OBSERVATION POINTER
+
+          IABNOB = MABNOB(JOBS,JSET)
+          ICURPO = MOBPNT(IABNOB)
+          ICMRLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+          ICMHLN = INTREA(ROBSAR(ICURPO+NCMHLN))
+          ICMONM = INTREA(ROBSAR(ICURPO+NCMONM))
+          ICMOCH = INTREA(ROBSAR(ICURPO+NCMOCH))
+          ICDTYP = IBITS(ICMOCH,NCDTBP,NCDTOC)
+          IOWNPE = MYPROC
+
+!*          3.4   ACCEPT ACTIVE REPORTS ONLY
+
+          CALL GERSTA(ROBSAR(ICURPO+1),ICMRLN,INSTA,IRSTA)
+          IF(IRSTA(2).EQ.1 .OR. IRSTA(3).EQ.1 .OR. IRSTA(4).EQ.1) THEN
+            CYCLE OBS_LOOP2
+          ENDIF
+
+!*          3.5   ACCEPT ONLY REPORTS CONTAINING ACTIVE DATA
+
+          CALL GENADA(ROBSAR(ICURPO+1),ICMRLN,INOACD)
+          IF(INOACD.EQ.0) THEN
+            CYCLE OBS_LOOP2
+          ENDIF
+
+!*          3.6   AIREP REPORTS
+
+!*             3.6.0   UPDATE COUNTER
+
+          INUM = INUM + 1
+          ILEN = ILEN + ICMRLN
+!*
+!              3.6.1   OWNER PROCESSOR ID
+
+          ZGLPOI( 1,INUM) = REAINT(IOWNPE)
+!*
+!              3.6.2   POINTER TO REPORT IN LOCAL ROBSAR
+
+          ZGLPOI( 2,INUM) = REAINT(ICURPO)
+!*
+!              3.6.3   POINTER TO REPORT IN GLOBAL AIREP ARRAY
+
+          ZGLPOI( 3,INUM) = -1.
+!*
+!              3.6.4   UNIQUE OBSERVATION SEQUENCE NUMBER
+
+          ZGLPOI( 4,INUM) = REAINT(ICMONM)
+!*
+!              3.6.5   A KEY FOR FURTHER SORTING
+
+          ZGLPOI( 5,INUM) = 0.
+!*
+!              3.6.6   COPY THE AIREP REPORT TO GLOBAL ARRAY
+
+          DO J = 1, ICMRLN
+            ZGLAIR(IPOI+J) = ROBSAR(ICURPO+J)
+          ENDDO
+!*
+!              3.6.7   UPDATE POINTER TO REPORT
+
+          IPOI = IPOI + ICMRLN
+
+!*          3.7    CLOSE THE LOOP OVER CURRENT SET
+
+        ENDDO OBS_LOOP2
+
+!*          3.8    CLOSE THE LOOP OVER THE SETS
+
+      ENDDO SET_LOOP2
+
+!*          3.9    JUST TEST THE DIMENSIONS
+
+      IF(ILNUM.NE.INUM .OR.
+     &   ILLEN.NE.ILEN) THEN
+        WRITE(NULERR,'('' ERROR (1) IN DUPLI '')')
+        WRITE(NULERR,'('' - NUMBERS '',2(1X,I6))') ILNUM,INUM
+        WRITE(NULERR,'('' - LENGTHS '',2(1X,I6))') ILLEN,ILEN
+        CALL ABOR1('DUPLI: ERROR IN DIMENSIONS')
+      ENDIF
+
+!*          3.10   MAKE A FORMAL CHECK OF THE LOCAL ARRAY
+
+      IF(ILNUM.EQ.0) GOTO 3100
+      IPO = 0
+      INU = 0
+ 3101 IRLN = INTREA(ZGLAIR(IPO+NCMRLN))
+      IPO = IPO + IRLN
+      INU = INU + 1
+      IF(IRLN.EQ.0) THEN
+        WRITE(NULOUT,'('' FAILURE IN FORMAL CHECK (1) '',6I10)')
+     &    MYPROC,IRLN,IPO,ILLEN,INU,ILNUM
+        DO J = 1, 50
+          WRITE(NULOUT,'('' ZGLAIR '',I2,F12.3)') IPO+J,ZGLAIR(IPO+J)
+        ENDDO
+        CALL ABOR1('DUPLI: FORMAL CHECK (1)')
+      ENDIF
+      IF(IPO.LT.ILLEN) THEN
+        GOTO 3101
+      ELSEIF(IPO.EQ.ILLEN) THEN
+        GOTO 3102
+      ELSE
+        WRITE(NULOUT,'('' FAILURE IN FORMAL CHECK (2) '',5I10)')
+     &      MYPROC,IPO,ILLEN,INU,ILNUM
+        CALL ABOR1('DUPLI: FORMAL CHECK (2)')
+      ENDIF
+ 3102 IF(INU.NE.ILNUM) THEN
+        WRITE(NULOUT,'('' FAILURE IN FORMAL CHECK (3) '',5I10)')
+     &      MYPROC,IPO,ILLEN,INU,ILNUM
+        CALL ABOR1('DUPLI: FORMAL CHECK (3)')
+      ENDIF
+ 3100 CONTINUE
+
+!*          3.10   COMMUNICATE THE POINTER ARRAY
+
+      IF(LMESSP) THEN
+        IF(SIZE(ZGLPOI).GT.0) THEN
+          INUM_OUT = INUM
+          CALL COLLECT(NULOUT,
+     &      ZGLPOI,SIZE(ZGLPOI,DIM=1),SIZE(ZGLPOI,DIM=2),0,
+     &      INUM_OUT,-1)
+        ENDIF
+
+!*          3.11   COMMUNICATE THE GLOBAL AIREP ARRAY
+
+!*             3.11.1   COLLECT LOCAL ARRAYS TO PROCESSOR 1
+
+        ITAG = 123456
+        INEWPO = ILEN
+        IF(MYPROC.NE.1) THEN
+          CALL MPE_SEND(
+     &         ZGLAIR(1:ILEN),ILEN,MREALT,NPRCIDS(1),ITAG,0,0,0,IERR)
+          IF(LSCDPR)
+     &      WRITE(NULOUT,'('' MPE_SEND (PE #) '',3I10)')
+     &            MYPROC,ILEN,ITAG
+          IF(IERR.LT.0) CALL ABOR1(' DUPLI : ERROR (1) IN MPE_SEND ')
+        ELSE
+          DO JIPR = 2, NPROC
+            IBFLENR=IGLEN-INEWPO
+            CALL MPE_RECV(
+     &           ZGLAIR(INEWPO+1),IBFLENR,MREALT,-1,ITAG,0,0,0,IRLN
+     &          ,ISOU,ITTT,IERR)
+            IF(LSCDPR)
+     &        WRITE(NULOUT,'('' MPE_RECV (PE 1) '',5I10)')
+     &              MYPROC,IBFLENR,IRLN,ISOU,ITTT
+            IF(IERR.LT.0) CALL ABOR1(' DUPLI : ERROR (1) IN MPE_RECV ')
+            INEWPO = INEWPO + IRLN
+          ENDDO
+        ENDIF
+
+        IF(MYPROC.EQ.1 .AND. INEWPO.NE.IGLEN) THEN
+          WRITE(NULOUT,'('' MESSAGE ERROR '',2I10)') INEWPO,IGLEN
+          CALL ABOR1(' DUPLI : MESSAGE ERROR AT PROCESSOR 1 ')
+        ENDIF
+
+!*             3.11.2   BROADCAST GLOBAL ARRAY FROM PROCESSOR 1
+
+        ITAG = ITAG + 1
+        IF(MYPROC.NE.1) THEN
+          CALL MPE_RECV(
+     &         ZGLAIR,IGLEN,MREALT,NPRCIDS(1),ITAG,0,0,0,IRLN
+     &        ,ISOU,ITTT,IERR)
+          IF(LSCDPR)
+     &      WRITE(NULOUT,'('' MPE_RECV (PE #) '',5I10)')
+     &            MYPROC,ITAG,IRLN,ISOU,ITTT
+          IF(IERR.LT.0) CALL ABOR1(' DUPLI : ERROR (2) IN MPE_RECV ')
+        ELSE
+          DO JIPR = 2, NPROC
+            IDESTI=NPRCIDS(JIPR)
+            CALL MPE_SEND(
+     &           ZGLAIR,IGLEN,MREALT,IDESTI,ITAG,0,0,0,IERR)
+            IF(LSCDPR)
+     &        WRITE(NULOUT,'('' MPE_SEND (PE 1) '',4I10)')
+     &              MYPROC,IGLEN,IDESTI,ITAG
+            IF(IERR.LT.0) CALL ABOR1(' DUPLI : ERROR (2) IN MPE_SEND ')
+          ENDDO
+        ENDIF
+      ENDIF
+
+!*          3.12   MAKE A FORMAL CHECK OF THE GLOBAL ARRAY
+
+      IPO = 0
+      INU = 0
+ 3120 IRLN = INTREA(ZGLAIR(IPO+NCMRLN))
+      IPO = IPO + IRLN
+      INU = INU + 1
+      IF(IRLN.EQ.0) THEN
+        WRITE(NULOUT,'('' FAILURE IN FORMAL CHECK (4) '',8I10)')
+     &    MYPROC,IRLN,IPO,IGLEN,ILLEN,INU,IGNUM,ILNUM
+        DO J = 1, 50
+          WRITE(NULOUT,'('' ZGLAIR '',I3,F10.3)') IPO+J,ZGLAIR(IPO+J)
+        ENDDO
+        CALL ABOR1('DUPLI: FORMAL CHECK (4)')
+      ENDIF
+      IF(IPO.LT.IGLEN) THEN
+        GOTO 3120
+      ELSEIF(IPO.EQ.IGLEN) THEN
+        GOTO 3130
+      ELSE
+        WRITE(NULOUT,'('' FAILURE IN FORMAL CHECK (5) '',5I10)')
+     &      MYPROC,IPO,IGLEN,INU,IGNUM
+        CALL ABOR1('DUPLI: FORMAL CHECK (5)')
+      ENDIF
+ 3130 IF(INU.NE.IGNUM) THEN
+        WRITE(NULOUT,'('' FAILURE IN FORMAL CHECK (6) '',5I10)')
+     &      MYPROC,IPO,IGLEN,INU,IGNUM
+        CALL ABOR1('DUPLI: FORMAL CHECK (6)')
+      ENDIF
+
+!*          3.13   ASSIGN THE POINTERS TO THE GLOBAL ARRAY
+
+      ICURPO = 0
+      OUTER_LOOP1: DO JOUT = 1, IGNUM
+        IRLN = INTREA(ZGLAIR(ICURPO+NCMRLN))
+        IONM = INTREA(ZGLAIR(ICURPO+NCMONM))
+        INNER_LOOP1: DO JINN = 1, IGNUM
+          IBNM = INTREA(ZGLPOI( 4,JINN))
+          IF(IONM.EQ.IBNM) THEN
+            ZGLPOI( 3,JINN) = REAINT(ICURPO)
+            EXIT INNER_LOOP1
+          ENDIF
+        ENDDO INNER_LOOP1
+        ICURPO = ICURPO + IRLN
+      ENDDO OUTER_LOOP1
+
+!*          3.14   CHECK FOR UNDEFINED POINTERS
+
+      DO JOBS = 1, IGNUM
+        IPO = INTREA(ZGLPOI( 3,JOBS))
+        IF(IPO.EQ.-1) THEN
+          WRITE(NULOUT,'('' UNDEFINED POINTERS: '',2I10)') IPO,JOBS
+          CALL ABOR1('DUPLI: UNDEFINED POINTERS')
+        ENDIF
+      ENDDO
+
+!*          3.15   CHECK THE POINTER TO LOCAL ROBSAR
+
+      DO JOBS = 1, IGNUM
+        IOWN = INTREA(ZGLPOI( 1,JOBS))
+        IF(IOWN.EQ.MYPROC) THEN
+          IPOI = INTREA(ZGLPOI( 3,JOBS))
+          IGNM = INTREA(ZGLAIR( IPOI+NCMONM))
+          IONM = INTREA(ZGLPOI( 4,JOBS))
+          ILOC = INTREA(ZGLPOI( 2,JOBS))
+          ILNM = INTREA(ROBSAR(ILOC+NCMONM))
+          IF(IONM.NE.IGNM .OR. IONM.NE.ILNM) THEN
+            WRITE(NULOUT,'('' MISMATCH (1) IN ARRAYS: '',5I10)')
+     &            IGNUM,IOWN,IONM,IGNM,ILNM
+            CALL ABOR1('DUPLI: ERROR (1) IN ARRAY POINTERS')
+          ENDIF
+        ENDIF
+      ENDDO
+
+!*          3.16   INFORM
+
+      IF(LSCDPR) THEN
+        WRITE(NULOUT,'('' *** GLOBAL AIREP ARRAYS FORMED '')')
+        WRITE(NULOUT,'(''     - NUMBER OF AIREPS    '',I6)') IGNUM
+        WRITE(NULOUT,'(''     - LENGTH              '',I6)') IGLEN
+      ENDIF
+
+!*          3.17   CONTINUE IF ANY LOCAL AIREPS
+
+      IF(ILNUM.EQ.0) GOTO 6300
+!*
+!     ------------------------------------------------------------------
+
+!        4.       SORT THE AIREPS (globally) IN TIME
+!                 ----------------------------------
+
+!*          4.0    INFORM
+
+      IF(LSCDPR) THEN
+        WRITE(NULOUT,'('' *** SORTING STARTING IN DUPLI '')')
+        IF(MYPROC.EQ.1) THEN
+          DO JOBS = 1, 50
+            IPO  = INTREA(ZGLPOI( 3,JOBS))
+            IDA  = INTREA(ZGLAIR(IPO+NCMDAT))
+            ITI  = INTREA(ZGLAIR(IPO+NCMETM))
+            INM1 = INTREA(ZGLAIR(IPO+NCMONM))
+            INM2 = INTREA(ZGLPOI( 4,JOBS))
+            WRITE(NULOUT,'(''     - '',I3,'' DATE '',I10,
+     &                     '' TIME '',I10,'' O.NM  '',2I10)')
+     &                     JOBS,IDA,ITI,INM1,INM2
+          ENDDO
+        ENDIF
+      ENDIF
+
+!           4.1   LOOP OVER ALL THE OBSERVATIONS
+
+      OBS_LOOP: DO JOBS = 1, IGNUM
+
+!*          4.2   FIND OUT OBSERVATION POINTER, DATE AND TIME
+
+        ICURPO = INTREA(ZGLPOI( 3,JOBS))
+        IOBDAT = INTREA(ZGLAIR(ICURPO+NCMDAT))
+        IOBTIM = INTREA(ZGLAIR(ICURPO+NCMETM))
+        ICMONM = INTREA(ZGLAIR(ICURPO+NCMONM))
+        ICMHLN = INTREA(ZGLAIR(ICURPO+NCMHLN))
+
+!*          4.3   COMPOSE SORTING KEY
+
+        CALL REFTIM(IOBDAT,IOBTIM,IRFTIM)
+        CALL REFTIM(NANDAT,NANTIM,IANTIM)
+        ZTIM = REAL(IRFTIM - IANTIM + 100000)
+        ZGLPOI( 5,JOBS) = ZTIM*100000000. + REAL(ICMONM)
+
+!*          4.4   CLOSE THE LOOPS
+
+      ENDDO OBS_LOOP
+
+!*          4.5    SORT USING THE KEY
+
+      IKEY = 5
+      CALL KEYSORT(NULOUT,IKEY,ZGLPOI
+     &            ,SIZE(ZGLPOI,DIM=1)
+     &            ,SIZE(ZGLPOI,DIM=2))
+
+!*          4.6    CHECK THE POINTER TO LOCAL ROBSAR
+
+      DO JOBS = 1, IGNUM
+        IOWN = INTREA(ZGLPOI( 1,JOBS))
+        IF(IOWN.EQ.MYPROC) THEN
+          IONM = INTREA(ZGLPOI( 4,JOBS))
+          IPOI = INTREA(ZGLPOI( 3,JOBS))
+          IGNM = INTREA(ZGLAIR( IPOI+NCMONM))
+          ILOC = INTREA(ZGLPOI( 2,JOBS))
+          ILNM = INTREA(ROBSAR(ILOC+NCMONM))
+          IF(IONM.NE.IGNM .OR. IONM.NE.ILNM) THEN
+            WRITE(NULOUT,'('' MISMATCH (2) IN ARRAYS: '',5I10)')
+     &            IGNUM,IOWN,IONM,IGNM,ILNM
+            CALL ABOR1('DUPLI: ERROR (2) IN ARRAY POINTERS')
+          ENDIF
+        ENDIF
+      ENDDO
+
+!*          4.7    INFORM
+
+      IF(LSCDPR) THEN
+        WRITE(NULOUT,'('' *** SORTING COMPLETED IN DUPLI '')')
+        IF(MYPROC.EQ.1) THEN
+          DO JOBS = 1, 50
+            IPO  = INTREA(ZGLPOI( 3,JOBS))
+            IDA  = INTREA(ZGLAIR( IPO+NCMDAT))
+            ITI  = INTREA(ZGLAIR( IPO+NCMETM))
+            INM1 = INTREA(ZGLAIR( IPO+NCMONM))
+            INM2 = INTREA(ZGLPOI( 4,JOBS))
+            WRITE(NULOUT,'(''     - '',I3,'' DATE '',I10,
+     &                        '' TIME '',I10,'' O.NM  '',2I10,)')
+     &                           JOBS,IDA,ITI,INM1,INM2
+          ENDDO
+        ENDIF
+      ENDIF
+!*
+!     ------------------------------------------------------------------
+
+!        5.       SEARCH FOR DUPLICATES
+!                 ---------------------
+!*
+!           5.1   START OUTER LOOP
+
+      OUTER_LOOP2: DO JOUT = 1, IGNUM-1
+!*
+!           5.2   COLLECT HEADER INFORMATION FOR REFERENCE
+
+        IREFPO = INTREA(ZGLPOI( 3,JOUT))
+        ZRFLAT = ZGLAIR(IREFPO+NCMTLA)
+        ZRFLON = ZGLAIR(IREFPO+NCMTLO)
+        IRFDAT = INTREA(ZGLAIR(IREFPO+NCMDAT))
+        IRFETM = INTREA(ZGLAIR(IREFPO+NCMETM))
+        IRFNLV = INTREA(ZGLAIR(IREFPO+NCMNLV))
+        ICMHLN = INTREA(ZGLAIR(IREFPO+NCMHLN))
+        ZRFPPP = ZGLAIR(IREFPO+ICMHLN+NCMPPP)
+!*
+!           5.3   START INNER LOOP
+
+        INNER_LOOP2: DO JINN = JOUT+1, IGNUM
+!*
+!           5.4   CHECK DATE AND TIME
+
+          ICURPO = INTREA(ZGLPOI( 3,JINN))
+          IOBDAT = INTREA(ZGLAIR(ICURPO+NCMDAT))
+          IF(IRFDAT.NE.IOBDAT) EXIT INNER_LOOP2
+          IOBETM = INTREA(ZGLAIR(ICURPO+NCMETM))
+          IF(IRFETM.NE.IOBETM) EXIT INNER_LOOP2
+!*
+!           5.5   COLLECT AND TEST OTHER HEADER INFORMATION
+!*
+!              5.5.1   LATITUDE, LONGITUDE (TO BE WITHIN 0.01 DEG)
+
+          ZLDIF  = 0.01
+          ZOBLAT = ZGLAIR(ICURPO+NCMTLA)
+          IF(ABS((ZRFLAT-ZOBLAT)*RDEGREES).GT.ZLDIF) CYCLE INNER_LOOP2
+          ZOBLON = ZGLAIR(ICURPO+NCMTLO)
+          IF(ABS((ZRFLON-ZOBLON)*RDEGREES).GT.ZLDIF) CYCLE INNER_LOOP2
+!*
+!              5.5.2   PRESSURE LEVEL (TO BE WITHIN 1HPA)
+
+          ZPDIF  = 100.
+          ZOBPPP = ZGLAIR(ICURPO+ICMHLN+NCMPPP)
+          IF(ABS(ZRFPPP-ZOBPPP).GT.ZPDIF) CYCLE INNER_LOOP2
+!*
+!           5.6   LOOP OVER THE REPORTS AND COMPARE THE DATUMS
+
+          ICMBLN = INTREA(ZGLAIR(ICURPO+NCMBLN))
+          IOBNLV = INTREA(ZGLAIR(ICURPO+NCMNLV))
+          LLREJE = .FALSE.
+          LLUCOM = .FALSE.
+          LLVCOM = .FALSE.
+          INLEVS = 0
+          IILEVS(:) = 0
+          IISQNS(:) = 0
+!*
+!              5.6.1   OUTER LOOP OVER THE REFERENCE REPORT
+
+          REF_REPORT: DO JRFLEV = 1,IRFNLV
+            ILEV   = IREFPO+ICMHLN+(JRFLEV-1)*ICMBLN
+            IRFVNM = INTREA(ZGLAIR(ILEV+NCMVNM))
+            IRFSQN = INTREA(ZGLAIR(ILEV+NCMESQN))
+            ZRFPPP = ZGLAIR(ILEV+NCMPPP)
+            ZRFOMF = ZGLAIR(ILEV+NCMOMF)
+            ZRFFGE = ZGLAIR(ILEV+NCMFGE)
+!*
+!                 5.6.1.1   CHECK FOR DATUM STATUS
+
+            IRLN = INTREA(ZGLAIR(IREFPO+NCMRLN))
+            CALL GEDSTA(ZGLAIR(IREFPO+1),IRLN,IRFSQN,ICOUNT,IDSTA)
+            IF(IDSTA(2).EQ.1 .OR. IDSTA(3).EQ.1 .OR.
+     &         IDSTA(4).EQ.1) THEN
+              CYCLE REF_REPORT
+            ENDIF
+!*
+!              5.6.2   INNER LOOP OVER THE CURRENT REPORT
+
+            CUR_REPORT: DO JOBLEV = 1,IOBNLV
+              ILEV   = ICURPO+ICMHLN+(JOBLEV-1)*ICMBLN
+              IOBVNM = INTREA(ZGLAIR(ILEV+NCMVNM))
+              IOBSQN = INTREA(ZGLAIR(ILEV+NCMESQN))
+              ZOBPPP = ZGLAIR(ILEV+NCMPPP)
+              ZOBOMF = ZGLAIR(ILEV+NCMOMF)
+              ZOBFGE = ZGLAIR(ILEV+NCMFGE)
+!*
+!                 5.6.2.1   COMPARE VARIABLE TYPE
+
+              IF(IRFVNM.NE.IOBVNM) CYCLE CUR_REPORT
+!*
+!                 5.6.2.2   PRESSURE LEVEL (TO BE WITHIN 1HPA)
+
+              IF(ABS(ZRFPPP-ZOBPPP).GT.ZPDIF) CYCLE CUR_REPORT
+!*
+!                 5.6.2.3   NORMALIZED DEPARTURES (TO BE WITHIN 0.01STD)
+
+              ZFDIF = 0.01
+              ZODIF = ABS(ZRFOMF/ZRFFGE-ZOBOMF/ZOBFGE)
+              IF(ZODIF.GT.ZFDIF) CYCLE CUR_REPORT
+!*
+!                 5.6.2.4   CHECK FOR DATUM STATUS
+
+              IRLN = INTREA(ZGLAIR(ICURPO+NCMRLN))
+              CALL GEDSTA(ZGLAIR(ICURPO+1),IRLN,IOBSQN,ICOUNT,IDSTA)
+              IF(IDSTA(2).EQ.1 .OR. IDSTA(3).EQ.1 .OR.
+     &           IDSTA(4).EQ.1) THEN
+                CYCLE CUR_REPORT
+              ENDIF
+!*
+!                 5.6.2.5   STORE POINTERS TO DATA. CHECK FOR WIND COMP.
+
+              INLEVS = INLEVS + 1
+              IILEVS(INLEVS) = JOBLEV
+              IISQNS(INLEVS) = IOBSQN
+              IF(IOBVNM.EQ.NVNUMB( 1) .OR. IOBVNM.EQ.NVNUMB(56)) THEN
+                LLUCOM = .TRUE.
+                IIUCOM = JOBLEV
+              ENDIF
+              IF(IOBVNM.EQ.NVNUMB( 2) .OR. IOBVNM.EQ.NVNUMB(57)) THEN
+                LLVCOM = .TRUE.
+                IIVCOM = JOBLEV
+              ENDIF
+              LLREJE = .TRUE.
+!*
+!           5.7   CLOSE THE LOOP OVER THE CURRENT REPORT
+
+            ENDDO CUR_REPORT
+!*
+!           5.8   CLOSE THE LOOP OVER THE REFERENCE REPORT
+
+          ENDDO REF_REPORT
+!*
+!           5.9   IS THERE ANYTHING TO REJECT
+
+          IF(LLREJE) THEN
+            IOWNER =  INTREA(ZGLPOI( 1,JINN))
+            IF(LSCDPR .AND. IOWNER.EQ.MYPROC) THEN
+              IRFONM = INTREA(ZGLAIR(IREFPO+NCMONM))
+              ICMONM = INTREA(ZGLAIR(ICURPO+NCMONM))
+              CALL RTOC(ZGLAIR(IREFPO+NCMSID),CLRFID,8)
+              CALL RTOC(ZGLAIR(ICURPO+NCMSID),CLOBID,8)
+              WRITE(NULOUT,'('' DUPLICATE AIREPS '',2(A8,1X),
+     &              ''AT '',2(F7.2,1X),''SQN.NMBRS: '',2(I8,1X))')
+     &              CLRFID,CLOBID,ZOBLAT*RDEGREES,ZOBLON*RDEGREES,
+     &              IRFONM,ICMONM
+            ENDIF
+          ELSE
+            CYCLE INNER_LOOP2
+          ENDIF
+!*
+!           5.10  PERFORM REJECTION. IF WIND: REJECT BOTH ON NONE.
+
+          DO JLEV = 1, INLEVS
+            ILEV = IILEVS(JLEV)
+            ISQN = IISQNS(JLEV)
+            IF(ILEV.EQ.IIUCOM .AND. .NOT.(LLVCOM.AND.LLUCOM)) CYCLE
+            IF(ILEV.EQ.IIVCOM .AND. .NOT.(LLVCOM.AND.LLUCOM)) CYCLE
+!*
+!              5.10.1  REJECT IN THE GLOBAL ARRAY
+
+            IRLN = INTREA(ZGLAIR(ICURPO+NCMRLN))
+            CALL CHDSTA(ZGLAIR(ICURPO+1),IRLN,ISQN,  '  REJECT')
+            CALL CHDEVE(ZGLAIR(ICURPO+1),IRLN,ISQN,ND1EVENT(18))
+!*
+!              5.10.2  CHECK THE REPORT NUMBERS BEFORE REJCTION
+
+            IF(IOWNER.EQ.MYPROC) THEN
+              IGNM = INTREA(ZGLPOI( 4,JINN))
+              ILOC = INTREA(ZGLPOI( 2,JINN))
+              ILNM = INTREA(ROBSAR(ILOC+NCMONM))
+              IONM = INTREA(ZGLAIR(ICURPO+NCMONM))
+              IF(IONM.NE.IGNM .OR. IONM.NE.ILNM) THEN
+                WRITE(NULOUT,'('' MISMATCH (3) IN ARRAYS '',3I10)')
+     &                IONM,IGNM,ILNM
+                CALL ABOR1('DUPLI: ERROR (3) IN ARRAY POINTERS')
+              ENDIF
+!*
+!              5.10.3  REJECT IN THE LOCAL 'TRUE' OBSERVATION ARRAY
+
+              IRLN = INTREA(ROBSAR(ILOC+NCMRLN))
+              CALL CHDSTA(ROBSAR(ILOC+1),IRLN,ISQN,  '  REJECT')
+              CALL CHDEVE(ROBSAR(ILOC+1),IRLN,ISQN,ND1EVENT(18))
+              IF(LSCDPR) THEN
+                IHLN = INTREA(ROBSAR(ILOC+NCMHLN))
+                IBLN = INTREA(ROBSAR(ILOC+NCMBLN))
+                IVAR = ILOC + IHLN + (ILEV-1)*IBLN
+                WRITE(NULOUT,'('' - VARIABLE '',I2,'' WITH DEPARTURE '',
+     &                E12.5,'' AT PRESSURE '',F9.2)')
+     &                INTREA(ROBSAR(IVAR+NCMVNM)),ROBSAR(IVAR+NCMOMF),
+     &                ROBSAR(IVAR+NCMPPP)
+              ENDIF
+            ENDIF
+          ENDDO
+!*
+!     ------------------------------------------------------------------
+
+!        6.       CLOSE THE LOOP OVER THE ...
+!                 ---------------------------
+!*
+!           6.1   ... THE OBSERVATIONS
+
+        ENDDO INNER_LOOP2
+!*
+!           6.2   ... THE SETS
+
+      ENDDO OUTER_LOOP2
+!*
+!           6.3   DUPLICATES HAVE NOW BEEN REMOVED
+
+ 6300 CONTINUE
+!*
+!           6.4   RELEASE THE SPACE
+
+      DEALLOCATE( ZGLPOI )
+      WRITE(NULOUT,9991) 'ZGLPOI    '
+
+      DEALLOCATE( ZGLAIR )
+      WRITE(NULOUT,9991) 'ZGLAIR    '
+
+ 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
+!*
+!     ------------------------------------------------------------------
+
+!        7.       RETURN
+!                 ------
+ 7    CONTINUE
+      RETURN
+      END SUBROUTINE DUPLI

@@ -1,0 +1,157 @@
+      SUBROUTINE SCREEN
+
+!**** SUBROUTINE SCREEN - CONTROL THE IFS OBSERVATION SCREENING
+
+!          HEIKKI JARVINEN   ECMWF          15/MAR/1995
+
+!*    PURPOSE
+!     -------
+
+!        CONTROL THE IFS OBSERVATION SCREENING
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL SCREEN
+
+!        SCREEN IS CALLED BY CNT1 IF LOGICAL SWITCH 'LSCREEN' EQUALS TRUE
+
+!**   EXTERNALS
+!     ---------
+
+!        DEALMOD - RELEASE UNNECESSARY MODEL FIELDS
+!        SUSCRE1 - INITIALIZE SCREENING COMMONS ON LEVEL 1
+!        SUFGER  - SETUP FIRST GUESS ERRORS INTO OBSERVATIONS
+!        SUFGLIM - SETUP FIRST GUESS ERROR FLAG LIMITS
+!        BLINIT  - INITIALIZE BLACKLISTING INTERFACE
+!        DECIS   - MAKE  SCREENING DECISIONS
+!        UPECMA  - UPDATE THE EXTENDED CMA FOR COMPRESSION
+!        PRSTA   - PRINT SCREENING STATISTICS
+!        DEALSCR - RELEASE THE ARRAYS USED IN SCREENING
+
+!*    METHOD
+!     ------
+
+!        THERE ARE TWO MODES TO PERFORM THE SCREENING, EITHER IN 3DVAR OR
+!     IN 4DVAR MODE. 3DVAR MODE (LSCRE4D EQUALS .FALSE.) CONSIDERES ALL THE
+!     OBSERVATIONS FROM THE TIME WINDOW (USUALLY 6 HOURS) TOGETHER, AND THE
+!     SELECTION PREFERS OBSERVATIONS CLOSE TO THE MIDDLE OF THE TIME WINDOW.
+!     IN 4DVAR MODE (LSCRE4D EQUALS .TRUE.) THE SELECTION IS PERFORMED FOR
+!     EACH (USUALLY ONE HOUR) TIME WINDOW (OR SLOT) SEPARATELY, THUS LEADING
+!     TO LESS REJECTION OF DATA DUE TO REDUNDANCIES.
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIMO  , ONLY : NOBTOT   ,NACTIM   ,NOBTOV
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMSCC   , ONLY : LSCRE4D
+      USE YOMECTAB , ONLY : NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,NTSLTOVOFF
+
+      IMPLICIT LOGICAL(L)
+
+!*
+!     ------------------------------------------------------------------
+
+!*       1.    INITIALIZATION
+!              --------------
+
+!*          1.0   INFORM
+
+      WRITE(NULOUT,'('' *** START SCREENING OF OBSERVATIONS '')')
+      WRITE(NULOUT,'(''     ------------------------------- '')')
+
+!*          1.1   RELEASE UNNECESSARY MODEL FIELDS
+
+      CALL DEALMOD
+
+!*          1.2   INITIALIZE OBS. SORTING INTERFACE
+
+      CALL SUOBSORT
+
+!*          1.3   INITIALIZE/ALLOCATE SCREENING COMMONS
+
+      CALL SUSCRE1
+
+!*          1.4   SETUP FIRST GUESS ERROR FLAG LIMITS
+
+      CALL SUFGLIM
+
+!*          1.5   INITIALIZE BLACKLISTING INTERFACE
+
+      CALL BLINIT
+!*
+!     ------------------------------------------------------------------
+
+!*       2.    PROCESS OBSERVATIONS
+!              --------------------
+
+!*          2.1   LOOP OVER THE TIMESLOTS
+
+      IF (LSCRE4D) THEN
+        IACTIM=NACTIM
+      ELSE
+        IACTIM=1
+        CALL ECSET(NOBTOT,NOBTOV,0,0)
+      ENDIF
+
+      TIMESLOT_LOOP: DO JSLOT = 1, IACTIM
+
+!*          2.2   IS THE SCREENING DONE IN 3D OR IN 4D MODE
+
+        IF(LSCRE4D) THEN
+          IOBTOT  = NTSLTOB   (JSLOT)
+          IOFFTOT = NTSLTOBOFF(JSLOT)
+          IOBTOV  = NTSLTOV   (JSLOT)
+          IOFFTOV = NTSLTOVOFF(JSLOT)  
+          CALL ECSET(IOBTOT,IOBTOV,IOFFTOT,IOFFTOV)
+          WRITE(NULOUT,'(A,I3)')' SCREENING TIMESLOT ',JSLOT
+        ENDIF
+
+!*          2.3   SETUP FIRST GUESS ERRORS INTO OBSERVATIONS
+
+        CALL SUFGER
+
+!*          2.4   MAKE SCREENING DECISIONS
+
+        CALL DECIS
+
+!*          2.5   COLLECT AND PRINT SCREENING STATISTICS
+!                 - done in '4DVAR' mode for timeslots
+
+        LLLAST = .FALSE.
+        IF(LSCRE4D) CALL PRSTA(JSLOT,LLLAST)
+
+!*          2.6   ENDDO TIMESLOTS
+
+      ENDDO TIMESLOT_LOOP
+
+!*          2.7   UPDATE THE EXTENDED CMA FOR COMPRESSION
+
+      CALL UPECMA
+
+!*          2.8   COLLECT AND PRINT SCREENING STATISTICS
+!                 - finally done in '3DVAR' mode
+
+      IF(LSCRE4D) THEN
+        CALL ECSET(NOBTOT,NOBTOV,0,0)
+      ENDIF
+      LLLAST = .TRUE.
+      CALL PRSTA(0,LLLAST)
+!*
+!     ------------------------------------------------------------------
+
+!*       3.    TERMINATE SCREENING
+!              -------------------
+
+!*          3.1   RELEASE THE ARRAYS USED IN SCREENING
+
+      CALL DEALSCR
+
+!*          3.2   RETURN
+
+      RETURN
+      END SUBROUTINE SCREEN

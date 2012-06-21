@@ -1,0 +1,100 @@
+      SUBROUTINE GETDEP(KDIM1,KDIM2,KDIM3,KCHECK
+     &                 ,KOBS,KSET,KCONT,KCOUNT,KPOS
+     &                 ,PDEP,POM1DEPQC,PSTDEV,PRESO)
+
+!**** GETDEP - EXTRACT OBS. DEPARTURES FROM ROBSAR
+
+!     M. FISHER             ECMWF           95-03-23
+
+!     PURPOSE
+!     -------
+
+!        EXTRACTS THE DEPARTURE FOR A GIVEN OBSERVATION PARAMETER.
+
+!**   INTERFACE
+!     ---------
+
+!        CALL GETDEP(KDIM1,KDIM2,KDIM3,KCHECK
+!                   ,KOBS,KSET,KCONT,KCOUNT,KPOS
+!                   ,PDEP,POM1DEPQC,PSTDEV,PRESO)
+
+!        WHERE KDIM1  : FIRST DIMENSION
+!              KDIM2  : SECOND DIMENSION
+!              KDIM3  : THIRD DIMENSION
+!              KCHECK : A CHECK WORD
+!              KOBS   : A GIVEN OBSERVATION
+!              KSET   : OBS. SET
+!              KCONT  : TOTAL NO. OF OBS. PARAMETER
+!              KCOUNT : NO. OF A PARTICULAR OBS. PARAMETER
+!              KPOS   : POSITION OF OBS. PARAMETERS IN THE OBS ARRAY
+!              PDEP   : NORM. OBS. DEPARTURES
+!              POM1DEPQC:NORM. OBS. DEP. WITH O-1 AND QC
+!              PSTDEV : OBS. ST. DEVIATIONS
+!              PRESO  : OBSERVED PRESSURES
+
+!**   METHOD
+!     ------
+
+!        FIND OUT (OBS. - POST-PROCESSED VALUE), NORMALISE IT BY OBS.
+!     ERROR, CHECK FLAG AND EXTRACT OBS. ERROR.
+
+!**   MODIFICATIONS
+!     -------------
+
+!        HEIKKI JARVINEN 15/09/95 : NEW CMA- FILE FORMAT
+!        ERIK ANDERSSON  12/12/95 : INTRODUCING VAR-QC
+!        ERIK ANDERSSON  25/11/96 : Passing dimensions as arguments
+
+!-----------------------------------------------------------------
+
+
+      USE YOMVAR   , ONLY : NUPTRA
+      USE YOMANCS  , ONLY : RMDI
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+      USE YOMCMHDR , ONLY : NCMBFL   ,NCMBRIL
+      USE YOMCMBDY , ONLY : NCMOMN   ,NCMFOE   ,NCMIOM0
+      USE YOMOBSET , ONLY : MABNOB
+
+      IMPLICIT LOGICAL(L)
+
+      REAL, DIMENSION (KDIM1,KDIM2)   :: PRESO
+      REAL, DIMENSION (KDIM3)         :: PDEP,PSTDEV,POM1DEPQC
+      INTEGER, DIMENSION(KDIM1,KDIM2) :: KPOS
+      INTEGER, DIMENSION(KDIM1)       :: KCOUNT
+
+#include "fcobs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        1.       GET DEPARTURES FROM CMA
+
+      ICOUNTP  = 0
+      ICURPO   = MOBPNT(MABNOB(KOBS,KSET))
+      ICMBFL   = INTREA(ROBSAR(ICURPO+NCMBFL))
+      ICMBRIL  = INTREA(ROBSAR(ICURPO+NCMBRIL))
+
+      DO JNOB=1,KCOUNT(KOBS)
+        IPOS   = KPOS(KOBS,JNOB)
+        IPOSRD = IPOS + ICMBFL + ICMBRIL
+
+        IF(KCHECK.NE.-2) THEN
+          ICOUNTP=ICOUNTP+1
+          KCONT  =KCONT+1
+          PDEP(KCONT)=ROBSAR(IPOS+NCMOMN)/ROBSAR(IPOS+NCMFOE)
+          POM1DEPQC(KCONT)=ROBSAR(IPOSRD+NCMIOM0(NUPTRA+1))
+          PSTDEV(KCONT)=ROBSAR(IPOS+NCMFOE)
+          PRESO(KOBS,ICOUNTP)=PRESO(KOBS,JNOB)
+        ENDIF
+
+!         THIS WORD HAS BEEN USED FOR COM. BETWEEN FORWARD AND ADJIONT,
+!         NOW RESET TO MISSING DATA INDICATOR        
+
+        ROBSAR(IPOSRD+NCMIOM0(NUPTRA+1)) = RMDI
+      ENDDO
+
+!*          2.    UPDATE OBSERVATION COUNTER
+
+      KCOUNT(KOBS)=ICOUNTP
+
+      RETURN
+      END SUBROUTINE GETDEP

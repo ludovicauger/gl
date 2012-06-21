@@ -1,0 +1,467 @@
+      SUBROUTINE DEFRUN
+
+!**** SUBROUTINE DEFRUN - DEFINE RUN CONTROL PARAMETERS
+
+!        D. VASILJEVIC   ECMWF     27/02/90
+
+!     PURPOSE
+!     -------
+!        DEFINE ANALYSIS RUN CONTROL PARAMETERS
+
+!**   INTERFACE
+!     ---------
+!        DEFRUN IS CALLED FROM SUBROUTINE SUOBS
+
+!     METHOD
+!     ------
+!        DEFAULT VALUES ARE ASSIGNED TO THE RUN CONTROL PARAMETERS.
+!     THE NAMELIST NAMANA IS THEN READ, PERMITTING THE USER TO OVERRIDE
+!     THE DEFAULTS. THE NAMELIST VALUES ARE THEN CHECKED FOR
+!     CONSISTENCY.
+
+!     EXTERNALS
+!     ---------
+!     ------------------------------------------------------------------
+
+      USE PARDIMO  , ONLY : JPNOTP   ,JPXSOBT  ,JPXVAR   ,JPXAREA
+      USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NOBFNUM
+      USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSCREEN
+      USE YOMCT0B  , ONLY : LECMWF
+      USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+      USE YOMANA   , ONLY : ALATNB   ,ALATSB   ,ALONWB   ,ALONEB   ,
+     &            ALEVINF  ,ALEVSUP
+      USE YOMANCS  , ONLY : RMDI
+      USE YOMOBS   , ONLY : LOBAPR   ,LSPLOB   ,LOBCLN   ,LSLREJ   ,
+     &            LSLRW10  ,LSLRT2   ,LSLRRH2  ,LHDREJ   ,LHDRW10  ,
+     &            LHDRT2   ,LHDRRH2  ,LSCASUR  ,LPRTGOM  ,NOCTRQ   ,
+     &            NTIMSL   ,NUMTIM   ,NOBSHOR  ,NSUSDO   ,RDINLAT  ,
+     &            RDISLAT  ,RDIWLON  ,RDIELON  ,LOBSSU
+      USE QACOBS   , ONLY : OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON
+      USE YOMCMA   , ONLY : NMXVAR   ,NDEPLISL ,NDEPLIST ,NODEPT
+      USE YOMCOSJO , ONLY : NOTAREA  ,NOTVAR   ,NOTSOBT  ,NITERQC  ,
+     &            NODRQC1  ,NODRQC2  ,NQCPRTF  ,RAQC     ,RLQC     ,
+     &            RQCPRTL  ,LVARQCG  ,LVARQC   ,LQSCATT
+      USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D
+
+      IMPLICIT LOGICAL(L)
+
+#include "namana.h"
+#include "namobs.h"
+#include "nacobs.h"
+#include "namjo.h"
+#include "namscc.h"
+
+
+!*       1.       DEFINE DEFAULT VALUES
+!                 ---------------------
+
+      IF ( LCANARI ) THEN
+!             DEFINE AREA WITHIN WHICH OBSERVATIONS ARE USED
+        OBNLAT= 90.
+        OBSLAT=-90.
+        OBWLON=-180.
+        OBELON= 180.
+      ENDIF
+
+!*         1.4   ARE DIAGNOSTICS REQUESTED? IF SO, FOR WHAT AREA?
+
+      LOBAPR=.FALSE.
+      LOBSSU=.FALSE.
+      RDINLAT=999.
+      RDISLAT=999.
+      RDIWLON=999.
+      RDIELON=999.
+      NOCTRQ=999
+
+!*         1.5   DEFINE ANALYSIS AREA
+
+      ALATNB=  90.
+      ALATSB= -90.
+      ALONWB=-180.
+      ALONEB= 180.
+
+!*         1.6   DEFINE DEPARTURES/UPDATES TO BE SAVED
+
+      DO JDEP = 0,NDEPLISL
+        NDEPLIST(JDEP) = 0
+      ENDDO
+
+      IF(NCONF.EQ.151)     THEN
+        NDEPLIST(0)=1
+      ENDIF
+
+!     NDEPNO = 0
+!     NSUSDO   SETUP OF THE OBSERVATION ERROR STD DEVIATION
+      NSUSDO = 0
+!     LOBCLN   CLEAN THE NON WANTED WAGONS OF THE OBS ARRAY
+      LOBCLN =.FALSE.
+
+!*         1.7   OBSERVATION INTERPOLATION TECHNIQUE
+
+      NOBSHOR = 203
+
+!*         1.8   SEA/LAND REJECTION SWITCH
+
+      LSLREJ = .TRUE.
+      LSLRW10= .TRUE.
+      LSLRT2 = .TRUE.
+      LSLRRH2= .FALSE.
+      LHDREJ = .TRUE.
+      LHDRW10= .TRUE.
+      LHDRT2 = .TRUE.
+      LHDRRH2= .TRUE.
+
+
+!*          1.9.1 USE FOR SCAT THE SAME OBS OPERATOR AS FOR SYNOP WINDS
+      LSCASUR = .FALSE.
+
+!*          1.9.2 USE OF QUADRATIC COST FUNCTION FOR SCATT
+      LQSCATT = .FALSE.
+
+!*          1.9.3 DIAGNOSTIC PRINT OF GOM ARRAYS
+      LPRTGOM = .TRUE.
+
+!*         1.10 LVARQCG: VAR-QC GLOBAL SWITCH, AND
+!*              LVARQC:  SWITCH, BY VARIABLE AND OBS. TYPES
+!*              RAQC  :  GROSS ERR PROB. BY VARIABLE AND OBS. TYPES
+!*              RLQC  :  RANGE OF POSSIBLE VALUES, IN STD DEVIATIONS
+
+      LVARQCG     = .TRUE.
+      LVARQC(:,:) = .FALSE.
+      RAQC  (:,:) = RMDI
+      RLQC  (:,:) = RMDI
+
+!*          1.10.1 SYNOP
+      LVARQC( 1,1) = .TRUE.
+      RAQC  ( 1,1) = 0.00001
+      RLQC  ( 1,1) = 5.0
+      LVARQC( 2,1) = .TRUE.
+      RAQC  ( 2,1) = 0.00001
+      RLQC  ( 2,1) = 5.0
+      LVARQC( 8,1) = .TRUE.
+      RAQC  ( 8,1) = 0.01
+      RLQC  ( 8,1) = 5.0
+      LVARQC(10,1) = .TRUE.
+      RAQC  (10,1) = 0.01
+      RLQC  (10,1) = 5.0
+      LVARQC(16,1) = .TRUE.
+      RAQC  (16,1) = 0.01
+      RLQC  (16,1) = 5.0
+
+!*          1.10.2 AIREP
+      LVARQC( 1,2) = .TRUE.
+      RAQC  ( 1,2) = 0.00006
+      RLQC  ( 1,2) = 5.0
+      LVARQC( 2,2) = .TRUE.
+      RAQC  ( 2,2) = 0.00006
+      RLQC  ( 2,2) = 5.0
+      LVARQC( 7,2) = .TRUE.
+      RAQC  ( 7,2) = 0.02
+      RLQC  ( 7,2) = 5.0
+
+!*          1.10.3 SATOB
+      LVARQC( 1,3) = .TRUE.
+      RAQC  ( 1,3) = 0.05
+      RLQC  ( 1,3) = 2.00
+      LVARQC( 2,3) = .TRUE.
+      RAQC  ( 2,3) = 0.05
+      RLQC  ( 2,3) = 2.00
+
+!*          1.10.4 DRIBU
+      LVARQC( 1,4) = .TRUE.
+      RAQC  ( 1,4) = 0.005
+      RLQC  ( 1,4) = 5.0
+      LVARQC( 2,4) = .TRUE.
+      RAQC  ( 2,4) = 0.005
+      RLQC  ( 2,4) = 5.0
+      LVARQC( 8,4) = .TRUE.
+      RAQC  ( 8,4) = 0.1
+      RLQC  ( 8,4) = 5.0
+      LVARQC(16,4) = .TRUE.
+      RAQC  (16,4) = 0.1
+      RLQC  (16,4) = 5.0
+
+!*          1.10.5 TEMP
+      LVARQC( 1,5) = .TRUE.
+      RAQC  ( 1,5) = 0.001
+      RLQC  ( 1,5) = 5.0
+      LVARQC( 2,5) = .TRUE.
+      RAQC  ( 2,5) = 0.001
+      RLQC  ( 2,5) = 5.0
+      LVARQC( 8,5) = .TRUE.
+      RAQC  ( 8,5) = 0.001
+      RLQC  ( 8,5) = 5.0
+      LVARQC(10,5) = .TRUE.
+      RAQC  (10,5) = 0.01
+      RLQC  (10,5) = 5.0
+      LVARQC(19,5) = .TRUE.
+      RAQC  (19,5) = 0.01
+      RLQC  (19,5) = 5.0
+
+!*          1.10.6 PILOT
+      LVARQC( 1,6) = .TRUE.
+      RAQC  ( 1,6) = 0.001
+      RLQC  ( 1,6) = 5.0
+      LVARQC( 2,6) = .TRUE.
+      RAQC  ( 2,6) = 0.001
+      RLQC  ( 2,6) = 5.0
+
+!*          1.10.7 SATEM/TOVS
+
+      LVARQC(13,7)=.TRUE.
+      RAQC(13,7)=0.01
+      RLQC(13,7)=5.0
+
+!*          1.10.8 PAOB
+      LVARQC( 8,8) = .TRUE.
+      RAQC  ( 8,8) = 0.1
+      RLQC  ( 8,8) = 5.0
+      LVARQC(16,8) = .TRUE.
+      RAQC  (16,8) = 0.1
+      RLQC  (16,8) = 5.0
+
+!*          1.10.9 SCAT
+      LVARQC(20,9) = .TRUE.
+      RAQC  (20,9) = 0.008
+      RLQC  (20,9) = 5.0
+
+!*         1.11 OTHER VAR_QC PARAMETERS
+
+      NITERQC = 40
+      NODRQC1 = 1
+      NODRQC2 = 3
+      NQCPRTF = 10
+      RQCPRTL = 0.75
+
+!*         1.14 OBSERVATION SCREENING CONTROL PARAMETERS
+
+!*          1.14.1 SCREENING DIAGNOSTIC PRINTOUT
+
+      LSCDPR = .FALSE.
+
+!*          1.14.2 SCREENING IN 4D-MODE
+
+      LSCRE4D = .FALSE.
+
+!     ------------------------------------------------------------------
+
+!        2.       OVERRIDE DEFAULT VALUES
+!                 -----------------------
+
+!*          2.0   FOR SCREENING, USE ALL DATA
+
+      IF(LSCREEN) THEN
+        DO JOBT  = 1, JPNOTP
+          DO JSOBT = 1, NMXSOBT
+            NOTSOBT(JSOBT,JOBT) = 0
+          ENDDO
+          DO JAREA = 1, NMXAREA
+            NOTAREA(JAREA,JOBT) = 0
+          ENDDO
+          DO JVAR = 1, NMXVAR
+            NOTVAR(JVAR,JOBT) = 0
+          ENDDO
+        ENDDO
+      ENDIF
+
+      IF(.NOT.LECMWF)THEN
+        LVARQC(:,:) = .FALSE.
+      ENDIF
+
+!*          2.1   READ NAMELIST NAMANA, NAMJO, NAMOBS, NAMSCC
+
+      CALL POSNAM(NULNAM,'NAMANA')
+      READ(NULNAM,NAMANA)
+      CALL POSNAM(NULNAM,'NAMJO')
+      READ(NULNAM,NAMJO )
+      CALL POSNAM(NULNAM,'NAMOBS')
+      READ(NULNAM,NAMOBS)
+      CALL POSNAM(NULNAM,'NAMSCC')
+      READ(NULNAM,NAMSCC)
+      IF (LCANARI) THEN
+        CALL POSNAM(NULNAM,'NACOBS')
+        READ(NULNAM,NACOBS)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!        3.       CHECK VALUES FOR CONSISTENCY
+!                 ----------------------------
+
+      IF (LCANARI) THEN
+
+!*          3.1   CHECK FOR VALID OBSERVATION AREA BOUNDARY
+
+        IF (OBNLAT.GT.  90.01  .OR.    OBNLAT.LT. -90.01 .OR.
+     &   OBSLAT.GT.  90.01  .OR.    OBSLAT.LT. -90.01 .OR.
+     &   OBWLON.LT.-180.01  .OR.    OBWLON.GT. 180.01 .OR.
+     &   OBELON.LT.-180.01  .OR.    OBELON.GT. 180.01     ) THEN
+          WRITE(NULOUT,9901)
+          WRITE(NULOUT,'('' INVALID OBSERVATION AREA BOUNDARY'')')
+          WRITE(NULOUT,'('' OBNLAT = '',F20.6)') OBNLAT
+          WRITE(NULOUT,'('' OBSLAT = '',F20.6)') OBSLAT
+          WRITE(NULOUT,'('' OBWLON = '',F20.6)') OBWLON
+          WRITE(NULOUT,'('' OBELON = '',F20.6)') OBELON
+          CALL ENDRUN
+          STOP
+        ENDIF
+
+!*          3.2   CHECK FOR EMPTY OBSERVATION AREA
+
+        IF (OBNLAT.LE.OBSLAT .OR. OBWLON.EQ.OBELON) THEN
+          WRITE(NULOUT,9902)
+          WRITE(NULOUT,'('' OBSERVATION AREA EMPTY'',/,
+     &     '' NO OBSERVATIONS WILL BE USED IN THE ANALYSIS'')')
+          WRITE(NULOUT,'('' OBNLAT = '',F20.6)') OBNLAT
+          WRITE(NULOUT,'('' OBSLAT = '',F20.6)') OBSLAT
+          WRITE(NULOUT,'('' OBWLON = '',F20.6)') OBWLON
+          WRITE(NULOUT,'('' OBELON = '',F20.6)') OBELON
+          WRITE(NULOUT,9902)
+        ENDIF
+
+!        IF (OBWLON.GT.180.) OBWLON=OBWLON-360.
+!        IF (OBELON.GT.180.) OBELON=OBELON-360.
+
+      ENDIF
+
+!*          3.3   CHECK FOR VALID DIAGNOSTICS AREA
+      IF(LOBAPR)            THEN
+        IF(RDINLAT.GT.  90.01 .OR. RDINLAT.LT. -90.01 .OR.
+     &     RDISLAT.GT.  90.01 .OR. RDISLAT.LT. -90.01 .OR.
+     &     RDIWLON.LT.-180.01 .OR. RDIWLON.GT. 180.01 .OR.
+     &     RDIELON.LT.-180.01 .OR. RDIELON.GT. 180.01 .OR.
+     &     RDINLAT.LE.RDISLAT .OR. RDIWLON.EQ.RDIELON     ) THEN
+          WRITE(NULOUT,'(''0INVALID DIAGNOSTIC PRINT AREA'')')
+          WRITE(NULOUT,'('' RDINLAT = '',F20.6)') RDINLAT
+          WRITE(NULOUT,'('' RDISLAT = '',F20.6)') RDISLAT
+          WRITE(NULOUT,'('' RDIWLON = '',F20.6)') RDIWLON
+          WRITE(NULOUT,'('' RDIELON = '',F20.6)') RDIELON
+          WRITE(NULOUT,'('' DIAGNOSTIC PRINT SWITCHED OFF'')')
+          LOBAPR=.FALSE.
+        ENDIF
+
+!       IF (RDIWLON.GT.180.) RDIWLON=RDIWLON-360.
+!       IF (RDIELON.GT.180.) RDIELON=RDIELON-360.
+      ENDIF
+
+!*          3.4   CHECK FOR VALID ANALYSIS AREA
+      IF(ALATNB.GT.  90.01 .OR. ALATNB.LT.-90.01 .OR.
+     &   ALATSB.GT.  90.01 .OR. ALATSB.LT.-90.01 .OR.
+     &   ALONWB.LT.-180.01 .OR. ALONWB.GT.180.01 .OR.
+     &   ALONEB.LT.-180.01 .OR. ALONEB.GT.180.01 .OR.
+     &   ALATNB.LE.ALATSB  .OR. ALONWB.EQ.ALONEB     ) THEN
+        WRITE(NULOUT,9901)
+        WRITE(NULOUT,'(''0INVALID ANALYSIS AREA'')')
+        WRITE(NULOUT,'('' ALATNB = '',F20.6)') ALATNB
+        WRITE(NULOUT,'('' ALATSB = '',F20.6)') ALATSB
+        WRITE(NULOUT,'('' ALONWB = '',F20.6)') ALONWB
+        WRITE(NULOUT,'('' ALONEB = '',F20.6)') ALONEB
+        CALL ABOR1('DEFRUN:INVALID ANALYSIS AREA')
+      ENDIF
+      IF(ALONWB.LT. 0.) ALONWB=ALONWB+360.
+      IF(ALONEB.LT. 0.) ALONEB=ALONEB+360.
+
+!*          3.5   CHECK FOR TOTAL NO. OF DEPAR.
+      ITOTDEP = 0
+      DO JDEP = 0 , NDEPLISL
+        ITOTDEP = ITOTDEP + NDEPLIST(JDEP)
+      ENDDO
+      IF(ITOTDEP.GT.NODEPT)     THEN
+        WRITE(NULOUT,'(''0INVALID NUMBER OF OBS. DEP. REQUIRED'')')
+        WRITE(NULOUT,'('' NO. REQUIRED: '',I5)') ITOTDEP
+        WRITE(NULOUT,'('' NO. ALLOWED : '',I5)') NODEPT
+        CALL ABOR1('DEFRUN:INVALID NUMBER OF OBS. DEP. REQUIRED')
+      ENDIF
+
+!*        3.6 CHECK LQSCATT
+
+      IF (LQSCATT .AND. NCONF/100 .NE.1) THEN
+        WRITE(NULOUT,'(''0LQSCATT=.T. REQUIRES NCONF/100=1'')')
+        CALL ABOR1('DEFRUN:LQSCATT=.T. REQUIRES NCONF/100=1')
+      ENDIF
+
+!*        3.7 CHECK VAR-QC PARAMETERS
+!             IF GLOBAL SWITCH (LVARQCG) IS OFF, SET ALL LVARQC FALSE
+
+      LVARQC(:,:) = LVARQC(:,:) .AND. LVARQCG
+
+!*        3.8 PRINT NAMELISTS
+
+      WRITE(NULOUT,'('' NAMELIST NAMANA '')')
+      WRITE(NULOUT,'(''ALATNB ='',F10.3,'' ALATSB ='',F10.3,
+     &  '' ALONWB ='',F10.3,'' ALONEB ='',F10.3)') ALATNB, ALATSB,
+     &  ALONWB, ALONEB
+
+      WRITE(NULOUT,'(1X,/,'' NAMELIST NAMJO '')')
+      IF(JPNOTP.GT.10) WRITE(NULOUT,
+     &  '('' WARNING, ONLY FIRST 10 VARIABLES PRINTED '',
+     &    '' JPNOTP='',I5)') JPNOTP
+
+      WRITE(NULOUT,'(/,'' OBSERVATION TYPE:   '',10(1X,I5)
+     &       ,/,21X,10(1x,5(''-'')))') (JOTP,JOTP=1,MIN(JPNOTP,10))
+      DO JAREA=1,JPXAREA
+        WRITE(NULOUT,'('' NOTAREA FOR AREA='',I3,10(1X,I5))')
+     &     JAREA,(NOTAREA(JAREA,JOTP),JOTP=1,MIN(JPNOTP,10))
+      ENDDO
+
+      WRITE(NULOUT,'(/,'' OBSERVATION TYPE:   '',8X,10(1X,I5)
+     &       ,/,29X,10(1x,5(''-'')))') (JOTP,JOTP=1,MIN(JPNOTP,10))
+      DO JSOBT=1,JPXSOBT
+        WRITE(NULOUT,'('' NOTSOBT FOR SUB.OBS-TYPE='',I3,10(1X,I5))')
+     &     JSOBT,(NOTSOBT(JSOBT,JOTP),JOTP=1,MIN(JPNOTP,10))
+      ENDDO
+
+      IPRT=0
+      DO JVAR=1,JPXVAR
+        LLPRT=.FALSE.
+        DO JOTP=1,JPNOTP
+          LLPRT=LLPRT .OR. NOTVAR(JVAR,JOTP).NE.-1
+        ENDDO
+        IF(.NOT.LLPRT) CYCLE
+        IPRT=IPRT+1
+        IF(MOD(IPRT-1,5).EQ.0)
+     &    WRITE(NULOUT,'(/,'' OBSERVATION TYPE:'',10(1X,I8)
+     &       ,/,18X,10(1x,8(''-'')))') (JOTP,JOTP=1,MIN(JPNOTP,10))
+        WRITE(NULOUT,'('' VAR='',I3,''   NOTVAR='',10(1X,I8))')
+     &        JVAR,(NOTVAR(JVAR,JOTP),JOTP=1,MIN(JPNOTP,10))
+        IF(LSCREEN) THEN
+          WRITE(NULOUT,'('' VAR='',I3,''     RAQC='',10(1X,F8.6))')
+     &          JVAR,(RAQC(JVAR,JOTP),JOTP=1,MIN(JPNOTP,10))
+          WRITE(NULOUT,'('' VAR='',I3,''     RLQC='',10(1X,F8.1)/)')
+     &          JVAR,(RLQC(JVAR,JOTP),JOTP=1,MIN(JPNOTP,10))
+        ELSE
+          WRITE(NULOUT,'('' VAR='',I3,''   LVARQC='',10(1X,L8))')
+     &          JVAR,(LVARQC(JVAR,JOTP),JOTP=1,MIN(JPNOTP,10))
+        ENDIF
+      ENDDO
+
+      WRITE(NULOUT,'('' LQSCATT ='',L2,'' LVARQCG ='',L2,'' RQCPRTL ='',
+     &  F8.3,'' NITERQC ='',I4,'' NODRQC1 ='',I4,'' NODRQC2 ='',I4,
+     &  '' NQCPRTF ='',I4)')  LQSCATT, LVARQCG, RQCPRTL, NITERQC,
+     &  NODRQC1, NODRQC2, NQCPRTF
+
+      WRITE(NULOUT,'(1X,/,'' NAMELIST NAMOBS '')')
+      WRITE(NULOUT,'('' LOBAPR ='',L2,'' LOBSSU ='',L2,'' LOBCLN ='',L2,
+     &  '' RDINLAT ='',F10.3,'' RDISLAT ='',F10.3,'' RDIWLON ='',F10.3,
+     &  '' RDIELON ='',F10.3)') LOBAPR, LOBSSU, LOBCLN, RDINLAT, 
+     &  RDISLAT, RDIWLON, RDIELON
+      WRITE(NULOUT,'('' NOCTRQ ='',I4,'' NTIMSL ='',I4,'' NUMTIM ='',I4,
+     &  '' LSPLOB ='',L2,'' NOBFNUM ='',I4,'' LSLREJ ='',L2,
+     &  '' LSLRW10 ='',L2,'' LSLRT2 ='',L2,'' LSLRRH2 ='',L2)') 
+     &  NOCTRQ, NTIMSL, NUMTIM, LSPLOB, NOBFNUM, LSLREJ, LSLRW10,
+     &  LSLRT2, LSLRRH2
+      WRITE(NULOUT,'('' LSCASUR ='',L2,
+     &  '' LPRTGOM ='',L2,'' NOBSHOR ='',I5,'' NSUSDO ='',I4)') 
+     &  LSCASUR, LPRTGOM, NOBSHOR, NSUSDO
+      WRITE(NULOUT,'('' NDEPLIST '')')
+      WRITE(NULOUT,'(40(1X,I2))') NDEPLIST(:)
+
+      WRITE(NULOUT,'('' NAMELIST NAMSCC '')')
+      WRITE(NULOUT,'('' LSCDPR ='',L2,'' LSCRE4D ='',L2)')
+     &                  LSCDPR,LSCRE4D
+      RETURN
+
+ 9901 FORMAT('0ERROR IN SUBROUTINE DEFRUN')
+ 9902 FORMAT(///,'***   ***   ***   ***   ***   ***   ***   ***',///)
+
+      END SUBROUTINE DEFRUN

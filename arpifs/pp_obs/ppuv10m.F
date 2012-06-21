@@ -1,0 +1,110 @@
+      SUBROUTINE PPUV10M(
+     &                  KPROMA,KIDIA,KFDIA,KFLEV,
+     &                  PUB,PVB,PAPHI,
+     &                  PRI,PBN,PBM,
+     &                  PU10M,PV10M)
+
+!**** *PPUV10M* - POST-PROCESSED 10 METRES WIND
+
+!     PURPOSE
+!     -------
+!          COMPUTE FROM THE MODEL VALUES AT THE OBSERVATION
+!          POINT THE TWO HORIZONTAL COMPONENTS OF THE WIND
+!          AT 10 METRES
+
+!**   INTERFACE
+!     ---------
+!       *CALL* *PPUV10M(
+!     C                 KPROMA,KIDIA,KFDIA,NFLEVG,
+!     I                 ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZAPHI(1,NFLEVG),
+!     I                 PRI,PBN,ZBM,
+!     O                 PU10M,PV10M)
+
+!        EXPLICIT ARGUMENTS
+!        ------------------
+
+!        KPROMA                    - HORIZONTAL DIMENSION.             (INPUT-C)
+!        KIDIA                     - INDEX OF START POINT              (INPUT-C)
+!        KFDIA                     - INDEX OF END   POINT              (INPUT-C)
+!        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
+!        ZAPHI(KPROMA)             - POST-PROCESSED GEOPOTENTIAL
+!                                    FIELD                             (INPUT)
+!        PUB(KPROMA)               - MODEL VALUE OF THE U-WIND
+!                                    COMPONENT AT THE OBSERVATION
+!                                    POINT                             (INPUT)
+!        PVB(KPROMA)               - MODEL VALUE OF THE V-WIND
+!                                    COMPONENT AT THE OBSERVATION
+!                                    POINT                             (INPUT)
+!        PAPHI(KPROMA)             - POST-PROCESSED GEOPOTENTIAL
+!                                    FIELD                             (INPUT)
+!        PRI(KPROMA)               - RICHARSON NUMBER                  (OUTPUT)
+!        PBN(KPROMA)               - NEUTRAL COEFFICIENT               (OUTPUT)
+!        PBM(KPROMA)               - MOMENTUM COEFFICIENT              (OUTPUT)
+!        PU10M(KPROMA)             - POST-PROCESSED U-COMPONENT      (OUTPUT)TPUT)
+!        PV10M(KPROMA)             - POST-PROCESSED V-COMPONENT      (OUTPUT)TPUT)
+
+!        IMPLICIT ARGUMENTS :  NONE.
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+!        NONE
+
+!     REFERENCE.
+!     ----------
+!        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE IFS
+
+!     AUTHOR.
+!     -------
+!        CARLA CARDINALI *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL   : 92-05-22
+!        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!     ------------------------------------------------------------------
+
+
+      USE YOMCST   , ONLY : RG
+
+
+      REAL PUB(KPROMA)
+      REAL PVB(KPROMA)
+      REAL PAPHI(KPROMA)
+      REAL PRI(KPROMA)
+      REAL PBN(KPROMA)
+      REAL PBM(KPROMA)
+      REAL PU10M(KPROMA)
+      REAL PV10M(KPROMA)
+
+
+!     1.     DEFINITION OF THE CONSTANTS
+!            ---------------------------
+
+
+      ZHUV=10.*RG
+
+!*         2.      WIND INTERPOLATION.
+!                  -------------------
+      DO JL=KIDIA,KFDIA
+        ZRAT=ZHUV/PAPHI(JL)
+        ZCBN=LOG(1.+(EXP(PBN(JL))-1.)*ZRAT)
+        ZCBS=-(PBN(JL)-PBM(JL))*ZRAT
+        ZCBU=-LOG(1.+(EXP(PBN(JL)-PBM(JL))-1.)*ZRAT)
+        IF(PRI(JL).GE.0.) THEN
+          ZRED=(ZCBN+ZCBS)/PBM(JL)
+        ELSE
+          ZRED=(ZCBN+ZCBU)/PBM(JL)
+        ENDIF
+        PU10M(JL)=ZRED*PUB(JL)
+        PV10M(JL)=ZRED*PVB(JL)
+      ENDDO
+
+!     -----------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE PPUV10M

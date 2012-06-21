@@ -1,0 +1,229 @@
+      SUBROUTINE THIAIR(KPATH,KNOAIR,PBSIZE)
+
+!**** SUBROUTINE THIAIR - THINNING OF AIREP REPORTS
+
+!          HEIKKI JARVINEN   ECMWF          15/AUG/1995
+
+!*    PURPOSE
+!     -------
+
+!        REMOVE REDUNDANT AIREP REPORTS DUE TO EXCESSIVELY FREQUENT
+!     REPORTING PRACTICE. PRESELECTION HAS ALREADY BEEN MADE IN MOVPL
+!     BY DEFINING PATHS AND POINTER TABLES.
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL*THIAIR(KPATH,KNOAIR,PBSIZE)
+!     WHERE KPATH  = FLIGHT PATH IN QUESTION
+!           KNOAIR = NUMBER OF AIREP REPORTS IN THIS PATH
+!           PBSIZE = DESIRED BOXSIZE FOR THINNING (IN DEGREES)
+
+!        THIAIR IS CALLED BY SUBROUTINE MOVPL
+
+!*    METHOD
+!     ------
+
+!        THINNING IS PERFORMED WITH AID OF A GLOBAL POINTER TABLES
+!     IN EACH PROCESSOR OF A MPP-COMPUTER. REPORTS ARE SORTED ACCORDING
+!     TO A KEY WITH THE FOLLOWING PRIORITIES:
+!       1) THINNING BOX INDEX
+!       2) NUMBER OF ACTIVE DATA IN THE REPORT
+!       3) TIME DIFFERENCE FROM ANALYSIS TIME
+!     ONLY ONE REPORT PER BOX IS ALLOWED AND THAT HAS THE HIGHEST PRI-
+!     ORITY WITHIN THE BOX.
+!     THE BOXSIZE IS APPROXIMATELY 50KM.
+
+!*    EXTERNALS
+!     ---------
+
+!        REFTIM - REFERENCE DATE
+!        THIBOX - THINNING BOX INDEX
+!        M01DAF - NAG SORTING ROUTINE
+!        M01ZAF - NAG SORTING ROUTINE
+!        REJMV  - REJECT A MOVING PLATFORM
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCOCTP , ONLY : NAIREP
+      USE YOMANA   , ONLY : NANDAT   ,NANTIM
+      USE YOMANCS  , ONLY : RDEGREES
+      USE YOMSCC   , ONLY : LSCDPR
+      USE YOMSCREE , ONLY : MIDPAI   ,RGLAIR
+      USE YOMMP    , ONLY : MYPROC
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTEGER INDEX (KNOAIR)
+      INTEGER IPOINT(KNOAIR)
+      REAL    ZKEY  (KNOAIR)
+      LOGICAL LLREJEC
+      CHARACTER(LEN=8) CLSTID
+
+#include "fcobs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        1.       INITIALIZE
+!                 ----------
+!*
+!           1.1   OBSERVATION TYPE
+
+      ICMOTP = NAIREP
+!*
+!           1.2   ANALYSIS TIME (IN MINUTES FROM REFERENCE DATE)
+
+      CALL REFTIM(NANDAT,NANTIM,IANRTM)
+!*
+!           1.3   INITIALIZE SORTING AND KEY ARRAYS
+
+      DO J = 1, KNOAIR
+        INDEX (J) = 0
+        IPOINT(J) = 0
+        ZKEY  (J) = 0.
+      ENDDO
+!*
+!     ------------------------------------------------------------------
+
+!        2.       SORT THE OBSERVATIONS
+!                 ---------------------
+!*
+!           2.1   LOOP OVER ALL THE AIREPS IN THIS PATH
+
+      PATH_LOOP: DO JOBS = 1, KNOAIR
+!*
+!           2.2   SAVE POINTER TO GLOBAL AIREP TIME-LOCATION ARRAY
+
+        IPOS = MIDPAI(KPATH,JOBS)
+        IPOINT(JOBS) = IPOS
+!*
+!           2.3   COLLECT THE SORTING KEY INFORMATION
+!*
+!              2.3.1   THINNING BOX INDEX
+
+        ZOBLAT = RGLAIR( 4,IPOS)
+        ZOBLON = RGLAIR( 5,IPOS)
+        CALL THIBOX(ZOBLAT,ZOBLON,PBSIZE,IBOX)
+!*
+!              2.3.2   NUMBER OF ACTIVE DATA IN THE REPORT
+
+        INAD = INTREA(RGLAIR(12,IPOS))
+!*
+!              2.3.3   OBSERVATION TIME (IN MINUTES FROM REFERENCE DATE)
+
+        IOBDAT = INTREA(RGLAIR( 8,IPOS))
+        IOBETM = INTREA(RGLAIR( 9,IPOS))
+        CALL REFTIM(IOBDAT,IOBETM,IOBRTM)
+
+!*          2.4   COMPOSE THE SORTING KEY
+
+        ZKEY(JOBS) = REAL(IBOX)*100.
+     &             + REAL(9-INAD)
+     &             + REAL(ABS(IANRTM-IOBRTM))/100000.
+
+!*          2.5   CLOSE THE LOOP
+
+      ENDDO PATH_LOOP
+
+!*          2.6    SORT AND CHECK FOR SORTING ERRORS
+
+      IFAIL=0
+      CALL M01DAF(ZKEY,1,KNOAIR,'A',INDEX,IFAIL)
+      IF(IFAIL.NE.0) THEN
+        WRITE(NULOUT,'('' SORTING ERROR (1) THIAIR '',I8)') IFAIL
+        CALL ABOR1('THIAIR: SORTING ERROR (1)')
+      ENDIF
+      IFAIL=0
+      CALL M01ZAF(INDEX,1,KNOAIR,IFAIL)
+      IF(IFAIL.NE.0) THEN
+        WRITE(NULOUT,'('' SORTING ERROR (2) THIAIR '',I8)') IFAIL
+        CALL ABOR1('THIAIR: SORTING ERROR (2)')
+      ENDIF
+!*
+!     ------------------------------------------------------------------
+
+!*       3.       PERFORM THE THINNING
+!                 --------------------
+
+!*          3.1   INITIALIZE THE OLD KEY
+!                 - ALLOW ONLY ONE AIREP PER SORTING BOX. THEREFORE
+!                   RECALCULATE SORTING BOX INDEX FROM THE COMPOSE KEY.
+
+      IOLDKEY = NINT(ZKEY(INDEX(1))/100.)
+      IOWNPE = MYPROC
+
+!*          3.2   START PRINTING
+
+      JOBS = 1
+      JS = INDEX(1)
+      IPOS = IPOINT(JS)
+      ZLAT = RGLAIR( 4,IPOS)*RDEGREES
+      ZLON = RGLAIR( 5,IPOS)*RDEGREES
+      IDAT = INTREA(RGLAIR( 8,IPOS))
+      ITIM = INTREA(RGLAIR( 9,IPOS))
+      ZPPP = RGLAIR(13,IPOS)
+      WRITE(CLSTID(1:8),'(A8)') RGLAIR(10,JOBS)
+      IF(LSCDPR) THEN
+        WRITE(NULOUT,'(/,1X,A,2I4,1X,I6,1X,F20.8,2F8.2,1X,A,1X,F9.2
+     &    ,3(1X,I10))') ' - OK. -   '
+     &    ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON,CLSTID,ZPPP
+     &    ,IDAT,ITIM,IPOS
+      ENDIF
+
+!*          3.3   LOOP OVER ALL THE OBSERVATIONS
+
+      ACTIVE_DATA_LOOP: DO JOBS = 2, KNOAIR
+        IPOS = IPOINT(INDEX(JOBS))
+
+!*          3.4   ALLOW ONE REPORT PER THINNING BOX ONLY
+
+        IF(NINT(ZKEY(INDEX(JOBS))/100.).EQ.IOLDKEY) THEN
+          IF(IOWNPE.EQ.INTREA(RGLAIR( 1,IPOS))) THEN
+            ICURPO = INTREA(RGLAIR( 2,IPOS))
+            ICMONM = INTREA(RGLAIR(11,IPOS))
+            CALL REJMV(ICURPO,ICMOTP,ICMONM)
+          ENDIF
+          RGLAIR( 3,IPOS) = 1.0
+          LLREJEC = .TRUE.
+        ELSE
+          IOLDKEY = NINT(ZKEY(INDEX(JOBS))/100.)
+          LLREJEC = .FALSE.
+        ENDIF
+
+!*          3.5   PRINT THINNING INFORMATION
+
+        JS = INDEX(JOBS)
+        ZLAT = RGLAIR( 4,IPOS)*RDEGREES
+        ZLON = RGLAIR( 5,IPOS)*RDEGREES
+        IDAT = INTREA(RGLAIR( 8,IPOS))
+        ITIM = INTREA(RGLAIR( 9,IPOS))
+        ZPPP = RGLAIR(13,IPOS)
+        WRITE(CLSTID(1:8),'(A8)') RGLAIR(10,JOBS)
+        IF(LSCDPR .AND. LLREJEC) THEN
+          WRITE(NULOUT,'(1X,A,2I4,1X,I6,1X,F20.8,2F8.2,1X,A,1X,F9.2
+     &      ,3(1X,I10))') ' REJECTED: '
+     &      ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON,CLSTID,ZPPP
+     &      ,IDAT,ITIM,IPOS
+        ELSEIF(LSCDPR) THEN
+          WRITE(NULOUT,'(/,1X,A,2I4,1X,I6,1X,F20.8,2F8.2,1X,A,1X,F9.2
+     &      ,3(1X,I10))') ' - OK. -   '
+     &      ,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON,CLSTID,ZPPP
+     &      ,IDAT,ITIM,IPOS
+        ENDIF
+
+!*          3.6   CLOSE THE LOOP
+
+      ENDDO ACTIVE_DATA_LOOP
+
+!     ------------------------------------------------------------------
+
+!        4.       RETURN
+!                 ------
+      RETURN
+      END SUBROUTINE THIAIR

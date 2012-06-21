@@ -1,0 +1,142 @@
+      SUBROUTINE ADDOER(KCURPO,KPOS,KPOSM)
+
+!****  ADDOER - INFLATE OBSERVATION ERROR FOR SYNOP Z/PS
+
+!     HEIKKI JARVINEN          15/MAR/95        ECMWF
+
+!     PURPOSE
+!     -------
+
+!        INCREASE OBSERVATION ERROR FOR SYNOP GEOPOTENTIALS IF THE STATION
+!     ALTITUDE IF FAR FROM THE LEVEL FOR WHICH THE GEOPOTENTIAL IS REPORTED.
+!     OR FOR SURFACE PRESSURES IF THE LEVEL FOR WHICH THE PRESSURE IS
+!     REPORTED.
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL*ADDOER(KCURPO,KPOS,KPOSM)
+!     WHERE KCURPO = POSITION OF THE REPORT IN CMA
+!           KPOS   = POSITION OF THE DATUM IN CMA
+!           KPOSM  = POSITION OF THE REPORT IN MODEL VECTOR
+
+!        ADDOER IS CALLED FROM PRECH
+
+!**   METHOD
+!     ------
+
+!**   EXTERNALS
+!     ---------
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIM   , ONLY : NFLEVG
+      USE YOMOBA   , ONLY : ROBSAR
+      USE YOMCMHDR , ONLY : NCMOTP   ,NCMALT   ,NCMMOR
+      USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMVCO   ,NCMPPP   ,
+     &            NCMFOE   ,NCMOER   ,NCMPER   ,NCMRBLN  ,NCMSYPC
+      USE YOMMVO   , ONLY : GOMT     ,GOSP
+      USE YOMCST   , ONLY : RG       ,RD
+      USE YOMCOCTP , ONLY : NSYNOP
+      USE YOMANCS  , ONLY : RMDI
+      USE YOMVNMB  , ONLY : NVNUMB
+      USE YOMNMCOD , ONLY : NPRESCD
+
+      IMPLICIT LOGICAL(L)
+
+#include "fcobs.h"
+
+!        0.       STATEMENT FUNCTION FOR HEIGHT DIFF. OF PRESSURE LEVELS
+!                 ------------------------------------------------------
+
+      ZDZ(ZPLEV) = (ZMODOR+(RD/RG)*ZTFG*LOG(ZMPS/ZPLEV)) - ZSTALT
+
+!*                STATEMENT FUNCTION FOR HEIGHT AT A PRESSURE LEVEL
+!     SZPLEV(PPLEV) = RD/G*RTSURF*LOG(RMPMSL/PPLEV) ! oi function
+!*
+!     ------------------------------------------------------------------
+
+!        1.       INITIALIZE
+!                 ----------
+!*
+!     ------------------------------------------------------------------
+
+!        2.       CALCULATE THE DISTANCE OF EXTRAPOLATION
+!                 ---------------------------------------
+
+!*          2.1   FIND OUT REPORT INFORMATION
+
+      IOBTYP = INTREA(ROBSAR(KCURPO+NCMOTP))
+      ZSTALT = ROBSAR(KCURPO+NCMALT)
+      ZMODOR = ROBSAR(KCURPO+NCMMOR)
+!*
+!           2.2   FIND OUT OBSERVATION INFORMATION
+
+      ICMVNM = INTREA(ROBSAR(KPOS+NCMVNM))
+      ICMVCO = INTREA(ROBSAR(KPOS+NCMVCO))
+      ZCMPPP = ROBSAR(KPOS+NCMPPP)
+      ISYPCD = INTREA(ROBSAR(KPOS+NCMFBL+NCMRBLN+NCMSYPC))
+      ZINFOE = 0.0
+!*
+!           2.3   CHECK OBSERVATION CHARACTER
+
+      IF(IOBTYP.NE.NSYNOP)     GOTO 3
+      IF(ZSTALT.EQ.RMDI)       GOTO 3
+!*
+!           2.4   FIRST GUESS TEMPERATURE AT LOWEST MODEL LEVEL
+
+      ZTFG = GOMT(NFLEVG,KPOSM)
+!*
+!           2.5   MODEL SURFACE PRESSURE
+
+      ZMPS = EXP(GOSP(KPOSM))
+!*
+!           2.6   CALCULATE THE OBSERVATION ERROR INFLATION
+
+      IF(ICMVNM.EQ.NVNUMB( 3)) THEN
+        IF(ISYPCD.EQ.NPRESCD( 1)) ZINFOE = ABS(ZSTALT)
+        IF(ISYPCD.EQ.NPRESCD(11)) ZINFOE = ABS(ZDZ(1000.E02))
+        IF(ISYPCD.EQ.NPRESCD(13)) ZINFOE = ABS(ZDZ( 925.E02))
+        IF(ISYPCD.EQ.NPRESCD(10)) ZINFOE = ABS(ZDZ( 900.E02))
+        IF(ISYPCD.EQ.NPRESCD( 3)) ZINFOE = ABS(ZDZ( 850.E02))
+        IF(ISYPCD.EQ.NPRESCD( 4)) ZINFOE = ABS(ZDZ( 700.E02))
+        IF(ISYPCD.EQ.NPRESCD(12)) ZINFOE = ABS(ZDZ( 500.E02))
+        ZINFOE = RG*0.02*ZINFOE
+      ELSEIF(ICMVNM.EQ.NVNUMB(47)) THEN
+        IF(ISYPCD.EQ.NPRESCD( 5)) ZINFOE = ABS(ZSTALT- 500.0)
+        IF(ISYPCD.EQ.NPRESCD( 6)) ZINFOE = ABS(ZSTALT-1000.0)
+        IF(ISYPCD.EQ.NPRESCD( 7)) ZINFOE = ABS(ZSTALT-2000.0)
+        IF(ISYPCD.EQ.NPRESCD( 8)) ZINFOE = ABS(ZSTALT-3000.0)
+        IF(ISYPCD.EQ.NPRESCD( 9)) ZINFOE = ABS(ZSTALT-4000.0)
+        ZINFOE = RG*0.02*ZINFOE*1.225
+      ELSE
+        GOTO 3
+      ENDIF
+!*
+!           2.7   INCREASE OBSERVATION ERROR
+
+      ZCMOER = ROBSAR(KPOS+NCMOER)
+      ZCMOER = ZCMOER + ZINFOE
+      ROBSAR(KPOS+NCMOER) = ZCMOER
+!*
+!           2.8   RECALCULATE FINAL OBSERVATION ERROR
+
+      ZCMPER = ROBSAR(KPOS+NCMPER)
+      IF(ZCMPER.EQ.RMDI) THEN
+        ZCMFOE = ZCMOER
+      ELSE
+        ZCMFOE = SQRT(ZCMOER*ZCMOER + ZCMPER*ZCMPER)
+      ENDIF
+      ROBSAR(KPOS+NCMFOE) = ZCMFOE
+!*
+!     ------------------------------------------------------------------
+
+!        3.       RETURN
+!                 ------
+ 3    CONTINUE
+      RETURN
+      END SUBROUTINE ADDOER

@@ -1,0 +1,58 @@
+      SUBROUTINE SUCMA(LDINCREM,LDCANARI,KMDI)
+
+!**** SUBROUTINE SUCMA - SETUP CMA FORMAT
+
+!        D.VASILJEVIC     ECMWF     1/7/94
+
+!     PURPOSE
+!     -------
+
+!        CMA FORMAT SETUP
+
+!**   INTERFACE
+!     ---------
+
+!        CALL SUCMA(LDINCREM,LDCANARI,KMDI)
+!     WHERE:
+!           LDINCREM = INCREMENTAL SWITCH
+!           LDCANARI = CANARI (FRENCH OI) SWITCH
+!           KMDI     = MISSING IND.
+
+!        SUCMA IS CALLED BY
+
+!**   METHOD
+!     ------
+
+!        CMA RELEVANT PARAMETERS/FORMATS/ARRAYS ARE DEFINED.
+
+!**   EXTERNALS
+!     ---------
+
+!        SUCMAF   - NEW CMA FORMAT
+
+!**   MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+#include "implic.h"
+!*
+
+!        1.             CMA DEFINITION
+!                       --------------
+
+
+!*          1.1         NEW CMA FORMAT
+
+      CALL SUCMAF(LDINCREM,LDCANARI,KMDI)
+!*
+!-----------------------------------------------------------------------
+
+!        2.             RETURN
+!                       ------
+
+      RETURN
+      END SUBROUTINE SUCMA
+
+

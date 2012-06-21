@@ -1,0 +1,293 @@
+      SUBROUTINE REPRA(KCURPO,KPOS,KPOSM)
+
+!**** SUBROUTINE REPRA - CHECK REPORTING PRACTICE FOR SYNOP/TEMP/PILOT
+
+!          HEIKKI JARVINEN   ECMWF          15/MAR/1995
+
+!*    PURPOSE
+!     -------
+
+!        CHECK REPORTING PRACTICE OF GEOPOTENTIAL OBSERVATIONS IN
+!     SYNOP/TEMP/PILOT REPORTS, AND IN SURFACE PRESSURE OBSERVATIONS
+!     IN SYNOP REPORTS.
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL*REPRA(KCURPO,KPOS)
+!     WHERE KCURPO = POINTER TO CURRENT REPORT
+!           KPOS   = POINTER TO CURRENT OBSERVATION
+!           KPOSM  = POSITION OF THE REPORT IN MODEL VECTOR
+
+!        REPRA IS CALLED BY SUBROUTINE PRECH
+
+!*    METHOD
+!     ------
+
+!*    EXTERNALS
+!     ---------
+
+!        GEREVE - GET REPORT EVENTS
+!        CHDSTA - CHANGE DATUM STATUS
+!        CHDEVE - CHANGE (ADD) DATUM EVENT
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMOBA   , ONLY : ROBSAR
+      USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMDAT   ,NCMALT   ,
+     &            NCMTLA   ,NCMTLO
+      USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMVCO   ,NCMESQN  ,
+     &            NCMPPP   ,NCMVAR   ,NCMRBLN  ,NCMSYPC  ,NCMTELID ,
+     &            NCMPILID
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCST   , ONLY : RG
+      USE YOMMVO   , ONLY : GOSP
+      USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP    ,NPILOT
+      USE YOMANCS  , ONLY : RDEGREES
+      USE YOMVNMB  , ONLY : NVNUMB
+      USE YOMNMCOD , ONLY : NPRESCD
+      USE YOMSCC   , ONLY : LSCDPR
+      USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
+      USE YOMCHEV  , ONLY : CR1EVENT
+      USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,
+     &            RH3700   ,RP700    ,RP850    ,RP1000
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTEGER IRLIST(32), IDLIST(32)
+
+#include "fcobs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        1.       INITIALIZE
+!                 ----------
+
+      LLPRACT = .FALSE.
+      ILEVID  = -9999
+!*
+!     ------------------------------------------------------------------
+
+!        2.       PREPARE FOR CHECKING REPORTING PRACTICE
+!                 ---------------------------------------
+
+!*          2.1   FIND OUT REPORT HEADER INFORMATION
+
+      IOBTYP = INTREA(ROBSAR(KCURPO+NCMOTP))
+      IRLN   = INTREA(ROBSAR(KCURPO+NCMRLN))
+      ZSTALT = ROBSAR(KCURPO+NCMALT)
+      ZOBLAT = ROBSAR(KCURPO+NCMTLA)*RDEGREES
+      ZOBLON = ROBSAR(KCURPO+NCMTLO)*RDEGREES
+!*
+!           2.2   GET REPORT EVENTS
+
+      CALL GEREVE(ROBSAR(KCURPO+1),IRLN,IREVENT,IRLIST)
+!*
+!           2.3   FIND OUT DATUM INFORMATION
+
+      ICMLEV = INTREA(ROBSAR(KPOS+NCMESQN))
+      ICMVNM = INTREA(ROBSAR(KPOS+NCMVNM))
+      ICMVCO = INTREA(ROBSAR(KPOS+NCMVCO))
+      ZCMPPP = ROBSAR(KPOS+NCMPPP)
+      ZCMVAR = ROBSAR(KPOS+NCMVAR)
+      IF(ICMVCO.EQ.1) ZCMPPP = ZCMPPP/100.
+      IF(ICMVCO.EQ.2) ZCMPPP = ZCMPPP/RG
+!*
+!           2.4   GET DATUM EVENTS
+
+      CALL GEDEVE(ROBSAR(KCURPO+1),IRLN,ICMLEV,IDEVENT,IDLIST)
+!*
+!     ------------------------------------------------------------------
+
+!        3.       SYNOP REPORTS
+!                 -------------
+
+      IF(IOBTYP.EQ.NSYNOP) THEN
+        ISYPCD = INTREA(ROBSAR(KPOS+NCMFBL+NCMRBLN+NCMSYPC))
+!*
+!           3.1   GEOPOTENTIAL OBSERVATION
+
+        IF(ICMVNM.EQ.NVNUMB( 3)) THEN
+!*
+!           3.2   CHECK FOR MISSING STATION ALTITUDE
+
+          IF(IRLIST(NR1EVENT(13)).EQ.1) THEN
+            IF(LSCDPR) THEN
+              WRITE(NULOUT,'('' * REPRA: '',A)') CR1EVENT(13)
+            ENDIF
+            GOTO 7
+          ENDIF
+!*
+!           3.3   BAD REPORTING PRACTICE IF
+!                 - STATION ALTITUDE ABOVE 800M  AND REPORTS PMSL
+!                 - STATION ALTITUDE ABOVE 800M  AND REPORTS 1000MB LEVEL
+!                 - STATION ALTITUDE ABOVE 1700M AND REPORTS 900MB  LEVEL
+!                 - STATION ALTITUDE BELOW 300M  AND REPORTS 900MB  LEVEL
+!                 - STATION ALTITUDE ABOVE 2300M AND REPORTS 850MB  LEVEL
+!                 - STATION ALTITUDE BELOW 800M  AND REPORTS 850MB  LEVEL
+!                 - STATION ALTITUDE ABOVE 3700M AND REPORTS 700MB  LEVEL
+!                 - STATION ALTITUDE BELOW 2300M AND REPORTS 700MB  LEVEL
+!                 - STATION ALTITUDE BELOW 3700M AND REPORTS 500MB  LEVEL
+
+          IF(
+     &    (ISYPCD.EQ.NPRESCD( 1) .AND. ZSTALT.GT.RH800 ) .OR.
+     &    (ISYPCD.EQ.NPRESCD(11) .AND. ZSTALT.GT.RH800 ) .OR.
+     &    (ISYPCD.EQ.NPRESCD(10) .AND. ZSTALT.GT.RH1700) .OR.
+     &    (ISYPCD.EQ.NPRESCD(10) .AND. ZSTALT.LT.RH300 ) .OR.
+     &    (ISYPCD.EQ.NPRESCD( 3) .AND. ZSTALT.GT.RH2300) .OR.
+     &    (ISYPCD.EQ.NPRESCD( 3) .AND. ZSTALT.LT.RH800 ) .OR.
+     &    (ISYPCD.EQ.NPRESCD( 4) .AND. ZSTALT.GT.RH3700) .OR.
+     &    (ISYPCD.EQ.NPRESCD( 4) .AND. ZSTALT.LT.RH2300) .OR.
+     &    (ISYPCD.EQ.NPRESCD(12) .AND. ZSTALT.LT.RH3700) .OR.
+     &    (ISYPCD.EQ.NPRESCD( 5) .AND. ABS(ZSTALT- 500.).GT.RH800) .OR.
+     &    (ISYPCD.EQ.NPRESCD( 6) .AND. ABS(ZSTALT-1000.).GT.RH800) .OR.
+     &    (ISYPCD.EQ.NPRESCD( 7) .AND. ABS(ZSTALT-2000.).GT.RH800) .OR.
+     &    (ISYPCD.EQ.NPRESCD( 8) .AND. ABS(ZSTALT-3000.).GT.RH800) .OR.
+     &    (ISYPCD.EQ.NPRESCD( 9) .AND. ABS(ZSTALT-4000.).GT.RH800))
+     &    THEN
+            LLPRACT = .TRUE.
+          ENDIF
+!*
+!           3.4   SEA LEVEL PRESSURE OBSERVATION
+
+        ELSEIF(ICMVNM.EQ.NVNUMB(47) .AND. ISYPCD.EQ.NPRESCD( 1)) THEN
+          IDAT = ROBSAR(KCURPO+NCMDAT)
+          IREF = 19820430
+          ZMPS = EXP(GOSP(KPOSM))/100.
+          ZREF = 1060.
+          ZNOR = 1000.
+          ZDIF = 30.
+!*
+!             3.4.1   AFTER APRIL 1982 AND LARGE OBSERVED VALUE
+
+          IF(IDAT.GT.IREF .AND. ZCMPPP.GT.ZREF) THEN
+!*
+!             3.4.2   COMPARE WITH MODEL SURFACE PRESSURE
+
+            IF(ABS(ZCMPPP-ZMPS-100.).LT.ZDIF) THEN
+              ROBSAR(KPOS+NCMPPP) = ROBSAR(KPOS+NCMPPP) - 10000.
+              CALL CHDEVE(ROBSAR(KCURPO+1),IRLN,ICMLEV,ND1EVENT( 7))
+!*
+!             3.4.3   INFORM
+
+              ZPPCRR = ROBSAR(KPOS+NCMPPP)
+              IF(LSCDPR) WRITE(NULOUT,'(
+     &          '' - PROBABLY INCORRECT SYNOP SURFACE PRESSURE OBS.'',
+     &          '' CORRECTED WITH 100hPa TO '',F7.2)') ZPPCRR
+            ENDIF
+!*
+!             3.4.4   BEFORE APRIL 1982
+
+          ELSEIF(IDAT.LE.IREF) THEN
+            IF(ABS(ZCMPPP-ZMPS).GT.ZDIF) THEN
+!*
+!             3.4.5   PRESSURE MORE THAN 1000hPa
+
+              IF(ZCMPPP.GE.ZNOR) THEN
+                IF(ABS(ZCMPPP-ZMPS-100.).LE.ABS(ZCMPPP-ZMPS) .OR.
+     &             ABS(ZCMPPP-ZMPS-100.).LT.ZDIF) THEN
+                  ROBSAR(KPOS+NCMPPP) = ROBSAR(KPOS+NCMPPP) - 10000.
+                  CALL CHDEVE(ROBSAR(KCURPO+1),IRLN,ICMLEV,ND1EVENT( 7))
+                ENDIF
+!*
+!             3.4.6   PRESSURE LESS THAN 1000hPa
+
+              ELSE
+                IF(ABS(ZCMPPP-ZMPS+100.).LE.ABS(ZCMPPP-ZMPS) .OR.
+     &             ABS(ZCMPPP-ZMPS+100.).LT.ZDIF) THEN
+                  ROBSAR(KPOS+NCMPPP) = ROBSAR(KPOS+NCMPPP) + 10000.
+                  CALL CHDEVE(ROBSAR(KCURPO+1),IRLN,ICMLEV,ND1EVENT( 7))
+                ENDIF
+              ENDIF
+            ENDIF
+          ENDIF
+        ENDIF
+
+!*
+!     ------------------------------------------------------------------
+
+!        4.       TEMP REPORTS
+!                 ------------
+
+      ELSEIF(IOBTYP.EQ.NTEMP) THEN
+!*
+!           4.1   GEOPOTENTIAL OBSERVATION
+
+        IF(ICMVNM.NE.NVNUMB( 3)) GOTO 7
+        ICMTELID = INTREA(ROBSAR(KPOS+NCMFBL+NCMRBLN+NCMTELID))
+        ILEVID   = IBITS(ICMTELID,6,1)
+        IF(ILEVID.NE.1) GOTO 7
+!*
+!           4.2   CHECK FOR MISSING VERTICAL COORDINATE
+
+        IF(IDLIST(ND1EVENT( 1)).EQ.1) THEN
+          IF(LSCDPR) THEN
+            WRITE(NULOUT,'('' * REPRA: MISSING VERT.CO. '',I8)') IOBTYP
+          ENDIF
+          GOTO 7
+        ENDIF
+!*
+!           4.3   BAD REPORTING PRACTICE IF
+!                 - STATION ALTITUDE ABOVE 800M  AND REPORTS 1000MB LEVEL
+!                 - STATION ALTITUDE ABOVE 2300M AND REPORTS 850MB  LEVEL
+!                 - STATION ALTITUDE ABOVE 3700M AND REPORTS 700MB  LEVEL
+
+        IF(ZCMPPP.GE.RP1000 .AND. ZSTALT.GT.RH800 ) LLPRACT=.TRUE.
+        IF(ZCMPPP.GE.RP850  .AND. ZSTALT.GT.RH2300) LLPRACT=.TRUE.
+        IF(ZCMPPP.GE.RP700  .AND. ZSTALT.GT.RH3700) LLPRACT=.TRUE.
+!*
+!     ------------------------------------------------------------------
+
+!        5.       PILOT REPORTS
+!                 -------------
+
+      ELSEIF(IOBTYP.NE.NPILOT) THEN
+!*
+!           5.1   GEOPOTENTIAL OBSERVATIONS
+
+        IF(ICMVNM.NE.NVNUMB( 3)) GOTO 7
+        ICMPILID = INTREA(ROBSAR(KPOS+NCMFBL+NCMRBLN+NCMPILID))
+        ILEVID   = IBITS(ICMPILID,6,1)
+        IF(ILEVID.NE.1) GOTO 7
+!*
+!           5.2   CHECK FOR MISSING VERTICAL COORDINATE
+
+        IF(IDLIST(ND1EVENT( 1)).EQ.1) THEN
+          IF(LSCDPR) THEN
+            WRITE(NULOUT,'('' * REPRA: MISSING VERT.CO. '',I8)') IOBTYP
+          ENDIF
+          GOTO 7
+        ENDIF
+!*
+!           5.3   BAD REPORTING PRACTICE IF
+!                 - STATION ALTITUDE ABOVE 800M  AND REPORTS 1000MB LEVEL
+!                 - STATION ALTITUDE ABOVE 2300M AND REPORTS 850MB  LEVEL
+!                 - STATION ALTITUDE ABOVE 3700M AND REPORTS 700MB  LEVEL
+
+        IF(ZCMPPP.GE.RP1000 .AND. ZSTALT.GT.RH800 ) LLPRACT=.TRUE.
+        IF(ZCMPPP.GE.RP850  .AND. ZSTALT.GT.RH2300) LLPRACT=.TRUE.
+        IF(ZCMPPP.GE.RP700  .AND. ZSTALT.GT.RH3700) LLPRACT=.TRUE.
+      ENDIF
+!     ------------------------------------------------------------------
+
+!        6.       TAKE ACTION
+!                 -----------
+
+      IF(LLPRACT) THEN
+        CALL CHDSTA(ROBSAR(KCURPO+1),IRLN,ICMLEV,  '  REJECT')
+        CALL CHDEVE(ROBSAR(KCURPO+1),IRLN,ICMLEV,ND1EVENT( 7))
+      ENDIF
+!*
+!     ------------------------------------------------------------------
+
+!        7.       RETURN
+!                 ------
+
+ 7    CONTINUE
+      RETURN
+      END SUBROUTINE REPRA

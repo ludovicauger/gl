@@ -1,0 +1,120 @@
+      SUBROUTINE SUALTDH
+!****
+!     ------------------------------------------------------------------
+
+!     SUALTDH * DECLARATION DES TABLEAUX DE CUMULS
+!     DIAGNOSTICS PAR DOMAINES HORIZONTAUX
+!     ------------------------------------
+
+!       -------------------------------------------------------
+!     BUT
+!     ---
+!       COMPTE TENU DES INDICATEURS LOGIQUES, UTILISANT LE RESULTAT
+!     DE *SUMDDH*, LE NOMBRE DE DOMAINES INTERNES (NDHIDH), ET
+!     CELUI DE *SUMUL* DONNANT NDHTSK, NB DE BLOCS DE LATITUDES, CE
+!     PROGRAMME ALLOUE LA MEMOIRE DES TABLEAUX DE CUMULS
+
+!     ARGUMENTS D ENTREE
+!     ------------------
+
+!     ARGUMENTS IMPLICITES
+!     --------------------
+!       UNITE NULOUT
+!       INDICATEURS LOGIQUES, COMMON /YOMLDDH/
+!         DANS LE COMDECK * YOMMDDH * POUR LES MASQUES
+!       DIMENSIONS PROPRES AUX MASQUES DIAGNOSTIQUES DDH, COMMON /DDHDIM/
+!       ET DIMENSIONS POUR LES TABLEAUX DE CUMULS
+!         EN PARTICULIER NDHIDH ET NDHTSK
+!       POINTEURS PROPRES AUX MASQUES DIAGNOSTIQUES DDH, COMMON /POMMDDH/
+!       DECLARATION DES MASQUES ET LEURS AUXILLIAIRES
+!         DANS LE COMDECK * YOMTDDH * POUR LES TABLEAUX DE CUMULS
+!       POINTEURS PROPRES AUX TABLEAUX DE CUMULS DDH, COMMON /POMTDDH/
+!       DECLARATION DES TABLEAUX DE CUMULS
+
+!     AUTRES ENTREES
+!     --------------
+
+!     SORTIES
+!     -------
+!        INITIALISE LES POINTEURS /POMTDDH/
+!        INITIALISE LES TABLEAUX DE CUMULS A ZERO
+
+!     ECRIT PAR
+!     --------- ALAIN JOLY
+
+!     25/1/91
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIM   , ONLY : NFLEVG
+      USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMLDDH  , ONLY : LSDDH
+      USE YOMMDDH  , ONLY : NDHIDH   ,NDHTSK   ,NDHCS    ,NDHCV
+      USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
+
+      IMPLICIT LOGICAL (L)
+
+
+      LLP = NPRINTLEV.GE.1 .OR. LALLOPR
+      IU = NULOUT
+      IF (LLP) THEN
+        WRITE (NULOUT,*) ' DDH * DECLARATION DES TABLEAUX DE CUMULS'
+        WRITE (NULOUT,*) ' ----------------------------------------'
+        WRITE (NULOUT,*) ' '
+        WRITE (NULOUT,*) ' DDH * NDHCV = ',NDHCV,' NDHCS = ',NDHCS,
+     &   ' NDHIDH = ',NDHIDH,' NDHTSK = ',NDHTSK
+      ENDIF
+
+!     DECLARATIONS PROPREMENT DITES
+!     -----------------------------
+
+      IF(NDHCV*(NFLEVG+1)*NDHIDH*NDHTSK.GE.1) THEN
+        ALLOCATE(HDCVB0(NDHCV*(NFLEVG+1),NDHIDH,NDHTSK))
+        IF(LLP)WRITE(IU,9) 'HDCVB0   ',SIZE(HDCVB0),SHAPE(HDCVB0)
+        ALLOCATE(HDCVB1(NDHCV*(NFLEVG+1),NDHIDH,NDHTSK))
+        IF(LLP)WRITE(IU,9) 'HDCVB1   ',SIZE(HDCVB1),SHAPE(HDCVB1)
+      ENDIF  
+      IF(NDHCS*NDHIDH*NDHTSK.GE.1) THEN
+        ALLOCATE(HDCS0(NDHCS,NDHIDH,NDHTSK))
+        IF(LLP)WRITE(IU,9) 'HDCS0    ',SIZE(HDCS0),SHAPE(HDCS0)
+        ALLOCATE(HDCS1(NDHCS,NDHIDH,NDHTSK))
+        IF(LLP)WRITE(IU,9) 'HDCS1   ',SIZE(HDCS1),SHAPE(HDCS1)
+      ENDIF
+
+
+!*    TABLEAUX EN EQUIVALENCE
+!     -----------------------
+
+!     MHDCVB0 = MHDCV0
+!     MHDCVB1 = MHDCV1
+
+!     WRITE (NULOUT,*) ' HDCVB0  MHDCVB0 = ',MHDCVB0
+!     WRITE (NULOUT,*) ' HDCVB1  MHDCVB1 = ',MHDCVB1
+
+!*    CONTROLE DES ALLOCATIONS
+!     ------------------------
+
+
+!*    INITIALISATION DES TABLEAUX DE CUMULS
+!     -------------------------------------
+      IF ( LSDDH ) THEN
+        DO JROC = 1, NDHTSK
+          DO JDHI = 1, NDHIDH
+            DO JDHCS = 1, NDHCV*(NFLEVG+1)
+              HDCVB0(JDHCS,JDHI,JROC) = 0.
+              HDCVB1(JDHCS,JDHI,JROC) = 0.
+            ENDDO
+            DO JDHCS = 1, NDHCS
+              HDCS0(JDHCS,JDHI,JROC) = 0.
+              HDCS1(JDHCS,JDHI,JROC) = 0.
+            ENDDO
+          ENDDO
+        ENDDO
+      ENDIF
+
+ 9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+      RETURN
+      END SUBROUTINE SUALTDH

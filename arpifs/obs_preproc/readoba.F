@@ -1,0 +1,110 @@
+      SUBROUTINE READOBA(KUNIT,CDUNIT,KFNUM,KADDR)
+
+!*    ROUTINE TO READ AND EXTRACT OBSERVATIONS FROM OBS. (CMA) ARRAY
+!     FILE
+
+!          PER UNDEN         ECMWF          11/4 1989
+!          DRASKO VASILJEVIC                06/03/1990
+
+!**   METHOD
+!     ------
+
+!      THE OBS. (CMA) ARRAY FILE IS READ.
+
+!**   INTERFACE
+!     ---------
+
+!     CALL READOBA(KUNIT,CDUNIT,KFNUM,KADDR)
+!        WHERE KUNIT  = OBS. (CMA) ARRAY FILE NUMBER
+!              CDUNIT = UNIT NAME
+!              KFNUM  = TIME SLOT NO.??
+!              KADDR  = AN ADDRESS STARTING) OF OBS. (CMA) ARRAY
+
+
+!**   EXTERNALS
+!     ---------
+
+!**   MODIFICATIONS
+!     -------------
+
+!        D. VASILJEVIC 23/05/91 : INTRODUCTION OF PROPER TIME SLOTS
+!        D. VASILJEVIC 19/02/92 : INTRODUCTION OF OBS. FILE NAMES
+!        H. JARVINEN   95/09/20 : NEW CMA- FILE FORMAT
+!        M. HAMRUD     16/09/95 : NEW CMA FORMAT
+!        M.HAMRUD      15/10/96 : 4-D VAR
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMCT0   , ONLY : LMESSP
+      USE YOMDIMO  , ONLY : NOBSLN
+      USE YOMOBA   , ONLY : ROBSAR   ,ROBDD1   ,ROBDD2   ,MOBDD1   ,
+     &            MOBDD2   ,COBDD1   ,COBDD2
+      USE YOMECTAB , ONLY : NTSLLEN
+      USE YOMCMDDR , ONLY : NLENCD1  ,NLENCD2
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+
+      IMPLICIT LOGICAL(L)
+      CHARACTER*(*) CDUNIT
+      REAL ZDDRS(NLENCD1+NLENCD2)
+      INTEGER INFO(4)
+
+!     ------------------------------------------------------------------
+
+!*       1.       INITIAL DEFINITIONS
+
+!*          1.0   OPEN OBS. FILE
+
+      CALL CMA_OPEN(KUNIT,CDUNIT,'R',INFO,4,IRET)
+      IF(IRET.NE.0) THEN
+        WRITE(NULERR,'(3A,I8)') ' READOBA:PROBLEM OPENING CMAFILE ',
+     &   CDUNIT,' IRET=',IRET 
+        CALL ABOR1('READOBA: ABOR1 CALLED')
+      ENDIF
+      ILENDDRS = NLENCD1+NLENCD2
+      IF(INFO(2).NE.ILENDDRS) THEN
+        WRITE(NULERR,'(3A,4I8)') ' READOBA:FUNNY DDR LENGTH ',
+     &   CDUNIT,' INFO=',INFO
+        CALL ABOR1('READOBA: ABOR1 CALLED')
+      ENDIF
+
+!*          1.1   READ DDRS
+
+      CALL RDCMADDR(KUNIT,CDUNIT,
+     &              MOBDD1(1,KFNUM),ROBDD1(1,KFNUM),COBDD1(KFNUM),
+     &              MOBDD2(1,KFNUM),ROBDD2(1,KFNUM),COBDD2(KFNUM))
+
+
+!*          1.2   READ OBS. (CMA) ARRAY FILE
+
+      IWHAT   = -1
+      ILENBUF = NOBSLN-KADDR+1
+      CALL CMA_READ(KUNIT,ROBSAR(KADDR),ILENBUF,IWHAT,IRET)
+      IF(IRET.LT.0) THEN
+        WRITE(NULERR,'(3A,I8)') ' READOBA:PROBLEM READING CMAFILE ',
+     &   CDUNIT,' IRET=',IRET
+        CALL ABOR1('READOBA: ABOR1 CALLED')
+      ELSE
+        ILENREAD=IRET
+        WRITE(NULOUT,'(A,I8,A)')' READOBA : ',ILENREAD,
+     &   ' DP WORDS READ INTO ROBSAR'
+      ENDIF
+
+!*          2.0   CLOSE OBS. FILE
+
+      CALL CMA_CLOSE(KUNIT,IRET)
+      IF(IRET.NE.0) THEN
+        WRITE(NULERR,'(3A,I8)') ' READOBA:PROBLEM CLOSING CMAFILE ',
+     &   CDUNIT,' IRET=',IRET 
+        CALL ABOR1('READOBA: ABOR1 CALLED')
+      ENDIF
+
+!*          2.1   UPDATE ADDRESSES
+
+      IF(.NOT.LMESSP) THEN
+        NTSLLEN(KFNUM) =   ILENREAD
+      ENDIF
+      KADDR          =   KADDR + ILENREAD
+
+      RETURN
+      END SUBROUTINE READOBA

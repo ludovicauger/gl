@@ -1,0 +1,114 @@
+      SUBROUTINE SIDD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+
+!**** * SIDD* - Provide 3D divergence increment in semi-implicit
+!               scheme for the case of nonhydrostatic dynamics
+
+!     Purpose.
+!     --------
+!           Operators gamma, h, L.
+
+!**   Interface.
+!     ----------
+!        *CALL* *SIDD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+
+!        Explicit arguments :
+!        --------------------
+!        KLEV   : DISTANCE IN MEMORY BETWEEN VALUES OF THE DIVERGENCE
+!                OR TEMPERATURE AT THE VERTICAL
+!        KLON   : DISTANCE IN MEMORY BETWEEN VALUES OF THE DIVERGENCE
+!                OR TEMPERATURE AT THE SAME LEVEL
+
+!           TYPICAL VALUES ARE  NDLSUR,1  FOR GRID POINT ARRAY
+!                               1,NFLSUR  FOR SPECTRAL ARRAY
+
+!        PDH   : HORIZONTAL DIVERGENCE  - output
+!        PDV   : VERTICAL   DIVERGENCE  - output
+!        PRNH  : NONHYDROSTATIC PRESSURE DEPARTURE DEVIDED BY
+!                REFERENCE PRESSURE     - input
+!        PT    : TEMPERATURE            - input
+!        PSP   : SURFACE PRESSURE       - input
+!        KNLON : NUMBER OF VERTICAL COLUMNS TREATED
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        Arpege/Aladin Documentation
+
+!     Author.
+!     -------
+!        Radmila Bubnova  *GMAP/COMPAS - stage MRE*
+
+!     Modifications.
+!     --------------
+!        Original : 93-03-24
+!        L. Isaksen 96-05-05  Adapted for Message Passing
+!     ------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NFLEVG
+      USE YOMCST   , ONLY : RG       ,RD
+      USE YOMDYN   , ONLY : SITR
+
+      IMPLICIT LOGICAL(L)
+      REAL PDH (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+      REAL PDV (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+      REAL PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+      REAL PT  (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+      REAL PSP (KNLON)
+
+      REAL ZW3D(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+      REAL ZW2D(KNLON)
+!     ------------------------------------------------------------------
+
+!*       1.    SIGAM ON PT AND PSP: AS IN HYDROSTATIC.
+!              ---------------------------------------
+
+      ILEV = KLEV
+      ILON = KLON
+      INLON= KNLON
+
+      CALL SIGAM(ILEV,ILON,PDH,PT,PSP,INLON)
+
+!     ------------------------------------------------------------------
+
+!*       2.    SIGAM ON PRNH, GAMMA APPLIED ONLY, FINISH PDH.
+!              ----------------------------------------------
+
+      DO JLON = 1, INLON
+        ZW2D(JLON)  = 0.
+      ENDDO
+
+      CALL SIGAM(ILEV,ILON,ZW3D,PRNH,ZW2D,INLON)
+
+      DO JLEV = 1, NFLEVG
+        DO JLON = 1, INLON
+          IAD  = 1+(JLEV-1)*ILEV+(JLON-1)*ILON
+          PDH(IAD) = PDH(IAD) - SITR*ZW3D(IAD) + RD*SITR*PRNH(IAD)
+        ENDDO
+      ENDDO
+
+!     ------------------------------------------------------------------
+
+!*       3.    SEVE ON PRNH, FINISH PDV.
+!              --------------------------
+
+      CALL SEVE(ILEV,ILON,PRNH,ZW3D,INLON)
+
+      ZDIM = RG*RG/(RD*SITR)
+      DO JLEV = 1, NFLEVG
+        DO JLON = 1, INLON
+          IAD  = 1+(JLEV-1)*ILEV+(JLON-1)*ILON
+          PDV(IAD) = ZDIM*ZW3D(IAD)
+        ENDDO
+      ENDDO
+
+      RETURN
+      END SUBROUTINE SIDD

@@ -1,0 +1,887 @@
+      SUBROUTINE CPVPOSPR(LDDIM,KGPP,KGPAUX,KPROMA,LDFIT2,LDFIT3,LDUVDZ,
+     &                LDMSLP,LDORO,LDGM,LDSP,LDFOL,
+     &                LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,
+     &                KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,
+     &                KLEVRHUM,KLEVSCVA,KLEVLWAT,KLEVSNOW,KLEVCLFR,
+     &                KLEVDIVE,KLEVPSI ,KLEVTETA,KLEVTHPW,KLEVVVEL,
+     &                KLEVEPTH,KLEVABSV,KLEVSTDF,KLEVSHDF,KLEVPOTV,
+     &                KLEVWEPV,KLEVVMOM,KLEVVORT,KLEVKHI ,KLEVPRES,
+     &                KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,
+     &                KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,
+     &                KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,
+     &                KLEVUA16,
+     &                LDUMOM,LDVMOM,LDTEMP,LDLWAT,LDSNOW,LDCLFR,LDGEOP,
+     &                LDWIND,LDSHUM,LDRHUM,LDDIVE,LDVORT,LDPSI ,LDKHI ,
+     &                LDTETA,LDTHPW,LDVVEL,LDEPTH,LDABSV,LDSTDF,LDSHDF,
+     &                LDPOTV,LDWEPV,LDSCVA,LDPRES,LDUA01,LDUA02,LDUA03,
+     &                LDUA04,LDUA05,LDUA06,LDUA07,LDUA08,LDUA09,LDUA10,
+     &                LDUA11,LDUA12,LDUA13,LDUA14,LDUA15,LDUA16,
+     &                KUPP,KVBB,KTPP,KQPP,KWPP,KSPP,KAPP,
+     &                KGEOP,KWIND,KHRL,KSVPP,KDIV,KVORB,KDIVB,KVOR,
+     &                KPSI,KKHIB,KPSIB,KKHI,KTETA,KTHPW,KVVEL,KEPTH,
+     &                KABSV,KABSB,KSTDF,KSHDF,KPOTV,KWEPV,KSEAP,KORO,
+     &                KGM,KSP,KFOL,KPRES,KUA01,KUA02,KUA03,KUA04,KUA05,
+     &                KUA06,KUA07,KUA08,KUA09,KUA10,KUA11,KUA12,KUA13,
+     &                KUA14,KUA15,KUA16,  
+     &                KSU01,KSU02,KSU03,KSU04,KSU05,
+     &                KFLDGT1,KFLDPDG,KSPA,KSPD,KSPB,KFLDGT0,KFLDYN,
+     &                KAVEC,KBVEC,KASCA,KBSCA,KLEI,KLED,KAUX3,KGT03,
+     &                LDDER)
+
+
+      USE YOMDIM   , ONLY : NFPASS   ,LGPQ     ,LGPL     ,LGPI     ,
+     &            LGPA     ,LSPQ     ,LSPL     ,LSPI     ,LSPA
+      USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP
+
+#ifdef DOC
+
+!**** *CPVPOSPR*  - COMPUTE FIELD POINTERS FOR VERTICAL POST-PROCESSING
+
+!     PURPOSE.
+!     --------
+!        Compute the pointers of the post-processing fields so that
+!        the fields are stored one after the others in the arrays
+!        GT0 (fitted fields) and GAUX (unfited fields).
+!        The fields are stored in the following order :
+!        1/Underived fields
+!           1.1/3D fields
+!           1.2/2D fields
+!        2/Derived fields
+!           2.1/3D fields
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *CPVPOSPR*
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!           INPUT  :
+!        LDDIM    : .TRUE. if dimensionning should be computed
+!        KGPP     : Start pointer for fitted fields
+!        KGPAUX   : Start pointer for unfitted fields
+!        KPROMA   : Horizontal dimension
+!        LDFIT2   : .TRUE. if fit on 2D spectral field
+!        LDFIT3   : .TRUE. if fit on 3D spectral field
+!        LDUVDZ   : .TRUE. div. and Vor. are computed from wind
+!        LDMSLP   : .TRUE. if pp of mean sea level pressure
+!        LDORO    : .TRUE. if pp of orography in the model
+!        LDGM     : .TRUE. if pp of map factor
+!        LDSP     : .TRUE. if pp of surface pressure
+!        LDFOL    : .TRUE. if pp of tropopause folding ind.
+!        LDSU1    : .TRUE. if pp of surface field nr 1
+!        LDSU2    : .TRUE. if pp of surface field nr 2
+!        LDSU3    : .TRUE. if pp of surface field nr 3
+!        LDSU4    : .TRUE. if pp of surface field nr 4
+!        LDSU5    : .TRUE. if pp of surface field nr 5
+!        KLEVUMOM : number of pp levels for U momentum
+!        KLEVVMOM : number of pp levels for V momentum
+!        KLEVTEMP : number of pp levels for temperature
+!        KLEVGEOP : number of pp levels for geopotential
+!        KLEVWIND : number of pp levels for wind     velocity
+!        KLEVSHUM : number of pp levels for specific humidity
+!        KLEVRHUM : number of pp levels for relative humidity
+!        KLEVSCVA : number of pp levels for passive scalar
+!        KLEVLWAT : number of pp levels for liquid water
+!        KLEVSNOW : number of pp levels for snow
+!        KLEVCLFR : number of pp levels for cloud fraction
+!        KLEVDIVE : number of pp levels for Divergence
+!        KLEVVORT : number of pp levels for Vorticity
+!        KLEVPSI  : number of pp levels for Potential velocity
+!        KLEVKHI  : number of pp levels for Stream function
+!        KLEVTETA : number of pp levels for Potential temperature
+!        KLEVTHPW : number of pp levels for theta'w
+!        KLEVVVEL : number of pp levels for vertical velocity
+!        KLEVEPTH : number of pp levels for Equivalent potential temperature
+!        KLEVABSV : number of pp levels for Absolute Vorticity
+!        KLEVSTDF : number of pp levels for Stretching Deformation
+!        KLEVSHDF : number of pp levels for Shearing Deformation
+!        KLEVPOTV : number of pp levels for Potential Vorticity
+!        KLEVWEPV : number of pp levels for Wet Potential Vorticity
+!        KLEVPRES  : number of pp levels for Pressure
+!        KLEVUA01  : number of pp levels for Upper air field nr 01
+!        KLEVUA02  : number of pp levels for Upper air field nr 02
+!        KLEVUA03  : number of pp levels for Upper air field nr 03
+!        KLEVUA04  : number of pp levels for Upper air field nr 04
+!        KLEVUA05  : number of pp levels for Upper air field nr 05
+!        KLEVUA06  : number of pp levels for Upper air field nr 06
+!        KLEVUA07  : number of pp levels for Upper air field nr 07
+!        KLEVUA08  : number of pp levels for Upper air field nr 08
+!        KLEVUA09  : number of pp levels for Upper air field nr 09
+!        KLEVUA10  : number of pp levels for Upper air field nr 10
+!        KLEVUA11  : number of pp levels for Upper air field nr 11
+!        KLEVUA12  : number of pp levels for Upper air field nr 12
+!        KLEVUA13  : number of pp levels for Upper air field nr 13
+!        KLEVUA14  : number of pp levels for Upper air field nr 14
+!        KLEVUA15  : number of pp levels for Upper air field nr 15
+!        KLEVUA16  : number of pp levels for Upper air field nr 16
+!           OUTPUT:
+!        KMSLP    : pointer for mean sea level pressure
+!        KORO     : pointer for orography in the model
+!        KGM      : pointer for map factor
+!        KSP      : pointer for surface pressure
+!        KFOL     : pointer for tropopause folding ind.
+!        KUPP     : pointer for U momentum
+!        KVBB     : pointer for V counterpart of U momentum
+!        KTPP     : pointer for temperature
+!        KGEOP    : pointer for geopotential
+!        KVVEL    : pointer for vertical velocity
+!        KQPP     : pointer for specific humidity
+!        KHRL     : pointer for relative humidity
+!        KSVPP    : pointer for passive scalar
+!        KWPP     : pointer for liquid water
+!        KSPP     : pointer for snow
+!        KAPP     : pointer for cloud fraction
+!        KDIV     : pointer for Divergence
+!        KVORB    : pointer for Vorticity counterpart of Divergence
+!        KVOR     : pointer for Vorticity
+!        KDIVB    : pointer for Divergence counterpart of Vorticity
+!        KPSI     : pointer for Potential velocity
+!        KKHIB    : pointer for Stream function counterpart of pot. velocity
+!        KKHI     : pointer for Stream function
+!        KPSIB    : pointer for pot. velocity counterpart of Stream function
+!        KTETA    : pointer for Potential temperature
+!        KTHPW    : pointer for theta'w
+!        KWIND    : pointer for Wind velocity
+!        KEPTH    : pointer for Equivalent potential temperature
+!        KABSV    : pointer for Absolute Vorticity
+!        KABSV    : pointer for Divergence counterpart of Absolute Vorticity
+!        KSTDF    : pointer for Stretching Deformation
+!        KSHDF    : pointer for Shearing Deformation
+!        KPOTV    : pointer for Potential Vorticity
+!        KWEPV    : pointer for Wet Potential Vorticity
+!        KPRES    : pointer for Pressure
+!        KUA01    : pointer for upper air field nr 1
+!        KUA02    : pointer for upper air field nr 2
+!        KUA03    : pointer for upper air field nr 3
+!        KUA04    : pointer for upper air field nr 4
+!        KUA05    : pointer for upper air field nr 5
+!        KUA06    : pointer for upper air field nr 6
+!        KUA07    : pointer for upper air field nr 7
+!        KUA08    : pointer for upper air field nr 8
+!        KUA09    : pointer for upper air field nr 9
+!        KUA10    : pointer for upper air field nr 10
+!        KUA11    : pointer for upper air field nr 11
+!        KUA12    : pointer for upper air field nr 12
+!        KUA13    : pointer for upper air field nr 13
+!        KUA14    : pointer for upper air field nr 14
+!        KUA15    : pointer for upper air field nr 15
+!        KUA16    : pointer for upper air field nr 16
+!        KSU01    : pointer for surface field nr 1
+!        KSU02    : pointer for surface field nr 2
+!        KSU03    : pointer for surface field nr 3
+!        KSU04    : pointer for surface field nr 4
+!        KSU05    : pointer for surface field nr 5
+!        LDUMOM   : .TRUE. if U momentum                     pp is requested
+!        LDVMOM   : .TRUE. if V momentum                     pp is requested
+!        LDTEMP   : .TRUE. if temperature                    pp is requested
+!        LDGEOP   : .TRUE. if geopotential                   pp is requested
+!        LDWIND   : .TRUE. if wind     velocity              pp is requested
+!        LDSHUM   : .TRUE. if specific humidity              pp is requested
+!        LDRHUM   : .TRUE. if relative humidity              pp is requested
+!        LDSCVA   : .TRUE. if passive scalar                 pp is requested
+!        LDLWAT   : .TRUE. if liquid water                   pp is requested
+!        LDSNOW   : .TRUE. if snow                           pp is requested
+!        LDCLFR   : .TRUE. if cloud fraction                 pp is requested
+!        LDDIVE   : .TRUE. if Divergence                     pp is requested
+!        LDVORT   : .TRUE. if Vorticity                      pp is requested
+!        LDPSI    : .TRUE. if Potential velocity             pp is requested
+!        LDKHI    : .TRUE. if Stream function                pp is requested
+!        LDTETA   : .TRUE. if Potential temperature          pp is requested
+!        LDTHPW   : .TRUE. if theta'w                        pp is requested
+!        LDVVEL   : .TRUE. if vertical velocity              pp is requested
+!        LDEPTH   : .TRUE. if Equivalent pot. temperature    pp is requested
+!        LDABSV   : .TRUE. if Absolute Vorticity             pp is requested
+!        LDSTDF   : .TRUE. if Stretching Deformation         pp is requested
+!        LDSHDF   : .TRUE. if Shearing Deformation           pp is requested
+!        LDPOTV   : .TRUE. if Potential Vorticity            pp is requested
+!        LDWEPV   : .TRUE. if Wet Potential Vorticity        pp is requested
+!        LDPRES   : .TRUE. if Pressure                       pp is requested
+!        LDUA01   : .TRUE. if upper air field nr 1           pp is requested
+!        LDUA02   : .TRUE. if upper air field nr 2           pp is requested
+!        LDUA03   : .TRUE. if upper air field nr 3           pp is requested
+!        LDUA04   : .TRUE. if upper air field nr 4           pp is requested
+!        LDUA05   : .TRUE. if upper air field nr 5           pp is requested
+!        LDUA06   : .TRUE. if upper air field nr 6           pp is requested
+!        LDUA07   : .TRUE. if upper air field nr 7           pp is requested
+!        LDUA08   : .TRUE. if upper air field nr 8           pp is requested
+!        LDUA09   : .TRUE. if upper air field nr 8           pp is requested
+!        LDUA10   : .TRUE. if upper air field nr 10          pp is requested
+!        LDUA11   : .TRUE. if upper air field nr 11          pp is requested
+!        LDUA12   : .TRUE. if upper air field nr 12          pp is requested
+!        LDUA13   : .TRUE. if upper air field nr 13          pp is requested
+!        LDUA14   : .TRUE. if upper air field nr 14          pp is requested
+!        LDUA15   : .TRUE. if upper air field nr 15          pp is requested
+!        LDUA16   : .TRUE. if upper air field nr 16          pp is requested
+!        KFLDGT1  : number of post-processed fields to be fitted
+!        KFLDPDG  : number of post-processed fields to remain unfitted
+!        KSPA     : number of underived pp. fields to be fited
+!        KSPD     : number of derived pp. fields to be fited, given one subdom.
+!        KSPB     : number of derived pp. fields to be fited
+!        KFLDGT0  : number of fitted fields to be horizontally post-processed
+!        KFLDYN   : number of post-processed dynamic fields.
+!        KAVEC    : number of scalar underived vertically pp. fields to be fited
+!        KBVEC    : number of vectorial derived vertically pp. fields to be fite
+!        KASCA    : number of scalar underived vertically pp. fields to be fited
+!        KBSCA    : number of scalar derived vertically pp. fields to be fited
+!        KLEI     : number of fields for the inverse Legendre transforms
+!        KLED     : number of fields computed from wind for the dir. Leg. transf
+!        KAUX3    : number of  3D post-processed fields to remain unfitted
+!        KGT03    : number of  3D post-processed fields to be fitted
+!        LDDER    : .TRUE. to compute all 3D fields (except wind components and
+!                   Psi, Khi) as horizontal derivatives
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!        RYAD EL KHATIB *METEO-FRANCE*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 94-04-08
+!        Modified : 95-01-20 Thierry Bergot (spectral filtering for all
+!                   3D fields if LDDER=.TRUE., except wind component and Psi/Khi)
+!     ------------------------------------------------------------------
+#endif
+
+      IMPLICIT LOGICAL(L)
+
+      LOGICAL LDSCVA(NFPASS)
+      INTEGER KSVPP(NFPASS), KLEVSCVA(NFPASS)
+
+!     INSPA3 : number of 3D underived fitted fields
+!     INSPA2 : number of 2D fitted fields
+!     ------------------------------------------------------------------
+
+!*       1.    FIND 3D FIELDS TO BE POST-PROCESS
+!              ---------------------------------
+
+      LDUMOM=KLEVUMOM.GT.0
+      LDVMOM=KLEVVMOM.GT.0
+      LDTEMP=KLEVTEMP.GT.0
+      LDLWAT=KLEVLWAT.GT.0
+      LDSNOW=KLEVSNOW.GT.0
+      LDCLFR=KLEVCLFR.GT.0
+      LDGEOP=KLEVGEOP.GT.0
+      LDWIND=KLEVWIND.GT.0
+      LDSHUM=KLEVSHUM.GT.0
+      LDRHUM=KLEVRHUM.GT.0
+      LDDIVE=KLEVDIVE.GT.0
+      LDVORT=KLEVVORT.GT.0
+      LDPSI =KLEVPSI .GT.0
+      LDKHI =KLEVKHI .GT.0
+      LDTETA=KLEVTETA.GT.0
+      LDTHPW=KLEVTHPW.GT.0
+      LDVVEL=KLEVVVEL.GT.0
+      LDEPTH=KLEVEPTH.GT.0
+      LDABSV=KLEVABSV.GT.0
+      LDSTDF=KLEVSTDF.GT.0
+      LDSHDF=KLEVSHDF.GT.0
+      LDPOTV=KLEVPOTV.GT.0
+      LDWEPV=KLEVWEPV.GT.0
+      LDPRES=KLEVPRES.GT.0
+      LDUA01=KLEVUA01.GT.0
+      LDUA02=KLEVUA02.GT.0
+      LDUA03=KLEVUA03.GT.0
+      LDUA04=KLEVUA04.GT.0
+      LDUA05=KLEVUA05.GT.0
+      LDUA06=KLEVUA06.GT.0
+      LDUA07=KLEVUA07.GT.0
+      LDUA08=KLEVUA08.GT.0
+      LDUA09=KLEVUA09.GT.0
+      LDUA10=KLEVUA10.GT.0
+      LDUA11=KLEVUA11.GT.0
+      LDUA12=KLEVUA12.GT.0
+      LDUA13=KLEVUA13.GT.0
+      LDUA14=KLEVUA14.GT.0
+      LDUA15=KLEVUA15.GT.0
+      LDUA16=KLEVUA16.GT.0
+      DO JVAR=1,NFPASS
+        LDSCVA(JVAR)=KLEVSCVA(JVAR).GT.0
+      ENDDO
+
+!*       3.    COMPUTE ADRESS FOR EACH FIELD
+!              -----------------------------
+
+      IPDG=KGPAUX
+      ISPE=KGPP
+      ISPA2=0
+      ISPA3=0
+
+
+!*       3.1   3D FIELDS
+
+
+!*       3.1.1    SPECTRAL UNDERIVED FIELDS
+
+
+!        3.1.1.1 Choose start adress
+      IF (LDFIT3) THEN
+        IPTR=ISPE
+        ISPA3=ISPE
+      ELSE
+        IPTR=IPDG
+      ENDIF
+
+!        3.1.1.2 Compute field pointers
+!     *****************************************************
+!     * FULL POS RULE NR 1 : WIND AHEAD !!!               *
+!     *****************************************************
+      IF (LDUMOM.AND.LDVMOM) THEN
+        KUPP=IPTR
+        IPTR=IPTR+KPROMA*KLEVUMOM
+        KVBB=IPTR
+        IPTR=IPTR+KPROMA*KLEVUMOM
+      ELSEIF(LDUMOM.OR.LDVMOM) THEN
+        CALL ABOR1('CPVPOSPR : ONE COMPONENT (U OR V) IS MISSING !')
+      ENDIF
+!     *****************************************************
+!     * FULL POS RULE NR 2 : PSI/KHI AFTER WIND !!!       *
+!     *****************************************************
+      IF (LFPUVKP.AND.LDFIT3) THEN
+        IF (LDPSI.AND.LDKHI) THEN
+          KKHIB=IPTR
+          IPTR=IPTR+KPROMA*KLEVPSI
+          KPSI=IPTR
+          IPTR=IPTR+KPROMA*KLEVPSI
+        ELSEIF (LDPSI.OR.LDKHI) THEN
+          CALL ABOR1('ONE COMPONENT (PSI OR KHI) IS MISSING !')
+        ENDIF
+      ELSE
+        IF (LDPSI ) THEN
+          KPSI=IPTR
+          IPTR=IPTR+KPROMA*KLEVPSI
+        ENDIF
+        IF (LDKHI ) THEN
+          KKHI=IPTR
+          IPTR=IPTR+KPROMA*KLEVKHI
+        ENDIF
+      ENDIF
+      IF (.NOT.LDDER) THEN
+        IF (LDTEMP) THEN
+          KTPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVTEMP
+        ENDIF
+        IF (LDSHUM.AND.LSPQ) THEN
+          KQPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVSHUM
+        ENDIF
+        IF (LDLWAT.AND.LSPL) THEN
+          KWPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVLWAT
+        ENDIF
+        IF (LDSNOW.AND.LSPI) THEN
+          KSPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVSNOW
+        ENDIF
+        IF (LDCLFR.AND.LSPA) THEN
+          KAPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVCLFR
+        ENDIF
+        IF (LDGEOP) THEN
+          KGEOP=IPTR
+          IPTR=IPTR+KPROMA*KLEVGEOP
+        ENDIF
+        IF (LDWIND) THEN
+          KWIND=IPTR
+          IPTR=IPTR+KPROMA*KLEVWIND
+        ENDIF
+        IF (LDRHUM) THEN
+          KHRL=IPTR
+          IPTR=IPTR+KPROMA*KLEVRHUM
+        ENDIF
+        DO JVAR=1,NFPASS
+          IF (LDSCVA(JVAR)) THEN
+            KSVPP(JVAR)=IPTR
+            IPTR=IPTR+KPROMA*KLEVSCVA(JVAR)
+          ENDIF
+        ENDDO
+        IF (LDTETA) THEN
+          KTETA=IPTR
+          IPTR=IPTR+KPROMA*KLEVTETA
+        ENDIF
+        IF (LDTHPW) THEN
+          KTHPW=IPTR
+          IPTR=IPTR+KPROMA*KLEVTHPW
+        ENDIF
+        IF (LDEPTH) THEN
+          KEPTH=IPTR
+          IPTR=IPTR+KPROMA*KLEVEPTH
+        ENDIF
+        IF (LDPRES) THEN
+          KPRES=IPTR
+          IPTR=IPTR+KPROMA*KLEVPRES
+        ENDIF
+        IF (LDUA01) THEN
+          KUA01=IPTR
+          IPTR=IPTR+KPROMA*KLEVUA01
+        ENDIF
+        IF (LDUA02) THEN
+          KUA02=IPTR
+          IPTR=IPTR+KPROMA*KLEVUA02
+        ENDIF
+        IF (LDUA03) THEN
+          KUA03=IPTR
+          IPTR=IPTR+KPROMA*KLEVUA03
+        ENDIF
+
+      ENDIF
+
+!        3.1.1.3 Update start adress for each array PGPP, GAUX
+      IF (LDFIT3) THEN
+        ISPE=IPTR
+        INSPA3=(IPTR-ISPA3)/KPROMA
+      ELSE
+        IPDG=IPTR
+        INSPA3=0
+      ENDIF
+
+
+!*       3.1.2 DERIVED SPECTRAL FIELDS
+
+
+!        3.1.2.1 Choose start adress
+      IF (LDFIT3) THEN
+        IPTR=ISPE
+      ELSE
+        IPTR=IPDG
+      ENDIF
+
+!        3.1.2.2 Compute field pointers
+      IF (LDDER) THEN
+        IF (LDTEMP) THEN
+          KTPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVTEMP
+        ENDIF
+        IF (LDSHUM.AND.LSPQ) THEN
+          KQPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVSHUM
+        ENDIF
+        IF (LDLWAT.AND.LSPL) THEN
+          KWPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVLWAT
+        ENDIF
+        IF (LDSNOW.AND.LSPI) THEN
+          KSPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVSNOW
+        ENDIF
+        IF (LDCLFR.AND.LSPA) THEN
+          KAPP=IPTR
+          IPTR=IPTR+KPROMA*KLEVCLFR
+        ENDIF
+        IF (LDGEOP) THEN
+          KGEOP=IPTR
+          IPTR=IPTR+KPROMA*KLEVGEOP
+        ENDIF
+        IF (LDWIND) THEN
+          KWIND=IPTR
+          IPTR=IPTR+KPROMA*KLEVWIND
+        ENDIF
+        IF (LDRHUM) THEN
+          KHRL=IPTR
+          IPTR=IPTR+KPROMA*KLEVRHUM
+        ENDIF
+        DO JVAR=1,NFPASS
+          IF (LDSCVA(JVAR)) THEN
+            KSVPP(JVAR)=IPTR
+            IPTR=IPTR+KPROMA*KLEVSCVA(JVAR)
+          ENDIF
+        ENDDO
+        IF (LDTETA) THEN
+          KTETA=IPTR
+          IPTR=IPTR+KPROMA*KLEVTETA
+        ENDIF
+        IF (LDTHPW) THEN
+          KTHPW=IPTR
+          IPTR=IPTR+KPROMA*KLEVTHPW
+        ENDIF
+        IF (LDEPTH) THEN
+          KEPTH=IPTR
+          IPTR=IPTR+KPROMA*KLEVEPTH
+        ENDIF
+        IF (LDPRES) THEN
+          KPRES=IPTR
+          IPTR=IPTR+KPROMA*KLEVPRES
+        ENDIF
+        IF (LDUA01) THEN
+          KUA01=IPTR
+          IPTR=IPTR+KPROMA*KLEVUA01
+        ENDIF
+        IF (LDUA02) THEN
+          KUA02=IPTR
+          IPTR=IPTR+KPROMA*KLEVUA02
+        ENDIF
+        IF (LDUA03) THEN
+          KUA03=IPTR
+          IPTR=IPTR+KPROMA*KLEVUA03
+        ENDIF
+      ENDIF
+!     *****************************************************
+!     * IF YOU WISH TO ADD NEW DERIVED FIELDS, ADD THEM   *
+!     * JUST BELOW THIS COMMENT                           *
+!     *****************************************************
+      IF (LDPOTV) THEN
+        KPOTV=IPTR
+        IPTR=IPTR+KPROMA*KLEVPOTV
+      ENDIF
+      IF (LDWEPV) THEN
+        KWEPV=IPTR
+        IPTR=IPTR+KPROMA*KLEVWEPV
+      ENDIF
+      IF (LDVVEL) THEN
+        KVVEL=IPTR
+        IPTR=IPTR+KPROMA*KLEVVVEL
+      ENDIF
+!     *****************************************************
+!     * FULL POS RULE NR 6 : STRET. DEF. BEFORE SHEER.DEF *
+!     *****************************************************
+      IF (LDSTDF) THEN
+        KSTDF=IPTR
+        IPTR=IPTR+KPROMA*KLEVSTDF
+      ENDIF
+!     *****************************************************
+!     * FULL POS RULE NR 6 : SHEER. DEF. BEFORE ABS. VOR. *
+!     *****************************************************
+      IF (LDSHDF) THEN
+        KSHDF=IPTR
+        IPTR=IPTR+KPROMA*KLEVSHDF
+      ENDIF
+!     *****************************************************
+!     * FULL POS RULE NR 5 : ABS. VORTICITY BEFORE VORT.  *
+!     *****************************************************
+      IF (LDUVDZ) THEN
+        IF (LDABSV) THEN
+          KABSV=IPTR
+          IPTR=IPTR+KPROMA*KLEVABSV
+          KABSB=IPTR
+          IPTR=IPTR+KPROMA*KLEVABSV
+        ENDIF
+      ELSE
+        IF (LDABSV) THEN
+          KABSV=IPTR
+          IPTR=IPTR+KPROMA*KLEVABSV
+        ENDIF
+      ENDIF
+!     *****************************************************
+!     * FULL POS RULE NR 4 : VORTICITY BEFORE DIVERGENCE  *
+!     *****************************************************
+      IF (LDUVDZ) THEN
+        IF (LDVORT) THEN
+          KVOR=IPTR
+          IPTR=IPTR+KPROMA*KLEVVORT
+          KDIVB=IPTR
+          IPTR=IPTR+KPROMA*KLEVVORT
+        ENDIF
+      ELSE
+        IF (LDVORT) THEN
+          KVOR=IPTR
+          IPTR=IPTR+KPROMA*KLEVVORT
+        ENDIF
+      ENDIF
+!     *****************************************************
+!     * FULL POS RULE NR 3 : DIVERGENCE LAST    !!!       *
+!     *****************************************************
+      IF (LDUVDZ) THEN
+        IF (LDDIVE) THEN
+          KDIV=IPTR
+          IPTR=IPTR+KPROMA*KLEVDIVE
+          KVORB=IPTR
+          IPTR=IPTR+KPROMA*KLEVDIVE
+        ENDIF
+      ELSE
+        IF (LDDIVE) THEN
+          KDIV=IPTR
+          IPTR=IPTR+KPROMA*KLEVDIVE
+        ENDIF
+      ENDIF
+
+!        3.1.2.3 Update start adress for each array PGPP, GAUX
+      IF (LDFIT3) THEN
+        ISPE=IPTR
+      ELSE
+        IPDG=IPTR
+      ENDIF
+
+!*       3.1.3  GRID POINT 3D FIELDS
+
+
+      IPTR=IPDG
+
+      IF (LDSHUM.AND.LGPQ) THEN
+        KQPP=IPTR
+        IPTR=IPTR+KPROMA*KLEVSHUM
+      ENDIF
+      IF (LDLWAT.AND.LGPL) THEN
+        KWPP=IPTR
+        IPTR=IPTR+KPROMA*KLEVLWAT
+      ENDIF
+      IF (LDSNOW.AND.LGPI) THEN
+        KSPP=IPTR
+        IPTR=IPTR+KPROMA*KLEVSNOW
+      ENDIF
+      IF (LDCLFR.AND.LGPA) THEN
+        KAPP=IPTR
+        IPTR=IPTR+KPROMA*KLEVCLFR
+      ENDIF
+
+      IF (LDUA04) THEN
+        KUA04=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA04
+      ENDIF
+      IF (LDUA05) THEN
+        KUA05=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA05
+      ENDIF
+      IF (LDUA06) THEN
+        KUA06=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA06
+      ENDIF
+      IF (LDUA07) THEN
+        KUA07=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA07
+      ENDIF
+      IF (LDUA08) THEN
+        KUA08=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA08
+      ENDIF
+      IF (LDUA09) THEN
+        KUA09=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA09
+      ENDIF
+      IF (LDUA10) THEN
+        KUA10=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA10
+      ENDIF
+      IF (LDUA11) THEN
+        KUA11=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA11
+      ENDIF
+      IF (LDUA12) THEN
+        KUA12=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA12
+      ENDIF
+      IF (LDUA13) THEN
+        KUA13=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA13
+      ENDIF
+      IF (LDUA14) THEN
+        KUA14=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA14
+      ENDIF
+      IF (LDUA15) THEN
+        KUA15=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA15
+      ENDIF
+      IF (LDUA16) THEN
+        KUA16=IPTR
+        IPTR=IPTR+KPROMA*KLEVUA16
+      ENDIF
+
+      IPDG=IPTR
+
+
+!*       3.2   2D FIELDS
+
+
+
+
+!*       3.2.1   SPECTRAL 2D FIELDS
+
+
+!        3.2.1.1 Choose start adress
+      IF (LDFIT2) THEN
+        IPTR=ISPE
+        ISPA2=ISPE
+      ELSE
+        IPTR=IPDG
+      ENDIF
+
+!        3.2.1.2 Compute field pointers
+!     *****************************************************
+!     * BRICOLAGE : SURF.PRESSURE AHEAD !!!               *
+!     *****************************************************
+      IF (LDSP) THEN
+        KSP =IPTR
+        IPTR=IPTR+KPROMA
+      ENDIF
+      IF (LDMSLP) THEN
+        KSEAP=IPTR
+        IPTR=IPTR+KPROMA
+      ENDIF
+      IF (LDORO) THEN
+        KORO=IPTR
+        IPTR=IPTR+KPROMA
+      ENDIF
+
+!        3.2.1.3 Update start adress for each array PGPP, GAUX
+      IF (LDFIT2) THEN
+        ISPE=IPTR
+        INSPA2=(IPTR-ISPA2)/KPROMA
+      ELSE
+        IPDG=IPTR
+        INSPA2=0
+      ENDIF
+
+
+
+!*    3.2.2   GRID-POINT 2D FIELDS
+
+      IPTR=IPDG
+
+      IF (LDSU3) THEN
+        KSU03=IPTR
+        IPTR=IPTR+KPROMA
+      ENDIF
+      IF (LDSU4) THEN
+        KSU04=IPTR
+        IPTR=IPTR+KPROMA
+      ENDIF
+      IF (LDSU5) THEN
+        KSU05=IPTR
+        IPTR=IPTR+KPROMA
+      ENDIF
+      IF (LDGM) THEN
+        KGM=IPTR
+        IPTR=IPTR+KPROMA
+      ENDIF
+      IF (LDFOL) THEN
+        KFOL=IPTR
+        IPTR=IPTR+KPROMA
+      ENDIF
+!     *****************************************************
+!     * JET WIND AT BOTTOM !!!                            *
+!     *****************************************************
+      IF (LDSU1.AND.LDSU2) THEN
+        KSU01=IPTR
+        IPTR=IPTR+KPROMA
+        KSU02=IPTR
+        IPTR=IPTR+KPROMA
+      ELSEIF(LDSU1.OR.LDSU2) THEN
+        CALL ABOR1('CPVPOSPR : ONE COMPONENT OF JET IS MISSING !')
+      ENDIF
+
+
+      IPDG=IPTR
+
+
+!*       4.    COUNT THE NUMBER OF FIELDS IN EACH ARRAY
+!              ----------------------------------------
+
+
+      IF (LDDIM) THEN
+        KFLDGT1=(ISPE-KGPP)/KPROMA
+        KFLDPDG=(IPDG-KGPAUX)/KPROMA
+        ISPA=INSPA2+INSPA3
+        KSPA   =ISPA
+        ISPD   =KFLDGT1-ISPA
+        IF (LDUVDZ) THEN
+!           2 fields in GT1 : U and V, but only one in SPDFP
+          IF (LDDIVE) THEN
+            ISPD=ISPD-KLEVDIVE
+          ENDIF
+          IF (LDVORT) THEN
+            ISPD=ISPD-KLEVVORT
+          ENDIF
+          IF (LDABSV) THEN
+            ISPD=ISPD-KLEVABSV
+          ENDIF
+        ENDIF
+        KSPD   =ISPD
+        KSPB   =KSPD*NFPDOM
+        KFLDGT0=(KSPA+KSPB)
+        KFLDYN =KSPA+KSPD+KFLDPDG
+        IF (LDFIT3) THEN
+          KAVEC =KLEVUMOM*2
+          KBVEC =0
+        ELSE
+          KAVEC =0
+          KBVEC =0
+        ENDIF
+        KASCA  =KSPA-KAVEC
+        KBSCA  =KSPB-KBVEC
+        KLEI   =2*KFLDGT0
+!        Overdimensionning for Legendre inverse transforms on wind :
+        IF (LDFIT3) THEN
+          KLEI=KLEI+4*KLEVUMOM
+        ENDIF
+        KLED   =0
+!        Overdimensionning for Leg. direct transforms on wind and derivatives
+        IF (LDFIT3) THEN
+          KLED=KLED+4*KLEVUMOM
+          IF (LFPUVKP) THEN
+            KLED=KLED+4*KLEVPSI
+          ENDIF
+          IF (LDUVDZ) THEN
+            KLED=KLED+4*(KLEVABSV+KLEVVORT+KLEVDIVE)
+          ENDIF
+        ENDIF
+
+
+        IAUX2=0
+        IGPP2=0
+
+        IF (LDFOL) THEN
+          IAUX2=IAUX2+1
+        ENDIF
+        IF (LDGM) THEN
+          IAUX2=IAUX2+1
+        ENDIF
+        IF (LDSU1) THEN
+          IAUX2=IAUX2+1
+        ENDIF
+        IF (LDSU2) THEN
+          IAUX2=IAUX2+1
+        ENDIF
+        IF (LDSU3) THEN
+          IAUX2=IAUX2+1
+        ENDIF
+        IF (LDSU4) THEN
+          IAUX2=IAUX2+1
+        ENDIF
+        IF (LDSU5) THEN
+          IAUX2=IAUX2+1
+        ENDIF
+
+        IF (LDFIT2) THEN
+          IF (LDORO) THEN
+            IGPP2=IGPP2+1
+          ENDIF
+          IF (LDSP) THEN
+            IGPP2=IGPP2+1
+          ENDIF
+          IF (LDMSLP) THEN
+            IGPP2=IGPP2+1
+          ENDIF
+        ELSE
+          IF (LDORO) THEN
+            IAUX2=IAUX2+1
+          ENDIF
+          IF (LDSP) THEN
+            IAUX2=IAUX2+1
+          ENDIF
+          IF (LDMSLP) THEN
+            IAUX2=IAUX2+1
+          ENDIF
+        ENDIF
+
+
+        KAUX3  =KFLDPDG-IAUX2
+        KGT03  =KFLDGT0-IGPP2
+
+      ENDIF
+
+!     ------------------------------------------------------------------
+      RETURN
+      END SUBROUTINE CPVPOSPR

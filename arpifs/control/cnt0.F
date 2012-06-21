@@ -1,0 +1,231 @@
+      RECURSIVE SUBROUTINE CNT0
+
+
+      USE YOMCT0B  , ONLY : LECMWF
+      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,NPROC    ,
+     &            LCRAYPVP ,LFDBOP   ,LELAM    ,LMESSP   ,LOUTPUT  ,
+     &            LCOMTIM  ,LREFOUT
+      USE YOMCT3   , ONLY : NSTEP
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMOP    , ONLY : NFDBREF
+      USE YOMMP    , ONLY : MYPROC
+
+#ifdef DOC
+
+!**** *CNT0*  - Routine which controls the job at level 0.
+
+!     Purpose.
+!     --------
+!           Controls the job at level 0, the lowest level. The parameter
+!       NCONF decides which path to follow.
+
+!**   Interface.
+!     ----------
+!        *CALL* *CNT0
+
+!        Explicit arguments :
+!        --------------------
+!        None
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud and Philippe Courtier  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 87-10-15
+!        D. Giard : 83-06-15 closing NMI MIO files
+!        R. El Khatib : 94-03-02 prepare inplementation of NCONF=927
+!        M.Hamrud : 94-05-09  SDS statistics
+!        D. Giard : 94-07-26 closing matrix files
+!        MPP Group: 95-10-01 Support for Distributed Memory version
+!        M. Deque : 97-06-01 New config 903
+!     ------------------------------------------------------------------
+#endif
+
+      IMPLICIT LOGICAL(L)
+!     ------------------------------------------------------------------
+
+!*       1.    Initialize level 0 commons.
+!              ---------------------------
+
+!*       1.1   Setups up to and including main array allocations
+
+      CALL SU0YOMA
+
+!*       1.3   Setups after main array allocations
+
+      CALL SU0YOMB
+
+!     ------------------------------------------------------------------
+
+!*       2.    Decide on configuration of job.
+!              -------------------------------
+
+      ICONFI=IABS(NCONF)/100
+
+!*       2.0   Integration job.
+
+      IF(ICONFI.EQ.0)THEN
+        WRITE(UNIT=NULOUT,FMT='('' INTEGRATION JOB'',2I6)')ICONFI,NCONF
+        CALL CNT1
+
+!*       2.1   Variational job.
+
+
+      ELSEIF(ICONFI.EQ.1)THEN
+        WRITE(UNIT=NULOUT,FMT='('' VARIATIONAL JOB'',2I6)')ICONFI,NCONF
+        CALL CVA1
+
+!*       2.2   2D integration job.
+
+      ELSEIF(ICONFI.EQ.2)THEN
+        WRITE(UNIT=NULOUT,FMT='('' 2D INTEGR.  JOB'',2I6)')ICONFI,NCONF
+        CALL CNT1
+
+!*       2.3   Kalman filter job.
+
+      ELSEIF(ICONFI.EQ.3)THEN
+        WRITE(UNIT=NULOUT,FMT='('' KALMAN FILTER JOB'',2I6)')ICONFI,
+     &   NCONF
+        CALL COV1
+
+!*       2.4   Test of the adjoint.
+
+      ELSEIF(ICONFI.EQ.4)THEN
+        WRITE(UNIT=NULOUT,FMT='('' TEST OF THE ADJOINT'',2I6)')ICONFI,
+     &   NCONF
+        CALL CAD1
+
+!*       2.5   Test of the tangent linear.
+
+      ELSEIF(ICONFI.EQ.5)THEN
+        WRITE(UNIT=NULOUT,FMT='('' TEST OF THE TANGENT'',2I6)')ICONFI,
+     &   NCONF
+        CALL CTL1
+
+!*       2.6   Search for most unstable modes.
+
+      ELSEIF(ICONFI.EQ.6)THEN
+        WRITE(UNIT=NULOUT,FMT='('' UNSTABLE MODES     '',2I6)')ICONFI,
+     &   NCONF
+        CALL CUN1
+
+!*       2.7   Optimal Interpolation job.
+
+      ELSEIF(ICONFI.EQ.7)THEN
+        WRITE(UNIT=NULOUT,FMT='('' OPTIMAL INTER JOB'',2I6)')ICONFI,
+     &   NCONF
+        CALL CAN1
+
+!*       2.8   Sensitivity job
+
+      ELSEIF(ICONFI.EQ.8)THEN
+        WRITE(UNIT=NULOUT,FMT='('' SENSITIVITY JOB'',2I6)')ICONFI,
+     &   NCONF
+        CALL CGR1
+
+!*       2.9   Setting up the initial conditions.
+
+      ELSEIF(ICONFI.EQ.9)THEN
+        IF (NCONF.LT.950) THEN
+          WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS''
+     &     ,2I6)')ICONFI,NCONF
+          IF (NCONF.EQ.940) THEN
+            CALL CORMASS
+          ELSEIF (NCONF.EQ.923) THEN
+            CALL INCLI0
+          ELSEIF (NCONF.EQ.926.AND.(.NOT.LELAM)) THEN
+            CALL NOEUD
+          ELSEIF (NCONF.EQ.926.AND.LELAM) THEN
+            CALL ENOEUD
+          ELSEIF (NCONF.EQ.903) THEN
+            CALL CPREP5
+          ELSE
+            CALL CPREP1
+          ENDIF
+        ELSEIF (NCONF.EQ.951) THEN
+          WRITE(UNIT=NULOUT,FMT='('' SETTING UP FINAL CONDITIONS''
+     &     ,2I6)')ICONFI,NCONF
+          CALL CPREP2
+        ELSEIF (NCONF.EQ.952) THEN
+          WRITE(UNIT=NULOUT,FMT='('' SETTING UP FINAL CONDITIONS''
+     &     ,2I6)')ICONFI,NCONF
+          CALL CPREP3
+        ENDIF
+      ELSE
+        WRITE(UNIT=NULOUT,FMT='('' ERROR CNT0  JOB'',2I6)')ICONFI,NCONF
+        CALL ABOR1('CALLED IN CNT0')
+      ENDIF
+!     ------------------------------------------------------------------
+
+!*       3.    RUN DOWN
+!              --------
+
+
+!*       3.2   SDS USAGE STATISTICS
+
+      IF(LCRAYPVP.AND.LECMWF) THEN
+        CALL SDSSTATS
+      ENDIF
+
+!*       3.3   CLOSING NMI MIO FILES
+
+      CALL NMICLOSE
+
+!*       3.4   CLOSE FDB
+
+      IF(LFDBOP) THEN
+        ISTAT=ICLOSEFDB(NFDBREF)
+      ENDIF
+
+!*       3.5   CLOSING MATRIX FILES
+
+      CALL MATCLOSE(2)
+
+!*       3.6   COMPUTE AND COMMUNICATION TIME DIAGNOSTICS
+
+      IF (LCOMTIM) THEN
+        CALL COMTIM
+      ENDIF
+
+!*       3.7   COMPARING WITH REFERENCE RUN
+
+      IF(MYPROC.EQ.1.AND.LREFOUT) THEN
+        CALL ERRCALC
+      ENDIF
+
+      LLEND=.NOT.LFPART2.AND.NSTEP.GE.NSTOP
+      IF( LLEND ) THEN
+        WRITE(NULOUT,*) ' *** END CNT0 *** '
+        IF (NPROC.GT.1) THEN
+          IF(LOUTPUT) THEN
+            CLOSE(NULOUT)
+          ENDIF
+          CALL MPE_BARRIER(IERR)
+        ENDIF
+        
+        IF (LMESSP) THEN
+          CALL MPE_END(IERR)
+        ENDIF
+      ENDIF
+
+!      -----------------------------------------------------------
+
+      RETURN
+      END

@@ -1,0 +1,143 @@
+      SUBROUTINE SSMITHI (KLBUFR,PBUFR ,CDNAMES,KMXLIN,LDLIMA,
+     &                    KMXELE,LDELMA,
+     &                    KPLINE,KPELEM,KPSURF ,
+     &                    PDWMLIM,PUPMLIM,
+     &                    LDKEEP, KERR                        )
+
+!**** SUBROUTINE SSMITHI - THIN BUFR SSM/I
+
+!        L. PHALIPPOU    ECMWF  26/06/96
+
+!     PURPOSE
+!     -------
+
+!        THIN SSM/I DATA
+
+!**   INTERFACE
+!     ---------
+!     INPUT:
+!     KLBUFR:     LENGTH OF VALUES
+!     PBUFR:      EXPANDED BUFR MESSAGE (SUBSET)
+!     CDNAMES:    NAME IDENTIFIER
+!     KMXLIN:     MAX NUMBER OF SSM/I LINES IN 1 ORBIT
+!     LDLIMA:     LINE MASK
+!     KMXELE:     MAX NUMBER OF ELEMENTS IN 1 SCAN
+!     LDELMA:     ELEMENT MASK
+!     KPLINE:     'SCAN LINE NUMBER' POSITION
+!     KPELEM:     'POSITION NUMBER ALONG SCAN' POSITION
+!     KPSURF:     'TYPE OF SURFACE' POSITION  
+!     PDWMLIM:    BUFR MISSING IND. LOWER LIMIT
+!     PUPMLIM:    BUFR MISSING IND. UPPER LIMIT
+
+!     OUTPUT:
+!     LDKEEP:     LOGICAL THINNING FLAG
+!     KERR:       ERROR FLAG (0:OK, -1/-2:FAIL)
+
+
+!     METHOD
+!     ------
+!     APPLY LINE/ELEMENT THINNING AND SEA SURFACE MASK (FROM SSM/I)
+
+
+!     EXTERNALS
+!     ---------
+
+!     HISTORY
+!     -------
+!     02/07/96 - IMPROVE EFICIENCY
+!     11/07/96 - BUG/INCONSISTENCY  FIX
+
+!....................................................................
+
+
+      USE YOMIOD   , ONLY : NOUT
+
+
+      INTEGER KLBUFR,KMXLIN,KMXELE,KPLINE,KPELEM,KPSURF
+      REAL PDWMLIM,PUPMLIM
+      REAL PBUFR(KLBUFR)
+      CHARACTER*(*) CDNAMES(KLBUFR)
+      LOGICAL LDLIMA(KMXLIN),LDELMA(KMXELE)
+      LOGICAL LDKEEP
+      INTEGER KERR
+
+!     Local
+      INTEGER J
+      INTEGER IPLINE,IPELEM,IPSURF
+      INTEGER ILINE,IELEM,ISURF
+
+!....................................................................
+
+
+!*          1. LOOP ARRAY OF CHARACTER DESCRIPTORS
+
+      LDKEEP=.FALSE.
+      IPLINE=0
+      IPELEM=0
+      IPSURF=0
+      KERR  =0
+
+!     DO 1001 J=1,KLBUFR
+!     IF(CDNAMES(J).EQ.'SCAN LINE NUMBER')           IPLINE=J
+!     IF(CDNAMES(J).EQ.'POSITION NUMBER ALONG SCAN') IPELEM=J
+!     IF(CDNAMES(J).EQ.'TYPE OF SURFACE')            IPSURF=J
+!1001 CONTINUE
+      IPLINE=KPLINE
+      IPELEM=KPELEM
+      IPSURF=KPSURF
+
+      IF(IPLINE.EQ.0 .OR. IPELEM.EQ.0 .OR. IPSURF.EQ.0) THEN
+        KERR=-1
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE SSMITHI'')')
+        WRITE(NOUT,'('' KERR '',I10)') KERR 
+        WRITE(NOUT,'('' '','' IPLINE: '',I5)') IPLINE
+        WRITE(NOUT,'('' '','' IPELEM: '',I5)') IPELEM
+        WRITE(NOUT,'('' '','' IPSURF: '',I5)') IPSURF
+        GO TO 9999
+      ENDIF
+
+!     Image Coordinates
+!     ILINE=PBUFR(IPLINE)
+!     IELEM=PBUFR(IPELEM)
+!     ISURF=PBUFR(IPSURF)
+      ILINE=0
+      IF(.NOT.(PBUFR(IPLINE).GE.PDWMLIM.AND.
+     &         PBUFR(IPLINE).LE.PUPMLIM     )) THEN
+        ILINE=NINT(PBUFR(IPLINE))
+      ENDIF
+      IELEM=0
+      IF(.NOT.(PBUFR(IPELEM).GE.PDWMLIM.AND.
+     &         PBUFR(IPELEM).LE.PUPMLIM     )) THEN
+        IELEM=NINT(PBUFR(IPELEM))
+      ENDIF
+      ISURF=0
+      IF(.NOT.(PBUFR(IPSURF).GE.PDWMLIM.AND.
+     &         PBUFR(IPSURF).LE.PUPMLIM     )) THEN
+        ISURF=NINT(PBUFR(IPSURF))
+      ENDIF
+
+!     Check bounds
+      IF(ILINE.LT.1      .OR. IELEM.LT.1
+     &  .OR. ILINE.GT.KMXLIN .OR. IELEM.GT.KMXELE ) THEN
+        KERR=-2
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE SSMITHI'')')
+        WRITE(NOUT,'('' KERR '',I10)') KERR 
+        WRITE(NOUT,'('' '','' ILINE: '',I5)') ILINE
+        WRITE(NOUT,'('' '','' IELEM: '',I5)') IELEM
+        WRITE(NOUT,'('' '','' KMXLIN:'',I5)') KMXLIN
+        WRITE(NOUT,'('' '','' KMXELE:'',I5)') KMXELE
+        GO TO 9999
+      ENDIF
+
+!*          2. APPLY MASK
+
+!     IF(LDLIMA(ILINE) .AND. LDELMA(IELEM)
+!    . .AND.   PBUFR(ISURF).EQ.5 ) LDKEEP=.TRUE.
+      IF(LDLIMA(ILINE) .AND. LDELMA(IELEM)
+     & .AND.   ISURF.EQ.5 ) LDKEEP=.TRUE.
+
+
+9999  CONTINUE
+      RETURN
+      END SUBROUTINE SSMITHI
+      

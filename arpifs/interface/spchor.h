@@ -1,0 +1,105 @@
+      SUBROUTINE SPCHOR(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,
+     &                  PSPQ,PSPSV,PSPSP,PSPAUX)
+
+
+      USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,NPTRLL   ,MYLEVS   ,NPSP
+      USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,
+     &            NUMP     ,LGPQ
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LMESSP
+      USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,
+     &            RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,
+     &            FLCCRI   ,RFREIN   ,LFREIN
+      USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,
+     &            RLAPDI   ,RLAPIN   ,RLGRIDFAC
+      USE YOMNMIA  , ONLY : LNMIRQ
+      USE YOMVAR   , ONLY : LJC
+      USE YOMJG    , ONLY : LFGNMI
+      USE YOMVX    , ONLY : VMAX
+      USE YOMPPW   , ONLY : NFPP3E
+      USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,
+     &            LNUDLP   ,LNUDSH   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,
+     &            XNUDDI   ,XNUDLP   ,XNUDSH   ,XNUDSV   ,XNUDTE   ,
+     &            XNUDVO
+      USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,
+     &            TNUDVO   ,TNUDSV   ,TNUDLP
+
+#ifdef DOC
+
+!**** *SPCHOR* - HORIZONTAL SPECTRAL SPACE COMPUTATIONS
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *SPCHOR(..)
+
+!        Explicit arguments :  CDCONF  - configuration (see doc.)
+!        --------------------  KM      - Zonal wavenumber 
+!                              KSTA    - First column processed
+!                              KEND    - Last columns processed
+!                              PSPVOR - Vorticity columns
+!                              PSPDIV - Divergence columns
+!                              PSPT   - Temperature columns
+!                              PSPQ   - Humidity columns
+!                              PSPSV  - Passive Scalar columns
+!                              PSPSP  - Surface Pressure
+!                              PSPAUX - Auxiliary Fields
+
+
+!     Method.
+!     -------
+!        SPCHOR  works in the "normal" spectral domain where a
+!                given processor owns NFLEVL levels and NSPEC2
+!                spectral coefficients. NSPEC2 depends on MYSETA only,
+!                and NFLEVL depends on MYSETB only
+
+!     Externals.
+!     ----------
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud and Philippe Courtier  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original   : 87-11-24 (before 1997 spchor.F was part of spc.F)
+!        R. EL Khatib 93-05-10: Spectral "brake"
+!        D GIARD (Jan 1994): CDCONF='I'.
+!        K. Yessad (Jan 1994): semi-implicit computations
+!           with not reduced divergence + new formulation of variable
+!           mesh horizontal diffusion + multitasking on m instead of n.
+!        K. Yessad and R. El Khatib 94-02-18:
+!                         Harmonisation of enhanced diffusions (LFREIN).
+!        K. Yessad (April 1994): Unified horizontal diffusion scheme.
+!        M. Hamrud 94-06-20: upper air grid-point file
+!        M. Tolstykh 94-09-08: modified decentering in semi-Lag scheme
+!        L. Isaksen 95-06-06: Reordering of spectral arrays
+!        K. YESSAD (Nov 1995): removal of HDC horizontal diffusion scheme.
+!        M. Hortal 96-04-25: CDCONF='F' for filtering spectral fields
+!        L. Isaksen 96-05-05: NFLEV --> NFLEVG  for consistency only
+!        M. Deque 96-07-03 : Nudging
+!        M. Tolstykh 96-10-14: Fourier space horizontal diffusion
+!        L. Isaksen 96-12-12: Merged with message passing version.
+!                             Renamed and recoded. Based on J. Latour version
+
+
+!     ------------------------------------------------------------------
+#endif
+
+      IMPLICIT LOGICAL (L)
+
+      CHARACTER*1,INTENT(IN) ::  CDCONF
+      INTEGER,INTENT(IN)    :: KM,KSTA,KEND
+      REAL,INTENT(INOUT)    :: PSPVOR(:,:)
+      REAL,INTENT(INOUT)    :: PSPDIV(:,:)
+      REAL,INTENT(INOUT)    :: PSPT  (:,:)
+      REAL,INTENT(INOUT)    :: PSPQ  (:,:)
+      REAL,INTENT(INOUT)    :: PSPSV (:,:,:)
+      REAL,INTENT(INOUT)    :: PSPSP (:)
+      REAL,INTENT(INOUT)    :: PSPAUX(:,:,:)
+      END SUBROUTINE SPCHOR

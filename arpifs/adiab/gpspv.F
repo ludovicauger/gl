@@ -1,0 +1,72 @@
+      SUBROUTINE GPSPV(KST,KEND,PGM
+     &                ,PSPT0 ,PSPT0L,PSPT0M ,PSPT9  ,PSPT9L ,PSPT9M 
+     &                ,PZSPT0,PZPRE0,PZSPT0L,PZPRE0L,PZSPT0M,PZPRE0M
+     &                ,PZSPT9,PZPRE9,PZSPT9L,PZPRE9L,PZSPT9M,PZPRE9M)
+
+
+      USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+      USE YOMCT0   , ONLY : LTWOTL
+      USE YOMDYN   , ONLY : NLOSP
+
+      IMPLICIT LOGICAL(L)    
+      REAL PGM    (NPROMA)
+      REAL PSPT0  (NPROMA)
+      REAL PSPT0L (NPROMA)
+      REAL PSPT0M (NPROMA)
+      REAL PSPT9  (NPROMA)
+      REAL PSPT9L (NPROMA)
+      REAL PSPT9M (NPROMA)
+      REAL PZSPT0 (NPROMA)
+      REAL PZSPT0L(NPROMA)
+      REAL PZSPT0M(NPROMA)
+      REAL PZSPT9 (NPROMA)
+      REAL PZSPT9L(NPROMA)
+      REAL PZSPT9M(NPROMA)
+      REAL PZPRE0 (NPROMA,0:NFLEVG)
+      REAL PZPRE9 (NPROMA,0:NFLEVG)
+      REAL PZPRE0L(NPROMA)
+      REAL PZPRE0M(NPROMA)
+      REAL PZPRE9L(NPROMA)
+      REAL PZPRE9M(NPROMA)
+
+      DO JROF=KST,KEND
+        IF(NLOSP.EQ.0)THEN
+          PZSPT0 (JROF       )=PSPT0 (JROF)
+          PZPRE0 (JROF,NFLEVG)=EXP(PSPT0(JROF))
+          PZSPT0L(JROF       )=PSPT0L(JROF)*PGM(JROF)
+          PZPRE0L(JROF       )=PSPT0L(JROF)*PZPRE0(JROF,NFLEVG)*
+     &     PGM(JROF)
+          PZSPT0M(JROF       )=PSPT0M(JROF)*PGM(JROF)
+          PZPRE0M(JROF       )=PSPT0M(JROF)*PZPRE0(JROF,NFLEVG)*
+     &     PGM(JROF)
+          IF (.NOT.LTWOTL) THEN
+            PZSPT9 (JROF       )=PSPT9 (JROF)
+            PZPRE9 (JROF,NFLEVG)=EXP(PSPT9(JROF))
+            PZSPT9L(JROF       )=PSPT9L(JROF)    *PGM(JROF)
+            PZPRE9L(JROF       )=PSPT9L(JROF) *PZPRE9(JROF,NFLEVG)
+     &                                                   *PGM(JROF)
+            PZSPT9M(JROF       )=PSPT9M(JROF)    *PGM(JROF)
+            PZPRE9M(JROF       )=PSPT9M(JROF) *PZPRE9(JROF,NFLEVG)
+     &                                                   *PGM(JROF)
+          ENDIF
+        ELSEIF(NLOSP.EQ.1)THEN
+          PZSPT0 (JROF       )=PSPT0 (JROF)
+          PZPRE0 (JROF,NFLEVG)=PSPT0 (JROF)
+          PZSPT0L(JROF       )=PSPT0L(JROF)    *PGM(JROF)
+          PZPRE0L(JROF       )=PSPT0L(JROF)    *PGM(JROF)
+          PZSPT0M(JROF       )=PSPT0M(JROF)    *PGM(JROF)
+          PZPRE0M(JROF       )=PSPT0M(JROF)    *PGM(JROF)
+          IF (.NOT.LTWOTL) THEN
+            PZSPT9 (JROF       )=PSPT9 (JROF)
+            PZPRE9 (JROF,NFLEVG)=PSPT9 (JROF)
+            PZSPT9L(JROF       )=PSPT9L(JROF)    *PGM(JROF)
+            PZPRE9L(JROF       )=PSPT9L(JROF)    *PGM(JROF)
+            PZSPT9M(JROF       )=PSPT9M(JROF)    *PGM(JROF)
+            PZPRE9M(JROF       )=PSPT9M(JROF)    *PGM(JROF)
+          ENDIF
+        ENDIF
+      ENDDO
+
+      RETURN
+      END SUBROUTINE GPSPV
+     

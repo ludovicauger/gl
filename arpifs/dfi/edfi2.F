@@ -1,0 +1,230 @@
+      SUBROUTINE EDFI2(KDFITYP,LDIAB,LDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA)
+
+
+      USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
+      USE YOMCT0   , ONLY : NSTOP    ,LELAM
+      USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
+      USE YOMDYN   , ONLY : TSTEP
+      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+      USE YOMSP    , ONLY : SPA3     ,SPVOR    ,SPDIV    ,SPT      ,
+     &            SPQ      ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,
+     &            SPSV     ,SPD2D    ,SPSP     ,SPOR
+      USE YOMPHY   , ONLY : LMPHYS   ,LREASUR
+      USE YOEPHY   , ONLY : LEPHYS
+      USE YOMINI   , ONLY : LBIAS    ,LINCR
+
+#ifdef DOC
+
+!**** *EDFI2*  - Controls integration for digital filter initialization
+
+
+!     Purpose.
+!     --------
+!     CONTROLS  DIGITAL FILTER INITIALIZATION ON LEVEL 2
+
+!**   Interface.
+!     ----------
+!        *CALL* *EDFI2(...)*
+
+!        Explicit arguments :
+!        --------------------
+!        KDFITYP: 1..6 option for DFI type
+!        LDIAB  : controls if filter is diabatic
+!        LDCOR  : controls if correction is necessary in case of diabatic filter
+!        KSTDFI : number of diab. integration steps in one direction
+!        PSTEP  : diabatic time step for dfi
+!        KSTDFIA: number of adiab. integration steps in one direction
+!        PSTEPA : adiabatic time step for dfi
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+!       EDFI3   : deepest level DFI control routine
+!       EZEROACU: sets accumulation arrays zero
+!       ECOPSP  : duplicates spectral state vectors
+!       EDIFSP  : calculates difference of two sets of fields
+!       ECORSP  : calculates difference of two sets of fields
+!       EREAST  : resets astronomical constants after each integration session
+!       SUGRIDF : initialize gridpoint fields
+!       EINTFAC : interface for SPA1 (specific ALADIN-glob. array)
+
+!     Reference.
+!     ----------
+!     ARPEGE/ALADIN DOCUMENTATION
+
+!     Author.
+!     -------
+!       Gabor Radnoti GMAP/MICECO
+
+!     Modifications.
+!     --------------
+!        Original : 92-12-24
+!        D. Giard : 93-07-28 EINIBACK, EDIACORR, EINIFIE replaced by
+!                            ECOPSP and EDIFSP ; PSTEP as argument ;
+!                            horizontal diffusion handled with CDCONF(9)
+!        D. Giard : 93-07-28 options KDFITYP=7 and 8
+!        D. Giard : 94-10-18 adiabatic time-step
+!        V. Ivanovici, D. Giard : 95-01-19 backward+forward filtering
+!        M. Hamrud: 95-10-01 interface block for SUSPEC
+!        L.Isaksen: 95-06-06 reordering of spectral arrays
+!        D.Giard  : 97-02-10 call to ECORSP
+!        M.Siroka : 97-05-26 incremental DFI for LELAM
+!     ------------------------------------------------------------------
+#endif
+      IMPLICIT LOGICAL(L)
+
+      REAL ZDSPA3(NFLSUR,NSPEC2,NS3D),   ZCSPA3(NFLSUR,NSPEC2,NS3D)
+      REAL ZDSPD2D(NSPEC2,NFD2D),   ZCSPD2D(NSPEC2,NFD2D)
+      REAL ZDSPA1(NFLEVL,2),   ZCSPA1(NFLEVL,2),   ZUVAVG(NFLEVL,2)
+
+      INTERFACE
+#include "suspec.h"
+#include "sugridf.h"
+      END INTERFACE
+
+      REAL :: ZSPUB(1:NFLSUR), ZSPVB(1:NFLSUR)
+
+!*       0.    Initialize local variables and arrays
+!              -------------------------------------
+      ZEPS= 1.E-14
+      LLINOR =.FALSE.
+      LLSPOR =.FALSE.
+      IF (LELAM) THEN
+        LLFIRST=.TRUE.
+      ELSE
+        LLFIRST=.FALSE.
+      ENDIF
+
+      CALL EZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
+      IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
+      CALL ECOPSP(ZCSPA3,ZCSPD2D,ZCSPA1,SPA3,SPD2D,ZUVAVG)
+
+!*       1. save constants to local ones before overwriting
+!           -----------------------------------------------
+
+      LLMPHYS  = LMPHYS
+      LLEPHYS  = LEPHYS
+      ZTSTEP   = TSTEP
+      ISTAR2   = NSTAR2
+      ISTOP2   = NSTOP2
+      ISTOP    = NSTOP
+      NSTOP2   = 999
+      NSTOP    = 999
+      ININDAT  = NINDAT
+      INSSSSS  = NSSSSS
+
+!*       2.1 Launching different DFI sessions
+
+      IF (KDFITYP.LT.6) THEN
+!                              *********************************
+!        2.1.1 DFI session:    * BACKWARD:      IDFI=====1     *
+!                              *********************************
+
+
+        IDFI=1
+        CALL EDFI3(LDIAB,KSTDFIA,IDFI,PSTEPA,LLMPHYS,LLEPHYS,
+     &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
+        IF (.NOT.LDIAB) THEN
+          CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZCSPA3,ZCSPD2D,ZCSPA1)
+          IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
+        ENDIF
+
+!                              *********************************
+!*        2.1.2 DFI session:   * FORWARD/1:     IDFI=====2     *
+!                              *********************************
+        IDFI=2
+        IF (LDIAB)
+     &    CALL EDFI3(LDIAB,KSTDFI,IDFI,PSTEP,LLMPHYS,LLEPHYS,
+     &               ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
+        IF (LDIAB.AND.LDCOR) THEN
+          IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
+          CALL ECORSP(ZCSPA3,ZCSPD2D,ZCSPA1,SPA3,SPD2D,ZUVAVG)
+        ENDIF
+
+!                              *********************************
+!         2.1.3 DFI session:   * FORWARD/2:     IDFI=====3     *
+!                              *********************************
+
+        IDFI=3
+        CALL EDFI3(LDIAB,KSTDFI,IDFI,PSTEP,LLMPHYS,LLEPHYS,
+     &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
+        IF (.NOT.LDIAB .AND. PSTEP.GT.PSTEPA+ZEPS)
+     &    CALL ABOR1('EDFI2 :  DIAB. AND ADIAB. TIMESTEPS DIFFER')
+
+      ELSEIF (KDFITYP.EQ.6) THEN
+
+!                              *********************************
+!           2.1.4 DFI session: * FORWARD  :     IDFI=====4     *
+!                              *********************************
+
+        IDFI=4
+        CALL EDFI3(LDIAB,KSTDFI,IDFI,PSTEP,LLMPHYS,LLEPHYS,
+     &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
+
+      ELSEIF (KDFITYP.EQ.7) THEN
+
+!                              *********************************
+!        2.1.5 DFI session:    * BACKWARD+FORWARD : IDFI=====6 *
+!                              *********************************
+
+
+        IDFI=6
+        CALL EDFI3(.FALSE.,KSTDFIA,IDFI,PSTEPA,LLMPHYS,LLEPHYS,
+     &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
+        CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
+        IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
+        CALL EZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
+        CALL EDFI3( LDIAB ,KSTDFI ,IDFI,PSTEP ,LLMPHYS,LLEPHYS,
+     &             ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)
+      ENDIF
+
+
+!*       3. Reset original constants and surface fields
+!           -------------------------------------------
+
+      IF (KDFITYP.EQ.6 .AND. .NOT.(LBIAS.OR.LINCR)) THEN
+        IDFI=998
+      ELSE
+        IDFI=999
+      ENDIF
+      CALL EREAST(IDFI,KSTDFI,ININDAT,INSSSSS,IDEC)
+      IF (LREASUR.AND.IDFI.EQ.999)
+     &  CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
+      LMPHYS = LLMPHYS
+      LEPHYS = LLEPHYS
+      TSTEP  = ZTSTEP
+      NSTAR2 = ISTAR2
+      NSTOP2 = ISTOP2
+      NSTOP  = ISTOP
+
+
+!*       4. Compute final spectral fields
+!           -----------------------------
+
+      IF ((LDCOR.AND.LDIAB) .OR. LBIAS) THEN
+        CALL EDIFSP(SPA3,SPD2D,ZUVAVG,
+     &              ZDSPA3,ZDSPD2D,ZDSPA1,ZCSPA3,ZCSPD2D,ZCSPA1)
+        IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
+      ELSEIF (LINCR) THEN
+        CALL SUSPEC(LLFIRST,3,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,
+     &              SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)
+
+        IF (LELAM) CALL EINTFAC(ZUVAVG,1)
+        CALL ECORSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
+        IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
+
+      ELSE
+        CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
+        IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE EDFI2

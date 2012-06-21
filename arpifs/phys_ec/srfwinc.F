@@ -1,0 +1,138 @@
+      SUBROUTINE SRFWINC(
+     &  KIDIA,KFDIA,KLON,KLEVS,
+     &  PTMST,
+     &  PWSAM1M,PWSADIF,PSAWGFL,PCFW,
+     &  PWSA, PWFSD,
+     &  LDLAND)
+
+!**** *SRFWINC* -  COMPUTES THE T+1 VALUES OF SOIL MOISTURE
+
+!     P.VITERBO      E.C.M.W.F.      9/02/93
+
+!     PURPOSE.
+!     --------
+
+!          COMPUTES THE T+1 VALUES OF SOIL MOISTURE BASED ON THE VALUES
+!     OBTAINED BY SOLVING THE SYSTEM OF EQUATIONS. IT SHOULD BE
+!     PRECEDED BY A CALL TO *SRFWEXC* AND *SRFWDIF*.
+
+!**   INTERFACE.
+!     ----------
+
+!          *SRFWINC* IS CALLED FROM *SRFMAIN*
+
+
+!     PARAMETER   DESCRIPTION                                    UNITS
+!     ---------   -----------                                    -----
+
+!     INPUT PARAMETERS (INTEGER):
+
+!    *KIDIA*      START POINT
+!    *KFDIA*      END POINT
+!    *KLON*       NUMBER OF GRID POINTS PER PACKET
+!    *KLEVS*      NUMBER OF SURFACE LAYERS
+
+!     INPUT PARAMETERS (REAL):
+
+!    *PTMST*      TIME STEP                                      S
+
+
+!     INPUT PARAMETERS (LOGICAL):
+
+!    *LDLAND*     LAND/SEA MASK (TRUE/FALSE)
+
+!     INPUT PARAMETERS AT T-1 (REAL):
+
+!    *PWSAM1M*    SCALED MULTI-LAYER SOIL MOISTURE               M
+!    *PWSADIF*    (W *)                      DIVIDED BY ALFA     M
+!    *PCFW*       MODIFIED DIFFUSIVITIES                         M
+
+
+!     OUTPUT PARAMETERS (REAL):
+
+!    *PWSA*       UNFILTERED VALUE AT T+1                        M
+!    *PSAWGFL*    GRAVITY PART OF WATER FLUX (AT INPUT)
+!                 DRAINAGE + WATER DIFFUSIVITY (OUTPUT)       KG/M**2/S
+!    *PWFSD*      WATER FLUX BETWEEN LAYER 1 AND 2              M/S
+
+
+!     METHOD.
+!     -------
+
+!     TRIVIAL.
+
+!     EXTERNALS.
+!     ----------
+
+!          NONE.
+
+!     REFERENCE.
+!     ----------
+
+!          SEE SOIL PROCESSES' PART OF THE MODEL'S DOCUMENTATION FOR
+!     DETAILS ABOUT THE MATHEMATICS OF THIS ROUTINE.
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMCST   , ONLY : R
+      USE YOETHF   , ONLY : RHOH2O
+      USE YOESOIL  , ONLY : RSIMP    ,RDAW
+
+
+!*         0.1    DECLARATION OF GLOBAL VARIABLES.
+!                 ----------- -- ------ ----------
+
+
+      REAL PWSAM1M(KLON,KLEVS),PWSADIF(KLON,KLEVS)
+      REAL PSAWGFL(KLON,KLEVS),PCFW(KLON,KLEVS)
+      REAL PWSA(KLON,KLEVS),PWFSD(KLON)
+      LOGICAL LDLAND(KLON)
+
+!     ------------------------------------------------------------------
+
+!*         1.    SET UP SOME CONSTANTS.
+!                --- -- ---- ----------
+
+
+!     NUMERICAL CONSTANTS
+
+      ZTPFAC2=1./RSIMP
+      ZTPFAC3=ZTPFAC2-1.
+
+      ZCONS=RHOH2O/PTMST
+
+!*         2.    COMPUTE T+1 UNFILTERED VALUES
+!                ------- --- ---------- ------
+
+      DO JK=1,KLEVS
+        DO JL=KIDIA,KFDIA
+          IF (LDLAND(JL)) THEN
+            PWSA(JL,JK)=PWSADIF(JL,JK)-ZTPFAC3*PWSAM1M(JL,JK)
+
+!     DIAGNOSTICS
+
+            IF (JK.LT.KLEVS) THEN
+              PSAWGFL(JL,JK)=PSAWGFL(JL,JK)+ZCONS*PCFW(JL,JK)*
+     &         (PWSADIF(JL,JK+1)-PWSADIF(JL,JK))/
+     &         RDAW(1)
+            ENDIF
+          ELSE
+            PWSA(JL,JK)=PWSAM1M(JL,JK)
+            PSAWGFL(JL,JK)=0.
+          ENDIF
+        ENDDO
+      ENDDO
+
+!     ------------------------------------------------------------------
+
+!*         3.  CONTRIBUTION TO DIAGNOSTICS.
+!              ------------ -- ------------
+
+
+      DO JL=KIDIA,KFDIA
+        PWFSD(JL)=PSAWGFL(JL,1)/RHOH2O
+      ENDDO
+
+      RETURN
+      END SUBROUTINE SRFWINC

@@ -1,0 +1,8 @@
+      MODULE YOMCLT
+
+      IMPLICIT NONE
+
+
+      INTEGER NPNPPT 
+
+      END MODULE YOMCLT

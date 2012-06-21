@@ -1,0 +1,511 @@
+      SUBROUTINE DEFCFDBA
+
+!**** SUBROUTINE DEFCFDBA - DEFINE CONTROL PARAMETERS FOR OLD CMA F.B.
+
+!        D. VASILJEVIC  ECMWF     22/2/94
+
+!     PURPOSE
+!     -------
+
+!        DEFINE OLD CMA FEEDBACK RUN CONTROL PARAMETERS
+
+!**   INTERFACE
+!     ---------
+
+!        DEFCFDBA IS CALLED FROM DEFRUN
+
+!     METHOD
+!     ------
+
+!        DEFAULT VALUES ARE ASSIGNED TO THE MAKE CMA RUN CONTROL
+!     PARAMETERS. NAMELIST(S) ARE THEN READ, PERMITTING THE USER
+!     TO OVERRIDE THE DEFAULTS. THE NAMELIST VALUES ARE THEN CHECKED
+!     FOR CONSISTENCY.
+
+!     EXTERNALS
+!     ---------
+
+!        READNL  - READ NAMELIST
+!        SUCMAD1 - DEFINE CMA DDR 1
+!        SUCMAD2 - DEFINE CMA DDR 2
+!        DDRCMA  - CMA DDR INFORMATION EXTRACTION
+!        ENDRUN  - ERROR EXIT ROUTINE
+
+!-----------------------------------------------------------------------
+
+
+      USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,NODEPT   ,NRESUPD  ,
+     &            NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVS ,NO1DVVAS ,
+     &            NO1DSLVS ,LICMAMER ,LOCMAMER
+      USE COMBUFR  , ONLY : LCONVF   ,LTOVSF   ,LSCATF   ,LSSMIF   ,
+     &            LAUXBF   ,LFDBBF   ,LTEMBF   ,LBUFRFC  ,LBIGVALU ,
+     &            LSPEEDUP ,LBOPRPRO ,LIBUFMER ,LOBUFMER ,LBSSPLIT ,
+     &            LBSCOMPR ,LHATBUEN
+      USE YOMSIM   , ONLY : LSIMULF
+      USE YOMMKCMA , ONLY : LNOEDGES ,LSURPR   ,LZTCONS  ,LSPEHUM  ,
+     &            LQERRFRH ,LQERRFT  ,LQERRFP  ,LSINOSOL
+      USE YOMGLP   , ONLY : L3DVAR   ,L3DFGAT  ,LINCREM  ,LCANARI  ,
+     &            LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,LCD022   ,
+     &            LCD023   ,LCD024   ,LAIREP   ,LCD041   ,LCD141   ,
+     &            LCD142   ,LCD144   ,LCD145   ,LCD241   ,LSATOB   ,
+     &            LCD088   ,LCD188   ,LODRIBU  ,LCD063   ,LCD064   ,
+     &            LCD165   ,LCD160   ,LTEMP    ,LCD035   ,LCD036   ,
+     &            LCD037   ,LCD135   ,LCD137   ,LCD039   ,LCD040   ,
+     &            LOPILOT  ,LCD032   ,LCD033   ,LCD034   ,LSATEM   ,
+     &            LCD086   ,LCD186   ,LCD185   ,LCD184   ,LCD200   ,
+     &            LCD201   ,LCD202   ,LCD210   ,LCD211   ,LCD212   ,
+     &            LCD215   ,LOPAOB   ,LCD180   ,LSCATT   ,LCD008   ,
+     &            LCD122   ,LCD210SC ,LRARAD   ,LCD001   ,NANDAT   ,
+     &            NANTIM   ,NANCDY   ,NANHOU   ,NANMIN   ,NMX6HTSL ,
+     &            NO6HTSL  ,NOBFPTS  ,NOSFPTS  ,NOCFPTS  ,NOTSL    ,
+     &            NOCMA    ,NOBF     ,NTIMSL   ,NCENDA   ,NCENHO   ,
+     &            OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON   ,EXNLAT   ,
+     &            EXSLAT   ,EXWLON   ,EXELON
+      USE YOMFDBAC , ONLY : LFDBKPR  ,LFBREVST ,LFBREVE1 ,LFBRBLEV ,
+     &            LFBREVE2 ,LFBRSTAT ,LFBDFLAG ,LFBDFGFL ,LFBDANFL ,
+     &            LFBDEVST ,LFBDEVE1 ,LFBDBLEV ,LFBDEVE2 ,LFBDSTAT ,
+     &            LFBDDEPT
+      USE PARDIA   , ONLY : JPMXSRLL
+      USE COMDIA   , ONLY : LOPRCMA  ,LOPRBUFR ,LDATCO   ,LCONVER  ,
+     &            LRMS     ,RDINLAT  ,RDISLAT  ,RDIWLON  ,RDIELON  ,
+     &            NOCTRQ   ,NBURAN1  ,NBURAN2  ,NSKIPBR
+      USE YOMIOD   , ONLY : NOUT
+
+#include "implic.h"
+
+!*       1.        MAKE CMA: DEFINE DEFAULT VALUES
+!                  -------------------------------
+
+      ZEPSMAC=1.E-10
+
+!*          1.1    RUN MODE DEFINITION
+
+      L3DVAR  =.TRUE.
+      L3DFGAT =.FALSE.
+      LINCREM =.TRUE.
+      LCANARI =.FALSE.
+      LNOEDGES=.FALSE.
+
+      NCENDA   =  0
+      NCENHO   =  4
+      NTIMSL   =  7
+
+      NO6HTSL  =  1
+      NOBFPTS  =  5
+      NOSFPTS  =  0
+      NOCFPTS  =  0
+      NOTSL    =  1
+      NOCMA    =  1
+      NOBF     =  1
+
+!*          1.2    OBS. INPUT DEFINITION
+
+      DO JBF = 1 , NMX6HTSL
+        LCONVF (JBF)  =.FALSE.
+        LTOVSF (JBF)  =.FALSE.
+        LSCATF (JBF)  =.FALSE.
+        LSSMIF (JBF)  =.FALSE.
+        LAUXBF (JBF)  =.FALSE.
+        LSIMULF(JBF)  =.FALSE.
+      ENDDO
+      LFDBBF  =.TRUE.
+      LTEMBF  =.TRUE.
+
+!*          1.3    OBS. PARAMETERS CONVERSION
+
+      LSURPR  =.TRUE.
+      LZTCONS =.TRUE.
+      LSPEHUM =.TRUE.
+      LQERRFRH=.TRUE.
+      LQERRFT =.FALSE.
+      LQERRFP =.FALSE.
+      LNES100 =.FALSE.
+
+!*          1.4    SWITCHES TO DETERMINE WHICH CMA OBS./CODE TYPES
+!                  TO EXTRACT
+
+
+!*          1.4.1  OBS. TYPE SYNOP AND ITS CODE TYPES
+
+      LSYNOP  =.TRUE.
+      LCD011  =.TRUE.
+      LCD014  =.TRUE.
+      LCD021  =.TRUE.
+      LCD022  =.TRUE.
+      LCD023  =.TRUE.
+      LCD024  =.TRUE.
+
+!*          1.4.2  OBS. TYPE AIREP AND ITS CODE TYPES
+
+      LAIREP  =.TRUE.
+      LCD041  =.TRUE.
+      LCD141  =.TRUE.
+      LCD142  =.TRUE.
+      LCD144  =.TRUE.
+      LCD145  =.TRUE.
+      LCD241  =.TRUE.
+
+!*          1.4.3  OBS. TYPE SATOB AND ITS CODE TYPES
+
+      LSATOB  =.TRUE.
+      LCD088  =.TRUE.
+      LCD188  =.FALSE.
+
+!*          1.4.4  OBS. TYPE DRIBU AND ITS CODE TYPES
+
+      LODRIBU =.TRUE.
+      LCD063  =.TRUE.
+      LCD064  =.TRUE.
+      LCD165  =.TRUE.
+      LCD160  =.FALSE.
+
+!*          1.4.5  OBS. TYPE TEMP AND ITS CODE TYPES
+
+      LTEMP   =.TRUE.
+      LCD035  =.TRUE.
+      LCD036  =.TRUE.
+      LCD037  =.TRUE.
+      LCD135  =.TRUE.
+      LCD039  =.TRUE.
+      LCD040  =.TRUE.
+      LCD137  =.FALSE.
+
+!*          1.4.6  OBS. TYPE PILOT AND ITS CODE TYPES
+
+      LOPILOT =.TRUE.
+      LCD032  =.TRUE.
+      LCD033  =.TRUE.
+      LCD034  =.TRUE.
+
+!*          1.4.7  OBS. TYPE SATEM AND ITS CODE TYPES
+
+      LSATEM  =.TRUE.
+      LCD086  =.TRUE.
+      LCD186  =.TRUE.
+      LCD185  =.FALSE.
+      LCD184  =.FALSE.
+      LCD200  =.FALSE.
+      LCD201  =.FALSE.
+      LCD202  =.FALSE.
+      LCD210  =.FALSE.
+      LCD211  =.TRUE.
+      LCD212  =.TRUE.
+      LCD215  =.TRUE.
+
+!*          1.4.8  OBS. TYPE PAOB AND ITS CODE TYPES
+
+      LOPAOB  =.TRUE.
+      LCD180  =.TRUE.
+
+!*          1.4.9  OBS. TYPE SCAT AND ITS CODE TYPES
+
+      LSCATT  =.TRUE.
+      LCD008  =.TRUE.
+      LCD122  =.TRUE.
+      LCD210SC=.TRUE.
+
+!*          1.4.10 OBS. TYPE RAW RADIANCE AND ITS CODE TYPES
+
+      LRARAD  =.FALSE.
+      LCD001  =.FALSE.
+
+!*          1.5    DATA EXCLUSION AREA
+!                  (COUPLED WITH OBS. TYPE SWITCHES)
+
+      EXNLAT =  90.
+      EXSLAT = -90.
+      EXWLON =-180.
+      EXELON = 180.
+
+!*          1.6    OBSERVATION EXTRACTION AREA
+
+      OBNLAT =  90.
+      OBSLAT = -90.
+      OBWLON =-180.
+      OBELON = 180.
+
+!*          1.7    DIAGNOSTICS REQUESTED?
+
+      LDATCO  =.FALSE.
+      LCONVER =.FALSE.
+      LRMS    =.FALSE.
+      LSIMWR  =.FALSE.
+      LOPRBUFR=.FALSE.
+      LOPRCMA =.FALSE.
+      LOPREXT =.FALSE.
+      LSINOSOL=.FALSE.
+      RDINLAT =999.
+      RDISLAT =999.
+      RDIWLON =999.
+      RDIELON =999.
+      NOCTRQ  =999
+      NBURAN1  =       0
+      NBURAN2  =       0
+      DO JSET = 1 , JPMXSRLL
+        NSKIPBR(JSET) = 0
+      ENDDO
+
+!*          1.8    TIME SLOT PARAMETERS
+
+
+!*          1.9    NO. OF UPDATES AND ADDITIONAL DEPARTURES
+
+      NODEPT  =  1
+      NRESUPD =  1
+      NO1DVLV = 40
+      NO1DVVA =  5
+      NO1DVSLV= 16
+      NO1DVLVS= 40
+      NO1DVVAS=  7
+      NO1DSLVS= 15
+
+!*          1.10   ANALYSIS DATE/TIME
+
+      NANDAT = 999999
+      NANTIM = 999999
+
+!*          1.11   DEPARTURE LIST
+
+!     NDEPLISL=639
+!     DO 1111 JDEPL = 0,NDEPLISL
+!     NDEPLIST(JDEPL) = 0
+!1111 CONTINUE
+
+!*          1.12   BUFR FORMAT CHECKING
+
+      LBUFRFC = .TRUE.
+      LBIGVALU= .FALSE.
+      LSPEEDUP= .TRUE.
+      LBSSPLIT= .FALSE.
+      LBSCOMPR= .FALSE.
+      LHATBUEN= .FALSE.
+      LBOPRPRO= .FALSE.
+
+!*          1.13   CMA/BUFR OBS. MEMORY RESIDENT
+
+      LICMAMER= .FALSE.
+      LIOCMMER= .FALSE.
+      LIBUFMER= .FALSE.
+      LOCMAMER= .FALSE.
+      LOOCMMER= .FALSE.
+      LOBUFMER= .FALSE.
+
+!*          1.14   FEEDBACK PARAMETERS
+
+      LFDBKPR  = .FALSE.
+
+      LFBREVST = .TRUE.
+      LFBREVE1 = .TRUE.
+      LFBRBLEV = .TRUE.
+      LFBREVE2 = .TRUE.
+      LFBRSTAT = .TRUE.
+
+      LFBDFLAG = .TRUE.
+      LFBDFGFL = .TRUE.
+      LFBDANFL = .TRUE.
+      LFBDEVST = .TRUE.
+      LFBDEVE1 = .TRUE.
+      LFBDBLEV = .TRUE.
+      LFBDEVE2 = .TRUE.
+      LFBDSTAT = .TRUE.
+      LFBDDEPT = .TRUE.
+!*
+!-----------------------------------------------------------------------
+
+!        2.        CMA VARIABLE SELECTION
+!                  ----------------------
+
+!*
+!-----------------------------------------------------------------------
+
+!        3.        BUFR VARIABLE SELECTION
+!                  -----------------------
+
+!*
+!-----------------------------------------------------------------------
+
+!        4.        OVERRIDE DEFAULT VALUES
+!                  -----------------------
+
+
+!*          4.1    OVERRIDE GLOBAL PARAMETERS VALUES
+
+      CALL READNL('NAMGLP')
+
+!*          4.2    OVERRIDE DIAGNOSTICS VALUES
+
+      CALL READNL('NAMDIA')
+
+!*          4.3    OVERRIDE CMA VALUES
+
+      CALL READNL('NAMCMA')
+
+!*          4.4    OVERRIDE OLD CMA VALUES
+
+      CALL READNL('NAMOCMA')
+
+!*          4.5    GET SOME PARAMETERS FROM CMA DDR (BUT FIRST DEFINE
+!                  DDRs)
+
+      CALL SUCMAD1
+      CALL SUCMAD2
+      CALL DDRCMA
+!*
+!-----------------------------------------------------------------------
+
+!        5.        ADJSUT AND CROSS CHECK VALUES
+!                  -----------------------------
+
+
+!*          5.0    DATE AND TIME
+
+      IF(NANDAT.EQ.999999.OR.
+     &   NANTIM.EQ.999999    )     THEN
+        WRITE(NOUT,9901)
+        WRITE(NOUT,'('' INVALID ANALYSIS DATE/TIME'')')
+        WRITE(NOUT,'('' NANDAT = '',I10)') NANDAT
+        WRITE(NOUT,'('' NANTIM = '',I10)') NANTIM
+      ENDIF
+
+!*          5.0.2  CENTURY DAY
+
+      NANCDY = IYMD2C(NANDAT)
+
+!*          5.0.3  ANALYSIS HOUR AND MINUTE
+
+      NANHOU = NANTIM / 10000
+      NANMIN = NANHOU * 60
+
+!*          5.1    ADDJUST VALUES OF LATS AND LONS
+
+      ZEPSMAC=1.E-10
+      OBNLAT  = OBNLAT  + ZEPSMAC
+      OBSLAT  = OBSLAT  - ZEPSMAC
+      OBWLON  = OBWLON  - ZEPSMAC
+      OBELON  = OBELON  + ZEPSMAC
+      EXNLAT  = EXNLAT  + ZEPSMAC
+      EXSLAT  = EXSLAT  - ZEPSMAC
+      EXWLON  = EXWLON  - ZEPSMAC
+      EXELON  = EXELON  + ZEPSMAC
+      IF(LOPRBUFR.OR.LOPRCMA)             THEN
+        RDINLAT = RDINLAT + ZEPSMAC
+        RDISLAT = RDISLAT - ZEPSMAC
+        RDIWLON = RDIWLON - ZEPSMAC
+        RDIELON = RDIELON + ZEPSMAC
+      ENDIF
+
+!*          5.2    CHECK FOR VALID OBSERVATION EXTRACTION AREA BOUNDARY
+
+      IF(OBNLAT .GT.  90.01 .OR. OBNLAT .LT. -90.01 .OR.
+     &   OBSLAT .GT.  90.01 .OR. OBSLAT .LT. -90.01 .OR.
+     &   OBWLON .LT.-180.01 .OR. OBWLON .GT. 180.01 .OR.
+     &   OBELON .LT.-180.01 .OR. OBELON .GT. 180.01     ) THEN
+        WRITE(NOUT,9901)
+        WRITE(NOUT,'('' INVALID OBSERVATION AREA BOUNDARY'')')
+        WRITE(NOUT,'('' OBNLAT  = '',F20.6)') OBNLAT 
+        WRITE(NOUT,'('' OBSLAT  = '',F20.6)') OBSLAT 
+        WRITE(NOUT,'('' OBWLON  = '',F20.6)') OBWLON 
+        WRITE(NOUT,'('' OBELON  = '',F20.6)') OBELON 
+        CALL ENDRUN
+      ENDIF
+
+!*          5.3    CHECK FOR EMPTY OBSERVATION EXTRACTION AREA
+
+      IF(OBNLAT .LE.OBSLAT  .OR. OBWLON .EQ.OBELON ) THEN
+        WRITE(NOUT,9902)
+        WRITE(NOUT,'('' OBSERVATION AREA EMPTY'',/,
+     &   '' NO OBSERVATIONS WILL BE USED'',
+     &   '' IN THE ANALYSIS'')')
+        WRITE(NOUT,'('' OBNLAT  = '',F20.6)') OBNLAT 
+        WRITE(NOUT,'('' OBSLAT  = '',F20.6)') OBSLAT 
+        WRITE(NOUT,'('' OBWLON  = '',F20.6)') OBWLON 
+        WRITE(NOUT,'('' OBELON  = '',F20.6)') OBELON 
+        WRITE(NOUT,9902)
+      ENDIF
+
+!*          5.4    CHECK FOR VALID EXCLUSION OBSERVATION AREA BOUNDARY
+
+
+!*          5.4.1  CHECK FOR OBS./CODE TYPE SWITCHES
+
+      IF(.NOT.LSYNOP .OR..NOT.LAIREP .OR..NOT.LSATOB .OR.
+     &   .NOT.LODRIBU.OR..NOT.LTEMP  .OR..NOT.LOPILOT.OR.
+     &   .NOT.LSATEM .OR..NOT.LOPAOB .OR..NOT.LSCATT .OR.
+     &   .NOT.LRARAD                                 .OR.
+     &   .NOT.LCD011 .OR..NOT.LCD014 .OR..NOT.LCD021 .OR.
+     &   .NOT.LCD022 .OR..NOT.LCD023 .OR..NOT.LCD024 .OR.
+     &   .NOT.LCD041 .OR..NOT.LCD141 .OR..NOT.LCD241 .OR.
+     &   .NOT.LCD144 .OR..NOT.LCD145                 .OR.
+     &   .NOT.LCD088 .OR..NOT.LCD188 .OR..NOT.LCD063 .OR.
+     &   .NOT.LCD064 .OR..NOT.LCD165 .OR..NOT.LCD035 .OR.
+     &   .NOT.LCD036 .OR..NOT.LCD135 .OR..NOT.LCD039 .OR.
+     &   .NOT.LCD037                                 .OR.
+     &   .NOT.LCD040 .OR..NOT.LCD032 .OR..NOT.LCD033 .OR.
+     &   .NOT.LCD086 .OR..NOT.LCD186 .OR..NOT.LCD200 .OR.
+     &   .NOT.LCD201 .OR..NOT.LCD202 .OR..NOT.LCD210 .OR.
+     &   .NOT.LCD211 .OR..NOT.LCD212                     ) THEN
+
+!*          5.4.2  CHECK FOR EXCLUSION ARERA
+
+        IF(EXNLAT .GT.  90.01 .OR. EXNLAT .LT. -90.01.OR.
+     &   EXSLAT .GT.  90.01. OR. EXSLAT .LT. -90.01.OR.
+     &   EXWLON .GT. 180.01. OR. EXWLON .LT.-180.01.OR.
+     &   EXELON .GT. 180.01. OR. EXELON .LT.-180.01    )     THEN
+          WRITE(NOUT,9901)
+          WRITE(NOUT,'(''0INVALID EXCLUSION AREA BOUNDARY'')')
+          WRITE(NOUT,'('' EXNLAT  = '',F20.6)') EXNLAT 
+          WRITE(NOUT,'('' EXSLAT  = '',F20.6)') EXSLAT 
+          WRITE(NOUT,'('' EXWLON  = '',F20.6)') EXWLON 
+          WRITE(NOUT,'('' EXELON  = '',F20.6)') EXELON 
+          CALL ENDRUN
+        ENDIF
+      ENDIF
+
+!*          5.5    CHECK FOR VALID DIAGNOSTICS OBSERVATION AREA
+
+      IF(LOPRBUFR.OR.LOPRCMA) THEN
+        IF(RDINLAT.GT.  90.01 .OR. RDINLAT.LT.-90.01 .OR.
+     &   RDISLAT.GT.  90.01 .OR. RDISLAT.LT.-90.01 .OR.
+     &   RDIWLON.LT.-180.01 .OR. RDIWLON.GT.180.01 .OR.
+     &   RDIELON.LT.-180.01 .OR. RDIELON.GT.180.01 .OR.
+     &   RDINLAT.LE.RDISLAT .OR. RDIWLON.EQ.RDIELON    ) THEN
+          WRITE(NOUT,'(''0INVALID DIAGNOSTIC PRINT AREA'')')
+          WRITE(NOUT,'('' RDINLAT = '',F20.6)') RDINLAT
+          WRITE(NOUT,'('' RDISLAT = '',F20.6)') RDISLAT
+          WRITE(NOUT,'('' RDIWLON = '',F20.6)') RDIWLON
+          WRITE(NOUT,'('' RDIELON = '',F20.6)') RDIELON
+          WRITE(NOUT,'('' DIAGNOSTIC PRINT SWITCHED OFF'')')
+          LOPRBUFR=.FALSE.
+          LOPRCMA=.FALSE.
+        ENDIF
+      ENDIF
+
+!*          5.6    CHECK FOR VALID NO. OF DEPATURES
+
+      IF(NODEPT.GT.NMXDEP)  THEN
+        WRITE(NOUT,'(''0INVALID NO. OF DEPARTURE WORDS'')')
+        WRITE(NOUT,'('' NO. OF ASKED WORDS: '',I5)') NODEPT
+        WRITE(NOUT,'('' MAX. NO. OF WORDS : '',I5)') NMXDEP
+        CALL ENDRUN
+      ENDIF
+
+!*          5.7    CHECK FOR VALID NO. OF UPDATES 
+
+      IF(NRESUPD.GT.NMXUPD)  THEN
+        WRITE(NOUT,'(''0INVALID NO. OF UPDATES'')')
+        WRITE(NOUT,'('' NO. OF ASKED UPDATES: '',I5)') NRESUPD
+        WRITE(NOUT,'('' MAX. NO. OF UPDATES : '',I5)') NMXUPD
+        CALL ENDRUN
+      ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        6.       RETURN
+!                 ------
+
+      RETURN
+
+ 9901 FORMAT('0ERROR IN SUBROUTINE DEFCFDBA')
+ 9902 FORMAT(///,'***   ***   ***   ***   ***   ***   ***   ***',///)
+
+      END SUBROUTINE DEFCFDBA

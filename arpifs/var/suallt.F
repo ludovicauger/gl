@@ -1,0 +1,130 @@
+      SUBROUTINE SUALLT
+
+!**** *SUALLT * - Allocate additional space for trajectory.
+
+!     Purpose.
+!     --------
+!           Allocate space for the spectral trajectory.
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUALLT*
+
+!     Explicit arguments :  None
+!     --------------------
+
+
+!     Implicit arguments :
+!     --------------------
+!        Common  YOMDIM
+!        Pointer block  YOMSP
+!        Pointer block  YOMSPT
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud and Philippe Courtier  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 88-05-19
+
+!        Modifications:
+!      Modified 91-07-03 by Philippe Courtier cleaning
+!      Modified 93-04-13 by Laurent Labbe - allocate trajectory boundary array -
+!      Modified 95-06-06 by L. Isaksen - allocate trajectory boundary array -
+!     ------------------------------------------------------------------
+
+      USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,NTSPL
+      USE YOMCT1   , ONLY : NTRAJE
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMSENS  , ONLY : LOROCTV
+      USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,NFD2D    ,NFC2D    ,
+     &            NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LSPT     ,
+     &            LSPQ     ,LSPL     ,LSPI
+      USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,
+     &            SP5VOR   ,SP5DIV   ,SP5HV    ,SP5T     ,SP5Q     ,
+     &            SP5W     ,SP5S     ,SP5SV    ,SP5D2D   ,SP5SP    ,
+     &            SP5C2D   ,SP5OR
+      USE YOMNMIA  , ONLY : NITNMI
+      USE YOMSPT   , ONLY : SPECTRAJ
+      USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
+      USE YOMGEM   , ONLY : NBDYSZ
+      USE YOMVWRK  , ONLY : NPCKFTR
+
+      IMPLICIT LOGICAL (L)
+
+!     ------------------------------------------------------------------
+
+!*       1.    ALLOCATE SPACE FOR ARRAYS.
+!              --------------------------
+
+      ALLOCATE(SP5A3(NFLSUR,NSPEC2,NS3D))
+      WRITE(NULOUT,9990) 'SP5A3    ',SIZE(SP5A3    ),SHAPE(SP5A3    )
+      SP5VOR => SP5A3(1:NFLSUR,1:NSPEC2,1)
+      SP5DIV => SP5A3(1:NFLSUR,1:NSPEC2,2)
+      IF(NFTHER.GT.0) THEN
+        SP5HV => SP5A3(1:NFLSUR,1:NSPEC2,3:2+NFTHER)
+      ENDIF
+      IPT = 3
+      IF(LSPT) THEN
+        SP5T => SP5A3(1:NFLSUR,1:NSPEC2,IPT)
+        IPT = IPT+1
+      ENDIF    
+      IF(LSPQ) THEN
+        SP5Q => SP5A3(1:NFLSUR,1:NSPEC2,IPT)
+        IPT = IPT+1
+      ENDIF    
+      IF(LSPL) THEN
+        SP5W => SP5A3(1:NFLSUR,1:NSPEC2,IPT)
+        IPT = IPT+1
+      ENDIF    
+      IF(LSPI) THEN
+        SP5S => SP5A3(1:NFLSUR,1:NSPEC2,IPT)
+        IPT = IPT+1
+      ENDIF    
+      IF(NFPASS.GT.0) THEN
+        SP5SV => SP5A3(1:NFLSUR,1:NSPEC2,2+NFTHER+1:2+NFTHER+NFPASS)
+      ENDIF  
+      ALLOCATE(SP5A2(NSPEC2,NS2D))
+      WRITE(NULOUT,9990) 'SP5A2    ',SIZE(SP5A2    ),SHAPE(SP5A2    )
+      IF(NFD2D.GT.0) THEN
+        SP5D2D => SP5A2(1:NSPEC2,1:NFD2D)
+        SP5SP  => SP5A2(1:NSPEC2,1)
+      ENDIF  
+      IF(NFC2D.GT.0) THEN
+        SP5C2D  => SP5A2(1:NSPEC2,NFD2D+1:NFD2D+NFC2D)
+        SP5OR   => SP5A2(1:NSPEC2,NFD2D+1)
+      ENDIF  
+      IF(NTRAJE.EQ.0)THEN
+        IF (.NOT.ALLOCATED(SPECTRAJ)) THEN
+          IS = SIZE(SPA3)+SIZE(SPA2)
+          IS = (IS+NPCKFTR-1)/NPCKFTR
+          ALLOCATE(SPECTRAJ(IS,(NSTART-NITNMI):NSTOP,NTSPL))
+          WRITE(NULOUT,9990) 'SPECTRAJ ',SIZE(SPECTRAJ ),SHAPE(SPECTRAJ)
+        ENDIF
+      ENDIF
+      IF(LOROCTV)THEN
+        ALLOCATE(OROG5 (NBDYSZ))
+        WRITE(NULOUT,9990) 'OROG5    ',SIZE(OROG5    ),SHAPE(OROG5    )
+        ALLOCATE(OROG5L(NBDYSZ))
+        WRITE(NULOUT,9990) 'OROG5L   ',SIZE(OROG5L   ),SHAPE(OROG5L   )
+        ALLOCATE(OROG5M(NBDYSZ))
+        WRITE(NULOUT,9990) 'OROG5M   ',SIZE(OROG5M   ),SHAPE(OROG5M   )
+      ENDIF
+
+!     ------------------------------------------------------------------
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
+
+      RETURN
+      END SUBROUTINE SUALLT

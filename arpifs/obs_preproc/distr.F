@@ -1,0 +1,293 @@
+      SUBROUTINE DISTR
+
+!**** SUBROUTINE DISTR - DISTRIBUTE A SUBSET OF REPORTS FOR GLOBAL RED.CHECK
+
+!          HEIKKI JARVINEN   ECMWF          10/DEC/1996
+
+!*    PURPOSE
+!     -------
+
+!        FOR THE GLOBAL REDUNDANCY CHECKING OF REPORTS, ESPECIALLY TEMP
+!     AND PILOT REPORTS FOR WHICH ALSO A LEVEL SELECTION IS PERFORMED,
+!     SOME REPORTS HAVE TO BE DISTRIBUTED TO OTHER PROCESSORS. THE COM-
+!     MUNICATION HAPPENS MAINLY BETWEEN NEIGHBOURING PROCESSORS.
+!        DISRTIBUTION IS MADE THROUGH A DISTRIBUTION TABLE THAT IS BASED
+!     ON THE GLOBAL TIME-LOCATION ARRAYS FORMED IN SUBROUTINE GLOBA.
+!        ALL THIS IS DUE TO THE FACT THAT WE CANNOT RELY ON THE FACT THAT
+!     A PROCESSOR HAS ALL THE REPORTS FROM A GIVEN STATION (FOR INSTANCE,
+!     ALL THE SYNOP, TEMP AND PILOT REPORTS MADE IN A 6 HOUR DATA WINDOW
+!     ON A GIVEN STATION). (THAT IS TRUE FOR 3D-VAR 6 HOURS AND ALSO FOR
+!     4D-VAR 1 HOUR TIME SLOTS, IF THE OBSORT HAS BEEN RUN WITH THE "CLUS-
+!     TER_CHECK" - OPTION EQUAL TO TRUE. BUT EVEN THAT IS NOT ABLE FOR
+!     CHECKING THE CLUSTERS IN FOR 4D-VAR 6 HOUR TIME WINDOW IF THE 
+!     SCREENING IS PERFORMED IN A 3D-VAR MANNER OVER ALL THE 4D-VAR TIME
+!     SLOTS).
+
+!*    INTERFACE
+!     ---------
+
+!     ***CALL DISTR
+
+!        DISTR IS CALLED BY SUBROUTINE DECIS
+
+!*    METHOD
+!     ------
+
+!*    EXTERNALS
+!     ---------
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMOBA   , ONLY : ROBSAR
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP    ,NPILOT
+      USE YOMSCC   , ONLY : LSCDPR
+      USE YOMSCREE , ONLY : NGLSYN   ,RGLSYN   ,RDISTR
+      USE YOMMP    , ONLY : MYPROC
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTEGER ITABLE(5,20*NGLSYN)
+      CHARACTER(LEN=8) CLRFID,CLSTID
+
+#include "fcobs.h"
+
+!     ------------------------------------------------------------------
+
+!*       0.       INITIALIZE
+!                 ----------
+!*
+!           0.1   INFORM
+
+      WRITE(NULOUT,'('' *** COMPOSE A DISTRIBUTION TABLE *'')')
+!*
+!           0.2   NUMBER OF REPORTS FOR DISTRIBUTION
+
+      IGLSYN = 0
+      IGLREP = 0
+      ILSEND = 0
+      ILRECV = 0
+      ITABLE(:,:) = -1
+
+!     ------------------------------------------------------------------
+
+!*       1.       COMPOSE A DISTRIBUTION TABLE
+!                 ----------------------------
+!*
+!           1.1   *** OUTER LOOP OVER THE GLOBAL "SYNOPTIC" ARRAY
+
+      OUTER_LOOP1: DO JREF = 1, NGLSYN
+
+!*          1.2   OBSERVATION TYPE. SELECT SYNOP/TEMP/PILOT.
+
+        IRFTYP = INTREA(RGLSYN( 6,JREF))
+        IF(IRFTYP.NE.NSYNOP .AND.
+     &     IRFTYP.NE.NTEMP  .AND.
+     &     IRFTYP.NE.NPILOT) CYCLE OUTER_LOOP1
+        IGLSYN = IGLSYN + 1
+
+!*          1.2   CHECK WHETHER REPORT STILL ACTIVE
+
+        IF(RGLSYN( 3,JREF) .EQ. 1.) CYCLE OUTER_LOOP1
+
+!*          1.3   LATITUDE, LONGITUDE
+
+        ZRFLAT = RGLSYN( 4,JREF)
+        ZRFLON = RGLSYN( 5,JREF)
+!*
+!           1.4   UNIQUE OBSERVATION SEQUENCE NUMBER
+
+        IRFONM = INTREA(RGLSYN(11,JREF))
+
+!*          1.5   STATION ID
+
+        WRITE(CLRFID(1:8),'(A8)') RGLSYN(10,JREF)
+
+!           1.6   *** INNER LOOP OVER THE GLOBAL "SYNOPTIC" ARRAY
+
+        INNER_LOOP1: DO JOBS = 1, NGLSYN
+
+!*          1.7   OBSERVATION TYPE. SELECT SYNOP/TEMP/PILOT.
+
+          IOBTYP = INTREA(RGLSYN( 6,JOBS))
+          IF(IOBTYP.NE.NSYNOP .AND.
+     &     IOBTYP.NE.NTEMP  .AND.
+     &     IOBTYP.NE.NPILOT) CYCLE INNER_LOOP1
+
+!*          1.8   CHECK WHETHER REPORT STILL ACTIVE
+
+          IF(RGLSYN( 3,JOBS) .EQ. 1.) CYCLE INNER_LOOP1
+
+!*          1.9   LATITUDE, LONGITUDE
+
+          ZOBLAT = RGLSYN( 4,JOBS)
+          IF(ZRFLAT.NE.ZOBLAT) CYCLE INNER_LOOP1
+          ZOBLON = RGLSYN( 5,JOBS)
+          IF(ZRFLON.NE.ZOBLON) CYCLE INNER_LOOP1
+!*
+!           1.10  UNIQUE OBSERVATION SEQUENCE NUMBER
+
+          ICMONM = INTREA(RGLSYN(11,JOBS))
+          IF(IRFONM.EQ.ICMONM) CYCLE INNER_LOOP1
+
+!*          1.11  STATION ID
+
+          WRITE(CLSTID(1:8),'(A8)') RGLSYN(10,JOBS)
+          IF(CLRFID.NE.CLSTID) CYCLE INNER_LOOP1
+
+!*          1.12  A FREQUENTLY REPORTING STATION FOUND
+
+          IGLREP = IGLREP + 1
+
+!*          1.13  COMPOSE THE INITIAL ENTRIES FOR DISTRIBUTION
+
+          IOWNER = INTREA(RGLSYN( 1,JREF))
+          IDESTI = INTREA(RGLSYN( 1,JOBS))
+          IREFPO = INTREA(RGLSYN( 2,JREF))
+          IREPLN = INTREA(RGLSYN(14,JREF))
+          ITABLE(1,IGLREP) = IOWNER   ! owner processor
+          ITABLE(2,IGLREP) = IDESTI   ! destination processor
+          ITABLE(3,IGLREP) = IREFPO   ! pointer to local CMA
+          ITABLE(4,IGLREP) = IREPLN   ! report length
+          ITABLE(5,IGLREP) = JREF     ! sequence number in RGLSYN
+
+!*          1.14   CLOSE THE INNER_LOOP1
+
+        ENDDO INNER_LOOP1
+
+!*          1.15   CLOSE THE OUTER_LOOP1
+
+      ENDDO OUTER_LOOP1
+
+
+!     ------------------------------------------------------------------
+
+!*       2.       FINALIZE THE DISTRIBUTION TABLE
+!                 -------------------------------
+
+!*          2.1   DO NOT SENT ANY REPORTS TO YOURSELF
+
+      DO JOBS = 1, IGLREP
+        IF(ITABLE(1,JOBS).EQ.ITABLE(2,JOBS)) THEN
+          ITABLE(2,JOBS) = -1
+        ENDIF
+      ENDDO
+
+!*          2.2   DO NOT SENT ANY REPORTS TWICE TO SAME DESTINATION
+
+!*             2.2.1   NESTED LOOPS OVER THE DISTRIBUTION TABLE
+
+      OUTER_LOOP2: DO JREF = 1, IGLREP-1
+        IF(ITABLE(2,JREF).EQ.-1) CYCLE OUTER_LOOP2
+
+        INNER_LOOP2: DO JOBS = JREF+1, IGLREP
+
+!              2.2.2   CHECK FOR THE TRIPLET (OWNER-DESTIN-SEQ)
+
+          IF(ITABLE(1,JREF).EQ.ITABLE(1,JOBS) .AND.
+     &       ITABLE(2,JREF).EQ.ITABLE(2,JOBS) .AND.
+     &       ITABLE(5,JREF).EQ.ITABLE(5,JOBS)) THEN
+            ITABLE(2,JOBS) = -1
+          ENDIF
+
+!*             2.2.3   CLOSE THE LOOPS
+
+        ENDDO INNER_LOOP2
+      ENDDO OUTER_LOOP2
+
+!*          2.3   COUNT YOUR ARRAY LENGTH FOR RECEIVING REPORTS
+
+      ILEN = 0
+      DO JOBS = 1, IGLREP
+        IF(ITABLE(2,JOBS).EQ.MYPROC) THEN
+          ILEN = ILEN + ITABLE(4,JOBS)
+          ILRECV = ILRECV + 1
+        ENDIF
+        IF(ITABLE(1,JOBS).EQ.MYPROC .AND.
+     &     ITABLE(2,JOBS).NE.-1) THEN
+          ILSEND = ILSEND + 1
+        ENDIF
+      ENDDO
+
+!*          2.4   ALLOCATE AND INFORM
+
+      ALLOCATE(RDISTR(ILEN))
+      WRITE(NULOUT,9990) 'RDISTR   ',SIZE(RDISTR   ),SHAPE(RDISTR   )
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+      IF(LSCDPR) THEN
+        WRITE(NULOUT,'(
+     &  '' - IN TOTAL '',I6,'' SYNOPTIC REPORTS '')') IGLSYN
+        WRITE(NULOUT,'(
+     &  ''   OF WHICH '',I6,''/'',I6)') ILSEND,ILRECV
+        WRITE(NULOUT,'(
+     &  ''   ACTUALLY SENT/RECEIVED AT PROCESSOR '',I3)') MYPROC
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       3.       COMMUNICATE
+!                 -----------
+
+!*          3.1   INITIALIZE
+
+      INEWPO = 0
+      ZCT0 = SECOND()
+      ZWT0 = TIMEF()/1000.
+
+!*          3.2   LOOP OVER THE DISTRIBUTION TABLE AND PROCEED
+
+      COMM_LOOP: DO JOBS = 1, IGLREP
+
+!*          3.3   CHECK FOR NON-COMMUNICATION
+
+        IF(ITABLE(2,JOBS).EQ.-1) CYCLE COMM_LOOP
+
+!*          3.4   PICK UP MESSAGE INFORMATION
+
+        IOWNER = ITABLE(1,JOBS)
+        IDESTI = ITABLE(2,JOBS)
+        ICURPO = ITABLE(3,JOBS)
+        IREPLN = ITABLE(4,JOBS)
+        ISEQUE = ITABLE(5,JOBS)
+        ITAG   = JOBS
+        IERR   = 0
+
+!*          3.5   MAKE THE COMMUNICATION AND STORE POINTERS
+
+        IF(IOWNER.EQ.MYPROC) THEN
+          CALL MPE_SEND(
+     &         ROBSAR(ICURPO+1),IREPLN,2,IDESTI,ITAG,0,0,0,IERR)
+          IF(IERR.LT.0) CALL ABOR1(' DISTR : ERROR IN MPE_SEND ')
+        ELSEIF(IDESTI.EQ.MYPROC) THEN
+          CALL MPE_RECV(
+     &         RDISTR(INEWPO+1),IREPLN,2,IOWNER,ITAG,0,0,0,IRLN
+     &        ,ISOU,ITTT,IERR)
+          IF(IERR.LT.0) CALL ABOR1(' DISTR : ERROR IN MPE_RECV ')
+          RGLSYN(15,ISEQUE) = INEWPO
+          INEWPO = INEWPO + IREPLN
+        ENDIF
+
+!*          3.6   CLOSE THE COMMUNICATION LOOP
+
+      ENDDO COMM_LOOP
+!*
+!           3.7   INFORM
+
+      ZCT1 = SECOND()
+      ZWT1 = TIMEF()/1000.
+      WRITE(NULOUT,'('' *** DISTRIBUTION DONE AT NODE '',I2)') MYPROC
+      WRITE(NULOUT,'(''     - CPU-TIME       : '',F10.5)') ZCT1-ZCT0
+      WRITE(NULOUT,'(''     - WALL-CLOCK-TIME: '',F10.5)') ZWT1-ZWT0
+!*
+!     ------------------------------------------------------------------
+
+!        4.      RETURN
+!                ------
+      RETURN
+      END SUBROUTINE DISTR

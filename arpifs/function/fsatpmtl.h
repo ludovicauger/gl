@@ -1,0 +1,6 @@
+C
+C      TO VALIDATE
+C
+C
+      FOQSTL(PESPFAR,PESPFAR5)=(1.+RETV*MAX(0.,SIGN(1.,1.-PESPFAR5)))
+     S    /( 1.+RETV*MAX(0., (1.-PESPFAR5)) )**2

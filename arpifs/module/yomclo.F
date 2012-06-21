@@ -1,0 +1,8 @@
+      MODULE YOMCLO
+
+      IMPLICIT NONE
+
+
+      INTEGER NPNPPO 
+
+      END MODULE YOMCLO

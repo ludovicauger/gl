@@ -1,0 +1,312 @@
+      SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,
+     &           PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,
+     &           PQL1,PQI1,PQA1,PSPD1,PSVD1,
+     &           PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,
+     &           PQL2,PQI2,PQA2,PSPD2,PSVD2,
+     &           PFI2,PRH2,PEORG,LDOBS,
+     &           PEPR2F,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
+     &           LDNEIG1,LDNEIG2,PDTDZSG)
+
+!**** *APACHE* - Arpege Pour Arpege CHamps Echange.
+
+!     PURPOSE.
+!     --------
+!           INTERPOLATION VERTICAL.
+
+!**   INTERFACE.
+!     ----------
+!        *CALL* *APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,
+!    *           PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,
+!    *           PQL1,PQI1,PSPD1,PSVD1,
+!    *           PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,
+!    *           PQL2,PQI2,PSPD2,PSVD2,
+!    *           PFI2,PRH2,PEORG,LDOBS,
+!    *           PEPR2F,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
+!    *           LDNEIG1,LDNEIG2,PDTDZSG)
+
+!        EXPLICIT ARGUMENTS :
+!        --------------------
+!        LDNIVP    : Key = .TRUE. Output Pressure System in PEPR2F
+!                        = .FALSE.    Computed in VEINE
+!        KPROMA    : Horizontal Dimension
+!        KSTART    : Starting value for Horizontal Work
+!        KPROF     : Depth of Horizontal Work
+!        KLEV      : Number of Levels in System 1
+!        KOPLEV    : Number of Levels in System 2
+!        PT1       : Temperature 1
+!        PQ1       : Specific Humidity 1
+!        PU1,PV1   : Wind Components 1
+!        PEPS1     : Surface Pressure 1
+!        PORO1     : Orography 1
+!        PVAH1     : *A* Coefficients 1
+!        PVBH1     : *B* Coefficients 1
+!        PQL1      : Liquid water 1
+!        PQI1      : Ice 1
+!        PQA1      : CLOUD COVER 1
+!        PSPD1     : Pressure Departure 1 (unscaled)
+!        PSVD1     : Vertical Divergence 1(unscaled)
+!        PORO2     : Orography 2
+!        PVAH2     : *A* Coefficients 2  (depending on LDNIVP)
+!        PVBH2     : *B* Coefficients 2  (depending on LDNIVP)
+!        PEPR2F    : "FULL" Pressures 2  (depending on LDNIVP)
+!        PTS1      : Surface Temperature 1
+!        PTS2      : Surface Temperature 2
+!        PTS00     : Surface Temperature Standard ( From PTS1 )
+!        PDPBLC    : Critical Thickness of PBL
+!        PV00      : Standard Reference Pressure
+!        LDSPCH    : .TRUE. : Specific Humidity interpolated
+!                    .FALSE.: Relative Humidity interpolated
+!        LDNEIG1   : key for thermodynamics of input
+!        LDNEIG2   : key for thermodynamics of output
+!        PDTDZSG   : - RDTDZ1/RG
+!        LDOBS     : key for outputs needed for obs-operator
+!                    .TRUE. : Additional outputs: PHI2, PEORG
+!                    .FALSE.: Standard output.
+!         !!!        NECESSARY: IF(LDOBS): ALSO LDNIVP       !!!
+!         !!!        NECESSARY: IF(LDOBS): ALSO .NOT. LDSPCH !!!
+
+!  output:
+
+!        PT2       : Temperature 2
+!        PQ2       : Specific Humidity 2
+!        PRH2      : Relative Humidity 2
+!        PU2,PV2   : Wind Components 2
+!        PQL2      : Liquid water 2
+!        PQI2      : Ice 2
+!        PQA2      : CLOUD COVER 2
+!        PSPD2     : Pressure Departure 2 (unscaled)
+!        PSVD2     : Vertical Divergence 2 (unscaled)
+!        PEPS2     : Surface Pressure 2
+!        PFI2      : Geopotential 2  (if LDOBS)
+!        PEORG     : Pressures of data origin (if LDOBS)
+
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+!                YOMLUN
+!                YOMCST
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!          GPPRE
+!          GPXYB
+!          GPRCP
+!          PPINIT
+!          VEINE
+!          AVAL
+
+!     REFERENCE.
+!     ----------
+!        ARPEGE/ALADIN DOCUMENTATION.
+
+!     AUTHOR.
+!     -------
+!        RADMILA BUBNOVA *GMAP/COMPAS - STAGE MICECO*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 91-10-24
+
+!        Modification :
+
+!           92-02-20:   by Radmila Bubnova (change of interface)
+!           92-07-08:   by Radmila Bubnova (CALL GPXYB)
+!           92-09-17:   by Radmila Bubnova (Obs-Operator tools)
+!           94-05-13:   by Eric Bazile (Liquid Water and Ice)
+!           95-02-13:   by Radmila Bubnova (NH variables)
+!     ------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LSPL     ,LSPI
+      USE YOMCT0   , ONLY : LNHDYN
+      USE YOMLUN   , ONLY : NULOUT
+
+      IMPLICIT LOGICAL (L)
+
+
+      REAL    PT1  (KPROMA,0:KLEV),    PQ1  (KPROMA,0:KLEV)
+      REAL    PU1  (KPROMA,0:KLEV),    PV1  (KPROMA,0:KLEV)
+      REAL    PQL1 (KPROMA,0:KLEV),    PQI1 (KPROMA,0:KLEV)
+      REAL    PQA1 (KPROMA,0:KLEV)
+      REAL    PSPD1(KPROMA,0:KLEV),    PSVD1(KPROMA,0:KLEV)
+
+      REAL    PTS1  (KPROMA)     ,    PTS2  (KPROMA)
+      REAL    PORO1 (KPROMA)     ,    PORO2 (KPROMA)
+      REAL    PEPS1 (KPROMA)     ,    PEPS2 (KPROMA)
+      REAL    PTS00 (KPROMA)
+
+      REAL    PVAH1(0:KLEV)      ,    PVBH1(0:KLEV)
+      REAL    PVAH2(0:KOPLEV)    ,    PVBH2(0:KOPLEV)
+
+      REAL    PEPR2F(KPROMA,KOPLEV),     PEORG(KPROMA,KOPLEV)
+      REAL    PT2   (KPROMA,KOPLEV),     PQ2  (KPROMA,KOPLEV)
+      REAL    PU2   (KPROMA,KOPLEV),     PV2  (KPROMA,KOPLEV)
+      REAL    PFI2  (KPROMA,KOPLEV),     PRH2 (KPROMA,KOPLEV)
+      REAL    PQL2  (KPROMA,KOPLEV),     PQI2 (KPROMA,KOPLEV)
+      REAL    PQA2  (KPROMA,KOPLEV)
+      REAL    PSPD2 (KPROMA,KOPLEV),     PSVD2(KPROMA,KOPLEV)
+
+! *** Local Arrays ***
+
+
+!  SYSTEM 1 :
+
+      REAL    ZPRESH(KPROMA,0:KLEV),  ZPRESF(KPROMA,KLEV)
+      REAL    ZLNPR (KPROMA,KLEV)  ,  ZALPH (KPROMA,KLEV)
+      REAL    ZDELP (KPROMA,KLEV)  ,  ZRDELP(KPROMA,KLEV)
+      REAL    ZRTGR (KPROMA,KLEV)  ,  ZRPRES(KPROMA,KLEV)
+      REAL    ZRPP  (KPROMA,KLEV)
+      REAL    ZPXPD (KPROMA,0:KLEV,4),ZPXP(KPROMA,0:KLEV,4)
+      REAL    ZR    (KPROMA,KLEV),    ZCP(KPROMA,KLEV)
+      REAL    ZKAPA (KPROMA,KLEV)
+      REAL    ZVDELB(KLEV),           ZVC(KLEV)
+
+! SYSTEM ESCALE     :
+
+      REAL    ZPESCH(KPROMA,0:KLEV),  ZPESCF(KPROMA,KLEV)
+      REAL    ZPXDES(KPROMA,0:KLEV,4),ZPXES (KPROMA,0:KLEV,4)
+
+! OUTPUT - SYSTEM 2 :
+
+      REAL    ZPR2H(KPROMA,0:KOPLEV)
+
+      REAL    ZALFA(KPROMA,KOPLEV)
+
+
+
+!     -----------------------------------------------------------------
+
+!*       1.    PRELIMINARY CALCULATION.
+!              ------------------------
+
+
+!*    1.1   PREPARATIONS
+
+
+      IF(LDOBS.AND.(.NOT.LDNIVP)) THEN
+        WRITE(NULOUT,*) 'OBS-OPERATOR OPTION REQUIRES LDNIVP=.TRUE.!'
+        CALL ABORT()
+      ENDIF
+      IF(LDOBS.AND.LDSPCH) THEN
+        WRITE(NULOUT,*) 'OBS-OPERATOR OPTION REQUIRES LDSPCH=.FALSE.!'
+        CALL ABORT()
+      ENDIF
+      ISTART = KSTART
+      IPROF = KPROF
+
+!*    1.2  INITIALIZATION OF OUTPUT ARRAYS TO ZERO.
+
+      DO JLEVP= 1,KOPLEV
+        DO JLON = ISTART,IPROF
+          PT2  (JLON,JLEVP)=0.
+          PU2  (JLON,JLEVP)=0.
+          PV2  (JLON,JLEVP)=0.
+          PQ2  (JLON,JLEVP)=0.
+          PRH2 (JLON,JLEVP)=0.
+          IF(LSPL.OR.LGPL) THEN
+            PQL2 (JLON,JLEVP)=0.
+          ENDIF
+          IF(LSPI.OR.LGPI) THEN
+            PQI2 (JLON,JLEVP)=0.
+          ENDIF
+          IF(LNHDYN) THEN
+            PSPD2(JLON,JLEVP)=0.
+            PSVD2(JLON,JLEVP)=0.
+          ENDIF
+        ENDDO
+      ENDDO
+
+      DO JLON=ISTART,IPROF
+        ZPR2H(JLON,KOPLEV)=0.
+        PEPS2(JLON)=0.
+      ENDDO
+
+!*       1.3   COMPUTE MODEL LEVEL PRESSURES - SYSTEM 1.
+
+      DO JROF=ISTART,IPROF
+        ZPRESH(JROF,KLEV)=PEPS1(JROF)
+      ENDDO
+
+      CALL GPPREH(KPROMA,ISTART,IPROF,KLEV,PVAH1,PVBH1,ZPRESH)
+
+      DO JLEV=1,KLEV
+        ZVC(JLEV)=PVAH1(JLEV)*PVBH1(JLEV-1)-PVAH1(JLEV-1)*PVBH1(JLEV)
+        ZVDELB(JLEV)=PVBH1(JLEV)-PVBH1(JLEV-1)
+      ENDDO
+
+      CALL GPXYB(KPROMA,ISTART,IPROF,KLEV,ZVDELB,ZVC,ZPRESH,ZDELP,
+     &           ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRES,ZRPP)
+
+      CALL GPPREF(KPROMA,ISTART,IPROF,KLEV,PVAH1,PVBH1,ZALPH,ZPRESH
+     &            ,ZPRESF)
+
+!*       1.4   PREPARE FOR INTERPOLATIONS.
+
+
+      CALL PPINIT(KPROMA,ISTART,IPROF,KLEV,ZPRESH,ZPRESF,ZPXP,ZPXPD)
+
+!*       1.5   COMPUTE R, CP AND KAPA.
+
+
+      CALL GPRCP(KPROMA,ISTART,IPROF,KLEV,PQ1(1,1),PQI1(1,1),PQL1(1,1)
+     &          ,ZCP,ZR,ZKAPA)
+
+!     -----------------------------------------------------------------
+
+!*       2.    COMPUTE PRESSURES IN SYSTEM 2 AND WEIGHTS ALPHA.
+!              ------------------------------------------------
+
+
+      CALL VEINE(KPROMA,ISTART,IPROF,KLEV,KOPLEV,LDNIVP,
+     &           ZPRESH,ZPRESF,ZLNPR,ZALPH,PVAH1,PVBH1,ZR,
+     &           PT1,PQ1,PORO1,PTS1,PTS00,
+     &           PEPR2F,ZPR2H,PVAH2,PVBH2,PORO2,
+     &           ZALFA,PDPBLC)
+
+
+
+!     -----------------------------------------------------------------
+
+!*       3     PREPARE ESCALE SYSTEM.
+!              ----------------------
+
+!*       3.1   COMPUTE PRESSURES AT ESCALE LEVELS.
+
+
+      DO JROF=ISTART,IPROF
+        ZPESCH(JROF,KLEV) = ZPR2H(JROF,KOPLEV)
+        PEPS2(JROF) = ZPR2H(JROF,KOPLEV)
+      ENDDO
+
+      CALL GPPRE(KPROMA,ISTART,IPROF,KLEV,PVAH1,PVBH1,ZPESCH,ZPESCF)
+
+!*       3.2   INITIALIZATION OF ESCALE SYSTEM.
+
+
+      CALL PPINIT(KPROMA,ISTART,IPROF,KLEV,ZPESCH,ZPESCF,ZPXES,ZPXDES)
+
+
+
+!     -----------------------------------------------------------------
+
+!*       4     VERTICAL INTERPOLATION.
+!              -----------------------
+
+
+      CALL AVAL(KPROMA,ISTART,IPROF,KLEV,KOPLEV,
+     &          ZPRESH,ZPRESF,ZPXP,ZPXPD,PTS1,PTS2,PTS00,PORO1,
+     &          ZPESCH,ZPESCF,ZPXES,ZPXDES,PVAH1,PVBH1,PEORG,
+     &          ZPR2H,PEPR2F,PORO2,ZALFA,ZLNPR,ZALPH,ZDELP,
+     &          ZRDELP,ZRTGR,ZRPRES,ZRPP,ZVDELB,ZVC,
+     &          PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,ZR,
+     &          PQL1,PQI1,PQA1,PSPD1,PSVD1,PQL2,PQI2,PQA2,PSPD2,PSVD2,
+     &          ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS)
+
+
+
+      RETURN
+      END SUBROUTINE APACHE

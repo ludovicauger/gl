@@ -1,0 +1,258 @@
+      SUBROUTINE INSOBSEQ(
+     &  KPROMBMP  ,KOBNUM    ,KOBTYP    ,KOBNUMA   ,LDMVO5   ,
+     &  PSLUMP    ,PSLVMP    ,PSLTMP    ,PSLQMP    ,
+     &  PSLCLWMP  ,PSLCCMP   ,
+     &  PSLSPMP   ,
+     &  PSLTSMP   ,PSLWSMP   ,PSLSNMP   ,PSLZ0MP   ,PSLWLMP  ,
+     &  PSLCORIMP ,PSLALBEMP ,PSLEMISMP ,PSLLSMAMP ,
+     &  PSLVEGEMP ,PSLPRWAMP ,PSLPRSNMP ,PSLARGMP  ,PSLSABMP ,
+     &  PSLHVMP   ,PSLZ0HMP  ,PSLOROGMP ,PSLDLMP   ,PSLDMMP  ,
+     &  PSLXTSMP  ,PSLXWSMP  ,PSLXWPMP  ,PSLXSNMP  ,PSLXTPMP )
+
+!**** *INSOBSEQ* - Put obs.eq. into GOMU etc.
+
+!     Purpose :  Insert the interpolated obs equivelants into the
+!     -------    appropriate arrays
+
+!     Interface : CALL INSOBSEQ(..)
+!     ---------  
+
+!       Explicit arguments : KPROMBMP = number of observations 
+!       ------------------   KOBNUM(KPROMBMP) = obs indices
+!                            KOBTYP(KPROMBMP) = obs types
+
+!       Implicit arguments : 
+!       ------------------  
+!          Output : GOMU, GOMV, etc arrays in common YOMMVO
+
+!     Externals : None. Called from OBSHOR.
+!     ---------
+
+!     Method : Copy exactly the arrays as they have been filled in SLINT.
+!     ------
+
+!     Author : Mats Hamrud
+!     ------
+
+!     Modifications :
+!     -------------
+!       Original    95-12-08
+!       E.Andersson 96-07-08  Fujitsu vectorisation
+!       B. Urban    97-02-22  Added PSLXTS,PSLXWS,PSLXWP,PSLXSN,PSLXTP and
+!                               PSLXTSMP,PSLXWSMP,PSLXWPMP,PSLXSNMP,PSLXTPMP
+!                              (surface climatology for Canari)
+!       F.Taillefer 97-06-02  Adds DL and DM arrays
+!    -------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NFLEVG
+      USE YOMCT0   , ONLY : LCANARI
+      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
+     &            GOMCLW   ,GOMCC    ,GOMU5    ,GOMV5    ,GOMT5    ,
+     &            GOMQ5    ,GOMCLW5  ,GOMCC5   ,GOSP     ,GOSTS    ,
+     &            GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,GOSP5    ,
+     &            GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,
+     &            GSMT     ,GSMQ     ,GSMCLW   ,GSMCC    ,GSMT5    ,
+     &            GSMQ5    ,GSMCLW5  ,GSMCC5   ,GSSP     ,GSSTS    ,
+     &            GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,
+     &            GSSVL    ,GSSP5    ,GSSTS5   ,GSSWS5   ,GSSSN5   ,
+     &            GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,GSCU     ,
+     &            GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,GSCTS    ,
+     &            GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,GSCPS5   ,
+     &            GSCTS5
+      USE YOMPHY   , ONLY : LSOLV
+      USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,
+     &            ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,
+     &            ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,
+     &            ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
+      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
+     &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTEGER, INTENT(IN) ::  KOBNUM  (KPROMBMP)
+      INTEGER, INTENT(IN) ::  KOBTYP  (KPROMBMP)
+      INTEGER, INTENT(IN) ::  KOBNUMA (KPROMBMP)
+      LOGICAL, INTENT(IN) ::  LDMVO5
+
+      REAL, INTENT(IN) :: PSLUMP    (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLVMP    (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLTMP    (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLQMP    (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLSPMP   (KPROMBMP)
+      REAL, INTENT(IN) :: PSLOROGMP (KPROMBMP)
+      REAL, INTENT(IN) :: PSLTSMP   (KPROMBMP)
+      REAL, INTENT(IN) :: PSLWSMP   (KPROMBMP)
+      REAL, INTENT(IN) :: PSLSNMP   (KPROMBMP)
+      REAL, INTENT(IN) :: PSLZ0MP   (KPROMBMP)
+      REAL, INTENT(IN) :: PSLWLMP   (KPROMBMP)
+      REAL, INTENT(IN) :: PSLDLMP   (KPROMBMP)
+      REAL, INTENT(IN) :: PSLDMMP   (KPROMBMP)
+      REAL, INTENT(IN) :: PSLCORIMP (KPROMBMP)
+      REAL, INTENT(IN) :: PSLALBEMP (KPROMBMP)
+      REAL, INTENT(IN) :: PSLEMISMP (KPROMBMP)
+      REAL, INTENT(IN) :: PSLLSMAMP (KPROMBMP)
+      REAL, INTENT(IN) :: PSLVEGEMP (KPROMBMP)
+      REAL, INTENT(IN) :: PSLPRWAMP (KPROMBMP)
+      REAL, INTENT(IN) :: PSLPRSNMP (KPROMBMP)
+      REAL, INTENT(IN) :: PSLARGMP  (KPROMBMP)
+      REAL, INTENT(IN) :: PSLSABMP  (KPROMBMP)
+      REAL, INTENT(IN) :: PSLHVMP   (KPROMBMP)
+      REAL, INTENT(IN) :: PSLZ0HMP  (KPROMBMP)
+      REAL, INTENT(IN) :: PSLCLWMP  (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLCCMP   (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLXTSMP  (KPROMBMP)
+      REAL, INTENT(IN) :: PSLXWSMP  (KPROMBMP)
+      REAL, INTENT(IN) :: PSLXWPMP  (KPROMBMP)
+      REAL, INTENT(IN) :: PSLXSNMP  (KPROMBMP)
+      REAL, INTENT(IN) :: PSLXTPMP  (KPROMBMP)
+
+!    -------------------------------------------------------------------
+
+      DO JOBS = 1,KPROMBMP
+        ITYP = KOBTYP(JOBS)
+        INUM = KOBNUM(JOBS)
+
+!*          1. Copy model upper-air variables
+
+        IF (ITYP.EQ.NSYNOP .OR. ITYP.EQ.NAIREP .OR.
+     &      ITYP.EQ.NSATOB .OR. ITYP.EQ.NDRIBU .OR.
+     &      ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
+     &      ITYP.EQ.NPAOB  ) THEN
+!OCL NOALIAS
+          DO JLEV=1,NFLEVG
+            IF(LDMVO5) THEN
+              GOMU5  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+              GOMV5  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+              GOMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+              GOMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+              GOMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+              GOMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+            ELSE  
+              GOMU  (JLEV,INUM) = PSLUMP  (JOBS,JLEV)
+              GOMV  (JLEV,INUM) = PSLVMP  (JOBS,JLEV)
+              GOMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+              GOMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+              GOMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+              GOMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+            ENDIF  
+          ENDDO
+        ELSEIF (ITYP.EQ.NSATEM) THEN
+!OCL NOALIAS
+          DO JLEV=1,NFLEVG
+            IF(LDMVO5) THEN
+              GSMT5  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+              GSMQ5  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+              GSMCLW5(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+              GSMCC5 (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+            ELSE  
+              GSMT  (JLEV,INUM) = PSLTMP  (JOBS,JLEV)
+              GSMQ  (JLEV,INUM) = PSLQMP  (JOBS,JLEV)
+              GSMCLW(JLEV,INUM) = PSLCLWMP(JOBS,JLEV)
+              GSMCC (JLEV,INUM) = PSLCCMP (JOBS,JLEV)
+            ENDIF
+          ENDDO
+        ENDIF
+      ENDDO
+
+!OCL NOVREC
+!OCL NOALIAS
+      DO JOBS=1,KPROMBMP
+        ITYP = KOBTYP(JOBS)
+        INUM = KOBNUM(JOBS)
+
+!*          2. Copy model surface variables
+
+        IF (ITYP.EQ.NSYNOP .OR. ITYP.EQ.NAIREP .OR.
+     &      ITYP.EQ.NSATOB .OR. ITYP.EQ.NDRIBU .OR.
+     &      ITYP.EQ.NTEMP  .OR. ITYP.EQ.NPILOT .OR.
+     &      ITYP.EQ.NPAOB  ) THEN
+          IF(LDMVO5) THEN
+            GOSP5 (INUM) = PSLSPMP(JOBS)
+            GOSTS5(INUM) = PSLTSMP(JOBS)
+            GOSWS5(INUM) = PSLWSMP(JOBS)
+            GOSSN5(INUM) = PSLSNMP(JOBS)
+            GOSZ05(INUM) = PSLZ0MP(JOBS)
+            GOSWL5(INUM) = PSLWLMP(JOBS)
+          ELSE  
+            GOSP (INUM) = PSLSPMP(JOBS)
+            GOSTS(INUM) = PSLTSMP(JOBS)
+            GOSWS(INUM) = PSLWSMP(JOBS)
+            GOSSN(INUM) = PSLSNMP(JOBS)
+            GOSZ0(INUM) = PSLZ0MP(JOBS)
+            GOSWL(INUM) = PSLWLMP(JOBS)
+          ENDIF  
+        ELSEIF (ITYP.EQ.NSATEM) THEN
+          IF(LDMVO5) THEN
+            GSSUL5(INUM) = PSLUMP (JOBS,NFLEVG)
+            GSSVL5(INUM) = PSLVMP (JOBS,NFLEVG)
+            GSSP5 (INUM) = PSLSPMP(JOBS)
+            GSSTS5(INUM) = PSLTSMP(JOBS)
+            GSSWS5(INUM) = PSLWSMP(JOBS)
+            GSSSN5(INUM) = PSLSNMP(JOBS)
+            GSSZ05(INUM) = PSLZ0MP(JOBS)
+            GSSWL5(INUM) = PSLWLMP(JOBS)
+          ELSE  
+            GSSUL(INUM) = PSLUMP (JOBS,NFLEVG)
+            GSSVL(INUM) = PSLVMP (JOBS,NFLEVG)
+            GSSP (INUM) = PSLSPMP(JOBS)
+            GSSTS(INUM) = PSLTSMP(JOBS)
+            GSSWS(INUM) = PSLWSMP(JOBS)
+            GSSSN(INUM) = PSLSNMP(JOBS)
+            GSSZ0(INUM) = PSLZ0MP(JOBS)
+            GSSWL(INUM) = PSLWLMP(JOBS)
+          ENDIF  
+        ELSEIF (ITYP.EQ.NSCATT) THEN
+          IF(LDMVO5) THEN
+            GSCU5 (INUM) = PSLUMP (JOBS,NFLEVG)
+            GSCV5 (INUM) = PSLVMP (JOBS,NFLEVG)
+            GSCT5 (INUM) = PSLTMP (JOBS,NFLEVG)
+            GSCQ5 (INUM) = PSLQMP (JOBS,NFLEVG)
+            GSCPS5(INUM) = PSLSPMP(JOBS)
+            GSCTS5(INUM) = PSLTSMP(JOBS)
+          ELSE  
+            GSCU (INUM) = PSLUMP (JOBS,NFLEVG)
+            GSCV (INUM) = PSLVMP (JOBS,NFLEVG)
+            GSCT (INUM) = PSLTMP (JOBS,NFLEVG)
+            GSCQ (INUM) = PSLQMP (JOBS,NFLEVG)
+            GSCPS(INUM) = PSLSPMP(JOBS)
+            GSCTS(INUM) = PSLTSMP(JOBS)
+          ENDIF  
+        ENDIF
+
+      ENDDO
+
+!OCL NOVREC
+!OCL NOALIAS
+      DO JOBS=1,KPROMBMP
+        INUMA = KOBNUMA(JOBS)
+        ECOROG(INUMA) = PSLOROGMP(JOBS)
+        ECCORI(INUMA) = PSLCORIMP(JOBS)
+        ECALBE(INUMA) = PSLALBEMP(JOBS)
+        ECEMIS(INUMA) = PSLEMISMP(JOBS)
+        ECLSMA(INUMA) = PSLLSMAMP(JOBS)
+        ECVEGE(INUMA) = PSLVEGEMP(JOBS)
+        ECDL  (INUMA) = PSLDLMP  (JOBS)
+        ECDM  (INUMA) = PSLDMMP  (JOBS)
+
+        IF (LCANARI) THEN
+!        Precipitations and surface climatology for Canari
+          ECPRWA(INUMA) = PSLPRWAMP(JOBS)
+          ECPRSN(INUMA) = PSLPRSNMP(JOBS)
+          ECCLITS(INUMA) = PSLXTSMP(JOBS)
+          ECCLIWS(INUMA) = PSLXWSMP(JOBS)
+          ECCLIWP(INUMA) = PSLXWPMP(JOBS)
+          ECCLISN(INUMA) = PSLXSNMP(JOBS)
+          ECCLITP(INUMA) = PSLXTPMP(JOBS)
+        ENDIF  
+        IF (LCANARI .AND. LSOLV) THEN
+          ECARG (INUMA) = PSLARGMP (JOBS)
+          ECSAB (INUMA) = PSLSABMP (JOBS)
+          ECHV  (INUMA) = PSLHVMP  (JOBS)
+          ECZ0H (INUMA) = PSLZ0HMP (JOBS)
+        ENDIF
+      ENDDO    
+
+!    -------------------------------------------------------------------
+      RETURN
+      END SUBROUTINE INSOBSEQ

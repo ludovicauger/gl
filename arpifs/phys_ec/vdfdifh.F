@@ -1,0 +1,189 @@
+      SUBROUTINE VDFDIFH(KIDIA,KFDIA,KLON,KLEV,KTOP,
+     &                   LDLAND,PTMST,
+     &                   PSSRFL,PSLRFL,PEMIS,
+     &                   PCPTGZ,PTM1,  PQM1  ,PAPHM1,PCFH  ,PCFQ   ,
+     &                   PTDIF ,PQDIF ,PCPTS ,PQS   ,PCAIR  ,PCSAT  ,
+     &                   PDQS  ,PTSKM1M,PTSK ,PTSM1M, PCVS   ,
+     &                   PQSP1 ,PCPTSP1,PTE  ,PQE)
+!     ------------------------------------------------------------------
+
+!**   *VDFDIFH* - DOES THE IMLPLICIT CALCULATION FOR DIFFUSION OF S. L.
+
+
+!     DERIVED FROM VDIFF (CY34) BY
+!     A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
+
+!     OBUKHOV-L UPDATE      ACMB          26/03/90.
+!     SKIN T CLEANING       P. VITERBO    15-11-96.
+
+!     PURPOSE
+!     -------
+
+!     SOLVE TRIDIAGONAL MATRICES FOR DIFFUSION OF DRY STATIC ENERGY
+!     AND MOISTURE; IN SO DOING, IT ALSO SOLVES THE SKIN TEMPERATURE
+!     EQUATION.
+
+!     INTERFACE
+!     ---------
+
+!     *VDFDIFH* IS CALLED BY *VDFMAIN*
+
+!     INPUT PARAMETERS (INTEGER):
+
+!     *KIDIA*        START POINT
+!     *KFDIA*        END POINT
+!     *KLEV*         NUMBER OF LEVELS
+!     *KLON*         NUMBER OF GRID POINTS PER PACKET
+!     *KTOP*         INDEX FOR BOUNDARY LAYER TOP
+!     *LDLAND*       (LOGICAL) LAND-SEA MASK
+
+
+!     INPUT PARAMETERS (REAL):
+
+!     *PTMST*        DOUBLE TIME STEP (SINGLE AT 1TH STEP)
+!     *PCPTGZ*       DRY STATIC ENERGY    AT T-1
+!     *PTM1*         TEMPERATURE AT T-1
+!     *PQM1*         SPECIFIC HUMIDITY    AT T-1
+!     *PAPHM1*       PRESSURE AT T-1
+!     *PCFH*         PROP. TO EXCH. COEFF. FOR HEAT (C,K-STAR IN DOC.)
+!     *PCFQ*         IDEM FOR MOISTURE (SURFACE LAYER ONLY)
+!     *PCPTS*        DRY STATIC ENRGY AT SURFACE
+!     *PQS*          SATURATION Q AT SURFACE
+!     *PCAIR*        MULTIPLICATION FACTOR FOR Q AT LOWEST MODEL LEVEL
+!                    FOR SURFACE FLUX COMPUTATION
+!     *PCSAT*        MULTIPLICATION FACTOR FOR QS AT SURFACE
+!                    FOR SURFACE FLUX COMPUTATION
+!     *PDQS*         D/DT (PQS)
+!     *PTSKM1M*      SKIN TEMPERATURE AT T-1
+!     *PSSRFL*       NET SOLAR RADIATION AT THE SURFACE
+!     *PSLRFL*       NET THERMAL RADIATION AT THE SURFACE
+!     *PEMIS*        MODEL SURFACE LONGWAVE EMISSIVITY
+!     *PTSM1M*       TOP SOIL LAYER TEMPERATURE
+!     *PCVS*         SNOW COVER FRACTION
+!     *PTE*          TEMPERATURE TENDENCY
+!     *PQE*          MOISTURE TENDENCY
+
+
+!     OUTPUT PARAMETERS (REAL):
+
+!     *PTDIF*        S-DOUBLE-TILDE DEVIDED BY ALFA
+!     *PQDIF*        Q-DOUBLE-TILDE DEVIDED BY ALFA
+!     *PTSK*         SKIN TEMPERATURE AT T+1
+!     *PCPTSP1*      DRY STATIC ENERGY AT SURFACE AT T+1
+!     *PQSP1*        SATURATION Q AT SURFACE AT T+1
+
+
+!     METHOD
+!     ------
+
+!     *LU*-DECOMPOSITION (DOWNWARD SCAN), FOLLOWED BY SKIN-TEMPERATURE
+!     SOLVER, AND BACK SUBSTITUTION (UPWARD SCAN).
+
+!     EXTERNALS.
+!     ----------
+
+!     *VDFMAIN* CALLS:
+!         *VDFTSK*
+
+!     ------------------------------------------------------------------
+
+      USE YOEVDF   , ONLY : RVDIFTS
+      USE YOMCST   , ONLY : RCPD
+      USE YOETHF   , ONLY : RVTMP2
+
+      IMPLICIT LOGICAL (L)
+
+      LOGICAL   LDLAND(KLON)
+      REAL      PCPTGZ(KLON,KLEV),
+     &          PTM1 (KLON,KLEV),PQM1(KLON,KLEV) ,PAPHM1(KLON,KLEV+1),
+     &          PCFH  (KLON,KLEV),PCFQ(KLON)       ,PTDIF(KLON,KLEV)   ,
+     &          PQDIF (KLON,KLEV),PCPTS (KLON)     ,PQS  (KLON)        ,
+     &          PCAIR (KLON)     ,PCSAT (KLON)     ,PDQS(KLON)         ,
+     &          PTSKM1M(KLON)    ,PTSK(KLON)       ,
+     &          PTSM1M(KLON)     ,PCVS(KLON)       ,PQSP1(KLON)        ,
+     &          PCPTSP1(KLON)    ,PTE(KLON,KLEV)  ,PQE(KLON,KLEV)      ,
+     &          PSSRFL(KLON)     ,PSLRFL(KLON)    ,PEMIS(KLON)
+
+!*    LOCAL STORAGE
+!     ----- -------
+
+      REAL  ZTCOE(KLON), ZEBSH(KLON,KLEV)
+      REAL ZAQ(KLON),ZBQ(KLON),ZAS(KLON),ZBS(KLON)
+
+
+      ZTPFAC2=1./RVDIFTS
+      ZTPFAC3=1-ZTPFAC2
+      ILEVM1=KLEV-1
+      ITOPP1=KTOP+1
+
+!*         1.1     SETTING OF RIGHT HAND SIDES.
+
+      DO JK=KTOP,KLEV
+        DO JL=KIDIA,KFDIA
+          PTDIF(JL,JK)=ZTPFAC2*PCPTGZ(JL,JK) + RCPD*PTMST*
+     &                 ( (1.+RVTMP2*PQM1(JL,JK))*PTE(JL,JK)
+     &                 +RVTMP2*PTM1(JL,JK)*PQE(JL,JK) )
+          PQDIF(JL,JK)= ZTPFAC2*PQM1(JL,JK)+PTMST*PQE(JL,JK)
+        ENDDO
+      ENDDO
+
+!*         1.2     TOP LAYER ELIMINATION.
+
+      DO JL=KIDIA,KFDIA
+        ZTCOE(JL)=PCFH(JL,KTOP)
+        ZQDP=1./(PAPHM1(JL,ITOPP1)-PAPHM1(JL,KTOP))
+        ZDISC=1./(1.+PCFH(JL,KTOP)*ZQDP)
+        ZEBSH(JL,KTOP)=ZDISC*(PCFH(JL,KTOP)*ZQDP)
+        PTDIF(JL,KTOP)=ZDISC*PTDIF(JL,KTOP)
+        PQDIF(JL,KTOP)=ZDISC*PQDIF(JL,KTOP)
+      ENDDO
+
+!*         1.3     ELIMINATION FOR MIDDLE LAYERS.
+
+      DO JK=ITOPP1,ILEVM1
+        DO JL=KIDIA,KFDIA
+          ZQDP=1./(PAPHM1(JL,JK+1)-PAPHM1(JL,JK))
+          ZFAC=ZTCOE(JL)*ZQDP
+          ZTCOE(JL)=PCFH(JL,JK)
+          ZDISC=1./(1.+ZFAC*(1.-ZEBSH(JL,JK-1))+PCFH(JL,JK)*ZQDP)
+          ZEBSH(JL,JK)=ZDISC*(PCFH(JL,JK)*ZQDP)
+          PTDIF(JL,JK)=ZDISC*(PTDIF(JL,JK)+ZFAC*PTDIF(JL,JK-1))
+          PQDIF(JL,JK)=ZDISC*(PQDIF(JL,JK)+ZFAC*PQDIF(JL,JK-1))
+        ENDDO
+      ENDDO
+
+!*         1.4     BOTTOM LAYER ELIMINATION.
+
+      DO JL=KIDIA,KFDIA
+        ZQDP=1./(PAPHM1(JL,KLEV+1)-PAPHM1(JL,KLEV))
+        ZFAC=ZTCOE(JL)*ZQDP
+        ZDISC=1./(1.+ZFAC*(1.-ZEBSH(JL,ILEVM1))+PCFH(JL,KLEV)*ZQDP)
+        ZDISQ=1./(1.+ZFAC*(1.-ZEBSH(JL,ILEVM1))+PCAIR(JL)*PCFQ(JL)*ZQDP)
+        ZAS(JL)=ZDISC*ZQDP*PCFH(JL,KLEV)
+        ZAQ(JL)=ZDISQ*ZQDP*PCSAT(JL)*PCFQ(JL)
+        ZBS(JL)=ZDISC*RVDIFTS*(PTDIF(JL,KLEV)+ZFAC*PTDIF(JL,ILEVM1))
+        ZBQ(JL)=ZDISQ*RVDIFTS*(PQDIF(JL,KLEV)+ZFAC*PQDIF(JL,ILEVM1))
+      ENDDO
+
+!*         1.5     COMPUTE SKIN TEMPERATURE FROM SURFACE ENERGY
+!                  BALANCE OVER LAND
+
+      CALL VDFTSK(KIDIA  ,KFDIA  ,KLON
+     &           ,LDLAND ,PTMST
+     &           ,PCVS   ,PSSRFL ,PSLRFL ,PEMIS  ,PTSKM1M,PCFH(1,KLEV)
+     &           ,PCSAT  ,PQS    ,PCAIR  ,PQM1(1,KLEV)   ,PCFQ   ,PDQS
+     &           ,PTSM1M ,PCPTS
+     &           ,ZAS    ,ZAQ    ,ZBS    ,ZBQ
+     &           ,PTDIF(1,KLEV),PQDIF(1,KLEV)  ,PTSK   ,PQSP1  ,PCPTSP1)
+
+!*         1.6     BACK-SUBSTITUTION.
+
+      DO JK=ILEVM1,KTOP,-1
+        DO JL=KIDIA,KFDIA
+          PTDIF(JL,JK)=PTDIF(JL,JK)+ZEBSH(JL,JK)*PTDIF(JL,JK+1)
+          PQDIF(JL,JK)=PQDIF(JL,JK)+ZEBSH(JL,JK)*PQDIF(JL,JK+1)
+        ENDDO
+      ENDDO
+
+      RETURN
+      END SUBROUTINE VDFDIFH

@@ -1,0 +1,161 @@
+      SUBROUTINE VDFTSK(KIDIA,KFDIA,KLON
+     &           ,LDLAND ,PTMST
+     &           ,PCVS   ,PSSRFL ,PSLRFL ,PEMIS  ,PTSKM1M,PCFH
+     &           ,PCSAT  ,PQS    ,PCAIR  ,PQM1   ,PCFQ   ,PDQS
+     &           ,PTSM1M ,PCPTS
+     &           ,PAS    ,PAQ    ,PBS    ,PBQ
+     &           ,PTDIF  ,PQDIF  ,PTSK   ,PQSP1  ,PCPTSP1)
+!     ------------------------------------------------------------------
+
+!**   *VDFTSK* - SOLVES THE INSTANTANEOUS SKIN TEMPERATURE BALANCE
+
+
+!     DERIVED FROM VDFDIFH BY
+!     P. VITERBO       E.C.M.W.F.         15-11-96
+
+
+!     PURPOSE
+!     -------
+
+!     SOLVES THE SKIN TEMPERATURE EQUATION.
+
+!     INTERFACE
+!     ---------
+
+!     *VDFTSK* IS CALLED BY *VDFDIFH*
+
+!     INPUT PARAMETERS (INTEGER):
+
+!     *KIDIA*        START POINT
+!     *KFDIA*        END POINT
+!     *KLON*         NUMBER OF GRID POINTS PER PACKET
+
+!     INPUT PARAMETERS (LOGICAL):
+
+!     *LDLAND*       LAND-SEA MASK
+
+
+!     INPUT PARAMETERS (REAL):
+
+!     *PTMST*        PHYSICS TIME STEP
+!     *PCVS*         SNOW COVER FRACTION
+!     *PSSRFL*       NET SOLAR RADIATION AT THE SURFACE
+!     *PSLRFL*       NET THERMAL RADIATION AT THE SURFACE
+!     *PEMIS*        MODEL SURFACE LONGWAVE EMISSIVITY
+!     *PTSKM1M*      SKIN TEMPERATURE AT T-1
+!     *PCFH*         PROP. TO EXCH. COEFF. FOR HEAT (C-STAR IN DOC.)
+!                     (SURFACE LAYER ONLY)
+!     *PCFQ*         IDEM FOR MOISTURE (SURFACE LAYER ONLY)
+!     *PCSAT*        MULTIPLICATION FACTOR FOR QS AT SURFACE
+!                    FOR SURFACE FLUX COMPUTATION
+!     *PQS*          SATURATION Q AT SURFACE
+!     *PCAIR*        MULTIPLICATION FACTOR FOR Q AT LOWEST MODEL LEVEL
+!     *PQM1*         SPECIFIC HUMIDITY    AT T-1
+!                     (SURFACE LAYER ONLY)
+!     *PDQS*         D/DT (PQS)
+!     *PTSM1M*       TOP SOIL LAYER TEMPERATURE
+!     *PCPTS*        DRY STATIC ENRGY AT SURFACE
+!     *PAS*          COEFFICIENT IN SNLEV=PAS*SSK+PBS
+!     *PBS*          COEFFICIENT IN SNLEV=PAS*SSK+PBS
+!     *PAQ*          COEFFICIENT IN QNLEV=PAQ*QSK+PBQ
+!     *PBQ*          COEFFICIENT IN QNLEV=PAQ*QSK+PBQ
+
+
+!     OUTPUT PARAMETERS (REAL):
+
+!     *PTDIF*        S-DOUBLE-TILDE DEVIDED BY ALFA
+!                     (SURFACE LAYER ONLY)
+!     *PQDIF*        Q-DOUBLE-TILDE DEVIDED BY ALFA
+!                     (SURFACE LAYER ONLY)
+!     *PTSK*         SKIN TEMPERATURE AT T+1
+!     *PCPTSP1*      DRY STATIC ENERGY AT SURFACE AT T+1
+!     *PQSP1*        SATURATION Q AT SURFACE AT T+1
+
+
+!     METHOD
+!     ------
+
+!     THE LINEARIZED EQUATION FOR THE SKIN TEMPERATURE (3.68) IS SOLVED.
+!     SEE SECTION 3.8 OF THE DOCUMENTATION.
+
+
+
+!     ------------------------------------------------------------------
+
+      USE YOEVDF   , ONLY : RVDIFTS  ,RLAMSK   ,LELWDD
+      USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD     ,RLVTT    ,
+     &            RLSTT
+      USE YOETHF   , ONLY : RVTMP2
+
+      IMPLICIT LOGICAL (L)
+
+      LOGICAL LDLAND(KLON)
+      REAL    PCVS(KLON)       ,PSSRFL(KLON)    ,PSLRFL(KLON)
+     &       ,PEMIS(KLON)      ,PTSKM1M(KLON)   ,PCFH (KLON)
+     &       ,PCSAT (KLON)     ,PQS  (KLON)     ,PCAIR (KLON)
+     &       ,PQM1(KLON)       ,PCFQ(KLON)      ,PDQS(KLON)
+     &       ,PTSM1M(KLON)     ,PCPTS(KLON)     ,PAS(KLON)
+     &       ,PAQ(KLON)        ,PBS(KLON)       ,PBQ(KLON)
+     &       ,PTDIF(KLON)      ,PQDIF(KLON)     ,PTSK(KLON)
+     &       ,PQSP1(KLON)      ,PCPTSP1(KLON)
+
+
+      ZTPFAC2=1./RVDIFTS
+      ZTPFAC3=1-ZTPFAC2
+      ZCONS16=1./(RG*PTMST*RVDIFTS)
+      ZLARGE=1.E10
+      ZCONS20=ZLARGE/RLAMSK
+
+!*         1     COMPUTE SKIN TEMPERATURE FROM SURFACE ENERGY
+!                BALANCE OVER LAND
+
+      DO JL=KIDIA,KFDIA
+        IF (LDLAND(JL)) THEN
+
+!        ONE OVER WEIGHTED AVERAGE OF 1./CLAMSK OVER SNOW FREE FRACTION
+!        AND 0 OVER SNOW
+
+          ZLAMSK=ZLARGE/( (1.-PCVS(JL))*ZCONS20+PCVS(JL) )
+          ZQ0=PSSRFL(JL)+PSLRFL(JL)
+          IF (LELWDD) THEN
+            ZDQ0=4.*PEMIS(JL)*(RSIGMA*PTSKM1M(JL)**3)
+          ELSE
+            ZDQ0=4.*(PSLRFL(JL)/PTSKM1M(JL))
+          ENDIF
+          ZALVS=RLSTT*PCVS(JL)+RLVTT*(1.-PCVS(JL))
+          ZQS=PCSAT(JL)*PQS(JL)+(1.-PCAIR(JL))*PQM1(JL)
+          ZCP=RCPD*(1.+RVTMP2*ZQS)
+          ZCPAS=ZCONS16*(PAS(JL)-1.)*ZCP
+          ZQST1=ZCONS16*(PCAIR(JL)*PAQ(JL)-PCSAT(JL))*PDQS(JL)
+          ZL=ZALVS-RCPD*RVTMP2*PTSKM1M(JL)
+          ZHU1=PCFH(JL)*ZCPAS+PCFQ(JL)*ZQST1*ZL+ZDQ0-ZLAMSK
+          ZFAC=ZCONS16*((PCAIR(JL)*PAQ(JL)-PCSAT(JL))*
+     &         (PQS(JL)-PDQS(JL)*PTSKM1M(JL))+PCAIR(JL)*PBQ(JL))
+          ZHU2=PCFH(JL)*ZCONS16*PBS(JL)+PCFQ(JL)*ZFAC*ZL
+     &        +ZQ0-ZDQ0*PTSKM1M(JL)+ZLAMSK*PTSM1M(JL)
+
+!        EXTRAPOLATED TO ALFA*DT
+
+          ZTSK=-ZHU2/ZHU1
+          IF (ZTSK-PTSKM1M(JL) .GT. 10.) ZTSK=PTSKM1M(JL)+10.
+          ZCPTSP1=RCPD*ZTSK*(1.+RVTMP2*ZQS)
+          ZQSP1=PQS(JL)+PDQS(JL)*(ZTSK-PTSKM1M(JL))
+          PTDIF(JL)=(PAS(JL)*ZCPTSP1+PBS(JL))*ZTPFAC2
+          PQDIF(JL)=(PAQ(JL)*ZQSP1  +PBQ(JL))*ZTPFAC2
+
+!        AT T+1
+
+          PTSK(JL)   =ZTPFAC2*ZTSK +ZTPFAC3*PTSKM1M(JL)
+          PQSP1(JL)  =ZTPFAC2*ZQSP1+ZTPFAC3*PQS(JL)
+          PCPTSP1(JL)=ZTPFAC2*ZCPTSP1+ZTPFAC3*PCPTS(JL)
+        ELSE
+          PTDIF(JL)=(PAS(JL)*PCPTS(JL)+PBS(JL))*ZTPFAC2
+          PQDIF(JL)=(PAQ(JL)*PQS(JL)  +PBQ(JL))*ZTPFAC2
+          PTSK(JL)=PTSKM1M(JL)
+          PQSP1(JL)=PQS(JL)
+          PCPTSP1(JL)=PCPTS(JL)
+        ENDIF
+      ENDDO
+
+      RETURN
+      END SUBROUTINE VDFTSK

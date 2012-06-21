@@ -1,0 +1,134 @@
+      SUBROUTINE ECSET(KOBTOT,KOBTOV,KOFFTOT,KOFFTOV)
+
+!**** *ECSET* - PREPARATION OF THE NON-CORRELATED OBSERVATION SETS.
+!****           IN THIS VERSION THE OBS SETS ARE PREPARED AND THEIR
+!****           IDENTIFICATION STORED IN TABLES.
+
+!     PURPOSE.
+!     -------
+!           PREPARE THE OBSERVATIONS SET  BY SET . ONE SET
+!     CONTAINS UP TO NMXLEN OBSERVATIONS OF THE SAME TYPE. THE
+!     PREPARATION INCLUDES THE EXTRACTION OF THE POSITION NUMBER
+!     IN OBA FOR EACH OBSERVATION OF THE SET  AND STORAGE IN AN
+!     AD HOC TABLE TO BE PASSED TO THE AD HOC ROUTINE TREATING THE
+!     APPROPRIATE OBS TYPE ON THE APPROPRIATE PROCESSOR (DONE BY OBSV).
+
+!**   INTERFACE.
+!**   ---------
+!**   *CALL* * ECSET*
+!**         THE COMMON YOMOBA IS AN IMPLICIT INPUT OF ECSET BECAUSE
+!**         OF THE DIFFERENT POINTERS NEEDED TO FETCH THE OBS NUMBERS.
+!**         THE COMMON YOMOBSET IS AN IMPLICIT OUTPUT OF ECSET AS IT
+!**         CONTAINS THE DESCRIPTION OFTHE OBS SETS.
+
+!     EXTERNALS.  SMTOV  - GENERATE TOVS SETS
+!     ----------
+
+!     AUTHOR: JEAN PAILLEUX AND PATRICK MOLL
+!     DATE  : 90-11-23
+
+!     MODIFICATIONS
+!     -------------
+!        D. Vasiljevic : 91-02-10
+!        M. Hamrud     : 95-09-18 New CMA format
+!     E.Andersson 960201 : Incorporating Scat under SURFACEO
+
+!     ------------------------------------------------------------------
+
+      USE YOMLUN   , ONLY : NULERR
+      USE YOMDIMO  , ONLY : NMXSET   ,NMXLEN
+      USE YOMCMA   , ONLY : NMXOTP
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+      USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB   ,NSETOT
+      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
+     &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,
+     &            NRARAD
+      USE YOMCMHDR , ONLY : NCMOTP
+
+      IMPLICIT LOGICAL (L)
+
+
+#include "fcobs.h"
+
+      INTEGER ITYPLIST(NMXOTP)
+      INTEGER IOTP(KOBTOT)
+
+!     This list defines the reverse order in which the sets are 
+!     processed in TASKOB.
+!     We want the cheapest (scat) done last and the dearest (temp) first.
+      ITYPLIST(1)=NSCATT
+      ITYPLIST(2)=NAIREP
+      ITYPLIST(3)=NDRIBU
+      ITYPLIST(4)=NPAOB
+      ITYPLIST(5)=NSYNOP
+      ITYPLIST(6)=NSATOB
+      ITYPLIST(7)=NPILOT
+      ITYPLIST(8)=NTEMP
+      ILISTLEN=8
+
+      DO JOBS=1,KOBTOT
+        IOBS = KOFFTOT+JOBS
+        ICURPO = MOBPNT(IOBS)
+        IOTP(JOBS) = INTREA(ROBSAR(ICURPO+NCMOTP))
+      ENDDO
+      
+      ISET = 1 
+      OBTYPE_LOOP: DO JTYP = 1,ILISTLEN
+        ITYP=ITYPLIST(JTYP)
+        IF(ITYP.EQ.NSATEM    .OR. ITYP.EQ.NRARAD) CYCLE OBTYPE_LOOP
+
+        ISETP = 0
+        DO JOBS=1,KOBTOT
+          IF(IOTP(JOBS).EQ.ITYP) THEN
+            IOBS = KOFFTOT+JOBS
+            IF(ISETP+1.LE.NMXLEN) THEN
+              ISETP = ISETP+1
+              MABNOB(ISETP,ISET) = IOBS
+            ELSE
+              MLNSET(ISET) = NMXLEN
+              MTYPOB(ISET) = ITYP
+              ISET = ISET + 1
+
+!   CHECK THAT DIMENSION NMXSET IS SUFFICIENT
+              IF(ISET.GT.NMXSET) THEN
+                WRITE(NULERR,'(A)')
+     &          ' TOO MANY OBSERVATIONS, INCREASE NMXSET IN YOMOBSET'
+                CALL ABOR1('ECSET: ABOR1 CALLED')
+              ENDIF
+
+              ISETP = 1
+              MABNOB(ISETP,ISET) = IOBS
+            ENDIF 
+          ENDIF   
+        ENDDO
+        IF(ISETP.NE.0) THEN
+          MLNSET(ISET) = ISETP
+          MTYPOB(ISET) = ITYP
+          ISET = ISET + 1
+        ENDIF  
+      ENDDO OBTYPE_LOOP
+
+!   SET NSETOT TO ACTUAL NUMBER OF OBSERVATION SETS.
+      NSETOT = ISET - 1
+
+!     ------------------------------------------------------------------
+
+!*       2. CORRELATED OBS TYPES (IRRELEVANT FOR OI)
+!           ----------------------------------------
+!   THE ORGANISATION OF THE OBS SETS HAS TO BE DONE IN SPECIAL ROUTINES
+!   (SUFFIXED "SM" LIKE "SPECIAL MANAGEMENT") AS THEY ARE DEPENDENT ON
+!   THINGS SUCH AS SATELLITE NAME OR RETRIEVAL TYPE FOR TOVS.
+!   ONLY THE TOVS (CLEAR RADIANCES) ARE CONSIDERED HERE THROUGH THE
+!   ROUTINE SMTOV: GENERAL MANAGEMENT OF TOVS DATA.
+!   TOVS RAW RAD SHOULD BE TREATED IN THE SAME WAY.
+
+!*    2.1 TOVS DATA
+
+      IF(KOBTOV.GT.0) THEN
+        CALL SMTOV(KOBTOT,KOBTOV,KOFFTOT,KOFFTOV)
+      ENDIF  
+
+!     -----------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE ECSET

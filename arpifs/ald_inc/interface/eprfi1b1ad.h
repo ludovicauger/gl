@@ -1,0 +1,49 @@
+      SUBROUTINE EPRFI1B1AD(KM,PFFT,PSPEC)
+!ifdef DOC
+!
+!**** *EPRFI1BAD* - Prepare spectral fields for inverse meridional FFT - adjoint
+!
+!     Purpose.
+!     --------
+!        To extract the spectral fields for a specific zonal wavenumber
+!
+!**   Interface.
+!     ----------
+!        *CALL* *EPRFI1B1AD(KM,PFFT,PSPEC)*
+!
+!        Explicit arguments :  KM     - zonal wavenumber
+!        ------------------    PFFT   - spectral components for transform
+!                              PSPEC  - spectral array
+!
+!
+!        Implicit arguments :  None.
+!        --------------------
+!
+!     Method.
+!     -------
+!
+!     Externals.   None.
+!     ----------
+!
+!     Reference.
+!     ----------
+!        ARPEGE/ALADIN documentation on TL and AD
+!
+!     Author.
+!     -------
+!        Andras Horanyi CNRM/GMAP/EXT: from EPRFI1B of ALADIN
+!
+!     Modifications.
+!     --------------
+!        Original : 96-08-12
+!     ------------------------------------------------------------------
+!endif
+!
+      USE YEMDIM   , ONLY : NDGLSUR
+!
+      INTEGER,INTENT(IN) :: KM
+      REAL PFFT(NDGLSUR,2)
+      REAL PSPEC(:)
+!
+! === END OF INTERFACE BLOCK ===
+      END SUBROUTINE EPRFI1B1AD

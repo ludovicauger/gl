@@ -1,0 +1,104 @@
+      SUBROUTINE LOCMAXI(KLAT,KLON,PREL)
+
+#ifdef DOC
+!     PURPOSE.
+!     --------
+
+!     This routine calculates the occurrence of a local maximum in a field
+!     Simplified version.
+
+!**   INTERFACE.
+!     ----------
+
+!     CALL LOCMAXI(KLAT,KLON,PREL)
+!        KLAT  = number of latitudes
+!        KLON  = number of longitudes
+!        PREL  = input/output field
+!        output is 0 if not a maximum, 1 if a maximum
+
+!     METHOD.
+!     -------
+
+!     The value of the field is compared with the 8 surrounding values
+!     Maxima in the last and first latitude rows are not detected.
+
+!     EXTERNALS : None.
+!     ----------
+
+!     AUTHORS.
+!     --------
+
+!     E. Cordoneanu 96-12-15 and D. Giard 97-03-13 from LOCMAX
+!     M. Deque      97-06-06 : epsilon smoothing to avoid staircase effect
+
+#endif
+      REAL PREL(KLON,KLAT),ZMAX(KLON,3)
+
+! ZEPS controls a very slight recursive smoothing which is applied to get
+! a number of peaks different from zero when the orography is duplicated.
+! With ZEPS=1.E-6 and a 64 bit machine, the program is able to count the
+! maxima even when the values are repeated four times in both directions.
+! But with five times or more, ZEPS must be increased since 1.E-18 + 1.=1.
+! The degradation of the data is negligible as long as ZEPS is less than
+! 1.E-3 (a few meters of error on the mountain elevation)
+
+      ZEPS=1.E-3
+      UMZEPS=1.-4.*ZEPS
+
+      DO JJ=1,3
+        DO J=1,KLON
+          ZMAX(J,JJ)=0.
+        ENDDO
+      ENDDO
+
+      DO JJ=1,KLAT
+
+        IP=MIN(JJ+1,KLAT)
+        IC=    JJ
+        IM=MAX(JJ-1,   1)
+!DIR$ IVDEP
+!OCL NOVREC
+        DO J=1,KLON
+          IIP=1+MOD(J       ,KLON)
+          IIC=J
+          IIM=1+MOD(J-2+KLON,KLON)
+          PREL(IIC,IC)= PREL(IIC,IC)*UMZEPS
+     &     + (PREL(IIC,IP)+PREL(IIC,IM)+ PREL(IIP,IC)+PREL(IIM,IC))*ZEPS
+        ENDDO
+
+        DO J=1,KLON
+          IIP=1+MOD(J       ,KLON)
+          IIC=J
+          IIM=1+MOD(J-2+KLON,KLON)
+          IF (MAX(PREL(IIM,IM),PREL(IIC,IM),PREL(IIP,IM),
+     &     PREL(IIM,IC),             PREL(IIP,IC),
+     &     PREL(IIM,IP),PREL(IIC,IP),PREL(IIP,IP))
+     &     .LT.             PREL(IIC,IC)) THEN
+            ZMAX(J,3)=1.
+          ELSE
+            ZMAX(J,3)=0.
+          ENDIF
+        ENDDO
+
+        IF (JJ.GT.2) THEN
+          DO J=1,KLON
+            PREL(J,JJ-2)=ZMAX(J,1)
+          ENDDO
+        ENDIF
+
+        DO J=1,KLON
+          ZMAX(J,1)=ZMAX(J,2)
+          ZMAX(J,2)=ZMAX(J,3)
+        ENDDO
+
+      ENDDO
+
+      DO J=1,KLON
+        PREL(J,KLAT-1)=ZMAX(J,1)
+        PREL(J,KLAT  )=ZMAX(J,2)
+      ENDDO
+
+      RETURN
+      END SUBROUTINE LOCMAXI
+
+

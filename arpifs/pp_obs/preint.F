@@ -1,0 +1,279 @@
+      SUBROUTINE PREINT(KSET,
+     &                  POROG,
+     &                  PRESH5,PRESF5,PGEOPH5,PGEOPF5,
+     &                  PXP5,PXPD5,PXZ5,PXZD5,PCP5,PRF5,PKAP5,
+     &                  PUF5,PVF5,PTF5,PQF5,
+     &                  PTSTAR5,PT05,
+     &                  PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,
+     &                  PRPRE5,PRPP5)
+
+!****  PREINT  - PREPARATION OF THE VERTICAL INTERPOLATION
+
+!     D. VASILJEVIC           02/01/91       ECMWF
+
+!     PURPOSE
+!     -------
+
+!        PREINT PREPARES INTERPOLATION FOR ONE SET OF OBSERVATIONS.
+
+!**   INTERFACE
+!     ---------
+
+!        CALL PREINT(..)
+
+!        WHERE KSET    = NUMBER (NUMERO) OF THE OBS SET TO BE TREATED
+!              POROG   = OROGRAPHY AT OBS. PONTS
+!              PRESH5  = HALF LEVEL PRESS. AT OBS. POINTS
+!              PRESF5  = FULL LEVEL PRESS. AT OBS. POINTS
+!              PGEOPH5 = HALF LEVEL GEOP. AT OBS. POINTS
+!              PGEOPF5 = FULL LEVEL GEOP. AT OBS. POINTS
+!              PXP5    = INTERMEDIATE ARRAY (FOR INTERPOLATION IN P)
+!              PXPD5   = ...........................................
+!              PXZ5    = INTERMEDIATE ARRAY (FOR INTERPOLATION IN Z)
+!              PXZD5   = ...........................................
+!              PCP5    = Cp
+!              PRF5    = R
+!              PKAP5   =
+!              PUF5    = U VALUES (MODEL) AT OB. POINS
+!              PVF5    = V VALUES (MODEL) AT OB. POINS
+!              PTF5    = T VALUES (MODEL) AT OB. POINS
+!              PQF5    = Q VALUES (MODEL) AT OB. POINS
+!              PTSTAR5 = T*
+!              PT05    = T0
+!              PDELP5  = PRESSURE DIFF. ACROSS LAYERS
+!              PRDELP5 = INVERSE OF THE ABOVE
+!              PLNPR5  = LOG. OF THE RATIO OF PRESSURE
+!              PALPH5  = COEFFICIENTS OF THE HYDROSTATICS
+!              PRTGR5  = FOR PRESS. GRAD. TERM AND ENE. CONV.
+!              PRPRE5  = INVERSE OF PRESSURE
+!              PRPP5   = INVERSE OF P(j)*P(j+1)
+
+!        PREINT IS CALLED FROM UPPERAIR AND SATEM
+
+!**   METHOD
+!     ------
+
+
+!**   EXTERNALS
+!     ---------
+
+!        GPPREH - COMPUTES HALF LEVEL PRESSURES
+!        GPPREF - COMPUTES FULL LEVEL PRESSURES
+!        PPINIT - SET-UP AUX. ARRAYS FOR VERTICAL INTERPOLATION
+!        GPXYB  - COMPUTES AUXILLARY ARRAYS
+!        CTSTAR - COMPUTES STANDARD SURFACE TEMPERATURE AND SURFACE
+!                 TEMPERATURE
+!        GPRCP  -
+!        GPGEO  -
+!        PPINITZ- SET-UP AUX. ARRAYS FOR VERTICAL INTERPOLATION
+
+!**   MODIFICATIONS
+!     -------------
+!     EA920622 - Introduce SATEM
+!     EA960207 - Introduce SCATT
+!     L. Isaksen  96-02-20  NFLEV --> NFLEVG
+!     M. Fisher   96-05-16  Fill from GOMU5, etc. if in tangent linear
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMDIM   , ONLY : NFLEVG   ,NPPM
+      USE YOMDIMO  , ONLY : NMXLEN
+      USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
+      USE YOMDYN   , ONLY : NLOSP
+      USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
+     &            GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,GOSP     ,
+     &            GOSP5    ,GSMT     ,GSMQ     ,GSMT5    ,GSMQ5    ,
+     &            GSSP     ,GSSUL    ,GSSVL    ,GSSP5    ,GSSUL5   ,
+     &            GSSVL5   ,GSCU     ,GSCV     ,GSCT     ,GSCQ     ,
+     &            GSCPS    ,GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,
+     &            GSCPS5
+      USE YOMOBA   , ONLY : MAPOMM
+      USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
+      USE YOMCTOBS , ONLY : ECOROG
+      USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
+      USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
+
+      IMPLICIT LOGICAL(L)
+      REAL
+     & PRESH5  (NMXLEN,0:NFLEVG     ),PRESF5  (NMXLEN,  NFLEVG     )
+     & ,PGEOPH5 (NMXLEN,0:NFLEVG     ),PGEOPF5 (NMXLEN,  NFLEVG     )
+     & ,PXP5    (NMXLEN,0:NFLEVG,NPPM),PXPD5   (NMXLEN,0:NFLEVG,NPPM)
+     & ,PXZ5    (NMXLEN,0:NFLEVG,NPPM),PXZD5   (NMXLEN,0:NFLEVG,NPPM)
+     & ,PCP5    (NMXLEN,  NFLEVG     ),PRF5    (NMXLEN,  NFLEVG     )
+     & ,PKAP5   (NMXLEN,  NFLEVG     )
+     & ,PALPH5  (NMXLEN,  NFLEVG     ),PLNPR5  (NMXLEN,  NFLEVG     )
+     & ,PDELP5  (NMXLEN,  NFLEVG     ),PRDELP5 (NMXLEN,  NFLEVG     )
+     & ,PRTGR5  (NMXLEN,  NFLEVG     )
+     & ,PRPRE5  (NMXLEN,  NFLEVG     ),PRPP5   (NMXLEN,  NFLEVG     )
+     & ,PUF5    (NMXLEN,0:NFLEVG     ),PVF5    (NMXLEN,0:NFLEVG     )
+     & ,PTF5    (NMXLEN,0:NFLEVG     ),PQF5    (NMXLEN,0:NFLEVG     )
+     & ,POROG   (NMXLEN              ),PTSTAR5 (NMXLEN              )
+     & ,PT05    (NMXLEN              )
+
+      REAL ZQI(NMXLEN,  NFLEVG     ),ZQL(NMXLEN,  NFLEVG     )
+
+!     ------------------------------------------------------------------
+!*
+!*
+!        1.       PREPARATION OF INTERPOLATION
+!                 ----------------------------
+
+      IOBSTYPE = MOD(MTYPOB(KSET),100)
+
+!*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
+
+      DO JOBS = 1,MLNSET(KSET)
+        IABNOB = MABNOB(JOBS,KSET)
+        IPOSM  = MAPOMM(IABNOB)
+
+!*          1.1.1 SET OROGRAPHY
+
+        POROG(JOBS) = ECOROG(IABNOB)
+
+!*          1.1.2 SURFACE PRESSURE
+
+        IF(IOBSTYPE.EQ.NSATEM) THEN
+          IF (LTLINT.AND.LOBSTL) THEN
+            PRESH5(JOBS,NFLEVG) = GSSP5(IPOSM)
+            PUF5(JOBS,0) = GSSUL5(IPOSM)
+            PVF5(JOBS,0) = GSSVL5(IPOSM)
+          ELSE
+            PRESH5(JOBS,NFLEVG) = GSSP(IPOSM)
+            PUF5(JOBS,0) = GSSUL(IPOSM)
+            PVF5(JOBS,0) = GSSVL(IPOSM)
+          ENDIF
+        ELSEIF(IOBSTYPE.EQ.NSCATT) THEN
+          IF (LTLINT.AND.LOBSTL) THEN
+            PRESH5(JOBS,NFLEVG) = GSCPS5(IPOSM)
+          ELSE
+            PRESH5(JOBS,NFLEVG) = GSCPS(IPOSM)
+          ENDIF
+        ELSE
+          IF (LTLINT.AND.LOBSTL) THEN
+            PRESH5(JOBS,NFLEVG) = GOSP5(IPOSM)
+          ELSE
+            PRESH5(JOBS,NFLEVG) = GOSP(IPOSM)
+          ENDIF
+        ENDIF
+
+        IF(NLOSP.NE.1) THEN
+          PRESH5(JOBS,NFLEVG) = EXP(PRESH5(JOBS,NFLEVG))
+        ENDIF
+      ENDDO
+
+!*          1.1.3 FILL OUT THE AD HOC ARRAYS WITH THE MODEL VALUES FOR
+!                 U, V, T AND Q
+
+      DO JOBS = 1,MLNSET(KSET)
+        IABNOB = MABNOB(JOBS,KSET)
+        IPOSM  = MAPOMM(IABNOB)
+
+        IF(IOBSTYPE.EQ.NSATEM) THEN
+          DO JLEV = 1,NFLEVG
+            IF (LTLINT.AND.LOBSTL) THEN
+              PTF5(JOBS,JLEV) = GSMT5(JLEV,IPOSM)
+              PQF5(JOBS,JLEV) = GSMQ5(JLEV,IPOSM)
+            ELSE
+              PTF5(JOBS,JLEV) = GSMT(JLEV,IPOSM)
+              PQF5(JOBS,JLEV) = GSMQ(JLEV,IPOSM)
+            ENDIF
+          ENDDO
+        ELSEIF(IOBSTYPE.EQ.NSCATT) THEN
+          DO JLEV = 1,NFLEVG
+            IF (LTLINT.AND.LOBSTL) THEN
+              PUF5(JOBS,JLEV) = GSCU5(IPOSM)
+              PVF5(JOBS,JLEV) = GSCV5(IPOSM)
+              PTF5(JOBS,JLEV) = GSCT5(IPOSM)
+              PQF5(JOBS,JLEV) = GSCQ5(IPOSM)
+            ELSE
+              PUF5(JOBS,JLEV) = GSCU(IPOSM)
+              PVF5(JOBS,JLEV) = GSCV(IPOSM)
+              PTF5(JOBS,JLEV) = GSCT(IPOSM)
+              PQF5(JOBS,JLEV) = GSCQ(IPOSM)
+            ENDIF
+          ENDDO
+        ELSE
+          DO JLEV = 1,NFLEVG
+            IF (LTLINT.AND.LOBSTL) THEN
+              PUF5(JOBS,JLEV) = GOMU5(JLEV,IPOSM)
+              PVF5(JOBS,JLEV) = GOMV5(JLEV,IPOSM)
+              PTF5(JOBS,JLEV) = GOMT5(JLEV,IPOSM)
+              PQF5(JOBS,JLEV) = GOMQ5(JLEV,IPOSM)
+            ELSE
+              PUF5(JOBS,JLEV) = GOMU(JLEV,IPOSM)
+              PVF5(JOBS,JLEV) = GOMV(JLEV,IPOSM)
+              PTF5(JOBS,JLEV) = GOMT(JLEV,IPOSM)
+              PQF5(JOBS,JLEV) = GOMQ(JLEV,IPOSM)
+            ENDIF
+          ENDDO
+        ENDIF
+      ENDDO
+
+!*          1.2   COMPUTATION OF HALF LEVEL PRESSURES
+
+      CALL GPPREH(NMXLEN,1,MLNSET(KSET),NFLEVG,VAH,VBH,PRESH5)
+
+!*          1.3   SOME OTHER PREPARATIONS FOR INTERPOLATION
+
+      CALL GPXYB(NMXLEN,1,MLNSET(KSET),NFLEVG,
+     &           VDELB,VC,
+     &           PRESH5,
+     &           PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,
+     &           PRPRE5,PRPP5)
+
+!*          1.4   COMPUTATION OF HALF AND FULL LEVEL PRESSURES
+
+      CALL GPPREF(NMXLEN,1,MLNSET(KSET),NFLEVG,VAH,VBH
+     &          ,PALPH5,PRESH5,PRESF5)
+
+!*          1.5   COMPUTION OF THE GEOPOTENTIALS ON THE MODEL LEVELS
+
+!*          1.5.1  PRELIMINARY COMPUTATION
+
+      ZQI(:,:)=0.
+      ZQL(:,:)=0.
+      CALL GPRCP(NMXLEN,1,MLNSET(KSET),NFLEVG,
+     &           PQF5(1,1),ZQI,ZQL,
+     &           PCP5,PRF5,PKAP5)
+
+!*          1.5.2  GEOP. CALCULATION
+
+      DO JOBS=1,MLNSET(KSET)
+        DO JLEV=0,NFLEVG-1
+          PGEOPH5(JOBS,JLEV )=0.
+        ENDDO
+        PGEOPH5(JOBS,NFLEVG)=POROG(JOBS)
+      ENDDO
+      CALL GPGEO(NMXLEN,1,MLNSET(KSET),NFLEVG,
+     &           PGEOPH5,PGEOPF5,
+     &           PTF5(1,1),PRF5,PLNPR5,PALPH5)
+
+!*          1.6   COMPUTION OF AUX. ARRAYS FOR VERTICAL INTERPOLATIONS
+
+!*          1.6.1 VERTICAL INTERPOLATIONS IN P
+
+      CALL PPINIT (NMXLEN,1,MLNSET(KSET),NFLEVG,
+     &             PRESH5,PRESF5,
+     &             PXP5,PXPD5)
+
+!*          1.6.2 VERTICAL INTERPOLATIONS IN Z
+
+      CALL PPINITZ(NMXLEN,1,MLNSET(KSET),NFLEVG,
+     &             PGEOPH5,PGEOPF5,
+     &             PXZ5,PXZD5)
+
+!*          1.7   COMPUTE T* AND T0
+
+      CALL CTSTAR(NMXLEN,1,MLNSET(KSET),
+     &            PTF5(1,NFLEVG-1),PRESH5(1,NFLEVG),PRESF5(1,NFLEVG-1),
+     &            POROG,
+     &            PTSTAR5,PT05)
+!*
+!     ------------------------------------------------------------------
+
+!        2.       RETURN
+!                 ------
+
+      RETURN
+      END SUBROUTINE PREINT

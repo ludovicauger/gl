@@ -1,0 +1,158 @@
+      SUBROUTINE STEPOAD(CDCONF)
+
+
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMTIM   , ONLY : RSTART   ,RTIMEF
+      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LCRAYPVP ,
+     &            LOPDIS   ,LOBS     ,LOBSREF  ,LMESSP
+      USE YOMCT3   , ONLY : NSTEP
+      USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+
+#ifdef DOC
+
+!**** *STEPOAD*  - Controls adjoint integration at lowest level
+
+!     Purpose.
+!     --------
+!     Controls the adjoint integration.
+
+!**   Interface.
+!     ----------
+!        *CALL* *STEPOAD(CDCONF)
+
+!        Explicit arguments :
+!        --------------------
+!     CHARACTER*9 CDCONF
+!   1 : configuration of IOPACK      write or read the trajectory
+!   2 : configuration of LTINVAD    inverse Legendre transform
+!   3 : configuration of FTINVAD    inverse Fourier transform
+!   4 : configuration of GPCAD      grid point computations
+!  (5 : configuration of POS        post processing           )
+!  (6 : configuration of OBS        grid point calculations for analysis)
+!   7 : configuration of FTDIRAD    direct Fourier transform
+!   8 : configuration of LTDIRAD    direct Legendre transform
+!   9 : configuration of SPCAD      spectral space computations
+
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.    IOPACK   - input/output
+!     ----------    LTINVHAD  - inverse Legendre transform - adjoint
+!                   LTDIRhAD  - direct Legendre transform - adjoint
+!                   SPCHAD    - spectral space computations - adjoint
+!        Called by CNT4AD and:
+!                   COVOPOB,CVAR2AD,CVAR2INAD,CVARBLAD.
+!                   NMIJC,NNMI2AD,NNMI3AD,OBSIO3D.
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud and Philippe Courtier  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 87-10-15
+!        BILL HECKLEY: 90-11-20  GRID POINT PROCESSING OF JG
+!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
+!                            Use of MIOLIB for IO on forecast error files
+!        M.Hamrud : 95-10-30 (New form for CDCONF)
+!        M.Hamrud : 97-02-18  cleaning
+!     ------------------------------------------------------------------
+#endif
+      IMPLICIT LOGICAL(L)
+      CHARACTER*9 CDCONF
+      CHARACTER*65 CLDAYF
+      CHARACTER*8 CLINFO
+
+!     ------------------------------------------------------------------
+
+!*       0.    VARIOUS INITIALIZATION
+!              ----------------------
+
+
+      ZCT=SECOND()-RSTART
+      ZWT=TIMEF()/1000. -RTIMEF
+      RSTART=RSTART+ZCT
+      RTIMEF=RTIMEF+ZWT
+      IF(NCONF/100.NE.3)THEN
+        ZJUM=10.**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1))))+1)
+        IJUM=NINT(MAX(ZJUM/100.,1.))
+        IF(NSTEP-NSTART.LE.10.OR.MOD(NSTEP,IJUM).EQ.0)THEN
+          IF(LCRAYPVP) THEN
+            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,3F8.3)')
+     &       NSTEP,CDCONF,ZCT,ZWT,ZCT/ZWT
+          ELSE
+            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,2F8.3)')
+     &       NSTEP,CDCONF,ZCT,ZWT
+          ENDIF
+        ENDIF
+      ENDIF
+
+      IF (LOPDIS) THEN
+        CALL OPDIS(CDCONF,'STEPOAD',ZCT,ZWT,RSTART,RTIMEF)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       1.    WRITES TRAJECTORY.
+!              ------------------
+
+      IF(CDCONF(1:1).NE.'0')THEN
+        CALL IOPACK(CDCONF(1:1))
+      ENDIF
+!     ------------------------------------------------------------------
+
+!*       9.    SPECTRAL COMPUTATIONS.
+!              ----------------------
+
+      IF(CDCONF(9:9).NE.'0')THEN
+        CALL SPCHAD(CDCONF(9:9))
+      ENDIF
+!     ------------------------------------------------------------------
+
+!*       8.    DIRECT LEGENDRE TRANSFORMS.
+!              ---------------------------
+
+      IF(CDCONF(8:8).NE.'0')THEN
+        CALL LTDIRHAD(CDCONF(8:8))
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.    JO COMPUTATION
+!              --------------
+      IF(LOBS.AND.CDCONF(6:6).EQ.'V'.AND.L131TL.AND.LOBSTL
+     &       .AND..NOT.LOBSREF.AND.LMESSP) THEN
+        CALL OBSVAD
+      ENDIF
+!     ------------------------------------------------------------------
+
+!*       3.   FOURIER TRANSFORMS  AND GRIDPOINT COMPUTATIONS.
+!             -----------------------------------------------
+
+      IF(CDCONF(3:7).NE.'00000') THEN
+        CALL SCAN2HAD(CDCONF)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       2.    INVERSE LEGENDRE TRANSFORMS.
+!              ----------------------------
+
+      IF(CDCONF(2:2).NE.'0')THEN
+        CALL LTINVHAD(CDCONF(2:2))
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE STEPOAD

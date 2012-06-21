@@ -1,0 +1,112 @@
+      MODULE YOMOP
+
+      IMPLICIT NONE
+
+!     ------------------------------------------------------------------
+
+! NFDBREF:   data base reference number
+
+! CNAMDB : data base name
+! CIDDB  : data base id
+! CNAMFS : file name in FDB (spectral fields)
+! CNAMFG : file name in FDB (grid point fields)
+! CNAMFD : field name in FDB
+
+! CFNSH : pfn for trajectory spectral data file
+! CFNTLSH : pfn for tangent linear trajectory spectral data file
+! CFNPL : PFN FOR PRESSURE LEVEL SPECTRAL DATA FILE
+! CFNGG : pfn for trajectory grid point data file
+! CFNRF : pfn for background=first guess/reference spectral data file
+! CFNAN : pfn for analysis field during simulation spectral data file
+! CFNGR : pfn for gradient field during simulation spectral data file
+! CFNIN : pfn for increment field during simulation spectral data file
+! CFNFUN : pfn for total 4-D cost function (by simulations)
+! CFNSNC : pfn for 4-D cost function (by wave number and simulations)
+! CFNIT0 : pfn for total 4-D distance at t0 (by simulations)
+! CFNPT0 : pfn for 4-D distance (at the begining, end of the minimisation
+!                                and by wave number)
+! CFNOPA : pfn for ECMWF operational analysis
+! CFNDEP : pfn for model-ECMWF op. analysis departures.
+! CFNISH : pfn for initial spectral data file
+! CFNIGG : pfn for initial grid point data file
+! CFNGSH : pfn for initial point of the minimization spectral data file
+! CFNGGG : pfn for initial point of the minimization grid point data file
+! CFNDDH : pfn des fichiers produits par les diagnostics DDH
+! CFNHWF : pfn for history witness file
+! CFNBS  : pfn for bias spectral data file (dig. filtered guess - guess)
+! CFNBGV : pfn for random background vector file
+! CFNCGL : pfn for (scaled) eigenvector of the Hessian (CGL algorithm)
+! CFNSKFY: pfn for 'y' vector of the simplified Kalman filter
+! CFNSKFZ: pfn for 'z' vector of the simplified Kalman filter
+! CFNFGI : pfn for background low resolution (incremental) SH
+! CFNANI : pfn for analysis low resolution (incremental) SH
+! CFNFGIG: pfn for background low resolution (incremental) GP
+! CFNANIG: pfn for analysis low resolution (incremental) GP
+! CFNTC  : pfn for radiation coefficients file for simplified radiation
+!          scheme
+! CTCCA  : cadre of FA for radiation coefficients file for simplified
+!          radiation scheme
+! CNMCA  : name of standard frame of *FA*
+! LINC   : incremental switch for files (true : hour, false : time step)
+! CFPATH : prefix for trajectory spectral data filename in output
+! NLPATH : length of CFPATH
+! NASPIO : to read arpege DM spectral fields
+! NAGDIO : to read arpege DM grid point fields
+! NADCIO : to read arpege DM matcont matdila fields
+! NAROIO : to read arpege DM matrotc fields
+! NBGOUT : number of grid points file for OUTPUT
+! NBSOUT : number of spectral file for OUTPUT
+
+      CHARACTER CNAMDB*14 
+      CHARACTER CIDDB*4 
+      CHARACTER CNAMFS*11 
+      CHARACTER CNAMFG*11 
+      CHARACTER CNAMFD*16 
+      CHARACTER CFNSH*210 
+      CHARACTER CFNTLSH*16 
+      CHARACTER CFNGG*16 
+      CHARACTER CFNISH*16 
+      CHARACTER CFNIGG*16 
+      CHARACTER CFNPL*16 
+      CHARACTER CNMCA*16 
+      CHARACTER CFNRF*16 
+      CHARACTER CFNAN*16 
+      CHARACTER CFNGR*16 
+      CHARACTER CFNIN*16 
+      CHARACTER CFNFUN*16 
+      CHARACTER CFNSNC*16 
+      CHARACTER CFNIT0*16 
+      CHARACTER CFNPT0*16 
+      CHARACTER CFNHWF*16 
+      CHARACTER CFNOPA*16 
+      CHARACTER CFNDEP*20 
+      CHARACTER CFNGSH*16 
+      CHARACTER CFNGGG*16 
+      CHARACTER CFNDDH*16 
+      CHARACTER CFPATH*200 
+      CHARACTER CFNBS*16 
+      CHARACTER CFNBGV*16 
+      CHARACTER CFNCGL*16 
+      CHARACTER CFNFGI*16 
+      CHARACTER CFNANI*16 
+      CHARACTER CFNFGIG*16 
+      CHARACTER CFNANIG*16 
+      CHARACTER CFNSKFY*16 
+      CHARACTER CFNSKFZ*16 
+      CHARACTER CFNTC*16 
+      CHARACTER CTCCA*16 
+
+      INTEGER,ALLOCATABLE:: NASPIO(:,:) 
+      INTEGER,ALLOCATABLE:: NAGDIO(:,:) 
+      INTEGER,ALLOCATABLE:: NADCIO(:,:) 
+      INTEGER,ALLOCATABLE:: NAROIO(:,:) 
+
+      LOGICAL LINC 
+      INTEGER NFDBREF 
+      INTEGER NLPATH 
+      INTEGER MAXFIELD 
+      INTEGER NBGOUT 
+      INTEGER NBSOUT 
+
+!     ------------------------------------------------------------------
+      END MODULE YOMOP

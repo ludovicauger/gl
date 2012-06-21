@@ -1,0 +1,358 @@
+      SUBROUTINE SUECRADL
+
+
+!**** *SUECRADL*   - INITIALIZE DATA STRUCTURES FOR RADIATION LOAD BALANCING
+
+!     PURPOSE.
+!     --------
+!           INITIALIZE DATA STRUCTURES FOR RADIATION COURSE POINT LOAD
+!           BALANCING. THIS IS NECESSARY AS POLAR PARTITIONS GET MORE
+!           COURSE GRID POINTS IN RELATIVE PROPORTION TO FINE GRID POINTS.
+
+!**   INTERFACE.
+!     ----------
+!        CALL *SUECRADL* FROM *SUECRAD*
+!              --------        -------
+
+!        EXPLICIT ARGUMENTS :
+!        --------------------
+!        NONE
+
+!        IMPLICIT ARGUMENTS :
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+!        NONE
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!        GEORGE MOZDZYNSKI 95-03-30
+
+!     MODIFICATIONS.
+!     --------------
+
+!     ------------------------------------------------------------------
+
+      USE YOMCT0   , ONLY : NPROCA   ,NPROCB
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMTAG   , ONLY : MTAGRCLBI
+      USE YOMMPI   , ONLY : MINTET
+      USE YOERAD   , ONLY : NAER     ,NFLUX    ,NMODE    ,NOZOCL   ,
+     &            NRAD     ,NRADFR   ,NRADPFR  ,NRADPLA  ,NRINT    ,
+     &            NOVLP    ,NRPROMA  ,NRADF2C  ,NRADC2F  ,LERAD6H  ,
+     &            LERADHS  ,LEPO3RA  ,LRADLB
+      USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB
+      USE YOMPRAD  , ONLY : LODBGRADI,LODBGRADL,JPMAXLOADP,NRIMAXT  ,
+     &            NRIMAXLT ,NRLPRCS  ,NRIMAXLA ,NRIMAXLB ,NRIMAXLN
+
+      IMPLICIT LOGICAL (L)
+#include "naerad.h"
+
+      INTEGER IRIMAXT (NPROCA,NPROCB)
+      INTEGER IRIMAXLT(NPROCA,NPROCB)
+      INTEGER IRIMAXCT(NPROCA,NPROCB)
+
+      INTEGER ICOMBUF(NPROCA*NPROCB)
+      CHARACTER*14 CLDBG
+
+!     ----------------------------------------------------------------
+
+
+
+! TEST IF LOAD BALANCING REQUIRED
+
+      IF( .NOT.LRADLB .OR. NRINT.EQ.1 .OR. NPROCA*NPROCB.EQ.1 )THEN
+
+! NO LOAD BALANCING REQUIRED IF NRINT.EQ.1 AS ALL FINE POINTS ARE COURSE
+! POINTS AND FINE POINTS ARE LOAD BALANCED.
+! ALSO NO LOAD BALANCING REQUIRED IF THERE IS ONLY ONE PROCESSOR.
+
+        NRIMAXLT=0
+        RETURN
+      ENDIF
+
+
+! INITIALISE DATA STRUCTURES FOR RADIATION COURSE POINT LOAD BALANCING
+
+      DO JB=1,NPROCB
+        DO JA=1,NPROCA
+          IRIMAXT (JA,JB)=0
+          IRIMAXLT(JA,JB)=0
+          IRIMAXCT(JA,JB)=0
+        ENDDO
+      ENDDO
+      IRIMAXT(MYSETA,MYSETB)=NRIMAXT
+
+      NRLPRCS=0
+      DO J=1,JPMAXLOADP
+        NRIMAXLA(J)=0
+        NRIMAXLB(J)=0
+        NRIMAXLN(J)=0
+      ENDDO
+
+
+! SEND NUMBER OF COURSE POINTS IN MY PROCESSOR TO MY SETA MASTER
+
+      ITAG=mtagrclbi+1
+      IF( MYSETB.NE.1 )THEN
+        ISEND=MYSETA
+        ILSEND=1
+        ICOMBUF(1)=IRIMAXT(MYSETA,MYSETB)
+        call mpe_send(ICOMBUF,ilsend,mintet,nprcids(isend),itag,0,0,
+     &   0,ierr)
+        if (ierr.lt.0) call abor1(' suecradl : Error in mpe_send')
+      ELSE
+        DO JB=2,NPROCB
+          IRECV=(JB-1)*NPROCA+MYSETA
+          IBFLEN=1
+          call mpe_recv(ICOMBUF,IBFLEN,mintet,nprcids(irecv),itag,0,
+     &     0,0,ilrecv,ircvid,ircvtg,ierr)
+          if (ierr.lt.0) call abor1(' suecradl: Error in mpe_recv')
+          IF( ILRECV.NE.IBFLEN .OR.
+     &     IRCVID.NE.nprcids(IRECV) .OR.
+     &     IRCVTG.NE.ITAG )THEN
+            WRITE(NULOUT,'(" SUECRADL: AT 110 ERROR IN RCV")')
+            CALL ABOR1('SUECRADL: AT 110 ERROR IN RCV')
+          ENDIF
+          IRIMAXT(MYSETA,JB)=ICOMBUF(1)
+        ENDDO
+      ENDIF
+
+
+! NOW SETA MASTERS EXCHANGE NUMBER OF COURSE POINTS FOR THEIR SETS
+
+      ITAG=mtagrclbi+2
+      IF( MYSETB.EQ.1 )THEN
+        DO JA=1,NPROCA
+          IF( JA.NE.MYSETA )THEN
+            DO JB=1,NPROCB
+              ICOMBUF(JB)=IRIMAXT(MYSETA,JB)
+            ENDDO
+            ISEND=JA
+            ILSEND=NPROCB
+            call mpe_send(ICOMBUF,ilsend,mintet,nprcids(isend),itag,
+     &       0,0,0,ierr)
+            if (ierr.lt.0) call abor1(' suecradl: Error in mpe_send')
+          ENDIF
+        ENDDO
+        DO JA=1,NPROCA
+          IF( JA.NE.MYSETA )THEN
+            IRECV=JA
+            IBFLEN=NPROCB
+            call mpe_recv(ICOMBUF,IBFLEN,mintet,nprcids(irecv),itag,
+     &       0,0,0,ilrecv,ircvid,ircvtg,ierr)
+            if (ierr.lt.0) call abor1(' suecradl: Error in mpe_recv')
+            IF( ILRECV.NE.IBFLEN .OR.
+     &       IRCVID.NE.nprcids(IRECV) .OR.
+     &       IRCVTG.NE.ITAG )THEN
+              WRITE(NULOUT,'(" SUECRADL: AT 150 ERROR IN RCV")')
+              CALL ABOR1('SUECRADL: AT 150 ERROR IN RCV')
+            ENDIF
+            DO JB=1,NPROCB
+              IRIMAXT(JA,JB)=ICOMBUF(JB)
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDIF
+
+
+! AND FINALLY, RECEIVE NUMBER OF COURSE POINTS FROM SETA MASTERS
+
+      ITAG=mtagrclbi+3
+      IF( MYSETB.EQ.1 )THEN
+        DO JB=2,NPROCB
+          DO JBB=1,NPROCB
+            DO JA=1,NPROCA
+              ICOMBUF((JBB-1)*NPROCA+JA)=IRIMAXT(JA,JBB)
+            ENDDO
+          ENDDO
+          ISEND=(JB-1)*NPROCA+MYSETA
+          ILSEND=NPROCA*NPROCB
+          call mpe_send(ICOMBUF,ilsend,mintet,nprcids(isend),itag,0,0,
+     &     0,ierr)
+          if (ierr.lt.0) call abor1(' suecradl : Error in mpe_send')
+        ENDDO
+      ELSE
+        IRECV=MYSETA
+        IBFLEN=NPROCA*NPROCB
+        call mpe_recv(ICOMBUF,IBFLEN,mintet,nprcids(irecv),itag,0,
+     &   0,0,ilrecv,ircvid,ircvtg,ierr)
+        if (ierr.lt.0) call abor1(' suecradl: Error in mpe_recv')
+        IF( ILRECV.NE.IBFLEN .OR.
+     &   IRCVID.NE.nprcids(IRECV) .OR.
+     &   IRCVTG.NE.ITAG )THEN
+          WRITE(NULOUT,'(" SUECRADL: AT 190 ERROR IN RCV")')
+          CALL ABOR1('SUECRADL: AT 190 ERROR IN RCV')
+        ENDIF
+        DO JB=1,NPROCB
+          DO JA=1,NPROCA
+            IRIMAXT(JA,JB)=ICOMBUF((JB-1)*NPROCA+JA)
+          ENDDO
+        ENDDO
+      ENDIF
+
+
+! CONFIRM THAT MY COURSE POINTS ARE UNCHANGED (CONFIDENCE TEST)
+
+      IF( NRIMAXT.NE.IRIMAXT(MYSETA,MYSETB) )THEN
+        WRITE(NULOUT,'(" SUECRADL: AT 220 ERROR IN EXCHANGES")')
+        CALL ABOR1('SUECRADL: AT 220 ERROR IN EXCHANGES')
+      ENDIF
+
+
+! COMPUTE THE TOTAL NUMBER OF COURSE POINTS
+
+      IMAXTG=0
+      DO JB=1,NPROCB
+        DO JA=1,NPROCA
+          IMAXTG=IMAXTG+IRIMAXT(JA,JB)
+          IRIMAXCT(JA,JB)=IRIMAXT(JA,JB)
+        ENDDO
+      ENDDO
+
+
+! NOW WORK OUT HOW MANY COURSE POINTS EACH PROCESSOR WILL HAVE WHEN
+! LOAD BALANCED. THE FOLLOWING LOAD BALANCING STRATEGY SOLVES SITUATIONS
+! WHERE A (IMAXTG-1)/(NPROCA*NPROCB)+1 APPROACH WOULD GIVE LITTLE OR
+! NO POINTS TO TAIL END PROCESSORS.
+
+      IAVE=IMAXTG/(NPROCA*NPROCB)
+      IREM=IMAXTG-(IAVE*NPROCA*NPROCB)
+      DO JB=1,NPROCB
+        DO JA=1,NPROCA
+          IRIMAXLT(JA,JB)=IAVE
+          IF( IREM.GT.0 )THEN
+            IRIMAXLT(JA,JB)=IRIMAXLT(JA,JB)+1
+            IREM=IREM-1
+          ENDIF
+        ENDDO
+      ENDDO
+      NRIMAXLT=IRIMAXLT(MYSETA,MYSETB)
+
+
+! DETERMINE LOAD BALANCING DATA.
+! THE STRATEGY USED IS TO GIVE THE PROCESSOR WITH THE LARGEST DEFICIT (OF
+! COURSE POINTS) COURSE POINTS FROM THE PROCESSOR WITH THE LARGEST SURPLUS.
+! THIS IS REPEATED UNTIL THE LOAD BALANCING TARGETS HAVE BEEN REACHED.
+
+ 300  CONTINUE
+      IDEF =0
+      IDEFA=0
+      IDEFB=0
+      ISUR =0
+      ISURA=0
+      ISURB=0
+      DO JB=1,NPROCB
+        DO JA=1,NPROCA
+          IF( IRIMAXLT(JA,JB).GT.IRIMAXCT(JA,JB) )THEN
+            IF( IRIMAXLT(JA,JB)-IRIMAXCT(JA,JB).GT.IDEF )THEN
+              IDEF =IRIMAXLT(JA,JB)-IRIMAXCT(JA,JB)
+              IDEFA=JA
+              IDEFB=JB
+            ENDIF
+          ENDIF
+          IF( IRIMAXCT(JA,JB).GT.IRIMAXLT(JA,JB) )THEN
+            IF( IRIMAXCT(JA,JB)-IRIMAXLT(JA,JB).GT.ISUR )THEN
+              ISUR =IRIMAXCT(JA,JB)-IRIMAXLT(JA,JB)
+              ISURA=JA
+              ISURB=JB
+            ENDIF
+          ENDIF
+        ENDDO
+      ENDDO
+
+! WE HAVE NOW FOUND THE PROCESSORS WITH THE CURRENT LARGEST SURPLUS AND
+! DEFICIT OF COURSE POINTS
+
+      IF( ISUR.EQ.0 .AND. IDEF.EQ.0 )THEN
+
+! CLEARLY IF THERE IS NO SURPLUS OR DEFICIT ALL LOAD BALANCING DATA
+! IS COMPLETE
+
+        GOTO 390
+      ENDIF
+
+! TEST FOR INCONSISTENCES
+
+      IF( ISUR.GT.0 .AND. IDEF.LE.0 )THEN
+        WRITE(NULOUT,'(" SUECRADL: ISUR.GT.0 .AND. IDEF.LE.0")')
+        CALL ABOR1('SUECRADL: ISUR.GT.0 .AND. IDEF.LE.0')
+      ENDIF
+      IF( IDEF.GT.0 .AND. ISUR.LE.0 )THEN
+        WRITE(NULOUT,'(" SUECRADL: IDEF.GT.0 .AND. ISUR.LE.0")')
+        CALL ABOR1('SUECRADL: IDEF.GT.0 .AND. ISUR.LE.0')
+      ENDIF
+
+! NOW MOVE THE MINIMUM OF THE LARGEST SURPLUS AND THE LARGEST DEFICIT
+! TO THE APPROPRIATE PROCESSOR, NOTING THIS INFORMATION IF WE ARE
+! INVOLVED IN THIS COMMUNICATION. NOTE THAT ANY PROCESSOR CAN ONLY BE
+! SENDER OR RECEIVER OF COURSE POINTS W.R.T. LOAD BALANCING, SO ONLY ONE
+! SET OF TABLES ARE REQUIRED.
+
+      IMOVE=MIN(ISUR,IDEF)
+      IF( ISURA.EQ.MYSETA .AND. ISURB.EQ.MYSETB )THEN
+        NRLPRCS=NRLPRCS+1
+        NRIMAXLA (NRLPRCS)=IDEFA
+        NRIMAXLB (NRLPRCS)=IDEFB
+        NRIMAXLN (NRLPRCS)=IMOVE
+      ENDIF
+      IF( IDEFA.EQ.MYSETA .AND. IDEFB.EQ.MYSETB )THEN
+        NRLPRCS=NRLPRCS+1
+        NRIMAXLA (NRLPRCS)=ISURA
+        NRIMAXLB (NRLPRCS)=ISURB
+        NRIMAXLN (NRLPRCS)=IMOVE
+      ENDIF
+      IRIMAXCT(ISURA,ISURB)=IRIMAXCT(ISURA,ISURB)-IMOVE
+      IRIMAXCT(IDEFA,IDEFB)=IRIMAXCT(IDEFA,IDEFB)+IMOVE
+      IF( NRLPRCS.GE.JPMAXLOADP )THEN
+        WRITE(NULOUT,'(" SUECRADL: NRLPRCS.GE.JPMAXLOADP")')
+        CALL ABOR1('SUECRADL: NRLPRCS.GE.JPMAXLOADP')
+      ENDIF
+      GOTO 300
+ 390  CONTINUE
+
+
+! WRITE OUT LOAD BALANCING DATA STRUCTURES FOR DEBUGGING
+
+      IF( LODBGRADL )THEN
+        IUNIT=10
+        WRITE(CLDBG,'("debug_a",I3.3,"b",I3.3)')MYSETA,MYSETB
+        IF( .NOT.LODBGRADI )THEN
+          OPEN(UNIT=IUNIT,FILE=CLDBG)
+        ENDIF
+        WRITE(IUNIT,'("SUECRADL: MYSETA=",I4," MYSETB=",I4,
+     &   " IMAXT=",I6," IMAXLT=",I6)')
+     &   MYSETA,MYSETB,NRIMAXT,NRIMAXLT
+        WRITE(IUNIT,'("SUECRADL: IMAXTG=",I6)') IMAXTG
+        DO JB=1,NPROCB
+          DO JA=1,NPROCA
+            WRITE(IUNIT,'("SUECRADL: JA=",I4," JB=",I4," IMAXT=",I6,
+     &       " IMAXLT=",I6)')
+     &       JA,JB,IRIMAXT(JA,JB),IRIMAXLT(JA,JB)
+          ENDDO
+        ENDDO
+        WRITE(IUNIT,'("SUECRADL: LOAD BALANCING DATA, LPRCS=",I4)')
+     &   NRLPRCS
+        DO J=1,NRLPRCS
+          WRITE(IUNIT,'("SUECRADL: J=",I3," IMAXLA=",I4," IMAXLB=",I4,
+     &     " IMAXLN=",I6)') J,NRIMAXLA(J),NRIMAXLB(J),NRIMAXLN(J)
+        ENDDO
+      ENDIF
+
+      IF( LODBGRADL )THEN
+        CLOSE(UNIT=IUNIT)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE SUECRADL

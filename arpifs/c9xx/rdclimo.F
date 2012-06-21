@@ -1,0 +1,301 @@
+      SUBROUTINE RDCLIMO(PFIELD,KGP,KFIELDS,CDNAME,KLI)
+
+
+      USE YOMLUN   , ONLY : NULOUT   ,NULFP01  ,NULFP02  ,NULFP03  ,
+     &            NULFP04  ,NULFP05  ,NULFP06  ,NULFP07  ,NULFP08  ,
+     &            NULFP09  ,NULFP10
+      USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSGL
+      USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NDOMFP
+      USE YOMCT0   , ONLY : LELAM
+      USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,
+     &            RLONW    ,RLONE    ,NFPSIZEG ,NFPLUN   ,NFPLUX   ,
+     &            NFPGUN   ,NFPGUX   ,NFPZONL  ,NFPZONG
+      USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,
+     &            RFPMU    ,RFPDX    ,RFPDY    ,NFPMEN   ,NFPLEV   ,
+     &            NFPHTYP  ,NFPTTYP  ,NFPQUAD  ,NMFPMAX  ,NFPROTEQ ,
+     &            NFPSOTRP ,NFPGIV0  ,FPMUCEN  ,FPLOCEN  ,FPSTRET  ,
+     &            FPBETA   ,FPVP00   ,FPLX     ,FPLY     ,FPLONR   ,
+     &            FPLATR   ,FPLON0   ,FPLAT0   ,FPRPK    ,LFPMAP
+      USE YOMCT1   , ONLY : LRFILAF
+      USE YOMCST   , ONLY : RPI      ,RDAY
+      USE YOMRIP   , ONLY : NINDAT
+
+#ifdef DOC
+
+!**** *RDCLIMO*  - READ OUTPUT CLIMATOLOGY
+
+!     PURPOSE.
+!     --------
+!        Open output climatology files and read the needed fields
+!        In case of a file ARPEGE, poles values are not read.
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *RDCLIMO*
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!        PFIELD : OUTPUT FIELDS ARRAY
+!        KGP    : NUMBER OF OUTPUT POINTS
+!        KFIELDS: NUMBER OF OUTPUT FIELDS
+!        CDNAME : ARPEGE NAMES OF THE FIELDS TO BE INTERPOLATED
+!        KLI    : CLIMATOLOGY OPTION (1 => constant values ;
+!                                     2 or 3 => monthly values)
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+!        Documentation about FULL-POS.
+
+!     AUTHOR.
+!     -------
+!        RYAD EL KHATIB *METEO-FRANCE*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 94-04-08
+!        g radnoti : 95-02-28: aladin case
+!        K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!     ------------------------------------------------------------------
+#endif
+
+      IMPLICIT LOGICAL(L)
+
+!     IULFP    : logical unit number of output files
+!     IPTR     : pointer of each subdomain in the general output array
+!     ZREAL    : field read on a file ARPEGE, including poles
+!     CLLEC    : name of the frame of an output climate file
+
+      REAL PFIELD(KGP,KFIELDS), ZREAL(NLON(1)*(NLAT(1)+2))
+      CHARACTER*16 CDNAME(KFIELDS), CLLEC
+
+      INTEGER IPTR(NFPDOM)
+      INTEGER IDATEF(11)
+      INTEGER IULFP(JPOSDOM)
+      CHARACTER*(15+JPOSLEN) CLFPFN(2)
+      CHARACTER*2 CLMONTH(2)
+      INTEGER INLOP((JPOSGL+1)/2), INOZP((JPOSGL+1)/2)
+      REAL ZSIN((JPOSGL+1)/2)
+
+#include "fcttim.h"
+
+!     ------------------------------------------------------------------
+
+!*       1. PREPARATIONS
+!           ------------
+
+
+      IPTR(1)=1
+      DO JD=2,NFPDOM
+        IPTR(JD)=IPTR(JD-1)+NFPSIZEG(JD-1)
+      ENDDO
+
+      IULFP(1)=NULFP01
+      IULFP(2)=NULFP02
+      IULFP(3)=NULFP03
+      IULFP(4)=NULFP04
+      IULFP(5)=NULFP05
+      IULFP(6)=NULFP06
+      IULFP(7)=NULFP07
+      IULFP(8)=NULFP08
+      IULFP(9)=NULFP09
+      IULFP(10)=NULFP10
+
+      DO JI=1, (JPOSGL+1)/2
+        INLOP(JI)=0
+        INOZP(JI)=0
+        ZSIN (JI)=0.
+      ENDDO
+
+      ZEPS=1.E-10
+
+
+!*       2. LOOP ON SUBDOMAINS
+!           ------------------
+
+
+      DO JD=1,NFPDOM
+
+!*       2.1 OPEN FILE
+
+        IREP=0
+        CLLEC='CLIM.'//CFPDOM(JD)
+        ILEN=INDEX(CFPDOM(JD)//' ',' ')-1
+        IF (KLI.LE.2) THEN
+          CLFPFN(1)='const.clim.'//CFPDOM(JD)(1:ILEN)
+        ELSEIF (KLI.EQ.3) THEN
+          IMM1=NMM(NINDAT)
+          IJOUR=NDD(NINDAT)
+          WRITE(CLMONTH(1),FMT='(I2.2)') IMM1
+          IF (IJOUR.LE.15) THEN
+            IMM2=IMM1-1
+          ELSE
+            IMM2=IMM1+1
+          ENDIF
+          IF (IMM2.EQ.13) THEN
+            IMM2=1
+          ELSEIF (IMM2.EQ.0) THEN
+            IMM2=12
+          ENDIF
+          WRITE(CLMONTH(2),FMT='(I2.2)') IMM2
+          CLFPFN(1)='const.clim.'//CFPDOM(JD)(1:ILEN)//'.m'//CLMONTH(1)
+          CLFPFN(2)='const.clim.'//CFPDOM(JD)(1:ILEN)//'.m'//CLMONTH(2)
+          CALL ABOR1 ('RDCLIMO : KLI=3 NOT FULLY IMPLEMENTED')
+        ENDIF
+        INBARI=0
+        CALL FAITOU(IREP,IULFP(JD),.TRUE.,CLFPFN(1),'OLD',.TRUE.,
+     &   .TRUE.,1,1,INBARI,CLLEC)
+
+!*       2.2 CHECK MONTH AND FILE PARAMETERS WITH POST-PROCESSING VARIABLES
+
+
+        IF (KLI.EQ.2) THEN
+          CALL FADIES(IREP,IULFP(JD),IDATEF)
+          IMOI=NMM(NINDAT)
+          WRITE(NULOUT,*)
+     &     ' YOU READ TARGET CLIMATOLOGIC FIELDS FOR THE MONTH : ',
+     &     IDATEF(2)
+          WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
+          IF (IDATEF(2).NE.IMOI) THEN
+            CALL ABOR1
+     &      (' TARGET CLIMATOLOGY AND MODEL FILES DISAGREE ON MONTH')
+          ENDIF
+        ENDIF
+
+        IF (CFPFMT.EQ.'GAUSS'.OR.(.NOT.LELAM.AND.CFPFMT.EQ.'MODEL')) 
+     &   THEN
+          CALL CHIEN(CLLEC,NFPTTYP,FPMUCEN,FPLOCEN,FPSTRET,
+     &     NFPMAX(1),NLAT(1),NLON(1),NFPRGRI,NFPMEN,RFPMU,
+     &     NFPHTYP,NFPLEV,FPVP00,FPVALH,FPVBH,.FALSE.,NFPQUAD,
+     &     -1,1,NLAT(1),ZEPS,LLFICP,NULOUT)
+        ELSEIF (CFPFMT.EQ.'LELAM'.OR.
+     &   (LELAM.AND.CFPFMT.EQ.'MODEL')) THEN
+          ZSIN (1)  = REAL(NFPROTEQ)
+          ZSIN (2)  = FPLONR*RPI/180.
+          ZSIN (3)  = FPLATR*RPI/180.
+          ZSIN (4)  = RLONW(1)*RPI/180.
+          ZSIN (5)  = RLATS(1)*RPI/180.
+          ZSIN (6)  = RLONE(1)*RPI/180.
+          ZSIN (7)  = RLATN(1)*RPI/180.
+          ZSIN (8)  = FPLON0*RPI/180.
+          ZSIN (9)  = FPLAT0*RPI/180.
+          ZSIN (10) = FPRPK
+          ZSIN (11) = REAL(NFPSOTRP)
+          ZSIN (12) = REAL(NFPGIV0)
+          ZSIN (13) = FPLX
+          ZSIN (14) = FPLY
+          ZSIN (15) = RFPDX(1)
+          ZSIN (16) = RFPDY(1)
+          ZSIN (17) = 2.*RPI/FPLX
+          ZSIN (18) = 2.*RPI/FPLY
+          INSMAX=MIN(NMFPMAX,NFPMAX(1))
+          ISTRON=MIN(INSMAX-1,10)
+          INLOP  (1)  = ISTRON
+          INLOP  (2)  = NDOMFP
+          INLOP  (3)  = NFPLUN
+          INLOP  (4)  = NFPLUX
+          INLOP  (5)  = NFPGUN
+          INLOP  (6)  = NFPGUX
+          INLOP  (7)  = NFPZONL
+          INLOP  (8)  = NFPZONG
+          ZBETA=FPBETA*RPI/180.
+          CALL ECHIEN(CLLEC,IULFP(JD),NMFPMAX,LFPMAP,NFPMAX(1),NLAT(1),
+     &     NLON(1),INLOP,INOZP,ZSIN,ZBETA,NFPLEV,FPVP00,
+     &     FPVALH,FPVBH,-1,ZEPS,NULOUT)
+        ELSEIF (CFPFMT.EQ.'LALON') THEN
+          ZSIN (1)  = REAL(NFPROTEQ)
+          ZSIN (2)  = FPLONR*RPI/180.
+          ZSIN (3)  = FPLATR*RPI/180.
+          ZSIN (4)  = RLONW(JD)*RPI/180.
+          ZSIN (5)  = RLATS(JD)*RPI/180.
+          ZSIN (6)  = RLONE(JD)*RPI/180.
+          ZSIN (7)  = RLATN(JD)*RPI/180.
+          ZSIN (8)  = FPLON0*RPI/180.
+          ZSIN (9)  = FPLAT0*RPI/180.
+          ZSIN (10) = FPRPK
+          ZSIN (11) = REAL(NFPSOTRP)
+          ZSIN (12) = REAL(NFPGIV0)
+          ZSIN (13) = FPLX
+          ZSIN (14) = FPLY
+          ZSIN (15) = RFPDX(JD)
+          ZSIN (16) = RFPDY(JD)
+          ZSIN (17) = 0.
+          ZSIN (18) = 0.
+          ITRONC      = 11 ! arbitrary value
+          INLOP  (1)  = 10 ! arbitrary value
+          INLOP  (2)  = NDOMFP
+          INLOP  (3)  = 1
+          INLOP  (4)  = NLON(JD)
+          INLOP  (5)  = 1
+          INLOP  (6)  = NLAT(JD)
+          INLOP  (7)  = NFPZONL
+          INLOP  (8)  = NFPZONG
+          ITRONC=2
+          ZBETA=FPBETA*RPI/180.
+          CALL ECHIEN(CLLEC,IULFP(JD),NFPMAX(JD),.TRUE.,ITRONC,
+     &     NLAT(JD),NLON(JD),INLOP,INOZP,ZSIN,ZBETA,NFPLEV,
+     &     FPVP00,FPVALH,FPVBH,-1,ZEPS,NULOUT)
+        ELSE
+          CALL ABOR1('INTERNAL ERROR CFPFMT')
+        ENDIF
+
+!*       2.3 DIAGNOSTICS ON FILE
+
+        CALL LFIMST(IREP,IULFP(JD),.FALSE.)
+        IF (LRFILAF) THEN
+          CALL LFILAF(IREP,IULFP(JD),.FALSE.)
+        ENDIF
+
+!*       2.4 READ FIELDS
+
+        DO JFLD=1,KFIELDS
+          IF ((CFPFMT.EQ.'GAUSS'.OR.
+     &     (.NOT.LELAM.AND.CFPFMT.EQ.'MODEL')).AND.LLFICP) THEN
+!        Gaussian grid with poles => forget the poles
+            CALL FACILE(IREP,IULFP(JD),CDNAME(JFLD)(1:4),1,
+     &       CDNAME(JFLD)(5:16),ZREAL,.FALSE.)
+            DO JI=1,KGP
+              PFIELD(JI,JFLD)=ZREAL(JI+NFPRGRI(1))
+            ENDDO
+          ELSEIF (CFPFMT.EQ.'LELAM'.OR.
+     &     (LELAM.AND.CFPFMT.EQ.'MODEL')) THEN
+!        Actual grid Aladin with extension zone => forget extension zone
+            CALL FACILE(IREP,IULFP(JD),CDNAME(JFLD)(1:4),1,
+     &       CDNAME(JFLD)(5:16),ZREAL,.FALSE.)
+            ISTCI=0
+            ISTAE=0
+            DO JFPGL=NFPGUN,NFPGUX
+              DO JFPLON=NFPLUN,NFPLUX
+                PFIELD(ISTCI+JFPLON-NFPLUN+1,JFLD)=ZREAL(ISTAE+JFPLON)
+              ENDDO
+              ISTCI=ISTCI+NFPLUX-NFPLUN+1
+              ISTAE=ISTAE+NLON(1)
+            ENDDO
+          ELSE
+            CALL FACILE(IREP,IULFP(JD),CDNAME(JFLD)(1:4),1,
+     &       CDNAME(JFLD)(5:16),PFIELD(IPTR(JD),JFLD),.FALSE.)
+          ENDIF
+          WRITE(NULOUT,FMT='('' OUTPUT '',A16,
+     &     '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)')
+     &     CDNAME(JFLD), CFPDOM(JD)
+        ENDDO
+
+!*       2.5 CLOSE FILE
+
+        CALL FAIRME(IREP,IULFP(JD),'UNKNOWN')
+
+
+      ENDDO
+
+      RETURN
+      END SUBROUTINE RDCLIMO

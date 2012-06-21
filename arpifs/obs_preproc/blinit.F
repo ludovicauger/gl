@@ -1,0 +1,139 @@
+      SUBROUTINE BLINIT
+
+!**** SUBROUTINE BLINIT - INITIALIZE BLACKLISTING INTERFACE
+
+!          HEIKKI JARVINEN   ECMWF          15/MAR/1995
+
+!*    PURPOSE
+!     -------
+
+!        INITIALIZE BLACKLISTING INTERFACE
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL BLINIT
+
+!        BLINIT IS CALLED BY SUBROUTINE SCREEN
+
+!*    METHOD
+!     ------
+
+!        THERE ARE A DEFINITE SET OF VARIABLES THAT ARE PASSED FOR THE
+!     BLACKLISTING THROUGH THE INTERFACE 'BLACKLBOX'. THESE VARIABLES
+!     THAT ARE RELATED TO THE OBSERVATIONS AND TO MODEL FIELDS, ARE
+!     DEFINED HERE AND TOLD TO THE BLACKLIST INTERPRETOR.
+
+!*    EXTERNALS
+!     ---------
+
+!        BLACKBOX_INIT - INTIALIZE BLACKLISTING
+
+!**   MODIFICATIONS
+!     -------------
+
+!     96/10/15  H. JARVINEN: INTRODUCE TOVS INTO DATA SELECTION
+!     97/06/16  S. SAARINEN: SET NMDI, GET ANALYSIS+COMPILE DATE & TIMES
+!     ------------------------------------------------------------------
+
+
+      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMBLINIT, ONLY : NBHEAD   ,NBBODY   ,NBDATA   ,NFEEDBACK
+      USE YOMANCS  , ONLY : NMDI
+
+      IMPLICIT LOGICAL(L)
+
+
+      CHARACTER*30, ALLOCATABLE :: CLDATA_NAME(:)
+!*
+!     ------------------------------------------------------------------
+
+!        1.       INITIALIZE BLACKLIST PROCESSING
+!                 -------------------------------
+
+!*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
+
+      NBHEAD = 17
+      NBBODY =  9
+      NBDATA = NBHEAD + NBBODY
+
+!*          1.2   ALLOCATE INPUT ARRAY FOR THE INTERFACE
+
+      ALLOCATE(CLDATA_NAME(1:NBDATA))
+      WRITE(NULOUT,9990)
+     &     'CLDATA_NAME ',SIZE(CLDATA_NAME),SHAPE(CLDATA_NAME)
+
+!*          1.3   DEFINE THE INTERFACE VARIABLE NAMES ...
+
+!*             1.3.1   RELATED TO OBSERVATION HEADER
+
+      CLDATA_NAME( 1) = 'OBSTYP'   ! observation type
+      CLDATA_NAME( 2) = 'STATID'   ! station id
+      CLDATA_NAME( 3) = 'CODTYP'   ! code type
+      CLDATA_NAME( 4) = 'INSTRM'   ! instrument type
+      CLDATA_NAME( 5) = 'DATE'     ! date
+      CLDATA_NAME( 6) = 'TIME'     ! time
+      CLDATA_NAME( 7) = 'LAT'      ! latitude
+      CLDATA_NAME( 8) = 'LON'      ! longitude
+      CLDATA_NAME( 9) = 'STALT'    ! station altitude
+      CLDATA_NAME(10) = 'SCAN_POS' ! scan position
+      CLDATA_NAME(11) = 'RETR_TYP' ! retrieval type
+
+!*             1.3.2   RELATED TO MODEL FIELDS
+
+      CLDATA_NAME(12) = 'MODORO'  ! model orography
+      CLDATA_NAME(13) = 'LSMASK'  ! land-sea mask (integer)
+      CLDATA_NAME(14) = 'RLSMASK' ! land-sea mask (real)
+      CLDATA_NAME(15) = 'MODPS'   ! model surface pressure
+      CLDATA_NAME(16) = 'MODTS'   ! model surface temperature
+      CLDATA_NAME(17) = 'MODT2M'  ! model 2 metre temperature
+
+!*             1.3.3   RELATED TO OBSERVATION BODY ENTRY
+
+      CLDATA_NAME(NBHEAD+ 1) = 'VARIAB'         ! variable name
+      CLDATA_NAME(NBHEAD+ 2) = 'VERT_CO'        ! type of vertical coordinate
+      CLDATA_NAME(NBHEAD+ 3) = 'PRESS'          ! pressure
+      CLDATA_NAME(NBHEAD+ 4) = 'PRESS_RL'       ! ref. level pressure
+      CLDATA_NAME(NBHEAD+ 5) = 'PPCODE'         ! synop pressure code
+      CLDATA_NAME(NBHEAD+ 6) = 'OBS_VALUE'      ! observed value
+      CLDATA_NAME(NBHEAD+ 7) = 'FG_DEPARTURE'   ! first guess departure
+      CLDATA_NAME(NBHEAD+ 8) = 'OBS_ERROR'      ! observation error
+      CLDATA_NAME(NBHEAD+ 9) = 'FG_ERROR'       ! first guess error
+
+!*          1.4   INITIALIZE
+
+      CALL BLACKBOX_INIT(NULOUT,CLDATA_NAME,NBDATA
+     &                  ,NMDI                   ! Pass in the M.D.I.
+     &                  ,IANDAT_BL, IANTIM_BL   ! Analysis date & time for BL
+     &                  ,ICOMPDAT, ICOMPTIM     ! Compilation   -"-    for BL
+     &                  ,NFEEDBACK,IRET)
+
+!*          1.4.1 PRINT DATE & TIME INFO
+
+      WRITE(NULOUT,9992) IANDAT_BL, IANTIM_BL
+      WRITE(NULOUT,9993) ICOMPDAT,  ICOMPTIM
+
+!*          1.5   CHECK RETURN CODE
+
+      IF(IRET.NE.0) THEN
+        WRITE(NULERR,'('' * BLINIT: INVALID USER SYMBOL(S) FOUND '')')
+        CALL ABOR1('BLINIT: INVALID USER SYMBOL(S) FOUND')
+      ENDIF
+
+!*          1.6   DEALLOCATE INPUT ARRAY
+
+      DEALLOCATE(CLDATA_NAME)
+      WRITE(NULOUT,9991) 'CLDATA_NAME'
+
+ 9990 FORMAT(1X,'ARRAY ',A12,' ALLOCATED ',8I8)
+ 9991 FORMAT(1X,'ARRAY ',A12,' DEALLOCATED ')
+ 9992 FORMAT(1X,'BLINIT: The BLACKLIST meant for   : ',I8.8,' at ',I6.6)
+ 9993 FORMAT(1X,'BLINIT: The BLACKLIST is compiled : ',I8.8,' at ',I6.6)
+!*
+!     ------------------------------------------------------------------
+
+!        2.       RETURN
+!                 ------
+
+      RETURN
+      END SUBROUTINE BLINIT

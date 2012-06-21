@@ -1,0 +1,450 @@
+      SUBROUTINE FGWND(KSET,KOBS,PREPORT,KRLN,KSQN)
+
+!**** SUBROUTINE FGWND - FIRST GUESS CHECK FOR WIND
+
+!          HEIKKI JARVINEN   ECMWF          15/MAR/1995
+
+!*    PURPOSE
+!     -------
+
+!        FIRST GUESS CHECK FOR WIND
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL*FGWND(KSET,KOBS,PREPORT,KRLN,KSQN)
+!     WHERE KSET    = OBSERVATION SET NUMBER
+!           KOBS    = OBSERVATION NUMBER IN THE SET
+!           PREPORT = THE WHOLE REPORT IN A REAL ARRAY
+!           KRLN    = THE REPORT LENGTH
+!           KSQN    = SEQUENCE NUMBER OF THE U-COMPONENT
+
+!        FGWND IS CALLED BY SUBROUTINE FIRST
+
+!*    METHOD
+!     ------
+
+!        FIRST, A WIND DIRECTION CHECK IS DONE FOR TEMP AND PILOT WINDS.
+!     OBSERVED WIND DIRECTION IS COMPARED WITH FIRST GUESS WIND DIRECTION
+!     IF:
+!        - LEVEL IS ABOVE 700HPA
+!        - FIRST GUESS AND OBSERVED AVERAGE WIND SPEED IS GREATER THAN
+!          15M/S
+!     CONDITIONS FOR FLAGGING ARE:
+!                            [ 60 DEGREE, FLAG = 1]
+!              (OBDD-FGDD) > [ 90   "   , FLAG = 2]
+!                            [120   "   , FLAG = 3]
+!     WHERE
+!              OBDD = OBSERVED WIND DIRECTION
+!              FGDD = FIRST GUESS WIND DIRECTION
+
+!     THEN, A (WIND SPEED) FIRST GUESS CHECK IS DONE.  WIND COMPONENTS ARE
+!     CHECKED TOGETHER:
+
+!        IF ( ( ZUDEP/ZUFGE)**2 + (ZVDEP/ZVFGE)**2 )/2. >
+
+!           (1+ ( ZUFOE**2 + ZVFOE**2 )/2. )*ERRLIM(J), J = 1, 2, 3
+!     WHERE
+!        ZUDEP  = FIRST GUESS DEPARTURE FOR U (OBS - FG)
+!        ZVDEP  = FIRST GUESS DEPARTURE FOR V (OBS - FG)
+!        ZUFGE  = FIRST GUESS ERROR FOR U
+!        ZVFGE  = FIRST GUESS ERROR FOR V
+!        ZUFOE  = FINAL OBSERVATION ERROR FOR U
+!        ZVFOE  = FINAL OBSERVATION ERROR FOR V
+!                  = [ 8]
+!        ERRLIM(J) = [18], J = 1, 2, 3 (J IS ALSO FLAG VALUE)
+!                  = [32]
+
+!     SCATTEROMETER WINDS ARE REJECTED IF EITHER OBSERVED OR FIRST GUESS
+!     VALUE IS GREATER THAT 25M/S, OR SST IS LESS THAN 273K
+!     (NEW THRESHOLDS SINCE IMPROVED CALIBRATION OF MAY '97,
+!      PREVIOUS VALUES 20M/S AND 275K RESP. BEING TOO CONSERVATIVE).
+
+!     IN ADDITION, IF WIND DIRECTION CHECK GAVE FLAG > 2 THEN FIRST GUESS
+!     CHECK FLAG IS INCREASED BY 1, UNLESS IT IS 3.
+
+!     THE FIRST-GUESS CHECK IS ASYMMETRIC FOR CLOUD TRACK WINDS.
+!     THE REJECTION LIMIT IS REDUCED IF THE CLOUD WIND IS
+!     EXTRATROPICAL, UPPER LEVEL, IN STRONG FIRST-GUESS FLOW AND
+!     CLEARLY WEAKER THAN THE FIRST-GUESS.
+
+!*    EXTERNALS
+!     ---------
+
+!        CHDSTA - CHANGE DATUM STATUS
+!        CHDEVE - ADD A DATUM EVENT
+!        CHRSTA - CHANGE REPORT STATUS
+!        CHREVE - ADD A REPORT EVENT
+
+!**   MODIFICATIONS
+!     -------------
+!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+!     ------------------------------------------------------------------
+
+
+      USE YOMOBA   , ONLY : MAPOMM
+      USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMOTP   ,NCMOCH   ,
+     &            NCMNLV   ,NCMSID   ,NCMLAT   ,NCDTBP   ,NCDTOC
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMESQN  ,NCMPPP   ,
+     &            NCMVAR   ,NCMOMF   ,NCMFOE   ,NCMFGE
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMCST   , ONLY : RPI
+      USE YOMMVO   , ONLY : GSCTS
+      USE YOMOBSET , ONLY : MABNOB
+      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
+     &            NPILOT   ,NPAOB    ,NSCATT
+      USE YOMANCS  , ONLY : RMDI     ,RDEGREES
+      USE YOMALIM  , ONLY : NFLLIM
+      USE YOMVNMB  , ONLY : NVNUMB
+      USE YOMCTOBS , ONLY : ECLSMA
+      USE YOMSCC   , ONLY : LSCDPR
+      USE YOMNMCOD , ONLY : NPRESVC
+      USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
+      USE YOMFGLIM , ONLY : RMULWF   ,RAVRWS   ,RDF060   ,RDF090   ,
+     &            RDF120
+      USE YOMRPLIM , ONLY : RP700
+      USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI
+
+      IMPLICIT LOGICAL(L)
+
+
+      REAL PREPORT(KRLN)
+      CHARACTER*8 CLSTID
+
+#include "fcobs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        1.       INITIALIZE
+!                 ----------
+
+!*          1.1   WIND DIRECTION FLAG AND MODEL FIELD VALUES
+
+      IDIRFL  = 0
+      IABNOB  = MABNOB(KOBS,KSET)
+      IPOSM   = MAPOMM(IABNOB)
+      ZLS     = ECLSMA(IABNOB)
+      ZTS     = 0.0
+      LLFAIL  = .FALSE.
+      LLPRINT = .FALSE.
+
+!*          1.2   DATUM POINTER
+
+      IHLN = INTREA(PREPORT(NCMHLN))
+      IBLN = INTREA(PREPORT(NCMBLN))
+      INLV = INTREA(PREPORT(NCMNLV))
+      DO J = 1, INLV
+        IPOS = IHLN + (J-1)*IBLN
+        ISQN = INTREA(PREPORT(IPOS+NCMESQN))
+        IF(ISQN.EQ.KSQN) GOTO 120
+      ENDDO
+      CALL ABOR1(' FGWND : SEQUENCE NUMBER NOT FOUND ')
+ 120  CONTINUE
+!*
+!     ------------------------------------------------------------------
+
+!        2.       FIND OUT BOTH WIND COMPONENTS
+!                 -----------------------------
+
+!*          2.1   OBSERVATION POINTERS
+
+      IU = IPOS
+      IV = IPOS + IBLN
+      IUSQN = INTREA(PREPORT(IU+NCMESQN))
+      IVSQN = INTREA(PREPORT(IV+NCMESQN))
+      IF(IUSQN.NE.KSQN) THEN
+        WRITE(NULOUT,'('' * A VERY BAD CASE IN FGWND '')')
+        CALL ABOR1('FGWND: LEVEL MISMATCH')
+      ENDIF
+!*
+!           2.2   CHECK THAT V-COMPONENT FOLLOWS U-COMPONENT
+
+      IVARU = INTREA(PREPORT(IU+NCMVNM))
+      IVARV = INTREA(PREPORT(IV+NCMVNM))
+!*
+!              2.2.1   UPPER-AIR WIND COMPONENTS
+
+      IF(IVARU.EQ.NVNUMB( 1) .AND. IVARV.NE.NVNUMB( 2)) THEN
+        LLFAIL = .TRUE.
+!*
+!              2.2.2   10 METRE WIND COMPONENTS
+
+      ELSEIF(IVARU.EQ.NVNUMB(56) .AND. IVARV.NE.NVNUMB(57)) THEN
+        LLFAIL = .TRUE.
+!*
+!              2.2.3   AMBIGUOUS SCATTEROMETER WIND COMPONENTS
+
+      ELSEIF(IVARU.EQ.NVNUMB(62) .AND. IVARV.NE.NVNUMB(61)) THEN
+        LLFAIL = .TRUE.
+      ENDIF
+      IF(LLFAIL) THEN
+        CALL CHDSTA(PREPORT,KRLN,IUSQN,'  REJECT')
+        CALL CHDEVE(PREPORT,KRLN,IUSQN,ND1EVENT( 2))
+        WRITE(NULOUT,'('' * WARNING: MISSING WIND COMP. IN FGWND '')')
+        GOTO 5
+      ENDIF
+!*
+!           2.3   COLLECT REPORT/VARIABLE INFORMATION
+
+!*             2.3.1   HEADER INFORMATION
+
+      IOBTYP = INTREA(PREPORT(NCMOTP))
+      ICMOCH = INTREA(PREPORT(NCMOCH))
+      ICDTYP = IBITS(ICMOCH,NCDTBP,NCDTOC)
+      ZOBLAT = PREPORT(NCMLAT)*RDEGREES
+!*
+!              2.3.2   U-COMPONENT
+
+      ZU    = PREPORT(IU+NCMVAR)         ! OBSERVED VARIABLE
+      ZUDEP = PREPORT(IU+NCMOMF)         ! FIRST GUESS DEPARTURE
+      ZUFOE = PREPORT(IU+NCMFOE)         ! FINAL OBSERVATION ERROR
+      ZUFGE = PREPORT(IU+NCMFGE)         ! FIRST GUESS ERROR
+      ZUFG  = ZU - ZUDEP                 ! FIRST GUESS VALUE
+      IVCO  = INTREA(PREPORT(IU+NCMVCO)) ! VERTICAL COORDINATE TYPE
+      ZPPP  = PREPORT(IU+NCMPPP)         ! VERTICAL COORDINATE
+!*
+!              2.3.3   V-COMPONENT
+
+      ZV    = PREPORT(IV+NCMVAR)
+      ZVDEP = PREPORT(IV+NCMOMF)
+      ZVFOE = PREPORT(IV+NCMFOE)
+      ZVFGE = PREPORT(IV+NCMFGE)
+      ZVFG  = ZV - ZVDEP
+!*
+!           2.4   CHECK IF SOMETHING IS MISSING
+
+      IF(ZUDEP.EQ.RMDI .OR.
+     &   ZUFOE.EQ.RMDI .OR.
+     &   ZUFGE.EQ.RMDI     ) GOTO 5
+      IF(ZVDEP.EQ.RMDI .OR.
+     &   ZVFOE.EQ.RMDI .OR.
+     &   ZVFGE.EQ.RMDI     ) GOTO 5
+!*
+!     ------------------------------------------------------------------
+
+!        3.       FIRST GUESS CHECK FOR WIND DIRECTION
+!                 ------------------------------------
+
+!*          3.1   SELECT THE OBSERVATION TYPE (ONLY UPPERAIR REPORTS)
+
+      IF(IOBTYP.EQ.NSYNOP .OR. IOBTYP.EQ.NDRIBU .OR.
+     &   IOBTYP.EQ.NPAOB  .OR. IOBTYP.EQ.NSCATT) GOTO 4
+!*
+!           3.2   CHECK LEVEL
+
+      IF(IVCO.EQ.NPRESVC .AND. ZPPP.GT.RP700) GOTO 4
+!*
+!           3.3   FIND OUT MEAN OF OBSERVED AND FIRST GUESS WIND SPEED
+
+      ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
+      ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
+      ZBARWN = (ZWNDFG + ZWNDOB)/2.
+!*
+!           3.4   CHECK THE MEAN WIND SPEED
+
+      IF(ZBARWN .LT. RAVRWS) GOTO 4
+!*
+!*          3.5   FIND OUT ANGLE BETWEEN FGS. AND OBS. WIND
+
+      IF(ZWNDOB .EQ. 0. .OR. ZWNDFG .EQ. 0.) THEN
+        ZANGFO = 0.
+      ELSE
+        ZCOSAG = (ZU*ZUFG + ZV*ZVFG)/(ZWNDOB*ZWNDFG)
+        IF(ZCOSAG .GT.  1.) ZCOSAG =  1.
+        IF(ZCOSAG .LT. -1.) ZCOSAG = -1.
+        ZANGFO = ACOS(ZCOSAG)*180./RPI
+      ENDIF
+
+!*          3.6   FIND OUT WIND DIRECTION CHECK FLAG
+
+      IFLAG = NFLLIM(0)
+      IF(ZANGFO .GT. RDF060) IFLAG = IFLAG + 1
+      IF(ZANGFO .GT. RDF090) IFLAG = IFLAG + 1
+      IF(ZANGFO .GT. RDF120) IFLAG = IFLAG + 1
+
+!*          3.7   SET THE WIND DIRECTION CHECK FLAG AND EVENT
+
+      IDIRFL = IFLAG
+      IF(IFLAG.GT.NFLLIM(0)) THEN
+        CALL CHDEVE(PREPORT,KRLN,IUSQN,ND1EVENT(10))
+        CALL CHDEVE(PREPORT,KRLN,IVSQN,ND1EVENT(10))
+        CALL FLGDSE(PREPORT,KRLN,IUSQN,'FIRST',IFLAG)
+        CALL FLGDSE(PREPORT,KRLN,IVSQN,'FIRST',IFLAG)
+
+        IF(LSCDPR) THEN
+          WRITE(NULOUT,'('' - WIND DIRECTION F.G. FLAG '',I2,
+     &          '' FOR OBSTYP '',I2,'' OBS U/V '',2(F7.2,1X),
+     &          '' FG. U/V '',2(F7.2,1X))')
+     &          IFLAG,IOBTYP,ZU,ZV,ZUFG,ZVFG
+        ENDIF
+      ENDIF
+!*
+!     ------------------------------------------------------------------
+
+!        4.       FIRST GUESS CHECK FOR WIND SPEED
+!                 --------------------------------
+
+ 4    CONTINUE
+!*
+!           4.1   NORMALIZE ERRORS AND DEPARTURES
+
+      ZUFOE = ZUFOE/ZUFGE
+      ZVFOE = ZVFOE/ZVFGE
+      ZUDEP = ZUDEP/ZUFGE
+      ZVDEP = ZVDEP/ZVFGE
+!*
+!           4.2   SETUP EQUATION
+
+      ZLEFT  = (ZUDEP**2 + ZVDEP**2)/2.
+      ZRIGHT = (ZUFOE**2 + ZVFOE**2)/2. + 1.
+!*
+!           4.3   MODIFY FLAG LIMITS THROUGH ZREJMOD
+
+      ZREJMOD = 1.0
+      IFLAG   = NFLLIM(0)
+!*
+!           4.3.1 DRIBU
+
+      IF(IOBTYP.EQ.NDRIBU) THEN
+        ZREJMOD = 0.50
+!*
+!           4.3.2 PILOT
+
+      ELSEIF(IOBTYP.EQ.NPILOT) THEN
+        ZREJMOD = 0.80
+!*
+!           4.4  AIREP
+
+      ELSEIF(IOBTYP.EQ.NAIREP) THEN
+        ZREJMOD = 0.50
+!*
+!              4.4.1   REJECT AIREP WITH ZERO WIND SPEED
+
+        ZWNDOB2 = ZU*ZU + ZV*ZV
+        ZWNDFG2 = ZUFG*ZUFG + ZVFG*ZVFG
+        IF(ZWNDOB2 .LT. 0.001 .AND. ZWNDFG2 .GT. 5.0*5.0) THEN
+          ZREJMOD = 0.01
+        ENDIF
+!*
+!           4.5  SATOB
+
+      ELSEIF(IOBTYP.EQ.NSATOB) THEN
+        ZREJMOD = 0.1
+!*
+!              4.5.1   RELAX FLAG LIMIT FOR LOW LEVEL SATOB
+
+        IF(IVCO.EQ.NPRESVC .AND. ZPPP.GT.RP700) THEN
+          ZREJMOD = 0.2
+        ENDIF
+!*
+!              4.5.2   RELAX FLAG LIMIT FOR METEOSAT IN SH EXTRATROPICS
+
+        ZREJLAT = 20.
+        IF(ZOBLAT.LE.-ZREJLAT) THEN
+          CALL RTOC(PREPORT(NCMSID ),CLSTID,8)
+          IF(CLSTID.EQ.'     004'.OR.CLSTID.EQ.'     005') THEN
+            ZREJMOD = 0.2
+            IF(LSCDPR) THEN
+              WRITE(*,*) ' FGWND: RELAX FLAG LIMIT FOR METEOSAT 4&5 '
+            ENDIF
+          ENDIF
+        ENDIF
+!*
+!              4.5.3   ASYMMETRIC SATOB-FIRST-GUESS CHECK
+
+        ZWDIFF = 4.
+        ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
+        ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
+        IF((ZWNDFG-ZWNDOB).GT.ZWDIFF) THEN
+          CALL CHDEVE(PREPORT,KRLN,IUSQN,ND1EVENT(10))
+          CALL CHDEVE(PREPORT,KRLN,IVSQN,ND1EVENT(10))
+!*
+!                 4.5.3.1   MORE TOLERANT FOR LOW LEVEL WINDS
+
+          IF(IVCO.EQ.NPRESVC .AND. ZPPP.GT.RP700) THEN
+            ZREJMOD = 0.15
+!*
+!                 4.5.3.2   ASYMMETRIC CHECK MORE TOLERANT IN TROPICS
+
+          ELSEIF(ABS(ZOBLAT).LE.ZREJLAT) THEN
+            ZREJMOD = 0.07
+!*
+!                 4.5.3.3   OTHERWISE SPEED DEPENDENT ASYMMETRIC LIMIT
+
+          ELSE
+            ZREJMOD = -0.00125*ZWNDFG + 0.075
+            IF(ZREJMOD.LT.0.) ZREJMOD = 0.
+          ENDIF
+        ENDIF
+!*
+!           4.6  SCATT. DO NOT APPLY ANY FIRST GUESS CHECK, YET.
+
+      ELSEIF(IOBTYP.EQ.NSCATT) THEN
+        ZREJMOD = 1000.0
+      ENDIF
+!*
+!           4.7   TEST THE ERROR LIMIT
+
+      DO JFLAG = 1, 3
+        ZRHSIDE = ZRIGHT*RMULWF(JFLAG)*ZREJMOD
+        IF(ZLEFT .GT. ZRHSIDE) IFLAG = JFLAG
+      ENDDO
+!*
+!           4.8   SET DATUM FLAG AND ADD AN EVENT
+!*
+!              4.8.1   CHECK WIND DIRECTION FLAG
+
+      IF(IDIRFL.GE.NFLLIM(2) .AND. IFLAG.LT.NFLLIM(3)) THEN
+        IFLAG = IFLAG + 1 
+      ENDIF
+!*
+!              4.8.2   SET FLAG
+
+      IF(IFLAG.GT.NFLLIM(0)) THEN
+        CALL CHDEVE(PREPORT,KRLN,IUSQN,ND1EVENT(10))
+        CALL CHDEVE(PREPORT,KRLN,IVSQN,ND1EVENT(10))
+        CALL FLGDSE(PREPORT,KRLN,IUSQN,'FIRST',IFLAG)
+        CALL FLGDSE(PREPORT,KRLN,IVSQN,'FIRST',IFLAG)
+        LLPRINT = .TRUE.
+      ENDIF
+!*
+!           4.9   PERFORM A SPECIAL CHECK FOR SCATTEROMETER WINDS
+
+      IF(IOBTYP.EQ.NSCATT) THEN
+        ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
+        ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
+        ZTS = GSCTS(IPOSM)
+!*
+!              4.9.1   REJECT SCATT WINDS IF OBS/FG EXCEEDS RSCAWLI (25M/S)
+
+        IF(ZWNDOB.GT.RSCAWLI .OR. ZWNDFG.GT.RSCAWLI) THEN
+          CALL CHRSTA(PREPORT,KRLN,'  REJECT')
+          CALL CHREVE(PREPORT,KRLN,NR1EVENT(16))
+          LLPRINT = .TRUE.
+        ENDIF
+!*
+!              4.9.2   REJECT SCATT WINDS IF TS LESS THAT RSCATLI (275K)
+
+        IF(ZTS .LT. RSCATLI) THEN
+          CALL CHRSTA(PREPORT,KRLN,'  REJECT')
+          CALL CHREVE(PREPORT,KRLN,NR1EVENT(12))
+          LLPRINT = .TRUE.
+        ENDIF
+      ENDIF
+!*
+!           4.10  INFORM
+
+      IF(LSCDPR .AND. LLPRINT) THEN
+        WRITE(NULOUT,'('' - WIND F.G. FLAG '',I1,'' FOR OBSTYP '',I2,
+     &        '' AT LATITUDE '',F6.2,'' OBS U/V '',2(F7.2,1X),
+     &        '' F.G. U/V '',2(F7.2,1X),'' SST '',(F6.2,1X))')
+     &           IFLAG,IOBTYP,ZOBLAT,ZU,ZV,ZUFG,ZVFG,ZTS
+      ENDIF
+!*
+!     ------------------------------------------------------------------
+
+!        5.       RETURN
+!                 ------
+ 5    CONTINUE
+      RETURN
+      END SUBROUTINE FGWND

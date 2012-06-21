@@ -1,0 +1,601 @@
+      SUBROUTINE WRCODM
+
+!**** * WRCODM  * - ROUTINE TO WRITE THE COUPLED FIELDS
+
+!     PURPOSE.
+!     --------
+!        WRITES YOMGCO ON DISK
+
+!**   INTERFACE.
+!     ----------
+!        *CALL* *WRCODM*
+
+!     EXPLICIT ARGUMENTS :  NONE
+!     --------------------
+
+
+!     IMPLICIT ARGUMENTS :
+!     --------------------
+!        COMMON  YOMGCO
+
+!     METHOD.
+!     -------
+!     EXTERNALS.
+!     ----------
+
+!         FAITOU
+!         FANDAR    (SEE MANIPULATION DE FICHIER ARPEGE)
+!         FAIENC
+!         FAIRME
+!         ETC.
+
+!     REFERENCE.
+!     ----------
+!        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE IFS
+
+!     AUTHOR.
+!     -------
+!        CHRISTINE DREVETON
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 92-05-25 (D'APRES WRFU)
+!        MODIFIED : 92-06-15 (reset to zero)
+!                   92-10-12 by M. Deque (signal for coupling)
+!                   93-12-01 modified by L. Terray (compatibility with C90)
+!        Modified 94-07-08 by M. Deque (additional diagnostics for sea-ice)
+!        Modified 95-04-20 by M. Deque (additional diagnostics)
+!        Modified 95-10-11 by T. Stockdale (proper unit numbers for pipes)
+!        Modified 96-09-18 by P. Marquet : Unsigned modifs (15R2) of G.
+!                                Mosdzynski : 2D arrays -> 1D arrays
+!        Modified 97-05-05 by JPh. Piedelievre (Distributed Memory)
+!-----------------------------------------------------------------------
+
+      USE YOMDPHY  , ONLY : NTSSG
+      USE YOMLUN   , ONLY : NULCO
+      USE YOMDIM   , ONLY : NDGLG    ,NDLON
+      USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,
+     &            FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,
+     &            FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,
+     &            TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL
+      USE YOMDYN   , ONLY : TSTEP
+      USE YOMOP    , ONLY : CFNSH    ,CNMCA
+      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+      USE YOMCT0   , ONLY : NCONF
+      USE YOMCT1   , ONLY : LRFILAF
+      USE YOMCT3   , ONLY : NSTEP
+      USE YOMGEM   , ONLY : NGPTOT
+      USE YOMMP    , ONLY : MYPROC
+
+      IMPLICIT LOGICAL (L)
+      CHARACTER CLFNSH*16,CLAR1*5,CLAR2*4
+      PARAMETER(JPNCHP=99)
+      CHARACTER*13 CLNCHP(JPNCHP)
+      CHARACTER*4  CLPREF
+      REAL ZREALG(NDLON*(NDGLG+2))
+      INTEGER IDATEF(11)
+!          SORRY DOCTOR : THE NEXT LINE INVOLVES A CRAY FUNCTION
+      INTEGER IFLAG,GETPID
+
+!     -------------------------------------------------------------
+
+!*       1.    PREPARATIONS.
+!              --------------
+
+      ISTEP=MAX(0,NSTEP+1)
+
+!*       1.1   LISTE DES CHAMPS
+      CLNCHP( 1)='STRESS U'
+      CLNCHP( 2)='STRESS V'
+      CLNCHP( 3)='FLUX CHALEUR'
+      CLNCHP( 4)='RAYT.SOLAIRE'
+      CLNCHP( 5)='FLUX HUMI'
+      CLNCHP( 6)='RUISSEL.'
+      CLNCHP( 7)='FLU.CHA.LATL'
+      CLNCHP( 8)='FLU.CHA.LATN'
+      CLNCHP( 9)='FLU.CHA.SENS'
+      CLNCHP(10)='PLUIE TOTALE'
+      CLNCHP(11)='NEIGE TOTALE'
+      CLNCHP(12)='RAYT THER DE'
+      CLNCHP(13)='RESERVOIR'
+      CLNCHP(14)='TEMP.MAXI'
+      CLNCHP(15)='TEMP.MINI'
+      CLNCHP(16)='HAUTEUR NEIGE'
+      CLNCHP(17)='TEMPERATURE'
+      CLNCHP(18)='TSTS'
+      CLNCHP(19)='TSFL'
+
+!*       1.2   PROCESSEUR D'IO
+      IOPROC=1
+      IF(MYPROC.EQ.IOPROC) THEN
+!*       1.3   OPEN FILES
+!   PAR EXEMPLE 'ICMCOAAAA' AU LIEU DE 'ICMSHAAAA'
+        CLAR1=CFNSH(1:3)//'CO'
+        CLAR2=CFNSH(6:9)
+        IF(ISTEP.LT.0) THEN
+          WRITE(CLFNSH,'(A5,A4,I5.4)') CLAR1,CLAR2,ISTEP
+        ELSE
+          WRITE(CLFNSH,'(A5,A4,''+'',I4.4)') CLAR1,CLAR2,ISTEP
+        ENDIF
+!   VALEUR MIN DE INBARP COMME DANS CPREP2
+        INBARP=1
+        INIMES=1
+        INBARI=0
+        DO JNULCL=1,99
+          INQUIRE(UNIT=JNULCL,OPENED=LLOP)
+          IF(.NOT.LLOP) EXIT
+        ENDDO
+        NULCO=JNULCL
+        CALL FAITOU(IREP,NULCO,.TRUE.,CLFNSH,'UNKNOWN',.TRUE.,.TRUE.,
+     &   INIMES,INBARP,INBARI,CNMCA)
+        CALL LFIMST(IREP,NULCO,.FALSE.)
+
+!*       1.4   DECIDE ON SUITABLE TIME UNIT.  130  CONTINUE
+        ISEC=NINT(REAL(ISTEP)*TSTEP)
+
+!    YEAR
+        IDATEF(1)=NINDAT/10000
+!    MONTH
+        IDATEF(2)=(NINDAT-10000*IDATEF(1) )/100
+!    DAY IN THE MONTH
+        IDATEF(3)=NINDAT-10000*IDATEF(1)-100*IDATEF(2)
+!    HOUR IN THE DAY   (0 OR 12)
+        IDATEF(4)=NSSSSS/3600
+!    MINUTE IN THE HOUR  (0)
+        IDATEF(5)=0
+
+        ISEC=ISEC/3600
+        IF(ISEC.LE.0) THEN
+!  ANALYSE INITIALISEE
+          IDATEF(6)=1
+          IDATEF(7)=0
+          IDATEF(8)=0
+          IDATEF(9)=1
+        ELSE
+!  PREVISION A N HEURES D ECHEANCE (OU A N JOURS)
+          IF(ISEC.LT.65000) THEN
+            IDATEF(6)=1
+            IDATEF(7)=ISEC
+          ELSE
+            IDATEF(6)=2
+            IDATEF(7)=ISEC/24
+          ENDIF
+          IDATEF(8)=0
+          IDATEF(9)=10
+        ENDIF
+        IF(NCONF.EQ.701) THEN
+!  ANALYSE NON INITIALISEE
+          IDATEF(7)=0
+          IDATEF(8)=0
+          IDATEF(9)=0
+        ENDIF
+
+!   D'APRES DOC GRIB, TABLE 5 (ECMWF), IDATEF(10)=N POUR FICHIER DE
+!    MOYENNE OU CUMUL DE N PREVISIONS OU ANALYSES (AVEC IDATEF(9)=113 OU 114)
+!   CE QUI EST ICI ADAPTE POUR FLUX PHYSIQUES CUMULES TOUS LES PAS DE TEMPS:
+!    N EST LE NOMBRE DE PAS DE TEMPS DU CUMUL
+
+        IDATEF(10)=ISTEP
+        IDATEF(11)=0
+        CALL FANDAR(IREP,NULCO,IDATEF)
+
+!  IDENTIFICATEUR DES FICHIERS D EBAUCHES
+        CALL FAUTIF(IREP,NULCO,'ARP')
+      ENDIF
+
+!     ---------------------------------------------------------------
+
+!*    2.0   WRITE GRID POINT FIELDS ON *FA* FILE
+!     -------------------------------------
+
+
+      IDIMG=NDLON*(NDGLG+2)
+      IFLD=0
+
+!*       2.1   WRITE 2 D FIELDS
+
+      IFLW=1
+! STRSU
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,STRSU)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=STRSU(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=2
+! STRSV
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,STRSV)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=STRSV(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=3
+! FCHAS
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FCHAS(1,1))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=FCHAS(J,1)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+      DO JSG=1,NTSSG
+        IFLD=IFLD+1
+        IF(MYPROC.NE.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FCHAS(1,JSG+1))
+        ELSE
+          DO J=1,NGPTOT
+            ZREALG(J)=FCHAS(J,JSG+1)
+          ENDDO
+        ENDIF
+        IF(MYPROC.EQ.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+          WRITE(CLPREF,'(''SU'',I2.2)')JSG
+          CALL FAIENC(IREP,NULCO,CLPREF,0,CLNCHP(IFLW),ZREALG,.FALSE.)
+        ENDIF
+      ENDDO
+
+      IFLW=4
+! FRSOS
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FRSOS(1,1))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=FRSOS(J,1)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+      DO JSG=1,NTSSG
+        IFLD=IFLD+1
+        IF(MYPROC.NE.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FRSOS(1,JSG+1))
+        ELSE
+          DO J=1,NGPTOT
+            ZREALG(J)=FRSOS(J,JSG+1)
+          ENDDO
+        ENDIF
+        IF(MYPROC.EQ.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+          WRITE(CLPREF,'(''SU'',I2.2)')JSG
+          CALL FAIENC(IREP,NULCO,CLPREF,0,CLNCHP(IFLW),ZREALG,.FALSE.)
+        ENDIF
+      ENDDO
+
+      IFLW=5
+! FHUMS
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FHUMS(1,1))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=FHUMS(J,1)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+      DO JSG=1,NTSSG
+        IFLD=IFLD+1
+        IF(MYPROC.NE.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FHUMS(1,JSG+1))
+        ELSE
+          DO J=1,NGPTOT
+            ZREALG(J)=FHUMS(J,JSG+1)
+          ENDDO
+        ENDIF
+        IF(MYPROC.EQ.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+          WRITE(CLPREF,'(''SU'',I2.2)')JSG
+          CALL FAIENC(IREP,NULCO,CLPREF,0,CLNCHP(IFLW),ZREALG,.FALSE.)
+        ENDIF
+      ENDDO
+
+      IFLW=6
+! RUIST
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,RUIST)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=RUIST(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=7
+! FCHLL
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FCHLL(1,1))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=FCHLL(J,1)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+      DO JSG=1,NTSSG
+        IFLD=IFLD+1
+        IF(MYPROC.NE.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FCHLL(1,JSG+1))
+        ELSE
+          DO J=1,NGPTOT
+            ZREALG(J)=FCHLL(J,JSG+1)
+          ENDDO
+        ENDIF
+        IF(MYPROC.EQ.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+          WRITE(CLPREF,'(''SU'',I2.2)')JSG
+          CALL FAIENC(IREP,NULCO,CLPREF,0,CLNCHP(IFLW),ZREALG,.FALSE.)
+        ENDIF
+      ENDDO
+
+      IFLW=8
+! FCHLN
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FCHLN(1,1))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=FCHLN(J,1)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+      DO JSG=1,NTSSG
+        IFLD=IFLD+1
+        IF(MYPROC.NE.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FCHLN(1,JSG+1))
+        ELSE
+          DO J=1,NGPTOT
+            ZREALG(J)=FCHLN(J,JSG+1)
+          ENDDO
+        ENDIF
+        IF(MYPROC.EQ.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+          WRITE(CLPREF,'(''SU'',I2.2)')JSG
+          CALL FAIENC(IREP,NULCO,CLPREF,0,CLNCHP(IFLW),ZREALG,.FALSE.)
+        ENDIF
+      ENDDO
+
+      IFLW=9
+! FCHSS
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FCHSS(1,1))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=FCHSS(J,1)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+      DO JSG=1,NTSSG
+        IFLD=IFLD+1
+        IF(MYPROC.NE.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FCHSS(1,JSG+1))
+        ELSE
+          DO J=1,NGPTOT
+            ZREALG(J)=FCHSS(J,JSG+1)
+          ENDDO
+        ENDIF
+        IF(MYPROC.EQ.IOPROC) THEN
+          CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+          WRITE(CLPREF,'(''SU'',I2.2)')JSG
+          CALL FAIENC(IREP,NULCO,CLPREF,0,CLNCHP(IFLW),ZREALG,.FALSE.)
+        ENDIF
+      ENDDO
+
+      IFLW=10
+! FHUML
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FHUML)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=FHUML(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=11
+! FHUMN
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FHUMN)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=FHUMN(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=12
+! FRLDS
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,FRLDS)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=FRLDS(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=13
+! QWPRO
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,QWPRO)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=QWPRO(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=14
+! TMAX2
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,TMAX2)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=TMAX2(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=15
+! TMIN2
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,TMIN2)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=TMIN2(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=16
+! HSNOW
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,HSNOW)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=HSNOW(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=17
+! TSUR2
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,TSUR2)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=TSUR2(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=18
+! TSTS 
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,TSTS)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=TSTS(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+
+      IFLW=19
+! TSFL 
+      IFLD=IFLD+1
+      IF(MYPROC.NE.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,0,NGPTOT,TSFL)
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J)=TSFL(J)
+        ENDDO
+      ENDIF
+      IF(MYPROC.EQ.IOPROC) THEN
+        CALL DIWRGRID_C(IOPROC,IFLD,1,IDIMG,ZREALG)
+        CALL FAIENC(IREP,NULCO,'SURF',0,CLNCHP(IFLW),ZREALG,.FALSE.)
+      ENDIF
+!     ----------------------------------------------------------------
+
+!*       4.    CLOSE FDB, SAVE FILES ETC.
+!              --------------------------
+
+      IF(MYPROC.EQ.IOPROC) THEN
+        IF(LRFILAF) THEN
+          CALL LFILAF(IREP,NULCO,.FALSE.)
+        ENDIF
+        CALL FAIRME(IREP,NULCO,'UNKNOWN')
+!JPH    NOT IMPLEMENTED AT THIS STAGE 
+!JPH    IF(LMCC03.AND.ISTEP.GT.0)THEN
+!JPH      NPIAT=GETPID()
+!JPH      WRITE(NCMAFL(1))NPIAT
+!JPH      READ(NCMAFL(2))IFLAG
+!JPH      WRITE(0,*) 'Signal received from coupler pid=',IFLAG
+!JPH      WRITE(0,*) ' If pid not equal to ',NPICP,' PROBLEM!!!'
+!JPH    ENDIF
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       5.    RESET TO ZERO
+!              -------------
+
+      CALL SUGCO0DM
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE WRCODM

@@ -1,0 +1,817 @@
+      SUBROUTINE VPOS(CDCONF,KST,KEND,KPCT,KSTART,KSTGLO,KFLDSPP,
+     &                KFLDAUX,LDFIT2,
+     &                LDFIT3,LDUVTVD,LDUVTPK,KFPCLI,PBL,LDQ,LDSNOWI,
+     &                LDSNOWO,PVALH,PVBH,KFPLEV,
+     &                PUT0,PVT0,PTT0,PTT0L,PTT0M,PQT0,PVIDT0,PSVT0,
+     &                PSPT0,PSPT0L,PSPT0M,PVORT0,PUT0L,PVT0L,PLT0,
+     &                PIT0,PAT0,PSPD0,PSVD0,POROG,PRCORI,PGM,PFPTS0,
+     &                LDMSLP,LDORO,LDGM,LDSP,LDFOL,
+     &                LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,
+     &                KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,
+     &                KLEVRHUM,KLEVSCVA,KLEVLWAT,KLEVSNOW,KLEVCLFR,
+     &                KLEVDIVE,KLEVPSI ,KLEVTETA,KLEVTHPW,KLEVVVEL,
+     &                KLEVEPTH,KLEVABSV,KLEVSTDF,KLEVSHDF,KLEVPOTV,
+     &                KLEVWEPV,KLEVVMOM,KLEVVORT,KLEVKHI ,KLEVPRES,
+     &                KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,
+     &                KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,
+     &                KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,
+     &                KLEVUA16,
+     &                KLVPUMOM,KLVPTEMP,KLVPGEOP,KLVPWIND,KLVPSHUM,
+     &                KLVPRHUM,KLVPSCVA,KLVPLWAT,KLVPSNOW,KLVPCLFR,
+     &                KLVPDIVE,KLVPPSI ,KLVPTETA,KLVPTHPW,KLVPVVEL,
+     &                KLVPEPTH,KLVPABSV,KLVPSTDF,KLVPSHDF,KLVPPOTV,
+     &                KLVPWEPV,KLVPVMOM,KLVPVORT,KLVPKHI ,KLVPPRES,
+     &                KLVPUA01,KLVPUA02,KLVPUA03,KLVPUA04,KLVPUA05,
+     &                KLVPUA06,KLVPUA07,KLVPUA08,KLVPUA09,KLVPUA10,
+     &                KLVPUA11,KLVPUA12,KLVPUA13,KLVPUA14,KLVPUA15,
+     &                KLVPUA16, 
+     &                PXLEV,KOPLEV,PGPP,KFPVT0,CDFMT)
+
+
+      USE YOMCT0   , ONLY : LIOGPP   ,LIOGAUX
+      USE YOMDIM   , ONLY : NDGSAL   ,NFLEVG   ,NFPASS   ,NPROMA   ,
+     &            NFPXLEV  ,NFPAUXB
+      USE YOMDPHY  , ONLY : NGP      ,NVRS     ,NVSF     ,NVEXTR   ,
+     &            NCEXTR
+      USE YOMIOS   , ONLY : NIOGPP   ,NPCKFGP  ,NEXPBGP  ,NIOGAUX  ,
+     &            NPCKFGX  ,NEXPBGX
+      USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF  ,NSTAAUXB
+      USE YOMPHY   , ONLY : LMPHYS
+      USE YOEPHY   , ONLY : LEPHYS
+      USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
+      USE PTRGP0   , ONLY : MRESVR0  ,MTRENU0
+      USE PTRGPD   , ONLY : MVARSF   ,MVEXTRA
+      USE YOMCST   , ONLY : RG
+      USE YOMSTA   , ONLY : RDTDZ1
+
+#ifdef DOC
+
+!**** *VPOS*  - VERTICAL POST-PROCESSING - FULL POS
+
+!     PURPOSE.
+!     --------
+!        Full-POS interface to POS, to store the post-processed fields
+!        one after the other in PGPP. Each post-processed field is treated
+!        independently.
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *VPOS*
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!               INPUT :
+!               ------
+!        CDCONF    : configuration of work
+!        KST,KEND  : first and last column of computations
+!        KPCT      : packet number
+!        KSTART    : start position in computation vector
+!        KSTGLO    : end   position in computation vector
+!        KFLDSPP   : number of post-processed fields in PGPP
+!        KFLDAUX   : number of post-processed in fields
+!        LDFIT2    : .TRUE. if fit on 2D spectral field
+!        LDFIT3    : .TRUE. if fit on 3D spectral field
+!        LDUVTVD   : .TRUE. if Vorticity and divergence are computed from wind
+!        LDUVTPK   : .TRUE. if PSI and KHI are computed from wind
+!        KFPCLI    : level usage of climatology
+!            For APACHE :
+!        PBL       : depth of the PBL
+!        LDQ       : .TRUE. if Q is interpolated rather than RH
+!        LDSNOWI   : .TRUE. if snow in input
+!        LDSNOWO   : .TRUE. if snow in output
+!        PVALH     : output vertical function *A*
+!        PVBH      : output vertical function *B*
+!        KFPLEV    : number of output vertical levels
+!             -----------
+!        PUT0      : zonal wind time t
+!        PVT0      : meridional wind time t
+!        PTT0      : temperature time t
+!        PQT0      : humidity time t
+!        PVIDT0    : divergence  time t
+!        PVORT0    : vorticity  time t
+!        PSVT0     : passiv scalars time t
+!        PSPT0     : surface pressure variable time t
+!        PWT0      : liquid water time t
+!        PST0      : solid water time t
+!   --  Grid point help arrays
+!        POROG     : Orography
+!        PRCORI    : Coriolis force
+!        PGM       : Map factor
+!        PFPTS0    : Surface temperature based on standard atmosphere.
+!   --  longitudinal derivatives ---
+!        PTT0L     : temperature time t
+!        PSPT0L    : surface pressure variable time t
+!        PUT0L     : longitudl gradient of u compenent
+!        PVT0L     : longitudl gradient of v component
+!   --  meridional derivatives ---
+!        PTT0M     : temperature time t
+!        PSPT0M    : surface pressure variable time t
+
+!        LDMSLP    : .TRUE. if pp of mean sea level pressure
+!        LDORO     : .TRUE. if pp of orography in the model
+!        LDGM      : .TRUE. if pp of map factor
+!        LDSP      : .TRUE. if pp of surface pressure
+!        LDFOL     : .TRUE. if pp of tropopause folding ind.
+!        LDSU1     : .TRUE. if pp of surface field nr 1
+!        LDSU2     : .TRUE. if pp of surface field nr 2
+!        LDSU3     : .TRUE. if pp of surface field nr 3
+!        LDSU4     : .TRUE. if pp of surface field nr 4
+!        LDSU5     : .TRUE. if pp of surface field nr 5
+!        KLEVUMOM  : number of pp levels for U momentum
+!        KLEVVMOM  : number of pp levels for V momentum
+!        KLEVTEMP  : number of pp levels for temperature
+!        KLEVGEOP  : number of pp levels for geopotential
+!        KLEVWIND  : number of pp levels for wind     velocity
+!        KLEVSHUM  : number of pp levels for specific humidity
+!        KLEVRHUM  : number of pp levels for relative humidity
+!        KLEVSCVA  : number of pp levels for passive scalar
+!        KLEVLWAT  : number of pp levels for liquid water
+!        KLEVSNOW  : number of pp levels for snow
+!        KLEVCLFR  : number of pp levels for cloud fraction
+!        KLEVDIVE  : number of pp levels for Divergence
+!        KLEVVORT  : number of pp levels for Vorticity
+!        KLEVPSI   : number of pp levels for Potential velocity
+!        KLEVKHI   : number of pp levels for Stream function
+!        KLEVTETA  : number of pp levels for Potential temperature
+!        KLEVTHPW  : number of pp levels for theta'w
+!        KLEVVVEL  : number of pp levels for vertical velocity
+!        KLEVEPTH  : number of pp levels for Equivalent potential temperature
+!        KLEVABSV  : number of pp levels for Absolute Vorticity
+!        KLEVSTDF  : number of pp levels for Stretching Deformation
+!        KLEVSHDF  : number of pp levels for Shearing Deformation
+!        KLEVPOTV  : number of pp levels for Potential Vorticity
+!        KLEVWEPV  : number of pp levels for Wet Potential Vorticity
+!        KLEVPRES  : number of pp levels for Pressure
+!        KLEVUA01  : number of pp levels for Upper air field nr 01
+!        KLEVUA02  : number of pp levels for Upper air field nr 02
+!        KLEVUA03  : number of pp levels for Upper air field nr 03
+!        KLEVUA04  : number of pp levels for Upper air field nr 04
+!        KLEVUA05  : number of pp levels for Upper air field nr 05
+!        KLEVUA06  : number of pp levels for Upper air field nr 06
+!        KLEVUA07  : number of pp levels for Upper air field nr 07
+!        KLEVUA08  : number of pp levels for Upper air field nr 08
+!        KLEVUA09  : number of pp levels for Upper air field nr 09
+!        KLEVUA10  : number of pp levels for Upper air field nr 10
+!        KLEVUA11  : number of pp levels for Upper air field nr 11
+!        KLEVUA12  : number of pp levels for Upper air field nr 12
+!        KLEVUA13  : number of pp levels for Upper air field nr 13
+!        KLEVUA14  : number of pp levels for Upper air field nr 14
+!        KLEVUA15  : number of pp levels for Upper air field nr 15
+!        KLEVUA16  : number of pp levels for Upper air field nr 16
+!        KLVPUMOM  : level pointers for U momentum
+!        KLVPVMOM  : level pointers for V momentum
+!        KLVPTEMP  : level pointers for temperature
+!        KLVPGEOP  : level pointers for geopotential
+!        KLVPWIND  : level pointers for wind     velocity
+!        KLVPSHUM  : level pointers for specific humidity
+!        KLVPRHUM  : level pointers for relative humidity
+!        KLVPSCVA  : level pointers for passive scalar
+!        KLVPLWAT  : level pointers for liquid water
+!        KLVPSNOW  : level pointers for snow
+!        KLVPCLFR  : level pointers for cloud fraction
+!        KLVPDIVE  : level pointers for Divergence
+!        KLVPVORT  : level pointers for Vorticity
+!        KLVPPSI   : level pointers for Potential velocity
+!        KLVPKHI   : level pointers for Stream function
+!        KLVPTETA  : level pointers for Potential temperature
+!        KLVPTHPW  : level pointers for theta'w
+!        KLVPVVEL  : level pointers for vertical velocity
+!        KLVPEPTH  : level pointers for Equivalent potential temperature
+!        KLVPABSV  : level pointers for Absolute Vorticity
+!        KLVPSTDF  : level pointers for Stretching Deformation
+!        KLVPSHDF  : level pointers for Shearing Deformation
+!        KLVPPOTV  : level pointers for Potential Vorticity
+!        KLVPWEPV  : level pointers for Wet Potential Vorticity
+!        KLVPPRES  : level pointers for Pressure
+!        KLVPUA01  : level pointers for Upper air field nr 01
+!        KLVPUA02  : level pointers for Upper air field nr 02
+!        KLVPUA03  : level pointers for Upper air field nr 03
+!        KLVPUA04  : level pointers for Upper air field nr 04
+!        KLVPUA05  : level pointers for Upper air field nr 05
+!        KLVPUA06  : level pointers for Upper air field nr 06
+!        KLVPUA07  : level pointers for Upper air field nr 07
+!        KLVPUA08  : level pointers for Upper air field nr 08
+!        KLVPUA09  : level pointers for Upper air field nr 09
+!        KLVPUA10  : level pointers for Upper air field nr 10
+!        KLVPUA11  : level pointers for Upper air field nr 11
+!        KLVPUA12  : level pointers for Upper air field nr 12
+!        KLVPUA13  : level pointers for Upper air field nr 13
+!        KLVPUA14  : level pointers for Upper air field nr 14
+!        KLVPUA15  : level pointers for Upper air field nr 15
+!        KLVPUA16  : level pointers for Upper air field nr 16
+!        PXLEV     : values of the post-processing levels
+!        KOPLEV    : maximum number of post-processing levels
+!        KFPVT0    : Number of auxilary fields for vertical post-processing
+!        CDFMT    : post-processing format
+!               OUTPUT :
+!               ------
+!        PGPP      : array containing the pp field to be fitted
+
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!        RYAD EL KHATIB *METEO-FRANCE*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 94-04-08
+!        Modified : 95-01-20 Thierry Bergot (spectral filtering for all
+!                   fields in PV levels except wind component and Psi/Khi)
+!        Modified : 95-03-01 by M.Hamrud (F90 re-write)
+!        Modified : MARCH 1997 by K. YESSAD (parallelisation).
+!     ------------------------------------------------------------------
+#endif
+
+      IMPLICIT LOGICAL(L)
+
+
+!     ==== CONTROL VARIABLES ===
+
+!     LLPHY   : .TRUE. if parameterisations are active
+!     LLUAPP  : .TRUE. if any actual post-processing is requested
+
+!     LLUMOM  : .TRUE. if U momentum                         pp is requested
+!     LLVMOM  : .TRUE. if V momentum                         pp is requested
+!     LLTEMP  : .TRUE. if temperature                        pp is requested
+!     LLGEOP  : .TRUE. if geopotential                       pp is requested
+!     LLVVEL  : .TRUE. if vertical velocity                  pp is requested
+!     LLSHUM  : .TRUE. if specific humidity                  pp is requested
+!     LLRHUM  : .TRUE. if relative humidity                  pp is requested
+!     LLSCVA  : .TRUE. if passive scalar                     pp is requested
+!     LLLWAT  : .TRUE. if liquid water                       pp is requested
+!     LLSNOW  : .TRUE. if snow                               pp is requested
+!     LLCLFR  : .TRUE. if cloud fraction                     pp is requested
+!     LLTHPW  : .TRUE. if theta'w                            pp is requested
+!     LLWIND  : .TRUE. if wind     velocity                  pp is requested
+!     LLDIVE  : .TRUE. if Divergence                         pp is requested
+!     LLVORT  : .TRUE. if Vorticity                          pp is requested
+!     LLPSI   : .TRUE. if Potential velocity                 pp is requested
+!     LLKHI   : .TRUE. if Stream function                    pp is requested
+!     LLTETA  : .TRUE. if Potential temperature              pp is requested
+!     LLEPTH  : .TRUE. if Equivalent potential temperature   pp is requested
+!     LLABSV  : .TRUE. if Absolute Vorticity                 pp is requested
+!     LLSTDF  : .TRUE. if Stretching Deformation             pp is requested
+!     LLSHDF  : .TRUE. if Shearing Deformation               pp is requested
+!     LLPOTV  : .TRUE. if Potential Vorticity                pp is requested
+!     LLWEPV  : .TRUE. if Wet Potential Vorticity            pp is requested
+!     LLPRES  : .TRUE. if Pressure                           pp is requested
+!     LLUA01  : .TRUE. if upper air field nr 1               pp is requested
+!     LLUA02  : .TRUE. if upper air field nr 2               pp is requested
+!     LLUA03  : .TRUE. if upper air field nr 3               pp is requested
+!     LLUA04  : .TRUE. if upper air field nr 4               pp is requested
+!     LLUA05  : .TRUE. if upper air field nr 5               pp is requested
+!     LLUA06  : .TRUE. if upper air field nr 6               pp is requested
+!     LLUA07  : .TRUE. if upper air field nr 7               pp is requested
+!     LLUA08  : .TRUE. if upper air field nr 8               pp is requested
+!     LLUA09  : .TRUE. if upper air field nr 9               pp is requested
+!     LLUA10  : .TRUE. if upper air field nr 10              pp is requested
+!     LLUA11  : .TRUE. if upper air field nr 11              pp is requested
+!     LLUA12  : .TRUE. if upper air field nr 12              pp is requested
+!     LLUA13  : .TRUE. if upper air field nr 13              pp is requested
+!     LLUA14  : .TRUE. if upper air field nr 14              pp is requested
+!     LLUA15  : .TRUE. if upper air field nr 15              pp is requested
+!     LLUA16  : .TRUE. if upper air field nr 16              pp is requested
+
+      LOGICAL LLSCVA(NFPASS), LLDUMSV(NFPASS)
+      INTEGER ISVPP(NFPASS)
+      CHARACTER*1 CDCONF,CDFMT*5
+      REAL PXLEV(KOPLEV)
+      INTEGER KLEVSCVA(NFPASS), ILEVDUMSV(NFPASS)
+      INTEGER KLVPUMOM(KLEVUMOM), KLVPTEMP(KLEVTEMP), KLVPGEOP(KLEVGEOP)
+      INTEGER KLVPWIND(KLEVWIND), KLVPSHUM(KLEVSHUM), KLVPRHUM(KLEVRHUM)
+      INTEGER KLVPLWAT(KLEVLWAT), KLVPSNOW(KLEVSNOW), KLVPCLFR(KLEVCLFR)
+      INTEGER KLVPDIVE(KLEVDIVE), KLVPPSI (KLEVPSI ), KLVPTETA(KLEVTETA)
+      INTEGER KLVPVORT(KLEVVORT), KLVPKHI (KLEVKHI ), KLVPPRES(KLEVPRES)
+      INTEGER KLVPTHPW(KLEVTHPW), KLVPVVEL(KLEVVVEL), KLVPEPTH(KLEVEPTH)
+      INTEGER KLVPABSV(KLEVABSV), KLVPSTDF(KLEVSTDF), KLVPSHDF(KLEVSHDF)
+      INTEGER KLVPPOTV(KLEVPOTV), KLVPWEPV(KLEVWEPV), KLVPVMOM(KLEVVMOM)
+      INTEGER KLVPUA01(KLEVUA01), KLVPUA02(KLEVUA02), KLVPUA03(KLEVUA03)
+      INTEGER KLVPUA04(KLEVUA04), KLVPUA05(KLEVUA05), KLVPUA06(KLEVUA06)
+      INTEGER KLVPUA07(KLEVUA07), KLVPUA08(KLEVUA08), KLVPUA09(KLEVUA09)
+      INTEGER KLVPUA10(KLEVUA10), KLVPUA11(KLEVUA11), KLVPUA12(KLEVUA12)
+      INTEGER KLVPUA13(KLEVUA13), KLVPUA14(KLEVUA14), KLVPUA15(KLEVUA15)
+      INTEGER KLVPUA16(KLEVUA16)
+      INTEGER KLVPSCVA(NFPXLEV,NFPASS)
+      REAL PVALH(0:KFPLEV), PVBH(0:KFPLEV)
+
+
+!     ==== MODEL FIELDS ===
+
+      REAL    PUT0(NPROMA,NFLEVG),      PVT0(NPROMA,NFLEVG)
+      REAL    PWT0(NPROMA,NFLEVG),      PST0(NPROMA,NFLEVG)
+      REAL    PTT0(NPROMA,NFLEVG),      PTT0L(NPROMA,NFLEVG)
+      REAL    PTT0M(NPROMA,NFLEVG)
+      REAL    PQT0(NPROMA,NFLEVG),      PLT0(NPROMA,NFLEVG)
+      REAL    PIT0(NPROMA,NFLEVG),      PAT0(NPROMA,NFLEVG)
+      REAL    PSPD0(NPROMA,NFLEVG),     PSVD0(NPROMA,NFLEVG)
+      REAL    PVIDT0(NPROMA,NFLEVG),    PVORT0(NPROMA,NFLEVG)
+      REAL    PUT0L(NPROMA,NFLEVG), PVT0L(NPROMA,NFLEVG)
+      REAL    PSVT0(NPROMA,NFLEVG,NFPASS)
+      REAL    PSPT0(NPROMA),           PSPT0L(NPROMA)
+      REAL    PSPT0M(NPROMA)
+
+      REAL    POROG(NPROMA), PRCORI(NPROMA), PGM(NPROMA)
+      REAL    PFPTS0(NPROMA)
+
+!     External orography and surface temperature for post-processing :
+      REAL    ZXTSURF(NPROMA), ZXTCORR(NPROMA)
+      REAL    ZIOROG(NPROMA), ZITSURF(NPROMA)
+      REAL    ZGPP(NPROMA,NGP)
+
+!    Warning: if LSPRT is .TRUE., then PTT0L and PTT0M contain the
+!             gradients of 'TV' rather than those of T
+
+
+!     ==== POST-PROCESSED FIELDS ===
+
+      REAL     PGPP(NPROMA,KFLDSPP)
+      REAL     ZFP (NPROMA,KFLDSPP+NFPAUXB)
+
+!     ==== WORKING ARRAYS ===
+
+      REAL    ZSURF(NPROMA)
+      REAL    ZSVPP(NPROMA,NFPXLEV,NFPASS)
+
+      INTERFACE
+#include "sc2rdg.h"
+#include "sc2wrg.h"
+      END INTERFACE
+
+!     ------------------------------------------------------------------
+
+!*       1.    PREPARATIONS
+!              ------------
+
+
+!        1.2   INTERFACE TO SURFACE VARIABLES ARRAY
+
+      IEXTPTR=1
+      LLPHY=LMPHYS.OR.LEPHYS
+      IF( CDCONF.EQ.'H'.OR.CDCONF.EQ.'S'.OR.
+     &   ( NVEXTR.GT.0.AND.NCEXTR.GT.0 ) ) THEN
+
+        ZDTDZSG=RDTDZ1/RG
+        ZMDTDZSG=-ZDTDZSG
+        CALL SC2RDG(NPROMA,KPCT,NGP,NIOGPP,NDGSAL,GPPBUF,
+     &   NLENGPPB,NSTAGPPB(KPCT)+(KSTGLO-KSTART)*NGP,LIOGPP,
+     &   KST,KEND,NPCKFGP,NEXPBGP,ZGPP)
+        DO JROF=KST,KEND
+! not used for LECMWF:  ZITSURF substituted by T1(NFLEV-1)
+!                       ZXTSURF not used (only one T profile )
+          ZITSURF(JROF)=ZGPP(JROF,MRESVR0-1+NVRS)
+          ZXTSURF(JROF)=ZGPP(JROF,MTRENU0)
+          ZIOROG (JROF)=ZGPP(JROF,MVARSF-1+NVSF)
+        ENDDO
+
+        DO JROF=KST,KEND
+          ZXTCORR(JROF)=ZITSURF(JROF)+
+     &     ZDTDZSG*(POROG(JROF)-ZIOROG(JROF))
+        ENDDO
+
+        IF ( NVEXTR.GT.0.AND.NCEXTR.GT.0 ) THEN
+          IEXTPTR=MVEXTRA
+        ENDIF
+
+      ENDIF
+
+!        1.3   MANAGE OUTPUT ARRAYS/WORKFILES
+
+      LLIO=LIOGAUX.AND.NFPAUXB.GT.0
+
+
+!*       2.    FIND 3D FIELDS TO BE POST-PROCESS AND COMPUTE ADRESSES
+!              ------------------------------------------------------
+
+      LLDIM=.FALSE.
+      LLUVDZ=LDUVTVD.AND.LDFIT3
+      IF ((CDCONF.EQ.'V').AND.(CDFMT.NE.'MODEL')) THEN
+        LLDER=.TRUE.
+      ELSE
+        LLDER=.FALSE.
+      ENDIF
+      ISPE=1
+      IAUX=KFLDSPP+1
+      IPROMA=1
+      CALL CPVPOSPR(LLDIM,ISPE,IAUX,IPROMA,LDFIT2,LDFIT3,LLUVDZ,
+     &              LDMSLP,LDORO,LDGM,LDSP,LDFOL,
+     &              LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,
+     &              KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,
+     &              KLEVRHUM,KLEVSCVA,KLEVLWAT,KLEVSNOW,KLEVCLFR,
+     &              KLEVDIVE,KLEVPSI ,KLEVTETA,KLEVTHPW,KLEVVVEL,
+     &              KLEVEPTH,KLEVABSV,KLEVSTDF,KLEVSHDF,KLEVPOTV,
+     &              KLEVWEPV,KLEVVMOM,KLEVVORT,KLEVKHI ,KLEVPRES,
+     &              KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,
+     &              KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,
+     &              KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,
+     &              KLEVUA16,
+     &              LLUMOM,LLVMOM,LLTEMP,LLLWAT,LLSNOW,LLCLFR,LLGEOP,
+     &              LLWIND,LLSHUM,LLRHUM,LLDIVE,LLVORT,LLPSI ,LLKHI ,
+     &              LLTETA,LLTHPW,LLVVEL,LLEPTH,LLABSV,LLSTDF,LLSHDF,
+     &              LLPOTV,LLWEPV,LLSCVA,LLPRES,LLUA01,LLUA02,LLUA03,
+     &              LLUA04,LLUA05,LLUA06,LLUA07,LLUA08,LLUA09,LLUA10,
+     &              LLUA11,LLUA12,LLUA13,LLUA14,LLUA15,LLUA16,
+     &              IUPP,IVBB,ITPP,IQPP,IWPP,ISPP,IAPP,
+     &              IGEOP,IWIND,IHRL,ISVPP,IDIV,IVORB,IDIVB,IVOR,
+     &              IPSI,IKHIB,IPSIB,IKHI,ITETA,ITHPW,IVVEL,IEPTH,
+     &              IABSV,IABSB,ISTDF,ISHDF,IPOTV,IWEPV,ISEAP,IORO,
+     &              IGM,ISP,IFOL,IUAP,IUA01,IUA02,IUA03,IUA04,IUA05,
+     &              IUA06,IUA07,IUA08,IUA09,IUA10,IUA11,IUA12,IUA13,
+     &              IUA14,IUA15,IUA16,
+     &              ISU01,ISU02,ISU03,ISU04,ISU05,
+     &              IFLDGT1,IFLDPDG,ISPAFP,ISPDFP,ISPBFP,IFLDGT0,IFLDYN,
+     &              IAVECFP,IBVECFP,IASCAFP,IBSCAFP,ILEI,ILED,
+     &              IAUX3FP,IGT03FP,LLDER)
+
+      DO JVAR=NFPASS,1,-1
+        IF (LLSCVA(JVAR)) THEN
+          ISVPP0=ISVPP(JVAR)
+        ENDIF
+      ENDDO
+
+      LLLDIV=LLDIVE.AND.(.NOT.LDUVTVD.OR..NOT.LDFIT3)
+      LLLVOR=LLVORT.AND.(.NOT.LDUVTVD.OR..NOT.LDFIT3)
+      LLLABS=LLABSV.AND.(.NOT.LDUVTVD.OR..NOT.LDFIT3)
+      LLLSCVA=.FALSE.
+      DO JVAR=1,NFPASS
+        IF (LLSCVA(JVAR)) THEN
+          LLLSCVA=.TRUE.
+        ENDIF
+      ENDDO
+
+      LLUAPP=LLUMOM.OR.LLTEMP.OR.LLLWAT.OR.LLSNOW.OR.LLCLFR.OR.LLGEOP
+     &   .OR.LLWIND.OR.LLSHUM.OR.LLRHUM.OR.LLLSCVA.OR.LLLVOR
+     &   .OR.LLLDIV.OR.LLTETA.OR.LLTHPW.OR.LLVVEL.OR.LLEPTH
+     &   .OR.LLLABS.OR.LLSTDF.OR.LLSHDF.OR.LLPOTV.OR.LLWEPV.OR.LLVMOM
+     &   .OR.LLPRES.OR.LLUA01.OR.LLUA02.OR.LLUA03.OR.LLUA04.OR.LLUA05
+     &   .OR.LLUA06.OR.LLUA07.OR.LLUA08.OR.LLUA09.OR.LLUA10.OR.LLUA11
+     &   .OR.LLUA12.OR.LLUA13.OR.LLUA14.OR.LLUA15.OR.LLUA16
+     &   .OR.LDSU1.OR.LDSU2.OR.LDSU3.OR.LDSU4.OR.LDSU5
+     &   .OR.LDSP.OR.LDMSLP.OR.LDFOL
+
+
+!*       4.    PERFORM VERTICAL POST-PROCESSING
+!              --------------------------------
+
+      LLDUMM=.FALSE.
+      ILEVDUMM=0
+      ILVPDUMM=1
+      DO JVAR=1,NFPASS
+        LLDUMSV(JVAR)=.FALSE.
+        ILEVDUMSV(JVAR)=0
+      ENDDO
+
+!*       4.1   BASIC VARIABLES
+
+      IF (LLUAPP) THEN
+        CALL POS(CDCONF,KST,KEND,PXLEV,KOPLEV,NFPXLEV,
+     &   PBL,LDQ,LDSNOWI,LDSNOWO,PVALH,PVBH,KFPLEV,
+     &   ZIOROG,ZITSURF,ZXTSURF,ZXTCORR,LDSP,
+     &   LDMSLP,LDFOL,LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,
+     &   LLUMOM,LLTEMP,LLGEOP,LLVVEL,LLSHUM,LLRHUM,
+     &   LLSCVA,LLLWAT,LLSNOW,LLCLFR,LLTHPW,LLTETA,
+     &   LLEPTH,LLSTDF,LLSHDF,LLPOTV,LLWEPV,LLPRES,
+     &   LLUA01,LLUA02,LLUA03,LLUA04,LLUA05,LLUA06,LLUA07,LLUA08,
+     &   LLUA09,LLUA10,LLUA11,LLUA12,LLUA13,LLUA14,LLUA15,LLUA16,
+     &   LLLDIV,LLLVOR,LLWIND,
+     &   PUT0,PVT0,PTT0,PTT0L,PTT0M,PQT0,PVIDT0,PSVT0,PSPT0,
+     &   PSPT0L,PSPT0M,PVORT0,PUT0L,PVT0L,PLT0,PIT0,PAT0,
+     &   PSPD0,PSVD0,POROG,PRCORI,PGM,
+     &   KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVVVEL,KLEVSHUM,KLEVRHUM,
+     &   KLEVSCVA,KLEVLWAT,KLEVSNOW,KLEVCLFR,KLEVTHPW,KLEVTETA,
+     &   KLEVEPTH,KLEVSTDF,KLEVSHDF,KLEVPOTV,KLEVWEPV,KLEVPRES,
+     &   KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,KLEVUA06,
+     &   KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,KLEVUA11,KLEVUA12,
+     &   KLEVUA13,KLEVUA14,KLEVUA15,KLEVUA16,
+     &   KLEVDIVE,KLEVVORT,KLEVWIND,
+     &   KLVPUMOM,KLVPTEMP,KLVPGEOP,KLVPVVEL,KLVPSHUM,KLVPRHUM,
+     &   KLVPSCVA,KLVPLWAT,KLVPSNOW,KLVPCLFR,KLVPTHPW,KLVPTETA,
+     &   KLVPEPTH,KLVPSTDF,KLVPSHDF,KLVPPOTV,KLVPWEPV,KLVPPRES,
+     &   KLVPUA01,KLVPUA02,KLVPUA03,KLVPUA04,KLVPUA05,KLVPUA06,
+     &   KLVPUA07,KLVPUA08,KLVPUA09,KLVPUA10,KLVPUA11,KLVPUA12,
+     &   KLVPUA13,KLVPUA14,KLVPUA15,KLVPUA16,    
+     &   KLVPDIVE,KLVPVORT,KLVPWIND,
+     &   ZFP(1,IUPP ),ZFP(1,IVBB ),ZFP(1,ITPP ),ZFP(1,IQPP),
+     &   ZFP(1,IGEOP),ZFP(1,IHRL),ZFP(1,IVVEL),ZSVPP,ZFP(1,ISEAP),
+     &   ZFP(1,IWPP ),ZFP(1,ISPP ),ZFP(1,IAPP ),ZFP(1,ITHPW),
+     &   ZFP(1,IFOL ),ZFP(1,ISU01),ZFP(1,ISU02),ZFP(1,ISU03),
+     &   ZFP(1,ISU04),ZFP(1,ISU05),ZFP(1,ITETA),ZFP(1,IEPTH),
+     &   ZFP(1,ISTDF),ZFP(1,ISHDF),ZFP(1,IPOTV),ZFP(1,IWEPV),
+     &   ZFP(1,IUAP ),ZFP(1,IUA01),ZFP(1,IUA02),ZFP(1,IUA03),
+     &   ZFP(1,IUA04),ZFP(1,IUA05),ZFP(1,IUA06),ZFP(1,IUA07),
+     &   ZFP(1,IUA08),ZFP(1,IUA09),ZFP(1,IUA10),ZFP(1,IUA11),
+     &   ZFP(1,IUA12),ZFP(1,IUA13),ZFP(1,IUA14),ZFP(1,IUA15),
+     &   ZFP(1,IUA16),
+     &   ZFP(1,IDIV ),ZFP(1,IVOR ),ZFP(1,IWIND),ZFP(1,ISP),
+     &   ZGPP(1,IEXTPTR))
+
+        IP=0
+        DO JVAR=1,NFPASS
+          IF (LLSCVA(JVAR)) THEN
+            DO JLEV=1,KLEVSCVA(JVAR)
+              IP=IP+1
+              DO JL=KST,KEND
+                ZFP(JL,ISVPP0-1+IP)=ZSVPP(JL,JLEV,JVAR)
+              ENDDO
+            ENDDO
+          ENDIF
+        ENDDO
+
+      ENDIF
+
+!*       4.2   DIVERGENCE
+
+      IF (LDUVTVD.AND.LLDIVE.AND.LDFIT3) THEN
+        CALL POS(CDCONF,KST,KEND,PXLEV,KOPLEV,NFPXLEV,
+     &   PBL,LDQ,LDSNOWI,LDSNOWO,PVALH,PVBH,KFPLEV,
+     &   ZIOROG,ZITSURF,ZXTSURF,ZXTCORR,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,
+     &   LLDIVE,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMSV,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   PUT0,PVT0,PTT0,PTT0L,PTT0M,PQT0,PVIDT0,PSVT0,PSPT0,
+     &   PSPT0L,PSPT0M,PVORT0,PUT0L,PVT0L,PLT0,PIT0,PAT0,
+     &   PSPD0,PSVD0,POROG,PRCORI,PGM,
+     &   KLEVDIVE,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMSV,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   KLVPDIVE,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   KLVPSCVA,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,
+     &   ZFP(1,IDIV),ZFP(1,IVORB),ZPP,ZPP,ZPP,ZPP,ZPP,ZSVPP,
+     &   ZSURF,ZPP,ZPP,ZPP,
+     &   ZPP,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZSURF,ZPP)
+      ENDIF
+
+!*       4.3   VORTICITY
+
+      IF (LDUVTVD.AND.LLVORT.AND.LDFIT3) THEN
+        CALL POS(CDCONF,KST,KEND,PXLEV,KOPLEV,NFPXLEV,
+     &   PBL,LDQ,LDSNOWI,LDSNOWO,PVALH,PVBH,KFPLEV,
+     &   ZIOROG,ZITSURF,ZXTSURF,ZXTCORR,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,
+     &   LLVORT,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMSV,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   PUT0,PVT0,PTT0,PTT0L,PTT0M,PQT0,PVIDT0,PSVT0,PSPT0,
+     &   PSPT0L,PSPT0M,PVORT0,PUT0L,PVT0L,PLT0,PIT0,PAT0,
+     &   PSPD0,PSVD0,POROG,PRCORI,PGM,
+     &   KLEVVORT,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMSV,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   KLVPVORT,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   KLVPSCVA,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,
+     &   ZFP(1,IVOR),ZFP(1,IDIVB),ZPP,ZPP,ZPP,ZPP,ZPP,ZSVPP,
+     &   ZSURF,ZPP,ZPP,ZPP,
+     &   ZPP,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZSURF,ZPP)
+      ENDIF
+
+!*       4.4   ABSOLUTE VORTICITY
+
+      IF (LDUVTVD.AND.LLABSV.AND.LDFIT3) THEN
+        CALL POS(CDCONF,KST,KEND,PXLEV,KOPLEV,NFPXLEV,
+     &   PBL,LDQ,LDSNOWI,LDSNOWO,PVALH,PVBH,KFPLEV,
+     &   ZIOROG,ZITSURF,ZXTSURF,ZXTCORR,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,
+     &   LLABSV,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMSV,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   PUT0,PVT0,PTT0,PTT0L,PTT0M,PQT0,PVIDT0,PSVT0,PSPT0,
+     &   PSPT0L,PSPT0M,PVORT0,PUT0L,PVT0L,PLT0,PIT0,PAT0,
+     &   PSPD0,PSVD0,POROG,PRCORI,PGM,
+     &   KLEVABSV,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMSV,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   KLVPABSV,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   KLVPSCVA,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,
+     &   ZFP(1,IABSV),ZFP(1,IABSB),ZPP,ZPP,ZPP,ZPP,ZPP,ZSVPP,
+     &   ZSURF,ZPP,ZPP,ZPP,
+     &   ZPP,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZSURF,ZPP)
+      ELSEIF (LLLABS) THEN
+!        Compute post-processed vorticity ; coriolis will be added
+!        just before the horizontal post-processing
+        CALL POS(CDCONF,KST,KEND,PXLEV,KOPLEV,NFPXLEV,
+     &   PBL,LDQ,LDSNOWI,LDSNOWO,PVALH,PVBH,KFPLEV,
+     &   ZIOROG,ZITSURF,ZXTSURF,ZXTCORR,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMSV,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &   LLDUMM,LLLABS,LLDUMM,
+     &   PUT0,PVT0,PTT0,PTT0L,PTT0M,PQT0,PVIDT0,PSVT0,PSPT0,
+     &   PSPT0L,PSPT0M,PVORT0,PUT0L,PVT0L,PLT0,PIT0,PAT0,
+     &   PSPD0,PSVD0,POROG,PRCORI,PGM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMSV,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &   ILEVDUMM,KLEVABSV,ILEVDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   KLVPSCVA,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &   ILVPDUMM,KLVPABSV,ILVPDUMM,
+     &   ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZSVPP,ZSURF,ZPP,ZPP,ZPP,
+     &   ZPP,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &   ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &   ZPP,ZFP(1,IABSV),ZPP,ZSURF,ZPP)
+      ENDIF
+
+!*       4.5   STREAM FUNCTION AND POTENTIAL VELOCITY
+
+      IF ((LLPSI.OR.LLKHI).AND.LDFIT3) THEN
+        IF (LDUVTPK) THEN
+          CALL POS(CDCONF,KST,KEND,PXLEV,KOPLEV,NFPXLEV,
+     &     PBL,LDQ,LDSNOWI,LDSNOWO,PVALH,PVBH,KFPLEV,
+     &     ZIOROG,ZITSURF,ZXTSURF,ZXTCORR,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,
+     &     LLPSI, LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMSV,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     PUT0,PVT0,PTT0,PTT0L,PTT0M,PQT0,PVIDT0,PSVT0,PSPT0,
+     &     PSPT0L,PSPT0M,PVORT0,PUT0L,PVT0L,PLT0,PIT0,PAT0,
+     &     PSPD0,PSVD0,POROG,PRCORI,PGM,
+     &     KLEVPSI, ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMSV,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     KLVPPSI, ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     KLVPSCVA,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     ILVPDUMM,
+     &     ZFP(1,IKHIB),ZFP(1,IPSI),ZPP,ZPP,ZPP,ZPP,ZPP,ZSVPP,
+     &     ZSURF,ZPP,ZPP,ZPP,
+     &     ZPP,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZPP,ZPP,ZPP,
+     &     ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &     ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &     ZPP,ZPP,ZPP,ZSURF,ZPP)
+        ELSE
+          CALL POS(CDCONF,KST,KEND,PXLEV,KOPLEV,NFPXLEV,
+     &     PBL,LDQ,LDSNOWI,LDSNOWO,PVALH,PVBH,KFPLEV,
+     &     ZIOROG,ZITSURF,ZXTSURF,ZXTCORR,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMSV,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLDUMM,LLDUMM,LLDUMM,LLDUMM,
+     &     LLPSI ,LLKHI ,LLDUMM,
+     &     PUT0,PVT0,PTT0,PTT0L,PTT0M,PQT0,PVIDT0,PSVT0,PSPT0,
+     &     PSPT0L,PSPT0M,PVORT0,PUT0L,PVT0L,PLT0,PIT0,PAT0,
+     &     PSPD0,PSVD0,POROG,PRCORI,PGM,
+     &     ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMSV,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMM,
+     &     ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     ILEVDUMM,ILEVDUMM,ILEVDUMM,ILEVDUMM,
+     &     KLEVPSI ,KLEVKHI ,ILEVDUMM,
+     &     ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     KLVPSCVA,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     ILVPDUMM,ILVPDUMM,ILVPDUMM,ILVPDUMM,
+     &     KLVPPSI ,KLVPKHI ,ILVPDUMM,
+     &     ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZSVPP,ZSURF,ZPP,ZPP,ZPP,
+     &     ZPP,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZSURF,ZPP,ZPP,ZPP,
+     &     ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &     ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,ZPP,
+     &     ZFP(1,IPSI),ZFP(1,IKHI),ZPP,ZSURF,ZPP)
+        ENDIF
+      ELSEIF((LLPSI.OR.LLKHI).AND..NOT.LDFIT3) THEN
+        CALL ABOR1
+     &   (' VPOS : NO POSSIBLE COMPUTATION OF (PSI,KHI) WITHOUT FIT')
+      ENDIF
+
+!*       4.6   IN-CORE 2D FIELDS
+
+
+      IF (LDORO) THEN
+        DO JROF=KST,KEND
+          ZFP(JROF,IORO)=POROG(JROF)
+        ENDDO
+      ENDIF
+
+      IF (LDGM ) THEN
+        DO JROF=KST,KEND
+          ZFP(JROF,IGM)=PGM(JROF)
+        ENDDO
+      ENDIF
+
+!*       6.    WRITE OUT FIELDS INTO BUFFERS/WORKFILES
+!              ---------------------------------------
+
+      IF (KFLDAUX.GT.0) THEN
+        DO JFLD=KFLDSPP+KFLDAUX+1,KFLDSPP+NFPAUXB
+          DO JL=KST,KEND
+            ZFP(JL,JFLD)=0.
+          ENDDO
+        ENDDO
+        LLWRIT = .TRUE.
+        CALL SC2WRG(NPROMA,KPCT,NFPAUXB,NIOGAUX,NDGSAL,
+     &   GAUXBUF,NLENAUXB,NSTAAUXB(KPCT)+(KSTGLO-KSTART)*NFPAUXB,LLIO,
+     &   KST,KEND,NPCKFGX,NEXPBGX,ZFP(1,KFLDSPP+1))
+      ENDIF
+      IF (KFLDSPP.GT.0) THEN
+        DO JFLD=1, KFLDSPP
+          DO JL=KST,KEND
+            PGPP(JL,JFLD)=ZFP(JL,JFLD) 
+          ENDDO
+        ENDDO
+      ENDIF
+
+
+!*       7.    COMPUTE ADIABATIC SURFACE TEMPERATURE
+!              -------------------------------------
+
+      IF (CDCONF.EQ.'H'.AND.KFPVT0.GT.0.AND..NOT.LLPHY) THEN
+        CALL GPOS(CDCONF,KST,KEND,PTT0,PSPT0,POROG,PFPTS0)
+      ENDIF
+
+!     ------------------------------------------------------------------
+      RETURN
+      END SUBROUTINE VPOS

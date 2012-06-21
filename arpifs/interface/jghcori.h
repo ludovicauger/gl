@@ -1,0 +1,68 @@
+      SUBROUTINE JGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,
+     &                   KSPSTA,KSPEND,KVALUE)
+
+!**** *JGHCORI*   - DIVISION OF NORMALISED BACKGROUND ERRORS
+!                   IN SPECTRAL SPACE, FOR A GIVEN ZONAL WAVENUMBER,
+!                   BY SQRT OF HORIZONTAL INVERSE CORRELATION MATRIX.
+
+!     PURPOSE.
+!     --------
+
+!        Multitasked multiplication by background covariance matrix
+
+!**   INTERFACE.
+!     ----------
+
+!        *CALL* *JGHCORI(...)*
+
+!        INPUT:
+!               LDTOUQ : .TRUE. The Q field may be modified
+!                        .FALSE. The Q field is not touched
+!               PSPVOR : Vorticity
+!               PSPDIV : Divergence 
+!               PSPT   : Temperature
+!               PSPQ   : Humidity
+!               PSPSP  : Surface Pressure
+!               KSPSTA : First spectral coefficient treated
+!               KSPEND : Last spectral coefficient treated
+!               KVALUE : JN-values for each spectral coefficient
+
+!     METHOD.
+!     -------
+
+
+!     EXTERNALS.
+!     ----------
+
+
+!     REFERENCE.
+!     ----------
+
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+
+!        F. Bouttier Meteo-France, using JGHCOR written by
+!        W. HECKLEY    *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+
+!        ORIGINAL    94-10-10.
+!        L.Isaksen   95-06-06  Reordering of spectral arrays
+!        Mats Hamrud 95-12-15  Remove NFGM .ne. 1, cleaning
+!        L.Isaksen   96-05-05  Adapted for Message Passing
+!     ------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
+      USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,FGSCNM
+      USE YOMMP    , ONLY : MYLEVS
+
+      IMPLICIT LOGICAL (L)
+
+      LOGICAL,INTENT(IN) :: LDTOUQ
+      INTEGER,INTENT(IN) :: KSPSTA,KSPEND,KVALUE(:)
+      REAL,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
+      REAL,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPSP(:)
+      END SUBROUTINE JGHCORI

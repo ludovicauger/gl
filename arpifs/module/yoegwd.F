@@ -1,0 +1,47 @@
+      MODULE YOEGWD
+
+      IMPLICIT NONE
+
+!     -----------------------------------------------------------------
+!*    ** *YOEGWD* - PARAMETERS FOR GRAVITY WAVE DRAG CALCULATIONS
+!     -----------------------------------------------------------------
+
+      INTEGER NKTOPG 
+      REAL GFRCRIT 
+      REAL GRCRIT 
+      REAL GVCRIT 
+      REAL GKDRAG 
+      REAL GKWAKE 
+      REAL GHMAX 
+      REAL GRAHILO 
+      REAL GSIGCR 
+      REAL GSSEC 
+      REAL GTSEC 
+      REAL GVSEC 
+
+
+!        * E.C.M.W.F. PHYSICS PACKAGE *
+
+!     M. J. MILLER          E.C.M.W.F.      89/12/14
+
+!  NAME     TYPE     PURPOSE
+!  ----  :  ----   : ---------------------------------------------------
+
+! GFRCRIT: CRITICAL FROUDE NUMBER
+! GRCRIT : CRITICAL RICHARDSON NUMBER FOR ONSET OF WAVE TURBULENCE.
+! GVCRIT : LOWER LIMIT FOR LOW LEVEL WIND TO BE USED FOR GWD.
+! GKDRAG : DRAG CONSTANT (PROPORTIONAL TO WAVENUMBER)
+! GKWAKE : DRAG COEFFICIENT FOR LOWLEVEL WAKE DRAG
+! GHMAX  : LIMITING HEIGHT FOR SUPERCRITICAL STRESS
+! GRAHILO: RATIO OF HIGH TO LOW LEVEL STRESS
+! GSIGCR : TOP OF LAYER FOR LOW LEVEL DRAG
+! NKTOPG : NUMBER OF TOPMOST LAYER USED TO DEFINE LOW-LEVEL FLOW
+
+!*    SECURITY PARAMETERS.
+!     --------------------
+
+! GSSEC  : TO SECURE STABILITY.
+! GTSEC  : TO SECURE THE STRESS CALCULATION.
+! GVSEC  : TO SECURE THE PROJECTION CALCULATION.
+!     -----------------------------------------------------------------
+      END MODULE YOEGWD

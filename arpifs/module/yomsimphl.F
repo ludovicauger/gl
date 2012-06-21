@@ -1,0 +1,44 @@
+      MODULE YOMSIMPHL
+
+      IMPLICIT NONE
+
+!   -----------------------------------------------------------------
+
+!*    with logical switches for simplified physical 
+!           parametrization
+
+!    LSIMPH   : switch for simplified physical parametrization 
+!    LTRAJPS  : switch for write out and read the trajectory at 
+!               t-dt for simplified physical computations in file
+!    LIOTRPS  : switch for write out and read the trajectory at 
+!               t-dt for simplified physical computations in-core
+!    LSMOOTHD : smoothing some functions in direct computation
+!    LSMOOTHA : smoothing some functions in TL and AD computations
+
+!    LCVRASP  : key for calling deep convection of simplified
+!               phys. parametrization (ACCONV)
+!    LGWDSP   : key for calling the gravity wave drag of simpl.
+!               phys. parametrization (ACDRAGL)
+!    LRAYSP   : key for calling radiation scheme of simplified
+!               phys. parametrization (ACRADS)
+!    LSTRASP  : key for calling stratiform precipitation of simpl.
+!               phys. parametrization (ACQWLSR)
+!    LVDIFSP  : key for calling the vertical turbulent diffusion
+!               of simpl. phys. param. (ACTSEC,ACDIFSP)
+!    LCLOUDS  : key for cloud parametrization
+
+
+      LOGICAL LSIMPH 
+      LOGICAL LTRAJPS 
+      LOGICAL LIOTRPS 
+      LOGICAL LSMOOTHD 
+      LOGICAL LSMOOTHA 
+      LOGICAL LCVRASP 
+      LOGICAL LGWDSP 
+      LOGICAL LRAYSP 
+      LOGICAL LSTRASP 
+      LOGICAL LVDIFSP 
+      LOGICAL LCLOUDS 
+
+!   ----------------------------------------------------------------
+      END MODULE YOMSIMPHL

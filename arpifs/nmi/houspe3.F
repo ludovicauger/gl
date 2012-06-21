@@ -1,0 +1,95 @@
+      SUBROUTINE HOUSPE3(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
+
+
+      USE YOMCT0   , ONLY : LIOHOU
+      USE YOMDIM   , ONLY : NCMAX    ,NXMAX
+      USE YOMIOS   , ONLY : NIOHOU
+      USE YOMHOUB  , ONLY : HOUBUF   ,NSTAHOUB
+
+#ifdef DOC
+
+!**** *HOUSPE3* - ROUTINE TO FORM SPECTRAL FIELDS FROM DEFINED
+!                HOUGH COEFFICIENTS, FOR A GIVEN VERTICAL MODE
+
+!     PURPOSE.   TRANSFORM FROM HOUGH SPACE TO "STANDARD SPACE"
+!     --------
+
+!**   INTERFACE.
+!     ----------
+!        *CALL* *HOUSPE3(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)*
+
+!        EXPLICIT ARGUMENTS :  PFI - HOUGH COMPONENTS        - INPUT
+!                              PVORO- VORTICITY            \
+!                              PDIVO- DIVERGENCE           \ - OUTPUT
+!                              PHGTO- GEOPOTENTIAL         \
+!                              KVMO - VERTICAL MODE INDEX    - INPUT
+!                              KM   - ZONAL WAVENUMBER INDEX - INPUT
+!        IMPLICIT ARGUMENTS :
+!        --------------------
+
+!   METHOD.     THE SPECTRUM OF HOUGH MODES IS INPUT THROUGH PFI.
+!   -------     THIS SPECTRUM IS THEN PROJECTED BACK INTO "STANDARD SPACE"
+!               BY MULTIPLYING BY THE MATRIX CONTAINING THE NORMAL MODES.
+!               THIS MATRIX HAS BEEN PREVIOUSLY COMPUTED BY SUMODE3. THE
+!               FIELDS ARE PUT INTO PVOR-PHGT.
+
+
+!     EXTERNALS.  REORDO3 - REORDER AND NORMALIZE FIELDS (TRUNCATION NXMAX)
+!     ----------  MIO...  - IO ROUTINES
+!                 MXMAOP  - MATRIX MULTIPLY ( SGEMMX )
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!        BILL HECKLEY                       *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 88-12-07
+!        CLIVE TEMPERTON : 90-01-14 : HOUSPE => HOUSPE3
+!        PASCAL MARQUET  : 91-02-15 : TRUNCATION "NXMAX"
+!        MATS  HAMRUD    : 93-02-08 : MULTITASKING, IO-SCHEME
+!        LARS  ISAKSEN   : 94-08-17 : MULTITASKING MOVED TO HIGHER LEVEL
+!     ------------------------------------------------------------------
+#endif
+      IMPLICIT LOGICAL(L)
+      REAL PVORO(2*(NCMAX+1-KM)),PDIVO(2*(NCMAX+1-KM)),
+     &     PHGTO(2*(NCMAX+1-KM))
+      REAL PFI(6*(NXMAX+1-KM)),ZFI(6*(NXMAX+1-KM))
+      REAL ZVHOU(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512)
+      INTEGER LOC
+
+!     ------------------------------------------------------------------
+
+!*       1.    GO BACK TO SPECTRAL SPACE.
+!              --------------------------
+
+
+      IREC=(KVMO-1)*(NXMAX+1)+KM+1
+      IORDR=3*(NXMAX-KM+1)
+      IF(LIOHOU) THEN
+        IBUF=LOC(ZVHOU)
+        IRLEN=((IORDR*IORDR-1)/512+1)*512
+        CALL MIOREAD(NIOHOU,IREC,IRLEN,IBUF,'WAIT')
+        CALL MXMAOP(ZVHOU,1,IORDR,PFI,2,1,ZFI,2,1,IORDR,IORDR,2)
+      ELSE
+        CALL MXMAOP(HOUBUF(NSTAHOUB(IREC)+1),1,IORDR,PFI,2,1,ZFI,2,1,
+     &   IORDR,IORDR,2)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       2.    REPLACE STATE VARIABLES.
+!              ------------------------
+
+
+      CALL REORDO3(ZFI,PVORO,PDIVO,PHGTO,KVMO,KM,-1)
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE HOUSPE3
+

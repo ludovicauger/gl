@@ -1,0 +1,8 @@
+      MODULE YOMCLR
+
+      IMPLICIT NONE
+
+
+      INTEGER NPNPPR 
+
+      END MODULE YOMCLR

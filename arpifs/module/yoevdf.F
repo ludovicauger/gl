@@ -1,0 +1,66 @@
+      MODULE YOEVDF
+
+      IMPLICIT NONE
+
+!     ------------------------------------------------------------------
+!*    ** *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*
+!     ------------------------------------------------------------------
+
+      REAL RLAM 
+      REAL RKAP 
+      REAL RCHAR 
+      REAL RVDIFTS 
+      REAL RTFREEZ 
+      REAL RZ0ICE 
+      REAL REPDU2 
+      REAL REPUST 
+      REAL RSEZ0H 
+      REAL RSEZ0Q 
+      REAL RNUM 
+      REAL RNUH 
+      REAL RNUQ 
+      REAL RENTR 
+      REAL RPAR 
+      REAL RPAR1 
+      REAL RPARSRF 
+      REAL RPARZI 
+      REAL RLAMSK 
+      LOGICAL LELWDD 
+
+!*     *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*
+!     FOR THE COMPUTATION OF VERTICAL DIFFUSION
+
+
+!     A.C.M. BELJAARS      E.C.M.W.F.    14/12/89
+
+!     OBUKHOV-L UPDATE     ACMB          26/03/90.   
+
+!     NAME        TYPE     DESCRIPTION
+!     ----        ----     -----------
+
+!     *RLAM*      REAL     *ASYMPTOTIC MIXING LENGTH FOR MOMENTUM
+!     *RKAP*      REAL     *VONKARMAN CONSTANT
+!     *RCHAR*     REAL     *CHARNOCK CONSTANT
+!     *RVDIFTS*   REAL     *FACTOR FOR TIME STEP WEIGHTING IN *VDF....*
+!     *RTFREEZ*   REAL     *TEMPERATURE AT WHICH SEA STARTS
+!                           MELTING/FREEZING
+!     *RZ0ICE*    REAL     *ROUGHNESS OVER SEA ICE
+!     *REPDU2*    REAL     *MINIMUM VELOCITY DIFFERENCE IN RI-NUMBER
+!     *REPDU2*    REAL     *MINIMUM VELOCITY DIFFERENCE IN RI-NUMBER  
+!     *REPUST*    REAL     *MINIMUM FRICTION VELOCITY (SECURITY PARAMETER)
+!     *RSEZ0H*    REAL     *ROUGHNESS LENGTH FOR HEAT OVER ROUGH SEA   
+!     *RSEZ0Q*    REAL     *ROUGHNESS LENGTH FOR MOISTURE OVER ROUGH SEA 
+!     *RNUM*      REAL     *SMOOTH SURFACE CONSTANT IN Z0M=RNUM/U*    
+!     *RNUH*      REAL     *SMOOTH SURFACE CONSTANT IN Z0H=RNUH/U*  
+!     *RNUQ*      REAL     *SMOOTH SURFACE CONSTANT IN Z0Q=RNUQ/U*    
+!     *RENTR*     REAL     *ENTRAINMENT CONSTANT          
+!     *RPAR*      REAL     *PARAMETER FOR TEMPERATURE EXCESS IN THERMAL 
+!                           AT BOUNDARY LAYER TOP      
+!     *RPAR1*     REAL     *COEFFICIENT OF (W*)**3 IN WS         
+!     *RPARSRF*   REAL     *DEPTH OF SURFACE LAYER AS FRACTION OF PBL-H 
+!     *RPARZI*    REAL     *ANSATZ FOR PBL-H IN W* COMPUTATION  
+!     *RLAMSK*    REAL     *SKIN LAYER THERMAL BULK CONDUCTIVITY (W/M2/K)
+!     *LELWDD*    LOGICAL  *TRUE WHEN LONGWAVE DOWNWARD DERIVATIVE IS
+!                           FOR SKIN TEMPERATURE  
+!     ------------------------------------------------------------------
+      END MODULE YOEVDF

@@ -1,0 +1,172 @@
+      SUBROUTINE FLGDCO(KCURPO,KPOS,KSQN,KRDBMX,KDFLMX,KFLAGS)
+
+!**** SUBROUTINE FLGDCO - COMBINED DATUM FLAGGING
+
+!          HEIKKI JARVINEN   ECMWF          15/NOV/1995
+
+!*    PURPOSE
+!     -------
+
+!        RELATIVE AND SPECIFIC HUMIDITIES ARE DERIVED FROM TEMPERATURE.
+!     IF TEMPERATURE AT THE SAME PRESSURE HAS BEEN FLAGGED (BY QUALITY
+!     CONTROL), THE SAME FLAG SHOULD BE APPLIED ALSO FOR HUMUDITY
+!     VARIABLES AT THE SAME PRESSURE. IF THE TEMPERATURE IS REJECTED,
+!     REJECT ALSO THE HUMIDITY.
+
+!**   INTERFACE
+!     ---------
+
+!     ***CALL FLGDCO(KCURPO,KPOS,KSQN,KRDBMX,KDFLMX,KFLAGS)
+!     WHERE KCURPO = POINTER TO THE REPORT IN CMA
+!           KPOS   = POINTER TO THE VARIABLE IN CMA
+!           KSQN   = SEQUENCE NUMBER OF THE VARIABLE
+!           KRDBMX = MAXIMUM REPORT DATA BASE FLAG
+!           KDFLMX = MAXIMUM DATUM FLAG
+!           KFLAGS = DATUM FLAG VALUES
+
+!        FLGDCO IS CALLED BY SUBROUTINE FLGTST
+
+!*    METHOD
+!     ------
+
+!*    EXTERNALS
+!     ---------
+
+!        FLGDMX - GET THE MAXIMUM DATUM FLAG
+!        FLGDSE - SET DATUM FLAG
+
+!**   MODIFICATIONS
+!     -------------
+!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+!     ------------------------------------------------------------------
+
+
+      USE YOMOBA   , ONLY : ROBSAR
+      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMOTP   ,
+     &            NCMNLV   ,NCMTLA   ,NCMTLO
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMESQN  ,NCMPPP
+      USE YOMLUN   , ONLY : NULOUT
+      USE YOMANCS  , ONLY : RDEGREES
+      USE YOMALIM  , ONLY : NFLLIM
+      USE YOMVNMB  , ONLY : NVNUMB
+      USE YOMSCC   , ONLY : LSCDPR
+      USE YOMNMEV  , ONLY : ND1EVENT
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTEGER IDSTA(4), IFLAGS(5), KFLAGS(5)
+
+#include "fcobs.h"
+!*
+!     ------------------------------------------------------------------
+
+!        1.       INITIALIZE
+!                 ----------
+
+!*          1.1   COMBINED FLAGGING ONLY FOR VARIABLES T/T2M
+
+      IVNM = INTREA(ROBSAR(KPOS+NCMVNM))
+      IF(IVNM.NE.NVNUMB( 8) .AND. IVNM.NE.NVNUMB(10)) GOTO 3
+
+!*          1.2   FLAGGED VARIABLES ONLY
+!                 - CONSIDER RDB-, FIRST GUESS AND DEPARTURE FLAGS
+
+      IF(KRDBMX.EQ.NFLLIM(0) .AND. KFLAGS(2).EQ.NFLLIM(0) .AND.
+     &                             KFLAGS(3).EQ.NFLLIM(0)) GOTO 3
+
+!*          1.3   CHECK FOR THE POINTERS
+
+      IHLN = INTREA(ROBSAR(KCURPO+NCMHLN))
+      IBLN = INTREA(ROBSAR(KCURPO+NCMBLN))
+      INLV = INTREA(ROBSAR(KCURPO+NCMNLV))
+      DO J = 1, INLV
+        ITEM = J
+        IPOS = KCURPO + IHLN + (J-1)*IBLN
+        ISQN = INTREA(ROBSAR(IPOS+NCMESQN))
+        IF(ISQN.EQ.KSQN) GOTO 130
+      ENDDO
+      CALL ABOR1(' FLGDCO : SEQUENCE NUMBER NOT FOUND ')
+ 130  CONTINUE
+!*
+!     ------------------------------------------------------------------
+
+!        2.       COMBINE TEMPERATURE/HUMIDITY FLAGS
+!                 ----------------------------------
+
+!*          2.1   GET HEADER INFORMATION AND START LOOP
+
+      IVCO = INTREA(ROBSAR(IPOS+NCMVCO))
+      ZPPP = ROBSAR(IPOS+NCMPPP)
+      DAT_LOOP: DO JNLV = ITEM + 1, INLV
+        IPOS = KCURPO + IHLN + (JNLV-1)*IBLN
+        ISQN = INTREA(ROBSAR(IPOS+NCMESQN))
+
+!*          2.4   CHECK VERTICAL COORDINATE
+
+        IVRF = INTREA(ROBSAR(IPOS+NCMVCO))
+        IF(IVRF.NE.IVCO) CYCLE DAT_LOOP
+        ZPRF = ROBSAR(IPOS+NCMPPP)
+        IF(ZPRF.NE.ZPPP) EXIT DAT_LOOP
+!*
+!           2.5   TEMPERATURE (T/T2M) FLAG TO HUMIDITY (RH/RH2M/Q)
+
+        IHUM = INTREA(ROBSAR(IPOS+NCMVNM))
+        IF(IHUM.EQ.NVNUMB( 5) .OR. IHUM.EQ.NVNUMB( 7) .OR.
+     &     IHUM.EQ.NVNUMB(63)) THEN
+!*
+!           2.6   REJECT HUMIDITY IF TEMPERATURE REJECTED
+
+          IRLN = INTREA(ROBSAR(KCURPO+NCMRLN))
+          CALL GEDSTA(ROBSAR(KCURPO+1),IRLN,KSQN,INSTA,IDSTA)
+          IF(IDSTA(3).EQ.1) THEN
+            CALL CHDSTA(ROBSAR(KCURPO+1),IRLN,ISQN,'  REJECT')
+            CALL CHDEVE(ROBSAR(KCURPO+1),IRLN,ISQN, ND1EVENT(25))
+          ENDIF
+!*
+!           2.7   GET THE MAXIMUM DATUM FLAG
+
+          CALL FLGDMX(ROBSAR(KCURPO+1),IRLN,ISQN,IDFLMX,IFLAGS)
+!*
+!           2.8   REPLACE FIRST GUESS DATUM FLAG
+
+          IF(IFLAGS(2).LT.KFLAGS(2)) THEN
+            CALL FLGDSE(ROBSAR(KCURPO+1),IRLN,ISQN,'FIRST',KFLAGS(2))
+            CALL CHDEVE(ROBSAR(KCURPO+1),IRLN,ISQN, ND1EVENT(25))
+            LLPRINT = .TRUE.
+          ENDIF
+!*
+!           2.9   REPLACE DEPARTURE DATUM FLAG
+
+          IF(IFLAGS(3).LT.KFLAGS(3)) THEN
+            CALL FLGDSE(ROBSAR(KCURPO+1),IRLN,ISQN,'DEPAR',KFLAGS(3))
+            CALL CHDEVE(ROBSAR(KCURPO+1),IRLN,ISQN, ND1EVENT(25))
+            LLPRINT = .TRUE.
+          ENDIF
+!*
+!           2.10  INFORM
+
+          IF(LSCDPR .AND. LLPRINT) THEN
+            IOTP = INTREA(ROBSAR(KCURPO+NCMOTP))
+            ZLAT = ROBSAR(KCURPO+NCMTLA)*RDEGREES
+            ZLON = ROBSAR(KCURPO+NCMTLO)*RDEGREES
+            WRITE(NULOUT,
+     &        '('' T-FLAGS ('',I2,1X,I2,'' ) OVERRIDE RH/Q-FLAGS ('',
+     &          I2,1X,I2,'' ) FOR OBSTYP '',I2,'' AT LAT/LON '',
+     &          2(F7.2,1X))') KFLAGS(2),KFLAGS(3),IFLAGS(2),IFLAGS(3),
+     &                        IOTP,ZLAT,ZLON
+          ENDIF
+        ENDIF
+!*
+!           2.11  CLOSE THE LOOP
+
+      ENDDO DAT_LOOP
+!*
+!     ------------------------------------------------------------------
+
+!        3.       RETURN
+!                 ------
+
+ 3    CONTINUE
+      RETURN
+      END SUBROUTINE FLGDCO

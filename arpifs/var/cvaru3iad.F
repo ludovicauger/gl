@@ -1,0 +1,150 @@
+      SUBROUTINE CVARU3IAD(LDTOUQ)
+
+!**** *CVARU3IAD*    - TRANSFORMATION OF MODEL FIELDS  *ADJOINT*
+
+!     PURPOSE.
+!     --------
+
+!        TRANSFORM FROM MODEL VARIABLES FROM X' TO X
+
+!**   INTERFACE.
+!     ----------
+
+!        *CALL* *CVARU3IAD(LDTOUQ)*
+
+!        INPUT:
+!               LDTOUQ : .TRUE.  Q field may be modified
+!                        .FALSE. Q field is not touched
+
+!     METHOD.
+!     -------
+
+
+!     EXTERNALS.
+!     ----------
+!             *STEPOAD* - div by fc errors grid-point space - adjoint
+!             *JGNRSAD* - div by fc errors spectral space - adjoint
+!             *JGCORIAD*- multiplication by SQRT of correlations (multitasked)
+
+
+!     REFERENCE.
+!     ----------
+
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+
+!        W. HECKLEY    *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL 93-06-07
+!        94-03-03 E. Andersson Multitasking spectral JG comp.
+!        94-11-01 M.Hamrud : new configurations for transform steps
+!        94-10-07 F. Bouttier  Change multitasking from N to M & interface
+!        94-10-10 M. Hamrud    Multitasking diagnostics
+!        96-05-05 L. Isaksen   Adapted for Message Passing
+!        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
+
+!     ------------------------------------------------------------------
+
+      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
+      USE YOMJG    , ONLY : LSPFCE   ,LJBENER  ,NGEOCOR
+      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH
+      USE YOMLUN   , ONLY : NULDILA  ,NULCONT
+      USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
+
+      IMPLICIT LOGICAL(L)
+
+      CHARACTER*8 CLINFO
+      INTEGER ISTA(NTASKS), IEND(NTASKS)
+      LOGICAL LDTOUQ
+      EXTERNAL JGCORIAD
+
+!     ------------------------------------------------------------------
+
+!*    3.    DE-NORMALISATION BY FORECAST ERRORS
+!*          AND VERTICAL PROJECTIONS (OPTIONAL)
+!*          -----------------------------------
+
+      IF (.NOT.LJBENER) THEN
+        IF (LSPFCE) THEN
+          CALL JGNRSI(LDTOUQ)
+        ELSE
+          CALL STEPOAD('0AA00XAG0')
+        ENDIF
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+!*    2.    SPECTRAL JG CALCULATIONS : CORRELATIONS MULTITASKED
+!           ---------------------------------------------------
+
+      IF(LMLTTH) THEN
+        ZSEC=SECOND()
+        ISEC=ZSEC*1000
+        WRITE(CLINFO,'(I8.8)') ISEC
+        CALL BUFUSER(113,CLINFO)
+      ENDIF
+      IF(NGEOCOR.EQ.1) THEN
+        IF(LMLTSK) THEN
+          ISMIN=NSPEC2/NTASKS
+          IREST=NSPEC2-NTASKS*ISMIN
+          ISTA(1)=1
+          IEND(NTASKS)=NSPEC2
+          DO JTASK = 1,NTASKS-1
+            IF (JTASK.LE.IREST) THEN
+              IEND(JTASK)=ISTA(JTASK)+ISMIN+1-1
+            ELSE
+              IEND(JTASK)=ISTA(JTASK)+ISMIN-1
+            ENDIF
+            NTSKCA(3,JTASK)=JTASK
+            NTSKCA(5,JTASK)=NSTKSZ
+            NTSKCA(7,JTASK)=NSTKINC
+            CALL TSKSTART(NTSKCA(1,JTASK),JGCORIAD,LDTOUQ,ISTA(JTASK),
+     &        IEND(JTASK))
+            ISTA(JTASK+1)=IEND(JTASK)+1
+          ENDDO
+          CALL JGCORIAD(LDTOUQ,ISTA(NTASKS),IEND(NTASKS))
+          DO JTASK = 1,NTASKS-1
+            CALL TSKWAIT(NTSKCA(1,JTASK))
+          ENDDO
+        ELSE
+          CALL JGCORIAD(LDTOUQ,1,NSPEC2)
+        ENDIF
+      ELSEIF(NGEOCOR.EQ.2) THEN
+        IDUM=-99
+        M=0
+        CALL LFIOUV(IREP,NULDILA,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,
+     &              .FALSE.,1,NSMAX+1,IBIDON)
+        CALL LFIOUV(IREP,NULCONT,.TRUE.,'MATCONT','UNKNOWN',.TRUE.,
+     &              .FALSE.,1,NSMAX+1,IBIDON)
+        IF(LMLTSK) THEN
+          DO JTASK = 1,NTASKS-1
+            NTSKCA(3,JTASK)=JTASK
+            NTSKCA(5,JTASK)=NSTKSZ
+            NTSKCA(7,JTASK)=NSTKINC
+            CALL TSKSTART(NTSKCA(1,JTASK),JGCORIAD,LDTOUQ,IDUM,IDUM)
+          ENDDO
+          CALL JGCORIAD(LDTOUQ,IDUM,IDUM)
+          DO JTASK = 1,NTASKS-1
+            CALL TSKWAIT(NTSKCA(1,JTASK))
+          ENDDO
+        ELSE
+          CALL JGCORIAD(LDTOUQ,IDUM,IDUM)
+        ENDIF
+        CALL LFIFER(IREP,NULDILA,'UNKNOWN')
+        CALL LFIFER(IREP,NULCONT,'UNKNOWN')
+      ENDIF
+      IF(LMLTTH) THEN
+        ZSEC=SECOND()
+        ISEC=ZSEC*1000
+        WRITE(CLINFO,'(I8.8)') ISEC
+        CALL BUFUSER(114,CLINFO)
+      ENDIF
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE CVARU3IAD

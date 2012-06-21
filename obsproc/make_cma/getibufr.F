@@ -1,0 +1,247 @@
+      SUBROUTINE GETIBUFR(PREPORT ,KREPORT ,KREPLEN ,
+     &                    PIGLOBUF,KIGLOBUF,KIGLBUFL,KIGLBUFP,
+     &                    KIBUFMEL,KNOIBUFM,KBUFMSQ ,
+     &                    KSLOT   ,KPASS   ,LDFILE  ,LDEND    )  
+
+!**** SUBROUTINE GETIBUFR - GET INPUT BUFR REPORT
+
+!        D. VASILJEVIC     ECMWF     04/07/94
+
+!     PURPOSE
+!     -------
+
+!        GET AN INPUT BUFR REPORT EITHER FROM A FILE OR ARRAY
+
+!**   INTERFACE
+!     ---------
+
+!        CALL GETIBUFRR(PREPORT ,KREPORT ,KREPLEN ,
+!                       PIGLOBUF,KIGLOBUF,KIGLBUFP,
+!                       KIBUFMEL,KNOIBUFM,KBUFMSQ ,
+!                       KPASS   ,LDFILE  ,LDEND    )  
+!     WHERE:
+!           PREPORT  = REPORT'S ARRAY
+!           KREPORT  = REPORT'S ARRAY
+!           KREPLEN  = CURRENT REPORT'S LEN.
+!           PIGLOBUF = GLOBAL BUFR ARRAY
+!           KIGLOBUF = GLOBAL BUFR ARRAY
+!           KIGLBUFL = LENGTH OF GLOBAL BUFR ARRAY
+!           KIGLBUFP = CURRENT OF THE GLOBAL BUFR ARRAY
+!           KIBUFMEL =
+!           KNOIBUFM =
+!           KBUFMSQ  =
+!           KPASS    =
+!           LDFILE   =
+!           LDEND    =
+
+!        GETIBUFR IS CALLED BY SUBROUTINES:
+
+!     METHOD
+!     ------
+
+!        SIMPLE READ IN/COPY OF A BUFR REPORT.
+
+!     EXTERNALS
+!     ---------
+
+!        IOREQ  - IO
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+
+      USE COMBUFR  , ONLY : NMXGIBUL ,NMXGRBUL ,NMXBR    ,NPBFLI   ,
+     &            LCONVF   ,LTOVSF   ,LSCATF   ,LSSMIF   ,LAUXBF   ,
+     &            LIBUFMER
+      USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CSCATIO  ,CSSMIIO  ,
+     &            CA1BUIO  ,CFBBOI
+      USE YOMIOD   , ONLY : NOUT     ,NCONVIO  ,NTOVSIO  ,NSCATIO  ,
+     &            NSSMIIO  ,NA1BUIO  ,NFBBOI   ,NIORQTYP ,NFILETYP
+
+#include "implic.h"
+      REAL
+     & PREPORT (NPBFLI  )
+
+     & ,PIGLOBUF(NMXGRBUL)
+
+!-----------------------------------------------------------------------
+
+      INTEGER
+     & KREPORT (NPBFLI  )
+
+     & ,KIGLOBUF(NMXGIBUL)
+
+     & ,KIBUFMEL(NMXBR   )
+!*
+!-----------------------------------------------------------------------
+
+!        1.             GET A BUFR REPORT FROM A FILE
+!                       -----------------------------
+
+      IF(LIBUFMER)                                    GO TO 2
+
+!*          1.1         SEE WHICH FILE TO READ
+
+      IORQTYP    = NIORQTYP(11)
+      IFILETYP   = NFILETYP( 3)
+      CLFILEN    = 'BUFR'
+
+!*          1.1.1       CONVENTIONAL OBS. FILE
+
+      IF(KPASS     .EQ.1)                   THEN
+        IF(LCONVF(KSLOT))                     THEN
+          IFILE  = NCONVIO(KSLOT)
+          CLFILE = CCONVIO(KSLOT)
+          LDFILE = .TRUE.  
+        ELSE
+          LDFILE = .FALSE.  
+        ENDIF
+      ENDIF
+
+!*          1.1.2       TOVS OBS. FILE
+
+      IF(KPASS.EQ.2)                        THEN
+        IF(LTOVSF(KSLOT))                     THEN
+          IFILE  = NTOVSIO(KSLOT)
+          CLFILE = CTOVSIO(KSLOT)
+          LDFILE = .TRUE.  
+        ELSE
+          LDFILE = .FALSE.  
+        ENDIF
+      ENDIF
+
+!*          1.1.3       SCAT. OBS. FILE
+
+      IF(KPASS.EQ.3)                        THEN
+        IF(LSCATF(KSLOT))                     THEN
+          IFILE  = NSCATIO(KSLOT)
+          CLFILE = CSCATIO(KSLOT)
+          LDFILE = .TRUE.  
+        ELSE
+          LDFILE = .FALSE.  
+        ENDIF
+      ENDIF
+
+!*          1.1.4       SSMI OBS. FILE
+
+      IF(KPASS.EQ.4)                        THEN
+        IF(LSSMIF(KSLOT))                     THEN
+          IFILE  = NSSMIIO(KSLOT)
+          CLFILE = CSSMIIO(KSLOT)
+          LDFILE = .TRUE.  
+        ELSE
+          LDFILE = .FALSE.  
+        ENDIF
+      ENDIF
+
+!*          1.1.5       AUX. OBS. FILE
+
+      IF(KPASS.EQ.5)                        THEN
+        IF(LAUXBF(KSLOT))                     THEN
+          IFILE  = NA1BUIO(KSLOT)
+          CLFILE = CA1BUIO(KSLOT)
+          LDFILE = .TRUE.  
+        ELSE
+          LDFILE = .FALSE.  
+        ENDIF
+      ENDIF
+
+!*          1.1.6       FEEDBACK OBS. FILE
+
+      IF(KPASS.EQ.6)                        THEN
+!        IF(LAUXBF)                            THEN
+        IFILE  = NFBBOI (KSLOT)
+        CLFILE = CFBBOI (KSLOT)
+        LDFILE = .TRUE.  
+!        ELSE
+!           LDFILE = .FALSE.  
+!        ENDIF
+      ENDIF
+
+!*          1.2         READ
+
+      IF(.NOT.LDFILE)                             GO TO 3
+      ILENIN     = NPBFLI
+      ILENOUT    = ILENIN
+      IBUFUNT    = 0
+      CALL IOREQ (IORQTYP,IFILETYP,CLFILEN,IFILE,CLFILE,
+     &            KREPORT,ILENIN,ILENOUT,IBUFUNT)
+!    1            PREPORT,ILENIN,ILENOUT,IBUFUNT)
+
+!*          1.2.1       NORMAL IO COMPLITION
+
+      IF(IBUFUNT.EQ.-1)          THEN
+        LDEND    = .FALSE.
+        KREPLEN  = ILENOUT
+        GO TO 3
+      ENDIF
+
+!*          1.2.2       END OF FILE
+
+      IF(IBUFUNT.EQ. 0)          THEN
+        LDEND    = .TRUE.
+        GO TO 3
+      ENDIF
+
+!*          1.2.3       ABNORMAL IO
+
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETIBUFR; IO ERROR'')')
+      WRITE(NOUT,'('' UNIT STATUS='',I10)') IBUFUNT
+      WRITE(NOUT,'('' UNIT NO.   ='',I10)') IFILE
+      WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLFILE
+      CALL ENDRUN
+!*
+!-----------------------------------------------------------------------
+
+!        2.             GET NEXT BUFR REPORT FROM MEMORY
+!                       --------------------------------
+
+ 2    CONTINUE
+
+!*          2.0         PRESET/CHECK
+
+
+!*          2.0.1       CHECK IF ANY MESSAGE LEFT
+
+      IF(KBUFMSQ.GT.KNOIBUFM) THEN
+        LDEND = .TRUE.
+        GO TO 3
+      ELSE
+        LDEND = .FALSE.
+      ENDIF
+
+!*          2.0.2       NEXT BUFR MESSAGE LENGTH
+
+      KREPLEN = KIBUFMEL(KBUFMSQ)
+
+!*          2.0.3       CHECK IF END OF ARRAY
+
+      IF(KIGLBUFP+KREPLEN.GT.KIGLBUFL)  THEN
+        LDEND = .TRUE.
+        GO TO 3
+      ELSE
+        LDEND = .FALSE.
+      ENDIF
+
+!*          2.1         COPY
+
+      DO JCOPY  = 1 , KREPLEN
+!     PREPORT(JCOPY) = PIGLOBUF(KIGLBUFP+JCOPY)
+        KREPORT(JCOPY) = KIGLOBUF(KIGLBUFP+JCOPY)
+      ENDDO
+
+!*          2.2         UPDATE GLOBAL ARRAY POSITION
+
+      KIGLBUFP = KIGLBUFP + KREPLEN
+!*
+!-----------------------------------------------------------------------
+
+!        3.             RETURN
+!                       ------
+
+ 3    CONTINUE
+      RETURN
+      END SUBROUTINE GETIBUFR

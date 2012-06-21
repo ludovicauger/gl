@@ -1,0 +1,74 @@
+      SUBROUTINE FINISIMF(CDRUN,KSLOT)
+
+!**** SUBROUTINE FINISIMF - FINISH PROCESSING INPUT SIM. OBS. FILE
+
+!        D. VASILJEVIC   ECMWF     15/10/93
+
+!     PURPOSE
+!     -------
+
+!        FINISH PROCESSING INPUT SIM. OBS. FILE
+
+!**   INTERFACE
+!     ---------
+
+!        CALL FINISIMF(CDRUN,KSLOT)
+!     WHERE:
+!           CDRUN  = RUN TYPE
+!           KSLOT  = 6HR TIME SLOT INDEX
+
+!        FINISIMF IS CALLED BY SUBROUTINE
+
+!     METHOD
+!     ------
+
+!        THE UNIT IS CLOSED.
+
+!     EXTERNALS
+!     ---------
+
+!        IOREQ - IO
+
+!-----------------------------------------------------------------------
+
+
+      USE YOMCIOD  , ONLY : CLUNIT   ,CSIMUIO
+      USE YOMIOD   , ONLY : NOUT     ,NSIMUIO  ,NIORQTYP ,NFILETYP
+
+#include "implic.h"
+      CHARACTER*(*)
+     & CDRUN
+
+!-----------------------------------------------------------------------
+
+      REAL
+     & ZREC(1)
+!*
+!-----------------------------------------------------------------------
+
+!        1.             FINISH PROCESSING INPUT SIM. OBS. FILE
+!                       --------------------------------------
+
+      WRITE(NOUT,'(''0SUBROUTINE FINISIMF'')')
+      WRITE(NOUT,'('' FINISH OFF INPUT SIM. OBS. FILE PROCESSING'')')
+
+!*          1.1         CLOSE THE UNIT
+
+      IUNIT    = NSIMUIO(KSLOT)
+      CLUNIT   = CSIMUIO(KSLOT)
+      ILENIN   = 1
+      ILENOUT  = ILENIN
+      IUNITS   = 0
+      IORQTYP  = NIORQTYP(31)
+      CLFILEN  = 'ORDINARY'
+      IFILETYP = NFILETYP( 2)
+      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
+     &           ZREC,ILENIN,ILENOUT,IUNITS)
+!*
+!-----------------------------------------------------------------------
+
+!        2.             RETURN
+!                       ------
+
+      RETURN
+      END SUBROUTINE FINISIMF

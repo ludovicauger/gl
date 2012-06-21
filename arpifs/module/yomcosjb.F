@@ -1,0 +1,26 @@
+      MODULE YOMCOSJB
+
+      IMPLICIT NONE
+
+!     ------------------------------------------------------------------
+
+!*    Cost function management of first guess constraint
+!*    (for data assimilation)
+
+! FJBCOST  :  VALUE OF THE COST-FUNCTION
+! RINCLJB  :  1 IF VALUE TO BE CONSIDERED FOR THE MINIMIZATION
+!             0 IF NOT
+
+!     REAL FJCCOST(NF3D+NFD2D,NUMP)
+!     REAL RINCLJB(NF3D+NFD2D) or
+!     REAL RINCLJB(NF3D+NFD2D+NFC2D) if LOROCTV
+
+      REAL,ALLOCATABLE:: FJBCOST(:,:) 
+      REAL,ALLOCATABLE:: RINCLJB(:) 
+
+
+
+
+
+!     ------------------------------------------------------------------
+      END MODULE YOMCOSJB

@@ -1,0 +1,87 @@
+      SUBROUTINE SUGRIDG(KFILE,KDEB2,KFIN,KGP,PFIELD,
+     &                   PSPOR,LDINOR,LDSPOR)
+
+
+      USE YOEWCOU  , ONLY : LWCOU    ,LWCOU2W
+      USE YOMMSC   , ONLY : NINTLEN
+      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
+     &            NDLON    ,NFLEVG   ,NSPEC2
+      USE YOMDPHY  , ONLY : NGPP     ,NVOC     ,NVSO     ,NVEG     ,
+     &            NVSC     ,NVSG     ,NVRS     ,NVWV     ,NVXP     ,
+     &            NVXP2    ,NCOC     ,NCSS     ,NCSV     ,NCSN     ,
+     &            NCWV     ,NCXP     ,NVSF     ,NVCLIP
+      USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPROCA   ,NPROCB   ,
+     &            LMESSP   ,LGPOROG
+      USE YOMCST   , ONLY : R
+      USE YOMLUN   , ONLY : NULOUT   ,NINIGG
+      USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,
+     &            NGPTOTG  ,NGPTOTMX ,NBDYSZ
+      USE YOMPHYDS , ONLY : NOCEANGB ,NSOILBGB ,NVEGETGB ,NSNOWCGB ,
+     &            NSNOWGGB ,NRESVRGB ,NWAVESGB ,NEXTRPGB ,NXTRP2GB ,
+     &            NVARSFGB ,NVCLIPGB ,NFLDPTP
+      USE YOMGRB   , ONLY : NGRBZ    ,NGRBSTL1
+      USE YOMOP    , ONLY : CFNIGG   ,CFNPL    ,CFNGGG
+      USE YOMMP    , ONLY : NPRCIDS  ,LSPLITIN ,MYPROC   ,NSTRIN   ,
+     &            NFLDIN   ,NCOMBFLEN
+      USE YOMTAG   , ONLY : MTAGDISTGP
+      USE YOMMPI   , ONLY : MINTET
+
+#ifdef DOC
+
+!**** *SUGRIDG*  - Initialize the gridpoint fields from GRIB
+
+!     Purpose.
+!     --------
+!           Initialize the gridpoint fields of the model from GRIB file.
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUGRIDG(....*
+
+!        Explicit arguments : 
+!        ------------------
+!               KFILE   - indicator for which file is to be read
+!                         KFILE = 0 the CFNISH file is read
+!                         KFILE = 1 the CFNGSH file is read
+!                         KFILE = 2 the CFNRF  file is read
+!                         KFILE = 5 the CFNPL file is read
+!               KDEB2   - first latitude to be read from file
+!               KFIN    - last latitude to be read from file
+!               KGP     - dimension for PFIELD
+!               PFIELD  - array for fields
+!               PSPOR   - spectral orography
+!               LDINOR  - switch for initializing the orography
+!               LDSPOR  - switch indicating whether spectral orography
+!                         field has been read
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+
+!     Author.
+!     -------
+!        Mats Hamrud *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 93-05-15  (from SUGRIDP and CPREP1)
+!        R. El Khatib : 95-01-31 new option KFILE=5
+!        Modified : 95-01-25 M.Hamrud (use PBGRIB instead of BUFFER IN)
+!     ------------------------------------------------------------------
+#endif
+      IMPLICIT LOGICAL (L)
+
+      REAL PFIELD(:,:)
+      REAL PSPOR(:)
+      END SUBROUTINE SUGRIDG

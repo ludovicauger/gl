@@ -1,0 +1,182 @@
+      SUBROUTINE SRFWNG(
+     &  KIDIA,KFDIA,KLON,KLEVS,
+     &  PTMST,
+     &  PWL,PWSA,
+     &  PROS,PROD,PVGRAT,PWFSD,
+     &  LDLAND)
+
+!**** *SRFWNG* -  COMPUTES CORRECTIONS TO AVOID NEGATIVE SOIL MOISTURE.
+
+!     P.VITERBO      E.C.M.W.F.     16/01/89
+
+!     PURPOSE.
+!     --------
+
+!          THIS ROUTINE COMPUTES CORRECTIONS IN THE SOIL MOISTURE OF
+!     THE SKIN, SURFACE AND DEEP RESERVOIR AND RUN-OFF TO AVOID NEGATIVE
+!     SOIL MOISTURE VALUES.
+
+!**   INTERFACE.
+!     ----------
+
+!          *SRFWNG* IS CALLED FROM *SURF*.
+
+
+!     PARAMETER   DESCRIPTION                                    UNITS
+!     ---------   -----------                                    -----
+
+!     INPUT PARAMETERS (INTEGER):
+
+!    *KIDIA*      START POINT
+!    *KFDIA*      END POINT
+!    *KLON*       NUMBER OF GRID POINTS PER PACKET
+!    *KLEVS*      NUMBER OF SOIL LAYERS
+
+!     INPUT PARAMETERS (REAL):
+
+!    *PTMST*     TIME STEP FOR THE PHYSICS                       S
+
+!     INPUT PARAMETERS (LOGICAL):
+
+!    *LDLAND*     LAND/SEA MASK (TRUE/FALSE)
+
+!     INPUT PARAMETERS AT T-1 (ACCUMULATED,REAL):
+
+!    *PVGRAT*     VEGETATION RATIO
+
+
+
+!     INPUT/OUTPUT PARAMETERS AT T+1 (UNFILTERED,REAL):
+
+!    *PWL*        SKIN RESERVOIR WATER CONTENT                   M
+!    *PWSA*       SOIL MOISTURE                                SCALED M
+
+!     INPUT/OUTPUT PARAMETERS (REAL):
+
+!    *PROS*       RUN-OFF FOR THE SURFACE LAYER                  M
+!    *PROD*       RUN-OFF FOR DEEPER LAYERS (EXCEPT DRAINAGE)    M
+!    *PWFSD*      WATER FLUX BETWEEN SURFACE AND DEEP LAYER     M/S
+
+
+!     METHOD.
+!     -------
+
+!          STRAIGHTFORWARD ONCE THE DEFINITION OF THE CONSTANTS IS
+!     UNDERSTOOD. FOR THIS REFER TO DOCUMENTATION.
+
+!     EXTERNALS.
+!     ----------
+
+!          NONE.
+
+!     REFERENCE.
+!     ----------
+
+!          SEE SOIL PROCESSES' PART OF THE MODEL'S DOCUMENTATION FOR
+!     DETAILS ABOUT THE MATHEMATICS OF THIS ROUTINE.
+
+!     ------------------------------------------------------------------
+
+
+      USE YOMCST   , ONLY : R
+      USE YOESOIL  , ONLY : RWSAT    ,RWLMAX   ,RDAW
+      USE YOEVEG   , ONLY : RVLT
+
+
+!*         0.1    DECLARATION OF GLOBAL VARIABLES.
+!                 ----------- -- ------ ----------
+
+
+      REAL PWL(KLON)      ,PWSA(KLON,KLEVS)
+      REAL PROS(KLON)      ,PROD(KLON)     ,PVGRAT(KLON)
+      REAL PWFSD(KLON)
+      LOGICAL LDLAND(KLON)
+
+!*         0.2    DECLARATION OF LOCAL VARIABLES.
+!                 ----------- -- ----- ----------
+
+      REAL ZDWS(KLON)
+
+!     ------------------------------------------------------------------
+
+!*         1.    SET UP SOME CONSTANTS.
+!                --- -- ---- ----------
+
+!*               PHYSICAL CONSTANTS.
+!                -------- ----------
+
+      ZD1=RDAW(1)
+      ZD2=RDAW(2)
+      ZD3=RDAW(3)
+      ZD4=RDAW(4)
+      ZWSAT=RWSAT
+      ZVLT=RVLT
+      ZWLMAX=RWLMAX
+
+!     ------------------------------------------------------------------
+
+!*         2. WATER CORRECTIONS AND VEGETATION RATIO UPDATE.
+!             ----- ----------- --- ---------- ----- -------
+
+
+      DO JL=KIDIA,KFDIA
+
+        IF (LDLAND(JL)) THEN
+
+!          LIMIT PWL        PWL < ZWLMX
+
+          ZWLMX=ZWLMAX*((1.-PVGRAT(JL))+PVGRAT(JL)*ZVLT)
+          ZDZWL=MAX(0.,PWL(JL)-ZWLMX)
+          PWL(JL)=PWL(JL)-ZDZWL
+          PWSA(JL,1)=PWSA(JL,1)+ZDZWL
+
+!          LIMIT PWS       0. < PWS < WSAT
+
+
+          ZDWS(JL)=MIN(PWSA(JL,1),0.)
+          PWSA(JL,1)=PWSA(JL,1)-ZDWS(JL)
+          PWSA(JL,2)=PWSA(JL,2)+ZDWS(JL)*ZD1/ZD2
+          ZROG=MAX(0.,PWSA(JL,1)-ZWSAT)
+          PROS(JL)=PROS(JL)+ZROG
+          PWSA(JL,1)=PWSA(JL,1)-ZROG
+          PWFSD(JL)=PWFSD(JL)-ZDWS(JL)/PTMST
+
+!          LIMIT PWD       0. < PWD < WSAT
+
+          ZDWD=MIN(PWSA(JL,2),0.)
+          PWSA(JL,2)=PWSA(JL,2)-ZDWD
+          PWSA(JL,3)=PWSA(JL,3)+ZDWD*(ZD2/ZD1)*ZD1/ZD3
+          ZRRR=MAX(0.,PWSA(JL,2)-ZWSAT)
+          PROD(JL)=ZD2/ZD1*ZRRR
+          PWSA(JL,2)=PWSA(JL,2)-ZRRR
+
+!          LIMIT PWC1      0. < PWC1 < WSAT
+
+          ZDWC1=MIN(PWSA(JL,3),0.)
+          PWSA(JL,3)=PWSA(JL,3)-ZDWC1
+          PWSA(JL,4)=PWSA(JL,4)+ZDWC1*(ZD3/ZD1)*ZD1/ZD4
+          ZRRRC1=MAX(0.,PWSA(JL,3)-ZWSAT)
+          PWSA(JL,3)=PWSA(JL,3)-ZRRRC1
+          PROD(JL)=PROD(JL)+ZD3/ZD1*ZRRRC1
+
+!          LIMIT PWC2      0. < PWC2 < WSAT
+
+          ZDWC2=MIN(PWSA(JL,4),0.)
+          PWSA(JL,4)=PWSA(JL,4)-ZDWC2
+          ZRRRC2=MAX(0.,PWSA(JL,4)-ZWSAT)
+          PWSA(JL,4)=PWSA(JL,4)-ZRRRC2
+          PROD(JL)=PROD(JL)+ZD4/ZD1*ZRRRC2
+        ELSE
+
+!          SEA POINTS
+
+          PROD(JL)=0.
+          ZDWS(JL)=0.
+          PWFSD(JL)=0.
+
+        ENDIF
+
+      ENDDO
+
+      RETURN
+      END SUBROUTINE SRFWNG

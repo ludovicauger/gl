@@ -1,0 +1,434 @@
+      SUBROUTINE MONIO(KPOSTS,KPISPS,KHISTS,KGDITS,KSDITS,KDHFGTS,
+     &       KDHFZTS,KDHFDTS,KDHPTS,KCFUTS,KXFUTS,KRESTS,KMASSCONS )
+
+!**** *MONIO* - Management of the IO events
+
+!     Purpose.
+!     --------
+!     Set up the IO events control arrays
+
+!**   Interface.
+!     ----------
+!        *CALL* MONIO(KPOSTS,KPISPS,KHISTS,KGDITS,KSDITS,KDHFGTS,KDHFZTS,
+!                     KDHFDTS,KDHPTS,KCFUTS,KRESTS)
+
+!        Explicit arguments :
+!        --------------------
+!        KPOSTS : ARRAY CONTAINING POST-PROCESSING TIME STEPS
+!        KPISPS : ARRAY CONTAINING ISP (Animation !) TIME STEPS
+!        KHISTS : ARRAY CONTAINING TRAJECTORY TIME STEPS
+!        KGDITS : GRID POINT DIAGNOSTICS TIME STEPS
+!        KSDITS : SPECTRAL DIAGNOSTICS TIME STEPS
+!        KDHFGTS : WRITE OUT TIME STEPS FOR GLOBAL MEANS DDH
+!        KDHFZTS : WRITE OUT TIME STEPS FOR ZONAL MEANS DDH
+!        KDHFDTS : WRITE OUT TIME STEPS FOR LIMITED AREAS DDH
+!        KDHPTS : PAS DE TEMPS IMPRESSIONS DIAGNOSTICS DDH
+!        KCFUTS : ACCUMULATED FLUX WRITE-UP CONTROL
+!        KXFUTS : INSTANTANEOUS FLUX WRITE-UP CONTROL
+!        KRESTS : ARRAY CONTAINING RESTART    TIME STEPS
+!        KMASSCONS: ARRAY CONTAINING MASS CONSERVATION TIME STEPS
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        Documentation ARPEGE
+
+!     Author.
+!     -------
+!        Philippe Courtier  *EERM/CRMD*
+
+!     Modifications.
+!     --------------
+!        Original    : 90-02-01
+!        D.Dent      : 90-06-25 restart parameters
+!        Y.Bouteloup : 95-12-11 Control of ISP (Animation !)
+!        R. El Khatib: 97-08-21 N1ISP, N1XFU, N1RES
+!     ------------------------------------------------------------------
+
+      USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,
+     &            NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,
+     &            NMASSCONS,NSTART   ,NSTOP    ,NFRPOS   ,NFRISP   ,
+     &            NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,
+     &            NFRDHFD  ,NFRDHP   ,NFRMASSCON
+      USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI    ,
+     &            N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,N1DHFG   ,
+     &            N1DHFZ   ,N1DHFD   ,N1CFU
+      USE YOMCT2   , ONLY : NSTAR2
+      USE YOMDYN   , ONLY : TSTEP
+      USE YOMCFU   , ONLY : NCFUTS   ,NFRCFU
+      USE YOMXFU   , ONLY : NXFUTS   ,NFRXFU
+      USE YOMRES   , ONLY : NRESTS   ,NFRRES
+
+      IMPLICIT LOGICAL(L)
+      INTEGER KPOSTS(0:NSTOP/NFRPOS)
+      INTEGER KPISPS(0:NSTOP/NFRISP)
+      INTEGER KHISTS(0:NSTOP/NFRHIS)
+      INTEGER KRESTS(0:NSTOP/NFRRES)
+      INTEGER KMASSCONS(0:NSTOP/NFRMASSCON)
+      INTEGER KGDITS(0:NSTOP/NFRGDI)
+      INTEGER KSDITS(0:NSTOP/MAX(1,NFRSDI))
+      INTEGER KDHFGTS(0:NSTOP/NFRDHFG)
+      INTEGER KDHFZTS(0:NSTOP/NFRDHFZ)
+      INTEGER KDHFDTS(0:NSTOP/NFRDHFD)
+      INTEGER KDHPTS(0:NSTOP/NFRDHP)
+      INTEGER KCFUTS(0:NSTOP/NFRCFU)
+      INTEGER KXFUTS(0:NSTOP/NFRXFU)
+
+!      -----------------------------------------------------------
+
+!*       2.    Prepare occurences of I/O events.
+!              ---------------------------------
+
+!  ZUNIT  : NUMBER OF SECONDS IN TIME UNIT
+      ZUNIT=3600.
+
+      DO JS=NSTART,NSTOP/NFRPOS
+        KPOSTS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRISP
+        KPISPS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRHIS
+        KHISTS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRGDI
+        KGDITS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/MAX(1,NFRSDI)
+        KSDITS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRDHFG
+        KDHFGTS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRDHFZ
+        KDHFZTS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRDHFD
+        KDHFDTS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRDHP
+        KDHPTS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRCFU
+        KCFUTS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRRES
+        KRESTS(JS)=0
+      ENDDO
+      DO JS=NSTART,NSTOP/NFRXFU
+        KXFUTS(JS)=0
+      ENDDO
+      DO     JS=NSTART,NSTOP/NFRMASSCON
+        KMASSCONS(JS)=0
+      ENDDO
+
+!*    2.1   POST-PROCESSING EVENTS
+      IF(NPOSTS(0).GE.1)THEN
+        DO JS=1,NPOSTS(0)
+          ISS=NPOSTS(JS)*NFRPOS
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KPOSTS(NPOSTS(JS))=N1POS
+          ENDIF
+        ENDDO
+      ELSEIF(NPOSTS(0).LE.-1)THEN
+        DO JS=1,-NPOSTS(0)
+          ISS=NINT(ZUNIT*REAL(-NPOSTS(JS))*REAL(NFRPOS)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KPOSTS(ISS/NFRPOS)=N1POS
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRPOS).EQ.0)THEN
+            KPOSTS(JS/NFRPOS)=N1POS
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    2.2   HISTORY EVENTS
+      IF(NHISTS(0).GE.1)THEN
+        DO JS=1,NHISTS(0)
+          ISS=NHISTS(JS)*NFRHIS
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KHISTS(NHISTS(JS))=N1HIS
+          ENDIF
+        ENDDO
+      ELSEIF(NHISTS(0).LE.-1)THEN
+        DO JS=1,-NHISTS(0)
+          ISS=NINT(ZUNIT*REAL(-NHISTS(JS))*REAL(NFRHIS)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KHISTS(ISS/NFRHIS)=N1HIS
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRHIS).EQ.0)THEN
+            KHISTS(JS/NFRHIS)=N1HIS
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    2.3   GRID POINT DIAGNOSTICS
+      IF(NGDITS(0).GE.1)THEN
+        DO JS=1,NGDITS(0)
+          ISS=NGDITS(JS)*NFRGDI
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KGDITS(NGDITS(JS))=N1GDI
+          ENDIF
+        ENDDO
+      ELSEIF(NGDITS(0).LE.-1)THEN
+        DO JS=1,-NGDITS(0)
+          ISS=NINT(ZUNIT*REAL(-NGDITS(JS))*REAL(NFRGDI)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KGDITS(ISS/NFRGDI)=N1GDI
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRGDI).EQ.0)THEN
+            KGDITS(JS/NFRGDI)=N1GDI
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    2.4   SPECTRAL DIAGNOSTICS
+      IF(NSDITS(0).GE.1)THEN
+        DO JS=1,NSDITS(0)
+          ISS=NSDITS(JS)*NFRSDI
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KSDITS(NSDITS(JS))=N1SDI
+          ENDIF
+        ENDDO
+      ELSEIF(NSDITS(0).LE.-1)THEN
+        DO JS=1,-NSDITS(0)
+          ISS=NINT(ZUNIT*REAL(-NSDITS(JS))*REAL(NFRSDI)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KSDITS(ISS/MAX(1,NFRSDI))=N1SDI
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,MAX(1,NFRSDI)).EQ.0)THEN
+            KSDITS(JS/MAX(1,NFRSDI))=N1SDI
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    2.5   PRODUCTION DE FICHIER(S) DIAGNOSTICS DDH
+      IF(NDHFGTS(0).GE.1)THEN
+        DO JS=1,NDHFGTS(0)
+          ISS=NDHFGTS(JS)*NFRDHFG
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KDHFGTS(NDHFGTS(JS))=N1DHFG
+          ENDIF
+        ENDDO
+      ELSEIF(NDHFGTS(0).LE.-1)THEN
+        DO JS=1,-NDHFGTS(0)
+          ISS=NINT(ZUNIT*REAL(-NDHFGTS(JS))*REAL(NFRDHFG)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KDHFGTS(ISS/NFRDHFG)=N1DHFG
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRDHFG).EQ.0)THEN
+            KDHFGTS(JS/NFRDHFG)=N1DHFG
+          ENDIF
+        ENDDO
+      ENDIF
+      IF(NDHFZTS(0).GE.1)THEN
+        DO JS=1,NDHFZTS(0)
+          ISS=NDHFZTS(JS)*NFRDHFZ
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KDHFZTS(NDHFZTS(JS))=N1DHFZ
+          ENDIF
+        ENDDO
+      ELSEIF(NDHFZTS(0).LE.-1)THEN
+        DO JS=1,-NDHFZTS(0)
+          ISS=NINT(ZUNIT*REAL(-NDHFZTS(JS))*REAL(NFRDHFZ)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KDHFZTS(ISS/NFRDHFZ)=N1DHFZ
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRDHFZ).EQ.0)THEN
+            KDHFZTS(JS/NFRDHFZ)=N1DHFZ
+          ENDIF
+        ENDDO
+      ENDIF
+      IF(NDHFDTS(0).GE.1)THEN
+        DO JS=1,NDHFDTS(0)
+          ISS=NDHFDTS(JS)*NFRDHFD
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KDHFDTS(NDHFDTS(JS))=N1DHFD
+          ENDIF
+        ENDDO
+      ELSEIF(NDHFDTS(0).LE.-1)THEN
+        DO JS=1,-NDHFDTS(0)
+          ISS=NINT(ZUNIT*REAL(-NDHFDTS(JS))*REAL(NFRDHFD)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KDHFDTS(ISS/NFRDHFD)=N1DHFD
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRDHFD).EQ.0)THEN
+            KDHFDTS(JS/NFRDHFD)=N1DHFD
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    2.6   IMPRESSIONS DIAGNOSTICS DDH
+      IF(NDHPTS(0).GE.1)THEN
+        DO JS=1,NDHPTS(0)
+          ISS=NDHPTS(JS)*NFRDHP
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KDHPTS(NDHPTS(JS))=N1DHP
+          ENDIF
+        ENDDO
+      ELSEIF(NDHPTS(0).LE.-1)THEN
+        DO JS=1,-NDHPTS(0)
+          ISS=NINT(ZUNIT*REAL(-NDHPTS(JS))*REAL(NFRDHP)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KDHPTS(ISS/NFRDHP)=N1DHP
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRDHP).EQ.0)THEN
+            KDHPTS(JS/NFRDHP)=N1DHP
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    2.7   CUMULATED FLUX WRITE-UP
+      IF(NCFUTS(0).GE.1)THEN
+        DO JS=1,NCFUTS(0)
+          ISS=NCFUTS(JS)*NFRCFU
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KCFUTS(NCFUTS(JS))=N1CFU
+          ENDIF
+        ENDDO
+      ELSEIF(NCFUTS(0).LE.-1)THEN
+        DO JS=1,-NCFUTS(0)
+          ISS=NINT(ZUNIT*REAL(-NCFUTS(JS))*REAL(NFRCFU)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KCFUTS(ISS/NFRCFU)=N1CFU
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRCFU).EQ.0)THEN
+            KCFUTS(JS/NFRCFU)=N1CFU
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    2.8   RESTART EVENTS
+      IF(NRESTS(0).GE.1)THEN
+        DO JS=1,NRESTS(0)
+          ISS=NRESTS(JS)*NFRRES
+          IF(ISS.GT.NSTAR2.AND.ISS.LE.NSTOP)THEN
+            KRESTS(NRESTS(JS))=N1RES
+          ENDIF
+        ENDDO
+      ELSEIF(NRESTS(0).LE.-1)THEN
+        DO JS=1,-NRESTS(0)
+          ISS=NINT(ZUNIT*REAL(-NRESTS(JS))*REAL(NFRRES)/TSTEP)
+          IF(ISS.GT.NSTAR2.AND.ISS.LE.NSTOP)THEN
+            KRESTS(ISS/NFRRES)=N1RES
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTAR2+1,NSTOP
+          IF(MOD(JS,NFRRES).EQ.0)THEN
+            KRESTS(JS/NFRRES)=N1RES
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    2.9   INSTANTANEOUS FLUX WRITE-UP
+      IF(NXFUTS(0).GE.1)THEN
+        DO JS=1,NXFUTS(0)
+          ISS=NXFUTS(JS)*NFRXFU
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KXFUTS(NXFUTS(JS))=N1XFU
+          ENDIF
+        ENDDO
+      ELSEIF(NXFUTS(0).LE.-1)THEN
+        DO JS=1,-NXFUTS(0)
+          ISS=NINT(ZUNIT*REAL(-NXFUTS(JS))*REAL(NFRXFU)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KXFUTS(ISS/NFRXFU)=N1XFU
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRXFU).EQ.0)THEN
+            KXFUTS(JS/NFRXFU)=N1XFU
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    3.0   ISP (Animation !) EVENTS
+      IF(NPISPS(0).GE.1)THEN
+        DO JS=1,NPISPS(0)
+          ISS=NPISPS(JS)*NFRISP
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KPISPS(NPISPS(JS))=N1ISP
+          ENDIF
+        ENDDO
+      ELSEIF(NPISPS(0).LE.-1)THEN
+        DO JS=1,-NPISPS(0)
+          ISS=NINT(ZUNIT*REAL(-NPISPS(JS))*REAL(NFRISP)/TSTEP)
+          IF(ISS.GE.NSTART.AND.ISS.LE.NSTOP)THEN
+            KPISPS(ISS/NFRISP)=N1ISP
+          ENDIF
+        ENDDO
+      ELSE
+        DO JS=NSTART,NSTOP
+          IF(MOD(JS,NFRISP).EQ.0)THEN
+            KPISPS(JS/NFRISP)=N1ISP
+          ENDIF
+        ENDDO
+      ENDIF
+
+!*    3.2   Mass conservation fix-up
+      IF(NMASSCONS(0).GE.1)THEN
+        DO     JS=1,NMASSCONS(0)
+          ISS=NMASSCONS(JS)*NFRMASSCON
+          IF(ISS.GT.NSTAR2.AND.ISS.LE.NSTOP)THEN
+            KMASSCONS(NMASSCONS(JS))=N1POS
+          ENDIF
+        ENDDO   
+      ELSEIF(NMASSCONS(0).LE.-1)THEN
+        DO     JS=1,-NMASSCONS(0)
+          ISS=NINT(ZUNIT*REAL(-NMASSCONS(JS))*REAL(NFRMASSCON)/TSTEP)
+          IF(ISS.GT.NSTAR2.AND.ISS.LE.NSTOP)THEN
+            KMASSCONS(ISS/NFRMASSCON)=N1POS
+          ENDIF
+        ENDDO   
+      ELSE
+        DO     JS=NSTAR2+1,NSTOP
+          IF(MOD(JS,NFRMASSCON).EQ.0)THEN
+            KMASSCONS(JS/NFRMASSCON)=N1POS
+          ENDIF
+        ENDDO   
+      ENDIF
+
+
+!     ------------------------------------------------------------------
+
+      RETURN
+      END SUBROUTINE MONIO

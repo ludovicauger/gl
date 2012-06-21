@@ -1,0 +1,233 @@
+      SUBROUTINE LAITQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV
+     &                 ,KFLDN,KFLDX,KBUF
+     &                 ,PDLAT,PCLA,PDLO,KL0,PDVER,PVINTW
+     &                 ,PXSL,PXF)
+
+#ifdef DOC
+!**** *LAITQMH  -  semi-LAgrangian scheme:
+!                 TRI-dimensional 32 points interpolations
+!                 with quasi-monotone interpolations.
+
+!     Purpose.
+!     --------
+!       Performs tri-dimensional 32 points QM interpolations.
+
+!**   Interface.
+!     ----------
+!        *CALL* *LAITQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV
+!                      ,KFLDN,KFLDX,KBUF
+!                      ,PDLAT,PCLA,PDLO,KL0,PDVER,PVINTW
+!                      ,PXSL,PXF)
+
+!        Explicit arguments :
+!        --------------------
+
+!        INPUT:
+!          KPROMA  - horizontal dimension for grid-point quantities.
+!          KPROMB  - horizontal dimension for interpolation point
+!                    quantities.
+!          KSTART  - first element of arrays where
+!                    computations are performed.
+!          KPROF   - depth of work.
+!          KFLEV   - vertical dimension.
+!          KFLDN   - number of the first field.
+!          KFLDX   - number of the last field.
+!          KBUF    - number of buffers.
+!          PDLAT   - weight (distance) for horizontal linear interpolation
+!                    on a same latitude.
+!          PCLA    - weights (distances) for horizontal cubic interpolation
+!                    on a same latitude.
+!          PDLO    - weights (distances) for horizontal cubic interpolation
+!                    on a same longitude.
+!          KL0     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          PDVER   - weights for linear vertical interpolation
+!          PVINTW  - weights for cubic vertical interpolation
+!          PXSL    - semi-lagrangian variable.
+
+!        OUTPUT:
+!          PXF     - interpolated variable.
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!        No external.
+!        Called by LARCIN.
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        M. HORTAL, ECMWF, after the subroutine LAITRI
+
+!     Modifications.
+!     --------------
+!        Original : SEPTEMBER 1994.
+!     ------------------------------------------------------------------
+#endif
+!     INPUT:
+      REAL PDLAT(KPROMB,KFLEV)
+      REAL PCLA (KPROMB,KFLEV,2:4)
+      REAL PDLO (KPROMB,KFLEV,0:3)
+      INTEGER KL0(KPROMB,KFLEV,0:3)
+      REAL PDVER(KPROMB,KFLEV)
+      REAL PVINTW(KPROMB,KFLEV,2:4)
+      REAL PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+!     OUTPUT:
+      REAL PXF (KPROMB,KFLEV)
+
+!     FUNCTIONS:
+      FCLO1(PD)=-PD*(PD-1.)*(PD-2.)/6.
+      FCLO2(PD)= 0.5*(PD+1.)*(PD-2.)*(PD-1.)
+      FCLO3(PD)=-0.5*(PD+1.)*(PD-2.)* PD
+      FCLO4(PD)=PD*(PD-1.)*(PD+1.)/6.
+
+!     ------------------------------------------------------------------
+
+!*       1.    INTERPOLATIONS.
+!              ---------------
+
+
+      IV0L1=1
+      IV0L2=2
+      IV1L0=  KPROMA
+      IV1L1=1+KPROMA
+      IV1L2=2+KPROMA
+      IV1L3=3+KPROMA
+      IV2L0=IV1L0+KPROMA
+      IV2L1=IV1L1+KPROMA
+      IV2L2=IV1L2+KPROMA
+      IV2L3=IV1L3+KPROMA
+      IV3L1=IV2L1+KPROMA
+      IV3L2=IV2L2+KPROMA
+
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+
+          ZDLO  =PDLO(JROF,JLEV,0)
+          ZDLO1 =PDLO(JROF,JLEV,1)
+          ZDLO2 =PDLO(JROF,JLEV,2)
+          ZDLO3 =PDLO(JROF,JLEV,3)
+
+          ZCLA2 =PCLA(JROF,JLEV,2)
+          ZCLA3 =PCLA(JROF,JLEV,3)
+          ZCLA4 =PCLA(JROF,JLEV,4)
+
+
+          ZDVER =PDVER(JROF,JLEV)
+
+          ZDLAT =PDLAT(JROF,JLEV)
+
+          ZF111=PXSL(KL0(JROF,JLEV,1)+IV1L1)
+          ZF211=PXSL(KL0(JROF,JLEV,1)+IV1L2)
+          ZF121=PXSL(KL0(JROF,JLEV,2)+IV1L1)
+          ZF221=PXSL(KL0(JROF,JLEV,2)+IV1L2)
+          ZF112=PXSL(KL0(JROF,JLEV,1)+IV2L1)
+          ZF212=PXSL(KL0(JROF,JLEV,1)+IV2L2)
+          ZF122=PXSL(KL0(JROF,JLEV,2)+IV2L1)
+          ZF222=PXSL(KL0(JROF,JLEV,2)+IV2L2)
+
+!     32 points interpolation.
+
+          ZSSLO1=PXSL(KL0(JROF,JLEV,1)+IV0L1) + ZDLO1*
+     &     ( PXSL(KL0(JROF,JLEV,1)+IV0L2)-PXSL(KL0(JROF,JLEV,1)+IV0L1) )
+          ZSSLO2=PXSL(KL0(JROF,JLEV,2)+IV0L1) + ZDLO2*
+     &     ( PXSL(KL0(JROF,JLEV,2)+IV0L2)-PXSL(KL0(JROF,JLEV,2)+IV0L1) )
+
+          ZSILO =PXSL(KL0(JROF,JLEV,0)+IV1L1) + ZDLO *
+     &     ( PXSL(KL0(JROF,JLEV,0)+IV1L2)-PXSL(KL0(JROF,JLEV,0)+IV1L1) )
+          ZSILO1=PXSL(KL0(JROF,JLEV,1)+IV1L0)
+     &     +FCLO2(ZDLO1)*
+     &     ( ZF111-PXSL(KL0(JROF,JLEV,1)+IV1L0) )
+     &     +FCLO3(ZDLO1)*
+     &     ( ZF211-PXSL(KL0(JROF,JLEV,1)+IV1L0) )
+     &     +FCLO4(ZDLO1)*
+     &     ( PXSL(KL0(JROF,JLEV,1)+IV1L3)-PXSL(KL0(JROF,JLEV,1)+IV1L0) )
+          ZMAXX1=MAX(ZF111,ZF211)
+          ZMINX1=MIN(ZF111,ZF211)
+          ZSILO1=MAX(ZMINX1,MIN(ZMAXX1,ZSILO1))
+          ZSILO2=PXSL(KL0(JROF,JLEV,2)+IV1L0)
+     &     +FCLO2(ZDLO2)*
+     &     ( ZF121-PXSL(KL0(JROF,JLEV,2)+IV1L0) )
+     &     +FCLO3(ZDLO2)*
+     &     ( ZF221-PXSL(KL0(JROF,JLEV,2)+IV1L0) )
+     &     +FCLO4(ZDLO2)*
+     &     ( PXSL(KL0(JROF,JLEV,2)+IV1L3)-PXSL(KL0(JROF,JLEV,2)+IV1L0) )
+          ZMAXX2=MAX(ZF121,ZF221)
+          ZMINX2=MIN(ZF121,ZF221)
+          ZSILO2=MAX(ZMINX2,MIN(ZMAXX2,ZSILO2))
+          ZSILO3=PXSL(KL0(JROF,JLEV,3)+IV1L1) + ZDLO3*
+     &     ( PXSL(KL0(JROF,JLEV,3)+IV1L2)-PXSL(KL0(JROF,JLEV,3)+IV1L1) )
+          ZISLO =PXSL(KL0(JROF,JLEV,0)+IV2L1) + ZDLO *
+     &     ( PXSL(KL0(JROF,JLEV,0)+IV2L2)-PXSL(KL0(JROF,JLEV,0)+IV2L1) )
+          ZISLO1=PXSL(KL0(JROF,JLEV,1)+IV2L0)
+     &     +FCLO2(ZDLO1)*
+     &     ( ZF112-PXSL(KL0(JROF,JLEV,1)+IV2L0) )
+     &     +FCLO3(ZDLO1)*
+     &     ( ZF212-PXSL(KL0(JROF,JLEV,1)+IV2L0) )
+     &     +FCLO4(ZDLO1)*
+     &     ( PXSL(KL0(JROF,JLEV,1)+IV2L3)-PXSL(KL0(JROF,JLEV,1)+IV2L0) )
+          ZMAXX3=MAX(ZF112,ZF212)
+          ZMINX3=MIN(ZF112,ZF212)
+          ZISLO1=MAX(ZMINX3,MIN(ZMAXX3,ZISLO1))
+          ZISLO2=PXSL(KL0(JROF,JLEV,2)+IV2L0)
+     &     +FCLO2(ZDLO2)*
+     &     ( ZF122-PXSL(KL0(JROF,JLEV,2)+IV2L0) )
+     &     +FCLO3(ZDLO2)*
+     &     ( ZF222-PXSL(KL0(JROF,JLEV,2)+IV2L0) )
+     &     +FCLO4(ZDLO2)*
+     &     ( PXSL(KL0(JROF,JLEV,2)+IV2L3)-PXSL(KL0(JROF,JLEV,2)+IV2L0) )
+          ZMAXX4=MAX(ZF122,ZF222)
+          ZMINX4=MIN(ZF122,ZF222)
+          ZISLO2=MAX(ZMINX4,MIN(ZMAXX4,ZISLO2))
+          ZISLO3=PXSL(KL0(JROF,JLEV,3)+IV2L1) + ZDLO3*
+     &     ( PXSL(KL0(JROF,JLEV,3)+IV2L2)-PXSL(KL0(JROF,JLEV,3)+IV2L1) )
+
+
+
+          ZIILO1=PXSL(KL0(JROF,JLEV,1)+IV3L1) + ZDLO1*
+     &     ( PXSL(KL0(JROF,JLEV,1)+IV3L2)-PXSL(KL0(JROF,JLEV,1)+IV3L1) )
+          ZIILO2=PXSL(KL0(JROF,JLEV,2)+IV3L1) + ZDLO2*
+     &     ( PXSL(KL0(JROF,JLEV,2)+IV3L2)-PXSL(KL0(JROF,JLEV,2)+IV3L1) )
+
+          ZSS = ZSSLO1 +
+     &     ZDLAT * (ZSSLO2-ZSSLO1)
+          ZSI = ZSILO
+     &     + ZCLA2 * (ZSILO1-ZSILO )
+     &     + ZCLA3 * (ZSILO2-ZSILO )
+     &     + ZCLA4 * (ZSILO3-ZSILO )
+          ZMAXY1=MAX(ZSILO1,ZSILO2)
+          ZMINY1=MIN(ZSILO1,ZSILO2)
+          ZSI=MAX(ZMINY1,MIN(ZMAXY1,ZSI))
+          ZIS   = ZISLO
+     &     + ZCLA2 * (ZISLO1-ZISLO )
+     &     + ZCLA3 * (ZISLO2-ZISLO )
+     &     + ZCLA4 * (ZISLO3-ZISLO )
+          ZMAXY2=MAX(ZISLO1,ZISLO2)
+          ZMINY2=MIN(ZISLO1,ZISLO2)
+          ZIS=MAX(ZMINY2,MIN(ZMAXY2,ZIS))
+          ZII   = ZIILO1
+     &     + ZDLAT * (ZIILO2-ZIILO1)
+
+          PXF(JROF,JLEV)=      ZSS   +(ZSI-ZSS)*PVINTW(JROF,JLEV,2)
+     &     +(ZIS-ZSS)*PVINTW(JROF,JLEV,3)
+     &     +(ZII-ZSS)*PVINTW(JROF,JLEV,4)
+          ZMAXZ=MAX(ZSI,ZIS)
+          ZMINZ=MIN(ZSI,ZIS)
+          PXF(JROF,JLEV)=MAX(ZMINZ,MIN(ZMAXZ,PXF(JROF,JLEV)))
+
+        ENDDO
+      ENDDO
+
+      RETURN
+      END SUBROUTINE LAITQM
+
+

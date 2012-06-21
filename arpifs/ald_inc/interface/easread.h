@@ -1,0 +1,69 @@
+      SUBROUTINE EASREAD(CDCONF,LDIO,KM,KMLOC,KSTAB,PFFT,
+     *                             PGPB,KLENGPB,KLENB,PBUF,LDTRAJ)
+!ifdef DOC
+!
+!**** *EASREAD* - Interface between the temporary working arrays and
+!                      the Fourier buffers  - adjoint
+!
+!     Purpose.
+!     --------
+!        To do an interface between the temporary working arrays of the
+!        meridional FFT and the Fourier buffers
+!
+!**   Interface.
+!     ----------
+!       *CALL* *EASREAD(.....)
+!
+!        Explicit arguments :
+!        --------------------
+!                              CDCONF : configuration of work
+!                              LDIO   : IO scheme or not
+!                              KM     : zonal wavenumber
+!                              KSTAB  : start addresses in Fourier buffer
+!                              PFFT   : Fourier field for zonal wavenumber
+!                                       KM (basic variables and N-S derivatives)
+!                              PGPB   : Fourier space buffer
+!                              KLENGPB: length of Fourier buffer
+!                              KLENB  : first dimension of IO buffer
+!                              PBUF   : IO buffer
+!                              LDTRAJ : .TRUE., if trajectory
+!
+!
+!        Implicit arguments :  The grid point buffers of the model
+!        --------------------
+!
+!     Method.
+!     -------
+!
+!     Externals.   EASREBAD - basic interface routine
+!     ----------
+!
+!     Reference.
+!     ----------
+!        ARPEGE/ALADIN documentation on TL and AD
+!
+!     Author.
+!     -------
+!        Andras Horanyi CNRM/GMAP/EXT
+!
+!     Modifications.
+!     --------------
+!        Original : 95-07-27
+!        Modified : 96-08-12 A. Horanyi: rewrite transforms
+!                            according to ARPEGE (based on EASRE)
+!      
+!     ------------------------------------------------------------------
+!endif
+!
+      USE YOMDIM   , ONLY : NDGLG    ,NLEI2
+      USE YEMDIM   , ONLY : NDGLSUR
+!
+      CHARACTER*1 CDCONF
+      REAL PFFT(NDGLSUR,NLEI2)
+      REAL PGPB(:)
+      INTEGER KSTAB(:)
+!
+      REAL PBUF(KLENB,NDGLG)
+! === END OF INTERFACE BLOCK ===
+!
+      END SUBROUTINE EASREAD

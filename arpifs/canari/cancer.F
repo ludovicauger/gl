@@ -1,0 +1,422 @@
+      SUBROUTINE CANCER
+!-----------------------------------------------------------------------
+!  DK CANCER : Verification des residus et ecriture des flags
+!  ---------
+!  auteur        :  P. Moll 06/91
+!  modifications :  V.C 07/93, Ph.C 11/93, V.C 04/94, Ph.C 03/96
+!-----------------------------------------------------------------------
+
+      USE PARDIMO  , ONLY : JPNOTP
+      USE PARCMA   , ONLY : JPMXVAR
+      USE YOMDIMO  , ONLY : NOBTOT
+      USE YOMCT0   , ONLY : LELAM
+      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+      USE YOMANCS  , ONLY : RMDI
+      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,
+     &            NCMBRIL  ,NCMOTP   ,NCMNLV   ,NCMLAT   ,NCMALT   ,
+     &            NCMTLA
+      USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMPPP   ,NCMPRL   ,
+     &            NCMFOE   ,NCMFGE   ,NCMFGC1  ,NCMRBPIO ,NCMRBOE
+      USE YOMVNMB  , ONLY : NVNUMB
+      USE YOMCOCTP , ONLY : NSYNOP
+      USE YOMLUN   , ONLY : NULOUT
+      USE QALBAR   , ONLY : LRESCPL  ,NRESECR
+      USE QALORI   , ONLY : QCAOBS
+      USE QACOST   , ONLY : QPOVZ
+      USE QAMCOK   , ONLY : RCOEFK
+      USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,
+     &            NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
+      USE QAVARA   , ONLY : NVXINV   ,NVMXINV
+
+      IMPLICIT LOGICAL(L)
+
+
+      INTEGER INBCL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
+      INTEGER ITOT (JPMXVAR,JPNOTP)     , IREJ(JPMXVAR,JPNOTP,0:1)
+      REAL    ZMRE (JPMXVAR,JPNOTP,2)   , ZSTRET(2)
+      LOGICAL LLTYP(JPNOTP)
+      CHARACTER*32 CLNOM(JPMXVAR)
+      INTEGER , DIMENSION(:,:),   ALLOCATABLE :: ICODW
+
+#include "fcobs.h"
+#include "qastat.h"
+#include "qabitu.h"
+
+!-----------------------------------------------------------------------
+! - 1 - Initialisations diverses.
+!       ------------------------
+
+
+      CLNOM = ' NON REPERTORIE                 '
+
+      CLNOM(1)=  ' VENT U                         '
+      CLNOM(2)=  ' VENT V                         '
+      CLNOM(3)=  ' GEOPOTENTIEL                   '
+      CLNOM(4)=  ' EPAISSEUR                      '
+      CLNOM(5)=  ' HUMIDITE RELATIVE (NIVEAU)     '
+      CLNOM(7)=  ' HUMIDITE RELATIVE A 2M         '
+      CLNOM(8)=  ' TEMPERATURE                    '
+      CLNOM(10)= ' TEMPERATURE A 2M               '
+      CLNOM(12)= ' TEMPERATURE DE SURFACE         '
+      CLNOM(34)= ' TAUX DE PRECIPITATIONS         '
+      CLNOM(46)= ' QUANTITE DE NEIGE              '
+      CLNOM(51)= ' RADIANCE BRUTE                 '
+      CLNOM(52)= ' FRACTION NUAGEUSE              '
+      CLNOM(53)= ' SCATTEROMETRE                  '
+      CLNOM(56)= ' VENT U A 10M                   '
+      CLNOM(57)= ' VENT V A 10M                   '
+      CLNOM(58)= ' HUMIDITE RELATIVE DE COUCHE    '
+
+      ITOT (:,:)   = 0
+      IREJ (:,:,:) = 0
+      ZMRE (:,:,:) = 0.
+      INBCL(:,:,:) = 0
+
+      ZPRB = RMDI
+      ILEN = 1
+      IWAG = 0
+
+! On n'est pas en multi-taches, donc ITASK doit valoir 1.
+      ITASK = 1
+
+!  dimensionnement de ICODW
+!  ------------------------
+
+      IXNLV = 1
+      DO JO=1,NOBTOT
+        IADO  = MOBPNT(JO)
+        INLV  = INTREA(ROBSAR(IADO+NCMNLV))
+        IXNLV = MAX( INLV , IXNLV )
+      ENDDO
+
+      ALLOCATE (ICODW(NOBTOT,IXNLV))
+      ICODW(:,:) = 0
+
+!-----------------------------------------------------------------------
+!  - 2 - Verification des residus par rapport a sigma.
+!        --------------------------------------------
+
+
+!  - 2.1 -  Boucle sur les obs.
+
+      DO JOBS = 1 , NOBTOT
+
+        IADO = MOBPNT(JOBS)
+        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) GOTO 204
+
+        IRLN      = INTREA(ROBSAR(IADO+NCMRLN))
+        ITY       = INTREA(ROBSAR(IADO+NCMOTP))
+        ILFW      = INTREA(ROBSAR(IADO+NCMBFL))
+        ILRIW     = INTREA(ROBSAR(IADO+NCMBRIL))
+        ICMHLN    = INTREA(ROBSAR(IADO+NCMHLN))
+        ICMBLN    = INTREA(ROBSAR(IADO+NCMBLN))
+        ZALT      = ROBSAR(IADO+NCMALT)
+        ZLAT      = ROBSAR(IADO+NCMLAT)
+        ZSTRET(1) = QCAOBS(1,JOBS)
+        ZSTRET(2) = QCAOBS(2,JOBS)
+        INOW      = 0
+
+        LLTYP(ITY) = .TRUE.
+
+!  - 2.2 -  Boucle sur les wagons
+
+        DO JW = IADO+ICMHLN , IADO+IRLN-1 , ICMBLN
+
+          IWAG  = IWAG + 1
+          INOW  = INOW + 1
+          ZSIGG = ROBSAR(JW+NCMFGE)
+          ZPRH  = ROBSAR(JW+NCMPPP)
+          ZPRM  = ZPRH
+
+!  recuperation du residu (NCMOMF ou NCMOMN)
+!  -----------------------------------------
+          ZRES  = ROBSAR(JW+NRESECR)
+          IVNM  = INTREA(ROBSAR(JW+NCMVNM))
+          INM   = NVMXINV(IVNM)
+          IF ( INM.LT.0 .OR. INM.GT.JPMXVAR ) CALL ABOR1('CANCER')
+          INMS  = NVXINV(IVNM)
+          IBAD  = 0
+          IF (IVNM.EQ.NVNUMB( 1).OR.IVNM.EQ.NVNUMB( 2).OR.
+     &     IVNM.EQ.NVNUMB(56).OR.IVNM.EQ.NVNUMB(57)) ICODW(JOBS,INOW)=1
+
+!  elimination des parametres visiblement mauvais
+!  ----------------------------------------------
+          IF (ITY.EQ.NSYNOP .AND. ZALT.GT.8807.) IBAD = 1
+          IF (ABS(ZRES).GE.99999.) IBAD = 1
+
+!  traitement d'une donnee de couche
+!  ---------------------------------
+          IF ( IVNM.EQ.NVNUMB(4) .OR. IVNM.EQ.NVNUMB(58) ) THEN
+
+            IF ( IVNM.EQ.NVNUMB(4) ) THEN
+              ZPRB = EXP( ROBSAR(JW+NCMPRL) )
+              ZPRM = LOG( (ZPRB+ZPRH)*0.5 )
+            ELSEIF ( IVNM.EQ.NVNUMB(58) ) THEN
+              ZPRB = ROBSAR(JW+NCMPRL)
+              ZPRM = ROBSAR(JW+ILFW+ILRIW+NCMRBPIO)
+            ENDIF
+
+            CALL CAINSU(ZLAT,ZPRM,ZSTRET,1,ITASK)
+            ZKZ = QPOVZ(1,ITASK)
+
+!  couche trop petite
+            IF ( ABS(ZPRH-ZPRB).LE.1. ) THEN
+              IBAD = 1
+            ELSE
+              ZCORVE = 1./(1.+ZKZ*LOG(ZPRB/ZPRH)**2)
+
+              IF ( IVNM.EQ.NVNUMB(4) ) THEN
+                ZSIGG = SQRT(ROBSAR(JW+NCMFGE)**2 +
+     &           ROBSAR(JW+ILFW+ILRIW+NCMRBOE)**2 -
+     &           2.*ROBSAR(JW+NCMFGE)*
+     &           ROBSAR(JW+ILFW+ILRIW+NCMRBOE)*ZCORVE)
+              ELSEIF ( IVNM.EQ.NVNUMB(58) ) THEN
+                IF ( LRESCPL ) THEN                                   
+                  ROBSAR(JW+NCMFGE) = 0.5 *
+     &             SQRT(ROBSAR(JW+NCMFGE)**2 +
+     &             ROBSAR(JW+ILFW+ILRIW+NCMRBOE)**2 +
+     &             2.*ROBSAR(JW+NCMFGE)*
+     &             ROBSAR(JW+ILFW+ILRIW+NCMRBOE)*ZCORVE)
+                  ZSIGG = ROBSAR(JW+NCMFGE)
+                ENDIF
+              ENDIF
+            ENDIF
+
+          ENDIF
+
+!  recherche des parametres sur liste noire
+!  ----------------------------------------
+          IFLG = INTREA(ROBSAR(JW+NCMFLG))
+          IFLGLNB = KBITLU(IFLG,NCLNIN,ILEN)
+
+!  repartition des observations par classe
+!  ---------------------------------------
+          IF ( IBAD.EQ.0 ) THEN
+            ZSIGO = ROBSAR(JW+NCMFOE)
+            ZDEN2 = ZSIGO**2 + ZSIGG**2
+            ZRG = ABS(ZRES) / SQRT(ZDEN2)
+            IF ( IFLGLNB.EQ.1 ) THEN
+              IRG = 25
+            ELSE
+              IRG = MIN(22,INT(5.*ZRG))
+              ZMRE(INM,ITY,1) = ZMRE(INM,ITY,1) + ZRES
+              ZMRE(INM,ITY,2) = ZMRE(INM,ITY,2) + ZRES**2
+            ENDIF
+          ELSE
+            ZRG = 0.
+            IRG = 23 + IFLGLNB
+          ENDIF
+
+          INBCL(INM,ITY,IRG) = INBCL(INM,ITY,IRG) + 1
+
+          IF ( ZRG.GE.RCOEFK(ITY,INMS) )
+     &     IREJ(INM,ITY,IFLGLNB) = IREJ(INM,ITY,IFLGLNB)+1
+
+!  ecriture des flags de rejet
+!  ---------------------------
+          IF ( LRESCPL ) THEN
+            IFLAG = 0
+            IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFCO)
+            IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFPC)
+            IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFPI)
+            IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFIN)
+            IFLG  = KBIT1OU0(IFLG,IFLAG,NCQECO)
+            IFLG  = KBIT1OU0(IFLG,IFLAG,NCQEPC)
+            IFLG  = KBIT1OU0(IFLG,IFLAG,NCQEPI)
+            IFLG  = KBIT1OU0(IFLG,IFLAG,NCQEIN)
+
+            IF ( IBAD.NE.0 ) THEN
+              IBPCEBA = NCQEIN
+              IBPFINA = NCQFIN
+            ELSEIF ( ZRG.GE.RCOEFK(ITY,INMS) ) THEN
+              IBPCEBA = NCQEPI
+              IBPFINA = NCQFPI
+            ELSEIF ( ZRG.GE.0.7*RCOEFK(ITY,INMS) ) THEN
+              IBPCEBA = NCQEPC
+              IBPFINA = NCQFCO
+            ELSE
+              IBPCEBA = NCQECO
+              IBPFINA = NCQFCO
+            ENDIF
+
+            IF ( IFLGLNB.EQ.1 ) IBPFINA = NCQFIN
+
+            IFLAG = 1
+            IFLG  = KBIT1OU0(IFLG,IFLAG,IBPCEBA)
+            IFLG  = KBIT1OU0(IFLG,IFLAG,IBPFINA)
+
+            ROBSAR(JW+NCMFLG)  = REAINT(IFLG)
+            ROBSAR(JW+NCMFGC1) = ZRG
+          ENDIF
+
+        ENDDO
+
+  204   continue
+      ENDDO
+
+!  calcul de divers totaux pour impression
+!  ---------------------------------------
+      DO JTY = 1 , JPNOTP
+        IF ( .NOT. LLTYP(JTY) ) GOTO 207
+        LLTYP(JTY) = .FALSE.
+
+        DO JNM = 1 , JPMXVAR
+          DO JJ = 0 , 22
+            ITOT(JNM,JTY) = ITOT(JNM,JTY) + INBCL(JNM,JTY,JJ)
+            ICUMCL(JNM,JTY,JJ) = ITOT(JNM,JTY)
+          ENDDO
+          IF (ITOT(JNM,JTY).NE.0) LLTYP(JTY) = .TRUE.
+        ENDDO
+
+  207   continue
+      ENDDO
+
+      IF ( .NOT.LRESCPL ) GOTO 400
+
+!-----------------------------------------------------------------------
+! - 3 - Rejet des vents dont une composante a ete rejetee.
+!       -------------------------------------------------
+
+
+      DO JOBS = 1 , NOBTOT
+        IADO   = MOBPNT(JOBS)
+        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) GOTO 304
+        ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
+        ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
+        ITY    = INTREA(ROBSAR(IADO+NCMOTP))
+        INLV   = INTREA(ROBSAR(IADO+NCMNLV))
+
+        DO JW = 1 , INLV
+          IF ( ICODW(JOBS,JW).EQ.0 ) GOTO 303
+          IADW    = IADO + ICMHLN + (JW-1)*ICMBLN            
+          IFLG    = INTREA(ROBSAR(IADW+NCMFLG))
+          ICEPB1  = KBITLU(IFLG,NCQEPI,ILEN)
+          ICEPB2  = KBITLU(IFLG,NCQEIN,ILEN)
+          ICEPBF1 = KBITLU(IFLG,NCQFPI,ILEN)
+          ICEPBF2 = KBITLU(IFLG,NCQFIN,ILEN)
+
+          IF ( ICEPB1+ICEPB2.GE.1 ) THEN
+            ZPRES = ROBSAR(IADW+NCMPPP)
+
+            DO JWB = 1 , INLV
+              IF ( ICODW(JOBS,JWB).EQ.0 .OR. JW.EQ.JWB ) GOTO 302
+              IADWB  = IADO + ICMHLN + (JWB-1)*ICMBLN            
+              ZPRESB = ROBSAR(IADWB+NCMPPP)
+
+              IF ( ZPRES.EQ.ZPRESB ) THEN
+                IVNMB   = INTREA(ROBSAR(IADWB+NCMVNM))
+                IFLGB   = INTREA(ROBSAR(IADWB+NCMFLG))
+                ICEPBB1 = KBITLU(IFLGB,NCQEPI,ILEN)
+                ICEPBB2 = KBITLU(IFLGB,NCQEIN,ILEN)
+
+                IF ( ICEPBB1+ICEPBB2.EQ.0 ) THEN
+                  IFLGLNB = KBITLU(IFLGB,NCLNIN,ILEN)
+                  IFLAG = 0
+                  IFLGB = KBIT1OU0(IFLGB,IFLAG,NCQECO)
+                  IFLGB = KBIT1OU0(IFLGB,IFLAG,NCQEPC)
+                  IFLGB = KBIT1OU0(IFLGB,ICEPB1,NCQEPI)
+                  IFLGB = KBIT1OU0(IFLGB,ICEPB2,NCQEIN)
+                  IFLGB = KBIT1OU0(IFLGB,IFLAG,NCQFCO)
+                  IFLGB = KBIT1OU0(IFLGB,IFLAG,NCQFPC)
+                  IFLGB = KBIT1OU0(IFLGB,ICEPBF1,NCQFPI)
+                  IFLGB = KBIT1OU0(IFLGB,ICEPBF2,NCQFIN)
+                  ROBSAR(IADWB+NCMFLG) = REAINT(IFLGB)
+                  INMB  = NVMXINV(IVNMB)
+                  IREJ(INMB,ITY,IFLGLNB)=IREJ(INMB,ITY,IFLGLNB)+1
+                ENDIF
+
+              ENDIF
+
+  302         continue
+            ENDDO
+
+          ENDIF
+
+  303     continue
+        ENDDO
+
+  304   continue
+      ENDDO
+
+!-----------------------------------------------------------------------
+!  - 4 - Impression des diagnostics.
+!        --------------------------
+
+  400 CONTINUE
+
+      WRITE (NULOUT,411) IWAG
+
+      DO JTY = 1 , JPNOTP
+        IF ( .NOT.LLTYP(JTY) ) GOTO 402
+        WRITE (NULOUT,412) JTY
+
+        DO JNM = 1 , JPMXVAR
+          IF ( ITOT(JNM,JTY ).EQ.0) GOTO 401
+          WRITE (NULOUT,'(A32,/)') CLNOM(JNM)
+          WRITE (NULOUT,421) (REAL(J)/100., J=20,440,20)
+          WRITE (NULOUT,420) (INBCL(JNM,JTY,JJ), JJ=0,21)
+          WRITE (NULOUT,421) (100.*REAL(INBCL(JNM,JTY,JJ))/
+     &         MAX(1.,REAL(ICUMCL(JNM,JTY,22))), JJ=0,21)
+          WRITE (NULOUT,421) (100.*REAL(ICUMCL(JNM,JTY,JJ))/
+     &         MAX(1.,REAL(ICUMCL(JNM,JTY,22))), JJ=0,21)
+          WRITE (NULOUT,413)
+          ILN = REAL(INBCL(JNM,JTY,25))+REAL(INBCL(JNM,JTY,24))
+          WRITE (NULOUT,419) ' WAGONS REJETES : ', IREJ(JNM,JTY,0),
+     &       ' (',100.*REAL(IREJ(JNM,JTY,0))/REAL(ITOT(JNM,JTY)),
+     &       '% )  plus',INBCL(JNM,JTY,23),' ELIMINES (',100.*
+     &       REAL(INBCL(JNM,JTY,23))/REAL(ITOT(JNM,JTY)),
+     &       '% )   -  LISTE NOIRE ( ',ILN,' ) : ',INBCL(JNM,JTY,24),
+     &       ' ELIMINES  et  ',IREJ(JNM,JTY,1),' REJETES (',100.*
+     &       REAL(IREJ(JNM,JTY,1))/MAX(1.,REAL(ILN)),'% )'
+          WRITE (NULOUT,413)
+  401     continue
+        ENDDO
+
+  402   continue
+      ENDDO
+
+!  Impressions de resultats statistiques supplementaires
+!  -----------------------------------------------------
+
+      ZEPS = 0.000001
+      WRITE (NULOUT,414)
+
+      DO JTY = 1 , JPNOTP
+        IF (.NOT.LLTYP(JTY)) GOTO 404
+        WRITE (NULOUT,412) JTY
+
+        DO JNM = 1 , JPMXVAR
+          IF ( ITOT(JNM,JTY) .LE. 0 ) GOTO 403
+          WRITE (NULOUT,417) CLNOM(JNM), 'OBS-MOD = ',
+     &         ZMRE(JNM,JTY,1)/ITOT(JNM,JTY), ' SIGMA = ',
+     &         SQRT(ABS(ZMRE(JNM,JTY,2)/ITOT(JNM,JTY)+ZEPS-
+     &         (ZMRE(JNM,JTY,1)/ITOT(JNM,JTY))**2)),
+     &         ' (',ITOT(JNM,JTY), ')'
+  403     continue
+        ENDDO
+
+  404   continue
+      ENDDO
+
+      WRITE (NULOUT,416)
+      DEALLOCATE(ICODW)
+
+!  formats
+!  -------
+ 411  FORMAT(/,'   ******************************************',/,
+     &         '   * Impression des diagnostics des residus *',/,
+     &         '   ******************************************',//,
+     &         ' nombre total de wagons : ',I8,/)
+ 412  FORMAT(/,12X,'Type d''observations numero ',I2,/)
+ 413  FORMAT(1X)
+ 414  FORMAT(/,' Statistiques supplementaires ',/,1X,28('-'))
+ 416  FORMAT(/' Fin de l''impression des statistiques supplementaires',
+     &       ' de CANCER ',/,1X,62('-'),//)
+ 417  FORMAT(2X,A32,A11,F8.3,A9,F8.3,A2,I5.5,A1)
+ 419  FORMAT(1X,A,I4,A,F5.1,A,I4,A,F5.1,A,I4,A,I4,A,I4,A,F5.1,A)
+ 420  FORMAT(22(1X,I5))
+ 421  FORMAT(22(1X,F5.1))
+
+!-----------------------------------------------------------------------
+      RETURN
+      END SUBROUTINE CANCER

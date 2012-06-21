@@ -1,0 +1,32 @@
+      MODULE YOMTHLIM
+
+      IMPLICIT NONE
+
+
+!*     YOMTHLIM - LIMITS FOR DATA THINNING
+!                       DEFINED IN ROUTINE SUFGLIM
+
+!        HEIKKI JARVINEN   ECMWF     10/6/95
+
+
+!     NAME      TYPE                  MEANING
+!     ----      ----                  -------
+
+!     NSCIND1     I    HELP ARRAY TO DEDUCE TOVS SCANNING POSITION
+!     NSCIND2     I    HELP ARRAY TO DEDUCE TOVS SCANNING POSITION
+!     RSCAWLI     R    UPPER WIND SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
+!     RSCATLI     R    LOWER SST LIMIT FOR USE OF SCATT. WIND (IN K)
+!     RREDTSL     R    TEMP/SYNOP MASS DATA REDUNDANCY REJ. LIMIT (IN PA)
+!     RSHIDIS     R    SHIP/DRIBU DISTANCE LIMIT (IN M) (ONE DEGREE AT EQ.)
+
+
+      INTEGER NSCIND1(30) 
+      INTEGER NSCIND2(6) 
+      REAL RSCAWLI 
+      REAL RSCATLI 
+      REAL RREDTSL 
+      REAL RSHIDIS 
+
+!-----------------------------------------------------------------------
+
+      END MODULE YOMTHLIM
