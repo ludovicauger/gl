@@ -1,7 +1,0 @@
-SUBROUTINE SETNMB
-
-#include "tsmbkind.h"
-
-IMPLICIT NONE
-
-END SUBROUTINE setnmb

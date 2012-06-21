@@ -1,5 +1,0 @@
-C common monitor.h
-       INTEGER NBITER, NBSIMU
-       REAL GRADNORM
-       COMMON /MONITOR/ NBITER, NBSIMU, GRADNORM
-C       

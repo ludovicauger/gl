@@ -1,7 +1,0 @@
-SUBROUTINE SETNUM
-
-#include "tsmbkind.h"
-
-IMPLICIT NONE
-
-END SUBROUTINE setnum

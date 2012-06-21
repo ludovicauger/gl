@@ -1,7 +1,0 @@
-SUBROUTINE SETLIM
-
-#include "tsmbkind.h"
-
-IMPLICIT NONE
-
-END SUBROUTINE setlim

@@ -1,7 +1,0 @@
-SUBROUTINE CONTROL_SSA
-
-#include "tsmbkind.h"
-
-IMPLICIT NONE
-
-END SUBROUTINE control_ssa

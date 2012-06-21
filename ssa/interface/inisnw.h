@@ -1,7 +1,0 @@
-SUBROUTINE INISNW
-
-#include "tsmbkind.h"
-
-IMPLICIT NONE
-
-END SUBROUTINE inisnw

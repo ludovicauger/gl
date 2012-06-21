@@ -1,7 +1,0 @@
-SUBROUTINE FDB_OUTPUT
-
-#include "tsmbkind.h"
-
-IMPLICIT NONE
-
-END SUBROUTINE fdb_output

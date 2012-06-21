@@ -1,8 +1,0 @@
-C Common obs.h
-C Revised 28/07/98 for vectorisation (E.Gerard)
-C
-      INTEGER NUMOBS,JPFVEC,JPCHAN2
-      PARAMETER (JPCHAN2=9,JPFVEC=511)
-      REAL TBOBS(JPFVEC,JPCHAN2)
-      COMMON /OBS/ NUMOBS,TBOBS
-C      
