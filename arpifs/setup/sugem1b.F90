@@ -8,7 +8,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGNH    ,&
             &NDGSUR   ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL   ,&
             &NSMAX    ,NTCMAX   ,NDSUR1   ,NDLON
 USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
-            &NMEN     ,NMENTC   ,NMENG    ,NDGLU    ,NSTAGP   ,&
+            &NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,&
             &NHTYP    ,NBDYSZ   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
             &R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
             &RCOR2    ,RNLGINC  ,REFLCAPE ,REFLKUO  ,TEQC     ,&
@@ -91,7 +91,6 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-INTEGER_M :: IDGLU(0:NSMAX,NDGSAG:NDGNH)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IENDL, IENDLAT, IGL, IGLGLO, IGLN, IGLS, INDGLL,&
@@ -150,33 +149,6 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='('' (JGL,NLOEN,NMEN) '')')
   WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,I4,'')''))')&
    &(JGL,NLOEN(JGL),NMEN(JGL),JGL=ISTAL,IENDL)
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3.    Initialize NDGLU.
-!              -----------------
-
-DO JGL=NDGSAG,NDGNH
-  DO JM=NMENG(JGL)+1,NSMAX
-    IDGLU(JM,JGL)=0
-  ENDDO
-ENDDO
-DO JGL=NDGSAG,NDGNH
-  DO JM=0,NMENG(JGL)
-    IDGLU(JM,JGL)=1
-  ENDDO
-ENDDO
-DO JM=0,NSMAX
-  NDGLU(JM)=0
-  DO JGL=1,NDGNH
-    NDGLU(JM)=NDGLU(JM)+IDGLU(JM,JGL)
-  ENDDO
-ENDDO
-IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
-  WRITE(UNIT=NULOUT,FMT='('' (JM,NDGLU) '')')
-  WRITE(UNIT=NULOUT,FMT='(10(1X,''('',I4,I4,'')''))')&
-   &(JM,NDGLU(JM),JM=0,NSMAX)
 ENDIF
 
 !     ------------------------------------------------------------------

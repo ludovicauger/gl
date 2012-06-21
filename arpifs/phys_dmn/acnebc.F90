@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACNEBC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KNEBH,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .

@@ -30,16 +30,19 @@ subroutine suskf
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLSUR   ,NSMAX    ,NSEFRE   ,NS3D     ,NS2D
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPQ
-USE YOMLAP   , ONLY : NSPINDX
+USE YOMDIM   , ONLY : NFLSUR   ,NSMAX    ,NSEFRE   ,NS3D     ,&
+            &NS2D    ,LSPO3
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPQ      ,SPVOR    ,&
+            &SPDIV   ,SPO3
+USE YOMLAP   , ONLY : NSPINDX  ,NASM0    ,MYMS
 USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NVAFIE   ,SCALP_DV ,SCALPSQRT_DV
 USE YOMJG    , ONLY : LSUBFG   ,LSPFCE
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMSKF   , ONLY : LSKF     ,LWRISKF  ,NSKFVECS ,NWRISKF  ,&
-            &SKFROT   ,SKFMAT   ,CINSKFY  ,CINSKFZ
+            &SKFROT  ,SKFMAT   ,SKFSUBMAT,CINSKFY  ,CINSKFZ
 USE YOMDYN   , ONLY : TSTEP
 USE YOMOP    , ONLY : CFNSKFY  ,CFNSKFZ
+USE YOMMSC   , ONLY : N_REAL_B_KIND, N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YOM_DISTRIBUTED_VECTORS
 
@@ -92,6 +95,7 @@ DO JJ=1,NSKFVECS
   CALL ALLOCATE_VECTOR (SKFMAT(JJ),NVADIM)
   CALL ALLOCATE_VECTOR (SKFROT(JJ),NVADIM)
 ENDDO
+ALLOCATE (SKFSUBMAT(NSKFVECS,NSKFVECS))
 
 ALLOCATE (zzvecs(NSKFVECS))
 DO jvec=1,NSKFVECS
@@ -121,47 +125,54 @@ LSPFCE = .true.
 
 do jvec=1,NSKFVECS
   do jj=NVAFRE+1,NSEFRE
-    SPA3(:,NSPINDX(jj),:) = _ZERO_
-    SPA2(  NSPINDX(jj),:) = _ZERO_
+    SPA3(:,NSPINDX(jj),:) = 0._JPRB
+    SPA2(  NSPINDX(jj),:) = 0._JPRB
   enddo
 
   clfile = CINSKFY
   write(clfile(7:9),'(I3.3)') jvec
   call readvec (clfile,zritz)
   zlam(jvec) = zritz
+  SPQ(:,:) = 0._JPRB
+  IF (LSPO3) SPO3(:,:)=0._JPRB
 
-  SPQ(:,:) = 0.
   call CHAVAR (SKFROT(jvec))
+
   SKFROT(jvec)%local(:) = SKFROT(jvec)%local(:) * SCALPSQRT_DV%local(:)
-  istart=SKFROT(jvec)%local_start
-  istart=SKFROT(jvec)%local_end
-  SKFROT(jvec)%local( MAX(istart,NVAFIE*NVAFRE+1):&
-                     &MIN(iend  ,NVADIM         )  ) = 0.
+  call CAIN (SKFROT(jvec))
+  if (ANY(MYMS(:)==0)) then
+    SPVOR(:,NASM0(0)) = 0._JPRB
+    SPDIV(:,NASM0(0)) = 0._JPRB
+  endif
+  call CAININ (SKFROT(jvec))
+  istart=MAX(SKFROT(jvec)%local_start,NVAFIE*NVAFRE+1)
+  iend  =MIN(SKFROT(jvec)%local_end  ,NVADIM)
+  SKFROT(jvec)%local(istart:iend) = 0._JPRB
 
   do jj=NVAFRE+1,NSEFRE
-    SPA3(:,NSPINDX(jj),:) = _ZERO_
-    SPA2(  NSPINDX(jj),:) = _ZERO_
+    SPA3(:,NSPINDX(jj),:) = 0._JPRB
+    SPA2(  NSPINDX(jj),:) = 0._JPRB
   enddo
 
   clfile = CINSKFZ
   write(clfile(7:9),'(I3.3)') jvec
   call readvec (clfile)
+  SPQ(:,:) = 0._JPRB
+  IF (LSPO3) SPO3(:,:)=0._JPRB
 
-  SPQ(:,:) = 0.
   call CAININ (zzvecs(jvec))
   zzvecs(jvec)%local(:) = zzvecs(jvec)%local(:) *SCALP_DV%local(:) /zlam(jvec)
   call CAIN (zzvecs(jvec))
-  zzvecs(jvec)%local(:) = _ZERO_
+  zzvecs(jvec)%local(:) = 0._JPRB
   call CHAVARINAD (zzvecs(jvec))
-  WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+  WHERE (SCALPSQRT_DV%local(:) /= 0._JPRB )
     zzvecs(jvec)%local(:) = zzvecs(jvec)%local(:) / SCALPSQRT_DV%local(:)
   ELSEWHERE
-    zzvecs(jvec)%local(:) = _ZERO_
+    zzvecs(jvec)%local(:) = 0._JPRB
   ENDWHERE
-  istart=zzvecs(jvec)%local_start
-  istart=zzvecs(jvec)%local_end
-  zzvecs(jvec)%local( MAX(istart,NVAFIE*NVAFRE+1):&
-                     &MIN(iend  ,NVADIM         )  ) = 0.
+  istart=MAX(zzvecs(jvec)%local_start,NVAFIE*NVAFRE+1)
+  iend  =MIN(zzvecs(jvec)%local_end  ,NVADIM)
+  zzvecs(jvec)%local(istart:iend) = 0._JPRB
 enddo
 
 WRITE (NULOUT,*) 'Eigenvalues are: ',zlam(1:NSKFVECS)
@@ -185,7 +196,7 @@ do jj=1,NSKFVECS
   zps = DOT_PRODUCT(SKFROT(jj),SKFROT(jj))&
    &-DOT_PRODUCT(zwork1(1:jj),zwork1(1:jj))
 
-  if (zwork1(jj) < _ZERO_) then
+  if (zwork1(jj) < 0._JPRB) then
     zU(jj,jj) = -sqrt(zps+zwork1(jj)*zwork1(jj))
   else
     zU(jj,jj) =  sqrt(zps+zwork1(jj)*zwork1(jj))
@@ -224,7 +235,7 @@ enddo
 do jj=2,NSKFVECS
   istart = SKFROT(jj)%local_start
   iend   = MIN(jj-1,SKFROT(jj)%local_end)
-  SKFROT(jj)%local(istart:iend) = _ZERO_
+  SKFROT(jj)%local(istart:iend) = 0._JPRB
 enddo
 
 !       7. Rotate the 'z' vectors
@@ -232,10 +243,7 @@ enddo
 do jj=1,NSKFVECS
   do ji=1,NSKFVECS
     zps = DOT_PRODUCT (zzvecs(ji),SKFROT(jj))
-    istart = MAX(jj,zzvecs(ji)%local_start)
-    iend   = zzvecs(ji)%local_end
-    zzvecs(ji)%local(istart:iend) = zzvecs(ji)%local(istart:iend)&
-     &-zps*SKFROT(jj)%local(istart:iend)
+    zzvecs(ji)%local(:) = zzvecs(ji)%local(:) - zps*SKFROT(jj)%local(:)
   enddo
 enddo
 
@@ -257,13 +265,11 @@ do jj=1,NSKFVECS
   zU(:,jj) = dvsection (SKFMAT(jj),1,NSKFVECS)
   WRITE (NULOUT,*) 'column ',jj,':'
   WRITE (NULOUT,*) zU(:,jj)
-  if (zU(jj,jj) <= _ZERO_) then
+  if (zU(jj,jj) <= 0._JPRB) then
     write (NULOUT,*) 'Error: non-positive diagonal element'
     call ABOR1 ('SUSKF: non-positive diagonal element')
   endif
 enddo
-
-!       8.5 Explicitly symmetrize
 
 do jj=1,NSKFVECS
   do ji=1,jj-1
@@ -296,8 +302,13 @@ DO jtry=1,itries+1
     zmat(1:jj,jj) = dvsection (SKFMAT(jj),1,jj)
   enddo
 
-  info=0
-  call F07FDF ('U',NSKFVECS,zmat,NSKFVECS,info)
+  if (N_REAL_B_KIND == N_DEFAULT_REAL_KIND) then
+    call SPOTRF ('U',NSKFVECS,zmat,NSKFVECS,info)
+  else if (N_REAL_B_KIND == N_DOUBLE_KIND) then
+    call DPOTRF ('U',NSKFVECS,zmat,NSKFVECS,info)
+  else
+    call ABOR1 ('REAL_B is neither default real nor double precision')
+  endif
 
   do jj=1,NSKFVECS
     istart = SKFMAT(jj)%local_start
@@ -307,9 +318,9 @@ DO jtry=1,itries+1
 
   if (info == 0) then
     EXIT
-  else if (info > 0.and. jtry <= itries) then
+  else if (info > 0 .and. jtry <= itries) then
     zalpha = zalpha*_HALF_
-    if (jtry == itries) zalpha=_ZERO_
+    if (jtry == itries) zalpha=0._JPRB
     write (NULOUT,*) 'Warning: reducing x-correlations by ',zalpha
     do jj=1,NSKFVECS
       istart = MAX (NSKFVECS+1,SKFMAT(jj)%local_start)
@@ -321,6 +332,12 @@ DO jtry=1,itries+1
     call ABOR1 ('Cholesky decomposition failed in suskf')
   endif
 ENDDO
+
+!       9.5 Copy elements of SKFMAT into SKFSUBMAT
+
+do jj=1,NSKFVECS
+  SKFSUBMAT(:,jj) = dvsection (SKFMAT(jj),1,NSKFVECS)
+enddo
 
 !      10. Dealocate arrays
 

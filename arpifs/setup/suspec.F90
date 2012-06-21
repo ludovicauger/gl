@@ -100,6 +100,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !        Modified 97-11-28 by E. Holm (Ozone included)
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified 99-04-16 by R. El Khatib suspecasm+dm => suspeca + suspecabld
+!        Modified 00-04-18 by M. SZCZECH: spectral thermodynamic ozon
 !     ------------------------------------------------------------------
 #endif
 
@@ -190,7 +191,7 @@ ELSEIF(NCONF == 1.OR.NCONF == 101.OR.NCONF == 151 &
       CALL SUSPECG(KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,PSPS,&
        &PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,LDINOR,LDSPOR)
     ELSE
-      CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,&
+      CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,PSPS,&
        &PSPSP,PSPOR,LDINOR,LDSPOR)
     ENDIF
   ENDIF

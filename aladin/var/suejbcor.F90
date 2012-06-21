@@ -14,7 +14,7 @@ USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
 USE YOMLEG   , ONLY : RMU
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW
-USE YEMMPVAR , ONLY : NUEMP    ,NEPROCN
+USE YEMMP    , ONLY : NUEMP    ,NEPROCN
 USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
@@ -49,6 +49,7 @@ USE YOMCT0   , ONLY : LMESSP
 !     98-04-22 : M. Siroka : adaptation for new Jb
 !     99-06-10 : C. Fischer: update for cy21t2
 !     99-06-16 : M. Siroka : remove 'NONSEP93'
+!     00-04-10 : J. Vivoda : clean ALADIN DM in YEMMP
 !     ------------------------------------------------------------------
 #endif
 

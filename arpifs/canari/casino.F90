@@ -8,9 +8,6 @@ SUBROUTINE CASINO
 
 USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBLOE   ,JPBLOW   ,&
             &JPBDLA   ,JPBDLO   ,JPBNLB   ,JPBNLP
-USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,&
-            &JPPXDZ  ,JPPXHU   ,JPPXST   ,JPPXSN   ,JPPXT2   ,&
-            &JPPXH2  ,JPPXU1   ,JPPXV1   
 USE YOMDIM   , ONLY : NFLEV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBA   , ONLY : MPROTP   ,MNBOTP
@@ -56,8 +53,8 @@ USE YOMPM3B  , ONLY : QVALH    ,QVBH     ,NVERT
 !-----------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
+
 REAL_B :: ZPIN(0:NFLEV),ZPOUT(0:NKVERT)
 
 !     LOCAL INTEGER SCALARS
@@ -65,7 +62,6 @@ INTEGER_M :: ILAR, ILOT, J, JJ, JLEV
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDIF, ZMIN, ZP0
-
 
 !----------------------------------------------------------------------
 !  - 1 -  Initialisation partielle du common "YOMOBA"

@@ -2,14 +2,16 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA &
                  &,LDIR &
 !------------------------               
                  &,PSALD  ,PSALP  ,PSALTE ,PSALTW &
-                 &,PSMU0  ,PSTS   ,PSSLM &
+                 &,PSMU0  ,PSTS   ,PSSLM  ,PSBAS  ,PSTOP &
                  &,PSHPR &
                  &,PSHTI  ,PSAER  ,PSCLC  &
                  &,PSIWA  ,PSLWA  ,PSRWA  ,PSRRA &
                  &,PSDP   ,PSOZ   ,PSPR   ,PSQS   ,PSTI   &
 !------------------------               
                  &,PSWV   ,PSTRSO ,PSLWFC &
-                 &,PSSWFC ,PSFRTH ,PSFRSO ,PSFRSOD,PSEMIT)
+                 &,PSSWFC ,PSFRTH ,PSFRSO ,PSFRSOD,PSEMIT &
+                 &,PSSUDU &
+                 &)
 
 !**** *RADCLB* - LOAD BALANCE RADIATION COARSE GRID POINTS
 
@@ -46,7 +48,8 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA &
 
 !     Modifications.
 !     --------------
-
+!        JJMorcrette 99-01-28 sunshine duration
+!        JJMorcrette 9909     6 aerosol types
 !     ------------------------------------------------------------------
 
 
@@ -81,11 +84,12 @@ REAL_B :: PSALD  (KSPROMA,NSW)&
    &, PSALTW (KSPROMA)&
    &, PSMU0  (KSPROMA)&
    &, PSTS   (KSPROMA)&
-!------------------------               
    &, PSSLM  (KSPROMA)&
+   &, PSBAS  (KSPROMA)&
+   &, PSTOP  (KSPROMA)&
    &, PSHPR  (KSPROMA,KLEV+1)&
    &, PSHTI  (KSPROMA,KLEV+1)&
-   &, PSAER  (KSPROMA,KLEV,5)&
+   &, PSAER  (KSPROMA,KLEV,6)&
    &, PSCLC  (KSPROMA,KLEV)&
    &, PSIWA  (KSPROMA,KLEV)&
    &, PSLWA  (KSPROMA,KLEV)&
@@ -103,10 +107,10 @@ REAL_B :: PSALD  (KSPROMA,NSW)&
    &, PSFRTH (KSPROMA,KLEV+1)&
    &, PSFRSO (KSPROMA,KLEV+1)&
    &, PSFRSOD(KSPROMA)&
-   &, PSEMIT (KSPROMA)
+   &, PSEMIT (KSPROMA)&
+   &, PSSUDU (KSPROMA)
 
-!      REAL ZBUF( IABS(NRIMAXT-NRIMAXLT)*(9+14*KLEV+7*(KLEV+1)) )
-REAL_B :: ZBUF( IABS(NRIMAXT-NRIMAXLT)*(15+16*KLEV+7*(KLEV+1)) )
+REAL_B :: ZBUF( IABS(NRIMAXT-NRIMAXLT)*(2*NSW+10+17*KLEV+7*(KLEV+1)) )
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBEG, IBUFLEN, IEND, ierr, ilrecv, IPOS,&
@@ -183,6 +187,12 @@ IF( LDIR )THEN
         ZBUF(IPOS)=PSFRSOD(JL)
         IPOS=IPOS+1
         ZBUF(IPOS)=PSEMIT(JL)
+        IPOS=IPOS+1
+        ZBUF(IPOS)=PSSUDU(JL)
+        IPOS=IPOS+1
+        ZBUF(IPOS)=PSBAS (JL)
+        IPOS=IPOS+1
+        ZBUF(IPOS)=PSTOP (JL)
       ENDDO
       DO JK=1,KLEV
         DO JL=IBEG,IEND
@@ -208,10 +218,9 @@ IF( LDIR )THEN
           ZBUF(IPOS)=PSRWA (JL,JK)
           IPOS=IPOS+1
           ZBUF(IPOS)=PSRRA (JL,JK)
-!error               IPOS=IPOS+1
         ENDDO
       ENDDO
-      DO JN=1,5
+      DO JN=1,6
         DO JK=1,KLEV
           DO JL=IBEG,IEND
             IPOS=IPOS+1
@@ -294,6 +303,12 @@ IF( LDIR )THEN
         PSFRSOD(JL)=ZBUF(IPOS)
         IPOS=IPOS+1
         PSEMIT (JL)=ZBUF(IPOS)
+        IPOS=IPOS+1
+        PSSUDU (JL)=ZBUF(IPOS)
+        IPOS=IPOS+1
+        PSBAS  (JL)=ZBUF(IPOS)
+        IPOS=IPOS+1
+        PSTOP  (JL)=ZBUF(IPOS)
       ENDDO
       DO JK=1,KLEV
         DO JL=IBEG,IEND
@@ -319,10 +334,9 @@ IF( LDIR )THEN
           PSRWA (JL,JK)=ZBUF(IPOS)
           IPOS=IPOS+1
           PSRRA (JL,JK)=ZBUF(IPOS)
-!error               IPOS=IPOS+1
         ENDDO
       ENDDO
-      DO JN=1,5
+      DO JN=1,6
         DO JK=1,KLEV
           DO JL=IBEG,IEND
             IPOS=IPOS+1
@@ -378,6 +392,12 @@ ELSE
         ZBUF(IPOS)=PSFRSOD(JL)
         IPOS=IPOS+1
         ZBUF(IPOS)=PSEMIT(JL)
+        IPOS=IPOS+1
+        ZBUF(IPOS)=PSSUDU(JL)
+        IPOS=IPOS+1
+        ZBUF(IPOS)=PSBAS (JL)
+        IPOS=IPOS+1
+        ZBUF(IPOS)=PSTOP (JL)
       ENDDO
 
       DO JK=1,KLEV+1
@@ -430,6 +450,12 @@ ELSE
         PSFRSOD(JL)=ZBUF(IPOS)
         IPOS=IPOS+1
         PSEMIT (JL)=ZBUF(IPOS)
+        IPOS=IPOS+1
+        PSSUDU (JL)=ZBUF(IPOS)
+        IPOS=IPOS+1
+        PSBAS  (JL)=ZBUF(IPOS)
+        IPOS=IPOS+1
+        PSTOP  (JL)=ZBUF(IPOS)
       ENDDO
 
       DO JK=1,KLEV+1

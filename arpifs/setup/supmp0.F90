@@ -9,7 +9,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
             &NSEFRE   ,NSPEC2
 USE YOMCST   , ONLY : RPI      ,RDAY
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NSTTYP   ,RMUCEN   ,&
-            &RLOCEN   ,RSTRET   ,VP00
+            &RLOCEN   ,RSTRET   ,VP00    ,NGPTOTG
 USE YOMCT0   , ONLY : CNMEXP   ,LIOGPP
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMLEG   , ONLY : RMU      ,RLATI
@@ -78,6 +78,7 @@ USE QAGPSF   , ONLY : RCAPER
 !          - ZTAB does not contain any polar value and not polar values are
 !            stored in elements 1 to NGPTOTG.
 !          - cleaning: "NULOUT" and not "6" in "CALL SUGAW".
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 #endif
 
@@ -107,9 +108,7 @@ END INTERFACE
 
 CHARACTER CLWRIT*16,CLNOMG*16
 
-!     Remark: the actual useful dimension of ZTAB is NGPTOTG.
-!     Dimension is currently let to NDLON*(NDGL+2) for consistency with EXTGPF
-REAL_B :: ZTAB(NDLON*(NDGL+2))
+REAL_B :: ZTAB(NGPTOTG)
 REAL_B :: ZIN(0:NDLON+2,-1:NDGL+2)
 REAL_B :: ZTSIN(0:NDLON+2,-1:NDGL+2),ZLSMIN(0:NDLON+2,-1:NDGL+2)
 REAL_B :: ZSIGD(NDLON,NDGSA:NDGEN),ZSIGV(NDLON,NDGSA:NDGEN)
@@ -159,7 +158,7 @@ DO JGL = 1 , MGL
   INOZPA(JGL)=MSMAX
 ENDDO
 LLGARD=.TRUE.
-CALL SUGAW(NULOUT,1,MGL,ZSINLA,DLSINLA,ZW)
+CALL SUGAW(NULOUT,MGL,ZSINLA,DLSINLA,ZW)
 
 !   Define output frame, open output file and define its date
 

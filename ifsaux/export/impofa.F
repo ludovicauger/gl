@@ -32,6 +32,11 @@ C
 C     20/01/99, D. PARADIS  - Introduction d'un facteur multiplicatif
 C                             pour le fichier d'entree.
 C
+C     08/06/00, D. PARADIS  - Correction automatique du type de representation
+C                             d'un champ pour les champs spectraux non codes
+C                             (le type etait mis a 0 alors qu'il aurait du etre
+C                              a 1 dans d'anciens fichiers Aladin)
+C
       IMPLICIT NONE
 #include "facomp.h"
 C
@@ -76,7 +81,7 @@ C
       INTEGER ILNONC, ILGRIB, ISEC0 (JPISE0), ISEC1 (JPISE1)
       INTEGER ISEC2 (JPISE2), ISEC3 (JPISE3), ISEC4(JPISE4), IWORD
       INTEGER INPAHE, INIVER, IREPON, ITYPCV, IBITOF, ILONCV
-      INTEGER IEG2CRAY
+      INTEGER IEG2CRAY, INBPDG, ICOMPT
 C
       LOGICAL LLNOMM, LLERFA, LLIMST, LLAVAN, LLBLOC, LLCOSP, LLMLAM
       LOGICAL LLOUVR
@@ -223,6 +228,11 @@ C
       INPAHE=(1+IFOURT(2))/2
       INIVER=IFOURT(4)
       LLMLAM=IFOURT(5).LT.0
+C
+C Dans le cas Aladin, on memorise le nombre de pts de grille INBPDG
+C (pour une eventuelle correction du type de champ ulterieure)
+C
+      IF(LLMLAM) INBPDG=IFOURT(2)*IFOURT(3)
       CALL LFIECR (IREP,INUMES,CLNOMA,IFOURT,ILONGA)
       IPOSFI=IPOSFI+ILONGA
 C
@@ -381,6 +391,7 @@ C*
 C     2.4 -  AUTRES ARTICLES, SUPPOSES DE LA FORME "CHAMP".
 C-----------------------------------------------------------------------
 C
+      ICOMPT=0
   241 CONTINUE
 C
       CALL LFICAS (IREP,INUMEE,CLNOMA,ILONGA,IPOSEX,LLAVAN)
@@ -399,11 +410,23 @@ C        -le type de codage (0 a 2);
 C        -la nature du champ (0=point de grille, 1=spectral).
 C
 C     Nota: cette convention a ete mise a mal dans le cas ALADIN,
-C           ou on a (0,0) pour des coefficients spectraux sans codage.
-C           Mais dans le cas present, ce n'est pas genant.
+C           ou on a eu (0,0) pour des coefficients spectraux sans codage.
+C           Ceci est maintenant automatiquement corrige ci-apres:
 C
       ITYPCO=IVALCO(1)
       INATUR=IVALCO(2)
+C Correction evoquee dans le nota ci-dessus:
+C Le test utilise le nombre de pts de grille (INBPDG) plutot que le nombre
+C de coeff spectraux (IFOURT(ILONGA) dans le 3ieme LFILEC) pour
+C detecter un champ spectral car la partie du cadre qui contient
+C IFOURT(ILONGA) n'etait pas correctement definie au debut de
+C l'utilisation de FA pour Aladin (risque de valeur indefinie).
+C
+      IF (LLMLAM.AND.(ITYPCO.EQ.0).AND.(INATUR.EQ.0)
+     S    .AND.(INBPDG.NE.ILONGA-2)) THEN
+        IVALCO(2)=1
+        ICOMPT=ICOMPT+1
+      ENDIF
 C
 C     WRITE (UNIT=CLMESS,FMT='('' impofa - IVALCO='',I2,'', INATUR='',
 C    S       I2)') ITYPCO, INATUR
@@ -628,6 +651,10 @@ C
      S    'Derniere FERMETURE apres Modification',
      S    IVALCO(JPDMNG), IVALCO(JPHMNG)
       WRITE (UNIT=*,FMT=9020)
+      IF (LLMLAM.AND.(ICOMPT.GT.0)) THEN
+        WRITE (UNIT=*,FMT=9050) ICOMPT
+        WRITE (UNIT=*,FMT=9020)
+      ENDIF
       WRITE (UNIT=*,FMT=9010)
       WRITE (UNIT=*,FMT=9001)
 C*
@@ -688,6 +715,7 @@ C
       IREP=0
       GOTO 1001
 C
+#ifndef ieee
   907 CONTINUE
 C
       WRITE (UNIT=CLMESS,FMT='(''*** Erreur '',A,I8,
@@ -696,6 +724,7 @@ C
       IREP=0
       GOTO 1001
 C
+#endif
   911 CONTINUE
 C
       WRITE (UNIT=CLMESS,FMT=
@@ -727,5 +756,11 @@ C
 C
  9040 FORMAT (TR1,'X',TR2,'Date_Heure de ',A,':',T60,'a',I9.6,'_',
      S        I6.6,T79,'X')
+C
+ 9050 FORMAT (TR1,'X',TR10,
+     S        'ATTENTION: correction automatique par mise a 1 du ',
+     S        'type de 'T79,'X',/,TR1,'X',TR21,
+     S        'representation de champ pour ',I4,
+     S        ' champs spectraux',T79,'X')
 C
       END

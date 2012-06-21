@@ -15,11 +15,13 @@ USE YOMAFN   , ONLY : CNCLSP   ,CNCCP    ,CNCLSS   ,CNCCSF   ,&
             &CNCCVV   ,CNCCVQ   ,CNCCVS   ,CNCTUQ   ,CNCTUS   ,&
             &CNCSOC   ,CNCTHC   ,CNCSOP   ,CNCTOP   ,CNCSOD   ,&
             &CNCTHD   ,CNCFON   ,CNCCHS   ,CNCEAS   ,CNCSRU   ,&
+            &CNCCAPE  ,CNCMOCO  ,CNCTSOC  ,CNCTTHC  ,&
             &CNCDRU   ,CNCIRU   ,CNCETP   ,CNCTP    ,CNCSMR
 USE YOMFPC   , ONLY : CFPCFU   ,NFPCFU
 USE YOMCFU   , ONLY : NFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,&
             &LSTRC    ,LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,&
             &LNEB     ,LAMIP    ,LRAYS    ,LNEBTT   ,LFSF     ,&
+            &LCICV    ,&
             &LFSOIL   ,LNEBPAR
 
 #ifdef DOC
@@ -62,6 +64,7 @@ USE YOMCFU   , ONLY : NFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,&
 !     --------------
 !        ORIGINAL : 94-04-08
 !        Modified 99-04-19 by J.M. Piriou: Moon radiation.
+!    R. El Khatib : 00-03-22 Support for convection indexes out of the model
 !     ------------------------------------------------------------------
 #endif
 
@@ -181,6 +184,10 @@ IF (NFPCFU > 0) THEN
       IF (NFRRC == 0) CALL ABOR1('CAN''T CHOOSE NFRRC MYSELF !')
     ELSEIF (CFPCFU(JFLD) == CNCTHC) THEN
       IF (NFRRC == 0) CALL ABOR1('CAN''T CHOOSE NFRRC MYSELF !')
+    ELSEIF (CFPCFU(JFLD) == CNCTSOC) THEN
+      IF (NFRRC == 0) CALL ABOR1('CAN''T CHOOSE NFRRC MYSELF !')
+    ELSEIF (CFPCFU(JFLD) == CNCTTHC) THEN
+      IF (NFRRC == 0) CALL ABOR1('CAN''T CHOOSE NFRRC MYSELF !')
     ELSEIF (CFPCFU(JFLD) == CNCSOP) THEN
       LRAYS=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTOP) THEN
@@ -207,6 +214,10 @@ IF (NFPCFU > 0) THEN
       LFSOIL=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTP ) THEN
       LFSOIL=.TRUE.
+    ELSEIF (CFPCFU(JFLD) == CNCCAPE) THEN
+      LCICV=.TRUE.
+    ELSEIF (CFPCFU(JFLD) == CNCMOCO) THEN
+      LCICV=.TRUE.
     ELSE
       CLMARK=CFPCFU(JFLD)//' NOT FOUND '
       WRITE(NULERR,*) CLMARK

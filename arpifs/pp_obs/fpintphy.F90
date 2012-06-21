@@ -5,18 +5,23 @@ SUBROUTINE FPINTPHY(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PWSTD,&
 
 #include "tsmbkind.h"
 
+USE PARFPOS  , ONLY : JPOSFSU
 USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,&
             &CNLSM    ,CNCLSP   ,CNCCP    ,CNCLSS   ,CNCCSF   ,&
             &CNXLSP   ,CNXCP    ,CNXLSS   ,CNXCSF   ,CNCTCC   ,&
             &CNXTCC   ,CNCC     ,CNXC     ,CNCCCC   ,CNXCCC   ,&
             &CNCHCC   ,CNXHCC   ,CNCMCC   ,CNXMCC   ,CNCLCC   ,&
-            &CNXLCC   ,CNXUBL   ,CNXVBL   ,CNXTBL   ,CNXQBL   ,&
-            &CNXGBL   ,CNCTSP   ,CNCSSR   ,CNCSMR   ,CNXSSR   ,CNCSTR   ,&
+            &CNXLCC   ,CNCTSP   ,CNCSSR   ,CNCSMR   ,CNXSSR   ,CNCSTR   ,&
             &CNXSTR   ,CNCTSR   ,CNXTSR   ,CNCTTR   ,CNXTTR   ,&
             &CNCSOC   ,CNCTHC   ,CNCSOP   ,CNCTOP   ,CNCSOD   ,&
             &CNCTHD   ,CNCSSH   ,CNCSLH   ,CNCLHE   ,CNCLHS   ,&
             &CNCE     ,CNCS     ,CNCQTO   ,CNCTO3   ,CNCTME   ,&
+            &CNPCAAG  ,CNPCAPG  ,CNCTSOC  ,CNCTTHC  ,CNCCAPE  ,&
+            &CNCMOCO  ,CNXCAPE  ,CNXMOCO  ,CNXPBLG  ,CNXGUST  ,&
+            &CNXUGST  ,CNXVGST  ,CNPFSU   ,&
             &CNCICE   ,CNCLI    ,CNFIS 
+USE YOMFPC   , ONLY : NFPINPHY
+USE YOMSC2   , ONLY : NFPWIDE
 
 #ifdef DOC                 
 
@@ -41,9 +46,7 @@ USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,&
 !         PWLSM    : weights for interpolations : with land-sea mask
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (n³13,7,9,15) if KW=3 ;
-!                    2 points (n³7,9) if KW=1 
-!                    start adress 0 if KW=0
+!                    4 points (n³13,7,9,15) if NFPWIDE=3 ;
 !         KFLDROW  : number of fields in row.
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
@@ -96,6 +99,10 @@ USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,&
 !        Modified : 97-12-16 by Dominique Giard (frozen deep soil water)
 !        Modified : 98-09-03 by R. El Khatib (split to FPINT12/FPCLIPHY/FPCORPHY)
 !        Modified : 99-04-19 by J.M. Piriou (Moon radiation)
+!        Modified : 00-03-28 by R. El Khatib - Support for convection indexes and PBL diagnostics
+!        Modified :  2000-03-01 by J. Boutahar:
+!             - new treatment of the Lakes in Fullpos
+!             - Search of the nearst point, instead of the interpolation.
 !     ------------------------------------------------------------------
 #endif
 
@@ -105,7 +112,7 @@ IMPLICIT NONE
 
 INTEGER_M,   INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
 INTEGER_M,   INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
-INTEGER_M,   INTENT(IN) :: KL0(KFPROMA,KW+1)
+INTEGER_M,   INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 REAL_B,      INTENT(IN) :: PWSTD(KFPROMA,4*KW), PWLSM(KFPROMA,4*KW)
 REAL_B,      INTENT(IN) :: PBUF(KFLDSIZB*KFLDBUF)
 LOGICAL,   INTENT(IN) :: LDCLI(KFIELDS), LDNIL(KFIELDS)
@@ -130,6 +137,7 @@ INTEGER_M :: IBOX(KFPROMA), IDER(KFIELDS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JF
+INTEGER_M :: IVARSU, JVAR
 
 
 !     ------------------------------------------------------------------
@@ -155,8 +163,9 @@ DO JF=1,KFIELDS
   ENDIF
 ENDDO
 
-!     For temperature extrema, do not interpolate : 
-LLMNMX(:)=.FALSE.
+!     Option "nearest point" : 
+LLMNMX(:)=(NFPINPHY == 0)
+!     For temperature extrema, always nearest point :
 DO JF=1,KFIELDS
   IF (CDNAM(JF) == CNXX2T.OR.CDNAM(JF) == CNXN2T) THEN
     LLMNMX(JF)=.TRUE.
@@ -166,10 +175,19 @@ ENDDO
 !     Standart weights or land-sea mask-dependant weights :
 LLLSM(:)=.TRUE.
 DO JF=1,KFIELDS
+  IVARSU=0
+  DO JVAR=1,JPOSFSU
+    IF (CDNAM(JF) == CNPFSU(JVAR)) THEN
+      IVARSU=JVAR
+      EXIT
+    ENDIF
+  ENDDO
   IF (CDNAM(JF) == CNGFIS.OR.CDNAM(JF) == CNSDOG.OR.&
+   &CDNAM(JF) == CNPCAAG .OR. CDNAM(JF) == CNPCAPG .OR.&
    &CDNAM(JF) == CNLSM .OR.CDNAM(JF) == CNFIS) THEN
 !           Orography ("output" or "interpolated"), Std. dev. of 
-!           orography, Land-sea mask : 
+!           orography, Land-sea mask, Forecasted RMS of geopotential,
+!           Analysed RMS of geopotential : 
     LLLSM(JF)=.FALSE.
   ELSEIF (CDNAM(JF) == CNCLSP.OR.CDNAM(JF) == CNCCP .OR.&
    &CDNAM(JF) == CNCLSS.OR.CDNAM(JF) == CNCCSF.OR.&
@@ -185,10 +203,8 @@ DO JF=1,KFIELDS
    &CDNAM(JF) == CNCLCC.OR.CDNAM(JF) == CNXLCC) THEN
 !            Cloudiness : 
     LLLSM(JF)=.FALSE.
-  ELSEIF (CDNAM(JF) == CNXUBL.OR.CDNAM(JF) == CNXVBL.OR.&
-   &CDNAM(JF) == CNXTBL.OR.CDNAM(JF) == CNXQBL.OR.&
-   &CDNAM(JF) == CNXGBL.OR.CDNAM(JF) == CNCTSP) THEN
-!            Bottom level variables : 
+  ELSEIF (CDNAM(JF) == CNCTSP) THEN
+!            Tendency of surface pressure : 
     LLLSM(JF)=.FALSE.
   ELSEIF (CDNAM(JF) == CNCSSR.OR.CDNAM(JF) == CNXSSR.OR.&
    &CDNAM(JF) == CNCSTR.OR.CDNAM(JF) == CNXSTR.OR.&
@@ -196,6 +212,7 @@ DO JF=1,KFIELDS
    &CDNAM(JF) == CNCTSR.OR.CDNAM(JF) == CNXTSR.OR.&
    &CDNAM(JF) == CNCTTR.OR.CDNAM(JF) == CNXTTR.OR.&
    &CDNAM(JF) == CNCSOC.OR.CDNAM(JF) == CNCTHC.OR.&
+   &CDNAM(JF) == CNCTSOC.OR.CDNAM(JF) == CNCTTHC.OR.&
    &CDNAM(JF) == CNCSOP.OR.CDNAM(JF) == CNCTOP.OR.&
    &CDNAM(JF) == CNCSOD.OR.CDNAM(JF) == CNCTHD) THEN
 !            Radiations : 
@@ -204,12 +221,20 @@ DO JF=1,KFIELDS
    &CDNAM(JF) == CNCLHE.OR.CDNAM(JF) == CNCLHS) THEN
 !            Heats : 
     LLLSM(JF)=.FALSE.
+  ELSEIF (CDNAM(JF) == CNCCAPE .OR. CDNAM(JF) == CNCMOCO .OR. &
+   &CDNAM(JF) == CNXCAPE .OR. CDNAM(JF) == CNXMOCO .OR. &
+   &CDNAM(JF) == CNXPBLG .OR. CDNAM(JF) == CNXGUST .OR. &
+   &CDNAM(JF) == CNXUGST .OR. CDNAM(JF) == CNXVGST ) THEN
+!            Convection indexes and PBL diagnostics :
+    LLLSM(JF)=.FALSE. 
   ELSEIF (CDNAM(JF) == CNCE  .OR.CDNAM(JF) == CNCS  .OR.&
    &CDNAM(JF) == CNCQTO.OR.CDNAM(JF) == CNCTO3.OR.&
    &CDNAM(JF) == CNCTME.OR.CDNAM(JF) == CNCICE.OR.&
    &CDNAM(JF) == CNCLI) THEN
 !            Other atmospheric quantities : 
     LLLSM(JF)=.FALSE.
+  ELSEIF (IVARSU > 0) THEN
+!   Compute here !
   ENDIF
 ENDDO
 
@@ -249,7 +274,7 @@ IF (KW == 3) THEN
    &LLMASK,PBUF,PROW)
 ELSEIF(KW == 1) THEN
   CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-   &KFLDBUF,KFLDOFF,IDER,LLMISS,LLMNMX,IBOX,KL0,PWLSM,LLMASK,&
+   &KFLDBUF,KFLDOFF,IDER,LLMISS,LLMNMX,IBOX,KL0,PWSTD,LLMASK,&
    &PBUF,PROW)
 ELSE
   CALL ABOR1('FPINTPHY : INTERNAL ERROR ON KW')

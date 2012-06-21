@@ -31,6 +31,7 @@ SAVE
 !     NCSN : number of levels in SNOWC
 !     NCWV : number of levels in WAVES
 !     NCXP : number of levels in EXTRP
+!     NTILES: number of surface tiles
 
 !     NVPD : number of variables in the generic GPD.
 !     NVSF : number of variables in the generic VARSF.
@@ -89,6 +90,7 @@ INTEGER_M :: NCSV
 INTEGER_M :: NCSN
 INTEGER_M :: NCWV
 INTEGER_M :: NCXP
+INTEGER_M :: NTILES
 INTEGER_M :: NTSL
 INTEGER_M :: NVSF
 INTEGER_M :: NVCLIP

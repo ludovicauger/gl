@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE SWTT115 ( KIDIA,KFDIA,KLON,KNU,KABS,KIND &
                  &, PU &
                  &, PTR                             )

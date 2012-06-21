@@ -40,6 +40,7 @@ SUBROUTINE ISNDGPF(PSND,PFLD,KPARAM,KLEVEL)
 !     Modifications.
 !     --------------
 !        Original : 96-03-19
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -49,14 +50,14 @@ USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
-USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX ,NGPTOTG
 
 
 IMPLICIT NONE
 
 
-REAL_B,INTENT(IN)     :: PSND (NDLON*(NDGL+2))
+REAL_B,INTENT(IN)     :: PSND (NGPTOTG)
 REAL_B,INTENT(OUT)    :: PFLD (NGPTOTMX)
 INTEGER_M,INTENT(IN)  :: KPARAM,KLEVEL
 

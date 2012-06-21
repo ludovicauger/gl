@@ -10,7 +10,8 @@ SUBROUTINE RADINA &
  &, PSLM  , PT    , PTS &
 
  &, PEMTD , PEMTU , PTRSO &
- &, PEMIT , PTH   , PCTRSO , PCEMTR , PTRSOD   &
+ &, PEMIT , PTH   , PCTRSO , PCEMTR , PTRSOD &
+ &, PSUDU , PSDUR , PDSRP &
  &)
 
 !**** *RADINA* - RADIATION INTERFACE TO RADIATION SCHEME USED
@@ -32,7 +33,7 @@ SUBROUTINE RADINA &
 
 ! LDLAND : (KLON)               ; .T. OVER LAND
 
-! PAER5  : (KLON,KLEV ,5)       ; OPTICAL THICKNESS OF THE AEROSOLS
+! PAER   : (KLON,KLEV ,6)       ; OPTICAL THICKNESS OF THE AEROSOLS
 ! PALBD  : (KLON,NSW)           ; DIFFUSE ALBEDO IN THE NSW SW INTERVALS
 ! PALBP  : (KLON,NSW)           ; PARALLEL ALBEDO IN THE NSW SW INTERVALS
 ! PAPRS  : (KLON,KLEV+1)        ; HALF LEVEL PRESSURE
@@ -81,7 +82,9 @@ SUBROUTINE RADINA &
 !     MODIFICATIONS.
 !     --------------
 !        Original : 96-10-11 JJ MORCRETTE
-
+!        JJMorcrette 990128 : sunshine duration
+!        JJMorcrette 990128 : sunshine duration
+!        99-05-25   JJMorcrette  Revised aerosols
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -91,8 +94,9 @@ USE YOMPHY3  , ONLY : RII0
 USE YOERAD   , ONLY : NAER     ,NOZOCL   ,LEPO3RA
 USE YOEAERD  , ONLY : RCAEROS
 USE YOERDU   , ONLY : NIMP     ,NOUT
-USE YOERDI   , ONLY : RRAE     ,REPCLC   ,REPH2O
+USE YOERDI   , ONLY : RRAE     ,REPCLC   ,REPH2O , RSUNDUR
 USE YOMPHY   , ONLY : LRAYFM
+USE YOEPHLI  , ONLY : LPHYLIN
 
 
 IMPLICIT NONE
@@ -137,17 +141,19 @@ REAL_B :: PTRSO(KLON,KLEV+1), PTRSOD(KLON)
 
 REAL_B :: PTH(KLON,KLEV+1)  , PEMIT(KLON)
 REAL_B :: PCTRSO(KLON,2)    , PCEMTR(KLON,2)
+REAL_B :: PSUDU(KLON)       , PSDUR(KLON)       , PDSRP(KLON)
 
 !     ------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
-REAL_B :: ZQAER(KLON,KLEV,5) , ZQOZ(KLON,KLEV)
+REAL_B :: ZQAER(KLON,KLEV,6) , ZQOZ(KLON,KLEV)
 
 REAL_B :: ZFRTHC(KLON,KLEV+1), ZFRSOC(KLON,KLEV+1), ZFRSOD(KLON)
 REAL_B :: ZFRTH (KLON,KLEV+1), ZFRSO (KLON,KLEV+1)
-REAL_B :: ZTRSO (KLON,KLEV+1)
+REAL_B :: ZTRSO (KLON,KLEV+1), ZSUDU (KLON)
+REAL_B :: ZNBAS(KLON)        , ZNTOP(KLON)
 
 REAL_B :: ZAMU0(KLON)
 
@@ -194,6 +200,8 @@ DO JL=KIDIA,KFDIA
    &/(PAPRSF(JL,1)-PAPRS(JL,2))  
 
   PTH(JL,KLEV+1)= PTS(JL)
+  ZNBAS(JL) = _ONE_
+  ZNTOP(JL) = _ONE_
 ENDDO
 
 
@@ -244,7 +252,7 @@ IF(.NOT.LRAYFM) THEN
    &, PAPRS, PGEMU, PCLON, PSLON, PTH &
    &, ZQAER, ZQOZ )
 
-  IF (NOZOCL == 1.AND..NOT.LEPO3RA) THEN
+  IF (NOZOCL == 1.AND..NOT.LEPO3RA .AND..NOT.LPHYLIN) THEN
     CALL RADOZC ( KIDIA , KFDIA , KLON, KTDIA, KLEV &
      &, 1     , KLON , 0  &
      &, PAPRS , PGEMU &
@@ -254,7 +262,7 @@ IF(.NOT.LRAYFM) THEN
 ENDIF
 
 IF (NAER == 0) THEN
-  DO JAER = 1 , 5
+  DO JAER = 1 , 6
     DO JK = 1 , KLEV
       DO JL = KIDIA,KFDIA
         ZQAER(JL,JK,JAER) = RCAEROS
@@ -264,7 +272,8 @@ IF (NAER == 0) THEN
 ELSE
   DO JK = 1 , KLEV
     DO JL = KIDIA,KFDIA
-      ZQAER(JL,JK, 4  ) = RCAEROS
+!            ZQAER(JL,JK, 4  ) = RCAEROS
+      ZQAER(JL,JK, 5  ) = RCAEROS
     ENDDO
   ENDDO
 ENDIF
@@ -282,10 +291,10 @@ CALL RADLSW &
  &, PCCO2 , PCLFR , PDP   , PEMIR , PEMIW &
  &, PSLM  , ZAMU0 , ZQOZ  &
  &, PQ    , PQIWP , PQLWP , PQS ,   PQRAIN , PRAINT &
- &, PTH   , PT    , PTS   &
+ &, PTH   , PT    , PTS   , ZNBAS , ZNTOP &
 
  &, PEMIT , ZFRTHC , ZFRTH , ZFRSOC , ZFRSO , ZFRSOD &
-
+ &, ZSUDU &
          &) 
 
 !     ------------------------------------------------------------------
@@ -304,6 +313,13 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   PTRSOD(JL)=ZFRSOD(JL)/(ZRII0*ZAMU0(JL))
+  PDSRP(JL) =ZSUDU(JL)
+  PSUDU(JL) =ZSUDU(JL)/(ZRII0*ZAMU0(JL))
+  IF (PDSRP(JL) >= RSUNDUR) THEN
+    PSDUR(JL)=_ONE_
+  ELSE
+    PSDUR(JL)=_ZERO_
+  ENDIF
 ENDDO
 
 DO JL=KIDIA,KFDIA

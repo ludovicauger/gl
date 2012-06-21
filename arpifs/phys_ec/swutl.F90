@@ -1,0 +1,359 @@
+SUBROUTINE SWUTL &
+  &( KIDIA , KFDIA  , KLON   , KLEV &
+!- trajectory inputs     
+  &, PSCT5 , PCARDI5, PCLDSW5, PPMB5 , PPSOL5 &
+  &, PRMU05, PTAVE5 , PWV5 &
+!- trajectory outputs     
+  &, PAKI5 , PCLD5  , PCLEAR5, PDSIG5, PFACT5, PRMU5 &
+  &, PSEC5 , PUD5 &
+!- perturbation inputs     
+  &, PSCT  , PCARDI , PCLDSW , PPMB  , PPSOL &
+  &, PRMU0 , PTAVE  , PWV &
+!- perturbation outputs     
+  &, PAKI  , PCLD   , PCLEAR , PDSIG , PFACT , PRMU &
+  &, PSEC  , PUD &
+  &)
+
+!**** *SWUTL* - SHORTWAVE RADIATION, ABSORBER AMOUNTS
+!               -> TANGENT LINEAR <-
+
+!     PURPOSE.
+!     --------
+!           COMPUTES THE ABSORBER AMOUNTS USED IN SHORTWAVE RADIATION
+!     CALCULATIONS
+
+!**   INTERFACE.
+!     ----------
+!          *SWUTL* IS CALLED BY *SWTL*
+
+
+!        IMPLICIT ARGUMENTS :
+!        --------------------
+
+!     ==== INPUTS ===
+!     ==== OUTPUTS ===
+
+!     METHOD.
+!     -------
+
+!          1. COMPUTES ABSORBER AMOUNTS WITH TEMPERATURE AND PRESSURE
+!     SCALING.
+
+!     EXTERNALS.
+!     ----------
+
+!          *SWTT*
+
+!     REFERENCE.
+!     ----------
+
+!        SEE RADIATION'S PART OF THE ECMWF RESEARCH DEPARTMENT
+!        DOCUMENTATION, AND FOUQUART AND BONNEL (1980)
+
+!     AUTHOR.
+!     -------
+!        JEAN-JACQUES MORCRETTE  *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 96-09-26
+!     ------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE YOECLD   , ONLY : REPSEC
+USE YOERAD   , ONLY : NOVLP    ,NSW
+USE YOERDU   , ONLY : REPSCQ
+USE YOESW    , ONLY : RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,&
+            &RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+
+!     DUMMY REAL SCALARS
+REAL_B :: PCARDI
+REAL_B :: PCARDI5
+REAL_B :: PSCT
+REAL_B :: PSCT5
+
+
+
+!     ------------------------------------------------------------------
+
+!*       0.1   ARGUMENTS
+!              ---------
+
+!- trajectory inputs
+
+REAL_B :: PCLDSW5(KLON,KLEV)&
+  &,  PPMB5(KLON,KLEV+1), PPSOL5(KLON)&
+  &,  PRMU05(KLON)      , PTAVE5(KLON,KLEV) , PWV5(KLON,KLEV)
+
+!- trajectory outputs
+
+REAL_B :: PAKI5(KLON,2,NSW)&
+  &,  PCLD5(KLON,KLEV) , PCLEAR5(KLON)&
+  &,  PDSIG5(KLON,KLEV), PFACT5(KLON)       , PRMU5(KLON)&
+  &,  PSEC5(KLON)      , PUD5(KLON,5,KLEV+1)
+
+!- perturbation inputs
+
+REAL_B :: PCLDSW(KLON,KLEV)&
+  &,  PPMB(KLON,KLEV+1), PPSOL(KLON)&
+  &,  PRMU0(KLON)      , PTAVE(KLON,KLEV) , PWV(KLON,KLEV)
+
+!- perturbation outputs
+
+REAL_B :: PAKI(KLON,2,NSW)&
+  &,  PCLD(KLON,KLEV) , PCLEAR(KLON)&
+  &,  PDSIG(KLON,KLEV), PFACT(KLON)       , PRMU(KLON)&
+  &,  PSEC(KLON)      , PUD(KLON,5,KLEV+1)
+
+!     ------------------------------------------------------------------
+
+!*       0.2   LOCAL ARRAYS
+!              ------------
+
+INTEGER_M :: IIND(2)
+
+REAL_B :: ZC1J5(KLON,KLEV+1)&
+  &,  ZCLEAR5(KLON,KLEV+1), ZCLOUD5(KLON,KLEV+1)&
+  &,  Z1755(KLON,KLEV+1)  , Z1905(KLON,KLEV+1)&
+  &,  ZSIG5(KLON,KLEV+1)&
+  &,  ZR5(KLON,2) , ZUD5(KLON,2)
+
+REAL_B :: ZC1J(KLON,KLEV+1)&
+  &,  ZCLEAR(KLON,KLEV+1) , ZCLOUD(KLON,KLEV+1)&
+  &,  Z175(KLON,KLEV+1)   , Z190(KLON,KLEV+1)&
+  &,  ZSIG(KLON,KLEV+1)&
+  &,  ZR(KLON,2)  ,  ZUD(KLON,2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IKL, IKLP1, IKP1, JA, JK, JL, JNU
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDEN, ZDEN5, ZDSCO2, ZDSCO25, ZDSH2O, ZDSH2O5,&
+          &ZFPPW, ZFPPW5, ZNUM, ZNUM5, ZRTH, ZRTH5, &
+          &ZRTU, ZRTU5, ZWH2O, ZWH2O5
+
+!     ------------------------------------------------------------------
+
+!*         1.     COMPUTES AMOUNTS OF ABSORBERS
+!                 -----------------------------
+
+! 100 CONTINUE
+
+
+IIND(1)=1
+IIND(2)=2
+
+
+!*         1.1    INITIALIZES QUANTITIES
+!                 ----------------------
+
+! 110 CONTINUE
+
+DO JL = KIDIA,KFDIA
+  PUD (JL,1,KLEV+1)=_ZERO_
+  PUD5(JL,1,KLEV+1)=_ZERO_
+  PUD (JL,2,KLEV+1)=_ZERO_
+  PUD5(JL,2,KLEV+1)=_ZERO_
+  PUD (JL,3,KLEV+1)=_ZERO_
+  PUD5(JL,3,KLEV+1)=_ZERO_
+  PUD (JL,4,KLEV+1)=_ZERO_
+  PUD5(JL,4,KLEV+1)=_ZERO_
+  PUD (JL,5,KLEV+1)=_ZERO_
+  PUD5(JL,5,KLEV+1)=_ZERO_
+  PFACT(JL) = PRMU0 (JL)*PSCT5 + PRMU05(JL)*PSCT
+  PFACT5(JL)= PRMU05(JL)*PSCT5
+  PRMU (JL) = PRMU0 (JL)
+  PRMU5(JL) = PRMU05(JL)
+  PSEC(JL)  = -PRMU (JL)/(PRMU5(JL)**2)
+  PSEC5(JL) = _ONE_/PRMU5(JL)
+  ZC1J (JL,KLEV+1)=_ZERO_
+  ZC1J5(JL,KLEV+1)=_ZERO_
+ENDDO
+
+!*          1.3    AMOUNTS OF ABSORBERS
+!                  --------------------
+
+! 130 CONTINUE
+
+DO JL= KIDIA,KFDIA
+  ZUD (JL,1) = _ZERO_
+  ZUD (JL,2) = _ZERO_
+  ZUD5(JL,1) = _ZERO_
+  ZUD5(JL,2) = _ZERO_
+  Z175 (JL,1) = RPDU1*PPSOL(JL) * PPSOL5(JL)**(RPDU1-_ONE_)
+  Z1755(JL,1) = PPSOL5(JL)**RPDU1
+  Z190 (JL,1) = RPDH1*PPSOL(JL) * PPSOL5(JL)**(RPDH1-_ONE_)
+  Z1905(JL,1) = PPSOL5(JL)**RPDH1
+  ZSIG (JL,1) = PPSOL (JL)
+  ZSIG5(JL,1) = PPSOL5(JL)
+  ZCLEAR (JL,KLEV+1)=_ZERO_
+  ZCLEAR5(JL,KLEV+1)=_ONE_
+  ZCLOUD (JL,KLEV+1)=_ZERO_
+  ZCLOUD5(JL,KLEV+1)=_ZERO_
+ENDDO
+
+DO JK = 1 , KLEV
+  IKP1 = JK + 1
+  IKL = KLEV+1 - JK
+  IKLP1 = IKL+1
+  DO JL = KIDIA,KFDIA
+    ZRTH = (RTH2O**RTDH2O)*(-RTDH2O*PTAVE (JL,JK))&
+     &*PTAVE5(JL,JK)**(-RTDH2O-_ONE_)
+    ZRTH5=(RTH2O/PTAVE5(JL,JK))**RTDH2O
+    ZRTU = (RTUMG**RTDUMG)*(-RTDUMG*PTAVE (JL,JK))&
+     &*PTAVE5(JL,JK)**(-RTDUMG-_ONE_)
+    ZRTU5=(RTUMG/PTAVE5(JL,JK))**RTDUMG
+    IF (PWV5(JL,IKL) >= REPSCQ) THEN
+      ZWH2O  = PWV (JL,IKL)
+      ZWH2O5 = PWV5(JL,IKL)
+    ELSE
+      ZWH2O  = _ZERO_
+      ZWH2O5 = REPSCQ
+    ENDIF
+    ZSIG (JL,IKP1) = 100._JPRB * PPMB (JL,IKP1)
+    ZSIG5(JL,IKP1) = 100._JPRB * PPMB5(JL,IKP1)
+    PDSIG (JL,JK) = (ZSIG (JL,JK)- ZSIG (JL,IKP1))/PPSOL5(JL)&
+     &- (ZSIG5(JL,JK)- ZSIG5(JL,IKP1))*PPSOL(JL)&
+     &/(PPSOL5(JL)**2)
+    PDSIG5(JL,JK) = (ZSIG5(JL,JK)- ZSIG5(JL,IKP1))/PPSOL5(JL)
+    Z175 (JL,IKP1) = RPDU1*ZSIG(JL,IKP1) * ZSIG5(JL,IKP1)**(RPDU1-_ONE_)
+    Z1755(JL,IKP1) = ZSIG5(JL,IKP1) ** RPDU1
+    Z190 (JL,IKP1) = RPDH1*ZSIG(JL,IKP1) * ZSIG5(JL,IKP1)**(RPDH1-_ONE_)
+    Z1905(JL,IKP1) = ZSIG5(JL,IKP1) ** RPDH1
+
+    ZDSCO2  = Z175 (JL,JK) - Z175 (JL,IKP1)
+    ZDSCO25 = Z1755(JL,JK) - Z1755(JL,IKP1)
+    ZDSH2O  = Z190 (JL,JK) - Z190 (JL,IKP1)
+    ZDSH2O5 = Z1905(JL,JK) - Z1905(JL,IKP1)
+    PUD (JL,1,JK) = RPNH * ( ZDSH2O  * ZWH2O5  * ZRTH5 &
+     &+ ZDSH2O5 * ZWH2O   * ZRTH5 &
+     &+ ZDSH2O5 * ZWH2O5  * ZRTH  )
+    PUD5(JL,1,JK) = RPNH * ZDSH2O5 * ZWH2O5  * ZRTH5
+    PUD (JL,2,JK) = RPNU * ( ZDSCO2  * PCARDI5 * ZRTU5 &
+     &+ ZDSCO25 * PCARDI  * ZRTU5 &
+     &+ ZDSCO25 * PCARDI5 * ZRTU  )
+    PUD5(JL,2,JK) = RPNU * ZDSCO25 * PCARDI5 * ZRTU5
+    PUD (JL,3,JK) = _ZERO_
+    PUD5(JL,3,JK) = _ZERO_
+    ZFPPW =1.6078_JPRB*ZWH2O /(_ONE_+0.608_JPRB*ZWH2O5)&
+     &-1.6078_JPRB*ZWH2O5*0.608_JPRB*ZWH2O /((_ONE_+0.608_JPRB*ZWH2O5)**2)
+    ZFPPW5=1.6078_JPRB*ZWH2O5/(_ONE_+0.608_JPRB*ZWH2O5)
+    PUD (JL,4,JK)=PUD (JL,1,JK)*ZFPPW5+PUD5(JL,1,JK)*ZFPPW
+    PUD5(JL,4,JK)=PUD5(JL,1,JK)*ZFPPW5
+    PUD (JL,5,JK)=PUD (JL,1,JK)*(_ONE_-ZFPPW5)+PUD5(JL,1,JK)*(  -ZFPPW )
+    PUD5(JL,5,JK)=PUD5(JL,1,JK)*(_ONE_-ZFPPW5)
+
+    ZUD (JL,1) = ZUD (JL,1) + PUD (JL,1,JK)
+    ZUD5(JL,1) = ZUD5(JL,1) + PUD5(JL,1,JK)
+    ZUD (JL,2) = ZUD (JL,2) + PUD (JL,2,JK)
+    ZUD5(JL,2) = ZUD5(JL,2) + PUD5(JL,2,JK)
+
+!-
+
+    IF (NOVLP == 1) THEN
+      IF (PCLDSW5(JL,IKL) >= ZCLOUD5(JL,IKLP1)) THEN
+        ZNUM = PCLDSW (JL,IKL)
+        ZNUM5= PCLDSW5(JL,IKL)
+      ELSE
+        ZNUM = ZCLOUD (JL,IKLP1)
+        ZNUM5= ZCLOUD5(JL,IKLP1)
+      ENDIF
+      IF (ZCLOUD5(JL,IKLP1) <= _ONE_-REPSEC) THEN
+        ZDEN = ZCLOUD (JL,IKLP1)
+        ZDEN5= ZCLOUD5(JL,IKLP1)
+      ELSE
+        ZDEN = _ZERO_
+        ZDEN5= _ONE_-REPSEC
+      ENDIF
+      ZCLEAR (JL,IKL) = ZCLEAR (JL,IKLP1)*(_ONE_-ZNUM5)/(_ONE_-ZDEN5)&
+       &+ ZCLEAR5(JL,IKLP1)*(  -ZNUM )/(_ONE_-ZDEN5)&
+       &- ZCLEAR5(JL,IKLP1)*(_ONE_-ZNUM5)*(  -ZDEN )/((_ONE_-ZDEN5)**2)
+      ZCLEAR5(JL,IKL) = ZCLEAR5(JL,IKLP1)*(_ONE_-ZNUM5)/(_ONE_-ZDEN5)
+      ZC1J (JL,IKL)=     - ZCLEAR (JL,IKL)
+      ZC1J5(JL,IKL)= _ONE_ - ZCLEAR5(JL,IKL)
+      ZCLOUD (JL,IKL) = PCLDSW (JL,IKL)
+      ZCLOUD5(JL,IKL) = PCLDSW5(JL,IKL)
+    ELSEIF (NOVLP == 2) THEN
+      IF (PCLDSW5(JL,IKL) >= ZCLOUD5(JL,IKLP1)) THEN
+        ZCLOUD (JL,IKL) = PCLDSW (JL,IKL)
+        ZCLOUD5(JL,IKL) = PCLDSW5(JL,IKL)
+      ELSE
+        ZCLOUD (JL,IKL) = ZCLOUD(JL,IKLP1)
+        ZCLOUD5(JL,IKL) = ZCLOUD5(JL,IKLP1)
+      ENDIF
+      ZC1J (JL,IKL) = ZCLOUD (JL,IKL)
+      ZC1J5(JL,IKL) = ZCLOUD5(JL,IKL)
+    ELSEIF (NOVLP == 3) THEN
+      ZCLEAR (JL,IKL)   = ZCLEAR (JL,IKLP1)*(_ONE_-PCLDSW5(JL,IKL))&
+       &+ ZCLEAR5(JL,IKLP1)*(  -PCLDSW (JL,IKL))
+      ZCLEAR5(JL,IKL)   = ZCLEAR5(JL,IKLP1)*(_ONE_-PCLDSW5(JL,IKL))
+      ZCLOUD (JL,IKL)   =     - ZCLEAR (JL,IKL)
+      ZCLOUD5(JL,IKL)   = _ONE_ - ZCLEAR5(JL,IKL)
+      ZC1J (JL,IKL) = ZCLOUD (JL,IKL)
+      ZC1J5(JL,IKL) = ZCLOUD5(JL,IKL)
+    ENDIF
+  ENDDO
+ENDDO
+DO JL=KIDIA,KFDIA
+  PCLEAR (JL)=  -ZC1J (JL,1)
+  PCLEAR5(JL)=_ONE_-ZC1J5(JL,1)
+ENDDO
+
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    IF (PCLEAR5(JL) < _ONE_) THEN
+      PCLD (JL,JK)=PCLDSW (JL,JK)/(_ONE_-PCLEAR5(JL))&
+       &-PCLDSW5(JL,JK)*(  -PCLEAR (JL))/((_ONE_-PCLEAR5(JL))**2)
+      PCLD5(JL,JK)=PCLDSW5(JL,JK)/(_ONE_-PCLEAR5(JL))
+    ELSE
+      PCLD (JL,JK)=_ZERO_
+      PCLD5(JL,JK)=_ZERO_
+    ENDIF
+  ENDDO
+ENDDO
+
+
+!*         1.4    COMPUTES CLEAR-SKY GREY ABSORPTION COEFFICIENTS
+!                 -----------------------------------------------
+
+! 140 CONTINUE
+
+DO JA = 1,2
+  DO JL = KIDIA,KFDIA
+    ZUD (JL,JA) = ZUD (JL,JA)*PSEC5(JL) + ZUD5(JL,JA)*PSEC (JL)
+    ZUD5(JL,JA) = ZUD5(JL,JA)*PSEC5(JL)
+  ENDDO
+ENDDO
+
+!mj DO JNU= 1,NSW
+
+DO JNU=2,NSW 
+
+  CALL SWTT1TL ( KIDIA, KFDIA, KLON, JNU, 2, IIND, ZUD5, ZR5 , ZUD, ZR )
+
+  DO JA = 1,2
+    DO JL = KIDIA,KFDIA
+      PAKI (JL,JA,JNU) = -ZR (JL,JA)/(ZR5(JL,JA)*ZUD5(JL,JA))&
+       &-(-LOG(ZR5(JL,JA)))*ZUD(JL,JA)/(ZUD5(JL,JA)**2) 
+      PAKI5(JL,JA,JNU) = -LOG(ZR5(JL,JA)) / ZUD5(JL,JA)
+    ENDDO
+  ENDDO
+ENDDO
+
+
+!     ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE SWUTL

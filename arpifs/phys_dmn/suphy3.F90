@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE SUPHY3(KULOUT)
 
 !**** *SUPHY3*   - Initialize common YOMPHY3 physics radiative

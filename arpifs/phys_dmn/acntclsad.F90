@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACNTCLSAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 ! - TRAJECTORY .

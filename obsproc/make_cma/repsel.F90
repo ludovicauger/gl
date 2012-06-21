@@ -45,7 +45,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &NSTTOV   ,NGTSTB   ,NGTST1   ,NGTST2   ,NGTHRB   ,&
             &NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,NPABCD   ,&
             &NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT3   ,NRARAD   ,&
-            &NRARA1
+            &NRARA1   ,NEWPPCD
 USE YOMGLP   , ONLY : LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,&
             &LCD022   ,LCD023   ,LCD024   ,LAIREP   ,LCD041   ,&
             &LCD141   ,LCD142   ,LCD144   ,LCD145   ,LCD241   ,&
@@ -53,8 +53,9 @@ USE YOMGLP   , ONLY : LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,&
             &LODRIBU  ,&
             &LCD063   ,LCD064   ,LCD165   ,LCD160   ,LTEMP    ,&
             &LCD035   ,LCD036   ,LCD037   ,LCD135   ,LCD137   ,&
-            &LCD039   ,LCD040   ,LOPILOT  ,LCD032   ,LCD033   ,&
-            &LCD034   ,LSATEM   ,LCD086   ,LCD186   ,LCD185   ,&
+            &LCD039   ,LCD040   ,&
+            &LOPILOT  ,LCD032   ,LCD033   ,LCD034   ,LCD031   ,&
+            &LSATEM   ,LCD086   ,LCD186   ,LCD185   ,&
             &LCD184   ,LCD200   ,LCD201   ,LCD202   ,LCD210   ,&
             &LCD211   ,LCD212   ,LCD215   ,LOPAOB   ,LCD180   ,&
             &LSCATT   ,LCD008   ,LCD122   ,LCD210SC ,LRARAD   ,&
@@ -201,7 +202,8 @@ ENDIF
 IF(KOBTYP == NPILOT)      THEN
   IF((KCDTYP == NLDPCD.AND..NOT.LCD032).OR.&
    &(KCDTYP == NSHPCD.AND..NOT.LCD033).OR.&
-   &(KCDTYP == NWPPCD.AND..NOT.LCD034)    )      THEN
+   &(KCDTYP == NWPPCD.AND..NOT.LCD034).OR.&
+   &(KCDTYP == NEWPPCD.AND..NOT.LCD031)    )      THEN
     IF(ZEXWLON > _ZERO_.AND.ZEXELON < _ZERO_)                THEN
       IF((PLAT <= ZEXNLAT.AND.PLAT >= ZEXSLAT).AND.&
        &(PLON >= ZEXWLON.OR.PLON <= ZEXELON)     ) GO TO 130

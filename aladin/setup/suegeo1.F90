@@ -51,11 +51,12 @@ SUBROUTINE SUEGEO1
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NMSMAX
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
+            &NMSMAX  ,NDGSA    ,NDGNH
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
             &RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
             &RC2M1    ,RCOR0    ,RCOR1    ,REFLCAPE ,REFLKUO  ,&
-            &RNLGINC
+            &RNLGINC  ,NDGLU
 USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
             &ELONR    ,ELATR    ,ELON1    ,ELAT1    ,ELON2    ,&
             &ELAT2    ,ELON0    ,ELAT0    ,ELX      ,ELY      ,&
@@ -71,7 +72,8 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IULERR, JGL
+INTEGER_M :: ISGL, IULERR, JGL, JM
+INTEGER_M :: IDGLU(0:NMSMAX,NDGSA:NDGNH)
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLMAP
@@ -266,6 +268,37 @@ IF (LOUTPUT) THEN
    &REFLKUO, REFLCAPE
 ENDIF
 
+!     ------------------------------------------------------------------
+
+!*       3.   Initialize NDGLU
+!             ----------------
+
+
+DO JGL=NDGSA,NDGNH
+  DO JM =NMENG(JGL)+1,NMSMAX
+    IDGLU(JM,JGL)=0
+  ENDDO
+ENDDO
+
+DO JGL=NDGSA,NDGNH
+  DO JM =0,NMENG(JGL)
+    IDGLU(JM,JGL)=1
+  ENDDO
+ENDDO
+
+ISGL=1
+DO JM =0,NMSMAX
+  NDGLU(JM)=0
+  DO JGL=ISGL,NDGNH
+    NDGLU(JM)=NDGLU(JM)+IDGLU(JM,JGL)
+  ENDDO
+ENDDO
+
+IF (LOUTPUT) THEN
+  WRITE(UNIT=NULOUT,FMT='(''(JM,NDGLU) '')')
+  WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,'')''))')&
+   &(JM,NDGLU(JM),JM=0,NMSMAX)
+ENDIF
 
 !     ------------------------------------------------------------------
 

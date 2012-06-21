@@ -60,6 +60,8 @@ SUBROUTINE WRPXFA(PGPFIELDS,CDGPPREF,KGPLEV,CDGPSUFF,KGPFIELDS,&
 !          - removal of the last argument (.TRUE.) in 'CALL DIWRGRID'.
 !    R. El Khatib : 99-10-27 replace dicomout by gathflnm
 !    R. El Khatib : 99-12-27 arp IPTR to gathflnm
+!    A. Bogatchev : 00-04-24 call barrier only for nproc>1
+!    E. Sevautl   : 00-04026 introduction of LMPOFF
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -72,6 +74,9 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTROUT
 USE YOMMPG   , ONLY : NPOSSP
 USE YOMDIM   , ONLY : NDGLG    ,NDLON      ,NSPEC2G  ,NSPEC2  ,NSEFRE
 USE YOMCT1   , ONLY : LRFILAF
+!ab>>
+USE YOMCT0   , ONLY : LMPOFF   ,NPROC
+!ab<<
 
 
 IMPLICIT NONE
@@ -317,9 +322,11 @@ ENDIF
 !*    6.    WAIT FOR THE FILE TO BE COMPLETED (this file is re-read later)
 !           ---------------------------------
 
-CALL MPE_BARRIER(IERR)
-IF ( IERR /= 0 )THEN
-  CALL ABOR1(' WRPXFA : ERROR IN MPE_BARRIER')
+IF ( .NOT.LMPOFF )THEN
+  CALL MPE_BARRIER(IERR)
+  IF ( IERR /= 0 )THEN
+    CALL ABOR1(' WRPXFA : ERROR IN MPE_BARRIER')
+  ENDIF
 ENDIF
 
 

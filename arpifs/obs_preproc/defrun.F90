@@ -29,6 +29,7 @@ SUBROUTINE DEFRUN
 !     99-01-15 Elisabeth Gerard - SSM/I PWC and WSP have a different thinning
 !     99-02-26 Elisabeth Gerard - SSM/I Wind Speed VarQC
 !     99-07-15 Wafaa.Sadiki, C.Soci - move the thinning parameters for moving platforms in namelist
+!     00-04-04 P. Moll : change thresholds for SATOBS and AIREPS
 
 !     ------------------------------------------------------------------
 
@@ -88,18 +89,17 @@ RAW_VARQC(ZREJLIM,ZL)=_ONE_-SQRT(_ONE_-_ONE_/((RSQRT2PI/(_TWO_*ZL))**_TWO_/ &
  &3._JPRB &
                              &*EXP(ZREJLIM*ZREJLIM/_TWO_)+_ONE_))
 
+!     ------------------------------------------------------------------
 
 !*       1.       DEFINE DEFAULT VALUES
 !                 ---------------------
 
-!          1.1   DEFINE AREA WITHIN WHICH OBS. ARE USED IN THE FRENCH O.I.
+!*         1.1   DEFINE AREA WITHIN WHICH OBS. ARE USED IN THE FRENCH O.I.
 
 OBNLAT= 90._JPRB
 OBSLAT=-90._JPRB
 OBWLON=-180._JPRB
 OBELON= 180._JPRB
-
-
 
 !*         1.4   DEFINE DEPARTURES/UPDATES TO BE SAVED
 
@@ -136,9 +136,11 @@ LSLRT2=.FALSE.
 LSLRRH2=.FALSE.
 
 !*          1.7.2 USE OF QUADRATIC COST FUNCTION FOR SCATT
+
 LQSCATT = .FALSE.
 
 !*          1.7.3 DIAGNOSTIC PRINT OF GOM ARRAYS
+
 LPRTGOM = .TRUE.
 
 !*         1.8  LVARQCG : VAR-QC GLOBAL SWITCH, AND
@@ -148,6 +150,7 @@ LPRTGOM = .TRUE.
 !*              RBGQC :  Background check limits. Flag 1,2,3
 !*              RBGQC_RAD1C : Background check limits - 1c radiances. 
 !*                            Geos only so far. Flag 1,2,3
+
 LVARQCG=LECMWF
 LVARQC(:,:) = .FALSE.
 RAQC  (:,:) = RMDI
@@ -157,10 +160,10 @@ RBGQC_RAD1C(:,:,:) = RMDI
 
 !* Default limits for the Background check.
 DO JOTP=1,JPNOTP
-  RBGQC (NVAR( 1),JOTP,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)
-  RBGQC (NVAR( 2),JOTP,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)
-  RBGQC (NVAR(20),JOTP,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)
-  RBGQC (NVAR( 7),JOTP,1:3) = (/6.5_JPRB,13.0_JPRB,15.6_JPRB/)
+  RBGQC (NVAR( 1),JOTP,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
+  RBGQC (NVAR( 2),JOTP,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
+  RBGQC (NVAR(20),JOTP,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
+  RBGQC (NVAR( 7),JOTP,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
   RBGQC (NVAR( 8),JOTP,1:3) = (/12.25_JPRB,25.0_JPRB,36.0_JPRB/)
   RBGQC (NVAR(16),JOTP,1:3) = (/12.25_JPRB,25.0_JPRB,36.0_JPRB/)
   RBGQC (NVAR(10),JOTP,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
@@ -171,18 +174,19 @@ DO JOTP=1,JPNOTP
 ENDDO
 
 !*          1.8.1 SYNOP
+
 !* Wind surface
 LVARQC(NVAR( 2),1) = .TRUE.
 RAQC  (NVAR( 2),1) = 0.00001_JPRB
 RLQC  (NVAR( 2),1) = 5.0_JPRB
-RBGQC (NVAR( 2),1,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)
+RBGQC (NVAR( 2),1,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Temperature
-RBGQC (NVAR( 7),1,1:3) = (/6.5_JPRB,13.0_JPRB,15.6_JPRB/)
+RBGQC (NVAR( 7),1,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Height
 LVARQC(NVAR( 8),1) = .TRUE.
-RAQC  (NVAR( 8),1) = 0.01_JPRB
+RAQC  (NVAR( 8),1) = 0.001_JPRB
 RLQC  (NVAR( 8),1) = 5.0_JPRB
 RBGQC (NVAR( 8),1,1:3) = (/12.25_JPRB,25.0_JPRB,36.0_JPRB/)
 
@@ -194,39 +198,42 @@ RBGQC (NVAR(10),1,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Surface Pressure
 LVARQC(NVAR(16),1) = .TRUE.
-RAQC  (NVAR(16),1) = 0.01_JPRB
+RAQC  (NVAR(16),1) = 0.001_JPRB
 RLQC  (NVAR(16),1) = 5.0_JPRB
 RBGQC (NVAR(16),1,1:3) = (/12.25_JPRB,25.0_JPRB,36.0_JPRB/)
 
 !*          1.8.2 AIREP
+
 !* Wind upper-air
 LVARQC(NVAR( 1),2) = .TRUE.
 RAQC  (NVAR( 1),2) = 0.00006_JPRB
 RLQC  (NVAR( 1),2) = 5.0_JPRB
-RBGQC (NVAR( 1),2,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)*_HALF_
+RBGQC (NVAR( 1),2,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Temperature
 LVARQC(NVAR( 7),2) = .TRUE.
-RAQC  (NVAR( 7),2) = 0.02_JPRB
+RAQC  (NVAR( 7),2) = 0.004_JPRB
 RLQC  (NVAR( 7),2) = 5.0_JPRB
-RBGQC (NVAR( 7),2,1:3) = (/6.5_JPRB,13.0_JPRB,15.6_JPRB/)*1.6_JPRB/1.3_JPRB
+RBGQC (NVAR( 7),2,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !*          1.8.3 SATOB
+
 !* Wind upper-air
 LVARQC(NVAR( 1),3) = .TRUE.
 RAQC  (NVAR( 1),3) = 0.05_JPRB
 RLQC  (NVAR( 1),3) = 2.00_JPRB
-RBGQC (NVAR( 1),3,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)*0.1_JPRB
+RBGQC (NVAR( 1),3,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)*0.1_JPRB
 
 !*          1.8.4 DRIBU
+
 !* Wind surface
 LVARQC(NVAR( 2),4) = .TRUE.
 RAQC  (NVAR( 2),4) = 0.005_JPRB
 RLQC  (NVAR( 2),4) = 5.0_JPRB
-RBGQC (NVAR( 2),4,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)*0.50_JPRB
+RBGQC (NVAR( 2),4,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Temperature
-RBGQC (NVAR( 7),4,1:3) = (/6.5_JPRB,13.0_JPRB,15.6_JPRB/)
+RBGQC (NVAR( 7),4,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Height
 LVARQC(NVAR( 8),4) = .TRUE.
@@ -236,28 +243,29 @@ RBGQC (NVAR( 8),4,1:3) = (/12.25_JPRB,25.0_JPRB,36.0_JPRB/)*0.9_JPRB
 
 !* Surface Pressure
 LVARQC(NVAR(16),4) = .TRUE.
-RAQC  (NVAR(16),4) = 0.1_JPRB
+RAQC  (NVAR(16),4) = 0.001_JPRB
 RLQC  (NVAR(16),4) = 5.0_JPRB
-RBGQC (NVAR(16),4,1:3) = (/12.25_JPRB,25.0_JPRB,36.0_JPRB/)*0.9_JPRB
+RBGQC (NVAR(16),4,1:3) = (/12.25_JPRB,25.0_JPRB,36.0_JPRB/)
 
 !*          1.8.5 TEMP
+
 !* Wind upper-air
 LVARQC(NVAR( 1),5) = .TRUE.
-RAQC  (NVAR( 1),5) = 0.001_JPRB
+RAQC  (NVAR( 1),5) = 0.00006_JPRB
 RLQC  (NVAR( 1),5) = 5.0_JPRB
-RBGQC (NVAR( 1),5,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)
+RBGQC (NVAR( 1),5,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Wind surface
 LVARQC(NVAR( 2),5) = .TRUE.
 RAQC  (NVAR( 2),5) = 0.00001_JPRB
 RLQC  (NVAR( 2),5) = 5.0_JPRB
-RBGQC (NVAR( 2),5,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)
+RBGQC (NVAR( 2),5,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Temperature
 LVARQC(NVAR( 7),5) = .TRUE.
-RAQC  (NVAR( 7),5) = 0.011_JPRB
+RAQC  (NVAR( 7),5) = 0.004_JPRB
 RLQC  (NVAR( 7),5) = 5.0_JPRB
-RBGQC (NVAR( 7),5,1:3) = (/6.5_JPRB,13.0_JPRB,15.6_JPRB/)
+RBGQC (NVAR( 7),5,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Height
 LVARQC(NVAR( 8),5) = .TRUE.
@@ -278,19 +286,21 @@ RLQC  (NVAR(19),5) = 5.0_JPRB
 RBGQC (NVAR(19),5,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !*          1.8.6 PILOT
+
 !* Wind upper-air
 LVARQC(NVAR( 1),6) = .TRUE.
-RAQC  (NVAR( 1),6) = 0.001_JPRB
+RAQC  (NVAR( 1),6) = 0.00006_JPRB
 RLQC  (NVAR( 1),6) = 5.0_JPRB
-RBGQC (NVAR( 1),6,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)*0.8_JPRB
+RBGQC (NVAR( 1),6,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !* Wind surface
 LVARQC(NVAR( 2),6) = .TRUE.
 RAQC  (NVAR( 2),6) = 0.00001_JPRB
 RLQC  (NVAR( 2),6) = 5.0_JPRB
-RBGQC (NVAR( 2),6,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)
+RBGQC (NVAR( 2),6,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !*          1.8.7 SATEM/TOVS
+
 !* Thickness
 RBGQC (NVAR( 9),7,1:3) = (/2.25_JPRB,5.06_JPRB,7.56_JPRB/)
 
@@ -303,7 +313,7 @@ RLQC  (NVAR( 4),7)=2.28_JPRB
 LVARQC(NVAR(13),7)=.TRUE.
 RAQC  (NVAR(13),7)=0.01_JPRB
 RLQC  (NVAR(13),7)=5.0_JPRB
-RBGQC (NVAR(13),7,1:3) = (/9.0_JPRB,16.0_JPRB,1.0_JPRB/)
+RBGQC (NVAR(13),7,1:3) = (/9.0_JPRB,16.0_JPRB,6.25_JPRB/)
 
 !* 1C Radiances - Indexed by sensor, channel and flag (currently only GEOS)
 DO ICHAN = 1, JPMXTOCH
@@ -323,6 +333,7 @@ RLQC  (NVAR(24),7)=5.0_JPRB
 RBGQC (NVAR(24),7,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
 
 !*          1.8.8 PAOB
+
 !* Height
 LVARQC(NVAR( 8),8) = .TRUE.
 RAQC  (NVAR( 8),8) = 0.1_JPRB
@@ -336,11 +347,12 @@ RLQC  (NVAR(16),8) = 5.0_JPRB
 RBGQC (NVAR(16),8,1:3) = (/12.25_JPRB,25.0_JPRB,36.0_JPRB/)*0.7_JPRB
 
 !*          1.8.9 SCAT
+
 !* Ambiguous wind
 LVARQC(NVAR(20),9) = .TRUE.
 RAQC  (NVAR(20),9) = 0.008_JPRB
 RLQC  (NVAR(20),9) = 5.0_JPRB
-RBGQC (NVAR(20),9,1:3) = (/8.0_JPRB,18.0_JPRB,20.0_JPRB/)*1000._JPRB
+RBGQC (NVAR(20),9,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)*1000._JPRB
 
 !*         1.9 OTHER VAR_QC PARAMETERS
 
@@ -363,8 +375,6 @@ RTCPART=0.3_JPRB
 NTCOBS=0
 NTCOBS_L=0
 NTCLOC=0
-
-
 
 !*         1.11 OBSERVATION SCREENING CONTROL PARAMETERS
 
@@ -391,6 +401,11 @@ RFIND_SATOB = 1.25_JPRB*RA/RDEGREES
 RMIND_GEO  = 2.5_JPRB*RA/RDEGREES
 RMIND_SATAM  = 0.6_JPRB*RA/RDEGREES
 RFIND_SATAM = 1.25_JPRB*RA/RDEGREES
+IF ( .NOT.LECMWF ) THEN
+  RFIND_AIREP = 1.7_JPRB*RA/RDEGREES
+  RMIND_SATOB = 0.6_JPRB*RA/RDEGREES
+  RFIND_SATOB = 2.5_JPRB*RA/RDEGREES
+ENDIF
 
 !*          1.11.6 METEO-FRANCE SCREENING ADITIONALS SWITCHES
 
@@ -411,7 +426,7 @@ LUPASHSW = .TRUE.
 
 !     ------------------------------------------------------------------
 
-!        2.       OVERRIDE DEFAULT VALUES
+!*       2.       OVERRIDE DEFAULT VALUES
 !                 -----------------------
 
 NGCVVAR (:,:) = 0
@@ -452,8 +467,9 @@ RFIND_SATAM = RFIND_SATAM/RA*RDEGREES
 
 !     ------------------------------------------------------------------
 
-!        3.       CHECK VALUES FOR CONSISTENCY
+!*       3.       CHECK VALUES FOR CONSISTENCY
 !                 ----------------------------
+
 IF ( LMFSCRE(NSYNOP) .OR. LMFSCRE(NAIREP) .OR.&
      &LMFSCRE(NSATOB) .OR. LMFSCRE(NDRIBU) .OR.&
      &LMFSCRE(NTEMP ) .OR. LMFSCRE(NPILOT) .OR.&
@@ -491,10 +507,17 @@ IF ( LCANARI ) THEN
     WRITE(NULOUT,9902)
   ENDIF
 
+!*          3.3   ENSURE NO-USE OF UNDESIRABLE OBS
+
+  NOTVAR(13,7) = -1
+  NOTVAR(:,8)  = -1
+  NOTVAR(:,9)  = -1
+  NOTVAR(:,10) = -1
+
 ENDIF
 
-
 !*          3.5   CHECK FOR TOTAL NO. OF DEPAR.
+
 ITOTDEP = 0
 DO JDEP = 0 , NDEPLISL
   ITOTDEP = ITOTDEP + NDEPLIST(JDEP)

@@ -1,7 +1,7 @@
 SUBROUTINE LAIDDITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                 &,KFLDN,KFLDX,KBUF &
+                 &,KFLDN,KFLDX,KBUF,KBASE &
                  &,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,KL0 &
-                 &,PXSL,PXSL5,PXF,PXF5)
+                 &,KINC,PZINC,PXSL5,PXF,PXF5)
 
 #ifdef DOC
 !**** *LAIDDITLAD - semi-LAgrangian scheme:    (adjoint version)
@@ -16,9 +16,9 @@ SUBROUTINE LAIDDITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDDITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,KBUF
+!                      ,KFLDN,KFLDX,KBUF,KBASE
 !                      ,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,KL0
-!                      ,PXSL,PXSL5,PXF,PXF5)
+!                      ,KINC,PZINC,PXSL5,PXF,PXF5)
 
 !        Explicit arguments :
 !        --------------------
@@ -34,6 +34,7 @@ SUBROUTINE LAIDDITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
 !          KBUF    - number of buffers.
+!          KBASE   - base address for increments.
 ! ----------------------- trajectory variables ----------------------------
 !          PDLAT5  - latitudinal distance
 !          PCLA5   - weights (distances) for horizontal cubic interpolation
@@ -47,6 +48,8 @@ SUBROUTINE LAIDDITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          PXSL5   - semi-lagrangian variable.   (trajectory)
 
 !        OUTPUT:
+!          KINC    - addresses for increments.
+!          PZINC   - increments (saved for later).
 !          PXF5    - interpolated variable.    (trajectory)
 
 !        INPUT/OUTPUT:
@@ -55,7 +58,6 @@ SUBROUTINE LAIDDITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !                    on a same latitude.
 !          PDLO    - weights (distances) for horizontal cubic interpolation
 !                    on a same longitude.
-!          PXSL    - semi-lagrangian variable.
 
 !        Implicit arguments :
 !        --------------------
@@ -80,6 +82,7 @@ SUBROUTINE LAIDDITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !     Modifications.
 !     --------------
 !        Original : 98/10/16.
+!        Modified 99-11-16 by C. Temperton: correct vectorization!      
 
 !     ------------------------------------------------------------------
 #endif
@@ -98,6 +101,7 @@ INTEGER_M :: KPROF
 INTEGER_M :: KPROMA
 INTEGER_M :: KPROMB
 INTEGER_M :: KSTART
+INTEGER_M :: KBASE
 
 
 
@@ -109,12 +113,13 @@ INTEGER_M :: KL0(KPROMB,KFLEV,0:3)
 REAL_B :: PXSL5(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 REAL_B :: PXF (KPROMB,KFLEV)
 !     OUTPUT:
+INTEGER_M :: KINC(KPROMB,KFLEV,12)
+REAL_B :: PZINC(KPROMB,KFLEV,12)
 REAL_B :: PXF5 (KPROMB,KFLEV)
 !     INPUT/OUTPUT:
 REAL_B :: PDLAT (KPROMB,KFLEV)
 REAL_B :: PCLA (KPROMB,KFLEV,2:4)
 REAL_B :: PDLO (KPROMB,KFLEV,0:3)
-REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
@@ -203,6 +208,19 @@ DO JLEV=1,KFLEV
 
 !        interpolation (adjoint).
 
+    KINC(JROF,JLEV,1)=KBASE+KL0(JROF,JLEV,0)+1
+    KINC(JROF,JLEV,2)=KBASE+KL0(JROF,JLEV,0)+2
+    KINC(JROF,JLEV,3)=KBASE+KL0(JROF,JLEV,1)
+    KINC(JROF,JLEV,4)=KBASE+KL0(JROF,JLEV,1)+1
+    KINC(JROF,JLEV,5)=KBASE+KL0(JROF,JLEV,1)+2
+    KINC(JROF,JLEV,6)=KBASE+KL0(JROF,JLEV,1)+3
+    KINC(JROF,JLEV,7)=KBASE+KL0(JROF,JLEV,2)
+    KINC(JROF,JLEV,8)=KBASE+KL0(JROF,JLEV,2)+1
+    KINC(JROF,JLEV,9)=KBASE+KL0(JROF,JLEV,2)+2
+    KINC(JROF,JLEV,10)=KBASE+KL0(JROF,JLEV,2)+3
+    KINC(JROF,JLEV,11)=KBASE+KL0(JROF,JLEV,3)+1
+    KINC(JROF,JLEV,12)=KBASE+KL0(JROF,JLEV,3)+2
+
     ZVALLO=(_ONE_-ZCLA25-ZCLA35-ZCLA45)*PXF(JROF,JLEV)
     ZVALLO1=ZCLA25*PXF(JROF,JLEV)
     ZVALLO2=ZCLA35*PXF(JROF,JLEV)
@@ -212,32 +230,32 @@ DO JLEV=1,KFLEV
     ZCLA3=(ZVALLO25-ZVALLO5)*PXF(JROF,JLEV)
     ZCLA4=(ZVALLO35-ZVALLO5)*PXF(JROF,JLEV)
 
-    PXSL(KL0(JROF,JLEV,0)+1)=PXSL(KL0(JROF,JLEV,0)+1)+(_ONE_-ZDLO5)*ZVALLO
-    PXSL(KL0(JROF,JLEV,0)+2)=PXSL(KL0(JROF,JLEV,0)+2)+ZDLO5*ZVALLO
+    PZINC(JROF,JLEV,1)=(_ONE_-ZDLO5)*ZVALLO
+    PZINC(JROF,JLEV,2)=ZDLO5*ZVALLO
     ZDLO=ZVALLO*( PXSL5(KL0(JROF,JLEV,0)+2)-PXSL5(KL0(JROF,JLEV,0)+1) )
 
-    PXSL(KL0(JROF,JLEV,1))=PXSL(KL0(JROF,JLEV,1)) +&
+    PZINC(JROF,JLEV,3)=&
      &(_ONE_-FCLO2(ZDLO15)-FCLO3(ZDLO15)-FCLO4(ZDLO15))*ZVALLO1
-    PXSL(KL0(JROF,JLEV,1)+1)=PXSL(KL0(JROF,JLEV,1)+1) + FCLO2(ZDLO15)*ZVALLO1
-    PXSL(KL0(JROF,JLEV,1)+2)=PXSL(KL0(JROF,JLEV,1)+2) + FCLO3(ZDLO15)*ZVALLO1
-    PXSL(KL0(JROF,JLEV,1)+3)=PXSL(KL0(JROF,JLEV,1)+3) + FCLO4(ZDLO15)*ZVALLO1
+    PZINC(JROF,JLEV,4)= FCLO2(ZDLO15)*ZVALLO1
+    PZINC(JROF,JLEV,5)= FCLO3(ZDLO15)*ZVALLO1
+    PZINC(JROF,JLEV,6)= FCLO4(ZDLO15)*ZVALLO1
     ZDLO1=((Z115-PXSL5(KL0(JROF,JLEV,1)))*FDCLO2(ZDLO15)&
      &+(Z215-PXSL5(KL0(JROF,JLEV,1)))*FDCLO3(ZDLO15)&
      &+(PXSL5(KL0(JROF,JLEV,1)+3)-PXSL5(KL0(JROF,JLEV,1)))&
      &*FDCLO4(ZDLO15)) * ZVALLO1
 
-    PXSL(KL0(JROF,JLEV,2))=PXSL(KL0(JROF,JLEV,2)) +&
+    PZINC(JROF,JLEV,7)=&
      &(_ONE_-FCLO2(ZDLO25)-FCLO3(ZDLO25)-FCLO4(ZDLO25))*ZVALLO2
-    PXSL(KL0(JROF,JLEV,2)+1)=PXSL(KL0(JROF,JLEV,2)+1) + FCLO2(ZDLO25)*ZVALLO2
-    PXSL(KL0(JROF,JLEV,2)+2)=PXSL(KL0(JROF,JLEV,2)+2) + FCLO3(ZDLO25)*ZVALLO2
-    PXSL(KL0(JROF,JLEV,2)+3)=PXSL(KL0(JROF,JLEV,2)+3) + FCLO4(ZDLO25)*ZVALLO2
+    PZINC(JROF,JLEV,8)=FCLO2(ZDLO25)*ZVALLO2
+    PZINC(JROF,JLEV,9)=FCLO3(ZDLO25)*ZVALLO2
+    PZINC(JROF,JLEV,10)=FCLO4(ZDLO25)*ZVALLO2
     ZDLO2=((Z125-PXSL5(KL0(JROF,JLEV,2)))*FDCLO2(ZDLO25)&
      &+(Z225-PXSL5(KL0(JROF,JLEV,2)))*FDCLO3(ZDLO25)&
      &+(PXSL5(KL0(JROF,JLEV,2)+3)-PXSL5(KL0(JROF,JLEV,2)))&
      &*FDCLO4(ZDLO25)) * ZVALLO2
 
-    PXSL(KL0(JROF,JLEV,3)+1)=PXSL(KL0(JROF,JLEV,3)+1)+(_ONE_-ZDLO35)*ZVALLO3
-    PXSL(KL0(JROF,JLEV,3)+2)=PXSL(KL0(JROF,JLEV,3)+2)+ZDLO35*ZVALLO3
+    PZINC(JROF,JLEV,11)=(_ONE_-ZDLO35)*ZVALLO3
+    PZINC(JROF,JLEV,12)=ZDLO35*ZVALLO3
     ZDLO3=ZVALLO3*( PXSL5(KL0(JROF,JLEV,3)+2)-PXSL5(KL0(JROF,JLEV,3)+1) )
 
     PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+ZCLA2
@@ -250,7 +268,6 @@ DO JLEV=1,KFLEV
     PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3)+ZDLO3
 
   ENDDO
-
 ENDDO
 
 RETURN

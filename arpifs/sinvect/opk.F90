@@ -1172,13 +1172,8 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
   LSUBFG=.FALSE.
   ZVAZH%local(:) = _ZERO_
   CALL CHAVARINAD (ZVAZH)
-  ZVAZG = ZVAZH
+  PVAZOUT(:) = ZVAZH
   LSUBFG=.TRUE.
-
-!     - adjoint of canonical injection
-
-  PVAZOUT(:) = _ZERO_
-  CALL CAINAD (PVAZOUT)
 
 ! reset some variational logicals to 131 setting
 

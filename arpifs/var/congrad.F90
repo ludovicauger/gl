@@ -34,8 +34,8 @@ subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
 !      Implicit output: eigenvalues and eigenvectors are written to
 !                       file CEVCGL
 !   Externals.   SIM4D
-!   ----------   F08JEF (NAG name for LAPACK routine SSTEQR)
-!                F04FAF (NAG solver for symmetric tri-diagonal system)
+!   ----------   SSTEQR/DSTEQR (LAPACK eigen-decomposition routine)
+!                SPTSV/DPTSV   (LAPACK symmetric tri-diagonal solver)
 !                PRECOND
 !                WREVECS
 !                XFORMEV
@@ -92,7 +92,7 @@ REAL_H :: dla
 type (distributed_vector) zx0,zgrad0,zw,zcglwk(kmaxit+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: i, idprob, ifail, indic, info, ing, ingood,&
+INTEGER_M :: i, idprob, indic, ing, ingood,&
              &intot, iter, itheta1, j, jm
 
 !     LOCAL REAL SCALARS
@@ -215,12 +215,7 @@ Lanczos_loop : DO
     zwork(2:iter,2) =  zbeta (2:iter+1)
     zwork(1:iter,3) = -zqg0  (1:iter)
 
-    ifail=1
-    call F04FAF (0,iter,zwork(1,1),zwork(1,2),zwork(1,3),ifail)
-    if (ifail /= 0) then
-      write (NULOUT,*) 'Error in congrad: F04FAF 1 returned ',ifail
-      call ABOR1 ('CONGRAD: F04FAF 1 returned non-zero ifail')
-    endif
+    call ptsv
 
     zw%local(:) = zgrad0%local(:)&
      &+zbeta(iter+1)*zcglwk(iter+1)%local(:)*zwork(iter,3)
@@ -239,11 +234,7 @@ Lanczos_loop : DO
   zwork(1:iter-1,1) = zbeta(2:iter)
 
   if (iter /= 1) then
-    call F08JEF ('I',iter,zritz,zwork,zv,kmaxit,zsstwrk,info)
-    if (info /= 0) then
-      write (NULOUT,*) 'Error in congrad: F08JEF returned info=',info
-      call ABOR1 ('CONGRAD: F08JEF returned non-zero info')
-    endif
+    call steqr
   else
     zv(1,1) = _ONE_
   endif
@@ -266,7 +257,7 @@ Lanczos_loop : DO
     zwork(1:iter-1,1) = zbeta(2:iter)
 
     if (iter > 1) then
-      call F08JEF ('I',iter,zritz,zwork,zv,kmaxit,zsstwrk,info)
+      call steqr
     else
       zv(1,1) = _ONE_
     endif
@@ -409,12 +400,7 @@ if (ldsolve) then
   zwork(2:iter,2) =  zbeta (2:iter)
   zwork(1:iter,3) = -zqg0  (1:iter)
 
-  ifail=1
-  call F04FAF (0,iter,zwork(1,1),zwork(1,2),zwork(1,3),ifail)
-  if (ifail /= 0) then
-    write (NULOUT,*) 'Error in congrad: F04FAF 2 returned ',ifail
-    call ABOR1 ('CONGRAD: F04FAF 2 returned non-zero ifail')
-  endif
+  call ptsv
 
   px%local(:) = zx0%local(:)
   pgrad%local(:) = zgrad0%local(:)&
@@ -480,4 +466,55 @@ endif
 if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 
 return
-end
+
+CONTAINS
+  subroutine steqr
+
+  !-----------------------------------------------------------------------
+  !   STEQR - Simplified interface to LAPACK routines SSTEQR/DSTEQR
+  !-----------------------------------------------------------------------
+
+  USE YOMMSC   , ONLY : N_REAL_B_KIND, N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+  INTEGER_M :: info
+
+  if (N_REAL_B_KIND == N_DEFAULT_REAL_KIND) then
+    call SSTEQR ('I',iter,zritz,zwork,zv,kmaxit,zsstwrk,info)
+  else if (N_REAL_B_KIND == N_DOUBLE_KIND) then
+    call DSTEQR ('I',iter,zritz,zwork,zv,kmaxit,zsstwrk,info)
+  else
+    call ABOR1 ('REAL_B is neither default real nor double precision')
+  endif
+
+  if (info /= 0) then
+    write (NULOUT,*) 'Error in congrad: SSTEQR/DSTEQR returned info=',info
+    call ABOR1 ('CONGRAD: SSTEQR/DSTEQR returned non-zero info')
+  endif
+
+  return
+  end subroutine steqr
+
+  subroutine ptsv
+
+  !-----------------------------------------------------------------------
+  !   PTSV - Simplified interface to LAPACK routines SPTSV/DPTSV
+  !-----------------------------------------------------------------------
+
+  USE YOMMSC   , ONLY : N_REAL_B_KIND, N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+  INTEGER_M :: info
+
+  if (N_REAL_B_KIND == N_DEFAULT_REAL_KIND) then
+    call SPTSV (iter,1,zwork(1,1),zwork(2,2),zwork(1,3),kmaxit,info)
+  else if (N_REAL_B_KIND == N_DOUBLE_KIND) then
+    call DPTSV (iter,1,zwork(1,1),zwork(2,2),zwork(1,3),kmaxit,info)
+  else
+    call ABOR1 ('REAL_B is neither default real nor double precision')
+  endif
+
+  if (info /= 0) then
+    write (NULOUT,*) 'Error in congrad: SPTSV/DPTSV returned ',info
+    call ABOR1 ('CONGRAD: SPTSV/DPTSV returned non-zero info')
+  endif
+
+  return
+  end subroutine ptsv
+end subroutine congrad

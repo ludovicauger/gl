@@ -44,6 +44,7 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG)
 !     --------------
 !        Original   : 96-10-10 
 !        L. Isaksen : 96-12-12  Temperature field added
+!        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
 !     ------------------------------------------------------------------
 
 
@@ -52,7 +53,7 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG)
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
 USE YOMCT0   , ONLY : NPRTRV
-USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NPTRLL   ,MYSENDV  ,MYRECVV  ,NPSP
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NPTRLL   ,NPSP
 USE YOMTAG   , ONLY : MTAGBRPR
 USE YOMMPI   , ONLY : MREALT
 

@@ -4,7 +4,7 @@ SUBROUTINE ECHKEVODM(KSTEP,PSTEP)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,NFTHER   ,&
-            &NFPASS   ,NFLSUR   ,NSPEC2   ,NDGLL    ,NUMP     ,&
+            &NFPASS   ,NFLSUR   ,NSPEC2  ,NUMP     ,&
             &NDGLG    ,NDGENL
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
 USE YOMCT0   , ONLY : CNMEXP   ,NSTOP    ,LELAM    ,NPROC    ,NPRGPNS

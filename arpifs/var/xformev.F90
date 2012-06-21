@@ -20,7 +20,7 @@ subroutine xformev (kdprob,kmxvec)
 !   Externals.
 !   ----------
 !              MIO package
-!              F07FDF (NAG)
+!              SPOTRF/DPOTRF (LAPACK)
 !              PRECOND
 !              CHAVARIN
 !              WRMLPP
@@ -74,6 +74,7 @@ USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL
 USE YOMANEB  , ONLY : NLENANEB ,ANEBUF   ,NSTAANEB
+USE YOMMSC   , ONLY : N_REAL_B_KIND, N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -148,12 +149,17 @@ ENDDO
 
 !--- Cholesky decompose
 
-info = 0
-call F07FDF ('L',invtot,zmat,kmxvec,info)
+if (N_REAL_B_KIND == N_DEFAULT_REAL_KIND) then
+  call SPOTRF ('L',invtot,zmat,kmxvec,info)
+else if (N_REAL_B_KIND == N_DOUBLE_KIND) then
+  call DPOTRF ('L',invtot,zmat,kmxvec,info)
+else
+  call ABOR1 ('REAL_B is neither default real nor double precision')
+endif
 
 if (info /= 0) then
   write (NULERR,*)'xformev: error computing Cholesky decomposition'
-  write (NULERR,*) 'F07FDF returns info=',info
+  write (NULERR,*) 'SPOTRF/DPOTRF returns info=',info
   call ABOR1('xformev: error computing Cholesky decomposition')
 endif
 

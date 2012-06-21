@@ -49,6 +49,7 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !     Modifications.
 !     --------------
 !        Original : 98-12-07
+!        J.Vivoda   00-04-12 cleaning,optimization,bug correction of KRESTM
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -58,8 +59,6 @@ USE YOMLUN   , ONLY : NULOUT, NULNAM
 
 
 IMPLICIT NONE
-
-#include "nempar.h"
 
 !     * DUMMY:
 INTEGER_M,INTENT(IN)  :: KDGSA
@@ -74,14 +73,14 @@ INTEGER_M,INTENT(OUT)  :: KLAST(KPROCA)
 
 !     * LOCAL:
 INTEGER_M :: IPP(KPROCA)
-INTEGER_M :: IFIRST(KPROCA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOMP, IGL, IMEDIA, IPROCA, IRESTML, ITOT, JA, JGL
+INTEGER_M :: ICOMP, IGL, IMEDIA, IPROCA, IRESTML, JA, JGL
 
 !     LOCAL REAL SCALARS
 REAL_B :: TCDIS
 
+#include "nempar.h"
 
 !      -----------------------------------------------------------------
 
@@ -94,31 +93,37 @@ REAL_B :: TCDIS
 TCDIS=_HALF_
 CALL POSNAM(NULNAM,'NEMPAR')
 READ(NULNAM,NEMPAR)
-
+!
+! * C+I
+!
 IMEDIA = 0
 DO JGL=KDGSA,NDGUXG
   IMEDIA = IMEDIA + KLOENG(JGL)
 ENDDO
+!
+! * E
+!
 DO JGL=NDGUXG+1,KDGL
   IMEDIA = IMEDIA + TCDIS*KLOENG(JGL)
 ENDDO
+
 KMEDIAP = IMEDIA / KPROCA
-!     !??? IMEDIA -KMEDIAP/KPROCA or IMEDIA -KMEDIAP*KPROCA as in sumplatb ?
-KRESTM = IMEDIA -KMEDIAP/KPROCA
+
+! * number of procesor with one extra point
+
+KRESTM = IMEDIA -KMEDIAP*KPROCA
 
 !     * Computation of intermediate quantities KINDIC and KLAST.
 
+IGL=KDGSA
+DO JA=1,KPROCA
+  KLAST(JA) = 0
+  IPP(JA) = 0
+  KINDIC(JA) = 0
+ENDDO
+
 IF (LDSPLIT) THEN
 
-  IGL = KDGSA
-  DO JA=1,KPROCA
-    KLAST(JA) = 0
-    IPP(JA) = 0
-    IFIRST(JA) = 0
-    KINDIC(JA) = 0
-  ENDDO
-  IFIRST(1)=1
-  ITOT = 0
   IF (KRESTM /= 0) IRESTML=1
   DO JA=1,KPROCA
     IF (KRESTM /= 0.AND.IRESTML /= 0) THEN
@@ -126,10 +131,6 @@ IF (LDSPLIT) THEN
       ICOMP=1
     ELSE
       ICOMP=0
-    ENDIF
-    IF (IPP(JA) < KLOENG(IGL-1).AND.JA /= 1) THEN
-      IF (KINDIC(JA-1) == 0) IFIRST(JA)=IGL
-      IF (KINDIC(JA-1) /= 0) IFIRST(JA)=IGL-1
     ENDIF
     462 IF (IPP(JA) < KMEDIAP+ICOMP) THEN
       IPP(JA) = IPP(JA) + KLOENG(IGL)
@@ -145,37 +146,16 @@ IF (LDSPLIT) THEN
     441 CONTINUE
   ENDDO
   471 IPROCA=JA
-  IF (IPROCA == KPROCA) THEN
-    DO JGL=NDGUXG+1,KDGL
-      IPP(IPROCA) = IPP(IPROCA) + KLOENG(JGL)
-    ENDDO
-    KLAST(IPROCA)=KDGL
-  ELSE
-    WRITE(NULOUT,*)'this configuration is not yet implemented'
-    WRITE(NULOUT,*)'the E zone is splitted!!!!'
-    CALL ABOR1 ('SUEMPLATB: EZONE NOT SPLITTED')
-  ENDIF
 
 ELSE
 
-  IGL=KDGSA
   DO JA=1,KPROCA
-    KLAST(JA) = 0
-    IPP(JA) = 0
-    IFIRST(JA) = 0
-    KINDIC(JA) = 0
-  ENDDO
-  IFIRST(1)=1
-  DO JA=1,KPROCA
-    IF (JA /= 1) THEN
-      IF (IPP(JA) < KLOENG(IGL-1)) IFIRST(JA)=IGL
-    ENDIF
     551 IF (IPP(JA) < KMEDIAP) THEN
       IPP(JA) = IPP(JA) + KLOENG(IGL)
       IGL = IGL + 1
-      IF (IGL  ==  NDGUXG+1) GO TO 561
+      IF (IGL==NDGUXG+1) GO TO 561
     ELSE
-      IPP(JA+1)= IPP(JA)-KMEDIAP
+      IPP(JA+1)= IPP(JA) - KMEDIAP
       KLAST(JA)=IGL-1
       GO TO 542
     ENDIF
@@ -183,17 +163,15 @@ ELSE
     542 CONTINUE
   ENDDO
   561 IPROCA=JA
-  IF (IPROCA == KPROCA) THEN
-    DO JGL=NDGUXG+1,KDGL
-      IPP(IPROCA) = IPP(IPROCA) + KLOENG(JGL)
-    ENDDO
-    KLAST(IPROCA)=KDGL
-  ELSE
-    WRITE(NULOUT,*)'this configuration is not yet implemented'
-    WRITE(NULOUT,*)'the E zone is splitted!!!!'
-    CALL ABOR1 ('SUEMPLATB: EZONE NOT SPLITTED')
-  ENDIF
 
+ENDIF
+
+IF (IPROCA == KPROCA) THEN
+   KLAST(IPROCA)=KDGL
+ELSE
+  WRITE(NULOUT,*)'this configuration is not yet implemented'
+  WRITE(NULOUT,*)'the E zone is splitted!!!!'
+  CALL ABOR1 ('SUEMPLATB: EZONE NOT SPLITTED')
 ENDIF
 
 RETURN

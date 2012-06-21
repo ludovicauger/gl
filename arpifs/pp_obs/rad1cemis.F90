@@ -1,5 +1,5 @@
 SUBROUTINE RAD1CEMIS( KCURPO,ISSIOB,PANGL,ZANGL,&
-            &ZUF5,ZVF5,ZLS5,ZTS5,ZSN5,ZWS5)
+            &ZUF5,ZVF5,ZLS5,ZTS5,ZSN5,ZWS5,LLRADPP)
 
 
 ! ROUTINE.
@@ -68,7 +68,8 @@ REAL_B :: ZWS5
 REAL_B :: ZEMIS(NMXTCH)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLN, ILEV, IND, INLV, INN, IPOS, JNLV
+INTEGER_M :: IBLN, ILEV, IND, INLV, INN, IPOS, JNLV, IOFF, IIND
+LOGICAL LLRADPP
 
 
 #include "fcobs.h"
@@ -116,6 +117,7 @@ IBLN = INTREA(ROBSAR(KCURPO+NCMBLN))
 DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
   ILEV = IPOS+(JNLV-1)*IBLN       !start position for body
   IND = AINT(ROBSAR(ILEV+NCMPPP)) !chan # from body
+  IOFF = 0
 
   IF(ISSIOB == 0)THEN !HIRS
 
@@ -127,32 +129,40 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
 
   ELSEIF(ISSIOB == 1)THEN !MSU
 
+    IF (LLRADPP) IOFF=20
+    IIND = IND - IOFF
     DO INN = 1,4
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == IIND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMPER) = ZEMIS(INN+20)
       ENDIF
     ENDDO
 
   ELSEIF(ISSIOB == 2)THEN !SSU
 
+    IF (LLRADPP) IOFF=24
+    IIND = IND - IOFF
     DO INN = 1,3
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == IIND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMPER) = _ONE_        
       ENDIF
     ENDDO
 
   ELSEIF(ISSIOB == 3)THEN !AMSU-A
 
+    IF (LLRADPP) IOFF=27
+    IIND = IND - IOFF
     DO INN = 1,15
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == IIND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMPER) = ZEMIS(INN+27)
       ENDIF
     ENDDO
 
   ELSEIF(ISSIOB == 4)THEN !AMSU-B
 
+    IF (LLRADPP) IOFF=42
+    IIND = IND - IOFF
     DO INN = 1,5
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == IIND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMPER) = ZEMIS(INN+42)
       ENDIF
     ENDDO

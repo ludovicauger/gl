@@ -39,6 +39,8 @@ SUBROUTINE SUGRIB
 !        Modified : 94-04-26 M.Hamrud - NSTEPLPP
 !        Modified : 95-06-04 R.Buizza - define sectors for SVs (NCONF=601)
 !        Modified : 98-01-14 F.Rabier - mods to write fc in first 4V traj
+!        Modified : 00-01-13 T.Stockdale - optional explicit stream
+!        Modified : 00-02-16 T.Stockdale - ECMWF local use 15
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -52,7 +54,8 @@ USE YOMGRB   , ONLY : JPN3SP   ,JPN2SP   ,NSEC1    ,NSEC2SPP ,&
             &NSTEPLPP ,RSEC3    ,NSEC2GG  ,RSEC2    ,NLOCGRB  ,&
             &NTOTENS  ,NENSFNB  ,NSMAXNP  ,NBITSSH  ,NBITSGG  ,&
             &NJDIAG   ,NJDOMAI  ,NJITER   ,NGRBZ    ,NGRBT    ,&
-            &NGRBQ    ,NGRBVO   ,NGRBLNSP ,NGRBD
+            &NGRBQ    ,NGRBVO   ,NGRBLNSP ,NGRBD    ,NSTREAM  ,&
+            &NSYSTEM  ,NMETHOD
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,&
             &NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
@@ -84,6 +87,9 @@ INTEGER_M :: ICLASS, ID1, IDD, IHOUR, IHOUR1, IINDAT,&
 NLOCGRB=1
 NENSFNB=0
 NTOTENS=0
+NSTREAM=0
+NSYSTEM=0
+NMETHOD=1
 NBITSSH=16
 NBITSGG=16
 NJDIAG =99
@@ -97,6 +103,29 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMGRIB')
 READ(NULNAM,NAMGRIB)
 NSMAXNP=MIN(NSMAXNP,NSMAX)
+
+!*       0.1  CHECK STREAM IS RECOGNIZED
+!             --------------------------
+
+IF(NSTREAM /= 0) THEN
+  WRITE(NULOUT,'(''SUGRIB: OUTPUT STREAM SET TO '',I6)') NSTREAM
+  IF(NSTREAM == 1090) THEN
+    NTOTENS=0
+  ELSEIF(NSTREAM == 1025) THEN
+    IF(NTOTENS /= 0) THEN
+      WRITE(NULOUT,*) 'WRONG STREAM: THIS IS AN ENSEMBLE FC'
+      CALL ABOR1('SUGRIB: ABOR1 CALLED')
+    ENDIF
+  ELSEIF(NSTREAM == 1035) THEN
+    IF(NTOTENS == 0) THEN
+      WRITE(NULOUT,*) 'WRONG STREAM: THIS IS A NON-ENSEMBLE FC'
+      CALL ABOR1('SUGRIB: ABOR1 CALLED')
+    ENDIF
+  ELSE
+    WRITE(NULOUT,*) 'STREAM NOT RECOGNIZED'
+    CALL ABOR1('SUGRIB: ABOR1 CALLED')
+  ENDIF
+ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -253,17 +282,29 @@ ELSE
       NSEC1(39)=11
     ENDIF
   ENDIF
-  IF(NTOTENS == 0) THEN
-    NSEC1(40)=1025
+  IF(NSTREAM == 0) THEN
+    IF(NTOTENS == 0) THEN
+      NSEC1(40)=1025
+    ELSE
+      NSEC1(40)=1035
+    ENDIF
   ELSE
-    NSEC1(40)=1035
+    NSEC1(40)=NSTREAM
   ENDIF
   CLWORD='    '//CNMEXP(1:4)
   READ(CLWORD,'(A8)') NSEC1(41)
   NSEC1(42)=NENSFNB
   NSEC1(43)=NTOTENS
 ENDIF
-
+IF (NLOCGRB == 15) THEN
+  NSEC1(43)=0
+  NSEC1(44)=NSYSTEM
+  NSEC1(45)=NMETHOD
+!   Default stream = 1090 for local use 15
+  IF(NSTREAM == 0) THEN
+    NSEC1(40)=1090
+  ENDIF
+ENDIF
 
 !*       1.2   INTEGER BLOCK 2, SPECTRAL REPRESENTATION,PRESSURE LEVELS
 

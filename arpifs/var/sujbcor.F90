@@ -14,7 +14,7 @@ USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
 USE YOMLEG   , ONLY : RPNM     ,RMU
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM   ,&
-            &MYSENDA  ,MYSETV
+            &MYSETV
 USE YOMTAG   , ONLY : MTAGFCE
 USE YOMMPI   , ONLY : MREALT
 
@@ -55,6 +55,7 @@ USE YOMMPI   , ONLY : MREALT
 !     98-06-12 E.Holm     : Modified pointers in FGSCNM with/without ozone
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
+!     M.Hamrud   : 00-02-02  Removal of MYSENDA etc.
 !     ------------------------------------------------------------------
 #endif
 
@@ -104,7 +105,7 @@ REAL_B, ALLOCATABLE :: ZFGEGVNS (:,:), ZFGEDVNS (:,:,:),&
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBFLEN, IERR, IFIL, IFLEV, IMSGLEN, INLOC,&
              &IRECV, ISEND, ISENDR, ITAG, ITAGR, IVARMAX, &
-             &J1, J2, JFIL, JGL, JJ, JLEV, JN, JROC
+             &J1, J2, JFIL, JGL, JJ, JLEV, JN, JROC,IRECVSETA,ISENDSETA
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBAL96TOT
@@ -112,10 +113,13 @@ LOGICAL :: LLBAL96TOT
 !     LOCAL REAL SCALARS
 REAL_B :: ZPOLE, ZSUM, ZX, ZZZ
 
+!    INTEGER FUNCTIONS
+INTEGER_M :: MYSENDSET,MYRECVSET
 
 INTERFACE
 #include "gathereigmd.h"
 END INTERFACE
+
 
 !     -----------------------------------------------------------------
 
@@ -142,7 +146,8 @@ IF (LCORCOSU) THEN
       ZPNM0(:,:)=_ZERO_
       ZPNM0(1:NDGNH,1:2*NTMAX)=RPNM(1:NDGNH,1:2*NTMAX)
       DO JROC=1,NPRTRW-1
-        ISEND=MYSENDA(JROC)
+        ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
+        CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
         CALL MPE_SEND(ZPNM0,IBFLEN,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
         IF (IERR<0) CALL ABOR1(' SUJBCOR : ERROR IN MPE_SEND')
       ENDDO

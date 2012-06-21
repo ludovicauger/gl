@@ -56,6 +56,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        Modified : 94-10-07 : EB and DG (instantaneous surface fluxes)
 !        Modified : 99-02-12 : E. Bazile (Flux de gel).
 !        Modified : 99-04-19 : J.M. Piriou: Moon radiation.
+!        Modified: 00-03 by R. El Khatib - Indexes of convection & Top of PBL calculation
 !     ------------------------------------------------------------------
 #endif
 
@@ -269,6 +270,34 @@ CXREF (107)='SURF'
 CFIELD(107)='XTRANSPIRATION   '
 CXREF (108)='SURF'
 CFIELD(108)='XRUISS. INTERCEPT'
+
+!     OTHER CUMULATED FLUXES ON THE SURFACE
+
+CXREF (109)='SURF'
+CFIELD(109)='CAPE.MOD.CFU'
+CXREF (110)='CLP'
+CFIELD(110)='MOCON.MOD.CFU'
+CXREF (111)=' '
+CFIELD(111)=' '
+CXREF (112)=' '
+CFIELD(112)=' '
+
+!     OTHER INSTANTANEOUS FLUXES ON THE SURFACE
+
+CXREF (113)=' '
+CFIELD(113)=' '
+CXREF (114)='SURF'
+CFIELD(114)='CAPE.MOD.XFU'
+CXREF (115)='CLP'
+CFIELD(115)='MOCON.MOD.XFU'
+CXREF (116)='CLP'
+CFIELD(116)='GEOPO.MOD.XFU'
+CXREF (117)='CLS'
+CFIELD(117)='RAFAL.MOD.XFU'
+CXREF (118)='CLS'
+CFIELD(118)='U.RAF.MOD.XFU'
+CXREF (119)='CLS'
+CFIELD(119)='V.RAF.MOD.XFU'
 
 NRETGP=1
 

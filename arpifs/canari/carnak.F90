@@ -2,6 +2,7 @@ SUBROUTINE CARNAK( POBS , KTYP , KPRE )
 !****-------------------------------------------------------------------
 !**** CARNAK : Controle de qualite des observations par coherence spatiale
 !**** called by CAPPOK
+!     modif  :  LG 03/00 QC for snow 
 !-----------------------------------------------------------------------
 !  Arguments d'entree   :
 !  ------------------
@@ -116,9 +117,7 @@ INTEGER_M :: I, I2, IBP, ICMBFL, ICMBLN, ICMBRIL, ICMHLN,&
              &Ixx, JJ, JJK, JW
 
 !     LOCAL REAL SCALARS
-REAL_B :: PKZ1, ZKZ, ZLAT, ZLON, ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, &
-         &Zxxx, ZCORMIN
-
+REAL_B :: PKZ1, ZKZ, ZLAT, ZLON, ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, Zxxx
 
 
 #include "fcobs.h"
@@ -146,8 +145,6 @@ ZLON      = POBS(NCMLON)
 INWAG1    = 0
 IGPTSK    = 0
 ILEN      = 1
-
-ZCORMIN = 0.10_JPRB
 
 !--------------------------------------------------------------------
 !  - 1 -  Preparation du controle
@@ -221,7 +218,8 @@ DO JJK = 1 , JPCHEK
   IF ( INWAG1(IPPXX) > 0 ) THEN
     INBMS         = INBMS + 1
     IINMS(INBMS)  = IPPXX
-    IF ( JJK == NKSN ) IINMS(INBMS) = JPPXHU
+!lg        
+!   IF ( JJK == NKSN ) IINMS(INBMS) = JPPXHU
     INPBYP(INBMS) = MINM(IPPXX,KTYP)
   ENDIF
 

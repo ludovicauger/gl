@@ -69,6 +69,7 @@ SAVE
 ! LN1CG1  : .T. ===> Minimize using N1CG1
 ! LTNBFGS : .T. ===> Minimize using TNBFGS (not yet)
 ! LMULTINC: .T. ===> Use Multi-incremental
+! L3DFGAT : .T. ===> Use 3d FGAT (4dVar with TL model=identity in minimization)
 ! NPRECO  : 0 ===> N1CG1 : unpreconditioned CG
 !         : 2 ===> N1CG1 : L_BFGS preconditioning
 ! NBFGSB  : 0 ===> N1CG1 : don't build any preconditioner
@@ -212,6 +213,7 @@ LOGICAL LWREINI
 LOGICAL LTNBFGS
 LOGICAL LN1CG1
 LOGICAL LMULTINC
+LOGICAL L3DFGAT
 INTEGER_M :: N1IMP
 INTEGER_M :: NPRECO
 INTEGER_M :: NBFGSB

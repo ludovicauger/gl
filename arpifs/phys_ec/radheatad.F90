@@ -117,6 +117,7 @@ SUBROUTINE RADHEATAD &
 !     J.-J. MORCRETTE  E.C.M.W.F.    90/01/17.      ADAPTATION TO I.F.S.
 !     J.-J. MORCRETTE  E.C.M.W.F. 95/04/18.    output surf.downward flux
 !     Ph. DANDIN Meteo-France        95/04          FMR WITH MF PHYSICS.
+!     M. Janiskova                99/05/13     including SW part of rad.
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -332,6 +333,7 @@ DO JL=KIDIA,KFDIA
   PFRTHD (JL) = _ZERO_
   PTSM1M(JL) = PTSM1M(JL) + 4._JPRB*ZTH4 (JL)*RSIGMA*PTSM1M5(JL)**3
   ZTH4 (JL) = _ZERO_
+  PTRSOD (JL) = PTRSOD (JL) + ZI0(JL) * PFRSOD (JL)
   PFRSOD (JL) = _ZERO_
 ENDDO
 
@@ -388,6 +390,7 @@ DO JK=KLEV,1,-1
     ZTH(JL,JK+1) = ZTH(JL,JK+1) + ZFTE(JL)*&
      &4._JPRB*PEMTED5(JL,JK+1)/ZTH5(JL,JK+1) 
     ZFTE (JL) = _ZERO_
+    PTRSOL (JL,JK+1) = PTRSOL (JL,JK+1) + ZI0(JL)*ZFSO (JL)
     ZFSO (JL) = _ZERO_
   ENDDO
 !***
@@ -406,6 +409,7 @@ DO JL=KIDIA,KFDIA
   ZFLT (JL) = _ZERO_
   ZTH(JL,1) = ZTH(JL,1) + ZFTE(JL)*4._JPRB*PEMTED5(JL,1)/ZTH5(JL,1)
   ZFTE (JL) = _ZERO_
+  PTRSOL (JL,1) = PTRSOL (JL,1) + ZI0(JL)*ZFSO (JL)
   ZFSO (JL) = _ZERO_
 ENDDO
 

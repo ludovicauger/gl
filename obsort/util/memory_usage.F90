@@ -37,7 +37,7 @@ high_water_mark = max(high_water_mark,bytes_allocated)
 
 system_high_water_mark = max(system_high_water_mark, ihpstat(1) * 8)
 
-#ifdef FUJITSU
+#ifdef VPP
 if (AD /= '-') return
 #endif
 

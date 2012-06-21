@@ -47,15 +47,18 @@
 #define lzw_encode lzw_pack
 #define lzw_decode lzw_unpack
 
-static long	         incount;
-static long	         outcount;
-static long          bitio_used   = 0;
-static unsigned long bitio_buffer = 0;
+typedef long           John;
+typedef unsigned long uJohn;
+
+static John	         incount;
+static John	         outcount;
+static John          bitio_used   = 0;
+static uJohn bitio_buffer = 0;
 
 /*====================================================================*/
 
-static long     errflg;
-static long     outlen;
+static John     errflg;
+static John     outlen;
 static unsigned char *outbuffer;
 
 #define OUT(x) do {\
@@ -65,7 +68,7 @@ static unsigned char *outbuffer;
 
 /*====================================================================*/
 
-static void write_code(unsigned long code,long nbits)
+static void write_code(uJohn code,John nbits)
 {
 
 	if(nbits + bitio_used > sizeof(bitio_buffer)*8L)
@@ -105,13 +108,13 @@ static unsigned char masks[] =  {
 	0x00, 0x01, 0x03, 0x07, 0x0F, 0x1F, 0x3F, 0x7F, 0xFF,
 };
 
-static unsigned long read_code(unsigned char *p,long *bitp,long nbits)
+static uJohn read_code(unsigned char *p,John *bitp,John nbits)
 {
-	long            len    = nbits;
-	long            skip   = *bitp;
+	John            len    = nbits;
+	John            skip   = *bitp;
 	int             s = skip%8;
 	int             n = 8-s;
-	unsigned long   ret=0;
+	uJohn   ret=0;
 
 	p += (skip >> 3); /* skip the bytes */
 
@@ -134,20 +137,20 @@ static unsigned long read_code(unsigned char *p,long *bitp,long nbits)
 
 
 
-long lzw_decode(unsigned char *ibuf, long ilen,
-unsigned char *obuf, long olen)
+John lzw_decode(unsigned char *ibuf, John ilen,
+unsigned char *obuf, John olen)
 {
 	short         prefix[HSIZE];
 	unsigned char suffix[CODE_MAX+1];
 	unsigned char stack [HSIZE];
 
 	unsigned char *stackp = stack;
-	long code,firstchar, oldcode, incode;
+	John code,firstchar, oldcode, incode;
 	int i;
-	long bitp = 0;
+	John bitp = 0;
 	int maxcode;
-	long  first_free;
-	long  nbits;
+	John  first_free;
+	John  nbits;
 
 	for(i=0;i<256;i++)
 		suffix[i] = (unsigned char)i;
@@ -228,15 +231,15 @@ unsigned char *obuf, long olen)
 
 #define NEXTBYTE(c,buf) c = *buf++
 
-long lzw_encode(unsigned char *ibuf, long ilen,
-unsigned char *obuf, long olen)
+John lzw_encode(unsigned char *ibuf, John ilen,
+unsigned char *obuf, John olen)
 {
-	long string;
+	John string;
 	int h,disp,ent;
 	int l;
 	int maxcode;
-	long  first_free;
-	long  nbits;
+	John  first_free;
+	John  nbits;
 
 	int	    stringtab[HSIZE];
 	short 	codetab[HSIZE];
@@ -275,7 +278,7 @@ unsigned char *obuf, long olen)
 		NEXTBYTE(c,ibuf);
 
 		incount++;
-		string = ((long)c << BITS_MAX) + ent;
+		string = ((John)c << BITS_MAX) + ent;
 		h = (c << HSHIFT) ^ ent;	/* xor hashing */
 
 		/* while(h<0) h+=HSIZE; h %= HSIZE; */

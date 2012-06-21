@@ -3,7 +3,7 @@ SUBROUTINE SUDIM
 
 #include "tsmbkind.h"
 
-USE PARDIM   , ONLY : JPCSS    ,JPFPPYX
+USE PARDIM   , ONLY : JPFPPYX
 USE YOMARG   , ONLY : NULIM    ,NARGS    ,NUTMAX   ,NUCMAX   ,&
             &NUDGL    ,NUDLON   ,NUFLEV   ,NUSMAX   ,NUSTTYP  ,&
             &USTRET
@@ -38,7 +38,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGNH    ,NDGSUR   ,&
             &LGPQIN   ,LCLDPIN  ,NFPXLEV  ,NFPGT1   ,NFPAUXB  ,&
             &NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPGT0B  ,NFPPHYB  ,&
             &NFPDYNB  ,NFPAVEC  ,NFPBVEC  ,NFPASCA  ,NFPBSCA  ,&
-            &NFPLEI   ,NFPLED   ,&
+            &NFPLEI   ,NFPLED   ,NUNDEFLD ,&
             &LOPTPROMA
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMDGC5  , ONLY : NG52C
@@ -59,6 +59,7 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,&
             &NVOC     ,NVSO     ,NVEG     ,NVSC     ,NVSG     ,&
             &NVRS     ,NVWV     ,NVXP     ,NVXP2    ,NCOC     ,&
             &NCSS     ,NCSV     ,NCSN     ,NCWV     ,NCXP     ,&
+            &NTILES   ,&
             &NTSL     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIN   ,&
             &NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,NVEXTR   ,&
             &NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,NVCLIX   ,&
@@ -78,8 +79,8 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,&
             &LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LFGELS
 USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
             &JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,&
-            &JPCSN    ,JPCXP    ,JPVSF    ,JPVCLIP  ,JPVDIAG  ,&
-            &JPVCLIU  ,JPCAN
+            &JPCSN    ,JPCXP    ,JPCSS    ,JPVSF    ,JPVCLIP  ,&
+            &JPVDIAG  ,JPVCLIU  ,JPCAN
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   ,LEPCLD   ,LEO3CH
 USE YOMJG    , ONLY : LFGNMI
 USE YOMINI   , ONLY : NEINI
@@ -258,6 +259,8 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
 !      Modified by R. El Khatib : 98-08-31 Adiabatic pp.
 !      Modified by Z. Bencetic Klaic: 98-10-20 switch for ozone coefficients (LOZSP);
 !      Modified by R. El Khatib : 98-11-03 IPROM2 in namelist replaces NPROMA if fullpos LFPART2
+!      Modified by J. Teixeira  : 99-03-26 Surface tiling
+!      Modified by C. Temperton : 99-08-31 Fix for TL/AD of SL (3D model)
 !      Modified by E. Bazile    : 99-01-04 Surface soil freezing (NVRS=4)
 !      Modified by M. Charron   : 99-02-01 non-hydrostatic NPROMT
 !      Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
@@ -291,8 +294,9 @@ INTEGER_M :: IKNTMP(0:500),IKMTMP(0:500)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAL1, IAL2, IDERI, IDGSUR, IDGSURFPOS, IDGSUROBS,&
              &IDGSURSL, IDLSUR, IFD2DD, IFD2DU, IFPP2T3,&
-             &IG3D9, IGRAQ, IKN, ILEI2, ILEVPP, IPRUSED,&
-             &IREST, IUNDGL, IUVDER, IVOR, IWIND, JJ, JM, JN, JROCB
+             &IG3D9, IGRAQ, IKN, ILEI2, ILEVPP, INVTL, &
+             &IPRUSED, IREST, IUNDGL, IUVDER, IVOR, IWIND, JJ, &
+             &JM, JN, JROCB
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL2D, LLAEQB, LLCON, LLGRID, LLGRW, LLNMI, LLSHW, LLVEQ
@@ -362,7 +366,11 @@ NVOC=0
 NVSO=3
 NVEG=0
 NVSC=0
-NVSG=1
+IF(.NOT.LECMWF)THEN
+  NVSG=1
+ELSE
+  NVSG=4
+ENDIF
 NVRS=3
 NVWV=0
 NVXP=0
@@ -375,6 +383,7 @@ NCSV=1
 NCSN=0
 NCWV=0
 NCXP=0
+NTILES=0
 NTSL=0
 NTVG=0
 NLOA=0
@@ -450,12 +459,23 @@ LLCON= LCONMO .OR. LCOIMP .OR. LCOTYGR .OR. LCOTYDB .OR. LCOTYTD
 LLNMI= LNMIRQ .OR. LNPROJ .OR. LLCON .OR.&
       &( (NCONF == 151.OR. NCONF == 101.OR.NCONF == 131) .AND.&
         &(LJC .OR. LGUESS .OR. LFGNMI) )
+LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
+ &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
+ &NCONF == 821
+LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
+ &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
+LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
+ &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
+LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
+
+! Set default for index to be used for unused/undefined fields
+NUNDEFLD=-9999
 
 !        1.1.2 Modify default values according to LECMWF
 
 IF (LECMWF) THEN
   NVCLIV=0
-  NVSO=2
+  NVSO=3
   NVRS=2
   NPROMA=2047
   IF(NARGS > 0.OR.LFPART2) THEN
@@ -483,28 +503,34 @@ IF (LECMWF) THEN
     LCLDPIN= .TRUE.
     NCSV=2
     NCSS=4
+    NTILES=8
     NVCLIN=3
-    NVSF=11
-    NVRADF=3
+    NVSF=15
+    NVRADF=5
     NCRADF=NFLEVG+1
-    NVDIAG=42
+    INVTL=5
+    NVDIAG=52+INVTL*NTILES
   ELSEIF (NCONF == 501.OR.NCONF == 401) THEN
     NCSV=2
     NCSS=4
+    NTILES=8
     NVCLIN=3
-    NVSF=11
-    NVRADF=3
+    NVSF=15
+    NVRADF=5
     NCRADF=NFLEV+1
-    NVDIAG=42
+    INVTL=5
+    NVDIAG=52+INVTL*NTILES
   ELSEIF (ANY(SPREAD(NCONF,1,3) == (/101,131,151/))) THEN
     NCSV=2
     NCSS=4
+    NTILES=8
     NVCLIN=3
-    NVSF=11
+    NVSF=15
     IF(NCONF == 131.AND.L131TL) THEN
-      NVRADF=3
+      NVRADF=5
       NCRADF=NFLEVG+1
-      NVDIAG=42
+      INVTL=5
+      NVDIAG=52+INVTL*NTILES
     ENDIF
   ELSEIF (NCONF == 926) THEN
     NVSF=8
@@ -933,6 +959,7 @@ ELSEIF(ANY(SPREAD(NCONF,1,21) ==&
     NCOC=0
     NVSO=0
     NCSS=0
+    NTILES=0
     NVEG=0
     NCSV=0
     NVSC=0
@@ -1047,6 +1074,7 @@ ELSEIF (ANY(SPREAD(NCONF,1,2) == (/923,931/))) THEN
   NVCLIS=0
   NVCLIN=0
   NVDIAG=0
+  NTILES=0
   LVOR=.FALSE.
   LADER=.FALSE.
   LUVDER=.FALSE.
@@ -1211,7 +1239,8 @@ WRITE(NULOUT,*) ' NVOC = ',NVOC,' NVSO = ',NVSO,' NVEG = ',NVEG &
                &,' NVWV = ',NVWV,' NVXP = ',NVXP,' NVXP2 = ',NVXP2 &
                &,' NVCAN = ',NVCAN
 WRITE(NULOUT,*) ' NCOC = ',NCOC,' NCSS = ',NCSS,' NCSV = ',NCSV &
-               &,' NCSN = ',NCSN,' NCWV = ',NCWV,' NCXP = ',NCXP
+               &,' NCSN = ',NCSN,' NCWV = ',NCWV,' NCXP = ',NCXP &
+               &,' NTILES = ',NTILES
 WRITE(NULOUT,*) ' NTSL = ',NTSL,' NTVG = ',NTVG
 WRITE(NULOUT,*) ' NLOA = ',NLOA,' NLOE = ',NLOE,' NVSF = ',NVSF
 WRITE(NULOUT,*) ' NVCLIP = ',NVCLIP,' NVCLIV = ',NVCLIV &
@@ -1582,7 +1611,7 @@ IF(LADER)THEN
   ELSE
     IVOR=0
   ENDIF
-  IF(LUVDER)THEN
+  IF(LUVDER .OR. (NCONF == 131 .AND. LSLAG))THEN
     IUVDER=IWIND
   ELSE
     IUVDER=0
@@ -1666,10 +1695,14 @@ NPSP=NPSURF(MYSETV)
 NFLSUR=NFLEVL
 
 NFLPFLPSUR=(NFLEVG+1)*(NFLEVG+1)+MOD((NFLEVG+1)*(NFLEVG+1)+1,2)
-IF(LSLAG.AND.NCONF == 1) THEN
-  NFLSUL=1
-ELSE
+IF (LL2D) THEN
   NFLSUL=0
+ELSE
+  IF(LSLAG) THEN
+    NFLSUL=1
+  ELSE
+    NFLSUL=0
+  ENDIF
 ENDIF
 NFLSA=1-NFLSUL
 NFLEN=NFLEVG+NFLSUL
@@ -1829,14 +1862,6 @@ ELSE
 
 !       * Computation of NG3D9 and NG2D9 (has to be consistent with the
 !         number of fields read/written in SC2RDT9/SC2WRT9).
-  LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
-   &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
-   &NCONF == 821
-  LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
-   &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
-  LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
-   &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
-  LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
   IF ( (NSTOP == 0.AND.NEINI == 0) .OR. LL2D .OR. &
    &((NCONF == 151.OR.(NCONF == 131.AND.NSTOP == 0)) .AND..NOT.LLNMI)) THEN
 !   * no t-dt 3D quantity is used in this case.

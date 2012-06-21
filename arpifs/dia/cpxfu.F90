@@ -8,7 +8,9 @@ SUBROUTINE CPXFU(KIDIA,KFDIA,KSTC,KENDC,KPCT,KSTGLO,LDRESET,&
     &PCLCH,  PCLCM,  PCLCL,  PCLCC,&
     &PXPHIFB,PXUB,   PXVB,   PXTB,   PXQB,&
     &PXFONTE,PXFCHSP,PXFLWSP,PXFEVL, PXRUISP,PXRUISS,&
-    &PXFEVV, PXFTR,  PXRUISL)
+    &PXCAPE ,PXMOCON,PXGCLP ,PXUGST ,PXVGST ,&
+    &PXFEVV, PXFTR,  PXRUISL,&
+    &PGM)
 
 
 #include "tsmbkind.h"
@@ -21,6 +23,7 @@ USE YOMXFU   , ONLY : NFDXFU   ,LXFU     ,LXTRD    ,LXTRC    ,&
             &LXTRT    ,LXPLC    ,LXPLS    ,LXR      ,LXNEB    ,&
             &LXNEBTT  ,LXNEBPA  ,LXSF     ,LXRES    ,LXCLS    ,&
             &LXBAS    ,LXSOIL   ,LTXTRD   ,LTXTRC   ,LTXTRT   ,&
+            &LXICV    ,LXCLP    ,LXGST    ,LXTGST   ,&
             &LTXPLC   ,LTXPLS   ,LTXR     ,LTXNEB
 USE YOMSTA   , ONLY : STPRE
 USE YOMXFUB  , ONLY : NLENXFUB ,XFUBUF   ,NSTAXFUB
@@ -33,6 +36,7 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,&
             &MXUB     ,MXVB     ,MXTB     ,MXQB     ,MXTN     ,&
             &MXTX     ,MXNBCON  ,MXNBHAU  ,MXNBMOY  ,MXNBBAS  ,&
             &MXFONTE  ,MXFCHSP  ,MXFLWSP  ,MXFEVL   ,MXRUISP  ,&
+            &MXCAPE   ,MXMOCON  ,MXGCLP   ,MXGUST   ,MXUGST   ,MXVGST   ,&
             &MXRUISS  ,MXFEVV   ,MXFTR    ,MXRUISL
 
 #ifdef DOC
@@ -78,6 +82,7 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,&
 !        Modified : 09/09/93 R. El khatib (Partial cloudiness)
 !        Modified : 07/10/94 EB and DG (surface fluxes)
 !        Modified : 13/03/97 JPh. Piedelievre (Distributed Memory)
+!      R. El Khatib : 00-03-22 indexes of convection and PBL calculations
 !     ------------------------------------------------------------------
 #endif
 
@@ -118,6 +123,9 @@ REAL_B :: PCLCL(NPROMA), PCLCC(NPROMA)
 REAL_B :: PXFONTE(NPROMA), PXFCHSP(NPROMA), PXFLWSP(NPROMA),&
  &PXFEVL (NPROMA), PXRUISP(NPROMA), PXRUISS(NPROMA),&
  &PXFEVV (NPROMA), PXFTR  (NPROMA), PXRUISL(NPROMA)
+REAL_B :: PXCAPE(NPROMA) ,PXMOCON(NPROMA)
+REAL_B :: PXGCLP(NPROMA) ,PXUGST(NPROMA) ,PXVGST(NPROMA)
+REAL_B :: PGM(NPROMA) ! map factor
 
 
 !     local array
@@ -371,6 +379,25 @@ IF (LXFU) THEN
       ZXFU(JROF,MXFTR  )=PXFTR(JROF)
       ZXFU(JROF,MXRUISL)=PXRUISL(JROF)
     ENDDO
+  ENDIF
+  IF (LXICV) THEN
+    DO JROF=KIDIA,KFDIA
+      ZXFU(JROF,MXCAPE)=PXCAPE(JROF)
+      ZXFU(JROF,MXMOCON)=PXMOCON(JROF)
+    ENDDO
+  ENDIF
+  IF (LXCLP) THEN
+    ZXFU(KIDIA:KFDIA,MXGCLP)=PXGCLP(KIDIA:KFDIA) 
+  ENDIF
+  IF (LXGST) THEN
+    DO JROF=KIDIA,KFDIA
+      ZXFU(JROF,MXGUST)=SQRT((PXUGST(JROF)*PGM(JROF))**2+&
+       &                     (PXVGST(JROF)*PGM(JROF))**2)
+    ENDDO 
+  ENDIF
+  IF (LXTGST) THEN
+    ZXFU(KIDIA:KFDIA,MXUGST)=PXUGST(KIDIA:KFDIA)
+    ZXFU(KIDIA:KFDIA,MXVGST)=PXVGST(KIDIA:KFDIA)
   ENDIF
 ENDIF
 

@@ -52,6 +52,7 @@ SUBROUTINE CVARU3I (PVAZX,LDTOUQ)
 !        97-11-26 Mike Fisher  Zero m=n=0 component of SPVOR and SPDIV
 !        97-05    G. Gregoric and S. Issara    3DVAR ALADIN
 !        98-08-18 E.Andersson  TOVS control variable
+!        00-01-13 C. Fischer   Gridpoint normalization in LAM
 
 !     ------------------------------------------------------------------
 
@@ -71,6 +72,7 @@ USE YOMWAVELET,ONLY : LJBWAVELET
 USE YOM_DISTRIBUTED_VECTORS
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
 USE YOMANCS  , ONLY : RMDI
+USE YEMVARGP , ONLY : LEVARGP
 
 
 IMPLICIT NONE
@@ -158,8 +160,11 @@ ENDIF
 !*          -----------------------------------
 
 IF (NCONF  ==  131.AND. LELAM) THEN
-  CALL JGNRSI(LDTOUQ)
-!!        CALL EJGALFA(LDTOUQ)
+  IF (LSPFCE.AND.(.NOT.LEVARGP)) THEN
+    CALL JGNRSI(LDTOUQ)
+  ELSE
+    CALL STEPO('0AA00XAG0')
+  ENDIF
 ELSE
   IF (LSPFCE) THEN
     CALL JGNRSI(LDTOUQ)

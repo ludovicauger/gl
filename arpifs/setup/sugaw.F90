@@ -1,4 +1,4 @@
-SUBROUTINE SUGAW(KULOUT,KQUAD,KN,PL,DDL,PW)
+SUBROUTINE SUGAW(KULOUT,KN,PL,DDL,PW)
 
 #include "tsmbkind.h"
 #include "hugekind.h"
@@ -17,13 +17,12 @@ USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 !           Initialize arrays PL,DDL and PW (quadrature abscissas and weights)
 !**   Interface.
 !     ----------
-!        *CALL* *SUGAW(KULOUT,KQUAD,KN,PL,DDL,PW) *
+!        *CALL* *SUGAW(KULOUT,KN,PL,DDL,PW) *
 
 !        Explicit arguments :
 !        --------------------
 !           INPUT:
 !              KULOUT   :  Logical unit of the OUTPUT
-!              KQUAD    :  Type of quadrature, 1 : Gauss, 2 : Lobatto
 !              KN       :  Number of Gauss or Lobatto abscissas (poles excluded)
 !           OUTPUT:
 !              PL (KN)  :  abscissas of Gauss or Lobatto
@@ -73,7 +72,6 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KN
-INTEGER_M :: KQUAD
 INTEGER_M :: KULOUT
 
 
@@ -99,16 +97,15 @@ REAL_B :: Z, ZEPS, ZPI
 ZPI=RPI
 INS2=KN/2+MOD(KN,2)
 
-IF(KQUAD == 1)THEN
 
 !*       1.1 Find first approximation of the roots of the
 !           Legendre polynomial of degree KN.
-  DO JGL=1,INS2
-    Z=REAL(4*JGL-1,JPRB)*ZPI/REAL(4*KN+2,JPRB)
-    PL(JGL)=COS(Z+_ONE_/(TAN(Z)*REAL(8*KN**2,JPRB)))
-    ZREG(JGL)=COS(Z)
-    ZLI(JGL)=PL(JGL)
-  ENDDO
+DO JGL=1,INS2
+  Z=REAL(4*JGL-1,JPRB)*ZPI/REAL(4*KN+2,JPRB)
+  PL(JGL)=COS(Z+_ONE_/(TAN(Z)*REAL(8*KN**2,JPRB)))
+  ZREG(JGL)=COS(Z)
+  ZLI(JGL)=PL(JGL)
+ENDDO
 
 !*       1.2 Find first approximation of the roots of the
 !           Legendre polynomial of degree KN using eigen-value property
@@ -137,16 +134,6 @@ IF(KQUAD == 1)THEN
 !        IGL=1+KN-J1
 !        PL(IGL)=ZD(J1)
 !127     CONTINUE
-ELSE
-
-!*       1.3 Find first approximation of the roots of the
-!           Legendre polynomial derivative of degree KN+1.
-  DO JGL=1,INS2
-    Z=REAL(4*JGL+1,JPRB)*ZPI/REAL(4*KN+6,JPRB)
-    PL(JGL)=COS(Z-_ONE_/TAN(Z)/REAL(4*(KN+1)**2,JPRB))
-    ZREG(JGL)=COS(Z)
-  ENDDO
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -164,17 +151,17 @@ IF(LMLTSK) THEN
 #ifdef SX4
     CALL PTFORK(NTSKCA(2,JROC),NTSKCA(3,JROC),GAWLM,PL,DDL,PW,ZEPS,KN,KQUAD,ITER,ZMOD)
 #else
-    CALL TSKSTART(NTSKCA(1,JROC),GAWLM,PL,DDL,PW,ZEPS,KN,KQUAD,ITER,ZMOD)
+    CALL TSKSTART(NTSKCA(1,JROC),GAWLM,PL,DDL,PW,ZEPS,KN,ITER,ZMOD)
 #endif
   ENDDO
 
-  CALL GAWLM(PL,DDL,PW,ZEPS,KN,KQUAD,ITER,ZMOD)
+  CALL GAWLM(PL,DDL,PW,ZEPS,KN,ITER,ZMOD)
 
   DO JROC=1,NTASKS-1
     CALL TSKWAIT(NTSKCA(1,JROC))
   ENDDO
 ELSE
-  CALL GAWLM(PL,DDL,PW,ZEPS,KN,KQUAD,ITER,ZMOD)
+  CALL GAWLM(PL,DDL,PW,ZEPS,KN,ITER,ZMOD)
 ENDIF
 
 !DIR$ IVDEP

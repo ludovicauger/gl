@@ -9,7 +9,7 @@ SUBROUTINE CUMASTRN &
   &,  KBOTSC,   LDSC &
   &,  PTU,      PQU,      PLU,      PLUDE &
   &,  PENTH,    PMFLXR,   PMFLXS,   PRAIN &
-  &,  PMFU,     PMFD )     
+  &,  PMFU,     PMFD,     pmfude_rate,         pmfdde_rate )     
 
 !**** *CUMASTR*  MASTER ROUTINE FOR CUMULUS MASSFLUX-SCHEME
 
@@ -261,6 +261,10 @@ REAL_B :: ZALFAW, ZALV, ZC4LES, ZC5LDCP, ZCONS2, ZDH,&
           &ZDQMIN, ZDZ, ZEPS, ZFAC, ZGAM, ZHHAT, ZHSAT, &
           &ZMFMAX, ZPBMPT, ZQALV, ZQUMQE, ZRO, ztau, &
           &ZZZ
+          
+!     LOCAL 3D DIAGNOSTICS FOR ERA40
+REAL_B :: pmfude_rate(klon,klev)     ! UD detrainmnet rate
+REAL_B :: pmfdde_rate(klon,klev)     ! DD detrainmnet rate
 
 
 #include "fcttre.h"
@@ -275,18 +279,20 @@ REAL_B :: ZALFAW, ZALV, ZC4LES, ZC5LDCP, ZCONS2, ZDH,&
 ZCONS2=_ONE_/(RG*PTSPHY)
 ! ADJUSTMENT TIME SCALE FOR ADJUSTMENT CLOSURE, NSMAX - SPECTR. TRUNC.
 
-! in this case we set adj timescale to 7200 sec for T63
-
 !      ZTAU  =(63./NSMAX)*7200.0
 
-! MODIFICATION
+! MODIFIED SINCE CY21R4
+! MODIFIED AGAIN FOR CY22R2
 
-! FORCE ZTAU TO BE 60 MINUTES for resolutions finer than TL159
+!  ZTAU is two hours for resolutions lower than TL159
+!  ZTAU is twenty mins  for resolutions higher than TL319
 
-if(nsmax <= 159)then
-  ztau=7200.0_JPRB
-else
-  ZTAU=3600.0_JPRB
+ZTAU=3600.0_JPRB
+
+if(nsmax < 159) then
+  ZTAU=7200.0_JPRB
+else if (nsmax > 319) then
+  ZTAU=1200.0_JPRB
 end if
 
 !----------------------------------------------------------------------
@@ -513,7 +519,7 @@ CALL CUASCN &
    &, PMFU,     ZMFUB,    ZENTR,    ZLGLAC &
    &, ZMFUS,    ZMFUQ,    ZMFUL,    PLUDE,    ZDMFUP &
    &, ZDMFEN &
-   &, KCBOT,    KCTOP,    ICTOP0 )
+   &, KCBOT,    KCTOP,    ICTOP0,   pmfude_rate )
 
 
 !*         (C) CHECK CLOUD DEPTH AND CHANGE ENTRAINMENT RATE ACCORDINGLY
@@ -579,7 +585,7 @@ IF(LMFDD) THEN
    &, PGEO,     PGEOH,    PAPH,     ZRFL &
    &, ZTD,      ZQD,      ZUD,      ZVD,      PMFU &
    &, PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP &
-   &, ZDMFDE    )
+   &, ZDMFDE,   pmfdde_rate )
 
 end if
 
@@ -724,7 +730,7 @@ CALL CUASCN &
    &, PMFU,     ZMFUB,    ZENTR,    ZLGLAC &
    &, ZMFUS,    ZMFUQ,    ZMFUL,    PLUDE,    ZDMFUP &
    &, ZDMFEN &
-   &, KCBOT,    KCTOP,    ICTOP0 )
+   &, KCBOT,    KCTOP,    ICTOP0,   pmfude_rate )
 
 
 !-----------------------------------------------------------------------

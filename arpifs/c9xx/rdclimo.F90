@@ -72,6 +72,7 @@ USE YOMFPG   , ONLY : NFPRGRI  ,LFPOSBUF
 !    R. El Khatib : 98-12-31 use INI1WRFP
 !    R. El Khatib : 99-07-20 use OPENFPFA + SUPPDATE + INI3WRFP
 !    R. El Khatib : 99-12-27 remove IPTR0 from INI1WRFP
+!    R. El Khatib : 00-04-07 Bugfix on offset
 !     ------------------------------------------------------------------
 #endif
 
@@ -111,6 +112,7 @@ INTEGER_M :: IFIELDST, IBARP
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILENZ, IND, IND1,IOFF, IREP, ISTAE,ISTART, ISTCI,IXLAT,&
              &IXLON, JD, JFLD, JFPGL, JFPLON,JI, IDTIME, IFPCT0
+INTEGER_M :: IFXLAT, IFXLON ! number of latitudes & longitudes in file
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFICP
@@ -144,12 +146,13 @@ DO JD=1,NFPDOM
 
 !*       2.1 OPEN AND CHECK FILE
 
-  CALL OPENFPFA(JD,IULFP(JD),CLFPFN(JD),KLI,IDATE,ILENZ,LLFICP,&
+  CALL OPENFPFA(JD,IULFP(JD),CLFPFN(JD),KLI,IDATE,IFXLAT,IFXLON,LLFICP,&
    &.TRUE.)
 
 
 !*       2.4 READ FIELDS
 
+  ILENZ=IFXLAT*IFXLON
   ALLOCATE(ZREAL(ILENZ))
   DO JFLD=1,KFIELDS
 
@@ -199,7 +202,7 @@ DO JD=1,NFPDOM
         DO JFPLON=1,IXLON
           PFIELD(ISTCI+JFPLON+IPTR(JD)-1,JFLD)=ZREAL(ISTAE+JFPLON)
         ENDDO
-        ISTAE=ISTAE+NLON(JD)
+        ISTAE=ISTAE+IFXLON
         ISTCI=ISTCI+IXLON
       ENDDO
 !           Select the extension

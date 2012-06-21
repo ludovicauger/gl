@@ -54,6 +54,7 @@ USE YOMFPC   , ONLY : NFPCLI
 !     Modifications.
 !     --------------
 !        Original : 99-02-17 from G. Radnoti (FPEZO2H)
+!    Ryad El Khatib 00-04-13 - IKIND for fpnilphy
 !     ------------------------------------------------------------------
 #endif
 
@@ -69,6 +70,7 @@ LOGICAL LLCLI(KFIELDS), LLNIL(KFIELDS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, IPROMA, IST, J, JFLD
+INTEGER_M :: IKIND(KFIELDS)
 
 !     ------------------------------------------------------------------
 
@@ -147,8 +149,9 @@ ENDIF
 
 LLNIL (:)=.FALSE.
 IF (.NOT.LDBUF2) THEN
+  IKIND(:)=1
   CALL FPNILPHY(KFIELDS,IST,IEND,ZROW,KFIELDS,IPROMA,LLNIL,ZAUX,&
-   &NFPVT0,CLNAME)
+   &NFPVT0,CLNAME,IKIND)
 ENDIF
 
 DO J=1,KFIELDS

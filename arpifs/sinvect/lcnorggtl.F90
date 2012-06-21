@@ -141,7 +141,11 @@ ENDIF
 
 !      line to select surface pressure
 DO  JROF=KSTART,KPROF
-  IF(LSELSP) PSPPP(JROF)=ZMASK(JROF)*PSPT0(JROF)
+  IF(LSELSP) THEN 
+   PSPPP(JROF)=ZMASK(JROF)*PSPT0(JROF)
+  ELSE
+   PSPPP(JROF)=_ZERO_
+  ENDIF
 ENDDO
 
 !* initialize output vector

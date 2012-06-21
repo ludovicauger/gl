@@ -4,10 +4,9 @@ SUBROUTINE EXTGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NPROMA
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMCT0   , ONLY : LELAM
-USE YOMGEM   , ONLY : NLOEN
+USE YOMDIM   , ONLY : NDGSA
+USE YOMGEM   , ONLY : NGPTOTG
+USE YOMSC2   , ONLY : NSLBR
 
 #ifdef DOC
 
@@ -19,7 +18,7 @@ USE YOMGEM   , ONLY : NLOEN
 !     gridpoint buffer. Performs a transpose from ordering by the
 !     NPROMA based packets used in the gridpoint calculations
 !     to an ordering by fields. The result is in the form of an
-!     array PREAL dimensioned PREAL(NDLON*(NDGL+2),KFIELDS) containing
+!     array PREAL dimensioned PREAL(NGPTOTG,KFIELDS) containing
 !     the extracted fields stored from the north pole to the south
 !     (poles excluded) stored in a compact way taking into
 !     account the reduced grid. The result is suitable for being
@@ -75,6 +74,7 @@ USE YOMGEM   , ONLY : NLOEN
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         -> polar values are not computed and stored any longer, only
 !            non polar values are stored in the elements 1 to NGPTOTG of PREAL.
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 #endif
 
@@ -82,13 +82,11 @@ IMPLICIT NONE
 
 
 INTEGER_M,INTENT(IN)  :: KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP
-LOGICAL,INTENT(IN)  :: LDIOGP
+LOGICAL,INTENT(IN)    :: LDIOGP
 INTEGER_M,INTENT(IN)  :: KLENGPB,KSTAF,KPCKF,KEXPB
 INTEGER_M,INTENT(IN)  :: KSTAGPB(NDGSA:NSLBR),KFLDPTP(KGP)
 REAL_B   ,INTENT(IN)  :: PGPBUF(:)
-!     * first dimension of PREAL is kept to NDLON*(NDGL+2) for consistency with
-!       routines calling EXTGPF, but the useful dimension is actually NGPTOTG.
-REAL_B   ,INTENT(OUT) :: PREAL(NDLON*(NDGL+2),KFIELDS)
+REAL_B   ,INTENT(OUT) :: PREAL(NGPTOTG,KFIELDS)
 
 
 

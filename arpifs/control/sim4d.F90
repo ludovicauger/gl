@@ -11,7 +11,6 @@ USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NCNTVAR  ,&
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D    ,SCALP_DV ,&
             &NVAFRE   ,NVATOVV
-USE YOMJG    , ONLY : LBEQLTL
 USE YOMCOSJB , ONLY : FJBCOST
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,&
@@ -121,6 +120,7 @@ USE SUB_SCAAS
 !        C. Fischer :  99-06-21 : nvarmax for global cost function (aladin)
 !        A. Horanyi    99-06-23 : Special treatment of mean wind for ALADIN
 !        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
+!        F. Bouttier   99-12-13 : cater for cost-functions without a Jb
 !     ----------------------------------------------------------------------
 
 #endif
@@ -208,135 +208,137 @@ ENDIF
 !        1.3   RESET GRADIENT (PVAZG) TO ZERO.
 !*             OR TO GRADIENT OF Jb
 
+IF(LGUESS)THEN
+
 !       Warning - here Jb is not stratified according to m
-WRITE(NULOUT,*) '-------Simulator : cost-function Jb --------',&
+  WRITE(NULOUT,*) '-------Simulator : cost-function Jb --------',&
    &'-------------------------------'
-FJBCOST(1:NF3D+NFD2D+NVATOVV,:) = _ZERO_
-ZFJBCOSTG(:,:) = _ZERO_
-ALLOCATE(ZVAZX(KDPROB))
-ALLOCATE(ZVAZG(KDPROB))
-ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)=_ZERO_
-ZVAZX(:)=PVAZX
+  FJBCOST(1:NF3D+NFD2D+NVATOVV,:) = _ZERO_
+  ZFJBCOSTG(:,:) = _ZERO_
+  ALLOCATE(ZVAZX(KDPROB))
+  ALLOCATE(ZVAZG(KDPROB))
+  ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)=_ZERO_
+  ZVAZX(:)=PVAZX
 
-!     Define Spectral Metric
-III=0
-IF (LELAM) THEN
-  ZMETRIC(:)=_ONE_
-ELSE
-  DO JN=0,NSMAX
-    DO JM=-JN,JN
-      III=III+1
-      ZMETRIC(III)=_ONE_+MIN(_ONE_,ABS(REAL(JM,JPRB)))
-    ENDDO
-  ENDDO
-ENDIF
-
-!     Jb for 3D-fields
-
-IF (LJBWAVELET) THEN
-  INSCALES=N_WAVELET_SCALES+1
-ELSE
-  INSCALES=1
-ENDIF
-
-IOFF=0
-DO JSCALE=1,INSCALES
-
-  IF (JSCALE == 1) THEN
-    INPM1=NSMAX
-  ELSE
-    INPM1=N_WAVELET_CUTOFFS(JSCALE-1)
-  ENDIF
-  IF (.NOT.LJBWAVELET) THEN
-    INPP1=-1
-  ELSEIF (JSCALE >= N_WAVELET_SCALES) THEN
-    INPP1=-1
-  ELSE
-    INPP1=N_WAVELET_CUTOFFS(JSCALE+1)
-  ENDIF
-
+  !     Define Spectral Metric
+  III=0
   IF (LELAM) THEN
-    IFRE = NVAFRE
+    ZMETRIC(:)=_ONE_
   ELSE
-    IFRE = (INPM1+1)*(INPM1+1) - (INPP1+1)*(INPP1+1)
+    DO JN=0,NSMAX
+      DO JM=-JN,JN
+        III=III+1
+        ZMETRIC(III)=_ONE_+MIN(_ONE_,ABS(REAL(JM,JPRB)))
+      ENDDO
+    ENDDO
   ENDIF
 
-  DO JFIE=1,NF3D
-    IF (NVA3D(JFIE)==1) THEN
-      IST  = IOFF
-      IOFF = IOFF+NFLEVG*IFRE
-      DO JLEV=1,NFLEVG
-        IST = IST+1
+  !     Jb for 3D-fields
+
+  IF (LJBWAVELET) THEN
+    INSCALES=N_WAVELET_SCALES+1
+  ELSE
+    INSCALES=1
+  ENDIF
+
+  IOFF=0
+  DO JSCALE=1,INSCALES
+
+    IF (JSCALE == 1) THEN
+      INPM1=NSMAX
+    ELSE
+      INPM1=N_WAVELET_CUTOFFS(JSCALE-1)
+    ENDIF
+    IF (.NOT.LJBWAVELET) THEN
+      INPP1=-1
+    ELSEIF (JSCALE >= N_WAVELET_SCALES) THEN
+      INPP1=-1
+    ELSE
+      INPP1=N_WAVELET_CUTOFFS(JSCALE+1)
+    ENDIF
+
+    IF (LELAM) THEN
+      IFRE = NVAFRE
+    ELSE
+      IFRE = (INPM1+1)*(INPM1+1) - (INPP1+1)*(INPP1+1)
+    ENDIF
+
+    DO JFIE=1,NF3D
+      IF (NVA3D(JFIE)==1) THEN
+        IST  = IOFF
+        IOFF = IOFF+NFLEVG*IFRE
+        DO JLEV=1,NFLEVG
+          IST = IST+1
+          DO JNM=1,IFRE
+            I = IST+(JNM-1)*NFLEVG
+            INM = JNM + (INPP1+1)*(INPP1+1)
+            ZVAZG(I) = _TWO_*ZVAZX(I)
+            ZFJBCOSTG(JFIE,1)=ZFJBCOSTG(JFIE,1)+ZVAZX(I)*ZVAZX(I)*ZMETRIC(INM)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
+
+  !     Jb for 2D-fields
+
+    I=IOFF
+    DO JFIE=1,NFD2D
+      IFIE=NF3D+JFIE
+      IF (NVA2D(JFIE)==1) THEN
+        IOFF = IOFF+IFRE
         DO JNM=1,IFRE
-          I = IST+(JNM-1)*NFLEVG
+          I=I+1
           INM = JNM + (INPP1+1)*(INPP1+1)
           ZVAZG(I) = _TWO_*ZVAZX(I)
-          ZFJBCOSTG(JFIE,1)=ZFJBCOSTG(JFIE,1)+ZVAZX(I)*ZVAZX(I)*ZMETRIC(INM)
+          ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)+ZVAZX(I)*ZVAZX(I)*ZMETRIC(INM)
         ENDDO
-      ENDDO
-    ENDIF
-  ENDDO
-
-!     Jb for 2D-fields
-
-  I=IOFF
-  DO JFIE=1,NFD2D
-    IFIE=NF3D+JFIE
-    IF (NVA2D(JFIE)==1) THEN
-      IOFF = IOFF+IFRE
-      DO JNM=1,IFRE
-        I=I+1
-        INM = JNM + (INPP1+1)*(INPP1+1)
-        ZVAZG(I) = _TWO_*ZVAZX(I)
-        ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)+ZVAZX(I)*ZVAZX(I)*ZMETRIC(INM)
-      ENDDO
-    ENDIF
-  ENDDO
-ENDDO
-
-!     Jb for mean wind in the LAM model
-
-IF (LELAM) THEN
-  DO JFIE=1,2
-    DO JLEV=1,NFLEVG
-      IF(NVA1D(JFIE,JLEV) == 1) THEN
-        I=I+1
-        ZVAZG(I) = _TWO_*ZVAZX(I)
       ENDIF
     ENDDO
   ENDDO
-ENDIF
 
-!     Jb for TOVS control variable
-IF(LTOVSCV) THEN
-  DO JFIE=1,NVATOVV
-    IFIE=NF3D+NFD2D+JFIE
-    DO J=1,NOBTOVG
-      I=I+1
-      ZVAZG(I) = _TWO_*ZVAZX(I)
-      ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)+ZVAZX(I)*ZVAZX(I)
+  !     Jb for mean wind in the LAM model
+
+  IF (LELAM) THEN
+    DO JFIE=1,2
+      DO JLEV=1,NFLEVG
+        IF(NVA1D(JFIE,JLEV) == 1) THEN
+          I=I+1
+          ZVAZG(I) = _TWO_*ZVAZX(I)
+        ENDIF
+      ENDDO
     ENDDO
+  ENDIF
+
+  !     Jb for TOVS control variable
+  IF(LTOVSCV) THEN
+    DO JFIE=1,NVATOVV
+      IFIE=NF3D+NFD2D+JFIE
+      DO J=1,NOBTOVG
+        I=I+1
+        ZVAZG(I) = _TWO_*ZVAZX(I)
+        ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)+ZVAZX(I)*ZVAZX(I)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  IF(I /= NVADIM)THEN
+    WRITE(NULERR,FMT='('' ERROR SIM4D '',2I6)')I,NVADIM
+    CALL ABOR1('SIM4D: I NE NVADIM in 1.3')
+  ENDIF
+
+  ! Extract the part of the cost function belonging to this PE
+
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    FJBCOST(1:IFIE,JMLOC)=ZFJBCOSTG(1:IFIE,IM)
   ENDDO
-ENDIF
+  PVAZG%LOCAL(:)=ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)
+  DEALLOCATE(ZVAZX)
+  DEALLOCATE(ZVAZG)
 
-IF(I /= NVADIM)THEN
-  WRITE(NULERR,FMT='('' ERROR SIM4D '',2I6)')I,NVADIM
-  CALL ABOR1('SIM4D: I NE NVADIM in 1.3')
-ENDIF
-
-! Extract the part of the cost function belonging to this PE
-
-DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
-  FJBCOST(1:IFIE,JMLOC)=ZFJBCOSTG(1:IFIE,IM)
-ENDDO
-PVAZG%LOCAL(:)=ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)
-DEALLOCATE(ZVAZX)
-DEALLOCATE(ZVAZG)
-
-! Set gradient back to zero in non-analysis configurations
-
-IF(NCONF/100 /= 1) THEN
+ELSE     ! if not(LGUESS) - it happens e.g. for sensitivity computations
+  WRITE(NULOUT,*) '-------Simulator : no Jb, gradient set to zero ------',&
+                &'-------------------------------'
   PVAZG%LOCAL(:)=_ZERO_
 ENDIF
 
@@ -396,7 +398,6 @@ IF (L131TL.OR.L801TL) THEN
     CALL PPFLUSH
     CALL PPCLOSE
     LTWINC = .FALSE.
-    IF (NSIM4D == NITER) RETURN
   ENDIF
 ENDIF
 IF (NSIM4D==0) CALL FLUSH(NULOUT)

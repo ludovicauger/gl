@@ -5,6 +5,7 @@ SUBROUTINE CABIYO
 
 !   Auteur :      Ph.   Caille  04/90, V.Casse 04/94, 11/95
 !   Modif  :      J.-N. Thepaut 10/97, recalibrage des sigma o.
+!   Mofif  :      LG            03/00, rms error for snow initialized 
 !--------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -35,6 +36,8 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
 !                   3  vent                en m/s
 !                   4  humidite relative   de 0 a 1
 !                   5  SST (temperature de surface de la mer)   en degres
+!lg
+!                   6  quantite de neige   en kg/m**2 
 !           zz : nombre de niveaux pression standard pour lesquels
 !                les ecart-types d'erreur d'obs. sont disponibles.
 !   Precisions :
@@ -46,6 +49,8 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
 !     xx = 2  1  SYNOP et SYNOR
 !             2  SHIP
 !     yy -->  Z - T - u/v - Hu - SST   (1-2-3-4-5)
+!lg
+!     yy -->  Z - T - u/v - Hu - SST - SN  (1-2-3-4-5-6)
 !  ----------------------------------------------------------------
 !   NAIREP
 !     xx = 1  1  AIREP, AMDAR et ACAR
@@ -124,6 +129,8 @@ ETEOST = 9999.99_JPRB
 !  3 = composante du vent
 !  4 = humidite relative
 !  5 = SST
+!lg
+!  6 = quantite de neige
 
 !  SYNOP
 !  -----
@@ -132,6 +139,7 @@ ECTERO(NSYNOP,1,2,1) = 1.4_JPRB
 ECTERO(NSYNOP,1,3,1) = _TWO_
 ECTERO(NSYNOP,1,4,1) = 0.10_JPRB
 ECTERO(NSYNOP,1,5,1) = 1.5_JPRB
+ECTERO(NSYNOP,1,6,1) = 5.0_JPRB
 
 !  SHIP
 !  ----

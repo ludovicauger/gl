@@ -62,7 +62,7 @@ INTEGER_M :: jpgrblen
 INTEGER_M :: jpncodes
 
 PARAMETER (jpncodes=5)
-PARAMETER (jpgrblen=1000000)
+PARAMETER (jpgrblen=100000)
 INTEGER_M :: isec0(2),isec1(512),isec2(512),isec3(2),isec4(512),&
         &igrib(jpgrblen)
 REAL_B ::    zsec2(512),zsec3(512),zfpdat(jpgrblen)
@@ -151,7 +151,7 @@ if (.not.LMESSP .or. MYPROC == 1) then
 
     if (LMESSP) then
       itag  = MTAGREADVEC + infound
-      iblen = jpgrblen
+      iblen = (iout + NINTLEN-1)/NINTLEN
 
       do jproc=2,NPROC
         call MPE_SEND (igrib,iblen,MINTET,NPRCIDS(jproc),itag,0,0,0,ierr)
@@ -178,9 +178,6 @@ else
     call MPE_RECV (igrib,iblen,MINTET,NPRCIDS(1),itag,0,0,0,&
      &imsglen,isendr,itagr,ierr)
     if (ierr < 0) call ABOR1('READVEC : ERROR IN MPE_RECV')
-    if (imsglen /= iblen) call ABOR1 ('READVEC: RECEIVED'//&
-     &' MESSAGE LENGTH OF WRONG SIZE')
-
     call DECODE
   enddo
 endif
@@ -256,6 +253,7 @@ if (llocal) then
     iasm0 = 1+(isec2(2)+1   )*(isec2(2)+2   )-(isec2(2)+1-im)*(isec2(2)+2-im)
 
     do jir=0,MIN(1,im)
+!OCL NOVREC
       do jn=im,NSMAX
         inm  = NASM0(im)+(jn-im)*2+jir
         inm2 = iasm0    +(jn-im)*2+jir

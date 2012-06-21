@@ -69,6 +69,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !       - The climatology read is still assumed to have poles.
 !       - Call to POLADD and write poles on FA files is still made.
 !      D. Giard  24/08/1998 : suppression of pole points (no pole written). 
+!    R. El Khatib : 99-12-28 remove poles rows
 
 #endif
 
@@ -90,7 +91,7 @@ PARAMETER(JPBX=2,JPBY=2)
 REAL_B,ALLOCATABLE :: ZITM(:,:),ZREL(:,:),ZMSK(:,:),ZFLD(:,:)
 REAL_B,ALLOCATABLE :: ZAUX1(:),ZAUX2(:)
 !  Interpolated data
-REAL_B :: ZCMP((NDGL+2)*NDLON,6),ZXMP(NDGL*NDLON),ZCMS(NDGL*NDLON)
+REAL_B :: ZCMP(NDGL*NDLON,6),ZXMP(NDGL*NDLON),ZCMS(NDGL*NDLON)
 !  Work array
 REAL_B :: ZXMS(NDGL*NDLON)
 !  ARPEGE fields

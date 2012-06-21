@@ -37,9 +37,8 @@ SUBROUTINE SUVDF
 
 #include "tsmbkind.h"
 
-USE YOMCST   , ONLY : RTT
 USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RCHAR    ,RVDIFTS  ,&
-            &RTFREEZ  ,RZ0ICE   ,REPDU2   ,REPUST   ,RSEZ0H   ,&
+            &RZ0ICE   ,REPDU2   ,REPUST   ,RSEZ0H   ,&
             &RSEZ0Q   ,RNUM     ,RNUH     ,RNUQ     ,RENTR    ,&
             &RPAR     ,RPAR1    ,RPARSRF  ,RPARZI   ,RLAMSK   ,&
             &LELWDD
@@ -62,7 +61,6 @@ RLAM   =150._JPRB
 RKAP   =0.4_JPRB
 RCHAR  =0.018_JPRB
 RVDIFTS=1.5_JPRB
-RTFREEZ= RTT - 1.7_JPRB
 RZ0ICE =0.001_JPRB
 
 !     ------------------------------------------------------------------

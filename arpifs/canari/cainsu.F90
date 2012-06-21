@@ -1,6 +1,6 @@
 SUBROUTINE CAINSU (PLAT, PRESS, PSTRET, KLEV, KTASK)
 !****-------------------------------------------------------------------
-!**** DK CAINSU : determiner les parametres du modele statistique en un point
+!****  CAINSU : determiner les parametres du modele statistique en un point
 !****-------------------------------------------------------------------
 !*** ENTREES:  PLAT  : LAT DU PT
 !*** -------   PRESS : PRESSIONS DU PT
@@ -11,7 +11,8 @@ SUBROUTINE CAINSU (PLAT, PRESS, PSTRET, KLEV, KTASK)
 !***
 !*** SORTIE:   COMMON "QACOST"
 !*** -------
-!*** COMMONS:  YOMCST - QAPASS - QACOSS - QAPABL - QACOST
+!*** COMMONS:  YOMCST - QAPASS - QACOSS - QACOST
+!    Modif  :  LG 03/00 parameters for the statistical model of snow analyses added
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -21,11 +22,12 @@ USE QAPASS   , ONLY : JPNVS    ,JPBLS
 USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,XPOHUD   ,&
             &XPOHHU  ,XRMU     ,XRNU     ,XPOSST   ,XPOVZ    ,&
             &XPOVH   ,XPOHT2   ,XPOHH2   ,XPOVORBL ,XPODIVBL ,&
-            &XNUBL   ,XKPBL
+            &XNUBL   ,XKPBL    ,XPOHSN
   
 USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOHHU   ,QRMU     ,&
             &QRNU    ,QPOSST   ,QPOVZ    ,QPOVH    ,QPOHT2   ,&
-            &QPOHH2  ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL 
+            &QPOHH2  ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL    ,&
+            &QPOHSN
 
 IMPLICIT NONE
 
@@ -40,7 +42,6 @@ INTEGER_M :: ILATR, JLEV, JNIV
 !**---------------------------------------------------------------------
 !**  - 1 - Recherche de la localisation verticale.
 !**        --------------------------------------
-!print*,'CAINSU 1'
 
 DO JLEV = 1 , KLEV
   ZTPRESPS(JLEV) = EXP(PRESS(JLEV))
@@ -83,25 +84,20 @@ ILEV(0) = ILEV(0) / KLEV
 ZPINF(0) = XPPRS(ILEV(0)) - ZMPRESPS
 ZPSUP(0) = ZMPRESPS - XPPRS(ILEV(0)-1)
 ZPDLP(0) = _ONE_/ (ZPINF(0) + ZPSUP(0))
-  !print*,'JLEV ZMPRESPS ...',&
-  !      &' 0',ZMPRESPS,ILEV(0),ZPINF(0),ZPSUP(0),ZPDLP(0)
 
 !**---------------------------------------------------------------------
 !**  - 2 - Recherche de la localisation horizontale.
 !**        ----------------------------------------
-!print*,'CAINSU 2'
 
 ZLAT  = PLAT / RPI * _TWO_ * REAL(JPBLS+1,JPRB)
 ILATS = NINT ( ZLAT )
 ILATN = ILATS + 1
 ZPON  = ZLAT + _HALF_ - REAL(ILATS,JPRB)
 ZPOS  = _ONE_ - ZPON
-!print*,'ZLAT...',ZLAT,ILATS,ILATN,ZPON,ZPOS
 
 !**---------------------------------------------------------------------
 !**  - 3 - Traitement des points aux poles et des autres.
 !**        ---------------------------------------------
-!print*,'CAINSU 3'
 
 IF ( ILATS  ==  -JPBLS-1.OR. ILATS  ==  JPBLS+1) THEN
   ILATR = ILATN
@@ -126,6 +122,7 @@ IF ( ILATS  ==  -JPBLS-1.OR. ILATS  ==  JPBLS+1) THEN
   QPOSST(KTASK)  =  XPOSST(ILATR) * PSTRET(2)
   QPOHT2(KTASK)  =  XPOHT2(ILATR) * PSTRET(2)
   QPOHH2(KTASK)  =  XPOHH2(ILATR) * PSTRET(2)
+  QPOHSN(KTASK)  =  XPOHSN(ILATR) * PSTRET(2)
   QPOVORBL(KTASK)=  XPOVORBL(ILATR) * PSTRET(2)
   QPODIVBL(KTASK)=  XPODIVBL(ILATR) * PSTRET(2)
   QNUBL(KTASK)   =  XNUBL(ILATR)
@@ -171,6 +168,7 @@ ELSE
   QPOSST(KTASK) = ( XPOSST(ILATS)*ZPOS + XPOSST(ILATN)*ZPON )* PSTRET(2)
   QPOHT2(KTASK) = ( XPOHT2(ILATS)*ZPOS + XPOHT2(ILATN)*ZPON )* PSTRET(2) 
   QPOHH2(KTASK) = ( XPOHH2(ILATS)*ZPOS + XPOHH2(ILATN)*ZPON )* PSTRET(2) 
+  QPOHSN(KTASK) = ( XPOHSN(ILATS)*ZPOS + XPOHSN(ILATN)*ZPON )* PSTRET(2)
   QPOVORBL(KTASK)=( XPOVORBL(ILATS)*ZPOS + XPOVORBL(ILATN)*ZPON)* PSTRET(2)
   QPODIVBL(KTASK)=( XPODIVBL(ILATS)*ZPOS + XPODIVBL(ILATN)*ZPON)* PSTRET(2)
   QNUBL(KTASK) = ( XNUBL(ILATS)*ZPOS + XNUBL(ILATN)*ZPON ) 

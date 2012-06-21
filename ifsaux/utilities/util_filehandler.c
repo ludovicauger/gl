@@ -4,7 +4,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-typedef long integer4;
+typedef int integer4;
 
 void 
 util_filesize_(const char *file_in, 

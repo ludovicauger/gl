@@ -4,7 +4,7 @@ SUBROUTINE CVA1
 #include "tsmbkind.h"
 
 USE PARDIMO  , ONLY : JPNOTP   ,JPXVAR
-USE YOMDIM   , ONLY : NFLEV    ,NFLEVG
+USE YOMDIM   , ONLY : NFLEV    ,NFLEVG    ,LGPUA, LGPL, LGPI, LGPA
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ       ,&
             &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
             &SPSV     ,SPSP     ,SPOR
@@ -15,12 +15,12 @@ USE YOMVAR   , ONLY : CFNSIGF  ,NITER    ,NSIMU    ,NINFRA    ,&
             &LAVCGL   ,LWRISIGA ,LWRISIGF ,&
             &L_CHECK_CONVERGENCE,LWRISIGB ,CFNSIGB  ,&
             &LBGM     ,LBGOBS   ,LGCV     ,LGCVJO   ,LJC      ,&
-            &LADJUSTAE,NITERGCV ,GCVJO                        ,&
+            &LADJUSTAE,NITERGCV ,GCVJO    ,L3DFGAT            ,&
             &ZEPSNEG  ,LTNBFGS  ,LN1CG1                       ,&
             &N1IMP    ,NSELECT  ,NPRECO   ,NBFGSB   ,LMULTINC
 USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG     ,NVAFRE   ,NVAFIE
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LGUESS   ,LOBS     ,&
-            &LOBSREF ,LSIMOB   ,LELAM    ,LSLAG    ,&
+            &LOBSREF ,LSIMOB   ,LELAM    ,LSLAG    ,LOBSC1   ,&
             &LBACKG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI    ,LRFILAF
@@ -44,7 +44,7 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMCOSJO , ONLY : LVARQC   ,NITERQC  ,NOTVAR    ,NGCVVAR
 USE YOMMP    , ONLY : MYPROC
-USE YOMTNEWT , ONLY : LTNEWT   ,NITERIN  ,GREDTN
+USE YOMTNEWT , ONLY : LTNEWT   ,NITERIN  ,GREDTN    ,LIDMODEL
 USE YOMCMA   , ONLY : NRESUPD
 USE YOM_DISTRIBUTED_VECTORS
 USE SUB_SCAAS
@@ -257,6 +257,11 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
       LEDCLD=.FALSE.
       LESATU=.FALSE.
       LAGPHY=.FALSE.
+      ! TL and AD models do not support cloud fields. yet.
+      LGPUA=.FALSE.
+      LGPL=.FALSE.
+      LGPI=.FALSE.
+      LGPA=.FALSE.
 
       IF (LETRAJP.AND.LSPHLC) THEN
         WRITE(NULOUT,*)&
@@ -325,6 +330,10 @@ ENDIF
 
 WRITE(NULOUT,*) '--- Variational job : initial call to ',&
                 &'simulator ----------------------------'
+
+IF (L3DFGAT) THEN
+  LIDMODEL=.TRUE.
+ENDIF
 
 ZF=_ZERO_
 NSIM4D=0
@@ -584,7 +593,7 @@ ENDIF
 !              Instead, use normal MX-files, produced by STEPO elsewhere.
 !              SAVMINI not needed for 3d-var.
 
-IF ( (.NOT.LAVCGL).AND.(.NOT.LN1CG1).AND.&
+IF ( (.NOT.LAVCGL).AND.&
      &((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) ) THEN
   WRITE(NULOUT,*) '--- Variational job : write estimate ',&
    &'of the Hessian -----------------------'

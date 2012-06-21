@@ -1,0 +1,424 @@
+SUBROUTINE RADINATL &
+ &( KIDIA , KFDIA , KLON   , KTDIA  , KLEV   , KMODE &
+ &, LDLAND &
+
+ &, PALBD5, PALBP5, PAPRS5 , PAPRSF5, PCCO25 , PCLFR5 &
+ &, PCLON,  PSLON &
+ &, PDP5,   PEMIR5, PEMIW5 &
+ &, PGEMU,  PMU0 ,  PQ5    , PQS5   , PQRAIN5, PRAINT5 &
+ &, PQIWP5, PQLWP5 &
+ &, PSLM5 , PT5   , PTS5 &
+
+ &, PEMTD5, PEMTU5, PTRSO5 &
+ &, PEMIT5, PTH5  , PCTRSO5, PCEMTR5, PTRSOD5  &
+
+ &, PALBD , PALBP , PAPRS  , PAPRSF , PCCO2  , PCLFR &
+ &, PDP   , PEMIR , PEMIW &
+ &, PQ    , PQS   , PQRAIN , PRAINT &
+ &, PQIWP , PQLWP &
+ &, PT    , PTS &
+
+ &, PEMTD , PEMTU , PTRSO &
+ &, PEMIT , PTH   , PCTRSO , PCEMTR , PTRSOD     &
+ &)
+
+!**** *RADINATL* - RADIATION INTERFACE TO RADIATION SCHEME USED
+!                  DURING ASSIMILATION
+!                  --> TANGENT LINEAR <--
+
+!     PURPOSE.
+!     --------
+
+
+!**   INTERFACE.
+!     ----------
+
+
+!        EXPLICIT ARGUMENTS :
+!        --------------------
+!     ==== INPUTS ===
+! KTDIA  : INDEX OF TOP LEVEL FROM WHICH COMPUTATIONS ARE ACTIVE
+! KLEV   : NUMBER OF LEVELS
+
+! LDLAND : (KLON)               ; .T. OVER LAND
+
+! PAER5  : (KLON,KLEV ,6)       ; OPTICAL THICKNESS OF THE AEROSOLS
+! PALBD  : (KLON,NSW)           ; DIFFUSE ALBEDO IN THE NSW SW INTERVALS
+! PALBP  : (KLON,NSW)           ; PARALLEL ALBEDO IN THE NSW SW INTERVALS
+! PAPRS  : (KLON,KLEV+1)        ; HALF LEVEL PRESSURE
+! PAPRSF : (KLON,KLEV )         ; FULL LEVEL PRESSURE
+! PCCO2  :                      ; CONCENTRATION IN CO2 (PA/PA)
+! PCLFR  : (KLON,KLEV )         ; CLOUD FRACTIONAL COVER
+! PQO35  : (KLON,KLEV )         ; OZONE MIXING RATIO (MASS)
+! PDP    : (KLON,KLEV)          ; LAYER PRESSURE THICKNESS
+! PEMIR  : (KLON)               ; SURFACE EMISSIVITY OUTSIDE LW WINDOW
+! PEMIW  : (KLON)               ; SURFACE LW WINDOW EMISSIVITY
+! PGEMU  : (KLON)               ; SINE OF LATITUDE ON THE REAL EARTH
+! PMU0   : (KLON)               ; SOLAR ANGLE
+! PQ     : (KLON,KLEV )         ; SPECIFIC HUMIDITY PA/PA
+! PQS    : (KLON,KLEV )         ; SATURATION SPECIFIC HUMIDITY PA/PA
+! PQRAIN : (KLON,KLEV)          ; RAIN WATER KG/KG
+! PRAINT : (KLON,KLEV)          ; RAIN RATE (m/s)
+! PQIWP  : (KLON,KLEV )         ; ICE    WATER KG/KG
+! PQLWP  : (KLON,KLEV )         ; LIQUID WATER KG/KG
+! PSLM5  : (KLON)               ; LAND-SEA MASK
+! PT     : (KLON,KLEV)          ; FULL LEVEL TEMPERATURE
+! PTS    : (KLON)               ; SURFACE TEMPERATURE
+!     ==== OUTPUTS ===
+! PEMTD (KLON,KLEV+1)           ; TOTAL DOWNWARD LONGWAVE EMISSIVITY
+! PEMTU (KLON,KLEV+1)           ; TOTAL UPWARD   LONGWAVE EMISSIVITY
+! PTRSO (KLON,KLEV+1)           ; TOTAL SHORTWAVE TRANSMISSIVITY
+! PTH   (KLON,KLEV+1)           ; HALF LEVEL TEMPERATURE
+! PCTRSO(KLON,2)                ; CLEAR-SKY SHORTWAVE TRANSMISSIVITY
+! PCEMTR(KLON,2)                ; CLEAR-SKY NET LONGWAVE EMISSIVITY
+! PTRSOD(KLON)                  ; TOTAL-SKY SURFACE SW TRANSMISSITY
+! PEMIT (KLON)                  ; SURFACE TOTAL LONGWAVE EMISSIVITY
+
+!        IMPLICIT ARGUMENTS :   NONE
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE IFS
+
+!     MODIFICATIONS.
+!     --------------
+!        Original : 96-10-11 JJ MORCRETTE
+!        Perturbations of constant arguments removed
+!        (96-10-16 J.F. MAHFOUF)
+!        Modified : 2000-02-25 M.Janiskova - adopted for revised
+!                                            aerosols as in radina
+!-----------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOERAD   , ONLY : NSW
+USE YOMPHY3  , ONLY : RII0
+USE YOERAD   , ONLY : NAER     ,NOZOCL   ,LEPO3RA
+USE YOEAERD  , ONLY : RCAEROS
+USE YOERDU   , ONLY : NIMP     ,NOUT
+USE YOERDI   , ONLY : RRAE     ,REPCLC   ,REPH2O
+USE YOMPHY   , ONLY : LRAYFM
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KMODE
+INTEGER_M :: KTDIA
+
+
+
+!-----------------------------------------------------------------------
+
+!*       0.1   ARGUMENTS.
+!              ----------
+
+LOGICAL LDLAND(KLON)
+
+!- trajectory values
+
+REAL_B :: PALBD5(KLON,NSW)   , PALBP5(KLON,NSW)
+REAL_B :: PEMIR5(KLON)       , PEMIW5(KLON)
+REAL_B :: PGEMU(KLON)        , PMU0(KLON)
+REAL_B :: PCCO25
+REAL_B :: PCLON(KLON)        , PSLON(KLON)
+REAL_B :: PTS5(KLON)
+REAL_B :: PT5(KLON,KLEV )
+REAL_B :: PDP5(KLON,KLEV )
+REAL_B :: PAPRS5(KLON,KLEV+1), PAPRSF5(KLON,KLEV )
+REAL_B :: PQ5(KLON,KLEV )    , PQS5   (KLON,KLEV )
+REAL_B :: PQRAIN5(KLON,KLEV) , PRAINT5(KLON,KLEV )
+REAL_B :: PQIWP5(KLON,KLEV)  , PQLWP5 (KLON,KLEV )
+REAL_B :: PSLM5(KLON)
+REAL_B :: PCLFR5(KLON,KLEV )
+
+!     ==== COMPUTED IN RADLSW ===
+
+REAL_B :: PEMTD5(KLON,KLEV+1), PEMTU5(KLON,KLEV+1)
+REAL_B :: PTRSO5(KLON,KLEV+1), PTRSOD5(KLON)
+
+REAL_B :: PTH5(KLON,KLEV+1)  , PEMIT5(KLON)
+REAL_B :: PCTRSO5(KLON,2)    , PCEMTR5(KLON,2)
+
+!- perturbations
+
+REAL_B :: PALBD(KLON,NSW)     , PALBP(KLON,NSW)
+REAL_B :: PEMIR(KLON)         , PEMIW(KLON)
+REAL_B :: PCCO2
+REAL_B :: PTS(KLON)
+REAL_B :: PT(KLON,KLEV )
+REAL_B :: PDP(KLON,KLEV )
+REAL_B :: PAPRS(KLON,KLEV+1), PAPRSF(KLON,KLEV )
+REAL_B :: PQ(KLON,KLEV )    , PQS   (KLON,KLEV )
+REAL_B :: PQRAIN(KLON,KLEV) , PRAINT(KLON,KLEV )
+REAL_B :: PQIWP(KLON,KLEV)  , PQLWP (KLON,KLEV )
+REAL_B :: PCLFR(KLON,KLEV )
+
+!     ==== COMPUTED IN RADLSW ===
+
+REAL_B :: PEMTD(KLON,KLEV+1), PEMTU(KLON,KLEV+1)
+REAL_B :: PTRSO(KLON,KLEV+1), PTRSOD(KLON)
+
+REAL_B :: PTH(KLON,KLEV+1)  , PEMIT(KLON)
+REAL_B :: PCTRSO(KLON,2)    , PCEMTR(KLON,2)
+
+
+!     ------------------------------------------------------------------
+
+!*       0.2   LOCAL ARRAYS.
+!              -------------
+
+REAL_B :: ZQAER5(KLON,KLEV,6) , ZQOZ5(KLON,KLEV)
+
+REAL_B :: ZFRTHC5(KLON,KLEV+1), ZFRSOC5(KLON,KLEV+1), ZFRSOD5(KLON)
+REAL_B :: ZFRTH5 (KLON,KLEV+1), ZFRSO5 (KLON,KLEV+1)
+REAL_B :: ZTRSO5 (KLON,KLEV+1)
+
+REAL_B :: ZAMU05(KLON)
+REAL_B :: ZQAER(KLON,KLEV,6), ZQOZ(KLON,KLEV)
+
+REAL_B :: ZFRTHC(KLON,KLEV+1), ZFRSOC(KLON,KLEV+1), ZFRSOD(KLON)
+REAL_B :: ZFRTH (KLON,KLEV+1), ZFRSO (KLON,KLEV+1)
+REAL_B :: ZTRSO (KLON,KLEV+1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JAER, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1S, Z1S5, Z2S, Z2S5, Z3S, Z3S5, ZCRAE, ZRII0, ZRII05
+
+
+!     ------------------------------------------------------------------
+
+!*       1.    PREPARATORY WORK
+!              ----------------
+
+
+
+
+NIMP=0
+NOUT=0
+ZRII0  =_ZERO_
+ZRII05 =RII0
+
+!- various constants      
+
+ZCRAE=RRAE*(RRAE+_TWO_)
+
+!     ------------------------------------------------------------------
+
+!*         2.     HALF-LEVEL QUANTITIES
+
+! 200 CONTINUE
+
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    Z1S  = PAPRSF (JL,JK-1)*(PAPRSF5(JL,JK)-PAPRS5(JL,JK)) +&
+     &PAPRSF5(JL,JK-1)*(PAPRSF (JL,JK)-PAPRS (JL,JK))
+    Z1S5 = PAPRSF5(JL,JK-1)*(PAPRSF5(JL,JK)-PAPRS5(JL,JK))
+    Z2S  = PAPRSF (JL,JK)*(PAPRS5(JL,JK)-PAPRSF5(JL,JK-1)) +&
+     &PAPRSF5(JL,JK)*(PAPRS (JL,JK)-PAPRSF (JL,JK-1))
+    Z2S5 = PAPRSF5(JL,JK)*(PAPRS5(JL,JK)-PAPRSF5(JL,JK-1))
+    Z3S  = PAPRS (JL,JK)*(PAPRSF5(JL,JK)-PAPRSF5(JL,JK-1)) +&
+     &PAPRS5(JL,JK)*(PAPRSF (JL,JK)-PAPRSF (JL,JK-1))
+    Z3S5 = PAPRS5(JL,JK)*(PAPRSF5(JL,JK)-PAPRSF5(JL,JK-1))
+    PTH (JL,JK)=(PT (JL,JK-1)*Z1S5+PT (JL,JK)*Z2S5 +&
+     &PT5(JL,JK-1)*Z1S +PT5(JL,JK)*Z2S )/Z3S5 -&
+     &(PT5(JL,JK-1)*Z1S5+PT5(JL,JK)*Z2S5)*Z3S /&
+     &Z3S5**2
+    PTH5(JL,JK)=(PT5(JL,JK-1)*Z1S5+PT5(JL,JK)*Z2S5)/Z3S5
+  ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  PTH (JL,1)= PT (JL,1)-PAPRSF (JL,1)*(PT5(JL,1)-PTH5(JL,&
+   &2))         &
+   &/(PAPRSF5(JL,1)-PAPRS5(JL,2))  &
+   &-PAPRSF5(JL,1)*(PT (JL,1)-PTH (JL,2))         &
+   &/(PAPRSF5(JL,1)-PAPRS5(JL,2))  &
+   &-PAPRSF5(JL,1)*(PT5(JL,1)-PTH5(JL,2))         &
+   &*(-1)*(PAPRSF (JL,1)-PAPRS (JL,2))  &
+   &/((PAPRSF5(JL,1)-PAPRS5(JL,2))**2)
+
+  PTH5(JL,1) =&
+   &PT5(JL,1)-PAPRSF5(JL,1)&
+   &*(PT5(JL,1)-PTH5(JL,2))         &
+   &/(PAPRSF5(JL,1)-PAPRS5(JL,2))  
+
+  PTH (JL,KLEV+1)= PTS (JL)
+  PTH5(JL,KLEV+1)= PTS5(JL)
+ENDDO
+
+
+!     ------------------------------------------------------------------
+
+!*         3.     SOLAR ZENITH ANGLE IS SAMPLED AND EARTH'S CURVATURE
+!                                     CORRECTED
+
+! 300 CONTINUE
+
+DO JL=KIDIA,KFDIA
+  ZAMU05(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCRAE)-PMU0(JL))
+ENDDO
+
+!*           3.3     SECURITY COMPUTATIONS FOR CRITICAL VARIABLES.
+
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    IF (PCLFR5(JL,JK) <= REPCLC) THEN
+      PCLFR (JL,JK) = _ZERO_
+      PCLFR5(JL,JK) = REPCLC
+    ELSEIF (PCLFR5(JL,JK) >= (_ONE_-REPCLC)) THEN
+      PCLFR (JL,JK) = _ZERO_
+      PCLFR5(JL,JK) = _ONE_- REPCLC
+    ENDIF
+    IF (PQS5(JL,JK) <= _TWO_*REPH2O) THEN
+      PQS (JL,JK) = _ZERO_
+      PQS5(JL,JK) = _TWO_*REPH2O
+    ENDIF
+    IF (PQ5(JL,JK) <= _TWO_*REPH2O) THEN
+      PQ (JL,JK) = _ZERO_
+      PQ5(JL,JK) = _TWO_*REPH2O
+    ELSEIF (PQ5(JL,JK) >= PQS5(JL,JK)*(_ONE_-REPH2O)) THEN
+      PQ (JL,JK) = PQS (JL,JK)*(_ONE_-REPH2O)
+      PQ5(JL,JK) = PQS5(JL,JK)*(_ONE_-REPH2O)
+    ENDIF
+    IF (PQLWP5(JL,JK) <= REPH2O) THEN
+      PQLWP (JL,JK) = _ZERO_
+      PQLWP5(JL,JK) = REPH2O
+    ENDIF
+    IF (PQIWP5(JL,JK) <= REPH2O) THEN
+      PQIWP (JL,JK) = _ZERO_
+      PQIWP5(JL,JK) = REPH2O
+    ENDIF
+  ENDDO
+ENDDO
+
+!     ------------------------------------------------------------------
+
+!*         4.     OZONE AND AEROSOLS
+
+
+IF(.NOT.LRAYFM) THEN
+  CALL  RADACA ( KIDIA , KFDIA , KLON  , KTDIA , KLEV &
+   &, PAPRS5, PGEMU, PCLON, PSLON, PTH5 &
+   &, ZQAER5, ZQOZ5 )
+
+  DO JAER = 1 , 6
+    DO JK = 1 , KLEV
+      DO JL = KIDIA,KFDIA
+        ZQAER (JL,JK,JAER) = _ZERO_
+      ENDDO
+    ENDDO
+  ENDDO
+
+!  IF (NOZOCL == 1.AND..NOT.LEPO3RA) THEN
+!    CALL RADOZC ( KIDIA , KFDIA , KLON, KTDIA, KLEV &
+!     &, 1     , KLON , 0  &
+!     &, PAPRS5, PGEMU &
+!     &, ZQOZ5 )
+!  ENDIF
+
+  DO JK = 1 , KLEV
+    DO JL = KIDIA,KFDIA
+      ZQOZ (JL,JK) = _ZERO_
+    ENDDO
+  ENDDO
+
+ENDIF
+
+IF (NAER == 0) THEN
+  DO JAER = 1 , 6
+    DO JK = 1 , KLEV
+      DO JL = KIDIA,KFDIA
+        ZQAER (JL,JK,JAER) = _ZERO_
+        ZQAER5(JL,JK,JAER) = RCAEROS
+      ENDDO
+    ENDDO
+  ENDDO
+ELSE
+  DO JK = 1 , KLEV
+    DO JL = KIDIA,KFDIA
+      ZQAER (JL,JK, 5  ) = _ZERO_
+      ZQAER5(JL,JK, 5  ) = RCAEROS
+    ENDDO
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
+
+
+!*         5.      CALL TO ACTUAL RADIATION SCHEME (Tangent linear)
+
+
+CALL RADLSWTL &
+ &( KIDIA , KFDIA , KLON  , KTDIA , KLEV  ,  KMODE , NAER &
+ &, ZRII05 &
+ &, ZQAER5, PALBD5, PALBP5, PAPRS5, PAPRSF5  &
+ &, PCCO25, PCLFR5, PDP5  , PEMIR5, PEMIW5,  ZQOZ5 &
+ &, PSLM5 , ZAMU05 &
+ &, PQ5   , PQIWP5, PQLWP5, PQS5  , PQRAIN5, PRAINT5 &
+ &, PTH5  , PT5   , PTS5  &
+
+ &, PEMIT5, ZFRTHC5, ZFRTH5, ZFRSOC5, ZFRSO5, ZFRSOD5 &
+
+ &, ZQAER , PALBD , PALBP , PAPRS  , PAPRSF &
+ &, PCCO2 , PCLFR , PDP   , PEMIR  , PEMIW  , ZQOZ &
+ &, PQ    , PQIWP , PQLWP , PQS    , PQRAIN , PRAINT &
+ &, PTH   , PT    , PTS &
+
+ &, PEMIT , ZFRTHC, ZFRTH , ZFRSOC , ZFRSO , ZFRSOD &
+         &) 
+
+
+!     ------------------------------------------------------------------
+
+!*         6.     TRANSFORM FLUXES TO MODEL HISTORICAL VARIABLES
+
+! 600 CONTINUE
+
+DO JK=1,KLEV+1
+  DO JL=KIDIA,KFDIA
+    PTRSO (JL,JK)=ZFRSO (JL,JK)/(ZRII05*ZAMU05(JL))
+    PTRSO5(JL,JK)=ZFRSO5(JL,JK)/(ZRII05*ZAMU05(JL))
+    PEMTD (JL,JK)=ZFRTH (JL,JK)
+    PEMTD5(JL,JK)=ZFRTH5(JL,JK)
+    PEMTU (JL,JK)=ZFRTH (JL,JK)
+    PEMTU5(JL,JK)=ZFRTH5(JL,JK)
+  ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  PTRSOD (JL)=ZFRSOD (JL)/(ZRII05*ZAMU05(JL))
+  PTRSOD5(JL)=ZFRSOD5(JL)/(ZRII05*ZAMU05(JL))
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  PCTRSO (JL,1) =ZFRSOC (JL,1)/(ZRII05*ZAMU05(JL))
+  PCTRSO5(JL,1) =ZFRSOC5(JL,1)/(ZRII05*ZAMU05(JL))
+  PCTRSO (JL,2) =ZFRSOC (JL,KLEV+1)/(ZRII05*ZAMU05(JL))
+  PCTRSO5(JL,2) =ZFRSOC5(JL,KLEV+1)/(ZRII05*ZAMU05(JL))
+
+  PCEMTR (JL,1)=ZFRTHC (JL,     1)
+  PCEMTR5(JL,1)=ZFRTHC5(JL,     1)
+  PCEMTR (JL,2)=ZFRTHC (JL,KLEV+1)
+  PCEMTR5(JL,2)=ZFRTHC5(JL,KLEV+1)
+ENDDO
+
+!     ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE RADINATL

@@ -3,8 +3,10 @@ SUBROUTINE FPINIPHY(KINDEF)
 
 #include "tsmbkind.h"
 
+USE PARFPOS  , ONLY : JPOSVX2
+USE YOMCT0   , ONLY : LFPOS
 USE YOMLUN   , ONLY : NULERR
-USE PTRGP0   , ONLY : MTSLNU0  ,MQLINU0  ,MFSNNU0  ,MTRENU0  ,MWRENU0
+USE PTRGP0   , ONLY : MTSLNU0  ,MQLINU0  ,MFSNNU0  ,MTRENU0  ,MWRENU0 ,MCANRI0
 USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFGETRL ,&
             &MVFITM   ,MVFVEG   ,MVFVRLAN ,MVFVRLDI ,MVPTPC   ,&
             &MVXWSC   ,MVVIVEG  ,MVVRSMIN ,MVVARG   ,MVVSAB   ,&
@@ -17,10 +19,11 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNSSW    ,&
             &CND2     ,CNLAI    ,CNZ0H    ,CNALSN   ,CNSNDE   ,&
             &CNBSR    ,CNBAAL   ,CNHV     ,CNIC     ,CNFDSW   ,&
             &CNBSR    ,CNBAAL   ,CNHV     ,CNIC     ,CNFDSW   ,&
+            &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
             &CNFSSW   ,CNBV
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY
 USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL    ,LFGELS
-USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS
+USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS     ,NVCAN     ,NVXTR2
 
 #ifdef DOC
 
@@ -65,6 +68,8 @@ USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS
 !        Modified : 96-02-07 R. El Khatib (ISBA Fields in FULL-POS)
 !        Modified : 99-03-15 D. Giard (superficial frozen water)
 !        Modified : 99-05-06 D.Dent       (allow budget values)
+!        Modified : 00-03-28 R. El Khatib (surf. rel. moisture, anysotropy 
+!                   momentum, RMS of geopotential)
 !     ------------------------------------------------------------------
 #endif
 
@@ -114,6 +119,13 @@ DO JFLD=1,NFPPHY
    &.OR.(CFPPHY(JFLD) == CNHV   .AND.MVVHV    == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNBSR  .AND.MVFZ0RLF == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNBAAL .AND.MVFALBSF == KINDEF)&
+   &.OR.(CFPPHY(JFLD) == CNPADOU.AND.&
+   &(MVFVRLAN == KINDEF .OR. MVFVRLDI == KINDEF .OR. MVFGETRL == KINDEF))&
+   &.OR.(CFPPHY(JFLD) == CNPADOV.AND.&
+   &(MVFVRLAN == KINDEF .OR. MVFVRLDI == KINDEF .OR. MVFGETRL == KINDEF))&
+   &.OR.(CFPPHY(JFLD) == CNPSRHU.AND.MWRENU0 == KINDEF)&
+   &.OR.(CFPPHY(JFLD) == CNPCAPG.AND.MCANRI0 == KINDEF.AND.NVCAN<1)&
+   &.OR.(CFPPHY(JFLD) == CNPCAAG.AND.MCANRI0 == KINDEF.AND.NVCAN<2)&
    &.OR.(CFPPHY(JFLD) == CNALSN .AND.&
    &(.NOT.(LSNV .AND.NVSG >= 3)))&
    &.OR.(CFPPHY(JFLD) == CNSNDE .AND.&
@@ -131,6 +143,10 @@ DO JFLD=1,NFPPHY
   ENDIF
 ENDDO
 IF (IERR > 0) CALL ABOR1('FPINIPHY: ABOR1 CALLED')
+
+IF (JPOSVX2 < NVXTR2 .AND. LFPOS) THEN
+  CALL ABOR1('FPINIPHY : JPOSVX2 SMALLER THAN NVXTR2 !')
+ENDIF
 
 RETURN
 END SUBROUTINE FPINIPHY

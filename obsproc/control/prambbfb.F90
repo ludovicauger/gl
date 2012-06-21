@@ -57,7 +57,8 @@ USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LSYNOP   ,LCD011   ,&
             &LODRIBU  ,LCD063   ,LCD064   ,LCD165   ,LCD160   ,&
             &LTEMP    ,LCD035   ,LCD036   ,LCD037   ,LCD135   ,&
             &LCD137   ,LCD039   ,LCD040   ,LOPILOT  ,LCD032   ,&
-            &LCD033   ,LCD034   ,LSATEM   ,LCD086   ,LCD186   ,&
+            &LCD033   ,LCD034   ,LCD031   ,&
+            &LSATEM   ,LCD086   ,LCD186   ,&
             &LCD185   ,LCD184   ,LCD200   ,LCD201   ,LCD202   ,&
             &LCD210   ,LCD211   ,LCD212   ,LCD215   ,LOPAOB   ,&
             &LCD180   ,LSCATT   ,LCD008   ,LCD122   ,LCD210SC ,&
@@ -418,6 +419,9 @@ IF(.NOT.LCD033)             THEN
 ENDIF
 IF(.NOT.LCD034)             THEN
   WRITE(NOUT,'('' PILOT CODE TYPE 34 '')')
+ENDIF
+IF(.NOT.LCD031)             THEN
+  WRITE(NOUT,'('' PILOT CODE TYPE 31 '')')
 ENDIF
 IF(.NOT.LCD086)             THEN
   WRITE(NOUT,'('' SATEM CODE TYPE 86 '')')

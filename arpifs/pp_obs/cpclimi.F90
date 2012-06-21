@@ -1,4 +1,4 @@
-SUBROUTINE CPCLIMI(KMESSP,KBINL,KLA,KLON,KLONN,KLOS,KLOSS,&
+SUBROUTINE CPCLIMI(KMESSP,KLA,KLON,KLONN,KLOS,KLOSS,&
                    &PFIELD,KL0,KFPRGP,KFIELDS,CDNAME)
 
 
@@ -54,10 +54,6 @@ USE YOMMP    , ONLY : NFPSTA   ,NFPONL   ,NFPOFF   ,&
 
 !     INPUT:
 !      KMESSP   : 1 if distributed memory, 0 elsewhere.
-!                 (DM-global).
-!      KBINL    : Options for choice of interpolations:
-!                 = 0 ==> 12 points interpolation
-!                 = 1 ==> bilinear interpolation
 !                 (DM-global).
 !      KLA      : Latitude index of the point numbered 1
 !                 (DM-local).
@@ -129,7 +125,7 @@ IMPLICIT NONE
 
 
 !     DUMMY:
-INTEGER_M,INTENT(IN) :: KMESSP,KBINL
+INTEGER_M,INTENT(IN) :: KMESSP
 INTEGER_M,INTENT(IN) :: KFPRGP,KFIELDS
 INTEGER_M,INTENT(IN) :: KLA(KFPRGP)
 INTEGER_M,INTENT(IN) :: KLON(KFPRGP)
@@ -291,7 +287,7 @@ IF (LLMESSP) THEN
     IF (NPROC > 1) THEN
       CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,NFPRPT,&
        &NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,&
-       &NFPCOMM,IFLDX,ZFPBUFB1)
+       &NFPCOMM,IFLDX,.FALSE.,ZFPBUFB1)
     ENDIF
 
     CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,IFLDX,ZFPBUFB1,ZPARFP1)

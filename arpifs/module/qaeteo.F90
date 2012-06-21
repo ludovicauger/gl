@@ -16,6 +16,7 @@ SAVE
 !  ------   d'erreurs d'observation
 
 !  Auteur : Ph. Caille   03/91
+!  modif  : LG 03/00   - obs error for snow quantity added(JPEOPO=6)
 !--------------------------------------------------------------------
 !   JPEOTO : nombre de sous-types d'observations (egal au maximum
 !            des nombres de sous-types pour chaque type d'obs.)
@@ -31,7 +32,7 @@ SAVE
 ! sous-programme "CABIYO"
 !--------------------------------------------------------------qaeteo
 INTEGER_M, PARAMETER :: JPEOTO=5
-INTEGER_M, PARAMETER :: JPEOPO=5
+INTEGER_M, PARAMETER :: JPEOPO=6
 
 REAL_B :: ECTERO(JPNOTP,JPEOTO,JPEOPO,JPNVS)
 REAL_B :: ETEOST(JPNVS*(JPNVS-1)/2)

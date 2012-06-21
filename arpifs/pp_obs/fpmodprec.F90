@@ -8,8 +8,8 @@ USE YOMCT0   , ONLY : NPROC    ,LMESSP
 USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,&
             &NDGSAL   ,NDGENG   ,NDGENL   ,NDLON    ,NDGUNG   ,&
             &NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGSAFPH ,NDGENFPH ,&
-            &NPROMA   ,NGPBLKS  ,NDLUNL   ,NDLUXL
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOT
+            &NPROMA   ,NGPBLKS
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NSLBR    ,NFPWIDE  ,NLATPBF
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,&
             &NLSTLAT  ,MYSETA   ,&
@@ -96,6 +96,7 @@ USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,&
 !           polar value and non polar values are stored in the elements
 !           1 to NGPTOTG.
 !        R. El Khatib 98-12-15 : cleanups
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 #endif
 
@@ -283,7 +284,7 @@ IF (LMESSP) THEN
     IF (NPROC > 1) THEN
       CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,NFPRPT,&
        &NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,&
-       &NFPCOMM,INF,ZDATAI2)
+       &NFPCOMM,INF,.FALSE.,ZDATAI2)
     ENDIF
     CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,INF,ZDATAI2,ZPARFP1)
 
@@ -366,9 +367,7 @@ ELSE
 
 !          *** Extraction by EXTGPF, then transfer data in a buffer ZDATAI.
 
-!         * ZREAL is allocated with NDLON*(NDGLG+2) for consistency with 
-!           EXTGPF, but the actual useful dimension is NGPTOTG.
-    ALLOCATE(ZREAL(NDLON*(NDGLG+2),INF))
+    ALLOCATE(ZREAL(NGPTOTG,INF))
     ALLOCATE(ZREEL(NGPTOT,INF))
 
     CALL EXTGPF(INF,KFLD,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,&

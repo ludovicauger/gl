@@ -44,6 +44,7 @@ SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !        Original  : 98-01-01
 !        E. Holm   : 98-03-15 Ozone included (in call only).
 !        E. Holm   : 98-03-25 Ozone included in program.
+!        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
 !     ------------------------------------------------------------------
 
 
@@ -54,7 +55,7 @@ USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,LSPO3
 USE YOMCT0   , ONLY : NPRTRW
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : NPRCIDS  ,NUMPP    ,NPTRMS   ,NALLMS   ,&
-            &MYSENDA  ,MYRECVA  ,NCOMBFLEN
+            &NCOMBFLEN,MYSETV,MYSETW
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGEIGMD
 USE YOMJG    , ONLY : FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,&

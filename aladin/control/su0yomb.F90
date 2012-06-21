@@ -239,6 +239,7 @@ ENDIF
 IF (LELAM) THEN
   WRITE(NULOUT,*) '---- Set up Aladin geometry, part 2 -',CLINE
   CALL SUEGEO2(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+  IF (ICONF == 1) CALL SUEVARGP
 ENDIF
 
 !     Initialize Laplace space constants commons

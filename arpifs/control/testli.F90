@@ -52,17 +52,20 @@ SUBROUTINE TESTLI
 !                              radiation of Meteo-France
 !        E.Holm     : 98-04-26 Ozone included
 !        C.Temperton: 99-06-18 Code change to avoid compiler problem on SGI
+!        C.Fischer  : 00-01-11 Add nonhydrostatic option and correct DM
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,LSPO3
-USE YOMCT0   , ONLY : LELAM    ,NSTOP
+USE YOMCT0   , ONLY : LELAM    ,NSTOP    ,NCONF   ,N2DINI,&
+            &LNHDYN  ,NPROC
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : NVADIM   ,VAZX
 USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YEMECAIN , ONLY : ECAIN    ,ECAININ
+USE YOMSP    , ONLY : SPOR
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMRCOEF , ONLY : LRCOEF   ,LIORC    ,LTLADDIA
@@ -76,16 +79,40 @@ TYPE (DISTRIBUTED_VECTOR) ZVATRA(8)
 REAL_B :: ZVATRA_ND(NVADIM,8)
 REAL_B :: ZVAZX(NVADIM)
 
+      INTERFACE
+#include "sugridf.h"
+      END INTERFACE
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INMAS, IPARA, ISTOP, JJ, JLAMDA, JNME
+INTEGER_M :: INMAS, IPARA, ISTOP, JJ, JLAMDA, JNME, IPST, IPEND
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZVALU
+
+LOGICAL LLFIRST, LLINOR, LLSPOR, LLSHW, LLVEQ, LLGRW,LL2D
+
+!     ------------------------------------------------------------------
+
+!*       0.    Set-up LL2D (2D model switch).
+!              ------------------------------
+
+LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
+ &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
+ &NCONF == 821
+LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
+ &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
+LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
+ &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
+LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
 
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZATIONS.
 !              ----------------
+LLFIRST=.FALSE.
+LLINOR=.FALSE.
+LLSPOR=.FALSE.
+
 DO JJ=1,8
   CALL ALLOCATE_VECTOR(ZVATRA(JJ),NVADIM)
 ENDDO
@@ -176,7 +203,15 @@ ENDIF
 !*       2.    LOOP OVER LAMBDA ( PERT. = LAMBDA * BASIC PERT. )
 !              -------------------------------------------------
 
-DO JLAMDA=10,0,-1
+IF(LNHDYN) THEN
+  IPST=11
+  IPEND=1
+ELSE
+  IPST=10
+  IPEND=0
+ENDIF
+
+DO JLAMDA=IPST,IPEND,-1
 
 !*       2.1   COMPUTATION OF ( STATE + PERT )
 
@@ -191,6 +226,11 @@ DO JLAMDA=10,0,-1
     CALL CAIN(ZVATRA(4))
   ENDIF
   N1HIS=0
+
+  IF (.NOT.LELAM .AND. .NOT.((N2DINI == 1) .AND. LL2D)) THEN
+    CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
+  ENDIF 
+
   CALL CNT3
   N1HIS=1
   IF (LELAM) THEN
@@ -213,7 +253,7 @@ DO JLAMDA=10,0,-1
 ! END WHERE
 ! *** ... so I replaced it by the following:  (C.T.)
 
-  DO JJ=ZVATRA(8)%LOCAL_START,ZVATRA(8)%LOCAL_END
+  DO JJ=ZVATRA(3)%LOCAL_START,ZVATRA(3)%LOCAL_END
     IF (ZVATRA(3)%LOCAL(JJ) == _ZERO_) THEN
       ZVATRA(8)%LOCAL(JJ)=-5555555555._JPRB
     ELSE
@@ -268,6 +308,22 @@ DO JLAMDA=10,0,-1
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
     ELSEIF(JNME <= 5*IPARA .AND. LSPO3) THEN
       WRITE(UNIT=NULOUT,FMT='('' OZONE  I = '',I6,'' RAT = '',&
+       &E22.16,2X,&
+       &7(E11.5,1X))')&
+       &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
+       &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
+       &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
+       &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
+    ELSEIF(JNME <= 5*IPARA .AND. LNHDYN) THEN
+      WRITE(UNIT=NULOUT,FMT='('' PRES. DEP.  I = '',I6,'' RAT = '',&
+       &E22.16,2X,&
+       &7(E11.5,1X))')&
+       &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
+       &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
+       &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
+       &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
+    ELSEIF(JNME <= 6*IPARA .AND. LNHDYN) THEN
+      WRITE(UNIT=NULOUT,FMT='('' VERT. DIV.  I = '',I6,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&

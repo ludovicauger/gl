@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE SUPHY0(KULOUT)
 
 !**** *SUPHY0*   - Initialize common YOMPHY0 physics atmospheric

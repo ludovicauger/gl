@@ -79,6 +79,7 @@ SUBROUTINE PREINT(KDLEN,KLEN,KSET,POROG,&
 !     M. Fisher   96-05-16 : Fill from GOMU5, etc. if in tangent linear
 !     E.Andersson 97-11-14 : GOM-variables more flexible
 !     E.Andersson 99-07-02 : Incorporate clouds
+!     F.Chevallier00-03-24 : Initialisation of ozone for RTTOV
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -191,6 +192,9 @@ ENDDO
 DO JOBS = 1,ILEN
   IABNOB = MABNOB(JOBS,ISET)
   IPOSM  = MAPOMM(IABNOB)
+
+! Initialisation of ozone for RTTOV
+  PO3F5(JOBS,1:NFLEVG) = 1.e-07
 
   IF(IOBSTYPE == NSATEM) THEN
     IF (LTLINT.AND.LOBSTL) THEN

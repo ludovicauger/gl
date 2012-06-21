@@ -77,8 +77,7 @@ SUBROUTINE FPSCAW(KFRSTLOFF,&
 !          KBUFP      - position of the latitudes in the buffer.
 !                       Used only if not distributed memory.
 !          KW         - kind of interpolation.
-!                       = 3 ==> 12 points interpolation
-!                       = 1 ==> bilinear interpolation
+!                       = 3 ==> 12 or 4 points interpolation
 !                       = 0 ==> buffer transfers instead of interpolations
 !          KGL1       - first (local) latitude in working packet.
 !          KLONN      - DM-local 'ilon' of the point numbered 13.
@@ -121,8 +120,9 @@ SUBROUTINE FPSCAW(KFRSTLOFF,&
 !         The consequence is that the two dummy arguments LDPOLMODEL,LDPOLFPOS
 !         disappear (always false), dummy argument KDGLG becomes useless and
 !         disappears.
-
-!     ------------------------------------------------------------------
+!
+!        Modified : 2000-03-01 by  Jaouad Boutahar (bilinear interpolation)
+!     ----------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
@@ -182,7 +182,7 @@ ENDIF
 !*       2.    COMPUTE ADRESSES
 !              ----------------
 
-IF (KW == 0) THEN
+IF (KW  == 0) THEN
 
 !        2.1  Pointer for  buffer transfer
 
@@ -193,31 +193,9 @@ IF (KW == 0) THEN
 
   ENDDO
 
-ELSEIF (KW == 1) THEN
+ELSEIF (KW  == 3) THEN
 
-!        2.2  Pointer for bilinear interpolations.
-
-  DO JLEN=KSTART,KEND
-
-!         * Latitude of point 1:
-    ILA1G=KLA(JLEN)+KFRSTLOFF
-    ILA1=MIN(MAX(ILA1G,KDGUN),KDGUX)-KFRSTLOFF
-
-!         * Latitude of point 3:
-    ILA2G =ILA1G+1
-    ILA2=MIN(MAX(ILA2G,KDGUN),KDGUX)-KFRSTLOFF
-
-    ILO1=MIN(MAX(KLON(JLEN),KDLUN-1),KDLUX-1)
-    ILO2=MIN(MAX(KLOS(JLEN),KDLUN-1),KDLUX-1)
-
-    KL0(JLEN,1)=IADDR(ILA1)+KFPEXT(ILO1,ILA1)
-    KL0(JLEN,2)=IADDR(ILA2)+KFPEXT(ILO2,ILA2)
-
-  ENDDO
-
-ELSEIF (KW == 3) THEN
-
-!        2.3  Pointer for 12 points interpolations.
+!        2.2  Pointer for 12 points interpolations and bilinear interpolation.
 
   DO JLEN=KSTART,KEND
 
@@ -252,6 +230,7 @@ ELSEIF (KW == 3) THEN
 ELSE
   CALL ABOR1('FPSCAW : INTERNAL ERROR ON KW')
 ENDIF
+
 
 !     ----------------------------------------------------------------
 

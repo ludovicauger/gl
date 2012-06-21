@@ -7,7 +7,8 @@ USE YOMDPHY  , ONLY : NGP
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
             &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
             &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
-            &RALPD    ,RBETD    ,RGAMD
+            &RALPD    ,RBETD    ,RGAMD    ,RD       ,RG    ,RKAPPA
+
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
             &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
@@ -80,6 +81,7 @@ USE PTRGPD   , ONLY : MVFITM
 !        M.Fisher  96-12-13 - Removed SUSHFCE from JGNR.
 !        A.Simmons 96-11-04 - Remove setting of low stratospheric errors
 !        Per Unden 97-03-04 - Use Tetens formula wirh new constants
+!        A.Simmons 99-10-25 - Set low errors above lapse-rate tropopause
 
 !     ------------------------------------------------------------------
 #endif
@@ -95,10 +97,13 @@ REAL_B,TARGET  :: ZFCE   (NPROMA,NOFCEF)
 REAL_B,POINTER :: ZFCEQ  (:,:)
 
 
+INTEGER_B :: ILTROP(NPROMA)
+INTEGER_B :: ILEVM2
 
 REAL_B :: ZPRSHO(NPROMA,0:NFLEVG)
 REAL_B :: ZPRSFO(NPROMA,NFLEVG)
 REAL_B :: ZGP (NPROMA,NGP)
+REAL_B :: ZSTAB
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, IENDC, IPCT, IST, ISTC, JLEV, JROF, IDUM
@@ -232,20 +237,43 @@ ENDIF
 !     TRAPPING OF WATER VAPOUR BY THE TROPOPAUSE.
 !     CHOSE A VERY LOW VALUE TO INHIBIT DRIFT
 
+!     USE LAPSE_RATE DEFINITION TO DETERMINE TROPOPAUSE
+
+ILEVM2=NFLEVG-2
+DO JROF=IST,IEND
+   ILTROP(JROF)=ILEVM2
+ENDDO
+
+DO JLEV=1,ILEVM2
+   DO JROF=IST,IEND
+      IF (ZPRSFO(JROF,JLEV) >= 7.E3_JPRB .AND.&
+        &    ZPRSFO(JROF,JLEV) <= 5.E4_JPRB) THEN
+             ZSTAB=ZPRSFO(JROF,JLEV+1)*(PTT0(JROF,JLEV+2)-PTT0(JROF,JLEV))/&
+        &   (PTT0(JROF,JLEV+1)*(ZPRSFO(JROF,JLEV+2)-ZPRSFO(JROF,JLEV)))+&
+        &    RD*PTT0(JROF,JLEV+1)*2.5E-4_JPRB/(RG*RG)
+         IF (ILTROP(JROF) == ILEVM2 .AND. ZSTAB > RKAPPA) THEN
+            ILTROP(JROF)=JLEV
+         ENDIF
+      ELSE IF (ZPRSFO(JROF,JLEV) > 5.E4_JPRB .AND. ILTROP(JROF) == ILEVM2)THEN
+         ILTROP(JROF)=JLEV-1
+      ENDIF
+   ENDDO
+ENDDO
+
 DO JLEV=1,NFLEVG
   DO JROF=IST,IEND
-    IF (ZPRSFO(JROF,JLEV) <  1.0E4_JPRB) THEN
-      ZFCEQ(JROF,JLEV) = 1.25E-8_JPRB
+    IF (JLEV <= ILTROP(JROF)) THEN
+         ZFCEQ(JROF,JLEV) = 1.E-8_JPRB
     ENDIF
-    ZFCEQ(JROF,JLEV) = MAX(ZFCEQ(JROF,JLEV),1.25E-8_JPRB)
+    ZFCEQ(JROF,JLEV) = MAX(ZFCEQ(JROF,JLEV),1.E-8_JPRB)
   ENDDO
 ENDDO
 
 !*       3.3   REDUCE ERRORS AT LOW LEVELS OVER SEA
 
-ZA=0.5_JPRB
+ZA=_HALF_
 ZB=125.E02_JPRB
-ZC=2._JPRB
+ZC=_TWO_
 ZP0=800.E02_JPRB
 DO JLEV=1,NFLEVG
   DO JROF=IST,IEND

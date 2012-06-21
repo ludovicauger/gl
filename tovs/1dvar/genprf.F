@@ -1,7 +1,7 @@
       SUBROUTINE GENPRF(LEXT,ISERIES,ISUBTYPE,P1DIN,NLEV,
      *                  PTSAT,PHUSAT,POZSAT,PPSSAT,PTSSAT,
      *                  PT2SAT,PHU2SAT,PLSSAT,PU10SAT,
-     *                  PV10SAT,NCHAN,KCHAN,PAVX,PSAV,
+     *                  PV10SAT,PEMIS0,NCHAN,KCHAN,PAVX,PSAV,
      *                  PSSV,PCV,PEMIS)
 
 ! ROUTINE.
@@ -64,7 +64,7 @@
       LOGICAL, INTENT(IN)  :: LEXT
       INTEGER, INTENT(IN)  :: NLEV
       INTEGER, INTENT(IN)  :: ISERIES,ISUBTYPE
-      REAL,    INTENT(IN)  :: P1DIN(N1DIN)
+      REAL,    INTENT(IN)  :: P1DIN(N1DIN), PEMIS0(JPTCHAN)
       REAL,    INTENT(IN)  :: PTSAT(NLEV),PHUSAT(NLEV),POZSAT(NLEV)
       REAL,    INTENT(IN)  :: PPSSAT,PTSSAT,PT2SAT,PHU2SAT
       REAL,    INTENT(IN)  :: PLSSAT
@@ -124,27 +124,7 @@
 
       DO ICHAN = 1,NCHAN
 
-        IF ((KCHAN(ICHAN) >= 1) .AND. (KCHAN(ICHAN) <= 20)) THEN  ! set infrared emissivity
-
-          PEMIS(ICHAN) = IEMIS
-
-        ELSE IF ((KCHAN(ICHAN) >= 25) .AND. (KCHAN(ICHAN) <=27)) THEN
-        
-          PEMIS(ICHAN) = IEMIS      ! SSU
-        
-        ELSE IF ((KCHAN(ICHAN) >= 21) .AND. (KCHAN(ICHAN) <=24)) THEN
-
-          IF ((SERIES == 1) .AND. (SUBTYPE == 2)) THEN  ! set surface microwave emissivities
-            IF ((PLSSAT <= 0.5) .AND. (PTSSAT > 271.45)) THEN
-              PEMIS(ICHAN) = 0.6        ! Water (put Grody's routine here)
-            ELSE
-              PEMIS(ICHAN) = 0.9        ! Ice/Land
-            ENDIF
-          ELSE
-            PEMIS(ICHAN) = YEMIS 
-          ENDIF
-
-        END IF
+          PEMIS(ICHAN) = PEMIS0(KCHAN(ICHAN))
 
       END DO
 

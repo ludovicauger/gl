@@ -2,7 +2,7 @@ SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,PLATIN,KAFPB,KPKTBUF,&
                     &PTMERGL,PTSIN,PLSMIN,PTSOUT,PLSMOUT,KLSIM,&
                     &KBINL,KLEN,KLA,KL0,&
                     &PDLAT,PDLO,PDLO1,PDLO2,PDLO3,&
-                    &PWXX)
+                    &KICLAC,PWXX)
 
 #ifdef DOC
 !**** *SUHOWLSM* - Compute the weights of nearest points.
@@ -99,7 +99,8 @@ SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,PLATIN,KAFPB,KPKTBUF,&
 !     OUTPUT:
 !      PWXX      : Weights array.
 !                  (DM-local).
-
+!      KICLAC    : Indicator for Lake/Islands
+!                  (DM-local).
 !        Implicit arguments :
 !        --------------------
 !        none
@@ -130,11 +131,14 @@ SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,PLATIN,KAFPB,KPKTBUF,&
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         -> dummy arguments LDPOLMODEL,LDPOLFPOS become always .false. and
 !            disappear, dummy argument KDGLG becomes useless and disappears.
-
-!--------------------------------------------------------------------
+!        Modified 2000-03-01 by J.Boutahar new treatment of the Lakes in Fullpos
+!----------------------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
+
+USE YOMFPC   , ONLY : LFPLAKE
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -151,6 +155,7 @@ REAL_B,INTENT(IN) :: PTSOUT(KLEN)
 REAL_B,INTENT(IN) :: PLSMOUT(KLEN)
 INTEGER_M,INTENT(IN) :: KLA(KLEN)
 INTEGER_M,INTENT(IN) :: KL0(KLEN,0:3)
+INTEGER_M,INTENT(OUT) :: KICLAC(KLEN)
 REAL_B,INTENT(IN) :: PDLAT(KLEN)
 REAL_B,INTENT(IN) :: PDLO (KLEN)
 REAL_B,INTENT(IN) :: PDLO1(KLEN)
@@ -163,6 +168,9 @@ INTEGER_M :: ILA1G, ILA2G, ILA3G, ILAG, IMKIN1, IMKIN10,&
              &IMKIN11, IMKIN12, IMKIN2, IMKIN3, IMKIN4, &
              &IMKIN5, IMKIN6, IMKIN7, IMKIN8, IMKIN9, IMKOUT, &
              &JLEN
+
+INTEGER_M :: ILACISOLE ! counter of isolated lakes
+INTEGER_M :: ILEISOLE  ! counter of isolated islands
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLAT, ZDLO,&
@@ -181,6 +189,8 @@ REAL_B :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLAT, ZDLO,&
 !           ----------------
 
 ZEPSIL=1.E-5_JPRB
+ILACISOLE=0
+ILEISOLE=0
 
 !     ---------------------------------------------------------------------
 
@@ -202,6 +212,33 @@ IF (KBINL == 1) THEN
     ZWLSI14=0._JPRB
     ZWLSI15=0._JPRB
     ZWLSI17=0._JPRB
+
+    IF (LFPLAKE) THEN
+!     Land-sea nature of surrounding points and of the target point itself :
+      IMKOUT=NINT(PLSMOUT(JLEN))
+      IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
+      IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
+      IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
+      IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
+      IF (IMKIN1 /= IMKOUT.AND.IMKIN2 /= IMKOUT.AND.&
+       &IMKIN3 /= IMKOUT.AND.IMKIN4 /= IMKOUT) THEN
+!       surrounding points and target point are not the same kind
+        IF (NINT(PLSMOUT(JLEN))==0)THEN
+!         A lake has been created
+          KICLAC(JLEN)=1
+          ILACISOLE=ILACISOLE+1
+        ELSEIF (NINT(PLSMOUT(JLEN))==1) THEN
+!         An island has been created
+          KICLAC(JLEN)=2
+          ILEISOLE=ILEISOLE+1
+        ENDIF
+      ELSE
+!       At least one of the surrounding points is the same kind as the target point
+        KICLAC(JLEN)=0
+      ENDIF
+    ELSE
+      KICLAC(JLEN)=0
+    ENDIF
 
 !          * Modification of ZWLSI1 to ZWLSI4, ZWLSI14, ZWLSI15,
 !            ZWLSI17 according to value of the land/sea/ice mask.
@@ -252,6 +289,7 @@ IF (KBINL == 1) THEN
       IF(IMKIN2 /= IMKOUT) ZWLSI2=_ZERO_
       IF(IMKIN3 /= IMKOUT) ZWLSI3=_ZERO_
       IF(IMKIN4 /= IMKOUT) ZWLSI4=_ZERO_
+!
 
     ENDIF
 
@@ -318,6 +356,45 @@ IF (KBINL == 0) THEN
     ZWLSI15=0._JPRB
     ZWLSI16=0._JPRB
     ZWLSI17=0._JPRB
+
+    IF (LFPLAKE) THEN
+!     Land-sea nature of surrounding points and of the target point itself :
+      IMKOUT=NINT(PLSMOUT(JLEN))
+      IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
+      IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
+      IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
+      IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
+      IMKIN5=NINT(PLSMIN(KL0(JLEN,0)+1))
+      IMKIN6=NINT(PLSMIN(KL0(JLEN,0)+2))
+      IMKIN7=NINT(PLSMIN(KL0(JLEN,1)))
+      IMKIN8=NINT(PLSMIN(KL0(JLEN,1)+3))
+      IMKIN9=NINT(PLSMIN(KL0(JLEN,2)))
+      IMKIN10=NINT(PLSMIN(KL0(JLEN,2)+3))
+      IMKIN11=NINT(PLSMIN(KL0(JLEN,3)+1))
+      IMKIN12=NINT(PLSMIN(KL0(JLEN,3)+2))
+      IF (IMKIN1 /= IMKOUT.AND.IMKIN2 /= IMKOUT.AND.&
+       &IMKIN3 /= IMKOUT.AND.IMKIN4 /= IMKOUT.AND.&
+       &IMKIN5 /= IMKOUT.AND.IMKIN6 /= IMKOUT.AND.&
+       &IMKIN7 /= IMKOUT.AND.IMKIN8 /= IMKOUT.AND.&
+       &IMKIN9 /= IMKOUT.AND.IMKIN10 /= IMKOUT.AND.&
+       &IMKIN11 /= IMKOUT.AND.IMKIN12 /= IMKOUT) THEN
+!       surrounding points and target point are not the same kind
+        IF (NINT(PLSMOUT(JLEN))==0)THEN
+!         A lake has been created
+          KICLAC(JLEN)=1
+          ILACISOLE=ILACISOLE+1
+        ELSEIF (NINT(PLSMOUT(JLEN))==1) THEN
+!         An island has been created
+          KICLAC(JLEN)=2
+          ILEISOLE=ILEISOLE+1
+        ENDIF
+      ELSE
+!       At least one of the surrounding points is the same kind as the target point
+        KICLAC(JLEN)=0
+      ENDIF
+    ELSE
+      KICLAC(JLEN)=0
+    ENDIF
 
 !          * Modification of ZWLSI1 to ZWLSI17
 !            according to value of the land/sea/ice mask.
@@ -440,6 +517,7 @@ IF (KBINL == 0) THEN
       IF(IMKIN10 /= IMKOUT) ZWLSI10=_ZERO_
       IF(IMKIN11 /= IMKOUT) ZWLSI11=_ZERO_
       IF(IMKIN12 /= IMKOUT) ZWLSI12=_ZERO_
+!
 
     ENDIF
 
@@ -553,6 +631,8 @@ IF (KBINL == 0) THEN
   ENDDO
 
 ENDIF
+WRITE(UNIT=NULOUT,FMT='('' ILEISOLE = '',I4)')ILEISOLE
+WRITE(UNIT=NULOUT,FMT='('' ILACISOLE = '',I4)')ILACISOLE
 
 !     ---------------------------------------------------------------------
 

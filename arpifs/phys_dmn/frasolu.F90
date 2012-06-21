@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 subroutine frasolu(kidia,kfdia,klon,pgelam,pgemu &
   &,zlon_so,zlat_so &
   &,zlon_lu,zlat_lu &

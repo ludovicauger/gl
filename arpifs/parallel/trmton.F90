@@ -13,13 +13,14 @@ SUBROUTINE TRMTON(KSEFRE,KNCMAX,KFLDSUR,PTAB)
 !       Nettoyage et passage en MPE par V. SARAVANE : OCTOBRE 1995
 !       Ajout de KSEFRE : J. F. Estrade : novembre 95
 !       Doctorizing : M.hamrud,l.Isaksen : february 96
+!       M.Hamrud   : 00-02-02  Removal of MYSENDA etc.
 !-----------------------------------------------------------------------
 
 
 
 #include "tsmbkind.h"
 
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NPROCM   ,MYSENDA  ,MYRECVA
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NPROCM, MYSETV, MYSETW
 USE YOMCT0   , ONLY : NPRTRW
 USE YOMMPI   , ONLY : MREALT
 USE YOMLAP   , ONLY : NACM0
@@ -41,14 +42,19 @@ REAL_B :: ZBUF(KFLDSUR+KSEFRE)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBFLEN, IERR, ILRECV, IPOS, IRECD, IRECV,&
-             &ISEND, ISP, ITAG, JFL, JJPROC, JM, JN
+             &ISEND, ISP, ITAG, JFL, JJPROC, JM, JN,IRECVSETA,ISENDSETA
 
+!    INTEGER FUNCTIONS
+INTEGER_M :: MYSENDSET,MYRECVSET
+
+!     ------------------------------------------------------------------
 
 IBFLEN = KFLDSUR+KSEFRE
 
 DO JJPROC=1,NPRTRW-1
 
-  ISEND = MYSENDA(JJPROC)
+  ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JJPROC)
+  CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
 
 ! Transpose data used on local processor
 
@@ -86,7 +92,8 @@ DO JJPROC=1,NPRTRW-1
 
 ! Receive message (if not empty)
 
-  IRECV = MYRECVA(JJPROC)
+  IRECVSETA=MYRECVSET(NPRTRW,MYSETW,JJPROC)
+  CALL SET2PE(IRECV,0,0,IRECVSETA,MYSETV)
   CALL MPE_RECV(ZBUF,IBFLEN,MREALT,NPRCIDS(IRECV),MTAGMN,0,0,0,&
    &ILRECV,IRECD,ITAG,IERR)
   IF (IERR < 0) CALL ABOR1(' TRMTON : ERROR IN MPE_RECV')

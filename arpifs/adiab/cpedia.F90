@@ -2,12 +2,14 @@ SUBROUTINE CPEDIA(KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRSACC &
  &, PFPLCL ,PFPLCN ,PFPLSL ,PFPLSN &
  &, PFRSO  ,PFRSOD ,PFRTH  ,PFRTHD &
  &, PDIFTS ,PDIFTQ ,PSTRTU ,PSTRTV &
- &, PFCLL  ,PFCLN  ,PTCLS &
+ &, PFCLL  ,PFCLN  ,PTCLS  ,PISUND &
  &, PVDIS  ,PVDISG ,PUSTRG &
  &, PVSTRG ,PRUISS ,PRUISP &
  &, PRESH  ,PRESF  ,PDELP &
  &, PT     ,PQ     ,PO3    ,PL     ,PI     ,POROG  &
- &, PDLSP  ,PDCP   ,PDSF   ,PDBLD &
+ &, PDLSP  ,PDCP   ,PDSF   ,PDBLD  ,PSUND &
+ &, PITTRC ,PITSRC ,PISTRC ,PISSRC ,PIES, PISMLT, PI10FG, PILSPF&
+ &, PVTTRC ,PVTSRC ,PVSTRC ,PVSSRC ,PVES, PVSMLT, PV10FG, PVLSPF&
  &, PDSSHF ,PDSLHF ,PDMSL &
  &, PDSSR  ,PDSTR  ,PDSSRD ,PDSTRD ,PDTSR  ,PDTTR  &
  &, PDEWSS ,PDNSSS ,PDE    ,PDLGWS &
@@ -60,6 +62,15 @@ SUBROUTINE CPEDIA(KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRSACC &
 !        PL       : Cloud liquid water
 !        PI       : Cloud ice
 !        POROG    : orography
+!        PITTRC   : top thermal radiation clear sky
+!        PITSRC   : top solar radiation clear sky
+!        PISTRC   : surface thermal radiation clear sky
+!        PISSRC   : surface solar radiation clear sky 
+!        PIES     : snow evaporation
+!        PISMLT   : snow melt
+!        PI10FG   : gust a 10 m
+!        PILSPF   : large scale precipitation fraction
+
 
 !        PDLSP    : large scale precipitation             (output)
 !        PDCP     : convective precipitation              (output)
@@ -94,6 +105,14 @@ SUBROUTINE CPEDIA(KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRSACC &
 !        PDTCW    : total column water (all phases)       (output)
 !        PDTCWV   : total column water vapour             (output)
 !        PDTCO3   : total column ozone                    (output)
+!        PVTTRC   : top thermal radiation clear sky       (output)
+!        PVTSRC   : top solar radiation clear sky         (output)
+!        PVSTRC   : surface thermal radiation clear sky   (output)
+!        PVSSRC   : surface solar radiation clear sky     (output)
+!        PVES     : snow evaporation                      (output)
+!        PVSMLT   : snow melt                             (output)
+!        PV10FG   : gust a 10 m                           (output)
+!        PVLSPF   : large scale precipitation fraction    (output)
 
 
 !        --------------------
@@ -118,6 +137,8 @@ SUBROUTINE CPEDIA(KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRSACC &
 !      Modification : 93-09-15 M.Hamrud/P.Viterbo (more fields)
 !      Modification : 94-04-26 M.Hamrud (max and min temp. mod.)
 !      Modification : 96-06-04 D.Dent   (reset accumulated fluxes)
+!      Modification : 99-03-26 J.Teixeira  (surface tiling)
+!      Modified     : 00-03-06 by A.Beljaars: PP of TTRC,TSRC,STRC,SSRC,ES,SMLT,10FG,LSPF
 
 !     ------------------------------------------------------------------
 
@@ -186,6 +207,12 @@ REAL_B :: ZTB    (KPROMA),ZPRESBH(KPROMA),ZPRESBF(KPROMA)
 REAL_B :: ZTSTAR (KPROMA),ZT0    (KPROMA)
 REAL_B :: ZWCH   (KPROMA,0:NFLEVG)
 REAL_B :: ZWVLI  (KPROMA,NFLEVG)
+REAL_B :: PISUND (KPROMA) , PSUND(KPROMA)
+
+REAL_B :: PITTRC(KPROMA),PITSRC(KPROMA),PISTRC(KPROMA),PISSRC(KPROMA)&
+        &,PIES  (KPROMA),PISMLT(KPROMA),PI10FG(KPROMA),PILSPF(KPROMA)&
+        &,PVTTRC(KPROMA),PVTSRC(KPROMA),PVSTRC(KPROMA),PVSSRC(KPROMA)&
+        &,PVES  (KPROMA),PVSMLT(KPROMA),PV10FG(KPROMA),PVLSPF(KPROMA)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IMN2T, IMX2T, JK, JROF
@@ -226,6 +253,16 @@ IF(LDRSACC.AND.(LDFSTEP.OR.LDMLPP)) THEN
     PDSTRD(JROF)= PFRTHD(JROF)       *TSTEP
     PDTSR (JROF)= PFRSO (JROF,0     )*TSTEP
     PDTTR (JROF)= PFRTH (JROF,0     )*TSTEP
+    PSUND (JROF)= PISUND(JROF)       *TSTEP
+
+    PVTTRC(JROF)= PITTRC(JROF)       *TSTEP
+    PVTSRC(JROF)= PITSRC(JROF)       *TSTEP
+    PVSTRC(JROF)= PISTRC(JROF)       *TSTEP
+    PVSSRC(JROF)= PISSRC(JROF)       *TSTEP
+    PVES  (JROF)= PIES  (JROF)       *TSTEP
+    PVSMLT(JROF)= PISMLT(JROF)       *TSTEP
+    PVLSPF(JROF)= PILSPF(JROF)       *TSTEP
+
   ENDDO
 ELSE
 
@@ -251,6 +288,16 @@ ELSE
     PDSTRD(JROF)=PDSTRD(JROF)+ PFRTHD(JROF)       *TSTEP
     PDTSR (JROF)=PDTSR (JROF)+ PFRSO (JROF,0     )*TSTEP
     PDTTR (JROF)=PDTTR (JROF)+ PFRTH (JROF,0     )*TSTEP
+    PSUND (JROF)=PSUND (JROF)+ PISUND(JROF)       *TSTEP
+
+    PVTTRC(JROF)=PVTTRC(JROF)+ PITTRC(JROF)       *TSTEP
+    PVTSRC(JROF)=PVTSRC(JROF)+ PITSRC(JROF)       *TSTEP
+    PVSTRC(JROF)=PVSTRC(JROF)+ PISTRC(JROF)       *TSTEP
+    PVSSRC(JROF)=PVSSRC(JROF)+ PISSRC(JROF)       *TSTEP
+    PVES  (JROF)=PVES  (JROF)+ PIES  (JROF)       *TSTEP
+    PVSMLT(JROF)=PVSMLT(JROF)+ PISMLT(JROF)       *TSTEP
+    PVLSPF(JROF)=PVLSPF(JROF)+ PILSPF(JROF)       *TSTEP
+
   ENDDO
 
 ENDIF
@@ -274,8 +321,10 @@ DO JROF=KIDIA,KFDIA
 
   IF(LLMX2TPP.OR.LDFSTEP) THEN
     PDMX2T  (JROF) = PTCLS (JROF)
+    PV10FG  (JROF) = PI10FG(JROF)
   ELSE
     PDMX2T  (JROF) = MAX(PTCLS (JROF),PDMX2T(JROF))
+    PV10FG  (JROF) = MAX(PI10FG(JROF),PV10FG(JROF))
   ENDIF
   IF(LLMN2TPP.OR.LDFSTEP) THEN
     PDMN2T  (JROF) = PTCLS (JROF)

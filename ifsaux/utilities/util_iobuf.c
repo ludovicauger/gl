@@ -16,7 +16,9 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-extern FILE *pbfp(long khandle);
+typedef int integer4;
+
+extern FILE *pbfp(integer4 khandle);
 
 #ifdef RS6K
 #define util_alloc_iobuf_  util_alloc_iobuf
@@ -48,12 +50,12 @@ static void allocate_iobuf_data()
   }
 }
 
-void util_alloc_iobuf_(long *khandle,      /* Already opened file handle */
-		 long *ibufsize,     /* 0      : "no" buffering => use system defaults & return
+void util_alloc_iobuf_(integer4 *khandle,      /* Already opened file handle */
+		 integer4 *ibufsize,     /* 0      : "no" buffering => use system defaults & return
 					n  < 0 : device specific optimal buffer size is allocated 
 					n  > 0 : full buffering up to n bytes
 					n != 0 : User provides the buffer space for setvbuf() */
-		 long *kret)         /* Return value: 0 = successful */
+		 integer4 *kret)         /* Return value: 0 = successful */
 {
   struct stat buf;
   FILE *fp = pbfp(*khandle);
@@ -107,8 +109,8 @@ void util_alloc_iobuf_(long *khandle,      /* Already opened file handle */
 }
 
 
-void util_free_iobuf_(long *khandle,  /* Already opened file handle */
-		      long *kret)     /* Return value: 0 = successful */
+void util_free_iobuf_(integer4 *khandle,  /* Already opened file handle */
+		      integer4 *kret)     /* Return value: 0 = successful */
 {
   FILE *fp = pbfp(*khandle);
   int fildes = fileno(fp);

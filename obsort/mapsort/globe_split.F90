@@ -223,7 +223,7 @@ do i=1,vnprocA
 
   split_box(NW_lon,i,1) = 0
 
-#ifndef FUJITSU
+#ifndef VPP
   write(log_io,'(1x,a,1x,i4,1x,f15.2,1x,i12,1x,f15.2)')&
    &'>>> i, wtotalB(i), nobsB(i), wstripB =',&
    &i, wtotalB(i), nobsB(i), wstripB

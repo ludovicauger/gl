@@ -1,0 +1,406 @@
+SUBROUTINE LAITRITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
+                 &,KFLDN,KFLDX,KBUF &
+                 &,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,KL0 &
+                 &,PDVER,PVINTW,PDVER5,PVINTW5 &
+                 &,PXSL,PXSL5,PXF,PXF5)
+
+#ifdef DOC
+!**** *LAITRITL - semi-LAgrangian scheme:   (tangent-linear version)
+!                 TRI-dimensional 32 points interpolations.
+
+!     Purpose.
+!     --------
+!       Performs tri-dimensional 32 points interpolations.
+
+!**   Interface.
+!     ----------
+!        *CALL* *LAITRITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV
+!                      ,KFLDN,KFLDX,KBUF
+!                      ,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,KL0
+!                      ,PDVER,PVINTW,PDVER5,PVINTW5
+!                      ,PXSL,PXSL5,PXF,PXF5)
+
+!        Explicit arguments :
+!        --------------------
+
+!        INPUT:
+!          KPROMA  - horizontal dimension for grid-point quantities.
+!          KPROMB  - horizontal dimension for interpolation point
+!                    quantities.
+!          KSTART  - first element of arrays where
+!                    computations are performed.
+!          KPROF   - depth of work.
+!          KFLEV   - vertical dimension.
+!          KFLDN   - number of the first field.
+!          KFLDX   - number of the last field.
+!          KBUF    - number of buffers.
+!          PDLAT   - weight (distance) for horizontal linear interpolation
+!                    on a same latitude.
+!          PCLA    - weights (distances) for horizontal cubic interpolation
+!                    on a same latitude.
+!          PDLO    - weights (distances) for horizontal cubic interpolation
+!                    on a same longitude.
+!---------------------- trajectory variables --------------------------
+!          PDLAT5  - weight (distance) for horizontal linear interpolation
+!                    on a same latitude.
+!          PCLA5   - weights (distances) for horizontal cubic interpolation
+!                    on a same latitude.
+!          PDLO5   - weights (distances) for horizontal cubic interpolation
+!                    on a same longitude.
+!----------------------------------------------------------------------
+!          KL0     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          PDVER   - weights for linear vertical interpolation (not used!)
+!          PVINTW  - weights for cubic vertical interpolation
+!---------------------- trajectory variables --------------------------
+!          PDVER5  - weights for linear vertical interpolation (not used!)
+!          PVINTW5 - weights for cubic vertical interpolation
+!----------------------------------------------------------------------
+!          PXSL    - semi-lagrangian variable.
+!          PXSL5   - semi-lagrangian variable.   (trajectory)
+
+!        OUTPUT:
+!          PXF     - interpolated variable.
+!          PXF5    - interpolated variable.   (trajectory)
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!        No external.
+!        Called by LARCINTL.
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        C. Temperton (ECMWF)
+
+!     Modifications.
+!     --------------
+!        Original : 99/07/07
+!     ------------------------------------------------------------------
+#endif
+!     INPUT:
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUF
+INTEGER_M :: KFLDN
+INTEGER_M :: KFLDX
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KPROMB
+INTEGER_M :: KSTART
+
+REAL_B :: PDLAT(KPROMB,KFLEV)
+REAL_B :: PCLA (KPROMB,KFLEV,2:4)
+REAL_B :: PDLO (KPROMB,KFLEV,0:3)
+REAL_B :: PDLAT5(KPROMB,KFLEV)
+REAL_B :: PCLA5 (KPROMB,KFLEV,2:4)
+REAL_B :: PDLO5 (KPROMB,KFLEV,0:3)
+INTEGER_M :: KL0(KPROMB,KFLEV,0:3)
+REAL_B :: PDVER(KPROMB,KFLEV)
+REAL_B :: PVINTW(KPROMB,KFLEV,2:4)
+REAL_B :: PDVER5(KPROMB,KFLEV)
+REAL_B :: PVINTW5(KPROMB,KFLEV,2:4)
+REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+REAL_B :: PXSL5(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+!     OUTPUT:
+REAL_B :: PXF (KPROMB,KFLEV)
+REAL_B :: PXF5(KPROMB,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IV0L1, IV0L2, IV1L0, IV1L1, IV1L2, IV1L3,&
+             &IV2L0, IV2L1, IV2L2, IV2L3, IV3L1, IV3L2, &
+             &JLEV, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: PD, ZCLA2, ZCLA3, ZCLA4, ZDLAT, ZDLO, ZDLO1,&
+          &ZDLO2, ZDLO3, ZDVER, ZF111, ZF112, ZF121, &
+          &ZF122, ZF211, ZF212, ZF221, ZF222, ZII, ZIILO1, &
+          &ZIILO2, ZIS, ZISLO, ZISLO1, ZISLO2, ZISLO3, &
+          &ZSI, ZSILO, ZSILO1, ZSILO2, ZSILO3, ZSS, &
+          &ZSSLO1, ZSSLO2, &
+          &ZCLA25, ZCLA35, ZCLA45, ZDLAT5, ZDLO5, ZDLO15,&
+          &ZDLO25, ZDLO35, ZDVER5, ZF1115, ZF1125, ZF1215, &
+          &ZF1225, ZF2115, ZF2125, ZF2215, ZF2225, ZII5, ZIILO15, &
+          &ZIILO25, ZIS5, ZISLO5, ZISLO15, ZISLO25, ZISLO35, &
+          &ZSI5, ZSILO5, ZSILO15, ZSILO25, ZSILO35, ZSS5, &
+          &ZSSLO15, ZSSLO25
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FCLO1
+REAL_B :: FCLO2
+REAL_B :: FCLO3
+REAL_B :: FCLO4
+REAL_B :: FDCLO1
+REAL_B :: FDCLO2
+REAL_B :: FDCLO3
+REAL_B :: FDCLO4
+
+
+!     FUNCTIONS:
+FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)/6._JPRB
+FCLO2(PD)= _HALF_*(PD+_ONE_)*(PD-_TWO_)*(PD-_ONE_)
+FCLO3(PD)=-_HALF_*(PD+_ONE_)*(PD-_TWO_)* PD
+FCLO4(PD)=PD*(PD-_ONE_)*(PD+_ONE_)/6._JPRB
+FDCLO1(PD)=-(3._JPRB*PD*(PD-_TWO_)+_TWO_)/6._JPRB
+FDCLO2(PD)= _HALF_*(3._JPRB*PD*PD-4._JPRB*PD-_ONE_)
+FDCLO3(PD)=-_HALF_*(3._JPRB*PD*PD-_TWO_*PD-_TWO_)
+FDCLO4(PD)=(3._JPRB*PD*PD-_ONE_)/6._JPRB
+
+!     ------------------------------------------------------------------
+
+!*       1.    INTERPOLATIONS.
+!              ---------------
+
+
+IV0L1=1
+IV0L2=2
+IV1L0=  KPROMA
+IV1L1=1+KPROMA
+IV1L2=2+KPROMA
+IV1L3=3+KPROMA
+IV2L0=IV1L0+KPROMA
+IV2L1=IV1L1+KPROMA
+IV2L2=IV1L2+KPROMA
+IV2L3=IV1L3+KPROMA
+IV3L1=IV2L1+KPROMA
+IV3L2=IV2L2+KPROMA
+
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
+
+    ZDLAT =PDLAT(JROF,JLEV)
+    ZDLAT5=PDLAT5(JROF,JLEV)
+
+    ZCLA2 =PCLA(JROF,JLEV,2)
+    ZCLA3 =PCLA(JROF,JLEV,3)
+    ZCLA4 =PCLA(JROF,JLEV,4)
+    ZCLA25=PCLA5(JROF,JLEV,2)
+    ZCLA35=PCLA5(JROF,JLEV,3)
+    ZCLA45=PCLA5(JROF,JLEV,4)
+
+    ZDLO  =PDLO(JROF,JLEV,0)
+    ZDLO1 =PDLO(JROF,JLEV,1)
+    ZDLO2 =PDLO(JROF,JLEV,2)
+    ZDLO3 =PDLO(JROF,JLEV,3)
+    ZDLO5 =PDLO5(JROF,JLEV,0)
+    ZDLO15=PDLO5(JROF,JLEV,1)
+    ZDLO25=PDLO5(JROF,JLEV,2)
+    ZDLO35=PDLO5(JROF,JLEV,3)
+
+    ZF111=PXSL(KL0(JROF,JLEV,1)+IV1L1)
+    ZF211=PXSL(KL0(JROF,JLEV,1)+IV1L2)
+    ZF121=PXSL(KL0(JROF,JLEV,2)+IV1L1)
+    ZF221=PXSL(KL0(JROF,JLEV,2)+IV1L2)
+    ZF112=PXSL(KL0(JROF,JLEV,1)+IV2L1)
+    ZF212=PXSL(KL0(JROF,JLEV,1)+IV2L2)
+    ZF122=PXSL(KL0(JROF,JLEV,2)+IV2L1)
+    ZF222=PXSL(KL0(JROF,JLEV,2)+IV2L2)
+
+    ZF1115=PXSL5(KL0(JROF,JLEV,1)+IV1L1)
+    ZF2115=PXSL5(KL0(JROF,JLEV,1)+IV1L2)
+    ZF1215=PXSL5(KL0(JROF,JLEV,2)+IV1L1)
+    ZF2215=PXSL5(KL0(JROF,JLEV,2)+IV1L2)
+    ZF1125=PXSL5(KL0(JROF,JLEV,1)+IV2L1)
+    ZF2125=PXSL5(KL0(JROF,JLEV,1)+IV2L2)
+    ZF1225=PXSL5(KL0(JROF,JLEV,2)+IV2L1)
+    ZF2225=PXSL5(KL0(JROF,JLEV,2)+IV2L2)
+
+!     32 points interpolation.
+
+    ZSSLO15=PXSL5(KL0(JROF,JLEV,1)+IV0L1) + ZDLO15*&
+     &( PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1) )
+    ZSSLO25=PXSL5(KL0(JROF,JLEV,2)+IV0L1) + ZDLO25*&
+     &( PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1) )
+
+    ZSSLO1=PXSL(KL0(JROF,JLEV,1)+IV0L1) + ZDLO15*&
+     &( PXSL(KL0(JROF,JLEV,1)+IV0L2)-PXSL(KL0(JROF,JLEV,1)+IV0L1) )&
+     & +ZDLO1* &
+     &( PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1) )
+    ZSSLO2=PXSL(KL0(JROF,JLEV,2)+IV0L1) + ZDLO25*&
+     &( PXSL(KL0(JROF,JLEV,2)+IV0L2)-PXSL(KL0(JROF,JLEV,2)+IV0L1) )&
+     & +ZDLO2* &
+     &( PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1) )
+
+    ZSILO5 =PXSL5(KL0(JROF,JLEV,0)+IV1L1) + ZDLO5 *&
+     &( PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1) )
+    ZSILO15=PXSL5(KL0(JROF,JLEV,1)+IV1L0)&
+     &+FCLO2(ZDLO15)*&
+     &( ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0) )&
+     &+FCLO3(ZDLO15)*&
+     &( ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0) )&
+     &+FCLO4(ZDLO15)*&
+     &( PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0) )
+    ZSILO25=PXSL5(KL0(JROF,JLEV,2)+IV1L0)&
+     &+FCLO2(ZDLO25)*&
+     &( ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0) )&
+     &+FCLO3(ZDLO25)*&
+     &( ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0) )&
+     &+FCLO4(ZDLO25)*&
+     &( PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0) )
+    ZSILO35=PXSL5(KL0(JROF,JLEV,3)+IV1L1) + ZDLO35*&
+     &( PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1) )
+
+    ZSILO =PXSL(KL0(JROF,JLEV,0)+IV1L1) + ZDLO5 *&
+     &( PXSL(KL0(JROF,JLEV,0)+IV1L2)-PXSL(KL0(JROF,JLEV,0)+IV1L1) )&
+     & +ZDLO * &
+     &( PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1) )
+    ZSILO1=PXSL(KL0(JROF,JLEV,1)+IV1L0)&
+     &+FCLO2(ZDLO15)*&
+     &( ZF111-PXSL(KL0(JROF,JLEV,1)+IV1L0) )&
+     &+FDCLO2(ZDLO15)*ZDLO1*&
+     &( ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0) )&
+     &+FCLO3(ZDLO15)*&
+     &( ZF211-PXSL(KL0(JROF,JLEV,1)+IV1L0) )&
+     &+FDCLO3(ZDLO15)*ZDLO1*&
+     &( ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0) )&
+     &+FCLO4(ZDLO15)*&
+     &( PXSL(KL0(JROF,JLEV,1)+IV1L3)-PXSL(KL0(JROF,JLEV,1)+IV1L0) )&
+     &+FDCLO4(ZDLO15)*ZDLO1*&
+     &( PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0) )
+    ZSILO2=PXSL(KL0(JROF,JLEV,2)+IV1L0)&
+     &+FCLO2(ZDLO25)*&
+     &( ZF121-PXSL(KL0(JROF,JLEV,2)+IV1L0) )&
+     &+FDCLO2(ZDLO25)*ZDLO2*&
+     &( ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0) )&
+     &+FCLO3(ZDLO25)*&
+     &( ZF221-PXSL(KL0(JROF,JLEV,2)+IV1L0) )&
+     &+FDCLO3(ZDLO25)*ZDLO2*&
+     &( ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0) )&
+     &+FCLO4(ZDLO25)*&
+     &( PXSL(KL0(JROF,JLEV,2)+IV1L3)-PXSL(KL0(JROF,JLEV,2)+IV1L0) )&
+     &+FDCLO4(ZDLO25)*ZDLO2*&
+     &( PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0) )
+    ZSILO3=PXSL(KL0(JROF,JLEV,3)+IV1L1) + ZDLO35*&
+     &( PXSL(KL0(JROF,JLEV,3)+IV1L2)-PXSL(KL0(JROF,JLEV,3)+IV1L1) )&
+     & +ZDLO3* &
+     &( PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1) )
+
+    ZISLO5 =PXSL5(KL0(JROF,JLEV,0)+IV2L1) + ZDLO5 *&
+     &( PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1) )
+    ZISLO15=PXSL5(KL0(JROF,JLEV,1)+IV2L0)&
+     &+FCLO2(ZDLO15)*&
+     &( ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0) )&
+     &+FCLO3(ZDLO15)*&
+     &( ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0) )&
+     &+FCLO4(ZDLO15)*&
+     &( PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0) )
+    ZISLO25=PXSL5(KL0(JROF,JLEV,2)+IV2L0)&
+     &+FCLO2(ZDLO25)*&
+     &( ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0) )&
+     &+FCLO3(ZDLO25)*&
+     &( ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0) )&
+     &+FCLO4(ZDLO25)*&
+     &( PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0) )
+    ZISLO35=PXSL5(KL0(JROF,JLEV,3)+IV2L1) + ZDLO35*&
+     &( PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1) )
+
+    ZISLO =PXSL(KL0(JROF,JLEV,0)+IV2L1) + ZDLO5 *&
+     &( PXSL(KL0(JROF,JLEV,0)+IV2L2)-PXSL(KL0(JROF,JLEV,0)+IV2L1) )&
+     & + ZDLO* &
+     &( PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1) )
+    ZISLO1=PXSL(KL0(JROF,JLEV,1)+IV2L0)&
+     &+FCLO2(ZDLO15)*&
+     &( ZF112-PXSL(KL0(JROF,JLEV,1)+IV2L0) )&
+     &+FDCLO2(ZDLO15)*ZDLO1*&
+     &( ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0) )&
+     &+FCLO3(ZDLO15)*&
+     &( ZF212-PXSL(KL0(JROF,JLEV,1)+IV2L0) )&
+     &+FDCLO3(ZDLO15)*ZDLO1*&
+     &( ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0) )&
+     &+FCLO4(ZDLO15)*&
+     &( PXSL(KL0(JROF,JLEV,1)+IV2L3)-PXSL(KL0(JROF,JLEV,1)+IV2L0) )&
+     &+FDCLO4(ZDLO15)*ZDLO1*&
+     &( PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0) )
+    ZISLO2=PXSL(KL0(JROF,JLEV,2)+IV2L0)&
+     &+FCLO2(ZDLO25)*&
+     &( ZF122-PXSL(KL0(JROF,JLEV,2)+IV2L0) )&
+     &+FDCLO2(ZDLO25)*ZDLO2*&
+     &( ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0) )&
+     &+FCLO3(ZDLO25)*&
+     &( ZF222-PXSL(KL0(JROF,JLEV,2)+IV2L0) )&
+     &+FDCLO3(ZDLO25)*ZDLO2*&
+     &( ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0) )&
+     &+FCLO4(ZDLO25)*&
+     &( PXSL(KL0(JROF,JLEV,2)+IV2L3)-PXSL(KL0(JROF,JLEV,2)+IV2L0) )&
+     &+FDCLO4(ZDLO25)*ZDLO2*&
+     &( PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0) )
+    ZISLO3=PXSL(KL0(JROF,JLEV,3)+IV2L1) + ZDLO35*&
+     &( PXSL(KL0(JROF,JLEV,3)+IV2L2)-PXSL(KL0(JROF,JLEV,3)+IV2L1) )&
+     & + ZDLO3* &
+     &( PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1) )
+
+    ZIILO15=PXSL5(KL0(JROF,JLEV,1)+IV3L1) + ZDLO15*&
+     &( PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1) )
+    ZIILO25=PXSL5(KL0(JROF,JLEV,2)+IV3L1) + ZDLO25*&
+     &( PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1) )
+
+    ZIILO1=PXSL(KL0(JROF,JLEV,1)+IV3L1) + ZDLO15*&
+     &( PXSL(KL0(JROF,JLEV,1)+IV3L2)-PXSL(KL0(JROF,JLEV,1)+IV3L1) )&
+     & + ZDLO1* &
+     &( PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1) )
+    ZIILO2=PXSL(KL0(JROF,JLEV,2)+IV3L1) + ZDLO25*&
+     &( PXSL(KL0(JROF,JLEV,2)+IV3L2)-PXSL(KL0(JROF,JLEV,2)+IV3L1) )&
+     & + ZDLO2* &
+     &( PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1) )
+
+    ZSS5   = ZSSLO15 + ZDLAT5 * (ZSSLO25-ZSSLO15)
+    ZSI5   = ZSILO5  + ZCLA25 * (ZSILO15-ZSILO5 )&
+     &+ ZCLA35 * (ZSILO25-ZSILO5 )&
+     &+ ZCLA45 * (ZSILO35-ZSILO5 )
+    ZIS5   = ZISLO5  + ZCLA25 * (ZISLO15-ZISLO5 )&
+     &+ ZCLA35 * (ZISLO25-ZISLO5 )&
+     &+ ZCLA45 * (ZISLO35-ZISLO5 )
+    ZII5   = ZIILO15 + ZDLAT5 * (ZIILO25-ZIILO15)
+
+    ZSS   = ZSSLO1 + ZDLAT5*(ZSSLO2-ZSSLO1) +ZDLAT*(ZSSLO25-ZSSLO15)
+    ZSI   = ZSILO  + ZCLA25* (ZSILO1-ZSILO )&
+     &+ ZCLA35* (ZSILO2-ZSILO )&
+     &+ ZCLA45* (ZSILO3-ZSILO )&
+     &+ ZCLA2 * (ZSILO15-ZSILO5 )&
+     &+ ZCLA3 * (ZSILO25-ZSILO5 )&
+     &+ ZCLA4 * (ZSILO35-ZSILO5 )
+    ZIS   = ZISLO  + ZCLA25* (ZISLO1-ZISLO )&
+     &+ ZCLA35* (ZISLO2-ZISLO )&
+     &+ ZCLA45* (ZISLO3-ZISLO )&
+     &+ ZCLA2 * (ZISLO15-ZISLO5 )&
+     &+ ZCLA3 * (ZISLO25-ZISLO5 )&
+     &+ ZCLA4 * (ZISLO35-ZISLO5 )
+    ZII   = ZIILO1 + ZDLAT5*(ZIILO2-ZIILO1) +ZDLAT*(ZIILO25-ZIILO15)
+
+    PXF5(JROF,JLEV)=      ZSS5 &
+     &+(ZSI5-ZSS5)*PVINTW5(JROF,JLEV,2)&
+     &+(ZIS5-ZSS5)*PVINTW5(JROF,JLEV,3)&
+     &+(ZII5-ZSS5)*PVINTW5(JROF,JLEV,4)
+
+    PXF(JROF,JLEV)=      ZSS &
+     &+(ZSI-ZSS)*PVINTW5(JROF,JLEV,2)&
+     &+(ZIS-ZSS)*PVINTW5(JROF,JLEV,3)&
+     &+(ZII-ZSS)*PVINTW5(JROF,JLEV,4)&
+     &+(ZSI5-ZSS5)*PVINTW(JROF,JLEV,2)&
+     &+(ZIS5-ZSS5)*PVINTW(JROF,JLEV,3)&
+     &+(ZII5-ZSS5)*PVINTW(JROF,JLEV,4)
+
+  ENDDO
+ENDDO
+
+RETURN
+END SUBROUTINE LAITRITL
+
+
+

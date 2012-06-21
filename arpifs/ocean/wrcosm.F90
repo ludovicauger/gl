@@ -48,6 +48,7 @@ SUBROUTINE WRCOSM
 !        Modified 95-10-11 by T. Stockdale (proper unit numbers for pipes)
 !        Modified 96-09-18 by P. Marquet : Unsigned modifs (15R2) of G.
 !                                Mosdzynski : 2D arrays -> 1D arrays
+!    R. El Khatib : 99-12-28 remove poles rows
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -56,7 +57,6 @@ USE YOMDPHY  , ONLY : NTSSG
 USE YOMLUN   , ONLY : NCMAFL   ,NULCO
 USE YOMCOU   , ONLY : NPIAT    ,NPICP
 USE YOMMCC   , ONLY : LMCC03
-USE YOMDIM   , ONLY : NDGL     ,NDLON
 USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
             &FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
             &FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
@@ -67,6 +67,7 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : NCONF    ,LMESSP
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
+USE YOMGEM   , ONLY : NGPTOTG
 
 
 IMPLICIT NONE
@@ -79,7 +80,7 @@ INTEGER_M :: JPNCHP
 PARAMETER(JPNCHP=99)
 CHARACTER*12 CLNCHP(JPNCHP)
 CHARACTER*4  CLPREF
-REAL_B :: ZREAL(NDLON*(NDGL+2))
+REAL_B :: ZREAL(NGPTOTG)
 INTEGER_M :: IDATEF(11)
 !          SORRY DOCTOR : THE NEXT LINE INVOLVES A CRAY FUNCTION
 INTEGER_M :: IFLAG,GETPID

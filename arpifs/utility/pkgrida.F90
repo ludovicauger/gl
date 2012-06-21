@@ -75,6 +75,7 @@ USE YOMGEM   , ONLY : NGPTOT   ,NLOENG   ,NGPTOTG
 !          - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !        Modified : 98-12-31 R. El Khatib Additive arguments to NEWFA
 !        Modified : 99-07-21 R. El Khatib less arguments to NEWFA
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 #endif
 
@@ -95,7 +96,7 @@ INTEGER_M :: IDATE(11)
 REAL_B,ALLOCATABLE :: ZREALG(:,:),ZREALL(:,:), ZGPP(:,:),ZREELG(:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBF, ICHUNKS, IDIMG, IEF, IEND, IFIELDS,&
+INTEGER_M :: IBF, ICHUNKS, IEF, IEND, IFIELDS,&
              &IMAXFL, INF, IPCT, IREP, IST, JCH, JF, JKGLO, &
              &JROF
 
@@ -145,13 +146,9 @@ IF (LMESSP) THEN
 !*       1.3 PACK DATA THROUGH WRITE AND READ
 !            --------------------------------
 
-!       * Remark: the actual useful dimension for ZREALG is NGPTOTG.
-!       Dimension NDLON*(NDGLG+2) is kept for consistency with
-!       EXTGPF, DIWRGRID and DISGRID_C.
-  IDIMG=NDLON*(NDGLG+2)
   ALLOCATE(ZGPP(NPROMA,KGP))
   ALLOCATE(ZREALL(NGPTOT,KFIELDG))
-  ALLOCATE(ZREALG(IDIMG,1))
+  ALLOCATE(ZREALG(NGPTOTG,1))
 
 !*       1.3.1 Extract all fields to pack and send those I do not pack
 
@@ -180,7 +177,7 @@ IF (LMESSP) THEN
   DO JF=1,KFIELDG
     IF (IASPIO(JF) == MYPROC) THEN
       ZREALG(1:NGPTOT,1)=ZREALL(1:NGPTOT,JF)
-      CALL DIWRGRID(IASPIO(JF),JF,1,IDIMG,ZREALG)
+      CALL DIWRGRID(IASPIO(JF),JF,1,NGPTOTG,ZREALG)
       CALL FAIENC(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG,.FALSE.)
       CALL FACILE(IREP,NSCRTCH,'SURF',0,'FIELD',ZREALG,.FALSE.)
       CALL DISGRID_C(IASPIO(JF),JF,0,NGPTOTG,ZREALG(1,1))
@@ -225,8 +222,6 @@ ELSE
   !           ---------------------------------------------
 
   IMAXFL=14        ! Tunable for efficiency : maximum size of a bunch
-  IDIMG=NDLON*(NDGLG+2)
-  ALLOCATE(ZREALG(IDIMG,IMAXFL))
   ALLOCATE(ZREELG(NGPTOT,IMAXFL))
   ICHUNKS=(KFIELDG-1)/IMAXFL+1
 
@@ -235,10 +230,7 @@ ELSE
     IEF=MIN(JCH*IMAXFL,KFIELDG)
     INF=IEF-IBF+1
     CALL EXTGPF(INF,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,&
-     &KLENGPB,KSTAGPB,KFLDPTP,IBF,KPCKF,KEXPB,ZREALG)
-    DO JF=1,INF
-      ZREELG(1:NGPTOT,JF)=ZREALG(1:NGPTOT,JF)
-    ENDDO
+     &KLENGPB,KSTAGPB,KFLDPTP,IBF,KPCKF,KEXPB,ZREELG)
     DO JF=1,INF
       CALL FAIENC(IREP,NSCRTCH,'SURF',0,'FIELD',ZREELG(1,JF),.FALSE.)
       CALL FACILE(IREP,NSCRTCH,'SURF',0,'FIELD',ZREELG(1,JF),.FALSE.)
@@ -247,7 +239,6 @@ ELSE
      &KLENGPB,KSTAGPB(NDGSAL),KFLDPTP,IBF,KPCKF,KEXPB,ZREELG)
   ENDDO
 
-  DEALLOCATE(ZREALG)
   DEALLOCATE(ZREELG)
 
 !*       2.3 CLOSE AND DELETE THE SCRATCH FILE

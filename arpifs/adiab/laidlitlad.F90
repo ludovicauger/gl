@@ -1,7 +1,7 @@
 SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                 &,KFLDN,KFLDX,KBUF &
+                 &,KFLDN,KFLDX,KBUF,KBASE &
                  &,PDLAT,PDLO,PDLAT5,PDLO5,KL0 &
-                 &,PXSL,PXSL5,PXF,PXF5)
+                 &,KINC,PZINC,PXSL5,PXF,PXF5)
 
 #ifdef DOC
 !**** *LAIDLITLAD - semi-LAgrangian scheme:   (adjoint version)
@@ -16,9 +16,9 @@ SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,KBUF
-!                      ,PDLAT,PDLO,KL0,PXSL
-!                      ,PDLAT5,PDLO5,KL0,PXSL5
+!                      ,KFLDN,KFLDX,KBUF,KBASE
+!                      ,PDLAT,PDLO
+!                      ,PDLAT5,PDLO5,KL0,KINC,PZINC,PXSL5
 !                      ,PXF,PXF5)
 
 !        Explicit arguments :
@@ -35,6 +35,8 @@ SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
 !          KBUF    - number of buffers.
+!          KBASE   - base address for increments.
+
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
 !          PXF     - interpolated variable.
@@ -47,6 +49,8 @@ SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 ! ------------------------------------------------------------------------
 
 !        OUTPUT:
+!          KINC    - addresses for increments.
+!          PZINC   - increments (saved for later).
 !          PXF5    - interpolated variable (TRAJECTORY).
 
 !        INPUT/OUTPUT:
@@ -54,7 +58,6 @@ SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !                    on a same latitude.
 !          PDLO    - weights (distances) for horizontal linear interpolation
 !                    on a same longitude.
-!          PXSL    - semi-lagrangian variable.
 
 !        Implicit arguments :
 !        --------------------
@@ -79,6 +82,7 @@ SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !     Modifications.
 !     --------------
 !        Original : 98/10/15.
+!        Modified 99-11-16 by C. Temperton: correct vectorization!      
 !     ------------------------------------------------------------------
 #endif
 !     INPUT:
@@ -90,6 +94,7 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KBUF
+INTEGER_M :: KBASE
 INTEGER_M :: KFLDN
 INTEGER_M :: KFLDX
 INTEGER_M :: KFLEV
@@ -104,11 +109,12 @@ REAL_B :: PDLO5 (KPROMB,KFLEV,1:2)
 REAL_B :: PXSL5(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 REAL_B :: PXF (KPROMB,KFLEV)
 !     OUTPUT:
+INTEGER_M :: KINC(KPROMB,KFLEV,4)
+REAL_B :: PZINC(KPROMB,KFLEV,4)
 REAL_B :: PXF5(KPROMB,KFLEV)
 !     INPUT/OUTPUT:
 REAL_B :: PDLAT(KPROMB,KFLEV)
 REAL_B :: PDLO (KPROMB,KFLEV,1:2)
-REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
@@ -145,14 +151,19 @@ DO JLEV=1,KFLEV
 
 !     Interpolation (adjoint).
 
+    KINC(JROF,JLEV,1)=KBASE+KL0(JROF,JLEV,1)+1
+    KINC(JROF,JLEV,2)=KBASE+KL0(JROF,JLEV,1)+2
+    KINC(JROF,JLEV,3)=KBASE+KL0(JROF,JLEV,2)+1
+    KINC(JROF,JLEV,4)=KBASE+KL0(JROF,JLEV,2)+2
+
     ZVALLO1=(_ONE_-ZDLAT5)*PXF(JROF,JLEV)
     ZVALLO2=ZDLAT5*PXF(JROF,JLEV)
     ZDLAT=(ZVALLO25-ZVALLO15)*PXF(JROF,JLEV)
-    PXSL(KL0(JROF,JLEV,1)+1)=PXSL(KL0(JROF,JLEV,1)+1)+(_ONE_-ZDLO15)*ZVALLO1
-    PXSL(KL0(JROF,JLEV,1)+2)=PXSL(KL0(JROF,JLEV,1)+2)+ZDLO15*ZVALLO1
+    PZINC(JROF,JLEV,1)=(_ONE_-ZDLO15)*ZVALLO1
+    PZINC(JROF,JLEV,2)=ZDLO15*ZVALLO1
     ZDLO1=ZVALLO1*( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
-    PXSL(KL0(JROF,JLEV,2)+1)=PXSL(KL0(JROF,JLEV,2)+1)+(_ONE_-ZDLO25)*ZVALLO2
-    PXSL(KL0(JROF,JLEV,2)+2)=PXSL(KL0(JROF,JLEV,2)+2)+ZDLO25*ZVALLO2
+    PZINC(JROF,JLEV,3)=(_ONE_-ZDLO25)*ZVALLO2
+    PZINC(JROF,JLEV,4)=ZDLO25*ZVALLO2
     ZDLO2=ZVALLO2*( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
 
     PDLAT(JROF,JLEV)=PDLAT(JROF,JLEV)+ZDLAT

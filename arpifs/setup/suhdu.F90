@@ -7,9 +7,9 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
             &LSPT     ,LSPQ     ,LSPO3    ,LSPL     ,LSPI
 USE YOMCT0   , ONLY : NOPGMR
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
-            &RDISV    ,RDISP    ,GMR      ,RDUVOR   ,RDUDIV   ,&
-            &RDUT     ,RDUQ     ,RDUSV    ,RDUSP    ,RDHU     ,&
-            &TDT      ,HDUTIME
+           &RDIO3    ,RDISV    ,RDISP    ,GMR      ,RDUVOR   ,&
+           &RDUDIV   ,RDUT     ,RDUQ     ,RDUO3    ,RDUSV    ,&
+           &RDUSP    ,RDHU     ,TDT      ,HDUTIME
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : NSE0
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
@@ -56,6 +56,7 @@ USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 !        L. Isaksen : 96-12-12  RDHU dimensioned using NFLEVL, RDIT global
 !        K. YESSAD (99-08-05): Make possible use of spectral O3,ql,qi without
 !          diffusion in stretched geometry.
+!        M. SZCZECH (00-03-06): diffusion of thermodynamical ozone.
 !     ------------------------------------------------------------------
 #endif
 
@@ -203,8 +204,28 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
 !           1.2.3  Ozon.
 
       IVTH=IVTH+1
+      IL=NFLEVL*(2+IVTH-1)
 
-!   * Currently no diffusion is applied to this variable.
+      DO JL=1,NFLEVL
+
+        DO JN=JM,NSMAX
+          ISE=IS0+JN+1-JM
+          ZD(JL+IL,JN)=_ONE_+GMR(ISE,1)*RDUO3(JL,JN)*ZDT+RDIO3(JL,JN)*ZDT
+        ENDDO
+
+        DO JN=JM,NSMAX-1
+          ISE=IS0+JN+1-JM
+          ZES(JL+IL,JN)=GMR(ISE,2)*RDUO3(JL,JN+1)*ZDT
+          ZE(JL+IL,JN)=GMR(ISE,2)*RDUO3(JL,JN)*ZDT
+        ENDDO
+
+        DO JN=JM,NSMAX-2
+          ISE=IS0+JN+1-JM
+          ZFS(JL+IL,JN)=GMR(ISE,3)*RDUO3(JL,JN+2)*ZDT
+          ZF(JL+IL,JN)=GMR(ISE,3)*RDUO3(JL,JN)*ZDT
+        ENDDO
+
+      ENDDO
 
     ENDIF
 

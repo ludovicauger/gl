@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
  &KSGST  , KSTEP  ,&
 !---------------------------------------------------------------------

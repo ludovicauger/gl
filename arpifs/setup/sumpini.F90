@@ -38,6 +38,8 @@ subroutine sumpini(kulnam)
 !          - removal of LRPOLE in YOMCT0.
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU, LRADVTORO.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 00-04-17 by J. Vivoda: LMSEEP in 1 proc without calls to MPE
+!        Modified 00-05-26 by E. Sevault: introduction of LMPOFF
 
 !     ------------------------------------------------------------------
 
@@ -67,8 +69,9 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &LOPDIS   ,LVENIN   ,LREGETA  ,LSPRT    ,LNHDYN   ,&
             &LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,&
             &LGUESS   ,LOBS     ,LOBSC1   ,LOBSREF  ,&
-            &LSIMOB   ,LELAM    ,&
-            &LRPLANE  ,LFBDAP   ,LSIDG    ,LCUD     ,LMESSP   ,&
+            &LSIMOB   ,LELAM    ,LFULLIMP ,&
+            &LRPLANE  ,LFBDAP   ,LSIDG    ,LCUD     ,&
+            &LMESSP   ,LMPOFF   ,&
             &LIOSPEC  ,LIOSPBUF ,LBACKG   ,LMINIM   ,LSCREEN  ,&
             &LREFOUT  ,LIOSSU   ,LIOSCF   ,LIOSXF   ,&
             &LIOSUA   ,LGPOROG  ,LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
@@ -106,14 +109,6 @@ kulnam = jpnulnam
 !     Open kulnam before going parallel for the benifit of the VPP
 open(kulnam)
 
-call getenv('MPE_SERIAL',YLSERIAL)
-if(YLSERIAL == " ".or.YLSERIAL /= "y") then
-  call mpe_init(.false.,ierr)
-  lparallel=.true.
-else
-  lparallel=.false.
-endif
-
 !     read NAMPAR namelist
 !     --------------------
 
@@ -127,6 +122,7 @@ nprtrw =0
 nprtrv =0
 noutput=1
 lmessp=.false.
+lmpoff=.false.
 nmessp=0
 lmpdiag=.false.
 idv_chunk_size = 1023
@@ -148,6 +144,7 @@ read(kulnam,nam_distributed_vectors)
 !     ----------------------------------------------------
 
 if (lmessp) then
+
   nmessp=1
   if (nproca > 0.and.nprocb > 0) then
     if (nproc > 0.and.nproca*nprocb /= nproc) call abor1(&
@@ -176,13 +173,26 @@ if (lmessp) then
     endif
   endif
 
+  if ( nproc > 1 ) lmpoff=.false.
+
 else
+
   nproc=1
   nprgpns=1
   nprgpew=1
   if(lstats)then
     call abor1('sumpini:lstats=true incompatible with lmessp=.false.')
   endif
+
+endif
+
+!    init mpe lib according to mp switch
+
+if (lmpoff) then
+  lparallel=.false.
+else
+  lparallel=.true.
+  call mpe_init(.false.,ierr)
 endif
 
 !    define dependent processor numbers if necessary
@@ -211,8 +221,9 @@ call sumpi
 if(lstats) then
   call sustats
 endif
+
 call setup_distvec(nproc,myproc,mintet,mrealt,&
- &mt_distributed_vector,idv_chunk_size,nprcids)
+    &mt_distributed_vector,idv_chunk_size,nprcids)
 
 return
 end

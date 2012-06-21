@@ -41,29 +41,28 @@ SUBROUTINE SUEMP
 !        Modified : 98-12-04 C.Fischer Phasing with CY20
 !        Modified : 99-06-14 C. Fischer call suempvar for 3d-var
 !        C. Fischer 99-11-03 Phase with CY21T2_r5 (D. Salmond's modset)
+!        C. Fischer 00-04-11 Phase with CY22T1_r2 (M. Hamrud cleaning):
+!                            Splitting of SUMPLAT into SUMPLAT and SUMPLATF
+!                            Removal of unused options NPHASE, LBIDIR, LAPPLE
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,&
             &MYSETA   ,MYSETB   ,MYSETW   ,MYSETV   ,MYSETM   ,&
-            &MYSETN   ,NPHASE   ,NLAGA    ,NVALAG   ,NCOSTLAG ,&
+            &MYSETN   ,NLAGA    ,NVALAG   ,NCOSTLAG ,&
             &NLAGB    ,NLAGBDY  ,NUMPP    ,NPROCM   ,&
             &NPTRMS   ,NALLMS   ,NLATLS   ,NLATLE   ,&
             &NULTPP   ,NPTRLS   ,NPTRSV   ,NPTRCV   ,NPTRTV   ,&
             &NPTRSVF  ,NPTRMF   ,NSPSTAF  ,NUMLL    ,NPTRLL   ,&
-            &NUMVMO   ,NUMVMOJB ,MYLEVS   ,NPROCL   ,NPROCG   ,&
-            &MYSENDG  ,MYRECVG  ,MYMSGS   ,&
-            &MYSENDA  ,MYRECVA  ,MYSENDSETA,MYRECVSETA,&
-            &MYSENDV  ,MYRECVV  ,MYSENDSETV,MYRECVSETV,&
-            &MYSENDN  ,MYRECVN  ,MYSENDSETN,MYRECVSETN,&
+            &NUMVMO   ,NUMVMOJB ,MYLEVS   ,NPROCL   ,&
+            &MYSENDG  ,MYRECVG  ,&
             &NSTA     ,NONL     ,NPTRFRSTLAT,NPTRLSTLAT,&
-            &NPTRLAT  ,NGPSET   ,NFRSTLAT ,NLSTLAT  ,NBSETLEV ,&
+            &NPTRLAT  ,NFRSTLAT ,NLSTLAT  ,NBSETLEV ,&
             &LSPLITLAT,MYLATS   ,NVMODIST ,NGPTRSEND,NGPTRRECV,&
-            &NPTRFRSTLATF       ,NPTRLSTLATF,&
-            &NFRSTLATF,NLSTLATF ,LBIDIR   ,NUMXP    ,NSPEC2V  ,&
+            &NSPEC2V  ,&
             &NCPEC2V  ,NTPEC2V  ,NSPEC2VF ,NBSETSP  ,NFRSTLOFF,&
-            &MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF
+            &MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF,NUMXP
 USE YOMSC2   , ONLY : NSTABUF
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGL     ,NDGLG    ,&
@@ -74,22 +73,23 @@ USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGL     ,NDGLG    ,&
             &NDGUNL   ,NDGUXL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
             &NDLUXG   ,NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,&
             &NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
-            &NDGLLF   ,NMSMAX   ,NSPEC2G  ,NSPECG   ,&
+            &NMSMAX   ,NSPEC2G  ,NSPECG   ,&
             &LOPTPROMA
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NESM0
 USE YEMDIM   , ONLY : NFTM     ,NSECPL
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
-            &NGPTOTG  ,NGPTOTMX ,NBDYSZG  ,RMUCEN   ,RLOCEN   ,&
-            &RSTRET   ,RNLGINC
+            &NGPTOTG  ,NGPTOTMX ,NBDYSZG ,RMUCEN   ,RLOCEN   ,&
+            &RSTRET   ,RNLGINC  ,NMENG   ,NDGLU
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
-            &NPROCNPH ,NPRINTLEV,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
+            &NPRINTLEV,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
             &NPRTRNS  ,NPRTRV   ,NPRTRN   ,LELAM    ,LMESSP   ,&
-            &LOUTPUT  ,LALLOPR
+            &LOUTPUT  ,LALLOPR  ,LWRTCFOU
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
+USE YOMGT0B  , ONLY : NLTSGTB ,NLTSFTB
 
 
 IMPLICIT NONE
@@ -98,7 +98,7 @@ IMPLICIT NONE
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAVE, IBFIRST, IBL, IBLAST, IBLOCK, IBSET,&
              &IDGL, IDGSA, IENDL, IFIRST, IFRSTLOFF, IGL, &
-             &IGL1, IGL2, IGPSET, IGPTOT, III, IIMX, IITER, &
+             &IGL1, IGL2, IGPTOT, III, IIMX, IITER, IPLAT, &
              &IK, IKM, IL, ILAST, ILATPP, ILBEG, ILEND, &
              &ILEV, IM, IMDIM, IMEDIAP, IMEDIAPF, IND, &
              &INM, INSEF, INVMODMX, INVMODMXPP, IP, IPE, &
@@ -115,10 +115,14 @@ LOGICAL :: LLBAL, LLDONMI, LLVAR
 !     LOCAL REAL SCALARS
 REAL_B :: REFLCAPE, REFLKUO
 
+!     INTEGER FUNCTIONS
+INTEGER_M :: MYSENDSET,MYRECVSET
+
 #include "namgem.h"
 
 INTERFACE
 #include "sumplat.h"
+#include "sumplatf.h"
 END INTERFACE
 
 INTEGER_M :: IC(NPRTRW), ISPEC(NPRTRW), IMYMS(NMSMAX+1), IIC(NPRTRV)
@@ -182,7 +186,7 @@ NUMXP = NUMP
 NFTM=2*NUMP
 
 IF (NUMP == 0) THEN
-  WRITE(NULOUT,'("SUEMP: NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION",/,&
+  WRITE(NULERR,'("SUEMP: NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION",/,&
   &"NOTE MAX VALUE FOR Emmm CASE IS mmm+1",/,&
   &"MORE PROCESSORS CANNOT BE USED BY INCREASING NPRTRV IN ALADIN")')
   CALL ABOR1('NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION')
@@ -190,6 +194,8 @@ ENDIF
 
 !MH Change because of bug in FRT9812
 !NPTRMS(1) = 1
+
+! pointer to the first wave number of a given wave-set in NALLMS array
 NPTRMS(:) = 1
 NPOSSP(1) = 1
 ISPEC2P = 4*ISPEC(1)
@@ -213,11 +219,15 @@ NTPEC2=NSPEC2
 NCPEC2=NSPEC2
 NSECPL = IMDIM
 
+!  nallms :  wave numbers for all wave-set concatenated together to give all
+!            wave numbers in wave-set order.
+!            Used when global spectral norms have to be gathered.
 DO JM=0,NMSMAX
   NALLMS(IC(NPROCM(JM))+NPTRMS(NPROCM(JM))) = JM
   IC(NPROCM(JM))=IC(NPROCM(JM))+1
 ENDDO
 
+!Define partitioning of global spectral fields among PE
 IPOS = 1
 DO JA=1,NPRTRW
   DO JMLOC=1,NUMPP(JA)
@@ -236,8 +246,6 @@ IF (NCONF==131) CALL SUEMPVAR
 !     Calculate start and end of latitude range on northern hemisphere
 !     for which each A-set is responsible
 
-NLATLS(:) = 999
-NLATLE(:) = -1
 
 ILATPP = (NDGLG-NDGSAG+1)/NPRTRW
 IRESTL  = (NDGLG-NDGSAG+1)-NPRTRW*ILATPP
@@ -251,12 +259,6 @@ DO JA=1,NPRTRW
   ENDIF
 ENDDO
 
-IF( NPHASE > 1 )THEN
-  NPROCNPH=NPRTRW
-ELSE
-  NPROCNPH=1
-ENDIF
-
 IF (LOUTPUT) THEN
   WRITE(NULOUT,'(/'' OUTPUT FROM ROUTINE SUEMP - PART 1''/)')
   WRITE(NULOUT,'('' NPROC     NPRGPNS NPRGPEW NPRTRW  NPRTRV '')')
@@ -267,8 +269,6 @@ IF (LOUTPUT) THEN
   WRITE(NULOUT,'(1X,L4,2(1X,I4))') LSPLIT,NLAGA,NLAGB
   WRITE(NULOUT,'('' NVALAG NCOSTLAG NLAGBDY '')')
   WRITE(NULOUT,'(3(1X,I4))') NVALAG,NCOSTLAG,NLAGBDY
-  WRITE(NULOUT,'('' NPHASE LBIDIR '')')
-  WRITE(NULOUT,'(1X,I4,1X,L4)') NPHASE, LBIDIR
   WRITE(NULOUT,'('' NUMP NUMXP NUMTP NUMCP'')')
   WRITE(NULOUT,'(4(1X,I4))') NUMP, NUMXP, NUMTP, NUMCP
   WRITE(NULOUT,'('' NUMPP '')')
@@ -279,22 +279,20 @@ IF (LOUTPUT) THEN
   ENDIF
 ENDIF
 
-! Calculate distribution of latitude related data structures
+! Calculate distribution of latitude related data structures (grid-point space)
 
 IDGSA=1
 IDGL=NDGLG
-CALL SUMPLAT(IMEDIAP,IRESTM,IDGSA,IDGL,NPRGPNS,MYSETA,&
+CALL SUMPLAT(IDGSA,IDGL,NPRGPNS,MYSETA,LSPLIT,&
              &NFRSTLAT,NLSTLAT,NFRSTLOFF,NPTRLAT,&
              &NPTRFRSTLAT,NPTRLSTLAT,NPTRFLOFF,&
-             &IULTPP,NPROCG,IPTRLS,LSPLIT,LSPLITLAT)
+             &IMEDIAP,IRESTM,LSPLITLAT)
 
 !       recalculate in case the distribution of latitudes and levels is
 !       different in Fourier space
 
-CALL SUMPLAT(IMEDIAPF,IRESTMF,IDGSA,IDGL,NPRTRNS,MYSETW,&
-             &NFRSTLATF,NLSTLATF,IFRSTLOFF,IPTRLAT,&
-             &NPTRFRSTLATF,NPTRLSTLATF,IPTRFLOFF,&
-             &NULTPP,NPROCL,NPTRLS,LSPLIT,LLSPLITLAT)
+CALL SUMPLATF(IDGSA,IDGL,NPRTRNS,MYSETW,&
+             &NULTPP,NPROCL,NPTRLS)
 
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='(/'' OUTPUT FROM ROUTINE SUMPLAT: ''/)')
@@ -304,12 +302,8 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NPROCL(IDGSA:IDGL)
   WRITE(UNIT=NULOUT,FMT='('' NFRSTLAT '')')
   WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NFRSTLAT(1:NPRGPNS)
-  WRITE(UNIT=NULOUT,FMT='('' NFRSTLATF'')')
-  WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NFRSTLATF(1:NPRTRNS)
   WRITE(UNIT=NULOUT,FMT='('' NLSTLAT '')')
   WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NLSTLAT(1:NPRGPNS)
-  WRITE(UNIT=NULOUT,FMT='('' NLSTLATF'')')
-  WRITE(UNIT=NULOUT,FMT='(20(1X,I4))') NLSTLATF(1:NPRTRNS)
   WRITE(UNIT=NULOUT,FMT='('' NFRSTLOFF  NPTRFLOFF '')')
   WRITE(UNIT=NULOUT,FMT='(2(1X,I6))') NFRSTLOFF, NPTRFLOFF
   WRITE(UNIT=NULOUT,FMT='('' NPTRLAT '')')
@@ -323,7 +317,7 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='(/)')
 ENDIF
 
-!        number of latitudes owned by each A-set member in Fourier    space
+! Number of latitudes owned by each A-set member in Fourier space
 NDGLL  = NULTPP(MYSETW)
 IF (LMESSP) THEN
   NDGSAL = 1
@@ -357,32 +351,7 @@ ENDIF
 
 CALL SUEZONE
 
-!     Set up switches to control split latitude communication
-
-CALL SUSPLITLAT
-
-!     compute number of grid points each processor has in the part of
-!     the set which intersects with its set distribution in Fourier
-!     ---------------------------- space ----------------------------
-
-DO JA=1,NPRGPNS
-  IGL1=NFRSTLAT(JA)
-  IGL2=NLSTLAT(JA)
-  DO JB=1,NPRGPEW
-    CALL SET2PE(IPE,JA,JB,0,0)
-    IGPSET=0
-    DO JGL=IGL1,IGL2
-      IGL = NPTRFRSTLAT(JA)+JGL-IGL1
-      IF(NPROCL(JGL) == MYSETW) THEN
-        IGPSET = IGPSET+NONL(IGL,JB)
-      ENDIF
-    ENDDO
-    NGPSET(IPE,1)=IGPSET
-  ENDDO
-ENDDO
-
-!     compute first and last actual latitudes of local processor
-!     ----------------------------------------------------------
+! compute first and last actual latitudes of local processor (grid-point)
 
 MYFRSTACTLAT = NFRSTLAT(MYSETA)
 MYLSTACTLAT  = NLSTLAT (MYSETA)
@@ -393,25 +362,18 @@ DO JGL=ILBEG,ILEND
   IF (NONL(NPTRFLOFF+JGL,MYSETB) == 0) THEN
     MYFRSTACTLAT = MYFRSTACTLAT+1
   ELSE
-    GOTO 757
+    EXIT
   ENDIF
 ENDDO
-757 CONTINUE
 
 DO JGL=ILEND,ILBEG,-1
   IF (NONL(NPTRFLOFF+JGL,MYSETB) == 0) THEN
     MYLSTACTLAT = MYLSTACTLAT-1
   ELSE
-    GOTO 857
+    EXIT
   ENDIF
 ENDDO
-857 CONTINUE
 
-!     set up communication structure for recursive transposition
-
-IF (NPRTRW > 1) THEN
-  CALL SUMPRETR(NPRTRW,MYSETW,NPHASE,MYSENDA,MYRECVA)
-ENDIF
 
 !     set up communication structure for global communication
 
@@ -420,61 +382,6 @@ DO JROC=1,NPROC-1
   MYRECVG(JROC)=MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
 ENDDO
 
-! Bi-directional transposition. Make sure it is possible to call it.
-
-IF (LBIDIR) THEN
-  IF(MOD(NPRTRW,2) == 1) THEN
-    IF (LOUTPUT) THEN
-      WRITE(NULOUT,*) ' Bi-directional transposition',&
-       &' requested. it is not implemented for odd number of PEs'&
-       &,' in A-direction'
-      WRITE(NULOUT,*) ' lbidir reset to default value .false.'
-      LBIDIR=.FALSE.
-    ENDIF
-  ELSEIF (NPHASE > 1) THEN
-    WRITE(NULOUT,*) ' Bi-directional transposition',&
-     &' requested. it is not implemented for nphase>1'
-    WRITE(NULOUT,*) ' lbidir reset to default value .false.'
-    LBIDIR=.FALSE.
-  ELSE
-    IF (NPRTRW > 1) CALL SUBIDIR(NPRTRW,MYSETW,LOUTPUT,NULOUT,&
-     &MYSENDA,MYRECVA)
-    IF (NPROC > 1) CALL SUBIDIR(NPROC,MYPROC,LOUTPUT,NULOUT,MYSENDG,MYRECVG)
-  ENDIF
-ENDIF
-
-! Reset communication tables to represent the a- and b-set of this PE
-
-DO JA=1,NPRTRW-1
-  MYSENDSETA(JA)=MYSENDA(JA)
-  MYRECVSETA(JA)=MYRECVA(JA)
-  CALL SET2PE(IPE,0,0,MYSENDA(JA),MYSETV)
-  MYSENDA(JA)=IPE
-  CALL SET2PE(IPE,0,0,MYRECVA(JA),MYSETV)
-  MYRECVA(JA)=IPE
-ENDDO
-
-DO JB=1,NPRTRV-1
-  JSEND=MOD(JB-1+MYSETV,NPRTRV)+1
-  JRECV=MOD(-JB-1+MYSETV+NPRTRV,NPRTRV)+1
-  MYSENDSETV(JB)=JSEND
-  MYRECVSETV(JB)=JRECV
-  CALL SET2PE(IPE,0,0,MYSETW,JSEND)
-  MYSENDV(JB)=IPE
-  CALL SET2PE(IPE,0,0,MYSETW,JRECV)
-  MYRECVV(JB)=IPE
-ENDDO
-
-DO JB=1,NPRTRN-1
-  JSEND=MOD(JB-1+MYSETN,NPRTRN)+1
-  JRECV=MOD(-JB-1+MYSETN+NPRTRN,NPRTRN)+1
-  MYSENDSETN(JB)=JSEND
-  MYRECVSETN(JB)=JRECV
-  CALL SET2PE(IPE,0,0,MYSETM,JSEND)
-  MYSENDN(JB)=IPE
-  CALL SET2PE(IPE,0,0,MYSETM,JRECV)
-  MYRECVN(JB)=IPE
-ENDDO
 
 ! Code that handles control of 3D-transposition
 
@@ -624,10 +531,8 @@ ENDDO
 
 ! Calculate total number of grid point on the globe, and maximum number
 ! of grid point over the range of the individual processors
-NGPTOTG=0
-DO JGL=1,NDGLG
-  NGPTOTG=NGPTOTG+NLOENG(JGL)
-ENDDO
+
+NGPTOTG=SUM(NLOENG(1:NDGLG))
 IF (LMESSP) THEN
   NBDYSZG=NGPTOTG
 ENDIF
@@ -699,15 +604,24 @@ ENDIF
 
 NGPBLKS=(NGPTOT-1)/NPROMA+1
 
+! * Test that NPROMA=NGPTOTMX when using option LWRTCFOU with DM.
+IF (LMESSP.AND.LWRTCFOU.AND.(NPROMA /= NGPTOTMX)) THEN
+  WRITE(NULOUT,'(1X,A,A)') ' SUEMP: when LWRTCFOU=T and LMESSP=T,',&
+   &' NPROMA must be multiple of NDLON+3.'
+  WRITE(NULOUT,'(1X,A)') '       Check in your listing !'
+  WRITE(NULOUT,'(1X,A)') ' SUEMP: Execution goes on '
+ENDIF
+
 !  Allocate more pointer arrays that depends on distributed dimensions
 
 CALL SUALMP2
 
-MYMS(:)=-999
+! Actual wave numbers handled by this processor
 DO JMLOC=1,NUMP
   MYMS(JMLOC)=IMYMS(JMLOC)
 ENDDO
 
+! Mapping between physical latitude number and local latitude number
 IF (LMESSP) THEN
   ISTAL=NDGSAL
   IENDL=NDGENL
@@ -722,6 +636,37 @@ ELSE
   ENDDO
 ENDIF
 
+!     Compute tables to assist spectral to/from Fourier space transpositions
+
+IF (LMESSP) THEN
+  DO JA=1,NPRTRNS
+    NLTSGTB(JA)=0
+  ENDDO
+  DO JGL=1,NDGLL
+    IGL = NPTRLS(MYSETW)+JGL-1
+    DO JM=0,NMENG(IGL)
+      NLTSGTB(NPROCM(JM))=NLTSGTB(NPROCM(JM))+1
+    ENDDO
+  ENDDO
+  DO JA=1,NPRTRW
+    IF (JA == MYSETW) THEN
+      NLTSFTB(JA)=-9999
+    ELSE
+      IPLAT = 0
+      DO JGL=1,NULTPP(JA)
+        IGL = NPTRLS(JA)+JGL-1
+        DO JM=1,NUMP
+          IF (IGL  >  NDGNH-NDGLU(MYMS(JM)) .AND.&
+           &IGL  <=  NDGNH+NDGLU(MYMS(JM))) THEN
+            IPLAT = IPLAT + 1
+          ENDIF
+        ENDDO
+      ENDDO
+      NLTSFTB(JA)=IPLAT
+    ENDIF
+  ENDDO
+ENDIF
+
 !     Compute tables to assist GP to/from Fourier space transpositions
 
 IF(LMESSP) THEN
@@ -731,10 +676,10 @@ IF(LMESSP) THEN
   IBFIRST=1
   IPROCLAST=NPROCL(NFRSTLOFF+1)
   DO JGL=1,NDGENL
-!     find processor which deals with this latitude in Fourier distribution
+!   Find processor which deals with this latitude in Fourier distribution
     IPROC=NPROCL(NFRSTLOFF+JGL)
     IF(IPROC > NPRTRNS) THEN
-      WRITE(NULOUT,'(A,I8)')&
+      WRITE(NULERR,'(A,I8)')&
        &' SUEMP ERROR : exceeding processor limit ',NPRTRNS
       CALL ABOR1(' SUEMP ERROR : exceeding processor limit ')
     ENDIF
@@ -827,18 +772,6 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'('' NPTRLS '')')
   WRITE(NULOUT,'(20(1X,I4))')(NPTRLS(JJ),JJ=1,NPRTRW)
   WRITE(NULOUT,'('' NGPBLKS ='',I8)') NGPBLKS
-  IF (NPRGPNS > 1) THEN
-    WRITE(NULOUT,'('' MYSENDA '')')
-    WRITE(NULOUT,'(20(1X,I4))') (MYSENDA(JJ),JJ=1,NPRTRNS-1)
-    WRITE(NULOUT,'('' MYRECVA '')')
-    WRITE(NULOUT,'(20(1X,I4))') (MYRECVA(JJ),JJ=1,NPRTRNS-1)
-    WRITE(NULOUT,'('' MYSENDSETA '')')
-    WRITE(NULOUT,'(20(1X,I4))')(MYSENDSETA(JJ),JJ=1,NPRTRNS-1)
-    WRITE(NULOUT,'('' MYRECVSETA '')')
-    WRITE(NULOUT,'(20(1X,I4))')(MYRECVSETA(JJ),JJ=1,NPRTRNS-1)
-    WRITE(NULOUT,'('' MYMSGS '')')
-    WRITE(NULOUT,'(20(1X,I4))') (MYMSGS(JJ),JJ=1,NPRTRNS-1)
-  ENDIF
   IF(LMESSP.AND.NPRINTLEV >= 2) THEN
     WRITE(NULOUT,'('' NGPTRSEND '')')
     WRITE(NULOUT,'('' Processor Group='',i4,'' Block='',i4,2I8)')&
@@ -847,33 +780,11 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
     WRITE(NULOUT,'('' NGPTRRECV '')')
     WRITE(NULOUT,'(20(1X,I6))')(NGPTRRECV(IP),IP=1,NPRTRNS)
   ENDIF
-  IF (NPRTRV > 1) THEN
-    WRITE(NULOUT,'('' MYSENDV '')')
-    WRITE(NULOUT,'(20(1X,I4))') (MYSENDV(JJ),JJ=1,NPRTRV-1)
-    WRITE(NULOUT,'('' MYRECVV '')')
-    WRITE(NULOUT,'(20(1X,I4))') (MYRECVV(JJ),JJ=1,NPRTRV-1)
-    WRITE(NULOUT,'('' MYSENDSETV '')')
-    WRITE(NULOUT,'(20(1X,I4))')(MYSENDSETV(JJ),JJ=1,NPRTRV-1)
-    WRITE(NULOUT,'('' MYRECVSETV '')')
-    WRITE(NULOUT,'(20(1X,I4))')(MYRECVSETV(JJ),JJ=1,NPRTRV-1)
-  ENDIF
-  IF (NPRTRN > 1) THEN
-    WRITE(NULOUT,'('' MYSENDN '')')
-    WRITE(NULOUT,'(20(1X,I4))') (MYSENDN(JJ),JJ=1,NPRTRN-1)
-    WRITE(NULOUT,'('' MYRECVN '')')
-    WRITE(NULOUT,'(20(1X,I4))') (MYRECVN(JJ),JJ=1,NPRTRN-1)
-    WRITE(NULOUT,'('' MYSENDSETN '')')
-    WRITE(NULOUT,'(20(1X,I4))')(MYSENDSETN(JJ),JJ=1,NPRTRN-1)
-    WRITE(NULOUT,'('' MYRECVSETN '')')
-    WRITE(NULOUT,'(20(1X,I4))')(MYRECVSETN(JJ),JJ=1,NPRTRN-1)
-  ENDIF
   IF(LMESSP) THEN
     WRITE(NULOUT,'('' MYSENDG '')')
     WRITE(NULOUT,'(20(1X,I4))') (MYSENDG(JJ),JJ=1,NPROC-1)
     WRITE(NULOUT,'('' MYRECVG '')')
     WRITE(NULOUT,'(20(1X,I4))') (MYRECVG(JJ),JJ=1,NPROC-1)
-    WRITE(NULOUT,'('' NGPSET '')')
-    WRITE(NULOUT,'(16(1X,I6))') (NGPSET(IP,1),IP=1,NPROC)
     WRITE(NULOUT,'('' NPTRCV '')')
     WRITE(NULOUT,'(16(1X,I6))')(NPTRCV(JJ),JJ=1,NPRTRV+1)
     WRITE(NULOUT,'('' NPTRSV '')')
@@ -891,6 +802,10 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
     WRITE(NULOUT,'(20(1X,I4))') (MYLEVS(JJ),JJ=1,NFLEVL)
     WRITE(NULOUT,'('' NUMLL '')')
     WRITE(NULOUT,'(20(1X,I4))')(NUMLL(JJ),JJ=1,NPRTRV)
+    WRITE(NULOUT,'(''NLTSGTB  '')')
+    WRITE(NULOUT,'(10I8)') NLTSGTB(1:NPRTRNS)
+    WRITE(NULOUT,'(''NLTSFTB  '')')
+    WRITE(NULOUT,'(10I8)') NLTSFTB(1:NPRTRNS)
   ENDIF
   IF (LLDONMI) THEN
     WRITE(NULOUT,'('' NUMVMO '')')

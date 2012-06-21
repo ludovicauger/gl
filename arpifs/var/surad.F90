@@ -108,7 +108,7 @@ REAL_B :: ZM1,ZM12,ZM2,ZRR,ZDUM(200)
 !     Background errors for Ts retrieval at TOVS points,
 !     used when having TOVS Ts as part of control variable.
 TVTSBGE_LAND=5.0_JPRB         ! 1D-Var used 4.5 K
-TVTSBGE_SEA =1.64_JPRB        ! Same as was used in 1D-Var
+TVTSBGE_SEA =1.0_JPRB         ! 1.64 was used in 1D-Var
 TVTSBGE_ICE =5.0_JPRB         ! 1D-Var used 4.5 K
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
@@ -156,7 +156,6 @@ ENDDO
 !*        will handle multiple satellite series, satid's and
 !*        subtypes etc
 
-!--DP--      IF (LECMWF) THEN
 
 IF (MNSERIES /= 0) THEN
 
@@ -172,12 +171,6 @@ ELSE
   WRITE(NULOUT,*)'SURAD: NO SATEMS IN CMA'
 ENDIF
 
-!--DP--      ELSE
-!--DP--        NJPPF=0
-!--DP--        NLSAT=0
-!--DP--        NMXTCH=0
-!--DP--        NMXTCHU=0
-!--DP--      ENDIF
 
 IF(.NOT.ALLOCATED(MNRCH)) THEN
   ALLOCATE(MNRCH(NMXSOBT,NMXAREA))

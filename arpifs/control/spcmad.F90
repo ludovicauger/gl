@@ -8,7 +8,7 @@ USE YOMCT0   , ONLY : NMESSP   ,NPRTRV   ,LSIDG    ,LMESSP
 USE YOMMUL   , ONLY : M
 USE YOMLAP   , ONLY : MYMS
 USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,&
-            &SPQ      ,SPSV     ,SPSP
+            &SPQ      ,SPO3    ,SPSV     ,SPSP
 USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,&
             &NSPEC2V  ,NSPEC2VF
 USE YOMDYN   , ONLY : LIMPF
@@ -53,6 +53,7 @@ USE YOMDYN   , ONLY : LIMPF
 !        L. Isaksen 96-02-20 Adapted for Message Passing
 !        L. Isaksen 96-12-12 Merge Message Passing and SH-memory
 !        E. Holm    : 97-08-20 Call to trmtos/trstom includes ozone
+!        M. Szczech: 00-04-18 Add horizontal diffusion for thermodynamic ozon
 !     ------------------------------------------------------------------
 #endif
 
@@ -117,8 +118,8 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
 
       IF(NPRTRV > 1) CALL BRPTOB(SPSP,SPT,ZSPTALLG)
       IM=-999
-      CALL SPCHORAD(CDCONF,IM,1,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPSV,&
-       &SPSP,SPAUX,ZSPTALLG)
+      CALL SPCHORAD(CDCONF,IM,1,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPO3,&
+       &SPSV,SPSP,SPAUX,ZSPTALLG)
     ENDIF
 
 !         Transpose spectral data to vertical columns
@@ -187,7 +188,7 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
       IF (CDCONF /= 'P') THEN
 !cli          CALL SPCHORAD(CDCONF,IM,ISTA,IEND,SPVOR,SPDIV,SPT,SPQ,
 !cli &                      SPSV,SPSP,SPAUX,ZSPTALLG)
-        CALL SPCHORAD(CDCONF,IM,ISTA,IEND,SPVOR,SPDIV,SPT,SPQ,&
+        CALL SPCHORAD(CDCONF,IM,ISTA,IEND,SPVOR,SPDIV,SPT,SPQ,SPO3,&
          &ZSPSV,SPSP,ZSPAUX,ZSPTALLG)
         CALL SPCSIAD(CDCONF,IM,ISTA,IEND,LLONEM,NSPEC2,SPVOR,SPDIV,SPT,SPSP)
       ELSE

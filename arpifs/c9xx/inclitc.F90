@@ -14,7 +14,6 @@ SUBROUTINE INCLITC
 !     -------
 !       The field is read on unit 3 (filled before from the BDAP).
 !       It's interpolated on the gaussian grid.
-!       It's updated to the orography of the model itself.
 !       Finally it's written on Arpege file unit 15.
 
 !     EXTERNALS.
@@ -41,9 +40,7 @@ USE YOMCT0   , ONLY : CNMEXP
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMLEG   , ONLY : RW       ,RMU
 USE YOMGEM   , ONLY : NLOEN    ,RMUCEN   ,RLOCEN   ,RSTRET   ,NSTTYP
-USE YOMSTA   , ONLY : RDTDZ1
-USE YOMCST   , ONLY : RPI      ,RG
-USE YOMPHY1  , ONLY : TMERGL
+USE YOMCST   , ONLY : RPI
 
 IMPLICIT NONE
 
@@ -53,28 +50,22 @@ IMPLICIT NONE
 !      JPINT : Number of longitudes +4 for interpolation
 !      JPJNT : Number of latitudes +4 when INTER2 or INTER3 are used (even JPLAT)
 !                                  +2 when INTER4 or INTER5 (odd JPLAT)
-INTEGER_M :: JPINT, JPJNT, JPLAT, JPLON, JPL1, JPL2
+INTEGER_M :: JPINT, JPJNT, JPLAT, JPLON
 PARAMETER (JPLAT=180,JPLON=360,JPINT=JPLON+4,JPJNT=JPLAT+4)
-PARAMETER (JPL1=324,JPL2=100)
 
-REAL_B :: ZS(NDGL*NDLON),ZBO(NDGL+1), &
-        & ZLSM((NDGL+2)*NDLON),ZGEO((NDGL+2)*NDLON), &
-        & ZSINLA(JPL1),ZAHYBR(0:JPL2),ZBHYBR(0:JPL2)
-INTEGER_M :: IDATEF(11), INLOPA(JPL1), INOZPA(JPL1)
+REAL_B :: ZS(NDGL*NDLON),ZBO(NDGL+1)
+INTEGER_M :: IDATEF(11)
 
 REAL_B,ALLOCATABLE :: ZFLD(:,:), ZSLAC(:), ZSLOC(:,:), ZCLOC(:,:)
-CHARACTER CLNOMF*12, CLNOMF2*16, CLNOMF3*16
-LOGICAL LLG
+CHARACTER CLNOMF*12, CLNOMF2*16
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICO, IINT, IJNT, ILEN, ILEN1, INBARI, INBARP, INDICE, &
            & INIMES, INIQ, INIV, INJQ, IPNIV, IREP, ITOGOS, &
-           & JI, JJ, JJT, JL, IUNIT, IA1, IM1, IJ1, INPNPP, IUCLIM, &
-           & ITYPTR, ITRONC, INLATI, INXLON, INIVER, IJT
+           & JI, JJ, JJT, JL, IUNIT, IA1, IM1, IJ1, INPNPP, IJT
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCONOJ, ZCONOR, ZLAPOD, ZLOPOD, ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, &
-        & ZREF
+REAL_B :: ZCONOJ, ZCONOR, ZLAPOD, ZLOPOD
 
 !-------------------------------------------------------------------------------
 !     1. SET INITIAL VALUES.
@@ -87,9 +78,7 @@ INBARI=0
 INIMES=1
 INBARP=1
 IUNIT=15
-IUCLIM=10
 CLNOMF='ICMSH'//CNMEXP(1:4)//'SST'
-CLNOMF3='climatologie'
 CLNOMF2='sst.nesdis.bdap'
 
 ZLAPOD=ASIN(RMUCEN)
@@ -199,43 +188,11 @@ IDATEF(6)=1
 IDATEF(7:11)=0
 CALL FANDAR (IREP,IUNIT,IDATEF)
 
-!     5.2  Orographic correction
-
-INIMES=0
-CALL FAITOU (IREP,IUCLIM,.TRUE.,CLNOMF3,'OLD',.TRUE.,.TRUE.,INIMES, &
-            &INBARP,INBARI,'CADRE LECTURE')
-CALL LFIMST (IREP,IUCLIM,.FALSE.)
-CALL FACIES ('CADRE LECTURE',ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC, &
-            &INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZAHYBR,ZBHYBR,LLG)
-IF (INLATI > NDGL) THEN
-  INDICE=INLOPA(1)
-ELSE
-  INDICE=0
-ENDIF
-INIV=0
-CALL FACILE (IREP,IUCLIM,'SURF',INIV,'GEOPOTENTIEL',ZGEO,.FALSE.)
-CALL FACILE (IREP,IUCLIM,'SURF',INIV,'IND.TERREMER',ZLSM,.FALSE.)
-
-!   we want to save the sea nature (ice or free) through the
-!   orographic correction
-
-DO JJT=1,ITOGOS
-  IJT=INDICE+JJT
-  IF(ZLSM(IJT) <= _HALF_)THEN
-    IF (ZS(JJT) < TMERGL) THEN
-      ZS(JJT)=MIN((ZS(JJT)+RDTDZ1/RG*ZGEO(IJT)),TMERGL)
-    ELSE
-      ZS(JJT)=MAX((ZS(JJT)+RDTDZ1/RG*ZGEO(IJT)),TMERGL)
-    ENDIF
-  ENDIF
-ENDDO
-
-!     5.3  File writing
+!     5.2  File writing
 
 CALL FAIENC (IREP,IUNIT,'SURF',INIV,'SST.CLIM.',ZS,.FALSE.)
 
 CALL FAIRME (IREP,IUNIT,'UNKNOWN')
-CALL FAIRME (IREP,IUCLIM,'UNKNOWN')
 WRITE(NULOUT,*) '    '
 
 !-------------------------------------------------------------------------------

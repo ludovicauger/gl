@@ -11,7 +11,6 @@ USE YOMJG    , ONLY : LSUBFG
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
 USE YOMCAIN  , ONLY : CAIN     ,CAININ
-USE YOMCVA   , ONLY : VAZX
 USE YOM_DISTRIBUTED_VECTORS
 USE YOM_LCZTOIFS
 USE SUB_SCAAS
@@ -72,6 +71,7 @@ REAL_B ::             ZEPS
 REAL_B ::             ZRITZ(KITER)
 
 TYPE (distributed_vector), DIMENSION(KITER) :: ZV,ZAV,ZBV
+TYPE (distributed_vector)                   :: ZWORK_DV
 
 REAL_B ::             PKAPA
 
@@ -275,19 +275,22 @@ DO JEIG =1,INEIG
 
 !** check symmetry and some eigenpairs
 
+  IF (NCONF /= 131) THEN
+    NCONF=131
+    CALL SUSCAL
+  ENDIF
+
   ZVEIG(:)=ZAV(JEIG)
   CALL CHSYMEIG(ZVEIG,ZRITZ,KITER,JEIG,INEIG)
-
-! define 601 SCALP for normalizing SVs
-
-  NCONF=601
-  CALL SUSCAL
 
 !     5.1 Coordinate transformation
 
   IF(NLANTYPE == 1) THEN
 
 !     - from pseudo-variables to IFS-variables
+
+    NCONF=601
+    CALL SUSCAL
 
     DO JN=1,KDIM
       IF(SCALPSQRT(JN) == 0) THEN
@@ -318,9 +321,11 @@ DO JEIG =1,INEIG
 !     - coordinate transformation from the sub-space where the pdf is
 !       isotropic to model variables [ V ]
 
-    CALL CAIN (ZWRK)
+    CALL ALLOCATE_VECTOR (ZWORK_DV,KDIM)
+    ZWORK_DV = ZWRK
     LLTOUCHQ=.FALSE.
-    CALL CVARU3I(VAZX,LLTOUCHQ)
+    CALL CVARU3I(ZWORK_DV,LLTOUCHQ)
+    CALL DEALLOCATE_VECTOR (ZWORK_DV)
 
 !     - from P to T,lnps variables
 
@@ -329,6 +334,9 @@ DO JEIG =1,INEIG
     CALL CAININ (ZVEIG)
 
   ELSEIF(NLANTYPE == 4) THEN
+
+    NCONF=601
+    CALL SUSCAL
 
     DO JN=1,KDIM
       IF(SCALPSQRT(JN) == 0) THEN
@@ -356,6 +364,10 @@ DO JEIG =1,INEIG
 
 !     - renormalize vectors so that to have unitary energy norm
 
+    IF (NCONF /= 601) THEN
+      NCONF=601
+      CALL SUSCAL
+    ENDIF
 
     CALL SCAAS (KDIM,ZVEIG,ZVEIG,ZNORM)
     ZNORM=SQRT(ZNORM)

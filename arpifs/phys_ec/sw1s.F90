@@ -2,7 +2,8 @@ SUBROUTINE SW1S &
  &( KIDIA , KFDIA , KLON , KLEV , KAER , KNU &
  &, PAER  , PALBD , PALBP, PCG  , PCLD , PCLEAR &
  &, PDSIG , POMEGA, POZ  , PRMU , PSEC , PTAU  , PUD  &
- &, PFD   , PFU   , PCD  , PCU                             )
+ &, PFD   , PFU   , PCD  , PCU  , PSUDU1 &
+ &)
 
 !**** *SW1S* - SHORTWAVE RADIATION, FIRST SPECTRAL INTERVAL
 
@@ -53,6 +54,9 @@ SUBROUTINE SW1S &
 !        ORIGINAL : 89-07-14
 !        94-11-15   J.-J. MORCRETTE    DIRECT/DIFFUSE ALBEDO
 !        96-01-15   J.-J. MORCRETTE    SW in nsw SPECTRAL INTERVALS 
+!        990128     JJMorcrette        sunshine duration
+!        99-05-25   JJMorcrette        Revised aerosols
+
 !     ------------------------------------------------------------------
 
 
@@ -80,7 +84,7 @@ INTEGER_M :: KNU
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER(KLON,KLEV,5)&
+REAL_B :: PAER(KLON,KLEV,6)&
   &,  PALBD(KLON,NSW)      , PALBP(KLON,NSW)&
   &,  PCG(KLON,NSW,KLEV)   , PCLD(KLON,KLEV) &
   &,  PCLEAR(KLON)&
@@ -90,7 +94,8 @@ REAL_B :: PAER(KLON,KLEV,5)&
   &,  PTAU(KLON,NSW,KLEV)  , PUD(KLON,5,KLEV+1)
 
 REAL_B :: PFD(KLON,KLEV+1)     , PFU(KLON,KLEV+1)&
-  &,  PCD(KLON,KLEV+1)     , PCU(KLON,KLEV+1)
+  &,  PCD(KLON,KLEV+1)     , PCU(KLON,KLEV+1)&
+  &,  PSUDU1(KLON)
 
 !     ------------------------------------------------------------------
 
@@ -101,6 +106,7 @@ INTEGER_M :: IIND(6)
 
 REAL_B :: ZCGAZ(KLON,KLEV)&
   &,  ZDIFF(KLON)        , ZDIRF(KLON)        &
+  &,  ZDIFT(KLON)        , ZDIRT(KLON)        &
   &,  ZPIZAZ(KLON,KLEV)&
   &,  ZRAYL(KLON), ZRAY1(KLON,KLEV+1), ZRAY2(KLON,KLEV+1)&
   &,  ZREFZ(KLON,2,KLEV+1)&
@@ -110,6 +116,7 @@ REAL_B :: ZCGAZ(KLON,KLEV)&
   &,  ZR(KLON,6)&
   &,  ZTAUAZ(KLON,KLEV)&
   &,  ZTRA1(KLON,KLEV+1), ZTRA2(KLON,KLEV+1)&
+  &,  ZTRCLD(KLON)      , ZTRCLR(KLON)&
   &,  ZW(KLON,6)
 
 !     LOCAL INTEGER SCALARS
@@ -148,7 +155,8 @@ CALL SWCLR &
   &( KIDIA  , KFDIA , KLON  , KLEV , KAER , KNU &
   &, PAER   , PALBP , PDSIG , ZRAYL, PSEC &
   &, ZCGAZ  , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0 &
-  &, ZRK0   , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2             )
+  &, ZRK0   , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2, ZTRCLR &
+  &)
 
 
 !*         2.2   CLOUDY FRACTION OF THE COLUMN
@@ -159,7 +167,8 @@ CALL SWR &
   &( KIDIA ,KFDIA ,KLON  ,KLEV  , KNU &
   &, PALBD ,PCG   ,PCLD  ,POMEGA, PSEC , PTAU &
   &, ZCGAZ ,ZPIZAZ,ZRAY1 ,ZRAY2 , ZREFZ, ZRJ  ,ZRK , ZRMUE &
-  &, ZTAUAZ,ZTRA1 ,ZTRA2                                  )
+  &, ZTAUAZ,ZTRA1 ,ZTRA2 ,ZTRCLD &
+  &)
 
 
 !     ------------------------------------------------------------------
@@ -216,6 +225,13 @@ DO JK = 1 , KLEV
      &+PCLEAR(JL)  * ZDIRF(JL)) * RSUN(KNU)
     PCD(JL,IKL) = ZDIRF(JL) * RSUN(KNU)
   ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  ZDIFT(JL) = ZR(JL,1)*ZR(JL,2)*ZR(JL,3)*ZTRCLD(JL)
+  ZDIRT(JL) = ZR(JL,4)*ZR(JL,5)*ZR(JL,6)*ZTRCLR(JL)
+  PSUDU1(JL) = ((_ONE_-PCLEAR(JL)) * ZDIFT(JL)&
+   &+PCLEAR(JL) * ZDIRT(JL)) * RSUN(KNU)
 ENDDO
 
 

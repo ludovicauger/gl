@@ -52,6 +52,7 @@ SUBROUTINE WRCODM
 !        Modified 98-03-15 by M. Deque : correction of suffixes    
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
+!    R. El Khatib : 99-12-28 remove poles rows
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -85,14 +86,12 @@ INTEGER_M :: JPNCHP
 PARAMETER(JPNCHP=99)
 CHARACTER*13 CLNCHP(JPNCHP)
 CHARACTER*4  CLPREF
-!     * Remark: the actual useful dimension for ZREALG is NGPTOTG.
-!       Dimension NDLON*(NDGLG+2) is kept for consistency with DIWRGRID.
-REAL_B :: ZREALG(NDLON*(NDGLG+2),MAXFIELD)
+REAL_B :: ZREALG(NGPTOTG,MAXFIELD)
 CHARACTER*16 CLPARA(MAXFIELD)
 CHARACTER*8  CLTYP(MAXFIELD)
 INTEGER_M ::      ILEV(MAXFIELD)
-REAL_B :: ZVALCO(2+NDLON*(NDGLG+2),MAXFIELD)
-REAL_B :: ZZVALCO(2+NDLON*(NDGLG+2))
+REAL_B :: ZVALCO(2+NGPTOTG,MAXFIELD)
+REAL_B :: ZZVALCO(2+NGPTOTG)
 CHARACTER CLNOMA(MAXFIELD)*16
 CHARACTER CLLNOM*(16)
 INTEGER_M :: ILNOMA (MAXFIELD)
@@ -233,7 +232,7 @@ ENDIF
 !     -------------------------------------
 
 
-IDIMG=NDLON*(NDGLG+2)
+IDIMG=NGPTOTG
 IFLD=0
 
 !*       2.1   WRITE 2 D FIELDS
@@ -636,7 +635,7 @@ DO IFLD=1,NBCO
   ENDIF
 ENDDO
 
-JDIM=2+NDLON*(NDGLG+2)
+JDIM=2+NGPTOTG
 IF (MYPROC == 1) THEN
   DO IFL=1,NBCO
     IF (NAGDIO(1,IFL) /= 1)&

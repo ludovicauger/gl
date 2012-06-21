@@ -1,27 +1,31 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
-     &LDLAND,LDSICE,&
-     &PTSPHY,&
+SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
+     &PTSPHY,KTVL,KTVH,&
      &PUM15  ,PVM15  ,PTM15  ,PQM15  ,PAPHM15  ,PGEOM15,&
-     &PTSKM1M5,PTSM1M5,PWSAM1M5, &
-     &PVGRAT,PSSRFL5,PSLRFL5 ,PEMIS ,&
-     &PCVS5,PCVW5,PWLMX, &
-     &PUSTR5 ,PVSTR5 ,PAHFS5 ,PEVAP5,&
+     &PTSKM1M5,PTSAM1M5,PWSAM1M5, &
+     &PSSRFL5,PSLRFL5 ,PEMIS5 ,&
+     &PTSNOW5, PTICE5,&
+     &PSST  ,PFRTI ,PALBTI5 ,PWLMX5 ,&
+     &PCHAR ,&
 ! OUTPUT (TRAJECTORY)           
-     &PZ0M5   ,PZ0H5  ,PQSA5  , &
+     &PZ0M5   ,PZ0H5 , &
 ! OUTPUT TENDENCIES (TRAJECTORY)           
      &PTE5   ,PQE5   ,PVOM5  ,PVOL5 ,PTSKE15,&
+!-UPDATED FIELDS FOR TILES (TRAJECTORY)
+     &PUSTRTI5,PVSTRTI5,PAHFSTI5,PEVAPTI5,PTSKTI5,&
 ! OUTPUT FLUXES (TRAJECTORY)           
      &PDIFTS5,PDIFTQ5,PSTRTU5,PSTRTV5, &
 ! ========         
      &PUM1   ,PVM1   ,PTM1   ,PQM1  ,PAPHM1   ,PGEOM1, &
-     &PTSKM1M,PTSM1M,PWSAM1M, &
+     &PTSKM1M,PTSAM1M,PWSAM1M, &
      &PSSRFL,PSLRFL, &
-     &PCVS   ,PCVW   ,PUSTR  ,PVSTR ,PAHFS    ,PEVAP, &
+     &PALBTI,&
 ! OUTPUT           
-     &PZ0M   ,PZ0H   ,PQSA   , &
+     &PZ0M   ,PZ0H   , &
 ! OUTPUT TENDENIES           
      &PTE    ,PQE    ,PVOM   ,PVOL  ,PTSKE1, &
+!-UPDATED FIELDS FOR TILES
+     &PUSTRTI,PVSTRTI,PAHFSTI,PEVAPTI,PTSKTI,&
 ! OUTPUT FLUXES
      &PDIFTS ,PDIFTQ ,PSTRTU ,PSTRTV)
 !-----------------------------------------------------------------------     
@@ -33,6 +37,12 @@ SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
 
 !     J.F. MAHFOUF     E.C.M.W.F.         05/10/95
 
+!     Modified TL code
+
+!     M. Janiskova                        11/06/99 (TL for surface tile)
+
+! --------------------
+
 !     adapted from
 
 !     J.F.GELEYN       E.C.M.W.F.         20/04/82.
@@ -42,6 +52,10 @@ SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
 !     A.C.M. BELJAARS  E.C.M.W.F.         20/10/89.
 
 !     OBUKHOV-L UPDATE      ACMB          26/03/90.
+
+!     MODIFIED BY
+
+!     A.C.M. BELJAARS  E.C.M.W.F.         30/09/98 (SURFACE TILES)
 
 !     PURPOSE.
 !     --------
@@ -81,6 +95,12 @@ SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
 !    *KLEVS*         NUMBER OF SOIL LAYERS
 !    *KSTEP*        CURRENT TIME STEP INDEX
+!    *KTILES*       NUMBER OF TILES (I.E. SUBGRID AREAS WITH DIFFERENT
+!                   OF SURFACE BOUNDARY CONDITION)
+
+!    *KTVL*         VEGETATION TYPE FOR LOW VEGETATION FRACTION
+!    *KTVH*         VEGETATION TYPE FOR HIGH VEGETATION FRACTION
+
 
 !     INPUT PARAMETERS (LOGICAL)
 
@@ -99,16 +119,23 @@ SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
 !    *PAPHM15*      PRESSURE                                   (Trajectory)
 !    *PGEOM15*      GEOPOTENTIAL                               (Trajectory)
 !    *PTSKM1M5*     SKIN TEMPERATURE                           (Trajectory)
-!    *PTSM1M5*      SURFACE TEMPERATURE                        (Trajectory)
+!    *PTSAM1M5*      SURFACE TEMPERATURE                        (Trajectory)
 !    *PWSAM1M5*     SOIL MOISTURE ALL LAYERS                   (Trajectory)
 !    *PSSRFL5*      NET SHORTWAVE RADIATION FLUX AT SURFACE    (Trajectory)
 !    *PSLRFL5*      NET LONGWAVE RADIATION FLUX AT SURFACE     (Trajectory)
-!    *PCVS5*        SNOW COVER (GRID BOX FRACTION)             (Trajectory)
-!    *PCVW5*        SKIN RESERVOIR COVER (GRID BOX FRACTION)   (Trajectory)
-!    *PUSTR5*       SURFACE U-STRESS                           (Trajectory)
-!    *PVSTR5*       SURFACE V-STRESS                           (Trajectory)
-!    *PAHFS5*       SURFACE SENSIBLE HEAT FLUX                 (Trajectory)
-!    *PEVAP5*       SURFACE MOISTURE FLUX                      (Trajectory)
+!    *PEMIS5*       MODEL SURFACE LONGWAVE EMISSIVITY          (Trajectory)
+!    *PTSNOW5*      SNOW TEMPERATURE                           (Trajectory) 
+!    *PTICE5*       ICE TEMPERATURE (TOP SLAB)                 (Trajectory) 
+!    *PSST*         (OPEN) SEA SURFACE TEMPERATURE             (Trajectory) 
+!    *PFRTI*        TILE FRACTIONS                              (0-1)
+!            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
+!            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
+!            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
+!            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
+!    *PALBTI5*      BROADBAND ALBEDO FOR TILE FRACTIONS        (Trajectory)
+!    *PWLMX5*       MAXIMUM SKIN RESERVOIR CAPACITY            (Trajectory)
+!    *PCHAR*        "EQUIVALENT" CHARNOCK PARAMETER            (Trajectory)
+
 
 !    *PUM1*         X-VELOCITY COMPONENT                          M/S
 !    *PVM1*         Y-VELOCITY COMPONENT                          M/S
@@ -117,24 +144,12 @@ SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
 !    *PAPHM1*       PRESSURE                                      PA
 !    *PGEOM1*       GEOPOTENTIAL                                  M2/S2
 !    *PTSKM1M*      SKIN TEMPERATURE                              K
-!    *PTSM1M*       SURFACE TEMPERATURE                           K
+!    *PTSAM1M*       SURFACE TEMPERATURE                           K
 !    *PWSAM1M*      SOIL MOISTURE ALL LAYERS                   SCALED M
 !    *PVGRAT*       VEGETATION RATIO
 !    *PSSRFL*       NET SHORTWAVE RADIATION FLUX AT SURFACE      W/M2
 !    *PSLRFL*       NET LONGWAVE RADIATION FLUX AT SURFACE       W/M2
-!    *PEMIS*        MODEL SURFACE LONGWAVE EMISSIVITY
-!    *PCVS*         SNOW COVER (GRID BOX FRACTION)
-!    *PCVW*         SKIN RESERVOIR COVER (GRID BOX FRACTION)
-!    *PWLMX*        MAXIMUM SKIN RESERVOIR CAPACITY
-!    *PUSTR*        SURFACE U-STRESS
-!    *PVSTR*        SURFACE V-STRESS
-!    *PAHFS*        SURFACE SENSIBLE HEAT FLUX
-!    *PEVAP*        SURFACE MOISTURE FLUX
-
-!    INPUT PARAMETERS (LOGICAL):
-
-!    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
-!    *LDSICE*       SEA ICE MASK (.TRUE. OVER SEA ICE)
+!    *PALBTI*       BROADBAND ALBEDO FOR TILE FRACTIONS
 
 
 !    UPDATED PARAMETERS (REAL):
@@ -146,7 +161,6 @@ SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
 !    *PTSKE15*      SKIN TEMPERATURE TENDENCY                (Trajectory)
 !    *PZ0M5*        AERODYNAMIC ROUGHNESS LENGTH             (Trajectory)
 !    *PZ0H5*        ROUGHNESS LENGTH FOR HEAT                (Trajectory)
-!    *PQSA5*        APPARENT SURFACE HUMIDITY                (Trajectory)
 
 !    *PTE*          TEMPERATURE TENDENCY                          K/S
 !    *PQE*          MOISTURE TENDENCY                        KG/(KG S)
@@ -155,7 +169,21 @@ SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
 !    *PTSKE1*       SKIN TEMPERATURE TENDENCY                     K/S
 !    *PZ0M*         AERODYNAMIC ROUGHNESS LENGTH                   M
 !    *PZ0H*         ROUGHNESS LENGTH FOR HEAT                      M
-!    *PQSA*         APPARENT SURFACE HUMIDITY                     KG/KG
+
+!    UDATED PARAMETERS FOR TILES (REAL):
+
+!    *PUSTRTI5*      SURFACE U-STRESS                        (Trajectory)    
+!    *PVSTRTI5*      SURFACE V-STRESS                        (Trajectory)    
+!    *PAHFSTI5*      SURFACE SENSIBLE HEAT FLUX              (Trajectory)   
+!    *PEVAPTI5*      SURFACE MOISTURE FLUX                   (Trajectory) 
+!    *PTSKTI5*       SKIN TEMPERATURE                        (Trajectory)       
+
+!    *PUSTRTI*      SURFACE U-STRESS                            N/M2
+!    *PVSTRTI*      SURFACE V-STRESS                            N/M2
+!    *PAHFSTI*      SURFACE SENSIBLE HEAT FLUX                  W/M2
+!    *PEVAPTI*      SURFACE MOISTURE FLUX                    KG/M2/S
+!    *PTSKTI*       SKIN TEMPERATURE                               K
+
 
 !    OUTPUT PARAMETERS (REAL):
 
@@ -207,9 +235,12 @@ SUBROUTINE VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,&
 #include "tsmbkind.h"
 
 USE YOEVDF   , ONLY : RKAP     ,REPDU2
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
-USE YOETHF   , ONLY : RVTMP2
-
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RLVTT    ,&
+           &RLSTT    ,RTT
+USE YOETHF   , ONLY : RVTMP2   ,R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+           &R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
+           &R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+USE YOEPHLI  , ONLY : LENOPERT
 
 IMPLICIT NONE
 
@@ -221,28 +252,33 @@ INTEGER_M :: KLEV
 INTEGER_M :: KLEVS
 INTEGER_M :: KLON
 INTEGER_M :: KSTEP
+INTEGER_M :: KTILES
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTSPHY
 
+INTEGER_M :: KTVL(KLON),KTVH(KLON)
 REAL_B ::    PUM15(KLON,KLEV) ,PVM15(KLON,KLEV) ,PTM15(KLON,KLEV) ,&
         &PQM15(KLON,KLEV)
 REAL_B ::    PAPHM15(KLON,KLEV+1)
 REAL_B ::    PGEOM15(KLON,KLEV)
 REAL_B ::    PZ0M5(KLON)       ,&
         &PTSKM1M5(KLON)    ,PZ0H5(KLON)       ,&
-        &PQSA5(KLON)       ,&
-        &PTSM1M5(KLON)     ,&
+        &PTSAM1M5(KLON,KLEVS)     ,&
         &PWSAM1M5(KLON,KLEVS),&
-        &PSSRFL5(KLON)     ,PSLRFL5(KLON)    
-REAL_B ::    PUSTR5(KLON)      ,PVSTR5(KLON)      ,PAHFS5(KLON)     ,&
-        &PEVAP5(KLON)
+        &PSSRFL5(KLON)     ,PSLRFL5(KLON),&
+        &PTSNOW5(KLON)    ,PTICE5(KLON),&
+        &PEMIS5(KLON)
+REAL_B :: PALBTI5(KLON,KTILES)
+REAL_B ::    PWLMX5(KLON)
 REAL_B ::    PTE5(KLON,KLEV)   ,PQE5(KLON,KLEV)
-REAL_B ::    PCVS5(KLON)       ,PCVW5(KLON)
 REAL_B ::    PVOM5(KLON,KLEV) ,PVOL5(KLON,KLEV)
 REAL_B ::    PDIFTQ5(KLON,KLEV+1) , PDIFTS5(KLON,KLEV+1)&
   &,     PSTRTU5(KLON,KLEV+1) , PSTRTV5(KLON,KLEV+1)
 REAL_B ::    PTSKE15(KLON)
+REAL_B ::    PUSTRTI5(KLON,KTILES),PVSTRTI5(KLON,KTILES),&
+        &PAHFSTI5(KLON,KTILES),PEVAPTI5(KLON,KTILES),&
+        &PTSKTI5(KLON,KTILES)
 
 REAL_B ::    PUM1(KLON,KLEV) ,PVM1(KLON,KLEV) ,PTM1(KLON,KLEV) ,&
         &PQM1(KLON,KLEV)
@@ -250,66 +286,104 @@ REAL_B ::    PAPHM1(KLON,KLEV+1)
 REAL_B ::    PGEOM1(KLON,KLEV)
 REAL_B ::    PZ0M(KLON)       ,&
         &PTSKM1M(KLON)    ,PZ0H(KLON)       ,&
-        &PQSA(KLON)       ,&
-        &PTSM1M(KLON)     ,&
+        &PTSAM1M(KLON,KLEVS)     ,&
         &PWSAM1M(KLON,KLEVS),&
-        &PVGRAT(KLON)     ,PSSRFL(KLON)     ,PSLRFL(KLON)    ,&
-        &PEMIS(KLON)   
-REAL_B ::    PUSTR(KLON)      ,PVSTR(KLON)      ,PAHFS(KLON)     ,PEVAP(KLON)
-LOGICAL LDLAND(KLON),LDSICE(KLON)
+        &PSSRFL(KLON)     ,PSLRFL(KLON)    ,&
+        &PSST(KLON)
+REAL_B ::    PFRTI(KLON,KTILES),PALBTI(KLON,KTILES)
+REAL_B ::    PCHAR(KLON)
 REAL_B ::    PTE(KLON,KLEV)   ,PQE(KLON,KLEV)
-REAL_B ::    PCVS(KLON)       ,PCVW(KLON)       ,PWLMX(KLON)
 REAL_B ::    PVOM(KLON,KLEV) ,PVOL(KLON,KLEV)
 REAL_B ::    PDIFTQ(KLON,KLEV+1) , PDIFTS(KLON,KLEV+1)&
   &,     PSTRTU(KLON,KLEV+1) , PSTRTV(KLON,KLEV+1)
 REAL_B ::    PTSKE1(KLON)
+REAL_B ::    PUSTRTI(KLON,KTILES),PVSTRTI(KLON,KTILES),&
+        &PAHFSTI(KLON,KTILES),PEVAPTI(KLON,KTILES),&
+        &PTSKTI(KLON,KTILES)
+
 
 !*         0.     LOCAL VARIABLES.
 !                 ----- ----------
 
 LOGICAL LLINIT, LLOUIS
+LOGICAL LZLAND,LZSICE
+INTEGER_M :: IFRMAX(KLON)
+
 REAL_B ::    ZVDIS(KLON), ZVDIS5(KLON)
 REAL_B ::    ZCPTGZ5(KLON,KLEV), ZCFM5(KLON,KLEV) , ZCFH5(KLON,KLEV),&
         &ZUDIF5(KLON,KLEV) , ZVDIF5(KLON,KLEV) ,&
         &ZTDIF5(KLON,KLEV) , ZQDIF5(KLON,KLEV) 
-REAL_B ::    ZWET5(KLON)  , ZQS5(KLON)   , ZDQS5(KLON)  ,&
-        &ZCPTS5(KLON) , ZCFNC5(KLON) , ZTSK5(KLON)  ,&
-        &ZCDN5(KLON)  , ZRS5(KLON)   , ZHUM5(KLON)  ,&
-        &ZCSAT5(KLON) , ZCAIR5(KLON) , &
-        &ZRICLS5(KLON), ZZDL5(KLON)  ,&
-        &ZCFQ5(KLON)  , ZZ0Q5(KLON)  ,&
-        &ZBUOM5(KLON) , ZQSP15(KLON) , ZCPTSP15(KLON),&
-        &ZKMFL5(KLON) , ZKHFL5(KLON) , ZKQFL5(KLON)
+REAL_B ::ZTSK5(KLON)  ,ZWETB5(KLON)  ,&  
+        &ZKMFL5(KLON) , ZKHFL5(KLON) , ZKQFL5(KLON),&
+        &ZWETL5(KLON) , ZWETH5(KLON)
 REAL_B ::    ZQEA5(KLON,KLEV), ZTEA5(KLON,KLEV), ZTEWODIS5(KLON,KLEV),&
         &ZUEA5(KLON,KLEV), ZVEA5(KLON,KLEV)
 REAL_B ::    ZUP15(KLON,KLEV) ,ZVP15(KLON,KLEV) ,ZTP15(KLON,KLEV) ,&
         &ZQP15(KLON,KLEV) ,ZCPTGZP15(KLON,KLEV)
+REAL_B ::    ZZCPTS5(KLON),ZZQSA5(KLON),ZZBUOM5(KLON),ZZZDL5(KLON),&
+        &ZZCFQ5(KLON),ZFRMAX5(KLON),ZALB5(KLON),&
+        &ZCSNW5(KLON),ZTSA5(KLON),ZSRFD5(KLON)
+        
+REAL_B ::    ZZ0MTI5(KLON,KTILES), ZZ0HTI5(KLON,KTILES),&
+        &ZZ0QTI5(KLON,KTILES), ZBUOMTI5(KLON,KTILES),&
+        &ZZDLTI5(KLON,KTILES), ZRAQTI5(KLON,KTILES),&
+        &ZQSATI5(KLON,KTILES), ZCPTSTI5(KLON,KTILES),&
+        &ZQSTI5(KLON,KTILES) , ZDQSTI5(KLON,KTILES),&
+        &ZCSATTI5(KLON,KTILES), ZCAIRTI5(KLON,KTILES),&
+        &ZKHFLTI5(KLON,KTILES), ZKQFLTI5(KLON,KTILES),&
+        &ZKMFLTI5(KLON,KTILES), &
+        &ZCFMTI5(KLON,KTILES) , ZCFHTI5(KLON,KTILES),&
+        &ZCFQTI5(KLON,KTILES) , ZAHFSTI5(KLON,KTILES),&
+        &ZAHFLTI5(KLON,KTILES), ZEVAPTI5(KLON,KTILES),&
+
+        &ZTSKTIP15(KLON,KTILES),ZQSTIP15(KLON,KTILES),&
+        &ZCPTSTIP15(KLON,KTILES),ZPSSRFLTI5(KLON,KTILES)
+REAL_B :: ZPEVAPSNW5(KLON)
+REAL_B :: ZKHKLEV5(KLON)
 
 REAL_B ::    ZCPTGZ(KLON,KLEV), ZCFM(KLON,KLEV)  , ZCFH(KLON,KLEV)  ,&
         &ZUDIF(KLON,KLEV) , ZVDIF(KLON,KLEV) ,&
         &ZTDIF(KLON,KLEV) , ZQDIF(KLON,KLEV)  
-REAL_B ::    ZWET(KLON)  , ZQS(KLON)   , ZDQS(KLON)  ,&
-        &ZCPTS(KLON) , ZCFNC(KLON) , ZTSK(KLON)  ,&
-        &ZCDN(KLON)  , ZRS0(KLON)  , ZHUM(KLON)  ,&
-        &ZCSAT(KLON) , ZCAIR(KLON) , ZWLMXI(KLON),&
-        &ZRICLS(KLON), ZZDL(KLON)  ,&
-        &ZCFQ(KLON)  , ZZ0Q(KLON)  ,&
-        &ZBUOM(KLON) , ZQSP1(KLON) , ZCPTSP1(KLON),&
-        &ZKMFL(KLON) , ZKHFL(KLON) , ZKQFL(KLON)
+REAL_B :: ZTSK(KLON)  , ZWETB(KLON)  ,&
+        &ZKMFL(KLON) , ZKHFL(KLON) , ZKQFL(KLON),&
+        &ZWETL(KLON) , ZWETH(KLON)
 REAL_B ::    ZQEA(KLON,KLEV), ZTEA(KLON,KLEV), ZTEWODIS(KLON,KLEV),&
         &ZUEA(KLON,KLEV), ZVEA(KLON,KLEV)
 REAL_B ::    ZUP1(KLON,KLEV) ,ZVP1(KLON,KLEV) ,ZTP1(KLON,KLEV) ,&
         &ZQP1(KLON,KLEV) ,ZCPTGZP1(KLON,KLEV)
+REAL_B ::    ZZCPTS(KLON),ZZQSA(KLON),ZZBUOM(KLON),ZZZDL(KLON),&
+        &ZZCFQ(KLON),ZFRMAX(KLON),ZALB(KLON),&
+        &ZCSNW(KLON),ZSRFD(KLON)
+
+REAL_B ::    ZZ0MTI(KLON,KTILES), ZZ0HTI(KLON,KTILES),&
+        &ZZ0QTI(KLON,KTILES), ZBUOMTI(KLON,KTILES),&
+        &ZZDLTI(KLON,KTILES), ZRAQTI(KLON,KTILES),&
+        &ZQSATI(KLON,KTILES), ZCPTSTI(KLON,KTILES),&
+        &ZQSTI(KLON,KTILES) , ZDQSTI(KLON,KTILES),&
+        &ZCSATTI(KLON,KTILES), ZCAIRTI(KLON,KTILES),&
+        &ZKHFLTI(KLON,KTILES), ZKQFLTI(KLON,KTILES),&
+        &ZKMFLTI(KLON,KTILES), &
+        &ZCFMTI(KLON,KTILES) , ZCFHTI(KLON,KTILES),&
+        &ZCFQTI(KLON,KTILES) , ZAHFSTI(KLON,KTILES),&
+        &ZAHFLTI(KLON,KTILES), ZEVAPTI(KLON,KTILES),&
+
+        &ZTSKTIP1(KLON,KTILES),ZQSTIP1(KLON,KTILES),&
+        &ZCPTSTIP1(KLON,KTILES),ZPSSRFLTI(KLON,KTILES)
+REAL_B :: ZPEVAPSNW(KLON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ITOP, JK, JL
+INTEGER_M :: IITT, ITOP, JK, JL, JTILE
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z1S, Z1S5, Z2S, Z2S5, ZCP, ZCP5, ZDUA, ZDUA5,&
           &ZGDPH, ZGDPH5, ZRHO, ZRHO5, ZTMST, ZZCDN, &
           &ZZCDN5
+REAL_B :: ZQSSN5, ZCOR5, ZCONS15
+REAL_B :: ZQSSN , ZCOR
 
+!     ------------------------------------------------------------------
 
+#include "fcttre.h"
 
 
 !     ------------------------------------------------------------------
@@ -320,7 +394,7 @@ REAL_B :: Z1S, Z1S5, Z2S, Z2S5, ZCP, ZCP5, ZDUA, ZDUA5,&
 
 
 ZTMST=PTSPHY
-
+ZCONS15=1./(RG*PTSPHY)
 
 !          1.1  GET PROVISONAL T+DT WINDS
 
@@ -374,36 +448,112 @@ IF (KSTEP == 0) THEN
     Z2S5=_ONE_+PGEOM15(JL,KLEV)/(RG*PZ0M5(JL))
     ZZCDN =-_TWO_*RKAP**2*Z2S/(Z2S5*LOG(Z2S5)**3)
     ZZCDN5=(RKAP/LOG(Z2S5))**2
-    PUSTR (JL)=ZRHO *PUM15(JL,KLEV)*ZDUA5*ZZCDN5 +&
+    PUSTRTI (JL,1)=ZRHO *PUM15(JL,KLEV)*ZDUA5*ZZCDN5 +&
      &ZRHO5*PUM1 (JL,KLEV)*ZDUA5*ZZCDN5 +&
      &ZRHO5*PUM15(JL,KLEV)*ZDUA *ZZCDN5 +&
      &ZRHO5*PUM15(JL,KLEV)*ZDUA5*ZZCDN
-    PUSTR5(JL)=ZRHO5*PUM15(JL,KLEV)*ZDUA5*ZZCDN5
-    PVSTR (JL)=ZRHO *PVM15(JL,KLEV)*ZDUA5*ZZCDN5 +&
+    PUSTRTI5(JL,1)=ZRHO5*PUM15(JL,KLEV)*ZDUA5*ZZCDN5
+    PVSTRTI (JL,1)=ZRHO *PVM15(JL,KLEV)*ZDUA5*ZZCDN5 +&
      &ZRHO5*PVM1 (JL,KLEV)*ZDUA5*ZZCDN5 +&
      &ZRHO5*PVM15(JL,KLEV)*ZDUA *ZZCDN5 +&
      &ZRHO5*PVM15(JL,KLEV)*ZDUA5*ZZCDN
-    PVSTR5(JL)=ZRHO5*PVM15(JL,KLEV)*ZDUA5*ZZCDN5
-    PAHFS (JL)=_ZERO_
-    PAHFS5(JL)=_ZERO_
-    PEVAP (JL)=_ZERO_
-    PEVAP5(JL)=_ZERO_
+    PVSTRTI5(JL,1)=ZRHO5*PVM15(JL,KLEV)*ZDUA5*ZZCDN5
+    PAHFSTI (JL,1)=_ZERO_
+    PAHFSTI5(JL,1)=_ZERO_
+    PEVAPTI (JL,1)=_ZERO_
+    PEVAPTI5(JL,1)=_ZERO_
+    PTSKTI(JL,1)=PTSKM1M(JL)
+    PTSKTI5(JL,1)=PTSKM1M5(JL)
   ENDDO
+  DO JTILE=2,KTILES
+    DO JL=KIDIA,KFDIA
+      PUSTRTI(JL,JTILE)=PUSTRTI(JL,1)
+      PUSTRTI5(JL,JTILE)=PUSTRTI5(JL,1)
+      PVSTRTI(JL,JTILE)=PVSTRTI(JL,1)
+      PVSTRTI5(JL,JTILE)=PVSTRTI5(JL,1)
+      PAHFSTI(JL,JTILE)=PAHFSTI(JL,1)
+      PAHFSTI5(JL,JTILE)=PAHFSTI5(JL,1)
+      PEVAPTI(JL,JTILE)=PEVAPTI(JL,1)
+      PEVAPTI5(JL,JTILE)=PEVAPTI5(JL,1)
+      PTSKTI (JL,JTILE)=PTSKTI (JL,1)
+      PTSKTI5 (JL,JTILE)=PTSKTI5 (JL,1)
+    ENDDO
+  ENDDO
+
 ENDIF
 
-!          1.2  UPDATE Z0
+!          1.3  UPDATE Z0
 
-CALL VDFUPDZ0TL (KIDIA  , KFDIA  , KLON  ,  KLEV,&
-                 &LDLAND , LDSICE ,&
-                 &PUM15  , PVM15  , PTM15  , PQM15,&
-                 &PAPHM15, PGEOM15, PUSTR5 , PVSTR5,&
-                 &PAHFS5 , PEVAP5 , PTSM1M5, PZ0M5,&
-                 &PZ0H5  , ZZ0Q5  , ZBUOM5 , ZZDL5,&
-                 &PUM1   , PVM1   , PTM1   , PQM1, &
-                 &PAPHM1 , PGEOM1 , PUSTR  , PVSTR, &
-                 &PAHFS  , PEVAP  , PTSM1M , PZ0M , &
-                 &PZ0H   , ZZ0Q   , ZBUOM  , ZZDL)
+IF (LENOPERT) THEN
+  DO JTILE=1,KTILES
+    LZLAND=(JTILE /= 1).AND.(JTILE /= 2)
+    LZSICE=(JTILE == 2)
+    ZZ0MTI(KIDIA:KFDIA,JTILE)=PZ0M(KIDIA:KFDIA)
+    ZZ0MTI5(KIDIA:KFDIA,JTILE)=PZ0M5(KIDIA:KFDIA)
+    ZZ0HTI(KIDIA:KFDIA,JTILE)=PZ0H(KIDIA:KFDIA)
+    ZZ0HTI5(KIDIA:KFDIA,JTILE)=PZ0H5(KIDIA:KFDIA)
 
+    CALL VDFUPDZ0(KIDIA,KFDIA,KLON,KLEV,LZLAND,LZSICE,&
+     &PUM15,PVM15,&
+     &PTM15,PQM15,PAPHM15,PGEOM15,&
+     &PUSTRTI5(1,JTILE),PVSTRTI5(1,JTILE),&
+     &PAHFSTI5(1,JTILE),PEVAPTI5(1,JTILE),&
+     &PTSKTI5(1,JTILE),PCHAR,&
+     &ZZ0MTI5(1,JTILE),ZZ0HTI5(1,JTILE),&
+     &ZZ0QTI5(1,JTILE),ZBUOMTI5(1,JTILE),&
+     &ZZDLTI5(1,JTILE),ZRAQTI5(1,JTILE))
+
+! perturbations are put to zero
+
+     ZZ0MTI(KIDIA:KFDIA,JTILE)=_ZERO_
+     ZZ0HTI(KIDIA:KFDIA,JTILE)=_ZERO_
+     ZZ0QTI(KIDIA:KFDIA,JTILE)=_ZERO_
+     ZBUOMTI(KIDIA:KFDIA,JTILE)=_ZERO_
+     ZZDLTI(KIDIA:KFDIA,JTILE)=_ZERO_
+     ZRAQTI(KIDIA:KFDIA,JTILE)=_ZERO_
+  ENDDO
+ELSE
+  CALL ABOR1('corresponding proper TL routine does not exist') 
+
+! the following routine should be modified once one would like
+! to use the perturbations of the surface variables
+! *
+!CALL VDFUPDZ0TL (KIDIA  , KFDIA  , KLON  ,  KLEV,&
+!                 &LDLAND , LDSICE ,&
+!                 &PUM15  , PVM15  , PTM15  , PQM15,&
+!                 &PAPHM15, PGEOM15, PUSTR5 , PVSTR5,&
+!                 &PAHFS5 , PEVAP5 , PTSM1M5, PZ0M5,&
+!                 &PZ0H5  , ZZ0Q5  , ZBUOM5 , ZZDL5,&
+!                 &PUM1   , PVM1   , PTM1   , PQM1, &
+!                 &PAPHM1 , PGEOM1 , PUSTR  , PVSTR, &
+!                 &PAHFS  , PEVAP  , PTSM1M , PZ0M , &
+!                 &PZ0H   , ZZ0Q   , ZBUOM  , ZZDL)
+
+ENDIF
+
+!*        6.2A FIND DOMINANT SURFACE TYPE parameters for postprocessing
+
+ZFRMAX(KIDIA:KFDIA)=_ZERO_
+ZFRMAX5(KIDIA:KFDIA)=PFRTI(KIDIA:KFDIA,1)
+IFRMAX(KIDIA:KFDIA)=1
+
+DO JTILE=2,KTILES
+  DO JL=KIDIA,KFDIA
+    IF (PFRTI(JL,JTILE)  >  ZFRMAX5(JL)) THEN
+      ZFRMAX(JL)=_ZERO_
+      ZFRMAX5(JL)=PFRTI(JL,JTILE)
+      IFRMAX(JL)=JTILE
+    ENDIF
+  ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  JTILE=IFRMAX(JL)
+  PZ0M(JL)=ZZ0MTI(JL,JTILE)
+  PZ0M5(JL)=ZZ0MTI5(JL,JTILE)
+  PZ0H(JL)=ZZ0HTI(JL,JTILE)
+  PZ0H5(JL)=ZZ0HTI5(JL,JTILE)
+ENDDO
 
 !*         2.     NEW THERMODYNAMIC VARIABLE AND BOUNDARY CONDITIONS.
 !                 --- ------------- -------- --- -------- -----------
@@ -429,17 +579,76 @@ ENDDO
 
 !          2.2    PREPARE SURFACE BOUNDARY CONDITIONS FOR T AND Q
 
+ZALB(KIDIA:KFDIA)=PFRTI(KIDIA:KFDIA,1)*PALBTI(KIDIA:KFDIA,1)&
+                 &+PFRTI(KIDIA:KFDIA,2)*PALBTI(KIDIA:KFDIA,2)&
+                 &+PFRTI(KIDIA:KFDIA,3)*PALBTI(KIDIA:KFDIA,3)&
+                 &+PFRTI(KIDIA:KFDIA,4)*PALBTI(KIDIA:KFDIA,4)&
+                 &+PFRTI(KIDIA:KFDIA,5)*PALBTI(KIDIA:KFDIA,5)&
+                 &+PFRTI(KIDIA:KFDIA,6)*PALBTI(KIDIA:KFDIA,6)&
+                 &+PFRTI(KIDIA:KFDIA,7)*PALBTI(KIDIA:KFDIA,7)&
+                 &+PFRTI(KIDIA:KFDIA,8)*PALBTI(KIDIA:KFDIA,8)
+ZALB5(KIDIA:KFDIA)=PFRTI(KIDIA:KFDIA,1)*PALBTI5(KIDIA:KFDIA,1)&
+                 &+PFRTI(KIDIA:KFDIA,2)*PALBTI5(KIDIA:KFDIA,2)&
+                 &+PFRTI(KIDIA:KFDIA,3)*PALBTI5(KIDIA:KFDIA,3)&
+                 &+PFRTI(KIDIA:KFDIA,4)*PALBTI5(KIDIA:KFDIA,4)&
+                 &+PFRTI(KIDIA:KFDIA,5)*PALBTI5(KIDIA:KFDIA,5)&
+                 &+PFRTI(KIDIA:KFDIA,6)*PALBTI5(KIDIA:KFDIA,6)&
+                 &+PFRTI(KIDIA:KFDIA,7)*PALBTI5(KIDIA:KFDIA,7)&
+                 &+PFRTI(KIDIA:KFDIA,8)*PALBTI5(KIDIA:KFDIA,8)
+DO JTILE=1,KTILES
+  ZPSSRFLTI(KIDIA:KFDIA,JTILE)=((_ONE_-PALBTI5(KIDIA:KFDIA,JTILE))/&
+   &(_ONE_-ZALB5(KIDIA:KFDIA)))*PSSRFL(KIDIA:KFDIA)&
+   &-(PSSRFL5(KIDIA:KFDIA)/(_ONE_-ZALB5(KIDIA:KFDIA)))&
+   &*PALBTI(KIDIA:KFDIA,JTILE)&
+   &+(PSSRFL5(KIDIA:KFDIA)*(_ONE_-PALBTI5(KIDIA:KFDIA,JTILE))&
+   &/(_ONE_-ZALB5(KIDIA:KFDIA))**2)*ZALB(KIDIA:KFDIA)
+  ZPSSRFLTI5(KIDIA:KFDIA,JTILE)=((_ONE_-PALBTI5(KIDIA:KFDIA,JTILE))/&
+   &(_ONE_-ZALB5(KIDIA:KFDIA)))*PSSRFL5(KIDIA:KFDIA)
 
-CALL VDFSURFTL (KIDIA, KFDIA, KLON, KLEV, KLEVS,&
-                &LDLAND  , PQM15   ,&
-                &PAPHM15 , PTSKM1M5, PWSAM1M5, &
-                &PSSRFL5 , PWLMX   , ZQS5    , ZWLMXI, &
-                &ZDQS5   , ZHUM5   , PQSA5   , ZCPTS5, &
-                &ZWET5   , ZRS5    , &
-                &PAPHM1  , PTSKM1M , PWSAM1M ,&
-                &PSSRFL  , ZQS     , &
-                &ZDQS    , ZHUM    , PQSA    , ZCPTS, &
-                &ZWET    , ZRS0)
+  ZSRFD(KIDIA:KFDIA)=ZPSSRFLTI(KIDIA:KFDIA,JTILE)/&
+   &(_ONE_-PALBTI5(KIDIA:KFDIA,JTILE))+&
+   &PALBTI(KIDIA:KFDIA,JTILE)*ZPSSRFLTI5(KIDIA:KFDIA,JTILE)/&
+   &(_ONE_-PALBTI5(KIDIA:KFDIA,JTILE))**2
+  ZSRFD5(KIDIA:KFDIA)=ZPSSRFLTI5(KIDIA:KFDIA,JTILE)/&
+   &(_ONE_-PALBTI5(KIDIA:KFDIA,JTILE))
+
+  IF (LENOPERT) THEN
+    CALL VDFSURF(KIDIA,KFDIA,KLON,KLEV,KLEVS,JTILE,&
+     &KTVL,KTVH,&
+     &PTM15  ,PQM15  ,PAPHM15,&
+     &PTSKTI5(1,JTILE),PWSAM1M5,PTSAM1M5,&
+     &ZSRFD5,ZRAQTI5(1,JTILE),ZQSATI5(1,JTILE),&
+     &ZQSTI5(1,JTILE)  ,ZDQSTI5(1,JTILE)  ,&
+     &ZWETB5  ,ZCPTSTI5(1,JTILE) ,ZWETL5, ZWETH5 )
+
+! perturbations are put to zero
+
+     ZQSATI(KIDIA:KFDIA,JTILE)=_ZERO_
+     ZQSTI(KIDIA:KFDIA,JTILE)=_ZERO_
+     ZDQSTI(KIDIA:KFDIA,JTILE)=_ZERO_
+     ZWETB(KIDIA:KFDIA)=_ZERO_
+     ZCPTSTI(KIDIA:KFDIA,JTILE)=_ZERO_
+     ZWETL(KIDIA:KFDIA)=_ZERO_
+     ZWETH(KIDIA:KFDIA)=_ZERO_
+  ELSE
+    CALL ABOR1('corresponding proper TL routine does not exist')
+
+! the following routine should be modified once one would like
+! to use the perturbation of the surface variables
+!*
+!    CALL VDFSURFTL (KIDIA, KFDIA, KLON, KLEV, KLEVS,&
+!                &LDLAND  , PQM15   ,&
+!                &PAPHM15 , PTSKM1M5, PWSAM1M5, &
+!                &PSSRFL5 , PWLMX5   , ZQS5    , ZWLMXI, &
+!                &ZDQS5   , ZHUM5   , PQSA5   , ZCPTS5, &
+!                &ZWET5   , ZRS5    , &
+!                &PAPHM1  , PTSKM1M , PWSAM1M ,&
+!                &PSSRFL  , ZQS     , &
+!                &ZDQS    , ZHUM    , PQSA    , ZCPTS, &
+!                &ZWET    , ZRS0)
+  ENDIF
+
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -449,31 +658,129 @@ CALL VDFSURFTL (KIDIA, KFDIA, KLON, KLEV, KLEVS,&
 
 !          3.1    SURFACE EXCHANGE COEFFICIENTS
 
-CALL VDFEXCSTL (KIDIA,KFDIA,KLON,KLEV,ZTMST,&
-                &ZUP15  ,ZVP15  , ZTP15  ,ZQP15, &
-                &PAPHM15,PGEOM15, ZCPTGZP15(1,KLEV)  ,ZCPTS5, &
-                &PQSA5  ,PZ0M5  , PZ0H5  ,ZZ0Q5    , &
-                &ZBUOM5 ,ZRICLS5, &
-                &ZCDN5  ,ZCFM5(1,KLEV), ZCFH5(1,KLEV), ZCFQ5, &
-                &ZUP1   ,ZVP1   , ZTP1   ,ZQP1     , &
-                &PAPHM1 ,PGEOM1 , ZCPTGZP1(1,KLEV)   ,ZCPTS, &
-                &PQSA   ,PZ0M   , PZ0H   ,ZZ0Q, &
-                &ZBUOM  ,ZRICLS , &
-                &ZCDN   ,ZCFM(1,KLEV), ZCFH(1,KLEV), ZCFQ)
+LLINIT=KSTEP == 0
+IF (KSTEP <= 3) THEN
+  IITT=3
+ELSE
+  IITT=1
+ENDIF
+
+IF (LENOPERT) THEN
+  DO JTILE=1,KTILES
+    CALL VDFEXCS(KIDIA,KFDIA,KLON,KLEV,IITT,LLINIT,ZTMST,&
+     &ZUP15,ZVP15,ZTP15,ZQP15,PAPHM15,PGEOM15,ZCPTGZP15(1,KLEV),&
+     &ZCPTSTI5(1,JTILE),ZQSATI5(1,JTILE),&
+     &ZZ0MTI5(1,JTILE),ZZ0HTI5(1,JTILE),&
+     &ZZ0QTI5(1,JTILE),ZZDLTI5(1,JTILE),ZBUOMTI5(1,JTILE),&
+     &ZCFMTI5(1,JTILE),ZCFHTI5(1,JTILE),&
+     &ZCFQTI5(1,JTILE),ZZDLTI5(1,JTILE),ZKHKLEV5)
+
+! perturbations are put to zero
+    ZCFMTI(KIDIA:KFDIA,JTILE)=_ZERO_
+    ZCFHTI(KIDIA:KFDIA,JTILE)=_ZERO_
+    ZCFQTI(KIDIA:KFDIA,JTILE)=_ZERO_
+    ZZDLTI(KIDIA:KFDIA,JTILE)=_ZERO_
+  ENDDO
+ELSE
+  CALL ABOR1('corresponding proper TL routine does not exist')
+
+! the following routine should be modified once one would like
+! to use the perturbation of the surface variables
+!*
+! CALL VDFEXCSTL (KIDIA,KFDIA,KLON,KLEV,ZTMST,&
+!                &ZUP15  ,ZVP15  , ZTP15  ,ZQP15, &
+!                &PAPHM15,PGEOM15, ZCPTGZP15(1,KLEV)  ,ZCPTS5, &
+!                &PQSA5  ,PZ0M5  , PZ0H5  ,ZZ0Q5    , &
+!                &ZBUOM5 ,ZRICLS5, &
+!                &ZCDN5  ,ZCFM5(1,KLEV), ZCFH5(1,KLEV), ZCFQ5, &
+!                &ZUP1   ,ZVP1   , ZTP1   ,ZQP1     , &
+!                &PAPHM1 ,PGEOM1 , ZCPTGZP1(1,KLEV)   ,ZCPTS, &
+!                &PQSA   ,PZ0M   , PZ0H   ,ZZ0Q, &
+!                &ZBUOM  ,ZRICLS , &
+!                &ZCDN   ,ZCFM(1,KLEV), ZCFH(1,KLEV), ZCFQ)
+
+ENDIF
 
 !*         3.2     EQUIVALENT EVAPOTRANSPIRATION EFFICIENCY COEFFICIENT
 
+IF (LENOPERT) THEN
+  DO JTILE=1,KTILES
+    IF     (JTILE .EQ. 1) THEN
+      ZTSA5(KIDIA:KFDIA)=PSST(KIDIA:KFDIA)
+    ELSEIF (JTILE .EQ. 2) THEN
+      ZTSA5(KIDIA:KFDIA)=PTICE5(KIDIA:KFDIA)
+    ELSEIF (JTILE .EQ. 5 .OR. JTILE .EQ. 7) THEN
+      ZTSA5(KIDIA:KFDIA)=PTSNOW5(KIDIA:KFDIA)
+    ELSE
+      ZTSA5(KIDIA:KFDIA)=PTSAM1M5(KIDIA:KFDIA,1)
+    ENDIF
+    CALL VDFEVAP(KIDIA,KFDIA,KLON,KLEV,ZTMST,JTILE,&
+     &PWLMX5, PTM15  ,PQM15  ,PAPHM15,PTSKTI5(1,JTILE),ZTSA5,&
+     &ZQSTI5(1,JTILE),ZCFQTI5(1,JTILE),ZWETB5,ZWETL5,ZWETH5,&
+     &ZCPTSTI5(1,JTILE),ZCSATTI5(1,JTILE),ZCAIRTI5(1,JTILE),&
+     &ZCSNW5)
 
-CALL VDFEVAPTL (KIDIA,KFDIA,KLON,KLEV,&
-                &LDLAND, ZTMST ,&
-                &PTM15 , PQM15 , PAPHM15, PTSKM1M5,&
-                &PVGRAT, PCVS5 , PCVW5  , ZQS5,&
-                &ZCFQ5 , ZHUM5 , ZWET5  , ZCPTS5, &
-                &ZCSAT5, ZCAIR5, &
-                &PTM1  , PQM1  , PAPHM1 , PTSKM1M, &
-                &PCVS  , PCVW  , ZQS, &
-                &ZCFQ  , ZHUM  , ZWET   , ZCPTS,&
-                &ZCSAT , ZCAIR)
+! perturbations are put to zero
+    ZCPTSTI(KIDIA:KFDIA,JTILE)=_ZERO_
+    ZCSATTI(KIDIA:KFDIA,JTILE)=_ZERO_
+    ZCAIRTI(KIDIA:KFDIA,JTILE)=_ZERO_
+    ZCSNW(KIDIA:KFDIA)=_ZERO_
+  ENDDO
+
+ELSE
+  CALL ABOR1('corresponding proper TL routine does not exist')
+
+! the following routine should be modified once one would like
+! to use the perturbation of the surface variables
+!*
+!CALL VDFEVAPTL (KIDIA,KFDIA,KLON,KLEV,&
+!                &LDLAND, ZTMST ,&
+!                &PTM15 , PQM15 , PAPHM15, PTSKM1M5,&
+!                &PVGRAT, PCVS5 , PCVW5  , ZQS5,&
+!                &ZCFQ5 , ZHUM5 , ZWET5  , ZCPTS5, &
+!                &ZCSAT5, ZCAIR5, &
+!                &PTM1  , PQM1  , PAPHM1 , PTSKM1M, &
+!                &PCVS  , PCVW  , ZQS, &
+!                &ZCFQ  , ZHUM  , ZWET   , ZCPTS,&
+!                &ZCSAT , ZCAIR)
+
+ENDIF
+
+!        COMPUTE SNOW EVAPORATION FROM BELOW TREES i.e. TILE 7
+
+! Note the use of qsat(Tsnow), rather than tile 7 skin. Skin T7 is a
+!  canopy temperature, definitely not what is desirable. Skin T5 can go
+!  up (and down ..) freely, not really what we want. The use of
+!  qsat (Tsnow) is tantamount to neglecting the skin effect there.
+DO JL=KIDIA,KFDIA
+  ZQSSN = -(FOEEW(PTSNOW5(JL))/PAPHM15(JL,KLEV+1)**2)*PAPHM1(JL,KLEV+1)
+  ZQSSN5=FOEEW(PTSNOW5(JL))/PAPHM15(JL,KLEV+1)
+  ZCOR = RETV * ZQSSN/(_ONE_-RETV  *ZQSSN5)**2
+  ZCOR5=_ONE_/(_ONE_-RETV  *ZQSSN5)
+  ZQSSN = ZQSSN5*ZCOR + ZCOR5*ZQSSN
+  ZQSSN5=ZQSSN5*ZCOR5
+  ZPEVAPSNW (JL)=&
+   & ZCONS15*ZCSNW5(JL)*(PQM15(JL,KLEV)-ZQSSN5)*ZCFQTI(JL,7)&
+   &+ZCONS15*ZCFQTI5(JL,7)*(PQM15(JL,KLEV)-ZQSSN5)*ZCSNW(JL)&
+   &+ZCONS15*ZCSNW5(JL)*ZCFQTI5(JL,7)*PQM1(JL,KLEV)&
+   &-ZCONS15*ZCSNW5(JL)*ZCFQTI5(JL,7)*ZQSSN
+  ZPEVAPSNW5(JL)=&
+   &ZCONS15*ZCFQTI5(JL,7)*ZCSNW5(JL)*&
+   &(PQM15(JL,KLEV)-ZQSSN5)
+ENDDO
+
+!          3.2A    COMPUTE SURFACE FLUXES, WEIGHTED AVERAGE OVER TILES
+!                  ------- ------- ------- -------- ------- ---- -----
+
+ZCFM(KIDIA:KFDIA,KLEV)=_ZERO_
+ZCFM5(KIDIA:KFDIA,KLEV)=_ZERO_
+DO JTILE=1,KTILES
+  DO JL=KIDIA,KFDIA
+    ZCFM(JL,KLEV)=ZCFM(JL,KLEV)+PFRTI(JL,JTILE)*ZCFMTI(JL,JTILE)
+    ZCFM5(JL,KLEV)=ZCFM5(JL,KLEV)+PFRTI(JL,JTILE)*ZCFMTI5(JL,JTILE)
+  ENDDO
+ENDDO
+
 
 !*         3.3     EXCHANGE COEFFICIENTS ABOVE THE SURFACE LAYER
 
@@ -496,6 +803,7 @@ CALL VDFEXCUTL (KIDIA, KFDIA, KLON, KLEV, ZTMST,&
 
 
 ITOP=1
+
 CALL VDFDIFMTL (KIDIA, KFDIA, KLON, KLEV, ITOP,&
                 &ZTMST ,PUM15 ,PVM15  ,PAPHM15 , ZCFM5, &
                 &PVOM5 ,PVOL5 ,ZUDIF5 ,ZVDIF5  ,&
@@ -504,24 +812,19 @@ CALL VDFDIFMTL (KIDIA, KFDIA, KLON, KLEV, ITOP,&
 
 !          4.2    DRY STATIC ENERGY AND MOISTURE
 
-CALL VDFDIFHTL (KIDIA, KFDIA, KLON, KLEV, ITOP,&
-                &LDLAND  ,ZTMST  , &
-                &PSSRFL5 ,PSLRFL5,PEMIS   , &
-                &ZCPTGZ5 ,PTM15  ,PQM15   , &
-                &PAPHM15 ,ZCFH5  ,ZCFQ5   , &
-                &ZTDIF5  ,ZQDIF5 ,ZCPTS5  , ZQS5, &
-                &ZCAIR5  ,ZCSAT5 ,ZDQS5   ,&
-                &PTSKM1M5,ZTSK5  ,PTSM1M5 , &
-                &PCVS5   ,ZQSP15 ,ZCPTSP15, &
-                &PTE5    ,PQE5   ,&
-                &PSSRFL  ,PSLRFL , &
-                &ZCPTGZ  ,PTM1   ,PQM1    , &
-                &PAPHM1  ,ZCFH   ,ZCFQ    , &
-                &ZTDIF   ,ZQDIF  ,ZCPTS   , ZQS, &
-                &ZCAIR   ,ZCSAT  ,ZDQS    , &
-                &PTSKM1M ,ZTSK   ,PTSM1M  ,&
-                &PCVS    ,ZQSP1  ,ZCPTSP1 , &
-                &PTE     ,PQE)
+CALL VDFDIFHTL(KIDIA,KFDIA,KLON,KLEV,ITOP,KTILES,&
+               &ZTMST ,&
+               &PFRTI,ZPSSRFLTI5,PSLRFL5,PEMIS5  ,ZPEVAPSNW5,&
+               &ZCPTGZ5,PTM15 ,PQM15 ,PAPHM15,ZCFH5,ZCFHTI5,ZCFQTI5,&
+               &ZTDIF5 ,ZQDIF5 ,ZCPTSTI5,ZQSTI5 ,ZCAIRTI5,ZCSATTI5,&
+               &ZDQSTI5,PTSKTI5,PTSAM1M5(1,1),PTSNOW5,PTICE5,PSST,&
+               &ZTSKTIP15,ZQSTIP15,ZCPTSTIP15,PTE5,PQE5,&
+               &ZPSSRFLTI,PSLRFL  ,ZPEVAPSNW,&
+               &ZCPTGZ,PTM1 ,PQM1 ,PAPHM1,ZCFH,ZCFHTI,ZCFQTI,&
+               &ZTDIF ,ZQDIF ,ZCPTSTI,ZQSTI ,ZCAIRTI,ZCSATTI,&
+               &ZDQSTI,PTSKTI,PTSAM1M(1,1),&
+               &ZTSKTIP1,ZQSTIP1,ZCPTSTIP1,PTE,PQE)
+
 
 !          4.3     INCREMENTATION OF U AND V TENDENCIES, STORAGE OF
 !                  THE DISSIPATION, COMPUTATION OF MULTILEVEL FLUXES.
@@ -540,22 +843,77 @@ CALL VDFINCRTL (KIDIA,KFDIA,KLON,KLEV,ITOP,ZTMST,&
 
 !     ------------------------------------------------------------------
 
-!*         5.      STORAGE OF THE SURFACE HEAT (S.+L.) AND MOISTURE
-!*                 FLUXES AND THEIR DERIVATIVES
-!*                 AGAINST SURFACE VARIABLES
 
-CALL VDFSDRVTL (KIDIA,KFDIA,KLON,KLEV,&
-                &LDLAND  ,LDSICE  ,ZTMST, &
-                &PQM15   ,ZCFH5   ,ZCFQ5, &
-                &ZTDIF5  ,ZQDIF5  ,PTSKM1M5,&
-                &ZQS5    ,ZCPTS5  ,ZCPTGZ5 , &
-                &ZCAIR5  ,ZCSAT5  ,ZQSP15  ,&
-                &ZCPTSP15,PDIFTS5(1,KLEV+1),PDIFTQ5(1,KLEV+1) ,&
-                &PQM1    ,ZCFH    ,ZCFQ, &
-                &ZTDIF   ,ZQDIF   ,PTSKM1M ,&
-                &ZQS     ,ZCPTS   ,ZCPTGZ  , &
-                &ZCAIR   ,ZCSAT   ,ZQSP1   ,&
-                &ZCPTSP1 ,PDIFTS(1,KLEV+1) ,PDIFTQ(1,KLEV+1) ) 
+!*         5.1     SURFACE FLUXES OF HEAT AND MOISTURE FOR THE 
+!*                 DIFFERENT TILES
+
+IF (LENOPERT) THEN
+  CALL VDFTFLX(KIDIA,KFDIA,KLON,KLEV,KTILES,&
+               &ZTMST ,&
+               &PQM15  ,ZCFHTI5,ZCFQTI5,&
+               &ZTDIF5 ,ZQDIF5 ,&
+               &PTSKTI5,&
+               &ZQSTI5 ,ZCPTSTI5,ZCPTGZ5,&
+               &ZCAIRTI5,ZCSATTI5,&
+               &ZQSTIP15,ZCPTSTIP15,ZPEVAPSNW5,&
+               &ZAHFSTI5,ZAHFLTI5,ZEVAPTI5)
+
+! perturbations are set to zero 
+  ZAHFSTI(KIDIA:KFDIA,:)=_ZERO_
+  ZAHFLTI(KIDIA:KFDIA,:)=_ZERO_
+  ZEVAPTI(KIDIA:KFDIA,:)=_ZERO_
+ELSE
+  CALL ABOR1('corresponding proper TL routines does not exist')
+
+! before the following routine was used, once one would like
+! to use the perturbation of the surface variables, one will
+! have to develop it - good luck 
+!*  
+!CALL VDFSDRVTL (KIDIA,KFDIA,KLON,KLEV,&
+!                &LDLAND  ,LDSICE  ,ZTMST, &
+!                &PQM15   ,ZCFH5   ,ZCFQ5, &
+!                &ZTDIF5  ,ZQDIF5  ,PTSKM1M5,&
+!                &ZQS5    ,ZCPTS5  ,ZCPTGZ5 , &
+!                &ZCAIR5  ,ZCSAT5  ,ZQSP15  ,&
+!                &ZCPTSP15,PDIFTS5(1,KLEV+1),PDIFTQ5(1,KLEV+1) ,&
+!                &PQM1    ,ZCFH    ,ZCFQ, &
+!                &ZTDIF   ,ZQDIF   ,PTSKM1M ,&
+!                &ZQS     ,ZCPTS   ,ZCPTGZ  , &
+!                &ZCAIR   ,ZCSAT   ,ZQSP1   ,&
+!                &ZCPTSP1 ,PDIFTS(1,KLEV+1) ,PDIFTQ(1,KLEV+1) ) 
+
+ENDIF
+
+!*         5.2     MEAN OVER TILES OF SURFACE HEAT AND MOISTURE FLUX      
+!*
+
+PDIFTS(KIDIA:KFDIA,KLEV+1)=_ZERO_
+PDIFTS5(KIDIA:KFDIA,KLEV+1)=_ZERO_
+PDIFTQ(KIDIA:KFDIA,KLEV+1)=_ZERO_
+PDIFTQ5(KIDIA:KFDIA,KLEV+1)=_ZERO_
+ZTSK(KIDIA:KFDIA)=_ZERO_
+ZTSK5(KIDIA:KFDIA)=_ZERO_
+DO JTILE=1,KTILES
+  DO JL=KIDIA,KFDIA
+    PDIFTS(JL,KLEV+1)=PDIFTS(JL,KLEV+1)+PFRTI(JL,JTILE)*ZAHFSTI(JL,JTILE)
+    PDIFTS5(JL,KLEV+1)=PDIFTS5(JL,KLEV+1)+PFRTI(JL,JTILE)*ZAHFSTI5(JL,JTILE)
+    PDIFTQ(JL,KLEV+1)=PDIFTQ(JL,KLEV+1)+PFRTI(JL,JTILE)*ZEVAPTI(JL,JTILE)
+    PDIFTQ5(JL,KLEV+1)=PDIFTQ5(JL,KLEV+1)+PFRTI(JL,JTILE)*ZEVAPTI5(JL,JTILE)
+    ZTSK(JL)=ZTSK(JL)+PFRTI(JL,JTILE)*ZTSKTIP1(JL,JTILE)
+    ZTSK5(JL)=ZTSK5(JL)+PFRTI(JL,JTILE)*ZTSKTIP15(JL,JTILE)
+
+    PUSTRTI(JL,JTILE)=PSTRTU(JL,KLEV+1)
+    PUSTRTI5(JL,JTILE)=PSTRTU5(JL,KLEV+1)
+    PVSTRTI(JL,JTILE)=PSTRTV(JL,KLEV+1)
+    PVSTRTI5(JL,JTILE)=PSTRTV5(JL,KLEV+1)
+    PAHFSTI(JL,JTILE)=ZAHFSTI(JL,JTILE)
+    PAHFSTI5(JL,JTILE)=ZAHFSTI5(JL,JTILE)
+    PEVAPTI(JL,JTILE)=ZEVAPTI(JL,JTILE)
+    PEVAPTI5(JL,JTILE)=ZEVAPTI5(JL,JTILE)
+    PTSKTI(JL,JTILE)=ZTSKTIP1(JL,JTILE)
+    PTSKTI5(JL,JTILE)=ZTSKTIP15(JL,JTILE)
+  ENDDO
+ENDDO
 
 !     -----------------------------------------------------------------
 
@@ -565,16 +923,19 @@ CALL VDFSDRVTL (KIDIA,KFDIA,KLON,KLEV,&
 
 !*       6.1  UPDATE APP.SURF. HUMIDITY
 
-DO JL = KIDIA, KFDIA
-  PQSA (JL)=PQM1 (JL,KLEV)*(_ONE_-ZCAIR5(JL)) -&
-   &PQM15(JL,KLEV)*    ZCAIR (JL)  +&
-   &ZCSAT5(JL)*ZQS (JL)            +&
-   &ZCSAT (JL)*ZQS5(JL)
-  PQSA5(JL)=PQM15(JL,KLEV)*(_ONE_-ZCAIR5(JL))+ZCSAT5(JL)*ZQS5(JL)
-  IF (PQSA5(JL) < 1.0E-12_JPRB) THEN
-    PQSA (JL) = _ZERO_
-    PQSA5(JL) = 1.0E-12_JPRB
-  ENDIF
+DO JTILE=1,KTILES
+  DO JL = KIDIA, KFDIA
+    ZQSATI (JL,JTILE)=PQM1 (JL,KLEV)*(_ONE_-ZCAIRTI5(JL,JTILE)) -&
+     &PQM15(JL,KLEV)*    ZCAIRTI (JL,JTILE)  +&
+     &ZCSATTI5(JL,JTILE)*ZQSTI (JL,JTILE)    +&
+     &ZCSATTI (JL,JTILE)*ZQSTI5(JL,JTILE)
+    ZQSATI5(JL,JTILE)=PQM15(JL,KLEV)*(_ONE_-ZCAIRTI5(JL,JTILE))+&
+     &ZCSATTI5(JL,JTILE)*ZQSTI5(JL,JTILE)
+    IF (ZQSATI5(JL,JTILE) < 1.0E-12_JPRB) THEN
+      ZQSATI (JL,JTILE) = _ZERO_
+      ZQSATI5(JL,JTILE) = 1.0E-12_JPRB
+    ENDIF
+  ENDDO
 ENDDO
 
 !        6.2   CALL "POST-PROCESSING" (VERT. INTERPOLATION) ROUTINE
@@ -650,7 +1011,3 @@ ENDDO
 
 RETURN
 END SUBROUTINE VDFMAINTL
-
-
-
-

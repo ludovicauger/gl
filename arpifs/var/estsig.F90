@@ -47,7 +47,7 @@ subroutine estsig
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
+USE YOMCT0   , ONLY : LMESSP   ,NPROC
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
             &NFLEVG   ,NPROMA
 USE YOMSP    , ONLY : SP7SP
@@ -159,7 +159,7 @@ ELSE
   IF (MYPROC == IOMASTER) THEN
     CALL READGRIB(CLIMFILE,INVARS,IFIELDS,INLEVS,ZA,ZB,ZEGRID)
   ENDIF
-  CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
+  IF (NPROC>1) CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !---   Construct std of difference of two fields.
   ZEGRID(:,:)=SQRT(_TWO_)*ZEGRID(:,:)

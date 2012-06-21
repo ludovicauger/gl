@@ -71,6 +71,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !        Modified : 98-12-31 R. El Khatib Substantial rewrite from 
 !                   wrhfpsm/dm & wrsfpsm/dm
 !    R. El Khatib : change arg. to PREPACKA and GATHFLNM +Fix.
+!    R. El Khatib : 00-03-03 Fixes on IO handling for bogussing
 !     ------------------------------------------------------------------
 #endif
 
@@ -165,7 +166,7 @@ INTEGER_M :: ISTAAUXB(NFPTBSRL)
 INTEGER_M :: IBFA, ICHUNKS, IEFA, IFIELDST, IFLDSCH, INBARP,&
              &INFG, INFL, INIMES, IOFFL, IOUTPROC, IP, &
              &IREP, ITAG, IZVAL, JCH, JD, JFLD, JKGLO, &
-             &JROC, IDTIME, IFILE, ILEN
+             &JROC, IDTIME, IFILE, ILEN, IERR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLLAST, LLOPEN, LLCLOSE, LLBOGUS, LLEXIST
@@ -276,8 +277,8 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 !*        2.3.2 Read background data and combine with extracted data if bogussing
 
     IF (LLBOGUS) THEN
-      LLOPEN=LLFIRST
-      LLCLOSE=LLLAST.AND.(ABS(NFPCT0) == 1)
+      LLOPEN=.TRUE.
+      LLCLOSE=.TRUE.
       CALL EXARP(ZREAL,CLP,ILEV,CLSUFF,INFL,ISIZEG,IZVAL,LLOPEN,LLCLOSE)
     ENDIF
 
@@ -332,8 +333,13 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
   IF (MYPROC == IOUTPROC) THEN
 
-    LLOPEN=(.NOT.LLBOGUS.OR.(ABS(NFPCT0) == 1)).AND.LLFIRST
-    LLCLOSE=LLLAST
+    IF (LLBOGUS) THEN
+      LLOPEN=.TRUE.
+      LLCLOSE=.TRUE.
+    ELSE
+      LLOPEN=LLFIRST
+      LLCLOSE=LLLAST
+    ENDIF
 
 !*        2.4.1 Open files if first chunk and if file is not already opened by EXARP
 
@@ -344,7 +350,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
           IF (LLEXIST) THEN
             IFILE=0
             CALL OPENFPFA(JD,IULFP(JD),CLFPFN(JD),IFILE,IDATEF,&
-             &ILEN,LLFICP,.FALSE.)
+             &ILEN,ILEN,LLFICP,.FALSE.)
           ELSE
             CALL NEWFA(INBARP,CLFPCA(JD),IULFP(JD),CLFPFN(JD),LLIMST,&
              &INIMES,CFPIDEN,IDATEF)
@@ -452,9 +458,18 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
   DEALLOCATE(ZREAL)
 
+!*       2.6 SYNCHRONIZATION IN BOGUSSING
+
+IF (NPROC > 1) THEN
+  CALL MPE_BARRIER(IERR)
+  IF (IERR /= 0) THEN
+    CALL ABOR1('WRHFP : ERROR IN MPE_BARRIER')
+  ENDIF
+ENDIF
 
 ENDDO CHUNKS_LOOP
 !     -----------------
+
 
 RETURN
 END SUBROUTINE WRHFP

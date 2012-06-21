@@ -79,6 +79,7 @@ INTEGER_M :: KTDIA
 REAL_B :: PAPRS(KLON,KLEV+1),PGEMU(KLON)
 
 REAL_B :: POZON(KDLON,KLEV)
+
 !     ----------------------------------------------------------------- 
 
 !*       0.2   LOCAL ARRAYS.
@@ -91,7 +92,7 @@ REAL_B :: ZRRR(0:34)
 INTEGER_M :: IL, INLA, JC, JK, JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZINTE, ZPMR, ZSILAT, ZSIN
+REAL_B :: ZPMR, ZSILAT, ZSIN
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
@@ -138,9 +139,9 @@ ENDIF
 !*         3.     VERTICAL INTERPOLATION 
 !                 ----------------------
 
-    DO JC=0,34
-    ZRRR(JC)=(_ONE_/(RPROC(JC)-RPROC(JC+1)))*(ZOZLT(JC)-ZOZLT(JC+1))
-    ENDDO
+DO JC=0,34
+  ZRRR(JC)=(_ONE_/(RPROC(JC)-RPROC(JC+1)))*(ZOZLT(JC)-ZOZLT(JC+1))
+ENDDO
 
 
 IL=KSHIFT
@@ -159,6 +160,7 @@ IL=KSHIFT
 DO JL=KIDIA,KFDIA,KRINT
   IL=IL+1
   DO JK=1,KLEV+1
+    ZPMR=PAPRS(JL,JK)
     ZPMR=PAPRS(JL,JK)
     IF(ZPMR >= RPROC(35)) ZOZON(IL,JK)=ZOZLT(35)
   ENDDO

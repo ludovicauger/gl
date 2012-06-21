@@ -76,6 +76,7 @@ SUBROUTINE PPOBSA(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,PRESO,POROG,&
 !     E.Andersson 97-11-14 : GOM-variables more flexible
 !     E.Holm      98-05-08 : Introduce integrated ozone option (TO3)
 !     E.Andersson 98-06-11 : Pass dimension as argument
+!     F.Chevallier00-03    : Install cloud switch 'TVC'
 
 !     ------------------------------------------------------------------
 
@@ -132,8 +133,17 @@ LLCC =CDPAR == 'CC'
 LLCLW=CDPAR == 'CLW'
 LLCIW=CDPAR == 'CIW'
 LLTCC=CDPAR == 'TCC'
+IF ( CDPAR == 'TVC' ) THEN
+  LLQ = .true.
+  LLT = .true.
+  LLO3 = .true.
+  LLCC = .true.
+  LLCLW = .true.
+  LLCIW = .true.
+ENDIF
 
-LL_CHKGOM=KOBSTYPE /= NSATEM .AND. CDPAR /= 'BG1' .AND. CDPAR /= 'TV1'
+LL_CHKGOM=KOBSTYPE /= NSATEM .AND. CDPAR /= 'BG1' .AND. CDPAR /= 'TV1' &
+ & .AND. CDPAR /= 'TVC'
 LL_CHKGSM=KOBSTYPE == NSATEM .AND. CDPAR /= 'BG1'
 
 IF(.NOT.ANY((/LLU,LLT,LLQ,LLO3,LLH,LLZ,LLPWC,LLTO3,&
@@ -161,7 +171,7 @@ CALL PPFLEV(KDLEN,1,ILEN,NFLEVG,IMXCNT,&
 IF (LLZ .OR. LLPWC .OR. LLU .OR. LLT .OR. LLTO3) THEN
   ALLOCATE(ZLNPRESO(KDLEN,IMXCNT))
   DO JLEVP=1,IMXCNT
-    IF(CDPAR == 'TV1') THEN
+    IF(CDPAR == 'TV1' .OR. CDPAR == 'TVC') THEN
       ZLNPRESO(1:ILEN,JLEVP) = LOG(PRESO(1,JLEVP))
     ELSE
       ZLNPRESO(1:ILEN,JLEVP) = LOG(PRESO(1:ILEN,JLEVP))
@@ -277,9 +287,12 @@ ENDIF
 !*    7.1 INTERPOLATED OZONE
 !*        For now, use PPQ awaiting a dedicated routine PPO3
 
-IF(LLO3 .AND. .NOT.(CDPAR == 'TV1' .AND. .NOT.LGSMO3)) THEN
-  IF(LL_CHKGOM .AND. .NOT.LGOMO3) CALL ABORX('PPOBSA: O3 REQUIRES LGOMO3')
-  IF(LL_CHKGSM .AND. .NOT.LGSMO3) CALL ABORX('PPOBSA: O3 REQUIRES LGSMO3')
+IF( (LLO3 .AND. .NOT. (CDPAR == 'TV1' .AND. .NOT.LGSMO3) ) &
+          &      .OR. (CDPAR == 'TVC') ) THEN
+  IF (CDPAR /= 'TVC') THEN
+    IF(LL_CHKGOM .AND. .NOT.LGOMO3) CALL ABORX('PPOBSA: O3 REQUIRES LGOMO3')
+    IF(LL_CHKGSM .AND. .NOT.LGSMO3) CALL ABORX('PPOBSA: O3 REQUIRES LGSMO3')
+  ENDIF
   IF(INPP+1.GT.KDPP) CALL ABORX('PPOBSA: KDPP EXCEEDED, O3')
   INPP=INPP+1
 

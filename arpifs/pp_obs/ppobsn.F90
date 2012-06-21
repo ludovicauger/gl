@@ -5,6 +5,7 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PALTI,POROG,&
 !****   PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW
 !****   ------
 !****   AUTHOR :      B. URBAN 97-02-20
+!       Modif  :      LG 03/00 PXPP modif
 !****-------------------------------------------------------------------
 !***  PURPOSE : FIND OUT AN EQUIVALENT MODEL PARAMETER FOR A GIVEN OBSER
 !***  -------
@@ -56,6 +57,7 @@ USE YOMMVO   , ONLY : GOSSN
 USE YOMOBA   , ONLY : MAPOMM
 USE YOMOBSET , ONLY : MLNSET   ,MABNOB
 USE YOMCTOBS , ONLY : ECPRWA   ,ECPRSN   ,ECCLITS  ,ECCLISN
+USE YOMANCS  , ONLY : RMDI
 USE YOMDYN   , ONLY : NLOSP
 USE YOMCMA   , ONLY : NMXNVO
 USE QACLIM   , ONLY : LCLIM
@@ -142,15 +144,27 @@ DO JROF = IST , ILEN
 
 !  Calcul temperature a l'altitude obs
 
-      ZTOBS = PTF5(JROF,NFLEVG)+ ZDTDZ*(PALTI(JROF)-POROG(JROF))/RG
+      IF(PALTI(JROF) == RMDI .OR. PALTI(JROF) >  10000._JPRB) THEN
+        ZTOBS = PTF5(JROF,NFLEVG)
+      ELSE
+        ZTOBS = PTF5(JROF,NFLEVG)+ ZDTDZ*(PALTI(JROF)-POROG(JROF))/RG
+      ENDIF
 
 !  On calcule ici la valeur climatologique de la hauteur de neige au
 !  point d'observation.
-      ZTCLIMA = ZCCLITS(JROF)+ RDTDZ1*(PALTI(JROF)-POROG(JROF))/RG
+      IF(PALTI(JROF) == RMDI .OR. PALTI(JROF) >  10000._JPRB) THEN
+        ZTCLIMA = ZCCLITS(JROF)
+      ELSE
+        ZTCLIMA = ZCCLITS(JROF)+ RDTDZ1*(PALTI(JROF)-POROG(JROF))/RG
+      ENDIF
 
+!lg
       PXPP(JROF,1,1) =  _HALF_ * MAX(_ZERO_, RTT + 3.0_JPRB - ZTCLIMA)&
-       &+ (ZSNS(JROF) - ZCCLISN(JROF)) *&
-       &MAX(_ZERO_, RTT + 3.0_JPRB - ZTOBS) / 3.0_JPRB
+        &+ (ZSNS(JROF) - ZCCLISN(JROF)) *&
+        &MAX(_ZERO_, RTT + 3.0_JPRB - ZTOBS) / 3.0_JPRB
+!lg
+!     PXPP(JROF,1,1) = ZSNS(JROF)
+!lg
     ELSE
       PXPP(JROF,1,1) = ZSNS(JROF)
     ENDIF

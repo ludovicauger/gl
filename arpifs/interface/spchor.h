@@ -1,14 +1,15 @@
 SUBROUTINE SPCHOR(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
-                  &PSPQ,PSPSV,PSPSP,PSPAUX)
+                  &PSPQ,PSPO3,PSPSV,PSPSP,PSPAUX)
 
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
-USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,NUMP     ,LGPQ
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
+	    &NUMP     ,LGPQ   ,LGPO3 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LMESSP
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,RDIO3  ,&
             &RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
             &FLCCRI   ,RFREIN   ,LFREIN
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
@@ -44,6 +45,7 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !                              PSPDIV - Divergence columns
 !                              PSPT   - Temperature columns
 !                              PSPQ   - Humidity columns
+!                              PSPO3  - Thermodynamical ozone columns
 !                              PSPSV  - Passive Scalar columns
 !                              PSPSP  - Surface Pressure
 !                              PSPAUX - Auxiliary Fields
@@ -102,6 +104,7 @@ REAL_B,INTENT(INOUT)    :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)    :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)    :: PSPT  (:,:)
 REAL_B,INTENT(INOUT)    :: PSPQ  (:,:)
+REAL_B,INTENT(INOUT)    :: PSPO3 (:,:)
 REAL_B,INTENT(INOUT)    :: PSPSV (:,:,:)
 REAL_B,INTENT(INOUT)    :: PSPSP (:)
 REAL_B,INTENT(INOUT)    :: PSPAUX(:,:,:)

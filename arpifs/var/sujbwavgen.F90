@@ -1,6 +1,6 @@
 SUBROUTINE SUJBWAVGEN
 
-!      SUJBWAVELET - Generate Covariance matrices for wavelet Jb
+!      SUJBWAVGEN - Generate Covariance matrices for wavelet Jb
 
 !     Purpose: Generate statistics for wavelet Jb
 !     -------
@@ -13,6 +13,7 @@ SUBROUTINE SUJBWAVGEN
 
 !     Modifications:
 !     -------------
+!       M.Hamrud   : 00-02-02  Removal of MYSENDA etc.
 
 !     ------------------------------------------------------------------
 
@@ -28,7 +29,7 @@ USE YOMSP,      ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV,&
                        &SPT      ,SPQ      ,SPO3     ,SPSP
 USE YOMJG,      ONLY : BFACT1   ,BFACT2   ,FGSCNM   ,LCORCOSU
 USE YOMCVA,     ONLY : NVA3D    ,NVA2D    ,NVATOVV
-USE YOMMP,      ONLY : MYLEVS   ,MYSETW   ,NPROCM   ,MYSENDA,NPRCIDS
+USE YOMMP,      ONLY : MYLEVS   ,MYSETW   ,NPROCM   ,NPRCIDS, MYSETV
 USE YOMCT0,     ONLY : NPROC    ,LMESSP   ,NPRTRW
 USE YOMTAG   , ONLY : MTAGFCE
 USE YOMMPI   , ONLY : MREALT
@@ -44,7 +45,8 @@ IMPLICIT NONE
 
 
 INTEGER_M ::      j, jfie, jlev, inm, jn, jm, jscale, ifl, ierr, inf3d,&
-             &ibflen, itag, jroc, isend, imsglen, itagr, isendr
+             &ibflen, itag, jroc, isend, imsglen, itagr, isendr,irecv
+INTEGER_M :: ISENDSETA
 REAL_B ::         zndiffs, zpole, zfilt
 REAL_B ::         zzp(NFLSUR,NSPEC2),zgspa3(NFLEVG,NSPEC2G,NS3D),&
              &zgspa2(NSPEC2G,NS2D),ZSPA3(NFLSUR,NSPEC2,NS3D),&
@@ -54,6 +56,8 @@ REAL_B ::         zzp(NFLSUR,NSPEC2),zgspa3(NFLEVG,NSPEC2G,NS3D),&
 REAL_B, ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:),ztovscvx(:,:)
 CHARACTER*16 clfile
 
+!    INTEGER FUNCTIONS
+INTEGER_M :: MYSENDSET,MYRECVSET
 
 INTERFACE
 #include "readvec.h"
@@ -229,12 +233,14 @@ IF (LCORCOSU) THEN
       ZPNM0(:,:)=_ZERO_
       ZPNM0(1:NDGNH,1:2*NTMAX)=RPNM(1:NDGNH,1:2*NTMAX)
       DO JROC=1,NPRTRW-1
-        ISEND=MYSENDA(JROC)
+        ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
+        CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
         CALL MPE_SEND(ZPNM0,IBFLEN,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
         IF (IERR<0) CALL ABOR1(' SUJBWAVGEN : ERROR IN MPE_SEND')
       ENDDO
     ELSE
-      CALL MPE_RECV(ZPNM0,IBFLEN,MREALT,NPRCIDS(NPROCM(0)),&
+      CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
+      CALL MPE_RECV(ZPNM0,IBFLEN,MREALT,NPRCIDS(IRECV),&
        &ITAG,0,0,0,IMSGLEN,ISENDR,ITAGR,IERR)
       IF (IERR<0) CALL ABOR1(' SUJBWAVGEN : ERROR IN MPE_RECV')
       IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUJBWAVGEN : RECEIVED'//&

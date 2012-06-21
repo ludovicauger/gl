@@ -10,17 +10,17 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NOPGMR   ,LIOFOU1
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : TDT      ,HDUTIME  ,SLEVDHU  ,SLEVDHU2 ,&
-            &HDFRVOR  ,HDFRDIV  ,HDFRT    ,HDFRQ    ,HDFRSV   ,&
-            &HDFRSP
+            &HDFRVOR  ,HDFRDIV  ,HDFRT    ,HDFRQ    ,HDFRO3   ,&
+            &HDFRSV   ,HDFRSP
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMSTA   , ONLY : STPRE
 USE YOMLEG   , ONLY : RMU
 USE YOMFHD   , ONLY : RKDMN    ,RKVMN    ,RKTMN    ,RKQMN    ,&
-            &RKSMN    ,RFHDSP   ,RPWEN1   ,RPWEN2   ,&
+            &RKO3MN   ,RKSMN    ,RFHDSP   ,RPWEN1   ,RPWEN2   ,&
             &RPWES1   ,RPWES2   ,RFHDVR   ,RFHDDV   ,RFHDT    ,&
-            &RFHDQ    ,RFHDSV   ,RSCR     ,RSCRV    ,RSCRT    ,&
-            &RSCRQ    ,RSCRS    ,RFDAL    ,RFVAL    ,&
-            &RFTAL    ,RFQAL    ,RFSAL
+            &RFHDQ    ,RFHDO3   ,RFHDSV   ,RSCR     ,RSCRV    ,&
+            &RSCRT    ,RSCRQ    ,RSCRO3   ,RSCRS    ,RFDAL    ,&
+            &RFVAL    ,RFTAL    ,RFQAL    ,RFO3AL   ,RFSAL
 USE YOMMP    , ONLY : MYLEVS
 
 #ifdef DOC
@@ -58,6 +58,7 @@ USE YOMMP    , ONLY : MYLEVS
 !     --------------
 !        Original  :  04/96
 !        M.Tolstykh  11/97 : Bug correction
+!        M.SZCZECH 04/00: horizontal diffusion for thermodynamic ozon.
 
 ! -----------------------------------------------------------------------
 
@@ -80,7 +81,7 @@ INTEGER_M :: IJEN, IJST, ILEV, IPN, IPP, JJ, JLEV, JM
 LOGICAL :: LL3D
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDFI0, ZDFIN, ZDLAM, ZDT, ZEPS, ZKDMN0, ZKQMN0,&
+REAL_B :: ZDFI0, ZDFIN, ZDLAM, ZDT, ZEPS, ZKDMN0, ZKQMN0, ZKO3MN0,&
           &ZKSMN0, ZKTMN0, ZKVMN0, ZP1DHF, ZP2DHF, ZPKDHF, &
           &ZSC, ZSNAF2, ZTT
 
@@ -114,7 +115,7 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
 
     ZEPS=1.E-6_JPRB
     IF (HDFRVOR < _ONE_.OR.HDFRDIV < _ONE_.OR.HDFRT < ZEPS &
-     &.OR.HDFRQ < ZEPS.OR.HDFRSV < ZEPS) THEN
+     &.OR.HDFRQ < ZEPS.OR.HDFRO3 < ZEPS.OR.HDFRSV < ZEPS) THEN
       WRITE(NULOUT,*) ' PROBLEM OF HDF* IN SUFGPHD '
       CALL ABOR1(' SUFGPHD')
     ENDIF
@@ -126,6 +127,8 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
     RKTMN = ZKTMN0 * ZDT
     ZKQMN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRQ
     RKQMN = ZKQMN0 * ZDT
+    ZKO3MN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRO3
+    RKO3MN = ZKO3MN0 * ZDT
     ZKSMN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRSV
     RKSMN = ZKSMN0 * ZDT
     DO JLEV = 1, NFLEVL
@@ -152,6 +155,7 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
       RFHDDV(JLEV) = ZPKDHF
       RFHDT(JLEV) = ZPKDHF
       RFHDQ(JLEV) = ZPKDHF
+      RFHDO3(JLEV) = ZPKDHF
       RFHDSV(JLEV) = ZPKDHF
     ENDDO
 
@@ -201,6 +205,7 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
     DO JJ = 1, NDGLG
       RSCRT(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKTMN
       RSCRQ(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKQMN
+      RSCRO3(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKO3MN
       RSCRS(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKSMN
     ENDDO
   ENDIF
@@ -221,6 +226,8 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
     RSCRT(NDGLG+1) = _ONE_/RKTMN
     RSCRQ(0) = _ONE_/RKQMN
     RSCRQ(NDGLG+1) = _ONE_/RKQMN
+    RSCRO3(0) = _ONE_/RKO3MN
+    RSCRO3(NDGLG+1) = _ONE_/RKO3MN
     RSCRS(0) = _ONE_/RKSMN
     RSCRS(NDGLG+1) = _ONE_/RKSMN
   ENDIF
@@ -291,6 +298,13 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
         ZBD(2,JJ) = RSCRQ(JJ)
       ENDDO
       CALL CCFHD(IPN,IPP,NDGLG+1,ZBD,ZCD,RFQAL(1,0,JM))
+      RFO3AL(5,IPP,JM) = _ZERO_
+      DO JJ = IJST,IJEN
+        RFO3AL(5,JJ,JM) = ZRA(JJ)/RA**2
+        ZBD(3,JJ) = - RSCRO3(JJ)*RKO3MN
+        ZBD(2,JJ) = RSCRO3(JJ)
+      ENDDO
+      CALL CCFHD(IPN,IPP,NDGLG+1,ZBD,ZCD,RFO3AL(1,0,JM))
       IF (NFPASS > 0) THEN
         RFSAL(5,IPP,JM) = _ZERO_
         DO JJ = IJST,IJEN
@@ -375,12 +389,24 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
 
     CALL CCFHD(0,NDGLG+1,NDGLG+1,ZBD,ZCD,RFQAL(1,0,0))
 
+    DO JJ = 1, NDGLG
+      RFO3AL(5,JJ,0) = ZRA(JJ)/RA**2
+      ZBD(2,JJ) = RSCRO3(JJ)
+      ZBD(3,JJ) = -RSCRO3(JJ)*RKO3MN
+    ENDDO
+    RFO3AL(5,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
+    RFO3AL(5,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
+    ZBD(2,0) = _ONE_/RKO3MN
+    ZBD(2,NDGLG+1) = _ONE_/RKO3MN
+
+    CALL CCFHD(0,NDGLG+1,NDGLG+1,ZBD,ZCD,RFO3AL(1,0,0))
+
     IF (NFPASS > 0) THEN
 
       DO JJ = 1, NDGLG
         RFSAL(5,JJ,0) = ZRA(JJ)/RA**2
         ZBD(2,JJ) = RSCRS(JJ)
-        ZBD(3,JJ) = -RSCRS(JJ)*RKQMN
+        ZBD(3,JJ) = -RSCRS(JJ)*RKSMN
       ENDDO
       RFSAL(5,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
       RFSAL(5,0,0) = -4.0_JPRB/(ZDFI0*RA)**2

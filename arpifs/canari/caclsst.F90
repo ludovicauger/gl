@@ -32,6 +32,7 @@ SUBROUTINE CACLSST
 
 !  MODIFICATIONS :
 !  -------------
+!    R. El Khatib : 99-12-28 remove poles rows for extgpf.
 !****--------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -48,23 +49,22 @@ USE YOMCT0   , ONLY : LMESSP   ,LIOGPP   ,CNMEXP   ,NQUAD    ,LELAM
 USE YOMDPHY  , ONLY : NGP
 USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
 USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
-USE YOMPHYDS , ONLY : CCANRI   ,NFLDPTP
+USE YOMPHYDS , ONLY : NFLDPTP
 USE YOMRIP   , ONLY : NINDAT
 USE YOMMPI   , ONLY : MINTET
 USE YOMTAG   , ONLY : MTAGGSUM
+USE YOMSTA   , ONLY : RDTDZ1
+USE YOMCST   , ONLY : RG
 USE PTRGP0   , ONLY : MCANRI0
-USE PTRGPD   , ONLY : MVXTSC
-USE QACTEX   , ONLY : NSSTLIS
+USE PTRGPD   , ONLY : MVXTSC   ,MVCLIX
+USE QACTEX   , ONLY : NSSTLIS  ,RCLISST
 USE QACLIM   , ONLY : LCLIM
 
 
 IMPLICIT NONE
 
-!     * Remark: the actual useful dimension for ZHIS is NGPTOTG.
-!       Dimension NDLON*(NDGLG+2) is kept for consistency with EXTGPF.
-
 REAL_B :: ZHIS(NDLON*(NDGLG+2)), ZFIELD(NGPTOT), ZFIELDBUF(NGPTOTG), &
-        & ZCLIM(NGPTOT), ZGAUSS(NDGSAG:NDGENG)
+        & ZCLIM(NGPTOT), ZGAUSS(NDGSAG:NDGENG), ZGEO(NGPTOT)
 REAL_B,ALLOCATABLE :: ZGPP(:,:)
 
 INTEGER_M :: IDATEF(11), ILMO(12)
@@ -77,7 +77,7 @@ INTEGER_M :: IBUF, IDIMG, IEND, IFLD, IHIS, INIV, IPCT, INDEX, &
            & IA2, IM2, IJ2, ILDAT, ITAG, IERR, ICOD, JGL, JLON
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZSEUIL1, ZSEUIL2
+REAL_B :: ZSEUIL1, ZSEUIL2, ZSEUIL3
 
 
 INTERFACE
@@ -92,6 +92,13 @@ END INTERFACE
 
 WRITE(NULOUT,'(/,''entree subroutine CACLSST '')')
 
+IF (RCLISST == _ZERO_ ) THEN
+  WRITE(NULOUT,*) '   on ne veut pas faire de rappel climatologique '
+  WRITE(NULOUT,*) '     --> inutile d''elaborer le champ ! '
+  WRITE(NULOUT,*) '  '
+  RETURN
+ENDIF
+
 IF (.NOT.LCLIM) THEN
   WRITE(NULOUT,*) '   la lecture des fichiers climatologiques a ete impossible'
   WRITE(NULOUT,*) '     --> aucun rappel ne sera applique !'
@@ -99,7 +106,6 @@ IF (.NOT.LCLIM) THEN
   RETURN
 ENDIF
 
-IBUF=MVXTSC
 IFLD=1
 
 IF ( LMESSP ) THEN
@@ -112,16 +118,21 @@ IF ( LMESSP ) THEN
     CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,GPPBUF,NLENGPPB,NSTAGPPB(IPCT),&
                &JSTGLO,LIOGPP,IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
     DO JL = IST , IEND
-      ZCLIM(JSTGLO+JL-1)=ZGPP(JL,IBUF)
+      ZCLIM(JSTGLO+JL-1)=ZGPP(JL,MVXTSC)
+      ZGEO(JSTGLO+JL-1)=ZGPP(JL,MVCLIX)
     ENDDO
   ENDDO
 
 ELSE
 
+  IBUF=MVXTSC
+  CALL EXTGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,GPPBUF,NLENGPPB,&
+             &NSTAGPPB,NFLDPTP,IBUF,NPCKFGP,NEXPBGP,ZCLIM)
+  IBUF=MVCLIX
   CALL EXTGPF(IFLD,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,GPPBUF,NLENGPPB,&
              &NSTAGPPB,NFLDPTP,IBUF,NPCKFGP,NEXPBGP,ZHIS)
   DO JL = 1 , NGPTOT
-    ZCLIM(JL)=ZHIS(JL)
+    ZGEO(JL)=ZHIS(JL)
   ENDDO
 
 ENDIF
@@ -220,14 +231,19 @@ ENDIF               ! fin NSSTLIS /= 0
 !**         ----------------------------------------
 
 IF (ICOD == 0) THEN
-  ZSEUIL1=271.4_JPRB          ! equivalent -1.75°C
-  ZSEUIL2=271.0_JPRB          ! equivalent -2.15°C
-!    - la SST NESDIS ne contenant pas de valeur sur glace (limite a -1.8°C),
+  ZSEUIL1=271.4_JPRB          ! equivalent -1.75°C (limite glace nesdis interpole)
+  ZSEUIL2=271.15_JPRB         ! equivalent -2°C    (transformation mer en banquise)
+  ZSEUIL3=271.3_JPRB          ! equivalent -1.85°C (transformation mer en eau)
+!    - la SST NESDIS ne contenant pas de valeur sur glace (limite a ZSEUIL1),
 !      on met la climatologie a la place des "valeurs manquantes"
 !    - on ne fait pas de distinction terre/mer car les valeurs sur terre ne
 !      sont pas importantes (elles ne seront jamais utilisees !)
   DO JL = 1 , NGPTOT
-    IF (ZFIELD(JL) < ZSEUIL1) ZFIELD(JL)=MIN (ZCLIM(JL), ZSEUIL2)
+    IF (ZFIELD(JL) < ZSEUIL1) THEN
+      ZFIELD(JL)=MIN(ZCLIM(JL),ZSEUIL2)
+    ELSE
+      ZFIELD(JL)=MAX(ZSEUIL3,ZFIELD(JL)+RDTDZ1/RG*ZGEO(JL))
+    ENDIF
   ENDDO
 ENDIF
 

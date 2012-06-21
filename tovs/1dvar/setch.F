@@ -61,7 +61,7 @@
 
       SELECT CASE(SERIES)
       CASE(1)      
-        IF ((SATID < 5) .OR. (SATID > 14))
+        IF ((SATID < 5) .OR. (SATID > 15))
      *    CALL ABOR1('TOVSCODE - SETCH: TOVS ID ERROR')
       CASE(3)
         IF ((SATID < 5) .OR. (SATID > 7))

@@ -45,6 +45,7 @@ SUBROUTINE ESC2R(KTIMLEV,LDGP,KGL,KFIELDS,PDATA,KDIM)
 !          Modified : 97-09-05  D.Dvorak -> quadratic interpolation of LBC
 !          Modified : 98-11-19  C.Fischer: cleaning
 !        R. El Khatib 99-04-07 : spectral aspect + cleanups
+!             C. Soci 00-04-05 : boundary data perturbations added
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -52,9 +53,9 @@ SUBROUTINE ESC2R(KTIMLEV,LDGP,KGL,KFIELDS,PDATA,KDIM)
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2
 USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
-            &NEDLST   ,GT3BUF   ,SP3UBC
+            &NEDLST   ,GT3BUF   ,SP3UBC  ,GT3GRD
 USE YEMDYN   , ONLY : NEFRCL
-USE YEMCT0   , ONLY : LQCPL    ,LEIOLS
+USE YEMCT0   , ONLY : LQCPL    ,LEIOLS   ,LRDLSG    ,RLSDX
 USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS
 USE YOMCT0   , ONLY : NCONF
 USE YOMDYN   , ONLY : TSTEP
@@ -235,8 +236,13 @@ IF (LDGP) THEN
                &+ZWB1*GT3BUF(ISWP1+IGT3)&
                &+ZWB2*GT3BUF(ISWP2+IGT3)
             ELSE
-              PDATA(IZGT,JF)=ZWB1*GT3BUF(ISWAP1+IGT3)&
-               &+ZWB2*GT3BUF(ISWAP2+IGT3)
+	      IF(.NOT.LRDLSG) THEN
+                PDATA(IZGT,JF)=ZWB1*GT3BUF(ISWAP1+IGT3)&
+                 &+ZWB2*GT3BUF(ISWAP2+IGT3)
+              ELSE
+	        PDATA(IZGT,JF)=ZWB1*(GT3BUF(ISWAP1+IGT3)-RLSDX*GT3GRD(ISWAP1+IGT3))&
+		 &+ZWB2*(GT3BUF(ISWAP2+IGT3)-RLSDX*GT3GRD(ISWAP2+IGT3))
+	      ENDIF
             ENDIF
           ENDIF
         ENDDO

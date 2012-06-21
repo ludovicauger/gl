@@ -16,7 +16,7 @@ INTERFACE GLOBAL
 END INTERFACE
 
 INTEGER_M :: length(1)
-#ifdef FUJITSU
+#ifdef VPP
 INTEGER_M, save :: VPP_MBX_SIZE = 0
 #endif
 
@@ -27,7 +27,7 @@ old_len = MAX_MSGLEN
 if (MAX_MSGLEN == -1) then
   length(1) = proposed_len
 
-#ifdef FUJITSU
+#ifdef VPP
 !--   Check for environment variable VPP_MBX_SIZE (but only once)
   if (VPP_MBX_SIZE == 0) then
     VPP_MBX_SIZE = 4194304 ! The default is 4MB

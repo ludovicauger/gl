@@ -231,8 +231,8 @@ DO JMN=1,15
   COZHS(JMN)=ZOZHS0(JMN)+_TWO_*(ZOZHS1(JMN)*ZC1YT+ZOZHS2(JMN)*ZS1YT &
    &+ZOZHS3(JMN)*ZC2YT+ZOZHS4(JMN)*ZS2YT)
 ENDDO
-
 !     ------------------------------------------------------------------
+
 
 
 RETURN

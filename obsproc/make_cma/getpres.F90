@@ -74,7 +74,7 @@ USE COMBUFR  , ONLY : NBLATPOS ,NBLONPOS ,NBALTPOS ,NBMSLPOS ,&
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTSA ,NBLSSTAS ,&
             &NBOTSSUR ,NBSSSTD1 ,NBSSSTD2 ,NBSSSTD3 ,NBOTUPAS ,&
             &NBUSSTWP ,NBOTSATS ,NBOTAIRE ,NBOTSATO ,NBOTERS1 ,&
-            &NBOTPAOB
+            &NBOTPAOB ,NBUSSTWPE
 USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RG       ,RTT      ,&
             &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
             &RTWAT    ,RTICE    ,RMDI     ,EPSMAC
@@ -141,8 +141,10 @@ IPRES   = NBPREPOS(KBCDSQNO,KBOTSQNO)
 IF(IPRES /= NMDI)       THEN
   IPRES   = IPRES + KOFFSET
 ELSE
-  IF(KBOBTYP == NBOTAIRE)           GO TO 99999
-  IF(KBOBTYP == NBOTUPAS.AND.KBCDTYP == NBUSSTWP     )      GO TO 99999
+  IF(KBOBTYP == NBOTAIRE)                              GO TO 99999
+  IF(KBOBTYP == NBOTUPAS.AND.&
+    &(KBCDTYP == NBUSSTWP  .OR.&
+    & KBCDTYP == NBUSSTWPE      ))                     GO TO 99999
   WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETPRES'')')
   WRITE(NOUT,'('' PRESSURE POS. NOT DEFINED'')')
   WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
@@ -357,7 +359,7 @@ IF(KBOBTYP == NBOTLSUR)                THEN
 
 !*          1.2.3.5      4000
 
-          ELSEIF(NINT(ZGEOP) ==  4000*RG)        THEN
+          ELSEIF(NINT(ZGEOP) ==  NINT(4000._JPRB*RG)) THEN
             IPRESCD = NPRESCD( 9)
 
 !*          1.2.3.6      UNKNOWN GEOPOTENTIAL
@@ -474,7 +476,8 @@ ELSEIF(KBOBTYP == NBOTSATO)               THEN
 !                       ---------------
 
 ELSEIF(KBOBTYP == NBOTUPAS)               THEN
-  IF(KBCDTYP == NBUSSTWP)                    GO TO 420
+  IF(KBCDTYP == NBUSSTWP  .OR.&
+    &KBCDTYP == NBUSSTWPE       ) GO TO 420
 
 !*          4.1          TAKE PRESSURE
 

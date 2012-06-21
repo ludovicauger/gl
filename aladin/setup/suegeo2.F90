@@ -50,19 +50,22 @@ SUBROUTINE SUEGEO2(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !        Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
 !        Modified 99-10-22 by G. Radnoti: options LRETCFOU, LWRTCFOU.
 !        Modified 00-02-02 by D. Giard : suppress useless local arrays
+!        Modified 00-04-19 by J. Vivoda: zero coriolis for 2d plane model
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGL     ,NDGLG    ,&
-            &NDGNH    ,NDGSA    ,NDGSAG   ,NDGENG   ,NDGENL   ,&
-            &NDLON    ,NDLSUR   ,NDLSM    ,NMSMAX   ,NDGUNG   ,&
-            &NDGUXG   ,NDLUNG   ,NDLUXG   ,NDSUR1   ,NTCMAX   
+            &NDGSAG   ,NDGENG   ,NDGENL   ,&
+            &NDLON    ,NDLSUR   ,NDLSM    ,NDGUNG   ,&
+            &NDGUXG   ,NDLUNG   ,NDLUXG   ,NDSUR1   ,NTCMAX   ,&
+	    &NSMAX    ,NMSMAX
 USE YEMDIM   , ONLY : NGALEF
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
-            &RATATH   ,RATATX   ,NLOEN    ,NMEN     ,NMENG    ,&
-            &NDGLU    ,NSTAGP   ,NESTAGP  ,NSTTYP   ,NHTYP    ,&
+            &RATATH   ,RATATX   ,REFLCAPE ,REFLKUO ,&
+            &NLOEN    ,NMEN     ,NMENG    ,&
+            &NSTAGP   ,NESTAGP  ,NSTTYP   ,NHTYP    ,&
             &NGPTOT   ,NBDYSZ   ,NBDYSZG  ,NBEEGP   ,NBNEGP   ,&
             &RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  ,NMENTC   ,&
             &NTSTAGP
@@ -97,7 +100,6 @@ IMPLICIT NONE
 #include "namgem.h"
 #include "nemgeo.h"
 
-INTEGER_M :: IDGLU(0:NMSMAX,NDGSA:NDGNH)
 INTEGER_M :: INDGLL
 REAL_B :: PGELAT(0:NDLSUR,NDGSAG:NDGENG),&
      &PGELAM(0:NDLSUR,NDGSAG:NDGENG),&
@@ -111,7 +113,8 @@ INTEGER_M :: IENDL, IENDLAT, IENDLON, IEROF, IGLG, IGLGLO,&
              &ISTLON, JGL, JLON, JM
 
 !     LOCAL REAL SCALARS
-REAL_B :: REFLCAPE, REFLKUO, ZDELX, ZDELY
+REAL_B :: ZDELX, ZDELY
+REAL_B :: ZCORI
 
 !     ------------------------------------------------------------------
 
@@ -159,38 +162,6 @@ IF (LOUTPUT) THEN
   WRITE(UNIT=NULOUT,FMT='(''(JGL,NLOEN,NMEN) '')')
   WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,I4,'')''))')&
    &(JGL,NLOEN(JGL),NMEN(JGL),JGL=ISTAL,IENDL)
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3.   Initialize NDGLU
-!             ----------------
-
-
-DO JGL=NDGSA,NDGNH
-  DO JM =NMENG(JGL)+1,NMSMAX
-    IDGLU(JM,JGL)=0
-  ENDDO
-ENDDO
-
-DO JGL=NDGSA,NDGNH
-  DO JM =0,NMENG(JGL)
-    IDGLU(JM,JGL)=1
-  ENDDO
-ENDDO
-
-ISGL=1
-DO JM =0,NMSMAX
-  NDGLU(JM)=0
-  DO JGL=ISGL,NDGNH
-    NDGLU(JM)=NDGLU(JM)+IDGLU(JM,JGL)
-  ENDDO
-ENDDO
-
-IF (LOUTPUT) THEN
-  WRITE(UNIT=NULOUT,FMT='(''(JM,NDGLU) '')')
-  WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,'')''))')&
-   &(JM,NDGLU(JM),JM=0,NMSMAX)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -443,6 +414,16 @@ ELSE
   EDELX=ELX/REAL(NDLON,JPRB)
   EDELY=ELY/REAL(NDGL ,JPRB)
 
+  !
+  ! * zero coriolis for 2dplane model or
+  ! * constant for 3d acamedic cases
+  !
+  IF( NSMAX==0 .OR. NMSMAX==0 )THEN
+    ZCORI = 0.0
+  ELSE
+    ZCORI = _TWO_ * ROMEGA * SIN(RPI/4._JPRB)
+  ENDIF
+
 !$OMP PARALLEL DO PRIVATE(IROF)
   DO IROF=1,NBDYSZ
     GELAT (IROF)=RPI/4._JPRB
@@ -450,7 +431,7 @@ ELSE
     GNORDL(IROF)=_ZERO_
     GNORDM(IROF)=_ONE_
     GM    (IROF)=_ONE_
-    RCORI (IROF)=_TWO_ * ROMEGA * SIN(RPI/4._JPRB)
+    RCORI (IROF)=ZCORI
     GEMU  (IROF)=SIN(RPI/4._JPRB)
     GSQM2 (IROF)=GEMU(IROF)
     RCOLON(IROF)=_ONE_

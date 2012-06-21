@@ -1,0 +1,493 @@
+SUBROUTINE ERDLSGRAD
+         
+#include "tsmbkind.h"
+
+USE YOMLUN   ,ONLY : NULOUT   ,NULUSR1
+USE YOMDIM   ,ONLY : NDGLL    ,NDGLG     ,NDLON   ,NFLEVG   ,&
+            &LSPT     ,LSPQ   ,NDGSAL   ,NDGENL
+USE YOMCT0   ,ONLY : CNMEXP   ,LNHDYN  ,NPRINTLEV ,NPROC    ,NPRGPNS , &
+            &NPRGPEW  ,LOUTPUT,LMESSP
+USE YOMOP    ,ONLY : CNMCA 
+USE YOMCT3   ,ONLY : NSTEP
+USE YOMCT2   ,ONLY : NSTAR2
+USE YOMDYN   ,ONLY : TSTEP
+USE YOMMP    ,ONLY : LSPLIT   ,MYPROC   ,MYSETA   ,MYSETB   ,NFRSTLAT,NLSTLAT,&
+            &NPRCIDS
+USE YOMTAG   ,ONLY : MTAGDISTGP
+USE YOMMPI   ,ONLY : MREALT
+USE YEMCT3   ,ONLY : LESWLS   ,NETLS2
+USE YEMDIM   ,ONLY : NG3D3    ,NG2D3
+USE YEMDYN   ,ONLY : TEFRCL
+USE YEMGT3B  ,ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
+            &NEDLST   ,GT3GRD ,NLENGT3B
+USE YEMCT0   ,ONLY : NECRILSG 
+USE YOMOP    ,ONLY : NAGDIO
+
+!**** *ERDLSGRAD* - read gradient with respect to lateral boundaries in e801
+
+!     PURPOSE.
+!     --------
+!      the LBC gradient can be written in aladin e801 adjoint runs (ewrlsgrad)
+!     and be stored in specific arpege/aladin files. these are read in this 
+!     routine erdlsgrad and dispatched over all sections of the coupling area 
+!     (and all processors in DM).
+
+!**   INTERFACE.
+!     ----------
+!        *CALL* *ERDLSGRAD*
+
+!        EXPLICIT ARGUMENTS :
+!        --------------------
+!        none
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+
+!     METHOD.
+!     -------
+!      1. read LSG file (by only one processor in DM)
+!      2. copy into global buffer ZGBUFR
+!      3. send by iomaster and receive by all others in DM
+!      4. copy into ZGT3 type of arrays with distinction by physical fields
+!      5. copy into coupling area buffer gt3grad (same structure than gt3buf)
+
+!     EXTERNALS.
+!     ----------
+
+!          NONE
+
+!     REFERENCE.
+!     ----------
+
+!          NONE
+
+!     AUTHORS.
+!     -------
+!        Cornel Soci  *INMH/Romania*  and  Claude Fischer  *Meteo-France/GMAP*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 2000-03-08
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+REAL_B :: ZREEL(NDGLG*NDLON), ZU3(NDGLL*NDLON,NFLEVG),&
+& ZV3(NDGLL*NDLON,NFLEVG), ZT3(NDGLL*NDLON,NFLEVG),ZQ3(NDGLL*NDLON,NFLEVG),&
+& ZPS3(NDGLL*NDLON), ZSPD3(NDGLL*NDLON,NFLEVG), ZSVD3(NDGLL*NDLON,NFLEVG)
+
+REAL_B :: ZUT3(NEDLST*NFLEVG), ZVT3(NEDLST*NFLEVG),ZTT3(NEDLST*NFLEVG),&
+& ZQT3(NEDLST*NFLEVG),ZPST3(NEDLST),ZSPDT3(NEDLST*NFLEVG),&
+& ZSPVT3(NEDLST*NFLEVG)
+
+INTEGER_M :: JFLD, JLEV, I3SIZE, ISTART, ISWAP,       &
+   & IFIELDS, IOFFSET, IDIM, IDIM3D, IDIM2D, & 
+   & ITRUE_FIELDS, INBARI, IREP, IOFF, JGLL,&
+   & ICOUNT, JGL, JLON, IGT3, JAREA, ILEN, IZGT, IGPOFF,  IFILE, &
+   & IVORT3,IVIDT3,IUT3,IVT3,IUT3L,IVT3L,&
+   & IHVT3,ITT3,IQT3,IO3T3,ILT3,IIT3,ISPD3,ISVD3,IHVT3L,ITT3L,&
+   & IQT3L,IO3T3L,ILT3L,IIT3L,ISPD3L,ISVD3L,IHVT3M,ITT3M,&
+   & IQT3M,IO3T3M,ILT3M,IIT3M,ISPD3M,ISVD3M,ISVT3,ISVT3L,&
+   & ISVT3M,ISPT3,ISPT3L,ISPT3M,IEVT3,IAT3,INUL,IFLDSFLT,&
+   & IOMASTER, INUML, IGP,IGGP,ITAG,IERR,IDIM_BUFR,&
+   & ILENMES,ITAGR,ISENDER,ILENR,IDGLL,IFSTLAT,ILSTLAT,IFSTLATOFF,&
+   & JPROC, IDIM_BUF, IFST, ILST, IREAD_FIELDS, IOFFLD, ILATPRC
+
+REAL_B, ALLOCATABLE :: ZGBUFR(:,:), ZBUF(:)
+
+CHARACTER*4, ALLOCATABLE :: CLPREF(:)
+CHARACTER*12, ALLOCATABLE :: CLSUFF(:)
+CHARACTER :: CLFNAM*16, CLF1*3, CLF2*4, CLF3*5, CLINC*4
+        
+LOGICAL :: LLSKIP, LLEXIST, LLRDLSG, LLDER
+ 
+WRITE(NULOUT,*) ' *** ERDLSGRAD *** '
+
+!*     1. initialization
+!         --------------
+
+IFIELDS=NG3D3*NFLEVG+NG2D3
+IOFFSET=0
+IDIM3D=0
+IDIM2D=0
+IFILE=9999
+
+INUML=1
+IOMASTER=1
+
+I3SIZE=NEDLST*IFIELDS
+ISTART=0
+
+ZUT3(:)=_ZERO_
+ZVT3(:)=_ZERO_
+ZTT3(:)=_ZERO_
+ZQT3(:)=_ZERO_
+ZSPDT3(:)=_ZERO_
+ZSPVT3(:)=_ZERO_
+ZPST3(:)=_ZERO_
+
+!cf gt3grd is allocated DM-local on every processor
+
+IF(.NOT. ALLOCATED(GT3GRD)) THEN
+  ALLOCATE(GT3GRD(NLENGT3B))
+  GT3GRD(:)=_ZERO_
+ENDIF
+
+CLF1='LSG'
+CLF2=CNMEXP(1:4)
+CLF3='GT3B+'
+SELECT CASE (NECRILSG)
+  CASE(0)
+    IF(NSTEP < 0) THEN
+      IF (LESWLS) THEN
+        IFILE=0
+        ISWAP=ISTART
+        LLRDLSG=.TRUE.
+      ELSE
+        ISWAP=ISTART+I3SIZE
+        LLRDLSG=.FALSE.
+      ENDIF
+    ELSE
+      IF (LESWLS) THEN
+        ISWAP=ISTART
+      ELSE
+        ISWAP=ISTART+I3SIZE
+      ENDIF
+    ENDIF
+  CASE(1)
+    LLRDLSG=.TRUE.
+    IF (NSTEP < 0) THEN
+      IF(LESWLS) THEN
+        IFILE=0
+        ISWAP=ISTART
+      ELSE
+        IFILE=1
+        ISWAP=ISTART+I3SIZE
+      ENDIF
+    ELSE
+      IFILE=NINT((NETLS2-NSTAR2)/(TEFRCL/TSTEP))
+      IF (LESWLS) THEN
+        ISWAP=ISTART
+      ELSE
+        ISWAP=ISTART+I3SIZE
+      ENDIF
+    ENDIF
+END SELECT
+WRITE(CLINC,'(I4.4)') IFILE
+WRITE(CLFNAM,'(A3,A4,A5,A4)') CLF1,CLF2,CLF3,CLINC
+
+LLDER=.TRUE.
+CALL SC2CGAP(IVORT3,IVIDT3,IUT3,IVT3,IUT3L,IVT3L,&
+ &IHVT3,ITT3,IQT3,IO3T3,ILT3,IIT3,ISPD3,ISVD3,IHVT3L,ITT3L,&
+ &IQT3L,IO3T3L,ILT3L,IIT3L,ISPD3L,ISVD3L,IHVT3M,ITT3M,&
+ &IQT3M,IO3T3M,ILT3M,IIT3M,ISPD3M,ISVD3M,ISVT3,ISVT3L,&
+ &ISVT3M,ISPT3,ISPT3L,ISPT3M,IEVT3,IAT3,INUL,INUL,INUL,&
+ &IFIELDS,IFLDSFLT,LLDER,.FALSE.,.FALSE.,1,NFLEVG)
+
+
+IDIM3D = 2
+IF (LSPT) IDIM3D = IDIM3D + 1
+IF (LSPQ) IDIM3D = IDIM3D + 1
+IF (LNHDYN) IDIM3D = IDIM3D + 2
+IDIM2D = 1
+ITRUE_FIELDS=IDIM3D*NFLEVG+IDIM2D
+
+ALLOCATE(CLPREF(ITRUE_FIELDS))
+ALLOCATE(CLSUFF(ITRUE_FIELDS))
+
+DO IDIM=0,IDIM3D-1
+  DO JLEV=1,NFLEVG
+    WRITE(CLPREF(JLEV+IDIM*NFLEVG),'(A1,I3.3)') 'S',JLEV
+  ENDDO
+ENDDO
+WRITE(CLPREF(IDIM3D*NFLEVG+1:ITRUE_FIELDS),'(A4)') 'SURF'
+
+IOFFSET=1
+CLSUFF(:)='LSCGRAD_UNKN'
+CLSUFF(1:IOFFSET*NFLEVG)='LSCGRAD_UUUU'
+IOFFSET=IOFFSET+1
+CLSUFF(NFLEVG+1:IOFFSET*NFLEVG)='LSCGRAD_VVVV'
+IF (LSPT) THEN
+  IOFFSET=IOFFSET+1
+  CLSUFF((IOFFSET-1)*NFLEVG+1:IOFFSET*NFLEVG)='LSCGRAD_TEMP'
+ENDIF
+IF (LSPQ) THEN
+  IOFFSET=IOFFSET+1
+  CLSUFF((IOFFSET-1)*NFLEVG+1:IOFFSET*NFLEVG)='LSCGRAD_HUMQ'
+ENDIF
+IF (LNHDYN) THEN
+  IOFFSET=IOFFSET+1
+  CLSUFF((IOFFSET-1)*NFLEVG+1:IOFFSET*NFLEVG)='LSCGRAD_PDEP'
+  IOFFSET=IOFFSET+1
+  CLSUFF((IOFFSET-1)*NFLEVG+1:IOFFSET*NFLEVG)='LSCGRAD_VDIV'
+ENDIF
+IOFFSET=IOFFSET+1
+CLSUFF((IOFFSET-1)*NFLEVG+1:(IOFFSET-1)*NFLEVG+1)='LSCGRAD_SURP'      
+
+!cf zgbufr is allocated DM-global on every processor
+
+IDIM_BUFR=ITRUE_FIELDS*NDGLG*NDLON
+ALLOCATE(ZGBUFR(NDGLG*NDLON,ITRUE_FIELDS))
+ZGBUFR(:,:)=_ZERO_
+WRITE(NULOUT,*) ' ALLOCATED ZGBUFR ',SIZE(ZGBUFR ),SHAPE(ZGBUFR )
+
+!*     2. read lsg file
+!         -------------
+
+INQUIRE(FILE=CLFNAM,EXIST=LLEXIST) 
+IF (LLEXIST .AND. LLRDLSG) THEN
+ IF (MYPROC == IOMASTER .OR. NPROC==1) THEN
+
+   IF (NPRINTLEV >= 1) THEN
+      WRITE(NULOUT,*) ' Large scale gradients to be read from file : ',CLFNAM
+   ENDIF
+
+   CALL FAITOU(IREP,NULUSR1,.TRUE.,CLFNAM,'OLD',.TRUE.,.TRUE.,1,0,INBARI,CNMCA)
+
+   IREAD_FIELDS=INBARI - 7
+   IF (ITRUE_FIELDS /= IREAD_FIELDS) THEN
+      WRITE(NULOUT,*) ' ERDLSGRAD: number of read fields inconsistent '
+      CALL ABOR1(' ERROR IN ERDLSGRAD ')
+   ENDIF
+
+   ZREEL(:) =_ZERO_
+
+   DO JFLD=1,ITRUE_FIELDS
+      CALL FACILE(IREP,NULUSR1,CLPREF(JFLD),1,CLSUFF(JFLD),ZREEL,.FALSE.)
+         
+      DO JGL=1,NDGLG
+        DO JLON=1,NDLON
+          IGP=JLON+(JGL-1)*NDLON
+          ZGBUFR(IGP,JFLD)=ZREEL(IGP)
+        ENDDO
+      ENDDO
+
+   ENDDO
+
+   CALL FAIRME(IREP,NULUSR1,'UNKNOWN')
+
+
+!*       3. Send data if more than 1 proc
+!             -----------------------------
+
+
+   IF ( NPROC > 1) THEN
+
+     DO JPROC =1, NPRGPNS
+
+       IF ( JPROC /= IOMASTER) THEN
+
+         ITAG=MTAGDISTGP+INUML*IOMASTER*NPROC+JPROC
+         IFSTLAT=NFRSTLAT(JPROC)
+         ILSTLAT=NLSTLAT(JPROC)
+         ILATPRC=ILSTLAT-IFSTLAT+1
+
+         IDIM_BUF=ITRUE_FIELDS*ILATPRC*NDLON
+         ALLOCATE(ZBUF(IDIM_BUF))
+         ZBUF(:)=_ZERO_
+
+         IFST=(IFSTLAT-1)*NDLON+1
+         ILST=(ILSTLAT-IFSTLAT+1)*NDLON
+
+         DO JFLD=1,ITRUE_FIELDS
+           IOFFLD=(JFLD-1)*NDLON*ILATPRC+1
+           ZBUF(IOFFLD:IOFFLD+ILST-1)=ZGBUFR(IFST:IFST+ILST-1,JFLD)
+         ENDDO
+
+         CALL MPE_SEND(ZBUF,IDIM_BUF,MREALT,JPROC,ITAG,0,0,0,IERR)
+         IF (IERR < 0)CALL ABOR1('ERDLSGRAD:ERROR IN MPE_SEND')
+
+         IF (NPRINTLEV >= 1) THEN
+           WRITE(NULOUT,*)'ERDLSGRAD => send gridpoint field to proc ',&
+                &JPROC,' with tag ',ITAG
+         ENDIF
+         DEALLOCATE(ZBUF)    
+
+       ENDIF
+
+     ENDDO
+
+   ENDIF
+
+
+ ELSE        !  myproc other than iomaster
+     
+
+!*      4. Receive data and copy to (globally dimensioned) grid point buffer
+!          -----------------------------------------------------------------
+
+
+  IF ( NPROC > 1 ) THEN
+
+    ILENMES=IDIM_BUFR
+    ALLOCATE(ZBUF(ILENMES))
+    ZBUF(:)=_ZERO_
+
+    ITAG=MTAGDISTGP+INUML*IOMASTER*NPROC+MYPROC
+
+    CALL MPE_RECV(ZBUF,ILENMES,MREALT,IOMASTER,ITAG,&
+           &0,0,0,ILENR,ISENDER,ITAGR,IERR)
+    IF(IERR < 0) CALL ABOR1('ERDLSGRAD:ERROR IN MPE_RECV')
+
+    IF (NPRINTLEV >= 1) THEN
+      WRITE(NULOUT,*) 'ERDLSGRAD => recv gridpoint field from proc '&
+           &,ISENDER,' with tag ',ITAGR
+    ENDIF
+    IDGLL=ILENR/(NDLON*ITRUE_FIELDS)
+    IFSTLAT=NFRSTLAT(MYPROC)
+    IFSTLATOFF=(IFSTLAT-1)*NDLON
+
+    DO JFLD=1,ITRUE_FIELDS
+      DO JGL=1,IDGLL
+        DO JLON=1,NDLON
+          IGP=JLON+(JGL-1)*NDLON+IFSTLATOFF
+          IGGP=JLON+(JGL-1)*NDLON+(JFLD-1)*NDLON*IDGLL
+          ZGBUFR(IGP,JFLD)=ZBUF(IGGP)
+        ENDDO
+      ENDDO
+    ENDDO 
+
+    DEALLOCATE(ZBUF)
+
+  ENDIF
+ 
+ ENDIF           ! to be iomaster or not to be
+
+
+!*         5. copy buffer into (locally dimensioned) physical arrays
+!             ------------------------------------------------------
+
+ IGP=NDGLL*NDLON
+ IFSTLATOFF=(NFRSTLAT(MYPROC)-1)*NDLON
+ DO IDIM=1,IDIM3D
+  DO JLEV=1,NFLEVG
+    JFLD=(IDIM-1)*NFLEVG+JLEV
+    IF (IDIM==1) THEN
+      ZU3(:,JLEV)=ZGBUFR(1+IFSTLATOFF:IGP+IFSTLATOFF,JFLD)
+    ELSEIF (IDIM==2) THEN
+      ZV3(:,JLEV)=ZGBUFR(1+IFSTLATOFF:IGP+IFSTLATOFF,JFLD)
+    ELSEIF (IDIM==3 .AND. LSPT) THEN
+      ZT3(:,JLEV)=ZGBUFR(1+IFSTLATOFF:IGP+IFSTLATOFF,JFLD)
+    ELSEIF (IDIM==4 .AND. LSPQ) THEN
+      ZQ3(:,JLEV)=ZGBUFR(1+IFSTLATOFF:IGP+IFSTLATOFF,JFLD)
+    ELSEIF (LNHDYN) THEN
+      IF (IDIM==5) THEN     
+        ZSPD3(:,JLEV)=ZGBUFR(1+IFSTLATOFF:IGP+IFSTLATOFF,JFLD)
+      ELSEIF (IDIM==6) THEN
+        ZSVD3(:,JLEV)=ZGBUFR(1+IFSTLATOFF:IGP+IFSTLATOFF,JFLD)
+      ENDIF
+    ENDIF
+  ENDDO
+ ENDDO
+
+ DO IDIM=1,IDIM2D
+  JFLD=(IDIM3D+IDIM-1)*NFLEVG+1
+  ZPS3(1:IGP)=ZGBUFR(1+IFSTLATOFF:IGP+IFSTLATOFF,JFLD)
+ ENDDO
+
+!*      6. Gridpoint latitudes offset
+!          --------------------------
+
+ DO JLEV=1,NFLEVG 
+
+  IOFF=(JLEV-1)*NEDLST 
+
+  DO JGL=NDGSAL,NDGENL
+
+    ICOUNT=0
+    DO JGLL=1,JGL-1
+      DO JLON=1,NBZONLW(JGLL)
+        ICOUNT=ICOUNT+1
+      ENDDO
+      DO JLON=1,NBZONLE(JGLL)
+        ICOUNT=ICOUNT+1
+      ENDDO
+      DO JLON=1,NELOEN(JGLL)
+        ICOUNT=ICOUNT+1
+      ENDDO
+    ENDDO
+    IGPOFF=ICOUNT + IOFF
+
+    IGT3=IGPOFF 
+    IZGT=(JGL-1)*NDLON
+
+    DO JAREA=1,4
+      IF (JAREA == 1) THEN
+!                 West coupled area
+        ILEN=NBZONLW(JGL)
+        LLSKIP=.FALSE.
+      ELSEIF(JAREA == 2) THEN
+!                 Central uncoupled area
+        ILEN=NBZONC(JGL)
+        LLSKIP=.TRUE.
+      ELSEIF(JAREA == 3) THEN
+!                 East coupled area
+        ILEN=NBZONLE(JGL)
+        LLSKIP=.FALSE.
+      ELSEIF(JAREA == 4) THEN
+!                 Extension zone
+        ILEN=NELOEN(JGL)
+        LLSKIP=.FALSE.
+      ENDIF
+
+      IF (.NOT.LLSKIP) THEN
+        DO JLON=1,ILEN
+          IZGT=IZGT + 1
+          IGT3=IGT3 + 1
+          ZUT3(IGT3)=ZU3(IZGT,JLEV)
+          ZVT3(IGT3)=ZV3(IZGT,JLEV)
+          IF(LSPT) THEN
+            ZTT3(IGT3)=ZT3(IZGT,JLEV)
+          ENDIF
+          IF(LSPQ) THEN
+            ZQT3(IGT3)=ZQ3(IZGT,JLEV)
+          ENDIF
+          IF (LNHDYN) THEN
+            ZSPDT3(IGT3)=ZSPD3(IZGT,JLEV)
+            ZSPVT3(IGT3)=ZSVD3(IZGT,JLEV)
+          ENDIF
+          IF(JLEV==1) THEN
+            ZPST3(IGT3)=ZPS3(IZGT)
+          ENDIF
+        ENDDO
+      ELSE
+        IZGT = IZGT + ILEN
+      ENDIF
+    ENDDO      ! jarea
+  ENDDO     !  ndgsal
+ ENDDO    ! nflevg
+
+ELSE
+
+    WRITE(NULOUT,*) 'File ',CLFNAM,' with large scale gradients is missing !'
+    WRITE(NULOUT,*) '=====  GT3GRD will be set to _ZERO_ ===== '
+ENDIF
+
+ 
+!*       7. final local copy into the lateral boundary gradient buffer
+!           ----------------------------------------------------------
+
+!3d
+GT3GRD((IUT3-1)*NEDLST+ISWAP:(IUT3+NFLEVG-1)*NEDLST+ISWAP)=ZUT3(:)
+GT3GRD((IVT3-1)*NEDLST+ISWAP:(IVT3+NFLEVG-1)*NEDLST+ISWAP)=ZVT3(:)
+IF(LSPT) THEN
+  GT3GRD((ITT3-1)*NEDLST+ISWAP:(ITT3+NFLEVG-1)*NEDLST+ISWAP)=ZTT3(:)
+ENDIF
+IF(LSPQ) THEN
+  GT3GRD((IQT3-1)*NEDLST+ISWAP:(IQT3+NFLEVG-1)*NEDLST+ISWAP)=ZQT3(:)
+ENDIF 
+IF (LNHDYN) THEN
+  GT3GRD((ISPD3-1)*NEDLST+ISWAP:(ISPD3+NFLEVG-1)*NEDLST+ISWAP)=ZSPDT3(:) 
+  GT3GRD((ISVD3-1)*NEDLST+ISWAP:(ISVD3+NFLEVG-1)*NEDLST+ISWAP)=ZSPVT3(:)
+ENDIF
+
+!2d
+GT3GRD((ISPT3-1)*NEDLST+ISWAP:ISPT3*NEDLST+ISWAP)=ZPST3(:)
+
+
+IF (ALLOCATED(CLPREF)) DEALLOCATE(CLPREF)
+IF (ALLOCATED(CLSUFF)) DEALLOCATE(CLSUFF)
+IF (ALLOCATED(ZGBUFR)) DEALLOCATE(ZGBUFR)
+
+RETURN
+END SUBROUTINE ERDLSGRAD

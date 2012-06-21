@@ -67,14 +67,30 @@ SAVE
 !           FALSE if the relaxation is towards a predefined forcing
 !  LEREADINI: TRUE if initial historical file has to be read
 !             (used for E501, E801 - not a namelist parameter)
-!  LWRELSG: TRUE if the gradient with respect to the large scale
+!  N1LSG  : if =1, the gradient with respect to the large scale
 !                coupling data has to be written into a file
 !                (gradient to gt3buf, therefore the file will contain
 !                series of horizontal gridpoint fields)
-
+!  NFRLSG : frequency of writing large scale gradients(time or steps)
+!  NLSGTS : array containing large scale gradients timesteps
+!     Explanation :
+!         1) if NLSGTS(0)=0 action if MOD(JSTEP,NFRLSG)=0
+!         2) if NLSGTS(0)>0 NLSGTS(0) significant numbers
+!               in NLSGTS are then considered and action for
+!               JSTEP=NLSGTS(.)*NFRLSG
+!         3) if NLSGTS(0)<0 action for JSTEP=(NLSGTS(.)/DELTAT)*NFRLSG
+!  LRDLSG : switch for using boundary data perturbation in conf 1 
+!           for sensitivity forecast run (default =.F.)
+!  RLSDX  : scaling coeficient for the lateral boundary perturbation
+!             (default value 0.)
+!  NECRILSG : switch for reading LSG file (default =0)
+!              = 0    reading only the first LSGxxxxGT3B+0000 file
+!              = 1    reading LSG at all coupling moments
 #endif
 
-
+REAL_B :: RLSDX
+INTEGER_M, PARAMETER :: JPLSGT=20
+INTEGER_M :: NLSGTS(0:JPLSGT)
 INTEGER_M :: NLAM
 INTEGER_M :: NBICOU
 INTEGER_M :: NBICOT
@@ -85,6 +101,10 @@ INTEGER_M :: NBICVD
 INTEGER_M :: NECRIPL
 INTEGER_M :: NGRSP
 INTEGER_M :: NDD01
+INTEGER_M :: NFRLSG
+INTEGER_M :: NECRILSG
+INTEGER_M :: N1LSG
+
 LOGICAL LEIOLS
 LOGICAL LQCPL
 
@@ -92,7 +112,7 @@ INTEGER_M :: NECOAD
 INTEGER_M :: NECOTL
 LOGICAL LE0COTA
 LOGICAL LEREADINI
-LOGICAL LWRELSG
+LOGICAL LRDLSG
 
 !     ------------------------------------------------------------------
 END MODULE YEMCT0

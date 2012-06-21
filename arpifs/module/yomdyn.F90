@@ -31,6 +31,7 @@ SAVE
 ! HDIRDIV  : for numerical diffusion of divergence.
 ! HDIRT    : for numerical diffusion of temperature.
 ! HDIRQ    : for numerical diffusion of humidity.
+! HDIRO3   : for numerical diffusion of thermodynamic ozon.
 ! HDIRPD   : for numerical diffusion of pressure departure (non hydrostatic).
 ! HDIRVD   : for numerical diffusion of vertical divergence (non hydrostatic).
 ! HDIRSV   : for numerical diffusion of passive scalars.
@@ -49,6 +50,7 @@ SAVE
 ! RDIDIV(NFLEVL,0:NSMAX) : for numerical diffusion of divergence.
 ! RDITG (NFLEVG,0:NSMAX) : for numerical diffusion of temperature.
 ! RDIQ  (NFLEVL,0:NSMAX) : for numerical diffusion of humidity.
+! RDIO3 (NFLEVL,0:NSMAX) : for numerical diffusion of thermodynamic ozon.
 ! RDIPD (NFLEVL,0:NSMAX) : for numerical diffusion of pressure departure (NH).
 ! RDIVD (NFLEVL,0:NSMAX) : for numerical diffusion of vertical divergence (NH).
 ! RDISV (NFLEVL,0:NSMAX) : for numerical diffusion of passive scalars.
@@ -61,6 +63,7 @@ SAVE
 ! HDURDIV  : for geographical diffusion of divergence.
 ! HDURT    : for geographical diffusion of temperature.
 ! HDURQ    : for geographical diffusion of humidity.
+! HDURO3   : for geographical diffusion of thermodynamic ozon.
 ! HDURPD   : for geographical diffusion of pressure departure (non hydrostatic).
 ! HDURVD   : for geographical diffusion of vertical divergence (non hydrostatic).
 ! HDURSV   : for geographical diffusion of passive scalars.
@@ -81,6 +84,7 @@ SAVE
 ! RDUDIV(NFLEVL,0:NSMAX) : for geographical diffusion of divergence.
 ! RDUT  (NFLEVL,0:NSMAX) : for geographical diffusion of temperature.
 ! RDUQ  (NFLEVL,0:NSMAX) : for geographical diffusion of humidity.
+! RDUO3 (NFLEVL,0:NSMAX) : for geographical diffusion of thermodynamic ozon.
 ! RDUPD (NFLEVL,0:NSMAX) : for geographical diffusion of pressure departure (NH).
 ! RDUVD (NFLEVL,0:NSMAX) : for geographical diffusion of vertical divergence (NH).
 ! RDUSV (NFLEVL,0:NSMAX) : for geographical diffusion of passive scalars.
@@ -99,6 +103,7 @@ SAVE
 ! HDFRDIV  : for Fourier diffusion of divergence.
 ! HDFRT    : for Fourier diffusion of temperature.
 ! HDFRQ    : for Fourier diffusion of humidity.
+! HDFRO3   : for Fourier diffusion of thermodynamic ozon.
 ! HDFRPD   : for Fourier diffusion of pressure departure (non hydrostatic).
 ! HDFRVD   : for Fourier diffusion of vertical divergence (non hydrostatic).
 ! HDFRSV   : for Fourier diffusion of passive scalars.
@@ -141,6 +146,10 @@ SAVE
 
 ! RHYDR0 - upper boundary contition for hydrostatic
 ! RTEMRB - tuning temperature for upper radiative b. c. (LRUBC)
+! NRUBC   : control of radiative upper boundary condition :
+!           =0 <=> non computation
+!           =1 <=> computation on the forecast field
+!           =2 <=> computation on the departure of the forecast from the coupling field
 
 !==== SEMI-IMPLICIT SCHEME AND VERTICAL EIGENMODES  ===========================
 
@@ -159,6 +168,9 @@ SAVE
 ! SIRPRN  : auxiliary variable for SITNU,SITNUA
 ! NSITER  : number of iterations to treat the non linear semi-implicit terms
 !           in the non-hydrostatic scheme.
+! LSIMPLE_FIRST, LSIMPLE_ITER, LSIMPLE_LAST  :
+!             for LFULLIMP or LNHDYN - simple or complex step
+! NCURRENT_ITER : for LFULLIMP or LNHDYN -  iteration
 
 ! * PRESSURES LINKED TO A REFERENCE PRESSURE = SIPR
 ! SIALPH(NFLEVG)  : coefficients "alpha" of hydrostatics.
@@ -287,6 +299,7 @@ SAVE
 ! LQMHVD  :  Use quasi-monotone interpolations in the horizontal for d-hat eqn.
 
 ! * Switches for use of Hermite vertical interpolations:
+! LHVO3   :  Use Hermite vertical interpolations for thermodynamic ozon.
 ! LHVSV   :  Use Hermite vertical interpolations for passive scalars.
 
 ! * Treatment of Coriolis term:
@@ -318,10 +331,6 @@ SAVE
 ! RCUDWL  : weights to compute zonal derivatives in CUD-5 interpolations.
 ! RCUDWM  : weights to compute meridian derivatives in CUD-5 interpolations.
 
-! NRUBC   : control of radiative upper boundary condition :
-!           =0 <=> non computation
-!           =1 <=> computation on the forecast field
-!           =2 <=> computation on the departure of the forecast from the coupling field
 !     -------------------------------------------------------------------------
 
 REAL_B :: TSTEP
@@ -336,6 +345,7 @@ REAL_B :: HDIRVOR
 REAL_B :: HDIRDIV
 REAL_B :: HDIRT
 REAL_B :: HDIRQ
+REAL_B :: HDIRO3
 REAL_B :: HDIRPD
 REAL_B :: HDIRVD
 REAL_B :: HDIRSV
@@ -350,6 +360,7 @@ REAL_B,ALLOCATABLE:: RDIVOR(:,:)
 REAL_B,ALLOCATABLE:: RDIDIV(:,:)
 REAL_B,ALLOCATABLE:: RDITG(:,:)
 REAL_B,ALLOCATABLE:: RDIQ(:,:)
+REAL_B,ALLOCATABLE:: RDIO3(:,:)
 REAL_B,ALLOCATABLE:: RDIPD(:,:)
 REAL_B,ALLOCATABLE:: RDIVD(:,:)
 REAL_B,ALLOCATABLE:: RDISV(:,:)
@@ -359,6 +370,7 @@ REAL_B :: HDURVOR
 REAL_B :: HDURDIV
 REAL_B :: HDURT
 REAL_B :: HDURQ
+REAL_B :: HDURO3
 REAL_B :: HDURPD
 REAL_B :: HDURVD
 REAL_B :: HDURSV
@@ -373,6 +385,7 @@ REAL_B,ALLOCATABLE:: RDUVOR(:,:)
 REAL_B,ALLOCATABLE:: RDUDIV(:,:)
 REAL_B,ALLOCATABLE:: RDUT(:,:)
 REAL_B,ALLOCATABLE:: RDUQ(:,:)
+REAL_B,ALLOCATABLE:: RDUO3(:,:)
 REAL_B,ALLOCATABLE:: RDUPD(:,:)
 REAL_B,ALLOCATABLE:: RDUVD(:,:)
 REAL_B,ALLOCATABLE:: RDUSV(:,:)
@@ -384,6 +397,7 @@ REAL_B :: HDFRVOR
 REAL_B :: HDFRDIV
 REAL_B :: HDFRT
 REAL_B :: HDFRQ
+REAL_B :: HDFRO3
 REAL_B :: HDFRPD
 REAL_B :: HDFRVD
 REAL_B :: HDFRSV
@@ -407,6 +421,7 @@ REAL_B,ALLOCATABLE:: RKRF(:)
 
 REAL_B :: RHYDR0
 REAL_B :: RTEMRB
+INTEGER_M :: NRUBC
 
 REAL_B :: BETADT
 REAL_B :: BETAZQ
@@ -420,6 +435,9 @@ REAL_B :: SITIME
 REAL_B :: SIRPRG
 REAL_B :: SIRPRN
 INTEGER_M :: NSITER
+LOGICAL LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER
+INTEGER_M :: NCURRENT_ITER
+
 REAL_B,ALLOCATABLE:: SIALPH(:)
 REAL_B,ALLOCATABLE:: SILNPR(:)
 REAL_B,ALLOCATABLE:: SIDELP(:)
@@ -476,6 +494,7 @@ LOGICAL LQMHPD
 LOGICAL LQMVD
 LOGICAL LQMHVD
 
+LOGICAL LHVO3
 LOGICAL LHVSV
 
 LOGICAL LADVF
@@ -496,6 +515,5 @@ LOGICAL LADVAMV
 REAL_B,ALLOCATABLE:: RCUDWL(:)
 REAL_B,ALLOCATABLE:: RCUDWM(:,:)
 
-INTEGER_M :: NRUBC
 !     ------------------------------------------------------------------
 END MODULE YOMDYN

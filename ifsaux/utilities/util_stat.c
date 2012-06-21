@@ -14,7 +14,9 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-extern FILE *pbfp(long khandle);
+typedef int integer4;
+
+extern FILE *pbfp(integer4 khandle);
 
 #ifdef RS6K
 #define util_stat_ util_stat
@@ -24,10 +26,10 @@ extern FILE *pbfp(long khandle);
 #define util_stat_ UTIL_STAT
 #endif
 
-void util_stat_(long *khandle,      /* Already opened file handle */
-		long *ifile_size)   /* Return value: size of the UTIL-file in bytes */
+void util_stat_(integer4 *khandle,      /* Already opened file handle */
+		integer4 *ifile_size)   /* Return value: size of the UTIL-file in bytes */
 {
-  long file_size = 0;
+  integer4 file_size = 0;
   struct stat buf;
   FILE *fp = pbfp(*khandle);
 

@@ -1,6 +1,5 @@
-SUBROUTINE CPG2AD(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,PB1,PB2,&
+SUBROUTINE CPG2AD(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KSLB1,KSLB2,PB1,PB2,&
                   &PRCORI,PGM,PRATATH,PRATATX,PGOMVRL,PGOMVRM,&
-                  &POROG5,POROG5L,POROG5M,&
                   &POROG,POROGL,POROGM,&
                   &PUT0,PVT0,PUT0L,PVT0L,PDIVT0,PVORT0,&
                   &PSPT0,PSPT0L,PSPT0M,&
@@ -50,6 +49,8 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !        KNUMB     : number of elements of arrays for which
 !                    computations are performed (MP version)     (I)
 !        KSTGLO    : global offset (MP version)                  (I)
+!        KSLB1     : third dimension (number of buffers) for PB1 (I)
+!        KSLB2     : third dimension (number of buffers) for PB2 (I)
 !        PB1       : Buffer for interpolations                   (I)
 !        PB2       : Buffer for t+dt quantities                  (I)
 !        PRCORI    : Coriolis parameter                          (I)
@@ -58,9 +59,6 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !        PRATATX   : Second curvature term                       (I)
 !        PGOMVRL   : Zonal component of 2*Omega*vec*r            (I)
 !        PGOMVRM   : Meridional component of 2*Omega*vec*r       (I)
-!        POROG5    : Orography (trajectory)                      (I)
-!        POROG5L   : Zonal component of POROG5 derivative        (I)
-!        POROG5M   : Meridian component of POROG5 derivative     (I)
 !        POROG     : Orography                                   (I/O)
 !        POROGL    : Zonal component of orography derivative     (I/O)
 !        POROGM    : Meridian component of orography derivative  (I/O)
@@ -137,6 +135,8 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        Modified 99-06-15 by C. Temperton (bugfix in map factor scaling)
 !        Modified 99-08-16 by C. Temperton (removed redundant RKROMA)
+!        Modified 99-10-13 by C. Temperton (removed redundant POROG5 arrays)
+!        Modified 99-11-19 by C. Temperton (bugfix, NSLB2 -> KSLB2)
 !     ------------------------------------------------------------------
 #endif
 
@@ -157,8 +157,10 @@ INTEGER_M,INTENT(IN) ::  KGL1
 INTEGER_M,INTENT(IN) ::  KGL2
 INTEGER_M,INTENT(IN) ::  KNUMB
 INTEGER_M,INTENT(IN) ::  KSTGLO
-REAL_B,INTENT(IN) :: PB1(NPROMA,NFLDSLB1,NSLB1)
-REAL_B,INTENT(IN) :: PB2(NPROMA,NFLDSLB2,NSLB2)
+INTEGER_M,INTENT(IN) ::  KSLB1
+INTEGER_M,INTENT(IN) ::  KSLB2 
+REAL_B,INTENT(IN) :: PB1(NPROMA,NFLDSLB1,KSLB1)
+REAL_B,INTENT(IN) :: PB2(NPROMA,NFLDSLB2,KSLB2)
 !     * geometry, orography:
 REAL_B,INTENT(IN) ::  PRCORI(NPROMA)
 REAL_B,INTENT(IN) ::  PGM(NPROMA)
@@ -166,9 +168,6 @@ REAL_B,INTENT(IN) ::  PRATATH(NPROMA)
 REAL_B,INTENT(IN) ::  PRATATX(NPROMA)
 REAL_B,INTENT(IN) ::  PGOMVRL(NPROMA)
 REAL_B,INTENT(IN) ::  PGOMVRM(NPROMA)
-REAL_B,INTENT(IN) ::  POROG5(NPROMA)
-REAL_B,INTENT(IN) ::  POROG5L(NPROMA)
-REAL_B,INTENT(IN) ::  POROG5M(NPROMA)
 REAL_B,INTENT(INOUT) ::  POROG(NPROMA)
 REAL_B,INTENT(INOUT) ::  POROGL(NPROMA)
 REAL_B,INTENT(INOUT) ::  POROGM(NPROMA)
@@ -202,10 +201,6 @@ REAL_B :: ZSPT9   (NPROMA)
 REAL_B :: ZSPT9L  (NPROMA)
 REAL_B :: ZSPT9M  (NPROMA)
 REAL_B :: ZSPNLT9 (NPROMA)
-!     * boundaries:
-REAL_B :: ZOROG5 (NPROMA)
-REAL_B :: ZOROG5L(NPROMA)
-REAL_B :: ZOROG5M(NPROMA)
 !     * other:
 REAL_B :: ZBDT(NPROMA)
 REAL_B :: ZDUM(NPROMA)
@@ -299,14 +294,6 @@ ELSE
   ZSPNLT9(IST:IEND)=_ZERO_
 ENDIF
 
-!        2.3   BOUNDARY CONDITIONS.
-
-DO JROF=IST,IEND
-  ZOROG5 (JROF)=_ZERO_
-  ZOROG5L(JROF)=_ZERO_
-  ZOROG5M(JROF)=_ZERO_
-ENDDO
-
 !*       2.4   LOCATE SEMI-LAGRANGIAN BUFFERS: COMPUTE "IB2".
 
 IF (LMESSP) THEN
@@ -375,7 +362,8 @@ ELSE
   CALL GPTF1AD(IST,IEND,LLLSTEP,&
    &PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM,ZDUM,ZDUM,PSPT0,PSPT0L,&
    &PSPT0M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
-   &ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,ZSPT9L,&
+   &ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,&
+   &ZSPT9L,&
    &ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
    &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 ENDIF
@@ -490,13 +478,13 @@ IF(LLSHW)THEN
 
       ZSPT9 (JROF)=ZSPT9 (JROF)+PB2(JROF,MSLB2SP1,IB2)*ZTE
       PUT0  (JROF)=PUT0  (JROF)-&
-       &PB2(JROF,MSLB2SP1,IB2)*ZDT*(PSPT5L(JROF)-ZOROG5L(JROF))
+       &PB2(JROF,MSLB2SP1,IB2)*ZDT*PSPT5L(JROF)
       PSPT0L(JROF)=PSPT0L(JROF)-PB2(JROF,MSLB2SP1,IB2)*ZDT*PUT5  (JROF)
       PVT0  (JROF)=PVT0  (JROF)-&
-       &PB2(JROF,MSLB2SP1,IB2)*ZDT*(PSPT5M(JROF)-ZOROG5M(JROF))
+       &PB2(JROF,MSLB2SP1,IB2)*ZDT*PSPT5M(JROF)
       PSPT0M(JROF)=PSPT0M(JROF)-PB2(JROF,MSLB2SP1,IB2)*ZDT*PVT5  (JROF)
       PDIVT0(JROF)=PDIVT0(JROF)-&
-       &PB2(JROF,MSLB2SP1,IB2)*ZDT*(PSPT5 (JROF)-ZOROG5 (JROF))
+       &PB2(JROF,MSLB2SP1,IB2)*ZDT*PSPT5 (JROF)
       PSPT0 (JROF)=PSPT0 (JROF)-PB2(JROF,MSLB2SP1,IB2)*ZDT*PDIVT5(JROF)
     ENDDO
 

@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 subroutine posct(knoir,ptimtr,plon,plat)
 
 !     LOCAL INTEGER SCALARS

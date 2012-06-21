@@ -1,4 +1,4 @@
-      SUBROUTINE ADVAR(IS,DESCRIPTOR,P1DIN,NLEV,PPSAT,
+      SUBROUTINE ADVAR(IS,DESCRIPTOR,P1DIN,PEMIS0,NLEV,PPSAT,
      *                 PTSAT,PHUSAT,POZSAT,PCLASAT,PCLQSAT,
      *                 PU10SAT,PV10SAT,PPSSAT,PTSSAT,
      *                 PT2SAT,PHU2SAT,PORSAT,PLSSAT,
@@ -134,7 +134,7 @@
       REAL,    INTENT(IN)  :: PPSSAT, PTSSAT, PORSAT, PLSSAT, PU10SAT
       REAL,    INTENT(IN)  :: PV10SAT, PT2SAT, PHU2SAT
       REAL,    INTENT(IN)  :: PTSAT(NLEV), PHUSAT(NLEV), POZSAT(NLEV), 
-     *                        P1DIN(N1DIN)
+     *                        P1DIN(N1DIN), PEMIS0(JPTCHAN)
       REAL,    INTENT(IN)  :: PPSAT(NLEV), PCLASAT(NLEV), PCLQSAT(NLEV)
 
       INTEGER, INTENT(OUT) :: NFMCH, N1DCH
@@ -260,22 +260,13 @@
       XLAT  = P1DIN(8)
       XLON  = P1DIN(9)
 
-      ! Set PANGL from scan element in input vector if Meteosat or GOES
-      SELECT CASE(SERIES)
-      CASE(1)
-        PANGL = 0.0
-      CASE(3)
-        PANGL = P1DIN(13)/100.0
-      CASE(4)
-        PANGL = P1DIN(13)/100.0
-      CASE DEFAULT
-        PANGL = 0.0
-      END SELECT
+! valeur de PANGL sur PIN(128)
+      PANGL=P1DIN(128)
 
       CALL GENPRF(LEXT,ISERIES,ISUBTYPE,P1DIN,NLEV,PTSAT,PHUSAT,
      *            POZSAT,PPSSAT,PTSSAT,PT2SAT,PHU2SAT,PLSSAT,
-     *            PU10SAT,PV10SAT,NFMCH,KFMCH,PAVB,PSAVB,PSSVB,
-     *            PCVB,PEMISB)
+     *            PU10SAT,PV10SAT,PEMIS0,NFMCH,KFMCH,PAVB,PSAVB,
+     *            PSSVB,PCVB,PEMISB)
 
       IF (LPRINT) THEN
         WRITE(NULOUT,*) ' '
@@ -401,8 +392,8 @@
 
         CALL GENPRF(LEXT,ISERIES,ISUBTYPE,P1DIN,NLEV,PTSAT,PHUSAT,
      *              POZSAT,PPSSAT,PTSSAT,PT2SAT,PHU2SAT,PLSSAT,
-     *              PU10SAT,PV10SAT,N1DCH,K1DCH,PAVB,PSAVB,PSSVB,
-     *              PCVB,PEMISB)
+     *              PU10SAT,PV10SAT,PEMIS0,N1DCH,K1DCH,PAVB,PSAVB,
+     *              PSSVB,PCVB,PEMISB)
 
         CALL CHKPRF(ISERIES,ISATID,ISUBTYPE,PAVB,
      *              PSAVB,PPRES,SATLIM,IFAILPRF)
@@ -510,7 +501,11 @@
 
         SELECT CASE(SERIES)
           CASE(1)       
-            IF ((KSCPOS <= 2) .OR. (KSCPOS >= 17)) IFAIL = 55
+	    IF ( SATID <=14 ) THEN
+               IF ((KSCPOS <= 2) .OR. (KSCPOS >= 17)) IFAIL = 55
+	    ELSE
+               IF ((KSCPOS <= 3) .OR. (KSCPOS >= 16)) IFAIL = 55
+	    ENDIF
         END SELECT
 
 !    Diagnostic printing of results

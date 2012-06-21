@@ -27,7 +27,8 @@ NAMELIST/NAMCT0/LCRAYPVP,LMLTSK,LFDBOP,LGRBOP,LFBDAP &
               &,LBLEND,NI0,NI1 &
               &,LREFGEN,LRETC,LWRTC,LNEWFFT,LVSLWBC,LSLPHY,LRADVTORO &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
-              &,LTRAJNH
+              &,LTRAJNH &
+              &,LFULLIMP
 
 !     ------------------------------------------------------------------
 

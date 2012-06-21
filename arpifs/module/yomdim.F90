@@ -37,6 +37,10 @@ SAVE
 !        = NDGSA in the global model
 ! NDGUX  : last  row of the area of interest in Aladin
 !        = NDGEN in the global model
+! NDGUNG : Global version of NDGUN (to be removed !)
+! NDGUXG : Global version of NDGUX (to be removed !)
+! NDGUNL : local first row in C+I zone in distributed memory Aladin
+! NDGUXL : local last row in C+I zone in distributed memory Aladin
 
 ! NDLON  : length of a row of latitude near equator
 ! NDSUR1 : over dimensioning of NDLON for technical reasons (at least 2)
@@ -46,6 +50,10 @@ SAVE
 !        = 1 in the global model
 ! NDLUX  : last  meridian of the area of interest in Aladin
 !        = NDLON in the global model
+! NDLUNG : Global version of NDLUN (to be removed !)
+! NDLUXG : Global version of NDLUX (to be removed !)
+! NDLUNL : local first meridian in C+I zone in distributed memory Aladin
+! NDLUXL : local last meridian in C+I zone in distributed memory Aladin
 ! NPROMA : working dimension for grid-point computations
 ! NPROMAG: working dimension for Fourier space computations
 ! NPROMB : working dimension for a 2nd call to DMN physics
@@ -253,6 +261,8 @@ SAVE
 ! NDIMDHU:DIMENSION FOR LOCAL ARRAYS IN SPC (UNIFIED HORIZONTAL DIFFUSION).
 ! NSTALB: LOWER BOUND OF BUFFER POINTER ARRAYS
 ! NSTAUB: UPPER BOUND OF BUFFER POINTER ARRAYS
+! NUNDEFLD: index value for unused/undefined fields (default=-9999)
+!         : should be set to 1 when using compiler subscript checking
 
 ! === POSITIONING IN THE BOUNDARY ARRAY ===
 
@@ -451,6 +461,7 @@ INTEGER_M :: NGPBLKS
 INTEGER_M :: NSTALB
 INTEGER_M :: NSTAUB
 INTEGER_M :: NDGLLF
+INTEGER_M :: NUNDEFLD
 LOGICAL LVOR
 LOGICAL LGRAQ
 LOGICAL LADER

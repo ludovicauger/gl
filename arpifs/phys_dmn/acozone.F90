@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACOZONE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .

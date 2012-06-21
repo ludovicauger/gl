@@ -13,6 +13,7 @@ SUBROUTINE CABANE
 !  ARGUMENTS D'ENTREE :   common  QAREF
 !  ------------------
 !  ARGUMENTS DE SORTIE Implicite : common  QACOSS
+!  Modification       :  LG 03/00  XPOHSN added
 !-------------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -27,12 +28,13 @@ USE QALORI   , ONLY : QCAGUE   ,RCALPH
 USE QAPASS   , ONLY : JPNVS    ,JPBLS
 USE QAREF    , ONLY : REF_STAT ,REF_A_SST, REF_A_T2 , REF_A_H2,&
             &REF_A_VOR1 ,REF_A_DIV1 ,REF_NU_BL ,REF_KP_BL,&
+            &REF_A_SN,&
             &REF_S_SN   ,REF_S_T2   ,REF_S_H2  ,REF_S_V1
   
 USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,&
             &XPOHUD  ,XPOSST   ,XPOHHU   ,XRMU     ,XRNU     ,&
             &XPOVZ   ,XPOVH    ,XPOHT2   ,XPOHH2   ,&
-            &XPOVORBL,XPODIVBL ,XNUBL    ,XKPBL 
+            &XPOVORBL,XPODIVBL ,XNUBL    ,XKPBL    ,XPOHSN
 
 
 IMPLICIT NONE
@@ -111,6 +113,7 @@ ENDIF
 XPOSST   = REF_A_SST * ZCOEF
 XPOHT2   = REF_A_T2  * ZCOEF
 XPOHH2   = REF_A_H2  * ZCOEF
+XPOHSN   = REF_A_SN  * ZCOEF
 XPOVORBL = REF_A_VOR1* ZCOEF
 XPODIVBL = REF_A_DIV1* ZCOEF
 XNUBL    = REF_NU_BL

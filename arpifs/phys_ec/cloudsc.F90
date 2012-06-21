@@ -15,6 +15,8 @@ SUBROUTINE CLOUDSC &
      &PL,       PI,       PA,&
      &PTENL,    PTENI,    PTENA,&
      &PLIOLD,   PLINEW,&
+!---diagnostic output
+     &pcovptot,&
 !---resulting fluxes
      &PFSQLF,   PFSQIF ,  PFCQNNG,  PFCQLNG,&
      &PFPLSL,   PFPLSN,   PFHPSL,   PFHPSN )
@@ -137,6 +139,10 @@ REAL_B ::     PL(KLON,KLEV),        PA(KLON,KLEV),&
          &PTENL(KLON,KLEV),     PTENA(KLON,KLEV),&
          &PTENI(KLON,KLEV),&
          &PLIOLD(KLON,KLEV),    PLINEW(KLON,KLEV)
+
+!---diagnostic output
+REAL_B ::     pcovptot(klon)
+
 !---source terms for budget
 REAL_B ::     ZLCOND1(KLON,KLEV),     ZLCOND2(KLON,KLEV),&
          &ZLEVAP(KLON,KLEV),      ZLEROS(KLON,KLEV),&
@@ -900,8 +906,12 @@ DO JK=1,KLEV
       ENDIF
       ZDPR=ZPRCGEN/ZDTGDP(JL)
       ZPRECLD(JL)=ZPRECLD(JL)+ZDPR
-      IF(ZDPR > ZEPSEC.AND.ZCOVPCLD(JL) < ZAMEAN(JL,JK))&
-       &ZCOVPCLD(JL)=ZAMEAN(JL,JK)
+      IF(ZDPR > ZEPSEC.AND.ZCOVPCLD(JL) < ZAMEAN(JL,JK)) THEN
+        ZCOVPCLD(JL)=ZAMEAN(JL,JK)
+        if(ZCOVPCLD(JL)+ZCOVPCLR(JL) > _ONE_) then
+          ZCOVPCLR(JL)=_ONE_-ZCOVPCLD(JL)
+        endif
+      endif
       ZLCVPS(JL,JK)=ZLCVPS(JL,JK)+ZPRCGEN
       PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)+ZDPR
     ENDIF
@@ -954,8 +964,12 @@ DO JK=1,KLEV
       ENDIF
       ZDPR=ZPRCGEN/ZDTGDP(JL)
       ZPRECLD(JL)=ZPRECLD(JL)+ZDPR
-      IF(ZDPR > ZEPSEC.AND.ZCOVPCLD(JL) < ZAMEAN(JL,JK))&
-       &ZCOVPCLD(JL)=ZAMEAN(JL,JK)
+      IF(ZDPR > ZEPSEC.AND.ZCOVPCLD(JL) < ZAMEAN(JL,JK)) THEN
+        ZCOVPCLD(JL)=ZAMEAN(JL,JK)
+        if(ZCOVPCLD(JL)+ZCOVPCLR(JL) > _ONE_) then
+          ZCOVPCLR(JL)=_ONE_-ZCOVPCLD(JL)
+        endif
+      endif
       ZALFAW=FOEALFA(ZTP1(JL,JK))
       ZLCVPR(JL,JK)=ZLCVPR(JL,JK)+ZALFAW*ZPRCGEN
       ZLCVPS(JL,JK)=ZLCVPS(JL,JK)+(_ONE_-ZALFAW)*ZPRCGEN
@@ -1157,6 +1171,13 @@ DO JK=1,KLEV
 
 !****************************************************************
 ENDDO
+
+
+! postprocessing of precipitation fraction
+
+do jl=kidia,kfdia
+  pcovptot(jl)=zcovpcld(jl)+zcovpclr(jl)
+enddo
 
 !----------------------------------------------------------------------
 

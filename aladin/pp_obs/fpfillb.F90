@@ -13,7 +13,7 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNAL     ,CNEMIS   ,CNSDOG   ,CNVEG    ,CNACOT   ,&
             &CNDPAT   ,CNSTL1   ,CNSTL2   ,CNSTL3   ,CNSTL4   ,&
             &CNSWL1   ,CNSWL2   ,CNSWL3   ,CNSWL4   ,CNISOR   ,&
-            &CNANOR   ,CNSLOR   ,CNLSRH   ,CNSRC    ,CNASQ    ,&
+            &CNANOR   ,CNSLOR   ,CNLSRH   ,CNSRC    ,&
             &CNSKT    ,CNLSP    ,CNCP     ,CNSF     ,CNBLD    ,&
             &CNSSHF   ,CNSLHF   ,CNMSLD   ,CNTCC    ,CN10U    ,&
             &CN10V    ,CN2T     ,CN2D     ,CNSSR    ,CNSTR    ,&
@@ -22,13 +22,8 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNMGWS   ,CNGWD    ,CNMX2T   ,CNMN2T   ,CNRO     ,&
             &CNALB    ,CNIEWSS  ,CNINSSS  ,CNISSHF  ,CNIE     ,&
             &CNCSF    ,CNLSF    ,CNZ0F    ,CNLZ0H   ,CNTCW    ,&
-            &CNSSRD   ,CNSTRD   ,CNTCO3   ,CNPSU1   ,CNCHAR   ,&
-            &CNPSU3   ,CNPSU4   ,CNPSU5   ,CNPSU6   ,CNPSU7   ,&
-            &CNPSU8   ,CNPSU9   ,CNPSU10  ,CNPSU11  ,CNPSU12  ,&
-            &CNPSU13  ,CNPSU14  ,CNPSU15  ,CNPSU16  ,CNPSU17  ,&
-            &CNPSU18  ,CNPSU19  ,CNPSU20  ,CNPSU21  ,CNPSU22  ,&
-            &CNPSU23  ,CNPSU24  ,CNPSU25  ,CNPSU26  ,CNPSU27  ,&
-            &CNPSU28  ,CNPSU29  ,CNPSU30  ,CNCLSP   ,CNCCP    ,&
+            &CNSSRD   ,CNSTRD   ,CNTCO3   ,CNCHAR   ,&
+            &CNCLSP   ,CNCCP    ,&
             &CNCLSS   ,CNCCSF   ,CNCUSS   ,CNCVSS   ,CNCSSH   ,&
             &CNCSLH   ,CNCTSP   ,CNCTCC   ,CNCBLD   ,CNCSSR   ,&
             &CNCSTR   ,CNCTSR   ,CNCTTR   ,CNCCCC   ,CNCHCC   ,&
@@ -45,9 +40,8 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNXCVV   ,CNXCVQ   ,CNXCVS   ,CNXTUU   ,CNXTUV   ,&
             &CNXTUQ   ,CNXTUS   ,CNXGDU   ,CNXGDV   ,CNXLSP   ,&
             &CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,CNXSTR   ,&
-            &CNXTSR   ,CNXTTR   ,CNXUBL   ,CNXVBL   ,CNXTBL   ,&
-            &CNXQBL   ,CNXGBL   ,CNXST    ,CNXDT    ,CNXSW    ,&
-            &CNXDW    ,CNXSNS   ,CNBAAL   ,CNBSR    ,CNSNDE   ,&
+            &CNXTSR   ,CNXTTR   ,&
+            &CNBAAL   ,CNBSR    ,CNSNDE   ,&
             &CNALSN   ,CNIC     ,CNZ0H    ,CNHV     ,CNLAI    ,&
             &CND2     ,CNSAB    ,CNARG    ,CNRSMIN  ,CNIVEG   ,&
             &CNFSSW   ,CNFDSW   ,CNAM3DS  ,CNAM2DS  ,CNSP     ,&

@@ -29,9 +29,9 @@ SUBROUTINE SCAN2MTL(CDCONF,KWORK,PSLBUF1,PSLBUF2,KBLOCKS,&
 !                  CPG2TL  - non-lagged part of grid point computations (2D)
 !                  CPGLAGTL- lagged part of grid point computations
 !                  CPG2LGTL- lagged part of grid point computations (2D)
-!                LCNORGGTL - multiply gridpoint fields by scalar mask
-!                QNEGHYP   - confine humidity to physical quantity
-!                QNEGHYPTL - confine humidity to physical quantity, TL
+!                  LCNORGGTL - multiply gridpoint fields by scalar mask
+!                  QNEGHYP   - confine humidity to physical quantity
+!                  QNEGHYPTL - confine humidity to physical quantity, TL
 !                  COBS    - prepare horizontal interpolation at obs points
 !                  COBSTL  - prepare horizontal interpolation at obs points, TL
 !                  COBSLAG - perform horizontal interpolation at obs points
@@ -80,6 +80,8 @@ SUBROUTINE SCAN2MTL(CDCONF,KWORK,PSLBUF1,PSLBUF2,KBLOCKS,&
 !        Modified 99-03-10 C. Temperton: Add code for the case
 !                                        (LMESSP.AND.LSLAG)
 !        Modified 99-08    D.Salmond   : Remove NSLBCT for LMESSP=.TRUE.
+!        Modified 00-02-04 C. Fischer  : NGPTOTA loops in distributed memory
+!        Modified 99-08-23 C. Temperton: TL of semi-Lagrangian (3D model)
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -89,9 +91,8 @@ USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGSA    ,NDGUN    ,&
             &NFGPUA   ,NFLEVL   ,NFLEVG   ,NFPASS   ,NFTHER   ,&
             &NGPBLKS  ,NGTC     ,NGT0     ,NGT1     ,NG2D0    ,&
             &NG2D1    ,NG2D5    ,NG3D0    ,NG3D1    ,NG3D5    ,&
-            &NPROMA   ,LSPO3    ,LSPQ
-            
-USE YOMDYN   , ONLY : NSITER
+            &NPROMA   ,LSPO3    ,LSPQ     ,NUNDEFLD
+USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NMESSP   ,LMLTSK   ,&
             &LSLAG    ,LOBS     ,LMESSP   ,LRETC    ,&
             &LWRTC    ,LNHDYN   ,LRUBC    ,LRETCFOU
@@ -102,13 +103,13 @@ USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NSC2EV   ,NSC2EVO  ,&
             &NSLWIDE  ,NFLDSLB1 ,NFLDSLB2 ,NFLDOBB1 ,NSLBR    ,&
             &NSLB1    ,NCIST    ,NCIEND
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RATATH   ,RATATX   ,&
-            &NLOENG   ,NSTAGP   ,NGPTOT   ,RINDX    ,RINDY
+            &NLOENG   ,NSTAGP   ,NGPTOT   ,RINDX    ,RINDY   ,&
+            &NGPTOTA
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
             &GELAT    ,GECLO    ,GESLO    ,GM       ,GNORDL   ,&
             &GNORDM   ,OROG     ,OROGL    ,OROGM    ,OROGLL   ,&
             &OROGMM   ,OROGLM   ,GOMVRL   ,GOMVRM   ,NGPLAT   ,&
             &NUNIQUEGP
-USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
 USE YOMGT5B  , ONLY : GPTRAJ   ,GPTRAJPK ,NGPSTROW ,NGPENDROW
 USE YOMGT0B  , ONLY : GPDEPART
 USE YOMRINC  , ONLY : LNEGHYP
@@ -116,7 +117,7 @@ USE YOMVRTL  , ONLY : LOBSTL
 USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,&
             &NSLPROCS,NSLMPBUFSZ,NSLRPT   ,NSLSPT   ,NSLSENDPOS,&
             &NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM  ,NSLCORE,&
-            &NPSP  ,MYSETW  ,NULTPP, NFRSTLOFF
+            &NPSP      ,MYSETW  ,NULTPP   ,NSLPAD   ,NFRSTLOFF
 USE YOMVWRK  , ONLY : NPCKGPTRAJ
 USE YOMVAR   , ONLY : NSIM4D
 USE YEMIOS   , ONLY : NIOGPNH   ,NPCKFGN ,NEXPBGN
@@ -171,13 +172,13 @@ REAL_B ,ALLOCATABLE :: ZGPNH (:,:,:)
 REAL_B ,ALLOCATABLE :: ZGPNH5(:,:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAC, IAT0, IAT1, IAT5, IBL, IBLTC, ICEND, ICOR,&
+INTEGER_M :: IAC, IAT0, IAT1, IAT5, IBL, IBLTC, ICEND, ICENDE, ICOR,&
              &ICSTA, IDIVT0, IDIVT5, IDUM, IEND, IENDROW, &
              &IENDROWL, IEXPB, IFLDSFLT, IFLDSFLTTC, IFLDSGT0, &
              &IFLDSGT5, IFLDSGTC, IFLDST1, IGL3, IGL4, IGLN, IGLX, &
              &IGPN3Y, IGPN3Y5, IGPNGL, IGPNGL5, IGPNGM, &
              &IGPNGM5, IGPNH, IGPNH5, IGPNRR, IGPNRR5, &
-             &IGPNWW, IGPNWW5, IGPTOT, IGPTRAJ, IGPTRAJFLDS, IGT1, IHVT0, &
+             &IGPNWW, IGPNWW5, IGPTOT, IGPTOTA, IGPTRAJ, IGPTRAJFLDS, IGT1, IHVT0, &
              &IHVT0L, IHVT0M, IHVT5, IHVT5L, IHVT5M, IIFLDSFLTTC, &
              &IIFLDSGT1, IIFLDSGTC, IIT0, IIT0L, IIT0M, &
              &IIT1, IIT5, IIT5L, IIT5M, ILT0, ILT0L, ILT0M, &
@@ -199,8 +200,10 @@ INTEGER_M :: IAC, IAT0, IAT1, IAT5, IBL, IBLTC, ICEND, ICOR,&
              &JBLK, JKGLO, JLAT, JROF
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LL2D, LLDERR, LLIOGPN, LLNSIA, LLNSIN
+LOGICAL :: LL2D, LLDERR, LLINC, LLIOGPN, LLNSIA, LLNSIN
 
+!     LOCAL REAL SCALARS
+REAL_B :: ZZZ
 
 INTERFACE
 #include "sc2wrg.h"
@@ -211,28 +214,11 @@ END INTERFACE
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
 !              ---------------------------------
 !*       1.1.1 INITIAL SETUP
-! These indices may remain un-defined if corresponding fields
-! are not allocated.
-IQT0=1
-IO3T0=1
-ILT0=1
-IIT0=1
-IAT0=1
-IQT1=1
-IO3T1=1
-ILT1=1
-IIT1=1
-IAT1=1
-IQT5=1
-IO3T5=1
-ILT5=1
-IIT5=1
-IAT5=1
 INHD=0
 ZGT0=_ZERO_
 ZGT1=_ZERO_
-LLNSIA=LNHDYN.AND.NSITER > 0.AND.CDCONF(4:4) == 'A'
-LLNSIN=LNHDYN.AND.CDCONF(4:4) == 'N'
+LLNSIA=LNHDYN.AND.NSITER > 0.AND.NCURRENT_ITER == 0
+LLNSIN=LNHDYN.AND.CDCONF(4:4) == 'S'
 IF (LNHDYN) THEN
   ALLOCATE(ZGPNH (NPROMA,NFGPNH,KBLOCKS))
   ALLOCATE(ZGPNH5(NPROMA,NFGPNH,KBLOCKS))
@@ -252,6 +238,7 @@ IF (LNHDYN) THEN
   ZGPNH5=_ONE_
   INHD=1
 ENDIF
+
 IF(CDCONF(3:3) == 'B'.OR. CDCONF(3:3) == 'D') THEN
   LLDERR=.FALSE.
 ELSE
@@ -264,6 +251,8 @@ IF(NCONF/100 == 2.OR.NCONF/10 == 12.OR.&
 ELSE
   LL2D=.FALSE.
 ENDIF
+
+LLINC=.FALSE.
 
 !*       1.1.2   CONDITIONNAL ARRAYS ALLOCATION FOR TRANSMISSION COEFFICIENTS.
 
@@ -364,8 +353,10 @@ CALL GSTATS(34,0)
 !                  NOT DONE IN SCAN2MTL
 
 IF (LMESSP) THEN
+  IGPTOTA=NGPTOTA
   IGPTOT=NGPTOT
 ELSE
+  IGPTOTA=NPROMA
   IGPTOT=NPROMA
 ENDIF
 
@@ -400,13 +391,23 @@ IF(IMLAT <= NSLBR) THEN
 !*       3.24  READ NON HYDROSTATIC GRIDPOINT FILE
 
     IF (LLNSIN .AND. .NOT. LRUBC) THEN
-      IPCT = IMLAT
-      LLIOGPN = .FALSE.
-      IST =NCIST(ISTROW)
-      IEND=NCIEND(IENDROW)
-      CALL SC2RDG(NPROMA,IPCT,NFGPNH,NIOGPNH,NDGSA &
-       &,GPNHBUF,NLENGNB,NSTAGNB(IPCT),1,LLIOGPN &
-       &,IST,IEND,NPCKFGN,NEXPBGN,ZGPNH(1,1,1))
+      DO JKGLO=1,IGPTOT,NPROMA
+        ICENDE=MIN(NPROMA,IGPTOT-JKGLO+1)
+        IBL=(JKGLO-1)/NPROMA+1
+
+        IPCT = IMLAT
+        LLIOGPN = .FALSE.
+        IF (LMESSP) THEN
+          IST =1
+          IEND=ICENDE
+        ELSE
+          IST =NCIST(ISTROW)
+          IEND=NCIEND(IENDROW)
+        ENDIF
+        CALL SC2RDG(NPROMA,IPCT,NFGPNH,NIOGPNH,NDGSA &
+         &,GPNHBUF,NLENGNB,NSTAGNB(IPCT),1,LLIOGPN &
+         &,IST,IEND,NPCKFGN,NEXPBGN,ZGPNH(1,IGPNH,IBL))
+      ENDDO
     ENDIF
 
 !*       3.2   NON-LAGGED PART OF GRID-POINT COMPUTATIONS
@@ -424,11 +425,13 @@ IF(IMLAT <= NSLBR) THEN
 
       IF (LMESSP.AND.LSLAG) THEN
         IF (.NOT.ALLOCATED(ZSLBUF1))ALLOCATE (ZSLBUF1(NASLB1,NFLDSLB1))
+        IF (NSLPAD > 0) ZSLBUF1(:,:)=HUGE(ZZZ)
         IF (.NOT.ALLOCATED(ZSLBUF1AUX))ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
       ENDIF
 
-      DO JKGLO=1,IGPTOT,NPROMA
-        ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
+      DO JKGLO=1,IGPTOTA,NPROMA
+        ICEND=MIN(NPROMA,IGPTOTA-JKGLO+1)
+        ICENDE=MIN(NPROMA,IGPTOT-JKGLO+1)
         IBL=(JKGLO-1)/NPROMA+1
         IF(LRETCFOU.OR.LRCOEF.OR.LIORC) THEN
           IBLTC=1
@@ -451,59 +454,117 @@ IF(IMLAT <= NSLBR) THEN
         ENDIF
 
         IF (.NOT.LL2D) THEN
-          IF (CDCONF(4:4) /= 'N') THEN
-            CALL CPGTL(CDCONF(4:4),LRETCFOU,LRETC&
-             &,ISTROW,IENDROW,IGL3,IGL4,IOFF&
-             &,ICEND,JKGLO,KSLB2&
-             &,PSLBUF2,RCORI(IOFF),GM(IOFF),GEMU(IOFF),GELAM(IOFF)&
-             &,RATATH(IOFF),RATATX(IOFF),OROG(IOFF),OROGL(IOFF)&
-             &,OROGM(IOFF),OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF)&
-             &,RBASCOTC(1,IOFF),RBASSITC(1,IOFF)&
-             &,ZGT0(1,IVORT0,IBL),ZGT0(1,IDIVT0,IBL),ZGT0(1,IUT0,IBL)&
-             &,ZGT0(1,IVT0,IBL)  ,ZGT0(1,ITT0,IBL)  ,ZGT0(1,IQT0,IBL)&
-             &,ZGT0(1,IO3T0,IBL) ,ZGT0(1,ISVT0,IBL),ZGT0(1,ISPT0,IBL)&
-             &,ZGT0(1,ISPD0,IBL) ,ZGT0(1,ISVD0,IBL)&
-             &,ZGT0(1,IUT0L,IBL) ,ZGT0(1,IVT0L,IBL),ZGT0(1,ITT0L,IBL)&
-             &,ZGT0(1,IQT0L,IBL) ,ZGT0(1,IO3T0L,IBL)&
-             &,ZGT0(1,ISVT0L,IBL),ZGT0(1,ISPT0L,IBL)&
-             &,ZGT0(1,ISPD0L,IBL),ZGT0(1,ISVD0L,IBL)&
-             &,ZGT0(1,ITT0M,IBL),ZGT0(1,IQT0M,IBL),ZGT0(1,IO3T0M,IBL)&
-             &,ZGT0(1,ISVT0M,IBL),ZGT0(1,ISPT0M,IBL)&
-             &,ZGT0(1,ISPD0M,IBL),ZGT0(1,ISVD0M,IBL)&
-             &,ZGT5(1,IVORT5,IBL),ZGT5(1,IDIVT5,IBL),ZGT5(1,IUT5,IBL)&
-             &,ZGT5(1,IVT5,IBL)  ,ZGT5(1,ITT5,IBL)  ,ZGT5(1,IQT5,IBL)&
-             &,ZGT5(1,IO3T5,IBL) ,ZGT5(1,ISVT5,IBL),ZGT5(1,ISPT5,IBL)&
-             &,ZGT5(1,ISPD5,IBL) ,ZGT5(1,ISVD5,IBL)&
-             &,ZGT5(1,IUT5L,IBL) ,ZGT5(1,IVT5L,IBL),ZGT5(1,ITT5L,IBL)&
-             &,ZGT5(1,IQT5L,IBL) ,ZGT5(1,IO3T5L,IBL)&
-             &,ZGT5(1,ISVT5L,IBL),ZGT5(1,ISPT5L,IBL)&
-             &,ZGT5(1,ISPD5L,IBL) ,ZGT5(1,ISVD5L,IBL)&
-             &,ZGT5(1,ITT5M,IBL),ZGT5(1,IQT5M,IBL),ZGT5(1,IO3T5M,IBL)&
-             &,ZGT5(1,ISVT5M,IBL),ZGT5(1,ISPT5M,IBL)&
-             &,ZGT5(1,ISPD5M,IBL) ,ZGT5(1,ISVD5M,IBL)&
-             &,SPAC(1,1)&
-             &,RFORAB3C(1,0,IGL3),RFORAB4C(1,0,IGL3)&
-             &,RFORAB6C(1,0,IGL3),RFORAB3N(1,0,IGL3)&
-             &,RFORAB4N(1,0,IGL3),RFORAB6N(1,0,IGL3)&
-             &,RFORAT1C(1,0,IGL3),RFORAT2C(1,0,IGL3)&
-             &,RFORAT3C(1,0,IGL3),RFORAT4C(1,0,IGL3)&
-             &,RFORAT5C(1,0,IGL3),RFORAT1N(1,0,IGL3)&
-             &,RFORAT2N(1,0,IGL3),RFORAT3N(1,0,IGL3)&
-             &,RFORAT4N(1,0,IGL3),RFORAT5N(1,0,IGL3)&
-             &,RFOCOR(1,0,IGL3),RFOAC(1,0,IGL3)&
-             &,ZGTC(1,IRAB3C,IBL),ZGTC(1,IRAB4C,IBL)&
-             &,ZGTC(1,IRAB6C,IBL),ZGTC(1,IRAB3N,IBL)&
-             &,ZGTC(1,IRAB4N,IBL),ZGTC(1,IRAB6N,IBL)&
-             &,ZGTC(1,IRAT1C,IBL),ZGTC(1,IRAT2C,IBL)&
-             &,ZGTC(1,IRAT3C,IBL),ZGTC(1,IRAT4C,IBL)&
-             &,ZGTC(1,IRAT5C,IBL),ZGTC(1,IRAT1N,IBL)&
-             &,ZGTC(1,IRAT2N,IBL),ZGTC(1,IRAT3N,IBL)&
-             &,ZGTC(1,IRAT4N,IBL),ZGTC(1,IRAT5N,IBL)&
-             &,ZGTC(1,ICOR,IBL),ZGTC(1,IAC,IBL))
+          IF (IENDROW >= NDGUNL.AND.ISTROW <= NDGUXL.AND.&
+           &CDCONF(4:4) /= 'S' ) THEN
+            IF (LMESSP.AND.LSLAG) THEN
+              CALL CPGTL(CDCONF(4:4),LRETCFOU,LRETC&
+               &,ISTROW,IENDROW,IGL3,IGL4,IOFF&
+               &,ICEND,JKGLO,ICENDE,KSLB1,KSLB2&
+               &,ZSLBUF1AUX,PSLBUF2&
+               &,RCORI(IOFF),GM(IOFF),GEMU(IOFF),GELAM(IOFF)&
+               &,RATATH(IOFF),RATATX(IOFF),OROG(IOFF),OROGL(IOFF)&
+               &,OROGM(IOFF),OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF)&
+               &,RBASCOTC(1,IOFF),RBASSITC(1,IOFF)&
+               &,ZGT0(1,IVORT0,IBL),ZGT0(1,IDIVT0,IBL),ZGT0(1,IUT0,IBL)&
+               &,ZGT0(1,IVT0,IBL)  ,ZGT0(1,ITT0,IBL)  ,ZGT0(1,IQT0,IBL)&
+               &,ZGT0(1,IO3T0,IBL) ,ZGT0(1,ISVT0,IBL),ZGT0(1,ISPT0,IBL)&
+               &,ZGT0(1,ISPD0,IBL) ,ZGT0(1,ISVD0,IBL)&
+               &,ZGT0(1,IUT0L,IBL) ,ZGT0(1,IVT0L,IBL),ZGT0(1,ITT0L,IBL)&
+               &,ZGT0(1,IQT0L,IBL) ,ZGT0(1,IO3T0L,IBL)&
+               &,ZGT0(1,ISVT0L,IBL),ZGT0(1,ISPT0L,IBL)&
+               &,ZGT0(1,ISPD0L,IBL),ZGT0(1,ISVD0L,IBL)&
+               &,ZGT0(1,ITT0M,IBL),ZGT0(1,IQT0M,IBL),ZGT0(1,IO3T0M,IBL)&
+               &,ZGT0(1,ISVT0M,IBL),ZGT0(1,ISPT0M,IBL)&
+               &,ZGT0(1,ISPD0M,IBL),ZGT0(1,ISVD0M,IBL)&
+               &,ZGT5(1,IVORT5,IBL),ZGT5(1,IDIVT5,IBL),ZGT5(1,IUT5,IBL)&
+               &,ZGT5(1,IVT5,IBL)  ,ZGT5(1,ITT5,IBL)  ,ZGT5(1,IQT5,IBL)&
+               &,ZGT5(1,IO3T5,IBL) ,ZGT5(1,ISVT5,IBL),ZGT5(1,ISPT5,IBL)&
+               &,ZGT5(1,ISPD5,IBL) ,ZGT5(1,ISVD5,IBL)&
+               &,ZGT5(1,IUT5L,IBL) ,ZGT5(1,IVT5L,IBL),ZGT5(1,ITT5L,IBL)&
+               &,ZGT5(1,IQT5L,IBL) ,ZGT5(1,IO3T5L,IBL)&
+               &,ZGT5(1,ISVT5L,IBL),ZGT5(1,ISPT5L,IBL)&
+               &,ZGT5(1,ISPD5L,IBL),ZGT5(1,ISVD5L,IBL)&
+               &,ZGT5(1,ITT5M,IBL),ZGT5(1,IQT5M,IBL),ZGT5(1,IO3T5M,IBL)&
+               &,ZGT5(1,ISVT5M,IBL),ZGT5(1,ISPT5M,IBL)&
+               &,ZGT5(1,ISPD5M,IBL),ZGT5(1,ISVD5M,IBL)&
+               &,SPAC(1,1)&
+               &,RFORAB3C(1,0,IGL3),RFORAB4C(1,0,IGL3)&
+               &,RFORAB6C(1,0,IGL3),RFORAB3N(1,0,IGL3)&
+               &,RFORAB4N(1,0,IGL3),RFORAB6N(1,0,IGL3)&
+               &,RFORAT1C(1,0,IGL3),RFORAT2C(1,0,IGL3)&
+               &,RFORAT3C(1,0,IGL3),RFORAT4C(1,0,IGL3)&
+               &,RFORAT5C(1,0,IGL3),RFORAT1N(1,0,IGL3)&
+               &,RFORAT2N(1,0,IGL3),RFORAT3N(1,0,IGL3)&
+               &,RFORAT4N(1,0,IGL3),RFORAT5N(1,0,IGL3)&
+               &,RFOCOR(1,0,IGL3),RFOAC(1,0,IGL3)&
+               &,ZGTC(1,IRAB3C,IBLTC),ZGTC(1,IRAB4C,IBLTC)&
+               &,ZGTC(1,IRAB6C,IBLTC),ZGTC(1,IRAB3N,IBLTC)&
+               &,ZGTC(1,IRAB4N,IBLTC),ZGTC(1,IRAB6N,IBLTC)&
+               &,ZGTC(1,IRAT1C,IBLTC),ZGTC(1,IRAT2C,IBLTC)&
+               &,ZGTC(1,IRAT3C,IBLTC),ZGTC(1,IRAT4C,IBLTC)&
+               &,ZGTC(1,IRAT5C,IBLTC),ZGTC(1,IRAT1N,IBLTC)&
+               &,ZGTC(1,IRAT2N,IBLTC),ZGTC(1,IRAT3N,IBLTC)&
+               &,ZGTC(1,IRAT4N,IBLTC),ZGTC(1,IRAT5N,IBLTC)&
+               &,ZGTC(1,ICOR,IBLTC),ZGTC(1,IAC,IBLTC))
+!          move data from blocked form to latitude (NASLB1) form
+              DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+                ZSLBUF1(NSLCORE(JROF),:)=ZSLBUF1AUX(JROF-JKGLO+1,:)
+              ENDDO
+            ELSE
+              CALL CPGTL(CDCONF(4:4),LRETCFOU,LRETC&
+               &,ISTROW,IENDROW,IGL3,IGL4,IOFF&
+               &,ICEND,JKGLO,ICENDE,KSLB1,KSLB2&
+               &,PSLBUF1,PSLBUF2&
+               &,RCORI(IOFF),GM(IOFF),GEMU(IOFF),GELAM(IOFF)&
+               &,RATATH(IOFF),RATATX(IOFF),OROG(IOFF),OROGL(IOFF)&
+               &,OROGM(IOFF),OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF)&
+               &,RBASCOTC(1,IOFF),RBASSITC(1,IOFF)&
+               &,ZGT0(1,IVORT0,IBL),ZGT0(1,IDIVT0,IBL),ZGT0(1,IUT0,IBL)&
+               &,ZGT0(1,IVT0,IBL)  ,ZGT0(1,ITT0,IBL)  ,ZGT0(1,IQT0,IBL)&
+               &,ZGT0(1,IO3T0,IBL) ,ZGT0(1,ISVT0,IBL),ZGT0(1,ISPT0,IBL)&
+               &,ZGT0(1,ISPD0,IBL) ,ZGT0(1,ISVD0,IBL)&
+               &,ZGT0(1,IUT0L,IBL) ,ZGT0(1,IVT0L,IBL),ZGT0(1,ITT0L,IBL)&
+               &,ZGT0(1,IQT0L,IBL) ,ZGT0(1,IO3T0L,IBL)&
+               &,ZGT0(1,ISVT0L,IBL),ZGT0(1,ISPT0L,IBL)&
+               &,ZGT0(1,ISPD0L,IBL),ZGT0(1,ISVD0L,IBL)&
+               &,ZGT0(1,ITT0M,IBL),ZGT0(1,IQT0M,IBL),ZGT0(1,IO3T0M,IBL)&
+               &,ZGT0(1,ISVT0M,IBL),ZGT0(1,ISPT0M,IBL)&
+               &,ZGT0(1,ISPD0M,IBL),ZGT0(1,ISVD0M,IBL)&
+               &,ZGT5(1,IVORT5,IBL),ZGT5(1,IDIVT5,IBL),ZGT5(1,IUT5,IBL)&
+               &,ZGT5(1,IVT5,IBL)  ,ZGT5(1,ITT5,IBL)  ,ZGT5(1,IQT5,IBL)&
+               &,ZGT5(1,IO3T5,IBL) ,ZGT5(1,ISVT5,IBL),ZGT5(1,ISPT5,IBL)&
+               &,ZGT5(1,ISPD5,IBL) ,ZGT5(1,ISVD5,IBL)&
+               &,ZGT5(1,IUT5L,IBL) ,ZGT5(1,IVT5L,IBL),ZGT5(1,ITT5L,IBL)&
+               &,ZGT5(1,IQT5L,IBL) ,ZGT5(1,IO3T5L,IBL)&
+               &,ZGT5(1,ISVT5L,IBL),ZGT5(1,ISPT5L,IBL)&
+               &,ZGT5(1,ISPD5L,IBL) ,ZGT5(1,ISVD5L,IBL)&
+               &,ZGT5(1,ITT5M,IBL),ZGT5(1,IQT5M,IBL),ZGT5(1,IO3T5M,IBL)&
+               &,ZGT5(1,ISVT5M,IBL),ZGT5(1,ISPT5M,IBL)&
+               &,ZGT5(1,ISPD5M,IBL) ,ZGT5(1,ISVD5M,IBL)&
+               &,SPAC(1,1)&
+               &,RFORAB3C(1,0,IGL3),RFORAB4C(1,0,IGL3)&
+               &,RFORAB6C(1,0,IGL3),RFORAB3N(1,0,IGL3)&
+               &,RFORAB4N(1,0,IGL3),RFORAB6N(1,0,IGL3)&
+               &,RFORAT1C(1,0,IGL3),RFORAT2C(1,0,IGL3)&
+               &,RFORAT3C(1,0,IGL3),RFORAT4C(1,0,IGL3)&
+               &,RFORAT5C(1,0,IGL3),RFORAT1N(1,0,IGL3)&
+               &,RFORAT2N(1,0,IGL3),RFORAT3N(1,0,IGL3)&
+               &,RFORAT4N(1,0,IGL3),RFORAT5N(1,0,IGL3)&
+               &,RFOCOR(1,0,IGL3),RFOAC(1,0,IGL3)&
+               &,ZGTC(1,IRAB3C,IBL),ZGTC(1,IRAB4C,IBL)&
+               &,ZGTC(1,IRAB6C,IBL),ZGTC(1,IRAB3N,IBL)&
+               &,ZGTC(1,IRAB4N,IBL),ZGTC(1,IRAB6N,IBL)&
+               &,ZGTC(1,IRAT1C,IBL),ZGTC(1,IRAT2C,IBL)&
+               &,ZGTC(1,IRAT3C,IBL),ZGTC(1,IRAT4C,IBL)&
+               &,ZGTC(1,IRAT5C,IBL),ZGTC(1,IRAT1N,IBL)&
+               &,ZGTC(1,IRAT2N,IBL),ZGTC(1,IRAT3N,IBL)&
+               &,ZGTC(1,IRAT4N,IBL),ZGTC(1,IRAT5N,IBL)&
+               &,ZGTC(1,ICOR,IBL),ZGTC(1,IAC,IBL))
+            ENDIF
             IF (LLNSIA) THEN
               IPCT=IMLAT
               LLIOGPN = .FALSE.
-              CALL ESTRCPTL(ISTROW,IENDROW,1,IDUM &
+              CALL ESTRCPTL(ISTROW,IENDROW,1,ICENDE &
                &,ZGT0(1,ISPD0,IBL),ZGT0(1,ISVD0,IBL)&
                &,ZGT0(1,ISPD0L,IBL),ZGT0(1,ISPD0M,IBL)&
                &,ZGT0(1,ISVD0L,IBL)&
@@ -518,16 +579,21 @@ IF(IMLAT <= NSLBR) THEN
                &,ZGPNH5(1,IGPNGL5,IBL)&
                &,ZGPNH5(1,IGPNGM5,IBL)&
                &,ZGPNH5(1,IGPNWW5,IBL))
-              IST  = NCIST(ISTROW)
-              IEND = NCIEND(IENDROW)
+              IF (LMESSP) THEN
+                IST  = 1
+                IEND = ICENDE
+              ELSE
+                IST  = NCIST(ISTROW)
+                IEND = NCIEND(IENDROW)
+              ENDIF
               CALL SC2WRG(NPROMA,IPCT,NFGPNH,NIOGPNH,NDGSA &
                &,GPNHBUF,NLENGNB,NSTAGNB(IPCT),1,LLIOGPN &
                &,IST,IEND,NPCKFGN,NEXPBGN &
                &,ZGPNH(1,IGPNH,IBL))
             ENDIF
           ENDIF
-          IF (IENDROW >= NDGUN.AND.ISTROW <= NDGUX.AND.LLNSIN) THEN
-            CALL GNHSIMTL(ISTROW,IENDROW,1,IDUM,1 &
+          IF (IENDROW >= NDGUNL.AND.ISTROW <= NDGUXL.AND.LLNSIN) THEN
+            CALL GNHSIMTL(ISTROW,IENDROW,1,ICEND,JKGLO &
              &,GM(IOFF),OROG(IOFF),OROGL(IOFF),OROGM(IOFF)&
              &,OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF)&
              &,ZGT0(1,IUT0,IBL),ZGT0(1,IVT0,IBL),ZGT0(1,ITT0,IBL)&
@@ -552,8 +618,7 @@ IF(IMLAT <= NSLBR) THEN
              &,KSLB1,KSLB2,ZSLBUF1AUX,PSLBUF2 &
              &,RCORI(IOFF),GM(IOFF),RATATH(IOFF),RATATX(IOFF)&
              &,GOMVRL(IOFF),GOMVRM(IOFF)&
-             &,OROG5(IOFF),OROG5L(IOFF),OROG5M(IOFF),OROG(IOFF)&
-             &,OROGL(IOFF),OROGM(IOFF)&
+             &,OROG(IOFF),OROGL(IOFF),OROGM(IOFF)&
              &,ZGT0(1,IUT0,IBL)  ,ZGT0(1,IVT0,IBL)&
              &,ZGT0(1,IUT0L,IBL) ,ZGT0(1,IVT0L,IBL)&
              &,ZGT0(1,IDIVT0,IBL)&
@@ -575,8 +640,7 @@ IF(IMLAT <= NSLBR) THEN
              &,KSLB1,KSLB2,PSLBUF1,PSLBUF2 &
              &,RCORI(IOFF),GM(IOFF),RATATH(IOFF),RATATX(IOFF)&
              &,GOMVRL(IOFF),GOMVRM(IOFF)&
-             &,OROG5(IOFF),OROG5L(IOFF),OROG5M(IOFF),OROG(IOFF)&
-             &,OROGL(IOFF),OROGM(IOFF)&
+             &,OROG(IOFF),OROGL(IOFF),OROGM(IOFF)&
              &,ZGT0(1,IUT0,IBL)  ,ZGT0(1,IVT0,IBL)&
              &,ZGT0(1,IUT0L,IBL) ,ZGT0(1,IVT0L,IBL)&
              &,ZGT0(1,IDIVT0,IBL)&
@@ -620,7 +684,7 @@ IF(IMLAT <= NSLBR) THEN
         IF (NPROC > 1) THEN
           CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
            &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
-           &NFLDSLB1,ZSLBUF1)
+           &NFLDSLB1,LLINC,ZSLBUF1)
         ENDIF
         CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
          &NFLDSLB1,ZSLBUF1,RPARSL1)
@@ -680,10 +744,14 @@ IF(CDCONF(4:4) /= '0')THEN
       IF( LSPQ ) THEN
         IQT1  = IPTX +NFLEVG
         IPTX  = IQT1
+      ELSE
+        IQT1  = NUNDEFLD
       ENDIF
       IF( LSPO3 ) THEN
         IO3T1 = IPTX +NFLEVG
         IPTX  = IO3T1
+      ELSE
+        IO3T1 = NUNDEFLD
       ENDIF
       IF (LNHDYN) THEN
         ISPD1= IPTX + NFLEVG
@@ -691,7 +759,11 @@ IF(CDCONF(4:4) /= '0')THEN
         ISVD1= IPTX + NFLEVG
         IPTX = ISVD1
       ENDIF
-      ISVT1   = IPTX +NFLEVG
+      IF( NFPASS > 0 ) THEN
+        ISVT1   = IPTX +NFLEVG
+      ELSE
+        ISVT1   = NUNDEFLD
+      ENDIF
       IFLDST1 = 2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG
 
 !*       3.5   LAGGED PART OF GRIDPOINT COMPUTATIONS.
@@ -701,32 +773,49 @@ IF(CDCONF(4:4) /= '0')THEN
       ELSE
         IOFFS=NSTAGP(NSLBCT(1,IMLATLAG))-1
       ENDIF
-      DO JKGLO=1,IGPTOT,NPROMA
-        ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
+      DO JKGLO=1,IGPTOTA,NPROMA
+        ICEND=MIN(NPROMA,IGPTOTA-JKGLO+1)
+        ICENDE=MIN(NPROMA,IGPTOT-JKGLO+1)
         IBL=(JKGLO-1)/NPROMA+1
         IOFF=IOFFS+JKGLO
         IF(.NOT.LL2D) THEN
-          IF (CDCONF(4:4) /= 'N') THEN
-            CALL CPGLAGTL(CDCONF(4:4),ISTROWL,IENDROWL,ICEND,JKGLO &
-             &,KSLB2,PSLBUF2,RCORI(IOFF),GEMU(IOFF)&
-             &,GELAM(IOFF),GESLO(IOFF),GECLO(IOFF)&
-             &,GM(IOFF),OROG(IOFF)&
-             &,GNORDL(IOFF),GNORDM(IOFF),GSQM2(IOFF)&
-             &,RCOLON(IOFF),RSILON(IOFF)&
-             &,ZGT1(1,IUT1,IBL),ZGT1(1,IVT1,IBL)&
-             &,ZGT1(1,ITT1,IBL),ZGT1(1,IQT1,IBL)&
-             &,ZGT1(1,IO3T1,IBL),ZGT1(1,ISVT1,IBL)&
-             &,ZGT1(1,ISPT1,IBL)&
-             &,ZGT1(1,ISPD1,IBL),ZGT1(1,ISVD1,IBL) )
+          IF (IENDROWL >= NDGUNL.AND.ISTROWL <= NDGUXL.AND.&
+           &CDCONF(4:4) /= 'S' ) THEN
+            IF (LMESSP.AND.LSLAG) THEN
+              CALL CPGLAGTL(CDCONF(4:4),ISTROWL,IENDROWL,ICEND,JKGLO,ICENDE &
+               &,NASLB1,ZSLBUF1,KSLB2,PSLBUF2,RCORI(IOFF),GEMU(IOFF)&
+               &,GELAM(IOFF),GESLO(IOFF),GECLO(IOFF)&
+               &,GM(IOFF),OROG(IOFF)&
+               &,GNORDL(IOFF),GNORDM(IOFF),GSQM2(IOFF)&
+               &,RCOLON(IOFF),RSILON(IOFF)&
+               &,RINDX(IOFF),RINDY(IOFF)&
+               &,ZGT1(1,IUT1,IBL),ZGT1(1,IVT1,IBL)&
+               &,ZGT1(1,ITT1,IBL),ZGT1(1,IQT1,IBL)&
+               &,ZGT1(1,IO3T1,IBL),ZGT1(1,ISVT1,IBL)&
+               &,ZGT1(1,ISPT1,IBL),ZGT1(1,ISPD1,IBL),ZGT1(1,ISVD1,IBL) )
+            ELSE
+              CALL CPGLAGTL(CDCONF(4:4),ISTROWL,IENDROWL,ICEND,JKGLO,ICENDE &
+               &,NPROMA,PSLBUF1,KSLB2,PSLBUF2,RCORI(IOFF),GEMU(IOFF)&
+               &,GELAM(IOFF),GESLO(IOFF),GECLO(IOFF)&
+               &,GM(IOFF),OROG(IOFF)&
+               &,GNORDL(IOFF),GNORDM(IOFF),GSQM2(IOFF)&
+               &,RCOLON(IOFF),RSILON(IOFF)&
+               &,RINDX(IOFF),RINDY(IOFF)&
+               &,ZGT1(1,IUT1,IBL),ZGT1(1,IVT1,IBL)&
+               &,ZGT1(1,ITT1,IBL),ZGT1(1,IQT1,IBL)&
+               &,ZGT1(1,IO3T1,IBL),ZGT1(1,ISVT1,IBL)&
+               &,ZGT1(1,ISPT1,IBL)&
+               &,ZGT1(1,ISPD1,IBL),ZGT1(1,ISVD1,IBL) )
+            ENDIF
           ELSEIF (IENDROWL >= NDGUNL.AND.ISTROWL <= NDGUXL.AND.LLNSIN ) THEN
-            CALL GNHSIMLAG(ISTROWL,IENDROWL,1,IDUM,1 &
+            CALL GNHSIMLAG(ISTROWL,IENDROWL,1,ICEND,JKGLO &
              &,PSLBUF2,ZGT1(1,ISPD1,IBL)&
              &,ZGT1(1,ISPT1,IBL))
           ENDIF
         ELSE
           IF (LMESSP.AND.LSLAG) THEN
             CALL CPG2LGTL(CDCONF(4:4),ISTROWL,IENDROWL,ICEND &
-             &,JKGLO,NASLB1,ZSLBUF1,PSLBUF2,GM(IOFF)&
+             &,JKGLO,KSLB2,NASLB1,ZSLBUF1,PSLBUF2,GM(IOFF)&
              &,GEMU(IOFF),GSQM2(IOFF),GECLO(IOFF)&
              &,GESLO(IOFF),OROG(IOFF),GNORDL(IOFF)&
              &,GNORDM(IOFF),RCOLON(IOFF),RSILON(IOFF)&
@@ -735,7 +824,7 @@ IF(CDCONF(4:4) /= '0')THEN
              &,ZGT1(1,ISPT1,IBL))
           ELSE
             CALL CPG2LGTL(CDCONF(4:4),ISTROWL,IENDROWL,ICEND &
-             &,JKGLO,NPROMA,PSLBUF1,PSLBUF2,GM(IOFF)&
+             &,JKGLO,KSLB2,NPROMA,PSLBUF1,PSLBUF2,GM(IOFF)&
              &,GEMU(IOFF),GSQM2(IOFF),GECLO(IOFF)&
              &,GESLO(IOFF),OROG(IOFF),GNORDL(IOFF)&
              &,GNORDM(IOFF),RCOLON(IOFF),RSILON(IOFF)&
@@ -748,6 +837,7 @@ IF(CDCONF(4:4) /= '0')THEN
     ENDIF
   ENDIF
 ENDIF
+
 
 IF (LSLAG.AND.LMESSP) THEN
   IF (ALLOCATED(ZSLBUF1)) DEALLOCATE(ZSLBUF1)
@@ -777,12 +867,20 @@ IF(CDCONF(5:5) == 'L')THEN
       IF( LSPQ ) THEN
         IQT1  = IPTX +NFLEVG
         IPTX  = IQT1
+      ELSE
+        IQT1  = NUNDEFLD
       ENDIF
       IF( LSPO3 ) THEN
         IO3T1 = IPTX +NFLEVG
         IPTX  = IO3T1
+      ELSE
+        IO3T1 = NUNDEFLD
       ENDIF
-      ISVT1   = IPTX +NFLEVG
+      IF( NFPASS > 0 ) THEN
+        ISVT1   = IPTX +NFLEVG
+      ELSE
+        ISVT1   = NUNDEFLD
+      ENDIF
       IFLDST1 = 2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG
 
       IF (LMESSP) THEN
@@ -923,7 +1021,7 @@ IF(CDCONF(6:6) /= '0')THEN
             CALL GSTATS(84,0)
             CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
              &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,&
-             &NSLCOMM,NFLDOBB1,ZOBBUF1)
+             &NSLCOMM,NFLDOBB1,LLINC,ZOBBUF1)
             CALL GSTATS(84,1)
             CALL GSTATS(34,3)
           ENDIF
@@ -942,7 +1040,7 @@ IF(CDCONF(6:6) /= '0')THEN
             CALL GSTATS(84,0)
             CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
              &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,&
-             &NSLCOMM,NFLDOBB1,ZOBBUF5)
+             &NSLCOMM,NFLDOBB1,LLINC,ZOBBUF5)
             CALL GSTATS(84,1)
             CALL GSTATS(34,3)
           ENDIF

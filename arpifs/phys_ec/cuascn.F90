@@ -11,7 +11,7 @@ SUBROUTINE CUASCN &
    &, PMFU,     PMFUB,    PENTR,    PLGLAC &
    &, PMFUS,    PMFUQ,    PMFUL,    PLUDE,    PDMFUP &
    &, PDMFEN &
-   &, KCBOT,    KCTOP,    KCTOP0 )
+   &, KCBOT,    KCTOP,    KCTOP0,   pmfude_rate )
 
 !          THIS ROUTINE DOES THE CALCULATIONS FOR CLOUD ASCENTS
 !          FOR CUMULUS PARAMETERIZATION
@@ -130,7 +130,8 @@ SUBROUTINE CUASCN &
 
 #include "tsmbkind.h"
 
-USE YOMCST   , ONLY : RG       ,RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT
+USE YOMCST   , ONLY : RG       ,RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT    ,&
+            &RD       
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
             &RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,&
@@ -203,6 +204,10 @@ REAL_B :: CLCRIT, CLDMAX, CPRC2, CWDRAG, CWIFRAC, ZALFAW,&
           &ZPRCON, ZQEEN, ZQUDE, ZRNEW, ZROLD, ZSCDE, &
           &ZSEEN, ZTGLACE, ZVI, ZVV, ZVW, ZWU, ZZ, ZZCO
 
+!     LOCAL 3D DIAGNOSTICS FOR ERA40
+REAL_B :: pmfude_rate(klon,klev)     ! UD detrainmnet rate
+REAL_B :: zrho                       ! density
+REAL_B :: zdelz                      ! thickness of a layer
 
 
 !DIR$ VFUNCTION EXPHF
@@ -512,6 +517,15 @@ DO JK=KLEV-1,3,-1
             ZDMFDE(JL)=PMFU(JL,JK+1)
             PLUDE(JL,JK)=PLU(JL,JK+1)*ZDMFDE(JL)
           ENDIF
+          
+! store detrainment rates for updraught
+
+          if ( pmfu(jl,jk+1) > _ZERO_ ) then
+           zrho=PAPH(JL,JK+1)/(RD*PTENH(JL,JK+1))
+           zdelz=(PAPH(JL,JK+1)-PAPH(JL,JK))/(RG*ZRHO)
+           pmfude_rate(jl,jk+1)=zdmfde(jl)/(pmfu(jl,jk+1)*zdelz)
+          end if
+          
         ENDIF
       ENDIF
     ENDDO

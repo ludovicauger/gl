@@ -20,7 +20,7 @@ SUBROUTINE LW &
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
-! PAER   : (KLON,KLEV,5)     ; OPTICAL THICKNESS OF THE AEROSOLS
+! PAER   : (KLON,KLEV,6)     ; OPTICAL THICKNESS OF THE AEROSOLS
 ! PCCO2  :                   ; CONCENTRATION IN CO2 (PA/PA)
 ! PCLDLD : (KLON,KLEV)       ; DOWNWARD EFFECTIVE CLOUD FRACTION
 ! PCLDLU : (KLON,KLEV)       ; UPWARD EFFECTIVE CLOUD FRACTION
@@ -79,6 +79,8 @@ SUBROUTINE LW &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-07-14
+!        99-05-25   JJMorcrette    Revised aerosols
+
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -107,7 +109,7 @@ REAL_B :: PCCO2
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER(KLON,KLEV,5)&
+REAL_B :: PAER(KLON,KLEV,6)&
   &,  PCLDLD(KLON,KLEV)   , PCLDLU(KLON,KLEV)&
   &,  PDP(KLON,KLEV)      , PDT0(KLON)       &
   &,  PEMIS(KLON)         , PEMIW(KLON)&

@@ -16,7 +16,7 @@ NAMELIST/NAMVAR/LTEST,LTRREF,LZOWA,&
             &R_NORM_REDUCTION_ABORT_LEVEL,&
             &CFNSIGB, CFNSIGA, CFNSIGF, CFNPCV, LWREINI,LN1CG1,&
             &LTNBFGS,LMULTINC,N1IMP,NPRECO,NSELECT,NBFGSB,&
-            &ZEPSNEG
+            &ZEPSNEG, L3DFGAT
 
 !     ------------------------------------------------------------------
 

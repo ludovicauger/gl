@@ -15,7 +15,6 @@ SAVE
 
 !     --------- definition of Jb through namelist NAMJG --------------------
 
-!     LBEQLTL: .T. ===> Background covar matrix is identity in chi space
 !     LMVCHV:  .T. ===> Multivariate change of variable (.F. => univariate).
 !     LCFCE  : .T. ===> Use horizontally constant background errors   T= YES
 !     LSPFCE : .T. ===> background error normalization in spectral space
@@ -127,7 +126,6 @@ LOGICAL LCFCE
 LOGICAL LNONSEP
 LOGICAL LNOQ
 LOGICAL LSUBFG
-LOGICAL LBEQLTL
 LOGICAL LMVCHV
 LOGICAL LRDQERR
 LOGICAL LGSA

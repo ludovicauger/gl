@@ -43,13 +43,14 @@ SUBROUTINE SPECRTSM(KDIR)
 !         - one dummy argument less in SPEREE.
 !         - ZREAL does not contain any longer polar value, non polar values
 !           are stored from elements 1 to NGPTOTG of ZREAL.
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LIOGPUA  ,LMESSP
 USE YOMSP    , ONLY : SPT      ,SPQ      ,SPW      ,SPS
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ   ,NGPTOTG
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFGPUA   ,&
             &NFLSUR   ,LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,&
             &LSPL     ,LSPI
@@ -71,9 +72,7 @@ REAL_B :: ZL(NBDYSZ), ZI(NBDYSZ)
 REAL_B :: ZCP (NDLON)
 REAL_B :: ZR  (NDLON)
 REAL_B :: ZKAP(NDLON)
-!     * Dimension of ZREAL is provisionally kept to NDLON*(NDGL+2) for
-!       consistency with EXTGPF but the actual useful dimension is NGPTOTG.
-REAL_B :: ZREAL(NDLON*(NDGL+2),1)
+REAL_B :: ZREAL(NGPTOTG,1)
 INTEGER_M :: IFLDPT(1)
 
 !     LOCAL INTEGER SCALARS

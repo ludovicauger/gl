@@ -5,6 +5,8 @@ SUBROUTINE FPINTDYN(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PW,PBUF,&
 #include "tsmbkind.h"
 
 USE YOMAFN   , ONLY : CNSU3
+USE YOMFPC   , ONLY : NFPINDYN
+USE YOMSC2   , ONLY : NFPWIDE
 
 #ifdef DOC
 
@@ -29,8 +31,7 @@ USE YOMAFN   , ONLY : CNSU3
 !         PW       : weights for interpolations.
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (n³13,7,9,15) if KW=3 ;
-!                    2 points (n³7,9) if KW=1
+!                    4 points (n³13,7,9,15) if NFPWIDE=3 ;
 !         KFLDROW  : number of fields in row.
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
@@ -77,7 +78,10 @@ USE YOMAFN   , ONLY : CNSU3
 !         - parallelisation of FULL-POS.
 !         - some cleaning.
 !        Ryad El Khatib : 98-08-02 Interpolations only (no corrections)
-!     ------------------------------------------------------------------
+!        J. Boutahar: 2000-03-01:
+!             - new treatment of the Lakes in Fullpos
+!             - Search of the nearst point, instead of the interpolation.
+!     -----------------------------------------------------------------------
 #endif
 
 
@@ -87,7 +91,7 @@ IMPLICIT NONE
 INTEGER_M, INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
 INTEGER_M, INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
 INTEGER_M, INTENT(IN) :: KBOX(KFPROMA), KDER(KFIELDS)
-INTEGER_M, INTENT(IN) :: KL0(KFPROMA,KW+1)
+INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
 LOGICAL, INTENT(IN) :: LD3D(KFIELDS)
 CHARACTER, INTENT(IN) :: CD2(KFIELDS)*16, CD3(KFIELDS)*12
@@ -127,7 +131,7 @@ DO JFLD=1,KFIELDS
 ENDDO
 
 !     Any replacement by search of nearest point ?
-LLMNMX(:)=.FALSE.
+LLMNMX(:)=(NFPINDYN == 0)
 
 !*       2. INTERPOLATIONS
 !           --------------

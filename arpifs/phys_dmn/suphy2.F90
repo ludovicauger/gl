@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE SUPHY2(KULOUT)
 
 !**** *SUPHY2*   - Initialize common YOMPHY2 physics controlling

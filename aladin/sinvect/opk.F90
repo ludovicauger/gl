@@ -77,6 +77,7 @@ USE SUB_SCAAS
 !        Jan Barkmeijer  : 96-10-21 option to run in control space
 !        C. Fischer     : 98-04-23 Duplicate for Aladin (based on CY18T3)
 !        C. Fischer     : 99-11-04 Phase with CY21T2_r5
+!        C. Soci        : 00-04-10 Phase with CY22T1_r2
 !     ------------------------------------------------------------------
 #endif
 
@@ -1190,13 +1191,8 @@ ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
   LSUBFG=.FALSE.
   ZVAZH%local(:) = _ZERO_
   CALL CHAVARINAD (ZVAZH)
-  ZVAZG = ZVAZH
+  PVAZOUT(:) = ZVAZH
   LSUBFG=.TRUE.
-
-!     - adj of canonical injection
-
-  PVAZOUT(:) = _ZERO_
-  CALL ECAINAD(ZVAZG)
 
 ! reset of some variational logicals to 131 setting
 

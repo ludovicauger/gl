@@ -1,10 +1,12 @@
 SUBROUTINE CANALI
 !****-------------------------------------------------------------------
-!**** CANALI : Lecture et impression des NAMELIST utilisees dans
-!**** ------   l'analyse par interpolation optimale CANARI
-!**** called by CAN1
+!****  CANALI : Lecture et impression des NAMELIST utilisees dans
+!****  ------   l'analyse par interpolation optimale CANARI
+!****           (called by CAN1).
 !****-------------------------------------------------------------------
 ! NAMELIST : NALORI - NACTEX - NACTDO - NAIMPO - NAMCOK - NADOCK
+!-----------------------------------------------------------------------
+! CAUTION :    modif. :  QC for snow excluded - temporary solution
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -33,7 +35,6 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOBS   ,LAEOMF   ,&
                     & LAERFO   ,LAEKAL   ,&
                     & NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS
 USE QACTAN   , ONLY : NCANLI   ,NCANLS
-USE YOMOBS   , ONLY : NOBSHOR
 USE YOMDPHY  , ONLY : NVCAN
 USE QACOBS   , ONLY : OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON
 USE QACTDO   , ONLY : LADSY    ,LADSY1   ,LADSY2   ,LADSY3   ,          &
@@ -52,7 +53,7 @@ USE QAGPSF   , ONLY : RCAPER
 USE QAPREX   , ONLY : JPANAL   ,NAPS     ,NATT     ,NAUV     ,NAHU     ,&
                     & NAT2     ,NAH2     ,NAV1     ,NASN     ,NAST
 USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,          &
-                    & MINMA    ,QHAANA
+                    & MINMA    ,QHAANA   ,QCORMIN  ,QDELPI
 
 
 IMPLICIT NONE
@@ -130,7 +131,11 @@ RCLISST = _ZERO_
 CALL POSNAM(NULNAM,'NACTEX')
 READ (NULNAM,NACTEX,ERR=703,END=715)
 
-IF (RCLISST == _ZERO_) NSSTLIS=0
+! --> temporary solution for QC of snow
+IF (LAECHK .AND. LAESNM) THEN
+  WRITE(NULOUT,*) ' --> NO CQ FOR SNOW '
+  CALL ABOR1(' ** ROUTINE CANALI - TEMPORARY NO QC FOR SNOW ** ')
+ENDIF  
 
 !  - 2.3 -  impression de NACTEX
 
@@ -202,7 +207,7 @@ ENDIF
 !  - 3 -  Initialisation et impression de NACTDO.
 !         --------------------------------------
 
-WRITE (NULOUT,814) OBNLAT,OBSLAT,OBWLON,OBELON,NOBSHOR
+WRITE (NULOUT,814) OBNLAT,OBSLAT,OBWLON,OBELON
 
 !  - 3.1 -  initialisation de NACTDO
 
@@ -238,8 +243,8 @@ LADST2 = .TRUE.
 LADST3 = .TRUE.
 LADPB  = .FALSE.
 LADPB1 = .FALSE.
-LADSC  = .TRUE.
-LADSC1 = .TRUE.
+LADSC  = .FALSE.
+LADSC1 = .FALSE.
 LADRA  = .FALSE.
 LADRA1 = .FALSE.
 
@@ -264,17 +269,19 @@ WRITE (NULOUT,805) LADTP1,LADTP2,&
                  & LADRA1
 
 !-----------------------------------------------------------------------
-!  - 4 -  verification de la taille du buffer des champs
-!           points de grille speciaux pour CANARI
+!  - 4 -  Verification de la taille du buffer des champs
+!         points de grille speciaux pour CANARI.
+!         ----------------------------------------------
 
 IF (NVCAN < 8) THEN
   WRITE (NULOUT,*) ' --> probleme sur NVCAN = ',NVCAN
   CALL ABOR1(' ** Pb dans CANALI : NVCAN trop petit ** ')
 ENDIF
 
-!initialisation residuelle
+!  initialisation residuelle
 NCANLI=1
 NCANLS=NFLEVG
+
 !-----------------------------------------------------------------------
 !  - 5 -  Initialisation et impression de NAIMPO.
 !         --------------------------------------
@@ -355,7 +362,6 @@ RCSTDR = 1.9_JPRB
 
 RCSNSY = 2.5_JPRB
 
-
 !  - 6.2 -  lecture de NAMCOK
 
 CALL POSNAM(NULNAM,'NAMCOK')
@@ -413,11 +419,8 @@ RCOEFK(NSYNOP, JPPXST) = RCSTSY
 RCOEFK(NDRIBU, JPPXST) = RCSTDR
  
 RCOEFK(NSYNOP, JPPXSN) = RCSNSY
- 
 
-
-
-!  - 6.5 -  initialisation of QADOCK
+!  - 6.5 -  initialisation de QADOCK
 
 NMXGBA(1)=950
 NMXGBA(2)=1000
@@ -479,20 +482,27 @@ ELSE
   QHAANA=1500000._JPRB
 ENDIF
 
-!  - 6.5 -  lecture namelist NADOCK
+QCORMIN(:) = 0.10_JPRB
+QDELPI(:) = 0._JPRB
+
+QDELPI(NAPS) = 3000._JPRB
+QDELPI(NATT) = 3000._JPRB
+QDELPI(NAUV) = 3000._JPRB
+QDELPI(NAHU) = 1000._JPRB
+QDELPI(NAT2) = 5000._JPRB
+QDELPI(NAH2) = 5000._JPRB
+QDELPI(NAV1) = 5000._JPRB
+QDELPI(NASN) = 1500._JPRB
+QDELPI(NAST) = 5000._JPRB
+
+!  - 6.6 -  lecture namelist NADOCK
 
 CALL POSNAM(NULNAM,'NADOCK')
 READ (NULNAM,NADOCK,ERR=729,END=731)
 
-!  - 6.5 -  control printout of variables possibly changed
+!  - 6.7 -  impression partielle de QADOCK
 
-WRITE(NULOUT,*)
-WRITE(NULOUT,*) 'Horizontal radius of influence (array QDSTRA from CD QADOCK)'
-WRITE(NULOUT,'(10F9.0)') (QDSTRA(JJ),JJ=1,JPNOTP)
-WRITE(NULOUT,*) 'Size of linear system for each predictant '//&
-              & '(array MINMA from CD QADOCK)'
-WRITE(NULOUT,'(10I3)') (MINMA(JJ),JJ=1,JPANAL)
-WRITE(NULOUT,*) 'Length of the halo for analysis part : ',QHAANA,' km'
+WRITE (NULOUT,815) NMXGQA,QDSTRA,QDSTVA,MINMA,QHAANA,QCORMIN,QDELPI
 
 GOTO 800
 
@@ -616,7 +626,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
  &'   RA    |  .',L1,'.  |       |       |       |       |',/,&
  &'          ---------------------------------------')
 
-806 FORMAT(//,' Impression de NACTDO ',/,' ------------',&
+806 FORMAT(/,' Impression de NACTDO ',/,' ------------',&
  &'-------- ',/,' LADxxy',/,'   ------------------------------',&
  &'------------------------------------------',/,'  |        xx ',&
  &'|  SY    AI    SB    DR    TP    PL    ST    PB    SC    RA  |',&
@@ -645,6 +655,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 &' LAVOCQ = visualisation apres le controle de qualite :   .',L1,'.',/,&
 &' LAVOAN = visualisation apres analyses principales   :   .',L1,'.',/,&
 &' LAVISO = visualisation a la fin de CANARI           :   .',L1,'.')
+
 810 FORMAT(&
 &' NBSYVO = nombre de SYNOP a visualiser               :  ',I4,/,&
 &' NBAIVO = nombre d''AIREP a visualiser                :  ',I4,/,&
@@ -675,13 +686,27 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
        &' humidite     TP ',F6.2,/,' humid. a 2m  TP ',F6.2,/,&
        &' humidite     ST ',F6.2,//,&
        &' SST          SY ',F6.2,/,' SST          DR ',F6.2,//,&
-       &' neige        SY ',F6.2,/)
-814 FORMAT(/,' Impression de QACOBS ',/,' -------------------- ',/,&
+       &' neige        SY ',F6.2)
+
+814 FORMAT(/,' Impression de QACOBS ',/,&
+            &' -------------------- ',/,&
  &' latitude nord du domaine de charg. des obs.     :',6X,F8.2,/,&
  &' latitude sud du domaine de charg. des obs.      :',6X,F8.2,/,&
  &' longitude ouest du domaine de charg. des obs.   :',6X,F8.2,/,&
- &' longitude est du domaine de charg. des obs.     :',6X,F8.2,/,&
- &' type de l''interpolation des obs.                :',6X,I8)
+ &' longitude est du domaine de charg. des obs.     :',6X,F8.2)
+
+815 FORMAT(/,' Impression partielle de QADOCK ',/,&
+            &' ------------------------------ ',/,&
+ &' nombre max. d''obs par secteur (par type): tableau NMXGQA:',/,'   ',10I4,/,&
+ &' rayon de recherche des obs (par type): tableau QDSTRA:',/,'   ',10F9.0,/,&
+ &' distance max. de selection en pression (par type): tableau QDSTVA:',/,&
+ &'   ',10F8.0,/,' taille maximale du systeme lineaire pour chaque',&
+ &' predictant: tableau MINMA:',/,'   ',10I3,/,&
+ &' longueur du halo analyse (QHANA): ',F8.0,' m',/,&
+ &' correlation minimale de selection (par predicteur): tableau QCORMIN:',/,&
+ &'   ',10F6.2,/,&
+ &' interdistance min. entre 2 niveaux select. (par predicteur): tableau',&
+ &' QDELPI:',/,'   ',10F7.0,//)
 
 !--------------------------------------------------------------------
 RETURN

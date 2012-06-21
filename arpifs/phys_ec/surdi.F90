@@ -1,4 +1,3 @@
-!OPTIONS XOPT(HSFUN)
 SUBROUTINE SURDI
 
 
@@ -32,12 +31,12 @@ SUBROUTINE SURDI
 
 !     REFERENCE.
 !     ----------
-!        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE
-!     "IN CORE MODEL"
+!        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE IFS MODEL
 
 !     AUTHOR.
 !     -------
-!        JEAN-JACQUES MORCRETTE  *ECMWF*
+!        Original  JEAN-JACQUES MORCRETTE  *ECMWF*
+!        Modified   P. Viterbo   99-03-26    Tiling of the land surface
 
 !     MODIFICATIONS.
 !     --------------
@@ -46,35 +45,60 @@ SUBROUTINE SURDI
 
 #include "tsmbkind.h"
 
-USE YOECLD   , ONLY : REPSEC
-USE YOERDI   , ONLY : RSDTSN   ,RRAE     ,RMU00    ,RALBICE  ,&
-            &RALBSEA  ,RCARDI   ,REMISD   ,REMISL   ,REMISN   ,&
-            &REMISS   ,RCH4     ,RN2O     ,RO3      ,RCFC11   ,&
-            &RCFC12   ,REPALB   ,REPCLC   ,REPH2O   ,RALFOMI  ,&
-            &RSALFO   ,RSALBG   ,RSALSLO  ,RF1SLO   ,RALICED
-
+USE YOERDI   , ONLY : RRAE     ,RALBSEAD ,&
+            &RALBICEVS_AR,RALBICENI_AR,RALBICEVS_AN,RALBICENI_AN,&
+            &RALBSFO  ,REMISD   ,REMISL   ,REMISN   ,REMISS   ,&
+            &RCARDI   ,RCH4     ,RN2O     ,RO3      ,RCFC11   ,&
+            &RCFC12   ,REPALB   ,REPCLC   ,REPH2O   ,RSUNDUR
 
 IMPLICIT NONE
 
 
 !     LOCAL REAL SCALARS
-REAL_B :: RSUPSAT, ZAIRMWG, ZALFOMA, ZC11MWG, ZC12MWG,&
-          &ZCH4MWG, ZCO2MWG, ZN2OMWG, ZO3MWG
+REAL_B :: ZAIRMWG, ZC11MWG, ZC12MWG, ZCH4MWG, ZCO2MWG, ZN2OMWG, ZO3MWG
+INTEGER_M :: JM, IM
 
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
-
-RSDTSN  = 5.0_JPRB
-
 RRAE = 0.1277E-02_JPRB
-RMU00 = RRAE/SQRT(RRAE*(RRAE+_TWO_))
 
-RALBICE = 0.55_JPRB
+!* Threshold for computing sunshine duration (W/m2)
+RSUNDUR=120._JPRB
+
 !*  Ocean surface albedo for diffuse radiation (Taylor et al., 1997)      
-RALBSEA = 0.06_JPRB
+RALBSEAD = 0.06_JPRB
+!*  For sea ice, monthly values are based on Ebert and Curry, 1993, Table 2.
+!   We take dry snow albedo as the representative value for non-summer
+!   months, and bare sea-ice as the representative value for summer
+!   months. The values for Antarctic are shifted six-months.
+!*  Sea ice surf. albedo for visible rad. (snow covered; Ebert and Curry, 1993)
+RALBICEVS_AR(1:12) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
+                      &0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
+                      &0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)
+!*  Sea ice surf. albedo for near-IR rad. (snow covered; Ebert and Curry, 1993)
+RALBICENI_AR(1:12) = (/0.664_JPRB,0.664_JPRB,0.664_JPRB,0.664_JPRB,&
+                      &0.664_JPRB,0.476_JPRB,0.288_JPRB,0.288_JPRB,&
+                      &0.664_JPRB,0.664_JPRB,0.664_JPRB,0.664_JPRB/)
+DO JM=1,12
+  IM=MOD(JM+5,12)+1
+  RALBICEVS_AN(JM)=RALBICEVS_AR(IM)
+  RALBICENI_AN(JM)=RALBICENI_AR(IM)
+ENDDO
+!*  Snow albedo in the presence of high vegetation
+RALBSFO=0.15_JPRB
+
+!- sea surface emissivity and other surfaces outside the window region     
+REMISS  = 0.99_JPRB
+!- snow window emissivity      
+REMISN  = 0.98_JPRB
+!- land window emissivity      
+REMISL  = 0.96_JPRB
+!- desert window emissivity (lower bound when dry)      
+REMISD  = 0.93_JPRB
+
 !*  Concentration of the various trace gases (IPCC/SACC values for 1990)
 !        CO2         CH4        N2O        CFC11       CFC12
 !      353ppmv     1.72ppmv   310ppbv     280pptv     484pptv
@@ -94,28 +118,6 @@ RO3     =   1.E-06_JPRB*ZO3MWG /ZAIRMWG
 RCFC11  = 280.E-12_JPRB*ZC11MWG/ZAIRMWG
 RCFC12  = 484.E-12_JPRB*ZC12MWG/ZAIRMWG
 
-!- sea surface emissivity and other surfaces outside the window region     
-REMISS  = 0.99_JPRB
-!- snow window emissivity      
-REMISN  = 0.98_JPRB
-!- land window emissivity      
-REMISL  = 0.96_JPRB
-!- desert window emissivity (lower bound when dry)      
-REMISD  = 0.93_JPRB
-
-RSUPSAT = 0.01_JPRB
-
-!   SNOW ALBEDO CONSTANTS
-
-RALFOMI=0.13_JPRB
-ZALFOMA=0.15_JPRB
-RSALFO=0.2_JPRB
-RSALBG=0.7_JPRB
-RSALSLO=(RSALBG-RSALFO)/(ZALFOMA-RALFOMI)
-RF1SLO=_ONE_/(ZALFOMA-RALFOMI)
-RALICED=0.4_JPRB
-
-REPSEC=1.E-12_JPRB
 REPCLC=1.E-12_JPRB
 REPH2O=1.E-12_JPRB
 REPALB=1.E-12_JPRB

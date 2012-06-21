@@ -1,16 +1,17 @@
 SUBROUTINE SPCHORAD(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
-                    &PSPQ,PSPSV,PSPSP,PSPAUX,PSPTALLG)
+                    &PSPQ,PSPO3,PSPSV,PSPSP,PSPAUX,PSPTALLG)
 
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
-            &NSMAX    ,NUMP     ,LGPQ
+            &NSMAX    ,NUMP     ,LSPQ    ,LSPO3
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV   ,LMESSP
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
-            &RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
-            &LFREIN
+            &RDIO3    ,&
+            &RDISV    ,RDISP    ,RCORDIT  ,RDHU    ,&
+            &TDT      ,LFREIN
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
             &RLAPDI   ,RLAPIN
 USE YOMNMIA  , ONLY : LNMIRQ
@@ -37,6 +38,7 @@ USE YOMNUD   , ONLY : LNUDG
 !                              PSPDIV - Divergence columns
 !                              PSPT   - Temperature columns
 !                              PSPQ   - Humidity columns
+!                              PSPO3  - Thermodynamical ozone columns
 !                              PSPSV  - Passive Scalar columns
 !                              PSPSP  - Surface Pressure
 !                              PSPAUX - Auxiliary Fields
@@ -66,6 +68,7 @@ USE YOMNUD   , ONLY : LNUDG
 !     --------------
 !        Original   : 96-12-12  Based on spcad.F and spcdm.F plus 
 !                               modifications by J.Latour
+!        M. Szczech 00-04-18: add horizontal diffusion on thermodynamic ozon
 
 !     ------------------------------------------------------------------
 #endif
@@ -80,6 +83,7 @@ REAL_B,INTENT(INOUT)     :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)     :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)     :: PSPT  (:,:)
 REAL_B,INTENT(INOUT)     :: PSPQ  (:,:)
+REAL_B,INTENT(INOUT)     :: PSPO3 (:,:)
 REAL_B,INTENT(INOUT)     :: PSPSV (:,:,:)
 REAL_B,INTENT(INOUT)     :: PSPSP (:)
 REAL_B,INTENT(INOUT)     :: PSPAUX(:,:,:)
@@ -153,8 +157,8 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
 !             ratures from all levels for all NSPEC2 spectral 
 !             coefficients available (they are stored in PSPTALLG)
 
-        DO JLEVG=1,NFLEVG
-          DO JSP=KSTA,KEND
+        DO JSP=KSTA,KEND
+          DO JLEVG=1,NFLEVG
             IN=NVALUE(JSP)
             IF (NPRTRV > 1) THEN
               PSPSP(JSP)=PSPSP(JSP)&
@@ -174,8 +178,11 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
             PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(_ONE_+TDT*RDIVOR(JLEV,IN))
             PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(_ONE_+TDT*RDIDIV(JLEV,IN))
             PSPT(JLEV,JSP)=PSPT(JLEV,JSP)/(_ONE_+TDT*RDITG(ILEV0+JLEV,IN))
-            IF(.NOT.LGPQ) THEN
+            IF(LSPQ) THEN
               PSPQ(JLEV,JSP)=PSPQ(JLEV,JSP)/(_ONE_+TDT*RDIQ(JLEV,IN))
+            ENDIF
+            IF(LSPO3) THEN
+              PSPO3(JLEV,JSP)=PSPO3(JLEV,JSP)/(_ONE_+TDT*RDIO3(JLEV,IN))
             ENDIF
           ENDDO
         ENDDO
@@ -237,9 +244,13 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
               ZSPY(JLEV +  NFLEVL,JN,2)=PSPDIV(JLEV,JSE+1)*ZLAPDI
               ZSPY(JLEV +2*NFLEVL,JN,1)=PSPT  (JLEV,JSE  )
               ZSPY(JLEV +2*NFLEVL,JN,2)=PSPT  (JLEV,JSE+1)
-              IF (.NOT.LGPQ) THEN
+              IF (LSPQ) THEN
                 ZSPY(JLEV+3*NFLEVL,JN,1)=PSPQ  (JLEV,JSE  )
                 ZSPY(JLEV+3*NFLEVL,JN,2)=PSPQ  (JLEV,JSE+1)
+              ENDIF
+              IF (LSPO3) THEN
+                ZSPY(JLEV+4*NFLEVL,JN,1)=PSPO3 (JLEV,JSE  )
+                ZSPY(JLEV+4*NFLEVL,JN,2)=PSPO3 (JLEV,JSE+1)
               ENDIF
             ENDDO
 
@@ -323,9 +334,13 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
               PSPDIV(JLEV,JSE+1)=ZSPX(JLEV+  NFLEVL,JN,2)*ZLAPIN
               PSPT  (JLEV,JSE  )=ZSPX(JLEV+2*NFLEVL,JN,1)
               PSPT  (JLEV,JSE+1)=ZSPX(JLEV+2*NFLEVL,JN,2)
-              IF(.NOT.LGPQ) THEN
+              IF(LSPQ) THEN
                 PSPQ(JLEV,JSE  )=ZSPX(JLEV+3*NFLEVL,JN,1)
                 PSPQ(JLEV,JSE+1)=ZSPX(JLEV+3*NFLEVL,JN,2)
+              ENDIF
+              IF(LSPO3) THEN
+                PSPO3(JLEV,JSE  )=ZSPX(JLEV+4*NFLEVL,JN,1)
+                PSPO3(JLEV,JSE+1)=ZSPX(JLEV+4*NFLEVL,JN,2)
               ENDIF
             ENDDO
           ENDDO
@@ -379,8 +394,11 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
 !             PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)*ZFACFR
 !             PSPT  (JLEV,JSP)=(PSPT (JLEV,JSP)+RCORDIT(ILEVG)*
 !    &           PSPSP(JSP)*RFREIN*MAX(0.,ZCFL-FLCCRI))*ZFACFR
-!             IF(.NOT.LGPQ) THEN
+!             IF(LSPQ) THEN
 !               PSPQ(JLEV,JSP)=PSPQ(JLEV,JSP)*ZFACFR
+!             ENDIF
+!             IF(LSPO3) THEN
+!               PSPO3(JLEV,JSP)=PSPO3(JLEV,JSP)*ZFACFR
 !             ENDIF
 !           ENDDO
 !         ENDDO

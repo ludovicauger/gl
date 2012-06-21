@@ -97,6 +97,8 @@ ADLONSTOPH=10._JPRB
 
 !     -----------------------------------------------------------------
 
+IU = NULOUT
+
 !*    2. Read Namelist
 !     ----------------
 
@@ -133,7 +135,6 @@ IF (LSTOPH) THEN
 !     ---------------
 
   LLP = NPRINTLEV >= 1.OR. LALLOPR
-  IU = NULOUT
 
   ALLOCATE(RSTOPHU(NBDYSZ))
   IF(LLP)WRITE(IU,9) 'RSTOPHU  ',SIZE(RSTOPHU  ),SHAPE(RSTOPHU  )
@@ -154,6 +155,15 @@ IF (LSTOPH) THEN
 !       Generate first set of random numbers
 
   CALL SURAND2
+ELSE
+  ALLOCATE(RSTOPHU(1))
+  IF(LLP)WRITE(IU,9) 'RSTOPHU  ',SIZE(RSTOPHU  ),SHAPE(RSTOPHU  )
+  ALLOCATE(RSTOPHV(1))
+  IF(LLP)WRITE(IU,9) 'RSTOPHV  ',SIZE(RSTOPHV  ),SHAPE(RSTOPHV  )
+  ALLOCATE(RSTOPHT(1))
+  IF(LLP)WRITE(IU,9) 'RSTOPHT  ',SIZE(RSTOPHT  ),SHAPE(RSTOPHT  )
+  ALLOCATE(RSTOPHQ(1))
+  IF(LLP)WRITE(IU,9) 'RSTOPHQ  ',SIZE(RSTOPHQ  ),SHAPE(RSTOPHQ  )
 ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

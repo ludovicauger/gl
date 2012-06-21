@@ -50,8 +50,18 @@
         nsec1(51) = kvec(8)     ! ICE third date in average
         nsec1(52) = kvec(9)     ! third date satellite number
         nsec1(53) = kvec(10)    ! ICE forth date in average
-        nsec1(54) = kvec(11)    ! forth date satellite number
+        nsec1(54) = kvec(11)    ! fourth date satellite number
 
+      else if (what == 'missing_data_on' .or. 
+     &         what == 'MISSING_DATA_ON') then
+
+        nsec1(5)=192
+        rsec3(2)=real(kvec(1))
+
+      else if (what == 'missing_data_off' .or. 
+     &         what == 'MISSING_DATA_OFF') then
+
+        nsec1(5)=128
 
       endif
 

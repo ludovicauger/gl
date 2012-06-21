@@ -61,6 +61,7 @@ USE YOMGLP   , ONLY : L3DVAR   ,L3DFGAT  ,LINCREM  ,LCANARI  ,&
             &LCD064   ,LCD165   ,LCD160   ,LTEMP    ,LCD035   ,&
             &LCD036   ,LCD037   ,LCD135   ,LCD137   ,LCD039   ,&
             &LCD040   ,LOPILOT  ,LCD032   ,LCD033   ,LCD034   ,&
+            &LCD031   ,&
             &LSATEM   ,LCD086   ,LCD186   ,LCD185   ,LCD184   ,&
             &LCD200   ,LCD201   ,LCD202   ,LCD210   ,LCD211   ,&
             &LCD212   ,LCD215   ,LOPAOB   ,LCD180   ,LSCATT   ,&
@@ -219,6 +220,7 @@ LOPILOT =.TRUE.
 LCD032  =.TRUE.
 LCD033  =.TRUE.
 LCD034  =.TRUE.
+LCD031  =.TRUE.
 
 !*          1.4.7  OBS. TYPE SATEM AND ITS CODE TYPES
 

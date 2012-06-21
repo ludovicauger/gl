@@ -101,12 +101,13 @@ SUBROUTINE SUMDDH
 
 !      Modified 95-03-01 by M.Hamrud (F90 re-write)
 !      Modified 97-03-07 by P. Marquet (rm bug for serial in section 3.)
+!    Modified 2000-05-19 by J.M. Piriou(rm bug for SM in section 1).
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGLL    ,NDGSA    ,NDGSAG   ,&
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG   ,&
             &NDGEN    ,NDGENG   ,NDGENL   ,NDLON    ,NDGUN    ,&
             &NDGUX    ,NDLUN    ,NDLUX    ,NFLEVG
 USE YOMCT0   , ONLY : NPRGPEW  ,NPRINTLEV,LELAM    ,LMESSP
@@ -331,7 +332,7 @@ IF ( LHDDOP ) THEN
           ENDIF
           IGLOB(1,IDHNOM)=ILONG
           IGLOB(2,IDHNOM)=ILATG
-!            ELSE
+        ELSE
           IF (NPRINTLEV >= 1) THEN
             WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT))
             WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT))
@@ -353,18 +354,34 @@ IF ( LHDDOP ) THEN
 
 !           LE POINT EST REFUSE CAR REDONDANT.
 
-        IF (NPRINTLEV >= 1) THEN
-          WRITE (NULOUT,*) ' '
-          WRITE (NULOUT,*) ' DOMAINE ',JBOX,' MASQUE = ',IMASK
-          WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
-          WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT))
-          WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT))
-          WRITE (NULOUT,*) ' LONGITUDE GEO2 (DEGRES) : ',&
-           &GELAM(ILON+NSTAGP(ILAT))/ZCONRD
-          WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
-           &ASIN( GEMU(ILON+NSTAGP(ILAT)) )/ZCONRD
-          WRITE (NULOUT,*) ' CE POINT EST REDONDANT ET N''A'&
-           &,' DE FAIT PAS ETE SAISI.'
+        IF(LMESSP) THEN
+          IF (NPRINTLEV >= 1) THEN
+             WRITE (NULOUT,*) ' '
+             WRITE (NULOUT,*) ' DOMAINE ',JBOX,' MASQUE = ',IMASK
+             WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
+             WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT)-1)
+             WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT)-1)
+             WRITE (NULOUT,*) ' LONGITUDE GEO2 (DEGRES) : ',&
+              &GELAM(ILON+NSTAGP(ILAT)-1)/ZCONRD
+             WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
+              &ASIN( GEMU(ILON+NSTAGP(ILAT)-1) )/ZCONRD
+             WRITE (NULOUT,*) ' CE POINT EST REDONDANT ET N''A'&
+              &,' DE FAIT PAS ETE SAISI.'
+           ENDIF
+        ELSE
+          IF (NPRINTLEV >= 1) THEN
+             WRITE (NULOUT,*) ' '
+             WRITE (NULOUT,*) ' DOMAINE ',JBOX,' MASQUE = ',IMASK
+             WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
+             WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT))
+             WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT))
+             WRITE (NULOUT,*) ' LONGITUDE GEO2 (DEGRES) : ',&
+              &GELAM(ILON+NSTAGP(ILAT))/ZCONRD
+             WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
+              &ASIN( GEMU(ILON+NSTAGP(ILAT)) )/ZCONRD
+             WRITE (NULOUT,*) ' CE POINT EST REDONDANT ET N''A'&
+              &,' DE FAIT PAS ETE SAISI.'
+           ENDIF
         ENDIF
       ENDIF
 
@@ -783,7 +800,7 @@ IF ( LSDDH ) THEN
     IENDLAT=NDGENL
   ELSE
     ISTALAT=1
-    IENDLAT=NDGLL
+    IENDLAT=NDGL
   ENDIF
   IROF=0
   DO JGLLOC = ISTALAT,IENDLAT
@@ -809,7 +826,7 @@ IF ( LHDZON ) THEN
     IENDLAT=NDGENL
   ELSE
     ISTALAT=1
-    IENDLAT=NDGLL
+    IENDLAT=NDGL
   ENDIF
   IROF=0
   DO JGLLOC = ISTALAT,IENDLAT
@@ -832,14 +849,6 @@ IF ( LHDZON ) THEN
 ENDIF
 
 IF ( LHDDOP ) THEN
-!fw
-  IF (LMESSP) THEN
-    ISTALAT=1
-    IENDLAT=NDGENL
-  ELSE
-    ISTALAT=1
-    IENDLAT=NDGLL
-  ENDIF
 !fw
   NDDHPU(:,:) = 0
 !FW

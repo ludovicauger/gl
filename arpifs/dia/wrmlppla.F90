@@ -44,6 +44,7 @@ SUBROUTINE WRMLPPLA(CDCONF)
 !     --------------
 !       Original : 93-10-29 (From WRMLPPL)
 !       Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -78,8 +79,7 @@ CHARACTER CLASS*16
 CHARACTER CLFGRA*16
 CHARACTER CLFDEP*20
 CHARACTER CLINC*4
-REAL_B :: ZGELA(NDLON*(NDGL+2))
-REAL_B :: ZFPDAT(NSPEC2),ZREAL(NDLON*(NDGL+2),JPMAXFL)
+REAL_B :: ZFPDAT(NSPEC2)
 INTEGER_M :: IGRIB(NSPEC2),IDATEF(11),IGRIG(NDLON*NDGL)
 INTEGER_M :: ILMO(12)
 

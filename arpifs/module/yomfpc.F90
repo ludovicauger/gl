@@ -171,6 +171,7 @@ SAVE
 !               .F. => month of the model (forecast)
 !               .T. => month of the file
 !     NFPINCR : Bogussing indicator ; =0 for no bogussing ; =1 for bogussing
+!     LFPLAKE : .T. to overwrite created lakes or islands by climatology data.
 !     NFPWIDMAX : Max. width for interpolation buffers
 
 CHARACTER*(JPOSDIR) CFPDIR
@@ -288,5 +289,6 @@ LOGICAL LFPRUBC
 INTEGER_M :: NFPWIDMAX
 LOGICAL LFPLOSP
 LOGICAL LFPRH100
+LOGICAL LFPLAKE
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

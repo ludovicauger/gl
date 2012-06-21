@@ -109,6 +109,7 @@ USE YOMINI   , ONLY : LINITER
 !       Modified  99-07-06  A.Peuch : add ozone
 !       Modified  99-07-19  D. Giard (LINITER moved from YOMNMIA to YOMINI)
 !       Modified  99-07-20  M.Hamrud  remove options
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 #endif
 
@@ -132,10 +133,7 @@ CHARACTER CLFDEP*20
 CHARACTER CLINC*4
 REAL_B :: ZGELA(NGPTOTG)
 REAL_B :: ZFPDAT(NSEFRE)
-!     * Dimension of ZREAL is provisionally let to NDLON*(NDGL+2) for
-!       consistency with EXTGPF, but actually only the elements 1 to NGPTOTG
-!       are filled.
-REAL_B :: ZREAL(NDLON*(NDGL+2),JPMAXFL)
+REAL_B :: ZREAL(NGPTOTG,JPMAXFL)
 REAL_B :: ZSPTMP(NSPEC2)
 REAL_B :: ZGDSP(NBDYSZ),ZGDSP5(NBDYSZ)
 INTEGER_M :: IGRIB(NSPEC2),IDATEF(11),IGRIG(NDLON*NDGL)

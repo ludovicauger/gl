@@ -8,7 +8,7 @@ USE YOMCT0   , ONLY : NMESSP   ,LSIDG    ,LMESSP
 USE YOMMUL   , ONLY : M
 USE YOMLAP   , ONLY : MYMS
 USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,&
-            &SPQ      ,SPSV     ,SPSP
+            &SPQ      ,SPO3    ,SPSV     ,SPSP
 USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,&
             &NSPEC2V  ,NSPEC2VF
 USE YOMDYN   , ONLY : LIMPF
@@ -77,6 +77,7 @@ REAL_B :: Z
 !        K. YESSAD: 97-06-09 A-level parallelisation of FULL-POS spectral fit
 !                            (plug SPOS if DM).
 !        E. Holm    : 97-08-20 Call to trmtos/trstom includes ozone
+!        M. Szczech: 00-04-18 Add horizontal diffusion for thermodynamic ozon
 ------------------------------------------------------------------
 #endif
 
@@ -195,7 +196,8 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
 
       IF (NSPEC2 > 0) THEN
         IM=-999
-        CALL SPCHOR(CDCONF,IM,1,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPSV,SPSP,SPAUX)
+        CALL SPCHOR(CDCONF,IM,1,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPO3,&
+	 &SPSV,SPSP,SPAUX)
 
 !             To make sure SPSP(:) is not used inadvertently if NPSP.NE.1
 
@@ -219,7 +221,8 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
         IF (CDCONF /= 'F') THEN
           CALL SPCSI(CDCONF,IM,ISTA,IEND,LLONEM,NSPEC2,SPVOR,SPDIV,SPT,SPSP)
         ENDIF
-        CALL SPCHOR(CDCONF,IM,ISTA,IEND,SPVOR,SPDIV,SPT,SPQ,SPSV,SPSP,SPAUX)
+        CALL SPCHOR(CDCONF,IM,ISTA,IEND,SPVOR,SPDIV,SPT,SPQ,SPO3,&
+	 &SPSV,SPSP,SPAUX)
       ENDIF
     ENDDO
 

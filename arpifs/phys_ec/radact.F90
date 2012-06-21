@@ -1,8 +1,10 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE RADACT ( KIDIA , KFDIA , KLON , KTDIA , KLEV &
-                  &, KRINT , KDLON , KSHIFT, KCF &
-                  &, PAPRS , PSIN  , PCLON, PSLON , PTH &
-                  &, PAER  , POZON                         )
+SUBROUTINE RADACT &
+ &( KIDIA , KFDIA , KLON , KTDIA , KLEV &
+ &, KRINT , KDLON , KSHIFT, KCF &
+ &, PAPRS , PGELAM, PSIN  , PCLON, PSLON , PTH &
+ &, PAER  , POZON &
+ &)
 
 !***********************************************************************
 ! CAUTION: THIS ROUTINE WORKS ONLY ON A NON-ROTATED, UNSTRETCHED GRID
@@ -47,16 +49,23 @@ SUBROUTINE RADACT ( KIDIA , KFDIA , KLON , KTDIA , KLEV &
 !     MODIFICATIONS.
 !     --------------
 !     J.-J. MORCRETTE  E.C.M.W.F.    93/03/15   OPERATIONAL CLIMATOLOGY
+!     JJMorcrette 98-12-21 GISS volcanic aerosol climatology
+!     JJMorcrette 99-09    monthly climatology of tropospheric aerosols
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
+USE YOMCST   , ONLY : R        ,RPI
 USE YOEAERD  , ONLY : CVDAES   ,CVDAEL   ,CVDAEU   ,CVDAED   ,&
             &RCAEOPS  ,RCAEOPL  ,RCAEOPU  ,RCAEOPD  ,RCTRBGA  ,&
             &RCVOBGA  ,RCSTBGA  ,RCTRPT   ,RAESC    ,RAESS    ,&
             &RAELC    ,RAELS    ,RAEUC    ,RAEUS    ,RAEDC    ,&
             &RAEDS
 USE YOEOZOC  , ONLY : COZQC    ,COZQS    ,COZHC    ,COZHS
+USE YOERAD   , ONLY : LHVOLCA  ,LNEWAER
+USE YOEAERC  , ONLY : RSINCT   ,RSINCV   ,REPAER   ,&
+            &RTAEBC  ,RTAEOR   ,RTAESD   ,RTAESS   ,RTAESU   , &
+            &RTAEVO 
 
 
 IMPLICIT NONE
@@ -75,58 +84,269 @@ INTEGER_M :: KTDIA
 
 
 
-
 !     -----------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
 !              ----------
 
-REAL_B :: PAPRS(KLON,KLEV+1),PSIN(KLON),PCLON(KLON),PSLON(KLON)&
-  &,  PTH  (KDLON+2,KLEV+1)
+REAL_B :: PAPRS(KLON,KLEV+1), PGELAM(KLON), PSIN(KLON)&
+ &,   PCLON(KLON)       , PSLON(KLON) , PTH(KDLON+2,KLEV+1)
 
-REAL_B :: PAER(KDLON,KLEV,5),POZON(KDLON,KLEV)
+REAL_B :: PAER(KDLON,KLEV,6),POZON(KDLON,KLEV)
 !     -----------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
-REAL_B :: ZALP(66)
-REAL_B :: ZFOZQ(11),ZFOZH(11),ZFAES(21),ZFAEL(21),  ZFAEU(21),ZFAED(21)
+INTEGER_M :: IINLA1(KDLON), IINLA2(KDLON)
+INTEGER_M :: IINLO1(KDLON), IINLO2(KDLON)
 
-REAL_B :: ZDPN (KDLON) ,ZDPO (KDLON) ,ZQOFN(KDLON) ,ZQOFO(KDLON)
-REAL_B :: ZOZH (KDLON) ,ZOZQ (KDLON)
-REAL_B :: ZAEQSN(KDLON),ZAEQSO(KDLON),ZAEQLN(KDLON),ZAEQLO(KDLON)
-REAL_B :: ZAEQUN(KDLON),ZAEQUO(KDLON),ZAEQDN(KDLON),ZAEQDO(KDLON)
+REAL_B :: ZAED  (KDLON), ZAEL  (KDLON), ZAES  (KDLON), ZAEU  (KDLON)
+REAL_B :: ZAEQDN(KDLON), ZAEQDO(KDLON), ZAEQLN(KDLON), ZAEQLO(KDLON)
+REAL_B :: ZAEQSN(KDLON), ZAEQSO(KDLON), ZAEQUN(KDLON), ZAEQUO(KDLON)
+
+REAL_B :: ZAERBC(KDLON), ZAEROR(KDLON), ZAERSD(KDLON)
+REAL_B :: ZAERSS(KDLON), ZAERSU(KDLON), ZAERVO(KDLON)
+
 REAL_B :: ZAETRN(KDLON),ZAETRO(KDLON)
-REAL_B :: ZAES  (KDLON),ZAEL  (KDLON),ZAEU  (KDLON),ZAED  (KDLON)
-REAL_B :: ZGRTH (KDLON)
+
+REAL_B :: ZALP(66)
+REAL_B :: ZDPN(KDLON)  , ZDPO(KDLON)
+REAL_B :: ZFAED(21)    , ZFAEL(21)    , ZFAES(21)    , ZFAEU(21)
+REAL_B :: ZFOZQ(11)    , ZFOZH(11)
+REAL_B :: ZGRTH(KDLON)
+REAL_B :: ZLON(KDLON)  , ZLONR(72)    , ZNLO1(KDLON) , ZNLO2(KDLON)
+
+REAL_B :: ZOZH (KDLON) , ZOZQ (KDLON)
+REAL_B :: ZQOFN(KDLON) , ZQOFO(KDLON)
+REAL_B :: ZSILAT(KDLON), ZSINR(46)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IL, IMM, IMNC, IMNS, JK, JL, JMM, JNN
+INTEGER_M :: IL, IMM, IMNC, IMNS, INLA, INLA1, INLA2, INLO1, INLO2, &
+          &ITOTPT, JK, JL, JLR, JMM, &
+          &JNN, NLATR, NLONR, JAER, JEND, JIL, JJL, IPRINT, ITOT
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZAETR, ZCOS1, ZCOS10, ZCOS2, ZCOS3, ZCOS4,&
           &ZCOS5, ZCOS6, ZCOS7, ZCOS8, ZCOS9, ZCPHN3, &
-          &ZCPHO3, ZDPNMO, ZSDPN3, ZSDPO3, ZSIN, ZSIN1, &
-          &ZSIN10, ZSIN2, ZSIN3, ZSIN4, ZSIN5, ZSIN6, &
-          &ZSIN7, ZSIN8, ZSIN9
-
+          &ZCPHO3, ZDPNMO, ZGRIDR, ZLATR, ZSDPN3, ZSDPO3, &
+          &ZSIN, ZSIN1, ZSIN10, ZSIN2, ZSIN3, ZSIN4, &
+          &ZSIN5, ZSIN6, ZSIN7, ZSIN8, ZSIN9
+REAL_B :: ZAERBC1, ZAERBC2, ZAEROR1, ZAEROR2, ZAERSD1, ZAERSD2, &
+          &ZAERSS1, ZAERSS2, ZAERSU1, ZAERSU2
 
 !     ------------------------------------------------------------------
 
-!*         1.     OZONE/AEROSOL PARAMETERS COMPUTATIONS
-!                 -------------------------------------
+!*         1.     "NEW AEROSOL DISTRIBUTION" PARAMETERS COMPUTATIONS
+!                 --------------------------------------------------
 
+
+!*         1.1    VOLCANIC AEROSOL DISTRIBUTION PARAMETERS
+!                 ----------------------------------------
+
+!                 GISS CLIMATOLOGY 
+!                 ----------------
+
+IF (LHVOLCA) THEN
+  NLATR=46
+  ZGRIDR=180._JPRB/(NLATR-1)
+  DO JLR=1,NLATR
+    ZLATR=90._JPRB-(JLR-1)*ZGRIDR
+    ZSINR(JLR)=SIN(ZLATR*RPI/180._JPRB)
+  ENDDO
+
+  IL=KSHIFT
+  DO JL=KIDIA,KFDIA,KRINT
+    IL=IL+1
+    INLA=0
+    ZSILAT(IL)=-9999._JPRB
+    ZSIN=PSIN(JL)
+    DO JLR=1,NLATR-1
+      IF (ZSIN <= ZSINR(JLR) .AND. ZSIN > ZSINR(JLR+1)) THEN
+        INLA=JLR
+        ZSILAT(IL)=(ZSIN-ZSINR(INLA))/(ZSINR(INLA+1)-ZSINR(INLA))
+        ZAERVO(IL)=RTAEVO(INLA)+ZSILAT(IL)*(RTAEVO(INLA+1)-RTAEVO(INLA))
+      ENDIF
+    ENDDO
+    IF (ZSIN <= ZSINR(NLATR-1) .AND. ZSIN >= ZSINR(NLATR))THEN
+      INLA=NLATR
+      ZSILAT(IL)=(ZSIN-ZSINR(INLA-1))/(ZSINR(INLA)-ZSINR(INLA-1))
+      ZAERVO(IL)=RTAEVO(INLA-1)&
+       &+ZSILAT(IL)*(RTAEVO(INLA)-RTAEVO(INLA-1))
+    ENDIF
+    IF (INLA == 0) THEN
+      CALL ABOR1(' Problem with lat. interpolation in radact!')
+    ENDIF
+  ENDDO
+
+!                 TANRE ET AL. CLIMATOLOGY 
+!                 ------------------------
+
+ELSE
+  IL = KSHIFT
+  DO JL=KIDIA,KFDIA,KRINT
+    IL = IL+1
+    ZAERVO(IL)=RCVOBGA
+  ENDDO
+ENDIF
+ITOTPT=IL
+
+
+
+!*         1.2    TROPOSPHERIC AEROSOL DISTRIBUTION PARAMETERS
+!                 --------------------------------------------
+
+IF (LNEWAER) THEN
+!  print *,'LNEWAER= ',LNEWAER
+!  print *,'              SINLAT             LONGITUDE'
+!  DO JL=KIDIA,KFDIA,KRINT
+!    print 9001,JL,PSIN(JL),PGELAM(JL)
+!9001    format(1x,'RADACT ',1x,I5,1x,2E15.8)
+!  END DO         
+
+!-- latitude       
+  NLATR=46
+  ZGRIDR=180._JPRB/(NLATR-1)
+  DO JLR=1,NLATR
+    ZLATR=90._JPRB-(JLR-1)*ZGRIDR
+    ZSINR(JLR)=SIN(ZLATR*RPI/180._JPRB)
+  END DO
+  NLONR=72
+  DO JLR=1,NLONR
+    ZLONR(JLR)=(JLR-1)*2._JPRB*RPI/NLONR
+  END DO  
+        
+!  print 9121,(ZSINR(JLR),JLR=1,NLATR)
+!9121     format(1x,'ZSINR ',8E15.7)
+!  print 9122,(ZLONR(JLR),JLR=1,NLONR)
+!9122     format(1x,'ZLONR ',8E15.7)
+           
+  IL=KSHIFT
+  DO JL=KIDIA,KFDIA,KRINT         
+    IL=IL+1
+    IINLA1(IL)=0
+    IINLA2(IL)=0
+    ZSILAT(IL)=-9999._JPRB
+    ZSIN=PSIN(JL)
+    DO JLR=1,NLATR-1
+      IF (ZSIN <= ZSINR(JLR) .AND. ZSIN > ZSINR(JLR+1)) THEN
+        INLA=JLR
+        IINLA1(IL)=JLR
+        IINLA2(IL)=JLR+1
+        ZSILAT(IL)=(ZSIN-ZSINR(INLA))/(ZSINR(INLA+1)-ZSINR(INLA))
+      ENDIF
+    ENDDO
+    IF (ZSIN <= ZSINR(NLATR-1) .AND. ZSIN >= ZSINR(NLATR))THEN
+      INLA=NLATR
+      IINLA1(IL)=NLATR-1
+      IINLA2(IL)=NLATR
+      ZSILAT(IL)=(ZSIN-ZSINR(INLA-1))/(ZSINR(INLA)-ZSINR(INLA-1))
+    END IF    
+    IF (INLA.EQ.0) THEN 
+      CALL ABOR1(' Problem with lat. interpolation in radact!')
+    ENDIF
+!    print 9123,JL,IL,PSIN(JL),INLA,ZSINR(INLA),ZSILAT(IL)
+!9123     format(1x,'Interp.Latit.',2I4,F10.7,I4,2F10.7)          
+  END DO  
+
+!-- longitude
+  IL=KSHIFT
+  DO JL=KIDIA,KFDIA,KRINT
+    IL=IL+1
+    IINLO1(IL)=0
+    IINLO2(IL)=0
+    ZLON(IL)=-9999.
+    DO JLR=1,71
+      IF (PGELAM(JL) < ZLONR(JLR+1) .AND. PGELAM(JL) >= ZLONR(JLR)) &
+     &  THEN
+        IINLO1(IL)=JLR
+        IINLO2(IL)=JLR+1
+        ZNLO1(IL)=ZLONR(JLR)
+        ZNLO2(IL)=ZLONR(JLR+1)
+      END IF
+    END DO      
+    IF (PGELAM(JL) >= ZLONR(72)) THEN
+      IINLO1(IL)=72
+      IINLO2(IL)= 1
+      ZNLO1(IL)=ZLONR(72)
+      ZNLO2(IL)=ZLONR(72)+2.*RPI
+    ENDIF
+!    print 9124,JL,IL,PGELAM(JL),IINLO1(IL),IINLO2(IL) &
+!     & ,ZNLO1(IL),ZNLO2(IL)
+!9124     format(1x,'Interp.Longit0.',2I4,F10.7,2I5,2F10.7)          
+  END DO  
+ 
+  IL=KSHIFT
+  DO JL=KIDIA,KFDIA,KRINT        
+    IL=IL+1
+    IF (IINLO1(IL).EQ.0 .OR. IINLO2(IL).EQ.0) THEN 
+      CALL ABOR1(' Problem with long. interpolation in radact!')
+    ENDIF
+    ZLON(IL)=(PGELAM(JL)-ZNLO1(IL))/(ZNLO2(IL)-ZNLO1(IL))
+    INLO1=IINLO1(IL)
+    INLO2=IINLO2(IL)
+    INLA1=IINLA1(IL)
+    INLA2=IINLA2(IL)
+    
+    ZAERBC1=RTAEBC(INLA1,INLO1) &
+     &      +ZSILAT(IL)*(RTAEBC(INLA2,INLO1)-RTAEBC(INLA1,INLO1))  
+    ZAERBC2=RTAEBC(INLA1,INLO2) &
+     &      +ZSILAT(IL)*(RTAEBC(INLA2,INLO2)-RTAEBC(INLA1,INLO2))  
+    ZAERBC(IL)=ZAERBC1+ZLON(IL)*(ZAERBC2-ZAERBC1)
+        
+    ZAEROR1=RTAEOR(INLA1,INLO1) &
+     &      +ZSILAT(IL)*(RTAEOR(INLA2,INLO1)-RTAEOR(INLA1,INLO1))  
+    ZAEROR2=RTAEOR(INLA1,INLO2) &
+     &      +ZSILAT(IL)*(RTAEOR(INLA2,INLO2)-RTAEOR(INLA1,INLO2))  
+    ZAEROR(IL)=ZAEROR1+ZLON(IL)*(ZAEROR2-ZAEROR1)
+        
+    ZAERSD1=RTAESD(INLA1,INLO1) &
+     &      +ZSILAT(IL)*(RTAESD(INLA2,INLO1)-RTAESD(INLA1,INLO1))  
+    ZAERSD2=RTAESD(INLA1,INLO2) &
+     &      +ZSILAT(IL)*(RTAESD(INLA2,INLO2)-RTAESD(INLA1,INLO2))  
+    ZAERSD(IL)=ZAERSD1+ZLON(IL)*(ZAERSD2-ZAERSD1)
+        
+    ZAERSS1=RTAESS(INLA1,INLO1) &
+     &      +ZSILAT(IL)*(RTAESS(INLA2,INLO1)-RTAESS(INLA1,INLO1))  
+    ZAERSS2=RTAESS(INLA1,INLO2) &
+     &      +ZSILAT(IL)*(RTAESS(INLA2,INLO2)-RTAESS(INLA1,INLO2))  
+    ZAERSS(IL)=ZAERSS1+ZLON(IL)*(ZAERSS2-ZAERSS1)
+        
+    ZAERSU1=RTAESU(INLA1,INLO1) &
+     &      +ZSILAT(IL)*(RTAESU(INLA2,INLO1)-RTAESU(INLA1,INLO1))  
+    ZAERSU2=RTAESU(INLA1,INLO2) &
+     &      +ZSILAT(IL)*(RTAESU(INLA2,INLO2)-RTAESU(INLA1,INLO2))  
+    ZAERSU(IL)=ZAERSU1+ZLON(IL)*(ZAERSU2-ZAERSU1)
+          
+!    print 9125,JL,IL,PSIN(JL),PGELAM(JL),ZSILAT(IL) &
+!     &      ,RTAESU(INLA2,INLO1),RTAESU(INLA1,INLO1),ZAERSU1 &
+!     &      ,RTAESU(INLA2,INLO2),RTAESU(INLA1,INLO2),ZAERSU2 &
+!     &                    ,INLA1,INLA2,INLO1,INLO2
+!9125     format(1x,'Interp.Longit1.',2I4,9F10.7,4I5)          
+!    print 9126,JL,IL,PSIN(JL),PGELAM(JL),ZSILAT(IL),ZLON(IL) &
+!     &      ,ZNLO1(IL),ZNLO2(IL),INLA1,INLA2,INLO1,INLO2
+!9126     format(1x,'Interp.Longit2.',2I4,6F10.7,4I5)          
+!    print 9127,JL,IL,ZAERBC(IL),ZAEROR(IL),ZAERSD(IL),ZAERSS(IL) &
+!     &      ,ZAERSU(IL)
+!9127     format(1x,'Interp.Longit3.',2I4,5F10.7)          
+  END DO       
+END IF
+
+!     ------------------------------------------------------------------   
+
+!*       2.     OZONE
+!               -----
 
 ZSIN=PSIN(KIDIA)
 
-!*       1.1     CALL TO LEGTRI.
-
+!*       2.1     CALL TO LEGTRI.
+!                ---------------
 !***
 CALL LEGTRI (ZSIN,6,66,ZALP)
 !***
 
-!*       1.2     *LEGENDRE TRANSFORM FOR OZONE.
+!*       2.2     LEGENDRE TRANSFORM FOR OZONE.
+!                -----------------------------
 
 DO JMM=1,11
   ZFOZQ(JMM)=_ZERO_
@@ -152,15 +372,46 @@ DO JMM=1,6
   ENDIF
 ENDDO
 
-!***
-!       1.3     CALL TO LEGTRI
+!*       2.3     FOURIER TRANSFORM FOR OZONE.
+!                ----------------------------
 
+IL=KSHIFT
+DO JL=KIDIA,KFDIA,KRINT
+  IL=IL+1
+  ZCOS1=PCLON(JL)
+  ZSIN1=PSLON(JL)
+  ZCOS2=ZCOS1*ZCOS1-ZSIN1*ZSIN1
+  ZSIN2=ZSIN1*ZCOS1+ZCOS1*ZSIN1
+  ZCOS3=ZCOS2*ZCOS1-ZSIN2*ZSIN1
+  ZSIN3=ZSIN2*ZCOS1+ZCOS2*ZSIN1
+  ZCOS4=ZCOS3*ZCOS1-ZSIN3*ZSIN1
+  ZSIN4=ZSIN3*ZCOS1+ZCOS3*ZSIN1
+  ZCOS5=ZCOS4*ZCOS1-ZSIN4*ZSIN1
+  ZSIN5=ZSIN4*ZCOS1+ZCOS4*ZSIN1
+  ZOZQ(IL)=&
+   &ZFOZQ(1)+_TWO_*(ZFOZQ(2)*ZCOS1+ZFOZQ(3)*ZSIN1+ZFOZQ(4)*ZCOS2 &
+   &+ZFOZQ(5)*ZSIN2+ZFOZQ(6)*ZCOS3+ZFOZQ(7)*ZSIN3+ZFOZQ(8)&
+   &*ZCOS4+ZFOZQ(9)*ZSIN4+ZFOZQ(10)*ZCOS5+ZFOZQ(11)*ZSIN5)
+  ZOZH(IL)=&
+   &ZFOZH(1)+_TWO_*(ZFOZH(2)*ZCOS1+ZFOZH(3)*ZSIN1+ZFOZH(4)*ZCOS2 &
+   &+ZFOZH(5)*ZSIN2+ZFOZH(6)*ZCOS3+ZFOZH(7)*ZSIN3+ZFOZH(8)&
+   &*ZCOS4+ZFOZH(9)*ZSIN4+ZFOZH(10)*ZCOS5+ZFOZH(11)*ZSIN5)
+  ZOZH(IL)=SQRT(ZOZH(IL))**3
+ENDDO
+
+!     ------------------------------------------------------------------
+
+!       3.     AEROSOLS
+!              --------
+!***
+!       3.1     CALL TO LEGTRI
 
 !***
 CALL LEGTRI (ZSIN,11,66,ZALP)
 !***
 
-!         1.4     *LEGENDRE TRANSFORM FOR AEROSOLS
+!       3.2     LEGENDRE TRANSFORM FOR AEROSOLS
+!               -------------------------------
 
 DO JMM=1,21
   ZFAES(JMM) = _ZERO_
@@ -192,36 +443,8 @@ DO JMM=1,11
   ENDIF
 ENDDO
 
-!     -----------------------------------------------------------------
-
-!*       1.5     FOURIER TRANSFORM FOR OZONE.
-
-IL=KSHIFT
-DO JL=KIDIA,KFDIA,KRINT
-  IL=IL+1
-  ZCOS1=PCLON(JL)
-  ZSIN1=PSLON(JL)
-  ZCOS2=ZCOS1*ZCOS1-ZSIN1*ZSIN1
-  ZSIN2=ZSIN1*ZCOS1+ZCOS1*ZSIN1
-  ZCOS3=ZCOS2*ZCOS1-ZSIN2*ZSIN1
-  ZSIN3=ZSIN2*ZCOS1+ZCOS2*ZSIN1
-  ZCOS4=ZCOS3*ZCOS1-ZSIN3*ZSIN1
-  ZSIN4=ZSIN3*ZCOS1+ZCOS3*ZSIN1
-  ZCOS5=ZCOS4*ZCOS1-ZSIN4*ZSIN1
-  ZSIN5=ZSIN4*ZCOS1+ZCOS4*ZSIN1
-  ZOZQ(IL)=&
-   &ZFOZQ(1)+_TWO_*(ZFOZQ(2)*ZCOS1+ZFOZQ(3)*ZSIN1+ZFOZQ(4)*ZCOS2 &
-   &+ZFOZQ(5)*ZSIN2+ZFOZQ(6)*ZCOS3+ZFOZQ(7)*ZSIN3+ZFOZQ(8)&
-   &*ZCOS4+ZFOZQ(9)*ZSIN4+ZFOZQ(10)*ZCOS5+ZFOZQ(11)*ZSIN5)
-  ZOZH(IL)=&
-   &ZFOZH(1)+_TWO_*(ZFOZH(2)*ZCOS1+ZFOZH(3)*ZSIN1+ZFOZH(4)*ZCOS2 &
-   &+ZFOZH(5)*ZSIN2+ZFOZH(6)*ZCOS3+ZFOZH(7)*ZSIN3+ZFOZH(8)&
-   &*ZCOS4+ZFOZH(9)*ZSIN4+ZFOZH(10)*ZCOS5+ZFOZH(11)*ZSIN5)
-  ZOZH(IL)=SQRT(ZOZH(IL))**3
-ENDDO
-
-
-!       1.6     *FOURIER TRANSFORM FOR AEROSOLS
+!       3.3     FOURIER TRANSFORM FOR AEROSOLS
+!               ------------------------------
 
 IL = KSHIFT
 DO JL=KIDIA,KFDIA,KRINT
@@ -281,10 +504,10 @@ DO JL=KIDIA,KFDIA,KRINT
 ENDDO
 
 
+!     ------------------------------------------------------------------
 
-
-!*         2.      VERTICAL DISTRIBUTION
-!*                 ---------------------
+!*       4.      VERTICAL DISTRIBUTION
+!*               ---------------------
 
 
 IL=KSHIFT
@@ -293,13 +516,21 @@ DO JL=KIDIA,KFDIA,KRINT
   ZDPO(IL)=PAPRS (JL,1)
   ZCPHO3=PAPRS (JL,1)**3
   ZSDPO3=SQRT  (ZCPHO3)
-  ZAEQSO(IL)=RCAEOPS*ZAES(IL)*CVDAES(1)
-  ZAEQLO(IL)=RCAEOPL*ZAEL(IL)*CVDAEL(1)
-  ZAEQUO(IL)=RCAEOPU*ZAEU(IL)*CVDAEU(1)
-  ZAEQDO(IL)=RCAEOPD*ZAED(IL)*CVDAED(1)
+  IF (LNEWAER) THEN
+    ZAEQSO(IL)= ZAERSS(IL)*CVDAES(1)
+    ZAEQLO(IL)=(ZAEROR(IL)+ZAERSU(IL))*CVDAEL(1)
+    ZAEQUO(IL)= ZAERBC(IL)*CVDAEU(1)
+    ZAEQDO(IL)= ZAERSD(IL)*CVDAED(1)
+  ELSE
+    ZAEQSO(IL)=RCAEOPS*ZAES(IL)*CVDAES(1)
+    ZAEQLO(IL)=RCAEOPL*ZAEL(IL)*CVDAEL(1)
+    ZAEQUO(IL)=RCAEOPU*ZAEU(IL)*CVDAEU(1)
+    ZAEQDO(IL)=RCAEOPD*ZAED(IL)*CVDAED(1)
+  END IF  
   ZAETRO(IL)=_ONE_
   ZQOFO(IL)=ZOZQ(IL)*ZSDPO3 / (ZSDPO3 + ZOZH(IL))
 ENDDO
+
 DO JK=1,KLEV
   IL=KSHIFT
   IF (KCF == 0) THEN
@@ -317,20 +548,20 @@ DO JK=1,KLEV
   IL=KSHIFT
   DO JL=KIDIA,KFDIA,KRINT
     IL=IL+1
-!          IF (KCF.EQ.0) THEN
-!            ZGRTH= PTH(JL,JK)/PTH(JL,JK+1)
-!          ELSEIF (KCF.EQ.1) THEN
-!            ZGRTH= PTH(IL,JK)/PTH(IL,JK+1)
-!          ENDIF
     ZDPN(IL)=PAPRS (JL,JK+1)
     ZCPHN3=PAPRS (JL,JK+1)**3
     ZSDPN3=SQRT  (ZCPHN3)
-    ZAEQSN(IL)=RCAEOPS*ZAES(IL)*CVDAES(JK+1)
-    ZAEQLN(IL)=RCAEOPL*ZAEL(IL)*CVDAEL(JK+1)
-    ZAEQUN(IL)=RCAEOPU*ZAEU(IL)*CVDAEU(JK+1)
-    ZAEQDN(IL)=RCAEOPD*ZAED(IL)*CVDAED(JK+1)
-!         ZAETRN(IL)=
-!                ZAETRO(IL)*(MIN(1.,PTH(JL,JK)/PTH(JL,JK+1)))**RCTRPT
+    IF (LNEWAER) THEN
+      ZAEQSN(IL)= ZAERSS(IL)*CVDAES(JK+1)
+      ZAEQLN(IL)=(ZAEROR(IL)+ZAERSU(IL))*CVDAEL(JK+1)
+      ZAEQUN(IL)= ZAERBC(IL)*CVDAEU(JK+1)
+      ZAEQDN(IL)= ZAERSD(IL)*CVDAED(JK+1)
+    ELSE
+      ZAEQSN(IL)=RCAEOPS*ZAES(IL)*CVDAES(JK+1)
+      ZAEQLN(IL)=RCAEOPL*ZAEL(IL)*CVDAEL(JK+1)
+      ZAEQUN(IL)=RCAEOPU*ZAEU(IL)*CVDAEU(JK+1)
+      ZAEQDN(IL)=RCAEOPD*ZAED(IL)*CVDAED(JK+1)
+    END IF  
 
     IF (_HALF_*(PAPRS(JL,JK)+PAPRS(JL,JK+1)) < 999._JPRB) THEN
 ! for models with top above 10hPa
@@ -343,12 +574,14 @@ DO JK=1,KLEV
     ZAETR=SQRT  (ZAETRN(IL)*ZAETRO(IL))
     ZQOFN(IL)=ZOZQ(IL)*ZSDPN3/(ZSDPN3+ZOZH(IL))
     ZDPNMO    =ZDPN(IL)-ZDPO(IL)
-    PAER(IL,JK,1)=(_ONE_-ZAETR)*(RCTRBGA*ZDPNMO &
-     &+ ZAEQLN(IL)-ZAEQLO(IL) + ZAEQDN(IL)-ZAEQDO(IL))
+    PAER(IL,JK,1)=(_ONE_-ZAETR)*(RCTRBGA*ZDPNMO+ ZAEQLN(IL)-ZAEQLO(IL))
     PAER(IL,JK,2)=(_ONE_-ZAETR)*(ZAEQSN(IL)-ZAEQSO(IL))
-    PAER(IL,JK,3)=(_ONE_-ZAETR)*(ZAEQUN(IL)-ZAEQUO(IL))
-    PAER(IL,JK,4)= ZAETR * RCVOBGA*ZDPNMO
-    PAER(IL,JK,5)= ZAETR * RCSTBGA*ZDPNMO
+    PAER(IL,JK,3)=(_ONE_-ZAETR)*(ZAEQDN(IL)-ZAEQDO(IL))
+    PAER(IL,JK,4)=(_ONE_-ZAETR)*(ZAEQUN(IL)-ZAEQUO(IL))
+!old volc  PAER(IL,JK,5)= ZAETR * RCVOBGA*ZDPNMO
+    PAER(IL,JK,5)=   ZAETR  * ZAERVO(IL) * ZDPNMO
+    PAER(IL,JK,6)=   ZAETR  * RCSTBGA*ZDPNMO
+!old RH dependence          
 !         AADS(IL,JK)=MAX(RCAEADM, (RCAEADK(1)*PAER(IL,JK,1)
 !           + RCAEADK(2)*PAER(IL,JK,2)+RCAEADK(3)*PAER(IL,JK,3))/ZDPNMO)
     POZON(IL,JK)=ZQOFN(IL)-ZQOFO(IL)
@@ -360,13 +593,53 @@ DO JK=1,KLEV
     IL=IL+1
     ZDPO(IL)=ZDPN(IL)
     ZQOFO(IL)=ZQOFN(IL)
+
     ZAEQSO(IL)=ZAEQSN(IL)
     ZAEQLO(IL)=ZAEQLN(IL)
     ZAEQUO(IL)=ZAEQUN(IL)
     ZAEQDO(IL)=ZAEQDN(IL)
     ZAETRO(IL)=ZAETRN(IL)
   ENDDO
+  
+  
+!-- diagnostics in case of problem  
+  DO JAER=1,6
+    IL=KSHIFT
+    DO JL=KIDIA,KFDIA,KRINT
+      IL=IL+1
+      PAER(IL,JK,JAER)=MAX(PAER(IL,JK,JAER),REPAER)
+    END DO
+    itot=il
+  END DO   
+!--
+   
 ENDDO
+
+
+!IF (LNEWAER) THEN
+!  print 9100,kshift+1,itot,ZSIN,REPAER
+!9100   format(1x,'RADACT kshift/itot ',2I4,F10.6,E12.4)      
+!  do jk=1,klev
+!    do jl=kshift+1,itot,3
+!      jend=min(jl+2,itot)
+!      iprint=0
+!      do jjl=jl,jend
+!        do JAER=1,6
+!          if (paer(jjl,jk,JAER).gt.1000.) then
+!            iprint=1
+!          end if
+!        end do
+!      end do    
+!      if (iprint.eq.1) then
+!        print 9102,JK,JL,((PAER(JIL,JK,JAER),JAER=1,6),JIL=JL,JEND)
+!9102    format(1x,'radact ',I2,I4,18E9.2)
+!      end if
+!    end do
+!  end do
+!END IF  
+!IF (IPRINT.EQ.1) THEN
+!  CALL ABOR1(' Problem with aerosols in RADACT')
+!END IF  
 
 !     ------------------------------------------------------------------
 

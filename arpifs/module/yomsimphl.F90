@@ -15,8 +15,12 @@ SAVE
 !    LSIMPH   : switch for simplified physical parametrization 
 !    LTRAJPS  : switch for write out and read the trajectory at 
 !               t-dt for simplified physical computations in file
+!    LTRAJPST : switch for write out and read the trajectory at 
+!               t-dt for fluxes and tendencies in file
 !    LIOTRPS  : switch for write out and read the trajectory at 
 !               t-dt for simplified physical computations in-core
+!    LIOTRPST : switch for write out and read the trajectory at 
+!               t-dt for fluxes and tendencies in-core
 !    LSMOOTHD : smoothing some functions in direct computation
 !    LSMOOTHA : smoothing some functions in TL and AD computations
 !    LSMOOTHB : modifications in simplified physical parametrizations
@@ -37,7 +41,9 @@ SAVE
 
 LOGICAL LSIMPH
 LOGICAL LTRAJPS
+LOGICAL LTRAJPST
 LOGICAL LIOTRPS
+LOGICAL LIOTRPST
 LOGICAL LSMOOTHD
 LOGICAL LSMOOTHA
 LOGICAL LSMOOTHB

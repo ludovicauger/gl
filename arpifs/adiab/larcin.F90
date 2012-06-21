@@ -1,11 +1,11 @@
 SUBROUTINE LARCIN(KASLB1,KPROMA &
           &,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
+          &,KCUD,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF,KSTABUF,KBUFP &
           &,KWISA,KXLAG,KROT,LDDAORG,LDPLANE,LDNHDYN &
           &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
-          &,LDSLPHY,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
+          &,LDSLPHY,LDADVO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -25,7 +25,7 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
           &,PO3F,PLF,PIF,PAF,PSVF,PCF,PDACF,PSVDF,PSPDF,PYF &
           &,PUFZ,PVFZ,PTFZ,PQFZ &
           &,PO3FZ,PLFZ,PIFZ,PAFZ,PSVFZ &
-          &,PUPF,PVPF,PTPF,PQPF,PO3PF,PLPF,PIPF,PAPF)
+          &,PUPF,PVPF,PTPF,PQPF,PO3PF,PLPF,PIPF,PAPF,PB1)
 
 #ifdef DOC
 !**** *LARCIN  -  semi-LAgrangian scheme:
@@ -75,6 +75,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                         needed.
 !          LDHVSV  - T/F: Hermite cubic/4 points cubic vertical interpolations
 !                    for passive scalars.
+!          LDHVO3  - T/F: Hermite cubic/4 points cubic vertical interpolations
+!                    for thermodynamical ozone.
 !          KFPASS  - number of passive scalars.
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
@@ -84,6 +86,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !          KWISA   - array containing switches.
 !                    KWISA(1)=1: interpolations for wind to find trajectory.
 !                    KWISA(1)=2 (resp. 3): medium (resp. origin) point interp.
+!                    KWISA(1)=4: origin point interpolations, U and V only
+!                                (used in adjoint of semi-Lagrangian scheme)
 !                    KWISA(2)=3          : 3D model.
 !                    KWISA(3)=0 (resp. 1): semi-lag scheme with (resp. without)
 !                                          vertical interpolations.
@@ -106,7 +110,7 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                    for field X (Wind,Temp,Pressure,Q,passive Variables,
 !                    NH variables).
 !          LDSLPHY - split physics in semi lagrangian mode
-!          LDGPO3  - grid-point prognostic ozone (EC)
+!          LDADVO3 - Advect thermodynamical ozone.
 !          LDADVL  - Advect cloud liquid water.
 !          LDADVI  - Advect cloud ice.
 !          LDADVA  - Advect cloud fraction.
@@ -347,6 +351,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                    for split physics (if LDSLPHY=.T. only).
 !          PAPF    - Interpolated quantity at the origin point in qa eqn
 !                    for split physics (if LDSLPHY=.T. only).
+!          PB1     - Semi-Lagrangian Buffer
+
 
 !        Implicit arguments :
 !        --------------------
@@ -441,7 +447,9 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                 of comments for ex.).
 !        Modified 98-05-27 by E. Holm: 
 !               - Changed order of ozone in call and inside routine.
+!        Modified 99-11-16 by C. Temperton: added KWISA(2)=4 option.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 99-09-21 by D.SALMOND: On Demand Semi-Lagrangian Comms
 !        Modified NOV 1999 by K. YESSAD:
 !         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !           'krlatx', 'kindlat' and 'pdllat' become useless.
@@ -449,10 +457,24 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !         - recode SL3TL like SL2TL and eliminate useless interpolations
 !           in continuity equation.
 !        Modified 99-12-22 by C. Fischer: clean out call to elacudw
+!        Modified April 2000 by Malgorzata Szczech:
+!         - bug corrections for thermodynamical ozon.
+!         - add option "lhvo3" for thermodynamical ozon.
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
+
+USE YOMMP    , ONLY : NASLB1    ,NSLPROCS  ,&
+           &NSLMPBUFSZ,NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
+           &NSLRECVPOS,NSENDPTR  ,NRECVPTR  ,NSLCOMM   ,&
+           &NSLSTA    ,NSLONL    ,NSLOFF
+USE YOMCT0   , ONLY : NPROC
+USE YOMSC2   , ONLY : NSLWIDE   ,NFLDSLB1
+USE PTRSLB1  , ONLY : RPARSL1   ,MSLB1UR0, MSLB1WR0
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMMASK  , ONLY : LSLONDEM,  NFIXSFLD, LSLONDEM_ACTIVE
+
 
 IMPLICIT NONE
 
@@ -474,6 +496,7 @@ INTEGER_M,INTENT(IN) ::  KDGUX
 INTEGER_M,INTENT(IN) ::  KCUD
 INTEGER_M,INTENT(IN) ::  KHVI
 LOGICAL,INTENT(IN) ::  LDHVSV
+LOGICAL,INTENT(IN) ::  LDHVO3
 INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
@@ -499,7 +522,7 @@ LOGICAL,INTENT(IN) ::  LDQMHVD
 LOGICAL,INTENT(IN) ::  LDQMPD
 LOGICAL,INTENT(IN) ::  LDQMHPD
 LOGICAL,INTENT(IN) ::  LDSLPHY
-LOGICAL,INTENT(IN) ::  LDGPO3
+LOGICAL,INTENT(IN) ::  LDADVO3
 LOGICAL,INTENT(IN) ::  LDADVL
 LOGICAL,INTENT(IN) ::  LDADVI
 LOGICAL,INTENT(IN) ::  LDADVA
@@ -626,6 +649,7 @@ REAL_B,INTENT(OUT) ::  PO3PF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLPF (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PIPF (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PAPF (KPROMA,KFLEV)
+REAL_B             ::  PB1 (KASLB1 )
 !     LOCAL:
 REAL_B :: ZDLAT(KPROMA,KFLEV)
 REAL_B :: ZCLA (KPROMA,KFLEV,2-KCUD:4)
@@ -646,6 +670,7 @@ REAL_B :: ZVF     (KPROMA,KFLEV)
 REAL_B :: ZTF     (KPROMA,KFLEV)
 REAL_B :: ZSVDF   (KPROMA,KFLEV)
 REAL_B :: ZSPDF   (KPROMA,KFLEV)
+
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDA, IDAZ, IDC, IDI, IDIZ, IDL, IDLZ, IDQ,&
@@ -723,6 +748,8 @@ ELSEIF (KWISA(1) == 3) THEN
   ELSE
     IWIS=103+KHVI
   ENDIF
+ELSEIF (KWISA(1) == 4) THEN
+  IWIS=103
 ELSE
   IWIS=-999
   CALL ABOR1('LARCIN: WRONG VALUE FOR IWIS')
@@ -901,6 +928,25 @@ ENDIF
 !              ----------------------------
 
 IF (KWISA(1) == 3) THEN
+
+
+     IF (NPROC > 1 .AND. LSLONDEM_ACTIVE) THEN
+
+!      CALL GSTATS(8,2)
+!      CALL GSTATS(89,0)
+
+       CALL SLCOMM2(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
+        &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
+        &NFLDSLB1,PB1)
+
+!      CALL GSTATS(89,1)
+!      CALL GSTATS(8,3)
+
+       CALL SLEXTPOL2(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+        &NFLDSLB1,PB1,RPARSL1)
+
+     ENDIF
+
 
   IF (KCUD == 1) THEN
 
@@ -1270,22 +1316,36 @@ IF (KWISA(1) == 3) THEN
          &,PQSLP,PQPF)
       ENDIF
 !     * Prognostic ozone equation.
-      IF(LDGPO3) THEN
-        IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
-          CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-           &,KFLDN,KFLDX &
-           &,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
-           &,PO3SL,PO3F)
-        ELSEIF(LDQMV) THEN
-          CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-           &,KFLDN,KFLDX &
-           &,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
-           &,PO3SL,PO3F)
+      IF(LDADVO3) THEN
+        IF (LDHVO3) THEN
+          IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
+            CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+             &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVDERW &
+             &,ZHVW,PO3SL,PO3F)
+          ELSEIF(LDQMV) THEN
+            CALL LAIHVTQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+             &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVDERW &
+             &,ZHVW,PO3SL,PO3F)
+          ELSE
+            CALL LAIHVTQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+             &,KFLDN &
+             &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVDERW &
+             &,ZHVW,PO3SL,PO3F)
+          ENDIF
         ELSE
-          CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-           &,KFLDN,KFLDX &
-           &,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
-           &,PO3SL,PO3F)
+          IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
+            CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+             &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
+             &,PO3SL,PO3F)
+          ELSEIF(LDQMV) THEN
+            CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+             &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
+             &,PO3SL,PO3F)
+          ELSE
+            CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+             &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
+             &,PO3SL,PO3F)
+          ENDIF
         ENDIF
         IF(LDSLPHY) THEN
           CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
@@ -1367,8 +1427,8 @@ IF (KWISA(1) == 3) THEN
       ENDIF
 !     * Passive scalar equation.
       DO JVAR=1,KFPASS
-        IFLDN=KFLDN+(JVAR-1)*(KFLEV+2)
-        IF (LDHVSV) THEN
+       IFLDN=KFLDN+(JVAR-1)*(KFLEV+2)
+	IF (LDHVSV) THEN
           IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
             CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
              &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVDERW &
@@ -1821,7 +1881,7 @@ IF (KWISA(1) == 3) THEN
          &,PQSLP,PQPF)
       ENDIF
 !     * Prognostic ozone equation.
-      IF(LDGPO3) THEN
+      IF(LDADVO3) THEN
         IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
           CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
            &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX &
@@ -1965,7 +2025,7 @@ IF (KWISA(1) == 3) THEN
         ENDIF
       ENDIF
 !     * Vertical residual advections for prognostic ozone equation.
-      IF(LDGPO3) THEN
+      IF(LDADVO3) THEN
         IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
           CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
            &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX &
@@ -2096,8 +2156,39 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+!*       6.    ORIGIN POINT INTERPOLATIONS.
+!              ----------------------------
+!  (U and V only; used in adjoint of semi-Lagrangian. Assumes NWLAG=3,
+!  simple cubic and linear interpolations)
+
+IF (KWISA(1) == 4) THEN
+
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+    &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
+    &,PUSL,PUF)
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+    &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
+    &,PVSL,PVF)
+!       Save PUF,PVF in case of refined treatment of
+!       Coriolis term and lagged physics in 2TL scheme:
+  PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
+  PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
+  CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+    &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+    &,PUSL2,ZUF)
+  CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+    &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+    &,PVSL2,ZVF)
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
+      PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
 RETURN
 END SUBROUTINE LARCIN
-
-
-

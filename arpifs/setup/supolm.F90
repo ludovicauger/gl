@@ -112,6 +112,8 @@ IF (.NOT.LMESSP) THEN
 ! Distributed memory version parallelised by distributing latitudes
 
 ELSE
+
+!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JGL,JN,JM,DLPOL,INM,IGLLOC)
   DO JGL=NLATLS(MYSETW),NLATLE(MYSETW)
     DO JN=0,NTMAX+1
       DO JM=0,NTMAX+1
@@ -128,6 +130,8 @@ ELSE
       ENDDO
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
+
 ENDIF
 
 !     ------------------------------------------------------------------

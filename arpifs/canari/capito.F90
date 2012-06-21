@@ -2,8 +2,21 @@ SUBROUTINE CAPITO( KUNIT , LDONAO )
 !****----------------------------------------------------------------
 !**** CAPITO : Impressions d'informations  sur le chargement  des
 !**** ------   observations en memoire centrale
-!**** called by CAMELO
 !****----------------------------------------------------------------
+!
+!  Called by CAMELO
+!
+!  Modifications :  - LG 03/00 rms for snow added
+!
+!  Arguments d'entree :
+!  ------------------
+!    KUNIT  : unite logique du fichier pour les impressions
+!    LDONAO : logique indiquant si le chargement des obs. a ete demande
+!
+!  COMMON utilises    :   QAOBEX   - QAETEO   - QABOIT   - QACTDO
+!  ---------------        YOMCST   - YOMLUN   - YOMCMDDR - YOMOBA
+!                         YOMRIP   - YOMOCTP  - YOMDIMO
+!--------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
@@ -39,24 +52,11 @@ USE YOMMP    , ONLY : NPRCIDS  ,NCOSTLAG ,MYSENDG ,MYRECVG
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGCOST
 
-!--------------------------------------------------------------------
-!  Arguments d'entree   :
-!  ------------------
-!    KUNIT  : unite logique du fichier pour les impressions
-!    LDONAO : logique indiquant si le chargement des obs. a ete demande
-
-!  COMMON utilises      : QAOBEX   - QAETEO   - QABOIT   - QACTDO
-!  ---------------        YOMCST   - YOMLUN   - YOMCMDDR - YOMOBA
-!                         YOMRIP   - YOMOCTP  - YOMDIMO
-!--------------------------------------------------------------------
-
 IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KUNIT
-
-
 
 LOGICAL   LDONAO,LLMPTO(JPNOTP)
 CHARACTER CLAQUE(JPNOTP)*16,CLONE(JPNOTP)*16,CLADAT*11
@@ -71,9 +71,10 @@ INTEGER_M :: IADO, IAN, IBUFRECV, IBUFSEND, IERR, IHALO,&
              &IRECV, IRECVID, ISEND, ISTD, ISZFDP, ITAG, &
              &ITAGR, J, J0, J1, JB, JO, JROC
 
-
 #include "qabitu.h"
 #include "fcobs.h"
+
+!--------------------------------------------------------------------
 
 IBUFSEND = SIZE(ZCOMSEND)
 IBUFRECV = SIZE(ZCOMRECV)
@@ -246,7 +247,8 @@ IF ( LLMPTO(NSYNOP) ) THEN
   WRITE (KUNIT,1201)
   WRITE (KUNIT,1212)ECTERO(NSYNOP,1,1,1)/RG,&
    &ECTERO(NSYNOP,1,2,1),ECTERO(NSYNOP,1,3,1),&
-   &ECTERO(NSYNOP,1,4,1)
+   &ECTERO(NSYNOP,1,4,1),&   
+   &ECTERO(NSYNOP,1,6,1)
   WRITE (KUNIT,1213)ECTERO(NSYNOP,2,1,1)/RG,&
    &ECTERO(NSYNOP,2,2,1),ECTERO(NSYNOP,2,3,1),&
    &ECTERO(NSYNOP,2,4,1),ECTERO(NSYNOP,2,5,1)
@@ -365,12 +367,13 @@ ENDIF
        &'          en degres',/,'             vent             ',&
        &'       en m/s',/,'             humidite relative      ',&
        &' de 0 a 1',/,'             epaisseur de couche     en m',&
-       &/,'             SST                     en degres')
+       &/,'             SST                     en degres',&
+       &/,'             quantite de neige       en kg/m**2')
 
 1211 FORMAT(/'  Messages SYNOP, SHIP, etc...   (NSYNOP)',/,&
          &'  ----------------------------')
-1201 FORMAT(30X,'Z        T        u/v      Hu       SST')
-1212 FORMAT('           SYNOP       ',4F9.2)
+1201 FORMAT(30X,'Z        T       u/v      Hu       SST      SN')
+1212 FORMAT('           SYNOP       ',4F9.2,'         ',F9.2)
 1213 FORMAT('           SHIP        ',5F9.2)
 
 1221 FORMAT(/,'  Messages AIREP   (NAIREP)',/,'  --------------',/,&
@@ -384,11 +387,11 @@ ENDIF
            &'  pression en hPa   1000   950   900   850   800   700',&
            &'   600   500   400   300   250   200   150   100',&
            &'    70    50    30    20    10')
-1232 FORMAT('     METEOSAT    ',19F6.2)
-1233 FORMAT('       GOES      ',19F6.2)
-1234 FORMAT('  sat. japonais  ',19F6.2)
-1235 FORMAT('   sat. indien   ',19F6.2)
-1236 FORMAT('   autres sat.   ',19F6.2)
+1232 FORMAT('     METEOSAT     ',19F6.2)
+1233 FORMAT('       GOES       ',19F6.2)
+1234 FORMAT('  sat. japonais   ',19F6.2)
+1235 FORMAT('   sat. indien    ',19F6.2)
+1236 FORMAT('   autres sat.    ',19F6.2)
 
 1241 FORMAT(/,'  Messages DRIBU  (NDRIBU)',/,'  --------------')
 1242 FORMAT(30X,'Z        T       u/v      SST',/,&
@@ -398,18 +401,18 @@ ENDIF
            &'  pression en hPa   1000   950   900   850   800   700',&
            &'   600   500   400   300   250   200   150   100',&
            &'    70    50    30    20    10')
-1252 FORMAT('       Z         ',19F6.2)
-1253 FORMAT('       T         ',19F6.2)
-1254 FORMAT('      u/v        ',19F6.2)
-1255 FORMAT('       Hu        ',19F6.2)
-1261 FORMAT(/,'  Messages PILOT   (NPILOT)',/,'  --------------',&
+1252 FORMAT('       Z          ',19F6.2)
+1253 FORMAT('       T          ',19F6.2)
+1254 FORMAT('      u/v         ',19F6.2)
+1255 FORMAT('       Hu         ',19F6.2)
+1261 FORMAT(/,'  Messages PILOT   (NPILOT)',/,'  --------------',/,&
            &'  pression en hPa   1000   950   900   850   800   700',&
            &'   600   500   400   300   250   200   150   100',&
            &'    70    50    30    20    10')
-1262 FORMAT('      u/v        ',19F6.2)
+1262 FORMAT('      u/v         ',19F6.2)
 1271 FORMAT(/,'  Messages SATEM  (NSATEM)',/,'  -------------- ')
-1274 FORMAT('      humidite ',/,'      -------- ',/,&
-           &' 1000/700700/500500/300 ',/,3(F8.2,2X))
+1274 FORMAT(/,'      humidite    1000/700 700/500 500/300 ',&
+           &/,'                 ',3(F8.2,2X))
 !--------------------------------------------------------------------
 RETURN
 END SUBROUTINE CAPITO

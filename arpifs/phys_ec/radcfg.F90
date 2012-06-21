@@ -11,7 +11,6 @@ SUBROUTINE RADCFG(KST,KEND,KGL1,KGL2,KPROC &
                  &,PQICE  ,PQLI   ,PQRAIN ,PRAINT &
                  &)
 
-
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSA    ,NFLEV    ,NFLEVG   ,NPROMA
@@ -32,11 +31,12 @@ USE YOMOZODM , ONLY : TOZ2DDM  ,TOZ3DBDM
 USE PTRSLB2  , ONLY : MSLB2T9  ,MSLB2Q9  ,MSLB2L9  ,MSLB2I9  ,&
             &MSLB2A9  ,MSLB2SP9 ,MSLB2VVEL
 USE PTRGP0   , ONLY : MGP0
-USE PTRGP9   , ONLY : MGP9     ,MTSLNU9  ,MQLINU9  ,MFSNNU9  ,&
-            &MTRENU9  ,MWRENU9
-USE PTRGPD   , ONLY : MVFALBF  ,MVFEMISF ,MVFITM   ,MVFVEG   ,&
+USE PTRGP9   , ONLY : MGP9      ,MQLINU9  ,MFSNNU9  ,&
+            &MTRENU9  ,MWRENU9  ,MASNU9
+USE PTRGPD   , ONLY : MVFALBF  ,MVFEMISF ,MVFITM   ,&
             &MVNTOP   ,MVNBAS   ,MVNACPR  ,MVRCLFR  ,MVRCLLW  ,&
-            &MVRCLIW
+            &MVRCLIW  ,MVFTVH   ,MVFTVL   ,MVFCVH   ,MVFCVL   ,&
+            &MVFCI    ,MVFZ0F   ,MVDZ0F
 
 #ifdef DOC
 !**** *RADCFG* - Radiation calculations on fine grid
@@ -100,6 +100,8 @@ USE PTRGPD   , ONLY : MVFALBF  ,MVFEMISF ,MVFITM   ,MVFVEG   ,&
 !     Modifications.
 !     --------------
 !      Original : 94-12-5
+!      Modified : 99-03-26 P Viterbo: Tiling of the land-surface
+
 !     ------------------------------------------------------------------
 #endif
 
@@ -211,7 +213,6 @@ INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
 
-
 !     ------------------------------------------------------------------
 
 
@@ -220,8 +221,6 @@ END INTERFACE
 
 
 !*       1.1   INITIAL COMPUTATIONS
-
-!      print *,' Enter RADCFG ' 
 
 IPCT=KPCT
 IF(NSTEP > 0) THEN
@@ -259,13 +258,6 @@ CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,&
   &GPPBUF,NLENGPPB,NSTAGPPB(IPCT),KSTGLO,LIOGPP,&
   &ISTC,IENDC,NPCKFGP,NEXPBGP,PGP)
 
-!--------------------------------- pointer from soil humidity      
-!      IQLINU9 =KGPP+MQLINU9
-
-!--------------------------------- pointer from rain water and rain rate      
-
-
-
 IF(LLFSTEP) THEN
   DO JFLD=1,NGPP
     DO JROF=IST,IEND
@@ -273,7 +265,6 @@ IF(LLFSTEP) THEN
     ENDDO
   ENDDO
 ENDIF
-
 
 !     ------------------------------------------------------------------
 
@@ -324,21 +315,21 @@ RII0 = RIP0
 !*       4.   CALL PHYSICS
 !             -------------
 
-
 !*     4.1  CALL PHYSICS NECESSARY FOR RADINT
 
-!      print *,' RADCFG just before RADPAR '
 CALL RADPAR (IST,IEND,NPROMA,NCSS,NVRADF &
-  &,1,NFLEVG,KPROC,NSTART,NSTEP &
+  &,1,NFLEVG,NSTART,NSTEP &
 ! - INPUT
   &,PPRE9   ,PPRE9F &
   &,PB2(1,MSLB2T9,IB2) ,PB2(1,MSLB2Q9,IB2)&
   &,PB2(1,MSLB2L9,IB2) ,PB2(1,MSLB2I9,IB2) ,PB2(1,MSLB2A9,IB2)&
-  &,PGP(1,MFSNNU9)     ,PGP(1,MTSLNU9)     ,PGP(1,MWRENU9)&
-  &,PGP(1,MTRENU9)     ,PGP(1,MQLINU9)     ,PB2(1,MSLB2VVEL,IB2)&
-  &,PGP(1,MVFALBF)     ,PGP(1,MVFEMISF)&
-  &,PGP(1,MVFITM)      ,PGP(1,MVFVEG)&
-  &,PMU0M &
+  &,PGP(1,MFSNNU9)     ,PGP(1,MTRENU9)&
+  &,PGP(1,MWRENU9)     ,PGP(1,MQLINU9)     ,PB2(1,MSLB2VVEL,IB2)&
+  &,PGP(1,MVFALBF)     ,PGP(1,MASNU9)      ,PGP(1,MVFEMISF)&
+  &,PGP(1,MVFITM)      ,PMU0M              ,PGEMU &
+  &,PGP(1,MVFZ0F)&
+  &,PGP(1,MVFTVH)      ,PGP(1,MVFTVL)&
+  &,PGP(1,MVFCVH)      ,PGP(1,MVFCVL)      ,PGP(1,MVFCI)&
 ! - UPDATED
   &,PGP(1,MVNTOP)      ,PGP(1,MVNBAS)      ,PGP(1,MVNACPR)&
 ! - OUTPUT
@@ -346,9 +337,8 @@ CALL RADPAR (IST,IEND,NPROMA,NCSS,NVRADF &
   &,PNEB    ,PQICE  ,PQLI   ,PQSAT &
   &,PCCC    ,PHCC   ,PLCC   ,PMCC   ,PTCC  &
   &,PEMIR   ,PEMIW  ,PEMIT &
-  &,PGP(1,MVRCLFR)  ,PGP(1,MVRCLLW) ,PGP(1,MVRCLIW)      )
-
-!      print *,' RADCFG just after RADPAR '
+  &,PGP(1,MVRCLFR)  ,PGP(1,MVRCLLW) ,PGP(1,MVRCLIW)&
+  &,PGP(1,MVDZ0F)      )
 
 ! -- temporary
 DO JK=1,NFLEV
@@ -357,8 +347,6 @@ DO JK=1,NFLEV
     PRAINT(JL,JK)=_ZERO_
   ENDDO
 ENDDO
-
-
 
 !     ------------------------------------------------------------------
 

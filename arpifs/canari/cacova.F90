@@ -4,6 +4,7 @@ SUBROUTINE CACOVA( KTASK , LDFLAI, KNLX  , PLAT  , PLON  , PRESS ,&
 !****------------------------------------------------------------------------
 !**** CACOVA : Calcul des valeurs absolues des correlations et "covariances".
 !**** called by CASELA
+!     modif  : LG 03/00 p.2.7 for snow added
 !****------------------------------------------------------------------------
 !  But : Calcul des valeurs absolues des correlations et des
 !  ---   "covariances" entre les erreurs du guess en un point donne
@@ -60,8 +61,10 @@ SUBROUTINE CACOVA( KTASK , LDFLAI, KNLX  , PLAT  , PLON  , PRESS ,&
 
 USE YOMCT0   , ONLY : NTASKS
 USE QAPABL   , ONLY : JPKZMA
+! lg JPPXSN
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPPXZ    ,JPPXT    ,&
-            &JPPXU    ,JPPXV    ,JPPXHU   ,JPPXST   ,JPPYZ    ,&
+            &JPPXU    ,JPPXV    ,JPPXHU   ,JPPXST   ,JPPXSN   ,&
+            &JPPYZ    ,&
             &JPPYT    ,JPPYU    ,JPPYV    ,JPPYDZ   ,JPPYHU   ,&
             &JPPYST   ,JPPXU1   ,JPPXV1   ,JPPXT2   ,JPPXH2   ,&
             &JPPYU1   ,JPPYV1   ,JPPYT2   ,JPPYH2   ,JPPYSN
@@ -72,7 +75,7 @@ USE YOMOBA   , ONLY : ROBSAR
 USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOSST   ,QRMU     ,&
                      &QRNU     ,QPOHHU   ,QPOVZ    ,QPOVH    ,&
                      &QPOHT2   ,QPOHH2   ,QPOVORBL ,QPODIVBL ,&
-                     &QNUBL    ,QKPBL
+                     &QNUBL    ,QKPBL    ,QPOHSN 
 
 
 IMPLICIT NONE
@@ -100,7 +103,8 @@ INTEGER_M :: IAD, IADO, IADP, ILFW, ILRIW, IPRE, JIP,&
 REAL_B :: PKZ1, ZH2DIV, ZH2HU, ZH2SST, ZH2Z, ZKH, ZKZ,&
           &ZLAT, ZLIMB, ZLIMH, ZLON, ZMU, ZNU2, ZPRESS, &
           &ZSINUS, ZZPPRRSS,&
-          &ZH2T2,ZH2H2,ZH2VORBL,ZH2DIVBL,ZNU2BL,ZKPBL  
+          &ZH2T2,ZH2H2,ZH2VORBL,ZH2DIVBL,ZNU2BL,ZKPBL , &
+          &ZH2SN 
 
 
 #include "fcobs.h"
@@ -137,6 +141,7 @@ ZMU    = QRMU(KIV,KTASK)
 ZH2SST = QPOSST(KTASK) ** 2
 ZH2T2  = QPOHT2(KTASK) ** 2
 ZH2H2  = QPOHH2(KTASK) ** 2
+ZH2SN  = QPOHSN(KTASK) ** 2
 ZH2VORBL = QPOVORBL(KTASK) ** 2
 ZH2DIVBL = QPODIVBL(KTASK) ** 2
 ZNU2BL   = QNUBL(KTASK) **2
@@ -395,39 +400,56 @@ IF ( LDFLAI(JPPXST) ) THEN
     PCOREL(IY,IX,1) = FRHSTST(PDSELS(IPRE,JSEL),ZH2SST)
   ENDDO
 ENDIF
-! - 2.7  predictant T2m et predicteurs
+!lg
+!  - 2.7 -  predictant SN et predicteurs
+!           -----------------------------
+
+IF ( LDFLAI(JPPXSN) ) THEN
+  IX = IX + 1
+  IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
+     &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
+     &+KNSELS(JPPYST)
+  IPRE = JPPYSN
+  DO JSEL = 1 , KNSELS(IPRE)
+    IY  = IY + 1
+    PCOREL(IY,IX,1) = FRHSNSN(PDSELS(IPRE,JSEL),ZH2SN)
+  ENDDO
+ENDIF
+
+! - 2.8  predictant T2m et predicteurs
 !        -----------------------------
 IF ( LDFLAI(JPPXT2) ) THEN
   IX = IX + 1
   IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
      &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
-     &+KNSELS(JPPYST)
+     &+KNSELS(JPPYST)+KNSELS(JPPYSN)
   IPRE = JPPYT2
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHT2T2(PDSELS(IPRE,JSEL),ZH2T2)
   ENDDO
 ENDIF
-! - 2.8  predictant H2m et predicteurs
+! - 2.9  predictant H2m et predicteurs
 !        -----------------------------
 IF ( LDFLAI(JPPXH2) ) THEN
   IX = IX + 1
   IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
      &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
-     &+KNSELS(JPPYST)+KNSELS(JPPYT2)
+     &+KNSELS(JPPYST)+KNSELS(JPPYSN)+KNSELS(JPPYT2)
   IPRE = JPPYH2
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHH2H2(PDSELS(IPRE,JSEL),ZH2H2)
   ENDDO
 ENDIF
-! - 2.9  predictant U10m et predicteurs
+! - 2.10  predictant U10m et predicteurs
 !        ------------------------------
 IF ( LDFLAI(JPPXU1) ) THEN
   IX = IX + 1
   IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
      &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
-     &+KNSELS(JPPYST)+KNSELS(JPPYT2)+KNSELS(JPPYH2)
+     &+KNSELS(JPPYST)+KNSELS(JPPYSN)+KNSELS(JPPYT2)&
+     &+KNSELS(JPPYH2)
   IPRE = JPPYU1
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
@@ -443,13 +465,14 @@ IF ( LDFLAI(JPPXU1) ) THEN
      &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
 ENDIF
-! - 2.10  predictant V10m et predicteurs
+! - 2.11  predictant V10m et predicteurs
 !         ------------------------------
 IF ( LDFLAI(JPPXV1) ) THEN
   IX = IX + 1
   IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
      &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
-     &+KNSELS(JPPYST)+KNSELS(JPPYT2)+KNSELS(JPPYH2)
+     &+KNSELS(JPPYST)+KNSELS(JPPYSN)+KNSELS(JPPYT2)&
+     &+KNSELS(JPPYH2)
   IPRE = JPPYU1
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1

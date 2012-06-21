@@ -74,8 +74,13 @@ SAVE
 ! VFVRLAN - anisotropy of the sub-grid scale orography
 ! VFVRLDI - angle of the direction of orography with the x axis
 ! VFSIG   - characteristic orographic slope                      (ECMWF)
-! VFASQ   - apparent surface spec. humidity (not climatological) (ECMWF)
 ! VFLZ0H  - logarithm of roughness length for heat               (ECMWF)
+! VFCVL   - low vegetation cover                                 (ECMWF) 
+! VFCVH   - high vegetation cover                                (ECMWF)
+! VFTVL   - low vegetation type                                  (ECMWF)
+! VFTVH   - high vegetation cover                                (ECMWF)
+! VFCI    - sea ice fraction                                     (ECMWF)
+! VFSST   - (open) sea surface temperature                       (ECMWF)
 ! VFZ0RLF - gravity * vegetation roughness length                 (DMN)
 ! VFALBSF - soil shortwave albedo                                (DMN)
 ! VFCONT  - fraction of land                                    (DMN)
@@ -119,6 +124,8 @@ SAVE
 ! VREMTD  - downword longwave emmisivity            (ECMWF)
 ! VREMTU  - upward longwave emmisivity              (ECMWF)
 ! VRTRSW  - net shortwave tranmissivity             (ECMWF)
+! VREMTC  - clear-sky longwave emmisivity           (ECMWF)
+! VRTRSC  - net clear-sky shortwave tranmissivity   (ECMWF)
 
 ! VDLSP   - large scale precipitation               (ECMWF)
 ! VDCP    - convective precipitation                (ECMWF)
@@ -163,6 +170,21 @@ SAVE
 ! VDTCO3  - total column ozone                      (ECMWF)
 ! VDSSRD  - surface solar radiation downward        (ECMWF)
 ! VDSTRD  - surface thermal radiation downward      (ECMWF)
+! VDBLH   - boundary layer height                   (ECMWF)
+! VDSUND  - sunshine duration                       (ECMWF)
+! VDEWSSTL - U-stress for each tile                 (ECMWF)
+! VDNSSSTL - V-stress for each tile                 (ECMWF)
+! VDSSHFTL - surface sensible heat flux for each tile (ECMWF)
+! VDETL   -  surface evaporation for each tile      (ECMWF)
+! VDSKTTL - skin temperature for each tile          (ECMWF)
+! VDTTRC  - top thermal radiation clear sky         (ECMWF)
+! VDTSRC  - top solar radiation clear sky           (ECMWF)
+! VDSTRC  - surface thermal radiation clear sky     (ECMWF)
+! VDSSRC  - surface solar radiation clear sky       (ECMWF)
+! VDES    - evaporation of snow                     (ECMWF)
+! VDSMLT  - snow melt                               (ECMWF)
+! VD10FG  - gust at 10 m level                      (ECMWF)
+! VDLSPF  - large scale precipitation fraction      (ECMWF)
 
 ! VXTSC   - climatological surface temperature
 ! VXWSC   - climatological surface moisture
@@ -195,7 +217,6 @@ SAVE
 !     REAL VFVRLAN(NPROMA)
 !     REAL VFVRLDI(NPROMA)
 !     REAL VFSIG  (NPROMA)
-!     REAL VFASQ  (NPROMA)
 !     REAL VFLZ0H (NPROMA)
 !     REAL VFZ0RLF(NPROMA)
 !     REAL VFALBSF(NPROMA)
@@ -240,6 +261,8 @@ SAVE
 !     REAL VREMTD (NPROMA,0:NFLEV)
 !     REAL VREMTU (NPROMA,0:NFLEV)
 !     REAL VRTRSW (NPROMA,0:NFLEV)
+!     REAL VREMTC (NPROMA,0:NFLEV)
+!     REAL VRTRSC (NPROMA,0:NFLEV)
 !     REAL VRCLFR (NPROMA,0:NFLEV)
 !     REAL VRCLLW (NPROMA,0:NFLEV)
 !     REAL VRCLIW (NPROMA,0:NFLEV)
@@ -322,8 +345,12 @@ INTEGER_M :: MVFVEG
 INTEGER_M :: MVFVRLAN
 INTEGER_M :: MVFVRLDI
 INTEGER_M :: MVFSIG
-INTEGER_M :: MVFASQ
 INTEGER_M :: MVFLZ0H
+INTEGER_M :: MVFCVL
+INTEGER_M :: MVFCVH
+INTEGER_M :: MVFTVL
+INTEGER_M :: MVFTVH
+INTEGER_M :: MVFCI
 INTEGER_M :: MVVIVEG
 INTEGER_M :: MVVRSMIN
 INTEGER_M :: MVVARG
@@ -356,6 +383,8 @@ INTEGER_M :: MVUSD
 INTEGER_M :: MVREMTD
 INTEGER_M :: MVREMTU
 INTEGER_M :: MVRTRSW
+INTEGER_M :: MVREMTC
+INTEGER_M :: MVRTRSC
 INTEGER_M :: MVRCLFR
 INTEGER_M :: MVRCLLW
 INTEGER_M :: MVRCLIW
@@ -403,6 +432,21 @@ INTEGER_M :: MVDTCWV
 INTEGER_M :: MVDTCO3
 INTEGER_M :: MVDSSRD
 INTEGER_M :: MVDSTRD
+INTEGER_M :: MVDBLH
+INTEGER_M :: MVDSUND
+INTEGER_M :: MVDEWSSTL
+INTEGER_M :: MVDNSSSTL
+INTEGER_M :: MVDSSHFTL
+INTEGER_M :: MVDETL
+INTEGER_M :: MVDSKTTL
+INTEGER_M :: MVDTTRC
+INTEGER_M :: MVDTSRC
+INTEGER_M :: MVDSTRC
+INTEGER_M :: MVDSSRC
+INTEGER_M :: MVDES  
+INTEGER_M :: MVDSMLT
+INTEGER_M :: MVD10FG
+INTEGER_M :: MVDLSPF
 INTEGER_M :: MVCLIX
 INTEGER_M :: MVXTSC
 INTEGER_M :: MVXWSC

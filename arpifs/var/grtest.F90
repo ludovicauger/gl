@@ -314,16 +314,16 @@ ELSE
     ZT2SMA=(ZFABUF(IBEST+2)-ZF0-ZABUF(IBEST+2)*ZDF0)&
      &*_TWO_/(ZABUF(IBEST+2)**2)
     WRITE(KOUT,*) 'GRTEST small-scale Taylor estimate of ','d2f=',ZT2SMA
+    ZREF=(ABS(ZT2SMA)+ABS(ZT2))/_TWO_
+    IF(ZREF > TINY(ZREF))THEN
+      IF(ABS(ZT2SMA-ZT2)/ZREF > 1.E-4_JPRB)THEN
+        WRITE(KOUT,*) 'GRTEST WARNING: small- and large scale ',&
+         &' d2f estimates disagree.'
+      ENDIF
+    ENDIF
   ENDIF
 !           Last T2/TC3 are still in ZT2/ZTC3
   WRITE(KOUT,*) 'GRTEST large-scale Taylor estimate of ','d2f=',ZT2
-  ZREF=(ABS(ZT2SMA)+ABS(ZT2))/_TWO_
-  IF(ZREF > TINY(ZREF))THEN
-    IF(ABS(ZT2SMA-ZT2)/ZREF > 1.E-4_JPRB)THEN
-      WRITE(KOUT,*) 'GRTEST WARNING: small- and large scale ',&
-       &' d2f estimates disagree.'
-    ENDIF
-  ENDIF
   IF(ABS(ZT2) > SQRT(TINY(ZT2)))THEN
     WRITE(KOUT,*) 'GRTEST large-scale d3f/d2f=',ZT3/ZT2
     IDIG=INT(-LOG(ABS(ZT3/ZT2)+TINY(ZT3))/LOG(10._JPRB)+_ONE_)

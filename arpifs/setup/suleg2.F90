@@ -4,7 +4,7 @@ SUBROUTINE SULEG2(PNM)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULLEG
-USE YOMCT0   , ONLY : NQUAD    ,LIOLPOL
+USE YOMCT0   , ONLY : LIOLPOL
 USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSPOLEG  ,NTMAX    ,NLEI3
 USE YOMLEG   , ONLY : RPNM     ,RW       ,RMU      ,R1MU2    ,&
             &R1MUI    ,R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,&
@@ -120,7 +120,7 @@ ENDIF
 !*       7.    WRITE OUT LEGENDRE POLONOMIALS ON EXTERNAL LFI FILE.
 !              ----------------------------------------------------
 
-IF (LWRLEG.AND.NQUAD == 1) THEN
+IF (LWRLEG) THEN
   WRITE(UNIT=CLLFI,FMT='(''PNM'',I3.3,''_'',I3.3)') NTMAX,NSMAX
   WRITE(UNIT=NULOUT,FMT='('' LEGENDRE POLYNOMIALS WRITTEN ON FILE '')')
 

@@ -1,7 +1,6 @@
 include ../build/config.$(ARCH)
 include ../build/options.$(ARCH)
 
-CP_OPT	=	-Iinclude
 
 #
 # Only the following SOURCE-files will be brought into the library

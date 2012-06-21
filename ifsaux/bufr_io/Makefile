@@ -3,7 +3,6 @@ IFS	=	bufr_io.a
 include ../build/config.$(ARCH)
 include ../build/options.$(ARCH)
 
-CP_OPT	=	-Iinclude
 
 #SOURCE	=\
 #bufr_close.F bufr_open.F bufr_read.F bufr_rewind.F bufr_write.F

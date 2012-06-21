@@ -127,31 +127,36 @@ CHARACTER*16 CNSSW   ; INTEGER :: NBSSW   !Surface soil wetness
 CHARACTER*16 CNDSW   ; INTEGER :: NBDSW   !Deep soil wetness
 CHARACTER*16 CNFSSW  ; INTEGER :: NBFSSW  !Frozen superficial soil wetness
 CHARACTER*16 CNFDSW  ; INTEGER :: NBFDSW  !Frozen deep soil wetness
-CHARACTER*16 CNRDSW  ; INTEGER :: NBRDSW  !Climatological relative surface soil wetness
-CHARACTER*16 CNCSSW  ; INTEGER :: NBCSSW  !Climatological relative deep soil wetness
-CHARACTER*16 CNCDSW  ; INTEGER :: NBCDSW  !Snow depth
-CHARACTER*16 CNSD    ; INTEGER :: NBSD    !Surface roughness (times g)
-CHARACTER*16 CNSR    ; INTEGER :: NBSR    !Roughness length of the bare surface (times g)
-CHARACTER*16 CNBSR   ; INTEGER :: NBBSR   !Albedo
-CHARACTER*16 CNAL    ; INTEGER :: NBAL    !Emissivity
-CHARACTER*16 CNEMIS  ; INTEGER :: NBEMIS  !Standart deviation of orography (times g)
-CHARACTER*16 CNSDOG  ; INTEGER :: NBSDOG  !percentage of vegetation
-CHARACTER*16 CNVEG   ; INTEGER :: NBVEG   !percentage of land
-CHARACTER*16 CNLAN   ; INTEGER :: NBLAN   !Anisotropy coefficient of topography
-CHARACTER*16 CNACOT  ; INTEGER :: NBACOT  !Direction of the principal axis of the topography
-CHARACTER*16 CNDPAT  ; INTEGER :: NBDPAT  !Type of vegetation
+CHARACTER*16 CNRDSW  ; INTEGER :: NBRDSW  !Climatology relaxation relative soil wetness
+CHARACTER*16 CNCSSW  ; INTEGER :: NBCSSW  !Climatology relative surface soil wetness
+CHARACTER*16 CNCDSW  ; INTEGER :: NBCDSW  !Climatology relative deep soil wetness
+CHARACTER*16 CNSD    ; INTEGER :: NBSD    !Snow depth
+CHARACTER*16 CNSR    ; INTEGER :: NBSR    !Surface roughness (times g)
+CHARACTER*16 CNBSR   ; INTEGER :: NBBSR   !Roughness length of the bare surface (times g)
+CHARACTER*16 CNAL    ; INTEGER :: NBAL    !Albedo
+CHARACTER*16 CNEMIS  ; INTEGER :: NBEMIS  !Emissivity
+CHARACTER*16 CNSDOG  ; INTEGER :: NBSDOG  !Standart deviation of orography (times g)
+CHARACTER*16 CNVEG   ; INTEGER :: NBVEG   !percentage of vegetation
+CHARACTER*16 CNLAN   ; INTEGER :: NBLAN   !percentage of land
+CHARACTER*16 CNACOT  ; INTEGER :: NBACOT  !Anisotropy coefficient of topography
+CHARACTER*16 CNDPAT  ; INTEGER :: NBDPAT  !Direction of the principal axis of the topography
 CHARACTER*16 CNIVEG  ; INTEGER :: NBIVEG  !Stomatal minimum resistance
-CHARACTER*16 CNRSMIN ; INTEGER :: NBRSMIN !Silt Percentage within soil
-CHARACTER*16 CNARG   ; INTEGER :: NBARG   !Percentage of sand within soil
-CHARACTER*16 CNSAB   ; INTEGER :: NBSAB   !Soil Depth
-CHARACTER*16 CND2    ; INTEGER :: NBD2    !Leaf area index
-CHARACTER*16 CNLAI   ; INTEGER :: NBLAI   !Resistance to evapotranspiration
-CHARACTER*16 CNHV    ; INTEGER :: NBHV    !Roughness length for heat (times g)
-CHARACTER*16 CNZ0H   ; INTEGER :: NBZ0H   !Interception content
-CHARACTER*16 CNIC    ; INTEGER :: NBIC    !Surface snow albedo
-CHARACTER*16 CNALSN  ; INTEGER :: NBALSN  !Surface snow density
-CHARACTER*16 CNSNDE  ; INTEGER :: NBSNDE  !Surface albedo for non snowed areas
-CHARACTER*16 CNBAAL  ; INTEGER :: NBBAAL  !Frozen deep soil water
+CHARACTER*16 CNRSMIN ; INTEGER :: NBRSMIN !Stomatal minimum resistance
+CHARACTER*16 CNARG   ; INTEGER :: NBARG   !Silt Percentage within soil
+CHARACTER*16 CNSAB   ; INTEGER :: NBSAB   !Percentage of sand within soil
+CHARACTER*16 CND2    ; INTEGER :: NBD2    !Soil Depth
+CHARACTER*16 CNLAI   ; INTEGER :: NBLAI   !Leaf area index
+CHARACTER*16 CNHV    ; INTEGER :: NBHV    !Resistance to evapotranspiration
+CHARACTER*16 CNZ0H   ; INTEGER :: NBZ0H   !Roughness length for heat (times g)
+CHARACTER*16 CNIC    ; INTEGER :: NBIC    !Interception content
+CHARACTER*16 CNALSN  ; INTEGER :: NBALSN  !Surface snow albedo
+CHARACTER*16 CNSNDE  ; INTEGER :: NBSNDE  !Surface snow density
+CHARACTER*16 CNBAAL  ; INTEGER :: NBBAAL  !Albedo of the bare surface
+CHARACTER*16 CNPSRHU ; INTEGER :: NBPSRHU !Surface relative moisture
+CHARACTER*16 CNPADOU ; INTEGER :: NBPADOU !U-component of vector anisotropy
+CHARACTER*16 CNPADOV ; INTEGER :: NBPADOV !V-component of vector anisotropy
+CHARACTER*16 CNPCAAG ; INTEGER :: NBPCAAG !Analysed RMS of geopotential (out of CANARI)
+CHARACTER*16 CNPCAPG ; INTEGER :: NBPCAPG !Forecasted RMS of geopotential (out of CANARI)
 CHARACTER*16 CNSTL1  ; INTEGER :: NBSTL1  !?
 CHARACTER*16 CNSTL2  ; INTEGER :: NBSTL2  !?
 CHARACTER*16 CNSTL3  ; INTEGER :: NBSTL3  !?
@@ -166,7 +171,6 @@ CHARACTER*16 CNANOR  ; INTEGER :: NBANOR  !?
 CHARACTER*16 CNSLOR  ; INTEGER :: NBSLOR  !?
 CHARACTER*16 CNLSRH  ; INTEGER :: NBLSRH  !?
 CHARACTER*16 CNSRC   ; INTEGER :: NBSRC   !?
-CHARACTER*16 CNASQ   ; INTEGER :: NBASQ   !?
 CHARACTER*16 CNSKT   ; INTEGER :: NBSKT   !?
 CHARACTER*16 CNLSP   ; INTEGER :: NBLSP   !?
 CHARACTER*16 CNCP    ; INTEGER :: NBCP    !?
@@ -211,38 +215,32 @@ CHARACTER*16 CNTCWV  ; INTEGER :: NBTCWV  !?
 CHARACTER*16 CNSSRD  ; INTEGER :: NBSSRD  !?
 CHARACTER*16 CNSTRD  ; INTEGER :: NBSTRD  !?
 CHARACTER*16 CNTCO3  ; INTEGER :: NBTCO3  !?
-CHARACTER*16 CNPSU1  ; INTEGER :: NBPSU1  !?
+CHARACTER*16 CNSUND  ; INTEGER :: NBSUND  !?
 CHARACTER*16 CNCHAR  ; INTEGER :: NBCHAR  !?
-CHARACTER*16 CNPSU3  ; INTEGER :: NBPSU3  !?
-CHARACTER*16 CNPSU4  ; INTEGER :: NBPSU4  !?
-CHARACTER*16 CNPSU5  ; INTEGER :: NBPSU5  !?
-CHARACTER*16 CNPSU6  ; INTEGER :: NBPSU6  !?
-CHARACTER*16 CNPSU7  ; INTEGER :: NBPSU7  !?
-CHARACTER*16 CNPSU8  ; INTEGER :: NBPSU8  !?
-CHARACTER*16 CNPSU9  ; INTEGER :: NBPSU9  !?
-CHARACTER*16 CNPSU10 ; INTEGER :: NBPSU10 !?
-CHARACTER*16 CNPSU11 ; INTEGER :: NBPSU11 !?
-CHARACTER*16 CNPSU12 ; INTEGER :: NBPSU12 !?
-CHARACTER*16 CNPSU13 ; INTEGER :: NBPSU13 !?
-CHARACTER*16 CNPSU14 ; INTEGER :: NBPSU14 !?
-CHARACTER*16 CNPSU15 ; INTEGER :: NBPSU15 !?
-CHARACTER*16 CNPSU16 ; INTEGER :: NBPSU16 !?
-CHARACTER*16 CNPSU17 ; INTEGER :: NBPSU17 !?
-CHARACTER*16 CNPSU18 ; INTEGER :: NBPSU18 !?
-CHARACTER*16 CNPSU19 ; INTEGER :: NBPSU19 !?
-CHARACTER*16 CNPSU20 ; INTEGER :: NBPSU20 !?
-CHARACTER*16 CNPSU21 ; INTEGER :: NBPSU21 !?
-CHARACTER*16 CNPSU22 ; INTEGER :: NBPSU22 !?
-CHARACTER*16 CNPSU23 ; INTEGER :: NBPSU23 !?
-CHARACTER*16 CNPSU24 ; INTEGER :: NBPSU24 !?
-CHARACTER*16 CNPSU25 ; INTEGER :: NBPSU25 !?
-CHARACTER*16 CNPSU26 ; INTEGER :: NBPSU26 !?
-CHARACTER*16 CNPSU27 ; INTEGER :: NBPSU27 !?
-CHARACTER*16 CNPSU28 ; INTEGER :: NBPSU28 !?
-CHARACTER*16 CNPSU29 ; INTEGER :: NBPSU29 !?
-CHARACTER*16 CNPSU30 ; INTEGER :: NBPSU30 !?
+CHARACTER*16 CNBLH   ; INTEGER :: NBBLH   !?
 CHARACTER*16 CNBV    ; INTEGER :: NBBV    !?
-
+CHARACTER*16 CNPVX2(JPOSVX2) ; INTEGER :: NBVX2(JPOSVX2) ! Extra surface fields
+CHARACTER*16 CNPFSU(JPOSFSU) ; INTEGER :: NBFSU(JPOSFSU) ! Free surface fields
+CHARACTER*16 CNCVL   ; INTEGER :: NBCVL   !Low vegetation cover
+CHARACTER*16 CNCVH   ; INTEGER :: NBCVH   !High vegetation cover
+CHARACTER*16 CNTVL   ; INTEGER :: NBTVL   !Low vegetation type
+CHARACTER*16 CNTVH   ; INTEGER :: NBTVH   !High vegetation type
+CHARACTER*16 CNCI    ; INTEGER :: NBCI    !Sea ice cover
+CHARACTER*16 CNASN   ; INTEGER :: NBASN   !Snow albedo
+CHARACTER*16 CNRSN   ; INTEGER :: NBRSN   !Snow density
+CHARACTER*16 CNSST   ; INTEGER :: NBSST   !Sea surface temperature
+CHARACTER*16 CNISTL1 ; INTEGER :: NBISTL1 !Ice surface temperature - layer 1
+CHARACTER*16 CNISTL2 ; INTEGER :: NBISTL2 !Ice surface temperature - layer 2
+CHARACTER*16 CNISTL3 ; INTEGER :: NBISTL3 !Ice surface temperature - layer 3
+CHARACTER*16 CNISTL4 ; INTEGER :: NBISTL4 !Ice surface temperature - layer 4
+CHARACTER*16 CNTSRC  ; INTEGER :: NBTSRC  !Top solar radiation clear sky
+CHARACTER*16 CNTTRC  ; INTEGER :: NBTTRC  !Top thermal radiation clear sky
+CHARACTER*16 CNSSRC  ; INTEGER :: NBSSRC  !Surface solar radiation clear sky
+CHARACTER*16 CNSTRC  ; INTEGER :: NBSTRC  !Surface thermal radiation clear sky
+CHARACTER*16 CNES    ; INTEGER :: NBES    !Evaporation of snow
+CHARACTER*16 CNSMLT  ; INTEGER :: NBSMLT  !Snow melt
+CHARACTER*16 CNLSPF  ; INTEGER :: NBLSPF  !large scale precipitation fraction
+CHARACTER*16 CN10FG  ; INTEGER :: NB10FG  !Wind gust at 10 m (max since previous pp)
 
 
 !     Surface Cumulated fluxes :
@@ -291,8 +289,10 @@ CHARACTER*16 CNCCVQ  ; INTEGER :: NBCCVQ  !Contribution of Convection to Q
 CHARACTER*16 CNCCVS  ; INTEGER :: NBCCVS  !Contribution of Convection to Cp.T
 CHARACTER*16 CNCTUQ  ; INTEGER :: NBCTUQ  !Contribution of Turbulence to Q
 CHARACTER*16 CNCTUS  ; INTEGER :: NBCTUS  !Contribution of Turbulence to Cp.T
-CHARACTER*16 CNCSOC  ; INTEGER :: NBCSOC  !CLEAR SKY SHORTWAVE RADIARIVE FLUX
-CHARACTER*16 CNCTHC  ; INTEGER :: NBCTHC  !CLEAR SKY LONGWAVE RADIATIVE FLUX
+CHARACTER*16 CNCSOC  ; INTEGER :: NBCSOC  !Surface clear sky shortwave radiative flux
+CHARACTER*16 CNCTSOC ; INTEGER :: NBCTSOC !Top clear sky shortwave radiative flux
+CHARACTER*16 CNCTHC  ; INTEGER :: NBCTHC  !Surface clear sky longwave radiative flux
+CHARACTER*16 CNCTTHC ; INTEGER :: NBCTTHC !Top clear sky longwave radiative flux
 CHARACTER*16 CNCSOP  ; INTEGER :: NBCSOP  !SURFACE PARALLEL SOLAR FLUX
 CHARACTER*16 CNCTOP  ; INTEGER :: NBCTOP  !TOP PARALLEL SOLAR FLUX
 CHARACTER*16 CNCSOD  ; INTEGER :: NBCSOD  !SURFACE DOWN SOLAR FLUX
@@ -305,6 +305,8 @@ CHARACTER*16 CNCDRU  ; INTEGER :: NBCDRU  !RUISELLEMENT DU RESERVOIR PROFOND
 CHARACTER*16 CNCIRU  ; INTEGER :: NBCIRU  !RUISELLEMENT DU RESERVOIR D'INTERCEPTION
 CHARACTER*16 CNCETP  ; INTEGER :: NBCETP  !FLUX D'EVAPOTRANSPIRATION
 CHARACTER*16 CNCTP   ; INTEGER :: NBCTP   !FLUX DE TRANSPIRATION
+CHARACTER*16 CNCCAPE ; INTEGER :: NBCCAPE !CAPE out of the model
+CHARACTER*16 CNCMOCO ; INTEGER :: NBCMOCO !MOCON out of the model
 
 
 
@@ -317,6 +319,7 @@ INTEGER_M :: NBITXDS(JPOSXFU), MNAMXDS(JPOSXFU)
 CHARACTER*16 CNXTCC  ; INTEGER :: NBXTCC  !Total Cloud cover
 CHARACTER*16 CNX10U  ; INTEGER :: NBX10U  !10 meters U
 CHARACTER*16 CNX10V  ; INTEGER :: NBX10V  !10 meters V
+CHARACTER*16 CNX10FF ; INTEGER :: NBX10FF !10 meters wind
 CHARACTER*16 CNX2T   ; INTEGER :: NBX2T   !2 meters Temerature
 CHARACTER*16 CNX2SH  ; INTEGER :: NBX2SH  !2 meters Specific Humidity
 CHARACTER*16 CNX2RH  ; INTEGER :: NBX2RH  !2 meters Relative Humidity
@@ -345,16 +348,12 @@ CHARACTER*16 CNXSSR  ; INTEGER :: NBXSSR  !Surface solar radiation
 CHARACTER*16 CNXSTR  ; INTEGER :: NBXSTR  !Surface Thermal radiation
 CHARACTER*16 CNXTSR  ; INTEGER :: NBXTSR  !Top Solar radiation
 CHARACTER*16 CNXTTR  ; INTEGER :: NBXTTR  !Top Thermal radiation
-CHARACTER*16 CNXUBL  ; INTEGER :: NBXUBL  !U at bottom level
-CHARACTER*16 CNXVBL  ; INTEGER :: NBXVBL  !V at bottom level
-CHARACTER*16 CNXTBL  ; INTEGER :: NBXTBL  !T at bottom level
-CHARACTER*16 CNXQBL  ; INTEGER :: NBXQBL  !Q at bottom level
-CHARACTER*16 CNXGBL  ; INTEGER :: NBXGBL  !Geopotential at bottom level
-CHARACTER*16 CNXST   ; INTEGER :: NBXST   !Surface temperature
-CHARACTER*16 CNXDT   ; INTEGER :: NBXDT   !Deep Soil temperature
-CHARACTER*16 CNXSW   ; INTEGER :: NBXSW   !Surface Water content
-CHARACTER*16 CNXDW   ; INTEGER :: NBXDW   !Deep Soil Water content
-CHARACTER*16 CNXSNS  ; INTEGER :: NBXSNS  !Snow mass
+CHARACTER*16 CNXCAPE ; INTEGER :: NBXCAPE !CAPE out of the model
+CHARACTER*16 CNXMOCO ; INTEGER :: NBXMOCO !MOCON out of the model
+CHARACTER*16 CNXPBLG ; INTEGER :: NBXPBLG !Height (as a geopotential) of the PBL out of the model
+CHARACTER*16 CNXGUST ; INTEGER :: NBXGUST !Gusts out of the model
+CHARACTER*16 CNXUGST ; INTEGER :: NBXUGST !U-momentum of gusts out of the model
+CHARACTER*16 CNXVGST ; INTEGER :: NBXVGST !V-momentum of gusts out of the model
 
 !     ------------------------------------------------------------------
 END MODULE YOMAFN

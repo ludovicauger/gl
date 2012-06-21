@@ -5,14 +5,16 @@ SUBROUTINE FGPHD(KFIELD,KFLD2,KM,PFBUF)
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NFLEVL   ,&
             &NFTHER   ,NFPASS   ,LVOR     ,LGPQ
-USE YOMDYN   , ONLY : RCORDIT  ,HDFRVOR  ,HDFRT    ,HDFRQ    ,HDFRSV
+USE YOMDYN   , ONLY : RCORDIT  ,HDFRVOR  ,HDFRT    ,HDFRQ    ,&
+            &HDFRO3   ,HDFRSV
 USE YOMGEM   , ONLY : NDGLU
 USE YOMLEG   , ONLY : RACTHE
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOMFHD   , ONLY : RKDMN    ,RKVMN    ,RKTMN    ,RKQMN    ,&
             &RKSMN    ,RPWEN1   ,RPWEN2   ,RPWES1   ,&
             &RPWES2   ,RFHDVR   ,RFHDDV   ,RFHDT    ,RFHDQ    ,&
-            &RFHDSV   ,RSCR     ,RSCRV    ,RSCRT    ,RSCRQ    ,&
+            &RFHDO3   ,&
+	    &RFHDSV   ,RSCR     ,RSCRV    ,RSCRT    ,RSCRQ    ,&
             &RSCRS    ,RFDAL    ,RFVAL    ,RFTAL    ,&
             &RFQAL    ,RFSAL
 

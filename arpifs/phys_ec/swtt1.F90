@@ -49,7 +49,7 @@ SUBROUTINE SWTT1 ( KIDIA,KFDIA,KLON,KNU,KABS,KIND, PU, PTR )
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 95-01-20
-
+   
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"

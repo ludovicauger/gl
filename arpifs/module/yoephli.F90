@@ -12,6 +12,7 @@ SAVE
 !     ------------------------------------------------------------------
 
 LOGICAL LPHYLIN
+LOGICAL LENOPERT
 
 REAL_B :: RLPTRC
 REAL_B :: RLPAL1
@@ -48,6 +49,7 @@ REAL_B :: RLPP00
 !     *RLPEVAP*   REAL     FRACTION OF POSSIBLE RAINFALL EVAPORATION
 !     *RLPP00*    REAL     PRESSURE ABOVE WHICH RADIATION IS NOT APPLIED
 !     *LPHYLIN*   LOGICAL  TRUE WHEN LINEARIZED PHYSICS IS ACTIVATED 
-
+!     *LENOPERT   LOGICAL  TRUE WHEN NO PERTURBATION IS REQUIRED
+!                          FOR SURFACE ARRAYS
 !     ------------------------------------------------------------------
 END MODULE YOEPHLI

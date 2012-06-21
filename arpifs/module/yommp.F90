@@ -21,8 +21,6 @@ SAVE
 !  mysetn      :  own processor set b in spectral space (1..nprtrn)    
 !  mysetaf     :  own processor set a in Fourier space (is in the range
 !                   1 to nprocc)
-!  nphase      :  number of phases in the recursive transposition
-!                 default is 1 which implies no recursive transposition
 !  nlaga       :  lagging factor for transpositions in a-direction, it
 !                 is the number of messages sent before synchronized
 !                 receives are initiated. The default is 0.
@@ -58,9 +56,6 @@ SAVE
 
 !  lockio      :  io to be done in locked regions (.true.)
 
-!  lapple      :  defines apple or orange grid point decomposition
-!                 Default is .false., so a 2D like decomposition is
-!                 used. This only matters if nprgpew > 1.
 !  lsplit      :  true - latitudes are shared between a-sets
 !                 false - a latitude belongs to only one a-set
 !  lsplitin    :  input data provided in sequential files (.true.) or
@@ -70,7 +65,6 @@ SAVE
 !  lparallel   :  true when MPE has been initialised
 
 INTEGER_M,ALLOCATABLE:: NPRCIDS(:)
-LOGICAL LAPPLE
 LOGICAL LSPLIT
 LOGICAL LSPLITIN
 LOGICAL LSPLITOUT
@@ -84,7 +78,6 @@ INTEGER_M :: MYSETW
 INTEGER_M :: MYSETV
 INTEGER_M :: MYSETM
 INTEGER_M :: MYSETN
-INTEGER_M :: NPHASE
 INTEGER_M :: NLAGA
 INTEGER_M :: NVALAG
 INTEGER_M :: NCOSTLAG
@@ -142,22 +135,15 @@ INTEGER_M :: NOUTTYPE
 !  nptrlsf(nprgpns) : pointer to first global latitude of each a-set
 !             for which it performs the Fourier calculations
 !  nfrstlat(nprgpns) : first lat of each a-set in grid-point space
-!  nfrstlatf(nprgpns) : first lat of each a-set in Fourier space
 !  nfrstloff: offset for first lat of own a-set in grid-point space,
 !             i.e. nfrstloff=nfrstlat(myseta)-1
-!  nfrstlofff: offset for first lat of own set in Fourier space,
-!             i.e. nfrstlofff=nfrstlatf(myseta)-1
 !  nlstlat(nprgpns) : last lat of each a-set in grid-point space
-!  nlstlatf(nprgpns) : last lat of each a-set in Fourier space
 !  nptrfrstlat(nprgpns) : pointer to the first latitude of each a-set in
 !             NSTA and NONL arrays
-!  nptrfrstlatf(nprgpns) : as nptrfrstlat(nprgpns) -- Is not needed.
 !  nptrlstlat(nprgpns) : pointer to the last latitude of each a-set in
 !             NSTA and NONL arrays
-!  nptrlstlatf(nprgpns) : as nptrlstlat(nprgpns) --  Is not needed.
 !  nptrfloff    : offset for pointer to the first latitude of own a-set
 !               NSTA and NONL arrays, i.e. nptrfrstlatf(myseta)-1
-!  nptrflofff   : as nptrfloff   --  Is not needed.
 !  nptrlat      : pointer to start of latitude in grid-point space
 !  lsplitlat(ndgl) : true if latitude is split in grid point space
 !              over two a-sets
@@ -166,32 +152,6 @@ INTEGER_M :: NOUTTYPE
 !  mylstactlat  : last actual lat on this PE in grid-point space,
 !                 it is nlstlat(myseta)
 ! ------------------------------------------------------------------
-!  mysenda(nprgpns-1) : processors to which current processor will send
-!              messages during the (recursive) a-transposition. The
-!              ordering is dependent on the communication strategy.
-!  myrecva(nprgpns-1) :  processors from which current processor will
-!             receive messages during the (recursive) a-transposition.
-!             The ordering is dependent on the communication strategy.
-!  mysendv(nprtrv-1) :  processors to which current processor will send
-!             messages during the b-transposition in wave space.
-!  myrecvv(nprtrv-1) :  processors from which current processor will
-!             receive messages during the b-transposition in wave space.
-!  mysendn(nprtrn-1) :  processors to which current processor will send
-!             messages during the b-transposition in spectral space.
-!  myrecvn(nprtrn-1) :  processors from which current processor will
-!             receive messages during the b-transposition in spectral space.
-!  mysendseta(nprgpns-1) : a-set number for the each of the mysenda
-!               processors involved in (recursive) a-transposition
-!  myrecvseta(nprgpns-1) : a-set number for the each of the myrecva
-!               processors involved in (recursive) a-transposition
-!  mysendsetv(nprtrv-1) : b-set number for the each of the mysendv
-!               processors involved in b-transposition
-!  myrecvsetv(nprtrv-1) : b-set number for the each of the myrecvb
-!               processors involved in b-transposition
-!  mysendsetn(nprtrn-1) : b-set number for the each of the mysendv
-!               processors involved in b-transposition in spectral space.
-!  myrecvsetn(nprtrn-1) : b-set number for the each of the myrecvb
-!               processors involved in b-transposition in spectral space.
 !  mysendg(nproc-1) : processors to which current processor will send
 !             messages during global communication. This will be all
 !             other processors ordered according to the communication
@@ -199,8 +159,6 @@ INTEGER_M :: NOUTTYPE
 !  myrecvg(nproc-1) :  processors from which current processor will
 !             receive messages during global communication. Ordered
 !             to match mysendg definition.
-!  mymsgs(nprtrns-1) :  identification of the origin of the messages
-!             during recursive transposition
 ! ------------------------------------------------------------------
 !  nptrsv(nprtrw+1) :  pointer to first spectral wave column to be
 !             handled by each b-set. Used for semi-implicit calculations
@@ -256,7 +214,6 @@ INTEGER_M :: NOUTTYPE
 !  nonl(ndgsag:ndgeng+nprgpns-1,nprgpew)  :  number of grid columns for
 !             the latitudes on a processor. Similar to nsta() in data
 !             structure.
-!  ngpset(nprgpew)  :  number of grid points on a processor which also
 !             belong to it in fourier space. Available for all nprgpew
 !             processors within this processors a-set.
 !  napsets :  number of apple sets at the poles. Default is zero.
@@ -347,22 +304,6 @@ INTEGER_M :: NOUTTYPE
 !              for one or more sends before receives are issued from
 !              destination processors.
 
-!  lbidir  :  .true. if bi-directional transpositions are preferred.
-!             Only implemented in the a-direction and require an even
-!             number of PE's.
-
-!  lsnds : logical indicating wheter to send (recv) data to southern set
-!          in trltog (trgtol)
-!  lsndn : logical indicating wheter to send (recv) data to northern set
-!          in trltog (trgtol)
-!  lrcvs : logical indicating wheter to recv (send) data from southern
-!          set in trltog (trgtol)
-!  lrcvn : logical indicating wheter to recv (send) data from northern
-!          set in trltog (trgtol)
-!  nsnds : number of messages to send (recv) to northern set in trltog
-!          (trgtol)
-!  nsndn : number of messages to send (recv) to southern set in trltog
-!          (trgtol)
 
 
 INTEGER_M,ALLOCATABLE:: NUMPP(:)
@@ -387,22 +328,8 @@ INTEGER_M,ALLOCATABLE:: NUMVMO(:)
 INTEGER_M,ALLOCATABLE:: NUMVMOJB(:)
 INTEGER_M,ALLOCATABLE:: MYLEVS(:)
 INTEGER_M,ALLOCATABLE:: NPROCL(:)
-INTEGER_M,ALLOCATABLE:: NPROCG(:)
-INTEGER_M,ALLOCATABLE:: MYSENDA(:)
-INTEGER_M,ALLOCATABLE:: MYRECVA(:)
 INTEGER_M,ALLOCATABLE:: MYSENDG(:)
 INTEGER_M,ALLOCATABLE:: MYRECVG(:)
-INTEGER_M,ALLOCATABLE:: MYMSGS(:)
-INTEGER_M,ALLOCATABLE:: MYSENDV(:)
-INTEGER_M,ALLOCATABLE:: MYRECVV(:)
-INTEGER_M,ALLOCATABLE:: MYSENDN(:)
-INTEGER_M,ALLOCATABLE:: MYRECVN(:)
-INTEGER_M,ALLOCATABLE:: MYSENDSETA(:)
-INTEGER_M,ALLOCATABLE:: MYRECVSETA(:)
-INTEGER_M,ALLOCATABLE:: MYSENDSETV(:)
-INTEGER_M,ALLOCATABLE:: MYRECVSETV(:)
-INTEGER_M,ALLOCATABLE:: MYSENDSETN(:)
-INTEGER_M,ALLOCATABLE:: MYRECVSETN(:)
 INTEGER_M,ALLOCATABLE:: NPSURF(:)
 INTEGER_M,ALLOCATABLE:: NSTA(:,:)
 INTEGER_M,ALLOCATABLE:: NONL(:,:)
@@ -411,11 +338,6 @@ INTEGER_M,ALLOCATABLE:: NPTRLSTLAT(:)
 INTEGER_M,ALLOCATABLE:: NPTRLAT(:)
 INTEGER_M,ALLOCATABLE:: NFRSTLAT(:)
 INTEGER_M,ALLOCATABLE:: NLSTLAT(:)
-INTEGER_M,ALLOCATABLE:: NFRSTLATF(:)
-INTEGER_M,ALLOCATABLE:: NLSTLATF(:)
-INTEGER_M,ALLOCATABLE:: NPTRFRSTLATF(:)
-INTEGER_M,ALLOCATABLE:: NPTRLSTLATF(:)
-INTEGER_M,ALLOCATABLE:: NGPSET(:,:)
 INTEGER_M,ALLOCATABLE:: NBSETLEV(:)
 LOGICAL,ALLOCATABLE:: LSPLITLAT(:)
 
@@ -459,12 +381,6 @@ INTEGER_M,ALLOCATABLE:: NOBONL(:)
 INTEGER_M,ALLOCATABLE:: NOBOFF(:)
 
 
-LOGICAL LBIDIR
-LOGICAL LSNDS
-LOGICAL LRCVS
-LOGICAL LSNDN
-LOGICAL LRCVN
-
 INTEGER_M :: NUMXP
 INTEGER_M :: NPSP
 INTEGER_M :: NSPEC2V
@@ -473,8 +389,6 @@ INTEGER_M :: NTPEC2V
 INTEGER_M :: NSPEC2VF
 INTEGER_M :: NBSETSP
 INTEGER_M :: NFRSTLOFF
-INTEGER_M :: NSNDS
-INTEGER_M :: NSNDN
 INTEGER_M :: MYFRSTACTLAT
 INTEGER_M :: MYLSTACTLAT
 INTEGER_M :: NAPSETS

@@ -23,7 +23,7 @@ SUBROUTINE LWVD &
 !     ==== OUTPUTS ===
 ! PCNTRB : (KLON,KLEV+1,KLEV+1); ENERGY EXCHANGE MATRIX
 ! PDIS.. : (KLON,KLEV+1)       ; CONTRIBUTION BY DISTANT LAYERS
-! PDWFSU : (KLON,NINT)         ; SPECTRAL DOWNWARD FLUX AT SURFACE
+! PDWFSU : (KLON,NSIL)         ; SPECTRAL DOWNWARD FLUX AT SURFACE
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -57,7 +57,7 @@ SUBROUTINE LWVD &
 
 #include "tsmbkind.h"
 
-USE YOELW    , ONLY : NINT     ,NIPD     ,NTRA     ,NUA      ,NG1P1
+USE YOELW    , ONLY : NSIL     ,NIPD     ,NTRA     ,NUA      ,NG1P1
 
 
 IMPLICIT NONE
@@ -79,12 +79,12 @@ INTEGER_M :: KTRAER
 
 
 REAL_B :: PABCU(KLON,NUA,3*KLEV+1)&
-  &,  PDBDT(KLON,NINT,KLEV)&
+  &,  PDBDT(KLON,NSIL,KLEV)&
   &,  PGA(KLON,NIPD,2,KLEV)   , PGB(KLON,NIPD,2,KLEV)
 
 REAL_B :: PCNTRB(KLON,KLEV+1,KLEV+1)&
   &,  PDISD(KLON,KLEV+1)      , PDISU(KLON,KLEV+1)&
-  &,  PDWFSU(KLON,NINT)
+  &,  PDWFSU(KLON,NSIL)
 
 !-----------------------------------------------------------------------
 

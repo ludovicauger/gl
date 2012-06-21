@@ -21,7 +21,7 @@ INTEGER_M :: n, k, i, j, dim1
 character*80 fmt
 character*4  c
 
-#ifdef FUJITSU
+#ifdef VPP
 return
 #endif
 

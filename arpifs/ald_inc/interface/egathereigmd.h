@@ -40,6 +40,7 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !     Modifications.
 !     --------------
 !        Original  : 99-06-10
+!        C. Fischer: 00-04-11 Removal of mysenda etc...
 !     ------------------------------------------------------------------
 
 
@@ -50,12 +51,12 @@ USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : NPRTRW
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : NPRCIDS  ,&
-            &MYSENDA  ,MYRECVA  ,NCOMBFLEN
+            &NCOMBFLEN,MYSETV  ,MYSETW
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGEIGMD
 USE YOMJG    , ONLY : FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,&
             &FGEDVND  ,FGEGVND  ,FGEDVNQ  ,FGEGVNQ
-USE YEMMPVAR , ONLY : NUEMP    ,MYENS    ,NUEMPP   ,NEALLNS  ,&
+USE YEMMP    , ONLY : NUEMP    ,MYENS    ,NUEMPP   ,NEALLNS  ,&
             &NEPTRNS
 
 

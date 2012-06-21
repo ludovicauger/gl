@@ -29,6 +29,7 @@ SUBROUTINE CANAMI
 !**            - definition des predicteurs possibles
 !**            - lecture de *NAMPRE* definissant les predicteurs souhaites
 !**            - definition par *CAPREDI* des predicteurs utilisables.
+!     modif  :   LG 03/00  redefinition of snow predictors - temporary solution
 !****------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -116,10 +117,14 @@ INBK(NKDZ) = 3
 IPRPK(1,NKST) = NVNUMB(12) !SST
 INBK(NKST) = 1
 
-IPRPK(1,NKSN) = NVNUMB(25) !snow depth
-IPRPK(2,NKSN) = NVNUMB(34) !RRliqu
-IPRPK(3,NKSN) = NVNUMB(46) !RRsnow
-INBK(NKSN) = 3
+!IPRPK(1,NKSN) = NVNUMB(25) !snow depth
+!IPRPK(2,NKSN) = NVNUMB(34) !RRliqu
+!IPRPK(3,NKSN) = NVNUMB(46) !RRsnow
+!INBK(NKSN) = 3
+!temporary solution
+IPRPK(1,NKSN) = NVNUMB(46)  !quantity of snow
+INBK(NKSN) = 1
+
 
 IPRPK(1,NKQQ) = NVNUMB(63) !QQ
 INBK(NKQQ) = 1
@@ -171,10 +176,13 @@ IPRPA(1,NAV1) = NVNUMB(56) !u10
 IPRPA(2,NAV1) = NVNUMB(57) !v10
 INBA(NAV1) = 2
 
-IPRPA(1,NASN) = NVNUMB(25) !snow depth
-IPRPA(2,NASN) = NVNUMB(34) !RRliqu
-IPRPA(3,NASN) = NVNUMB(46) !RRsnow
-INBA(NASN) = 3
+!IPRPA(1,NASN) = NVNUMB(25) !snow depth
+!IPRPA(2,NASN) = NVNUMB(34) !RRliqu
+!IPRPA(3,NASN) = NVNUMB(46) !RRsnow
+!INBA(NASN) = 3
+!temporary solution
+IPRPA(1,NASN) = NVNUMB(46) !quantity of snow
+INBA(NASN) = 1
 
 IPRPA(1,NAST) = NVNUMB(12) !SST
 INBA(NAST) = 1

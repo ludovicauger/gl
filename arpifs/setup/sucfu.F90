@@ -48,17 +48,19 @@ SUBROUTINE SUCFU(KULOUT)
 !        Modified: 97-08 by D. Giard - case LFSOIL and LSOLV
 !        Modified: 99-02 by E. Bazile - Soil freezing.
 !        Modified: 99-04 by J.M. Piriou - Moon radiation.
+!        Modified: 00-03 by R. El Khatib - Indexes of convection
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULNAM
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NFLEVG   ,NUNDEFLD
 USE YOMCFU   , ONLY : JPFUST   ,NCFUTS   ,NFRRC    ,NFRCFU   ,&
             &NFDCFU   ,LCUMFU   ,LREACFU  ,LSTRD    ,LSTRC    ,&
             &LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,LNEB     ,&
             &LAMIP    ,LRAYS    ,LNEBTT   ,LFSF     ,LFSOIL   ,&
             &LNEBPAR  ,LTSTRD   ,LTSTRC   ,LTSTRT   ,LTFPLC   ,&
+            &LCICV    ,&
             &LTFPLS   ,LTFR     ,LTNEB
 USE YOMPHY   , ONLY : LCONDWT  ,LNEIGE   ,LOZONE   ,LRAYFM   ,&
             &LRAYFM15 ,LSOLV    ,LFGEL    ,LFGELS
@@ -73,6 +75,7 @@ USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,&
             &MFCLL    ,MFCLN    ,MFEVL    ,MFEVN    ,MFONTE   ,&
             &MFCHSP   ,MFEVV    ,MFLWSP   ,MFTR     ,MRUISL   ,&
             &MRUISP   ,MRUISS   ,MNEBCON  ,MNEBHAU  ,MNEBMOY  ,&
+            &MFCAPE   ,MFMOCON  ,&
             &MNEBBAS  ,MFGEL    ,MFGELS
 USE YOMCT0   , ONLY : LFPOS
 USE YOMCT0B  , ONLY : LECMWF
@@ -123,6 +126,7 @@ LFSF   = .FALSE.
 LAMIP  = .FALSE.
 LRAYS  = .FALSE.
 LFSOIL = .FALSE.
+LCICV  = .FALSE.
 NFRRC  =0
 DO J=0,JPFUST
   NCFUTS(J)=0
@@ -160,6 +164,7 @@ LNEBTT =LNEBTT .AND.LCUMFU
 LNEBPAR=LNEBPAR.AND.LCUMFU
 LFSF   =LFSF   .AND.LCUMFU
 LFSOIL =LFSOIL .AND.LCUMFU
+LCICV  =LCICV  .AND.LCUMFU 
 LLRC   =(NFRRC /= 0).AND.LCUMFU
 IF(LAMIP) THEN
   LSTRD=.TRUE.
@@ -171,19 +176,12 @@ IF(LAMIP) THEN
 ENDIF
 IF (.NOT.(LSTRD.OR.LSTRC.OR.LSTRT.OR.LFPLC.OR.LFPLS.OR.LFR.OR.&
           &LNEB.OR.LNEBTT.OR.LNEBPAR.OR.LFSF.OR.LFSOIL.OR.LAMIP &
+          &.OR.LCICV &
           &.OR.LLRC)) THEN
   LCUMFU=.FALSE.
 ENDIF
-INDEF=-9999999
-!JL
-!JL   Version Fortran 77 (Obsolete)
-!JL   IPT=0
-!JL   ILEPT=NPROMA*(NFLEVG+1)
-!JL   ILEPQ=NPROMA*(NFLEVG  )
-!JL   ILEP=NPROMA
-!JL   ILEP2=NPROMA*2
-!JL
-!JL   Version Fortran 90
+
+INDEF=NUNDEFLD
 IPT=1
 ILEPT=NFLEVG+1
 ILEPQ=NFLEVG
@@ -487,10 +485,16 @@ ELSE
   MNEBMOY=INDEF
   MNEBBAS=INDEF
 ENDIF
-!JL    Version Fortran 77 (Obsolete)
-!JL   NFDCFU=IPT/NPROMA
-!JL
-!JL    Version Fortran 90
+IF(LCICV) THEN
+  ILEN=ILEP
+  MFCAPE=IPT
+  MFMOCON=IPT+1*ILEN
+  IPT=IPT+2*ILEN
+ELSE
+  MFCAPE =INDEF
+  MFMOCON=INDEF
+ENDIF
+
 NFDCFU=IPT-1
 
 !      -----------------------------------------------------------
@@ -518,12 +522,17 @@ WRITE(UNIT=KULOUT,FMT='('' LTSTRD  = '',L2 &
  &LTSTRD,LTSTRC,LTSTRT,LTFPLC,LTFPLS,LTFR,LTNEB
 WRITE(UNIT=KULOUT,FMT='('' LAMIP = '',L2,'' LRAYS = '',L2 &
       &,'' NFRRC = '',I8)')LAMIP,LRAYS,NFRRC
+WRITE(UNIT=KULOUT,FMT='('' LCICV = '',L2)') LCICV
 IF(LRAYFM.OR.LRAYFM15) THEN
   WRITE(UNIT=KULOUT,FMT='('' NFRRC MAY BE MODIFIED BELOW!!!'')')
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' NFRCFU = '',I6)')NFRCFU
 WRITE(UNIT=KULOUT,FMT='('' NCFUTS = '',40(1X,I1,1X))')NCFUTS
 WRITE(UNIT=KULOUT,FMT='('' NFDCFU = '',I6)') NFDCFU
+IF (LCUMFU.OR.LREACFU) THEN
+  WRITE(UNIT=KULOUT,FMT='('' MFCAPE = '',I6,'' MFMOCON = '',I6)') &
+   &MFCAPE, MFMOCON
+ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE SUTOPH(KULOUT)
 
 !**** *SUTOPH*   - Initialize common YOMTOPH top parameterization

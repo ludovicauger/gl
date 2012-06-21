@@ -69,7 +69,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,&
             &RLVTT    ,RLSTT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
-            &R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU
+            &R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
 USE YOEVDFS  , ONLY : RCHBA    ,RCHBB    ,RCHBD    ,RCHB23A  ,&
             &RCHBBCD  ,RCHBCD   ,RCHETA   ,RCHETB   ,RCHBHDL  ,&
             &RCDHALF  ,RCDHPI2

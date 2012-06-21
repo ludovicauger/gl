@@ -31,6 +31,9 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 !     Method.
 !     -------
 !        See documentation
+!        Remark : while reading, the field may contain the poles ; 
+!        the usual length of a pole row is NLOENG(1), but NDLON is a 
+!        safer majorant. 
 
 !     Externals.
 !     ----------
@@ -54,14 +57,15 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 !        ORIGINAL : 97-12-29
 !        R. El Khatib : 98-02-25 (simplification since LRPOLE=.F. in DM)
 !        R. El Khatib : 98-12-16 (break away from SUARPIO)
+!        R. El Khatib : 99-12-28 proper overdimensionning for ZREALG
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG    ,NLOENG
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
-USE YOMDIM   , ONLY : NDGLG    ,NDLON
+USE YOMDIM   , ONLY : NDLON
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT0   , ONLY : LOUTPUT
 
@@ -72,7 +76,7 @@ CHARACTER*(*), INTENT(IN)  :: CDPREF(KFIELDS), CDSUFF(KFIELDS)
 REAL_B,          INTENT(OUT) :: PFIELDS(NGPTOT,KFIELDS)
 
 INTEGER_M :: IDATEF(11)
-REAL_B :: ZREALG(NDLON*(NDGLG+2))
+REAL_B :: ZREALG(NGPTOTG+2*NDLON)
 INTEGER_M :: IASPIO(KFIELDS)
 
 !     LOCAL INTEGER SCALARS

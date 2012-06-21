@@ -42,6 +42,7 @@ SUBROUTINE ECOSJR
 !       Modified : 98-11-19 C.F.+C.S.+M.S. add missing SP5VB and SP7VB
 !       Modified : 99-06-21 C. Fischer update for cy21t2
 !       Modified : 99-11-05 C. Fischer phase with CY21T2_r5
+!       Modified : 00-04-06 C. Soci phase with CY22T1_r2
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -61,6 +62,7 @@ USE YEMSP    , ONLY : SPUB     ,SPVB     ,SP5UB    ,SP7UB    ,SP5VB    ,SP7VB
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG
+USE YOMVRTL  , ONLY : L801TL
 USE YOMOP    , ONLY : CFNPT0
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMMP    , ONLY : NPSP
@@ -102,24 +104,37 @@ IREP=0
 !*       2. COMPUTATION OF THE COST FUNCTION AND ITS GRADIENT.
 !           -------------------------------------------------
 
+!                           save current model state
 ZSPVOR(:,:)=SPVOR(:,:)
-SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)
 ZSPDIV(:,:)=SPDIV(:,:)
-SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
-ZSPT(:,:)=SPT(:,:)
-SPT(:,:)=SP5T(:,:)-SP7T(:,:)
-ZSPQ(:,:)=SPQ(:,:)
-SPQ(:,:)=SP5Q(:,:)-SP7Q(:,:)
+ZSPT(:,:)  =SPT(:,:)
+ZSPQ(:,:)  =SPQ(:,:)
+ZSPUB(:)   =SPUB(:)
+ZSPVB(:)   =SPVB(:)
+IF (NPSP == 1) ZSPSP(:)=SPSP(:)
 
-IF (NPSP == 1) THEN
-  ZSPSP(:)=SPSP(:)
-  SPSP(:)=SP5SP(:)-SP7SP(:)
+!                          compute dX - Xfcast - Xref
+!                       This only works at the end of the integration,
+!                       because spvor has not been touched since cnt3tl.
+IF (L801TL) THEN
+  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)+SPVOR(:,:)
+  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)+SPDIV(:,:)
+  SPT(:,:)  =SP5T(:,:)  -SP7T(:,:)  +SPT(:,:)
+  SPQ(:,:)  =SP5Q(:,:)  -SP7Q(:,:)  +SPQ(:,:)
+  SPUB(:)   =SP5UB(:)   -SP7UB(:)   +SPUB(:)
+  SPVB(:)   =SP5VB(:)   -SP7VB(:)   +SPVB(:)
+  IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)+SPSP(:)
+
+!                          or, compute X - Xref (works at any time)
+ELSE
+  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)
+  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
+  SPT(:,:)  =SP5T(:,:)  -SP7T(:,:)
+  SPQ(:,:)  =SP5Q(:,:)  -SP7Q(:,:)
+  SPUB(:)   =SP5UB(:)   -SP7UB(:)
+  SPVB(:)   =SP5VB(:)   -SP7VB(:)
+  IF (NPSP == 1) SPSP(:)=SP5SP(:)-SP7SP(:)
 ENDIF
-
-ZSPUB(:)=SPUB(:)
-SPUB(:)=SP5UB(:)-SP7UB(:)
-ZSPVB(:)=SPVB(:)
-SPVB(:)=SP5VB(:)-SP7VB(:)
 !                  Mask Operator
 IF(LOCNORM) THEN
   CALL STEPO  ('0K0000000')

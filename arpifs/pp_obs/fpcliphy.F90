@@ -10,6 +10,7 @@ USE YOMRFPDS , ONLY : MFPLSMO  ,MFPFISO  ,MFPALBO  ,MFPEMIO  ,&
 USE YOMAFN   , ONLY : CNLSM    ,CNGFIS   ,CNAL     ,&
             &CNEMIS   ,CNVEG    ,CNRSMIN  ,CNARG    ,CNSAB    ,&
             &CND2     ,CNSDOG   ,CNIVEG   ,CNSR     ,CNACOT   ,&
+            &CNPADOU  ,CNPADOV  ,&
             &CNDPAT   ,CNLAI    ,CNZ0H    ,CNBSR    ,CNBAAL
 
 #ifdef DOC
@@ -69,6 +70,7 @@ USE YOMAFN   , ONLY : CNLSM    ,CNGFIS   ,CNAL     ,&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-09-03 (partially from FPINTPHY)
+!        R. El Khatib 00-04-05 Replace hard-coded names
 !     ------------------------------------------------------------------
 #endif
 
@@ -154,7 +156,7 @@ DO JFLD=1,KFIELDS
   ELSEIF(CDNAME(JFLD) == CNBAAL.AND.MFPBAALO > 0) THEN
 !         Bareground albedo
     PROW(KST:KEND,JFLD)=PCLI(KST:KEND,MFPBAALO)
-  ELSEIF (CDNAME(JFLD) == 'SURF.U.ANISO.DIR'.AND.&
+  ELSEIF (CDNAME(JFLD) == CNPADOU.AND.&
    &(MFPANIO > 0.AND.MFPDIRO > 0.AND.MFPDEVO > 0)) THEN
 !         first component of vector
 !            (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))
@@ -167,7 +169,7 @@ DO JFLD=1,KFIELDS
     CALL CVLANISO(KST,KEND,KFPROMA,LLCONV,LLU,LLV,&
      &PCLI(1,MFPANIO),PCLI(1,MFPDIRO),PROW(1,JFLD),ZDUMM,&
      &PCLI(1,MFPDEVO))
-  ELSEIF (CDNAME(JFLD) == 'SURF.V.ANISO.DIR'.AND.&
+  ELSEIF (CDNAME(JFLD) == CNPADOV.AND.&
    &(MFPANIO > 0.AND.MFPDIRO > 0.AND.MFPDEVO > 0)) THEN
 !         Second component of vector
 !            (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))

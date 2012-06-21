@@ -1,9 +1,9 @@
 SUBROUTINE SWNI &
- &( KIDIA , KFDIA , KLON  , KLEV , KAER, KNU &
- &, PAER  , PAKI  , PALBD , PALBP, PCG , PCLD, PCLEAR &
- &, PDSIG , POMEGA, POZ   , PRMU , PSEC, PTAU &
+ &( KIDIA , KFDIA , KLON  , KLEV , KAER  , KNU &
+ &, PAER  , PAKI  , PALBD , PALBP, PCG   , PCLD, PCLEAR &
+ &, PDSIG , POMEGA, POZ   , PRMU , PSEC  , PTAU &
  &, PUD   , PWV   , PQS &
- &, PFDOWN, PFUP  , PCDOWN, PCUP &
+ &, PFDOWN, PFUP  , PCDOWN, PCUP , PSUDU2 &
  &)
 
 !**** *SWNI* - SHORTWAVE RADIATION, NEAR-INFRARED SPECTRAL INTERVALS
@@ -58,6 +58,9 @@ SUBROUTINE SWNI &
 !        ORIGINAL : 89-07-14
 !        94-11-15   J.-J. MORCRETTE    DIRECT/DIFFUSE ALBEDO
 !        95-12-07   J.-J. MORCRETTE    NEAR-INFRARED SW
+!        990128     JJMorcrette        Sunshine duration
+!        99-05-25   JJMorcrette        Revised aerosols
+
 !     ------------------------------------------------------------------
 
 
@@ -88,7 +91,7 @@ INTEGER_M :: KNU
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER(KLON,KLEV,5)    , PAKI(KLON,2,NSW)&
+REAL_B :: PAER(KLON,KLEV,6)    , PAKI(KLON,2,NSW)&
   &,  PALBD(KLON,NSW)      , PALBP(KLON,NSW)&
   &,  PCG(KLON,NSW,KLEV)   , PCLD(KLON,KLEV)&
   &,  PCLEAR(KLON)         , PDSIG(KLON,KLEV)&
@@ -99,7 +102,8 @@ REAL_B :: PAER(KLON,KLEV,5)    , PAKI(KLON,2,NSW)&
   &,  PWV(KLON,KLEV)
 
 REAL_B :: PFDOWN(KLON,KLEV+1)  , PFUP(KLON,KLEV+1)&
-  &,  PCDOWN(KLON,KLEV+1)  , PCUP(KLON,KLEV+1)
+  &,  PCDOWN(KLON,KLEV+1)  , PCUP(KLON,KLEV+1)&
+  &,  PSUDU2(KLON)
 
 !     ------------------------------------------------------------------
 
@@ -107,10 +111,10 @@ REAL_B :: PFDOWN(KLON,KLEV+1)  , PFUP(KLON,KLEV+1)&
 !              ------------
 
 INTEGER_M :: IIND2(2), IIND3(3)
-REAL_B :: ZCGAZ(KLON,KLEV)&
+REAL_B :: ZCGAZ(KLON,KLEV)  , ZDIFF(KLON)         , ZDIRF(KLON)&
   &,  ZFD(KLON,KLEV+1)  , ZFU(KLON,KLEV+1) &
-  &,  ZG(KLON)          , ZGG(KLON)&
-  &,  ZPIZAZ(KLON,KLEV)&
+  &,  ZG(KLON)          , ZGG(KLON)
+REAL_B :: ZPIZAZ(KLON,KLEV)&
   &,  ZRAYL(KLON)       , ZRAY1(KLON,KLEV+1)  , ZRAY2(KLON,KLEV+1)&
   &,  ZREF(KLON)        , ZREFZ(KLON,2,KLEV+1)&
   &,  ZRE1(KLON)        , ZRE2(KLON)&
@@ -120,10 +124,11 @@ REAL_B :: ZCGAZ(KLON,KLEV)&
   &,  ZRMUE(KLON,KLEV+1), ZRMU0(KLON,KLEV+1)  , ZRMUZ(KLON)&
   &,  ZRNEB(KLON)       , ZRUEF(KLON,8)       , ZR1(KLON) &
   &,  ZR2(KLON,2)       , ZR3(KLON,3)         , ZR4(KLON)&
-  &,  ZR21(KLON)        , ZR22(KLON)&
-  &,  ZS(KLON)&
+  &,  ZR21(KLON)        , ZR22(KLON)
+REAL_B :: ZS(KLON)&
   &,  ZTAUAZ(KLON,KLEV) , ZTO1(KLON)          , ZTR(KLON,2,KLEV+1)&
   &,  ZTRA1(KLON,KLEV+1), ZTRA2(KLON,KLEV+1)&
+  &,  ZTRCLD(KLON)      , ZTRCLR(KLON)&
   &,  ZTR1(KLON)        , ZTR2(KLON)&
   &,  ZW(KLON)          , ZW1(KLON)           , ZW2(KLON,2)&
   &,  ZW3(KLON,3)       , ZW4(KLON)           , ZW5(KLON)
@@ -134,7 +139,6 @@ INTEGER_M :: IABS, IKL, IKM1, JABS, JAJ, JAJP, JK, JKKI,&
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZAA, ZBB, ZCNEB, ZRE11, ZRKI, ZRMUM1, ZWH2O
-
 
 
 !     ------------------------------------------------------------------
@@ -166,10 +170,12 @@ ENDDO
 !                --------------------------------
 
 
-CALL SWCLR ( KIDIA , KFDIA , KLON , KLEV , KAER, KNU &
-  &, PAER   , PALBP , PDSIG , ZRAYL, PSEC &
-  &, ZCGAZ  , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0 &
-  &, ZRK0   , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2           )
+CALL SWCLR &
+  &( KIDIA , KFDIA , KLON ,  KLEV , KAER , KNU &
+  &, PAER  , PALBP , PDSIG , ZRAYL, PSEC &
+  &, ZCGAZ , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0 &
+  &, ZRK0  , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2, ZTRCLR &
+  &)
 
 
 !*         2.2   CLOUDY FRACTION OF THE COLUMN
@@ -180,7 +186,8 @@ CALL SWR &
   &( KIDIA , KFDIA , KLON , KLEV  , KNU &
   &, PALBD , PCG   , PCLD , POMEGA, PSEC , PTAU &
   &, ZCGAZ , ZPIZAZ, ZRAY1, ZRAY2 , ZREFZ, ZRJ  , ZRK, ZRMUE &
-  &, ZTAUAZ, ZTRA1 , ZTRA2 )
+  &, ZTAUAZ, ZTRA1 , ZTRA2, ZTRCLD &
+  &)
 
 
 !     ------------------------------------------------------------------
@@ -428,6 +435,13 @@ DO JK = 1 , KLEV
   ENDDO
 ENDDO
 
+DO JL=KIDIA,KFDIA
+  ZDIFF(JL) = ZR3(JL,1)*ZR3(JL,2)*ZR3(JL,3)*ZR4(JL)*ZTRCLD(JL)
+  ZDIRF(JL) = ZR3(JL,1)*ZR3(JL,2)*ZR3(JL,3)*ZR4(JL)*ZTRCLR(JL)
+  PSUDU2(JL) = ((_ONE_-PCLEAR(JL)) * ZDIFF(JL)&
+   &+PCLEAR(JL) * ZDIRF(JL)) * RSUN(KNU)
+ENDDO
+
 
 !*         5.2   UPWARD FLUXES
 !                -------------
@@ -496,6 +510,7 @@ DO JK = 1 , KLEV
     PCDOWN(JL,IKL) = ZFD(JL,IKL) * RSUN(KNU)
   ENDDO
 ENDDO
+
 
 
 !*         6.2    UPWARD FLUXES

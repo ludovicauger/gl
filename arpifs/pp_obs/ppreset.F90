@@ -53,6 +53,7 @@ USE YOMGT5B  , ONLY : NLENGT5B
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 99-10-14 
+!        Modified 00-01-10 : D.Dent : remove CALL SUDIM
 !     ------------------------------------------------------------------
 #endif
 
@@ -76,7 +77,7 @@ IF (LFPCNT) THEN
   CALL DEALFPOS
   CALL PPREQ(KTIME,LDNOPPFIL,CDYFILE)
   CALL SUFPC(CDYFILE)
-  CALL SUDIM
+!  CALL SUDIM
   CALL SUFPD
   CALL SUALFPOS
   CALL SUBFPOS

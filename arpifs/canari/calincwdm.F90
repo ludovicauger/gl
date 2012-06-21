@@ -54,10 +54,6 @@ IMPLICIT NONE
 
 INTEGER_M :: IDATEF(11)
 CHARACTER CLNOMF*16,CLMESS(3)*40
-!     * Pour le moment on laisse la premiere dimension de ZREAL a NDLON*(NDGL+2)
-!       par coherence avec le code de 'CALINCWSM', mais la dimension utile est:
-!       - NLOEN(1)+NLOEN(NDGL)+NGPTOTG s'il y a des poles dans le fichier lu.
-!       - NGPTOTG s'il n'y a pas de poles dans le fichier lu.
 REAL_B :: ZREAL(NDLON*(NDGLG+2),5),ZGAUSS(NDGSAG:NDGENG)
 REAL_B :: ZFIELD(NGPTOT,5),ZFIELDBUF(NGPTOTG)
 REAL_B,ALLOCATABLE :: ZGPP(:,:)

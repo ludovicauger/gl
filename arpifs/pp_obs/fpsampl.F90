@@ -36,8 +36,7 @@ SUBROUTINE FPSAMPL(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
 !         PW       : weights for interpolations.
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (n³13,7,9,15) if KW=3 ;
-!                    2 points (n³7,9) if KW=1
+!                    4 points (n³13,7,9,15) if NFPWIDE=3 ;
 !         KFLDROW  : number of fields in row.
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
@@ -75,18 +74,21 @@ SUBROUTINE FPSAMPL(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-09-09
-!     ------------------------------------------------------------------
+!        Modified :2000-03-01 by  Jaouad Boutahar (bilinear interpolation)
+!     --------------------------------------------------------------------
+!
 #endif
 
 
 #include "tsmbkind.h"
 
-IMPLICIT NONE
+USE YOMSC2   , ONLY : NFPWIDE
 
+IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
 INTEGER_M, INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
-INTEGER_M, INTENT(IN) :: KL0(KFPROMA,KW+1)
+INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
 LOGICAL, INTENT(IN) :: LDONE(KFIELDS)
 

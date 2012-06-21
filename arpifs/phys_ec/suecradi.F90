@@ -38,13 +38,14 @@ SUBROUTINE SUECRADI
 !     MODIFICATIONS.
 !     --------------
 !        980317: JJMorcrette clean-up (NRAD, NFLUX)
+!        990907: JJMorcrette clean-up RRTM
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE PARRINT  , ONLY : JPRADCW  ,JPRADCE
-USE YOMDIM   , ONLY : NDGLL    ,NDGSA    ,NDGSAL   ,NDGEN    ,NDGENL   ,NDLON
+USE YOMDIM   , ONLY : NDGSA    ,NDGSAL   ,NDGEN    ,NDGENL   ,NDLON
 USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRINTLEV,LMESSP   ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NLOEN    ,NLOENG
@@ -75,18 +76,14 @@ CHARACTER*14 CLDBG
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAO, IAOFF, IB, IB1, IB2, IB3, IB4, IB5,&
-             &IB6, ICNEED, ICTAKE, IGEO, IGL, IJBXBOFF, &
+             &IB6, ICNEED, ICTAKE, IGL, IJBXBOFF, &
              &IJBXSETA, ILE, ILEN, ILONS, ILW, IMAX, IMAXC, &
              &IMAXT, IOTHBOFF, IOTHSETA, IPROCB, IRINT, &
              &IU, IUNIT, JA, JB, JBE, JBW, JBX, JF, JGL, &
-             &JGLGLO, JL, NCSRADF, NLW, NSW
+             &JGLGLO, JL
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LECSRAD, LLGEOSE, LLGEOSW, LLGMS, LLINDSA,&
-           &LLMTO, LLMYSETAISWEST, LLP, LOIEBCU, LOIOULI, &
-           &LOISUSH, LONEWSW, LOWCAS, LOWCYF
-
-#include "naerad.h"
+LOGICAL :: LLMYSETAISWEST, LLP
 
 !      ----------------------------------------------------------------
 
@@ -249,8 +246,7 @@ IF( LMESSP )THEN
     WRITE(CLDBG,'("debug_a",I3.3,"b",I3.3)')MYSETA,MYSETB
     OPEN(UNIT=IUNIT,FILE=CLDBG)
     WRITE(IUNIT,'("SUECRADI: MYSETA=",I4," MYSETB=",I4)')MYSETA,MYSETB
-    WRITE(IUNIT,'("SUECRADI: NDGSAL=",I4," NDGENL=",I4,&
-     &" NDGLL=",I4)') NDGSAL,NDGENL,NDGLL
+    WRITE(IUNIT,'("SUECRADI: NDGSAL=",I4," NDGENL=",I4)') NDGSAL,NDGENL
     WRITE(IUNIT,'("SUECRADI: ")')
   ENDIF
 ENDIF

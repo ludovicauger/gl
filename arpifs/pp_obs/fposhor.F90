@@ -16,7 +16,8 @@ USE YOMFPIOS , ONLY : NIOFPR   ,NPCKFFPR ,NEXPBFPR ,NIOFPW   ,&
             &LIOFPD   ,LIOFPP
 USE YOMWFPB  , ONLY : NLENWFPBL,WFPBUF   ,NSTAWFPB
 USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,MILOS    ,&
-           &MILONN   ,MILOSS   ,MWSTD    ,MWLSM    ,MWSTD4   ,MWLSM4
+           &MILONN   ,MILOSS   ,MWSTD    ,MWLSM    ,MWSTD4   ,MWLSM4   ,&
+           &MWIC
 USE YOMRFPB  , ONLY : NLENRFPBL,RFPBUF   ,NSTARFPB
 USE YOMRFPDS , ONLY : NRFPOS   ,MFPGMO   ,MFPGNXO  ,MFPGNYO  ,MFPFISO
 USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
@@ -117,6 +118,10 @@ USE YOMFPIOE , ONLY : LIOFP2   ,NIOFP2   , NPCKFFP2          ,NEXPBFP2
 !        Modified : 98-09-26 G. Radnoti   (saving aux fields to buffe/workfile)
 !        R. El Khatib : 98-10-07 Replace NFPROF by NFPINT
 !        D. Giard : 99-07-26 new management of bilinear interpolations
+!        J. Boutahar: 2000-03-01:
+!             - debugging bilinear interpolation
+!             - new treatment of the Lakes in Fullpos
+!             - Search of the nearst point, instead of the interpolation.
 !     ------------------------------------------------------------------
 #endif
 
@@ -148,6 +153,7 @@ INTEGER_M :: ILON (NFPROMAL)
 INTEGER_M :: ILOS (NFPROMAL)
 INTEGER_M :: ILONN(NFPROMAL)
 INTEGER_M :: ILOSS(NFPROMAL)
+INTEGER_M :: ICLAC(NFPROMAL)
 !     * output climatology and geometry:
 REAL_B :: ZRFP   (NFPROMAL,NRFPOS)
 REAL_B :: ZNORDM(NFPROMAL),ZNORDL(NFPROMAL),Z1SGM2(NFPROMAL)
@@ -223,7 +229,7 @@ IF (LLBUF1) THEN
 !       Adiabatic/diabatic and quadratic/bilinear aspects 
   IF (LFPOSBUF) THEN
     IF ((LMPHYS.OR.LEPHYS).AND.LFPOSHOR) THEN
-      IF (NFPINPHY == 4) THEN
+      IF (NFPINPHY == 4 .OR. NFPINPHY == 0) THEN
         IWSTDP=MWSTD4
         IWLSM=MWLSM4
         IFPWIDEP=1
@@ -233,7 +239,7 @@ IF (LLBUF1) THEN
         IFPWIDEP=3
       ENDIF
     ELSE
-      IF (NFPINPHY == 4) THEN
+      IF (NFPINPHY == 4 .OR. NFPINPHY == 0) THEN
         IWSTDP=MWSTD4
         IWLSM=MWSTD4
         IFPWIDEP=1
@@ -243,7 +249,7 @@ IF (LLBUF1) THEN
         IFPWIDEP=3
       ENDIF
     ENDIF
-    IF (NFPINDYN == 4) THEN
+    IF (NFPINDYN == 4 .OR. NFPINDYN == 0) THEN
       IWSTD=MWSTD4
       IFPWIDE=1
     ELSE
@@ -350,7 +356,7 @@ DO JBSR=1,NFPBSR(KPCT)
   IST =NFPINT(IFPCT,1)
   IEND=NFPINT(IFPCT,2)
 
-!        2.1 READ WEIGHTS AND INDEXES
+!        2.1 READ WEIGHTS AND INDEXES 
 
   IF (NWFPOS > 0) THEN
 
@@ -388,6 +394,11 @@ DO JBSR=1,NFPBSR(KPCT)
       ENDDO
     ENDIF
 
+    IF (MWIC > 0) THEN
+      DO JFP=IST,IEND
+        ICLAC(JFP)=INT(ZWFP(JFP,MWIC))
+      ENDDO
+    ENDIF
   ENDIF
 
 !        2.2 READ OUTPUT GEOMETRY AND CLIMATOLOGY
@@ -425,8 +436,8 @@ DO JBSR=1,NFPBSR(KPCT)
      &ILONN,ILON,ILOS,ILOSS,ILA,IL2,IFPCT)
 
     CALL FPSURF(IST,IEND,NFPROMAL,ZAUX,NFPVT0,NFPVT0,ZRFP,NRFPOS,&
-     &KAFPB,ZWFP(1,IWSTD),ZWFP(1,IWLSM),ZWFP(1,IWSTDP),PBUF2,IL2,NFPVT0,&
-     &IFLDSIZB,IFPWIDEP,IFPWIDE)
+     &KAFPB,ZWFP(1,IWSTD),ZWFP(1,IWLSM),ZWFP(1,IWSTDP),PBUF2,IL2,ICLAC,&
+     &NFPVT0,IFLDSIZB,IFPWIDEP,IFPWIDE)
 
   ENDIF
 
@@ -507,7 +518,7 @@ DO JBSR=1,NFPBSR(KPCT)
     IF (LFPOSHOR) THEN
 !           Compute fields that cannot be interpolated : 
       CALL FPNILPHY(IFIELDS,IST,IEND,ZROW,IFLDROW,NFPROMAL,LLNIL,&
-       &ZAUX,NFPVT0,CLP)
+       &ZAUX,NFPVT0,CLP,NFPINPHY)
 !           Interpolate fields :  
       CALL FPINTPHY(IFIELDS,KAFPB,IST,IEND,ZROW,ZWFP(1,IWSTDP),&
        &ZWFP(1,IWLSM),PBUF1,IL1,IFLDROW,NFPROMAL,KFLDFPB,IFLDSIZB,&
@@ -522,7 +533,7 @@ DO JBSR=1,NFPBSR(KPCT)
     IF (LFPOSHOR.OR.NFPCLI > 0) THEN
       LLAUX=.TRUE.
       CALL FPCORPHY(IST,IEND,NFPROMAL,IFIELDS,IFLDROW,ZROW,NFPVT0,&
-       &ZAUX,NRFPOS,ZRFP,CLP,LLAUX)
+       &ZAUX,ICLAC,NRFPOS,ZRFP,CLP,LLAUX)
     ENDIF
 
 !         Go to output geometry

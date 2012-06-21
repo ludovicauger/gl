@@ -1,22 +1,22 @@
 SUBROUTINE SRFT(&
-  &KIDIA  , KFDIA  , KLON   , KLEV , KLEVS ,&
+  &KIDIA  , KFDIA  , KLON   , KLEVS , KTILES,&
   &PTMST  ,&
-  &PSNM1M , PTSAM1M, PWSAM1M,&
-  &PTSKM1M, PCVS   , PCVSNOW,&
-  &PEMIS  , PDHFT  , PSLRFL , PSSRFL , PTHFL, PVGRAT, PCTSA,&
-  &PTSA   ,&
-  &PTSDFL ,&
-  &LDLAND , LDSICE , LDSI   , LDNH)
+  &PTSAM1M, PWSAM1M,&
+  &PFRTI  , PAHFSTI, PEVAPTI,&
+  &PSLRFL ,PSSRFLTI, PGSN   ,&
+  &PCTSA  , PTSA   , PTSDFL , LDLAND)
 
-!**** *SRFT* - COMPUTES CHANGES IN SOIL TEMPERATURE BEFORE SNOW MELTING.
+!**** *SRFT* - Computes temperature changes in soil.
 
 !     P.VITERBO      E.C.M.W.F.     16/03/93
+!     A.Beljaars     E.C.M.W.F.     12/03/1999
+!                    (implicit solution of diffusion equation)
 
 !     PURPOSE.
 !     --------
 
-!          THIS ROUTINE COMPUTES THE CHANGES IN SURFACE TEMPERATURE AND
-!     DEEP TEMPERATURE BEFORE SNOW MELTS.
+!**   Computes temperature changes in soil due to 
+!**   surface heat flux and diffusion.  
 
 !**   INTERFACE.
 !     ----------
@@ -31,9 +31,9 @@ SUBROUTINE SRFT(&
 
 !    *KIDIA*      START POINT
 !    *KFDIA*      END POINT
-!    *KLEV*       NUMBER OF LEVELS
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
 !    *KLEVS*      NUMBER OF SOIL LAYERS
+!    *KTILES*     NUMBER OF SURFACE TILES
 
 !     INPUT PARAMETERS (REAL):
 
@@ -42,25 +42,22 @@ SUBROUTINE SRFT(&
 !     INPUT PARAMETERS (LOGICAL):
 
 !    *LDLAND*     LAND/SEA MASK (TRUE/FALSE)
-!    *LDSICE*     SEA ICE MASK (.T. OVER SEA ICE)
-!    *LDSI*       TRUE IF THERMALLY RESPONSIVE SEA ICE IS WANTED
-!    *LDNH*       TRUE FOR NORTHERN HEMISPHERE POINT
 
 !     INPUT PARAMETERS AT T-1 OR CONSTANT IN TIME (REAL):
 
-!    *PSNM1M*     SNOW (EQUIVALENT WATER DEPTH)                  M
 !    *PTSAM1M*    SOIL TEMPERATURE                               K
 !    *PWSAM1M*    SOIL MOISTURE                               SCALED M
-!    *PEMIS*      MODEL SURFACE LONGWAVE EMISSIVITY
-!    *PDHFT*      D/DTS (JH)                                    W/M**2/K
-!    *PSSRFL*     NET SHORTWAVE RADIATION AT THE SURFACE         W/M**2
-!    *PSLRFL*     NET LONGWAVE  RADIATION AT THE SURFACE         W/M**2
-!    *PTHFL*      SENSIBLE + LATENT HEAT FLUX                    W/M**2
-!    *PVGRAT*     VEGETATION RATIO
-!    *PTSKM1M*    SKIN TEMPERATURE AT T-1
-!    *PCVS*       SNOW COVER (GRID BOX FRACTION)
-!    *PCVSNOW*    FRACTION OF THE VEGETATION COVERED BY SNOW
+!    *PSLRFL*     NET LONGWAVE  RADIATION AT THE SURFACE        W/M**2
+!    *PGSN*       GROUND HEAT FLUX FROM SNOW DECK TO SOIL       W/M2
 !    *PCTSA*      VOLUMETRIC HEAT CAPACITY                      J/K/M**3
+!    *PFRTI*      TILE FRACTIONS                              (0-1)
+!            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
+!            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
+!            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
+!            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
+!    *PAHFSTI*    TILE SURFACE SENSIBLE HEAT FLUX                 W/M2
+!    *PEVAPTI*    TILE SURFACE MOISTURE FLUX                     KG/M2/S
+!    *PSSRFLTI*   TILE NET SHORTWAVE RADIATION FLUX AT SURFACE    W/M2
 
 
 !     UPDATED PARAMETERS AT T+1 (UNFILTERED,REAL):
@@ -69,33 +66,30 @@ SUBROUTINE SRFT(&
 !    *PTSDFL*     UPWARD FLUX BETWEEN SURFACE AND DEEP LAYER     W/M**2
 
 
-
-
 !     METHOD.
 !     -------
 
-!          STRAIGHTFORWARD ONCE THE DEFINITION OF THE CONSTANTS IS
-!     UNDERSTOOD. FOR THIS REFER TO DOCUMENTATION.
+!          Parameters are set and the tridiagonal solver is called.
 
 !     EXTERNALS.
 !     ----------
 
+!     *SRFWDIF*
+
 !     REFERENCE.
 !     ----------
 
-!          SEE SOIL PROCESSES' PART OF THE MODEL'S DOCUMENTATION FOR
-!     DETAILS ABOUT THE MATHEMATICS OF THIS ROUTINE.
+!          See documentation.
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCST   , ONLY : RSIGMA   ,R
-USE YOESOIL  , ONLY : RCTDIF1  ,RCTDIF2  ,RCTDIF3  ,RCTDIFW  ,&
-            &RWSAT    ,RLICE    ,RGH2O    ,RDARSICE ,RDANSICE ,&
-            &RRCSICE  ,RDFSICE  ,RDAT
-USE YOEVDF   , ONLY : RTFREEZ  ,RLAMSK   ,LELWDD
-
+USE YOMCST   , ONLY : RLVTT
+USE YOESOIL  , ONLY : RLAMBDADRY,RLAMSAT1 ,RLAMBDAICE,&
+            &RLAMBDAWAT,RKERST1  ,RKERST2  ,RKERST3,&
+            &RTF1      ,RTF2     ,RTF3     ,RTF4   ,&
+            &RWSAT     ,RDAT     ,RSIMP
 
 IMPLICIT NONE
 
@@ -103,12 +97,9 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KFDIA
 INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
 INTEGER_M :: KLEVS
 INTEGER_M :: KLON
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDSI
+INTEGER_M :: KTILES
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTMST
@@ -120,227 +111,166 @@ REAL_B :: PTMST
 !                 ----------- -- ------ ----------
 
 
-LOGICAL LDLAND(KLON),LDSICE(KLON),LDNH(KLON)
-REAL_B :: PSNM1M(KLON)   ,PTSAM1M(KLON,KLEVS)   ,PCVS(KLON)
-REAL_B :: PCVSNOW(KLON)
+LOGICAL LDLAND(KLON)
+REAL_B :: PTSAM1M(KLON,KLEVS)
 REAL_B :: PWSAM1M(KLON,KLEVS)
-REAL_B :: PTSKM1M(KLON)
-REAL_B :: PEMIS(KLON)    ,PDHFT(KLON)    ,PSLRFL(KLON)    ,&
-     &PSSRFL(KLON)   ,PTHFL(KLON)    ,PVGRAT(KLON)
+REAL_B :: PSLRFL(KLON)    ,PGSN(KLON)
 REAL_B :: PTSA(KLON,KLEVS),PCTSA(KLON,KLEVS)
 REAL_B :: PTSDFL(KLON)
+REAL_B :: PFRTI(KLON,KTILES),PSSRFLTI(KLON,KTILES),&
+     &PAHFSTI(KLON,KTILES),PEVAPTI(KLON,KTILES)
 
 !      LOCAL VARIABLES
 
-REAL_B :: ZSURFL(KLON),ZDSURFL(KLON),ZTSAGFL(KLON,KLEVS)
+REAL_B :: ZSURFL(KLON)
+REAL_B :: ZRHS(KLON,KLEVS), ZCDZ(KLON,KLEVS),&
+     &ZLST(KLON,KLEVS), ZDIF(KLON,KLEVS),&
+     &ZTSA(KLON,KLEVS)
+LOGICAL LLDOSOIL(KLON)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JK, JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCVS, ZCVSUVG, ZD1, ZD2, ZD3, ZD4, ZDFSICE,&
-          &ZDIF, ZDIFME, ZDIFP1, ZDQ0, ZDSICE, ZEPTICE, &
-          &ZGH2O, ZGICE, ZLAMSK, ZLARGE, ZLICE, ZRCSICE, &
-          &ZSNOWI, ZTMST
+REAL_B :: ZCONS1, ZCONS2, ZSLRFL, ZSSRFL, ZTHFL, ZTMST,&
+      &ZFF, ZWU, ZLSM, ZLIC, ZLWT, ZLAMBDASAT, ZKERSTEN
 
 
-!     ------------------------------------------------------------------
-
-!*         1.    SET UP SOME CONSTANTS.
-!                --- -- ---- ----------
-
-
-!*               PHYSICAL CONSTANTS.
-!                -------- ----------
-
-ZD1=RDAT(1)
-ZD2=RDAT(2)
-ZD3=RDAT(3)
-ZD4=RDAT(4)
-ZGH2O=RGH2O
-ZLICE=RLICE
-ZGICE=_HALF_*ZGH2O
-ZSNOWI=_ONE_/ZD1
-
-!     BULK CONDUCTIVITY OF SKIN LAYER *RLAMSK* E.G.
-!     *RLAMSK* W/M2 FOR 1 K TEMPERATURE DIFFERENCE
-
-ZLARGE=1.E10_JPRB
-ZDFSICE=RDFSICE
-ZRCSICE=RRCSICE
-
-!     ZEPTICE IS A CORRECTION TO AVOID PROBLEMS WITH THE LOSS
-!     OF SIGNIFICANT DIGITS IN THE ICE TEMPERATURE
-
-ZEPTICE=0.05_JPRB
-
+!*         1. SET UP SOME CONSTANTS.
+!             --- -- ---- ----------
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
 
 ZTMST=PTMST
-
-!     ------------------------------------------------------------------
-
-!*         2. COMPUTE EXCHANGE COEFFICIENTS.
-!             ------------------------------
+ZCONS1=ZTMST*RSIMP
+ZCONS2=_ONE_-_ONE_/RSIMP
 
 
-!     TOP LAYER
+!*         2. Compute net heat flux at the surface.
+!             -------------------------------------
 
 DO JL=KIDIA,KFDIA
-  IF (LDLAND(JL)) THEN
-    ZCVS=MIN(_ONE_,PSNM1M(JL)*ZSNOWI)
-    ZCVSUVG=ZCVS*PVGRAT(JL)*(_ONE_-PCVSNOW(JL))
-    ZCVS=ZCVS-ZCVSUVG
-    IF (PWSAM1M(JL,1)  <  RCTDIFW) THEN
-      ZDIF=RCTDIF3
+  LLDOSOIL(JL)=LDLAND(JL)
+  IF (LLDOSOIL(JL)) THEN
+
+!         In principle this should be fractional averaging,  
+!         but since the land sea mask is used fractions 3,4,5,6
+!         7 and 8 add up to 1 for land. PGSN(JL) is already 
+!         smeared out over the entire grid square. In future 
+!         (when fractional land is used), ZSSRFL+ZSLRFL+ZTHFL 
+!         should be devided by the sum of fractions 3,4,6 and 8. 
+
+    ZSSRFL=PFRTI(JL,3)*PSSRFLTI(JL,3)&
+     &+PFRTI(JL,4)*PSSRFLTI(JL,4)&
+     &+PFRTI(JL,6)*PSSRFLTI(JL,6)&
+     &+PFRTI(JL,8)*PSSRFLTI(JL,8)
+    ZSLRFL=(PFRTI(JL,3)+PFRTI(JL,4)+PFRTI(JL,6)+PFRTI(JL,8))*PSLRFL(JL)
+    ZTHFL=PFRTI(JL,3)*(PAHFSTI(JL,3)+RLVTT*PEVAPTI(JL,3))&
+     &+PFRTI(JL,4)*(PAHFSTI(JL,4)+RLVTT*PEVAPTI(JL,4))&
+     &+PFRTI(JL,6)*(PAHFSTI(JL,6)+RLVTT*PEVAPTI(JL,6))&
+     &+PFRTI(JL,8)*(PAHFSTI(JL,8)+RLVTT*PEVAPTI(JL,8))
+    ZSURFL(JL)=ZSSRFL+ZSLRFL+ZTHFL+PGSN(JL)
+  ELSE
+    ZSURFL(JL)=_ZERO_
+  ENDIF
+ENDDO
+
+
+!*         3. Compute exchange coeff. layer by layer
+!             --------------------------------------
+
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    IF (LLDOSOIL(JL)) THEN
+!      IF(PTSAM1M(JL,JK) < RTF1.AND.PTSAM1M(JL,JK) > RTF2) THEN
+!        ZFF=_HALF_*(_ONE_-SIN(RTF4*(PTSAM1M(JL,JK)-RTF3)))
+!      ELSEIF (PTSAM1M(JL,JK) <= RTF2) THEN
+!        ZFF=_ONE_
+!      ELSE
+!        ZFF=_ZERO_
+!      ENDIF
+      ZFF=_ZERO_
+      ZWU=PWSAM1M(JL,JK)*(_ONE_-ZFF)
+      ZLSM=RLAMSAT1
+      ZLIC=RLAMBDAICE**((RWSAT-ZWU)/RDAT(1))
+      ZLWT=RLAMBDAWAT**(ZWU/RDAT(1))
+      ZLAMBDASAT=ZLSM*ZLIC*ZLWT
+      ZKERSTEN=RKERST2*LOG10(MAX(RKERST1,PWSAM1M(JL,JK)/RWSAT))+RKERST3
+      ZDIF(JL,JK)=RLAMBDADRY+ZKERSTEN*(ZLAMBDASAT-RLAMBDADRY)
     ELSE
-      ZDIF=RCTDIF1*(RWSAT/PWSAM1M(JL,1))**RCTDIF2
+      ZDIF(JL,JK)=_ZERO_
     ENDIF
-    IF (PWSAM1M(JL,2)  <  RCTDIFW) THEN
-      ZDIFP1=RCTDIF3
-    ELSE
-      ZDIFP1=RCTDIF1*(RWSAT/PWSAM1M(JL,2))**RCTDIF2
+  ENDDO
+ENDDO
+
+
+!*         4. Set arrays
+!             ----------
+
+!     Layer 1
+
+JK=1
+DO JL=KIDIA,KFDIA
+  IF (LLDOSOIL(JL)) THEN
+    ZLST(JL,JK)=ZCONS1*(ZDIF(JL,JK)+ZDIF(JL,JK+1))/(RDAT(JK)+RDAT(JK+1))
+    ZCDZ(JL,JK)=PCTSA(JL,JK)*RDAT(JK)
+    ZRHS(JL,JK)=ZTMST*ZSURFL(JL)/ZCDZ(JL,JK)
+  ENDIF
+ENDDO
+
+!     Layers 2 to KLEVS-1
+
+DO JK=2,KLEVS-1
+  DO JL=KIDIA,KFDIA
+    IF (LLDOSOIL(JL)) THEN
+      ZLST(JL,JK)=ZCONS1*(ZDIF(JL,JK)+ZDIF(JL,JK+1))/(RDAT(JK)+RDAT(JK+1))
+      ZCDZ(JL,JK)=PCTSA(JL,JK)*RDAT(JK)
+      ZRHS(JL,JK)=_ZERO_
     ENDIF
-    ZDIFME=_HALF_*(ZDIF+ZDIFP1)
-    ZTSAGFL(JL,1)=(ZCVS*ZLICE+(_ONE_-ZCVS))*ZDIFME
+  ENDDO
+ENDDO
 
-!          SURFACE FLUXES, DERIVATIVES AND BUDGETS
+!     Layers KLEVS
 
-    ZSURFL(JL)=PSSRFL(JL)+PSLRFL(JL)+PTHFL(JL)
-
-!        ONE OVER WEIGHTED AVERAGE OF 1./RLAMSK OVER SNOW FREE FRACTION
-!        AND 0 OVER SNOW
-
-    ZLAMSK=ZLARGE/( (_ONE_-PCVS(JL))*ZLARGE/RLAMSK+PCVS(JL) )
-    IF (LELWDD) THEN
-      ZDQ0=4._JPRB*PEMIS(JL)*(RSIGMA*PTSKM1M(JL)**3)
-    ELSE
-      ZDQ0=4._JPRB*(PSLRFL(JL)/PTSKM1M(JL))
-    ENDIF
-    ZDSURFL(JL)=ZDQ0+PDHFT(JL)
-    ZDSURFL(JL)=ZDSURFL(JL)/(_ONE_-ZDSURFL(JL)/ZLAMSK)
-    PTSDFL(JL)=ZTSAGFL(JL,1)/(_HALF_*(ZD1+ZD2))*(PTSAM1M(JL,2)-PTSAM1M(JL,1))
-
-!          SEA ICE POINTS
-
-  ELSEIF (LDSICE(JL).AND.LDSI) THEN
-
-!          DEFINITION OF COEFFICIENTS
-
-    IF (LDNH(JL)) THEN
-      ZDSICE=RDARSICE
-    ELSE
-      ZDSICE=RDANSICE
-    ENDIF
+JK=KLEVS
+DO JL=KIDIA,KFDIA
+  IF (LLDOSOIL(JL)) THEN
+    ZLST(JL,JK)=_ZERO_
+    ZCDZ(JL,JK)=PCTSA(JL,JK)*RDAT(JK)
+    ZRHS(JL,JK)=_ZERO_
+  ENDIF
+ENDDO
 
 
-!          SURFACE FLUXES, DERIVATIVES AND BUDGETS
+!*         5. Call tridiagonal solver
+!             -----------------------
 
-    ZSURFL(JL)=PSSRFL(JL)+PSLRFL(JL)+PTHFL(JL)
-    ZDSURFL(JL)=4._JPRB*(PSLRFL(JL)/PTSKM1M(JL))+PDHFT(JL)
-    PTSDFL(JL)=ZDFSICE*PCTSA(JL,1)/(_HALF_*ZDSICE)*(RTFREEZ-PTSAM1M(JL,1))
+CALL SRFWDIF(KIDIA,KFDIA,KLON,KLEVS,PTSAM1M,ZLST,ZRHS,ZCDZ,ZTSA,LLDOSOIL)
 
-!          SEA POINTS
+!*         6. Flux between layer 1 and 2
+!             --------------------------
 
+DO JL=KIDIA,KFDIA
+  IF (LLDOSOIL(JL)) THEN
+    PTSDFL(JL)=(ZTSA(JL,2)-ZTSA(JL,1))*ZLST(JL,1)/PTMST
   ELSE
     PTSDFL(JL)=_ZERO_
   ENDIF
 ENDDO
 
-!     LAYERS 2-3
 
-DO JK=2,KLEVS-1
+!*         6. New temperatures
+!             ----------------
+
+DO JK=1,KLEVS
   DO JL=KIDIA,KFDIA
-    IF (LDLAND(JL)) THEN
-      IF (PWSAM1M(JL,JK)  <  RCTDIFW) THEN
-        ZDIF=RCTDIF3
-      ELSE
-        ZDIF=RCTDIF1*(RWSAT/PWSAM1M(JL,JK))**RCTDIF2
-      ENDIF
-      IF (PWSAM1M(JL,JK+1)  <  RCTDIFW) THEN
-        ZDIFP1=RCTDIF3
-      ELSE
-        ZDIFP1=RCTDIF1*(RWSAT/PWSAM1M(JL,JK+1))**RCTDIF2
-      ENDIF
-      ZTSAGFL(JL,JK)=_HALF_*(ZDIF+ZDIFP1)
+    IF (LLDOSOIL(JL)) THEN
+      PTSA(JL,JK)=PTSAM1M(JL,JK)*ZCONS2+ZTSA(JL,JK)
+    ELSE
+      PTSA(JL,JK)=PTSAM1M(JL,JK)
     ENDIF
   ENDDO
-ENDDO
-
-!     ------------------------------------------------------------------
-
-!*         3. COMPUTE PROVISIONAL TEMPERATURE BEFORE SNOW MELT.
-!             ------- ----------- ----------- ------ ---- -----
-
-
-DO JL=KIDIA,KFDIA
-
-  IF (LDLAND(JL)) THEN
-
-!          COMPUTE NEW TEMPERATURES
-
-    PTSA(JL,1)=PTSAM1M(JL,1)+ZTMST/(ZD1*PCTSA(JL,1))*&
-     &(ZSURFL(JL)+&
-     &ZTSAGFL(JL,1)/&
-     &(_HALF_*(ZD1+ZD2))*(PTSAM1M(JL,2)-PTSAM1M(JL,1)))/&
-     &(_ONE_-_HALF_*ZTMST/(ZD1*PCTSA(JL,1))*(ZDSURFL(JL)-&
-     &ZTSAGFL(JL,1)/(_HALF_*(ZD1+ZD2))))
-    PTSA(JL,2)=PTSAM1M(JL,2)+ZTMST/(ZD2*PCTSA(JL,2))*&
-     &(ZTSAGFL(JL,1)/&
-     &(_HALF_*(ZD1+ZD2))*(PTSAM1M(JL,1)-PTSAM1M(JL,2))-&
-     &ZTSAGFL(JL,2)/&
-     &(_HALF_*(ZD2+ZD3))*(PTSAM1M(JL,2)-PTSAM1M(JL,3)))/&
-     &(_ONE_+_HALF_*ZTMST/(ZD2*PCTSA(JL,2))*&
-     &(ZTSAGFL(JL,1)/(_HALF_*(ZD1+ZD2))+&
-     &ZTSAGFL(JL,2)/(_HALF_*(ZD2+ZD3))))
-    PTSA(JL,3)=PTSAM1M(JL,3)+ZTMST/(ZD3*PCTSA(JL,3))*&
-     &(ZTSAGFL(JL,2)/&
-     &(_HALF_*(ZD2+ZD3))*(PTSAM1M(JL,2)-PTSAM1M(JL,3))-&
-     &ZTSAGFL(JL,3)/&
-     &(_HALF_*(ZD3+ZD4))*(PTSAM1M(JL,3)-PTSAM1M(JL,4)))/&
-     &(_ONE_+_HALF_*ZTMST/(ZD3*PCTSA(JL,3))*&
-     &(ZTSAGFL(JL,2)/(_HALF_*(ZD2+ZD3))+&
-     &ZTSAGFL(JL,3)/(_HALF_*(ZD3+ZD4))))
-    PTSA(JL,4)=PTSAM1M(JL,4)+ZTMST/(ZD4*PCTSA(JL,4))*&
-     &ZTSAGFL(JL,3)/&
-     &(_HALF_*(ZD3+ZD4))*(PTSAM1M(JL,3)-PTSAM1M(JL,4))/&
-     &(_ONE_+_HALF_*ZTMST/(ZD4*PCTSA(JL,4))*&
-     &ZTSAGFL(JL,3)/(_HALF_*(ZD3+ZD4)))
-
-!          SEA ICE POINTS
-
-  ELSEIF (LDSICE(JL).AND.LDSI) THEN
-
-!          DEFINITION OF COEFFICIENTS
-
-    IF (LDNH(JL)) THEN
-      ZDSICE=RDARSICE
-    ELSE
-      ZDSICE=RDANSICE
-    ENDIF
-
-!          COMPUTE NEW TEMPERAURES
-
-    PTSA(JL,1)=PTSAM1M(JL,1)+ZTMST/ZDSICE*&
-     &(ZSURFL(JL)/ZRCSICE+&
-     &ZDFSICE/(_HALF_*ZDSICE)*(RTFREEZ-PTSAM1M(JL,1)))/&
-     &(_ONE_-_HALF_*ZTMST/ZDSICE*(_ONE_/ZRCSICE*ZDSURFL(JL)-&
-     &ZDFSICE/(_HALF_*ZDSICE)))
-    PTSA(JL,1)=MIN(RTFREEZ-ZEPTICE,PTSA(JL,1))
-    PTSA(JL,2)=PTSAM1M(JL,2)
-    PTSA(JL,3)=PTSAM1M(JL,3)
-    PTSA(JL,4)=PTSAM1M(JL,4)
-
-!          SEA POINTS
-
-  ELSE
-    PTSA(JL,1)=PTSAM1M(JL,1)
-    PTSA(JL,2)=PTSAM1M(JL,2)
-    PTSA(JL,3)=PTSAM1M(JL,3)
-    PTSA(JL,4)=PTSAM1M(JL,4)
-  ENDIF
 ENDDO
 
 RETURN

@@ -1,5 +1,7 @@
 SUBROUTINE SUPHY(KULOUT)
 
+USE YOMCT0   , ONLY : NCONF
+
 !**** *SUPHY*   - Calls physic specific set-up routines
 
 !     Purpose.
@@ -53,6 +55,9 @@ SUBROUTINE SUPHY(KULOUT)
 !        Modified by M. Deque 91-04-01 (keys for cloudiness and wavedrag)
 !        Modified by J.-F. Geleyn 91-06-15 (call to SUPHMF and SUPHEC)
 !        Modified by J.-J. Morcrette 91-11-12
+!        Modified by K. YESSAD (MAY 2000): remove call to EC physics setup
+!         in a 2D model because some dimensionings are inconsistent and
+!         generate aborts, and because 2D models are purely adiabatic ones.
 !     ------------------------------------------------------------------
 
 
@@ -65,6 +70,22 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KULOUT
 
+!     LOCAL LOGICAL
+LOGICAL :: LLSHW, LLVEQ, LLGRW, LL2D
+
+!     ------------------------------------------------------------------
+
+!*       0.    Set-up LL2D (2D model switch).
+!              ------------------------------
+
+LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
+ &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
+ &NCONF == 821
+LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
+ &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
+LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
+ &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
+LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
 
 !     ------------------------------------------------------------------
 
@@ -83,7 +104,9 @@ CALL SUPHMF(KULOUT)
 !              -------------
 
 
-CALL SUPHEC(KULOUT)
+IF (.NOT.LL2D) THEN
+  CALL SUPHEC(KULOUT)
+ENDIF
 
 !     ------------------------------------------------------------------
 

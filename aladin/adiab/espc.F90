@@ -56,6 +56,7 @@ SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !        Modified : 99-04-13 C. Fischer merge DM and SM routines
 !        Modified : 99-11-10 M. Bellus add openMP directives
+!        Modified : 00-04-10 C. Fischer change CDCONF='N'/'Y' to 'S'/'T'
 
 !     ------------------------------------------------------------------
 
@@ -127,7 +128,7 @@ ISPCOL=KEND-KSTA+1
 !*       1.    Semi-implicit spectral computations
 !              ------------------------------------
 IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
- &CDCONF == 'N' .OR. CDCONF == 'Y') THEN
+ &CDCONF == 'S' .OR. CDCONF == 'T') THEN
 
 !*      1.1  Computes right-hand side of Helmholtz equation
 

@@ -40,6 +40,7 @@ SUBROUTINE SUEOPH
 !ms      M.Siroka : 97-05-?? Incremental DFI for LELAM => new NBIAS name
 !        R. El Khatib : 98-01-30  : "exact" majoration for MAXFIELD
 !        R. El Khatib : 99-12-06 : short formula for unpacked subtruncation
+!        R. El Khatib : 00-06-05 : LTIMEP0
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -49,21 +50,21 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NMSMAX   ,&
             &NSMAX    ,NS3D     ,NS2D     ,NDGUNG   ,NDGUXG   ,&
             &NDLUNG   ,NDLUXG   ,NFGPUA
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
-USE YOMCT0   , ONLY : CNMEXP   ,LARPEGEF ,LMESSP
+USE YOMCT0   , ONLY : CNMEXP   ,LARPEGEF ,LMESSP   ,NCONF 
 USE YOMCST   , ONLY : RDAY
 USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
             &CFNIGG   ,CFNPL    ,CNMCA    ,CFNRF    ,CFNAN    ,&
             &CFNGR    ,CFNFUN   ,CFNSNC   ,CFNIT0   ,CFNPT0   ,&
             &CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,CFNGGG   ,&
             &CFNDDH   ,CFPATH   ,CFNBS    ,LINC     ,NLPATH   ,&
-            &MAXFIELD
+            &MAXFIELD ,LTIMEP0
 USE YEMOP    , ONLY : CEFLS    ,CEFNLSH
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
 USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
             &ELONR    ,ELATR    ,ELON1    ,ELAT1    ,ELON2    ,&
             &ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
             &ELX      ,ELY      ,EXWN     ,EYWN     ,EBETA    ,LMAP
-USE YOMLUN   , ONLY : NULNAM
+USE YOMLUN   , ONLY : NULNAM   ,NULOUT 
 USE YOMDPHY  , ONLY : NGP
 USE YOMCFU   , ONLY : NFDCFU
 USE YOMXFU   , ONLY : NFDXFU
@@ -121,10 +122,6 @@ CFNAN ='MX'//CNMEXP(1:4)//'000'//'+'//'0000'
 CFNGR ='MG'//CNMEXP(1:4)//'000'//'+'//'0000'
 CFNDEP='MD'//CNMEXP(1:4)//'000'//'+'//'0000'
 
-!*       1.3  HISTORY WITNESS FILE
-
-CFNHWF='hiwif'
-
 !     ------------------------------------------------------------------
 
 !*       2.    PREPARE INITIAL AND LBC DATA UNITS.
@@ -165,8 +162,14 @@ CALL SUEFRAME(CNMCA,EBETA,LMAP,NMSMAX,NSMAX,NDGLG,NDLON,&
 !*       4.    INITIALISE INCREMENTAL SWITCH
 !              -----------------------------
 LINC=.FALSE.
+CFNHWF='hiwif'
+LTIMEP0 = (NCONF == 1)
+
 CALL POSNAM(NULNAM,'NAMOPH')
 READ(NULNAM,NAMOPH)
+
+WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A12,'' LTIMEP0 = '',L2)') &
+ &LINC, CFNHWF, LTIMEP0
 
 RETURN
 END SUBROUTINE SUEOPH

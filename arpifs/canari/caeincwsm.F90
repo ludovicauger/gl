@@ -6,6 +6,7 @@ SUBROUTINE CAEINCWSM
 !****      Mod :      E. BAZILE   01/97 Ecriture du biais moyen de temperature
 !****                                    et d'humidite
 !****                 F.Taillefer 02/98 Utilisation GPPBUF
+!****              R. El Khatib : 99-12-28 remove poles rows
 !****--------------------------------------------------------------------------
 !  BUT : ECRITURE DES INCREMENTS PRECEDENTS DE CONTENU EN EAU DU SOL
 !  ---   
@@ -35,6 +36,7 @@ USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
 USE YOMPHYDS , ONLY : CCANRI   ,NFLDPTP
 USE QACVEG   , ONLY : NLISSEW
 USE PTRGP0   , ONLY : MCANRI0
+USE YOMGEM   , ONLY : NGPTOTG
 
 
 IMPLICIT NONE
@@ -42,7 +44,7 @@ IMPLICIT NONE
 
 INTEGER_M :: IDATEF(11)
 CHARACTER CLNOMF*16,CLMESS(3)*40
-REAL_B :: ZREAL(NDLON*(NDGL+2),5)
+REAL_B :: ZREAL(NGPTOTG,5)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IARI, IARP, IBUF, IFLD, ILEC, IND, IREP, ISBA, IUNIT, J, JD

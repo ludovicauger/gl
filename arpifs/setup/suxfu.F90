@@ -3,13 +3,14 @@ SUBROUTINE SUXFU(KULOUT)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NFLEVG   ,NUNDEFLD
 USE YOMLUN   , ONLY : NULNAM
 USE YOMXFU   , ONLY : JPFUXT   ,NXFUTS   ,NFRXFU   ,NFDXFU   ,&
             &LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTRT    ,&
             &LXPLC    ,LXPLS    ,LXR      ,LXNEB    ,LXNEBTT  ,&
             &LXNEBPA  ,LXSF     ,LXRES    ,LXCLS    ,LXBAS    ,&
             &LXSOIL   ,LTXTRD   ,LTXTRC   ,LTXTRT   ,LTXPLC   ,&
+            &LXICV    ,LXCLP    ,LXGST    ,LXTGST   ,&
             &LTXPLS   ,LTXR     ,LTXNEB
 USE YOMPHY   , ONLY : LNEIGE   ,LSOLV
 USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,&
@@ -21,6 +22,7 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,&
             &MXUB     ,MXVB     ,MXTB     ,MXQB     ,MXTN     ,&
             &MXTX     ,MXNBCON  ,MXNBHAU  ,MXNBMOY  ,MXNBBAS  ,&
             &MXFONTE  ,MXFCHSP  ,MXFLWSP  ,MXFEVL   ,MXRUISP  ,&
+            &MXCAPE   ,MXMOCON  ,MXGCLP   ,MXGUST   ,MXUGST   ,MXVGST   ,&
             &MXRUISS  ,MXFEVV   ,MXFTR    ,MXRUISL
 USE YOMCT0   , ONLY : LFPOS
 USE YOMCT0B  , ONLY : LECMWF
@@ -67,6 +69,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        Modified by R. El Khatib : 94-03-03 (LREAXFU)
 !        Modified by R. El Khatib : 94-06-16 (Modify default values for Full-POS
 !        Modified by  EB and DG   : 94-10-07 (surface fluxes)
+!        Modified by R. El Khatib : 00-03-23 Indexes of convection & Top of PBL calculation
 !-----------------------------------------------------------------------
 #endif
 
@@ -113,6 +116,10 @@ LXRES   = .FALSE.
 LXCLS   = .FALSE.
 LXBAS   = .FALSE.
 LXSOIL  = .FALSE.
+LXICV   = .FALSE.
+LXCLP   = .FALSE.
+LXGST   = .FALSE.
+LXTGST  = .FALSE.
 DO J=0,JPFUXT
   NXFUTS(J)=0
 ENDDO
@@ -152,26 +159,22 @@ LXRES  =LXRES  .AND.LXFU
 LXCLS  =LXCLS  .AND.LXFU
 LXBAS  =LXBAS  .AND.LXFU
 LXSOIL =LXSOIL .AND.LXFU
+LXICV  =LXICV  .AND.LXFU
+LXCLP  =LXCLP  .AND.LXFU
+LXGST  =LXGST  .AND.LXFU
+LXTGST =LXTGST .AND.LXFU
 IF (.NOT.(LXTRD.OR.LXTRC.OR.LXTRT.OR.LXPLC.OR.LXPLS.OR.LXR.OR.&
           &LXNEB.OR.LXNEBTT.OR.LXNEBPA.OR.LXSF.OR.LXRES.OR.&
+          &LXICV.OR.LXCLP.OR.LXGST.OR.LXTGST.OR.&
           &LXCLS.OR.LXBAS.OR.LXSOIL)) LXFU=.FALSE.
 
-INDEF=-9999
-!JL
-!JL   Version Fortran 77 (obsolete)
-!JL   IPT=0
-!JL   ILEPT=NPROMA*(NFLEVG+1)
-!JL   ILEPQ=NPROMA*(NFLEVG  )
-!JL   ILEP=NPROMA
-!JL   ILEP2=NPROMA*2
-!JL
-!JL   Version Fortran 77 (obsolete)
+INDEF=NUNDEFLD
+
 IPT=1
 ILEPT=NFLEVG+1
 ILEPQ=NFLEVG
 ILEP=1
 ILEP2=2
-!JL
 IF(LXTRD)THEN
   IF(LTXTRD)THEN
     ILEN=ILEPT
@@ -400,11 +403,37 @@ ELSE
   MXFTR  =INDEF
   MXRUISL=INDEF
 ENDIF
-!JL
-!JL   Version Fortran 77 (Obsete)
-!JL   NFDXFU=IPT/NPROMA
-!JL
-!JL   Version FOrtran 90
+IF (LXICV) THEN
+  MXCAPE=IPT
+  IPT=IPT+ILEN
+  MXMOCON=IPT
+  IPT=IPT+ILEN
+ELSE
+  MXCAPE =INDEF
+  MXMOCON=INDEF
+ENDIF
+IF (LXCLP) THEN
+  MXGCLP=IPT
+  IPT=IPT+ILEN
+ELSE
+  MXGCLP=INDEF
+ENDIF
+IF (LXGST) THEN
+  MXGUST=IPT
+  IPT=IPT+ILEN
+ELSE
+  MXGUST=INDEF
+ENDIF
+IF (LXTGST) THEN
+  MXUGST=IPT
+  IPT=IPT+ILEN
+  MXVGST=IPT
+  IPT=IPT+ILEN
+ELSE
+  MXUGST=INDEF
+  MXVGST=INDEF
+ENDIF
+
 NFDXFU=IPT-1
 
 !      -----------------------------------------------------------
@@ -429,6 +458,8 @@ IF (LXFU.OR.LREAXFU) THEN
    &,'' LXBAS   = '',L2,'' LXRES   = '',L2 &
    &)')&
    &LTXTRD,LTXTRC,LTXTRT,LTXPLC,LTXPLS,LTXR,LTXNEB,LXBAS,LXRES
+  WRITE(UNIT=KULOUT,FMT='('' LXICV = '',L2,'' LXCLP = '',L2,'' LXGST = '',L2 &
+   &,'' LXTGST = '',L2)') LXICV, LXCLP, LXGST, LXTGST
   WRITE(UNIT=KULOUT,FMT='('' NFRXFU = '',I6)')NFRXFU
   WRITE(UNIT=KULOUT,FMT='('' NXFUTS = '',40(1X,I1,1X))')NXFUTS
   WRITE(KULOUT,'('' MXTRDU= '',I6,'' MXTRDV= '',I6,'' MXTRCU ='',&
@@ -458,6 +489,9 @@ IF (LXFU.OR.LREAXFU) THEN
    &'' MXFEVV = '',I6,'' MXFTR  ='',I6,'' MXRUISL= '',I6)')&
    &MXFONTE,MXFCHSP,MXFLWSP,MXFEVL,MXRUISP,MXRUISS,&
    &MXFEVV,MXFTR,MXRUISL
+  WRITE(KULOUT,'('' MXCAPE = '',I6,'' MXMOCON = '',I6)') MXCAPE, MXMOCON
+  WRITE(KULOUT,'('' MXGCLP = '',I6,'' MXGUST = '',I6,'' MXUGST = '',I6,&
+   &'' MXVGST = '',I6)') MXGCLP, MXGUST, MXUGST, MXVGST
   WRITE(KULOUT,'('' NFDXFU ='',I6)') NFDXFU
 ENDIF
 

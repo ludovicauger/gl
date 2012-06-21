@@ -635,7 +635,7 @@ IF(LSCDPR) THEN
       INM1 = INTREA(ZGLAIR( IPO+NCMONM))
       INM2 = INTREA(ZGLPOI( 4,JOBS))
       WRITE(NULOUT,'(''     - '',I3,'' DATE '',I10,&
-       &'' TIME '',I10,'' O.NM  '',2I10,)')&
+       &'' TIME '',I10,'' O.NM  '',2I10)')&
        &JOBS,IDA,ITI,INM1,INM2
     ENDDO
   ENDIF

@@ -193,22 +193,22 @@ WRITE (NULOUT,20)&
 20 FORMAT(/,&
  &'     NAMELIST NACVEG (ANALYSE DE SURFACE ISBA)',/,&
  &'     -----------------------------------------',/,&
- &' CONDITIONS D ANALYSE DU CONTENU EN EAU DU SOL :',/,1X,&
+ &' CONDITIONS D ANALYSE DU CONTENU EN EAU DU SOL :',/,3X,&
  &' LIMVEG :',L2,' V10MX :',F7.2, ' MINDJ :',I3,&
  &' SPRECIP :',F7.2,' SEVAP :',F10.7,' SICE :',F10.3,&
  &' SWFC :',F7.3,/,&
- &' PONDERATION DES INCREMENTS :',/,1X,&
+ &' PONDERATION DES INCREMENTS :',/,3X,&
  &' LHUMID :',L2,' LISSEW :',L2,&
- &' LSGOBS :',L2,' SIGT2MO :',F5.2,' SIGH2MO :',F4.2,/,1X,&
+ &' LSGOBS :',L2,' SIGT2MO :',F5.2,' SIGH2MO :',F4.2,/,3X,&
  &' ANEBUL :',F4.2,' NNEBUL :',I2,&
  &' SNEIGT :',F4.2,' NNEIGT :',I2,&
  &' SNEIGW :',F4.2,' NNEIGW :',I2,/,&
- &' CALCUL DU BIAIS :',/,1X,&
+ &' CALCUL DU BIAIS :',/,3X,&
  &' SCOEFT :',F4.2,' SCOEFH :',F4.2,/,&
- &' RAPPEL VERS LA CLIM. :',/,1X,&
+ &' RAPPEL VERS LA CLIM. :',/,3X,&
  &' RCLIMTS :',F5.2,' RCLIMTP :',F5.2,&
  &' RCLIMWS :',F5.2,' RCLIMWP :',F5.2,&
- &' RCLIMN :',F5.2,' RCLIMV :',F5.2)
+ &' RCLIMN :',F5.2,' RCLIMV :',F5.2,//)
 
 !**---------------------------------------------------------------------
 RETURN

@@ -42,6 +42,7 @@ SUBROUTINE SUECT0(KULOUT)
 !        Modified : 97-05-09 D. Dvorak: quadratic interpolation of LBC
 !        Modified : 98-11-20 C. Fischer: coupling in TL/AD models
 !        Modified : 99-03-17 C. Fischer: initialize switch lwrelsg
+!        Modified : 00-04-05 C. Soci: read/write lsg, remove lwrelsg 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -51,14 +52,15 @@ USE YOMCT0   , ONLY : NCONF    ,LNHDYN
 USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,&
             &NBICOP   ,NBICPD   ,NBICVD   ,NECRIPL  ,NGRSP    ,&
             &LEIOLS   ,LQCPL    ,NECOAD   ,NECOTL   ,LE0COTA  ,&
-            &LEREADINI,LWRELSG
+            &LEREADINI,JPLSGT   ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
+            &RLSDX    ,NECRILSG ,LRDLSG
 
 
 IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
+INTEGER_M :: KULOUT, J
 
 
 #include "nemct0.h"
@@ -84,7 +86,14 @@ NECOAD = 0
 NECOTL = 0
 LE0COTA = .FALSE.
 LEREADINI = .TRUE.
-LWRELSG = .FALSE.
+LRDLSG = .FALSE.
+N1LSG  = 0
+NFRLSG = 1
+NECRILSG=0
+DO J=0,JPLSGT
+  NLSGTS(J)=0
+ENDDO
+RLSDX=_ZERO_
 
 IF (LNHDYN) THEN
   NBICPD = 1
@@ -123,7 +132,11 @@ WRITE(UNIT=KULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
 WRITE(UNIT=KULOUT,FMT='('' NGRSP   = '',I2)') NGRSP
 WRITE(KULOUT,*) ' == COUPLING SWITCHES IN TL/AD MODELS == '
 WRITE(KULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,&
- &' LE0COTA = ',LE0COTA,' LWRELSG = ',LWRELSG
+ &' LE0COTA = ',LE0COTA
+WRITE(UNIT=KULOUT,'('' NFRLSG = '',I2,'' N1LSG = '',I2)') NFRLSG,N1LSG
+WRITE(UNIT=KULOUT,*) ' NLSGTS =  ',NLSGTS(0),(NLSGTS(J),J=1,ABS(NLSGTS(0)))
+WRITE(UNIT=KULOUT,'('' LRDLSG = '',L2)') LRDLSG
+WRITE(UNIT=KULOUT,'('' RLSDX  = '',E12.5,'' NECRILSG = '',I2)') RLSDX,NECRILSG
 !     ------------------------------------------------------------------
 
 RETURN

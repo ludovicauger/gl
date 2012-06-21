@@ -558,7 +558,7 @@
 
         SERIES = KSERIES(ISERIES)
 
-        IF (SERIES == 2) CYCLE SERIES_LOOP4  ! Exclude DMSP so far
+!       IF (SERIES == 2) CYCLE SERIES_LOOP4  ! Exclude DMSP so far
 
         CALL MRFSFILE(BCOR_FILE(SERIES), filename)
 
@@ -603,6 +603,9 @@
             READ(IUTMP,*)
             READ(IUTMP,110)BIAS_SATID,BIAS_SUBTYPE,NO_CHAN(J,K),
      *      ZYY,ZMM,ZDD,CBIASF,CNPRED
+!           write(6,*)' header BIAS_SATID,BIAS_SUBTYPE,NO_CHAN(J,K)'
+!           write(6,110)BIAS_SATID,BIAS_SUBTYPE,NO_CHAN(J,K),
+!    *      ZYY,ZMM,ZDD,CBIASF,CNPRED
  110        FORMAT
      *      (1X,I2,1X,I2,1X,I3,1X,F7.0,1X,F4.0,1X,F4.0,1X,A3,2X,A3)
 
@@ -716,7 +719,6 @@
 
         SATID_LOOP4 : DO ISATID = 1,NSATID(ISERIES)
 
-          SATID   = KSATID(ISERIES,ISATID)
           SATID   = KSATID(ISERIES,ISATID)
           ERR_MSSG = 'TOVSCODE: '//trim(filename)//
      *    ' SATID > NO_SATID + OFFSET'

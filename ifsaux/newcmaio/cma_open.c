@@ -190,7 +190,7 @@ cma_open_(integer4       *unit,
 
 	  if (pcmaio->io.read_only && j == 0 && pbin->filesize > 0) {
 	    Boolean is_mr2d = false;
-	    long offset = 0;
+	    int offset = 0;
 	    unsigned int first_word = 0;
 	    int num;
 	    

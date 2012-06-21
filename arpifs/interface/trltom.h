@@ -1,4 +1,4 @@
-SUBROUTINE TRLTOM(PFBUF,PFBUF_IN,KFBUFL,KLENL,KLENM,KSTA,KFIELD)
+SUBROUTINE TRLTOM(PFBUF,PFBUF_IN,KFBUFL,KSTA,KFIELD)
 
 !**** *trltom * - transposition in Fourierspace
 
@@ -18,9 +18,6 @@ SUBROUTINE TRLTOM(PFBUF,PFBUF_IN,KFBUFL,KLENL,KLENM,KSTA,KFIELD)
 !        --------------------          used for both input and output.
 !                                      KSTA 
 !                             KFBUFL - Dimension of PFBUF
-!                             KLENL  - Size of data sent to other PE's
-!                             KLENM  - Size of data recieved from other
-!                                      PE's
 !                             KSTA   - Start address of data sent to/
 !                                      received from other PE's
 !                             KFIELD - Number of fields communicated
@@ -49,24 +46,22 @@ SUBROUTINE TRLTOM(PFBUF,PFBUF_IN,KFBUFL,KLENL,KLENM,KSTA,KFIELD)
 !        Modified : 97-06-18 G. Mozdzynski - control MPI mailbox use
 !                                            (NCOMBFLEN) for nphase.eq.1
 !        Modified : 99-05-28  D.Salmond - Optimise copies. 
+!        Modified : 00-02-02  M.Hamrud  - Remove NPHASE
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,LFAST
-USE YOMMP    , ONLY : NPRCIDS  ,NPHASE   ,MYSETW   ,MYSENDA  ,&
-            &MYRECVA  ,MYMSGS   ,MYSENDSETA,MYRECVSETA,NCOMBFLEN,MYPROC
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,MYSETV, NCOMBFLEN
 USE YOMTAG   , ONLY : MTAGLM
 USE YOMMPI   , ONLY : MREALT
-USE YOMGT0B  , ONLY : MSTABF   ,NLENGB
+USE YOMGT0B  , ONLY : MSTABF   ,NLTSGTB  ,NLTSFTB
 
 
 IMPLICIT NONE
 
 
 INTEGER_M,INTENT(IN)  :: KFBUFL,KFIELD
-INTEGER_M,INTENT(IN)  :: KLENL(1:NPRTRW+1)
-INTEGER_M,INTENT(IN)  :: KLENM(1:NPRTRW+1)
 INTEGER_M,INTENT(IN)  :: KSTA (1:NPRTRW+1)
 REAL_B   ,INTENT(INOUT)  :: PFBUF(:)
 REAL_B   ,INTENT(INOUT)  :: PFBUF_IN(:)

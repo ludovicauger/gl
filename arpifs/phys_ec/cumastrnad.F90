@@ -336,6 +336,9 @@ REAL_B :: Z1S5, Z3S5, ZALFAW5, ZALV5, ZC4LES5, ZC5LDCP5,&
           &ZGAM5, ZHHAT5, ZHSAT5, ZMFMAX5, ZPBMPT5, &
           &ZQALV5, ZQUMQE5, ZRO5, ztau, ZZZ5
 
+!     LOCAL 3D dummy arrays for convection
+REAL_B :: zmfude_rate(klon,klev)     ! UD detrainmnet rate
+REAL_B :: zmfdde_rate(klon,klev)     ! DD detrainmnet rate
 
 #include "fcttre.h"
 
@@ -600,7 +603,7 @@ CALL CUASCN &
    &, PMFU5,    ZMFUB5,   ZENTR5,   ZLGLAC5 &
    &, ZMFUS5,   ZMFUQ5,   ZMFUL5,   PLUDE5,   ZDMFUP5 &
    &, ZDMFEN5 &
-   &, KCBOT,    KCTOP,    ICTOP0  )
+   &, KCBOT,    KCTOP,    ICTOP0,   zmfude_rate  )
 
 
 !*         (C) CHECK CLOUD DEPTH AND CHANGE ENTRAINMENT RATE ACCORDINGLY
@@ -666,7 +669,7 @@ IF(LMFDD) THEN
    &, PGEO5,    PGEOH5,   PAPH5,    ZRFL5 &
    &, ZTD5,     ZQD5,     ZUD5,     ZVD5,     PMFU5 &
    &, PMFD5,    ZMFDS5,   ZMFDQ5,   ZDMFDP5 &
-   &, ZDMFDE5  )
+   &, ZDMFDE5,   zmfdde_rate )
 
 end if
 
@@ -809,7 +812,7 @@ CALL CUASCN &
    &, PMFU5,    ZMFUB5,   ZENTR5,   ZLGLAC5 &
    &, ZMFUS5,   ZMFUQ5,   ZMFUL5,   PLUDE5,   ZDMFUP5 &
    &, ZDMFEN5 &
-   &, KCBOT,    KCTOP,    ICTOP0  )
+   &, KCBOT,    KCTOP,    ICTOP0,   zmfude_rate )
 
 
 !-----------------------------------------------------------------------

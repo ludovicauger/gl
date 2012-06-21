@@ -10,7 +10,8 @@ SUBROUTINE CUCALLN &
   &,  KCBOT,    KCTOP,    KBOTSC,   LDCUM,   LDSC &
   &,  PLU,      PLUDE,    PMFU,     PMFD &
   &,  PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN &
-  &,  PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF)
+  &,  PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF &
+  &,  pmfude_rate ,       pmfdde_rate )
 
 !          *CUCALL* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
 !                     *CUMASTR* (CUMULUS PARAMETERIZATION)
@@ -208,6 +209,9 @@ INTEGER_M :: IFLAG, JK, JL
 !     LOCAL REAL SCALARS
 REAL_B :: ZALFAW, ZCP, ZGDPH
 
+!     LOCAL 3D DIAGNOSTICS FOR ERA40
+REAL_B :: pmfude_rate(klon,klev)     ! UD detrainmnet rate
+REAL_B :: pmfdde_rate(klon,klev)     ! DD detrainmnet rate
 
 
 !DIR$ VFUNCTION EXPHF
@@ -292,28 +296,26 @@ CALL CUMASTRN &
   &,  KBOTSC,   LDSC &
   &,  ZTU,      ZQU,      PLU,      PLUDE &
   &,  ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN &
-  &,  PMFU,     PMFD )
+  &,  PMFU,     PMFD,     pmfude_rate,        pmfdde_rate )
 
 !----------------------------------------------------------------------
-
-! SECTIONS 3 AND 4 ARE ONLY REQUIRED IF THE DIAGNOSTIC CLOUD SCHEME
-! IS USED  : LEPCLD=.FALSE.
-
-!----------------------------------------------------------------------
-
-if (.not.lepcld.or.lphylin) then
 !-----------------------------------------------------------------------
 
 !*    3.0       CALL 'CUCCDIA' TO UPDATE CLOUD PARAMETERS FOR RADIATION
 !               -------------------------------------------------------
 
-  CALL CUCCDIA &
+CALL CUCCDIA &
    &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
    &,  KSTEP,    kcbot,    kctop &
    &,  ldcum,    ZQU,      PLU,      PMFU,    ZRAIN &
    &,  PARPRC,   KTOPC,    KBASEC                   )
 
 
+!----------------------------------------------------------------------
+! SECTION 4 IS ONLY REQUIRED IF THE DIAGNOSTIC CLOUD SCHEME IS USED :
+! I.E., LEPCLD=.FALSE.
+
+if (.not.lepcld.or.lphylin) then
 !---------------------------------------------------------------------
 
 !*    4.0          CALL 'CUSTRAT' FOR PARAMETERIZATION OF PBL-CLOUDS

@@ -61,6 +61,7 @@ SUBROUTINE ELSWA3
 !        Modified 99-03-31 : R. El Khatib NRUBC=2, cleanups.
 !        Modified 99-11-09 : P. Le Moigne ZGT0F layout.
 !        Modified 99-11-21 : G. Radnoti no use of NSLBCT if LMESSP
+!        Modified 00-04-05 : C. Soci add call of ERDLSGRAD
 !     ------------------------------------------------------------------
 
 
@@ -86,6 +87,7 @@ USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 USE YEMDYN   , ONLY : HDRUBC
 USE YOMMP    , ONLY : NULTPP   ,MYSETW
+USE YEMCT0   , ONLY : LRDLSG
 
 IMPLICIT NONE
 
@@ -311,6 +313,9 @@ IF (NRUBC == 2) THEN
 ENDIF
 IF (LMESSP.AND.ALLOCATED(GT0BUF)) THEN
   DEALLOCATE(GT0BUF)
+ENDIF
+IF (LRDLSG .AND. NCONF==1) THEN
+  CALL ERDLSGRAD
 ENDIF
 
 !     4.     COMPUTATION OF SPECTRAL GEOPOTENTIAL ON TOP OF ATMOSPHERE

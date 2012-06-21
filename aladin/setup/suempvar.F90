@@ -35,6 +35,7 @@ SUBROUTINE SUEMPVAR
 !     Modifications.
 !     --------------
 !        Original : 99-06-10
+!        J,Vivoda, 00-04-10 move YEMMPVAR to YEMMP
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -42,7 +43,7 @@ SUBROUTINE SUEMPVAR
 USE YOMMP    , ONLY : MYSETW
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : NPRINTLEV ,NPRTRW    ,LOUTPUT
-USE YEMMPVAR , ONLY : NEPROCN   ,NUEMP     ,MYENS     ,NUEMPP    ,&
+USE YEMMP    , ONLY : NEPROCN   ,NUEMP     ,MYENS     ,NUEMPP    ,&
                &NEALLNS   ,NEPTRNS
 USE YOMLUN   , ONLY : NULOUT
 

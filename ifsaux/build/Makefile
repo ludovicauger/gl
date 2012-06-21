@@ -518,11 +518,6 @@ OBJS_SUPPORT =  \
 		cdiv.o \
 		clock.o \
 		cptime.o \
-		dasum.o \
-		dgeco.o \
-		dgedi.o \
-		dgefa.o \
-		dsum.o \
 		dum_tsk.o \
 		elmhes.o \
 		eltran.o \
@@ -538,7 +533,6 @@ OBJS_SUPPORT =  \
 		ilsum.o \
 		intmax.o \
 		intmin.o \
-		isamax.o \
 		ishell.o \
 		ismax.o \
 		ismin.o \
@@ -559,20 +553,11 @@ OBJS_SUPPORT =  \
 		remark.o \
 		rg.o \
 		rpassf.o \
-		sasum.o \
-		saxpy.o \
-		sdot.o \
+		rdot.o \
 		second.o \
-		sgeco.o \
-		sgedi.o \
-		sgefa.o \
-		sgemm.o \
 		sgemmx_sp.o \
 		sgtsl.o \
-		snrm2.o \
-		sscal.o \
-		ssum.o \
-		sswap.o \
+		rsum.o \
 		syminv.o \
 		timef.o \
 		wheneq.o \

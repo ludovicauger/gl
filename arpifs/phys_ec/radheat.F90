@@ -7,6 +7,7 @@ SUBROUTINE RADHEAT &
   &,  PTE    , PTM1   , PTRSOL , PTRSOD , PTSM1M , PTSPHY &
   &,  PFRSO  , PFRTH  , PFRSOD , PFRTHD &
   &,  PCEMTR , PCTRSO , PFRSOC , PFRTHC &
+  &,  PSUDU  , PSDUR  , PDSRP &
   &)
 
 !**** *RADHEAT* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
@@ -69,6 +70,7 @@ SUBROUTINE RADHEAT &
 !     J.-J. MORCRETTE  E.C.M.W.F.    90/01/17.      ADAPTATION TO I.F.S.
 !     J.-J. MORCRETTE  E.C.M.W.F. 95/04/18.    output surf.downward flux
 !     Ph. DANDIN Meteo-France        95/04          FMR WITH MF PHYSICS.
+!     JJMorcrette 990128 sunshine duration
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -76,7 +78,7 @@ SUBROUTINE RADHEAT &
 USE YOMPHY3  , ONLY : RII0
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD
 USE YOETHF   , ONLY : RVTMP2
-USE YOERDI   , ONLY : RRAE
+USE YOERDI   , ONLY : RRAE     ,RSUNDUR
 
 
 IMPLICIT NONE
@@ -117,9 +119,10 @@ REAL_B ::&
   &,  PFRSO(KLON,KLEV+1)  , PFRTH(KLON,KLEV+1)&
   &,  PFRSOD(KLON)        , PFRTHD(KLON)&
 
-  &,  PCEMTR(KLON,2),PCTRSO(KLON,2)&
+  &,  PCEMTR(KLON,2), PCTRSO(KLON,2)&
 
-  &,  PFRSOC(KLON,2),PFRTHC(KLON,2)           
+  &,  PFRSOC(KLON,2), PFRTHC(KLON,2)           &
+  &,  PSUDU(KLON)   , PSDUR(KLON), PDSRP(KLON)
 
 !-----------------------------------------------------------------------
 
@@ -234,6 +237,14 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
+
+  PDSRP(JL)=ZI0(JL)*PSUDU(JL)
+  IF (PDSRP(JL) >= RSUNDUR) THEN
+    PSDUR(JL)=_ONE_
+  ELSE
+    PSDUR(JL)=_ZERO_
+  ENDIF
+
   ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
   PFRTHD(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
 ENDDO

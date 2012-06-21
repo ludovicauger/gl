@@ -49,6 +49,7 @@ USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL
 USE YOMJG    , ONLY : LSUBFG   ,LINVJGNRI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
+USE YOMMSC   , ONLY : N_REAL_B_KIND, N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -68,7 +69,7 @@ REAL_H :: dlps
 type (distributed_vector) :: zp_dv
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: i, ifail, ik, inpcv, iu, J, ji, jj, jk, jvec
+INTEGER_M :: i, info, ik, inpcv, iu, J, ji, jj, jk, jvec
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLINV, llp
@@ -219,11 +220,17 @@ do jj=1,NPCVECS
   ENDDO
 ENDDO
 
-ifail = 1
-call F02FAF ('V','L',NPCVECS,zUUT,NPCVECS,zlam,zwork,SIZE(zwork),ifail)
-if (ifail /= 0) then
-  write (NULOUT,*) 'preppcm: f02faf returned with ifail=',ifail
-  call ABOR1 ('preppcm: f02faf returned non-zero return code')
+if (N_REAL_B_KIND == N_DEFAULT_REAL_KIND) then
+  call SSYEV ('V','L',NPCVECS,zUUT,NPCVECS,zlam,zwork,SIZE(zwork),info)
+else if (N_REAL_B_KIND == N_DOUBLE_KIND) then
+  call DSYEV ('V','L',NPCVECS,zUUT,NPCVECS,zlam,zwork,SIZE(zwork),info)
+else
+  call ABOR1 ('REAL_B is neither default real nor double precision')
+endif
+
+if (info /= 0) then
+  write (NULOUT,*) 'preppcm: SSYEV/DSYEV returned with info=',info
+  call ABOR1 ('preppcm: SSYEV/DSYEV returned non-zero return code')
 endif
 
 !--- convert to eigenvalues of the preconditioner

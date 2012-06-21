@@ -1,0 +1,138 @@
+SUBROUTINE PREPFDB
+
+!**** *PREPFDB* - prepare FDB for output
+
+!     Purpose.
+!     --------
+!     Set FDB parameters
+
+!**   Interface.
+!     ----------
+!        *CALL* *PREPFDB
+
+!        Explicit arguments :     NONE
+!        --------------------
+
+
+!        Implicit arguments :      The state variables of the model
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.  ISETVALFDB ,UPDCAL
+!     ----------
+
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud *ECMWF*
+
+!     Modifications.
+!     --------------
+!       Original : 00-02-02 From WR..
+!     ------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : CTYPE   ,LOBSC1  ,NSTEPINI
+USE YOMCT3   , ONLY : NSTEP
+USE YOMGRB   , ONLY : NTOTENS ,NENSFNB ,NLOCGRB ,NJDIAG ,NJITER ,&
+           & NSTREAM, NSYSTEM ,NMETHOD
+USE YOMOP    , ONLY : NFDBREF
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDYN   , ONLY : TSTEP
+USE YOMCST   , ONLY : RDAY
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISETVALFDB
+
+CHARACTER CLSENSJ*1,CLSENSI*2
+CHARACTER CLDATE*8,CLTIME*2,CLENSFNB*3,CLSTEP*6
+CHARACTER CLSYSTEM*5, CLMETHOD*5, CLENSNUM*5
+
+INTEGER_M  ::  ISEC
+INTEGER_M  ::  ISTAT,IDD,IMM,IYYYY,IHOUR1,ID1,IM1,IYYYY1,IHOUR,IYYMMD,IHOURS
+INTEGER_M :: ILMO(12)
+
+#include "fcttim.h"
+
+!     ------------------------------------------------------------------
+
+ISEC  = NSTEP*TSTEP
+IHOUR = ISEC/3600
+
+IF((NTOTENS > 0) .AND. (NSTREAM /= 1090)) THEN
+  ISTAT = ISETVALFDB(NFDBREF,'stream','enfo')
+  WRITE(CLENSFNB,'(I3.3)') NENSFNB
+  ISTAT = ISETVALFDB(NFDBREF,'ensemble',CLENSFNB)
+ENDIF
+IF(NSTREAM == 1090) THEN
+  ISTAT = ISETVALFDB(NFDBREF,'stream','seas')
+  WRITE(CLSYSTEM,'(I5.5)') NSYSTEM
+  ISTAT = ISETVALFDB(NFDBREF,'system',CLSYSTEM)
+  WRITE(CLMETHOD,'(I5.5)') NMETHOD
+  ISTAT = ISETVALFDB(NFDBREF,'method',CLMETHOD)
+  WRITE(CLENSNUM,'(I5.5)') NENSFNB
+  ISTAT = ISETVALFDB(NFDBREF,'number',CLENSNUM)
+ENDIF
+IF(NLOCGRB == 7) THEN
+  ISTAT = ISETVALFDB(NFDBREF,'stream','sens')
+  WRITE(CLSENSJ,'(I1.1)') NJDIAG
+  WRITE(CLSENSI,'(I2.2)') NJITER
+  ISTAT = ISETVALFDB(NFDBREF,'diagnostic',CLSENSJ)
+  ISTAT = ISETVALFDB(NFDBREF,'iteration',CLSENSI)
+ENDIF
+IF(CTYPE == 'fg') THEN
+  IDD    = NDD(NINDAT)
+  IMM    = NMM(NINDAT)
+  IYYYY  = NCCAA(NINDAT)
+  IHOUR1 = MOD(IHOUR+NCTH(NSSSSS),24)
+  IF(IHOUR+NCTH(NSSSSS) >= 24) THEN
+    CALL UPDCAL(IDD,IMM,IYYYY,1,ID1,IM1,IYYYY1,ILMO,NULOUT)
+  ELSE
+    ID1    = IDD
+    IM1    = IMM
+    IYYYY1 = IYYYY
+  ENDIF
+  IYYMMD = ID1+100*IM1+10000*IYYYY1
+  WRITE(CLDATE,'(I8.8)') IYYMMD
+  ISTAT = ISETVALFDB(NFDBREF,'date',CLDATE)
+  WRITE(CLTIME,'(I2.2)') IHOUR1
+  ISTAT = ISETVALFDB(NFDBREF,'time',CLTIME)
+ENDIF
+IF(CTYPE == 'fc'.AND.LOBSC1) THEN
+  IDD    = NDD(NINDAT)
+  IMM    = NMM(NINDAT)
+  IYYYY  = NCCAA(NINDAT)
+  IHOURS=NSSSSS/3600
+  IHOUR1=IHOURS-NSTEPINI
+  IHOUR=IHOUR+NSTEPINI
+  IF(IHOUR1 < 0) THEN
+    IHOUR1=IHOUR1+24
+    CALL UPDCAL(IDD,IMM,IYYYY,-1,ID1,IM1,IYYYY1,ILMO,NULOUT)
+  ELSE
+    IYYYY1=IYYYY
+    IM1=IMM
+    ID1=IDD
+  ENDIF
+  IYYMMD = ID1+100*IM1+10000*IYYYY1
+  WRITE(CLDATE,'(I8.8)') IYYMMD
+  ISTAT = ISETVALFDB(NFDBREF,'date',CLDATE)
+  WRITE(CLTIME,'(I2.2)') IHOUR1
+  ISTAT = ISETVALFDB(NFDBREF,'time',CLTIME)
+ENDIF
+WRITE(CLSTEP,'(I6.6)') IHOUR
+ISTAT = ISETVALFDB(NFDBREF,'step',CLSTEP)
+
+!     ------------------------------------------------------------------
+
+END SUBROUTINE PREPFDB

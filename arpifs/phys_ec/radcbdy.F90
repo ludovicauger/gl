@@ -1,10 +1,11 @@
 SUBROUTINE RADCBDY(KST,KEND,KLEV,KSPROMA &
                   &,PSMU0   ,PSHTI &
                   &,PSLWFC  ,PSSWFC   ,PSFRTH   ,PSFRSO,  PSFRSOD &
-                  &,PSEMIT &
+                  &,PSEMIT  ,PSSUDU &
                   &,PBMU0   ,PBHTI &
                   &,PBLWFC  ,PBSWFC   ,PBFRTH   ,PBFRSO,  PBFRSOD &
-                  &,PBEMIT  )
+                  &,PBEMIT  ,PBSUDU &
+                  &)
 
 !**** *RADCBDY* - EXCHANGE RADIATION COURSE GRID BOUNDARY DATA
 
@@ -41,7 +42,7 @@ SUBROUTINE RADCBDY(KST,KEND,KLEV,KSPROMA &
 
 !     Modifications.
 !     --------------
-
+!        JJMorcrette 990128 sunshine duration
 !     ------------------------------------------------------------------
 
 
@@ -77,7 +78,8 @@ REAL_B :: PSMU0  (KSPROMA)&
    &, PSFRTH (KSPROMA,KLEV+1)&
    &, PSFRSO (KSPROMA,KLEV+1)&
    &, PSFRSOD(KSPROMA)&
-   &, PSEMIT (KSPROMA)
+   &, PSEMIT (KSPROMA)&
+   &, PSSUDU (KSPROMA)
 
 REAL_B :: PBMU0  (JPRADCT,NDGENL)&
    &, PBHTI  (JPRADCT,KLEV+1,NDGENL)&
@@ -86,9 +88,10 @@ REAL_B :: PBMU0  (JPRADCT,NDGENL)&
    &, PBFRTH (JPRADCT,KLEV+1,NDGENL)&
    &, PBFRSO (JPRADCT,KLEV+1,NDGENL)&
    &, PBFRSOD(JPRADCT,NDGENL)&
-   &, PBEMIT (JPRADCT,NDGENL)
+   &, PBEMIT (JPRADCT,NDGENL)&
+   &, PBSUDU (JPRADCT,NDGENL)
 
-REAL_B :: ZBUF((3*(KLEV+1)+7)*JPRADCT*NDGENL)
+REAL_B :: ZBUF((5*(KLEV+1)+4)*JPRADCT*NDGENL)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBEG, IBUFLEN, ICOFF, ICRCV, ICSND, IEND,&
@@ -99,7 +102,7 @@ INTEGER_M :: IBEG, IBUFLEN, ICOFF, ICRCV, ICSND, IEND,&
 
 !     ------------------------------------------------------------------
 
-IBUFLEN=(3*(KLEV+1)+7)*JPRADCT*NDGENL
+IBUFLEN=(5*(KLEV+1)+4)*JPRADCT*NDGENL
 
 
 ! FOR JJPASS=1 SEND TO AND RECEIVE FROM OTHER PROCESSORS
@@ -159,17 +162,11 @@ DO JJPASS=1,2
               IPOS=IPOS+1
               ZBUF(IPOS)=PSMU0(JL1        )
               IPOS=IPOS+1
-              ZBUF(IPOS)=PSSWFC(JL1,     1)
-              IPOS=IPOS+1
-              ZBUF(IPOS)=PSSWFC(JL1,KLEV+1)
-              IPOS=IPOS+1
-              ZBUF(IPOS)=PSLWFC(JL1,     1)
-              IPOS=IPOS+1
-              ZBUF(IPOS)=PSLWFC(JL1,KLEV+1)
-              IPOS=IPOS+1
               ZBUF(IPOS)=PSFRSOD(JL1      )
               IPOS=IPOS+1
               ZBUF(IPOS)=PSEMIT (JL1      )
+              IPOS=IPOS+1
+              ZBUF(IPOS)=PSSUDU (JL1      )
               DO JK=1,KLEV+1
                 IPOS=IPOS+1
                 ZBUF(IPOS)=PSHTI (JL1, JK)
@@ -177,6 +174,10 @@ DO JJPASS=1,2
                 ZBUF(IPOS)=PSFRSO(JL1, JK)
                 IPOS=IPOS+1
                 ZBUF(IPOS)=PSFRTH(JL1, JK)
+                IPOS=IPOS+1
+                ZBUF(IPOS)=PSSWFC(JL1, JK)
+                IPOS=IPOS+1
+                ZBUF(IPOS)=PSLWFC(JL1, JK)
               ENDDO
             ENDDO
           ENDDO
@@ -275,17 +276,11 @@ DO JJPASS=1,2
               IPOS=IPOS+1
               PBMU0(JL1,        JGL)=ZBUF(IPOS)
               IPOS=IPOS+1
-              PBSWFC(JL1,     1,JGL)=ZBUF(IPOS)
-              IPOS=IPOS+1
-              PBSWFC(JL1,KLEV+1,JGL)=ZBUF(IPOS)
-              IPOS=IPOS+1
-              PBLWFC(JL1,     1,JGL)=ZBUF(IPOS)
-              IPOS=IPOS+1
-              PBLWFC(JL1,KLEV+1,JGL)=ZBUF(IPOS)
-              IPOS=IPOS+1
               PBFRSOD(JL1,      JGL)=ZBUF(IPOS)
               IPOS=IPOS+1
               PBEMIT (JL1,      JGL)=ZBUF(IPOS)
+              IPOS=IPOS+1
+              PBSUDU (JL1,      JGL)=ZBUF(IPOS)
               DO JK=1,KLEV+1
                 IPOS=IPOS+1
                 PBHTI (JL1, JK,JGL)=ZBUF(IPOS)
@@ -293,6 +288,10 @@ DO JJPASS=1,2
                 PBFRSO(JL1, JK,JGL)=ZBUF(IPOS)
                 IPOS=IPOS+1
                 PBFRTH(JL1, JK,JGL)=ZBUF(IPOS)
+                IPOS=IPOS+1
+                PBSWFC(JL1, JK,JGL)=ZBUF(IPOS)
+                IPOS=IPOS+1
+                PBLWFC(JL1, JK,JGL)=ZBUF(IPOS)
               ENDDO
             ENDDO
           ENDDO

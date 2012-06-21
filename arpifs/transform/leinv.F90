@@ -94,18 +94,20 @@ ELSE
   IFC = KFC
 ENDIF
 
+IF (IFC > 0) THEN
 !*       1.2      ANTISYMMETRIC PART.
 
-IDGLU = MIN(NDGNH,NDGLU(KM))
-CALL MXMAOP(PLEPO(ISL,IA),1,2*ILEI3P1,PIA(1+IA,1),2,&
-            &NLEI1*ISKIP,PAOA1(1,ISL),NLEI2,ISKIP,&
-            &IDGLU,ILA,IFC)
+  IDGLU = MIN(NDGNH,NDGLU(KM))
+  CALL MXMAOP(PLEPO(ISL,IA),1,2*ILEI3P1,PIA(1+IA,1),2,&
+              &NLEI1*ISKIP,PAOA1(1,ISL),NLEI2,ISKIP,&
+              &IDGLU,ILA,IFC)
 
 !*       1.3      SYMMETRIC PART.
 
-CALL MXMAOP(PLEPO(ISL,IS),1,2*ILEI3P1,PIA(1+IS,1),2,&
-            &NLEI1*ISKIP,PSOA1(1,ISL),NLEI2,ISKIP,&
-            &IDGLU,ILS,IFC)
+  CALL MXMAOP(PLEPO(ISL,IS),1,2*ILEI3P1,PIA(1+IS,1),2,&
+              &NLEI1*ISKIP,PSOA1(1,ISL),NLEI2,ISKIP,&
+              &IDGLU,ILS,IFC)
+ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -40,6 +40,7 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !     Modifications.
 !     --------------
 !        Original  : 99-06-10
+!        C. Fischer: 00-04-11 Removal of mysenda etc...
 !     ------------------------------------------------------------------
 
 
@@ -49,7 +50,7 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : NPRTRW
 USE YOMMP    , ONLY : NPRCIDS  ,&
-            &MYSENDA  ,MYRECVA  ,NCOMBFLEN
+            &NCOMBFLEN,MYSETV  ,MYSETW
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGEIGMD
 USE YOMJG    , ONLY : FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,&
@@ -75,8 +76,12 @@ INTEGER_M :: IA, IB, IBUFLEN, ICOMSIZE, IDIMD, IDIMO3, IDIMQ,&
              &IRECVSETW, ISEND, ISENDLEN, ISTA, ISTA1, &
              &ISTA10, ISTA2, ISTA3, ISTA4, ISTA5, ISTA6, &
              &ISTA7, ISTA8, ISTA9, ITAG, ITAGR, IV, IW, &
-             &J2, JNLOC, JROCA
+             &J2, JNLOC, JROCA, IRECVSETA, ISENDSETA
 
+!     INTEGER FUNCTIONS
+INTEGER_M :: MYSENDSET,MYRECVSET
+
+!     ----------------------------------------------------------------------
 
 !     1.    Store local Eigenmodes in global arrays
 !           ----------------------------------------
@@ -163,16 +168,18 @@ ITAG=MTAGEIGMD
 
 DO JROCA=1,NPRTRW-1
 
-!  here there is a slight danger because mysenda and myrecva are normally
+!  here there is a slight danger because the original arp/ifs code was
 !  fitted for successive Fourier space transpositions.
-!  however, it is beleived that the whole set of communications still
+!  however, it is believed that the whole set of communications still
 !  acts as a bijection in the space of processors
 
-  ISEND=MYSENDA(JROCA)
+  ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROCA)
+  CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
   CALL MPE_SEND(ZSENDBUF,ISENDLEN,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
   IF (IERR < 0) CALL ABOR1(' EGATHEREIGMD : ERROR IN MPE_SEND')
 
-  IRECV=MYRECVA(JROCA)
+  IRECVSETA=MYRECVSET(NPRTRW,MYSETW,JROCA)
+  CALL SET2PE(IRECV,0,0,IRECVSETA,MYSETV)
   CALL MPE_RECV(ZRECVBUF,IBUFLEN,MREALT,NPRCIDS(IRECV),ITAG,&
    &0,0,0,ILREC,IRECVID,ITAGR,IERR)
   IF (IERR < 0) CALL ABOR1(' EGATHEREIGMD : ERROR IN MPE_RECV')

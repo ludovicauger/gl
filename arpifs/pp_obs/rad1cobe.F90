@@ -59,7 +59,7 @@ INTEGER_M, INTENT(IN)  :: KSERIES,KSATID,KSUBTYPE,KFOV,KSSIOB,KDATOB
 REAL_B,    INTENT(IN)  :: PTSSAT, PLASAT
 REAL_B,    INTENT(IN)  :: PTSAT(NLSAT), PHUSAT(NLSAT)
 REAL_B :: PAV(NLSAT,NPNAV,1), PSSV(NPNSSV,1)
-REAL_B :: PBIAS(NMXTCH),PSDEV(NMXTCH),DUMMY1D(110),PRED(8,1)
+REAL_B :: PBIAS(NMXTCH),PSDEV(NMXTCH),DUMMY1D(130),PRED(8,1)
 INTEGER_M :: KCH(NMXTCH)
 
 INTEGER_M, PARAMETER :: JPKZ = KIND(PSDEV)
@@ -68,7 +68,7 @@ INTEGER_M, PARAMETER :: JPKZ = KIND(PSDEV)
 INTEGER_M :: I, IBLN, IC, IFAIL, IFOV, IL, ILEV, ILSAT,&
              &IMXCH, IND, INLV, INN, IPOS, J, JNLV, K, &
              &KSCPOS
-
+REAL_B ZRETUNE
 
 #include "fcobs.h"
 
@@ -81,6 +81,7 @@ PAV(:,:,:)=_ZERO_
 PSSV(:,:)=_ZERO_
 PBIAS=_ZERO_
 PRED(:,:)=_ZERO_
+ZRETUNE=0.7_JPRB
 
 !     0.0 Evaluate indices in available list associated with data type
 !     ------------------------------------------------------------
@@ -130,7 +131,7 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
     DO INN = 1,20
 !     PBIAS(INN)=_ZERO_   !**WARNING** BIAS CORRECTION DISABLED
       IF(INN == 12)THEN
-        PSDEV(INN)=4.0_JPRB
+        PSDEV(INN)=_TWO_
       ELSE
         PSDEV(INN)=_ONE_
       ENDIF
@@ -146,7 +147,7 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
     DO INN = 1,4
 !     PBIAS(INN+20)=_ZERO_   !**WARNING** BIAS CORRECTION DISABLED
       IF(INN > 1)THEN
-        PSDEV(INN+20)=_HALF_
+        PSDEV(INN+20)=_HALF_*ZRETUNE
       ELSE
         PSDEV(INN+20)=10.0_JPRB
       ENDIF
@@ -161,7 +162,7 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
 
     DO INN = 1,3
 !       PBIAS(INN+24)=_ZERO_   !**WARNING** BIAS CORRECTION DISABLED
-        PSDEV(INN+24)=_TWO_
+        PSDEV(INN+24)=_TWO_*ZRETUNE
       IF(INN == IND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMOER) = PSDEV(INN+24)
         ROBSAR(ILEV+NCMFOE) = PSDEV(INN+24)
@@ -173,10 +174,14 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
 
     DO INN = 1,15
 !     PBIAS(INN+27)=_ZERO_  !**WARNING** BIAS CORRECTION DISABLED  
-      IF(INN >= 5.AND.INN <= 12)THEN
-        PSDEV(INN+27)=_HALF_
-      ELSEIF(INN >= 13.AND.INN <= 14)THEN
-        PSDEV(INN+27)=_TWO_
+      IF(INN >= 5.AND.INN <= 11)THEN
+        PSDEV(INN+27)=0.35_JPRB
+      ELSEIF(INN == 12) THEN
+        PSDEV(INN+27)=0.50_JPRB
+      ELSEIF(INN == 13) THEN
+        PSDEV(INN+27)=0.85_JPRB
+      ELSEIF(INN == 14)THEN
+        PSDEV(INN+27)=1.40_JPRB
       ELSE
         PSDEV(INN+27)=30.0_JPRB
       ENDIF
@@ -202,7 +207,7 @@ DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
   ELSEIF(KSSIOB == JPSMETSND)THEN ! Meteosat Sounder 
 
     DO INN = 1,2
-      PSDEV(INN) = 4.0_JPRB
+      PSDEV(INN) = _TWO_
       IF(INN == IND) THEN !chan # eq chan # from body
         ROBSAR(ILEV+NCMOER) = PSDEV(INN)
         ROBSAR(ILEV+NCMFOE) = PSDEV(INN)

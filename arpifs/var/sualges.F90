@@ -128,7 +128,8 @@ IF ( LCANARI ) THEN
   ALLOCATE(ESIG (NFLEVG*2+5,NBDYSZ))
   WRITE(NULOUT,9990) 'ESIG     ',SIZE(ESIG),SHAPE(ESIG)
 ELSE
-  ALLOCATE(ESIG(0,0))
+  ALLOCATE(ESIG(1,1))
+  WRITE(NULOUT,9990) 'ESIG     ',SIZE(ESIG),SHAPE(ESIG)
 ENDIF
 
 !     ------------------------------------------------------------------

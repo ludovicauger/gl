@@ -3,7 +3,7 @@ SUBROUTINE SUAFN3
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOS3DF  ,JPOS2DF  ,JPOSPHY  ,JPOSSCVA
+USE PARFPOS  , ONLY : JPOS3DF  ,JPOS2DF  ,JPOSPHY  ,JPOSSCVA ,JPOSVX2  ,JPOSFSU
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &CNQ      ,CNR      ,CNVV     ,CNVOR    ,CNDIV    ,&
@@ -21,6 +21,8 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &CNVEG    ,CNLAN    ,CNACOT   ,CNDPAT   ,CNIVEG   ,&
             &CNRSMIN  ,CNARG    ,CNSAB    ,CND2     ,CNLAI    ,&
             &CNHV     ,CNZ0H    ,CNIC     ,CNALSN   ,CNSNDE   ,&
+            &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
+            &CNPVX2   ,CNPFSU   ,&
             &CNBAAL   ,CNCLSP   ,&
             &CNCCP    ,CNCLSS   ,CNCCSF   ,CNCUSS   ,CNCVSS   ,&
             &CNCSSH   ,CNCSLH   ,CNCTSP   ,CNCTCC   ,CNCBLD   ,&
@@ -32,15 +34,16 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &CNCCVS   ,CNCTUQ   ,CNCTUS   ,CNCSOC   ,CNCTHC   ,&
             &CNCSOP   ,CNCTOP   ,CNCSOD   ,CNCTHD   ,CNCFON   ,&
             &CNCCHS   ,CNCEAS   ,CNCSRU   ,CNCDRU   ,CNCIRU   ,&
+            &CNCTSOC  ,CNCTTHC  ,CNCCAPE  ,CNCMOCO  ,&
             &CNCETP   ,CNCTP    ,CNXTCC   ,CNX10U   ,CNX10V   ,&
             &CNX2T    ,CNX2SH   ,CNX2RH   ,CNXCCC   ,CNXHCC   ,&
             &CNXMCC   ,CNXLCC   ,CNXX2T   ,CNXN2T   ,CNXC     ,&
             &CNXCVU   ,CNXCVV   ,CNXCVQ   ,CNXCVS   ,CNXTUU   ,&
             &CNXTUV   ,CNXTUQ   ,CNXTUS   ,CNXGDU   ,CNXGDV   ,&
             &CNXLSP   ,CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,&
-            &CNXSTR   ,CNXTSR   ,CNXTTR   ,CNXUBL   ,CNXVBL   ,&
-            &CNXTBL   ,CNXQBL   ,CNXGBL   ,CNXST    ,CNXDT    ,&
-            &CNXSW    ,CNXDW    ,CNXSNS   ,CNFDSW   ,CNFSSW   ,&
+            &CNXSTR   ,CNXTSR   ,CNXTTR   ,CNFDSW   ,CNFSSW   ,&
+            &CNX10FF  ,CNXCAPE  ,CNXMOCO  ,CNXPBLG  ,CNXGUST  ,&
+            &CNXUGST  ,CNXVGST  ,&
             &CNO3MX   ,MNAM3DS  ,MNAM2DS  ,MNAMPDS  ,&
             &NBZ      ,NBT      ,NBU      ,NBV      ,&
             &NBQ      ,NBR      ,NBS      ,NBVV     ,NBVOR    ,&
@@ -58,6 +61,8 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &NBVEG    ,NBLAN    ,NBACOT   ,NBDPAT   ,NBIVEG   ,&
             &NBRSMIN  ,NBARG    ,NBSAB    ,NBD2     ,NBLAI    ,&
             &NBHV     ,NBZ0H    ,NBIC     ,NBALSN   ,NBSNDE   ,&
+            &NBPSRHU  ,NBPADOU  ,NBPADOV  ,NBPCAAG  ,NBPCAPG  ,&
+            &NBVX2    ,NBFSU    ,&
             &NBBAAL   ,NBCLSP   ,&
             &NBCCP    ,NBCLSS   ,NBCCSF   ,NBCUSS   ,NBCVSS   ,&
             &NBCSSH   ,NBCSLH   ,NBCTSP   ,NBCTCC   ,NBCBLD   ,&
@@ -69,15 +74,16 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &NBCCVS   ,NBCTUQ   ,NBCTUS   ,NBCSOC   ,NBCTHC   ,&
             &NBCSOP   ,NBCTOP   ,NBCSOD   ,NBCTHD   ,NBCFON   ,&
             &NBCCHS   ,NBCEAS   ,NBCSRU   ,NBCDRU   ,NBCIRU   ,&
+            &NBCTSOC  ,NBCTTHC  ,NBCCAPE  ,NBCMOCO  ,&
             &NBCETP   ,NBCTP    ,NBXTCC   ,NBX10U   ,NBX10V   ,&
             &NBX2T    ,NBX2SH   ,NBX2RH   ,NBXCCC   ,NBXHCC   ,&
             &NBXMCC   ,NBXLCC   ,NBXX2T   ,NBXN2T   ,NBXC     ,&
             &NBXCVU   ,NBXCVV   ,NBXCVQ   ,NBXCVS   ,NBXTUU   ,&
             &NBXTUV   ,NBXTUQ   ,NBXTUS   ,NBXGDU   ,NBXGDV   ,&
             &NBXLSP   ,NBXCP    ,NBXLSS   ,NBXCSF   ,NBXSSR   ,&
-            &NBXSTR   ,NBXTSR   ,NBXTTR   ,NBXUBL   ,NBXVBL   ,&
-            &NBXTBL   ,NBXQBL   ,NBXGBL   ,NBXST    ,NBXDT    ,&
-            &NBXSW    ,NBXDW    ,NBXSNS   ,NBFDSW   ,NBFSSW   ,&
+            &NBXSTR   ,NBXTSR   ,NBXTTR   ,NBFDSW   ,NBFSSW   ,&
+            &NBX10FF  ,NBXCAPE  ,NBXMOCO  ,NBXPBLG  ,NBXGUST  ,&
+            &NBXUGST  ,NBXVGST  ,&
             &NBO3MX
 
 #ifdef DOC
@@ -124,6 +130,7 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
 !          - print all variables used at METEO-FRANCE (add missing prints)
 !          - print variables in the same order as they are computed in
 !            suafn1.f90 and suafn2.f90.
+!      R. El Khatib : 00-03-22 Support for new phys. fields
 !     ------------------------------------------------------------------
 #endif
 
@@ -386,6 +393,31 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNFSSW = '',A16,''   NBFSSW = '',I2)')&
  &'Frozen superficial soil wetness',CNFSSW,NBFSSW
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNPSRHU= '',A16,''   NBPSRHU= '',I2)')&
+ &'Surface relative moisture',CNPSRHU,NBPSRHU
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNPADOU= '',A16,''   NBPADOU= '',I2)')&
+ &'U-momentum of vector anisotropy',CNPADOU,NBPADOU
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNPADOV= '',A16,''   NBPADOV= '',I2)')&
+ &'V-momentum of vector anisotropy',CNPADOV,NBPADOV
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNPCAAG= '',A16,''   NBPCAAG= '',I2)')&
+ &'Analysed RMS of geopotential (out of CANARI)',CNPCAAG,NBPCAAG
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNPCAPG= '',A16,''   NBPCAPG= '',I2)')&
+ &'Forecasted RMS of geopotential (out of CANARI)',CNPCAPG,NBPCAPG
+DO JVAR=1,JPOSVX2
+  WRITE(UNIT=NULOUT,FMT=&
+   &'(1X,A42,1X,I2,'' : CNPVX2 = '',A16,4X,''    NBVX2 = '',I2)')&
+   &'Extra field nr',JVAR,CNPVX2(JVAR),NBVX2(JVAR)
+ENDDO
+DO JVAR=1,JPOSFSU
+  WRITE(UNIT=NULOUT,FMT=&
+   &'(1X,A42,1X,I2,'' : CNPFSU = '',A16,4X,''    NBFSU = '',I2)')&
+   &'Free field nr',JVAR,CNPFSU(JVAR),NBFSU(JVAR)
+ENDDO
 
 WRITE(UNIT=NULOUT,FMT='(/,'' CUMULATED FLUXES :'')')
 WRITE(UNIT=NULOUT,FMT=&
@@ -550,6 +582,18 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCSMR = '',A16,''   NBCSMR = '',I2)')&
  &'Surface downward moon radiation',CNCSMR,NBCSMR
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNCTSOC= '',A16,''   NBCTSOC= '',I2)')&
+ &'Top clear sky shortwave radiative flux',CNCTSOC,NBCTSOC
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNCTTHC= '',A16,''   NBCTTHC= '',I2)')&
+ &'Top clear sky longwave radiative flux',CNCTTHC,NBCTTHC
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNCCAPE= '',A16,''   NBCCAPE= '',I2)')&
+ &'CAPE out of the model',CNCCAPE,NBCCAPE
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNCMOCO= '',A16,''   NBCMOCO= '',I2)')&
+ &'MOCON out of the model',CNCMOCO,NBCMOCO
 
 WRITE(UNIT=NULOUT,FMT='(/,'' INSTANTANEOUS DIAGNOSTICS :'')')
 WRITE(UNIT=NULOUT,FMT=&
@@ -646,35 +690,27 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXTTR = '',A16,''   NBXTTR = '',I2)')&
  &'Top Thermal radiation',CNXTTR,NBXTTR
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXUBL = '',A16,''   NBXUBL = '',I2)')&
- &'U at bottom level',CNXUBL,NBXUBL
+ &'(1X,A45,'' : CNX10FF= '',A16,''   NBX10FF= '',I2)')&
+ &'10 meters wind',CNX10FF,NBX10FF
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXVBL = '',A16,''   NBXVBL = '',I2)')&
- &'V at bottom level',CNXVBL,NBXVBL
+ &'(1X,A45,'' : CNXCAPE= '',A16,''   NBXCAPE= '',I2)')&
+ &'CAPE out of the model',CNXCAPE,NBXCAPE
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXTBL = '',A16,''   NBXTBL = '',I2)')&
- &'Temperature at bottom level',CNXTBL,NBXTBL
+ &'(1X,A45,'' : CNXMOCO= '',A16,''   NBXMOCO= '',I2)')&
+ &'MOCON out of the model',CNXMOCO,NBXMOCO
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXQBL = '',A16,''   NBXQBL = '',I2)')&
- &'Specific humidity at bottom level',CNXQBL,NBXQBL
+ &'(1X,A45,'' : CNXPBLG= '',A16,''   NBXPBLG= '',I2)')&
+ &'Height (as a geopotential) of the PBL out of the model',CNXPBLG,NBXPBLG
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXGBL = '',A16,''   NBXGBL = '',I2)')&
- &'Geopotential at bottom level',CNXGBL,NBXGBL
+ &'(1X,A45,'' : CNXGUST= '',A16,''   NBXGUST= '',I2)')&
+ &'Gusts out of the model',CNXGUST,NBXGUST
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXST  = '',A16,''   NBXST  = '',I2)')&
- &'Surface temperature',CNXST,NBXST
+ &'(1X,A45,'' : CNXUGST= '',A16,''   NBXUGST= '',I2)')&
+ &'U-momentum of gusts out of the model',CNXUGST,NBXUGST
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXDT  = '',A16,''   NBXDT  = '',I2)')&
- &'Deep Soil temperature',CNXDT,NBXDT
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXSW  = '',A16,''   NBXSW  = '',I2)')&
- &'Surface Water content',CNXSW,NBXSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXDW  = '',A16,''   NBXDW  = '',I2)')&
- &'Deep Soil Water content',CNXDW,NBXDW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXSNS = '',A16,''   NBXSNS = '',I2)')&
- &'Snow mass',CNXSNS,NBXSNS
+ &'(1X,A45,'' : CNXVGST= '',A16,''   NBXVGST= '',I2)')&
+ &'V-momentum of gusts out of the model',CNXVGST,NBXVGST
+
 
 WRITE(UNIT=NULOUT,FMT='(5('' ('',I5,'')''))')(MNAM3DS(J), J=1,JPOS3DF)
 WRITE(UNIT=NULOUT,FMT='(4('' ('',I5,'')''))')(MNAM2DS(J),J=1,JPOS2DF)

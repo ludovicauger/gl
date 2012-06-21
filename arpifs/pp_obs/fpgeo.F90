@@ -8,8 +8,8 @@ USE YOMAFN   , ONLY : CNU      ,CNV      ,CNVOR    ,CNDIV    ,&
             &CNABS    ,CNSTD    ,CNSHD    ,CNSU1    ,CNSU2    ,&
             &CNCUSS   ,CNCVSS   ,CNCUGW   ,CNCVGW   ,CNCCVU   ,&
             &CNCCVV   ,CNX10U   ,CNX10V   ,CNXCVU   ,CNXCVV   ,&
-            &CNXTUU   ,CNXTUV   ,CNXGDU   ,CNXGDV   ,CNXUBL   ,&
-            &CNXVBL
+            &CNXUGST  ,CNXVGST  ,CNPADOU  ,CNPADOV  ,&
+            &CNXTUU   ,CNXTUV   ,CNXGDU   ,CNXGDV
 
 #ifdef DOC
 
@@ -64,6 +64,7 @@ USE YOMAFN   , ONLY : CNU      ,CNV      ,CNVOR    ,CNDIV    ,&
 !     --------------
 !        ORIGINAL : 94-04-08
 !        R. El Khatib : 98-09-18 CDCONF rather than KFIELDS/KFIELDS
+!        R. El Khatib : Support for gusts ; remove bottom level wind ; no hard-coded names
 !     ------------------------------------------------------------------
 #endif
 
@@ -219,14 +220,14 @@ ELSE
       IUGD=JF
     ELSEIF (CD2(JF) == CNXGDV) THEN
       IVGD=JF
-    ELSEIF (CD2(JF) == CNXUBL) THEN
-      IUBL=JF
-    ELSEIF (CD2(JF) == CNXVBL) THEN
-      IVBL=JF
-    ELSEIF (CD2(JF) == 'SURF.U.ANISO.DIR') THEN
+    ELSEIF (CD2(JF) == CNPADOU) THEN
       IUAN=JF
-    ELSEIF (CD2(JF) == 'SURF.V.ANISO.DIR') THEN
+    ELSEIF (CD2(JF) == CNPADOV) THEN
       IVAN=JF
+    ELSEIF (CD2(JF) == CNXUGST) THEN
+      IUBL=JF
+    ELSEIF (CD2(JF) == CNXVGST) THEN
+      IVBL=JF
     ENDIF
   ENDDO
 

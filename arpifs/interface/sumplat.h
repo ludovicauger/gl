@@ -1,9 +1,9 @@
-SUBROUTINE SUMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,&
+SUBROUTINE SUMPLAT(KDGSA,KDGL,KPROCA,KMYSETA,LDSPLIT,&
                    &KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,&
                    &KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,&
-                   &KULTPP,KPROCL,KPTRLS,LDSPLIT,LDSPLITLAT)
+                   &KMEDIAP,KRESTM,LDSPLITLAT)
 
-!**** *SUMPLAT * - Routine to initialize parallel environment
+!**** *SUMPLAT * - Initialize gridpoint distrbution in N-S direction
 
 !     Purpose.
 !     --------
@@ -33,12 +33,6 @@ SUBROUTINE SUMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,&
 !                          KPTRFRSTLAT-pointer to first latitude
 !                          KPTRLSTLAT -pointer to last  latitude
 !                          KPTRFLOFF  -offset for pointer to first latitude
-!                          KULTPP     -number of latitudes in process
-!                                      (in Fourier space)
-!                          KPROCL     -process responsible for latitude
-!                                      (in Fourier space)
-!                          KPTRLS     -pointer to first global latitude
-!                                      of process (in Fourier space)
 !                          LDSPLITLAT -true for latitudes which are split
 
 !        Implicit arguments :
@@ -75,6 +69,8 @@ SUBROUTINE SUMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,&
 !         - remodularise according to lelam/not lelam
 !           -> lelam features in new routine suemplatb.F,
 !              not lelam features in new routine sumplatb.F
+!        Modified : 00-02-02 M.Hamrud 
+!                            Splitting of SUMPLAT into SUMPLAT and SUMPLATF
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -101,9 +97,6 @@ INTEGER_M,INTENT(OUT) :: KPTRLAT(:)
 INTEGER_M,INTENT(OUT) :: KPTRFRSTLAT(:)
 INTEGER_M,INTENT(OUT) :: KPTRLSTLAT(:)
 INTEGER_M,INTENT(OUT) :: KPTRFLOFF
-INTEGER_M,INTENT(OUT) :: KULTPP(:)
-INTEGER_M,INTENT(OUT) :: KPROCL(NDGSAG:)
-INTEGER_M,INTENT(OUT) :: KPTRLS(:)
 LOGICAL,INTENT(IN)  :: LDSPLIT
 LOGICAL,INTENT(OUT) :: LDSPLITLAT(:)
 

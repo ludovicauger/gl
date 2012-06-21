@@ -1,13 +1,13 @@
 SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
  &,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
- &,KCUD,KHVI,LDHVSV &
+ &,KCUD,KHVI,LDHVSV,LDHVO3 &
  &,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP &
  &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG &
  &,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDDAORG,LDSETTLS,LDCUTRA &
  &,LDELTRA &
  &,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
  &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
- &,LDGPO3,LDADVL,LDADVI,LDADVA &
+ &,LDADVO3,LDADVL,LDADVI,LDADVA &
  &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
  &,PUL0,PVL0,PTL0,PQL0,PSVL0,PCL0,PX,PSVDL0,PSPDL0 &
  &,PUZ0,PVZ0,PTZ0,PQZ0,PO3Z0,PLZ0,PIZ0,PAZ0 &
@@ -22,7 +22,7 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
  &,PR,PS,PDP0,PU0,PV0,PT0,PQ0,PSV0 &
  &,PC0,PSVD0,PSPD0,PUF,PVF,PWF &
  &,PZUZ0,PZVZ0,PZTZ0,PZQZ0,PZO3Z0 &
- &,PZLZ0,PZIZ0,PZAZ0)
+ &,PZLZ0,PZIZ0,PZAZ0,PB1)
 
 
 #include "tsmbkind.h"
@@ -69,6 +69,8 @@ USE YOMMP    , ONLY : NSLCORE
 !                         needed.
 !          LDHVSV  - T/F: Hermite cubic/4 points cubic vertical interpolations
 !                    for passive scalars.
+!          LDHVO3  - T/F: Hermite cubic/4 points cubic vertical interpolations
+!                    for thermodynamical ozone.
 !          KFPASS  - number of passive scalars.
 !          KULOUT  - output logical unit.
 !          KBUF    - number of buffers.
@@ -102,7 +104,7 @@ USE YOMMP    , ONLY : NSLCORE
 !                    for field X (Wind,Temp,Pressure,q,passive var., NH var.).
 !          LDQMH[X]- Use quasi-monotone interpolation in the horizontal
 !                    for field X (Wind,Temp,Pressure,q,passive var., NH var.).
-!          LDGPO3  - Grid-point prognostic ozone.
+!          LDADVO3 - Advect thermodynamical ozone.
 !          LDADVL  - Advect cloud liquid water.
 !          LDADVI  - Advect cloud ice.
 !          LDADVA  - Advect cloud fraction.
@@ -277,6 +279,8 @@ USE YOMMP    , ONLY : NSLCORE
 !          PZAZ0   - Interpolated quantity at the medium point for the
 !                    cloud fraction,
 !                    containing the vertical derivative.
+!          PB1     - Semi-Lagrangian Buffer
+
 
 !        Implicit arguments :
 !        --------------------
@@ -366,9 +370,13 @@ USE YOMMP    , ONLY : NSLCORE
 !             - option LDELTRA.
 !             - simplification and optimisation of code to compute PLEV.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 99-09-21 by D. SALMOND : On demand Semi-Lagrangian comms
 !        Modified 99-11-16 by K. YESSAD:
 !             - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !               'krlatx', 'kindlat' and 'pdllat' become useless.
+!        Modified April 2000 by Malgorzata Szczech:
+!             - bug corrections for thermodynamical ozon.
+!             - add option "lhvo3" for thermodynamical ozon.
 !     ------------------------------------------------------------------
 #endif
 
@@ -392,6 +400,7 @@ INTEGER_M,INTENT(IN) ::  KDGUX
 INTEGER_M,INTENT(IN) ::  KCUD
 INTEGER_M,INTENT(IN) ::  KHVI
 LOGICAL,INTENT(IN) ::  LDHVSV
+LOGICAL,INTENT(IN) ::  LDHVO3
 INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KULOUT
 INTEGER_M,INTENT(IN) ::  KBUF
@@ -427,7 +436,7 @@ LOGICAL,INTENT(IN) ::  LDQMVD
 LOGICAL,INTENT(IN) ::  LDQMHVD
 LOGICAL,INTENT(IN) ::  LDQMPD
 LOGICAL,INTENT(IN) ::  LDQMHPD
-LOGICAL,INTENT(IN) ::  LDGPO3
+LOGICAL,INTENT(IN) ::  LDADVO3
 LOGICAL,INTENT(IN) ::  LDADVL
 LOGICAL,INTENT(IN) ::  LDADVI
 LOGICAL,INTENT(IN) ::  LDADVA
@@ -523,6 +532,7 @@ REAL_B,INTENT(OUT) ::  PZO3Z0(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZLZ0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZIZ0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZAZ0 (KPROMA,KFLEV)
+REAL_B             ::  PB1   (KASLB1)
 
 ! LOCAL INTEGER:
 INTEGER_M :: ILEV
@@ -855,11 +865,11 @@ DO JITER=1,KITER
 
     CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
      &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-     &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
+     &,KCUD,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF,KSTABUF,KBUFP &
      &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
      &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
-     &,LDQMPD,LDQMHPD,.FALSE.,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
+     &,LDQMPD,LDQMHPD,.FALSE.,LDADVO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
      &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
      &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -880,7 +890,7 @@ DO JITER=1,KITER
      &,ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZDUM,ZSVD0,ZSPD0,ZY0 &
      &,ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0 &
      &,ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0 &
-     &,ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9)
+     &,ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9,PB1)
 
 
   ELSE
@@ -913,11 +923,11 @@ DO JITER=1,KITER
     IF (IWIS0 /= -999) CALL LARCIN(&
      &KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
      &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-     &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
+     &,KCUD,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF,KSTABUF,KBUFP &
      &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
      &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
-     &,LDQMPD,LDQMHPD,.FALSE.,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
+     &,LDQMPD,LDQMHPD,.FALSE.,LDADVO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
      &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
      &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -938,7 +948,7 @@ DO JITER=1,KITER
      &,ZO30,ZL0,ZI0,ZA0,PSV0,PC0,ZDUM,PSVD0,PSPD0,ZY0 &
      &,PZUZ0,PZVZ0,PZTZ0,PZQZ0 &
      &,PZO3Z0,PZLZ0,PZIZ0,PZAZ0,ZZSVZ0 &
-     &,ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9)
+     &,ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9,PB1)
 
   ENDIF
 

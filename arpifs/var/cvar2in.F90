@@ -44,17 +44,17 @@ USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
 USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT_DV
-USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT
+USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
 USE YOM_DISTRIBUTED_VECTORS
 
 
 IMPLICIT NONE
 
-TYPE (distributed_vector),INTENT(INOUT) :: PVAZX
+TYPE (distributed_vector),INTENT(IN) :: PVAZX
 
 REAL_B :: ZZP(NFLSUR,NSPEC2)
 TYPE (distributed_vector) :: ZVAZX,ZCHI
-REAL_B, ALLOCATABLE         :: ZWORK1(:),ZWORK2(:)
+REAL_B, ALLOCATABLE         :: ZWORK1(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, ISTART, JI, JJ
@@ -77,16 +77,12 @@ IF (LSKF) THEN
   CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
   CALL ALLOCATE_VECTOR (ZCHI ,NVADIM)
   ALLOCATE(ZWORK1(NSKFVECS))
-  ALLOCATE(ZWORK2(NSKFVECS))
 
   ZCHI%local(:) = PVAZX%local(:) * SCALPSQRT_DV%local(:)
 
   DO JJ=1,NSKFVECS
     ZPS =  DOT_PRODUCT (ZCHI,SKFROT(JJ))
-    ISTART = MAX(JJ, ZVAZX%local_start)
-    IEND   = ZVAZX%local_end
-    ZCHI%local(ISTART:IEND) = ZCHI%local(ISTART:IEND)&
-     &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
+    ZCHI%local(:) = ZCHI%local(:) - ZPS*SKFROT(JJ)%local(:)
   ENDDO
 
   DO JI=NSKFVECS,1,-1
@@ -94,11 +90,12 @@ IF (LSKF) THEN
      &ZVAZX%local(JI) = ZCHI%local(JI)
     IF (JI < NSKFVECS) THEN
       ZWORK1(JI+1:NSKFVECS) = DVSECTION (ZVAZX,JI+1,NSKFVECS)
-      DO JJ=JI+1,NSKFVECS
-        ZWORK2(JI:JI) = DVSECTION (SKFMAT(JJ),JI,JI)
-        IF (JI >= ZVAZX%local_start .AND. JI <= ZVAZX%local_end)&
-         &ZVAZX%local(JI) = ZVAZX%local(JI)-ZWORK1(JJ)*ZWORK2(JI)
-      ENDDO
+      IF (JI >= ZVAZX%local_start .AND. JI <= ZVAZX%local_end) THEN
+!OCL NOVREC
+        DO JJ=JI+1,NSKFVECS
+          ZVAZX%local(JI) = ZVAZX%local(JI)-ZWORK1(JJ)*SKFSUBMAT(JI,JJ)
+        ENDDO
+      ENDIF
     ENDIF
     IF (JI >= ZVAZX%local_start .AND. JI <= ZVAZX%local_end)&
      &ZVAZX%local(JI) = ZVAZX%local(JI)/SKFMAT(JI)%local(JI)
@@ -116,29 +113,28 @@ IF (LSKF) THEN
 
   DO JJ=NSKFVECS,1,-1
     ZPS =  DOT_PRODUCT (ZVAZX,SKFROT(JJ))
-    ISTART = MAX(JJ, ZVAZX%local_start)
-    IEND   = ZVAZX%local_end
-    ZVAZX%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)&
-     &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
+    ZVAZX%local(:) = ZVAZX%local(:) - ZPS*SKFROT(JJ)%local(:)
   ENDDO
 
   WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
-    PVAZX%local(:) = ZVAZX%local(:) / SCALPSQRT_DV%local(:)
+    ZVAZX%local(:) = ZVAZX%local(:) / SCALPSQRT_DV%local(:)
   ELSEWHERE
-    PVAZX%local(:) = _ZERO_
+    ZVAZX%local(:) = _ZERO_
   ENDWHERE
 
-  CALL DEALLOCATE_VECTOR (ZVAZX)
   CALL DEALLOCATE_VECTOR (ZCHI)
   DEALLOCATE(ZWORK1)
-  DEALLOCATE(ZWORK2)
-ENDIF
 
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-LLTOUCHQ=.TRUE.
-CALL CVARU3I (PVAZX,LLTOUCHQ)
+  LLTOUCHQ=.TRUE.
+  CALL CVARU3I (ZVAZX,LLTOUCHQ)
+  CALL DEALLOCATE_VECTOR (ZVAZX)
+ELSE
+  LLTOUCHQ=.TRUE.
+  CALL CVARU3I (PVAZX,LLTOUCHQ)
+ENDIF
 
 !     2.    P to (T,ps) and balance transforms
 !           ----------------------------------

@@ -54,6 +54,7 @@ SAVE
 !          radiation scheme
 ! CNMCA  : name of standard frame of *FA*
 ! LINC   : incremental switch for files (true : hour, false : time step)
+! LTIMEP0: switch for time written out on FA files : .t. => like a forecast.
 ! CFPATH : prefix for trajectory spectral data filename in output
 ! NLPATH : length of CFPATH
 ! NASPIO : to read arpege DM spectral fields
@@ -114,6 +115,7 @@ INTEGER_M :: NLPATH
 INTEGER_M :: MAXFIELD
 INTEGER_M :: NBGOUT
 INTEGER_M :: NBSOUT
+LOGICAL :: LTIMEP0
 
 !     ------------------------------------------------------------------
 END MODULE YOMOP

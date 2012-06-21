@@ -1,4 +1,4 @@
-SUBROUTINE CPG2LGTL(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KASLB1,&
+SUBROUTINE CPG2LGTL(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KSLB2,KASLB1,&
      &PB1,PB2,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,POROG,&
      &PGNORDL,PGNORDM,PCOLON,PSILON,PRINDX,PRINDY,&
      &PUT1,PVT1,PSPT1)
@@ -39,6 +39,7 @@ USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1U0  ,MSLB1V0  ,&
 !         KNUMB     : number of elements of arrays for which computations
 !                     are performed (used in message passing version).
 !         KSTGLO    : global offset (used in message passing version).
+!         KSLB2     : third dimension (number of buffers) for PB2 (I)
 !         KASLB1    : horizontal dimension for semi-Lagrangian buffer.
 !         PB1       : buffer for quantities to be interpolated.
 !         PB2       : buffer for quantities at the arrival grid-point.
@@ -111,9 +112,10 @@ INTEGER_M,INTENT(IN) ::  KGL1
 INTEGER_M,INTENT(IN) ::  KGL2
 INTEGER_M,INTENT(IN) ::  KNUMB
 INTEGER_M,INTENT(IN) ::  KSTGLO
+INTEGER_M,INTENT(IN) ::  KSLB2
 INTEGER_M,INTENT(IN) ::  KASLB1
 REAL_B,INTENT(IN) ::  PB1  (KASLB1,NFLDSLB1,NSLB1)
-REAL_B,INTENT(IN) ::  PB2  (NPROMA,NFLDSLB2,NSLB2)
+REAL_B,INTENT(IN) ::  PB2  (NPROMA,NFLDSLB2,KSLB2)
 REAL_B,INTENT(IN) ::  PGM  (NPROMA)
 REAL_B,INTENT(IN) ::  PGEMU  (NPROMA)
 REAL_B,INTENT(IN) ::  PGSQM2 (NPROMA)

@@ -42,6 +42,7 @@ SUBROUTINE WRPLPPADM(CDCONF)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         Only commented instructions are updated here, according to WRPLPPASM.
 !        Modified : 98-09-10 C. Fischer change name of passive tracers
+!    R. El Khatib : 99-12-28 remove poles rows
 !     -----------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -66,7 +67,6 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NSTROUT
 USE YOMMPG   , ONLY : NPOSSP
-!JPH  USE YOMGEM   , ONLY : NGPTOTG
 
 
 IMPLICIT NONE
@@ -85,10 +85,9 @@ LOGICAL LLSCVA(NFPASS+1)
 REAL_B :: ZFPDAT(NSPEC2)
 REAL_B :: ZSPECG(NSPEC2G,NOPLEV)
 REAL_B :: ZDATA(NSEFRE)
-!JPH  REAL ZREAL(NGPTOTG)
 
-REAL_B :: ZVALCO(2+NDLON*(NDGLG+2),NOPLEV)
-REAL_B :: ZZVALCO(2+NDLON*(NDGLG+2))
+REAL_B :: ZVALCO(2+NSEFRE,NOPLEV)
+REAL_B :: ZZVALCO(2+NSEFRE)
 CHARACTER CLNOMA(NOPLEV)*16
 CHARACTER CLLNOM*(16)
 INTEGER_M :: ILNOMA (NOPLEV)
@@ -539,7 +538,7 @@ ELSE
 ENDIF
 
 IF (.NOT.LMOVIE) THEN
-  JDIM=2+NDLON*(NDGLG+2)
+  JDIM=2+NSEFRE
   IF (MYPROC == 1) THEN
     DO IFL=1,NGPAR
       IF (NASPIO(1,IFL) /= 1)&

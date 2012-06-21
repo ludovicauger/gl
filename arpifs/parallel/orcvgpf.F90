@@ -43,6 +43,7 @@ SUBROUTINE ORCVGPF(PRCV,PFLD,KPARAM,KLEVEL)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - PFLD does not contain polar values any longer, and non polar
 !            values are stored from its element 1.
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -52,16 +53,14 @@ USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
-USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX ,NGPTOTG
 
 
 IMPLICIT NONE
 
 
-!     * Remark: the actual useful dimension for PRCV is NGPTOTG.
-!       Dimension NDLON*(NDGLG+2) is kept for consistency with callers.
-REAL_B,INTENT(OUT)    :: PRCV (NDLON*(NDGL+2))
+REAL_B,INTENT(OUT)    :: PRCV (NGPTOTG)
 REAL_B,INTENT(IN)     :: PFLD (NGPTOTMX)
 INTEGER_M,INTENT(IN)  :: KPARAM,KLEVEL
 
@@ -90,7 +89,7 @@ DO JB=1,NPRGPEW
     IF( NPROC > 1 )THEN
       CALL SET2PE(IRCV,JA,JB,0,0)
       ITAG = MTAGDISTGP+(KPARAM*NFLEVG+KLEVEL)*NPROC+IRCV
-      ILENB = NDLON*(NDGL+2)
+      ILENB = NGPTOTG
       CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),&
        &ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
       IF( IERR < 0 )THEN

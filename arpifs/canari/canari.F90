@@ -1,9 +1,8 @@
 SUBROUTINE CANARI
 !****-----------------------------------------------------------------------
-!**** CANARI : Controle de l'analyse par interpolation optimale
-!**** called by CAN1
+!****  CANARI : Controle de l'analyse par interpolation optimale
+!****           (called by CAN1).
 !****-----------------------------------------------------------------------
-!        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 !  But : Controle de l'analyse par interpolation optimale
 !  ---
 !  Arguments de sortie  : fichiers ARPEGE contenant :
@@ -56,7 +55,6 @@ IMPLICIT NONE
 
 !     EXTERNAL REAL FUNCTIONS
 REAL_B, EXTERNAL :: second
-
 
 REAL_B ::      ZXCPU
 CHARACTER CLDAT*8, CLTIM*10, CLCONF*9
@@ -166,24 +164,14 @@ IF ( LAEOMF ) THEN
   LRESCPL = .TRUE.
   LCASIG  = .TRUE.
 
-! print*,'BEG CADAVR'
-
   CALL CADAVR
-! print*,'END CADAVR'
 
-! mise a jour des obs en copie sur d'autres processeurs et des obs de
-! mon halo
-  IF ( LMESSP .AND. NPROC > 1.AND. LECFIO ) THEN
-! print*,'BEG CAUPDO'
-   CALL CAUPDO(1)
-! print*,'END CAUPDO'
-  ENDIF
+! mise a jour des obs en copie sur d'autres processeurs et des obs de mon halo
+  IF ( LMESSP .AND. NPROC > 1 .AND. LECFIO ) CALL CAUPDO(1)
 
   IF ( NAEINC == 1 ) THEN
     MOBDD1(NCD1NUP) = 0
-!   print*,'BEG CAIFC1'
     CALL CAIFC1
-!   print*,'END CAIFC1'
   ENDIF
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -191,10 +179,8 @@ IF ( LAEOMF ) THEN
        &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin 1er calcul residus '
 
   IF ( LAVORO ) THEN
-!   print*,'BEG CAVISO'
     CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
                 & NBPLVO , NBSTVO , NINDVO )
-!   print*,'END CAVISO'
   ENDIF
 
   CALL FLUSH(NULOUT)
@@ -254,9 +240,9 @@ CALL CANTIK
 
 !  - 6.3 -  Mise a jour des obs si necessaire
 
-IF ( LMESSP.AND.NPROC > 1.AND.LECFIO.AND.LLANA ) CALL CAUPDO(3)
+IF ( LMESSP .AND. NPROC > 1 .AND. LECFIO .AND. LLANA ) CALL CAUPDO(3)
 
-!  - 6.5 -  Impressions
+!  - 6.4 -  Impressions
 
 IF ( LAVOCQ ) THEN
   CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
@@ -296,13 +282,11 @@ IF ( LLANA ) THEN
   WRITE(NULOUT,9990) 'RCASIG    ', SIZE(RCASIG ), SHAPE(RCASIG )
   WRITE(NULOUT,*) '   '
 
-  PRINT*,'BEG STEPO ANA'
   IF (.NOT.LELAM) THEN
     CALL STEPO('0M1001AA0')
   ELSE
     CALL STEPO('0M2001AA0')
   ENDIF
-  PRINT*,'END STEPO ANA'
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A18)') CLTIM(1:2),':', &
@@ -316,7 +300,7 @@ IF ( LLANA ) THEN
 ! le nb de fois que les obs de mon halo ont ete utilisees pour mes analyses
 ! et en le reportant vers le MUTILW du proc qui possede ces obs.
 
-  IF ( LMESSP .AND. NPROC > 1.AND. LECFIO ) CALL CAUPDO(2)
+  IF ( LMESSP .AND. NPROC > 1 .AND. LECFIO ) CALL CAUPDO(2)
 
   WRITE(NULOUT,*) '     '
   CALL CAIDGU
@@ -363,7 +347,7 @@ ENDIF
 !         et gestion des ecart-types d'erreur d'analyse
 !         -----------------------------------------------
 
-IF ( LAEPDS .OR. LAEUVT .OR. LAEHUM ) THEN
+IF ( LLANA ) THEN
   CALL CAVIAR(4)
   CALL CAAPAR
   CALL FLUSH(NULOUT)

@@ -1,6 +1,6 @@
 SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
                  &,KFLEN,KWLAG,KTLAG,KSPDLAG,KSVDLAG &
-                 &,LDGPO3,LDADVL,LDADVI,LDADVA,LDNHDYN,LDCORAN &
+                 &,LDADVO3,LDADVL,LDADVI,LDADVA,LDNHDYN,LDCORAN &
                  &,PDTS2,PBT,PBDT,PXI &
                  &,KSTEP,LDTWOTL,LDDAORG,LDSETTLS &
                  &,LDADVF,LD2TLFF,LDRFRIC &
@@ -78,7 +78,7 @@ SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !          KTLAG   - type of SL discretisation for temperature equation.
 !          KSPDLAG - type of SL discretisation for "P-hat" equation.
 !          KSVDLAG - type of SL discretisation for "d" equation.
-!          LDGPO3  - prognostic ozone (grid-point) (EC).
+!          LDADVO3 - advection of thermodynamical ozone activated
 !          LDADVL  - advection of liquid water activated.
 !          LDADVI  - advection of ice activated.
 !          LDADVA  - advection of cloudiness activated.
@@ -286,7 +286,9 @@ SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        K. YESSAD 14-10-1999: inhibit stable extrapolation in wind-eqn
 !         if LSETTLS=T and VESL>0 (because deteriorates scores).
+!        C. Temperton 00-03-24: repair LSETTLS (case PXI=0 and VESL=0)
 !        K. YESSAD 15-11-1999: rewrite SL3TL like SL2TL.
+!        M. SZCZECH 00-02-24: ozone - LDGPO3 -> LDADVO3.
 !     ------------------------------------------------------------------
 #endif
 
@@ -308,7 +310,7 @@ INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
 INTEGER_M,INTENT(IN) ::  KSPDLAG
 INTEGER_M,INTENT(IN) ::  KSVDLAG
-LOGICAL,INTENT(IN) ::  LDGPO3
+LOGICAL,INTENT(IN) ::  LDADVO3
 LOGICAL,INTENT(IN) ::  LDADVL
 LOGICAL,INTENT(IN) ::  LDADVI
 LOGICAL,INTENT(IN) ::  LDADVA
@@ -475,7 +477,12 @@ ENDIF
 
 ! * LDSETTLS is replaced by LLSETTLSW=.FALSE. for wind-eqn if VESL>0 because
 !   stable extrapolation deteriorates scores without improving stability.
-LLSETTLSW=.FALSE.
+
+IF (PESGP > PESGM) THEN
+  LLSETTLSW=.FALSE.
+ELSE
+  LLSETTLSW=LDSETTLS
+ENDIF
 
 IF (LDTWOTL) THEN
 
@@ -1085,7 +1092,7 @@ IF (LDTWOTL) THEN
 
   PQL9(KSTART:KPROF,1:KFLEV) = PQL9(KSTART:KPROF,1:KFLEV)&
    &+PQT0(KSTART:KPROF,1:KFLEV)
-  IF (LDGPO3) THEN
+  IF (LDADVO3) THEN
     PO3L9(KSTART:KPROF,1:KFLEV) = PO3L9(KSTART:KPROF,1:KFLEV)&
      &+PO3T0(KSTART:KPROF,1:KFLEV)
   ENDIF
@@ -1106,7 +1113,7 @@ ELSE
 
   PQL9(KSTART:KPROF,1:KFLEV) = PQL9(KSTART:KPROF,1:KFLEV)&
    &+PQT9(KSTART:KPROF,1:KFLEV)
-  IF (LDGPO3) THEN
+  IF (LDADVO3) THEN
     PO3L9(KSTART:KPROF,1:KFLEV) = PO3L9(KSTART:KPROF,1:KFLEV)&
      &+PO3T9(KSTART:KPROF,1:KFLEV)
   ENDIF

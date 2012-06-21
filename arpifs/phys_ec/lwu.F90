@@ -17,7 +17,7 @@ SUBROUTINE LWU &
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 !     ==== INPUTS ===
-! PAER   : (KLON,KLEV,5)     ; OPTICAL THICKNESS OF THE AEROSOLS
+! PAER   : (KLON,KLEV,6)     ; OPTICAL THICKNESS OF THE AEROSOLS
 ! PCCO2  :                   ; CONCENTRATION IN CO2 (PA/PA)
 ! PDP    : (KLON,KLEV)       ; LAYER PRESSURE THICKNESS (PA)
 ! PPMB   : (KLON,KLEV+1)     ; HALF LEVEL PRESSURE
@@ -56,13 +56,14 @@ SUBROUTINE LWU &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 97-04-18 Revised Continuum + Clean-up
+
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RG
-USE YOEAER   , ONLY : RAER
-USE YOELW    , ONLY : NINT     ,NUA      ,NG1      ,NG1P1    ,&
+USE YOESW    , ONLY : RAER
+USE YOELW    , ONLY : NSIL     ,NUA      ,NG1      ,NG1P1    ,&
             &ALWT     ,BLWT     ,RO3T     ,RT1      ,TREF     ,&
             &RVGCO2   ,RVGH2O   ,RVGO3
 USE YOERDI   , ONLY : RCH4     ,RN2O     ,RCFC11   ,RCFC12
@@ -88,7 +89,7 @@ REAL_B :: PCCO2
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER(KLON,KLEV,5), PDP(KLON,KLEV)&
+REAL_B :: PAER(KLON,KLEV,6), PDP(KLON,KLEV)&
   &,  PPMB(KLON,KLEV+1), PQOF(KLON,KLEV)&
   &,  PTAVE(KLON,KLEV) , PVIEW(KLON),  PWV(KLON,KLEV)
 
@@ -106,7 +107,7 @@ REAL_B :: ZPHIO(KLON),ZPSC2(KLON) , ZPSC3(KLON), ZPSH1(KLON)&
   &,  ZPSH6(KLON),ZPSIO(KLON) , ZTCON(KLON)&
   &,  ZPHM6(KLON),ZPSM6(KLON) , ZPHN6(KLON), ZPSN6(KLON)
 REAL_B :: ZSSIG(KLON,3*KLEV+1)    , ZTAVI(KLON)&
-  &,  ZUAER(KLON,NINT)        , ZXOZ(KLON) , ZXWV(KLON)
+  &,  ZUAER(KLON,NSIL)        , ZXOZ(KLON) , ZXWV(KLON)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAE1, IAE2, IAE3, IC, ICP1, IG1, IJ, IJPN,&
@@ -221,11 +222,12 @@ DO JK = 1 , KLEV
   IAE1=3*KLEV+1-IJ
   IAE2=3*KLEV+1-(IJ+1)
   IAE3=3*KLEV+1-IJPN
-  DO JAE=1,5
+  DO JAE=1,6
     DO JL = KIDIA,KFDIA
-      ZUAER(JL,JAE) = (RAER(JAE,1)*PAER(JL, JK ,1)&
-       &+RAER(JAE,2)*PAER(JL,JK,2)+RAER(JAE,3)*PAER(JL,JK,3)&
-       &+RAER(JAE,4)*PAER(JL,JK,4)+RAER(JAE,5)*PAER(JL,JK,5))&
+      ZUAER(JL,JAE) =&
+       &(RAER(JAE,1)*PAER(JL,JK,1)+RAER(JAE,2)*PAER(JL,JK,2)&
+       &+RAER(JAE,3)*PAER(JL,JK,3)+RAER(JAE,4)*PAER(JL,JK,4)&
+       &+RAER(JAE,5)*PAER(JL,JK,5)+RAER(JAE,6)*PAER(JL,JK,6))&
        &/(ZDUC(JL,IAE1)+ZDUC(JL,IAE2)+ZDUC(JL,IAE3))
     ENDDO
   ENDDO

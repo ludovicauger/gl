@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACDRAC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KNEBH,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .

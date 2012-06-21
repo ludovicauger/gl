@@ -50,6 +50,8 @@ SUBROUTINE WRFUSM(KNUMER)
 !         the length of data written on files is now NGPTOTG.
 !        Modified 99-02-12 by E. Bazile: Frozen soil fluxes.
 !        Modified 99-04-19 by J.M. Piriou: Moon radiation.
+!    R. El Khatib : 99-12-28 remove poles rows
+!        Modified : 00-03-29 R. El Khatib Indexes of convection
 !        -----------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -59,6 +61,7 @@ USE YOMCFU   , ONLY : NFRRC    ,NFDCFU   ,LSTRD    ,LSTRC    ,&
             &LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,LNEB     ,&
             &LAMIP    ,LRAYS    ,LNEBTT   ,LFSF     ,LFSOIL   ,&
             &LNEBPAR  ,LTSTRD   ,LTSTRC   ,LTSTRT   ,LTFPLC   ,&
+            &LCICV    ,&
             &LTFPLS   ,LTFR     ,LTNEB
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOTG
@@ -78,10 +81,7 @@ IMPLICIT NONE
 INTEGER_M :: KNUMER
 
 
-!     * Dimension of ZREAL is provisionally let to NDLON*(NDGL+2) for
-!       consistency with call to EXTGPFT, but actually only the NGPTOTG
-!       first elements are used.
-REAL_B :: ZREAL(NDLON*(NDGL+2),2*(NFLEVG+1))
+REAL_B :: ZREAL(NGPTOTG,2*(NFLEVG+1))
 INTEGER_M :: IFLDPT(NFDCFU)
 
 !     LOCAL INTEGER SCALARS
@@ -769,6 +769,18 @@ IF(LNEBPAR) THEN
    &NPCKFCF,NEXPBCF,ZREAL)
   CALL FAIENC(IREP,KNUMER,CXREF(43),0,CFIELD(43),ZREAL(1,IFLDM),.FALSE.)
   CALL GRNORMA(CXREF(43),IJLEV,CFIELD(43),ZREAL(1,IFLDM),IRD,NULOUT)
+ENDIF
+IF(LCICV) THEN
+  CALL EXTGPFT(IFLD,IFLDM,IMFIELDS,NFDCFU,NIOCFU,NIOBFCF,&
+   &NBLIOCF,LIOCFU,GFUBUF,NLENGFUB,NSTAGFUB,IFLDPT,&
+   &NPCKFCF,NEXPBCF,ZREAL)
+  CALL FAIENC(IREP,KNUMER,CXREF(109),0,CFIELD(109),ZREAL(1,IFLDM),.FALSE.)
+  CALL GRNORMA(CXREF(109),IJLEV,CFIELD(109),ZREAL(1,IFLDM),IRD,NULOUT)
+  CALL EXTGPFT(IFLD,IFLDM,IMFIELDS,NFDCFU,NIOCFU,NIOBFCF,&
+   &NBLIOCF,LIOCFU,GFUBUF,NLENGFUB,NSTAGFUB,IFLDPT,&
+   &NPCKFCF,NEXPBCF,ZREAL)
+  CALL FAIENC(IREP,KNUMER,CXREF(110),0,CFIELD(110),ZREAL(1,IFLDM),.FALSE.)
+  CALL GRNORMA(CXREF(110),IJLEV,CFIELD(110),ZREAL(1,IFLDM),IRD,NULOUT)
 ENDIF
 
 

@@ -181,8 +181,8 @@ if (LD_lib_option .and. .not. LD_open_logfile) then
   NULOUT = NOUT6
 endif
 
-#ifdef FUJITSU
-!--   Temporary solution for FUJITSU not to write informative messages
+#ifdef VPP
+!--   Temporary solution for VPP not to write informative messages
 !     to "stderr" but to "stdout"; wherever that is connected to
 NULOUT = NOUT6
 #endif

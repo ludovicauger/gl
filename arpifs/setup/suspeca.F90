@@ -70,6 +70,8 @@ USE YOMAFN   , ONLY : CNSP     ,CNFIS    ,CNT      ,CNQ      ,CNW      ,&
 !     Modifications.
 !     --------------
 !        Original : 99-04-23 (replacement of suspecasm/dm)
+!    R. El Khatib : 00-02-17 Prints for blending
+!        Modified by M. SZCZECH : 00-04-18: spectral thermodynamic ozon.
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -150,13 +152,16 @@ IF (KFILE == 4) THEN
 ! All processors open the file to get the blending signal
   CALL OPENFA(KFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
   LDATA = (IUNTIN > 0) 
-! I/O processors start the task while the others close the file
   IF (LDATA) THEN
+!   I/O processors start the task while the others close the file
     IF (MYPROC <= NSTRIN) THEN
       ALLOCATE(ZDATA(NSEFRE))
     ELSE
       CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
     ENDIF   
+  ELSE
+    WRITE(NULOUT,*)' FILE FOR BLENDING IS MISSING !!'
+    WRITE(NULOUT,*)' *** ABORT BLENDING ***'
   ENDIF
 ELSE
   LDATA = .TRUE.
@@ -569,7 +574,8 @@ IF (N3DINI /= 0) THEN
   IF (LELAM .OR. LNHDYN .OR. LSPO3 .OR. (NFPASS > 0)) THEN
     CALL ABOR1('SUSPECA : MISSING CODE IN SUSPECG1')
   ENDIF
-  CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,PSPSP,PSPOR,LLINOR,LLSPOR)
+  CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,PSPS,PSPSP,PSPOR,&
+   &LLINOR,LLSPOR)
 ENDIF
 
 

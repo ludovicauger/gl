@@ -47,10 +47,11 @@ SUBROUTINE CVARU3AD (PVAZG,LDTOUQ)
 !        94-10-xx M. Hamrud    Multitasking diagnostics
 !        96-05-05 L. Isaksen   Adapted for Message Passing
 !        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
+!        97-05    G. Gregoric and S. Issara 3DVAR ALADIN
 !        97-10-06 D.Dent :  replace SECOND by USER_CLOCK
 !        97-11-26 Mike Fisher  Zero m=n=0 component of SPVOR and SPDIV
 !        98-07-06 E.Andersson  TOVS control variable
-!        97-05    G. Gregoric and S. Issara 3DVAR ALADIN
+!        00-01-13 C. Fischer   Gridpoint normalization in LAM
 
 !     ------------------------------------------------------------------
 
@@ -71,6 +72,7 @@ USE YOMWAVELET,ONLY : LJBWAVELET
 USE YOM_DISTRIBUTED_VECTORS
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
 USE YOMANCS  , ONLY : RMDI
+USE YEMVARGP , ONLY : LEVARGP
 
 
 IMPLICIT NONE
@@ -156,8 +158,11 @@ ENDIF
 !           -------------------------
 
 IF (NCONF  ==  131.AND. LELAM) THEN
-  CALL JGNRS(LDTOUQ)
-!!        CALL EJGALFA(LDTOUQ)
+  IF (LSPFCE.AND.(.NOT.LEVARGP)) THEN
+    CALL JGNRS(LDTOUQ)
+  ELSE
+    CALL STEPOAD('0AA00GAG0')
+  ENDIF
 ELSE
   IF (LSPFCE) THEN
     CALL JGNRS(LDTOUQ)

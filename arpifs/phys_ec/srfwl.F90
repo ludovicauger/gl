@@ -1,15 +1,16 @@
 SUBROUTINE SRFWL(&
-  &KIDIA,KFDIA,KLON,&
+  &KIDIA,KFDIA,KLON,KTILES,&
   &PTMST,&
   &PWLM1M,&
-  &PDHFQW,PVGRAT,PWLMX,&
-  &PQHFL,PRSFC,PRSFL,&
-  &PWL,PFWEL1,PTSFC,PTSFL,&
+  &PCVL,PCVH,PWLMX,&
+  &PFRTI,PEVAPTI,PRSFC,PRSFL,PEVAPSNW,&
+  &PWL,PFWEL1,PTSFC,PTSFL,PEINTTI,&
   &LDLAND)
 
 !**** *SRFWL* - COMPUTES CHANGES IN THE SKIN RESERVOIR.
 
-!     P.VITERBO      E.C.M.W.F.     16/01/89
+!     Original   P.VITERBO      E.C.M.W.F.     16/01/89
+!     Modified   P.VITERBO    99-03-26   Tiling of the land surface
 
 !     PURPOSE.
 !     --------
@@ -31,6 +32,8 @@ SUBROUTINE SRFWL(&
 !    *KIDIA*      START POINT
 !    *KFDIA*      END POINT
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
+!    *KTILES*     NUMBER OF TILES (I.E. SUBGRID AREAS WITH DIFFERENT 
+!                 SURFACE BOUNDARY CONDITION)
 
 !     INPUT PARAMETERS (REAL):
 
@@ -43,27 +46,32 @@ SUBROUTINE SRFWL(&
 !     INPUT PARAMETERS AT T-1 OR CONSTANT IN TIME (REAL):
 
 !    *PWLM1M*     SKIN RESERVOIR WATER CONTENT                   M
-!    *PDHFQW*     D/DWL (JQL)                                  KG/M**3/S
-!    *PVGRAT*     VEGETATION RATIO
+!    *PCVL*       LOW VEGETATION COVER  (CORRECTED)              (0-1)
+!    *PCVH*       HIGH VEGETATION COVER (CORRECTED)              (0-1)
 !    *PWLMX*      MAXIMUM SKIN RESERVOIR CAPACITY                M
+!    *PFRTI*      TILE FRACTIONS                                 (0-1)
+!            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
+!            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
+!            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
+!            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
+!    *PEVAPTI*      SURFACE MOISTURE FLUX, FOR EACH TILE       KG/M2/S
 !    *PRSFC*      CONVECTIVE RAIN FLUX AT THE SURFACE          KG/M**2/S
 !    *PRSFL*      LARGE SCALE RAIN FLUX AT THE SURFACE         KG/M**2/S
+!    *PEVAPSNW*   EVAPORATION FROM SNOW UNDER FOREST           KG/M**2/S
 
-
-!     INPUT/OUTPUT PARAMETERS (AT THE OUTPUT CONTAINING THE
-!        VALUES CORRECTED AFTER THIS PROCESS):
-
-!    *PQHFL*      LATENT HEAT FLUX                             KG/M**2/S
 
 !     OUTPUT PARAMETERS AT T+1 (UNFILTERED,REAL):
 
 !    *PWL*        SKIN RESERVOIR WATER CONTENT                   M
-!    *PFWEL1*     SKIN CONTIRBUTION TO THE EVAPORATION FROM
+!    *PFWEL1*     SKIN CONTRIBUTION TO THE EVAPORATION FROM
 !                        SKIN AND TOP LAYER                      M/S
 !    *PTSFC*      CONVECTIVE THROUGHFALL AT THE SURFACE        KG/M**2/S
 !    *PTSFL*      LARGE SCALE THROUGHFALL AT THE SURFACE       KG/M**2/S
-!                  (THROUGHFALL=RAINFALL-INTERCEPTION)
-
+!                  (NB: THROUGHFALL=RAINFALL-INTERCEPTION)
+!    *PEINTTI*    TILE EVAPORATION SEEN BY THE INTERCEPTION
+!                 LAYER (INCLUDES NUMERICAL EVAPORATION
+!                 MISMATCHES, FOR TILE 3, AND DEW DEPOSITION
+!                 FOR TILES 3,4,6,7,8)                         KG/M**2/S
 
 !     METHOD.
 !     -------
@@ -84,18 +92,14 @@ SUBROUTINE SRFWL(&
 
 !     ------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
-USE YOMCST   , ONLY : R
 USE YOETHF   , ONLY : RHOH2O
 USE YOESOIL  , ONLY : RPSFR
 USE YOEVEG   , ONLY : RVINTER
 
-
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
 !                 ----------- -- ------ ----------
-
 
 
 IMPLICIT NONE
@@ -105,23 +109,27 @@ IMPLICIT NONE
 INTEGER_M :: KFDIA
 INTEGER_M :: KIDIA
 INTEGER_M :: KLON
+INTEGER_M :: KTILES
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTMST
 
 REAL_B :: PWLM1M(KLON)
-REAL_B :: PDHFQW(KLON)   ,PVGRAT(KLON)   ,PWLMX(KLON)
-REAL_B :: PQHFL(KLON)    ,PRSFC(KLON)    ,PRSFL(KLON)    ,&
-     &PTSFC(KLON)    ,PTSFL(KLON)
+REAL_B :: PCVL(KLON)     ,PCVH(KLON)     ,PWLMX(KLON)
+REAL_B :: PFRTI(KLON,KTILES),PEVAPTI(KLON,KTILES)
+REAL_B :: PRSFC(KLON)    ,PRSFL(KLON)    ,PTSFC(KLON)    ,PTSFL(KLON)
+REAL_B :: PEVAPSNW(KLON)
 REAL_B :: PWL(KLON)      ,PFWEL1(KLON)
+REAL_B :: PEINTTI(KLON,KTILES)
 LOGICAL LDLAND(KLON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JL
+INTEGER_M :: JL, JTILE
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCONS1, ZDHFQW, ZEPPRCP, ZIPRCP, ZMPRCP,&
-          &ZPSFR, ZQHFLW, ZTMST, ZTPRCP, ZVINTER
+REAL_B :: ZCONS1, ZDHFQW, ZELIQUID, ZEPFR, ZEPPRCP,&
+          &ZEPTINY, ZIPRCP, ZMPRCP, ZPSFR, ZQHFLW, ZTMST, &
+          &ZTPRCP, ZVINTER, ZWL
 
 
 !     ------------------------------------------------------------------
@@ -129,31 +137,44 @@ REAL_B :: ZCONS1, ZDHFQW, ZEPPRCP, ZIPRCP, ZMPRCP,&
 !*         1.    SET UP SOME CONSTANTS.
 !                --- -- ---- ----------
 
-
 !*               PHYSICAL CONSTANTS.
-!                -------- ----------
 
 ZVINTER=RVINTER
 ZPSFR=RPSFR
 
 !*    SECURITY PARAMETERS
-!     -------- ----------
 
-ZEPPRCP=1.E-20_JPRB
-
+ZEPTINY=10._JPRB*TINY(RHOH2O)
+ZEPPRCP=ZEPTINY
+ZEPFR=10._JPRB*ZEPTINY
 
 !*    COMPUTATIONAL CONSTANTS.
-!     ------------- ----------
 
 ZTMST=PTMST
-
 ZCONS1=ZTMST/RHOH2O
+
+PEINTTI(KIDIA:KFDIA,1:KTILES)=_ZERO_
 
 !     ------------------------------------------------------------------
 
-!*          2.  MOISTURE CHANGES.
-!               -------- --------
+!*          2.  CORRECT FOR 0 < PWLM1M < WLMX.
+!               ------- --- - - ------ - -----
 
+DO JL=KIDIA,KFDIA
+  IF (LDLAND(JL)) THEN
+    PWL(JL)=MAX(_ZERO_,MIN(PWLMX(JL)-ZEPTINY,PWLM1M(JL)))
+! Labelled evaporation seen by the interception reservoir
+    PEINTTI(JL,3)=PEINTTI(JL,3)+(PWL(JL)-PWLM1M(JL))/ZCONS1
+  ELSE
+!    Sea points
+    PWL(JL)=_ZERO_
+  ENDIF
+ENDDO
+
+!     ------------------------------------------------------------------
+
+!*          3.  UPWARDS EVAPORATION.
+!               ------- ------------
 
 DO JL=KIDIA,KFDIA
   IF (LDLAND(JL)) THEN
@@ -162,43 +183,68 @@ DO JL=KIDIA,KFDIA
 
     PWL(JL)=PWLM1M(JL)
 
-!           EVAPORATION OF THE SKIN RESERVOIR (JQL.LT.0).
+!           EVAPORATION OF THE SKIN RESERVOIR (EL < 0).
 
-!               (NOTE: JQL=(D/DWL(JQL))*WL)
-
-    IF (PDHFQW(JL) < 0) THEN
-      ZDHFQW=ZCONS1*PDHFQW(JL)
-      ZQHFLW=ZDHFQW*PWLM1M(JL)
-      PWL(JL)=PWLM1M(JL)+ZQHFLW/(_ONE_-_HALF_*ZDHFQW)
+    IF (PEVAPTI(JL,3) < _ZERO_) THEN
+      ZWL=PWLM1M(JL)
+      ZQHFLW=ZCONS1*PFRTI(JL,3)*PEVAPTI(JL,3)
+      PWL(JL)=ZWL+ZQHFLW
       PWL(JL)=MAX(_ZERO_,PWL(JL))
-      ZQHFLW=(PWL(JL)-PWLM1M(JL))*(_ONE_-_HALF_*ZDHFQW)/ZCONS1
-      PQHFL(JL)=PQHFL(JL)-ZQHFLW
+! Evaporation seen by the interception reservoir
+      PEINTTI(JL,3)=PEINTTI(JL,3)+(PWL(JL)-ZWL)/ZCONS1
     ENDIF
+  ENDIF
+ENDDO
 
-!              COLLECTION OF DEW BY THE SKIN RESERVOIR (JQ.GT.0.).
+!           4.  COLLECTION OF DEW BY THE SKIN RESERVOIR.
+!               ---------- -- --- -- --- ---- ----------
+!              (Ci*Ei > 0.), for i=3,4,6,7,8
 
-    IF (PQHFL(JL) > _ZERO_) THEN
-      ZQHFLW=ZCONS1*PQHFL(JL)
-      PWL(JL)=PWL(JL)+ZQHFLW
-      PQHFL(JL)=MAX(_ZERO_,(PWL(JL)-PWLMX(JL))/ZCONS1)
-      PWL(JL)=MIN(PWL(JL),PWLMX(JL))
+DO JTILE=1,KTILES
+  IF (JTILE == 1.OR. JTILE == 2.OR. JTILE == 5) CYCLE
+  DO JL=KIDIA,KFDIA
+    IF (LDLAND(JL)) THEN
+      IF (JTILE == 7) THEN
+        ZELIQUID=PFRTI(JL,JTILE)*(PEVAPTI(JL,JTILE)-PEVAPSNW(JL))
+      ELSE
+        ZELIQUID=PFRTI(JL,JTILE)*PEVAPTI(JL,JTILE)
+      ENDIF
+      IF (ZELIQUID > _ZERO_) THEN
+        ZWL=PWL(JL)
+        ZQHFLW=ZCONS1*ZELIQUID
+        PWL(JL)=ZWL+MIN(PWLMX(JL)-ZEPTINY-ZWL,ZQHFLW)
+        PEINTTI(JL,JTILE)=PEINTTI(JL,JTILE)+(PWL(JL)-ZWL)/ZCONS1
+      ENDIF
     ENDIF
+  ENDDO
+ENDDO
 
-!              BUDGETS.
+!           5.  BUDGETS.
+!               --------
 
+DO JL=KIDIA,KFDIA
+  IF (LDLAND(JL)) THEN
     PFWEL1(JL)=PFWEL1(JL)+(PWL(JL)-PWLM1M(JL))/ZTMST
+  ELSE
+    PFWEL1(JL)=_ZERO_
+  ENDIF
+ENDDO
 
-!             INTERCEPTION OF PRECIPITATION BY THE VEGETATION.
+!           6.  INTERCEPTION OF PRECIPITATION BY THE VEGETATION.
+!               ------------ -- ------------- -- --- -----------
 
+DO JL=KIDIA,KFDIA
+
+  IF (LDLAND(JL)) THEN
 
 !          LARGE SCALE PRECIPITATION.
 
     IF (PRSFL(JL) > ZEPPRCP) THEN
       ZTPRCP=PRSFL(JL)
-      ZIPRCP=ZTPRCP*PVGRAT(JL)*ZVINTER
-      ZMPRCP=MIN(ZIPRCP,(PWLMX(JL)-PWL(JL))/ZCONS1)
-      PWL(JL)=PWL(JL)+ZMPRCP*ZCONS1
-      PTSFL(JL)=PRSFL(JL)-ZMPRCP
+      ZIPRCP=ZTPRCP*(PCVL(JL)+PCVH(JL))*ZVINTER
+      ZMPRCP=MIN(PWLMX(JL)-ZEPTINY-PWL(JL),ZCONS1*ZIPRCP)
+      PWL(JL)=PWL(JL)+ZMPRCP
+      PTSFL(JL)=PRSFL(JL)-ZMPRCP/ZCONS1
     ELSE
       PTSFL(JL)=_ZERO_
     ENDIF
@@ -207,10 +253,10 @@ DO JL=KIDIA,KFDIA
 
     IF (PRSFC(JL) > ZEPPRCP) THEN
       ZTPRCP=PRSFC(JL)*ZPSFR
-      ZIPRCP=ZTPRCP*PVGRAT(JL)*ZVINTER
-      ZMPRCP=MIN(ZIPRCP,(PWLMX(JL)-PWL(JL))/ZCONS1)/ZPSFR
-      PWL(JL)=PWL(JL)+ZMPRCP*ZCONS1
-      PTSFC(JL)=PRSFC(JL)-ZMPRCP
+      ZIPRCP=ZTPRCP*(PCVL(JL)+PCVH(JL))*ZVINTER
+      ZMPRCP=MIN(PWLMX(JL)-ZEPTINY-PWL(JL),ZCONS1*ZIPRCP)/ZPSFR
+      PWL(JL)=PWL(JL)+ZMPRCP
+      PTSFC(JL)=PRSFC(JL)-ZMPRCP/ZCONS1
     ELSE
       PTSFC(JL)=_ZERO_
     ENDIF
@@ -218,7 +264,6 @@ DO JL=KIDIA,KFDIA
 !          SEA POINTS.
 
   ELSE
-    PWL(JL)=_ZERO_
     PTSFC(JL)=PRSFC(JL)
     PTSFL(JL)=PRSFL(JL)
   ENDIF

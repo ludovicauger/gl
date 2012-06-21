@@ -57,9 +57,6 @@ INTEGER_M :: idum, iendc, iendrow, ilon, imaxrecs, imaxrexcs,&
              &ipct, ireads, irof, istc, istrow, jjpct, &
              &jk, jkglo, jlat, jlon
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: llioane
-
 !     LOCAL REAL SCALARS
 REAL_B :: zdum
 
@@ -69,8 +66,6 @@ INTERFACE
 #include "sc2wrg.h"
 END INTERFACE
 
-llioane=.false.
-
 if (LMESSP) then
 
   do jkglo=1,NGPTOT,NPROMA
@@ -78,13 +73,13 @@ if (LMESSP) then
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
     call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,llioane,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,.false.,&
      &istc,iendc,NPCKFANE,NEXPBANE,zane)
     do jk=istc,iendc
       zane(jk,:)=pscale*zane(jk,:)
     enddo
     call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,llioane,&
+     &NLENANEB,NSTAANEB(ipct),jkglo,.false.,&
      &istc,iendc,NPCKFANE,NEXPBANE,zane)
   enddo
 
@@ -98,7 +93,7 @@ else
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
       call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,llioane,&
+       &NLENANEB,NSTAANEB(ipct),1,.false.,&
        &istc,iendc,NPCKFANE,NEXPBANE,zane)
       do jlat=istrow,iendrow
         ilon=NLOEN(jlat)
@@ -112,7 +107,7 @@ else
         zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
       enddo
       call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,llioane,&
+       &NLENANEB,NSTAANEB(ipct),1,.false.,&
        &istc,iendc,NPCKFANE,NEXPBANE,zane)
     endif
   enddo

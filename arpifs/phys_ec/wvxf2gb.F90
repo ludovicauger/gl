@@ -65,6 +65,7 @@ USE YOMMPI   , ONLY : MREALT
 !        JIM DOYLE
 !        Modified 97-06-13 by J. Bidlot : make use of the wave specific
 !                                         part of the work array.
+!    R. El Khatib : 99-12-28 remove poles rows
 
 !     ------------------------------------------------------------------
 #endif
@@ -78,8 +79,8 @@ INTEGER_M :: KLENG
 
 
 
-REAL_B :: ZBUFU(NDLON*(NDGL+2))
-REAL_B :: ZBUFV(NDLON*(NDGL+2))
+REAL_B :: ZBUFU(NGPTOTG)
+REAL_B :: ZBUFV(NGPTOTG)
 REAL_B :: ZFLOCU(NGPTOTMX)
 REAL_B :: ZFLOCV(NGPTOTMX)
 REAL_B :: ZHELP1(NGPTOTMX), ZHELP2(NGPTOTMX)

@@ -11,14 +11,13 @@ USE YOMAFN   , ONLY : CNXTCC   ,CNX10U   ,CNX10V   ,CNX2T    ,&
             &CNXCVV   ,CNXCVQ   ,CNXCVS   ,CNXTUU   ,CNXTUV   ,&
             &CNXTUQ   ,CNXTUS   ,CNXGDU   ,CNXGDV   ,CNXLSP   ,&
             &CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,CNXSTR   ,&
-            &CNXTSR   ,CNXTTR   ,CNXUBL   ,CNXVBL   ,CNXTBL   ,&
-            &CNXQBL   ,CNXGBL   ,CNXST    ,CNXDT    ,CNXSW    ,&
-            &CNXDW    ,CNXSNS
+            &CNXTSR   ,CNXTTR   ,&
+            &CNX10FF  ,CNXCAPE  ,CNXMOCO  ,CNXPBLG  ,CNXGUST  ,&
+            &CNXUGST  ,CNXVGST
 USE YOMFPC   , ONLY : CFPXFU   ,NFPXFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,&
             &LXTRT    ,LXPLC    ,LXPLS    ,LXR      ,LXNEB    ,&
-            &LXNEBTT  ,LXNEBPA  ,LXSF     ,LXRES    ,LXCLS    ,&
-            &LXBAS
+            &LXICV    ,LXCLP    ,LXGST    ,LXTGST   ,LXNEBTT  ,LXNEBPA  ,LXCLS
 
 #ifdef DOC
 
@@ -59,6 +58,8 @@ USE YOMXFU   , ONLY : LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
+!    R. El Khatib : 00-03-22 Support for convection indexes + PBL calculation out of the model
+!    R. El Khatib : 00-03-22 Remove redundant fields
 !     ------------------------------------------------------------------
 #endif
 
@@ -164,28 +165,22 @@ IF (NFPXFU > 0) THEN
       LXR=.TRUE.
     ELSEIF (CFPXFU(JFLD) == CNXTTR) THEN
       LXR=.TRUE.
-    ELSEIF (CFPXFU(JFLD) == CNXUBL) THEN
-      LXBAS=.TRUE.
+    ELSEIF (CFPXFU(JFLD) == CNX10FF) THEN
+      LXCLS=.TRUE.
+    ELSEIF (CFPXFU(JFLD) == CNXCAPE) THEN
+      LXICV=.TRUE.
+    ELSEIF (CFPXFU(JFLD) == CNXMOCO) THEN
+      LXICV=.TRUE.
+    ELSEIF (CFPXFU(JFLD) == CNXPBLG) THEN
+      LXCLP=.TRUE.
+    ELSEIF (CFPXFU(JFLD) == CNXGUST) THEN
+      LXGST=.TRUE.
+    ELSEIF (CFPXFU(JFLD) == CNXUGST) THEN
+      LXTGST=.TRUE.
       IUBL=1
-    ELSEIF (CFPXFU(JFLD) == CNXVBL) THEN
-      LXBAS=.TRUE.
+    ELSEIF (CFPXFU(JFLD) == CNXVGST) THEN
+      LXTGST=.TRUE.
       IVBL=1
-    ELSEIF (CFPXFU(JFLD) == CNXTBL) THEN
-      LXBAS=.TRUE.
-    ELSEIF (CFPXFU(JFLD) == CNXQBL) THEN
-      LXBAS=.TRUE.
-    ELSEIF (CFPXFU(JFLD) == CNXGBL) THEN
-      LXBAS=.TRUE.
-    ELSEIF (CFPXFU(JFLD) == CNXST ) THEN
-      LXSF=.TRUE.
-    ELSEIF (CFPXFU(JFLD) == CNXDT ) THEN
-      LXSF=.TRUE.
-    ELSEIF (CFPXFU(JFLD) == CNXSW ) THEN
-      LXRES=.TRUE.
-    ELSEIF (CFPXFU(JFLD) == CNXDW ) THEN
-      LXRES=.TRUE.
-    ELSEIF (CFPXFU(JFLD) == CNXSNS) THEN
-      LXRES=.TRUE.
     ELSE
       CLMARK=CFPXFU(JFLD)//' NOT FOUND '
       WRITE(NULERR,*) CLMARK

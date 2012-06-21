@@ -122,7 +122,7 @@ do k=1,nproc_even
 
   mypair = opponent(k)
 
-#if !defined(FUJITSU) || defined(DEBUG)
+#if !defined(VPP) || defined(DEBUG)
   write(log_io,'(i5,a,i4)')k,': Talking to PE#',mypair
 #endif
 
@@ -177,7 +177,7 @@ do k=1,nproc_even
     nrecv_blocks = (nrecv_len + kmax_msglen - 1)/kmax_msglen
   endif
 
-#if !defined(FUJITSU) || defined(DEBUG)
+#if !defined(VPP) || defined(DEBUG)
   if (mypair == myproc) then
     write(log_io,&
      &'(i5,a,i4,:,/,(7x,a,3i9))')&

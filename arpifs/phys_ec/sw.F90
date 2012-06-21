@@ -7,6 +7,7 @@ SUBROUTINE SW &
  &, PCEAT, PCDOWN, PCUP  &
  &, PFDNN, PFDNV , PFUPN, PFUPV &
  &, PCDNN, PCDNV , PCUPN, PCUPV &
+ &, PSUDU &
  &)
 
 !**** *SW* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
@@ -56,6 +57,9 @@ SUBROUTINE SW &
 !        ORIGINAL : 89-07-14
 !        95-01-01   J.-J. MORCRETTE  Direct/Diffuse Albedo
 !        95-12-07   J.-J. MORCRETTE  Near-Infrared in nsw-1 Intervals
+!        990128     JJMorcrette      sunshine duration
+!        99-05-25   JJMorcrette      Revised aerosols
+
 !     ------------------------------------------------------------------
 
 
@@ -86,7 +90,7 @@ REAL_B :: PSCT
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PPSOL(KLON), PAER(KLON,KLEV,5),PRMU0(KLON)&
+REAL_B :: PPSOL(KLON), PAER(KLON,KLEV,6),PRMU0(KLON)&
   &,  PWV(KLON,KLEV),PQS(KLON,KLEV)
 
 REAL_B :: PALBD(KLON,NSW)      , PALBP(KLON,NSW)&
@@ -99,7 +103,8 @@ REAL_B :: PALBD(KLON,NSW)      , PALBP(KLON,NSW)&
 REAL_B :: PHEAT(KLON,KLEV), PFDOWN(KLON,KLEV+1), PFUP(KLON,KLEV+1),&
      &PFUPV(KLON), PFUPN(KLON), PFDNV(KLON), PFDNN(KLON)&
   &,  PCEAT(KLON,KLEV), PCDOWN(KLON,KLEV+1), PCUP(KLON,KLEV+1)&
-  &,  PCUPV(KLON), PCUPN(KLON), PCDNV(KLON), PCDNN(KLON)
+  &,  PCUPV(KLON), PCUPN(KLON), PCDNV(KLON), PCDNN(KLON)&
+  &,  PSUDU(KLON)
 
 !     ------------------------------------------------------------------
 
@@ -116,6 +121,7 @@ REAL_B :: ZAKI(KLON,2,NSW)&
   &,  ZCUP(KLON,KLEV+1)  , ZCUNIR(KLON,KLEV+1)&
   &,  ZFUP(KLON,KLEV+1)  , ZFUNIR(KLON,KLEV+1)&
   &,  ZRMU(KLON)         , ZSEC(KLON)         &
+  &,  ZSUDU1(KLON)       , ZSUDU2(KLON)       , ZSUDU2T(KLON)&
   &,  ZUD(KLON,5,KLEV+1)
 
 !     LOCAL INTEGER SCALARS
@@ -144,10 +150,12 @@ CALL SWU ( KIDIA,KFDIA ,KLON  ,KLEV &
 
 INU = 1
 
-CALL SW1S ( KIDIA , KFDIA, KLON , KLEV , KAER  , INU &
+CALL SW1S &
+  &( KIDIA , KFDIA, KLON , KLEV , KAER  , INU &
   &,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR &
   &,  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD  &
-  &,  ZFD  , ZFU   , ZCD  , ZCU                         )
+  &,  ZFD  , ZFU   , ZCD  , ZCU  , ZSUDU1 &
+  &)
 
 
 !     ------------------------------------------------------------------
@@ -162,16 +170,19 @@ DO JK = 1 , KLEV+1
     ZFUP  (JL,JK)=_ZERO_
     ZCDOWN(JL,JK)=_ZERO_
     ZCUP  (JL,JK)=_ZERO_
+    ZSUDU2T(JL)  =_ZERO_
   ENDDO
 ENDDO
 
 DO JNU = 2 , NSW
 
-  CALL SWNI ( KIDIA, KFDIA, KLON , KLEV , KAER, JNU &
-   &,  PAER  ,ZAKI , PALBD, PALBP, PCG  , ZCLD, ZCLEAR &
-   &,  ZDSIG ,POMEGA,POZ  , ZRMU , ZSEC , PTAU, ZUD      &
+  CALL SWNI &
+   &(  KIDIA ,KFDIA , KLON , KLEV , KAER , JNU &
+   &,  PAER  ,ZAKI  , PALBD, PALBP, PCG  , ZCLD, ZCLEAR &
+   &,  ZDSIG ,POMEGA, POZ  , ZRMU , ZSEC , PTAU, ZUD      &
    &,  PWV   ,PQS &
-   &,  ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR                            )
+   &,  ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2 &
+   &)
 
   DO JK = 1 , KLEV+1
     DO JL = KIDIA,KFDIA
@@ -180,6 +191,9 @@ DO JNU = 2 , NSW
       ZCDOWN(JL,JK)=ZCDOWN(JL,JK)+ZCDNIR(JL,JK)
       ZCUP  (JL,JK)=ZCUP  (JL,JK)+ZCUNIR(JL,JK)
     ENDDO
+  ENDDO
+  DO JL = KIDIA,KFDIA
+    ZSUDU2T(JL)=ZSUDU2T(JL)+ZSUDU2(JL)
   ENDDO
 ENDDO
 
@@ -199,6 +213,8 @@ DO JL = KIDIA,KFDIA
   PCDNV(JL)=ZCD(JL,1)*ZFACT(JL)
   PCUPN(JL)=ZCUP(JL,KLEV+1)*ZFACT(JL)
   PCUPV(JL)=ZCU(JL,KLEV+1)*ZFACT(JL)
+
+  PSUDU(JL)=(ZSUDU1(JL)+ZSUDU2T(JL))*ZFACT(JL)
 ENDDO
 
 DO JK = 1 , KLEV+1
@@ -221,7 +237,6 @@ DO JKL = 1 , KLEV
 ENDDO
 
 !     ------------------------------------------------------------------
-
 
 RETURN
 END SUBROUTINE SW

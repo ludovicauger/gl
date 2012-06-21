@@ -68,7 +68,7 @@ $(OBJLIB): $(OBJS)
 # Rules
 
 .c.o:
-	$(CC) $(CCFLAGS) $<
+	$(CC) $(CCFLAGS) -I$(IOASSIGN_DIR) $<
 
 .F.o:
 	$(FC) $(FCFLAGS) $<

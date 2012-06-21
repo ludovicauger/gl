@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE RADAER ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV &
                   &, PAPRS , PAPRSF, PT    , PTS &
                   &, PAESEA, PAELAN, PAEURB, PAEDES &

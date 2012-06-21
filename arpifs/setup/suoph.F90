@@ -19,12 +19,12 @@ USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
             &CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
             &CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,&
             &CFNSKFY  ,CFNSKFZ  ,CFNTC    ,CTCCA    ,LINC     ,&
-            &NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS
+            &NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0
 USE YOMGEM   , ONLY : NLOENG   ,NMENTC   ,NMENG    ,VALH     ,&
             &VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 USE YOMLEG   , ONLY : RMU
-USE YOMLUN   , ONLY : NULNAM   ,NULERR
-USE YOMGRB   , ONLY : NTOTENS
+USE YOMLUN   , ONLY : NULNAM   ,NULERR   ,NULOUT
+USE YOMGRB   , ONLY : NTOTENS  ,NSTREAM
 USE YOMDYN   , ONLY : TSTEP
 USE YOMDPHY  , ONLY : NGP
 USE YOMCFU   , ONLY : NFDCFU
@@ -85,6 +85,7 @@ USE YOMFPC   , ONLY : NFP3DF   ,NFP2DF  ,NFPPHY   ,NFPCFU   ,NFPXFU
 !        R. El Khatib : 98-01-30  : "exact" majoration for MAXFIELD
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of LLPOLE, LLPOLE1 and these variables in CALL SUFRAME.
+!        R. El Khatib : 00-06-05 : LTIMEP0
 !     ------------------------------------------------------------------
 #endif
 
@@ -98,7 +99,7 @@ INTEGER_M, EXTERNAL :: ISETVALFDB
 
 #include "namoph.h"
 
-CHARACTER CLDATE*8,CLTIME*2,CLFDB*3
+CHARACTER CLDATE*8,CLTIME*2,CLFDB*4
 INTEGER_M :: ILMO(12)
 
 !     LOCAL INTEGER SCALARS
@@ -234,6 +235,7 @@ ENDIF
 
 LINC=.FALSE.
 CFNHWF='hiwif'
+LTIMEP0 = (NCONF == 1)
 
 !        4.2 Modify default values according to LECMWF
 
@@ -244,6 +246,9 @@ ENDIF
 
 CALL POSNAM(NULNAM,'NAMOPH')
 READ(NULNAM,NAMOPH)
+
+WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A12,'' LTIMEP0 = '',L2)') &
+ &LINC, CFNHWF, LTIMEP0
 
 ! -------------------------------------------------------------------
 
@@ -270,9 +275,12 @@ IF(LFDBOP) THEN
 
   ISTAT = IINITFDB()
   IF(NTOTENS == 0) THEN
-    CLFDB='fdb'
+    CLFDB='fdb '
   ELSE
-    CLFDB='eps'
+    CLFDB='eps '
+  ENDIF
+  IF(NSTREAM == 1090) THEN
+    CLFDB='seas'
   ENDIF
   ISTAT = IOPENFDB(CLFDB,NFDBREF,'w')
 

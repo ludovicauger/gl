@@ -64,7 +64,7 @@ USE YOMCOCTP , ONLY :&
             &NPAOBSQ  ,NPAOCT   ,NPABCD   ,NPABCDSQ ,NSCATT   ,&
             &NSCATTSQ ,NSCACT   ,NSCAT1   ,NSCAT1SQ ,NSCAT2   ,&
             &NSCAT2SQ ,NSCAT3   ,NSCAT3SQ ,NRARAD   ,NRARADSQ ,&
-            &NRARCT   ,NRARA1   ,NRARA1SQ
+            &NRARCT   ,NRARA1   ,NRARA1SQ ,NEWPPCD  ,NEWPPCDSQ
 
 !*
 
@@ -280,7 +280,7 @@ NSIMTESQ =   7
 
 NPILOT   =   6
 NPILOTSQ =   6
-NPILCT   =   3
+NPILCT   =   4
 
 !*          1.6.1  LAND PILOT REPORT
 
@@ -292,10 +292,15 @@ NLDPCDSQ =   1
 NSHPCD   =  33
 NSHPCDSQ =   2
 
-!*          1.6.3  WIND PROFILERS
+!*          1.6.3  AMERICAN WIND PROFILERS
 
 NWPPCD   =  34
 NWPPCDSQ =   3
+
+!*          1.6.4  EUROPEAN WIND PROFILERS
+
+NEWPPCD  =  31
+NEWPPCDSQ=   4
 
 !*          1.7    SATEM
 

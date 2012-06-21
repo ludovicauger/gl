@@ -58,7 +58,6 @@ INTEGER_M :: IC, ICP, II, IM, IM2, JM1, JN
 !     LOCAL REAL SCALARS
 REAL_B :: Z2M, ZCOS, ZE1, ZE2, ZF1M, ZF2M, ZM, ZN, ZN2, ZRE1, ZSIN
 
-
 !     ------------------------------------------------------------------
 
 !*         1.     PRELIMINARY SETTING.

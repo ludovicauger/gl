@@ -12,12 +12,14 @@ SAVE
 !****-------------------------------------------------------------------
 !**** CD QACOSS : Parametres servant au calcul des covariances d'erreur de
 !**** ---------   prevision et niveaux pression sur lesquels ils sont definis
+!     modif     : LG 03/00  XPOHSN added
 !****-------------------------------------------------------------------
 !***  XPPRS  : PRESSION DES JPNVS NIVEAUX
 !***  XPLRS  : LOG(XPPRS)
 !***  XPOHZ  : PORTEE HORIZONTALE POUR LE GEOPOTENTIEL
 !***  XPOHUD : PORTEE HORIZONTALE POUR LE VENT DIVERGENT
 !***  XPOSST : PORTEE HORIZONTALE POUR LA SST
+!***  XPOHSN : PORTEE HORIZONTALE POUR LA NEIGE SN
 !***  XPOHHU : PORTEE HORIZONTALE POUR L'HUMIDITE
 !***  XRMU   : COEFFICIENT D'AGEOSTROPHISME
 !***  XRNU   : RAPPORT (ECART-TYPE DU VENT ROT / E.-T. DU VENT DIV)
@@ -36,6 +38,7 @@ REAL_B :: XPOVZ(-JPBLS:JPBLS+1,JPNVS)
 REAL_B :: XPOVH(-JPBLS:JPBLS+1,JPNVS)
 REAL_B :: XPOHT2(-JPBLS:JPBLS+1)
 REAL_B :: XPOHH2(-JPBLS:JPBLS+1)
+REAL_B :: XPOHSN(-JPBLS:JPBLS+1)
 REAL_B :: XPOHV1(-JPBLS:JPBLS+1)
 REAL_B :: XPOVORBL(-JPBLS:JPBLS+1)
 REAL_B :: XPODIVBL(-JPBLS:JPBLS+1)

@@ -108,11 +108,15 @@ DO JO=1,NOBTOT
       IDSTA4 = KBITLU(IDSTA,4,1)
       IFLG   = 0
       IF ( IDSTA1 == 1 ) THEN
-        IFLG = KBITEC(IFLG,1,1)
-      ELSEIF ( IDSTA4 == 1 ) THEN
-        IFLG = KBITEC(IFLG,1,4)
+        IFLG = KBIT1OU0(IFLG,1,1)
       ELSE
-        IFLG = KBITEC(IFLG,1,3)
+        IF ( IDSTA2 == 1 ) IFLG = KBIT1OU0(IFLG,1,2)
+        IF ( IDSTA4 == 1 ) IFLG = KBIT1OU0(IFLG,1,4)
+        IF ( IDSTA3 == 1 ) THEN
+          IFLG = KBIT1OU0(IFLG,1,3)
+        ELSE
+          IFLG = KBIT1OU0(IFLG,1,1)
+        ENDIF
       ENDIF
       ROBSAR(IADW+NCMFLG) = REAINT(IFLG)
     ENDIF

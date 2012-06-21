@@ -86,7 +86,6 @@ DO JSET = 1, NSETOT
 
   IF ( LMFSCREEN ) THEN
     CALL BLACKSAT(JSET)
-    IF ( LOBCLN ) CALL BLACKCLN(JSET)
   ELSE
     CALL BLACK(JSET)
   ENDIF
@@ -151,6 +150,10 @@ CALL THINN
 
 !*       5.       SOMETHING ELSE
 !                 --------------
+
+DO JSET = 1, NSETOT
+  IF ( LMFSCREEN .AND. LOBCLN ) CALL BLACKCLN(JSET)
+ENDDO
 !*
 !     ------------------------------------------------------------------
 

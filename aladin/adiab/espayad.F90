@@ -28,6 +28,7 @@ SUBROUTINE ESPAYAD(CDCONF)
 !     Modifications.
 !     -------------
 !        Original : 99-12-21
+!        C. Fischer 00-04-10 change CDCONF='Y' to 'S' + ncurrent_iter
 !----------------------------------------------------------------------
 #include "tsmbkind.h"
 
@@ -38,7 +39,8 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPSPD   ,&
 USE YEMSP    , ONLY : SPA1
 USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC   ,SPEVELT0,SPEVELT9
 USE YOMDYN   , ONLY : SITR     ,TDT      ,BETADT   ,SITLAF  ,&
-                      &SIRPRN   ,SITRUB   ,SIPRUB   ,NRUBC
+                      &SIRPRN   ,SITRUB   ,SIPRUB   ,NRUBC  ,&
+                      &NSITER   ,NCURRENT_ITER
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RKAPPA
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCT3   , ONLY : NSTEP
@@ -71,11 +73,11 @@ ZGPT=_ZERO_
 ZEVITER=_ZERO_
 ZSPGPT3=_ZERO_
 
-IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'Y') THEN
+IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'S') THEN
 !*   6. Adjoint of deallocations (=allocations !?)
 !    ---------------------------
 
-  IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
+  IF (NCURRENT_ITER == NSITER) THEN
     ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
     SPA3BC = _ZERO_
     ALLOCATE(SPA2BC(NSPEC2,NS2D))

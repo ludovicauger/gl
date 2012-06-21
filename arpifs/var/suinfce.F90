@@ -59,9 +59,9 @@ SUBROUTINE SUINFCE (PFIELD)
 
 USE YOMLEG   , ONLY : RMU
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAL   ,NDGEN    ,&
-            &NDGENL   ,NDLON    ,NFLEVG   ,NPROMA   ,LSPO3
+            &NDGENL   ,NDLON    ,NFLEVG   ,NPROMA   ,LSPO3, LGPUA
 USE YOMDYN   , ONLY : NLOSP
-USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMESSP
+USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMESSP,  NPROC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : L3DBGERR ,LCFCE    ,&
             &LRDQERR  ,NFCEMVO  ,NFCEMU   ,NFCEMTU  ,&
@@ -121,6 +121,7 @@ INTEGER_M :: I, IDUM, IEND, IENDC, IENDROW, IFLDOFF, IGL1,&
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDIV, LLFIRST, LLHGT, LLLNSP, LLLNSPU, LLO3,&
            &LLQ, LLTEMP, LLTU, LLU, LLVORT
+LOGICAL :: LLGPUA
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDUM, ZDX
@@ -182,7 +183,7 @@ IF (MYPROC == IOMASTER) THEN
   CALL READGRIB(CLFILE,INVARS,IFIELDS,INLEVS,ZA,ZB,ZEGRID)
 
 ENDIF
-CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
+IF (NPROC>1) CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !     3.    Interpolate in the horizontal
 
@@ -613,7 +614,9 @@ IF (.NOT.(LLQ.AND.LRDQERR)) THEN
     LRDQERR = .FALSE.
   ENDIF
   NSTEP=-999
+  LLGPUA=LGPUA ; LGPUA=.FALSE.     ! protect against uninitialized UA fields
   CALL STEPO('0IB00Z000')
+  LGPUA=LLGPUA
 ENDIF
 
 !*    8.  Calculate Horizontal Pattern or Vertical Profile of bg error
@@ -626,7 +629,9 @@ ENDIF
 
 !*    9.  Apply map factor to U and V and do separation
 
+LLGPUA=LGPUA ; LGPUA=.FALSE.     ! protect against uninitialized UA fields
 CALL STEPO('00000Y000')
+LGPUA=LLGPUA
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

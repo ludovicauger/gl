@@ -37,20 +37,20 @@ SUBROUTINE IDISGPF(PGLOBAL,PLOCAL)
 !     Modifications.
 !     --------------
 !        Original : 96-03-19
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NSTA     ,NONL     ,&
             &NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
-USE YOMDIM   , ONLY : NDGL     ,NDLON
-USE YOMGEM   , ONLY : NLOENG   ,NBDYSZ
+USE YOMGEM   , ONLY : NLOENG   ,NBDYSZ   ,NGPTOTG
 
 
 IMPLICIT NONE
 
 
-REAL_B :: PGLOBAL(NDLON*(NDGL+2))
+REAL_B :: PGLOBAL(NGPTOTG)
 REAL_B :: PLOCAL (NBDYSZ)
 
 !     LOCAL INTEGER SCALARS

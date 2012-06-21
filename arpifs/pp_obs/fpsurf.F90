@@ -1,13 +1,14 @@
 SUBROUTINE FPSURF(KST,KEND,KFPROMA,PROW,KFIELDS,KFLDROW,PCLI,KCLI,&
- &KFLDOFF,PWSTD,PWLSM,PWSTDP,PBUF,KL0,KFLDBUF,KFLDSIZB,KWP,KW)
+ &KFLDOFF,PWSTD,PWLSM,PWSTDP,PBUF,KL0,KICLAC,KFLDBUF,KFLDSIZB,KWP,KW)
 
 
 #include "tsmbkind.h"
 
 USE PTRFPB2  , ONLY : MATS0    ,MAHS0    ,MATSI    ,MAFIS    ,&
             &MASDO    ,MADOU    ,MADOV    ,MAACT
-USE YOMAFN   , ONLY : CNFIS    ,CNST     ,CNRDST   ,CNSDOG   ,CNLSM
-USE YOMFPC   , ONLY : NFPCLI   ,RFPMXZ
+USE YOMAFN   , ONLY : CNFIS    ,CNST     ,CNRDST   ,CNSDOG   ,CNLSM   ,&
+            &CNPSRHU ,CNPADOU  ,CNPADOV
+USE YOMFPC   , ONLY : NFPCLI   ,RFPMXZ   ,NFPINPHY
 USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMRFPDS , ONLY : MFPFISO  ,MFPGMO   ,MFPGNXO  ,MFPGNYO
 USE YOMLUN   , ONLY : NULOUT
@@ -43,9 +44,8 @@ USE YOMSC2   , ONLY : NFPWIDE
 !         PWLSM   : weights for interpolations : with land-sea mask
 !         PBUF    : buffer which contain the fields to interpolate.
 !         KL0     : indexes of the western points, from north to south :
-!                  4 points (n°13,7,9,15) if KW=3 ;
-!                  2 points (n°7,9) if KW=1
-!                  start adress 0 in buffer if KW=0
+!                  4 points (n°13,7,9,15) if NFPWIDE=3 ;
+!                  start adress 0 in buffer if NFPWIDE=0
 !         KFLDBUF : number of fields in input buffer
 !         KFLDSIZB: dimension of a field in the buffer.
 !         KWP,KW  : Kind of computation (KWP = physical fields, KW = dyn. fields)
@@ -85,7 +85,10 @@ USE YOMSC2   , ONLY : NFPWIDE
 !        Modified : 98-03-18 R. El Khatib (Interpolated orography MAFIS)
 !        Modified : 98-03-18 R. El Khatib new FPINT12 etc
 !        Modified : 99-08-27 R. El Khatib case bilinear int.
-!     ------------------------------------------------------------------
+!        Modified : 00-03-28 R. El Khatib No hard-coded names
+!        Modified : 2000-03-01 J.Boutahar  new treatment of the Lakes in Fullpos
+!        Modified : 2000-03-01 R. El Khatib - Add FPNILPHY for future use
+!     ----------------------------------------------------------------------------
 #endif
 
 
@@ -95,6 +98,7 @@ IMPLICIT NONE
 INTEGER_M, INTENT(IN) :: KST, KEND, KFPROMA, KFIELDS, KFLDROW, KCLI
 INTEGER_M, INTENT(IN) :: KFLDOFF, KFLDBUF, KFLDSIZB, KW, KWP
 INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
+INTEGER_M, INTENT(IN) :: KICLAC(KFPROMA)
 REAL_B,    INTENT(IN) :: PWLSM(KFPROMA,4*KWP), PWSTDP(KFPROMA,4*KWP)
 REAL_B,    INTENT(IN) :: PCLI(KFPROMA,KCLI), PWSTD(KFPROMA,4*KW)
 REAL_B,    INTENT(IN) :: PBUF(KFLDSIZB*KFLDBUF)
@@ -142,7 +146,7 @@ IF (MATSI > 0) THEN
 ENDIF
 IF (MAHS0 > 0) THEN
 !       Relative surface moisture
-  CLNAME(MAHS0)='SURFHUMI.RELATIV'
+  CLNAME(MAHS0)=CNPSRHU
 ENDIF
 IF (MASDO > 0) THEN
 !       Standard deviation of orography (times g)
@@ -150,11 +154,11 @@ IF (MASDO > 0) THEN
 ENDIF
 IF (MADOU > 0) THEN
 !       First component of vector anisotropy
-  CLNAME(MADOU)='SURF.U.ANISO.DIR'
+  CLNAME(MADOU)=CNPADOU
 ENDIF
 IF (MADOV > 0) THEN
 !       Second component of vector anisotropy
-  CLNAME(MADOV)='SURF.V.ANISO.DIR'
+  CLNAME(MADOV)=CNPADOV
 ENDIF
 IF (MAACT > 0) THEN
 !       Land-sea mask
@@ -180,6 +184,9 @@ ENDIF
 !           ----------------
 
 IF (LFPOSHOR) THEN
+!           Compute fields that cannot be interpolated : 
+  CALL FPNILPHY(KFIELDS,KST,KEND,PROW,KFLDROW,KFPROMA,LLNIL,&
+   &PROW,KFLDROW,CLNAME,NFPINPHY)
 ! Interpolations :
 ! Interpolated orography is treated like a dynamical field, using the trick
 ! of non-interpolatable fields :
@@ -227,7 +234,7 @@ IDUMM=1
 LLDUMM=.FALSE.
 IF (LFPOSHOR.OR.NFPCLI > 0) THEN
   CALL FPCORPHY(KST,KEND,KFPROMA,KFIELDS,KFLDROW,PROW,IDUMM,&
-   &ZDUMM,KCLI,PCLI,CLNAME,LLDUMM)
+   &ZDUMM,KICLAC,KCLI,PCLI,CLNAME,LLDUMM)
 ENDIF
 
 !*    5. GO TO OUTPUT GEOMETRY

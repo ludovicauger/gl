@@ -8,7 +8,7 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : NEINI
-USE YOMOP    , ONLY : CFNISH
+USE YOMOP    , ONLY : CFNISH   ,LTIMEP0
 USE YOMCST   , ONLY : RDAY
 
 #ifdef DOC
@@ -60,6 +60,7 @@ USE YOMCST   , ONLY : RDAY
 !    R. El Khatib : 99-10-20 model forecast range rounded to the nearest hour as the file stamp
 !    R. El Khatib : 99-12-21 Fix : If the initial file is initialized,
 !                            then the output files are necessarily initialized.
+!    R. El Khatib : 00-06-05 : LTIMEP0
 !     ------------------------------------------------------------------
 #endif
 
@@ -105,12 +106,12 @@ IF (KDTIME == 0) THEN
 
 ELSEIF(KDTIME == 1) THEN
 
-CLLEC='CADRE LECTURE   '
-INBARI=0
-CALL FAITOU(IREP,NINISH,.TRUE.,CFNISH,'OLD',.TRUE.,.TRUE.,1,1,INBARI,CLLEC)
-CALL LFIMST(IREP,NINISH,.FALSE.)
-CALL FADIES(IREP,NINISH,IDATEF)
-CALL FAIRME(IREP,NINISH,'UNKNOWN')
+  CLLEC='CADRE LECTURE   '
+  INBARI=0
+  CALL FAITOU(IREP,NINISH,.TRUE.,CFNISH,'OLD',.TRUE.,.TRUE.,1,1,INBARI,CLLEC)
+  CALL LFIMST(IREP,NINISH,.FALSE.)
+  CALL FADIES(IREP,NINISH,IDATEF)
+  CALL FAIRME(IREP,NINISH,'UNKNOWN')
 ! Year : 
   KPPDATE(1) = IDATEF(1)
 ! Month : 
@@ -146,60 +147,59 @@ ENDIF
 
 
 
-IF (NCONF == 701 .OR. NCONF == 131) THEN
-
-! Uninitialised analysis :
-  KPPDATE(6) = 1
-  KPPDATE(7) = 0
-  KPPDATE(8) = 0
-  KPPDATE(9) = 0
-
-ELSE
-
-  IHH=NINT((REAL(NSTEP,JPRB)*TSTEP+IHH0)/3600._JPRB)
-  IF (IHH <= 0) THEN
-!   Analysis : 
-    IF (KDTIME == 0) THEN
-      KPPDATE(6) = 1
-      KPPDATE(7) = 0
-      KPPDATE(8) = 0
-    ELSE
-      KPPDATE(6) = IDATEF(6)
-      KPPDATE(7) = IDATEF(7)
-      KPPDATE(8) = IDATEF(8)
-    ENDIF
-    IF (NEINI == 0) THEN
+IHH=NINT((REAL(NSTEP,JPRB)*TSTEP+IHH0)/3600._JPRB)
+IF (IHH <= 0) THEN
+  IF (KDTIME == 0) THEN
+    KPPDATE(6) = 1
+    KPPDATE(7) = 0
+    KPPDATE(8) = 0
+  ELSE
+    KPPDATE(6) = IDATEF(6)
+    KPPDATE(7) = IDATEF(7)
+    KPPDATE(8) = IDATEF(8)
+  ENDIF
+  IF (LTIMEP0) THEN
+!   Time for 4D-Var 
+    KPPDATE(9) = 1
+  ELSE
+!   Old times of analysis ...
+    IF (NCONF == 701 .OR. NCONF == 131) THEN
+!     Unitialised analysis : 
+      KPPDATE(9) = 0
+    ELSEIF (NEINI == 0) THEN
 !     If the initial file is initialized, then the output file is 
 !     necessarily initialized (we cannot remove the initialization of 
 !     initialized data !)
-      CLLEC='CADRE LECTURE   '
-      INBARI=0
-      CALL FAITOU(IREP,NINISH,.TRUE.,CFNISH,'OLD',.TRUE.,.TRUE.,1,1,INBARI,&
-       &CLLEC)
-      CALL LFIMST(IREP,NINISH,.FALSE.)
-      CALL FADIES(IREP,NINISH,IDATEF)
-      CALL FAIRME(IREP,NINISH,'UNKNOWN')
+      IF (KDTIME == 0) THEN
+        CLLEC='CADRE LECTURE   '
+        INBARI=0
+        CALL FAITOU(IREP,NINISH,.TRUE.,CFNISH,'OLD',.TRUE.,.TRUE.,1,1,INBARI,&
+         &CLLEC)
+        CALL LFIMST(IREP,NINISH,.FALSE.)
+        CALL FADIES(IREP,NINISH,IDATEF)
+        CALL FAIRME(IREP,NINISH,'UNKNOWN')
+      ENDIF
       KPPDATE(9) = IDATEF(9)
     ELSE
 !     Initialised analysis in any case : 
       KPPDATE(9) = 1
     ENDIF
-  ELSE
-!   Forecast : 
-    IF (IHH < 65000) THEN
-!     In hours : 
-      KPPDATE(6) = 1
-      KPPDATE(7) = IHH
-    ELSE
-!     In days :
-      KPPDATE(6) = 2
-      KPPDATE(7) = IHH/24
-    ENDIF
-    KPPDATE(8) = 0
-    KPPDATE(9) = 10
   ENDIF
-
+ELSE
+! Forecast : 
+  IF (IHH < 65000) THEN
+!   In hours : 
+    KPPDATE(6) = 1
+    KPPDATE(7) = IHH
+  ELSE
+!   In days :
+    KPPDATE(6) = 2
+    KPPDATE(7) = IHH/24
+  ENDIF
+  KPPDATE(8) = 0
+  KPPDATE(9) = 10
 ENDIF
+
 
 !*    2.    PRINT OUT THE DATE
 !           ------------------

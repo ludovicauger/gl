@@ -1,13 +1,14 @@
 SUBROUTINE SRFWNG(&
   &KIDIA,KFDIA,KLON,KLEVS,&
   &PTMST,&
-  &PWL,PWSA,&
-  &PROS,PROD,PVGRAT,PWFSD,&
+  &PWL,PWLMX,PWSA,&
+  &PROS,PROD,PWFSD,&
   &LDLAND)
 
 !**** *SRFWNG* -  COMPUTES CORRECTIONS TO AVOID NEGATIVE SOIL MOISTURE.
 
-!     P.VITERBO      E.C.M.W.F.     16/01/89
+!     Original    P.VITERBO      E.C.M.W.F.     16/01/89
+!     Modified    P.VITERBO    99-03-26     Tiling of the land surface
 
 !     PURPOSE.
 !     --------
@@ -42,14 +43,13 @@ SUBROUTINE SRFWNG(&
 
 !     INPUT PARAMETERS AT T-1 (ACCUMULATED,REAL):
 
-!    *PVGRAT*     VEGETATION RATIO
-
-
 
 !     INPUT/OUTPUT PARAMETERS AT T+1 (UNFILTERED,REAL):
 
 !    *PWL*        SKIN RESERVOIR WATER CONTENT                   M
+!    *PWLMX*      MAXIMUM SKIN RESERVOIR CONTENT                 M
 !    *PWSA*       SOIL MOISTURE                                SCALED M
+
 
 !     INPUT/OUTPUT PARAMETERS (REAL):
 
@@ -82,7 +82,6 @@ SUBROUTINE SRFWNG(&
 
 USE YOMCST   , ONLY : R
 USE YOESOIL  , ONLY : RWSAT    ,RWLMAX   ,RDAW
-USE YOEVEG   , ONLY : RVLT
 
 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
@@ -102,8 +101,8 @@ INTEGER_M :: KLON
 !     DUMMY REAL SCALARS
 REAL_B :: PTMST
 
-REAL_B :: PWL(KLON)      ,PWSA(KLON,KLEVS)
-REAL_B :: PROS(KLON)      ,PROD(KLON)     ,PVGRAT(KLON)
+REAL_B :: PWL(KLON)       ,PWLMX(KLON), PWSA(KLON,KLEVS)
+REAL_B :: PROS(KLON)      ,PROD(KLON)
 REAL_B :: PWFSD(KLON)
 LOGICAL LDLAND(KLON)
 
@@ -117,8 +116,7 @@ INTEGER_M :: JL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZD1, ZD2, ZD3, ZD4, ZDWC1, ZDWC2, ZDWD, ZDZWL,&
-          &ZROG, ZRRR, ZRRRC1, ZRRRC2, ZVLT, ZWLMAX, &
-          &ZWLMX, ZWSAT
+          &ZROG, ZRRR, ZRRRC1, ZRRRC2, ZWSAT
 
 
 !     ------------------------------------------------------------------
@@ -134,8 +132,6 @@ ZD2=RDAW(2)
 ZD3=RDAW(3)
 ZD4=RDAW(4)
 ZWSAT=RWSAT
-ZVLT=RVLT
-ZWLMAX=RWLMAX
 
 !     ------------------------------------------------------------------
 
@@ -148,9 +144,7 @@ DO JL=KIDIA,KFDIA
   IF (LDLAND(JL)) THEN
 
 !          LIMIT PWL        PWL < ZWLMX
-
-    ZWLMX=ZWLMAX*((_ONE_-PVGRAT(JL))+PVGRAT(JL)*ZVLT)
-    ZDZWL=MAX(_ZERO_,PWL(JL)-ZWLMX)
+    ZDZWL=MAX(_ZERO_,PWL(JL)-PWLMX(JL))
     PWL(JL)=PWL(JL)-ZDZWL
     PWSA(JL,1)=PWSA(JL,1)+ZDZWL
 

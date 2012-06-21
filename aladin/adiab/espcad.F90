@@ -52,6 +52,7 @@ SUBROUTINE ESPCAD(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !        Modified : 99-04-20 C. Fischer recode a DM/SM transparent routine
 !                            and code non-hydrostatic first draft (not tested !)
 !        Modified : 99-11-10 C. Fischer debug NHS/AD
+!        Modified : 00-04-10 C. Fischer change CDCONF='N'/'Y' to 'S'/'T'
 
 !     ------------------------------------------------------------------
 
@@ -234,7 +235,7 @@ ENDIF
 !*       1.    Semi-implicit spectral computations
 !              ------------------------------------
 IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
- &CDCONF == 'N' .OR. CDCONF == 'Y') THEN
+ &CDCONF == 'S' .OR. CDCONF == 'T') THEN
 
   ZST   = _ZERO_
   ZSNHP = _ZERO_

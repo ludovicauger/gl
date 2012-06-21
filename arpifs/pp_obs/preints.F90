@@ -3,7 +3,7 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
                    &PUF5,PVF5,PTF5,PQF5,PQN5,&
                    &PTS5,&
                    &PCP5,PRF5,PKAP5,&
-                   &PWS5,PVEG5,PWL5,&
+                   &PWS5,PVEG5,PCI5,PWL5,&
                    &PSN5,PSLM5,PZ05,&
                    &PES5,PCPTGZ5,PWET5,PQS5,PCPTS5,PAPHI5,&
                    &PRI5,PBN5,PBM5,PBH5,&
@@ -27,7 +27,7 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 !       2             PUF5,PVF5,PTF5,PQF5,
 !       3             PTS5,
 !       4             PCP5,PRF5,PKAP5,
-!       5             PWS5,PVEG5,PWL5,
+!       5             PWS5,PVEG5,PCI5,PWL5,
 !       6             PSN5,PSLM5,PZ05,
 !       7             PCPTGZ5,PWET5,PQS5,PCPTS5,PAPHI5,
 !       8             PRI5,PBN5,PBM5,PBH5,
@@ -48,6 +48,7 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 !              PKAP5   =
 !              PWS5    = SOIL WETNESS
 !              PVEG5   = VEGETATION
+!              PCI5    = Sea-ice fraction
 !              PWL5    = SKIN RESERVOIR
 !              PSN5    = SNOW DEPTH
 !              PSLM5   = SEE/LAND MASK
@@ -90,6 +91,7 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 !     E.Andersson 97-11-17 : Use model's Z0.
 !     P. Moll     99-08-02 : ACHMT final transplantation
 !     E. Gerard   99-05-05 : Interpolation of SATEM type obs.
+!     P. Viterbo  99-09-01 : Surface tiles.
 
 !     ------------------------------------------------------------------
 
@@ -106,11 +108,15 @@ USE YOMMVO   , ONLY :&
 USE YOMOBA   , ONLY : MAPOMM
 USE YOMOBSET , ONLY : MTYPOB   ,MABNOB
 USE YOMOBS   , ONLY : LCACHMT
+USE YOMCTOBS , ONLY : ECLSMA   ,ECVEGE   ,&
+            &ECCI    ,ECCVH    ,ECCVL    ,ECTVH    ,ECTVL
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCTOBS , ONLY : ECLSMA   ,ECVEGE
 USE YOMCST   , ONLY : RG
 USE YOMCOCTP , ONLY : NSCATT   ,NSATEM
 USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
+USE YOESOIL  , ONLY : RTFREEZSICE
+USE YOEVEG   , ONLY : RVCOV
 
 
 IMPLICIT NONE
@@ -124,7 +130,8 @@ REAL_B ::&
  &,ZAPHIH5 (KDLEN,0:NFLEVG ),PRF5    (KDLEN,  NFLEVG )&
  &,PCP5    (KDLEN,  NFLEVG ),PTS5    (KDLEN          )&
  &,PWS5    (KDLEN          ),PKAP5   (KDLEN,  NFLEVG )&
- &,PVEG5   (KDLEN          ),PWL5    (KDLEN          )&
+ &,PVEG5   (KDLEN          ),PCI5    (KDLEN          )&
+ &,PWL5    (KDLEN          )&
  &,PSN5    (KDLEN          ),PSLM5   (KDLEN          )&
  &,PZ05    (KDLEN          ),PAPHI5  (KDLEN,  NFLEVG )&
  &,PCPTGZ5 (KDLEN          ),PWET5   (KDLEN          )&
@@ -143,7 +150,7 @@ ILEN     = KLEN
 IOBSTYPE = MOD(MTYPOB(ISET),100)
 
 !   KSET < 0 INDICATES THAT MODEL DATA HAVE ALREADY BEEN FILLED
-IF(KSET < 0) GOTO 120
+IF(KSET >= 0) THEN
 
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
 !*                Some of the surface parameters are not available for
@@ -151,67 +158,79 @@ IF(KSET < 0) GOTO 120
 !*                data are over sea (No snow, no soil wetness...).
 !*                Sea-Z0 could be calculated by ROUSEA, below.
 
-DO JOBS = 1,ILEN
-  IABNOB = MABNOB(JOBS,ISET)
-  IPOSM  = MAPOMM(IABNOB)
+  DO JOBS = 1,ILEN
+    IABNOB = MABNOB(JOBS,ISET)
+    IPOSM  = MAPOMM(IABNOB)
 
-  PVEG5(JOBS)=ECVEGE(IABNOB)
-  PSLM5(JOBS)=ECLSMA(IABNOB)
-
-  IF(IOBSTYPE == NSCATT) THEN
-    IF (LTLINT .AND. LOBSTL) THEN
-      PTS5(JOBS)=GSCTS5(IPOSM)
-      PZ05(JOBS)=GSCZ05(IPOSM)
+    IF(IOBSTYPE == NSCATT) THEN
+      IF (LTLINT .AND. LOBSTL) THEN
+        PTS5 (JOBS)=GSCTS5(IPOSM)
+        PZ05 (JOBS)=GSCZ05(IPOSM)
+      ELSE
+        PTS5 (JOBS)=GSCTS(IPOSM)
+        PZ05 (JOBS)=GSCZ0(IPOSM)
+      ENDIF
+      PWS5 (JOBS)=_ZERO_
+      PWL5 (JOBS)=_ZERO_
+      PSN5 (JOBS)=_ZERO_
+    ELSEIF (IOBSTYPE == NSATEM) THEN
+      IF (LTLINT .AND. LOBSTL) THEN
+        PTS5 (JOBS)=GSSTS5(IPOSM)
+        PWS5 (JOBS)=GSSWS5(IPOSM)
+        PWL5 (JOBS)=GSSWL5(IPOSM)
+        PSN5 (JOBS)=GSSSN5(IPOSM)
+        PZ05 (JOBS)=GSSZ05(IPOSM)
+      ELSE
+        PTS5 (JOBS)=GSSTS (IPOSM)
+        PWS5 (JOBS)=GSSWS (IPOSM)
+        PWL5 (JOBS)=GSSWL (IPOSM)
+        PSN5 (JOBS)=GSSSN (IPOSM)
+        PZ05 (JOBS)=GSSZ0 (IPOSM)
+      ENDIF
     ELSE
-      PTS5(JOBS)=GSCTS(IPOSM)
-      PZ05(JOBS)=GSCZ0(IPOSM)
+      IF (LTLINT .AND. LOBSTL) THEN
+        PTS5 (JOBS)=GOSTS5(IPOSM)
+        PWS5 (JOBS)=GOSWS5(IPOSM)
+        PWL5 (JOBS)=GOSWL5(IPOSM)
+        PSN5 (JOBS)=GOSSN5(IPOSM)
+        PZ05 (JOBS)=GOSZ05(IPOSM)
+      ELSE
+        PTS5 (JOBS)=GOSTS (IPOSM)
+        PWS5 (JOBS)=GOSWS (IPOSM)
+        PWL5 (JOBS)=GOSWL (IPOSM)
+        PSN5 (JOBS)=GOSSN (IPOSM)
+        PZ05 (JOBS)=GOSZ0 (IPOSM)
+      ENDIF
     ENDIF
-    PWS5(JOBS)=_ZERO_
-    PWL5(JOBS)=_ZERO_
-    PSN5(JOBS)=_ZERO_
-  ELSEIF (IOBSTYPE == NSATEM) THEN
-    IF (LTLINT .AND. LOBSTL) THEN
-      PTS5(JOBS)=GSSTS5(IPOSM)
-      PWS5(JOBS)=GSSWS5(IPOSM)
-      PWL5(JOBS)=GSSWL5(IPOSM)
-      PSN5(JOBS)=GSSSN5(IPOSM)
-      PZ05(JOBS)=GSSZ05(IPOSM)
+    IF (LECMWF) THEN
+      PWS5(JOBS)=PWS5(JOBS)/1000._JPRB
+      PWL5(JOBS)=PWL5(JOBS)/2000._JPRB
+      PSN5(JOBS)=PSN5(JOBS)/1000._JPRB
+      PZ05(JOBS)=PZ05(JOBS)/RG
+!  fudge VEG, because it is only used for SURBOUND, which does not reflect
+!  the ECMWF surface parameterization, anyhow. If it is needed for some
+!  more serious purpose, the arrays TVL,TVH,CVL,CVH should be ouput of
+!  this routine
+      PCI5(JOBS)=ECCI(IABNOB)
+      PVEG5(JOBS)=&
+       &ECCVH(IABNOB)*RVCOV(NINT(ECTVH(IABNOB)))+&
+       &ECCVL(IABNOB)*RVCOV(NINT(ECTVL(IABNOB)))
     ELSE
-      PTS5(JOBS)=GSSTS (IPOSM)
-      PWS5(JOBS)=GSSWS (IPOSM)
-      PWL5(JOBS)=GSSWL (IPOSM)
-      PSN5(JOBS)=GSSSN (IPOSM)
-      PZ05(JOBS)=GSSZ0 (IPOSM)
+      PVEG5(JOBS)=ECVEGE(IABNOB)
+      IF (PTS5(JOBS) < RTFREEZSICE) THEN
+        PCI5(JOBS)=1.
+      ELSE
+        PCI5(JOBS)=0.
+      ENDIF
     ENDIF
-  ELSE
-    IF (LTLINT .AND. LOBSTL) THEN
-      PTS5(JOBS)=GOSTS5(IPOSM)
-      PWS5(JOBS)=GOSWS5(IPOSM)
-      PWL5(JOBS)=GOSWL5(IPOSM)
-      PSN5(JOBS)=GOSSN5(IPOSM)
-      PZ05(JOBS)=GOSZ05(IPOSM)
-    ELSE
-      PTS5(JOBS)=GOSTS (IPOSM)
-      PWS5(JOBS)=GOSWS (IPOSM)
-      PWL5(JOBS)=GOSWL (IPOSM)
-      PSN5(JOBS)=GOSSN (IPOSM)
-      PZ05(JOBS)=GOSZ0 (IPOSM)
-    ENDIF
-  ENDIF
-  IF(LECMWF) THEN
-    PWS5(JOBS)=PWS5(JOBS)/1000._JPRB
-    PWL5(JOBS)=PWL5(JOBS)/2000._JPRB
-    PSN5(JOBS)=PSN5(JOBS)/1000._JPRB
-    PZ05(JOBS)=PZ05(JOBS)/RG
-  ENDIF
-
-ENDDO
+    PSLM5(JOBS)=ECLSMA(IABNOB)
+  ENDDO
+ENDIF
 !*
 !     ------------------------------------------------------------------
 
 !*       2.  PREPARATION OF SURFACE ARRAYS
 !            -----------------------------
-120 CONTINUE
 
 IF(.NOT.LECMWF .AND. LCACHMT) RETURN
 

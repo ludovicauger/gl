@@ -1,6 +1,7 @@
 SUBROUTINE CATRMA (KTASK, KASELS, KOSELS, KNSELS, KNOUT,PCOVAR, PRESID, KNIV)
 !--------------------------------------------------------------------------
 !  DK CATRMA : Construction de la matrice du systeme lineaire
+!  modif     : LG 03/00  p.9 for snow added
 !--------------------------------------------------------------------------
 !  terme generique de la matrice :   RG(I,J) + CO(I,J)/SIGG(I)/SIGG(J)
 
@@ -59,7 +60,8 @@ USE YOMCOCTP , ONLY : NSATOB   ,NTEMP    ,NPILOT   ,NSATEM
 USE YOMCT0   , ONLY : NTASKS
 USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOSST   ,QRMU     ,&
             &QRNU    ,QPOHHU   ,QPOVZ    ,QPOVH    ,QPOHT2   ,&
-            &QPOHH2  ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL 
+            &QPOHH2  ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL    ,&
+            &QPOHSN
 USE YOMOBA   , ONLY : ROBSAR
 USE YOMCST   , ONLY : RA
 
@@ -91,7 +93,8 @@ REAL_B :: ZCOSPX, ZCOSPY, ZH2DIV, ZH2HU, ZH2SST, ZH2Z,&
           &ZLAT, ZLATX, ZLON, ZLONX, ZMU, ZNU2, ZOB, &
           &ZPDZO7, ZPRESB, ZPRESS, ZPRUSS, ZRE, ZSIGB, &
           &ZSIGS, ZSINPX, ZSINPY, ZSINUS
-REAL_B :: ZH2T2, ZH2H2, ZH2VORBL, ZH2DIVBL, ZNU2BL, ZKPBL
+REAL_B :: ZH2T2, ZH2H2, ZH2VORBL, ZH2DIVBL, ZNU2BL, ZKPBL,&
+          &ZH2SN 
 
 #include "fcobs.h"
 #include "qastat.h"
@@ -133,6 +136,7 @@ ZMU    = QRMU(IIV,KTASK)
 
 ZH2T2  = QPOHT2(KTASK) ** 2
 ZH2H2  = QPOHH2(KTASK) ** 2
+ZH2SN  = QPOHSN(KTASK) ** 2
 ZH2VORBL = QPOVORBL(KTASK) ** 2
 ZH2DIVBL = QPODIVBL(KTASK) ** 2
 ZNU2BL   = QNUBL(KTASK) ** 2
@@ -997,7 +1001,29 @@ DO JSEX = 1 , KNSELS(IPRX)
 
 ENDDO
 
-! - 9 - Calcul des covariances entre les predicteursT2m
+!lg
+!---------------------------------------------------------------------------
+!  - 9 - Calcul des covariances entre les predicteurs SN
+!        et les predicteurs autres (SN).
+!        ------------------------------------------------
+
+
+IPRX = JPPYSN
+DO JSEX = 1 , KNSELS(IPRX)
+  IX  = IX + 1
+  IY  = IX
+  IADX  = KASELS(IPRX,JSEX)
+  ZFG(IX)= ROBSAR(IADX+NCMFGE)
+
+  IPRY = JPPYSN
+  DO JSEY = JSEX+1 , KNSELS(IPRY)
+    IY = IY + 1
+    PCOVAR(IY,IX) = FRHSNSN(ZDIST2(IX,IY),ZH2SN)
+  ENDDO
+
+ENDDO
+
+! -  10 - Calcul des covariances entre les predicteursT2m
 !        et les predicteurs autres (T2m).
 !        ------------------------------------------------
 IPRX = JPPYT2
@@ -1015,7 +1041,7 @@ DO JSEX = 1 , KNSELS(IPRX)
 ENDDO
 
 !----------------------------------------------------------------------
-!  - 10 - Calcul des covariances entre les predicteursH2m
+!  - 11 - Calcul des covariances entre les predicteursH2m
 !        et les predicteurs autres (H2m).
 !        ------------------------------------------------
 IPRX = JPPYH2
@@ -1032,7 +1058,7 @@ DO JSEX = 1 , KNSELS(IPRX)
   ENDDO
 ENDDO
 
-!  - 11 - Calcul des covariances entre les predicteurs U10m
+!  - 12 - Calcul des covariances entre les predicteurs U10m
 !        et les predicteurs autres (U10m,V10m).
 !        ------------------------------------------------
 IPRX = JPPYU1
@@ -1090,7 +1116,7 @@ DO JSEX = 1 , KNSELS(IPRX)
   ENDDO
 ENDDO
 
-!  - 12 - Calcul des covariances entre les predicteurs V10m
+!  - 13 - Calcul des covariances entre les predicteurs V10m
 !        et les predicteurs autres (V10m).
 !        ------------------------------------------------
 IPRX = JPPYV1
@@ -1127,7 +1153,7 @@ DO JSEX = 1 , KNSELS(IPRX)
 ENDDO
 
 !---------------------------------------------------------------------------
-!  - 13 - Calcul de la diagonale et symetrisation de la matrice.
+!  - 14 - Calcul de la diagonale et symetrisation de la matrice.
 !         -----------------------------------------------------
 
 IY = 0

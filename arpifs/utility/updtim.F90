@@ -26,10 +26,12 @@ USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
 USE YOMSNU   , ONLY : XPNUDG
 USE YOMDYN   , ONLY : TSTEP
 USE YOEPHY   , ONLY : LEPHYS   ,LEO3CH
-USE YOERAD   , ONLY : NOZOCL   ,NRADFR   ,NRADNFR  ,NRADSFR  ,LERAD6H
+USE YOERAD   , ONLY : NOZOCL   ,NRADFR   ,NRADNFR  ,NRADSFR  ,&
+            &LERAD6H  ,LHVOLCA  ,LNEWAER  ,LECO2VAR
 USE YOMRAD15 , ONLY :           NRADFR15 ,NRADNFR15,NRADSFR15,LERAD6H15
 USE YOERIP   , ONLY : RIP0M    ,RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOMRIP15 , ONLY : RIP0M15  ,RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
+USE YOEPHLI  , ONLY : LPHYLIN
 
 #ifdef DOC
 
@@ -87,6 +89,7 @@ USE YOMRIP15 , ONLY : RIP0M15  ,RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
 !        Modified by Pedro Viterbo: 97-10 Add LDCLUPD, to help update of
 !                                        SST for ECMWF long runs
 !        Modified by J.M. Piriou: 99-04 Moon radiation
+!        Modified by J.-J. Morcrette: 98-12 GISS volcanic aer. climatol. 
 !     ------------------------------------------------------------------
 #endif
 
@@ -245,10 +248,23 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
 
   CALL SUECOZO (ZANGOZC)
 ! NEW O3 CLIMATOLOGY:
-  IF (NOZOCL == 1.AND. .NOT. LRAYFM15) THEN
+  IF (NOZOCL == 1.AND. .NOT. LRAYFM15 .AND. .NOT.LPHYLIN) THEN
     IF(MOD(KSTEP,NRADFR) == 0) THEN
       IMINUT=NINT((ZSTATI + REAL(NSSSSS,JPRB))/60._JPRB)
       CALL SUECOZC ( NINDAT, IMINUT )
+    ENDIF
+  ENDIF
+
+! Aerosol climatology Tegen et al. / GISS Volcanic aerosol climatology
+  IF (LHVOLCA .OR. LNEWAER) THEN
+    IF(MOD(KSTEP,NRADFR) == 0) THEN
+      IMINUT=NINT((ZSTATI + REAL(NSSSSS,JPRB))/60._JPRB)
+      CALL SUECAEBC
+      CALL SUECAEOR
+      CALL SUECAESD
+      CALL SUECAESS
+      CALL SUECAESU
+      CALL SUECAEC ( NINDAT, IMINUT )
     ENDIF
   ENDIF
 
@@ -363,6 +379,12 @@ IF(ISTASS < ITIME)THEN
 
   IF (LEO3CH.AND.KSTEP >= 0) THEN
     CALL UPDO3CH
+  ENDIF
+  
+!        Updates concentrations for uniformly mixed gases
+
+  IF (LECO2VAR.AND.KSTEP >= 0) THEN
+    CALL UPDRGAS
   ENDIF
 
 ENDIF

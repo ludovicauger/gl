@@ -7,6 +7,7 @@ SUBROUTINE CAEINCWDM
 !****                                    et d'humidite
 !****                 F.Taillefer 02/98 Utilisation GPPBUF
 !****                 F.Taillefer 02/98 Codage cas LMESSP=.T.
+!    R. El Khatib : 99-12-28 remove poles rows
 !****--------------------------------------------------------------------------
 !  BUT : ECRITURE DES INCREMENTS PRECEDENTS DE CONTENU EN EAU DU SOL
 !  ---   
@@ -51,13 +52,11 @@ IMPLICIT NONE
 
 INTEGER_M :: IDATEF(11)
 CHARACTER CLNOMF*16,CLMESS(3)*40
-!     * Remark: the actual useful dimension for ZREAL is NGPTOTG.
-!       Dimension NDLON*(NDGLG+2) is kept for consistency with DIWRGRID.
-REAL_B :: ZREAL(NDLON*(NDGLG+2),5),ZFIELD(NGPTOT,5)
+REAL_B :: ZREAL(NGPTOTG,5),ZFIELD(NGPTOT,5)
 REAL_B,ALLOCATABLE :: ZGPP(:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IARI, IARP, IBUF, IDIMG, IEND, IFLD, ILEC,&
+INTEGER_M :: IARI, IARP, IBUF, IEND, IFLD, ILEC,&
              &IND, IPCT, IPROLEC, IREP, ISBA, IST, IUNIT, &
              &J, JD, JFLD, JL, JSTGLO
 
@@ -107,13 +106,13 @@ DO JSTGLO = 1 , NGPTOT , NPROMA
 ENDDO
 DEALLOCATE(ZGPP)
 
-IF ( MYPROC /= IPROLEC ) THEN
-  DO JFLD = 1 , IFLD
+DO JFLD = 1 , IFLD
+  IF ( MYPROC /= IPROLEC ) THEN
     CALL DIWRGRID(IPROLEC,JFLD,0,NGPTOT,ZFIELD(1,JFLD))
-  ENDDO
-ELSE
-  ZREAL(1:NGPTOT,:)=ZFIELD(1:NGPTOT,:)
-ENDIF
+  ELSE
+    ZREAL(1:NGPTOT,JFLD)=ZFIELD(1:NGPTOT,JFLD)
+  ENDIF
+ENDDO
 
 !**----------------------------------------------------------------------------
 !**   2.    Ecriture dans le fichier par le processeur 1.
@@ -131,8 +130,6 @@ IF ( MYPROC == IPROLEC ) THEN
   CLMESS(1)= ' INCREMENTS A  00h ECRITS'
   CLMESS(2)= ' INCREMENTS A -06h ECRITS'
   CLMESS(3)= ' INCREMENTS A -12h ECRITS'
-
-  IDIMG=NDLON*(NDGLG+2)
 
 !*    2.2.  ouverture du fichier 
 
@@ -155,7 +152,7 @@ IF ( MYPROC == IPROLEC ) THEN
 !*    2.4.  attente champs globaux
 
   DO JFLD = 1 , IFLD
-    CALL DIWRGRID(IPROLEC,JFLD,1,IDIMG,ZREAL(1,JFLD))
+    CALL DIWRGRID(IPROLEC,JFLD,1,NGPTOTG,ZREAL(1,JFLD))
   ENDDO
 
 !*    2.5.  boucle sur les reseaux

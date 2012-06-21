@@ -11,6 +11,7 @@ USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,SIVP     ,&
             &SIHEG    ,SIHEG2   ,TDT      ,BETADT   ,VESL     ,&
             &XIDT     ,LIMPF
 USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
+USE YOMCST   , ONLY : ROMEGA
 USE YOMGEM   , ONLY : RSTRET
 USE YOMNMIA  , ONLY : LNMIRQ
 USE YOMVAR   , ONLY : LJC
@@ -80,6 +81,7 @@ USE YOMJG    , ONLY : LFGNMI
 !        L.Isaksen 96-12-12 Merged with message passing version.
 !                           Renamed and recoded.
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
+!        C. Temperton 99-09-20: LIMPF option added.
 !     ------------------------------------------------------------------
 #endif
 
@@ -119,19 +121,16 @@ REAL_B :: ZSPDIVPL(NFLEVG,KM:NSMAX,2)
 REAL_B :: ZALPHA(KM:NSMAX+1)
 REAL_B :: ZDENIM(KM:NSMAX+1)
 REAL_B :: ZEPSI(KM:NSMAX)
-REAL_B :: ZFPLUS(KM:NSMAX+1)
-REAL_B :: ZFMINUS(KM:NSMAX+1)
+REAL_B :: ZFPLUS(KM-1:NSMAX+1)
+REAL_B :: ZFMINUS(KM:NSMAX+2)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: II, IN, IOFF, IS0, IS02, ISE, ISPCOL, JLEV, JN, JSP
+INTEGER_M :: II, ILO, IN, IOFF, IS0, IS02, ISE, ISPCOL, JLEV, JN, JSP,&
+           & IMSP, IRSP, JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZBDT, ZBDT2
+REAL_B :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZTEMP
 
-
-! Check if adjoint code exists for the chosen configuration
-
-IF (LIMPF.OR.LSITRIC.OR.LTWOTL) CALL ABOR1('SPCSIAD: OPTION NOT SUPPORTED')
 
 ! ---------------------------------------------------------------
 
@@ -179,6 +178,87 @@ IF(NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
     ZHELP(:,:)=_ZERO_
     ZST(:,:)=_ZERO_
     ZSP(:)=_ZERO_
+
+!            Set up helper arrays for implicit Coriolis case
+
+    IF (LIMPF) THEN
+      ZEM=REAL(KM,JPRB)
+      ZAL=_TWO_*ZBDT*ROMEGA*ZEM
+      ILO=KM
+      IF (KM == 0) THEN
+        ZALPHA(0)=_ZERO_
+        ZDENIM(0)=_ZERO_
+        ZEPSI(0)=_ZERO_
+        ILO=1
+      ENDIF
+      DO JL=ILO,NSMAX
+        ZEN=REAL(JL,JPRB)
+! !!! N.B. ZALPHA is set up with the negative of the value used in
+!     SPCSI, in order to simplify the manipulations with complex numbers
+        ZALPHA(JL)=-ZAL/(ZEN*(ZEN+_ONE_))
+        ZDENIM(JL)=_ONE_/(_ONE_+ZALPHA(JL)**2)
+        ZEPSI(JL)=SQRT((ZEN*ZEN-ZEM*ZEM)/(4.0_JPRB*ZEN*ZEN-_ONE_))
+      ENDDO
+      ZALPHA(NSMAX+1)=_ZERO_
+      ZDENIM(NSMAX+1)=_ZERO_
+
+      IF (KM == 0) THEN
+        ZFPLUS(0)=_ZERO_
+        ZFMINUS(0)=_ZERO_
+      ENDIF
+      ZF=_TWO_*ZBDT*ROMEGA
+      DO JL=ILO,NSMAX-1
+        ZEN=REAL(JL,JPRB)
+        ZFPLUS(JL)=ZF*ZEN*ZEPSI(JL+1)/(ZEN+_ONE_)
+        ZFMINUS(JL)=ZF*(ZEN+_ONE_)*ZEPSI(JL)/ZEN
+      ENDDO
+      ZEN=REAL(NSMAX,JPRB)
+      ZFPLUS(NSMAX)=_ZERO_
+      ZFMINUS(NSMAX)=ZF*(ZEN+_ONE_)*ZEPSI(NSMAX)/ZEN
+      ZFPLUS(NSMAX+1)=_ZERO_
+      ZFMINUS(NSMAX+1)=_ZERO_
+      ZFMINUS(NSMAX+2)=_ZERO_
+    ENDIF
+
+!*       1.5  Increment vorticity
+
+    IF (LIMPF) THEN
+      DO JLEV=1,NFLEVG
+        IF (KM == 0) THEN
+          DO JN=2,NSMAX
+            IRSP=KSTA+(JN-KM)*2
+            ZZSPDIVG(JLEV,IRSP-2)=ZZSPDIVG(JLEV,IRSP-2)&
+             &-ZDENIM(JN)*ZFMINUS(JN)*ZZSPVORG(JLEV,IRSP)
+          ENDDO
+          DO JN=1,NSMAX-1
+            IRSP=KSTA+(JN-KM)*2
+            ZZSPDIVG(JLEV,IRSP+2)=ZZSPDIVG(JLEV,IRSP+2)&
+             &-ZDENIM(JN)*ZFPLUS(JN)*ZZSPVORG(JLEV,IRSP)
+          ENDDO
+        ELSE
+          DO JN=KM+1,NSMAX
+            IRSP=KSTA+(JN-KM)*2
+            IMSP=IRSP+1
+            ZZSPDIVG(JLEV,IRSP-2)=ZZSPDIVG(JLEV,IRSP-2)&
+             &-ZDENIM(JN)*ZFMINUS(JN)*(ZZSPVORG(JLEV,IRSP)&
+             &-ZALPHA(JN)*ZZSPVORG(JLEV,IMSP))
+            ZZSPDIVG(JLEV,IMSP-2)=ZZSPDIVG(JLEV,IMSP-2)&
+             &-ZDENIM(JN)*ZFMINUS(JN)*(ZZSPVORG(JLEV,IMSP)&
+             &+ZALPHA(JN)*ZZSPVORG(JLEV,IRSP))
+          ENDDO
+          DO JN=KM,NSMAX-1
+            IRSP=KSTA+(JN-KM)*2
+            IMSP=IRSP+1
+            ZZSPDIVG(JLEV,IRSP+2)=ZZSPDIVG(JLEV,IRSP+2)&
+             &-ZDENIM(JN)*ZFPLUS(JN)*(ZZSPVORG(JLEV,IRSP)&
+             &-ZALPHA(JN)*ZZSPVORG(JLEV,IMSP))
+            ZZSPDIVG(JLEV,IMSP+2)=ZZSPDIVG(JLEV,IMSP+2)&
+             &-ZDENIM(JN)*ZFPLUS(JN)*(ZZSPVORG(JLEV,IMSP)&
+             &+ZALPHA(JN)*ZZSPVORG(JLEV,IRSP))
+          ENDDO
+        ENDIF
+      ENDDO
+    ENDIF
 
 !*       1.4  Increment Temperature and surface pressure
 
@@ -282,6 +362,15 @@ IF(NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
         ISE=KSTA+2*(JN-KM)
         ZSDIVP(:,ISE:ISE+1)=ZSDIVPL(:,JN,1:2)
       ENDDO
+
+    ELSE IF (LIMPF) THEN
+
+!               Solve complex pentadiagonal system
+
+      CALL SIMPLICO(KM,NSMAX,NFLEVG,NFLEVG,ZALPHA(KM),&
+         &ZDENIM(KM),ZFMINUS(KM+1),ZFPLUS(KM-1),SIVP,RLAPDI(0),&
+         &ZBDT2,ZSPDIVP,ZSDIVP)
+
     ELSE
 
 !           Inversion of a diagonal system (Helmholtz equation)
@@ -301,6 +390,50 @@ IF(NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
      &NFLEVG,NFLEVG,ISPCOL)
 
 !*      2.2  Computes right-hand side of Helmholtz equation.
+
+    IF (LIMPF) THEN
+
+!        Add [F] * result to rhs of Helmholtz equation
+
+      DO JLEV=1,NFLEVG
+        DO JN=KM+1,NSMAX
+          IRSP=KSTA+(JN-KM)*2
+          IMSP=IRSP+1
+          ZZSPVORG(JLEV,IRSP-2)=ZZSPVORG(JLEV,IRSP-2)&
+           &+ ZFMINUS(JN)*ZSDIV(JLEV,IRSP)
+          ZZSPVORG(JLEV,IMSP-2)=ZZSPVORG(JLEV,IMSP-2)&
+           &+ ZFMINUS(JN)*ZSDIV(JLEV,IMSP)
+        ENDDO
+      ENDDO
+
+      DO JLEV=1,NFLEVG
+        DO JN=KM,NSMAX-1
+          IRSP=KSTA+(JN-KM)*2
+          IMSP=IRSP+1
+          ZZSPVORG(JLEV,IRSP+2)=ZZSPVORG(JLEV,IRSP+2)&
+           &+ ZFPLUS(JN)*ZSDIV(JLEV,IRSP)
+          ZZSPVORG(JLEV,IMSP+2)=ZZSPVORG(JLEV,IMSP+2)&
+           &+ ZFPLUS(JN)*ZSDIV(JLEV,IMSP)
+        ENDDO
+      ENDDO
+
+!        Multiply rhs of vorticity equation by INV[J*]
+
+      IF (KM > 0) THEN
+        DO JLEV=1,NFLEVG
+          DO JN=KM,NSMAX
+            IRSP=KSTA+(JN-KM)*2
+            IMSP=IRSP+1
+            ZTEMP=ZDENIM(JN)*(ZZSPVORG(JLEV,IMSP)&
+             &+ZALPHA(JN)*ZZSPVORG(JLEV,IRSP))
+            ZZSPVORG(JLEV,IRSP)=ZDENIM(JN)*(ZZSPVORG(JLEV,IRSP)&
+             &-ZALPHA(JN)*ZZSPVORG(JLEV,IMSP))
+            ZZSPVORG(JLEV,IMSP)=ZTEMP
+          ENDDO
+        ENDDO
+      ENDIF
+
+    ENDIF
 
     IF (LSIDG) THEN
       IF (KM > 0) THEN
@@ -329,9 +462,6 @@ IF(NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
         ENDDO
       ENDDO
     ENDIF
-
-
-!*        1.2  Computes right-hand side of Helmholtz equation.
 
     CALL SIGAMAD(1,NFLEVG,ZSDIV,ZZSPTG,ZZSPSPG,ISPCOL)
 !     ------------------------------------------------------------------

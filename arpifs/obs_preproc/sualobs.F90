@@ -1,17 +1,49 @@
 SUBROUTINE SUALOBS
 
-!****-------------------------------------------------------------------
 !**** SUALOBS - Allocate the OBS. RELATED arrays
-!**** Called by SUALLO
-!****
-!***  Purpose: Allocation of the tables needed for obs computations
-!***  -------
-!****-------------------------------------------------------------------
+
+!     Purpose.
+!     -------
+!           Allocation of the tables needed for obs computations
+
+!     Interface.
+!     ---------
+!           SUALOBS is called from routine SUALLO
+
+!     Author: DRASKO VASILJEVIC
+!     Date  : 90-03-28
+
+!     Modifications.
+!     -------------
+!             JEAN PAILLEUX  90-05-10
+!             D. VASILEVIC   90-11-12
+!             PATRICK MOLL   28/01/91
+!             JEAN PAILLEUX  91-07-26: add pointers for Ts,Ws and
+!                                      snow at the observation point
+!             JEAN PAILLEUX  91-09-08: add arrays for scatterometer
+!    P.Courtier and M.Hamrud 91-09-26: cleaning (again!)
+!             ERIK ANDERSSON 92-03-04: add lowest level u & v for TOVS
+!             Ph. Caille     27-01-92: add arrays for excluded data in
+!                                      the french O.I.
+!             ERIK ANDERSSON 92-07-15: SATEM DZ and PWC.
+!             Ph. Caille     02-04-93: CMAFOC developments
+!             J.N Thepaut    29-06-93: #?!@@&%*?!? (and I am polite)
+!             Mike Fisher    04-01-95: Allocate GOMMV5, etc.
+!             D. Giard       06-06-95: yomdimv moved to pardimo, yomdimo
+!             B. Urban       20-02-97: allocation of ECCLI*
+!                                      for surface climatology
+!             F. Taillefer   02-06-97: allocation of DL and DM
+!             Erik Andersson 97-11-14: GOM-variables more flexible
+!             Erik Andersson 98-08-18: Moved TOVS allocations to SURAD
+!             F. Taillefer   97-10-09: allocation of model errors at the obs.
+!                                      point (moved from SUALGES)
+!             Pedro Viterbo  99-09-01: Surface tiles arrays
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSIMOB   ,LALLOPR  ,LMESSP
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG
 USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NMXSOBT  ,&
@@ -47,9 +79,10 @@ USE YOMMVO   , ONLY :&
             &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
             &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
 USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,&
-            &ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,&
-            &ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
-            &ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
+           &ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,&
+           &ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
+           &ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN  ,&
+           &ECCVH    ,ECCVL    ,ECTVH    ,ECTVL    ,ECCI
 USE QAOBEX   , ONLY : MOXPNT   ,MOPOSI
 USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    , EMMSN   ,&
             &EMMT2    ,EMMH2    ,EMMV1 
@@ -382,8 +415,21 @@ IF (NOBTOT > 0) THEN
   IF(LLP)WRITE(IU,9) 'ECCORI   ',SIZE(ECCORI   ),SHAPE(ECCORI   )
   ALLOCATE(ECLSMA(NOBTOT))
   IF(LLP)WRITE(IU,9) 'ECLSMA   ',SIZE(ECLSMA   ),SHAPE(ECLSMA   )
-  ALLOCATE(ECVEGE(NOBTOT))
-  IF(LLP)WRITE(IU,9) 'ECVEGE   ',SIZE(ECVEGE   ),SHAPE(ECVEGE   )
+  IF (LECMWF) THEN
+    ALLOCATE(ECCVH(NOBTOT))
+    IF(LLP)WRITE(IU,9) 'ECCVH   ',SIZE(ECCVH   ),SHAPE(ECCVH   )
+    ALLOCATE(ECCVL(NOBTOT))
+    IF(LLP)WRITE(IU,9) 'ECCVL   ',SIZE(ECCVL   ),SHAPE(ECCVL   )
+    ALLOCATE(ECTVH(NOBTOT))
+    IF(LLP)WRITE(IU,9) 'ECTVH   ',SIZE(ECTVH   ),SHAPE(ECTVH   )
+    ALLOCATE(ECTVL(NOBTOT))
+    IF(LLP)WRITE(IU,9) 'ECTVL   ',SIZE(ECTVL   ),SHAPE(ECTVL   )
+    ALLOCATE(ECCI(NOBTOT))
+    IF(LLP)WRITE(IU,9) 'ECCI   ',SIZE(ECCI   ),SHAPE(ECCI   )
+  ELSE
+    ALLOCATE(ECVEGE(NOBTOT))
+    IF(LLP)WRITE(IU,9) 'ECVEGE   ',SIZE(ECVEGE   ),SHAPE(ECVEGE   )
+  ENDIF
   ALLOCATE(ECDL(NOBTOT))
   IF(LLP)WRITE(IU,9) 'ECDL     ',SIZE(ECDL     ),SHAPE(ECDL     )
   ALLOCATE(ECDM(NOBTOT))

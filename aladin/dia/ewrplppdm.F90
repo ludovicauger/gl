@@ -47,6 +47,8 @@ SUBROUTINE EWRPLPPDM(CDCONF)
 !                                          was not used
 !        Modified : 98-12-22 C. Fischer - remove LRPOLE
 !        Modified : 99-02-12 JF Estrade - distributed I/O
+!        Modified : 00-04-18 J.Vivoda *VALCO  field allocated dynamically 
+!                                     2d plane model fix
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -56,10 +58,10 @@ USE YOMCT0   , ONLY : CFPNCF   ,NCONF    ,LFDBOP   ,&
             &LMESSP   ,LOUTPUT
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGSA    ,NDLON    ,&
+USE YOMDIM   , ONLY : NDGL      ,NDGLG    ,NDGSA    ,NDLON    ,&
             &NFLEV    ,NFPASS   ,NFLSUR   ,NMSMAX   ,NSMAX    ,&
             &NSPEC2   ,NS3D     ,NS2D     ,NSAUX    ,NUMP     ,&
-            &NSPEC2G  ,NFLEVG   ,NFLEVL
+            &NSPEC2G  ,NFLEVG   ,NFLEVL   ,NSEFRE
 USE YOMLAP   , ONLY : MYMS
 USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,&
             &SPQ      ,SPSV     ,SPSP
@@ -102,18 +104,20 @@ REAL_B :: ZUPHYSG(NGPTOTG,NFLEVG), ZVPHYSG(NGPTOTG,NFLEVG)
 REAL_B :: ZREAL(NGPTOT)
 REAL_B :: ZFPDAT(NSPEC2)
 INTEGER_M :: IDATEF(11)
-REAL_B :: ZVALCO(2+NDLON*(NDGLG+2),NFLEV)
-REAL_B :: ZZVALCO(2+NDLON*(NDGLG+2))
 CHARACTER CLNOMA(NFLEV)*16
 CHARACTER CLLNOM*16
 INTEGER_M :: ILNOMA (NFLEV)
 INTEGER_M :: ILONGD (NFLEV)
 
+REAL_B, ALLOCATABLE :: ZZVALCO(:)
+REAL_B, ALLOCATABLE :: ZVALCO(:,:)
+
+
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDIMG, IEND, IFL, IFLD, IINC, IMOVIE, IMTS,&
              &INBARI, INBARP, INDEX, INIMES, IOPROC, IPARAM, &
              &IREP, ISEC, ISTART, J, JDIM, JFF, JFLD, JLEV, &
-             &JM, JMLOC, JN, JSP, JVAR, KM, NGMOV, NGPAR
+             &JM, JMLOC, JN, JSP, JVAR, KM, NGMOV, NGPAR,IVALCO
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDIV, LLGEOP, LLMSLP, LLRHUM, LLSHUM, LLTEMP, LLVOR, LLVWND
@@ -125,6 +129,10 @@ REAL_B :: ZARG, ZDUM, ZTLUM1, ZTLUM2
 !     ------------------------------------------------------------------
 !*       1.    PREPARATIONS.
 !              --------------
+
+IVALCO = MAX(NDLON*(NDGLG+2)+2,NSEFRE+2)
+ALLOCATE (ZVALCO(IVALCO,NFLEV))
+ALLOCATE (ZZVALCO(IVALCO))
 
 
 !*       1.1   OPEN FILES.
@@ -555,7 +563,7 @@ ELSE
 ENDIF
 
 IF (.NOT.LMOVIE) THEN
-  JDIM=2+NDLON*(NDGLG+2)
+  JDIM=2+NGPTOTG
   IF (MYPROC == 1) THEN
     DO IFL=1,NGPAR
       IF (NAGDIO(1,IFL) /= 1)&
@@ -598,6 +606,9 @@ IF(MYPROC == 1) THEN
     CLOSE(UNIT=NULFPOS,STATUS='KEEP')
   ENDIF
 ENDIF
+
+DEALLOCATE(ZVALCO)
+DEALLOCATE(ZZVALCO)
 !     ------------------------------------------------------------------
 
 RETURN

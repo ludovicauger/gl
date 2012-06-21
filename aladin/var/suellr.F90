@@ -55,7 +55,6 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICONF
 
 
 !     ------------------------------------------------------------------
@@ -63,7 +62,6 @@ INTEGER_M :: ICONF
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-ICONF=NCONF/100
 ALLOCATE(SP7A1(NFLEVL,2))
 WRITE(NULOUT,9990) 'SP7A1    ',SIZE(SP7A1    ),SHAPE(SP7A1    )
 SP7UB => SP7A1(1:NFLEVL,1)

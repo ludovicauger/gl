@@ -29,7 +29,8 @@ USE YOMSC2   , ONLY : NBFPSL1  ,NBFPSL2  ,NBFPOB1  ,NBFPFP1  ,&
 USE YOMCFU   , ONLY : LCUMFU
 USE YOMXFU   , ONLY : LXFU
 USE YOMDYN   , ONLY : TSTEP    ,LFREIN   ,LCHDIF  ,RFREIN    ,&
-            &FLCCRI   ,RDIVOR   ,RDIDIV   ,RDITG   ,RDIQ   
+            &FLCCRI   ,RDIVOR   ,RDIDIV   ,RDITG   ,RDIQ     ,&
+            &RDIO3
 USE YOMVX    , ONLY : NVXTSK   ,VMAX     ,VMOXM   ,VCFL
 USE YOMCST   , ONLY : R1SA
 USE YOMLUN   , ONLY : NULOUT
@@ -97,6 +98,7 @@ USE YOMLAP   , ONLY : RLAPDI
 !        Modified by D. Dent (OCTOBER 1997): replace SECOND by USER_CLOCK
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        Modified 00-04-18 by M. Szczech: add horizontal diffusion for O3.
 !     ------------------------------------------------------------------
 #endif
 
@@ -427,6 +429,8 @@ IF (.NOT.LSLAG.AND.CDCONF(4:4) /= '0') THEN
         RDIDIV(JLEV,JN)=RDIDIV(JLEV,JN)+RDIDIV(JLEV,JN)*&
          &ZFACFR*TSTEP+ZFACFR
         RDIQ(JLEV,JN)=RDIQ(JLEV,JN)+RDIQ(JLEV,JN)*&
+         &ZFACFR*TSTEP+ZFACFR
+        RDIO3(JLEV,JN)=RDIO3(JLEV,JN)+RDIO3(JLEV,JN)*&
          &ZFACFR*TSTEP+ZFACFR
       ENDDO
       WRITE(NULOUT,FMT='('' LEVEL = '',I3,'' MAX WIND='',&

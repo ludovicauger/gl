@@ -1,4 +1,4 @@
-SUBROUTINE FPSPNORM(PSPEC,KFIELDS,KOUTPROC,PAVEG)
+SUBROUTINE FPSPNORM(PSPEC,KFLSUR,KFIELDS,KOUTPROC,PAVEG)
 
 
 #include "tsmbkind.h"
@@ -24,6 +24,7 @@ USE YOMCT0   , ONLY : LELAM
 !        ------------------
 !          PSPEC   : Spectral array
 !          KFIELDS : Number of fields
+!          KFLSUR  : First dimension of spectral array
 !          KOUTPROC: processor to receive the global norms
 !          PAVEG   : global norms of the fields
 
@@ -50,13 +51,14 @@ USE YOMCT0   , ONLY : LELAM
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 99-02-03 R. El Khatib from WRSFPDM
+!        Modified : 00-01-10 D. Dent : add parameter KFLSUR
 !     --------------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
-INTEGER_M, INTENT(IN)  :: KFIELDS, KOUTPROC
-REAL_B,    INTENT(IN)  :: PSPEC(KFIELDS,NSPEC2)
+INTEGER_M, INTENT(IN)  :: KFLSUR, KFIELDS, KOUTPROC
+REAL_B,    INTENT(IN)  :: PSPEC(KFLSUR,NSPEC2)
 REAL_B,    INTENT(OUT) :: PAVEG(KFIELDS)
 
 
@@ -93,7 +95,7 @@ ALLOCATE(ZSMAG(KFIELDS,0:ISMAX))
 !*    2. COMPUTE SPECTRAL NORMS
 !        ----------------------
 
-CALL SPNORMBL(PSPEC,ZSNAL,ZSMAL,KFIELDS,ZMET,KFIELDS,KFIELDS,LLNWAVE)
+CALL SPNORMBL(PSPEC,ZSNAL,ZSMAL,KFIELDS,ZMET,KFIELDS,KFLSUR,LLNWAVE)
 CALL COMMSPNORM1(KFIELDS,KFIELDS,ZSMAL,ZSMAG,ISMAX,KOUTPROC)
 IF (MYPROC == KOUTPROC) THEN
   LLKE=.FALSE.

@@ -1,0 +1,21 @@
+MODULE YOMMASK
+
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
+
+! Module for On demand Semi-Lagrangian Masks
+
+INTEGER_M,ALLOCATABLE :: MASK_SL1(:) , MASK_SL2(:)
+INTEGER_M :: TOTAL_COMMS_SL 
+INTEGER_M :: NFIXSFLD(2) 
+LOGICAL   :: LSLONDEM, LSLONDEM_ACTIVE
+
+END MODULE YOMMASK
+
+
+
+

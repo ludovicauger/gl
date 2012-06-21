@@ -2,7 +2,7 @@ SUBROUTINE SWR &
  &( KIDIA , KFDIA , KLON , KLEV  , KNU &
  &, PALBD , PCG   , PCLD , POMEGA, PSEC , PTAU &
  &, PCGAZ , PPIZAZ, PRAY1, PRAY2 , PREFZ, PRJ  , PRK , PRMUE &
- &, PTAUAZ, PTRA1 , PTRA2 &
+ &, PTAUAZ, PTRA1 , PTRA2, PTRCLD &
  &)
 
 !**** *SWR* - CONTINUUM SCATTERING COMPUTATIONS
@@ -49,7 +49,7 @@ SUBROUTINE SWR &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        Ph. DANDIN Meteo-France 05-96 : Effect of cloud layer
-
+!        JJMorcrette 990128 : sunshine duration
 !     ------------------------------------------------------------------
 
 
@@ -86,7 +86,8 @@ REAL_B :: PRAY1(KLON,KLEV+1)   , PRAY2(KLON,KLEV+1)&
   &,  PRK(KLON,6,KLEV+1)   , PRMUE(KLON,KLEV+1)&
   &,  PCGAZ(KLON,KLEV)     , PPIZAZ(KLON,KLEV)&
   &,  PTAUAZ(KLON,KLEV)&
-  &,  PTRA1(KLON,KLEV+1)   , PTRA2(KLON,KLEV+1)
+  &,  PTRA1(KLON,KLEV+1)   , PTRA2(KLON,KLEV+1)&
+  &,  PTRCLD(KLON)
 
 !     ------------------------------------------------------------------
 
@@ -317,6 +318,7 @@ ENDDO
 DO JL = KIDIA,KFDIA
   ZMUE = (_ONE_-ZC1I(JL,1))*PSEC(JL)+ZC1I(JL,1)*1.66_JPRB
   PRMUE(JL,1)=_ONE_/ZMUE
+  PTRCLD(JL)=_ONE_-ZC1I(JL,1)
 ENDDO
 
 

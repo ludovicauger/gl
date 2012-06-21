@@ -24,6 +24,7 @@ USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
 USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,&
             &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
             &MVVHV    ,MVVZ0H
+USE QACLIM   , ONLY : LCLIM
 
 #ifdef DOC
 
@@ -94,6 +95,8 @@ USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,&
 !                             - one can read ARPEGE files with or without 
 !                               poles, but polar values are never copied 
 !                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
+!      00-02-16 R. El Khatib Unification of SUGRCLIASM-DM with SUCACLIASM-DM 
+!                            => new unified subroutine = SUGRCLIA
 !     ----------------------------------------------------------------------
 #endif
 
@@ -120,11 +123,12 @@ REAL_B :: ZGPP(NPROMA,NGP)
 INTEGER_M :: IDEB, IEND, IFIELD, IFIELDS, IFIN, IFIRST,&
              &IGL1, IGL2, IGLEN, IGLN, IGLS, IGLST, IMAXRECS, &
              &IPCT, IREADS, IROF, IST, JC, JF, JFLD, JGL, &
-             &JGP, JJPCT, JL, JLON, JROF, JSTGLO, JV
+             &JGP, JJPCT, JL, JLON, JROF, JSTGLO, JV, ICLI
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDUM
 
+LOGICAL :: LLINT
 
 INTERFACE
 #include "sc2wrg.h"
@@ -309,6 +313,8 @@ IF (LARPEGEF) THEN
     ENDIF
     IF (NVCLIX > 0) THEN
       IFIRST=NGPP+NVSF+NVCLIP+NVCLIV+1
+      LLINT=LCANARI 
+!     Waiting F. Taillefer to validate the replacement of SUCA* :
       IF (LCANARI) THEN
         IF (LMESSP) THEN
           CALL SUCACLIADM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
@@ -316,11 +322,12 @@ IF (LARPEGEF) THEN
           CALL SUCACLIASM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
         ENDIF
       ELSE
-        IF (LMESSP) THEN
-          CALL SUGRCLIADM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
-        ELSE
-          CALL SUGRCLIASM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
-        ENDIF
+      CALL SUGRCLIA(LLINT,IFIELDS,IFIRST,ZFIELD,ICLI)
+      ENDIF
+      IF ((LLINT .AND. ICLI /=2).AND..NOT.LCANARI) THEN
+        WRITE(NULOUT,'('' LLINT = '',L2, '' ICLI = '',I2,&
+         &'' LCANARI = '',L2)')  LLINT,ICLI,LCANARI
+        CALL ABOR1('SUGRIDF : SUGRCLIA FAILED')
       ENDIF
     ENDIF
   ELSE

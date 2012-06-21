@@ -45,14 +45,15 @@ subroutine sump0(kulout,kulnam)
 USE YOMCT0   , ONLY : NCONF    ,NPROC    , LELAM    ,&
             &NPRINTLEV,LFDBOP   ,LMESSP   ,LALLOPR  ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT    ,&
-            &LSPLITIN ,LSPLITOUT,NPHASE   ,NLAGA    ,NVALAG   ,&
+USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
+            &LSPLITIN ,LSPLITOUT,NLAGA    ,NVALAG   ,&
             &NCOSTLAG ,NLAGB    ,NSTRIN   ,NSTROUT  ,NFLDIN   ,&
             &NFLDOUT  ,NSLPAD   ,NLAGBDY  ,NINTYPE  ,NOUTTYPE ,&
-            &NUMLL    ,NPSURF   ,LBIDIR   ,NAPSETS  ,&
+            &NUMLL    ,NPSURF   ,NAPSETS  ,&
             &NCOMBFLEN,LOCKIO
 USE YOMOMPDIST , ONLY : LOMPDIST
 USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
+USE YOMMASK  , ONLY : LSLONDEM, LSLONDEM_ACTIVE
 
 
 IMPLICIT NONE
@@ -88,8 +89,8 @@ else
     LSPLIT=.TRUE.
   ENDIF
 endif
-lapple=.false.
-lbidir=.false.
+lslondem=.false.
+lslondem_active=.false.
 if ( lecmwf ) then
   lsplitin=.false.
   lsplitout=.true.
@@ -101,7 +102,6 @@ lockio=.true.
 lpptsf=.true.
 nslpad=0
 napsets=0
-nphase=1
 nlaga=0
 nlagb=0
 nvalag=0

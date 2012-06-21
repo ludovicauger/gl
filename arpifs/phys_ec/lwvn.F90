@@ -24,7 +24,7 @@ SUBROUTINE LWVN &
 ! PADJ.. : (KLON,KLEV+1)       ; CONTRIBUTION OF ADJACENT LAYERS
 ! PCNTRB : (KLON,KLEV+1,KLEV+1); CLEAR-SKY ENERGY EXCHANGE MATRIX
 ! PDBDT  : (KLON,NUA,KLEV)     ; LAYER PLANCK FUNCTION GRADIENT
-! PDWFSU : (KLON,NINT)         ; SPECTRAL DOWNWARD FLUX AT SURFACE
+! PDWFSU : (KLON,NSIL)         ; SPECTRAL DOWNWARD FLUX AT SURFACE
 
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
@@ -58,7 +58,7 @@ SUBROUTINE LWVN &
 
 #include "tsmbkind.h"
 
-USE YOELW    , ONLY : NINT     ,NIPD     ,NTRA     ,NUA      ,&
+USE YOELW    , ONLY : NSIL     ,NIPD     ,NTRA     ,NUA      ,&
             &NG1      ,NG1P1    ,WG1
 
 
@@ -81,12 +81,12 @@ INTEGER_M :: KUAER
 
 
 REAL_B :: PABCU(KLON,NUA,3*KLEV+1)&
-  &,  PDBSL(KLON,NINT,KLEV*2)&
+  &,  PDBSL(KLON,NSIL,KLEV*2)&
   &,  PGA(KLON,NIPD,2,KLEV)   , PGB(KLON,NIPD,2,KLEV)
 
 REAL_B :: PADJD(KLON,KLEV+1)      , PADJU(KLON,KLEV+1)&
   &,  PCNTRB(KLON,KLEV+1,KLEV+1)&
-  &,  PDBDT(KLON,NINT,KLEV)   , PDWFSU(KLON,NINT)
+  &,  PDBDT(KLON,NSIL,KLEV)   , PDWFSU(KLON,NSIL)
 
 !-----------------------------------------------------------------------
 
@@ -232,7 +232,7 @@ DO JK = 1 , KLEV
   JK2 = 2 * JK
   JK1 = JK2 - 1
 
-  DO JNU = 1 , NINT
+  DO JNU = 1 , NSIL
     DO JL = KIDIA,KFDIA
       PDBDT(JL,JNU,JK) = PDBSL(JL,JNU,JK1) + PDBSL(JL,JNU,JK2)
     ENDDO

@@ -4,7 +4,8 @@ SUBROUTINE MAXGPFV(KFLDPTP,PMAX)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LIOGPP   ,LMESSP
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LIOGPP   ,&
+            &LMESSP   ,LMPOFF
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
             &NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,&
             &NPROMA
@@ -72,6 +73,9 @@ USE YOMSC2   , ONLY : NLATPBF
 !          - ZREAL does not contain polar values any longer, and non polar
 !            values are stored from its element 1, so (IGL1,IGL2) is always
 !            (1,NDGLG).
+!    R. El Khatib : 99-12-28 remove poles rows
+!        Modified : 00-04-24 A.Bogatchev, J.Vivoda, call mpe for nproc>1 only
+!        Modified : 00-05-26 E.Sevault introduction of LMPOFF
 !     ------------------------------------------------------------------
 #endif
 
@@ -83,11 +87,8 @@ IMPLICIT NONE
 INTEGER_M,INTENT(IN) :: KFLDPTP
 REAL_B,INTENT(OUT) :: PMAX
 !     LOCAL: 
-!     * Remark: the actual useful dimension for ZREAL and ZREALG is NGPTOTG.
-!       Dimension NDLON*(NDGLG+2) is kept for consistency with ORCVGPF and 
-!       EXTGPF.
-REAL_B :: ZREAL(NDLON*(NDGLG+2))
-REAL_B :: ZREALG(NDLON*(NDGLG+2))
+REAL_B :: ZREAL(NGPTOTG)
+REAL_B :: ZREALG(NGPTOTG)
 REAL_B,ALLOCATABLE :: ZREALL(:)
 REAL_B,ALLOCATABLE :: ZGPP(:,:)
 
@@ -174,7 +175,7 @@ ELSE
       ENDIF
     ENDIF
 
-    IF( NPROC > 1 )THEN
+   IF( NPROC > 1 )THEN
       CALL MPE_BARRIER(IERR)
       IF( IERR /= 0 )THEN
         CALL ABOR1(' MAXGPFV: ERROR IN MPE_BARRIER')
@@ -222,7 +223,7 @@ ELSE
 
 !        * Communicates PMAX to all other processors if DM.
 
-  IF (LMESSP) THEN
+  IF ( LMESSP .AND. .NOT.LMPOFF ) THEN
 
 ! send PMAX 
     IF( LLPROC1 )THEN

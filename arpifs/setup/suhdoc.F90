@@ -1,7 +1,7 @@
 SUBROUTINE SUHDOC(KNSMAX,PSTRET,PEXPDH,PEXPDHU &
-                 &,PHDIRDIV,PHDIRVOR,PHDIRT,PHDIRQ,PHDIRSV &
+                 &,PHDIRDIV,PHDIRVOR,PHDIRT,PHDIRQ,PHDIRO3,PHDIRSV &
                  &,PHDIRSP,PHDIRPD,PHDIRVD &
-                 &,PHDURDIV,PHDURVOR,PHDURT,PHDURQ,PHDURSV &
+                 &,PHDURDIV,PHDURVOR,PHDURT,PHDURQ,PHDURO3,PHDURSV &
                  &,PHDURSP,PHDURPD,PHDURVD)
 
 #ifdef DOC
@@ -33,6 +33,7 @@ SUBROUTINE SUHDOC(KNSMAX,PSTRET,PEXPDH,PEXPDHU &
 !           PHDIRVOR: - E-folding time for vorticity HD.
 !           PHDIRT:   - E-folding time for temperature HD.
 !           PHDIRQ:   - E-folding time for moisture HD.
+!           PHDIRO3:  - E-folding time for thermodynamical ozone HD.
 !           PHDIRSV:  - E-folding time for passive scalars HD.
 !           PHDIRSP:  - E-folding time for surface pressure HD.
 !           PHDIRPD:  - E-folding time for rescaled non-hydrostatic
@@ -45,6 +46,7 @@ SUBROUTINE SUHDOC(KNSMAX,PSTRET,PEXPDH,PEXPDHU &
 !           PHDURVOR: - E-folding time for vorticity HD.
 !           PHDURT:   - E-folding time for temperature HD.
 !           PHDURQ:   - E-folding time for moisture HD.
+!           PHDURO3:  - E-folding time for thermodynamical ozone HD.
 !           PHDURSV:  - E-folding time for passive scalars HD.
 !           PHDURSP:  - E-folding time for surface pressure HD.
 !           PHDURPD:  - E-folding time for rescaled non-hydrostatic
@@ -76,6 +78,7 @@ SUBROUTINE SUHDOC(KNSMAX,PSTRET,PEXPDH,PEXPDHU &
 !     Modifications.
 !     --------------
 !        Original: APRIL 1996.
+!        M. SZCZECH (April 2000): horizontal diffusion for thermodynamic ozon.
 !     ------------------------------------------------------------------
 #endif
 
@@ -94,6 +97,7 @@ REAL_B :: PEXPDHU
 REAL_B :: PHDIRDIV
 REAL_B :: PHDIRPD
 REAL_B :: PHDIRQ
+REAL_B :: PHDIRO3
 REAL_B :: PHDIRSP
 REAL_B :: PHDIRSV
 REAL_B :: PHDIRT
@@ -102,6 +106,7 @@ REAL_B :: PHDIRVOR
 REAL_B :: PHDURDIV
 REAL_B :: PHDURPD
 REAL_B :: PHDURQ
+REAL_B :: PHDURO3
 REAL_B :: PHDURSP
 REAL_B :: PHDURSV
 REAL_B :: PHDURT
@@ -170,6 +175,7 @@ PHDIRDIV=ZHDIRDIV
 PHDIRVOR=ZHDIRVOR
 PHDIRT  =ZHDIRVOR
 PHDIRQ  =ZHDIRVOR
+PHDIRO3 =ZHDIRVOR
 PHDIRSV =ZHDIRVOR
 PHDIRSP =0._JPRB
 PHDIRVD =ZHDIRDIV
@@ -188,6 +194,7 @@ PHDURDIV=ZHDURDIV
 PHDURVOR=ZHDURVOR
 PHDURT  =ZHDURVOR
 PHDURQ  =ZHDURVOR
+PHDURO3 =ZHDURVOR
 PHDURSV =ZHDURVOR
 PHDURSP =0._JPRB
 PHDURVD =ZHDURDIV

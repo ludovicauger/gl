@@ -103,6 +103,7 @@ USE YOMCLI   , ONLY : SARGN    ,SSABN, SDEPX
 ! Modified 99-04-20 (Patrick SAEZ *CNRM/GMAP*)
 !  - Add ISBA fields
 !     Climatological values can be used by LLCLIM switch.
+!    R. El Khatib : 99-12-28 remove poles rows
 ! -----------------------------------------------------------------
 #endif
 
@@ -128,14 +129,14 @@ REAL_B, PARAMETER   :: PPZD3=0.72_JPRB
 REAL_B, PARAMETER   :: PPZD4=1.89_JPRB
 
 INTEGER_M :: IDATEF(11)
-INTEGER_M :: IGRIB(MAX(2*NSPEC,NDLON*(NDGLG+2)))
+INTEGER_M :: IGRIB(MAX(2*NSPEC,NGPTOTG))
 INTEGER_M :: ISEC0(2),ISEC1(60),ISEC2(22+(NDGENG-NDGSAG+1))
 INTEGER_M :: ISEC3(2),ISEC4(42)
 INTEGER_M :: IDATEC(11) ! Date of climatological file if LLCLIM
 INTEGER_M :: IGRBS(JPSTOIA) ! grib codes of the stored fields.
 INTEGER_M :: IUCLIM,IDEB2,IFIN,IINDEX
 
-REAL_B :: ZGRBDAT(MAX(2*NSPEC,NDLON*(NDGLG+2)))
+REAL_B :: ZGRBDAT(MAX(2*NSPEC,NGPTOTG))
 REAL_B :: ZSEC2(10+2*(NFLEVG+1)),ZSEC3(2)
 REAL_B :: ZFASP(NSPEC2)    ! Spectral data to write on FA file.
 REAL_B :: ZFASPS(NSPEC2)   ! Spectral data to send/receive to reespe/speree.
@@ -261,7 +262,7 @@ DO JFILN=1,JPFILN
       WRITE(NULOUT,'(A,I2)')'CPREP1: PROBLEM IN PBOPEN, IRET=',IRET
       CALL ABOR1('CPREP1: PROBLEM IN PBOPEN')
     ENDIF
-    ILENWOR=MAX(2*NSPEC,NDLON*(NDGLG+2)) ! array dimension in words.
+    ILENWOR=MAX(2*NSPEC,NGPTOTG) ! array dimension in words.
     ILENBYT=ILENWOR*NINTLEN ! array dimension in bytes.
 
 ! Control dimensioning.

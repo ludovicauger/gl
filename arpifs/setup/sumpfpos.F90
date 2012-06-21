@@ -3,11 +3,12 @@ SUBROUTINE SUMPFPOS(LDFPBUF,PLA,PLO,PGM,PNORX,PNORY,KNUMD)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,NPRGPEW   ,LALLOPR
+USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,LALLOPR
 USE YOMFPG   , ONLY : RFPLA    ,RFPLO    ,RFPGM    ,RFPNORX  ,&
             &RFPNORY  ,NFPRGPL  ,NFPRGPLX ,NFPRGPG  ,NFPNUMD
 USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
 USE YOMMP    , ONLY : MYPROC   ,NUMPROCFP
+USE YOMFPC   , ONLY : LTRACEFP
 
 #ifdef DOC
 
@@ -57,6 +58,7 @@ USE YOMMP    , ONLY : MYPROC   ,NUMPROCFP
 !     --------------
 !        Original : 98-10-05 from sufpg
 !        R. El Khatib 99-02-05 Get rid of LMESSP ; KNUMD
+!        D.Dent       00-01-10 test on NPRTRV /= 1
 !     ------------------------------------------------------------------
 #endif
 
@@ -80,8 +82,8 @@ INTEGER_M :: IPL, JJPG, JROC
 !*     0. WARNING
 !         -------
 
-WRITE(NULOUT,'('' SUMPFPOS PRINTS OUT : '')')
-IF (NPRGPEW  /=  1) THEN
+IF(LTRACEFP) WRITE(NULOUT,'('' SUMPFPOS PRINTS OUT : '')')
+IF (NPRTRV  /=  1) THEN
   WRITE(NULOUT,*) 'FULLPOS IS NOT YET WORKING WITH LEVEL B ',' DISTRIBUTION'
   CALL ABOR1('SUMPFPOS : ABOR1 CALLED')
 ENDIF
@@ -203,7 +205,7 @@ ENDIF
 !*     3. FINAL PRINTS OUT
 !         ----------------
 
-WRITE(UNIT=NULOUT,FMT='('' NFPRGPL = '',I6,'' NFPRGPLX = '',I6)')&
+IF(LTRACEFP) WRITE(UNIT=NULOUT,FMT='('' NFPRGPL = '',I6,'' NFPRGPLX = '',I6)')&
  &NFPRGPL, NFPRGPLX
 
 ! ---------------------------------------------------------------------

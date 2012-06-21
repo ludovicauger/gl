@@ -44,7 +44,7 @@ USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
 USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT_DV
-USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT
+USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -54,7 +54,7 @@ TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
 
 REAL_B :: ZZP(NFLSUR,NSPEC2)
 TYPE(distributed_vector) :: ZVAZX,ZCHI
-REAL_B, ALLOCATABLE :: ZWORK1(:),ZWORK2(:)
+REAL_B, ALLOCATABLE :: ZWORK1(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, ISTART, JI, JJ
@@ -95,73 +95,63 @@ ENDIF
 !           -----------------------------------
 
 LLTOUCHQ=.TRUE.
-CALL CVARU3IAD (PVAZG,LLTOUCHQ)
+IF (.NOT.LSKF) THEN
+  CALL CVARU3IAD (PVAZG,LLTOUCHQ)
+ELSE
+  CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
+  ZVAZX = _ZERO_
+  CALL CVARU3IAD (ZVAZX,LLTOUCHQ)
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
 
-IF (LSKF) THEN
-  CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
   CALL ALLOCATE_VECTOR (ZCHI ,NVADIM)
   ALLOCATE(ZWORK1(NSKFVECS))
-  ALLOCATE(ZWORK2(NSKFVECS))
 
-  ZVAZX%local(:) = PVAZG%local(:) * SCALPSQRT_DV%local(:)
+  ZVAZX%local(:) = ZVAZX%local(:) * SCALPSQRT_DV%local(:)
 
   DO JJ=1,NSKFVECS
     ZPS =  DOT_PRODUCT (ZVAZX,SKFROT(JJ))
-    ISTART = MAX(JJ, ZVAZX%local_start)
-    IEND   = ZVAZX%local_end
-    ZVAZX%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)&
-     &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
+    ZVAZX%local(:) = ZVAZX%local(:) - ZPS*SKFROT(JJ)%local(:)
   ENDDO
 
   ZWORK1(:) = DVSECTION (ZVAZX,1,NSKFVECS)
   DO JJ=1,NSKFVECS
-    ZWORK2(:) = DVSECTION (SKFMAT(JJ),1,NSKFVECS)
     ZWORK1(JJ) = ZWORK1(JJ)&
      &-DOT_PRODUCT (SKFMAT(JJ),ZVAZX)&
-     &+DOT_PRODUCT (ZWORK2(1:NSKFVECS),ZWORK1(1:NSKFVECS))
+     &+DOT_PRODUCT (SKFSUBMAT(1:NSKFVECS,JJ),ZWORK1(1:NSKFVECS))
     IF (JJ >= ZVAZX%local_start .AND. JJ <= ZVAZX%local_end)&
      &ZVAZX%local(JJ) = ZWORK1(JJ)
+  ENDDO
+
+  DO JI=1,NSKFVECS
+    IF (JI >= ZVAZX%local_start .AND. JI <= ZVAZX%local_end)&
+     &ZVAZX%local(JI) = ZVAZX%local(JI)/SKFMAT(JI)%local(JI)
+    ZWORK1(JI:JI) = DVSECTION (ZVAZX,JI,JI)
+!OCL NOVREC
+    DO JJ=MAX(JI+1,ZVAZX%local_start),MIN(NSKFVECS,ZVAZX%local_end)
+      ZVAZX%local(JJ) = ZVAZX%local(JJ) - ZWORK1(JI)*SKFSUBMAT(JI,JJ)
+    ENDDO
+    IF (JI >= ZVAZX%local_start .AND. JI <= ZVAZX%local_end)&
+     &ZCHI%local(JI) = ZVAZX%local(JI)
   ENDDO
 
   ISTART = MAX(NSKFVECS+1, ZCHI%local_start)
   IEND   = ZCHI%local_end
   ZCHI%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)
 
-  DO JI=1,NSKFVECS
-    IF (JI >= ZVAZX%local_start .AND. JI <= ZVAZX%local_end)&
-     &ZVAZX%local(JI) = ZVAZX%local(JI)/SKFMAT(JI)%local(JI)
-    ZWORK1(JI:JI) = DVSECTION (ZVAZX,JI,JI)
-    DO JJ=JI+1,NSKFVECS
-      ZWORK2(JI:JI) = DVSECTION (SKFMAT(JJ),JI,JI)
-      IF (JJ >= ZVAZX%local_start .AND. JJ <= ZVAZX%local_end)&
-       &ZVAZX%local(JJ) = ZVAZX%local(JJ)&
-       &-ZWORK1(JI)*ZWORK2(JI)
-    ENDDO
-    IF (JI >= ZVAZX%local_start .AND. JI <= ZVAZX%local_end)&
-     &ZCHI%local(JI) = ZVAZX%local(JI)
-  ENDDO
-
   DO JJ=NSKFVECS,1,-1
     ZPS =  DOT_PRODUCT (ZCHI,SKFROT(JJ))
-    ISTART = MAX(JJ, ZVAZX%local_start)
-    IEND   = ZVAZX%local_end
-    ZCHI%local(ISTART:IEND) = ZCHI%local(ISTART:IEND)&
-     &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
+    ZCHI%local(:) = ZCHI%local(:) - ZPS*SKFROT(JJ)%local(:)
   ENDDO
 
   WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
-    PVAZG%local(:) = ZCHI%local(:) / SCALPSQRT_DV%local(:)
-  ELSEWHERE
-    PVAZG%local(:) = _ZERO_
+    PVAZG%local(:) = PVAZG%local(:) + ZCHI%local(:)/SCALPSQRT_DV%local(:)
   ENDWHERE
 
   CALL DEALLOCATE_VECTOR (ZVAZX)
   CALL DEALLOCATE_VECTOR (ZCHI )
   DEALLOCATE(ZWORK1)
-  DEALLOCATE(ZWORK2)
 ENDIF
 
 

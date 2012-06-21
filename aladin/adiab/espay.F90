@@ -30,6 +30,7 @@ SUBROUTINE ESPAY(CDCONF)
 !        Original : 95-02-26
 !        Modified : 95-06-07  F90-LD
 !        R. El Khatib 99-04-07 : NRUBC=2
+!        C. Fischer 00-04-10  change CDCONF='Y' to 'S' + ncurrent_iter
 !----------------------------------------------------------------------
 #include "tsmbkind.h"
 
@@ -39,7 +40,8 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPSPD   ,&
 USE YEMSP    , ONLY : SPA1
 USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC   ,SPEVELT0,SPEVELT9
 USE YOMDYN   , ONLY : SITR     ,TDT      ,BETADT   ,SITLAF  ,&
-                      &SIRPRN   ,SITRUB   ,SIPRUB   ,NRUBC
+                      &SIRPRN   ,SITRUB   ,SIPRUB   ,NRUBC  ,&
+                      &NSITER   ,NCURRENT_ITER
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RKAPPA
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCT3   , ONLY : NSTEP
@@ -67,7 +69,7 @@ LOGICAL :: LLGP
 REAL_B :: ZBDT
 
 !----------------------------------------------------------------------
-IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'Y') THEN
+IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'S') THEN
 !*    1. Copy "Y" to local array
 !    -----------------------------------
   IF (LNHDYN) THEN
@@ -147,7 +149,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'Y') THEN
     SPSPD(:,:) = SPSPD(:,:) - RCPD *  ZYITER(:,:)/RCVD
   ENDIF
 
-  IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
+  IF (NCURRENT_ITER == NSITER) THEN
     DEALLOCATE(SPA3BC)
     DEALLOCATE(SPA2BC)
     DEALLOCATE(SPA1BC)

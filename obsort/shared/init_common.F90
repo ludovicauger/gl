@@ -363,7 +363,7 @@ else if (CLNAME == 'CMASORT_RUN') then
 
   jp_key_j          = -1
 
-#ifndef FUJITSU
+#ifndef VPP
   write(log_io,*)'!!! jp_key_maxkey      =',jp_key_maxkey
   write(log_io,*)'!!! jp_key_lat         =',jp_key_lat
   write(log_io,*)'!!! jp_key_lon         =',jp_key_lon
@@ -414,7 +414,7 @@ else if (CLNAME == 'CMA+BUFRSORT_RUN') then
     jp_key_statid_part2 = -1
   endif
 
-#ifndef FUJITSU
+#ifndef VPP
   write(log_io,*)'!!! jp_key_maxkey      =',jp_key_maxkey
   write(log_io,*)'!!! jp_key_lat         =',jp_key_lat
   write(log_io,*)'!!! jp_key_lon         =',jp_key_lon
@@ -451,7 +451,7 @@ else if (CLNAME == 'MATCHUP_RUN') then
   jp_key_owner_proc = 4
   jp_key_dest_proc  = 5
 
-#ifndef FUJITSU
+#ifndef VPP
   write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey
   write(log_io,*)'!!! jp_key_seqno      =',jp_key_seqno
   write(log_io,*)'!!! jp_key_ptr        =',jp_key_ptr
@@ -490,7 +490,7 @@ else if (CLNAME == 'VMATCHUP_RUN') then
 
   bypass_vproc_checking = .FALSE.
 
-#ifndef FUJITSU
+#ifndef VPP
   write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey
   write(log_io,*)'!!! jp_key_seqno      =',jp_key_seqno
   write(log_io,*)'!!! jp_key_ptr        =',jp_key_ptr
@@ -532,7 +532,7 @@ else if (CLNAME == 'BUFRSORT_RUN') then
   jp_key_obs_subtype= jp_key_obstype
   jp_key_j          = 9
 
-#ifndef FUJITSU
+#ifndef VPP
   write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey
   write(log_io,*)'!!! jp_key_lat        =',jp_key_lat
   write(log_io,*)'!!! jp_key_lon        =',jp_key_lon

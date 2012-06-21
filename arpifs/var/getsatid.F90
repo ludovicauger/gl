@@ -65,14 +65,6 @@ USE YOMDIMO  , ONLY : NMXAREA
 
 IMPLICIT NONE
 
-
-#include "namtovs.h"
-#include "namdmsp.h"
-#include "nammeteosat.h"
-#include "namgoes.h"
-#include "namgms.h"
-
-! Input and output variables
 ! --------------------------
 
 INTEGER_M, INTENT(IN)  :: KLEN
@@ -83,7 +75,7 @@ INTEGER_M, INTENT(IN)  :: KBUFTYP(KLEN)
 ! --------------------
 
 INTEGER_M, PARAMETER :: JPNNOAA_SATIDS = 16, JPNNOAA_SUBTYPES = 3
-INTEGER_M, PARAMETER :: JPNDMSP_SATIDS =  9, JPNDMSP_SUBTYPES = 1
+INTEGER_M, PARAMETER :: JPNDMSP_SATIDS = 16, JPNDMSP_SUBTYPES = 1
 INTEGER_M, PARAMETER :: JPNMETO_SATIDS =  3, JPNMETO_SUBTYPES = 1
 INTEGER_M, PARAMETER :: JPNGOES_SATIDS =  2, JPNGOES_SUBTYPES = 1
 INTEGER_M, PARAMETER :: JPNGMS_SATIDS  =  2, JPNGMS_SUBTYPES  = 1
@@ -107,6 +99,13 @@ INTEGER_M :: ISUBME(JPNMETO_SUBTYPES,2)
 INTEGER_M :: ISUBGO(JPNGOES_SUBTYPES,2)
 INTEGER_M :: ISUBGM(JPNGMS_SUBTYPES,2)
 
+#include "namtovs.h"
+#include "namdmsp.h"
+#include "nammeteosat.h"
+#include "namgoes.h"
+#include "namgms.h"
+
+! Input and output variables
 ! Local Variables
 ! ---------------
 
@@ -239,15 +238,15 @@ DEALLOCATE(IBUFR_SATIDS,IRTTOV_SATIDS,&
 ISATDM(:,:) = 0
 ISUBDM(:,:) = 0
 
-ISATDM( 1,1:2) = (/ 240, 240 /)
-ISATDM( 2,1:2) = (/ 241, 241 /)
-ISATDM( 3,1:2) = (/ 242, 242 /)
-ISATDM( 4,1:2) = (/ 243, 243 /)
-ISATDM( 5,1:2) = (/ 244, 244 /)
-ISATDM( 6,1:2) = (/ 245, 245 /)
-ISATDM( 7,1:2) = (/ 246, 246 /)
-ISATDM( 8,1:2) = (/ 247, 247 /)
-ISATDM( 9,1:2) = (/1022,1022 /)
+ISATDM( 1,1:2) = (/ 240,   7 /)
+ISATDM( 2,1:2) = (/ 241,   8 /)
+ISATDM( 3,1:2) = (/ 242,   9 /)
+ISATDM( 4,1:2) = (/ 243,  10 /)
+ISATDM( 5,1:2) = (/ 244,  11 /)
+ISATDM( 6,1:2) = (/ 245,  12 /)
+ISATDM( 7,1:2) = (/ 246,  13 /)
+ISATDM( 8,1:2) = (/ 247,  14 /)
+ISATDM( 9,1:2) = (/1022,  16 /)
 
 ISUBDM(1,1:2)  = (/ NSSMI,1 /)
 

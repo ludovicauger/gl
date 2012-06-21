@@ -42,21 +42,23 @@ SUBROUTINE SUPHLI
 #include "tsmbkind.h"
 
 USE YOETHF   , ONLY : RTWAT    ,RTICE
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPAL2   ,&
+USE YOEPHLI  , ONLY : LPHYLIN   ,LENOPERT ,RLPTRC   ,RLPAL1   ,RLPAL2,&
             &RLPBB    ,RLPCC    ,RLPDD    ,RLPMIXL  ,RLPBETA  ,&
             &RLPDRAG  ,RLPEVAP  ,RLPP00
 
-
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 
 !*         1.     SET LOGICAL TO SWICH ON LINEARIZED PHYSICS
 !                 ------------------------------------------
 
-
 LPHYLIN = .FALSE.
+
+!*         1.1 No perturbation of surface arrays
+!          -------------------------------------
+
+LENOPERT = .TRUE.
 
 !*         2.     SET CONSTANTS RELATED TO WATER MIXED PHASE
 !                 ------------------------------------------
@@ -95,7 +97,7 @@ RLPDRAG=0._JPRB
 !*         5.     SET CONSTANTS RELATED TO RAINFALL EVAPORATION 
 !                 ---------------------------------------------
 
-RLPEVAP=0.05_JPRB
+RLPEVAP=_ZERO_
 
 
 !*         6.     SET CONSTANTS RELATED TO RADIATION

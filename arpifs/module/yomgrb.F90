@@ -13,6 +13,9 @@ SAVE
 ! NLOCGRB - ECMWF LOCAL USAGE IDENTIFIER
 ! NTOTENS - TOTAL NUMBER OF FORCASTS IN ENSEMBLE
 ! NENSFNB - ENSAMBLE FORECAST NUMBER
+! NSTREAM - EXPLICIT STREAM NUMBER (OR ZERO FOR DEFAULT STREAMS TO BE USED)
+! NSYSTEM - FOR USE IN SEASONAL STREAM (DIFFERENT OPERATIONAL SYSTEMS)
+! NMETHOD - FOR USE IN SEASONAL STREAM (DIFFERENT ENSEMBLES)
 ! NSTEPLPP(II) - STEP FOR PREVIOUS P.P. OF VARIABLE WITH GRIB CODE II
 ! NSMAXNP - SUBTRUNCTATION FOR COMPLEX PACKING OF SPECTRAL COEFF
 ! NBITSSH - NUMBER OF BITS FOR PACKING SPECTRAL COEFF.
@@ -25,6 +28,45 @@ SAVE
 
 ! NGRBTH   -   3 Potential Temperature
 ! NGRBPV   -  60 Potential Vorticity
+! NGRBCVL  -  27 Low vegetation cover
+! NGRBCVH  -  28 High vegetation cover
+! NGRBTVL  -  29 Low vegetation type
+! NGRBTVH  -  30 High vegetation type
+! NGRBCI   -  31 Sea ice cover
+! NGRBASN  -  32 Snow albedo
+! NGRBRSN  -  33 Snow density
+! NGRBSST  -  34 Sea surface temperature
+! NGRBISTL1-  35 Ice surface temperature layer 1
+! NGRBISTL2-  36 Ice surface temperature layer 2
+! NGRBISTL3-  37 Ice surface temperature layer 3
+! NGRBISTL4-  38 Ice surface temperature layer 4
+! NGRBSWL1 -  39 Volumetric soil water content layer 1
+! NGRBSWL2 -  40 Volumetric soil water content layer 2
+! NGRBSWL3 -  41 Volumetric soil water content layer 3      
+! NGRBSWL4 -  42 Volumetric soil water content layer 4 
+! NGRBES   -  44 Evaporation of snow
+! NGRBSMLT -  45 Snow melt
+! NGRB10FG -  49 gust at 10 m level
+! NGRBLSPF -  50 large scale precipitation fraction 
+!
+! Codes for 3D extra fields
+! NGRB099  - 099 
+! NGRB100  - 100 
+! NGRB101  - 101 
+! NGRB102  - 102 
+! NGRB103  - 103 
+! NGRB104  - 104 
+! NGRB105  - 105 
+! NGRB106  - 106 
+! NGRB107  - 107 
+! NGRB108  - 108 
+! NGRB109  - 109 
+! NGRB110  - 110 
+! NGRB111  - 111 
+! NGRB112  - 112 
+! NGRB113  - 113 
+! NGRB114  - 114 
+!   
 ! NGRBAT   - 127 Atmospheric tide
 ! NGRBBV   - 128 Budget values
 ! NGRBZ    - 129 Geopotential (at the surface orography)
@@ -38,7 +80,6 @@ SAVE
 ! NGRBTCWV - 137 Total column water vapour
 ! NGRBVO   - 138 Vorticity (relative)
 ! NGRBSTL1 - 139 Surface temperature level 1
-! NGRBSWL1 - 140 Soil wetness level 1
 ! NGRBSD   - 141 Snow depth
 ! NGRBLSP  - 142 Large scale precipitation
 ! NGRBCP   - 143 Convective precipitation
@@ -57,7 +98,7 @@ SAVE
 ! NGRBGH   - 156 Height (geopotential)
 ! NGRBR    - 157 Relative humidity
 ! NGRBTSP  - 158 Tendency of surface pressure
-! NGRB159  - 159 Not used
+! NGRBBLH  - 159 Boundary layer height
 ! NGRBSDOR - 160 Standard deviation of orography
 ! NGRBISOR - 161 Anisotropy of subgrid scale orography
 ! NGRBANOR - 162 Angle of subgrid scale orography
@@ -69,7 +110,6 @@ SAVE
 ! NGRB2D   - 168 2 metre dewpoint temperature
 ! NGRBSSRD - 169 Surface solar radiation downwards
 ! NGRBSTL2 - 170 Soil temperature level 2
-! NGRBSWL2 - 171 Soil wetness level 2
 ! NGRBLSM  - 172 Land/sea mask
 ! NGRBSR   - 173 Surface roughness
 ! NGRBAL   - 174 Albedo
@@ -82,12 +122,11 @@ SAVE
 ! NGRBNSSS - 181 V-stress
 ! NGRBE    - 182 Evaporation
 ! NGRBSTL3 - 183 Soil temperature level 3
-! NGRBSWL3 - 184 Soil wetness level 3
 ! NGRBCCC  - 185 Convective cloud cocer
 ! NGRBLCC  - 186 Low cloud cover
 ! NGRBMCC  - 187 Medium cloud cover
 ! NGRBHCC  - 188 High cloud cover
-! NGRB189  - 189 Not used
+! NGRBSUND - 189 Sunshine duration
 ! NGRBEWOV - 190 EW component of sub-grid scale orographic variance
 ! NGRBNSOV - 191 NS component of sub-grid scale orographic variance
 ! NGRBNWOV - 192 NWSE component of sub-grid scale orographic variance
@@ -106,10 +145,10 @@ SAVE
 ! NGRBRO   - 205 Runoff
 ! NGRBTCO3 - 206 Total column ozone 
 ! NGRB207  - 207 Not used
-! NGRB208  - 208 Not used 
-! NGRB209  - 209 Not used
-! NGRB210  - 210 Not used
-! NGRB211  - 211 Not used
+! NGRBTSRC - 208 Top solar radiation clear sky 
+! NGRBTTRC - 209 Top thermal radiation clear sky
+! NGRBSSRC - 210 Surface solar radiation clear sky
+! NGRBSTRC - 211 Surface thermal radiation clear sky
 ! NGRB212  - 212 Not used
 ! NGRB213  - 213 Not used
 ! NGRB214  - 214 Not used
@@ -131,11 +170,9 @@ SAVE
 ! NGRBINSS - 230 Intantaneous Y-surface stress
 ! NGRBISHF - 231 Intantaneous surface heat flux
 ! NGRBIE   - 232 Intantaneous moisture flux (evaporation)
-! NGRBASQ  - 233 Apparent surface humiidity
 ! NGRBLSRH - 234 Logarithm of surface roughness length for heat
 ! NGRBSKT  - 235 Skin temperature
 ! NGRBSTL4 - 236 Soil temperature level 4
-! NGRBSWL4 - 237 Soil wetness level 4
 ! NGRBTSN  - 238 Temperature of snow layer
 ! NGRBCSF  - 239 Convective snow-fall
 ! NGRBLSF  - 240 Large scale snow-fall
@@ -181,6 +218,9 @@ REAL_B,ALLOCATABLE:: SSEC2(:)
 INTEGER_M :: NLOCGRB
 INTEGER_M :: NTOTENS
 INTEGER_M :: NENSFNB
+INTEGER_M :: NSTREAM
+INTEGER_M :: NSYSTEM
+INTEGER_M :: NMETHOD
 INTEGER_M :: NSMAXNP
 INTEGER_M :: NBITSSH
 INTEGER_M :: NBITSGG
@@ -201,7 +241,45 @@ INTEGER_M :: NGRBTH   =  3
 INTEGER_M :: NGRB21   = 21
 INTEGER_M :: NGRB22   = 22
 INTEGER_M :: NGRB23   = 23
-INTEGER_M :: NGRBPV   =  60
+INTEGER_M :: NGRBCVL  = 27
+INTEGER_M :: NGRBCVH  = 28
+INTEGER_M :: NGRBTVL  = 29
+INTEGER_M :: NGRBTVH  = 30
+INTEGER_M :: NGRBCI   = 31
+INTEGER_M :: NGRBASN  = 32
+INTEGER_M :: NGRBRSN  = 33
+INTEGER_M :: NGRBSST  = 34
+INTEGER_M :: NGRBISTL1= 35
+INTEGER_M :: NGRBISTL2= 36
+INTEGER_M :: NGRBISTL3= 37
+INTEGER_M :: NGRBISTL4= 38
+INTEGER_M :: NGRBSWL1 = 39
+INTEGER_M :: NGRBSWL2 = 40
+INTEGER_M :: NGRBSWL3 = 41
+INTEGER_M :: NGRBSWL4 = 42
+INTEGER_M :: NGRBES   = 44
+INTEGER_M :: NGRBSMLT = 45
+INTEGER_M :: NGRB10FG = 49
+INTEGER_M :: NGRBLSPF = 50
+INTEGER_M :: NGRBPV   = 60
+
+INTEGER_M :: NGRB099  = 099
+INTEGER_M :: NGRB100  = 100
+INTEGER_M :: NGRB101  = 101
+INTEGER_M :: NGRB102  = 102
+INTEGER_M :: NGRB103  = 103
+INTEGER_M :: NGRB104  = 104
+INTEGER_M :: NGRB105  = 105
+INTEGER_M :: NGRB106  = 106
+INTEGER_M :: NGRB107  = 107
+INTEGER_M :: NGRB108  = 108
+INTEGER_M :: NGRB109  = 109
+INTEGER_M :: NGRB110  = 110
+INTEGER_M :: NGRB111  = 111
+INTEGER_M :: NGRB112  = 112
+INTEGER_M :: NGRB113  = 113
+INTEGER_M :: NGRB114  = 114
+
 INTEGER_M :: NGRBAT   = 127
 INTEGER_M :: NGRBBV   = 128
 INTEGER_M :: NGRBZ    = 129
@@ -215,7 +293,6 @@ INTEGER_M :: NGRBTCW  = 136
 INTEGER_M :: NGRBTCWV = 137
 INTEGER_M :: NGRBVO   = 138
 INTEGER_M :: NGRBSTL1 = 139
-INTEGER_M :: NGRBSWL1 = 140
 INTEGER_M :: NGRBSD   = 141
 INTEGER_M :: NGRBLSP  = 142
 INTEGER_M :: NGRBCP   = 143
@@ -234,7 +311,7 @@ INTEGER_M :: NGRBD    = 155
 INTEGER_M :: NGRBGH   = 156
 INTEGER_M :: NGRBR    = 157
 INTEGER_M :: NGRBTSP  = 158
-INTEGER_M :: NGRB159  = 159
+INTEGER_M :: NGRBBLH  = 159
 INTEGER_M :: NGRBSDOR = 160
 INTEGER_M :: NGRBISOR = 161
 INTEGER_M :: NGRBANOR = 162
@@ -246,7 +323,6 @@ INTEGER_M :: NGRB2T   = 167
 INTEGER_M :: NGRB2D   = 168
 INTEGER_M :: NGRBSSRD = 169
 INTEGER_M :: NGRBSTL2 = 170
-INTEGER_M :: NGRBSWL2 = 171
 INTEGER_M :: NGRBLSM  = 172
 INTEGER_M :: NGRBSR   = 173
 INTEGER_M :: NGRBAL   = 174
@@ -259,12 +335,11 @@ INTEGER_M :: NGRBEWSS = 180
 INTEGER_M :: NGRBNSSS = 181
 INTEGER_M :: NGRBE    = 182
 INTEGER_M :: NGRBSTL3 = 183
-INTEGER_M :: NGRBSWL3 = 184
 INTEGER_M :: NGRBCCC  = 185
 INTEGER_M :: NGRBLCC  = 186
 INTEGER_M :: NGRBMCC  = 187
 INTEGER_M :: NGRBHCC  = 188
-INTEGER_M :: NGRB189  = 189
+INTEGER_M :: NGRBSUND = 189
 INTEGER_M :: NGRBEWOV = 190
 INTEGER_M :: NGRBNSOV = 191
 INTEGER_M :: NGRBNWOV = 192
@@ -283,10 +358,10 @@ INTEGER_M :: NGRBPAW  = 204
 INTEGER_M :: NGRBRO   = 205
 INTEGER_M :: NGRBTCO3 = 206
 INTEGER_M :: NGRB207  = 207
-INTEGER_M :: NGRB208  = 208
-INTEGER_M :: NGRB209  = 209
-INTEGER_M :: NGRB210  = 210
-INTEGER_M :: NGRB211  = 211
+INTEGER_M :: NGRBTSRC = 208
+INTEGER_M :: NGRBTTRC = 209
+INTEGER_M :: NGRBSSRC = 210
+INTEGER_M :: NGRBSTRC = 211
 INTEGER_M :: NGRB212  = 212
 INTEGER_M :: NGRB213  = 213
 INTEGER_M :: NGRB214  = 214
@@ -308,11 +383,9 @@ INTEGER_M :: NGRBIEWS = 229
 INTEGER_M :: NGRBINSS = 230
 INTEGER_M :: NGRBISHF = 231
 INTEGER_M :: NGRBIE   = 232
-INTEGER_M :: NGRBASQ  = 233
 INTEGER_M :: NGRBLSRH = 234
 INTEGER_M :: NGRBSKT  = 235
 INTEGER_M :: NGRBSTL4 = 236
-INTEGER_M :: NGRBSWL4 = 237
 INTEGER_M :: NGRBTSN  = 238
 INTEGER_M :: NGRBCSF  = 239
 INTEGER_M :: NGRBLSF  = 240

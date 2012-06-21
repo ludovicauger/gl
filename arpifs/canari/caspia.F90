@@ -8,6 +8,7 @@ SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,&
 !  auteur        : M-C.Pierrard 05/90
 !  modifications : Ph.Caille 09/92
 !                  Ph.Caille 04/96  passage du CMAFOC au CMAFOC
+!                  LG 03/00  SN analyses added 
 !--------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -243,7 +244,8 @@ DO JTYP = 1 , JPNOTP
     DO JWAG = 1 , INBWAG
       IVNM  = INTREA(ROBSAR(IAWAG2(JWAG)+NCMVNM))
       ICODY = NVXINV(IVNM)
-      IF (ICODY == JPPXSN) ICODY=JPPXHU
+!lg      
+!     IF (ICODY == JPPXSN) ICODY=JPPXHU
       INEXT(ICODY)               = INEXT(ICODY) + 1
       IAWAG(ICODY,INEXT(ICODY))  = IAWAG2(JWAG)
       ZPRESS(ICODY,INEXT(ICODY)) = ZPRES2(JWAG)

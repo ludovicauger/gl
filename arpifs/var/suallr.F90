@@ -62,7 +62,6 @@ USE YOMSP    , ONLY : SP7A3    ,SP7A2    ,SPQPRIME ,SP7VOR   ,&
             &SP7DIV   ,SP7HV    ,SP7T     ,SP7Q     ,SP7O3    ,&
             &SP7W     ,SP7S     ,SP7SV    ,SP7D2D   ,SP7SP    ,&
             &SP7C2D   ,SP7OR    ,SP7VELT1
-USE YOMJG    , ONLY : LBEQLTL
 
 
 IMPLICIT NONE

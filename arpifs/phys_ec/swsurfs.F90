@@ -69,7 +69,7 @@ SUBROUTINE SWSURFS &
 !     AUTHOR.
 !     -------
 !     J.-F. MAHFOUF     E.C.M.W.F.    96/06/19.
-
+    
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"

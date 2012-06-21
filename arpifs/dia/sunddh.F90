@@ -56,6 +56,7 @@ SUBROUTINE SUNDDH
 !     96-04-12. M.Hamrud : supress namelist print (veryyyy long on Fujitsu)
 !     97-06-16. P.Viterbo : new style for surface DDH
 !     97-02-24. J.M. Piriou: correction bug calcul de LHDQLN.
+!     98-05-27. A. Beljaars: boundary layer heigth included.
 
 !     ------------------------------------------------------------------
 
@@ -282,7 +283,7 @@ NDHBENP = 6
 NDHVS = 6
 !     "Free-style" surface variables
 IF (LECMWF) THEN
-  NDHVFS = 8
+  NDHVFS = 9
 ELSE
   NDHVFS = 0
 ENDIF

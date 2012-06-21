@@ -56,18 +56,18 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !        98-07_10 J. Boutahar Phasing with cy19 of arpege IFS
 !        98-12-09 C.Fischer Phasing with CY20 (removal of NPROCB etc ...)
 !        99-11-03 C.Fischer Phasing with CY21T2_r5 (OpenMP + barrier)
+!        00-04-11 C.Fischer Phase with CY22T1_r2 (remove mysendn etc)
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
-USE YOMCT0   , ONLY : NPROC    ,NPRTRN   ,LNHDYN
+USE YOMCT0   , ONLY : NPROC    ,NPRTRN   ,NPRTRV   ,LNHDYN
 USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
             &NUMLL    ,NPTRLL   ,&
-            &MYSENDN  ,MYRECVV  ,MYSENDSETN,MYRECVSETV,&
             &MYSETV   ,MYSETN   ,&
-            &NPSURF   ,NPSP     ,NSPEC2V
+            &NPSURF   ,NPSP     ,NSPEC2V ,MYSETW   ,MYSETM
 USE YOMTAG   , ONLY : MTAGSM
 USE YOMMPI   , ONLY : MREALT
 
@@ -97,6 +97,9 @@ REAL_B :: ZCOMBUF(KBUFLEN)
 INTEGER_M :: IERR, ILRECV, INSFREC, IPOS, IRECV, IRECVD,&
              &IRECVSET, ISEND, ISENDSET, ISP, ITAGR, IVERLL, &
              &JL, JROCB, JSP, JVERSP
+
+!     INTEGER FUNCTIONS
+INTEGER_M :: MYSENDSET,MYRECVSET
 
 
 !     ------------------------------------------------------------------
@@ -156,8 +159,8 @@ DO JROCB=1,NPRTRN-1+NLAGB
 
   IF( JROCB  <  NPRTRN )THEN
 
-    ISEND=MYSENDN(JROCB)
-    ISENDSET=MYSENDSETN(JROCB)
+    ISENDSET=MYSENDSET(NPRTRN,MYSETN,JROCB)
+    CALL SET2PE(ISEND,0,0,MYSETM,ISENDSET)
     IPOS=0
     DO JSP=1,NSPEC2V
       DO JL=NPTRLL(ISENDSET),NPTRLL(ISENDSET+1)-1
@@ -197,8 +200,8 @@ DO JROCB=1,NPRTRN-1+NLAGB
 
   IF (JROCB  >  NLAGB) THEN
 
-    IRECV=MYRECVV(JROCB-NLAGB)
-    IRECVSET=MYRECVSETV(JROCB-NLAGB)
+    IRECVSET=MYRECVSET(NPRTRV,MYSETV,JROCB-NLAGB)
+    CALL SET2PE(IRECV,0,0,MYSETW,IRECVSET)
     ILRECV=0
     INSFREC=NPTRSV(IRECVSET+1)-NPTRSV(IRECVSET)
     IF ((NUMLL(MYSETV) > 0.OR.NPSP == 1).AND.INSFREC > 0) THEN

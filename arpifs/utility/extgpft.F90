@@ -5,8 +5,9 @@ SUBROUTINE EXTGPFT(KFLD,KFLDM,KMFIELDS,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLON
+USE YOMDIM   , ONLY : NDGSA
 USE YOMSC2   , ONLY : NSLBR
+USE YOMGEM   , ONLY : NGPTOTG
 
 #ifdef DOC
 
@@ -50,6 +51,7 @@ USE YOMSC2   , ONLY : NSLBR
 !     --------------
 !        Original : 92-10-01
 !        M.Hamrud : 95-10-15 Interface block
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 #endif
 
@@ -59,11 +61,11 @@ IMPLICIT NONE
 INTEGER_M,INTENT(INOUT) :: KFLD
 INTEGER_M,INTENT(OUT)   :: KFLDM
 INTEGER_M,INTENT(IN)    :: KMFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP
-LOGICAL,INTENT(IN)    :: LDIOGP
+LOGICAL,INTENT(IN)      :: LDIOGP
 INTEGER_M,INTENT(IN)    :: KLENGPB,KPCKF,KEXPB
 INTEGER_M,INTENT(IN)    :: KSTAGPB(NDGSA:NSLBR),KFLDPTP(KGP)
 REAL_B   ,INTENT(IN)    :: PGPBUF(:)
-REAL_B   ,INTENT(OUT)   :: PREAL(NDLON*(NDGL+2),KMFIELDS)
+REAL_B   ,INTENT(OUT)   :: PREAL(NGPTOTG,KMFIELDS)
 
 ! === END OF INTERFACE BLOCK ===
 

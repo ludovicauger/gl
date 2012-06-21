@@ -77,13 +77,6 @@ INTEGER_M :: ICOUNT, IM,JM
 !*       1.    LOOP OVER PACKS OF MERIDIONAL WAVENUMBER
 !              -----------------------------------------
 
-100 CONTINUE
-ICOUNT=INCINT(M,1)
-IF(ICOUNT <= NUMP) THEN
-  IM=MYMS(ICOUNT)
-  CALL ELINV(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
-  GO TO 100
-ENDIF
 !   ---------------------------------------------------
 IF (LMLTSK) THEN
   DO

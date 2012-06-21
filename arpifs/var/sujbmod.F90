@@ -104,6 +104,9 @@ WRITE(NULOUT,*) 'SUJBMOD: Initializing Jb Cv modification, ',&
                 &'config=',CDJBTYPE
 IF (.NOT.LMOCV) THEN
   WRITE(NULOUT,*) ' (No Jb modification is currently active)'
+! at least allocate mapmocv to avoid later subscript violations
+  ALLOCATE(MAPMOCV(NBDYSZ))
+  WRITE(NULOUT,9990) 'MAPMOCV  ',SIZE(MAPMOCV),SHAPE(MAPMOCV)
   RETURN
 ELSEIF ((CDJBTYPE == 'NONSEP93').AND.LMOCV) THEN
   WRITE(NULOUT,*) ' Jb modification : vertical correlations',&

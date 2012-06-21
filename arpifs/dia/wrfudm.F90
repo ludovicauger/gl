@@ -51,6 +51,8 @@ SUBROUTINE WRFUDM(KNUMER)
 !        Modified 99-02-12 by JF Estrade: correct send of aladin map factor
 !        Modified 99-02-12 by E.Bazile: (Frozen soil fluxes)
 !        Modified 99-04-19 by J.M. Piriou: Moon radiation.
+!    R. El Khatib : 99-12-28 remove poles rows
+!        Modified : 00-03-29 R. El Khatib Indexes of convection
 !        -----------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -60,6 +62,7 @@ USE YOMCFU   , ONLY : NFRRC    ,NFDCFU   ,LSTRD    ,LSTRC    ,&
             &LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,LNEB     ,&
             &LAMIP    ,LRAYS    ,LNEBTT   ,LFSF     ,LFSOIL   ,&
             &LNEBPAR  ,LTSTRD   ,LTSTRC   ,LTSTRT   ,LTFPLC   ,&
+            &LCICV    ,&
             &LTFPLS   ,LTFR     ,LTNEB
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDLON    ,NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
@@ -84,17 +87,15 @@ IMPLICIT NONE
 INTEGER_M :: KNUMER
 
 
-!     * Remark: the actual useful dimension for ZREALG is NGPTOTG.
-!       Dimension NDLON*(NDGLG+2) is kept for consistency with DIWRGRID.
-REAL_B :: ZREALG(NDLON*(NDGLG+2),NFDCFU)
+REAL_B :: ZREALG(NGPTOTG,NFDCFU)
 REAL_B :: ZREAL(NGPTOT,NFDCFU)
 REAL_B :: ZGP(NPROMA,NFDCFU)
 REAL_B :: ZGMG(NGPTOTG)
 CHARACTER*16 CLPARA(MAXFIELD)
 CHARACTER*8  CLTYP(MAXFIELD)
 INTEGER_M ::      ILEV(MAXFIELD)
-REAL_B :: ZVALCO(2+NDLON*(NDGLG+2),NFDCFU)
-REAL_B :: ZZVALCO(2+NDLON*(NDGLG+2))
+REAL_B :: ZVALCO(2+NGPTOTG,NFDCFU)
+REAL_B :: ZZVALCO(2+NGPTOTG)
 CHARACTER CLNOMA(NFDCFU)*16
 CHARACTER CLLNOM*(16)
 INTEGER_M :: ILNOMA (NFDCFU)
@@ -155,7 +156,7 @@ DO JJPCT=NDGSAL,NSLBR
   ENDDO
 ENDDO
 
-IDIMG=NDLON*(NDGLG+2)
+IDIMG=NGPTOTG
 IFLD=0
 
 !*       2.1   WRITE GRAVITY WAVE DRAG MOMENTUM FLUX
@@ -892,6 +893,22 @@ IF(LNEBPAR) THEN
     ENDIF
   ENDDO
 ENDIF
+IF(LCICV) THEN
+  DO JNUM=109,110
+    IFLD=IFLD+1
+    IOPROC=NAGDIO(1,IFLD)
+    CLTYP(IFLD)=CXREF(JNUM)
+    ILEV(IFLD)=0
+    CLPARA(IFLD)=CFIELD(JNUM)
+    IF(MYPROC /= IOPROC) THEN
+      CALL DIWRGRID(IOPROC,IFLD,0,NGPTOT,ZREAL(1,IFLD))
+    ELSE
+      DO J=1,NGPTOT
+        ZREALG(J,IFLD)=ZREAL(J,IFLD)
+      ENDDO
+    ENDIF
+  ENDDO
+ENDIF
 
 NBCFU=IFLD
 
@@ -946,7 +963,7 @@ DO IFLD=1,NBCFU
   ENDIF
 ENDDO
 
-JDIM=2+NDLON*(NDGLG+2)
+JDIM=2+NGPTOTG
 IF (MYPROC == 1) THEN
   DO IFL=1,NBCFU
     IF (NAGDIO(1,IFL) /= 1)&

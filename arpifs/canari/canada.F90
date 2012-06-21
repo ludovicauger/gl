@@ -1,11 +1,12 @@
 SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
-                   &KMXGSL, KMXGQ,  PCORMIN,PSTRET,&
-                   &PLATA,  PLONA,  PRESSS, KNBPH, KNBPV,&
-                   &KNX,    KNLX,   LDFLAI, LDFLAJ, KNM,&
-                   &PSIGPS, PRESIA, PSIGA,  KNPR)
+                  &KMXGSL, KMXGQ,  PCORMIN,PSTRET,&
+                  &PLATA,  PLONA,  PRESSS, KNBPH, KNBPV,&
+                  &KNX,    KNLX,   LDFLAI, LDFLAJ, KNM,&
+                  &PSIGPS, PRESIA, PSIGA,  KNPR)
 !-----------------------------------------------------------------------
 !  DK CANADA: Pour une liste de variables en un ensemble de points
 !  ---------  selection geographique, statistique et/ou analyse
+!
 !  auteur        : YD 09/89
 !  modifications : MCP 02/90, VC 03/92, 08/92, 08/94, PM 01/93,
 !                  Ph.C 03/96
@@ -41,7 +42,7 @@ SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
 !    KNPR    : nombre de predicteurs utilises en un point
 
 !  SOUS-PROGRAMMES: CASGVA, CASSVA, CATRMA, CALINA, CAIMMA
-!  ---------------  CAINSU, MXMAOP, SDOT
+!  ---------------  CAINSU, MXMAOP, RDOT
 
 !  REMARQUES:
 !  ---------
@@ -50,12 +51,11 @@ SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
 !   statistique.
 !-------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
 USE QAPABL   , ONLY : JPNPM    ,JPKZMA   ,JPNPM2
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPNINV   ,JPPXZ    ,&
-            &JPPXT    ,JPPXU    ,JPPXV    ,JPPXHU   ,JPPXT2   ,&
+            &JPPXT    ,JPPXU    ,JPPXV    ,JPPXHU  ,JPPXT2   ,&
             &JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXST  ,JPPXSN
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMCMBDY , ONLY : NCMFLG   ,NCMESQN
@@ -66,11 +66,10 @@ USE QAKEKI   , ONLY : NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
             &NCUH2M   ,NCUV10   ,NCUSST   ,NCURR
 
 
-
 IMPLICIT NONE
 
 !     EXTERNAL REAL FUNCTIONS
-REAL_B, EXTERNAL :: SDOT
+REAL_B, EXTERNAL :: RDOT
 
 INTEGER_M :: KQUOI, KANTY, KTASK, KNBPH, KNBPV, KNLX
 REAL_B ::    PDISTR(JPNOTP), PDELTA(JPNOTP), PDELPI
@@ -119,7 +118,6 @@ REAL_B :: PKZ1, ZA2, ZKZ, ZNU2, ZVAR
 !  - 1 -  Initialisations
 !         ---------------
 
-
 ! attention : si 1.5 change, il convient de le changer dans CANEVA
 
 IF ( IABS(KQUOI) == 2 ) THEN
@@ -136,7 +134,6 @@ INPRV = 0
 !-----------------------------------------------------------------------
 !  - 2 -  Pour chaque point sur l'horizontale
 !         -----------------------------------
-
 
 DO JH = 1 , KNBPH
 
@@ -179,7 +176,7 @@ DO JH = 1 , KNBPH
 
         IF ( LDFLAI(JPPXU) ) ZSIGP(JPPXU,JV)=FSIGU(ZSIGP(JPPXU,JV),ZA2,ZNU2)
         IF ( LDFLAI(JPPXV) ) ZSIGP(JPPXV,JV)=FSIGU(ZSIGP(JPPXV,JV),ZA2,ZNU2)
-        IF ( LDFLAI(JPPXT) )ZSIGP(JPPXT,JV) = FSIGT(ZSIGP(JPPXT,JV),ZKZ)
+        IF ( LDFLAI(JPPXT) ) ZSIGP(JPPXT,JV)=FSIGT(ZSIGP(JPPXT,JV),ZKZ)
 
         DO JX = 1 , KNLX
           PSIGPS(JH,JX,JV) = ZSIGP(KNX(JX),JV)
@@ -199,10 +196,10 @@ DO JH = 1 , KNBPH
 !  et les valeurs absolues des correlations
 
     CALL CASSVA (KTASK, KANTY, JH, LDFLAI, LDFLAJ,&
-     &KNLX, KNM, PDELTA, PDELPI, PCORMIN,&
-     &PLATA(JH), PLONA(JH), ZPRESS, ZSIGP,&
-     &KNBPV, 0, IASELV(1,1), IOSELV(1,1),&
-     &ZDSELV(1,1), INSELV, ZDXMBV, INPRV)
+                &KNLX, KNM, PDELTA, PDELPI, PCORMIN,&
+                &PLATA(JH), PLONA(JH), ZPRESS, ZSIGP,&
+                &KNBPV, 0, IASELV(1,1), IOSELV(1,1),&
+                &ZDSELV(1,1), INSELV, ZDXMBV, INPRV)
 
 !  initialisation du code d'utilisation et fabrication de la matrice 
 !  du systeme lineaire par verticale
@@ -247,7 +244,7 @@ DO JH = 1 , KNBPH
       ENDIF
 
       CALL CATRMA (KTASK, IASELV(1,1), IOSELV(1,1), INSELV(1),&
-       &INPRV, ZMATBI(1,1), ZRESID(1), 0)
+                  &INPRV, ZMATBI(1,1), ZRESID(1), 0)
     ENDIF
 
   ENDIF
@@ -276,7 +273,7 @@ DO JH = 1 , KNBPH
     ELSE
       IITER = 0
       CALL CALINA (ZMATBI(1,1), ZDXMBV, ZPOIDS, JPNPM2,&
-       &JPNPM, JPNPM2, INPRV, KNLX*KNBPV, IITER)
+                  &JPNPM, JPNPM2, INPRV, KNLX*KNBPV, IITER)
 
       IF ( IITER < 1 ) THEN
         WRITE (NULOUT,501)
@@ -297,10 +294,10 @@ DO JH = 1 , KNBPH
       DO JV = 1 , KNBPV
         DO JX = 1 , KNLX
           ZVAR = PSIGPS(JH,JX,JV)**2 &
-           &- SDOT(INPRV,ZPOIDS(1,JX,JV),1,ZDXMBV(1,JX,JV),1)
+               &- RDOT(INPRV,ZPOIDS(1,JX,JV),1,ZDXMBV(1,JX,JV),1)
           IF ( ZVAR  <  _ZERO_ ) THEN
-            WRITE (NULOUT,*) ' CANADA: variance analysee ',&
-             &'<0 ',ZVAR,PLATA(JH),PLONA(JH),KNX(JX),INPRV
+            WRITE (NULOUT,*) ' CANADA: variance analysee <0 ',&
+                            &ZVAR,PLATA(JH),PLONA(JH),KNX(JX),INPRV
             PSIGA(JH,JX,JV) = PSIGPS(JH,JX,JV)
           ELSE
             PSIGA(JH,JX,JV) = SQRT(ZVAR)
@@ -311,7 +308,7 @@ DO JH = 1 , KNBPH
 !  calcul des residus analyses
 
       CALL MXMAOP(ZPOIDS, JPNPM2, 1, ZRESID(1), 1, 1,&
-       &PRESIA(JH,1,1), KNBPH, 1, KNLX*KNBPV, INPRV, 1)
+                 &PRESIA(JH,1,1), KNBPH, 1, KNLX*KNBPV, INPRV, 1)
     ENDIF
 
   ELSEIF ( IABS(KQUOI) == 1.OR. IABS(KQUOI) == 2 ) THEN
@@ -336,10 +333,10 @@ DO JH = 1 , KNBPH
 !  et les valeurs absolues des correlations
 
         CALL CASSVA (KTASK, KANTY, JH, LDFLAI, LDFLAJ, KNLX,&
-         &KNM, PDELTA, PDELPI, PCORMIN, PLATA(JH),&
-         &PLONA(JH), ZPRESS(JV), ZSIGP(1,JV), 1,JV,&
-         &IASELS(1,1), IOSELS(1,1), ZDSELS(1,1),&
-         &INSELS(1), ZDXMB(1,1,JV), INPRS)
+                    &KNM, PDELTA, PDELPI, PCORMIN, PLATA(JH),&
+                    &PLONA(JH), ZPRESS(JV), ZSIGP(1,JV), 1,JV,&
+                    &IASELS(1,1), IOSELS(1,1), ZDSELS(1,1),&
+                    &INSELS(1), ZDXMB(1,1,JV), INPRS)
 
       ELSEIF ( IABS(KQUOI) == 2 ) THEN
         IIV = -JV
@@ -360,9 +357,9 @@ DO JH = 1 , KNBPH
 !  extraction parmis les predicteurs retenus des meilleurs pour le point donne
 
           CALL CAMERA (IASELS(1,1),IOSELS(1,1),ZDSELS(1,1),&
-           &INSELS(1),ZDXMBV(1,1,JV),&
-           &ZDXMBV(1,1,JV+KNBPV),&
-           &PCORMIN,IZNM,JPNPM,KNLX,1,INPRS)
+                      &INSELS(1),ZDXMBV(1,1,JV),&
+                      &ZDXMBV(1,1,JV+KNBPV),&
+                      &PCORMIN,IZNM,JPNPM,KNLX,1,INPRS)
 
           DO JX = 1 , KNLX
             DO JO = 1 , INPRS
@@ -386,14 +383,20 @@ DO JH = 1 , KNBPH
 
           IF ( LDFLAI(JPPXZ) ) THEN
             IBP = NCUPS
-          ELSEIF ( LDFLAI(JPPXT) ) THEN
-            IBP = (2+KQUOI)*NCUT2M - (1+KQUOI)*NCUUVT
-          ELSEIF ( LDFLAI(JPPXU) .OR. LDFLAI(JPPXV) ) THEN
-            IBP = (2+KQUOI)*NCUV10 - (1+KQUOI)*NCUUVT
+          ELSEIF ( LDFLAI(JPPXT) .OR. LDFLAI(JPPXU) .OR. LDFLAI(JPPXV)) THEN
+            IBP = NCUUVT
           ELSEIF ( LDFLAI(JPPXHU) ) THEN
-            IBP = (2+KQUOI)*NCUH2M - (1+KQUOI)*NCUHU
+            IBP = NCUHU
           ELSEIF ( LDFLAI(JPPXST) ) THEN
             IBP = NCUSST
+          ELSEIF ( LDFLAI(JPPXT2) ) THEN
+            IBP = NCUT2M
+          ELSEIF ( LDFLAI(JPPXH2) ) THEN
+            IBP = NCUH2M
+          ELSEIF ( LDFLAI(JPPXU1) .OR. LDFLAI(JPPXV1) ) THEN
+            IBP = NCUV10
+          ELSEIF ( LDFLAI(JPPXSN) ) THEN
+            IBP = NCURR
           ELSE
             GOTO 318
           ENDIF
@@ -450,7 +453,7 @@ DO JH = 1 , KNBPH
 
         DO JX = 1 , KNLX
           ZVAR = PSIGPS(JH,JX,JV) **2 &
-           &- SDOT(INPRS,ZPOIDS(1,JX,JV),1,ZDXMB(1,JX,JV),1)
+           &- RDOT(INPRS,ZPOIDS(1,JX,JV),1,ZDXMB(1,JX,JV),1)
           IF ( ZVAR < _ZERO_ ) THEN
             WRITE(NULOUT,*) 'CANADA: variance analysee <0 ',&
              &ZVAR,PLATA(JH),PLONA(JH),&

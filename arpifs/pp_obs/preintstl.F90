@@ -2,7 +2,7 @@ SUBROUTINE PREINTSTL(KDLEN,KLEN,KSET,&
                   &PRESH,PRESF,&
                   &PUF,PVF,PTF,PQF,PQN,PTS,&
                   &PCP,PRF,PKAP,&
-                  &PWS,PVEG,PWL,&
+                  &PWS,PVEG,PCI,PWL,&
                   &PSN,PSLM,PZ0,&
                   &PES,PCPTGZ,PWET,PQS,PCPTS,PAPHI,&
                   &PRI,PBN,PBM,PBH,&
@@ -10,7 +10,7 @@ SUBROUTINE PREINTSTL(KDLEN,KLEN,KSET,&
                   &PRESH5,PRESF5,&
                   &PUF5,PVF5,PTF5,PQF5,PQN5,PTS5,&
                   &PCP5,PRF5,PKAP5,&
-                  &PWS5,PVEG5,PWL5,&
+                  &PWS5,PVEG5,PCI5,PWL5,&
                   &PSN5,PSLM5,PZ05,&
                   &PES5,PCPTGZ5,PWET5,PQS5,PCPTS5,PAPHI5,&
                   &PRI5,PBN5,PBM5,PBH5,&
@@ -34,7 +34,7 @@ SUBROUTINE PREINTSTL(KDLEN,KLEN,KSET,&
 !    1                  PRESH,PRESF,
 !    2                  PUF,PVF,PTF,PQF,PQN,PTS,
 !    3                  PCP,PRF,PKAP,
-!    4                  PWS,PVEG,PWL,
+!    4                  PWS,PVEG,PCI,PWL,
 !    5                  PSN,PSLM,PZ0,
 !    6                  PES,PCPTGZ,PWET,PQS,PCPTS,PAPHI,
 !    7                  PRI,PBN,PBM,PBH,
@@ -42,7 +42,7 @@ SUBROUTINE PREINTSTL(KDLEN,KLEN,KSET,&
 !    R                  PRESH5,PRESF5,
 !    R                  PUF5,PVF5,PTF5,PQF5,PQN5,PTS5,
 !    R                  PCP5,PRF5,PKAP5,
-!    R                  PWS5,PVEG5,PWL5,
+!    R                  PWS5,PVEG5,PCI5,PWL5,
 !    R                  PSN5,PSLM5,PZ05,
 !    R                  PES5,PCPTGZ5,PWET5,PQS5,PCPTS5,PAPHI5,
 !    R                  PRI5,PBN5,PBM5,PBH5,
@@ -63,6 +63,7 @@ SUBROUTINE PREINTSTL(KDLEN,KLEN,KSET,&
 !              PKAP5   =
 !              PWS5    = SOIL WETNESS
 !              PVEG5   = VEGETATION
+!              PCI5    = SEA-ICE FRACTION
 !              PWL5    = SKIN RESERVOIR
 !              PSN5    = SNOW DEPTH
 !              PSLM5   = SEE/LAND MASK
@@ -133,7 +134,8 @@ REAL_B ::&
  &,ZAPHIH5 (KDLEN,0:NFLEVG ),PRF5    (KDLEN,  NFLEVG )&
  &,PCP5    (KDLEN,  NFLEVG ),PTS5    (KDLEN          )&
  &,PWS5    (KDLEN          ),PKAP5   (KDLEN,  NFLEVG )&
- &,PVEG5   (KDLEN          ),PWL5    (KDLEN          )&
+ &,PVEG5   (KDLEN          ),PCI5    (KDLEN          )&
+ &,PWL5    (KDLEN          )&
  &,PSN5    (KDLEN          ),PSLM5   (KDLEN          )&
  &,PZ05    (KDLEN          ),PAPHI5  (KDLEN,  NFLEVG )&
  &,PCPTGZ5 (KDLEN          ),PWET5   (KDLEN          )&
@@ -149,7 +151,8 @@ REAL_B ::&
  &,ZAPHIH (KDLEN,0:NFLEVG ),PRF    (KDLEN,  NFLEVG )&
  &,PCP    (KDLEN,  NFLEVG ),PTS    (KDLEN          )&
  &,PWS    (KDLEN          ),PKAP   (KDLEN,  NFLEVG )&
- &,PVEG   (KDLEN          ),PWL    (KDLEN          )&
+ &,PVEG   (KDLEN          ),PCI    (KDLEN          )&
+ &,PWL    (KDLEN          )&
  &,PSN    (KDLEN          ),PSLM   (KDLEN          )&
  &,PZ0    (KDLEN          ),PAPHI  (KDLEN,  NFLEVG )&
  &,PCPTGZ (KDLEN          ),PWET   (KDLEN          )&
@@ -170,7 +173,7 @@ ILEN     = KLEN
 IOBSTYPE = MOD(MTYPOB(ISET),100)
 
 !   KSET < 0 INDICATES THAT MODEL DATA HAVE ALREADY BEEN FILLED
-IF(KSET < 0) GOTO 120
+IF(KSET > 0) THEN
 
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
 !*                Some of the surface parameters are not available for
@@ -178,47 +181,47 @@ IF(KSET < 0) GOTO 120
 !*                data are over sea (No snow, no soil wetness...).
 !*                Sea-Z0 could be calculated by ROUSEA, below.
 
-DO JOBS = 1,ILEN
-  IABNOB = MABNOB(JOBS,ISET)
-  IPOSM  = MAPOMM(IABNOB)
+  DO JOBS = 1,ILEN
+    IABNOB = MABNOB(JOBS,ISET)
+    IPOSM  = MAPOMM(IABNOB)
 
-  PVEG(JOBS)=_ZERO_
-  PSLM(JOBS)=_ZERO_
+    PVEG(JOBS)=_ZERO_
+    PCI (JOBS)=_ZERO_
+    PSLM(JOBS)=_ZERO_
 
-  IF(IOBSTYPE == NSCATT) THEN
-    PTS (JOBS)=GSCTS(IPOSM)
-    PZ0 (JOBS)=GSCZ0(IPOSM)
-    PWS (JOBS)=_ZERO_
-    PWL (JOBS)=_ZERO_
-    PSN (JOBS)=_ZERO_
-  ELSEIF (IOBSTYPE == NSATEM) THEN
-    PTS (JOBS)=GSSTS(IPOSM)
-    PWS (JOBS)=GSSWS(IPOSM)
-    PWL (JOBS)=GSSWL(IPOSM)
-    PSN (JOBS)=GSSSN(IPOSM)
-    PZ0 (JOBS)=GSSZ0(IPOSM)
-  ELSE
-    PTS (JOBS)=GOSTS (IPOSM)
-    PWS (JOBS)=GOSWS (IPOSM)
-    PWL (JOBS)=GOSWL (IPOSM)
-    PSN (JOBS)=GOSSN (IPOSM)
-    PZ0 (JOBS)=GOSZ0 (IPOSM)
-  ENDIF
+    IF(IOBSTYPE == NSCATT) THEN
+      PTS (JOBS)=GSCTS(IPOSM)
+      PZ0 (JOBS)=GSCZ0(IPOSM)
+      PWS (JOBS)=_ZERO_
+      PWL (JOBS)=_ZERO_
+      PSN (JOBS)=_ZERO_
+    ELSEIF (IOBSTYPE == NSATEM) THEN
+      PTS (JOBS)=GSSTS(IPOSM)
+      PWS (JOBS)=GSSWS(IPOSM)
+      PWL (JOBS)=GSSWL(IPOSM)
+      PSN (JOBS)=GSSSN(IPOSM)
+      PZ0 (JOBS)=GSSZ0(IPOSM)
+    ELSE
+      PTS (JOBS)=GOSTS (IPOSM)
+      PWS (JOBS)=GOSWS (IPOSM)
+      PWL (JOBS)=GOSWL (IPOSM)
+      PSN (JOBS)=GOSSN (IPOSM)
+      PZ0 (JOBS)=GOSZ0 (IPOSM)
+    ENDIF
 
-  IF(LECMWF) THEN
-    PWS(JOBS)=PWS(JOBS)/1000._JPRB
-    PWL(JOBS)=PWL(JOBS)/2000._JPRB
-    PSN(JOBS)=PSN(JOBS)/1000._JPRB
-    PZ0(JOBS)=PZ0(JOBS)/RG
-  ENDIF
-
-ENDDO
+    IF(LECMWF) THEN
+      PWS(JOBS)=PWS(JOBS)/1000._JPRB
+      PWL(JOBS)=PWL(JOBS)/2000._JPRB
+      PSN(JOBS)=PSN(JOBS)/1000._JPRB
+      PZ0(JOBS)=PZ0(JOBS)/RG
+    ENDIF
+  ENDDO
+ENDIF
 !*
 !     ------------------------------------------------------------------
 
 !*       2.  PREPARATION OF SURFACE ARRAYS
 !            -----------------------------
-120 CONTINUE
 
 IF( .NOT.LECMWF .AND. LCACHMT) RETURN
 

@@ -14,10 +14,12 @@ SAVE
 !****                   B. Urban    97/02 Adds 5 SURFACE CLIMATOLOGY
 !****                                       fields in ECCLI*
 !****                   F.Taillefer 97/06 Adds DL and DM
+!****                   P.Viterbo   99/09/01 Adds surface tiles fields
 !****-------------------------------------------------------------------
 !**  ECxxx : SINGLE-LEVEL CONSTANT FIELDS AT OBS POINTS
 !**    albedo, coriolis, emissivity, ?, orography, vegetation,
-!**    rain and snow fall
+!**    rain and snow fall,low vegetation cover, high vegetation cover,
+!**    low vegetation type, high vegetation type, sea-ice concentration
 !****-------------------------------------------------------------------
 
 REAL_B,ALLOCATABLE:: ECALBE(:)
@@ -39,6 +41,11 @@ REAL_B,ALLOCATABLE:: ECCLITP(:)
 REAL_B,ALLOCATABLE:: ECCLIWS(:)
 REAL_B,ALLOCATABLE:: ECCLIWP(:)
 REAL_B,ALLOCATABLE:: ECCLISN(:)
+REAL_B,ALLOCATABLE:: ECCVH(:)
+REAL_B,ALLOCATABLE:: ECCVL(:)
+REAL_B,ALLOCATABLE:: ECTVH(:)
+REAL_B,ALLOCATABLE:: ECTVL(:)
+REAL_B,ALLOCATABLE:: ECCI(:)
 
 
 !****-------------------------------------------------------------------

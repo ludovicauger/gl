@@ -58,13 +58,15 @@ SUBROUTINE RDFPINC
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREESM/DM'.
 !     V.Casse        : 99-02     modification suspqlim
-!     ------------------------------------------------------------------
+!     Adrian Simmons : 99-10-25  Reinstate humidity inc for dry background
+!     JN Thepaut     : 00-06     disable suspqlim if canari is called after 4dvar
+!     ---------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : LCRAYPVP ,LIOGPUA  ,LIOGAUX  ,LSPRT    ,&
-            &LADJORO  ,LMESSP   ,LALLOPR
+            &LADJORO  ,LMESSP   ,LALLOPR ,LCANARI
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NFGPUA   ,&
             &NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LGPQ     ,&
@@ -77,7 +79,7 @@ USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
 USE YOMAUXB  , ONLY : GAUXBUF  ,NLENAUXB
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,NBDYSZ
 USE YOMMP    , ONLY : NPSP
-
+USE YOMCMA   , ONLY : NRESUPD  
 
 IMPLICIT NONE
 
@@ -109,7 +111,7 @@ END INTERFACE
 !           --------------------------------------------------------
 
 LLINMEM=LMESSP .OR. .NOT.LCRAYPVP
-LLCOR=.NOT.LGPQ .AND..NOT.LECMWF
+LLCOR=.NOT.LGPQ .AND..NOT.LECMWF.AND..NOT.(LCANARI.AND.NRESUPD>1)
 IF (.NOT.LECMWF) LLSPRT=.FALSE.
 IF (LLINMEM) THEN
   ALLOCATE(ZZPA3(NFLSUR,NSPEC2,NS3D,2))
@@ -253,7 +255,7 @@ IF (NPSP == 1) ZPA2(:,:)  =ZPA2(:,:)  -SPA2(:,:)
 !           LOGICAL IS SET TO FORCE INCREMENT TO ZERO IF BG-HR IS DRY
 
 IF(LGPQ) THEN
-  LLIMDRYQ=.TRUE.
+  LLIMDRYQ=.FALSE.
   KFIRST = 1
   KLAST  = NFLEVG
   IF (LGPO3) KLAST = KLAST + NFLEVG

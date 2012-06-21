@@ -70,7 +70,7 @@ USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBSSSTD1 ,NBOTUPAS ,&
             &NBUSSTPI ,NBUSSTPS ,NBUSSTWP ,NBUSSTTS ,NBUSSTTD ,&
             &NBUSSTTM ,NBUSSTTE ,NBOTSATS ,NBSSTHT1 ,NBSSTHT2 ,&
             &NBSSTHT3 ,NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB ,&
-            &NBUSSTTR
+            &NBUSSTTR ,NBUSSTWPE
 USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
             &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
             &RTICE    ,RMDI     ,RUPMLIM  ,RDWMLIM  ,EPSMAC
@@ -444,9 +444,10 @@ IF(KBOBTYP == NBOTUPAS)                  THEN
       ENDIF
     ENDIF
 
-!*          2.3.3.3     WIND PROFILER
+!*          2.3.3.3     WIND PROFILERS
 
-  ELSEIF(KBCDTYP == NBUSSTWP)             THEN
+  ELSEIF(KBCDTYP == NBUSSTWP  .OR.&
+        &KBCDTYP == NBUSSTWPE      )          THEN
     IF(ISTID  /= NMDI.AND.ISTWBL /= NMDI     )                      THEN
 
       IBL=NMDI

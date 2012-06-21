@@ -10,6 +10,7 @@ NAMELIST/NAMDIM/&
   &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
   &LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
   &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
-  &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC   
+  &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC   ,&
+  &NUNDEFLD
 !     ------------------------------------------------------------------
 

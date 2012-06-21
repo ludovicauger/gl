@@ -66,7 +66,11 @@ c
       kret = iret_pbio
 
       if (len_trim(cdmode) > 1) then
+#ifdef VPP5000
+         ll_buffer_data = .FALSE.
+#else
          ll_buffer_data = (cdmode(2:2) == 'B')
+#endif
          if (ll_buffer_data) then
             if (ll_open_read) then
                call UTIL_STAT(kunit, ifile_size)

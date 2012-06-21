@@ -1,6 +1,6 @@
 SUBROUTINE LAVAUR(CDCONF,KPROMA,KSTART,KPROF,KFPASS &
                  &,KFLEV,KFLSA,KFLEN,KWLAG,KTLAG,KQLAG &
-                 &,LDGPO3,LDADVL,LDADVI,LDADVA,LDNHDYN,KDPSFI &
+                 &,LDADVO3,LDADVL,LDADVI,LDADVA,LDNHDYN,KDPSFI &
                  &,LDVADRES &
                  &,PDT &
                  &,PCMSLP0,POROG,PTSUR,PRD,PCORDIH &
@@ -44,6 +44,7 @@ SUBROUTINE LAVAUR(CDCONF,KPROMA,KSTART,KPROF,KFPASS &
 !          KWLAG   - type of SL discretisation for momentum equation.
 !          KTLAG   - type of SL discretisation for temperature equation.
 !          KQLAG   - type of SL discretisation for moisture equation.
+!          LDADVO3 - advection of thermodynamical ozone.
 !          LDADVL  - advection of liquid water activated.
 !          LDADVI  - advection of ice activated.
 !          LDADVA  - advection of cloudiness activated.
@@ -215,6 +216,7 @@ SUBROUTINE LAVAUR(CDCONF,KPROMA,KSTART,KPROF,KFPASS &
 !        Modified 98-05-26 by E. Holm : Order of ozone changed in call 
 !            and inside routine
 !        Modified 99-08-17 by C. Temperton: simplify after removing LVADL
+!        Modified 00-02-24 by M. Szczech: ozone - LDGPO3 -> LDADVO3.
 !     ------------------------------------------------------------------
 #endif
 
@@ -240,7 +242,7 @@ INTEGER_M :: KWLAG
 LOGICAL LDADVA
 LOGICAL LDADVI
 LOGICAL LDADVL
-LOGICAL LDGPO3
+LOGICAL LDADVO3
 LOGICAL LDNHDYN
 LOGICAL LDVADRES
 
@@ -533,7 +535,7 @@ ENDDO
 
 !        * Prognostic ozone equation, layers 1 to KFLEV-1:
 
-IF (LDGPO3) THEN
+IF (LDADVO3) THEN
   DO JLEV=1,KFLEV-1
     DO JROF=KSTART,KPROF
 
@@ -787,7 +789,7 @@ IF (LDVADRES) THEN
 
 !        * Prognostic ozone equation, layers 1 to KFLEV-1:
 
-  IF(LDGPO3) THEN
+  IF(LDADVO3) THEN
     DO JLEV=1,KFLEV-1
       DO JROF=KSTART,KPROF
 
@@ -968,7 +970,7 @@ ELSE
 
 !        * Prognostic ozone, layers 1 to KFLEV-1:
 
-  IF (LDGPO3) THEN
+  IF (LDADVO3) THEN
     DO JLEV=1,KFLEV-1
       DO JROF=KSTART,KPROF
 

@@ -9,16 +9,17 @@ USE YOMGEM   , ONLY : VBH      ,VAH      ,VETAF    ,VP00
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NOPGMR   ,LNHDYN   ,LRFRIC
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
-            &RDIPD    ,RDIVD    ,RDISV    ,RDISP    ,RCORDIT  ,&
-            &RCORDIH  ,RCORDIF  ,RDUVOR   ,RDUDIV   ,RDUT     ,&
-            &RDUQ     ,RDUPD    ,RDUVD    ,RDUSV    ,RDUSP    ,&
-            &RKRF     ,NSREFDHU ,NLOSP    ,NSREFDH  ,REXPDH   ,&
-            &HDIRVOR  ,HDIRDIV  ,HDIRT    ,HDIRQ    ,HDIRPD   ,&
-            &HDIRVD   ,HDIRSV   ,HDIRSP   ,REXPDHU  ,SLEVDHU  ,&
-            &SLEVDHU2 ,HDURVOR  ,HDURDIV  ,HDURT    ,HDURQ    ,&
-            &HDURPD   ,HDURVD   ,HDURSV   ,HDURSP   ,FRANDH   ,&
-            &SLEVDH   ,SLEVDH2
+USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIQ     ,&
+            &RDIO3    ,RDIPD    ,RDIVD    ,RDISV    ,RDISP    ,&
+            &RCORDIT  ,RCORDIH  ,RCORDIF  ,RDUVOR   ,RDUDIV   ,&
+            &RDUT     ,RDUQ     ,RDUO3    ,RDUPD    ,RDUVD    ,&
+            &RDUSV    ,RDUSP    ,RKRF     ,NSREFDHU ,NLOSP    ,&
+            &NSREFDH  ,REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
+            &HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSV   ,&
+            &HDIRSP   ,REXPDHU  ,SLEVDHU  ,SLEVDHU2 ,HDURVOR  ,&
+            &HDURDIV  ,HDURT    ,HDURQ    ,HDURO3   ,HDURPD   ,&
+            &HDURVD   ,HDURSV   ,HDURSP   ,FRANDH   ,SLEVDH   ,&
+            &SLEVDH2
 USE YOMSTA   , ONLY : STPRE    ,RTSUR    ,RTTROP   ,RDTDZ1
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMMP    , ONLY : MYLEVS
@@ -83,6 +84,7 @@ USE YOMMP    , ONLY : MYLEVS
 !        L. Isaksen: 96-12-12 Recoded to local level structure (NFLEVL)
 !        A. Untch: 97-11-26 Diffusion for models with top at p<0.1hPa
 !        C. Temperton: 98-10-12 Repair shallow-water equation model!
+!        M. SZCZECH: 00-04-18 Horizontal diffusion for thermodynamic ozon
 !     ------------------------------------------------------------------
 
 #endif
@@ -221,6 +223,11 @@ WAVE_LOOP : DO JN=0,NSMAX
         ELSE
           RDIQ  (JLEV,JN)=_ZERO_
         ENDIF
+        IF(HDIRO3 > _ONE_) THEN
+          RDIO3  (JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
+        ELSE
+          RDIO3 (JLEV,JN)=_ZERO_
+        ENDIF
         IF(HDIRSV > _ONE_) THEN
           RDISV (JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRSV
         ELSE
@@ -285,6 +292,11 @@ WAVE_LOOP : DO JN=0,NSMAX
           RDUQ(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDHU)/HDURQ
         ELSE
           RDUQ(JLEV,JN)=_ZERO_
+        ENDIF
+        IF(HDURO3 > _ONE_) THEN
+          RDUO3(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDHU)/HDURO3
+        ELSE
+          RDUO3(JLEV,JN)=_ZERO_
         ENDIF
         IF(HDURSV > _ONE_) THEN
           RDUSV(JLEV,JN)=PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDHU)/HDURSV
@@ -407,6 +419,11 @@ WAVE_LOOP : DO JN=0,NSMAX
       ELSE
         RDIQ  (JLEV,JN)=_ZERO_
       ENDIF
+      IF (HDIRO3 > _ONE_) THEN
+        RDIO3 (JLEV,JN)=ZPKDH/HDIRO3
+      ELSE
+        RDIO3 (JLEV,JN)=_ZERO_
+      ENDIF
       IF (HDIRSV > _ONE_) THEN
         RDISV (JLEV,JN)=ZPKDH/HDIRSV
       ELSE
@@ -447,6 +464,11 @@ WAVE_LOOP : DO JN=0,NSMAX
           RDUQ  (JLEV,JN)=ZPKDHU/HDURQ
         ELSE
           RDUQ  (JLEV,JN)=_ZERO_
+        ENDIF
+        IF (HDURO3 > _ONE_) THEN
+          RDUO3 (JLEV,JN)=ZPKDHU/HDURO3
+        ELSE
+          RDUO3 (JLEV,JN)=_ZERO_
         ENDIF
         IF (HDURSV > _ONE_) THEN
           RDUSV (JLEV,JN)=ZPKDHU/HDURSV

@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE SUPHY1(KULOUT)
 
 !**** *SUPHY1*   - Initialize common YOMPHY1 physics land surface

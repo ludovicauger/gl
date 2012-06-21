@@ -39,7 +39,7 @@ USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
 USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT_DV
-USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT
+USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -49,7 +49,7 @@ TYPE (distributed_vector), INTENT(OUT) :: PVAZX
 
 REAL_B :: ZZP(NFLSUR,NSPEC2)
 TYPE (distributed_vector) :: ZVAZX, ZCHI
-REAL_B, ALLOCATABLE         :: ZWORK1(:),ZWORK2(:)
+REAL_B, ALLOCATABLE         :: ZWORK1(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, ISTART, JI, JJ
@@ -99,7 +99,6 @@ IF (LSKF) THEN
   CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
   CALL ALLOCATE_VECTOR (ZCHI ,NVADIM)
   ALLOCATE (ZWORK1(NSKFVECS))
-  ALLOCATE (ZWORK2(NSKFVECS))
 
   ZVAZX%local(:) = PVAZX%local(:) * SCALPSQRT_DV%local(:)
 
@@ -107,10 +106,7 @@ IF (LSKF) THEN
 
   DO JJ=1,NSKFVECS
     ZPS = DOT_PRODUCT (ZVAZX,SKFROT(JJ))
-    ISTART = MAX(JJ, ZVAZX%local_start)
-    IEND   = ZVAZX%local_end
-    ZVAZX%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)&
-     &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
+    ZVAZX%local(:) = ZVAZX%local(:) - ZPS*SKFROT(JJ)%local(:)
   ENDDO
 
 !*     Apply the square root inverse covariance matrix
@@ -125,11 +121,10 @@ IF (LSKF) THEN
 
   ZWORK1(:) = DVSECTION (ZVAZX,1,NSKFVECS)
 
-  DO JI=1,NSKFVECS
-    DO JJ=JI,NSKFVECS
-      ZWORK2(JI:JI) = DVSECTION (SKFMAT(JJ),JI,JI)
-      IF (JI >= ZCHI%local_start .AND. JI <= ZCHI%local_end)&
-       &ZCHI%local(JI) = ZCHI%local(JI) + ZWORK2(JI)*ZWORK1(JJ)
+  DO JI=ZCHI%local_start,MIN(NSKFVECS,ZCHI%local_end)
+!OCL NOVREC
+      DO JJ=JI,NSKFVECS
+        ZCHI%local(JI) = ZCHI%local(JI) + SKFSUBMAT(JI,JJ)*ZWORK1(JJ)
     ENDDO
   ENDDO
 
@@ -144,10 +139,7 @@ IF (LSKF) THEN
 
   DO JJ=NSKFVECS,1,-1
     ZPS =  DOT_PRODUCT (ZCHI,SKFROT(JJ))
-    ISTART = MAX(JJ, ZVAZX%local_start)
-    IEND   = ZVAZX%local_end
-    ZCHI%local(ISTART:IEND) = ZCHI%local(ISTART:IEND)&
-     &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
+    ZCHI%local(:) = ZCHI%local(:) - ZPS*SKFROT(JJ)%local(:)
   ENDDO
 
   WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
@@ -159,7 +151,6 @@ IF (LSKF) THEN
   CALL DEALLOCATE_VECTOR (ZVAZX)
   CALL DEALLOCATE_VECTOR (ZCHI)
   DEALLOCATE (ZWORK1)
-  DEALLOCATE (ZWORK2)
 ENDIF
 
 !     ------------------------------------------------------------------

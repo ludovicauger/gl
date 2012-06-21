@@ -43,6 +43,7 @@ SUBROUTINE SUEBIG(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !          Modified : 99-12-01 G. Radnoti: treatment of DM-local spectral arays==> DM local overtruncation
 !          Modified : 00-01-05 C. Fischer: corrections for RCORI computation + cleaning
 !          Modified : 00-02-04 D. Giard: corrections for 923 and 926 (GM)
+!          Modified : 00-04-19 J. Vivoda fix for 2d plane model 
 !      ------------------------------------------------------------------
 
 
@@ -109,7 +110,14 @@ REAL_B :: ZEPS, ZGMMAX, ZGMMIN, ZGMMOY, ZGMST, ZLAM, ZMAG, ZMAGH, &
 
 ZEPS =1.E-10_JPRB
 
-ISINF=MIN(NSMAX,NMSMAX)
+!* JV fix for 2d model safety
+IF( NSMAX==0 )THEN
+    ISINF = NMSMAX
+ELSEIF( NMSMAX==0 )THEN
+    ISINF = NSMAX
+ELSE
+    ISINF=MIN(NSMAX,NMSMAX)
+ENDIF
 
 ! case of the semi-Lagrangian advection
 

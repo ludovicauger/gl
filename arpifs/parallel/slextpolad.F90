@@ -159,6 +159,8 @@ DO JGLLOC=ILSB,ILFB
        &(IPTF <= KSLOFF(IGLSLOC)+KSLONL(IGLSLOC)-1) ) THEN
         DO JFLD=1,KFLDSLB
           PB1A(IPTF+1,JFLD,1)=PB1A(IPTF+1,JFLD,1)+PB1A(IPT+1,JFLD,1)
+!           zero mimic points to avoid adding contribution twice in slcomm
+          PB1A(IPT+1,JFLD,1)=_ZERO_
         ENDDO
       ENDIF
 

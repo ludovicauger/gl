@@ -5,9 +5,11 @@
 #include <string.h>
 #include <stdlib.h>
 
-extern FILE *pbfp(long khandle);
+typedef int integer4;
 
-#define len3oct(p) ( 256*(256*(long)*((p)) + (long)*((p+1)) ) + (long)*((p+2)) )
+extern FILE *pbfp(integer4 khandle);
+
+#define len3oct(p) ( 256*(256*(integer4)*((p)) + (integer4)*((p+1)) ) + (integer4)*((p+2)) )
 
 #define FORTRAN_CALL
 
@@ -41,9 +43,9 @@ extern FILE *pbfp(long khandle);
 
 
 FORTRAN_CALL
-void util_numprod_(long *khandle,       /* Already opened file handle */
+void util_numprod_(integer4 *khandle,       /* Already opened file handle */
 		   _fcd prodname,       /* Product name, e.g. "BUFR", "GRIB" */
-		   long *kret           /* Return value: >= 0 means successful */
+		   integer4 *kret           /* Return value: >= 0 means successful */
 #ifndef CRAY
 		  , int prodname_len
 #endif
@@ -54,8 +56,8 @@ void util_numprod_(long *khandle,       /* Already opened file handle */
 #endif
   char *p_prodname = ALLOC(prodname_len+1,sizeof(*p_prodname));
   unsigned char *memfile = NULL;
-  long ifile_size;
-  extern FORTRAN_CALL void util_stat_(long *khandle, long *ifile_size);
+  integer4 ifile_size;
+  extern FORTRAN_CALL void util_stat_(integer4 *khandle, integer4 *ifile_size);
   FILE *fp = pbfp(*khandle);
 
   COPY_TO(p_prodname, prodname, prodname_len);
@@ -115,9 +117,9 @@ void util_numprod_(long *khandle,       /* Already opened file handle */
 
 FORTRAN_CALL
 void util_numprod_array_(unsigned char *array,         /* Input array containing the product */
-			 long *array_len,     /* Length of the array in bytes */
+			 integer4 *array_len,     /* Length of the array in bytes */
 			 _fcd prodname,       /* Product name, e.g. "BUFR", "GRIB" */
-			 long *kret           /* Return value: >= 0 means successful */
+			 integer4 *kret           /* Return value: >= 0 means successful */
 #ifndef CRAY
 		  , int prodname_len
 #endif
@@ -160,11 +162,11 @@ void util_numprod_array_(unsigned char *array,         /* Input array containing
 
 FORTRAN_CALL
 void util_prodlength_(unsigned char *array,         /* Input array containing the product */
-		      long *array_len,     /* Length of the array in bytes */
+		      integer4 *array_len,     /* Length of the array in bytes */
 		      _fcd prodname,       /* Product name, e.g. "BUFR", "GRIB" */
-		      long *len_vector,    /* Output array containing product lengths in bytes */
-		      long *len_vector_len,/* Number of entries in len_vector */
-		      long *kret           /* Return value: >= 0 means successful */
+		      integer4 *len_vector,    /* Output array containing product lengths in bytes */
+		      integer4 *len_vector_len,/* Number of entries in len_vector */
+		      integer4 *kret           /* Return value: >= 0 means successful */
 #ifndef CRAY
 		   , int prodname_len
 #endif

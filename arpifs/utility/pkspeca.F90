@@ -7,9 +7,10 @@ USE YOMLUN   , ONLY : NSCRTCH  ,NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NSPEC2G  ,NSEFRE
 USE YOMLAP   , ONLY : NSPINDX
 USE YOMOP    , ONLY : CNMCA
-USE YOMCT0   , ONLY : LMESSP   ,NPROC    ,LOUTPUT
+USE YOMCT0   , ONLY : LMESSP   ,NPROC    ,LOUTPUT   ,LELAM
 USE YOMMPG   , ONLY : NPOSSP
 USE YOMMP    , ONLY : MYPROC   ,MYSETA
+USE YEMCT0   , ONLY : NGRSP
 
 #ifdef DOC
 
@@ -59,6 +60,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA
 !        Modified : 98-02-11 R. El Khatib Restructuration & DM version
 !        Modified : 98-12-31 R. El Khatib Additive arguments to NEWFA
 !        Modified : 99-07-21 R. El Khatib less arguments to NEWFA
+!        Modified : 00-04-19 J.Vivoda do not call routine if LELAM and NGRSP=0
 !     ------------------------------------------------------------------
 #endif
 
@@ -85,6 +87,10 @@ INTEGER_M :: IFIELDS, IREP, ISPN, ISPX, JF, JS
 !     ZSPECBUF : Spectral BUFFER array (NOT global but sized as global)
 
 !     ------------------------------------------------------------------
+
+!*jv if ngrsp and lelam then no packing
+
+IF(NGRSP==0.AND.LELAM) RETURN
 
 IF (LMESSP) THEN
 
@@ -131,6 +137,8 @@ IF (LMESSP) THEN
   ENDDO
 
 !*       1.3.2 For my fields : receive, pack and send them back
+
+!*jv packing off/on
 
   DO JF=1,KFIELDG
     IF (IASPIO(JF) == MYPROC) THEN

@@ -1,6 +1,6 @@
       SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV,
      *                   PSSV,NDVCH,KDVCH,BCOR,PRED,IFAIL)
-
+! force compile
 !     ROUTINE.
 !     --------
 !     GETBIAS
@@ -84,11 +84,13 @@
 
       INTEGER :: ITVYMD, ITVDAT, ISCAN, I1, I2, JCH, IRET
       REAL    :: BCHECK, LAT
-      INTEGER :: KNPF,IERRC
+      INTEGER :: KNPF,IERRC,I
 
 
 ! Start of Routine
 ! ----------------
+
+      IFAIL=0
 
 ! Calculate radiance bias for sounding
 ! ------------------------------------
@@ -180,6 +182,8 @@
             RETURN
           ENDIF
         ENDIF
+      CASE (2)
+       KSCPOS = INT(P1DIN(13))  
       CASE DEFAULT 
         KSCPOS = 999
       END SELECT
@@ -190,7 +194,34 @@
 
       BCOR(:) = 0.0      
       BCHECK  = 0.0
+      PRED(:,:) = 0.0
 
+        SELECT CASE(KSERIES(ISERIES))
+        CASE (2)
+
+!  dmsp pred in p1din
+
+      DO  I=1,4
+      PRED(I,1)=P1DIN(13+I)
+      ENDDO
+
+!     write(0,*)'getbias ', KDVCH(1),NX(ISERIES,ISATID,ISUBTYPE),
+!    * ISERIES,ISATID,ISUBTYPE,KSCPOS,NDVCH
+!     write(0,*)'... ', BCCOEF(KDVCH(1),NX(ISERIES,ISATID,ISUBTYPE),
+!    *    ISERIES,ISATID,ISUBTYPE)
+
+        DO JCH=1, NDVCH
+          BCOR(JCH) = 
+     *    SCORR(LAT,KDVCH(JCH),KSCPOS,ISERIES,ISATID,ISUBTYPE) +
+     *    SUM(BCCOEF(KDVCH(JCH),1:NX(ISERIES,ISATID,ISUBTYPE),ISERIES,
+     *    ISATID,ISUBTYPE)*PRED(1:NX(ISERIES,ISATID,ISUBTYPE),1)) + 
+     *    BCCOEF(KDVCH(JCH),NX(ISERIES,ISATID,ISUBTYPE)+1,ISERIES,
+     *    ISATID,ISUBTYPE)  
+          BCHECK = BCHECK + ABS(BCOR(JCH))            
+        ENDDO
+
+
+      CASE DEFAULT 
       IF (NX(ISERIES,ISATID,ISUBTYPE) == 0) THEN          ! Old MSU Predictors
         PRED(1:3,1) = P1DIN(102:104)
 !       Check MSU data is valid
@@ -247,6 +278,8 @@
      *  KSUBTYPE(ISERIES,ISUBTYPE)
         IFAIL = 999
       ENDIF
+
+      END SELECT
 
 ! End of Routine
 ! --------------

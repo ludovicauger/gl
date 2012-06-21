@@ -1,7 +1,7 @@
 SUBROUTINE CPG2TL(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KSLB1,KSLB2,&
                   &PB1,PB2,PRCORI,PGM,PRATATH,PRATATX,&
                   &PGOMVRL,PGOMVRM,&
-                  &POROG5,POROG5L,POROG5M,POROG,POROGL,POROGM,&
+                  &POROG,POROGL,POROGM,&
                   &PUT0,PVT0,PUT0L,PVT0L,PDIVT0,PVORT0,&
                   &PSPT0,PSPT0L,PSPT0M,&
                   &PUT5,PVT5,PUT5L,PVT5L,PDIVT5,PVORT5,&
@@ -61,9 +61,6 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !        PRATATX   : Second curvature term                       (I)
 !        PGOMVRL   : Zonal component of 2*Omega*Vec*r            (I)
 !        PGOMVRM   : Meridian component of 2*Omega*Vec*r         (I)
-!        POROG5    : Orography (trajectory)                      (I)
-!        POROG5L   : Zonal component of POROG5 derivative        (I)
-!        POROG5M   : Meridian component of POROG5 derivative     (I)
 !        POROG     : Orography                                   (I)
 !        POROGL    : Zonal component of orography derivative     (I)
 !        POROGM    : Meridian component of orography derivative  (I)
@@ -140,6 +137,8 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !        Modified 99-06-15 by C.Temperton: Bugfix (map factor scaling)
 !        Modified 99-06-17 by C.Temperton: L2TLFF option added.
 !        Modified 99-08-16 by C.Temperton: removed redundant RKROMA
+!        Modified 99-08-20 by C.Temperton: RDSLTRAJ -> RDSLTRAJ2
+!        Modified 99-10-13 by C.Temperton: removed redundant POROG5 arrays
 !     ------------------------------------------------------------------
 #endif
 
@@ -170,9 +169,6 @@ REAL_B,INTENT(IN) ::  PRATATH(NPROMA)
 REAL_B,INTENT(IN) ::  PRATATX(NPROMA)
 REAL_B,INTENT(IN) ::  PGOMVRL(NPROMA)
 REAL_B,INTENT(IN) ::  PGOMVRM(NPROMA)
-REAL_B,INTENT(IN) ::  POROG5(NPROMA)
-REAL_B,INTENT(IN) ::  POROG5L(NPROMA)
-REAL_B,INTENT(IN) ::  POROG5M(NPROMA)
 REAL_B,INTENT(IN) ::  POROG(NPROMA)
 REAL_B,INTENT(IN) ::  POROGL(NPROMA)
 REAL_B,INTENT(IN) ::  POROGM(NPROMA)
@@ -210,9 +206,6 @@ REAL_B :: ZSPNLT9 (NPROMA)
 REAL_B :: ZUT95   (NPROMA)
 REAL_B :: ZVT95   (NPROMA)
 REAL_B :: ZSPNLT95(NPROMA)
-!     * boundaries:
-REAL_B :: ZOROG5 (NPROMA),ZOROG5L(NPROMA),ZOROG5M(NPROMA)
-REAL_B :: ZOROG  (NPROMA),ZOROGL (NPROMA),ZOROGM (NPROMA)
 !     * other:
 REAL_B :: ZBDT(NPROMA)
 REAL_B :: ZDUM(NPROMA)
@@ -299,7 +292,7 @@ IF(LLREAD) THEN
 ENDIF
 
 IF (LSLAG.AND.(NTRSLTYPE == 1)) THEN
-  CALL RDSLTRAJ(NSTEP,IST,IEND,KSTGLO,IPCT,3,&
+  CALL RDSLTRAJ2(NSTEP,IST,IEND,KSTGLO,IPCT,3,&
    &ZUT95,ZVT95,ZSPNLT95,ZDUM,ZDUM,&
    &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 ENDIF
@@ -314,15 +307,6 @@ CALL GPTF2(IST,IEND,LLFSTEP,&
  &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 
 !        2.3   BOUNDARY CONDITIONS AND MAP FACTOR
-
-DO JROF=IST,IEND
-  ZOROG  (JROF)=_ZERO_
-  ZOROGL (JROF)=_ZERO_
-  ZOROGM (JROF)=_ZERO_
-  ZOROG5 (JROF)=_ZERO_
-  ZOROG5L(JROF)=_ZERO_
-  ZOROG5M(JROF)=_ZERO_
-ENDDO
 
 DO JROF=IST,IEND
   PUT0  (JROF)=PUT0  (JROF)* PGM(JROF)
@@ -398,12 +382,12 @@ IF(LLSHW)THEN
        &-PRCORI(JROF)*PUT0(JROF)&
        &-PSPT0M(JROF)               )
       PB2(JROF,MSLB2SP1,IB2)=ZSPT9(JROF)*ZTE-ZDT*(&
-       &PUT0(JROF)*(PSPT5L(JROF)-ZOROG5L(JROF))&
-       &+  PUT5(JROF)*(PSPT0L(JROF)-ZOROGL(JROF))&
-       &+  PVT0(JROF)*(PSPT5M(JROF)-ZOROG5M(JROF))&
-       &+  PVT5(JROF)*(PSPT0M(JROF)-ZOROGM(JROF))&
-       &+PDIVT0(JROF)*(PSPT5(JROF)-ZOROG5(JROF))&
-       &+PDIVT5(JROF)*(PSPT0(JROF)-ZOROG(JROF))  )
+       &PUT0(JROF)*PSPT5L(JROF)&
+       &+  PUT5(JROF)*PSPT0L(JROF)&
+       &+  PVT0(JROF)*PSPT5M(JROF)&
+       &+  PVT5(JROF)*PSPT0M(JROF)&
+       &+PDIVT0(JROF)*PSPT5(JROF)&
+       &+PDIVT5(JROF)*PSPT0(JROF)  )
     ENDDO
 
 !*        3.1.2   SEMI-IMPLICIT ADJUSTMENT FOR EULERIAN SCHEME.
@@ -474,7 +458,7 @@ IF(LLSHW)THEN
      &,PB2(1,MSLB2URL5,IB2),PB2(1,MSLB2VRL5,IB2)  )
 
     IF (NTRSLTYPE == 2) THEN
-      CALL RDSLTRAJ(NSTEP,IST,IEND,KSTGLO,IPCT,14,ZDUM,ZDUM,ZDUM,&
+      CALL RDSLTRAJ2(NSTEP,IST,IEND,KSTGLO,IPCT,14,ZDUM,ZDUM,ZDUM,&
        &PB1(1,MSLB1U95,IB1),PB1(1,MSLB1V95,IB1),&
        &PB1(1,MSLB1SP95,IB1),PB1(1,MSLB1U05,IB1),&
        &PB1(1,MSLB1V05,IB1),PB1(1,MSLB1SP05,IB1),&
@@ -554,8 +538,6 @@ DO JROF=IST,IEND
     ZSPT9L(JROF)=ZSPT9L(JROF)/ PGM(JROF)
     ZSPT9M(JROF)=ZSPT9M(JROF)/ PGM(JROF)
   ENDIF
-  ZOROGL(JROF)=ZOROGL(JROF)/ PGM(JROF)
-  ZOROGM(JROF)=ZOROGM(JROF)/ PGM(JROF)
 ENDDO
 
 

@@ -11,6 +11,7 @@ USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,SIVP     ,&
             &SIHEG    ,SIHEG2   ,TDT      ,BETADT   ,VESL     ,&
             &XIDT     ,LIMPF
 USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
+USE YOMCST   , ONLY : ROMEGA
 USE YOMGEM   , ONLY : RSTRET
 USE YOMNMIA  , ONLY : LNMIRQ
 USE YOMVAR   , ONLY : LJC
@@ -80,6 +81,7 @@ USE YOMJG    , ONLY : LFGNMI
 !        L.Isaksen 96-12-12 Merged with message passing version.
 !                           Renamed and recoded.
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
+!        C. Temperton 99-09-20: LIMPF option added.
 !     ------------------------------------------------------------------
 #endif
 

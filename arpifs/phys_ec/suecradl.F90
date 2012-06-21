@@ -40,6 +40,7 @@ SUBROUTINE SUECRADL
 !     MODIFICATIONS.
 !     --------------
 !        980317: JJMorcrette  clean-up (NRAD, NFLUX)
+!        990907: JJMorcrette  clean-up RRTM
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -67,19 +68,11 @@ INTEGER_M :: ICOMBUF(NPRGPNS*NPRGPEW)
 CHARACTER*14 CLDBG
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAVE, IBFLEN, IDEF, IDEFA, IDEFB, ierr, IGEO,&
+INTEGER_M :: IAVE, IBFLEN, IDEF, IDEFA, IDEFB, ierr, &
              &ilrecv, ILSEND, IMAXTG, IMOVE, IPE, ircvid, &
              &ircvtg, IRECV, IREM, ISEND, ISUR, ISURA, &
-             &ISURB, ITAG, IUNIT, J, JA, JB, JBB, NCSRADF, &
-             &NLW, NSW, &
+             &ISURB, ITAG, IUNIT, J, JA, JB, JBB, &
              &JJ, IB, IR, IRBLKS, IRPROMABEG, IRPROMAEND
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LECSRAD, LLGEOSE, LLGEOSW, LLGMS, LLINDSA,&
-           &LLMTO, LOIEBCU, LOIOULI, LOISUSH, LONEWSW, &
-           &LOWCAS, LOWCYF
-
-#include "naerad.h"
 
 !     ----------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-SUBROUTINE GAWL(PL,DDL,PW,PEPS,KN,KQUAD,KITER,PMOD)
+SUBROUTINE GAWL(PL,DDL,PW,PEPS,KN,KITER,PMOD)
 
 !**** *GAWL * - Routine to perform the Newton loop
 
@@ -7,7 +7,7 @@ SUBROUTINE GAWL(PL,DDL,PW,PEPS,KN,KQUAD,KITER,PMOD)
 !           Find 0 of Legendre polynomial with Newton loop
 !**   Interface.
 !     ----------
-!        *CALL* *GAWL(PL,DDL,PW,PEPS,KN,KQUAD,KITER,PMOD)
+!        *CALL* *GAWL(PL,DDL,PW,PEPS,KN,KITER,PMOD)
 
 !        Explicit arguments :
 !        --------------------
@@ -16,7 +16,6 @@ SUBROUTINE GAWL(PL,DDL,PW,PEPS,KN,KQUAD,KITER,PMOD)
 ! PW     Gaussian weight
 ! PEPS   0 of the machine
 ! KN     Truncation
-! KQUAD  Quadrature
 ! KITER  Number of iterations
 ! PMOD   Last modification
 
@@ -55,7 +54,6 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KITER
 INTEGER_M :: KN
-INTEGER_M :: KQUAD
 
 !     DUMMY REAL SCALARS
 REAL_B :: PEPS
@@ -91,16 +89,16 @@ IFLAG=0
 
 DO JTER=1,ITEMAX+1
   KITER=JTER
-  CALL CPLEDN(KN,IDBLE,ZX,DLX,IFLAG,KQUAD,ZW,ZXN,DLXN,PMOD)
+  CALL CPLEDN(KN,IDBLE,ZX,DLX,IFLAG,ZW,ZXN,DLXN,PMOD)
   ZX=ZXN
   DLX=DLXN
 
-  IF(IFLAG == 1) GOTO 213
+  IF(IFLAG == 1) EXIT
   IF(IDBLE == 1.AND.ABS(PMOD) <= PEPS*1000._JPRB) IFLAG=1
   IF(ABS(PMOD) <= PEPS*1000._JPRB) IDBLE=1
 
 ENDDO
-213 CONTINUE
+
 PL=ZXN
 DDL=DLXN
 PW=ZW

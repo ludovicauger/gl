@@ -13,10 +13,13 @@ SUBROUTINE FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !        of fields.
 !        Numbering of the points (I is the interpolation point):
 
+!                      13      5       6      14
 
-!                             1        2       
+!                      7       1       2       8
 !                                 (I)
-!                             3        4 
+!                      9       3       4      10
+
+!                      15     11      12      16
 
 !        Special case of "missing points" : 
 !        should any surrounding point be missing, then the nearest "non-missing"
@@ -53,7 +56,7 @@ SUBROUTINE FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !         KBOX     : index of the subdomain each point belongs.
 !                    Used for for pp. of stretched filtred derivatives.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (n³1, 3)
+!                    4 points (n³13, 7, 9, 15)
 !         PW       : weights for interpolations.
 !         LDMASK   : logical mask : .TRUE. => no computation
 !         PBUF     : buffer which contain the fields to interpolate.
@@ -90,25 +93,28 @@ SUBROUTINE FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-09-07 from FPINT12
-!     ------------------------------------------------------------------
+!       Modified  : 2000-03-01 by  Jaouad Boutahar (Debug bilinear interpolation) 
+!     -----------------------------------------------------------------------
+!
 #endif
 
 
 #include "tsmbkind.h"
 
+USE YOMSC2   , ONLY : NFPWIDE
+
 IMPLICIT NONE
 
 
 !     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPL0
 INTEGER_M :: JPW
 
-PARAMETER(JPW=4, JPL0=2)
+PARAMETER(JPW=4)
 
 INTEGER_M, INTENT(IN) :: KFIELDS, KFLDROW, KFLDSIZB
 INTEGER_M, INTENT(IN) :: KGPST, KGPEND, KFPROMA, KDER(KFIELDS)
 INTEGER_M, INTENT(IN) :: KFLDBUF, KFLDOFF, KBOX(KFPROMA)
-INTEGER_M, INTENT(IN) :: KL0(KFPROMA,JPL0)
+INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 LOGICAL, INTENT(IN) :: LDMISS(KFIELDS)
 LOGICAL, INTENT(IN) :: LDNRST(KFIELDS), LDMASK(KFIELDS)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,JPW), PBUF(KFLDSIZB*KFLDBUF)
@@ -132,6 +138,13 @@ REAL_B :: ZEPS
 
 !     ------------------------------------------------------------------
 
+!*    0. CHECK DIMENSIONS
+!        ----------------
+
+IF (NFPWIDE /= 3) THEN
+  CALL ABOR1('FPINT12 : ERROR NFPWIDE')
+ENDIF
+
 !*    1. SET FIELDS ADRESSES IN INPUT BUFFER
 !        -----------------------------------
 
@@ -143,21 +156,21 @@ IF (KFLDBUF < IADDFLD(KFIELDS)+KDER(KFIELDS)) THEN
   CALL ABOR1('FPINT12 : INTERNAL ERROR IADDFLD')
 ENDIF
 
-
-!         ----------------------------------
+!*    2. FIND NEAREST POINT
+!       -------------------
 
 DO JF = 1, KFIELDS
   IF (LDNRST(JF)) THEN
     DO JI=KGPST,KGPEND
       IMAX=MAXLOC(PW(JI,1:JPW))
       IF     (IMAX(1) == 1) THEN
-        INRST(JI)=KL0(JI,1)+1
-      ELSEIF (IMAX(1) == 2) THEN
-        INRST(JI)=KL0(JI,1)+2
-      ELSEIF (IMAX(1) == 3) THEN
         INRST(JI)=KL0(JI,2)+1
-      ELSEIF (IMAX(1) == 4) THEN
+      ELSEIF (IMAX(1) == 2) THEN
         INRST(JI)=KL0(JI,2)+2
+      ELSEIF (IMAX(1) == 3) THEN
+        INRST(JI)=KL0(JI,3)+1
+      ELSEIF (IMAX(1) == 4) THEN
+        INRST(JI)=KL0(JI,3)+2
       ENDIF
     ENDDO
     EXIT
@@ -188,18 +201,18 @@ DO JF = 1, KFIELDS
 
   IF (.NOT.LDNRST(JF)) THEN
     DO JI=KGPST,KGPEND
-      PROW(JI,JF)=( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,1)+1)&
-       &+ PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,1)+2)&
-       &+ PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,2)+1)&
-       &+ PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,2)+2) )
+      PROW(JI,JF)=( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+       &+ PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
+       &+ PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
+       &+ PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2) )
     ENDDO
     IF (LDMISS(JF)) THEN
       ALLOCATE(ZBUF(KFPROMA,JPW))
       DO JI=KGPST,KGPEND
-        ZBUF(JI, 1)=PBUF(IADD(JI)+KL0(JI,1)+1)
-        ZBUF(JI, 2)=PBUF(IADD(JI)+KL0(JI,1)+2)
-        ZBUF(JI, 3)=PBUF(IADD(JI)+KL0(JI,2)+1)
-        ZBUF(JI, 4)=PBUF(IADD(JI)+KL0(JI,2)+2)
+        ZBUF(JI, 1)=PBUF(IADD(JI)+KL0(JI,2)+1)
+        ZBUF(JI, 2)=PBUF(IADD(JI)+KL0(JI,2)+2)
+        ZBUF(JI, 3)=PBUF(IADD(JI)+KL0(JI,3)+1)
+        ZBUF(JI, 4)=PBUF(IADD(JI)+KL0(JI,3)+2)
       ENDDO
       ALLOCATE(ZPROD(KFPROMA))
       ZPROD(:)=_ONE_
@@ -221,7 +234,6 @@ DO JF = 1, KFIELDS
       PROW(JI,JF) = PBUF(IADD(JI)+INRST(JI))
     ENDDO
   ENDIF
-
 ENDDO
 !     ------------------------------------------------------------------
 

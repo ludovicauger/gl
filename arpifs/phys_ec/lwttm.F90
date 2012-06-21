@@ -54,6 +54,7 @@ SUBROUTINE LWTTM ( KIDIA, KFDIA, KLON, PGA  , PGB, PUU1 , PUU2 , PTT        )
 !     --------------
 !        ORIGINAL : 88-12-15
 !        97-04-18 JJ Morcrette        Revised continuum
+
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"

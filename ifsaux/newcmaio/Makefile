@@ -94,7 +94,7 @@ $(OBJLIB): $(OBJS)
 # Rules
 
 .c.o:
-	$(CC) $(CCFLAGS) $(CCINCL) $<
+	$(CC) $(CCFLAGS) $(CCINCL) $(CP_OPT) $<
 
 .F.o:
 	$(FC) $(FFLAGS) $(CCINCL) $<

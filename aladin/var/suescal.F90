@@ -18,7 +18,7 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPSPD
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT, SCALP_DV,SCALPSQRT_DV
-USE YOMLCZ   , ONLY : NLANNORM ,LSCALC
+USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC
 USE YOM_DISTRIBUTED_VECTORS
 USE YEMECAIN , ONLY : ECAININ
 USE YOMVAR   , ONLY : LJCDFI
@@ -68,6 +68,7 @@ USE YOMVAR   , ONLY : LJCDFI
 !        Modified : 99-05-31 C. Fischer non-hydrostatic norms
 !        Modified : 99-08-02 C. Fischer Jc-DFI scalar product setup
 !        Modified : 99-10-12 C. Fischer correct call to ewrtsv+new norm "3"
+!        Modified : 00-05-18 C. Fischer add q-term in total energy for e601
 !     ------------------------------------------------------------------
 #endif
 
@@ -95,7 +96,8 @@ SPVB(:)=_ONE_
 
 
 !     Energy in configuration 601 - Modification Roberto Buizza
-!     - if NLANNORM=1 norm=totall energy
+!     C. Fischer
+!     - if NLANNORM=1 norm=wet (601)/dry(801) total energy
 !     - if NLANNORM=2 norm=kinetic energy
 !     - if NLANNORM=3 norm=squared vorticity
 !     12/10/99
@@ -123,11 +125,15 @@ IF((NCONF == 101.AND..NOT.LGUESS).OR.&
         IF(NCONF == 601) THEN
           IF(NLANNORM == 1) THEN
             SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
+            SPQ(JLEV,INM)=COEQTERM*ZMFACT &
+              &*( (RLVTT**2)/(RCPD*SITR) )&
+              &*SIDELP(JLEV)/_TWO_
             IF (LNHDYN) THEN
               SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(JLEV)/_TWO_
             ENDIF
           ELSEIF(NLANNORM == 2) THEN
             SPT(JLEV,INM)=_ZERO_
+            SPQ(JLEV,INM)=_ZERO_
             IF (LNHDYN) THEN
               SPSPD(JLEV,INM)=_ZERO_
             ENDIF
@@ -135,12 +141,12 @@ IF((NCONF == 101.AND..NOT.LGUESS).OR.&
             SPVOR(JLEV,INM)=ZMFACT*SIDELP(JLEV)/_TWO_
             SPDIV(JLEV,INM)=_ZERO_
             SPT(JLEV,INM)=_ZERO_
+            SPQ(JLEV,INM)=_ZERO_
             IF (LNHDYN) THEN
               SPSVD(JLEV,INM)=_ZERO_
               SPSPD(JLEV,INM)=_ZERO_
             ENDIF
           ENDIF
-          SPQ(JLEV,INM)=_ZERO_
         ELSEIF(NCONF == 801) THEN
           SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
           IF (LNHDYN) THEN

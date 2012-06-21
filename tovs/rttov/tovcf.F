@@ -91,6 +91,8 @@ C*******************************************************************************
 C  1.  READ TRANSMISSION COEFFICIENTS,GAMMAS,WAVENUMBERS   ETC                             *
 C************************************************************************************
 C
+      BCON1(:,:)=1.
+      BCON2(:,:)=1.
       INSAT = MSAT
       ILEV = JPLEV
       IFOUND = 0
@@ -341,6 +343,11 @@ C
 915   FORMAT(3(1X,F7.2),4(1X,E10.4)) 
 C
 C
+      DO 405 JJJ=1,JPCH
+      DO 406 JJK=1,JPNSAT
+        IF(TC2(JJJ,JJK).EQ.0.) TC2(JJJ,JJK)=1.0
+ 406  CONTINUE
+ 405  CONTINUE
 C*****************************************************************************
 C*     COMPUTE ALL TOVS SPECIFIC CONSTANTS/COEFFS   
 C*****************************************************************************                                                                         *
@@ -351,6 +358,7 @@ C
       DO 430 JSAT=INSAT + 1, INSAT + KNSAT
       MCHUS = 0
       DO 410 JCH=1,ICH(JSAT)
+	   IF(WVNUM(JCH,JSAT)==0.) WVNUM(JCH,JSAT)=1.
            BCON1(JCH,JSAT)=ZPCON1*WVNUM(JCH,JSAT)**3
            BCON2(JCH,JSAT)=ZPCON2*WVNUM(JCH,JSAT)
            IF(STATUS(JCH,JSAT).EQ.1)THEN

@@ -11,7 +11,7 @@ USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
             &VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,&
             &RSTRET   ,VP00
-USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
+USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NCONF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMOP    , ONLY : CFNPL    ,CFNISH   ,CFNGSH    ,CFNRF    ,&
@@ -51,10 +51,10 @@ USE YEMGEO   , ONLY : LMAP
 !                 8 = Surface analysis
 !                 9 = coupling file
 
-!                10 = source climatological file 
-!                17 = climatological file
-!                18 = climatological file
-!                19 = climatological file
+!                10 = source climatology file (unique)
+!                17 = source climatology file #1
+!                18 = source climatology file #2
+!                19 = climatology file
 
 !                30 = cumulated fluxes file
 
@@ -99,6 +99,9 @@ USE YEMGEO   , ONLY : LMAP
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !          - removal of LRPOLE in 'CALL CHIEN'.
 !        R. El Khatib : 98-12-16 : Coupling files and other missing cases
+!        R. El Khatib : 00-02-17 : non-fatal cases(KFILE=4,17 or 18)
+!        00-04-05: C. Fischer+C. Soci: bypass the conflict in model versus
+!          file date for Aladin conf 801(same old problem as in cy19t1)
 !     ------------------------------------------------------------------
 #endif
 
@@ -251,11 +254,9 @@ ENDIF
 
 !*    2.1  CHECK FILE EXISTENCE
  
-IF (KFILE == 4) THEN
-  INQUIRE(FILE=CLFN,EXIST=LLEXIST)
-  IF (.NOT.LLEXIST) THEN
-    WRITE(NULOUT,*)' FILE FOR BLENDING IS MISSING !!'
-    WRITE(NULOUT,*)' *** ABORT BLENDING ***'
+INQUIRE(FILE=CLFN,EXIST=LLEXIST)
+IF (.NOT.LLEXIST) THEN
+  IF (KFILE == 4 .OR. KFILE == 17 .OR. KFILE == 18) THEN
     KUNTIN=-999
     RETURN
   ENDIF
@@ -377,7 +378,11 @@ ELSE
             WRITE(NULOUT,*) ' *** LMAP=.FALSE. => NO ABORT ***'
           ENDIF
         ELSE
-          CALL ABOR1('OPENFA : ABOR1 CALLED')
+	  IF(NCONF==801) THEN
+            WRITE(NULOUT,*)' BEWARE: CONF 801 BYPASSES THIS CONFLICT '
+          ELSE
+            CALL ABOR1('OPENFA : ABOR1 CALLED')
+	  ENDIF 
         ENDIF
       ENDIF
     ENDIF

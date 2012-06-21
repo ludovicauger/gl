@@ -5,7 +5,7 @@ SUBROUTINE CUDDRAFN &
    &, PGEO,     PGEOH,    PAPH,     PRFL &
    &, PTD,      PQD,      PUD,      PVD,      PMFU &
    &, PMFD,     PMFDS,    PMFDQ,    PDMFDP &
-   &, PDMFDE                              )
+   &, PDMFDE,   pmfdde_rate )
 
 !          THIS ROUTINE CALCULATES CUMULUS DOWNDRAFT DESCENT
 
@@ -133,6 +133,10 @@ REAL_B :: ZBUO, ZBUOYZ, ZDMFDP, ZDZ, ZENTR, ZMFDQK,&
           &ZMFDSK, ZMFDUK, ZMFDVK, ZQDDE, ZQEEN, ZRAIN, &
           &ZSDDE, ZSEEN, ZZENTR
 
+!     LOCAL 3D DIAGNOSTICS FOR ERA40
+REAL_B :: pmfdde_rate(klon,klev)     ! DD detrainmnet rate
+REAL_B :: zrho                       ! density
+REAL_B :: zdelz                      ! layer thickness
 
 
 !----------------------------------------------------------------------
@@ -260,7 +264,41 @@ DO JK=3,KLEV
       ZBUOY(JL)=ZBUOY(JL)+ZBUOYZ*ZDZ
       ZOENTR(JL)=RG*ZBUOYZ*_HALF_/(_ONE_+ZBUOY(JL))
     ENDIF
+  
+! calculate downdraught detrainment rates
+
+  if (jk < klev ) then
+  
+! calculate downdraught detrainment rate for level jk-1
+
+   if ( abs(pmfd(jl,jk-1)) > _ZERO_ )then
+    zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
+    zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
+    pmfdde_rate(jl,jk-1)=ZDMFDE(JL)/(pmfd(jl,jk-1)*zdelz)
+   end if
+   
+  else
+
+! calculate downdraught detrainmnet rate for level jk-1
+! and level jk (assuming zero mass lfux at surface)
+
+   if ( abs(pmfd(jl,jk-1)) > _ZERO_ )then
+    zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
+    zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
+    pmfdde_rate(jl,jk-1)=ZDMFDE(JL)/(pmfd(jl,jk-1)*zdelz)
+   end if
+   
+   if ( abs(pmfd(jl,jk)) > _ZERO_ )then
+    zrho=paph(jl,jk)/(rd*PTENH(JL,JK))
+    zdelz=(PAPH(JL,JK+1)-PAPH(JL,JK))/(rg*zrho)
+    pmfdde_rate(jl,jk)=_ONE_ / zdelz
+   end if
+   
+  end if
+  
   ENDDO
+  
+  
   IF(LMFDUDV) THEN
     DO JL=KIDIA,KFDIA
       IF(LLO2(JL).AND.PMFD(JL,JK) < _ZERO_) THEN

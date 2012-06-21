@@ -1,9 +1,7 @@
 MODULE YOEVEG
 
+
 #include "tsmbkind.h"
-
-USE PARDIM
-
 
 IMPLICIT NONE
 
@@ -13,6 +11,7 @@ SAVE
 !**    ** *YOEVEG* CONTAINS CONSTANTS VEGETATION PARAMETERS
 !       ----------------------------------------------------------------
 
+INTEGER_M :: NVTYPES
 REAL_B :: RCVA
 REAL_B :: RCVB
 REAL_B :: RCVC
@@ -28,12 +27,26 @@ REAL_B :: RVZ0SN
 REAL_B :: RCEPSW
 REAL_B :: REPSR
 REAL_B :: REPEVAP
+REAL_B :: RLHAERO
+REAL_B :: RLHAEROS
 
-REAL_B :: RVROOTSA(JPCSS)
+REAL_B,ALLOCATABLE :: RVLAMSK(:)
+REAL_B,ALLOCATABLE :: RVLAMSKS(:)
+REAL_B,ALLOCATABLE :: RVTRSR(:)
+
+REAL_B,ALLOCATABLE :: RVRSMIN(:)
+REAL_B,ALLOCATABLE :: RVHSTR(:)
+REAL_B,ALLOCATABLE :: RVLAI(:)
+REAL_B,ALLOCATABLE :: RVCOV(:)
+
+REAL_B,ALLOCATABLE :: RVROOTSA(:,:)
+
+
 !*     *YOEVEG* CONTAINS VEGETATION PARAMETERS,
 !     USED IN *VDF...* AND *SRF...*.
 
 !     A.C.M. BELJAARS      E.C.M.W.F.    14/12/89
+!     INTRODUCTION OF TILES    ACMB       5/01/99
 
 !     NAME        TYPE     DESCRIPTION
 !     ----        ----     -----------
@@ -52,9 +65,24 @@ REAL_B :: RVROOTSA(JPCSS)
 !                           CONTRIBUTING TO P.A.R.
 !     *RVINTER*   REAL     *EFFICIENCY OF INTERCEPTION OF PRECIPITATION
 !     *RVZ0SN*    REAL     *FRACTION OF VEGETATION COVERED BY SNOW
-!     *RCEPSW*     REAL     *MINIMUM RELATIVE HUMIDITY
+!     *RCEPSW*    REAL     *MINIMUM RELATIVE HUMIDITY
 !     *REPSR*     REAL     *MINIMUM VALUE FOR SHORT WAVE RADIATION IN
-!                          THE CANOPY RESISTANCE COMPUTATION
+!                           THE CANOPY RESISTANCE COMPUTATION
 !     *REPEVAP*   REAL     *MINIMUM ATMOSPHERIC DEMAND
+!     *RLHAERO*   REAL     *Unstable Aerodyn. lambda between high canopy and surface
+!     *RLHAEROS*  REAL     *Stable Aerodyn. lambda between high canopy and surface
+
+! TILE PARAMETERS:
+!     *NVTYPES*   INTEGER  *Number of vegetation (surface cover) types
+!     *RVLAMSK*   REAL     *SKIN LAYER CONDUCT. FOR EACH TILE (unstable)
+!     *RVLAMSKS*  REAL     *SKIN LAYER CONDUCT. FOR EACH TILE (stable)
+!     *RVTRSR*    REAL     *TRANSMISSION OF NET SOLAR RAD. THROUGH VEG.
+! VEGETATION TYPE PARAMETERS:
+!     *RVRSMIN*   REAL     *MIN STOMATAL RESISTANCE FOR EACH VEG. TYPE (S/M)
+!     *RVHSTR*    REAL     *HUMIDITY STRESS FUNCTION PARAMETER (M/S MBAR)
+!     *RVLAI*     REAL     *LEAF AREA INDEX
+!     *RVCOV*     REAL     *VEGETATION COVER FOR EACH TYPE
+!     *RVROOTSA*  REAL     *PERCENTAGE OF ROOTS IN EACH SOIL LAYER 
+
 !     ------------------------------------------------------------------
 END MODULE YOEVEG

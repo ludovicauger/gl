@@ -42,6 +42,7 @@ SUBROUTINE COSJR
 !       Modified M.Hamrud   : 95-10-30 removed CLCONF
 !       Modified L.Isaksen  : 96-04-04 Adapted for Message Passing
 !       Modified E.Holm     : 97-12-01 Ozone included
+!       Modified F.Bouttier : 99-10-30 Fix L801TL cost-function computation
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -59,6 +60,7 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
             &SP7O3    ,SPSP     ,SP5SP    ,SP7SP
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,LZOWA
+USE YOMVRTL  , ONLY : L801TL
 USE YOMOP    , ONLY : CFNPT0
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
@@ -99,24 +101,36 @@ IREP=0
 !*       2. COMPUTATION OF THE COST FUNCTION AND ITS GRADIENT.
 !           -------------------------------------------------
 
-!                  compute Xfcast - Xref
+!                           save current model state
 ZSPVOR(:,:)=SPVOR(:,:)
-SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)
 ZSPDIV(:,:)=SPDIV(:,:)
-SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
-ZSPT(:,:)=SPT(:,:)
-SPT(:,:)=SP5T(:,:)-SP7T(:,:)
-ZSPQ(:,:)=SPQ(:,:)
-SPQ(:,:)=SP5Q(:,:)-SP7Q(:,:)
-IF (LSPO3) THEN
-  ZSPO3(:,:)=SPO3(:,:)
-  SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)
+ZSPT(:,:)  =SPT(:,:)
+ZSPQ(:,:)  =SPQ(:,:)
+IF (LSPO3)   ZSPO3(:,:)=SPO3(:,:)
+IF (NPSP==1) ZSPSP(:)=SPSP(:)
+
+!                          compute dX - Xfcast - Xref
+!                       This only works at the end of the integration,
+!                       because spvor has not been touched since cnt3tl.
+IF (L801TL) THEN
+  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)+SPVOR(:,:)
+  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)+SPDIV(:,:)
+  SPT(:,:)=  SP5T(:,:)-SP7T(:,:)+SPT(:,:)
+  SPQ(:,:)=  SP5Q(:,:)-SP7Q(:,:)+SPQ(:,:)
+  IF (LSPO3)   SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)+SPO3(:,:)
+  IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)+SPSP(:)
+
+!                          or, compute X - Xref (works at any time)
+ELSE
+  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)
+  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
+  SPT(:,:)=  SP5T(:,:)-SP7T(:,:)
+  SPQ(:,:)=  SP5Q(:,:)-SP7Q(:,:)
+  IF (LSPO3)   SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)
+  IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)
 ENDIF
 
-IF (NPSP == 1) THEN
-  ZSPSP(:)=SPSP(:)
-  SPSP(:)=SP5SP(:)-SP7SP(:)
-ENDIF
+!                          
 !                  Mask Operator
 IF(LOCNORM) THEN
   CALL STEPO  ('0K0000000')

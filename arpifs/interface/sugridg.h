@@ -1,6 +1,5 @@
 SUBROUTINE SUGRIDG(KFILE,KDEB2,KFIN,KGP,PFIELD,PSPOR,LDINOR,LDSPOR)
 
-
 #include "tsmbkind.h"
 
 USE YOEWCOU  , ONLY : LWCOU    ,LWCOU2W
@@ -80,6 +79,7 @@ USE YOMMPI   , ONLY : MINTET
 !        Modified : 95-01-25 M.Hamrud (use PBGRIB instead of BUFFER IN)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of obsolete arguments in 'CALL MODGRIN'.
+!        Modified : 99-03-26 J. Teixeira (Surface tiling)
 !     ------------------------------------------------------------------
 #endif
 

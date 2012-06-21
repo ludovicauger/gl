@@ -35,6 +35,7 @@ SUBROUTINE WMOVIEDM (CDCOMM,KLEV,PFPDAT,KPARAM,KTYP)
 !         - removal of the last argument (.TRUE.) in 'CALL DIWRGRID'.
 !        Phasing  :  98-12-13 M. Zitouni:Removed LMESSP,NSTAGP,NLOENG because
 !                                        they were not used.
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -72,7 +73,7 @@ INTEGER_M,POINTER :: KGLEV(:)
 SAVE KGLEV,ZWRKG,CLCOMM
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIMG, IFLD, IOPROC, IROF, J, JLEV
+INTEGER_M :: IFLD, IOPROC, IROF, J, JLEV
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLOPEN
@@ -113,7 +114,6 @@ ENDIF
 ZEPS=EPSILON(_ONE_)*100._JPRB
 IBITS=16
 ICOMPRESS=0
-IDIMG=NDLON*(NDGLG+2)
 IF (KTYP == 0) THEN
   IOPROC=NAGDIO(1,KPARAM)
   CALL SPEREE (1,1,PFPDAT,ZWRK)
@@ -129,7 +129,7 @@ ELSE
   DO IFLD=1,KPARAM
     IOPROC=NAGDIO(1,IFLD)
     IF (MYPROC == IOPROC) THEN
-      CALL DIWRGRID(IOPROC,KPARAM,1,IDIMG,ZWRKG(1,IFLD))
+      CALL DIWRGRID(IOPROC,KPARAM,1,NGPTOTG,ZWRKG(1,IFLD))
       ZMIN=ZWRKG(1,IFLD)
       ZMAX=ZMIN
       ZMIN=MIN(ZMIN,MINVAL(ZWRKG(1:NGPTOTG,IFLD)))

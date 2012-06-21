@@ -59,6 +59,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !     --------------
 !        ORIGINAL : 98-08-03 R. El Khatib
 !        Modified : 99-01-06 Substantial rewrite from wrsfpsm/dm
+!        Modified : 00-01-10 D.Dent : pass first dimension to FPSPNORM
 !    R. El Khatib : 99-12-23 Change arg. to PREPACKA and GATHFLNM
 !     --------------------------------------------------------------------------
 #endif
@@ -183,7 +184,7 @@ IF (IFIELDST > 0) THEN
 
   IF (LFPNORM) THEN
     ALLOCATE(ZAVEG(IFIELDST))
-    CALL FPSPNORM(ZSPAD,IFIELDST,IOUTPROC,ZAVEG)
+    CALL FPSPNORM(ZSPAD,IFIELDST,IFIELDST,IOUTPROC,ZAVEG)
   ENDIF
 
 !*      2.4 TRANSPOSE THE WAVE-DISTRIBUTED SET OF FIELDS TO THE FIELD-DISTRIBUTED SET OF SPECTRA
@@ -266,7 +267,7 @@ IF (IFIELDST > 0) THEN
     IF (LLEXIST) THEN
       IFILE=0
       CALL OPENFPFA(1,IULFP(1),CLFPFN(1),IFILE,IDATEF,&
-       &ILEN,LLFICP,.FALSE.)
+       &ILEN,ILEN,LLFICP,.FALSE.)
     ELSE
       CALL NEWFA(INBARP,CLFPCA(1),IULFP(1),CLFPFN(1),LLIMST,INIMES,&
        &CFPIDEN,IDATEF)

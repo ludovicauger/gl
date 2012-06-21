@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACCONV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
@@ -117,7 +118,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
             &RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
             &RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
             &RGAMD
-USE YOMPHY0  , ONLY : ECMNP    ,USDMLT
+USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,USDMLT
 USE YOMPHY2  , ONLY : TSPHY
 
 
@@ -174,7 +175,7 @@ REAL_B :: ZCORIN, ZCPSMD, ZCPVMD, ZCPVMS, ZCPVMW, ZCPWMD,&
           &ZEPS7, ZESP, ZEW, ZFCORQ, ZFMDQ, ZFMDS, ZFMDU, &
           &ZFMDV, ZFTOTQ, ZFTOTS, ZGDT, ZGDTI, ZINSTA, &
           &ZIV, ZIV1, ZMSEP, ZMSEPR, ZRVMD, ZTI, ZTQ, &
-          &ZZQW
+          &ZZQW, ZZVAL
 
 
 
@@ -907,8 +908,8 @@ IF (ITOP < KLEV+1) THEN
 !     THE SURFACE .
 
   DO JLON=KIDIA,KFDIA
-    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,SIGN(_ONE_,(PFPLCL(JLON,KLEV)&
-     &+PFPLCN(JLON,KLEV))))
+    ZZVAL=PFPLCL(JLON,KLEV)+PFPLCN(JLON,KLEV)-SCO
+    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,-SIGN(_ONE_,_ZERO_-ZZVAL))
   ENDDO
   DO JLEV=ITOP,KLEV
     DO JLON=KIDIA,KFDIA

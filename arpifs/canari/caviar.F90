@@ -5,6 +5,7 @@ SUBROUTINE CAVIAR (KOPT)
 
 !  auteur        : P.Moll 01/92
 !  modifications : P.Moll 01/93, V.Casse 10/93, Ph.Caille 04/96
+!                : FT 06/00 cas DM code
 !-----------------------------------------------------------------------
 !  Sequence d'appel     : CALL CAVIAR ( KOPT )
 !  ----------------
@@ -24,7 +25,7 @@ SUBROUTINE CAVIAR (KOPT)
 !  -------------------
 !  Sous-programme amont : CANARI
 !  --------------------
-!  Sous-programmes aval :
+!  Sous-programmes aval : CASND1
 !  --------------------
 !  COMMON utilises      : QAKEKI
 !  ---------------        YOMMVO   - YOMOBSET - YOMDIM
@@ -39,13 +40,14 @@ USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
 USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,&
-            &NCMOTP   ,NCMNLV   ,NCMLAT   ,NCMTLA
+            &NCMOTP   ,NCMNLV   ,NCMLAT   ,NCMTLA   ,NCMSTD
 USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMRBPIO
 USE YOMVNMB  , ONLY : NVNUMB
 USE QAKEKI   , ONLY : NCQFCO   ,NCUPS    ,NCUUVT   ,NCUHU    ,&
             &NCUT2M   ,NCUH2M   ,NCUV10   ,NCURR    ,NCUSST
-USE YOMCT0   , ONLY : LELAM
+USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
+USE YOMMP    , ONLY : MYPROC
 
 
 IMPLICIT NONE
@@ -55,19 +57,20 @@ IMPLICIT NONE
 INTEGER_M :: KOPT
 
 
-
-INTEGER_M ::   IUTILT(9)
-INTEGER_M ::   IUTI(18,10,16,5),ITOT(18,10,16,5),IDIS(18,10,16,5)
-INTEGER_M ::   IUTIT(18,10,16),ITOTT(18,10,16),IDIST(18,10,16)
-INTEGER_M ::   IUTITT(18,10),ITOTTT(18,10),IDISTT(18,10)
-INTEGER_M ::   IUTITTT(10),ITOTTTT(10),IDISTTT(10)
-REAL_B ::      ZPRESS(15)
+INTEGER_M :: IUTILT(9)
+INTEGER_M :: IUTI(18,10,16,5),ITOT(18,10,16,5),IDIS(18,10,16,5)
+INTEGER_M :: IUTIT(18,10,16),ITOTT(18,10,16),IDIST(18,10,16)
+INTEGER_M :: IUTITT(18,10),ITOTTT(18,10),IDISTT(18,10)
+INTEGER_M :: IUTITTT(10),ITOTTTT(10),IDISTTT(10)
+INTEGER_M :: ITTTTL(3),ITTTL(10,3),ITTL(18,10,3),ITL(18,10,16,3),IL(18,10,16,5,3)
+INTEGER_M :: ITTTTG(3),ITTTG(10,3),ITTG(18,10,3),ITG(18,10,16,3),IG(18,10,16,5,3)
+REAL_B ::    ZPRESS(15)
 CHARACTER CLNOM(18)*34,CLTYPO(10)*13,CLPRE(16)*34,CLZON(5)*34
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IADO, IADW, ICMBLN, ICMHLN, ICQFCO, ICQUTIL,&
-             &IDISTTTT, IFLG, ILA, ILFW, ILRIW, INLV, IPP, &
-             &ITOTTTTT, ITYP, IUTITTTT, IVNM, IVVNM, JA, &
+             &IDIM, IDISTTTT, IFLG, IHALO, ILA, ILFW, ILRIW, INLV, IPP,&
+             &ISTD, ITOTTTTT, ITYP, IUTITTTT, IVNM, IVVNM, JA,&
              &JIPP, JJ, JOBS, JT, JW, JZ
 
 !     LOCAL REAL SCALARS
@@ -173,6 +176,12 @@ IUTITTTT = 0
 DO JOBS = 1 , NOBTOT
   IADO  = MOBPNT(JOBS)
   IF ( LELAM .AND. ROBSAR(IADO+NCMTLA) == RMDI ) CYCLE
+! Retrait du halo dans le cas distribue sur plusieurs procs
+  IF (LMESSP.AND.NPROC > 1) THEN
+    ISTD = INTREA(ROBSAR(IADO+NCMSTD))
+    IHALO = KBITLU(ISTD,9,1)
+    IF (IHALO == 1) CYCLE
+  ENDIF
   ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
   ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
   ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
@@ -218,9 +227,8 @@ DO JOBS = 1 , NOBTOT
     IUTILT(7) = KBITLU(IFLG,NCUV10,1)
     IUTILT(8) = KBITLU(IFLG,NCUSST,1)
     IUTILT(9) = KBITLU(IFLG,NCURR,1)
-    IUTILT(4) = MAX(IUTILT(1),IUTILT(2),IUTILT(3),&
-     &IUTILT(5),IUTILT(6),IUTILT(7),&
-     &IUTILT(8),IUTILT(9))
+    IUTILT(4) = MAX(IUTILT(1),IUTILT(2),IUTILT(3),IUTILT(5),&
+               &IUTILT(6),IUTILT(7),IUTILT(8),IUTILT(9))
     ICQUTIL   = IUTILT(KOPT)
     ICQFCO    = KBITLU(IFLG,NCQFCO,1)
 
@@ -256,6 +264,56 @@ DO JOBS = 1 , NOBTOT
   ENDDO
 
 ENDDO
+
+! Dans le cas distribue sur plusieurs processeurs, seul un processeur
+! va faire les statistiques, les autres se contentent de lui envoyer
+! leurs calculs intermediaires
+
+IF (LMESSP.AND.NPROC > 1) THEN
+  ITTTTL(1)     = IUTITTTT
+  ITTTTL(2)     = IDISTTTT
+  ITTTTL(3)     = ITOTTTTT
+  ITTTL(:,1)    = IUTITTT
+  ITTTL(:,2)    = IDISTTT
+  ITTTL(:,3)    = ITOTTTT
+  ITTL(:,:,1)   = IUTITT
+  ITTL(:,:,2)   = IDISTT
+  ITTL(:,:,3)   = ITOTTT
+  ITL(:,:,:,1)  = IUTIT
+  ITL(:,:,:,2)  = IDIST
+  ITL(:,:,:,3)  = ITOTT
+  IL(:,:,:,:,1) = IUTI
+  IL(:,:,:,:,2) = IDIS
+  IL(:,:,:,:,3) = ITOT
+  IDIM = SIZE(ITTTTL)
+  CALL CASND1(ITTTTL,ITTTTG,IDIM,40)
+  IDIM = SIZE(ITTTL)
+  CALL CASND1(ITTTL,ITTTG,IDIM,41)
+  IDIM = SIZE(ITTL)
+  CALL CASND1(ITTL,ITTG,IDIM,42)
+  IDIM = SIZE(ITL)
+  CALL CASND1(ITL,ITG,IDIM,43)
+  IDIM = SIZE(IL)
+  CALL CASND1(IL,IG,IDIM,44)
+
+  IF (MYPROC /= 1) GOTO 500
+
+  IUTITTTT = ITTTTG(1)
+  IDISTTTT = ITTTTG(2)
+  ITOTTTTT = ITTTTG(3)
+  IUTITTT  = ITTTG(:,1)
+  IDISTTT  = ITTTG(:,2)
+  ITOTTTT  = ITTTG(:,3)
+  IUTITT   = ITTG(:,:,1)
+  IDISTT   = ITTG(:,:,2)
+  ITOTTT   = ITTG(:,:,3)
+  IUTIT    = ITG(:,:,:,1)
+  IDIST    = ITG(:,:,:,2)
+  ITOTT    = ITG(:,:,:,3)
+  IUTI     = IG(:,:,:,:,1)
+  IDIS     = IG(:,:,:,:,2)
+  ITOT     = IG(:,:,:,:,3)
+ENDIF
 
 !--------------------------------------------------------------------
 !  - 3 -  Impressions des diagnostics

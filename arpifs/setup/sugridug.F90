@@ -49,6 +49,7 @@ SUBROUTINE SUGRIDUG(KFILE)
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !        E.Holm    : 98-11-06 Ozone included in internal interpolation
+!    R. El Khatib : 99-12-28 remove poles rows
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -87,10 +88,7 @@ INTEGER_M :: KFILE
 
 
 REAL_B :: ZREAL(NBDYSZ)
-!     * Remark: the actual useful dimension for ZBUF is NGPTOTG.
-!       NDLON*(NDGL+2) is currently let for consistency with subroutines
-!       ISNDGPF, IRCVGPF and GRIBEX.
-REAL_B :: ZBUF(NDLON*(NDGL+2))
+REAL_B :: ZBUF(NGPTOTG)
 REAL_B :: ZFLD(NGPTOTMX)
 INTEGER_M :: IGRIBIO(4,NFGPUA)
 INTEGER_M :: IGRIG(NDLON*NDGL*2)
@@ -324,7 +322,7 @@ IF( MYPROC == 1.AND. IGGMAX > 0 )THEN
 ENDIF
 
 
-ILENGG=NDLON*(NDGL+2)
+ILENGG=NGPTOTG
 ILENBYT=NINTLEN*ILENGG
 DO JFLOOP=1,IGGMAX,IFLDIN
 

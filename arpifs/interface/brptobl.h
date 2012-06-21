@@ -46,6 +46,7 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 !     Modifications.
 !     --------------
 !        Original   : 96-10-23 
+!        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
 !     ------------------------------------------------------------------
 
 
@@ -53,7 +54,7 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NPRTRV
-USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSENDV  ,MYRECVV  ,NPSP
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NPSP
 USE YOMTAG   , ONLY : MTAGLM
 USE YOMMPI   , ONLY : MREALT
 

@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACCONVTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
@@ -149,7 +150,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
             &RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
             &RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
             &RGAMD
-USE YOMPHY0  , ONLY : ECMNP    ,USDMLT
+USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,USDMLT
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSMOOTHB
 
@@ -239,7 +240,7 @@ REAL_B :: ZCORIN, ZCPSMD, ZCPVMS, ZCPVMW, ZCPWMD, ZCVMCD,&
           &ZZFO, ZZFO5, ZZM5, ZZPO1, ZZPO15, ZZPO2, &
           &ZZPO25, ZZPO5, ZZQW, ZZQW5, ZZSN, ZZSN1, &
           &ZZSN15, ZZSN2, ZZSN25, ZZSN5, ZZZL, ZZZL5, &
-          &ZZZS
+          &ZZZS, ZZVAL
 
 
 #include "fcttrm.h"
@@ -1689,8 +1690,8 @@ IF (ITOP < KLEV+1) THEN
 !     THE SURFACE .
 
   DO JLON=KIDIA,KFDIA
-    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,SIGN(_ONE_,(PFPLCL5(JLON,KLEV)&
-     &+PFPLCN5(JLON,KLEV))))
+    ZZVAL=PFPLCL5(JLON,KLEV)+PFPLCN5(JLON,KLEV)-SCO
+    KNND(JLON)=KNND(JLON)*MAX(_ZERO_,-SIGN(_ONE_,_ZERO_-ZZVAL))
   ENDDO
   DO JLEV=ITOP,KLEV
     DO JLON=KIDIA,KFDIA

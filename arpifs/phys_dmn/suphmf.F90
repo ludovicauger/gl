@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE SUPHMF(KULOUT)
 
 !**** *SUPHMF*   - Calls initialization of commons controlling physics

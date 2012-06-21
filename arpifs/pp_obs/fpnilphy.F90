@@ -1,5 +1,5 @@
 SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,PROW,KFLDROW,KFPROMA,LDNIL,&
-                    &PAUX,KFLDAUX,CDNAME)
+                    &PAUX,KFLDAUX,CDNAME,KIND)
 
 #include "tsmbkind.h"
 
@@ -39,6 +39,7 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !         PAUX   : auxilary fields row
 !         KFLDAUX: total number of fields in auxilary fields row
 !         CDNAME : name of the fields to treat
+!         KIND   : kind of interpolation (0 if "nearest point" => no interpolations)
 
 !        OUTPUT:
 !         LDNIL : logical mask : .TRUE. if the non-interpolatable 
@@ -73,6 +74,8 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !        ORIGINAL : 98-09-03 (partially from FPINTPHY)
 !      R. El Khatib 99-11-23 Enable extrapolations for ISBA clim. fields
 !                            when there have been no interpolations before
+!      R. El Khatib 00-04-11 Enable pseudo-interpolations for ISBA clim. fields
+!                            (ie: option "nearest point")
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,7 +84,7 @@ IMPLICIT NONE
 
 
 INTEGER_M,   INTENT(IN) :: KFIELDS, KFLDROW, KST, KEND, KFPROMA
-INTEGER_M,   INTENT(IN) :: KFLDAUX
+INTEGER_M,   INTENT(IN) :: KFLDAUX, KIND
 REAL_B,      INTENT(IN) :: PAUX(KFPROMA,KFLDAUX)
 CHARACTER, INTENT(IN) :: CDNAME(KFIELDS)*16
 
@@ -95,21 +98,23 @@ INTEGER_M :: IERR, JFLD
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLALFA, LLCONV, LLGAMA
+LOGICAL :: LLPOSHOR ! .TRUE. if there are actual interpolations
 
 !     ------------------------------------------------------------------
 
 !*       1. LOOP ON PHYSICAL FIELDS
 !           -----------------------
 
+LLPOSHOR=LFPOSHOR.AND.(KIND /= 0)
 IERR=0
 
 LDNIL(:)=.TRUE.
 DO JFLD=1,KFIELDS
-  IF    (CDNAME(JFLD) == CNHV) THEN
+  IF    (CDNAME(JFLD) == CNHV .AND.LLPOSHOR) THEN
 !         Resistance to evapotranspiration 
 !         => interpolation without object
     PROW(KST:KEND,JFLD)=_ONE_
-  ELSEIF(CDNAME(JFLD) == CNIC) THEN
+  ELSEIF(CDNAME(JFLD) == CNIC .AND.LLPOSHOR) THEN
 !         Interception content 
 !         => interpolation without object
     PROW(KST:KEND,JFLD)=_ZERO_
@@ -138,47 +143,47 @@ DO JFLD=1,KFIELDS
     ELSE
       CALL ABOR1('FPNILPHY : INTERNAL ERROR MADOU/MADOV')
     ENDIF
-  ELSEIF(CDNAME(JFLD) == CNIVEG.AND.MFPIVEGO <= 0 .AND.LFPOSHOR) THEN
+  ELSEIF(CDNAME(JFLD) == CNIVEG.AND.MFPIVEGO <= 0 .AND.LLPOSHOR) THEN
 !         Index of vegetation
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)
     IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNRSMIN.AND.MFPRSMINO <= 0 .AND.LFPOSHOR) THEN
+  ELSEIF(CDNAME(JFLD) == CNRSMIN.AND.MFPRSMINO <= 0 .AND.LLPOSHOR) THEN
 !         Stomatal minimum resistance
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)
     IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNARG.AND.MFPARGO <= 0 .AND.LFPOSHOR) THEN
+  ELSEIF(CDNAME(JFLD) == CNARG.AND.MFPARGO <= 0 .AND.LLPOSHOR) THEN
 !         Percentage of clay within soil
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)
     IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNSAB.AND.MFPSABO <= 0 .AND.LFPOSHOR) THEN
+  ELSEIF(CDNAME(JFLD) == CNSAB.AND.MFPSABO <= 0 .AND.LLPOSHOR) THEN
 !         Percentage of sand within soil
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)
     IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CND2.AND.MFPD2O <= 0 .AND.LFPOSHOR) THEN
+  ELSEIF(CDNAME(JFLD) == CND2.AND.MFPD2O <= 0 .AND.LLPOSHOR) THEN
 !         Root depth
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)
     IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNLAI.AND.MFPLAIO <= 0 .AND.LFPOSHOR) THEN
+  ELSEIF(CDNAME(JFLD) == CNLAI.AND.MFPLAIO <= 0 .AND.LLPOSHOR) THEN
 !         Leaf area index
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)
     IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNBSR.AND.MFPBSRO <= 0 .AND.LFPOSHOR) THEN
+  ELSEIF(CDNAME(JFLD) == CNBSR.AND.MFPBSRO <= 0 .AND.LLPOSHOR) THEN
 !         Roughness length of bare surface, times g
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)
     IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNBAAL.AND.MFPBAALO <= 0 .AND.LFPOSHOR) THEN
+  ELSEIF(CDNAME(JFLD) == CNBAAL.AND.MFPBAALO <= 0 .AND.LLPOSHOR) THEN
 !         Bareground albedo
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)
     IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNZ0H.AND.MFPZ0HO <= 0 .AND.LFPOSHOR) THEN
+  ELSEIF(CDNAME(JFLD) == CNZ0H.AND.MFPZ0HO <= 0 .AND.LLPOSHOR) THEN
 !         Roughness length for heat times g
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)

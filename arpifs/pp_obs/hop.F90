@@ -84,7 +84,9 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,PFJO)
 !     -------------
 !     Erik Andersson  99/04/01 : Original (Not a joke!)
 !     E. Gerard       99/05/05 : Assimilation of SSM/I 10-m wind speed
+!     Pedro Viterbo   99/09/01 : Sea-ice fraction
 !     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
+!     F.Bouttier      00/03/27 : Add incremental obs filter
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -93,8 +95,10 @@ USE PARCMA   , ONLY : JPMXVAR
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NLSAT
 USE YOMVAR   , ONLY : NUPTRA   
+USE YOMVRTL  , ONLY : LINCV    ,NUPINCV
 USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP   ,NRESUPD
-USE YOMCT0   , ONLY : LOBSREF  ,LSCREEN  ,LCANARI
+USE YOMCT0   , ONLY : LOBSREF  ,LSCREEN  ,LCANARI  ,LOBSC1   ,&
+           &NCONF
 USE YOMCST   , ONLY : RG
 USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
 USE YOMOBS   , ONLY : LCAPACH  ,LMFSCREEN,LCACHMT
@@ -102,9 +106,10 @@ USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,&
            &NCMBRIL  ,NCMOCH   ,NCMNLV   ,NARETBP  ,NARETOC  ,&
            &NCDTBP   ,NCDTOC   ,NCMLAT   ,NCMLON   ,NCMALT   ,&
            &NCMDAT   ,NCMETM   ,NCMFHL   ,NCMSSIA  ,NRETTBP  ,&
-           &NRETTOC  ,NCM11DS  ,NCM1DAME
+           &NRETTOC  ,NCM11DS 
 USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMPRL   ,NCMIFC1  ,&
-           &NCMPER   ,NCMESQN  ,NCMVAR   ,NCMFGE   ,NCMRBOE
+           &NCMPER   ,NCMESQN  ,NCMVAR   ,NCMFGE   ,NCMRBOE  ,&
+           &NCMRBPIO
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
 USE YOMCOSJO , ONLY : NVAR     ,LRSVCZ   ,LQSCATT  ,NOTVAR
@@ -153,8 +158,10 @@ REAL_B, DIMENSION(KDLEN,NFLEVG) ::&
 !   ZTSTAR5 :   Surface temperature (see CTSTAR)
 !   ZTS5    :   Model's surface temperature.
 !   ZOROG5  :   Model orography at obs points
-!   ZLS5,ZAL5: Land/sea, Albedo, Soil wetness
-REAL_B, DIMENSION(KDLEN) :: ZT05,ZTSTAR5,ZTS5,ZOROG5,ZLS5,ZAL5
+!   ZLS5    :   Land/sea
+!   ZCI5    :   Sea-ice fraction
+!   ZAL5    :   Albedo
+REAL_B, DIMENSION(KDLEN) :: ZT05,ZTSTAR5,ZTS5,ZOROG5,ZLS5,ZCI5,ZAL5
 
 !   Model surface fields, at observation points
 REAL_B, DIMENSION(KDLEN) :: ZSLM5,ZWS5,ZVEG5,ZWL5,ZSN5,ZZ05,ZZ0SCAT
@@ -297,14 +304,14 @@ IF(LL_SFC_OP) CALL PREINTS(KDLEN,ILEN,KSET,&
  &ZUF5,ZVF5,ZTF5,ZQF5,ZQN5,&
  &ZTS5,&
  &ZCP5,ZRF5,ZKAP5,&
- &ZWS5,ZVEG5,ZWL5,&
+ &ZWS5,ZVEG5,ZCI5,ZWL5,&
  &ZSN5,ZSLM5,ZZ05,&
  &ZES5,ZCPTGZ5,ZWET5,ZQS5,ZCPTS5,ZAPHI5,&
  &ZRI5,ZBN5,ZBM5,ZBH5,&
  &ZLNPR5,ZALPH5)
 
 !*          1.2.3 Radiance, and make q positive.
-IF(LL_RAD_OP) CALL PREINTR(KDLEN,ILEN,KSET,ZLS5,ZAL5,ZTS5,ZWS5,ZSN5)
+IF(LL_RAD_OP) CALL PREINTR(KDLEN,ILEN,KSET,ZLS5,ZCI5,ZAL5,ZTS5,ZWS5,ZSN5)
 IF(LL_RAD_OP) CALL QNEGLIM(ZQF5(1,1),1,KDLEN,1,NFLEVG,1,ILEN,1,NFLEVG)
 
 !*
@@ -379,6 +386,8 @@ ENDDO BODY_LOOP
 
 DO JBDY=1,IMXBDY
   DO JOBS = 1,ILEN
+    ICMBFL  = INTREA(ROBSAR(ICURPO(JOBS)+NCMBFL))
+    ICMBRIL = INTREA(ROBSAR(ICURPO(JOBS)+NCMBRIL))
     IF(JBDY > ICMBDY(JOBS)) CYCLE
 
 !*          2.3.1 Missing vertical position
@@ -418,9 +427,36 @@ DO JBDY=1,IMXBDY
 
 !*          2.3.7 To reproduce current operations we must not compute
 !*                R/S T2m departures, not to affect 'Combined flagging'
-    IF(IOBSTYPE == NTEMP) THEN
-      IF(IVNMRQ(JOBS,JBDY) == NVNUMB(10)) IVNMRQ(JOBS,JBDY)=0
+   
+    IF (LECMWF) THEN
+      IF(IOBSTYPE == NTEMP) THEN
+        IF(IVNMRQ(JOBS,JBDY) == NVNUMB(10)) IVNMRQ(JOBS,JBDY)=0
+      ENDIF
+    ELSEIF(NCONF == 131 .OR. NCONF == 151) THEN    
+      IF(IOBSTYPE == NTEMP .OR. IOBSTYPE == NPILOT) THEN
+        IF(IVNMRQ(JOBS,JBDY) == NVNUMB( 7)) IVNMRQ(JOBS,JBDY)=0
+        IF(IVNMRQ(JOBS,JBDY) == NVNUMB(10)) IVNMRQ(JOBS,JBDY)=0
+      ENDIF
     ENDIF
+
+!*          2.3.8 Discard TOVS and SCATT in CANARI
+
+    IF (LCANARI) THEN
+      IF(IVNMRQ(JOBS,JBDY) == NVNUMB(50) .OR.&
+       & IVNMRQ(JOBS,JBDY) == NVNUMB(61) .OR.&
+       & IVNMRQ(JOBS,JBDY) == NVNUMB(62)) IVNMRQ(JOBS,JBDY)=0
+    ENDIF
+
+!*          2.3.9 Put psol guess in NCMRBPIO for CANARI
+
+    IF (LCANARI) THEN
+      IF(IVNMRQ(JOBS,JBDY) == NVNUMB( 7) .OR. IVNMRQ(JOBS,JBDY) == NVNUMB(10) .OR. &
+     &   IVNMRQ(JOBS,JBDY) == NVNUMB(56) .OR. IVNMRQ(JOBS,JBDY) == NVNUMB(57) .OR. &
+     &   IVNMRQ(JOBS,JBDY) == NVNUMB(61) .OR. IVNMRQ(JOBS,JBDY) == NVNUMB(62)) THEN
+       ROBSAR(IPOS(JOBS,JBDY)+ICMBFL+ICMBRIL+NCMRBPIO) = LOG(ZPRESH5(JOBS,NFLEVG))
+      ENDIF
+    ENDIF
+
   ENDDO
 ENDDO
 
@@ -571,12 +607,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
         IF(LLRAD1C) THEN
           ZEM5(JOBS,JNLV)=ROBSAR(IPOS(JOBS,IBDY)+NCMPER)
         ELSEIF(LLTOVCC) THEN
-          ICH=NINT(ZVPOBS(JOBS,JNLV))
-          IF(ICH == 21 .OR. ICH == 22 .OR. ICH == 23 .OR. ICH == 24) THEN
-            ZEM5(JOBS,JNLV)=ROBSAR(ICURPO(JOBS)+NCMFHL+NCM11DS+NCM1DAME-1)
-          ELSE
-            ZEM5(JOBS,JNLV)=_ONE_
-          ENDIF
+          ZEM5(JOBS,JNLV)=ROBSAR(IPOS(JOBS,IBDY)+NCMPER)
         ENDIF
       ELSE
         ZVPOBS(JOBS,JNLV)=Z500HPA
@@ -678,7 +709,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     CALL HRADP(2,KDLEN,ILEN,KSET,ICURPO,ISSIOB,ZOROG5,ZOROGOB,&
      &ZNVANG,ZZEANG,ICOEF,&
      &ZPRESH5,ZPRESF5,ZTF5,ZTSTAR5,ZT05,ZTQOPP5,&
-     &ZLS5,ZPS5,ZTS5,ZT2M5,ZQ2M5)
+     &ZLS5,ZCI5,ZPS5,ZTS5,ZT2M5,ZQ2M5)
 
 !*          3.5.5d Call radiative transfer model, RTTOV5
     CALL RADTR(ZZEANG,ICOEF,IMXCOUNT,ICOUNT,ZVPOBS,KDLEN,ILEN,&
@@ -763,17 +794,24 @@ IF(NUPTRA == NRESUPD) THEN
     ENDDO
   ENDDO
 ENDIF
-
 !*
 !     ------------------------------------------------------------------
 
 !        5.       Cost function
 !                 -------------
 
-CALL HJO(KDLEN,KDBDY,KSET,ICMBDY,ICURPO,IOBSTYPE,ICDTYP,IAREA,ISUBTY,&
-        &IVAR,IPOS,ZVERTP,IVNMRQ,ZHOFX,PFJO)
+
+!*           5.1  Incremental convergence filter, for subsequent minimizations
+
+IF (LINCV .AND. LOBSC1 .AND. NUPTRA==NUPINCV) &
+  & CALL INCVFILT(KDLEN,ILEN,KDBDY,IMXBDY,ICMBDY,ICURPO,IVNMRQ,IPOS)
 
 IF(LLSUMUPDZ .OR. LLSUMUPPWC) DEALLOCATE(ILAY_INDEX)
+
+IF(LCANARI) RETURN
+
+CALL HJO(KDLEN,KDBDY,KSET,ICMBDY,ICURPO,IOBSTYPE,ICDTYP,IAREA,ISUBTY,&
+        &IVAR,IPOS,ZVERTP,IVNMRQ,ZHOFX,PFJO)
 
 !     ------------------------------------------------------------------
 

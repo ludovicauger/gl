@@ -160,7 +160,10 @@ IF (KWORK == 1) THEN
       ENDIF
     ENDDO
     INBRECV = 0
-    IF (ISIZE == 0) GOTO 110
+    IF (ISIZE == 0) THEN
+      ICOUNT=ICURPNT
+      GOTO 110
+    ENDIF
     ALLOCATE(IADROBS(ISIZE,2))
 
 !*    1.2.1  Computation of IADROBS
@@ -276,7 +279,10 @@ IF (KWORK == 2) THEN
       ENDIF
     ENDDO
     INBSEND = 0
-    IF (ISIZE == 0) GOTO 200
+    IF (ISIZE == 0) THEN
+      ICOUNT=ICURPNT
+      GOTO 200
+    ENDIF
     ISIZE = ISIZE*2
     ALLOCATE(IFIELDS(ISIZE))
 
@@ -475,7 +481,10 @@ IF (KWORK == 3) THEN
       ENDIF
     ENDDO
     INBRECV = 0
-    IF (ISIZE == 0) GOTO 310
+    IF (ISIZE == 0) THEN
+      ICOUNT=ICURPNT
+      GOTO 310
+    ENDIF
     ALLOCATE(IADROBS(ISIZE,1))
 
 !*    3.2.1  Computation of IADROBS

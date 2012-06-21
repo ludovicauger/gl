@@ -97,7 +97,7 @@ REAL_B :: ZDMFQ, ZNORMR
 
 
 !********************************
-IF (.NOT.LPHYLIN) THEN
+IF (.NOT.LPHYLIN.AND.NRADFR /= 1) THEN
 !********************************      
   IF(LECUMF.AND.LERADI.AND.MOD(KSTEP+1,NRADFR) /= 0) THEN
     ZNORMR=_ONE_/REAL(MAX(NRADFR-1,1),JPRB)

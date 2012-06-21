@@ -105,28 +105,26 @@ SUBROUTINE FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !           loop on fields for FPINT12 ; 
 !           prepare for 4 points interpolations/nearest point
 !           case no interpolations
+!        R. El Khatib 00-04-10 Security checks.
 !     ------------------------------------------------------------------
 #endif
 
-
 #include "tsmbkind.h"
+
+USE YOMSC2   , ONLY : NFPWIDE
 
 IMPLICIT NONE
 
 
 !     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPL0
-INTEGER_M :: JPW
-
-PARAMETER(JPW=12, JPL0=4)
 
 INTEGER_M, INTENT(IN) :: KFIELDS, KFLDROW, KFLDSIZB
 INTEGER_M, INTENT(IN) :: KGPST, KGPEND, KFPROMA, KDER(KFIELDS)
 INTEGER_M, INTENT(IN) :: KFLDBUF, KFLDOFF, KBOX(KFPROMA)
-INTEGER_M, INTENT(IN) :: KL0(KFPROMA,JPL0)
+INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 LOGICAL, INTENT(IN) :: LDMISS(KFIELDS), LDMASK(KFIELDS)
 LOGICAL, INTENT(IN) :: LDNRST(KFIELDS), LDMONO(KFIELDS)
-REAL_B,    INTENT(IN) :: PW(KFPROMA,JPW), PBUF(KFLDSIZB*KFLDBUF)
+REAL_B,    INTENT(IN) :: PW(KFPROMA,4*NFPWIDE), PBUF(KFLDSIZB*KFLDBUF)
 
 REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 
@@ -139,13 +137,22 @@ INTEGER_M :: IADD(KFPROMA), IMAX(1), INRST(KFPROMA), IADDFLD(KFIELDS)
 REAL_B, ALLOCATABLE :: ZBUF(:,:), ZPROD(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDER, JF, JI, JW
+INTEGER_M :: IDER, JF, JI, JW, IPW
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZEPS, ZMAX, ZMIN
 
 
 !     ------------------------------------------------------------------
+
+!*    0. CHECK DIMENSIONS
+!        ----------------
+
+IF (NFPWIDE == 3) THEN
+  IPW=12
+ELSE
+  CALL ABOR1('FPINT12 : ERROR NFPWIDE')
+ENDIF
 
 !*    1. SET FIELDS ADRESSES IN INPUT BUFFER
 !        -----------------------------------
@@ -158,13 +165,13 @@ IF (KFLDBUF < IADDFLD(KFIELDS)+KDER(KFIELDS)) THEN
   CALL ABOR1('FPINT12 : INTERNAL ERROR IADDFLD')
 ENDIF
 
-
-!         ----------------------------------
+!*    2. FIND NEAREST POINT
+!       -------------------
 
 DO JF = 1, KFIELDS
   IF (LDNRST(JF)) THEN
     DO JI=KGPST,KGPEND
-      IMAX=MAXLOC(PW(JI,1:JPW))
+      IMAX=MAXLOC(PW(JI,1:IPW))
       IF     (IMAX(1) == 1) THEN
         INRST(JI)=KL0(JI,2)+1
       ELSEIF (IMAX(1) == 2) THEN
@@ -246,7 +253,7 @@ DO JF = 1, KFIELDS
       ENDDO
     ENDIF
     IF (LDMISS(JF)) THEN
-      ALLOCATE(ZBUF(KFPROMA,JPW))
+      ALLOCATE(ZBUF(KFPROMA,IPW))
       DO JI=KGPST,KGPEND
         ZBUF(JI, 1)=PBUF(IADD(JI)+KL0(JI,2)+1)
         ZBUF(JI, 2)=PBUF(IADD(JI)+KL0(JI,2)+2)
@@ -264,12 +271,12 @@ DO JF = 1, KFIELDS
       ALLOCATE(ZPROD(KFPROMA))
       ZPROD(:)=_ONE_
       ZEPS=1.E-12_JPRB
-      DO JW=1,JPW
+      DO JW=1,IPW
         ZPROD(KGPST:KGPEND)=ZPROD(KGPST:KGPEND)*ZBUF(KGPST:KGPEND,JW)
       ENDDO
       DO JI=KGPST,KGPEND
         IF (ZPROD(JI) < ZEPS) THEN
-          IMAX=MAXLOC(PW(JI,1:JPW))
+          IMAX=MAXLOC(PW(JI,1:IPW))
           PROW(JI,JF) = ZBUF(JI,IMAX(1))
         ENDIF
       ENDDO

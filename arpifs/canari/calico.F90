@@ -8,6 +8,7 @@ SUBROUTINE CALICO
 !                   Ph. Caille  03/96  passage du CMAFOC au CMAFOC
 !                   JN  Thepaut 10/97  retrait du test NCONF.EQ.131 pour 
 !                                      les SATEM
+!                   LG          03/00  IOPARO for snow is initialized
 !--------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -146,11 +147,15 @@ DO JO = 1 , NOBTOT
     ELSEIF ( INOVAR == NVNUMB( 5) .OR.&
      &INOVAR == NVNUMB( 7) .OR.&
      &INOVAR == NVNUMB(34) .OR.&
-     &INOVAR == NVNUMB(46) .OR.&
+!lg     
+!    &INOVAR == NVNUMB(46) .OR.&
      &INOVAR == NVNUMB(58) ) THEN
       IOPARO = 4
     ELSEIF ( INOVAR == NVNUMB(4) ) THEN
       IOPARO = 5
+!lg      
+    ELSEIF ( INOVAR == NVNUMB(46) ) THEN
+      IOPARO = 6  
     ELSE
       GOTO 340
     ENDIF

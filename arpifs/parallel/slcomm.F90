@@ -1,6 +1,6 @@
 SUBROUTINE SLCOMM(KSLWIDE,KASLB1,KSLPROCS,KSLMPBUFSZ,KSLRPT,&
  &KSLSPT,KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM,&
- &KFLDSLB,PB1A)
+ &KFLDSLB,LDINC,PB1A)
 !****-------------------------------------------------------------------
 !**** *SLCOMM* - Interpolation buffer communication
 !****-------------------------------------------------------------------
@@ -35,6 +35,7 @@ SUBROUTINE SLCOMM(KSLWIDE,KASLB1,KSLPROCS,KSLMPBUFSZ,KSLRPT,&
 !          KSLCOMM        - interpolation buffer communication: list of the
 !                           processors this processor has to communicate with.
 !          KFLDSLB        - number of fields in interpolation buffer.
+!          LDINC          - increment flag for interpolation buffer.
 !        INPUT/OUTPUT:
 !          PB1A           - interpolation buffer.
 
@@ -103,6 +104,7 @@ INTEGER_M,INTENT(IN) :: KSENDPTR(KSLPROCS+1)
 INTEGER_M,INTENT(IN) :: KRECVPTR(KSLPROCS+1)
 INTEGER_M,INTENT(IN) :: KSLCOMM(KSLPROCS)
 INTEGER_M,INTENT(IN) :: KFLDSLB
+LOGICAL,INTENT(IN)   :: LDINC
 REAL_B,INTENT(INOUT) :: PB1A(KASLB1,KFLDSLB)
 
 !     LOCAL:
@@ -266,6 +268,11 @@ DO WHILE( .NOT.LLDONE )
         CALL FLUSH(NULOUT)
       ENDIF
 
+!     * For the adjoint model we must perform increments in a fixed order so
+!       we have to wait on a receive even though a message is not ready
+
+      LLEXIST=LLEXIST .OR. LDINC
+
       IF( LLEXIST )THEN
 
         ILEN=MIN(IBLK,IRECVTOT(J)-IRCVD(J))
@@ -303,13 +310,23 @@ DO WHILE( .NOT.LLDONE )
         IF (IEND > KSLRPT) CALL ABOR1('SLCOMM: IEND > KSLRPT')
 
         IPOS=0
-        DO JNUM=IBEG,IEND
-          IPT=KSLRECVPOS(JNUM)
-          DO JFLD=1,KFLDSLB
-          IPOS=IPOS+1
-            PB1A(IPT,JFLD)=ZSENDBUF(IPOS)
+        IF( LDINC )THEN
+          DO JNUM=IBEG,IEND
+            IPT=KSLRECVPOS(JNUM)
+            DO JFLD=1,KFLDSLB
+            IPOS=IPOS+1
+              PB1A(IPT,JFLD)=PB1A(IPT,JFLD)+ZSENDBUF(IPOS)
+            ENDDO
           ENDDO
-        ENDDO
+        ELSE
+          DO JNUM=IBEG,IEND
+            IPT=KSLRECVPOS(JNUM)
+            DO JFLD=1,KFLDSLB
+            IPOS=IPOS+1
+              PB1A(IPT,JFLD)=ZSENDBUF(IPOS)
+            ENDDO
+          ENDDO
+        ENDIF
 
         IRCVD(J)=IRCVD(J)+ILEN
 

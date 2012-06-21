@@ -205,6 +205,7 @@ SAVE
 
 ! ----- type of equations:
 ! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active
+! LFULLIMP  : .T. if Predictor/Corrector timestepping
 ! L2DVE     : .T. if 2-D vorticity equation model (internal)
 ! L2DGW     : .T. if 2-D linear gravity wave model (internal)
 ! L2DSW     : .T. if 2-D shallow-water model (internal)
@@ -305,6 +306,9 @@ SAVE
 
 ! LMESSP  : .T. = distributed memory message passing version used
 !           .F. = shared memory (macro tasked) version used
+! LMPOFF  : .T. = switch off the message passing library initialisation
+!                 requested for special cases LMESSP=.T. and NPROC=1
+!         : .F. = (default) full message passing features
 ! NMESSP  : 1 if LMESSP=.T.; 0 if LMESSP=.F.
 ! NPROC   : Total number of processors requested for this run
 ! NPRGPNS : Number of processors used during grid-point phase in North-South
@@ -326,7 +330,6 @@ SAVE
 !           direction (previously known as NPROCB)
 ! NPROCK  : Number of processors to be used simultaneously
 !           to execute NUMKF Kalman filter forecasts.
-! NPROCNPH: Number of processors used in recursive transposition (default=1)
 ! LOUTPUT : .T. = diagnostic output requested on this PE
 ! NOUTPUT : 0 = No diagnostic output
 !           1 = Only diagnostic output from PE1 ( default )
@@ -390,7 +393,7 @@ LOGICAL LSMSSIG
 LOGICAL LCRAYPVP
 LOGICAL LOPDIS
 INTEGER_M :: NSPACE
-INTEGER_M :: NCYCLE=194
+INTEGER_M :: NCYCLE=196
 CHARACTER*16 CNMEXP
 CHARACTER*2 CFCLASS
 CHARACTER*2 CTYPE
@@ -413,6 +416,7 @@ INTEGER_M :: NSTART
 INTEGER_M :: NSTOP
 INTEGER_M :: NQUAD
 LOGICAL LNHDYN
+LOGICAL LFULLIMP
 LOGICAL L2DVE
 LOGICAL L2DGW
 LOGICAL L2DSW
@@ -471,6 +475,7 @@ INTEGER_M :: NI1
 
 ! * Distributed memory:
 LOGICAL LMESSP
+LOGICAL LMPOFF
 INTEGER_M :: NMESSP
 INTEGER_M :: NPROC
 INTEGER_M :: NPRGPNS
@@ -481,7 +486,6 @@ INTEGER_M :: NPRTRN
 INTEGER_M :: NPRTRW
 INTEGER_M :: NPRTRV
 INTEGER_M :: NPROCK
-INTEGER_M :: NPROCNPH
 LOGICAL LOUTPUT
 INTEGER_M :: NOUTPUT
 LOGICAL LFAST

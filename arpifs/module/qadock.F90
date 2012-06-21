@@ -38,5 +38,7 @@ REAL_B :: QDSTRA(JPNOTP)
 REAL_B :: QDSTVA(JPNOTP)
 INTEGER_M :: MINMA(JPANAL)
 REAL_B :: QHAANA
+REAL_B :: QCORMIN(JPANAL)
+REAL_B :: QDELPI(JPANAL)
 !****-------------------------------------------------------------------
 END MODULE QADOCK

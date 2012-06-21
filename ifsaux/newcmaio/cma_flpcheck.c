@@ -42,6 +42,35 @@ big_endian_version(const Uint  u[],
   int R1 = 0;
   int R2 = 0;
   int R3 = 0;
+  static int first_time = 1;
+  static int cmaflp_check_Inf = 1;
+#ifdef VPP5000
+  static int cmaflp_check_Tiny = 0; /* Off for VPP 5000 */
+#else
+  static int cmaflp_check_Tiny = 1;
+#endif
+  static int cmaflp_check_NaN = 1;
+
+  if (first_time) {
+    int ienv;
+    char *env;
+    env = getenv("CMAFLP_CHECK_INF");
+    if (env) {
+      ienv = atoi(env);
+      cmaflp_check_Inf = MAX(0,ienv);
+    }
+    env = getenv("CMAFLP_CHECK_TINY");
+    if (env) {
+      ienv = atoi(env);
+      cmaflp_check_Tiny = MAX(0,ienv);
+    }
+    env = getenv("CMAFLP_CHECK_NAN");
+    if (env) {
+      ienv = atoi(env);
+      cmaflp_check_NaN = MAX(0,ienv);
+    }
+    first_time = 0;
+  }
 
   if (flag) {
 #ifdef VPP
@@ -53,17 +82,17 @@ big_endian_version(const Uint  u[],
       m1   = M1(u[i]);
       m2   = M2(u[i+1]);
 	
-      if (expo == 0x7ff && m1 == 0 && m2 == 0)  {
+      if (cmaflp_check_Inf && expo == 0x7ff && m1 == 0 && m2 == 0)  {
 	/* Infinite */
 	R1++;
 	flag[j] = 1;
       }
-      else if (expo == 0 && (m1 > 0 || m2 > 0)) {
+      else if (cmaflp_check_Tiny && expo == 0 && (m1 > 0 || m2 > 0)) {
 	/* Too tiny */
 	R2++; 
 	flag[j] = 2;
       }
-      else if (expo == 0x7ff) {
+      else if (cmaflp_check_NaN && expo == 0x7ff) {
 	/* NaN */
 	R3++; 
 	flag[j] = 3;
@@ -79,24 +108,24 @@ big_endian_version(const Uint  u[],
       m1   = M1(u[i]);
       m2   = M2(u[i+1]);
 	
-      if (expo == 0x7ff && m1 == 0 && m2 == 0)  {
+      if (cmaflp_check_Inf && expo == 0x7ff && m1 == 0 && m2 == 0)  {
 	/* Infinite */
 	R1++;
       }
-      else if (expo == 0 && (m1 > 0 || m2 > 0)) {
+      else if (cmaflp_check_Tiny && expo == 0 && (m1 > 0 || m2 > 0)) {
 	/* Too tiny */
 	R2++; 
       }
-      else if (expo == 0x7ff) {
+      else if (cmaflp_check_NaN && expo == 0x7ff) {
 	/* NaN */
 	R3++; 
       }
     }
   }
 
-  *rinf  = R1;
-  *rtiny = R2;
-  *rnan  = R3;
+  *rinf  = cmaflp_check_Inf  ? R1 : 0;
+  *rtiny = cmaflp_check_Tiny ? R2 : 0;
+  *rnan  = cmaflp_check_NaN  ? R3 : 0;
 }
 
 void

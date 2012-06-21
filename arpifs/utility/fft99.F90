@@ -35,6 +35,7 @@ SUBROUTINE FFT99(PX,PWORK,PTRIGS,KFAX,KX,KDLSUR,KLOEN,KFFT,KS)
 !        Original : 87-12-10
 !        Clive Temperton 98-01-22 : option to call FFT992
 !        Jozef Vivoda    99-06-04 : treting for vector lenght 1 (RMC0)
+!        Jozef Vivoda    00-04-17 : dirty fix of RMC0 in cy22 (reshaped fields)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -81,8 +82,8 @@ IF(KFFT > 0 .AND. KLOEN > 1)THEN
       110 continue
     ENDDO
   ENDIF
-ELSEIF( KFFT > 0 .AND. KLOEN == 1 )THEN
-  CALL RMC0(PX,KDLSUR,KFFT)
+!*jv ELSEIF( KFFT > 0 .AND. KLOEN == 1 )THEN
+!*jv CALL RMC0(PX,KDLSUR,KFFT)
 ENDIF
 
 RETURN

@@ -77,6 +77,7 @@ SUBROUTINE UPDCLIDM(KGP)
 !         - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !         - check that ZREALG does not contain any polar value and that
 !           non polar values are stored in elements 1 to NGPTOTG.
+!    R. El Khatib : 99-12-28 remove a wrong comment
 
 
 #include "tsmbkind.h"
@@ -137,8 +138,6 @@ INTEGER_M :: KGP
 INTEGER_M :: JPCCL
 
 PARAMETER(JPCCL=20)
-!     * Dimension of ZREALG is currently let to NDLON*(NDGLG+2) for consistency
-!       with DISGRID_C, but the actually useful dimension is NGPTOTG.
 REAL_B ::      ZREALG(NDLON*(NDGLG+2))
 REAL_B ::      ZFIELDBUF(NGPTOTG)
 REAL_B ::      ZREAL(NGPTOT)

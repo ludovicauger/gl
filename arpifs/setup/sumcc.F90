@@ -145,12 +145,13 @@ IF (LMCCEC) THEN
     NCLIGC(1)=174
     NCLIGC(2)=139
 ! mock value for sea ice mask
-    NCLIGC(3)=208
+    NCLIGC(3)=31
   ELSE
-    NCLIMTOT=2
-    NCLIMR=2
-    NCLIGC(1)=139
-    NCLIGC(2)=174
+    NCLIMR=3
+    NCLIMTOT=NCLIMR
+    NCLIGC(1)=31
+    NCLIGC(2)=139
+    NCLIGC(3)=174
   ENDIF
   IF (LMCCIEC) THEN
     NP1=1

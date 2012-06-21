@@ -1,3 +1,4 @@
+!OPTIONS XOPT(NOEVAL)
 SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
  &KTDIA  , KLEV   ,  KGL1   , KGL2   , KPASS  , KVCLIA ,&
  &KVCLIG , KVCLIS , KVCLIV , KOZONE , KNEBH  , KSTART , KSTEP  ,&
@@ -36,6 +37,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
  &PGZ0   , PNEIJ  , PVEG   , PQS    ,&
  &PQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  , PTCLS  ,&
  &PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
+ &PCAPE  , PMOCON , &
 ! - LOCK ARGUMENTS .
  &CDLOCK)
 
@@ -474,6 +476,8 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 ! PCLCM      : MEDIUM CLOUD COVER (DIAGNOSTIC).
 ! PCLCT      : SORTIE DIAGNOSTIQUE DE LA NEBULOSITE TOTALE.
 ! PCLCT      : TOTAL CLOUD COVER (DIAGNOSTIC).
+! PCAPE      : CAPE.
+! PMOCON     : MOCON.
 
 
 !-----------------------------------------------------------------------
@@ -578,6 +582,8 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !       -introduce GCOMOD exponent in PCVGQ modulation
 !     99-04, J.M. Piriou: Moon radiation.
 !     99-02-17, K. YESSAD - options LRETCFOU, LWRTCFOU.
+!     2000-03-31, E. Bazile - Output CAPE value from convection (ACCVIMP)
+!     2000-03-31, R. El Khatib dummy MOCON
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -728,7 +734,7 @@ REAL_B :: PUCLS(KLON), PVCLS(KLON), PTCLS(KLON), PQCLS(KLON),PRHCLS(KLON)
 
 REAL_B :: PCLCT(KLON), PCLCH(KLON), PCLCM(KLON), PCLCL(KLON),PCLCC(KLON)
 
-REAL_B :: PMMU0(KLON)
+REAL_B :: PMMU0(KLON), PCAPE(KLON), PMOCON(KLON)
 REAL_B :: POMPAC(KLON,0:KLEV,0:KLEV)
 REAL_B :: PAC(KLEV+1,KLEV+1)
 REAL_B :: PDHSF(KLON)
@@ -1142,6 +1148,8 @@ DO JLON = KIDIA,KFDIA
   PCT(JLON) = _ZERO_
   PLHS(JLON) = _ZERO_
   PRS(JLON) = _ZERO_
+  PCAPE(JLON) = _ZERO_
+  PMOCON(JLON) = _ZERO_
   ZALBD(JLON,1)=_ZERO_
   ZALBP(JLON,1)=_ZERO_
   ZALBD(JLON,2)=_ZERO_
@@ -1715,7 +1723,7 @@ IF(LMPHYS) THEN
      &PLNPR, PQ, PQW, PR, PRDELP, PT, PTW, PU, PV,&
      &PQS, PTS, ZTAUX,&
      &PDIFCQ, PDIFCS, PFPLCL, PFPLCN,&
-     &PSTRCU, PSTRCV, INLAB, INND,&
+     &PSTRCU, PSTRCV, INLAB, PCAPE, INND,&
      &PDIFTQ, PDIFTS, 'ACCVIMP' )
 
   ENDIF

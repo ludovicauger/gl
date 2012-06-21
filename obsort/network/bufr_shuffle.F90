@@ -177,7 +177,7 @@ do stage=1,2
       nrecv_nobs   = RECV_TRAFFIC(2,mypair,t)
       nrecv_blocks = (nrecv_len + kmax_msglen - 1)/kmax_msglen
 
-#ifndef FUJITSU
+#ifndef VPP
       write(log_io,&
        &'(i5,a,i5,2(/,7x,a,3i9))')&
        &k,': Communicating with PE# ',mypair,&

@@ -159,6 +159,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        Modified 99-06-17 by C.Temperton (T/L of L2TLFF option)
 !        Modified 99-08-16 by C.Temperton: removed redundant RKROMA
+!        Modified 99-08-20 by C.Temperton (WRSLTRAJ -> WRSLTRAJ2)
 !     ------------------------------------------------------------------
 #endif
 
@@ -416,7 +417,7 @@ IF(LLSHW)THEN
 !*          3.2.1   WRITE t-dt VARIABLES.
 
     IF((NCONF == 421.OR.NCONF == 521).AND.(NTRSLTYPE == 1)) THEN
-      CALL WRSLTRAJ(NSTEP,IST,IEND,KSTGLO,IPCT,3,&
+      CALL WRSLTRAJ2(NSTEP,IST,IEND,KSTGLO,IPCT,3,&
        &ZUT9,ZVT9,ZSPNLT9,ZDUM,ZDUM,&
        &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
     ENDIF
@@ -443,7 +444,7 @@ IF(LLSHW)THEN
 !*          3.2.2   WRITE SL BUFFERS (saving trajectory)
 
     IF((NCONF == 421.OR.NCONF == 521).AND.(NTRSLTYPE == 2)) THEN
-      CALL WRSLTRAJ(NSTEP,IST,IEND,KSTGLO,IPCT,14,ZDUM,ZDUM,ZDUM,&
+      CALL WRSLTRAJ2(NSTEP,IST,IEND,KSTGLO,IPCT,14,ZDUM,ZDUM,ZDUM,&
        &PB1(1,MSLB1U9,IB1),PB1(1,MSLB1V9,IB1),&
        &PB1(1,MSLB1SP9,IB1),PB1(1,MSLB1U0,IB1),&
        &PB1(1,MSLB1V0,IB1),PB1(1,MSLB1SP0,IB1),&

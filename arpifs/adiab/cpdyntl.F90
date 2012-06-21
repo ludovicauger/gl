@@ -3,6 +3,7 @@ SUBROUTINE CPDYNTL(CDCONF &
  &,PUT0,PVT0,PTT0,PQT0,PO3T0,PVORT0,PDIVT0,PSVT0 &
  &,PUT0L,PVT0L,PTT0L,PTT0M,PQT0L,PQT0M,PO3T0L,PO3T0M &
  &,PSPT0L,PSPT0M,PSVT0L,PSVT0M &
+ &,PUT9,PVT9 &
  &,PDIVT9,PTT9L,PTT9M,PSPT9L,PSPT9M &
  &,PRCORI,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,PVVEL,PSGRTL,PSGRTM &
  &,PRES0,PRDELP,PKAP &
@@ -17,7 +18,7 @@ SUBROUTINE CPDYNTL(CDCONF &
 
 USE YOMDIM   , ONLY : NFLEVG   ,LGRAQ   ,LSPO3
 USE YOMCT0   , ONLY : LSIDG    ,LRFRIC
-USE YOMDYN   , ONLY : NLOSP    ,BETADT  ,RKRF
+USE YOMDYN   , ONLY : NLOSP    ,BETADT  ,RKRF    ,LIMPF
 USE YOMGEM   , ONLY : RSTRET
 
 #ifdef DOC
@@ -67,6 +68,8 @@ USE YOMGEM   , ONLY : RSTRET
 !          PSPT0M  - meridian derivative of ps/ln(ps) at t.
 !          PSVT0L  - zonal derivative of passive scalars at t.
 !          PSVT0M  - meridian derivative of passive scalars at t.
+!          PUT9    - U-wind at t-dt.
+!          PVT9    - V-wind at t-dt.
 !          PDIVT9  - divergence at t-dt.
 !          PTT9L   - zonal derivative of the t-dt temperature.
 !          PTT9M   - meridian derivative of the t-dt temperature.
@@ -169,6 +172,7 @@ USE YOMGEM   , ONLY : RSTRET
 !                   not reduced divergence.
 !        Modified : 96-02-02 L.Isaksen Message Passing option added
 !        Modified : 98-01-08 E. Holm (Ozone included)
+!        Modified 99-09-17 by C. Temperton : add LIMPF option
 !        Modified 99-11-15 by K. YESSAD:
 !         - replace "psdiv" by "psdvbc" already containing the "lrubc"
 !           and "delta m=1" contribution for term (ETADOT DP/DETA).
@@ -176,7 +180,6 @@ USE YOMGEM   , ONLY : RSTRET
 !           remove useless dummy arguments).
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
@@ -207,6 +210,8 @@ REAL_B,INTENT(IN)      :: PSPT0L(KPROMA)
 REAL_B,INTENT(IN)      :: PSPT0M(KPROMA)
 REAL_B,INTENT(IN)      :: PSVT0L(KPROMA,NFLEVG,KFPASS)
 REAL_B,INTENT(IN)      :: PSVT0M(KPROMA,NFLEVG,KFPASS)
+REAL_B,INTENT(IN)      :: PUT9(KPROMA,NFLEVG)
+REAL_B,INTENT(IN)      :: PVT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PDIVT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PTT9L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PTT9M(KPROMA,NFLEVG)
@@ -560,6 +565,17 @@ IPROFS=KPROF-KSTART+1
 CALL SITNU(KPROMA,1,ZSID(KSTART,1),ZSIT(KSTART,1),ZSISP(KSTART),IPROFS)
 CALL SIGAM(KPROMA,1,ZSIDL(KSTART,1),ZSITL(KSTART,1),ZSISPL(KSTART),IPROFS)
 CALL SIGAM(KPROMA,1,ZSIDM(KSTART,1),ZSITM(KSTART,1),ZSISPM(KSTART),IPROFS)
+
+IF (LIMPF) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      ZSIDL(JROF,JLEV)=ZSIDL(JROF,JLEV) &
+       &-PRCORI(JROF)*(PVT9(JROF,JLEV)-_TWO_*PVT0(JROF,JLEV))
+      ZSIDM(JROF,JLEV)=ZSIDM(JROF,JLEV) &
+       &+PRCORI(JROF)*(PUT9(JROF,JLEV)-_TWO_*PUT0(JROF,JLEV))
+    ENDDO
+  ENDDO
+ENDIF
 
 DO JLEV=1,NFLEVG
   DO JROF=KSTART,KPROF

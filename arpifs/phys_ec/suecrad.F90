@@ -29,6 +29,7 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !     EXTERNALS.
 !     ----------
 !        SUAER, SUAERH, SUAERV, SULW, SUSW, SUOCST, SUSAT
+!        SUAERL, SUAERSN
 
 !     REFERENCE.
 !     ----------
@@ -45,10 +46,14 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        Modified 93-11-15 by Ph. Dandin : FMR scheme with MF
 !        Modified 95-12 by PhD : Cloud overlapping hypothesis for FMR
 !        980317 JJMorcrette clean-up (NRAD, NFLUX)
+!        000118 JJMorcrette variable concentr. uniformly mixed gases
+!        990525 JJMorcrette GISS volcanic and new tropospheric aerosols
+!        990831 JJMorcrette RRTM
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
+USE PARRRTM  , ONLY : JPLAY
 USE YOMCT0   , ONLY : LMESSP   ,LOUTPUT
 USE YOMDIM   , ONLY : NDLON    ,NSMAX    ,LGPO3
 USE YOMDYN   , ONLY : TSTEP
@@ -62,8 +67,9 @@ USE YOERAD   , ONLY : NAER     ,NMODE    ,NOZOCL   ,&
             &NRADNFR  ,NRADSFR  ,NOVLP    ,NRPROMA  ,NRADF2C  ,&
             &NRADC2F  ,NLW      ,NSW      ,NTSW     ,NCSRADF  ,&
             &LERAD6H  ,LERADHS  ,LEPO3RA  ,LRADLB   ,LONEWSW  ,&
-            &LOWCYF   ,LOWCAS   ,LOIEBCU  ,LOISUSH  ,LOIOULI  ,&
-            &LECSRAD  ,LOPTRPROMA
+            &LOWASYF  ,LOWHSSS  ,LOIFUEC  ,LECO2VAR           ,&
+            &LECSRAD  ,LHVOLCA  ,LNEWAER  ,LRRTM    ,LINHOM   ,&
+            &LRADIP   ,LRADLP   ,LTEMPDS  ,LOPTRPROMA
 USE YOERDU   , ONLY : NUAER    ,NTRAER   ,RCDAY    ,R10E     ,&
             &REPLOG   ,REPSC    ,REPSCO   ,REPSCQ   ,REPSCT   ,&
             &REPSCW   ,DIFF
@@ -84,7 +90,7 @@ INTEGER_M :: KULOUT
 REAL_B :: PETAH(KLEV+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IGEO, IRADFR, IST1HR, IST6HR
+INTEGER_M :: IGEO, INBLW, IRADFR, IST1HR, IST6HR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGEOSE, LLGEOSW, LLGMS, LLINDSA, LLMTO
@@ -97,8 +103,6 @@ REAL_B :: ZSTPHR, ZTSTEP
 
 #include "naerad.h"
 
-!      ----------------------------------------------------------------
-
 !*         1.       SET DEFAULT VALUES.
 !                   -------------------
 
@@ -110,12 +114,34 @@ REAL_B :: ZSTPHR, ZTSTEP
 LERAD6H=.TRUE.
 LERADHS=.TRUE.
 LONEWSW=.TRUE.
-LOWCYF =.TRUE.
-LOWCAS =.FALSE.
-LOIEBCU=.TRUE.
-LOISUSH=.FALSE.
-LOIOULI=.FALSE.
 LECSRAD=.FALSE.
+LECO2VAR=.FALSE.
+
+!- RRTM as LW scheme
+LRRTM  =.TRUE.
+
+!- LW optical properties for water clouds (T=H.Savijarvi or F=Smith-Shi)
+LOWHSSS=.FALSE.
+
+!- SW optical properties for water clouds (T=A.Slingo or F=Y.Fouquart)
+LOWASYF=.FALSE.
+
+!- LW & SW optical properties for ice clouds (T=Fu or F=Ebert-Curry)
+LOIFUEC=.FALSE.
+
+!- Different inhomogeneity factors in LW and SW (F=0.7 in both)
+LINHOM =.FALSE.
+
+!- diagnosed effective radius for ice and water clouds
+LRADIP =.TRUE.
+LRADLP =.FALSE.
+
+!- temperature discontinuity at the surface
+LTEMPDS=.FALSE.
+
+!- history of volcanic aerosols, monthly climatol. of tropospheric aerosols
+LHVOLCA=.FALSE.
+LNEWAER=.FALSE.
 
 LEPO3RA=.FALSE.
 LRADLB=.TRUE.
@@ -128,14 +154,12 @@ NRADPLA=15
 NRINT  =4
 NRADF2C=2
 NRADC2F=2
-!      NUAER  = 31
-!      NTRAER = 19
 NUAER  = 24
 NTRAER = 15
 NOVLP = 1
 NLW    = 6
 NTSW   = 4
-NSW    = 2
+NSW    = 4
 NCSRADF= 1
 IF(NSMAX >= 106) THEN
   NRPROMA = 80
@@ -212,11 +236,55 @@ CALL SURDI
 !*       4.    INITIALIZE RADIATION ABSORPTION COEFFICIENTS
 !              --------------------------------------------
 
+!*       4.1.  Initialization routine for RRTM
+!              -------------------------------
+
+IF (LRRTM) THEN
+  IF (KLEV.GT.JPLAY) THEN
+    WRITE(UNIT=KULOUT,&
+     &FMT='('' RRTM MAXIMUM NUMBER OF LAYERS IS REACHED'',&
+     &'' CALL ABORT'')')
+    CALL ABOR1(' ABOR1 CALLED SUECRAD')
+  ENDIF
+    
+  CALL SURRTAB
+  CALL SURRTPK
+  CALL SURRTRF
+  CALL SURRTFTR
+
+  CALL RRTM_KGB1
+  CALL RRTM_KGB2
+  CALL RRTM_KGB3
+  CALL RRTM_KGB4
+  CALL RRTM_KGB5
+  CALL RRTM_KGB6
+  CALL RRTM_KGB7
+  CALL RRTM_KGB8
+  CALL RRTM_KGB9
+  CALL RRTM_KGB10
+  CALL RRTM_KGB11
+  CALL RRTM_KGB12
+  CALL RRTM_KGB13
+  CALL RRTM_KGB14
+  CALL RRTM_KGB15
+  CALL RRTM_KGB16
+
+! Reduce absorption coefficient data from 256 to 140 g-points
+
+  CALL RRTM_INIT_140GP
+
+  INBLW=16
+
+ELSE
+  INBLW=6
+
+ENDIF
+
 
 CALL SULWN
 CALL SUSWN   (NTSW,NSW)
 CALL SUCLOPN (NTSW,NSW)
-WRITE(UNIT=KULOUT,FMT='('' NLW,NSW SET EQUAL TO:'',2I3)') NLW,NSW
+WRITE(UNIT=KULOUT,FMT='('' NLW,NSW SET EQUAL TO:'',2I3)') INBLW,NSW
 IF (.NOT.LONEWSW .OR. ((NSW /= 2).AND.(NSW /= 4)) ) THEN
   WRITE(UNIT=KULOUT,FMT='(''Wrong SW Configuration'',L8,I3)')LONEWSW,NSW
 ENDIF
@@ -228,8 +296,8 @@ ENDIF
 
 
 !- optical properties
-!      CALL SUAERL
-!      CALL SUAERSN (NTSW,NSW)
+CALL SUAERL
+CALL SUAERSN (NTSW,NSW)
 
 !- horizontal distribution      
 CALL SUAERH
@@ -302,8 +370,8 @@ ENDIF
 IF (LOUTPUT) THEN
   WRITE(UNIT=KULOUT,FMT='('' COMMON YOERAD '')')
   WRITE(UNIT=KULOUT,FMT='('' LERADI  = '',L5 &
-   &,'' LERAD6H = '',L5)')&
-   &LERADI,LERAD6H
+   &,'' LERAD6H = '',L5,'' LECO2VAR = '',L5)')&
+   &LERADI,LERAD6H,LECO2VAR
   WRITE(UNIT=KULOUT,FMT='('' LEPO3RA  = '',L5)')LEPO3RA
   IF(LEPO3RA.AND..NOT.LGPO3) THEN
     WRITE(UNIT=KULOUT,&
@@ -322,19 +390,22 @@ IF (LOUTPUT) THEN
    &NRADFR,NRADPFR,NRADPLA,NRINT,&
    &NRPROMA,NRADF2C,NRADC2F
   WRITE(UNIT=KULOUT,FMT='('' LERADHS= '',L5 &
+   &,'' LRRTM = '',L5 &
+   &,'' LINHOM= '',L5 &
    &,'' NMODE = '',I1 &
    &,'' NOZOCL= '',I1 &
    &,'' NAER  = '',I1 &
    &)')&
-   &LERADHS,NMODE,NOZOCL,NAER
+   &LERADHS,LRRTM,LINHOM,NMODE,NOZOCL,NAER
+  IF (LHVOLCA) THEN
+    WRITE(UNIT=KULOUT,FMT='('' HISTORY OF VOLCANIC AEROSOLS= '',L5)')LHVOLCA
+  ENDIF
   WRITE(UNIT=KULOUT,FMT='('' LONEWSW= '',L5 &
-   &,'' LOWCYF = '',L5 &
-   &,'' LOWCAS = '',L5 &
-   &,'' LOIEBCU= '',L5 &
-   &,'' LOISUSH= '',L5 &
-   &,'' LOIOULI= '',L5 &
+   &,'' LOWASYF = '',L5 &
+   &,'' LOWHSSS = '',L5 &
+   &,'' LOIFUEC= '',L5 &
    &)')&
-   &LONEWSW,LOWCYF,LOWCAS,LOIEBCU,LOISUSH,LOIOULI
+   &LONEWSW,LOWASYF,LOWHSSS,LOIFUEC
   WRITE(UNIT=KULOUT,FMT='('' WARNING! NFRRC SET EQUAL TO NRADFR:''&
    &,'' NFRRC   = '',I2 &
    &)')&

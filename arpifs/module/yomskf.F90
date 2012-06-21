@@ -13,6 +13,7 @@ MODULE YOMSKF
 !         MSKFVEC  = internal counter to tell wrmlppg what to write
 !         SKFROT   = vectors defining the rotation matrix
 !         SKFMAT   = inverse background error matrix for the subspace
+!         SKFSUBMAT= Copy of first NSKFVECS elements of SKFMAT
 !         CINSKFY  = Name of INPUT 'y' vector
 !         CINSKFZ  = Name of INPUT 'z' vector
 
@@ -34,6 +35,7 @@ INTEGER_M :: NWRISKF
 INTEGER_M :: MSKFVEC
 TYPE (distributed_vector), ALLOCATABLE:: SKFROT(:)
 TYPE (distributed_vector), ALLOCATABLE:: SKFMAT(:)
+REAL_B                   , ALLOCATABLE:: SKFSUBMAT(:,:)
 CHARACTER*16 CINSKFY
 CHARACTER*16 CINSKFZ
 

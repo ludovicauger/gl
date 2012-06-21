@@ -11,158 +11,60 @@ SAVE
 
 !*    DIAGNOSTICS DE FLUX INSTANTANES
 
-! XTRDU(NPROMA,0:NFLEV)    FLUX GWD DE U
-! XTRDV(NPROMA,0:NFLEV)                V
-! XTRCU(NPROMA,0:NFLEV)    FLUX CONVECTIF DE U
-! XTRCV(NPROMA,0:NFLEV)                      V
-! XDICQ(NPROMA,0:NFLEV)                      Q
-! XDICS(NPROMA,0:NFLEV)                      CP.T
-! XTRTU(NPROMA,0:NFLEV)    FLUX TURBULENT DE U
-! XTRTV(NPROMA,0:NFLEV)                      V
-! XDITQ(NPROMA,0:NFLEV)                      Q
-! XDITS(NPROMA,0:NFLEV)                      CP.T
-! XPLCL(NPROMA,0:NFLEV)  PLUIE CONVECTIVE
-! XPLSL(NPROMA,0:NFLEV)  PLUIE STRATIFORME
-! XPLCN(NPROMA,0:NFLEV)  NEIGE CONVECTIVE
-! XPLSN(NPROMA,0:NFLEV)  NEIGE STRATIFORME
-! XRSO (NPROMA,0:NFLEV)  FLUX RAYONNEMENT SOLAIRE
-! XRTH (NPROMA,0:NFLEV)  FLUX RAYONNEMENT TERRESTRE
-! XNEB (NPROMA,  NFLEV)  NEBULOSITE DE ARANEB
-! XNEBT(NPROMA)          NEBULOSITE TOTALE
-! XTS  (NPROMA)          TEMPERATURE DE SURFACE
-! XTN  (NPROMA)          TEMPERATURE MINIMALE A 2M
-! XTX  (NPROMA)          TEMPERATURE MAXIMALE A 2M
-! XTP  (NPROMA)          TEMPERATURE PROFONDE
-! XWS  (NPROMA)          RESERVOIR D'EAU DE SURFACE
-! XWP  (NPROMA)          RESERVOIR D'EAU PROFOND
-! XSNS (NPROMA)          NEIGE AU SOL
-! XUCLS(NPROMA)          U 10M
-! XVCLS(NPROMA)          V 10M
-! XTCLS(NPROMA)          T 2M
-! XQCLS(NPROMA)          Q 2M
-! XRHCLS(NPROMA)         HUMIDITE RELATIVE 2M
-! XPHIFB(NPROMA)         GEOPOTENTIEL NIVEAU DU BAS
-! XUB  (NPROMA)          U NIVEAU DU BAS
-! XVB  (NPROMA)          V NIVEAU DU BAS
-! XTB  (NPROMA)          T NIVEAU DU BAS
-! XQB  (NPROMA)          Q NIVEAU DU BAS
-! XNEBCON(NPROMA)        CONVECTIVE CLOUDINESS
-! XNEBHAU(NPROMA)        HIGH STAGE CLOUDINESS
-! XNEBMOY(NPROMA)        MEAN STAGE CLOUDINESS
-! XNEBBAS(NPROMA)        LOW  STAGE CLOUDINESS
-! XFONTE(NPROMA)         FLUX DE FONTE DE LA NEIGE
-! XFCHSP(NPROMA)         FLUX DE CHALEUR DANS LE SOL
-! XFLWSP(NPROMA)         FLUX D'EAU DANS LE SOL
-! XFEVL (NPROMA)         FLUX D'EVAPORATION (EAU)
-! XRUISP(NPROMA)         RUISSELLEMENT DU RESERVOIR PROFOND
-! XRUISS(NPROMA)         RUISSELLEMENT DU RESERVOIR SUPERFICIEL
-! XFEVV (NPROMA)         FLUX D'EVAPOTRANSPIRATION                 (si LSOLV)
-! XFTR  (NPROMA)         FLUX DE TRANSPIRATION                     (si LSOLV)
-! XRUISL(NPROMA)         RUISSELLEMENT DU RESERVOIR D'INTERCEPTION (si LSOLV)
-
-
-!     REAL XFU(NPROMA,NFDXFU)
-!     REAL XTRDU(NPROMA,0:NFLEV), XTRDV(NPROMA,0:NFLEV)
-!     REAL XTRCU(NPROMA,0:NFLEV), XTRCV(NPROMA,0:NFLEV)
-!     REAL XDICQ(NPROMA,0:NFLEV), XDICS(NPROMA,0:NFLEV)
-!     REAL XTRTU(NPROMA,0:NFLEV), XTRTV(NPROMA,0:NFLEV)
-!     REAL XDITQ(NPROMA,0:NFLEV), XDITS(NPROMA,0:NFLEV)
-!     REAL XPLCL(NPROMA,0:NFLEV), XPLSL(NPROMA,0:NFLEV)
-!     REAL XPLCN(NPROMA,0:NFLEV), XPLSN(NPROMA,0:NFLEV)
-!     REAL XRSO (NPROMA,0:NFLEV), XRTH (NPROMA,0:NFLEV)
-!     REAL XNEB (NPROMA,  NFLEV), XNEBT(NPROMA)
-!     REAL XTS    (NPROMA), XTP    (NPROMA)
-!     REAL XWS    (NPROMA), XWP    (NPROMA)
-!     REAL XSNS   (NPROMA)
-!     REAL XUCLS  (NPROMA), XVCLS  (NPROMA)
-!     REAL XTCLS  (NPROMA), XQCLS  (NPROMA)
-!     REAL XRHCLS (NPROMA), XPHIFB (NPROMA)
-!     REAL XUB    (NPROMA), XVB    (NPROMA)
-!     REAL XTB    (NPROMA), XQB    (NPROMA)
-!     REAL XTN    (NPROMA), XTX    (NPROMA)
-!     REAL XNEBCON(NPROMA), XNEBHAU(NPROMA)
-!     REAL XNEBMOY(NPROMA), XNEBBAS(NPROMA)
-!     REAL XFONTE (NPROMA),   XFCHSP (NPROMA),   XFLWSP (NPROMA)
-!     REAL XFEVL  (NPROMA),   XRUISP (NPROMA),   XRUISS (NPROMA)
-!     REAL XFEVV  (NPROMA),   XFTR   (NPROMA),   XRUISL (NPROMA)
-
-
-
-INTEGER_M :: MXTRDU
-INTEGER_M :: MXTRDV
-INTEGER_M :: MXTRCU
-INTEGER_M :: MXTRCV
-INTEGER_M :: MXDICQ
-INTEGER_M :: MXDICS
-INTEGER_M :: MXTRTU
-INTEGER_M :: MXTRTV
-INTEGER_M :: MXDITQ
-INTEGER_M :: MXDITS
-INTEGER_M :: MXPLCL
-INTEGER_M :: MXPLSL
-INTEGER_M :: MXPLCN
-INTEGER_M :: MXPLSN
-INTEGER_M :: MXRSO
-INTEGER_M :: MXRTH
-INTEGER_M :: MXNEB
-INTEGER_M :: MXNEBT
-INTEGER_M :: MXTS
-INTEGER_M :: MXTP
-INTEGER_M :: MXWS
-INTEGER_M :: MXWP
-INTEGER_M :: MXSNS
-INTEGER_M :: MXUCLS
-INTEGER_M :: MXVCLS
-INTEGER_M :: MXTCLS
-INTEGER_M :: MXQCLS
-INTEGER_M :: MXRHCLS
-INTEGER_M :: MXPHIFB
-INTEGER_M :: MXUB
-INTEGER_M :: MXVB
-INTEGER_M :: MXTB
-INTEGER_M :: MXQB
-INTEGER_M :: MXTN
-INTEGER_M :: MXTX
-INTEGER_M :: MXNBCON
-INTEGER_M :: MXNBHAU
-INTEGER_M :: MXNBMOY
-INTEGER_M :: MXNBBAS
-INTEGER_M :: MXFONTE
-INTEGER_M :: MXFCHSP
-INTEGER_M :: MXFLWSP
-INTEGER_M :: MXFEVL
-INTEGER_M :: MXRUISP
-INTEGER_M :: MXRUISS
-INTEGER_M :: MXFEVV
-INTEGER_M :: MXFTR
-INTEGER_M :: MXRUISL
-
-!     POINTER STATEMENTS
-
-!     POINTER (IXFU,XFU)
-!     POINTER (IXTRDU ,XTRDU  ), (IXTRDV ,XTRDV  )
-!     POINTER (IXTRCU ,XTRCU  ), (IXTRCV ,XTRCV  )
-!     POINTER (IXDICQ ,XDICQ  ), (IXDICS ,XDICS  )
-!     POINTER (IXTRTU ,XTRTU  ), (IXTRTV ,XTRTV  )
-!     POINTER (IXDITQ ,XDITQ  ), (IXDITS ,XDITS  )
-!     POINTER (IXPLCL ,XPLCL  ), (IXPLSL ,XPLSL  )
-!     POINTER (IXPLCN ,XPLCN  ), (IXPLSN ,XPLSN  )
-!     POINTER (IXRSO  ,XRSO   ), (IXRTH  ,XRTH   )
-!     POINTER (IXNEB  ,XNEB   ), (IXNEBT ,XNEBT  )
-!     POINTER (IXTS   ,XTS    ), (IXTP   ,XTP    )
-!     POINTER (IXWS   ,XWS    ), (IXWP   ,XWP    )
-!     POINTER (IXSNS  ,XSNS   )
-!     POINTER (IXUCLS ,XUCLS  ), (IXVCLS ,XVCLS  )
-!     POINTER (IXTCLS ,XTCLS  ), (IXQCLS ,XQCLS  )
-!     POINTER (IXRHCLS,XRHCLS ), (IXPHIFB,XPHIFB )
-!     POINTER (IXUB   ,XUB    ), (IXVB   ,XVB    )
-!     POINTER (IXTB   ,XTB    ), (IXQB   ,XQB    )
-!     POINTER (IXTN   ,XTN    ), (IXTX   ,XTX    )
-!     POINTER (IXNBCON,XNEBCON), (IXNBHAU,XNEBHAU)
-!     POINTER (IXNBMOY,XNEBMOY), (IXNBBAS,XNEBBAS)
-!     POINTER (IXFONTE,XFONTE ), (IXFCHSP,XFCHSP ), (IXFLWSP,XFLWSP )
-!     POINTER (IXFEVL ,XFEVL  ), (IXRUISP,XRUISP ), (IXRUISS,XRUISS )
-!     POINTER (IXFEVV ,XFEVV  ), (IXFTR  ,XFTR   ), (IXRUISL,XRUISL )
+INTEGER_M :: MXTRDU  !   FLUX GWD DE U                                     
+INTEGER_M :: MXTRDV  !               V                                     
+INTEGER_M :: MXTRCU  !   FLUX CONVECTIF DE U                               
+INTEGER_M :: MXTRCV  !                     V                               
+INTEGER_M :: MXDICQ  !                     Q                               
+INTEGER_M :: MXDICS  !                     CP.T                            
+INTEGER_M :: MXTRTU  !   FLUX TURBULENT DE U                               
+INTEGER_M :: MXTRTV  !                     V                               
+INTEGER_M :: MXDITQ  !                     Q                               
+INTEGER_M :: MXDITS  !                     CP.T                            
+INTEGER_M :: MXPLCL  ! PLUIE CONVECTIVE                                    
+INTEGER_M :: MXPLSL  ! PLUIE STRATIFORME                                   
+INTEGER_M :: MXPLCN  ! NEIGE CONVECTIVE                                    
+INTEGER_M :: MXPLSN  ! NEIGE STRATIFORME                                   
+INTEGER_M :: MXRSO   ! FLUX RAYONNEMENT SOLAIRE                            
+INTEGER_M :: MXRTH   ! FLUX RAYONNEMENT TERRESTRE                          
+INTEGER_M :: MXNEB   ! NEBULOSITE DE ARANEB                                
+INTEGER_M :: MXNEBT  ! NEBULOSITE TOTALE                                   
+INTEGER_M :: MXTS    ! TEMPERATURE DE SURFACE                              
+INTEGER_M :: MXTP    ! TEMPERATURE MINIMALE A 2M                           
+INTEGER_M :: MXWS    ! TEMPERATURE MAXIMALE A 2M                           
+INTEGER_M :: MXWP    ! TEMPERATURE PROFONDE                                
+INTEGER_M :: MXSNS   ! RESERVOIR D'EAU DE SURFACE                          
+INTEGER_M :: MXUCLS  ! RESERVOIR D'EAU PROFOND                             
+INTEGER_M :: MXVCLS  ! NEIGE AU SOL                                        
+INTEGER_M :: MXTCLS  ! U 10M                                               
+INTEGER_M :: MXQCLS  ! V 10M                                               
+INTEGER_M :: MXRHCLS ! T 2M                                                
+INTEGER_M :: MXPHIFB ! Q 2M                                                
+INTEGER_M :: MXUB    ! HUMIDITE RELATIVE 2M                                
+INTEGER_M :: MXVB    ! GEOPOTENTIEL NIVEAU DU BAS                          
+INTEGER_M :: MXTB    ! U NIVEAU DU BAS                                     
+INTEGER_M :: MXQB    ! V NIVEAU DU BAS                                     
+INTEGER_M :: MXTN    ! T NIVEAU DU BAS                                     
+INTEGER_M :: MXTX    ! Q NIVEAU DU BAS                                     
+INTEGER_M :: MXNBCON ! CONVECTIVE CLOUDINESS                               
+INTEGER_M :: MXNBHAU ! HIGH STAGE CLOUDINESS                               
+INTEGER_M :: MXNBMOY ! MEAN STAGE CLOUDINESS                               
+INTEGER_M :: MXNBBAS ! LOW  STAGE CLOUDINESS                               
+INTEGER_M :: MXFONTE ! FLUX DE FONTE DE LA NEIGE                           
+INTEGER_M :: MXFCHSP ! FLUX DE CHALEUR DANS LE SOL                         
+INTEGER_M :: MXFLWSP ! FLUX D'EAU DANS LE SOL                              
+INTEGER_M :: MXFEVL  ! FLUX D'EVAPORATION (EAU)                            
+INTEGER_M :: MXRUISP ! RUISSELLEMENT DU RESERVOIR PROFOND                  
+INTEGER_M :: MXRUISS ! RUISSELLEMENT DU RESERVOIR SUPERFICIEL              
+INTEGER_M :: MXFEVV  ! FLUX D'EVAPOTRANSPIRATION                 (si LSOLV)
+INTEGER_M :: MXFTR   ! FLUX DE TRANSPIRATION                     (si LSOLV)
+INTEGER_M :: MXRUISL ! RUISSELLEMENT DU RESERVOIR D'INTERCEPTION (si LSOLV)
+INTEGER_M :: MXCAPE  ! Convective available potential energy
+INTEGER_M :: MXMOCON ! Moinsture convergence
+INTEGER_M :: MXGCLP  ! Height (as a geopotential) of the PBL out of the model
+INTEGER_M :: MXGUST  ! Gusts out of the model
+INTEGER_M :: MXUGST  ! U-momentum of gusts out of the model
+INTEGER_M :: MXVGST  ! V-momentum of gusts out of the model
 
 !     -----------------------------------------------------------------
 END MODULE PTRXFU

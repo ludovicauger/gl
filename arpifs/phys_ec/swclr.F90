@@ -1,7 +1,9 @@
-SUBROUTINE SWCLR  ( KIDIA , KFDIA , KLON , KLEV, KAER, KNU &
+SUBROUTINE SWCLR &
+  &( KIDIA , KFDIA , KLON  , KLEV  , KAER  , KNU &
   &, PAER  , PALBP , PDSIG , PRAYL , PSEC &
   &, PCGAZ , PPIZAZ, PRAY1 , PRAY2 , PREFZ , PRJ  &
-  &, PRK   , PRMU0 , PTAUAZ, PTRA1 , PTRA2                   )
+  &, PRK   , PRMU0 , PTAUAZ, PTRA1 , PTRA2 , PTRCLR &
+  &)
 
 !**** *SWCLR* - CLEAR-SKY COLUMN COMPUTATIONS
 
@@ -45,13 +47,16 @@ SUBROUTINE SWCLR  ( KIDIA , KFDIA , KLON , KLEV, KAER, KNU &
 !     --------------
 !        ORIGINAL : 94-11-15
 !        Modified : 96-03-19 JJM-PhD (loop 107 in absence of aerosols)
-
+!        JJMorcrette 990128 : sunshine duration
+!        JJMorcrette 990128 : sunshine duration
+!        99-05-25   JJMorcrette    Revised aerosols
+   
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOEAER   , ONLY : RTAUA    ,RPIZA    ,RCGA
+USE YOESW    , ONLY : RTAUA    ,RPIZA    ,RCGA
 USE YOERAD   , ONLY : NOVLP    ,NSW
 USE YOERDI   , ONLY : REPCLC
 USE YOERDU   , ONLY : REPSCT
@@ -75,7 +80,7 @@ INTEGER_M :: KNU
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER(KLON,KLEV,5), PALBP(KLON,NSW)&
+REAL_B :: PAER(KLON,KLEV,6), PALBP(KLON,NSW)&
   &,  PDSIG(KLON,KLEV)&
   &,  PRAYL(KLON)&
   &,  PSEC(KLON)
@@ -87,7 +92,8 @@ REAL_B ::&
   &,  PREFZ(KLON,2,KLEV+1), PRJ(KLON,6,KLEV+1)&
   &,  PRK(KLON,6,KLEV+1)  , PRMU0(KLON,KLEV+1)&
   &,  PTAUAZ(KLON,KLEV)&
-  &,  PTRA1(KLON,KLEV+1)  , PTRA2(KLON,KLEV+1)
+  &,  PTRA1(KLON,KLEV+1)  , PTRA2(KLON,KLEV+1)&
+  &,  PTRCLR(KLON)
 
 !     ------------------------------------------------------------------
 
@@ -133,7 +139,7 @@ DO JK = 1 , KLEV
     PPIZAZ(JL,JK) =  _ZERO_
     PTAUAZ(JL,JK) = _ZERO_
   ENDDO
-  DO JAE=1,5
+  DO JAE=1,6
     DO JL = KIDIA,KFDIA
       PTAUAZ(JL,JK)=PTAUAZ(JL,JK)+PAER(JL, IKL ,JAE)*RTAUA(KNU,JAE)
       PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL, IKL ,JAE)&
@@ -309,6 +315,7 @@ ENDDO
 DO JL = KIDIA,KFDIA
   ZMUE = (_ONE_-ZC0I(JL,1))*PSEC(JL)+ZC0I(JL,1)*1.66_JPRB
   PRMU0(JL,1)=_ONE_/ZMUE
+  PTRCLR(JL)=_ONE_-ZC0I(JL,1)
 ENDDO
 
 

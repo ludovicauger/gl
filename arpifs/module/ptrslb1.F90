@@ -98,11 +98,21 @@ SAVE
 !     * MSLB1WRL  : linked with MSLB1WR0.
 !     * MSLB1UR05 : as MSLB1UR0 but for trajectory (used in TL/AD)
 !     * MSLB1VR05 : as MSLB1VR0 but for trajectory (used in TL/AD)
+!     * MSLB1WR05 : as MSLB1WR0 but for trajectory (used in TL/AD)
+!     * MSLB1UR95 : as MSLB1UR9 but for trajectory (used in TL/AD)
+!     * MSLB1VR95 : as MSLB1VR9 but for trajectory (used in TL/AD)
 !     * MSLB1U05  : as MSLB1U0 but for trajectory (used in TL/AD)
 !     * MSLB1V05  : as MSLB1V0 but for trajectory (used in TL/AD)
+!     * MSLB1T05  : as MSLB1T0 but for trajectory (used in TL/AD)
+!     * MSLB1Q05  : as MSLB1Q0 but for trajectory (used in TL/AD)
+!     * MSLB1C05  : as MSLB1C0 but for trajectory (used in TL/AD)
 !     * MSLB1SP05 : as MSLB1SP0 but for trajectory (used in TL/AD)
 !     * MSLB1U95  : as MSLB1U9 but for trajectory (used in TL/AD)
 !     * MSLB1V95  : as MSLB1V9 but for trajectory (used in TL/AD)
+!     * MSLB1T95  : as MSLB1T9 but for trajectory (used in TL/AD)
+!     * MSLB1Q95  : as MSLB1Q9 but for trajectory (used in TL/AD)
+!     * MSLB1O395 : as MSLB1O39 but for trajectory (used in TL/AD)
+!     * MSLB1C95  : as MSLB1C9 but for trajectory (used in TL/AD)
 !     * MSLB1SP95 : as MSLB1SP9 but for trajectory (used in TL/AD)
 !     * MSLB1DER  : pointer for zonal derivatives necessary for CUD-5 interp.
 !     * MSLB1UP9  : pointer for U-wind eqn term to be interpolated at O:
@@ -177,11 +187,21 @@ INTEGER_M :: MSLB1VRL
 INTEGER_M :: MSLB1WRL
 INTEGER_M :: MSLB1UR05
 INTEGER_M :: MSLB1VR05
+INTEGER_M :: MSLB1WR05
+INTEGER_M :: MSLB1UR95
+INTEGER_M :: MSLB1VR95
 INTEGER_M :: MSLB1U05
 INTEGER_M :: MSLB1V05
+INTEGER_M :: MSLB1T05
+INTEGER_M :: MSLB1Q05
+INTEGER_M :: MSLB1C05
 INTEGER_M :: MSLB1SP05
 INTEGER_M :: MSLB1U95
 INTEGER_M :: MSLB1V95
+INTEGER_M :: MSLB1T95
+INTEGER_M :: MSLB1Q95
+INTEGER_M :: MSLB1O395
+INTEGER_M :: MSLB1C95
 INTEGER_M :: MSLB1SP95
 INTEGER_M :: MSLB1DER
 INTEGER_M :: MSLB1UP9

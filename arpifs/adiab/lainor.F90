@@ -1,11 +1,11 @@
 SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KCUD,KHVI,LDHVSV &
+          &,KCUD,KHVI,LDHVSV,LDHVO3,LDADJO &
           &,KFPASS,KBUF,KSTABUF,KBUFP &
           &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG,LDDAORG,LDVENIN &
           &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
-          &,LDSLPHY,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
+          &,LDSLPHY,LDADVO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
           &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PDATL9,PTL0,PQL9 &
           &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PDACL9,PX,PX0 &
           &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
@@ -25,7 +25,7 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,PO39,PL9,PI9,PA9,PSV9,PC9,PDAC9,PSVD9,PSPD9,PY9 &
           &,PZUZ9,PZVZ9,PZTZ9,PZQZ9 &
           &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9 &
-          &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9)
+          &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9,PB1)
 
 #ifdef DOC
 !**** *LAINOR- semi-LAgrangian scheme:
@@ -67,6 +67,10 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                         needed.
 !          LDHVSV  - T/F: Hermite cubic/4 points cubic vertical interpolations
 !                    for passive scalars.
+!          LDHVO3  - T/F: Hermite cubic/4 points cubic vertical interpolations
+!                    for thermodynamical ozone.
+!          LDADJO  - T: called from LAPINEAD: only U and V to be interpolated.
+!                    F: called from LAPINE, normal set of interpolations.
 !          KFPASS  - number of passive scalars.
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
@@ -90,7 +94,7 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !          LDQMH[X]- use quasi-monotone interpolation in the horizontal
 !                    for field X (Wind,Temp,Press,q,passive var, NH var).
 !          LDSLPHY - split physics in semi lagrangian mode
-!          LDGPO3  - Grid-point prognostic ozone (EC).
+!          LDADVO3 - Advect thermodynamical ozone.
 !          LDADVL  - Advect cloud liquid water.
 !          LDADVI  - Advect cloud ice.
 !          LDADVA  - Advect cloud fraction.
@@ -341,6 +345,7 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    for split physics (if LDSLPHY=.T. only).
 !          PAP9    - Interpolated quantity at the origin point in qa eqn
 !                    for split physics (if LDSLPHY=.T. only).
+!          PB1     - Semi-Lagrangian Buffer
 
 !        Implicit arguments :
 !        --------------------
@@ -413,10 +418,15 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !             - correction of false comments.
 !        Modified 98-05-27 by E. Holm:
 !             - Order of ozoner changed in call and call to LARCIN.
+!        Modified 99-11-16 by C. Temperton: added logical switch LADADJO.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 90-09-21 by D. Salmond : On demand Semi-Lagrangian comms
 !        Modified NOV 1999 by K. YESSAD:
 !         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !           'krlatx', 'kindlat' and 'pdllat' become useless.
+!        Modified April 2000 by Malgorzata Szczech:
+!         - bug corrections for thermodynamical ozon.
+!         - add option "lhvo3" for thermodynamical ozon.
 !     ------------------------------------------------------------------
 #endif
 
@@ -442,6 +452,8 @@ INTEGER_M,INTENT(IN) ::  KDGUX
 INTEGER_M,INTENT(IN) ::  KCUD
 INTEGER_M,INTENT(IN) ::  KHVI
 LOGICAL,INTENT(IN) ::  LDHVSV
+LOGICAL,INTENT(IN) ::  LDHVO3
+LOGICAL,INTENT(IN) ::  LDADJO
 INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
@@ -471,7 +483,7 @@ LOGICAL,INTENT(IN) ::  LDQMHVD
 LOGICAL,INTENT(IN) ::  LDQMPD
 LOGICAL,INTENT(IN) ::  LDQMHPD
 LOGICAL,INTENT(IN) ::  LDSLPHY
-LOGICAL,INTENT(IN) ::  LDGPO3
+LOGICAL,INTENT(IN) ::  LDADVO3
 LOGICAL,INTENT(IN) ::  LDADVL
 LOGICAL,INTENT(IN) ::  LDADVI
 LOGICAL,INTENT(IN) ::  LDADVA
@@ -600,6 +612,7 @@ REAL_B,INTENT(OUT) ::  PO3P9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLP9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PIP9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PAP9 (KPROMA,KFLEV)
+REAL_B             ::  PB1(KASLB1)
 
 !     LOCAL:
 INTEGER_M :: IWISA(3)
@@ -617,7 +630,12 @@ REAL_B :: ZUF0, ZVETAON, ZVETAOX, ZVF0, ZWF0, ZWRL0
 !*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
 !              ------------------------------------------------
 
-IWISA(1)=3
+IF (LDADJO) THEN
+  IWISA(1)=4
+ELSE
+  IWISA(1)=3
+ENDIF
+
 IF (LDVENIN) THEN
   IWISA(3)=1
 ELSE
@@ -693,11 +711,11 @@ IROT=1
 
 CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,KDLUN,KDLUX,KDGUN,KDGUX &
-           &,KCUD,KHVI,LDHVSV &
+           &,KCUD,KHVI,LDHVSV,LDHVO3 &
            &,KFPASS,KBUF,KSTABUF,KBUFP,IWISA,IXLAG,IROT,LDDAORG &
            &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
            &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD &
-           &,LDQMHPD,LDSLPHY,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
+           &,LDQMHPD,LDSLPHY,LDADVO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
            &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
            &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -718,12 +736,9 @@ CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,PO39,PL9,PI9,PA9,PSV9,PC9,PDAC9,PSVD9,PSPD9,PY9 &
            &,PZUZ9,PZVZ9,PZTZ9,PZQZ9 &
            &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9 &
-           &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9)
+           &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9,PB1)
 
 !     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE LAINOR
-
-
-

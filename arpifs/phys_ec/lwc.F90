@@ -60,6 +60,7 @@ SUBROUTINE LWC &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 97-04-18   Cleaning
+
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"

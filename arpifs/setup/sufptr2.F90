@@ -6,7 +6,7 @@ SUBROUTINE SUFPTR2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMAFN   , ONLY : CNACOT   ,CNDPAT
 USE YOMFPC   , ONLY : CFPPHY   ,NFP2DF   ,NFPPHY   ,NFPXFU   ,&
-            &NFP3H   ,NFP3S    ,LTRACEFP ,NFPCLI
+            &NFP3H   ,NFP3S    ,LTRACEFP ,NFPCLI   ,LTRACEFP
 USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO
 USE PTRFPB2  , ONLY : NFPVT0   ,MATS0    ,MAHS0    ,MATSI    ,&
             &MASDO   ,MADOU    ,MADOV    ,MAACT    ,MAFIS
@@ -56,6 +56,7 @@ USE YOEPHY   , ONLY : LEPHYS
 !     MODIFICATIONS.
 !     --------------
 !        Original : 98-10-08 from SUFPSC2B
+!        D.Dent :   00-01-10 control prints with LTRACEFP
 !     ------------------------------------------------------------------
 #endif
 
@@ -135,13 +136,15 @@ ENDIF
 !*       3.  PRINT OUT FINAL VALUES
 !            ----------------------
 
-WRITE(UNIT=NULOUT,FMT='(A)') ' '
-WRITE(NULOUT,'('' MODULE PTRFPB2 '')')
-WRITE(NULOUT,'('' NFPVT0 = '',I2 &
-   &,'' MATS0 = '',I4,'' MAHS0 = '',I4,'' MATSI = '',I4 &
-   &,'' MASDO = '',I4,'' MADOU = '',I4,'' MADOV = '',I4 &
-   &,'' MAACT = '',I4,'' MAFIS = '',I4 &
-   &)') NFPVT0,MATS0,MAHS0,MATSI,MASDO,MADOU,MADOV,MAACT,MAFIS
+IF(LTRACEFP) THEN
+  WRITE(UNIT=NULOUT,FMT='(A)') ' '
+  WRITE(NULOUT,'('' MODULE PTRFPB2 '')')
+  WRITE(NULOUT,'('' NFPVT0 = '',I2 &
+     &,'' MATS0 = '',I4,'' MAHS0 = '',I4,'' MATSI = '',I4 &
+     &,'' MASDO = '',I4,'' MADOU = '',I4,'' MADOV = '',I4 &
+     &,'' MAACT = '',I4,'' MAFIS = '',I4 &
+     &)') NFPVT0,MATS0,MAHS0,MATSI,MASDO,MADOU,MADOV,MAACT,MAFIS
+ENDIF
 
 
 RETURN
