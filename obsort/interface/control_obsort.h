@@ -1,7 +1,0 @@
-SUBROUTINE control_obsort
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
-IMPLICIT NONE
-
-END SUBROUTINE control_obsort
