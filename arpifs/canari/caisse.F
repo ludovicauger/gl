@@ -4,8 +4,6 @@
 !****     ------    SAUVEGARDEES.
 !****
 !****  Auteurs :    P. MOLL  10/09/92     F. TAILLEFER  13/11/92
-!****            re-P. MOLL  26/10/93  re-F. TAILLEFER  12/10/95
-!***   Modified : 95-12-22 M.Hamrud    Change of ZEPHI layout
 !****------------------------------------------------------------------------
 !  BUT : INITIALISATION DES VARIANCES DE PHI ET HU DANS LE CAS D'UN DEMARRAGE
 !  ---   A PARTIR D'UN GUESS PREVI.
@@ -30,8 +28,16 @@
 !  ARGUMENT DE SORTIE :
 !  ------------------
 !     Explicite : aucun
-!     Implicite : - QASSET : tableaux EPHI et EHU.
+!     Implicite : - QASSET : tableau ESIG
 !                 - QAGPSF : tableaux RSGPHI et RSGHUM.
+
+!  MODIFICATIONS :
+!  -------------
+!     26/10/93  P. MOLL
+!     12/10/95  F. TAILLEFER
+!     95-12-22  M. Hamrud       Change of ZEPHI layout
+!     96-12-20  M. Hamrud       Bug in Aladin call to EBECHFI
+!     97-12-15  D. Giard        Call to espereesm
 !****------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
@@ -47,14 +53,13 @@
       USE QACTAN   , ONLY : NCANLI   ,NCANLS   ,NCAGLN   ,NCAGLS   ,
      &            NCALOW   ,NCALOE
       USE QACOST   , ONLY : QPOVZ
-      USE QASSET   , ONLY : EPHI     ,EHU
+      USE QASSET   , ONLY : ESIG
       USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
       IMPLICIT LOGICAL (L)
 
-
-      REAL ZEPHI(NBDYSZ,NFLEV)
-      REAL ZEHU (NBDYSZ,NFLEV)
+      REAL ZEPHI(NBDYSZ,NFLEV), ZEHU (NBDYSZ,NFLEV)
+      REAL ZAEPHI(NBDYSZ,NFLEV)
       REAL ZFPHI(NSPEC2), ZFHU(NSPEC2)
       REAL ZIPHI(NFLSUR,NSEFRE), ZIHU(NFLSUR,NSEFRE)
       REAL ZSPHI(NFLSUR,NSPEC2), ZSHU(NFLSUR,NSPEC2)
@@ -73,7 +78,6 @@
 !**--------------------------------------------------------------------------
 !**   1.    Initialisation des champs d'ecart-types d'erreur d'analyse.
 !**         ----------------------------------------------------------
-!**
 
 !*    1.1.  Lecture du fichier des ecart-types (spectral depuis 10/95 - FT - )
 
@@ -91,15 +95,19 @@
       ZIHU (:,:) = 0.
 
       DO JN = 1 , NFLEV
-
         CALL FACILE(IREP,NULASE,'S',JN,'ETAPHI',ZFPHI,.TRUE.)
         CALL FACILE(IREP,NULASE,'S',JN,'ETAHU',ZFHU,.TRUE.)
-
-        DO JNSP = 1 , NSEFRE
-          ZIPHI(JN,JNSP)=ZFPHI(JNSP)
-          ZIHU(JN,JNSP)=ZFHU(JNSP)
-        ENDDO
-
+        IF ( LELAM ) THEN
+          DO JNSP = 1 , NSPEC2
+            ZSPHI(JN,JNSP)=ZFPHI(JNSP)
+            ZSHU(JN,JNSP)=ZFHU(JNSP)
+          ENDDO
+        ELSE
+          DO JNSP = 1 , NSEFRE
+            ZIPHI(JN,JNSP)=ZFPHI(JNSP)
+            ZIHU(JN,JNSP)=ZFHU(JNSP)
+          ENDDO
+        ENDIF
       ENDDO
 
 !*    1.2.  Passage en points de grille
@@ -115,26 +123,19 @@
         CALL SPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI,LLP)
         CALL SPEREESM(NFLSUR,NFLEV,ZSHU,ZEHU,LLP)
       ELSE
-        LGLOBAL=.FALSE.
-        CALL ESPEREE(NFLSUR,NFLEV,ZSPHI,ZEPHI,LGLOBAL)
-        CALL ESPEREE(NFLSUR,NFLEV,ZSHU,ZEHU,LGLOBAL)
+        CALL ESPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI)
+        CALL ESPEREESM(NFLSUR,NFLEV,ZSHU,ZEHU)
       ENDIF
 
 !**--------------------------------------------------------------------------
 !**   2.    Calcul des champs d'ecart-types d'erreur du guess.
 !**         -------------------------------------------------
-!**
 
       WRITE(NULOUT,'(/,'' --> calcul ecart-types d erreur du guess'')')
 
-      DO JN = 1 , NFLEV
-        DO JLA = 1 , NDGL
-          DO JLON = 1 , NLOEN(JLA)
-            EPHI(JLON,JN,JLA)=EPHI(JLON,JN,JLA)*3.
-            EHU (JLON,JN,JLA)=EHU (JLON,JN,JLA)*1.2
-          ENDDO
-        ENDDO
-      ENDDO
+      NFLEV2=2*NFLEV
+      ESIG(1:NFLEV,:)=ESIG(1:NFLEV,:)*3.
+      ESIG(NFLEV+1:NFLEV2,:)=ESIG(NFLEV+1:NFLEV2,:)*1.2
 
       DO JN = 1 , NFLEV
         DO JLA = 1 , NDGL
@@ -164,7 +165,7 @@
       DO JN = 1 , NFLEV
         DO JLA = 1 , NDGL
           DO JLON = 1 , NLOEN(JLA)
-            ZBID(JLON,JLA,JN)=EPHI(JLON,JN,JLA)
+            ZBID(JLON,JLA,JN)=ESIG(JN,JLON+NSTAGP(JLA))
           ENDDO
         ENDDO
       ENDDO
@@ -189,56 +190,28 @@
       ZALPHA=1.-REAL(KGUESS)*.05
       Z1MALP=1.-ZALPHA
       DO JN = 1 , NFLEV
-        DO JLA = MAX(1,NDGUN) , MIN(NDGL,NDGUX)
-          DO JLON = MAX(1,NDLUN) , MIN(NLOEN(JLA),NDLUX)
-            RSGPHI(JLON,JLA,JN) = EPHI(JLON,JN,JLA)
-            RSGHUM(JLON,JLA,JN) = EHU(JLON,JN,JLA)
-            ZEPHI(JLON+NSTAGP(JLA),JN)  =
-     &          MIN(ZEPHI(JLON+NSTAGP(JLA),JN),EPHI(JLON,JN,JLA))
-            EPHI(JLON,JN,JLA) =
-     &          SQRT(MAX(Z1MALP*EPHI(JLON,JN,JLA)**2+ZALPHA*
-     &          ZEPHI(JLON+NSTAGP(JLA),JN)**2,
-     &          0.09*EPHI(JLON,JN,JLA)**2))
-!           EHU (JLON,JN,JLA) =
-!    s          SQRT(MAX(Z1MALP*EHU(JLON,JN,JLA)**2+ZALPHA*
-!    s          ZEHU(JLON+NSTAGP(JLA),JN)**2,0.01*EHU(JLON,JN,JLA)**2))
-            EHU (JLON,JN,JLA) = MAX(Z1MALP*EHU(JLON,JN,JLA)+
-     &          ZALPHA*ZEHU(JLON+NSTAGP(JLA),JN),EHU(JLON,JN,JLA)*0.2)
-            RSGPHI(JLON,JLA,JN) = EPHI(JLON,JN,JLA)/RSGPHI(JLON,JLA,JN)
-!           RSGHUM(JLON,JLA,JN) = EHU(JLON,JN,JLA)/RSGHUM(JLON,JLA,JN)
-          ENDDO
+        ILEVHU=NFLEV+JN
+        DO JPG = 1 , NBDYSZ
+          RSGPHI(JPG,JN)=ESIG(JN,JPG)
+          RSGHUM(JPG,JN)=ESIG(ILEVHU,JPG)
+          ZEPHI(JPG,JN)=MIN(ZEPHI(JPG,JN),ESIG(JN,JPG))
+          ESIG(JN,JPG)=
+     &        SQRT ( MAX ( Z1MALP*ESIG(JN,JPG)**2+ZALPHA*
+     &        ZEPHI(JPG,JN)**2 , 0.09*ESIG(JN,JPG)**2 ) )
+!         ESIG(ILEVHU,JPG)=
+!    s        SQRT ( MAX ( Z1MALP*ESIG(ILEVHU,JPG)**2+ZALPHA*
+!    s        ZEHU(JPG,JN)**2 , 0.01*ESIG(ILEVHU,JPG)**2 ) )
+          ESIG(ILEVHU,JPG)=MAX ( Z1MALP*ESIG(ILEVHU,JPG)+
+     &        ZALPHA*ZEHU(JPG,JN) , ESIG(ILEVHU,JPG)*0.2 )
+          RSGPHI(JPG,JN)=ESIG(JN,JPG)/RSGPHI(JPG,JN)
+!         RSGHUM(JPG,JN)=ESIG(ILEVHU,JPG)/RSGHUM(JPG,JN)
         ENDDO
       ENDDO
 
       DO JN = 1 , NFLEV
         DO JLA = 1 , NDGL
           DO JLON = 1 , NLOEN(JLA)
-            ZBID(JLON,JLA,JN)=EPHI(JLON,JN,JLA)
-          ENDDO
-        ENDDO
-      ENDDO
-
-      CLVAR(1)='S'
-      CLVAR(2)='I'
-      CLVAR(3)='G'
-      CLVAR(4)='M'
-      CLVAR(5)='A'
-      CLVAR(6)=' '
-      CLVAR(7)='G'
-      CLVAR(8)='U'
-      CLVAR(9)='E'
-      CLVAR(10)='S'
-
-      LL=.FALSE.
-      CALL CAPDGU(NDLON,NDGL,NFLEV,
-     &            NCALOW,NCAGLN,NCANLI,
-     &            NCALOE,NCAGLS,NCANLS,
-     &            NULOUT,CLVAR,ZBID,LL)
-
-      DO JN = 1 , NFLEV
-        DO JLA = 1 , NDGL
-          DO JLON = 1 , NLOEN(JLA)
-            ZBID(JLON,JLA,JN)=RSGPHI(JLON,JLA,JN)
+            ZBID(JLON,JLA,JN)=ESIG(JN,JLON+NSTAGP(JLA))
           ENDDO
         ENDDO
       ENDDO
@@ -263,7 +236,32 @@
       DO JN = 1 , NFLEV
         DO JLA = 1 , NDGL
           DO JLON = 1 , NLOEN(JLA)
-            ZBID(JLON,JLA,JN)=RSGHUM(JLON,JLA,JN)
+            ZBID(JLON,JLA,JN)=RSGPHI(JLON+NSTAGP(JLA),JN)
+          ENDDO
+        ENDDO
+      ENDDO
+
+      CLVAR(1)='S'
+      CLVAR(2)='I'
+      CLVAR(3)='G'
+      CLVAR(4)='M'
+      CLVAR(5)='A'
+      CLVAR(6)=' '
+      CLVAR(7)='G'
+      CLVAR(8)='U'
+      CLVAR(9)='E'
+      CLVAR(10)='S'
+
+      LL=.FALSE.
+      CALL CAPDGU(NDLON,NDGL,NFLEV,
+     &            NCALOW,NCAGLN,NCANLI,
+     &            NCALOE,NCAGLS,NCANLS,
+     &            NULOUT,CLVAR,ZBID,LL)
+
+      DO JN = 1 , NFLEV
+        DO JLA = 1 , NDGL
+          DO JLON = 1 , NLOEN(JLA)
+            ZBID(JLON,JLA,JN)=RSGHUM(JLON+NSTAGP(JLA),JN)
           ENDDO
         ENDDO
       ENDDO
@@ -288,7 +286,6 @@
 !**--------------------------------------------------------------------------
 !**   3.    Quelques petits diagnostics sur SIGMA P.
 !**         ---------------------------------------
-!**
 
       ITOTT      = 0
       ICPHT      = 0
@@ -308,10 +305,10 @@
           IILA=(12*(JLA-1))/NDGL+1
           DO JLON = 1 , NLOEN(JLA)
             ITOT(IILA,JN)=ITOT(IILA,JN)+1
-            IF (RSGPHI(JLON,JLA,JN).GT.0.40) 
-     &         ICPH(IILA,JN)=ICPH(IILA,JN)+1
-            IF (RSGPHI(JLON,JLA,JN).LT.0.25)
-     &         ICPB(IILA,JN)=ICPB(IILA,JN)+1
+            IF (RSGPHI(JLON+NSTAGP(JLA),JN).GT.0.40) 
+     &           ICPH(IILA,JN)=ICPH(IILA,JN)+1
+            IF (RSGPHI(JLON+NSTAGP(JLA),JN).LT.0.25)
+     &           ICPB(IILA,JN)=ICPB(IILA,JN)+1
           ENDDO
         ENDDO
       ENDDO
@@ -388,24 +385,24 @@
  3005 FORMAT(1X,A3,1X,12(I4,1X),I4)
 
       IF ( LELAM ) THEN
-
 !******  doubly-periodicisation of sigma phi file
 
         DO JN = 1 , NFLEV
           DO JLA = 1 , NDGL
             DO JLON = 1 , NLOEN(JLA)
-              ZZEPHI(JLON,JN,JLA)=EPHI(JLON,JN,JLA)
+              ZZEPHI(JLON,JN,JLA)=ESIG(JN,JLON+NSTAGP(JLA))
             ENDDO
           ENDDO
         ENDDO
 
         CALL ETIBIHI(NDLUN,NDLON,NDGUN,NDGL,NFLEV,NDLUX,NDGUX,0,
-     &   NDLSM,NDGSA,NDGEN,ZZEPHI,.TRUE.,.TRUE.,NULOUT)
+     &               NDLSM,NDGSA,NDGEN,ZZEPHI,.TRUE.,.TRUE.,NULOUT)
 
         DO JN = 1 , NFLEV
           DO JLA = 1 , NDGL
             DO JLON = 1 , NLOEN(JLA)
-              EPHI(JLON,JN,JLA) = ZZEPHI(JLON,JN,JLA)
+              ESIG(JN,JLON+NSTAGP(JLA))=ZZEPHI(JLON,JN,JLA)
+              ZAEPHI(JLON+NSTAGP(JLA),JN) = ZZEPHI(JLON,JN,JLA)
             ENDDO
           ENDDO
         ENDDO
@@ -413,29 +410,20 @@
       ENDIF
 
       DO JN = 1 , NFLEV
-        DO JLA = 1 , NDGL
-          DO JLON = 1 , NLOEN(JLA)
-            RSGPHI(JLON,JLA,JN)=EPHI(JLON,JN,JLA)
-          ENDDO
+        DO JPG = 1 , NBDYSZ
+          RSGPHI(JPG,JN)=ESIG(JN,JPG)
         ENDDO
       ENDDO
 
 !**--------------------------------------------------------------------------
 !**   4.    Quelques petits lissages sur SIGMA P.
 !**         ------------------------------------
-!**
 
 !**** LISSAGE SUR L'HORIZONTALE
 
       IF ( .NOT.LELAM ) THEN
 
-        DO JN = 1 , NFLEV
-          DO JLA = 1 , NDGL
-            DO JLON = 1 , NLOEN(JLA)
-              ZEPHI(JLON+NSTAGP(JLA),JN)=EPHI(JLON,JN,JLA)
-            ENDDO
-          ENDDO
-        ENDDO
+        ZEPHI(:,:)=RSGPHI(:,:)
 
         CALL REESPESM(NFLSUR,NFLEV,ZSPHI,ZEPHI)
 
@@ -454,25 +442,21 @@
         CALL SPEREESM(NFLSUR,NFLEV,ZSPHI,ZEPHI,.FALSE.)
 
         DO JN = 1 , NFLEV
-          DO JLA = 1 , NDGL
-            DO JLON = 1 , NLOEN(JLA)
-              EPHI(JLON,JN,JLA)=ZEPHI(JLON+NSTAGP(JLA),JN)
-            ENDDO
+          DO JPG = 1 , NBDYSZ
+            ESIG(JN,JPG)=ZEPHI(JPG,JN)
           ENDDO
         ENDDO
 
       ELSE
 
-!**** LISSAGE SUR L'HORIZONTALE POUR ALADIN
-
-        CALL EBECHFI(ZZEPHI,ZEPHI)
+        CALL EBECHFI(ZAEPHI,ZEPHI)
 
       ENDIF
 
       DO JN = 1 , NFLEV
         DO JLA = 1 , NDGL
           DO JLON = 1 , NLOEN(JLA)
-            ZBID(JLON,JLA,JN)=EPHI(JLON,JN,JLA)
+            ZBID(JLON,JLA,JN)=ESIG(JN,JLON+NSTAGP(JLA))
           ENDDO
         ENDDO
       ENDDO
@@ -497,12 +481,11 @@
 !**** LISSAGE SUR LA VERTICALE
 
       CALL TSKVAL(ITASK,IGPTSK)
+      ZSTR(:)=1.
       DO JLA = 1 , NDGL
         DO JLON = 1 , NLOEN(JLA)
 
           ZLAT=GELAT(JLON+NSTAGP(JLA))
-          ZSTR(1)=1.
-          ZSTR(2)=1.
           ZPRESH(NFLEV)=101325.
           CALL GPPRE(1,1,1,NFLEV,VAH,VBH,ZPRESH,ZPRESF)
 
@@ -512,21 +495,20 @@
 
           CALL CAINSU(ZLAT,ZPRESF,ZSTR,NFLEV,IGPTSK)
 
+          INDPG=JLON+NSTAGP(JLA)
+
           DO JLEV = 1 , NFLEV
 
             ILVMNS=MAX(1,JLEV-NCAMNS)
             ILVPLS=MIN(NFLEV,JLEV+NCAPLS)
 
-            DO JJL = 1 , NFLEV
-              ZPOIDS(JJL)=0.
-            ENDDO
+            ZPOIDS(:)=0.
 
             ZKZ1=QPOVZ(JLEV,IGPTSK)
             DO JJL = ILVMNS , ILVPLS
-              IF (JJL.EQ.JLEV) GOTO 413
+              IF (JJL.EQ.JLEV) CYCLE
               ZKZ=(QPOVZ(JJL,IGPTSK)+ZKZ1)*.5
               ZPOIDS(JJL)=RCAPRP*FV(ZPRESF(JLEV),ZPRESF(JJL),ZKZ)
-  413         continue
             ENDDO
             ZPOIDS(JLEV)=1.
 
@@ -535,10 +517,10 @@
               ZPOTOT=ZPOTOT+ZPOIDS(JJL)
             ENDDO
 
-            EPHI(JLON,JLEV,JLA)=0.
+            ESIG(JLEV,INDPG)=0.
             DO JJL = ILVMNS , ILVPLS
-              EPHI(JLON,JLEV,JLA)=EPHI(JLON,JLEV,JLA)+
-     &                   ZEPHI(JLON+NSTAGP(JLA),JJL)*ZPOIDS(JJL)/ZPOTOT
+              ESIG(JLEV,INDPG)=ESIG(JLEV,INDPG)+
+     &                         ZEPHI(INDPG,JJL)*ZPOIDS(JJL)/ZPOTOT
             ENDDO
 
           ENDDO
@@ -549,7 +531,7 @@
       DO JN = 1 , NFLEV
         DO JLA = 1 , NDGL
           DO JLON = 1 , NLOEN(JLA)
-            ZBID(JLON,JLA,JN)=EPHI(JLON,JN,JLA)
+            ZBID(JLON,JLA,JN)=ESIG(JN,JLON+NSTAGP(JLA))
           ENDDO
         ENDDO
       ENDDO

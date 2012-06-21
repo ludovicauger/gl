@@ -48,6 +48,7 @@
 !     ------------------------------------------------------------------
 !
       USE YEMDIM   , ONLY : NDGLSUR
+      USE YOMDIM   , ONLY : NDGLG
 !
       REAL PGPB(:)
       REAL PFFT(NDGLSUR,2*KFIELD)
@@ -55,4 +56,4 @@
       REAL PBUF(KLENB,NDGLG)
       INTEGER KSTAB(:)
       LOGICAL LDIO
-! END SUBROUTINE EASREB
+      END SUBROUTINE EASREB

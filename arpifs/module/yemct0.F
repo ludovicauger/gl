@@ -1,8 +1,11 @@
       MODULE YEMCT0
 
+
+
       IMPLICIT NONE
 
 !     ------------------------------------------------------------------
+#ifdef DOC
 
 !*    Control variables for the job - constant within job
 
@@ -36,16 +39,27 @@
 !            1: not implemented!!!!
 !            2: standard packing 
 
-      INTEGER NLAM 
-      INTEGER NBICOU 
-      INTEGER NBICOT 
-      INTEGER NBICOQ 
-      INTEGER NBICOP 
-      INTEGER NBICPD 
-      INTEGER NBICVD 
-      INTEGER NECRIPL 
-      INTEGER NGRSP 
-      LOGICAL LEIOLS 
+!       LQCPL : Logical option, if TRUE, then LBC are intrpolated
+!               quadratic, if FALSE, then linear
+!       NDD01 : Indikation of proper part of gt3buf for writing of lbc
+!               in 0*NEFRCL and 1*NEFRCL
+
+#endif
+
+
+      INTEGER NLAM
+      INTEGER NBICOU
+      INTEGER NBICOT
+      INTEGER NBICOQ
+      INTEGER NBICOP
+      INTEGER NBICPD
+      INTEGER NBICVD
+      INTEGER NECRIPL
+      INTEGER NGRSP
+      INTEGER NDD01
+      LOGICAL LEIOLS
+      LOGICAL LQCPL
+
 
 !     ------------------------------------------------------------------
       END MODULE YEMCT0

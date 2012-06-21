@@ -76,6 +76,8 @@
 !        g. radnoti 95:01:23 : aladin full-pos
 !        K. YESSAD (MARCH 1997):
 !           - parallelisation of FULL-POS.
+!        N. WEDI (SUMMER 1997): corrections of bugs in the DM code.
+!        V. SARAVANE (OCT 1997): some optimisations.
 !     ------------------------------------------------------------------
 #endif
 
@@ -88,6 +90,7 @@
       REAL,    ALLOCATABLE :: ZGL1(:)
       REAL,    ALLOCATABLE :: ZGL2(:)
       REAL,    ALLOCATABLE :: ZLATI(:)
+      INTEGER :: IFPMYBLK(NFPRGPL)
 
 !     ------------------------------------------------------------------
 
@@ -113,7 +116,7 @@
           IGLXXX=NDGL
         ENDIF
 
-!     Allocate local arrays:
+!       Allocate local arrays:
         ALLOCATE(ILENROW(ISLBRN:ISLBRX))
         ALLOCATE(IGL1(ISLBRN:ISLBRX))
         ALLOCATE(IGL2(ISLBRN:ISLBRX))
@@ -308,23 +311,25 @@
           ENDDO
         ENDIF
 
-        DO JJP=1,NFPRGPL
-          DO JSLBR=ISLBRN,ISLBRX
-            INCR=NSLBCT(3,JSLBR)
-     &       *NINT(MAX(0.,SIGN(1.,(ZGL1(JSLBR)-RFPLA(JJP))
-     &       *(RFPLA(JJP)-ZGL2(JSLBR)))))
-            ILENROW(JSLBR)=ILENROW(JSLBR)+INCR
-            IF (INCR.EQ.1) THEN
-              ISBR=(ILENROW(JSLBR)-1)/NFPROMAL+1
-              IRANGE=ILENROW(JSLBR)-(ISBR-1)*NFPROMAL
-              NFPSORT(IRANGE,NFPSTAP(JSLBR)+ISBR)=JJP
-              GO TO 4399
+        IFPMYBLK=-999
+        DO JSLBR=ISLBRN,ISLBRX
+          DO JJP=1,NFPRGPL
+            IF (IFPMYBLK(JJP).EQ.-999) THEN
+              INCR=NSLBCT(3,JSLBR)
+     &         *NINT(MAX(0.,SIGN(1.,(ZGL1(JSLBR)-RFPLA(JJP))
+     &         *(RFPLA(JJP)-ZGL2(JSLBR)))))
+              IF (INCR.EQ.1) THEN
+                ILENROW(JSLBR)=ILENROW(JSLBR)+INCR
+                IFPMYBLK(JJP)=JSLBR
+                ISBR=(ILENROW(JSLBR)-1)/NFPROMAL+1
+                IRANGE=ILENROW(JSLBR)-(ISBR-1)*NFPROMAL
+                NFPSORT(IRANGE,NFPSTAP(JSLBR)+ISBR)=JJP
+              ENDIF
             ENDIF
           ENDDO
- 4399     CONTINUE
         ENDDO
 
-!     Deallocate local arrays:
+!       Deallocate local arrays:
         DEALLOCATE(ILENROW)
         DEALLOCATE(IGL1)
         DEALLOCATE(IGL2)
@@ -334,7 +339,6 @@
 
       ELSE
 
-! might work also for LMESSP = false ?!
         IPOINT=0
         DO JSLBR=ISLBRN,ISLBRX
           DO JBSR=1,NFPBSR(JSLBR)

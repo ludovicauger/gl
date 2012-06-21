@@ -14,7 +14,7 @@ C     ------------------------------------------------------------------
      A        ,LQMW, LQMHW, LQMT, LQMHT, LQMP, LQMHP
      B        ,LQMQ, LQMHQ, LQMV, LQMHV, LQMPD,LQMHPD,LQMVD,LQMHVD
      C        ,RSTRETE,REXPDHU,SLEVDHU,SLEVDHU2,NSREFDHU
-     S        ,L2TLAW,L2TLAT,NODEC,RCMSLP0
+     S        ,L2TLAW,L2TLAT,NODEC,RCMSLP0,RTEMRB
      S        ,LHVSV,VETAON,VETAOX
      S        ,LMASPRT
 C

@@ -10,7 +10,8 @@
      &            RLOCEN   ,RSTRET   ,VP00
       USE YOMLAP   , ONLY : NSPINDX
       USE YOMCST   , ONLY : RDAY     ,RG
-      USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,LRPOLE   ,LELAM    ,
+     &            LNHDYN
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMOP    , ONLY : CFNPL
@@ -19,7 +20,8 @@
       USE YOMAFN   , ONLY : CNT      ,CNU      ,CNV      ,CNQ      ,
      &            CNPSI    ,CNKHI    ,CNW      ,CNS      ,CNSCVA   ,
      &            CNSP     ,CNFIS    ,CNGFIS   ,CNST     ,CNDST    ,
-     &            CNRDST   ,CNX2T    ,CNXX2T   ,CNXN2T
+     &            CNRDST   ,CNX2T    ,CNXX2T   ,CNXN2T   ,CNWWS    ,
+     &            CNPD     ,CNVW     ,CNVD
       USE YOMSTA   , ONLY : RDTDZ1
       USE YOMFPC   , ONLY : RFPMXZ
 
@@ -65,9 +67,9 @@
 !        LFIMST
 !        LFINFO
 !        REESPESM
-!        EREESPE
+!        EREESPESM
 !        SPEREESM
-!        ESPEREE
+!        ESPEREESM
 !        SPEUVSM
 !        SUOZON
 
@@ -91,6 +93,7 @@
 !        Modified : 95-11-14 R. El Khatib altitude correction on T2M, Tmin, Tmax
 !        Modified : 96-02-07 R. El Khatib (use NLOSP to fit Ps or Log(Ps))
 !        Modified : 96-02-20 L. Isaksen    NFLEV --> NFLEVG
+!        Modified : 97-06-02 R. El Khatib  3 NH fields
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -256,7 +259,7 @@
 !*       1.4.1   SURFACE PRESSURE
       INDEX=IINDEX
       CALL FACILE(IREP,IUNTIN,CNSP(1:4),1,CNSP(5:),ZREAL,.FALSE.)
-      IF(NLOSP.EQ.1) THEN
+      IF (NLOSP.EQ.1) THEN
         DO JGL=IDEB1,IFIN1
           DO JLON=1,NLOEN(JGL)
             ZREEL(JLON+NSTAGP(JGL)) = ZREAL(INDEX+JLON)
@@ -274,7 +277,7 @@
       IF (.NOT.LELAM) THEN
         CALL REESPESM(1,1,ZSPEC,ZREEL)
       ELSE
-        CALL EREESPE(1,1,ZSPEC,ZREEL)
+        CALL EREESPESM(1,1,ZSPEC,ZREEL)
       ENDIF
       DO JSP=1,NSEFRE
         ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
@@ -296,8 +299,8 @@
         CALL REESPESM(1,1,ZSPEC,ZREEL)
         CALL SPEREESM(1,1,ZSPEC,ZFISI,LLFICP)
       ELSE
-        CALL EREESPE(1,1,ZSPEC,ZREEL)
-        CALL ESPEREE(1,1,ZSPEC,ZFISI)
+        CALL EREESPESM(1,1,ZSPEC,ZREEL)
+        CALL ESPEREESM(1,1,ZSPEC,ZFISI)
       ENDIF
       INDEX=IINDEX
       DO JGL=IDEB1,IFIN1
@@ -309,7 +312,7 @@
       DO JGL=IDEB1,IFIN1
         DO JLON=1,NLOEN(JGL)
           ZDIFINT(JLON+NSTAGP(JGL))=ZFISI(JLON+NSTAGP(JGL))-
-     &     ZOROGI(JLON+NSTAGP(JGL))
+     &                              ZOROGI(JLON+NSTAGP(JGL))
         ENDDO
       ENDDO
 !     Output one :
@@ -326,20 +329,20 @@
         CALL REESPESM(1,1,ZSPEC,ZREE2)
         CALL SPEREESM(1,1,ZSPEC,ZFISO,LLFICP)
       ELSE
-        CALL EREESPE(1,1,ZSPEC,ZREE2)
-        CALL ESPEREE(1,1,ZSPEC,ZFISO)
+        CALL EREESPESM(1,1,ZSPEC,ZREE2)
+        CALL ESPEREESM(1,1,ZSPEC,ZFISO)
       ENDIF
       DO JGL=IDEB1,IFIN1
         DO JLON=1,NLOEN(JGL)
           ZDIFOUT(JLON+NSTAGP(JGL))=ZFISO(JLON+NSTAGP(JGL))-
-     &     ZOROGO(JLON+NSTAGP(JGL))
+     &                              ZOROGO(JLON+NSTAGP(JGL))
         ENDDO
       ENDDO
 !     Warning !!!! exchange fields to enable full use of POS :
       IF (.NOT.LELAM) THEN
         CALL REESPESM(1,1,ZSPOR,ZOROGO)
       ELSE
-        CALL EREESPE(1,1,ZSPOR,ZOROGO)
+        CALL EREESPESM(1,1,ZSPOR,ZOROGO)
       ENDIF
       DO JSP=1,NSEFRE
         ZSPORI(JSP)=ZSPOR(NSPINDX(JSP))
@@ -348,6 +351,7 @@
       CALL FAIENC(IREP,IUNTIN,CNGFIS(1:4),1,CNGFIS(5:),ZREA2,.FALSE.)
 
 !*       1.4.3   SURFACE TEMPERATURES
+
       ZDTSGDZ=RDTDZ1/RG
 !     Interpolated one
       ZDIFMAX=0.
@@ -409,7 +413,7 @@
         DO JGL=IDEB1,IFIN1
           DO JLON=1,NLOEN(JGL)
             ZREAL(INDEX+JLON) = ZREAL(INDEX+JLON)+
-     &       ZDTSGDZ*ZDIFOUT(JLON+NSTAGP(JGL))
+     &                          ZDTSGDZ*ZDIFOUT(JLON+NSTAGP(JGL))
           ENDDO
           INDEX=INDEX+NLOEN(JGL)
         ENDDO
@@ -421,8 +425,8 @@
           INDEX=IINDEX
           DO JGL=IDEB1,IFIN1
             DO JLON=1,NLOEN(JGL)
-              ZREAL(INDEX+JLON) = ZREAL(INDEX+JLON)
-     &         +ZDTSGDZ*ZDIFOUT(JLON+NSTAGP(JGL))
+              ZREAL(INDEX+JLON) = ZREAL(INDEX+JLON)+
+     &                            ZDTSGDZ*ZDIFOUT(JLON+NSTAGP(JGL))
             ENDDO
             INDEX=INDEX+NLOEN(JGL)
           ENDDO
@@ -437,7 +441,7 @@
           DO JGL=IDEB1,IFIN1
             DO JLON=1,NLOEN(JGL)
               ZREAL(INDEX+JLON) = ZREAL(INDEX+JLON)
-     &         +ZDTSGDZ*ZDIFOUT(JLON+NSTAGP(JGL))
+     &                           +ZDTSGDZ*ZDIFOUT(JLON+NSTAGP(JGL))
             ENDDO
             INDEX=INDEX+NLOEN(JGL)
           ENDDO
@@ -452,7 +456,7 @@
           DO JGL=IDEB1,IFIN1
             DO JLON=1,NLOEN(JGL)
               ZREAL(INDEX+JLON) = ZREAL(INDEX+JLON)
-     &         +ZDTSGDZ*ZDIFOUT(JLON+NSTAGP(JGL))
+     &                           +ZDTSGDZ*ZDIFOUT(JLON+NSTAGP(JGL))
             ENDDO
             INDEX=INDEX+NLOEN(JGL)
           ENDDO
@@ -477,6 +481,7 @@
       ENDIF
 
 !*       1.4.4   PREPARE FOR PBL DISPLACEMENT
+
       ZDTSGDZ=RDTDZ1/RG
       ZDIFMAX=0.
       DO JGL=IDEB1,IFIN1
@@ -516,12 +521,12 @@
           ENDDO
           CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNPSI,ZSPECI,.TRUE.)
         ELSE
-          CALL EREESPE(1,1,ZSPEC,ZREEL)
+          CALL EREESPESM(1,1,ZSPEC,ZREEL)
           DO JSP=1,NSEFRE
             ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
           ENDDO
           CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNU,ZSPECI,.TRUE.)
-          CALL EREESPE(1,1,ZSPEC,ZV)
+          CALL EREESPESM(1,1,ZSPEC,ZV)
           DO JSP=1,NSEFRE
             ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
           ENDDO
@@ -539,7 +544,7 @@
         IF (.NOT.LELAM) THEN
           CALL REESPESM(1,1,ZSPEC,ZREEL)
         ELSE
-          CALL EREESPE(1,1,ZSPEC,ZREEL)
+          CALL EREESPESM(1,1,ZSPEC,ZREEL)
         ENDIF
         DO JSP=1,NSEFRE
           ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
@@ -558,7 +563,7 @@
           IF (.NOT.LELAM) THEN 
             CALL REESPESM(1,1,ZSPEC,ZREEL)
           ELSE
-            CALL EREESPE(1,1,ZSPEC,ZREEL)
+            CALL EREESPESM(1,1,ZSPEC,ZREEL)
           ENDIF
           DO JSP=1,NSEFRE
             ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
@@ -578,10 +583,10 @@
             ENDDO
             INDEX=INDEX+NLOEN(JGL)
           ENDDO
-          IF(.NOT.LELAM) THEN
+          IF (.NOT.LELAM) THEN
             CALL REESPESM(1,1,ZSPEC,ZREEL)
           ELSE
-            CALL EREESPE(1,1,ZSPEC,ZREEL)
+            CALL EREESPESM(1,1,ZSPEC,ZREEL)
           ENDIF
           DO JSP=1,NSEFRE
             ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
@@ -591,6 +596,7 @@
 
 
 !*       1.7   LIQUID WATER
+
         IF (LSPL) THEN
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,'S',JLEV,CNW,ZREAL,.FALSE.)
@@ -603,7 +609,7 @@
           IF (.NOT.LELAM) THEN
             CALL REESPESM(1,1,ZSPEC,ZREEL)
           ELSE
-            CALL EREESPE(1,1,ZSPEC,ZREEL)
+            CALL EREESPESM(1,1,ZSPEC,ZREEL)
           ENDIF
           DO JSP=1,NSEFRE
             ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
@@ -612,6 +618,7 @@
         ENDIF
 
 !*       1.8   ICE
+
         IF (LSPI) THEN
           INDEX=IINDEX
           CALL FACILE(IREP,IUNTIN,'S',JLEV,CNS,ZREAL,.FALSE.)
@@ -624,7 +631,7 @@
           IF (.NOT.LELAM) THEN
             CALL REESPESM(1,1,ZSPEC,ZREEL)
           ELSE
-            CALL EREESPE(1,1,ZSPEC,ZREEL)
+            CALL EREESPESM(1,1,ZSPEC,ZREEL)
           ENDIF
           DO JSP=1,NSEFRE
             ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
@@ -632,7 +639,57 @@
           CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNS,ZSPECI,.TRUE.)
         ENDIF
 
+*       1.8  NON-HYDROSTATIC PRESSURE DEPARTURE
+
+        IF (LNHDYN) THEN
+          INDEX=IINDEX
+          CALL FACILE(IREP,IUNTIN,'S',JLEV,CNPD,ZREAL,.FALSE.)
+          DO JGL=IDEB1,IFIN1
+            DO JLON=1,NLOEN(JGL)
+              ZREEL(JLON+NSTAGP(JGL)) = ZREAL(INDEX+JLON)
+            ENDDO
+            INDEX=INDEX+NLOEN(JGL)
+          ENDDO
+          IF (.NOT.LELAM) THEN
+            CALL REESPESM(1,1,ZSPEC,ZREEL)
+          ELSE
+            CALL EREESPESM(1,1,ZSPEC,ZREEL)
+          ENDIF
+          DO JSP=1,NSEFRE
+            ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
+          ENDDO
+          CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNPD,ZSPECI,.TRUE.)
+        ENDIF
+
       ENDDO
+
+!*       1.8  NON-HYDROSTATIC VERTICAL VELOCITY >> VERTICAL DIVERGENCE
+
+      IF (LNHDYN) THEN
+        CALL FACILE(IREP,IUNTIN,CNWWS(1:4),1,CNWWS(5:),ZREA2,.FALSE.)
+        DO JLEV=NFLEVG,1,-1
+          INDEX=IINDEX
+          CALL FACILE(IREP,IUNTIN,'S',JLEV,CNVW,ZREAL,.FALSE.)
+          DO JGL=IDEB1,IFIN1
+            DO JLON=1,NLOEN(JGL)
+              ZREEL(JLON+NSTAGP(JGL)) = -RG*
+     &                      (ZREA2(INDEX+JLON)-ZREAL(INDEX+JLON))
+              ZREA2(INDEX+JLON)=ZREAL(INDEX+JLON)
+            ENDDO
+            INDEX=INDEX+NLOEN(JGL)
+          ENDDO
+          IF (.NOT.LELAM) THEN
+            CALL REESPESM(1,1,ZSPEC,ZREEL)
+          ELSE
+            CALL EREESPESM(1,1,ZSPEC,ZREEL)
+          ENDIF
+          DO JSP=1,NSEFRE
+            ZSPECI(JSP)=ZSPEC(NSPINDX(JSP))
+          ENDDO
+          CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNVD,ZSPECI,.TRUE.)
+
+        ENDDO
+      ENDIF
 
 !*       1.9   CLOSE FILE
 

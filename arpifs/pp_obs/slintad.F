@@ -39,13 +39,16 @@
 !     94-02-20 K.Yessad    : change of numbering for switch IWIS.
 !     95-09-20 H.Jarvinen  : New CMA file format
 !     96-12    V.Casse     : convert u and v in geographical axes
+!     97-12-01 F.Veerse    : quick dirty fix for idlx bug
+!     97-03-15 R. Randriamampianina : ALADIN 3DVAR
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,
-     &            NFLEVG   ,NDGSAH   ,NDGENH
+     &            NFLEVG   ,NDGSAH   ,NDGENH   ,NDGUN    ,NDGUX    ,
+     &            NDLUN    ,NDLUX
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCST   , ONLY : RPI
-      USE YOMCT0   , ONLY : LMESSP
+      USE YOMCT0   , ONLY : LMESSP   ,LRPLANE
       USE YOMGEM   , ONLY : NLOENG   ,R4JP
       USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
       USE YOMSC2   , ONLY : NSTABUF  ,NSLWIDE  ,NOBB1    ,NFLDOBB1
@@ -92,9 +95,7 @@
       ENDIF
       IF ( IWIS.EQ.203 ) THEN
         LLTDLX=.FALSE.
-        DO JLEV = 1 , NFLEVG
-          IDLX(JLEV)=1
-        ENDDO
+        IDLX(1)=1
       ENDIF
       IFLDN = 1
       IFLDX = NFLDOBB1
@@ -127,7 +128,18 @@
 
 !*          1.2.2  INTERPOLATION/BUFFER PARAMETERS
 
-      CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,
+      IF (LRPLANE) THEN
+        CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,NFLEVG,NDGSAH,NDGENH,
+     &   NDLUN,NDLUX,NDGUN,NDGUX,     
+     &   IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
+     &   R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),
+     &   RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),
+     &   PLON,PLAT,ZLEV,
+     &   ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
+     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,
+     &   ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+      ELSE
+        CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,
      &               IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
      &               R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),
      &               RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),
@@ -135,7 +147,8 @@
      &               ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
      &               ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,
      &               ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
-
+      ENDIF
+       
       IF( IWIS.EQ.201) THEN
         DO J1 = 1 , KPROMB
           IL0ULI(J1,1,1) = IL0S(J1,1,1)+1
@@ -245,6 +258,19 @@
 !CC        ZIS2  = 0.5*RPI
 !CC        ZPI2  = 2.*RPI
 
+!CC       IF (LRPLANE) THEN
+!CC         CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,NFLEVG,NDGSAH,NDGENH,
+!CC     &     NDLUN,NDLUX,NDGUN,NDGUX,     
+!CC     &     IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
+!CC     &     R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),
+!CC     &     RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),
+!CC     &     PLON,PLAT,ZLEV,
+!CC     &     ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
+!CC     &     ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
+!CC     &     ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+!CC
+!CC        ELSE  
+
 !CC          CALL LASCAW(KASLB1,KPROMB,1,KPROMB,NFLEVG,NDGSAH,NDGENH,
 !CC     .     IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
 !CC     .     R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),
@@ -253,6 +279,7 @@
 !CC     .     ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
 !CC     .     ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
 !CC     .     ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+!CC        ENDIF
 
 !CC        DO J1 = 1 , KPROMB
 !CC          ZDSLAT(J1,1) = ZDULAT(J1,   1)

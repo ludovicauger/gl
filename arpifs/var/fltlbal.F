@@ -3,12 +3,13 @@
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NSPEC2   ,
      &            NCMAX    ,NCPEC2   ,NTMAX    ,NTPEC2   ,NUMP     ,
-     &            NUMCP    ,NUMTP
+     &            NUMCP    ,NUMTP    ,NMSMAX
       USE YOMGEM   , ONLY : RLOCEN
-      USE YOMCT0   , ONLY : LMESSP
+      USE YOMCT0   , ONLY : LMESSP   ,LELAM
       USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULROTC
       USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,NVALUE   ,
      &            NSTREL   ,MYMS     ,RLAPIN   ,RCAPDI
+      USE YEMLAP   , ONLY : NESM0
       USE YOMJG    , ONLY : NGEOBAL
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
       USE YOMMP    , ONLY : MYSETA   ,NPROCM
@@ -64,6 +65,7 @@
 !     95-10-12  F.Veerse         add an argument to BALADS interface
 !     96-02-20  L.Isaksen        Adapted for Message Passing
 !     96-04-04  L.Isaksen        add an argument to BALADS interface
+!     97-05-14  S. Issara       3DVAR ALADIN
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -82,9 +84,17 @@
 
       DO JLEV=1,NFLEVL
         IF (MYSETA.EQ.NPROCM(0)) THEN
-          SPVOR(JLEV,NASM0(0)) = 0.
+          IF (LELAM) THEN
+            SPVOR(JLEV,NESM0(0)) = 0.
+          ELSE
+            SPVOR(JLEV,NASM0(0)) = 0.
+          ENDIF
 !     Here SPT mean is temporarily removed from the control variable.
-          ZMEAN(JLEV)=SPT(JLEV,NASM0(0))
+          IF (LELAM) THEN
+            ZMEAN(JLEV)=SPT(JLEV,NESM0(0))
+          ELSE
+            ZMEAN(JLEV)=SPT(JLEV,NASM0(0))
+          ENDIF
         ENDIF
       ENDDO
 
@@ -93,8 +103,13 @@
 
       IF(NGEOBAL.EQ.1)THEN
 !           Overwrite SPT with BAL(VOR)
-        CALL BALADS(.FALSE.,1.,NFLEVL,NFLSUR,NUMP,
+        IF (LELAM) THEN
+           CALL EBALADS(.FALSE.,1.,NFLEVL,NFLSUR,NUMP,
+     &              NMSMAX,NESM0,NSPEC2,SPVOR,SPT)
+        ELSE
+          CALL BALADS(.FALSE.,1.,NFLEVL,NFLSUR,NUMP,
      &              NSMAX,NASM0,NSPEC2,SPVOR,SPT)
+        ENDIF
 
 !     4. Spectral balance on geographical sphere using TRAGEO.
 !        -----------------------------------------------------
@@ -150,7 +165,11 @@
       IF (MYSETA.EQ.NPROCM(0)) THEN
         DO JLEV=1,NFLEVL
 !         Here SPT mean comes back into the control variable.
-          SPT(JLEV,NASM0(0))=ZMEAN(JLEV)
+          IF (LELAM) THEN
+            SPT(JLEV,NESM0(0))=ZMEAN(JLEV)
+          ELSE
+            SPT(JLEV,NASM0(0))=ZMEAN(JLEV)
+          ENDIF
         ENDDO
       ENDIF
 

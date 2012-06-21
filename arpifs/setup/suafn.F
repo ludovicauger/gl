@@ -33,9 +33,10 @@
      &            CNXLSP   ,CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,
      &            CNXSTR   ,CNXTSR   ,CNXTTR   ,CNXUBL   ,CNXVBL   ,
      &            CNXTBL   ,CNXQBL   ,CNXGBL   ,CNXST    ,CNXDT    ,
-     &            CNXSW    ,CNXDW    ,CNXSNS   ,MNAM3DS  ,MNAM2DS  ,
-     &            MNAMPDS  ,NILSM    ,NIGFIS   ,NIST     ,NIDST    ,
-     &            NIRDST   ,NISSW    ,NIDSW    ,NIRDSW   ,NICSSW   ,
+     &            CNXSW    ,CNXDW    ,CNXSNS   ,CNFDSW   ,
+     &            MNAM3DS  ,MNAM2DS  ,MNAMPDS  ,
+     &            NILSM    ,NIGFIS   ,NIST     ,NIDST    ,NIRDST   ,
+     &            NIFDSW   ,NISSW    ,NIDSW    ,NIRDSW   ,NICSSW   ,
      &            NICDSW   ,NISD     ,NISR     ,NIBSR    ,NIAL     ,
      &            NIEMIS   ,NISDOG   ,NIVEG    ,NILAN    ,NIACOT   ,
      &            NIDPAT   ,NBZ      ,NBT      ,NBU      ,NBV      ,
@@ -68,7 +69,7 @@
      &            NBXLSP   ,NBXCP    ,NBXLSS   ,NBXCSF   ,NBXSSR   ,
      &            NBXSTR   ,NBXTSR   ,NBXTTR   ,NBXUBL   ,NBXVBL   ,
      &            NBXTBL   ,NBXQBL   ,NBXGBL   ,NBXST    ,NBXDT    ,
-     &            NBXSW    ,NBXDW    ,NBXSNS
+     &            NBXSW    ,NBXDW    ,NBXSNS   ,NBFDSW
 
 #ifdef DOC
 
@@ -114,6 +115,7 @@
 !         - cleaning for CY18, modularisation into SUAFN1 and SUAFN2,
 !           recoding as consequences of the removal of 'EQUIVALENCE' 
 !           instructions in YOMAFN.
+!        Modified by D. Giard (97-12-16) : frozen deep soil water
 !     ------------------------------------------------------------------
 #endif
 
@@ -292,6 +294,9 @@
       WRITE(UNIT=NULOUT,FMT=
      & '(1X,A45,'' : CNDSW  = '',A16,''   NBDSW  = '',I2)')
      & 'Deep soil wetness',CNDSW,NBDSW
+      WRITE(UNIT=NULOUT,FMT=
+     & '(1X,A45,'' : CNFDSW = '',A16,''   NBFDSW = '',I2)')
+     & 'Frozen deep soil wetness',CNFDSW,NBFDSW
       WRITE(UNIT=NULOUT,FMT=
      & '(1X,A45,'' : CNRDSW = '',A16,''   NBRDSW = '',I2)')
      & 'Relaxation deep soil wetness',CNRDSW,NBRDSW

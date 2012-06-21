@@ -50,11 +50,14 @@
 !        Modified 96-09-25 F Ranier : CDCONF='V' read verification file (801)
 !        Modified 96-11    M.Janiskova (writing data for simpl.rad.scheme)
 !        Modified 97-08-04 G.Hello : read external files or traj (801)
+!        Modified 97-10-30 F.Veerse  (No call to WRTTL at DMN)
+!        Modified 97-05-23 L. Dragulanescu : ALADIN 3DVAR
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LCRAYPVP ,
      &            LFDBOP   ,LGRBOP   ,LOBSC1   ,LOBSREF  ,LELAM    ,
-     &            LRPLANE  ,LWRTC
+     &            LRPLANE  ,LWRTC    ,LTRAJ
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT1   , ONLY : NTRAJE
       USE YOMCT3   , ONLY : NSTEP
       USE YOMVAR   , ONLY : NSIM4D
@@ -62,6 +65,7 @@
       USE YOMFPC   , ONLY : CFPFMT   ,LFPSPEC
       USE YOMVFP   , ONLY : LARCHFP
       USE YOMSENS  , ONLY : NJROPT
+      USE YOMVAR   , ONLY : LTRREF
 
       IMPLICIT LOGICAL(L)
       CHARACTER*1 CDCONF
@@ -99,7 +103,7 @@
           IF (LELAM) CALL ECOPTRA(CDCONF)
         ELSE
           IF(LOBSC1) THEN
-            IF (LCRAYPVP) CALL WRTTL(CDCONF)
+            IF (LCRAYPVP.AND.LECMWF) CALL WRTTL(CDCONF)
             IF (LELAM) CALL ECOPTRA(CDCONF)
           ELSE
             CALL WRTRA(CDCONF)
@@ -130,7 +134,12 @@
             ENDIF
             IF (LELAM) CALL ECOPTRA(CDCONF)
           ELSEIF(LL801 .AND. NJROPT.EQ.1) THEN
-            CALL RD801
+            IF (LELAM.AND..NOT.LTRAJ.AND..NOT.LTRREF) THEN
+              CALL RDTRA(CDCONF)
+              CALL ECOPTRA(CDCONF)
+            ELSE
+              CALL RD801
+            ENDIF
           ELSE
             CALL RDTRA(CDCONF)
             IF (LELAM) CALL ECOPTRA(CDCONF)
@@ -139,7 +148,15 @@
       ENDIF
       IF(LLV) THEN
         IF(NCONF.EQ.821.OR.((NCONF.EQ.801).AND.(NJROPT.EQ.1)))THEN
-          CALL RD801
+          IF (LELAM) THEN
+            CALL RDTRA(CDCONF)
+            CALL ECOPTRA(CDCONF)
+            CALL ADD3TO5
+            CALL SUSPE0
+            CALL SUESPE0
+          ELSE
+            CALL RD801
+          ENDIF
         ENDIF
       ENDIF
 
@@ -176,7 +193,7 @@
 
       IF (LLA) THEN
         IF (LELAM) THEN
-          CALL EWRMLPP(CDCONF)
+          CALL EWRMLPPSM(CDCONF)
         ELSE
           CALL WRMLPP(CDCONF)
         ENDIF

@@ -7,8 +7,7 @@
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMCT0   , ONLY : LELAM
       USE YOMCT0B  , ONLY : LECMWF
-      USE YOEPHY   , ONLY : LEPHYS
-      USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
+      USE YOMPHY   , ONLY : LSOLV
       USE YOMMCC   , ONLY : N923     ,LMCC11   ,LMCC12   ,LMCC13   ,
      &            LMCC13M  ,LMCC14   ,LMCC15   ,LMCC16   ,LMCC17   ,
      &            LMCC18   ,LMCC19   ,LMCC20   ,LN923
@@ -30,7 +29,7 @@
       USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,
      &            NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,
      &            ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,
-     &            SFCZ0
+     &            SFCZ0    ,STR      ,SWR
 
 #ifdef DOC
 !**** *INCLI0*
@@ -74,6 +73,7 @@
 !      INCLI3 , EINCLI3
 !      INCLI4 , EINCLI4
 !      INCLI5 , EINCLI5
+!      INCLI6 , EINCLI6
 
 !     AUTHORS.
 !     --------
@@ -99,21 +99,25 @@
 !      R. EL Khatib : 96-04-01 Set-up defaults controled by LECMWF+LMPHYS
 !      D. Giard     : 97-03-13 New 923 (LN923=.T., calls to (E)INCLIn, n=1-5)
 !                              calls to INCLICM , (E)INTER0 , VAL923
+!      D. Giard     : 97-09-12 call to (E)INCLI6
+!      D. Giard     : 97-10-16 modifications for ALADIN, from Luc Gerard
+!      D. Giard     : 97-10-24 call to INCLIE suppressed
+!                              (INCLIE suppressed  by ECMWF)
 
 #endif
 
       IMPLICIT LOGICAL(L)
 
 #include "namcla.h"
-#include "namclc.h"   
-#include "namclo.h"   
-#include "namclr.h"   
+#include "namclb.h"
+#include "namclc.h"
+#include "namcls.h"
 #include "namclt.h"
-#include "namclb.h"   
-#include "namcli.h"   
-#include "namclp.h"   
-#include "namcls.h"   
+#include "namclp.h"
+#include "namclo.h"
+#include "namclr.h"
 #include "namclw.h"
+#include "namcli.h"
 
 !     ------------------------------------------------------------------
 !*
@@ -219,6 +223,8 @@
 !  NGLOBX, NGLOBY : corresponding numbers of points on the globe - local
 !  SVEG   : threshold for significant vegetation cover 
 !  SFCZ0  : scaling factor for the secondary part of z0 (urban., veget.)
+!  STR    : threshold for temperature-RTT in presence of snow ((E)INCLI6)
+!  SWR    : threshold for mean moisture   in presence of snow ((E)INCLI6)
       LIEEE  = .TRUE.
       LGLOBE = .TRUE.
       NPINT = 1
@@ -234,15 +240,17 @@
       NGLOBY= 1
       SVEG = 0.02
       SFCZ0= 1.
+      STR=5.00
+      SWR=0.02
       IF (.NOT.LSOLV) SVEG = 0. 
 !  Set variables in YOMCLI which are not in namelist
       CALL VAL923(LSOLV)
-
+ 
 !        1.2 Modify default values according to LECMWF and YOMMCC
 
 
 !*** Old 923 - YOMCLA
-      IF (LMCC11 .AND. (LMPHYS .OR. .NOT.LECMWF)) THEN
+      IF (LMCC11 .AND. (.NOT.LECMWF)) THEN
         IF (LELAM) THEN
           CALL EINTER0(2*JPNAV,JPNAV,NPNPP)
         ELSE
@@ -277,6 +285,10 @@
           LIEEE =.FALSE.
           NDATX = 360
           NDATY = 180
+        ELSE IF (N923 .EQ. 6) THEN
+          LIEEE =.FALSE.
+          NDATX = 240
+          NDATY = 120
         ENDIF
         NGLOBX = NDATX
         NGLOBY = NDATY
@@ -387,11 +399,12 @@
 
         CALL POSNAM(NULNAM,'NAMCLI')
         READ(NULNAM,NAMCLI)
+ 
+!*** Miscellaneous
+        STR=MAX(0.,STR)
+        SWR=MAX(0.,MIN(1.,SWR))
 
 !*** Resolution
-        IF (N923.LE.4 .AND. .NOT.(LGLOBE.OR.LELAM))
-     &    CALL ABOR1(' GLOBAL DATASETS REQUIRED')
-
         NDATX= MAX(NDATX,1) 
         NDATY= MAX(NDATY,1) 
 !  Global dataset (described by NDAT-X/Y)
@@ -428,47 +441,53 @@
         NPINT = (NPINT/2)*2+1
         NPINT = MAX(IPINT,NPINT)
 
-!*** Control of boundaries for ALADIN
-        IF (LELAM .AND. .NOT.LGLOBE) THEN
-          IDINT= NPINT/2
-          ZCV = 180./RPI
+!*** Control of boundaries
+        IF (N923.NE.5 .AND. .NOT.LGLOBE) THEN
+!  ALADIN
+          IF (LELAM) THEN
+            IDINT= NPINT/2
+            ZCV = 180./RPI
 !  Latitude boundary
-          ZLATN = 0.
-          ZLATS = RPI
-          DO J=NDLUN,NDLUX
-            ZLATN = MAX(ZLATN,(GELAT(J+NSTAGP(NDGUX))))
-            ZLATS = MIN(ZLATS,(GELAT(J+NSTAGP(NDGUN))))
-          ENDDO
-          ZLATN = ZLATN*ZCV + (IDINT+1)*EDLAT
-          ZLATS = ZLATS*ZCV - (IDINT+1)*EDLAT
-          IF (ELATSW .GT. ZLATS) THEN
-            WRITE(UNIT=NULOUT,FMT=
-     &      '(''BAD POSITION OF DATASET : ELATSW (dg) >'',F8.2)') ZLATS
-            CALL ABOR1
-          ENDIF
-          IF (ELATNE .LT. ZLATN) THEN
-            WRITE(UNIT=NULOUT,FMT=
-     &      '(''BAD POSITION OF DATASET : ELATNE (dg) <'',F8.2)') ZLATN
-            CALL ABOR1
-          ENDIF
+            ZLATN = 0.
+            ZLATS = RPI
+            DO J=NDLUN,NDLUX
+              ZLATN = MAX(ZLATN,(GELAT(J+NSTAGP(NDGUX))))
+              ZLATS = MIN(ZLATS,(GELAT(J+NSTAGP(NDGUN))))
+            ENDDO
+            ZLATN = ZLATN*ZCV + (IDINT+1)*EDLAT
+            ZLATS = ZLATS*ZCV - (IDINT+1)*EDLAT
+            IF (ELATSW .GT. ZLATS) THEN
+              WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
+     &        '' ELATSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELATSW,ZLATS
+              CALL ABOR1
+            ENDIF
+            IF (ELATNE .LT. ZLATN) THEN
+              WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
+     &        '' ELATNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELATNE,ZLATN
+              CALL ABOR1
+            ENDIF
 !  Longitude boundary
-          ZX = 1./MAX(ZEPS, SIN(RPI-MAX(ABS(ZLATN),ABS(ZLATS))/ZCV) )
-          IX = MIN(NGLOBX/4,INT(ZX))
-          ZLONW = GELAM(    1+NSTAGP(NDGUX))*ZCV
-          ZLONE = GELAM(NDLUX+NSTAGP(NDGUX))*ZCV
-          ZLONW = ZLONW-(1.-SIGN(1.,180.-ZLONW))*180.
-          ZLONE = ZLONE-(1.-SIGN(1.,180.-ZLONE))*180.
-          ZLONW = ZLONW - (IX+IDINT)*EDLON
-          ZLONE = ZLONE + (IX+IDINT)*EDLON
-          IF (ELONSW .GT. ZLONW) THEN
-            WRITE(UNIT=NULOUT,FMT=
-     &      '(''BAD POSITION OF DATASET : ELONSW (dg) >'',F8.2)') ZLONW
-            CALL ABOR1
-          ENDIF
-          IF (ELONNE .LT. ZLONE) THEN
-            WRITE(UNIT=NULOUT,FMT=
-     &      '(''BAD POSITION OF DATASET : ELONNE (dg) <'',F8.2)') ZLONE
-            CALL ABOR1
+            ZX = 1./MAX(ZEPS, SIN(RPI-AMAX1(ABS(ZLATN),ABS(ZLATS))/ZCV))
+            IX = MIN(NGLOBX/4,INT(ZX))
+            ZLONW = GELAM(    1+NSTAGP(NDGUX))*ZCV
+            ZLONE = GELAM(NDLUX+NSTAGP(NDGUX))*ZCV
+            ZLONW = ZLONW-(1.-SIGN(1.,180.-ZLONW))*180.
+            ZLONE = ZLONE-(1.-SIGN(1.,180.-ZLONE))*180.
+            ZLONW = ZLONW - (IX+IDINT)*EDLON
+            ZLONE = ZLONE + (IX+IDINT)*EDLON
+            IF (ELONSW .GT. ZLONW) THEN
+              WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
+     &        '' ELONSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELONSW,ZLONW
+              CALL ABOR1
+            ENDIF
+            IF (ELONNE .LT. ZLONE) THEN
+              WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',
+     &        '' ELONNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELONNE,ZLONE
+              CALL ABOR1
+            ENDIF
+!  ARPEGE
+          ELSE
+            CALL ABOR1(' GLOBAL DATASETS REQUIRED')
           ENDIF
         ENDIF
 
@@ -477,8 +496,9 @@
         WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLI''/
      &  '' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,
      &  '' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,
-     &  '' SVEG ='',F5.2,'' SFCZ0 ='',F5.2)')
-     &  LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,SVEG,SFCZ0
+     &  '' SVEG ='',F5.2,'' SFCZ0 ='',F5.2,
+     &  '' STR ='',F3.0,''K  SWR ='',F3.2)')
+     &  LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,SVEG,SFCZ0,STR,SWR
         IF (.NOT.LGLOBE) THEN
           WRITE(UNIT=NULOUT,FMT='(
      &    '' ELATSW (dg)='',F8.2,'' ELONSW (dg)='',F8.2,
@@ -561,20 +581,24 @@
             CALL INCLI5
           ENDIF
         ENDIF
+!  NEW CLIMATOLOGY
+        IF (N923.EQ.6) THEN
+          IF (LELAM) THEN
+            CALL EINCLI6
+          ELSE
+            CALL INCLI6
+          ENDIF
+        ENDIF
 
 !*       2.2   OLD C923
 
       ELSE
 !  BASIC CLIMATOLOGY
         IF (LMCC11) THEN
-          IF (LEPHYS) THEN
-            CALL INCLIE
+          IF (LELAM) THEN
+            CALL EINCLIA
           ELSE
-            IF (LELAM) THEN
-              CALL EINCLIA
-            ELSE
-              CALL INCLIA
-            ENDIF
+            CALL INCLIA
           ENDIF
         ENDIF
 !  OZONE PARAMETERIZATION
@@ -583,11 +607,7 @@
         ENDIF
 !  VEGETATION
         IF (LMCC13) THEN
-          IF (LELAM) THEN
-            CALL EINCLIC
-          ELSE
-            CALL INCLIC
-          ENDIF
+          CALL INCLIC
         ENDIF
 !  VEGETATION (LOCAL DATASETS)
         IF (LMCC13M) THEN

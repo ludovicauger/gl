@@ -21,7 +21,7 @@
 !     NCAMNS : Amplitude vers le bas du sus-dit lissage
 !     NCAPLS : Amplitude vers le haut du sus-dit lissage
 
-      REAL,ALLOCATABLE:: QCAGUE(:,:,:) 
+      REAL,ALLOCATABLE:: QCAGUE(:,:) 
       REAL,ALLOCATABLE:: QCAOBS(:,:) 
 
       REAL RCALPH 

@@ -27,6 +27,7 @@
 !             L.Labbe : 94-03-10 (allocate space in case of NCONF=8xx Jb)
 !     E.Andersson     : 94-03-28 (Make Jo reproducible)
 !     L.Isaksen       : 96-04-04 (Adapted for Message Passing)
+!     L. Drgaulanescu : 97-05-24 3DVAR ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NFD2D    ,
@@ -35,11 +36,12 @@
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
       USE YOMDIMO  , ONLY : NOBTOT   ,NMXSOBT  ,NMXAREA
       USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LGUESS   ,LOBSC1   ,
-     &            LSIMOB   ,LALLOPR
+     &            LSIMOB   ,LALLOPR  ,LELAM
       USE YOMCOSJB , ONLY : FJBCOST  ,RINCLJB
       USE YOMCOSJO1, ONLY : FJO      ,FJOS
       USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
       USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
+      USE YEMCOSJR , ONLY : FUVB
       USE YOMSENS  , ONLY : LOROCTV
       USE YOMMP    , ONLY : NPSP
       USE YOMVAR   , ONLY : LJC
@@ -99,6 +101,10 @@
 !   --- COST FUNCTION IN SPECTRAL SPACE -----------------------
 
       IF(LSIMOB.AND.NCONF/100.EQ.1.OR.NCONF/100.EQ.8) THEN
+        IF (LELAM) THEN
+          ALLOCATE(FUVB(2,NFLEVG,2))
+          WRITE(IU,9) 'FUVB    ',SIZE(FUVB   ),SHAPE(FUVB   )
+        ENDIF
         ALLOCATE(FSPALT(NFLEVL,NF3D,NUMP))
         IF(LLP)WRITE(IU,9) 'FSPALT   ',SIZE(FSPALT   ),SHAPE(FSPALT )
         IF (NPSP.EQ.1) THEN

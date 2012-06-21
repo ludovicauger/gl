@@ -3,6 +3,7 @@
 
       USE YOMDIM   , ONLY : NFLEV    ,NFLEVG   ,NSMAX    ,NCMAX    ,NUMP
       USE YOMCT0   , ONLY : NPROC
+      USE YOMCT0B  , ONLY : LECMWF
       USE YOMJG    , ONLY : LINBAL   ,LGSA     ,NFGMASS  ,NFGGRAV  ,
      &            NGEOBAL  ,NBIGEPS  ,NSMAEPS  ,SMAEPSM  ,SMAEPSW  ,
      &            BIGEPSM  ,BIGEPSW  ,EPSBALM  ,EPSBALW  ,STPS     ,
@@ -41,6 +42,7 @@
 !     96-03-06 F.Bouttier : write original
 !     96-01-03 J-N Thepaut (was in sugerco) : constant EPSBAL when stretching
 !     96-07-18 F.Bouttier : implement John Derber's statistical balance
+!     97-11-13 J-N Thepaut IFLEV initialization
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -142,7 +144,7 @@
 !                2.1 Allocate input arrays
 
         ITRUNC=106
-        IFLEV=31
+        IFLEV=NFLEVG
         WRITE(NULOUT,*) '   assumed file geometry : ',
      &                 ' nsmax=',itrunc,' nflev=',iflev
         ISPEC2=(ITRUNC+1)*(ITRUNC+2)

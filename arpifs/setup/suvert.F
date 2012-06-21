@@ -84,6 +84,8 @@
 
 !        1.1 Set default values and read namelist
 
+      ZVALH=0.
+      ZVBH=0.
 
       IF(NFLEVG.GT.JPMXLE) THEN
         WRITE(NULOUT,*) '*** SUVERT: NFLEVG BIGGER THAN EXPECTED LIMIT'

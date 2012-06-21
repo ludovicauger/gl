@@ -41,12 +41,12 @@
      &            NPRTRV   ,LSLAG    ,LRPOLE   ,LTWOTL   ,LFPOS    ,
      &            LSPRT    ,LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,
      &            LOBSC1   ,LOBSREF  ,LSIMOB   ,LMDYPP   ,LELAM    ,
-     &            LCUD     ,LMESSP   ,LRETC    ,LWRTC
+     &            LCUD     ,LMESSP   ,LRETC    ,LWRTC    ,LRUBC
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,NTIDL    ,NFILTN   ,
      &            NOPTDIA  ,NXTIDE   ,LNMIRQ   ,LNMIDB   ,LEXTIDE  ,
      &            LTIDCEP  ,LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP   ,
-     &            LCOTYGR  ,LCOTYDB  ,LCOTYTD  ,LEULNMI
+     &            LCOTYGR  ,LCOTYDB  ,LCOTYTD  ,LEULNMI  ,LNOINI
       USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,
      &            NVOC     ,NVSO     ,NVEG     ,NVSC     ,NVSG     ,
      &            NVRS     ,NVWV     ,NVXP     ,NVXP2    ,NCOC     ,
@@ -65,7 +65,7 @@
      &            LMCC17   ,LMCC18   ,LMCC19   ,LMCC20   ,LN923
       USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,
      &            LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,
-     &            LSNV     ,LSOLV
+     &            LSNV     ,LSOLV    ,LFGEL
       USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,
      &            JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,
      &            JPCSN    ,JPCXP    ,JPVSF    ,JPVCLIP  ,JPVDIAG  ,
@@ -211,6 +211,9 @@
 !          - Spectral transforms for transmission coefficients.
 !      Modified by G. Hello : 97-08 dimensioning for conf 801 MF.
 !      Modified by J. Bidlot    : 97-06-12 implement wave fields
+!      Modified by C. Madeira, A. Dziedzic : 97-07-23 ISBA Fields in FULL-POS
+!      Modified by E. Bazile    : 97-11-18 Soil freezing (LFGEL)
+!      Modified by M. Janiskova : 97-11-14 dimensioning NVCLIN for conf.131 MF
 !     ------------------------------------------------------------------
 
 #endif
@@ -300,7 +303,7 @@
       NCHIN=0
       NSIRA=2
       NVSF=7
-      NVCLIP=2
+      NVCLIP=0
       NVCLIV=0
       NVCLIN=3
       NVCLIA=0
@@ -313,26 +316,7 @@
         IF(LNUDSD)NVCLIU=NVCLIU+1
         NVCLIU=NVCLIU*NFNUDG
       ENDIF 
-      IF (LFPART2) THEN
-        NVCLIX=0
-      ELSE
-        IF (LFPOS.AND.NFPCLI.GE.2) THEN
-          IF (LECMWF) THEN
-            NVCLIX=7
-          ELSE
-            NVCLIX=6
-          ENDIF
-        ELSE
-          IF (LCANARI) THEN
-
-!              Pour y mettre la climatologie de surface
-
-            NVCLIX=6
-          ELSE
-            NVCLIX=0
-          ENDIF
-        ENDIF
-      ENDIF
+      NVCLIX=0
       NVRADF=0
       NVEXTR=0
       NVXTR2=0
@@ -398,7 +382,6 @@
           NCSV=2
           NCSS=4
           NVCLIN=3
-          NVCLIP=0
           NVSF=11
           NVRADF=3
           NCRADF=NFLEVG+1
@@ -407,7 +390,6 @@
           NCSV=2
           NCSS=4
           NVCLIN=3
-          NVCLIP=0
           NVSF=11
           NVRADF=3
           NCRADF=NFLEV+1
@@ -416,7 +398,6 @@
           NCSV=2
           NCSS=4
           NVCLIN=3
-          NVCLIP=0
           NVSF=11
           IF(NCONF.EQ.131.AND.L131TL) THEN
             NVRADF=3
@@ -425,7 +406,6 @@
           ENDIF
         ELSEIF (NCONF.EQ.926) THEN
           NVSF=8
-          NVCLIP=0
         ELSEIF ((NCONF.EQ.911).OR.(NCONF.EQ.912)) THEN
           NFLEVG = 1
           NUFLEV = 1
@@ -437,6 +417,13 @@
         ENDIF
         NVWV=1
         NCWV=3
+        IF (.NOT.LFPART2) THEN
+          IF (LFPOS.AND.NFPCLI.EQ.2) THEN
+            NVCLIX=7
+          ELSEIF (LCANARI) THEN
+            NVCLIX=6
+          ENDIF
+        ENDIF
       ELSE
         IF (NARGS.NE.0.OR.LFPART2) THEN
           NDGL=NUDGL
@@ -469,8 +456,7 @@
             ENDIF
             NFLEVG = 1
             NUFLEV = 1
-          ELSEIF ((NCONF.EQ.951).OR.(NCONF.EQ.952)
-     &     .OR.(NCONF.EQ.953)) THEN
+          ELSEIF (NCONF.EQ.951.OR.NCONF.EQ.952.OR.NCONF.EQ.953) THEN
             NCMAX = NUSMAX
             NUCMAX = NUSMAX
           ENDIF
@@ -482,10 +468,9 @@
             NDGUX=NULIM(6)
           ENDIF
         ENDIF
-        IF ((NCONF.EQ.1).OR.(NCONF/100.EQ.2).OR.(NCONF.EQ.940)
-     &   .OR.(NCONF.EQ.801)) THEN
+        IF (NCONF.EQ.1.OR.NCONF/100.EQ.2.OR.NCONF.EQ.940
+     &                                  .OR.NCONF.EQ.801) THEN
           NVCLIN=3
-          NVCLIP=0
           NVSF=8
           IF (NEINI.EQ.1 .OR. NEINI.EQ.3) THEN
             IF (NSMAX.GT.21) THEN
@@ -494,7 +479,7 @@
               NXMAX=18
             ENDIF
           ENDIF
-        ELSEIF ((NCONF.EQ.101).OR.(NCONF.EQ.131)) THEN
+        ELSEIF (NCONF.EQ.101.OR.NCONF.EQ.131) THEN
           IF (NEINI.EQ.3) THEN
             IF (NSMAX.GT.21) THEN
               NXMAX=30
@@ -504,18 +489,40 @@
           ENDIF
         ELSEIF (NCONF.EQ.701) THEN
           NVCLIN=0
-          NVCLIP=0
           NVSF=8
           NXMAX=1
+          IF (LSOLV) THEN
+            NVXP2=7
+          ELSE
+            NVXP2=4
+          ENDIF
         ELSEIF (NCONF.EQ.926) THEN
           NVSF=8
-          NVCLIP=0
           NXMAX=1
-        ELSEIF ((NCONF.EQ.911).OR.(NCONF.EQ.912)) THEN
+        ELSEIF (NCONF.EQ.911.OR.NCONF.EQ.912) THEN
           NFLEVG = 1
           NXMAX=1
-        ELSEIF (NCONF.EQ.951 .OR. NCONF.EQ.952 .OR. NCONF.EQ.953) THEN
+        ELSEIF (NCONF.EQ.951.OR.NCONF.EQ.952.OR.NCONF.EQ.953) THEN
           NXMAX=1
+        ENDIF
+        IF (.NOT.LFPART2) THEN
+          IF (LFPOS) THEN
+            IF (NFPCLI.EQ.2) THEN
+              NVCLIX=6
+            ELSEIF (NFPCLI.EQ.3) THEN
+              NVCLIX=8
+            ENDIF
+          ELSEIF (LCANARI) THEN
+            NVCLIX=6
+          ENDIF
+          IF (LSOLV.AND.NCONF.NE.923) THEN 
+            NVCLIV=7
+            NVRS=3
+            IF (LSNV) THEN
+              NVSF=10
+              NVSG=3
+            ENDIF
+          ENDIF
         ENDIF
       ENDIF
 
@@ -528,19 +535,18 @@
 !     SINON NVCLIN PEUT VALOIR 0.
 !-----------------------------------------------------------------------
 
-      IF (.NOT.LECMWF .AND. ((NCONF.EQ.1).OR.(NCONF.EQ.801)) 
-     &    .AND. LNEBN) THEN
+      IF (.NOT.LECMWF .AND. ((NCONF.EQ.1).OR.(NCONF.EQ.801) 
+     &    .OR.(NCONF.EQ.131)).AND.(LMPHYS.AND.LNEBN) 
+     &    .AND. (LNOINI.AND.NSTOP.NE.0)) THEN
         NVCLIN=NFLEVG+1
       ENDIF
+
+      IF(LGPO3) NVDIAG=NVDIAG+1
 
 !*       1.2 READ NAMELISTS THEN OVERWRITE WITH COMMAND LINE ARGUMENT
 
       CALL POSNAM(NULNAM,'NAMDIM')
       READ(NULNAM,NAMDIM)
-
-      IF(LGPO3) NVDIAG=NVDIAG+1
-
-!                  lecture namelist physique
       CALL POSNAM(NULNAM,'NAMDPHY')
       READ(NULNAM,NAMDPHY)
       CALL POSNAM(NULNAM,'NAMMCC')
@@ -612,6 +618,9 @@
      &    .OR.NCONF.EQ.940
      &    .OR.NCONF.EQ.951.OR.NCONF.EQ.952.OR.NCONF.EQ.953) THEN
         NFD2D =1
+        IF(LRUBC) THEN
+          NFD2D = 2
+        ENDIF
         NFC2D =1
         LVOR=.TRUE.
         IF(LLNMI.AND.LECMWF) THEN
@@ -637,11 +646,11 @@
           LADER=.TRUE.
         ENDIF
         IF ((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0))
-     &   .AND..NOT.LLNMI) THEN
+     &      .AND..NOT.LLNMI) THEN
           NPH0=1
           NPH9=0
         ELSEIF ((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0))
-     &   .AND.LLNMI) THEN
+     &          .AND.LLNMI) THEN
           NPH0=1
           NPH9=1
         ELSEIF (NCONF.EQ.701) THEN
@@ -822,7 +831,7 @@
         CALL ABOR1('SUDIM')
       ENDIF
 
-      IF(LRAYFM.OR.LRAYFM15) THEN
+      IF (LRAYFM.OR.LRAYFM15) THEN
         NVRADF=3
         NCRADF=NFLEVG+1
       ENDIF
@@ -850,21 +859,27 @@
 
 !     TESTS OF CONSISTENCY BETWEEN YOMPHY AND YOMDPHY
 
-      IF(LMESSP.AND.NTSSG.EQ.1) THEN
+      IF (LMESSP.AND.NTSSG.EQ.1) THEN
         CALL ABOR1('SUDIM: NTSSG.EQ.1 IS NOT',
      &   ' IMPLEMENTED FOR MESSAGE PASSING')
       ENDIF
-      IF(LOZONE)THEN
-        IF(NVCLIS*(NTOZ2D+NTOZ3D).LT.4)THEN
+      IF (LOZONE) THEN
+        IF (NVCLIS*(NTOZ2D+NTOZ3D).LT.4) THEN
           WRITE(NULOUT,FMT='('' LOZONE INCONSISTENT WITH YOMDPHY '')')
           CALL ABOR1('SUDIM: ABOR1 CALLED')
         ENDIF
       ENDIF
-      IF(LNEBCO.AND.NVCLIN.LT.3)THEN
+      IF (LNEBCO.AND.NVCLIN.LT.3) THEN
         WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
-      IF(LMPHYS.AND.(LNEBN.AND.(LNEBT.OR.LNEBCO.OR.LGWDC)))THEN
+      IF (.NOT.LECMWF .AND. (NCONF.EQ.1.OR.NCONF.EQ.801) 
+     &    .AND. (LMPHYS.AND.LNEBN) .AND. (LNOINI.AND.NSTOP.NE.0)
+     &    .AND. (NVCLIN.LT.NFLEVG+1)) THEN
+        WRITE(NULOUT,FMT='('' LNEBN INCONSISTENT WITH YOMDPHY '')')
+        CALL ABOR1('SUDIM: ABOR1 CALLED')
+      ENDIF
+      IF (LMPHYS.AND.(LNEBN.AND.(LNEBT.OR.LNEBCO.OR.LGWDC))) THEN
         WRITE(NULOUT,
      &   FMT='('' LNEBN INCONSISTENT WITH OTHER CLOUDINESS SCHEMES '')')
         WRITE(NULOUT,*) 'LNEBN=',LNEBN,' LNEBCO='
@@ -872,21 +887,24 @@
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
       IF (LSOLV.AND.NCONF.NE.923) THEN
-        IF( NVCLIV.LT.7 .OR. NCSS.LT.2 .OR.
-     &      NVSO.LT.2 .OR. NVRS.LT.2 .OR. NCSS.LT.2 ) THEN
+        IF ( NVCLIV.LT.7.OR.NCSS.LT.1.OR.NVSO.LT.2.OR.NVRS.LT.3 ) THEN
           WRITE(NULOUT,FMT='('' LSOLV INCONSISTENT WITH YOMDPHY '')')
           CALL ABOR1('SUDIM: ABOR1 CALLED')
         ENDIF
-      ENDIF
-      IF (LSNV) THEN
-        IF( NVSG.LT.3 .OR. NVSF.LT.10 ) THEN
-          WRITE(NULOUT,FMT='('' LSNV INCONSISTENT WITH YOMDPHY '')')
+        IF( LFGEL.AND.(NVSO.LT.3)) THEN
+          WRITE(NULOUT,FMT='('' LFGEL INCONSISTENT WITH YOMDPHY '')')
           CALL ABOR1('SUDIM: ABOR1 CALLED')
         ENDIF
-        IF(.NOT.LSOLV .OR. .NOT.LNEIGE ) THEN
-          WRITE(NULOUT,
-     &     FMT='('' LSNV INCONSISTENT WITH LSOLV OR LNEIGE '')')
-          CALL ABOR1('SUDIM: ABOR1 CALLED')
+        IF (LSNV) THEN
+	  IF (NVSG.LT.3.OR.NVSF.LT.10) THEN
+            WRITE(NULOUT,FMT='('' LSNV INCONSISTENT WITH YOMDPHY '')')
+            CALL ABOR1('SUDIM: ABOR1 CALLED')
+          ENDIF
+          IF(.NOT.LSOLV .OR. .NOT.LNEIGE ) THEN
+            WRITE(NULOUT,
+     &      FMT='('' LSNV INCONSISTENT WITH LSOLV OR LNEIGE '')')
+            CALL ABOR1('SUDIM: ABOR1 CALLED')
+          ENDIF
         ENDIF
       ENDIF
       IF (NTSSG.GT.0.AND..NOT.LMCC01)THEN
@@ -897,19 +915,19 @@
 
 !     TESTS OF CONSISTENCY IN SETTINGS FOR OZONE (ECMWF)
 
-      IF(LEO3CH.AND..NOT.LGPO3) THEN
+      IF (LEO3CH.AND..NOT.LGPO3) THEN
         WRITE(NULOUT,FMT='('' CHEMISTRY CALLED '',
      &                               '' BUT O3 NOT ADVECTED!'')')
         CALL ABOR1('SUDIM: ABOR1 CALLED')
       ENDIF
-      IF(LEO3CH)THEN
-        IF(NVCLIS*(NTOZ2D+NTOZ3D).LT.7)THEN
+      IF (LEO3CH) THEN
+        IF (NVCLIS*(NTOZ2D+NTOZ3D).LT.7) THEN
           WRITE(NULOUT,FMT='('' LEO3CH=.T. BUT NTOZ2D=0 AND NTOZ3D=0 '',
      &                       '' OR NVCLIS.NE.7! '')')
           CALL ABOR1('SUDIM: ABOR1 CALLED')
         ENDIF
       ENDIF
-      IF(LGPO3.AND.NVDIAG.LT.43) THEN
+      IF (LGPO3.AND.NVDIAG.LT.43) THEN
         WRITE(NULOUT,FMT='('' NVDIAG.LT.43 => TOTAL COLUMN O3 '',
      &                               '' NOT POST-PROCESSED!'')')
         CALL ABOR1('SUDIM: ABOR1 CALLED')
@@ -1227,7 +1245,7 @@
       IF(LNHDYN) THEN
         NPROMNH=NPROMA
       ELSE
-        NPROMNH=0
+        NPROMNH=1
       ENDIF
       NDLSM=NDLSUR-1
 !     RESTORE THE NAMELIST WILL "NPROMA=NPROMB"      
@@ -1536,8 +1554,7 @@
         NG2D1=NFD2D
         NG3D1N=NF3D+NFAUX
         IF((NCONF.EQ.151.OR.(NCONF.EQ.131.AND.NSTOP.EQ.0)
-     &   .OR.(LFPOS.AND.NSTOP.EQ.0))
-     &   .AND..NOT.LLNMI) THEN
+     &   .OR.(LFPOS.AND.NSTOP.EQ.0)) .AND..NOT.LLNMI) THEN
           NG3D9=0
         ELSE
           NG3D9=NF3D+3+NFTHERG+NFPASSG
@@ -1546,7 +1563,7 @@
           ENDIF
           IF(LNHDYN) THEN
             IF (LTWOTL) THEN
-              NG3D9=NG3D9 + 3
+              NG3D9=NG3D9 + 5
             ELSE
               NG3D9=NG3D9 + 4
             ENDIF
@@ -1661,11 +1678,13 @@
       NSS   =(NSMAX+2)*(NSMAX+2)/4
       NXPECG=(NXMAX+1)*(NXMAX+2)/2
       NSPOLEG=0
-      DO JM=0,NSMAX
-        DO JN=JM,NTMAX+1
-          NSPOLEG=NSPOLEG+1
+      IF (.NOT.LELAM) THEN
+        DO JM=0,NSMAX
+          DO JN=JM,NTMAX+1
+            NSPOLEG=NSPOLEG+1
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
       WRITE(NULOUT,'('' LAPLACE SPACE DIMENSIONING '')')
       WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,'' NPMAX ='',I6,
@@ -1694,6 +1713,9 @@
       NLEI4 =NSMAX+2
       IF(LOROCTV)THEN
         ILEI2=ILEI2+4
+      ENDIF
+      IF(LRUBC)THEN
+        ILEI2=ILEI2+2
       ENDIF
 
       IF(LADER)THEN

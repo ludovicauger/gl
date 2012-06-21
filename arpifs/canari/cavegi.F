@@ -19,6 +19,7 @@
 !**   EXTERNES: - ABOR1  - ROUTINE SYSTEME D'ARRET D'EXECUTION.
 !****-------------------------------------------------------------------
 
+      USE YOMCT0   , ONLY : LELAM
       USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NDLSM
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMPHY   , ONLY : LSOLV
@@ -167,10 +168,16 @@
 !**  4. Controle de l'ebauche.
 !**     ----------------------
 !**
-      IF (NTYPGU.NE.3) CALL ABOR1(' TYPE DE GUESS INCORRECT') 
-      IF (NECHGU.NE.6) WRITE (NULOUT,10)
+      IF (.NOT.LELAM) THEN
+        IF (NTYPGU.NE.3) CALL ABOR1(' TYPE DE GUESS INCORRECT') 
+        IF (NECHGU.NE.6) THEN
+          WRITE (NULOUT,10)
+          V10MX = 0.
+        ENDIF
+      ENDIF
  10   FORMAT(/,
-     & ' ATTENTION : L ANALYSE ISBA EST ADAPTEE A DES PREVISIONS 6h !')
+     & ' ATTENTION : L ANALYSE ISBA DE L HUMIDITE DU SOL, ADAPTEE A',
+     & ' DES PREVISIONS 6h, EST INVALIDEE -SEUIL SUR LE VENT- !')
 
 !**----------------------------------------------------------------------
 !**  5. Impressions.

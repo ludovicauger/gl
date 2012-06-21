@@ -61,6 +61,7 @@
 !        L. Isaksen: 95-01-20 Reproducible diagnostics and cleaning
 !        L. Isaksen: 95-06-06 Reordering of spectral arrays, and
 !                             change interface to PFP and PFQ
+!        F. Veerse : 97-11-18 Dimensions of ZVORI,ZDIVI,ZHGTI
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -70,7 +71,7 @@
       REAL PB(NCPEC2),PLOW(NCPEC2),PUP(NCPEC2)
       REAL PENERT(0:NCMAX,KVMODPP)
 
-      REAL ZVORI(2*NCMAX),ZDIVI(2*NCMAX),ZHGTI(2*NCMAX)
+      REAL ZVORI(2*(NCMAX+1)),ZDIVI(2*(NCMAX+1)),ZHGTI(2*(NCMAX+1))
 
 ! Set-up
       IF (LFLTBAL) THEN

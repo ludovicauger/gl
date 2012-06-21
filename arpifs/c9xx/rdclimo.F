@@ -66,26 +66,36 @@
 !        ORIGINAL : 94-04-08
 !        g radnoti : 95-02-28: aladin case
 !        K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!    R. El Khatib : 97-11-07 : cleanups
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
 
+      INTEGER, INTENT(IN) :: KGP, KFIELDS, KLI 
+      CHARACTER*16, INTENT(IN) :: CDNAME(KFIELDS)
+      REAL, INTENT(OUT) :: PFIELD(KGP,KFIELDS)
+
 !     IULFP    : logical unit number of output files
 !     IPTR     : pointer of each subdomain in the general output array
-!     ZREAL    : field read on a file ARPEGE, including poles
+!     ZREAL    : field read on a file ARPEGE(/ALADIN), 
+!                including poles(/possible extension zone)
 !     CLLEC    : name of the frame of an output climate file
 
-      REAL PFIELD(KGP,KFIELDS), ZREAL(NLON(1)*(NLAT(1)+2))
-      CHARACTER*16 CDNAME(KFIELDS), CLLEC
+      PARAMETER(JPMXXLEV=100,JPMXXLAT=322)
 
-      INTEGER IPTR(NFPDOM)
-      INTEGER IDATEF(11)
-      INTEGER IULFP(JPOSDOM)
+      INTEGER INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
+      INTEGER INLOP((JPOSGL+1)/2), INOZP((JPOSGL+1)/2)
+      INTEGER IPTR(NFPDOM), IDATEF(11), IULFP(JPOSDOM)
+
+      REAL    ZVALH(0:JPMXXLEV), ZVBH(0:JPMXXLEV)
+      REAL    ZSINLA(JPMXXLAT), ZSIN((JPOSGL+1)/2)
+
+      REAL, ALLOCATABLE :: ZREAL(:)
+
+      CHARACTER*16 CLLEC
       CHARACTER*(15+JPOSLEN) CLFPFN(2)
       CHARACTER*2 CLMONTH(2)
-      INTEGER INLOP((JPOSGL+1)/2), INOZP((JPOSGL+1)/2)
-      REAL ZSIN((JPOSGL+1)/2)
 
 #include "fcttim.h"
 
@@ -117,7 +127,7 @@
         ZSIN (JI)=0.
       ENDDO
 
-      ZEPS=1.E-10
+      ZEPS=EPSILON(1.)*10000.
 
 
 !*       2. LOOP ON SUBDOMAINS
@@ -131,26 +141,8 @@
         IREP=0
         CLLEC='CLIM.'//CFPDOM(JD)
         ILEN=INDEX(CFPDOM(JD)//' ',' ')-1
-        IF (KLI.LE.2) THEN
+        IF (KLI.LE.3) THEN
           CLFPFN(1)='const.clim.'//CFPDOM(JD)(1:ILEN)
-        ELSEIF (KLI.EQ.3) THEN
-          IMM1=NMM(NINDAT)
-          IJOUR=NDD(NINDAT)
-          WRITE(CLMONTH(1),FMT='(I2.2)') IMM1
-          IF (IJOUR.LE.15) THEN
-            IMM2=IMM1-1
-          ELSE
-            IMM2=IMM1+1
-          ENDIF
-          IF (IMM2.EQ.13) THEN
-            IMM2=1
-          ELSEIF (IMM2.EQ.0) THEN
-            IMM2=12
-          ENDIF
-          WRITE(CLMONTH(2),FMT='(I2.2)') IMM2
-          CLFPFN(1)='const.clim.'//CFPDOM(JD)(1:ILEN)//'.m'//CLMONTH(1)
-          CLFPFN(2)='const.clim.'//CFPDOM(JD)(1:ILEN)//'.m'//CLMONTH(2)
-          CALL ABOR1 ('RDCLIMO : KLI=3 NOT FULLY IMPLEMENTED')
         ENDIF
         INBARI=0
         CALL FAITOU(IREP,IULFP(JD),.TRUE.,CLFPFN(1),'OLD',.TRUE.,
@@ -159,7 +151,7 @@
 !*       2.2 CHECK MONTH AND FILE PARAMETERS WITH POST-PROCESSING VARIABLES
 
 
-        IF (KLI.EQ.2) THEN
+        IF (KLI.GE.2) THEN
           CALL FADIES(IREP,IULFP(JD),IDATEF)
           IMOI=NMM(NINDAT)
           WRITE(NULOUT,*)
@@ -178,6 +170,7 @@
      &     NFPMAX(1),NLAT(1),NLON(1),NFPRGRI,NFPMEN,RFPMU,
      &     NFPHTYP,NFPLEV,FPVP00,FPVALH,FPVBH,.FALSE.,NFPQUAD,
      &     -1,1,NLAT(1),ZEPS,LLFICP,NULOUT)
+          ILENZ = NLON(1)*(NLAT(1)+2)
         ELSEIF (CFPFMT.EQ.'LELAM'.OR.
      &   (LELAM.AND.CFPFMT.EQ.'MODEL')) THEN
           ZSIN (1)  = REAL(NFPROTEQ)
@@ -211,7 +204,11 @@
           ZBETA=FPBETA*RPI/180.
           CALL ECHIEN(CLLEC,IULFP(JD),NMFPMAX,LFPMAP,NFPMAX(1),NLAT(1),
      &     NLON(1),INLOP,INOZP,ZSIN,ZBETA,NFPLEV,FPVP00,
-     &     FPVALH,FPVBH,-1,ZEPS,NULOUT)
+     &     FPVALH,FPVBH,-3,ZEPS,NULOUT)
+          CALL FACIES(CLLEC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRUN,
+     &                INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,
+     &                ZVALH,ZVBH,.FALSE.)
+          ILENZ=INLATI*INXLON 
         ELSEIF (CFPFMT.EQ.'LALON') THEN
           ZSIN (1)  = REAL(NFPROTEQ)
           ZSIN (2)  = FPLONR*RPI/180.
@@ -231,7 +228,6 @@
           ZSIN (16) = RFPDY(JD)
           ZSIN (17) = 0.
           ZSIN (18) = 0.
-          ITRONC      = 11 ! arbitrary value
           INLOP  (1)  = 10 ! arbitrary value
           INLOP  (2)  = NDOMFP
           INLOP  (3)  = 1
@@ -245,6 +241,7 @@
           CALL ECHIEN(CLLEC,IULFP(JD),NFPMAX(JD),.TRUE.,ITRONC,
      &     NLAT(JD),NLON(JD),INLOP,INOZP,ZSIN,ZBETA,NFPLEV,
      &     FPVP00,FPVALH,FPVBH,-1,ZEPS,NULOUT)
+          ILENZ = NLON(1)*NLAT(1)
         ELSE
           CALL ABOR1('INTERNAL ERROR CFPFMT')
         ENDIF
@@ -258,6 +255,7 @@
 
 !*       2.4 READ FIELDS
 
+        ALLOCATE(ZREAL(ILENZ))
         DO JFLD=1,KFIELDS
           IF ((CFPFMT.EQ.'GAUSS'.OR.
      &     (.NOT.LELAM.AND.CFPFMT.EQ.'MODEL')).AND.LLFICP) THEN
@@ -279,7 +277,7 @@
                 PFIELD(ISTCI+JFPLON-NFPLUN+1,JFLD)=ZREAL(ISTAE+JFPLON)
               ENDDO
               ISTCI=ISTCI+NFPLUX-NFPLUN+1
-              ISTAE=ISTAE+NLON(1)
+              ISTAE=ISTAE+INXLON
             ENDDO
           ELSE
             CALL FACILE(IREP,IULFP(JD),CDNAME(JFLD)(1:4),1,
@@ -289,6 +287,7 @@
      &     '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)')
      &     CDNAME(JFLD), CFPDOM(JD)
         ENDDO
+        DEALLOCATE(ZREAL)
 
 !*       2.5 CLOSE FILE
 

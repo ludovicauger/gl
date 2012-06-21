@@ -112,11 +112,13 @@
 !        Modification : 92-10-01  M Hamrud (NHTYP=2)
 !        Modification : 93-03-03  R El Khatib (NHTYP=2 recoded)
 !        Modification : 93-05-04  R El Khatib (KNOZPA NOT tested when KINF=-1)
+!        Modification : 97-07-22  R El Khatib (Deep cleanup)
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 !     ------------------------------------------------------------------
 
 
+      PARAMETER(JPMXXLEV=100,JPMXXLAT=322)
       CHARACTER*16 CDNAMC
 
       INTEGER KNLOPA(KDGSA:KDGEN),KNOZPA(KDGSA:KDGEN)
@@ -126,28 +128,32 @@
 
 !* Local arrays:
 
-      INTEGER INLOPA(322),INOZPA(322)
-
-      REAL    ZVALH(0:100),ZVBH(0:100)
-      REAL    ZSINLA(322)
+      INTEGER INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
+      REAL    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
+      REAL    ZSINLA(JPMXXLAT)
+      LOGICAL LLGARD
 
 !     ------------------------------------------------------------------
 
-!*       1.    Initialize the job.
-!              -------------------
-
+!*       1.    Read file characteristics
+!              -------------------------
 
       WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
-
-!     ------------------------------------------------------------------
-
-!*       2.    Attach the original file and read its characteristics
-!              -----------------------------------------------------
+      CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
+     &            INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,
+     &            ZVBH,LLGARD)
 
 
-      CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,
-     & ITRONC,INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,
-     & ZVBH,.FALSE.)
+!*       2.    Preliminary tests
+!              -----------------
+
+!              Test - type of file
+
+      IF(ITYPTR.LT.0) THEN
+        WRITE(KULOUT,*) 'YOU ARE USING A FILE ALADIN ',
+     &   'WHILE THE MODEL EXPECTS A FILE ARPEGE'
+        CALL ABOR1('ECHIEN: ABOR1 CALLED')
+      ENDIF
 
 !              Test - type of collocation grid
 
@@ -164,7 +170,9 @@
         ENDIF
       ENDIF
 
-!              Test - are the poles at file
+!              Poles story
+
+      LLPOLE=KDGSA.LE.0.AND.LDPOLE
 
       ZMUNPOL = 1. - PEPS
       IF(ZSINLA(1).GE.ZMUNPOL) THEN
@@ -172,6 +180,17 @@
         LDFICP = .TRUE.
         IDGL = INLATI - 2
         IDGNH = (IDGL+1)/2
+        IF(.NOT.LLPOLE) THEN
+!         The following test ensures that the fields of the file
+!         will be read properly :
+          IF(INLOPA(1).NE.INLOPA(2)) THEN
+            WRITE(KULOUT,*) ' FILE ROWS #1 AND #2 DO NOT HAVE THE ',
+     &      'SAME NUMBER OF LONGITUDES'
+            WRITE(KULOUT,*) ' THIS MAKES THE MODEL UNABLE TO READ THE '
+     &      ,'FILE PROPERLY'
+            CALL ABOR1('CHIEN: ABOR1 CALLED')
+          ENDIF
+        ENDIF
       ELSE
         WRITE(KULOUT,*) ' FILE DOES NOT CONTAINS THE POLES '
         LDFICP = .FALSE.
@@ -184,7 +203,7 @@
       IF(LDFICP) THEN
         ZX1 = 1. - ZSINLA(2)
         ZX2 = ZSINLA(2) - ZSINLA(3)
-        IF(ZX1.GT.ZX2) THEN
+        IF (ZX1.GT.ZX2) THEN
           IQUADF = 2
           WRITE(KULOUT,*) 'FILE HAS LOBATTO QUADRATURE'
           IF(MOD(INLATI,2).EQ.0) THEN
@@ -205,223 +224,169 @@
         ENDIF
       ENDIF
 
-!              Test - Climate file or not
 
-      IF(CDNAMC.EQ.'Const.Clim.Surfa') THEN
-        LLCLIM = .TRUE.
-      ELSE
-        LLCLIM = .FALSE.
-      ENDIF
-!     ------------------------------------------------------------------
+
+      IF ((KINF.EQ.0).OR.(KINF.EQ.-1)) THEN
+
 
 !*       3.    Checklist
 !              ---------
 
+        IERR=0
 
-      IF((KINF.EQ.0).OR.(KINF.EQ.-1)) THEN
 
-
-!*       3.1  Dimension of working arrays
+!*      3.1  Spectral dimensions
 
         IF(ITRONC.NE.KTRONC) THEN
-          WRITE(KULOUT,*) ' TRUNCATION IS NOT THE SAME ! '
-          WRITE(KULOUT,*) ITRONC, KTRONC
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
-        ELSEIF(INIVER.NE.KFLEV) THEN
-          IF (KINF.EQ.0) THEN
-            WRITE(KULOUT,*) ' NUMBER OF LEVELS IS NOT THE SAME ! '
-            WRITE(KULOUT,*) INIVER, KFLEV
-            CALL ABOR1('CHIEN: ABOR1 CALLED')
-          ENDIF
-        ELSEIF(INXLON.NE.KNXLON) THEN
-          WRITE(KULOUT,*)
-     &     ' MAXIMUM NUMBER OF LONGITUDES IS NOT THE SAME ! '
-          WRITE(KULOUT,*) INXLON, KNXLON
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
+          WRITE(KULOUT,*) ' TRUNCATION MISMATCH : '
+     &    ,'FILE = ',ITRONC, ' ; ARGUMENT = ',KTRONC
+          IERR=1
         ENDIF
-        IF(INLATI.EQ.(KDGL+2)) THEN
-          IF(.NOT.LDFICP) THEN
-            WRITE(KULOUT,*)
-     &       'NUMBER OF LATITUDE INCONSISTENCY BETWEEN FILE AND MODEL !'
-            WRITE(KULOUT,*) 'INLATI AND KDGL ARE ',INLATI,KDGL
-            CALL ABOR1('CHIEN: ABOR1 CALLED')
-          ENDIF
-        ELSEIF((INLATI.EQ.KDGL).AND..NOT.LLCLIM) THEN
-          IF (LDFICP) THEN
-            WRITE(KULOUT,*)
-     &      ' NUMBER OF LATITUDE INCONSISTENCY BETWEEN FILE AND MODEL !'
-            WRITE(KULOUT,*) 'INLATI AND KDGL ARE ',INLATI,KDGL
-            WRITE(KULOUT,*) 'INLATI SHOULD BE KDGL+2'
-            CALL ABOR1('CHIEN: ABOR1 CALLED')
+
+!*      3.2  Spectral-related dimensions
+
+        IF(INXLON.NE.KNXLON) THEN
+          WRITE(KULOUT,*) ' MAX. NUMBER OF LONGITUDES MISMATCH : '
+     &    ,'FILE = ',INXLON, ' ; ARGUMENT = ',KNXLON
+          IERR=1
+        ENDIF
+        IF (LDFICP) THEN
+          IF(INLATI.NE.(KDGL+2)) THEN
+            WRITE(KULOUT,*) 'MAX. NUMBER OF LATITUDES MISMATCH : '
+     &      ,'FILE = ',INLATI, ' INCLUDING POLES ; ARGUMENT = ',KDGL
+            IERR=1
+          ELSE
+            IF(LLPOLE) THEN
+              ISTROW=0
+            ELSE
+              ISTROW=1
+            ENDIF
+            DO JLAT = ISTROW, (INLATI-1)/2
+              IF(KNLOPA(JLAT).NE.INLOPA(JLAT+1)) THEN
+                WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',
+     &           'ROW ',JLAT,' : ', 
+     &           'FILE = ',INLOPA(JLAT+1), ' ; ARGUMENT = ',KNLOPA(JLAT)
+                IERR=1
+              ENDIF
+              IF (KINF.EQ.0) THEN
+                IF(KNOZPA(JLAT).NE.INOZPA(JLAT+1)) THEN
+                  WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',
+     &           'ROW ',JLAT,' : ', 
+     &           'FILE = ',INOZPA(JLAT+1), ' ; ARGUMENT = ',KNOZPA(JLAT)
+                  IERR=1
+                ENDIF
+              ENDIF
+            ENDDO
           ENDIF
         ELSE
-          WRITE(KULOUT,*)
-     &     ' NUMBER OF LATITUDE INCONSISTENCY BETWEEN FILE AND MODEL !'
-          WRITE(KULOUT,*) 'INLATI AND KDGL ARE ',INLATI,KDGL
-          WRITE(KULOUT,*) 'INLATI SHOULD BE KDGL+2'
-          IF(.NOT.LLCLIM) WRITE(KULOUT,*) ' OR INLATI SHOULD BE KDGL'
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
+          IF(INLATI.NE.(KDGL)) THEN
+            WRITE(KULOUT,*) 'NUMBER OF LATITUDES MISMATCH : '
+     &      ,'FILE = ',INLATI, ' (NO POLES) ; ARGUMENT = ',KDGL
+            IERR=1
+          ELSE
+            DO JLAT = 1, (INLATI+1)/2
+              IF(KNLOPA(JLAT).NE.INLOPA(JLAT)) THEN
+                WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',
+     &           'ROW ',JLAT,' : ', 
+     &           'FILE = ',INLOPA(JLAT), ' ; ARGUMENT = ',KNLOPA(JLAT)
+                IERR=1
+              ENDIF
+              IF (KINF.EQ.0) THEN
+                IF(KNOZPA(JLAT).NE.INOZPA(JLAT)) THEN
+                  WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',
+     &           'ROW ',JLAT,' : ', 
+     &           'FILE = ',INOZPA(JLAT), ' ; ARGUMENT = ',KNOZPA(JLAT)
+                  IERR=1
+                ENDIF
+              ENDIF
+            ENDDO
+          ENDIF
         ENDIF
 
-!*       3.2  Definition of the transformed sphere
 
-!                 Collocation grid
+!*      3.3  Horizontal geometry
+
         IF(IHTYP.NE.KHTYP) THEN
-          WRITE(KULOUT,*) ' GRID IS NOT THE SAME !'
-          WRITE(KULOUT,*) IHTYP, KHTYP
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
+          WRITE(KULOUT,*) ' HORIZONTAL GRID MISMATCH : '
+     &    ,'FILE = ',IHTYP, ' ; ARGUMENT = ',KHTYP
+          IERR=1
         ENDIF
-
-
-!               Horizontal transformation
         IF(ITYPTR.NE.KTYPTR) THEN
-          WRITE(KULOUT,*) ' TRANSFORMATION IS NOT THE SAME !',
-     &     ITYPTR, KTYPTR
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
+          WRITE(KULOUT,*) ' TRANSFORMATION MISMATCH : '
+     &    ,'FILE = ',ITYPTR, ' ; ARGUMENT = ',KTYPTR
+          IERR=1
         ENDIF
-
-        ZDIFF=ABS(PSLAPO-ZSLAPO)
-        ZEPS=ABS(0.5*(PSLAPO+ZSLAPO)*PEPS)
-        IF(ZDIFF.GT.ZEPS) THEN
-          WRITE(KULOUT,*) ' POLE IS NOT THE SAME ! '
-          WRITE(KULOUT,*) ' SINE OF LATITUDE : ', ZSLAPO, PSLAPO
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
+        IF(ABS(PSLAPO-ZSLAPO).GT.PEPS) THEN
+          WRITE(KULOUT,*) ' SINE OF LATITUDE OF POLE MISMATCH  : '
+     &    ,'FILE = ',ZSLAPO, ' ; ARGUMENT = ',PSLAPO
+          IERR=1
         ENDIF
-
-        ZCOSLO=COS(PLOCEN)
-        ZDIFF=ABS(ZCOSLO-ZCLOPO)
-        ZEPS=ABS(0.5*(ZCOSLO+ZCLOPO)*PEPS)
-        IF(ZDIFF.GT.ZEPS) THEN
-          WRITE(KULOUT,*) ' POLE IS NOT THE SAME ! '
-          WRITE(KULOUT,*) ' COSINE OF LONGITUDE : ', ZCLOPO, ZCOSLO
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
+        IF(ABS(COS(PLOCEN)-ZCLOPO).GT.PEPS) THEN
+          WRITE(KULOUT,*) ' COSINE OF LONGITUDE OF POLE MISMATCH : '
+     &    ,'FILE = ',ZCLOPO, ' ; ARGUMENT = ',COS(PLOCEN)
+          IERR=1
         ENDIF
-
-        ZSINLO=SIN(PLOCEN)
-        ZDIFF=ABS(ZSINLO-ZSLOPO)
-        ZEPS=ABS(0.5*(ZSINLO+ZSLOPO)*PEPS)
-        IF(ZDIFF.GT.ZEPS) THEN
-          WRITE(KULOUT,*) ' POLE IS NOT THE SAME ! '
-          WRITE(KULOUT,*) ' SINE OF LONGITUDE : ', ZSLOPO, ZSINLO
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
+        IF(ABS(SIN(PLOCEN)-ZSLOPO).GT.PEPS) THEN
+          WRITE(KULOUT,*) ' SINE OF LONGITUDE OF POLE MISMATCH : '
+     &    ,'FILE = ',ZSLOPO, ' ; ARGUMENT = ',SIN(PLOCEN)
+          IERR=1
         ENDIF
-
-        ZDIFF=ABS(ZCODIL-PCODIL)
-        ZEPS=ABS(0.5*(ZCODIL+PCODIL)*PEPS)
-        IF(ZDIFF.GT.ZEPS) THEN
-          WRITE(KULOUT,*) ' STRETCHING IS NOT THE SAME !',
-     &     ZCODIL,PCODIL
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
+        IF(ABS(ZCODIL-PCODIL).GT.PEPS) THEN
+          WRITE(KULOUT,*) ' STRETCHING MISMATCH : '
+     &    ,'FILE = ',ZCODIL, ' ; ARGUMENT = ',PCODIL
+          IERR=1
+        ENDIF
+        IF(KQUAD.NE.IQUADF) THEN
+          WRITE(KULOUT,*) ' QUADRATURE MISMATCH : ',
+     &    'FILE = ',IQUADF, ' ; ARGUMENT = ',KQUAD
+          IERR=1
         ENDIF
 
 
-!                Vertical levels
+!*      3.4  Vertical levels
 
         IF (KINF.EQ.0) THEN
-          DO JFLEV = 0,KFLEV
-            ZDIFF=ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF)
-            ZEPS=ABS(0.5*(ZVALH(JFLEV)*ZREF+PVALH(JFLEV)*PREF)*PEPS)
-            IF(ZDIFF.GT.ZEPS) THEN
-              WRITE(KULOUT,*)
-     &        ' VERTICAL FUNCTION *A* IS NOT THE SAME !',
-     &        JFLEV, ZVALH(JFLEV), PVALH(JFLEV)
-              WRITE(KULOUT,*) ' REFERENCE PRESSURE : ', ZREF, PREF
-              CALL ABOR1('CHIEN: ABOR1 CALLED')
-            ENDIF
-            ZDIFF=ABS(ZVBH(JFLEV)-PVBH(JFLEV))
-            ZEPS=ABS(0.5*(ZVBH(JFLEV)+PVBH(JFLEV))*PEPS)
-            IF(ZDIFF.GT.ZEPS) THEN
-              WRITE(KULOUT,*)
-     &        ' VERTICAL FUNCTION *B* IS NOT THE SAME !',
-     &        JFLEV, ZVBH(JFLEV), PVBH(JFLEV)
-              CALL ABOR1('CHIEN: ABOR1 CALLED')
-            ENDIF
-          ENDDO
-        ENDIF
-
-!         Number of longitude and maximum wave number for each latitude
-
-        IF(LDFICP) THEN
-          IF(KDGSA.LE.0.AND.LDPOLE) THEN
-            IF(KNLOPA(0).NE.INLOPA(1)) THEN
-              WRITE(KULOUT,*) ' INLOPA INCONSISTENCY ON POLE !',
-     &         KNLOPA(0), INLOPA(1)
-              CALL ABOR1('CHIEN: ABOR1 CALLED')
-            ENDIF
-            IF (KINF.EQ.0) THEN
-              IF(KNOZPA(0).NE.INOZPA(1)) THEN
-                WRITE(KULOUT,*) ' INOZPA INCONSISTENCY ON POLE ! ',
-     &           KNOZPA(0), INOZPA(1)
-                WRITE(KULOUT,*) 'YOU MUST BE USING AN OLD FILE...'
-                WRITE(KULOUT,*) 'IF NO WAY OUT, SUPRESS THIS ABORT'
-                CALL ABOR1('CHIEN: ABOR1 CALLED')
-              ENDIF
-            ENDIF
+          IF(INIVER.NE.KFLEV) THEN
+            WRITE(KULOUT,*) ' NUMBER OF LEVELS MISMATCH : '
+     &      ,'FILE = ',INIVER, ' ; ARGUMENT = ',KFLEV
+            IERR=1
           ELSE
-!        The following test ensures that the fields of the file
-!        will be read properly :
-            IF(INLOPA(1).NE.INLOPA(2)) THEN
-              WRITE(KULOUT,*) ' WARNING !! '
-              WRITE(KULOUT,*) ' INLOPA ON THE POLE AND INLOPA ',
-     &         'OF THE FIRST LATIDUDE ARE NOT ',
-     &         'THE SAME : ',INLOPA(1), INLOPA(2)
-              WRITE(KULOUT,*) ' THE FILE CANNOT BE READ PROPERLY'
-              CALL ABOR1('CHIEN: ABOR1 CALLED')
+            IERRA=0
+            DO JFLEV = 0,KFLEV
+              IF(ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF).GT.PEPS) THEN
+                WRITE(KULOUT,*) ' VERTICAL FUNCTION *A* MISMATCH ON ',
+     &                          'LEVEL ',JFLEV,' : ',
+     &           'FILE = ',ZVALH(JFLEV), ' ; ARGUMENT = ',PVALH(JFLEV)
+                IERRA=1
+                IERR=1
+              ENDIF
+              IF(ABS(ZVBH(JFLEV)-PVBH(JFLEV)).GT.PEPS) THEN
+                WRITE(KULOUT,*) ' VERTICAL FUNCTION *B* MISMATCH ON ',
+     &                          'LEVEL ',JFLEV,' : ',
+     &           'FILE = ',ZVBH(JFLEV), ' ; ARGUMENT = ',PVBH(JFLEV)
+                IERR=1
+              ENDIF
+            ENDDO          
+            IF (IERRA.NE.0) THEN
+              WRITE(KULOUT,*) ' REFERENCE PRESSURE : ',
+     &                        'FILE = ',ZREF, ' ; ARGUMENT = ',PREF
             ENDIF
           ENDIF
-          DO JLAT = 1, IDGNH
-            IF(KNLOPA(JLAT).NE.INLOPA(JLAT+1)) THEN
-              WRITE(KULOUT,*) ' INLOPA INCONSISTENCY ! ',
-     &         JLAT, KNLOPA(JLAT), INLOPA(JLAT+1)
-              CALL ABOR1('CHIEN: ABOR1 CALLED')
-            ENDIF
-            IF (KINF.EQ.0) THEN
-              IF(KNOZPA(JLAT).NE.INOZPA(JLAT+1)) THEN
-                WRITE(KULOUT,*) ' INOZPA INCONSISTENCY ! ',
-     &                         JLAT, KNOZPA(JLAT), INOZPA(JLAT+1)
-                WRITE(KULOUT,*) 'YOU MUST BE USING AN OLD FILE...'
-                WRITE(KULOUT,*) 'IF NO WAY OUT, SUPRESS THIS ABORT'
-                CALL ABOR1('CHIEN: ABOR1 CALLED')
-              ENDIF
-            ENDIF
-          ENDDO
-        ELSE
-          DO JLAT = 1, IDGNH
-            IF(KNLOPA(JLAT).NE.INLOPA(JLAT)) THEN
-              WRITE(KULOUT,*) ' INLOPA INCONSISTENCY ! ',
-     &         JLAT, KNLOPA(JLAT), INLOPA(JLAT)
-              CALL ABOR1('CHIEN: ABOR1 CALLED')
-            ENDIF
-            IF (KINF.EQ.0) THEN
-              IF(KNOZPA(JLAT).NE.INOZPA(JLAT)) THEN
-                WRITE(KULOUT,*) ' INOZPA INCONSISTENCY ! ',
-     &           JLAT, KNOZPA(JLAT), INOZPA(JLAT)
-                WRITE(KULOUT,*) 'YOU MUST BE USING AN OLD FILE...'
-                WRITE(KULOUT,*) 'IF NO WAY OUT, SUPRESS THIS ABORT'
-                CALL ABOR1('CHIEN: ABOR1 CALLED')
-              ENDIF
-            ENDIF
-          ENDDO
         ENDIF
 
 
-!        Quadrature
-
-        IF(KQUAD.NE.IQUADF) THEN
-          WRITE(KULOUT,*) ' IT IS NOT THE SAME QUADRATURE !',
-     &     KQUAD, IQUADF
+        IF(IERR.NE.0) THEN
           CALL ABOR1('CHIEN: ABOR1 CALLED')
         ENDIF
 
-!     ------------------------------------------------------------------
 
-!*       4.    Bring back information on file
-!              ------------------------------
+      ELSEIF(KINF.EQ.1) THEN
 
 
-      ELSE
+!*       4.    Bring back information from file
 
-!*       4.1  Pole of dilatation, stretching, truncation, coef. A, B
+
+!*      4.1  Pole of dilatation, stretching, truncation, coef. A, B
 
         KHTYP  = IHTYP
         KQUAD  = IQUADF
@@ -437,7 +402,7 @@
           PVBH(JLEV)  = ZVBH(JLEV)
         ENDDO
 
-!*       4.2  Latitudes and longitudes.
+!*      4.2  Latitudes and longitudes.
 
         KNXLON = INXLON
         IF(LDFICP) THEN
@@ -472,6 +437,9 @@
           KNOZPA(KDGL+1) = INOZPA(1)
         ENDIF
 
+      ELSE
+        WRITE(KULOUT,*) 'INTERNAL ERROR : KINF=',KINF
+        CALL ABOR1('CHIEN: ABOR1 CALLED')
       ENDIF
 
       RETURN

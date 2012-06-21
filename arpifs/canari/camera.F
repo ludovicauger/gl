@@ -52,10 +52,8 @@
 !***      bien correles que lui-meme
 !****------------------------------------------------------------------------
 
-
       USE QAPABL   , ONLY : JPKZMA
       USE QAPAVU   , ONLY : JPNVY
-
 
       INTEGER KNIN, KNLX, KNBPV
       INTEGER KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
@@ -68,7 +66,6 @@
 !**--------------------------------------------------------------------------
 !**  - 1 - Elimination des predicteurs trop peu correles avec les predictants.
 !**        ------------------------------------------------------------------
-!**
 
 ! calcul du nombre de predicteurs possibles
       KNOUT   = 0
@@ -79,7 +76,6 @@
 !**--------------------------------------------------------------------------
 !**  - 2 - SELECTION DES MEILLEURS PREDICTEURS, PREDICTANT PAR PREDICTANT.
 !**        --------------------------------------------------------------
-!**
 
 ! Le tableau PCOREL sera mis a une valeur negative quand
 !  le predicteur est selectionne pour eviter une seconde selection
@@ -96,7 +92,7 @@
           DO JY = 1 , KNM(JX)
             IJPRE = ISMAX(KNOUT, PCOREL(1,IXV), 1)
             IF (PCOREL(IJPRE,IXV) .LT. PCORMIN) THEN
-              GOTO 230
+              EXIT
             ELSE
               LLGARD(IJPRE) = .TRUE.
 ! NO SHORTLOOP (3*24 > 64 et checking)
@@ -105,14 +101,12 @@
               ENDDO
             ENDIF
           ENDDO
-  230     continue
         ENDDO
       ENDDO
 
 !**--------------------------------------------------------------------------
 !**  - 3 - Remise en ordre des tableaux selon le choix.
 !**        -------------------------------------------
-!**
 
       IY  = 0
       IYG = 0

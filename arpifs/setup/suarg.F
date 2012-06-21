@@ -59,6 +59,7 @@
 !        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
 !        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 case ALADIN)
 !        Modified : 96-01-03 Ryad El Khatib (Substential rewrite for GRIB files)
+!        Modified : 97-12-04 Ryad El Khatib (LFI portability)
 !     ------------------------------------------------------------------
 #endif
 
@@ -305,7 +306,8 @@
             CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
             ISSSS=IDATEF(7)*ISHOUR+IDATEF(4)*ISHOUR+IDATEF(5)*60
             NUSSSS=MOD(ISSSS,ISDAY)
-            INC=INT(REAL(ISSSS)/REAL(ISDAY))
+            RINC=REAL(ISSSS)/REAL(ISDAY)
+            INC=INT(RINC)
             IF (INC.NE.0) THEN
               CALL UPDCAL(IDATEF(3),IDATEF(2),IDATEF(1),INC,
      &         IDATEF(3),IDATEF(2),IDATEF(1),ILMO,NULOUT)
@@ -576,21 +578,18 @@
 
 !        2.3   Information from matrix files
 
-        IF (.NOT.LMESSP) THEN
-          CLNOM='MATDILA'
-        ELSE
-          CLNOM='MATDILA0001'
-        ENDIF
+        CLNOM='MATDILA'
         IF (.NOT.LFPART2) THEN
           INQUIRE(FILE=CLNOM,EXIST=LLEXIST)
         ELSE
           LLEXIST=.FALSE.
         ENDIF
         IF (LLEXIST) THEN
+          INBARI=1
           CALL LFIOUV(IREP,NULDILA,.TRUE.,CLNOM,'OLD',.TRUE.,
-     &     .FALSE.,0,1,1)
-          CALL LFILEC(IREP,NULDILA,'NSMIN',NUTMAX,1)
-          CALL LFILEC(IREP,NULDILA,'NSMAX',NUCMAX,1)
+     &     .FALSE.,0,1,INBARI)
+          CALL LFIINTLEC(IREP,NULDILA,'NSMIN',NUTMAX,1)
+          CALL LFIINTLEC(IREP,NULDILA,'NSMAX',NUCMAX,1)
           CALL LFIFER(IREP,NULDILA,'UNKNOWN')
         ELSE
           WRITE(NULOUT,FMT='('' NO FILE '',A)') CLNOM

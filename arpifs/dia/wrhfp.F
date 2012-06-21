@@ -6,7 +6,7 @@
      &            NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,NULFP11  ,
      &            NULFP12  ,NULFP13  ,NULFP14  ,NULFP15
       USE YOMCT0   , ONLY : CNMEXP   ,LFPART2  ,NPROCA   ,LAGHIS   ,
-     &            LELAM    ,LMESSP
+     &            NPROC    ,LELAM    ,LMESSP
       USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB
       USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSDIR
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
@@ -67,6 +67,7 @@
 !     ----------
 !      Calls FAITOU,LFIMST,FAUTIF,FAVEUR,FADIES,FAIRME,FANDAR,FAGOTE,
 !            FAIENC,LFILAF,EXTFPF,FPBIPER,FPNORM.
+!            OSNDGPFFP,ORCVGPFFP,MPE_BARRIER.
 !      Is called by GRIDFPOS,IOPACK.
 
 !     REFERENCE.
@@ -87,6 +88,7 @@
 !        Modified : 96-02-07 R. El Khatib (no packing in intermediate file)
 !        Modified : 97-06-09 R. El Khatib (update file only if new one)
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code.
 !     ------------------------------------------------------------------
 #endif
 
@@ -100,8 +102,10 @@
       CHARACTER CLP*1, CLTYPE*1
       CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM), CLINC*4
       CHARACTER CLFNISH*13,CLLEC*16
-      REAL ZREAL (NFPD1,NFPXFLD)
+      REAL ZREAL(NFPD1,NFPXFLD)
+      REAL,ALLOCATABLE :: ZFLDL(:)
       REAL,ALLOCATABLE :: ZREALL(:,:)
+      REAL,ALLOCATABLE :: ZREALG(:)
       INTEGER IDFLDPTR(NDYNFPL), IPFLDPTR(NPHYFPB+NCFUFPB+NXFUFPB)
       INTEGER IULFP(JPOSDOM), IDATEF(11), IPTR(NFPDOM), IREC(NFPDOM)
       INTEGER INGRIB(NFPDOM),INBPDG(NFPDOM),INBCSP(NFPDOM)
@@ -384,7 +388,7 @@
 !          * extracts DM-local data, put them in ZREALL.
 
           IFPD1L=NFPRGPL
-          IF ((LLDYN.OR.LLPHY).AND.(IFPD1L.GT.0)) THEN
+          IF (LLDYN.OR.LLPHY) THEN
             ALLOCATE(ZREALL(IFPD1L,NFPXFLD))
           ENDIF
           IF    (LLDYN) THEN
@@ -401,22 +405,36 @@
 !            "main" processor IPROC1.
 
           IF (LLDYN.OR.LLPHY) THEN
-            IFPD1G=NFPRGPG
-            IFPD1LX=NFPRGPLX
-            IMARG1=ISTGLO
-            IMARG2=NFPD1-ISTGLO-NFPRGPG
-            IMYP=0
-            CALL FPSENDTOPROC1(IPROC1,0,IMYP,IFPD1L,IFPD1G,IFPD1LX,
-     &       IMARG1,IMARG2,NFPXFLD,NUMPROCFP,ZREALL)
             IF (LLPROC1) THEN
-              ZREAL(1:IFPD1L,1:NFPXFLD)=ZREALL(1:IFPD1L,1:NFPXFLD)
-              IMYP=1
-            ELSE
-              IMYP=0
+              ALLOCATE(ZREALG(NFPRGPG))
+              ALLOCATE(ZFLDL(NFPRGPLX))
             ENDIF
-            CALL FPSENDTOPROC1(IPROC1,1,IMYP,IFPD1L,IFPD1G,IFPD1LX,
-     &       IMARG1,IMARG2,NFPXFLD,NUMPROCFP,ZREAL)
-            IF (IFPD1L.GT.0) DEALLOCATE(ZREALL)
+            DO JFIELD=1,INF
+              IPARAM=(IBF-1)+JFIELD+250
+              CALL OSNDGPFFP(ZREALL(1,JFIELD),IPARAM,0,IPROC1)
+              IF (LLPROC1) THEN
+                IF (NPROC.EQ.1) THEN
+!                 NFPRGPL=NFPRGPG in this case.
+                  ZREAL(ISTGLO+1:ISTGLO+NFPRGPG,JFIELD)
+     &             =ZREALL(1:NFPRGPG,JFIELD)
+                ELSE
+                  CALL ORCVGPFFP(ZREALG(1),ZFLDL,IPARAM,0)
+                  ZREAL(ISTGLO+1:ISTGLO+NFPRGPG,JFIELD)
+     &             =ZREALG(1:NFPRGPG)
+                ENDIF
+              ENDIF
+              IF( NPROC.GT.1 )THEN
+                CALL MPE_BARRIER(IERR)
+                IF( IERR.NE.0 )THEN
+                  CALL ABOR1(' WRHFP: ERROR IN MPE_BARRIER')
+                ENDIF
+              ENDIF
+            ENDDO
+            IF (LLPROC1) THEN
+              DEALLOCATE(ZREALG)
+              DEALLOCATE(ZFLDL)
+            ENDIF
+            DEALLOCATE(ZREALL)
           ENDIF
 
         ELSE

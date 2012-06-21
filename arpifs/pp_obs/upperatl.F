@@ -61,6 +61,7 @@
 !     L. Isaksen      20/02/96 - NFLEV --> NFLEVG
 !     M. Fisher       09/05/96 - DEPARTST -> DEPART
 !     Erik Andersson  26/06/96 - VarQC for 4Dvar
+!     J.-N. Thepaut   13/11/97 - Preparation for characteristic levels
 
 !     ------------------------------------------------------------------
 
@@ -68,7 +69,7 @@
       USE YOMDIM   , ONLY : NFLEVG   ,NPPM
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NMXLEN
       USE YOMVAR   , ONLY : NITER    ,NSIM4D   ,NITER4D
-      USE YOMCT0   , ONLY : LOBSREF
+      USE YOMCT0   , ONLY : LOBSREF  ,LCANARI
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP
       USE YOMCST   , ONLY : RG       ,R        ,RATM
@@ -88,6 +89,8 @@
      &            NQENTR
       USE YOMCOCTP , ONLY : NAIREP   ,NSATOB   ,NTEMP    ,NPILOT
       USE YOMLUN   , ONLY : NULOUT
+      USE YOMOBCLN , ONLY : RPREG
+      USE YOMOBS   , ONLY : LOBCLN
 
       IMPLICIT LOGICAL(L)
 
@@ -469,12 +472,15 @@
         ZORO2(JOBS)=ROBSAR(ICURPO+NCMALT)*RG
         IF(ABS(ZORO2(JOBS)).GT.88070.) THEN
           ZORO2(JOBS)=ZOROG(JOBS)
-!       IF(LSIMOB) THEN                        !?!
-          ROBSAR(ICURPO+NCMALT) = ZOROG(JOBS)
-!         ROBSAR(ICURPO+NCMALT) = ZOROG(JOBS)/RG
-!       ENDIF                                     !?!
+          ROBSAR(ICURPO+NCMALT) = ZOROG(JOBS)/RG
         ENDIF
         ZTS1(JOBS)=GOSTS5(MAPOMM(IABNOB))
+
+!* prepare for characteristic levels
+
+      IF( .NOT.LCANARI .AND. NSIM4D .EQ. 0 .AND. LOBCLN) THEN
+          RPREG(KSET,JOBS) = ZPRESH5(JOBS,NFLEVG)
+      ENDIF
 
 !*          2.4   FIND OUT SUB-OBSERVATION AND SIMULATION OBSERVATION
 !                   TYPE FOR EACH OBSERVATION

@@ -31,8 +31,8 @@
 
 !           REESPESM
 !           SPEREESM
-!           EREESPE
-!           ESPEREE
+!           EREESPESM
+!           ESPEREESM
 
 !     AUTHOR.
 !     -------
@@ -48,6 +48,7 @@
 !         Modified by P. Le Moigne : 95-11-27 No reordering of spectral arrays
 !                                    in LAM case.
 !         Modified by F. Bouttier  : 96-05-30 add KITER argument
+!         Modified by D. Giard    : 97-12-15 , call to EREESPESM
 
 
       USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2
@@ -74,7 +75,7 @@
 !        -----------------------------------------------
 
       IF (LELAM) THEN
-        CALL ESPEREE(1,1,PX,ZS)
+        CALL ESPEREESM(1,1,PX,ZS)
       ELSE
         CALL SPREORD(1,PX,PX1)
         CALL SPEREESM(1,1,PX1,ZS,.FALSE.)
@@ -136,7 +137,7 @@
 
 
       IF (LELAM) THEN
-        CALL EREESPE(1,1,PG,ZS)
+        CALL EREESPESM(1,1,PG,ZS)
       ELSE
         CALL REESPESM(1,1,PG1,ZS)
         DO JSP=1,NSEFRE

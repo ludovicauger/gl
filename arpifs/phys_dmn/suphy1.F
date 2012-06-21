@@ -51,6 +51,8 @@
 !        Modified by J.M. Piriou : 97-02-26 soil inertia.
 !        Modified by M. Deque     : 97-04-10 Sea-ice parameters
 !        Modified by J.M. Piriou : 97-04-17 soil inertia default values.
+!        Modified by D. Giard    : 97-11-13 defaults for veget. features
+!        Modified by E. Bazile   : 97-12-08 Soil freezing.
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULNAM
@@ -63,6 +65,7 @@
      &            EA       ,EC2REF   ,EMCRIN   ,EMMGLA   ,EMMMER   ,
      &            EWFC     ,EWWILT   ,GA       ,GC1      ,GC1S1    ,
      &            GC1S2    ,GC1S3    ,GC1S4    ,GC1Y1    ,GTSVAP   ,
+     &            GVEGMX   ,GLAIMX   ,GNEIMX   ,GWPIMX   ,GCGEL    ,
      &            GC2      ,GC2REF   ,GC3      ,GC31     ,GC32     ,
      &            GCONV    ,GF1      ,GWFC     ,GWLEX    ,GWLMX    ,
      &            GWWILT   ,G1B      ,G1CGSAT  ,G1C1SAT  ,G1P      ,
@@ -99,6 +102,7 @@
       EMCRIN=0.98
       WCRIN=10.
       TMERGL=271.23
+!  Characteristics of ice and sea
       NTVGLA=2
       NTVMER=1
       RD2GLA=8.
@@ -166,21 +170,13 @@
       RSMAX=5000.
       DO J=1,18
         GF3(J)=0.
-        IF(J.EQ.6) GF3(J)=40.
         GF4(J)=0.0016
-      ENDDO
-      DO J=1,18
         RCTVEG(J)=2.E-5
-      ENDDO
-      DO J=1,18
         RGL(J)=100.
-        IF (J.EQ.5) RGL(J)=30.
-        IF (J.EQ.6) RGL(J)=30.
-        IF (J.EQ.7) RGL(J)=30.
-      ENDDO
-      DO J=1,18
         TREF4(J)=298.
       ENDDO
+      GF3(4)=40.
+      RGL(4)=30.
 !  ISBA - roughness length
       GCZ0H(0,1)=6.8741
       GCZ0H(1,1)=2.6933
@@ -212,6 +208,20 @@
       XCRINV=10000.
       GSNC1=RPI/(2.22*RCS*RDAY*1000.)
       GSNC2=2.885 
+!   ISBA - C1 vapour phase
+      LC1VAP=.FALSE.
+      GTSVAP=0.
+      GC1S1= 1.19
+      GC1S2=-5.09
+      GC1S3=-1.464E+2
+      GC1S4= 17.86E+2
+      GC1Y1=10.
+!   Soil freezing
+      GVEGMX=1.
+      GLAIMX=6.
+      GNEIMX=1.
+      GWPIMX=150.
+      GCGEL=0.2
 !  OZONE DIFFUSION AND DEPOSITION
       LRDIFOZ=.FALSE.
       LRDEPOZ=.FALSE.
@@ -239,14 +249,6 @@
         VDNNS(J)=-999.
         VDNNH(J)=-999.
       ENDDO
-!   ISBA - C1 vapour phase
-      LC1VAP=.FALSE.
-      GTSVAP=0.
-      GC1S1= 1.19
-      GC1S2=-5.09
-      GC1S3=-1.464E+2
-      GC1S4= 17.86E+2
-      GC1Y1=10.
 
 !        1.2 Modify default values according to LECMWF
 
@@ -269,7 +271,7 @@
 !        2.5   Control for ISBA C1 Vapour phase
 !              --------------------------------
       IF (GC1Y1.GT.60.) THEN
-        CALL ABORT ('GC1Y1 FOR C1-VAPOUR PHASE IS BIGGER THAN 60.')
+        CALL ABOR1 ('GC1Y1 FOR C1-VAPOUR PHASE IS BIGGER THAN 60.')
       ENDIF
 !     ------------------------------------------------------------------
 
@@ -325,13 +327,18 @@
      & GC1S1,GC1S2,GC1S3,GC1S4,GC1Y1,LC1VAP,GTSVAP
 
       WRITE(UNIT=KULOUT,FMT='(
+     &    '' GVEGMX ='',E10.4,'' GLAIMX ='',E10.4,'' GNEIMX ='',E10.4
+     &   ,'' GWPIMX ='',E10.4,'' GCGEL  ='',E10.4)')
+     & GVEGMX,GLAIMX,GNEIMX,GWPIMX,GCGEL 
+
+      WRITE(UNIT=KULOUT,FMT='(
      &    '' GCZ0H ='',/,4(1X,4E11.4,/))')
      & GCZ0H
 
       WRITE(UNIT=KULOUT,FMT='(
-     &    '' GF1 ='',E10.4,'' GWLEX ='',E10.4,'' GWLMX ='',E10.4,
-     &    '' RSMAX ='',E10.4,
-     &    '' GF3 ='',/,2(1X,9E11.4,/),'' GF4 ='',/,2(1X,9E11.4,/)
+     &    '' GF1 ='',E10.4,'' GWLEX ='',E10.4,'' GWLMX ='',E10.4
+     &   ,'' RSMAX ='',E10.4,/
+     &   ,'' GF3 ='',/,2(1X,9E11.4,/),'' GF4 ='',/,2(1X,9E11.4,/)
      &   ,'' RCTVEG ='',/,2(1X,9E11.4,/),'' RGL ='',/,2(1X,9E11.4,/)
      &   ,'' TREF4 ='',/,2(1X,9E11.4,/))')
      & GF1,GWLEX,GWLMX,RSMAX,GF3,GF4,RCTVEG,RGL,TREF4

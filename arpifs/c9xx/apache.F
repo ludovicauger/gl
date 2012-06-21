@@ -1,10 +1,10 @@
       SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,
      &           PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,
-     &           PQL1,PQI1,PQA1,PSPD1,PSVD1,
+     &           PQL1,PQI1,PQA1,PSPD1,PWW1,LDPDEP,LDWHALF,LDWFULL,
      &           PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,
-     &           PQL2,PQI2,PQA2,PSPD2,PSVD2,
+     &           PQL2,PQI2,PQA2,PSPD2,PWH2,PWF2,
      &           PFI2,PRH2,PEORG,LDOBS,
-     &           PEPR2F,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
+     &           PEPR2F,PPR2H,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
      &           LDNEIG1,LDNEIG2,PDTDZSG)
 
 !**** *APACHE* - Arpege Pour Arpege CHamps Echange.
@@ -17,9 +17,9 @@
 !     ----------
 !        *CALL* *APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,
 !    *           PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,
-!    *           PQL1,PQI1,PSPD1,PSVD1,
+!    *           PQL1,PQI1,PSPD1,PWW1,
 !    *           PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,
-!    *           PQL2,PQI2,PSPD2,PSVD2,
+!    *           PQL2,PQI2,PSPD2,PWH2,PWF2,
 !    *           PFI2,PRH2,PEORG,LDOBS,
 !    *           PEPR2F,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
 !    *           LDNEIG1,LDNEIG2,PDTDZSG)
@@ -44,7 +44,7 @@
 !        PQI1      : Ice 1
 !        PQA1      : CLOUD COVER 1
 !        PSPD1     : Pressure Departure 1 (unscaled)
-!        PSVD1     : Vertical Divergence 1(unscaled)
+!        PWW1      : Vertical Divergence 1 at half levels
 !        PORO2     : Orography 2
 !        PVAH2     : *A* Coefficients 2  (depending on LDNIVP)
 !        PVBH2     : *B* Coefficients 2  (depending on LDNIVP)
@@ -75,7 +75,7 @@
 !        PQI2      : Ice 2
 !        PQA2      : CLOUD COVER 2
 !        PSPD2     : Pressure Departure 2 (unscaled)
-!        PSVD2     : Vertical Divergence 2 (unscaled)
+!        PWH2,PWF2 : Vertical velocity w half and full levels 2
 !        PEPS2     : Surface Pressure 2
 !        PFI2      : Geopotential 2  (if LDOBS)
 !        PEORG     : Pressures of data origin (if LDOBS)
@@ -119,10 +119,10 @@
 !           92-09-17:   by Radmila Bubnova (Obs-Operator tools)
 !           94-05-13:   by Eric Bazile (Liquid Water and Ice)
 !           95-02-13:   by Radmila Bubnova (NH variables)
+!    R. El Khatib : 97-06-02  3 NH fields
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LSPL     ,LSPI
-      USE YOMCT0   , ONLY : LNHDYN
       USE YOMLUN   , ONLY : NULOUT
 
       IMPLICIT LOGICAL (L)
@@ -132,7 +132,7 @@
       REAL    PU1  (KPROMA,0:KLEV),    PV1  (KPROMA,0:KLEV)
       REAL    PQL1 (KPROMA,0:KLEV),    PQI1 (KPROMA,0:KLEV)
       REAL    PQA1 (KPROMA,0:KLEV)
-      REAL    PSPD1(KPROMA,0:KLEV),    PSVD1(KPROMA,0:KLEV)
+      REAL    PSPD1(KPROMA,0:KLEV),    PWW1 (KPROMA,0:KLEV)
 
       REAL    PTS1  (KPROMA)     ,    PTS2  (KPROMA)
       REAL    PORO1 (KPROMA)     ,    PORO2 (KPROMA)
@@ -147,8 +147,9 @@
       REAL    PU2   (KPROMA,KOPLEV),     PV2  (KPROMA,KOPLEV)
       REAL    PFI2  (KPROMA,KOPLEV),     PRH2 (KPROMA,KOPLEV)
       REAL    PQL2  (KPROMA,KOPLEV),     PQI2 (KPROMA,KOPLEV)
-      REAL    PQA2  (KPROMA,KOPLEV)
-      REAL    PSPD2 (KPROMA,KOPLEV),     PSVD2(KPROMA,KOPLEV)
+      REAL    PQA2  (KPROMA,KOPLEV),     PWF2 (KPROMA,KOPLEV)
+      REAL    PSPD2 (KPROMA,KOPLEV)
+      REAL    PWH2  (KPROMA,KOPLEV,0:1)
 
 ! *** Local Arrays ***
 
@@ -172,9 +173,9 @@
 
 ! OUTPUT - SYSTEM 2 :
 
-      REAL    ZPR2H(KPROMA,0:KOPLEV)
+      REAL    PPR2H(KPROMA,KOPLEV,0:1)
 
-      REAL    ZALFA(KPROMA,KOPLEV)
+      REAL    ZALFAF(KPROMA,KOPLEV), ZALFAH(KPROMA,KOPLEV,0:1)
 
 
 
@@ -213,17 +214,9 @@
           IF(LSPI.OR.LGPI) THEN
             PQI2 (JLON,JLEVP)=0.
           ENDIF
-          IF(LNHDYN) THEN
-            PSPD2(JLON,JLEVP)=0.
-            PSVD2(JLON,JLEVP)=0.
-          ENDIF
         ENDDO
       ENDDO
 
-      DO JLON=ISTART,IPROF
-        ZPR2H(JLON,KOPLEV)=0.
-        PEPS2(JLON)=0.
-      ENDDO
 
 !*       1.3   COMPUTE MODEL LEVEL PRESSURES - SYSTEM 1.
 
@@ -263,9 +256,9 @@
 
       CALL VEINE(KPROMA,ISTART,IPROF,KLEV,KOPLEV,LDNIVP,
      &           ZPRESH,ZPRESF,ZLNPR,ZALPH,PVAH1,PVBH1,ZR,
-     &           PT1,PQ1,PORO1,PTS1,PTS00,
-     &           PEPR2F,ZPR2H,PVAH2,PVBH2,PORO2,
-     &           ZALFA,PDPBLC)
+     &           PT1,PQ1,PORO1,PTS1,PTS00,PEPS2,
+     &           PEPR2F,PPR2H,PVAH2,PVBH2,PORO2,
+     &           ZALFAF,ZALFAH,PDPBLC,LDWHALF)
 
 
 
@@ -278,8 +271,7 @@
 
 
       DO JROF=ISTART,IPROF
-        ZPESCH(JROF,KLEV) = ZPR2H(JROF,KOPLEV)
-        PEPS2(JROF) = ZPR2H(JROF,KOPLEV)
+        ZPESCH(JROF,KLEV) = PEPS2(JROF)
       ENDDO
 
       CALL GPPRE(KPROMA,ISTART,IPROF,KLEV,PVAH1,PVBH1,ZPESCH,ZPESCF)
@@ -300,11 +292,12 @@
       CALL AVAL(KPROMA,ISTART,IPROF,KLEV,KOPLEV,
      &          ZPRESH,ZPRESF,ZPXP,ZPXPD,PTS1,PTS2,PTS00,PORO1,
      &          ZPESCH,ZPESCF,ZPXES,ZPXDES,PVAH1,PVBH1,PEORG,
-     &          ZPR2H,PEPR2F,PORO2,ZALFA,ZLNPR,ZALPH,ZDELP,
+     &          PPR2H,PEPR2F,PORO2,ZALFAF,ZALFAH,ZLNPR,ZALPH,ZDELP,
      &          ZRDELP,ZRTGR,ZRPRES,ZRPP,ZVDELB,ZVC,
      &          PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,ZR,
-     &          PQL1,PQI1,PQA1,PSPD1,PSVD1,PQL2,PQI2,PQA2,PSPD2,PSVD2,
-     &          ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS)
+     &          PQL1,PQI1,PQA1,PSPD1,PWW1,PQL2,PQI2,PQA2,PSPD2,PWH2,
+     &          PWF2,ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,
+     &          LDOBS,LDPDEP,LDWHALF,LDWFULL,PEPS2)
 
 
 

@@ -7,6 +7,7 @@
 !  --------------------
 !  Auteur               : Ph. Caille  06/97
 !  ------
+!  Modifications        : F. Veerse 01/12/97 Appel a CAIFC1
 !--------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP
@@ -25,6 +26,7 @@
      &            NCMOER   ,NCMRER   ,NCMPER   ,NCMFGE   ,NCMFGC1  ,
      &            NCMFGC2  ,NCMRBPIO
       USE YOMVNMB  , ONLY : NVNUMB
+      USE YOMCT0   , ONLY : LCASIG
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,
@@ -33,7 +35,7 @@
       USE QACTDO   , ONLY : LADTP
       USE QAOBEX   , ONLY : MOXPNT
       USE QABOIT   , ONLY : MPROBO   ,MNBOBO
-      USE QACTEX   , ONLY : LAEOMF
+      USE QACTEX   , ONLY : LAEOMF   ,NAEINC
       USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
      &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
      &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
@@ -58,17 +60,15 @@
 #include "qabitu.h"
 #include "fcttrm.h"
 
-      INBOTP = 0
-      IPROTP = 0
+      INBOTP(:) = 0
+      IPROTP(:) = 0
 
       WRITE (NULOUT,001)
- 001  FORMAT(/,6X,24('*'),/,6X,'*   Debut de CARH2Q   *',/,6X,24('*'),
-     &       ,/)
+ 001  FORMAT(/,6X,24('*'),/,6X,'*   Debut de CARH2Q   *',/,6X,24('*'),/)
 
 !--------------------------------------------------------------------------
 !  - 1 -  Extension de ROBSAR via ZOBS
 !         ----------------------------
-
 
       WRITE (NULOUT,101)
 
@@ -155,7 +155,7 @@
           IRADSIZ = 2
 
           CALL ORDERS(IMODE,IWORK,ISUITE,INDEX,INW,IRECL,IKEYL,
-     &     IRADSIZ)
+     &                IRADSIZ)
 
           ICODE = 0
           INWH  = 0
@@ -357,7 +357,6 @@
 !  - 2 -  Saisie des humidites specifiques
 !         --------------------------------
 
-
       DO JO=1,MNBOTP(NTEMP)
         IADO  = MOBPNT(MPROTP(NTEMP)+JO)
         IHLN  = INT(ROBSAR(IADO+NCMHLN))
@@ -514,7 +513,6 @@
 !  - 3 -  Tri des wagons pour les TEMP, par pressions decroissantes
 !         ---------------------------------------------------------
 
-
       DO JO=1,MNBOTP(NTEMP)
         IADO  = MOBPNT(MPROTP(NTEMP)+JO)
         IHLN  = INT(ROBSAR(IADO+NCMHLN))
@@ -562,7 +560,6 @@
 !--------------------------------------------------------------------------
 !  - 4 -  Nouveau tri des observations et initialisations diverses
 !         --------------------------------------------------------
-
 
       MNBOTP = 0
 
@@ -664,15 +661,15 @@
 !  - 5 -  Calcul des residus observes
 !         ---------------------------
 
-
       WRITE (NULOUT,*) '  '
       WRITE (NULOUT,*) ' initialisation des residus en fin de CARH2Q '
       WRITE (NULOUT,*) '  '
       NRESECR = NCMOMF
       LRESCPL = .NOT.LAEOMF
+      LCASIG  = .NOT.LAEOMF
       CALL CADAVR
       MOBDD1(NCD1NUP,1) = 0
-      CALL CAIFC1
+      IF (NAEINC.EQ.1) CALL CAIFC1
 
 !--------------------------------------------------------------------------
       RETURN

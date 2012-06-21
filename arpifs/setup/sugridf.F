@@ -9,12 +9,11 @@
      &            NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,
      &            NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,
      &            NVCLIV   ,NVCLIX
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTA  ,
-     &            NBDYSZ
+      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
       USE YOMCT0   , ONLY : LIOGPP   ,LARPEGEF ,LRPOLE   ,LFPOS    ,
-     &            LTRAJGG  ,LELAM    ,LMESSP
+     &            LTRAJGG  ,LMESSP   ,LCANARI
       USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
-      USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
+      USE YOMPHY   , ONLY : LSOLV
       USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
      &            NLATPBF  ,NSLBR
       USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
@@ -23,8 +22,9 @@
      &            SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,
      &            VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,NFLDPTP
       USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,
-     &            MVFEMISF ,MVFVEG   ,MVVRSMIN ,MVVLAI   ,MVVHV    ,
-     &            MVVZ0H
+     &            MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,
+     &            MVVHV    ,MVVZ0H
+
 
 #ifdef DOC
 
@@ -87,10 +87,12 @@
 !                   94-10-07  EB and DG (implementation of ISBA)
 !                   95-08-10  DG (modify some climatological fields - ISBA)
 !                   97-05-02  DG (modify some more fields - ISBA)
+!                   97-08-20  DG (call to SUGRIDVA and so on)
+!                   97-12-01  R. El Khatib (arg. IFILE to SUGRCLIA)
+!                   97-12-01  R. El Khatib (SM/DM to SUCACLIA, SUGRCLIA & SUGRIDVA)
 !     ----------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
-
 
       REAL PSPOR(:)
 ! === END OF INTERFACE BLOCK ===
@@ -119,7 +121,7 @@
       ENDDO
 
       LLPOLE=LRPOLE.AND.NDGSA.LT.0
-      IF(LLPOLE) THEN
+      IF (LLPOLE) THEN
         IGLN=0
         IGLS=NDGL+1
       ELSE
@@ -249,24 +251,44 @@
         ENDDO
       ENDDO
 
+      IF (KFILE.EQ.6) IFIELD=NVSF+NVCLIP+NVCLIV
+
 !     ------------------------------------------------------------------
 
 !        3.    READ IN FIELDS FROM ARPEGE FILE.
 !              --------------------------------
 
+      IDEB=IGLN
+      IFIN=IGLS
       IF (LARPEGEF) THEN
         IF (KFILE.NE.6) THEN
           IF (LMESSP) THEN
-            CALL SUGRIDADM(LDFIRST,IFILE,IDEB2,IFIN,IFIELDS,ZFIELD)
+            CALL SUGRIDADM(LDFIRST,KFILE,IDEB,IFIN,IFIELDS,ZFIELD)
           ELSE
-            CALL SUGRIDASM(LDFIRST,IFILE,IDEB2,IFIN,IFIELDS,ZFIELD)
+            CALL SUGRIDASM(LDFIRST,KFILE,IDEB,IFIN,IFIELDS,ZFIELD)
           ENDIF
           IF (NVCLIX.GT.0) THEN
             IFIRST=NGPP+NVSF+NVCLIP+NVCLIV+1
-            CALL SUGRCLIA(IDEB2,IFIN,IFIELDS,IFIRST,ZFIELD)
+            IF (LCANARI) THEN
+              IF (LMESSP) THEN
+                CALL SUCACLIADM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
+              ELSE
+                CALL SUCACLIASM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
+              ENDIF
+            ELSE
+              IF (LMESSP) THEN
+                CALL SUGRCLIADM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
+              ELSE
+                CALL SUGRCLIASM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
+              ENDIF
+            ENDIF
           ENDIF
         ELSE
-          CALL SUGRIDVA(KFILE,IDEB2,IFIN,IFIELDS,ZFIELD)
+          IF (LMESSP) THEN
+            CALL SUGRIDVADM(IDEB,IFIN,IFIELD,ZFIELD)
+          ELSE
+            CALL SUGRIDVASM(IDEB,IFIN,IFIELD,ZFIELD)
+          ENDIF
         ENDIF
       ENDIF
 
@@ -276,11 +298,11 @@
 !              ------------------------------
 
       IF (.NOT.LARPEGEF) THEN
-        CALL SUGRIDG(KFILE,IDEB2,IFIN,IFIELDS,ZFIELD,
+        CALL SUGRIDG(KFILE,IDEB,IFIN,IFIELDS,ZFIELD,
      &               PSPOR,LDINOR,LDSPOR)   
         IF (NVCLIX.GT.0) THEN
           IFIRST=NGPP+NVSF+NVCLIP+NVCLIV+1
-          CALL SUGRCLIG(IDEB2,IFIN,IFIELDS,IFIRST,ZFIELD)
+          CALL SUGRCLIG(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
         ENDIF
       ENDIF
 
@@ -290,9 +312,9 @@
 !              ----------
 
 !*       5.1   MERIDIONAL EXTENSION
-      IF( .NOT. LMESSP )THEN
+      IF (.NOT.LMESSP) THEN
         DO JF=1,IFIELD
-          DO JGL=IDEB2,IFIN
+          DO JGL=IDEB,IFIN
             ZFIELD(NSTAGP(JGL)+0,JF)=ZFIELD(NSTAGP(JGL)+NLOEN(JGL),JF)
             ZFIELD(NSTAGP(JGL)+NLOEN(JGL)+1,JF)=ZFIELD(NSTAGP(JGL)+1,JF)
             ZFIELD(NSTAGP(JGL)+NLOEN(JGL)+2,JF)=ZFIELD(NSTAGP(JGL)+2,JF)
@@ -300,7 +322,7 @@
         ENDDO
 
 !*       5.2   COMPUTE POLE POINTS AS MEAN OF NEAREST ROW
-        IF(IDEB2.EQ.1.AND.LLPOLE) THEN
+        IF (IDEB.EQ.1.AND.LLPOLE) THEN
           DO JF=1,IFIELD
             ZNP=0.0
             ZSP=0.0
@@ -316,22 +338,21 @@
         ENDIF
       ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !        6.    WRITE WORKFILE.
 !              ---------------
 
-      IF(LIOGPP) THEN
+      IF (LIOGPP) THEN
         IMAXRECS=NDGEN-NDGSA+1
         IREADS=0
         CALL MIOBUFR(NIOGPP,NIOBFGP,ZDUM,ZDUM,NBLIOGP)
         CALL MIOSREC(NIOGPP,IREADS,0,IMAXRECS,0,0)
       ENDIF
 
-      IF( .NOT.LMESSP )THEN
+      IF (.NOT.LMESSP) THEN
         DO JJPCT=NDGSA,NSLBR
-          IF(NSLBCT(3,JJPCT).EQ.1) THEN
+          IF (NSLBCT(3,JJPCT).EQ.1) THEN
             IPCT=JJPCT
             IGL1=NSLBCT(1,IPCT)
             IGL2=NSLBCT(2,IPCT)
@@ -352,7 +373,7 @@
                   ZGPP(JROF,JGP)=0.
                 ENDDO
               ENDDO
-              IF(LMPHYS.AND.LSOLV)THEN
+              IF (LSOLV) THEN
                 DO JROF=1,NPROMA
                   ZGPP(JROF,MVVHV)=1.
                 ENDDO
@@ -373,30 +394,30 @@
      &                    GPPBUF,NLENGPPB,NSTAGPPB(IPCT),LIOGPP,
      &                    IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
               IROF=NSTABUF(IGLST)-1
-              DO JGL =IGLST,IGLEN
+              DO JGL=IGLST,IGLEN
                 DO JLON=0,NLOEN(JGL)+2
                   IROF=IROF+1
 ! VARSF : VFZ0F   g*surface roughness length
                   ZGPP(IROF,MVFZ0F  )=
-     &                         ZFIELD(NSTAGP(JGL)+JLON,MVFZ0F  -MGPD+1)
+     &                       ZFIELD(NSTAGP(JGL)+JLON,MVFZ0F  -MVARSF+1)
 ! VARSF : VFALBF  albedo
                   ZGPP(IROF,MVFALBF )=
-     &                         ZFIELD(NSTAGP(JGL)+JLON,MVFALBF -MGPD+1)
+     &                       ZFIELD(NSTAGP(JGL)+JLON,MVFALBF -MVARSF+1)
 ! VARSF : VFEMISF emissivity
                   ZGPP(IROF,MVFEMISF)=
-     &                         ZFIELD(NSTAGP(JGL)+JLON,MVFEMISF-MGPD+1)
+     &                       ZFIELD(NSTAGP(JGL)+JLON,MVFEMISF-MVARSF+1)
 ! VARSF : VFVEG   fraction of vegetation
                   ZGPP(IROF,MVFVEG  )=
-     &                         ZFIELD(NSTAGP(JGL)+JLON,MVFVEG  -MGPD+1)
+     &                       ZFIELD(NSTAGP(JGL)+JLON,MVFVEG  -MVARSF+1)
 ! VCLIV : VVRSMIN minimum surface resistance
                   ZGPP(IROF,MVVRSMIN)=
-     &                         ZFIELD(NSTAGP(JGL)+JLON,MVVRSMIN-MGPD+1)
+     &                       ZFIELD(NSTAGP(JGL)+JLON,MVVRSMIN-MVARSF+1)
 ! VCLIV : VVLAI   leaf area index
                   ZGPP(IROF,MVVLAI  )=
-     &                         ZFIELD(NSTAGP(JGL)+JLON,MVVLAI  -MGPD+1)
+     &                       ZFIELD(NSTAGP(JGL)+JLON,MVVLAI  -MVARSF+1)
 ! VCLIV : VVZ0H   g*thermal roughness length
                   IF (NVCLIV.GE.8) ZGPP(IROF,MVVZ0H  )=
-     &                         ZFIELD(NSTAGP(JGL)+JLON,MVVZ0H  -MGPD+1)
+     &                       ZFIELD(NSTAGP(JGL)+JLON,MVVZ0H  -MVARSF+1)
                 ENDDO
               ENDDO
             ENDIF
@@ -409,24 +430,20 @@
           ENDIF
         ENDDO
       ELSE
-        IF (LELAM.AND..NOT.LFPOS) THEN 
-          IGPTOT=NGPTOTA
-        ELSE
-          IGPTOT=NGPTOT
-        ENDIF
-        DO JSTGLO=1,IGPTOT,NPROMA
-          IEND=MIN(NPROMA,IGPTOT-JSTGLO+1)
+        DO JSTGLO=1,NGPTOT,NPROMA
+          IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
           IST=1
           IPCT=NLATPBF(1)
 
 !*       6.4   FILL BUFFER - USUAL CASE
+
           IF (KFILE.NE.6) THEN
             DO JROF=1,NPROMA
               DO JGP= 1,NGP
                 ZGPP(JROF,JGP)=0.
               ENDDO
             ENDDO
-            IF(LMPHYS.AND.LSOLV)THEN
+            IF (LSOLV) THEN
               DO JROF=1,NPROMA
                 ZGPP(JROF,MVVHV)=1.
               ENDDO
@@ -442,22 +459,22 @@
             CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
      &        GPPBUF,NLENGPPB,NSTAGPPB(IPCT)+(JSTGLO-IST)*NGP,LIOGPP,
      &        IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
-            DO JL =1,IEND
+            DO JL=1,IEND
 ! VARSF : VFZ0F   g*surface roughness length
-              ZGPP(JL,MVFZ0F  ) = ZFIELD(JSTGLO+JL-1,MVFZ0F  -MGPD+1)
+              ZGPP(JL,MVFZ0F  ) = ZFIELD(JSTGLO+JL-1,MVFZ0F  -MVARSF+1)
 ! VARSF : VFALBF  albedo
-              ZGPP(JL,MVFALBF ) = ZFIELD(JSTGLO+JL-1,MVFALBF -MGPD+1) 
+              ZGPP(JL,MVFALBF ) = ZFIELD(JSTGLO+JL-1,MVFALBF -MVARSF+1) 
 ! VARSF : VFEMISF emissivity
-              ZGPP(JL,MVFEMISF) = ZFIELD(JSTGLO+JL-1,MVFEMISF-MGPD+1) 
+              ZGPP(JL,MVFEMISF) = ZFIELD(JSTGLO+JL-1,MVFEMISF-MVARSF+1) 
 ! VARSF : VFVEG   fraction of vegetation
-              ZGPP(JL,MVFVEG  ) = ZFIELD(JSTGLO+JL-1,MVFVEG  -MGPD+1)
+              ZGPP(JL,MVFVEG  ) = ZFIELD(JSTGLO+JL-1,MVFVEG  -MVARSF+1)
 ! VCLIV : VVRSMIN minimum surface resistance
-              ZGPP(JL,MVVRSMIN) = ZFIELD(JSTGLO+JL-1,MVVRSMIN-MGPD+1) 
+              ZGPP(JL,MVVRSMIN) = ZFIELD(JSTGLO+JL-1,MVVRSMIN-MVARSF+1) 
 ! VCLIV : VVLAI   leaf area index
-              ZGPP(JL,MVVLAI  ) = ZFIELD(JSTGLO+JL-1,MVVLAI  -MGPD+1) 
+              ZGPP(JL,MVVLAI  ) = ZFIELD(JSTGLO+JL-1,MVVLAI  -MVARSF+1) 
 ! VCLIV : VVZ0H   g*thermal roughness length
               IF (NVCLIV.GE.8)
-     &          ZGPP(JL,MVVZ0H) = ZFIELD(JSTGLO+JL-1,MVVZ0H  -MGPD+1) 
+     &          ZGPP(JL,MVVZ0H) = ZFIELD(JSTGLO+JL-1,MVVZ0H  -MVARSF+1) 
             ENDDO
           ENDIF
 
@@ -476,10 +493,16 @@
       WRITE(NULOUT,'(A)') ' SUGRIDF: STATISTICS FOR ALL GPPBUF FIELDS'
       WRITE(NULOUT,'(A)') ' PROGNOSTIC VARIABLES'
       CALL GPNORM2(NGPP,1,NGP,NIOGPP,GPPBUF,NLENGPPB,
-     &  NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
+     &             NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
       WRITE(NULOUT,'(A)') ' VARSF'
       CALL GPNORM2(NVSF,MVARSF,NGP,NIOGPP,GPPBUF,NLENGPPB,
-     &  NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
+     &             NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
+      IF (LSOLV) THEN
+        WRITE(NULOUT,'(A)') ' VCLIV'
+        CALL GPNORM2(NVCLIV,MVCLIV,NGP,NIOGPP,GPPBUF,NLENGPPB,
+     s               NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
+      ENDIF
+
       IF(LTRAJGG.AND.NG3D5.NE.0) THEN
         CALL RDWRGPP
       ENDIF

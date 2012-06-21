@@ -11,7 +11,7 @@
       USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFROG    ,LSLAG    ,
      &            LAPRXPK  ,LTWOTL   ,LVENIN   ,LNHDYN   ,LSIMOB   ,
      &            LELAM    ,LRPLANE  ,LSIDG    ,LCUD     ,LMESSP   ,
-     &            LSITRIC
+     &            LSITRIC  ,NSTOP    ,LFPART2
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,
      &            SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,
@@ -37,7 +37,7 @@
      &            LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,LQMHQ    ,
      &            LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,LQMVD    ,
      &            LQMHVD   ,L2TLAW   ,L2TLAT   ,LEVGO    ,L2TLFF   ,
-     &            LHVSV    ,LAVTRA
+     &            LHVSV    ,LAVTRA   ,RTEMRB
       USE YOMCST   , ONLY : RG       ,R        ,RD
       USE YOMJG    , ONLY : LSTABAL  ,SIBI
       USE YOMNMIA  , ONLY : LCONMO
@@ -50,6 +50,7 @@
       USE YOMPHY   , ONLY : LMPHYS
       USE YOMMASS  , ONLY : GMASSI   ,GMASS0   ,GMASS9   ,LMASCOR  ,
      &            LMASPRT
+      USE YOMINI   , ONLY : NEINI
 
 #ifdef DOC
 
@@ -187,6 +188,7 @@
 !        B.Edgington : 97-06-05 : Include control of mass correction
 !        C. Temperton : 97-05-14 : NVLAG=3 and NWLAG=3 for SWE model
 !        D. Giard : 97-04_23 : call to SUSTA even if NFLEVG=1 (conf. 923)
+!        J.Boutahar & R.Elkhatib :97-06-16: NH FULL-POS
 !     ------------------------------------------------------------------
 
 #endif
@@ -620,6 +622,8 @@
 
       RHYDR0=1.0
 
+      RTEMRB=280.
+
       NDLNPR=0
 
       IF (NOPGMR.EQ.2) THEN
@@ -793,9 +797,11 @@
 
       IF(LNHDYN) THEN
         IF(.NOT.LELAM.AND.RSTRET.NE.1) THEN
-          WRITE(KULOUT,*) 'Non hydrostatic is not yet ready for'
-          WRITE(KULOUT,*) 'stretched sphere geometry. Run Aladin.'
-          CALL ABOR1('SUDYN: ABOR1 CALLED')
+          IF(NSTOP.GT.0.OR.NEINI.NE.0) THEN
+            WRITE(KULOUT,*) 'Non hydrostatic is not yet ready for'
+            WRITE(KULOUT,*) 'stretched sphere geometry. Run Aladin.'
+            CALL ABOR1('SUDYN: ABOR1 CALLED')
+          ENDIF
         ENDIF
         IF(LAPRXPK) THEN
           WRITE(KULOUT,*) 'You have a wrong option for full-level'
@@ -945,6 +951,7 @@
       WRITE(UNIT=KULOUT,FMT='('' NODEC = '',I1)') NODEC
       WRITE(UNIT=KULOUT,FMT='('' RCMSLP0 ='',E14.8)') RCMSLP0
       WRITE(UNIT=KULOUT,FMT='('' RHYDR0= '',E10.4)') RHYDR0
+      WRITE(UNIT=KULOUT,FMT='('' RTEMRB= '',E10.4)') RTEMRB
       WRITE(UNIT=KULOUT,FMT='('' LFREIN = '',L2,'' RFREIN = '',E14.8
      &                     ,'' FLCCRI = '',E14.8)')
      &      LFREIN,RFREIN,FLCCRI
@@ -974,9 +981,21 @@
           SILNPR(JLEV)=ZLNPR(1,JLEV)
           SIALPH(JLEV)=ZALPH(1,JLEV)
           SITLAH(JLEV)=ZPRES(1,JLEV)
-          SITLAF(JLEV)=ZDELP(1,JLEV)/ZLNPR(1,JLEV)
-          SIDPHI(JLEV)=RD*SITR*ZLNPR(1,JLEV)
         ENDDO 
+        IF (LFPART2) THEN
+          SITLAF(:)=1.
+          SIDPHI(:)=1.
+        ELSE
+          DO JLEV=1,NFLEVG
+            SITLAF(JLEV)=ZDELP(1,JLEV)/ZLNPR(1,JLEV)
+            SIDPHI(JLEV)=RD*SITR*ZLNPR(1,JLEV)
+          ENDDO
+        ENDIF
+        DO J=1,NFLEVG
+          WRITE(UNIT=KULOUT,FMT='('' JLEV = '',I3.3,
+     &     '' SITLAF = '',E14.8,'' SIDPHI = '',E14.8)') 
+     &     J,SITLAF(J),SIDPHI(J)
+        ENDDO
 
         SITLAH(0)=ZPRES(1,0)
 

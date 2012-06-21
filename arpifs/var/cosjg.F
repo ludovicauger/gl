@@ -39,11 +39,12 @@
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified 95-10-30 by M.Hamrud  : removed CLCONF
 !        Modified 96-04-04 by L.Isaksen : Adapted for Message Passing
+!        Modified 97-05    by G. Gregoric and S. Issara: ALADIN 3DVAR
 
 
       USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NSTART   ,NCNTVAR
+      USE YOMCT0   , ONLY : NSTART   ,NCNTVAR  ,LELAM
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
       USE YOMCVA   , ONLY : NVADIM
       USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
@@ -84,13 +85,21 @@
 !*    building of Xb + dX in SP5 before swaping.
 
 !     save gradient of Jo locally.
-        CALL CAININ(NVADIM,ZVAZX)
+        IF (LELAM) THEN
+          CALL ECAININ(NVADIM,ZVAZX)
+        ELSE 
+          CALL CAININ(NVADIM,ZVAZX)
+        ENDIF
 !     read dX in SP3
         CALL STEPO('J00000000')
 !     add Xb + dX in SP5
         CALL ADD3TO5         
 !     restore grad Jo in SP3
-        CALL CAIN(NVADIM,ZVAZX)
+        IF (LELAM) THEN
+          CALL ECAIN(NVADIM,ZVAZX)
+        ELSE 
+          CALL CAIN(NVADIM,ZVAZX)
+        ENDIF
       ENDIF
 
 
@@ -133,7 +142,11 @@
 !*    5.    Evaluate Jg and its gradient.
 !           -----------------------------
 
-      CALL COSTRAJG(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
+      IF (LELAM) THEN
+        CALL ECOSTRAJG(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
+      ELSE
+        CALL COSTRAJG(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
+      ENDIF
 
 !     ------------------------------------------------------------------
 

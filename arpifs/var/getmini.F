@@ -47,7 +47,7 @@
       USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NFLSUR   ,NSPEC2   ,
      &            NS3D     ,NS2D
       USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NPROC    ,
-     &            LCRAYPVP
+     &            LCRAYPVP  ,LELAM
       USE YOMCT1   , ONLY : NTRAJE
       USE YOMDPHY  , ONLY : NGPP     ,NVPD
       USE YOMSP    , ONLY : SPA3     ,SPA2
@@ -159,7 +159,11 @@
           CALL EMPTB(IWRDS,SPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
           IWRDS=NS2D*NSPEC2
           CALL EMPTB(IWRDS,SPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-          CALL CAININ(NVADIM,VAZX)
+          IF (LELAM) THEN
+            CALL ECAININ(NVADIM,VAZX)
+          ELSE
+            CALL CAININ(NVADIM,VAZX)
+          ENDIF
         ENDIF
 
         DEALLOCATE(ZBUF)

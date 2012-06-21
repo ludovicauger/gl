@@ -166,6 +166,7 @@
 !        M. Janiskova : 96-11-25 Call for simplified phys.par.
 !        J.F. Mahfouf : 97-02-25 Initialisation of SL buffers at t-dt
 !        J.M. Piriou  : 97-08-21 APLPARSTL's arguments lock.
+!        F. Veerse    : 97-11-13 Dimensions of ZUNTL9,ZVNLT9,ZTNLT9,ZSPNLT9
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -281,10 +282,10 @@
       REAL ZSPD9M  (NPROMA,NFLEVG)
       REAL ZSVD9M  (NPROMA,NFLEVG)
       REAL ZEDOTT9 (NPROMA,NFLEVG)
-      REAL ZUNLT9  (NPROMA,NFLEVG)
-      REAL ZVNLT9  (NPROMA,NFLEVG)
-      REAL ZTNLT9  (NPROMA,NFLEVG)
-      REAL ZSPNLT9 (NPROMA,NFLEVG)
+      REAL ZUNLT9  (NPROMA,NFLEVG,2)
+      REAL ZVNLT9  (NPROMA,NFLEVG,2)
+      REAL ZTNLT9  (NPROMA,NFLEVG,2)
+      REAL ZSPNLT9 (NPROMA,NFLEVG,2)
 
 !     === COMPUTED BY GPPRE AND GPPRETL ===
 ! ZPRE0  : (NPROMA,0:NFLEVG)     ; HALF LEVEL PRESSURE

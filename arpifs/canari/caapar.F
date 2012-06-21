@@ -28,7 +28,6 @@
 
       IMPLICIT LOGICAL(L)
 
-
       INTEGER   ITOT(18,10,16), IACU(18,10,16), IDIS(18,10,16)
       INTEGER   ITOTT(18,10),   IACUT(18,10),   IDIST(18,10)
       INTEGER   ITOTTT(10),     IACUTT(10),     IDISTT(10)
@@ -42,7 +41,6 @@
 !--------------------------------------------------------------------
 !  - 1 -  Initialisations diverses
 !         ------------------------
-
 
       CLNOM( 1)  =  ' vent zonal                     : '
       CLNOM( 2)  =  ' vent meridien                  : '
@@ -108,7 +106,6 @@
       ZPRESS(15) = LOG(  1000.)
 
 !  Initialisation tableaux locaux de calcul
-
       IDISTT  = 0
       ITOTTT  = 0
       IACUTT  = 0
@@ -131,10 +128,9 @@
 !  - 2 -  Statistiques sur les observations
 !         ---------------------------------
 
-
       DO JOBS = 1 , NOBTOT
         IADO   = MOBPNT(JOBS)
-        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) GOTO 204
+        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
         INLV   = INTREA(ROBSAR(IADO+NCMNLV))
         ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
         ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
@@ -196,12 +192,11 @@
 
         ENDDO
 
-  204   continue
       ENDDO
 
       DO JOBS = 1 , NOBTOT
         IADO   = MOBPNT(JOBS)
-        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) GOTO 208
+        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
         INLV   = INTREA(ROBSAR(IADO+NCMNLV))
         ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
         ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
@@ -274,13 +269,11 @@
 
         ENDDO
 
-  208   continue
       ENDDO
 
 !--------------------------------------------------------------------
 !  - 3 -  Impressions des diagnostics
 !         ---------------------------
-
 
       WRITE (NULOUT,404)
       IF ( IDISTTT.EQ.0 ) GOTO 500
@@ -288,37 +281,33 @@
       WRITE (NULOUT,408) IACUTTT,IDISTTT,ITOTTTT,ZMOYTTT,SQRT(ZVARTTT)
 
       DO JT=1,10
-        IF ( IDISTT(JT).EQ.0 ) GOTO 303
+        IF ( IDISTT(JT).EQ.0 ) CYCLE
         WRITE (NULOUT,401) CLTYPO(JT)
         ZMOYTT = REAL(IACUTT(JT))/REAL(IDISTT(JT))
         WRITE (NULOUT,402) IACUTT(JT),IDISTT(JT),ITOTTT(JT),ZMOYTT,
      &                     SQRT(ZVARTT(JT))
         DO JJ=1,18
-          IF ( IDIST(JJ,JT).EQ.0 ) GOTO 302
+          IF ( IDIST(JJ,JT).EQ.0 ) CYCLE
           ZMOYT = REAL(IACUT(JJ,JT))/REAL(IDIST(JJ,JT))
           WRITE (NULOUT,403) CLNOM(JJ),
      &                       IACUT(JJ,JT),IDIST(JJ,JT),ITOTT(JJ,JT),
      &                       ZMOYT,SQRT(ZVART(JJ,JT))
 
           DO JA=1,16
-            IF ( IDIS(JJ,JT,JA).EQ.0 ) GOTO 301
+            IF ( IDIS(JJ,JT,JA).EQ.0 ) CYCLE
             ZMOY = REAL(IACU(JJ,JT,JA))/REAL(IDIS(JJ,JT,JA))
             WRITE (NULOUT,403) CLPRE(JA),IACU(JJ,JT,JA),
      &                         IDIS(JJ,JT,JA),ITOT(JJ,JT,JA),
      &                         ZMOY,SQRT(ZVAR(JJ,JT,JA))
-  301       continue
           ENDDO
 
-  302     continue
         ENDDO
 
-  303   continue
       ENDDO
 
 !--------------------------------------------------------------------
 !  - 4 -  Formats
 !         -------
-
 
  401  FORMAT(//,'    Type d''observations : ',A13,/,
      &       '    -------------------              ',

@@ -1,5 +1,5 @@
       SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG
-     &                 ,PBT,KSTEP,LDTWOTL,PREPSNL,PRESTNL
+     &                 ,PBT,KSTEP,LDTWOTL,PXI              
      &                 ,KNODEC,PESGP,PESGM,PESGA
      &                 ,PD3Y0,PD3Y9,PYNLT9,PYL0,PYL9,PYL99,PYT1
      &                 )
@@ -72,9 +72,7 @@
 !                    time-integration steps of a leap-frog scheme.
 !          KSTEP   - Number of the current time-step.
 !          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
-!          PREPSNL - Time-filtering used for extrapolated terms in two-time
-!                    level SL scheme.
-!          PRESTNL - 1.0-PREPSNL or 1.0-2.0*PREPSNL according to KSTEP.
+!          PXI     - coeff. for "alternative averaging" in 2TL scheme      
 !          KNODEC  - Order of the decentering (1 or 2).
 !          PESGP   - (1 + decentering factor) for linear terms (SI scheme).
 !          PESGM   - (1 - KNODEC * decentering factor) for linear terms.
@@ -120,6 +118,8 @@
 !        Original : APRIL 1996.
 !        Modified OCT 1996 by K. YESSAD: removal of variable uncentering,
 !          arrays PESGP, PESGM, PESGA become scalar.
+!        Modified JUL 1997 by R. BUBNOVA: introducing XIDT, new treatment
+!          for 2TL scheme.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -147,15 +147,16 @@
           DO JROF=KSTART,KPROF
 
             ZYSI=PBT*PD3Y0(JROF,JLEV)
+
             IF (KSTEP.LE.0) THEN
               ZYNLT9SI=ZYSI
               ZMOYYSI=ZYSI
-              PYNLT9(JROF,JLEV)=PRESTNL*ZYSI
             ELSE
-              ZYNLT9SI=PYNLT9(JROF,JLEV)+PREPSNL*ZYSI
+              ZYNLT9SI=PYNLT9(JROF,JLEV)
               ZMOYYSI=1.5*ZYSI-0.5*ZYNLT9SI
-              PYNLT9(JROF,JLEV)=PREPSNL*ZYNLT9SI+PRESTNL*ZYSI
             ENDIF
+            PYNLT9(JROF,JLEV)=ZYSI
+            ZZYSI=ZYSI+0.5*PXI*(ZYNLT9SI-ZYSI)
 !C           IF (KYLAG.EQ.1) THEN
 !C              PYL0(JROF,JLEV)=PYL0(JROF,JLEV)+2.*ZMOYYSI
 !C              PYL9(JROF,JLEV)=PYL9(JROF,JLEV)-PESGM*ZYSI
@@ -164,9 +165,8 @@
 !CC  S                             -PESGA*ZYNLT9SI
 !CC             ENDIF
 !C           ELSE IF (KYLAG.EQ.2.OR.KYLAG.EQ.3) THEN
-            PYL9(JROF,JLEV)=PYL9(JROF,JLEV)
-     &       +PESGM*(ZMOYYSI-ZYSI)
-            PYT1(JROF,JLEV)=PYT1(JROF,JLEV)+PESGP*ZMOYYSI
+            PYL9(JROF,JLEV)=PESGM*(ZMOYYSI-ZZYSI)
+            PYT1(JROF,JLEV)=PESGP*ZYSI*(1.0+PXI)
 !CC             IF (KNODEC.EQ.2) THEN
 !CC                PYL99(JROF,JLEV)=PYL99(JROF,JLEV)
 !CC  S                             +PESGA*(ZMOYYSI-ZYNLT9SI)
@@ -181,10 +181,10 @@
         DO JLEV=1,KFLEV
           DO JROF=KSTART,KPROF
 
-            PYL9(JROF,JLEV)=PYL9(JROF,JLEV)
-     &       +PESGM*PBT*(PD3Y0(JROF,JLEV)-PD3Y9(JROF,JLEV))
-            PYT1(JROF,JLEV)=PYT1(JROF,JLEV)
-     &       +PESGP*PBT*PD3Y0(JROF,JLEV)
+            PYL9(JROF,JLEV)=PESGM*PBT      
+     &       *(PD3Y0(JROF,JLEV)-PD3Y9(JROF,JLEV))
+            PYT1(JROF,JLEV)=PESGP*PBT      
+     &       *PD3Y0(JROF,JLEV)
 
           ENDDO
         ENDDO

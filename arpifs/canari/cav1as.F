@@ -1,6 +1,6 @@
       SUBROUTINE CAV1AS(KGL, KPROMA, PSLN, KTASK)
 !****-------------------------------------------------------------------
-!**** DK CAV1AS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE VENT A 10M
+!****    CAV1AS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE VENT A 10M
 !****    ------
 !****  Auteurs :     C.BLONDIN 03/90,  P.MOLL 05/92, VC 03/93,08/94
 !****-------------------------------------------------------------------
@@ -46,12 +46,11 @@
       USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NAV1
       USE QADOCK   , ONLY : QDSTVA   ,MINMA
       USE QALORI   , ONLY : QCAGUE
-      USE QASSET   , ONLY : EPHI
+      USE QASSET   , ONLY : ESIG
       USE QAGPSF   , ONLY : RU10M5   ,RV10M5
       USE QADIAG   , ONLY : RCATSL
 
       IMPLICIT LOGICAL (L)
-
 
       REAL PSLN(KPROMA)
 
@@ -73,7 +72,6 @@
 !**----------------------------------------------------------------------
 !**       1. Debut de la boucle de balayage en pseudo-latitude.
 !**          -------------------------------------------------
-!**
 
       DO JLON = 1 , NLOEN(KGL)
         RCATSL(JLON,1,KTASK) = 0.
@@ -82,37 +80,34 @@
       ILONW = MIN(NCALOW,NLOEN(KGL)) - 1
       INBPH = MIN(NCALOE,NLOEN(KGL)) - ILONW
       INEWST = NSTABUF(KGL)+ILONW
+      IDEBGP = NSTAGP(KGL)+ILONW
 
 !**---------------------------------------------------------------------
 !**       2. Initialisation des coordonnees des points d'analyse.
 !**          ---------------------------------------------------
-!**
 
       DO JLON = 1 , INBPH
-        IOFF = ILONW+JLON+NSTAGP(KGL)
+        IOFF = IDEBGP+JLON
         ZGNORDM(JLON) = GNORDM(IOFF)/GM(IOFF)
         ZGNORDL(JLON) = GNORDL(IOFF)/GM(IOFF)
-        ZETIRE(1,JLON) = QCAGUE(1,ILONW+JLON,KGL)
-        ZETIRE(2,JLON) = QCAGUE(2,ILONW+JLON,KGL)
+        ZETIRE(1,JLON) = QCAGUE(1,IOFF)
+        ZETIRE(2,JLON) = QCAGUE(2,IOFF)
       ENDDO
 
 !**---------------------------------------------------------------------
 !**       3. Initialisation des statistiques de l'ebauche.
 !**          --------------------------------------------
-!**
 
       DO JLON = 1 , INBPH
-        IOFF = ILONW+JLON+NSTAGP(KGL)
-        ZSIGPS(JLON      ) = EPHI(ILONW+JLON,NFLEV,KGL)
-     &                     / MAX(ROMEGA,ABS(RCORI(IOFF)))
-        ZSIGPS(JLON+INBPH) = EPHI(ILONW+JLON,NFLEV,KGL)
+        IOFF = IDEBGP+JLON
+        ZSIGPS(JLON) = ESIG(NFLEV,IOFF) / MAX(ROMEGA,ABS(RCORI(IOFF)))
+        ZSIGPS(JLON+INBPH) = ESIG(NFLEV,IOFF)
      &                     / MAX(ROMEGA,ABS(RCORI(IOFF)))
       ENDDO
 
 !**---------------------------------------------------------------------
 !**       4. Initialisation des parametres.
 !**          -----------------------------
-!**
 
       IQUOI = -1
       IANTY = 0
@@ -137,13 +132,11 @@
 !**---------------------------------------------------------------------
 !**       5. Lancement de l'analyse par interpolation optimale.
 !**          -------------------------------------------------
-!**
 
       CALL CANEVA(IQUOI, IANTY, KTASK,
      &            Zxxx, ZDSTVA(1), ZDELPI, Ixx, Ixx,
      &            ZCORMIN, ZETIRE(1,1),
-     &            GELAT(ILONW+1+NSTAGP(KGL)),
-     &            GELAM(ILONW+1+NSTAGP(KGL)),
+     &            GELAT(IDEBGP+1),GELAM(IDEBGP+1),
      &            PSLN(INEWST+1), INBPH, 1,
      &            INXI(1), INLXI, NPREA(1,NAV1), NBPREA(NAV1), INM(1),
      &            ZSIGPS(1), ZRESIA(1), ZSIGA(1), INBPR(1))
@@ -151,7 +144,6 @@
 !**---------------------------------------------------------------------
 !**       6. Calcul des champs analyses.
 !**          --------------------------
-!**
 
       DO JLON = 1 , INBPH
         RU10M5(ILONW+JLON,KGL) = RU10M5(ILONW+JLON,KGL)

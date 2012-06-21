@@ -253,7 +253,7 @@
 !             Reset horizontal diffusion
 
         IF (LELAM) THEN
-          IF (NFLEVG.GT.1) CALL SUEHEL
+          IF (NFLEVG.GT.1) CALL SUEHEL(JSTEP)
         ELSE
           IF (LSIDG) CALL SUHEG
         ENDIF

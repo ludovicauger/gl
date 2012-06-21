@@ -5,7 +5,7 @@
       USE YOMCT0   , ONLY : NPROCA   ,NPROCB   ,LFPOS    ,LELAM    ,
      &            LMESSP
       USE YOMDIM   , ONLY : NDGLG    ,NDGUN    ,NDGUX    ,NDLUN    ,
-     &            NDLUX
+     &            NDLUX    ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG
       USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
       USE YOMFPD   , ONLY : NFPSIZEG ,NFPSIZEL
       USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,
@@ -75,6 +75,7 @@
 !        9702   R.ElKhatib,V.Casse - Rotation of winds + split into SUFPG1 
 !               and SUFPG2
 !        9703   K. YESSAD: parallelisation of FULL-POS.
+!        971024 C. Fischer - add DM computation of NUMPROCFP for Aladin
 !     ------------------------------------------------------------------
 #endif
 
@@ -122,7 +123,7 @@
 
         IF (LELAM.AND.CFPFMT.NE.'MODEL') THEN
           ALLOCATE(LLFPIN(IFPRGP))
-          ZEPS=EPSILON(1.)*10000000.
+          ZEPS=1.E-6
           ZXMAX=REAL(NDLUX-NDLUN) *EDELX
           ZYMAX=REAL(NDGUX-NDGUN) *EDELY
           IFPIN=0
@@ -250,7 +251,9 @@
 !              grid-point is zero (Northern pole or high resolution pole),
 !              add 1 to latitude (SW point instead of NW point).
 !            Remarks:
-!            - LELAM=.T. not completely coded (code to check).
+!            - LELAM=.T. coded according to similar relations used in
+!              the routines SUEHOW1 and ELASCAW (compute IFPLANW).
+!              the differences to Arpege come from the simplified geometry.
 !            - a more complicated rule has to be studied later to minimize the
 !              inter-processor variance of number of interpolation points
 !              for CFPFMT='GAUSS','LELAM' or 'LALON'.
@@ -258,36 +261,60 @@
 !            (NUMPROCFP) as the processor treating the associated model 
 !            grid point (NUMPROCGP).
 
-!         * ??? ISTAGPG for LELAM=.T.
+!         computation of ISTAGPG is common to Arp and Ald.
           IROF=1
           DO JGLGLO=1,NDGLG
             ISTAGPG(JGLGLO)=IROF
             IROF=IROF+NLOENG(JGLGLO)
           ENDDO
 
-!         * ??? setup computation of NUMPROCGP to check and complete for LELAM
-          DO JJPG=1,NFPRGPG
+!         computation of NUMPROCGP depends on model geometry Arp or ald.
+          IF (LELAM) THEN
+            DO JJPG=1,NFPRGPG
 
-            IZLAT =INT(R4JP*(0.5*RPI-ZRFPLA(JJPG))+0.75)-NFRSTLOFF
-            IZLATG=IZLAT+NFRSTLOFF
-            ILA   =IZLAT+NINT(SIGN(0.5,RLATIG(IZLATG)-ZRFPLA(JJPG))-1.5)
-            ILAG  =ILA+NFRSTLOFF
-!           * IFPLANW: DM-global Gaussian/Lobatto latitude number situated 
-!             immediately north of the interpolation point.
-            IFPLANW=ILAG+1
-!           * IASGPLAG: DM-global Gaussian/Lobatto latitude number of the
-!             model grid-point which is associated to the interpolation point.
-            IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
-!           * IASGPLOG: Longitude number of the point of latitude number 
-!             IASGPLAG, immediately west to the interpolation point.
-            ZLOO = MOD(ZRFPLO(JJPG),2.*RPI)
-            ZLSDEPI=REAL(NLOENG(IASGPLAG))/(2.*RPI)
-            IASGPLOG=INT(ZLOO*ZLSDEPI)
-            IASGPLOG=IASGPLOG+NLOENG(IASGPLAG)*MAX(0,1-ABS(IASGPLOG))
+              ZFRL =ZRFPLA(JJPG)/EDELY
+              ILAG =INT(ZFRL)+NDGUNG
+              ILA  =ILAG-NFRSTLOFF
+!         * IFPLANW: DM-global regular y-coordinate number situated 
+!           immediately south of the interpolation point.
+              IFPLANW=ILAG
+!         * IASGPLAG: DM-global regular y-coordinate number of the
+!           model grid-point which is associated to the interpolation point.
+              IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
+!         * IASGPLOG: x-coordinate number of the point of y-coord. number 
+!           IASGPLAG, immediately west to the interpolation point.
+              ZFRL  =ZRFPLO(JJPG)/EDELX
+              IAXNW =INT(ZFRL)+NDLUNG
+              IASGPLOG=MAX(NDLUNG,MIN(IAXNW,NDLUXG))
+              
+              NUMPROCFP(JJPG)=NUMPROCGP(ISTAGPG(IASGPLAG)+IASGPLOG-1)
 
-            NUMPROCFP(JJPG)=NUMPROCGP(ISTAGPG(IASGPLAG)+IASGPLOG-1)
+            ENDDO
+          ELSE
+            DO JJPG=1,NFPRGPG
 
-          ENDDO
+              IZLAT =INT(R4JP*(0.5*RPI-ZRFPLA(JJPG))+0.75)-NFRSTLOFF
+              IZLATG=IZLAT+NFRSTLOFF
+              ILA   =IZLAT
+     &              +NINT(SIGN(0.5,RLATIG(IZLATG)-ZRFPLA(JJPG))-1.5)
+              ILAG  =ILA+NFRSTLOFF
+!         * IFPLANW: DM-global Gaussian/Lobatto latitude number situated 
+!           immediately north of the interpolation point.
+              IFPLANW=ILAG+1
+!         * IASGPLAG: DM-global Gaussian/Lobatto latitude number of the
+!           model grid-point which is associated to the interpolation point.
+              IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
+!         * IASGPLOG: Longitude number of the point of latitude number 
+!           IASGPLAG, immediately west to the interpolation point.
+              ZLOO = MOD(ZRFPLO(JJPG),2.*RPI)
+              ZLSDEPI=REAL(NLOENG(IASGPLAG))/(2.*RPI)
+              IASGPLOG=INT(ZLOO*ZLSDEPI)
+              IASGPLOG=IASGPLOG+NLOENG(IASGPLAG)*MAX(0,1-ABS(IASGPLOG))
+
+              NUMPROCFP(JJPG)=NUMPROCGP(ISTAGPG(IASGPLAG)+IASGPLOG-1)
+
+            ENDDO
+          ENDIF
 
 !         ** Now compute for the current processor MYPROC:
 !            - the total number of interpolation points NFPRGPL treated.

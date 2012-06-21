@@ -48,6 +48,7 @@
 
 !**   MODIFICATIONS
 !     -------------
+!     971113 F. Veerse Correction of KCOUNT dimension
 
 !     ------------------------------------------------------------------
 
@@ -60,7 +61,7 @@
      &    ,PDEP   (KDIM3)
      &    ,POM1DEP(KDIM3)
      &    ,PSTDEV (KDIM3)
-      INTEGER KCOUNT(KDIM2)
+      INTEGER KCOUNT(KDIM1)
 !*
 !     ------------------------------------------------------------------
 

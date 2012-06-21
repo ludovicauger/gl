@@ -341,8 +341,8 @@
       REAL PUNLT9(KPROMA,KFLEV,2)
       REAL PVNLT9(KPROMA,KFLEV,2)
       REAL PTNLT9(KPROMA,KFLEV,2)
-      REAL PSPDNLT9(KPROMNH,KFLEV)
-      REAL PSVDNLT9(KPROMNH,KFLEV)
+      REAL PSPDNLT9(KPROMNH,KFLEV,2)
+      REAL PSVDNLT9(KPROMNH,KFLEV,2)
       REAL PUL0(KPROMA,KFLSA:KFLEN)
       REAL PVL0(KPROMA,KFLSA:KFLEN)
       REAL PTL0(KPROMA,KFLSA:KFLEN)
@@ -730,7 +730,7 @@
               ENDIF
               IF (KNODEC.EQ.2) THEN
                 PTL99(JROF,JLEV)=PTL99(JROF,JLEV)
-     &           +PESAA*PCMMIW*ZMOYTEX
+     &           +PESAA*PCMMIT*ZMOYTEX
      &           +PESGA*(ZMOYTSI-ZTNLT9SI)
               ENDIF
             ELSEIF (KTLAG.EQ.3) THEN
@@ -749,7 +749,7 @@
               ENDIF
               IF (KNODEC.EQ.2) THEN
                 PTL99(JROF,JLEV)=PTL99(JROF,JLEV)
-     &           +PESAA*PCMMIW*ZMOYTEX
+     &           +PESAA*PCMMIT*ZMOYTEX
      &           +PESGA*(ZMOYTSI-ZTNLT9SI)
               ENDIF
             ENDIF
@@ -937,124 +937,186 @@
 !              - alternate averaging in 2TL scheme.
 
       IF (LDNHDYN) THEN
-
+ 
 !       * rescaled pressure departure.
-
+ 
         IF (LDTWOTL) THEN
-
+ 
           DO JLEV=1,KFLEV
             DO JROF=KSTART,KPROF
-
+ 
               ZMOY1SPD=PDTS2*PTNDPD(JROF,JLEV)
-              PSPDSI(JROF,JLEV)=PBT*PSPDS0(JROF,JLEV)
-              ZNLSPD=ZMOY1SPD+PSPDSI(JROF,JLEV)
+              PSPDSI(JROF,JLEV)=PBDT(JROF)*PSPDS0(JROF,JLEV)
               IF (KSTEP.LE.0) THEN
-                ZMOYSPD=ZNLSPD
+                ZPNLT9EX=ZMOY1SPD           
+                ZPNLT9SI=PSPDSI(JROF,JLEV)  
+                ZMOYPDEX=ZMOY1SPD           
+                ZMOYPDSI=PSPDSI(JROF,JLEV)  
               ELSE
-                ZSPDNLT9=PSPDNLT9(JROF,JLEV)
-                ZMOYSPD=1.5*ZNLSPD-0.5*ZSPDNLT9
+                ZPNLT9EX=PSPDNLT9(JROF,JLEV,1)
+                ZPNLT9SI=PSPDNLT9(JROF,JLEV,2)
+                ZMOYPDEX=1.5*ZMOY1SPD - 0.5*ZPNLT9EX           
+                ZMOYPDSI=1.5*PSPDSI(JROF,JLEV) - 0.5*ZPNLT9SI  
               ENDIF
-              PSPDNLT9(JROF,JLEV)=ZNLSPD
+              PSPDNLT9(JROF,JLEV,1)=ZMOY1SPD
+              PSPDNLT9(JROF,JLEV,2)=PSPDSI(JROF,JLEV)
+              ZPDSI=PSPDSI(JROF,JLEV)+0.5*PXI*(ZPNLT9SI
+     &              -PSPDSI(JROF,JLEV))
               IF (KSPDLAG.EQ.1) THEN
-                PSPDL0(JROF,JLEV)=PSPDL0(JROF,JLEV)+2.*ZMOYSPD
+                PSPDL0(JROF,JLEV)=PSPDL0(JROF,JLEV)
+     &                           +2.*PCMMIT*ZMOYPDEX +2.*ZMOYPDSI
                 PSPDT1(JROF,JLEV)=PSPDT1(JROF,JLEV)
-     &                           -PESGP*PSPDSI(JROF,JLEV)
+     &                           -PESGP*ZPDSI               
                 PSPDL9(JROF,JLEV)=PSPDL9(JROF,JLEV)+PSPDT0(JROF,JLEV)
-     &                           -PESGM*PSPDSI(JROF,JLEV)
+     &                           +2.*PCMORT*ZMOY1SPD
+     &                           -PESGM*ZPDSI
+                IF (KSTEP.LE.0) THEN
+                  PSPDL9(JROF,JLEV)=PSPDL9(JROF,JLEV)
+     &                             +PXI*PSPDSI(JROF,JLEV)
+                ENDIF
               ELSEIF (KSPDLAG.EQ.2) THEN
                 PSPDT1(JROF,JLEV)=PSPDT1(JROF,JLEV)
-     &                 +PESGP*(ZMOYSPD-PSPDSI(JROF,JLEV))
+     &                 +PESAP*PCMMIT*ZMOYPDEX
+     &                 +PESGP*(ZMOYPDSI-ZPDSI)
                 PSPDL9(JROF,JLEV)=PSPDL9(JROF,JLEV)+PSPDT0(JROF,JLEV)
-     &            +PESGM*(ZMOYSPD-PSPDSI(JROF,JLEV))
+     &                 +PESAM*PCMMIT*ZMOYPDEX
+     &                 +2.*PCMORT*ZMOY1SPD
+     &                 +PESGM*(ZMOYPDSI-ZPDSI)
+                IF (KSTEP.LE.0) THEN
+                  PSPDL9(JROF,JLEV)=PSPDL9(JROF,JLEV)
+     &                             +PXI*PSPDSI(JROF,JLEV)
+                ENDIF
               ELSEIF (KSPDLAG.EQ.3) THEN
                 PSPDL0(JROF,JLEV)=PSPDL0(JROF,JLEV)
-     &            +PESGM*(ZMOYSPD-PSPDSI(JROF,JLEV))
+     &                 +PESAM*PCMMIT*ZMOYPDEX
+     &                 +2.*PCMORT*ZMOY1SPD
+     &                 +PESGM*(ZMOYPDSI-ZPDSI)
                 PSPDL9(JROF,JLEV)=PSPDL9(JROF,JLEV)+PSPDT0(JROF,JLEV)
                 PSPDT1(JROF,JLEV)=PSPDT1(JROF,JLEV)
-     &            +PESGP*(ZMOYSPD-PSPDSI(JROF,JLEV))
+     &                 +PESAP*PCMMIT*ZMOYPDEX
+     &                 +PESGP*(ZMOYPDSI-ZPDSI)
+                IF (KSTEP.LE.0) THEN
+                  PSPDL0(JROF,JLEV)=PSPDL0(JROF,JLEV)
+     &                             +PXI*PSPDSI(JROF,JLEV)
+                ENDIF
               ENDIF
-              PSPDSI(JROF,JLEV)=PSPDSI(JROF,JLEV)*PESGP
-
+              IF (KSTEP.LE.0) THEN
+                PSPDT1(JROF,JLEV)=PSPDT1(JROF,JLEV)
+     &                             -PXI*PSPDSI(JROF,JLEV)
+              ENDIF
+              PSPDSI(JROF,JLEV)=PESGP*(1.0+PXI)*PSPDSI(JROF,JLEV)
+ 
             ENDDO
           ENDDO
-
+ 
         ELSE
-
+ 
           DO JLEV=1,KFLEV
             DO JROF=KSTART,KPROF
-
+ 
               ZMOY1SPD=PDTS2*PTNDPD(JROF,JLEV)
-              PSPDSI(JROF,JLEV)=PBT*PSPDS0(JROF,JLEV)
+              PSPDSI(JROF,JLEV)=PBDT(JROF)*PSPDS0(JROF,JLEV)
               IF (KSPDLAG.EQ.1) THEN
                 PSPDL0(JROF,JLEV)=PSPDL0(JROF,JLEV)+2.*ZMOY1SPD
                 PSPDL9(JROF,JLEV)=PSPDL9(JROF,JLEV)+PSPDT9(JROF,JLEV)
      &            +PESGM*PSPDSI(JROF,JLEV)
-     &            +PESGM*(-PBT*PSPDS9(JROF,JLEV))
+     &            +PESGM*(-PBDT(JROF)*PSPDS9(JROF,JLEV))
               ELSEIF (KSPDLAG.EQ.2) THEN
                 PSPDT1(JROF,JLEV)=PSPDT1(JROF,JLEV)+PESAP*ZMOY1SPD
                 PSPDL9(JROF,JLEV)=PSPDL9(JROF,JLEV)+PSPDT9(JROF,JLEV)
      &            +PESAM*ZMOY1SPD+PESGM*PSPDSI(JROF,JLEV)
-     &            +PESGM*(-PBT*PSPDS9(JROF,JLEV))
+     &            +PESGM*(-PBDT(JROF)*PSPDS9(JROF,JLEV))
               ELSEIF (KSPDLAG.EQ.3) THEN
                 PSPDL0(JROF,JLEV)=PSPDL0(JROF,JLEV)
      &            +PESAM*ZMOY1SPD+PESGM*PSPDSI(JROF,JLEV)
-     &            +PESGM*(-PBT*PSPDS9(JROF,JLEV))
+     &            +PESGM*(-PBDT(JROF)*PSPDS9(JROF,JLEV))
                 PSPDT1(JROF,JLEV)=PSPDT1(JROF,JLEV)+PESAP*ZMOY1SPD
                 PSPDL9(JROF,JLEV)=PSPDL9(JROF,JLEV)+PSPDT9(JROF,JLEV)
               ENDIF
               PSPDSI(JROF,JLEV)=PSPDSI(JROF,JLEV)*PESGP
-
+ 
             ENDDO
           ENDDO
-
+ 
         ENDIF
-
+ 
 !       * rescaled "pseudo" vertical divergence.
 !         code is currently valid only for LDADVF=.F.
-
+ 
         IF (LDTWOTL) THEN
-
+ 
           DO JLEV=1,KFLEV
             DO JROF=KSTART,KPROF
-
+ 
               ZMOY1SVD=PDTS2*PTNDVD(JROF,JLEV)
               PSVDSI(JROF,JLEV)=PBT*PLPD0(JROF,JLEV)
-              ZNLSVD=ZMOY1SVD+PSVDSI(JROF,JLEV)
               IF (KSTEP.LE.0) THEN
-                ZMOYSVD=ZNLSVD
+                ZDNLT9EX=ZMOY1SVD           
+                ZDNLT9SI=PSVDSI(JROF,JLEV)  
+                ZMOYVDEX=ZMOY1SVD           
+                ZMOYVDSI=PSVDSI(JROF,JLEV)  
               ELSE
-                ZSVDNLT9=PSVDNLT9(JROF,JLEV)
-                ZMOYSVD=1.5*ZNLSVD-0.5*ZSVDNLT9
+                ZDNLT9EX=PSVDNLT9(JROF,JLEV,1)
+                ZDNLT9SI=PSVDNLT9(JROF,JLEV,2)
+                ZMOYVDEX=1.5*ZMOY1SVD - 0.5*ZDNLT9EX           
+                ZMOYVDSI=1.5*PSVDSI(JROF,JLEV) - 0.5*ZDNLT9SI  
               ENDIF
-              PSVDNLT9(JROF,JLEV)=ZNLSVD
+              PSVDNLT9(JROF,JLEV,1)=ZMOY1SVD
+              PSVDNLT9(JROF,JLEV,2)=PSVDSI(JROF,JLEV)
+              ZVDSI=PSVDSI(JROF,JLEV)+0.5*PXI*(ZDNLT9SI
+     &              -PSVDSI(JROF,JLEV))
               IF (KSVDLAG.EQ.1) THEN
-                PSVDL0(JROF,JLEV)=PSVDL0(JROF,JLEV)+2.*ZMOYSVD
+                PSVDL0(JROF,JLEV)=PSVDL0(JROF,JLEV)
+     &                           +2.*PCMMIT*ZMOYVDEX +2.*ZMOYVDSI
                 PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)
-     &                           -PESGP*PSVDSI(JROF,JLEV)
+     &                           -PESGP*ZVDSI               
                 PSVDL9(JROF,JLEV)=PSVDL9(JROF,JLEV)+PSVDT0(JROF,JLEV)
-     &                           -PESGM*PSVDSI(JROF,JLEV)
+     &                           +2.*PCMORT*ZMOY1SVD
+     &                           -PESGM*ZVDSI
+                IF (KSTEP.LE.0) THEN
+                  PSVDL9(JROF,JLEV)=PSVDL9(JROF,JLEV)
+     &                             +PXI*PSVDSI(JROF,JLEV)
+                ENDIF
               ELSEIF (KSVDLAG.EQ.2) THEN
                 PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)
-     &                 +PESGP*(ZMOYSVD-PSVDSI(JROF,JLEV))
+     &                 +PESAP*PCMMIT*ZMOYVDEX
+     &                 +PESGP*(ZMOYVDSI-ZVDSI)
                 PSVDL9(JROF,JLEV)=PSVDL9(JROF,JLEV)+PSVDT0(JROF,JLEV)
-     &            +PESGM*(ZMOYSVD-PSVDSI(JROF,JLEV))
+     &                 +PESAM*PCMMIT*ZMOYVDEX
+     &                 +2.*PCMORT*ZMOY1SVD
+     &                 +PESGM*(ZMOYVDSI-ZVDSI)
+                IF (KSTEP.LE.0) THEN
+                  PSVDL9(JROF,JLEV)=PSVDL9(JROF,JLEV)
+     &                             +PXI*PSVDSI(JROF,JLEV)
+                ENDIF
               ELSEIF (KSVDLAG.EQ.3) THEN
                 PSVDL0(JROF,JLEV)=PSVDL0(JROF,JLEV)
-     &            +PESGM*(ZMOYSVD-PSVDSI(JROF,JLEV))
+     &                 +PESAM*PCMMIT*ZMOYVDEX
+     &                 +2.*PCMORT*ZMOY1SVD
+     &                 +PESGM*(ZMOYVDSI-ZVDSI)
                 PSVDL9(JROF,JLEV)=PSVDL9(JROF,JLEV)+PSVDT0(JROF,JLEV)
                 PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)
-     &            +PESGP*(ZMOYSVD-PSVDSI(JROF,JLEV))
+     &                 +PESAP*PCMMIT*ZMOYVDEX
+     &                 +PESGP*(ZMOYVDSI-ZVDSI)
+                IF (KSTEP.LE.0) THEN
+                  PSVDL0(JROF,JLEV)=PSVDL0(JROF,JLEV)
+     &                             +PXI*PSVDSI(JROF,JLEV)
+                ENDIF
               ENDIF
-              PSVDSI(JROF,JLEV)=PSVDSI(JROF,JLEV)*PESGP
-
+              IF (KSTEP.LE.0) THEN
+                PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)
+     &                             -PXI*PSVDSI(JROF,JLEV)
+              ENDIF
+              PSVDSI(JROF,JLEV)=PSVDSI(JROF,JLEV)*PESGP*(1.0+PXI)
+ 
             ENDDO
           ENDDO
-
+ 
         ELSE
-
+ 
           DO JLEV=1,KFLEV
             DO JROF=KSTART,KPROF
-
+ 
               ZMOY1SVD=PDTS2*PTNDVD(JROF,JLEV)
               PSVDSI(JROF,JLEV)=PBT*PLPD0(JROF,JLEV)
               IF (KSVDLAG.EQ.1) THEN
@@ -1075,14 +1137,13 @@
                 PSVDL9(JROF,JLEV)=PSVDL9(JROF,JLEV)+PSVDT9(JROF,JLEV)
               ENDIF
               PSVDSI(JROF,JLEV)=PSVDSI(JROF,JLEV)*PESGP
-
+ 
             ENDDO
           ENDDO
-
+ 
         ENDIF
-
+ 
       ENDIF
-
 !     ------------------------------------------------------------------
 
       RETURN

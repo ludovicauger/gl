@@ -40,7 +40,7 @@
 
       PARAMETER ( JPNMCQ  = 30 , JPDIMCQ = 30 , JPNNCZ  = 7 )
 
-      CHARACTER CLADAT*8,CLHEUR*8
+      CHARACTER CLADAT*8,CLHEUR*10
       CHARACTER CLMES(JPNMCQ)*20,CLTM(200)*20,CLMESB*23,CLINDIC*13
       CHARACTER CLDATE*18,CLFLAG*8,CLETM*17
       CHARACTER CLBOUT*7,CLLAT*12,CLLON*12
@@ -49,7 +49,8 @@
       INTEGER   INBECR(JPNMCQ),ICECR(JPNMCQ)
       INTEGER   ICQ(JPDIMCQ),ILELA(JPDIMCQ)
       INTEGER   IPOS1(JPNOTP,200),IPOS2(JPNOTP,200),IWSTM(20)
-      INTEGER   ISUITE(1,NOBTOT),IWORK(257),INDEX1(NOBTOT)
+      INTEGER   INDEX1(NOBTOT)
+      INTEGER(KIND=8)  ISUITE(1,NOBTOT),IWORK(257),IVAL
       REAL      ZOBS(500),ZPHDZ(4),ZPBDZ(4)
 
 #include "fcobs.h"
@@ -65,6 +66,7 @@
       ICMPPP = 3
       ICMFLG = 4
 
+      IVAL = 10000000
       ZOBS = RMDI
       INBMT  = 0
       INBMTB = 0
@@ -209,7 +211,7 @@
 !  -------------------------------------------
 
       DO JO = 1 , NOBTOT
-        MOBPNT(JO) = MOD( ISUITE(1,INDEX1(JO)) , 10000000 )
+        MOBPNT(JO) = MOD( ISUITE(1,INDEX1(JO)) , IVAL )
       ENDDO
 
 !  Calcul du nombre de messages par types de message
@@ -431,12 +433,9 @@
       IDATE   = MOBDD1(NCD1OD,1)
       IANNEE  = MOBDD1(NCD1OD,1) / 1000000
       IHEURE  = MOBDD1(NCD1OT,1)
-      CALL DATE(CLADAT)
-      CALL CLOCK(CLHEUR)
-      CLADAT(3:8) = CLADAT(7:8)//CLADAT(1:2)//CLADAT(4:5)
+      CALL DATE_AND_TIME(CLADAT,CLHEUR)
       WRITE (CLADAT(1:2),'(I2)') IANNEE
-      CLHEUR(1:6) = CLHEUR(1:2)//CLHEUR(4:5)//CLHEUR(7:8)
-      CLDATE( 3:16) = CLADAT//CLHEUR
+      CLDATE(3:16) = CLADAT//CLHEUR(1:6)
 
 !-----------------------------------------------------------------------
 !  - 3 -  Copie des codes qualite par type de messages

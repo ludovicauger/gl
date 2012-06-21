@@ -47,6 +47,7 @@
 !     E.Andersson     96/06/03 : Use SETQCCMA subroutine
 !     Erik Andersson  28/06/96 : Introduce VarQC for SATEM data
 !     Erik Andersson  21/10/96 : Manage TOVS data usage through blacklist
+!     F. Veerse       13/11/97 : ZUL,ZVL,ZUL5,ZVL5 dimensions
 
 !     ------------------------------------------------------------------
 
@@ -107,7 +108,7 @@
      & ,ZRPRE5  (NMXLEN,  NFLEVG     ),ZRPP5   (NMXLEN,  NFLEVG     )
      & ,ZT05    (NMXLEN              ),ZTSTAR5 (NMXLEN              )
      & ,ZOROG   (NMXLEN              )
-     & ,ZUL5    (NMXLEN              ),ZVL5    (NMXLEN              )
+     & ,ZUL5    (NMXLEN,0:NFLEVG     ),ZVL5    (NMXLEN,0:NFLEVG     )
 
       REAL
      & ZPRESH  (NMXLEN,0:NFLEVG     ),ZPRESF  (NMXLEN,  NFLEVG     )
@@ -119,7 +120,7 @@
      & ,ZRTGR   (NMXLEN,  NFLEVG     )
      & ,ZRPRE   (NMXLEN,  NFLEVG     ),ZRPP    (NMXLEN,  NFLEVG     )
      & ,ZT0     (NMXLEN              ),ZTSTAR  (NMXLEN              )
-     & ,ZUL     (NMXLEN              ),ZVL     (NMXLEN              )
+     & ,ZUL     (NMXLEN,0:NFLEVG     ),ZVL     (NMXLEN,0:NFLEVG     )
 
 !   ZTF5   :   MODEL T at observation points, model levels
 !   ZQF5   :   MODEL Q at observation points, model levels

@@ -6,6 +6,8 @@
 !  auteur        :  Ph. Caille  04/90
 !  modifications :  Ph. Caille  05/93  passage du FOC au CMAFOC
 !                   Ph. Caille  03/96  passage du CMAFOC au CMAFOC
+!                   JN  Thepaut 10/97  retrait du test NCONF.EQ.131 pour 
+!                                      les SATEM
 !--------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NCONF
@@ -182,26 +184,24 @@
 
  333        CONTINUE
 
-            IF (NCONF.EQ.131) THEN
-              PRESH  = ROBSAR(IADW+NCMPPP)
-              IF ( ABS(PRESH-70000.) .LT. 1.E-5 ) THEN
-                ROBSAR(IADW+NCMOER) = ETEOST(7)
-              ELSEIF ( ABS(PRESH-50000.) .LT. 1.E-5 ) THEN
-                ROBSAR(IADW+NCMOER) = ETEOST(6)
-              ELSEIF ( ABS(PRESH-30000.) .LT. 1.E-5 ) THEN
-                ROBSAR(IADW+NCMOER) = ETEOST(5)
-              ELSEIF ( ABS(PRESH-10000.) .LT. 1.E-5 ) THEN
-                ROBSAR(IADW+NCMOER) = ETEOST(4)
-              ELSEIF ( ABS(PRESH- 5000.) .LT. 1.E-5 ) THEN
-                ROBSAR(IADW+NCMOER) = ETEOST(3)
-              ELSEIF ( ABS(PRESH- 3000.) .LT. 1.E-5 ) THEN
-                ROBSAR(IADW+NCMOER) = ETEOST(2)
-              ELSEIF ( ABS(PRESH- 1000.) .LT. 1.E-5 ) THEN
-                ROBSAR(IADW+NCMOER) = ETEOST(1)
-              ELSE
-                WRITE (NULOUT,*) ' SATEM bizarre  P bas ',
-     &           ROBSAR(IADW+NCMPRL),' P haut ', PRESH
-              ENDIF
+            PRESH  = ROBSAR(IADW+NCMPPP)
+            IF ( ABS(PRESH-70000.) .LT. 1.E-5 ) THEN
+              ROBSAR(IADW+NCMOER) = ETEOST(7)
+            ELSEIF ( ABS(PRESH-50000.) .LT. 1.E-5 ) THEN
+              ROBSAR(IADW+NCMOER) = ETEOST(6)
+            ELSEIF ( ABS(PRESH-30000.) .LT. 1.E-5 ) THEN
+              ROBSAR(IADW+NCMOER) = ETEOST(5)
+            ELSEIF ( ABS(PRESH-10000.) .LT. 1.E-5 ) THEN
+              ROBSAR(IADW+NCMOER) = ETEOST(4)
+            ELSEIF ( ABS(PRESH- 5000.) .LT. 1.E-5 ) THEN
+              ROBSAR(IADW+NCMOER) = ETEOST(3)
+            ELSEIF ( ABS(PRESH- 3000.) .LT. 1.E-5 ) THEN
+              ROBSAR(IADW+NCMOER) = ETEOST(2)
+            ELSEIF ( ABS(PRESH- 1000.) .LT. 1.E-5 ) THEN
+              ROBSAR(IADW+NCMOER) = ETEOST(1)
+            ELSE
+              WRITE (NULOUT,*) ' SATEM bizarre  P bas ',
+     &         ROBSAR(IADW+NCMPRL),' P haut ', PRESH
             ENDIF
 
           ELSEIF ( IOBTYP.EQ.NAIREP .OR. IOBTYP.EQ.NSATOB .OR.

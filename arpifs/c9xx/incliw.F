@@ -42,7 +42,7 @@
 
 !     MODIFICATIONS.
 !     --------------
-
+!       D. Giard  22/10/1997 : call to INTER6 (one argument suppressed)
 
 
       USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,
@@ -220,7 +220,7 @@
           IDEB=NLOEN(0)+1
           CALL INTER6 (NDGL,NDLON,IJNT,IINT,IPNIV,NPNPPW,ITOGOS
      &     ,ICO,INJQ,INIQ,NLOEN(1),ILEN1,ZS,ZFLD
-     &     ,ZSLAC,ZSLOC,ZCLOC,ZLSMS,ZLSMI,ZLSMC(IDEB),ZSPCM)
+     &     ,ZSLAC,ZSLOC,ZCLOC,ZLSMS,ZLSMC(IDEB),ZSPCM)
 
 !         Addition of "polar" values
 

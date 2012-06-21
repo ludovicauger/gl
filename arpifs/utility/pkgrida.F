@@ -2,13 +2,14 @@
      &                   KLENGPB,KSTAGPB,KFLDPTP,KPCKF,KEXPB)
 
 
-      USE YOMCT0   , ONLY : NPROCA   ,LELAM    ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LELAM    ,LMESSP
       USE YOMLUN   , ONLY : NSCRTCH
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,
      &            NDLON    ,NPROMA
       USE YOMSC2   , ONLY : NSLBR
       USE YOMOP    , ONLY : CNMCA
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NBDYSZ
+      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NBDYSZ   ,
+     &            NGPTOTMX
       USE YOMMP    , ONLY : MYSETA   ,MYSETB
 
 #ifdef DOC
@@ -52,6 +53,10 @@
 
 !     EXTERNALS.
 !     ----------
+!        Calls FAITOU,FAIENC,FACILE,FANDAR,FAIRME,LFIMST,
+!              SC2RDG,SC2WRG,EXTGPF,INCGPF,
+!              OSNDGPF,ORCVGPF,ISNDGPF,IRCVGPF,MPE_BARRIER.
+!        Is called by GRIDFPOS.
 
 !     REFERENCE.
 !     ----------
@@ -67,6 +72,7 @@
 !        ORIGINAL : 95-07-18
 !        M.Hamrud : 95-10-20 Interface block for EXTGPF
 !        K. YESSAD (APRIL 1997): parallelisation of FULL-POS.
+!        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code.
 !     ------------------------------------------------------------------
 #endif
 
@@ -84,6 +90,8 @@
       INTEGER IDATEF(11)
       REAL ZREAL(NDLON*(NDGLG+2),JPMAXFL)
       REAL,ALLOCATABLE :: ZREALL(:,:)
+      REAL,ALLOCATABLE :: ZREALLL(:)
+      REAL,ALLOCATABLE :: ZREALG(:)
       REAL,ALLOCATABLE :: ZGPP(:,:)
 
       INTERFACE
@@ -147,6 +155,13 @@
         IFLDSCH=JPMAXFL
         ICHUNKS=(IFIELDST-1)/IFLDSCH+1
 
+        IMARG0=NLOENG(MAX(NDGSAG,0))
+        IF (LELAM) THEN
+          IMARG1=0
+        ELSE
+          IMARG1=IMARG0
+        ENDIF
+
         DO JCH=1,ICHUNKS
 
           IBF=(JCH-1)*IFLDSCH+1
@@ -168,8 +183,8 @@
             IF (LDIOGP) CALL ABOR1
      &       (' PKGRIDA : IO SCHEME NOT AVAILABLE WITH DM ')
 
-            CALL SC2RDG(NPROMA,IBL,KGP,KIOGP,NDGSAL,
-     &       PGPBUF,KLENGPB,KSTAGPB(IBL),LDIOGP,
+            CALL SC2RDG(NPROMA,1,KGP,KIOGP,NDGSAL,
+     &       PGPBUF,KLENGPB,KSTAGPB(1)+(JKGLO-1)*KGP,LDIOGP,
      &       IST,IEND,KPCKF,KEXPB,ZGPP)
 
             DO JF=1,INF
@@ -185,22 +200,28 @@
 !          * communicates DM-local data to the DM-global array ZREAL of the
 !            "main" processor IPROC1. NBDYSZ=NGPTOT in this case.
 
-          IMARG0=NLOENG(MAX(NDGSAG,0))
-          IF (LELAM) THEN
-            IMARG1=0
-          ELSE
-            IMARG1=IMARG0
-          ENDIF
-          IMARG2=NDLON*(NDGLG+2)-IMARG1-NGPTOTG
-          IMYP=0
-          CALL FPSENDTOPROC2(IPROC1,0,IMYP,IMARG1,IMARG2,INF,ZREALL)
           IF (LLPROC1) THEN
-            ZREAL(1:NGPTOT,1:INF)=ZREALL(1:NGPTOT,1:INF)
-            IMYP=1
-          ELSE
-            IMYP=0
+            ALLOCATE(ZREALG(NGPTOTG))
+            ALLOCATE(ZREALLL(NGPTOTMX))
           ENDIF
-          CALL FPSENDTOPROC2(IPROC1,1,IMYP,IMARG1,IMARG2,INF,ZREAL)
+          DO JFIELD=1,INF
+            IPARAM=(IBF-1)+JFIELD+250
+            CALL OSNDGPF(ZREALL(1,JFIELD),IPARAM,0,IPROC1)
+            IF (LLPROC1) THEN
+              IF (NPROC.EQ.1) THEN
+!               NGPTOT=NGPTOTG in this case.
+                ZREAL(IMARG1+1:IMARG1+NGPTOTG,JFIELD)
+     &           =ZREALL(1:NGPTOTG,JFIELD)
+              ELSE
+                CALL ORCVGPF(ZREALG,ZREALLL,IPARAM,0)
+                ZREAL(IMARG1+1:IMARG1+NGPTOTG,JFIELD)=ZREALG(1:NGPTOTG)
+              ENDIF
+            ENDIF
+          ENDDO
+          IF (LLPROC1) THEN
+            DEALLOCATE(ZREALG)
+            DEALLOCATE(ZREALLL)
+          ENDIF
 
 !          * compute polar values of ZREAL as mean of nearest row.
 
@@ -249,24 +270,23 @@
 !          * dispatches the DM-global array ZREAL of the
 !            "main" processor IPROC1 to DM-local data ZREALL.
 
-          IMARG0=NLOENG(MAX(NDGSAG,0))
-          IF (LELAM) THEN
-            IMARG1=0
-          ELSE
-            IMARG1=IMARG0
-          ENDIF
-          IMARG2=NDLON*(NDGLG+2)-IMARG1-NGPTOTG
-          IF (LLPROC1) THEN
-            IMYP=1
-          ELSE
-            IMYP=0
-          ENDIF
-          CALL FPDISPTOPROC2(IPROC1,0,IMYP,IMARG1,IMARG2,INF,ZREAL)
-          IF (LLPROC1) THEN
-            ZREALL(1:NGPTOT,1:INF)=ZREAL(1:NGPTOT,1:INF)
-          ENDIF
-          IMYP=0
-          CALL FPDISPTOPROC2(IPROC1,1,IMYP,IMARG1,IMARG2,INF,ZREALL)
+          IF (LLPROC1) ALLOCATE(ZREALG(NGPTOTG))
+          DO JFIELD=1,INF
+            IPARAM=(IBF-1)+KGP+JFIELD+250
+            IF (LLPROC1) THEN
+              ZREALG(1:NGPTOTG)=ZREAL(IMARG1+1:IMARG1+NGPTOTG,JFIELD)
+              CALL ISNDGPF(ZREALG(1),ZREALL(1,JFIELD),IPARAM,0)
+            ENDIF
+            CALL IRCVGPF(ZREALL(1,JFIELD),ZREALG(1),
+     &       IPARAM,0,IPROC1)
+            IF( NPROC.GT.1 )THEN
+              CALL MPE_BARRIER(IERR)
+              IF( IERR.NE.0 )THEN
+                CALL ABOR1(' PKGRIDA: ERROR IN MPE_BARRIER')
+              ENDIF
+            ENDIF
+          ENDDO
+          IF (LLPROC1) DEALLOCATE(ZREALG)
 
 !          * stores DM-local data of ZREALL in a buffer PGPBUF.
 
@@ -281,8 +301,8 @@
             IF (LDIOGP) CALL ABOR1
      &       (' PKGRIDA : IO SCHEME NOT AVAILABLE WITH DM ')
 
-            CALL SC2RDG(NPROMA,IBL,KGP,KIOGP,NDGSAL,
-     &       PGPBUF,KLENGPB,KSTAGPB(IBL),LDIOGP,
+            CALL SC2RDG(NPROMA,1,KGP,KIOGP,NDGSAL,
+     &       PGPBUF,KLENGPB,KSTAGPB(1)+(JKGLO-1)*KGP,LDIOGP,
      &       IST,IEND,KPCKF,KEXPB,ZGPP)
 
             DO JF=1,INF
@@ -291,8 +311,8 @@
               ENDDO
             ENDDO
 
-            CALL SC2WRG(NPROMA,IBL,KGP,KIOGP,NDGSAL,
-     &       PGPBUF,KLENGPB,KSTAGPB(IBL),LDIOGP,
+            CALL SC2WRG(NPROMA,1,KGP,KIOGP,NDGSAL,
+     &       PGPBUF,KLENGPB,KSTAGPB(1)+(JKGLO-1)*KGP,LDIOGP,
      &       IST,IEND,KPCKF,KEXPB,ZGPP)
 
             DEALLOCATE(ZGPP)

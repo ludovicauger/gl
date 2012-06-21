@@ -3,13 +3,13 @@
 ! - INPUT  2D .
      &                  PFPLCL,PFPLCN,PFPLSL,PFPLSN,PFRSO,PFRTH,
 ! - INPUT  1D .
-     &                  PC1,PC2,PC3,PCN,PCT,PD2,PFEVV,PFTR,PVEG,PWFC,
-     &                  PWPMX,PWL,PWLMX,PWSEQ,PWSMX,
+     &                  PC1,PC2,PC3,PCN,PCT,PD2,PFEVV,PFTR,PLAI,PNEIJ,
+     &                  PVEG,PWFC,PWPMX,PWL,PWLMX,PWSEQ,PWSMX,
      &                  PFCHSP,PFCLL,PFCLN,PFCS,PFEVL,PFEVN,
      &                  PITM,PSNS,
-     &                  PTP,PTS,PWP,PWS,
+     &                  PTP,PTS,PWP,PWPI,PWS,
 ! - OUTPUT 1D .
-     &                  PFLWSP,PFONTE,PRUISP,PRUISL,PRUISS,
+     &                  PFGEL,PFLWSP,PFONTE,PRUISP,PRUISL,PRUISS,
 ! - LOCK ARGUMENTS .
      &                  CDLOCK)
 
@@ -63,6 +63,7 @@
 ! PTP        : TEMPERATURE DE SUBSURFACE.
 ! PTS        : TEMPERATURE DE SURFACE.
 ! PWP        : CONTENU EN EAU DU RESERVOIR EN PROFONDEUR.
+! PWPI       : CONTENU EN EAU GELEE DU RESERVOIR EN PROFONDEUR.
 ! PWL        : CONTENU EN EAU DU RESERVOIR D'INTERCEPTION.
 ! PWS        : CONTENU EN EAU DU RESERVOIR DE SURFACE.
 
@@ -70,6 +71,8 @@
 
 ! PD2        : PROFONDEUR DU RESERVOIR TOTAL (M)
 ! PITM       : INDICE TERRE/MER.
+! PLAI       : INDICE FOLIAIRE.
+! PNEIJ      : FRACTION DE NEIGE.
 ! PVEG       : FRACTION DE SOL RECOUVERT DE VEGETATION.
 
 ! - 1D (DIAGNOSTIQUE) .
@@ -102,6 +105,7 @@
 
 ! - 1D (DIAGNOSTIQUE) .
 
+! PFGEL      : FLUX DE GEL POUR L'EAU DU SOL.
 ! PFLWSP     : FLUX D'EAU LIQUIDE DE LA SURFACE VERS LE SOL PROFOND.
 ! PFONTE     : FLUX D'EAU CORRESPONDANT A LA FONTE DE NEIGE EN SURFACE.
 ! PRUISP     : FLUX DE RUISSELLEMENT EN PROFONDEUR.
@@ -136,13 +140,15 @@
 !        95-01, calcul du taux de fonte de la neige - H. Douville.
 !        95-03, reduction of the interception with high rainfall, M. Deque
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
+!        97-11, Calcul du flux de gel de l'eau du sol - E. Bazile
 !-----------------------------------------------------------------------
 
 
-      USE YOMPHY   , ONLY : LNEIGE   ,LSNV
+      USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LFGEL
       USE YOMCST   , ONLY : RDAY     ,RLMLT    ,RTT
       USE YOMPHY2  , ONLY : TSPHY
-      USE YOMPHY1  , ONLY : TMERGL   ,WCRINC
+      USE YOMPHY1  , ONLY : TMERGL   ,WCRINC   , RCTGLA, GVEGMX,
+     &                      GLAIMX   ,GNEIMX   , GWPIMX, GCGEL
       USE YOMPHY0  , ONLY : USUPRC
 
       IMPLICIT LOGICAL (L)
@@ -153,12 +159,12 @@
      &    ,PFPLSN(KLON,0:KLEV),PFRSO(KLON,0:KLEV),PFRTH(KLON,0:KLEV)
      &    ,PFCHSP(KLON),PFCLL(KLON),PFCLN(KLON),PFCS(KLON),PFEVL(KLON)
      &    ,PFEVN(KLON),PITM(KLON),PSNS(KLON),PTP(KLON,KCSS),PTS(KLON)
-     &    ,PWP(KLON),PWS(KLON)
+     &    ,PWP(KLON),PWPI(KLON),PWS(KLON),PFGEL(KLON)
      &    ,PFLWSP(KLON),PFONTE(KLON),PRUISP(KLON),PRUISS(KLON)
      &    ,PC3(KLON),PWFC(KLON),PD2(KLON)
 
       REAL PC1(KLON),PC2(KLON),PCN(KLON),PCT(KLON)
-     &    ,PFEVV(KLON),PFTR(KLON)
+     &    ,PFEVV(KLON),PFTR(KLON),PLAI(KLON),PNEIJ(KLON)
      &    ,PVEG(KLON),PWL(KLON),PWSEQ(KLON),PWPMX(KLON),PWLMX(KLON)
      &    ,PRUISL(KLON),PWSMX(KLON)
 
@@ -237,6 +243,8 @@
      &   +PFEVV(JLON)-PFTR(JLON))
         PRUISL(JLON)=ZITSP*PITM(JLON)*(ZFLDT-MIN(PWLMX(JLON)-PWL(JLON),
      &   MAX(-PWL(JLON),ZFLDT)))
+        ZBFLO=(1.-ZVEG)*(PFPLSL(JLON,KLEV)+PFPLCL(JLON,KLEV))
+     &   +PRUISL(JLON)+PFEVL(JLON)-PFEVV(JLON)
 
 !*******************************************************************************
 !     CALCULS DE FONTE EN CAS D'OPTION NEIGE.
@@ -245,37 +253,48 @@
 
         IF (LNEIGE) THEN
           ZPCTDT = PCT(JLON)*TSPHY*PITM(JLON)
-          IF (LSNV) THEN
-            ZTSP = PTS(JLON)+ZPCTDT
+          ZTSP = PTS(JLON)+ZPCTDT
      &           *(PFRSO(JLON,KLEV)+PFRTH(JLON,KLEV)+PFCS(JLON)
      &           +PFCLL(JLON)+PFCLN(JLON)-PFCHSP(JLON))
+          ZSNSP = PSNS(JLON)*ZITSP+(PFPLSN(JLON,KLEV)+PFPLCN(JLON,KLEV)
+     &                            +PFEVN(JLON))
+          IF (LSNV) THEN
             ZTF = (1.-PVEG(JLON))*ZTSP + PVEG(JLON)*PTP(JLON,1)
-            IF (ZTF.GT.RTT) THEN
-              PFONTE(JLON)=MAX(0.,(ZTF-(PITM(JLON)*RTT
-     &                    +(1.-PITM(JLON))*TMERGL))
-     &                    /(MAX(ZEPS1,ZPCTDT)*RLMLT))
-              ZNEIJC=MAX(0.,MIN(1.,PSNS(JLON)/WCRINC))
-              ZPCNDT = PCN(JLON)*TSPHY*PITM(JLON)
-              PFONTE(JLON)=ZNEIJC/MAX(ZEPS1,ZPCNDT)*MAX(ZEPS1,ZPCTDT)
-     &                    *PFONTE(JLON)
-              PFONTE(JLON)=PITM(JLON)
-     &                    *MIN(PSNS(JLON)*ZITSP+(PFPLSN(JLON,KLEV)
-     &                    +PFPLCN(JLON,KLEV)+PFEVN(JLON)),PFONTE(JLON))
-            ELSE
-              PFONTE(JLON)=0.
-            ENDIF
+            PFONTE(JLON)=MAX(0.,(ZTF-(PITM(JLON)*RTT
+     &                  +(1.-PITM(JLON))*TMERGL))
+     &                  /(MAX(ZEPS1,ZPCTDT)*RLMLT))
+            ZNEIJC=MAX(0.,MIN(1.,PSNS(JLON)/WCRINC))
+            ZPCNDT = PCN(JLON)*TSPHY*PITM(JLON)
+            PFONTE(JLON)=ZNEIJC/MAX(ZEPS1,ZPCNDT)*MAX(ZEPS1,ZPCTDT)
+     &                  *PFONTE(JLON)
+            PFONTE(JLON)=PITM(JLON)*MIN(ZSNSP,PFONTE(JLON))
           ELSE
             PFONTE(JLON)=PITM(JLON)
-     &                *MIN(PSNS(JLON)*ZITSP+(PFPLSN(JLON,KLEV)
-     &                +PFPLCN(JLON,KLEV)
-     &                +PFEVN(JLON)),MAX(0.,(PTS(JLON)+ZPCTDT
-     &                *(PFRSO(JLON,KLEV)+PFRTH(JLON,KLEV)+PFCS(JLON)
-     &                +PFCLL(JLON)+PFCLN(JLON)-PFCHSP(JLON))-(PITM(JLON)
+     &                *MIN(ZSNSP,MAX(0.,(ZTSP-(PITM(JLON)
      &                *RTT+(1.-PITM(JLON))*TMERGL))
      &                /(MAX(ZEPS1,ZPCTDT)*RLMLT)))
           ENDIF
+!
+          IF (LFGEL) THEN
+            ZZTSP=ZTSP*MAX(0.,1.-PNEIJ(JLON)/GNEIMX)+
+     &            PTP(JLON,1)*PNEIJ(JLON)/GNEIMX
+            ZZ=PITM(JLON)*GCGEL*
+     &          MAX(0.,1.-PVEG(JLON)/GVEGMX)*
+     &          MAX(0.,1.-PLAI(JLON)/GLAIMX)*
+     &          (RTT-ZZTSP)/(RCTGLA*RLMLT*TSPHY)
+            ZWPP = MAX(0.,PWP(JLON) + TSPHY * ZBFLO)
+            ZFGEL= ZWPP/PWPMX(JLON)*MAX(0.,ZZ)
+            ZFGEL=MAX(0.,MIN(ZFGEL,ZWPP*ZITSP))
+            ZFGEL=MAX(0.,MIN((GWPIMX-PWPI(JLON))*ZITSP,ZFGEL))
+            ZFONTE=MIN(0.,ZZ)
+            ZFONTE=-MAX(0.,MIN(-ZFONTE,PWPI(JLON)*ZITSP))
+            PFGEL(JLON)=ZFGEL+ZFONTE
+          ELSE
+            PFGEL(JLON)=0.
+          ENDIF
         ELSE
           PFONTE(JLON)=0.
+          PFGEL(JLON)=0.
         ENDIF
 
 !*******************************************************************************
@@ -284,8 +303,7 @@
 !*******************************************************************************
 
         PFLWSP(JLON)=PC2(JLON)*ZITS(JLON)*(PWS(JLON)-PWSEQ(JLON))
-        ZBFLO=(1.-ZVEG)*(PFPLSL(JLON,KLEV)+PFPLCL(JLON,KLEV))
-     &   +PRUISL(JLON)+PFONTE(JLON)+PFEVL(JLON)-PFEVV(JLON)
+        ZBFLO= ZBFLO + PFONTE(JLON)
         ZCI=PC2(JLON)*TSPHY*ZITS(JLON)
         ZFLDT=TSPHY*(PC1(JLON)*ZBFLO-PFLWSP(JLON))/(1.+ZCI)
         PRUISS(JLON)=ZITSP*PITM(JLON)*(ZFLDT-MIN(PWSMX(JLON)

@@ -44,9 +44,6 @@
       USE YOESW    , ONLY : APAD     ,BPAD     ,RRAY     ,RSUN     ,
      &            RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,RSWCE    ,
      &            RSWCP    ,RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG    ,D
-      USE YOESW    , ONLY : APAD     ,BPAD     ,RRAY     ,RSUN     ,
-     &            RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,RSWCE    ,
-     &            RSWCP    ,RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG    ,D
 
 !      ----------------------------------------------------------------
 

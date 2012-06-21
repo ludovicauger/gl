@@ -41,7 +41,7 @@
       USE YOMDIM   , ONLY : NDLON    ,NFLEV
       USE YOMCMA   , ONLY : LECFIO
       USE YOMCMBDY , ONLY : NCMOMN   ,NCMOMF
-      USE YOMCT0   , ONLY : NTASKS   ,LELAM
+      USE YOMCT0   , ONLY : NTASKS   ,LELAM    ,LCASIG
       USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS   ,NULERR
       USE YOMCMDDR , ONLY : NCD1NUP
       USE YOMOBA   , ONLY : MOBDD1
@@ -61,7 +61,6 @@
 
       IMPLICIT LOGICAL (L)
 
-
       REAL      ZXCPU
       CHARACTER CLDAT*8, CLTIM*10, CLCONF*9
 
@@ -75,7 +74,6 @@
 !-----------------------------------------------------------------------
 !  - 1 -  Initialisation des statistiques liees a l'ebauche
 !         -------------------------------------------------
-
 
       IF ( LAEINC ) THEN
         CALL RDFPINC
@@ -101,7 +99,6 @@
 !  - 2 -  Chargement des observations en memoire centrale
 !         -----------------------------------------------
 
-
       CALL DATE_AND_TIME (CLDAT,CLTIM)
       ZXCPU = second()
       WRITE(NULERR,'(A2,A1,A2,A1,A2,A30)') CLTIM(1:2),':',CLTIM(3:4),
@@ -126,11 +123,9 @@
 !  - 3 -  Initialisations necessaires aux differentes analyses
 !         ----------------------------------------------------
 
-
 !  - 3.1 -  Lecture des namelists pour la selection des predicteurs
 
       CALL CANAMI
-      CALL CARTOI
 
 !  - 3.2 -  Initialisation des tableaux de calculs des statistiques imprimees
 
@@ -158,8 +153,7 @@
 
 !-----------------------------------------------------------------------
 !  - 4 -  Premier calcul des residus (avec toutes les interpolations)
-!         ------------------------------------------------------------
-
+!         -----------------------------------------------------------
 
       ICMOMF = NCMOMF
       IF ( LAEOMF ) THEN
@@ -174,6 +168,7 @@
           NRESECR = NCMOMF
         ENDIF
         LRESCPL = .TRUE.
+        LCASIG  = .TRUE.
 
         CALL CADAVR
 
@@ -199,7 +194,6 @@
 !  - 5 -  Allocation tableaux de travail pour checking et analyse.
 !         -------------------------------------------------------
 
-
       LLANA = LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR.
      &        LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAESST
       IF (LLANA) THEN
@@ -221,7 +215,6 @@
 !-----------------------------------------------------------------------
 !  - 6 -  Controle de la qualite des observations
 !         ---------------------------------------
-
 
 !  - 6.1 -  Controle de coherence spatiale
 
@@ -274,7 +267,6 @@
 !  - 7 -  Analyses
 !         --------
 
-
       IF ( LLANA .OR. LAEICS .OR. LAECDS ) THEN
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         ZXCPU = second()
@@ -290,7 +282,11 @@
         WRITE(NULOUT,9990) 'RCASIG    ', SIZE(RCASIG ), SHAPE(RCASIG )
         WRITE(NULOUT,*) '   '
 
-        CALL STEPO('0M1001AA0')
+        IF (.NOT.LELAM) THEN
+          CALL STEPO('0M1001AA0')
+        ELSE
+          CALL STEPO('0M2001AA0')
+        ENDIF
 
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A18)') CLTIM(1:2),':',
@@ -328,14 +324,13 @@
 !  - 8 -  Ecriture du fichier analyse
 !         ---------------------------
 
-
       IF ( LAEWIO ) THEN
         CALL CARCLI
         CLCONF(1:9) = 'A00000000'
         CALL STEPO(CLCONF)
       ELSE
         IF (LELAM) THEN
-          CALL ESPNORM(0)
+          CALL ESPNORMSM(0)
         ELSE
           CALL SPNORM(0)
         ENDIF
@@ -345,7 +340,6 @@
 !  - 9 -  Statistiques sur l'utilisation des observations
 !         et gestion des ecart-types d'erreur d'analyse
 !         -----------------------------------------------
-
 
       IF ( LAEPDS .OR. LAEUVT .OR. LAEHUM ) THEN
         CALL CAVIAR(4)
@@ -366,7 +360,6 @@
 !          rappel diurne de reservoir d'eau de surface
 !          -------------------------------------------
 
-
       IF ( LAEICS .AND. RLISWS.GT.0. ) THEN
         IF (IREPN.NE.1) CALL CAOHIS(.TRUE.,IREPN)
         ICOM=ICOM+1
@@ -384,7 +377,6 @@
 !  - 11 -  Second calcul des residus 
 !          -------------------------
 
-
       IF ( LAEOMN ) THEN
         CALL DATE_AND_TIME (CLDAT,CLTIM)
         ZXCPU = second()
@@ -393,6 +385,7 @@
 
         NRESECR = NCMOMN
         LRESCPL = .NOT.LAEOMF
+        LCASIG  = .NOT.LAEOMF
         CALL CADAVR
 
         CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -407,7 +400,6 @@
 !  - 12 -  Recopie des tableaux d'observations
 !          -----------------------------------
 
-
       NCMOMF=ICMOMF
       IF ( LAERFO .AND. LAEOBS .AND. LECFIO ) CALL CARCFO
       CALL FLUSH(NULOUT)
@@ -416,7 +408,6 @@
 !  - 13 -  Creation du fichier utilise pour la
 !          reecriture des codes qualite dans la BDM
 !          ----------------------------------------
-
 
       IF ( LAEFCQ .AND. LAEOBS .AND. LECFIO ) THEN
         CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -435,7 +426,6 @@
 !---------------------------------------------------------------------------
 !  - 14 -  Visualisation des obs. en fin d'analyse
 !          ---------------------------------------
-
 
       IF ( LAVISO ) THEN
         CALL CAVISO( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO ,

@@ -1,6 +1,6 @@
       SUBROUTINE ENDVPOS(CDCONF,KPCT,KSTGLO,
      &                LDMSLP,LDORO,LDGM,LDSP,LDFOL,
-     &                LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,
+     &                LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,LDWWS,
      &                KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,
      &                KLEVRHUM,KLEVSCVA,KLEVLWAT,KLEVSNOW,KLEVCLFR,
      &                KLEVDIVE,KLEVPSI ,KLEVTETA,KLEVTHPW,KLEVVVEL,
@@ -9,7 +9,7 @@
      &                KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,
      &                KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,
      &                KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,
-     &                KLEVUA16,
+     &                KLEVUA16,KLEVPDEP,KLEVVDIV,KLEVWVEL,
      &                KLVPUMOM,KLVPTEMP,KLVPGEOP,KLVPWIND,KLVPSHUM,
      &                KLVPRHUM,KLVPSCVA,KLVPLWAT,KLVPSNOW,KLVPCLFR,
      &                KLVPDIVE,KLVPPSI ,KLVPTETA,KLVPTHPW,KLVPVVEL,
@@ -18,7 +18,8 @@
      &                KLVPUA01,KLVPUA02,KLVPUA03,KLVPUA04,KLVPUA05,
      &                KLVPUA06,KLVPUA07,KLVPUA08,KLVPUA09,KLVPUA10,
      &                KLVPUA11,KLVPUA12,KLVPUA13,KLVPUA14,KLVPUA15,
-     &                KLVPUA16,KOPLEV,PXLEV)
+     &                KLVPUA16,KLVPPDEP,KLVPVDIV,KLVPWVEL,
+     &                KOPLEV,PXLEV)
 
 
       USE YOMDIM   , ONLY : NDGSAL   ,NFPASS   ,NFPXLEV  ,NFPDYNB
@@ -29,7 +30,8 @@
      &            NPCKFFPA ,NEXPBFPA ,LIOFPD   ,LIOFPA
       USE YOMAFPDS , ONLY : NFPALEV  ,NAFPOS   ,MFPUT2   ,MFPVT2   ,
      &            MFPTT2   ,MFPQT2   ,MFPWT2   ,MFPST2   ,MFPSVT2  ,
-     &            MFPSPT2  ,MFPAPT2  ,MFPUPT2
+     &            MFPSPT2  ,MFPAPT2  ,MFPUPT2  ,MFPPDE2  ,MFPVDI2  ,
+     &            MFPWVE2  ,MFPFI2
       USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
       USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
 
@@ -62,6 +64,7 @@
 !     LDSU3     : .TRUE. if pp of surface field nr 3
 !     LDSU4     : .TRUE. if pp of surface field nr 4
 !     LDSU5     : .TRUE. if pp of surface field nr 5
+!     LDWWS     : .TRUE. if pp of surface vertical velocity
 !     KLEVUMOM  : number of pp levels for U momentum
 !     KLEVVMOM  : number of pp levels for V momentum
 !     KLEVTEMP  : number of pp levels for temperature
@@ -79,7 +82,7 @@
 !     KLEVKHI   : number of pp levels for Stream function
 !     KLEVTETA  : number of pp levels for Potential temperature
 !     KLEVTHPW  : number of pp levels for theta'w
-!     KLEVVVEL  : number of pp levels for vertical velocity
+!     KLEVVVEL  : number of pp levels for vertical velocity omega
 !     KLEVEPTH  : number of pp levels for Equivalent potential temperature
 !     KLEVABSV  : number of pp levels for Absolute Vorticity
 !     KLEVSTDF  : number of pp levels for Stretching Deformation
@@ -103,6 +106,9 @@
 !     KLEVUA14  : number of pp levels for Upper air field nr 14
 !     KLEVUA15  : number of pp levels for Upper air field nr 15
 !     KLEVUA16  : number of pp levels for Upper air field nr 16
+!     KLEVPDEP  : number of pp levels for n.-h. pressure departur
+!     KLEVVDIV  : number of pp levels for vertical divergence  
+!     KLEVWVEL  : number of pp levels for true vertical velocity w
 !     KLVPUMOM  : level pointers for U momentum
 !     KLVPVMOM  : level pointers for V momentum
 !     KLVPTEMP  : level pointers for temperature
@@ -120,7 +126,7 @@
 !     KLVPKHI   : level pointers for Stream function
 !     KLVPTETA  : level pointers for Potential temperature
 !     KLVPTHPW  : level pointers for theta'w
-!     KLVPVVEL  : level pointers for vertical velocity
+!     KLVPVVEL  : level pointers for vertical velocity omega
 !     KLVPEPTH  : level pointers for Equivalent potential temperature
 !     KLVPABSV  : level pointers for Absolute Vorticity
 !     KLVPSTDF  : level pointers for Stretching Deformation
@@ -144,6 +150,9 @@
 !     KLVPUA14  : level pointers for Upper air field nr 14
 !     KLVPUA15  : level pointers for Upper air field nr 15
 !     KLVPUA16  : level pointers for Upper air field nr 16
+!     KLVPPDEP  : level pointers for n.-h. pressure departure
+!     KLVPVDIV  : level pointers for vertical divergence  
+!     KLVPWVEL  : level pointers for true vertical velocity w
 !     KOPLEV    : maximum number of post-processing levels
 !     PXLEV     : values of the post-processing levels
 
@@ -170,6 +179,7 @@
 !        ORIGINAL : 94-04-08
 !        Modified by K. YESSAD (MARCH 1997):
 !          - parallelisation of FULL-POS.
+!        97-06-02 R.El Khatib 3 NH fields
 !     ------------------------------------------------------------------
 #endif
 
@@ -182,7 +192,7 @@
 !     LLVMOM  : .TRUE. if V momentum                         pp is requested
 !     LLTEMP  : .TRUE. if temperature                        pp is requested
 !     LLGEOP  : .TRUE. if geopotential                       pp is requested
-!     LLVVEL  : .TRUE. if vertical velocity                  pp is requested
+!     LLVVEL  : .TRUE. if vertical velocity omega            pp is requested
 !     LLSHUM  : .TRUE. if specific humidity                  pp is requested
 !     LLRHUM  : .TRUE. if relative humidity                  pp is requested
 !     LLSCVA  : .TRUE. if passive scalar                     pp is requested
@@ -219,6 +229,9 @@
 !     LLUA14  : .TRUE. if upper air field nr 14              pp is requested
 !     LLUA15  : .TRUE. if upper air field nr 15              pp is requested
 !     LLUA16  : .TRUE. if upper air field nr 16              pp is requested
+!     LLPDEP  : .TRUE. if n.-h. pressure departure           pp is requested
+!     LLVDIV  : .TRUE. if vertical divergence                pp is requested
+!     LLWVEL  : .TRUE. if true vertical velocity w           pp is requested
 !     IGT2    : pointer of GT2 (input data)
 !     IDFP    : pointer of GDFP (output data)
 
@@ -235,6 +248,7 @@
       INTEGER KLVPTHPW(KLEVTHPW), KLVPVVEL(KLEVVVEL), KLVPEPTH(KLEVEPTH)
       INTEGER KLVPABSV(KLEVABSV), KLVPSTDF(KLEVSTDF), KLVPSHDF(KLEVSHDF)
       INTEGER KLVPPOTV(KLEVPOTV), KLVPWEPV(KLEVWEPV), KLVPVMOM(KLEVVMOM)
+      INTEGER KLVPPDEP(KLEVPDEP), KLVPVDIV(KLEVVDIV), KLVPWVEL(KLEVWVEL)
       INTEGER KLVPUA01(KLEVUA01), KLVPUA02(KLEVUA02), KLVPUA03(KLEVUA03)
       INTEGER KLVPUA04(KLEVUA04), KLVPUA05(KLEVUA05), KLVPUA06(KLEVUA06)
       INTEGER KLVPUA07(KLEVUA07), KLVPUA08(KLEVUA08), KLVPUA09(KLEVUA09)
@@ -304,7 +318,7 @@
         IFPROMA=1
         CALL CPVPOSPR(LLDIM,IDUM,IDFP,IFPROMA,LLFIT2,LLFIT3,LLUVDZ,
      &   LDMSLP,LDORO,LDGM,LDSP,LDFOL,
-     &   LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,
+     &   LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,LDWWS,
      &   KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,
      &   KLEVRHUM,KLEVSCVA,KLEVLWAT,KLEVSNOW,KLEVCLFR,
      &   KLEVDIVE,KLEVPSI ,KLEVTETA,KLEVTHPW,KLEVVVEL,
@@ -313,21 +327,22 @@
      &   KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,
      &   KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,
      &   KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,
-     &   KLEVUA16,
+     &   KLEVUA16,KLEVPDEP,KLEVVDIV,KLEVWVEL,
      &   LLUMOM,LLVMOM,LLTEMP,LLLWAT,LLSNOW,LLCLFR,LLGEOP,
      &   LLWIND,LLSHUM,LLRHUM,LLDIVE,LLVORT,LLPSI ,LLKHI ,
      &   LLTETA,LLTHPW,LLVVEL,LLEPTH,LLABSV,LLSTDF,LLSHDF,
      &   LLPOTV,LLWEPV,LLSCVA,LLPRES,LLUA01,LLUA02,LLUA03,
      &   LLUA04,LLUA05,LLUA06,LLUA07,LLUA08,LLUA09,LLUA10,
-     &   LLUA11,LLUA12,LLUA13,LLUA14,LLUA15,LLUA16,
-     &   IUPP,IVBB,ITPP,IQPP,IWPP,ISPP,IAPP,
-     &   IGEOP,IWIND,IHRL,ISVPP,IDIV,IVORB,IDIVB,IVOR,
-     &   IPSI,IKHIB,IPSIB,IKHI,ITETA,ITHPW,IVVEL,IEPTH,
-     &   IABSV,IABSB,ISTDF,ISHDF,IPOTV,IWEPV,ISEAP,IORO,
-     &   IGM,ISP,IFOL,IUAP,IUA01,IUA02,IUA03,IUA04,IUA05,
+     &   LLUA11,LLUA12,LLUA13,LLUA14,LLUA15,LLUA16,LLPDEP,
+     &   LLVDIV,LLWVEL,
+     &   IUPP ,IVBB ,ITPP ,IQPP ,IWPP ,ISPP ,IAPP ,IGEOP,
+     &   IWIND,IHRL ,ISVPP,IDIV ,IVORB,IDIVB,IVOR ,IPSI ,
+     &   IKHIB,IPSIB,IKHI ,ITETA,ITHPW,IVVEL,IEPTH,IABSV,
+     &   IABSB,ISTDF,ISHDF,IPOTV,IWEPV,ISEAP,IORO ,IGM  ,
+     &   ISP  ,IFOL ,IPRES,IUA01,IUA02,IUA03,IUA04,IUA05,
      &   IUA06,IUA07,IUA08,IUA09,IUA10,IUA11,IUA12,IUA13,
-     &   IUA14,IUA15,IUA16,
-     &   ISU01,ISU02,ISU03,ISU04,ISU05,
+     &   IUA14,IUA15,IUA16,IPDEP,IVDIV,IWVEL,
+     &   ISU01,ISU02,ISU03,ISU04,ISU05,IWWS,
      &   IFLDGT1,IFLDPDG,ISPAFP,ISPDFP,ISPBFP,IFLDGT0,IFLDYN,
      &   IAVECFP,IBVECFP,IASCAFP,IBSCAFP,ILEI,ILED,
      &   IAUX3FP,IGT03FP,.FALSE.)
@@ -354,39 +369,42 @@
         ENDIF
         CALL ENDPOS(NFPROMAL,IST,IEND,ILEV,NFPASS,KOPLEV,PXLEV,NFPALEV,
      &   LLUMOM,LLTEMP,LLSHUM,LLLWAT,LLSNOW,LLSCVA,LLPRES,
-     &   LDSP,LLCLFR,LLGEOP,LLWIND,LLTETA,LLTHPW,LLRHUM,
+     &   LDSP  ,LLCLFR,LLGEOP,LLWIND,LLTETA,LLTHPW,LLRHUM,
      &   LLEPTH,LLUA01,LLUA02,LLUA03,LLUA04,LLUA05,LLUA06,
      &   LLUA07,LLUA08,LLUA09,LLUA10,LLUA11,LLUA12,LLUA13,
-     &   LLUA14,LLUA15,LLUA16,
+     &   LLUA14,LLUA15,LLUA16,LLPDEP,LLVDIV,LLWVEL,
      &   KLEVUMOM,KLEVTEMP,KLEVSHUM,KLEVLWAT,KLEVSNOW,
      &   KLEVSCVA,KLEVPRES,KLEVCLFR,KLEVGEOP,KLEVWIND,
-     &   KLEVTETA,KLEVTHPW,KLEVRHUM,KLEVEPTH,
+     &   KLEVTETA,KLEVTHPW,KLEVRHUM,KLEVEPTH,KLEVWVEL,
      &   KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,
      &   KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,
      &   KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,
-     &   KLEVUA16,
+     &   KLEVUA16,KLEVPDEP,KLEVVDIV,
      &   KLVPUMOM,KLVPTEMP,KLVPSHUM,KLVPLWAT,KLVPSNOW,
      &   KLVPSCVA,KLVPPRES,KLVPCLFR,KLVPGEOP,KLVPWIND,
-     &   KLVPTETA,KLVPTHPW,KLVPRHUM,KLVPEPTH,
+     &   KLVPTETA,KLVPTHPW,KLVPRHUM,KLVPEPTH,KLVPWVEL,
      &   KLVPUA01,KLVPUA02,KLVPUA03,KLVPUA04,KLVPUA05,
      &   KLVPUA06,KLVPUA07,KLVPUA08,KLVPUA09,KLVPUA10,
      &   KLVPUA11,KLVPUA12,KLVPUA13,KLVPUA14,KLVPUA15,
-     &   KLVPUA16,
-     &   ZGT2(1,MFPUT2), ZGT2(1,MFPVT2), ZGT2(1,MFPTT2),
-     &   ZGT2(1,MFPQT2), ZGT2(1,MFPWT2), ZGT2(1,MFPST2),
+     &   KLVPUA16,KLVPPDEP,KLVPVDIV,
+     &   ZGT2(1,MFPUT2) ,ZGT2(1,MFPVT2) ,ZGT2(1,MFPTT2) ,
+     &   ZGT2(1,MFPQT2) ,ZGT2(1,MFPWT2) ,ZGT2(1,MFPST2) ,
      &   ZGT2(1,MFPSVT2),ZGT2(1,MFPUPT2),ZGT2(1,MFPSPT2),
-     &   ZGT2(1,MFPAPT2),
-     &   ZDFP(1,IUPP), ZDFP(1,IVBB), ZDFP(1,ITPP), 
-     &   ZDFP(1,IQPP), ZDFP(1,IWPP), ZDFP(1,ISPP), ZSVPP,
-     &   ZDFP(1,IUAP), ZDFP(1,ISP),  ZDFP(1,IAPP),
-     &   ZDFP(1,IGEOP),ZDFP(1,IWIND),ZDFP(1,ITETA),
-     &   ZDFP(1,ITHPW),ZDFP(1,IHRL), ZDFP(1,IEPTH),
-     &   ZDFP(1,IUA01),ZDFP(1,IUA02),ZDFP(1,IUA03),
-     &   ZDFP(1,IUA04),ZDFP(1,IUA05),ZDFP(1,IUA06),
-     &   ZDFP(1,IUA07),ZDFP(1,IUA08),ZDFP(1,IUA09),
-     &   ZDFP(1,IUA10),ZDFP(1,IUA11),ZDFP(1,IUA12),
-     &   ZDFP(1,IUA13),ZDFP(1,IUA14),ZDFP(1,IUA15),
-     &   ZDFP(1,IUA16),ZVALH,ZVBH,ZOROG)
+     &   ZGT2(1,MFPAPT2),ZGT2(1,MFPPDE2),ZGT2(1,MFPVDI2),
+     &   ZGT2(1,MFPWVE2),ZGT2(1,MFPFI2 ),
+     &   ZDFP(1,IUPP) ,ZDFP(1,IVBB) ,ZDFP(1,ITPP) ,
+     &   ZDFP(1,IQPP) ,ZDFP(1,IWPP) ,ZDFP(1,ISPP) ,
+     &   ZSVPP        ,ZDFP(1,IPRES),ZDFP(1,ISP)  ,
+     &   ZDFP(1,IAPP) ,ZDFP(1,IGEOP),ZDFP(1,IWIND),
+     &   ZDFP(1,ITETA),ZDFP(1,ITHPW),ZDFP(1,IHRL) ,
+     &   ZDFP(1,IEPTH),ZDFP(1,IUA01),ZDFP(1,IUA02),
+     &   ZDFP(1,IUA03),ZDFP(1,IUA04),ZDFP(1,IUA05),
+     &   ZDFP(1,IUA06),ZDFP(1,IUA07),ZDFP(1,IUA08),
+     &   ZDFP(1,IUA09),ZDFP(1,IUA10),ZDFP(1,IUA11),
+     &   ZDFP(1,IUA12),ZDFP(1,IUA13),ZDFP(1,IUA14),
+     &   ZDFP(1,IUA15),ZDFP(1,IUA16),ZDFP(1,IPDEP),
+     &   ZDFP(1,IVDIV),ZDFP(1,IWVEL),
+     &   ZVALH,ZVBH,ZOROG)
 
         IP=0
         DO JVAR=1,NFPASS
@@ -403,7 +421,7 @@
         IF (LDMSLP.OR.LDORO.OR.LDGM.OR.LDFOL.OR.LDSU1.OR.LDSU2.OR.LDSU3
      &   .OR.LDSU4.OR.LDSU5.OR.LLVVEL.OR.LLDIVE.OR.LLVORT.OR.LLPSI.OR.
      &   LLKHI.OR.LLABSV.OR.LLSTDF.OR.LLSHDF.OR.LLPOTV.OR.LLWEPV
-     &   ) THEN
+     &   .OR.LDWWS) THEN
           CALL ABOR1 ('INTERNAL ERROR IN ENDVPOS')
         ENDIF
 

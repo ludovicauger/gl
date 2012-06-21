@@ -11,7 +11,7 @@
      &            SP7S     ,SP7SPD   ,SP7SVD   ,SPSV     ,SP5SV    ,
      &            SP7SV    ,SPD2D    ,SPSP     ,SP5D2D   ,SP5SP    ,
      &            SP7D2D   ,SP7SP    ,SPC2D    ,SPOR     ,SP5C2D   ,
-     &            SP5OR    ,SP7C2D   ,SP7OR
+     &            SP5OR    ,SP7C2D   ,SP7OR    ,SPEVELT1
       USE YOMLAP   , ONLY : NSPINDXG ,NVAINDX  ,NSPNSUM
       USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7
 
@@ -96,6 +96,7 @@
       IF (ASSOCIATED(SPSVD    )) NULLIFY(SPSVD)
       IF (ASSOCIATED(SPD2D    )) NULLIFY(SPD2D)
       IF (ASSOCIATED(SPSP     )) NULLIFY(SPSP)
+      IF (ASSOCIATED(SPEVELT1 )) NULLIFY(SPEVELT1)
       IF (ASSOCIATED(SPC2D    )) NULLIFY(SPC2D)
       IF (ASSOCIATED(SPOR     )) NULLIFY(SPOR)
 

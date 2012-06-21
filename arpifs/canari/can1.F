@@ -85,7 +85,7 @@
 
       IF ( LELAM ) THEN
         CALL ELSAC
-        CALL ESPNORM(0)
+        CALL ESPNORMSM(0)
       ELSE
         IKFILE = 0
         CALL SUINIF(IKFILE)
@@ -114,7 +114,7 @@
       CALL CANARI
 
       IF ( LELAM ) THEN
-        CALL ESPNORM(0)
+        CALL ESPNORMSM(0)
       ELSE
         CALL SPNORM(0)
       ENDIF

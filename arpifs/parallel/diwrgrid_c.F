@@ -6,7 +6,7 @@
      &            NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV
       USE YOMMPI   , ONLY : MREALT
 
 #ifdef DOC
@@ -40,7 +40,7 @@
 
 !     Modifications.
 !     --------------
-
+!        Modified : 97-12-08 R. El Khatib NPRINTLEV
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -59,9 +59,11 @@
           ITAG=MTAGDISTGP+KNUM*KIOPROC*NPROC+MYPROC
           IF(NPROC.GT.1)THEN
             CALL MPE_SEND(PREAL,ILEN,MREALT,KIOPROC,ITAG,0,0,0,IERR)
-            WRITE(NULOUT,*) 'DIWRGRID : send gridpoint field',
+            IF (NPRINTLEV.EQ.2) THEN
+              WRITE(NULOUT,*) 'DIWRGRID : send gridpoint field',
      &       ' num ',KNUM,' from ',MYPROC,' to ',KIOPROC,
      &       ' with tag ',ITAG
+            ENDIF
             IF (IERR.LT.0) CALL ABOR1('DIWRGRID: ERROR IN MPE_SEND')
           ENDIF
         ENDIF
@@ -79,9 +81,11 @@
             IF (NPRCIDS(IRCV).NE.KIOPROC) THEN
               CALL MPE_RECV(ZFLD,ILENB,MREALT,NPRCIDS(IRCV),ITAG,0,0,
      &         0,ILENR,ISENDER,ITAGR,IERR)
-              WRITE(NULOUT,*) 'DIWRGRID : recv gridpoint field',
+              IF (NPRINTLEV.EQ.2) THEN
+                WRITE(NULOUT,*) 'DIWRGRID : recv gridpoint field',
      &         ' num ',KNUM,' from ',ISENDER,' to ',KIOPROC,
      &         ' with tag ',ITAGR
+              ENDIF
               IF (IERR.LT.0) CALL ABOR1('DIWRGRID: ERROR IN MPE_RECV')
             ELSE
               DO J=1,NGPTOT

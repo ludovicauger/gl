@@ -7,8 +7,9 @@
      &            LRNUMX   ,L2PHYS   ,LANALYS  ,LCVRA    ,LGWD     ,
      &            LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,
      &            LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,
-     &            LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LSTRA    ,
-     &            LSTRAS   ,LSUCV    ,LSUST    ,LTHERMO  ,LVDIF    ,
+     &            LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,
+     &            LSTRA    ,LSTRAS   ,LSUCV    ,LSUST    ,LTHERMO  ,
+     &            LVDIF    ,
      &            LTCOEFK  ,LTCVIMP  ,LTDIFUS  ,LTDRAC   ,LTDRAG   ,
      &            LTDRME   ,LTDRO    ,LTDROV   ,LTHMT    ,LTNEBC   ,
      &            LTNEBR   ,LTNEBT   ,LTOZONE  ,LTPLUIE  ,LTPLUIS  ,
@@ -102,6 +103,7 @@
 !        Modified by F. Rabier    : 96-09-25 Full physics set-up for 801 job
 !        Modified by G. Hello     : 97-07-31 Full MF physics set-up for 801
 !        Modified by M. Deque     : 97-05-25 Frozen FMR
+!        Modified by E.Bazile     : 97-11-18 Soil freezing (LFGEL)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -147,6 +149,7 @@
       LSFHYD=.FALSE.
       LSNV=.FALSE.
       LSOLV=.FALSE.
+      LFGEL=.FALSE.
       LSTRA=.FALSE.
       LSTRAS=.FALSE.
       LSUCV=.FALSE.
@@ -471,14 +474,14 @@
      &     ,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/
      &     ,'' LVDIF = '',L5,'' LNEBCO = '',L5,'' LNEBT = '',L5,/
      &     ,'' LRRMES = '',L5,'' LOZONE = '',L5,'' LNEBR = '',L5,/
-     &     ,'' LSNV = '',L5,'' LNEBN = '',L5,/
-     &     ,'' LSOLV = '',L5,'' LSTRAS = '',L5,'' LSUCV = '',L5,/
+     &     ,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/
+     &     ,'' LNEBN = '',L5,'' LSTRAS = '',L5,'' LSUCV = '',L5,/
      &     ,'' LSUST   = '',L5,'' LGWDC  = '',L5,'' LRAYFM = '',L5
      &     ,'' LRAYFM15= '',L5
      &     )')
      & LANALYS,LCVRA,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,
-     & LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LNEBN,
-     & LSOLV,LSTRAS,LSUCV,LSUST,LGWDC,
+     & LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,
+     & LNEBN,LSTRAS,LSUCV,LSUST,LGWDC,
      & LRAYFM,LRAYFM15
       WRITE(UNIT=KULOUT,FMT='('' LTNEBR = '',L5,'' LTCOEFK = '',L5
      &     ,'' LTCVIMP = '',L5,'' LTDIFUS = '',L5,'' LTDRAG = '',L5

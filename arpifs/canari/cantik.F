@@ -9,8 +9,6 @@
 !  ----------------
 !  Sous-programme amont : CANARI
 !  --------------------
-!  COMMON utilises      :
-!  ---------------       
 !-----------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP
@@ -28,7 +26,6 @@
       USE YOMANCS  , ONLY : RMDI
 
       IMPLICIT LOGICAL (L)
-
 
       CHARACTER CLONE(0:JPNVX)*14,CLLINO(JPNOTP,7)*9
       INTEGER   IWTOT(JPNOTP,0:JPNVX), IWCOR(JPNOTP,0:JPNVX)
@@ -98,13 +95,12 @@
 !         et calculs divers
 !         -------------------------------------------------
 
-
       DO JT = 1 , JPNOTP
-        IF ( MNBOTP(JT).EQ.0 ) GOTO 105
+        IF ( MNBOTP(JT).EQ.0 ) CYCLE
 
         DO JO = 1 , MNBOTP(JT)
           IADO   = MOBPNT( MPROTP(JT) + JO )
-          IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) GOTO 102
+          IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
           ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
           ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
           INBWAG = INTREA(ROBSAR(IADO+NCMNLV))
@@ -144,7 +140,6 @@
 
 !  ecriture du code final au niveau parametre
 !  ------------------------------------------
-
             IFLAG = 0
             IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFCO)
             IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFPC)
@@ -216,7 +211,6 @@
 
 !  saisie des nombres de parametres a ne pas utiliser (liste noire)
 !  ----------------------------------------------------------------
-
             ELSE
 
               IF ( IPAR.EQ.1 ) THEN
@@ -240,7 +234,6 @@
           ENDDO
 
           IOBSLN(JT) = IOBSLN(JT) + IOLN
-  102     continue
         ENDDO
 
         DO J1 = 0 , JPNVX
@@ -272,7 +265,6 @@
           IINCW5(J1) = IINCW5(J1) + IWCQ5(JT,J1)
         ENDDO
 
-  105   continue
       ENDDO
 
       DO J1 = 0 , JPNVX
@@ -299,7 +291,6 @@
 !-----------------------------------------------------------------------
 !  - 2 -  Impressions
 !         -----------
-
 
       WRITE (NULOUT,301)
 
@@ -328,7 +319,6 @@
 !--------------------------------------------------------------------
 !  - 3 -  Formats
 !         -------
-
 
  301  FORMAT(/,'  **********************************************',
      &       '******************',/,'  *  Statistiques sur les ob',

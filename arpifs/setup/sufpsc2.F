@@ -60,6 +60,8 @@
 !      R. El Khatib : 95-11-08   initialisation of NFPROMA
 !      Modified by K. YESSAD (MARCH 1997): 
 !          - parallelisation of FULL-POS.
+!      Modified by N. WEDI (SUMMER 1997): corrections of bugs in the DM code.
+!      Modified by V. SARAVANE (OCT 1997): some optimisations.
 !     ------------------------------------------------------------------
 #endif
 
@@ -72,6 +74,7 @@
 !     IBIG   : index of the biggest pp. row
 !     IMEAN  : mean size of non-empty pp. rows
 !     ISTDEV : standard deviation from mean size of non-empty pp. rows
+!     IFPMYBLK(i): block of the point number i.
 
       INTEGER, ALLOCATABLE :: IGL1(:)
       INTEGER, ALLOCATABLE :: IGL2(:)
@@ -79,6 +82,7 @@
       REAL,    ALLOCATABLE :: ZGL2(:)
       REAL,    ALLOCATABLE :: ZLATI(:)
       INTEGER ISMALL(1), IBIG(1)
+      INTEGER :: IFPMYBLK(NFPRGPL)
 
 !     ------------------------------------------------------------------
 
@@ -103,7 +107,7 @@
           IGLNNN=1
           IGLXXX=NDGL
         ENDIF
-!     Allocate local arrays:
+!       Allocate local arrays:
         ALLOCATE(IGL1(ISLBRN:ISLBRX))
         ALLOCATE(IGL2(ISLBRN:ISLBRX))
         ALLOCATE(ZGL1(ISLBRN:ISLBRX))
@@ -167,17 +171,19 @@
           ENDDO
         ENDIF
 
-        DO JJP=1,NFPRGPL
-          DO JSLBR=ISLBRN,ISLBRX
-            INCR=NSLBCT(3,JSLBR)
-     &       *NINT(MAX(0.,SIGN(1.,(ZGL1(JSLBR)-RFPLA(JJP))
-     &       *(RFPLA(JJP)-ZGL2(JSLBR)))))
-            NFPLENR(JSLBR)=NFPLENR(JSLBR)+INCR
-            IF (INCR.EQ.1) THEN
-              GO TO 299
+        IFPMYBLK=-999
+        DO JSLBR=ISLBRN,ISLBRX
+          DO JJP=1,NFPRGPL
+            IF (IFPMYBLK(JJP).EQ.-999) THEN
+              INCR=NSLBCT(3,JSLBR)
+     &         *NINT(MAX(0.,SIGN(1.,(ZGL1(JSLBR)-RFPLA(JJP))
+     &         *(RFPLA(JJP)-ZGL2(JSLBR)))))
+              IF (INCR.EQ.1) THEN
+                NFPLENR(JSLBR)=NFPLENR(JSLBR)+INCR
+                IFPMYBLK(JJP)=JSLBR
+              ENDIF
             ENDIF
           ENDDO
- 299      CONTINUE
         ENDDO
 
         DEALLOCATE(IGL1)

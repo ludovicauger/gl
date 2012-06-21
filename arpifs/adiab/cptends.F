@@ -5,11 +5,11 @@
      & PFRSO, PFRTH,
 ! - INPUT 1D .
      & PALBNS1 ,PCT, PC1, PC2,
-     & PFCHSP, PFCLL, PFCLN, PFCS,
-     & PFEVL, PFEVN, PFEVV , PFLWSP, PFONTE, PFTR,
+     & PFCHSP, PFCLL, PFCLN, PFCS, PFEVL, PFEVN, 
+     & PFEVV , PFGEL, PFLWSP, PFONTE, PFTR,
      & PITM, PRHONS1, PRUISL, PRUISP, PRUISS, PSNS1, PVEG,
 ! - OUTPUT 1D .
-     & PTDTS, PTDTP, PTDWS, PTDWP, PTDWL, PTDSNS,
+     & PTDTS, PTDTP, PTDWS, PTDWP, PTDWPI, PTDWL, PTDSNS,
      & PTDALBNS, PTDRHONS )
 !****
 !     ------------------------------------------------------------------
@@ -25,6 +25,7 @@
 !          - LA TEMPERATURE PROFONDE
 !          - LE RESERVOIR SUPERFICIEL
 !          - LE RESERVOIR PROFOND
+!          - LE RESERVOIR PROFOND DE GLACE
 !          - LE RESERVOIR D'INTERCEPTION ( DANS LE CAS LSOLV )
 !          - LE RESERVOIR DE NEIGE
 !          - L'ALBEDO DE LA NEIGE
@@ -59,6 +60,7 @@
 !                     (DANS L HYPOTHSE OU PS NE VARIE PAS)
 !       PFEVL,PFEVN : EVAPORATION DES RESERVOIRS EAU ET NEIGE
 !       PFEVV  : FLUX D'EVAPOTRANSPIRATION (LSOLV).
+!       PFGEL  : FLUX DE GEL DE L EAU DU SOL (LSOLV et LFGEL).
 !       PFLWSP (IDEM): FLUX D EAU DANS LE SOL
 !       PFONTE (KPROMA): FLUX DE FONTE DE NEIGE
 !       PFTR   : FLUX DE TRANSPIRATION (LSOLV).
@@ -73,7 +75,7 @@
 !     --------------------
 !       CONSTANTES UNIVERSELLES =  COMMON /YOMCST/ : RDAY,RLMLT
 !       PROPRIETES DU SOL       =  COMMON /YOMPHY1/: RTINER
-!       LOGIQUES DE LA PHYSIQUE =  COMMON /YOMPHY/ : LSOLV,LNEIGE
+!       LOGIQUES DE LA PHYSIQUE =  COMMON /YOMPHY/ : LSOLV,LNEIGE,LFGEL
 
 !     SORTIES
 !     -------
@@ -81,6 +83,7 @@
 !          PTDTP(IDEM,KCSS) :    "     "   SUR LA TEMPERATURE PROFONDE
 !          PTDWS(IDEM) :    "     "   SUR LE RESERVOIR D'EAU SUPERFICIEL
 !          PTDWP(IDEM) :    "     "   SUR LE RESERVOIR D'EAU PROFOND
+!          PTDWPI(IDEM):    "     "   SUR LE RESERVOIR D'EAU PROFOND GELE
 !          PTDWL(IDEM) :    "     "   SUR LE RESERVOIR D'EAU D'INTERCEPTION
 !                                         SI LSOLV
 !          PTDSNS(IDEM):    "     "   SUR LE RESERVOIR DE NEIGE (LNEIGE)
@@ -98,10 +101,11 @@
 !          95-09 modif de l'interception foliaire - M. Deque 
 !          95-12 modif de l'evolution albedo/densite neige - M. Deque 
 !          97-02 soil inertia: PCT used also in .NOT.LSOLV case. - J.M. Piriou.
+!          97-12 Gel de l'eau du sol. - E. Bazile
 
 
       USE YOMCST   , ONLY : RDAY     ,RLMLT
-      USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV
+      USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
       USE YOMPHY1  , ONLY : SODELX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,
      &            RTINER   ,TOEXP    ,TOLIN    ,WNEW
       USE YOMPHY0  , ONLY : USUPRC
@@ -114,13 +118,13 @@
      & PFRSO (KPROMA,0:KFLEV), PFRTH (KPROMA,0:KFLEV)
       REAL PALBNS1(KPROMA),PCT(KPROMA),PC1(KPROMA),PC2(KPROMA),
      & PFCHSP(KPROMA,KCSS),
-     & PFCLL(KPROMA),PFCLN(KPROMA),PFCS(KPROMA),
+     & PFCLL(KPROMA),PFCLN(KPROMA),PFCS(KPROMA),PFGEL(KPROMA),
      & PFEVL(KPROMA),PFEVN(KPROMA),PFEVV(KPROMA),PFLWSP(KPROMA),
      & PFONTE(KPROMA),PFTR(KPROMA),PITM(KPROMA),
      & PRHONS1(KPROMA),PRUISL(KPROMA),
      & PRUISP(KPROMA),PRUISS(KPROMA),PSNS1(KPROMA),PVEG(KPROMA)
       REAL PTDTS(KPROMA),PTDTP(KPROMA,KCSS),
-     & PTDWS(KPROMA),PTDWP(KPROMA),
+     & PTDWS(KPROMA),PTDWP(KPROMA),PTDWPI(KPROMA),
      & PTDWL(KPROMA),PTDSNS(KPROMA),
      & PTDALBNS(KPROMA),PTDRHONS(KPROMA)
 
@@ -155,7 +159,7 @@
 
           PTDTS(JROF) = PITM(JROF) * PCT(JROF) * ( PFRSO(JROF,KFLEV) +
      &     PFRTH(JROF,KFLEV) + PFCS(JROF) + PFCLL(JROF) + PFCLN(JROF) -
-     &     PFCHSP(JROF,1) - RLMLT * PFONTE(JROF) )
+     &     PFCHSP(JROF,1) - RLMLT * ( PFONTE(JROF)-PFGEL(JROF)) )
 
 !     ... DU RESERVOIR D'INTERCEPTION:
 !     --------------------------------
@@ -177,10 +181,15 @@
 !     ... DU RESERVOIR PROFOND :
 !     -------------------------
 
-          PTDWP(JROF) = PITM(JROF) * ( ZBFLO+PFTR(JROF)-PRUISP(JROF) )
+          PTDWP(JROF) = PITM(JROF) * 
+     &     ( ZBFLO+PFTR(JROF)-PRUISP(JROF) - PFGEL(JROF) )
+
+!     ... DU RESERVOIR PROFOND :
+!     -------------------------
+
+	  IF (LFGEL) PTDWPI(JROF) = PITM(JROF) *  PFGEL(JROF)
 
         ENDDO
-
       ELSE
 
 !        ROUTINE ACDRO ACTIVE

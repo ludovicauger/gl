@@ -32,9 +32,10 @@
      &            LMESSP   ,LIOSPEC  ,LIOSPBUF ,LBACKG   ,LMINIM   ,
      &            LSCREEN  ,LCOMTIM  ,LREFOUT  ,LIOSSU   ,LIOSCF   ,
      &            LIOSXF   ,LIOSUA   ,LGPOROG  ,LRFRIC   ,LALLOPR  ,
-     &            LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC
+     &            LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,
+     &            LCASIG   ,LRUBC
       USE YOMCT0B  , ONLY : LECMWF
-      USE YOMFPC   , ONLY : CFPFMT
+      USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
 
 #ifdef DOC
 
@@ -112,19 +113,22 @@
 !        M. Tolstykh : (OCT 1996) Fourier space horizontal diffusion.
 !        C. Temperton  :96-10-23 Two-time-level scheme becomes default
 !        G. Radnoti:   (DEC 1996) Spectral blending for ALADIN
+!        R. El Khatib  :97-06-02 3 NH fields
+!        M. Siroka :   97-11-13 : protect LTREC and LWRTC in lam case
+!        P. Le Moigne: 97-10-24   setup of LELAM
 !     ------------------------------------------------------------------
 #endif
 
       IMPLICIT LOGICAL(L)
+
 #include "namct0.h"
 
 !      ----------------------------------------------------------------
-
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
-
 !     1.1 Set implicit default values
+
       NCONF=1
 
 !     Model
@@ -133,12 +137,12 @@
         LRPLANE=CFPFMT.EQ.'LELAM'
       ELSE
         IF (NARGS.NE.0) THEN
+          LELAM=LUELAM
           IF (LELAM) THEN
             LRPLANE=SIGN(1,INT(UGEMU(10))).EQ.1
           ELSE
             LRPLANE=.FALSE.
           ENDIF
-          LRPLANE=LUELAM
         ELSE
           LELAM  =.FALSE.
           LRPLANE=.FALSE.
@@ -210,8 +214,6 @@
       ENDIF
 
 ! Spectral blending for Aladin
-
-
       LBLEND=.FALSE.
       NI0=22
       NI1=42
@@ -244,6 +246,7 @@
         LSITRIC=.FALSE.
         LRFRIC=.FALSE.
         LNHDYN=.FALSE.
+        LRUBC =.FALSE.
         LOBSC1=.FALSE.
         LOBS  =.FALSE.
         IF(NUCONF.EQ.2) THEN
@@ -424,6 +427,7 @@
         LSITRIC=.FALSE.
         LRFRIC=.FALSE.
         LNHDYN=.FALSE.
+        LRUBC =.FALSE.
         LARPEGEF=.TRUE.
         LAPRXPK=.FALSE.
         LFBDAP=.TRUE.
@@ -663,13 +667,11 @@
 
       LRETC=.FALSE.
       LWRTC=.FALSE.
-
+      LCASIG=.FALSE.
 
 !      ----------------------------------------------------------------
-
 !*       2.    Modifies default values.
-!              ------------------------
-
+!              -----------------------
 
 !        2.1   Read namelist
 
@@ -744,6 +746,9 @@
 
 !        2.3   Reset values and test
 
+      IF (.NOT.LECMWF.AND..NOT.LFPOS) THEN
+        CNPPATH=' '
+      ENDIF
       ZUNIT=3600.
       IF ((UTSTEP.GT.0.).AND.(NFRPOS.LT.0)) THEN
         NFRPOS=NINT((REAL(-NFRPOS)*ZUNIT)/UTSTEP)
@@ -775,6 +780,16 @@
         LSLAG=.FALSE.
         LFPOS=.TRUE.
         CTYPE='an'
+        IF (LFPNHPD.AND.LFPNHVD) THEN
+          LNHDYN=.TRUE.
+        ELSEIF (LFPNHPD.OR.LFPNHVD) THEN
+          IF (LFPNHPD) THEN
+            WRITE (KULOUT,*) 'VERTICAL DIVERGENCE MISSING IN REQUEST'
+          ELSE
+            WRITE (KULOUT,*) 'PRESSURE DEPARTURE MISSING IN REQUEST'
+          ENDIF
+          CALL ABOR1('SUCT0: ABOR1 CALLED')
+        ENDIF
       ENDIF
       IF ( NCONF.NE.101 .AND. NCONF.NE.131 .AND. NCONF.NE.151
      &                                     .AND. NCONF.NE.701 ) THEN
@@ -848,6 +863,12 @@
         CALL ABOR1('SUCT0: ABOR1 CALLED')
       ENDIF
 
+      IF ((LELAM.OR.LRPLANE).AND.(LRETC.OR.LWRTC)) THEN
+        WRITE (KULOUT,*) 'SUCT0: transform of radiation
+     &    coefficients not yet coded for plane geometry.'
+        CALL ABOR1('SUCT0: ABOR1 CALLED')
+      ENDIF
+
       IF (LMESSP) THEN
         LCRAYPVP=.FALSE.
       ENDIF
@@ -898,9 +919,8 @@
       ENDIF
 
 !      -----------------------------------------------------------
-
 !*       3.    Print final values.
-!              -------------------
+!              ------------------
 
       WRITE(UNIT=KULOUT,FMT='('' COMMON YOMCT0B '')')
       WRITE(UNIT=KULOUT,FMT='('' LECMWF = '',L2)') LECMWF
@@ -919,7 +939,8 @@
       WRITE(UNIT=KULOUT,FMT='('' LSEPPH = '',L2,'' LFROG = '',L2
      &     ,'' LSLAG = '',L2,'' LRPOLE = '',L2,'' LMULC2 = '',L2)')
      & LSEPPH,LFROG ,LSLAG,LRPOLE,LMULC2
-      WRITE(UNIT=KULOUT,FMT='('' LCUD = '',L2)') LCUD
+      WRITE(UNIT=KULOUT,FMT='('' LCUD = '',L2,'' LRUBC = '',L2)') 
+     &      LCUD,LRUBC
       WRITE(UNIT=KULOUT,FMT='('' LSPRT = '',L2,'' LNHDYN = '',L2
      &     ,'' LTWOTL = '',L2,'' LRFRIC = '',L2)')
      &      LSPRT,LNHDYN,LTWOTL,LRFRIC
@@ -952,7 +973,7 @@
      & ,NPOSTS(0),(NPOSTS(J),J=1,ABS(NPOSTS(0)))
       WRITE(KULOUT,*) ' NPISPS =  '
      & ,NPISPS(0),(NPISPS(J),J=1,ABS(NPISPS(0)))
-      WRITE(KULOUT,*) ' HISTS =  '
+      WRITE(KULOUT,*) ' NHISTS =  '
      & ,NHISTS(0),(NHISTS(J),J=1,ABS(NHISTS(0)))
       WRITE(KULOUT,*) ' NGDITS =  '
      & ,NGDITS(0),(NGDITS(J),J=1,ABS(NGDITS(0)))
@@ -969,12 +990,12 @@
       WRITE(KULOUT,*) ' NMASSCONS = '
      & ,NMASSCONS(0),(NMASSCONS(J),J=1,ABS(NMASSCONS(0)))
 
-      WRITE(UNIT=KULOUT,FMT='('' LCANARI= '',L2
+      WRITE(UNIT=KULOUT,FMT='('' LCANARI= '',L2,'' LCASIG= '',L2
      &     ,'' LGUESS = '',L2,'' LOBSC1 = '',L2
      &     ,'' LOBSREF= '',L2,'' LOBS = '',L2
      &     ,'' LOBSIO = '',L2,'' LSIMOB = '',L2
      &     ,'' LADJORO= '',L2,'' LTRAJ = '',L2,'' LTRAJGG  = '',L2)')
-     & LCANARI,LGUESS,LOBSC1,LOBSREF,LOBS  ,LOBSIO,LSIMOB
+     & LCANARI,LCASIG,LGUESS,LOBSC1,LOBSREF,LOBS,LOBSIO,LSIMOB
      &,LADJORO,LTRAJ,LTRAJGG
       WRITE(UNIT=KULOUT,FMT='('' LSCREEN = '',L2,'' LBACKG = '',L2
      &     ,'' LMINIM = '',L2)') LSCREEN,LBACKG,LMINIM
@@ -1027,6 +1048,5 @@
       ENDIF
 
 !     ------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE SUCT0

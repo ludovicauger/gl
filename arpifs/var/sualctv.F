@@ -49,11 +49,13 @@
 !     F.Bouttier   96-01-15 : Remove VATRA from variational jobs
 !     L.Isaksen    96-02-20 : Message Passing option added
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
+!     M.Siroka     97-11-02 : Folloving PLM - mods for LELAM
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFD2D    ,NSMAX    ,
-     &            NS3D     ,NS2D
-      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LALLOPR
+     &            NS3D     ,NS2D     ,NSEFRE
+      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LALLOPR  ,
+     &                      LELAM
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMSENS  , ONLY : LOROCTV
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
@@ -61,6 +63,7 @@
      &            NOBPAC   ,NVA3D    ,NVA2D    ,VAZX     ,VAZG     ,
      &            RCOVK    ,VKAH     ,VKAR     ,VKAZ     ,VKWEI    ,
      &            SCALP    ,SCALPSQRT
+      USE YEMCVA   , ONLY : NVA1D
 
       IMPLICIT LOGICAL(L)
 #include "namcva.h"
@@ -76,6 +79,10 @@
       IF(LLP)WRITE(IU,9) 'NVA3D    ',SIZE(NVA3D    ),SHAPE(NVA3D    )
       ALLOCATE(NVA2D(NS2D))
       IF(LLP)WRITE(IU,9) 'NVA2D    ',SIZE(NVA2D    ),SHAPE(NVA2D    )
+      IF (LELAM) THEN
+        ALLOCATE(NVA1D(2,NFLEVG))
+        WRITE(NULOUT,9) 'NVA1D    ',SIZE(NVA1D    ),SHAPE(NVA1D    )
+      ENDIF
 !     ------------------------------------------------------------------
 
 !*       2.    Set default values.
@@ -119,6 +126,13 @@
       DO JFIE=1,NS2D
         NVA2D(JFIE)=IV
       ENDDO
+      IF (LELAM) THEN
+        DO JFIE=1,2
+          DO JLEV=1,NFLEVG
+            NVA1D(JFIE,JLEV)=IV
+          ENDDO
+        ENDDO
+      ENDIF
       IF(NCONF.EQ.121.OR.NCONF.EQ.122.OR.NCONF.EQ.123.OR.
      &   NCONF.EQ.321.OR.NCONF.EQ.322.OR.NCONF.EQ.323.OR.
      &   NCONF.EQ.421.OR.NCONF.EQ.422.OR.NCONF.EQ.423.OR.
@@ -162,14 +176,27 @@
       DO JFIE=1,NS2D
         NVAFIE=NVAFIE+NVA2D(JFIE)
       ENDDO
-      NVAFRE=(NVATRU+1)*(NVATRU+1)
+
+      IF (.NOT.LELAM) THEN
+        NVAFRE=(NVATRU+1)*(NVATRU+1)
 !DP
-      IF (LCANARI) THEN
-        NVADIM=MAX(NVAFIE*NVAFRE,0)
+        IF (LCANARI) THEN
+          NVADIM=MAX(NVAFIE*NVAFRE,0)
+        ELSE
+          NVADIM=MAX(NVAFIE*NVAFRE,1)
+        ENDIF
+!DP
       ELSE
-        NVADIM=MAX(NVAFIE*NVAFRE,1)
+        ZVAFIE=0.
+        DO JV=1,2
+          DO JL=1,NFLEVG
+            ZVAFIE=ZVAFIE+NVA1D(JV,JL)
+          ENDDO
+        ENDDO
+
+        NVAFRE=NSEFRE
+        NVADIM=NVAFIE*NVAFRE+ZVAFIE
       ENDIF
-!DP
 !      -----------------------------------------------------------
 
 !*       3.    Allocate space.
@@ -210,6 +237,12 @@
           WRITE(UNIT=NULOUT,FMT='('' 2D, JVAR= '',I3,4X,I3)')
      &     JVAR,NVA2D(JVAR)
         ENDDO
+        IF (LELAM) THEN
+          DO JVAR=1,2
+            WRITE(UNIT=NULOUT,FMT='('' 1D, JVAR= '',I3,2X,35I3)')
+     &       JVAR,(NVA1D(JVAR,JLEV),JLEV=1,NFLEVG)
+          ENDDO
+        ENDIF
       ENDIF
       WRITE(UNIT=NULOUT,FMT='('' NVATRU = '',I6,'' NVAFIE = '',I6
      &                       ,'' NVAFRE = '',I6,'' NVADIM = '',I6

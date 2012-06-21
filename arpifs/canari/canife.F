@@ -1,26 +1,25 @@
       SUBROUTINE CANIFE
 !****-----------------------------------------------------------------------
-!****  DK CANIFE : SAUVEGARDE SUR FICHIER DES ECART-TYPES D'ERREUR DU GUESS.
-!****     ------
-!****  Auteur :    F. TAILLEFER  14/01/93
+!****   CANIFE : SAUVEGARDE SUR FICHIER DES ECART-TYPES D'ERREUR DU GUESS.
+!****   ------
+!****   Auteur :    F. TAILLEFER  14/01/93
 !****-----------------------------------------------------------------------
 !**    Modifications :
 !**    -------------
 !**         F. TAILLEFER : le fichier des statistiques assimilees est
 !**            12/10/95    desormais en coordonnees spectrales (et non plus
 !**                        en points de grille).
+!**         D. Giard    : 97-12-15 , call to EREESPESM
 !****-----------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NFLEV    ,NFLSUR   ,NSEFRE   ,
-     &            NSPEC2
+      USE YOMDIM   , ONLY : NFLEV    ,NFLSUR   ,NSEFRE   ,NSPEC2
       USE YOMCT0   , ONLY : LELAM
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
+      USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
       USE YOMLUN   , ONLY : NULOUT   ,NULASS
       USE YOMLAP   , ONLY : NSPINDX
       USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
       IMPLICIT LOGICAL (L)
-
 
       REAL ZCH1(NBDYSZ,NFLEV), ZECH1(NSEFRE)
       REAL ZCH2(NBDYSZ,NFLEV), ZECH2(NSEFRE)
@@ -30,7 +29,6 @@
 !**-------------------------------------------------------------------------
 !**   1.    Remplissage du fichier par les champs d'ecart-types.
 !**         ---------------------------------------------------
-!**
 
       WRITE(NULOUT,'(/,'' REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
       WRITE(NULOUT,'('' --> alimentation par ecart-types'',
@@ -38,14 +36,8 @@
 
 !*    1.1.  Passage des champs d'ecart-type dans l'espace spectral
 
-      DO JLEV = 1 , NFLEV
-        DO JGL = 1 , NDGL
-          DO JLON = 1 , NLOEN(JGL)
-            ZCH1(JLON+NSTAGP(JGL),JLEV)=RSGPHI(JLON,JGL,JLEV)
-            ZCH2(JLON+NSTAGP(JGL),JLEV)=RSGHUM(JLON,JGL,JLEV)
-          ENDDO
-        ENDDO
-      ENDDO
+      ZCH1(:,:) = RSGPHI(:,:)
+      ZCH2(:,:) = RSGHUM(:,:)
 
       IF ( .NOT. LELAM ) THEN
         CALL REESPESM(NFLSUR,NFLEV,ZICH1,ZCH1)
@@ -57,9 +49,8 @@
           ENDDO
         ENDDO
       ELSE
-        LGLOBAL=.FALSE.
-        CALL EREESPE(NFLSUR,NFLEV,ZSCH1,ZCH1,LGLOBAL)
-        CALL EREESPE(NFLSUR,NFLEV,ZSCH2,ZCH2,LGLOBAL)
+        CALL EREESPESM(NFLSUR,NFLEV,ZSCH1,ZCH1)
+        CALL EREESPESM(NFLSUR,NFLEV,ZSCH2,ZCH2)
       ENDIF
 
 !*    1.2.  Alimentation fichier

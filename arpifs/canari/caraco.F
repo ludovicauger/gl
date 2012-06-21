@@ -51,12 +51,12 @@
 !--------------------------------------------------------------------
 #endif
 
-
 #include "fcobs.h"
 
-      INTEGER IOBPNT(NOBTOT),ISUITE(1,NOBTOT),INDEX1(NOBTOT)
-      INTEGER IWORK(65536)
-      INTEGER, DIMENSION(:,:), ALLOCATABLE :: IGUANE
+      INTEGER  IOBPNT(NOBTOT),INDEX1(NOBTOT)
+      INTEGER(KIND=8)  ISUITE(1,NOBTOT),IWORK(65536)
+      INTEGER(KIND=8)  IMAPOMM,IOTP,IVAL,ICOEF
+      INTEGER(KIND=8), DIMENSION(:,:), ALLOCATABLE :: IGUANE
       INTEGER, DIMENSION(:),   ALLOCATABLE :: INDEX2
       REAL,    DIMENSION(:),   ALLOCATABLE :: ZOBS
 
@@ -98,9 +98,10 @@
 !  - 3 -  Reagencement du tableau MOBPNT
 !         ------------------------------
 
+      IVAL = 100000
 
       DO JO = 1 , NOBTOT
-        IOBPNT(JO) = MOBPNT( MOD( ISUITE(1,INDEX1(JO)) , 100000 ) )
+        IOBPNT(JO) = MOBPNT( MOD( ISUITE(1,INDEX1(JO)) , IVAL ) )
       ENDDO
       DO JO = 1 , NOBTOT
         MOBPNT(JO) = IOBPNT(JO)
@@ -240,7 +241,8 @@
           INDNTV     = INDNTV + 1
           MAPOMM(JO) = INDNTV
         ENDIF
-        ROBSAR(IADO+NCMONM) = 1000000*MAPOMM(JO) + JO
+        IMAPOMM = MAPOMM(JO)
+        ROBSAR(IADO+NCMONM) = 1000000*IMAPOMM + JO
         DO JW = 1 , INBWAG
           IADW  = IADO + ICMHLN + (JW-1)*ICMBLN
           INOWT = INOWT + 1

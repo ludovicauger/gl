@@ -33,7 +33,9 @@
 
 !*    MODIFICATIONS
 !     -------------
-!        Ph. Caille 04/96 :  CMA files new format
+!        Ph. Caille    04/96 :  CMA files new format
+!        F.  Veerse 04/11/97 :  SURAD called by CANARI
+!        F.  Veerse 17/11/97 :  Correct the call to SUVNMB
 
 !     ------------------------------------------------------------------
 
@@ -70,7 +72,7 @@
       IOLD_NMXVAR = NMXVAR
       NMXVAR      = JPMXVAR
 
-      CALL SUVNMB
+      CALL SUVNMB(NULOUT)
 
       NMXVAR      = IOLD_NMXVAR
 
@@ -109,7 +111,7 @@
 !        3.       SPECIAL SET UPS FOR RADIANCES
 !                 -----------------------------
 
-      IF ( NOBTOV.NE.0 .AND. .NOT.LCANARI ) CALL SURAD
+      IF ( NOBTOV.NE.0 ) CALL SURAD
 
 !     ------------------------------------------------------------------
 

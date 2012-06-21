@@ -3,10 +3,11 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NULFP01
       USE YOMCT0   , ONLY : CNMEXP   ,NPROCA   ,NPROCB   ,LRPOLE   ,
-     &            LIOGAUX  ,LELAM    ,LMESSP
+     &            NPROC    ,LIOGAUX  ,LELAM    ,LMESSP
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,
      &            NDLON    ,NPROMA   ,NSMAX    ,NSEFRE   ,NSPECG   ,
-     &            NSPEC2G  ,NSPEC2   ,NFPAUXB  ,NFPSPA   ,NFPSPD
+     &            NSPEC2G  ,NSPEC2   ,NFPAUXB  ,NFPSPA   ,NFPSPD   ,
+     &            NUMP
       USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS
       USE YOMFPC   , ONLY : CFPIDEN  ,NFPPHY   ,NFPCFU   ,NFPXFU   ,
@@ -25,7 +26,8 @@
      &            NEXPBGX
       USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF  ,NSTAAUXB
       USE YOMFPIOS , ONLY : NFPXFLD
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NBDYSZ
+      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NBDYSZ   ,
+     &            NGPTOTMX
       USE YOMMP    , ONLY : MYSETA   ,MYSETB
       USE YOMMPG   , ONLY : NPOSSP
 
@@ -60,7 +62,8 @@
 !     ----------
 !     Calls FAITOU,LFIMST,FAUTIF,FAVEUR,FADIES,FAIRME,FANDAR,FAIENC,
 !           FAGOTE,LFILAF,FAIRME,
-!           SPNORMBL+SPNORMAVE or ESPNORMBL,EXTGPF,SC2RDG.
+!           SPNORMBL+SPNORMAVE or ESPNORMBL/ESPNORM1DM,EXTGPF,SC2RDG.
+!           SUARPIO,COMMSPNORM1,OSNDGPF,ORCVGPF.
 !     Is called by IOPACK.
 
 !     REFERENCE.
@@ -84,6 +87,8 @@
 !        Modified : 97-06-09 R. El Khatib (update file only if new one).
 !        Modified : 97-06-10 K. YESSAD  : A-level parallelisation for 
 !                   spectral computations of FULL-POS.
+!        Modified : 97-10-16 K. YESSAD  : Correction of bugs for DM code.
+!        Modified : 97-12-11 C. Fischer : Add espnorm1dm for DM-Aladin.
 !     ------------------------------------------------------------------
 #endif
 
@@ -99,17 +104,19 @@
       CHARACTER CLFNISH*13,CLLEC*16
       REAL ZREAL (NDLON*(NDGLG+2),NFPXFLD)
       REAL,ALLOCATABLE :: ZREALL(:,:)
+      REAL,ALLOCATABLE :: ZREALLL(:)
+      REAL,ALLOCATABLE :: ZREALG(:)
       REAL,ALLOCATABLE :: ZGPP(:,:)
       INTEGER IFLDPTR(NFPAUXB)
       INTEGER IDATEF(11)
 
-      REAL ZSNA(NSPAFPL,0:NSMAX), ZSMA(NSPAFPL,0:NSMAX), ZSA(NSPAFPL)
-      REAL ZSND(NSPDFPL,0:NSMAX), ZSMD(NSPDFPL,0:NSMAX), ZSD(NSPDFPL)
+      REAL ZSNAL(NSPAFPL,NUMP)
+      REAL ZSMAL(NSPAFPL,NUMP), ZSMAG(NSPAFPL,0:NSMAX), ZSA(NSPAFPL)
+      REAL ZSNDL(NSPDFPL,NUMP)
+      REAL ZSMDL(NSPDFPL,NUMP), ZSMDG(NSPDFPL,0:NSMAX), ZSD(NSPDFPL)
       REAL ZMET(0:NSMAX),ZMETAL(NSPECG)
       REAL ZSPEC(NSEFRE)
 
-      REAL,ALLOCATABLE :: ZSPAFP(:,:)
-      REAL,ALLOCATABLE :: ZSPDFP(:,:)
       REAL,ALLOCATABLE :: ZSP1D(:)
       REAL,ALLOCATABLE :: ZSP1DG(:)
 
@@ -125,8 +132,9 @@
 !     IREC     : number of fields to be written out on file
 !     ISPA2L   : number of 2D fields in SPAFP
 
-!     ZSNA,ZSND : spectrum at constant n
-!     ZSMA,ZSMD : spectrum at constant m
+!     ZSNAL,ZSNDL : spectrum at constant n (DM-local)
+!     ZSMAL,ZSMDL : spectrum at constant m (DM-local)
+!     ZSMAG,ZSMDG : spectrum at constant m (DM-global)
 !     ZSA,ZSD   : norm of the fields
 !     ZMET      : Metric
 !     ZMETAL    : Metric
@@ -191,6 +199,8 @@
         ILVMX=1000
       ENDIF
 
+      CALL SUARPIO(2)
+      IFLDTAG=0
 !     ------------------------------------------------------------------
 
 !*       2. OPEN OUTPUT FILE
@@ -301,73 +311,9 @@
         CALL ABOR1(' WRSFP : SPECTRAL FULL-POS NPROCB>1 NOT YET CODED')
       ENDIF
 
-!*       4.1 PROCESSOR COMMUNICATION IF DM.
+!*       4.1 CALL TO SPNORMBL.
 
-      IF (LMESSP.AND.(NSPAFPL+NSPDFPL.GT.0)) THEN
-
-        IF (LLPROC1.AND.NFPSPA.GT.0) ALLOCATE(ZSPAFP(NFPSPA,NSPEC2G))
-        IF (LLPROC1.AND.NFPSPD.GT.0) ALLOCATE(ZSPDFP(NFPSPD,NSPEC2G))
-        ALLOCATE(ZSP1D(NSPEC2))
-        IF (LLPROC1) ALLOCATE(ZSP1DG(NSPEC2G))
-
-        DO JFLD=1,NSPAFPL
-
-          DO JSE=1,NSPEC2
-            ZSP1D(JSE)=SPAFP(JFLD,JSE)
-          ENDDO
-
-          IF (LLPROC1) THEN
-            IND=1
-            DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
-              ZSP1DG(JSP)=ZSP1D(IND)
-              IND=IND+1
-            ENDDO
-          ELSE
-            CALL DIWRSPE(JFLD,0,0,NSPEC2,ZSP1D)
-          ENDIF
-
-          IF (LLPROC1) THEN
-            CALL DIWRSPE(JFLD,1,0,NSPEC2G,ZSP1DG)
-            DO JSE=1,NSPEC2G
-              ZSPAFP(JFLD,JSE)=ZSP1DG(JSE)
-            ENDDO
-          ENDIF
-
-        ENDDO
-
-        DO JFLD=1,NSPDFPL
-
-          DO JSE=1,NSPEC2
-            ZSP1D(JSE)=SPDFP(JFLD,JSE)
-          ENDDO
-
-          IF (LLPROC1) THEN
-            IND=1
-            DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
-              ZSP1DG(JSP)=ZSP1D(IND)
-              IND=IND+1
-            ENDDO
-          ELSE
-            CALL DIWRSPE(JFLD,0,0,NSPEC2,ZSP1D)
-          ENDIF
-
-          IF (LLPROC1) THEN
-            CALL DIWRSPE(JFLD,1,0,NSPEC2G,ZSP1DG)
-            DO JSE=1,NSPEC2G
-              ZSPDFP(JFLD,JSE)=ZSP1DG(JSE)
-            ENDDO
-          ENDIF
-
-        ENDDO
-
-        DEALLOCATE(ZSP1D)
-        IF (LLPROC1) DEALLOCATE(ZSP1DG)
-
-      ENDIF
-
-!*       4.2 CALL TO SPNORMBL.
-
-      IF (LLDMGLOBAL.AND.LFPNORM.AND.NSPAFPL+NSPDFPL.GT.0) THEN
+      IF (LFPNORM.AND.NSPAFPL+NSPDFPL.GT.0) THEN
         WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
         DO JN=0,NSMAX
           ZMET(JN)=1.
@@ -377,23 +323,23 @@
             DO JSPEC=1,NSPECG
               ZMETAL(JSPEC)=1.
             ENDDO
-!           ??? Split ESPNORMBL into ESPNORMBL+ESPNORMAVE to be done later.
             IF (LMESSP) THEN
-              CALL ESPNORMBL(ZSPAFP,NSPAFPL,ZSA,ZAVE,ZMETAL,
-     &                       NSPAFPL,NFPSPA)
+              CALL ESPNORM1DM(SPAFP,NSPAFPL,ZSA,ZAVE,ZMETAL,
+     &                       NSPAFPL,NFPSPA,NSPAFPL,NSPAFPL)
             ELSE
               CALL ESPNORMBL(SPAFP,NSPAFPL,ZSA,ZAVE,ZMETAL,
      &                       NSPAFPL,NFPSPA)
             ENDIF
           ELSE
+            CALL SPNORMBL(SPAFP,ZSNAL,ZSMAL,NSPAFPL,ZMET,NSPAFPL,NFPSPA)
             IF (LMESSP) THEN
-              CALL SPNORMBL
-     &             (ZSPAFP,ZSNA,ZSMA,NSPAFPL,ZMET,NSPAFPL,NFPSPA)
+              CALL COMMSPNORM1(NSPAFPL,NSPAFPL,ZSMAL,ZSMAG)
             ELSE
-              CALL SPNORMBL
-     &             (SPAFP,ZSNA,ZSMA,NSPAFPL,ZMET,NSPAFPL,NFPSPA)
+              ZSMAG(1:NSPAFPL,0:NSMAX)=ZSMAL(1:NSPAFPL,1:NUMP)
             ENDIF
-            CALL SPNORMAVE(ZSMA,NSPAFPL,NSPAFPL,.FALSE.,ZSA,ZAVE)
+            IF (LLDMGLOBAL) THEN
+              CALL SPNORMAVE(ZSMAG,NSPAFPL,NSPAFPL,.FALSE.,ZSA,ZAVE)
+            ENDIF
           ENDIF
         ENDIF
         IF (NSPDFPL.GT.0) THEN
@@ -401,33 +347,39 @@
             DO JSPEC=1,NSPECG
               ZMETAL(JSPEC)=1.
             ENDDO
-!           ??? Split ESPNORMBL into ESPNORMBL+ESPNORMAVE to be done later.
             IF (LMESSP) THEN
-              CALL ESPNORMBL(ZSPDFP,NSPDFPL,ZSD,ZDVE,ZMETAL,
-     &                       NSPDFPL,NFPSPD)
+              CALL ESPNORM1DM(SPDFP,NSPDFPL,ZSD,ZDVE,ZMETAL,
+     &                       NSPDFPL,NFPSPD,NSPDFPL,NSPDFPL)
             ELSE
               CALL ESPNORMBL(SPDFP,NSPDFPL,ZSD,ZDVE,ZMETAL,
      &                       NSPDFPL,NFPSPD)
             ENDIF
           ELSE
+            CALL SPNORMBL(SPDFP,ZSNDL,ZSMDL,NSPDFPL,ZMET,NSPDFPL,NFPSPD)
             IF (LMESSP) THEN
-              CALL SPNORMBL
-     &              (ZSPDFP,ZSND,ZSMD,NSPDFPL,ZMET,NSPDFPL,NFPSPD)
+              CALL COMMSPNORM1(NSPDFPL,NSPDFPL,ZSMDL,ZSMDG)
             ELSE
-              CALL SPNORMBL
-     &             (SPDFP,ZSND,ZSMD,NSPDFPL,ZMET,NSPDFPL,NFPSPD)
+              ZSMDG(1:NSPDFPL,0:NSMAX)=ZSMDL(1:NSPDFPL,1:NUMP)
             ENDIF
-            CALL SPNORMAVE(ZSMD,NSPDFPL,NSPDFPL,.FALSE.,ZSD,ZDVE)
+            IF (LLDMGLOBAL) THEN
+              CALL SPNORMAVE(ZSMDG,NSPDFPL,NSPDFPL,.FALSE.,ZSD,ZDVE)
+            ENDIF
           ENDIF
         ENDIF
       ENDIF
 
+!*       4.2 ALLOCATE ZSP1D AND ZSP1DG
+
+      IF (LMESSP.AND.(NSPAFPL+NSPDFPL.GT.0)) THEN
+        ALLOCATE(ZSP1D(NSPEC2))
+        IF (LLPROC1) ALLOCATE(ZSP1DG(NSPEC2G))
+      ENDIF
+
 !*       4.3 UNDERIVED FITTED POST-PROCESSED FIELDS
 
-      IF (LLDMGLOBAL) THEN
+      DO JFLD=1,NSPAFPL
 
-        DO JFLD=1,NSPAFPL
-
+        IF (LLDMGLOBAL) THEN 
           IFLD=NFLDAFPL(JFLD)
           LLUPPER=(LLDYN.AND.(JFLD.LE.NSPAFPL-ISPA2L))
           LLSURF=LLDYN.AND..NOT.LLUPPER
@@ -441,17 +393,32 @@
           ELSE
             ILEV=1
           ENDIF
+        ENDIF
 
-          IF (LMESSP) THEN
-            DO JSE=1,NSEFRE
-              ZSPEC(JSE)=ZSPAFP(JFLD,NSPINDX(JSE))
+        IF (LMESSP) THEN
+          ZSP1D(1:NSPEC2)=SPAFP(JFLD,1:NSPEC2)
+          IF (LLPROC1) THEN
+            IND=1
+            DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              ZSP1DG(JSP)=ZSP1D(IND)
+              IND=IND+1
             ENDDO
           ELSE
-            DO JSE=1,NSEFRE
-              ZSPEC(JSE)=SPAFP(JFLD,NSPINDX(JSE))
-            ENDDO
+            IFLDTAG=IFLDTAG+1
+            CALL DIWRSPE(IFLDTAG,0,0,NSPEC2,ZSP1D)
           ENDIF
+          IF (LLPROC1) THEN
+            IFLDTAG=IFLDTAG+1
+            CALL DIWRSPE(IFLDTAG,1,0,NSPEC2G,ZSP1DG)
+            ZSPEC(1:NSEFRE)=ZSP1DG(1:NSEFRE)
+          ENDIF
+        ELSE
+          DO JSE=1,NSEFRE
+            ZSPEC(JSE)=SPAFP(JFLD,NSPINDX(JSE))
+          ENDDO
+        ENDIF
 
+        IF (LLDMGLOBAL) THEN
           CALL FAVEUR(IREP,IULFP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
      &                IDMOPL)
           CALL FAGOTE(IREP,IULFP,NFPGRSP,INBPDG,INBCSP,ISTRON,IPUILA,
@@ -476,17 +443,15 @@
      &          CNAM2DS(IFLD),ZMEAN
             ENDIF
           ENDIF
+        ENDIF
 
-        ENDDO
-
-      ENDIF
+      ENDDO
 
 !*       4.4 DERIVED FITTED POST-PROCESSED FIELDS
 
-      IF (LLDMGLOBAL) THEN
+      DO JFLD=1,NSPDFPL
 
-        DO JFLD=1,NSPDFPL
-
+        IF (LLDMGLOBAL) THEN
           IFLD=NFLDDFPL(JFLD)
           IF (CLP.EQ.'V') THEN
 !           Potential vorticity levels are written in deci-PVU :
@@ -494,17 +459,32 @@
           ELSE
             ILEV=NINT(RLEVDFPL(JFLD))
           ENDIF
+        ENDIF
 
-          IF (LMESSP) THEN
-            DO JSE=1,NSEFRE
-              ZSPEC(JSE)=ZSPDFP(JFLD,NSPINDX(JSE))
+        IF (LMESSP) THEN
+          ZSP1D(1:NSPEC2)=SPDFP(JFLD,1:NSPEC2)
+          IF (LLPROC1) THEN
+            IND=1
+            DO JSP=NPOSSP(MYSETA),NPOSSP(MYSETA+1)-1
+              ZSP1DG(JSP)=ZSP1D(IND)
+              IND=IND+1
             ENDDO
           ELSE
-            DO JSE=1,NSEFRE
-              ZSPEC(JSE)=SPDFP(JFLD,NSPINDX(JSE))
-            ENDDO
-          ENDIF 
+            IFLDTAG=IFLDTAG+1
+            CALL DIWRSPE(IFLDTAG,0,0,NSPEC2,ZSP1D)
+          ENDIF
+          IF (LLPROC1) THEN
+            IFLDTAG=IFLDTAG+1 
+            CALL DIWRSPE(IFLDTAG,1,0,NSPEC2G,ZSP1DG)
+            ZSPEC(1:NSEFRE)=ZSP1DG(1:NSEFRE)
+          ENDIF
+        ELSE
+          DO JSE=1,NSEFRE
+            ZSPEC(JSE)=SPDFP(JFLD,NSPINDX(JSE))
+          ENDDO
+        ENDIF 
 
+        IF (LLDMGLOBAL) THEN
           CALL FAIENC(IREP,IULFP,CLP,ILEV,CNAM3DS(IFLD),
      &                ZSPEC,.TRUE.)
           IF (LFPNORM) THEN
@@ -517,19 +497,14 @@
      &          CLP,MOD(ILEV,ILVMX),CNAM3DS(IFLD),ZMEAN
             ENDIF
           ENDIF
+        ENDIF
 
-        ENDDO
+      ENDDO
 
-      ENDIF
+!*       4.5 DEALLOCATE ZSP1D AND ZSP1DG
 
-!*       4.5 DEALLOCATE FTN-LOCAL DM-GLOBAL ARRAYS IF DM.
-
-      IF (LMESSP.AND.(NSPAFPL+NSPDFPL.GT.0)) THEN
-
-        IF (LLPROC1.AND.NFPSPA.GT.0) DEALLOCATE(ZSPAFP)
-        IF (LLPROC1.AND.NFPSPD.GT.0) DEALLOCATE(ZSPDFP)
-
-      ENDIF
+      IF (ALLOCATED(ZSP1D)) DEALLOCATE(ZSP1D)
+      IF (ALLOCATED(ZSP1DG)) DEALLOCATE(ZSP1DG)
 
 !     ------------------------------------------------------------------
 
@@ -553,6 +528,13 @@
         IEF=MIN(JCH*IFLDSCH,IFIELDST)
         INF=IEF-IBF+1
 
+        IMARG0=NLOENG(MAX(NDGSAG,0))
+        IF (LELAM) THEN
+          IMARG1=0
+        ELSE
+          IMARG1=IMARG0
+        ENDIF
+
 !        5.1 Extract fields
 
         IF (LMESSP) THEN
@@ -572,8 +554,8 @@
             IST=1
             IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
 
-            CALL SC2RDG(NPROMA,IBL,NFPAUXB,NIOGAUX,NDGSAL,
-     &       GAUXBUF,NLENAUXB,NSTAAUXB(IBL),LIOGAUX,
+            CALL SC2RDG(NPROMA,1,NFPAUXB,NIOGAUX,NDGSAL,
+     &       GAUXBUF,NLENAUXB,NSTAAUXB(1)+(JKGLO-1)*NFPAUXB,LIOGAUX,
      &       IST,IEND,NPCKFGX,NEXPBGX,ZGPP)
 
             DO JF=1,INF
@@ -589,22 +571,28 @@
 !          * communicates DM-local data to the DM-global array ZREAL of the
 !            "main" processor IPROC1. NBDYSZ=NGPTOT in this case.
 
-          IMARG0=NLOENG(MAX(NDGSAG,0))
-          IF (LELAM) THEN
-            IMARG1=0
-          ELSE
-            IMARG1=IMARG0
-          ENDIF
-          IMARG2=NDLON*(NDGLG+2)-IMARG1-NGPTOTG
-          IMYP=0
-          CALL FPSENDTOPROC2(IPROC1,0,IMYP,IMARG1,IMARG2,INF,ZREALL)
           IF (LLPROC1) THEN
-            ZREAL(1:NGPTOT,1:INF)=ZREALL(1:NGPTOT,1:INF)
-            IMYP=1
-          ELSE
-            IMYP=0
+            ALLOCATE(ZREALG(NGPTOTG))
+            ALLOCATE(ZREALLL(NGPTOTMX))
           ENDIF
-          CALL FPSENDTOPROC2(IPROC1,1,IMYP,IMARG1,IMARG2,INF,ZREAL)
+          DO JFIELD=1,INF
+            IPARAM=JFIELD+250
+            CALL OSNDGPF(ZREALL(1,JFIELD),IPARAM,0,IPROC1)
+            IF (LLPROC1) THEN
+              IF (NPROC.EQ.1) THEN
+!               NGPTOT=NGPTOTG in this case.
+                ZREAL(IMARG1+1:IMARG1+NGPTOTG,JFIELD)
+     &           =ZREALL(1:NGPTOTG,JFIELD)
+              ELSE
+                CALL ORCVGPF(ZREALG,ZREALLL,IPARAM,0)
+                ZREAL(IMARG1+1:IMARG1+NGPTOTG,JFIELD)=ZREALG(1:NGPTOTG)
+              ENDIF
+            ENDIF
+          ENDDO
+          IF (LLPROC1) THEN
+            DEALLOCATE(ZREALG)
+            DEALLOCATE(ZREALLL)
+          ENDIF
           DEALLOCATE(ZREALL)
 
 !          * compute polar values of ZREAL as mean of nearest row.

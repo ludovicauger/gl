@@ -1,14 +1,15 @@
 !OCL  SCALAR
       SUBROUTINE CPFPDS(KGPP,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,
      &                  KAUX,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX,
-     &                  KUPP,KVBB,KTPP,KQPP,KWPP,KSPP,KAPP,KGEOP,
-     &                  KWIND,KHRL,KSVPP,KDIV,KVORB,KDIVB,KVOR,
-     &                  KPSI,KKHIB,KPSIB,KKHI,KTETA,KTHPW,KVVEL,
-     &                  KEPTH,KABSV,KABSB,KSTDF,KSHDF,KPOTV,KWEPV,
-     &                  KSEAP,KORO,KGM,KSP,KFOL,KPRES,KUA01,KUA02,
-     &                  KUA03,KUA04,KUA05,KUA06,KUA07,KUA08,KUA09,
-     &                  KUA10,KUA11,KUA12,KUA13,KUA14,KUA15,KUA16,
-     &                  KSU01,KSU02,KSU03,KSU04,KSU05,LDSCVA)
+     &                  KUPP ,KVBB ,KTPP ,KQPP ,KWPP ,KSPP ,KAPP ,KGEOP,
+     &                  KWIND,KHRL ,KSVPP,KDIV ,KVORB,KDIVB,KVOR ,KPSI ,
+     &                  KKHIB,KPSIB,KKHI ,KTETA,KTHPW,KVVEL,KEPTH,KABSV,
+     &                  KABSB,KSTDF,KSHDF,KPOTV,KWEPV,KSEAP,KORO ,KGM  ,
+     &                  KSP  ,KFOL ,KPRES,KUA01,KUA02,KUA03,KUA04,KUA05,
+     &                  KUA06,KUA07,KUA08,KUA09,KUA10,KUA11,KUA12,KUA13,
+     &                  KUA14,KUA15,KUA16,KPDEP,KVDIV,
+     &                  KSU01,KSU02,KSU03,KSU04,KSU05,KWWS ,KWVEL,
+     &                  LDSCVA)
 
 
       USE YOMDIM   , ONLY : NFPASS   ,NFPGT1   ,NFPAUXB
@@ -23,7 +24,9 @@
      &            CNUA10   ,CNUA11   ,CNUA12   ,CNUA13   ,CNUA14   ,
      &            CNUA15   ,CNUA16   ,CNSP     ,CNMSL    ,CNFIS    ,
      &            CNGM     ,CNFOL    ,CNSU1    ,CNSU2    ,CNSU3    ,
-     &            CNSU4    ,CNSU5
+     &            CNSU4    ,CNSU5    ,CNWWS    ,CNPD     ,CNVD     ,
+     &            CNVW 
+
       USE YOMVPOS  , ONLY : NLEVSCVA ,NLVPUMOM ,NLVPDIVE ,NLVPKHI  ,
      &            NLVPTEMP ,NLVPGEOP ,NLVPVVEL ,NLVPSHUM ,NLVPRHUM ,
      &            NLVPLWAT ,NLVPSNOW ,NLVPCLFR ,NLVPVORT ,NLVPPSI  ,
@@ -50,7 +53,8 @@
      &            NSDPUA10 ,NSDPUA11 ,NSDPUA12 ,NSDPUA13 ,NSDPUA14 ,
      &            NSDPUA15 ,NSDPUA16 ,NSDPMSLP ,NSDPSP   ,NSDPORO  ,
      &            NSDPGM   ,NSDPFOL  ,NSDPSU1  ,NSDPSU2  ,NSDPSU3  ,
-     &            NSDPSU4  ,NSDPSU5  ,NLEVUMOM ,NLEVTEMP ,NLEVGEOP ,
+     &            NSDPSU4  ,NSDPSU5  ,NSDPWWS  ,
+     &            NLEVUMOM ,NLEVTEMP ,NLEVGEOP ,
      &            NLEVWIND ,NLEVSHUM ,NLEVRHUM ,NLEVLWAT ,NLEVSNOW ,
      &            NLEVCLFR ,NLEVDIVE ,NLEVPSI  ,NLEVTETA ,NLEVTHPW ,
      &            NLEVVVEL ,NLEVEPTH ,NLEVABSV ,NLEVSTDF ,NLEVSHDF ,
@@ -60,7 +64,10 @@
      &            NLEVUA11 ,NLEVUA12 ,NLEVUA13 ,NLEVUA14 ,NLEVUA15 ,
      &            NLEVUA16 ,NSDOMSLP ,NSDOSP   ,NSDOORO  ,NSDOGM   ,
      &            NSDOFOL  ,NSDOSU1  ,NSDOSU2  ,NSDOSU3  ,NSDOSU4  ,
-     &            NSDOSU5
+     &            NSDOSU5  ,NSDOWWS  ,NLEVPDEP ,NLVPPDEP ,NSDOPDEP ,
+     &            NSDPPDEP ,NLEVVDIV ,NLVPVDIV ,NSDOVDIV ,NSDPVDIV ,
+     &            NLEVWVEL ,NLVPWVEL ,NSDOWVEL ,NSDPWVEL
+
 
 #ifdef DOC
 
@@ -99,7 +106,7 @@
 !          KVBB   : pointer for V counterpart of U momentum
 !          KTPP   : pointer for temperature
 !          KGEOP  : pointer for geopotential
-!          KVVEL  : pointer for vertical velocity
+!          KVVEL  : pointer for vertical velocity omega
 !          KQPP   : pointer for specific humidity
 !          KHRL   : pointer for relative humidity
 !          KSVPP  : pointer for passive scalar
@@ -110,10 +117,10 @@
 !          KVORB  : pointer for Vorticity counterpart of Divergence
 !          KVOR   : pointer for Vorticity
 !          KDIVB  : pointer for Divergence counterpart of Vorticity
-!          KPSI   : pointer for Potential velocity
-!          KKHIB  : pointer for Stream function counterpart of pot. velocity
+!          KPSI   : pointer for Velocity potential
+!          KKHIB  : pointer for Stream function counterpart of velocity potential
 !          KKHI   : pointer for Stream function
-!          KPSIB  : pointer for pot. velocity counterpart of Stream function
+!          KPSIB  : pointer for Velocity potential counterpart of Stream function
 !          KTETA  : pointer for Potential temperature
 !          KTHPW  : pointer for theta'w
 !          KWIND  : pointer for Wind velocity
@@ -141,11 +148,15 @@
 !          KUA14  : pointer for upper air field nr 14
 !          KUA15  : pointer for upper air field nr 15
 !          KUA16  : pointer for upper air field nr 16
+!          KPDEP  : pointer for pressure departure  
+!          KVDIV  : pointer for vertical divergence
 !          KSU01  : pointer for surface field nr 1
 !          KSU02  : pointer for surface field nr 2
 !          KSU03  : pointer for surface field nr 3
 !          KSU04  : pointer for surface field nr 4
 !          KSU05  : pointer for surface field nr 5
+!          KWWS   : pointer for surface vertical velocity
+!          KWVEL  : pointer for true vertical velocity w
 !          LDSCVA : .TRUE. if the corresponding passive scalar should be post-processed
 
 !        IMPLICIT ARGUMENTS
@@ -170,6 +181,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 95-11-08
+!    R. El Khatib : 97-06-02  3 NH fields
 !     ------------------------------------------------------------------
 #endif
 
@@ -215,6 +227,9 @@
      & KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
       CALL FPFINDS(KSU05,1,ILVPBIDO,NSDOSU5,NSDPSU5,
      & CNSU5,KGPP,NFPGT1,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,
+     & KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
+      CALL FPFINDS(KWWS ,1,ILVPBIDO,NSDOWWS,NSDPWWS,
+     & CNWWS,KGPP,NFPGT1,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,
      & KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
 
       CALL FPFINDS(KUPP,NLEVUMOM,NLVPUMOM,NSDOUMOM,NSDPUMOM,
@@ -361,6 +376,15 @@
      & KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
       CALL FPFINDS(KUA16,NLEVUA16,NLVPUA16,NSDOUA16,NSDPUA16,
      & CNUA16,KGPP,NFPGT1,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,
+     & KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
+      CALL FPFINDS(KPDEP,NLEVPDEP,NLVPPDEP,NSDOPDEP,NSDPPDEP,
+     & CNPD,KGPP,NFPGT1,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,
+     & KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
+      CALL FPFINDS(KVDIV,NLEVVDIV,NLVPVDIV,NSDOVDIV,NSDPVDIV,
+     & CNVD,KGPP,NFPGT1,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,
+     & KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
+      CALL FPFINDS(KWVEL,NLEVWVEL,NLVPWVEL,NSDOWVEL,NSDPWVEL,
+     & CNVW,KGPP,NFPGT1,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,
      & KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
 
 

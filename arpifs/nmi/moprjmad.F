@@ -55,6 +55,7 @@
 !        Lars Isaksen : 95-06-06 Reordering of spectral arrays, and
 !                                change interface to PFP and PFQ
 !        Lars Isaksen : 96-02-20 Adapted for Message Passing
+!        F.   Veerse  : 97-11-18 Dimensions of ZVORI,ZDIVI,ZHGTI
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -63,7 +64,7 @@
       REAL PFP(NCPEC),PFQ(NCPEC)
       REAL PB(NCPEC2),PLOW(NCPEC2),PUP(NCPEC2)
 
-      REAL ZVORI(2*NCMAX),ZDIVI(2*NCMAX),ZHGTI(2*NCMAX)
+      REAL ZVORI(2*(NCMAX+1)),ZDIVI(2*(NCMAX+1)),ZHGTI(2*(NCMAX+1))
 
       IF (LFLTBAL) THEN
         IVMOD2 = NVMODJB

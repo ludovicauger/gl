@@ -2,12 +2,13 @@
       SUBROUTINE SUALLO
 
 
+      USE PARDIM   , ONLY : JPMXLE
       USE YOMCT0   , ONLY : NCONF    ,NPROCA   ,NPROCB   ,NPRINTLEV,
      &            LIOFOU1  ,LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,
      &            LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,
      &            LIOGPUA  ,LSLAG    ,LRPOLE   ,LFPOS    ,LIOGAUX  ,
-     &            LGUESS   ,LOBS     ,LOBSC1   ,LELAM    ,LMESSP   ,
-     &            LALLOPR  ,LRETC    ,LWRTC
+     &            LGUESS   ,LOBS     ,LOBSC1   ,LMESSP   ,LALLOPR  ,
+     &            LRETC    ,LWRTC,   LELAM
       USE YOMLUN   , ONLY : NULOUT
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG   ,NDGEN    ,
      &            NDGENG   ,NDLSM    ,NFLEV    ,NFLEVL   ,NFLEVG   ,
@@ -195,6 +196,11 @@
 !      Modified 97-05-18 by M. Deque   (Frozen FMR)
 !      Modified 96-09 by M Janiskova and K. Yessad: spectral transforms for 
 !          transmission coefficients
+!      Modified 97-12-16 by K. YESSAD: report of Jean Latour corrections
+!          (replace NFLEVG by MAX(JPMXLE,NFLEVG) in some allocations
+!          to avoid memory overwriting in some configurations of FULL-POS). 
+!      Modified 97-06-27 by P. Le Moigne (remove call to suelctv ALADIN)
+!      C. FISCHER 97-12-01: allocation of NSE0, NDGLU, test before NFPSENDNUM
 !     ------------------------------------------------------------------
 
 #endif
@@ -266,7 +272,7 @@
       IF(LLP)WRITE(IU,9) 'NLTN     ',SIZE(NLTN     ),SHAPE(NLTN     )
       ALLOCATE(NLTCN (-1:NTCMAX+2))
       IF(LLP)WRITE(IU,9) 'NLTCN    ',SIZE(NLTCN    ),SHAPE(NLTCN    )
-      ALLOCATE(NSE0(0:NSMAX))
+      ALLOCATE(NSE0(0:MAX(NSMAX,NMSMAX)))
       IF(LLP)WRITE(IU,9) 'NSE0     ',SIZE(NSE0     ),SHAPE(NSE0     )
 
       ALLOCATE(RW    (NDGL))
@@ -279,8 +285,10 @@
       IF(LLP)WRITE(IU,9) 'R1MUI    ',SIZE(R1MUI    ),SHAPE(R1MUI    )
       ALLOCATE(R1MUA (NDGSA:NDGEN))
       IF(LLP)WRITE(IU,9) 'R1MUA    ',SIZE(R1MUA    ),SHAPE(R1MUA    )
+      IF (.NOT.LELAM) THEN 
       ALLOCATE(RSQM2 (NDGSA:NDGEN))
       IF(LLP)WRITE(IU,9) 'RSQM2    ',SIZE(RSQM2    ),SHAPE(RSQM2    )
+      ENDIF
       ALLOCATE(R1QM2 (NDGSA:NDGEN))
       IF(LLP)WRITE(IU,9) 'R1QM2    ',SIZE(R1QM2    ),SHAPE(R1QM2    )
       ALLOCATE(RACTHE(NDGSA:NDGEN))
@@ -331,6 +339,12 @@
 
 !*       1.6   GEOMETRY - YOMGEM.
 
+      IF (LELAM) THEN
+        ISMAX = NMSMAX
+      ELSE
+        ISMAX = NSMAX
+      ENDIF
+      
       ALLOCATE(NLOEN  (NDGSA:NDGEN))
       IF(LLP)WRITE(IU,9) 'NLOEN    ',SIZE(NLOEN    ),SHAPE(NLOEN    )
       ALLOCATE(NLOENG (NDGSAG:NDGENG))
@@ -341,15 +355,15 @@
       IF(LLP)WRITE(IU,9) 'NMENTC   ',SIZE(NMENTC   ),SHAPE(NMENTC   )
       ALLOCATE(NMENG  (NDGSAG:NDGENG))
       IF(LLP)WRITE(IU,9) 'NMENG    ',SIZE(NMENG    ),SHAPE(NMENG    )
-      ALLOCATE(NDGLU  (0:MAX(NSMAX,NMSMAX)))
+      ALLOCATE(NDGLU  (0:ISMAX))
       IF(LLP)WRITE(IU,9) 'NDGLU    ',SIZE(NDGLU    ),SHAPE(NDGLU    )
-      ALLOCATE(VALH   (0:NFLEVG))
+      ALLOCATE(VALH   (0:MAX(JPMXLE,NFLEVG)))
       IF(LLP)WRITE(IU,9) 'VALH     ',SIZE(VALH     ),SHAPE(VALH     )
-      ALLOCATE(VBH    (0:NFLEVG))
+      ALLOCATE(VBH    (0:MAX(JPMXLE,NFLEVG)))
       IF(LLP)WRITE(IU,9) 'VBH      ',SIZE(VBH      ),SHAPE(VBH      )
-      ALLOCATE(VETAH  (0:NFLEVG))
+      ALLOCATE(VETAH  (0:MAX(JPMXLE,NFLEVG)))
       IF(LLP)WRITE(IU,9) 'VETAH    ',SIZE(VETAH    ),SHAPE(VETAH    )
-      ALLOCATE(VETAF  (0:NFLEVG+1))
+      ALLOCATE(VETAF  (0:MAX(JPMXLE,NFLEVG)+1))
       IF(LLP)WRITE(IU,9) 'VETAF    ',SIZE(VETAF    ),SHAPE(VETAF    )
       IF (LSLAG) THEN
         ALLOCATE(VCUICO (4,0:NFLEVG-1))
@@ -363,11 +377,11 @@
         ALLOCATE(RDLLAT (NRLATX))
         IF(LLP)WRITE(IU,9) 'RDLLAT   ',SIZE(RDLLAT   ),SHAPE(RDLLAT   )
       ENDIF
-      ALLOCATE(VAH    (0:NFLEVG))
+      ALLOCATE(VAH    (0:MAX(JPMXLE,NFLEVG)))
       IF(LLP)WRITE(IU,9) 'VAH      ',SIZE(VAH      ),SHAPE(VAH      )
-      ALLOCATE(VC     (NFLEVG))
+      ALLOCATE(VC     (MAX(JPMXLE,NFLEVG)))
       IF(LLP)WRITE(IU,9) 'VC       ',SIZE(VC       ),SHAPE(VC       )
-      ALLOCATE(VDELB  (NFLEVG))
+      ALLOCATE(VDELB  (MAX(JPMXLE,NFLEVG)))
       IF(LLP)WRITE(IU,9) 'VDELB    ',SIZE(VDELB    ),SHAPE(VDELB    )
 
 !*       1.7   ZONAL MEAN DIAGNOSTICS
@@ -407,7 +421,7 @@
 
 !*       1.12  POST-PROCESSING.
 
-      ALLOCATE(XPLEV(NFLEVG))
+      ALLOCATE(XPLEV(MAX(JPMXLE,NFLEVG)))
       IF(LLP)WRITE(IU,9) 'XPLEV    ',SIZE(XPLEV),SHAPE(XPLEV)
 
 !*       1.13  SCAN 2
@@ -476,7 +490,7 @@
         IF(LLP)WRITE(IU,9) 'NLTSFTB ',SIZE(NLTSFTB),SHAPE(NLTSFTB)
         ALLOCATE(MSTABF  (NSTALB:NSTAUB))
         IF(LLP)WRITE(IU,9) 'MSTABF ',SIZE(MSTABF),SHAPE(MSTABF)
-        IF( NDGSAG.LE.0 )THEN
+        IF( (NDGSAG.LE.0).OR.LELAM )THEN
           IF( LFPOS )THEN
             ALLOCATE(NFPSENDNUM(NPROCA*NPROCB+1))
             IF(LLP)WRITE(IU,9) 'NFPSENDNUM ',SIZE(NFPSENDNUM),
@@ -780,15 +794,8 @@
       IF(LOBS) THEN
         CALL SUALOBS
       ENDIF  
-      IF(NCONF/100.EQ.7) THEN
-        CALL SUALCAN
-      ENDIF
       IF (NCONF/100.NE.9) THEN
-        IF (LELAM) THEN
-          CALL SUELCTV
-        ELSE
           IF (NCONF.NE.1) CALL SUALCTV
-        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------

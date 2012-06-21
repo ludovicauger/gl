@@ -18,7 +18,6 @@
 
       IMPLICIT LOGICAL(L)
 
-
       INTEGER     ICON(4,14,2),IDZLN(15)
       REAL        ZMOY(4,14,2),ZECT(4,14,2)
       CHARACTER   CLC(4)*20
@@ -28,7 +27,6 @@
 !-----------------------------------------------------------------------
 !  - 1 -  Initialisations
 !         ---------------
-
 
       CLC(1)    = ' ZONE 90 N - 20 N   '
       CLC(2)    = ' ZONE 20 N - 20 S   '
@@ -58,24 +56,23 @@
 !  - 2 -  Impressions
 !         -----------
 
-
       DO JOBS = 1 , NOBTOT
         IADO   = MOBPNT(JOBS)
+        ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
+        IF ( ITYP.NE.7 ) CYCLE
         ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
         ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
         IRLN   = INTREA(ROBSAR(IADO+NCMRLN))
-        ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
         ZLAT   = ROBSAR(IADO+NCMLAT)*180./RPI
-        IF ( ITYP.NE.7 ) GOTO 203
         IZO = 2
         IF ( ZLAT.GT. 20. ) IZO = 1
         IF ( ZLAT.LT.-20. ) IZO = 3
 
         DO JW = IADO+ICMHLN , IADO+IRLN-1 , ICMBLN
+          IVNM = INTREA(ROBSAR(JW+NCMVNM))
+          IF ( IVNM.NE.NVNUMB(4) ) CYCLE
           IPH  = NINT(ROBSAR(JW+NCMPPP))
           IPL  = NINT(ROBSAR(JW+NCMPRL))
-          IVNM = INTREA(ROBSAR(JW+NCMVNM))
-          IF ( IVNM.NE.NVNUMB(4) ) GOTO 202
 
           DO JL = 1 , 14
             IF ( IPH.EQ.IDZLN(JL) ) THEN
@@ -100,9 +97,7 @@
               ENDIF
             ENDIF
           ENDDO
-  202     continue
         ENDDO
-  203   continue
       ENDDO
 
       DO JL = 1 , 14
@@ -118,21 +113,21 @@
 
       DO JOBS = 1 , NOBTOT
         IADO   = MOBPNT(JOBS)
+        ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
+        IF ( ITYP.NE.7 ) CYCLE
         ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
         ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
         IRLN   = INTREA(ROBSAR(IADO+NCMRLN))
-        ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
         ZLAT   = ROBSAR(IADO+NCMLAT)*180./RPI
-        IF ( ITYP.NE.7 ) GOTO 303
         IZO = 2
         IF ( ZLAT.GT. 20. ) IZO = 1
         IF ( ZLAT.LT.-20. ) IZO = 3
 
         DO JW = IADO+ICMHLN , IADO+IRLN-1 , ICMBLN
+          IVNM = INTREA(ROBSAR(JW+NCMVNM))
+          IF ( IVNM.NE.NVNUMB(4) ) CYCLE
           IPH  = NINT(ROBSAR(JW+NCMPPP))
           IPL  = NINT(ROBSAR(JW+NCMPRL))
-          IVNM = INTREA(ROBSAR(JW+NCMVNM))
-          IF ( IVNM.NE.NVNUMB(4) ) GOTO 302
           DO JL = 1 , 14
             IF ( IPH.EQ.IDZLN(JL) ) THEN
               IF ( IPL.EQ.IDZLN(JL+1) ) THEN
@@ -156,9 +151,7 @@
               ENDIF
             ENDIF
           ENDDO
-  302     continue
         ENDDO
-  303   continue
       ENDDO
 
       DO JL = 1 , 14
@@ -187,13 +180,11 @@
       ENDDO
 
 !------------------------------------------------------------------------
-
  501  FORMAT(/,14X,34('-'),/,15X,'VERIFICATION DU BIAIS DES SATEMS',/,
      &       14X,34('-'),/)
  502  FORMAT(/,20X,A20,//,'   COUCHE       MOY RO   ECT RO    NB RO  ',
      &       '      MOY RA   ECT RA    NB RA  ',/)
  503  FORMAT(2X,I4,A1,I4,5X,F7.2,2X,F7.2,2X,I7,5X,F7.2,2X,F7.2,2X,I7)
-
 !------------------------------------------------------------------------
       RETURN
       END SUBROUTINE VERISAT

@@ -11,9 +11,9 @@
      & PU     , PV     , PT     , PQ     , PQI    , PQL    , PSV    ,
      & PCP    , PCVGQ  , PR     , PKOZO  , PSGST  , PNEBH  ,
      & PSNS   , PALBNS , PRHONS ,
-     & PTP    , PTS    , PWL    , PWP    , PWS    , PHV    , PTC    ,
-     & PWC    , PVERVEL, PEMTD  , PEMTU  , PTRSO  , PCLON  , PSLON  ,
-     & PALBF  , PALBSF , PEMISF , PGETRL , PITM   , PVEG0  ,
+     & PTP    , PTS    , PWL    , PWP    , PWPI   , PWS    , PHV    , 
+     & PTC    , PWC    , PVERVEL, PEMTD  , PEMTU  , PTRSO  , PCLON  , 
+     & PSLON  , PALBF  , PALBSF , PEMISF , PGETRL , PITM   , PVEG0  ,
      & PGZ0F  , PGZ0RLF, PVRLAN ,
      & PVRLDI , PMU0   , PMU0M  , PGEMU  , PWORK  , PGM    ,
      & PAC    , PCOR   , PMMU0  ,
@@ -30,7 +30,7 @@
      & PQW    , PRH    , PTW    , PALB   , PCD    , PCDN   , PCH    ,
      & PC1    , PC2    , PCT    , PEMIS  , PFCHSP , PFCLL  , PFCLN  ,
      & PFCS   , PFEVL  , PFEVN  , PFEVV  , PFTR   , PFLWSP , PFONTE ,
-     & PFRSODS, PFRSOPS, PFRSOPT, PFRTHDS, PGZ0   , PNEIJ  ,
+     & PFGEL  , PFRSODS, PFRSOPS, PFRSOPT, PFRTHDS, PGZ0   , PNEIJ  ,
      & PVEG   , PQS    ,
      & PQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  , PTCLS  ,
      & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,
@@ -156,6 +156,8 @@
 ! PWL        : SKIN RESERVOIR WATER CONTENT
 ! PWP        : CONTENU EN EAU DU RESERVOIR EN PROFONDEUR.
 ! PWP        : DEEP-LAYER WATER CONTENT.
+! PWPI       : CONTENU EN EAU GELEE DU RESERVOIR EN PROFONDEUR.
+! PWPI       : DEEP-LAYER ICE CONTENT.
 ! PWS        : CONTENU EN EAU DU RESERVOIR DE SURFACE.
 ! PWS        : SURFACE LAYER WATER CONTENT.
 ! PTC        : TEMPERATURE DE RAPPEL CLIMATOLOGIQUE
@@ -435,6 +437,8 @@
 ! PRUISL     : RUN-OFF FLUX OUT THE INTERCEPTION WATER-TANK.
 ! PRUISS     : FLUX DE RUISSELLEMENT EN SURFACE.
 ! PRUISS     : RUN-OFF FLUX AT SURFACE LEVEL.
+! PFGEL      : FLUX DE GEL DE L'EAU DU SOL.
+! PFGEL      : FREEZING FLUX OF SOIL WATER.
 ! PUCLS      : SORTIE DIAGNOSTIQUE DU VENT EN X A HUV METEO.
 ! PUCLS      : U-COMPONENT OF WIND AT 10 METERS (DIAGNOSTIC).
 ! PVCLS      : SORTIE DIAGNOSTIQUE DU VENT EN Y A HUV METEO.
@@ -545,6 +549,7 @@
 !     97-05, M. Deque   - Gel de FMR                                  
 !     97-08, J.M. Piriou - Replace AMx routines by ACx ones, introduce CDLOCK.
 !     97-09, J.M. Piriou - Move ZXTROV and ZXUROV initialization to a 0:KLEV loop.
+!     97-11, E. Bazile - Soil freezing (LFGEL) 
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -614,7 +619,7 @@
       REAL PSNS(KLON), PALBNS(KLON), PRHONS(KLON)
       REAL PTP(KLON,KCSS), PTS(KLON), PTC(KLON)
       REAL PC1(KLON), PC2(KLON), PCT(KLON)
-      REAL PWL(KLON)  , PWP(KLON) , PWS(KLON) , PWC(KLON)
+      REAL PWL(KLON), PWP(KLON), PWPI(KLON), PWS(KLON), PWC(KLON)
       REAL PALBF(KLON),PALBSF(KLON),PARG(KLON),PD2(KLON),
      & PEMISF(KLON),PGETRL(KLON),PITM(KLON),PIVEG(KLON),
      & PLAI(KLON), PMU0(KLON), PMU0M(KLON), PRSMIN(KLON),
@@ -660,7 +665,7 @@
      & PFRSODS(KLON),PFRSOPS(KLON),PFRSOPT(KLON),PFRTHDS(KLON),
      & PGZ0(KLON),PNEIJ(KLON),PVEG(KLON),
      & PQS(KLON),PQSATS(KLON),
-     & PRUISL(KLON),PRUISP(KLON),PRUISS(KLON)
+     & PRUISL(KLON),PRUISP(KLON),PRUISS(KLON),PFGEL(KLON)
       REAL PCPS(KLON),PLHS(KLON),PRS(KLON)
 
       REAL PUCLS(KLON), PVCLS(KLON), PTCLS(KLON), PQCLS(KLON),
@@ -1023,6 +1028,7 @@
         PRUISP(JLON) = 0.
         PRUISL(JLON) = 0.
         PRUISS(JLON) = 0.
+        PFGEL(JLON) = 0.
         PUCLS(JLON) = 0.
         PVCLS(JLON) = 0.
         PTCLS(JLON) = 0.
@@ -1088,7 +1094,7 @@
           LLHMT=.FALSE.
           CALL ACSOL ( KIDIA,KFDIA,KLON,
      &     PARG,PD2,PGZ0F,PGZ0RLF,PITM,PIVEG,
-     &     PRHONS,PSAB,PSNS,PTS,PVEG0,PWP,PWS,
+     &     PRHONS,PSAB,PSNS,PTS,PVEG0,PWP,PWPI,PWS,
      &     LLHMT,
      &     PC1,PC2,ZC3,ZCG,ZCN,PCT,ZNEIJG,ZNEIJV,
      &     ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,'ACSOL  ')
@@ -1620,11 +1626,11 @@
           IF ( LSOLV ) THEN
             CALL ACDROV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KCSS,
      &       PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH,
-     &       PC1, PC2, ZC3, ZCN, PCT, PD2, PFEVV, PFTR, PVEG,
-     &       ZWFC, ZWPMX, PWL, ZWLMX, ZWSEQ, ZWSMX,
+     &       PC1, PC2, ZC3, ZCN, PCT, PD2, PFEVV, PFTR, PLAI, PNEIJ,
+     &       PVEG, ZWFC, ZWPMX, PWL, ZWLMX, ZWSEQ, ZWSMX,
      &       PFCHSP, PFCLL, PFCLN, PFCS, PFEVL, PFEVN, PITM, PSNS,
-     &       PTP, PTS, PWP, PWS,
-     &       PFLWSP, PFONTE, PRUISP, PRUISL, PRUISS, 'ACDROV ' )
+     &       PTP, PTS, PWP, PWPI, PWS,
+     &       PFGEL, PFLWSP, PFONTE, PRUISP, PRUISL, PRUISS,'ACDROV ' )
 
 
           ELSE

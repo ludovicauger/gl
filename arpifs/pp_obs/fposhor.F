@@ -21,7 +21,9 @@
       USE YOMRFPDS , ONLY : NRFPOS   ,MFPGMO   ,MFPGNXO  ,MFPGNYO  ,
      &            MFPLSMO  ,MFPFISO  ,MFPCSTO  ,MFPCSWO  ,MFPSDO   ,
      &            MFPDSTO  ,MFPDSWO  ,MFPFISI  ,MFPALBO  ,MFPEMIO  ,
-     &            MFPDEVO  ,MFPVEGO  ,MFPGZ0O  ,MFPANIO  ,MFPDIRO
+     &            MFPIVEGO ,MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,
+     &            MFPDEVO  ,MFPVEGO  ,MFPGZ0O  ,MFPANIO  ,MFPDIRO  ,
+     &            MFPLAIO  ,MFPZ0HO  ,MFPBSRO  ,MFPBAALO
       USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
       USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
       USE YOMFPC   , ONLY : NFPCLI   ,NKORR2
@@ -105,6 +107,10 @@
 !        ORIGINAL : 94-04-08
 !        Modified : 96-01-03 R. El Khatib (fullpos aladin)
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!        Modified : 97-10-13 R. El Khatib (rotation matrix includes possibly
+!                                   the map factor)
+!        Modified : 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
+!        Modified : 97-10-06 by Adam Dziedzic (ISBA schema Douville Fields)
 !     ------------------------------------------------------------------
 #endif
 
@@ -219,29 +225,11 @@
      &              NLENRFPBL,ISTARFPB,LIOFPR,IST,IEND,NPCKFFPR,
      &              NEXPBFPR,ZRFP)
 
-        IF (MFPGMO.GT.0) THEN 
-          DO JFP=IST,IEND
-            Z1SGM2(JFP)=1./(ZRFP(JFP,MFPGMO)**2)
-          ENDDO 
-        ELSE
-          DO JFP=IST,IEND
-            Z1SGM2(JFP)=1.
-          ENDDO
-        ENDIF
-
-        IF (MFPGNYO.GT.0.AND.MFPGNXO.GT.0) THEN
-          IF (MFPGMO.GT.0) THEN
-            DO JFP=IST,IEND
-              ZNORDM(JFP)=ZRFP(JFP,MFPGNYO)/ZRFP(JFP,MFPGMO)
-              ZNORDL(JFP)=ZRFP(JFP,MFPGNXO)/ZRFP(JFP,MFPGMO)
-            ENDDO
-          ELSE
-            DO JFP=IST,IEND
-              ZNORDM(JFP)=ZRFP(JFP,MFPGNYO) 
-              ZNORDL(JFP)=ZRFP(JFP,MFPGNXO)
-            ENDDO
-          ENDIF
-        ENDIF 
+        DO JFP=IST,IEND
+          Z1SGM2(JFP)=1./(ZRFP(JFP,MFPGMO)**2)
+          ZNORDM(JFP)=ZRFP(JFP,MFPGNYO) 
+          ZNORDL(JFP)=ZRFP(JFP,MFPGNXO)
+        ENDDO
 
 !        2.3 COMPUTE OUTPUT POINTS
 
@@ -313,7 +301,11 @@
      &     ZRFP(1,MFPSDO), ZRFP(1,MFPDSTO),ZRFP(1,MFPDSWO),
      &     ZRFP(1,MFPALBO),ZRFP(1,MFPEMIO),ZRFP(1,MFPDEVO),
      &     ZRFP(1,MFPVEGO),ZRFP(1,MFPGZ0O),ZRFP(1,MFPANIO),
-     &     ZRFP(1,MFPDIRO),ZROT,ZAUX(1,MAACT))
+     &     ZRFP(1,MFPDIRO),ZRFP(1,MFPIVEGO),ZRFP(1,MFPRSMINO),
+     &     ZRFP(1,MFPARGO),ZRFP(1,MFPSABO) ,ZRFP(1,MFPD2O),
+     &     ZRFP(1,MFPLAIO),ZRFP(1,MFPZ0HO) ,ZRFP(1,MFPBSRO),
+     &     ZRFP(1,MFPBAALO),
+     &     ZROT,ZAUX(1,MAACT))
         ENDIF
 
 !        2.3.3 GO TO OUTPUT GEOMETRY

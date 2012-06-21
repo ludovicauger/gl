@@ -52,6 +52,7 @@
      &            MVDISSHF ,MVDIE    ,MVDCSF   ,MVDLSSF  ,MVDZ0F   ,
      &            MVDLZ0H  ,MVDTCW   ,MVDTCWV  ,MVDTCO3  ,MVDSSRD  ,
      &            MVDSTRD  ,MVCLIX   ,MVXTSC   ,MVXSNO   ,MVXPWS   ,
+     &            MVXSAB   , MVXD2    ,
      &            MVXPWP   ,MVXORO   ,MVXTPC   ,MVXWPC
       USE PTRGPD5  , ONLY : MGPD5    ,MVARSF5  ,MVCLIP5  ,MVCLIV5  ,
      &            MVCLIN5  ,MVCLIA5  ,MVCLIG5  ,MVCLIU5  ,MVRADF5  ,
@@ -115,6 +116,7 @@
 !        Modified 95-11-24 by M. Deque : subgrid ocean
 !        Modified 96-07-01 by M. Deque : nudging
 !        Modified 97-05-01 by M. Deque : frozen FMR
+!        Modified 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -940,11 +942,27 @@
       ELSE
         MVXTPC  = INDEF
       ENDIF
-      IF(NVCLIX.GE.7.AND.LEPHYS) THEN
-        MVXWPC  = IPTR
-        IPTR    = IPTR + 1
+      IF(LEPHYS) THEN
+        IF(NVCLIX.GE.7) THEN
+          MVXWPC  = IPTR
+          IPTR    = IPTR + 1
+        ELSE
+          MVXWPC  = INDEF
+        ENDIF
       ELSE
         MVXWPC  = INDEF
+        IF(NVCLIX.GE.7) THEN
+          MVXSAB  = IPTR
+          IPTR    = IPTR + 1
+        ELSE 
+          MVXSAB  = INDEF
+        ENDIF
+      ENDIF
+      IF(NVCLIX.GE.8) THEN
+        MVXD2   = IPTR
+        IPTR    = IPTR + 1
+      ELSE
+        MVXD2   = INDEF
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -1015,10 +1033,11 @@
      &   I8)')
      &   MVCLIP,  MVPTPC,  MVPWPC
         WRITE(I,'('' MVCLIV  ='',I8,'' MVVIVEG ='',I8,'' MVVRSMIN='',I8,
-     &   '' MVVARG  ='',I8,'' MVVSAB  ='',I8,'' MVVD2   ='',I8,/,
-     &   '' MVVLAI  ='',I8,'' MVVHV   ='',I8,'' MVVZ0H  ='',I8)')
-     &   MVCLIV, MVVIVEG,MVVRSMIN,
-     &   MVVARG, MVVSAB, MVVD2,
+     &          /,'' MVVARG  ='',I8,'' MVVSAB  ='',I8,'' MVVD2   ='',I8,
+     &          /,'' MVVLAI  ='',I8,'' MVVHV   ='',I8,'' MVVZ0H  ='',I8)
+     &          ') 
+     &   MVCLIV, MVVIVEG, MVVRSMIN, 
+     &   MVVARG, MVVSAB,  MVVD2, 
      &   MVVLAI, MVVHV,  MVVZ0H
         WRITE(I,'('' MVCLIN  ='',I8,'' MVNTOP  ='',I8,'' MVNBAS  ='',I8,
      &   '' MVNACPR ='',I8,'' MVNNEBH ='',I8)')
@@ -1043,10 +1062,12 @@
      &   MVDIAG 
         WRITE(I,'('' MVCLIX  ='',I8,'' MVXTSC  ='',I8,
      &   '' MVXSNO  ='',I8,'' MVXPWS  ='',I8,''  MVXPWP ='',I8,/,
-     &   '' MVXORO  ='',I8,'' MVXTPC  ='',I8,''  MVXWPC ='',I8)')
+     &   '' MVXORO  ='',I8,'' MVXTPC  ='',I8,''  MVXWPC ='',I8,/,
+     &   '' MVXSAB  ='',I8,'' MVXD2   ='',I8)')
      &   MVCLIX, MVXTSC,
      &   MVXSNO, MVXPWS, MVXPWP,
-     &   MVXORO, MVXTPC, MVXWPC
+     &   MVXORO, MVXTPC, MVXWPC,
+     &   MVXSAB, MVXD2
       ENDIF
 
 !     ------------------------------------------------------------------

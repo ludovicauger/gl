@@ -152,14 +152,15 @@
 
 
       DO JLON=KIDIA,KFDIA
+
         ZLAI=MAX(ZEPS,PLAI(JLON))
-        IVEG=NINT(PIVEG(JLON))
         PWLMX(JLON)=GWLMX*ZLAI*PVEG(JLON)
         ZWL=MAX(0.,MIN(PWLMX(JLON),PWL(JLON)))
         ZDELTA(JLON)=0.
         IF (ZWL.GT.0.) THEN 
           ZDELTA(JLON)=(ZWL/PWLMX(JLON))**GWLEX
         ENDIF
+
       ENDDO
 
 !     ------------------------------------------------------------------
@@ -179,7 +180,6 @@
         ZF3=MAX(ZEPS,(1.-GF3(IVEG)*(PQSAT(JLON,KLEV)-PQ(JLON,KLEV))))
         ZF4=MAX(ZEPS,(1.-GF4(IVEG)*(TREF4(IVEG)-PT(JLON,KLEV))**2))
         ZRSTO(JLON)=PRSMIN(JLON)/ZLAI * ZF1/(ZF2*ZF3*ZF4)
-
         ZRSTO(JLON)=MIN(ZRSTO(JLON),RSMAX)
 
       ENDDO
@@ -193,9 +193,10 @@
 
 
       DO JLON=KIDIA,KFDIA
+
         PHV(JLON)=1.-MAX(0.,SIGN(1.,PQSATS(JLON)-PQ(JLON,KLEV)))
-     &   *PITM(JLON)*ZRSTO(JLON)*PCHROV(JLON)*(1.-ZDELTA(JLON))
-     &   /(PGWDCS(JLON)+ZRSTO(JLON)*PCHROV(JLON))
+     &            *PITM(JLON)*ZRSTO(JLON)*PCHROV(JLON)*(1.-ZDELTA(JLON))
+     &            /(PGWDCS(JLON)+ZRSTO(JLON)*PCHROV(JLON))
 
         PHTR(JLON)=(PHV(JLON)-ZDELTA(JLON))*PITM(JLON)
         IF (LNEIGE) THEN
@@ -206,5 +207,6 @@
         PHQ(JLON)=PVEG(JLON)*(1.-PHV(JLON))
 
       ENDDO
+
       RETURN
       END SUBROUTINE ACVEG

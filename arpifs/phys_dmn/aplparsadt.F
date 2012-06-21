@@ -191,6 +191,9 @@
 !     --------------
 !        96-11-13 transmission coefficients for radiation scheme
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        97-11, call ACDIFSP instead of ACDIFSPADT, 
+!               calling radiation at the end due to changed cloudiness
+!               parametrization - M. Janiskova
 
 !-----------------------------------------------------------------------
 
@@ -267,6 +270,27 @@
 
 
       REAL ZGZ0(KLON),ZNEIJ(KLON),ZALB(KLON),ZEMIS(KLON)
+      REAL ZNTS(KLON)
+
+!
+! The trajectory - 2D (0:KLEV)
+! ----------------------------
+!
+! ZFPLC5     : SUM OF CONVECTIVE PRECIPITATION AS RAIN AND AS SNOW.
+!
+!  The trajectory 1D
+!  -----------------
+!
+! ZFCLL5     : LATENT HEAT FLUX OVER LIQUID WATER (OR WET SOIL).
+! ZFCLN5     : LATENT HEAT FLUX OVER SNOW (OR ICE).
+! ZFCS5      : SENSIBLE HEAT FLUX AT SURFACE LEVEL.
+! ZFEVL5     : WATER VAPOR FLUX OVER LIQUID WATER (OR WET SOIL).
+! ZFEVN5     : WATER VAPOR FLUX OVER SNOW (OR ICE).
+! ZLHS5      : LATENT HEAT AT THE SURFACE.
+
+      REAL ZFPLC5(KLON,0:KLEV)
+      REAL ZLHS5(KLON),ZFEVL5(KLON),ZFEVN5(KLON),
+     &     ZFCLL5(KLON),ZFCLN5(KLON),ZFCS5(KLON)
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
@@ -349,41 +373,16 @@
       ENDDO
 
 !*
-!     -------------------------------------------------------------------
-!     III - COMPUTATION OF RADIATIVE FLUXES
-!     -------------------------------------------------------------------
-
-      IF (LRAYSP) THEN
-
-!        ALBEDO AND EMISSIVITY WITH SNOW
-
-        DO JLON=KIDIA,KFDIA
-          ZALB(JLON)=PALBF(JLON)-ZNEIJ(JLON)*(PALBF(JLON)
-     &     -MAX(PALBF(JLON),ALCRIN))
-          ZEMIS(JLON)=PEMISF(JLON)-ZNEIJ(JLON)*(PEMISF(JLON)-EMCRIN)
-        ENDDO
-
-!        COMPUTATION OF THE FLUXES
-
-        CALL ACRADS (KIDIA,KFDIA,KLON,KTDIA,KLEV,IJN,
-     &   PT5,PAPHI5,PAPHIF5,PAPRSF5,PQ5,PDELP5,
-     &   ZALB,ZEMIS,PMU0,
-     &   PTS,PQS,
-     &   PAC,PCOR,
-     &   PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,
-     &   PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,
-     &   PRAT4C,PRAT4N,PRAT5C,PRAT5N,           
-     &   PFRSO5,PFRTH5,'ACRADS ')
-
-      ENDIF
-
-!*
 !     ------------------------------------------------------------------
-!     IV - COMPUTATION OF VERTICAL TURBULENT EXCHANGE COEFFICIENTS 
-!          AND SURFACE EXCHANGE COEFFICIENTS AND COMPUTATION OF
-!          VERTICAL TURBULENT DIFFUSION
+!     III - COMPUTATION OF VERTICAL TURBULENT EXCHANGE COEFFICIENTS 
+!           AND SURFACE EXCHANGE COEFFICIENTS AND COMPUTATION OF
+!           VERTICAL TURBULENT DIFFUSION
 !     ------------------------------------------------------------------
       IF ( LVDIFSP) THEN
+
+        DO JLON=KIDIA, KFDIA
+          ZNTS(JLON)=PTS1(JLON)
+        ENDDO
 
         CALL ACTSEC (KIDIA,KFDIA,KLON,KTDIA,KLEV,
      &   PAPHI5,PAPHIF5,PAPRS5,PAPRSF5,PQ5,PT5,PU5,PV5,
@@ -391,17 +390,18 @@
      &   PKTROV5,PKUROV5,PXTROV5,PXUROV5,
      &   PCDROV5,PCHROV5,PXDROV5,PXHROV5,'ACTSEC ') 
 
-        CALL ACDIFSPADT (KIDIA,KFDIA,KLON,KTDIA,KLEV,
+        CALL ACDIFSP (KIDIA,KFDIA,KLON,KTDIA,KLEV,
      &   PAPHI5,PAPHIF5,PDELP5,PRDELP5,PT5,PQ5,
      &   PU5,PV5,PKTROV5,PKUROV5,PXTROV5,PXUROV5,
      &   PCDROV5,PCHROV5,PXDROV5,PXHROV5,
-     &   PITM,ZNEIJ,PQS,PTS,PTS1,PQS1,
-     &   PDIFTQ5,PDIFTS5,PSTRTU5,PSTRTV5,'DFSPADT')
+     &   PITM,ZNEIJ,PQS,PTS,ZNTS,PTS1,PQS1,
+     &   PDIFTQ5,PDIFTS5,PSTRTU5,PSTRTV5,
+     &   ZFCLL5,ZFCLN5,ZFCS5,ZFEVL5,ZFEVN5,ZLHS5,'ACDIFSP')
       ENDIF
 
 !*
 !     ------------------------------------------------------------------
-!     V - COMPUTATION OF OROGRAPHIC GRAVITY WAVE DRAG
+!     IV - COMPUTATION OF OROGRAPHIC GRAVITY WAVE DRAG
 !     ------------------------------------------------------------------
       IF ( LGWDSP ) THEN
         CALL ACDRAGL (KIDIA,KFDIA,KLON,KTDIA,KLEV,
@@ -413,7 +413,7 @@
 
 !*
 !     ------------------------------------------------------------------
-!     VI - COMPUTING CONVECTIVE PRECIPITATIONS, DEEP CONVECTIVE SCHEME
+!     V - COMPUTING CONVECTIVE PRECIPITATIONS, DEEP CONVECTIVE SCHEME
 !     ------------------------------------------------------------------
 
       IF ( LVDIFSP.AND.LCVRASP ) THEN
@@ -442,13 +442,46 @@
 
 !*
 !     ------------------------------------------------------------------
-!     VII - COMPUTATION OF WET-BULB CHARACTERISTICS AND STRATIFORM
-!           PRECIPITATION FLUXES
+!     VI - COMPUTATION OF WET-BULB CHARACTERISTICS AND STRATIFORM
+!          PRECIPITATION FLUXES
 !     ------------------------------------------------------------------
       IF ( LSTRASP ) THEN
         CALL ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,
      &   PQ5,PT5,PAPRSF5,PDELP5,
      &   PFPLSL5,PFPLSN5,'ACQWLSR')
+      ENDIF
+
+!*
+!     -------------------------------------------------------------------
+!     VII - COMPUTATION OF RADIATIVE FLUXES
+!     -------------------------------------------------------------------
+
+      IF (LRAYSP) THEN
+
+!        ALBEDO AND EMISSIVITY WITH SNOW
+
+        DO JLON=KIDIA,KFDIA
+          ZALB(JLON)=PALBF(JLON)-ZNEIJ(JLON)*(PALBF(JLON)
+     &     -MAX(PALBF(JLON),ALCRIN))
+          ZEMIS(JLON)=PEMISF(JLON)-ZNEIJ(JLON)*(PEMISF(JLON)-EMCRIN)
+          DO JLEV=KTDIA-1,KLEV
+            ZFPLC5(JLON,JLEV)=PFPLCL5(JLON,JLEV)+PFPLCN5(JLON,JLEV)
+          ENDDO  
+        ENDDO
+
+!        COMPUTATION OF THE FLUXES
+
+        CALL ACRADS (KIDIA,KFDIA,KLON,KTDIA,KLEV,IJN,
+     &   PT5,PAPHI5,PAPHIF5,PAPRSF5,PQ5,PDELP5,
+     &   PRDELP5,ZFPLC5,
+     &   ZALB,ZEMIS,PMU0,
+     &   PTS,PQS,
+     &   PAC,PCOR,
+     &   PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,
+     &   PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,
+     &   PRAT4C,PRAT4N,PRAT5C,PRAT5N,           
+     &   PFRSO5,PFRTH5,'ACRADS ')
+
       ENDIF
 
 !*

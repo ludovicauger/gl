@@ -59,6 +59,7 @@
 !**   MODIFICATIONS
 !     -------------
 !        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!        F. Veerse  : 97-11-10  PXPD5,PXPD dimensions
 
 !     ------------------------------------------------------------------
 
@@ -74,15 +75,15 @@
      & CDPAR*(*)
       REAL
      & PRESH5  (KMXLEN,0:NFLEVG    ),PRESF5  (KMXLEN,  NFLEVG    )
-     & ,PXP5    (KMXLEN,0:NFLEVG,NPPM),PXPD5   (KMXLEN,  NFLEVG,NPPM)
+     & ,PXP5    (KMXLEN,0:NFLEVG,NPPM),PXPD5   (KMXLEN,0:NFLEVG,NPPM)
      & ,PCLWF5  (KMXLEN,0:NFLEVG    ),PCCF5   (KMXLEN,0:NFLEVG    )
      & ,PCLWPP  (KMXLEN,  NMXNVO    ),PCCPP   (KMXLEN,  NMXNVO    )
      & ,PTCCPP  (KMXLEN,  NMXNVO    )
       REAL
      & PRESO   (KMXLEN,NMXNVO      ),ZLNPRESO(KMXLEN,NMXNVO      )
      & ,PRESH   (KMXLEN,0:NFLEVG    ),PRESF   (KMXLEN,  NFLEVG    )
-     & ,PXP     (KMXLEN,0:NFLEVG,NPPM),PXPD    (KMXLEN,  NFLEVG,NPPM)
-     & ,PCLWF   (KMXLEN,0:NFLEVG    ),PCCF    (KMXLEN,0:NFLEVG    )
+     & ,PXP     (KMXLEN,0:NFLEVG,NPPM),PXPD    (KMXLEN,0:NFLEVG,NPPM)
+     & ,PCLWF   (KMXLEN,  NFLEVG    ),PCCF    (KMXLEN,  NFLEVG    )
       INTEGER
      & KCOUNT(KMXLEN),ILEVB (KMXLEN,NMXNVO,NPPM)
       LOGICAL

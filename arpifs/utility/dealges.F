@@ -28,11 +28,10 @@
      &            FGSPR    ,FCEMN    ,FCEIMN   ,FGMWNE   ,STPS     ,
      &            SDIV     ,BFACT1   ,BFACT2
       USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST
-      USE QASSET   , ONLY : EPHI     ,EHU      ,ESST
+      USE QASSET   , ONLY : ESIG
 
 
-!------------------------------------------------------
-
+!-----------------------------------------------------------------------
 !*        1.    DEALLOCATE
 !               ----------
 
@@ -53,9 +52,7 @@
       IF (ALLOCATED(FGSPR)) DEALLOCATE(FGSPR)
       IF (ALLOCATED(FCEMN)) DEALLOCATE(FCEMN)
       IF (ALLOCATED(FGMWNE)) DEALLOCATE(FGMWNE)
-      IF (ALLOCATED(EPHI )) DEALLOCATE(EPHI )
-      IF (ALLOCATED(EHU  )) DEALLOCATE(EHU  )
-      IF (ALLOCATED(ESST )) DEALLOCATE(ESST )
+      IF (ALLOCATED(ESIG )) DEALLOCATE(ESIG )
       IF (ALLOCATED(EMMZ )) DEALLOCATE(EMMZ )
       IF (ALLOCATED(EMMH )) DEALLOCATE(EMMH )
       IF (ALLOCATED(EMMST)) DEALLOCATE(EMMST)
@@ -65,6 +62,6 @@
       IF (ALLOCATED(BFACT1)) DEALLOCATE(BFACT1)
       IF (ALLOCATED(BFACT2)) DEALLOCATE(BFACT2)
 
-
+!-----------------------------------------------------------------------
       RETURN
       END SUBROUTINE DEALGES

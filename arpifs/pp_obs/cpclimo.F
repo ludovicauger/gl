@@ -25,6 +25,7 @@
      &            NSLBR    ,NFPWIDE
       USE YOMMP    , ONLY : LSLSYNC  ,NFPOFF   ,NFPEXT   ,NAFPB1   ,
      &            NFRSTLOFF
+      USE YEMGEO   , ONLY : EDELY
 
 #ifdef DOC
 
@@ -34,14 +35,14 @@
 !     --------
 !        Extracts fields from buffer/workfile or array (land/sea mask
 !        or orography), then performs horizontal interpolations.
-!        Numbering of points if 12 points interpolations:
-!                              5       6
+!        Numbering of the points (I is the interpolation point):
+!                     13       5       6      14
 !                      7       1       2       8
+!                                 (I)
 !                      9       3       4      10
-!                             11      12
-!        Numbering of points if bilinear interpolations:
-!                              1       2
-!                              3       4
+!                     15      11      12      16
+!        Points number 1 to 12 are used if 12 points interpolations.
+!        Points number 1 to 4 are used if bilinear interpolations.
 !        If distributed memory, computations are DM-local.
 
 !**   INTERFACE.
@@ -56,19 +57,15 @@
 !                 = 0 ==> 12 points interpolation
 !                 = 1 ==> bilinear interpolation
 !                 (DM-global).
-!      KLA      : First north latitude vector (point numbered 1).
+!      KLA      : Latitude index of the point numbered 1
 !                 (DM-local).
-!      KLON     : Longitude point number immediately to the north-west
-!                 (point numbered 1).
+!      KLON     : Longitude index of the point numbered 7
 !                 (DM-local).
-!      KLONN    : Longitude nearest point number immediately to the north of
-!                 KLON (point numbered 5).
+!      KLONN    : Longitude index of the point numbered 13
 !                 (DM-local).
-!      KLOS     : Longitude point number immediately to the south-west
-!                 (point numbered 3).
+!      KLOS     : Longitude index of the point numbered 9
 !                 (DM-local).
-!      KLOSS    : Longitude nearest point number immediately to the south of
-!                 KLOS (point numbered 11).
+!      KLOSS    : Longitude index of the point numbered 15
 !                 (DM-local).
 !      PDLAT    : Meridian linear weight.
 !                 (DM-local).
@@ -121,6 +118,9 @@
 !        K.YESSAD : (MARCH 1997):
 !          - optimisations.
 !          - parallelisation of FULL-POS.
+!        K.YESSAD : (AUGUST 1997):
+!          - cleaning for cy18: corrections of bugs and false comments.
+!        C.Fischer: 97-11-13 Plug in SUEHOW2 for Aladin
 !     ------------------------------------------------------------------
 #endif
 
@@ -164,8 +164,11 @@
       LLPOLE=.FALSE.
 
       IF (LELAM) THEN
-        CALL ABOR1(' CPCLIMO : SUEHOW2 NOT YET CODED ')
-!C      CALL SUEHOW2(...)
+        CALL SUEHOW2(NDGLG,
+     &               NDGSAFPH,NDGENFPH,NFRSTLOFF,
+     &               KBINL,KFPRGP,KLA,
+     &               PDLAT,PDLO,PDLO1,PDLO2,PDLO3,
+     &               EDELY,ZWXX)
       ELSE
         CALL SUHOW2(LRPOLE,LLPOLE,NDGLG,
      &              NDGSAFPH,NDGENFPH,NFRSTLOFF,
@@ -403,19 +406,26 @@
 
             ALLOCATE(ZGPP(NPROMA,NGP))
             DO JSLBR=NDGSAG,NSLBR
-              ISTROW=MAX(1,NSLBCT(1,JSLBR))
-              IENDROW=MIN(NDGLG,NSLBCT(2,JSLBR))
-              IST=NCIST(ISTROW)
-              IEND=NCIEND(IENDROW)
-              CALL SC2RDG(NPROMA,JSLBR,NGP,NIOGPP,NDGSAG,GPPBUF,
-     &         NLENGPPB,NSTAGPPB(JSLBR),LIOGPP, 
-     &         IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
-              DO JGL=ISTROW,IENDROW
-                DO JLON=1,NLOENG(JGL)
-                  ZFPBUF1(NSTABUF(JGL)+JLON,JSLBR+1-NDGSAG)
-     &             =ZGPP(NSTABUF(JGL)+JLON,NFLDPTP(ISTAF))
+              IF (NSLBCT(3,JSLBR).EQ.1) THEN
+                IF (LRPOLE.AND.(NDGSUR.GE.1)) THEN
+                  ISTROW=MAX(0,NSLBCT(1,JSLBR))
+                  IENDROW=MIN(NDGLG+1,NSLBCT(2,JSLBR))
+                ELSE
+                  ISTROW=MAX(1,NSLBCT(1,JSLBR))
+                  IENDROW=MIN(NDGLG,NSLBCT(2,JSLBR))
+                ENDIF
+                IST=NCIST(ISTROW)
+                IEND=NCIEND(IENDROW)
+                CALL SC2RDG(NPROMA,JSLBR,NGP,NIOGPP,NDGSAG,GPPBUF,
+     &           NLENGPPB,NSTAGPPB(JSLBR),LIOGPP, 
+     &           IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+                DO JGL=ISTROW,IENDROW
+                  DO JLON=1,NLOENG(JGL)
+                    ZFPBUF1(NSTABUF(JGL)+JLON,JSLBR+1-NDGSAG)
+     &               =ZGPP(NSTABUF(JGL)+JLON,NFLDPTP(ISTAF))
+                  ENDDO
                 ENDDO
-              ENDDO
+              ENDIF
             ENDDO
             DEALLOCATE(ZGPP)
 

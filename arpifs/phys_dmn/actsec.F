@@ -112,6 +112,7 @@
 !        95-06 - combining subroutines ACHMT and ACCOEFK into one
 !             and leaving only necessary comput.for ACDIFSP - M.Janiskova
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        97-11, removed smoothing for trajectory - M. Janiskova
 !-----------------------------------------------------------------------
 
 
@@ -126,7 +127,6 @@
      &            EDD      ,UHDIFV   ,USURIC   ,VKARMN
       USE YOMPHY1  , ONLY : ALRCN1   ,ALRCN2   ,WSMX
       USE YOMPHY2  , ONLY : TSPHY    ,XMULAF
-      USE YOMSIMPHL, ONLY : LSMOOTHD
 
       IMPLICIT LOGICAL (L)
 
@@ -177,9 +177,6 @@
       LLAFGD=XMULAF.NE.0.
 
       ZEPS1=1.E-04
-
-      ZAAAA=((TSPHY/36.)**2)*(TSPHY/1800.)
-      ZDDDD=ZAAAA/TSPHY**2
 
 !*
 !     ----------------------------------------------------------------
@@ -307,9 +304,6 @@
 ! ZPCD      : EXCHANGE COEFFICIENT AT SURFACE LEVEL FOR U AND V.
 
         ZCIS=MAX(ZEPS1,PU(JLON,KLEV)**2+PV(JLON,KLEV)**2)
-        IF (LSMOOTHD) THEN
-          ZCIS=ZCIS+ZDDDD*(ZDPHI(JLON)/RG)**2
-        ENDIF
         ZU(JLON)=SQRT(ZCIS)
 
 !     STABILITY COMPUTATION.
@@ -432,19 +426,14 @@
 
 !     WIND SHEAR.
 
-          ZCIS=MAX(ZEPS1,(PU(JLON,JLEV)-PU(JLON,JLEV+1))**2+(PV(JLON,
-     &     JLEV)
-     &     -PV(JLON,JLEV+1))**2)
-          IF (LSMOOTHD) THEN
-            ZCIS=ZCIS+ZDDDD*(ZDPHI(JLON)/RG)**2
-          ENDIF
+          ZCIS=MAX(ZEPS1,(PU(JLON,JLEV)-PU(JLON,JLEV+1))**2
+     &     +(PV(JLON,JLEV)-PV(JLON,JLEV+1))**2)
           ZU(JLON)=SQRT(ZCIS)
 
 !     PRELIMINARY STABILITY COMPUTATION.
 
-          ZDTETA=ZR(JLON,JLEV)*PT(JLON,JLEV)-ZR(JLON,JLEV+1)*PT(JLON,
-     &     JLEV+1)
-     &     +RKAPPA*ZDPHI(JLON)
+          ZDTETA=ZR(JLON,JLEV)*PT(JLON,JLEV)-ZR(JLON,JLEV+1)
+     &     *PT(JLON,JLEV+1)+RKAPPA*ZDPHI(JLON)
 
 !     CORRECTION FOR SHALLOW CONVECTION (OPTIONAL).
 

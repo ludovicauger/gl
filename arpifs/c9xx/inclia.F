@@ -126,6 +126,7 @@
 !  Modified by R. EL Khatib 94-03-08 : comdecks YOMCLA and PTRSPOR
 !  Modified by D. Giard 97-03-13 from P. Le Moigne 95-09-05 : reading of a new
 !          landsea mask (when LNLSM and LNORO)
+!  Modified by D. Giard 97-10-22 : call to EINTER6 (one argument suppressed)
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -440,7 +441,7 @@
 !        Interpolation of N108 data with land/sea contrast (12 or 4 points)
       CALL INTER6 (NDGL,NDLON,IJNT,IINT,INFL2,NPNPP,ITOGOS
      &,ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP(1,JPNFCS+1),ZFLD(1,1,JPNFCS+1)
-     &,ZSLAC,ZSLOC,ZCLOC,ZFLD(1,1,1),ZCMP(1,1),ZS(1,1),ZSPCM)
+     &,ZSLAC,ZSLOC,ZCLOC,ZFLD(1,1,1),ZS(1,1),ZSPCM)
 
 !     4.2 Preparing data for interpolation 2;ZVA is overwriten
 

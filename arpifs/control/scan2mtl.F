@@ -63,6 +63,7 @@
 !        Modified 96-02-20 L. Isaksen  : Message passing option added
 !        Modified 97-04-04 M. Janiskova : spectral transforms for rad.coef.
 !        Modified 97-06-05 G. Mozdzynski : New semi-lagrangian communication
+!        Modified 97-12-02 F. Taillefer :  add ESIG in COBS calls
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NFLEVL   ,NFLEVG   ,
@@ -85,6 +86,7 @@
       USE YOMVRTL  , ONLY : LOBSTL
       USE YOMMP    , ONLY : NASLB1   ,NPSP
       USE YOMVAR   , ONLY : NSIM4D
+      USE QASSET   , ONLY : ESIG
 
       IMPLICIT LOGICAL(L)
 
@@ -193,7 +195,7 @@
           CALL SC2CGAP(IVORT5,IDIVT5,IUT5,IVT5,IUT5L,IVT5L,
      &     IHVT5,ITT5,IQT5,IWT5,IST5,ISPD5,ISVD5,IHVT5L,ITT5L,IQT5L,
      &     IWT5L,IST5L,ISPD5L,ISVD5L,IHVT5M,ITT5M,IQT5M,IWT5M,IST5M,
-     &     ISPD5M,ISVD5M,ISVT5,ISVT5L,ISVT5M,ISPT5,ISPT5L,ISPT5M,
+     &     ISPD5M,ISVD5M,ISVT5,ISVT5L,ISVT5M,ISPT5,ISPT5L,ISPT5M,INUL,
      &     IAT5,IO3T5,INUL,INUL,INUL,IFLDSGT5,IFLDSFLT,LLDERR,.FALSE.,1,
      &     NFLEVG)
 
@@ -201,7 +203,7 @@
      &     ,IHVT0,ITT0,IQT0,ILT0,IIT0,ISPD0,ISVD0,IHVT0L,ITT0L,IQT0L
      &     ,ILT0L,IIT0L,ISPD0L,ISVD0L,IHVT0M,ITT0M,IQT0M,ILT0M,IIT0M
      &     ,ISPD0M,ISVD0M,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M
-     &     ,IAT0,IO3T0,INUL,INUL,INUL,IFLDSGT0,IFLDSFLT
+     &     ,INUL,IAT0,IO3T0,INUL,INUL,INUL,IFLDSGT0,IFLDSFLT
      &     ,LLDERR,.FALSE.,1,NFLEVG)
 
           IF (LRETC) THEN
@@ -494,12 +496,13 @@
 !                 Only needs to be done once when GOM5 arrys kept
                     IF (.NOT.LMESSP.OR.NSIM4D.EQ.0) THEN
                       CALL COBS(ISTROW,IENDROW,1,ICEND,JKGLO,.TRUE.
-     &                       ,POBBUF5,GNORDL(IOFF),GNORDM(IOFF)
-     &                       ,GM(IOFF),OROG(IOFF),RCORI(IOFF)
-     &                       ,ZGT5(1,IUT5,IBL),ZGT5(1,IVT5,IBL)
-     &                       ,ZGT5(1,ITT5,IBL),ZGT5(1,IQT5,IBL)
-     &                       ,ZGT5(1,ISPT5,IBL)
-     &                       ,ZGT5(1,ILT0,IBL),ZGT5(1,IAT0,IBL))
+     &                         ,POBBUF5,GNORDL(IOFF),GNORDM(IOFF)
+     &                         ,ESIG(1,IOFF)
+     &                         ,GM(IOFF),OROG(IOFF),RCORI(IOFF)
+     &                         ,ZGT5(1,IUT5,IBL),ZGT5(1,IVT5,IBL)
+     &                         ,ZGT5(1,ITT5,IBL),ZGT5(1,IQT5,IBL)
+     &                         ,ZGT5(1,ISPT5,IBL)
+     &                         ,ZGT5(1,ILT0,IBL),ZGT5(1,IAT0,IBL))
                     ENDIF
 
 !                 fill perturbation buffers later
@@ -513,6 +516,7 @@
 !                 Do COBS on X5+X0 arrays = X+dX
                     CALL COBS(ISTROW,IENDROW,1,ICEND,JKGLO,.TRUE.
      &                       ,POBBUF1,GNORDL(IOFF),GNORDM(IOFF)
+     &                       ,ESIG(1,IOFF)
      &                       ,GM(IOFF),OROG(IOFF),RCORI(IOFF)
      &                       ,ZGT0(1,IUT0,IBL),ZGT0(1,IVT0,IBL)
      &                       ,ZGT0(1,ITT0,IBL),ZGT0(1,IQT0,IBL)

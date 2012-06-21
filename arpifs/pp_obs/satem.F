@@ -48,6 +48,7 @@
 !     Erik Andersson  28/06/96 : Introduce VarQC for SATEM data
 !     Erik Andersson  21/10/96 : Manage TOVS data usage through blacklist
 !     Ph. Caille      04/04/96 : new CMA/CMAFOC file format
+!     F. Veerse       13/11/97 : ZUL5,ZVL5 dimensions
 !-----------------------------------------------------------------------
 
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
@@ -113,7 +114,7 @@
      & ,ZRPRE5  (NMXLEN,  NFLEVG     ),ZRPP5   (NMXLEN,  NFLEVG     )
      & ,ZT05    (NMXLEN              ),ZTSTAR5 (NMXLEN              )
      & ,ZOROG   (NMXLEN              )
-     & ,ZUL5    (NMXLEN              ),ZVL5    (NMXLEN              )
+     & ,ZUL5    (NMXLEN,0:NFLEVG     ),ZVL5    (NMXLEN,0:NFLEVG     )
 
 !   ZTF5   :   MODEL T at observation points, model levels
 !   ZQF5   :   MODEL Q at observation points, model levels

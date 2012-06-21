@@ -45,6 +45,7 @@
 !**   MODIFICATIONS
 !     -------------
 !     951025 Erik Andersson      Introducing Variational QC
+!     971113 Fabrice Veerse      Correction of KCOUNT dimension
 
 !     ------------------------------------------------------------------
 
@@ -53,7 +54,7 @@
       IMPLICIT LOGICAL(L)
       REAL PGRA   (KDIM1,KDIM2)
      &    ,POM1DEP(KDIM3),PSTDEV  (KDIM3)
-      INTEGER KCOUNT(KDIM2)
+      INTEGER KCOUNT(KDIM1)
 !*
 !     ------------------------------------------------------------------
 

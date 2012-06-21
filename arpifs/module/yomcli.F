@@ -2,7 +2,6 @@
 
       IMPLICIT NONE
 
-
 !  *YOMCLI* : constants for new configuration 923
 
 ! Dataset description
@@ -29,6 +28,7 @@
 !  SVEG   : threshold for significant vegetation cover 
 !           (below, vegetation characteristics are not considered)
 !  SFCZ0  : scaling factor for the secondary part of z0 (urban., veget.)
+!  STR,SWR: thresholds on T-RTT and Wr used to control snow cover in Part 6
 !  - local, set by VAL923 according to LSOLV -
 !  STHER  : ration of thermal to kinetic roughness length
 !  SALBN,SALBX,SALBM,SALBG,SALBB : albedo (minimum,maximum,sea,ice,sea ice)
@@ -59,6 +59,8 @@
       REAL SMANQ 
       REAL SVEG 
       REAL SFCZ0 
+      REAL STR
+      REAL SWR
       REAL STHER 
       REAL SALBN 
       REAL SALBX 

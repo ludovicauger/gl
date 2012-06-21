@@ -8,8 +8,9 @@
 !****-------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NCONF
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV
+      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
       USE YOMDIMO  , ONLY : NOBTOT
+      USE YOMGEM   , ONLY : NBDYSZ
       USE YOMLUN   , ONLY : NULOUT
       USE QALORI   , ONLY : QCAGUE   ,QCAOBS
       USE QAGPSF   , ONLY : RT2M5    ,RH2M5    ,RU10M5   ,RV10M5   ,
@@ -18,28 +19,25 @@
 
       IMPLICIT LOGICAL (L)
 
-
 !**---------------------------------------------------------------------
 !**      1.    ALLOCATE SPACE FOR ARRAYS.
 !**            -------------------------
-!**
 
       IF (NCONF/100.NE.7) RETURN
 
       ALLOCATE(QCAOBS(2,NOBTOT))
-      ALLOCATE(QCAGUE (2,NDLON,NDGL))
+      ALLOCATE(QCAGUE (2,NBDYSZ))
       ALLOCATE(RT2M5  (NDLON,NDGL))
       ALLOCATE(RH2M5  (NDLON,NDGL))
       ALLOCATE(RU10M5 (NDLON,NDGL))
       ALLOCATE(RV10M5 (NDLON,NDGL))
       ALLOCATE(ETPZSOL(NDLON,NDGL))
       ALLOCATE(ETAZSOL(NDLON,NDGL))
-      ALLOCATE(RSGSST (NDLON,NDGL))
-      ALLOCATE(RSGPHI (NDLON,NDGL,NFLEV))
-      ALLOCATE(RSGHUM (NDLON,NDGL,NFLEV))
+      ALLOCATE(RSGSST (NBDYSZ))
+      ALLOCATE(RSGPHI (NBDYSZ,NFLEVG))
+      ALLOCATE(RSGHUM (NBDYSZ,NFLEVG))
       ALLOCATE(RH2HIS (NDLON,NDGL))
 
-      WRITE(NULOUT,9900)
       WRITE(NULOUT,9990)
      &     'QCAOBS    ',SIZE(QCAOBS    ),SHAPE(QCAOBS    )
       WRITE(NULOUT,9990)
@@ -68,7 +66,6 @@
       RH2HIS(:,:) = 0.
 
 !**----------------------------------------------------------------------
- 9900 FORMAT(/,' ALLOCATION TABLEAUX SPECIAUX CANARI : ',/)
  9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
       RETURN

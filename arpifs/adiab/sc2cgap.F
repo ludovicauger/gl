@@ -1,7 +1,7 @@
       SUBROUTINE SC2CGAP(KVOR,KDIV,KU,KV,KUL,KVL,KHV,KT,KQ,KW,
      &                   KS,KPD,KVD,KHVL,KTL,KQL,KWL,KSL,KPDL,KVDL,KHVM,
      &                   KTM,KQM,KWM,KSM,KPDM,KVDM,KSV,KSVL,KSVM,KSP,
-     &                   KSPL,KSPM,KCLD,KO3,KOR,KORL,KORM,
+     &                   KSPL,KSPM,KEVT,KCLD,KO3,KOR,KORL,KORM,
      &                   KFIELDS,KFIELDSFL,LDDERR,LDOROG,KPSP,KFLEV)
 
 !**** *SC2CGAP* - Compute the pointers for the t0 gridpoint arrays
@@ -47,6 +47,7 @@
 !                              KSP    -  pointer to surf.press. (output)
 !                              KSPL   -  pointer to surf.press. (output)
 !                              KSPM   -  pointer to surf.press. (output)
+!                              KEVT   -  pointer to eta dot_top (output)
 !                              KCLD   -  pointer to cloud frac. (output)
 !                              KO3    -  pointer to O3 mix. ra. (output)
 !                              KOR    -  pointer to orography.  (output)
@@ -88,7 +89,7 @@
       USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,LVOR     ,LGRAQ    ,
      &            LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,LGPL     ,
      &            LGPI     ,LGPA     ,LGPO3    ,LSPQ     ,LSPL     ,LSPI
-      USE YOMCT0   , ONLY : LNHDYN
+      USE YOMCT0   , ONLY : LNHDYN   ,LRUBC
 
       IMPLICIT LOGICAL(L)
 
@@ -226,6 +227,14 @@
         KORM=IPTR
         IPTR=IPTR+1
       ENDIF
+
+!*       2.5   ETA DOT_TOP
+
+      IF(LRUBC)THEN
+        KEVT=IPTR
+        IPTR=IPTR+1
+      ENDIF
+
       KFIELDSFL=IPTR-1
 
 !     ------------------------------------------------------------------

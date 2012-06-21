@@ -1,11 +1,12 @@
       SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,
      &           PEPRSH,PEPRSF,PEPXP,PEPXPD,PTS1,PTS2,PTS00,PORO1,
      &           PEPESH,PEPESF,PEXES,PEXESO,PVAH1,PVBH1,PEORG,
-     &           PEPR2H,PEPR2F,PORO2,PALFA,PLNPR,PALPH,PDELP,
+     &           PEPR2H,PEPR2F,PORO2,PALFA,PALFAH,PLNPR,PALPH,PDELP,
      &           PRDELP,PRTGR,PRPRES,PRPP,PVDELB,PVC,
      &           PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,PQL1,
-     &           PQI1,PQA1,PSPD1,PSVD1,PQL2,PQI2,PQA2,PSPD2,PSVD2,
-     &           PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS)
+     &           PQI1,PQA1,PSPD1,PWW1,PQL2,PQI2,PQA2,PSPD2,PWH2,PWF2,
+     &           PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS,
+     &           LDPDEP,LDWHALF,LDWFULL,PEPS2)
 
 !**** *AVAL* - Arpege - Vertical - Arpege - Liasion.
 
@@ -19,10 +20,10 @@
 !        *CALL* *AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,
 !     *           PEPRSH,PEPRSF,PEPXP,PEPXPD,PTS1,PTS2,PTS00,PORO1,
 !     *           PEPESH,PEPESF,PEXES,PEXESO,PVAH1,PVBH1,PEORG,
-!     *           PEPR2H,PEPR2F,PORO2,PALFA,PLNPR,PALPH,PDELP,
+!     *           PEPR2H,PEPR2F,PORO2,PALFA,PALFAH,PLNPR,PALPH,PDELP,
 !     *           PRDELP,PRTGR,PRPRES,PRPP,PVDELB,PVC,
 !     *           PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,
-!     *           PQL1,PQI1,PQA1,PSPD1,PSVD1,PQL2,PQI2,PQA2,PSPD2,PSVD2,
+!     *           PQL1,PQI1,PQA1,PSPD1,PWW1,PQL2,PQI2,PQA2,PSPD2,PWH2,PWF2,
 !     *           PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS)
 
 
@@ -38,6 +39,7 @@
 !       Input :                 PEPXPD     : 1./DP AND 1./D(LN P).
 !                               PTS1       : SURF. TEMP. SYSTEM 1.
 !                               PTS2       : SURF. TEMP. SYSTEM 2.
+!                               PEPS2      : SURF. PRES. SYSTEM 2.
 !                               PTS00     : SURF. TEMP. STANDARD.
 !                               PORO1     : OROGRAPHIE SYSTEM 1.
 !                               PORO2     : OROGRAPHIE SYSTEM 2.
@@ -50,6 +52,7 @@
 !                               PEPR2H     : PRESSURES HALF LEV. S-2.
 !                               PEPR2F     : PRESSURES FULL LEV. S-2.
 !                               PALFA     : WEIGHTS FOR PROFILES.
+!                               PALFAH    : WEIGHTS FOR PROFILES. (half levels)
 !                               PLNPR     : LOGARITHM OF RATIO PRESS.
 !                               PALPH     : COEFF. OF THE HYDROSTATIC
 !                               PT1       : TEMPERATURE SYSTEM 1.
@@ -60,7 +63,7 @@
 !                               PQI1      : Ice 1
 !                               PQA1      : Cloud Cover 1           
 !                               PSPD1     : Pressure Departure 1
-!                               PSVD1     : Vertical Divergence 1
+!                               PWW1      : Vert. velocity w at half levels 1
 !                               PR        : GAS CONSTANT.( ACC. TO Q).
 !                               PCP       : SPEC. HEAT.  ( ACC. TO Q).
 !                               PKAPA     : R/CP         ( ACC. TO Q).
@@ -83,7 +86,7 @@
 !                               PQI2      : Ice 2
 !                               PQA2      : Cloud Cover 2
 !                               PSPD2     : Pressure Departure 2
-!                               PSVD2     : Vertical Divergence 2
+!                               PWH2,PWF2 : Vert. velocity half/full lev. 2
 !                               PRH2      : RELATIVE HUMID.SYSTEM 2.
 !         (if LDOBS)            PFI2      : GEOPOTENCIAL   SYSTEM 2.
 !         (if LDOBS)            PEORG     : PRESSURES OF DATA ORIGIN.
@@ -131,6 +134,7 @@
 !        Modified : 92-09-17 by R. Bubnova: Obs-operator option
 !        Modified : 94-05-13 by Eric Bazile ( Liquid Water and Ice )
 !        Modified : 95-02-13 by Radmila Bubnova (NH variables)
+!    R. El Khatib : 97-06-02  3 NH fields
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LGPA     ,LSPL     ,
@@ -139,7 +143,6 @@
      &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
      &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
      &            RALPD    ,RBETD    ,RGAMD
-      USE YOMCT0   , ONLY : LNHDYN
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMPHY   , ONLY : LNEIGE
 
@@ -164,31 +167,32 @@
       REAL    PU1   (KPROMA,0:KLEV)  ,   PV1   (KPROMA,0:KLEV)
       REAL    PQL1  (KPROMA,0:KLEV)  ,   PQI1 (KPROMA,0:KLEV)
       REAL    PQA1  (KPROMA,0:KLEV) 
-      REAL    PSPD1 (KPROMA,0:KLEV)  ,   PSVD1(KPROMA,0:KLEV)
+      REAL    PSPD1 (KPROMA,0:KLEV)  ,   PWW1 (KPROMA,0:KLEV)
       REAL    PR    (KPROMA,KLEV)    ,   PCP   (KPROMA,KLEV)
       REAL    PKAPA (KPROMA,KLEV)
 
 !    SYSTEM 2 : DECLARATION
 
-      REAL    PEPR2H(KPROMA,0:KOPLEV),   PEPR2F(KPROMA,KOPLEV)
+      REAL    PEPR2H(KPROMA,KOPLEV,0:1), PEPR2F(KPROMA,KOPLEV)
       REAL    PALFA (KPROMA,KOPLEV)  ,   PEORG (KPROMA,KOPLEV)
       REAL    PT2   (KPROMA,KOPLEV)  ,   PQ2   (KPROMA,KOPLEV)
       REAL    PU2   (KPROMA,KOPLEV)  ,   PV2   (KPROMA,KOPLEV)
       REAL    PRH2  (KPROMA,KOPLEV)  ,   PFI2  (KPROMA,KOPLEV)
       REAL    PTS2  (KPROMA)         ,   PORO2 (KPROMA)
       REAL    PQL2  (KPROMA,KOPLEV)  ,   PQI2  (KPROMA,KOPLEV)
-      REAL    PQA2  (KPROMA,KOPLEV)
-      REAL    PSPD2 (KPROMA,KOPLEV)  ,   PSVD2 (KPROMA,KOPLEV)
+      REAL    PQA2  (KPROMA,KOPLEV)  ,   PEPS2 (KPROMA)
+      REAL    PSPD2 (KPROMA,KOPLEV)  ,   PWF2  (KPROMA,KOPLEV)
+      REAL    PWH2  (KPROMA,KOPLEV,0:1), PALFAH(KPROMA,KOPLEV,0:1)
 
 
 ! * Local arrays.
 
-      LOGICAL LLBELO(KPROMA,KOPLEV)
-      LOGICAL LLBELS(KPROMA,KOPLEV)
-      LOGICAL LLBLO (KOPLEV)
-      LOGICAL LLBLS (KOPLEV)
+      LOGICAL LLBELO(KPROMA,KOPLEV), LLBELOH(KPROMA,KOPLEV,0:1)
+      LOGICAL LLBELS(KPROMA,KOPLEV), LLBELSH(KPROMA,KOPLEV,0:1)
+      LOGICAL LLBLO (KOPLEV)       , LLBLOH(KOPLEV,0:1)
+      LOGICAL LLBLS (KOPLEV)       , LLBLSH(KOPLEV,0:1)
 
-      INTEGER ILEVB (KPROMA,KOPLEV,4)
+      INTEGER ILEVB (KPROMA,KOPLEV,4), ILEVBH(KPROMA,KOPLEV,4,0:1)
 
       REAL    ZLNP2F(KPROMA,KOPLEV)
       REAL    ZVBH1 (KPROMA,0:KLEV),   ZBORG (KPROMA,KOPLEV)
@@ -201,8 +205,7 @@
       REAL    ZTE   (KPROMA,0:KLEV),   ZQE   (KPROMA,0:KLEV)
       REAL    ZUE   (KPROMA,0:KLEV),   ZVE   (KPROMA,0:KLEV)
       REAL    ZQLE  (KPROMA,0:KLEV),   ZQIE  (KPROMA,0:KLEV)
-      REAL    ZSPDE (KPROMA,0:KLEV),   ZSVDE (KPROMA,0:KLEV)
-      REAL    ZSVD1 (KPROMA,0:KLEV)
+      REAL    ZSPDE (KPROMA,0:KLEV),   ZWWDE (KPROMA,0:KLEV)
       REAL    ZWORK (KPROMA,KOPLEV),   ZWORK1(KPROMA,KOPLEV)
 
 !                         LLBELO  :  .TRUE. IF GO UNDER LOWEST
@@ -226,8 +229,7 @@
 !                         ZQLE    :  LIQ. WATER - ESCALE
 !                         ZQIE    :  ICE        - ESCALE
 !                         ZSPDE   :  PRESS. DEP.- ESCALE
-!                         ZSVDE   :  VERT. DIV. - ESCALE
-!                         ZSVD1   :  VERT. DIV. scaled 1
+!                         ZWWDE   :  VERT. velocity. - ESCALE
 !                         ZWORK   :  WORKING ARRAY.
 !                         ZWORK1  :  WORKING ARRAY.
 
@@ -269,10 +271,6 @@
           DO JROF = KSTART,KPROF
             ZTHETA(JROF,JLEV) = PT1(JROF,JLEV)*(PV00/PEPRSF(JROF,JLEV))
      &       **PKAPA(JROF,JLEV)
-            IF(LNHDYN) THEN
-              ZSVD1(JROF,JLEV) = PSVD1(JROF,JLEV) / (PEPRSH(JROF,JLEV)
-     &         - PEPRSH(JROF,JLEV-1))
-            ENDIF
           ENDDO
         ENDDO
 
@@ -350,23 +348,20 @@
             IF(LSPI.OR.LGPI) THEN
               ZQIE(JROF,JLEV) = PQI1(JROF,JLEV)
             ENDIF
+            IF(LDPDEP) THEN
+              ZSPDE(JROF,JLEV) = PSPD1(JROF,JLEV)
+            ENDIF
           ENDDO
         ENDDO
-
-        IF(LNHDYN) THEN
-
-!*          1.6   TRANSFER NON HYDROSTATIC VARIABLES.
-
-          DO JLEV = 1,KLEV
-            DO JROF = KSTART,KPROF
-              ZSPDE(JROF,JLEV) = PSPD1(JROF,JLEV)
-              ZSVDE(JROF,JLEV) = ZSVD1(JROF,JLEV)
+        IF(LDWHALF.OR.LDWFULL) THEN
+          DO JLEV =0,KLEV
+            DO JROF = KSTART,KPROF 
+              ZWWDE(JROF,JLEV) = PWW1(JROF,JLEV)
             ENDDO
           ENDDO
-
         ENDIF
 
-      ENDIF 
+      ENDIF
 
 !*       2.    LANCE A L'AVEUGLETTE.
 !              ---------------------
@@ -378,6 +373,14 @@
      &            PEPR2F,PEPRSH,PEPRSF,
      &            ILEVB,
      &            LLBELO,LLBELS,LLBLO,LLBLS)
+      IF (LDWHALF) THEN
+        DO JH=0,1
+          CALL PPFLEV(KPROMA,KSTART,KPROF,KLEV,KOPLEV,
+     &            PEPR2H(1,1,JH),PEPRSH,PEPRSF,
+     &            ILEVBH(1,1,1,JH),LLBELOH(1,1,JH),
+     &            LLBELSH(1,1,JH),LLBLOH(1,JH),LLBLSH(1,JH))
+        ENDDO
+      ENDIF
 
       DO JLEV = 1,KOPLEV
         DO JROF = KSTART,KPROF
@@ -457,19 +460,30 @@
 
 
 
-      IF(LNHDYN) THEN
+      IF(LDPDEP) THEN
 
 !*          2.9.1   PRESSURE DEPARTURE 1 ---> POST PROC. ---> 2
-
         CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,
      &   PEPR2F,LLBELO,LLBLO,PEPXP,PEPXPD,
      &   PSPD1,PSPD2)
 
-!*          2.9.2   VERTICAL DIVERGENCE 1 ---> POST PROC. ---> 2
+      ENDIF
 
-        CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,
-     &   PEPR2F,LLBELO,LLBLO,PEPXP,PEPXPD,
-     &   ZSVD1,PSVD2)
+      IF(LDWFULL) THEN
+        ISLCT=1
+        CALL PP2DINT(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,KOPLEV,ILEVB,
+     &   ISLCT,LLBELS,LLBLS,PEPR2F,PEPXP,PEPXPD,PWW1,PWF2)
+
+      ENDIF
+
+      IF(LDWHALF) THEN
+        ISLCT=1
+        DO JH=0,1
+          CALL PP2DINT(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,KOPLEV,
+     &     ILEVBH(1,1,1,JH),ISLCT,LLBELSH(1,1,JH),
+     &     LLBLSH(1,JH),PEPR2H(1,1,JH),PEPXP,PEPXPD,
+     &     PWW1,PWH2(1,1,JH))
+        ENDDO
 
       ENDIF
 
@@ -501,7 +515,7 @@
               PEORG(JROF,JLEV) = PEPR2F(JROF,JLEV)+(1.-PALFA(JROF,
      &         JLEV))*
      &         ZBORG(JROF,JLEV)*(PEPRSH(JROF,KLEV) -
-     &         PEPR2H(JROF,KOPLEV))
+     &         PEPS2(JROF))
             ENDDO
           ENDDO
 
@@ -521,7 +535,7 @@
         DO JLEV = 1,KOPLEV
           DO JROF = KSTART,KPROF
             PT2(JROF,JLEV) = PALFA(JROF,JLEV)*PT2(JROF,JLEV)
-     &       + (1-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
+     &       +(1.-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
           ENDDO
         ENDDO
 
@@ -538,7 +552,7 @@
           DO JLEV = 1,KOPLEV
             DO JROF = KSTART,KPROF
               PQ2(JROF,JLEV) = PALFA(JROF,JLEV)*PQ2(JROF,JLEV)
-     &         + (1-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
+     &         +(1.-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
             ENDDO
           ENDDO
 
@@ -571,7 +585,7 @@
           DO JLEV = 1,KOPLEV
             DO JROF = KSTART,KPROF
               PRH2(JROF,JLEV) = PALFA(JROF,JLEV)*PRH2(JROF,JLEV)
-     &         + (1-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
+     &         +(1.-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
             ENDDO
           ENDDO
 
@@ -601,9 +615,9 @@
         DO JLEV = 1,KOPLEV
           DO JROF = KSTART,KPROF
             PU2(JROF,JLEV) = PALFA(JROF,JLEV)*PU2(JROF,JLEV)
-     &       + (1-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
+     &       +(1.-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
             PV2(JROF,JLEV) = PALFA(JROF,JLEV)*PV2(JROF,JLEV)
-     &       + (1-PALFA(JROF,JLEV))*ZWORK1(JROF,JLEV)
+     &       + (1.-PALFA(JROF,JLEV))*ZWORK1(JROF,JLEV)
           ENDDO
         ENDDO
 
@@ -645,7 +659,7 @@
           DO JLEV = 1,KOPLEV
             DO JROF = KSTART,KPROF
               PFI2(JROF,JLEV) = PALFA(JROF,JLEV)*PFI2(JROF,JLEV)
-     &         + (1-PALFA(JROF,JLEV))*(ZWORK(JROF,JLEV)+
+     &         +(1.-PALFA(JROF,JLEV))*(ZWORK(JROF,JLEV)+
      &         ZCINT(JROF))
             ENDDO
           ENDDO
@@ -665,7 +679,7 @@
           DO JLEV = 1,KOPLEV
             DO JROF = KSTART,KPROF
               PQL2(JROF,JLEV) = PALFA(JROF,JLEV)*PQL2(JROF,JLEV)
-     &         + (1-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
+     &         +(1.-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
             ENDDO
           ENDDO
 
@@ -684,18 +698,14 @@
           DO JLEV = 1,KOPLEV
             DO JROF = KSTART,KPROF
               PQI2(JROF,JLEV) = PALFA(JROF,JLEV)*PQI2(JROF,JLEV)
-     &         + (1-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
+     &         +(1.-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
             ENDDO
           ENDDO
 
         ENDIF
 
 
-        IF(LNHDYN) THEN
-
-!*          4.    INTERPOLATE THE NON HYDROSTATIC VARIABLES.
-!              ------------------------------------------
-
+        IF(LDPDEP) THEN
 
 !*          4.1     PRESS. DEP. E ---> POST PROC. ---> ZWORK
 
@@ -708,28 +718,54 @@
           DO JLEV = 1,KOPLEV
             DO JROF = KSTART,KPROF
               PSPD2(JROF,JLEV) = PALFA(JROF,JLEV)*PSPD2(JROF,JLEV)
-     &         + (1-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
+     &         +(1.-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
             ENDDO
           ENDDO
 
-!*          4.3     VERT. DIV. E ---> POST PROC. ---> ZWORK
+        ENDIF
 
-          CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,
-     &     PEPR2F,LLBELO,LLBLO,PEXES,PEXESO,
-     &     ZSVDE,ZWORK)
+        IF(LDWFULL) THEN
 
-!*          4.4     COMBINE TWO VERT. DIV. PROFILES
-!                       AND UNSCALE THE RESULT.
+!*          4.3     VERT. VEL. E ---> POST PROC. ---> ZWORK
+
+          ISLCT=1 
+          CALL PP2DINT(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,
+     &     KOPLEV,ILEVB,
+     &     ISLCT,LLBELS,LLBLS,PEPR2F,PEXES,PEXESO,
+     &     ZWWDE,ZWORK)
+
+!*          4.4     COMBINE TWO VERT. VEL. PROFILES
 
           DO JLEV = 1,KOPLEV
             DO JROF = KSTART,KPROF
-              PSVD2(JROF,JLEV) =(PALFA(JROF,JLEV)*PSVD2(JROF,JLEV)
-     &         + (1-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)) *
-     &         (PEPR2H(JROF,JLEV)-PEPR2H(JROF,JLEV-1))
+              PWF2(JROF,JLEV) =PALFA(JROF,JLEV)*PWF2(JROF,JLEV)
+     &         +(1.-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)
             ENDDO
           ENDDO
+        ENDIF
 
+        IF(LDWHALF) THEN
+          DO JH=0,1
 
+!*          4.3     VERT. VEL. E ---> POST PROC. ---> ZWORK
+
+            ISLCT=1
+            CALL PP2DINT(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,KOPLEV,
+     &       ILEVBH(1,1,1,JH),ISLCT,LLBELSH(1,1,JH),
+     &       LLBLSH(1,JH),PEPR2H(1,1,JH),PEXES,PEXESO,
+     &       ZWWDE,ZWORK)
+
+!*          4.4     COMBINE TWO VERT. VEL. PROFILES
+
+            DO JLEV = 1,KOPLEV
+              DO JROF = KSTART,KPROF
+                PWH2(JROF,JLEV,JH)=
+     &           PALFAH(JROF,JLEV,JH)*PWH2(JROF,JLEV,JH)
+     &           +(1.-PALFAH(JROF,JLEV,JH))*ZWORK(JROF,JLEV)
+              ENDDO
+            ENDDO
+
+          ENDDO
         ENDIF
 
       ENDIF

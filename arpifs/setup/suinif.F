@@ -55,11 +55,12 @@
 !        Modified : 94-06-30 R. El Khatib (initial fluxes read from separate files)
 !        E. Andersson 960425 : Provision for AN and FG gridpoint q
 !        K. YESSAD: 97-06-13 : Call of SPECFITADM if DM.
+!        L. Dragulanescu: 97-05 ALADIN 801
 !     -----------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEV    ,LGPUA
+      USE YOMDIM   , ONLY : NFLEVG   ,LGPUA
       USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,
-     &            LFBDAP   ,LMESSP
+     &            LFBDAP   ,LMESSP   ,LELAM
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
      &            SPW      ,SPS      ,SPSPD    ,SPSVD    ,SPSV     ,
      &            SPSP     ,SPOR
@@ -76,7 +77,7 @@
 #include "sugridf.h"
       END INTERFACE
 
-      REAL :: ZSPUB(1:NFLEV), ZSPVB(1:NFLEV)
+      REAL :: ZSPUB(1:NFLEVG), ZSPVB(1:NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -105,8 +106,15 @@
 
       LLINOR=(NCONF.NE.131 .OR. LFPART2) .AND.
      &       (KFILE.NE.6 .AND. KFILE.NE.7)
-      CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,
+      IF (LELAM) THEN
+        LLFIRST=.TRUE.
+        LLSPOR=.FALSE.
+        CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,
+     &            SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)      
+      ELSE
+        CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,
      &            SPOR,SPSPD,SPSVD,SPUB,SPVB,LLINOR,LLSPOR)
+      ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -124,12 +132,20 @@
         CALL SUGRIDU(KFILE)
       ENDIF
 
-!*       2.3   COPMPUTE RT FROM T AND Q
+!*       2.3   COMPUTE RT FROM T AND Q
       IF (LSPRT) THEN
         IF( LMESSP )THEN
-          CALL SPECRTDM(0)
+          IF (LELAM) THEN
+            CALL ESPECRT(0)
+          ELSE
+            CALL SPECRTDM(0)
+          ENDIF
         ELSE
-          CALL SPECRTSM(0)
+          IF (LELAM) THEN
+            CALL ESPECRT(0)
+          ELSE
+            CALL SPECRTSM(0)
+          ENDIF
         ENDIF
       ENDIF
 
@@ -163,6 +179,16 @@
 
 !     ------------------------------------------------------------------
 
+!*       5. Final setting of spectral state variable in ALADIN case       
+!           -------------------------------------------------------
+
+      IF (LELAM) THEN
+        DO JLEV=1, NFLEVG
+           SPUB(JLEV)=ZSPUB(JLEV)
+           SPVB(JLEV)=ZSPVB(JLEV)
+        ENDDO
+      ENDIF
+!     --------------------------------------------------------------------
       RETURN
       END SUBROUTINE SUINIF
 

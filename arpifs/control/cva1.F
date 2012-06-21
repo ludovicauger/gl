@@ -14,7 +14,7 @@
       USE YOMVFP   , ONLY : LARCHFP
       USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
       USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LGUESS   ,LOBS     ,
-     &            LOBSREF  ,LOBSIO   ,LSIMOB   ,LELAM
+     &            LOBSREF  ,LOBSIO   ,LSIMOB   ,LELAM    ,LSLAG
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI    ,LRFILAF
       USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
@@ -31,11 +31,12 @@
       USE YOMVRTL  , ONLY : L131TL
       USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,
      &            LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD   ,
-     &            LSTRA    ,LTHERMO  ,LVDIF
+     &            LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP
       USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS  ,LSMOOTHA ,
      &            LGWDSP   ,LSTRASP  ,LVDIFSP
       USE YOMLCZ   , ONLY : LJACDAV
       USE YEMSP    , ONLY : SPUB     ,SPVB
+      USE YOMDYN   , ONLY : LFREIN
 
 #ifdef DOC
 
@@ -114,6 +115,9 @@
 !        F.Veerse    : 97-06-04 - Call to GETMINI for cold start at DMN
 !        M.Janiskova : 97-06-12 - Set-up simplified phys.param.of Meteo-France
 !        J.Barkmeijer: 96-12-12 - option to compute SV's using 3D-Var Hessian
+!        F.Veerse    : 97-11-13 - LFREIN=.T. for DMN eulerian reference traj.
+!        M.Janiskova : 97-11-14 - changed set-up of MF low res. physics
+!        L.Dragulanescu:97-11-04- 3DVAR ALADIN
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -206,7 +210,11 @@
             CALL UPSPEC
           ENDIF
         ELSE
-          CALL CAIN(NVADIM,VAZX)
+          IF (LELAM) THEN
+            CALL ECAIN(NVADIM,VAZX)
+          ELSE
+            CALL CAIN(NVADIM,VAZX)
+          ENDIF
           CALL CHAVARIN
         ENDIF
         IF (LOBS) THEN
@@ -217,7 +225,12 @@
         CALL SUCOS
         LRFILAF=.FALSE.
         N1POS=0
+        IF (.NOT.LECMWF.AND..NOT.LSLAG) THEN
+         LLFREIN=LFREIN
+         LFREIN=.TRUE.
+        ENDIF
         CALL CNT2
+        IF (.NOT.LECMWF.AND..NOT.LSLAG) LFREIN=LLFREIN
         N1POS=1
         LOBSREF=.FALSE.
 
@@ -257,6 +270,7 @@
 
           ELSE
             LMPHYS=.FALSE.
+            LCVPP=.FALSE.
             LTHERMO=.FALSE.
             LVDIF=.FALSE.
             LRAY=.FALSE.
@@ -266,12 +280,14 @@
             LSFHYD=.FALSE.
             LNEBT=.FALSE.
             LNEBCO=.FALSE.
+            LNEBN=.FALSE.
             LNEIGE=.FALSE.
             LHMTO=.FALSE.
 
             IF (LTRAJPS.OR.LIOTRPS) THEN
               LSIMPH=.TRUE.
               LSMOOTHA=.TRUE.
+              LNEIGE=.TRUE.
               LGWDSP=.TRUE.
               LSTRASP=.TRUE.
               LVDIFSP=.TRUE.

@@ -85,6 +85,7 @@
 !     --------------
 !        ORIGINAL : 94-04-08
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!        Modified : 97-07-29 Cristina Madeira (ZSCAL layout)
 !     ------------------------------------------------------------------
 #endif
 
@@ -92,16 +93,18 @@
 
 !     DUMMY:
       INTEGER,INTENT(IN) :: KORR2,KAFPB,KST,KEND,KFPROMA,KFPB,KFPCLI
+      INTEGER,INTENT(IN) :: KL0(KFPROMA,0:3)
       REAL,INTENT(IN) :: PDTSGDZ
       REAL,INTENT(IN) :: PWSTD(KFPROMA,12)
       REAL,INTENT(IN) :: PWLSM(KFPROMA,12)
-      INTEGER,INTENT(IN) :: KL0(KFPROMA,0:3)
       REAL,INTENT(IN) :: PBUF(KAFPB*NFPVT0*KFPB)
       REAL,INTENT(IN) :: PFISI(KFPROMA),PFISO(KFPROMA),PLSMO(KFPROMA)
       REAL,INTENT(IN) :: PCSTO(KFPROMA)
+
       REAL,INTENT(OUT) :: PAUX(KFPROMA,NFPVT0)
+
 !     LOCAL:
-      REAL ZMSDO2(KFPROMA),ZPSDO2(KFPROMA),ZDT(KFPROMA)
+      REAL ZMSDO2(KFPROMA),ZPSDO2(KFPROMA),ZDT(KFPROMA),ZSCAL(KFPROMA)
 
 !     ------------------------------------------------------------------
 
@@ -155,9 +158,12 @@
 
       IF (MAHS0.GT.0) THEN
         IADD=KAFPB*(MAHS0-1)
+        DO JI=KST,KEND
+          ZSCAL(JI)=1.
+        ENDDO
         CALL FPINT12(MAHS0,IADD,KAFPB,KST,KEND,PAUX,PWLSM,PBUF,KL0,
      &   NFPVT0,KFPROMA,NFPVT0,KFPB,
-     &   .FALSE.,3,KORR2,ZDUM,ZDUM,PLSMO,0.,1.,1.,ZDUM)
+     &   .FALSE.,3,KORR2,ZDUM,ZDUM,PLSMO,0.,1.,ZSCAL,ZDUM)
       ENDIF
 
 !     ------------------------------------------------------------------

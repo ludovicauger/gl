@@ -195,6 +195,7 @@
 !           .T.: CUD-5 semi-lagrangian scheme.
 ! LSITRIC : .T.: if "tridiagonal" solver is used for the vertically
 !           coupled semi-implicit equations
+! LRUBC   : .T.: if radiational upper boundary condition           
 
 !========== ASSIMILATION SWITCHES ======================
 
@@ -202,6 +203,7 @@
 ! LSIMUL  : .F. = FOR SUBSURFACE DATA REJECTION AND CHECK ON OROGRAPHIE IN
 !                 OBSERVATION SIMULATION. (DON'T MIX WITH LSIMOB!)
 ! LCANARI : .T. = TERM TO CONTROL FRENCH OI
+! LCASIG  : .T. = INTERPOLATION OF THE MODEL ERRORS (FRENCH OI)
 ! LGUESS  : .T. = TERM OF FIRST GUESS INCLUDED
 ! LCVROSS : .T. = RESTRICT CONTRIBUTIONS TO GRADIENT TO THAT
 !                 OF ROSSBY MODES
@@ -375,6 +377,8 @@
       LOGICAL LSPRT 
       LOGICAL LNHDYN 
       LOGICAL LCANARI 
+      LOGICAL LCASIG
+      LOGICAL LRUBC
       LOGICAL LOLDPP 
       LOGICAL LADJORO 
       LOGICAL LTRAJ 

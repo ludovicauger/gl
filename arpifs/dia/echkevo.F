@@ -44,7 +44,7 @@
 
 !     Externals.
 !     ----------
-!       SPEREESM/ESPEREE, SPEUVSM/ESPVDDUV : inverse spectral transforms
+!       SPEREESM/ESPEREESM, SPEUVSM/ESPVDDUV : inverse spectral transforms
 !       EINTFAC : Aladin interface routine
 
 !     Reference.
@@ -257,7 +257,7 @@
 
         IF (LLSPR) THEN
           IF (LELAM) THEN
-            CALL ESPEREE(1,1,ZSPEC,ZREEL)
+            CALL ESPEREESM(1,1,ZSPEC,ZREEL)
           ELSE
             CALL SPEREESM(1,1,ZSPEC,ZREEL,.FALSE.)
           ENDIF

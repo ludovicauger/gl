@@ -2,7 +2,7 @@
 !-----------------------------------------------------------------------
 ! - INPUT  1D
      &                   PARG,PD2,PGZ0F,PGZ0RLF,PITM,PIVEG,
-     &                   PRHONS,PSAB,PSNS,PTS,PVEG0,PWP,PWS,
+     &                   PRHONS,PSAB,PSNS,PTS,PVEG0,PWP,PWPI,PWS,
 ! - INPUT  LOGIQUE
      &                   LDHMT,
 ! - OUTPUT 1D .
@@ -57,6 +57,7 @@
 ! PSNS       : MASSE DE NEIGE PAR UNITE DE SURFACE.
 ! PTS        : TEMPERATURE DE SURFACE.
 ! PWP        : CONTENU EN EAU DU RESERVOIR PROFOND.
+! PWPI       : CONTENU EN EAU GELEE DU RESERVOIR PROFOND.
 ! PWS        : CONTENU EN EAU DU RESERVOIR DE SURFACE.
 
 ! - 1D (GEOGRAPHIQUE) .
@@ -133,6 +134,7 @@
 !     M. Deque   97-04-11 utilisation de NTVGLA pour reperer la glace
 !     D. Giard   97-06-09 suppression de PC2REF (refonte de l'analyse)
 !     J.M.Piriou 97-08-20 PZx variables > Zx, introduce CDLOCK.
+!     E. Bazile  97-11-25 Introduction du gel de l'eau du sol
 !-----------------------------------------------------------------------
 
 
@@ -146,7 +148,7 @@
      &            RC1MAX   ,RCTGLA   ,RCGMAX   ,RD1      ,WCRIN    ,
      &            WCRINC   ,WCRING   ,XCRINR   ,XCRINV   ,LIMC     ,
      &            LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER
-      USE YOMPHY   , ONLY : LSNV
+      USE YOMPHY   , ONLY : LSNV     , LFGEL
       USE YOMCST   , ONLY : RG       ,RTT
 
       IMPLICIT LOGICAL (L)
@@ -155,7 +157,7 @@
       CHARACTER*7 CDLOCK
       REAL PARG(KLON),PD2(KLON),PGZ0F(KLON),PGZ0RLF(KLON)
      &    ,PITM(KLON),PIVEG(KLON),PRHONS(KLON),PSAB(KLON),PSNS(KLON)
-     &    ,PTS(KLON),PVEG0(KLON),PWP(KLON),PWS(KLON)
+     &    ,PTS(KLON),PVEG0(KLON),PWP(KLON),PWPI(KLON),PWS(KLON)
      &    ,PC1(KLON),PC2(KLON),PC3(KLON),PCG(KLON),PCN(KLON),PCT(KLON)
      &    ,PNEIJG(KLON),PNEIJV(KLON)
      &    ,PWFC(KLON),PWPMX(KLON),PWSEQ(KLON),PWSMX(KLON),PWWILT(KLON)
@@ -166,6 +168,7 @@
       IF(CDLOCK.NE.'ACSOL  ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
       ZEPS=1.E-1
+      ZEPS1=1.E-5
       ZEPW=1.E-2
       ZTSVAR=MAX(0.,SIGN(1.,GTSVAP))
 
@@ -268,6 +271,10 @@
             ZBWB = GC1*ZB/LOG(GC2)
             IF (LIMW) ZWPSWS = MAX(ZEPW,PWWILT(JLON)/ZWSAT(JLON),ZWPSWS)
             PCG(JLON) = ZCGSAT/(ZWPSWS**ZBWB)
+	    IF (LFGEL) THEN
+	       ZWPI=PWPI(JLON)/MAX(PWP(JLON)+PWPI(JLON),ZEPS1)
+	       PCG(JLON)=1./ ( (1-ZWPI)/PCG(JLON) + ZWPI/RCTGLA )
+            ENDIF
             IF (LIMC)  PCG(JLON) = MIN(RCGMAX,PCG(JLON))
             IF (LSNV) THEN
               ZNEIJC = MIN(1.,PSNS(JLON)/WCRINC)
@@ -297,20 +304,20 @@
             IF (LC1VAP.AND.((PWS(JLON)/ZD1).LT.PWWILT(JLON))) THEN
               ZTS=ZTSVAR * MAX(RTT,PTS(JLON)) + (1.-ZTSVAR) * (RTT-
      &         GTSVAP)
-              ZC1MAX=((GC1S1*PWWILT(JLON)+GC1S2)*ZTS
-     &         + (GC1S3*PWWILT(JLON)+GC1S4)) * RD1
+              ZC1MAX=(GC1S1*PWWILT(JLON)+GC1S2)*ZTS
+     &             + (GC1S3*PWWILT(JLON)+GC1S4)
               ZC1X2=PWWILT(JLON)*ZD1
-              ZC1Y2=ZC1SAT*RD1/((PWWILT(JLON)/ZWSAT(JLON))**ZBWA)
+              ZC1Y2=ZC1SAT/((PWWILT(JLON)/ZWSAT(JLON))**ZBWA)
               ZC1MAX=MAX(ZC1Y2,ZC1MAX)
-              ZZA=LOG(ZC1Y2/(GC1Y1*RD1))
-              ZLYMY1=LOG(ZC1MAX/(GC1Y1*RD1))
+              ZZA=LOG(ZC1Y2/GC1Y1)
+              ZLYMY1=LOG(ZC1MAX/GC1Y1)
               ZZB = -2. * ZC1X2 * ZLYMY1
               ZZC = ZC1X2**2 * ZLYMY1
               ZDELTA = ZZB**2 - 4. * ZZA * ZZC
               ZDELTA=MAX(0.,ZDELTA)
               Z1=(-ZZB-SQRT(ZDELTA))/(2.*ZZA)
-              Z2= (-Z1)**2 / ZLYMY1
-              PC1(JLON)= ZC1MAX * EXP(-((PWS(JLON)/ZD1)-Z1)**2./Z2)
+              Z2= Z1**2 / ZLYMY1
+              PC1(JLON)= ZC1MAX * RD1 * EXP(-(PWS(JLON)-Z1)**2/Z2)
             ENDIF
 
 ! ** COEFFICIENTS HYDRAULIQUES C2, C3 - HYDRAULIC COEFFICIENTS C2, C3 **

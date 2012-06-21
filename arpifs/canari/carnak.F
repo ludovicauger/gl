@@ -78,7 +78,6 @@
 
       PARAMETER ( PPECNIV = 1000., PPRMIN = 0.1)
 
-
       INTEGER   KTYP, KPRE
       REAL      POBS(*)
 
@@ -106,6 +105,7 @@
       INTEGER   IPOS(KPRE), IFLAGW(KPRE), INPR(KPRE)
       REAL      ZNIV(KPRE), ZSIGG(KPRE*2), ZRESA(KPRE*2), ZSIGA(KPRE*2)
       REAL      ZSTRET(2)
+      INTEGER(KIND=8) IONM, IVAL
 
 #include "fcobs.h"
 #include "qastat.h"
@@ -120,9 +120,10 @@
       ICMBLN    = INTREA(POBS(NCMBLN))
       ICMBFL    = INTREA(POBS(NCMBFL))
       ICMBRIL   = INTREA(POBS(NCMBRIL))
-      IONM      = INT(POBS(NCMONM))
+      IONM      = POBS(NCMONM)
       INLV      = INTREA(POBS(NCMNLV))
-      INDICE    = MOD( IONM , 1000000 )
+      IVAL      = 1000000
+      INDICE    = MOD( IONM , IVAL )
       ZSTRET(1) = QCAOBS(1,INDICE)
       ZSTRET(2) = QCAOBS(2,INDICE)
       ZLAT      = POBS(NCMLAT)
@@ -136,9 +137,7 @@
 !  - 1 -  Preparation du controle
 !         -----------------------
 
-
 !  selection des parametres pouvant etre controles
-
       DO JW = 1, INLV
         IWAG = ICMHLN + ICMBLN * (JW-1)
         IVNM = INTREA(POBS(IWAG+NCMVNM))
@@ -171,7 +170,6 @@
 !  - 2 -  Selection geographique
 !         ----------------------
 
-
       IF ( LLOK(NKZV) .OR. LLOK(NKTT) .OR. LLOK(NKHU) .OR.
      &     LLOK(NKDZ) .OR. LLOK(NKST) .OR. LLOK(NKSN)      ) THEN
         IQUOI = 0
@@ -186,9 +184,8 @@
 ! - 3 -  Boucle sur les classes de parametres
 !        ------------------------------------
 
-
       DO JJK = 1 , JPCHEK
-        IF ( .NOT. LLOK(JJK) ) GOTO 311
+        IF ( .NOT. LLOK(JJK) ) CYCLE
         IPABON = 0
 
 !  - 3.1 -  determination des modeles statistiques associes aux predictands
@@ -268,13 +265,13 @@
         IF (JJK.EQ.NKDZ) THEN
           IINMS(1) = JPPXZ
 
-          DO JW = 1 , INWAG1(JPPXDZ)
+          LOOP_WAG: DO JW = 1 , INWAG1(JPPXDZ)
             IW = IJW(JW,JPPXDZ)
 
             DO JJ = 1 , INBNIV
               IF ( POBS(IADW(JW,JPPXDZ)+NCMPRL) .EQ. ZNIV(JJ) ) THEN
                 IPOS(INWAG1(JPPXDZ)+IW) = JJ
-                GOTO 307
+                CYCLE LOOP_WAG
               ENDIF
             ENDDO
 
@@ -282,8 +279,7 @@
             IPOS(INWAG1(JPPXDZ)+IW) = INBNIV
             ZNIV(INBNIV) =POBS(IADW(JW,JPPXDZ)+NCMPRL)
             ZSIGG(INBNIV)=POBS(IADW(JW,JPPXDZ)+ICMBFL+ICMBRIL+NCMRBOE)
-  307       continue
-          ENDDO
+          ENDDO LOOP_WAG
 
         ENDIF
 
@@ -363,13 +359,11 @@
 
         ENDIF
 
-  311   continue
       ENDDO
 
 !-----------------------------------------------------------------------
 ! - 4 -  Saisie du code controle de coherence spatiale
 !        ---------------------------------------------
-
 
       DO JW = 1 , INLV
         IJWFLG = ICMHLN + ICMBLN * (JW-1) + NCMFLG
@@ -389,14 +383,13 @@
         ELSEIF ( IFLAGW(JW).EQ.2 ) THEN
           IBP = NCQKPI
         ELSE
-          GOTO 402
+          CYCLE
         ENDIF
 
         IFLAG = 1
         IFLG  = KBIT1OU0(IFLG,IFLAG,IBP)
 
         POBS(IJWFLG) = REAINT(IFLG)
-  402   continue
       ENDDO
 
 !-----------------------------------------------------------------------

@@ -4,12 +4,13 @@
       USE YOMCST   , ONLY : RPI      ,RA
       USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGLL    ,NDGNH    ,
      &            NDGSUR   ,NDGSA    ,NDGSAG   ,NDGENG   ,NDGENL   ,
-     &            NSMAX
+     &            NSMAX    ,NTCMAX
       USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,
-     &            NMEN     ,NMENG    ,NDGLU    ,NSTAGP   ,NSTTYP   ,
-     &            NHTYP    ,NBDYSZ   ,NBDYSZG  ,RMUCEN   ,RLOCEN   ,
-     &            RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,
-     &            RCOR1    ,RCOR2    ,TEQA     ,TEQREF   ,RNLGINC
+     &            NMEN     ,NMENTC   ,NMENG    ,NDGLU    ,NSTAGP   ,
+     &            NSTTYP   ,NHTYP    ,NBDYSZ   ,NBDYSZG  ,RMUCEN   ,
+     &            RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,
+     &            RCOR0    ,RCOR1    ,RCOR2    ,TEQA     ,TEQREF   ,
+     &            RNLGINC  
       USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,NPRINTLEV,LRPOLE   ,
      &            LMESSP   ,LOUTPUT  ,LALLOPR
       USE YOMLUN   , ONLY : NULOUT
@@ -56,6 +57,7 @@
 !     --------------
 !        Original : 95-10-01
 !        Modified : 95-11-24 Patrick Le Moigne (default value for TEQREF)
+!        Modified : 97-11-14 M. Janiskova (initialization of NMENTC) 
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -90,6 +92,7 @@
         IGLGLO = NPTRLS(MYSETA)+JGL-1
         NMEN(JGL) = NMENG(IGLGLO)
         NLOEN(JGL) = NLOENG(IGLGLO)
+        NMENTC(JGL)=MIN(NMENG(IGLGLO),NTCMAX)
       ENDDO
 
 !*       2.1    Print NLOEN, NMEN

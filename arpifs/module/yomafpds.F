@@ -1,5 +1,7 @@
       MODULE YOMAFPDS
 
+
+
       IMPLICIT NONE
 
 !     ------------------------------------------------------------------
@@ -18,9 +20,12 @@
 ! MFPQT2 : field pointer for specific humidity
 ! MFPWT2 : field pointer for liquid water
 ! MFPST2 : field pointer for ice
+! MFPWVE2: field pointer for true vertical velocity w
+! MFPPDE2: field pointer for n.-h. pressure departure
+! MFPVDI2: field pointer for vertical divergence 
 ! MFPSVT2: field pointer for passive scalar variables
 ! MFPSPT2: field pointer for surface pressure
-
+! MFPFI2 : field pointer for geopotential
 
       INTEGER NFPALEV 
       INTEGER NAFPOS 
@@ -34,6 +39,10 @@
       INTEGER MFPSPT2 
       INTEGER MFPAPT2 
       INTEGER MFPUPT2 
+      INTEGER MFPPDE2
+      INTEGER MFPVDI2
+      INTEGER MFPWVE2
+      INTEGER MFPFI2
 
 !     ------------------------------------------------------------------
       END MODULE YOMAFPDS

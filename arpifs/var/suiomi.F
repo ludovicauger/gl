@@ -40,10 +40,12 @@
 !        L. Isaksen   : 95-06-06 Reordering of spectral arrays
 !        L. Isaksen   : 96-02-20 NFLEV --> NFLEVL
 !        F. Bouttier  : 96-05-30 now NMTRA is computed from NMUPD
+!        R. Randriamampianina : 97-05  3DVAR ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFPASS   ,NF3D     ,NFD2D    ,
      &            NSEFRE
+      USE YOMCT0   , ONLY : LELAM
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMIOMI  , ONLY : CFVATRA  ,NFVATRA  ,NBLIOMI  ,NBLIODK  ,
@@ -99,7 +101,11 @@
         WRITE(NULOUT,*) 'Setting up incore space for M1QN3 minimizer'
 !         Compute minimal NMTRA value in DIS mode for required number of 
 !         incore updates. Ref.: eq.(4) in m1qn3 v2.0b documentation (INRIA)
-        NMTRA=4*IFIDIM+NMUPD*(2*IFIDIM+1)
+        IF (LELAM) THEN
+          NMTRA=4*4*IFIDIM+NMUPD*(2*IFIDIM+1)
+        ELSE
+          NMTRA=4*IFIDIM+NMUPD*(2*IFIDIM+1)
+        ENDIF
       ENDIF
 
 !     ---------------------------------------------------------------

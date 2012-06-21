@@ -46,6 +46,8 @@
 !                                Remove St.lables, Indentation
 !     L. Isaksen      20/02/96 : NFLEV --> NFLEVG
 !     Erik Andersson  21/10/96 : Manage TOVS data usage through blacklist
+!     F. Veerse       10/11/97 : ZUL,ZVL,ZUL5,ZVL5 dimensions
+!                                + correction bug ISOBT1
 
 !     ------------------------------------------------------------------
 
@@ -105,7 +107,7 @@
      & ,ZRPRE5  (NMXLEN,  NFLEVG     ),ZRPP5   (NMXLEN,  NFLEVG     )
      & ,ZT05    (NMXLEN              ),ZTSTAR5 (NMXLEN              )
      & ,ZOROG   (NMXLEN              )
-     & ,ZUL5    (NMXLEN              ),ZVL5    (NMXLEN              )
+     & ,ZUL5    (NMXLEN,0:NFLEVG     ),ZVL5    (NMXLEN,0:NFLEVG     )
 
       REAL
      & ZPRESH  (NMXLEN,0:NFLEVG     ),ZPRESF  (NMXLEN,  NFLEVG     )
@@ -117,7 +119,7 @@
      & ,ZRTGR   (NMXLEN,  NFLEVG     )
      & ,ZRPRE   (NMXLEN,  NFLEVG     ),ZRPP    (NMXLEN,  NFLEVG     )
      & ,ZT0     (NMXLEN              ),ZTSTAR  (NMXLEN              )
-     & ,ZUL     (NMXLEN              ),ZVL     (NMXLEN              )
+     & ,ZUL     (NMXLEN,0:NFLEVG     ),ZVL     (NMXLEN,0:NFLEVG     )
 
 !   ZTF5   :   MODEL T .............................
 !   ZQF5   :   MODEL Q..............................
@@ -202,7 +204,7 @@
       ICURPO1= MOBPNT(IABNOB1)
       ICMOCH = INTREA(ROBSAR(ICURPO1+NCMOCH))
       IAREA1 = IBITS(ICMOCH,NARETBP,NARETOC)
-      ISOBT1 = IBITS(ICMOCH,NRETTBP,NRETTOC)
+      ISOBT1 = 1
       ICDTYPE= IBITS(ICMOCH, NCDTBP,NCDTOC )
 
 !*          1.4   NUMBER OF PWC LAYERS AND NUMBER OF DZ LAYERS
@@ -388,12 +390,12 @@
 !*          5.1   INITIALISE THE ACCUMULATION GRAD TABLES TO 0.
 
       DO  JOBS=1,ILGSET
-        ZPRESH  (JOBS,    0)=0.
-        ZGEOPH  (JOBS,    0)=0.
-        ZTSTAR  (JOBS      )=0.
-        ZT0     (JOBS      )=0.
-        ZUL     (JOBS      )=0.
-        ZVL     (JOBS      )=0.
+        ZPRESH  (JOBS,0)=0.
+        ZGEOPH  (JOBS,0)=0.
+        ZTSTAR  (JOBS  )=0.
+        ZT0     (JOBS  )=0.
+        ZUL     (JOBS,:)=0.
+        ZVL     (JOBS,:)=0.
       ENDDO
 
       DO JLEV=1,NFLEVG

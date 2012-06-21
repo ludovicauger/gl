@@ -142,6 +142,7 @@
 !     Modifications.
 !     --------------
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        97-11, modified smoothing - M. Janiskova
 
 !-----------------------------------------------------------------------
 
@@ -190,6 +191,7 @@
       REAL ZCDNH5(KLON),ZDPHI5(KLON),ZRTI5(KLON),ZSTA5(KLON)
      &    ,ZU5(KLON),ZSTAB5(KLON),ZSTAC5(KLON),ZCP5(KLON)
      &    ,ZPCD5(KLON),ZPCDN5(KLON),ZPCH5(KLON)
+      REAL ZRIN5(KLON,KLEV)
 
 #include "fcttrm.h"
 #include "fcttrmtl.h"
@@ -222,9 +224,6 @@
       LLAFGD=XMULAF.NE.0.
 
       ZEPS1=1.E-04
-
-      ZAAAA=((TSPHY/36.)**2)*(TSPHY/1800.)
-      ZDDDD=ZAAAA/TSPHY**2
 
 !*
 !     ----------------------------------------------------------------
@@ -408,11 +407,6 @@
           ZCIS=0.
         ENDIF
 
-        IF (LSMOOTHA) THEN
-          ZCIS5=ZCIS5+ZDDDD*(ZDPHI5(JLON)/RG)**2
-          ZCIS=ZCIS+2.*(ZDDDD/RG**2)*ZDPHI5(JLON)*ZDPHI(JLON)
-        ENDIF
-
         ZU5(JLON)=SQRT(ZCIS5)
         ZU(JLON)=ZCIS/(2.*SQRT(ZCIS5))
 
@@ -463,6 +457,8 @@
         ENDIF
         ZSTA5(JLON)=ZSTA5(JLON)/(1.+MAX(0.,ZSTA5(JLON))
      &   *USURIC/ZCIS5)
+
+        ZRIN5(JLON,KLEV)=ZSTA5(JLON)/ZCIS5
 
         ZSTAB5(JLON)=MAX(0.,SIGN(1.,ZSTA5(JLON)))
         ZSTAB(JLON)=0.
@@ -726,6 +722,13 @@
      &   *ZRTI(JLON)
      &   +ZPCH5(JLON)*ZU5(JLON)*ZRTI5(JLON)
      &   *PAPRS(JLON,KLEV)
+
+        IF (LSMOOTHA.AND.((ZRIN5(JLON,KLEV).GE.(-2.))
+     &     .AND.(ZRIN5(JLON,KLEV).LE.2.))) THEN
+          PCDROV(JLON)=PCDROV(JLON)/10.
+          PCHROV(JLON)=PCHROV(JLON)/10.
+        ENDIF  
+
       ENDDO
 
 !*
@@ -798,11 +801,6 @@
      &       -2.*(PV5(JLON,JLEV)-PV5(JLON,JLEV+1))*PV(JLON,JLEV+1)
           ELSE
             ZCIS=0.
-          ENDIF
-
-          IF (LSMOOTHA) THEN
-            ZCIS5=ZCIS5+ZDDDD*(ZDPHI5(JLON)/RG)**2
-            ZCIS=ZCIS+2.*(ZDDDD/RG**2)*ZDPHI5(JLON)*ZDPHI(JLON)
           ENDIF
 
           ZU5(JLON)=SQRT(ZCIS5)
@@ -887,6 +885,8 @@
           ENDIF
           ZSTA5(JLON)=ZSTA5(JLON)/(1.+MAX(0.,ZSTA5(JLON))
      &     *USURIC/ZCIS5)
+
+          ZRIN5(JLON,JLEV)=ZSTA5(JLON)/ZCIS5
 
           ZIS=MAX(0.,SIGN(1.,ZSTA5(JLON)))
 
@@ -977,6 +977,12 @@
      &     -(2.*(ZLOI5+ZIS*(ZLOS5-ZLOI5))*ZGLMT25
      &     *PAPRS5(JLON,JLEV)*ZRTI5(JLON)
      &     /ZDPHI5(JLON)**3)*ZDPHI(JLON)
+
+          IF (LSMOOTHA.AND.((ZRIN5(JLON,JLEV).GE.(-2.))
+     &       .AND.(ZRIN5(JLON,JLEV).LE.2.))) THEN
+            PKUROV(JLON,JLEV)=PKUROV(JLON,JLEV)/10.
+            PKTROV(JLON,JLEV)=PKTROV(JLON,JLEV)/10.
+          ENDIF  
 
           PXUROV5(JLON,JLEV)=1.
           PXUROV(JLON,JLEV)=0.

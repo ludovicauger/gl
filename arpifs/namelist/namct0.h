@@ -15,11 +15,11 @@ C     ------------------------------------------------------------------
      S               ,NDHFGTS,NDHFZTS,NDHFDTS
      S               ,NDHPTS ,NPRINTLEV
      S               ,NFRMASSCON,NMASSCONS
-     S               ,LCANARI,CFPATH,LBACKG,LMINIM
+     S               ,LCANARI,LCASIG,CFPATH,LBACKG,LMINIM
      S               ,LGUESS,LOBS,LOBSC1,LOBSREF,LOBSIO,LSIMOB,LNOBGON
      S               ,LADJORO,LTRAJ,LTRAJGG,LSCREEN
      S               ,LCVROSS,NCNTVAR
-     S               ,LMDYPP,LSPRT,LRFRIC,LNHDYN
+     S               ,LMDYPP,LSPRT,LRFRIC,LNHDYN,LRUBC
      S               ,LELAM ,LRPLANE,LALLOPR
      S               ,LVENIN,LREGETA,LSIDG
      S               ,NOPGMR,LSIMUL,LCUD,LCOMTIM,LREFOUT

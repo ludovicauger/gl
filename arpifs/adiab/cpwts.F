@@ -2,11 +2,11 @@
       SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,
 !----------------------------------------------------------------------
 ! - INPUT 1D
-     &           PTDTS, PTDTP, PTDWS, PTDWP, PTDWL, PTDSNS,
+     &           PTDTS, PTDTP, PTDWS, PTDWP, PTDWPI, PTDWL, PTDSNS,
      &           PTDALBNS, PTDRHONS,
      &           PTPCLI, PWPCLI, PITM, PIVEG, 
 ! - IN/OUT 1D
-     &           PTS1, PTP1, PWS1, PWP1, PWL1, PSNS1,
+     &           PTS1, PTP1, PWS1, PWP1, PWPI1, PWL1, PSNS1,
      &           PALBNS1, PRHONS1 )
 !****
 !     ------------------------------------------------------------------
@@ -28,6 +28,8 @@
 !       PTDTP(KPROMA,KCSS):  "     "        - TEMPERATURE PROFONDE
 !       PTDWS   (KPROMA):    "     "        - RESERVOIR D'EAU SUPERFICIEL
 !       PTDWP   (KPROMA):    "     "        - RESERVOIR D'EAU PROFOND
+!       PTDWPI  (KPROMA):    "     "        - RESERVOIR D'EAU PROFOND GELE
+!                                       SI LSOLV ET LFGEL
 !       PTDWL   (KPROMA):    "     "        - RESERVOIR D'EAU D'INTERCEPTION
 !                                       SI LSOLV
 !       PTDSNS  (KPROMA):    "     "        - RESERVOIR DE NEIGE
@@ -42,7 +44,7 @@
 
 !     ARGUMENTS IMPLICITES
 !     --------------------
-!       INDICATEURS LOGIQUES    = COMMON /YOMPHY /: LSOLV,LNEIGE,LSNV
+!       INDICATEURS LOGIQUES    = COMMON /YOMPHY /: LSOLV,LNEIGE,LSNV,LFGEL
 !       CONSTANTES UNIVERSELLES = COMMON /YOMCST /: RTT
 !       PROPRIETES DU SOL       = COMMON /YOMPHY1/: OMTPRO,OMWPRO,TMERGL
 !       CLIMAT                  = COMMON /YOMMCC/ : LMCCO2
@@ -50,7 +52,7 @@
 
 !     SORTIES
 !     -------
-!       PTS1, PTP1, PWS1, PWP1, PWL1, PSNS1, PALBNS1, PRHONS1 :
+!       PTS1, PTP1, PWS1, PWP1, PWPI1, PWL1, PSNS1, PALBNS1, PRHONS1 :
 !       CHAMPS DE SURFACE A FAIRE EVOLUER
 
 !     IMPROVISE PAR
@@ -64,13 +66,14 @@
 !      Modified 95-12-13 by Michel Deque (albedo et densite de la neige)
 !      Modified 97-04-11 by Michel Deque (test de banquise)
 !      Modified 97-06-06 by D. Giard     (correction du test sur NVCLIP)
+!      Modified 97-12-08 by E. Bazile    (Gel de l'eau du sol)
 
 !     ------------------------------------------------------------------
 
 
       USE YOMCST   , ONLY : RTT
       USE YOMDPHY  , ONLY : NVCLIP
-      USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV
+      USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
       USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,OMTPRO   ,OMWPRO   ,
      &            RHOMAX   ,RHOMIN   ,NTVGLA
       USE YOMMCC   , ONLY : LMCC02
@@ -80,11 +83,13 @@
 
       REAL PTDTS(KPROMA), PTDTP(KPROMA,KCSS)
       REAL PTDWS(KPROMA), PTDWP(KPROMA), PTDWL(KPROMA)
+      REAL PTDWPI(KPROMA)
       REAL PTDSNS(KPROMA), PTDALBNS(KPROMA), PTDRHONS(KPROMA)
       REAL PTPCLI(KPROMA), PWPCLI(KPROMA)
       REAL PITM(KPROMA), PIVEG(KPROMA) 
       REAL PTS1(KPROMA), PTP1(KPROMA,KCSS)
       REAL PWS1(KPROMA), PWP1(KPROMA), PWL1(KPROMA)
+      REAL PWPI1(KPROMA)
       REAL PSNS1(KPROMA), PALBNS1(KPROMA), PRHONS1(KPROMA)
 
 !*
@@ -135,6 +140,13 @@
 !        -----------------
           PWP1(JROF) = PWP1(JROF) + PDT * PTDWP(JROF)
           PWP1(JROF) = MAX(0.,PWP1(JROF))
+
+!        RESERVOIR PROFOND GELE
+!        ----------------------
+	  IF (LFGEL) THEN
+             PWPI1(JROF) = PWPI1(JROF) + PDT * PTDWPI(JROF)
+             PWPI1(JROF) = MAX(0.,PWPI1(JROF))
+          END IF
         ENDDO
       ELSE
         DO JROF = KSTART,KPROF

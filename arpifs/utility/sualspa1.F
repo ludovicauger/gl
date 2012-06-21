@@ -1,11 +1,13 @@
       SUBROUTINE SUALSPA1
 
 
-      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LALLOPR
+      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LALLOPR  ,LELAM    ,
+     &            LRUBC
       USE YOMDIM   , ONLY : NFD2D    ,NFC2D    ,NSMAX    ,NSEFRE   ,
      &            NSPEC2   ,NS2D     ,NTCMAX   ,NCPEC2   ,NTMAX    ,
      &            NTPEC2   ,NUMP
-      USE YOMSP    , ONLY : SPA2     ,SPD2D    ,SPSP     ,SPC2D    ,SPOR
+      USE YOMSP    , ONLY : SPA2     ,SPD2D    ,SPSP     ,SPC2D    ,
+     &            SPOR     ,SPEVELT1
       USE YOMLAP   , ONLY : NVALUE   ,NCVALUE  ,NTVALUE  ,NSTREL   ,
      &            MYMS     ,NSPINDXG ,NVAINDX  ,NSPNSUM  ,NTCINDX  ,
      &            REPSNM
@@ -64,6 +66,9 @@
       IF(NFD2D.GT.0) THEN
         SPD2D => SPA2(1:NSPEC2,1:NFD2D)
         SPSP  => SPA2(1:NSPEC2,1)
+        IF(LRUBC) THEN
+          SPEVELT1  => SPA2(1:NSPEC2,2)
+        ENDIF
       ENDIF
       IF(NFC2D.GT.0) THEN
         SPC2D  => SPA2(1:NSPEC2,NFD2D+1:NFD2D+NFC2D)
@@ -73,7 +78,8 @@
       ICONF=NCONF/100
       ALLOCATE(NVALUE (NSPEC2))
       IF(LLP)WRITE(IU,9) 'NVALUE   ',SIZE(NVALUE   ),SHAPE(NVALUE   )
-      IF (NGEOCOR.EQ.2.OR.NSTTYP.NE.1.OR.ABS(RSTRET-1.).GE.1.E-14) THEN
+      IF (NGEOCOR.EQ.2.OR.NSTTYP.NE.1.OR.ABS(RSTRET-1.).GE.1.E-14.AND. 
+     &    .NOT.LELAM) THEN
         ALLOCATE(NCVALUE(NCPEC2))
         IF(LLP)WRITE(IU,9) 'NCVALUE  ',SIZE(NCVALUE  ),SHAPE(NCVALUE  )
         ALLOCATE(NTVALUE(NTPEC2))

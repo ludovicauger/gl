@@ -42,11 +42,14 @@
 
       REAL ZPHI(0:NFLEV) , ZHUM(0:NFLEV) , ZSTRET (2)
 
+      INTEGER(KIND=8) IONM , IVAL
+
 #include "qavari.h"
 
       IGPTSK = 0
       ZQVAL  = RMDI
       ICMXXX = KCMXXX
+      IVAL   = 1000000
 
 !-----------------------------------------------------------------------
 !  - 1 -  Interpolation verticale du guess aux points d'obS.
@@ -66,8 +69,8 @@
         ILFW      = INTREA(ROBSAR(IADO+NCMBFL))
         ILRIW     = INTREA(ROBSAR(IADO+NCMBRIL))
         ZLAT      = ROBSAR(IADO+NCMLAT)
-        IONM      = INT(ROBSAR(IADO+NCMONM))
-        INDICE    = MOD( IONM , 1000000 )
+        IONM      = ROBSAR(IADO+NCMONM)
+        INDICE    = MOD( IONM , IVAL )
         ZSTRET(1) = QCAOBS(1,INDICE)
         ZSTRET(2) = QCAOBS(2,INDICE)
         IF ( KBRD.EQ.1 ) ICMXXX = ILFW + ILRIW + KCMXXX

@@ -45,9 +45,6 @@
       USE YOMSW15  , ONLY : APAD15   ,BPAD15   ,RRAY15   ,RSUN15   ,
      &            RPDH115  ,RPDU115  ,RPNH15   ,RPNU15   ,RSWCE15  ,
      &            RSWCP15  ,RTDH2O15 ,RTDUMG15 ,RTH2O15  ,RTUMG15  ,D15
-      USE YOMSW15  , ONLY : APAD15   ,BPAD15   ,RRAY15   ,RSUN15   ,
-     &            RPDH115  ,RPDU115  ,RPNH15   ,RPNU15   ,RSWCE15  ,
-     &            RSWCP15  ,RTDH2O15 ,RTDUMG15 ,RTH2O15  ,RTUMG15  ,D15
 
 !      ----------------------------------------------------------------
 

@@ -24,6 +24,7 @@
       USE YOMWFPB  , ONLY : NLENWFPBL,WFPBUF   ,NSTAWFPB
       USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NUMPROCFP,NAFPB1   ,
      &            NFRSTLOFF
+      USE YEMGEO   , ONLY : EDELY
 
 #ifdef DOC
 
@@ -113,6 +114,7 @@
 !          - parallelisation of FULL-POS.
 !        K.YESSAD : (AUGUST 1997):
 !          - cleaning for cy18: corrections of false comments.
+!        C.Fischer: 97-10-23 Plug in SUEHOW2, SUEHOWLSM for Aladin
 !     ------------------------------------------------------------------
 
 #endif
@@ -291,8 +293,11 @@
       IF (MWSTD.GT.0) THEN
 !        Weights without land/sea mask.
         IF (LELAM) THEN
-          CALL ABOR1(' SUWFPBUF : SUEHOW2 NOT YET CODED ')
-!C          CALL SUEHOW2(...)
+          CALL SUEHOW2(NDGLG,
+     &     NDGSAFPH,NDGENFPH,NFRSTLOFF,
+     &     KBINL,NFPRGPL,KLA,
+     &     PDLAT,PDLO,PDLO1,PDLO2,PDLO3,
+     &     EDELY,ZWORK(1,MWSTD))
         ELSE
           CALL SUHOW2(LRPOLE,LLPOLE,NDGLG,
      &     NDGSAFPH,NDGENFPH,NFRSTLOFF,
@@ -306,8 +311,13 @@
 !        Weights with land/sea mask.
         ILSIM=1
         IF (LELAM) THEN
-          CALL ABOR1(' SUWFPBUF : SUEHOWLSM NOT YET CODED ')
-!C          CALL SUEHOWLSM(...)
+          CALL SUEHOWLSM(NDGLG,
+     &     NDGSAFPH,NDGENFPH,NFRSTLOFF,
+     &     IAFPB,IPKTBUF,
+     &     TMERGL,ZTSIN,ZITMIN,ZTSOUT,ZITMOUT,
+     &     ILSIM,KBINL,NFPRGPL,KLA,IL0,
+     &     PDLAT,PDLO,PDLO1,PDLO2,PDLO3,
+     &     EDELY,ZWORK(1,MWLSM))
         ELSE
           CALL SUHOWLSM(LRPOLE,LLPOLE,NDGLG,
      &     NDGSAFPH,NDGENFPH,NFRSTLOFF,

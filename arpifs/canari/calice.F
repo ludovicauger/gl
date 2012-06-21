@@ -6,14 +6,13 @@
 !****  Auteurs :      P. MOLL et F. TAILLEFER    16/11/92
 !****--------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NFLEV    ,NFLSUR   ,NSEFRE   ,
-     &            NSPEC2
+      USE YOMDIM   , ONLY : NFLEV    ,NFLSUR   ,NSEFRE   ,NSPEC2
       USE YOMCT0   , ONLY : LELAM
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
+      USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
       USE YOMLUN   , ONLY : NULOUT   ,NULASS
       USE YOMLAP   , ONLY : NSPINDX
       USE QACTEX   , ONLY : LAEUVT   ,LAEKAL
-      USE QASSET   , ONLY : EPHI     ,EHU
+      USE QASSET   , ONLY : ESIG
       USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
 #ifdef DOC
@@ -28,12 +27,12 @@
 !* -----------------
 !*
 !* SOUS-PROGRAMME APPELE :  FAIENC
-!* ---------------------    REESPESM - EREESPE
+!* ---------------------    REESPESM - EREESPESM
 !*
 !* ARGUMENT D'ENTREE :
 !* -----------------
 !*    Explicite : aucun
-!*    Implicite : PARDIM PARDIMG YOMDIM YOMDIMG YOMCT0 YOMGEM YOMLAP YOMLUN
+!*    Implicite : YOMDIM YOMCT0 YOMGEM YOMLAP YOMLUN
 !*                QASSET QACTEX  QAGPSF
 !*
 !* ARGUMENT DE SORTIE :
@@ -48,26 +47,24 @@
 !*                        en points de grille).
 !*         Y.Bouteloup : 25/12/95 Recuperation d'ecarts types utiles 
 !*                       en previsibilite
+!*         D. Giard    : 97-12-15 , call to EREESPESM
 !****--------------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
-
 
       REAL ZCH1(NBDYSZ,NFLEV), ZECH1(NSEFRE)
       REAL ZCH2(NBDYSZ,NFLEV), ZECH2(NSEFRE)
       REAL ZSCH1(NFLSUR,NSEFRE), ZSCH2(NFLSUR,NSEFRE)
       REAL ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
+
 !**----------------------------------------------------------------------------
 !**   1.    Calcul de sigma PHI.
 !**         -------------------
-!**
 
       IF ( .NOT. LAEUVT ) THEN
         DO JN = 1 , NFLEV
-          DO JLA = 1 , NDGL
-            DO JLON = 1 , NLOEN(JLA)
-              RSGPHI(JLON,JLA,JN)=EPHI(JLON,JN,JLA)
-            ENDDO
+          DO JPG = 1 , NBDYSZ
+            RSGPHI(JPG,JN)=ESIG(JN,JPG)
           ENDDO
         ENDDO
       ENDIF
@@ -75,14 +72,12 @@
 !**----------------------------------------------------------------------------
 !**   2.    Calcul de sigma Humidite.
 !**         ------------------------
-!**
 
 !     IF ( .NOT. LAEHUM ) THEN
       DO JN = 1 , NFLEV
-        DO JLA = 1 , NDGL
-          DO JLON = 1 , NLOEN(JLA)
-            RSGHUM(JLON,JLA,JN)=EHU(JLON,JN,JLA)
-          ENDDO
+        ILEVHU=NFLEV+JN
+        DO JPG = 1 , NBDYSZ
+          RSGHUM(JPG,JN)=ESIG(ILEVHU,JPG)
         ENDDO
       ENDDO
 !     ENDIF
@@ -90,18 +85,11 @@
 !**----------------------------------------------------------------------------
 !**   3.    Ecriture des champs d'ecart-types.
 !**         ---------------------------------
-!**
 
 !*    3.1.  Passage des champs d'ecart-type dans l'espace spectral
 
-      DO JLEV = 1 , NFLEV
-        DO JGL = 1 , NDGL
-          DO JLON = 1 , NLOEN(JGL)
-            ZCH1(JLON+NSTAGP(JGL),JLEV)=RSGPHI(JLON,JGL,JLEV)
-            ZCH2(JLON+NSTAGP(JGL),JLEV)=RSGHUM(JLON,JGL,JLEV)
-          ENDDO
-        ENDDO
-      ENDDO
+      ZCH1(:,:)=RSGPHI(:,:)
+      ZCH2(:,:)=RSGHUM(:,:)
 
       IF ( .NOT. LELAM ) THEN
         CALL REESPESM(NFLSUR,NFLEV,ZICH1,ZCH1)
@@ -113,9 +101,8 @@
           ENDDO
         ENDDO
       ELSE
-        LGLOBAL=.FALSE.
-        CALL EREESPE(NFLSUR,NFLEV,ZSCH1,ZCH1,LGLOBAL)
-        CALL EREESPE(NFLSUR,NFLEV,ZSCH2,ZCH2,LGLOBAL)
+        CALL EREESPESM(NFLSUR,NFLEV,ZSCH1,ZCH1)
+        CALL EREESPESM(NFLSUR,NFLEV,ZSCH2,ZCH2)
       ENDIF
 
 !*    3.2.  Alimentation fichier
@@ -136,10 +123,10 @@
       ENDDO
 
 !**----------------------------------------------------------------------------
-!**   4.    Recuperation ecarts-type pour previsibilite.
+!**   4.    Recuperation ecart-types pour previsibilite.
 !**         -------------------------------------------
 !**            (ecriture prealable de RCAPER (Modif de Y.Bouteloup))
-!**
+
       IF (LAEKAL) CALL SUPMP0
 
 !**----------------------------------------------------------------------------

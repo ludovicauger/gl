@@ -1,5 +1,9 @@
       SUBROUTINE SUBFPOS
 
+
+      USE YOMDYN   , ONLY : NDLNPR
+      USE YOMFPC   , ONLY : LFPNHPD  ,LFPNHVD  ,LFPNHVW
+
 #ifdef DOC
 
 !**** *SUBFPOS*  - INITIALIZE FULL-POS (2nd part)
@@ -51,32 +55,35 @@
 !     ------------------------------------------------------------------
 #endif
 
-!*       4. INITIALIZE COMMON YOMFPF
+!*       1. INITIALIZE COMMON YOMFPF
 !           ------------------------
 
       CALL SUFPF
 
-!*       5. INITIALIZE COMMON YOMFPOP
+!*       2. INITIALIZE COMMON YOMFPOP
 !           -------------------------
 
       CALL SUFPOPH
 
-!*       6. INITIALIZE COMMON YOMFPSC2
+!*       3. INITIALIZE COMMON YOMFPSC2
 !           --------------------------
 
       CALL SUFPSC2
 
-!*       7. INITIALIZE COMMON YOMFPIOS
+!*       4. INITIALIZE COMMON YOMFPIOS
 !           --------------------------
 
       CALL SUFPIOS
 
-!*       8. INITIALIZE START ADRESS OF ROWS AND YOMFPSC2B
+!*       5. INITIALIZE START ADRESS OF ROWS AND YOMFPSC2B
 !           ---------------------------------------------
 
       CALL SUFPSC2B
 
+!     Temporarily : 
+      IF ((LFPNHPD.OR.LFPNHVD.OR.LFPNHVW).AND.(NDLNPR.NE.1)) THEN
+        CALL ABOR1('POST-PROCESSING OF NH FIELDS NEEDS NDLNPR=1 !!')
+      ENDIF
+
       RETURN
       END SUBROUTINE SUBFPOS
-
-

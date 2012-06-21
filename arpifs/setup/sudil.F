@@ -59,6 +59,7 @@
 !         K. YESSAD: 93-05-11 : cleaning, comments put into English.
 !         K. YESSAD: 93-07-30 : Call to SUPLIS to compute Legendre
 !                               polynomials.
+!      R. El Khatib: 97-12-03 : portability of LFI
 
 !     ------------------------------------------------------------------
 #endif
@@ -159,11 +160,11 @@
      &            KNIMES,INAR,INARI)
 
 !     Auto-documentation :
-      CALL LFIECR(IRP,KULDILA,'NSMIN',KNSMIN,1)
-      CALL LFIECR(IRP,KULDILA,'NSMAX',KNSMAX,1)
+      CALL LFIINTECR(IRP,KULDILA,'NSMIN',KNSMIN,1)
+      CALL LFIINTECR(IRP,KULDILA,'NSMAX',KNSMAX,1)
       CALL LFIECR(IRP,KULDILA,'RSTRET',PSTRET,1)
-      CALL LFIECR(IRP,KULCONT,'NSMIN',KNSMIN,1)
-      CALL LFIECR(IRP,KULCONT,'NSMAX',KNSMAX,1)
+      CALL LFIINTECR(IRP,KULCONT,'NSMIN',KNSMIN,1)
+      CALL LFIINTECR(IRP,KULCONT,'NSMAX',KNSMAX,1)
       CALL LFIECR(IRP,KULCONT,'RSTRET',PSTRET,1)
 
       DO JM=0,KNSMIN

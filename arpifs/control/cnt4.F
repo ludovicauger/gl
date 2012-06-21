@@ -888,11 +888,18 @@
           EXIT
         ENDIF
 
-        IF(IRESTS((JSTEP+1)/NFRRES).EQ.1.AND.MOD(JSTEP+1,
-     &   NFRRES).EQ.0)THEN
-          LLWRRE=.TRUE.
-        ELSE
-          LLWRRE=.FALSE.
+!*       3.12  Set switch to write restart files and if coupled with WAM
+!*             delay writing until WAM has been called.
+
+        IF (JSTEP .LT. ISTOPL) THEN
+          IF (LWCOU) THEN
+            IF ( .NOT. LLWRRC ) LLWRRC = IRESTS((JSTEP+1)/NFRRES) .EQ. 1
+     &                                  .AND. MOD(JSTEP+1,NFRRES) .EQ. 0
+          ELSE
+            LLWRRE  =  IRESTS((JSTEP+1)/NFRRES) .EQ. 1 .AND.
+     &                 MOD(JSTEP+1,NFRRES) .EQ. 0 .OR. LLWRRC
+            LLWRRC = .FALSE.
+          ENDIF
         ENDIF
 
 !        check for incoming signals

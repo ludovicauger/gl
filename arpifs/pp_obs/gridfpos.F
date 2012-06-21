@@ -4,7 +4,7 @@
 
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : LFPART2  ,NSTOP    ,LIOGPP   ,LIOCFU   ,
-     &            LIOXFU   ,LARPEGEF ,LFPOS    ,LIOSSU   ,LIOSCF   ,
+     &            LIOXFU   ,LARPEGEF ,LIOSSU   ,LIOSCF   ,
      &            LIOSXF   ,LALLOPR
       USE YOMDIM   , ONLY : NFPPHYB
       USE YOMDPHY  , ONLY : NGP      ,NCSS
@@ -23,6 +23,7 @@
       USE YOMXFU   , ONLY : NFDXFU
       USE YOMXFUB  , ONLY : NLENXFUB ,XFUBUF   ,NSTAXFUB
       USE YOMGPSK  , ONLY : GPSSUBUF ,GPSCFBUF ,GPSXFBUF
+      USE YOMSP    , ONLY : SPA3
 
 #ifdef DOC
 
@@ -99,7 +100,7 @@
 
 !     *        4.3  SAFE-KEEPING GP FIELDS BEFORE POST-PROCESSING
 
-          IF (LFPOS.AND..NOT.LIOSSU.AND.NGP.GT.0.AND.
+          IF (.NOT.LIOSSU.AND.NGP.GT.0.AND.
      &         .NOT.ALLOCATED(GPSSUBUF) ) THEN
             ALLOCATE(GPSSUBUF(NLENGPPB))
             WRITE(NULOUT,9990) 
@@ -110,7 +111,7 @@
           DO JF=1,NGP
             IFLDPTS(JF)=JF
           ENDDO
-          IF (LARPEGEF.AND.NSTOP.GT.0) THEN
+          IF (LARPEGEF) THEN
             CALL PKGRIDA(NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,GPPBUF,
      &           NLENGPPB,NSTAGPPB,IFLDPTS,NPCKFGP,NEXPBGP)
           ELSE
@@ -118,7 +119,7 @@
      &           NLENGPPB,NSTAGPPB,IFLDPTS,NPCKFGP,NEXPBGP)
           ENDIF 
           IF (LLXFU) THEN
-            IF (LFPOS.AND..NOT.LIOSXF.AND.NFDXFU.GT.0.AND.
+            IF (.NOT.LIOSXF.AND.NFDXFU.GT.0.AND.
      &           .NOT.ALLOCATED(GPSXFBUF) ) THEN
               ALLOCATE(GPSXFBUF(NLENXFUB))
               WRITE(NULOUT,9990)
@@ -130,7 +131,7 @@
             DO JF=1,NFDXFU
               IFLDPTX(JF)=JF
             ENDDO
-            IF (LARPEGEF.AND.NSTOP.GT.0) THEN
+            IF (LARPEGEF) THEN
               CALL PKGRIDA(NFDXFU,NIOXFU,NIOBFXF,NBLIOXF,LIOXFU,
      &             XFUBUF,NLENXFUB,NSTAXFUB,IFLDPTX,
      &             NPCKFXF,NEXPBXF)
@@ -141,7 +142,7 @@
             ENDIF 
           ENDIF    
           IF (LLCFU) THEN
-            IF (LFPOS.AND..NOT.LIOSCF.AND.NFDCFU.GT.0.AND.
+            IF (.NOT.LIOSCF.AND.NFDCFU.GT.0.AND.
      &           .NOT.ALLOCATED(GPSCFBUF) ) THEN
               ALLOCATE(GPSCFBUF(NLENGFUB))
               WRITE(NULOUT,9990)
@@ -153,7 +154,7 @@
             DO JF=1,NFDCFU
               IFLDPTC(JF)=JF
             ENDDO
-            IF (LARPEGEF.AND.NSTOP.GT.0) THEN
+            IF (LARPEGEF) THEN
               CALL PKGRIDA(NFDCFU,NIOCFU,NIOBFCF,NBLIOCF,LIOCFU,
      &             GFUBUF,NLENGFUB,NSTAGFUB,IFLDPTC,
      &             NPCKFCF,NEXPBCF)
@@ -163,6 +164,12 @@
      &             NPCKFCF,NEXPBCF)
             ENDIF 
           ENDIF    
+          CALL WRSPEC
+          IF (LARPEGEF) THEN
+            CALL PKSPECA
+          ELSE
+!           CALL PKSPECG
+          ENDIF
         ENDIF    
 
 
@@ -299,20 +306,24 @@
      &       NLENGFUB,NSTAGFUB,LIOSCF,LIOCFU,NPCKFCF,
      &       NEXPBCF)      
           ENDIF   
+          IF(.NOT.ALLOCATED(SPA3)) THEN
+            CALL SUALSPA
+          ENDIF
+          CALL RDSPEC
 
 
 !*       10. RELEASE SAVE BUFFERS
 !            --------------------
 
-          IF (LFPOS.AND..NOT.LIOSSU.AND.NGP.GT.0.AND.
+          IF (.NOT.LIOSSU.AND.NGP.GT.0.AND.
      &     ALLOCATED(GPSSUBUF) ) THEN
             DEALLOCATE(GPSSUBUF)
           ENDIF
-          IF (LFPOS.AND..NOT.LIOSXF.AND.NFDXFU.GT.0.AND.
+          IF (.NOT.LIOSXF.AND.NFDXFU.GT.0.AND.
      &     ALLOCATED(GPSXFBUF) ) THEN
             DEALLOCATE(GPSXFBUF)
           ENDIF
-          IF (LFPOS.AND..NOT.LIOSCF.AND.NFDCFU.GT.0.AND.
+          IF (.NOT.LIOSCF.AND.NFDCFU.GT.0.AND.
      &     ALLOCATED(GPSCFBUF) ) THEN
             DEALLOCATE(GPSCFBUF)
           ENDIF 

@@ -1,27 +1,30 @@
       SUBROUTINE ENDPOS(KPROMA,KSTART,KPROF,KFLEV,KFPASS,KOPLEV,PXLEV,
-     &                  KXLEV,
+     &            KXLEV,
      &            LDWIND,LDTEMP,LDSHUM,LDLWAT,LDSNOW,LDSCVA,LDPRES,
-     &            LDSP,LDCLFR,LDGEOP,LDHVEL,LDTETA,LDTHPW,LDRHUM,LDEPTH,
-     &            LDUA01,LDUA02,LDUA03,LDUA04,LDUA05,LDUA06,LDUA07,
-     &            LDUA08,LDUA09,LDUA10,LDUA11,LDUA12,LDUA13,LDUA14,
-     &            LDUA15,LDUA16,
-     &            KLEVWIND,KLEVTEMP,KLEVSHUM,KLEVLWAT,KLEVSNOW,
-     &            KLEVSCVA,KLEVPRES,KLEVCLFR,KLEVGEOP,KLEVHVEL,
-     &            KLEVTETA,KLEVTHPW,KLEVRHUM,KLEVEPTH,
-     &            KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,KLEVUA06,
-     &            KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,KLEVUA11,KLEVUA12,
-     &            KLEVUA13,KLEVUA14,KLEVUA15,KLEVUA16,
-     &            KLVPWIND,KLVPTEMP,KLVPSHUM,KLVPLWAT,KLVPSNOW,
-     &            KLVPSCVA,KLVPPRES,KLVPCLFR,KLVPGEOP,KLVPHVEL,
-     &            KLVPTETA,KLVPTHPW,KLVPRHUM,KLVPEPTH,
-     &            KLVPUA01,KLVPUA02,KLVPUA03,KLVPUA04,KLVPUA05,KLVPUA06,
-     &            KLVPUA07,KLVPUA08,KLVPUA09,KLVPUA10,KLVPUA11,KLVPUA12,
-     &            KLVPUA13,KLVPUA14,KLVPUA15,KLVPUA16,
-     &            PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PSVT0,PUPT0,PSPT0,PAT0,
-     &            PUPP,PVPP,PTPP,PQPP,PLPP,PIPP,PSVPP,PUAP,PSP,
-     &            PAPP,PHI,PWIND,PTETA,PTHPW,PHRL,PEPTH,PUA01,PUA02,
-     &            PUA03,PUA04,PUA05,PUA06,PUA07,PUA08,PUA09,PUA10,PUA11,
-     &            PUA12,PUA13,PUA14,PUA15,PUA16,PVALH,PVBH,POROG)
+     &            LDSP  ,LDCLFR,LDGEOP,LDHVEL,LDTETA,LDTHPW,LDRHUM,
+     &            LDEPTH,LDUA01,LDUA02,LDUA03,LDUA04,LDUA05,LDUA06,
+     &            LDUA07,LDUA08,LDUA09,LDUA10,LDUA11,LDUA12,LDUA13,
+     &            LDUA14,LDUA15,LDUA16,LDPDEP,LDVDIV,LDWVEL,
+     &            KLEVWIND,KLEVTEMP,KLEVSHUM,KLEVLWAT,KLEVSNOW,KLEVSCVA,
+     &            KLEVPRES,KLEVCLFR,KLEVGEOP,KLEVHVEL,KLEVTETA,KLEVTHPW,
+     &            KLEVRHUM,KLEVEPTH,KLEVWVEL,KLEVUA01,KLEVUA02,KLEVUA03,
+     &            KLEVUA04,KLEVUA05,KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,
+     &            KLEVUA10,KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,
+     &            KLEVUA16,KLEVPDEP,KLEVVDIV,
+     &            KLVPWIND,KLVPTEMP,KLVPSHUM,KLVPLWAT,KLVPSNOW,KLVPSCVA,
+     &            KLVPPRES,KLVPCLFR,KLVPGEOP,KLVPHVEL,KLVPTETA,KLVPTHPW,
+     &            KLVPRHUM,KLVPEPTH,KLVPWVEL,KLVPUA01,KLVPUA02,KLVPUA03,
+     &            KLVPUA04,KLVPUA05,KLVPUA06,KLVPUA07,KLVPUA08,KLVPUA09,
+     &            KLVPUA10,KLVPUA11,KLVPUA12,KLVPUA13,KLVPUA14,KLVPUA15,
+     &            KLVPUA16,KLVPPDEP,KLVPVDIV,
+     &            PUT0  ,PVT0  ,PTT0  ,PQT0  ,PLT0  ,PIT0  ,PSVT0,
+     &            PUPT0 ,PSPT0 ,PAT0  ,PPDEP0,PVDIV0,PWVEL0,PFI0 ,
+     &            PUPP ,PVPP ,PTPP ,PQPP ,PLPP ,PIPP ,PSVPP,PUAP ,
+     &            PSP  ,PAPP ,PHI  ,PWIND,PTETA,PTHPW,PHRL,PEPTH ,
+     &            PUA01,PUA02,PUA03,PUA04,PUA05,PUA06,PUA07,PUA08,
+     &            PUA09,PUA10,PUA11,PUA12,PUA13,PUA14,PUA15,PUA16,
+     &            PPDEP,PVDIV,PWVEL,
+     &            PVALH,PVBH,POROG)
 
 !**** *ENDPOS* - End of post-processing
 
@@ -76,6 +79,9 @@
 !        LDUA14    : .TRUE. if pp of upper air field nr 14
 !        LDUA15    : .TRUE. if pp of upper air field nr 15
 !        LDUA16    : .TRUE. if pp of upper air field nr 16
+!        LDPDEP    : .TRUE. if pp of n.-h. pressure depart
+!        LDVDIV    : .TRUE. if pp of vertical divergence 
+!        LDWVEL    : .TRUE. if pp of true vertical velocity w 
 !   --  model variables ---
 !        PUT0      : zonal wind time t
 !        PVT0      : meridional wind time t
@@ -87,6 +93,10 @@
 !        PUPT0     : upper air pressure time t
 !        PSPT0     : surface pressure variable time t
 !        PAT0      : cloud fraction time t
+!        PPDEP0    : n.-h. pressure departure time t
+!        PVDIV0    : true vertical velocity w time t at half levels
+!        PWVEL0    : true vertical velocity w time t at full levels
+!        PFI0      : geopotential at model levels
 !   --  output fields vertical dimensionning and level pointers ---
 !        KLEVWIND, KLVPWIND :  wind components
 !        KLEVTEMP, KLVPTEMP :  temperature
@@ -118,6 +128,9 @@
 !        KLEVUA14  KLVPUA14 :  Upper air field nr 14
 !        KLEVUA15  KLVPUA15 :  Upper air field nr 15
 !        KLEVUA16  KLVPUA16 :  Upper air field nr 16
+!        KLEVPDEP, KLVPPDEP :  n.-h. pressure departure
+!        KLEVVDIV, KLVPVDIV :  vertical divergence
+!        KLEVWVEL, KLVPWVEL :  true vertical velocity w
 !        PVALH     : "A" coefficients of vertical system
 !        PVBH      : "B" coefficients of vertical system
 !        POROG     : surface geopotential
@@ -155,6 +168,9 @@
 !        PUA14     : upper air field nr 14
 !        PUA15     : upper air field nr 15
 !        PUA16     : upper air field nr 16
+!        PPDEP     : n.-h. pressure departure
+!        PVDIV     : vertical divergence  
+!        PWVEL     : true vertical velocity w
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -211,6 +227,7 @@
       INTEGER KLVPUA08(KLEVUA08), KLVPUA09(KLEVUA09), KLVPUA10(KLEVUA10)
       INTEGER KLVPUA11(KLEVUA11), KLVPUA12(KLEVUA12), KLVPUA13(KLEVUA13)
       INTEGER KLVPUA14(KLEVUA14), KLVPUA15(KLEVUA15), KLVPUA16(KLEVUA16)
+      INTEGER KLVPPDEP(KLEVPDEP), KLVPVDIV(KLEVVDIV), KLVPWVEL(KLEVWVEL)
 
       INTEGER KLVPHVEL(KLEVHVEL), KLVPSCVA(KOPLEV,KFPASS)
 
@@ -220,6 +237,8 @@
       REAL    PTT0  (KPROMA,KFLEV),       PQT0  (KPROMA,KFLEV)
       REAL    PLT0  (KPROMA,KFLEV),       PIT0  (KPROMA,KFLEV)
       REAL    PUPT0 (KPROMA,KFLEV),       PAT0  (KPROMA,KFLEV)
+      REAL    PPDEP0(KPROMA,KFLEV),       PWVEL0(KPROMA,KFLEV)
+      REAL    PVDIV0(KPROMA,KFLEV),       PFI0  (KPROMA,KFLEV)
       REAL    PSVT0 (KPROMA,KXLEV,KFPASS)
       REAL    PSPT0 (KPROMA)
 
@@ -241,6 +260,8 @@
       REAL    PUA11(KPROMA,KLEVUA11),   PUA12(KPROMA,KLEVUA12)
       REAL    PUA13(KPROMA,KLEVUA13),   PUA14(KPROMA,KLEVUA14)
       REAL    PUA15(KPROMA,KLEVUA15),   PUA16(KPROMA,KLEVUA16)
+      REAL    PPDEP(KPROMA,KLEVPDEP),   PVDIV(KPROMA,KLEVVDIV)
+      REAL    PWVEL(KPROMA,KLEVWVEL)
 
       REAL    PSP(KPROMA)
 
@@ -253,11 +274,11 @@
       REAL    ZPPQPP (KPROMA,KOPLEV),   ZPPLPP(KPROMA,KOPLEV)
       REAL    ZPPIPP (KPROMA,KOPLEV)
 
-      REAL    ZPRESH(KPROMA,0:KFLEV), ZGEOPH(KPROMA,0:KFLEV)
+      REAL    ZPRESH(KPROMA,0:KFLEV)
       REAL    ZDELP (KPROMA,KFLEV), ZRDELP(KPROMA,KFLEV)
       REAL    ZLNPR (KPROMA,KFLEV), ZRPRE (KPROMA,KFLEV)
       REAL    ZRPP  (KPROMA,KFLEV), ZALPH (KPROMA,KFLEV)
-      REAL    ZPRESF(KPROMA,KFLEV), ZGEOPF(KPROMA,KFLEV)
+      REAL    ZPRESF(KPROMA,KFLEV)
       REAL    ZRTGR (KPROMA,KFLEV)
       REAL    ZVDELB(KFLEV), ZVC(KFLEV), PVALH(0:KFLEV), PVBH(0:KFLEV)
       REAL    POROG(KPROMA)
@@ -269,34 +290,13 @@
 
 
 !*    1.1     PRELIMINAR COMPUTATION OF Cp, R AND R/Cp FROM Q
-      IF (LDGEOP.OR.LDTETA.OR.LDEPTH) THEN
+      IF (LDTETA.OR.LDEPTH) THEN
         CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT0,PIT0,PLT0,
      &   ZCP0,ZR0,ZKAP0)
       ENDIF
 
-!*    1.2     MODEL LEVEL GEOPOTENTIALS
-      IF (LDGEOP) THEN
-        DO JLEV=1,KFLEV
-          ZVDELB(JLEV)=PVBH(JLEV)-PVBH(JLEV-1)
-          ZVC(JLEV)=PVALH(JLEV)*PVBH(JLEV-1)-PVALH(JLEV-1)*PVBH(JLEV)
-        ENDDO
-        DO JROF=KSTART,KPROF
-          ZPRESH(JROF,KFLEV)=PSPT0(JROF)
-        ENDDO
-        CALL GPPREH(KPROMA,KSTART,KPROF,KFLEV,PVALH,PVBH,ZPRESH)
-        CALL GPXYB(KPROMA,KSTART,KPROF,KFLEV,ZVDELB,ZVC,ZPRESH,
-     &   ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP)
-        CALL GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVALH,PVBH,ZALPH,
-     &   ZPRESH,ZPRESF)
-        DO JROF=KSTART,KPROF
-          ZGEOPH(JROF,KFLEV)=POROG(JROF)
-        ENDDO
-        CALL GPGEO(KPROMA,KSTART,KPROF,KFLEV,ZGEOPH,ZGEOPF,PTT0,
-     &   ZR0,ZLNPR,ZALPH)
-      ENDIF
 
-
-!*    1.3     RELATIVE HUMIDITY:
+!*    1.2     RELATIVE HUMIDITY:
       IF (LDRHUM) THEN
         ZRHMAX=1.
         ZRHMIN=0.
@@ -305,7 +305,7 @@
       ENDIF
 
 
-!*    1.4     POTENTIAL TEMPERATURE
+!*    1.3     POTENTIAL TEMPERATURE
       IF (LDTETA.OR.LDEPTH) THEN
         CALL GPTET(KPROMA,KSTART,KPROF,KFLEV,PUPT0,PTT0,ZKAP0,ZTETA)
       ENDIF
@@ -331,7 +331,7 @@
 
       DO JLEVP=1,KLEVGEOP
         DO JROF=KSTART,KPROF
-          PHI(JROF,JLEVP)  = ZGEOPF(JROF,KLVPGEOP(JLEVP))
+          PHI(JROF,JLEVP)  = PFI0(JROF,KLVPGEOP(JLEVP))
         ENDDO
       ENDDO
 
@@ -452,6 +452,24 @@
           PSP(JROF) = PSPT0(JROF)
         ENDDO
       ENDIF
+
+      DO JLEVP=1,KLEVPDEP
+        DO JROF=KSTART,KPROF
+          PPDEP(JROF,JLEVP) = PPDEP0(JROF,KLVPPDEP(JLEVP))
+        ENDDO 
+      ENDDO 
+
+      DO JLEVP=1,KLEVVDIV
+        DO JROF=KSTART,KPROF
+          PVDIV(JROF,JLEVP) = PVDIV0(JROF,KLVPVDIV(JLEVP))
+        ENDDO
+      ENDDO
+
+      DO JLEVP=1,KLEVWVEL
+        DO JROF=KSTART,KPROF
+          PWVEL(JROF,JLEVP) = PWVEL0(JROF,KLVPWVEL(JLEVP))
+        ENDDO 
+      ENDDO 
 
       IF( LDUA01 ) THEN
         DO JLEVP = 1 , KLEVUA01

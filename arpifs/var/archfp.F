@@ -2,6 +2,7 @@
 
 
       USE YOMFPC   , ONLY : LFPBACK
+      USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
 
@@ -42,6 +43,7 @@
 !     Modifications.
 !     --------------
 !        Original : 95-08-29
+!        Modified : 97-05   L. Dragulanescu for ALADIN 
 #endif
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -62,7 +64,11 @@
 !*    2.    Actual archiving.
 !           ----------------
 
-      CALL SPNORM(0)
+      IF (LELAM) THEN
+        CALL ESPNORMSM(0)
+      ELSE
+        CALL SPNORM(0)
+      ENDIF
       CALL CPREP4(CLCONF,LFPBACK,LLOVER)
       IF(.NOT.LLOVER) RETURN
 

@@ -28,6 +28,7 @@
 
 !     MODIFICATIONS.
 !     --------------
+!     97-11-13 J-N Thepaut FCEIMN initialized to zero in SM version
 
 !     ------------------------------------------------------------------
 
@@ -125,6 +126,8 @@
         FCEIMN(:) = SQRT(FCEIMN(:))
 
       ELSE
+
+        FCEIMN(:)=0.
 
         SHMEM_LOOP : DO JJPCT=NDGSA,NSLBR
           IF (NSLBCT(3,JJPCT) .EQ. 1 ) THEN

@@ -50,6 +50,7 @@
 !      - roughness length (cinetic + thermal)
 !      - percentage of clay
 !      - percentage of sand
+!      - maximum soil depth
 !     The target grid is a Gaussian grid with rotation of the pole, "Schmidt"
 !     stretching as well as reduction of the number of grid points towards the
 !     pole of the final representation.
@@ -70,15 +71,14 @@
 !     the boundaries of the domain, a linear combination of the old and new
 !     values is performed. Values are not modified if the corresponding file
 !     is not available.
-!     Input data are units 10 to 22 :
+!     Input data are units 10 to 23 :
 !     -mask describing missing data    (unit 10,file msk_HR)
 !       -9999. -> missing  1. -> available
 !     -bare ground albedo              (unit 11,file als_HR)
 !     -emissivity                      (unit 12,file emi_HR)
 !     -percentage of clay              (unit 13,file arg_HR)
 !     -percentage of sand              (unit 14,file sab_HR)
-!     -useful soil depth               (unit 15,file dep_HR)
-!       (a compromise between hydrological and root depth)
+!     -maximum soil depth              (unit 15,file dps_HR)
 !     -dominant land use type          (unit 16,file itp_HR)
 !     -maximum vegetation cover        (unit 17,file vgx_HR)
 !     -current vegetation cover        (unit 18,file veg_HR)
@@ -86,6 +86,7 @@
 !     -miminum surface resistance      (unit 20,file rsm_HR)
 !     -roughness length of vegetation  (unit 21,file z0v_HR)
 !     -albedo of vegetation            (unit 22,file alv_HR)
+!     -root depth                      (unit 23,file dpr_HR)
 !     Coherence between fields computed in INCLI1,INCLI2,INCLI3 and INCLI4 is
 !     checked. The output fields are added to or modified in the ARPEGE file.
 
@@ -104,16 +105,18 @@
 
 !     MODIFICATIONS
 !     -------------
+!     D. Giard 97-10-16 roughness length of vegetation as output
+!              97-12-01 maximum soil depth + root depth
+ 
 #endif
       IMPLICIT LOGICAL(L)
       PARAMETER (PONDER=.25,JPTYVE=4)
 
-
       REAL ZALS0(NDATX,NDATY),ZEMI0(NDATX,NDATY),ZARG0(NDATX,NDATY)
-     &    ,ZSAB0(NDATX,NDATY),ZDEP0(NDATX,NDATY),ZITP0(NDATX,NDATY)
+     &    ,ZSAB0(NDATX,NDATY),ZDPS0(NDATX,NDATY),ZITP0(NDATX,NDATY)
      &    ,ZVGX0(NDATX,NDATY),ZVEG0(NDATX,NDATY),ZLAI0(NDATX,NDATY)
      &    ,ZRSM0(NDATX,NDATY),ZZ0V0(NDATX,NDATY),ZALV0(NDATX,NDATY)
-     &    ,ZMSK0(NDATX,NDATY)
+     &    ,ZDPR0(NDATX,NDATY),ZMSK0(NDATX,NDATY)
       REAL ZALB1((NDGL+2)*NDLON),ZALS1((NDGL+2)*NDLON)
      &    ,ZEMI1((NDGL+2)*NDLON),ZARG1((NDGL+2)*NDLON)
      &    ,ZSAB1((NDGL+2)*NDLON),ZDEP1((NDGL+2)*NDLON)
@@ -122,7 +125,8 @@
      &    ,ZRSM1((NDGL+2)*NDLON),ZGZ01((NDGL+2)*NDLON)
      &    ,ZITM1((NDGL+2)*NDLON),ZLND1((NDGL+2)*NDLON)
      &    ,ZGZR1((NDGL+2)*NDLON),ZGZT1((NDGL+2)*NDLON)
-     &    ,ZURB1((NDGL+2)*NDLON)
+     &    ,ZURB1((NDGL+2)*NDLON),ZGZV1((NDGL+2)*NDLON)
+     &    ,ZDPS1((NDGL+2)*NDLON)
       REAL ZITP(JPTYVE)
       CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
 
@@ -154,7 +158,7 @@
       LLEMI=.FALSE.
       LLARG=.FALSE.
       LLSAB=.FALSE.
-      LLDEP=.FALSE.
+      LLDPS=.FALSE.
       LLITP=.FALSE.
       LLVGX=.FALSE.
       LLVEG=.FALSE.
@@ -162,11 +166,12 @@
       LLRSM=.FALSE.
       LLZ0V=.FALSE.
       LLALV=.FALSE.
+      LLDPR=.FALSE.
       IALS= 0
       IEMI= 0
       IARG= 0
       ISAB= 0
-      IDEP= 0
+      IDPS= 0
       IITP= 0
       IVGX= 0
       IVEG= 0
@@ -174,6 +179,7 @@
       IRSM= 0
       IZ0V= 0
       IALV= 0
+      IDPR= 0
       DO JJ=1,NDATY
         DO J=1,NDATX
           ZMSK0(J,JJ)= SMANQ - 1.
@@ -181,7 +187,7 @@
           ZEMI0(J,JJ)= SMANQ - 1.
           ZARG0(J,JJ)= SMANQ - 1.
           ZSAB0(J,JJ)= SMANQ - 1.
-          ZDEP0(J,JJ)= SMANQ - 1.
+          ZDPS0(J,JJ)= SMANQ - 1.
           ZITP0(J,JJ)= SMANQ - 1.
           ZVGX0(J,JJ)= SMANQ - 1.
           ZVEG0(J,JJ)= SMANQ - 1.
@@ -189,6 +195,7 @@
           ZRSM0(J,JJ)= SMANQ - 1.
           ZZ0V0(J,JJ)= SMANQ - 1.
           ZALV0(J,JJ)= SMANQ - 1.
+          ZDPR0(J,JJ)= SMANQ - 1.
         ENDDO
       ENDDO
 
@@ -220,9 +227,9 @@
       LLARG= LLARG .AND. (IOS.EQ.0) .AND. .NOT.LLOPEN
       INQUIRE(FILE='sab_HR',IOSTAT=IOS,EXIST=LLSAB,OPENED=LLOPEN)
       LLSAB= LLSAB .AND. (IOS.EQ.0) .AND. .NOT.LLOPEN
-!  Useful soil depth (compromise between hydrological and root depth)
-      INQUIRE(FILE='dep_HR',IOSTAT=IOS,EXIST=LLDEP,OPENED=LLOPEN)
-      LLDEP= LLDEP .AND. (IOS.EQ.0) .AND. .NOT.LLOPEN
+!  Maximum soil depth
+      INQUIRE(FILE='dps_HR',IOSTAT=IOS,EXIST=LLDPS,OPENED=LLOPEN)
+      LLDPS= LLDPS .AND. (IOS.EQ.0) .AND. .NOT.LLOPEN
 !  Land use type
       INQUIRE(FILE='itp_HR',IOSTAT=IOS,EXIST=LLITP,OPENED=LLOPEN)
       LLITP= LLITP .AND. (IOS.EQ.0) .AND. .NOT.LLOPEN
@@ -242,6 +249,9 @@
 !  Albedo of vegetation
       INQUIRE(FILE='alv_HR',IOSTAT=IOS,EXIST=LLALV,OPENED=LLOPEN)
       LLALV= LLALV .AND. (IOS.EQ.0) .AND. .NOT.LLOPEN
+!  Root depth
+      INQUIRE(FILE='dpr_HR',IOSTAT=IOS,EXIST=LLDPR,OPENED=LLOPEN)
+      LLDPR= LLDPR .AND. (IOS.EQ.0) .AND. .NOT.LLOPEN
 
 !     2.2 Check which fields will be modified
 
@@ -258,27 +268,24 @@
         LLRSM= .FALSE.
       ENDIF
 
-      LLVEGC=LLLAI.AND.LLZ0V.AND.LLALV.AND.LLDEP
+      LLVEGC=LLLAI.AND.LLZ0V.AND.LLALV.AND.LLDPR
       IF (LLVEG .AND. .NOT. LLVEGC) THEN
-        WRITE(NULOUT,'('' ERROR IN INCLI5 :'',
-     &  '' IF VEGETATION FRACTION IS MODIFIED,'',
-     &  '' ALL VEGETATION CHARACTERISTICS ARE TO BE MODIFIED !'')')
-        CALL ABOR1
+        WRITE(NULOUT,'('' CAUTION :'',
+     &  '' IF VEGETATION FRACTION IS MODIFIED BY INCLI5,'',
+     &  '' ALL VEGETATION CHARACTERISTICS SHOULD BE MODIFIED !'')')
       ENDIF
       IF (LLITP .AND. .NOT. LLVEGC) THEN
-        WRITE(NULOUT,'('' ERROR IN INCLI5 :'',
-     &  '' IF LAND USE TYPE IS MODIFIED,'',
-     &  '' ALL VEGETATION CHARACTERISTICS ARE TO BE MODIFIED !'')')
-        CALL ABOR1
+        WRITE(NULOUT,'('' CAUTION :'',
+     &  '' IF LAND USE TYPE IS MODIFIED BY INCLI5,'',
+     &  '' ALL VEGETATION CHARACTERISTICS SHOULD BE MODIFIED !'')')
       ENDIF
 
-      IF (LLDEP) THEN
-        IF (.NOT.LLARG)            WRITE(NULOUT,'('' CAUTION :'',
+      IF ((LLDPS.OR.LLDPR).AND..NOT.LLARG) THEN
+        WRITE(NULOUT,'('' CAUTION :'',
      &    '' SOIL DEPTH MODIFIED BY INCLI5 BUT NOT SOIL TEXTURE'')')
-        IF (.NOT.(LLVEG.OR.LLITP)) WRITE(NULOUT,'('' CAUTION :'',
-     &    '' SOIL TEXTURE MODIFIED BY INCLI5 BUT NOT SOIL DEPTH'')')
-      ELSE
-        IF (LLARG)                 WRITE(NULOUT,'('' CAUTION :'',
+      ENDIF
+      IF (LLARG.AND..NOT.(LLDPS.OR.LLDPR)) THEN
+        WRITE(NULOUT,'('' CAUTION :'',
      &    '' SOIL TEXTURE MODIFIED BY INCLI5 BUT NOT SOIL DEPTH'')')
       ENDIF
 
@@ -290,9 +297,11 @@
      &  '' Z0 OF VEGET. MODIFIED BY INCLI5 BUT NOT VEGETATION TYPE'')')
       IF (LLALV.AND..NOT.LLITP) WRITE(NULOUT,'('' CAUTION :'',
      &  '' VEGET. ALBEDO MODIFIED BY INCLI5 BUT NOT VEGETATION TYPE'')')
+      IF (LLDPR.AND..NOT.LLITP) WRITE(NULOUT,'('' CAUTION :'',
+     &  '' ROOT DEPTH MODIFIED BY INCLI5 BUT NOT VEGETATION TYPE'')')
 
-      IF (.NOT.(LLALS.OR.LLEMI.OR.LLARG.OR.LLDEP.OR.LLITP.OR.LLVEG.OR.
-     &                                         LLLAI.OR.LLZ0V.OR.LLALV))
+      IF (.NOT.(LLALS.OR.LLEMI.OR.LLARG.OR.LLDPS.OR.LLITP.OR.
+     &          LLVEG.OR.LLLAI.OR.LLZ0V.OR.LLALV.OR.LLDPR))
      &  CALL ABOR1('ERROR IN INCLI5 : NO FIELDS TO MODIFY !')
 
 !     2.3 Read and check the mask (missing)
@@ -360,18 +369,18 @@
         IARG= 1
         ISAB= 1
       ENDIF
-!  Useful soil depth (compromise between hydrological and root depth)
-      IF (LLDEP) THEN
-        OPEN(UNIT=15,FILE='dep_HR',FORM=CLFORM)
+!  Maximum soil depth
+      IF (LLDPS) THEN
+        OPEN(UNIT=15,FILE='dps_HR',FORM=CLFORM)
         IF (LIEEE) THEN
           DO JJ=1,NDATY
-            READ(15) (ZDEP0(J,JJ),J=1,NDATX)
+            READ(15) (ZDPS0(J,JJ),J=1,NDATX)
           ENDDO
         ELSE
-          READ(15,*) ((ZDEP0(J,JJ),J=1,NDATX),JJ=1,NDATY)
+          READ(15,*) ((ZDPS0(J,JJ),J=1,NDATX),JJ=1,NDATY)
         ENDIF
         CLOSE(15)
-        IDEP= 1
+        IDPS= 1
       ENDIF
 !  Land use type
       IF (LLITP) THEN
@@ -448,7 +457,21 @@
         CLOSE(22)
         IALV= 1
       ENDIF
-      IC=IALS+IEMI+IARG+ISAB+IDEP+IITP+IVGX+IVEG+ILAI+IRSM+IZ0V+IALV
+!  Root depth
+      IF (LLDPR) THEN
+        OPEN(UNIT=23,FILE='dpr_HR',FORM=CLFORM)
+        IF (LIEEE) THEN
+          DO JJ=1,NDATY
+            READ(23) (ZDPR0(J,JJ),J=1,NDATX)
+          ENDDO
+        ELSE
+          READ(23,*) ((ZDPR0(J,JJ),J=1,NDATX),JJ=1,NDATY)
+        ENDIF
+        CLOSE(23)
+        IDPR= 1
+      ENDIF
+      IC= IALS + IEMI + IARG + ISAB + IDPS + IITP + IVGX 
+     &  + IVEG + ILAI + IRSM + IZ0V + IALV + IDPR
 
 !     ------------------------------------------------------------------
 
@@ -458,7 +481,7 @@
       INUM=3
       IREP=0
       IARI=0
-      IARP=26
+      IARP=31
       IMES=1
       CLNOMF='Const.Clim'
       CLNOMC='Const.Clim.Surfa'
@@ -487,12 +510,14 @@
       CALL FACILE(IREP,INUM,'SURF',INIV,'EPAIS.SOL   ',ZDEP1,LLCOSP)
       CALL FACILE(IREP,INUM,'SURF',INIV,'Z0.FOIS.G   ',ZGZ01,LLCOSP)
       CALL FACILE(IREP,INUM,'SURF',INIV,'Z0REL.FOIS.G',ZGZR1,LLCOSP)
+      CALL FACILE(IREP,INUM,'SURF',INIV,'Z0VEG.FOIS.G',ZGZV1,LLCOSP)
       CALL FACILE(IREP,INUM,'SURF',INIV,'GZ0.THERM   ',ZGZT1,LLCOSP)
       CALL FACILE(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB1,LLCOSP)
       CALL FACILE(IREP,INUM,'SURF',INIV,'ALBEDO.COMPL',ZALS1,LLCOSP)
       CALL FACILE(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEMI1,LLCOSP)
       CALL FACILE(IREP,INUM,'SURF',INIV,'PROP.ARGILE ',ZARG1,LLCOSP)
       CALL FACILE(IREP,INUM,'SURF',INIV,'PROP.SABLE  ',ZSAB1,LLCOSP)
+      CALL FACILE(IREP,INUM,'SURF',INIV,'EPAI.SOL.MAX',ZDPS1,LLCOSP)
 
 !     ------------------------------------------------------------------
 
@@ -541,25 +566,28 @@
           ZEMI= 0.
           ZARG= 0.
           ZSAB= 0.
-          ZDEP= 0.
+          ZDPS= 0.
           ZVGX= 0.
           ZVEG= 0.
           ZLAI= 0.
           ZLSR= 0.
           ZZ0V= 0.
           ZALV= 0.
+          ZDPR= 0.
           DO JT=1,JPTYVE
             ZITP(JT)= 0.
           ENDDO
 !  Save previous fields
           ZVEGO= ZVEG1(I)
-          ZALVO= 0.
-          IF (ZVEGO.GE.SVEG) ZALVO= (ZALB1(I)-(1.-ZVEGO)*ZALS1(I))/ZVEGO
-          ZZ0VO= 0.
-          ZZ0RO= SQRT(MAX(0.,ZGZ01(I)**2-ZGZR1(I)**2))/ZFZ0
           ZURBO= MAX(0.,MIN(1.-ZVEGO,ZURB1(I)))
-          IF (ZVEGO.GE.SVEG)
-     &     ZZ0VO= (ZZ0RO - ZURBO*SZZ0U - (1.-ZURBO-ZVEGO)*SZZ0D)/ZVEGO
+          ZZ0VO= ZGZV1(I)/ZFZ0
+          ZALVO= ZALB1(I)
+          ZDPRO= ZDEP1(I)
+          IF (ZVEGO.GE.SVEG) THEN
+            ZALVO= (ZALB1(I)-(1.-ZVEGO)*ZALS1(I))/ZVEGO
+            ZZ0VO= (ZZ0VO - ZURBO*SZZ0U - (1.-ZURBO-ZVEGO)*SZZ0D)/ZVEGO
+            ZDPRO= (ZDEP1(I)-(1.-ZVEGO)*ZDPS1(I))/ZVEGO
+          ENDIF
 !  Compute new values
           DO JLA=I1LA,I2LA
             DO JLO=I1LO,I2LO
@@ -575,7 +603,7 @@
 !C  Soil texture and depth
               ZARG= ZARG + MAX(0.,ZARG0(JLO,JLA))               
               ZSAB= ZSAB + MAX(0.,ZSAB0(JLO,JLA))               
-              ZDEP= ZDEP + MAX(0.,ZDEP0(JLO,JLA))               
+              ZDPS= ZDPS + MAX(0.,ZDPS0(JLO,JLA))               
 !C  Vegetation cover
               ZVGX= ZVGX + MAX(0.,ZVGX0(JLO,JLA))               
               ZVEG= ZVEG + MAX(0.,ZVEG0(JLO,JLA))               
@@ -584,9 +612,10 @@
               IF (ZRSM0(JLO,JLA).GT.ZEPS) THEN
                 ZLSR= ZLSR + MAX(0.,ZLAI0(JLO,JLA))/ZRSM0(JLO,JLA)
               ENDIF
-!C  Roughness length and albedo of vegetation
+!C  Roughness length, albedo and root depth of vegetation
               ZZ0V= ZZ0V + MAX(0.,ZZ0V0(JLO,JLA))
               ZALV= ZALV + MAX(0.,ZALV0(JLO,JLA))               
+              ZDPR= ZDPR + MAX(0.,ZDPR0(JLO,JLA))               
             ENDDO
           ENDDO
 !  End of the two loops in the rectangular latitude x longitude box
@@ -618,10 +647,10 @@
 !C  Bare ground albedo, emissivity
           ZALS1(I)= (ZW1*ZALS + ZW2*ZALS1(I))*IALS + ZALS1(I)*(1-IALS)
           ZEMI1(I)= (ZW1*ZEMI + ZW2*ZEMI1(I))*IEMI + ZEMI1(I)*(1-IEMI)
-!C  Soil texture and depth
+!C  Soil texture and maximum depth
           ZARG1(I)= (ZW1*ZARG + ZW2*ZARG1(I))*IARG + ZARG1(I)*(1-IARG)
           ZSAB1(I)= (ZW1*ZSAB + ZW2*ZSAB1(I))*ISAB + ZSAB1(I)*(1-ISAB)
-          ZDEP1(I)= (ZW1*ZDEP + ZW2*ZDEP1(I))*IDEP + ZDEP1(I)*(1-IDEP)
+          ZDPS1(I)= (ZW1*ZDPS + ZW2*ZDPS1(I))*IDPS + ZDPS1(I)*(1-IDPS)
 !C  Vegetation cover
           ZVGX= MAX(0.,MIN(ZMSK,ZVGX*ZLND1(I)))
           ZVEG= MAX(0.,MIN(ZVGX,ZVEG*ZLND1(I)))
@@ -637,14 +666,17 @@
             ZRSM= SRSMX
           ENDIF
           ZRSM1(I)= ZRSM*IRSM + ZRSM1(I)*(1-IRSM)
-!C  Global roughness length and albedo
+!C  Global roughness length, albedo and useful soil depth
           ZZ0V= (ZW1*ZZ0V + ZW2*ZZ0VO)*IZ0V + ZZ0VO*(1-IZ0V)
           ZURB= MAX(0.,MIN(1.-ZVEG1(I),ZURB1(I)))
-          ZZ0R= ZVEG1(I)*ZZ0V + ZURB*SZZ0U + (1.-ZURB-ZVEG1(I))*SZZ0D
-          ZGZ01(I)= SQRT( ZGZR1(I)**2 + (ZZ0R*ZFZ0)**2 )
+          ZZ0V= ZVEG1(I)*ZZ0V + ZURB*SZZ0U + (1.-ZURB-ZVEG1(I))*SZZ0D
+          ZGZV1(I)= ZZ0V*ZFZ0
+          ZGZ01(I)= SQRT( ZGZR1(I)**2 + ZGZV1(I)**2 )
           ZGZT1(I)= ZGZ01(I)*STHER
           ZALV= (ZW1*ZALV + ZW2*ZALVO)*IALV + ZALVO*(1-IALV)
           ZALB1(I)= ZVEG1(I)*ZALV + (1.-ZVEG1(I))*ZALS1(I)
+          ZDPR= (ZW1*ZDPR + ZW2*ZDPRO)*IDPR + ZDPRO*(1-IDPR)
+          ZDEP1(I)= ZVEG1(I)*MIN(ZDPR,ZDPS1(I))+(1.-ZVEG1(I))*ZDPS1(I)
 
 ! Corrections according to land use type
 !C  Ice
@@ -653,6 +685,7 @@
             ZEMI1(I)= SEMIG
             ZARG1(I)= SARGN
             ZSAB1(I)= SSABN
+            ZDPS1(I)= SDEPN
             ZDEP1(I)= SDEPN
             ZVGX1(I)= 0.
             ZVEG1(I)= 0.
@@ -663,13 +696,16 @@
             ZLAI1(I)= 0. 
             ZRSM1(I)= SRSMX
             ZALB1(I)= ZALS1(I)
-            ZGZ01(I)= ZGZR1(I)
+            ZDEP1(I)= ZDPS1(I)
+            ZGZV1(I)= (ZURB1(I)*SZZ0U + (1.-ZURB1(I))*SZZ0D)*ZFZ0
+            ZGZ01(I)= SQRT( ZGZR1(I)**2 + ZGZV1(I)**2 )
           ENDIF
 !C  Extrema
           ZALS1(I)= MIN(SALBX,MAX(SALBN,ZALS1(I)))
           ZALB1(I)= MIN(SALBX,MAX(SALBN,ZALB1(I)))
           ZEMI1(I)= MIN(SEMIX,MAX(SEMIN,ZEMI1(I))) 
-          ZDEP1(I)= MIN(SDEPX,MAX(SDEPN,ZDEP1(I)))
+          ZDPS1(I)= MIN(SDEPX,MAX(SDEPN,ZDPS1(I)))
+          ZDEP1(I)= MIN(ZDPS1(I),MAX(SDEPN,ZDEP1(I)))
           ZRSM1(I)= MIN(SRSMX,MAX(SRSMN,ZRSM1(I)))
           ZZARG= MIN(SARGX,MAX(SARGN,ZARG1(I)))
           ZZSAB= MIN(SSABX,MAX(SSABN,ZSAB1(I)))
@@ -702,11 +738,14 @@
           ZRSM1(J)= ZRSM1(IJ)
           ZDEP1(J)= ZDEP1(IJ)
           ZGZ01(J)= ZGZ01(IJ)
+          ZGZV1(J)= ZGZV1(IJ)
+          ZGZT1(J)= ZGZT1(IJ)
           ZALB1(J)= ZALB1(IJ)
           ZALS1(J)= ZALS1(IJ)
           ZEMI1(J)= ZEMI1(IJ)
           ZARG1(J)= ZARG1(IJ)
           ZSAB1(J)= ZSAB1(IJ)
+          ZDPS1(J)= ZDPS1(IJ)
         ENDDO
       ENDIF
       IF (ZITM1(ILENI).GT.SMASK) THEN
@@ -722,11 +761,14 @@
           ZRSM1(J)= ZRSM1(IJ)
           ZDEP1(J)= ZDEP1(IJ)
           ZGZ01(J)= ZGZ01(IJ)
+          ZGZV1(J)= ZGZV1(IJ)
+          ZGZT1(J)= ZGZT1(IJ)
           ZALB1(J)= ZALB1(IJ)
           ZALS1(J)= ZALS1(IJ)
           ZEMI1(J)= ZEMI1(IJ)
           ZARG1(J)= ZARG1(IJ)
           ZSAB1(J)= ZSAB1(IJ)
+          ZDPS1(J)= ZDPS1(IJ)
         ENDDO
       ENDIF
 
@@ -742,12 +784,14 @@
       CALL FAIENC(IREP,INUM,'SURF',INIV,'RESI.STO.MIN',ZRSM1,LLCOSP)
       CALL FAIENC(IREP,INUM,'SURF',INIV,'EPAIS.SOL   ',ZDEP1,LLCOSP)
       CALL FAIENC(IREP,INUM,'SURF',INIV,'Z0.FOIS.G   ',ZGZ01,LLCOSP)
+      CALL FAIENC(IREP,INUM,'SURF',INIV,'Z0VEG.FOIS.G',ZGZV1,LLCOSP)
       CALL FAIENC(IREP,INUM,'SURF',INIV,'GZ0.THERM   ',ZGZT1,LLCOSP)
       CALL FAIENC(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB1,LLCOSP)
       CALL FAIENC(IREP,INUM,'SURF',INIV,'ALBEDO.COMPL',ZALS1,LLCOSP)
       CALL FAIENC(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEMI1,LLCOSP)
       CALL FAIENC(IREP,INUM,'SURF',INIV,'PROP.ARGILE ',ZARG1,LLCOSP)
       CALL FAIENC(IREP,INUM,'SURF',INIV,'PROP.SABLE  ',ZSAB1,LLCOSP)
+      CALL FAIENC(IREP,INUM,'SURF',INIV,'EPAI.SOL.MAX',ZDPS1,LLCOSP)
 
       CALL CHK923(INUM)
 

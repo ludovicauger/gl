@@ -43,11 +43,12 @@
 !               F. Bouttier : 95-04-12 (split into subroutines)
 !               L. Isaksen  : 95-06-06 (Reordering of spectral arrays)
 !               L. Bergot   : 97-08    (introduction of enstrophy case)
+!               L. Dragulanecu: 97-05-20 (ALADIN 3DVAR)
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFTHER
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF
+      USE YOMCT0   , ONLY : NCONF   ,LELAM
       USE YOMVAR   , ONLY : LMOSCA
       USE YOMSENS  , ONLY : NJROPT
 
@@ -66,7 +67,11 @@
           IF(.NOT.LMOSCA)THEN
 !           Usual 3D quadratic spectral cost-function
             WRITE(NULOUT,*) ' COSTRA ====       '
-            CALL COSJR
+            IF (LELAM) THEN
+              CALL ECOSJR
+            ELSE
+              CALL COSJR
+            ENDIF
           ELSE
 !           Monitoring of scalar product
             WRITE(NULOUT,*) ' COSTRA ==== MOSCA '
@@ -75,11 +80,19 @@
         ELSEIF(NJROPT.EQ.2)THEN
 !         Linear 3D spectral cost-function for sensitivity studies
           WRITE(NULOUT,*) ' COSTRA ==== LINEAR COST-FUNCTION '
-          CALL COSJL
+          IF (LELAM) THEN
+            CALL ABOR1('ECOSJL IS NOT YET CODED FOR ALADIN')
+          ELSE
+            CALL COSJL
+          ENDIF
         ELSEIF(NJROPT.EQ.3)THEN
 !         enstrophy cost-function for sensitivity studies
           WRITE(NULOUT,*) ' COSTRA ==== ENSTROPHY COST-FUNCTION '
-          CALL COSENS
+          IF (LELAM) THEN
+            CALL ABOR1('ECOSENS IS NOT YET CODED FOR ALADIN')
+          ELSE
+            CALL COSENS
+          ENDIF
         ELSE
           CALL ABOR1('ERROR COSTRA - NJROPT CASE NOT IMPLEMENTED')
         ENDIF

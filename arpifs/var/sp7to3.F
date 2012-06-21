@@ -33,10 +33,13 @@
 !     --------------
 !        Original : 94-01-26
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!        Modified : 95-12-15 M.hamrud  Prep. for dist.mem.
+!        Modified : 95-12-15 M.Hamrud  Prep. for dist.mem.
+!        Modified : 97-05    G. Gregoric and S. Issara 3DVAR ALADIN
 
 
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
+      USE YOMCT0   , ONLY : LELAM
+      USE YEMSP    , ONLY : SPA1     ,SP7A1
 
       IMPLICIT LOGICAL(L)
 
@@ -50,6 +53,11 @@
 
 !     2-D FIELDS
       SPA2(:,:) = SP7A2(:,:)
+
+!     1-D FIELDS
+      IF (LELAM) THEN
+        SPA1(:,:) = SP7A1(:,:)
+      ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -45,13 +45,14 @@
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 96-02-20 L.Isaksen   Adapted for Message Passing
 !        Modified 96-10-11 by F.Rabier   Do not use MIO if not on Cray
+!        Modified 97-05    by R. Randriamampianina 3DVAR ALADIN
 !     ------------------------------------------------------------------
 
 
       USE YOMDIM   , ONLY : NDGSA    ,NFLEVL   ,NFPASS   ,NPROMA   ,
      &            NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
       USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NPROC    ,
-     &            LCRAYPVP
+     &            LCRAYPVP ,LELAM
       USE YOMCT1   , ONLY : NTRAJE
       USE YOMDPHY  , ONLY : NGPP     ,NVPD
       USE YOMSP    , ONLY : SPA3     ,SPA2
@@ -295,7 +296,11 @@
 !*    GET THE CONTROL VARIABLE AND REFILL ZBUF2
 
         CALL CHAVAR
-        CALL CAIN(KDPROB,PVAZX)
+        IF (LELAM) THEN
+          CALL ECAIN(KDPROB,PVAZX)
+        ELSE
+          CALL CAIN(KDPROB,PVAZX)
+        ENDIF
 
         IPACK=NPCKFTR
         IEXPB=NEXPBTR

@@ -33,6 +33,9 @@
 !             B. Urban       20-02-97: allocation of ECCLI*
 !                                      for surface climatology
 !             F. Taillefer   02-06-97: allocation of DL and DM
+!             F. Taillefer   97-10-09: allocation of model errors at the obs.
+!                                      point (moved from SUALGES)
+!             F. Veerse      97-12-01: remove the not yet defined LOBCLN !
 !    -------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
@@ -72,10 +75,10 @@
      &            ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,
      &            ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
       USE QAOBEX   , ONLY : MOXPNT   ,MOPOSI
+      USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST
       USE YOMPHY   , ONLY : LSOLV
       USE YOMVRTL  , ONLY : LOBSTL
       USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
-      USE YOMOBS   , ONLY : LOBCLN
 
       IMPLICIT LOGICAL (L)
 
@@ -276,10 +279,8 @@
       IF(LLP)WRITE(IU,9) 'MLNSET   ',SIZE(MLNSET   ),SHAPE(MLNSET   )
       ALLOCATE(MABNOB (NMXLEN,NMXSET))
       IF(LLP)WRITE(IU,9) 'MABNOB   ',SIZE(MABNOB   ),SHAPE(MABNOB   )
-      IF(LOBCLN) THEN
-        ALLOCATE(RPREG (NMXSET,NMXLEN))
-        IF(LLP)WRITE(IU,9) 'RPREG    ',SIZE(RPREG    ),SHAPE(RPREG    )
-      ENDIF
+      ALLOCATE(RPREG (NMXSET,NMXLEN))
+      IF(LLP)WRITE(IU,9) 'RPREG    ',SIZE(RPREG    ),SHAPE(RPREG    )
 
 !    -------------------------------------------------------------------
 !*          4. ARRAYS FOR TOVS/SATEM JO COST COMPUTATION (YOMTVRAD)
@@ -368,6 +369,20 @@
         IF(LLP)WRITE(IU,9) 'ECZ0H    ',SIZE(ECZ0H    ),SHAPE(ECZ0H    )
       ENDIF
 
+!    -------------------------------------------------------------------
+!*          6. ARRAYS FOR MODEL ERRORS FIELDS
+!              ------------------------------
+
+      IF (LCANARI.AND.NOBTOT.GT.0) THEN
+        ALLOCATE(EMMZ (NFLEVG,NOBTOT))
+        IF(LLP)WRITE(IU,9) 'EMMZ     ',SIZE(EMMZ),SHAPE(EMMZ)
+        ALLOCATE(EMMH (NFLEVG,NOBTOT))
+        IF(LLP)WRITE(IU,9) 'EMMH     ',SIZE(EMMH),SHAPE(EMMH)
+        ALLOCATE(EMMST(NOBTOT))
+        IF(LLP)WRITE(IU,9) 'EMMST    ',SIZE(EMMST),SHAPE(EMMST)
+      ENDIF
+
+!    -------------------------------------------------------------------
  9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
 !    -------------------------------------------------------------------
       RETURN

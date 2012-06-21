@@ -58,8 +58,9 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
-!     ------------------------------------------------------------------
 !      g radnoti: 95-02-28: aladin case
+!      R. El Khatib : 97-07-17 : case ALADIN files : no recomputation of corners by EGGX
+!     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
 
@@ -112,9 +113,10 @@
           ELSE
             ISTRON=10
           ENDIF
+          ISOTRP=0
           CALL SUEFRAME(CFPCA(1),ZBETA,LFPMAP,NMFPMAX,NFPMAX(1),NLAT(1),
      &     NLON(1),LLGARD,NFPROTEQ,ZLONR,ZLATR,ZLONW,
-     &     ZLATS,ZLONE,ZLATN,ZLON0,ZLAT0,FPRPK,NFPSOTRP,
+     &     ZLATS,ZLONE,ZLATN,ZLON0,ZLAT0,FPRPK,ISOTRP,
      &     NFPGIV0,FPLX,FPLY,RFPDX(1),RFPDY(1),ZXWN,ZYWN,
      &     NFPLUN,NFPLUX,NFPGUN,NFPGUX,NFPZONL,NFPZONG,
      &     NFPLEV,FPVP00,ZVALH,FPVBH,NDOMFP,ISTRON)
@@ -138,9 +140,10 @@
           ELSE
             ISTRON=10
           ENDIF
+          ISOTRP=0
           CALL SUEFRAME(CFPCA(1),ZBETA,LFPMAP,NMFPMAX,NFPMAX(1),NLAT(1),
      &     NLON(1),LLGARD,NFPROTEQ,ZLONR,ZLATR,ZLONW,
-     &     ZLATS,ZLONE,ZLATN,ZLON0,ZLAT0,FPRPK,NFPSOTRP,
+     &     ZLATS,ZLONE,ZLATN,ZLON0,ZLAT0,FPRPK,ISOTRP,
      &     NFPGIV0,FPLX,FPLY,RFPDX(1),RFPDY(1),ZXWN,ZYWN,
      &     NFPLUN,NFPLUX,NFPGUN,NFPGUX,NFPZONL,NFPZONG,
      &     NFPLEV,FPVP00,ZVALH,FPVBH,NDOMFP,ISTRON)

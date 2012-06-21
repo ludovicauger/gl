@@ -50,6 +50,9 @@
 !     96-07-18 F.Bouttier : Implement STABAL96 tricks
 !     96-08-01 M.Fisher   : calculate background errors for vorticity
 !     96-11-06 M.Fisher   : Added variance profiles for total Tps and z
+!     97-11-13 JN.Thepaut : Initialization of total variances up to NSMAX
+!     97-11-15 F.Veerse   : array conformance bug correction
+!     97-12-19 J.N Thepaut: NMC coefficient to 1 for humidity
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -170,8 +173,8 @@
           ZVARD(J1)  = SUM(PCOVD(J1,J1,:))
           ZVARTU(J1) = SUM(PCOVTPS(J1,J1,:))
           ZVARQ(J1)  = SUM(PCOVQ(J1,J1,:))
-          ZVARU(J1)  = SUM(-0.5*RLAPIN(:)*PCOVP(J1,J1,:))
-          ZVARP(J1)  = SUM((RLAPIN(:)**2)*PCOVP(J1,J1,:))
+          ZVARU(J1)  = SUM(-0.5*RLAPIN(0:NSMAX)*PCOVP(J1,J1,0:NSMAX))
+          ZVARP(J1)  = SUM((RLAPIN(0:NSMAX)**2)*PCOVP(J1,J1,0:NSMAX))
 !         Here ZVARP is streamfunction, not mass !
         ENDDO
         ZVARSPU=SUM(PCOVTPS(NFLEVG+1,NFLEVG+1,:))
@@ -200,6 +203,7 @@
 !             REDNMC is an empirical reduction to get the NMC-method
 !             variances to agree with typical 6-hour forecast errors.
 
+        ZEDNMCQ=1.
         NFCEMVO=1
         NFCEMD =2
         NFCEMU =3
@@ -216,7 +220,7 @@
      &                            *0.00005
           FCEMN(JJ,NFCEMT )=REDNMC*SQRT(ZVART(JJ))
           FCEMN(JJ,NFCEMTU)=REDNMC*SQRT(ZVARTU(JJ))
-          FCEMN(JJ,NFCEMQ )=REDNMC*SQRT(ZVARQ(JJ))
+          FCEMN(JJ,NFCEMQ )=ZEDNMCQ*SQRT(ZVARQ(JJ))
         ENDDO
         FCEMNPU= REDNMC*SQRT(ZVARSPU)
         FCEMNP = REDNMC*SQRT(ZVARSP)

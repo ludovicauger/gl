@@ -1,0 +1,3 @@
+      NAMELIST / NADOCK /  QDSTRA, MINMA                      
+
+

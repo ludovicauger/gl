@@ -64,6 +64,7 @@
 !        ORIGINAL : 94-04-08
 !        MODIFIED : 95-12-15 by P. Le Moigne: Aladin case included.
 !        Modified by K. YESSAD (MARCH 1997): parallelisation of FULL-POS.
+!        Modified : 97-31-10 R. El Khatib (Modify default values)
 !     ------------------------------------------------------------------
 #endif
 
@@ -246,8 +247,28 @@
             NFPLUX=61
             NFPGUX=61
           ENDIF
+        ELSEIF (CFPDOM(1).EQ.'FRAN') THEN
+          NLAT(1)=200
+          NLON(1)=200
+          RLATN(1)=54.97543335
+          RLATS(1)=33.66090012
+          RLONW(1)=-11.17915630
+          RLONE(1)=19.64583206
+          NFPLUN=1
+          NFPLUX=189
+          NFPGUN=1
+          NFPGUX=189
+          NFPZONL=8
+          NFPZONG=8
+          IF (NDOMFP.EQ.0) THEN
+            NFPLUX=200
+            NFPGUX=200
+          ELSE
+            NFPLUX=189
+            NFPGUX=189
+          ENDIF
         ELSE
-!           Domain ALADIN-FRANCE
+!           Old domain ALADIN-FRANCE
           NLAT(1)=180
           NLON(1)=180
           RLATN(1)=55.02332687
@@ -471,10 +492,10 @@
                 ZLOMAX=MIN(ZZGLAM(NDLUX,JI),ZLOMAX)
                 ZLOMIN=MAX(ZZGLAM(NDLUN,JI),ZLOMIN)
               ENDDO
-              RLATN(J)=(ZLAMAX*180./RPI)-ZEPS
-              RLATS(J)=(ZLAMIN*180./RPI)+ZEPS
-              RLONW(J)=(ZLOMIN*180./RPI)+ZEPS
-              RLONE(J)=(ZLOMAX*180./RPI)-ZEPS
+              RLATN(J)=(ZLAMAX*180./RPI)-0.01
+              RLATS(J)=(ZLAMIN*180./RPI)+0.01
+              RLONW(J)=(ZLOMIN*180./RPI)+0.01
+              RLONE(J)=(ZLOMAX*180./RPI)-0.01
               IF (RLONE(J).LT.RLONW(J)) THEN
                 RLONW(J)=RLONW(J)-360.
               ENDIF

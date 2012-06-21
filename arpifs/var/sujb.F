@@ -47,10 +47,12 @@
 !        F. Bouttier    95-02-06 : Rename routine from SUJG0 to SUJB
 !                                  Add more adjustable paramters
 !        L. Isaksen     96-05-05 : Adapted for Message Passing
+!        G. Gregoric and S. Issara 97-05   3DVAR ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX
-      USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1
+      USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,
+     &            LELAM
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMJG    , ONLY : LIOFCE   ,LVTPEC   ,LJGBAL   ,LINBAL   ,
@@ -220,7 +222,7 @@
         ENDIF
       ENDIF
       IF (NCONF/100.EQ.1 .AND. LGUESS.AND.LJGBAL) THEN
-        IF (NEINI.NE.3)
+        IF (NEINI.NE.3 .AND. .NOT. LELAM)
      &     CALL ABOR1(' NEINI MUST BE 3 IF LGUESS.AND.LJGBAL')
         IF (LRPIMP) LCOIMP = .TRUE.
         IF (.NOT.LRPIMP .OR. (LRPIMP .AND.NLEX.NE.0)) LCONMO=.TRUE.
@@ -252,7 +254,7 @@
 
 !             Non-separable correlations are not yet implemented
 !             in stretched geometry
-      IF( LNONSEP .AND. (NCMAX.NE.NSMAX))
+      IF(( LNONSEP .AND. (NCMAX.NE.NSMAX)).AND..NOT.LELAM)
      &  CALL ABOR1('STRETCHED NONSEP. CORRELS. ARE NOT IMPLEMENTED')
 
 !             LSTABAL is supposed to replace LJGTROP/JGUTRP fixes

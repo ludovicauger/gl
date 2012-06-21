@@ -39,27 +39,34 @@
 !        ORIGINAL : 94-04-08
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NPROMA
+      USE YOMCT0   , ONLY : LMESSP
+      USE YOMDIM   , ONLY : NPROMAG
       USE YOMLEG   , ONLY : RACTHE
       USE YOMGEM   , ONLY : NMEN
       USE YOMSC2   , ONLY : NSTABUF
+      USE YOMMP    , ONLY : NPTRLS, MYSETA
 
       IMPLICIT LOGICAL (L)
-      REAL PU  (NPROMA,KLEV)
-      REAL PV  (NPROMA,KLEV)
+      REAL PU  (NPROMAG,KLEV)
+      REAL PV  (NPROMAG,KLEV)
 
 !     ------------------------------------------------------------------
 
 !*       1.    DIVIDE U V BY A*COS(THETA)
 !              --------------------------
 
+      IF (LMESSP) THEN
+        IGLOFF=NPTRLS(MYSETA)-KGL1
+      ELSE
+        IGLOFF=0
+      ENDIF
 
       DO JGL=KGL1,KGL2
 
         DO JLEV=1,KLEV
           DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
-            PU(JLON,JLEV)=PU(JLON,JLEV)*RACTHE(JGL)
-            PV(JLON,JLEV)=PV(JLON,JLEV)*RACTHE(JGL)
+            PU(JLON,JLEV)=PU(JLON,JLEV)*RACTHE(JGL+IGLOFF)
+            PV(JLON,JLEV)=PV(JLON,JLEV)*RACTHE(JGL+IGLOFF)
           ENDDO
         ENDDO
 

@@ -46,6 +46,8 @@
 !        M. Hamrud   : 95-10-09 New CMA format 
 !        L. Isaksen  : 96-05-05 Adapted for Message Passing
 !        F. Bouttier : 96-05-30 Improve GREPCOST printout
+!        R. El Khatib: 97-12-05 LFI portability
+!        L. Dragulanescu : 97 MAY 3DVAR ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NF3D     ,NFD2D    ,NFC2D    ,
@@ -53,11 +55,12 @@
       USE YOMDIMO  , ONLY : NOBTOTG  ,NACTIM   ,NMXSOBT  ,NMXAREA
       USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
       USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LOBS     ,LOBSC1   ,
-     &            LOBSIO   ,LSIMOB   ,LMESSP
+     &            LOBSIO   ,LSIMOB   ,LMESSP   ,LELAM
       USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
       USE YOMCOSJB , ONLY : FJBCOST  ,RINCLJB
       USE YOMCOSJO1, ONLY : FJO      ,FJOS
       USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
+      USE YEMCOSJR , ONLY : FUVB
       USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,
      &            NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,
      &            NTSLOTNO
@@ -350,7 +353,7 @@
             WRITE(UNIT=NULOUT,
      &          FMT='('' COST FUNCTION WRITTEN  (BY   W.N.) '',
      &          ''ON FILE '',A16,2X,'' AT SIMUL = '',I4)') CLSPNC,NSIM4D
-            CALL LFIECR(IREP,NFSPNC,CLSPNC,NSIM4D,1)
+            CALL LFIINTECR(IREP,NFSPNC,CLSPNC,NSIM4D,1)
             WRITE(CLSPNC,'(A5,A5,I4.4)') CLAR1,'ALTIT',NSIM4D
             WRITE(UNIT=NULOUT,
      &          FMT='('' COST FUNCTION WRITTEN  (BY   W.N.) '',
@@ -378,6 +381,13 @@
             PZF=PZF+ZSPSURG(JVAR,JM)*FSURSEL(JVAR)
           ENDDO  
         ENDDO  
+        IF (LELAM) THEN
+           DO JVAR=1,2
+             DO JLEV=1,NFLEVG
+               PZF=PZF+FUVB(1,JLEV,JVAR)+FUVB(2,JLEV,JVAR)
+             ENDDO
+           ENDDO
+        ENDIF
 
         IF(NDIAG.NE.0) THEN
           IF (LNORT0) THEN
@@ -408,13 +418,20 @@
             WRITE(UNIT=NULOUT,FMT='(1X,''SUR JVAR = '',I3,'' COST = '',
      &      E12.6)') JVAR,ZZCOST
           ENDDO  
+          IF (LELAM) THEN
+            DO JVAR=1,2
+              WRITE(UNIT=NULOUT,FMT='(1X,''JVAR = '',I3,I3)') JVAR
+              WRITE(UNIT=NULOUT,FMT='(1X,E12.6)') 
+     &          (FUVB(1,JLEV,JVAR), JLEV=1,NFLEVG) 
+            ENDDO
+          ENDIF
 
           IF(LWRIFI.AND..NOT.LNORT0) THEN
             CLAR1=CFNFUN(1:5)
             WRITE(CLFUNC,'(A5,A5,I4.4)') CLAR1,'SIMUL',NSIM4D
             WRITE(NULOUT,FMT='(1X,'' TOTAL DIST. FUNCTION ON FILE '',
      &          A16,2X,'' AT SIMUL = '',I4)') CLFUNC,NSIM4D
-            CALL LFIECR(IREP,NFFUNC,CLFUNC,NSIM4D,1)
+            CALL LFIINTECR(IREP,NFFUNC,CLFUNC,NSIM4D,1)
             WRITE(CLFUNC,'(A5,A5,I4.4)') CLAR1,'FUNCT',NSIM4D
             WRITE(NULOUT,FMT='(1X,'' TOTAL DIST. FUNCTION ON FILE '',
      &          A16,2X,'' AT SIMUL = '',I4)') CLFUNC,NSIM4D

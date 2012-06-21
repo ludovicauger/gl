@@ -25,7 +25,7 @@
 !     NLEVVMOM  : number of pp levels for V momentum
 !     NLEVSHUM  : number of pp levels for specific humidity
 !     NLEVRHUM  : number of pp levels for relative humidity
-!     NLEVVVEL  : number of pp levels for vertical velocity
+!     NLEVVVEL  : number of pp levels for vertical velocity omega
 !     NLEVLWAT  : number of pp levels for liquid water
 !     NLEVSNOW  : number of pp levels for snow
 !     NLEVCLFR  : number of pp levels for cloud fraction
@@ -44,6 +44,9 @@
 !     NLEVPOTV  : number of pp levels for Potential Vorticity
 !     NLEVWEPV  : number of pp levels for Wet Potential Vorticity
 !     NLEVPRES  : number of pp levels for Pressure
+!     NLEVPDEP  : number of pp levels for non-hydrost pressure departure 
+!     NLEVVDIV  : number of pp levels for vertical divergence 
+!     NLEVWVEL  : number of pp levels for true vertical velocity w
 !     NLEVUA01  : number of pp levels for Upper air field nr 01
 !     NLEVUA02  : number of pp levels for Upper air field nr 02
 !     NLEVUA03  : number of pp levels for Upper air field nr 03
@@ -69,7 +72,7 @@
 !     NLVPSNOW  : level pointers for snow
 !     NLVPCLFR  : level pointers for cloud fraction
 !     NLVPGEOP  : level pointers for geopotential
-!     NLVPVVEL  : level pointers for vertical velocity
+!     NLVPVVEL  : level pointers for vertical velocity omega
 !     NLVPRHUM  : level pointers for relative humidity
 !     NLVPSCVA  : level pointers for passive scalar
 !     NLVPDIVE  : level pointers for Divergence
@@ -86,6 +89,9 @@
 !     NLVPPOTV  : level pointers for Potential Vorticity
 !     NLVPWEPV  : level pointers for Wet Potential Vorticity
 !     NLVPPRES  : level pointers for Pressure
+!     NLVPPDEP  : level pointers for non-hydrost pressure departure 
+!     NLVPVDIV  : level pointers for vertical divergence  
+!     NLVPWVEL  : level pointers for true vertical velocity w
 !     NLVPUA01  : level pointers for Upper air field nr 01
 !     NLVPUA02  : level pointers for Upper air field nr 02
 !     NLVPUA03  : level pointers for Upper air field nr 03
@@ -109,7 +115,7 @@
 !     NSDOVMOM  : number of subdomains for each level of V momentum
 !     NSDOSHUM  : number of subdomains for each level of specific humidity
 !     NSDORHUM  : number of subdomains for each level of relative humidity
-!     NSDOVVEL  : number of subdomains for each level of vertical velocity
+!     NSDOVVEL  : number of subdomains for each level of vertical velocity omega
 !     NSDOLWAT  : number of subdomains for each level of liquid water
 !     NSDOSNOW  : number of subdomains for each level of snow
 !     NSDOCLFR  : number of subdomains for each level of cloud fraction
@@ -128,6 +134,9 @@
 !     NSDOPOTV  : number of subdomains for each level of Potential Vorticity
 !     NSDOWEPV  : number of subdomains for each level of Wet Potential Vorticity
 !     NSDOPRES  : number of subdomains for each level of Pressure
+!     NSDOPDEP  : number of subdomains for each level of NH pressure departure
+!     NSDOVDIV  : number of subdomains for each level of vertical divergence
+!     NSDOWVEL  : number of subdomains for each level of true vertical velocity w
 !     NSDOUA01  : number of subdomains for each level of Upper air field nr 01
 !     NSDOUA02  : number of subdomains for each level of Upper air field nr 02
 !     NSDOUA03  : number of subdomains for each level of Upper air field nr 03
@@ -153,7 +162,7 @@
 !     NSDPSNOW  : subdomains pointers for snow
 !     NSDPCLFR  : subdomains pointers for cloud fraction
 !     NSDPGEOP  : subdomains pointers for geopotential
-!     NSDPVVEL  : subdomains pointers for vertical velocity
+!     NSDPVVEL  : subdomains pointers for vertical velocity omega
 !     NSDPRHUM  : subdomains pointers for relative humidity
 !     NSDPSCVA  : subdomains pointers for passive scalar
 !     NSDPDIVE  : subdomains pointers for Divergence
@@ -170,6 +179,9 @@
 !     NSDPPOTV  : subdomains pointers for Potential Vorticity
 !     NSDPWEPV  : subdomains pointers for Wet Potential Vorticity
 !     NSDPPRES  : subdomains pointers for Pressure
+!     NSDPPDEP  : subdomains pointers for n.-h. pressure departure 
+!     NSDPVDIV  : subdomains pointers for vertical divergence
+!     NSDPWVEL  : subdomains pointers for true vertical velocity w
 !     NSDPUA01  : subdomains pointers for Upper air field nr 01
 !     NSDPUA02  : subdomains pointers for Upper air field nr 02
 !     NSDPUA03  : subdomains pointers for Upper air field nr 03
@@ -201,6 +213,7 @@
 !     LFPSU3    : .TRUE. if pp of surface field nr 3
 !     LFPSU4    : .TRUE. if pp of surface field nr 4
 !     LFPSU5    : .TRUE. if pp of surface field nr 5
+!     LFPWWS    : .TRUE. if pp of surface vertical velocity
 
 !     NSDOMSLP   : number of subdomains for mean sea level pressure
 !     NSDOSP     : number of subdomains for surface pressure
@@ -212,6 +225,7 @@
 !     NSDOSU3    : number of subdomains for surface field nr 3
 !     NSDOSU4    : number of subdomains for surface field nr 4
 !     NSDOSU5    : number of subdomains for surface field nr 5
+!     NSDOWWS    : number of subdomains for surface vertical velocity
 
 !     NSDPMSLP   : subdomain pointers for mean sea level pressure
 !     NSDPSP     : subdomain pointers for surface pressure
@@ -223,68 +237,8 @@
 !     NSDPSU3    : subdomain pointers for surface field nr 3
 !     NSDPSU4    : subdomain pointers for surface field nr 4
 !     NSDPSU5    : subdomain pointers for surface field nr 5
+!     NSDPWWS    : subdomain pointers for surface vertical velocity
 
-!     REAL XFPLEV(NFPXLEV)
-
-!     INTEGER NLEVSCVA(NFPASS)
-!     INTEGER NLVPUMOM(NFPXLEV), NLVPDIVE(NFPXLEV), NLVPKHI (NFPXLEV)
-!     INTEGER NLVPVMOM(NFPXLEV), NLVPTEMP(NFPXLEV), NLVPGEOP(NFPXLEV)
-!     INTEGER NLVPVVEL(NFPXLEV), NLVPSHUM(NFPXLEV), NLVPRHUM(NFPXLEV)
-!     INTEGER NLVPLWAT(NFPXLEV), NLVPSNOW(NFPXLEV), NLVPCLFR(NFPXLEV)
-!     INTEGER NLVPVORT(NFPXLEV), NLVPPSI (NFPXLEV), NLVPTETA(NFPXLEV)
-!     INTEGER NLVPTHPW(NFPXLEV), NLVPWIND(NFPXLEV), NLVPEPTH(NFPXLEV)
-!     INTEGER NLVPABSV(NFPXLEV), NLVPSTDF(NFPXLEV), NLVPSHDF(NFPXLEV)
-!     INTEGER NLVPPOTV(NFPXLEV), NLVPWEPV(NFPXLEV), NLVPPRES(NFPXLEV)
-!     INTEGER NLVPSCVA(NFPXLEV,NFPASS)
-!     INTEGER NLVPUA01(NFPXLEV), NLVPUA02(NFPXLEV), NLVPUA03(NFPXLEV)
-!     INTEGER NLVPUA04(NFPXLEV), NLVPUA05(NFPXLEV), NLVPUA06(NFPXLEV)
-!     INTEGER NLVPUA07(NFPXLEV), NLVPUA08(NFPXLEV), NLVPUA09(NFPXLEV)
-!     INTEGER NLVPUA10(NFPXLEV), NLVPUA11(NFPXLEV), NLVPUA12(NFPXLEV)
-!     INTEGER NLVPUA13(NFPXLEV), NLVPUA14(NFPXLEV), NLVPUA15(NFPXLEV)
-!     INTEGER NLVPUA16(NFPXLEV)
-
-!     INTEGER NSDOUMOM(NFPXLEV), NSDODIVE(NFPXLEV), NSDOKHI (NFPXLEV)
-!     INTEGER NSDOVMOM(NFPXLEV), NSDOTEMP(NFPXLEV), NSDOGEOP(NFPXLEV)
-!     INTEGER NSDOVVEL(NFPXLEV), NSDOSHUM(NFPXLEV), NSDORHUM(NFPXLEV)
-!     INTEGER NSDOLWAT(NFPXLEV), NSDOSNOW(NFPXLEV), NSDOCLFR(NFPXLEV)
-!     INTEGER NSDOVORT(NFPXLEV), NSDOPSI (NFPXLEV), NSDOTETA(NFPXLEV)
-!     INTEGER NSDOTHPW(NFPXLEV), NSDOWIND(NFPXLEV), NSDOEPTH(NFPXLEV)
-!     INTEGER NSDOABSV(NFPXLEV), NSDOSTDF(NFPXLEV), NSDOSHDF(NFPXLEV)
-!     INTEGER NSDOPOTV(NFPXLEV), NSDOWEPV(NFPXLEV), NSDOPRES(NFPXLEV)
-!     INTEGER NSDOSCVA(NFPXLEV,NFPASS)
-!     INTEGER NSDOUA01(NFPXLEV), NSDOUA02(NFPXLEV), NSDOUA03(NFPXLEV)
-!     INTEGER NSDOUA04(NFPXLEV), NSDOUA05(NFPXLEV), NSDOUA06(NFPXLEV)
-!     INTEGER NSDOUA07(NFPXLEV), NSDOUA08(NFPXLEV), NSDOUA09(NFPXLEV)
-!     INTEGER NSDOUA10(NFPXLEV), NSDOUA11(NFPXLEV), NSDOUA12(NFPXLEV)
-!     INTEGER NSDOUA13(NFPXLEV), NSDOUA14(NFPXLEV), NSDOUA15(NFPXLEV)
-!     INTEGER NSDOUA16(NFPXLEV)
-
-!     INTEGER NSDPUMOM(NFPDOM,NFPXLEV), NSDPDIVE(NFPDOM,NFPXLEV)
-!     INTEGER NSDPKHI (NFPDOM,NFPXLEV), NSDPGEOP(NFPDOM,NFPXLEV)
-!     INTEGER NSDPVMOM(NFPDOM,NFPXLEV), NSDPTEMP(NFPDOM,NFPXLEV)
-!     INTEGER NSDPVVEL(NFPDOM,NFPXLEV), NSDPSHUM(NFPDOM,NFPXLEV)
-!     INTEGER NSDPRHUM(NFPDOM,NFPXLEV), NSDPCLFR(NFPDOM,NFPXLEV)
-!     INTEGER NSDPLWAT(NFPDOM,NFPXLEV), NSDPSNOW(NFPDOM,NFPXLEV)
-!     INTEGER NSDPVORT(NFPDOM,NFPXLEV), NSDPPSI (NFPDOM,NFPXLEV)
-!     INTEGER NSDPTETA(NFPDOM,NFPXLEV), NSDPEPTH(NFPDOM,NFPXLEV)
-!     INTEGER NSDPTHPW(NFPDOM,NFPXLEV), NSDPWIND(NFPDOM,NFPXLEV)
-!     INTEGER NSDPABSV(NFPDOM,NFPXLEV), NSDPSTDF(NFPDOM,NFPXLEV)
-!     INTEGER NSDPSHDF(NFPDOM,NFPXLEV), NSDPPRES(NFPDOM,NFPXLEV)
-!     INTEGER NSDPPOTV(NFPDOM,NFPXLEV), NSDPWEPV(NFPDOM,NFPXLEV)
-!     INTEGER NSDPSCVA(NFPDOM,NFPXLEV,NFPASS)
-!     INTEGER NSDPUA01(NFPDOM,NFPXLEV), NSDPUA02(NFPDOM,NFPXLEV)
-!     INTEGER NSDPUA03(NFPDOM,NFPXLEV), NSDPUA04(NFPDOM,NFPXLEV)
-!     INTEGER NSDPUA05(NFPDOM,NFPXLEV), NSDPUA06(NFPDOM,NFPXLEV)
-!     INTEGER NSDPUA07(NFPDOM,NFPXLEV), NSDPUA08(NFPDOM,NFPXLEV)
-!     INTEGER NSDPUA09(NFPDOM,NFPXLEV), NSDPUA10(NFPDOM,NFPXLEV)
-!     INTEGER NSDPUA11(NFPDOM,NFPXLEV), NSDPUA12(NFPDOM,NFPXLEV)
-!     INTEGER NSDPUA13(NFPDOM,NFPXLEV), NSDPUA14(NFPDOM,NFPXLEV)
-!     INTEGER NSDPUA15(NFPDOM,NFPXLEV), NSDPUA16(NFPDOM,NFPXLEV)
-
-!     INTEGER NSDPMSLP(NFPDOM), NSDPSP (NFPDOM), NSDPORO(NFPDOM)
-!     INTEGER NSDPGM  (NFPDOM), NSDPFOL(NFPDOM), NSDPSU1(NFPDOM)
-!     INTEGER NSDPSU2 (NFPDOM), NSDPSU3(NFPDOM), NSDPSU4(NFPDOM)
-!     INTEGER NSDPSU5 (NFPDOM)
 
 
       REAL,ALLOCATABLE:: XFPLEV(:) 
@@ -314,6 +268,9 @@
       INTEGER,ALLOCATABLE:: NLVPPOTV(:) 
       INTEGER,ALLOCATABLE:: NLVPWEPV(:) 
       INTEGER,ALLOCATABLE:: NLVPPRES(:) 
+      INTEGER,ALLOCATABLE:: NLVPPDEP(:)
+      INTEGER,ALLOCATABLE:: NLVPVDIV(:)
+      INTEGER,ALLOCATABLE:: NLVPWVEL(:)
       INTEGER,ALLOCATABLE:: NLVPSCVA(:,:) 
       INTEGER,ALLOCATABLE:: NLVPUA01(:) 
       INTEGER,ALLOCATABLE:: NLVPUA02(:) 
@@ -355,7 +312,10 @@
       INTEGER,ALLOCATABLE:: NSDOSHDF(:) 
       INTEGER,ALLOCATABLE:: NSDOPOTV(:) 
       INTEGER,ALLOCATABLE:: NSDOWEPV(:) 
-      INTEGER,ALLOCATABLE:: NSDOPRES(:) 
+      INTEGER,ALLOCATABLE:: NSDOPRES(:)
+      INTEGER,ALLOCATABLE:: NSDOPDEP(:)
+      INTEGER,ALLOCATABLE:: NSDOVDIV(:)
+      INTEGER,ALLOCATABLE:: NSDOWVEL(:) 
       INTEGER,ALLOCATABLE:: NSDOSCVA(:,:) 
       INTEGER,ALLOCATABLE:: NSDOUA01(:) 
       INTEGER,ALLOCATABLE:: NSDOUA02(:) 
@@ -398,6 +358,9 @@
       INTEGER,ALLOCATABLE:: NSDPPRES(:,:) 
       INTEGER,ALLOCATABLE:: NSDPPOTV(:,:) 
       INTEGER,ALLOCATABLE:: NSDPWEPV(:,:) 
+      INTEGER,ALLOCATABLE:: NSDPWVEL(:,:)
+      INTEGER,ALLOCATABLE:: NSDPPDEP(:,:)
+      INTEGER,ALLOCATABLE:: NSDPVDIV(:,:)
       INTEGER,ALLOCATABLE:: NSDPSCVA(:,:,:) 
       INTEGER,ALLOCATABLE:: NSDPUA01(:,:) 
       INTEGER,ALLOCATABLE:: NSDPUA02(:,:) 
@@ -426,6 +389,7 @@
       INTEGER,ALLOCATABLE:: NSDPSU3(:) 
       INTEGER,ALLOCATABLE:: NSDPSU4(:) 
       INTEGER,ALLOCATABLE:: NSDPSU5(:) 
+      INTEGER,ALLOCATABLE:: NSDPWWS(:)
 
 
       INTEGER NLEVUMOM 
@@ -452,6 +416,9 @@
       INTEGER NLEVVORT 
       INTEGER NLEVKHI 
       INTEGER NLEVPRES 
+      INTEGER NLEVPDEP
+      INTEGER NLEVVDIV  
+      INTEGER NLEVWVEL
       INTEGER NLEVUA01 
       INTEGER NLEVUA02 
       INTEGER NLEVUA03 
@@ -484,6 +451,7 @@
       INTEGER NSDOSU3 
       INTEGER NSDOSU4 
       INTEGER NSDOSU5 
+      INTEGER NSDOWWS
       LOGICAL LFPMSLP 
       LOGICAL LFPSP 
       LOGICAL LFPORO 
@@ -494,10 +462,9 @@
       LOGICAL LFPSU3 
       LOGICAL LFPSU4 
       LOGICAL LFPSU5 
+      LOGICAL LFPWWS
       LOGICAL LFIT2 
       LOGICAL LFIT3 
-
-!      containing pointers
 
 !     ------------------------------------------------------------------
       END MODULE YOMVPOS

@@ -2,7 +2,9 @@
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
      &                 PT5,PAPHI5,PAPHIF5,PAPRSF5,PQ5,PDELP5,
+     &                 PRDELP5,PFPLC5,
      &                 PT,PAPHI,PAPHIF,PAPRSF,PQ,PDELP,
+     &                 PRDELP,PFPLC,
 ! - INPUT  1D .
      &                 PALB,PEMIS,PMU0,
      &                 PTS,PQS,
@@ -42,7 +44,6 @@
 ! KTDIA      : START OF THE VERTICAL LOOP IN THE PHYSIC (1 IN GENERAL).
 ! KLEV       : END OF VERTICAL LOOP AND VERTICAL DIMENSION "FULL LEVEL".
 !              (NFLEV in CPG).
-! KNEBH      : NUMBER OF FIELDS (1D) IN PNEBH (NVCLIN IN CPG)
 
 ! - THE NAME OF THE PHYSICAL VARIABLES
 
@@ -51,6 +52,7 @@
 ! PT         : TEMPERATURE.
 ! PAPHIF     : GEOPOTENTIAL ON FULL LEVELS.
 ! PDELP      : LAYER THICKNESS IN PRESSURE UNITS.
+! PRDELP     : INVERSE OF LAYER THICKNESS IN PRESSURE UNITS.
 ! PQ         : SPECIFIC HUMIDITY OF WATER VAPOR.
 ! PAPRSF     : PRESSURE ON FULL LEVELS.
 
@@ -59,16 +61,19 @@
 ! PT5        : TEMPERATURE.
 ! PAPHIF5    : GEOPOTENTIAL ON FULL LEVELS.
 ! PDELP5     : LAYER THICKNESS IN PRESSURE UNITS.
+! PRDELP5    : INVERSE OF LAYER THICKNESS IN PRESSURE UNITS.
 ! PQ5        : SPECIFIC HUMIDITY OF WATER VAPOR.
 ! PAPRSF5    : PRESSURE ON FULL LEVELS.
 
 ! - 2D (0:KLEV) .
 
 ! PAPHI      : GEOPOTENTIAL ON HALF LEVELS.
+! PFPLC      : CONVECTIVE PRECIPITATION (AS RAIN AND AS SNOW).
 
 ! The same but for trajectory
 ! ---------------------------
 ! PAPHI5     : GEOPOTENTIAL ON HALF LEVELS.
+! PFPLC5     : CONVECTIVE PRECIPITATION (AS RAIN AND AS SNOW).
 
 ! - 1D
 
@@ -80,14 +85,6 @@
 ! PMU0       : LOCAL COSINE OF INSTANTENOUS SOLAR ZENITH ANGLE.
 ! PALB       : MODEL SURFACE SHORTWAVE ALBEDO.
 ! PEMIS      : MODEL SURFACE LONGWAVE EMISSIVITY.
-
-
-! - 1D (PROGNOSTIC) .
-
-! PNEBH(-,3) : PSEUDO-HISTORIC CONVECTIVE CLOUDINESS
-!              1. TOTAL CONVECTIVE CLOUDINESS
-!              2. THE TOP OF CONVECTIVE CLOUD
-!              3. THE BASE OF CONVECTIVE CLOUDS
 
 
 ! - CONSTANTES
@@ -138,9 +135,9 @@
 ! COMMON/YOMPHY /
 ! COMMON/YOMCST /
 ! COMMON/YOMPHY0/
-! COMMON/YOMPHY1/
 ! COMMON/YOMPHY3/
 ! COMMON/YOMGEM/
+! COMMON/YOMSIMPHL/
 
 !-----------------------------------------------------------------------
 
@@ -157,6 +154,8 @@
 !     Modifications.
 !     --------------
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        97-11, new cloudiness parametrization, correction of
+!               computation B-matrix - M. Janiskova
 
 !-----------------------------------------------------------------------
 
@@ -165,11 +164,14 @@
       USE YOMCST   , ONLY : RSIGMA   ,RV       ,RCPD     ,RCPV     ,
      &            RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,
      &            RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,
-     &            RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
-      USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,HUCOE    ,HUTIL
-      USE YOMPHY3  , ONLY : EARRT    ,RII0
-      USE YOMGEM   , ONLY : VETAF
-      USE YOMSIMPHL, ONLY : LCLOUDS
+     &            RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,
+     &            RG
+      USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,HUCOE    ,HUTIL    ,
+     &            QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS 
+      USE YOMPHY2  , ONLY : TSPHY
+      USE YOMPHY3  , ONLY : EARRT    ,QSUSX    ,RII0
+      USE YOMGEM   , ONLY : VALH     ,VBH
+      USE YOMSIMPHL, ONLY : LCLOUDS  ,LSMOOTHA
 
       IMPLICIT LOGICAL (L)
 
@@ -179,12 +181,12 @@
       CHARACTER*7 CDLOCK
       REAL PT(KLON,KLEV),PAPHI(KLON,0:KLEV),PAPHIF(KLON,KLEV)
      &    ,PAPRSF(KLON,KLEV),PQ(KLON,KLEV)
-     &    ,PDELP(KLON,KLEV)   
+     &    ,PDELP(KLON,KLEV),PRDELP(KLON,KLEV),PFPLC(KLON,0:KLEV)   
      &    ,PFRSO(KLON,0:KLEV),PFRTH(KLON,0:KLEV)
 
       REAL PT5(KLON,KLEV),PAPHI5(KLON,0:KLEV),PAPHIF5(KLON,KLEV)
      &    ,PAPRSF5(KLON,KLEV),PQ5(KLON,KLEV)
-     &    ,PDELP5(KLON,KLEV)   
+     &    ,PDELP5(KLON,KLEV),PRDELP5(KLON,KLEV),PFPLC5(KLON,0:KLEV)  
      &    ,PFRSO5(KLON,0:KLEV),PFRTH5(KLON,0:KLEV)
 
       REAL PTS(KLON),PALB(KLON),PMU0(KLON),PEMIS(KLON),PQS(KLON)
@@ -211,7 +213,7 @@
      &    ,ZQSAT(KLON,KLEV),ZNBSB(KLON,KLEV),ZNBST(KLON,KLEV)  
       REAL ZHUC(KLEV) 
       REAL ZMU0(KLON),ZDM0I(KLON),ZMU0I(KLON),ZCPS(KLON)
-     &    ,ZSTAB(KLON),ZINDN(KLON),ZCNCP(KLON),ZALP(KLON) 
+     &    ,ZALP(KLON) 
 
       REAL ZAB35(KLON,KLEV),ZAB45(KLON,KLEV),ZAB65(KLON,KLEV)
      &    ,ZAT15(KLON,KLEV),ZAT25(KLON,KLEV),ZAT35(KLON,KLEV)
@@ -222,7 +224,7 @@
      &    ,ZFLM5(KLON,0:KLEV),ZZBB5(KLON,0:KLEV),ZZNEB5(KLON,0:KLEV)
       REAL ZNEB5(KLON,KLEV),ZCP5(KLON,KLEV)
      &    ,ZQSAT5(KLON,KLEV),ZNBSB5(KLON,KLEV),ZNBST5(KLON,KLEV)  
-      REAL ZSTAB5(KLON),ZINDN5(KLON),ZCNCP5(KLON)
+      REAL ZVETAF(KLEV),ZVETAH(0:KLEV)
 
       INTEGER KIFDIA(KJN),KIIDIA(KJN)
 
@@ -241,6 +243,7 @@
 
 
       ZEPS1=1.E-12
+      ZEPSNEB=1.E-10
 
       ZARGLI=-250.
       ZALPHA=2./3.
@@ -381,91 +384,99 @@
 
 !        CRITICAL HUMIDITY
 
+        ZVETAH(0)=VALH(0)+VBH(0)
         DO JLEV = KTDIA, KLEV
-          ZHUC(JLEV)=1.-MAX( HUCOE*VETAF(JLEV)**NPCLO1*
-     &     (1.-VETAF(JLEV))**NPCLO2*
-     &     (1.+SQRT(HUTIL)*(VETAF(JLEV)-0.5)),ZEPS1)
+          ZVETAH(JLEV)=VALH(JLEV)+VBH(JLEV)
+          ZVETAF(JLEV)=0.5*(ZVETAH(JLEV)+ZVETAH(JLEV-1))
+          ZHUC(JLEV)=1.-MAX( HUCOE*ZVETAF(JLEV)**NPCLO1*
+     &     (1.-ZVETAF(JLEV))**NPCLO2*
+     &     (1.+SQRT(HUTIL)*(ZVETAF(JLEV)-0.5)),ZEPS1)
 
         ENDDO
 
-!*
-!        IV. 1 - STRATIFORM CLOUDS. 
-!                ------------------
-
-! - TEMPORARY(S) 1D .
-
-! ZSTAB     : SURFACE DRY STATIC ENERGY.
-! ZINDN     : INDEX OF "WELL MIXED LAYER".
-
-! The same but for trajectory
-! ---------------------------
-! ZSTAB5    : SURFACE DRY STATIC ENERGY.
-
-
-        DO JLON=KIDIA,KFDIA
-          ZSTAB5(JLON)=ZCPS(JLON)*PTS(JLON)+PAPHI5(JLON,KLEV)
-          ZSTAB(JLON)=PAPHI(JLON,KLEV)
-
-          ZINDN(JLON)=1.
-        ENDDO
-
-        DO JLEV=KLEV,KTDIA,-1
-
-          ILEVP=MIN(JLEV+1,KLEV)
-          ILEVM=MAX(JLEV-1,1)
-
+        DO JLEV=KTDIA,KLEV
           DO JLON=KIDIA,KFDIA
-            ZHU5=MAX(0.,MIN(1.-ZEPS1,PQ5(JLON,JLEV)/ZQSAT5(JLON,JLEV)))
-            IF ((PQ5(JLON,JLEV)/ZQSAT5(JLON,JLEV)).LT.(1.-ZEPS1)) THEN
-              ZZZH5=PQ5(JLON,JLEV)/ZQSAT5(JLON,JLEV)
-              ZZZH=PQ(JLON,JLEV)/ZQSAT5(JLON,JLEV)
-     &         -(PQ5(JLON,JLEV)/ZQSAT5(JLON,JLEV)**2)*ZQSAT(JLON,JLEV)
+
+!           IV. 1 - STRATIFORM PART
+!                   ---------------
+
+            ZQSS5=QSSUSS*AMAX1(0.,PQ5(JLON,JLEV)
+     &           -ZHUC(JLEV)*ZQSAT5(JLON,JLEV))
+            IF((PQ5(JLON,JLEV)-ZHUC(JLEV)*ZQSAT5(JLON,JLEV)).GT.0.)THEN
+              ZQSS=QSSUSS*(PQ(JLON,JLEV)-ZHUC(JLEV)*ZQSAT(JLON,JLEV))
             ELSE
-              ZZZH5=1.-ZEPS1
-              ZZZH=0.
+              ZQSS=0.
+            ENDIF      
+
+            ZQSS=EXP(-ZQSS5/QSUSX)*ZQSS
+            ZQSS5=QSUSX*(1.-EXP(-ZQSS5/QSUSX))
+
+            ZNEBS5=MAX(ZEPSNEB,MIN(1.-ZEPSNEB,QSNEBS
+     &           *SQRT(MAX(0.,ZQSS5/ZQSAT5(JLON,JLEV)))))
+            IF ((ZQSS5/ZQSAT5(JLON,JLEV)).GT.0.) THEN
+              ZZNS15=SQRT(ZQSS5/ZQSAT5(JLON,JLEV))
+              ZZNS1=SQRT(ZQSAT5(JLON,JLEV)/ZQSS5)
+     &             *(ZQSS/ZQSAT5(JLON,JLEV)
+     &             -(ZQSS5/ZQSAT5(JLON,JLEV)**2)*ZQSAT(JLON,JLEV))       
+            ELSE
+              ZZNS15=0.
+              ZZNS1=0.
             ENDIF
-            IF (ZZZH5.GT.0.) THEN
-              ZHU=ZZZH
+            IF ((QSNEBS*ZZNS15).LT.(1.-ZEPSNEB)) THEN
+              ZZNS25=QSNEBS*ZZNS15
+              ZZNS2=QSNEBS*ZZNS1 
             ELSE
-              ZHU=0.
+              ZZNS25=1.-ZEPSNEB
+              ZZNS2=0.
+            ENDIF
+            IF (ZZNS25.GT.ZEPSNEB) THEN
+              ZNEBS=ZZNS2
+            ELSE
+              ZNEBS=0.
+            ENDIF                
+
+!           IV. 2 - CONVECTIVE PART
+!                   ---------------
+
+            ZQSC5=AMAX1(0.,PFPLC5(JLON,JLEV)-PFPLC5(JLON,JLEV-1))
+     &           *PRDELP5(JLON,JLEV)*RG*QSSUSC*TSPHY
+            IF ((PFPLC5(JLON,JLEV)-PFPLC5(JLON,JLEV-1)).GT.0.) THEN
+              ZQSC=RG*QSSUSC*TSPHY
+     &          *(PFPLC5(JLON,JLEV)-PFPLC5(JLON,JLEV-1))
+     &          *PRDELP(JLON,JLEV)
+     &          +RG*QSSUSC*TSPHY*PRDELP5(JLON,JLEV)*PFPLC(JLON,JLEV)
+     &          -RG*QSSUSC*TSPHY*PRDELP5(JLON,JLEV)*PFPLC(JLON,JLEV-1)
+            ELSE
+              ZQSC=0.
             ENDIF
 
-            ZNEB5(JLON,JLEV)=(MAX(0.,(ZHU5-ZHUC(JLEV))
-     &       /(1.-ZHUC(JLEV))))**2
+            ZQSC=EXP(-ZQSC5/QSUSX)*ZQSC
+            ZQSC5=QSUSX*(1.-EXP(-ZQSC5/QSUSX))
 
-            IF (((ZHU5-ZHUC(JLEV))/(1.-ZHUC(JLEV))).GT.0.) THEN
-              ZNEB(JLON,JLEV)=(2.*(ZHU5-ZHUC(JLEV))/(1.-ZHUC(JLEV))**2)
-     &         *ZHU
+            ZNEBC5=MAX(ZEPSNEB,MIN(1.-ZEPSNEB,QSNEBC*ZQSC5))
+            IF ((QSNEBC*ZQSC5).LT.(1.-ZEPSNEB)) THEN
+              ZZNC5=QSNEBC*ZQSC5
+              ZZNC=QSNEBC*ZQSC
             ELSE
+              ZZNC5=1.-ZEPSNEB
+              ZZNC=0.
+            ENDIF                   
+            IF (ZZNC5.GT.ZEPSNEB) THEN
+              ZNEBC=ZZNC
+            ELSE
+              ZNEBC=0.
+            ENDIF      
+
+!           IV. 3 - TOTAL
+!                   -----
+
+            ZNEB5(JLON,JLEV)=ZNEBS5+(1.-ZNEBS5)*ZNEBC5
+            IF (LSMOOTHA) THEN
               ZNEB(JLON,JLEV)=0.
+            ELSE   
+              ZNEB(JLON,JLEV)=ZNEBS+(1.-ZNEBS5)*ZNEBC
+     &                       -ZNEBC5*ZNEBS
             ENDIF
-
-!        CLOUD COVER COMPUTATIONS ASSOCIATED TO SHALLOW CONVECTION.
-
-            ZDSTAB5=ZSTAB5(JLON)-ZCP5(JLON,JLEV)*PT5(JLON,JLEV)
-     &       -PAPHIF5(JLON,JLEV)
-            ZDSTAB=ZSTAB(JLON)-ZCP5(JLON,JLEV)*PT(JLON,JLEV)
-     &       -PT5(JLON,JLEV)*ZCP(JLON,JLEV)-PAPHIF(JLON,JLEV)
-
-            ZINDN(JLON)=ZINDN(JLON)*MAX(0.,SIGN(1.,ZDSTAB5))
-
-            ZNEB5(JLON,JLEV)=ZNEB5(JLON,JLEV)*(1.-ZINDN(JLON))
-            ZNEB(JLON,JLEV)=(1.-ZINDN(JLON))*ZNEB(JLON,JLEV)
-
-            IF (ZNEB5(JLON,JLEV).LT.(1.-ZEPS1)) THEN
-              ZZZN5=ZNEB5(JLON,JLEV)
-              ZZZN=ZNEB(JLON,JLEV)
-            ELSE
-              ZZZN5=1.-ZEPS1
-              ZZZN=0.
-            ENDIF
-            IF (ZZZN5.GT.ZEPS1) THEN
-              ZNEB(JLON,JLEV)=ZZZN
-            ELSE
-              ZNEB(JLON,JLEV)=0. 
-            ENDIF
-            ZNEB5(JLON,JLEV)=MAX(ZEPS1,MIN(1.-ZEPS1,ZNEB5(JLON,JLEV)))
-
           ENDDO
         ENDDO
       ELSE
@@ -588,21 +599,21 @@
           ENDDO
         ENDDO
 
-        DO JLEV=KTDIA-1,KLEV-1
+        DO JLEV=KTDIA,KLEV
           ZSUM3=0.
 
-          DO JJ=JLEV+1,KLEV
-            ZSUM3=ZSUM3+ZPAC(JLON,JJ,JLEV)
-            ZBC(JLON,JJ,JLEV)=1.-ZSUM3
+          DO JJ=JLEV-1,KTDIA-1,-1
+            ZSUM3=ZSUM3+ZPAC(JLON,JLEV,JJ)
+            ZBC(JLON,JLEV,JJ)=1.-ZSUM3
           ENDDO
         ENDDO
 
         DO JLEV=KTDIA-1,KLEV
           ZSUM4=0.
 
-          DO JJ=JLEV,KTDIA-1,-1
-            ZSUM4=ZSUM4+ZPAC(JLON,JJ,JLEV)
-            ZBC(JLON,JJ,JLEV)=-(1.+ZSUM4)
+          DO JJ=JLEV,KLEV
+            ZSUM4=ZSUM4+ZPAC(JLON,JLEV,JJ)
+            ZBC(JLON,JLEV,JJ)=-(1.+ZSUM4)
           ENDDO
         ENDDO
 

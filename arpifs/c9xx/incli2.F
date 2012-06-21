@@ -33,13 +33,14 @@
 !     METHOD
 !     ------
 
-!     This routine calculates 7 fixed fields :
+!     This routine calculates 8 fixed fields :
 !     - dominant land use type
 !     - bare ground albedo
 !     - emissivity 
-!     - useful depth of the soil column
+!     - maximum depth of the soil column
 !     - percentage of clay
 !     - percentage of sand
+!     - useful depth of the soil column
 !     - maximum vegetation fraction
 !     The target grid is a Gaussian grid with rotation of the pole and "Schmidt"
 !     stretching as well as -if asked- reduction of the number of grid points
@@ -94,6 +95,8 @@
 !     -------------
 !      D. Giard 97-04-29 : sea-ice defined in INCLI3 now (monthly fields)
 !               97-05-26 : old-fashioned fields
+!               97-12-01 : maximum soil depth
+
 #endif
       IMPLICIT LOGICAL(L)
 #ifdef DOC
@@ -103,7 +106,7 @@
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
 #endif
-      PARAMETER(JPTYVE=4,JPNFIX=7,JPNF=MAX(JPTYVE,4),JPBX=2,JPBY=2)
+      PARAMETER(JPTYVE=4,JPNFIX=8,JPNF=MAX(JPTYVE,4),JPBX=2,JPBY=2)
 
 
       REAL,ALLOCATABLE :: ZFLD (:,:,:),ZITP(:)
@@ -157,12 +160,13 @@
       CLSUFF( 1)='IND.VEG.DOMI'
       CLSUFF( 2)='ALBEDO.COMPL'
       CLSUFF( 3)='EMISSIVITE  '
-      CLSUFF( 4)='EPAIS.SOL   '
+      CLSUFF( 4)='EPAI.SOL.MAX'
       CLSUFF( 5)='PROP.ARGILE '
       CLSUFF( 6)='PROP.SABLE  '
       CLSUFF( 7)='PROP.VEG.MAX'
-      CLSUFF( 8)='ALBEDO      '
-      CLSUFF( 9)='PROP.VEGETAT'
+      CLSUFF( 8)='EPAIS.SOL   '
+      CLSUFF( 9)='ALBEDO      '
+      CLSUFF(10)='PROP.VEGETAT'
       IF (.NOT. LSOLV) THEN
         CLSUFF( 5)='Z0.FOIS.G   '
         CLSUFF( 6)='PROP.URBANIS'
@@ -199,7 +203,7 @@
       IF (.NOT. LSOLV) THEN
         DO J=5,6
           CALL FACILE(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),
-     &     LLCOSP)
+     &                LLCOSP)
         ENDDO
       ENDIF
 
@@ -626,7 +630,7 @@
         ZV=MAX(0.,MIN(1.,ZV))
         IF (LSOLV) THEN 
           IF (ZV.LT.SVEG) ZV= 0.
-          ZRES(J,4)=ZV*MIN(ZD,ZRES(J,4))+(1.-ZV)*ZRES(J,4)
+          ZRES(J,8)=ZV*MIN(ZD,ZRES(J,4))+(1.-ZV)*ZRES(J,4)
         ELSE
           ZRES(J,4)=MAX(0.,ZD)
         ENDIF
@@ -654,6 +658,7 @@
             ZRES(J,5)=SARGN
             ZRES(J,6)=SSABN
             ZRES(J,7)=0.
+            ZRES(J,8)=SDEPX
 !  Ice
           ELSEIF (IV.EQ.NTPGLA) THEN
             ZRES(J,2)=SALBG
@@ -662,6 +667,7 @@
             ZRES(J,5)=SARGN
             ZRES(J,6)=SSABN
             ZRES(J,7)=0.
+            ZRES(J,8)=SDEPN
 !  Land
           ELSEIF ( (IV.GT.0) .AND. (IV.LE.JPTYVE) ) THEN
             ZRES(J,2)=MAX(SALBN,MIN(SALBX,ZRES(J,2))) 
@@ -673,6 +679,7 @@
             ZRES(J,5)=ZZARG/ZSUM
             ZRES(J,6)=ZZSAB/ZSUM
             ZRES(J,7)=ZRES(J,7)*ZRES(J,-1)
+            ZRES(J,8)=MAX(SDEPN,MIN(ZRES(J,4),ZRES(J,8)))
           ELSE
             CALL ABOR1(' INCLI2 : INVALID LAND USE TYPE ! -2-')
           ENDIF
@@ -717,10 +724,12 @@
       IF (LSOLV) THEN 
         DO J=1,JPNFIX
           CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),
-     &     LLCOSP)
+     &                LLCOSP)
         ENDDO
-        CALL FAIENC(IREP,INUM,CLPREF(8),INIV,CLSUFF(8),ZRES(1,2),LLCOSP)
-        CALL FAIENC(IREP,INUM,CLPREF(9),INIV,CLSUFF(9),ZRES(1,7),LLCOSP)
+        CALL FAIENC(IREP,INUM,CLPREF( 9),INIV,CLSUFF( 9),ZRES(1,2),
+     &              LLCOSP)
+        CALL FAIENC(IREP,INUM,CLPREF(10),INIV,CLSUFF(10),ZRES(1,7),
+     &              LLCOSP)
 !  Old fields
       ELSE
         CALL FAIENC(IREP,INUM,CLPREF(8),INIV,CLSUFF(8),ZRES(1,2),LLCOSP)

@@ -38,10 +38,11 @@
 !        MODIFIED BY D. VASILJEVIC : 90-11-15
 !        MODIFIED BY W. HECKLEY    : 91-02-20
 !        MODIFIED BY W. HECKLEY    : 91-09-30 Use CHAVAR
+!        MODIFIED BY R. RANDRIAMAMPIANINA : 97-05 3DVAR ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF
+      USE YOMCT0   , ONLY : NCONF    ,LELAM
       USE YOMVAR   , ONLY : NUPTRA
       USE YOMCVA   , ONLY : NVADIM   ,VAZX
 
@@ -57,7 +58,11 @@
 
       IF(NCONF.NE.131.OR.NUPTRA.EQ.0) THEN
         CALL CHAVAR
-        CALL CAININ(NVADIM,VAZX)
+        IF (LELAM) THEN
+          CALL ECAININ(NVADIM,VAZX)
+        ELSE
+          CALL CAININ(NVADIM,VAZX)
+        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------

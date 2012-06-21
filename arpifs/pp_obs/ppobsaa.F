@@ -50,6 +50,7 @@
 !**   MODIFICATIONS
 !     -------------
 !        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!        F. Veerse  : 97-11-10  PXPD5 dimensions
 
 !     ------------------------------------------------------------------
 
@@ -65,7 +66,7 @@
       REAL
      & PRESO   (KMXLEN,NMXNVO      ),ZLNPRESO(KMXLEN,NMXNVO      )
      & ,PRESH5  (KMXLEN,0:NFLEVG    ),PRESF5  (KMXLEN,  NFLEVG    )
-     & ,PXP5    (KMXLEN,0:NFLEVG,NPPM),PXPD5   (KMXLEN,  NFLEVG,NPPM)
+     & ,PXP5    (KMXLEN,0:NFLEVG,NPPM),PXPD5   (KMXLEN,0:NFLEVG,NPPM)
      & ,PCLWF5  (KMXLEN,0:NFLEVG    ),PCCF5   (KMXLEN,0:NFLEVG    )
      & ,PCLWPP  (KMXLEN,  NMXNVO    ),PCCPP   (KMXLEN,  NMXNVO    )
      & ,PTCCPP  (KMXLEN,  NMXNVO    )

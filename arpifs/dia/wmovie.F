@@ -29,6 +29,7 @@
 !        Original : 92-06-02
 !        Modified : 95-12-22 M.Hamrud    Change of ZWRK layout
 !        Modified : 97-08-06 P. Lamboley format 4.2
+!        Modified : 97-12-15 D. Giard call to espeeresm
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
@@ -95,7 +96,7 @@
         WRITE (NPPPSH) NSTEP,TSTEP,ILEV,CLCOMM,IBITS,ICOMPRESS,ZRA,ZRB
         WRITE (NPPPSH) (ISHORT(JI),JI=1,NGPTOTG)
       ELSE
-        CALL ESPEREE (1,1,PFPDAT,ZWRK,.TRUE.)
+        CALL ESPEREESM (1,1,PFPDAT,ZWRK)
         ZMIN=ZWRK(NDLUNG+NSTAGP(NDGUNG))
         ZMAX=ZMIN
         DO JGL=NDGUNG,NDGUXG

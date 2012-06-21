@@ -48,6 +48,7 @@
 !        L. Isaksen   95-06-06 Reordering of spectral arrays
 !        Mats Hamrud  95-12-15 Remove NFGM .ne. 1, cleaning
 !        L. Isaksen   96-05-05 Adapted for Message Passing
+!        S. Issara    97-05-20 ALADIN 3DVAR
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
@@ -55,7 +56,7 @@
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
       USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
       USE YOMJG    , ONLY : LNOQ     ,NGEOCOR
-      USE YOMCT0   , ONLY : NPROCB
+      USE YOMCT0   , ONLY : NPROCB   ,LELAM
       USE YOMMUL   , ONLY : M
       USE YOMMP    , ONLY : NSPEC2V
 
@@ -85,8 +86,13 @@
 !       1.4  Multiply by horizontal horizontal correlations
 !            JGHCORI is self-adjoint
 
-        CALL JGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
-     &               NVALUE)
+        IF (LELAM) THEN
+          CALL EJGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
+     &                 NVALUE)
+        ELSE
+          CALL JGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
+     &                 NVALUE)
+        ENDIF
 
         IF (NPROCB.GT.1) THEN
 
@@ -99,16 +105,26 @@
 
 !         1.2  Multiply by vertical correlations
 
-          CALL JGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
-     &                   1,NSPEC2V)
+          IF (LELAM) THEN
+            CALL EJGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
+     &                     1,NSPEC2V)
+          ELSE      
+            CALL JGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
+     &                     1,NSPEC2V)
+          ENDIF
 
 !         1.3  Transpose spectral data back to level structure
 
           CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
      &       SPVOR,SPDIV,SPT,SPQ,SPSP,IBUFLEN,1,.FALSE.,.FALSE.)
         ELSE
-          CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,
+          IF (LELAM) THEN
+           CALL EJGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,
      &                   KSPSTA,KSPEND)
+          ELSE           
+            CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,
+     &                     KSPSTA,KSPEND)
+          ENDIF
         ENDIF
 
 !*    2.    HOMOGENEOUS ISOTROPIC CORRELS ON DESTRETCHED SPHERE

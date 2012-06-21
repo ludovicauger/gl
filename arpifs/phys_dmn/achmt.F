@@ -199,6 +199,7 @@
 !        96-05, modification des fractions de neige pour Z0 - M. Deque.                  
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        97-08, PGZ0H becomes local ZGZ0H - J.M. Piriou.
+!        97-09/97-11, correction Z0H sur mer/banquise - DG + EB + MD
 !-----------------------------------------------------------------------
 
 
@@ -211,7 +212,7 @@
       USE YOMPHY0  , ONLY : EDB      ,EDC      ,EDD      ,USURIC   ,
      &            VKARMN
       USE YOMPHY1  , ONLY : GCZ0H    ,ALRCN1   ,ALRCN2   ,GCONV    ,
-     &            RD1      ,WCRIN    ,WSMX
+     &            RD1      ,WCRIN    ,WSMX     ,RZHMER   ,RZ0MER
       USE YOMPHY2  , ONLY : XMULAF
 
       IMPLICIT LOGICAL (L)
@@ -245,9 +246,12 @@
 
 !         AUXILIARY CONSTANTS.
 
+      ZEPS1=1.E-04
+      ZEPS2=1.E-10
 
       ZCPVMD=RCPV-RCPD
       ZRVMD=RV-RD
+      ZRZ0M=RZHMER/MAX(RZ0MER,ZEPS2)
 
 !*
 !     ------------------------------------------------------------------
@@ -263,8 +267,6 @@
       Z3BC=3.*EDB*EDC
 
       LLAFGD=XMULAF.NE.0.
-
-      ZEPS1=1.E-04
 
 !*
 !     ------------------------------------------------------------------
@@ -334,11 +336,10 @@
         IF (LNEIGE) THEN
           IF (LSNV) THEN
             PNEIJ(JLON)=PITM(JLON) *
-     &       ( (1.-PVEG0(JLON))*PNEIJG(JLON) + PVEG0(JLON)*
-     &  PNEIJV(JLON) )
+     &       ((1.-PVEG0(JLON))*PNEIJG(JLON) + PVEG0(JLON)*PNEIJV(JLON))
             PVEG(JLON)=(1.-PNEIJV(JLON))*PVEG0(JLON)
             PGZ0(JLON)=SQRT((1.-PNEIJV(JLON))*PGZ0F(JLON)**2+
-     &       PNEIJV(JLON)*(Z0CR**2+PGZ0RLF(JLON)**2))
+     &                         PNEIJV(JLON)*(Z0CR**2+PGZ0RLF(JLON)**2))
           ELSE
             PNEIJ(JLON)=PITM(JLON)*PSNS(JLON)/(PSNS(JLON)+WCRIN)
             PVEG(JLON)=PVEG0(JLON)
@@ -363,16 +364,20 @@
           IF (LNEIGE) THEN
             IF (LSNV) THEN
               ZGZ0H(JLON)=SQRT((1.-PNEIJV(JLON))*PGZ0HF(JLON)**2+
-     &         PNEIJV(JLON)*(Z0CR**2+
-     &         (PGZ0RLF(JLON)*PGZ0HF(JLON)/PGZ0F(JLON))**2))
+     &                           PNEIJV(JLON)   *
+     &      (Z0CR**2+(PGZ0RLF(JLON)*PGZ0HF(JLON)/PGZ0F(JLON))**2))
             ELSE
               ZGZ0H(JLON)=PGZ0HF(JLON)+(Z0CR-PGZ0HF(JLON))*PITM(JLON)
-     &         *PSNS(JLON)/(PSNS(JLON)+WCRIN*(1+ZUZ0CN
-     &         *PGZ0HF(JLON)))
+     &         *PSNS(JLON)/(PSNS(JLON)+WCRIN*(1+ZUZ0CN*PGZ0HF(JLON)))
             ENDIF
           ELSE
             ZGZ0H(JLON)=PGZ0HF(JLON)
           ENDIF
+
+! ZGZ0H = ZGZ0 OVER SEA UNLESS REQUIRED IN NAMPHY1 (CLIMATE RUNS)
+
+          ZGZ0H(JLON)=PITM(JLON)*ZGZ0H(JLON)
+     &               +(1.-PITM(JLON))*PGZ0(JLON)*ZRZ0M
 
         ENDIF
 
@@ -413,8 +418,8 @@
      &                 (1.-PHV(JLON))*PVEG(JLON) * PQ(JLON,KLEV) 
           ENDIF
         ELSE
-          PHU(JLON)=1.+PITM(JLON)*(1.-PNEIJ(JLON))*(0.5*(1.-COS(RPI
-     &     *PWS(JLON)/ZWSMX(JLON)))-1.)
+          PHU(JLON)=1.+PITM(JLON)*(1.-PNEIJ(JLON))
+     &                *(0.5*(1.-COS(RPI*PWS(JLON)/ZWSMX(JLON)))-1.)
           PHQ(JLON)=(1.-PHU(JLON))*PVEG(JLON)
           ZDEW=MAX(0.,SIGN(1.,PQ(JLON,KLEV)-PQSATS(JLON)))
           PHU(JLON)=PHU(JLON)+ZDEW*PHQ(JLON)
@@ -500,7 +505,7 @@
 
         ZDS=SQRT(ZCIS+EDD*ABS(ZSTA(JLON)))
         ZDID=1./(ZU(JLON)+ZCD*Z3BC*PCDN(JLON)*SQRT(ABS(ZSTA(JLON))
-     &   *ZRZH))
+     &   *ZRZD))
         ZDIH=1./(ZU(JLON)+ZCH*Z3BC*ZCDNH(JLON)*SQRT(ABS(ZSTA(JLON))
      &   *ZRZH))
 
@@ -533,7 +538,7 @@
           ZSU=-2.*EDB*ZRI*(1.+0.5*EDD*ZRI)/((SQRT(1.+EDD*ZRI)+2.*EDB*
      &     ZRI)
      &     *(1.+EDD*ZRI))*(1.-ZRI*USURIC)
-          ZCKD=ZCD*Z3BC*PCDN(JLON)*SQRT(ZRZH)
+          ZCKD=ZCD*Z3BC*PCDN(JLON)*SQRT(ZRZD)
           ZCKH=ZCH*Z3BC*ZCDNH(JLON)*SQRT(ZRZH)
           ZIT=3.*EDB*ZRI*(1.+0.5*ZCKH*SQRT(ZRI))/((1.+ZCKH*
      &     SQRT(ZRI))*(1.
@@ -562,8 +567,8 @@
 !     COMPUTATION OF THE DERIVATIVE OF QSATS WITH RESPECT TO TS AND OF
 !     THE EXCHANGE COEFFICIENTS MULTIPLIED BY DENSITY AND WIND SPEED.
 
-          PDQSTS(JLON)= FODQS (PQSATS(JLON),ZESP(JLON),
-     &     FODLEW (PTS(JLON),ZDELT(JLON)))
+          PDQSTS(JLON)= FODQS (PQSATS(JLON) , ZESP(JLON),
+     &                         FODLEW (PTS(JLON) , ZDELT(JLON)))
           PCDROV(JLON)=PCD(JLON)*ZU(JLON)*PAPRS(JLON,KLEV)*ZRTI(JLON)
           PCHROV(JLON)=PCH(JLON)*ZU(JLON)*PAPRS(JLON,KLEV)*ZRTI(JLON)
 

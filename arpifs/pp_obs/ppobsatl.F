@@ -88,6 +88,7 @@
 !     EA920622 - Introduce PWC
 !     EA960207 - Remove 'V'-option
 !     FV970427 - Call to PPRHTL corrected
+!     FV971113 - Correct PXPD,PXPD5 dimensions
 
 !     ------------------------------------------------------------------
 
@@ -104,7 +105,7 @@
      & CDPAR*(*)
       REAL
      & PRESH5  (NMXLEN,0:NFLEVG  ),PRESF5  (NMXLEN,  NFLEVG  )
-     & ,PXP5    (NMXLEN,0:NFLEVG,NPPM),PXPD5   (NMXLEN,  NFLEVG,NPPM)
+     & ,PXP5    (NMXLEN,0:NFLEVG,NPPM),PXPD5   (NMXLEN,0:NFLEVG,NPPM)
      & ,PUF5    (NMXLEN,0:NFLEVG  ),PVF5    (NMXLEN,0:NFLEVG  )
      & ,PTF5    (NMXLEN,0:NFLEVG  ),PQF5    (NMXLEN,0:NFLEVG  )
      & ,PUPP    (NMXLEN,  NMXNVO  ),PVPP    (NMXLEN,  NMXNVO  )
@@ -116,7 +117,7 @@
       REAL
      & PRESO   (NMXLEN,NMXNVO    ),ZLNPRESO(NMXLEN,NMXNVO    )
      & ,PRESH   (NMXLEN,0:NFLEVG  ),PRESF   (NMXLEN,  NFLEVG  )
-     & ,PXP     (NMXLEN,0:NFLEVG,NPPM),PXPD    (NMXLEN,  NFLEVG,NPPM)
+     & ,PXP     (NMXLEN,0:NFLEVG,NPPM),PXPD    (NMXLEN,0:NFLEVG,NPPM)
      & ,PUF     (NMXLEN,  NFLEVG  ),PVF     (NMXLEN,  NFLEVG  )
      & ,PTF     (NMXLEN,  NFLEVG  ),PQF     (NMXLEN,  NFLEVG  )
      & ,PTSTAR  (NMXLEN           ),PT0     (NMXLEN           )

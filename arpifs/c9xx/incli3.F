@@ -5,6 +5,7 @@
      &            NFLEV    ,NSMAX
       USE YOMDPHY  , ONLY : NCSS
       USE YOMLUN   , ONLY : NULOUT
+      USE YOMPHY   , ONLY : LSOLV
       USE YOMCT0   , ONLY : NQUAD    ,LRPOLE
       USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,
      &            RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,
@@ -12,8 +13,9 @@
      &            RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
       USE YOMLEG   , ONLY : RMU
       USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
-     &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
-      USE YOMPHY1  , ONLY : SODELX   ,EA       ,TMERGL
+     &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,
+     &            VP00
+      USE YOMPHY1  , ONLY : SODELX   ,TMERGL
       USE YOMSTA   , ONLY : RDTDZ1
       USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,
      &            NTPMER   ,NTPGLA   ,SMASK    ,SALBB    ,SEMIB
@@ -97,6 +99,8 @@
 !     --------------
 !       D. Giard  16/04/1997 : relaxation fields, sea-ice, ...
 !       M. Deque   8/07/1997 : 2 fields for temperature (land and sea)
+!       D. Giard  22/10/1997 : call to INTER6 (one argument suppressed)
+!       D. Giard  21/11/1997 : NCSS=1 for ISBA
 
 #endif
       IMPLICIT LOGICAL(L)
@@ -107,7 +111,6 @@
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
 #endif
-#include "fcttrm.h"
       PARAMETER(JPNFIX=3,JPNVAR=3,JPNFLD=JPNFIX+12*JPNVAR,JPBX=2,JPBY=2)
       PARAMETER(JPNC=8,PPTSHT=0.0786,PPWSHT=0.1969,PPRELA=4.)
 
@@ -123,6 +126,7 @@
       CHARACTER CLPREF(NCSS+JPNC)*8,CLSUFF(NCSS+JPNC)*12
      &         ,CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
 
+#include "fcttrm.h"
 
 !     Relative humidity function (from Td and T).
       FOHU(PTDARG,PTARG)=ES(PTDARG)/ES(PTARG)
@@ -148,8 +152,24 @@
 !  IWR = Position of moisture fields
 !  ISN = Position of snow fields
 
-      LLOLD= NCSS.EQ.1
-      IF (LLOLD) THEN
+      LLNEW= NCSS.GT.1 .OR. LSOLV
+      IPNF=JPNC+NCSS
+      IF (LLNEW) THEN
+!  ISBA or several layers in soil
+!  Relaxation fields are usually useless -> copy of the first layer in soil
+!  Standard version of ISBA : NCSS=1
+!   1 -> ICS     : surface and deep soil temperature
+!   ICS+1, ICS+2 : surface and deep soil moisture, snow
+!   ICS+3        : snow
+!   ICS+4, ICS+5 : relaxation temperature and moisture (usually unused)
+! ICS=NCSS+1 IWR=ICS+1 ISN=IWR+2
+        ICS=NCSS+1
+        IWR=ICS+1  
+        ISN=ICS+3  
+        DO J=1,ICS-1
+          ZTSHT(J)=(SODELX(J-1)+SODELX(J))/(2.*SQRT(365.))
+        ENDDO
+      ELSE
 !  Old surface scheme : NCSS=1
 !   1 -> 3 : surface, deep, relaxation soil temperature
 !   4 -> 7 : surface, deep, relaxation soil moisture, snow
@@ -157,25 +177,8 @@
         ICS=3
         IWR=4
         ISN=7
-        IPNF=JPNC+1
         ZTSHT(1)=PPTSHT
         ZTSHT(2)=PPRELA*PPTSHT
-      ELSE
-!  ISBA or several layers in soil
-!  Relaxation fields are usually useless -> copy of the first layer in soil
-!  Standard version of ISBA : NCSS=2 although there is 1 deep layer -> ICS=2
-!   1 -> ICS       : surface and deep soil temperature
-!   ICS+1 -> ICS+3 : surface and deep soil moisture, snow
-!   ICS+4 -> ICS+5 : relaxation temperature and moisture (usually unused)
-!  Else : IWR=ICS (3 to NCSS+1) ISN=IWR+2
-        ICS=NCSS+1
-        IF (ICS.EQ.3) ICS=2
-        IWR=ICS+1  
-        ISN=ICS+3  
-        IPNF=JPNC+ICS-1
-        DO J=1,ICS-1
-          ZTSHT(J)=(SODELX(J-1)+SODELX(J))/(2.*SQRT(365.))
-        ENDDO
       ENDIF
 
 !     1.2 Miscellaneous
@@ -210,7 +213,7 @@
 
       INUM=3
       IMES=1
-      IARP=17
+      IARP=20
       IREP=0
       IARI=0
       LLIMST=.TRUE.
@@ -302,7 +305,7 @@
 
 !  Read land use type, albedo and emissivity, if already computed
       LLTYP=.TRUE.
-      CALL FANION(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',LLTYP,LLCOSP
+      CALL FANION(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',LLTYP,LLCOSP,
      &            IGRB,IBIT,ITRN,ILAP)
       IF (LLTYP) THEN
         CALL FACILE(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZITP,LLCOSP)
@@ -349,7 +352,7 @@
       CALL INTER6(NDGL,NDLON,IDATY,IDATX,INFL,NPINT,ILENE,
      &            ICO,INJQ,INIQ,NLOEN(1),ILEN,
      &            ZCMP(1,JPNFIX+1),ZFLD(1,1,JPNFIX+1),ZSLA,ZSLO,ZCLO,
-     &            ZFLD(1,1,1),ZCMP(1,1),ZLSM(IPPO+1),SMASK)
+     &            ZFLD(1,1,1),ZLSM(IPPO+1),SMASK)
 
 !     ------------------------------------------------------------------
 
@@ -403,7 +406,7 @@
 !  Deep moisture ; relaxation moisture if old scheme
       ZWSHT=PPWSHT
       CALL INCLAG(ZS(1,IWR),ZWSHT,ILENE,ILENT,ILEN2,IPNF)
-      IF (LLOLD) THEN
+      IF (.NOT.LLNEW) THEN
         ZWSHT=PPRELA*PPWSHT
         CALL INCLAG(ZS(1,IWR+1),ZWSHT,ILENE,ILENT,ILEN2,IPNF)
       ENDIF
@@ -411,26 +414,23 @@
 !  No lag over sea
       DO JMOIS=1,12
         IMF=(JMOIS-1)*IPNF
-
         DO JCS=2,ICS
           DO J=1,ILENE
             IF (ZLSM(IPPO+J).LT.SMASK) ZS(J,IMF+JCS)=ZS(J,IMF+1)
           ENDDO
         ENDDO
-
         DO J=1,ILENE
           IF (ZLSM(IPPO+J).LT.SMASK) ZS(J,IMF+IWR+1)=ZS(J,IMF+IWR)
         ENDDO
-        IF (LLOLD) THEN      
+        IF (.NOT.LLNEW) THEN      
           DO J=1,ILENE
             IF (ZLSM(IPPO+J).LT.SMASK) ZS(J,IMF+IWR+2)=ZS(J,IMF+IWR)
           ENDDO
         ENDIF
-
       ENDDO
 
 !  Relaxation temperature and moisture (new schemes)
-      IF (.NOT.LLOLD) THEN
+      IF (LLNEW) THEN
         DO JMOIS=1,12
           IMF=(JMOIS-1)*IPNF
           DO J=1,ILENE
@@ -443,7 +443,8 @@
 !     4.3 Addition of "polar" values
 
       IFLD=12*IPNF
-      CALL POLADD(IFLD,0,NDGL,ILENE,ILENT,NLOEN(1),INIP,ZS(1,1),SMASK)
+      CALL POLADD(IFLD,IFLD,NDGL,ILENE,ILENT,NLOEN(1),INIP,ZS(1,1),
+     &            SMASK)
 
 !     4.4 Corrections according to land use type
 
@@ -451,15 +452,15 @@
         DO JMOIS=1,12
           IMF=(JMOIS-1)*IPNF
           DO J=1,ILENT
+            ITP= NINT(ZITP(J))
 !  On land : snow fraction on ice-cap
-            IF (NINT(ZITP(J)).EQ.NTPGLA) THEN
+            IF (ITP.EQ.NTPGLA) THEN
               ZS(J,IMF+ISN)= ZNEI5
             ELSE
               ZS(J,IMF+ISN)= MIN(ZNEI4,ZS(J,IMF+ISN))
             ENDIF
 !  On sea: albedo and emissivity for sea-ice
-            IF ((NINT(ZITP(J)).EQ.NTPMER).AND.(ZS(J,IMF+1).LE.TMERGL)) 
-     &       THEN
+            IF ((ITP.EQ.NTPMER).AND.(ZS(J,IMF+1).LE.TMERGL)) THEN
               ZS(J,IMF+IPNF-1)= SALBB
               ZS(J,IMF+IPNF  )= SEMIB
             ELSE
@@ -500,12 +501,7 @@
       CLSUFF(IWR+1)='PROP.RMAX.EA'
       CLPREF(ISN  )='SURF    '
       CLSUFF(ISN  )='RESERV.NEIGE'
-      IF (LLOLD) THEN
-        CLPREF(3    )='RELA    '
-        CLPREF(IWR+2)='RELA    '
-        CLSUFF(3    )='TEMPERATURE '
-        CLSUFF(IWR+2)='PROP.RMAX.EA'
-      ELSE 
+      IF (LLNEW) THEN
         CLPREF(ICS+4)='RELA    '
         CLPREF(ICS+5)='RELA    '
         CLSUFF(ICS+4)='TEMPERATURE '
@@ -514,6 +510,11 @@
           WRITE(CLPREF(JCS),'(''LEV'',I1)') JCS
           CLSUFF(JCS  )='TEMPERATURE'
         ENDDO
+      ELSE 
+        CLPREF(3    )='RELA    '
+        CLPREF(IWR+2)='RELA    '
+        CLSUFF(3    )='TEMPERATURE '
+        CLSUFF(IWR+2)='PROP.RMAX.EA'
       ENDIF
       CLPREF(IPNF-1)='SURF    '
       CLSUFF(IPNF-1)='ALBEDO      '
@@ -533,15 +534,19 @@
       DO JMOIS=1,12
         WRITE(UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
         IDATEF(2)=JMOIS
-        CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,
-     &   IMES,IARP,IARI,CLNOMC)
+        CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,IMES,
+     &              IARP,IARI,CLNOMC)
         CALL FANDAR(IREP,INUM,IDATEF)
         DO JF=1,IFLD
           IFL=IFL+1
           CALL FAIENC(IREP,INUM,CLPREF(JF),INIV,CLSUFF(JF),ZS(1,IFL),
-     &     LLCOSP)
+     &                LLCOSP)
         ENDDO
         IFL=IFL+IPNF-IFLD 
+        IF (JMOIS.EQ.1) THEN
+          CALL LFILAF(IREP,INUM,.TRUE.)
+          LLIMST=.FALSE.
+        ENDIF
         CALL FAIRME(IREP,INUM,'KEEP')
       ENDDO
 

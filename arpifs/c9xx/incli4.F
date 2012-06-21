@@ -37,6 +37,7 @@
 !     - leaf area index              (4)
 !     - minimum surface resistance   (5)
 !     - g*thermal roughness length   (6)
+!     - g*cinetic roughness length : contribution from vegetation (7)
 !     The target grid is a Gaussian grid with rotation of the pole and "Schmidt"
 !     stretching as well as -if asked- reduction of the number of grid points
 !     towards the pole of the final representation.
@@ -82,10 +83,12 @@
 
 !     MODIFICATIONS
 !     -------------
+!     D. Giard 97-10-16 roughness length from vegetation and urbanisation
+ 
 #endif
       IMPLICIT LOGICAL(L)
 #ifdef DOC
-! JPNVAR + 1: number of fields to be derived (monthly surface characteristics)
+! JPNVAR + 2: number of fields to be derived (monthly surface characteristics)
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
 #endif
@@ -94,13 +97,13 @@
 
       REAL ZVEG(NDATX,NDATY),ZZ0V(NDATX,NDATY),ZALV(NDATX,NDATY)
      &    ,ZLAI(NDATX,NDATY),ZRSM(NDATX,NDATY)
-      REAL ZRES((NDGL+2)*NDLON,-2:JPNVAR+1)
+      REAL ZRES((NDGL+2)*NDLON,-2:JPNVAR+2)
       REAL ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNVAR,2)
      &    ,ZCMP((NDGL+2)*NDLON,JPNVAR,2),ZCMS((NDGL+2)*NDLON,JPNVAR,2)
      &    ,ZBO(NDGL+1),ZLONG(NDGL),ZMU((NDGL+2)*NDLON),ZSLA(NDGL*NPINT)
      &    ,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
       INTEGER INIP(NDGL+2)
-      CHARACTER CLPREF(-2:JPNVAR+1)*8,CLSUFF(-2:JPNVAR+1)*12
+      CHARACTER CLPREF(-2:JPNVAR+2)*8,CLSUFF(-2:JPNVAR+2)*12
       CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
 
 !     ------------------------------------------------------------------
@@ -197,7 +200,7 @@
       INUM=3
       IREP=0
       IARI=0
-      IARP=21
+      IARP=27
       IMES=1
       CLNOMF='Const.Clim'
       CLNOMC='Const.Clim.Surfa'
@@ -357,6 +360,7 @@
           ZRES(J,4)= 0.
           ZRES(J,5)= SRSMX
           ZRES(J,6)= ZRES(J,2)
+          ZRES(J,7)= 0.
         ELSE
 
 !  Correct if vegetation cover is not significant
@@ -383,6 +387,7 @@
           ZRES(J,4)= ZL
           ZRES(J,5)= MIN(SRSMX,MAX(SRSMN,ZR))
           ZRES(J,6)= ZRES(J,2)*STHER
+          ZRES(J,7)= Z0
         ENDIF
 
       ENDDO
@@ -396,11 +401,13 @@
       CLPREF(4)='SURF    '
       CLPREF(5)='SURF    '
       CLPREF(6)='SURF    '
+      CLPREF(7)='SURF    '
       CLSUFF(4)='IND.FOLIAIRE'
       CLSUFF(5)='RESI.STO.MIN'
       CLSUFF(6)='GZ0.THERM   '
+      CLSUFF(7)='Z0VEG.FOIS.G'
 
-      DO J=1,JPNVAR+1
+      DO J=1,JPNVAR+2
         CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),LLCOSP)
       ENDDO
 

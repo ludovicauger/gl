@@ -4,6 +4,8 @@
      &                 PFDOG,PFISI,PFISO,PDTSGDZ,PLSMO,
      &                 PCSTO,PCSWO,PSDO,PDSTO,PDSWO,
      &                 PALBO,PEMIO,PDEVO,PVEGO,PGZ0O,PANIO,PDIRO,
+     &                 PIVEGO,PRSMINO,PARGO,PSABO,PD2O,PLAIO,PZ0HO,
+     &                 PBSRO,PBAALO,
      &                 PROT,PFACT)
 
 
@@ -17,11 +19,14 @@
      &            CNCTSR   ,CNXTCC   ,CNX2T    ,CNX2RH   ,CNXCCC   ,
      &            CNXHCC   ,CNXMCC   ,CNXLCC   ,CNXX2T   ,CNXN2T   ,
      &            CNXLSP   ,CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,
-     &            CNXTSR
+     &            CNXTSR   ,CNBSR    ,CNIVEG   ,CNRSMIN  ,CNARG    ,
+     &            CNSAB    ,CND2     ,CNLAI    ,CNHV     ,CNZ0H    ,
+     &            CNIC     ,CNBAAL   ,CNALSN   ,CNSNDE   ,CNFDSW 
       USE YOMFPC   , ONLY : CFPFMT   ,NFPCLI   ,WSXO     ,WDXO
       USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
       USE PTRFP4   , ONLY : NFLDFPP
       USE YOMCST   , ONLY : RPI      ,RG       ,RTT
+      USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN
 
 #ifdef DOC
 
@@ -98,6 +103,15 @@
 !         PGZ0O  : output Z0*g
 !         PANIO  : output Anisotropy
 !         PDIRO  : output Direction
+!         PIVEGO : output climatological type of vegetation
+!         PRSMINO: output climatological stomatal minimum resistance
+!         PARGO  : output climatological percentage of clay within soil
+!         PSABO  : output climatological percentage of sand within soil
+!         PD2O   : output climatological root depth
+!         PLAIO  : output climatological leaf area index
+!         PZ0HO  : output climatological roughness length for heat * g
+!         PBSRO  : output climatological Z0 orography (times g)
+!         PBAALO : output climatological bareground albedo
 !         PROT   : direction of north pole in output system
 !         PFACT  : Module of orography orientation
 
@@ -106,7 +120,7 @@
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!          See #include below. 
+!          None
 
 !     METHOD.
 !     -------
@@ -134,6 +148,10 @@
 !           using array KL0, prior to parallelisation.
 !         - parallelisation of FULL-POS.
 !         - some cleaning.
+!        Modified : 97-07-23 by Cristina Madeira (ISBA Fields in FULL-POS)
+!        Modified : 97-10-06 by Adam Dziedzic (ISBA schema Douville Fields
+!                                              in FULL-POS)
+!        Modified : 97-12-16 by Dominique Giard (frozen deep soil water)
 !     ------------------------------------------------------------------
 #endif
 
@@ -153,14 +171,24 @@
       REAL,INTENT(IN) :: PLSMO(KFPROMA), PFISI(KFPROMA), PFISO(KFPROMA)
       REAL,INTENT(IN) :: PCSTO(KFPROMA), PCSWO(KFPROMA), PSDO (KFPROMA)
       REAL,INTENT(IN) :: PDSTO(KFPROMA), PDSWO(KFPROMA), PDIRO(KFPROMA)
+      REAL,INTENT(IN) :: PIVEGO(KFPROMA),PRSMINO(KFPROMA),PARGO(KFPROMA)
+      REAL,INTENT(IN) :: PSABO (KFPROMA),PD2O   (KFPROMA),PLAIO(KFPROMA)
+      REAL,INTENT(IN) :: PZ0HO (KFPROMA) 
       REAL,INTENT(IN) :: PALBO(KFPROMA), PEMIO(KFPROMA), PDEVO(KFPROMA)
       REAL,INTENT(IN) :: PVEGO(KFPROMA), PGZ0O(KFPROMA), PANIO(KFPROMA)
+      REAL,INTENT(IN) :: PBSRO (KFPROMA), PBAALO (KFPROMA)
 !     OUTPUT:
       REAL,INTENT(OUT) :: PRPHY(KFPROMA,KFPPHYB)
 !     LOCAL:
       CHARACTER*16 CLP
+      CHARACTER*7 CLLOCK
       REAL ZNULL(KFPROMA), ZDT  (KFPROMA)
+      REAL ZSCAL (KFPROMA), ZWSCAL (KFPROMA)
       REAL ZX   (KFPROMA), Z2ALPHA(KFPROMA)
+      REAL ZC1(KFPROMA),ZC2(KFPROMA),ZC3(KFPROMA),ZCG(KFPROMA),
+     &     ZCN(KFPROMA),ZCT(KFPROMA),ZNEIJG(KFPROMA),ZNEIJV(KFPROMA),
+     &     ZWFC(KFPROMA),ZWPMX(KFPROMA),ZWSEQ(KFPROMA),
+     &     ZWSMX(KFPROMA),ZWWILT(KFPROMA)
 
 !     ------------------------------------------------------------------
 
@@ -170,7 +198,9 @@
       DO JI=KST,KEND
         ZNULL(JI)=0.
       ENDDO
-
+      DO JI=KST,KEND
+        ZSCAL(JI)=1.
+      ENDDO
       DO JFLD=1,KPHY
 
         IADD=KAFPB*(JFLD-1)
@@ -186,13 +216,13 @@
      &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,
      &         ZDUM,ZDUM,ZDUM,ZDUM)
             ELSEIF (NFPCLI.EQ.1) THEN
-!               Interpolate Ts ( don't do altitude correction if KORR2=1) 
-              IF (KORR2.EQ.1) THEN 
+!             Interpolate Ts ( don't do altitude correction if KORR2=1) 
+                IF( KORR2.EQ.1 ) THEN 
                 CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &           PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &           KFPB1,.FALSE.,0,KORR2,ZDT,ZNULL,ZNULL,
      &           ZDUM,ZDUM,ZDUM,ZDUM)
-              ELSEIF (KORR2.EQ.2) THEN
+              ELSE
                 DO JI=KST,KEND
                   ZDT(JI)=PDTSGDZ*(PFISO(JI)-PFISI(JI))
                 ENDDO
@@ -226,13 +256,13 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.TRUE.,1,KORR2,PFTS,PFTS,PLSMO,
-     &         ZDUM,ZDUM,1.,ZDUM)
+     &         ZDUM,ZDUM,ZSCAL,ZDUM)
             ELSEIF (NFPCLI.GE.2) THEN
 !                Interpolate anomaly of Tp-T*
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.TRUE.,1,KORR2,PDSTO,PFTS,PLSMO,
-     &         ZDUM,ZDUM,1.,ZDUM)
+     &         ZDUM,ZDUM,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSTL1) THEN
 !             ECMWF extra fields
@@ -241,7 +271,7 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,0,KORR2,PFTS,PFTS,PLSMO,
-     &         ZDUM,ZDUM,1.,ZDUM)
+     &         ZDUM,ZDUM,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSTL2) THEN
             IF (NFPCLI.LE.1) THEN
@@ -249,7 +279,7 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,0,KORR2,PFTS,PFTS,PLSMO,
-     &         ZDUM,ZDUM,1.,ZDUM)
+     &         ZDUM,ZDUM,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSTL3) THEN
             IF (NFPCLI.LE.1) THEN
@@ -257,7 +287,7 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,0,KORR2,PFTS,PFTS,PLSMO,
-     &         ZDUM,ZDUM,1.,ZDUM)
+     &         ZDUM,ZDUM,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSTL4) THEN
             IF (NFPCLI.LE.1) THEN
@@ -265,21 +295,45 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,0,KORR2,PFTS,PFTS,PLSMO,
-     &         ZDUM,ZDUM,1.,ZDUM)
+     &         ZDUM,ZDUM,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSSW) THEN
+            IF(NFPCLI.LE.2) THEN
+              DO JI=KST,KEND
+                ZWSCAL(JI)=WSXO
+              ENDDO
+            ELSE
+              DO JI=KST,KEND
+                ZWSCAL(JI)=RHOMAX
+              ENDDO
+            ENDIF        
             IF (NFPCLI.LE.1) THEN
 !                Interpolate Ws/Wsmax
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,3,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,WSXO,ZDUM)
-            ELSE
+     &         0.,1.,ZWSCAL,ZDUM)
+            ELSEIF(NFPCLI.LE.2)THEN
 !                Interpolate anomaly of Ws/Wsmax
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.TRUE.,3,KORR2,PCSWO,ZNULL,PLSMO,
-     &         0.,1.,WSXO,ZDUM)
+     &         0.,1.,ZWSCAL,ZDUM)
+            ELSE
+!              ISBA option
+              LLHMT=.FALSE.
+              CLLOCK='ACSOL  '
+              CALL ACSOL(KST,KEND,KFPROMA,
+     &         PARGO,PD2O,PGZ0O,PBSRO,PLSMO,PIVEGO,
+     &         ZWSCAL,PSABO,PSDO,PFTS,PVEGO,PDSWO,ZNULL,PCSWO,
+     &         LLHMT,
+     &         ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
+     &         ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+!              Interpolate anomaly of Ws/Wsmax
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.TRUE.,3,KORR2,PCSWO,ZNULL,PLSMO,0.,1.,
+     &         ZWSMX,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSRC) THEN
 !             ECMWF extra fields
@@ -288,21 +342,67 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,1,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,1.,ZDUM)
+     &         0.,1.,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNDSW) THEN
+            IF(NFPCLI.LE.2) THEN
+              DO JI=KST,KEND
+                ZWSCAL(JI)=WDXO
+              ENDDO
+            ELSE
+              DO JI=KST,KEND
+                ZWSCAL(JI)=RHOMAX
+              ENDDO
+            ENDIF
             IF (NFPCLI.LE.1) THEN
 !                Interpolate Wd/Wdmax
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,3,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,WDXO,ZDUM)
-            ELSE
+     &         0.,1.,ZWSCAL,ZDUM)
+            ELSEIF(NFPCLI.LE.2)THEN
 !                Interpolate anomaly of Wd/Wdmax
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.TRUE.,3,KORR2,PDSWO,ZNULL,PLSMO,
-     &         0.,1.,WDXO,ZDUM)
+     &         0.,1.,ZWSCAL,ZDUM)
+            ELSE
+!              ISBA option
+              LLHMT=.FALSE.
+              CLLOCK='ACSOL  '
+              CALL ACSOL(KST,KEND,KFPROMA,
+     &         PARGO,PD2O,PGZ0O,PBSRO,PLSMO,PIVEGO,
+     &         ZWSCAL,PSABO,PSDO,PFTS,PVEGO,PDSWO,ZNULL,PCSWO,
+     &         LLHMT,
+     &         ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
+     &         ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+!              Interpolate anomaly of Wd/Wdmax
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.TRUE.,3,KORR2,PDSWO,ZNULL,PLSMO,
+     &         0.,1.,ZWPMX,ZDUM)
+            ENDIF
+          ELSEIF (CLP.EQ.CNFDSW) THEN
+            IF(NFPCLI.LE.2) THEN
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ELSE
+!              ISBA option
+              DO JI=KST,KEND
+                ZWSCAL(JI)=RHOMAX
+              ENDDO
+              LLHMT=.FALSE.
+              CLLOCK='ACSOL  '
+              CALL ACSOL(KST,KEND,KFPROMA,
+     &         PARGO,PD2O,PGZ0O,PBSRO,PLSMO,PIVEGO,
+     &         ZWSCAL,PSABO,PSDO,PFTS,PVEGO,PDSWO,ZNULL,PCSWO,
+     &         LLHMT,
+     &         ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
+     &         ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+!              Interpolate Wdf/Wdmax
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,3,KORR2,ZNULL,ZNULL,PLSMO,
+     &         0.,1.,ZWPMX,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSWL1) THEN
 !             ECMWF extra fields
@@ -314,7 +414,7 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,2,KORR2,ZNULL,ZNULL,PLSMO,
-     &         ZMIN,ZMAX,1.,ZDUM)
+     &         ZMIN,ZMAX,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSWL2) THEN
             IF (NFPCLI.LE.1) THEN
@@ -325,7 +425,7 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,2,KORR2,ZNULL,ZNULL,PLSMO,
-     &         ZMIN,ZMAX,1.,ZDUM)
+     &         ZMIN,ZMAX,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSWL3) THEN
             IF (NFPCLI.LE.1) THEN
@@ -336,7 +436,7 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,2,KORR2,ZNULL,ZNULL,PLSMO,
-     &         ZMIN,ZMAX,1.,ZDUM)
+     &         ZMIN,ZMAX,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSWL4) THEN
             IF (NFPCLI.LE.1) THEN
@@ -347,7 +447,7 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,2,KORR2,ZNULL,ZNULL,PLSMO,
-     &         ZMIN,ZMAX,1.,ZDUM)
+     &         ZMIN,ZMAX,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNASQ) THEN
             IF (NFPCLI.LE.1) THEN
@@ -355,7 +455,7 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,PLSMO,
-     &         0.,1.,1.,ZDUM)
+     &         0.,1.,ZSCAL,ZDUM)
             ENDIF
           ELSEIF (CLP.EQ.CNSD) THEN
             IF (NFPCLI.LE.1) THEN
@@ -368,13 +468,13 @@
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.FALSE.,ICORR,KORR2,ZNULL,PFTS,
-     &         PLSMO,ZDUMM,ZDUM,1.,RTT)
+     &         PLSMO,ZDUMM,ZDUM,ZSCAL,RTT)
             ELSE
 !                Interpolate snow cover anomaly
               CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
      &         PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &         KFPB1,.TRUE.,2,KORR2,PSDO,PFTS,PLSMO,
-     &         ZDUMM,ZDUM,1.,RTT)
+     &         ZDUMM,ZDUM,ZSCAL,RTT)
             ENDIF
           ELSEIF (CLP.EQ.CNRDST) THEN
 !             Interpolated surface temperature
@@ -508,6 +608,170 @@
             DO JI=KST,KEND
               PRPHY(JI,JFLD)=ATAN(TAN(PRPHY(JI,JFLD)))
             ENDDO
+          ELSEIF (CLP.EQ.CNIVEG) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=PIVEGO(JI)
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+!             No "interpolation" 
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
+     &         ZDUM,ZDUM,ZDUM)
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CNRSMIN) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=PRSMINO(JI)
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+!             No "interpolation" 
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
+     &         ZDUM,ZDUM,ZDUM)
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CNARG) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=PARGO(JI)
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+!             No "interpolation" 
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
+     &         ZDUM,ZDUM,ZDUM)
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CNSAB) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=PSABO(JI)
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+!             No "interpolation"
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
+     &         ZDUM,ZDUM,ZDUM)
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CND2) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=PD2O(JI)
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+!             No "interpolation"
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
+     &         ZDUM,ZDUM,ZDUM)
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CNLAI) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=PLAIO(JI)
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+!             No "interpolation" 
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
+     &         ZDUM,ZDUM,ZDUM)
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CNHV) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=1.
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=1.
+              ENDDO
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF 
+          ELSEIF (CLP.EQ.CNZ0H) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=PZ0HO(JI)
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+!             No "interpolation" 
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
+     &         ZDUM,ZDUM,ZDUM)
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CNIC) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=0.
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=0.
+              ENDDO
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CNBSR) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=PBSRO(JI)
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+!             No "interpolation" 
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZDUM,
+     &         ZDUM,ZDUM,ZDUM)
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CNBAAL) THEN
+            IF (NFPCLI.GE.3) THEN
+              DO JI=KST,KEND
+                PRPHY(JI,JFLD)=PBAALO(JI)
+              ENDDO
+            ELSEIF (CFPFMT.EQ.'MODEL') THEN
+!             No "interpolation"
+              ZALBMIN=0.05
+              ZALBMAX=0.80 
+              CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &         KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &         KFPB1,.FALSE.,0,KORR2,ZNULL,ZNULL,ZNULL,ZALBMIN,
+     &         ZALBMAX,ZDUM,ZDUM)
+            ELSE
+              CALL ABOR1('FOR ISBA FIELDS NFPCLI=3')
+            ENDIF
+          ELSEIF (CLP.EQ.CNALSN) THEN
+!              interpolate
+            CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &       KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &       KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,ALBMIN,
+     &       ALBMAX,ZDUM,ZDUM)
+          ELSEIF (CLP.EQ.CNSNDE) THEN
+!              interpolate
+            CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,PWLSM,PBUF,
+     &       KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &       KFPB1,.FALSE.,6,KORR2,ZNULL,ZNULL,ZNULL,RHOMIN,
+     &       RHOMAX,ZDUM,ZDUM)
           ELSEIF (CLP.EQ.CNLSM) THEN
             IF (NFPCLI.GE.1) THEN
 !                Copy Land-sea mask from climatology
@@ -599,7 +863,7 @@
           ELSEIF (CLP.EQ.CNX2T) THEN
 !             Interpolate anomaly T2m-Ts
             CALL FPINT12(JFLD,IADD,KAFPB,KST,KEND,PRPHY,
-     &       PWSTD,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
+     &       PWLSM,PBUF,KL0,KFPPHYB,KFPROMA,KFLDFPB,
      &       KFPB1,.TRUE.,0,KORR2,PFTS,ZNULL,ZNULL,
      &       ZDUM,ZDUM,ZDUM,ZDUM)
           ELSEIF (CLP.EQ.CNX2RH) THEN

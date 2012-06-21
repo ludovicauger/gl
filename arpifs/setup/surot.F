@@ -52,6 +52,7 @@
 !         K. YESSAD: 93-05-11 : cleaning, comments put into English.
 !         K. YESSAD: 93-07-30 : use call to SUPLIS to compute Legendre
 !                               polynomials.
+!      R. El Khatib: 97-12-03 : portability of LFI
 
 !     ------------------------------------------------------------------
 #endif
@@ -88,8 +89,8 @@
      &            LDIMST,KNIMES,INAR,INARI)
 
 !     Auto-documentation :
-      CALL LFIECR(IRP,KULROT,'NSMIN',KNSMIN,1)
-      CALL LFIECR(IRP,KULROT,'NSMAX',KNSMAX,1)
+      CALL LFIINTECR(IRP,KULROT,'NSMIN',KNSMIN,1)
+      CALL LFIINTECR(IRP,KULROT,'NSMAX',KNSMAX,1)
       CALL LFIECR(IRP,KULROT,'RMUCEN',SIN(PLATI),1)
 
 !*       4. Main loop on total wave number.

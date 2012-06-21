@@ -29,29 +29,37 @@
 !        Heikki Jarvinen 95-09-20 : New CMA- file format
 !        Mats hamrud     95-09-20 : New CMA- file format
 !        Erik Andersson  97-01-08 : Prepare for RTOVS
+!        R. Randriamampianina 97-04-17 : ALADIN 3DVAR
 
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : LRPOLE   ,LMESSP
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN
+      USE YOMCT0   , ONLY : LRPOLE   ,LMESSP   ,LELAM
+      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDGUN    ,
+     &            NDGUX    ,NDLUN    ,NDLUX
+      USE YOMDIMO  , ONLY : NMXOBS
       USE YOMCMA   , ONLY : NMXOTP
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
       USE YOMECTAB , ONLY : MPROMOBS ,NOOPOT
       USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMLAT   ,
      &            NCMLON   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC
-      USE YOMLUN   , ONLY : NULERR
-      USE YOMCST   , ONLY : RPI
+      USE YOMLUN   , ONLY : NULERR   ,NULOUT
+      USE YOMCST   , ONLY : RPI      ,RA
       USE YOMCOCTP , ONLY : NSATEM   ,NSTMCD   ,NSTOVS   ,NGTHR1   ,
      &            NGTHR2   ,NSSMI    ,NSCATT
       USE YOMLEG   , ONLY : RLATI
       USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
       USE YOMSC2   , ONLY : NSLBCT   ,NSLBR
+      USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2    ,
+     &            EDELX    ,EDELY
+      USE YOMANCS  , ONLY : RMDI
 
       IMPLICIT LOGICAL(L)
 
 
       REAL ZGL1(NDGSA:NDGEN),ZGL2(NDGSA:NDGEN)
+      REAL PGX(NMXOBS), PGY(NMXOBS)
+      INTEGER IOBNUMA(NMXOBS)
 #include "fcobs.h"
 
 !        1.       CREATE REQUIRED TABLES
@@ -155,6 +163,66 @@
         ICURPNT = ICURPNT + INTREA(ROBSAR  (ICURPNT+NCMRLN))
       ENDDO
 
+!
+!       For the limited area model ALADIN
+!       ----------------------------------
+!
+      IF ( LELAM ) THEN
+
+        ZEXT = (15.*RPI)/180.
+        ZELAT1 = ELAT1 - ZEXT
+        ZELAT2 = ELAT2 + ZEXT
+        ZELON1 = ELON1 - ZEXT
+        ZELON2 = ELON2 + ZEXT
+
+!  calculation of the limites of the domain C+I in the working grid 
+        ZX1 = REAL(NDLUN-1)
+        ZX2 = REAL(NDLUX-1)
+        ZY1 = REAL(NDGUN-1)
+        ZY2 = REAL(NDGUX-1)
+
+!  initialisation (X,Y) coordinates to the missing value (RMDI)
+        DO JOBS = 1,KOBTOT
+          IAD = MOBPNT(KOFFTOT+JOBS)
+          ROBSAR(IAD+NCMTLA) = RMDI
+          ROBSAR(IAD+NCMTLO) = RMDI
+        ENDDO
+
+!  transformation from the sphere to the working grid 
+        IOBS = 0
+        DO JOBS = 1,KOBTOT 
+          IAD  = MOBPNT(KOFFTOT+JOBS)
+          ZLAT = ROBSAR(IAD+NCMLAT)
+          ZLON = ROBSAR(IAD+NCMLON)
+          IF (ZLON.LT.0.) ZLON = ZLON + Z2PI
+          IF (ELON1.LT.0. .OR. ELON1.GT.Z2PI) CALL ABOR1('ELON1')
+          IF (ELON2.LT.0. .OR. ELON2.GT.Z2PI) CALL ABOR1('ELON2')
+          IF (ZLON.LT.0. .OR. ZLON.GT.Z2PI) CALL ABOR1('ZLON')
+          ZTLON = (ZLON-ZELON1)*(ZLON-ZELON2)*(ELON2-ELON1)
+          IF (ZLAT.GE.ZELAT1.AND.ZLAT.LE.ZELAT2.AND.ZTLON.LE.0.) THEN
+            IOBS          = IOBS+1
+            IOBNUMA(IOBS) = JOBS
+            PGY(IOBS)     = ZLAT
+            PGX(IOBS)     = ZLON
+          ENDIF
+        ENDDO
+        ILEN = IOBS
+
+        CALL EGGDIR(RPI,RA,EDELX,EDELY,ILEN,1,ILEN,NULOUT,PGX,PGY)
+
+!  Initial. of the (X,Y) coord. for the obs. inside the C+I domain
+        DO JOBS = 1 , ILEN
+          IAD = MOBPNT(IOBNUMA(JOBS))
+          ZY  = PGY(JOBS) / EDELY
+          ZX  = PGX(JOBS) / EDELX
+          IF ( ZX.GE.ZX1 .AND. ZX.LE.ZX2 .AND.
+     &     ZY.GE.ZY1 .AND. ZY.LE.ZY2      ) THEN
+            ROBSAR(IAD+NCMTLA) = ZY
+            ROBSAR(IAD+NCMTLO) = ZX
+          ENDIF
+        ENDDO
+      ENDIF
+
 !*          1.3   COUNT NUMBER OF OBS. IN LATITUDE BANDS
 
       IF (.NOT.LMESSP) THEN
@@ -164,7 +232,7 @@
 
         DO JJPCT = NDGSA,NSLBR
           IF (NSLBCT(3,JJPCT) .EQ. 1) THEN
-            IF (LRPOLE) THEN
+            IF (.NOT. LELAM .AND. LRPOLE) THEN
               IGL1 = MAX(0,NSLBCT(1,JJPCT))
               IGL2 = MIN(NDGL+1,NSLBCT(2,JJPCT))
             ELSE
@@ -177,8 +245,13 @@
             ELSE
               IEND = IGL2
             ENDIF
-            ZGL1(JJPCT)=RLATI(ISTART)
-            ZGL2(JJPCT)=RLATI(IEND)
+            IF (LELAM) THEN
+              ZGL1(JJPCT)=REAL(ISTART)
+              ZGL2(JJPCT)=REAL(IEND)
+            ELSE
+              ZGL1(JJPCT)=RLATI(ISTART)
+              ZGL2(JJPCT)=RLATI(IEND)
+            ENDIF
           ELSE
             ZGL1(JJPCT)=-1000.
             ZGL2(JJPCT)=-1000.
@@ -189,11 +262,21 @@
           IOBS = KOFFTOT+JOBS
           ICURPO = MOBPNT(IOBS)
           ZLAT = ROBSAR(ICURPO+NCMTLA)
-          DO JJPCT = NDGSA,NSLBR
-            IF(ZLAT.LE.ZGL1(JJPCT).AND.ZLAT.GT.ZGL2(JJPCT)) THEN
-              MPROMOBS(JJPCT) = MPROMOBS(JJPCT)+1
-            ENDIF
-          ENDDO    
+          IF (LELAM) THEN
+            DO JJPCT = NDGSA,NSLBR
+              IF (ZLAT.NE.RMDI) THEN
+                IF(ZLAT.GE.ZGL1(JJPCT).AND.ZLAT.LT.ZGL2(JJPCT)) THEN
+                  MPROMOBS(JJPCT) = MPROMOBS(JJPCT)+1
+                ENDIF
+              ENDIF
+            ENDDO
+          ELSE
+            DO JJPCT = NDGSA,NSLBR
+                IF(ZLAT.LE.ZGL1(JJPCT).AND.ZLAT.GT.ZGL2(JJPCT)) THEN
+                  MPROMOBS(JJPCT) = MPROMOBS(JJPCT)+1
+                ENDIF
+            ENDDO        
+          ENDIF    
         ENDDO
 
         IOBTOT=0
@@ -203,7 +286,7 @@
         IF(IOBTOT.NE.KOBTOT) THEN
           WRITE(NULERR,'(A,2I8)')
      &     ' OBATABS : SUM OF  MPROMOBS .NE. KOBTOT ',IOBTOT,KOBTOT
-          CALL ABOR1('OBATABS: ABOR1 CALLED')
+          IF (.NOT.LELAM) CALL ABOR1('OBATABS: ABOR1 CALLED')
         ENDIF
       ENDIF
 

@@ -22,12 +22,15 @@
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
      &            CFNBS    ,CFNFGI   ,CFNANI   ,NASPIO
       USE YEMOP    , ONLY : CEFNLSH
-      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP
+      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
       USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,NSTRIN   ,NPTRLL   ,
      &            NBSETLEV ,NBSETSP
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YEMSP    , ONLY : SPUB     ,SPVB
+      USE YOMCT3   , ONLY : NSTEP
+      USE YOMINI   , ONLY : LBIAS
+      USE YEMDYN   , ONLY : TEFRCL
 
 #ifdef DOC
 
@@ -115,7 +118,12 @@
 !        Modified 97-04-21 VALPARAISO group : remove of the split filess
 !        Modified 97-04-25 VALPARAISO group : adaptation of spectral    
 !                          blending for ALADIN from RADNOTI
-!     ------------------------------------------------------------------
+!        Modified 97-11-04 A. Horanyi ALADIN data assimilation (putting the
+!                             modifications of L. Dragulanescu and M. Siroka)
+!                             and also some left overs from previous cycles
+!        Modified 97-12-12 J.N. Thepaut : do not overwrite the frame of the guess
+!                                         with the one from FULLPOS files.
+!     ----------------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
@@ -240,6 +248,13 @@
           ELSEIF (LDFIRST.AND..NOT.LFPART2) THEN
             IUNTIN = NINISH
             CLFNISH=CFNISH
+            IF (KFILE.EQ.1.AND.NCONF.NE.401.AND.NCONF.NE.501) THEN
+              IUNTIN = NINMSH
+              CLFNISH=CFNGSH
+            ELSEIF (KFILE.EQ.2) THEN
+              IUNTIN = NFGISH
+              CLFNISH=CFNRF
+            ENDIF             
             WRITE(UNIT=NULOUT,FMT='(A)')
      &'         SPECTRAL INITIAL DATA TO BE READ FROM FILE  ',CLFNISH
             IF (LBLEND) THEN
@@ -249,6 +264,12 @@
      &         '     SPECTRAL GUESS DATA FOR BLENDING TO BE READ FROM 
      &  FILE  ',
      &         CLFNISH1
+          ELSEIF (KFILE.EQ.3 .AND. .NOT.LFPART2) THEN
+            IUNTIN = NBIAS
+            CLFNISH=CFNBS
+            WRITE(UNIT=NULOUT,FMT='(A)')
+     &'         BIAS DATA FOR INCREMENTAL DFI TO BE READ FROM FILE  ',
+     &                   CLFNISH
             ENDIF
           ELSEIF (.NOT.LFPART2) THEN
             IUNTIN = NINISH
@@ -350,6 +371,10 @@
           ISSS=IDATEF(7)*3600+IDATEF(4)*3600+IDATEF(5)*60
           ZFTIME=RTIME(IDATEF(1),IDATEF(2),IDATEF(3),ISSS          )
           ZMTIME=RTIME(IAN      ,IMOI     ,IJOUR    ,NSSSSS        )
+          IF (LELAM .AND. .NOT. LBIAS) THEN
+            ISTEP=MAX(NSTEP,0)
+            ZMTIME=ZMTIME+ISTEP*TSTEP+TEFRCL
+          ENDIF
           IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
             WRITE(NULOUT,*)
      &       ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
@@ -368,7 +393,7 @@
             LLBLEND=.FALSE.
           ENDIF
         ENDIF
-        IF (NCONF.EQ.701) THEN
+        IF (NCONF.EQ.701.AND.KFILE.NE.6.AND.KFILE.NE.7) THEN
           IF (CLIDEN(1:3).EQ.'CLI') THEN
             NTYPGU=2
           ELSEIF (CLIDEN(1:3).EQ.'ARP') THEN

@@ -2,8 +2,8 @@
      &   KSTOSQN,KENOSQN,KPROMB,KGL1,KGL2,KIBUFP1,KASLB1,
      &   PLAT,PLON,
      &   POBB1U5  ,POBB1V5  ,POBB1T5 ,POBB1Q5 ,
-     &   POBB1LW5 ,POBB1CC5 ,
-     &   POBB1SP5 ,
+     &   POBB1LW5 ,POBB1CC5 ,POBB1EZ5,POBB1EH5,
+     &   POBB1SP5 ,POBB1EST5,
      &   POBB1TS5 ,POBB1WS5 ,POBB1SN5,POBB1Z05 ,POBB1WL5,
      &   POBB1OR5 ,POBB1CO5 ,POBB1DL5,POBB1DM5 ,POBB1AL5,
      &   POBB1EM5 ,POBB1LS5 ,POBB1VG5,POBB1PW5 ,POBB1PS5,
@@ -11,8 +11,8 @@
      &   POBB1XTS ,POBB1XWS ,POBB1XWP,POBB1XSN ,POBB1XTP, 
      &   PSXTS    ,PSXWS    ,PSXWP   ,PSXSN    ,PSXTP   , 
      &   PSLU     ,PSLV     ,PSLT    ,PSLQ     ,
-     &   PSLCLW   ,PSLCC    ,
-     &   PSLSP    ,
+     &   PSLCLW   ,PSLCC    ,PSLEZ   ,PSLEH    ,
+     &   PSLSP    ,PSLEST   ,
      &   PSLTS    ,PSLWS    ,PSLSN   ,PSLZ0    ,PSLWL   ,
      &   PSLDL    ,PSLDM    ,
      &   PSLCORI  ,PSLALBE  ,PSLEMIS ,PSLLSMA  ,
@@ -45,7 +45,10 @@
 !            POBB1Q5  = PART OF S/L BUFFER FOR Q
 !            POBB1LW5 = PART OF S/L BUFFER FOR CLW
 !            POBB1CC5 = PART OF S/L BUFFER FOR CC
+!            POBB1EZ5 = PART OF S/L BUFFER FOR PHI MODEL ERROR
+!            POBB1EH5 = PART OF S/L BUFFER FOR Hu MODEL ERROR
 !            POBB1SP5 = PART OF S/L BUFFER FOR Ps
+!            POBB1EST5= PART OF S/L BUFFER FOR SST MODEL ERROR
 !            POBB1TS5 = PART OF S/L BUFFER FOR Ts
 !            POBB1WS5 = PART OF S/L BUFFER FOR Ws
 !            POBB1SN5 = PART OF S/L BUFFER FOR SNOW
@@ -92,6 +95,7 @@
 !     96-02-20 L. Isaksen  : NFLEV --> NFLEVG
 !     97-02-20 B. Urban    : added arrays for surface climatology (CANARI)
 !     97-05-26 F.Taillefer : add DL and DM arrays for wind treatment
+!     97-10-10 F.Taillefer : add model errors (used in CANARI only)
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,
@@ -99,7 +103,8 @@
      &            NDGSAH   ,NDGENH
       USE YOMDPHY  , ONLY : NVCLIV
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LCANARI  ,LELAM    ,LRPLANE  ,LMESSP
+      USE YOMCT0   , ONLY : LCANARI  ,LELAM    ,LRPLANE  ,LMESSP   ,
+     &            LCASIG
       USE YOMCST   , ONLY : RPI
       USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,R4JP
       USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
@@ -122,7 +127,10 @@
       REAL, INTENT(IN) :: POBB1Q5  (KASLB1,NFLDOBB1,NOBB1)
       REAL, INTENT(IN) :: POBB1LW5 (KASLB1,NFLDOBB1,NOBB1)
       REAL, INTENT(IN) :: POBB1CC5 (KASLB1,NFLDOBB1,NOBB1)
+      REAL, INTENT(IN) :: POBB1EZ5 (KASLB1,NFLDOBB1,NOBB1)
+      REAL, INTENT(IN) :: POBB1EH5 (KASLB1,NFLDOBB1,NOBB1)
       REAL, INTENT(IN) :: POBB1SP5 (KASLB1,NFLDOBB1,NOBB1)
+      REAL, INTENT(IN) :: POBB1EST5(KASLB1,NFLDOBB1,NOBB1)
       REAL, INTENT(IN) :: POBB1TS5 (KASLB1,NFLDOBB1,NOBB1)
       REAL, INTENT(IN) :: POBB1WS5 (KASLB1,NFLDOBB1,NOBB1)
       REAL, INTENT(IN) :: POBB1SN5 (KASLB1,NFLDOBB1,NOBB1)
@@ -152,6 +160,9 @@
       REAL, INTENT(OUT) :: PSLV    (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLT    (KPROMB,NFLEVG)
       REAL, INTENT(OUT) :: PSLQ    (KPROMB,NFLEVG)
+      REAL, INTENT(OUT) :: PSLEZ   (KPROMB,NFLEVG)
+      REAL, INTENT(OUT) :: PSLEH   (KPROMB,NFLEVG)
+      REAL, INTENT(OUT) :: PSLEST  (KPROMB)
       REAL, INTENT(OUT) :: PSLSP   (KPROMB)
       REAL, INTENT(OUT) :: PSLOROG (KPROMB)
       REAL, INTENT(OUT) :: PSLTS   (KPROMB)
@@ -240,21 +251,21 @@
 
       IF ( LRPLANE ) THEN
         CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,NFLEVG,NDGSAH,NDGENH,
-     &   NDLUN,NDLUX,NDGUN,NDGUX,
-     &   IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,
-     &   PLON,PLAT,ZLEV,
-     &   ZDUM1,IDUM1,IDUM2,ZDUM2,1,1.,
-     &   ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
-     &   ZDVER,ZDUM3,ZIL)
+     &               NDLUN,NDLUX,NDGUN,NDGUX,
+     &               IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
+     &               PLON,PLAT,ZLEV,
+     &               ZDUM1F,ZDUM1H,IDUM1,IDUM2,ZDUM2,1,1.,
+     &               ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
+     &               ZDVER,ZDUM3,ZDVERW,ZHVW,ZIL)
       ELSE
         CALL LASCAW(KASLB1,KPROMB,1,KPROMB,NFLEVG,NDGSAH,NDGENH,
-     &   IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
-     &   R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),
-     &   RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),
-     &   PLON,PLAT,ZLEV,
-     &   ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
-     &   ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
-     &   ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+     &              IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
+     &              R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),
+     &              RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),
+     &              PLON,PLAT,ZLEV,
+     &              ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
+     &              ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
+     &              ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
       ENDIF
 
       DO J1 = 1 , KPROMB
@@ -274,14 +285,14 @@
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
-     &   POBB1U5,PSLU)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
+     &              POBB1U5,PSLU)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDULAT,ZCULA,ZDULON,IL0U,LLTDLX,IDLX,
-     &   POBB1U5,PSLU)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZCULA,ZDULON,IL0U,LLTDLX,IDLX,
+     &              POBB1U5,PSLU)
 
       ENDIF
 
@@ -289,70 +300,70 @@
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
-     &   POBB1V5,PSLV)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
+     &              POBB1V5,PSLV)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDULAT,ZCULA,ZDULON,IL0U,LLTDLX,IDLX,
-     &   POBB1V5,PSLV)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZCULA,ZDULON,IL0U,LLTDLX,IDLX,
+     &              POBB1V5,PSLV)
       ENDIF
 
 !*       1.3.3  TEMPERATURE
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
-     &   POBB1T5,PSLT)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
+     &              POBB1T5,PSLT)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDULAT,ZCULA,ZDULON,IL0U,LLTDLX,IDLX,
-     &   POBB1T5,PSLT)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZCULA,ZDULON,IL0U,LLTDLX,IDLX,
+     &              POBB1T5,PSLT)
       ENDIF
 
 !*       1.3.4  SPECIFIC HUMIDITY
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
-     &   POBB1Q5,PSLQ)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
+     &              POBB1Q5,PSLQ)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDULAT,ZCULA,ZDULON,IL0U,LLTDLX,IDLX,
-     &   POBB1Q5,PSLQ)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZCULA,ZDULON,IL0U,LLTDLX,IDLX,
+     &              POBB1Q5,PSLQ)
       ENDIF
 
 !*       1.3.5  SURFACE PRESSURE (DONE IN THE CONTEXT OF UPPERAIR)
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1SP5,PSLSP)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1SP5,PSLSP)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1SP5,PSLSP)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1SP5,PSLSP)
       ENDIF
 
 !*       1.3.6  OROGRAPHY (HAS TO FOLLOW PS INTERPOLATION)
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1OR5,PSLOROG)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1OR5,PSLOROG)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1OR5,PSLOROG)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1OR5,PSLOROG)
       ENDIF
 
 !*       1.3.7  GEOGRAPHICAL NORTH DIRECTION (ANGLE)
@@ -360,22 +371,22 @@
       IF ( NSTTYP.GT.1 .OR. LELAM ) THEN
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1DL5,PSLDL)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1DL5,PSLDL)
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1DM5,PSLDM)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1DM5,PSLDM)
         ELSEIF (IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1DL5,PSLDL)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1DL5,PSLDL)
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1DM5,PSLDM)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1DM5,PSLDM)
         ENDIF
       ELSE
         PSLDL(:) = 0.
@@ -395,11 +406,11 @@
         IF ( LRPLANE ) THEN
           CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,NFLEVG,NDGSAH,NDGENH,
      &                 NDLUN,NDLUX,NDGUN,NDGUX,
-     &                 IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,
+     &                 IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
      &                 PLON,PLAT,ZLEV,
-     &                 ZDUM1,IDUM1,IDUM2,ZDUM2,1,1.,
+     &                 ZDUM1F,ZDUM1H,IDUM1,IDUM2,ZDUM2,1,1.,
      &                 ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
-     &                 ZDVER,ZDUM3,ZIL)
+     &                 ZDVER,ZDUM3,ZDVERW,ZHVW,ZIL)
         ELSE
           CALL LASCAW(KASLB1,KPROMB,1,KPROMB,NFLEVG,NDGSAH,NDGENH,
      &                IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
@@ -427,70 +438,70 @@
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1TS5,PSLTS)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1TS5,PSLTS)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1TS5,PSLTS)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1TS5,PSLTS)
       ENDIF
 
 !*       1.4.3  SOIL WETNESS
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1WS5,PSLWS)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1WS5,PSLWS)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1WS5,PSLWS)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1WS5,PSLWS)
       ENDIF
 
 !*       1.4.4  SNOW
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1SN5,PSLSN)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1SN5,PSLSN)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1SN5,PSLSN)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1SN5,PSLSN)
       ENDIF
 
 !*       1.4.5  ROUGHNESS LEN.
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1Z05,PSLZ0)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1Z05,PSLZ0)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1Z05,PSLZ0)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1Z05,PSLZ0)
       ENDIF
 
 !*       1.4.6  SKIN RESERVOIR
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1WL5,PSLWL)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1WL5,PSLWL)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1WL5,PSLWL)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1WL5,PSLWL)
       ENDIF
 
 !*       1.5    CONSTANT FIELDS (SAME INTERPOLATION AS FOR
@@ -502,70 +513,70 @@
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1CO5,PSLCORI)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1CO5,PSLCORI)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1CO5,PSLCORI)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1CO5,PSLCORI)
       ENDIF
 
 !*       1.5.3  ALBEDO
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1AL5,PSLALBE)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1AL5,PSLALBE)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1AL5,PSLALBE)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1AL5,PSLALBE)
       ENDIF
 
 !*       1.5.4  EMISSIVITY
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1EM5,PSLEMIS)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1EM5,PSLEMIS)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1EM5,PSLEMIS)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1EM5,PSLEMIS)
       ENDIF
 
 !*       1.5.5  SEA/LAND MASK
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1LS5,PSLLSMA)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1LS5,PSLLSMA)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1LS5,PSLLSMA)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1LS5,PSLLSMA)
       ENDIF
 
 !*       1.5.6  VEGETATION
 
       IF (IWIS.EQ.201) THEN
         CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &   POBB1VG5,PSLVEGE)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1VG5,PSLVEGE)
       ELSEIF (IWIS.EQ.203) THEN
         CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &   IFLDN,IFLDX,NOBB1,
-     &   ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &   POBB1VG5,PSLVEGE)
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &              POBB1VG5,PSLVEGE)
       ENDIF
 
 !*       1.5.7  WATER PRECIPITATION (IF CANARI)
@@ -573,14 +584,14 @@
       IF ( LCANARI ) THEN
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1PW5,PSLPRWA)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1PW5,PSLPRWA)
         ELSEIF (IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1PW5,PSLPRWA)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1PW5,PSLPRWA)
         ENDIF
       ENDIF   
 
@@ -589,14 +600,14 @@
       IF ( LCANARI ) THEN
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1PS5,PSLPRSN)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1PS5,PSLPRSN)
         ELSEIF (IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1PS5,PSLPRSN)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1PS5,PSLPRSN)
         ELSE
           WRITE (UNIT=NULOUT,FMT=999) IWIS
           CALL ENDRUN
@@ -608,14 +619,14 @@
       IF ( LCANARI ) THEN
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1XTS,PSXTS)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1XTS,PSXTS)
         ELSEIF (IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1XTS,PSXTS)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1XTS,PSXTS)
         ELSE
           WRITE (UNIT=NULOUT,FMT=999) IWIS
           CALL ENDRUN
@@ -623,14 +634,14 @@
 
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1XTP,PSXTP)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1XTP,PSXTP)
         ELSEIF (IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1XTP,PSXTP)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1XTP,PSXTP)
         ELSE
           WRITE (UNIT=NULOUT,FMT=999) IWIS
           CALL ENDRUN
@@ -638,14 +649,14 @@
 
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1XWS,PSXWS)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1XWS,PSXWS)
         ELSEIF (IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1XWS,PSXWS)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1XWS,PSXWS)
         ELSE
           WRITE (UNIT=NULOUT,FMT=999) IWIS
           CALL ENDRUN
@@ -653,14 +664,14 @@
 
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1XWP,PSXWP)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1XWP,PSXWP)
         ELSEIF (IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1XWP,PSXWP)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1XWP,PSXWP)
         ELSE
           WRITE (UNIT=NULOUT,FMT=999) IWIS
           CALL ENDRUN
@@ -668,14 +679,14 @@
 
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1XSN,PSXSN)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1XSN,PSXSN)
         ELSEIF (IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1XSN,PSXSN)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1XSN,PSXSN)
         ELSE
           WRITE (UNIT=NULOUT,FMT=999) IWIS
           CALL ENDRUN
@@ -690,42 +701,42 @@
 
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1ARG5,PSLARG)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1ARG5,PSLARG)
         ELSEIF(IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1ARG5,PSLARG)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1ARG5,PSLARG)
         ENDIF
 
 !*       1.6.2  PERCENTAGE OF SAND WITHIN THE SOIL
 
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1SAB5,PSLSAB)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1SAB5,PSLSAB)
         ELSEIF(IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1SAB5,PSLSAB)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1SAB5,PSLSAB)
         ENDIF
 
 !*       1.6.3  RESISTANCE TO EVAPOTRANSPIRATION
 
         IF (IWIS.EQ.201) THEN
           CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &     POBB1HV5,PSLHV)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                POBB1HV5,PSLHV)
         ELSEIF(IWIS.EQ.203) THEN
           CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &     IFLDN,IFLDX,NOBB1,
-     &     ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &     POBB1HV5,PSLHV)
+     &                IFLDN,IFLDX,NOBB1,
+     &                ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                POBB1HV5,PSLHV)
         ENDIF
 
 !*       1.6.4  G*THERMAL ROUGHNESS LENGTH
@@ -733,21 +744,42 @@
         IF (NVCLIV.GE.8) THEN
           IF (IWIS.EQ.201) THEN
             CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,    1,
-     &       IFLDN,IFLDX,NOBB1,
-     &       ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
-     &       POBB1Z0H5,PSLZ0H)
+     &                  IFLDN,IFLDX,NOBB1,
+     &                  ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &                  POBB1Z0H5,PSLZ0H)
           ELSEIF (IWIS.EQ.203) THEN
             CALL LAIDDI(KASLB1,KPROMB,1,KPROMB,    1,
-     &       IFLDN,IFLDX,NOBB1,
-     &       ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
-     &       POBB1Z0H5,PSLZ0H)
+     &                  IFLDN,IFLDX,NOBB1,
+     &                  ZDSLAT,ZCSLA,ZDSLON,IL0S,LLTDLX,IDLX,
+     &                  POBB1Z0H5,PSLZ0H)
           ENDIF
         ELSE
           PSLZ0H(:)= 1.
         ENDIF   
       ENDIF   
 
-!*       1.7  CLOUD LIQUID WATER
+!*       1.7    FIELDS FOR MODEL ERRORS STATISTICS (FRENCH OI)
+
+      IF ( LCANARI .AND. LCASIG ) THEN
+
+        CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
+     &              POBB1EZ5,PSLEZ)
+
+        CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,NFLEVG,
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
+     &              POBB1EH5,PSLEH)
+
+        CALL LAIDLI(KASLB1,KPROMB,1,KPROMB,     1,
+     &              IFLDN,IFLDX,NOBB1,
+     &              ZDSLAT,ZDSLON(1,1,1),IL0S(1,1,1),
+     &              POBB1EST5,PSLEST)
+
+      ENDIF
+
+!*       1.8  CLOUD LIQUID WATER
 
 !   *** WARNING - LAIDLIC HAS TO BE CALLED AFTER CALL TO LASCAW
 !                 FOR LINEAR INTERPOLATION
@@ -757,7 +789,7 @@
      &             ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
      &             POBB1LW5,PSLCLW)
 
-!*       1.8  CLOUD COVER
+!*       1.9  CLOUD COVER
 
       CALL LAIDLIC(KASLB1,KPROMB,1,KPROMB,NFLEVG,
      &             IFLDN,IFLDX,NOBB1,

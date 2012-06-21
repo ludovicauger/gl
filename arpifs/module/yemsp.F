@@ -8,28 +8,24 @@
 
 ! -   MEAN VALUES OF THE WIND COMPONENTS
 
-      REAL,ALLOCATABLE:: SPA1(:,:) 
-      REAL,ALLOCATABLE:: SPUB(:) 
-      REAL,ALLOCATABLE:: SPVB(:) 
+      REAL,ALLOCATABLE,TARGET :: SPA1(:,:) 
 
 ! -   TRAJECTORY
 
-      REAL,ALLOCATABLE:: SP5A1(:,:) 
-      REAL,ALLOCATABLE:: SP5UB(:) 
-      REAL,ALLOCATABLE:: SP5VB(:) 
+      REAL,ALLOCATABLE,TARGET :: SP5A1(:,:) 
 
 ! -   STARTING POINT OF MINIMIZATION
 
-      REAL,ALLOCATABLE:: SP7A1(:,:) 
-      REAL,ALLOCATABLE:: SP7UB(:) 
-      REAL,ALLOCATABLE:: SP7VB(:) 
+      REAL,ALLOCATABLE,TARGET :: SP7A1(:,:) 
 
+! -   Splitting of the array SPA1,SP5A1,SP7A1
 
-
-
-! -   
-
-
+      REAL,POINTER:: SPUB(:) 
+      REAL,POINTER:: SPVB(:) 
+      REAL,POINTER:: SP5UB(:) 
+      REAL,POINTER:: SP5VB(:) 
+      REAL,POINTER:: SP7UB(:) 
+      REAL,POINTER:: SP7VB(:) 
 
 !     ------------------------------------------------------------------
       END MODULE YEMSP

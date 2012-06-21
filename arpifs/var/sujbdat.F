@@ -51,6 +51,7 @@
 !     96-05-05 L. Isaksen : Adapted for Message Passing
 !     96-10-15 J. Derber : statistical balance configuration
 !     96-11-11 F. Bouttier : GSA files for statistical balance
+!     97-11-13 JN.Thepaut  : Correction of spectra at DMN (Not to be merged !)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -62,7 +63,7 @@
      &    PCOVD(KLEV,KLEV,0:KNUMB-1), PCOVQ(KLEV,KLEV,0:KNUMB-1)
 
 !        file-specific data
-      PARAMETER (JP31=31)
+      PARAMETER (JP31=27)
       REAL,ALLOCATABLE :: ZFCOVTPS(:,:,:),ZFCOVUM(:,:,:),ZFCOVD(:,:,:),
      &                    ZFCOVQ(:,:,:)  ,ZFCOVP (:,:,:)
 !        binary file-specific data
@@ -77,10 +78,14 @@
      &        81050.7295463858,84936.5648868736,88504.5447966652,
      &        91715.5783330924,94530.5714477347,96910.4264751780,
      &        98816.0413682563,100208.3086177721,101048.1137332381,
-     &        101325.,0.,0.,0.,0./)
+     &        101325./)
 !     Define pressure levels (ZP32), of stat-files
 !     Hard-coded unfortunately, because the information is not
 !     available on the binary NONSEP93 stat-files themselves.
+!     + define functions to correct the spectra
+      INTEGER IN0(NFLEVG+1), IN1(NFLEVG+1)
+      REAL    ZFN0(NFLEVG+1), ZFN1(NFLEVG+1), ZFN(NFLEVG+1)
+!
 !     REAL , DIMENSION(JP31+1) :: ZP32=(/
 !    &    1000.0,3000.0,5000.0,7000.0,9007.9,11066.,13240.,
 !    &    15579.,18115.,20865.,23833.,27015.,30405.,33989.,37755.,
@@ -400,6 +405,59 @@
           ENDIF
         ENDIF
       ENDIF
+!
+!          3.2.2 Correction to the spectra at M.F.
+!
+! Verrue en attendant mieux/Waiting for something better...
+
+
+        DO JLE=1,NFLEVG+1
+          IN0(JLE)=15
+          ZFN0(JLE)=0.35
+          IN1(JLE)=100
+          ZFN1(JLE)=1.
+        ENDDO
+
+        IN0(NFLEVG+1)=15
+        ZFN0(NFLEVG+1)=0.35
+
+        IN1(1)=8
+        ZFN1(1)=.12
+        IN1(2)=8
+        ZFN1(2)=.23
+        IN1(3)=8
+        ZFN1(3)=.21
+
+        DO JN=0,NSMAX
+        IN=MAX(1,JN)
+
+          DO JLE=1,NFLEVG+1
+            IF(IN.GE.IN0(JLE))THEN
+              ZFN(JLE)=( FLOAT(IN)/FLOAT(IN0(JLE)) )**
+     &           (ALOG(ZFN0(JLE))/ALOG(FLOAT(NSMAX)/FLOAT(IN0(JLE))))
+            ELSE
+              ZFN(JLE)=1.
+            ENDIF
+            IF(IN.GE.IN1(JLE))THEN
+              ZFN(JLE)=ZFN(JLE)*( FLOAT(IN)/FLOAT(IN1(JLE)) )**
+     &           (ALOG(ZFN1(JLE))/ALOG( FLOAT(NSMAX)/FLOAT(IN1(JLE))))
+            ENDIF
+          ENDDO
+
+          DO J2=1,NFLEVG+1
+            DO J1=1,NFLEVG+1
+              PCOVTPS(J1,J2,JN)=PCOVTPS(J1,J2,JN)/SQRT(ZFN(J1)*ZFN(J2))
+            ENDDO
+          ENDDO
+          DO J2=1,NFLEVG
+            DO J1=1,NFLEVG
+              PCOVP(J1,J2,JN)=PCOVP(J1,J2,JN)/SQRT(ZFN(J1)*ZFN(J2))
+              PCOVD(J1,J2,JN)=PCOVD(J1,J2,JN)/SQRT(ZFN(J1)*ZFN(J2))
+              PCOVQ(J1,J2,JN)=PCOVQ(J1,J2,JN)/SQRT(ZFN(J1)*ZFN(J2))
+            ENDDO
+          ENDDO
+        ENDDO
+
 
 !          3.3 Adjust standard dev of Ps and T so that the vertical SIGAM
 !           integral integrates to zero on the interval Ps to top of
@@ -437,15 +495,15 @@
             ENDDO
           ENDDO
         ENDDO
-      ENDIF
 
 !          3.4 Reset q correlations to zero in the stratosphere (above 100hPa)
 
 !     ILV100 has been precomputed in SUPRECOV
-      DO J1=1,ILV100
-        PCOVQ(J1,J1+1:NFLEVG,:)=0.
-        PCOVQ(J1+1:NFLEVG,J1,:)=0.
-      ENDDO
+        DO J1=1,ILV100
+          PCOVQ(J1,J1+1:NFLEVG,:)=0.
+          PCOVQ(J1+1:NFLEVG,J1,:)=0.
+        ENDDO
+      ENDIF
 
 !------------------------------------------------------------------------
 

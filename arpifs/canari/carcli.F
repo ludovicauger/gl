@@ -18,7 +18,7 @@
       USE YOMCT0   , ONLY : CNMEXP
       USE YOMCST   , ONLY : RDAY
       USE YOMPHY   , ONLY : LSOLV
-      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+      USE YOMRIP   , ONLY : NINDAT
       USE YOMSP    , ONLY : SPOR
 
       IMPLICIT LOGICAL (L)
@@ -34,9 +34,10 @@
       IF (.NOT.LSOLV) RETURN
 ! condition 2 : premier jour et premier reseau du mois courant
       IJOUR= NDD(NINDAT)
-      IF (IJOUR.GT.1 .OR. NSSSSS.GT.0) RETURN
+      IF (IJOUR.GT.1) RETURN
 ! condition 3 : disponibilite du fichier clim du mois courant
       CLCLIM= 'ICMSH'//CNMEXP(1:4)//'CLIM'
+      LLEX= .FALSE.
       INQUIRE(FILE=CLCLIM,EXIST=LLEX)
       IF (.NOT.LLEX) THEN
         WRITE(UNIT=NULOUT,FMT='(
@@ -51,7 +52,10 @@
       WRITE(UNIT=NULOUT,FMT='(
      &     '' MISE A JOUR DES CHAMPS DESCRIPTIFS DE LA VEGETATION'',/,
      &     '' ---------------------------------------------------'')')
+      LLFIRST=.FALSE.
       LLINOR=.FALSE.
+      LLSPOR=.FALSE.
       CALL SUGRIDF(LLFIRST,6,SPOR,LLINOR,LLSPOR)
+
       RETURN
       END SUBROUTINE CARCLI

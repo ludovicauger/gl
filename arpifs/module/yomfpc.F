@@ -1,5 +1,7 @@
       MODULE YOMFPC
 
+
+
       USE PARFPOS
 
       IMPLICIT NONE
@@ -58,6 +60,16 @@
 !     NFP3TH : useful dimension of RFP3TH
 !     NFP3PV : useful dimension of RFP3PV
 !     NFP3S  : useful dimension of NRFP3S
+!     LFPSPLIT:.TRUE. if split of fpos-postprocessing of dynamic fields
+!     NFPSPLIT: number of dynamic fields to be postprocessed at a time
+!     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
+!     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
+!     NFPTRSPLIT: ptr to actual postprocessing package of dyn. fields
+!
+!     LFPNHPD : .TRUE. if pp of NH pressure departure is requested   
+!     LFPNHVD : .TRUE. if pp of NH vertical divergence is requested
+!     LFPNHVW : .TRUE. if pp of NH true vertical velocity is requested   
+
 
 ! === SCIENTIFIC VARIABLES ===
 
@@ -104,14 +116,15 @@
 !     FPBL   : Critical Thickness of PBL
 !     RFPCORR: Critical orography difference for correcting surface
 !              temperature through standart profile.
+!     RFPCSAB: Critical sand percentage difference for computing relative 
+!              soil moisture in ISBA
+!     RFPCD2 : Critical soil depth difference for computing relative
+!              soil moisture in ISBA
 !     RFPMXZ : Non-critical maximum difference between interpolated
 !              orography and output orography.
-
-!     LFPSPLIT:.TRUE. if split of fpos-postprocessing of dynamic fields
-!     NFPSPLIT: number of dynamic fields to be postprocessed at a time
-!     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
-!     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
-!     NFPTRSPLIT: ptr to actual postprocessing package of dyn. fields
+!     NFPLNPR : 0 => conventional formulation of (delta P), i.e. ln(P(l)/P(l-1))
+!               1 => formulation of (delta P) used in non hydrostatic model,
+!                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1))
 
 !     NKORR2: control variable for correction of interpolated fields
 !             after interpolations.
@@ -163,6 +176,7 @@
       INTEGER MFP3DYN 
       INTEGER MFP2DYN 
       INTEGER NFPTRSPLIT 
+      INTEGER NFPLNPR
       INTEGER NKORR2 
       REAL WSXI 
       REAL WDXI 
@@ -171,6 +185,8 @@
       REAL WCXO 
       REAL FPBL 
       REAL RFPCORR 
+      REAL RFPCSAB
+      REAL RFPCD2
       REAL RFPMXZ 
       LOGICAL LFPBACK 
       LOGICAL LFPSPEC 
@@ -190,5 +206,8 @@
       LOGICAL LFPCNT 
       LOGICAL LASQ 
       LOGICAL LFPSPLIT 
+      LOGICAL LFPNHPD
+      LOGICAL LFPNHVD
+      LOGICAL LFPNHVW
 !     ------------------------------------------------------------------
       END MODULE YOMFPC

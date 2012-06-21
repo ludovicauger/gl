@@ -7,7 +7,7 @@
       USE YOMOP    , ONLY : NASPIO
       USE YOMMPG   , ONLY : NPOSSP
       USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LOUTPUT
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPRINTLEV
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMMPI   , ONLY : MREALT
 
@@ -47,6 +47,7 @@
 !     Modifications.
 !     --------------
 !        95-xx-xx : Original
+!        Modified : 97-12-08 R. El Khatib NPRINTLEV
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -83,9 +84,10 @@
             IF((NPROC.GT.1).AND.(IDEST.NE.MYPROC))THEN
               CALL MPE_SEND(ZSPEC,ILEN,MREALT,IDEST,ITAG,0,0,0,IERR)
               IF (IERR.LT.0) CALL ABOR1('DISSPEC0 : ERROR IN MPE_SEND')
-              IF (LOUTPUT)
-     &        WRITE(NULOUT,*) 'DISSPEC0 : send spectral field',
+              IF (NPRINTLEV.EQ.2) THEN
+                WRITE(NULOUT,*) 'DISSPEC0 : send spectral field',
      &        ' to ',IDEST,', tag ',ITAG,', len ',ILEN
+              ENDIF
             ENDIF
           ENDIF
         ENDDO
@@ -104,9 +106,10 @@
               CALL MPE_RECV(PSPEC,ILEN,MREALT,ISEND,ITAG,0,
      &                      0,0,ILENR,ISENDER,ITAGR,IERR)
               IF (IERR.LT.0) CALL ABOR1('DISSPEC0 : ERROR IN MPE_RECV')
-              IF (LOUTPUT)
-     &        WRITE(NULOUT,*) 'DISSPEC0 : recv spectral field',
+              IF (NPRINTLEV.EQ.2) THEN
+                WRITE(NULOUT,*) 'DISSPEC0 : recv spectral field',
      &        ' from ',ISENDER,' tag ',ITAGR,' len ',ILENR
+              ENDIF
               IF (ILENR.NE.ILEN) THEN
                 CALL ABOR1('DISSPEC0: INVALID RECEIVE MESSAGE LENGHT')
               ENDIF

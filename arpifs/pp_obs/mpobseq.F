@@ -1,16 +1,16 @@
       SUBROUTINE MPOBSEQ(
      &  KPROMB,KPROMBMP,KOBTYP,
      &  PSLU     ,PSLV     ,PSLT     ,PSLQ     ,
-     &  PSLCLW   ,PSLCC    ,
-     &  PSLSP    ,
+     &  PSLCLW   ,PSLCC    ,PSLEZ    ,PSLEH    ,
+     &  PSLSP    ,PSLEST   ,
      &  PSLTS    ,PSLWS    ,PSLSN    ,PSLZ0    ,PSLWL ,
      &  PSLCORI  ,PSLALBE  ,PSLEMIS  ,PSLLSMA  ,
      &  PSLVEGE  ,PSLPRWA  ,PSLPRSN  ,PSLARG   ,PSLSAB,
      &  PSLHV    ,PSLZ0H   ,PSLOROG  ,PSLDL    ,PSLDM ,
      &  PSLXTS   ,PSLXWS   ,PSLXWP   ,PSLXSN   ,PSLXTP, 
      &  PSLUMP   ,PSLVMP   ,PSLTMP   ,PSLQMP   ,
-     &  PSLCLWMP ,PSLCCMP  ,
-     &  PSLSPMP  ,
+     &  PSLCLWMP ,PSLCCMP  ,PSLEZMP  ,PSLEHMP  ,
+     &  PSLSPMP  ,PSLESTMP ,
      &  PSLTSMP  ,PSLWSMP  ,PSLSNMP  ,PSLZ0MP  ,PSLWLMP ,
      &  PSLCORIMP,PSLALBEMP,PSLEMISMP,PSLLSMAMP,
      &  PSLVEGEMP,PSLPRWAMP,PSLPRSNMP,PSLARGMP ,PSLSABMP,
@@ -20,6 +20,7 @@
 !**** *MPOBSEQ* Message passing of obs.eq.
 
 !     Purpose :  Exchange GOM arrays
+!     -------
 !     Interface : CALL MPOBSEQ(..)
 !     ---------
 
@@ -41,15 +42,16 @@
 !     Modifications :
 !     -------------
 !     95-12-08 M.Hamrud    Original
+!     96-12-01 M.Hamrud    4-D var
 !     97-02-22 B. Urban    Added PSLXTS,PSLXWS,PSLXWP,PSLXSN,PSLXTP and
 !                            PSLXTSMP,PSLXWSMP,PSLXWPMP,PSLXSNMP,PSLXTPMP
 !                            (surface climatology for Canari)
 !     97-06-02 F.Taillefer Adds DL and DM arrays
+!     97-10-10 F.Taillefer Adds model errors arrays (for Canari)
 !    -------------------------------------------------------------------
-!     96-12-01 M.Hamrud 4-D var
 
       USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCT0   , ONLY : NPROC    ,LCANARI
+      USE YOMCT0   , ONLY : NPROC    ,LCANARI  ,LCASIG
       USE YOMLUN   , ONLY : NULERR
       USE YOMPHY   , ONLY : LSOLV
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
@@ -72,6 +74,9 @@
       REAL, INTENT(IN) :: PSLQ    (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLCLW  (KPROMB,NFLEVG)
       REAL, INTENT(IN) :: PSLCC   (KPROMB,NFLEVG)
+      REAL, INTENT(IN) :: PSLEZ   (KPROMB,NFLEVG)
+      REAL, INTENT(IN) :: PSLEH   (KPROMB,NFLEVG)
+      REAL, INTENT(IN) :: PSLEST  (KPROMB)
       REAL, INTENT(IN) :: PSLSP   (KPROMB)
       REAL, INTENT(IN) :: PSLTS   (KPROMB)
       REAL, INTENT(IN) :: PSLWS   (KPROMB)
@@ -104,6 +109,9 @@
       REAL, INTENT(OUT) :: PSLQMP  (KPROMBMP,NFLEVG)
       REAL, INTENT(OUT) :: PSLCLWMP(KPROMBMP,NFLEVG)
       REAL, INTENT(OUT) :: PSLCCMP (KPROMBMP,NFLEVG)
+      REAL, INTENT(OUT) :: PSLEZMP (KPROMBMP,NFLEVG)
+      REAL, INTENT(OUT) :: PSLEHMP (KPROMBMP,NFLEVG)
+      REAL, INTENT(OUT) :: PSLESTMP(KPROMBMP)
       REAL, INTENT(OUT) :: PSLSPMP (KPROMBMP)
       REAL, INTENT(OUT) :: PSLTSMP (KPROMBMP)
       REAL, INTENT(OUT) :: PSLWSMP (KPROMBMP)
@@ -130,8 +138,8 @@
       REAL, INTENT(OUT) :: PSLXSNMP  (KPROMBMP)
       REAL, INTENT(OUT) :: PSLXTPMP  (KPROMBMP)
 
-      REAL ZBUFS(MAXSENDOBS*(6*NFLEVG+6+12+5)) ! Send buffer
-      REAL ZBUFR(MAXRECVOBS*(6*NFLEVG+6+12+5)) ! Recieve buffer
+      REAL ZBUFS(MAXSENDOBS*(8*NFLEVG+7+12+5)) ! Send buffer
+      REAL ZBUFR(MAXRECVOBS*(8*NFLEVG+7+12+5)) ! Recieve buffer
 
 !    -------------------------------------------------------------------
 !*       0.  BUFFER LENGTHS.
@@ -224,6 +232,16 @@
             ZBUFS(IBP+8) = PSLDM  (IOBS)
             IBP = IBP+8
 
+            IF (LCANARI.AND.LCASIG) THEN
+!            Copy model error if asked in Canari
+              DO JLEV = 1,NFLEVG
+                ZBUFS(IBP+0*NFLEVG+JLEV) = PSLEZ(IOBS,JLEV)
+                ZBUFS(IBP+1*NFLEVG+JLEV) = PSLEH(IOBS,JLEV)
+              ENDDO
+              IBP = IBP+2*NFLEVG
+              ZBUFS(IBP+1) =  PSLEST(IOBS)
+              IBP=IBP+1
+            ENDIF
             IF (LCANARI) THEN
 !            Precipitations and surface climatology for Canari
               ZBUFS(IBP+1) = PSLPRWA(IOBS)
@@ -340,6 +358,17 @@
             PSLDLMP  (IOBS) = ZBUFR(IBP+7)
             PSLDMMP  (IOBS) = ZBUFR(IBP+8)
             IBP = IBP+8
+
+            IF (LCANARI.AND.LCASIG) THEN
+!            Copy model error if asked in Canari
+              DO JLEV = 1,NFLEVG
+                PSLEZMP(IOBS,NFLEVG) = ZBUFR(IBP+JLEV)
+                PSLEHMP(IOBS,NFLEVG) = ZBUFR(IBP+NFLEVG+JLEV)
+              ENDDO
+              IBP = IBP+2*NFLEVG
+              PSLESTMP(IOBS) = ZBUFR(IBP+1)
+              IBP=IBP+1
+            ENDIF
             IF (LCANARI) THEN
               PSLPRWAMP(IOBS) = ZBUFR(IBP+1)
               PSLPRSNMP(IOBS) = ZBUFR(IBP+2)
@@ -398,6 +427,14 @@
         PSLLSMAMP(IOBS) = PSLLSMA(IOBSL)
         PSLVEGEMP(IOBS) = PSLVEGE(IOBSL)
 
+        IF (LCANARI.AND.LCASIG) THEN
+!        Model errors for Canari
+          DO JLEV = 1,NFLEVG
+            PSLEZMP(IOBS,JLEV) = PSLEZ(IOBSL,JLEV)
+            PSLEHMP(IOBS,JLEV) = PSLEH(IOBSL,JLEV)
+          ENDDO
+          PSLESTMP(IOBS) = PSLEST(IOBSL)
+        ENDIF
         IF (LCANARI) THEN
 !        Precipitations and surface climatology for Canari
           PSLPRWAMP(IOBS) = PSLPRWA(IOBSL)
@@ -419,8 +456,3 @@
 !    ------------------------------------------------------------------
       RETURN
       END SUBROUTINE MPOBSEQ
-
-
-
-
-

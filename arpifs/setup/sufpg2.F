@@ -1,7 +1,7 @@
       SUBROUTINE SUFPG2(KFPRGP,PFPLA,PFPLO,PFPGM,PFPNORX,PFPNORY)
 !-----------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
+      USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : LELAM    ,LRPLANE
       USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDLSUR   ,NDGUN    ,
      &            NDGUX    ,NDLUN    ,NDLUX
@@ -12,7 +12,7 @@
       USE YOMFPG   , ONLY : NFPRGRI  ,RFPMU    ,RFPDX    ,RFPDY    ,
      &            NFPTTYP  ,NFPROTEQ ,NFPSOTRP ,NFPGIV0  ,FPMUCEN  ,
      &            FPLOCEN  ,FPSTRET  ,FPBETA   ,FPLONR   ,FPLATR   ,
-     &            FPLON0   ,FPLAT0   ,FPRPK
+     &            FPLON0   ,FPLAT0   ,FPRPK    ,LFPOSHOR
       USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
       USE YOMCST   , ONLY : RPI      ,RA
       USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,
@@ -67,6 +67,8 @@
 !     --------------
 !        970304 ORIGINAL from previous SUFPG
 !        9703   K. YESSAD: parallelisation of FULL-POS.
+!        971013 R. El Khatib : Use LFPOSHOR
+!               + Rotation matrix may include the division by map factor
 #endif
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -210,7 +212,7 @@
         ZFCLOCEN = COS(FPLOCEN)
         ZFSLOCEN = SIN(FPLOCEN)
         CALL TRACARE(ZFPMU,ZFPSLO,ZFPCLO,ZGESLAT,ZGESLAM,ZGECLAM,KFPRGP,
-     &                     ZFSLACEN,ZFCLACEN,ZFSLOCEN,ZFCLOCEN,FPSTRET,
+     &               ZFSLACEN,ZFCLACEN,ZFSLOCEN,ZFCLOCEN,FPSTRET,
      &               NFPTTYP)
 
         CALL SUGENORD(NFPTTYP,KFPRGP,FPSTRET,FPMUCEN,FPLOCEN,
@@ -286,7 +288,7 @@
 
 !       3.1 LIMITED AREA CASE
 
-      IF (LELAM.AND.CFPFMT.NE.'MODEL') THEN
+      IF (LELAM.AND.LFPOSHOR) THEN
 
 !       3.1.1 Set up model geometry 
 !             (fill YEMGGCM to enable the use of EGGDIR/EGGRVS ; 
@@ -348,9 +350,9 @@
           ZDIF2 = ABS(ZDIF1 - Z2PI)
           ZDIF3 = ABS(ZRVLAT(J)-ZGELAT(J))
           IF ((ZDIF1.GT.ZEGG.AND.ZDIF2.GT.ZEGG).OR.ZDIF3.GT.ZEGG) THEN
-            WRITE(NULERR,*) ' EGGDIR >> ', J, ' : ZGELAM, ZGELAT = ',
+            WRITE(NULOUT,*) ' EGGDIR >> ', J, ' : ZGELAM, ZGELAT = ',
      &                      ZGELAM(J),ZGELAT(J)
-            WRITE(NULERR,*) ' EGGRVS >> ', J, ' : ZGELAM, ZGELAT = ',
+            WRITE(NULOUT,*) ' EGGRVS >> ', J, ' : ZGELAM, ZGELAT = ',
      &                      ZRVLAM(J),ZRVLAT(J)
             IERR=IERR+1
           ENDIF
@@ -379,7 +381,7 @@
 
 !       3.2 GLOBAL CASE
 
-      ELSEIF (.NOT.LELAM.AND.CFPFMT.NE.'MODEL') THEN
+      ELSEIF (.NOT.LELAM.AND.LFPOSHOR) THEN
 
 !       3.2.1 Relative output coordinates
 
@@ -421,9 +423,9 @@
         DEALLOCATE(ZFPNX2)
         DEALLOCATE(ZFPNY2)
 
-!       3.3 TRIVIAL CASE (CFPFMT='MODEL' ... will become obsolete later)
+!       3.3 NO ACTUAL INTERPOLATIONS
 
-      ELSEIF (CFPFMT.EQ.'MODEL') THEN
+      ELSE
 
         IF (LELAM) THEN
           IPTR=0
@@ -458,7 +460,7 @@
 !*       4. OUTPUT POINTS AT GEOGRAPHICAL POLES
 !           -----------------------------------
 
-      IF (CFPFMT.NE.'MODEL') THEN
+      IF (LFPOSHOR) THEN
 
 !       Here it is considered for the time being that LALON grid cannot 
 !       be a rotated grid
@@ -541,10 +543,10 @@
 
             IF (IERR.EQ.1) THEN
 !             No way out !
-              WRITE(NULERR,*) 'AN OUTPUT POINT AT A GEOGRAPHICAL POLE !'
-              WRITE(NULERR,*) 'THIS MAKES WIND TO BE UNCOMPUTABLE '
-              WRITE(NULERR,*) 'CHANGE THE GEOMETRY TO AVOID SUCH A'
-              WRITE(NULERR,*) 'SINGULAR POINT'
+              WRITE(NULOUT,*) 'AN OUTPUT POINT AT A GEOGRAPHICAL POLE !'
+              WRITE(NULOUT,*) 'THIS MAKES WIND TO BE UNCOMPUTABLE '
+              WRITE(NULOUT,*) 'CHANGE THE GEOMETRY TO AVOID SUCH A'
+              WRITE(NULOUT,*) 'SINGULAR POINT'
               CALL ABOR1
      &     (' SUFPG2: AN OUTPUT POINT AT A GEOGRAPHICAL POLE')
             ELSE
@@ -603,6 +605,19 @@
       IF (ALLOCATED(ZSLAT))  DEALLOCATE(ZSLAT)
       IF (ALLOCATED(ZSLAM))  DEALLOCATE(ZSLAM)
       IF (ALLOCATED(ZCLAM))  DEALLOCATE(ZCLAM)
+
+
+
+!*       5. COMPOSE ROTATION AND OUTPUT MAP FACTOR IF GAUSSIAN GRID IN OUTPUT
+!           -----------------------------------------------------------------
+
+        IF ((CFPFMT.EQ.'GAUSS').OR.
+     &      (CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
+          DO J = 1, KFPRGP
+            PFPNORX(J)=PFPNORX(J)/PFPGM(J)
+            PFPNORY(J)=PFPNORY(J)/PFPGM(J)
+          ENDDO
+        ENDIF
 
 !-----------------------------------------------------------------------
       RETURN

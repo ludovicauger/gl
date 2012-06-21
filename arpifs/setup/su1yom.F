@@ -53,7 +53,7 @@
 !                                   + prints 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEV
+      USE YOMDIM   , ONLY : NFLEVG
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMCT0   , ONLY : NCONF    ,LCRAYPVP ,LSIMOB   ,LELAM
       USE YOMCT0B  , ONLY : LECMWF
@@ -77,7 +77,7 @@
 #include "sugridf.h"
       END INTERFACE
 
-      REAL :: ZSPUB(1:NFLEV), ZSPVB(1:NFLEV)
+      REAL :: ZSPUB(1:NFLEVG), ZSPVB(1:NFLEVG)
 
 !      -----------------------------------------------------------------
 
@@ -106,7 +106,7 @@
               CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
             ENDIF
             IF (LELAM) THEN
-              DO JLEV = 1, NFLEV
+              DO JLEV = 1, NFLEVG
                 SPUB(JLEV) = ZSPUB(JLEV)
                 SPVB(JLEV) = ZSPVB(JLEV)
               ENDDO

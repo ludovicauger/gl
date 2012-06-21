@@ -529,6 +529,8 @@
 
 !     11-04-97: utilisation de NTVGLA (M. Deque)
 !     11-05-97: rayt FMR gele         (M. Deque)
+!     03-12-97: Appel a APLPAR modifie pour le gel 
+!               de l'eau du sol (E. Bazile)
 
 
 
@@ -594,6 +596,7 @@
       REAL PTS(KLON)
       REAL PWL(KLON)
       REAL PWP(KLON)
+      REAL ZWPI(KLON)
       REAL PWS(KLON)
       REAL PHV(KLON)
       REAL PTC(KLON)
@@ -672,6 +675,7 @@
       REAL PFEVV(KLON)
       REAL PFLWSP(KLON)
       REAL PFONTE(KLON)
+      REAL ZFGEL(KLON)
       REAL PFPLCL(KLON,0:KLEV)
       REAL PFPLCN(KLON,0:KLEV)
       REAL PFPLSL(KLON,0:KLEV)
@@ -1141,7 +1145,7 @@
      &   Z_U    , Z_V     , Z_T    , Z_Q    , Z_QI   , Z_QL   , Z_SV   ,
      &   Z_CP   , Z_CVGQ  , Z_R    , Z_KOZO , Z_SGST , Z_NEBH ,
      &   Z_SNS  , Z_ALBNS , Z_RHONS,
-     &   Z_TP   , Z_TS    , Z_WL   , Z_WP   , Z_WS   , Z_HV   , Z_TC   ,
+     &   Z_TP   , Z_TS    , Z_WL   , Z_WP   , ZWPI, Z_WS, Z_HV, Z_TC   ,
      &   Z_WC   , Z_VERVEL, Z_EMTD , Z_EMTU , Z_TRSO , Z_CLON , Z_SLON ,
      &   Z_ALBF , Z_ALBSF , Z_EMISF, Z_GETRL, Z_ITM  , Z_VEG0 ,
      &   Z_GZ0F , Z_GZ0RLF, Z_VRLAN,
@@ -1167,7 +1171,7 @@
      &   Z_C1    ,Z_C2     ,Z_CT    ,Z_EMIS  ,Z_FCHSP ,Z_FCLL  ,
      &  Z_FCLN  ,
      &   Z_FCS   ,Z_FEVL   ,Z_FEVN  ,Z_FEVV  ,Z_FTR   ,Z_FLWSP ,
-     &  Z_FONTE ,
+     &  Z_FONTE , ZFGEL,
      &   Z_FRSODS,Z_FRSOPS ,Z_FRSOPT,Z_FRTHDS,Z_GZ0   ,Z_NEIJ  ,
      &  Z_VEG   ,
      &   Z_QS    ,
@@ -1189,7 +1193,7 @@
      & PU    , PV     , PT    , PQ    , PQI   , PQL   , PSV   ,
      & PCP   , PCVGQ  , PR    , PKOZO , PSGST , PNEBH ,
      & PSNS  , PALBNS , PRHONS,
-     & PTP   , PTS    , PWL   , PWP   , PWS   , PHV   , PTC   ,
+     & PTP   , PTS    , PWL   , PWP   , ZWPI, PWS   , PHV   , PTC   ,
      & PWC   , PVERVEL, PEMTD , PEMTU , PTRSO , PCLON , PSLON ,
      & PALBF , PALBSF , PEMISF, PGETRL, PITM  , PVEG0 ,
      & PGZ0F , PGZ0RLF, PVRLAN,
@@ -1207,6 +1211,7 @@
      & PQW    ,PRH     ,PTW    ,PALB   ,PCD    ,PCDN   ,PCH    ,
      & PC1    ,PC2     ,PCT    ,PEMIS  ,PFCHSP ,PFCLL  ,PFCLN  ,
      & PFCS   ,PFEVL   ,PFEVN  ,PFEVV  ,PFTR   ,PFLWSP ,PFONTE ,
+     & ZFGEL  ,
      & PFRSODS,PFRSOPS ,PFRSOPT,PFRTHDS,PGZ0   ,PNEIJ  ,PVEG   ,
      & PQS    ,
      & PQSATS ,PRUISL  ,PRUISP ,PRUISS ,PUCLS  ,PVCLS  ,PTCLS  ,

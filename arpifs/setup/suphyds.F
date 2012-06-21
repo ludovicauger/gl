@@ -11,7 +11,7 @@
      &            NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVRADF   ,
      &            NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,
      &            NVCLIX
-      USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV
+      USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL
       USE YOEPHY   , ONLY : LEPHYS
       USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,NGRBSTL1 ,
      &            NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,NGRBCP   ,NGRBSF   ,
@@ -96,6 +96,8 @@
 !        EB and DG    : 94-10-07 implementation of ISBA
 !        H. Douville  : 95-01-13 Snow parameterization
 !        J. Bidlot    : 97-06-12 wave field definition
+!        E. Bazile    : 97-11-18 Soil freezing (LFGEL)
+!        C. Madeira   : 97-07-23 ISBA Fields in FULL-POS
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -234,14 +236,22 @@
         NRESVRGB(1)   = NGRBSTL1
         CRESVR(2)  =   'SURFRESERV.EAU  '
         NRESVRGB(2)   = NGRBSWL1
+        IF(LMPHYS .AND. LSOLV.AND.(NVRS.GE.3)) THEN
+          CRESVR(3)='SURFRESERV.INTERC'
+          NRESVRGB(3)=NGRBSRC
+	  IF(LFGEL.AND.(NVRS.GE.4)) THEN
+	    CRESVR(4)='SURFRESERV.GLACE'
+	    NRESVRGB(4)= -999
+          ENDIF
+        ENDIF
         CSOILB(1,1)=   'PROFTEMPERATURE '
         NSOILBGB(1,1) = NGRBSTL2
         CSOILB(1,2) =  'PROFRESERV.EAU  '
         NSOILBGB(1,2) = NGRBSWL2
-        IF(LMPHYS .AND. LSOLV) THEN
-          CSOILB(2,2)='SURFRESERV.INTERC'
-          NSOILBGB(2,2)=NGRBSRC
-        ENDIF
+	IF(LMPHYS .AND. LSOLV.AND.LFGEL.AND.(NVSO.GE.3)) THEN
+          CSOILB(1,3)=   'PROFRESERV.GLACE'
+          NSOILBGB(1,3) = -999 
+	ENDIF
         IF(LSOLV.AND.NCSS.GT.2)THEN
           CSOILB(2,1) =  'LEV3TEMPERATURE '
           NSOILBGB(2,1) = NGRBSTL3
@@ -425,6 +435,13 @@
       IF(LECMWF) THEN
         CVCLIX(7)  ='PROFRESERV.EAU  '
         NVCLIXGB(7)   = NGRBSWL2
+      ELSE
+        IF (NVCLIX.GE.7) THEN
+          CVCLIX(7)  ='SURFPROP.SABLE'
+        ENDIF
+        IF (NVCLIX.GE.8) THEN
+          CVCLIX(8)  ='SURFEPAIS.SOL   '
+        ENDIF
       ENDIF
 
       IF(NVWV.GE.1.AND.NCWV.GE.1) THEN

@@ -51,10 +51,11 @@
 !          - Spectral transforms for transmission coefficients.
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR
+      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR  ,
+     &            LELAM
       USE YOMCST   , ONLY : RA
       USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NCMAX    ,NTCMAX   ,
-     &            NTMAX    ,NUMP     ,NUMCP    ,NUMTP
+     &            NTMAX    ,NUMP     ,NUMCP    ,NUMTP    ,NMSMAX
       USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,
      &            NLACN    ,NLCN     ,NLTN     ,NASN0    ,NASM0    ,
      &            NASM0G   ,NASRN    ,NATM0    ,NVALUE   ,NCVALUE  ,
@@ -70,7 +71,7 @@
 
       IMPLICIT LOGICAL(L)
 
-
+      INTEGER IKNTMP(0:NMSMAX),IKMTMP(0:NSMAX)
       INTEGER ISPINDX(NSEFRE)
 #include "fcdble.h"
 !      -----------------------------------------------------------------
@@ -174,13 +175,15 @@
 !              --------------------------------------------------
 
       ICOUNT=0
-      DO JMLOC=1,NUMP
-        IM = MYMS(JMLOC)
-        DO JN=IM,NTMAX+2
-          ICOUNT=ICOUNT+1
-          REPSNM(ICOUNT)=SNGL(DSQRT(DBLE(JN*JN-IM*IM)/DBLE(4*JN*JN-1)))
+      IF (.NOT.LELAM) THEN
+        DO JMLOC=1,NUMP
+          IM = MYMS(JMLOC)
+          DO JN=IM,NTMAX+2
+           ICOUNT=ICOUNT+1
+           REPSNM(ICOUNT)=SNGL(DSQRT(DBLE(JN*JN-IM*IM)/DBLE(4*JN*JN-1)))
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
       DO JN=-1,NTMAX+3
         RN(JN)=REAL(JN)
@@ -190,115 +193,127 @@
         NLTN(JN)=NTMAX+2-JN
       ENDDO
 
-      IC=1
-      DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
-        DO JN=IM,NSMAX
-          NVALUE(IC  )=JN
-          NVALUE(IC+1)=JN
-          IC=IC+2
-        ENDDO
-      ENDDO
-
-      IF (NGEOCOR.EQ.2.OR.NSTTYP.NE.1.OR.ABS(RSTRET-1.).GE.1.E-14) THEN
+      IF (.NOT.LELAM) THEN
         IC=1
-        DO JMLOC=1,NUMCP
+        DO JMLOC=1,NUMP
           IM=MYMS(JMLOC)
-          DO JN=IM,NCMAX
-            NCVALUE(IC  )=JN
-            NCVALUE(IC+1)=JN
+          DO JN=IM,NSMAX
+            NVALUE(IC  )=JN
+            NVALUE(IC+1)=JN
             IC=IC+2
           ENDDO
         ENDDO
 
-        IC=1
-        DO JMLOC=1,NUMTP
-          IM=MYMS(JMLOC)
-          DO JN=IM,NTMAX
-            NTVALUE(IC  )=JN
-            NTVALUE(IC+1)=JN
-            IC=IC+2
+       IF (NGEOCOR.EQ.2.OR.NSTTYP.NE.1.OR.ABS(RSTRET-1.).GE.1.E-14) THEN
+          IC=1
+          DO JMLOC=1,NUMCP
+            IM=MYMS(JMLOC)
+            DO JN=IM,NCMAX
+              NCVALUE(IC  )=JN
+              NCVALUE(IC+1)=JN
+              IC=IC+2
+            ENDDO
           ENDDO
+
+          IC=1
+          DO JMLOC=1,NUMTP
+            IM=MYMS(JMLOC)
+            DO JN=IM,NTMAX
+              NTVALUE(IC  )=JN
+              NTVALUE(IC+1)=JN
+              IC=IC+2
+            ENDDO
+          ENDDO
+        ENDIF
+
+        DO JN=-1,NTCMAX+2
+          NLTCN(JN)=NTCMAX+2-JN
         ENDDO
-      ENDIF
 
-      DO JN=-1,NTCMAX+2
-        NLTCN(JN)=NTCMAX+2-JN
-      ENDDO
-
-      WRITE(UNIT=NULOUT,FMT='('' NLTN'')')
-      WRITE(UNIT=NULOUT,FMT='(30(1X,I3))')NLTN
-      WRITE(UNIT=NULOUT,FMT='('' NLTCN'')')
-      WRITE(UNIT=NULOUT,FMT='(30(1X,I3))')NLTCN
+        WRITE(UNIT=NULOUT,FMT='('' NLTN'')')
+        WRITE(UNIT=NULOUT,FMT='(30(1X,I3))')NLTN
+        WRITE(UNIT=NULOUT,FMT='('' NLTCN'')')
+        WRITE(UNIT=NULOUT,FMT='(30(1X,I3))')NLTCN
 
 !      -----------------------------------------------------------------
 
 !*       4.    Spectral control variable and state variable relationship
 !              ---------------------------------------------------------
 
-      I=0
-      DO JN=0,NSMAX
-        DO JM=-JN,JN
-          IF (NPROCM(ABS(JM)).EQ.MYSETA) THEN
-            I=I+1
-            IF (JM.LT.0) THEN
-              ISPINDX(I)=NASM0(ABS(JM))+(JN-ABS(JM))*2+1
-            ELSE
-              ISPINDX(I)=NASM0(JM)+(JN-JM)*2
-            ENDIF
-          ENDIF
-        ENDDO
-        NSPNSUM(JN)=I
-      ENDDO
-
-! Global version is needed for control space calculations
-
-      INSM=1
-      DO JM=0,NSMAX
-        NASM0G(JM)=INSM
-        INSM=INSM+(NSMAX+1-JM)*2
-      ENDDO
-
-      IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
-        WRITE(UNIT=NULOUT,FMT='('' NASM0G '')')
-        WRITE(UNIT=NULOUT,FMT='(14(1X,I6))')NASM0G
-      ENDIF
-
-      IF (ICONF.NE.0.AND.ICONF.NE.2) THEN
         I=0
         DO JN=0,NSMAX
           DO JM=-JN,JN
-            I=I+1
-            IF (JM.LT.0) THEN
-              NSPINDXG(I)=NASM0G(ABS(JM))+(JN-ABS(JM))*2+1
-            ELSE
-              NSPINDXG(I)=NASM0G(JM)+(JN-JM)*2
+            IF (NPROCM(ABS(JM)).EQ.MYSETA) THEN
+              I=I+1
+              IF (JM.LT.0) THEN
+                ISPINDX(I)=NASM0(ABS(JM))+(JN-ABS(JM))*2+1
+              ELSE
+                ISPINDX(I)=NASM0(JM)+(JN-JM)*2
+              ENDIF
             ENDIF
           ENDDO
+          NSPNSUM(JN)=I
         ENDDO
-      ENDIF
+
+! Global version is needed for control space calculations
+
+        INSM=1
+        DO JM=0,NSMAX
+          NASM0G(JM)=INSM
+          INSM=INSM+(NSMAX+1-JM)*2
+        ENDDO
+
+        IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
+          WRITE(UNIT=NULOUT,FMT='('' NASM0G '')')
+          WRITE(UNIT=NULOUT,FMT='(14(1X,I6))')NASM0G
+        ENDIF
+
+        IF (ICONF.NE.0.AND.ICONF.NE.2) THEN
+          I=0
+          DO JN=0,NSMAX
+            DO JM=-JN,JN
+              I=I+1
+              IF (JM.LT.0) THEN
+                NSPINDXG(I)=NASM0G(ABS(JM))+(JN-ABS(JM))*2+1
+              ELSE
+                NSPINDXG(I)=NASM0G(JM)+(JN-JM)*2
+              ENDIF
+            ENDDO
+          ENDDO
+        ENDIF
 
 ! Relationship between control variable space and global spectral space
 ! Also used for spectral nudging data extraction
 
-      IF ((ICONF.NE.0.AND.ICONF.NE.2).OR.LNUDG) THEN
-        I=0
-        DO JMLOC=1,NUMP  
-          IM=MYMS(JMLOC)
-          DO JN=IM,NSMAX
-            I=I+1
-            NVAINDX(I)=NASM0G(IM)+(JN-IM)*2
-            I=I+1
-            NVAINDX(I)=NASM0G(IM)+(JN-IM)*2+1
+        IF ((ICONF.NE.0.AND.ICONF.NE.2).OR.LNUDG) THEN
+          I=0
+          DO JMLOC=1,NUMP  
+            IM=MYMS(JMLOC)
+            DO JN=IM,NSMAX
+              I=I+1
+              NVAINDX(I)=NASM0G(IM)+(JN-IM)*2
+              I=I+1
+              NVAINDX(I)=NASM0G(IM)+(JN-IM)*2+1
+            ENDDO
           ENDDO
-        ENDDO
-      ENDIF
+        ENDIF
 
 !  Define imaginary m=0 positions.
 
-      DO JN=0,NSMAX
-        NSPZERO(JN)=1+JN*2+1
-      ENDDO
+        DO JN=0,NSMAX
+          NSPZERO(JN)=1+JN*2+1
+        ENDDO
+
+      ELSE  ! lam case
+         CALL ELLIPS(NSMAX,NMSMAX,IKNTMP,IKMTMP)
+         I=0
+         DO JN=0,NSMAX
+           DO JM=0,IKMTMP(JN)
+              IF (NPROCM(JM).EQ.MYSETA) I=I+4
+           ENDDO
+           NSPNSUM(JN)=I
+         ENDDO
+      ENDIF
 
 !  Correspondance between NSMAX- and NTMAX- spectral arrays
 
@@ -330,7 +345,7 @@
       IF(LLP)WRITE(IU,9) 'NSPINDX  ',SIZE(NSPINDX  ),SHAPE(NSPINDX  )
  9    FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-      NSPINDX(1:ISEFRE)=ISPINDX(1:ISEFRE)
+      IF (.NOT.LELAM) NSPINDX(1:ISEFRE)=ISPINDX(1:ISEFRE)
 
 ! Filter for spectral geopotential fields in the linear grid case
 

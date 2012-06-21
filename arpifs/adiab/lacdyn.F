@@ -4,15 +4,15 @@
      &                 ,PVIDT9,PSPT9 ,PTT9L ,PTT9M ,PSPDT9L,PSPDT9M      
      &                 ,PSPT9L,PSPT9M,PRES9
      &                 ,PEDOTT9, PUNLT9, PVNLT9, PTNLT9, PSPNLT9
-     &                 ,PSVDNLT9,PSPDNLT9,PYNLT9
+     &                 ,PSVDNLT9,PSPDNLT9,PYNLT9,PLHU9 , PLHV9
      &                 ,PUT0  ,PVT0  ,PTT0  ,PQT0
      &                 ,PLT0  ,PIT0  ,PAT0  ,PO3T0
      &                 ,PSVT0 ,PSVDT0,PSPDT0,PVIDT0,PSPT0
      &                 ,PTT0L ,PTT0M ,PSPDT0L,PSPDT0M,PSPT0L,PSPT0M
      &                 ,PRES0 ,PRES0F,PKAP  ,PDELP9
      &                 ,PLNPR0,PLNPR9,PALPH0,PRRED0,PRTR0
-     &                 ,PDELP0,PRDELP,PEVEL ,PVVEL ,PSGRTL,PSGRTM
-     &                 ,PGPHL ,PGPHM ,PGRAWL,PGRAWM,PWW0
+     &                 ,PDELP0,PRDELP,PEVEL ,PVVEL ,PSGRTL,PSGRTM,PEVT
+     &                 ,PGPHL ,PGPHM ,PGRAWL,PGRAWM,PLHU0 ,PLHV0
      &                 ,PGM   ,PRCORI,POMVRL,POMVRM,PSQM2
      &                 ,PRATAX,PRATAH,POROG ,POROGL,POROGM
      &                 ,POROGLL,POROGMM,POROGLM
@@ -113,6 +113,8 @@
 !          PSVDNLT9- nonlinear term in d_hat-equn at t-dt    (input/output)
 !          PSPDNLT9- nonlinear term in P_hat-equn at t-dt    (input/output)
 !          PYNLT9  - nonlinear term in Y-corr. s.-i. at t-dt (input/output)
+!          PLHU9   - half-level u-wind at t-dt                               
+!          PLHV9   - half-level v-wind at t-dt                               
 !          PUT0    - U-component of the wind at t.
 !          PVT0    - V-component of the wind at t.
 !          PTT0    - temperature at t.
@@ -147,6 +149,7 @@
 !          PRDELP  - 1/PDELP0 at t.
 !          PEVEL   - ETADOT dP/dETA at t.
 !          PVVEL   - w/P a t.
+!          PEVT    - ETADOT dP/dETA at the top at t.
 !          PSGRTL  - zonal component of the pressure force
 !                    (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force.
@@ -154,7 +157,8 @@
 !          PGPHM   - half-level meridional geopotential gradient.
 !          PGRAWL  - half-level g* zonal gradient of vertical velocity w.
 !          PGRAWM  - half-level g* meridional gradient of vertical velocity w.
-!          PWW0    - wind interpolation weights to half-levels.
+!          PLHU0   - half-level u-wind at t                               
+!          PLHV0   - half-level v-wind at t                               
 !          PGM     - map factor.
 !          PRCORI  - Coriolis parameter 2.OMEGA .
 !          POMVRL  - zonal component of 2.OMEGA vectoriel R.
@@ -456,6 +460,10 @@
 !        Modified OCT 1996 by K. YESSAD:
 !          - Eulerian treatment of orography for T eqn: SLNI scheme.
 !          - Removal of variable uncentering.
+!        Modified JULY 1997 by P. Le Moigne:
+!          - Dimensioning of OROGLL, OROGLM, OROGMM to KPROMNH
+!        Modified November 1997 by R. Bubnova:  
+!          - half-level wind computation moved up to CPG
 !  ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -485,6 +493,8 @@
       REAL PSPT9L(KPROMA)
       REAL PSPT9M(KPROMA)
       REAL PRES9(KPROMA,0:NFLEVG)
+      REAL PLHU9(KPROMNH,0:NFLEVG)
+      REAL PLHV9(KPROMNH,0:NFLEVG)
 !     t quantities.
       REAL PUT0(KPROMA,NFLEVG)
       REAL PVT0(KPROMA,NFLEVG)
@@ -507,6 +517,8 @@
       REAL PSPT0M(KPROMA)
       REAL PRES0(KPROMA,0:NFLEVG)
       REAL PRES0F(KPROMA,NFLEVG)
+      REAL PLHU0(KPROMNH,0:NFLEVG)
+      REAL PLHV0(KPROMNH,0:NFLEVG)
 !     other t-dt (PDELP9) and t quantities.
       REAL PKAP(KPROMA,NFLEVG)
       REAL PDELP9(KPROMA,0:NFLEVG+1)
@@ -519,13 +531,13 @@
       REAL PRDELP(KPROMA,NFLEVG)
       REAL PEVEL(KPROMA,0:NFLEVG)
       REAL PVVEL(KPROMA,NFLEVG)
+      REAL PEVT (KPROMA)
       REAL PSGRTL(KPROMA,NFLEVG)
       REAL PSGRTM(KPROMA,NFLEVG)
       REAL PGPHL(KPROMNH,0:NFLEVG)
       REAL PGPHM(KPROMNH,0:NFLEVG)
       REAL PGRAWL(KPROMNH,0:NFLEVG)
       REAL PGRAWM(KPROMNH,0:NFLEVG)
-      REAL PWW0(KPROMNH,NFLEVG)
 !     geographical quantities.
       REAL PGM   (KPROMA)
       REAL PRCORI(KPROMA),POMVRL(KPROMA),POMVRM(KPROMA)
@@ -533,7 +545,7 @@
       REAL PRATAX(KPROMA),PRATAH(KPROMA)
       REAL POROG(KPROMA)
       REAL POROGL(KPROMA),POROGM(KPROMA)
-      REAL POROGLL(KPROMA),POROGMM(KPROMA),POROGLM(KPROMA)
+      REAL POROGLL(KPROMNH),POROGMM(KPROMNH),POROGLM(KPROMNH)
 !     surface quantities.
       REAL PTSOL(KPROMA)
       REAL PQSOL(KPROMA)
@@ -605,15 +617,10 @@
       REAL PVNLT9(KPROMA,NFLEVG,2)
       REAL PTNLT9(KPROMA,NFLEVG,2)
       REAL PSPNLT9(KPROMA,NFLEVG,2)
-      REAL PSVDNLT9(KPROMNH,NFLEVG)
-      REAL PSPDNLT9(KPROMNH,NFLEVG)
+      REAL PSVDNLT9(KPROMNH,NFLEVG,2)
+      REAL PSPDNLT9(KPROMNH,NFLEVG,2)
       REAL PYNLT9(KPROMNH,NFLEVG)
 !     LOCAL ARRAYS:
-!     * computed in GPHLUV:
-      REAL ZLHU0(KPROMNH,0:NFLEVG)
-      REAL ZLHV0(KPROMNH,0:NFLEVG)
-      REAL ZLHU9(KPROMNH,0:NFLEVG)
-      REAL ZLHV9(KPROMNH,0:NFLEVG)
 !     * computed in GNHPDVD:
       REAL ZTNDPD(KPROMNH,NFLEVG)
       REAL ZTNDVD(KPROMNH,NFLEVG)
@@ -648,17 +655,12 @@
 
       IF (LNHDYN) THEN
 
-        CALL GPHLUV(KPROMA,KSTART,KPROF
-     &   ,PUT0  ,PVT0  ,PUT9 ,PVT9             
-     &   ,PLNPR0,PALPH0                        
-     &   ,ZLHU0 ,ZLHV0 ,ZLHU9,ZLHV9,PWW0)      
-
         CALL GNHPDVD(KPROMA,KSTART,KPROF,NFLEVG
      &   ,LSLAG ,LTWOTL,LRPLANE                
      &   ,RG,SIDPHI,SITLAF,SIDELP,SIRDEL       
      &   ,PRCORI,PRATAX,PRATAH                 
      &   ,POROGL,POROGM,POROGLL,POROGMM,POROGLM
-     &   ,PUT0,PVT0,ZLHU0,ZLHV0,PUT9,PVT9,ZLHU9,ZLHV9
+     &   ,PUT0,PVT0,PLHU0,PLHV0,PUT9,PVT9,PLHU9,PLHV9
      &   ,PVIDT0,PEVEL,PVVEL,PRDELP,PLNPR0,PLNPR9,PRES0F
      &   ,PRTR0,PRRED0,PSPDT0,PSVDT0,PTT9,PSVDT9        
      &   ,PKAP,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM  
@@ -786,7 +788,7 @@
 
         IYLAG=3
         CALL LATTEY(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,IYLAG
-     &   ,ZBT,NSTEP,LTWOTL
+     &   ,ZBT,NSTEP,LTWOTL,XIDT
      &   ,NODEC,ZESGP,ZESGM,ZESGA
      &   ,ZD3Y0,ZD3Y9,PYNLT9,ZYL0,PYL9,ZYL99,PYT1)
 

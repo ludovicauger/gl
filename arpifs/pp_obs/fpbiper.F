@@ -38,7 +38,6 @@
 
 !     EXTERNALS.
 !     ----------
-!      ESHFT   ensuring correct results when C+I domain is shifted
 !      ESPLIN  spline extension
 !      ESMOOTH smoothing across to get isotropy.
 
@@ -86,29 +85,13 @@
 !             -----------------------------------------
 
       IF (LDBIX.AND.LDBIY) THEN
-        ISHFTX=KDLUN-1
-        ISHFTY=KDGUN-1
-        IF (ISHFTX.NE.0.OR.ISHFTY.NE.0) THEN
-          DO  JNUBI=1,KNUBI
-            DO  JLAT=1,KDGUX-KDGUN+1
-              DO  JLON=1,KDLUX-KDLUN+1
-                ZGPBI(JLON,JNUBI,JLAT)=ZGPBI(JLON+ISHFTX,JNUBI,JLAT+
-     &           ISHFTY)
-              ENDDO
-            ENDDO
-          ENDDO
-        ENDIF
 
         ZALFA = 0.
-        CALL ESPLIN(1,KDLON,1,KDGL,KDLUX-ISHFTX,KDGUX-ISHFTY,1,
+        CALL ESPLIN(1,KDLON,1,KDGL,KDLUX,KDGUX,1,
      &              KDLON,1,KDGL,KNUBI,ZGPBI,ZALFA,LDBIX,LDBIY)
-        CALL ESMOOTH(1,KDLON,1,KDGL,KDLUX-ISHFTX,KDGUX-ISHFTY,1,
+        CALL ESMOOTH(1,KDLON,1,KDGL,KDLUX,KDGUX,1,
      &               KDLON,1,KDGL,KNUBI,ZGPBI,LDBIX,LDBIY)
 
-        IF (ISHFTX.NE.0.OR.ISHFTY.NE.0) THEN
-          CALL ESHFT(ISHFTX,ISHFTY,ZGPBI,1,KDLON,KNUBI,1,KDGL,KDLON,
-     &     KDGL)
-        ENDIF
       ELSEIF (.NOT.LDBIX.AND..NOT.LDBIY) THEN
         DO  JNUBI=1,KNUBI
           ZSUM=0.

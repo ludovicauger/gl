@@ -46,7 +46,7 @@
 !***                    - QACTEX - CLES DE L'ANALYSE.
 !***                    - QACVEG - CONTROLE DE L'ANALYSE DE SURFACE AVEC ISBA.
 !***
-!*** EXTERNES : FCTVEG - AMSOL - TSL
+!*** EXTERNES : FCTVEG - ACSOL - TSL
 !*** --------
 !***
 !*** ALGORITHME : - INITIALISE LA TEMPERATURE DE SURFACE.
@@ -59,7 +59,7 @@
       USE YOMDIM   , ONLY : NDLUX    ,NPROMA
       USE YOMDPHY  , ONLY : NGP
       USE YOMCST   , ONLY : RPI      ,RTT
-      USE YOMPHY   , ONLY : LSOLV
+      USE YOMPHY   , ONLY : LSOLV    ,LSNV     ,LFGEL
       USE YOMPHY1  , ONLY : SODELX   ,GCONV    ,RD1      ,RTINER   ,
      &            WCRIN    ,WPMX     ,WSMX     ,NTVGLA
       USE YOMGEM   , ONLY : NLOEN
@@ -94,10 +94,10 @@
       REAL PT2INC(KPROMA), PH2INC(KPROMA)
       REAL ZITS(KPROMA), ZITP(KPROMA), ZIWS(KPROMA), ZIWP(KPROMA)
       REAL ZIVEG(KPROMA), ZWFC(KPROMA), ZWWILT(KPROMA)
-      REAL ZWSMX(KPROMA), ZWPMX(KPROMA)
+      REAL ZWSMX(KPROMA), ZWPMX(KPROMA), ZWPI(KPROMA)
       REAL ZC1(KPROMA), ZC2(KPROMA), ZC3(KPROMA)           
-      REAL ZCG(KPROMA), ZCN(KPROMA), ZCT(KPROMA), ZGZ(KPROMA)
-      REAL ZNEIJG(KPROMA), ZNEIJV(KPROMA), ZRHONS(KPROMA), ZWSEQ(KPROMA)
+      REAL ZCG(KPROMA), ZCN(KPROMA), ZCT(KPROMA), ZGZ0R(KPROMA)
+      REAL ZNEIJG(KPROMA), ZNEIJV(KPROMA), ZRHON(KPROMA), ZWSEQ(KPROMA)
 
 #include "fctveg.h"
 
@@ -109,6 +109,7 @@
 !*   1.1  Constantes
 
       ZEPS   = 1.E-13
+      ZEPW   = 1.E-3
       ZECHGU = REAL(NECHGU) * 3600.
 
 !*   1.2  Initialisation des variables intermediaires
@@ -120,14 +121,20 @@
           ZIVEG(JROF) = ANINT(PGP(JROF,MVVIVEG))
         ENDDO
         LLDHMT = .FALSE.
-        CALL AMSOL(IST, IEND, KPROMA, 2,
-     &             PGP(1,MVVARG), PGP(1,MVVD2), PGP(1,MVFZ0F),
-     &             ZGZ, PGP(1,MVFITM), ZIVEG, ZRHONS,
-     &             PGP(1,MVVSAB), PGP(1,MFSNNU0), PGP(1,MTRENU0),
-     &             PGP(1,MVFVEG), PGP(1,MQLINU0), PGP(1,MWRENU0),
+        LLSNV  = LSNV
+        LLFGEL = LFGEL
+        LSNV   = .FALSE.
+        LFGEL  = .FALSE.
+        CALL ACSOL(IST,IEND,KPROMA,
+     &             PGP(1,MVVARG),PGP(1,MVVD2),PGP(1,MVFZ0F),ZGZ0R,
+     &             PGP(1,MVFITM),ZIVEG,ZRHON,PGP(1,MVVSAB),
+     &             PGP(1,MFSNNU0),PGP(1,MTRENU0),PGP(1,MVFVEG),
+     &             PGP(1,MQLINU0),ZWPI,PGP(1,MWRENU0),
      &             LLDHMT,
      &             ZC1, ZC2, ZC3, ZCG, ZCN, ZCT, ZNEIJG, ZNEIJV,
-     &             ZWFC, ZWPMX, ZWSEQ, ZWSMX, ZWWILT)
+     &             ZWFC, ZWPMX, ZWSEQ, ZWSMX, ZWWILT,'ACSOL  ')
+        LSNV  = LLSNV
+        LFGEL = LLFGEL
       ENDIF
 
 !*   1.3  Diagnostics sur les champs du guess
@@ -160,12 +167,15 @@
           ZIWS(IROF) = PGP(IROF,MWRENU0)
           ZIWP(IROF) = PGP(IROF,MQLINU0)
           ZVEG       = PGP(IROF,MVFVEG)
-          ZNEIG      = MAX(0.,PGP(IROF,MFSNNU0)/(PGP(IROF,MFSNNU0)+
-     &     WCRIN))
+          ZNEIG      = MAX(0.,PGP(IROF,MFSNNU0)
+     &                      /(PGP(IROF,MFSNNU0)+WCRIN))
+          IH = 0
+          IDJ= 0
+          ZPRECIP= 0.
+          ZV10M  = 0.
 
 ! analyse de surface ou rappel vers la climatologie, sur terre
-          IF (PGP(IROF,MVFITM).GT.0.5 .AND. (LAEICS.OR.RCLIMCA.GT.0.)) 
-     &     THEN
+          IF (PGP(IROF,MVFITM).GT..5.AND.(LAEICS.OR.RCLIMCA.GT.0.)) THEN
 ! analyse de surface
             IF ( LAEICS ) THEN
 
@@ -174,15 +184,14 @@
 ! conditions locales d'analyse effective des champs de surface
 ! calcul du temps solaire local utile
               IF ( LSOLV ) THEN
+                ZV10M   = SQRT(RU10M5(JLON,JGL)**2+RV10M5(JLON,JGL)**2)
                 ZPRECIP = PGP(IROF,MXTRP20  )+ PGP(IROF,MXTRP20+1)
-     &           + PGP(IROF,MXTRP20+2)+ PGP(IROF,MXTRP20+3)
+     &                  + PGP(IROF,MXTRP20+2)+ PGP(IROF,MXTRP20+3)
                 CALL TSL(IH,IDJ,JLON,JGL)
                 LLLACW = NINT(ZIVEG(IROF)).NE.NTVGLA
-     &           .AND. IH.GT.0 .AND. IDJ.GE.MINDJ
-     &           .AND. SQRT(RU10M5(JLON,JGL)**2+RV10M5(JLON,JGL)**
-     &  2).LT.V10MX
-     &           .AND. ZPRECIP.LE.SPRECIP .AND. PGP(IROF,MXTRP20+
-     &  5).LT.0.
+     &             .AND. IH.GT.0 .AND. IDJ.GE.MINDJ 
+     &             .AND. ZV10M.LT.V10MX .AND. ZPRECIP.LE.SPRECIP
+     &             .AND. PGP(IROF,MXTRP20+5).LT.0.
               ELSE
                 LLLACW = .TRUE.
               ENDIF
@@ -190,8 +199,7 @@
 ! increments de temperature et d'humidite relative a 2m utiles
               ZT2D = PT2INC(IROF)
               IF ( RLISWS.GT.0. .AND. RLISWS.LE.1. ) THEN
-                ZH2D = (1.-RLISWS)*PH2INC(IROF) + RLISWS*RH2HIS(JLON,
-     &           JGL)
+                ZH2D = (1.-RLISWS)*PH2INC(IROF) +RLISWS*RH2HIS(JLON,JGL)
               ELSE
                 ZH2D = PH2INC(IROF)
               ENDIF
@@ -233,12 +241,10 @@
 
 ! coefficients : dependance par rapport aux erreurs d'observation
                   IF ( LSGOBS ) THEN
-                    ZZT = G(SIGH2MO/SIGH2MP(IH,ZVEG),SIGT2MO/
-     &               SIGT2MP(IH))
-     &               / G(SIGH2MR/SIGH2MP(IH,ZVEG),SIGT2MR/SIGT2MP(IH))
-                    ZZH = G(SIGT2MO/SIGT2MP(IH),SIGH2MO/SIGH2MP(IH,
-     &               ZVEG))
-     &               / G(SIGT2MR/SIGT2MP(IH),SIGH2MR/SIGH2MP(IH,ZVEG))
+                    ZZT=G(SIGH2MO/SIGH2MP(IH,ZVEG),SIGT2MO/SIGT2MP(IH))
+     &                / G(SIGH2MR/SIGH2MP(IH,ZVEG),SIGT2MR/SIGT2MP(IH))
+                    ZZH=G(SIGT2MO/SIGT2MP(IH),SIGH2MO/SIGH2MP(IH,ZVEG))
+     &                / G(SIGT2MR/SIGT2MP(IH),SIGH2MR/SIGH2MP(IH,ZVEG))
                   ELSE
                     ZZT=1.
                     ZZH=1.
@@ -246,10 +252,9 @@
 
 ! coefficients : dependance par rapport a la nebulosite
                   IF ( ANEBUL.GT.ZEPS ) THEN
-                    ZPDN = 1.-ANEBUL*(PGP(IROF,MXTRP20+4)/ZECHGU)**
-     &               NNEBUL
+                    ZPDN=1.-ANEBUL*(PGP(IROF,MXTRP20+4)/ZECHGU)**NNEBUL
                   ELSE
-                    ZPDN = 1.
+                    ZPDN=1.
                   ENDIF
 
 ! coefficients : dependance par rapport a la couverture neigeuse
@@ -268,15 +273,17 @@
                   ZCWPT = ZCWPT * ZDW * ZZT * ZPDN * ZPDS
                   ZCWPH = ZCWPH * ZDW * ZZH * ZPDN * ZPDS
 ! limitation eventuelle des increments de T2m et H2m
-                  IF (SIGT2MO.LT.0.) ZT2D = MAX(SIGT2MO,MIN(-SIGT2MO,
-     &             ZT2D))
-                  IF (SIGH2MO.LT.0.) ZH2D = MAX(SIGH2MO,MIN(-SIGH2MO,
-     &             ZH2D))
+! limitation de la valeur absolue des increments 
+                  IF (SIGT2MO.LT.0.)
+     &              ZT2D = MAX(SIGT2MO,MIN(-SIGT2MO,ZT2D))
+                  IF (SIGH2MO.LT.0.)
+     &              ZH2D = MAX(SIGH2MO,MIN(-SIGH2MO,ZH2D))
+! retrait du biais moyen
 ! soustraction du biais moyen si SCOEF(T/H) <> 1
-                  RBIAT(JLON,JGL)=RBIAT(JLON,JGL)*(1.-SCOEFT)+ZT2D*
-     &             SCOEFT
-                  RBIAH(JLON,JGL)=RBIAH(JLON,JGL)*(1.-SCOEFH)+ZH2D*
-     &             SCOEFH
+                  RBIAT(JLON,JGL)= RBIAT(JLON,JGL)*(1.-SCOEFT)
+     &                           +     ZT2D       *  SCOEFT
+                  RBIAH(JLON,JGL)= RBIAH(JLON,JGL)*(1.-SCOEFH)
+     &                           +     ZH2D       *  SCOEFH
                   ZTEFF = ZT2D -  RBIAT(JLON,JGL)
                   ZHEFF = ZH2D -  RBIAH(JLON,JGL)
 ! si le biais courant est inferieur au biais moyen on le met a zero
@@ -295,8 +302,7 @@
 
 ! limitations sur les corrections
 ! pas d'analyse de ws si pas d'evaporation sur sol nu
-                  IF ( PGP(IROF,MXTRP20+5)-PGP(IROF,MXTRP20+6).GE.0. ) 
-     &             THEN
+                  IF (PGP(IROF,MXTRP20+5)-PGP(IROF,MXTRP20+6).GE.0.)THEN
                     ZWSD = 0.
                   ENDIF
 ! analyse de wp limitee pour assurer veg*wwilt <= wp <= SWFC*wfc
@@ -350,7 +356,7 @@
                   ZWPDX = ZWPD
                   IF ( NLISSEW.GE.3 ) THEN
                     ZWPD = .25*( RINCW(JLON,JGL,3) + RINCW(JLON,JGL,2)
-     &               + RINCW(JLON,JGL,1) + ZWPDX             )
+     &                         + RINCW(JLON,JGL,1) + ZWPDX             )
                   ELSE
                     ZWPD = 0.
                   ENDIF   
@@ -367,7 +373,10 @@
                 ZWSA = PGP(IROF,MWRENU0) + ZWSD*RD1*GCONV
                 ZWPA = PGP(IROF,MQLINU0) + ZWPD*PGP(IROF,MVVD2)*GCONV
                 PGP(IROF,MWRENU0) = MAX(0.,MIN(ZWSMX(IROF),ZWSA))
-                PGP(IROF,MQLINU0) = MAX(0.,MIN(ZWPMX(IROF),ZWPA))
+! contenu en eau total minimum
+                ZWPMIN = ZEPW*PGP(IROF,MVVD2)*GCONV
+                PGP(IROF,MQLINU0) = MAX(PGP(IROF,MWRENU0),ZWPMIN,
+     &                                  MIN(ZWPMX(IROF),ZWPA))
 
 !*   2.3  Analyse d'humidite elementaire
 
@@ -414,24 +423,22 @@
             ZCLIM = RCLIMCA /(1.+RCLIMN*ZNEIG)
 ! Rappel de Ts
             ZCLIMCA = RCLIMTS * ZCLIM
-            PGP(IROF,MTRENU0) = (1.-ZCLIMCA)*PGP(IROF,MTRENU0)+ZCLIMCA*
-     &       ZTSC
+            PGP(IROF,MTRENU0) = (1.-ZCLIMCA)*PGP(IROF,MTRENU0)
+     &                        +    ZCLIMCA  *ZTSC
 ! Rappel de Tp
-            ZCLIMCA = RCLIMTP * ZCLIM
-            PGP(IROF,MTSLNU0) = (1.-ZCLIMCA)*PGP(IROF,MTSLNU0)+ZCLIMCA*
-     &       ZTPC
+            ZCLIMCA = RCLIMTP * RCLIMCA
+            PGP(IROF,MTSLNU0) = (1.-ZCLIMCA)*PGP(IROF,MTSLNU0)
+     &                        +    ZCLIMCA  *ZTPC
 ! Rappel de Ws
             ZCLIMCA = RCLIMWS * ZCLIM
-            ZCLIMCA = ZCLIMCA * ZVEG + MIN(1.,RCLIMV*ZCLIMCA) * (1.-
-     &       ZVEG)
-            PGP(IROF,MWRENU0) = (1.-ZCLIMCA)*PGP(IROF,MWRENU0)+ZCLIMCA*
-     &       ZWSC
+            ZCLIMCA = ZCLIMCA* ZVEG + MIN(1.,RCLIMV*ZCLIMCA)* (1.-ZVEG)
+            PGP(IROF,MWRENU0) = (1.-ZCLIMCA)*PGP(IROF,MWRENU0)
+     &                        +    ZCLIMCA  *ZWSC
 ! Rappel de Wp
             ZCLIMCA = RCLIMWP * ZCLIM
-            ZCLIMCA = ZCLIMCA * ZVEG + MIN(1.,RCLIMV*ZCLIMCA) * (1.-
-     &       ZVEG)
-            PGP(IROF,MQLINU0) = (1.-ZCLIMCA)*PGP(IROF,MQLINU0)+ZCLIMCA*
-     &       ZWPC
+            ZCLIMCA = ZCLIMCA* ZVEG + MIN(1.,RCLIMV*ZCLIMCA)* (1.-ZVEG)
+            PGP(IROF,MQLINU0) = (1.-ZCLIMCA)*PGP(IROF,MQLINU0)
+     &                        +    ZCLIMCA  *ZWPC
 
 ! rappel de Sn avec correction eventuelle pour fonte
             IF ( .NOT. LAESNM ) THEN
@@ -444,9 +451,9 @@
 !*   2.5  Rappel de SST, sur mer
 
           ELSEIF ( PGP(IROF,MVFITM).LE.0.5
-     &     .AND. RCLISST.NE.0. .AND. LCLIM ) THEN
+     &           .AND. RCLISST.NE.0. .AND. LCLIM ) THEN
             PGP(IROF,MTRENU0) = (1.-RCLISST)*PGP(IROF,MTRENU0)
-     &       + RCLISST * PGP(IROF,MVXTSC)
+     &                         +   RCLISST  *PGP(IROF,MVXTSC)
             PGP(IROF,MTSLNU0) = PGP(IROF,MTRENU0)
           ENDIF
 

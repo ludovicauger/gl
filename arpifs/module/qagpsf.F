@@ -21,10 +21,10 @@
       REAL,ALLOCATABLE:: RH2M5(:,:) 
       REAL,ALLOCATABLE:: RU10M5(:,:) 
       REAL,ALLOCATABLE:: RV10M5(:,:) 
-      REAL,ALLOCATABLE:: RSGHUM(:,:,:) 
+      REAL,ALLOCATABLE:: RSGHUM(:,:) 
       REAL,ALLOCATABLE:: RCAPER(:,:,:,:) 
-      REAL,ALLOCATABLE:: RSGPHI(:,:,:) 
-      REAL,ALLOCATABLE:: RSGSST(:,:) 
+      REAL,ALLOCATABLE:: RSGPHI(:,:) 
+      REAL,ALLOCATABLE:: RSGSST(:) 
       REAL,ALLOCATABLE:: RH2HIS(:,:) 
 
 !****-------------------------------------------------------------------

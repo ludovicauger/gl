@@ -56,7 +56,6 @@
 #endif
       IMPLICIT LOGICAL(L)
 
-
       CHARACTER CLINDIC*8,CLOCOT*132,CLEBLAN*132
       CHARACTER CLWAG1*3,CLWAG2*4,CLWAG3*19,CLWAG4*8,CLWAG5(3)*9
       CHARACTER CLWAG6(3)*10,CLWAG7(2)*7,CLWAG8(2)*10
@@ -87,10 +86,8 @@
       WRITE (NULOUT,201)
 
 !-----------------------------------------------------------------------
-
 !  - 1 -  Impressions
 !         -----------
-
 
       DO J=1,JPNOTP
         IF ( IOBS(J).LT.0 .OR. IOBS(J).GT.MNBOTP(J) )
@@ -98,13 +95,11 @@
       ENDDO
 
 !  boucle sur les types d'observations
-
       DO J1=1,JPNOTP
-        IF ( IOBS(J1).EQ.0 ) GOTO 106
+        IF ( IOBS(J1).EQ.0 ) CYCLE
         WRITE (NULOUT,202) J1
 
 !  boucle sur les observations
-
         DO J2=1,IOBS(J1)
           CLINDIC       = '99999999'
           IAD           = MOBPNT(MPROTP(J1)+J2)
@@ -129,7 +124,6 @@
           CLOCOT = CLEBLAN
 
 !  impression de la locomotive
-
           CLOCOT(1:5)  = 'Loco '
 
           IONM = INT(ROBSAR(IAD+NCMONM))
@@ -233,7 +227,6 @@
           WRITE (NULOUT,204)
 
 !  impression des wagons
-
           DO J3 = 1 , INBWAG
             CLWAG1 = ' - '
             CLWAG2 = ' -- '
@@ -370,16 +363,13 @@
           WRITE (NULOUT,*) ' '
         ENDDO
 
-  106   continue
       ENDDO
 
       WRITE (NULOUT,206)
 
 !--------------------------------------------------------------------------
-
 !  - 2 -  Formats
 !         -------
-
 
  201  FORMAT(/,6X,25('*'),/,6X,'*    Debut de CAVISO    *',/,6X,
      &       25('*'),/)
@@ -397,6 +387,5 @@
      &       23('*'),/)
 
 !-----------------------------------------------------------------------
-
       RETURN
       END SUBROUTINE CAVISO

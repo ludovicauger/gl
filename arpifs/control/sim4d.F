@@ -95,6 +95,7 @@
 !        F. Bouttier : 96-05-30    : Print iteration index if given
 !        F. Rabier     96-09-25 : no alloc/dealloc of traj when TL option
 !        E. Andersson  97-05-21 : Make iter. counter available in /common/
+!        L. Dragulanescu97-05-23: 3DVAR ALADIN
 !     ----------------------------------------------------------------------
 
 #endif
@@ -271,14 +272,15 @@
         WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS'
         WRITE(NULOUT,*) ' X before filtering'
         IF(LELAM)THEN
-          CALL ESPNORM(0)
+          CALL ESPNORMSM(0)
+!!        CALL EFLTRG
         ELSE
           CALL SPNORM(0)
+          CALL FLTRG
         ENDIF
-        CALL FLTRG
         WRITE(NULOUT,*) ' X after filtering'
         IF(LELAM)THEN
-          CALL ESPNORM(0)
+          CALL ESPNORMSM(0)
         ELSE
           CALL SPNORM(0)
         ENDIF
@@ -341,15 +343,19 @@
      &     .AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND..NOT.LSTABAL) THEN
         WRITE(NULOUT,*) ' SIM4D: Gradient before filtering'
         IF(LELAM)THEN
-          CALL ESPNORM(0)
+          CALL ESPNORMSM(0)
         ELSE
           CALL SPNORM(0)
         ENDIF
         WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS - ADJOINT'
-        CALL FLTRGAD
+        IF (LELAM) THEN
+!!         CALL EFLTRGAD
+        ELSE
+         CALL FLTRGAD
+        ENDIF
         WRITE(NULOUT,*) ' SIM4D: Gradient after filtering'
         IF(LELAM)THEN
-          CALL ESPNORM(0)
+          CALL ESPNORMSM(0)
         ELSE
           CALL SPNORM(0)
         ENDIF
@@ -446,7 +452,7 @@
           LTWANA=.TRUE.
           CALL STEPO('A00000000')
           IF(LELAM)THEN
-            CALL ESPNORM(0)
+            CALL ESPNORMSM(0)
           ELSE
             CALL SPNORM(0)
           ENDIF

@@ -87,6 +87,7 @@
 !        M. Hamrud  :  95-12-15 - Removed call to SUFLFCE
 !        M. Fisher  :  96-04-17 - Moved lots of code into SUINFCE
 !        J.N.Thepaut :  96-11-12 - Read SP7OR and fill SPOR afterwards.
+!        L. Dragulanescu :  97 MAY - ALADIN 3DVAR
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -120,7 +121,7 @@
         CALL SWAP73
         CALL UPSPEC
         IF(LELAM) THEN
-          CALL ESPNORM(0)
+          CALL ESPNORMSM(0)
         ELSE
           CALL SPNORM(0)
         ENDIF
@@ -165,7 +166,7 @@
 !*          spherical harmonics to grid-point space
 
       IF(LELAM) THEN
-        CALL ESPEREE(1,1,SP7SP,ZFIELD,.TRUE.)
+        CALL ESPEREESM(1,1,SP7SP,ZFIELD)
       ELSE
         CALL SPEREESM(1,1,SP7SP,ZFIELD,.FALSE.)
       ENDIF
@@ -186,7 +187,9 @@
 !*    3.    Initialize Forecast error variances.
 !           ------------------------------------
 
-      CALL SUINFCE (ZFIELD)
+      IF (.NOT.LELAM) THEN
+        CALL SUINFCE (ZFIELD)
+      ENDIF
 
 !     ------------------------------------------------------------------
 

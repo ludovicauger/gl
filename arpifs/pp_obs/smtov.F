@@ -36,15 +36,19 @@
 !     95/09/15: Heikki Jarvinen- New CMA-file format
 !     95/09/18: Mats Hamrud    - New CMA format
 !     96/10/21: Erik Andersson - Manage TOVS usage through black list
+!     97/04/17: R.Randriamampianina - ALADIN 3DVAR
 !     ------------------------------------------------------------------
 
       USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NMXSET   ,NMXLEN
+      USE YOMCT0   , ONLY : LELAM
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCMETM   ,NCDTBP   ,
      &            NCDTOC   ,NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB   ,NSETOT
       USE YOMCOCTP , ONLY : NSATEM
       USE YOMLUN   , ONLY : NULERR
+      USE YOMCMHDR , ONLY : NCMTLA
+      USE YOMANCS  , ONLY : RMDI
 
       IMPLICIT LOGICAL (L)
 
@@ -154,22 +158,25 @@
       ITV=0
       ISAME=-999
       DO JTOVS=1,ITOVS
-        IGRP   =IGRPV(IINDEX(JTOVS))
-        ICDTYPE=MOD(IGRP/100,1000)
-        ITV=ITV+1
-        IF (ITV.GT.NMXLEN .OR. IGRP.NE.ISAME) THEN
-          ITV=1
-          ISAME=IGRP
-          NSETOT = NSETOT + 1
-          IF (NSETOT.GT.NMXSET) THEN
-            WRITE(NULERR,'(1X,A,2I5)')
-     &      ' SMTOV: TOO MANY TOVS SETS!, NSETOT,NMXSET: ',NSETOT,NMXSET
-            CALL ABOR1(' SMTOV: TOO MANY TOVS SETS!')
+        IF (.NOT.LELAM.OR.ROBSAR(MOBPNT(JTOVS)+NCMTLA).NE.RMDI) THEN
+          IGRP   =IGRPV(IINDEX(JTOVS))
+          ICDTYPE=MOD(IGRP/100,1000)
+          ITV=ITV+1
+          IF (ITV.GT.NMXLEN .OR. IGRP.NE.ISAME) THEN
+            ITV=1
+            ISAME=IGRP
+            NSETOT = NSETOT + 1
+            IF (NSETOT.GT.NMXSET) THEN
+              WRITE(NULERR,'(1X,A,2I5)')
+     &        ' SMTOV: TOO MANY TOVS SETS!, NSETOT,NMXSET: ',NSETOT,
+     &          NMXSET
+              CALL ABOR1(' SMTOV: TOO MANY TOVS SETS!')
+            ENDIF
           ENDIF
+          MLNSET(NSETOT) = ITV
+          MTYPOB(NSETOT) = NSATEM + ICDTYPE*100
+          MABNOB(ITV,NSETOT) = IOBSV(IINDEX(JTOVS))
         ENDIF
-        MLNSET(NSETOT) = ITV
-        MTYPOB(NSETOT) = NSATEM + ICDTYPE*100
-        MABNOB(ITV,NSETOT) = IOBSV(IINDEX(JTOVS))
       ENDDO
 
 ! -----------------------------------------------------------------

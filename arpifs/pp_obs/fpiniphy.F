@@ -6,12 +6,17 @@
      &            MWRENU0
       USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFGETRL ,
      &            MVFITM   ,MVFVEG   ,MVFVRLAN ,MVFVRLDI ,MVPTPC   ,
-     &            MVXWSC
+     &            MVXWSC   ,MVVIVEG  ,MVVRSMIN ,MVVARG   ,MVVSAB   ,
+     &            MVVD2    ,MVVLAI   ,MVVLAI   ,MVVZ0H   ,MVFZ0RLF ,
+     &            MVFALBSF
       USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNSSW    ,
      &            CNDSW    ,CNCSSW   ,CNCDSW   ,CNSD     ,CNSR     ,
      &            CNAL     ,CNEMIS   ,CNSDOG   ,CNVEG    ,CNACOT   ,
-     &            CNDPAT
+     &            CNDPAT   ,CNIVEG   ,CNRSMIN  ,CNARG    ,CNSAB    ,
+     &            CND2     ,CNLAI    ,CNZ0H    ,CNALSN   ,CNSNDE   ,
+     &            CNBSR    ,CNBAAL
       USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY
+      USE YOMPHY   , ONLY : LSNV
 
 #ifdef DOC
 
@@ -53,6 +58,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
+!        Modified : 96-02-07 R. El Khatib (ISBA Fields in FULL-POS)
 !     ------------------------------------------------------------------
 #endif
 
@@ -79,6 +85,17 @@
      &   .OR.(CFPPHY(JFLD).EQ.CNSDOG.AND.MVFGETRL.EQ.KINDEF)
      &   .OR.(CFPPHY(JFLD).EQ.CNVEG .AND.MVFVEG  .EQ.KINDEF)
      &   .OR.(CFPPHY(JFLD).EQ.CNACOT.AND.MVFVRLAN.EQ.KINDEF)
+     &   .OR.(CFPPHY(JFLD).EQ.CNIVEG.AND.MVVIVEG.EQ.KINDEF)
+     &   .OR.(CFPPHY(JFLD).EQ.CNRSMIN.AND.MVVRSMIN.EQ.KINDEF)
+     &   .OR.(CFPPHY(JFLD).EQ.CNARG.AND.MVVARG.EQ.KINDEF)
+     &   .OR.(CFPPHY(JFLD).EQ.CNSAB.AND.MVVSAB.EQ.KINDEF)
+     &   .OR.(CFPPHY(JFLD).EQ.CND2.AND.MVVD2.EQ.KINDEF)
+     &   .OR.(CFPPHY(JFLD).EQ.CNLAI.AND.MVVLAI.EQ.KINDEF)
+     &   .OR.(CFPPHY(JFLD).EQ.CNZ0H.AND.MVVZ0H.EQ.KINDEF)
+     &   .OR.(CFPPHY(JFLD).EQ.CNALSN.AND..NOT.LSNV)
+     &   .OR.(CFPPHY(JFLD).EQ.CNSNDE.AND..NOT.LSNV)
+     &   .OR.(CFPPHY(JFLD).EQ.CNBSR.AND.MVFZ0RLF.EQ.KINDEF)
+     &   .OR.(CFPPHY(JFLD).EQ.CNBAAL.AND.MVFALBSF.EQ.KINDEF)
      &   .OR.(CFPPHY(JFLD).EQ.CNDPAT.AND.MVFVRLDI.EQ.KINDEF))THEN
           IERR=IERR+1
           CLMARK=CFPPHY(JFLD)//' IS UNDEFINED !'

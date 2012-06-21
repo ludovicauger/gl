@@ -45,6 +45,7 @@
 !                  Full-POS)
 !        Modified: 95-04 by Ph. Dandin - FMR scheme with MF physics.
 !        Modified: 97-05 by M. Deque   - frozen FMR
+!        Modified: 97-08 by D. Giard - case LFSOIL and LSOLV
 !-----------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULNAM
@@ -351,24 +352,25 @@
         IPT=IPT+ILEN
         MRUISP=IPT
         IPT=IPT+ILEN
-        IF (LSOLV) THEN
-          MFEVV =IPT
-          IPT=IPT+ILEN
-          MFTR  =IPT
-          IPT=IPT+ILEN
-          MRUISL=IPT
-          IPT=IPT+ILEN
-        ELSE
-          MFEVV =INDEF
-          MFTR  =INDEF
-          MRUISL=INDEF
-        ENDIF
       ELSE
         MFONTE=INDEF
         MFCHSP=INDEF
         MFLWSP=INDEF
         MRUISS=INDEF
         MRUISP=INDEF
+      ENDIF
+      IF(LFSOIL.AND.LSOLV) THEN
+        ILEN=ILEP
+        MFEVV =IPT
+        IPT=IPT+ILEN
+        MFTR  =IPT
+        IPT=IPT+ILEN
+        MRUISL=IPT
+        IPT=IPT+ILEN
+      ELSE
+        MFEVV =INDEF
+        MFTR  =INDEF
+        MRUISL=INDEF
       ENDIF
       IF(LFSF.OR.LAMIP)THEN
         ILEN=ILEP

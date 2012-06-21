@@ -87,6 +87,12 @@
 
       REAL,POINTER:: SP7D2D(:,:) 
       REAL,POINTER:: SP7SP(:) 
+
+      REAL,POINTER:: SPEVELT1(:) 
+
+      REAL,POINTER:: SP5VELT1(:) 
+
+      REAL,POINTER:: SP7VELT1(:) 
 ! === Boundary conditions ===
       REAL,POINTER:: SPC2D(:,:) 
       REAL,POINTER:: SPOR(:) 

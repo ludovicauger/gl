@@ -131,6 +131,7 @@
 
 
 ! RHYDR0 - upper boundary contition for hydrostatic
+! RTEMRB - tuning temperature for upper radiative b. c. (LRUBC)
 
 ! LADVAMV : if TRUE advect "additional moisture vars" else not
       REAL,ALLOCATABLE:: RDIVOR(:,:) 
@@ -380,6 +381,7 @@
       REAL VESL 
       REAL VESLA 
       REAL RHYDR0 
+      REAL RTEMRB 
       REAL FLCCRI 
       REAL RFREIN 
       REAL REPSM1 

@@ -16,6 +16,9 @@
 !  RDISVE (NFLEV,NSECPL)  : DIFFUSION OF PASSIVE SCALAR VAR.
 !  RDISPE (NSECPL)        : DIFFUSION OF SURFACE PRESSURE
 
+!===========   RADIATIVE      ===================
+!           UPPER BOUNDARY CONDITION
+!  XKCOEF (NSECPL)        : RUBC COEFFICIENT          
 
 
 !=========== SEMI-IMPLICIT    ===================
@@ -53,6 +56,7 @@
       REAL,ALLOCATABLE:: RDIVDE(:,:) 
       REAL,ALLOCATABLE:: RDISVE(:,:) 
       REAL,ALLOCATABLE:: RDISPE(:) 
+      REAL,ALLOCATABLE:: XKCOEF(:) 
       REAL RBELL1 
       REAL RBELL2 
 

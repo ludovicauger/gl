@@ -120,6 +120,7 @@
 !        M. Fisher    : 96-05-10 use OBSV config 'AD' if L131TL=.T.
 !        D. Giard     : 96-05-29 CDCONF(4)='X'
 !        K. YESSAD    : 97-03    parallelisation of FULL-POS.
+!        R. El Khatib : 97-11-27 Full-POS cleanups.
 !     ------------------------------------------------------------------
 #endif
 
@@ -150,6 +151,10 @@
 !              ----------------------
 
       IF (NCONF/100.EQ.1) LLRESP=.FALSE.
+      IF (LFPART2) THEN
+        LLRESP=.FALSE.
+        LLFSCAN=.TRUE.
+      ENDIF
       ZCT=SECOND()-RSTART
       ZWT=TIMEF()/1000. -RTIMEF
       RSTART=RSTART+ZCT
@@ -205,36 +210,40 @@
         IF (LALLOPR) WRITE(NULOUT,9991) 'GDFPBUF  '
       ENDIF
 
-      IF (LFPART2) THEN
-        LLRESP=.FALSE.
-      ENDIF
-      IF (LLRESP) THEN
-        IF (CDCONF(2:2).EQ.'A') THEN
-          IF(.NOT.ALLOCATED(SPA3)) CALL SUALSPA
-          CALL RDSPEC(LFPOS)
-          LLRESP=.FALSE.
-          IF (.NOT.LLVPP) THEN
-            LLFSCAN=.TRUE.
-          ELSE
-            IF (LARPEGEF.AND.NSTOP.GT.0) THEN
-              CALL PKSPECA
-            ENDIF
+!     Prepare for post-processing
+      IF (LFPOS.OR.LLVPP) THEN 
+!       Read model spectral arrays ?  
+        IF (CDCONF(2:2).EQ.'A'.AND.LLRESP) THEN
+          IF(.NOT.ALLOCATED(SPA3)) THEN
+            CALL SUALSPA
           ENDIF
+          CALL RDSPEC(LFPOS)
         ENDIF
-      ENDIF
-      IF (LLVPP) THEN
-        IF(LLFSCAN) THEN
-          CALL WRSPEC
-          IF (NSTOP.GT.0.AND..NOT.LFPART2) THEN
+        IF (CDCONF(2:2).NE.'0'.AND.LLVPP) THEN
+!         Save model spectral arrays
+          IF(LLFSCAN) THEN
+            CALL WRSPEC
+            LLRESP=.TRUE.
+          ENDIF
+!         Pack spectral arrays if in-line vertical post-processing
+          IF (NSTOP.GT.0) THEN
             IF (LARPEGEF) THEN
               CALL PKSPECA
             ELSE
 !             CALL PKSPECG
             ENDIF
           ENDIF
+!         Reset LLFSCAN for next call
           LLFSCAN=.FALSE.
+        ELSEIF (CDCONF(2:2).EQ.'0'.AND..NOT.LLHFP) THEN
+!         Lagged vertical pp =>Reset LLFSCAN/LLRESP for next call
+          LLRESP=.TRUE.
+          LLFSCAN=.TRUE.
+        ELSEIF (.NOT.LLHFP) THEN
+!         Reset LLFSCAN/LLRESP for next call
+          LLRESP=.FALSE.
+          LLFSCAN=.TRUE.
         ENDIF
-        LLRESP=.TRUE.
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -345,7 +354,7 @@
         IF (CDCONF(5:5).EQ.'L'.OR.CDCONF(5:5).EQ.'Y') THEN
           IF (NLENAFPBL.GT.0) THEN
             DEALLOCATE(AFPBUF)
-            IF (LALLOPR) WRITE(NULOUT,9991) 'GAUXBUF  '
+            IF (LALLOPR) WRITE(NULOUT,9991) 'AFPBUF  '
           ENDIF
         ENDIF
         IF (LLVPP) THEN

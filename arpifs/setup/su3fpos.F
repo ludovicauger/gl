@@ -3,7 +3,8 @@
 
       USE YOMCT0   , ONLY : LRPOLE   ,LELAM
       USE YOMDIM   , ONLY : NDGLG    ,NDGSAFPH ,NDGENFPH ,NSMAX    ,
-     &            NCMAX    ,NFPSPD
+     &            NCMAX    ,NFPSPD   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,
+     &            NDGUXG
       USE YOMRFPDS , ONLY : NRFPOS
       USE YOMWFPDS , ONLY : NWFPOS
       USE YOMFPC   , ONLY : NFP3PV
@@ -14,6 +15,7 @@
       USE YOMCST   , ONLY : RPI
       USE YOMMP    , ONLY : NFRSTLOFF
       USE YOMLEG   , ONLY : RLATIG
+      USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 #ifdef DOC
 
@@ -60,6 +62,7 @@
 !        Modified by K. YESSAD:
 !          - Preliminary optimisations necessary for parallelisation.
 !          - Parallelisation of FULL-POS.
+!        C.Fischer: 97-10-23 Plug in SUEHOW1 for Aladin
 
 !     ------------------------------------------------------------------
 #endif
@@ -88,8 +91,14 @@
       LLPOLE=.FALSE.
 
       IF (LELAM) THEN
-        CALL ABOR1(' SU3FPOS : SUEHOW1 NOT YET CODED ')
-!C      CALL SUEHOW1(...)
+        CALL SUEHOW1(NDGLG,
+     &              NDGSAFPH,NDGENFPH,NFRSTLOFF,RPI,
+     &              NLOENG(NDGSAFPH+NFRSTLOFF),
+     &              IBINL,RFPLA,RFPLO,NFPRGPL,
+     &              EDELX,EDELY,
+     &              NDLUNG,NDLUXG,NDGUNG,NDGUXG,
+     &              ILA,ILON,ILONN,ILOS,ILOSS,
+     &              ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
       ELSE
         CALL SUHOW1(LRPOLE,LLPOLE,NDGLG,
      &              NDGSAFPH,NDGENFPH,NFRSTLOFF,R4JP,RPI,
@@ -135,8 +144,8 @@
       IF (ALLOCATED(RFPGM)) DEALLOCATE(RFPGM)
       IF (ALLOCATED(RFPNORX)) DEALLOCATE(RFPNORX)
       IF (ALLOCATED(RFPNORY)) DEALLOCATE(RFPNORY)
-      DEALLOCATE(RFPLA)
-      DEALLOCATE(RFPLO)
+      IF (ALLOCATED(RFPLA)) DEALLOCATE(RFPLA)
+      IF (ALLOCATED(RFPLO)) DEALLOCATE(RFPLO)
 
 !     ------------------------------------------------------------------
 

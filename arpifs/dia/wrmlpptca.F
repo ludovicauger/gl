@@ -6,7 +6,7 @@
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NFTC1    ,NGTC     ,
-     &            NTCPEC2
+     &                      NTCMAX   ,NTCPEC2
       USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,
      &            SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,
      &            SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,
@@ -62,6 +62,7 @@
 !       Original : 93-10-20 (From WRMLPP, separete ARPEGE output)
 !       Modified : 96-11    M.Janiskova (writting transmission coef. 
 !                                        for radiation)
+!       Modified : 97-11-14 correction of writting spectral fields
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -167,8 +168,14 @@
       DO JLEV=1,NFLEVG
         DO JJ=1,NFLEVG
           JL=(JLEV-1)*(NFLEVG+1)+JJ
+          JSE=1
           DO JSP=1,NTCPEC2
-            ZFPDAT(JSP)=SPAC(JL,JSP)
+            IF (JSP.GT.2*(NTCMAX+1)) THEN
+              ZFPDAT(JSP-(NTCMAX+1))= SPAC(JL,JSP)    
+            ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+              ZFPDAT(JSE)=SPAC(JL,JSP)
+              JSE=JSE+1
+            ENDIF                                   
           ENDDO
           WRITE(CLNAME,'(A10,I2.2)') CLARAY1,JJ
           CALL FAIENC(IREP,NTCSR,'S',JLEV,CLNAME,ZFPDAT,
@@ -178,8 +185,14 @@
 
       DO JJ=1,NFLEVG
         JL=NFLEVG*(NFLEVG+1)+JJ
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPAC(JL,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))= SPAC(JL,JSP)    
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPAC(JL,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         WRITE(CLNAME,'(A10,I2.2)') CLARAY2,JJ
         CALL FAIENC(IREP,NTCSR,'S',1,CLNAME,ZFPDAT,
@@ -188,16 +201,28 @@
 
       DO JLEV=1,NFLEVG
         JL=JLEV*NFLEVG+JLEV
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPAC(JL,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))= SPAC(JL,JSP)    
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPAC(JL,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         WRITE(CLNAME,'(A10,I2.2)') CLARAY3,JLEV
         CALL FAIENC(IREP,NTCSR,'S',1,CLNAME,ZFPDAT,
      &             .TRUE.)
       ENDDO
 
+      JSE=1
       DO JSP=1,NTCPEC2
-        ZFPDAT(JSP)=SPAC((NFLEVG+1)*(NFLEVG+1),JSP)
+        IF (JSP.GT.2*(NTCMAX+1)) THEN
+          ZFPDAT(JSP-(NTCMAX+1))=SPAC((NFLEVG+1)*(NFLEVG+1),JSP)         
+        ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+          ZFPDAT(JSE)=SPAC((NFLEVG+1)*(NFLEVG+1),JSP)
+          JSE=JSE+1
+        ENDIF                                   
       ENDDO        
       CALL FAIENC(IREP,NTCSR,'S',1,'COEFMAT.FCOR',ZFPDAT,
      &             .TRUE.)
@@ -206,104 +231,207 @@
 !*       2.2   CODE AND WRITE OUT THE COEFFICIENTS FOR SOLAR RADIATION.
 
       DO JLEV=1,NFLEVG 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAB3C(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAB3C(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAB3C(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'CSB.PARDIF.REFL',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAB4C(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAB4C(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAB4C(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'CSB.DIFFUS.TRANS',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAB6C(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAB6C(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAB6C(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'CSB.DIFFUS.REFL',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAB3N(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAB3N(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAB3N(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'NSB.PARDIF.REFL',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAB4N(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAB4N(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAB4N(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
+
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'NSB.DIFFUS.TRANS',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAB6N(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAB6N(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAB6N(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'NSB.DIFFUS.REFL',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT1C(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT1C(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT1C(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'CST.PARALL.TRANS',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT2C(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT2C(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT2C(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'CST.PARDIF.TRANS',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT3C(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT3C(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT3C(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'CST.PARDIF.REFL',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT4C(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT4C(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT4C(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'CST.DIFFUS.TRANS',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT5C(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT5C(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT5C(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'CST.DIFFUS.REFL',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT1N(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT1N(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT1N(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'NST.PARALL.TRANS',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT2N(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT2N(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT2N(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'NST.PARDIF.TRANS',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT3N(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT3N(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT3N(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'NST.PARDIF.REFL',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT4N(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT4N(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT4N(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'NST.DIFFUS.TRANS',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPRAT5N(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPRAT5N(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPRAT5N(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'NST.DIFFUS.REFL',ZFPDAT,
      &             .TRUE.)
 
+        JSE=1
         DO JSP=1,NTCPEC2
-          ZFPDAT(JSP)=SPCOR(JLEV,JSP)
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            ZFPDAT(JSP-(NTCMAX+1))=SPCOR(JLEV,JSP)          
+          ELSE IF(MOD(JSP,2).EQ.1) THEN                        
+            ZFPDAT(JSE)=SPCOR(JLEV,JSP)
+            JSE=JSE+1
+          ENDIF                                   
         ENDDO
         CALL FAIENC(IREP,NTCSR,'S',JLEV,'CLOUD.CORRECTION',ZFPDAT,
      &             .TRUE.)

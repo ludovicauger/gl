@@ -53,7 +53,7 @@
 !     --------------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA
-      USE YOMCT0   , ONLY : NCONF    ,LTRAJ
+      USE YOMCT0   , ONLY : NCONF    ,LTRAJ    ,LELAM
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
       USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
@@ -149,6 +149,12 @@
 
 !*       2.2  First call to simulator
 !             -----------------------
+!!
+      IF (LELAM) THEN
+        CALL SUALLT
+        CALL SUELLT
+      ENDIF
+!!
       ZF=0.
       INDIC=4
       CALL SIM4D(INDIC,NVADIM,VAZX,ZF,VAZG,0)

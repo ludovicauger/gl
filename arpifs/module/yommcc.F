@@ -36,7 +36,7 @@
 ! LMCC20 = .T.   ===> CONF 923 CALLS INCLIW
 
 ! New conf 923
-! LN923  = .T.   ===> New version : call to INCLIn, n=N923 (1-5)
+! LN923  = .T.   ===> New version : call to INCLIn, n=N923 (1-6)
 
       INTEGER N923 
       LOGICAL LMCC01 

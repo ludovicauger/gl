@@ -2,7 +2,6 @@
 
 
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-      USE YOMCT0B  , ONLY : LECMWF
       USE YOMJG    , ONLY : LNONSEP  ,LSTABAL  ,LJBTEST  ,LJBENER  ,
      &            NJBVERB
       USE YOMLUN   , ONLY : NULOUT
@@ -38,6 +37,7 @@
 !     ---------------
 !     96-02-07 F.Bouttier : write original
 !     96-07-16 F.Bouttier : create stat bal config for John Derber
+!     97-11-13 JN.Thepaut : New Jb at DMN also
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -101,7 +101,7 @@
 
 !     Read data from ad hoc files for model geometry & variables
 !     Also compute the P->(T,Ps) operator when converting covTPs into covP
-      IF ( LECMWF ) THEN
+      IF (CLJBTYPE.EQ.'STABAL96') THEN
         CALL SUJBDAT(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,
      &               SIZE(ZCOVP,1),SIZE(ZCOVP,3))
       ELSE

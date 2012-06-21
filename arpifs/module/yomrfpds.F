@@ -1,5 +1,7 @@
       MODULE YOMRFPDS
 
+
+
       USE PARFPOS
 
       IMPLICIT NONE
@@ -32,10 +34,18 @@
 ! MFPGZ0O: field pointer for output Z0*g
 ! MFPANIO: field pointer for output Anisotropy
 ! MFPDIRO: field pointer for output Direction
+! MFPIVEGO : field pointer for output climatological type of vegetation
+! MFPRSMINO: field pointer for output climatological stomatal minimum resistance
+! MFPARGO  : field pointer for output climatological percentage of clay within soil
+! MFPSABO  : field pointer for output climatological percentage of sand within soil
+! MFPD2O   : field pointer for output climatological root depth
+! MFPLAIO  : field pointer for output climatological leaf area index
+! MFPZ0HO  : field pointer for output climatological roughness length for heat * g
+! MFPBSRO  : field pointer for output climatological Z0 of orography (times g)
+! MFPBAALO : field pointer for output climatological bareground albedo
 
 
       CHARACTER*16 CFPVSO(JPOSVSO) 
-
       INTEGER NFPVSO 
       INTEGER NRFPOS 
       INTEGER MFPGMO 
@@ -58,7 +68,15 @@
       INTEGER MFPGZ0O 
       INTEGER MFPANIO 
       INTEGER MFPDIRO 
-
+      INTEGER MFPIVEGO
+      INTEGER MFPRSMINO
+      INTEGER MFPARGO
+      INTEGER MFPSABO
+      INTEGER MFPD2O
+      INTEGER MFPLAIO
+      INTEGER MFPZ0HO
+      INTEGER MFPBSRO
+      INTEGER MFPBAALO
 
 !     ------------------------------------------------------------------
       END MODULE YOMRFPDS

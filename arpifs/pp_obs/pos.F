@@ -1,31 +1,34 @@
       SUBROUTINE POS(CDCONF,KSTART,KEND,PXLEV,KOPLEV,KXPLEV,
      & PBL,LDQ,LDSNOWI,LDSNOWO,PVAH,PVBH,KFPLEV,PXORO,PTSI,PXTSO,PXTSC,
-     & LDSP,LDMSLP,LDFOL,LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,
-     & LDWIND,LDTEMP,LDGEOP,LDVVEL,LDSHUM,LDRHUM,LDSCVA,
-     & LDLWAT,LDSNOW,LDCLFR,LDTHPW,LDTETA,LDEPTH,LDSTDF,
-     & LDSHDF,LDPOTV,LDWEPV,LDPRES,LDUA01,LDUA02,LDUA03,
-     & LDUA04,LDUA05,LDUA06,LDUA07,LDUA08,LDUA09,LDUA10,LDUA11,LDUA12,
-     & LDUA13,LDUA14,LDUA15,LDUA16,
-     & LDLDIV,LDLVOR,LDHVEL,
-     & PUT0,PVT0,PTT0,PTT0L,PTT0M,PQT0,PVIDT0,PSVT0,PSPT0,PSPT0L,PSPT0M,
-     & PVORT0,PUT0L,PVT0L,PLT0,PIT0,PAT0,PSPD0,PSVD0,POROG,PRCORI,PGM,
+     & LDSP  ,LDMSLP,LDFOL ,LDSU1 ,LDSU2 ,LDSU3 ,LDSU4 ,LDSU5 ,LDWWS ,
+     & LDWIND,LDTEMP,LDGEOP,LDVVEL,LDSHUM,LDRHUM,LDSCVA,LDLWAT,LDSNOW,
+     & LDCLFR,LDTHPW,LDTETA,LDEPTH,LDSTDF,LDSHDF,LDPOTV,LDWEPV,LDPRES,
+     & LDUA01,LDUA02,LDUA03,LDUA04,LDUA05,LDUA06,LDUA07,LDUA08,LDUA09,
+     & LDUA10,LDUA11,LDUA12,LDUA13,LDUA14,LDUA15,LDUA16,LDPDEP,LDVDIV,
+     & LDWVEL,LDLDIV,LDLVOR,LDHVEL,
+     & PUT0  ,PUT0L ,PVIDT0,PVT0  ,PVT0L ,PVORT0,PTT0  ,PTT0L ,
+     & PTT0M ,PQT0  ,PQT0L ,PQT0M ,PLT0  ,PLT0L ,PLT0M ,PIT0  ,
+     & PIT0L ,PIT0M ,PSPT0 ,PSPT0L,PSPT0M,PSVT0 ,PAT0  ,PSPD0 ,
+     & PSVD0 ,POROG ,PRCORI,PGM   ,POROGL,POROGM,
      & KLEVWIND,KLEVTEMP,KLEVGEOP,KLEVVVEL,KLEVSHUM,KLEVRHUM,KLEVSCVA,
      & KLEVLWAT,KLEVSNOW,KLEVCLFR,KLEVTHPW,KLEVTETA,KLEVEPTH,KLEVSTDF,
      & KLEVSHDF,KLEVPOTV,KLEVWEPV,KLEVPRES,KLEVUA01,KLEVUA02,KLEVUA03,
      & KLEVUA04,KLEVUA05,KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,
-     & KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,KLEVUA16,
-     & KLEVDIVE,KLEVVORT,KLEVHVEL,
+     & KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,KLEVUA16,KLEVPDEP,
+     & KLEVVDIV,KLEVWVEL,KLEVDIVE,KLEVVORT,KLEVHVEL,
      & KLVPWIND,KLVPTEMP,KLVPGEOP,KLVPVVEL,KLVPSHUM,KLVPRHUM,KLVPSCVA,
      & KLVPLWAT,KLVPSNOW,KLVPCLFR,KLVPTHPW,KLVPTETA,KLVPEPTH,KLVPSTDF,
      & KLVPSHDF,KLVPPOTV,KLVPWEPV,KLVPPRES,KLVPUA01,KLVPUA02,KLVPUA03,
      & KLVPUA04,KLVPUA05,KLVPUA06,KLVPUA07,KLVPUA08,KLVPUA09,KLVPUA10,
-     & KLVPUA11,KLVPUA12,KLVPUA13,KLVPUA14,KLVPUA15,KLVPUA16,
-     & KLVPDIVE,KLVPVORT,KLVPHVEL,
-     & PUPP,PVPP,PTPP,PQPP,PHI,PHRL,PVVE,PSVPP,PSPPP,PLPP,PIPP,
-     & PAPP,PTHPW,PFOL,PSU01,PSU02,PSU03,PSU04,PSU05,PTETA,PEPTH,PSTDF,
-     & PSHDF,PPOTV,PWEPV,PUAP,PUA01,PUA02,PUA03,PUA04,PUA05,PUA06,
-     & PUA07,PUA08,PUA09,PUA10,PUA11,PUA12,PUA13,PUA14,PUA15,PUA16,
-     & PPDIV,PPVOR,PWIND,PSP,PEXTRA)
+     & KLVPUA11,KLVPUA12,KLVPUA13,KLVPUA14,KLVPUA15,KLVPUA16,KLVPPDEP,
+     & KLVPVDIV,KLVPWVEL,KLVPDIVE,KLVPVORT,KLVPHVEL,
+     & PSP  ,PSPPP,PFOL ,PSU01,PSU02,PSU03,PSU04,PSU05,PWWS ,
+     & PUPP ,PVPP ,PTPP ,PHI  ,PVVE ,PQPP ,PHRL ,PSVPP,PLPP ,PIPP ,
+     & PAPP ,PTHPW,PTETA,PEPTH,PSTDF,PSHDF,PPOTV,PWEPV,PUAP ,PUA01,
+     & PUA02,PUA03,PUA04,PUA05,PUA06,PUA07,PUA08,PUA09,PUA10,PUA11,
+     & PUA12,PUA13,PUA14,PUA15,PUA16,PPDEP,PVDIV,PWVEL,PPDIV,PPVOR,
+     & PWIND,
+     & PEXTRA)
 
 !**** *POS* - post-processing
 
@@ -74,10 +77,11 @@
 !        LDSU3     : .TRUE. if pp of ICAO pressure at jet level
 !        LDSU4     : .TRUE. if pp of ICAO tropopause pressure
 !        LDSU5     : .TRUE. if pp of ICAO tropopause temperature
+!        LDWWS     : .TRUE. if pp of surface vertical velocity
 !        LDWIND    : .TRUE. if pp of wind
 !        LDTEMP    : .TRUE. if pp of temperature
 !        LDGEOP    : .TRUE. if pp of geopotential
-!        LDVVEL    : .TRUE. if pp of vertical velocity
+!        LDVVEL    : .TRUE. if pp of vertical velocity omega
 !        LDSHUM    : .TRUE. if pp of specific humidity
 !        LDRHUM    : .TRUE. if pp of relative humidity
 !        LDSCVA    : .TRUE. if pp of passive scalar
@@ -111,6 +115,9 @@
 !        LDUA14    : .TRUE. if pp of upper air field nr 14
 !        LDUA15    : .TRUE. if pp of upper air field nr 15
 !        LDUA16    : .TRUE. if pp of upper air field nr 16
+!        LDPDEP    : .TRUE. if pp of n.-h. pressure departure 
+!        LDVDIV    : .TRUE. if pp of vertical divergence 
+!        LDWVEL    : .TRUE. if pp of true vertical velocity w
 !   --  model variables ---
 !        PUT0      : zonal wind time t
 !        PVT0      : meridional wind time t
@@ -125,6 +132,7 @@
 !        PAT0      : cloud fraction time t
 !        PSPD0     : Scaled Pressure Departure time t
 !        PSVD0     : Scaled Vertical Divergence time t
+!        PEXTRA    : extra input fields
 !   --  Grid point help arrays
 !        POROG     : Orography
 !        PRCORI    : Coriolis force
@@ -134,14 +142,16 @@
 !        PSPT0L    : surface pressure variable time t
 !        PUT0L     : longitudl gradient of u compenent
 !        PVT0L     : longitudl gradient of v component
+!        POROGL    : orography
 !   --  meridional derivatives ---
 !        PTT0M     : temperature time t
 !        PSPT0M    : surface pressure variable time t
+!        POROGM    : orography
 !   --  output fields vertical dimensionning and level pointers ---
 !        KLEVWIND, KLVPWIND :  wind
 !        KLEVTEMP, KLVPTEMP :  temperature
 !        KLEVGEOP, KLVPGEOP :  geopotential
-!        KLEVVVEL, KLVPVVEL :  vertical velocity
+!        KLEVVVEL, KLVPVVEL :  vertical velocity omega
 !        KLEVSHUM, KLVPSHUM :  specific humidity
 !        KLEVRHUM, KLVPRHUM :  relative humidity
 !        KLEVSCVA, KLVPSCVA :  passive scalar
@@ -174,6 +184,9 @@
 !        KLEVUA14  KLVPUA14 :  Upper air field nr 14
 !        KLEVUA15  KLVPUA15 :  Upper air field nr 15
 !        KLEVUA16  KLVPUA16 :  Upper air field nr 16
+!        KLEVPDEP, KLVPPDEP :  n.-h. pressure departure
+!        KLEVVDIV, KLVPVDIV :  vertical divergence  
+!        KLEVWVEL, KLVPWVEL :  true vertical velocity w
 !        KLEVHVEL, KLVPHVEL :  horizontal velocity
 
 !            OUTPUT (post-processed fields) :
@@ -183,7 +196,7 @@
 !        PQPP      : specific humidity
 !        PHI       : geopotential
 !        PHRL      : relative humidity
-!        PVVE      : vertical velocity
+!        PVVE      : vertical velocity omega
 !        PSVPP     : passiv scalars
 !        PSPPP     : msl pressure
 !        PLPP      : liquid water
@@ -196,6 +209,7 @@
 !        PSU03     : surface field nr 03
 !        PSU04     : surface field nr 04
 !        PSU05     : surface field nr 05
+!        PWWS      : surface vertical velocity
 !        PTETA     : Potential temperature
 !        PEPTH     : Equivalent pot. temperature
 !        PSTDF     : Stretching Deformation
@@ -219,6 +233,9 @@
 !        PUA14     : upper air field nr 14
 !        PUA15     : upper air field nr 15
 !        PUA16     : upper air field nr 16
+!        PPDEP     : n.-h. pressure departure
+!        PVDIV     : vertical divergence 
+!        PVDIV     : true vertical velocity w
 !        PPDIV     : Divergence
 !        PPVOR     : Vorticity
 !        PWIND     : Wind velocity
@@ -264,16 +281,17 @@
 !        Modified 96-02-08 R. El Khatib (Model variable Ps or Log(Ps) instead of Ps)
 !        Modified 97-02-25 R. El Khatib (call PP2DINT for pp of T on PV levels)
 !        Modified 97-06-10 N.Wedi extended the upper air fields used in FPOS
+!    R. El Khatib : 97-06-02  3 NH fields
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPPM     ,
      &            LVOR     ,LUVDER   ,LGPQ     ,LGPL     ,LGPI     ,
      &            LGPA     ,LSPQ     ,LSPL     ,LSPI     ,LSPA
-      USE YOMCT0   , ONLY : LFPART2  ,LNHDYN
+      USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,LSPRT
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP
       USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-      USE YOMCST   , ONLY : RG       ,RATM
+      USE YOMCST   , ONLY : RG       ,RATM     ,RD       ,RV
       USE YOMSTA   , ONLY : RDTDZ1
       USE YOMDPHY  , ONLY : NVEXTR   ,NCEXTR
 
@@ -300,28 +318,30 @@
       INTEGER KLVPUA08(KLEVUA08), KLVPUA09(KLEVUA09), KLVPUA10(KLEVUA10)
       INTEGER KLVPUA11(KLEVUA11), KLVPUA12(KLEVUA12), KLVPUA13(KLEVUA13)
       INTEGER KLVPUA14(KLEVUA14), KLVPUA15(KLEVUA15), KLVPUA16(KLEVUA16)
+      INTEGER KLVPPDEP(KLEVPDEP), KLVPVDIV(KLEVVDIV), KLVPWVEL(KLEVWVEL)
       INTEGER KLVPDIVE(KLEVDIVE), KLVPVORT(KLEVVORT), KLVPHVEL(KLEVHVEL)
 
 !     ==== MODEL VARIABLES  ===
 
-      REAL    PUT0  (NPROMA,NFLEVG),       PVT0  (NPROMA,NFLEVG)
-      REAL    PTT0  (NPROMA,NFLEVG),       PQT0  (NPROMA,NFLEVG)
-      REAL    PLT0  (NPROMA,NFLEVG),       PIT0  (NPROMA,NFLEVG)
-      REAL    PAT0  (NPROMA,NFLEVG)
-      REAL    PSPD0 (NPROMA,NFLEVG),       PSVD0 (NPROMA,NFLEVG)
-      REAL    PVIDT0(NPROMA,NFLEVG),       PVORT0(NPROMA,NFLEVG)
-      REAL    PSVT0 (NPROMA,NFLEVG,NFPASS)
-      REAL    PSPT0 (NPROMA)
+      REAL PUT0  (NPROMA,NFLEVG), PUT0L (NPROMA,NFLEVG) 
+      REAL PVT0  (NPROMA,NFLEVG), PVT0L (NPROMA,NFLEVG)
+      REAL PVIDT0(NPROMA,NFLEVG), PVORT0(NPROMA,NFLEVG)
+      REAL PTT0  (NPROMA,NFLEVG), PQT0  (NPROMA,NFLEVG)
+      REAL PLT0  (NPROMA,NFLEVG), PIT0  (NPROMA,NFLEVG)
+      REAL PTT0L (NPROMA,NFLEVG), PTT0M (NPROMA,NFLEVG)
+      REAL PQT0L (NPROMA,NFLEVG), PQT0M (NPROMA,NFLEVG)
+      REAL PLT0L (NPROMA,NFLEVG), PLT0M (NPROMA,NFLEVG)
+      REAL PIT0L (NPROMA,NFLEVG), PIT0M (NPROMA,NFLEVG)
+      REAL PSPD0 (NPROMA,NFLEVG), PSVD0 (NPROMA,NFLEVG)
+      REAL PAT0  (NPROMA,NFLEVG), PSVT0 (NPROMA,NFLEVG,NFPASS)
+
+      REAL PSPT0(NPROMA), PSPT0L(NPROMA), PSPT0M(NPROMA)
+      REAL POROG(NPROMA), PRCORI(NPROMA), PGM(NPROMA)
+      REAL POROGL(NPROMA),POROGM(NPROMA)
+      REAL PXORO(NPROMA), PXTSO (NPROMA), PXTSC(NPROMA)
+      REAL PTSI (NPROMA)
 
       REAL    PEXTRA(NPROMA,NCEXTR,NVEXTR)
-
-      REAL    PUT0L (NPROMA,NFLEVG),     PVT0L (NPROMA,NFLEVG)
-      REAL    PTT0L (NPROMA,NFLEVG),     PTT0M (NPROMA,NFLEVG)
-      REAL    PSPT0L(NPROMA),           PSPT0M(NPROMA)
-
-      REAL    PXORO(NPROMA), PXTSO(NPROMA), PXTSC(NPROMA), PTSI(NPROMA)
-
-      REAL    POROG(NPROMA), PRCORI(NPROMA), PGM(NPROMA)
 
 !     ==== POST-PROCESSED FIELDS ===
 
@@ -344,11 +364,14 @@
       REAL    PUA13(NPROMA,KLEVUA13),   PUA14(NPROMA,KLEVUA14)
       REAL    PUA15(NPROMA,KLEVUA15),   PUA16(NPROMA,KLEVUA16)
       REAL    PPDIV(NPROMA,KLEVDIVE),   PPVOR(NPROMA,KLEVVORT)
+      REAL    PPDEP(NPROMA,KLEVPDEP),   PVDIV(NPROMA,KLEVVDIV)
+      REAL    PWVEL(NPROMA,KLEVWVEL)
 
       REAL    PSPPP(NPROMA)         ,   PFOL (NPROMA)
       REAL    PSU01(NPROMA)         ,   PSU02(NPROMA)
       REAL    PSU03(NPROMA)         ,   PSU04(NPROMA)
       REAL    PSU05(NPROMA)         ,   PSP  (NPROMA)
+      REAL    PWWS (NPROMA)
 
 !     ==== WORKING ARRAYS FOR INTERPOLATIONS ===
 
@@ -369,23 +392,30 @@
       REAL    ZLNPR (NPROMA,NFLEVG), ZRPRE (NPROMA,NFLEVG)
       REAL    ZRPP  (NPROMA,NFLEVG), ZALPH (NPROMA,NFLEVG)
       REAL    ZRTGR (NPROMA,NFLEVG), ZLNPRT(NPROMA,KOPLEV)
+      REAL    ZOROGL(NPROMA),        ZOROGM(NPROMA)
 
       INTEGER ILEVB(NPROMA,KOPLEV,NPPM)
+      INTEGER ILEVBH(NPROMA,KOPLEV,NPPM,0:1)
       LOGICAL LLBELO(NPROMA,KOPLEV),   LLBLOW(KOPLEV)
       LOGICAL LLBELS(NPROMA,KOPLEV),   LLBLES(KOPLEV)
+      LOGICAL LLBELOH(NPROMA,KOPLEV,0:1), LLBLOWH(KOPLEV,0:1) 
+      LOGICAL LLBELSH(NPROMA,KOPLEV,0:1), LLBLESH(KOPLEV,0:1)
 
-!     ==== LOCAL MODEL VARIABLES  ===
+!     === LOCAL MODEL VARIABLES (full levels, except ZWWT0 : half levels) ==
 
       REAL    ZUT0  (NPROMA,0:NFLEVG),    ZVT0  (NPROMA,0:NFLEVG)
       REAL    ZTT0  (NPROMA,0:NFLEVG),    ZQT0  (NPROMA,0:NFLEVG)
       REAL    ZLT0  (NPROMA,0:NFLEVG),    ZIT0  (NPROMA,0:NFLEVG)
-      REAL    ZAT0  (NPROMA,0:NFLEVG)
-      REAL    ZPDT0 (NPROMA,0:NFLEVG),    ZVDT0 (NPROMA,0:NFLEVG)
+      REAL    ZPDT0 (NPROMA,0:NFLEVG),    ZWWT0 (NPROMA,0:NFLEVG)
       REAL    ZVIDT0(NPROMA,0:NFLEVG),    ZVORT0(NPROMA,0:NFLEVG)
+      REAL    ZAT0  (NPROMA,0:NFLEVG)
       REAL    ZSVT0 (NPROMA,0:NFLEVG,NFPASS)
-      REAL    ZUT0L (NPROMA,0:NFLEVG),    ZVT0L (NPROMA,0:NFLEVG)
+
+      REAL    ZUT0L(NPROMA,0:NFLEVG), ZVT0L(NPROMA,0:NFLEVG)
 
       REAL    ZTT0L(NPROMA,NFLEVG),     ZTT0M(NPROMA,NFLEVG)
+      REAL    ZQT0L(NPROMA,NFLEVG),     ZQT0M(NPROMA,NFLEVG)
+
       REAL    ZSPL(NPROMA),            ZSPM(NPROMA)
 
       REAL    ZTSTAR(NPROMA),          ZT0(NPROMA)
@@ -398,8 +428,10 @@
 
       REAL    ZTOUP(NPROMA,0:NFLEVG),   ZTETA(NPROMA,0:NFLEVG)
       REAL    ZSTDF(NPROMA,0:NFLEVG),   ZSHDF(NPROMA,0:NFLEVG)
-      REAL    ZEPTH(NPROMA,0:NFLEVG),   ZKAP0(NPROMA,NFLEVG)
-      REAL    ZR0(NPROMA,NFLEVG),       ZCP0(NPROMA,NFLEVG)
+      REAL    ZEPTH(NPROMA,0:NFLEVG)
+
+      REAL    ZKAP0(NPROMA,NFLEVG),     ZVDT0(NPROMA,NFLEVG)
+      REAL    ZR0  (NPROMA,NFLEVG),     ZCP0 (NPROMA,NFLEVG)
 
 !     ==== LOCAL POST-PROCESSED FIELDS  ===
 
@@ -409,12 +441,13 @@
       REAL    ZPPVVE (NPROMA,KOPLEV),   ZPPSVPP(NPROMA,KOPLEV,NFPASS)
       REAL    ZPPLPP (NPROMA,KOPLEV),   ZPPTHPW(NPROMA,KOPLEV)
       REAL    ZPPIPP (NPROMA,KOPLEV),   ZPPAPP (NPROMA,KOPLEV)
-      REAL    ZPPPDPP(NPROMA,KOPLEV),   ZPPVDPP(NPROMA,KOPLEV)
+      REAL    ZPPPDEP(NPROMA,KOPLEV),   ZPPVDIV(NPROMA,KOPLEV)
       REAL    ZPPWIND(NPROMA,KOPLEV),   ZPPTETA(NPROMA,KOPLEV)
       REAL    ZPPEPTH(NPROMA,KOPLEV),   ZPPSTDF(NPROMA,KOPLEV)
       REAL    ZPPSHDF(NPROMA,KOPLEV),   ZPPPOTV(NPROMA,KOPLEV)
       REAL    ZPPWEPV(NPROMA,KOPLEV),   ZPPUAP (NPROMA,KOPLEV)
       REAL    ZPPPDIV(NPROMA,KOPLEV),   ZPPPVOR(NPROMA,KOPLEV)
+      REAL    ZPPWVEL(NPROMA,KOPLEV)
 
       REAL,ALLOCATABLE :: ZPPUA01(:,:), ZPPUA02(:,:), ZPPUA03(:,:)
       REAL,ALLOCATABLE :: ZPPUA04(:,:), ZPPUA05(:,:), ZPPUA06(:,:)
@@ -434,7 +467,22 @@
       REAL    ZEVEL (NPROMA,0:NFLEVG), ZVVEL (NPROMA,NFLEVG)
       REAL    ZPSDIV(NPROMA,0:NFLEVG), ZDIVDP(NPROMA,NFLEVG)
       REAL    ZES   (NPROMA,NFLEVG), ZRHF (NPROMA,NFLEVG)
+
+!     ZPPWVELH : true vertical velocity post-processed at half-levels of pp.
+!                ZPPWVELH(.,JLEV,0) : half level above full level JLEV
+!                ZPPWVELH(.,JLEV,1) : half level below full level JLEV
+!     ZPH      : half level pressures of pp. (same rule as above)
+      REAL    ZPPWVELH(NPROMA,KOPLEV,0:1)
+      REAL    ZPH     (NPROMA,KOPLEV,0:1)
+
+      REAL ZLHU  (NPROMA,0:NFLEVG), ZLHV  (NPROMA,0:NFLEVG)
+      REAL ZGPHL (NPROMA,0:NFLEVG), ZGPHM (NPROMA,0:NFLEVG)
+      REAL ZWWW  (NPROMA,NFLEVG)
+      REAL ZRT(NPROMA,NFLEVG)
+      REAL ZRTL(NPROMA,NFLEVG)
+      REAL ZRTM(NPROMA,NFLEVG)
 !     ------------------------------------------------------------------
+
 !*       1.    INITIALIZATIONS.
 !              ---------------
 
@@ -442,10 +490,14 @@
 !*         NOT NEEDED BECAUSE THEY MIGHT NOT BE ALLOCATED.
 
       LLTDER = LDFOL .OR. LDPOTV .OR. LDTETA .OR. LDEPTH .OR.
+     &         LDVDIV .OR. LDWVEL .OR. LDWWS .OR.
      &         CDCONF.EQ.'V' .OR. CDCONF.EQ.'T'
+      LLQDER = (LGPQ.OR.LSPQ).AND.(LDVDIV.OR.LDWVEL.OR.LDWWS)
       LLUVDER= LDSTDF .OR. LDSHDF
-      LLDIV0 = LDLDIV .OR. LLUVDER .OR. LDVVEL
+      LLDIV0 = LDLDIV.OR.LLUVDER.OR.LDVVEL.OR.LDWVEL.OR.LDVDIV
       LLVOR0 = LDLVOR .OR. LLUVDER .OR. LLTDER
+
+      LLAERO = LDSU1.OR.LDSU2.OR.LDSU3.OR.LDSU4.OR.LDSU5
 
       IF (LLUVDER .AND. .NOT.LUVDER) THEN
         CALL ABOR1 ('POS INTERNAL ERROR ON LUVDER')
@@ -472,6 +524,10 @@
             ZTT0L (JROF,JLEV) = PTT0L (JROF,JLEV) * PGM(JROF)
             ZTT0M (JROF,JLEV) = PTT0M (JROF,JLEV) * PGM(JROF)
           ENDIF
+          IF (LLQDER) THEN
+            ZQT0L(JROF,JLEV) = PQT0L(JROF,JLEV) * PGM(JROF)
+            ZQT0M(JROF,JLEV) = PQT0M(JROF,JLEV) * PGM(JROF)
+          ENDIF
           IF (LLUVDER) THEN
             ZUT0L(JROF,JLEV) = PUT0L(JROF,JLEV)*PGM(JROF)*PGM(JROF)
             ZVT0L(JROF,JLEV) = PVT0L(JROF,JLEV)*PGM(JROF)*PGM(JROF)
@@ -485,12 +541,134 @@
           IF (LGPA.OR.LSPA) THEN
             ZAT0(JROF,JLEV) = PAT0(JROF,JLEV)
           ENDIF
-          IF (LNHDYN) THEN
-            ZPDT0(JROF,JLEV) = PSPD0(JROF,JLEV) * SITLAF(JLEV)
-            ZVDT0(JROF,JLEV) = PSVD0(JROF,JLEV) * SIDPHI(JLEV)
+          IF (LDPDEP) THEN
+            IF (LNHDYN) THEN
+              ZPDT0(JROF,JLEV) = PSPD0(JROF,JLEV) * SITLAF(JLEV)
+            ELSE
+              ZPDT0(JROF,JLEV) = 0.
+            ENDIF
           ENDIF
         ENDDO
       ENDDO
+
+      DO JROF = KSTART , KEND
+        ZOROGL(JROF)=POROGL(JROF) * PGM(JROF) 
+        ZOROGM(JROF)=POROGM(JROF) * PGM(JROF) 
+      ENDDO
+
+
+!*      1.2.1a  PRELIMINAR COMPUTATION OF Cp, R AND R/Cp FROM Q
+
+      IF (LDGEOP .OR. CDCONF.EQ.'H' .OR. LLTDER .OR. 
+     &           LLAERO .OR. LDTEMP .OR. LDTHPW) THEN
+        CALL GPRCP (NPROMA,KSTART,KEND,NFLEVG,
+     &   ZQT0(1,1),ZIT0(1,1),ZLT0(1,1),ZCP0,ZR0,ZKAP0)
+      ENDIF
+
+
+!*      1.2.1b  PRELIMINAR COMPUTATION OF RT and its horizontal derivatives
+
+      IF (LDVDIV.OR.LDWVEL.OR.LDWWS) THEN
+        CALL GPRT (LSPRT,NPROMA,KSTART,KEND,NFLEVG,RD,RV,
+     &   ZR0,ZTT0(1,1),ZTT0L(1,1),ZTT0M(1,1),ZQT0L(1,1),ZQT0M(1,1),
+     &   ZRT,ZRTL,ZRTM)
+      ENDIF
+
+
+!*      1.2.2   MODEL LEVEL PRESSURES
+
+      IF (NLOSP.EQ.0) THEN
+        DO JROF = KSTART , KEND
+          ZPRESH(JROF,NFLEVG) = EXP(PSPT0(JROF))
+          IF (LDVVEL .OR. LLTDER) THEN
+            ZSPL(JROF) = ZPRESH(JROF,NFLEVG)*PSPT0L(JROF)*PGM(JROF)
+            ZSPM(JROF) = ZPRESH(JROF,NFLEVG)*PSPT0M(JROF)*PGM(JROF)
+          ENDIF
+        ENDDO
+      ELSE
+        DO JROF = KSTART , KEND
+          ZPRESH(JROF,NFLEVG) = PSPT0(JROF)
+          IF (LDVVEL .OR. LLTDER) THEN
+            ZSPL(JROF) = PSPT0L(JROF) * PGM(JROF)
+            ZSPM(JROF) = PSPT0M(JROF) * PGM(JROF)
+          ENDIF
+        ENDDO
+      ENDIF
+      CALL GPPREH (NPROMA,KSTART,KEND,NFLEVG,VAH,VBH,ZPRESH)
+      CALL GPXYB (NPROMA,KSTART,KEND,NFLEVG,VDELB,VC,ZPRESH,
+     &            ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP)
+      CALL GPPREF (NPROMA,KSTART,KEND,NFLEVG,VAH,VBH,ZALPH,
+     &            ZPRESH,ZPRESF)
+
+
+!*      1.2.3   GRADIENT OF GEOPOTENTIAL AT HALF LEVELS
+
+      IF (LDWWS.OR.LDVDIV.OR.LDWVEL) THEN
+        CALL EGPHI(NPROMA,KSTART,KEND,NFLEVG,VC,VBH
+     &          ,ZRT   ,ZRTL  ,ZRTM  ,ZSPL ,ZSPM
+     &          ,ZRPRE ,ZRPP  ,ZLNPR ,ZALPH,ZOROGL,ZOROGM
+     &          ,ZGPHL ,ZGPHM)
+      ENDIF
+
+
+!*      1.2.4   SURFACE VERTICAL VELOCITY
+
+      IF (LDWWS.OR.LDVDIV.OR.LDWVEL) THEN
+        Z1SRG=1./RG
+        CALL GPHLWI(NPROMA,KSTART,KEND,ZLNPR,ZALPH,ZWWW)
+        CALL GPHLUV(NPROMA,KSTART,KEND,ZUT0(1,1),ZVT0(1,1),
+     &             ZLHU,ZLHV,ZWWW)
+        DO JROF = KSTART , KEND
+          ZWWT0(JROF,NFLEVG)=(ZLHU(JROF,NFLEVG)*ZGPHL(JROF,NFLEVG)+
+     &                        ZLHV(JROF,NFLEVG)*ZGPHM(JROF,NFLEVG))
+     &                        *Z1SRG
+        ENDDO
+      ENDIF
+
+
+!*      1.2.5   INTEGRATION OF HYDROSTATIC
+
+      IF (LDVDIV.OR.LDWVEL.OR.(LDVVEL.AND.(CDCONF.EQ.'M'))) THEN
+        CALL GPCTY (NPROMA,KSTART,KEND,NFLEVG,VDELB,VBH,ZUT0(1,1),
+     &   ZVT0(1,1),ZVIDT0(1,1),ZDELP,ZRDELP,ZLNPR,ZALPH,
+     &   ZRTGR,ZSPL,ZSPM,ZEVEL,ZVVEL,ZPSDIV,ZDIVDP)
+      ENDIF
+
+
+!*      1.2.6   VERTICAL DIVERGENCE
+
+      IF (LDVDIV.OR.LDWVEL) THEN
+        IF (LNHDYN) THEN
+          DO JLEV = 1 , NFLEVG
+            DO JROF = KSTART , KEND
+              ZVDT0(JROF,JLEV) = PSVD0(JROF,JLEV) * SIDPHI(JLEV)
+            ENDDO
+          ENDDO
+        ELSE
+          CALL EVERDIA(NPROMA,KSTART,KEND,ZUT0(1,1),ZVT0(1,1),
+     &                 ZVIDT0(1,1),ZVVEL,ZGPHL,ZGPHM,ZLNPR,
+     &                 ZALPH,ZRT,ZKAP0,ZVDT0)
+          DO JLEV = 1 , NFLEVG
+            DO JROF = KSTART , KEND
+              ZVDT0(JROF,JLEV) = ZVDT0(JROF,JLEV)
+     &                          *ZRT(JROF,JLEV)*ZLNPR(JROF,JLEV)
+            ENDDO
+          ENDDO
+        ENDIF
+      ENDIF
+
+
+!*      1.2.7   VERTICAL VELOCITY (UPPER HALF LEVELS)
+
+      IF (LDVDIV.OR.LDWVEL) THEN
+        DO JLEV = NFLEVG, 1, -1
+          DO JROF = KSTART , KEND
+            ZWWT0(JROF,JLEV-1)=ZWWT0(JROF,JLEV)+ZVDT0(JROF,JLEV)*Z1SRG
+          ENDDO
+        ENDDO
+      ENDIF
+
+!*      1.2.8  PASSIVE SCALARS 
 
       DO JVAR = 1 , NFPASS
         IF (LDSCVA(JVAR)) THEN
@@ -502,7 +680,7 @@
         ENDIF
       ENDDO
 
-!*    1.2  INITIALIZATION OF THE LOCAL PP FIELD ARRAYS
+!*    1.2.9  INITIALIZATION OF THE LOCAL PP FIELD ARRAYS
 
       IF( LDUA01 ) ALLOCATE(ZPPUA01(NPROMA,KOPLEV))
       IF( LDUA02 ) ALLOCATE(ZPPUA02(NPROMA,KOPLEV))
@@ -534,8 +712,9 @@
           ZPPTHPW(JROF,JLEVP)=0.
           ZPPIPP (JROF,JLEVP)=0.
           ZPPAPP (JROF,JLEVP)=0.
-          ZPPPDPP(JROF,JLEVP)=0.
-          ZPPVDPP(JROF,JLEVP)=0.
+          ZPPPDEP(JROF,JLEVP)=0.
+          ZPPVDIV(JROF,JLEVP)=0.
+          ZPPWVEL(JROF,JLEVP)=0.
           ZPPWIND(JROF,JLEVP)=0.
           ZPPTETA(JROF,JLEVP)=0.
           ZPPEPTH(JROF,JLEVP)=0.
@@ -620,42 +799,8 @@
 
 !*    1.3   COMPUTE MODEL VARIABLES
 
-      LLAERO = LDSU1.OR.LDSU2.OR.LDSU3.OR.LDSU4.OR.LDSU5
 
-!*      1.3.1   PRELIMINAR COMPUTATION OF Cp, R AND R/Cp FROM Q
-
-      IF (LDGEOP .OR. CDCONF.EQ.'H' .OR.
-     &    LLTDER .OR. LLAERO .OR. LDTEMP .OR. LDTHPW) THEN
-        CALL GPRCP (NPROMA,KSTART,KEND,NFLEVG,
-     &   ZQT0(1,1),ZIT0(1,1),ZLT0(1,1),ZCP0,ZR0,ZKAP0)
-      ENDIF
-
-!*      1.3.2   MODEL LEVEL PRESSURES
-
-      IF (NLOSP.EQ.0) THEN
-        DO JROF = KSTART , KEND
-          ZPRESH(JROF,NFLEVG) = EXP(PSPT0(JROF))
-          IF (LDVVEL .OR. LLTDER) THEN
-            ZSPL(JROF) = ZPRESH(JROF,NFLEVG)*PSPT0L(JROF)*PGM(JROF)
-            ZSPM(JROF) = ZPRESH(JROF,NFLEVG)*PSPT0M(JROF)*PGM(JROF)
-          ENDIF
-        ENDDO
-      ELSE
-        DO JROF = KSTART , KEND
-          ZPRESH(JROF,NFLEVG) = PSPT0(JROF)
-          IF (LDVVEL .OR. LLTDER) THEN
-            ZSPL(JROF) = PSPT0L(JROF) * PGM(JROF)
-            ZSPM(JROF) = PSPT0M(JROF) * PGM(JROF)
-          ENDIF
-        ENDDO
-      ENDIF
-      CALL GPPREH (NPROMA,KSTART,KEND,NFLEVG,VAH,VBH,ZPRESH)
-      CALL GPXYB (NPROMA,KSTART,KEND,NFLEVG,VDELB,VC,ZPRESH,
-     &            ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP)
-      CALL GPPREF (NPROMA,KSTART,KEND,NFLEVG,VAH,VBH,ZALPH,
-     &            ZPRESH,ZPRESF)
-
-!*      1.3.3    MODEL LEVEL GEOPOTENTIALS
+!*      1.3.1    MODEL LEVEL GEOPOTENTIALS
 
       IF ( CDCONF.EQ.'H' .OR. LLAERO .OR.
      &     ( (CDCONF.EQ.'V'.OR.CDCONF.EQ.'M').AND.LDGEOP ) ) THEN
@@ -666,7 +811,7 @@
      &   ZTT0(1,1),ZR0,ZLNPR,ZALPH)
       ENDIF
 
-!*      1.3.4   MODEL LEVEL POTENTIAL VORTICITY AND POTENTIAL TEMPERATURE
+!*      1.3.2   MODEL LEVEL POTENTIAL VORTICITY AND POTENTIAL TEMPERATURE
 
       IF (CDCONF.EQ.'V' .OR. CDCONF.EQ.'T' .OR. LLTDER) THEN
         CALL GPPVO (NPROMA,KSTART,KEND,NFLEVG,
@@ -676,7 +821,7 @@
      &   ZTOUP(1,1),ZTETA(1,1))
       ENDIF
 
-!*      1.3.5   MODEL LEVEL DEFORMATIONS
+!*      1.3.3   MODEL LEVEL DEFORMATIONS
 
       IF ( LLUVDER ) THEN
         DO JLEV = 1 , NFLEVG
@@ -687,7 +832,7 @@
         ENDDO
       ENDIF
 
-!*      1.3.6   MODEL LEVEL EQUIVALENT POTENTIAL TEPERATURE
+!*      1.3.4   MODEL LEVEL EQUIVALENT POTENTIAL TEPERATURE
 
       IF (LDEPTH) THEN
         CALL GPEPT (NPROMA,KSTART,KEND,NFLEVG,ZTETA(1,1),ZTT0(1,1),
@@ -758,7 +903,7 @@
           LLNIVP=.FALSE.
         ELSE
           CALL PPLETA (NPROMA,KSTART,KEND,KOPLEV,PXLEV,PSPT0,ZPRES,
-     &     ZLNPRES,NLOSP)
+     &     ZLNPRES,NLOSP,ZPH)
         ENDIF
       ENDIF
 
@@ -775,6 +920,14 @@
      &     ((CDCONF.NE.'H'.AND.CDCONF.NE.'S').OR..NOT.LFPART2) ) THEN
         CALL PPFLEV (NPROMA,KSTART,KEND,NFLEVG,KOPLEV,ZPRES,ZPRESH,
      &   ZPRESF,ILEVB,LLBELO,LLBELS,LLBLOW,LLBLES)
+        IF (LDVDIV.AND.CDCONF.EQ.'S') THEN
+          DO JH=0,1
+            CALL PPFLEV(NPROMA,KSTART,KEND,NFLEVG,KOPLEV,
+     &       ZPH(1,1,JH),ZPRESH,ZPRESF,
+     &       ILEVBH(1,1,1,JH),LLBELOH(1,1,JH),
+     &       LLBELSH(1,1,JH),LLBLOWH(1,JH),LLBLESH(1,JH))
+          ENDDO
+        ENDIF
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -808,8 +961,7 @@
 !*      2.1.2    TEMPERATURE :
 
         IF (LDTEMP.OR.LDTHPW) THEN
-          IF (CDCONF.EQ.'B'.OR.CDCONF.EQ.'T'
-     &     .OR.CDCONF.EQ.'S'.OR.CDCONF.EQ.'H') THEN
+          IF (CDCONF.EQ.'B'.OR.CDCONF.EQ.'T'.OR.CDCONF.EQ.'S') THEN
             LL=.TRUE.
             CALL PPT (NPROMA,KSTART,KEND,NFLEVG,KOPLEV,1,ILEVB,
      &       ZPRES,ZLNPRES,LLBELO,LLBELS,LLBLOW,LLBLES,LL,
@@ -954,6 +1106,78 @@
           ENDIF
         ENDIF
 
+!*      2.1.7   PRESSURE DEPARTURE :
+
+        IF (LDPDEP) THEN
+          IF (CDCONF.NE.'M') THEN
+            ILOLEV=1
+            CALL PPQ (NPROMA,KSTART,KEND,NFLEVG,KOPLEV,ILOLEV,
+     &       ILEVB,ZPRES,LLBELO,LLBLOW,ZPXP,ZPXPD,
+     &       ZPDT0,ZPPPDEP)
+          ELSE
+            DO JLEVP = 1 , KOPLEV
+              ILEVM=INT(PXLEV(JLEVP))
+              DO JL = KSTART , KEND
+                ZPPPDEP(JL,JLEVP)=ZPDT0(JL,ILEVM)
+              ENDDO
+            ENDDO
+          ENDIF
+        ENDIF
+
+!*      2.1.8   TRUE VERTICAL VELOCITY W :
+
+        IF (LDWVEL) THEN
+          ILOLEV=1
+          IHILEV=KOPLEV
+          ISLCT=1
+          IF (CDCONF.NE.'M') THEN
+            CALL PP2DINT (NPROMA,KSTART,KEND,NFLEVG,KOPLEV,
+     &       ILOLEV,IHILEV,ILEVB,ISLCT,LLBELS,LLBLES,
+     &       ZPRES,ZPXP,ZPXPD,ZWWT0,ZPPWVEL)
+          ELSE
+!            ****** this is an internal configuration *********
+!            ****** ZPPWVEL is filled with upper half level values ******* 
+            DO JLEVP = 1 , KOPLEV
+              ILEVM=INT(PXLEV(JLEVP))
+              DO JL = KSTART , KEND
+                ZPPWVEL(JL,JLEVP)=ZWWT0(JL,ILEVM-1)
+              ENDDO
+            ENDDO
+          ENDIF
+        ENDIF
+
+!*      2.1.9   VERTICAL DIVERGENCE : 
+
+        IF (LDVDIV) THEN
+          IF (CDCONF.EQ.'S') THEN
+            ILOLEV=1
+            IHILEV=KOPLEV
+            ISLCT=1
+            DO JH=0,1
+              CALL PP2DINT(NPROMA,KSTART,KEND,NFLEVG,KOPLEV,ILOLEV,
+     &         IHILEV,ILEVBH(1,1,1,JH),ISLCT,
+     &         LLBELSH(1,1,JH),LLBLESH(1,JH),ZPH(1,1,JH),
+     &         ZPXP,ZPXPD,ZWWT0,ZPPWVELH(1,1,JH))
+            ENDDO
+            DO JLEVP=1,KOPLEV
+              DO JROF = KSTART, KEND
+                ZPPVDIV(JROF,JLEVP)=-RG*(ZPPWVELH(JROF,JLEVP,1)
+     &           -ZPPWVELH(JROF,JLEVP,0))
+              ENDDO
+            ENDDO
+          ELSEIF (CDCONF.NE.'M') THEN
+            CALL ABOR1
+     &       ('VERT. DIVERGENCE IS COMPUTABLE ONLY ON ETA LEVELS')
+          ELSE
+            DO JLEVP = 1 , KOPLEV
+              ILEVM=INT(PXLEV(JLEVP))
+              DO JL = KSTART , KEND
+                ZPPVDIV(JL,JLEVP)=ZVDT0(JL,ILEVM)
+              ENDDO
+            ENDDO
+          ENDIF
+        ENDIF
+
       ELSE
         LLLSCVA=.FALSE.
         DO JVAR = 1 , NFPASS
@@ -962,18 +1186,28 @@
           ENDIF
         ENDDO
         IF (LDWIND.OR.LDHVEL.OR.LDTEMP.OR.LDTHPW.OR.
+     &   LDPDEP.OR.LDVDIV.OR.LDWVEL.OR.
      &   ((LDSHUM.OR.LDTHPW).AND.(LGPQ.OR.LSPQ)).OR.
      &   ((LDLWAT.OR.LDTHPW).AND.(LGPL.OR.LSPL)).OR.
      &   ((LDSNOW.OR.LDTHPW).AND.(LGPI.OR.LSPI)).OR.
      &   (LDCLFR.AND.(LGPA.OR.LSPA)).OR.LDPRES.OR.LLLSCVA) THEN
           ZMDTDZSG = -RDTDZ1/RG
-          CALL APACHE (LLNIVP,NPROMA,KSTART,KEND,NFLEVG,KOPLEV,ZTT0,
+          CALL APACHE(LLNIVP,NPROMA,KSTART,KEND,NFLEVG,KOPLEV,ZTT0,
      &     ZQT0,ZUT0,ZVT0,ZPRESH(1,NFLEVG),PXORO,VAH,VBH,
-     &     ZLT0,ZIT0,ZAT0,ZPDT0,ZVDT0,ZPPTPP,ZPPQPP,
-     &     ZPPUPP,ZPPVPP,ZPPSP,POROG,PVAH,PVBH,
-     &     ZPPLPP,ZPPIPP,ZPPAPP,ZPPPDPP,ZPPVDPP,ZPPHI,
-     &     ZPPHRL,ZDUM,.FALSE.,ZPPUAP,PTSI,PXTSO,PXTSC,
-     &     PBL,RATM,LDQ,LDSNOWI,LDSNOWO,ZMDTDZSG)
+     &     ZLT0,ZIT0,ZAT0,ZPDT0,ZWWT0,LDPDEP,LDVDIV,LDWVEL,
+     &     ZPPTPP,ZPPQPP,ZPPUPP,ZPPVPP,ZPPSP,POROG,PVAH,
+     &     PVBH,ZPPLPP,ZPPIPP,ZPPAPP,ZPPPDEP,ZPPWVELH,
+     &     ZPPWVEL,ZPPHI,ZPPHRL,ZDUM,.FALSE.,ZPPUAP,ZPH,
+     &     PTSI,PXTSO,PXTSC,PBL,RATM,LDQ,LDSNOWI,LDSNOWO,
+     &     ZMDTDZSG)
+          IF (LDVDIV) THEN
+            DO JLEVP=1,KOPLEV
+              DO JROF = KSTART, KEND
+                ZPPVDIV(JROF,JLEVP)=-RG*(ZPPWVELH(JROF,JLEVP,1)
+     &           -ZPPWVELH(JROF,JLEVP,0))
+              ENDDO
+            ENDDO
+          ENDIF
         ENDIF
       ENDIF
 
@@ -1041,9 +1275,6 @@
      &     ZUT0,ZVT0,ZVIDT0(1,1),ZSPL,ZSPM,
      &     ZPPVVE)
         ELSE
-          CALL GPCTY (NPROMA,KSTART,KEND,NFLEVG,VDELB,VBH,ZUT0(1,1),
-     &     ZVT0(1,1),ZVIDT0(1,1),ZDELP,ZRDELP,ZLNPR,ZALPH,
-     &     ZRTGR,ZSPL,ZSPM,ZEVEL,ZVVEL,ZPSDIV,ZDIVDP)
           DO JLEVP = 1 , KOPLEV
             ILEVM=INT(PXLEV(JLEVP))
             DO JL = KSTART , KEND
@@ -1246,7 +1477,7 @@
           DO JLEVP = 1 , KOPLEV
             ILEVM=INT(PXLEV(JLEVP))
             DO JL = KSTART , KEND
-              ZPPPDIV(JL,JLEVP)=ZVIDT0(JL,ILEVM)
+              ZPPPDIV(JL,JLEVP)=ZVORT0(JL,ILEVM)
             ENDDO
           ENDDO
         ENDIF
@@ -1386,31 +1617,39 @@
 !*       3.     STORE POST-PROCESSED FIELDS.
 !               ----------------------------
 
-      DO JLEVP = 1 , KLEVWIND
-        DO JROF  = KSTART , KEND
-          PUPP(JROF,JLEVP) = ZPPUPP(JROF,KLVPWIND(JLEVP)) / PGM(JROF)
-          PVPP(JROF,JLEVP) = ZPPVPP(JROF,KLVPWIND(JLEVP)) / PGM(JROF)
+      IF (LDWIND) THEN 
+        DO JLEVP = 1 , KLEVWIND
+          DO JROF  = KSTART , KEND
+            PUPP(JROF,JLEVP) = ZPPUPP(JROF,KLVPWIND(JLEVP)) / PGM(JROF)
+            PVPP(JROF,JLEVP) = ZPPVPP(JROF,KLVPWIND(JLEVP)) / PGM(JROF)
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
-      DO JLEVP = 1 , KLEVTEMP
-        DO JROF  = KSTART , KEND
-          PTPP(JROF,JLEVP) = ZPPTPP(JROF,KLVPTEMP(JLEVP))
+      IF (LDTEMP) THEN
+        DO JLEVP = 1 , KLEVTEMP
+          DO JROF  = KSTART , KEND
+            PTPP(JROF,JLEVP) = ZPPTPP(JROF,KLVPTEMP(JLEVP))
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
-      DO JLEVP = 1 , KLEVGEOP
-        DO JROF  = KSTART , KEND
-          PHI(JROF,JLEVP)  = ZPPHI(JROF,KLVPGEOP(JLEVP))
+      IF (LDGEOP) THEN
+        DO JLEVP = 1 , KLEVGEOP
+          DO JROF  = KSTART , KEND
+            PHI(JROF,JLEVP)  = ZPPHI(JROF,KLVPGEOP(JLEVP))
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
-      DO JLEVP = 1 , KLEVSHUM
-        DO JROF  = KSTART , KEND
-          PQPP(JROF,JLEVP) = ZPPQPP(JROF,KLVPSHUM(JLEVP))
+      IF ((LGPQ.OR.LSPQ).AND.LDSHUM) THEN
+        DO JLEVP = 1 , KLEVSHUM
+          DO JROF  = KSTART , KEND
+            PQPP(JROF,JLEVP) = ZPPQPP(JROF,KLVPSHUM(JLEVP))
+          ENDDO
         ENDDO
-      ENDDO
-
+      ENDIF
+       
       IF ((LGPL.OR.LSPL).AND.LDLWAT) THEN
         DO JLEVP = 1 , KLEVLWAT
           DO JROF  = KSTART , KEND
@@ -1435,17 +1674,21 @@
         ENDDO
       ENDIF
 
-      DO JLEVP = 1 , KLEVRHUM
-        DO JROF  = KSTART , KEND
-          PHRL(JROF,JLEVP) = ZPPHRL(JROF,KLVPRHUM(JLEVP))
+      IF (LDRHUM) THEN
+        DO JLEVP = 1 , KLEVRHUM
+          DO JROF  = KSTART , KEND
+            PHRL(JROF,JLEVP) = ZPPHRL(JROF,KLVPRHUM(JLEVP))
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
-      DO JLEVP = 1 , KLEVVVEL
-        DO JROF  = KSTART , KEND
-          PVVE(JROF,JLEVP) = ZPPVVE(JROF,KLVPVVEL(JLEVP))
+      IF (LDVVEL) THEN
+        DO JLEVP = 1 , KLEVVVEL
+          DO JROF  = KSTART , KEND
+            PVVE(JROF,JLEVP) = ZPPVVE(JROF,KLVPVVEL(JLEVP))
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
       IF (LDMSLP) THEN
         DO JROF = KSTART , KEND
@@ -1640,12 +1883,27 @@
           ENDDO
         ENDDO
       ENDIF
+      DO JLEVP = 1 , KLEVPDEP
+        DO JROF  = KSTART , KEND
+          PPDEP(JROF,JLEVP) = ZPPPDEP(JROF,KLVPPDEP(JLEVP))
+        ENDDO
+      ENDDO
+      DO JLEVP = 1 , KLEVVDIV
+        DO JROF  = KSTART , KEND
+          PVDIV(JROF,JLEVP) = ZPPVDIV(JROF,KLVPVDIV(JLEVP))
+        ENDDO
+      ENDDO
+      DO JLEVP = 1 , KLEVWVEL
+        DO JROF  = KSTART , KEND
+          PWVEL(JROF,JLEVP) = ZPPWVEL(JROF,KLVPWVEL(JLEVP))
+        ENDDO
+      ENDDO
+
       IF (LDSU1) THEN
         DO JROF = KSTART , KEND
           PSU01(JROF) = ZSU01(JROF) / PGM(JROF)
         ENDDO
       ENDIF
-
       IF (LDSU2) THEN
         DO JROF = KSTART , KEND
           PSU02(JROF) = ZSU02(JROF) / PGM(JROF)
@@ -1676,6 +1934,11 @@
             PSP(JROF) = LOG(ZPPSP(JROF))
           ENDDO
         ENDIF
+      ENDIF
+      IF (LDWWS) THEN
+        DO JROF = KSTART , KEND
+          PWWS(JROF) = ZWWT0(JROF,NFLEVG)
+        ENDDO
       ENDIF
 
       IF( LDUA01 ) DEALLOCATE(ZPPUA01)

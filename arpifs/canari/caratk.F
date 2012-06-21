@@ -25,7 +25,6 @@
 !  ---------------        
 !-------------------------------------------------------------------------
 
-
       USE PARDIMO  , ONLY : JPNOTP
       USE QAPAVU   , ONLY : JPNVX    ,JPNVY
       USE YOMLUN   , ONLY : NULOUT
@@ -33,10 +32,10 @@
      &            QDISTV
 
 
-
 !  distance de recherche autour d'un point (en metres)
 
       REAL      , DIMENSION( JPNOTP * JPNOTP ) ::  ZDISTR=(/ 
+
      &               250000.,       0.,       0.,  250000.,  500000.,
      &                    0.,       0.,       0.,       0.,       0.,
      &                    0.,  250000.,  250000.,       0.,  500000.,
@@ -56,12 +55,13 @@
      &                    0.,       0.,       0.,       0.,       0.,
      &                    0.,       0.,       0.,       0.,       0.,
      &                    0.,       0.,       0.,       0.,       0.,
-     &                    0.,       0.,       0.,       0.,       0./)
+     &                    0.,       0.,       0.,       0.,       0. /)
 
 !  distance verticale maximale de recherche autour d'un niveau (en hPa) si byniv
 !  Actuellement, ZDISTV est fixe a 100 hPa de facon arbitraire car byvert !
 
       REAL      , DIMENSION( JPNOTP * JPNOTP ) ::  ZDISTV=(/ 
+
      &                10000.,       0.,       0.,   10000.,   10000.,
      &                    0.,       0.,       0.,       0.,       0.,
      &                    0.,   10000.,   10000.,       0.,   10000.,
@@ -83,45 +83,42 @@
      &                    0.,       0.,       0.,       0.,       0.,
      &                    0.,       0.,       0.,       0.,       0. /)
 
-!             -------------------
-!              N B .   D ' O B S
-!             -------------------
 !  nombre maximum d'observations de chaque type a selectionner dans
 !  la premiere phase de recherche geographique
 
       INTEGER   , DIMENSION( JPNOTP * JPNOTP ) ::  IMXGSL=(/
-     &     700,    0,    0,  100,  200,    0,    0,    0,    0,    0 ,
-     &       0, 1000,  500,    0,  200,  100,    0,    0,    0,    0 ,
-     &       0, 1000,  500,    0,  200,  100,    0,    0,    0,    0 ,
-     &     700,    0,    0,  100,  200,    0,    0,    0,    0,    0 ,
-     &     700, 1000,  500,  100,  200,  100,    0,    0,    0,    0 ,
-     &       0, 1000,  500,    0,  200,  100,    0,    0,    0,    0 ,
-     &       0,    0,    0,    0,  200,    0,  500,    0,    0,    0 ,
-     &       0,    0,    0,    0,    0,    0,    0,    0,    0,    0 ,
-     &       0,    0,    0,    0,    0,    0,    0,    0,    0,    0 ,
+
+     &     700,    0,    0,  100,  200,    0,    0,    0,    0,    0,
+     &       0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,
+     &       0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,
+     &     700,    0,    0,  100,  200,    0,    0,    0,    0,    0,
+     &     700, 1000,  500,  100,  200,  100,    0,    0,    0,    0,
+     &       0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,
+     &       0,    0,    0,    0,  200,    0,  500,    0,    0,    0,
+     &       0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+     &       0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
      &       0,    0,    0,    0,    0,    0,    0,    0,    0,    0 /)
 
 !  nombre maximum d'observations de chaque type a selectionner dans
 !  chaque secteur de recherche autour d'un point
 
       INTEGER   , DIMENSION( JPNOTP * JPNOTP ) ::  IMXGQ=(/
-     &              4,  0,  0,  4,  4,  0,  0,  0,  0,  0 ,
-     &              0,  4,  4,  0,  4,  4,  0,  0,  0,  0 ,
-     &              0,  4,  4,  0,  4,  4,  0,  0,  0,  0 ,
-     &              4,  0,  0,  4,  4,  0,  0,  0,  0,  0 ,
-     &              4,  4,  4,  4,  4,  4,  0,  0,  0,  0 ,
-     &              0,  4,  4,  0,  4,  4,  0,  0,  0,  0 ,
-     &              0,  0,  0,  0,  4,  0,  4,  0,  0,  0 ,
-     &              0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ,
-     &              0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ,
+
+     &              4,  0,  0,  4,  4,  0,  0,  0,  0,  0,
+     &              0,  4,  4,  0,  4,  4,  0,  0,  0,  0,
+     &              0,  4,  4,  0,  4,  4,  0,  0,  0,  0,
+     &              4,  0,  0,  4,  4,  0,  0,  0,  0,  0,
+     &              4,  4,  4,  4,  4,  4,  0,  0,  0,  0,
+     &              0,  4,  4,  0,  4,  4,  0,  0,  0,  0,
+     &              0,  0,  0,  0,  4,  0,  4,  0,  0,  0,
+     &              0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
+     &              0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
      &              0,  0,  0,  0,  0,  0,  0,  0,  0,  0 /)
 
-!             -----------------------
-!              P R E D I C T A N D S
-!             -----------------------
 !  nombre de types de predictands retenus par type d'obs.
 
       INTEGER   , DIMENSION( JPNVX * JPNOTP ) ::  IINM=(/ 
+
      &           10, 0, 0,10,10, 0, 0, 0, 0, 0,                         phi
      &           20, 0, 0,20,20, 0, 0, 0, 0, 0,                         T
      &            6, 6, 6, 6, 6, 6, 0, 0, 0, 0,                         U
@@ -129,13 +126,11 @@
      &            0, 0, 0, 0, 0, 0,20, 0, 0, 0,                         E
      &           20, 0, 0, 0,20, 0,20, 0, 0, 0,                         HU
      &           20, 0, 0,20, 0, 0, 0, 0, 0, 0,                         SST
-     &           20, 0, 0, 0, 0, 0, 0, 0, 0, 0 / )                      SN   
-
+     &           20, 0, 0, 0, 0, 0, 0, 0, 0, 0 /)                       SN   
 
 !-------------------------------------------------------------------------
 !  - 1 -  Test de coherence entre les data et jpnotp, jpnvx et jpnvy
 !         ----------------------------------------------------------
-
 
       IF ( JPNOTP.NE.10 .OR. JPNVX.NE.8 .OR. JPNVY.NE.8 ) THEN
         WRITE (NULOUT,101) JPNOTP,JPNVX,JPNVY
@@ -151,19 +146,21 @@
 !  - 2 -  Initialisation du common qadore
 !         -------------------------------
 
-
       DO J2 = 1 , JPNOTP
         DO J1 = 1 , JPNVX
-          MINM(J1,J2) = IINM(J1*J2)
+          IND = (J1-1)*JPNOTP + J2
+          MINM(J1,J2) = IINM(IND)
         ENDDO
       ENDDO
 
       DO J2 = 1 , JPNOTP
+        IND2 = (J2-1)*JPNOTP
         DO J1 = 1 , JPNOTP
-          NMXGSL(J1,J2) = IMXGSL(J1*J2)
-          NMXGQ (J1,J2) = IMXGQ (J1*J2)
-          QDISTR(J1,J2) = ZDISTR(J1*J2)
-          QDISTV(J1,J2) = LOG(ZDISTV(J1*J2)+1.)
+          IND = IND2 + J1
+          NMXGSL(J1,J2) = IMXGSL(IND)
+          NMXGQ (J1,J2) = IMXGQ (IND)
+          QDISTR(J1,J2) = ZDISTR(IND)
+          QDISTV(J1,J2) = LOG(ZDISTV(IND)+1.)
         ENDDO
       ENDDO
 

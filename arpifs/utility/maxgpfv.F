@@ -16,6 +16,7 @@
       USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB
       USE YOMMPI   , ONLY : MREALT
       USE YOMTAG   , ONLY : MTAGDISTGP
+      USE YOMSC2   , ONLY : NLATPBF
 
 #ifdef DOC
 
@@ -116,16 +117,17 @@
 !          * Fetch DM-local data ZREALL in GPPBUF.
 
           ALLOCATE(ZGPP(NPROMA,NGP))
-          IST=1
           DO JKGLO=1,NGPTOT,NPROMA
 
+            IST=1
             IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+            IPCT=NLATPBF(1)
 
             IF (LIOGPP) CALL ABOR1
      &       (' MAXGPFV : IO SCHEME NOT AVAILABLE WITH DM ')
 
-            CALL SC2RDG(NPROMA,1,NGP,NIOGPP,NDGSAL,
-     &       GPPBUF,NLENGPPB,NSTAGPPB(1)+(JKGLO-1)*NGP,
+            CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSAL,
+     &       GPPBUF,NLENGPPB,NSTAGPPB(IPCT)+(JKGLO-IST)*NGP,
      &       LIOGPP,IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
 
             DO JROF=IST,IEND
@@ -144,8 +146,13 @@
 
           IF (LLPROC1) THEN
             IFPT=NLOENG(1)+1
-            CALL ORCVGPF(ZREALG,ZREALL,IPARAM,0)
-            ZREAL(IFPT:IFPT+NGPTOTG-1)=ZREALG(1:NGPTOTG)
+            IF (NPROC.EQ.1) THEN
+!             NGPTOT=NGPTOTG in this case.
+              ZREAL(IFPT:IFPT+NGPTOTG-1)=ZREALL(1:NGPTOTG)
+            ELSE
+              CALL ORCVGPF(ZREALG,ZREALL(1),IPARAM,0)
+              ZREAL(IFPT:IFPT+NGPTOTG-1)=ZREALG(1:NGPTOTG)
+            ENDIF
           ENDIF
 
           IF( NPROC.GT.1 )THEN
@@ -203,15 +210,12 @@
           IF (.NOT.LELAM) THEN
             IGL1=0
             IGL2=NDGLG+1
+            ILEN=0
           ELSE
             IGL1=1
             IGL2=NDGLG
+            ILEN=NLOENG(IGL1)
           ENDIF
-
-          ILEN=0
-          DO JGL=IGL1,MAX(NDGUN,IGL1)-1
-            ILEN=ILEN+NLOENG(JGL)
-          ENDDO
 
           PMAX=ZREAL(ILEN+MAX(NDLUN,1))
 

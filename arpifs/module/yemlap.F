@@ -43,7 +43,8 @@
       INTEGER,ALLOCATABLE:: NPME(:) 
 !  NPNE  : address for the Laplace operator and its inverse
       INTEGER,ALLOCATABLE:: NPNE(:) 
-
+!  MVALUE: wavenumber M for the given spectral coefficient
+      INTEGER,ALLOCATABLE:: MVALUE(:) 
 
 
 

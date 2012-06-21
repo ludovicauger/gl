@@ -86,7 +86,7 @@
      &            LIOSPBUF ,LBACKG   ,LMINIM   ,LSCREEN  ,LCOMTIM  ,
      &            LREFOUT  ,LIOSSU   ,LIOSCF   ,LIOSXF   ,LIOSUA   ,
      &            LGPOROG  ,LRFRIC   ,LALLOPR  ,LSITRIC  ,LNOBGON  ,
-     &            LBLEND   ,LRETC    ,LWRTC
+     &            LBLEND   ,LRETC    ,LWRTC    ,LCASIG
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMOP    , ONLY : CFPATH
       USE YOM926   , ONLY : CFNORO   ,CIDEN    ,NJOB     ,NSEGM    ,
@@ -116,7 +116,7 @@
      &            LTDRME   ,LTDRO    ,LTDROV   ,LTHMT    ,LTNEBC   ,
      &            LTNEBR   ,LTNEBT   ,LTOZONE  ,LTPLUIE  ,LTPLUIS  ,
      &            LTRANEB  ,LTRADIN  ,LTSOL    ,LTSUP    ,LTTQSAT  ,
-     &            LTVEG
+     &            LTVEG    ,LFGEL
 
       IMPLICIT LOGICAL(L)
 #include "namct0.h"

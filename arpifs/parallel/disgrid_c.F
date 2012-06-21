@@ -6,7 +6,7 @@
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMLUN   , ONLY : NULOUT
       USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTMX
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,NPRINTLEV
       USE YOMMPI   , ONLY : MREALT
 
 #ifdef DOC
@@ -46,6 +46,7 @@
 !     Modifications.
 !     --------------
 !        96-01-01 : Original
+!        Modified : 97-12-08 R. El Khatib NPRINTLEV
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -98,9 +99,10 @@
                 CALL MPE_SEND(ZFLD,ILEN,MREALT,ISEND,
      &                        ITAG,0,0,0,IERR)
                 IF (IERR.LT.0) CALL ABOR1('DISGRID: ERROR IN MPE_SEND')
-                WRITE(NULOUT,*) 'DISGRID : send gridpoint field',
+                IF (NPRINTLEV.EQ.2) THEN
+                  WRITE(NULOUT,*) 'DISGRID : send gridpoint field',
      &                          ' to ',NPRCIDS(ISND),' with tag ',ITAG
-                call flush(NULOUT)
+                ENDIF
               ELSE
                 DO JI=1,NGPTOT
                   ZFLDTMP(JI)=ZFLD(JI)
@@ -127,9 +129,10 @@
             CALL MPE_RECV(PREAL,NGPTOT,MREALT,KIOPROC,
      &                    ITAG,0,0,0,ILEN,ISENDER,ITAGR,IERR)
             IF (IERR.LT.0) CALL ABOR1('DISGRID: ERROR IN MPE_RECV')
-            WRITE(NULOUT,*) 'DISGRID : recv gridpoint field',
+            IF (NPRINTLEV.EQ.2) THEN
+              WRITE(NULOUT,*) 'DISGRID : recv gridpoint field',
      &                      ' from ',ISENDER,' with tag ',ITAGR
-            call flush(NULOUT)
+            ENDIF
             IF ( ILEN.NE.NGPTOT ) THEN
               CALL ABOR1('DISGRID: INVALID RECEIVE MESSAGE LENGTH')
             ENDIF

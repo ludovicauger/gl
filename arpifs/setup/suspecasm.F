@@ -112,6 +112,10 @@
 !        Modified 96-02-01 A. Horanyi, reorganization of spectral arrays
 !                                      for ALADIN
 !                 96-12-10 G. Radnoti, spectral blendong for ALADIN 
+!                 97-11-04 A. Horanyi ALADIN data assimilation (putting the
+!                             modifications of L. Dragulanescu and M. Siroka)
+!        Modified 97-12-12 J.N. Thepaut : do not overwrite the frame of the guess
+!                                         with the one from FULLPOS files.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -215,7 +219,7 @@
           ELSEIF (LDFIRST.AND..NOT.LFPART2) THEN
             IUNTIN = NINISH
             CLFNISH=CFNISH
-            IF(KFILE.EQ.1) THEN
+            IF(KFILE.EQ.1.AND.NCONF.NE.401.AND.NCONF.NE.501) THEN
               IUNTIN = NINMSH
               CLFNISH=CFNGSH
             ELSEIF(KFILE.EQ.2) THEN
@@ -233,6 +237,12 @@
      &       '     SPECTRAL GUESS DATA FOR BLENDING TO BE READ FROM 
      &  FILE  ',
      &       CLFNISH1
+          ELSEIF (KFILE.EQ.3 .AND. .NOT.LFPART2) THEN
+            IUNTIN = NBIAS
+            CLFNISH= CFNBS
+            WRITE(UNIT=NULOUT,FMT='(A)')
+     &       '   BIAS DATA FOR INCREMENTAL DFI TO BE READ FROM FILE  ',
+     &  CLFNISH     
           ELSEIF (.NOT.LFPART2) THEN
             IUNTIN = NINISH
             CLFNISH=CEFNLSH
@@ -331,6 +341,14 @@
           ISSS=IDATEF(7)*3600+IDATEF(4)*3600+IDATEF(5)*60
           ZFTIME=RTIME(IDATEF(1),IDATEF(2),IDATEF(3),ISSS          )
           ZMTIME=RTIME(IAN      ,IMOI     ,IJOUR    ,NSSSSS        )
+!AH          IF (LELAM .AND. .NOT.LBIAS) THEN
+!AH             ISTEP=MAX(NSTEP,0)
+!AH             ZMTIME=ZMTIME+ISTEP*TSTEP+TEFRCL
+!AH          ENDIF
+!AH        THE THREE LINES ABOVE TO BE PUT IF THE COMMENT CARD IS
+!AH             REMOVED BELOW (AND BE CAREFUL WITH THE MODULES IN THAT
+!AH              CASE) 
+!AH
           IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
             WRITE(NULOUT,*)
      &       ' DATE INCONSISTENCY BETWEEN FILE AND MODEL'
@@ -349,7 +367,7 @@
             LLBLEND=.FALSE.
           ENDIF
         ENDIF      
-        IF (NCONF.EQ.701) THEN
+        IF (NCONF.EQ.701.AND.KFILE.NE.6.AND.KFILE.NE.7) THEN
           IF (CLIDEN(1:3).EQ.'CLI') THEN
             NTYPGU=2
           ELSEIF (CLIDEN(1:3).EQ.'ARP') THEN
@@ -438,7 +456,7 @@
               IF(PSPSP(KVAL).GT.8.E+4) THEN
                 WRITE(NULOUT,*) ' ****** SUSPEC PS ----> LN(PS) ***'
                 IF (LELAM) THEN
-                  CALL ESPEREE(1,1,PSPSP,ZREEL,.TRUE.)
+                  CALL ESPEREESM(1,1,PSPSP,ZREEL)
                 ELSE
                   CALL SPEREESM(1,1,PSPSP,ZREEL,.FALSE.)
                 ENDIF
@@ -449,7 +467,7 @@
                   ENDDO
                 ENDDO
                 IF (LELAM) THEN
-                  CALL EREESPE(1,1,PSPSP,ZREEL,.TRUE.)
+                  CALL EREESPESM(1,1,PSPSP,ZREEL)
                 ELSE
                   CALL REESPESM(1,1,PSPSP,ZREEL)
                 ENDIF
@@ -457,14 +475,14 @@
               IF (LLREADBL.AND.ZSPEC(KVAL).GT.8.E+4) THEN
                 WRITE(NULOUT,*) ' ****** SUSPEC PS ----> LN(PS) for 
      &           guess'              
-                CALL ESPEREE(1,1,ZSPEC,ZREEL,.TRUE.)     
+                CALL ESPEREESM(1,1,ZSPEC,ZREEL)     
                 DO JGL=1,NDGL
                   DO JLON=1,NLOEN(JGL)
                     ZREEL(JLON+NSTAGP(JGL)) = LOG(ZREEL(JLON+
      &               NSTAGP(JGL))) 
                   ENDDO
                 ENDDO
-                CALL EREESPE(1,1,ZSPEC,ZREEL,.TRUE.) 
+                CALL EREESPESM(1,1,ZSPEC,ZREEL) 
               ENDIF                              
             ELSEIF(NLOSP.EQ.1) THEN
 
@@ -473,7 +491,7 @@
               IF(PSPSP(KVAL).LT.8.E+4) THEN
                 WRITE(NULOUT,*) ' ****** SUSPEC LN(PS) ----> PS ***'
                 IF (LELAM) THEN
-                  CALL ESPEREE(1,1,PSPSP,ZREEL,.TRUE.)
+                  CALL ESPEREESM(1,1,PSPSP,ZREEL)
                 ELSE
                   CALL SPEREESM(1,1,PSPSP,ZREEL,.FALSE.)
                 ENDIF
@@ -484,21 +502,21 @@
                   ENDDO
                 ENDDO
                 IF (LELAM) THEN
-                  CALL EREESPE(1,1,PSPSP,ZREEL,.TRUE.)
+                  CALL EREESPESM(1,1,PSPSP,ZREEL)
                 ELSE
                   CALL REESPESM(1,1,PSPSP,ZREEL)
                 ENDIF
               ENDIF
               IF(LLREADBL.AND.ZSPEC(KVAL).LT.8.E+4) THEN            
                 WRITE(NULOUT,*) ' **** SUSPEC LN(PS) ----> PS for guess'
-                CALL ESPEREE(1,1,ZSPEC,ZREEL,.TRUE.)
+                CALL ESPEREESM(1,1,ZSPEC,ZREEL)
                 DO JGL=1,NDGL
                   DO JLON=1,NLOEN(JGL)
                     ZREEL(JLON+NSTAGP(JGL)) = EXP(ZREEL(JLON+
      &               NSTAGP(JGL)))
                   ENDDO
                 ENDDO
-                CALL EREESPE(1,1,ZSPEC,ZREEL,.TRUE.)
+                CALL EREESPESM(1,1,ZSPEC,ZREEL)
               ENDIF    
             ELSE
               WRITE(NULOUT,*) ' NLOSP ERROR IN SUSPEC : ',NLOSP
@@ -633,7 +651,7 @@
 
 !     3.2 * Passage au vent sur plan projete
 
-            CALL ESPEREE(NFLSUR,NFLEV,ZSPU,ZUVR,.TRUE.)
+            CALL ESPEREESM(NFLSUR,NFLEV,ZSPU,ZUVR)
             DO JGL = 1, NDGL
               DO JLON = 1, NLOEN(JGL)
                 DO JLEV = 1, NFLEV
@@ -643,9 +661,9 @@
                 ENDDO
               ENDDO
             ENDDO
-            CALL EREESPE(NFLSUR,NFLEV,ZSPU,ZUVR,.TRUE.)
+            CALL EREESPESM(NFLSUR,NFLEV,ZSPU,ZUVR)
             IF (LLREADBL) THEN
-              CALL ESPEREE(NFLSUR,NFLEV,ZSPUBL,ZUVR,.TRUE.)
+              CALL ESPEREESM(NFLSUR,NFLEV,ZSPUBL,ZUVR)
               DO JGL=1,NDGL
                 DO JLON=1,NLOEN(JGL)
                   DO JLEV=1,NFLEV
@@ -655,10 +673,10 @@
                   ENDDO
                 ENDDO
               ENDDO
-              CALL EREESPE(NFLSUR,NFLEV,ZSPUBL,ZUVR,.TRUE.)    
+              CALL EREESPESM(NFLSUR,NFLEV,ZSPUBL,ZUVR)    
             ENDIF  
 
-            CALL ESPEREE(NFLSUR,NFLEV,ZSPV,ZUVR,.TRUE.)
+            CALL ESPEREESM(NFLSUR,NFLEV,ZSPV,ZUVR)
             DO JGL = 1, NDGL
               DO JLON = 1, NLOEN(JGL)
                 DO JLEV = 1, NFLEV
@@ -668,7 +686,7 @@
                 ENDDO
               ENDDO
             ENDDO
-            CALL EREESPE(NFLSUR,NFLEV,ZSPV,ZUVR,.TRUE.)
+            CALL EREESPESM(NFLSUR,NFLEV,ZSPV,ZUVR)
             IF (LLREADBL) THEN
               DO JGL = 1, NDGL
                 DO JLON = 1, NLOEN(JGL)
@@ -679,7 +697,7 @@
                   ENDDO
                 ENDDO
               ENDDO
-              CALL EREESPE(NFLSUR,NFLEV,ZSPVBL,ZUVR,.TRUE.)     
+              CALL EREESPESM(NFLSUR,NFLEV,ZSPVBL,ZUVR)     
             ENDIF
 
 

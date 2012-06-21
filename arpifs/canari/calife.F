@@ -30,11 +30,9 @@
 !***----------------------------------------------------------------------------
 #endif
 
-
 !**-----------------------------------------------------------------------------
 !**   1.    Test de compatibilite du guess lu.
 !**         ---------------------------------
-!**
 
       IGUESS = JPNBGU
       CALL CAGADE (IGUESS)
@@ -42,7 +40,6 @@
 !**-----------------------------------------------------------------------------
 !**   2.    Initialisations.
 !**         ---------------
-!**
 
       CALL CANAPE
       CALL CABANE
@@ -50,7 +47,6 @@
 !**-----------------------------------------------------------------------------
 !**   3.    Assimilation des ecart-types.
 !**         ----------------------------
-!**
 
 !  Utilisation des statistiques assimilees si c'est demande et si le guess n'est
 !  pas une climatologie, utilisation de valeurs tabulees ("climatologie" pour

@@ -46,53 +46,54 @@
       USE YOMMP    , ONLY : NPRCIDS  ,NUMPROCFP
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
       USE YOMFPG   , ONLY : NFPLEV   ,NFPRGPG  ,NFPRGPLX
 
       IMPLICIT LOGICAL (L)
 
       REAL PRCV (NFPRGPG)
       REAL PFLD (NFPRGPLX)
-      INTEGER IOFF(NPROCA+1)
-
-      IF( NPROCB.GT.1 ) THEN
-        CALL ABOR1(' ORCVGPF: NPROCB.GT.1 NOT CODED')
-      ENDIF
-
-      IOFF(1)=1
-      IF(.NOT.LMESSP) THEN
-        IOFF(2)=NFPRGPG+1
-      ELSE
-        DO JA=1,NPROCA
-          ILOFF=0
-          DO JJ=1,NFPRGPG
-            ILOFF=ILOFF+1
-            IF( NUMPROCFP(JJ).EQ.JA ) THEN
-              IOFF(JA+1)=ILOFF+1
-            ENDIF
-          ENDDO
-        ENDDO
-      ENDIF
 
       DO JB=1,NPROCB
         DO JA=1,NPROCA
 
           IF( NPROC.GT.1 )THEN
+
             IRCV = (JB-1)*NPROCA + JA
             ITAG = MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NPROC+IRCV
             ILENB = NFPRGPLX
-            CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),
+
+            ILENR0=0
+            DO JJ=1,NFPRGPG
+              IF( NUMPROCFP(JJ).EQ.IRCV ) ILENR0=ILENR0+1
+              IF( ILENR0.GT.0 ) EXIT
+            ENDDO
+
+            IF ( ILENR0.GT.0 ) THEN
+              CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),
      &                    ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
+            ENDIF
+
             IF( IERR.LT.0 )THEN
               CALL ABOR1(' ORCVGPF: GG ERROR IN MPE_RECV')
             ENDIF
+
+            ILENR0=0
+            DO JJ=1,NFPRGPG
+              IF( NUMPROCFP(JJ).EQ.IRCV ) THEN
+                ILENR0=ILENR0+1
+                PRCV(JJ)=PFLD(ILENR0)
+              ENDIF
+            ENDDO
+
+          ELSE
+
+            DO JJ=1,NFPRGPG
+              PRCV(JJ)=PFLD(JJ)
+            ENDDO
+
           ENDIF
           
-          ILEN=IOFF(JA+1)-IOFF(JA)
-          DO J=1,ILEN
-            PRCV(IOFF(JA)+J-1)=PFLD(J)
-          ENDDO
-
         ENDDO
       ENDDO
       

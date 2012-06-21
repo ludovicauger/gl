@@ -48,12 +48,14 @@
 !        94-10-xx M. Hamrud    Multitasking diagnostics
 !        96-05-05 L. Isaksen   Adapted for Message Passing
 !        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
+!        97-05    G. Gregoric and S. Issara    3DVAR ALADIN
 
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
       USE YOMJG    , ONLY : LSPFCE   ,LJBENER  ,NGEOCOR
-      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH
+      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH   ,LELAM   ,
+     &          NCONF
       USE YOMLUN   , ONLY : NULDILA  ,NULCONT
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
@@ -69,11 +71,15 @@
 !*    1.    DIVIDE BY FORECAST ERRORS
 !           -------------------------
 
-      IF (.NOT.LJBENER) THEN
-        IF (LSPFCE) THEN
-          CALL JGNRS(LDTOUQ)
-        ELSE
-          CALL STEPO('0AA00GAG0')
+      IF (NCONF .EQ. 131 .AND. LELAM) THEN
+        CALL JGNRS(LDTOUQ)
+      ELSE 
+        IF (.NOT.LJBENER) THEN
+          IF (LSPFCE) THEN
+            CALL JGNRS(LDTOUQ)
+          ELSE
+            CALL STEPO('0AA00GAG0')
+          ENDIF
         ENDIF
       ENDIF
 

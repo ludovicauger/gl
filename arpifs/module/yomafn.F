@@ -24,7 +24,8 @@
 !     MNAMXDS: XFU fluxes
 
 !     3D dynamic :
-!     * Fields 1 to 30 used at MF and ECMWF.
+!     * Fields 1 to 33 used at MF and ECMWF
+!       (fields 28, 29, 30 not yet used at ECMWF).
 !     01) CNZ : Geopotential
 !     02) CNT : Temperature
 !     03) CNU : U-momentum
@@ -50,24 +51,27 @@
 !     23) CNWPV: Wet Potential Vorticity
 !     24 to 26) CNSCVA: Passive scalars 1 to 3
 !     27) CNP  : Pressure
-!     28) CNUA1: Free upper air field nr 1
-!     29) CNUA2: Free upper air field nr 2
-!     30) CNUA3: Free upper air field nr 3
-!     * Additional fields 31 to 43 used at ECMWF only.
-!     31) CNUA4: Free upper air field nr 4
-!     32) CNUA5: Free upper air field nr 5
-!     33) CNUA6: Free upper air field nr 6
-!     34) CNUA7: Free upper air field nr 7
-!     35) CNUA8: Free upper air field nr 8
-!     36) CNUA9: Free upper air field nr 9
-!     37) CNUA10: Free upper air field nr 10
-!     38) CNUA11: Free upper air field nr 11
-!     39) CNUA12: Free upper air field nr 12
-!     40) CNUA13: Free upper air field nr 13
-!     41) CNUA14: Free upper air field nr 14
-!     42) CNUA15: Free upper air field nr 15
-!     43) CNUA16: Free upper air field nr 16
-!     * Remark: CNAM3DS(1) to CNAM3DS(43) has to contain CNZ to CNUA16.
+!     28) CNPD : Pressure departure (NH)
+!     29) CNVD : Vertical Divergence (NH)
+!     30) CNVW : true vertical velocity w (NH)
+!     31) CNUA1: Free upper air field nr 1
+!     32) CNUA2: Free upper air field nr 2
+!     33) CNUA3: Free upper air field nr 3
+!     * Additional fields 34 to 46 used at ECMWF only.
+!     34) CNUA4: Free upper air field nr 4
+!     35) CNUA5: Free upper air field nr 5
+!     36) CNUA6: Free upper air field nr 6
+!     37) CNUA7: Free upper air field nr 7
+!     38) CNUA8: Free upper air field nr 8
+!     39) CNUA9: Free upper air field nr 9
+!     40) CNUA10: Free upper air field nr 10
+!     41) CNUA11: Free upper air field nr 11
+!     42) CNUA12: Free upper air field nr 12
+!     43) CNUA13: Free upper air field nr 13
+!     44) CNUA14: Free upper air field nr 14
+!     45) CNUA15: Free upper air field nr 15
+!     46) CNUA16: Free upper air field nr 16
+!     * Remark: CNAM3DS(1) to CNAM3DS(46) has to contain CNZ to CNUA16.
 
 !     2D dynamic :
 !     * Fields 1 to 10 used at MF and ECMWF.
@@ -81,9 +85,11 @@
 !     08) CNSU3: Free surface field nr 3
 !     09) CNSU4: Free surface field nr 4
 !     10) CNSU5: Free surface field nr 5
-!     * Additional field 11 used at ECMWF only.
-!     11) CNLNSP: Log of surface pressure
-!     * Remark: CNAM2DS(1) to CNAM2DS(11) has to contain CNSP to CNLNSP.
+!     * Additional field 11 used at MF only.
+!     11) CNWWS: Surface vertical velocity (NH)
+!     * Additional field 12 used at ECMWF only.
+!     12) CNLNSP: Log of surface pressure
+!     * Remark: CNAM2DS(1) to CNAM2DS(12) has to contain CNSP to CNLNSP.
 
 !     Physics :
 !     * Fields 1 to 20 used at MF and ECMWF.
@@ -107,9 +113,23 @@
 !     18) CNLAN : percentage of land
 !     19) CNACOT: Anisotropy coefficient of topography
 !     20) CNDPAT: Direction of the principal axis of the topography
-!     * Additional fields 21 to 109 used at ECMWF only (comments
+!     * Fields 21 to 32 used at MF (ISBA).
+!     21) CNIVEG: Type of vegetation
+!     22) CNRSMIN:Stomatal minimum resistance
+!     23) CNARG : Silt Percentage within soil
+!     24) CNSAB : Percentage of sand within soil
+!     25) CND2  : Soil Depth
+!     26) CNLAI : Leaf area index
+!     27) CNHV  : Resistance to evapotranspiration
+!     28) CNZ0H : Roughness length for heat (times g)
+!     29) CNIC  : Interception content
+!     30) CNALSN: Surface snow albedo
+!     31) CNSNDE: Surface snow density
+!     32) CNBAAL: Surface albedo for non snowed areas
+!     33) CNFDSW: Frozen deep soil water
+!     * Additional fields 33 to 121 used at ECMWF only (comments
 !       not detailed): CNSTL1 to CNPSU30.
-!     * Remark: CNAMPDS(1) to CNAMPDS(109) has to contain CNLSM to CNPSU30.
+!     * Remark: CNAMPDS(1) to CNAMPDS(121) has to contain CNLSM to CNPSU30.
 
 !     Surface Cumulated fluxes :
 !     01) CNCLSP: Large Scale Precipitation                           (+3D)
@@ -214,7 +234,7 @@
 
 !     Scalar/vector descriptor (0=scalar ; 1=vector)
 !     NVECPDS : physical   
-!               NVECPDS(1) to NVECPDS(20) has to contain NVLSM to NVDPAT.
+!               NVECPDS(1) to NVECPDS(32) has to contain NVLSM to NVBAAL.
 !     NVECCDS : CFU fluxes
 !               NVECCDS(1) to NVECCDS(53) has to contain NVCLSP to NVCTP.
 !     NVECXDS : XFU fluxes
@@ -222,11 +242,11 @@
 
 !     Number of bits for coding in Full-POS :
 !     NBIT3DS : 3D dynamic
-!               NBIT3DS(1) to NBIT3DS(43) has to contain NBZ to NBUA16.
+!               NBIT3DS(1) to NBIT3DS(46) has to contain NBZ to NBUA16.
 !     NBIT2DS : 2D dynamic
-!               NBIT2DS(1) to NBIT2DS(11) has to contain NBSP to NBLNSP.
+!               NBIT2DS(1) to NBIT2DS(12) has to contain NBSP to NBLNSP.
 !     NBITPDS : physical
-!               NBITPDS(1) to NBITPDS(20) has to contain NBLSM to NBDPAT.
+!               NBITPDS(1) to NBITPDS(32) has to contain NBLSM to NBBAAL.
 !     NBITCDS : CFU fluxes
 !               NBITCDS(1) to NBITCDS(53) has to contain NBCLSP to NBCTP.
 !     NBITXDS : XFU fluxes
@@ -234,7 +254,7 @@
 
 !     Use of land-sea mask for horizontal interpolations : (0=no ; 1=yes)
 !     NITMPDS : physical
-!               NITMPDS(1) to NITMPDS(20) has to contain NILSM to NIDPAT.
+!               NITMPDS(1) to NITMPDS(32) has to contain NILSM to NIBAAL.
 !     NITMCDS : CFU fluxes
 !               NITMCDS(1) to NITMCDS(53) has to contain NICLSP to NICTP.
 !     NITMXDS : XFU fluxes
@@ -278,6 +298,9 @@
       CHARACTER*12 CNSCVA(JPOSSCVA) 
       CHARACTER*12 CNSHD 
       CHARACTER*12 CNP 
+      CHARACTER*12 CNPD
+      CHARACTER*12 CNVD
+      CHARACTER*12 CNVW
       CHARACTER*12 CNUA1 
       CHARACTER*12 CNUA2 
       CHARACTER*12 CNUA3 
@@ -294,6 +317,7 @@
       CHARACTER*12 CNUA14 
       CHARACTER*12 CNUA15 
       CHARACTER*12 CNUA16 
+
       CHARACTER*16 CNSP 
       CHARACTER*16 CNMSL 
       CHARACTER*16 CNFIS 
@@ -304,6 +328,7 @@
       CHARACTER*16 CNSU3 
       CHARACTER*16 CNSU4 
       CHARACTER*16 CNSU5 
+      CHARACTER*16 CNWWS
       CHARACTER*16 CNLNSP 
 
       CHARACTER*16 CNLSM 
@@ -313,6 +338,7 @@
       CHARACTER*16 CNRDST 
       CHARACTER*16 CNSSW 
       CHARACTER*16 CNDSW 
+      CHARACTER*16 CNFDSW 
       CHARACTER*16 CNRDSW 
       CHARACTER*16 CNCSSW 
       CHARACTER*16 CNCDSW 
@@ -326,6 +352,18 @@
       CHARACTER*16 CNLAN 
       CHARACTER*16 CNACOT 
       CHARACTER*16 CNDPAT 
+      CHARACTER*16 CNIVEG
+      CHARACTER*16 CNRSMIN
+      CHARACTER*16 CNARG
+      CHARACTER*16 CNSAB
+      CHARACTER*16 CND2
+      CHARACTER*16 CNLAI
+      CHARACTER*16 CNHV
+      CHARACTER*16 CNZ0H
+      CHARACTER*16 CNIC
+      CHARACTER*16 CNALSN
+      CHARACTER*16 CNSNDE
+      CHARACTER*16 CNBAAL
       CHARACTER*16 CNSTL1 
       CHARACTER*16 CNSTL2 
       CHARACTER*16 CNSTL3 
@@ -529,6 +567,7 @@
       INTEGER NVRDST 
       INTEGER NVSSW 
       INTEGER NVDSW 
+      INTEGER NVFDSW 
       INTEGER NVRDSW 
       INTEGER NVCSSW 
       INTEGER NVCDSW 
@@ -542,6 +581,18 @@
       INTEGER NVLAN 
       INTEGER NVACOT 
       INTEGER NVDPAT 
+      INTEGER NVIVEG
+      INTEGER NVRSMIN
+      INTEGER NVARG
+      INTEGER NVSAB
+      INTEGER NVD2
+      INTEGER NVLAI
+      INTEGER NVHV
+      INTEGER NVZ0H
+      INTEGER NVIC
+      INTEGER NVALSN
+      INTEGER NVSNDE
+      INTEGER NVBAAL
 
       INTEGER NVCLSP 
       INTEGER NVCCP 
@@ -650,6 +701,7 @@
       INTEGER NIRDST 
       INTEGER NISSW 
       INTEGER NIDSW 
+      INTEGER NIFDSW 
       INTEGER NIRDSW 
       INTEGER NICSSW 
       INTEGER NICDSW 
@@ -663,6 +715,18 @@
       INTEGER NILAN 
       INTEGER NIACOT 
       INTEGER NIDPAT 
+      INTEGER NIIVEG
+      INTEGER NIRSMIN
+      INTEGER NIARG
+      INTEGER NISAB
+      INTEGER NID2
+      INTEGER NILAI
+      INTEGER NIHV
+      INTEGER NIZ0H
+      INTEGER NIIC
+      INTEGER NIALSN
+      INTEGER NISNDE
+      INTEGER NIBAAL
 
       INTEGER NICLSP 
       INTEGER NICCP 
@@ -791,6 +855,9 @@
       INTEGER NBWPV 
       INTEGER NBSCVA(JPOSSCVA) 
       INTEGER NBP 
+      INTEGER NBPD
+      INTEGER NBVD
+      INTEGER NBVW
       INTEGER NBUA1 
       INTEGER NBUA2 
       INTEGER NBUA3 
@@ -818,6 +885,7 @@
       INTEGER NBSU3 
       INTEGER NBSU4 
       INTEGER NBSU5 
+      INTEGER NBWWS
       INTEGER NBLNSP 
 
       INTEGER NBLSM 
@@ -827,6 +895,7 @@
       INTEGER NBRDST 
       INTEGER NBSSW 
       INTEGER NBDSW 
+      INTEGER NBFDSW 
       INTEGER NBRDSW 
       INTEGER NBCSSW 
       INTEGER NBCDSW 
@@ -840,6 +909,18 @@
       INTEGER NBLAN 
       INTEGER NBACOT 
       INTEGER NBDPAT 
+      INTEGER NBIVEG
+      INTEGER NBRSMIN
+      INTEGER NBARG
+      INTEGER NBSAB
+      INTEGER NBD2
+      INTEGER NBLAI
+      INTEGER NBHV
+      INTEGER NBZ0H
+      INTEGER NBIC
+      INTEGER NBALSN
+      INTEGER NBSNDE
+      INTEGER NBBAAL
 
       INTEGER NBCLSP 
       INTEGER NBCCP 

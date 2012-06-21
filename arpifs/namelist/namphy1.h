@@ -4,6 +4,7 @@ C     ------------------------------------------------------------------
      & ALRCN2   , EA       , EC2REF   , EMCRIN   , EMMGLA   , EMMMER   , 
      & EWFC     , EWWILT   , GA       , GC1      ,
      & GC1S1    , GC1S2    , GC1S3    , GC1S4    , GC1Y1    , GTSVAP   ,
+     & GVEGMX   , GLAIMX   , GNEIMX   , GWPIMX   , GCGEL    ,
      & GC2      , GC2REF   , GC3      , GC31     , GC32     , GCONV    ,
      & GCZ0H    , GF1      , GF3      , GF4      , GWFC     , GWLEX    ,
      & GWLMX    , GWWILT   , G1B      ,

@@ -1,8 +1,8 @@
       SUBROUTINE INSOBSEQ(
      &  KPROMBMP  ,KOBNUM    ,KOBTYP    ,KOBNUMA   ,LDMVO5   ,
      &  PSLUMP    ,PSLVMP    ,PSLTMP    ,PSLQMP    ,
-     &  PSLCLWMP  ,PSLCCMP   ,
-     &  PSLSPMP   ,
+     &  PSLCLWMP  ,PSLCCMP   ,PSLEZMP   ,PSLEHMP   ,
+     &  PSLSPMP   ,PSLESTMP  ,
      &  PSLTSMP   ,PSLWSMP   ,PSLSNMP   ,PSLZ0MP   ,PSLWLMP  ,
      &  PSLCORIMP ,PSLALBEMP ,PSLEMISMP ,PSLLSMAMP ,
      &  PSLVEGEMP ,PSLPRWAMP ,PSLPRSNMP ,PSLARGMP  ,PSLSABMP ,
@@ -24,6 +24,7 @@
 !       Implicit arguments : 
 !       ------------------  
 !          Output : GOMU, GOMV, etc arrays in common YOMMVO
+!                   EMMZ, EMMH, etc arrays in common QARBUR (CANARI only)
 
 !     Externals : None. Called from OBSHOR.
 !     ---------
@@ -42,10 +43,11 @@
 !                               PSLXTSMP,PSLXWSMP,PSLXWPMP,PSLXSNMP,PSLXTPMP
 !                              (surface climatology for Canari)
 !       F.Taillefer 97-06-02  Adds DL and DM arrays
+!       F.Taillefer 97-10-10  Adds model errors arrays
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCT0   , ONLY : LCANARI
+      USE YOMCT0   , ONLY : LCANARI  ,LCASIG
       USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,
      &            GOMCLW   ,GOMCC    ,GOMU5    ,GOMV5    ,GOMT5    ,
      &            GOMQ5    ,GOMCLW5  ,GOMCC5   ,GOSP     ,GOSTS    ,
@@ -66,6 +68,7 @@
      &            ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT
+      USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST
 
       IMPLICIT LOGICAL(L)
 
@@ -79,6 +82,9 @@
       REAL, INTENT(IN) :: PSLVMP    (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLTMP    (KPROMBMP,NFLEVG)
       REAL, INTENT(IN) :: PSLQMP    (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLEZMP   (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLEHMP   (KPROMBMP,NFLEVG)
+      REAL, INTENT(IN) :: PSLESTMP  (KPROMBMP)
       REAL, INTENT(IN) :: PSLSPMP   (KPROMBMP)
       REAL, INTENT(IN) :: PSLOROGMP (KPROMBMP)
       REAL, INTENT(IN) :: PSLTSMP   (KPROMBMP)
@@ -234,6 +240,14 @@
         ECVEGE(INUMA) = PSLVEGEMP(JOBS)
         ECDL  (INUMA) = PSLDLMP  (JOBS)
         ECDM  (INUMA) = PSLDMMP  (JOBS)
+
+        IF (LCANARI.AND.LCASIG) THEN
+          DO JLEV=1,NFLEVG
+            EMMZ(JLEV,INUMA) = PSLEZMP(JOBS,JLEV)
+            EMMH(JLEV,INUMA) = PSLEHMP(JOBS,JLEV)
+          ENDDO
+          EMMST(INUMA) = PSLESTMP(JOBS)
+        ENDIF
 
         IF (LCANARI) THEN
 !        Precipitations and surface climatology for Canari

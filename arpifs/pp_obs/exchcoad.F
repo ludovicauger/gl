@@ -66,7 +66,8 @@
 !     --------------
 !        ORIGINAL : 92-05-22
 !        M.Hamrud : 95-09-25 Some cleaning, vectorization problems
-!        MODIFICATION : P. MOLL 18 juillet 1996  ACHMT transplantation
+!        MODIFICATION : P. MOLL   18 juillet  1996 ACHMT transplantation
+!        MODIFICATION : F. VEERSE 11 novembre 1997 Bug correction
 !     ------------------------------------------------------------------
 
 
@@ -164,6 +165,7 @@
           ZRIV5=ZDFI5(JL)*(PR5(JL)*PT5(JL)+RKAPPA
      &     *ZDFI5(JL)-ZRS5(JL)*PTS5(JL))*ZRTI5(JL)
           ZRI5=ZRIV5/ZDU25
+          ZRI5=ZRI5/(1.+MAX(0.,ZRI5)*USURIC)
 
         ENDIF
 

@@ -7,7 +7,7 @@
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YOMTAG   , ONLY : MTAGDISTSP
       USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2G  ,NSPEC2
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPRINTLEV
       USE YOMMPI   , ONLY : MREALT
 
 #ifdef DOC
@@ -48,7 +48,7 @@
 !     Modifications.
 !     --------------
 !        Original : 96-01-01
-
+!        Modified : 97-12-08 R. El Khatib NPRINTLEV
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -82,8 +82,10 @@
           ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+MYPROC
           IF (NPROC.GT.1)THEN
             CALL MPE_SEND(PSPEC,NSPEC2,MREALT,KIOPROC,ITAG,0,0,0,IERR)
-            WRITE(NULOUT,*) 'DIWRSPE : ',MYPROC,' send spectral field'
+            IF (NPRINTLEV.EQ.2) THEN
+              WRITE(NULOUT,*) 'DIWRSPE : ',MYPROC,' send spectral field'
      &       ,' num ',IPARAM,' to ',KIOPROC,' with tag ',ITAG
+            ENDIF 
             IF (IERR.LT.0) CALL ABOR1('DIWRSPE : ERROR IN MPE_SEND')
           ENDIF
         ENDIF
@@ -101,8 +103,10 @@
             IF ((NPROC.GT.1).AND.(NPRCIDS(ISND).NE.MYPROC)) THEN
               CALL MPE_RECV(PSPEC(NPOSSP(JA)),ILEN,MREALT,
      &        NPRCIDS(ISND),ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
-              WRITE(NULOUT,*) 'DIWRSPE : recv spectral field',
+              IF (NPRINTLEV.EQ.2) THEN
+                WRITE(NULOUT,*) 'DIWRSPE : recv spectral field',
      &        ' num ',IPARAM,' from ',ISENDER,' with tag ',ITAGR
+              ENDIF
               IF (IERR.LT.0) CALL ABOR1('DIWRSPE : ERROR IN MPE_RECV')
             ENDIF
           ENDIF

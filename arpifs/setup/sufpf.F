@@ -52,8 +52,9 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
-!     ------------------------------------------------------------------
 !     g. radnoti 95-01-30: no filter in ALADIN
+!     R. EL KHATIB : 97-07-25 : safer computation of NFMAX in ALADIN
+!     ------------------------------------------------------------------
 
 #endif
 
@@ -118,9 +119,10 @@
         IF (CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'MODEL') THEN
           NFMAX(J)=NINT(REAL(NFPMAX(J))*FPSTRET)
         ELSE
-          NFMAX(J)=MIN(
-     &     INT((360.*REAL(NLON(J))/MAX(RLONE(J)-RLONW(J),ZEPS)-1.)/3.),
-     &     INT((360.*REAL(NLAT(J))/MAX(RLATN(J)-RLATS(J),ZEPS)-1.)/3.))
+          Z1=(360.*REAL(NLON(J))/MAX(RLONE(J)-RLONW(J),ZEPS)-1.)/3.
+          Z2=(360.*REAL(NLAT(J))/MAX(RLATN(J)-RLATS(J),ZEPS)-1.)/3.
+          ZNFMAX=MIN(Z1,Z2)
+          NFMAX(J)=INT(ZNFMAX)
         ENDIF
       ENDDO
 

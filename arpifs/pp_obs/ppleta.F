@@ -1,5 +1,5 @@
       SUBROUTINE PPLETA(KPROMA,KSTART,KPROF,KOPLEV,PXLEV,PSPT0,PPRES,
-     &                  PLNPRES,KLOSP)
+     &                  PLNPRES,KLOSP,PPH)
 
 
       USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
@@ -27,6 +27,9 @@
 !             PPRES       : pressures of the ETA levels               (OUTPUT)
 !             PLNPRES     : Ln-pressures of the ETA levels            (OUTPUT)
 !             KLOSP       : =0 if PSPT0 is in Ln ; =1 otherwise       (INPUT)
+!             PPH         : pressures of the ETA half levels          (OUTPUT)
+!                           (.,.,0) : top half level
+!                           (.,.,1) : bottom half level
 
 
 !       IMPLICIT ARGUMENTS
@@ -57,7 +60,7 @@
       IMPLICIT LOGICAL(L)
 
       REAL PSPT0(KPROMA), PPRES(KPROMA,KOPLEV), PLNPRES(KPROMA,KOPLEV)
-      REAL PXLEV(KOPLEV)
+      REAL PXLEV(KOPLEV), PPH(KPROMA,KOPLEV,0:1)
 
 !     ZPRESH, ZPRESF : HALF LEVEL, FULL LEVEL PRESSURES IN OUTPUT SYSTEM
 
@@ -101,6 +104,8 @@
         DO JL=KSTART,KPROF
           PPRES(JL,JLEVP)=ZPRESF(JL,ILEVM)
           PLNPRES(JL,JLEVP)=LOG(ZPRESF(JL,ILEVM))
+          PPH(JL,JLEVP,1)=ZPRESH(JL,ILEVM)
+          PPH(JL,JLEVP,0)=ZPRESH(JL,ILEVM-1)
         ENDDO
       ENDDO
 

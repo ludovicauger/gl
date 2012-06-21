@@ -6,8 +6,9 @@
      &            NBSETSP
       USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
       USE YOMTAG   , ONLY : MTAGDISTSP
-      USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2G  ,NSPEC2
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA
+      USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,
+     &            NMSMAX
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,LELAM    ,NPRINTLEV
       USE YOMOP    , ONLY : NASPIO
       USE YOMMPI   , ONLY : MREALT
 
@@ -48,6 +49,7 @@
 !     Modifications.
 !     --------------
 !        Original : 96-01-01
+!        Modified : 97-12-08 R. El Khatib NPRINTLEV
 
 !     ------------------------------------------------------------------
 #endif
@@ -56,6 +58,7 @@
 
       REAL PSPEC(KSPEC2)
       REAL ZSPTMPG(NSPEC2G)
+      INTEGER ISMAX(0:NSMAX),ISNAX(0:NMSMAX)
 
       IF (KLEV.EQ.0) THEN
         IBSET=NBSETSP
@@ -65,6 +68,8 @@
       ENDIF
       IPARAM=KNUM
       ILEVEL=KLEV
+
+      IF (LELAM) CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
 
       IF (KIND.EQ.0) THEN
 
@@ -77,8 +82,10 @@
             CALL MPE_SEND(PSPEC,NSPEC2,MREALT,NPRCIDS(ISND),
      &           ITAG,0,0,0,IERR)
             IF (IERR.LT.0) CALL ABOR1('DIWRSPE : ERROR IN MPE_SEND')
-            WRITE(NULOUT,*) 'DIWRSPE : send spectral field',
-     &                      ' to ',NPRCIDS(ISND),' with tag ',ITAG
+            IF (NPRINTLEV.EQ.2) THEN
+              WRITE(NULOUT,*) 'DIWRSPE : send spectral field',
+     &                        ' to ',NPRCIDS(ISND),' with tag ',ITAG
+            ENDIF
           ENDIF
         ENDIF
       ENDIF
@@ -96,13 +103,17 @@
               CALL MPE_RECV(PSPEC(NPOSSP(JA)),ILEN,MREALT,
      &          NPRCIDS(ISND),ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
               IF (IERR.LT.0) CALL ABOR1('DIWRSPE : ERROR IN MPE_RECV')
-              WRITE(NULOUT,*) 'DIWRSPE : recv spectral field',
-     &                        ' from ',ISENDER,' with tag ',ITAGR
+              IF (NPRINTLEV.EQ.2) THEN
+                WRITE(NULOUT,*) 'DIWRSPE : recv spectral field',
+     &                          ' from ',ISENDER,' with tag ',ITAGR
+              ENDIF
             ENDIF
           ENDIF
         ENDDO
 
 !       reorder spectral field into required ARPEGE format
+
+       IF (.NOT.LELAM) THEN
 
         II=0
         DO JN=0,NSMAX
@@ -112,9 +123,20 @@
             IF (JM.LT.0) ISP = ISP + 1
             II = II + 1
             ZSPTMPG(II)=PSPEC(ISP)
-!JFE        IF (JM.EQ.0) PSPEC(II)= 0.0
           ENDDO
         ENDDO
+       ELSE
+            IND=0
+            DO JN=0,NSMAX
+              DO JM=0,ISMAX(JN)
+              DO IFTM=0,3
+                ISP=NDIM0G(JM)+4*JN+IFTM
+                IND=IND+1
+                ZSPTMPG(IND)=PSPEC(ISP)
+              ENDDO
+              ENDDO
+            ENDDO
+       ENDIF
 
         DO JSP=1,NSPEC2G
           PSPEC(JSP)=ZSPTMPG(JSP)

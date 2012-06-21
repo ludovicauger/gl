@@ -1,6 +1,6 @@
       SUBROUTINE CAHUAX(KGL,KPROMA,PTT,PQT,PSFL,PSFLN,POLDT,KTASK)
 !****-------------------------------------------------------------------
-!**** DK CAHUAX : ROUTINE GERANT L'EXECUTION DE L'ANALYSE D'HUMIDITE
+!****    CAHUAX : ROUTINE GERANT L'EXECUTION DE L'ANALYSE D'HUMIDITE
 !****    ------
 !**** Auteurs   : C.BLONDIN 03/90, PM 05/92, VC 03/93,08/93,08/94
 !****-------------------------------------------------------------------
@@ -55,12 +55,11 @@
       USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NAHU
       USE QADOCK   , ONLY : QDSTVA   ,MINMA
       USE QALORI   , ONLY : QCAGUE
-      USE QASSET   , ONLY : EHU
+      USE QASSET   , ONLY : ESIG
       USE QAGPSF   , ONLY : RSGHUM
       USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 
       IMPLICIT LOGICAL (L)
-
 
       REAL PQT(KPROMA,NFLEV), PTT(KPROMA,NFLEV), POLDT(KPROMA,NFLEV)
       REAL PSFL(KPROMA,NFLEV), PSFLN(KPROMA,NFLEV)
@@ -85,7 +84,6 @@
 !**----------------------------------------------------------------------
 !**       1. Debut de la boucle de balayage en pseudo-latitude.
 !**          -------------------------------------------------
-!**
 
       DO JLEV = 1 , NFLEV
         DO JLON = 1 , NLOEN(KGL)
@@ -111,33 +109,32 @@
       ILONW = MIN(NCALOW,NLOEN(KGL)) - 1
       INBPH = MIN(NCALOE,NLOEN(KGL)) - ILONW
       INEWST = NSTABUF(KGL)+ILONW
+      IDEBGP = NSTAGP(KGL)+ILONW
 
 !**---------------------------------------------------------------------
 !**       2. Initialisation des coordonnees des points d'analyse.
 !**          ---------------------------------------------------
-!**
 
       DO JLON = 1 , INBPH
-        ZETIRE(1,JLON) = QCAGUE(1,ILONW+JLON,KGL)
-        ZETIRE(2,JLON) = QCAGUE(2,ILONW+JLON,KGL)
+        ZETIRE(1,JLON) = QCAGUE(1,IDEBGP+JLON)
+        ZETIRE(2,JLON) = QCAGUE(2,IDEBGP+JLON)
       ENDDO
 
 !**---------------------------------------------------------------------
 !**       3. Initialisation des statistiques de l'ebauche.
 !**          --------------------------------------------
-!**
 
       DO JLEV = 1 , INBPV
         DO JLON = 1 , INBPH
           ZPRESF(JLON+INBPH*(JLEV-1)) = PSFLN(INEWST+JLON,ILEVI+JLEV)
-          ZSIGPS(JLON+INBPH*(JLEV-1)) = EHU(ILONW+JLON,ILEVI+JLEV,KGL)
+          ZSIGPS(JLON+INBPH*(JLEV-1)) =
+     &           ESIG(NFLEV+ILEVI+JLEV,IDEBGP+JLON)
         ENDDO
       ENDDO
 
 !**---------------------------------------------------------------------
 !**       4. Initialisation des parametres.
 !**          -----------------------------
-!**
 
       IQUOI = -2
       IANTY = 0
@@ -159,13 +156,11 @@
 !**---------------------------------------------------------------------
 !**       5. Lancement de l'analyse par interpolation optimale.
 !**          -------------------------------------------------
-!**
 
       CALL CANEVA(IQUOI, IANTY, KTASK,
      &            Zxxx, ZDSTVA(1), ZDELPI, Ixx, Ixx,
      &            ZCORMIN, ZETIRE(1,1),
-     &            GELAT(ILONW+1+NSTAGP(KGL)),
-     &            GELAM(ILONW+1+NSTAGP(KGL)),
+     &            GELAT(IDEBGP+1), GELAM(IDEBGP+1),
      &            ZPRESF(1), INBPH, INBPV,
      &            INXI(1), INLXI, NPREA(1,NAHU), NBPREA(NAHU), INM(1),
      &            ZSIGPS(1), ZRESIA(1), ZSIGA(1), INBPR(1))
@@ -173,7 +168,6 @@
 !**---------------------------------------------------------------------
 !**       6. Calcul des champs analyses.
 !**          --------------------------
-!**
 
       DO JLON = 1 , INBPH
         ZT = PTT(INEWST+JLON,ILEVI+1)
@@ -194,7 +188,7 @@
      &        ZRESIA(JLON+INBPH*(JLEV-1))
           RCASIG(ILONW+JLON,ILEVI+JLEV,KTASK) =
      &        ZSIGA(JLON+INBPH*(JLEV-1)) / ZSIGPS(JLON+INBPH*(JLEV-1))
-          RSGHUM(ILONW+JLON,KGL,ILEVI+JLEV)=ZSIGA(JLON+INBPH*(JLEV-1))
+          RSGHUM(IDEBGP+JLON,ILEVI+JLEV)=ZSIGA(JLON+INBPH*(JLEV-1))
 
           ZOLDT = POLDT(INEWST+JLON,ILEVI+JLEV)
           ZT    = PTT(INEWST+JLON,ILEVI+JLEV)

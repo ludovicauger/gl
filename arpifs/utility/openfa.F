@@ -1,0 +1,278 @@
+      SUBROUTINE OPENFA(KFILE,KUNTIN,KDEB2,KFIN,KINDEX,KDATE)
+
+
+      USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  ,
+     &            NPPPSH   ,NULUSR2  ,NINISH
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
+     &            NFLEVG   ,NSMAX
+      USE YOMCST   , ONLY : RDAY
+      USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,
+     &            VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,
+     &            RSTRET   ,VP00
+      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LRPOLE   ,LELAM
+      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+      USE YOMCT1   , ONLY : LRFILAF
+      USE YOMOP    , ONLY : CFNPL    ,CFNISH
+
+#ifdef DOC
+
+!**** *OPENFA*  - Open a file Arpege
+
+!     Purpose.
+!     --------
+!           To open a file Arpege/Aladin and test compatibility with model
+
+!**   Interface.
+!     ----------
+!        *CALL* *OPENFA(...)*
+
+!        Explicit arguments :
+!        ------------------
+!        INPUT:
+!         KFILE   - file identifier
+!        OUTPUT:
+!         KUNTIN  - file unit number
+!         KDEB2   - first latitude to be read from file
+!         KFIN    - last latitude to be read from file
+!         KINDEX  - First gridpoint to be read on a field
+!         KDATE   - date in file
+
+!        Implicit arguments :
+!        --------------------
+!        See 'USE MODULE' above.
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!        Calls 'FA' and LFI routines.
+!        Calls CHIEN and CCHIEN.
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+!        Note de travail ARPEGE Nr 12 et 17
+
+!     Author.
+!     -------
+!        RYAD EL KHATIB *METEO-FRANCE*
+!        from SUGRCLIA etc 
+
+!     Modifications.
+!     --------------
+!        ORIGINAL : 97-11-17
+!     ------------------------------------------------------------------
+#endif
+      IMPLICIT LOGICAL (L)
+
+
+      INTEGER, INTENT(IN)  :: KFILE
+      INTEGER, INTENT(OUT) :: KUNTIN, KDEB2, KFIN, KINDEX, KDATE(11)
+
+      REAL ZGEMU(NDGSAG:NDGENG)
+      CHARACTER CLSTTU*7, CLFN*200, CLLEC*16, CLIDEN*16  
+
+
+#include "fcttim.h"
+
+
+!     ------------------------------------------------------------------
+
+!*    1.    PREPARATIONS
+!           ------------
+
+      IF (KFILE.EQ.10) THEN
+        CLFN='Const.Clim'
+        CLLEC='CADRE CLIMAT    '
+        ITEST=-1
+        KUNTIN = NULCL1
+        CLSTTU='OLD'
+        WRITE(UNIT=NULOUT,FMT='(A)')
+     &   ' GRIDPOINT CLIMATOLOGIC INPUT DATA TO BE READ FROM FILE  '
+      ELSEIF(KFILE.EQ.17) THEN
+        CLFN='ICMSH'//CNMEXP(1:4)//'CLIM'
+        CLLEC='CADRE LECTURE   '
+        ITEST=-1
+        KUNTIN = NULCL1
+        CLSTTU='OLD'
+        WRITE(UNIT=NULOUT,FMT='(A)')
+     &   ' GRIDPOINT CLIMATOLOGIC INPUT DATA TO BE READ FROM FILE  '
+      ELSEIF(KFILE.EQ.18) THEN
+        CLFN='ICMSH'//CNMEXP(1:4)//'CLI2'
+        CLLEC='CADRE LECTURE   '
+        ITEST=-1
+        KUNTIN = NULCL2
+        CLSTTU='OLD'
+        WRITE(UNIT=NULOUT,FMT='(A)')
+     &   ' GRIDPOINT CLIMATOLOGIC INPUT DATA TO BE READ FROM FILE  '
+      ELSEIF(KFILE.EQ.19) THEN
+        CLFN='ICMSH'//CNMEXP(1:4)//'CLIM'
+        CLLEC='CADRE LECTURE   '
+        ITEST=-1
+        KUNTIN = NULCL1
+        CLSTTU='UNKNOWN'
+        WRITE(UNIT=NULOUT,FMT='(A)')
+     &   ' GRIDPOINT CLIMATOLOGIC INPUT DATA TO BE READ FROM FILE  '
+      ELSEIF(KFILE.EQ.30) THEN
+        CLFN='ICMFL'//CNMEXP(1:4)//'INIT'
+        CLLEC='CADRE LECTURE   '
+        ITEST=0
+        KUNTIN=NULUSR1
+        CLSTTU='OLD'
+        WRITE(UNIT=NULOUT,FMT='(A)')
+     &   ' GRIDPOINT CUMULATED INPUT FLUXES TO BE READ FROM FILE  '
+      ELSEIF(KFILE.EQ.5) THEN
+        CLFN=CFNPL
+        CLLEC='CADRE LECTURE   '
+        ITEST=0
+        KUNTIN=NPPPSH
+        CLSTTU='OLD'
+        WRITE(UNIT=NULOUT,FMT='(A)')
+     &   ' GRIDPOINT PRE-PROCESSED INPUT DATA TO BE READ FROM FILE  '
+      ELSEIF(KFILE.EQ.0) THEN
+        CLFN=CFNISH
+        CLLEC='CADRE LECTURE   '
+        ITEST=0
+        KUNTIN=NINISH
+        CLSTTU='OLD'
+        WRITE(UNIT=NULOUT,FMT='(A)')
+     &   ' GRIDPOINT INPUT DATA TO BE READ FROM FILE  '
+      ELSEIF(KFILE.EQ.40) THEN
+        CLFN='ICMXF'//CNMEXP(1:4)//'INIT'
+        CLLEC='CADRE LECTURE   '
+        ITEST=0
+        KUNTIN=NULUSR2
+        CLSTTU='OLD'
+        WRITE(UNIT=NULOUT,FMT='(A)')
+     &   ' GRIDPOINT INSTANTANEOUS INPUT FLUXES TO BE READ FROM FILE '
+      ELSE
+        WRITE(NULOUT,'('' INVALID ARGUMENT : KFILE ='',I3)') KFILE
+        CALL ABOR1('OPENFA : ABOR1 CALLED')
+      ENDIF	      
+
+
+!*    2.1.    OPEN AND CHECK FILE.
+!             --------------------
+
+
+
+!*    2.1   OPEN FILE.
+
+      INBARI=0
+      CALL FAITOU(IREP,KUNTIN,.TRUE.,CLFN,CLSTTU,.TRUE.,
+     & .TRUE.,1,1,INBARI,CLLEC)
+      CALL LFIMST(IREP,KUNTIN,.FALSE.)
+      IF (LRFILAF) THEN
+        CALL LFILAF(IREP,KUNTIN,.FALSE.)
+      ENDIF
+
+!*    2.2   READ AND TEST DATE AND IDENTIFICATOR
+
+      CALL FADIES(IREP,KUNTIN,KDATE)
+      CALL FALSIF(IREP,KUNTIN,CLIDEN)
+
+      IMOI=NMM(NINDAT)
+      IAN=NCCAA(NINDAT)
+      IJOUR=NDD(NINDAT)
+
+      IF (KFILE.EQ.10.OR.KFILE.EQ.19) THEN
+!       Minimum tests for climatology files
+        IF (KDATE(2).NE.IMOI) THEN
+          WRITE(NULOUT,*)
+     &     ' DIFFERENCE OF MONTH BETWEEN FILE AND MODEL'
+          CALL ABOR1('OPENFA: ABOR1 CALLED')
+        ENDIF
+      ELSEIF (KFILE.NE.17.AND.KFILE.NE.18) THEN
+!       Normal cases
+        IF (CLIDEN(1:3).EQ.'CLI') THEN
+!         This is for deadstart
+          WRITE(NULOUT,*)
+     &     ' YOU READ DEADSTART FIELDS FOR THE MONTH : ',KDATE(2)
+          WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
+          IF (KDATE(2).NE.IMOI) THEN
+            WRITE(NULOUT,*)
+     &       ' DIFFERENCE OF MONTH BETWEEN FILE AND MODEL'
+            CALL ABOR1('OPENFA : ABOR1 CALLED')
+          ENDIF
+        ELSE
+!         Normal start
+          WRITE(NULOUT,*) 'YOU READ FIELDS OF THE : ',KDATE(3),' ',
+     &     KDATE(2),' ',KDATE(1)
+          WRITE(NULOUT,*) ' HOUR AND MINUTE : ',KDATE(4),'  ',KDATE(5)
+          IF (KDATE(6).EQ.1) THEN
+            WRITE(NULOUT,*) ' FORECAST RANGE IN HOURS : ',KDATE(7)
+          ELSEIF (KDATE(6).EQ.2) THEN
+            WRITE(NULOUT,*) ' FORECAST RANGE IN DAYS : ',KDATE(7)
+            KDATE(7)=KDATE(7)*24
+            WRITE(NULOUT,*) ' EQUIVALENCE IN DAYS : ',KDATE(7)
+          ELSE
+            WRITE(NULOUT,*) ' ERROR IN KDATE(6) : ',
+     &       KDATE(6)
+            CALL ABOR1('OPENFA : ABOR1 CALLED')
+          ENDIF
+          WRITE(NULOUT,*) ' DATE OF THE MODEL : ',IJOUR,' ',
+     &     IMOI,' ',IAN
+          WRITE(NULOUT,*) ' SECONDS IN THE DAY :',NSSSSS
+          WRITE(NULOUT,*) ' IN HOUR         :',NCTH(NSSSSS)
+          ISSS=KDATE(7)*3600+KDATE(4)*3600+KDATE(5)*60
+          ZFTIME=RTIME(KDATE(1),KDATE(2),KDATE(3),ISSS          )
+          ZMTIME=RTIME(IAN      ,IMOI     ,IJOUR    ,NSSSSS        )
+          IF (ZMTIME.GT.ZFTIME+1800..OR.ZMTIME.LE.ZFTIME-1800.) THEN
+            WRITE(NULOUT,*) ' DATE INCOHERENCE BETWEEN FILE AND MODEL'
+            CALL ABOR1('OPENFA : ABOR1 CALLED')
+          ENDIF
+        ENDIF
+      ELSE
+!       "Canari" => no tests for climatology files here
+        WRITE(NULOUT,*)
+     &   ' YOU READ FIELDS FOR THE MONTH : ',KDATE(2)
+        WRITE(NULOUT,*) ' MONTH OF THE MODEL : ',IMOI
+      ENDIF
+
+
+
+
+
+!*    2.3   READ AND TEST FRAME
+
+      ZEPS=EPSILON(1.)*10000.
+      IF (.NOT.LELAM) THEN
+        CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,
+     &   NDLON,NLOENG,NMENG,ZGEMU,NHTYP,NFLEVG,VP00,VALH,
+     &   VBH,LRPOLE,NQUAD,ITEST,NDGSAG,NDGENG,ZEPS,LLFICP,
+     &   NULOUT)
+        LLPOLE=LRPOLE.AND.NDGSAG.LT.0
+      ELSE
+        CALL CCHIEN (CLLEC,KUNTIN,ITEST)
+        LLPOLE=.FALSE.
+        LLFICP=.FALSE.
+      ENDIF
+
+      IF (LLFICP) THEN
+        WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
+        IDEB1=0
+        IF (LLPOLE) THEN
+          WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
+          KDEB2=0
+          KFIN=NDGLG+1
+        ELSE
+          WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAIN POLES '
+          KDEB2=1
+          KFIN=NDGLG
+        ENDIF
+      ELSE
+        WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
+        KDEB2=1
+        KFIN=NDGLG
+      ENDIF
+      IF (LLFICP.AND..NOT.LLPOLE) THEN
+        KINDEX=NLOENG(1)
+      ELSE
+        KINDEX=0
+      ENDIF
+
+
+      RETURN
+      END SUBROUTINE OPENFA

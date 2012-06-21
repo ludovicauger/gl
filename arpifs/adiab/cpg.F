@@ -1,4 +1,5 @@
-      SUBROUTINE CPG(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KWORK,PWORK,KPROC,
+      SUBROUTINE CPG(CDCONF,KGL1,KGL2,KNUMB,KSTGLO,KNUMBE,KWORK,PWORK,
+     & KPROC,
      & PB1,PB2,PRCORI,PGEMU,PGSQM2,PGELAM,PGESLO,PGECLO,PGM,PRATATH,
      & PRATATX,PSQM2,PGOMVRL,PGOMVRM,PGNORDL,PGNORDM,POROG,POROGL,
      & POROGM,POROGLL,POROGMM,POROGLM,
@@ -6,6 +7,7 @@
      & PSPT0,
      & PUT0L,PVT0L,PTT0L,PQT0L,PLT0L,PIT0L,PSPD0L,PSVD0L,PSVT0L,PSPT0L,
      & PTT0M,PQT0M,PLT0M,PIT0M,PSPD0M,PSVD0M,PSVT0M,PSPT0M,PAT0,PO3T0,
+     & PEVT0,
      & PRAB3C,PRAB4C,PRAB6C,PRAB3N,PRAB4N,PRAB6N,
      & PRAT1C,PRAT2C,PRAT3C,PRAT4C,PRAT5C,
      & PRAT1N,PRAT2N,PRAT3N,PRAT4N,PRAT5N,
@@ -18,7 +20,7 @@
      &            LGPL     ,LGPI     ,LGPA     ,LSPL     ,LSPI     ,LSPA
       USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,NFRCO    ,LMLTSK   ,
      &            LIOGPP   ,LSLAG    ,LRPOLE   ,LTWOTL   ,LSPRT    ,
-     &            LNHDYN   ,LCUD     ,LMESSP   ,LALLOPR
+     &            LNHDYN   ,LCUD     ,LMESSP   ,LALLOPR  ,LRUBC
       USE YOMCT2   , ONLY : NSTOP2
       USE YOMCT3   , ONLY : NSTEP
       USE YOMCST   , ONLY : RG       ,RD       ,RV
@@ -124,6 +126,7 @@
 !        PSPT0     : surface pressure variable time t
 !        PAT0      : cloud fraction time t
 !        PO3T0     : ozone mixing ratio time t (EC)
+!        PEVT0     : eta dot  dp/d eta at the top time t
 !   --  longitudinal derivatives ---
 !        PUT0L     : zonal wind time t
 !        PVT0L     : meridional wind time t
@@ -281,7 +284,11 @@
 !      Modified 97-05-10 by M. Deque : frozen FMR            
 !      Modified 96-11    by M. Janiskova: transmission coef. for simpl.
 !                                         radiation scheme
+!      Modified 97-07-11 by P. Le Moigne :
+!        - Dimensioning of OROGLL, OROGLM and OROGMM to NPROMNH
 !      Modified 97-08    by J.M. Piriou: APLPAR's arguments lock.
+!      Modified 97-11-19 By E. Bazile: Soil freezing (LFGEL IF LSOLV)
+!      Modified 97-11-07 by R. EL Khatib (RT+derivatives computed in GPRT)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -318,9 +325,9 @@
       REAL POROG  (NPROMA )
       REAL POROGL (NPROMA )
       REAL POROGM (NPROMA )
-      REAL POROGLL(NPROMA )
-      REAL POROGMM(NPROMA )
-      REAL POROGLM(NPROMA )
+      REAL POROGLL(NPROMNH )
+      REAL POROGMM(NPROMNH )
+      REAL POROGLM(NPROMNH )
       REAL PVORT0(NPROMA,NFLEVG)
       REAL PDIVT0(NPROMA,NFLEVG)
       REAL PUT0(NPROMA,NFLEVG)
@@ -353,6 +360,7 @@
       REAL PSPT0M(NPROMA)
       REAL PAT0(NPROMA,NFLEVG)
       REAL PO3T0(NPROMA,NFLEVG)
+      REAL PEVT0(NPROMA)
 
       REAL PAC(NPROMM,(NFLEVG+1)*(NFLEVG+1))
       REAL PCOR(NPROMM,NFLEVG)
@@ -390,6 +398,7 @@
       REAL ZTENDT (NPROMM,NFLEVG), ZTNDPS(NPROMM)
       REAL ZTDTS (NPROMM),ZTDTP (NPROMM,NCSS),ZTDWS (NPROMM)
       REAL ZTDWP (NPROMM),ZTDWL (NPROMM),ZTDSNS(NPROMM)
+      REAL ZTDWPI(NPROMM)
       REAL ZTDALBNS(NPROMA), ZTDRHONS(NPROMA)
 
       REAL ZDIVT9  (NPROMA,NFLEVG)
@@ -418,8 +427,8 @@
       REAL ZVNLT9  (NPROMA,NFLEVG,2)
       REAL ZTNLT9  (NPROMA,NFLEVG,2)
       REAL ZSPNLT9 (NPROMA,NFLEVG,2)
-      REAL ZSVDNLT9(NPROMNH,NFLEVG)
-      REAL ZSPDNLT9(NPROMNH,NFLEVG)
+      REAL ZSVDNLT9(NPROMNH,NFLEVG,2)
+      REAL ZSPDNLT9(NPROMNH,NFLEVG,2)
       REAL ZYNLT9  (NPROMNH,NFLEVG)
 
 !     === COMPUTED BY GPPRE ===
@@ -471,12 +480,18 @@
 ! ZGPHM  : (NPROMNH,0:NFLEVG  )
 ! ZGRAWL : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL w * g GRADIENT
 ! ZGRAWM : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL w * g GRADIENT
+! ZLHU0  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL zonal wind    
+! ZLHV0  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL meridional wind    
+! ZLHU9  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL zonal wind at t- dt   
+! ZLHV9  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL meridional wind at t-dt    
 
       REAL ZD3Y  (NPROMNH,  NFLEVG) ,ZWW0  (NPROMNH,  NFLEVG)
       REAL ZRRED0(NPROMNH,  NFLEVG) ,ZRTR0 (NPROMNH,  NFLEVG)
       REAL ZRRED9(NPROMNH,  NFLEVG)
       REAL ZGPHL (NPROMNH,0:NFLEVG) ,ZGPHM (NPROMNH,0:NFLEVG)
       REAL ZGRAWL(NPROMNH,0:NFLEVG) ,ZGRAWM(NPROMNH,0:NFLEVG)
+      REAL ZLHU0 (NPROMNH,0:NFLEVG) ,ZLHV0 (NPROMNH,0:NFLEVG)
+      REAL ZLHU9 (NPROMNH,0:NFLEVG) ,ZLHV9 (NPROMNH,0:NFLEVG)
 
 !     ==== COMPUTED BY GPRCP2 ===
 ! ZR0    : (NPROMA,NFLEVG)       ; R
@@ -607,7 +622,7 @@
       REAL ZFEVL (NPROMM,NTSSG+1), ZFEVN (NPROMM,NTSSG+1)
       REAL ZFEVV (NPROMM), ZFLWSP(NPROMM), ZFTR  (NPROMM)
       REAL ZFRSODS(NPROMM),ZFRSOPS(NPROMM), ZFRTHDS(NPROMM)
-      REAL ZFONTE(NPROMM), ZGZ0  (NPROMM)
+      REAL ZFONTE(NPROMM), ZGZ0  (NPROMM) , ZFGEL(NPROMM)
       REAL ZNEIJ(NPROMM),  ZVEG(NPROMM)
       REAL ZQSATS(NPROMA), ZRUISL(NPROMM), ZRUISP(NPROMM)
       REAL ZRUISS(NPROMM), ZQS   (NPROMA), ZQS1  (NPROMM)   
@@ -663,7 +678,7 @@
       REAL Z1FCS(NPROMB,NTSSG+1),Z1FEVL(NPROMB,NTSSG+1)
       REAL Z1FEVN(NPROMB,NTSSG+1),Z1FEVV(NPROMB)
       REAL Z1FTR(NPROMB),Z1FLWSP(NPROMB)
-      REAL Z1FONTE(NPROMB),Z1VEG(NPROMB)
+      REAL Z1FONTE(NPROMB),Z1VEG(NPROMB),Z1FGEL(NPROMB)
       REAL Z1RUISL(NPROMB),Z1RUISP(NPROMB),Z1RUISS(NPROMB)
 
 !       APLPAR OUTPUT FOR OCEAN (PRELIMINARY CALL)
@@ -734,7 +749,7 @@
         IST =1
         IEND=KNUMB
         ISTC =1
-        IENDC=KNUMB
+        IENDC=KNUMBE
       ELSE
         IST =NDIST(KGL1)
         IEND=NDIEND(KGL2)
@@ -803,7 +818,11 @@
           ENDDO
         ENDIF
       ENDIF
-
+!
+!     Initialize Z1FGEL
+      DO JROF=IST,IEND
+	 Z1FGEL(JROF)=0.
+      ENDDO
 
 !     Semi-Lagrangian mass fix
       IF (LMASCOR.AND.NLOSP.EQ.0) THEN
@@ -904,7 +923,7 @@
 !*    2.4   Solve continuity equation
 
       CALL GPCTY(NPROMA,IST,IEND ,NFLEVG,VDELB,VBH
-     &          ,PUT0  ,PVT0  ,PDIVT0
+     &          ,PUT0  ,PVT0  ,PDIVT0 ,PEVT0 ,LRUBC
      &          ,ZDELP0(1,1)  ,ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0
      &          ,ZPRE0L,ZPRE0M ,ZEVEL0,ZVVEL0,ZSDIV0
      &          ,ZDIVP0)
@@ -952,6 +971,18 @@
         ENDDO
       ENDDO
 
+!*    2.6.2 Compute half-level winds for non-hydrostatic                 
+
+      IF(LNHDYN) THEN
+        CALL GPHLWI(NPROMA,IST,IEND,ZLNPR0,ZALPH0,ZWW0)
+
+        CALL GPHLUV(NPROMA,IST,IEND,PUT0,PVT0,ZLHU0,ZLHV0,ZWW0)
+        IF (.NOT.LTWOTL) THEN
+          CALL GPHLUV(NPROMA,IST,IEND,ZUT9,ZVT9,ZLHU9,ZLHV9,ZWW0)
+        ENDIF
+
+      ENDIF
+
 !*    2.6.6 Compute max (real wind*map factor)
 
       IF(LFREIN) THEN
@@ -977,22 +1008,8 @@
 
 !*    2.7.1 Computations of RT and its derivatives
 
-!     (If LSPRT=.TRUE., PTT0L and PTT0M already contain
-!     the derivatives of 'TV')
-      DO JLEV=1,NFLEVG
-        DO JROF=IST,IEND
-          ZRT0(JROF,JLEV)=ZR0(JROF,JLEV)*PTT0(JROF,JLEV)
-          IF (LSPRT) THEN
-            ZRT0L(JROF,JLEV)=RD*PTT0L(JROF,JLEV)
-            ZRT0M(JROF,JLEV)=RD*PTT0M(JROF,JLEV)
-          ELSE
-            ZRT0L(JROF,JLEV)=(RV-RD)*PTT0(JROF,JLEV)*PQT0L(JROF,JLEV)
-     &       + ZR0(JROF,JLEV)*PTT0L(JROF,JLEV)
-            ZRT0M(JROF,JLEV)=(RV-RD)*PTT0(JROF,JLEV)*PQT0M(JROF,JLEV)
-     &       + ZR0(JROF,JLEV)*PTT0M(JROF,JLEV)
-          ENDIF
-        ENDDO
-      ENDDO
+        CALL GPRT (LSPRT,NPROMA,IST,IEND,NFLEVG,RD,RV,
+     &   ZR0,PTT0,PTT0L,PTT0M,PQT0L,PQT0M,ZRT0,ZRT0L,ZRT0M)
 
       IF(LNHDYN) THEN
 
@@ -1125,10 +1142,6 @@
           CALL ABOR1('CPG: ABOR1 CALLED')
         ENDIF
       ENDIF
-!     Actual number of soil layers for temperature
-      ICSS=NCSS
-      IF(ICSS.EQ.2.AND.LSOLV) ICSS=1
-
 !     ------------------------------------------------------------------
 
 !*       4.    Compute input to physics.
@@ -1194,7 +1207,7 @@
      &     1      , NFLEVG  , KGL1   , KGL2   , NFPASS , NVCLIA ,
      &     NVCLIG , NVCLIS , NVCLIV , IOZONE , NVCLIN , NSTART , 
      &  NSTEP  ,
-     &     NTSSG  , ICSS   , KWORK  ,
+     &     NTSSG  , NCSS   , KWORK  ,
      &     ZPHI0  , ZPRE0  , ZPHIF0 , ZPRE0F , ZALPH0 , ZGP(1,
      &  MVVARG)   ,
      &     ZGP(1,MVVD2)    ,
@@ -1204,7 +1217,6 @@
      &     ZGP(1,MVVZ0H  ) , ZGP(1,MVAESEA ) , ZGP(1,MVAELAN ) ,
      &     ZGP(1,MVAEURB ) , ZGP(1,MVAEDES ) ,
      &     ZGP(1,MVGCHSS ) , ZGP(1,MVGEVAP ) , ZGP(1,MVGICFR ) ,
-     &     
      &     ZGP(1,MVGIRUP ) , ZGP(1,MVGSOUP ) , ZGP(1,MVGTAUX ) ,
      &     ZGP(1,MVGTAUY ) , 
      &     PUT0   , PVT0   , PTT0   , PQT0   , PIT0   , PLT0   , 
@@ -1212,9 +1224,9 @@
      &     ZCP0   , ZCVGQ  , ZR0    , ZKOZO  , ZTSSG  ,
      &     ZGP(1,MVNNEBH ) , ZGP(1,MFSNNU0 ) ,
      &     ZGP(1,MFSNNU0+1), ZGP(1,MFSNNU0+2),
-     &     ZGP(1,MTSLNU0 ) , ZGP(1,MTRENU0 ) , ZGP(1,MQLINU0+1) ,
-     &     ZGP(1,MQLINU0 ) , ZGP(1,MWRENU0 ) ,ZGP(1,MVVHV),ZGP(1,
-     &  MVPTPC),
+     &     ZGP(1,MTSLNU0 ) , ZGP(1,MTRENU0 ) , ZGP(1,MWRENU0+1) ,
+     &     ZGP(1,MQLINU0 ) , ZGP(1,MQLINU0+NCSS), ZGP(1,MWRENU0 )  ,
+     &     ZGP(1,MVVHV)    , ZGP(1,MVPTPC),
      &     ZGP(1,MVPWPC  ) , PB2(1,MSLB2VVEL,IB2),
      &     ZGP(1,MVREMTD ) , ZGP(1,MVREMTU ) , ZGP(1,MVRTRSW ) ,
      &     PGECLO , PGESLO ,
@@ -1244,7 +1256,7 @@
      &     ZC1    , ZC2    , ZCT    , ZEMIS  , ZFCHSP , ZFCLL  , 
      &  ZFCLN  ,
      &     ZFCS   , ZFEVL  , ZFEVN  , ZFEVV  , ZFTR   , ZFLWSP , 
-     &  ZFONTE ,
+     &  ZFONTE , ZFGEL ,
      &     ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRTHDS, ZGZ0   , ZNEIJ  , 
      &  ZVEG   ,
      &     ZQS    ,
@@ -1265,7 +1277,7 @@
      &  NVCLIA ,
      &       NVCLIG , NVCLIS  , NVCLIV , IOZONE , NVCLIN , NSTART , 
      &  NSTEP  ,
-     &       NTSSG  , ICSS    , KWORK  ,
+     &       NTSSG  , NCSS    , KWORK  ,
 !---------------------------------------------------------------------
      &       ZGP(1,MVFCONT)  , ZGP(1,MVFSST)   , 
 !---------------------------------------------------------------------
@@ -1285,7 +1297,7 @@
      &       ZCP9   , ZCVGQ  , ZR9    , ZKOZO  , ZTSSG  ,
      &       ZGP(1,MVNNEBH)  , ZGP(1,MFSNNU9)  ,
      &       ZGP(1,MFSNNU9+1), ZGP(1,MFSNNU9+2),
-     &       ZGP(1,MTSLNU9)  , ZGP(1,MTRENU9)  ,ZGP(1,MQLINU9+1),
+     &       ZGP(1,MTSLNU9)  , ZGP(1,MTRENU9)  ,ZGP(1,MWRENU9+1),
      &       ZGP(1,MQLINU9)  , ZGP(1,MWRENU9)  ,ZGP(1,MVVHV),ZGP(1,
      &  MVPTPC) ,
      &       ZGP(1,MVPWPC)   , PB2(1,MSLB2VVEL,IB2),
@@ -1351,7 +1363,7 @@
             CALL APLPAR ( IST    , IEND   , NPROMA ,
      &  1      , NFLEVG  , KGL1   , KGL2   , NFPASS , NVCLIA ,
      &  NVCLIG , NVCLIS , NVCLIV , IOZONE , NVCLIN , NSTART , NSTEP  ,
-     &  NTSSG  , ICSS   , KWORK  ,
+     &  NTSSG  , NCSS   , KWORK  ,
      &  ZPHI9  , ZPRE9  , ZPHIF9 , ZPRE9F , ZALPH9 , ZGP(1,MVVARG)   ,
      &  ZGP(1,MVVD2)    ,
      &  ZDELP9(1,1),ZGP(1,MVVIVEG),ZGP(1,MVVLAI)   , ZLNPR9 , ZRDELP9,
@@ -1365,8 +1377,9 @@
      &  ZCP9   , ZCVGQ  , ZR9    , ZKOZO  , ZTSSG  ,
      &  ZGP(1,MVNNEBH)  , ZGP(1,MFSNNU9)  ,
      &  ZGP(1,MFSNNU9+1), ZGP(1,MFSNNU9+2),
-     &  ZGP(1,MTSLNU9)  , ZGP(1,MTRENU9)  ,ZGP(1,MQLINU9+1),
-     &  ZGP(1,MQLINU9)  , ZGP(1,MWRENU9)  ,ZGP(1,MVVHV),ZGP(1,MVPTPC) ,
+     &  ZGP(1,MTSLNU9)  , ZGP(1,MTRENU9)  , ZGP(1,MWRENU9+1),
+     &  ZGP(1,MQLINU9)  , ZGP(1,MQLINU9+NCSS), ZGP(1,MWRENU9)  ,
+     &  ZGP(1,MVVHV),ZGP(1,MVPTPC) ,
      &  ZGP(1,MVPWPC)   , PB2(1,MSLB2VVEL,IB2),
      &  ZGP(1,MVREMTD)  , ZGP(1,MVREMTU)  , ZGP(1,MVRTRSW)  ,
      &  PGECLO , PGESLO ,
@@ -1388,8 +1401,8 @@
      &  ZQW    , ZRH    , ZTW    , ZALB   , ZCD    , ZCDN   , ZCH    ,
      &  ZC1    , ZC2    , ZCT    , ZEMIS  , ZFCHSP , ZFCLL  , ZFCLN  ,
      &  ZFCS   , ZFEVL  , ZFEVN  , ZFEVV  , ZFTR   , ZFLWSP , ZFONTE ,
-     &  ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRTHDS, ZGZ0   , ZNEIJ  , ZVEG   ,
-     &  ZQS    ,
+     &  ZFGEL  , ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRTHDS, ZGZ0   , ZNEIJ  , 
+     &  ZVEG   , ZQS    ,
      &  ZQSATS , ZRUISL , ZRUISP , ZRUISS , ZUCLS  , ZVCLS  , ZTCLS  ,
      &  ZQCLS  , ZRHCLS , ZCLCT  , ZCLCH  , ZCLCM  , ZCLCL  , ZCLCC  ,
      &  'APLPAR ' )
@@ -1515,42 +1528,42 @@
       IF (LLDIAB.AND..NOT.LLADNMI) THEN
         IF (LMPHYS) THEN
           IF (L2PHYS) THEN
-            CALL CPTENDS( NPROMA, IST, IEND, NFLEVG, ICSS, ZDTPHY,
+            CALL CPTENDS( NPROMA, IST, IEND, NFLEVG, NCSS, ZDTPHY,
      &        Z1FPLCL, Z1FPLSL, Z1FPLCN, Z1FPLSN,
      &        Z1FRSO, Z1FRTH,
      &        ZGP1(1,MFSNNU1+1),Z1CT, Z1C1, Z1C2,
-     &        Z1FCHSP, Z1FCLL, Z1FCLN, Z1FCS,
-     &        Z1FEVL, Z1FEVN, Z1FEVV, Z1FLWSP, Z1FONTE, Z1FTR,
+     &        Z1FCHSP, Z1FCLL, Z1FCLN, Z1FCS, Z1FEVL, Z1FEVN, 
+     &        Z1FEVV, Z1FGEL, Z1FLWSP, Z1FONTE, Z1FTR,
      &        ZGP(1,MVFITM), ZGP1(1,MFSNNU1+2), 
      &        Z1RUISL, Z1RUISP, Z1RUISS, ZGP1(1,MFSNNU1), Z1VEG,
-     &        ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWL,
+     &        ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWPI, ZTDWL,
      &        ZTDSNS, ZTDALBNS, ZTDRHONS)
 
-            CALL CPWTS ( NPROMA, IST,IEND, ICSS, ZDTPHY,
-     &        ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWL,
+            CALL CPWTS ( NPROMA, IST,IEND, NCSS, ZDTPHY,
+     &        ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWPI, ZTDWL,
      &        ZTDSNS, ZTDALBNS, ZTDRHONS,
      &        ZGP(1,MVPTPC),ZGP(1,MVPWPC),ZGP(1,MVFITM),ZGP(1,MVVIVEG),
      &        ZGP1(1,MTRENU1),ZGP1(1,MTSLNU1),ZGP1(1,MWRENU1),
-     &        ZGP1(1,MQLINU1),ZGP1(1,MQLINU1+1),
+     &        ZGP1(1,MQLINU1),ZGP1(1,MQLINU1+NCSS),ZGP1(1,MWRENU1+1),
      &        ZGP1(1,MFSNNU1),ZGP1(1,MFSNNU1+1),ZGP1(1,MFSNNU1+2))
           ELSE
-            CALL CPTENDS( NPROMA, IST, IEND, NFLEVG, ICSS, ZDTPHY,
+            CALL CPTENDS( NPROMA, IST, IEND, NFLEVG, NCSS, ZDTPHY,
      &        ZFPLCL, ZFPLSL, ZFPLCN, ZFPLSN,
      &        ZFRSO, ZFRTH,
      &        ZGP1(1,MFSNNU1+1),ZCT, ZC1, ZC2,
-     &        ZFCHSP, ZFCLL, ZFCLN, ZFCS,
-     &        ZFEVL, ZFEVN, ZFEVV, ZFLWSP, ZFONTE, ZFTR,
+     &        ZFCHSP, ZFCLL, ZFCLN, ZFCS, ZFEVL, ZFEVN, 
+     &        ZFEVV, ZFGEL, ZFLWSP, ZFONTE, ZFTR,
      &        ZGP(1,MVFITM), ZGP1(1,MFSNNU1+2), 
      &        ZRUISL, ZRUISP, ZRUISS, ZGP1(1,MFSNNU1), ZVEG,
-     &        ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWL,
+     &        ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWPI, ZTDWL,
      &        ZTDSNS, ZTDALBNS, ZTDRHONS)
 
-            CALL CPWTS ( NPROMA, IST,IEND, ICSS, ZDTPHY,
-     &        ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWL,
+            CALL CPWTS ( NPROMA, IST,IEND, NCSS, ZDTPHY,
+     &        ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWPI, ZTDWL,
      &        ZTDSNS, ZTDALBNS, ZTDRHONS,
      &        ZGP(1,MVPTPC),ZGP(1,MVPWPC),ZGP(1,MVFITM),ZGP(1,MVVIVEG),
      &        ZGP1(1,MTRENU1),ZGP1(1,MTSLNU1),ZGP1(1,MWRENU1),
-     &        ZGP1(1,MQLINU1),ZGP1(1,MQLINU1+1),
+     &        ZGP1(1,MQLINU1),ZGP1(1,MQLINU1+NCSS),ZGP1(1,MWRENU1+1),
      &        ZGP1(1,MFSNNU1),ZGP1(1,MFSNNU1+1),ZGP1(1,MFSNNU1+2))
           ENDIF
           IF(LNUDG)THEN
@@ -1885,14 +1898,14 @@
      &   ,ZDIVT9 ,ZZSPT9 ,ZTT9L  ,ZTT9M  ,ZSPD9L,ZSPD9M
      &   ,ZSPT9L,ZSPT9M,ZPRE9
      &   ,ZEDOTT9,ZUNLT9 ,ZVNLT9 ,ZTNLT9 ,ZSPNLT9
-     &   ,ZSVDNLT9,ZSPDNLT9,ZYNLT9                 
+     &   ,ZSVDNLT9,ZSPDNLT9,ZYNLT9,ZLHU9 ,ZLHV9                 
      &   ,PUT0   ,PVT0   ,PTT0   ,PQT0   ,PLT0 ,PIT0 ,PAT0 ,PO3T0
      &   ,PSVT0  ,PSVD0  ,PSPD0  ,PDIVT0 ,PSPT0
      &   ,PTT0L  ,PTT0M  ,PSPD0L ,PSPD0M ,ZSPT0L ,ZSPT0M 
      &   ,ZPRE0  ,ZPRE0F ,ZKAP0  ,ZDELP9
      &   ,ZLNPR0 ,ZLNPR9 ,ZALPH0 ,ZRRED0 ,ZRTR0
-     &   ,ZDELP0 ,ZRDELP0,ZEVEL0 ,ZVVEL0 ,ZSGRTL,ZSGRTM
-     &   ,ZGPHL  ,ZGPHM  ,ZGRAWL ,ZGRAWM ,ZWW0
+     &   ,ZDELP0 ,ZRDELP0,ZEVEL0 ,ZVVEL0 ,ZSGRTL,ZSGRTM,PEVT0
+     &   ,ZGPHL  ,ZGPHM  ,ZGRAWL ,ZGRAWM ,ZLHU0 ,ZLHV0
      &   ,PGM    ,PRCORI ,PGOMVRL,PGOMVRM,PSQM2
      &   ,PRATATX,PRATATH,POROG,POROGL ,POROGM
      &   ,POROGLL,POROGMM,POROGLM
@@ -1937,9 +1950,9 @@
      &     ,ZGP(1,MTRENU0)
      &     ,ZQSOL,PUT0L,PVT0L,PTT0L,PQT0L,ZSPT0L,PSVT0L,POROGL,POROGM
      &     ,PTT0M,PQT0M,ZSPT0M,PSVT0M,POROGLL,POROGMM,POROGLM
-     &     ,PSPD0,PSVD0,ZD3Y,ZRRED0,ZWW0
+     &     ,PSPD0,PSVD0,ZD3Y,ZRRED0,ZLHU0,ZLHV0
      &     ,PSPD0L,PSPD0M,PSVD0L,PSVD0M,PLT0L,PLT0M,PIT0L,PIT0M
-     &     ,ZUT9,ZVT9,ZDIVT9,ZTT9,ZSPD9,ZSVD9
+     &     ,ZUT9,ZVT9,ZDIVT9,ZTT9,ZSPD9,ZSVD9,ZLHU9,ZLHV9
      &     ,ZTT9L,ZSPT9L,ZSPD9L,ZSVD9L,ZTT9M,ZSPT9M,ZSPD9M,ZSVD9M
      &     ,PRCORI,PGM,PRATATH,PRATATX,ZSDFI0,ZKENE0,ZEVEL0,ZVVEL0
      &     ,ZSGRTL,ZSGRTM,ZGPHL,ZGPHM,ZGRAWL,ZGRAWM
@@ -1958,7 +1971,7 @@
      &     ,ZSDFI0,ZPRE0,ZEVEL0,PGM
      &     ,PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PSPD0,PSVD0
      &     ,ZRDELP0,ZKAP0,PRATATH,PRATATX,ZKENE0,ZSPT0L,ZSPT0M
-     &     ,ZVVEL0,ZSGRTL,ZSGRTM
+     &     ,ZVVEL0,ZSGRTL,ZSGRTM,PEVT0
      &     ,PVORT0,PRCORI
      &     ,PTT0L,PTT0M,PQT0L,PQT0M,PLT0L,PLT0M,PIT0L,PIT0M
      &     ,PSPD0L,PSVD0L,PSPD0M,PSVD0M

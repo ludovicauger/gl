@@ -42,13 +42,15 @@
 !                               minimisation at lower resolution 
 !        L. Isaksen:   95-06-06 Reordering of spectral arrays
 !        M. Fisher:    96-08-01 Make I/O optional
+!        A. Horanyi:   92-11-03 3DVAR ALADIN
 !     --------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NSMAX
+      USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NSMAX   ,NSEFRE
       USE YOMDPHY  , ONLY : NGPP     ,NVPD
       USE YOMLAP   , ONLY : NATLM0
       USE YOMLUN   , ONLY : NULOUT   ,NULNAM
       USE YOMSC2   , ONLY : NSLBR
+      USE YOMCT0   , ONLY : LELAM
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMRINC  , ONLY : NTLMAX   ,NTLEFRE  ,NTLPEC2  ,NTLPLEN  ,
      &            LNEGHYP  ,LIORINC  ,QNLMINQ  ,QNLCURV
@@ -86,8 +88,13 @@
 
       CALL POSNAM(NULNAM,'NAMRINC')
       READ(NULNAM,NAMRINC)
-      NTLEFRE=(NTLMAX+1)*(NTLMAX+1)
-      NTLPEC2=(NTLMAX+1)*(NTLMAX+2)
+      IF (.NOT. LELAM) THEN
+       NTLEFRE=(NTLMAX+1)*(NTLMAX+1)
+       NTLPEC2=(NTLMAX+1)*(NTLMAX+2)
+      ELSE
+       NTLEFRE=NSEFRE
+       NTLPEC2=NSEFRE
+      ENDIF
 
       INSM=1
       DO JM=0,NTLMAX

@@ -31,13 +31,11 @@
 
       IMPLICIT LOGICAL (L)
 
-
 #include "fcobs.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Boucle implicite sur les observations par boite et type
 !         -------------------------------------------------------
-
 
  101  CONTINUE
 
@@ -55,11 +53,10 @@
               WRITE(NULOUT,*) 'et oui ca existe!!!'
             ELSE
               IF (JTYP.EQ.NSATEM) INBWAG = INBWAG * 2
-              IF (LELAM.AND.ROBSAR(IAD+NCMTLA).EQ.RMDI) GOTO 102
+              IF (LELAM.AND.ROBSAR(IAD+NCMTLA).EQ.RMDI) CYCLE
               CALL CARNAK(ROBSAR(IAD+1),JTYP,INBWAG)
             ENDIF
 
-  102       continue
           ENDDO
 
         ENDDO

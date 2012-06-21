@@ -3,7 +3,8 @@
 !  DK CABIYO : Initialisation des ecart-types d'erreurs 
 !     ------   d'observation
 
-!   Auteur :      Ph.Caille 04/90, V.Casse 04/94, 11/95
+!   Auteur :      Ph.   Caille  04/90, V.Casse 04/94, 11/95
+!   Modif  :      J.-N. Thepaut 10/97, recalibrage des sigma o.
 !--------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : NCONF
@@ -151,17 +152,129 @@
       ZCOEF(4) = 1.4
       ZCOEF(5) = 1.5
 
+! AIREP
+! ----
+
+!           Vent
+
+      ECTERO(NAIREP,1,3,1)=2.5
+      ECTERO(NAIREP,1,3,2)=2.5
+      ECTERO(NAIREP,1,3,3)=2.5
+      ECTERO(NAIREP,1,3,4)=2.6
+      ECTERO(NAIREP,1,3,5)=2.7
+      ECTERO(NAIREP,1,3,6)=2.8
+      ECTERO(NAIREP,1,3,7)=3.2
+      ECTERO(NAIREP,1,3,8)=3.4
+      ECTERO(NAIREP,1,3,9)=3.8
+      ECTERO(NAIREP,1,3,10)=4.0
+      ECTERO(NAIREP,1,3,11)=4.1
+      ECTERO(NAIREP,1,3,12)=4.2
+      ECTERO(NAIREP,1,3,13)=4.2
+      ECTERO(NAIREP,1,3,14)=4.2
+      ECTERO(NAIREP,1,3,15)=4.2
+      ECTERO(NAIREP,1,3,16)=4.3
+      ECTERO(NAIREP,1,3,17)=4.6
+      ECTERO(NAIREP,1,3,18)=4.8
+      ECTERO(NAIREP,1,3,19)=5.0
+
+!           temperature
+
+      ECTERO(NAIREP,1,2,1)=1.90
+      ECTERO(NAIREP,1,2,2)=1.80
+      ECTERO(NAIREP,1,2,3)=1.70
+      ECTERO(NAIREP,1,2,4)=1.60
+      ECTERO(NAIREP,1,2,5)=1.50
+      ECTERO(NAIREP,1,2,6)=1.40
+      ECTERO(NAIREP,1,2,7)=1.40
+      ECTERO(NAIREP,1,2,8)=1.40
+      ECTERO(NAIREP,1,2,9)=1.40
+      ECTERO(NAIREP,1,2,10)=1.50
+      ECTERO(NAIREP,1,2,11)=1.60
+      ECTERO(NAIREP,1,2,12)=1.70
+      ECTERO(NAIREP,1,2,13)=1.80
+      ECTERO(NAIREP,1,2,14)=1.90
+      ECTERO(NAIREP,1,2,15)=2.00
+      ECTERO(NAIREP,1,2,16)=2.10
+      ECTERO(NAIREP,1,2,17)=2.20
+      ECTERO(NAIREP,1,2,18)=2.30
+      ECTERO(NAIREP,1,2,19)=2.40
+
+! TEMP
+! ----
+
+!           Vent
+
+
+      ECTERO(NTEMP,1,3,1)=2.3
+      ECTERO(NTEMP,1,3,2)=2.3
+      ECTERO(NTEMP,1,3,3)=2.3
+      ECTERO(NTEMP,1,3,4)=2.4
+      ECTERO(NTEMP,1,3,5)=2.5
+      ECTERO(NTEMP,1,3,6)=2.5
+      ECTERO(NTEMP,1,3,7)=2.8
+      ECTERO(NTEMP,1,3,8)=3.0
+      ECTERO(NTEMP,1,3,9)=3.3
+      ECTERO(NTEMP,1,3,10)=3.6
+      ECTERO(NTEMP,1,3,11)=3.7
+      ECTERO(NTEMP,1,3,12)=3.8
+      ECTERO(NTEMP,1,3,13)=3.8
+      ECTERO(NTEMP,1,3,14)=3.8
+      ECTERO(NTEMP,1,3,15)=3.8
+      ECTERO(NTEMP,1,3,16)=3.9
+      ECTERO(NTEMP,1,3,17)=4.1
+      ECTERO(NTEMP,1,3,18)=4.3
+      ECTERO(NTEMP,1,3,19)=4.5
+
+!          Temperature
+
+      ECTERO(NTEMP,1,2,1)=1.7
+      ECTERO(NTEMP,1,2,2)=1.6
+      ECTERO(NTEMP,1,2,3)=1.5
+      ECTERO(NTEMP,1,2,4)=1.4
+      ECTERO(NTEMP,1,2,5)=1.4
+      ECTERO(NTEMP,1,2,6)=1.3
+      ECTERO(NTEMP,1,2,7)=1.3
+      ECTERO(NTEMP,1,2,8)=1.3
+      ECTERO(NTEMP,1,2,9)=1.3
+      ECTERO(NTEMP,1,2,10)=1.4
+      ECTERO(NTEMP,1,2,11)=1.5
+      ECTERO(NTEMP,1,2,12)=1.5
+      ECTERO(NTEMP,1,2,13)=1.6
+      ECTERO(NTEMP,1,2,14)=1.6
+      ECTERO(NTEMP,1,2,15)=1.6
+      ECTERO(NTEMP,1,2,16)=1.7
+      ECTERO(NTEMP,1,2,17)=1.8
+      ECTERO(NTEMP,1,2,18)=1.9
+      ECTERO(NTEMP,1,2,19)=2.0
+
+!         Geopotentiel
+
+      ECTERO(NTEMP,1,1,1)=8.0 * RG
+      ECTERO(NTEMP,1,1,2)=8.2 * RG
+      ECTERO(NTEMP,1,1,3)=8.6 * RG
+      ECTERO(NTEMP,1,1,4)=9.0 * RG
+      ECTERO(NTEMP,1,1,5)=9.4 * RG
+      ECTERO(NTEMP,1,1,6)=9.9 * RG
+      ECTERO(NTEMP,1,1,7)=11.4 * RG
+      ECTERO(NTEMP,1,1,8)=12.7 * RG
+      ECTERO(NTEMP,1,1,9)=14.0 * RG
+      ECTERO(NTEMP,1,1,10)=16.0 * RG
+      ECTERO(NTEMP,1,1,11)=15.7 * RG
+      ECTERO(NTEMP,1,1,12)=17.2 * RG
+      ECTERO(NTEMP,1,1,13)=20.1 * RG
+      ECTERO(NTEMP,1,1,14)=22.0 * RG
+      ECTERO(NTEMP,1,1,15)=24.4 * RG
+      ECTERO(NTEMP,1,1,16)=27.0 * RG
+      ECTERO(NTEMP,1,1,17)=30.0 * RG
+      ECTERO(NTEMP,1,1,18)=31.5 * RG
+      ECTERO(NTEMP,1,1,19)=36.0 * RG
+
       DO J1 = 1 , JPNVS
-        ECTERO(NAIREP,1,3,J1) =  REF_STAT(J1,4)
-        ECTERO(NAIREP,1,2,J1) =  REF_STAT(J1,3)
         DO JI=1,5
           ECTERO(NSATOB,JI,3,J1) = REF_STAT(J1,4) * ZCOEF(JI)
         ENDDO
-        ECTERO(NTEMP,1,1,J1) = REF_STAT(J1,2)
-        ECTERO(NTEMP,1,2,J1) = REF_STAT(J1,3)
-        ECTERO(NTEMP,1,3,J1) = REF_STAT(J1,4)
-        ECTERO(NTEMP,1,4,J1) = 0.14
-        ECTERO(NPILOT,1,3,J1) = REF_STAT(J1,4)
+        ECTERO(NTEMP,1,4,J1) = 0.12
+        ECTERO(NPILOT,1,3,J1) = ECTERO(NTEMP,1,3,J1)
       ENDDO
 
 !--------------------------------------------------------------------
@@ -184,15 +297,13 @@
       ETEOHU(2) = 0.17
       ETEOHU(3) = 0.14
 
-      IF (NCONF.EQ.131) THEN
-        ETEOST(1) = 63. * RG
-        ETEOST(2) = 38. * RG
-        ETEOST(3) = 36. * RG
-        ETEOST(4) = 53. * RG
-        ETEOST(5) = 25. * RG
-        ETEOST(6) = 17. * RG
-        ETEOST(7) = 27. * RG
-      ENDIF
+      ETEOST(1) = 69. * RG
+      ETEOST(2) = 32. * RG
+      ETEOST(3) = 40. * RG
+      ETEOST(4) = 49. * RG
+      ETEOST(5) = 23. * RG
+      ETEOST(6) = 16. * RG
+      ETEOST(7) = 18. * RG
 
 !-----------------------------------------------------------------------
       RETURN

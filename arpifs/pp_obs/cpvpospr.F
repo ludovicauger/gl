@@ -1,6 +1,6 @@
       SUBROUTINE CPVPOSPR(LDDIM,KGPP,KGPAUX,KPROMA,LDFIT2,LDFIT3,LDUVDZ,
-     &                LDMSLP,LDORO,LDGM,LDSP,LDFOL,
-     &                LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,
+     &                LDMSLP,LDORO ,LDGM  ,LDSP  ,LDFOL ,
+     &                LDSU1 ,LDSU2 ,LDSU3 ,LDSU4 ,LDSU5 , LDWWS ,
      &                KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,
      &                KLEVRHUM,KLEVSCVA,KLEVLWAT,KLEVSNOW,KLEVCLFR,
      &                KLEVDIVE,KLEVPSI ,KLEVTETA,KLEVTHPW,KLEVVVEL,
@@ -9,21 +9,22 @@
      &                KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,
      &                KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,
      &                KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,
-     &                KLEVUA16,
+     &                KLEVUA16,KLEVPDEP,KLEVVDIV,KLEVWVEL,
      &                LDUMOM,LDVMOM,LDTEMP,LDLWAT,LDSNOW,LDCLFR,LDGEOP,
      &                LDWIND,LDSHUM,LDRHUM,LDDIVE,LDVORT,LDPSI ,LDKHI ,
      &                LDTETA,LDTHPW,LDVVEL,LDEPTH,LDABSV,LDSTDF,LDSHDF,
      &                LDPOTV,LDWEPV,LDSCVA,LDPRES,LDUA01,LDUA02,LDUA03,
      &                LDUA04,LDUA05,LDUA06,LDUA07,LDUA08,LDUA09,LDUA10,
-     &                LDUA11,LDUA12,LDUA13,LDUA14,LDUA15,LDUA16,
-     &                KUPP,KVBB,KTPP,KQPP,KWPP,KSPP,KAPP,
-     &                KGEOP,KWIND,KHRL,KSVPP,KDIV,KVORB,KDIVB,KVOR,
-     &                KPSI,KKHIB,KPSIB,KKHI,KTETA,KTHPW,KVVEL,KEPTH,
-     &                KABSV,KABSB,KSTDF,KSHDF,KPOTV,KWEPV,KSEAP,KORO,
-     &                KGM,KSP,KFOL,KPRES,KUA01,KUA02,KUA03,KUA04,KUA05,
+     &                LDUA11,LDUA12,LDUA13,LDUA14,LDUA15,LDUA16,LDPDEP,
+     &                LDVDIV,LDWVEL,
+     &                KUPP ,KVBB ,KTPP ,KQPP ,KWPP ,KSPP ,KAPP ,KGEOP,
+     &                KWIND,KHRL ,KSVPP,KDIV ,KVORB,KDIVB,KVOR ,KPSI ,
+     &                KKHIB,KPSIB,KKHI ,KTETA,KTHPW,KVVEL,KEPTH,KABSV,
+     &                KABSB,KSTDF,KSHDF,KPOTV,KWEPV,KMSLP,KORO ,KGM  ,
+     &                KSP  ,KFOL ,KPRES,KUA01,KUA02,KUA03,KUA04,KUA05,
      &                KUA06,KUA07,KUA08,KUA09,KUA10,KUA11,KUA12,KUA13,
-     &                KUA14,KUA15,KUA16,  
-     &                KSU01,KSU02,KSU03,KSU04,KSU05,
+     &                KUA14,KUA15,KUA16,KPDEP,KVDIV,KWVEL,
+     &                KSU01,KSU02,KSU03,KSU04,KSU05,KWWS ,
      &                KFLDGT1,KFLDPDG,KSPA,KSPD,KSPB,KFLDGT0,KFLDYN,
      &                KAVEC,KBVEC,KASCA,KBSCA,KLEI,KLED,KAUX3,KGT03,
      &                LDDER)
@@ -73,6 +74,7 @@
 !        LDSU3    : .TRUE. if pp of surface field nr 3
 !        LDSU4    : .TRUE. if pp of surface field nr 4
 !        LDSU5    : .TRUE. if pp of surface field nr 5
+!        LDWWS    : .TRUE. if pp of surface vertical velocity
 !        KLEVUMOM : number of pp levels for U momentum
 !        KLEVVMOM : number of pp levels for V momentum
 !        KLEVTEMP : number of pp levels for temperature
@@ -90,41 +92,45 @@
 !        KLEVKHI  : number of pp levels for Stream function
 !        KLEVTETA : number of pp levels for Potential temperature
 !        KLEVTHPW : number of pp levels for theta'w
-!        KLEVVVEL : number of pp levels for vertical velocity
+!        KLEVVVEL : number of pp levels for vertical velocity omega
 !        KLEVEPTH : number of pp levels for Equivalent potential temperature
 !        KLEVABSV : number of pp levels for Absolute Vorticity
 !        KLEVSTDF : number of pp levels for Stretching Deformation
 !        KLEVSHDF : number of pp levels for Shearing Deformation
 !        KLEVPOTV : number of pp levels for Potential Vorticity
 !        KLEVWEPV : number of pp levels for Wet Potential Vorticity
-!        KLEVPRES  : number of pp levels for Pressure
-!        KLEVUA01  : number of pp levels for Upper air field nr 01
-!        KLEVUA02  : number of pp levels for Upper air field nr 02
-!        KLEVUA03  : number of pp levels for Upper air field nr 03
-!        KLEVUA04  : number of pp levels for Upper air field nr 04
-!        KLEVUA05  : number of pp levels for Upper air field nr 05
-!        KLEVUA06  : number of pp levels for Upper air field nr 06
-!        KLEVUA07  : number of pp levels for Upper air field nr 07
-!        KLEVUA08  : number of pp levels for Upper air field nr 08
-!        KLEVUA09  : number of pp levels for Upper air field nr 09
-!        KLEVUA10  : number of pp levels for Upper air field nr 10
-!        KLEVUA11  : number of pp levels for Upper air field nr 11
-!        KLEVUA12  : number of pp levels for Upper air field nr 12
-!        KLEVUA13  : number of pp levels for Upper air field nr 13
-!        KLEVUA14  : number of pp levels for Upper air field nr 14
-!        KLEVUA15  : number of pp levels for Upper air field nr 15
-!        KLEVUA16  : number of pp levels for Upper air field nr 16
+!        KLEVPRES : number of pp levels for Pressure
+!        KLEVUA01 : number of pp levels for Upper air field nr 01
+!        KLEVUA02 : number of pp levels for Upper air field nr 02
+!        KLEVUA03 : number of pp levels for Upper air field nr 03
+!        KLEVUA04 : number of pp levels for Upper air field nr 04
+!        KLEVUA05 : number of pp levels for Upper air field nr 05
+!        KLEVUA06 : number of pp levels for Upper air field nr 06
+!        KLEVUA07 : number of pp levels for Upper air field nr 07
+!        KLEVUA08 : number of pp levels for Upper air field nr 08
+!        KLEVUA09 : number of pp levels for Upper air field nr 09
+!        KLEVUA10 : number of pp levels for Upper air field nr 10
+!        KLEVUA11 : number of pp levels for Upper air field nr 11
+!        KLEVUA12 : number of pp levels for Upper air field nr 12
+!        KLEVUA13 : number of pp levels for Upper air field nr 13
+!        KLEVUA14 : number of pp levels for Upper air field nr 14
+!        KLEVUA15 : number of pp levels for Upper air field nr 15
+!        KLEVUA16 : number of pp levels for Upper air field nr 16
+!        KLEVPDEP : number of pp levels for n.-h. pressure departure
+!        KLEVVDIV : number of pp levels for vertical divergence
+!        KLEVWVEL : number of pp levels for true vertical velocity w
 !           OUTPUT:
 !        KMSLP    : pointer for mean sea level pressure
 !        KORO     : pointer for orography in the model
 !        KGM      : pointer for map factor
 !        KSP      : pointer for surface pressure
 !        KFOL     : pointer for tropopause folding ind.
+!        KWWS     : pointer for surface vertical velocity
 !        KUPP     : pointer for U momentum
 !        KVBB     : pointer for V counterpart of U momentum
 !        KTPP     : pointer for temperature
 !        KGEOP    : pointer for geopotential
-!        KVVEL    : pointer for vertical velocity
+!        KVVEL    : pointer for vertical velocity omega
 !        KQPP     : pointer for specific humidity
 !        KHRL     : pointer for relative humidity
 !        KSVPP    : pointer for passive scalar
@@ -166,6 +172,9 @@
 !        KUA14    : pointer for upper air field nr 14
 !        KUA15    : pointer for upper air field nr 15
 !        KUA16    : pointer for upper air field nr 16
+!        KPDEP    : pointer for nh pressure departure 
+!        KVDIV    : pointer for vertical divergence
+!        KWVEL    : pointer for true vertical velocity w
 !        KSU01    : pointer for surface field nr 1
 !        KSU02    : pointer for surface field nr 2
 !        KSU03    : pointer for surface field nr 3
@@ -188,7 +197,7 @@
 !        LDKHI    : .TRUE. if Stream function                pp is requested
 !        LDTETA   : .TRUE. if Potential temperature          pp is requested
 !        LDTHPW   : .TRUE. if theta'w                        pp is requested
-!        LDVVEL   : .TRUE. if vertical velocity              pp is requested
+!        LDVVEL   : .TRUE. if vertical velocity omega        pp is requested
 !        LDEPTH   : .TRUE. if Equivalent pot. temperature    pp is requested
 !        LDABSV   : .TRUE. if Absolute Vorticity             pp is requested
 !        LDSTDF   : .TRUE. if Stretching Deformation         pp is requested
@@ -212,6 +221,9 @@
 !        LDUA14   : .TRUE. if upper air field nr 14          pp is requested
 !        LDUA15   : .TRUE. if upper air field nr 15          pp is requested
 !        LDUA16   : .TRUE. if upper air field nr 16          pp is requested
+!        LDPDEP   : .TRUE. if n.-h. pressure departure       pp is requested
+!        LDVDIV   : .TRUE. if vertical divergence            pp is requested
+!        LDWVEL   : .TRUE. if true vertical velocity         pp is requested
 !        KFLDGT1  : number of post-processed fields to be fitted
 !        KFLDPDG  : number of post-processed fields to remain unfitted
 !        KSPA     : number of underived pp. fields to be fited
@@ -253,6 +265,7 @@
 !        ORIGINAL : 94-04-08
 !        Modified : 95-01-20 Thierry Bergot (spectral filtering for all
 !                   3D fields if LDDER=.TRUE., except wind component and Psi/Khi)
+!    R. El Khatib : 97-06-02  3 NH fields
 !     ------------------------------------------------------------------
 #endif
 
@@ -308,6 +321,9 @@
       LDUA14=KLEVUA14.GT.0
       LDUA15=KLEVUA15.GT.0
       LDUA16=KLEVUA16.GT.0
+      LDPDEP=KLEVPDEP.GT.0
+      LDVDIV=KLEVVDIV.GT.0
+      LDWVEL=KLEVWVEL.GT.0
       DO JVAR=1,NFPASS
         LDSCVA(JVAR)=KLEVSCVA(JVAR).GT.0
       ENDDO
@@ -436,6 +452,14 @@
           KUA03=IPTR
           IPTR=IPTR+KPROMA*KLEVUA03
         ENDIF
+        IF (LDPDEP) THEN
+          KPDEP=IPTR
+          IPTR=IPTR+KPROMA*KLEVPDEP
+        ENDIF
+        IF (LDVDIV) THEN
+          KVDIV=IPTR
+          IPTR=IPTR+KPROMA*KLEVVDIV
+        ENDIF
 
       ENDIF
 
@@ -527,11 +551,23 @@
           KUA03=IPTR
           IPTR=IPTR+KPROMA*KLEVUA03
         ENDIF
+        IF (LDPDEP) THEN
+          KPDEP=IPTR
+          IPTR=IPTR+KPROMA*KLEVPDEP
+        ENDIF
+        IF (LDVDIV) THEN
+          KVDIV=IPTR
+          IPTR=IPTR+KPROMA*KLEVVDIV
+        ENDIF
       ENDIF
 !     *****************************************************
 !     * IF YOU WISH TO ADD NEW DERIVED FIELDS, ADD THEM   *
 !     * JUST BELOW THIS COMMENT                           *
 !     *****************************************************
+      IF (LDWVEL) THEN
+        KWVEL=IPTR
+        IPTR=IPTR+KPROMA*KLEVWVEL
+      ENDIF
       IF (LDPOTV) THEN
         KPOTV=IPTR
         IPTR=IPTR+KPROMA*KLEVPOTV
@@ -717,11 +753,15 @@
         IPTR=IPTR+KPROMA
       ENDIF
       IF (LDMSLP) THEN
-        KSEAP=IPTR
+        KMSLP=IPTR
         IPTR=IPTR+KPROMA
       ENDIF
       IF (LDORO) THEN
         KORO=IPTR
+        IPTR=IPTR+KPROMA
+      ENDIF
+      IF (LDWWS) THEN
+        KWWS=IPTR
         IPTR=IPTR+KPROMA
       ENDIF
 
@@ -864,6 +904,9 @@
           IF (LDMSLP) THEN
             IGPP2=IGPP2+1
           ENDIF
+          IF (LDWWS) THEN
+            IGPP2=IGPP2+1
+          ENDIF
         ELSE
           IF (LDORO) THEN
             IAUX2=IAUX2+1
@@ -872,6 +915,9 @@
             IAUX2=IAUX2+1
           ENDIF
           IF (LDMSLP) THEN
+            IAUX2=IAUX2+1
+          ENDIF
+          IF (LDWWS) THEN
             IAUX2=IAUX2+1
           ENDIF
         ENDIF

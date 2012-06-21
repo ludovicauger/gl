@@ -63,6 +63,7 @@
 !     Erik Andersson  11/12/95 ECMWF - Remove st.lables Reset indentation
 !     L. Isaksen      20/02/96 ECMWF - NFLEV --> NFLEVG
 !     M. Fisher       09/05/96 ECMWF - DEPARTST -> DEPART
+!     R. El Khatib    30/06/97 Update APACHE interface
 
 !     ------------------------------------------------------------------
 
@@ -146,11 +147,13 @@
 !   ZQF5   :   MODEL Q..............................
 !   ZCLWF5 :   MODEL CLW............................
 !   ZCCF5  :   MODEL CC.............................
+!   ZXF5   :   DUMMY
 
       REAL
      & ZUF5  (NMXLEN,0:NFLEVG),ZVF5  (NMXLEN,0:NFLEVG)
      & ,ZTF5  (NMXLEN,0:NFLEVG),ZQF5  (NMXLEN,0:NFLEVG)
      & ,ZCLWF5(NMXLEN,0:NFLEVG),ZCCF5 (NMXLEN,0:NFLEVG)
+      REAL ZXF5(NMXLEN,0:NFLEVG)
 
 !   ZCP5    :   Cp
 !   ZRF5    :   R
@@ -172,6 +175,8 @@
 !   ZCLWPP :   CLW.....................................................
 !   ZCCPP  :   CC .....................................................
 !   ZTCCPP :   TCC ....................................................
+!   ZXPP   :   DUMMY
+!   ZXPP2  :   DUMMY
 
       REAL
      & ZUPP  (NMXLEN,NMXNVO),ZVPP  (NMXLEN,NMXNVO)
@@ -182,6 +187,7 @@
      & ,ZHPPH (NMXLEN,NMXNVO)
      & ,ZHPPL (NMXLEN,NMXNVO)
      & ,ZHPP  (NMXLEN,NMXNVO),ZQPP  (NMXLEN,NMXNVO)
+      REAL ZXPP(NMXLEN,NMXNVO), ZXPP2(NMXLEN,NMXNVO,0:1)
 
 !   ZPUO   :  U OBSERVED PRESSURE LEVELS
 !   ZPVO   :  V ........................
@@ -715,13 +721,13 @@
         ENDDO
 
         CALL APACHE(LLNIVP,NMXLEN,1,MLNSET(KSET),NFLEVG,NMXNVO,
-     &      ZTF5,ZQF5,ZUF5,ZVF5,ZPRESH5(1,NFLEVG),ZOROG,VAH,VBH,
-     &      ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
-     &      ZTPP,ZQPP,ZUPP,ZVPP,ZEPS2,ZORO2,ZVAH2,ZVBH2,
-     &      ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
-     &      ZZPP,ZHPP,ZPRO2,LLOBS,
-     &      ZPRO,ZTS1,ZTS2,ZTS00,ZDPBLC,ZV00,LLSPCH,
-     &      LLNEIG1,LLNEIG2,ZDTDZSG)
+     &   ZTF5,ZQF5,ZUF5,ZVF5,ZPRESH5(1,NFLEVG),ZOROG,VAH,VBH,
+     &   ZXF5,ZXF5,ZXF5,ZXF5,ZXF5,.FALSE.,.FALSE.,.FALSE.,
+     &   ZTPP,ZQZQ,ZUPP,ZVPP,ZEPS2,ZORO2,ZVAH2,ZVBH2,
+     &   ZXPP,ZXPP,ZXPP,ZXPP,ZXPP2,ZXPP,
+     &   ZZPP,ZHPP,ZPRO2,LLOBS,
+     &   ZPRO,ZXPP2,ZTS1,ZTS2,ZTS00,ZDPBLC,ZV00,LLSPCH,
+     &   LLNEIG1,LLNEIG2,ZDTDZSG)
 
         GOTO 400
       ENDIF

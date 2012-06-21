@@ -1,10 +1,10 @@
-      SUBROUTINE SUGRIDADM(LDFIRST,KFILE,KDEB2,KFIN,KGP,PFIELD)
+      SUBROUTINE SUGRIDADM(LDFIRST,KFILE,KDEB,KFIN,KGP,PFIELD)
 
 
       USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
-     &            NPPPSH   ,NBIAS
-      USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGSA    ,NDGSAG   ,
-     &            NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
+     &            NPPPSH
+      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
+     &            NFLEVG   ,NSMAX
       USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,
      &            NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,
      &            NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,
@@ -19,7 +19,7 @@
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
       USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
-     &            CFNBS    ,NAGDIO   ,MAXFIELD
+     &            NAGDIO   ,MAXFIELD
       USE YEMOP    , ONLY : CEFNLSH
       USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,
      &            CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,
@@ -45,7 +45,7 @@
 !                                     KFILE = 1 the CFNGSH file is read
 !                                     KFILE = 2 the CFNRF  file is read
 !                                     KFILE = 5 the CFNPL  file is read
-!                             KDEB2 - first latitude to be read from file
+!                             KDEB  - first latitude to be read from file
 !                             KFIN  - last latitude to be read from file
 !                             KGP   - dimension for PFIELD
 !                             PFIELD - array for fields
@@ -57,7 +57,7 @@
 !     -------
 !        See documentation
 
-!     Externals.     FACILE - read ARPEGE file
+!     Externals.     RDGPFA - read ARPEGE field
 !     ----------
 
 
@@ -74,26 +74,22 @@
 !     Modifications.
 !     --------------
 !        Original : 96-04-30 (From SUGRIDA)
+!                   97-11-15 D. Giard : cleaning
+!        Modified : 97-12-02 R. El Khatib (RDGPFA)
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
 
-
-
       REAL PFIELD(NGPTOT,KGP)
-      REAL ZFIELD(NGPTOT,KGP)
-      REAL ZREALG(NDLON*(NDGLG+2))
+      REAL ZREAL(NDLON*(NDGLG+2))
       REAL ZFIELDBUF(NGPTOTG)
       REAL ZGEMU(NDGSAG:NDGENG)
-      REAL Z2SINLA(NDGLG)
-      INTEGER I2NLOP(NDGLG),I2NOZP(NDGLG)
       INTEGER IFLD(MAXFIELD)
       INTEGER IDATEF(11)
       CHARACTER*16 CLIDEN,CLLEC
       CHARACTER CLFNISH*50
 
 #include "fcttim.h"
-
 
 !     ------------------------------------------------------------------
 
@@ -120,14 +116,11 @@
           ELSEIF (KFILE.EQ.2) THEN
             IUNTIN = NFGISH
             CLFNISH=CFNRF
-          ELSEIF (KFILE.EQ.3) THEN
-            IUNTIN = NBIAS
-            CLFNISH=CFNBS
           ELSEIF (KFILE.EQ.5) THEN
             IUNTIN = NPPPSH
             CLFNISH=CFNPL
           ELSE
-            WRITE(*,'('' INVALID ARGUMENT TO SUSPEC, KFILE='',I3)')KFILE
+            WRITE(*,'('' SUGRIDF - INVALID ARGUMENT, KFILE='',I3)')KFILE
             CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
           ENDIF
 
@@ -143,7 +136,7 @@
             IUNTIN = NINISH
             CLFNISH=CEFNLSH
           ELSE
-            WRITE(*,'('' INVALID ARGUMENT TO SUSPEC, KFILE='',I3)')KFILE
+            WRITE(*,'('' SUGRIDF - INVALID ARGUMENT, KFILE='',I3)')KFILE
             CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
           ENDIF
 
@@ -157,17 +150,16 @@
 
         IF (KFILE.NE.5) THEN
           WRITE(UNIT=NULOUT,FMT='(A)')
-     &     ' GRIDPOINT INITIAL DATA TO BE READ FROM FILE  ',CLFNISH
+     &    ' GRIDPOINT INITIAL DATA TO BE READ FROM FILE  ',CLFNISH
         ELSE
           WRITE(UNIT=NULOUT,FMT='(A)')
-     &     ' GRIDPOINT PRE-PROCESSED SURFACE DATA TO BE READ FROM 
-     &  FILE  '
+     &    ' GRIDPOINT PRE-PROCESSED SURFACE DATA TO BE READ FROM FILE  '
      &     ,CLFNISH
         ENDIF
 
         INBARI=0
         CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,
-     &       .TRUE.,1,1,INBARI,CLLEC)
+     &              .TRUE.,1,1,INBARI,CLLEC)
 
         CALL LFIMST(IREP,IUNTIN,.FALSE.)
         IF (LRFILAF) THEN
@@ -178,24 +170,15 @@
 
         ZEPS=1.E-10
 
+        LLFICP=.FALSE.
         IF (LELAM) THEN
-
-          DO J=1,NDGLG
-            I2NLOP(J)=0.
-            I2NOZP(J)=0.
-            Z2SINLA(J)=0.
-          ENDDO
           CALL CCHIEN (CLLEC,IUNTIN,0)
-          LLFICP=.FALSE.
-
+          LLPOLE=.FALSE.
         ELSE
-
           CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
-     &     NDGLG,NDLON,NLOENG,NMENG,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &     LRPOLE,NQUAD,0,NDGSAG,NDGENG,ZEPS,LLFICP,NULOUT)
-
-          LLPOLE=LRPOLE.AND.NDGSA.LT.0
-
+     &      NDGLG,NDLON,NLOENG,NMENG,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
+     &      LRPOLE,NQUAD,0,NDGSAG,NDGENG,ZEPS,LLFICP,NULOUT)
+          LLPOLE=LRPOLE.AND.NDGSAG.LT.0
         ENDIF
 
 !*    1.3   READ AND TEST FILE IDENT AND DATE
@@ -283,27 +266,22 @@
           WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
           IF (LLPOLE) THEN
             WRITE(NULOUT,FMT='(A)') ' MODEL CONTAINS POLES '
-            KDEB2=0
+            KDEB=0
             KFIN=NDGLG+1
           ELSE
             WRITE(NULOUT,FMT='(A)') ' MODEL DOES NOT CONTAINS POLES '
-            KDEB2=1
+            KDEB=1
             KFIN=NDGLG
           ENDIF
         ELSE
           WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
-          KDEB2=1
+          KDEB=1
           KFIN=NDGLG
         ENDIF
         IF (LLFICP.AND..NOT.LLPOLE ) THEN
           IINDEX=NLOENG(1)
         ELSE
           IINDEX=0
-        ENDIF
-
-        IF (LELAM) THEN
-          KDEB2=1
-          KFIN=NDGLG
         ENDIF
 
         WRITE(NULOUT,*) ' SETUP OF GRIDPOINT FIELDS, NFLDPTP :',NFLDPTP
@@ -326,24 +304,18 @@
           INDEX=IINDEX
           IF (COCEAN(JC,JV).NE.'                ') THEN
             INUM=INUM+1
-            IFLD(INUM)=IFIELD
-            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-              CALL FACILE(IREP,IUNTIN,COCEAN(JC,JV)(1:4),1,
-     &         COCEAN(JC,JV)(5:),ZREALG,.FALSE.)
-              IROF=1
-              DO JGL=KDEB2,KFIN
-                DO JLON=1,NLOENG(JGL)
-                  ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                  IROF=IROF+1
-                ENDDO
-                INDEX=INDEX+NLOENG(JGL)
-              ENDDO
-              WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO OCEAN '',I2.2,1X,I2.2,1X,I3.3)') COCEAN(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
-              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            IF (INUM.LE.MAXFIELD) THEN
+              IFLD(INUM)=IFIELD
+              IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+                CALL RDGPFA(IUNTIN,COCEAN(JC,JV),KDEB,KFIN,INDEX,
+     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','OCEAN',
+     &           .TRUE.)
+                CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+                PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+              ENDIF
+            ELSE
+              WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+              CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
             ENDIF
           ENDIF
         ENDDO
@@ -357,24 +329,18 @@
           INDEX=IINDEX
           IF (CSOILB(JC,JV).NE.'                ') THEN
             INUM=INUM+1
-            IFLD(INUM)=IFIELD
-            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-              CALL FACILE(IREP,IUNTIN,CSOILB(JC,JV)(1:4),1,
-     &         CSOILB(JC,JV)(5:),ZREALG,.FALSE.)
-              IROF=1
-              DO JGL=KDEB2,KFIN
-                DO JLON=1,NLOENG(JGL)
-                  ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                  IROF=IROF+1
-                ENDDO
-                INDEX=INDEX+NLOENG(JGL)
-              ENDDO
-              WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO SOILB '',I2.2,1X,I2.2,1X,I3.3)') CSOILB(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
-              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            IF (INUM.LE.MAXFIELD) THEN
+              IFLD(INUM)=IFIELD
+              IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+                CALL RDGPFA(IUNTIN,CSOILB(JC,JV),KDEB,KFIN,INDEX,
+     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','SOILB',
+     &           .TRUE.)
+                CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+                PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+              ENDIF
+            ELSE
+              WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+              CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
             ENDIF
           ENDIF
         ENDDO
@@ -388,24 +354,18 @@
           INDEX=IINDEX
           IF (CVEGET(JC,JV).NE.'                ') THEN
             INUM=INUM+1
-            IFLD(INUM)=IFIELD
-            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-              CALL FACILE(IREP,IUNTIN,CVEGET(JC,JV)(1:4),1,
-     &         CVEGET(JC,JV)(5:),ZREALG,.FALSE.)
-              IROF=1
-              DO JGL=KDEB2,KFIN
-                DO JLON=1,NLOENG(JGL)
-                  ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                  IROF=IROF+1
-                ENDDO
-                INDEX=INDEX+NLOENG(JGL)
-              ENDDO
-              WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO VEGET '',I2.2,1X,I2.2,1X,I3.3)') CVEGET(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
-              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            IF (INUM.LE.MAXFIELD) THEN
+              IFLD(INUM)=IFIELD
+              IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+                CALL RDGPFA(IUNTIN,CVEGET(JC,JV),KDEB,KFIN,INDEX,
+     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','VEGET',
+     &           .TRUE.)
+                CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+                PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+              ENDIF
+            ELSE
+              WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+              CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
             ENDIF
           ENDIF
         ENDDO
@@ -419,24 +379,18 @@
           INDEX=IINDEX
           IF (CSNOWC(JC,JV).NE.'                ') THEN
             INUM=INUM+1
-            IFLD(INUM)=IFIELD
-            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-              CALL FACILE(IREP,IUNTIN,CSNOWC(JC,JV)(1:4),1,
-     &         CSNOWC(JC,JV)(5:),ZREALG,.FALSE.)
-              IROF=1
-              DO JGL=KDEB2,KFIN
-                DO JLON=1,NLOENG(JGL)
-                  ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                  IROF=IROF+1
-                ENDDO
-                INDEX=INDEX+NLOENG(JGL)
-              ENDDO
-              WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO SNOWC '',I2.2,1X,I2.2,1X,I3.3)') CSNOWC(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
-              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            IF (INUM.LE.MAXFIELD) THEN
+              IFLD(INUM)=IFIELD
+              IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+                CALL RDGPFA(IUNTIN,CSNOWC(JC,JV),KDEB,KFIN,INDEX,
+     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','SNOWC',
+     &           .TRUE.)
+                CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+                PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+              ENDIF
+            ELSE
+              WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+              CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
             ENDIF
           ENDIF
         ENDDO
@@ -449,23 +403,18 @@
         INDEX=IINDEX
         IF (CSNOWG(JV).NE.'                ') THEN
           INUM=INUM+1
-          IFLD(INUM)=IFIELD
-          IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-            CALL FACILE(IREP,IUNTIN,CSNOWG(JV)(1:4),1,
-     &                  CSNOWG(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=KDEB2,KFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &    '' INTO SNOWG '',I2.2,1X,I3.3)') CSNOWG(JV),JV,
-     &         NFLDPTP(IFIELD)
-            CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-            PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+          IF (INUM.LE.MAXFIELD) THEN
+            IFLD(INUM)=IFIELD
+            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+              CALL RDGPFA(IUNTIN,CSNOWG(JV),KDEB,KFIN,INDEX,
+     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','SNOWG',
+     &         .TRUE.)
+              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            ENDIF
+          ELSE
+            WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+            CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDDO
@@ -477,23 +426,18 @@
         INDEX=IINDEX
         IF (CRESVR(JV).NE.'                ') THEN
           INUM=INUM+1
-          IFLD(INUM)=IFIELD
-          IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-            CALL FACILE(IREP,IUNTIN,CRESVR(JV)(1:4),1,
-     &                  CRESVR(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=KDEB2,KFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &    '' INTO RESVR '',I2.2,1X,I3.3)') CRESVR(JV),JV,
-     &          NFLDPTP(IFIELD)
-            CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-            PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+          IF (INUM.LE.MAXFIELD) THEN
+            IFLD(INUM)=IFIELD
+            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+              CALL RDGPFA(IUNTIN,CRESVR(JV),KDEB,KFIN,INDEX,
+     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','RESVR',
+     &         .TRUE.)
+              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            ENDIF
+          ELSE
+            WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+            CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDDO
@@ -506,24 +450,18 @@
           INDEX=IINDEX
           IF (CWAVES(JC,JV).NE.'                ') THEN
             INUM=INUM+1
-            IFLD(INUM)=IFIELD
-            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-              CALL FACILE(IREP,IUNTIN,CWAVES(JC,JV)(1:4),1,
-     &         CWAVES(JC,JV)(5:),ZREALG,.FALSE.)
-              IROF=1
-              DO JGL=KDEB2,KFIN
-                DO JLON=1,NLOENG(JGL)
-                  ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                  IROF=IROF+1
-                ENDDO
-                INDEX=INDEX+NLOENG(JGL)
-              ENDDO
-              WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO WAVES '',I2.2,1X,I2.2,1X,I3.3)') CWAVES(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
-              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            IF (INUM.LE.MAXFIELD) THEN
+              IFLD(INUM)=IFIELD
+              IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+                CALL RDGPFA(IUNTIN,CWAVES(JC,JV),KDEB,KFIN,INDEX,
+     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','WAVES',
+     &           .TRUE.)
+                CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+                PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+              ENDIF
+            ELSE
+              WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+              CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
             ENDIF
           ENDIF
         ENDDO
@@ -537,24 +475,18 @@
           INDEX=IINDEX
           IF (CEXTRP(JC,JV).NE.'                ') THEN
             INUM=INUM+1
-            IFLD(INUM)=IFIELD
-            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-              CALL FACILE(IREP,IUNTIN,CEXTRP(JC,JV)(1:4),1,
-     &         CEXTRP(JC,JV)(5:),ZREALG,.FALSE.)
-              IROF=1
-              DO JGL=KDEB2,KFIN
-                DO JLON=1,NLOENG(JGL)
-                  ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                  IROF=IROF+1
-                ENDDO
-                INDEX=INDEX+NLOENG(JGL)
-              ENDDO
-              WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &         '' INTO EXTRP '',I2.2,1X,I2.2,1X,I3.3)') CEXTRP(JC,JV),
-     &  JC,JV,
-     &         NFLDPTP(IFIELD)
-              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            IF (INUM.LE.MAXFIELD) THEN
+              IFLD(INUM)=IFIELD
+              IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+                CALL RDGPFA(IUNTIN,CEXTRP(JC,JV),KDEB,KFIN,INDEX,
+     &           ZFIELDBUF,JC,JV,NFLDPTP(IFIELD),'ARPEGE','EXTRP',
+     &           .TRUE.)
+                CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+                PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+              ENDIF
+            ELSE
+              WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+              CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
             ENDIF
           ENDIF
         ENDDO
@@ -567,36 +499,23 @@
         INDEX=IINDEX
         IF (CXTRP2(JV).NE.'                ') THEN
           INUM=INUM+1
-          IFLD(INUM)=IFIELD
-          IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-            IF (NCONF.EQ.701) THEN
-              CALL LFINFO(IREP,IUNTIN,CXTRP2(JV),ILEN,IPOS)
-              IF (ILEN.LE.0) WRITE(0,'(A,I2)')
-     &         'Attention flux manquant mis a 0 : ',JV
-            ELSE
-              ILEN=1
+          IF (INUM.LE.MAXFIELD) THEN
+            IFLD(INUM)=IFIELD
+            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+              IF (NCONF.EQ.701) THEN
+                ILEN=0
+                LLABORT=.FALSE.
+              ELSE
+                LLABORT=.TRUE.
+              ENDIF
+              CALL RDGPFA(IUNTIN,CXTRP2(JV),KDEB,KFIN,INDEX,
+     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','XTRP2',LLABORT)
+              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
             ENDIF
-            IF (ILEN.GT.0) THEN
-              CALL FACILE(IREP,IUNTIN,CXTRP2(JV)(1:4),1,
-     &         CXTRP2(JV)(5:),ZREALG,.FALSE.)
-            ELSE
-              DO J=1,NDLON*(NDGL+2)
-                ZREALG(J)= 0.
-              ENDDO
-            ENDIF
-            IROF=1
-            DO JGL=KDEB2,KFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &       '' INTO XTRP2 '',I2.2,1X,I3.3)') CXTRP2(JV),JV,
-     &       NFLDPTP(IFIELD)
-            CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-            PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+          ELSE
+            WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+            CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDDO
@@ -613,23 +532,17 @@
         INDEX=IINDEX
         IF (CVARSF(JV).NE.'                '.AND..NOT.LMCC01) THEN
           INUM=INUM+1
-          IFLD(INUM)=IFIELD
-          IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-            CALL FACILE(IREP,IUNTIN,CVARSF(JV)(1:4),1,
-     &                  CVARSF(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=KDEB2,KFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &    '' INTO VARSF '',I2.2,1X,I3.3)') CVARSF(JV),JV,
-     &          NFLDPTP(IFIELD)
-            CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-            PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+          IF (INUM.LE.MAXFIELD) THEN
+            IFLD(INUM)=IFIELD
+            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+              CALL RDGPFA(IUNTIN,CVARSF(JV),KDEB,KFIN,INDEX,
+     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','VARSF',.TRUE.)
+              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            ENDIF
+          ELSE
+            WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+            CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDDO
@@ -641,23 +554,17 @@
         INDEX=IINDEX
         IF (CVCLIP(JV).NE.'                '.AND..NOT.LMCC01) THEN
           INUM=INUM+1
-          IFLD(INUM)=IFIELD
-          IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-            CALL FACILE(IREP,IUNTIN,CVCLIP(JV)(1:4),1,
-     &                  CVCLIP(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=KDEB2,KFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            WRITE(NULOUT,'(2X,A,'' READ FROM ARPEGE FILE'',
-     &    '' INTO VCLIP '',I2.2,1X,I3.3)') CVCLIP(JV),JV,
-     &          NFLDPTP(IFIELD)
-            CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-            PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+          IF (INUM.LE.MAXFIELD) THEN
+            IFLD(INUM)=IFIELD
+            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+              CALL RDGPFA(IUNTIN,CVCLIP(JV),KDEB,KFIN,INDEX,
+     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','VCLIP',.TRUE.)
+              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            ENDIF
+          ELSE
+            WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+            CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDDO
@@ -669,31 +576,26 @@
         INDEX=IINDEX
         IF (CVCLIV(JV).NE.'                '.AND..NOT.LMCC01) THEN
           INUM=INUM+1
-          IFLD(INUM)=IFIELD
-          IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
-            CALL FACILE(IREP,IUNTIN,CVCLIV(JV)(1:4),1,
-     &                  CVCLIV(JV)(5:),ZREALG,.FALSE.)
-            IROF=1
-            DO JGL=KDEB2,KFIN
-              DO JLON=1,NLOENG(JGL)
-                ZFIELDBUF(IROF) = ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGL)
-            ENDDO
-            CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
-            PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+          IF (INUM.LE.MAXFIELD) THEN
+            IFLD(INUM)=IFIELD
+            IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+              CALL RDGPFA(IUNTIN,CVCLIV(JV),KDEB,KFIN,INDEX,
+     &         ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE','VCLIV',.TRUE.)
+              CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+              PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+            ENDIF
+          ELSE
+            WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+            CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDDO
-
-      INUMGRID=INUM
 
 !     ------------------------------------------------------------------
 
 !*       5.  CLOSE FILE
 !            ----------
-      IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+      IF (MYPROC.LE.NSTRIN) THEN
         CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
       ENDIF
 
@@ -701,22 +603,12 @@
 
 !*    PART FOR RECEIVING THE FIELDS
 
-      DO INUM=1,INUMGRID
-        IF (NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0.0) GOTO 888
-        IF (NAGDIO(1,INUM).NE.MYPROC) THEN
-          IFIELD=IFLD(INUM)
-          CALL DISGRID(INUM,1,NGPTOT,PFIELD(1,IFIELD))
+      DO JNUM=1,INUM
+        IF (NAGDIO(1,JNUM).NE.MYPROC) THEN
+          IFIELD=IFLD(JNUM)
+          CALL DISGRID(JNUM,1,NGPTOT,PFIELD(1,IFIELD))
         ENDIF
- 888    CONTINUE
       ENDDO
-
-!    Reorganisation of pfields in the ALADIN case
-
-      IF (LELAM) THEN
-        ZFIELD=PFIELD
-        PFIELD=0.
-        CALL EFLEXG(ZFIELD,PFIELD,KGP)
-      ENDIF
 
 !     ------------------------------------------------------------------
 

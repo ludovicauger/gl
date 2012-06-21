@@ -54,6 +54,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 97-05-05 (Split off from of old SUMODE3)
+!        Modifications : 97-12-01 P.Moll Correct buffer length (IREC > 2)
 !     ---------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -241,7 +242,7 @@
         ENDDO
       ENDIF
 
-      IRLEN=((NCPEC-1)/512+1)*512
+      IRLEN=((NCPEC2-1)/512+1)*512
       IREC=3
       IF (LIOPIN) THEN
         IBUF=LOC(ZB)

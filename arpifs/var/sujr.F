@@ -40,10 +40,13 @@
 !        Original : 90-11-15
 !        Modified by F.Rabier and J.N Thepaut : 91-01-15
 !        Modified by L.Isaksen : 96-04-04  Adapted for Message Passing
+!        Modified by L.Dragulanescu: 97-05-24 ALADIN 3DVAR
 !     ------------------------------------------------------------------
 
 
+      USE YOMCT0   , ONLY : LELAM
       USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
+      USE YEMCOSJR , ONLY : FUVB
       USE YOMMP    , ONLY : NPSP
 
       IMPLICIT LOGICAL(L)
@@ -54,6 +57,8 @@
 
       FSPALT(:,:,:)=0.
       IF (NPSP.EQ.1) FSPSUR(:,:)=0.
+
+      IF (LELAM) FUVB(:,:,:)=0.
 
 !      -----------------------------------------------------------
 
@@ -71,6 +76,10 @@
 !*          2.38  Q
 
       FALTSEL(:,4)=1.
+
+!*          2.39 Mean wind in case of ALADIN
+
+      IF (LELAM) FUVB(2,:,:)=1.
 
 !*          2.41  PS
 

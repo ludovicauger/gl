@@ -5,7 +5,7 @@
 !     Purpose: Allocate background-related arrays for Jb and for Canari OI.
 !     -------
 
-!     Interface: called from SUALLO
+!     Interface: called from SU0YOMB
 !     ---------
 
 !     Author: BILL HECKLEY 90-07-04
@@ -22,14 +22,14 @@
 !     L Isaksen        05/05/96  - Adapted for Message Passing
 !     John Derber      96/07/05  - implement statistical balance arrays
 !     John Derber      96/08/27  - implement (T,ps) covariances
+!     F. Taillefer     97/10/09  - add 1D-hor array for sigma guess in CANARI
 !     ------------------------------------------------------------------
 
       USE PARDIMG  , ONLY : JPFGSP
       USE YOMGEM   , ONLY : NBDYSZ
       USE YOMLUN   , ONLY : NULOUT
       USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSIMOB
-      USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NDLSM    ,NFLEVG   ,
-     &            NSMAX    ,NSPEC2   ,NCMAX
+      USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2   ,NCMAX
       USE YOMDIMO  , ONLY : NOBTOT
       USE YOMJG    , ONLY : LMOCV    ,LSTABAL  ,SIBI     ,FP2TPS   ,
      &            FGSCNM   ,FGTVR    ,FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,
@@ -37,12 +37,11 @@
      &            EPSBALM  ,EPSBALW  ,FGSPR    ,FCEMN    ,FCEIMN   ,
      &            FGMWNE   ,STPS     ,SDIV     ,BFACT1   ,BFACT2   ,
      &            NOFCEF
-      USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST
-      USE QASSET   , ONLY : EPHI     ,EHU      ,ESST
+      USE QASSET   , ONLY : ESIG
 
       IMPLICIT LOGICAL (L)
 
-
+!     ------------------------------------------------------------------
 !     1. Allocate arrays for variational background constraint Jb
 !        --------------------------------------------------------
 
@@ -127,30 +126,19 @@
 
       ENDIF
 
-
+!     ------------------------------------------------------------------
 !     2. Allocate arrays for background in French OI Canari
 !        --------------------------------------------------
 
       IF ( LCANARI ) THEN
-        ALLOCATE(EPHI (0:NDLSM,NFLEVG,NDGSA:NDGEN))
-        ALLOCATE(EHU  (0:NDLSM,NFLEVG,NDGSA:NDGEN))
-        ALLOCATE(ESST (0:NDLSM,NDGSA:NDGEN))
-        WRITE(NULOUT,9990) 'EPHI     ',SIZE(EPHI),SHAPE(EPHI)
-        WRITE(NULOUT,9990) 'EHU      ',SIZE(EHU),SHAPE(EHU)
-        WRITE(NULOUT,9990) 'ESST     ',SIZE(ESST),SHAPE(ESST)
-        IF (NOBTOT.GT.0) THEN
-          ALLOCATE(EMMZ (NFLEVG,NOBTOT))
-          ALLOCATE(EMMH (NFLEVG,NOBTOT))
-          ALLOCATE(EMMST(NOBTOT))
-          WRITE(NULOUT,9990) 'EMMZ     ',SIZE(EMMZ),SHAPE(EMMZ)
-          WRITE(NULOUT,9990) 'EMMH     ',SIZE(EMMH),SHAPE(EMMH)
-          WRITE(NULOUT,9990) 'EMMST    ',SIZE(EMMST),SHAPE(EMMST)
-        ENDIF
+        ALLOCATE(ESIG (NFLEVG*2+1,NBDYSZ))
+        WRITE(NULOUT,9990) 'ESIG     ',SIZE(ESIG),SHAPE(ESIG)
+      ELSE
+        ALLOCATE(ESIG(0,0))
       ENDIF
 
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-
 !     ------------------------------------------------------------------
-
+ 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+!     ------------------------------------------------------------------
       RETURN
       END SUBROUTINE SUALGES

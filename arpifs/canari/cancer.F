@@ -3,7 +3,7 @@
 !  DK CANCER : Verification des residus et ecriture des flags
 !  ---------
 !  auteur        :  P. Moll 06/91
-!  modifications :  V.C 07/93, Ph.C 11/93, V.C 04/94, Ph.C 03/96
+!  modifications :  VC 07/93, Ph.C 11/93, VC 04/94, Ph.C 03/96
 !-----------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP
@@ -30,7 +30,6 @@
 
       IMPLICIT LOGICAL(L)
 
-
       INTEGER INBCL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
       INTEGER ITOT (JPMXVAR,JPNOTP)     , IREJ(JPMXVAR,JPNOTP,0:1)
       REAL    ZMRE (JPMXVAR,JPNOTP,2)   , ZSTRET(2)
@@ -45,7 +44,6 @@
 !-----------------------------------------------------------------------
 ! - 1 - Initialisations diverses.
 !       ------------------------
-
 
       CLNOM = ' NON REPERTORIE                 '
 
@@ -81,7 +79,6 @@
 
 !  dimensionnement de ICODW
 !  ------------------------
-
       IXNLV = 1
       DO JO=1,NOBTOT
         IADO  = MOBPNT(JO)
@@ -96,13 +93,12 @@
 !  - 2 - Verification des residus par rapport a sigma.
 !        --------------------------------------------
 
-
 !  - 2.1 -  Boucle sur les obs.
 
       DO JOBS = 1 , NOBTOT
 
         IADO = MOBPNT(JOBS)
-        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) GOTO 204
+        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
 
         IRLN      = INTREA(ROBSAR(IADO+NCMRLN))
         ITY       = INTREA(ROBSAR(IADO+NCMOTP))
@@ -251,13 +247,12 @@
 
         ENDDO
 
-  204   continue
       ENDDO
 
 !  calcul de divers totaux pour impression
 !  ---------------------------------------
       DO JTY = 1 , JPNOTP
-        IF ( .NOT. LLTYP(JTY) ) GOTO 207
+        IF ( .NOT. LLTYP(JTY) ) CYCLE
         LLTYP(JTY) = .FALSE.
 
         DO JNM = 1 , JPMXVAR
@@ -268,7 +263,6 @@
           IF (ITOT(JNM,JTY).NE.0) LLTYP(JTY) = .TRUE.
         ENDDO
 
-  207   continue
       ENDDO
 
       IF ( .NOT.LRESCPL ) GOTO 400
@@ -277,17 +271,16 @@
 ! - 3 - Rejet des vents dont une composante a ete rejetee.
 !       -------------------------------------------------
 
-
       DO JOBS = 1 , NOBTOT
         IADO   = MOBPNT(JOBS)
-        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) GOTO 304
+        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
         ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
         ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
         ITY    = INTREA(ROBSAR(IADO+NCMOTP))
         INLV   = INTREA(ROBSAR(IADO+NCMNLV))
 
         DO JW = 1 , INLV
-          IF ( ICODW(JOBS,JW).EQ.0 ) GOTO 303
+          IF ( ICODW(JOBS,JW).EQ.0 ) CYCLE
           IADW    = IADO + ICMHLN + (JW-1)*ICMBLN            
           IFLG    = INTREA(ROBSAR(IADW+NCMFLG))
           ICEPB1  = KBITLU(IFLG,NCQEPI,ILEN)
@@ -299,7 +292,7 @@
             ZPRES = ROBSAR(IADW+NCMPPP)
 
             DO JWB = 1 , INLV
-              IF ( ICODW(JOBS,JWB).EQ.0 .OR. JW.EQ.JWB ) GOTO 302
+              IF ( ICODW(JOBS,JWB).EQ.0 .OR. JW.EQ.JWB ) CYCLE
               IADWB  = IADO + ICMHLN + (JWB-1)*ICMBLN            
               ZPRESB = ROBSAR(IADWB+NCMPPP)
 
@@ -327,15 +320,12 @@
 
               ENDIF
 
-  302         continue
             ENDDO
 
           ENDIF
 
-  303     continue
         ENDDO
 
-  304   continue
       ENDDO
 
 !-----------------------------------------------------------------------
@@ -347,11 +337,11 @@
       WRITE (NULOUT,411) IWAG
 
       DO JTY = 1 , JPNOTP
-        IF ( .NOT.LLTYP(JTY) ) GOTO 402
+        IF ( .NOT.LLTYP(JTY) ) CYCLE
         WRITE (NULOUT,412) JTY
 
         DO JNM = 1 , JPMXVAR
-          IF ( ITOT(JNM,JTY ).EQ.0) GOTO 401
+          IF ( ITOT(JNM,JTY ).EQ.0) CYCLE
           WRITE (NULOUT,'(A32,/)') CLNOM(JNM)
           WRITE (NULOUT,421) (REAL(J)/100., J=20,440,20)
           WRITE (NULOUT,420) (INBCL(JNM,JTY,JJ), JJ=0,21)
@@ -369,10 +359,8 @@
      &       ' ELIMINES  et  ',IREJ(JNM,JTY,1),' REJETES (',100.*
      &       REAL(IREJ(JNM,JTY,1))/MAX(1.,REAL(ILN)),'% )'
           WRITE (NULOUT,413)
-  401     continue
         ENDDO
 
-  402   continue
       ENDDO
 
 !  Impressions de resultats statistiques supplementaires
@@ -382,20 +370,18 @@
       WRITE (NULOUT,414)
 
       DO JTY = 1 , JPNOTP
-        IF (.NOT.LLTYP(JTY)) GOTO 404
+        IF (.NOT.LLTYP(JTY)) CYCLE
         WRITE (NULOUT,412) JTY
 
         DO JNM = 1 , JPMXVAR
-          IF ( ITOT(JNM,JTY) .LE. 0 ) GOTO 403
+          IF ( ITOT(JNM,JTY) .LE. 0 ) CYCLE
           WRITE (NULOUT,417) CLNOM(JNM), 'OBS-MOD = ',
      &         ZMRE(JNM,JTY,1)/ITOT(JNM,JTY), ' SIGMA = ',
      &         SQRT(ABS(ZMRE(JNM,JTY,2)/ITOT(JNM,JTY)+ZEPS-
      &         (ZMRE(JNM,JTY,1)/ITOT(JNM,JTY))**2)),
      &         ' (',ITOT(JNM,JTY), ')'
-  403     continue
         ENDDO
 
-  404   continue
       ENDDO
 
       WRITE (NULOUT,416)

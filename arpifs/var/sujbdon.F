@@ -50,6 +50,7 @@
 !     96-10-15 J. Derber : statistical balance configuration
 !     96-11-11 F. Bouttier : GSA files for statistical balance
 !     97-08-12 P.MOLL : creation of the clone of SUJBDAT 
+!     97-11-18 F. Veerse : Remove ZFCOVP,ZFCOVD
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL(L)
@@ -62,8 +63,7 @@
 
 !        file-specific data
       PARAMETER (JP27=27)
-      REAL,ALLOCATABLE :: ZFCOVTPS(:,:,:),ZFCOVUM(:,:,:),ZFCOVD(:,:,:),
-     &                    ZFCOVQ(:,:,:)  ,ZFCOVP (:,:,:)
+      REAL,ALLOCATABLE :: ZFCOVTPS(:,:,:),ZFCOVUM(:,:,:),ZFCOVQ(:,:,:)  
 !        binary file-specific data
       REAL ZPDAT(JP27+1),ZP28(JP27+1)
 !     Define pressure levels (ZP28), of stat-files
@@ -127,10 +127,6 @@
       ITRUNC=106
       ALLOCATE(ZFCOVTPS(JP27+1,JP27+1,0:ITRUNC))
       ALLOCATE(ZFCOVQ(JP27,JP27,0:ITRUNC))
-      IF(CDJBTYPE=='STABAL96')THEN
-        ALLOCATE(ZFCOVD (JP27,JP27,0:ITRUNC))
-        ALLOCATE(ZFCOVP (JP27,JP27,0:ITRUNC))
-      ENDIF
       WRITE(NULOUT,*) ' expected data truncation=',ITRUNC
 
 !           1.1 Read NONSEP93 files
@@ -179,8 +175,6 @@
 
 !         P is vor, D is unbal div, TPS is unbal (T,Lnps), Q is q.
         IMN=MIN(NSMAX,ITRUNC)
-        PCOVP(:,:,0:IMN)  =ZFCOVP(:,:,0:IMN)
-        PCOVD(:,:,0:IMN)  =ZFCOVD(:,:,0:IMN)
         PCOVTPS(:,:,0:IMN)=ZFCOVTPS(:,:,0:IMN)
         PCOVQ(:,:,0:IMN)  =ZFCOVQ(:,:,0:IMN)
 

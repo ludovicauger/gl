@@ -1,7 +1,7 @@
       SUBROUTINE CASTAS(KGL, KPROMA, PSLN, KTASK, PGP)
 !****-------------------------------------------------------------------
-!****  DK CASTAS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE SST
-!****     ------     (TEMPERATURE DE SURFACE DE LA MER)
+!****    CASTAS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE SST
+!****    ------     (TEMPERATURE DE SURFACE DE LA MER)
 !****
 !****   Auteurs :      F.TAILLEFER 05/94, VC 08/94
 !****-------------------------------------------------------------------
@@ -38,7 +38,7 @@
 !****--------------------------------------------------------------------
 
       USE PARDIMO  , ONLY : JPNOTP
-      USE YOMDIM   , ONLY : NDLON
+      USE YOMDIM   , ONLY : NDLON    ,NFLEV
       USE QAPAVU   , ONLY : JPPXST
       USE YOMGC    , ONLY : GELAM    ,GELAT
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
@@ -47,14 +47,13 @@
       USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NAST
       USE QADOCK   , ONLY : QDSTVA   ,MINMA
       USE QALORI   , ONLY : QCAGUE
-      USE QASSET   , ONLY : ESST
+      USE QASSET   , ONLY : ESIG
       USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
       USE YOMDPHY  , ONLY : NGP
       USE PTRGP0   , ONLY : MTSLNU0  ,MTRENU0
       USE PTRGPD   , ONLY : MVFITM
 
       IMPLICIT LOGICAL (L)
-
 
       REAL PSLN(KPROMA)
       REAL PGP (KPROMA,NGP)
@@ -75,7 +74,6 @@
 !**---------------------------------------------------------------------
 !**  - 1 - Debut de la boucle de balayage en pseudo-latitude.
 !**        -------------------------------------------------
-!**
 
       DO JLON = 1 , NLOEN(KGL)
         RCATSL(JLON,1,KTASK) = 0.
@@ -85,17 +83,17 @@
 
       ILONW = MIN(NCALOW,NLOEN(KGL)) - 1
       INBPH = MIN(NCALOE,NLOEN(KGL)) - ILONW
-      INEWST= NSTABUF(KGL)+ILONW
+      INEWST = NSTABUF(KGL)+ILONW
+      IDEBGP = NSTAGP(KGL)+ILONW
 
 !**---------------------------------------------------------------------
 !**  - 2 - Initialisations.
 !**        ---------------
-!**
 
       DO JLON = 1 , INBPH
-        ZSIGPS(JLON) = ESST(ILONW+JLON,KGL)
-        ZETIRE(1,JLON) = QCAGUE(1,ILONW+JLON,KGL)
-        ZETIRE(2,JLON) = QCAGUE(2,ILONW+JLON,KGL)
+        ZSIGPS(JLON) = ESIG(2*NFLEV+1,IDEBGP+JLON)
+        ZETIRE(1,JLON) = QCAGUE(1,IDEBGP+JLON)
+        ZETIRE(2,JLON) = QCAGUE(2,IDEBGP+JLON)
       ENDDO
 
       IQUOI = -1
@@ -117,13 +115,11 @@
 !**---------------------------------------------------------------------
 !**  - 3 - Lancement de l'analyse par interpolation optimale.
 !**        -------------------------------------------------
-!**
 
       CALL CANEVA(IQUOI, IANTY, KTASK,
      &            Zxxx, ZDSTVA(1), ZDELPI, Ixx, Ixx,
      &            ZCORMIN, ZETIRE(1,1),
-     &            GELAT(ILONW+1+NSTAGP(KGL)),
-     &            GELAM(ILONW+1+NSTAGP(KGL)),
+     &            GELAT(IDEBGP+1), GELAM(IDEBGP+1),
      &            PSLN(INEWST+1), INBPH, 1,
      &            INXI(1), INLXI ,NPREA(1,NAST), NBPREA(NAST), INM(1),
      &            ZSIGPS(1), ZRESIA(1), ZSIGA(1), INBPR(1))
@@ -131,16 +127,15 @@
 !**---------------------------------------------------------------------
 !**  - 4 - Calcul du champ de SST analyse.
 !**        ------------------------------
-!**
 
       DO JLON = 1 , INBPH
         IF ( PGP(INEWST+JLON,MVFITM).LE.0.5 ) THEN
           RCATSL(ILONW+JLON,1,KTASK) = REAL(INBPR(JLON))
           RCARES(ILONW+JLON,1,KTASK) = ZRESIA(JLON)
           RCASIG(ILONW+JLON,1,KTASK) = ZSIGA(JLON)/ZSIGPS(JLON)
-          PGP(INEWST+JLON,MTRENU0)=
-     &     PGP(INEWST+JLON,MTRENU0)+ZRESIA(JLON)
-          PGP(INEWST+JLON,MTSLNU0)=PGP(INEWST+JLON,MTRENU0)
+          PGP(INEWST+JLON,MTRENU0) =
+     &        PGP(INEWST+JLON,MTRENU0)+ZRESIA(JLON)
+          PGP(INEWST+JLON,MTSLNU0) = PGP(INEWST+JLON,MTRENU0)
         ENDIF
       ENDDO
 

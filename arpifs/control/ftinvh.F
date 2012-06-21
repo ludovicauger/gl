@@ -120,12 +120,12 @@
 
         IF (NSLBCT(3,KMLAT) .EQ. 1) THEN
           IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
-     &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'1') THEN
+     &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'1'.OR.CDCONF.EQ.'2') THEN
             CALL SC2CGAP(IVORT,IDIVT,IUT,IVT,IUTL,IVTL,IHVT,ITT,IQT
      &       ,ILT,IIT,ISPD,ISVD,IHVTL,ITTL,IQTL,ILTL,IITL,ISPDL,ISVDL
      &       ,IHVTM,ITTM,IQTM,ILTM,IITM,ISPDM,ISVDM,ISVT,ISVTL,ISVTM
-     &       ,ISPT,ISPTL,ISPTM,IAT,IO3T,INUL,INUL,INUL,IFLDSGT,IFLDSFLT
-     &       ,LDERR,.FALSE.,NPSP,NFLEVL)
+     &       ,ISPT,ISPTL,ISPTM,IEVT,IAT,IO3T,INUL,INUL,INUL,IFLDSGT
+     &       ,IFLDSFLT,LDERR,.FALSE.,NPSP,NFLEVL)
           ELSEIF (CDCONF .EQ. 'P') THEN
             IFLDSGT=NGT0FPB
             IFLDSFLT=NGT0FPB
@@ -171,7 +171,7 @@
             ENDIF
             CALL SC2RDF(LIOFOU15,KSTROW,KENDROW,IFLDSFLT,NSTAGT0B
      &                 ,ILENB,NIOFOU15,GT5BUF,NLENGT5B,ZGTF,ISTRIDE)
-          ELSEIF (CDCONF.EQ.'1') THEN
+          ELSEIF (CDCONF.EQ.'1'.OR.CDCONF.EQ.'2') THEN
             ILENB=NBLIODFA
             IF(LADER.AND.LDERR) THEN
               ISTRIDE=NUBLITD
@@ -191,7 +191,7 @@
 !*              IT HAS BEEN ALLOCATED IN LTINVH
 
           IF (LMESSP.AND.(CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.
-     &        CDCONF.EQ.'1'.OR.CDCONF.EQ.'P')) THEN
+     &        CDCONF.EQ.'1'.OR.CDCONF.EQ.'2'.OR.CDCONF.EQ.'P')) THEN
             IF (ALLOCATED(GT0BUF)) DEALLOCATE(GT0BUF)
           ENDIF
 
@@ -226,7 +226,7 @@
      &       ,ZGTF(1,IHVT),ZGTF(1,ISVT),ZGTF(1,ISPT),ZGTF(1,IUTL)
      &       ,ZGTF(1,IVTL),ZGTF(1,IHVTL),ZGTF(1,ISVTL),ZGTF(1,ISPTL)
      &       ,ZGTF(1,IHVTM),ZGTF(1,ISVTM),ZGTF(1,ISPTM),LDERR)
-          ELSEIF (CDCONF.EQ.'1') THEN
+          ELSEIF (CDCONF.EQ.'1'.OR.CDCONF.EQ.'2') THEN
             CALL ABOR1(' **SCAN2M** configuration not validated')
           ENDIF
         ENDIF
@@ -245,7 +245,7 @@
           KSTROW=MAX(1,NSLBCT(1,KMLAT))
           KENDROW=MIN(NDGL,NSLBCT(2,KMLAT))
           IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
-     &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'1') THEN
+     &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'1'.OR.CDCONF.EQ.'2') THEN
             CALL SC2FSC(KSTROW,KENDROW,LDERR
      &       ,ZGTF(1,IUT),ZGTF(1,IVT),ZGTF(1,IHVT),ZGTF(1,ISVT)
      &       ,ZGTF(1,ISPT),ZGTF(1,IHVTM),ZGTF(1,ISVTM),ZGTF(1,ISPTM)
@@ -273,7 +273,8 @@
           ENDIF
           ZCLOCK=USER_CLOCK()
           IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
-     &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1') THEN
+     &        CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1'
+     &        .OR.CDCONF.EQ.'2') THEN
             IF (IFLDSGT.GT.KFFIELDS) CALL ABOR1(
      &        'FTINVH : IFLDSGT TOO BIG ')
             CALL FTINV(KSTROW,KENDROW,ZGTF,PWORK,KWORK,IFLDSGT)
@@ -296,7 +297,11 @@
 
             IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
      &          CDCONF.EQ.'D'.OR.CDCONF.EQ.'P') THEN
-              IFLDSGTMX = NG3D0*((NFLEVG-1)/NPROCB+1)+NG2D0
+              IF (CDCONF.EQ.'P') THEN
+                IFLDSGTMX=IFLDSGT
+              ELSE
+                IFLDSGTMX = NG3D0*((NFLEVG-1)/NPROCB+1)+NG2D0
+              ENDIF
               IF (NPROCB.EQ.1) THEN
                 IBUFLEN=NDLON*IFLDSGTMX
               ELSE
@@ -304,7 +309,7 @@
               ENDIF
               CALL TRLTOG(ZGTF,PGT,IFLDSGT,KGPFIELDS,IBUFLEN,
      &                    IVAR0,ITABLE0,IFLEN0)
-            ELSEIF (CDCONF.EQ.'1') THEN
+            ELSEIF (CDCONF.EQ.'1'.OR.CDCONF.EQ.'2') THEN
               CALL ABOR1('FTINVH : CDCONF=1 NOT IMPLEMENTED FOR MP')
             ENDIF
             IF (LDRETC) THEN
@@ -315,7 +320,8 @@
 !       For the shared memory version only a plain copy is required
 
             IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'.OR.
-     &          CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1') THEN
+     &          CDCONF.EQ.'D'.OR.CDCONF.EQ.'P'.OR.CDCONF.EQ.'1'
+     &          .OR.CDCONF.EQ.'2') THEN
               PGT(:,1:IFLDSGT,1)=ZGTF(:,1:IFLDSGT)
             ENDIF
             IF (LDRETC) THEN

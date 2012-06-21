@@ -1,6 +1,6 @@
       SUBROUTINE COBS(KGL1,KGL2,KSTART,KPROF,KSTGLO,LDBLOCKS,PB1
-     &               ,PGNORDL,PGNORDM,PGM,POROG,PRCORI
-     &               ,PUT,PVT,PTT,PQT,PSPT)
+     &               ,PGNORDL,PGNORDM,PESIG,PGM,POROG,PRCORI
+     &               ,PUT,PVT,PTT,PQT,PSPT,PCLWT,PCCT)
 
 !**** *COBS* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
 
@@ -17,6 +17,8 @@
 !        PTT       : temperature
 !        PQT       : humidity
 !        PSPT      : surface pressure
+!        PCLWT     : cloud liquid water
+!        PCCT      : cloud cover
 
 !     Author.
 !     ------
@@ -29,11 +31,13 @@
 !        V.Casse    : 93-05    cleaning and use of GT1 and GPP for CANAR
 !        M.Hamrud   : 95-03-01 (F90 re-write)
 !        V.Casse    : 96-12    interpolation in the model geometry
+!        H.Jarvinen : 97-02-03 Introduce the cloud variables
 !        F.Taillefer: 97-05    use of DL and DM for wind interpolation
+!        F.Taillefer: 97-10-09 added PESIG (model errors for CANARI)
 !    -------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
-     &            NFTHER   ,NPROMA
+     &            NFTHER   ,NPROMA   ,LGPL     ,LGPI
       USE YOMDPHY  , ONLY : NGP      ,NGP5     ,NVCLIV   ,NVRADF
       USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LIOGPP   ,LIOGP5   ,
      &            LRPOLE   ,LCANARI  ,LOBSC1   ,LOBSREF  ,LRPLANE  ,
@@ -63,12 +67,11 @@
 
 
       REAL PB1(NPROMA,NFLDOBB1,NOBB1)
-      REAL PGNORDL(NPROMA),PGNORDM(NPROMA)
+      REAL PGNORDL(NPROMA),PGNORDM(NPROMA),PESIG(2*NFLEVG+1,NPROMA)
       REAL PGM(NPROMA),POROG(NPROMA),PRCORI(NPROMA)
       REAL PUT(NPROMA,NFLEVG),PVT(NPROMA,NFLEVG)
       REAL PTT(NPROMA,NFLEVG),PQT(NPROMA,NFLEVG)
-      REAL PSPT(NPROMA)
-
+      REAL PSPT(NPROMA),PCLWT(NPROMA,NFLEVG),PCCT(NPROMA,NFLEVG)
 
       REAL ZPARITY(NFLDOBB1), ZGM(NPROMA), ZGP(NPROMA,NGP)
 
@@ -140,10 +143,14 @@
       IOBB1VG = IOBB1LS  + 1
       IOBB1PRW= IOBB1VG  + 1
       IOBB1PRS= IOBB1PRW + 1
+! model errors
+      IOBB1EZ = IOBB1PRS + 1
+      IOBB1EH = IOBB1EZ  + NFLEVG
+      IOBB1EST= IOBB1EH  + NFLEVG
 ! surface climatology (NVCLIX)
-      IOBB1XOR = IOBB1PRS  + 1
-      IOBB1XTS = IOBB1XOR  + 1
-      IOBB1XWS = IOBB1XTS  + 1
+      IOBB1XOR = IOBB1EST + 1
+      IOBB1XTS = IOBB1XOR + 1
+      IOBB1XWS = IOBB1XTS + 1
       IOBB1XWP = IOBB1XWS + 1
       IOBB1XSN = IOBB1XWP + 1
       IOBB1XTP = IOBB1XSN + 1
@@ -188,36 +195,48 @@
 !*       3.1   COPY
 !              WIND : MAP FACTOR (V.Casse)
 !              T and Q : if exist
-!              WC and CC : if exist
 
       DO JLEV = 1 , NFLEVG
-        ILEVU   = IOBB1U  + JLEV-1
-        ILEVV   = IOBB1V  + JLEV-1
-        ILEVT   = IOBB1T  + JLEV-1
-        ILEVQ   = IOBB1Q  + JLEV-1
-        ILEVCLW = IOBB1CLW+ JLEV-1
-        ILEVCC  = IOBB1CC + JLEV-1
+        ILEVU = IOBB1U + JLEV-1
+        ILEVV = IOBB1V + JLEV-1
+        ILEVT = IOBB1T + JLEV-1
+        ILEVQ = IOBB1Q + JLEV-1
         DO JROF = IST , IEND
           PB1(JROF,ILEVU,IB1) = PUT (JROF,JLEV) * ZGM(JROF)
           PB1(JROF,ILEVV,IB1) = PVT (JROF,JLEV) * ZGM(JROF)
-
           IF (NFTHER.NE.0) THEN
             PB1(JROF,ILEVT,IB1) = PTT(JROF,JLEV)
             PB1(JROF,ILEVQ,IB1) = PQT(JROF,JLEV)
           ENDIF
-
-          IF (NCONF.EQ.1 .AND. LOBSC1 .AND. NTSLOTNO.GT.1 .AND.
-     &        LEPHYS .AND. NVRADF.GE.6) THEN
-            PB1(JROF,ILEVCLW,IB1) = ZGP(JROF,MVRCLLW+JLEV-1)
-            PB1(JROF,ILEVCC ,IB1) = ZGP(JROF,MVRCLFR+JLEV-1)
-          ELSE
-            PB1(JROF,ILEVCLW,IB1) = 1.
-            PB1(JROF,ILEVCC ,IB1) = 1.
-          ENDIF
         ENDDO
       ENDDO
 
-!*       3.1.2 SURFACE PRESSURE
+!*       3.1.2 CLOUD VARIABLES: CLW AND CC
+
+      IF (LGPL .AND. LGPI) THEN
+        DO JLEV = 1 , NFLEVG
+          ILEVCLW = IOBB1CLW + JLEV-1
+          ILEVCC  = IOBB1CC  + JLEV-1
+          DO JROF = IST , IEND
+            PB1(JROF,ILEVCLW,IB1) = PCLWT(JROF,JLEV)
+            PB1(JROF,ILEVCC ,IB1) = PCCT (JROF,JLEV)
+          ENDDO
+        ENDDO
+      ENDIF
+
+      IF (NCONF.EQ.1 .AND. LOBSC1 .AND. NTSLOTNO.GT.1 .AND.
+     &    LEPHYS .AND. NVRADF.GE.6) THEN
+        DO JLEV = 1 , NFLEVG
+          ILEVCLW = IOBB1CLW + JLEV-1
+          ILEVCC  = IOBB1CC  + JLEV-1
+          DO JROF = IST , IEND
+            PB1(JROF,ILEVCLW,IB1) = ZGP(JROF,MVRCLLW+JLEV-1)
+            PB1(JROF,ILEVCC ,IB1) = ZGP(JROF,MVRCLFR+JLEV-1)
+          ENDDO
+        ENDDO
+      ENDIF
+
+!*       3.1.3 SURFACE PRESSURE
 
 !     In barotropic vorticity model we may use PSPT to hold z500 data
       IF ( (MOD(NCONF,100).NE.22 .AND. NCONF.NE.202) .OR.
@@ -256,7 +275,7 @@
             PB1(JROF,IOBB1PRS,IB1) =
      &                  ZGP(JROF,MXTRP20+2) + ZGP(JROF,MXTRP20+3)
 
-! climatologie de surface (NVCLIX)
+! surface climatology (NVCLIX)
             PB1(JROF,IOBB1XOR,IB1) = ZGP(JROF,MVXORO)
             PB1(JROF,IOBB1XTS,IB1) = ZGP(JROF,MVXTSC)
             PB1(JROF,IOBB1XWS,IB1) = ZGP(JROF,MVXPWS)
@@ -297,6 +316,24 @@
             PB1(JROF,IOBB1LS,IB1) = ZGP(JROF,MVFITM5  )
             PB1(JROF,IOBB1VG,IB1) = ZGP(JROF,MVFVEG5  )
           ENDIF
+        ENDDO
+      ENDIF
+
+!*       3.1.4 MODEL ERRORS FIELDS
+
+      IF ( LCANARI ) THEN
+        DO JLEV = 1 , NFLEVG
+          ILEVEZ = IOBB1EZ + JLEV-1
+          ILEVEH = IOBB1EH + JLEV-1
+          ILEV=NFLEVG+JLEV
+          DO JROF = IST , IEND
+            PB1(JROF,ILEVEZ,IB1) = PESIG(JLEV,JROF)
+            PB1(JROF,ILEVEH,IB1) = PESIG(ILEV,JROF)
+          ENDDO
+        ENDDO
+        ILEV=2*NFLEVG+1
+        DO JROF = IST , IEND
+          PB1(JROF,IOBB1EST,IB1) = PESIG(ILEV,JROF)
         ENDDO
       ENDIF
 

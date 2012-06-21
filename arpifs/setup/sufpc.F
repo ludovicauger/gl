@@ -1,7 +1,7 @@
       SUBROUTINE SUFPC
 
 
-      USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+      USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR   ,NINISH
       USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOS3DF  ,JPOS2DF  ,
      &            JPOSPHY  ,JPOSCFU  ,JPOSXFU  ,JPOS3P   ,JPOS3H   ,
      &            JPOS3TH  ,JPOS3PV  ,JPOS3S
@@ -18,6 +18,7 @@
      &            RFPCORR  ,RFPMXZ   ,LFPBACK  ,LFPSPEC  ,LFIT2D   ,
      &            LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS    ,
      &            LFPUVDZ  ,LFPUVKP  ,LFPQ     ,LSNOWI   ,LSNOWO   ,
+     &            LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,
      &            LFPNORM  ,LTRACEFP ,LFPCNT   ,LASQ     ,LFPSPLIT
       USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
      &            CNAMXDS  ,C1NAM3   ,C1NAM2   ,CNFIS    ,CNGFIS   ,
@@ -25,6 +26,8 @@
      &            CNCLSS   ,CNCCSF   ,CNCTO3   ,CNCIRU   ,CNCETP   ,
      &            CNCTP    ,CNX10U   ,CNX10V   ,CNX2T    ,CNX2SH   ,
      &            CNX2RH   ,CNXX2T   ,CNXN2T   ,CNXLSS   ,CNXCSF   ,
+     &            CNPD     ,CNVD     ,CNVW     ,CNIVEG   ,CNRSMIN  ,
+     &            CNARG    ,CNSAB    ,CND2     ,CNLAI    ,CNZ0H    , 
      &            MNAM3DS  ,MNAM2DS  ,MNAMPDS  ,MNAMCDS  ,MNAMXDS
       USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,
      &            LSOLV
@@ -38,7 +41,8 @@
      &            NGRB218  ,NGRB219  ,NGRB220  ,NGRB221  ,NGRB222  ,
      &            NGRB223  ,NGRB224  ,NGRB225  ,NGRB226  ,NGRB227  ,
      &            NGRBCLWC ,NGRBCIWC ,NGRBCC
-      USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LFPART2  ,LELAM
+      USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LFPART2  ,LELAM    ,
+     &            LFPOS    ,LARPEGEF ,CNMEXP   ,LNHDYN
       USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef DOC
@@ -85,9 +89,12 @@
 !       Nils Wedi : 95-12-10  LECMWF options added
 !      G. Radnoti : 95-01-19  no gaussian output grid for aladin
 !     R. ElKhatib : 95-11-08  initialisation of NFPXFLD moved to SUFPIOS
-!                   96-12-06  g. radnoti (separate switches for gridp. 
-!                             and spect. compactage
-!                   97-01-02 P. Le Moigne: move NDOMFP from yomfpd to yomfpc
+!      G. Radnoti : 96-12-06  separate switches for gridp. and spect. compactage
+!     P. Le Moigne: 97-01-02  move NDOMFP from yomfpd to yomfpc
+!      G. Radnoti : 96-12-06  separate switches for gridp. and spect. compactage
+!    P. Le Moigne : 97-01-02  move NDOMFP from yomfpd to yomfpc
+!    R. El Khatib : 97-06-02  3 NH fields
+!    C. Madeira   : 97-07-29  ISBA CHECK
 !        K. YESSAD (APRIL 1997): add variable NKORR2.
 !        K. YESSAD and J. NICOLAU (97-09-04): cleaning for cy18, modifications
 !          due to the removal of the 'EQUIVALENCE' instructions in YOMFPC,
@@ -99,7 +106,7 @@
       IMPLICIT LOGICAL(L)
 #include "namfpc.h"
 
-      CHARACTER*39 CLNOTE, CLSHELL*500
+      CHARACTER*39 CLNOTE, CLSHELL*500, CLFNISH*50, CLLEC*16
 
 !     ------------------------------------------------------------------
 
@@ -126,46 +133,34 @@
       ENDIF
 
       CFPDOM(1)='000'
-      CFP3DF(1)=' '
-      CFP2DF(1)=' '
-      CFPPHY(1)=' '
-      CFPCFU(1)=' '
-      CFPXFU(1)=' '
-
-      DO JJ=2, JPOS3DF
-        CFP3DF(JJ)=''
-      ENDDO
-      DO JJ=2, JPOS2DF
-        CFP2DF(JJ)=''
-      ENDDO
-      DO JJ=2, JPOSPHY
-        CFPPHY(JJ)=''
-      ENDDO
-      DO JJ=2, JPOSCFU
-        CFPCFU(JJ)=''
-      ENDDO
-      DO JJ=2, JPOSXFU
-        CFPXFU(JJ)=''
-      ENDDO
       DO JJ=2, JPOSDOM
-        CFPDOM(JJ)=''
+        CFPDOM(JJ)=' '
       ENDDO
-
       DO JJ=1, JPOSDOM
         C1FPDOM(JPOSLEN*(JJ-1)+1:JPOSLEN*JJ) = CFPDOM(JJ)(1:JPOSLEN)
       ENDDO
+
+      CFP3DF(:)=' '
       DO JJ=1, JPOS3DF
         C1FP3DF(12*(JJ-1)+1:12*JJ) = CFP3DF(JJ)(1:12)
       ENDDO
+
+      CFP2DF(:)=' '
       DO JJ=1, JPOS2DF
         C1FP2DF(16*(JJ-1)+1:16*JJ) = CFP2DF(JJ)(1:16)
       ENDDO
+
+      CFPPHY(:)=' '
       DO JJ=1, JPOSPHY
         C1FPPHY(16*(JJ-1)+1:16*JJ) = CFPPHY(JJ)(1:16)
       ENDDO
+
+      CFPCFU(:)=' '
       DO JJ=1, JPOSCFU
         C1FPCFU(16*(JJ-1)+1:16*JJ) = CFPCFU(JJ)(1:16)
       ENDDO
+
+      CFPXFU(:)=' '
       DO JJ=1, JPOSXFU
         C1FPXFU(16*(JJ-1)+1:16*JJ) = CFPXFU(JJ)(1:16)
       ENDDO
@@ -198,6 +193,8 @@
       LSNOWO=LNEIGE
       FPBL=17500.
       RFPCORR=300.*RG
+      RFPCSAB=0.01
+      RFPCD2=0.001
       RFPMXZ=3000.*RG
       LFPBACK=.FALSE.
 
@@ -303,6 +300,24 @@
 
         MFP3DYN=NFP3DF-1
 
+        IF ((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.LFPSPEC) THEN
+!         Prepare for vertical interpolation in part 2 of CPREP4
+          IPD=INDEX(C1FP3DF,CNPD)
+          IVD=INDEX(C1FP3DF,CNVD)
+          IVW=INDEX(C1FP3DF,CNVW)
+          LLNH=IPD.GT.0.OR.IVD.GT.0.OR.IVW.GT.0
+          IF (IPD.EQ.0.AND.LLNH) THEN
+            NFP3DF=NFP3DF+1
+            CFP3DF(NFP3DF)=CNPD
+            C1FP3DF(12*(NFP3DF-1)+1:12*NFP3DF) = CFP3DF(NFP3DF)(1:12)
+          ENDIF
+          IF (IVD.EQ.0.AND.LLNH) THEN
+            NFP3DF=NFP3DF+1
+            CFP3DF(NFP3DF)=CNVD
+            C1FP3DF(12*(NFP3DF-1)+1:12*NFP3DF) = CFP3DF(NFP3DF)(1:12)
+          ENDIF
+        ENDIF
+
         DO J=1, JPOS2DF
           IF (CFP2DF(J).EQ.' ') EXIT
         ENDDO
@@ -316,16 +331,19 @@
         NFPPHY=J-1
 
         IF ((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.LFPSPEC) THEN
-!     Prepare for vertical interpolation in part 2 of CPREP4
+!         Prepare for vertical interpolation in part 2 of CPREP4
           I=INDEX(C1FPPHY,CNST)
           IF (I.EQ.0.AND.(LMPHYS.OR.LEPHYS)) THEN
             NFPPHY=NFPPHY+1
             CFPPHY(NFPPHY)=CNST
+            C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
           ENDIF
           NFPPHY=NFPPHY+1
           CFPPHY(NFPPHY)=CNGFIS
+          C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
           NFPPHY=NFPPHY+1
           CFPPHY(NFPPHY)=CNRDST
+          C1FPPHY(16*(NFPPHY-1)+1:16*NFPPHY) = CFPPHY(NFPPHY)(1:16)
         ENDIF
 
         DO J=1, JPOSCFU
@@ -414,6 +432,10 @@
         ENDDO
 
       ENDIF
+
+      LFPNHPD=INDEX(C1FP3DF,CNPD).GT.0
+      LFPNHVD=INDEX(C1FP3DF,CNVD).GT.0
+      LFPNHVW=INDEX(C1FP3DF,CNVW).GT.0
 
       DO J=1, JPOS3P
         IF (RFP3P(J).LT.0.) EXIT
@@ -576,7 +598,7 @@
         IERR=IERR+1
         WRITE(NULOUT,*) 'ILLEGAL VALUE NFPCLI'
       ENDIF
-      IF (NFPGRIB.LT.0.OR.NFPCLI.GT.2) THEN
+      IF (NFPGRIB.LT.0.OR.NFPGRIB.GT.2) THEN
         IERR=IERR+1
         WRITE(NULOUT,*) 'ILLEGAL VALUE NFPGRIB'
       ENDIF
@@ -588,6 +610,98 @@
         IERR=IERR+1
         WRITE(NULOUT,*) 'ALADIN CANT RUN WITH GAUSSIAN OUTPUT GRID'
       ENDIF
+
+!
+!      Case of ISBA fields    
+!
+      IF (NFPCLI.EQ.3) THEN
+        IF (.NOT.LSOLV)THEN
+          IERR=IERR+1
+          WRITE(NULOUT,FMT='('' POST-PROCESSING OF ISBA FIELDS '',
+     &                    ''IS NOT ALLOWED WITHOUT ISBA FILE'')') 
+        ENDIF
+      ELSEIF (NFPCLI.EQ.2) THEN
+        IF (LSOLV) THEN 
+          IERR=IERR+1
+          WRITE(NULOUT,FMT='('' NFPCLI=2 IS UNSAFE WITH ISBA FILE'',
+     &          '' RATHER SET NFPCLI=3'')')
+        ENDIF
+      ENDIF
+!
+      IF (.NOT.LFPART2.AND.NFPCLI.LE.2) THEN  
+        DO J=1,NFPPHY
+          IF(CFPPHY(J).EQ.CNIVEG)THEN
+            IERR=IERR+1
+            WRITE(UNIT=NULOUT,FMT=
+     &          '(''Computation of CNIVEG needs NFPCLI.GE.3'')')
+          ENDIF
+          IF (CFPPHY(J).EQ.CNRSMIN)THEN
+            IERR=IERR+1
+            WRITE(UNIT=NULOUT,FMT=
+     &          '(''Computation of CNRSMIN needs NFPCLI.GE.3'')')
+          ENDIF
+          IF (CFPPHY(J).EQ.CNARG)THEN
+            IERR=IERR+1
+            WRITE(UNIT=NULOUT,FMT=
+     &          '(''Computation of CNARG needs NFPCLI.GE.3'')')
+          ENDIF
+          IF (CFPPHY(J).EQ.CNSAB)THEN
+            IERR=IERR+1
+            WRITE(UNIT=NULOUT,FMT=
+     &          '(''Computation of CNSAB needs NFPCLI.GE.3'')')
+          ENDIF
+          IF (CFPPHY(J).EQ.CND2)THEN
+            IERR=IERR+1
+            WRITE(UNIT=NULOUT,FMT=
+     &          '(''Computation of CND2 needs NFPCLI.GE.3'')')
+          ENDIF
+          IF (CFPPHY(J).EQ.CNLAI)THEN
+            IERR=IERR+1
+            WRITE(UNIT=NULOUT,FMT=
+     &          '(''Computation of CNLAI needs NFPCLI.GE.3'')')
+          ENDIF
+          IF (CFPPHY(J).EQ.CNZ0H)THEN
+            IERR=IERR+1
+            WRITE(UNIT=NULOUT,FMT=
+     &          '(''Computation of CNZ0H needs NFPCLI.GE.3'')')
+          ENDIF
+        ENDDO                        
+      ENDIF
+
+      IF (LFPOS.AND..NOT.LFPART2.AND.LARPEGEF) THEN
+        CLLEC='CADRE LECTURE   '
+        INBARI=0
+        CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
+        IUNTIN=NINISH
+        CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,
+     &                .TRUE.,1,1,INBARI,CLLEC)
+        CALL LFIMST(IREP,IUNTIN,.FALSE.)
+        ICNIVEG=0
+        CALL LFINFO(IREP,IUNTIN,CNIVEG, ICNIVEG, IPOSEX)
+        ICNRSMIN=0
+        CALL LFINFO(IREP,IUNTIN,CNRSMIN,ICNRSMIN,IPOSEX)
+        ICNARG=0
+        CALL LFINFO(IREP,IUNTIN,CNARG,  ICNARG,  IPOSEX)
+        ICNSAB=0
+        CALL LFINFO(IREP,IUNTIN,CNSAB,  ICNSAB,  IPOSEX)
+        ICND2=0
+        CALL LFINFO(IREP,IUNTIN,CND2,   ICND2,   IPOSEX)
+        ICNLAI=0
+        CALL LFINFO(IREP,IUNTIN,CNLAI,  ICNLAI,  IPOSEX)
+!        CALL LFINFO(IREP,IUNTIN,CNZ0H,  ICNZ0H,  IPOSEX)
+        LLISBA=(ICNIVEG+ICNRSMIN+ICNARG+ICNSAB+ICND2+ICNLAI).GT.0
+        IF (LLISBA.AND.(NFPCLI.EQ.2)) THEN
+          CALL LFILAF(IREP,IUNTIN,.FALSE.)
+          IERR=IERR+1
+          WRITE(NULOUT,*) 'ISBA FILE REQUIRES NFPCLI=3'
+        ELSEIF ((.NOT.LLISBA).AND.(NFPCLI.GT.2)) THEN 
+          CALL LFILAF(IREP,IUNTIN,.FALSE.)
+          IERR=IERR+1
+          WRITE(NULOUT,*) 'NON-ISBA FILE REQUIRES NFPCLI=2'
+        ENDIF
+        CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
+      ENDIF
+
       IF (IERR.GT.0) THEN
         CALL ABOR1(' SUFPC: ABOR1 CALLED')
       ENDIF
@@ -648,6 +762,24 @@
         ENDIF
       ENDIF
 
+      IF (LFPOS.AND..NOT.LFPART2.AND.LARPEGEF) THEN
+        CLLEC='CADRE LECTURE   '
+        INBARI=0
+        CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
+        IUNTIN=NINISH
+        CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,
+     &                .TRUE.,1,1,INBARI,CLLEC)
+        CALL LFIMST(IREP,IUNTIN,.FALSE.)
+        CALL LFINFO(IREP,IUNTIN,'S001'//CNPD,ILENP,IPOSEX)
+        CALL LFINFO(IREP,IUNTIN,'S001'//CNVD,ILEND,IPOSEX)
+        IF ( ((ILENP.GT.0).OR.(ILEND.GT.0)).AND..NOT.LNHDYN) THEN
+          CALL LFILAF(IREP,IUNTIN,.FALSE.)
+          WRITE(NULOUT,*) 'WARNING : INPUT FILE CONTAINS NH FIELDS !'
+          WRITE(NULERR,*) 'WARNING : INPUT FILE CONTAINS NH FIELDS !'
+        ENDIF
+        CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
+      ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       5. PRINT OUT FINAL VALUES
@@ -659,8 +791,10 @@
      &    CFPIDEN, CFPFMT
       WRITE(UNIT=NULOUT,FMT='('' LFPNORM = '',L2,'' LTRACEFP = '',L2,
      &  '' LFPCNT = '',L2,'' LFPBACK = '',L2,
-     &  '' NFPGRIB = '',I2,'' LFPSPLIT = '',L2,'' NFPSPLIT = '',I2)')
-     &     LFPNORM,LTRACEFP,LFPCNT,LFPBACK,NFPGRIB,LFPSPLIT,NFPSPLIT
+     &  '' NFPGRIB = '',I2,'' LFPSPLIT = '',L2,'' NFPSPLIT = '',I2,
+     &  '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2)')
+     &     LFPNORM,LTRACEFP,LFPCNT,LFPBACK,NFPGRIB,LFPSPLIT,NFPSPLIT,
+     &     LFPNHPD,LFPNHVD,LFPNHVW
       WRITE(UNIT=NULOUT,FMT='('' LFPSPEC = '',L2,'' LFIT2D = '',L2
      &     ,'' LFITP = '',L2,'' LFITH = '',L2,'' LFITT = '',L2
      &     ,'' LFITV = '',L2,'' LFITS = '',L2,'' NFPCLI = '',I1
@@ -670,10 +804,11 @@
       WRITE(UNIT=NULOUT,FMT='('' LFPUVDZ = '',L2,'' LFPUVKP = '',L2
      &     ,'' LFPQ = '',L2,'' LSNOWI = '',L2,'' LSNOWO = '',L2
      &     ,'' WSXO = '',F9.2,'' WDXO = '',F9.2,'' WCXO = '',F9.2
+     &     ,'' RFPCSAB = '',F9.6,'' RFPCD2  = '',F9.4
      &     ,'' FPBL = '',F9.2,'' RFPCORR = '',F9.2,'' RFPMXZ = '',
      &         F9.2)')
      &   LFPUVDZ, LFPUVKP, LFPQ, LSNOWI, LSNOWO, WSXO, WDXO, WCXO,
-     &   FPBL, RFPCORR, RFPMXZ
+     &   RFPCSAB,RFPCD2,FPBL, RFPCORR, RFPMXZ
       WRITE(UNIT=NULOUT,FMT='('' NFPDOM = '',I2,'' NFP3DF = '',I2
      &     ,'' NFP2DF = '',I2,'' NFPPHY = '',I2,'' NFPCFU = '',I2
      &     ,'' NFPXFU = '',I2)')

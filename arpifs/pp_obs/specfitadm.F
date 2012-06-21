@@ -8,10 +8,9 @@
       USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
      &            NSTTYP   ,NHTYP    ,NGPTOTG  ,NBDYSZ   ,RMUCEN   ,
      &            RLOCEN   ,RSTRET   ,VP00
-      USE YOMLAP   , ONLY : NSPINDXG
       USE YOMCST   , ONLY : RDAY     ,RG
-      USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,NPROCA   ,NPROCB   ,
-     &            LRPOLE   ,LELAM
+      USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,LRPOLE   ,LELAM    ,
+     &            LNHDYN
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
       USE YOMOP    , ONLY : CFNPL    ,NASPIO   ,NAGDIO   ,MAXFIELD
@@ -20,7 +19,8 @@
       USE YOMAFN   , ONLY : CNT      ,CNU      ,CNV      ,CNQ      ,
      &            CNPSI    ,CNKHI    ,CNW      ,CNS      ,CNSCVA   ,
      &            CNSP     ,CNFIS    ,CNGFIS   ,CNST     ,CNDST    ,
-     &            CNRDST   ,CNX2T    ,CNXX2T   ,CNXN2T
+     &            CNRDST   ,CNX2T    ,CNXX2T   ,CNXN2T   ,CNPD     ,
+     &            CNVW     ,CNVD     ,CNWWS
       USE YOMSTA   , ONLY : RDTDZ1
       USE YOMFPC   , ONLY : RFPMXZ
       USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN
@@ -30,7 +30,7 @@
 
 !**** *SPECFITADM*  - spectral fit of dynamic fields from FA.
 !                     and altitude correction on surface fields
-!                     DM version of SPECFITA.
+!                     DM version of SPECFITASM.
 
 !     Purpose.
 !     --------
@@ -60,10 +60,16 @@
 !        ABOR1
 !        CHIEN
 !        CCHIEN
-!        FA routines FAITOU,FADIES,FALSIF,FACILE,FAIENC,FAIRME
-!        LFI routines LFILAF,LFIMST,LFINFO
-!        Spectral transforms routines REESPE,EREESPEDM,SPEREESM,ESPEREEDM,UVSPE
-!        Processor communication routines DISGRID,DIWRGRID,DIWRSPE,FPDISPVECTOR
+!        FA routines
+!           FAITOU,FADIES,FALSIF,FACILE,FAIENC,FAIRME
+!        LFI routines
+!           LFILAF,LFIMST,LFINFO
+!        Spectral transforms routines
+!           REESPESM,EREESPEDM,SPEREESM,ESPEREEDM,UVSPESM
+!        Processor communication routines
+!           DISGRID,DIWRGRID,DIWRSPE,
+!        DM environment setup routine
+!           SUARPIO
 !        Is called by SUINIF
 
 !     Reference.
@@ -75,12 +81,13 @@
 !     Author.
 !     -------
 !        K. YESSAD *METEO-FRANCE* after routines
-!         SPECFITA of RYAD EL KHATIB *METEO-FRANCE*
+!         SPECFITASM (prev. named SPECFITA) of RYAD EL KHATIB *METEO-FRANCE*
 !         SUSPECADM and WRMLPPADM of MPP VALPARAISO team (*METEO-FRANCE*)
 
 !     Modifications.
 !     --------------
 !        ORIGINAL : 97-06-12
+!        Modified by K. YESSAD (OCT 1997): residual bugs corrections in DM code.
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -99,9 +106,9 @@
 
 !      NBDYSZ=NGPTOT in DM code. Only NBDYSZ will be used here
 !      to dimension DM-local grid-point arrays.
-!      The DM-global version of NBDYSZ is NBDYSZG (not yet available)
-!      and the DM-global version of NGPTOT is NGPTOTG (available)
-!      so only NGPTOTG will be used here to dimension DM-global grid-point 
+!      The DM-global version of NBDYSZ is NBDYSZG
+!      and the DM-global version of NGPTOT is NGPTOTG;
+!      only NGPTOTG will be used here to dimension DM-global grid-point 
 !      arrays.
 
 !     * DM-global quantities.
@@ -109,10 +116,10 @@
       REAL ZGEMU(NDGSAG:NDGENG)
       CHARACTER*16 CLIDEN,CLLEC
       REAL ZREALG(NDLON*(NDGLG+2))
+      REAL ZREA2G(NDLON*(NDGLG+2))
       REAL ZREELG(NGPTOTG)
       REAL ZSPECIG(NSEFRE)
       REAL ZSPECG(NSPEC2G)
-      REAL ZDIFMAX(NPROCA*NPROCB)
       INTEGER IFLD(MAXFIELD)
 
 !     * DM-local quantities.
@@ -251,16 +258,17 @@
 
       IF (LLFICP) THEN
         WRITE(NULOUT,FMT='(A)') ' FILE CONTAINS POLES '
-        IDEB1=0
-        IFIN1=NDGLG+1
+        INDEX=NLOENG(MAX(NDGSAG,0))
+        IDEB1=1
+        IFIN1=NDGLG
       ELSE
         WRITE(NULOUT,FMT='(A)') ' FILE DOES NOT CONTAIN POLES '
+        INDEX=0
         IDEB1=1
         IFIN1=NDGLG
       ENDIF
-!     For DM, SPEREE is always called without points at the poles.
+!     For DM, SPEREESM is always called without points at the poles.
       LLLFICP=.FALSE.
-      IINDEX=0
 
 !     Bounds for spectral coefficients. ISPX-ISPN+1=NSPEC2
       ISPN=NPOSSP(MYSETA)
@@ -279,30 +287,21 @@
 !*       2.1     SURFACE PRESSURE
 !                GP reading, SP writing.
 
+      CALL SUARPIO(1)
       IFIELD=IFIELD+1
-      INDEX=IINDEX
       INUM=INUM+1
+      IF (INUM.GT.MAXFIELD) THEN
+        CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+      ENDIF
       IFLD(INUM)=IFIELD
       LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
       IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
         CALL FACILE(IREP,IUNTIN,CNSP(1:4),1,CNSP(5:),ZREALG,.FALSE.)
         IF(NLOSP.EQ.1) THEN
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREELG(IROF) = ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
         ELSE
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREELG(IROF) = LOG(ZREALG(INDEX+JLON))
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
+          DO JROF=1,NGPTOTG
+            ZREELG(JROF)=LOG(ZREALG(INDEX+JROF))
           ENDDO
         ENDIF
         CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
@@ -318,14 +317,17 @@
         CALL EREESPEDM(1,1,ZSPEC,ZREEL)
       ENDIF
 
+      CALL SUARPIO(2)
+      INUM=INUM+1
+      IF (INUM.GT.MAXFIELD) THEN
+        CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+      ENDIF
       IF (NASPIO(1,INUM).NE.MYPROC) THEN
         CALL DIWRSPE(INUM,0,0,NSPEC2,ZSPEC)
       ELSE
         ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
         CALL DIWRSPE(INUM,1,0,NSPEC2G,ZSPECG)
-        DO JSP=1,NSEFRE
-          ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-        ENDDO
+        ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
         CALL FAIENC(IREP,IUNTIN,CNSP(1:4),1,CNSP(5:),ZSPECIG,.TRUE.)
       ENDIF
 
@@ -334,21 +336,17 @@
 !                Compute difference between GP fitted and GP not fitted
 !                 orography.
 
+      CALL SUARPIO(1)
       IFIELD=IFIELD+1
-      INDEX=IINDEX
       INUM=INUM+1
+      IF (INUM.GT.MAXFIELD) THEN
+        CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+      ENDIF
       IFLD(INUM)=IFIELD
       LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
       IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
         CALL FACILE(IREP,IUNTIN,CNFIS(1:4),1,CNFIS(5:),ZREALG,.FALSE.)
-        IROF=1
-        DO JGLG=IDEB1,IFIN1
-          DO JLON=1,NLOENG(JGLG)
-            ZREELG (IROF)= ZREALG(INDEX+JLON)
-            IROF=IROF+1
-          ENDDO
-          INDEX=INDEX+NLOENG(JGLG)
-        ENDDO
+        ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
         CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
         ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
       ENDIF
@@ -367,19 +365,17 @@
 
       ZDIFINT(1:NBDYSZ)=ZFISI(1:NBDYSZ)-ZOROG(1:NBDYSZ)
 
+      CALL SUARPIO(2)
+      INUM=INUM+1
+      IF (INUM.GT.MAXFIELD) THEN
+        CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+      ENDIF
       IF (NAGDIO(1,INUM).NE.MYPROC) THEN
         CALL DIWRGRID(INUM,0,NBDYSZ,ZFISI)
       ELSE
         ZREELG(1:NBDYSZ)=ZFISI(1:NBDYSZ)
         CALL DIWRGRID(INUM,1,NGPTOTG,ZREELG)
-        IROF=1
-        DO JGLG=IDEB1,IFIN1
-          DO JLON=1,NLOENG(JGLG)
-            ZREALG(INDEX+JLON)=ZREELG(IROF)
-            IROF=IROF+1
-          ENDDO
-          INDEX=INDEX+NLOENG(JGLG)
-        ENDDO
+        ZREALG(INDEX+1:INDEX+NGPTOTG)=ZREELG(1:NGPTOTG)
         CALL FAIENC(IREP,IUNTIN,CNGFIS(1:4),1,CNGFIS(5:),ZREALG,.FALSE.)
       ENDIF
 
@@ -388,21 +384,17 @@
 !                Compute difference between GP fitted and GP not fitted
 !                 orography.
 
+      CALL SUARPIO(1)
       IFIELD=IFIELD+1
-      INDEX=IINDEX
       INUM=INUM+1
+      IF (INUM.GT.MAXFIELD) THEN
+        CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+      ENDIF
       IFLD(INUM)=IFIELD
       LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
       IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
         CALL FACILE(IREP,IUNTIN,CNGFIS(1:4),1,CNGFIS(5:),ZREALG,.FALSE.)
-        IROF=1
-        DO JGLG=IDEB1,IFIN1
-          DO JLON=1,NLOENG(JGLG)
-            ZREELG (IROF)= ZREALG(INDEX+JLON)
-            IROF=IROF+1
-          ENDDO
-          INDEX=INDEX+NLOENG(JGLG)
-        ENDDO
+        ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
         CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
         ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
       ENDIF
@@ -428,14 +420,17 @@
         CALL EREESPEDM(1,1,ZSPEC,ZOROG)
       ENDIF
 
+      CALL SUARPIO(2)
+      INUM=INUM+1
+      IF (INUM.GT.MAXFIELD) THEN
+        CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+      ENDIF
       IF (NASPIO(1,INUM).NE.MYPROC) THEN
         CALL DIWRSPE(INUM,0,0,NSPEC2,ZSPEC)
       ELSE
         ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
         CALL DIWRSPE(INUM,1,0,NSPEC2G,ZSPECG)
-        DO JSP=1,NSEFRE
-          ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-        ENDDO
+        ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
         CALL FAIENC(IREP,IUNTIN,CNFIS(1:4),1,CNFIS(5:),ZSPECIG,.TRUE.)
       ENDIF
 
@@ -451,25 +446,17 @@
       ZDTSGDZ=RDTDZ1/RG
 
 !     * Interpolated one:
-      ZDIFMAX(MYPROC)=0.
+      ZDIFMAX=0.
       DO JBDYSZ=1,NBDYSZ
-        ZDIFMAX(MYPROC)=MAX(ZDIFMAX(MYPROC),ABS(ZDIFINT(JBDYSZ)))
-      ENDDO
-      CALL FPDISPVECTOR(MYPROC,0,1,ZDIFMAX(MYPROC))
-      DO JROC=1,NPROCA*NPROCB
-        CALL FPDISPVECTOR(JROC,1,1,ZDIFMAX(JROC))
-      ENDDO
-      ZDIFMAXG=0.
-      DO JROC=1,NPROCA*NPROCB
-        ZDIFMAXG=ZDIFMAXG+MAX(ZDIFMAXG,ZDIFMAX(JROC))
+        ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIFINT(JBDYSZ)))
       ENDDO
       WRITE (NULOUT,FMT='(
-     & '' MAX. DIFFERENCE BETWEEN FITTED'',
+     & '' DM-LOCAL MAX. DIFFERENCE BETWEEN FITTED'',
      & '' AND UNFITTED INTERPOLATED OROGRAPHIES :  '',
-     & F9.2, '' J/kg '')') ZDIFMAXG
+     & F9.2, '' J/kg '')') ZDIFMAX
       WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
      & F9.2,'' J/kg '')') RFPMXZ
-      IF (ZDIFMAXG.GT.RFPMXZ) THEN
+      IF (ZDIFMAX.GT.RFPMXZ) THEN
 !       Abort
         WRITE (NULOUT,FMT='(
      &  '' TOO MUCH DIFFERENCE >> '',
@@ -478,24 +465,20 @@
      &  ('FITTED AND UNFITTED INTERPOLATED OROGRAPHIES MISMATCH ')
       ELSE
 !       Correct interpolated surface temperature
+        CALL SUARPIO(1)
         IFIELD=IFIELD+1
-        INDEX=IINDEX
         INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         IFLD(INUM)=IFIELD
         LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
         IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE
      &     (IREP,IUNTIN,CNRDST(1:4),1,CNRDST(5:),ZREALG,.FALSE.)
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREELG (IROF)= ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
           CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
-          ZREEL(1:JBDYSZ)=ZREELG(1:JBDYSZ)
+          ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
         ENDIF
         IF (NAGDIO(1,INUM).NE.MYPROC.AND.LLRECV) THEN
           CALL DISGRID(INUM,1,NBDYSZ,ZREEL)
@@ -503,44 +486,34 @@
         DO JBDYSZ=1,NBDYSZ
           ZREEL(JBDYSZ)=ZREEL(JBDYSZ)+ZDTSGDZ*ZDIFINT(JBDYSZ)
         ENDDO
+        CALL SUARPIO(2)
+        INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         IF (NAGDIO(1,INUM).NE.MYPROC) THEN
           CALL DIWRGRID(INUM,0,NBDYSZ,ZREEL)
         ELSE
           ZREELG(1:NBDYSZ)=ZREEL(1:NBDYSZ)
           CALL DIWRGRID(INUM,1,NGPTOTG,ZREELG)
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREALG(INDEX+JLON)=ZREELG(IROF)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREALG(INDEX+1:INDEX+NGPTOTG)=ZREELG(1:NGPTOTG)
           CALL FAIENC
      &     (IREP,IUNTIN,CNRDST(1:4),1,CNRDST(5:),ZREALG,.FALSE.)
         ENDIF
       ENDIF
 
 !     * Output one:
-      ZDIFMAX(MYPROC)=0.
+      ZDIFMAX=0.
       DO JBDYSZ=1,NBDYSZ
-        ZDIFMAX(MYPROC)=MAX(ZDIFMAX(MYPROC),ABS(ZDIFOUT(JBDYSZ)))
-      ENDDO
-      CALL FPDISPVECTOR(MYPROC,0,1,ZDIFMAX(MYPROC))
-      DO JROC=1,NPROCA*NPROCB
-        CALL FPDISPVECTOR(JROC,1,1,ZDIFMAX(JROC))
-      ENDDO
-      ZDIFMAXG=0.
-      DO JROC=1,NPROCA*NPROCB
-        ZDIFMAXG=ZDIFMAXG+MAX(ZDIFMAXG,ZDIFMAX(JROC))
+        ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIFOUT(JBDYSZ)))
       ENDDO
       WRITE (NULOUT,FMT='(
-     & '' MAX. DIFFERENCE BETWEEN FITTED'',
+     & '' DM-LOCAL MAX. DIFFERENCE BETWEEN FITTED'',
      & '' AND UNFITTED OUTPUT OROGRAPHIES :  '',
-     & F9.2, '' J/kg '')') ZDIFMAXG
+     & F9.2, '' J/kg '')') ZDIFMAX
       WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
      & F9.2,'' J/kg '')') RFPMXZ
-      IF (ZDIFMAXG.GT.RFPMXZ) THEN
+      IF (ZDIFMAX.GT.RFPMXZ) THEN
 !       Abort
         WRITE (NULOUT,FMT='(
      &  '' TOO MUCH DIFFERENCE >> '',
@@ -549,23 +522,19 @@
      &  ('FITTED AND UNFITTED OUTPUT OROGRAPHIES MISMATCH ')
       ELSE
 !       Correct output surface temperature
+        CALL SUARPIO(1)
         IFIELD=IFIELD+1
-        INDEX=IINDEX
         INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         IFLD(INUM)=IFIELD
         LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
         IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,IUNTIN,CNST(1:4),1,CNST(5:),ZREALG,.FALSE.)
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREELG (IROF)= ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
           CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
-          ZREEL(1:JBDYSZ)=ZREELG(1:JBDYSZ)
+          ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
         ENDIF 
         IF (NAGDIO(1,INUM).NE.MYPROC.AND.LLRECV) THEN
           CALL DISGRID(INUM,1,NBDYSZ,ZREEL)
@@ -573,39 +542,33 @@
         DO JBDYSZ=1,NBDYSZ
           ZREEL(JBDYSZ)=ZREEL(JBDYSZ)+ZDTSGDZ*ZDIFOUT(JBDYSZ)
         ENDDO
+        CALL SUARPIO(2)
+        INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         IF (NAGDIO(1,INUM).NE.MYPROC) THEN
           CALL DIWRGRID(INUM,0,NBDYSZ,ZREEL)
         ELSE
           ZREELG(1:NBDYSZ)=ZREEL(1:NBDYSZ)
           CALL DIWRGRID(INUM,1,NGPTOTG,ZREELG)
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREALG(INDEX+JLON)=ZREELG(IROF)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREALG(INDEX+1:INDEX+NGPTOTG)=ZREELG(1:NGPTOTG)
           CALL FAIENC(IREP,IUNTIN,CNST(1:4),1,CNST(5:),ZREALG,.FALSE.)
         ENDIF
 !       Correct output deep soil temperature
+        CALL SUARPIO(1)
         IFIELD=IFIELD+1
-        INDEX=IINDEX
         INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         IFLD(INUM)=IFIELD
         LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
         IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,IUNTIN,CNDST(1:4),1,CNDST(5:),ZREALG,.FALSE.)
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREELG (IROF)= ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
           CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
-          ZREEL(1:JBDYSZ)=ZREELG(1:JBDYSZ)
+          ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
         ENDIF
         IF (NAGDIO(1,INUM).NE.MYPROC.AND.LLRECV) THEN
           CALL DISGRID(INUM,1,NBDYSZ,ZREEL)
@@ -613,42 +576,36 @@
         DO JBDYSZ=1,NBDYSZ
           ZREEL(JBDYSZ)=ZREEL(JBDYSZ)+ZDTSGDZ*ZDIFOUT(JBDYSZ)
         ENDDO
+        CALL SUARPIO(2)
+        INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         IF (NAGDIO(1,INUM).NE.MYPROC) THEN
           CALL DIWRGRID(INUM,0,NBDYSZ,ZREEL)
         ELSE
           ZREELG(1:NBDYSZ)=ZREEL(1:NBDYSZ)
           CALL DIWRGRID(INUM,1,NGPTOTG,ZREELG)
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREALG(INDEX+JLON)=ZREELG(IROF)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREALG(INDEX+1:INDEX+NGPTOTG)=ZREELG(1:NGPTOTG)
           CALL FAIENC(IREP,IUNTIN,CNDST(1:4),1,CNDST(5:),ZREALG,.FALSE.)
         ENDIF
 !       Correct output pbl temperatures
         CALL LFINFO(IREP,IUNTIN,CNX2T,ILONG,IPOSEX)
         IF (ILONG.NE.0) THEN
+          CALL SUARPIO(1)
           IFIELD=IFIELD+1
-          INDEX=IINDEX
           INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IFLD(INUM)=IFIELD
           LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
           IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
             CALL FACILE(IREP,IUNTIN,CNX2T(1:4),1,CNX2T(5:),
      &                  ZREALG,.FALSE.)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREELG (IROF)= ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
             CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
-            ZREEL(1:JBDYSZ)=ZREELG(1:JBDYSZ)
+            ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
           ENDIF
           IF (NAGDIO(1,INUM).NE.MYPROC.AND.LLRECV) THEN
             CALL DISGRID(INUM,1,NBDYSZ,ZREEL)
@@ -656,43 +613,37 @@
           DO JBDYSZ=1,NBDYSZ
             ZREEL(JBDYSZ)=ZREEL(JBDYSZ)+ZDTSGDZ*ZDIFOUT(JBDYSZ)
           ENDDO
+          CALL SUARPIO(2)
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IF (NAGDIO(1,INUM).NE.MYPROC) THEN
             CALL DIWRGRID(INUM,0,NBDYSZ,ZREEL)
           ELSE
             ZREELG(1:NBDYSZ)=ZREEL(1:NBDYSZ)
             CALL DIWRGRID(INUM,1,NGPTOTG,ZREELG)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREALG(INDEX+JLON)=ZREELG(IROF)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREALG(INDEX+1:INDEX+NGPTOTG)=ZREELG(1:NGPTOTG)
             CALL FAIENC
      &       (IREP,IUNTIN,CNX2T(1:4),1,CNX2T(5:),ZREALG,.FALSE.)
           ENDIF
         ENDIF
         CALL LFINFO(IREP,IUNTIN,CNXX2T,ILONG,IPOSEX)
         IF (ILONG.NE.0) THEN
+          CALL SUARPIO(1)
           IFIELD=IFIELD+1
-          INDEX=IINDEX
           INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IFLD(INUM)=IFIELD
           LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
           IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
             CALL FACILE(IREP,IUNTIN,CNXX2T(1:4),1,CNXX2T(5:),
      &                  ZREALG,.FALSE.)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREELG (IROF)= ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
             CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
-            ZREEL(1:JBDYSZ)=ZREELG(1:JBDYSZ)
+            ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
           ENDIF
           IF (NAGDIO(1,INUM).NE.MYPROC.AND.LLRECV) THEN
             CALL DISGRID(INUM,1,NBDYSZ,ZREEL)
@@ -700,43 +651,37 @@
           DO JBDYSZ=1,NBDYSZ
             ZREEL(JBDYSZ)=ZREEL(JBDYSZ)+ZDTSGDZ*ZDIFOUT(JBDYSZ)
           ENDDO
+          CALL SUARPIO(2)
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IF (NAGDIO(1,INUM).NE.MYPROC) THEN
             CALL DIWRGRID(INUM,0,NBDYSZ,ZREEL)
           ELSE
             ZREELG(1:NBDYSZ)=ZREEL(1:NBDYSZ)
             CALL DIWRGRID(INUM,1,NGPTOTG,ZREELG)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREALG(INDEX+JLON)=ZREELG(IROF)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREALG(INDEX+1:INDEX+NGPTOTG)=ZREELG(1:NGPTOTG)
             CALL FAIENC
      &       (IREP,IUNTIN,CNXX2T(1:4),1,CNXX2T(5:),ZREALG,.FALSE.)
           ENDIF
         ENDIF
         CALL LFINFO(IREP,IUNTIN,CNXN2T,ILONG,IPOSEX)
         IF (ILONG.NE.0) THEN
+          CALL SUARPIO(1)
           IFIELD=IFIELD+1
-          INDEX=IINDEX
           INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IFLD(INUM)=IFIELD
           LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
           IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
             CALL FACILE(IREP,IUNTIN,CNXN2T(1:4),1,CNXN2T(5:),
      &                  ZREALG,.FALSE.)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREELG (IROF)= ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
             CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
-            ZREEL(1:JBDYSZ)=ZREELG(1:JBDYSZ)
+            ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
           ENDIF
           IF (NAGDIO(1,INUM).NE.MYPROC.AND.LLRECV) THEN
             CALL DISGRID(INUM,1,NBDYSZ,ZREEL)
@@ -744,19 +689,17 @@
           DO JBDYSZ=1,NBDYSZ
             ZREEL(JBDYSZ)=ZREEL(JBDYSZ)+ZDTSGDZ*ZDIFOUT(JBDYSZ)
           ENDDO
+          CALL SUARPIO(2)
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IF (NAGDIO(1,INUM).NE.MYPROC) THEN
             CALL DIWRGRID(INUM,0,NBDYSZ,ZREEL)
           ELSE
             ZREELG(1:NBDYSZ)=ZREEL(1:NBDYSZ)
             CALL DIWRGRID(INUM,1,NGPTOTG,ZREELG)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREALG(INDEX+JLON)=ZREELG(IROF)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREALG(INDEX+1:INDEX+NGPTOTG)=ZREELG(1:NGPTOTG)
             CALL FAIENC
      &       (IREP,IUNTIN,CNXN2T(1:4),1,CNXN2T(5:),ZREALG,.FALSE.)
           ENDIF
@@ -767,24 +710,15 @@
 !                Compute and print difference between GP fitted input 
 !                 and GP fitted output orographies.
 
-      ZDTSGDZ=RDTDZ1/RG
-      ZDIFMAX(MYPROC)=0.
+      ZDIF(1:NBDYSZ)=ZFISO(1:NBDYSZ)-ZFISI(1:NBDYSZ)
+      ZDIFMAX=0.
       DO JBDYSZ=1,NBDYSZ
-        ZDIFMAX(MYPROC)=
-     &   MAX(ZDIFMAX(MYPROC),ABS(ZFISO(JBDYSZ)-ZFISI(JBDYSZ)))
-      ENDDO
-      CALL FPDISPVECTOR(MYPROC,0,1,ZDIFMAX(MYPROC))
-      DO JROC=1,NPROCA*NPROCB
-        CALL FPDISPVECTOR(JROC,1,1,ZDIFMAX(JROC))
-      ENDDO
-      ZDIFMAXG=0.
-      DO JROC=1,NPROCA*NPROCB
-        ZDIFMAXG=ZDIFMAXG+MAX(ZDIFMAXG,ZDIFMAX(JROC))
+        ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIF(JBDYSZ)))
       ENDDO
       WRITE (NULOUT,FMT='(
-     & '' MAX. DIFFERENCE BETWEEN FITTED OUTPUT'',
+     & '' DM-LOCAL MAX. DIFFERENCE BETWEEN FITTED OUTPUT'',
      & '' AND FITTED INTERPOLATED OROGRAPHIES :  '',
-     & F9.2, '' J/kg '')') ZDIFMAXG
+     & F9.2, '' J/kg '')') ZDIFMAX
 
 !      -----------------------------------------------------------
 
@@ -792,28 +726,29 @@
 !              TRANSFORM THEM INTO SPECTRAL SPACE THEN WRITE 3D SPECTRAL FIELDS.
 !              -----------------------------------------------------------------
 
+      IF (NFLEVL.NE.NFLEVG) THEN
+        CALL ABOR1(' SPECFITADM: B-LEVEL PARALLELISATION NOT YET CODED')
+      ENDIF
+
       DO JLEV=1,NFLEVL
 
 !*       3.1     MOMENTUM EQUATION VARIABLES. 
 !                GP reading (U and V), SP writing ((Khi,Psi) or (U,V)
 !                according to LELAM).
 
-        INDEX=IINDEX
+        CALL SUARPIO(1)
+
         IFIELD=IFIELD+1
         INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         INUMU=INUM
         IFLD(INUM)=IFIELD
         LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
         IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,IUNTIN,'S',JLEV,CNU,ZREALG,.FALSE.)
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREELG (IROF)= ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
           CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
           ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
         ENDIF
@@ -821,22 +756,17 @@
           CALL DISGRID(INUM,1,NBDYSZ,ZREEL)
         ENDIF
 
-        INDEX=IINDEX
         IFIELD=IFIELD+1
         INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         INUMV=INUM
         IFLD(INUM)=IFIELD
         LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
         IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,IUNTIN,'S',JLEV,CNV,ZREALG,.FALSE.)
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREELG (IROF)= ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
           CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
           ZV(1:NBDYSZ)=ZREELG(1:NBDYSZ)
         ENDIF
@@ -844,6 +774,17 @@
           CALL DISGRID(INUM,1,NBDYSZ,ZV)
         ENDIF
 
+        CALL SUARPIO(2)
+        INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
+        INUMU=INUM
+        INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
+        INUMV=INUM
         IF (.NOT.LELAM) THEN
           CALL UVSPESM(ZSPPSI,ZSPKHI,ZREEL,ZV,1,1,2)
 !*********** bug : CNPSI/CNKHI are reverse everywhere ***********
@@ -852,9 +793,7 @@
           ELSE
             ZSPECG(ISPN:ISPX)=ZSPPSI(1:NSPEC2)
             CALL DIWRSPE(INUMU,1,0,NSPEC2G,ZSPECG)
-            DO JSP=1,NSEFRE
-              ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-            ENDDO
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
             CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNKHI,ZSPECIG,.TRUE.)
           ENDIF
           IF (NASPIO(1,INUMV).NE.MYPROC) THEN
@@ -862,9 +801,7 @@
           ELSE
             ZSPECG(ISPN:ISPX)=ZSPKHI(1:NSPEC2)
             CALL DIWRSPE(INUMV,1,0,NSPEC2G,ZSPECG)
-            DO JSP=1,NSEFRE
-              ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-            ENDDO
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
             CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNPSI,ZSPECIG,.TRUE.)
           ENDIF
         ELSE
@@ -874,9 +811,7 @@
           ELSE
             ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
             CALL DIWRSPE(INUMU,1,0,NSPEC2G,ZSPECG)
-            DO JSP=1,NSEFRE
-              ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-            ENDDO
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
             CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNU,ZSPECIG,.TRUE.)
           ENDIF
           CALL EREESPEDM(1,1,ZSPEC,ZV)
@@ -885,9 +820,7 @@
           ELSE
             ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
             CALL DIWRSPE(INUMV,1,0,NSPEC2G,ZSPECG)
-            DO JSP=1,NSEFRE
-              ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-            ENDDO
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
             CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNV,ZSPECIG,.TRUE.)
           ENDIF
         ENDIF
@@ -895,21 +828,17 @@
 !*       3.2     TEMPERATURE.
 !                GP reading, SP writing.
 
-        INDEX=IINDEX
+        CALL SUARPIO(1)
         IFIELD=IFIELD+1
         INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         IFLD(INUM)=IFIELD
         LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
         IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
           CALL FACILE(IREP,IUNTIN,'S',JLEV,CNT,ZREALG,.FALSE.)
-          IROF=1
-          DO JGLG=IDEB1,IFIN1
-            DO JLON=1,NLOENG(JGLG)
-              ZREELG (IROF)= ZREALG(INDEX+JLON)
-              IROF=IROF+1
-            ENDDO
-            INDEX=INDEX+NLOENG(JGLG)
-          ENDDO
+          ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
           CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
           ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
         ENDIF
@@ -921,14 +850,17 @@
         ELSE
           CALL EREESPEDM(1,1,ZSPEC,ZREEL)
         ENDIF
+        CALL SUARPIO(2)
+        INUM=INUM+1
+        IF (INUM.GT.MAXFIELD) THEN
+          CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+        ENDIF
         IF (NASPIO(1,INUM).NE.MYPROC) THEN
           CALL DIWRSPE(INUM,0,0,NSPEC2,ZSPEC)
         ELSE
           ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
           CALL DIWRSPE(INUM,1,0,NSPEC2G,ZSPECG)
-          DO JSP=1,NSEFRE
-            ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-          ENDDO
+          ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
           CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNT,ZSPECIG,.TRUE.)
         ENDIF
 
@@ -936,21 +868,17 @@
 !                GP reading, SP writing.
 
         IF (LSPQ) THEN
-          INDEX=IINDEX
+          CALL SUARPIO(1)
           IFIELD=IFIELD+1
           INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IFLD(INUM)=IFIELD
           LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
           IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
             CALL FACILE(IREP,IUNTIN,'S',JLEV,CNQ,ZREALG,.FALSE.)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREELG (IROF)= ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
             CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
             ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
           ENDIF
@@ -962,14 +890,17 @@
           ELSE
             CALL EREESPEDM(1,1,ZSPEC,ZREEL)
           ENDIF
+          CALL SUARPIO(2)
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             CALL DIWRSPE(INUM,0,0,NSPEC2,ZSPEC)
           ELSE
             ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
             CALL DIWRSPE(INUM,1,0,NSPEC2G,ZSPECG)
-            DO JSP=1,NSEFRE
-              ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-            ENDDO
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
             CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNQ,ZSPECIG,.TRUE.)
           ENDIF
         ENDIF
@@ -978,22 +909,18 @@
 !                GP reading, SP writing.
 
         DO JVAR=1,NFPASS
-          INDEX=IINDEX
+          CALL SUARPIO(1)
           IFIELD=IFIELD+1
           INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IFLD(INUM)=IFIELD
           LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
           IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
             CALL FACILE(IREP,NINISH,'S',JLEV,CNSCVA(JVAR),
      &                  ZREALG,.FALSE.)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREELG (IROF)= ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
             CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
             ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
           ENDIF
@@ -1005,14 +932,17 @@
           ELSE
             CALL EREESPEDM(1,1,ZSPEC,ZREEL)
           ENDIF
+          CALL SUARPIO(2)
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             CALL DIWRSPE(INUM,0,0,NSPEC2,ZSPEC)
           ELSE
             ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
             CALL DIWRSPE(INUM,1,0,NSPEC2G,ZSPECG)
-            DO JSP=1,NSEFRE
-              ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-            ENDDO
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
             CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNSCVA(JVAR),
      &                  ZSPECIG,.TRUE.)
           ENDIF
@@ -1022,21 +952,17 @@
 !                GP reading, SP writing.
 
         IF (LSPL) THEN
-          INDEX=IINDEX
+          CALL SUARPIO(1)
           IFIELD=IFIELD+1
           INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IFLD(INUM)=IFIELD
           LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
           IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
             CALL FACILE(IREP,IUNTIN,'S',JLEV,CNW,ZREALG,.FALSE.)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREELG (IROF)= ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
             CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
             ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
           ENDIF
@@ -1048,14 +974,17 @@
           ELSE
             CALL EREESPEDM(1,1,ZSPEC,ZREEL)
           ENDIF
+          CALL SUARPIO(2)
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             CALL DIWRSPE(INUM,0,0,NSPEC2,ZSPEC)
           ELSE
             ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
             CALL DIWRSPE(INUM,1,0,NSPEC2G,ZSPECG)
-            DO JSP=1,NSEFRE
-              ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-            ENDDO
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
             CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNW,ZSPECIG,.TRUE.)
           ENDIF
         ENDIF
@@ -1064,21 +993,17 @@
 !                GP reading, SP writing.
 
         IF (LSPI) THEN
-          INDEX=IINDEX
+          CALL SUARPIO(1)
           IFIELD=IFIELD+1
           INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IFLD(INUM)=IFIELD
           LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
           IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
             CALL FACILE(IREP,IUNTIN,'S',JLEV,CNS,ZREALG,.FALSE.)
-            IROF=1
-            DO JGLG=IDEB1,IFIN1
-              DO JLON=1,NLOENG(JGLG)
-                ZREELG (IROF)= ZREALG(INDEX+JLON)
-                IROF=IROF+1
-              ENDDO
-              INDEX=INDEX+NLOENG(JGLG)
-            ENDDO
+            ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
             CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
             ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
           ENDIF
@@ -1090,14 +1015,17 @@
           ELSE
             CALL EREESPEDM(1,1,ZSPEC,ZREEL)
           ENDIF
+          CALL SUARPIO(2)
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
           IF (NASPIO(1,INUM).NE.MYPROC) THEN
             CALL DIWRSPE(INUM,0,0,NSPEC2,ZSPEC)
           ELSE
             ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
             CALL DIWRSPE(INUM,1,0,NSPEC2G,ZSPECG)
-            DO JSP=1,NSEFRE
-              ZSPECIG(JSP)=ZSPECG(NSPINDXG(JSP))
-            ENDDO
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
             CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNS,ZSPECIG,.TRUE.)
           ENDIF
         ENDIF
@@ -1112,23 +1040,102 @@
 !*       3.8     NON-HYDROSTATIC PRESSURE DEPARTURE.
 !                GP reading, SP writing.
 
-!       IF (LNHDYN) THEN
-!         Not yet coded.
-!       ENDIF
-
-!*       3.9     NON-HYDROSTATIC PSEUDO-VERTICAL DIVERGENCE.
-!                GP reading, SP writing.
-
-!       IF (LNHDYN) THEN
-!         Not yet coded.
-!       ENDIF
+        IF (LNHDYN) THEN
+          CALL SUARPIO(1)
+          IFIELD=IFIELD+1
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
+          IFLD(INUM)=IFIELD
+          LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
+          IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+            CALL FACILE(IREP,IUNTIN,'S',JLEV,CNPD,ZREALG,.FALSE.)
+             ZREELG(1:NGPTOTG)=ZREALG(INDEX+1:INDEX+NGPTOTG)
+             CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
+             ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
+          ENDIF
+          IF (NAGDIO(1,INUM).NE.MYPROC.AND.LLRECV) THEN
+            CALL DISGRID(INUM,1,NBDYSZ,ZREEL)
+          ENDIF
+          IF (.NOT.LELAM) THEN
+            CALL REESPESM(1,1,ZSPEC,ZREEL)
+          ELSE
+            CALL EREESPEDM(1,1,ZSPEC,ZREEL)
+          ENDIF
+          CALL SUARPIO(2)
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
+          IF (NASPIO(1,INUM).NE.MYPROC) THEN
+            CALL DIWRSPE(INUM,0,0,NSPEC2,ZSPEC)
+          ELSE
+            ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
+            CALL DIWRSPE(INUM,1,0,NSPEC2G,ZSPECG)
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
+            CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNPD,ZSPECIG,.TRUE.)
+          ENDIF
+        ENDIF
 
       ENDDO
+
+!*       3.9     NON-HYDROSTATIC HALF LEVEL VERTICAL VELOCITY  ->>
+!                PSEUDO-VERTICAL DIVERGENCE.
+!                GP reading, SP writing.
+
+      IF (LNHDYN) THEN
+        CALL SUARPIO(1)
+        CALL FACILE(IREP,IUNTIN,CNWWS(1:4),1,CNWWS(5:),ZREA2G,.FALSE.)
+        DO JLEV=NFLEVL,1,-1
+          IFIELD=IFIELD+1
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
+          IFLD(INUM)=IFIELD
+          LLRECV=.NOT.( NAGDIO(1,INUM).LE.0 .OR. IFLD(INUM).LE.0 )
+          IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
+            CALL FACILE(IREP,IUNTIN,'S',JLEV,CNVW,ZREALG,.FALSE.)
+             DO JROF=1,NGPTOTG
+               ZREELG(JROF)=-RG*(ZREA2G(JROF)-ZREALG(INDEX+JROF))
+               ZREA2G(JROF)=ZREALG(INDEX+JROF)
+             ENDDO
+             CALL DISGRID(INUM,0,NGPTOTG,ZREELG)
+             ZREEL(1:NBDYSZ)=ZREELG(1:NBDYSZ)
+          ENDIF
+          IF (NAGDIO(1,INUM).NE.MYPROC.AND.LLRECV) THEN
+            CALL DISGRID(INUM,1,NBDYSZ,ZREEL)
+          ENDIF
+          IF (.NOT.LELAM) THEN
+            CALL REESPESM(1,1,ZSPEC,ZREEL)
+          ELSE
+            CALL EREESPEDM(1,1,ZSPEC,ZREEL)
+          ENDIF
+          CALL SUARPIO(2)
+          INUM=INUM+1
+          IF (INUM.GT.MAXFIELD) THEN
+            CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+          ENDIF
+          IF (NASPIO(1,INUM).NE.MYPROC) THEN
+            CALL DIWRSPE(INUM,0,0,NSPEC2,ZSPEC)
+          ELSE
+            ZSPECG(ISPN:ISPX)=ZSPEC(1:NSPEC2)
+            CALL DIWRSPE(INUM,1,0,NSPEC2G,ZSPECG)
+            ZSPECIG(1:NSEFRE)=ZSPECG(1:NSEFRE)
+            CALL FAIENC(IREP,IUNTIN,'S',JLEV,CNVD,ZSPECIG,.TRUE.)
+          ENDIF
+        ENDDO
+      ENDIF
 
 !      -----------------------------------------------------------
 
 !*       4.    CLOSE FA FILE.
 
+      INUM=INUM+1
+      IF (INUM.GT.MAXFIELD) THEN
+        CALL ABOR1(' SPECFITADM: INSUFFICIENT VALUE FOR MAXFIELD')
+      ENDIF
       IF (NAGDIO(1,INUM).EQ.MYPROC) THEN
 
         IF (LRFILAF) THEN

@@ -9,7 +9,7 @@
      &                 PKTROV5,PKUROV5,PXTROV5,PXUROV5,
      &                 PKTROV,PKUROV,PXTROV,PXUROV,
 ! - OUTPUT 1D .
-     &                   PCDROV5,PCHROV5,PXDROV5,PXHROV5,
+     &                 PCDROV5,PCHROV5,PXDROV5,PXHROV5,
      &                 PCDROV,PCHROV,PXDROV,PXHROV,
 ! - LOCK ARGUMENTS .
      &                 CDLOCK)
@@ -142,6 +142,7 @@
 !     Modifications.
 !     --------------
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        97-11, modified smoothing - M. Janiskova
 
 !-----------------------------------------------------------------------
 
@@ -205,6 +206,7 @@
      &    ,ZPCH5(KLON),ZRZD5(KLON),ZRZH5(KLON),ZCD5(KLON)
      &    ,ZCH5(KLON),ZDID5(KLON),ZDIH5(KLON),ZCKD5(KLON)
      &    ,ZCKH5(KLON),ZDIDP5(KLON),ZDIHP5(KLON)
+      REAL ZRIN5(KLON,KLEV)
 
 #include "fcttrm.h"
 #include "fcttrmad.h"
@@ -238,9 +240,6 @@
       LLAFGD=XMULAF.NE.0.
 
       ZEPS1=1.E-04
-
-      ZAAAA=((TSPHY/36.)**2)*(TSPHY/1800.)
-      ZDDDD=ZAAAA/TSPHY**2
 
 !*
 !     ----------------------------------------------------------------
@@ -379,10 +378,6 @@
 ! ZU5    : SURFACE WIND SPEED.
 
         ZCIS5(JLON,KLEV)=MAX(ZEPS1,PU5(JLON,KLEV)**2+PV5(JLON,KLEV)**2)
-        IF (LSMOOTHA) THEN
-          ZCIS5(JLON,KLEV)=ZCIS5(JLON,KLEV)
-     &     +ZDDDD*(ZDPHI5(JLON,KLEV)/RG)**2
-        ENDIF
         ZU5(JLON,KLEV)=SQRT(ZCIS5(JLON,KLEV))
 
 !     Stability computation.
@@ -403,6 +398,7 @@
      &   *ZRTI5(JLON,KLEV)
         ZSTA5(JLON,KLEV)=ZSTAO5(JLON,KLEV)/(1.+MAX(0.,ZSTAO5(JLON,KLEV))
      &   *USURIC/ZCIS5(JLON,KLEV))
+        ZRIN5(JLON,KLEV)=ZSTA5(JLON,KLEV)/ZCIS5(JLON,KLEV)
         ZSTAB5(JLON)=MAX(0.,SIGN(1.,ZSTA5(JLON,KLEV)))
 
         ZSTAC5(JLON,KLEV)=ABS(ZSTA5(JLON,KLEV))
@@ -560,10 +556,6 @@
           ZCIS5(JLON,JLEV)=MAX(ZEPS1,(PU5(JLON,JLEV)-PU5(JLON,JLEV+1))**
      &     2
      &     +(PV5(JLON,JLEV)-PV5(JLON,JLEV+1))**2)
-          IF (LSMOOTHA) THEN
-            ZCIS5(JLON,JLEV)=ZCIS5(JLON,JLEV)
-     &       +ZDDDD*(ZDPHI5(JLON,JLEV)/RG)**2
-          ENDIF
           ZU5(JLON,JLEV)=SQRT(ZCIS5(JLON,JLEV))
 
 !     Preliminary stability computation.
@@ -611,6 +603,7 @@
      &     JLEV))
      &     *USURIC/ZCIS5(JLON,JLEV))
 
+          ZRIN5(JLON,JLEV)=ZSTA5(JLON,JLEV)/ZCIS5(JLON,JLEV)
           ZIS=MAX(0.,SIGN(1.,ZSTA5(JLON,JLEV)))
 
           ZSTAC5(JLON,JLEV)=ABS(ZSTA5(JLON,JLEV))
@@ -988,6 +981,12 @@
 
 !     COMPUTATIONS FOR TEMPERATURE AND HUMIDITY.
 
+          IF (LSMOOTHA.AND.((ZRIN5(JLON,JLEV).GE.(-2.))
+     &       .AND.(ZRIN5(JLON,JLEV).LE.2.))) THEN
+            PKTROV(JLON,JLEV)=PKTROV(JLON,JLEV)/10.
+            PKUROV(JLON,JLEV)=PKUROV(JLON,JLEV)/10.
+          ENDIF  
+
           ZLOI=ZLOI+((1.-ZIS)*ZGLMT25(JLON,JLEV)*PAPRS5(JLON,JLEV)
      &     *ZRTI5(JLON,JLEV)/ZDPHI5(JLON,JLEV)**2)*PKTROV(JLON,JLEV)
           ZLOS=ZLOS+(ZIS*ZGLMT25(JLON,JLEV)*PAPRS5(JLON,JLEV)
@@ -1033,8 +1032,8 @@
           ZU(JLON)=ZU(JLON)-(ZCIS5(JLON,JLEV)**3
      &     /(ZU5(JLON,JLEV)*ZCIS5(JLON,JLEV)
      &     +Z3B*ZSTAC5(JLON,JLEV)*ZDS5(JLON,JLEV))**2)*ZLOS
-          ZSTAC(JLON)=ZSTAC(JLON)-(Z3B*ZCIS5(JLON,JLEV)**2*ZDS5(JLON,
-     &     JLEV)
+          ZSTAC(JLON)=ZSTAC(JLON)-(Z3B*ZCIS5(JLON,JLEV)**2
+     &     *ZDS5(JLON,JLEV)
      &     /(ZU5(JLON,JLEV)*ZCIS5(JLON,JLEV)
      &     +Z3B*ZSTAC5(JLON,JLEV)*ZDS5(JLON,JLEV))**2)*ZLOS
           ZDS=ZDS-(Z3B*ZCIS5(JLON,JLEV)**2*ZSTAC5(JLON,JLEV)
@@ -1197,12 +1196,6 @@
           ZCIS=ZCIS+ZU(JLON)/(2.*SQRT(ZCIS5(JLON,JLEV)))
           ZU(JLON)=0.
 
-          IF (LSMOOTHA) THEN
-            ZDPHI(JLON)=ZDPHI(JLON)+2.*(ZDDDD/RG**2)
-     &       *ZDPHI5(JLON,JLEV)*ZCIS
-            ZCIS=ZCIS
-          ENDIF 
-
           ZXX=(PU5(JLON,JLEV)-PU5(JLON,JLEV+1))**2
      &     +(PV5(JLON,JLEV)-PV5(JLON,JLEV+1))**2
           IF (ZXX.GT.ZEPS1) THEN
@@ -1284,6 +1277,12 @@
 
 !     COMPUTATION OF THE EXCHANGE COEFFICIENTS MULTIPLIED BY DENSITY
 !     AND WIND SPEED.
+
+        IF (LSMOOTHA.AND.((ZRIN5(JLON,KLEV).GE.(-2.))
+     &     .AND.(ZRIN5(JLON,KLEV).LE.2.))) THEN
+          PCHROV(JLON)=PCHROV(JLON)/10.
+          PCDROV(JLON)=PCDROV(JLON)/10.
+        ENDIF  
 
         ZPCH(JLON)=ZPCH(JLON)+ZU5(JLON,KLEV)*PAPRS5(JLON,KLEV)
      &   *ZRTI5(JLON,KLEV)*PCHROV(JLON)
@@ -1693,12 +1692,6 @@
 
         ZCIS=ZCIS+ZU(JLON)/(2.*SQRT(ZCIS5(JLON,KLEV)))
         ZU(JLON)=0.
-
-        IF (LSMOOTHA) THEN
-          ZDPHI(JLON)=ZDPHI(JLON)+2.*(ZDDDD/RG**2)
-     &     *ZDPHI5(JLON,KLEV)*ZCIS
-          ZCIS=ZCIS
-        ENDIF
 
         IF ((PU5(JLON,KLEV)**2+PV5(JLON,KLEV)**2).GT.ZEPS1) THEN
           PU(JLON,KLEV)=PU(JLON,KLEV)+2.*PU5(JLON,KLEV)*ZCIS

@@ -35,14 +35,18 @@
 !        Original : 94-06-24
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 96-05-05 L. Isaksen - Adapted for Message Passing
+!        Modified : 97-11-13 JN.Thepaut - introducing NFD2D 
+!        Modified : 97-05-23 L. Dragulanescu -- 3DVAR ALADIN
 
 
-      USE YOMCT0   , ONLY : NSTART   ,NCNTVAR
+      USE YOMCT0   , ONLY : NSTART   ,NCNTVAR  ,LELAM
       USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+      USE YOMDIM   , ONLY : NFD2D
       USE YOMVRTL  , ONLY : L801TL
       USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
       USE YOMJG    , ONLY : LJGBAL
       USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
+      USE YEMSP    , ONLY : SPA1     ,SP5A1
 
       IMPLICIT LOGICAL(L)
 
@@ -70,7 +74,13 @@
 
 !     2-D FIELDS
 
-      SPA2(:,:) = SPA2(:,:) - SP5A2(:,:)
+      SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) - SP5A2(:,1:NFD2D)
+
+!     1-D FIELDS (MEAN WIND)
+
+      IF (LELAM) THEN
+        SPA1(:,:) = SPA1(:,:) - SP5A1(:,:)
+      ENDIF
 
 !     ------------------------------------------------------------------
 

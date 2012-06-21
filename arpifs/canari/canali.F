@@ -16,14 +16,15 @@
 !  --------------------
 !  COMMON utilises      : PARDIMO - YOMDIM - YOMDIMO - YOMLUN
 !  ---------------        QALORI - QACTEX - QACTDO - QACTAN - QAIMPO
-!                         QAMCOK - QAPAVU
+!                         QAMCOK - QAPAVU - QAPREX - QADOCK
 
 !  NAMELIST utilisees   : NALORI - NACTEX - NACTDO -  NAIMPO
-!  ------------------     NAMCOK
+!  ------------------     NAMCOK - NADOCK
 !  Algorithme :
 !  ----------
 !------------------------------------------------------------------
 
+      USE PARDIMO  , ONLY : JPNOTP
       USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,
      &            JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN
       USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,
@@ -67,6 +68,10 @@
      &            NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO   ,NBCLVO
       USE QAMCOK   , ONLY : RCOEFK
       USE QAGPSF   , ONLY : RCAPER
+      USE QAPREX   , ONLY : JPANAL   ,NAPS     ,NATT     ,NAUV     ,
+     &            NAHU     ,NAT2     ,NAH2     ,NAV1     ,NASN     ,NAST
+      USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,
+     &            MINMA
 
       IMPLICIT LOGICAL (L)
 
@@ -77,6 +82,7 @@
 #include "namana.h"
 #include "naimpo.h"
 #include "namcok.h"
+#include "nadock.h"
 
       REAL ZVALH(0:99),ZVBH(0:99)
 
@@ -85,7 +91,6 @@
 !--------------------------------------------------------------------
 !  - 1 - Initialisation de NALORI (ex-CASNOI) et QALORI
 !        ----------------------------------------------
-
 
 !  - 1.1 -  initialisation de NALORI et QALORI
 
@@ -107,7 +112,6 @@
 !--------------------------------------------------------------------
 !  - 2 -  Initialisation et impression de NACTEX
 !         --------------------------------------
-
 
 !  - 2.1 -  initialisation de NACTEX
 
@@ -215,7 +219,6 @@
 !  - 3 -  Initialisation et impression de NACTDO
 !         --------------------------------------
 
-
       WRITE (NULOUT,814) OBNLAT,OBSLAT,OBWLON,OBELON,
      &                   NOBFNUM,NOBSHOR,NSUSDO
 
@@ -283,7 +286,6 @@
 !         Impression de NAMANA et mise a jour de QACTAN.
 !         ---------------------------------------------
 
-
 !  - 4.1 -  initialisation de QACTAN
 
       NCANLI = 1
@@ -313,7 +315,6 @@
 !-----------------------------------------------------------------------
 !  - 5 -  Initialisation et impression de NAIMPO
 !         --------------------------------------
-
 
 !  - 5.1 -  initialisation de NAIMPO
 
@@ -355,10 +356,9 @@
      &                   NBPLVO,NBSTVO,NINDVO,NBCLVO
 
 !-----------------------------------------------------------------------
-!  - 6 -  Initialisation et impression de NAMCOK,
-!         Initialisation de QAMCOK
-!         --------------------------------------
-
+!  - 6 -  Initialisation et impression de NAMCOK et de NADOCK,
+!         Initialisation de QAMCOK et de QADOCK
+!         ---------------------------------------------------
 
 !  - 6.1 -  initialisation de NAMCOK
 
@@ -437,12 +437,96 @@
 
       RCOEFK(NSYNOP, JPPXSN) = RCSNSY
 
+!  - 6.5 -  initialisation of QADOCK
+
+      NMXGBA(1)=950
+      NMXGBA(2)=1000
+      NMXGBA(3)=800
+      NMXGBA(4)=800
+      NMXGBA(5)=800
+      NMXGBA(6)=800
+      NMXGBA(7)=800
+      NMXGBA(8)=0
+      NMXGBA(9)=0
+      NMXGBA(10)=0
+
+      NMXGQA(1)=10
+      NMXGQA(2)=30
+      NMXGQA(3)=10
+      NMXGQA(4)=10
+      NMXGQA(5)=6
+      NMXGQA(6)=6
+      NMXGQA(7)=5
+      NMXGQA(8)=0
+      NMXGQA(9)=0
+      NMXGQA(10)=0
+
+      QDSTRA(1)=1000000.
+      QDSTRA(2)=1000000.
+      QDSTRA(3)=1000000.
+      QDSTRA(4)=1000000.
+      QDSTRA(5)=1200000.
+      QDSTRA(6)=1200000.
+      QDSTRA(7)=1000000.
+      QDSTRA(8)=0.
+      QDSTRA(9)=0.
+      QDSTRA(10)=0.
+
+      QDSTVA(1)=10000.
+      QDSTVA(2)=10000.
+      QDSTVA(3)=10000.
+      QDSTVA(4)=10000.
+      QDSTVA(5)=10000.
+      QDSTVA(6)=10000.
+      QDSTVA(7)=10000.
+      QDSTVA(8)=0.
+      QDSTVA(9)=0.
+      QDSTVA(10)=0.
+
+!  initialisation of numbering of predictors (originally in CANAMI,
+!  but the values must be already known at this place => "trick")
+
+      NAPS = 1
+      NATT = 2
+      NAUV = 3
+      NAHU = 4
+      NAT2 = 5
+      NAH2 = 6
+      NAV1 = 7
+      NASN = 8
+      NAST = 9
+
+      MINMA(NAPS) = 30
+      MINMA(NATT) =  5
+      MINMA(NAUV) =  5
+      MINMA(NAHU) = 15
+      MINMA(NAT2) = 15
+      MINMA(NAH2) = 15
+      MINMA(NAV1) = 15
+      MINMA(NASN) = 15
+      MINMA(NAST) = 40
+
+!  - 6.5 -  lecture namelist NADOCK
+
+      CALL POSNAM(NULNAM,'NADOCK')
+      READ (NULNAM,NADOCK,ERR=729,END=731)
+
+!  - 6.5 -  control printout of variables possibly changed
+
+      WRITE(NULOUT,*)
+      WRITE(NULOUT,*)
+     &  'Horizontal radius of influence (array QDSTRA from CD QADOCK)'
+      WRITE(NULOUT,'(10F9.0)') (QDSTRA(JJ),JJ=1,JPNOTP)
+      WRITE(NULOUT,*)
+     &  'Size of linear system for each predictant '//
+     &  '(array MINMA from CD QADOCK)'
+      WRITE(NULOUT,'(9I3)') (MINMA(JJ),JJ=1,JPANAL)
+
       GOTO 800
 
 !---------------------------------------------------------------------
 !  - 7 -  Erreur de lecture des NAMELIST
 !         ------------------------------
-
 
  701  WRITE (NULOUT,702)
  702  FORMAT(/,' ** Pb dans CANALI erreur de lecture NALORI ** ',/)
@@ -498,6 +582,14 @@
      &       'NAMCOK ** ',/)
       CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NAMCOK **')
 
+ 729  WRITE (NULOUT,730)
+ 730  FORMAT(/,' ** Pb dans CANALI erreur de lecture NADOCK ** ',/)
+      CALL ABOR1(' ** Pb dans CANALI erreur de lecture NADOCK ** ')
+
+ 731  WRITE (NULOUT,732)
+ 732  FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',
+     &         'NADOCK ** ',/)
+      CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 !--------------------------------------------------------------------
 !  - 8 -  Formats

@@ -1,7 +1,8 @@
       SUBROUTINE FPPS(CDCONF,KFPROMA,KSTART,KPROF,KOPLEV,
      &                PHLEV,
      &                PVALH,PVBH,KFPLEV,KSLEV,
-     &                PFISI,PFISO,PTT0,PQT0,PIT0,PLT0,PSPT0,PTS0,PRES)
+     &                PFISI,PFISO,PTT0,PQT0,PIT0,PLT0,PSPT0,PTS0,PRES,
+     &                PRESH)
 
 
       USE YOMDIM   , ONLY : NFLEVG   ,NPPM
@@ -45,7 +46,9 @@
 !        PTS0      : interpolated surface temperature
 !               OUTPUT:
 !               ------
-!        PRES      : pressure of the height levels
+!        PRES      : pressure of the output levels
+!        PRESH     : pressure of the output half levels (if CDCONF='E')
+!                    (.,.,0) : top ; (.,.,1) : bottom
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -69,6 +72,7 @@
 !     --------------
 !        ORIGINAL   : 94-04-08
 !        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
+!        R. El Khatib : 97-06-26 PRESH
 !     ------------------------------------------------------------------
 #endif
 
@@ -95,6 +99,7 @@
       LOGICAL LLBELS(KFPROMA,KOPLEV), LLBLES(KOPLEV)
       REAL    ZGEOP (KFPROMA,KOPLEV), PHLEV (KOPLEV)
       REAL    PRES  (KFPROMA,KOPLEV)
+      REAL    PRESH (KFPROMA,KOPLEV,0:1)
 
       INTEGER KSLEV(KOPLEV)
       REAL    PVALH(0:KFPLEV), PVBH(0:KFPLEV)
@@ -199,6 +204,8 @@
         DO JLEV=1,KOPLEV
           DO JROF=KSTART,KPROF
             PRES(JROF,JLEV)=ZPREFU(JROF,KSLEV(JLEV))
+            PRESH(JROF,JLEV,1)=ZPREHA(JROF,KSLEV(JLEV))
+            PRESH(JROF,JLEV,0)=ZPREHA(JROF,KSLEV(JLEV)-1)
           ENDDO
         ENDDO
 

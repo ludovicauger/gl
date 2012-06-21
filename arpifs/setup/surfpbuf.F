@@ -28,14 +28,14 @@
 !     PURPOSE.
 !     --------
 !       READ OR COMPUTE OUTPUT CLIMATOLOGY, COPY GEOMETRY THEN FILL BUFFER
-!       Numbering of points if 12 points interpolations:
-!                              5       6
+!       Numbering of the points (I is the interpolation point):
+!                     13       5       6      14
 !                      7       1       2       8
+!                                 (I)
 !                      9       3       4      10
-!                             11      12
-!       Numbering of points if bilinear interpolations:
-!                              1       2
-!                              3       4
+!                     15      11      12      16
+!       Points number 1 to 12 are used if 12 points interpolations.
+!       Points number 1 to 4 are used if bilinear interpolations.
 
 !**   INTERFACE.
 !     ----------
@@ -48,19 +48,15 @@
 !                 = 0 ==> 12 points interpolation
 !                 = 1 ==> bilinear interpolation
 !                 (DM-global).
-!      KLA      : First north latitude vector (point numbered 1).
+!      KLA      : Latitude index of the point numbered 1
 !                 (DM-local).
-!      KLON     : Longitude point number immediately to the north-west
-!                 (point numbered 1).
+!      KLON     : Longitude index of the point numbered 7
 !                 (DM-local).
-!      KLONN    : Longitude nearest point number immediately to the north of
-!                 KLON (point numbered 5).
+!      KLONN    : Longitude index of the point numbered 13
 !                 (DM-local).
-!      KLOS     : Longitude point number immediately to the south-west
-!                 (point numbered 3).
+!      KLOS     : Longitude index of the point numbered 9
 !                 (DM-local).
-!      KLOSS    : Longitude nearest point number immediately to the south of
-!                 KLOS (point numbered 11).
+!      KLOSS    : Longitude index of the point numbered 15
 !                 (DM-local).
 !      PDLAT    : Meridian linear weight.
 !                 (DM-local).
@@ -83,7 +79,12 @@
 
 !     EXTERNALS.
 !     ----------
-!       CPCLIMO,RDCLIMO,RDECCLIMO,MIOBUFR,MIOSREC,SC2WRG.
+!      Calls:
+!       - CPCLIMO,RDCLIMO,RDECCLIMO,SC2WRG
+!       - the DM processor communication routines
+!         ISNDGPFFP,IRCVGPFFP,MPE_BARRIER
+!       - MIOBUFR,MIOSREC
+!      Is called by SU3FPOS.
 
 !     REFERENCE.
 !     ----------
@@ -101,6 +102,12 @@
 !          - optimisations.
 !          - parallelisation of FULL-POS.
 !          - RFPCORR is replaced by RFPMXZ. 
+!        K.YESSAD : (AUGUST 1997):
+!          - cleaning for cy18: corrections of false comments.
+!        Modified by V. SARAVANE and Ryad EL KHATIB (OCT 1997):
+!          - make tests on ZDIFMAX DM-local and not DM-global, removal of
+!            useless communications between processors.
+
 !     ------------------------------------------------------------------
 #endif
 
@@ -121,7 +128,6 @@
 
 !     LOCAL:
       REAL ZFIELD(NFPRGPLX,NRFPOS)
-      REAL ZFLDL(NFPRGPLX)
       REAL,ALLOCATABLE :: ZFIELDG(:,:)
       REAL ZFP(NFPROMAL,NRFPOS)
 
@@ -148,7 +154,6 @@
       IPROCB1=1
       IPROC1=(IPROCB1-1)*NPROCA+IPROCA1
       LLPROC1=(MYSETA.EQ.IPROCA1).AND.(MYSETB.EQ.IPROCB1)
-      LLDMGLOBAL=(LMESSP.AND.LLPROC1).OR.(.NOT.LMESSP)
 
       IF (LMESSP.AND.LLPROC1.AND.(NFPRGPG*NRFPOS.GT.0))
      &  ALLOCATE(ZFIELDG(NFPRGPG,NRFPOS))
@@ -170,25 +175,6 @@
      &       PDLAT,PDLO,PDLO1,PDLO2,PDLO3,
      &       ZFIELD(1,JFIELD),NFPRGPL,1,CFPVSO(JFIELD))
 
-            IF (LMESSP) THEN
-
-!              * collects DM-local data ZFIELD (fields 1 to NFPVSO)
-!                to the DM-global array ZFIELDG of the main processor IPROC1.
-
-              IPARAM=JFIELD+250
-              CALL OSNDGPFFP(ZFIELD(1,JFIELD),IPARAM,0,IPROC1)
-
-              IF (LLPROC1) THEN
-                CALL ORCVGPFFP(ZFIELDG(1,JFIELD),ZFLDL,IPARAM,0)
-              ENDIF
-
-              IF( NPROC.GT.1 )THEN
-                CALL MPE_BARRIER(IERR)
-                IF( IERR.NE.0 )THEN
-                  CALL ABOR1(' SURFPBUF: ERROR IN MPE_BARRIER')
-                ENDIF
-              ENDIF
-            ENDIF
           ENDDO
 
         ELSEIF (NFPCLI.GE.1.AND.NFPCLI.LE.3) THEN
@@ -261,80 +247,31 @@
      &   PDLAT,PDLO,PDLO1,PDLO2,PDLO3,
      &   ZFIELD(1,MFPFISI),NFPRGPL,1,CNGFIS)
 
-        IF (LMESSP) THEN
-
-!           * collects DM-local data ZFIELD (field MFPFISI)
-!             to the DM-global array ZFIELDG of the main processor IPROC1.
-
-          IPARAM=MFPFISI+250
-          CALL OSNDGPFFP(ZFIELD(1,MFPFISI),IPARAM,0,IPROC1)
-
-          IF (LLPROC1) THEN
-            CALL ORCVGPFFP(ZFIELDG(1,MFPFISI),ZFLDL,IPARAM,0)
-          ENDIF
-
-          IF( NPROC.GT.1 )THEN
-            CALL MPE_BARRIER(IERR)
-            IF( IERR.NE.0 )THEN
-              CALL ABOR1(' SURFPBUF: ERROR IN MPE_BARRIER')
-            ENDIF
-          ENDIF
-        ENDIF
-
       ENDIF
 
 !     ** Prints the maximum value of the difference between target and model
 !        orographies.
 
-      IF (LMESSP) THEN
-
-        IF (LLPROC1) THEN
-          ZDIFMAX=0.
-          DO JI=1,NFPRGPG
-            ZDIFMAX
-     &       =MAX(ZDIFMAX,ABS(ZFIELDG(JI,MFPFISO)-ZFIELDG(JI,MFPFISI)))
-          ENDDO
-          WRITE (NULOUT,FMT='(
-     &     '' MAX. DIFFERENCE'',
-     &     '' BETWEEN TARGET AND MODEL OROGRAPHIES :  '',
-     &     F9.2, '' J/kg '')') ZDIFMAX
-          WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
-     &     F9.2,'' J/kg '')') RFPMXZ
-          IF (ZDIFMAX.GT.RFPMXZ) THEN
-            WRITE (NULOUT,*) ' SURFPBUF :'
-            WRITE (NULOUT,FMT='(
-     &       '' TOO MUCH DIFFERENCE >> RERUN CONFIGURATION 923 '',
-     &       ''OR INCREASE RFPMXZ IN NAMELIST NAMFPC '')')
-            CALL ABOR1 
-     &       (' SURFPBUF : TARGET AND MODEL OROGRAPHIES MISMATCH ')
-          ENDIF
-        ENDIF
-
-      ELSE
-
-        ZDIFMAX=0.
-        DO JI=1,NFPRGPG
-          ZDIFMAX=
-     &     MAX(ZDIFMAX,ABS(ZFIELD(JI,MFPFISO)-ZFIELD(JI,MFPFISI)))
-        ENDDO
+      ZDIFMAX=0.
+      DO JI=1,NFPRGPL
+        ZDIFMAX=
+     &   MAX(ZDIFMAX,ABS(ZFIELD(JI,MFPFISO)-ZFIELD(JI,MFPFISI)))
+      ENDDO
+      WRITE (NULOUT,FMT='(
+     & '' MAX. DIFFERENCE BETWEEN TARGET AND MODEL OROGRAPHIES :  '',
+     & F9.2, '' J/kg '')') ZDIFMAX
+      WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
+     & F9.2,'' J/kg '')') RFPMXZ
+      IF (ZDIFMAX.GT.RFPMXZ) THEN
+        WRITE (NULOUT,*) ' SURFPBUF :'
         WRITE (NULOUT,FMT='(
-     &   '' MAX. DIFFERENCE BETWEEN TARGET AND MODEL OROGRAPHIES :  '',
-     &   F9.2, '' J/kg '')') ZDIFMAX
-        WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',
-     &   F9.2,'' J/kg '')') RFPMXZ
-        IF (ZDIFMAX.GT.RFPMXZ) THEN
-          WRITE (NULOUT,*) ' SURFPBUF :'
-          WRITE (NULOUT,FMT='(
-     &     '' TOO MUCH DIFFERENCE >> RERUN CONFIGURATION 923 '',
-     &     ''OR INCREASE RFPMXZ IN NAMELIST NAMFPC '')')
-          CALL ABOR1 
-     &     (' SURFPBUF : TARGET AND MODEL OROGRAPHIES MISMATCH ')
-        ENDIF
-
+     &   '' TOO MUCH DIFFERENCE >> RERUN CONFIGURATION 923 '',
+     &   ''OR INCREASE RFPMXZ IN NAMELIST NAMFPC '')')
+        CALL ABOR1 
+     &   (' SURFPBUF : TARGET AND MODEL OROGRAPHIES MISMATCH ')
       ENDIF
 
-      IF (LMESSP.AND.LLPROC1.AND.(NFPRGPG*NRFPOS.GT.0)) 
-     &  DEALLOCATE(ZFIELDG)
+      IF (ALLOCATED(ZFIELDG)) DEALLOCATE(ZFIELDG)
 
 !     ------------------------------------------------------------------
 

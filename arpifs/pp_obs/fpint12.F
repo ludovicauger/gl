@@ -31,6 +31,7 @@
 !        (integer KORR).
 !        - option 0 means no corrections
 !        If KORR2=1:
+!           ECMWF:
 !        - option 1 is usually for skin reservoir contents,snow depth : 
 !                   over sea, reset to zero.
 !                   over land, non negative. 
@@ -40,6 +41,7 @@
 !                   the maximum value over sea
 !        - option 3 or 4 or 5 or 6 or 7: no correction. 
 !        If KORR2=2:
+!           ARPEGE:
 !        - option 1 is usually for deep soil temperature :
 !                   over sea, the output field is reset to an other given
 !                   field (surface temperature usualy)
@@ -144,13 +146,13 @@
 !     INPUT:
       INTEGER,INTENT(IN) :: KFLD,KADFLD,KAFPB,KST,KEND
       INTEGER,INTENT(IN) :: KFLDMAX,KFPROMA,KFLDBUF,KPKTBUF
-      LOGICAL,INTENT(IN) :: LDAMLY
       INTEGER,INTENT(IN) :: KORR,KORR2
-      REAL,INTENT(IN) :: PMIN,PMAX,PSCAL,PTT
-      REAL,INTENT(IN) :: PW(KFPROMA,12)
-      REAL,INTENT(IN) :: PBUF(KAFPB*KFLDBUF*KPKTBUF)
       INTEGER,INTENT(IN) :: KL0(KFPROMA,0:3)
+      REAL,INTENT(IN) :: PMIN,PMAX,PTT
+      REAL,INTENT(IN) :: PW(KFPROMA,12)
+      REAL,INTENT(IN) :: PBUF(KAFPB*KFLDBUF*KPKTBUF), PSCAL(KFPROMA)
       REAL,INTENT(IN) :: PLSM(KFPROMA), PTS(KFPROMA), PVAL(KFPROMA)
+      LOGICAL,INTENT(IN) :: LDAMLY
 !     OUTPUT:
       REAL,INTENT(OUT) :: PROW(KFPROMA,KFLDMAX)
 
@@ -210,19 +212,19 @@
 
         IF (KORR.EQ.1) THEN
           DO JFP=KST,KEND
-            PROW(JFP,KFLD) = PSCAL*
+            PROW(JFP,KFLD) = PSCAL(JFP)*
      &           (PLSM(JFP)*PROW(JFP,KFLD) + (1.-PLSM(JFP))*PTS(JFP))
           ENDDO
         ELSEIF (KORR.EQ.2) THEN
           DO JFP=KST,KEND
-            PROW(JFP,KFLD) = PSCAL*
+            PROW(JFP,KFLD) = PSCAL(JFP)*
      &                    MAX(0.,PROW(JFP,KFLD))*
      &                    PLSM(JFP)*MAX(0.,SIGN(1.,PTT-PTS(JFP)))
           ENDDO
         ELSEIF (KORR.EQ.3) THEN
           DO JFP=KST,KEND
             PROW(JFP,KFLD) = MIN(PMAX,MAX(PMIN,PROW(JFP,KFLD)))
-            PROW(JFP,KFLD) = PSCAL*
+            PROW(JFP,KFLD) = PSCAL(JFP)*
      &                (PLSM(JFP)*PROW(JFP,KFLD) + (1.-PLSM(JFP))*PMAX)
           ENDDO
         ELSEIF (KORR.EQ.4) THEN

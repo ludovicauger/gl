@@ -148,6 +148,8 @@
 ! precalcul de la matrice des interdistances (en evitant de multiplier
 ! les calculs grace au tableau IREPER).
 
+! etape 1: calcul de la partie superieure de la matrice
+!          (on ne calcule que si c'est la 1ere fois (IREPER=0))
       IX = 0
       DO J1VAR = 1 , JPNVY
         DO JSEX = 1 , KNSELS(J1VAR)
@@ -163,10 +165,6 @@
               ZLAT = ROBSAR(IADO+NCMLAT)
               ZLON = ROBSAR(IADO+NCMLON)
               ZDIST2(IY,IX) = CADIT2(ZLATX,ZLONX,ZLAT,ZLON)
-              ZDIST2(IX,IY) = ZDIST2(IY,IX)
-            ELSE
-              ZDIST2(IY,IX) = ZDIST2(IREPER(IY),IX)
-              ZDIST2(IX,IY) = ZDIST2(IY,IX)
             ENDIF
           ENDDO
           DO JJPRY = J1VAR+1 , JPNVY
@@ -177,14 +175,43 @@
                 ZLAT = ROBSAR(IADO+NCMLAT)
                 ZLON = ROBSAR(IADO+NCMLON)
                 ZDIST2(IY,IX) = CADIT2(ZLATX,ZLONX,ZLAT,ZLON)
-                ZDIST2(IX,IY) = ZDIST2(IY,IX)
-              ELSE
-                ZDIST2(IY,IX) = ZDIST2(IREPER(IY),IX)
-                ZDIST2(IX,IY) = ZDIST2(IY,IX)
               ENDIF
             ENDDO
           ENDDO
+        ENDDO
+      ENDDO
 
+! etape 2: mise a jour pour IREPER different de 0 et
+!          symetrisation de la matrice
+      IX = 0
+      DO J1VAR = 1 , JPNVY
+        DO JSEX = 1 , KNSELS(J1VAR)
+          IX = IX + 1
+          IY = IX
+!ocl novrec
+!DIR$ IVDEP
+          DO JSEY = JSEX+1 , KNSELS(J1VAR)
+            IY = IY + 1
+            IF (IREPER(IY).EQ.0) THEN
+               ZDIST2(IX,IY) = ZDIST2(IY,IX)
+            ELSE
+               ZDIST2(IY,IX) = ZDIST2(IREPER(IY),IX)
+               ZDIST2(IX,IY) = ZDIST2(IY,IX)
+            ENDIF
+          ENDDO
+          DO JJPRY = J1VAR+1 , JPNVY
+!ocl novrec
+!DIR$ IVDEP
+            DO JSEY = 1 , KNSELS(JJPRY)
+              IY = IY + 1
+              IF (IREPER(IY).EQ.0) THEN
+                 ZDIST2(IX,IY) = ZDIST2(IY,IX)
+              ELSE
+                 ZDIST2(IY,IX) = ZDIST2(IREPER(IY),IX)
+                 ZDIST2(IX,IY) = ZDIST2(IY,IX)
+              ENDIF
+            ENDDO
+          ENDDO
         ENDDO
       ENDDO
 

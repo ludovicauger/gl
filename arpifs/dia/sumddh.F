@@ -168,12 +168,16 @@
 
 !        CAS D'ALADIN.
 
-        IGUN=NDGUN
-        IGUX=NDGUX
-        ILUN=NDLUN
-        DO JGL=NDGSA,NDGEN
-          ILOEN(JGL)=NDLUX
-        ENDDO
+        IF (LMESSP) THEN
+           CALL ABOR1('DDH NOT READY FOR LELAM AND LMESSP')
+        ELSE
+           IGUN=NDGUN
+           IGUX=NDGUX
+           ILUN=NDLUN
+           DO JGL=NDGSA,NDGEN
+             ILOEN(JGL)=NDLUX
+           ENDDO
+        ENDIF
       ELSE
 
 !        CAS D'ARPEGE.

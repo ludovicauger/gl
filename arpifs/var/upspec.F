@@ -41,11 +41,12 @@
 !        Modified : 96-01-29 M.Fisher - Allow NTLPEC2.ne.NSPEC2
 !     J-N Thepaut : 95-08-29 (update spectral array via fullpos)
 !     E Andersson : 96-04-29 LARCHFP for ECMWF use
+!     L.Dragulanescu : 97-05-05 ALADIN 3DVAR
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEV    ,NSPEC2
+      USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
       USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NSTART   ,LOBSC1
+      USE YOMCT0   , ONLY : NSTART   ,LOBSC1  ,LELAM
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCT3   , ONLY : NSTEP
       USE YOMNMIA  , ONLY : NITNMI
@@ -55,6 +56,7 @@
      &            SPSP     ,SPOR
       USE YOMVFP   , ONLY : LARCHFP
       USE YOMRINC  , ONLY : NTLPEC2
+      USE YEMSP    , ONLY : SPUB     ,SPVB
 
       IMPLICIT LOGICAL(L)
 
@@ -62,7 +64,7 @@
 #include "suspec.h"
       END INTERFACE  
 
-      REAL :: ZSPUB(1:NFLEV), ZSPVB(1:NFLEV)
+      REAL :: ZSPUB(1:NFLEVG), ZSPVB(1:NFLEVG)
 
 !      -----------------------------------------------------------
 
@@ -92,10 +94,22 @@
         ENDIF
       ELSE
         IF(LARCHFP) THEN
-          LLINOR=.TRUE.
-          LLSPOR=.FALSE.
-          CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,
+          IF (LELAM) THEN
+            LLFIRST=.TRUE.
+            LLINOR =.TRUE.
+            LLSPOR=.FALSE.
+            CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,
+     &        SPSV,SPSP,SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)
+            DO JLEV = 1, NFLEVG
+              SPUB(JLEV) = ZSPUB(JLEV)
+              SPVB(JLEV) = ZSPVB(JLEV)
+            ENDDO
+          ELSE    
+            LLINOR=.TRUE.
+            LLSPOR=.FALSE.
+            CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,
      &                SPOR,SPSPD,SPSVD,ZSPUB,ZSPVB,LLINOR,LLSPOR)
+          ENDIF
         ELSE
           CALL STEPO('B00000000')
         ENDIF

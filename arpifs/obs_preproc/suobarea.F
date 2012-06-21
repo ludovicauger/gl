@@ -29,20 +29,23 @@
 !     E.Andersson 961017 : TOVS data usage managed through blacklist
 !     E.Andersson 970108 : Prepare for RTOVS
 !     E.Andersson 970214 : Additional SATOB sat id numbers
+!     JN.Thepaut  971113 : Setup for CANARI
+!     R.Randriamampianina: 970417 : 3DVAR ALADIN
 
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULOUT   ,NULERR
       USE YOMCST   , ONLY : RTT
-      USE YOMANCS  , ONLY : RDEGREES
-      USE YOMCT0   , ONLY : NCONF    ,LSIMUL   ,LSCREEN
+      USE YOMANCS  , ONLY : RDEGREES ,RMDI
+      USE YOMCT0   , ONLY : NCONF    ,LSIMUL   ,LSCREEN  ,LELAM    ,
+     &            LCANARI
       USE YOMCT0B  , ONLY : LECMWF
       USE YOMCOCTP , ONLY : NSATOB   ,NSATEM   ,NSTMCD   ,NGTHR1   ,
      &            NGTHR2   ,NSSMI
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
       USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCMSID   ,NCMLAT   ,
      &            NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,NRETTBP  ,
-     &            NRETTOC  ,NARETBP  ,NARETOC
+     &            NRETTOC  ,NARETBP  ,NARETOC  ,NCMTLA
       USE YOMCTOBS , ONLY : ECLSMA
       USE YOMTVRAD , ONLY : CIDSAT   ,CIDSATS
       USE YOMMVO   , ONLY : GSSTS
@@ -61,7 +64,7 @@
 !*       1. INITIALIZE
 !*          ----------
 
-!      IF ( LCANARI) RETURN
+       IF ( LCANARI) NSLOTNO=1
 
 !*       1.1   30 degrees in radiance. Melting of sea-ice.
       I20DEG=2000
@@ -83,6 +86,7 @@
       IOFFTOT = NTSLTOBOFF(NTSLOTNO)
       OBS_LOOP: DO JOBS = IOFFTOT+1,IOFFTOT+IOBTOT
         ICURPO = MOBPNT(JOBS)
+        IF (.NOT.LELAM.OR.ROBSAR(ICURPO+NCMTLA).NE.RMDI) THEN
 
 !*          2.1.1 CHECK IF AREA ALREADY DEFINED (FOR REUSED OBS. FLES)
 
@@ -90,21 +94,20 @@
 !            preob-verification-mode (postprocessor of cmafiles). Therefore
 !                                     reestablish the satellite identifiers.
 
-        ICMOCH   = INTREA(ROBSAR(ICURPO+NCMOCH))
-        IAREAAUX = IBITS(ICMOCH, NARETBP, NARETOC )
-        ICDTYPE  = IBITS(ICMOCH, NCDTBP , NCDTOC )
-        ITYPE    = INTREA(ROBSAR(ICURPO+NCMOTP))
-        LLTOVS   = ITYPE.EQ.NSATEM .AND. ICDTYPE.NE.NSSMI
+          ICMOCH   = INTREA(ROBSAR(ICURPO+NCMOCH))
+          IAREAAUX = IBITS(ICMOCH, NARETBP, NARETOC )
+          ICDTYPE  = IBITS(ICMOCH, NCDTBP , NCDTOC )
+          ITYPE    = INTREA(ROBSAR(ICURPO+NCMOTP))
+          LLTOVS   = ITYPE.EQ.NSATEM .AND. ICDTYPE.NE.NSSMI
 
-        IF(IAREAAUX.NE.0 .AND. .NOT. LSIMUL) THEN
-          IF ( LECMWF .OR. NCONF.EQ.131 .OR.
-     &     ( ITYPE.NE.NSATEM .AND. ITYPE.NE.NSATOB ) ) THEN
-            IAREAD = IAREAD + 1
-            IF(.NOT.LLTOVS) CYCLE OBS_LOOP
+          IF(IAREAAUX.NE.0 .AND. .NOT. LSIMUL) THEN
+            IF ( LECMWF ) THEN
+              IAREAD = IAREAD + 1
+              IF(.NOT.LLTOVS) CYCLE OBS_LOOP
+            ENDIF
           ENDIF
-        ENDIF
 
-        CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
+          CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
 
 !*   SATOB
 !    IAREA=1 : METEOSAT
@@ -236,6 +239,7 @@
 
 !*          2.5   NEXT REPORT
 
+        ENDIF
       ENDDO OBS_LOOP
 
 !     -------------------------------------------------------------

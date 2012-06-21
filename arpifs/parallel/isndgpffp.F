@@ -46,52 +46,44 @@
       USE YOMMP    , ONLY : NPRCIDS  ,NUMPROCFP
       USE YOMTAG   , ONLY : MTAGDISTGP
       USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB   ,LMESSP
+      USE YOMCT0   , ONLY : NPROC    ,NPROCA   ,NPROCB
       USE YOMFPG   , ONLY : NFPLEV   ,NFPRGPG  ,NFPRGPLX
 
       IMPLICIT LOGICAL (L)
 
       REAL PSND (NFPRGPG)
       REAL PFLD (NFPRGPLX)    
-      INTEGER IOFF(NPROCA+1)
-
-      IF( NPROCB.GT.1 ) THEN
-        CALL ABOR1(' ISNDGPFFP: NPROCB.GT.1 NOT CODED ...')
-      ENDIF
-
-      IOFF(1)=1
-      IF(.NOT.LMESSP) THEN
-        IOFF(2)=NFPRGPG+1
-      ELSE
-        DO JA=1,NPROCA
-          ILOFF=0
-          DO JJ=1,NFPRGPG
-            ILOFF=ILOFF+1
-            IF( NUMPROCFP(JJ).EQ.JA ) THEN
-              IOFF(JA+1)=ILOFF+1
-            ENDIF
-          ENDDO
-        ENDDO
-      ENDIF
 
       DO JB=1,NPROCB
         DO JA=1,NPROCA
 
-          ILEN=IOFF(JA+1)-IOFF(JA)
-          DO J=1,ILEN
-            PFLD(J)=PSND(IOFF(JA)+J-1)
-          ENDDO
-          
-          IF( ILEN.GT.0 )THEN
+          IF( NPROC.GT.1 )THEN
+
             ISND =(JB-1)*NPROCA + JA
             ITAG=MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NPROC+ISND
-            IF( NPROC.GT.1 )THEN
+
+            ILEN=0
+            DO JJ=1,NFPRGPG
+              IF( NUMPROCFP(JJ).EQ.ISND ) THEN
+                ILEN=ILEN+1
+                PFLD(ILEN)=PSND(JJ)
+              ENDIF
+            ENDDO
+
+            IF( ILEN.GT.0 )THEN
               CALL MPE_SEND(PFLD,ILEN,MREALT,NPRCIDS(ISND),
      &                      ITAG,0,0,0,IERR)
               IF( IERR.LT.0 )THEN
                 CALL ABOR1(' ISNDGPFFP:ERROR IN MPE_SEND')
               ENDIF
             ENDIF
+
+          ELSE
+
+            DO JJ=1,NFPRGPG
+              PFLD(JJ)=PSND(JJ)
+            ENDDO
+
           ENDIF
 
         ENDDO

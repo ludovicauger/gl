@@ -73,7 +73,7 @@
       IMPLICIT LOGICAL(L)
 
 !     ------------------------------------------------------------------
-      CHARACTER*8 CDATM
+      CHARACTER*(*) CDATM
       REAL PRPRES(KPROMA,KLEVP),PLNPRES(KPROMA,KLEVP)
      &    ,PSTT(KPROMA,KLEVP)
      &    ,PSTFI(KPROMA,KLEVP)

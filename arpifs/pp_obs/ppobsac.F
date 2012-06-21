@@ -34,7 +34,7 @@
 
 !**   METHOD : CALL TO AN APPROPRIATE POST-PROCESSING ROUTINE
 !     ------
-!**   EXTERNALS : AMHMT  AMSOL
+!**   EXTERNALS : ACHMT  ACSOL
 !     ---------
 !     MODIFIED 
 !     --------
@@ -105,6 +105,7 @@
       REAL ZQI(NMXLEN,NFLEVG),    ZQL(NMXLEN,NFLEVG)
       REAL ZZ0(NMXLEN),          ZZ0H(NMXLEN) 
       REAL ZSNS(NMXLEN),         ZWP(NMXLEN)
+      REAL ZWPI(NMXLEN)
       REAL ZTS(NMXLEN),          ZVEG(NMXLEN)
       REAL ZWS(NMXLEN),          ZITM(NMXLEN)
       REAL ZPHIF(NMXLEN,NFLEVG),  ZPHIH(NMXLEN,0:NFLEVG)
@@ -121,7 +122,7 @@
       REAL ZHQ(NMXLEN),          ZHU(NMXLEN)
       REAL ZQS(NMXLEN),          ZQSATS(NMXLEN)
       REAL ZRHCLS(NMXLEN),       ZRS(NMXLEN)
-      REAL ZSTAB(NMXLEN),        ZGZZ(NMXLEN)
+      REAL ZSTAB(NMXLEN)
       REAL ZXDROV(NMXLEN),       ZXHROV(NMXLEN)
 
       REAL ZARG  (NMXLEN), ZSAB  (NMXLEN)
@@ -182,11 +183,12 @@
           ZHV(JROF)  = ECHV (IPOSM)
           IF (LLDZ0H) ZZ0H(JROF) = ECZ0H(IPOSM)
         ENDDO
-        CALL AMSOL(IST,IEND,NMXLEN,2,
-     &   ZARG,ZD2,ZGZ0F,ZGZ0R,ZITM,ZIVEG,
-     &   ZRHONS,ZSAB,ZSNS,ZTS,ZVEG,ZWP,ZWS,LLDHMT,
-     &   ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
-     &   ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT)
+        CALL ACSOL(IST,IEND,NMXLEN,
+     &             ZARG,ZD2,ZGZ0F,ZGZ0R,ZITM,ZIVEG,
+     &             ZRHONS,ZSAB,ZSNS,ZTS,ZVEG,ZWP,ZWPI,ZWS,
+     &             LLDHMT,
+     &             ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,
+     &             ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,'ACSOL  ')
       ENDIF
 
 !**---------------------------------------------------------------------
@@ -194,14 +196,14 @@
 !**        ------------------------------------------------------
 !**
 
-      CALL AMHMT(IST,IEND,NMXLEN,0,NFLEV,2,
+      CALL ACHMT(IST,IEND,NMXLEN,0,NFLEV,
      &           ZPHIH,ZPHIF,PRESH5,PRESF5,ZCP,PQF5(1,1),ZR,PTF5(1,1),
      &           PUF5(1,1),PVF5(1,1),ZDPHIT,ZDPHIV,ZZ0,ZZ0H,ZGZ0R,
      &           ZHV,ZITM,ZNEIJG,ZNEIJV,ZSNS,ZTS,ZVEG,ZWFC,ZWS,
      &           LLDCLS,LLDHMT,LLDZ0H,
      &           ZNBVNO,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,
-     &           ZGZZ,ZGZ0,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,
-     &           ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZVEG,ZXDROV,ZXHROV)
+     &           ZGZ0,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,
+     &           ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZVEG,ZXDROV,ZXHROV,'ACHMT  ')
 
 !**---------------------------------------------------------------------
 !**  - 3 - Stockage/initialisation des champs diagnostics

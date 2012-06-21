@@ -46,12 +46,14 @@
 !        94-10-10 M. Hamrud    Multitasking diagnostics
 !        96-05-05 L. Isaksen   Adapted for Message Passing
 !        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
+!        97-05    G. Gregoric and S. Issara    3DVAR ALADIN
 
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
       USE YOMJG    , ONLY : LSPFCE   ,LJBENER  ,NGEOCOR
-      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH
+      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMLTTH   ,LELAM  ,
+     &          NCONF
       USE YOMLUN   , ONLY : NULDILA  ,NULCONT
       USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
@@ -68,11 +70,16 @@
 !*          AND VERTICAL PROJECTIONS (OPTIONAL)
 !*          -----------------------------------
 
-      IF (.NOT.LJBENER) THEN
-        IF (LSPFCE) THEN
-          CALL JGNRSI(LDTOUQ)
-        ELSE
-          CALL STEPOAD('0AA00XAG0')
+      IF (NCONF .EQ. 131 .AND. LELAM) THEN
+        CALL JGNRSI(LDTOUQ)
+!!        CALL EJGALFA(LDTOUQ)
+      ELSE
+        IF (.NOT.LJBENER) THEN
+          IF (LSPFCE) THEN
+            CALL JGNRSI(LDTOUQ)
+          ELSE
+            CALL STEPOAD('0AA00XAG0')
+          ENDIF
         ENDIF
       ENDIF
 

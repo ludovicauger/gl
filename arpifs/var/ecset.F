@@ -32,18 +32,21 @@
 !        D. Vasiljevic : 91-02-10
 !        M. Hamrud     : 95-09-18 New CMA format
 !     E.Andersson 960201 : Incorporating Scat under SURFACEO
+!     R. Randriamampianina: 97-04-17 ALADIN 3DVAR
 
 !     ------------------------------------------------------------------
 
       USE YOMLUN   , ONLY : NULERR
       USE YOMDIMO  , ONLY : NMXSET   ,NMXLEN
       USE YOMCMA   , ONLY : NMXOTP
+      USE YOMCT0   , ONLY : LELAM
       USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
       USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB   ,NSETOT
       USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
      &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,
      &            NRARAD
-      USE YOMCMHDR , ONLY : NCMOTP
+      USE YOMCMHDR , ONLY : NCMOTP   ,NCMTLA
+      USE YOMANCS  , ONLY : RMDI
 
       IMPLICIT LOGICAL (L)
 
@@ -79,27 +82,33 @@
 
         ISETP = 0
         DO JOBS=1,KOBTOT
-          IF(IOTP(JOBS).EQ.ITYP) THEN
-            IOBS = KOFFTOT+JOBS
-            IF(ISETP+1.LE.NMXLEN) THEN
-              ISETP = ISETP+1
-              MABNOB(ISETP,ISET) = IOBS
-            ELSE
-              MLNSET(ISET) = NMXLEN
-              MTYPOB(ISET) = ITYP
-              ISET = ISET + 1
+          IF (LELAM) THEN
+            IOBS=KOFFTOT+JOBS
+            ICURPO= MOBPNT(IOBS)
+          ENDIF
+          IF(.NOT.LELAM.OR.ROBSAR(ICURPO+NCMTLA).NE.RMDI) THEN
+            IF(IOTP(JOBS).EQ.ITYP) THEN
+              IOBS = KOFFTOT+JOBS
+              IF(ISETP+1.LE.NMXLEN) THEN
+                ISETP = ISETP+1
+                MABNOB(ISETP,ISET) = IOBS
+              ELSE
+                MLNSET(ISET) = NMXLEN
+                MTYPOB(ISET) = ITYP
+                ISET = ISET + 1
 
 !   CHECK THAT DIMENSION NMXSET IS SUFFICIENT
-              IF(ISET.GT.NMXSET) THEN
-                WRITE(NULERR,'(A)')
-     &          ' TOO MANY OBSERVATIONS, INCREASE NMXSET IN YOMOBSET'
-                CALL ABOR1('ECSET: ABOR1 CALLED')
-              ENDIF
+                IF(ISET.GT.NMXSET) THEN
+                  WRITE(NULERR,'(A)')
+     &            ' TOO MANY OBSERVATIONS, INCREASE NMXSET IN YOMOBSET'
+                  CALL ABOR1('ECSET: ABOR1 CALLED')
+                ENDIF
 
-              ISETP = 1
-              MABNOB(ISETP,ISET) = IOBS
-            ENDIF 
-          ENDIF   
+                ISETP = 1
+                MABNOB(ISETP,ISET) = IOBS
+              ENDIF
+            ENDIF
+          ENDIF    
         ENDDO
         IF(ISETP.NE.0) THEN
           MLNSET(ISET) = ISETP

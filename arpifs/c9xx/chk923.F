@@ -17,7 +17,7 @@
 !**   INTERFACE
 !     ---------
 
-!     CALL CHK923(KNUM) (called by INCLI4 or INCLI5)
+!     CALL CHK923(KNUM) (called by INCLI4 or INCLI5 or INCLI6)
 
 !     METHOD
 !     ------
@@ -36,6 +36,9 @@
 
 !     MODIFICATIONS
 !     -------------
+!     D. Giard 97-10-16 SURFZ0VEG.FOIS.G already in clim. ARPEGE files
+!     D. Giard 97-11-21 SURFEPAI.SOL.MAX in ARPEGE files
+
 #endif
       IMPLICIT LOGICAL(L)
 #ifdef DOC
@@ -44,14 +47,14 @@
 ! JPNCLI : number of monthly climatological fields (relaxation values)
 ! JPNVAR : number of monthly climatological fields (surface characteristics)
 #endif
-      PARAMETER(JPTYVE=4,JPNFIX=8,JPNCLI=7,JPNVAR=6) 
+      PARAMETER(JPTYVE=4,JPNFIX=9,JPNCLI=7,JPNVAR=7) 
       PARAMETER(JPNTOT=JPNFIX+JPNCLI+JPNVAR) 
 
 !#include "yomleg.h"
 
-      REAL ZRES((NDGL+2)*NDLON,0:JPNTOT),ZS(JPNTOT,JPTYVE,4)
+      REAL ZRES((NDGL+2)*NDLON,JPNTOT),ZS(JPNTOT,JPTYVE,4)
       INTEGER IPTS(JPTYVE)
-      CHARACTER CLPREF(0:JPNTOT)*4,CLSUFF(0:JPNTOT)*12
+      CHARACTER CLPREF(JPNTOT)*4,CLSUFF(JPNTOT)*12
 !     CHARACTER CLNOMC*16,CLNOMF*10
 
 !     ------------------------------------------------------------------
@@ -103,16 +106,16 @@
         CLPREF(JPNFIX+J+1)='RELA'
       ENDDO
 ! computed by INCLI1
-      CLSUFF(0)='PROP.TERRE  '
-      CLSUFF(1)='Z0REL.FOIS.G'
+      CLSUFF(1)='PROP.TERRE  '
 ! computed by INCLI2
       CLSUFF(2)='IND.VEG.DOMI'
       CLSUFF(3)='ALBEDO.COMPL'
       CLSUFF(4)='EMISSIVITE  '
-      CLSUFF(5)='EPAIS.SOL   '
+      CLSUFF(5)='EPAI.SOL.MAX'
       CLSUFF(6)='PROP.ARGILE '
       CLSUFF(7)='PROP.SABLE  '
       CLSUFF(8)='PROP.VEG.MAX'
+      CLSUFF(9)='EPAIS.SOL   '
 ! computed by INCLI3
       CLSUFF(JPNFIX+1)='TEMPERATURE '
       CLSUFF(JPNFIX+2)='TEMPERATURE '
@@ -128,8 +131,9 @@
       CLSUFF(JPNFIX+JPNCLI+4)='IND.FOLIAIRE'
       CLSUFF(JPNFIX+JPNCLI+5)='RESI.STO.MIN'
       CLSUFF(JPNFIX+JPNCLI+6)='GZ0.THERM   '
+      CLSUFF(JPNFIX+JPNCLI+7)='Z0VEG.FOIS.G'
 
-      DO J=0,JPNTOT
+      DO J=1,JPNTOT
         CALL FACILE(IREP,KNUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),LLCOSP)
       ENDDO
 
@@ -149,7 +153,7 @@
           IV=NINT(ZRES(I,2))
 !  fraction of vegetation over land
           IF (IV.GT.2) THEN
-            ZLND=MAX(ZEPS,ZRES(I,0))
+            ZLND=MAX(ZEPS,ZRES(I,1))
             ZRES(I,IVX)=MIN(1.,ZRES(I,IVX)/ZLND)
             ZRES(I,IVG)=MIN(1.,ZRES(I,IVG)/ZLND)
           ENDIF
@@ -165,14 +169,8 @@
                 ZS(JF,JT,4)= ZS(JF,JT,4) + ZRES(I,JF)**2
               ENDDO
 !C  fraction of desert
-              IF (ZRES(I,JPNFIX+JPNCLI+1).LT.SVEG) ZS(2,JT,3)=ZS(2,JT,
-     &         3)+1.
-!C  part of g*roughness length due to vegetation
-              ZR=SQRT(MAX(0.,ZRES(I,JPNFIX+JPNCLI+2)**2 - ZRES(I,1)**2))
-              ZS(1,JT,1)= MIN(ZS(1,JT,1),ZR)
-              ZS(1,JT,2)= MAX(ZS(1,JT,2),ZR)
-              ZS(1,JT,3)= ZS(1,JT,3) + ZR
-              ZS(1,JT,4)= ZS(1,JT,4) + ZR**2
+              IF (ZRES(I,JPNFIX+JPNCLI+1).LT.SVEG)
+     &          ZS(2,JT,3)=ZS(2,JT,3)+1.
             ENDIF
           ENDDO
         ENDDO
@@ -182,10 +180,11 @@
       IPT=0
       DO JT=1,JPTYVE
         IPT=IPT+IPTS(JT)
-        DO JF=1,JPNTOT
+        ZS(2,JT,3)= ZS(2,JT,3)/MAX(1,IPTS(JT))
+        DO JF=3,JPNTOT
           ZS(JF,JT,3)= ZS(JF,JT,3)/MAX(1,IPTS(JT))
-          ZS(JF,JT,4)= SQRT(MAX(0.,
-     &     ZS(JF,JT,4)/MAX(1,IPTS(JT)) - ZS(JF,JT,3)**2 ))
+          ZS(JF,JT,4)= 
+     &      SQRT(MAX(0.,ZS(JF,JT,4)/MAX(1,IPTS(JT)) - ZS(JF,JT,3)**2 ))
         ENDDO
       ENDDO
       IPT=MAX(1,IPT)
@@ -196,11 +195,9 @@
 !     4. WRITE RESULTS.
 !     -----------------
 
-      CLSUFF(1)='Z0VEG.FOIS.G'
       WRITE(NULOUT,FMT=411)
       DO JT=1,JPTYVE
         WRITE(NULOUT,FMT=412) JT,IPTS(JT),IPT,ZS(2,JT,3)
-        WRITE(NULOUT,FMT=413) CLPREF(1),CLSUFF(1),(ZS(1,JT,JS),JS=1,4)
         DO J=3,JPNTOT
           WRITE(NULOUT,FMT=413) CLPREF(J),CLSUFF(J),(ZS(J,JT,JS),JS=1,4)
         ENDDO

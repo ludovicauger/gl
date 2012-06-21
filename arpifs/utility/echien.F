@@ -51,11 +51,12 @@
 !        KNUM          ...   Number of logical unit to be assigned
 !        PEPS          ...   Precision of the tests on real variables
 !        KINF          ...   Key:
-!                            -1 ==> Minimum checks for climate file
-!                            and call abort; if O.K. it
-!                            gives back LDFICP
-!                            0 ==> Check and call abort; if O.K. it
-!                            gives back LDFICP
+!                            -1 ==> Checks for climate file
+!                            and call abort at "warning" mismatch.
+!                            0 ==> Checks for all files 
+!                            and call abort at "warning" mismatch.
+!                            -2 ==> Checks for all files
+!                            and call abort at "fatal" mismatch.
 !                            1 ==> Simply gives back full information
 !        KULOUT        ...   Output file unit
 !   -----------------------------------------------------------------
@@ -99,6 +100,11 @@
 !           if at least one of the two geometry is fully gridpoint)
 !        Modification : 96-04-03  R El Khatib (Test on truncation only
 !                       when both geometries are spectral)
+!        Modification : 97-07-17  R El Khatib (Remove test on NSOTRP since
+!          all actual four corners are controlled)                    
+!        Modification : 97-07-22  R El Khatib (Deep cleanup+KINF=-2/-3)
+!        Modification : 97-09-17  R El Khatib + J.-F. Estrade (Bugfix on 
+!                                 arrays  dimensionnings)
 !     ------------------------------------------------------------------
 
       USE YOMCST   , ONLY : RPI
@@ -107,329 +113,333 @@
 !     ------------------------------------------------------------------
 
 
+
+
+      PARAMETER(JPMXXLEV=100,JPMXXLAT=322)
+      PARAMETER(JPXGEO=18, JPXPAH=8,JPXIND=1)
       CHARACTER*16 CDNAMC*16
 
-      INTEGER KNLOPA((KDGL+1)/2),KNOZPA((KDGL+1)/2)
-
-      REAL PVALH(0:KFLEV),PVBH(0:KFLEV)
-      REAL PSINLA((KDGL+1)/2)
+      INTEGER KNLOPA(JPXPAH),KNOZPA(JPXIND)
+      REAL PVALH(0:KFLEV),PVBH(0:KFLEV),PSINLA(JPXGEO)
 
 !* Local arrays:
 
-      INTEGER INLOPA(322),INOZPA(322)
-
-      REAL    ZVALH(0:100),ZVBH(0:100)
-      REAL    ZSINLA(322)
+      INTEGER INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
+      REAL    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
+      REAL    ZSINLA(JPMXXLAT)
 
 !     ------------------------------------------------------------------
 
-!*       1.    Initialize the job.
-!              -------------------
 
+!*       1.    Read file characteristics
+!              -------------------------
 
       WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
+      CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
+     &            INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,
+     &            ZVBH,.FALSE.)
 
 !     ------------------------------------------------------------------
 
-!*       2.    Attach the original file and read its characteristics
-!              -----------------------------------------------------
 
+!*       2.    Preliminary test
+!              ----------------
 
-      CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,
-     & ITRONC,INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,
-     & ZVBH,.FALSE.)
-
-!              Test - Climate file or not
-
-      IF(CDNAMC.EQ.'Const.Clim.Surfa') THEN
-        LLCLIM = .TRUE.
+      IF(ITYPTR.GE.0) THEN
+        WRITE(KULOUT,*) 'YOU ARE USING A FILE ARPEGE ',
+     &                  'WHILE THE MODEL EXPECTS A FILE ALADIN'
+        CALL ABOR1('ECHIEN: ABOR1 CALLED')
       ELSE
-        LLCLIM = .FALSE.
+        ITYPTR = - ITYPTR
+        LLMAP=ZCODIL.GE.0.
       ENDIF
-!     ------------------------------------------------------------------
+
+
+
+      IF((KINF.EQ.0).OR.(KINF.EQ.-1).OR.
+     &   (KINF.EQ.-2).OR.(KINF.EQ.-3)) THEN
+
 
 !*       3.    Checklist
 !              ---------
 
+        Z2PI = 2.*RPI
+        IERR=0
 
-      IF((KINF.EQ.0).OR.(KINF.EQ.-1)) THEN
+!*      3.1  Spectral dimensions
 
-
-!*       3.1  Dimension of working arrays
-
-        IF(ITYPTR.GE.0) THEN
-          WRITE(KULOUT,*) ' THIS IS NOT A LAM FILE ! '
-          CALL ABOR1('ECHIEN: ABOR1 CALLED')
+        IF(INLOPA(2).EQ.1.AND.KNLOPA(2).EQ.1) THEN 
+          IF(ITRONC.NE.KTRONC) THEN
+            WRITE(KULOUT,*) ' TRUNCATION NSMAX MISMATCH : '
+     &      ,'FILE = ',ITRONC, ' ; ARGUMENT = ',KTRONC
+            IERR=1
+          ENDIF
+          IF(ITYPTR.NE.KTYPTR) THEN
+            WRITE(KULOUT,*) ' TRUNCATION NMSMAX MISMATCH : '
+     &      ,'FILE = ',ITYPTR, ' ; ARGUMENT = ',KTYPTR
+            IERR=1
+          ENDIF
         ENDIF
-        ITYPTR = - ITYPTR
-        IF(ITRONC.NE.KTRONC) THEN
-          IF(INLOPA(2).EQ.1.AND.KNLOPA(2).EQ.1) THEN
-            WRITE(KULOUT,*) ' TRUNCATION NSMAX IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ITRONC, KTRONC
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+        IF ((INLOPA(2).NE.0.AND.KNLOPA(2).NE.0).OR.
+     &      (.NOT.LLMAP.AND..NOT.LDMAP)) THEN
+          IF(INXLON.NE.KNXLON) THEN
+            WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH : '
+     &      ,'FILE = ',INXLON, ' ; ARGUMENT = ',KNXLON
+            IERR=1
           ENDIF
-        ELSEIF(ITYPTR.NE.KTYPTR) THEN
-          IF(INLOPA(2).EQ.1.AND.KNLOPA(2).EQ.1) THEN
-            WRITE(KULOUT,*) ' TRUNCATION NMSMAX IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ITYPTR, KTYPTR
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          IF(INLATI.NE.KDGL) THEN
+            WRITE(KULOUT,*) ' NUMBER OF LATITUDES MISMATCH : '
+     &      ,'FILE = ',INLATI, ' ; ARGUMENT = ',KDGL
+            IERR=1
           ENDIF
-        ELSEIF(INIVER.NE.KFLEV) THEN
-          IF (KINF.EQ.0) THEN
-            WRITE(KULOUT,*) ' NUMBER OF LEVELS IS NOT THE SAME ! '
-            WRITE(KULOUT,*) INIVER, KFLEV
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
-          ENDIF
-        ELSEIF(INXLON.NE.KNXLON) THEN
-          WRITE(KULOUT,*)
-     &     ' MAXIMUM NUMBER OF X-POINTS IS NOT THE SAME ! '
-          WRITE(KULOUT,*) INXLON, KNXLON
-          CALL ABOR1('ECHIEN: ABOR1 CALLED')
-        ELSEIF(INLATI.NE.KDGL) THEN
-          WRITE(KULOUT,*)
-     &     ' MAXIMUM NUMBER OF Y-POINTS IS NOT THE SAME ! '
-          WRITE(KULOUT,*) INLATI, KDGL
-          CALL ABOR1('ECHIEN: ABOR1 CALLED')
         ENDIF
 
-!*       3.2  Geometry of ALADIN and Domain CHaracteristics
 
+!*      3.3  Horizontal geometry
 
-!               Horizontal Geometry
+        IF((LDMAP.AND..NOT.LLMAP).OR.(LLMAP.AND..NOT.LDMAP)) THEN
 
-        IF(LDMAP) THEN
-          IF(ZCODIL.LT.0) THEN
-            WRITE(KULOUT,*) ' YOU READ AN EXPERIMENTAL FILE !'
-            WRITE(KULOUT,*) ' INCONSISTENT WITH LMAP = ',LDMAP
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
-          ENDIF
-          IROTEQ1 = NINT(ZSINLA(1))
-          IROTEQ2 = NINT(PSINLA(1))
-          IF(IROTEQ1.NE.IROTEQ2) THEN
-            WRITE(KULOUT,*) ' OPTION NROTEQ IS NOT THE SAME !'
-     &       ,IROTEQ1, IROTEQ2
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          WRITE(KULOUT,*) ' HORIZONTAL REPRESENTATION LMAP MISMATCH : '
+     &    ,'FILE = ',LLMAP, ' ; ARGUMENT = ',LDMAP
+          IERR=1
+
+        ELSEIF(LLMAP.AND.LDMAP) THEN
+
+          IF(NINT(ZSINLA(1)).NE.NINT(PSINLA(1))) THEN
+            WRITE(KULOUT,*) ' ROTATION PARAMETER MISMATCH : '
+     &      ,'FILE = ',NINT(ZSINLA(1)), ' ; ARGUMENT = ',NINT(PSINLA(1))
+            IERR=1
           ENDIF
 
-          Z2PI = 2.*RPI
           ZDIFF=ABS(MOD(ZSINLA(2)-PSINLA(2),Z2PI))
-          ZDIFF2 = ABS(ZDIFF - Z2PI)
-          ZEPS=ABS(0.5*(ZSINLA(2)+PSINLA(2))*PEPS)
-          IF(ZDIFF.GT.ZEPS.AND.ZDIFF2.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LONGITUDE ELONR IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELONR : ', ZSINLA(2), PSINLA(2)
+          IF(ZDIFF.GT.PEPS.AND.(Z2PI-ZDIFF).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' ROTATION REFERENCE LONGITUDE MISMATCH : '
+     &      ,'FILE = ',ZSINLA(2), ' ; ARGUMENT = ',PSINLA(2)
             CALL ABOR1('ECHIEN: ABOR1 CALLED')
+            IERR=1
           ENDIF
 
-          ZDIFF=ABS(ZSINLA(3)-PSINLA(3))
-          ZEPS=ABS(0.5*(ZSINLA(3)+PSINLA(3))*PEPS)
-          IF(ZDIFF.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LATITUDE  ELATR IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELATR : ', ZSINLA(3), PSINLA(3)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          IF(ABS(ZSINLA(3)-PSINLA(3)).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' ROTATION REFERENCE LATITUDE MISMATCH : '
+     &      ,'FILE = ',ZSINLA(3), ' ; ARGUMENT = ',PSINLA(3)
+            IERR=1
           ENDIF
 
           ZDIFF=ABS(MOD(ZSLAPO-PBETA,Z2PI))
-          ZDIFF2 = ABS(ZDIFF - Z2PI)
-          ZEPS=ABS(0.5*(ZSLAPO+PBETA)*PEPS)
-          IF(ZDIFF.GT.ZEPS.AND.ZDIFF2.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' EBETA ANGLE IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' EBETA : ', ZSLAPO, PBETA
+          IF(ZDIFF.GT.PEPS.AND.(Z2PI-ZDIFF).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' EBETA ANGLE MISMATCH : '
+     &      ,'FILE = ',ZSLAPO, ' ; ARGUMENT = ',PBETA
             CALL ABOR1('ECHIEN: ABOR1 CALLED')
+            IERR=1
           ENDIF
 
           ZDIFF=ABS(MOD(ZSINLA(4)-PSINLA(4),Z2PI))
-          ZDIFF2 = ABS(ZDIFF - Z2PI)
-          ZEPS=ABS(0.5*(ZSINLA(4)+PSINLA(4))*PEPS)
-          IF(ZDIFF.GT.ZEPS.AND.ZDIFF2.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LONGITUDE ELON1 IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELON1 : ', ZSINLA(4), PSINLA(4)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          IF(ZDIFF.GT.PEPS.AND.(Z2PI-ZDIFF).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' SOUTH WEST LONGITUDE MISMATCH : '
+     &      ,'FILE = ',ZSINLA(4), ' ; ARGUMENT = ',PSINLA(4)
+            IERR=1
           ENDIF
 
-          ZDIFF=ABS(ZSINLA(5)-PSINLA(5))
-          ZEPS=ABS(0.5*(ZSINLA(5)+PSINLA(5))*PEPS)
-          IF(ZDIFF.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LATITUDE  ELAT1 IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELAT1 : ', ZSINLA(5), PSINLA(5)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          IF(ABS(ZSINLA(5)-PSINLA(5)).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' SOUTH WEST LATITUDE MISMATCH : '
+     &      ,'FILE = ',ZSINLA(5), ' ; ARGUMENT = ',PSINLA(5)
+            IERR=1
           ENDIF
 
           ZDIFF=ABS(MOD(ZSINLA(6)-PSINLA(6),Z2PI))
-          ZDIFF2 = ABS(ZDIFF - Z2PI)
-          ZEPS=ABS(0.5*(ZSINLA(6)+PSINLA(6))*PEPS)
-          IF(ZDIFF.GT.ZEPS.AND.ZDIFF2.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LONGITUDE ELON2 IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELON2 : ', ZSINLA(6), PSINLA(6)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          IF(ZDIFF.GT.PEPS.AND.(Z2PI-ZDIFF).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' NORTH EAST LONGITUDE MISMATCH : '
+     &      ,'FILE = ',ZSINLA(6), ' ; ARGUMENT = ',PSINLA(6)
+            IERR=1
           ENDIF
 
-          ZDIFF=ABS(ZSINLA(7)-PSINLA(7))
-          ZEPS=ABS(0.5*(ZSINLA(7)+PSINLA(7))*PEPS)
-          IF(ZDIFF.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LATITUDE  ELAT2 IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELAT2 : ', ZSINLA(7), PSINLA(7)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          IF(ABS(ZSINLA(7)-PSINLA(7)).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' NORTH EAST LATITUDE MISMATCH : '
+     &      ,'FILE = ',ZSINLA(7), ' ; ARGUMENT = ',PSINLA(7)
+            IERR=1
           ENDIF
 
-          ZDIFF=ABS(MOD(ZSINLA(8)-PSINLA(8),Z2PI))
-          ZDIFF2 = ABS(ZDIFF - Z2PI)
-          ZEPS=ABS(0.5*(ZSINLA(8)+PSINLA(8))*PEPS)
-          IF(ZDIFF.GT.ZEPS.AND.ZDIFF2.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LONGITUDE ELON0 IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELON0 : ', ZSINLA(8), PSINLA(8)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
-          ENDIF
-
-          ZDIFF=ABS(ZSINLA(9)-PSINLA(9))
-          ZEPS=ABS(0.5*(ZSINLA(9)+PSINLA(9))*PEPS)
-          IF(ZDIFF.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LATITUDE  ELAT0 IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELAT0 : ', ZSINLA(9), PSINLA(9)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
-          ENDIF
-
-          ZDIFF=ABS(ZSINLA(10)-PSINLA(10))
-          ZEPS=ABS(0.5*(ZSINLA(10)+PSINLA(10))*PEPS)
-          IF(ZSINLA(10).GT.0.OR.PSINLA(10).GT.0) THEN
-            IF(ZDIFF.GT.ZEPS) THEN
-              WRITE(KULOUT,*) ' PROJECTION IS NOT THE SAME ! '
-              WRITE(KULOUT,*) ' ERPK  : ', ZSINLA(10), PSINLA(10)
-              CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          IF(SIGN(1.,ZSINLA(10)).GT.0.OR.SIGN(1.,PSINLA(10)).GT.0.) THEN
+            IF(ABS(ZSINLA(10)-PSINLA(10)).GT.PEPS) THEN
+              WRITE(KULOUT,*) ' PROJECTION PARAMETER MISMATCH :'
+     &        ,' FILE = ',ZSINLA(10), ' ; ARGUMENT = ',PSINLA(10)
+              IERR=1
             ENDIF
           ENDIF
 
-          ISOTRP1 = NINT(ZSINLA(11))
-          ISOTRP2 = NINT(PSINLA(11))
-          IF(ISOTRP1.NE.ISOTRP2) THEN
-            WRITE(KULOUT,*) ' ISOTROPY OPTION IS NOT THE SAME !'
-     &       ,ISOTRP1, ISOTRP2
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          IF(NINT(ZSINLA(12)).NE.NINT(PSINLA(12))) THEN
+            WRITE(KULOUT,*) ' CHOICE OF PROJECTION REFERENCE POINT '
+     &       ,'MISMATCH : '
+     &       ,' FILE = ',ZSINLA(12), ' ; ARGUMENT = ',PSINLA(12)
+            IERR=1
           ENDIF
 
-          IGIV01 = NINT(ZSINLA(12))
-          IGIV02 = NINT(PSINLA(12))
-          IF(IGIV01.NE.IGIV02) THEN
-            WRITE(KULOUT,*) ' CHOICE OF NGIV0 IS NOT THE SAME !'
-     &       ,IGIV01, IGIV02
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          ZDIFF=ABS(MOD(ZSINLA(8)-PSINLA(8),Z2PI))
+          IF(ZDIFF.GT.PEPS.AND.(Z2PI-ZDIFF).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' PROJECTION REFERENCE LONGITUDE MISMATCH :'
+     &      ,' FILE = ',ZSINLA(8), ' ; ARGUMENT = ',PSINLA(8)
+            IERR=1
           ENDIF
 
-!         Domain Characteristics
+          IF(ABS(ZSINLA(9)-PSINLA(9)).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' PROJECTION REFERENCE LATITUDE MISMATCH :'
+     &      ,' FILE = ',ZSINLA(9), ' ; ARGUMENT = ',PSINLA(9)
+            IERR=1
+          ENDIF
 
-          IF(INLOPA(2).NE.KNLOPA(2)) THEN
-            WRITE(KULOUT,*) ' KDOM KEY IS NOT THE SAME !'
-            WRITE(KULOUT,*)  INLOPA(2), KNLOPA(2)
-            IF(KNLOPA(2).EQ.1) THEN
-              IF(INLOPA(2).EQ.0) THEN
-                WRITE(KULOUT,*) ' ONLY C+I ZONES ARE IN THE FILE AND'
-                WRITE(KULOUT,*) ' OROGRAPHY IS NOT SPECTRALLY FITTED'
-              ELSE
-                WRITE(KULOUT,*) ' OROGRAPHY IS NOT SPECTRALLY FITTED!'
+          IF(INLOPA(2).EQ.0) THEN
+            IF(KNLOPA(2).NE.0) THEN
+!             Abort when extension zone in argument is NOT null
+              IF ((KNLOPA(4)-KNLOPA(3)+1.NE.KNXLON).OR.
+     &            (KNLOPA(6)-KNLOPA(5)+1.NE.KDGL)) THEN
+                IF(KINF.EQ.0.OR.KINF.EQ.-1) THEN
+                  WRITE(KULOUT,*) 'HORIZONTAL DOMAIN INDICATOR (NDOM) ',
+     &            'MISMATCH : ',
+     &            'FILE = ',INLOPA(2), ' (C+I) ; ARGUMENT = ',KNLOPA(2),
+     &            ' (C+I+E)'
+                  WRITE(KULOUT,*) ' PROPER INITIALIZATION OF (E) '
+     &            ,'IS EXPECTED IN THE CALLING SUBROUTINE'
+                  IF(KINF.EQ.0) THEN
+                    II=-2
+                  ELSE
+                    II=-3
+                  ENDIF
+                  WRITE(KULOUT,*) ' WHEN THIS IS OK, SET KINF=',II,
+     &            ' IN THE CALLING SUBROUTINE TO ANIHILATE THIS ABORT'
+                  IERR=1
+                ENDIF
               ENDIF
-              CALL ABOR1('ECHIEN: ABOR1 CALLED')
-            ELSEIF(INLOPA(2).EQ.1) THEN
-              WRITE(KULOUT,*) ' WARNING !'
-              WRITE(KULOUT,*) ' YOU READ SPECTRALLY FITTED DATA !!!'
-            ELSE
-              WRITE(KULOUT,*) ' WARNING!!! YOU MIGHT HAVE NAMELIST/'
-              WRITE(KULOUT,*) ' FILE DOMAIN SIZE INCONSISTENCY !!!'
+            ENDIF
+          ELSE
+            IF(KNLOPA(2).EQ.0) THEN
+!             Warning when extension zone in file is NOT null
+              IF ((INLOPA(4)-INLOPA(3)+1.NE.INXLON).OR.
+     &            (INLOPA(6)-INLOPA(5)+1.NE.INLATI)) THEN
+                IF(KINF.EQ.0.OR.KINF.EQ.-1) THEN
+                  WRITE(KULOUT,*) 'HORIZONTAL DOMAIN INDICATOR (NDOM) ',
+     &            'MISMATCH : ',
+     &            'FILE = ',INLOPA(2), ' (C+I) ; ARGUMENT = ',KNLOPA(2),
+     &            ' (C+I+E)'
+                  WRITE(KULOUT,*) ' PROPER INITIALIZATION OF (E) '
+     &            ,'IS EXPECTED IN THE CALLING SUBROUTINE'
+                  IF(KINF.EQ.0) THEN
+                    II=-2
+                  ELSE
+                    II=-3
+                  ENDIF
+                  WRITE(KULOUT,*) ' WHEN THIS IS OK, SET KINF=',II,
+     &            ' IN THE CALLING SUBROUTINE TO ANIHILATE THIS ABORT'
+                  IERR=1
+                ENDIF
+              ENDIF
+            ELSEIF(INLOPA(2).EQ.1.AND.KNLOPA(2).EQ.-1) THEN
+              WRITE(KULOUT,*) ' CAUTION : FILE CONTAINS SPECTRALLY ',
+     &        'FITTED DATA'
+            ELSEIF(INLOPA(2).EQ.-1.AND.KNLOPA(2).EQ.1) THEN
+              WRITE(KULOUT,*) ' CAUTION : FILE CONTAINS UNFITTED DATA'
             ENDIF
           ENDIF
 
           IF(INLOPA(3).NE.KNLOPA(3)) THEN
-            WRITE(KULOUT,*) ' NDLUN INDEX NOT THE SAME !'
-     &       ,INLOPA(3), KNLOPA(3)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+            WRITE(KULOUT,*) ' START INDEX FOR C+I IN X DIRECTION '
+     &      ,'(NDLUN) MISMATCH : '
+     &      ,' FILE = ',INLOPA(3), ' ; ARGUMENT = ',KNLOPA(3)
+            IERR=1
           ENDIF
 
           IF(INLOPA(4).NE.KNLOPA(4)) THEN
-            WRITE(KULOUT,*) ' NDLUX INDEX NOT THE SAME !'
-     &       ,INLOPA(4), KNLOPA(4)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+            WRITE(KULOUT,*) ' END INDEX FOR C+I IN X DIRECTION '
+     &      ,'(NDLUX) MISMATCH : '
+     &      ,' FILE = ',INLOPA(4), ' ; ARGUMENT = ',KNLOPA(4)
+            IERR=1
           ENDIF
 
           IF(INLOPA(5).NE.KNLOPA(5)) THEN
-            WRITE(KULOUT,*) ' NDGUN INDEX NOT THE SAME !'
-     &       ,INLOPA(5), KNLOPA(5)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+            WRITE(KULOUT,*) ' START INDEX FOR C+I IN Y DIRECTION '
+     &      ,'(NDGUN) MISMATCH : '
+     &      ,' FILE = ',INLOPA(5), ' ; ARGUMENT = ',KNLOPA(5)
+            IERR=1
           ENDIF
 
           IF(INLOPA(6).NE.KNLOPA(6)) THEN
-            WRITE(KULOUT,*) ' NDGUX INDEX NOT THE SAME !'
-     &       ,INLOPA(6), KNLOPA(6)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+            WRITE(KULOUT,*) ' END INDEX FOR C+I IN Y DIRECTION '
+     &      ,'(NDGUX) MISMATCH : '
+     &      ,' FILE = ',INLOPA(6), ' ; ARGUMENT = ',KNLOPA(6)
+            IERR=1
           ENDIF
 
           IF(INLOPA(7).NE.KNLOPA(7)) THEN
-            WRITE(KULOUT,*) ' NBZONL INDEX NOT THE SAME '
-     &       ,' (WARNING ONLY) '
-     &       ,INLOPA(7), KNLOPA(7)
-!      SIZE OF COUPLING ZONE IRRELEVANT: NAMELIST OVERRIDES FILE
-            INLOPA(7) =  KNLOPA(7)
+            WRITE(KULOUT,*) 'CAUTION : LENGTH OF I ZONE IN X DIRECTION '
+     &      ,'(NBZONL) MISMATCH : '
+     &      ,' FILE = ',INLOPA(7), ' ; ARGUMENT = ',KNLOPA(7)
           ENDIF
 
           IF(INLOPA(8).NE.KNLOPA(8)) THEN
-            WRITE(KULOUT,*) ' NBZONG INDEX NOT THE SAME '
-     &       ,' (WARNING ONLY) '
-     &       ,INLOPA(8), KNLOPA(8)
-!      SIZE OF COUPLING ZONE IRRELEVANT: NAMELIST OVERRIDES FILE
-            INLOPA(8) =  KNLOPA(8)
+            WRITE(KULOUT,*) 'CAUTION : LENGTH OF I ZONE IN Y DIRECTION '
+     &      ,'(NBZONG) MISMATCH : '
+     &      ,' FILE = ',INLOPA(8), ' ; ARGUMENT = ',KNLOPA(8)
           ENDIF
 
         ELSE
-          IF(ZCODIL.GE.0) THEN
-            WRITE(KULOUT,*) ' YOU READ A STANDARD REAL DATA FILE !'
-            WRITE(KULOUT,*) ' INCONSISTENT WITH LMAP = ',LDMAP
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
-          ENDIF
-          ZDIFF=ABS(ZSINLA(13)-PSINLA(13))
-          ZEPS=ABS(0.5*(ZSINLA(13)+PSINLA(13))*PEPS)
-          IF(ZDIFF.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LENGTH ELX IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELX   : ', ZSINLA(13), PSINLA(13)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+
+          IF(ABS(ZSINLA(13)-PSINLA(13)).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' WAVE LENGTH IN X DIRECTION  MISMATCH : '
+     &      ,'FILE = ',ZSINLA(13), ' ; ARGUMENT = ',PSINLA(13)
+            IERR=1
           ENDIF
 
-          ZDIFF=ABS(ZSINLA(14)-PSINLA(14))
-          ZEPS=ABS(0.5*(ZSINLA(14)+PSINLA(14))*PEPS)
-          IF(ZDIFF.GT.ZEPS) THEN
-            WRITE(KULOUT,*) ' LENGTH ELY IS NOT THE SAME ! '
-            WRITE(KULOUT,*) ' ELY   : ', ZSINLA(14), PSINLA(14)
-            CALL ABOR1('ECHIEN: ABOR1 CALLED')
+          IF(ABS(ZSINLA(14)-PSINLA(14)).GT.PEPS) THEN
+            WRITE(KULOUT,*) ' WAVE LENGTH IN Y DIRECTION  MISMATCH : '
+     &      ,'FILE = ',ZSINLA(14), ' ; ARGUMENT = ',PSINLA(14)
+            IERR=1
           ENDIF
 
         ENDIF
 
-!                Vertical levels
 
-        IF (KINF.EQ.0) THEN
-          DO JFLEV = 0,KFLEV
-            ZDIFF=ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF)
-            ZEPS=ABS(0.5*(ZVALH(JFLEV)*ZREF+PVALH(JFLEV)*PREF)*PEPS)
-            IF(ZDIFF.GT.ZEPS) THEN
-              WRITE(KULOUT,*)
-     &        ' VERTICAL FUNCTION *A* IS NOT THE SAME !',
-     &        JFLEV, ZVALH(JFLEV), PVALH(JFLEV)
-              WRITE(KULOUT,*) ' REFERENCE PRESSURE : ', ZREF, PREF
-              CALL ABOR1('ECHIEN: ABOR1 CALLED')
+!*      3.4  Vertical levels
+
+        IF (KINF.EQ.0.OR.KINF.EQ.-2) THEN
+          IF(INIVER.NE.KFLEV) THEN
+            WRITE(KULOUT,*) ' NUMBER OF LEVELS MISMATCH : '
+     &      ,'FILE = ',INIVER, ' ; ARGUMENT = ',KFLEV
+            IERR=1
+          ELSE
+            IERRA=0
+            DO JFLEV = 0,KFLEV
+              IF(ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF).GT.PEPS) THEN
+                WRITE(KULOUT,*) ' VERTICAL FUNCTION *A* MISMATCH ON ',
+     &                          'LEVEL ',JFLEV,' : ',
+     &           'FILE = ',ZVALH(JFLEV), ' ; ARGUMENT = ',PVALH(JFLEV)
+                IERRA=1
+                IERR=1
+              ENDIF
+              IF(ABS(ZVBH(JFLEV)-PVBH(JFLEV)).GT.PEPS) THEN
+                WRITE(KULOUT,*) ' VERTICAL FUNCTION *B* MISMATCH ON ',
+     &                          'LEVEL ',JFLEV,' : ',
+     &           'FILE = ',ZVBH(JFLEV), ' ; ARGUMENT = ',PVBH(JFLEV)
+                IERR=1
+              ENDIF
+            ENDDO          
+            IF (IERRA.NE.0) THEN
+              WRITE(KULOUT,*) ' REFERENCE PRESSURE : ',
+     &                        'FILE = ',ZREF, ' ; ARGUMENT = ',PREF
             ENDIF
-            ZDIFF=ABS(ZVBH(JFLEV)-PVBH(JFLEV))
-            ZEPS=ABS(0.5*(ZVBH(JFLEV)+PVBH(JFLEV))*PEPS)
-            IF(ZDIFF.GT.ZEPS) THEN
-              WRITE(KULOUT,*)
-     &        ' VERTICAL FUNCTION *B* IS NOT THE SAME !',
-     &        JFLEV, ZVBH(JFLEV), PVBH(JFLEV)
-              CALL ABOR1('ECHIEN: ABOR1 CALLED')
-            ENDIF
-          ENDDO
+          ENDIF
         ENDIF
 
-!         Packing characteristics
+
+!*      3.5  Packing characteristics (fatal ???)
 
         IF(INLOPA(1).NE.KNLOPA(1)) THEN
-          WRITE(KULOUT,*) ' PACKING PARAMETER IS NOT THE SAME !'
-     &     ,INLOPA(1), KNLOPA(1)
+          WRITE(KULOUT,*) ' PACKING PARAMETER MISMATCH : '
+     &    ,'FILE = ',INLOPA(1), ' ; ARGUMENT = ',KNLOPA(1)
+          IERR=1
+        ENDIF
+
+
+
+        IF(IERR.NE.0) THEN
           CALL ABOR1('ECHIEN: ABOR1 CALLED')
         ENDIF
 
@@ -440,38 +450,35 @@
 !              ------------------------------
 
 
-      ELSE
-        IF(ITYPTR.GE.0) THEN
-          WRITE(KULOUT,*) ' THIS IS NOT A LAM FILE ! '
-          WRITE(KULOUT,*) ' CALL CHIEN WITH KINF=1 *** ! '
-          CALL ABOR1('ECHIEN: ABOR1 CALLED')
-        ENDIF
+      ELSEIF(KINF.EQ.1) THEN
 
 !*       4.1  Truncation, number of levels, ref. pressure, coef. A, B
 
-        KTYPTR = - ITYPTR
-        LDMAP  = .TRUE.
-        IF(ZCODIL.LT.0) LDMAP = .FALSE.
+        KTYPTR = ITYPTR
+        LDMAP  = ZCODIL.GE.0.
         KTRONC = ITRONC
         KFLEV  = INIVER
         PREF   = ZREF
         DO JLEV = 0,KFLEV
           PVALH(JLEV) = ZVALH(JLEV)
-          PVBH(JLEV)  = ZVBH(JLEV)
+          PVBH (JLEV) = ZVBH (JLEV)
         ENDDO
 
-!*       4.2  Geometrical characteristics
+!*      4.2  Geometrical characteristics
 
         KNXLON = INXLON
-        KDGL = INLATI
-        PBETA = ZSLAPO
-        IDGNH = (INLATI+1)/2
-        DO JL= 1, IDGNH
+        KDGL   = INLATI
+        PBETA  = ZSLAPO
+        DO JL= 1, JPXGEO
           PSINLA(JL) = ZSINLA(JL)
+        ENDDO
+        DO JL= 1, JPXPAH
           KNLOPA(JL) = INLOPA(JL)
-          KNOZPA(JL) = INOZPA(JL)
         ENDDO
 
+      ELSE
+        WRITE(KULOUT,*) 'INTERNAL ERROR : KINF = ',KINF
+        CALL ABOR1('ECHIEN: ABOR1 CALLED')
       ENDIF
 
       RETURN

@@ -1,4 +1,5 @@
-      SUBROUTINE EPRFI1(KM,PFFT,PSPVOR,PSPDIV,PSPHV,PSPSV,PSPSP)
+      SUBROUTINE EPRFI1(KM,PFFT,PSPVOR,PSPDIV,PSPHV,PSPSV,PSPSP,
+     &                  PSPEVELT)
 !ifdef DOC
 !
 !**** *EPRFI1* - Prepare spectral fields for inverse meridional FFT
@@ -19,6 +20,7 @@
 !                              PSPHV  - thermodynamic variables
 !                              PSPSV  - passiv scalar variables
 !                              PSPSP  - surface pressure
+!                              PSPEVELT- d eta/ d t (dp/d eta)_top
 !
 !
 !        Implicit arguments :  None.
@@ -51,6 +53,6 @@
       REAL PFFT(NDGLSUR,NLEI2)
       REAL PSPVOR(:,:)  ,PSPDIV(:,:)
       REAL PSPHV (:,:,:),PSPSV (:,:,:)
-      REAL PSPSP (:)
+      REAL PSPSP (:)    ,PSPEVELT(:)
 !
       END SUBROUTINE EPRFI1

@@ -47,7 +47,6 @@
 
       IMPLICIT LOGICAL(L)
 
-
       INTEGER   IUTILT(9)
       INTEGER   IUTI(18,10,16,5),ITOT(18,10,16,5),IDIS(18,10,16,5)
       INTEGER   IUTIT(18,10,16),ITOTT(18,10,16),IDIST(18,10,16)
@@ -62,7 +61,6 @@
 !-----------------------------------------------------------------------
 !  - 1 -  Initialisations diverses
 !         ------------------------
-
 
       CLNOM( 1)  =  ' vent zonal                     : '
       CLNOM( 2)  =  ' vent meridien                  : '
@@ -153,10 +151,9 @@
 !  - 2 -  Statistiques sur les observations
 !         ---------------------------------
 
-
       DO JOBS = 1 , NOBTOT
         IADO  = MOBPNT(JOBS)
-        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) GOTO 204
+        IF ( LELAM .AND. ROBSAR(IADO+NCMTLA).EQ.RMDI ) CYCLE
         ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
         ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
         ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
@@ -239,13 +236,11 @@
 
         ENDDO
 
-  204   continue
       ENDDO
 
 !--------------------------------------------------------------------
 !  - 3 -  Impressions des diagnostics
 !         ---------------------------
-
 
       IF ( KOPT.EQ.1 ) THEN
         WRITE (NULOUT,404)
@@ -264,7 +259,7 @@
       WRITE (NULOUT,408) IUTITTTT,ZPCTU,IDISTTTT,ZPCTD,ITOTTTTT
 
       DO JT = 1 , 10
-        IF ( IDISTTT(JT).EQ.0 ) GOTO 304
+        IF ( IDISTTT(JT).EQ.0 ) CYCLE
         ZPCTU = 100. * REAL(IUTITTT(JT)) / REAL(IDISTTT(JT))
         ZPCTD = 100. * REAL(IDISTTT(JT)) / REAL(ITOTTTT(JT))
         WRITE (NULOUT,401) CLTYPO(JT)
@@ -272,24 +267,24 @@
      &                     ZPCTD,ITOTTTT(JT)
 
         DO JJ = 1 , 18
-          IF ( IDISTT(JJ,JT).EQ.0 ) GOTO 303
+          IF ( IDISTT(JJ,JT).EQ.0 ) CYCLE
           ZPCTU = 100. * REAL(IUTITT(JJ,JT)) / REAL(IDISTT(JJ,JT))
           ZPCTD = 100. * REAL(IDISTT(JJ,JT)) / REAL(ITOTTT(JJ,JT))
           WRITE (NULOUT,403) CLNOM(JJ),IUTITT(JJ,JT),ZPCTU,
      &                       IDISTT(JJ,JT),ZPCTD,ITOTTT(JJ,JT)
 
           DO JA = 1 , 16
-            IF ( IDIST(JJ,JT,JA).EQ.0 ) GOTO 302
+            IF ( IDIST(JJ,JT,JA).EQ.0 ) CYCLE
             ZPCTU = 100. * REAL(IUTIT(JJ,JT,JA)) /
      &              REAL(IDIST(JJ,JT,JA))
             ZPCTD = 100. * REAL(IDIST(JJ,JT,JA)) /
      &              REAL(ITOTT(JJ,JT,JA))
             WRITE (NULOUT,403) CLPRE(JA),IUTIT(JJ,JT,JA),ZPCTU,
      &                         IDIST(JJ,JT,JA),ZPCTD,ITOTT(JJ,JT,JA)
-            IF ( KOPT.NE.4 ) GOTO 303
+            IF ( KOPT.NE.4 ) EXIT
 
             DO JZ = 1 , 5
-              IF ( IDIS(JJ,JT,JA,JZ).EQ.0 ) GOTO 301
+              IF ( IDIS(JJ,JT,JA,JZ).EQ.0 ) CYCLE
               ZPCTU = 100. * REAL(IUTI(JJ,JT,JA,JZ)) /
      &                REAL(IDIS(JJ,JT,JA,JZ))
               ZPCTD = 100. * REAL(IDIS(JJ,JT,JA,JZ)) /
@@ -297,22 +292,17 @@
               WRITE (NULOUT,403) CLZON(JZ),IUTI(JJ,JT,JA,JZ),ZPCTU,
      &                           IDIS(JJ,JT,JA,JZ),ZPCTD,
      &                           ITOT(JJ,JT,JA,JZ)
-  301         continue
             ENDDO
 
-  302       continue
           ENDDO
 
-  303     continue
         ENDDO
 
-  304   continue
       ENDDO
 
 !--------------------------------------------------------------------
 !  - 4 -  Formats
 !         -------
-
 
  401  FORMAT(//,'    Type d''observations : ',A13,'          nombre',
      &       ' de parametres',/,'    -------------------           ',

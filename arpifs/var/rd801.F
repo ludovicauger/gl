@@ -35,6 +35,7 @@
 !        Modified : 94-03-18 L.Labbe : Orography as dummy argument
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        M. Hamrud  :  95-10-01 - Interface block for SUSPEC
+!        L. Dragulanescu : 97-05-23 - 3DVAR ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMCT0   , ONLY : LELAM
@@ -94,6 +95,7 @@
         IF(L801TL) THEN
           CALL ADD3TO5
           CALL SUSPE0
+          IF (LELAM) CALL SUESPE0
         ENDIF
       ENDIF
 

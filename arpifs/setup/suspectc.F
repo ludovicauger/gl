@@ -7,7 +7,7 @@
 
       USE YOMLUN   , ONLY : NULOUT   ,NTCSR
       USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVG   ,NFPASS   ,
-     &            NFLSUR   ,NFLPFLPSUR,NTCPEC2
+     &            NFLSUR   ,NFLPFLPSUR,NTCMAX  ,NTCPEC2
       USE YOMCST   , ONLY : RDAY
       USE YOMCT1   , ONLY : LRFILAF
       USE YOMOP    , ONLY : CFNTC
@@ -67,6 +67,8 @@
 !        Original : 93-05-15 (From SUSPEC)
 !        Modified : 96-11    M. Janiskova (writting transmission coef.for 
 !                            radiation)
+!        Modified : 97-11-14 correction of initializing spectral fields
+!                            and cleaning 
 !     ------------------------------------------------------------------
 #endif
       IMPLICIT LOGICAL (L)
@@ -118,6 +120,8 @@
       CLARAY2='COEFMAT.FH'
       CLARAY3='COEFMAT.FV'
 
+      ZSPEC=0.
+
 !*       1.2   READ 3 D FIELD
 
       DO JLEV=1,NFLEVG
@@ -126,8 +130,16 @@
           CALL FACILE(IREP,NTCSR,'S',JLEV,CLNAME,ZSPEC,
      &             .TRUE.)
           JL=(JLEV-1)*(NFLEVG+1)+JJ
-          DO JSE=1,NTCPEC2
-            PSPAC(JL,JSE)=ZSPEC(JSE)
+          JSE=1
+          DO JSP=1,NTCPEC2
+            IF (JSP.GT.2*(NTCMAX+1)) THEN
+              PSPAC(JL,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+            ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+              PSPAC(JL,JSP)=0.0                         
+            ELSE                        
+              PSPAC(JL,JSP)=ZSPEC(JSE)
+              JSE=JSE+1             
+            ENDIF                                   
           ENDDO
         ENDDO
       ENDDO      
@@ -137,8 +149,16 @@
         CALL FACILE(IREP,NTCSR,'S',1,CLNAME,ZSPEC,
      &             .TRUE.)
         JL=NFLEVG*(NFLEVG+1)+JJ
-        DO JSE=1,NTCPEC2
-          PSPAC(JL,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPAC(JL,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPAC(JL,JSP)=0.0                         
+          ELSE                        
+            PSPAC(JL,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
       ENDDO    
 
@@ -147,15 +167,31 @@
         CALL FACILE(IREP,NTCSR,'S',1,CLNAME,ZSPEC,
      &             .TRUE.)
         JL=JLEV*NFLEVG+JLEV
-        DO JSE=1,NTCPEC2
-          PSPAC(JL,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPAC(JL,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPAC(JL,JSP)=0.0                         
+          ELSE                        
+            PSPAC(JL,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
       ENDDO
 
       CALL FACILE(IREP,NTCSR,'S',1,'COEFMAT.FCOR',ZSPEC,
      &           .TRUE.)
-      DO JSE=1,NTCPEC2
-        PSPAC((NFLEVG+1)*(NFLEVG+1),JSE)=ZSPEC(JSE)
+      JSE=1
+      DO JSP=1,NTCPEC2
+         IF (JSP.GT.2*(NTCMAX+1)) THEN
+           PSPAC((NFLEVG+1)*(NFLEVG+1),JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+         ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+           PSPAC((NFLEVG+1)*(NFLEVG+1),JSP)=0.0                         
+         ELSE                        
+           PSPAC((NFLEVG+1)*(NFLEVG+1),JSP)=ZSPEC(JSE)
+           JSE=JSE+1             
+         ENDIF                                   
       ENDDO        
 
 !*
@@ -164,113 +200,244 @@
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'CSB.PARDIF.REFL',ZSPEC,
      &             .TRUE.) 
-        DO JSE=1,NTCPEC2
-          PSPRAB3C(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAB3C(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAB3C(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAB3C(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'CSB.DIFFUS.TRANS',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAB4C(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAB4C(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAB4C(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAB4C(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'CSB.DIFFUS.REFL',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAB6C(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAB6C(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAB6C(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAB6C(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'NSB.PARDIF.REFL',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAB3N(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAB3N(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAB3N(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAB3N(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'NSB.DIFFUS.TRANS',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAB4N(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAB4N(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAB4N(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAB4N(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'NSB.DIFFUS.REFL',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAB6N(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAB6N(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAB6N(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAB6N(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'CST.PARALL.TRANS',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT1C(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT1C(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT1C(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT1C(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'CST.PARDIF.TRANS',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT2C(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT2C(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT2C(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT2C(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'CST.PARDIF.REFL',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT3C(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT3C(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT3C(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT3C(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'CST.DIFFUS.TRANS',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT4C(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT4C(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT4C(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT4C(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'CST.DIFFUS.REFL',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT5C(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT5C(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT5C(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT5C(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'NST.PARALL.TRANS',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT1N(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT1N(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT1N(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT1N(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'NST.PARDIF.TRANS',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT2N(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT2N(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT2N(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT2N(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'NST.PARDIF.REFL',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT3N(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT3N(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT3N(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT3N(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'NST.DIFFUS.TRANS',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT4N(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT4N(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT4N(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT4N(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'NST.DIFFUS.REFL',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPRAT5N(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPRAT5N(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPRAT5N(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPRAT5N(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
+
         ENDDO
 
         CALL FACILE(IREP,NTCSR,'S',JLEV,'CLOUD.CORRECTION',ZSPEC,
      &             .TRUE.)
-        DO JSE=1,NTCPEC2
-          PSPCOR(JLEV,JSE)=ZSPEC(JSE)
+        JSE=1
+        DO JSP=1,NTCPEC2
+          IF (JSP.GT.2*(NTCMAX+1)) THEN
+            PSPCOR(JLEV,JSP)=ZSPEC(JSP-(NTCMAX+1))                    
+          ELSE IF(MOD(JSP,2).EQ.0) THEN                        
+            PSPCOR(JLEV,JSP)=0.0                         
+          ELSE                        
+            PSPCOR(JLEV,JSP)=ZSPEC(JSE)
+            JSE=JSE+1             
+          ENDIF                                   
         ENDDO
 
       ENDDO
-
-!     Security writting
-
-      WRITE(0,*) 'PSPRAB4C - coeficients for simpl.rad.scheme'
-      WRITE(0,*) 'NFLSUR=1'
-      WRITE(0,*) (PSPRAB4C(1,JK),JK=1,NTCPEC2)
 
 !*       1.4   CLOSE FILE
       CALL FAIRME(IREP,NTCSR,'UNKNOWN')

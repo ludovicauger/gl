@@ -1,7 +1,7 @@
       SUBROUTINE CABANE
 !****---------------------------------------------------------------------------
-!****  DK CABANE : INITIALISATION DES PARAMETRES DU MODELE STATISTIQUE
-!****     ------
+!****   CABANE : INITIALISATION DES PARAMETRES DU MODELE STATISTIQUE
+!****   ------
 !****   Auteurs :     VC  04/94, FT 05/94
 !****---------------------------------------------------------------------------
 !  BUT : DEUXIEME ETAPE POUR L'INITIALISATION DES PARAMETRES DU MODELE
@@ -19,11 +19,13 @@
 !     Implicite : common  QACOSS
 !-------------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NFLEV
+      USE YOMDIM   , ONLY : NFLEVG   ,NDGENL   ,NDGENG   ,NDGSAG   ,
+     &            NDSUR1
       USE YOMGC    , ONLY : GELAT    ,GM
       USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH
       USE YOMANCS  , ONLY : RADIANS  ,RDEGREES
-      USE YOMCT0   , ONLY : LELAM
+      USE YOMCT0   , ONLY : LELAM    ,LMESSP
+      USE YOMMP    , ONLY : NSTA     ,NONL     ,MYSETB   ,NPTRFLOFF
       USE QALORI   , ONLY : QCAGUE   ,RCALPH
       USE QAPASS   , ONLY : JPNVS    ,JPBLS
       USE QAREF    , ONLY : REF_STAT ,REF_SST
@@ -33,12 +35,12 @@
 
       IMPLICIT LOGICAL (L)
 
+      REAL ZPHILO(JPNVS,-90:90), ZHULOC(JPNVS,-90:90)
+      REAL ZPRESH(0:NFLEVG), ZPRESF(NFLEVG)
 
-      REAL    , DIMENSION(JPNVS)          :: ZEHU=(/
+      REAL , DIMENSION(JPNVS)          :: ZEHU=(/
      &     .22, .22, .22, .22, .22, .22, .22, .22, .22, .22,
      &     .22, .22, .21, .21, .20, .20, .19, .18, .17 /)
-      REAL              ZPHILO(JPNVS,-90:90), ZHULOC(JPNVS,-90:90)
-      REAL              ZPRESH(0:NFLEV), ZPRESF(NFLEV)
 
       SAVE ZEHU
 ! ecart-type d'erreur sur l'humidite relative
@@ -46,7 +48,6 @@
 !**----------------------------------------------------------------------------
 !**  - 1 - Initialisation de coefficients.
 !**        ------------------------------
-!**
 
       ZFPHZ  = 1.
       ZFPHUR = 1.
@@ -63,7 +64,6 @@
 !**----------------------------------------------------------------------------
 !**  - 2 - Initialisation des parametres du modele statistique.
 !**        ---------------------------------------------------
-!**
 
       DO JA = 1 , JPNVS
         XPPRS(JA) = REF_STAT(JPNVS+1-JA,1)
@@ -121,24 +121,41 @@
 !**----------------------------------------------------------------------------
 !**  - 3 - Interpolations verticales.
 !**        -------------------------
-!**
 
 !  ILAT est l'indice de la latitude la plus proche dans ZPHILO et ZHULOC.
 !  Calcul par GPPRE des niveaux pressions de la verticale de reference
 !  ou calculer les ecart-types, et interpolations par CABINE.
 
 ! NB : cela fait que les data sont en niveaux sigma variable avec VAH et VBH !
-      ZPRESH(NFLEV)=101325.
-      CALL GPPRE(1, 1, 1, NFLEV, VAH, VBH, ZPRESH, ZPRESF)
+      ZPRESH(NFLEVG)=101325.
+      CALL GPPRE(1, 1, 1, NFLEVG, VAH, VBH, ZPRESH, ZPRESF)
 
-      DO JGL = 1 , NDGL
-        DO JLON = 1 , NLOEN(JGL)
-          ZGM = GM(JLON+NSTAGP(JGL))
+      IF (LMESSP) THEN
+        ISTLAT=1
+        IENDLAT=NDGENL
+      ELSE
+        ISTLAT=NDGSAG
+        IENDLAT=NDGENG
+      ENDIF
+
+      DO JGL = ISTLAT , IENDLAT
+        IF (LMESSP) THEN
+          IROF=NSTAGP(JGL)-1
+          ISLON=NSTA(NPTRFLOFF+JGL,MYSETB)
+          INLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+        ELSE
+          IROF=NSTAGP(JGL)
+          ISLON=0
+          INLON=NLOEN(JGL)+NDSUR1-1
+        ENDIF
+        DO JLON = ISLON , INLON
+          IND=IROF+JLON
+          ZGM = GM(IROF+JLON)
           IF (LELAM) ZGM = 3.5
-          QCAGUE(1,JLON,JGL) = EXP( RCALPH * (1./ZGM - ZGM) )
-          QCAGUE(2,JLON,JGL) = 1. / SQRT(QCAGUE(1,JLON,JGL))
-          ILAT = NINT(RDEGREES*GELAT(JLON+NSTAGP(JGL)))
-          CALL CABINE(ZPHILO(1,ILAT),ZHULOC(1,ILAT),ZPRESF,JGL,JLON)
+          QCAGUE(1,IND) = EXP( RCALPH * (1./ZGM - ZGM) )
+          QCAGUE(2,IND) = 1. / SQRT(QCAGUE(1,IND))
+          ILAT = NINT(RDEGREES*GELAT(IND))
+          CALL CABINE(ZPHILO(1,ILAT),ZHULOC(1,ILAT),ZPRESF,IND)
         ENDDO
       ENDDO
 

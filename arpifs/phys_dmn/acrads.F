@@ -2,6 +2,7 @@
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
      &                 PT,PAPHI,PAPHIF,PAPRSF,PQ,PDELP,
+     &                 PRDELP,PFPLC,
 ! - INPUT  1D .
      &                 PALB,PEMIS,PMU0,
      &                 PTS,PQS,
@@ -39,7 +40,6 @@
 ! KTDIA      : START OF THE VERTICAL LOOP IN THE PHYSIC (1 IN GENERAL).
 ! KLEV       : END OF VERTICAL LOOP AND VERTICAL DIMENSION "FULL LEVEL".
 !              (NFLEV in CPG).
-! KNEBH      : NUMBER OF FIELDS (1D) IN PNEBH (NVCLIN IN CPG)
 
 ! - THE NAME OF THE PHYSICAL VARIABLES
 
@@ -48,12 +48,14 @@
 ! PT         : TEMPERATURE.
 ! PAPHIF     : GEOPOTENTIAL ON FULL LEVELS.
 ! PDELP      : LAYER THICKNESS IN PRESSURE UNITS.
+! PRDELP     : INVERSE OF LAYER THICKNESS IN PRESSURE UNITS.
 ! PQ         : SPECIFIC HUMIDITY OF WATER VAPOR.
 ! PAPRSF     : PRESSURE ON FULL LEVELS.
 
 ! - 2D (0:KLEV) .
 
 ! PAPHI      : GEOPOTENTIAL ON HALF LEVELS.
+! PFPLC      : SUM OF CONVECTIVE PRECIPITATION AS RAIN AND AS SNOW.
 
 ! - 1D
 
@@ -65,14 +67,6 @@
 ! PMU0       : LOCAL COSINE OF INSTANTENOUS SOLAR ZENITH ANGLE.
 ! PALB       : MODEL SURFACE SHORTWAVE ALBEDO.
 ! PEMIS      : MODEL SURFACE LONGWAVE EMISSIVITY.
-
-
-! - 1D (PROGNOSTIC) .
-
-! PNEBH(-,3) : PSEUDO-HISTORIC CONVECTIVE CLOUDINESS
-!              1. TOTAL CONVECTIVE CLOUDINESS
-!              2. THE TOP OF CONVECTIVE CLOUD
-!              3. THE BASE OF CONVECTIVE CLOUDS
 
 
 ! - CONSTANTES
@@ -118,9 +112,9 @@
 ! COMMON/YOMPHY /
 ! COMMON/YOMCST /
 ! COMMON/YOMPHY0/
-! COMMON/YOMPHY1/
 ! COMMON/YOMPHY3/
 ! COMMON/YOMGEM/
+! COMMON/YOMSIMPHL/
 
 !-----------------------------------------------------------------------
 
@@ -137,6 +131,8 @@
 !     Modifications.
 !     --------------
 !        97-08, introduce CDLOCK - J.M. Piriou.
+!        97-11, new cloudiness parametrization, correction of 
+!               computation B-matrix - M. Janiskova
 
 !-----------------------------------------------------------------------
 
@@ -145,11 +141,14 @@
       USE YOMCST   , ONLY : RSIGMA   ,RV       ,RCPD     ,RCPV     ,
      &            RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,
      &            RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,
-     &            RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
-      USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,HUCOE    ,HUTIL
-      USE YOMPHY3  , ONLY : EARRT    ,RII0
-      USE YOMGEM   , ONLY : VETAF
-      USE YOMSIMPHL, ONLY : LCLOUDS
+     &            RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,
+     &            RG
+      USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,HUCOE    ,HUTIL    ,
+     &            QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS
+      USE YOMPHY2  , ONLY : TSPHY
+      USE YOMPHY3  , ONLY : EARRT    ,QSUSX    ,RII0
+      USE YOMGEM   , ONLY : VALH     ,VBH
+      USE YOMSIMPHL, ONLY : LCLOUDS 
 
       IMPLICIT LOGICAL (L)
 
@@ -159,7 +158,7 @@
       CHARACTER*7 CDLOCK
       REAL PT(KLON,KLEV),PAPHI(KLON,0:KLEV),PAPHIF(KLON,KLEV)
      &    ,PAPRSF(KLON,KLEV),PQ(KLON,KLEV)
-     &    ,PDELP(KLON,KLEV)   
+     &    ,PDELP(KLON,KLEV),PRDELP(KLON,KLEV),PFPLC(KLON,0:KLEV)  
      &    ,PFRSO(KLON,0:KLEV),PFRTH(KLON,0:KLEV)
       REAL PTS(KLON),PALB(KLON),PMU0(KLON),PEMIS(KLON),PQS(KLON)
       REAL PAC(KLON,(KLEV+1)*(KLEV+1))
@@ -185,7 +184,8 @@
      &    ,ZQSAT(KLON,KLEV),ZNBSB(KLON,KLEV),ZNBST(KLON,KLEV)  
       REAL ZHUC(KLEV) 
       REAL ZMU0(KLON),ZDM0I(KLON),ZMU0I(KLON),ZCPS(KLON)
-     &    ,ZSTAB(KLON),ZINDN(KLON),ZCNCP(KLON),ZALP(KLON) 
+     &    ,ZALP(KLON)
+      REAL ZVETAF(KLEV),ZVETAH(0:KLEV)
 
       INTEGER KIFDIA(KJN),KIIDIA(KJN)
 
@@ -202,6 +202,7 @@
 
 
       ZEPS1=1.E-12
+      ZEPSNEB=1.E-10
 
       ZARGLI=-250.
       ZALPHA=2./3.
@@ -322,49 +323,43 @@
 
       IF (LCLOUDS) THEN
 
-
 !        CRITICAL HUMIDITY
 
+        ZVETAH(0)=VALH(0)+VBH(0)
         DO JLEV = KTDIA, KLEV
-          ZHUC(JLEV)=1.-MAX( HUCOE*VETAF(JLEV)**NPCLO1*
-     &         (1.-VETAF(JLEV))**NPCLO2*
-     &         (1.+SQRT(HUTIL)*(VETAF(JLEV)-0.5)),ZEPS1)
+          ZVETAH(JLEV)=VALH(JLEV)+VBH(JLEV)
+          ZVETAF(JLEV)=0.5*(ZVETAH(JLEV)+ZVETAH(JLEV-1))
+          ZHUC(JLEV)=1.-MAX( HUCOE*ZVETAF(JLEV)**NPCLO1*
+     &         (1.-ZVETAF(JLEV))**NPCLO2*
+     &         (1.+SQRT(HUTIL)*(ZVETAF(JLEV)-0.5)),ZEPS1)
         ENDDO
 
-!*
-!        IV. 1 - STRATIFORM CLOUDS. 
-!                ------------------
-
-! - TEMPORARY(S) 1D .
-
-! ZSTAB     : SURFACE DRY STATIC ENERGY.
-! ZINDN     : INDEX OF "WELL MIXED LAYER".
-
-
-        DO JLON=KIDIA,KFDIA
-          ZSTAB(JLON)=ZCPS(JLON)*PTS(JLON)+PAPHI(JLON,KLEV)
-          ZINDN(JLON)=1.
-        ENDDO
-        DO JLEV=KLEV,KTDIA,-1
-
-          ILEVP=MIN(JLEV+1,KLEV)
-          ILEVM=MAX(JLEV-1,1)
-
+        DO JLEV=KTDIA,KLEV
           DO JLON=KIDIA,KFDIA
-            ZHU=MAX(0.,MIN(1.-ZEPS1,PQ(JLON,JLEV)/ZQSAT(JLON,JLEV)))
-            ZNEB(JLON,JLEV)=(MAX(0.,(ZHU-ZHUC(JLEV))
-     &       /(1.-ZHUC(JLEV))))**2
 
-!        CLOUD COVER COMPUTATIONS ASSOCIATED TO SHALLOW CONVECTION.
+!           IV. 1 - STRATIFORM PART
+!                 ---------------
 
-            ZDSTAB=ZSTAB(JLON)-ZCP(JLON,JLEV)*PT(JLON,JLEV)
-     &       -PAPHIF(JLON,JLEV)
-            ZINDN(JLON)=ZINDN(JLON)*MAX(0.,SIGN(1.,ZDSTAB))
-            ZNEB(JLON,JLEV)=ZNEB(JLON,JLEV)*(1.-ZINDN(JLON))
-            ZNEB(JLON,JLEV)=MAX(ZEPS1,MIN(1.-ZEPS1,ZNEB(JLON,JLEV)))
+            ZQSS=QSSUSS*AMAX1(0.,PQ(JLON,JLEV)
+     &          -ZHUC(JLEV)*ZQSAT(JLON,JLEV))
+            ZQSS=QSUSX*(1.-EXP(-ZQSS/QSUSX))
+            ZNEBS=MAX(ZEPSNEB,MIN(1.-ZEPSNEB,QSNEBS
+     &           *SQRT(MAX(0.,ZQSS/ZQSAT(JLON,JLEV)))))
 
+!           IV. 2 - CONVECTIVE PART
+!                   ---------------
+
+            ZQSC=AMAX1(0.,PFPLC(JLON,JLEV)-PFPLC(JLON,JLEV-1))
+     &          *PRDELP(JLON,JLEV)*RG*QSSUSC*TSPHY
+            ZQSC=QSUSX*(1.-EXP(-ZQSC/QSUSX))
+            ZNEBC=MAX(ZEPSNEB,MIN(1.-ZEPSNEB,QSNEBC*ZQSC))
+
+!           IV. 3 - TOTAL
+!                   -----
+
+            ZNEB(JLON,JLEV)=ZNEBS+(1.-ZNEBS)*ZNEBC
           ENDDO
-        ENDDO
+        ENDDO  
       ELSE
         DO JLON=KIDIA,KFDIA
           DO JLEV=KTDIA,KLEV
@@ -460,21 +455,21 @@
           ENDDO
         ENDDO
 
-        DO JLEV=KTDIA-1,KLEV-1
+        DO JLEV=KTDIA,KLEV
           ZSUM3=0.
 
-          DO JJ=JLEV+1,KLEV
-            ZSUM3=ZSUM3+ZPAC(JLON,JJ,JLEV)
-            ZBC(JLON,JJ,JLEV)=1.-ZSUM3
+          DO JJ=JLEV-1,KTDIA-1,-1
+            ZSUM3=ZSUM3+ZPAC(JLON,JLEV,JJ)
+            ZBC(JLON,JLEV,JJ)=1.-ZSUM3
           ENDDO
         ENDDO
 
         DO JLEV=KTDIA-1,KLEV
           ZSUM4=0.
 
-          DO JJ=JLEV,KTDIA-1,-1
-            ZSUM4=ZSUM4+ZPAC(JLON,JJ,JLEV)
-            ZBC(JLON,JJ,JLEV)=-(1.+ZSUM4)
+          DO JJ=JLEV,KLEV
+            ZSUM4=ZSUM4+ZPAC(JLON,JLEV,JJ)
+            ZBC(JLON,JLEV,JJ)=-(1.+ZSUM4)
           ENDDO
         ENDDO
 

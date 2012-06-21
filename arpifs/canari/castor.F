@@ -32,13 +32,11 @@
 
       IMPLICIT LOGICAL(L)
 
-
       INTEGER INBOTP(10)
 
 !**---------------------------------------------------------------------
 !**    1.    PREPARATION DES PAQUETS D'OBS POUR CANARI
 !**          -----------------------------------------
-!**
 
 ! Initialisation du tableau MLNSET
       MLNSET = 0
@@ -62,7 +60,7 @@
         IF ( MNBOTP(JTYP) .NE. 0 ) THEN
 
 !  test necessaire pour la configuration E701
-          IF ( LELAM .AND. INBOTP(JTYP) .EQ. 0 ) GOTO 110
+          IF ( LELAM .AND. INBOTP(JTYP) .EQ. 0 ) CYCLE
           NSETOT = NSETOT + 1
           MTYPOB(NSETOT) = JTYP
 
@@ -79,7 +77,6 @@
             ENDIF
           ENDDO
         ENDIF
-  110   continue
       ENDDO
 
       WRITE(NULOUT,*) '  '

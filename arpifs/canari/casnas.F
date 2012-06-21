@@ -1,6 +1,6 @@
       SUBROUTINE CASNAS(KGL, KPROMA, PSLN, KTASK, PGP)
 !****-------------------------------------------------------------------
-!**** DK CASNAS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE HAUTEUR DE NEIGE
+!****    CASNAS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE HAUTEUR DE NEIGE
 !****    ------
 !****  Auteurs :     B.URBAN 03/92, VC 08/94
 !****-------------------------------------------------------------------
@@ -46,14 +46,13 @@
       USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NASN
       USE QADOCK   , ONLY : QDSTVA   ,MINMA
       USE QALORI   , ONLY : QCAGUE
-      USE QASSET   , ONLY : EHU
+      USE QASSET   , ONLY : ESIG
       USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
       USE YOMDPHY  , ONLY : NGP
       USE PTRGP0   , ONLY : MFSNNU0
       USE PTRGPD   , ONLY : MVFITM
 
       IMPLICIT LOGICAL (L)
-
 
       REAL PSLN(KPROMA)
       REAL PGP (KPROMA,NGP)
@@ -74,7 +73,6 @@
 !**---------------------------------------------------------------------
 !**       1. Debut de la boucle de balayage en pseudo-latitude.
 !**          -------------------------------------------------
-!**
 
       DO JLON = 1 , NLOEN(KGL)
         RCATSL(JLON,1,KTASK) = 0.
@@ -85,16 +83,16 @@
       ILONW = MIN(NCALOW,NLOEN(KGL)) - 1
       INBPH = MIN(NCALOE,NLOEN(KGL)) - ILONW
       INEWST = NSTABUF(KGL)+ILONW
+      IDEBGP = NSTAGP(KGL)+ILONW
 
 !**---------------------------------------------------------------------
 !**       2. Initialisations.
 !**          ---------------
-!**
 
       DO JLON = 1 , INBPH
-        ZSIGPS(JLON) = EHU(ILONW+JLON,NFLEV,KGL)
-        ZETIRE(1,JLON) = QCAGUE(1,ILONW+JLON,KGL)
-        ZETIRE(2,JLON) = QCAGUE(2,ILONW+JLON,KGL)
+        ZSIGPS(JLON) = ESIG(2*NFLEV,IDEBGP+JLON)
+        ZETIRE(1,JLON) = QCAGUE(1,IDEBGP+JLON)
+        ZETIRE(2,JLON) = QCAGUE(2,IDEBGP+JLON)
       ENDDO
 
       IQUOI = -1
@@ -115,13 +113,11 @@
 !**---------------------------------------------------------------------
 !**       3. Lancement de l'analyse par interpolation optimale.
 !**          -------------------------------------------------
-!**
 
       CALL CANEVA(IQUOI, IANTY, KTASK,
      &            Zxxx, ZDSTVA(1), ZDELPI, Ixx, Ixx,
      &            ZCORMIN, ZETIRE(1,1),
-     &            GELAT(ILONW+1+NSTAGP(KGL)),
-     &            GELAM(ILONW+1+NSTAGP(KGL)),
+     &            GELAT(IDEBGP+1), GELAM(IDEBGP+1),
      &            PSLN(INEWST+1), INBPH, 1,
      &            INXI(1), INLXI, NPREA(1,NASN), NBPREA(NASN), INM(1),
      &            ZSIGPS(1), ZRESIA(1), ZSIGA(1), INBPR(1))
@@ -129,7 +125,6 @@
 !**---------------------------------------------------------------------
 !**       4. Calcul du champ de neige analyse.
 !**          --------------------------------
-!**
 
       DO JLON = 1 , INBPH
         IF ( PGP(INEWST+JLON,MVFITM).GT.0.5 ) THEN

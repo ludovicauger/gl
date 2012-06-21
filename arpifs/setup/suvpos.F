@@ -1,11 +1,11 @@
       SUBROUTINE SUVPOS(PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,
      &                  KINDLEV,KLEVS,
      &             LDMSLP,LDORO,LDGM,LDSP,LDFOL,
-     &             LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,
+     &             LDSU1,LDSU2,LDSU3,LDSU4,LDSU5,LDWWS,
      &             KSDOMSLP,KSDOSP,KSDOORO,KSDOGM,KSDOFOL,KSDOSU1,
-     &             KSDOSU2,KSDOSU3,KSDOSU4,KSDOSU5,
+     &             KSDOSU2,KSDOSU3,KSDOSU4,KSDOSU5,KSDOWWS,
      &             KSDPMSLP,KSDPSP,KSDPORO,KSDPGM,KSDPFOL,KSDPSU1,
-     &             KSDPSU2,KSDPSU3,KSDPSU4,KSDPSU5,
+     &             KSDPSU2,KSDPSU3,KSDPSU4,KSDPSU5,KSDPWWS,
      &             KLEVUMOM,KLEVTEMP,KLEVGEOP,KLEVWIND,KLEVSHUM,
      &             KLEVRHUM,KLEVSCVA,KLEVLWAT,KLEVSNOW,KLEVCLFR,
      &             KLEVDIVE,KLEVPSI ,KLEVTETA,KLEVTHPW,KLEVVVEL,
@@ -14,7 +14,7 @@
      &             KLEVUA01,KLEVUA02,KLEVUA03,KLEVUA04,KLEVUA05,
      &             KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,
      &             KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,
-     &             KLEVUA16,
+     &             KLEVUA16,KLEVPDEP,KLEVVDIV,KLEVWVEL,
      &             KLVPUMOM,KLVPTEMP,KLVPGEOP,KLVPWIND,KLVPSHUM,
      &             KLVPRHUM,KLVPSCVA,KLVPLWAT,KLVPSNOW,KLVPCLFR,
      &             KLVPDIVE,KLVPPSI ,KLVPTETA,KLVPTHPW,KLVPVVEL,
@@ -23,7 +23,7 @@
      &             KLVPUA01,KLVPUA02,KLVPUA03,KLVPUA04,KLVPUA05,
      &             KLVPUA06,KLVPUA07,KLVPUA08,KLVPUA09,KLVPUA10,
      &             KLVPUA11,KLVPUA12,KLVPUA13,KLVPUA14,KLVPUA15,
-     &             KLVPUA16,     
+     &             KLVPUA16,KLVPPDEP,KLVPVDIV,KLVPWVEL, 
      &             KSDOUMOM,KSDOTEMP,KSDOGEOP,KSDOWIND,KSDOSHUM,
      &             KSDORHUM,KSDOSCVA,KSDOLWAT,KSDOSNOW,KSDOCLFR,
      &             KSDODIVE,KSDOPSI ,KSDOTETA,KSDOTHPW,KSDOVVEL,
@@ -32,7 +32,7 @@
      &             KSDOUA01,KSDOUA02,KSDOUA03,KSDOUA04,KSDOUA05,
      &             KSDOUA06,KSDOUA07,KSDOUA08,KSDOUA09,KSDOUA10,  
      &             KSDOUA11,KSDOUA12,KSDOUA13,KSDOUA14,KSDOUA15,
-     &             KSDOUA16,
+     &             KSDOUA16,KSDOPDEP,KSDOVDIV,KSDOWVEL,
      &             KSDPUMOM,KSDPTEMP,KSDPGEOP,KSDPWIND,KSDPSHUM,
      &             KSDPRHUM,KSDPSCVA,KSDPLWAT,KSDPSNOW,KSDPCLFR,
      &             KSDPDIVE,KSDPPSI ,KSDPTETA,KSDPTHPW,KSDPVVEL,
@@ -41,7 +41,7 @@
      &             KSDPUA01,KSDPUA02,KSDPUA03,KSDPUA04,KSDPUA05,
      &             KSDPUA06,KSDPUA07,KSDPUA08,KSDPUA09,KSDPUA10,
      &             KSDPUA11,KSDPUA12,KSDPUA13,KSDPUA14,KSDPUA15,
-     &             KSDPUA16,
+     &             KSDPUA16,KSDPPDEP,KSDPVDIV,KSDPWVEL,
      &             PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2)
 
 
@@ -56,7 +56,8 @@
      &            CNUA8    ,CNUA9    ,CNUA10   ,CNUA11   ,CNUA12   ,
      &            CNUA13   ,CNUA14   ,CNUA15   ,CNUA16   ,CNSP     ,
      &            CNMSL    ,CNFIS    ,CNGM     ,CNFOL    ,CNSU1    ,
-     &            CNSU2    ,CNSU3    ,CNSU4    ,CNSU5
+     &            CNSU2    ,CNSU3    ,CNSU4    ,CNSU5    ,CNWWS    ,
+     &            CNPD     ,CNVD     ,CNVW
       USE YOMFPC   , ONLY : NFPDOM
 
 #ifdef DOC
@@ -76,12 +77,12 @@
 !        --------------------
 !           INPUT :
 !        PPLEV  : values of post-processing levels
-!        KPPLEV  : number of post-processing levels
-!        KI2FLD  : 2D-field pointers
-!        KN2FLD  : number of 2D-fields
-!        KI3FLD  : 3D-field pointers
-!        KN3FLD  : number of 3D-fields
-!        KINDLEV   : post-processing level pointers for each field
+!        KPPLEV : number of post-processing levels
+!        KI2FLD : 2D-field pointers
+!        KN2FLD : number of 2D-fields
+!        KI3FLD : 3D-field pointers
+!        KN3FLD : number of 3D-fields
+!        KINDLEV: post-processing level pointers for each field
 !        KLEVS  : number of post-processing levels for each field
 !        KSDO2  : number of subdomains for each 2D field
 !        KSDO3  : number of subdomains for each level of each 3D field
@@ -100,18 +101,18 @@
 !     KLEVVMOM  : number of pp levels for V momentum
 !     KLEVSHUM  : number of pp levels for specific humidity
 !     KLEVRHUM  : number of pp levels for relative humidity
-!     KLEVWIND  : number of pp levels for vertical velocity
+!     KLEVWIND  : number of pp levels for Wind velocity
 !     KLEVLWAT  : number of pp levels for liquid water
 !     KLEVSNOW  : number of pp levels for snow
 !     KLEVCLFR  : number of pp levels for cloud fraction
 !     KLEVSCVA  : number of pp levels for passive scalar
 !     KLEVDIVE  : number of pp levels for Divergence
 !     KLEVVORT  : number of pp levels for relative Vorticity
-!     KLEVPSI   : number of pp levels for Potential velocity
+!     KLEVPSI   : number of pp levels for Velocity potential
 !     KLEVKHI   : number of pp levels for Stream function
 !     KLEVTETA  : number of pp levels for Potential temperature
 !     KLEVTHPW  : number of pp levels for theta'w
-!     KLEVVVEL  : number of pp levels for Wind velocity
+!     KLEVVVEL  : number of pp levels for Vertical velocity omega
 !     KLEVEPTH  : number of pp levels for Equivalent potential temperature
 !     KLEVABSV  : number of pp levels for Absolute Vorticity
 !     KLEVSTDF  : number of pp levels for Stretching Deformation
@@ -135,6 +136,9 @@
 !     KLEVUA14  : number of pp levels for Upper air field nr 14
 !     KLEVUA15  : number of pp levels for Upper air field nr 15
 !     KLEVUA16  : number of pp levels for Upper air field nr 16
+!     KLEVPDEP  : number of pp levels for n.-h. pressure departure
+!     KLEVVDIV  : number of pp levels for vertical divergence
+!     KLEVWVEL  : number of pp levels for true vertical velocity w
 
 !     KLVPUMOM  : level pointers for U momentum
 !     KLVPVMOM  : level pointers for V momentum
@@ -144,16 +148,16 @@
 !     KLVPSNOW  : level pointers for snow
 !     KLVPCLFR  : level pointers for cloud fraction
 !     KLVPGEOP  : level pointers for geopotential
-!     KLVPWIND  : level pointers for vertical velocity
+!     KLVPWIND  : level pointers for Wind velocity
 !     KLVPRHUM  : level pointers for relative humidity
 !     KLVPSCVA  : level pointers for passive scalar
 !     KLVPDIVE  : level pointers for Divergence
 !     KLVPVORT  : level pointers for relative vorticity
-!     KLVPPSI   : level pointers for Potential velocity
+!     KLVPPSI   : level pointers for Velocity potential
 !     KLVPKHI   : level pointers for Stream function
 !     KLVPTETA  : level pointers for Potential temperature
 !     KLVPTHPW  : level pointers for theta'w
-!     KLVPVVEL  : level pointers for Wind velocity
+!     KLVPVVEL  : level pointers for Vertical velocity omega
 !     KLVPEPTH  : level pointers for Equivalent potential temperature
 !     KLVPABSV  : level pointers for Absolute Vorticity
 !     KLVPSTDF  : level pointers for Stretching Deformation
@@ -177,6 +181,9 @@
 !     KLVPUA14  : level pointers for Upper air field nr 14
 !     KLVPUA15  : level pointers for Upper air field nr 15
 !     KLVPUA16  : level pointers for Upper air field nr 16
+!     KLVPPDEP  : level pointers for n.-h. pressure departure
+!     KLVPVDIV  : level pointers for vertical divergence  
+!     KLVPWVEL  : level pointers for true vertical velocity w
 
 !     KSDOGEOP  : number of subdomains for each level of geopotential
 !     KSDOTEMP  : number of subdomains for each level of temperature
@@ -184,14 +191,14 @@
 !     KSDOVMOM  : number of subdomains for each level of V momentum
 !     KSDOSHUM  : number of subdomains for each level of specific humidity
 !     KSDORHUM  : number of subdomains for each level of relative humidity
-!     KSDOVVEL  : number of subdomains for each level of vertical velocity
+!     KSDOVVEL  : number of subdomains for each level of vertical velocity omega
 !     KSDOLWAT  : number of subdomains for each level of liquid water
 !     KSDOSNOW  : number of subdomains for each level of snow
 !     KSDOCLFR  : number of subdomains for each level of cloud fraction
 !     KSDOSCVA  : number of subdomains for each level of passive scalar
 !     KSDODIVE  : number of subdomains for each level of Divergence
 !     KSDOVORT  : number of subdomains for each level of relative Vorticity
-!     KSDOPSI   : number of subdomains for each level of Potential velocity
+!     KSDOPSI   : number of subdomains for each level of Velocity potential
 !     KSDOKHI   : number of subdomains for each level of Stream function
 !     KSDOTETA  : number of subdomains for each level of Potential temperature
 !     KSDOTHPW  : number of subdomains for each level of theta'w
@@ -219,6 +226,9 @@
 !     KSDOUA14  : number of subdomains for each level of Upper air field nr 14
 !     KSDOUA15  : number of subdomains for each level of Upper air field nr 15
 !     KSDOUA16  : number of subdomains for each level of Upper air field nr 16
+!     KSDOPDEP  : number of subdomains for each level of n.-h. pressure depart
+!     KSDOVDIV  : number of subdomains for each level of vertical divergence 
+!     KSDOWVEL  : number of subdomains for each level of true vertical velocity w 
 
 !     KSDPUMOM  : subdomains pointers for U momentum
 !     KSDPVMOM  : subdomains pointers for V momentum
@@ -228,12 +238,12 @@
 !     KSDPSNOW  : subdomains pointers for snow
 !     KSDPCLFR  : subdomains pointers for cloud fraction
 !     KSDPGEOP  : subdomains pointers for geopotential
-!     KSDPVVEL  : subdomains pointers for vertical velocity
+!     KSDPVVEL  : subdomains pointers for vertical velocity omega
 !     KSDPRHUM  : subdomains pointers for relative humidity
 !     KSDPSCVA  : subdomains pointers for passive scalar
 !     KSDPDIVE  : subdomains pointers for Divergence
 !     KSDPVORT  : subdomains pointers for relative vorticity
-!     KSDPPSI   : subdomains pointers for Potential velocity
+!     KSDPPSI   : subdomains pointers for Velocity potential
 !     KSDPKHI   : subdomains pointers for Stream function
 !     KSDPTETA  : subdomains pointers for Potential temperature
 !     KSDPTHPW  : subdomains pointers for theta'w
@@ -261,6 +271,9 @@
 !     KSDPUA14  : subdomains pointers for Upper air field nr 14
 !     KSDPUA15  : subdomains pointers for Upper air field nr 15
 !     KSDPUA16  : subdomains pointers for Upper air field nr 16
+!     KSDPPDEP  : subdomains pointers for n.-h. pressure depart
+!     KSDPVDIV  : subdomains pointers for vertical divergence 
+!     KSDPWVEL  : subdomains pointers for true vertical velocity w
 
 
 !     ==== 2D VARIABLES ===
@@ -275,6 +288,7 @@
 !     LDSU3    : .TRUE. if pp of surface field nr 3
 !     LDSU4    : .TRUE. if pp of surface field nr 4
 !     LDSU5    : .TRUE. if pp of surface field nr 5
+!     LDWWS    : .TRUE. if pp of surface vertical velocity
 
 !     KSDOMSLP   : number of subdomains for mean sea level pressure
 !     KSDOSP     : number of subdomains for surface pressure
@@ -286,6 +300,7 @@
 !     KSDOSU3    : number of subdomains for surface field nr 3
 !     KSDOSU4    : number of subdomains for surface field nr 4
 !     KSDOSU5    : number of subdomains for surface field nr 5
+!     KSDOWWS    : number of subdomains for surface vertical velocity
 
 !     KSDPMSLP   : subdomain pointers for mean sea level pressure
 !     KSDPSP     : subdomain pointers for surface pressure
@@ -297,6 +312,7 @@
 !     KSDPSU3    : subdomain pointers for surface field nr 3
 !     KSDPSU4    : subdomain pointers for surface field nr 4
 !     KSDPSU5    : subdomain pointers for surface field nr 5
+!     KSDPWWS    : subdomain pointers for surface vertical velocity
 
 
 !        IMPLICIT ARGUMENTS
@@ -321,6 +337,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
+!    R. El Khatib : 97-06-02  3 NH fields
 !     ------------------------------------------------------------------
 #endif
 
@@ -342,6 +359,7 @@
       INTEGER KLVPTHPW(NFPXLEV), KLVPVVEL(NFPXLEV), KLVPEPTH(NFPXLEV)
       INTEGER KLVPABSV(NFPXLEV), KLVPSTDF(NFPXLEV), KLVPSHDF(NFPXLEV)
       INTEGER KLVPPOTV(NFPXLEV), KLVPWEPV(NFPXLEV), KLVPPRES(NFPXLEV)
+      INTEGER KLVPPDEP(NFPXLEV), KLVPVDIV(NFPXLEV), KLVPWVEL(NFPXLEV)
       INTEGER KLVPUA01(NFPXLEV), KLVPUA02(NFPXLEV), KLVPUA03(NFPXLEV)
       INTEGER KLVPUA04(NFPXLEV), KLVPUA05(NFPXLEV), KLVPUA06(NFPXLEV)
       INTEGER KLVPUA07(NFPXLEV), KLVPUA08(NFPXLEV), KLVPUA09(NFPXLEV)
@@ -358,6 +376,7 @@
       INTEGER KSDOTHPW(NFPXLEV), KSDOWIND(NFPXLEV), KSDOEPTH(NFPXLEV)
       INTEGER KSDOABSV(NFPXLEV), KSDOSTDF(NFPXLEV), KSDOSHDF(NFPXLEV)
       INTEGER KSDOPOTV(NFPXLEV), KSDOWEPV(NFPXLEV), KSDOPRES(NFPXLEV)
+      INTEGER KSDOPDEP(NFPXLEV), KSDOVDIV(NFPXLEV), KSDOWVEL(NFPXLEV)
       INTEGER KSDOSCVA(NFPXLEV,NFPASS)
       INTEGER KSDOUA01(NFPXLEV), KSDOUA02(NFPXLEV), KSDOUA03(NFPXLEV)
       INTEGER KSDOUA04(NFPXLEV), KSDOUA05(NFPXLEV), KSDOUA06(NFPXLEV)
@@ -378,6 +397,8 @@
       INTEGER KSDPABSV(NFPDOM,NFPXLEV), KSDPSTDF(NFPDOM,NFPXLEV),
      &        KSDPSHDF(NFPDOM,NFPXLEV), KSDPPRES(NFPDOM,NFPXLEV)
       INTEGER KSDPPOTV(NFPDOM,NFPXLEV), KSDPWEPV(NFPDOM,NFPXLEV)
+      INTEGER KSDPPDEP(NFPDOM,NFPXLEV), KSDPVDIV(NFPDOM,NFPXLEV)
+      INTEGER KSDPWVEL(NFPDOM,NFPXLEV)
       INTEGER KSDPSCVA(NFPDOM,NFPXLEV,NFPASS)
       INTEGER KSDPUA01(NFPDOM,NFPXLEV), KSDPUA02(NFPDOM,NFPXLEV),
      &        KSDPUA03(NFPDOM,NFPXLEV), KSDPUA04(NFPDOM,NFPXLEV),
@@ -391,7 +412,7 @@
       INTEGER KSDPMSLP(NFPDOM), KSDPSP (NFPDOM), KSDPORO(NFPDOM)
       INTEGER KSDPGM  (NFPDOM), KSDPFOL(NFPDOM), KSDPSU1(NFPDOM)
       INTEGER KSDPSU2 (NFPDOM), KSDPSU3(NFPDOM), KSDPSU4(NFPDOM)
-      INTEGER KSDPSU5 (NFPDOM)
+      INTEGER KSDPSU5 (NFPDOM), KSDPWWS(NFPDOM)
 
 !     ------------------------------------------------------------------
 
@@ -416,6 +437,7 @@
       LDSU3 =.FALSE.
       LDSU4 =.FALSE.
       LDSU5 =.FALSE.
+      LDWWS =.FALSE.
       DO JFLD=1,KN2FLD
 
 !     MEDIUM SEA LEVL PRESSURE :
@@ -488,6 +510,13 @@
           DO JDOM=1,KSDOSU5
             KSDPSU5(JDOM)=KSDP2(JDOM,JFLD)
           ENDDO
+!     SURFACE VERTICAL VELOCITY :
+        ELSEIF(CNAM2DS(KI2FLD(JFLD)).EQ.CNWWS) THEN
+          LDWWS =.TRUE.
+          KSDOWWS=KSDO2(JFLD)
+          DO JDOM=1,KSDOWWS
+            KSDPWWS(JDOM)=KSDP2(JDOM,JFLD)
+          ENDDO
         ELSE
           CALL ABOR1('SUVPOS INTERNAL ERROR ON 2D FIELDS')
         ENDIF
@@ -541,6 +570,9 @@
       KLEVUA14  = 0
       KLEVUA15  = 0
       KLEVUA16  = 0
+      KLEVPDEP  = 0
+      KLEVVDIV  = 0
+      KLEVWVEL  = 0
       DO JVAR=1,NFPASS
         KLEVSCVA(JVAR)  =0
       ENDDO
@@ -1039,6 +1071,42 @@
           DO JLEV=1,KLEVUA16
             DO JDOM=1,KSDOUA16(JLEV)
               KSDPUA16(JDOM,JLEV)=KSDP3(JDOM,JLEV,JFLD)
+            ENDDO
+          ENDDO
+!     non-hydrostatic pressure departure:
+        ELSEIF(CNAM3DS(KI3FLD(JFLD)).EQ.CNPD) THEN
+          KLEVPDEP=KLEVS(JFLD)
+          DO JLEV=1,KLEVPDEP
+            KLVPPDEP(JLEV)=KINDLEV(JLEV,JFLD)
+            KSDOPDEP(JLEV)=KSDO3(JLEV,JFLD)
+          ENDDO
+          DO JLEV=1,KLEVPDEP
+            DO JDOM=1,KSDOPDEP(JLEV)
+              KSDPPDEP(JDOM,JLEV)=KSDP3(JDOM,JLEV,JFLD)
+            ENDDO
+          ENDDO
+!     vertical divergence :
+        ELSEIF(CNAM3DS(KI3FLD(JFLD)).EQ.CNVD) THEN
+          KLEVVDIV=KLEVS(JFLD)
+          DO JLEV=1,KLEVVDIV
+            KLVPVDIV(JLEV)=KINDLEV(JLEV,JFLD)
+            KSDOVDIV(JLEV)=KSDO3(JLEV,JFLD)
+          ENDDO
+          DO JLEV=1,KLEVVDIV
+            DO JDOM=1,KSDOVDIV(JLEV)
+              KSDPVDIV(JDOM,JLEV)=KSDP3(JDOM,JLEV,JFLD)
+            ENDDO
+          ENDDO
+!     True vertical velocity w : 
+        ELSEIF(CNAM3DS(KI3FLD(JFLD)).EQ.CNVW) THEN
+          KLEVWVEL=KLEVS(JFLD)
+          DO JLEV=1,KLEVWVEL
+            KLVPWVEL(JLEV)=KINDLEV(JLEV,JFLD)
+            KSDOWVEL(JLEV)=KSDO3(JLEV,JFLD)
+          ENDDO
+          DO JLEV=1,KLEVWVEL
+            DO JDOM=1,KSDOWVEL(JLEV)
+              KSDPWVEL(JDOM,JLEV)=KSDP3(JDOM,JLEV,JFLD)
             ENDDO
           ENDDO
 !     PASSIVE SCALARS  :

@@ -99,7 +99,7 @@
       CALL POSNAM(NULNAM,'NAMMCC')
       READ(NULNAM,NAMMCC)
 
-      N923 = MAX(0,MIN(5,N923))
+      N923 = MAX(0,MIN(6,N923))
       IF (N923 .EQ. 0) LN923 = .FALSE.
       IF (LN923) THEN
         LMCC11 = .FALSE.

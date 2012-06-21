@@ -49,6 +49,7 @@
 !        Mats Hamrud  95-12-15  Remove NFGM .ne. 1, cleaning
 !        L. Isaksen   96-05-05  Adapted for Message Passing
 !        F.Bouttier   96-16-12  John Derber's balance option
+!        S. Issara    97-05-16  3DVAR ALADIN
 !     ------------------------------------------------------------------
 
       USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
@@ -56,7 +57,7 @@
       USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
       USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
       USE YOMJG    , ONLY : LNOQ     ,NGEOCOR
-      USE YOMCT0   , ONLY : LMESSP
+      USE YOMCT0   , ONLY : LMESSP   ,LELAM
       USE YOMMUL   , ONLY : M
       USE YOMMP    , ONLY : NSPEC2V
 
@@ -93,20 +94,33 @@
           CALL TRMTOS(SPVOR,SPDIV,SPT,SPQ,SPSP,
      &           ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,IBUFLEN,1,.FALSE.)
 
-          CALL JGVCORAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,1,NSPEC2V)
+          IF (LELAM) THEN
+            CALL EJGVCORAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,1,NSPEC2V)
+          ELSE
+            CALL JGVCORAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,1,NSPEC2V)
+          ENDIF
 
 !         Transpose spectral data back to level structure
 
           CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
      &           SPVOR,SPDIV,SPT,SPQ,SPSP,IBUFLEN,1,.FALSE.,.FALSE.)
         ELSE
-          CALL JGVCORAD(SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND)
+          IF (LELAM) THEN
+            CALL EJGVCORAD(SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND)
+          ELSE
+            CALL JGVCORAD(SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND)
+          ENDIF
         ENDIF
 
 !                 JGHCOR is self-adjoint
 
-        CALL JGHCOR(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
-     &              NVALUE)
+        IF (LELAM) THEN
+          CALL EJGHCOR(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
+     &                NVALUE)
+        ELSE
+          CALL JGHCOR(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
+     &                NVALUE)
+        ENDIF
 
 
 
