@@ -9,7 +9,7 @@ USE context
 USE str, only : tolower, toupper
 USE odbshared , only : maxvarlen
 USE YOMCOCTP, only : NGTHRB, NSTRO3, NSATEM, NSSMI, NSCATT ,&
- & NSATOB, NRADAR
+ & NSATOB, NRADAR, NRADA1
 USE yomct0, only : LSCREEN, NCONF
 USE yomvar, only : NUPTRA, LTOVSCV
 USE yomcma, only : NRESUPD
@@ -114,13 +114,13 @@ tables( 9) = nameid_t('SATHDR', JPCASE_SATHDR,  NSSMI*IMULT + NSATEM, 'ssmi', .T
 
 tables(10) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NRADAR, 'radar_station', .TRUE.)
 
-tables(11) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NRADAR, 'radar', .TRUE.)
+tables(11) = nameid_t('SATHDR', JPCASE_SATHDR, NRADA1*IMULT + NRADAR, 'radar', .TRUE.)
 
 tables(12) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NSCATT, 'scatt_body', .TRUE.)
 
 tables(13) = nameid_t('SATBODY', JPCASE_SATBODY,  NSSMI*IMULT + NSATEM, 'ssmi_body', .TRUE.)
 
-tables(14) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NRADAR, 'radar_body', .TRUE.)
+tables(14) = nameid_t('SATBODY', JPCASE_SATBODY, NRADA1*IMULT + NRADAR, 'radar_body', .TRUE.)
 
 tables(15) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHRB*IMULT + NSATEM, 'atovs_pred', .TRUE.)
 

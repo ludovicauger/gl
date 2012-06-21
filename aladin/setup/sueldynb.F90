@@ -34,6 +34,7 @@ SUBROUTINE SUELDYNB
 !     Modifications.
 !     --------------
 !        Original : Dec 2003.
+!        F. Vana  : Nov 2004 - new field RDSVDE to allocate
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -45,7 +46,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2G
 USE YOMDYNA  , ONLY : LSLHD
 USE YEMDIM   , ONLY : NSECPLG
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
- & RDIGFLE   ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE
+ & RDIGFLE   ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE  ,RDSVDE
 USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
@@ -91,6 +92,10 @@ IF (LSLHD) THEN
   WRITE(NULOUT,9990) 'RDSVORE  ',SIZE(RDSVORE  ),SHAPE(RDSVORE  )
   ALLOCATE(RDSDIVE(NFLEVG,NSECPLG))
   WRITE(NULOUT,9990) 'RDSDIVE  ',SIZE(RDSDIVE  ),SHAPE(RDSDIVE  )
+  IF(LNHDYN) THEN
+    ALLOCATE(RDSVDE(NFLEVG,NSECPLG))
+    WRITE(NULOUT,9990) 'RDSVDE  ',SIZE(RDSVDE  ),SHAPE(RDSVDE  )
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

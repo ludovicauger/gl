@@ -48,8 +48,6 @@ SAVE
 !                   linearly at O.
 !     * MSLB1C0   : pointer for 3D continuity eqn term to be interpolated
 !                   linearly at O.
-!     * MSLB1DEF0 : pointer for horizontal flow deformation at time 0
-!                   used by the SLHD.
 !     * MSLB1UP9  : pointer for U-wind eqn term to be interpolated at O:
 !                   tendency in split physics (if LSLPHY=.T. only). 
 !     * MSLB1VP9  : pointer for V-wind eqn term to be interpolated at O:
@@ -89,7 +87,6 @@ INTEGER(KIND=JPIM) :: MSLB1C9
 INTEGER(KIND=JPIM) :: MSLB1SP9
 INTEGER(KIND=JPIM) :: MSLB1SP0
 INTEGER(KIND=JPIM) :: MSLB1C0
-INTEGER(KIND=JPIM) :: MSLB1DEF0
 INTEGER(KIND=JPIM) :: MSLB1UP9
 INTEGER(KIND=JPIM) :: MSLB1VP9
 INTEGER(KIND=JPIM) :: MSLB1TP9

@@ -21,8 +21,10 @@ SAVE
 !     Constants for Mesospheric drag parameterization
 
 !       XDRMUK  : Mesospheric drag coefficient for U and V
+!       XDRMUX  : Maximum mesospheric drag coefficient for U and V
 !       XDRMUP  : Bottom pressure for U and V
 !       XDRMTK  : Mesospheric drag coefficient for T
+!       XDRMTX  : Maximum mesospheric drag coefficient for T
 !       XDRMTP  : Bottom pressure for T
 
 !       RMESOU(NFLEVG) : Vertical mesospheric drag profil for U and V
@@ -54,8 +56,10 @@ REAL(KIND=JPRB) :: ETOZON
 REAL(KIND=JPRB) :: ETDRME
 REAL(KIND=JPRB) :: ETCOEFE
 REAL(KIND=JPRB) :: XDRMUK
+REAL(KIND=JPRB) :: XDRMUX
 REAL(KIND=JPRB) :: XDRMUP
 REAL(KIND=JPRB) :: XDRMTK
+REAL(KIND=JPRB) :: XDRMTX
 REAL(KIND=JPRB) :: XDRMTP
 
 !     ------------------------------------------------------------------

@@ -633,6 +633,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !     2004-07-06 K. Yessad: use GFL ozone instead of obsolete pas. scalar one.
 !     2004-03-26 Y.Bouteloup : Introduction of MTS radiance
 !     2004-09-15 F.Bouyssel : Remove initialisation if done in INIAPLPAR
+!     2004-11-05 R.Brozkova : New computation of critical humidity      
 
 !-----------------------------------------------------------------------
 !     ******************************************************************
@@ -662,7 +663,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT  ,LHUNEG   ,&
  & LRAYFM   ,LRAYFM15 ,LRRMES   ,LSFHYD   ,LSNV     ,&
  & LSOLV    ,LSRCON   ,LSRCONT  ,LSTRA    ,LSTRAS   ,&
  & LTHERMO  ,LVDIF    ,LO3ABC   ,LRRGUST  ,LVGSN    ,&
- & NDPSFI   ,LFPCOR   ,LRAYLU   ,CGMIXLEN  
+ & NDPSFI   ,LFPCOR   ,LRAYLU   ,CGMIXLEN ,LHUCN 
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NRPROMA
 USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
  & NRADFR15 ,NRPROMA15,LRADAER15  
@@ -674,7 +675,7 @@ USE YOMCST   , ONLY : RG       ,RSIGMA   ,RV        ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD    ,RCPD     ,RATM     ,RKAPPA  
 USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
- & AERCS5   ,GCOMOD   ,HUCOE    ,HUTIL    ,&
+ & AERCS5   ,GCOMOD   ,HUCOE    ,HUTIL    ,HUTIL1  ,HUTIL2   ,&
  & RTCAPE   ,UHDIFV   ,XMINLM   ,XMAXLM   ,XKLM
 USE YOMPHY1  , ONLY : ALCRIN   ,EMCRIN   ,HSOL     ,HSOLIWR  ,&
  & HSOLIT0  ,WPMX     ,WSMX    ,ALB1     ,ALB2     ,&
@@ -952,6 +953,7 @@ REAL(KIND=JPRB) :: ZTMP9(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZFP(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZERO(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZLMT(KLON,0:KLEV)
+REAL(KIND=JPRB) :: ZZLMT(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZLMU(KLON,0:KLEV)
 
 ! - 2D (0:KLEV) .
@@ -1114,6 +1116,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acdrov.intfb.h"
 #include "achmt.intfb.h"
 #include "acmixlenz.intfb.h"
+#include "acmixlentm.intfb.h"
 #include "acnebc.intfb.h"
 #include "acnebn.intfb.h"
 #include "acnebr.intfb.h"
@@ -1266,11 +1269,19 @@ IF (LMPHYS) THEN
 
 !     HUMIDITE CRITIQUE
   ZEPS=1.E-12_JPRB
-  DO JLEV = KTDIA, KLEV
-    ZHUC(JLEV)=1.0_JPRB-MAX( HUCOE*ZVETAF(JLEV)**NPCLO1*&
-     & (1.0_JPRB-ZVETAF(JLEV))**NPCLO2*&
-     & (1.0_JPRB+SQRT(HUTIL)*(ZVETAF(JLEV)-0.5_JPRB)),ZEPS)  
-  ENDDO
+  IF(LHUCN) THEN
+    DO JLEV = KTDIA, KLEV
+      ZHUC(JLEV)=1.0_JPRB-MAX( HUCOE*ZVETAF(JLEV)*(1.0_JPRB-ZVETAF(JLEV))/&
+       &((1.0_JPRB+HUTIL1*(ZVETAF(JLEV)-0.5_JPRB))*&
+       &(1.0_JPRB+HUTIL2*(ZVETAF(JLEV)-0.5_JPRB))),ZEPS)
+    ENDDO
+  ELSE
+    DO JLEV = KTDIA, KLEV
+      ZHUC(JLEV)=1.0_JPRB-MAX( HUCOE*ZVETAF(JLEV)**NPCLO1*&
+       & (1.0_JPRB-ZVETAF(JLEV))**NPCLO2*&
+       & (1.0_JPRB+SQRT(HUTIL)*(ZVETAF(JLEV)-0.5_JPRB)),ZEPS)  
+    ENDDO
+  ENDIF
 ENDIF
 !**
 !     ------------------------------------------------------------------
@@ -1311,12 +1322,19 @@ DO JLON = KIDIA,KFDIA
   ZALBD   (JLON,2) = 0.0_JPRB
   ZALBP   (JLON,2) = 0.0_JPRB
 ENDDO
+ZLMT(:,:)=0.0_JPRB
+ZZLMT(:,:)=0.0_JPRB
+ZLMU(:,:)=0.0_JPRB
+ZLMT(:,:)=0.0_JPRB
+ZZLMT(:,:)=0.0_JPRB
+ZLMU(:,:)=0.0_JPRB
 
 !  -------------------------------------------------------
 !  Security values for pseudo-historical arrays at KSTEP=0
 !  -------------------------------------------------------
 
-IF((LNEBR.OR.(TRIM(CGMIXLEN) == 'TM')).AND.KSTEP == 0) THEN
+IF((LNEBR.OR.(TRIM(CGMIXLEN) == 'TM')&
+        &.OR.(TRIM(CGMIXLEN) == 'TMC')).AND.KSTEP == 0) THEN
   DO JLON=KIDIA,KFDIA
     PPBLH(JLON)=(XMINLM+XMAXLM)*0.5_JPRB
   ENDDO
@@ -1444,19 +1462,29 @@ IF(LMPHYS) THEN
       !-------------------------------------------------
       !
       ZBLH(:)=1.0_JPRB/UHDIFV
+      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,&
+       & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT,'ACMIXLENZ')
+    ELSEIF((TRIM(CGMIXLEN) == 'TMC').OR.(TRIM(CGMIXLEN) == 'AYC')) THEN
+      !
+      ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))
+!
+!     Cubique du climat
+      CALL ACMIXLENTM ( KIDIA,KFDIA,KLON, 1,KLEV,&
+       &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZLMU,ZLMT,'ACMIXLENTM')
     ELSEIF((TRIM(CGMIXLEN) == 'TM').OR.(TRIM(CGMIXLEN) == 'AY')) THEN
-      !
-      !-------------------------------------------------
-      ! Troen and Mahrt mixing length.
-      !-------------------------------------------------
-      !
       ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))*XKLM
+!
+!     Ancienne formulation de Lm et Lh
+      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,&
+        & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT,'ACMIXLENZ')
+      ZBLH(:)=ZBLH(:)/XKLM
+      CALL ACMIXLENTM ( KIDIA,KFDIA,KLON, 1,KLEV,&
+       &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZZLMT,ZLMT,'ACMIXLENTM')
+      ZBLH(:)=ZBLH(:)*XKLM
     ELSE
       CLERR='APLPAR: UNEXPECTED VALUE FOR CGMIXLEN: '//TRIM(CGMIXLEN)
       CALL ABOR1(CLERR)
     ENDIF
-    CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,&
-       & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT,'ACMIXLENZ')
      !
      !-------------------------------------------------
      ! Compute diffusion coefficients.
@@ -1573,7 +1601,7 @@ IF(LMPHYS) THEN
 !         Appel du calcul de nebulosite.
   IF(LNEBN) THEN
     CALL ACNEBN ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
-     & PAPHIF,PCP,PQ,PQSAT,PT,PFPLCH,PDELP,PRDELP,&
+     & PAPHIF,PCP,PQ,PQSAT,PT,PFPLCH,PDELP,PRDELP,PAPRSF,&
      & PNEB,PQICE,PQLI,&
      & PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,&
      & ZHUC,'ACNEBN ')  
@@ -1667,8 +1695,7 @@ IF(LMPHYS) THEN
 ! Appel de la routine d'aerosols
 
       IF((NAER /= 0.OR.NAER15 /= 0).AND.(KVCLIA < 4).AND.LRADAER15) THEN
-        WRITE(6,*) 'PB AEROSOLS'
-        STOP
+        CALL ABOR1('APLPAR: PB AEROSOLS!')
       ENDIF
 
       IF(KVCLIA >= 4) THEN
@@ -1828,7 +1855,7 @@ IF(LMPHYS) THEN
     ! POUR USAGE AU PAS DE TEMPS SUIVANT.
     ! ------------------------------------------------------
     !
-    IF(TRIM(CGMIXLEN) == 'TM') THEN
+    IF((TRIM(CGMIXLEN) == 'TM').OR.(TRIM(CGMIXLEN) == 'TMC')) THEN
       ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))
       CALL ACPBLHTM ( KIDIA,KFDIA,KLON,NTDIFU,KLEV,&
        & PAPHI, PAPHIF, PDELP, PCP,&

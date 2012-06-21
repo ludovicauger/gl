@@ -4,6 +4,7 @@
 !  Sous-programmes 
 !     bator_lecobsoul, bator_lecobsoul0
 !     bator_lecbufr
+!     bator_lecgrib
 !     bator_leclndiap   : lecture liste noire
 !     bator_leclloc : lecture liste locale  LISTE_LOC
 !     bator_leclnchaine
@@ -13,7 +14,7 @@ SUBROUTINE bator_lecobsoul(chaine)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
-
+! 
 !  Sous-programmes utilises
 !     bator_util : orders
 !  Valeurs, Tableaux modifies
@@ -79,6 +80,7 @@ if ( ilnsup == 0 )  then
     enddo
     jwagon=jwagon+int(ZENT(jobs,NCINLV))
   enddo
+
 ! lecture   format obsoul historique avec bloc 200 
 !----------------------------------------------------
 else if ( ilnsup == -999 ) then
@@ -186,16 +188,17 @@ SUBROUTINE bator_lecobsoul0(chaine,knbw,klw,klnsup)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCOCTP, ONLY : NSATOB, NGTHRB, NSCATT, NSTB87
+USE YOMCOCTP, ONLY : NSATOB, NGTHRB, NSCATT, NSTB87, NSSMI
 USE BATOR_MODULE
 
 implicit none
 CHARACTER(len=256), INTENT(IN) :: chaine
 INTEGER(KIND=JPIM), INTENT(OUT) :: knbw, klw, klnsup
-INTEGER(KIND=JPIM) :: ilw, ival, inbw, j, iotp, ioch, icodmes, i0, i1, i3
+INTEGER(KIND=JPIM) :: ilw, ival, inbw, j, iotp, ioch, icodmes, itb(0:3)
 INTEGER(KIND=JPIM) :: ilsup
 CHARACTER(len=8) :: cval
 REAL(KIND=JPRB) :: zval
+REAL(KIND=JPRB), allocatable :: ztval(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! - 1 - ouverture du fichier issu de l'extraction
@@ -207,6 +210,7 @@ INBOBS=-999; inbw=-9; ilw=5; ilsup=0
 if ( chaine /= ' ' ) then
   read (chaine,*) INBOBS,inbw,ilw,ilsup
 endif
+allocate ( ztval(ilw) )
 
 if ( INBOBS > 0 ) then  ! lecture initiale pas indispensable
 
@@ -219,35 +223,43 @@ else  ! ancien format
 
   INBOBS = 0
   knbw = 0
-  i0=0 ; i1=0 ; i3=0
+  itb(:)=0
   open (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='OLD',ERR=901)
   read (NULOBI,*,ERR=902,END=200) ival,ival
 100 continue
   read (NULOBI,*,ERR=902,END=200) &
    & ival,iotp,ioch,zval,zval,cval,ival,ival,zval,inbw,ival,ival, &
-   & (ival,zval,zval,zval,ival,j=1,inbw)  
+   & (ztval(:),j=1,inbw)  
+!x   & (ival,zval,zval,zval,ival,j=1,inbw)  
   icodmes = mod(ioch,1000)
   if (icodmes == NGTHRB) then
-    inbw=inbw-3 ; i3=3
+    inbw=inbw-3 ; itb(3)=1
   elseif ((iotp == NSATOB).and.(icodmes == NSTB87)) then
-    inbw=inbw-1 ; i1=1
+    inbw=inbw-1 ; itb(1)=1
   elseif (iotp == NSCATT) then
-    inbw=inbw-1 ; i1=1
+    inbw=inbw-1 ; itb(1)=1
+  elseif (icodmes == NSSMI) then
+    inbw=inbw-2 ; itb(2)=1
   else
-    i0=1
+    itb(0)=1
   endif
   knbw = knbw + inbw
   INBOBS = INBOBS + 1
   go to 100
 200 continue
   klw=ilw
-  if ( ((i0+i1+i3) /= 1).and.((i0+i1+i3) /= 3) ) then
+  if ( sum(itb(:)) > 1 ) then
     klnsup = -999
   else
-    klnsup = max(i1,i3)*(ilw-1)*(-1)
+    klnsup = 0
+    do j=1,3
+      klnsup = max(klnsup,itb(j)*j)
+    enddo
+    klnsup = klnsup*(ilw-1)*(-1)
   endif
 
 endif
+deallocate ( ztval )
 write(NULOUT,*); write(NULOUT,*) 'Nb wagons lus : ',knbw
 
 close(NULOBI)
@@ -268,7 +280,7 @@ END SUBROUTINE bator_lecobsoul0
 
 !===============================================================================
 
-SUBROUTINE bator_lecbufr0(ctype,chaine)
+SUBROUTINE bator_lecbufr(ctype,chaine)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS    06/2004
@@ -284,16 +296,16 @@ USE bufr_module
 implicit none
 CHARACTER(len=256), INTENT(IN) :: chaine
 CHARACTER(len=8), INTENT(IN) :: ctype
-INTEGER(KIND=JPIM) :: iret, iword, jvals, kel, inbmes, inbw
+INTEGER(KIND=JPIM) :: iret, iword, jvals, kel, inbmes
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',0,ZHOOK_HANDLE)
  
 INBOBS = -999
 if ( chaine /= ' ' ) then
-   read (chaine,*) inbmes, inbw
+   read (chaine,*) INBOBS
 endif
-INBOBS=inbmes*inbw
+INBOBS=inbmes
 
 ! determination du nombre d'observations
 !---------------------------------------------
@@ -348,19 +360,48 @@ endif
 803 format(/,'ERR : lecbufr  Pb lecture bus012 ',/)
 804 format(/,'Warning : lecbufr - Pas de donnees ',/)
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
 RETURN
 
 !---------- Gestion des erreurs -------------------------------
 901  continue
-write(NULOUT,'(''bator_lecobsoul : erreur ouverture OBSOUL '')')
+write(NULOUT,'(''bator_lecbufr : erreur ouverture OBSOUL '')')
 STOP 1
 
 902  continue
-write(NULOUT,*) 'bator_lecobsoul : erreur lecture OBSOUL ',INBOBS
+write(NULOUT,*) 'bator_lecbufr : erreur lecture OBSOUL ',INBOBS
 STOP 1
 
-END SUBROUTINE bator_lecbufr0
+END SUBROUTINE bator_lecbufr
+
+!===============================================================================
+
+SUBROUTINE bator_lecgrib(ctype)
+
+!-------------------------------------------------------------
+!  D. Puech   CNRM/GMAP/OBS    07/2004
+!          appel du programme de decodage ad-hoc
+!-------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+implicit none
+CHARACTER(len=8), INTENT(IN) :: ctype
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',0,ZHOOK_HANDLE)
+ 
+! decodage du buffer
+!---------------------
+if (ctype == 'sev' ) then
+  call bator_lgrib_sev 
+endif
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',1,ZHOOK_HANDLE)
+RETURN
+
+END SUBROUTINE bator_lecgrib
 
 !===============================================================================
 
@@ -524,9 +565,9 @@ SUBROUTINE bator_leclnchaine(chaine,kl,ktype)
 
 !--------------------------------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    06/2002
-
+! 
 !    decodage chaine  liste noire
-
+! 
 !--------------------------------------------------------------------------------------
 ! Modifications  
 !--------------------------------------------------------------------------------------

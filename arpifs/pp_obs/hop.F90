@@ -177,9 +177,9 @@ REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZCPTGZ5,ZWET5,ZQS5,ZCPTS5,ZRI5,ZBN5,ZBM5,ZB
 REAL(KIND=JPRB), DIMENSION(KDLEN,2) :: ZES5
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) :: ZAPHI5
 
-!   Model U/V/T/Q/O3/CLW/CIW/CC at observation points, model levels
+!   Model U/V/T/Q/O3/CLW/CIW/CC/CSW/CGW at observation points, model levels
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) ::&
- & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,ZQN5
+ & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,ZCSWF5,ZCGWF5,ZQN5
 
 !   Cp  R and  Kappa, at observation points
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) :: ZCP5,ZRF5,ZKAP5
@@ -265,6 +265,7 @@ END INTERFACE
 #include "radtr.intfb.h"
 #include "radtrb.intfb.h"
 #include "writenn.intfb.h"
+#include "reflsim.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -281,6 +282,14 @@ IF(ILEN > KDLEN) THEN
   WRITE(NULERR,*) 'HOP:ILEN > KDLEN ',ILEN,KDLEN,KSET
   CALL ABOR1('HOP:INCONSISTENCY 1')
 ENDIF
+
+!      -------------------------------------------------
+!*          0.0  inicialization of new fields for radar
+!                should be removed when new GOMS are ready
+!
+ZCSWF5(:,:)=0.0_JPRB
+ZCGWF5(:,:)=0.0_JPRB
+!      -------------------------------------------------
 
 !*          1.2   Observation type and code type for TOVS data
 
@@ -891,6 +900,11 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
       DEALLOCATE(ZPRES,ZUV,ZW)
     END SELECT
+!*           4.5.7 Radar reflectivity
+
+  ELSEIF(CLV(JVNM) == 'RFL') THEN
+    CALL REFLSIM(KDLEN,ILEN,IMXCOUNT,ZTF5,ZQF5,ZCLWF5,&
+    & ZCIWF5,ZCSWF5,ZCGWF5,ZPRESF5,IDF,ZXPP)
 
   ENDIF
 

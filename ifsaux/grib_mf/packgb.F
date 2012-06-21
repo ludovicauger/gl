@@ -55,7 +55,11 @@ C**
 C     1.  -  STRAIGHT-FORWARD COMPUTING.
 C
       DO 101 J=1,KLENG
+#ifdef LITTLE_ENDIAN
+        II=JP_STRIDE*J -1
+#else
         II=JP_STRIDE*J
+#endif
         KPACKD(II)=NINT ( ( PFDATA(J) - PREFER ) * PSCALE )
   101 CONTINUE
 C

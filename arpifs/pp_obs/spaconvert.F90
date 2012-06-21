@@ -48,6 +48,7 @@ USE YOMCT0   , ONLY : LELAM    ,LNHDYN
 !        Original : 98-03-30
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!       R. El Khatib   08-Dec-2004 upgrade NH fields conversion
 !     ------------------------------------------------------------------
 #endif
 
@@ -57,21 +58,21 @@ LOGICAL               :: LLUNSCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "espconvert.intfb.h"
-#include "nhconvert.intfb.h"
+#include "gnhpdvdconv.intfb.h"
 #include "spconvert.intfb.h"
 
 !      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPACONVERT',0,ZHOOK_HANDLE)
+
+IF (LNHDYN) THEN
+  CALL GNHPDVDCONV(LDMODEL_TO_FILE)
+ENDIF
+
 IF (LELAM) THEN
   CALL ESPCONVERT(LDMODEL_TO_FILE)
 ELSE
   CALL SPCONVERT(LDMODEL_TO_FILE)
-ENDIF
-
-IF (LNHDYN) THEN
-  LLUNSCALE=LDMODEL_TO_FILE
-  CALL NHCONVERT(LLUNSCALE)
 ENDIF
 
 !     ------------------------------------------------------------------

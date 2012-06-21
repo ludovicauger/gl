@@ -7,16 +7,16 @@ SUBROUTINE LAPINEB( &
  & PGNORDL,PGNORDM,POMVRL,POMVRM,PINDX,PINDY,&
  & POROGL_RE,POROGM_RE,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
  & PVDERW,PHVW,&
- & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
  & PB2VCVWEI,&
  & PURL9,PVRL9,&
  & PX9,&
  & PUL9,PVL9,PTL9,PGFLL9 ,PGFLSPL9,&
  & PCL9,PVWVL9,PSVDAUXL9,PSPDL9,PYL9,&
  & PVCRSSAL9,&
- & PB1_DEF0,PB2_DEF0,&
+ & PKAPPA,&
  & PUL0,PVL0,PTL0,PVWVL0,PSPDL0,&
  & PULP9,PVLP9,PTLP9,PGFLLP9,&
  & PUF,PVF,&
@@ -46,7 +46,9 @@ USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,NVDVAR   ,LSLHD
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  , &
  &                    LADVFW   ,LADVF    ,LQMW     ,LQMHW    ,LQMT     , &
  &                    LQMHT    ,LQMP     ,LQMHP    ,LQMPD    ,LQMHPD   , &
- &                    LQMVD    ,LQMHVD   ,L2TLFF   ,RW2TLFF  ,SIDPHI   , &
+ &                    LQMVD    ,LQMHVD   ,LRSPLINE_W         ,LRSPLINE_T,&
+ &                    LRSPLINE_SPD       ,LRSPLINE_SVD       ,LRSPLINE_P,&
+ &                    L2TLFF   ,RW2TLFF  ,SIDPHI   , &
  &                    NSITER   ,NCURRENT_ITER
 USE YOMGEM   , ONLY : VDELB    ,VRDETAH  ,NSTTYP   ,RMUCEN   ,RLOCEN   , &
  &                    RSTRET   ,RC2P1    ,RC2M1    ,VBH      ,VAH      , &
@@ -130,11 +132,12 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !                        on a same vertical.
 !          PVINTW      - Vertical cubic interpolation weights.
 !          PVINTWS     - Vertical spline interpolation weights.
+!          PVINTDS     - Verticel distances for spline interpolation.
 !          PVDERW      - weights to compute vertical derivatives necessary for
 !                        Hermite cubic vertical interpolation.
 !          PHVW        - Hermite vertical cubic interpolation weights.
-!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH:
-!                      - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW
+!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH:
+!                      - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS
 !                        but for half-level quantities.
 !          PB2VCVWEI   - weight for vertical integrals, at "t", on layers.
 !          PURL9       - U-component of "(a/rs)*wind", to be interpolated at O
@@ -155,11 +158,10 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !          PSPDL9      - 3D quantity to interpolate at O in press.dep. eqn.
 !          PYL9        - 3D quantity to interpolate at O in the Y-term.
 !          PVCRSSAL9   - "rs/a" to interpolate at O.
-!          PB1_DEF0    - Rescaled horizontal deformation of the flow
-!                        evaluated at instant "t",
-!                        to be interpolated at the origin point.
-!                        Used by SLHD scheme.
-!          PB2_DEF0    - cf. PB1_DEF0 but evaluated at the final point F.
+!          PKAPPA      - Kappa function ("coefficient of SLHD")
+!                        based on the rescaled horizontal deformation
+!                        of the flow evaluated at instant "t" for
+!                        the final point F.
 !          PUL0        - Second quantity to interpolate at O
 !                        (if NWLAG=3) in the U-wind equation.
 !          PVL0        - Second quantity to interpolate at O
@@ -375,6 +377,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !   D.Salmond 22-Dec-2003 Karim's Larcin cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LVSLWBC)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   04-Nov-2004 F. Vana : No more interpolation for SLHD coeff. + splines
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -415,6 +418,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWS(KPROMA,NFLEVG,1:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDS(KPROMA,NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDERW(KPROMA,NFLEVG,2,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHVW(KPROMA,NFLEVG,4) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0H(KPROMA,0:NFLEVG,0:3) 
@@ -423,6 +427,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLATH(KPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAH(KPROMA,0:NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVERH(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(KPROMA,0:NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDSH(KPROMA,0:NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2VCVWEI(KPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL9(KASLB1,KFLDN:KFLDX) 
@@ -438,8 +443,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUXL9(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PYL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAL9(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1_DEF0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2_DEF0(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL0(KASLB1,KFLDN:KFLDX) 
@@ -527,8 +531,6 @@ REAL(KIND=JPRB) :: ZV9(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZT9(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZGFL9(KPROMA,NFLEVG,YGFL%NUMFLDS)
 REAL(KIND=JPRB) :: ZC9(KPROMA,NFLEVG)
-! * used in the SLHD scheme:
-REAL(KIND=JPRB),ALLOCATABLE :: ZOSC(:,:)
 
 ! * t+dt quantities used only if lvercor=.true.:
 REAL(KIND=JPRB),ALLOCATABLE :: ZPREHYD1H(:,:)    ! "prehyd" on interlayers.
@@ -591,7 +593,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lainorh.intfb.h"
 #include "larche.intfb.h"
 #include "larcinb.intfb.h"
-#include "larcinb_def.intfb.h"
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -622,7 +623,6 @@ ELSEIF ((NSITER>0).AND.(NCURRENT_ITER == NSITER)) THEN
 ELSE
   LLSLHD=.FALSE.
 ENDIF
-IF (LLSLHD) ALLOCATE(ZOSC(KPROMA,NFLEVG))
 
 IF(LNHDYN) THEN
   ALLOCATE (ZSPD9(KPROMA,NFLEVG))
@@ -669,9 +669,9 @@ ENDIF
 
 IHVIO=0
 DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%CSLINT == 'LAIHVT    ' .OR. &
-     & YGFLC(JGFL)%CSLINT == 'LAIHVTQM  ' .OR. &
-     & YGFLC(JGFL)%CSLINT == 'LAIHVTQMH ' ) THEN  
+  IF(YGFLC(JGFL)%CSLINT == 'LAIHVT      ' .OR. &
+     & YGFLC(JGFL)%CSLINT == 'LAIHVTQM    ' .OR. &
+     & YGFLC(JGFL)%CSLINT == 'LAIHVTQMH   ' ) THEN  
     IHVIO=1
   ENDIF
 ENDDO
@@ -716,19 +716,6 @@ ENDIF
 
 !        2.1   INTERPOLATIONS.
 
-! * Variable "DEF" used in the SLHD scheme, and computation of ZOSC:
-
-IF (LLSLHD) THEN
-  CALL LARCINB_DEF( &
-   ! --- INPUT ---------------------------------------------------------
-   & KASLB1,KPROMA,KSTART,KPROF,NFLEVG,KFLDN,KFLDX,&
-   & KL0,RTDT,PDLO,PDLAT,PDVER,POUT,PB1_DEF0,PB2_DEF0,&
-   ! --- OUTPUT --------------------------------------------------------
-   & ZOSC,&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'LARCINB_DEF')  
-ENDIF
-
 ! * Layer quantities:
 
 IWISA=3
@@ -751,9 +738,10 @@ CALL LARCINB(&
  & IWISA,IXLAG,IROT,LRPLANE,LNHDYN,&
  & LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,&
  & LQMVD,LQMHVD,LQMPD,LQMHPD,&
+ & LRSPLINE_W,LRSPLINE_T,LRSPLINE_SPD,LRSPLINE_SVD,LRSPLINE_P,&
  & LDSLPHY,LL2TLFFO,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PVDERW,PHVW,&
  & PURL9,PVRL9,PX9,&
  & PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,&
  & PGFLL9,PGFLSPL9,PCL9,&
@@ -761,7 +749,7 @@ CALL LARCINB(&
  & PVCRSSAL9,&
  & PULP9,PVLP9,PTLP9,PGFLLP9,&
  & PDBBCL9,PDPHIL9,PGWSL9,&
- & ZOSC,&
+ & PKAPPA,&
  ! --- INPUT/OUTPUT --------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT --------------------------------------------------------
@@ -780,9 +768,9 @@ IF (LNHDYN.AND.LGWADV) THEN
   CALL LAINORH( &
    ! --- INPUT --------------------------------------------------------------
    & KASLB1,KPROMA,KSTART,KPROF,NFLEVG,KFLDN,KFLDX,&
-   & NSVDLAG,LQMVD,LQMHVD,&
+   & NSVDLAG,LQMVD,LQMHVD,LRSPLINE_SVD,&
    & PVWVL9,PVWVL0,&
-   & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,&
+   & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
    ! --- OUTPUT -------------------------------------------------------------
    & ZVWV9,&
    ! --- INPUT-TEST ---------------------------------------------------------
@@ -1241,10 +1229,6 @@ ENDIF
 
 !*       4.    DEALLOCATIONS
 !              -------------
-
-IF(LLSLHD) THEN
-  IF(ALLOCATED(ZOSC)) DEALLOCATE(ZOSC)
-ENDIF
 
 IF( LDSLPHY ) THEN
   IF( ALLOCATED(ZUP9) ) DEALLOCATE(ZUP9)

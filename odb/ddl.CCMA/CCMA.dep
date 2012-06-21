@@ -51,6 +51,7 @@ VIEWS=\
 	obsortca_update \
 	prtgom \
 	robhdr \
+	robhdr_screen \
 	robhdr_tc \
 	robhdrca_obsort \
 	robody \

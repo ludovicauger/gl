@@ -382,23 +382,100 @@
 
 !  information auxiliaire
 
-! code qualité, flag et valeur du seuil pour controles avec ebauche
+! indice de qualite, flag et seuil d'acceptance pour controle AVEC
+! ebauche.
+! le triplet est pris sur le parametre dd (renseigne par tous les 
+! producteurs).
 ! et instrument utilise pour le traitement des donnees (dans IFLG)
+! indice de qualite et seuil compris entre 0. et 100. pour algorithme 
+! utilise MPEF.
+! flag d'acceptance entre 0. et 5. (15 valeur manquante donne RABSO).
 
         IVNM(1) = NVNUMB(59)
-        IF ( Z_DONNEES(113,JO).NE.RABSI ) ZPOB(1) = Z_DONNEES(113,JO)  
-        IF ( Z_DONNEES(119,JO).NE.RABSI ) ZPRL(1) = Z_DONNEES(119,JO)
-        IF ( Z_DONNEES(125,JO).NE.RABSI ) ZVAR(1) = Z_DONNEES(125,JO)
-        IF ( Z_DONNEES( 20,JO).NE.RABSI ) IFLG(1) = Z_DONNEES( 20,JO)
 
-! code qualité, flag et valeur du seuil pour controles sans ebauche
+! ordre indice qualite et seuil d'acceptance inverse suivant producteur 
+! pour phasage avec CEP
+        IF (ICODPROD == 254) THEN
+! EUMETSAT
+           IF ( Z_DONNEES(114,JO).GE. 0. .AND.
+     &          Z_DONNEES(114,JO).LE. 100.) ZPOB(1) = Z_DONNEES(114,JO)  
+           IF ( Z_DONNEES(120,JO).GE. 0. .AND.
+     &          Z_DONNEES(120,JO).LE. 5. )   ZPRL(1) = Z_DONNEES(120,JO)
+           IF ( Z_DONNEES(126,JO).GE. 0. .AND.
+     &          Z_DONNEES(126,JO).LE. 100.) ZVAR(1) = Z_DONNEES(126,JO)
+        ELSEIF (ICODPROD == 160) THEN
+! NESDIS
+           IF ( Z_DONNEES(126,JO).GE. 0. .AND.
+     &          Z_DONNEES(126,JO).LE. 100. ) ZPOB(1) = Z_DONNEES(126,JO)
+           IF ( Z_DONNEES(120,JO).GE. 0. .AND.
+     &          Z_DONNEES(120,JO).LE. 5. )   ZPRL(1) = Z_DONNEES(120,JO)
+           IF ( Z_DONNEES(114,JO).GE. 0. .AND.
+     &          Z_DONNEES(114,JO).LE. 100. ) ZVAR(1) = Z_DONNEES(114,JO)
+        ELSEIF (ICODPROD == 34) THEN
+! TOKYO
+           IF ( Z_DONNEES(126,JO).GE. 0. .AND.
+     &          Z_DONNEES(126,JO).LE. 100. ) ZPOB(1) = Z_DONNEES(126,JO)
+           IF ( Z_DONNEES(120,JO).GE. 0. .AND.
+     &          Z_DONNEES(120,JO).LE. 5. )   ZPRL(1) = Z_DONNEES(120,JO)
+           IF ( Z_DONNEES(114,JO).GE. 0. .AND.
+     &          Z_DONNEES(114,JO).LE. 100. ) ZVAR(1) = Z_DONNEES(114,JO)
+        ENDIF
+! attention, si producteur non prevu :
+! ZPOB, ZPRL, ZVAR = RABSO par defaut
 
+!       IF ( Z_DONNEES( 20,JO).NE.RABSI ) IFLG(1) = Z_DONNEES( 20,JO)
+! pour encore phasage avec le CEP, on duplique ICODPROD dans IFLG(1)
+! au lieu de instrument, inutile dans Arpege
+        IFLG(1) = ICODPROD
+
+! partie commentaire ---------------------------------------------------
+! indice de qualite, flag et seuil d'acceptance pour controle SANS
+! ebauche.
+! le triplet est pris sur le parametre dd (renseigne par tous les 
+! producteurs).
+! et instrument utilise pour le traitement des donnees (dans IFLG)
+! indice de qualite et seuil compris entre 0. et 100. pour algorithme 
+! utilise MPEF.
+! flag d'acceptance entre 0. et 5. (15 valeur manquante donne RABSO).
+!
 !       IVNM(2) = NVNUMB(59)
-!       IF ( Z_DONNEES(131,JO).NE.RABSI ) ZPOB(2) = Z_DONNEES(131,JO)
-!       IF ( Z_DONNEES(137,JO).NE.RABSI ) ZPRL(2) = Z_DONNEES(137,JO)
-!       IF ( Z_DONNEES(143,JO).NE.RABSI ) ZVAR(2) = Z_DONNEES(143,JO)
+!
+! ordre indice qualite et seuil d'acceptance inverse suivant producteur 
+! pour phasage avec CEP
+
+!       IF (ICODPROD == 254) THEN
+! EUMETSAT
+!          IF ( Z_DONNEES(132,JO).GE. 0. .AND.
+!    &          Z_DONNEES(132,JO).LE. 100. ) ZPOB(2) = Z_DONNEES(132,JO)
+!          IF ( Z_DONNEES(138,JO).GE. 0. .AND.
+!    &          Z_DONNEES(138,JO).LE. 5. ) ZPRL(2) = Z_DONNEES(138,JO)
+!          IF ( Z_DONNEES(144,JO).GE. 0. .AND.
+!    &          Z_DONNEES(144,JO).LE. 100. ) ZVAR(2) = Z_DONNEES(144,JO)
+!       ELSEIF (ICODPROD == 160) THEN
+! NESDIS
+!          IF ( Z_DONNEES(144,JO).GE. 0. .AND.
+!    &          Z_DONNEES(144,JO).LE. 100. ) ZPOB(2) = Z_DONNEES(144,JO)
+!          IF ( Z_DONNEES(138,JO).GE. 0. .AND.
+!    &          Z_DONNEES(138,JO).LE. 5. ) ZPRL(2) = Z_DONNEES(138,JO)
+!          IF ( Z_DONNEES(132,JO).GE. 0. .AND.
+!    &          Z_DONNEES(132,JO).LE. 100. ) ZVAR(2) = Z_DONNEES(132,JO)
+!       ELSEIF (ICODPROD == 34) THEN
+! TOKYO
+!          IF ( Z_DONNEES(144,JO).GE. 0. .AND.
+!    &          Z_DONNEES(144,JO).LE. 100. ) ZPOB(2) = Z_DONNEES(144,JO)
+!          IF ( Z_DONNEES(138,JO).GE. 0. .AND.
+!    &          Z_DONNEES(138,JO).LE. 5. ) ZPRL(2) = Z_DONNEES(138,JO)
+!          IF ( Z_DONNEES(132,JO).GE. 0. .AND.
+!    &          Z_DONNEES(132,JO).LE. 100. ) ZVAR(2) = Z_DONNEES(132,JO)
+!       ENDIF
+! attention, si producteur non prevu :
+! ZPOB, ZPRL, ZVAR = RABSO par defaut
+! fin partie commentaire------------------------------------------------
 
         INBP = 1
+!       INBP = 2 ? si on transfere le triplet controle sans ebauche
+! 2 groupes optionnel loco possibles ?
+! attention, a priori rien prevu apres dans BATOR. Jamais teste.
 
 !  Saisie des wagons
 

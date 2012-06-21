@@ -7,8 +7,8 @@ USE odbmp, only : ODBMP_myproc
 USE odb, only : ODB_swapout, ODB_pack
 USE odbutil, only : ODB_getnames, ODB_poolinfo
 USE yomdb
-USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRO3
-USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB
+USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRO3, NRADA1
+USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB, NRADAR
 
 implicit none
 INTERFACE
@@ -25,7 +25,7 @@ INTEGER(KIND=JPIM) :: info(6), n, ntables, j, j2, jloop, j2loop, imyproc
 INTEGER(KIND=JPIM) :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
 character(len=80) ::  target, body(2 + knmxupd)
 INTEGER(KIND=JPIM) :: nsatparent, nsatchild
-character(len=80) satparent(5), satchild(2)
+character(len=80) satparent(6), satchild(2)
 INTEGER(KIND=JPIM) :: nsatobt(size(satparent)), nsatcdt(size(satparent))
 character(len=80), allocatable :: ctables(:)
 INTEGER(KIND=JPIM), allocatable :: mypoolids(:)
@@ -45,6 +45,7 @@ satparent(2) = 'ssmi'  ; nsatobt(2) = NSATEM ; nsatcdt(2) = NSSMI
 satparent(3) = 'reo3'  ; nsatobt(3) = NSATEM ; nsatcdt(3) = NSTRO3
 satparent(4) = 'scatt' ; nsatobt(4) = NSCATT ; nsatcdt(4) = -1 ! i.e. any
 satparent(5) = 'satob' ; nsatobt(5) = NSATOB ; nsatcdt(5) = -1 ! i.e. any
+satparent(6) = 'radar' ; nsatobt(6) = NRADAR ; nsatcdt(6) = NRADA1 ! i.e. any
 
 nsatchild = size(satchild)
 satchild(1) = 'body'
@@ -108,6 +109,10 @@ if (j > 0) LLdone(j) = .true.
 target = 'timeslot_index'
 j = table_lookup(target)
 if (j > 0) LLdone(j) = .true.
+
+!x target = 'radar_station'
+!x j = table_lookup(target)
+!x if (j > 0) LLdone(j) = .true.
 
 !== HDR-table
 
@@ -208,6 +213,24 @@ do jloop=1,nsatparent
         endif
       endif
     enddo
+
+    if (iobt == NRADAR) then
+      target = 'radar_station'
+      j2 = table_lookup(target)
+      if (j2 > 0) then
+	itype=iobt
+        CALL xchangedatadb('sathdr',  &
+	 & '@'//target,                   &! cdtable
+         & trim(obsort_)//target,         &! cdview
+	 & cdname_in, cdname_out,         &
+         & ihandle_in, ihandle_out,       &
+	 & kall, itype, nmypools, mypoolids)
+      endif
+      LLdone(j2) = .true.
+      if (L_swapout) then
+        iret = ODB_swapout(ihandle_in, ctables(j2), poolno=-1)
+      endif
+    endif
 
     if (L_swapout) then
       iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)

@@ -42,9 +42,10 @@ SUBROUTINE CVAR2IN(YDVAZX)
 !        C.Soci        07-Oct-2004 set SPA1 to 0 when no initial condition
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0  , ONLY: NCONF, LELAM
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE YOMCT0   , ONLY : NCONF, LELAM
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMJG    , ONLY : LSUBBG
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVATOVV, NVA1D
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,YSKFROT   ,YSKFMAT   ,SKFSUBMAT
@@ -73,6 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "addbgs.intfb.h"
+#include "cain.intfb.h"
 #include "cvarbcin.intfb.h"
 #include "sqrtbin.intfb.h"
 #include "sqrtqin.intfb.h"
@@ -128,6 +130,11 @@ ELSE
   SPA3(:,:,:)=0.0_JPRB
   SPA2(:,:)  =0.0_JPRB
   IF (LELAM) SPA1(:,:)=0.0_JPRB
+ENDIF
+
+IF (.NOT.LECMWF) THEN
+! Store in proper arrays
+  CALL CAIN(YL_ZVAZX)
 ENDIF
 
 ! Model Error

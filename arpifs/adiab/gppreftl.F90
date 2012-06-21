@@ -69,6 +69,7 @@ SUBROUTINE GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
 !                            of the other approximation of d (ln p).
 !        Modified : 2000-11 by Agathe Untch: vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 04-11-15 by K. YESSAD: improve the hierarchy of tests
 !     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,7 +79,9 @@ USE YOMCT0   , ONLY : LAPRXPK
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMCST   , ONLY : RD       ,RCVD
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY :       VBF
+USE YOMGEM   , ONLY : VBF
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -94,22 +97,27 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)                  :: PRESF5(KPROMA,KFLEV) ! Argument NOT used
-INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
 
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
 REAL(KIND=JPRB) :: ZMUL, ZTOPPRES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!*       0.    Level to begin normal computations
+IF (LHOOK) CALL DR_HOOK('GPPREFTL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*       1.    Level to begin normal computations
 !              ----------------------------------
 
 ! This is introduced to allow the use of GPPREFTL without the implicit
 ! assumption that the top level input for pressure is 0 hPa.
 ! This restriction is only necessary in the case of use of NDLNPR=1.
 
-IF (LHOOK) CALL DR_HOOK('GPPREFTL',0,ZHOOK_HANDLE)
-IF (NDLNPR == 1) THEN
+IF ((.NOT.LVERTFE).AND.(NDLNPR == 1)) THEN
   ZTOPPRES=0.1_JPRB
   IF(PRESH5(KSTART,0) <= ZTOPPRES)THEN
     IFIRST=2
@@ -123,20 +131,33 @@ IF (NDLNPR == 1) THEN
     ENDDO
   ENDIF
 ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTES FULL LEVEL PRESSURES.
 !              ------------------------------
 
-IF (.NOT.LAPRXPK) THEN
+IF (LVERTFE) THEN
+  DO JLEV=1,KFLEV
+    PRESF(KSTART:KPROF,JLEV)=VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)
+  ENDDO
+ELSE
   IF (NDLNPR == 0) THEN
-    DO JLEV=1,KFLEV
-      DO JLON=KSTART,KPROF
-        PRESF(JLON,JLEV)=EXP(-PALPH5(JLON,JLEV))*PRESH(JLON,JLEV)&
-         & -EXP(-PALPH5(JLON,JLEV))*PRESH5(JLON,JLEV)&
-         & *PALPH(JLON,JLEV)  
+    IF (LAPRXPK) THEN
+      DO JLEV=1,KFLEV
+        DO JLON=KSTART,KPROF
+          PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*0.5_JPRB
+        ENDDO
       ENDDO
-    ENDDO
+    ELSE
+      DO JLEV=1,KFLEV
+        DO JLON=KSTART,KPROF
+          PRESF(JLON,JLEV)=EXP(-PALPH5(JLON,JLEV))*PRESH(JLON,JLEV)&
+           & -EXP(-PALPH5(JLON,JLEV))*PRESH5(JLON,JLEV)&
+           & *PALPH(JLON,JLEV)  
+        ENDDO
+      ENDDO
+    ENDIF
   ELSEIF (NDLNPR == 1) THEN
     DO JLEV=IFIRST,KFLEV
       DO JLON=KSTART,KPROF
@@ -148,18 +169,6 @@ IF (.NOT.LAPRXPK) THEN
     DO JLEV=1,IFIRST-1
       DO JLON=KSTART,KPROF
         PRESF(JLON,JLEV)=PRESH(JLON,JLEV)*ZMUL
-      ENDDO
-    ENDDO
-  ENDIF
-ELSE
-  IF(LVERTFE) THEN
-    DO JLEV=1,KFLEV
-      PRESF(KSTART:KPROF,JLEV)=VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)
-    ENDDO
-  ELSE
-    DO JLEV=1,KFLEV
-      DO JLON=KSTART,KPROF
-        PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*0.5_JPRB
       ENDDO
     ENDDO
   ENDIF

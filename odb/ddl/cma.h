@@ -66,7 +66,7 @@ ALIGN(atovs,atovs_pred);
 RESET ONELOOPER;
 ONELOOPER(index,hdr);
 ONELOOPER(hdr,sat);
-ONELOOPER(sat,atovs,ssmi,scatt,satob,reo3);
+ONELOOPER(sat,atovs,ssmi,scatt,satob,reo3,radar,radar_station);
 
 // Define shared links (new option; not available through command line)
 // (these aren't working properly ... yet (as of 29/8/2001 SS)

@@ -32,9 +32,11 @@ REAL(KIND=JPRB),ALLOCATABLE:: RDISPE(:)
 ! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
 ! RDSVORE  : for diffusion of vorticity.
 ! RDSDIVE  : for diffusion of divergence.
+! RDSVDE   : for diffusion of vertical divergence (NH).
 
 REAL(KIND=JPRB),ALLOCATABLE:: RDSVORE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDSDIVE(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDSVDE(:,:)
 
 !===========   RADIATIVE UPPER BOUNDARY CONDITION  ============================
 

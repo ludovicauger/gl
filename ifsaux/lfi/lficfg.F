@@ -70,8 +70,6 @@ C
         PRINT 9130,JPNIL
         PRINT 9135,JPLFTX
         PRINT 9137,JPLFIX
-        PRINT 9140,LPCRAY
-        PRINT 9150,LPRECH
       ELSE
         PRINT 9006,JPNBIM
         PRINT 9008,JPNBIC
@@ -92,8 +90,6 @@ C
         PRINT 9131,JPNIL
         PRINT 9136,JPLFTX
         PRINT 9138,JPLFIX
-        PRINT 9141,LPCRAY
-        PRINT 9151,LPRECH
       ENDIF
 C
 C         Envoi d'un message terminal.
@@ -240,19 +236,5 @@ C
 C
  9138 FORMAT(' Maximum printable Length of File Names (most cases)..',
      S       I5,' Characters')
-C
- 9140 FORMAT(' Option de TRAVAIL sur CRAY ( "WHENEQ" utilisable )...',
-     S       TR4,L1)
-C
- 9141 FORMAT(' Option for WORKING on CRAY ( "WHENEQ" may be used )..',
-     S       TR4,L1)
-C
- 9150 FORMAT(' Possibilite de Recherche Rapide',/,
-     S       '             des NOMS d''ARTICLES dans les Tables......',
-     S       TR4,L1)
-C
- 9151 FORMAT(' Availability of Quick Search',/,
-     S       '              for RECORD NAMES within Tables..........',
-     S       TR4,L1)
 C
       END

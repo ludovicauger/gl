@@ -12,38 +12,13 @@ SUBROUTINE LAPINEA( &
  & PQX,PQY,PR,PS,&
  & PUF,PVF,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
  & KL0H,PDLOH,&
- & PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
  & PCOSCO,PSINCO,PCOPHI,PSINLA,&
  & PVDERW,PHVW,POUT,PEXTRA,&
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
- & NDGENG   ,NDGENL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
- & NDLUXG   ,NFLEVG   ,NDGSAH   ,NDGENH   ,&
- & NRLEVX  
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR  ,LNHDYN
-USE YOMDYNA  , ONLY : LGWADV
-USE YOMDYN   , ONLY : NITMP    ,VMAX1    ,VMAX2    ,VETAON   ,&
- & VETAOX   ,LSETTLS  ,LELTRA   ,LADVF  
-USE YOMDPHY  , ONLY : NVEXTRDYN
-USE YOMCST   , ONLY : RPI      
-USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
-USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,VCUICOH  ,&
- & NVAUTF   ,NVAUTH   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,VRLEVX  
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
-USE YOMSC2   , ONLY : NSLWIDE
-USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
-USE YOMSEP   , ONLY : LFINDVSEP
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 #ifdef DOC
 !**** *LAPINEA* - semi-LAgrangian scheme(Trajectory):
@@ -125,9 +100,10 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
-!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH:
-!                  - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW but
-!                    for interpolation of half-levels data.
+!          PVINTDS - Vertical distances for spline interpolation.
+!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH:
+!                  - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS
+!                    but for interpolation of half-levels data.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -265,14 +241,42 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
-!        Modified 2003-08-19 by F. Vana: SL difusion.
+!        Modified 2003-08-19 by F. Vana: SL diffusion.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hortal      01-Dec-2003 Extra-fields coming from thwe dynamics
 !        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
 !        A.Bogatchev   06-Oct-2004 Add PWRLA in call to ELARMES
 !        A.Trojakova   17-Oct-2004 phasing CY29 (fix PLON,PLAT)
+!        F. Vana     November 2004 3D spline interpolation
 !     ------------------------------------------------------------------
 #endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
+ & NDGENG   ,NDGENL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
+ & NDLUXG   ,NFLEVG   ,NDGSAH   ,NDGENH   ,&
+ & NRLEVX  
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR  ,LNHDYN
+USE YOMDYNA  , ONLY : LGWADV
+USE YOMDYN   , ONLY : NITMP    ,VMAX1    ,VMAX2    ,VETAON   ,&
+ & VETAOX   ,LSETTLS  ,LELTRA   ,LADVF  
+USE YOMDPHY  , ONLY : NVEXTRDYN
+USE YOMCST   , ONLY : RPI      
+USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
+USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,VCUICOH  ,&
+ & NVAUTF   ,NVAUTH   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
+ & RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,VRLEVX  
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
+USE YOMSC2   , ONLY : NSLWIDE
+USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
+USE YOMSEP   , ONLY : LFINDVSEP
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+
+!    -------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -319,12 +323,14 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(KPROMA,NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMA,NFLEVG,1:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDS(KPROMA,NFLEVG,2:4)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(KPROMA,0:NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLOH(KPROMA,0:NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLATH(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAH(KPROMA,0:NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVERH(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWH(KPROMA,0:NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDSH(KPROMA,0:NFLEVG,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI(KPROMA,NFLEVG) 
@@ -390,9 +396,9 @@ ENDDO
 
 IHVIO=0
 DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%CSLINT == 'LAIHVT    ' .OR. &
-     & YGFLC(JGFL)%CSLINT == 'LAIHVTQM  ' .OR. &
-     & YGFLC(JGFL)%CSLINT == 'LAIHVTQMH ' ) THEN  
+  IF(YGFLC(JGFL)%CSLINT == 'LAIHVT      ' .OR. &
+     & YGFLC(JGFL)%CSLINT == 'LAIHVTQM    ' .OR. &
+     & YGFLC(JGFL)%CSLINT == 'LAIHVTQMH   ' ) THEN  
     IHVIO=1
   ENDIF
 ENDDO
@@ -440,7 +446,7 @@ IF (LRPLANE) THEN
    & PR,PS,&
    & PUF,PVF,&
    & KL0,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,POUT,&
+   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,POUT,&
    & 'ELARMES')  
 
 ELSE
@@ -466,7 +472,7 @@ ELSE
    & PR,PS,&
    & PUF,PVF,&
    & KL0,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PEXTRA,&
+   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PEXTRA,&
    & 'LARMES')  
 
 ENDIF
@@ -496,7 +502,7 @@ CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
  & PLON,PLAT,&
  & PQX,PQY,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
  & PVDERW,PHVW,&
  & 'LAIDEP')  
 
@@ -521,7 +527,7 @@ IF (LNHDYN.AND.LGWADV) THEN
    & NRLEVX,NVAUTH,VCUICOH,VRLEVX,&
    & PCOSCO,PSINCO,ZLEV,&
    & KL0H,PDLOH,&
-   & PDLATH,PCLAH,PDVERH,PVINTWH,&
+   & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
    & 'LAIDEPH')  
 ENDIF
 

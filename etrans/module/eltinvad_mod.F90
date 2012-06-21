@@ -68,6 +68,7 @@ USE EASRE1BAD_MOD
 !     --------------
 !        Original : 00-02-01 From LTINVAD in IFS CY22R1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        01-Dec-2004   A. Deckmyn    add KMLOC to EVDTUVAD call
 !     ------------------------------------------------------------------
 #endif
 
@@ -156,7 +157,7 @@ IF (KF_UV > 0) THEN
   IUU   = 6*KF_UV
   IVL   = 6*KF_UV+1
   IVU   = 8*KF_UV
-  CALL EVDTUVAD(KM,KF_UV,KFLDPTRUV,ZIA(:,IVORL:IVORU),ZIA(:,IDIVL:IDIVU),&
+  CALL EVDTUVAD(KM,KMLOC,KF_UV,KFLDPTRUV,ZIA(:,IVORL:IVORU),ZIA(:,IDIVL:IDIVU),&
    & ZIA(:,IUL:IUU),ZIA(:,IVL:IVU),PSPMEANU,PSPMEANV)  
   CALL EPRFI1BAD(KM,ZIA(:,IVORL:IVORU),PSPVOR,KF_UV,KFLDPTRUV)
   CALL EPRFI1BAD(KM,ZIA(:,IDIVL:IDIVU),PSPDIV,KF_UV,KFLDPTRUV)

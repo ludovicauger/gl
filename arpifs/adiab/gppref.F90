@@ -8,7 +8,7 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH,PRESF)
+!        *CALL* *GPPREF(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -16,10 +16,11 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !                              KSTART :  start of work
 !                              KPROF  :  depth of work
 !                              KFLEV     : vert. dimensioning
+!                              PVAH(KFLEV),PVBH(KFLEV)- vertical coordinate
 !                              PALPH (KPROMA,KFLEV)  - COEFF OF THE HYDROST
 !                              PRESH(KPROMA,0:KFLEV) - HALF LEVEL PRESSURE
 !                              PRESF(KPROMA,KFLEV)   - FULL LEVEL PRESSURE
-!                              PVAH(KFLEV),PVBH(KFLEV)- vertical coordinate
+!
 !        Implicit arguments :  NONE.
 !        --------------------
 
@@ -58,6 +59,7 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !        Modified : 00-11-22 by Agathe Untch: modifications for vertical
 !                            finite elements
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 04-11-15 by K. YESSAD: improve the hierarchy of tests
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,6 +70,8 @@ USE YOMDYN   , ONLY : NDLNPR
 USE YOMCST   , ONLY : RD       ,RCVD
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMGEM   , ONLY : VAF      ,VBF
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -80,23 +84,27 @@ REAL(KIND=JPRB)                  :: PVBH(0:KFLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV) 
-INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
-
-REAL(KIND=JPRB) :: ZMUL, ZTOPPRES
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 
 !     ------------------------------------------------------------------
 
-!*       0.    Level to begin normal computations
+INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
+REAL(KIND=JPRB) :: ZMUL, ZTOPPRES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPPREF',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*       1.    Level to begin normal computations
 !              ----------------------------------
 
 ! This is introduced to allow the use of GPPREF without the implicit
 ! assumption that the top level input for pressure is 0 hPa.
 ! This restriction is only necessary in the case of use of NDLNPR=1.
 
-IF (LHOOK) CALL DR_HOOK('GPPREF',0,ZHOOK_HANDLE)
-IF (NDLNPR == 1) THEN
+IF ((.NOT.LVERTFE).AND.(NDLNPR == 1)) THEN
   ZTOPPRES=0.1_JPRB
   IF(PRESH(KSTART,0) <= ZTOPPRES)THEN
     IFIRST=2
@@ -110,18 +118,31 @@ IF (NDLNPR == 1) THEN
     ENDDO
   ENDIF
 ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTES FULL LEVEL PRESSURES.
 !              ------------------------------
 
-IF (.NOT.LAPRXPK) THEN
+IF (LVERTFE) THEN
+  DO JLEV=1,KFLEV
+    PRESF(KSTART:KPROF,JLEV)=VAF(JLEV)+VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)  
+  ENDDO
+ELSE
   IF (NDLNPR == 0) THEN
-    DO JLEV=1,KFLEV
-      DO JLON=KSTART,KPROF
-        PRESF(JLON,JLEV)=EXP(-PALPH(JLON,JLEV))*PRESH(JLON,JLEV)
+    IF (LAPRXPK) THEN
+      DO JLEV=1,KFLEV
+        DO JLON=KSTART,KPROF
+          PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*0.5_JPRB
+        ENDDO
       ENDDO
-    ENDDO
+    ELSE
+      DO JLEV=1,KFLEV
+        DO JLON=KSTART,KPROF
+          PRESF(JLON,JLEV)=EXP(-PALPH(JLON,JLEV))*PRESH(JLON,JLEV)
+        ENDDO
+      ENDDO
+    ENDIF
   ELSEIF (NDLNPR == 1) THEN
     DO JLEV=IFIRST,KFLEV
       DO JLON=KSTART,KPROF
@@ -132,19 +153,6 @@ IF (.NOT.LAPRXPK) THEN
     DO JLEV=1,IFIRST-1
       DO JLON=KSTART,KPROF
         PRESF(JLON,JLEV)=PRESH(JLON,JLEV)*ZMUL
-      ENDDO
-    ENDDO
-  ENDIF
-ELSE
-  IF(LVERTFE) THEN
-    DO JLEV=1,KFLEV
-      PRESF(KSTART:KPROF,JLEV)=VAF(JLEV)&
-       & + VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)  
-    ENDDO
-  ELSE
-    DO JLEV=1,KFLEV
-      DO JLON=KSTART,KPROF
-        PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*0.5_JPRB
       ENDDO
     ENDDO
   ENDIF

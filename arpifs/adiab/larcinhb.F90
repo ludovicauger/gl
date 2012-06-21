@@ -2,8 +2,8 @@ SUBROUTINE LARCINHB( &
  ! --- INPUT ---------------------------------------------------------
  & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
  & KWISA,KSVDLAG,&
- & LDQMVD,LDQMHVD,&
- & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & LDQMVD,LDQMHVD,LDSPLINEVD,&
+ & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
  & PGWSL,PGWSL2,&
  ! --- OUTPUT --------------------------------------------------------
  & PGWF,&
@@ -40,6 +40,8 @@ SUBROUTINE LARCINHB( &
 !     LDQMH[X]    - Use quasi-monotone interpolation in the horizontal
 !                   for field X (Wind,Temp,Pressure,Q,passive Variables,
 !                   NH variables).
+!     LDSPLINEVD  - Spline three-dimensional interpolation of vertical
+!                   divergence (NH).
 !     KL0H        - index of the four western points
 !                   of the 16 points interpolation grid.
 !     PDLOH       - weights (distances) for horizontal interpolation
@@ -51,6 +53,7 @@ SUBROUTINE LARCINHB( &
 !     PDVERH      - weights (distances) for vertical linear interpolation
 !                   on a same vertical.
 !     PVINTWH     - Vertical cubic interpolation weights.
+!     PVINTDSH    - Vertical distances for splines.
 !     PGWSL       - 3D quantity to interpolate at O in "gw" eqn.
 !     PGWSL2      - Second quantity to interpolate at O in the "gw" eqn.
 
@@ -80,6 +83,7 @@ SUBROUTINE LARCINHB( &
 ! -------------
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+!   19-Nov-2004 F. Vana    introducing splines and LAITRE_GMV
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -103,12 +107,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KWISA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSVDLAG 
 LOGICAL           ,INTENT(IN)    :: LDQMVD 
 LOGICAL           ,INTENT(IN)    :: LDQMHVD 
+LOGICAL           ,INTENT(IN)    :: LDSPLINEVD 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0H(KPROMA,0:KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLOH(KPROMA,0:KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLATH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAH(KPROMA,0:KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVERH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(KPROMA,0:KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDSH(KPROMA,0:KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWSL2(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWF(KPROMA,0:KFLEV) 
@@ -116,16 +122,15 @@ CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK
 
 !------------------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZKAPPA(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZGWF(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
+#include "laitre_gmv.intfb.h"
 #include "laitli.intfb.h"
-#include "laitqm.intfb.h"
-#include "laitqmh.intfb.h"
-#include "laitri.intfb.h"
 
 !------------------------------------------------------------------------------
 
@@ -144,19 +149,10 @@ IF(CDLOCK /= 'LARCINHB') CALL ABOR1('LARCINHB: BAD NUMBER OF ARGUMENTS!')
 IF (KWISA == 3) THEN
 
   ! * Vertical divergence equation.
-  IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
-    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV+1,KFLDN,&
-     & KFLDX,PDLATH,PCLAH,PDLOH,KL0H(1,0,0),PDVERH,PVINTWH,&
-     & PGWSL,PGWF)  
-  ELSEIF(LDQMVD) THEN
-    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV+1,KFLDN,&
-     & KFLDX,PDLATH,PCLAH,PDLOH,KL0H(1,0,0),PDVERH,PVINTWH,&
-     & PGWSL,PGWF)  
-  ELSE
-    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV+1,KFLDN,&
-     & KFLDX,PDLATH,PCLAH,PDLOH,KL0H(1,0,0),PDVERH,PVINTWH,&
-     & PGWSL,PGWF)  
-  ENDIF
+  CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV+1,KFLDN,&
+   & KFLDX,.FALSE.,LDSPLINEVD,LDQMVD,LDQMHVD,&
+   & KL0H(1,0,0),PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
+   & ZKAPPA,PGWSL,PGWF,'LAITRE_GMV')
 
   IF (KSVDLAG == 3) THEN
     CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV+1,KFLDN,&

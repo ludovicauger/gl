@@ -11,12 +11,13 @@ USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
  & GFP_PADOU,GFP_PADOV,GFP_X2T  ,GFP_XX2T ,GFP_XN2T ,GFP_PSRHU, &
  & GFP_X10U ,GFP_X10V ,GFP_XGUST,GFP_XUGST,GFP_XVGST,GFP_X10FF, &
  & GFP_X2RH ,GFP_XX2HU,GFP_XN2HU,GFP_IDZ0 ,GFP_ITZ0 ,GFP_GFIS , &
- & GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN,GFP_PHYDS,           &
+ & GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN,GFP_PHYDS,GFP_O3A  , &
+ & GFP_O3B  ,GFP_O3C  ,GFP_ASEA ,GFP_ALAN ,GFP_ASOO ,GFP_ADES , &
  & TFP_SP   ,TFP_LNSP ,TFP_WWS  ,TFP_UCLS ,TFP_PT1B, TFP_HT1B , &
  & TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,TFP_TX   , &
  & TFP_TN   ,TFP_CAPE ,TFP_CIEN ,TFP_UGST ,TFP_VGST ,TFP_FGST , &
  & TFP_HT0B ,TFP_PT0B ,TFP_HTPW ,TFP_HUX  ,TFP_HUN  ,TFP_UJET , &
- & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO  
+ & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   , &
  & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,CFPFMT   , &
  & NFPCAPE  ,NFPLAKE  
@@ -49,7 +50,7 @@ USE YOEPHY   , ONLY : LEPHYS
 !     METHOD.
 !     -------
 !        SEE DOCUMENTATION ABOUT FULL-POS.
-!        NB : the auxilary buffer will help for the post-processing of physical 
+!        NB : the auxilary buffer will help for the post-processing of physical
 !        fields and dynamic fields on surface-dependent levels (height, eta). 
 !        The auxilary buffer must contain all the fields needed for itself !
 
@@ -79,6 +80,7 @@ USE YOEPHY   , ONLY : LEPHYS
 !        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+! S. Ivatek-Sahdan : 04-11-30 pre29 dbg lsm not needed for O3 and aeros in e923
 !     ------------------------------------------------------------------
 #endif
 
@@ -194,11 +196,18 @@ IF (LMPHYS.OR.LEPHYS) THEN
 !        2.2.1 Climatology fields
 
 ! Interpolated land-sea mask needed for any correction on surface fields
-! except surface geopotential
+! except surface geopotential, O3 profiles and aerosols
   IF (NFPCLI == 0 .AND. (LFPOSHOR.OR.LFPEZO)) THEN
     DO JFLD=1,NFPPHY
       IF (CFPPHY(JFLD) == GFP_SFIS%CLNAME) CYCLE
       IF (CFPPHY(JFLD) == GFP_GFIS%CLNAME) CYCLE
+      IF (CFPPHY(JFLD) == GFP_O3A%CLNAME) CYCLE
+      IF (CFPPHY(JFLD) == GFP_O3B%CLNAME) CYCLE
+      IF (CFPPHY(JFLD) == GFP_O3C%CLNAME) CYCLE
+      IF (CFPPHY(JFLD) == GFP_ASEA%CLNAME) CYCLE
+      IF (CFPPHY(JFLD) == GFP_ALAN%CLNAME) CYCLE
+      IF (CFPPHY(JFLD) == GFP_ASOO%CLNAME) CYCLE
+      IF (CFPPHY(JFLD) == GFP_ADES%CLNAME) CYCLE
       CALL SET_NEXT(GFP_LSM%ICOD)
       EXIT
     ENDDO
@@ -208,7 +217,7 @@ IF (LMPHYS.OR.LEPHYS) THEN
 ! from the vector "anisotropy"
   IF (NFPCLI <= 1 .AND. (LFPOSHOR.OR.LFPEZO)) THEN
     DO JFLD=1,NFPPHY
-      IF (CFPPHY(JFLD)==GFP_DPAT%CLNAME .OR. CFPPHY(JFLD)==GFP_ACOT%CLNAME) THEN
+      IF (CFPPHY(JFLD)==GFP_DPAT%CLNAME.OR.CFPPHY(JFLD)==GFP_ACOT%CLNAME) THEN
         CALL SET_NEXT(GFP_SDOG%ICOD)
         CALL SET_NEXT(GFP_PADOU%ICOD)
         CALL SET_NEXT(GFP_PADOV%ICOD)

@@ -39,7 +39,7 @@ INTEGER(KIND=JPIM), intent(out) :: kretcode
 INTEGER(KIND=JPIM) :: j, jloop, jref, imaxview, ireplicate_PE, ich, imaster, ighost
 INTEGER(KIND=JPIM) :: inumview, irows, icols,icase, ira, iret, ipa, istart_col
 INTEGER(KIND=JPIM), parameter :: jpnumvar = 8
-INTEGER(KIND=JPIM), save :: inumvar = -1
+INTEGER(KIND=JPIM) :: inumvar
 character(len=maxvarlen), save :: CL_setvars(jpnumvar)
 REAL(KIND=JPRB) :: zvalues(jpnumvar)
 INTEGER(KIND=JPIM) :: idxvar(jpnumvar)
@@ -107,18 +107,14 @@ if (first_time) then ! outer
 
 !== Define all possible SET-variables
 
-  if (inumvar < 0) then
-    inumvar = jpnumvar
-!-- Do only once, since from now on inumvar will always be >= 0
-    CL_setvars(1) = '$kset'
-    CL_setvars(2) = '$tslot'
-    CL_setvars(3) = '$obstype'
-    CL_setvars(4) = '$codetype'
-    CL_setvars(5) = '$sensor'
-    CL_setvars(6) = '$hdr_min'
-    CL_setvars(7) = '$hdr_max'
-    CL_setvars(8) = '$all'
-  endif
+  CL_setvars(1) = '$kset'
+  CL_setvars(2) = '$tslot'
+  CL_setvars(3) = '$obstype'
+  CL_setvars(4) = '$codetype'
+  CL_setvars(5) = '$sensor'
+  CL_setvars(6) = '$hdr_min'
+  CL_setvars(7) = '$hdr_max'
+  CL_setvars(8) = '$all'
 
   first_time = .FALSE.
  endif

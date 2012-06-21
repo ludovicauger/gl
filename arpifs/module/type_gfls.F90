@@ -13,6 +13,7 @@ SAVE
 ! 03/07/09 C. Fischer - add Arome/Aladin attributes
 ! 03/10/01 C. Moussy  - add Arome/Aladin attributes coupling
 ! 03/10/31 M. Tudor   - add physics tendencies for predictor-corrector
+! 2004-Nov F. Vana    - update of CSLINT attribute
  
 TYPE TYPE_GFLD
 ! Overall descriptor,dimensioning etc.
@@ -63,7 +64,7 @@ LOGICAL :: LADJUST1             ! True if field is thermodynamically adjusted at
 LOGICAL :: LCOUPLING            ! True if field is coupled by Davies relaxation
 LOGICAL :: LBIPER               ! True if field must be biperiodised inside the transforms
 ! End LAM specific attributes (Arome/Aladin)
-CHARACTER(LEN=10) :: CSLINT     ! S.L interpolaion "type"
+CHARACTER(LEN=12) :: CSLINT     ! S.L interpolaion "type"
 INTEGER(KIND=JPIM) :: MP                 ! Basic field "pointer"
 INTEGER(KIND=JPIM) :: MPL                ! zonal derivative "pointer"
 INTEGER(KIND=JPIM) :: MPM                ! Meridional derivative "pointer"
@@ -99,7 +100,7 @@ LOGICAL :: LSLP                 ! Field in S.L. physics GFL
 LOGICAL :: LPT                  ! Field in PC physics tendency GFLPT
 LOGICAL :: LCOUPLING            ! True if field is coupled by Davies relaxation
 
-CHARACTER(LEN=10) :: CSLINT     ! S.L interpolaion "type"
+CHARACTER(LEN=12) :: CSLINT     ! S.L interpolaion "type"
 
 END TYPE TYPE_GFL_NAML
 

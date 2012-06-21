@@ -8,7 +8,7 @@ SUBROUTINE LARCINHA( &
  & PVETAF,PVETAH,KRLEVX,KVAUTH,PVCUICOH,PVRLEVX,&
  ! --- OUTPUT --------------------------------------------------------
  & KL0H,PDLOH,&
- & PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
 
@@ -100,6 +100,7 @@ SUBROUTINE LARCINHA( &
 !          PDVERH  - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTWH - Vertical cubic interpolation weights.
+!          PVINTDSH- Vertical distances for 4-p. spline interpolation.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -133,6 +134,7 @@ SUBROUTINE LARCINHA( &
 !        Modifications:
 !        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana  2004-Nov: new argument PVINTDSH
 !     ------------------------------------------------------------------
 #endif
 
@@ -145,7 +147,6 @@ USE YOMLUN, ONLY : NULOUT
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -179,9 +180,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLATH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLAH(KPROMA,0:KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVERH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWH(KPROMA,0:KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTDSH(KPROMA,0:KFLEV,2:4) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT (declaration INOUT for some output data to avoid some problems):
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IUSELESS1(KGLN:KGLX)
@@ -195,14 +196,19 @@ REAL(KIND=JPRB)    :: ZPHVWH(KPROMA,0:KFLEV,4*KHVI)
 REAL(KIND=JPRB)    :: ZVINTWS(KPROMA,0:KFLEV,1:4)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "elascaw.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARCINHA',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARCINHA',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARCINHA') CALL ABOR1('LARCINHA: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -260,7 +266,7 @@ IF (LDPLANE) THEN
    & PVETAF,PVETAH,KVAUTH,PVCUICOH,KRLEVX,PVRLEVX,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PDLATH,PCLAH(1,0,2),PDLOH(1,0,0),KL0H(1,0,0),ILH0H(1,0,0),&
-   & ILEVH,PDVERH,PVINTWH,ZVINTWS,ZVDERWH,ZPHVWH,&
+   & ILEVH,PDVERH,PVINTWH,ZVINTWS,PVINTDSH,ZVDERWH,ZPHVWH,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 

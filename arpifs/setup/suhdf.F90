@@ -17,8 +17,10 @@ USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RCORDIT  ,RCORDIH  ,RCORDIF  ,RKRF     ,&
  & NSREFDH  ,REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
  & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSP   ,&
+ & HRDIRVOR ,HRDIRDIV ,HRDIRT   ,&
+ & HRDIRQ   ,HRDIRO3  ,HRDIRPD  ,HRDIRVD  ,HRDIRSP  ,&
  & FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,&
- & HDSRVOR  ,HDSRDIV  ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,SDRED
+ & HRDSRVOR ,HRDSRDIV ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,SDRED
 USE YOMSTA   , ONLY : STPRE    ,RTSUR    ,RTTROP   ,RDTDZ1
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMMP    , ONLY : MYLEVS
@@ -108,6 +110,7 @@ USE YOM_YGFL , ONLY : YQ       ,YO3
 !        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
 !        K. Yessad: (jul 2004) bound the increase of hor diffusion
 !         in the upper stratosphere.
+!        F. Vana : (Nov-2004) avoiding double division of RRDXTAU
 !     ------------------------------------------------------------------
 
 #endif
@@ -405,37 +408,21 @@ IF (.NOT.LECMWF) THEN
       ENDIF
 
       ! * vorticity:
-      IF (HDIRVOR > 1.0_JPRB) THEN
-        RDIVOR(JLEV,JN)=ZPKDHVOR/HDIRVOR
-      ELSE
-        RDIVOR(JLEV,JN)=0.0_JPRB
-      ENDIF
+      RDIVOR(JLEV,JN)=ZPKDHVOR*HRDIRVOR
 
       ! * divergence:
-      IF (HDIRDIV > 1.0_JPRB) THEN
-        RDIDIV(JLEV,JN)=ZPKDH/HDIRDIV
-      ELSE
-        RDIDIV(JLEV,JN)=0.0_JPRB
-      ENDIF
+      RDIDIV(JLEV,JN)=ZPKDH*HRDIRDIV
 
       ! -- GFL variables:
 
       ! * specific humidity:
       IF (YQ%LSP) THEN
-        IF (HDIRQ > 1.0_JPRB) THEN
-          RDIGFL(JLEV,JN,YQ%MPSP)=ZPKDH/HDIRQ
-        ELSE
-          RDIGFL(JLEV,JN,YQ%MPSP)=0.0_JPRB
-        ENDIF
+        RDIGFL(JLEV,JN,YQ%MPSP)=ZPKDH*HRDIRQ
       ENDIF
 
       ! * ozone:
       IF (YO3%LSP) THEN
-        IF (HDIRO3 > 1.0_JPRB) THEN
-          RDIGFL(JLEV,JN,YO3%MPSP)=ZPKDH/HDIRO3
-        ELSE
-          RDIGFL(JLEV,JN,YO3%MPSP)=0.0_JPRB
-        ENDIF
+        RDIGFL(JLEV,JN,YO3%MPSP)=ZPKDH*HRDIRO3
       ENDIF
 
       ! * other GFL variables: they are currently not diffused.
@@ -444,20 +431,12 @@ IF (.NOT.LECMWF) THEN
 
       ! * NH pressure departure variable:
       IF(LNHDYN) THEN
-        IF (HDIRPD > 1.0_JPRB) THEN
-          RDIPD (JLEV,JN)=ZPKDH/HDIRPD
-        ELSE
-          RDIPD (JLEV,JN)=0.0_JPRB
-        ENDIF
+        RDIPD (JLEV,JN)=ZPKDH*HRDIRPD
       ENDIF
 
       ! * NH vertical divergence variable:
       IF(LNHDYN) THEN
-        IF (HDIRVD > 1.0_JPRB) THEN
-          RDIVD (JLEV,JN)=ZPKDH/HDIRVD
-        ELSE
-          RDIVD (JLEV,JN)=0.0_JPRB
-        ENDIF
+        RDIVD (JLEV,JN)=ZPKDH*HRDIRVD
       ENDIF
 
     ENDDO LEVEL_LOOP3_HDI
@@ -519,11 +498,7 @@ IF (.NOT.LECMWF) THEN
           ZPKDH=PDISPE(JN,NSMAX,REXPDH)
         ENDIF
 
-        IF (HDIRT > 1.0_JPRB) THEN
-          RDITG  (JLEVG,JN)=ZPKDH/HDIRT
-        ELSE
-          RDITG  (JLEVG,JN)=0.0_JPRB
-        ENDIF
+        RDITG  (JLEVG,JN)=ZPKDH*HRDIRT
 
       ENDDO LEVEL_LOOP4_HDI
 
@@ -534,11 +509,7 @@ IF (.NOT.LECMWF) THEN
     ! Remark: no diffusion is generally done on this variable,
     ! so the SLHD scheme has not been implemented.
 
-    IF (HDIRSP > 1.0_JPRB) THEN
-      RDISP(JN)=PDISPE(JN,NSMAX,REXPDH)/HDIRSP
-    ELSE
-      RDISP(JN)=0.0_JPRB
-    ENDIF
+    RDISP(JN)=PDISPE(JN,NSMAX,REXPDH)*HRDIRSP
 
   ENDDO WAVE_LOOP_HDI
 
@@ -602,18 +573,10 @@ IF ((.NOT.LECMWF).AND.LDSLHD.AND.(NFLEVG > 1)) THEN
       ENDIF
 
       ! * vorticity:
-      IF (HDSRVOR > 1.0_JPRB) THEN
-        RDSVOR(JLEV,JN)=ZPKDHVOR/HDSRVOR
-      ELSE
-        RDSVOR(JLEV,JN)=0.0_JPRB
-      ENDIF
+      RDSVOR(JLEV,JN)=ZPKDHVOR*HRDSRVOR
 
       ! * divergence:
-      IF (HDSRDIV > 1.0_JPRB) THEN
-        RDSDIV(JLEV,JN)=ZPKDH/HDSRDIV
-      ELSE
-        RDSDIV(JLEV,JN)=0.0_JPRB
-      ENDIF
+      RDSDIV(JLEV,JN)=ZPKDH   *HRDSRDIV
 
     ENDDO LEVEL_LOOP3_HDS
 

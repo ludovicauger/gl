@@ -8,7 +8,7 @@ USE YOMSLPHY , ONLY : LSLPHY
 USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LCAPE    ,LCONDWT  ,LCVPP    ,LCVDD    ,LHUNEG   ,&
  & LNEIGE   ,LRNUMX   ,L2PHYS   ,LCVRA    ,LGWD     ,&
- & LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,&
+ & LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    , LQXRTGH, LHUCN,&
  & LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,&
  & LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,&
  & LSRCON   ,LSRCONT  ,LSLC     ,LRRGUST  ,&
@@ -132,6 +132,7 @@ USE YOMDYNA  , ONLY : LGWADV
 !        Modified by E. Bazile      : 2003-02-18 LNOIAS
 !        Modified by M. Janiskova : 2003-05 set-up for ECMWF stat.cloud scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified by R. Brozkova : 2004-11 modifs for Xu-Randall cloud. scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -192,6 +193,8 @@ LNEBN=.FALSE.
 LNEBNXR=.FALSE.
 LNEBR=.FALSE.
 LNEBT=.FALSE.
+LQXRTGH=.FALSE.
+LHUCN=.FALSE.
 LOZONE=.FALSE.
 LRAY=.FALSE.
 LRAYLU=.FALSE.
@@ -615,15 +618,15 @@ WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
  & ,'' LRRMES = '',L5,'' LOZONE = '',L5,'' LNEBR = '',L5,/&
  & ,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/&
  & ,'' LVGSN ='',L5,/&
- & ,'' LNEBN = '',L5,'' LNEBNXR = '',L5,'' LSTRAS = '',L5,/&
- & ,'' LGWDC     = '',L5,'' LRAYFM = '',L5,'' LRAYFM15= '',L5,/&
+ & ,'' LNEBN = '',L5,'' LNEBNXR = '',L5,'' LQXRTGH = '',L5,'' LSTRAS = '',L5,/&
+ & ,'' LHUCN = '',L5,'' LGWDC     = '',L5,'' LRAYFM = '',L5,'' LRAYFM15= '',L5,/&
  & ,'' LRAYLU  = '',L5,'' LREWS  = '',L5,'' LRPROX = '',L5 /&
  & ,'' LRMIX   = '',L5,'' LRSTAB = '',L5,''LRAUTOEV = '',L5 /&
  & ,'' LRTPP = '',L5,'' LRTDL = '',L5,'' LRAYPL = '',L5 &
  & )')&
  & LCVRA,LFPCOR,LNOIAS,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
  & LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LVGSN,&
- & LNEBN,LNEBNXR,LSTRAS,LGWDC,&
+ & LNEBN,LNEBNXR,LQXRTGH,LSTRAS,LHUCN,LGWDC,&
  & LRAYFM,LRAYFM15,LRAYLU,LREWS,&
  & LRPROX,LRMIX,LRSTAB,LRAUTOEV,LRTPP,LRTDL,LRAYPL
 WRITE(UNIT=KULOUT,FMT='('' NBITER = '',I2,'' NDPSFI = '',I2,'' NPHYREP = '',I2)') &

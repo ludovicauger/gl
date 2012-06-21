@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE     
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
  & NDGLG    ,NDLON  
 USE YOMLUN   , ONLY : NULOUT
@@ -15,7 +15,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     PURPOSE.
 !     --------
 
-!      Interpolation of aerosol fields
+!      Interpolation or computation of aerosol fields
 
 !**   INTERFACE.
 !     ----------
@@ -47,12 +47,14 @@ USE YOMLUN   , ONLY : NULOUT
 !     --------------
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
-!                        CAUTION : scaling should be checked in this case!           
+!                        CAUTION : scaling should be checked in this case!
 !        Modified 03-10-01 by M.Hamrud : CY28 Cleaning
-!        Modified 04-06-15 by F. Bouyssel : change of format and scaling for input
-!          climatological data, AEROS.URBAN is renamed by AEROS.SOOT accordingly
-!        Modified 04-09-15 by D. Giard : new version renamed EINCLI9 and phased
-!                                        EINCLIR kept for older versions
+!        Modified 04-06-15 by F. Bouyssel : change of format and scaling
+!                        for input climatological data, AEROS.URBAN
+!                        by AEROS.SOOT accordingly
+!        Modified 04-09-15 by D. Giard : new version renamed EINCLI9 and 
+!                        phased EINCLIR kept for older versions
+!        Modified 04-11-30 Cleaning pre29
 
 #endif
                           
@@ -73,12 +75,13 @@ PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 
 REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPNCH)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
-REAL(KIND=JPRB) :: ZEPS, ZSCALE
+
+REAL(KIND=JPRB) :: ZSCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: INIVL(JPNCH)
-INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES, INIV, &
- & INUM, IOS, IREP, ITFING, IXFING, IYFING, J, JF, JJ  
+INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES, &
+ & INUM, IOS, IREP, ITFING, IXFING, IYFING, J, JF, JJ
 
 CHARACTER :: CLPRE(JPNCH)*8,CLSUF(JPNCH)*12
 CHARACTER :: CLNOMC*16, CLNOMF*10, CLFORM*12
@@ -102,7 +105,6 @@ IF (LHOOK) CALL DR_HOOK('EINCLI9',0,ZHOOK_HANDLE)
 
 !     Constants
 
-ZEPS=1.E-10_JPRB
 ZSCALE=1._JPRB
 
 !     Grids.
@@ -118,7 +120,6 @@ CALL EGEO923
 
 !     ALADIN fields
 
-INIV=0
 DO J=1,JPNCH
   INIVL(J) =0
   LLBIP(J)=.TRUE.
@@ -158,7 +159,7 @@ ENDIF
 !     2. OPEN FILES.
 !        -----------
 
-!     ALADIN file
+!     ALADIN clim file
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
  & IMES,IARP,IARI,CLNOMC)  
@@ -204,7 +205,7 @@ DO JF=1,JPNCH
   ZRES(:)=0.0_JPRB
 
 !     Read data
-  DO JJ=JPBY+1,JPBY+NDATY
+  DO JJ=JPBY+NDATY,JPBY+1,-1
     READ (11,9902) (ZFLD(J,JJ),J=JPBX+1,JPBX+NDATX)
   ENDDO
 
@@ -242,7 +243,7 @@ CLOSE(11)
 IFLD=JPNCH
 CALL EBICLI(IFLD,INIVL,CLPRE,CLSUF,INUM,ZS,LLBIP,LLWRI)
 
-!     Close ALADIN file
+!     Close ALADIN clim file
 
 CALL LFILAF (IREP,INUM,.TRUE.)
 CALL FAIRME (IREP,INUM,'KEEP')

@@ -132,7 +132,6 @@ INTEGER(KIND=JPIM) :: NFLEN
 ! NS2D   : number of 2D fields in spectral space
 ! NS1D   : number of 1D fields in spectral space (for Aladin consistency -CF)
 ! NSAUX  : dimension of auxillary array == NFAUX
-! NGFL   : number of GFL variables.
 
 INTEGER(KIND=JPIM) :: NFTHER
 INTEGER(KIND=JPIM) :: NFAUX
@@ -147,7 +146,6 @@ INTEGER(KIND=JPIM) :: NS3D
 INTEGER(KIND=JPIM) :: NS2D
 INTEGER(KIND=JPIM) :: NS1D
 INTEGER(KIND=JPIM) :: NSAUX
-INTEGER(KIND=JPIM) :: NGFL
 
 ! === GRID POINT ARRAYS =======================================================
 

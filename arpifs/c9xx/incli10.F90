@@ -73,6 +73,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     --------------
 !      D. Giard   03-06-16 update  
 !      D. Giard   04-09-15 adding ozone and aerosols, phasing
+!      D. Giard   04-11-16 bugfix
 
 !     ------------------------------------------------------------------
 
@@ -113,7 +114,7 @@ INTEGER(KIND=JPIM) :: IARI, IARP, IBCSP, IBPDG, ICO, IDATX, IDATY, IDEB, &
  & INIQ, INJQ, INUI, INUM, IOS, IREP, ITRON, IZ, J, JJ
 
 CHARACTER :: CLPRE(0:JPFLD)*8,CLSUF(0:JPFLD)*12
-CHARACTER :: CLNOMC*16,CLNOMF*12,CLFORM*12
+CHARACTER :: CLNOMC*16,CLNOMI*16,CLNOMF*12,CLFORM*12
 
 LOGICAL :: LLPACK(0:JPFLD)
 LOGICAL :: LLCOSP, LLIMST, LLIMP, LLKEEP, LLSST, LLOPN, LLPOLE
@@ -248,20 +249,20 @@ CLSUF(18)='IND.FOLIAIRE'
 CLSUF(19)='RESI.STO.MIN'
 CLSUF(20)='Z0VEG.FOIS.G'
 CLSUF(21)='ALBEDO.VEG'
-! computed by INCLI3
-CLSUF(22)='RESERV.NEIGE'
-CLSUF(23)='PROP.RMAX.EA'
-CLSUF(24)='PROP.RMAX.EA'
-CLSUF(25)='PROP.RMAX.EA'
 ! computed by INCLI8
-CLSUF(26)='A.OF.OZONE  '
-CLSUF(27)='B.OF.OZONE  '
-CLSUF(28)='C.OF.OZONE  '
+CLSUF(22)='A.OF.OZONE  '
+CLSUF(23)='B.OF.OZONE  '
+CLSUF(24)='C.OF.OZONE  '
 ! computed by INCLI9
-CLSUF(29)='AEROS.SEA   '
-CLSUF(30)='AEROS.LAND  '
-CLSUF(31)='AEROS.SOOT  '
-CLSUF(32)='AEROS.DESERT'
+CLSUF(25)='AEROS.SEA   '
+CLSUF(26)='AEROS.LAND  '
+CLSUF(27)='AEROS.SOOT  '
+CLSUF(28)='AEROS.DESERT'
+! computed by INCLI3
+CLSUF(29)='RESERV.NEIGE'
+CLSUF(30)='PROP.RMAX.EA'
+CLSUF(31)='PROP.RMAX.EA'
+CLSUF(32)='PROP.RMAX.EA'
 
 ! Varying fields over sea
 CLSUF(JPFIX+1)='ALBEDO      '
@@ -283,8 +284,10 @@ INIV(JPFLD-2)=1
 INIV(JPFLD-1)=1
 INIV(JPFLD  )=1
 
-! No packing for roughness lengths
+! No packing for orography and roughness lengths
 LLPACK(:)=.TRUE.
+LLPACK( 0)=.FALSE.
+LLPACK( 1)=.FALSE.
 LLPACK( 8)=.FALSE.
 LLPACK(20)=.FALSE.
 LLPACK(JPFIX+3)=.FALSE.
@@ -320,6 +323,7 @@ DO J=1,NSEFRE
 ENDDO
 
 DO J=1,ILENE
+! computed by INCLI1
   ZS(J, 1)= 0.0_JPRB
   ZS(J, 2)= 0.0_JPRB
   ZS(J, 3)= 0.0_JPRB
@@ -328,6 +332,7 @@ DO J=1,ILENE
   ZS(J, 6)= 0.0_JPRB
   ZS(J, 7)= 0.0_JPRB
   ZS(J, 8)= RG*SZZ0M
+! computed by INCLI2
   ZS(J, 9)= REAL(NTPMER,JPRB)
   ZS(J,10)= SALBM 
   ZS(J,11)= SALBM 
@@ -336,22 +341,26 @@ DO J=1,ILENE
   ZS(J,14)= SDEPX 
   ZS(J,15)= SDEPX
   ZS(J,16)= 0.0_JPRB
+! computed by INCLI4
   ZS(J,17)= 0.0_JPRB
   ZS(J,18)= 0.0_JPRB
   ZS(J,19)= SRSMX
   ZS(J,20)= RG*SZZ0N
   ZS(J,21)= 0.0_JPRB
-  ZS(J,22)= 0.0_JPRB
-  ZS(J,23)= 1.0_JPRB
-  ZS(J,24)= 1.0_JPRB
-  ZS(J,25)= 1.0_JPRB
-  ZS(J,26)= ZOZA
-  ZS(J,27)= ZOZB
-  ZS(J,28)= ZOZC
-  ZS(J,29)= ZAES
-  ZS(J,29)= ZAEL
-  ZS(J,29)= ZAEU
-  ZS(J,29)= ZAED
+! computed by INCLI8
+  ZS(J,22)= ZOZA
+  ZS(J,23)= ZOZB
+  ZS(J,24)= ZOZC
+! computed by INCLI9
+  ZS(J,25)= ZAES
+  ZS(J,26)= ZAEL
+  ZS(J,27)= ZAEU
+  ZS(J,28)= ZAED
+! computed by INCLI3
+  ZS(J,29)= 0.0_JPRB
+  ZS(J,30)= 1.0_JPRB
+  ZS(J,31)= 1.0_JPRB
+  ZS(J,32)= 1.0_JPRB
 ENDDO
 
 
@@ -433,17 +442,17 @@ ELSEIF (LLIMP) THEN
   IMES= 1
   IARP= 1
   IARI= 0
-  CLNOMC='Cadre.orog      '
+  CLNOMI='Cadre.orog      '
   LLIMST=.TRUE.
 
 ! Open the file
   CALL FAITOU(IREP,INUI,.TRUE.,'Newsst','OLD',.TRUE.,LLIMST,&
-   & IMES,IARP,IARI,CLNOMC)
+   & IMES,IARP,IARI,CLNOMI)
 
 ! Check geometry
   IINF=-1
   LLPOLE=.FALSE.
-  CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,NDLON,&
+  CALL CHIEN(CLNOMI,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,NDLON,&
    & NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
    & NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLPOLE,NULOUT)
   IF (LLPOLE) IDEB= NLOENG(1)
@@ -492,35 +501,33 @@ ENDIF
 !     5. WRITE.
 !        ------
 
-!     5.1 Orography
+!     5.1 Spectral orography
 
 ! Orography is not packed at all, in order to keep the 2 representations 
-! of this field in spectral agreement.
-
-! Change GRIB level of coding to "none"
+! of this field in spectral agreement
+! Change GRIB level of coding set "none"
 CALL FAGOTE(IREP,INUM,IGRIBO,IBPDG,IBCSP,ITRON,ILAP,IMOD)
 
 ! Write spectral orography
 LLCOSP=.TRUE.
 CALL FAIENC(IREP,INUM,CLPRE(0),INIV(0),CLSUF(0),ZRNM   ,LLCOSP)
-
-! Write grid-point orography
 LLCOSP=.FALSE.
-CALL FAIENC(IREP,INUM,CLPRE(1),INIV(1),CLSUF(1),ZS(1,1),LLCOSP)
 
 !  Reset previous GRIB options
 CALL FAGOTE(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
 
 
-!     5.2 Other fields
+!     5.2 Gridpoint fields
 
 LLCOSP=.FALSE.
-DO J=2,JPFLD
+DO J=1,JPFLD
   IF (.NOT.LLPACK(J)) THEN
 !   Do not pack roughness lengths
     CALL FAGOTE(IREP,INUM,IGRIBO,IBPDG,IBCSP,ITRON,ILAP,IMOD)
   ENDIF
+
   CALL FAIENC(IREP,INUM,CLPRE(J),INIV(J),CLSUF(J),ZS(1,J),LLCOSP)
+
   IF (.NOT.LLPACK(J)) THEN
 !   Reset packing after the treatment of roughness lengths
     CALL FAGOTE(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)

@@ -8,4 +8,5 @@
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, ECTERO, &
-   &   L_AIRSBT_VISNIR, L_AIRSBT_WCH
+   &   L_AIRSBT_VISNIR, L_AIRSBT_WCH,    &
+   &   NFREQ_SEV

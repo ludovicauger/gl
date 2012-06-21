@@ -1,8 +1,9 @@
-SUBROUTINE SPCHOR(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP)
+SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
+ & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPGFL,PSPSP)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 
-USE YOMCT0   , ONLY : NCONF
+USE YOMCT0   , ONLY : NCONF    ,LNHDYN
 USE YOMCT3   , ONLY : LSPC_FROM_DI
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
  &                    NS3D  
@@ -42,6 +43,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !                              PSPVOR - Vorticity columns
 !                              PSPDIV - Divergence columns
 !                              PSPT   - Temperature columns
+!                              PSPSPD - NH pressure departure var.
+!                              PSPSVD - NH vertical divergence var.
 !                              PSPGFL - GFL
 !                              PSPSP  - Surface Pressure
 
@@ -92,6 +95,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !      Dec-2003 K. Yessad           cleaning in horizontal diffusion
 !               F. Vana, K. Yessad  modify diffusion when LSLHD=T
 !   10-Jun-2004 J. Masek            NH cleaning (LFULLIMP)
+!   K. Yessad 04-11-15: update the enhanced diffusion
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -104,9 +108,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVD(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
-! === END OF INTERFACE BLOCK ===
 
 !     ------------------------------------------------------------------
 
@@ -156,7 +161,7 @@ IF (NCONF == 1 &
       DO JLEV=NFLEVL,1,-1
         ILEVG=ILEV0+JLEV
         ZVMAX=VMAXBELOW(ILEVG)
-!       So the diffusion will be applied from the "jet" level to the top
+        ! * VOR,DIV:
 !OCL NOVREC
         DO JSP=KSTA,KEND
           ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
@@ -164,6 +169,7 @@ IF (NCONF == 1 &
           PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)*ZFACFR
           PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)*ZFACFR
         ENDDO
+        ! * Temperature:
         IF (LSPT) THEN
 !OCL NOVREC
           DO JSP=KSTA,KEND
@@ -173,6 +179,17 @@ IF (NCONF == 1 &
              & PSPSP(JSP)*RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))*ZFACFR  
           ENDDO
         ENDIF
+        ! * NH variables:
+        IF (LNHDYN) THEN
+!OCL NOVREC
+          DO JSP=KSTA,KEND
+            ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
+            ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
+            PSPSPD(JLEV,JSP)=PSPSPD(JLEV,JSP)*ZFACFR
+            PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)*ZFACFR
+          ENDDO
+        ENDIF
+        ! * GFL variables:
         DO JGFL=1,YGFL%NUMFLDS
           IF(YGFLC(JGFL)%LSP) THEN
 !OCL NOVREC

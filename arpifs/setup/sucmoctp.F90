@@ -72,7 +72,8 @@ USE YOMCOCTP , ONLY : NOOBST   ,NOCODT   ,NSYNOP   ,NSYNOPSQ ,&
  & NSCAT5   ,NSCAT5SQ ,NEWPPCD  ,NEWPPCDSQ,          &
  & NJWPPCD  ,NJWPPCDSQ,NMBPLT   ,&
  & CCMOOTP  ,CCMOCTP  ,MSQBYCTP ,MNOCTP   ,NMBPLTSQ ,&
- & NRADOH   ,NRADOHSQ ,NTYPHO   ,NTYPHOSQ  
+ & NRADOH   ,NRADOHSQ ,NTYPHO   ,NTYPHOSQ,NRADAR    ,&  
+ & NRADARSQ ,NRDRCT   ,NRADA1   ,NRADA1SQ
 
 !*
 
@@ -592,6 +593,22 @@ NRARA1   =   1
 NRARA1SQ =   1
 MSQBYCTP(NRARA1)=NRARA1SQ
 CCMOCTP(NRARA1)='RAW Radiances 1                 '
+
+!*          1.13   RADAR
+
+NRADAR   =  13
+NRADARSQ =  13
+NRDRCT   =   1
+MNOCTP(NRADAR)=NRDRCT
+CCMOOTP(NRADAR)='RADAR, meteorological radar     '
+
+!*          1.13.1 BUFR RADAR REFLECTIVITY 1
+
+NRADA1   =   2
+NRADA1SQ =   1
+MSQBYCTP(NRADA1)=NRADA1SQ
+CCMOCTP(NRADA1)='RARAD 1                         '
+
 !*
 !-----------------------------------------------------------------------
 

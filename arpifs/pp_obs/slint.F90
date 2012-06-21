@@ -124,6 +124,7 @@ SUBROUTINE SLINT(&
 !     03-05-15 C.Fischer   : Add arg in call to elascaw (al26t1)
 !     03-10-01 G.Radnoti   : update call to eslextpol2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     2004-Nov F. Vana     : update arguments of (E)LASCAW
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -149,6 +150,8 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF, &
  & NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM,NSLONL, &
  & MYFRSTACTLAT,MYLSTACTLAT  
 USE YOMMASK  , ONLY : MASK_SL1,MASK_SL2,NFIXSFLD
+
+!    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -253,6 +256,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLEH2(KPROMB)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLEV1(KPROMB) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLSST(KPROMB) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLSOBS(KPROMB) 
+
+!    -------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZLSDEPI(NDGSAH:NDGENH)
 REAL(KIND=JPRB) :: ZLEV(KPROMB,1)
 REAL(KIND=JPRB) :: ZDSLAT(KPROMB,1)
@@ -272,10 +278,12 @@ INTEGER(KIND=JPIM) :: JLEV
 LOGICAL :: LLTDLX, LLINC
 
 REAL(KIND=JPRB) :: ZDEPI, ZDUM1(1), ZDUM1BIS(1), ZDUM1F(1), ZDUM1H(1), ZDUM2(1),&
- & ZDUM3(1), ZDUM4(1), ZDUM5(1), ZDVERW(1), ZHVW(1), ZPIS2  
+ & ZDUM3(1), ZDUM4(1), ZDUM5(1), ZDUM6(1), ZDVERW(1), ZHVW(1), ZPIS2  
 
 REAL(KIND=JPRB) :: ZPARITY(NFLDOBB1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!    -------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "elascaw.intfb.h"
@@ -288,10 +296,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slextpol2.intfb.h"
 
 !    -------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SLINT',0,ZHOOK_HANDLE)
+
+!    -------------------------------------------------------------------
 !*       1. PRESET INTERPOLATION AT OBS. POINTS
 !           -----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SLINT',0,ZHOOK_HANDLE)
 CALL GSTATS(1856,0)
 IWIS = NOBSHOR
 IF ( IWIS /= 201.AND. IWIS /= 203 ) THEN
@@ -331,7 +342,7 @@ IF ( LRPLANE ) THEN
    & PLON,PLAT,ZLEV,&
    & ZDUM1F,ZDUM1H,IDUM1ARR,ZDUM2,1,1.0_JPRB,&
    & ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-   & ZDVER,ZDUM3,ZDUM3,ZDVERW,ZHVW,'ELASCAW')  
+   & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDVERW,ZHVW,'ELASCAW')  
 ELSE
   CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
    & IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
@@ -340,7 +351,7 @@ ELSE
    & PLON,PLAT,ZLEV,&
    & ZDUM1,ZDUM1BIS,IDUM1ARR,ZDUM2,1,1.0_JPRB,&
    & ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-   & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5)  
+   & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5,ZDUM6)  
 ENDIF
 CALL GSTATS(1856,1)
 
@@ -603,7 +614,7 @@ IF (IWIS == 203) THEN
      & PLON,PLAT,ZLEV,&
      & ZDUM1F,ZDUM1H,IDUM1ARR,ZDUM2,1,1.0_JPRB,&
      & ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-     & ZDVER,ZDUM3,ZDUM3,ZDVERW,ZHVW,'ELASCAW')  
+     & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDVERW,ZHVW,'ELASCAW')  
   ELSE
     CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
      & IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
@@ -612,7 +623,7 @@ IF (IWIS == 203) THEN
      & PLON,PLAT,ZLEV,&
      & ZDUM1,ZDUM1BIS,IDUM1ARR,ZDUM2,1,1.0_JPRB,&
      & ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-     & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5)  
+     & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5,ZDUM6)  
   ENDIF
 
   DO J1 = 1 , KPROMB

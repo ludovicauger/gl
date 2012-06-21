@@ -57,14 +57,19 @@ USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT   ,NTDIFU   ,&
  & NTCOEF   ,NTDRAG   ,NTCVIM   ,NTPLUI   ,NTRADI   ,&
  & NTNEBU   ,NTOZON   ,NTDRME   ,ETQSAT   ,ETDIFU   ,&
  & ETCOEF   ,ETDRAG   ,ETCVIM   ,ETPLUI   ,ETRADI   ,&
- & ETNEBU   ,ETOZON   ,ETDRME   ,XDRMUK   ,XDRMUP   ,&
- & XDRMTK   ,XDRMTP  
+ & ETNEBU   ,ETOZON   ,ETDRME   ,XDRMUK   ,XDRMUX   ,XDRMUP   ,&
+ & XDRMTK   ,XDRMTX   ,XDRMTP  
 USE YOMPHY   , ONLY : LRAY     ,LRAYFM   ,LRAYFM15 ,LRRMES
 USE YOEPHY   , ONLY : LAGPHY
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV
 
 REAL(KIND=JPRB) :: PAP, PAPX, ZMEST, ZMESU
@@ -73,7 +78,11 @@ REAL(KIND=JPRB) :: PMESTF
 REAL(KIND=JPRB) :: PMESUF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "namtoph.h"
+
+!     ------------------------------------------------------------------
 
 !*    Mesospheric drag shape function
 
@@ -81,11 +90,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 PMESUF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP,1.E-10_JPRB),0.0_JPRB )
 PMESTF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP,1.E-10_JPRB),0.0_JPRB )
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "seapre.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUTOPH',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !*       1.    Set default values.
@@ -93,7 +107,6 @@ PMESTF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP,1.E-10_JPRB),0.0_JPRB )
 
 !        1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SUTOPH',0,ZHOOK_HANDLE)
 ETQSAT=0._JPRB
 ETDIFU=0._JPRB
 ETCOEF=0._JPRB
@@ -116,8 +129,10 @@ NTOZON=1
 NTDRME=1
 
 XDRMUK=0._JPRB
+XDRMUX=0._JPRB
 XDRMUP=0._JPRB
 XDRMTK=0._JPRB
+XDRMTX=0._JPRB
 XDRMTP=0._JPRB
 
 !        1.2 Modify default values according to LECMWF
@@ -155,6 +170,7 @@ ENDIF
 IF(ETNEBU /= 0.0_JPRB) CALL SEAPRE (ETNEBU,NTNEBU,STPRE,NFLEVG)
 IF(ETOZON /= 0.0_JPRB) CALL SEAPRE (ETOZON,NTOZON,STPRE,NFLEVG)
 IF(ETDRME /= 0.0_JPRB) CALL SEAPRE (ETDRME,NTDRME,STPRE,NFLEVG)
+
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
@@ -196,6 +212,8 @@ IF (ETCVIM > ETNEBU)THEN
   CALL ABOR1('SUTOPH')
 ENDIF
 
+!     ------------------------------------------------------------------
+
 !*       4.    INITIALIZE MESOSPHERIC DRAG FOR U,V AND T
 !              -----------------------------------------
 
@@ -205,6 +223,8 @@ IF (LRRMES.AND..NOT.LAGPHY) THEN
   DO JLEV=1,NFLEVG
     RMESOU(JLEV)=XDRMUK*PMESUF(STPRE(JLEV),XDRMUP)
     RMESOT(JLEV)=XDRMTK*PMESTF(STPRE(JLEV),XDRMTP)
+    IF (XDRMUX /= 0.0_JPRB) RMESOU(JLEV)=MIN(RMESOU(JLEV),XDRMUX)
+    IF (XDRMTX /= 0.0_JPRB) RMESOT(JLEV)=MIN(RMESOT(JLEV),XDRMTX)
     ZMESU=1.0_JPRB/MAX(1.E-8_JPRB,RMESOU(JLEV)*3600._JPRB*24._JPRB)
     ZMEST=1.0_JPRB/MAX(1.E-8_JPRB,RMESOT(JLEV)*3600._JPRB*24._JPRB)
     WRITE (UNIT=KULOUT,FMT='(I3,T10,E9.3,T20,G9.3,T40,E9.3,T50 &

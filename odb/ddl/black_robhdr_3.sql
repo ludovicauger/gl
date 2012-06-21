@@ -23,6 +23,7 @@ CREATE VIEW black_robhdr_3 AS
 	     time,                         // r/o
          status  UPDATED,              // possibly updated (in ECMA)
 	     blacklist  UPDATED,           // possibly updated (in ECMA)
+	 event1     UPDATED,                    // possibly updated (in ECMA)
          stalt,                        // r/o
          lat, lon,                     // r/o
          modoro,                       // r/o

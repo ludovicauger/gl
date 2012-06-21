@@ -6,12 +6,6 @@ SUBROUTINE SUEHDF(LDSLHD)
 !     Purpose.
 !     --------
 
-!     Remark KY:
-!      The case STPRE(JLEV) < ZP1DHCR (where ZP1DHCR=0.000001 Pa)
-!      has a special treatment (that I don't understand!) in ALADIN
-!      but not in ARPEGE. A future harmonisation with what is done in
-!      ARPEGE (SUHDF) will be necessary (removal of this special
-!      treatment).
 
 !**   Interface.
 !     ----------
@@ -62,18 +56,19 @@ SUBROUTINE SUEHDF(LDSLHD)
 !        K. Yessad: (jul 2004) bound the increase of hor diffusion
 !         in the upper stratosphere; ZPKDV renamed into Z_PDILEV for
 !         consistency with suhdf.F90.
+!        F. Vana      : 29-Oct-2004 cleaning + new setup of HD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP     ,LSPT
-USE YOMDYN   , ONLY : REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
- & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSP   ,&
+USE YOMDYN   , ONLY : REXPDH   ,HRDIRVOR ,HRDIRDIV ,HRDIRT    ,&
+ & HRDIRQ    ,HRDIRO3   ,HRDIRPD   ,HRDIRVD   ,HRDIRSP   ,&
  & FRANDH   ,SLEVDH   ,SLEVDH3  ,&
- & SDRED    ,REXPDHS  ,HDSRVOR  ,HDSRDIV  ,SLEVDHS
+ & SDRED    ,REXPDHS  ,HRDSRVOR ,HRDSRDIV  ,HRDSRVD ,SLEVDHS
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    , RDIGFLE    ,&
- & RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE
+ & RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE, RDSVDE
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPLM    ,NPME
 USE YOMCT0   , ONLY : LNHDYN
@@ -92,7 +87,7 @@ LOGICAL,INTENT(IN) :: LDSLHD
 
 INTEGER(KIND=JPIM) :: IM, IN, JLEV, JMLOC, JN
 
-REAL(KIND=JPRB) :: ZEPS, ZP1DH, ZP1DHCR, ZPKDH, ZPRESCR, Z_PDILEV, ZP1DHS
+REAL(KIND=JPRB) :: ZEPS, ZP1DH, ZPKDH, ZPRESCR, Z_PDILEV, ZP1DHS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -131,46 +126,26 @@ IF(NFLEVG == 1) THEN
       IN=NPME(IM)+JN
 
       ! * vorticity:
-      IF (HDIRVOR > 1.0_JPRB) THEN
-        RDIVORE(1,IN)=BDISPE(IM,JN,REXPDH)/HDIRVOR
-      ELSE
-        RDIVORE(1,IN)=0.0_JPRB
-      ENDIF
+      RDIVORE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRVOR
 
       ! * divergence:
-      IF (HDIRDIV > 1.0_JPRB) THEN
-        RDIDIVE(1,IN)=BDISPE(IM,JN,REXPDH)/HDIRDIV
-      ELSE
-        RDIDIVE(1,IN)=0.0_JPRB
-      ENDIF
+      RDIDIVE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRDIV
 
       ! * temperature:
       IF (LSPT) THEN
-        IF (HDIRT > 1.0_JPRB) THEN
-          RDITE(1,IN)=BDISPE(IM,JN,REXPDH)/HDIRT
-        ELSE
-          RDITE(1,IN)=0.0_JPRB
-        ENDIF
+        RDITE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRT
       ENDIF
 
       ! -- GFL variables:
 
       ! * specific humidity:
       IF (YQ%LSP) THEN
-        IF(HDIRQ  > 1.0_JPRB) THEN
-          RDIGFLE(1,IN,YQ%MPSP)=BDISPE(IM,JN,REXPDH)/HDIRQ
-        ELSE
-          RDIGFLE(1,IN,YQ%MPSP)=0.0_JPRB
-        ENDIF
+        RDIGFLE(1,IN,YQ%MPSP)=BDISPE(IM,JN,REXPDH)*HRDIRQ
       ENDIF
 
       ! * ozone:
       IF (YO3%LSP) THEN
-        IF(HDIRO3 > 1.0_JPRB) THEN
-          RDIGFLE(1,IN,YO3%MPSP)=BDISPE(IM,JN,REXPDH)/HDIRO3
-        ELSE
-          RDIGFLE(1,IN,YO3%MPSP)=0.0_JPRB
-        ENDIF
+        RDIGFLE(1,IN,YO3%MPSP)=BDISPE(IM,JN,REXPDH)*HRDIRO3
       ENDIF
 
       ! * other GFL variables: they are currently not diffused.
@@ -179,20 +154,12 @@ IF(NFLEVG == 1) THEN
 
       ! * NH pressure departure variable:
       IF(LNHDYN) THEN
-        IF (HDIRPD > 1.0_JPRB) THEN
-          RDIPDE(1,IN)=BDISPE(IM,JN,REXPDH)/HDIRPD
-        ELSE
-          RDIPDE(1,IN)=0.0_JPRB
-        ENDIF
+        RDIPDE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRPD
       ENDIF
 
       ! * NH vertical divergence variable:
       IF(LNHDYN) THEN
-        IF (HDIRVD > 1.0_JPRB) THEN
-          RDIVDE(1,IN)=BDISPE(IM,JN,REXPDH)/HDIRVD
-        ELSE
-          RDIVDE(1,IN)=0.0_JPRB
-        ENDIF
+        RDIVDE(1,IN)=BDISPE(IM,JN,REXPDH)*HRDIRVD
       ENDIF
 
     ENDDO
@@ -207,7 +174,6 @@ ELSE
   ZEPS=1.E-6_JPRB
   ZP1DH=MAX(2.0_JPRB*ZEPS,SLEVDH*VP00)
   ZPRESCR=0.0_JPRB
-  ZP1DHCR=MAX(ZEPS,ZPRESCR)
 
   DO JLEV=1,NFLEVG
 
@@ -229,14 +195,7 @@ ELSE
           Z_PDILEV=1.0_JPRB
         ELSE
           !* High layer (above SLEVDH) :
-          IF(STPRE(JLEV) >= ZP1DHCR) THEN
-            Z_PDILEV=ZP1DH/STPRE(JLEV)
-          ELSE
-            ! Remark KY: I don't understand this piece of code!
-            ! Not present in suhdf.F90.
-            Z_PDILEV=0.5_JPRB*(VP00/ZP1DHCR+ZP1DHCR/VP00 &
-            &*(ZP1DH/STPRE(JLEV))*(ZP1DH/STPRE(JLEV)))
-          ENDIF
+          Z_PDILEV=ZP1DH/STPRE(JLEV)
           Z_PDILEV=MIN(Z_PDILEV,1.0_JPRB/SLEVDH3)
         ENDIF
 
@@ -248,46 +207,26 @@ ELSE
         ENDIF
 
         ! * vorticity:
-        IF (HDIRVOR > 1.0_JPRB) THEN
-          RDIVORE(JLEV,IN)=ZPKDH/HDIRVOR
-        ELSE
-          RDIVORE(JLEV,IN)=0.0_JPRB
-        ENDIF
+        RDIVORE(JLEV,IN)=ZPKDH*HRDIRVOR
 
         ! * divergence:
-        IF (HDIRDIV > 1.0_JPRB) THEN
-          RDIDIVE(JLEV,IN)=ZPKDH/HDIRDIV
-        ELSE
-          RDIDIVE(JLEV,IN)=0.0_JPRB
-        ENDIF
+        RDIDIVE(JLEV,IN)=ZPKDH*HRDIRDIV
 
         ! * temperature:
         IF (LSPT) THEN
-          IF (HDIRT > 1.0_JPRB) THEN
-            RDITE(JLEV,IN)=ZPKDH/HDIRT
-          ELSE
-            RDITE(JLEV,IN)=0.0_JPRB
-          ENDIF
+          RDITE(JLEV,IN)=ZPKDH*HRDIRT
         ENDIF
 
         ! -- GFL variables:
 
         ! * specific humidity:
         IF (YQ%LSP) THEN
-          IF(HDIRQ  > 1.0_JPRB) THEN
-            RDIGFLE(JLEV,IN,YQ%MPSP)=ZPKDH/HDIRQ
-          ELSE
-            RDIGFLE(JLEV,IN,YQ%MPSP)=0.0_JPRB
-          ENDIF
+          RDIGFLE(JLEV,IN,YQ%MPSP)=ZPKDH*HRDIRQ
         ENDIF
 
         ! * ozone:
         IF (YO3%LSP) THEN
-          IF(HDIRO3 > 1.0_JPRB) THEN
-            RDIGFLE(JLEV,IN,YO3%MPSP)=ZPKDH/HDIRO3
-          ELSE
-            RDIGFLE(JLEV,IN,YO3%MPSP)=0.0_JPRB
-          ENDIF
+          RDIGFLE(JLEV,IN,YO3%MPSP)=ZPKDH*HRDIRO3
         ENDIF
 
         ! * other GFL variables: they are currently not diffused.
@@ -296,20 +235,12 @@ ELSE
 
         ! * NH pressure departure variable:
         IF(LNHDYN) THEN
-          IF (HDIRPD > 1.0_JPRB) THEN
-            RDIPDE(JLEV,IN)=ZPKDH/HDIRPD
-          ELSE
-            RDIPDE(JLEV,IN)=0.0_JPRB
-          ENDIF
+          RDIPDE(JLEV,IN)=ZPKDH*HRDIRPD
         ENDIF
 
         ! * NH vertical divergence variable:
         IF(LNHDYN) THEN
-          IF (HDIRVD > 1.0_JPRB) THEN
-            RDIVDE(JLEV,IN)=ZPKDH/HDIRVD
-          ELSE
-            RDIVDE(JLEV,IN)=0.0_JPRB
-          ENDIF
+          RDIVDE(JLEV,IN)=ZPKDH*HRDIRVD
         ENDIF
 
       ENDDO
@@ -323,7 +254,6 @@ ELSE
     ZEPS=1.E-6_JPRB
     ZP1DHS=MAX(2.0_JPRB*ZEPS,SLEVDHS*VP00)
     ZPRESCR=0.0_JPRB
-    ZP1DHCR=MAX(ZEPS,ZPRESCR)
 
     DO JLEV=1,NFLEVG
 
@@ -345,30 +275,20 @@ ELSE
             Z_PDILEV=1.0_JPRB
           ELSE
             !* High layer (above SLEVDHS) :
-            IF(STPRE(JLEV) >= ZP1DHCR) THEN
-              Z_PDILEV=ZP1DHS/STPRE(JLEV)
-            ELSE
-              ! Remark KY: I don't understand this piece of code!
-              ! Not present in suhdf.F90.
-              Z_PDILEV=0.5_JPRB*(VP00/ZP1DHCR+ZP1DHCR/VP00 &
-                &*(ZP1DHS/STPRE(JLEV))*(ZP1DHS/STPRE(JLEV)))
-            ENDIF
+            Z_PDILEV=ZP1DHS/STPRE(JLEV)
             Z_PDILEV=MIN(Z_PDILEV,1.0_JPRB/SLEVDH3)
           ENDIF
           ZPKDH=ZPKDH*Z_PDILEV
 
           ! * vorticity:
-          IF (HDSRVOR > 1.0_JPRB) THEN
-            RDSVORE(JLEV,IN)=ZPKDH/HDSRVOR
-          ELSE
-            RDSVORE(JLEV,IN)=0.0_JPRB
-          ENDIF
+          RDSVORE(JLEV,IN)=ZPKDH*HRDSRVOR
 
           ! * divergence: 
-          IF (HDSRDIV > 1.0_JPRB) THEN
-            RDSDIVE(JLEV,IN)=ZPKDH/HDSRDIV
-          ELSE
-            RDSDIVE(JLEV,IN)=0.0_JPRB
+          RDSDIVE(JLEV,IN)=ZPKDH*HRDSRDIV
+
+          ! * NH vertical divergence variable:
+          IF(LNHDYN) THEN
+            RDSVDE(JLEV,IN)=ZPKDH*HRDSRVD
           ENDIF
 
         ENDDO
@@ -381,13 +301,13 @@ ENDIF
 
 ! * 1.2: 2D variables.
 
-IF (HDIRSP > 1.0_JPRB) THEN
+IF (HRDIRSP .NE. 0.0_JPRB) THEN
   WRITE(NULOUT,*) 'SUEHDF:    ****WARNING****               '
   WRITE(NULOUT,*) 'DIFFUSING SURFACE PRESSURE IS DANGEROUS -'
   WRITE(NULOUT,*) 'IT IS BETTER TO ABORT YOUR TRIAL: IF YOU '
   WRITE(NULOUT,*) 'REALLY WISH IT, MODIFY SUEHDF ON YOUR OWN'
   WRITE(NULOUT,*) 'RISK AND DO NOT COMPLAIN ABOUT RESULTS ! '
-  CALL ABOR1('SUEHDF : SOMTHING WRONG WITH SURFACE PRESSURE DIFFUSION')
+  CALL ABOR1('SUEHDF : SOMETHING WRONG WITH SURFACE PRESSURE DIFFUSION')
 ENDIF
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
@@ -398,11 +318,7 @@ DO JMLOC=1,NUMP
   #endif
   DO JN  =0,NCPLM(IM)-1
     IN=NPME(IM)+JN
-    IF (HDIRSP > 1.0_JPRB) THEN
-      RDISPE (IN)     =BDISPE(IM,JN,REXPDH)/HDIRSP
-    ELSE
-      RDISPE (IN)=0.0_JPRB
-    ENDIF
+    RDISPE (IN)     =BDISPE(IM,JN,REXPDH)*HRDIRSP
   ENDDO
 ENDDO
 

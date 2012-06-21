@@ -19,8 +19,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
 !     Interpolation of the 3 coef of the profil of ozone
 !     This routine read the tree coef a,b,c on a 2.5 climatological grid
 
-!    
-
 !**   INTERFACE.
 !     ----------
 
@@ -28,8 +26,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
 
 !     METHOD.
 !     -------
-
-!     
 
 !     EXTERNALS.
 !     ----------
@@ -46,6 +42,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
 !     MODIFICATIONS.
 !     --------------
 !        D. Giard 04-09-15 cleaning
+!S.Ivatek-Sahdan : 04-11-30 pre29 dbg IFLD not initialised
 
 #endif
 
@@ -70,8 +67,8 @@ REAL(KIND=JPRB) :: ZS(NDLON*NDGLG,3)
 REAL(KIND=JPRB) :: ZLAT, ZLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER CLNOMF*16,CLNOMC*16,CLFORM*12
-CHARACTER CLPREF(3)*8,CLSUFF(3)*12
+CHARACTER :: CLNOMF*16,CLNOMC*16,CLFORM*12
+CHARACTER :: CLPREF(3)*8,CLSUFF(3)*12
 
 INTEGER(KIND=JPIM) :: INIVL(3)
 INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES,&
@@ -191,6 +188,7 @@ CLOSE(11)
 !     3.3 Interpolate (a, b, c) coefficients
 
 ! a
+IFLD=1
 ZRES(:)=0.0_JPRB
 CALL EINTER2(ZA,IDATY,IDATX,IFLD,ZRES,&
  & IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
@@ -199,6 +197,7 @@ DO J=1,ITFING
 ENDDO
 
 ! b
+IFLD=1
 ZRES(:)=0.0_JPRB
 CALL EINTER2(ZB,IDATY,IDATX,IFLD,ZRES,&
  & IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
@@ -207,6 +206,7 @@ DO J=1,ITFING
 ENDDO
 
 ! c
+IFLD=1
 ZRES(:)=0.0_JPRB
 CALL EINTER2(ZC,IDATY,IDATX,IFLD,ZRES,&
  & IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)

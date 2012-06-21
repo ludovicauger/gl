@@ -85,19 +85,19 @@ END PROGRAM mandalay
 SUBROUTINE mandalay_lecture(dbname,kdegre)
 
 USE ODB_MODULE
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
 
 ! definitions odb
 character :: dbname*20
-integer(4) :: kdegre, ihandle, nbpool, irc, nbval, nbvar
-integer(4) :: imyproc, inproc, ligne, ivar, idirect
-real(8) :: raddeg
-real(8), allocatable :: ROBODY(:,:)
+INTEGER(KIND=JPIM) :: kdegre, ihandle, nbpool, irc, nbval, nbvar
+INTEGER(KIND=JPIM) :: imyproc, inproc, ligne, ivar, idirect
+REAL(KIND=JPRB) :: raddeg
+REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(2)
 INTEGER(KIND=JPIM) :: indexvecteur(2), MDBLAT, MDBLON
-character(len=12) :: chaine(50)
 CHARACTER (LEN = 1) :: l_direct
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -127,15 +127,21 @@ if (idirect == 2) then
   write(10,'(a5)') '#DATA'
 endif
 
-lecligne : do ligne=1,nbval
-  lecvar : do ivar=1,nbvar
-    if ((kdegre == 1).and.((ivar == MDBLAT).or.(ivar == MDBLON)))  &
-     & ROBODY(ligne,ivar)=ROBODY(ligne,ivar)*raddeg  
-    write(chaine(ivar),'(F12.3)') ROBODY(ligne,ivar)
-  enddo lecvar     
-  if (idirect > 0) write(10,*) chaine(1:nbvar)
-enddo lecligne   
-if (idirect == 0) call manda_print(ihandle,'mandalay',ROBODY,nbval,nbvar,0)
+if (kdegre == 1) then
+  do ivar=1,nbvar
+    if ((ivar == MDBLAT).or.(ivar == MDBLON)) then
+      ROBODY(:,ivar)=ROBODY(:,ivar)*raddeg
+    endif
+  enddo
+endif
+
+if (idirect > 0) then
+  do ligne=1,nbval
+    write(10,'(20F12.3)') ROBODY(ligne,1:nbvar)
+  enddo    
+else
+  call manda_print(ihandle,'mandalay',ROBODY,nbval,nbvar,0)
+endif
 
 irc=ODB_cancel(ihandle,'mandalay')
 deallocate(ROBODY)
@@ -165,12 +171,11 @@ USE odbgetput, only : ODB_get
 implicit none
 character(len=20), INTENT(IN) :: dbname
 INTEGER(KIND=JPIM) :: ihandle, nbpool, irc, nbval, nbvar, ip, ipool
-integer(4) :: imyproc, inproc, ligne, ivar, kdegre, idirect
+INTEGER(KIND=JPIM) :: imyproc, inproc, ligne, ivar, kdegre, idirect
 REAL(KIND=JPRB) :: raddeg
-character(len=12) :: chaine(50)
-real(8), allocatable :: ROBODY(:,:)
+REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(2)
-integer(4) :: indexvecteur(2), MDBLAT, MDBLON
+INTEGER(KIND=JPIM) :: indexvecteur(2), MDBLAT, MDBLON
 CHARACTER (LEN = 1) :: l_direct
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -178,7 +183,6 @@ IF (LHOOK) CALL DR_HOOK('MANDALAY_BIGLECT',0,ZHOOK_HANDLE)
 raddeg = 180./(2.*asin(1.))
 call getenv('DIRECT',l_direct)  ! ecriture directe
 read(l_direct,'(i1)') idirect
-if (idirect > 0) open(20,FILE='fic_odb_direct.lst')
 
 irc=ODB_init(myproc=imyproc,nproc=inproc)
 ihandle=ODB_open(trim(dbname),'READONLY',nbpool)
@@ -194,17 +198,22 @@ do ipool=1,nbpool
   irc=ODB_select(ihandle,'mandalay',nbval,nbvar,poolno=ipool)
   allocate(ROBODY(nbval,0:nbvar))
   irc=ODB_get(ihandle,'mandalay',ROBODY,nbval,poolno=ipool)
-  lecligne : do ligne=1,nbval
-    lecvar : do ivar=1,nbvar
-      if ((kdegre == 1).and.((ivar == MDBLAT).or.(ivar == MDBLON)))  &
-       & ROBODY(ligne,ivar)=ROBODY(ligne,ivar)*raddeg  
-      write(chaine(ivar),'(F12.3)') ROBODY(ligne,ivar)
-    enddo lecvar
-    if (idirect > 0) write(10,*) chaine(1:nbvar)
-  enddo lecligne
+  if (kdegre == 1) then
+    do ivar=1,nbvar
+      if ((ivar == MDBLAT).or.(ivar == MDBLON)) then
+        ROBODY(:,ivar)=ROBODY(:,ivar)*raddeg
+      endif
+    enddo
+  endif
   ip=ipool
   if (ipool==nbpool) ip=-1
-  if( idirect < 2) call manda_print(ihandle,'mandalay',ROBODY,nbval,nbvar,ip)
+  if (idirect > 0) then
+    do ligne=1,nbval
+      write(10,'(20F12.3)') ROBODY(ligne,1:nbvar)
+    enddo
+  else
+    call manda_print(ihandle,'mandalay',ROBODY,nbval,nbvar,ip)
+  endif
   irc=ODB_swapout(ihandle,'mandalay',ipool)
   irc=ODB_cancel(ihandle,'mandalay',ipool)
   deallocate(ROBODY)
@@ -221,6 +230,7 @@ END SUBROUTINE mandalay_biglect
 SUBROUTINE mandalay_laelalo(dbname,l_version)
 
 USE ODB_MODULE
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
@@ -228,12 +238,12 @@ implicit none
 ! definitions odb
 character :: dbname*20, l_version*4, clstid*8
 character(len=12) :: chaine(50)
-integer(4) :: ihandle, nbpool, irc, nbval, nbvar
-integer(4) :: imyproc, inproc, ivlue, ligne, ivar
-real(8) :: raddeg
-real(8), allocatable :: ROBODY(:,:)
+INTEGER(KIND=JPIM) :: ihandle, nbpool, irc, nbval, nbvar
+INTEGER(KIND=JPIM) :: imyproc, inproc, ivlue, ligne, ivar
+REAL(KIND=JPRB) :: raddeg
+REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(4)
-integer(4) :: indexvecteur(4), MDBLAT, MDBLON, MDB_CODETYPE, MDBSID
+INTEGER(KIND=JPIM) :: indexvecteur(4), MDBLAT, MDBLON, MDB_CODETYPE, MDBSID
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_LAELALO',0,ZHOOK_HANDLE)
@@ -300,14 +310,15 @@ SUBROUTINE mandalay_update(dbname,l_version)
 !-------------------------------------------------------------
 
 USE ODB_MODULE
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
 ! definitions odb
 character :: dbname*20, l_version*4 
-integer(4) :: ihandle, nbpool, irc, nbval, nbvar, inbv
-integer(4) :: imyproc, inproc, ivlue, iaction, ipos
-real(8), allocatable :: ROBODY(:,:)
+INTEGER(KIND=JPIM) :: ihandle, nbpool, irc, nbval, nbvar, inbv
+INTEGER(KIND=JPIM) :: imyproc, inproc, ivlue, iaction, ipos
+REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(2), cformat(3), caction(2)
 INTEGER(KIND=JPIM) :: indexvecteur(2), MDB_update(2), j
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -346,7 +357,7 @@ case(3)  ! blacklist
 end select
 irc=ODB_varindex(ihandle,'manda_update',clvecteur,indexvecteur)
 do j=1,inbv
-  MDB_update(j)=indexvecteur(1)
+  MDB_update(j)=indexvecteur(j)
   if (MDB_update(j) == 0) then
     write(6,200) trim(clvecteur(j))
     irc=ODB_close(ihandle)
@@ -357,7 +368,7 @@ enddo
 
 irc=ODB_select(ihandle,'manda_update',nbval,nbvar)
 allocate(ROBODY(nbval,0:nbvar))
-irc=ODB_get(ihandle,'manda_update',ROBODY,nbval)
+irc=ODB_get(ihandle,'manda_update',ROBODY,nbval,nbvar)
 write(6,300) nbval
 
 if ( ivlue == 1 ) then
@@ -376,10 +387,10 @@ else
   endif
 endif
 
-irc=ODB_put(ihandle,'manda_update',ROBODY,nbval)
-irc=ODB_store(ihandle)
-irc=ODB_cancel(ihandle,'manda_update')
-irc=ODB_swapout(ihandle,'*')
+irc=ODB_put(ihandle,'manda_update',ROBODY,nbval,nbvar)
+!x irc=ODB_store(ihandle)
+!x irc=ODB_cancel(ihandle,'manda_update')
+!x irc=ODB_swapout(ihandle,'*')
 
 deallocate(ROBODY)
 irc=ODB_close(ihandle,save=.true.)
@@ -406,15 +417,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
 USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD, NCD1TSL_NUMSLOTS
-USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2, NGTHRB
+USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2, NGTHRB, NRADAR
 
 implicit none
 character(len=20), INTENT(IN) :: CD_DBNAME
 character :: ch1*8,ch2*2, chtitre*100
 INTEGER(KIND=JPIM) :: iret, info(2), j, jobs, jw, itp, iobstype, icodmes, inbsatob, inbtovs, inumvar
-INTEGER(KIND=JPIM) :: islot, nbslot, ipos, ident, isensor
+INTEGER(KIND=JPIM) :: islot, nbslot, ipos, ident, isensor, inbptot, ipmin, ipmax
 INTEGER(KIND=JPIM) :: itnbobs(10),itnbtype(10,350),itstath(10,350,2),itstatb(10,200,2),itnbsatob(500)
 INTEGER(KIND=JPIM) :: itnbtovs(800,0:25), itnbvar(10,200), itnbslot(10), inbwag
+INTEGER(KIND=JPIM) :: itpo(2,500)
 REAL(KIND=JPRB) :: zinfo
 character :: ch_obs(10)*7, ch_mess(350)*20, ch_sat(800)*20, ch_var(200)*20
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -422,7 +434,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 DATA ch_obs/'synop','airep','satob','dribu','temp', &
- & 'pilot','satem','paob','scatt','rarad' /  
+ & 'pilot','satem','paob','scatt','radar' /  
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_GENE',0,ZHOOK_HANDLE)
 itnbobs(:)=0; inbwag=0
@@ -439,7 +451,7 @@ chtitre(:)=' '
 ! definition des codes messages
 ch_mess(11)='synop surface'; ch_mess(14)='synop auto'; ch_mess(21)='synop-ship'
 ch_mess(22)='synop-ship abrege'; ch_mess(23)='synop-shred'; ch_mess(24)='synor auto ship'
-ch_mess(15)='synor'; ch_mess(16)='radome'
+ch_mess(15)='synor'; ch_mess(16)='radome'; ch_mess(140)='metar';ch_mess(110)='GPSSOL' 
 ch_mess(141)='airep'; ch_mess(41)='codar'; ch_mess(241)='colba'
 ch_mess(144)='amdar'; ch_mess(145)='acar'; ch_mess(142)='airep simule'
 ch_mess(88)='satob'; ch_mess(188)='sst'; ch_mess(89)='haute reso'; ch_mess(90)='amv'
@@ -455,6 +467,7 @@ ch_mess(212)='tovs pre-proc'; ch_mess(215)='ssmi'; ch_mess(206)='ozone'
 ch_mess(180)='paob'; ch_mess(181)='cyclone'
 ch_mess(8)='scatt 1'; ch_mess(122)='scatt 2'; ch_mess(300)='adeos 1'; ch_mess(301)='quicksat'
 ch_mess(1)='radiance brute'
+ch_mess(2)='bufr refl. radar'
 
 ! definition des satellites
 ch_sat(52)='meteosat-5' ; ch_sat(54)='meteosat-7'
@@ -481,10 +494,14 @@ ch_var(41)='vent zonal 10m' ; ch_var(42)='vent mer. 10m'     ! (56) (57)
 ch_var(7)='hum specifique'                                   ! (63)
 ch_var(111)='dir. vent'; ch_var(112)='ff vent'               ! (48) (49)
 ch_var(124)='u scatt'; ch_var(125)='v scatt'                 ! (61) (62)
+ch_var(128)='APD'                                            ! (75)
+ch_var(192)='refl. radar'                                    ! (74)
 
 ! ouverture de la base
 !--------------------------
 call opendb(trim(CD_DBNAME),'READONLY',info,1)
+inbptot=info(1) ; ipmin=100000000 ; ipmax=-1 
+itpo(:,:)=0
 
 ! table DDRS
 !--------------------------
@@ -508,11 +525,14 @@ do islot=1,nbslot ! boucle sur le nombre de timeslot
 !-------------------
   do jobs=1,iret
     iobstype=MOBHDR(jobs,MDBOTP)
+    if (iobstype == NRADAR) iobstype=10
     icodmes=MOBHDR(jobs,MDB_CODETYPE_AT_HDR) 
     itnbobs(iobstype)=itnbobs(iobstype)+1
     itnbtype(iobstype,icodmes)=itnbtype(iobstype,icodmes)+1
     itstath(iobstype,icodmes,1)=itstath(iobstype,icodmes,1)+IBITS(MOBHDR(jobs,MDBRST),0,1) ! active
     itstath(iobstype,icodmes,2)=itstath(iobstype,icodmes,2)+IBITS(MOBHDR(jobs,MDBRST),3,1) ! liste noire
+    itpo(1,MOBHDR(jobs,MDB_PROCID_AT_INDEX))=1
+    itpo(2,MOBHDR(jobs,MDB_PROCID_AT_INDEX))=itpo(2,MOBHDR(jobs,MDB_PROCID_AT_INDEX))+1
     if (iobstype == NSATOB) then
       inbsatob=inbsatob+1
       itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))=itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))+1
@@ -537,6 +557,12 @@ do islot=1,nbslot ! boucle sur le nombre de timeslot
   call putdb('MANDALAY',0,iret,info,0,zinfo,0)
 
 enddo ! fin boucle timeslot
+do j=1,500
+  if (itpo(1,j) > 0) then
+    if (itpo(2,j) < ipmin) ipmin=itpo(2,j)
+    if (itpo(2,j) > ipmax) ipmax=itpo(2,j)
+  endif
+enddo
 
 ! impressions
 !---------------------
@@ -545,6 +571,7 @@ write(10,103) itnbobs
 write(10,203) sum(itnbobs)
 write(10,*) chtitre 
 write(10,204) itnbslot(1:nbslot)
+write(10,205) ipmin, ipmax, sum(itnbobs)/inbptot, inbptot
 write(10,104)
 write(10,105)
 do j=1,10
@@ -594,6 +621,7 @@ call closedb(.false.)
 103 format('Nb observations   ',6i7,i9,3i7)
 203 format('  total = ',i10,/)
 204 format('Nb obs / tslot    ',10i7,/)
+205 format('Nb obs / pool   :  min = ',i7,'   max = ',i7,'   moy = ',i7,'   sur ',i3,' pools',/)
 104 format(//,'***  nb d''observation par code message ***',/)
 105 format(6x,'type de message',19x,'nb d''obs',8x,'liste noire',9x,'active',/)
 106 format(6x,a20,5x,'(',i3,')',4x,3(i7,10x))

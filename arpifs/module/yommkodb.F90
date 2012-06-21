@@ -189,6 +189,8 @@ INTEGER(KIND=JPIM) :: NOSORTSL
 !     LCD301      L       SCATT. (CODE 301 - QSCAT)
 !     LRARAD      L       RAW RADIANCES
 !     LCD001      L       R. RADIANCE (CODE 1)
+!     LRADAR      L       RADAR
+!     LCD192      L       RADAR reflectivity BUFR CODE 192
 
 !INTEGER_M :: NANDAT
 !INTEGER_M :: NANTIM
@@ -273,6 +275,8 @@ LOGICAL :: LCD300
 LOGICAL :: LCD301
 LOGICAL :: LRARAD
 LOGICAL :: LCD001
+LOGICAL :: LRADAR
+LOGICAL :: LCD192
 
 !-----------------------------------------------------------------------
 

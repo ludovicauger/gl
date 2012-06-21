@@ -36,6 +36,7 @@ SUBROUTINE SUEBICU
 !        C. Fischer:03-10-01 set nnal according to width of I zone in order to
 !                   allow systematically the convergence of the iterative alpha
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!  S.Ivatek-Sahdan : 04-12-08 No need to calc deriv of EALFA for LRPLANE=.F.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -45,7 +46,7 @@ USE PERDIM   , ONLY : JPALFNM
 USE YOMDIM   , ONLY : NDGLG    ,NDGENL   ,NDLON    ,NDGUNG   ,NDGUXG   , &
  & NDLUNG   ,NDLUXG ,NSPEC2  
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NGALEF   ,LECOBI
-USE YOMCT0   , ONLY : LNHDYN   ,LOUTPUT  ,NPROC    ,NPRTRV
+USE YOMCT0   , ONLY : LNHDYN   ,LOUTPUT  ,NPROC    ,NPRTRV   ,LRPLANE
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
  & NBICPD   ,NBICVD  
 USE YEMBICU  , ONLY : EALFA    ,REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL,&
@@ -415,50 +416,54 @@ IF (LECOBI) THEN
 
   ENDDO   ! JFLD
 
+  IF (LRPLANE) THEN
+
 !   Calculate derivatives of EALFA
 
-  ALLOCATE(ZGP(NGPTOT,NGALEF,1))
-  DO JFLD=1,NGALEF
-    DO JL=1,NGPTOT
-      ZGP(JL,JFLD,1)=EALFA(JL,JFLD)
+    ALLOCATE(ZGP(NGPTOT,NGALEF,1))
+    DO JFLD=1,NGALEF
+      DO JL=1,NGPTOT
+        ZGP(JL,JFLD,1)=EALFA(JL,JFLD)
+      ENDDO
     ENDDO
-  ENDDO
-  CALL SUMPIOH(NGALEF,NPROC,NPRTRV,INFD,IFLDOFF)
-! Local number of field :
-  ILF=INFD(MYSETV)
-! Global distribution of fields :
-  DO JA=1,NPRTRV
-    DO JFLD=1,INFD(JA)
-      IVSETSC(IFLDOFF(JA)+JFLD)=JA
+    CALL SUMPIOH(NGALEF,NPROC,NPRTRV,INFD,IFLDOFF)
+!   Local number of field :
+    ILF=INFD(MYSETV)
+!   Global distribution of fields :
+    DO JA=1,NPRTRV
+      DO JFLD=1,INFD(JA)
+        IVSETSC(IFLDOFF(JA)+JFLD)=JA
+      ENDDO
     ENDDO
-  ENDDO
-  ALLOCATE(ZSPM(ILF,NSPEC2))
-  CALL EDIR_TRANS(PSPSCALAR=ZSPM,PGP=ZGP,KPROMA=NGPTOT,KVSETSC=IVSETSC)
-  DEALLOCATE(ZGP)
-! Compute derivatives (distributed)
-  IFLD=3*NGALEF
-  ALLOCATE(ZGP(NGPTOT,IFLD,1))
-  CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZGP,KPROMA=NGPTOT,KVSETSC=IVSETSC, &
-   & LDSCDERS=.TRUE.)  
-  DO JFLD=1,NGALEF
-    IL=3*(JFLD-1)+2
-    IM=3*(JFLD-1)+3
-    DO JL=1,NGPTOT
-      EALFAL(JL,JFLD)=ZGP(JL,IL,1)
-      EALFAM(JL,JFLD)=ZGP(JL,IM,1)
+    ALLOCATE(ZSPM(ILF,NSPEC2))
+    CALL EDIR_TRANS(PSPSCALAR=ZSPM,PGP=ZGP,KPROMA=NGPTOT,KVSETSC=IVSETSC)
+    DEALLOCATE(ZGP)
+!   Compute derivatives (distributed)
+    IFLD=3*NGALEF
+    ALLOCATE(ZGP(NGPTOT,IFLD,1))
+    CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZGP,KPROMA=NGPTOT,KVSETSC=IVSETSC, &
+     & LDSCDERS=.TRUE.)  
+    DO JFLD=1,NGALEF
+      IL=3*(JFLD-1)+2
+      IM=3*(JFLD-1)+3
+      DO JL=1,NGPTOT
+        EALFAL(JL,JFLD)=ZGP(JL,IL,1)
+        EALFAM(JL,JFLD)=ZGP(JL,IM,1)
+      ENDDO
     ENDDO
-  ENDDO
 
-  DO JFLD=1,NGALEF
-    DO JL=1,NGPTOT
-      IF (EALFA(JL,JFLD) == 1.0_JPRB.OR.EALFA(JL,JFLD) == 0.0_JPRB) THEN
-        EALFAL(JL,JFLD) = 0.0_JPRB
-        EALFAM(JL,JFLD) = 0.0_JPRB
-      ELSEIF (EALFA(JL,JFLD) > 1.0_JPRB.OR.EALFA(JL,JFLD) < 0.0_JPRB) THEN
-        CALL ABOR1('SUEBICU: EALFA IS OUT OF [0,1]')
-      ENDIF
+    DO JFLD=1,NGALEF
+      DO JL=1,NGPTOT
+        IF (EALFA(JL,JFLD) == 1.0_JPRB.OR.EALFA(JL,JFLD) == 0.0_JPRB) THEN
+          EALFAL(JL,JFLD) = 0.0_JPRB
+          EALFAM(JL,JFLD) = 0.0_JPRB
+        ELSEIF (EALFA(JL,JFLD) > 1.0_JPRB.OR.EALFA(JL,JFLD) < 0.0_JPRB) THEN
+          CALL ABOR1('SUEBICU: EALFA IS OUT OF [0,1]')
+        ENDIF
+      ENDDO
     ENDDO
-  ENDDO
+
+  ENDIF
 
 !*   6. Print final Values
 !       -------------------

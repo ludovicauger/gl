@@ -17,7 +17,7 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & PR,PS,&
  & PUF,PVF,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PEXTRA,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PEXTRA,&
  & CDLOCK)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -161,6 +161,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
+!          PVINTDS - Vertical interpolation distances for spline.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -274,6 +275,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hortal      01-Dec-2003 Extra-fields from the dynamics
+!        F. Vana  2004-Nov: New argument to larcina
 !     ------------------------------------------------------------------
 #endif
 
@@ -282,9 +284,10 @@ USE YOMGEM , ONLY : VBH
 USE YOMCT0   , ONLY : NCONF
 USE YOMCVER  , ONLY : LSVTSM
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -370,12 +373,10 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTDS(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(KPROMA,KFLEV,NVEXTRDYN)
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT:
-!   (apparent "INOUT" but actually "output" for PR and PS).
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IHVI
@@ -412,14 +413,20 @@ REAL(KIND=JPRB)  :: ZCOPHI(KPROMA,KFLEV)
 REAL(KIND=JPRB)  :: ZPLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "larcina.intfb.h"
 #include "laismoa.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LARMES',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARMES',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARMES') CALL ABOR1('LARMES: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -549,7 +556,7 @@ IF(LSVTSM) THEN
    & PLON,PLAT,PR,PS,&
    & PUF,PVF,ZWF,ZWFASM,&
    & IL0A,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
    & ZUSELESS1,ZUSELESS2,&
    & 'LARCINA')  
   CALL LAISMOA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
@@ -714,7 +721,7 @@ DO JITER=1,KITER
      & PR,PS,&
      & PUF,PVF,ZWF,ZWFSM,&
      & KL0,KLH0,PDLO,&
-     & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+     & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
      & ZUSELESS1,ZUSELESS2,&
      & 'LARCINA')  
 

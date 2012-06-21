@@ -2,6 +2,7 @@ SUBROUTINE shuffle_rest(kpoolno, kandat, kantim, &
  & kddr, pddr, LDtransform, knumtsl, knmxupd) 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE yomct0b, only : LECMWF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
@@ -27,7 +28,7 @@ CALL maketimeslot_index(KPOOLNO, KNUMTSL)
 CALL makeddrs(KPOOLNO, KDDR, PDDR)
 
 !-- DESC --
-if (LDtransform) then
+if (LDtransform.or.(.not.LECMWF)) then
   CALL makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD, KLATLON_RAD=1)
 else
   CALL makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD)

@@ -31,47 +31,23 @@ C
 C
 C     BYTE  DOES NOT SPAN WORDS
 C
-        KDEST(1)=ISHFTC (
-     1                    IOR (
-     2                          ISHFT (
-     3                                  ISHFTC (KDEST(1),KOFSET)
-     4                                 ,
-     5                                  KBYTSZ
-     6                                )
-     7                         ,
-     8                          IBITS (KSOURC,0,KBYTSZ)
-     9                        )
-     A                   ,
-     B                    -ISH1
-     C                  )
+        KDEST(1)=ISHFTC(IOR(ISHFT(ISHFTC(KDEST(1),KOFSET,
+     s           BIT_SIZE(KDEST(1))),KBYTSZ),
+     s           IBITS (KSOURC,0,KBYTSZ)),-ISH1,
+     s           BIT_SIZE(IOR(ISHFT(ISHFTC(KDEST(1),KOFSET,
+     s           BIT_SIZE(KDEST(1))),KBYTSZ),IBITS (KSOURC,0,KBYTSZ))))
 C
       ELSE
 C
 C     BYTE SPANS 2 WORDS
 C
-        KDEST(1)=IOR (
-     1                 ISHFTC (
-     2                          ISHFT (KDEST(1),KOFSET-INBPW)
-     3                         ,
-     4                          INBPW-KOFSET
-     5                        )
-     6                ,
-     7                 ISHFT ( 
-     8                          IBITS (KSOURC,0,KBYTSZ)
-     9                        ,
-     A                         -ISH1
-     B                       )
-     C               )
-C
-        KDEST(2)=ISHFTC (
-     1                    IOR (
-     2                          ISHFT (KDEST(2),ISH1)
-     3                         ,
-     4                          IBITS (KSOURC,0,ISH1)
-     5                        )
-     6                   ,
-     7                    -ISH1
-     4                  )
+        KDEST(1)=IOR(ISHFTC(ISHFT(KDEST(1),KOFSET-INBPW),INBPW-KOFSET,
+     s           BIT_SIZE(ISHFT(KDEST(1),KOFSET-INBPW))),
+     s           ISHFT(IBITS(KSOURC,0,KBYTSZ),-ISH1))
+C    
+        KDEST(2)=ISHFTC(IOR(ISHFT(KDEST(2),ISH1),IBITS(KSOURC,0,ISH1)),
+     s           -ISH1,BIT_SIZE(IOR(ISHFT(KDEST(2),ISH1),
+     s           IBITS(KSOURC,0,ISH1))))
 C
       ENDIF
 C

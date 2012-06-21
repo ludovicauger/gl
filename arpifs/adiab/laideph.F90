@@ -10,7 +10,7 @@ SUBROUTINE LAIDEPH( &
  & PCOSCO,PSINCO,PLEV,&
  ! --- OUTPUT --------------------------------------------------------
  & KL0H,PDLOH,&
- & PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
 
@@ -82,6 +82,7 @@ SUBROUTINE LAIDEPH( &
 !          PDVERH  - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTWH - Vertical cubic interpolation weights.
+!          PVINTDSH- Vertical distances for 4-point spline interpolation.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -111,6 +112,7 @@ SUBROUTINE LAIDEPH( &
 !        Original : AUGUST 2002
 !        Modifications:
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana  2004-Nov : New argument PVINTDSH
 !     ------------------------------------------------------------------
 #endif
 
@@ -121,7 +123,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -154,9 +155,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLATH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLAH(KPROMA,0:KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVERH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWH(KPROMA,0:KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTDSH(KPROMA,0:KFLEV,2:4) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT (declaration INOUT for some output data to avoid some problems):
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IROT, ITIP, JLEV, JROF
@@ -168,14 +169,19 @@ REAL(KIND=JPRB) :: ZCOSCOH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZLEVH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "larcinha.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDEPH',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAIDEPH',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAIDEPH') CALL ABOR1('LAIDEPH: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -258,7 +264,7 @@ CALL LARCINHA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
  & ZCOSCOH,ZSINCOH,ZLEVH,&
  & PVETAF,PVETAH,KRLEVX,KVAUTH,PVCUICOH,PVRLEVX,&
  & KL0H,PDLOH,&
- & PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
  & 'LARCINHA')  
 
 !     ------------------------------------------------------------------

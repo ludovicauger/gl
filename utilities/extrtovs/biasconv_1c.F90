@@ -71,7 +71,7 @@
       no_subs=1
    endif
 
-   if( zsat > 210 .and. zsat < 240 ) then
+   if( zsat > 210 .and. zsat < 240 .and. zsat /= 222 ) then
       sat_offset=8 
       no_sat=7
       no_subs=3
@@ -144,8 +144,8 @@
   if( icoefs == 1) then
 
       if( zsat < 200 ) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_meto')
-      if( zsat >= 200 .and. zsat < 211 ) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_noaa')
-      if( zsat >= 211 .and. zsat < 700 ) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_ssmi')
+      if( (zsat >= 200 .and. zsat < 211) .or. zsat == 222 ) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_noaa')
+      if( zsat >= 211 .and. zsat < 700 .and. zsat /= 222) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_ssmi')
       if( zsat >= 700 .and. zsat < 800 ) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_noaa')
    yy    = int(zyy)
    dd    = int(zdd)
@@ -219,7 +219,7 @@
          jsub_off=2
          nchan=2 
       endif
-      if(zsat > 210  ) then
+      if(zsat > 210 .and. zsat /= 222 ) then
          jsub_off=0
          nchan=7
       endif
@@ -270,6 +270,9 @@
        if( isat == 15 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
        if( isat == 16 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
        if( isat == 17 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+       if( isat == 18 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+       if( isat == 19 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+       if( isat == 20 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
        if( zsat > 700 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
 !  print * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
       ENDDO

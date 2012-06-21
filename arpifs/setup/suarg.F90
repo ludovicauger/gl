@@ -325,7 +325,7 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
          & NUHTYP,NUFLEV,ZPREF,UVALH,UVBH,&
          & IUQUAD,1,JPDGSA,JPDGEN,ZEPS,LLFICP,&
          & NULOUT)  
-        DO JGL=1,NUDGL
+        DO JGL=1,(NUDGL+1)/2
           NULOEN(JGL)=IULOEN(JGL)
           NUMEN(JGL) =IUMEN(JGL)
         ENDDO
@@ -348,7 +348,7 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
           NULIM(JGL)=IULIM(JGL)
         ENDDO
 
-        DO JGL=1,NUDGL
+        DO JGL=1,(NUDGL+1)/2
           NULOEN(JGL)=NUDLON
         ENDDO
       ENDIF

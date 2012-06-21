@@ -261,8 +261,10 @@
 !         NCMPNAS : position sur la fauchee
 
         IVNM(1) = NVNUMB(59)
-        IF ( Z_DONNEES(8,JO).NE.RABSI )
-     &    ZPOB(1) = Z_DONNEES(8,JO)  
+!       IF ( Z_DONNEES(8,JO).NE.RABSI )
+!    &    ZPOB(1) = Z_DONNEES(8,JO)  
+!       SENSOR IDENTIFIER
+        ZPOB(1) = 6.0
         IF ( Z_DONNEES(9,JO).NE.RABSI )
      &    ZPRL(1) = Z_DONNEES(9,JO)
         IF ( Z_DONNEES(10,JO).NE.RABSI )
@@ -278,6 +280,13 @@
         IF ( Z_DONNEES(20,JO).NE.RABSI )
      &    ZPRL(2) = Z_DONNEES(20,JO)
 
+! info 3  Missing values to make it identical to ATOVS
+
+        IVNM(3)=IVNM(2)
+        ZPOB(3)=RABSO
+        ZPRL(3)=RABSO
+        ZVAR(3)=RABSO
+
 !  Saisie des wagons
 
 !  composition du code qualite (IFLG) :
@@ -286,7 +295,7 @@
 !     bits 3 et 4   code qualite parametre mesure
 !     bit    12     coordonnee verticale en Pascals
 
-        INBP  = 2
+        INBP  = 3
         ICQCV = 3
 
 !  temperatures de brillance
@@ -314,35 +323,13 @@
 !                              l'intensite du vent de surface,
 !                              l'eau liquide nuageuse.
 
-        IF ( INBP.GT.2 ) THEN
-          INBP = INBP + 1
-          IVNM(INBP) = NVNUMB(6)
-          ICQPA      = 3
-          IFLG(INBP) = 0
-          IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-          INBP = INBP + 1
-          IVNM(INBP) = NVNUMB(49)
-          ICQPA      = 3
-          IFLG(INBP) = 0
-          IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-          INBP = INBP + 1
-          IVNM(INBP) = NVNUMB(60)
-          ICQPA      = 3
-          IFLG(INBP) = 0
-          IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-        ENDIF
-
         INLV = INBP
         IRLN = NCILET + INLV*NCILBO
 
 !  Copie de l'observation sur le fichier d'obs.
 
+!  For clear sky radiances, consider SSMI as ATOVS
+        IOCH=210
         IF ( INBP.GT.2 ) THEN
           WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
      &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,

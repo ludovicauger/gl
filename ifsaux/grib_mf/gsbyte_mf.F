@@ -57,14 +57,8 @@ C
         IWORD=KWORD
         IOFF=KOFF
       ENDIF
-#if  defined ( DEC ) || defined ( RS6K ) || defined ( HPPA ) || defined ( SUN )
-      IF (CDADIR.EQ.'D') THEN
-        CALL GBYTES_MF (KS,KD,KOFF,KSIZE,KSKBTW,K)
-      ELSE
-        CALL SBYTES_MF (KS,KD,KOFF,KSIZE,KSKBTW,K)
-      ENDIF
-#else
-C     SX4, VPP and CRAY IS DEFAULT
+C     Vector machines use preferably GSBITE_MF :
+#if  defined ( SX4 ) || defined ( VPP ) || defined ( CRAY )
       IF (K.GT.JPSHOR.OR.K.LE.0) THEN
         CALL GSBITE_MF (KS,KD,KOFF,KSIZE,KSKBTW,K,KBPW,IMASKS,CDADIR)
       ELSEIF (CDADIR.EQ.'D') THEN
@@ -72,7 +66,14 @@ C     SX4, VPP and CRAY IS DEFAULT
       ELSE
         CALL SBYTES_MF (KS,KD,KOFF,KSIZE,KSKBTW,K)
       ENDIF
+#else
+      IF (CDADIR.EQ.'D') THEN
+        CALL GBYTES_MF (KS,KD,KOFF,KSIZE,KSKBTW,K)
+      ELSE
+        CALL SBYTES_MF (KS,KD,KOFF,KSIZE,KSKBTW,K)
+      ENDIF
 #endif
+
       KWORD=IWORD
       KOFF=IOFF
       RETURN

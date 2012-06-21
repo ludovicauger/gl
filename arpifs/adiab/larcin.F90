@@ -298,15 +298,17 @@ SUBROUTINE LARCIN(CDCONF,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 2004-Nov by F. Vana: new local field ZVINTDS
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -397,8 +399,9 @@ REAL(KIND=JPRB)                  :: PYF(KPROMA,KFLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PUFZ(KPROMA,KFLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PVFZ(KPROMA,KFLEV) ! Argument NOT used
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-!     OUTPUT:
-! * INPUT-TEST:
+
+!     ---------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZDLAT(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZCLA (KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB) :: ZDLO (KPROMA,KFLEV,0:3)
@@ -408,12 +411,15 @@ INTEGER(KIND=JPIM) :: ILEV (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZDVER   (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZVINTW  (KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB) :: ZVINTWS (KPROMA,KFLEV,1:4)
+REAL(KIND=JPRB) :: ZVINTDS (KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB) :: ZVDERW  (KPROMA,KFLEV,2*KHVI,2*KHVI)
 REAL(KIND=JPRB) :: ZHVW    (KPROMA,KFLEV,4*KHVI)
 INTEGER(KIND=JPIM) ::  IHOR, ISPDLAG, &
  & ISVDLAG, ITLAG, IVLAG, IWIS, IWLAG,IDUMARR(1)  
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "elarche.intfb.h"
@@ -486,7 +492,7 @@ IF (LDPLANE) THEN
    & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
    ! --- OUTPUT ---------------------------------------------------------------
    & ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
-   & ILEV,ZDVER,ZVINTW,ZVINTWS,ZVDERW,ZHVW,&
+   & ILEV,ZDVER,ZVINTW,ZVINTWS,ZVINTDS,ZVDERW,ZHVW,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 
@@ -505,7 +511,7 @@ ELSE
    & PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV,&
    & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
    & ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
-   & ILEV,ZDVER,ZVINTW,ZVINTWS,ZVDERW,ZHVW)  
+   & ILEV,ZDVER,ZVINTW,ZVINTWS,ZVINTDS,ZVDERW,ZHVW)  
 
 ENDIF
 
@@ -529,6 +535,8 @@ IF (KWISA == 1) THEN
    & PWRL0,PWF0)  
 
 ENDIF
+
+!   -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARCIN',1,ZHOOK_HANDLE)
 END SUBROUTINE LARCIN

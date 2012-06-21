@@ -43,10 +43,10 @@ C*
 C BYTE GOES INTO 1 WORD OF KD.
 C
 C        PRINT '(''a'',2(TR1,B64))', KD(ID),KS(JBYTE)
-          KD(ID) = ISHFTC ( IOR ( ISHFT ( ISHFTC (KD(ID),ISKIP),
-     1                                    KBSIZ ) ,
-     2                            IBITS (KS(JBYTE),0,KBSIZ) )
-     3                    , -ISH1 ) 
+         KD(ID) = ISHFTC(IOR(ISHFT(ISHFTC(KD(ID),ISKIP,BIT_SIZE(KD(ID)))
+     s            ,KBSIZ),IBITS (KS(JBYTE),0,KBSIZ)),-ISH1,
+     s            BIT_SIZE(IOR(ISHFT( ISHFTC(KD(ID),ISKIP,
+     s            BIT_SIZE(KD(ID))),KBSIZ),IBITS (KS(JBYTE),0,KBSIZ))))  
 C        PRINT '(''a'',TR1,B64))', KD(ID)
       ELSE
 C*
@@ -56,11 +56,13 @@ C        PRINT *, JBYTE, INBPW, KSKIP1, KBSIZ, ISTEP, ID, ISKIP, ISH1
 C        PRINT '(''b1 KD(ID  ) ='',B64.64))', KD(ID)
 C        PRINT '(''b1 KD(ID+1) ='',B64.64))', KD(ID+1)
 C        PRINT '(''b1 KS(JBYTE)='',B64.64))', KS(JBYTE)
-         KD(ID)=IOR ( ISHFTC ( ISHFT (KD(ID),ISKIP-INBPW), INBPW-ISKIP),
-     1                ISHFT  ( IBITS (KS(JBYTE),0,KBSIZ), -ISH1) )
-         KD(ID+1)=ISHFTC ( IOR ( ISHFT (KD(ID+1),ISH1) ,
-     1                           IBITS (KS(JBYTE),0,ISH1) ) ,
-     2                     -ISH1 )
+         KD(ID)=IOR(ISHFTC(ISHFT(KD(ID),ISKIP-INBPW), INBPW-ISKIP,
+     s          BIT_SIZE(ISHFT(KD(ID),ISKIP-INBPW))),
+     s          ISHFT(IBITS(KS(JBYTE),0,KBSIZ),-ISH1))
+         KD(ID+1)=ISHFTC(IOR(ISHFT(KD(ID+1),ISH1),
+     s            IBITS(KS(JBYTE),0,ISH1)),-ISH1,
+     s            BIT_SIZE(IOR(ISHFT(KD(ID+1),ISH1),
+     s            IBITS(KS(JBYTE),0,ISH1))))
 C        PRINT '(''b2 KD(ID  ) ='',B64.64))', KD(ID)
 C        PRINT '(''b2 KD(ID+1) ='',B64.64))', KD(ID+1)
 C        IF (JBYTE.GT.10) STOP 'provisoire b'

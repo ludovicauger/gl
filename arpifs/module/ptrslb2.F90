@@ -37,8 +37,8 @@ SAVE
 !     MSLB2Q15     - SLB2-pointer for grid-point quantity in Q eqn
 !                    (same as MSLB2Q1 but for trajectory).
 !     MSLB2VCVWEI  - SLB2-pointer for the weight used in the vertical integrals.
-!     MSLB2DEF0    - SLB2-pointer for horizontal flow deformation at time 0
-!                    used by the SLHD.
+!     MSLB2KAPPA   - SLB2-pointer for the KAPPA function controlling SLHD 
+!                    (valid at t0)
 
 INTEGER(KIND=JPIM) :: MSLBUF2
 INTEGER(KIND=JPIM) :: MSLB2Y1
@@ -65,6 +65,6 @@ INTEGER(KIND=JPIM) :: MSLB2V15
 INTEGER(KIND=JPIM) :: MSLB2T15
 INTEGER(KIND=JPIM) :: MSLB2Q15
 INTEGER(KIND=JPIM) :: MSLB2VCVWEI
-INTEGER(KIND=JPIM) :: MSLB2DEF0
+INTEGER(KIND=JPIM) :: MSLB2KAPPA
 
 END MODULE PTRSLB2

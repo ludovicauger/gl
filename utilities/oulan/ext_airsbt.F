@@ -402,8 +402,12 @@
 
           IVNM_2(1) = NVNUMB(59)
           ZPOB_2(1) = 3  
-          IF (Z_DONNEES(  19,JO).NE.RABSI) ZPRL_2(1)=Z_DONNEES(  19,JO)  
-          IF (Z_DONNEES(  45,JO).NE.RABSI) ZVAR_2(1)=Z_DONNEES(  45,JO)
+          IF (Z_DONNEES(  19,JO).NE.RABSI) THEN
+             ZPRL_2(1)=Z_DONNEES(  19,JO)
+          ENDIF
+          IF (Z_DONNEES(  45,JO).NE.RABSI) THEN
+             ZVAR_2(1)=(Z_DONNEES(  45,JO)+1)/3
+          ENDIF
 
 ! info 2  POB hauteur de la station
 !         PRL distance zenithale du satellite
@@ -462,24 +466,13 @@
             IF ( Z_DONNEES(ID+4,JO).NE.RABSI ) THEN
               INBP_2         = INBP_2 + 1
               IVNM_2(INBP_2) = NVNUMB(50)
-              ZPOB_2(INBP_2) = Z_DONNEES(ID+1,JO)
+              ZPOB_2(INBP_2) = Z_DONNEES(ID+1,JO)-27
               ZPRL_2(INBP_2) = Z_DONNEES(ID+2,JO)
               ZVAR_2(INBP_2) = Z_DONNEES(ID+4,JO)
               IFLG_2(INBP_2) = 0
-              ICQFL          = NINT(Z_DONNEES(ID+3,JO))
-              I_MISS         = KBITLU(ICQFL,23,1)
-              IF ( ICQFL.EQ.0 ) THEN
-                IFLG_2(INBP_2) = KBITEC(IFLG_2(INBP_2),ICQUN,2)
-              ELSE IF ( I_MISS.EQ.1 ) THEN
-                IFLG_2(INBP_2) = KBITEC(IFLG_2(INBP_2),ICQUN,1)
-              ELSE
-                DO JBPCQ=1,16
-                  ICQAIRS        = KBITLU(ICQFL,JBPCQ,1)
-                  IFLG_2(INBP_2) = 
-     &              KBITEC(IFLG_2(INBP_2),JBPCQ+2,ICQAIRS)
-                ENDDO
-                IFLG_2(INBP_2) = KBITEC(IFLG_2(INBP_2),3,20)
-              ENDIF
+              IFLG_2(INBP_2) = KBITEC(IFLG_2(INBP_2),3,1)
+              IFLG_2(INBP_2) = KBITEC(IFLG_2(INBP_2),3,3)
+              IFLG_2(INBP_2) = KBITEC(IFLG_2(INBP_2),1,16)
             ENDIF
           ENDDO BOUCLE_TB_AMSUA
 

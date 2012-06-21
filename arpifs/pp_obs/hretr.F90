@@ -94,7 +94,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL   ,RADPRE   ,&
  & MNPWCL   ,MPWCLNH  ,MPWCLNL  ,&
  & SATGRP_TABLE        ,SATOBGRP_TABLE    ,LCLD_RTCALC        ,&
- & MSENSOR_HIRS        ,&
+ & MSENSOR_HIRS        ,MSENSOR_MSG_HR    , &
  & MSENSOR_AMSUA       ,MSENSOR_SSMI      ,MSENSOR_AIRS       ,&
  & MMETHOD_WVMW        ,MXSENSOR
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
@@ -242,6 +242,7 @@ LOGICAL :: LLRAD1C,LLSSMI,&
  & LLEXTLI,LL_SFC_OP,LL_RAD_OP,LLSUMUPDZ,LLSUMUPPWC,&
  & LLREO3,LL_WVMW,LL_MF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: ICLDTYPE,ICLDTYPEQF
 
 INTERFACE
 #include "getdb.h"
@@ -924,6 +925,34 @@ IF(LLRAD1C) THEN
         MOBODY(JBODY,MDBDEV1) = ICHEV1( MOBODY(JBODY,MDBDEV1),ND1EVENT(13))
       ENDDO
     ENDIF
+                                                                                                              
+!*          5.4.7 REJECT SEVIRI DATA CONSIDERING CLOUD PRODUCTS FROM CMS
+                                                                                                              
+    IF( ISENSOR == MSENSOR_MSG_HR ) THEN
+                                                                                                              
+      ICLDTYPE   = INT(SATHDR(JOBS,MDB_CLDNE1_AT_ATOVS))   ! Cld type as computed by CMS
+      ICLDTYPEQF = INT(SATHDR(JOBS,MDB_CLDNE2_AT_ATOVS))
+      ICLDTYPEQF = IBITS(ICLDTYPEQF,7,2)                   ! Quality of the processing
+                                                                                                              
+      DO JBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+        IF(MOBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
+        ICHAN=NINT(ROBODY(JBODY,MDBPPP))                ! Channel number
+                                                                                                              
+        IF( ICLDTYPEQF /= 1 .OR. &
+           & ((ICHAN == 2 .OR. ICHAN == 3) .AND. (ICLDTYPE == 0 .OR. ICLDTYPE == 3 .OR. ICLDTYPE == 4 .OR. &
+           &                    ICLDTYPE == 20 .OR. ICLDTYPE == 13 .OR. ICLDTYPE == 14)) .OR. &
+!          & (ICHAN == 8 .AND. (ICLDTYPE == 0 .OR. ICLDTYPE == 3 .OR. ICLDTYPE == 4 .OR. ICLDTYPE == 20 .OR. &
+!          &                    ICLDTYPE == 11 .OR. ICLDTYPE == 12 .OR. ICLDTYPE == 13 .OR. ICLDTYPE == 14)) .OR. &
+           & ((ICHAN == 1 .OR. ICHAN == 4 .OR. ICHAN == 5 .OR. ICHAN == 6 .OR. ICHAN == 7 .OR. ICHAN == 8).AND. &
+           &  (ICLDTYPE /= 1 .AND. ICLDTYPE /= 2))) THEN
+                                                                                                              
+           MOBODY(JBODY,MDBDSTA) = ICHSTAT_REJECT( MOBODY(JBODY,MDBDSTA))
+           MOBODY(JBODY,MDBDEV1) = ICHEV1( MOBODY(JBODY,MDBDEV1),ND1EVENT(13))
+        ENDIF
+                                                                                                              
+      ENDDO
+    ENDIF
+
   ENDDO OBS_LOOP_1C
 
 ENDIF

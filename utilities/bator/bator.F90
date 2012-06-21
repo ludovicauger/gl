@@ -19,8 +19,8 @@ PROGRAM bator
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
-USE YOMDB
-USE YOMCOCTP
+USE YOMDB  
+USE YOMCOCTP  , ONLY : NSCATT, NRADAR
 USE PARDIMO, ONLY : JPNOTP
 
 ! - 0 -  declarations et initialisations
@@ -32,7 +32,7 @@ character(len=256) :: cl_env, chaine
 character(len=8) :: ctype, cformat
 ! definitions odb
 character(len=20) :: dbname 
-INTEGER(KIND=JPIM) :: info(32), j, ipool, iret, iw0
+INTEGER(KIND=JPIM) :: info(32), j, ipool, iret, iw0, ilw
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! - 0 -  initialisation des modules 
@@ -89,12 +89,21 @@ write(NULOUT,*)  '   Heure     = ',NRESO
 allocate ( ITNBDATA(INBPOOL,JPNOTP,6) )
 if (trim(cformat) == 'OBSOUL') then
   call bator_lecobsoul(chaine)  ! allocate interne
-else
+else if (trim(cformat) == 'BUFR') then
   if (ctype == '' ) then
     write(NULOUT,801) 
     STOP 1
   endif
-  call bator_lecbufr0(ctype,chaine) 
+  call bator_lecbufr(ctype,chaine) 
+else if (trim(cformat) == 'GRIB') then
+  if (ctype == '' ) then
+    write(NULOUT,801)
+    STOP 1
+  endif
+  call bator_lecgrib(ctype)
+else
+  write(NULOUT,802)
+  STOP 1
 endif
 allocate ( ITNBOPO (0:INBPOOL) )
 allocate ( IT_DATE_SLOT(0:INBSLOT,2) )
@@ -121,8 +130,12 @@ do ipool=1,INBPOOL
   write(NULOUT,*) ' **** Traitement du pool :',ipool,' ****'
   j=int(sum(ITNBOPO(0:ipool-1)))
   INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
-  allocate ( ZDATAWAG(INBWAG,5) )
-!x  write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
+  ilw=4
+  if (ITNBDATA(ipool,NSCATT,1) > 0) ilw=5
+  if (ITNBDATA(ipool,NRADAR,1) > 0) ilw=8
+  allocate ( ZDATAWAG(INBWAG,ilw) )
+!x  allocate ( ZDATAWAG(INBWAG,8) )
+  write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
   ZDATAWAG(:,:) = RABSO
   call bator_ecrloco(ipool,ITNBDATA)
   call bator_ecrbody(ipool,iw0)  
@@ -142,6 +155,7 @@ STOP
 !---------------------------------
 100 format(/,'Definition des tables ',/,23('-')) 
 801 format(/,'ERR : type bufr inconnu   cf refdata',/)
+802 format(/,'ERR : type de donnees inconnu ',/)
 
 IF (LHOOK) CALL DR_HOOK('BATOR',1,ZHOOK_HANDLE)
 STOP

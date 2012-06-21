@@ -13,7 +13,7 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
  & PLON,PLAT,&
  & PO,PQ,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
  & PVDERW,PHVW,&
  & CDLOCK)  
 
@@ -133,6 +133,7 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
+!          PVINTDS - Vertical interpolation distances for spline.
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
@@ -233,15 +234,17 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !         Restore options using Hermite vertical interpolations.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 2004-Nov by F. Vana: new argument PVINTDS
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -311,12 +314,13 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDS(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMA,KFLEV,4*KHVI) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT (declaration INOUT for some output data to avoid some problems):
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IROT, ITIP, JLEV, JROF
 
 ! * LOC(1)(1)AL LOGICAL SCALARS:
@@ -326,14 +330,19 @@ REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVETAON, ZVETAOX, ZVF0(1)
 REAL(KIND=JPRB) :: ZVRL0(1), ZWF0(1), ZWFSM(1), ZWRL0(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "larcina.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDEP',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAIDEP',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAIDEP') CALL ABOR1('LAIDEP: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -420,7 +429,7 @@ CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
  & PLON,PLAT,PO,PQ,&
  & ZUF0,ZVF0,ZWF0,ZWFSM,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
  & PVDERW,PHVW,&
  & 'LARCINA')  
 

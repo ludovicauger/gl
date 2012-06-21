@@ -46,32 +46,9 @@ SUBROUTINE LACDYN( &
  & PUSI  ,PVSI  ,PTSI  ,PVWVSI,PVWVTOPSI,PSPDSI,PSPSI,&
  & PURL  ,PVRL  ,PWRL, PEXTRA,&
  & PDBBCL9,PDPHIL9,PGWSL9,PDBBCT1,PDPHIT1,&
- & PB1_DEF0,PB2_DEF0,&
+ & PKAPPA,&
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
-
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMCST   , ONLY : RG       ,RD       ,RA
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LNHDYN   ,LRPLANE  , &
- &                    LVERCOR  ,LPC_OLD  ,LPC_FULL ,LPC_NESC
-USE YOMCT3   , ONLY : NSTEP
-USE YOMCVER  , ONLY : LVERTFE
-USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NFLEVG   ,NFLSA    , &
- &                    NFLEN    ,NPROMNH_GWADV
-USE YOMDPHY  , ONLY : NVEXTRDYN
-USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,LRDBBC   ,LSLHD
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIDELP   ,LSIDG    ,SIRDEL   , &
- &                    SITLAF   ,SIDPHI   ,NVLAG    ,NWLAG    ,NTLAG    , &
- &                    NSPDLAG  ,NSVDLAG  ,BETADT   ,SITR     ,SITRA    , &
- &                    VESL     ,RCMSLP0  ,XIDT     ,LADVF    ,LADVFW   , &
- &                    LIMPF    ,L2TLFF   ,LSETTLS  ,LELTRA   ,NCURRENT_ITER
-USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET 
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
-USE YOMSLPHY , ONLY : LSLPHY
-USE YOMSTA   , ONLY : RTSUR
-USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI
 
 #ifdef DOC
 !**** *LACDYN*   Semi-Lagrangian scheme.
@@ -342,11 +319,9 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI
 !          PDBBCT1     - (dgw_s/dt)/(pressure depth)_L at F.
 !          PDPHIT1     - (p/mRT)_L at F.
 !          --------------------------------------------------------------------
-!          PB1_DEF0    - Rescaled horizontal deformation of the flow
-!                        evaluated at instant "t",
-!                        to be interpolated at the origin point.
-!                        Used by SLHD scheme.
-!          PB2_DEF0    - cf. PB1_DEF0 but evaluated at the final point F.
+!          PKAPPA      - Kappa function driving the SLHD scheme
+!                        evaluated at the final point and valid
+!                        for instant "t".
 
 !        INPUT-TEST:
 !          CDLOCK      - contains the name of the current subroutine;
@@ -362,8 +337,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI
 !     Externals.
 !     ----------
 !           GNHSVD2W,GNHPDVD
-!           LASURE,LASSIE,LANHSI,LAVENT,LATTEX,LATTE_BBC,LATTE_DEF,LATTE_PC,
-!           LATTES,LATTEY,LAVABO
+!           LASURE,LASSIE,LANHSI,LAVENT,LATTEX,LATTE_BBC,LATTE_KAPPA,
+!           LATTE_PC,LATTES,LATTEY,LAVABO
 !           Called by CPG_DYN.
 
 !     Reference.
@@ -483,9 +458,35 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI
 !   M.Hortal      01-Dec-2003 Extra-fields coming from the dynamics
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   04-11-04 F. Vana: LATTE_DEF --> LATTE_KAPPA
 ! End Modifications
 !------------------------------------------------------------------
 #endif
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
+USE YOMCST   , ONLY : RG       ,RD       ,RA
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LNHDYN   ,LRPLANE  , &
+ &                    LVERCOR  ,LPC_OLD  ,LPC_FULL ,LPC_NESC
+USE YOMCT3   , ONLY : NSTEP
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NFLEVG   ,NFLSA    , &
+ &                    NFLEN    ,NPROMNH_GWADV
+USE YOMDPHY  , ONLY : NVEXTRDYN
+USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   ,LRDBBC   ,LSLHD
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIDELP   ,LSIDG    ,SIRDEL   , &
+ &                    SITLAF   ,SIDPHI   ,NVLAG    ,NWLAG    ,NTLAG    , &
+ &                    NSPDLAG  ,NSVDLAG  ,BETADT   ,SITR     ,SITRA    , &
+ &                    VESL     ,RCMSLP0  ,XIDT     ,LADVF    ,LADVFW   , &
+ &                    LIMPF    ,L2TLFF   ,LSETTLS  ,LELTRA   ,NCURRENT_ITER
+USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET 
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
+USE YOMSLPHY , ONLY : LSLPHY
+USE YOMSTA   , ONLY : RTSUR
+USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI
+
+!   ---------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -652,8 +653,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDPHIL9(NPROMNH,NFLSA:NFLEN)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWSL9(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBBCT1(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDPHIT1(NPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1_DEF0(NPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2_DEF0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKAPPA(NPROMA,NFLEVG)
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -713,7 +713,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lassie.intfb.h"
 #include "lasure.intfb.h"
 #include "latte_bbc.intfb.h"
-#include "latte_def.intfb.h"
+#include "latte_kappa.intfb.h"
 #include "lattes.intfb.h"
 #include "lattex.intfb.h"
 #include "lattey.intfb.h"
@@ -1002,20 +1002,20 @@ CALL LATTES(LVERCOR,&
 
 !     ------------------------------------------------------------------
 
-!*       6.    COMPUTATION OF "DEF0" AND STORE IT IN "SLBUF1" AND "SLBUF2.
+!*       6.    COMPUTATION OF "KAPPA" AND STORE IT IN  "SLBUF2".
 !              -----------------------------------------------------------
 
 IF (LSLHD) THEN
   ! - remark: for a PC scheme, the test needs to be checked, it is not sure
   !   that we need this calculation for both predictor and corrector steps.
-  CALL LATTE_DEF( &
+  CALL LATTE_KAPPA( &
    ! --- INPUT -----------------------------------------------------------
    & NPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & PUT0L,PVT0L,PVORT0,PDIVT0,&
+   & ZDTS2,PUT0L,PVT0L,PVORT0,PDIVT0,&
    ! --- OUTPUT ----------------------------------------------------------
-   & PB1_DEF0,PB2_DEF0,&
+   & PKAPPA,&
    ! --- INPUT-TEST ------------------------------------------------------
-   & 'LATTE_DEF')  
+   & 'LATTE_KAPPA')  
 ENDIF
 
 !     ------------------------------------------------------------------

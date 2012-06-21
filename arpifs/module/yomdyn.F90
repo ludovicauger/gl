@@ -42,8 +42,30 @@ REAL(KIND=JPRB) :: REPSP1
 ! HDIRVD   : for diffusion of vertical divergence (non hydrostatic).
 ! HDIRSP   : for diffusion of surface pressure.
 
+! * REVERSE OF CHARACTERISTIC TIMES:
+! HRDIRVOR  : for diffusion of vorticity.
+! HRDIRDIV  : for diffusion of divergence.
+! HRDIRT    : for diffusion of temperature.
+! HRDIRQ    : for diffusion of humidity.
+! HRDIRO3   : for diffusion of ozone.
+! HRDIRPD   : for diffusion of pressure departure (non hydrostatic).
+! HRDIRVD   : for diffusion of vertical divergence (non hydrostatic).
+! HRDIRSP   : for diffusion of surface pressure.
+
 ! RRDXTAU  : overall intensity of HD 
-! RDAMPDIV : coefficient for enhancing divergence HD
+! RDAMPVOR : local enhancing coefficient for diffusion of vorticity.
+! RDAMPDIV : local enhancing coefficient for diffusion of divergence.
+! RDAMPT   : local enhancing coefficient for diffusion of temperature.
+! RDAMPQ   : local enhancing coefficient for diffusion of humidity.
+! RDAMPO3  : local enhancing coefficient for diffusion of ozone.
+! RDAMPPD  : local enhancing coefficient for diffusion of pressure departure.
+! RDAMPVD  : local enhancing coefficient for diffusion of vertical divergence.
+! RDAMPSP  : local enhancing coefficient for diffusion of surface pressure.
+! LREPHD   : key to reproduce HD consistency:
+!            if TRUE the consistency of HDIR[x] is ensured, while namelist
+!                    values of RRDAMP[x] can be slightly modified;
+!            if FALSE the HD is driven exactly by RRDXTAU and RRDAMP[x]
+!                     but consistency of HDIR[x] is not guarranted
 ! LNEWHD   : only for ECMWF: "new" or "historical" values of HD set-up
 
 ! REXPDH   : order of the diffusion 
@@ -80,8 +102,24 @@ REAL(KIND=JPRB) :: HDIRO3
 REAL(KIND=JPRB) :: HDIRPD
 REAL(KIND=JPRB) :: HDIRVD
 REAL(KIND=JPRB) :: HDIRSP
+REAL(KIND=JPRB) :: HRDIRVOR
+REAL(KIND=JPRB) :: HRDIRDIV
+REAL(KIND=JPRB) :: HRDIRT
+REAL(KIND=JPRB) :: HRDIRQ
+REAL(KIND=JPRB) :: HRDIRO3
+REAL(KIND=JPRB) :: HRDIRPD
+REAL(KIND=JPRB) :: HRDIRVD
+REAL(KIND=JPRB) :: HRDIRSP
 REAL(KIND=JPRB) :: RRDXTAU
+REAL(KIND=JPRB) :: RDAMPVOR
 REAL(KIND=JPRB) :: RDAMPDIV
+REAL(KIND=JPRB) :: RDAMPT
+REAL(KIND=JPRB) :: RDAMPQ
+REAL(KIND=JPRB) :: RDAMPO3
+REAL(KIND=JPRB) :: RDAMPPD
+REAL(KIND=JPRB) :: RDAMPVD
+REAL(KIND=JPRB) :: RDAMPSP
+LOGICAL :: LREPHD
 LOGICAL :: LNEWHD
 REAL(KIND=JPRB) :: REXPDH
 REAL(KIND=JPRB) :: FRANDH
@@ -110,10 +148,6 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 !              (scaling factor of the deformation in f(d) function
 !              without the model resolution correction)
 ! SLHDB   :    Exponent of the deformation in f(d) function
-! SLHDAB  :    Increment of SLHDA for the points with
-!              origine point outside the model domain
-! SLHDAB0 :    Increment of SLHDA0 for the points with
-!              origine point outside the model domain
 ! SLHDD0  :    Treshold for deformation tensor enhancement
 ! ALPHINT :    Limit for the interval of enhancing linear
 !              S-L interpolation by smoother (should be
@@ -126,12 +160,20 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 !              without the timestep correction).
 ! SLHDKMAX:    Maximum value for the Kappa function
 
-! * "HDS" CHARACTERISTIC TIMES:
-! HDSRVOR  : for diffusion of vorticity.
-! HDSRDIV  : for diffusion of divergence.
+! * THE "HDS" CHARACTERISTIC TIMES (obsolete):
+! HDSRVOR : for diffusion of vorticity.
+! HDSRDIV : for diffusion of divergence.
+! HDSRVD  : for diffusion of vertical divergence (NH).
 
-! RDAMPDIVS: coefficient for enhancing divergence HD.
-! RDAMPHDS : ratio HDSRDIV/HDIRDIV.
+! * REVERSE OF THE "HDS" CHARACTERISTIC TIMES:
+! HRDSRVOR : for diffusion of vorticity.
+! HRDSRDIV : for diffusion of divergence.
+! HRDSRVD  : for diffusion of vertical divergence (NH).
+
+! RDAMPVORS: local enhancing coefficient for HDS diffusion of vorticity
+! RDAMPDIVS: local enhancing coefficient for HDS diffusion of divergence
+! RDAMPVDS : local enhancing coefficient for HDS diffusion of vert. divergence
+! RDAMPHDS : ratio HRDSRDIV/HRDIRDIV
 
 ! REXPDHS  : order of the diffusion 
 !            (exponent for the wavenumber dependency).
@@ -148,8 +190,6 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 REAL(KIND=JPRB) :: SLHDA
 REAL(KIND=JPRB) :: SLHDA0
 REAL(KIND=JPRB) :: SLHDB
-REAL(KIND=JPRB) :: SLHDAB
-REAL(KIND=JPRB) :: SLHDAB0
 REAL(KIND=JPRB) :: SLHDD0
 REAL(KIND=JPRB) :: ALPHINT
 REAL(KIND=JPRB) :: GAMMAX
@@ -157,7 +197,13 @@ REAL(KIND=JPRB) :: GAMMAX0
 REAL(KIND=JPRB) :: SLHDKMAX
 REAL(KIND=JPRB) :: HDSRVOR
 REAL(KIND=JPRB) :: HDSRDIV
+REAL(KIND=JPRB) :: HDSRVD
+REAL(KIND=JPRB) :: HRDSRVOR
+REAL(KIND=JPRB) :: HRDSRDIV
+REAL(KIND=JPRB) :: HRDSRVD
+REAL(KIND=JPRB) :: RDAMPVORS
 REAL(KIND=JPRB) :: RDAMPDIVS
+REAL(KIND=JPRB) :: RDAMPVDS
 REAL(KIND=JPRB) :: RDAMPHDS
 REAL(KIND=JPRB) :: REXPDHS
 REAL(KIND=JPRB) :: SLEVDHS
@@ -404,6 +450,17 @@ REAL(KIND=JPRB) :: VNORM
 ! * Switches for use of Hermite vertical interpolations:
 ! LHVO3   :  Use Hermite vertical interpolations for ozone.
 
+! * Switches for use of spline interpolations:
+! LRSPLINE_W   : Use of spline for wind
+! LRSPLINE_T   : Use of spline for temperature
+! LRSPLINE_P   : Use of spline for continuity equation
+! LRSPLINE_SPD : Use of spline for pressure departure
+! LRSPLINE_SVD : Use of spline for vertical divergence
+! LRSPLINE_Q   : Use of spline for moisture
+! LRSPLINE_O3  : Use of spline for ozone
+! LRSPLINE_V   : Use of spline for other GFL variable
+
+
 ! * Treatment of Coriolis term:
 ! LADVF   : if TRUE then use "advective" treatment of Coriolis terms (SL);
 !           in this case 2*Omega*Vec*r is computed analytically.
@@ -448,6 +505,14 @@ LOGICAL :: LQMVD
 LOGICAL :: LQMHVD
 LOGICAL :: LHVO3
 LOGICAL :: LADVF
+LOGICAL :: LRSPLINE_W
+LOGICAL :: LRSPLINE_T
+LOGICAL :: LRSPLINE_P
+LOGICAL :: LRSPLINE_SPD
+LOGICAL :: LRSPLINE_SVD
+LOGICAL :: LRSPLINE_Q
+LOGICAL :: LRSPLINE_O3
+LOGICAL :: LRSPLINE_V
 LOGICAL :: LIMPF
 LOGICAL :: L2TLFF
 REAL(KIND=JPRB) :: RCMSLP0

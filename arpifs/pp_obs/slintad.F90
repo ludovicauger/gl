@@ -45,6 +45,7 @@ SUBROUTINE SLINTAD(&
 !     99-06-23 A. Horanyi  : correcting the call of ELASCAW (removing ZIL) 
 !     03-05-15 C. Fischer  : add arg in call to elascaw (usual monkey business)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     2004-Nov F. Vana     : update of arguments of (E)LASCAW
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,6 +64,8 @@ USE YOMOBS   , ONLY : NOBSHOR
 USE YOMMP    , ONLY : NSLONL   ,NSLOFF   ,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
 USE YOMMVO   , ONLY : LGOMO3   ,LGSMO3
 
+!    -------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KPROMB! UNDETERMINED INTENT 
@@ -74,6 +77,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KPROMB,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMB,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POBB1(KASLB1,NFLDOBB1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSL(KPROMB,8*NFLEVG+6) 
+
+!    -------------------------------------------------------------------
+
 REAL(KIND=JPRB) ::    ZLSDEPI(NDGSAH:NDGENH)
 REAL(KIND=JPRB) ::    ZLEV(KPROMB,1)
 REAL(KIND=JPRB) ::    ZDSLAT(KPROMB,    1)
@@ -90,14 +96,20 @@ INTEGER(KIND=JPIM) :: IDUM1(1), IEND, IFIELDS, IFLDN, IFLDX,&
  & IGLGLO, IHOR, IHVI, ILFB, ILSB, IST, IWIS, &
  & J, J1, JGL, JL, JLAT  
 
-REAL(KIND=JPRB) :: ZDEPI, ZDUM1(1), ZDUM1BIS(1), ZDUM2(1), ZDUM3(1), ZDUM4(1), ZDUM5(1), ZPIS2
+REAL(KIND=JPRB) :: ZDEPI, ZDUM1(1), ZDUM1BIS(1), ZDUM2(1), ZDUM3(1), ZDUM4(1), ZDUM5(1), ZDUM6(1), ZPIS2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!    -------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "elascaw.intfb.h"
 #include "laiddiobsad.intfb.h"
 #include "laidliobsad.intfb.h"
 #include "lascaw.intfb.h"
+
+!    -------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SLINTAD',0,ZHOOK_HANDLE)
 
 !    -------------------------------------------------------------------
 !*       1. INTERPOLATION AT OBS. POINTS
@@ -107,7 +119,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*          1.2.1  PRESET:
 
-IF (LHOOK) CALL DR_HOOK('SLINTAD',0,ZHOOK_HANDLE)
 CALL GSTATS(1869,0)
 IWIS = NOBSHOR
 IF ( IWIS /= 201.AND. IWIS /= 203 ) THEN
@@ -141,7 +152,7 @@ IF (LRPLANE) THEN
    & PLON,PLAT,ZLEV,&
    & ZDUM1,ZDUM1BIS,IDUM1,ZDUM2,1,1.0_JPRB,&
    & ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-   & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5,'ELASCAW')  
+   & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5,ZDUM6,'ELASCAW')  
 ELSE
   CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
    & IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
@@ -150,7 +161,7 @@ ELSE
    & PLON,PLAT,ZLEV,&
    & ZDUM1,ZDUM1BIS,IDUM1,ZDUM2,1,1.0_JPRB,&
    & ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-   & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5)  
+   & ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5,ZDUM6)  
 ENDIF
 
 DO J=0,KASLB1
@@ -244,7 +255,7 @@ ENDIF
 !CC     &     PLON,PLAT,ZLEV,
 !CC     &     ZDUM1,ZDUM1BIS,IDUM1,ZDUM2,1,1.,
 !CC     &     ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
-!CC     &     ZDVER,ZDUM3,ZDUM4,ZDUM5)
+!CC     &     ZDVER,ZDUM3,ZDUM4,ZDUM5,ZDUM6,'ELASCAW')
 !CC
 !CC        ELSE  
 
@@ -255,7 +266,7 @@ ENDIF
 !CC     .     PLON,PLAT,ZLEV,
 !CC     .     ZDUM1,ZDUM1BIS,IDUM1,ZDUM2,1,1.,
 !CC     .     ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
-!CC     .     ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5)
+!CC     .     ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5,ZDUM6)
 !CC        ENDIF
 
 !CC        DO J1 = 1 , KPROMB
@@ -377,5 +388,7 @@ ENDIF
 !**---------------------------------------------------------------------
 999 FORMAT(' *** ERROR IN SLINTAD *** UNKNOWN INTERPOL. NO.: ',I10)
 !**---------------------------------------------------------------------
+
+!   ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLINTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SLINTAD

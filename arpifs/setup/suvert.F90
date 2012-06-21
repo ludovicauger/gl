@@ -79,12 +79,12 @@ USE YOMDYNA  , ONLY : LGWADV
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !         => new arrays VCUICOH and NVAUTH.
+!        Modified : 04-11-15 by K. YESSAD: add printings for VAF and VBF.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-#include "namvv1.h"
 REAL(KIND=JPRB) :: ZVALH(0:NFLEVG), ZVBH(0:NFLEVG), ZVBF(NFLEVG+1)
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZVALH)
 
@@ -94,6 +94,10 @@ REAL(KIND=JPRB) :: ZABOT, ZATOP, ZBBOT, ZBTOP, ZD1,&
  & ZD2, ZD3, ZD4, ZD5, ZD6, ZDVETAH, ZEPS, ZFAC  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+#include "namvv1.h"
+
 #include "abor1.intfb.h"
 #include "dfltvv1.intfb.h"
 #include "posnam.intfb.h"
@@ -102,12 +106,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUVERT',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*         1. READ NAMELISTS.
 !          ------------------
 
 !        1.1 Set default values and read namelist
 
-IF (LHOOK) CALL DR_HOOK('SUVERT',0,ZHOOK_HANDLE)
 ZVALH=0._JPRB
 ZVBH=0._JPRB
 IF(NFLEVG > JPMXLE) THEN
@@ -410,6 +418,8 @@ IF(LVSPLIP) THEN
 ENDIF
 
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
+
+  WRITE(NULOUT,*) ' * A and B on half layers:'
   WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,&
    & 5X,''     ALPHA          '',&
    & 5X,''     B              '',&
@@ -419,6 +429,20 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
     WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,3(5X,F20.10))')&
      & JLEV,VALH(JLEV),VBH(JLEV),VAH(JLEV)  
   ENDDO
+
+  IF (LVERTFE) THEN
+    WRITE(NULOUT,*)
+    WRITE(NULOUT,*) ' * A and B on full layers:'
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,&
+     & 5X,''     B              '',&
+     & 5X,''     A              '')')  
+
+    DO JLEV=1,NFLEVG
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,2(5X,F20.10))')&
+       & JLEV,VBF(JLEV),VAF(JLEV)  
+    ENDDO
+  ENDIF
+
 ENDIF
 
 !     ------------------------------------------------------------------

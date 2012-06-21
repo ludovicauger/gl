@@ -15,6 +15,8 @@ SAVE
 
 !     D. VASILJEVIC    90/02/21  ECMWF
 
+!     modif. M.Jurasek 04/05/12  added radar reflectivity
+
 !*
 
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_U  = 1
@@ -42,18 +44,21 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_X  =22
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_PWC=23
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_TO3=24
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_TCW=25
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_RFL=26
 INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & NVAR_U  ,NVAR_U10,NVAR_DD ,NVAR_FF ,NVAR_H  &
  & ,NVAR_H2 ,NVAR_T  ,NVAR_Z  ,NVAR_DZ ,NVAR_LH &
  & ,NVAR_T2 ,NVAR_TS ,NVAR_RAD,NVAR_SN ,NVAR_RR &
  & ,NVAR_PS ,NVAR_CC ,NVAR_CLW,NVAR_Q  ,NVAR_FFF&
- & ,NVAR_S0 ,NVAR_X  ,NVAR_PWC,NVAR_TO3,NVAR_TCW /)  
+ & ,NVAR_S0 ,NVAR_X  ,NVAR_PWC,NVAR_TO3,NVAR_TCW&
+ & ,NVAR_RFL,27,28,29,30 /)  
 CHARACTER(len=3), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  & 'U  ',    'U10',    'DD ',    'FF ',    'H  '&
  & ,    'H2 ',    'T  ',    'Z  ',    'DZ ',    'LH '&
  & ,    'T2 ',    'TS ',    'RAD',    'SN ',    'RR '&
  & ,    'PS ',    'CC ',    'CLW',    'Q  ',    'FFF'&
- & ,    'S0 ',    'X  ',    'PWC',    'TO3',    'TCW' /)  
+ & ,    'S0 ',    'X  ',    'PWC',    'TO3',    'TCW'&
+ & ,    'RFL',    'xxx',    'xxx',    'xxx',    'xxx'/)  
 
 INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 

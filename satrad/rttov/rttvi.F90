@@ -255,6 +255,11 @@ Subroutine RTTVI(                                          &
         in_inst(1)  = 9
      endif
 
+! Seviri/MSG at High Resolution over Western Europe (for ALADIN's 3DVar)
+     if(instrument(msat) == 29 .and. platform(msat) == 3) then
+        in_inst(3)  = 21    ! same coefs as Seviri/MSG CSR Low res
+     endif
+
      If(numchans(msat) > 0) Then
         If( niu2(msat) >0 ) Then
            iofld=iofld+1

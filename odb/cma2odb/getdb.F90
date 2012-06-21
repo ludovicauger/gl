@@ -9,7 +9,7 @@ USE yomoml
 USE context, only : ctx
 USE yomdb
 USE odbshared, only : db_trace
-USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB
+USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB, NRADAR
 USE YOMCOCTP, only : NGTHRB, NSTRO3
 USE yomct0 , only : LSCREEN, NCONF
 USE yomdimo, only : NACTIM
@@ -413,6 +413,8 @@ if (lenretr >= 10) then
          cla = 'obsort_satob'
       else if (kobstype == NSCATT) then
          cla = 'obsort_scatt'
+      else if (kobstype == NRADAR) then
+         cla = 'obsort_radar'
       endif
    endif
 endif
@@ -482,6 +484,8 @@ ELSEIF (cdretr == 'OBSORT_SAT') then
 !      ROBSU(JLOOP, MLNK_SAT2SCATT(2)) = <LEAVE UNCHANGED>
       ROBSU(JLOOP, MLNK_SAT2SSMI(1)) = 0
 !      ROBSU(JLOOP, MLNK_SAT2SSMI(2)) = <LEAVE UNCHANGED>
+      ROBSU(JLOOP, MLNK_SAT2RADAR(1)) = 0
+!      ROBSU(JLOOP, MLNK_SAT2RADAR(2)) = <LEAVE UNCHANGED>
     ENDDO
   endif
 
@@ -506,6 +510,11 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
        ENDDO
     else if (cla == 'obsort_satob') then
        continue ! No sub-tables
+    else if (cla == 'obsort_radar') then
+       DO JLOOP=1,NROWS_ROBSU
+         ROBSU(JLOOP, MLNK_RADAR2RADAR_BODY(1)) = 0
+!	 ROBSU(JLOOP, MLNK_RADAR2RADAR_BODY(2)) =  <LEAVE UNCHANGED>
+       ENDDO
     endif
   else
 !== ECMA --> CCMA (not all tables that are in ECMA are available in CCMA)

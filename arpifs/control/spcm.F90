@@ -7,7 +7,8 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,NSPEC2V  , &
  &                    NSPEC2VF  
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP     ,SPGFL  
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
+ &                    SPSP     ,SPGFL  
 USE YOM_YGFL , ONLY : YGFL
 
 #ifdef DOC
@@ -55,6 +56,7 @@ USE YOM_YGFL , ONLY : YGFL
 !   01-Oct-2003 M. Hamrud     CY28 Cleaning
 !   10-Jan-2004 M. Hamrud     CY28R1 Cleaning
 !   10-Jun-2004 J. Masek      NH cleaning (LFULLIMP)
+!   15-Nov-2004 K. Yessad     Update the enhanced diffusion
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -184,7 +186,7 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
 
     IF (NSPEC2 > 0) THEN
 
-      CALL SPCHOR(CDCONF,1,NSPEC2,SPVOR,SPDIV,SPT,SPGFL,SPSP)
+      CALL SPCHOR(CDCONF,1,NSPEC2,SPVOR,SPDIV,SPT,SPSPD,SPSVD,SPGFL,SPSP)
     
 !     * To make sure SPSP(:) is not used inadvertently if NPSP.NE.1
       IF (NPSP /= 1) SPSP(:)=HUGE(Z)

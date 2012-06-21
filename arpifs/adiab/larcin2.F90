@@ -171,15 +171,17 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 2004-Nov by F. Vana: update of arguments for (E)LASCAW
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -245,8 +247,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCF(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ(KPROMA) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZDLAT(KPROMA)
 REAL(KIND=JPRB) :: ZCLA (KPROMA,1,2:4)
 REAL(KIND=JPRB) :: ZDLO (KPROMA,1,0:3)
@@ -262,8 +265,10 @@ INTEGER(KIND=JPIM) :: IHOR, ILEVUSELESS(1), IVAUTFUSELESS(1), &
 
 REAL(KIND=JPRB) :: ZDVERUSELESS(1), ZHVWUSELESS(1), ZLEVUSELESS(1), ZVCUICOUSELESS(1),&
  & ZVDERWUSELESS(1), ZVETAFUSELESS(1), ZVETAHUSELESS(1), &
- & ZVINTWUSELESS(1), zvintwsuseless(1)  
+ & ZVINTWUSELESS(1), ZVINTWSUSELESS(1), ZVINTDSUSELESS(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "elarche.intfb.h"
@@ -276,9 +281,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARCIN2',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARCIN2',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARCIN2') CALL ABOR1('LARCIN2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -337,8 +345,8 @@ IF (LDPLANE) THEN
    & ZVCUICOUSELESS,1,1.0_JPRB,&
    ! --- OUTPUT ---------------------------------------------------------------
    & ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
-   & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWSUSELESS,ZVDERWUSELESS,&
-   & ZHVWUSELESS,&
+   & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWSUSELESS,ZVINTDSUSELESS,&
+   & ZVDERWUSELESS,ZHVWUSELESS,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 
@@ -358,8 +366,8 @@ ELSE
    & ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS,&
    & ZVCUICOUSELESS,1,1.0_JPRB,&
    & ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
-   & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWUSELESS,ZVDERWUSELESS,&
-   & ZHVWUSELESS)  
+   & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWUSELESS,&
+   & ZVINTDSUSELESS,ZVDERWUSELESS,ZHVWUSELESS)  
 
 ENDIF
 

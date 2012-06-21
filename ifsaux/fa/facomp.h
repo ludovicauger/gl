@@ -47,36 +47,19 @@ C
 C
 C
 C Reglage de la troncature maximum gerable (JPXTRO)
-C      et du nombre maximum de niveaux verticaux (JPXNIV)
+C et du nombre maximum de niveaux verticaux (JPXNIV)
 C
-#ifdef LOWRES
+#if defined ( HIGHRES )
 C
-C Select the macro LOWRES in the case of low resolution fields
-C 
-      PARAMETER ( JPXTRO=215, JPXLAT=646, JPXNIV=200 )
-#else
-#ifdef HIGHRES
+C     Setup high resolution parameters 
 C
-C Select the macro HIGHRES in the case of high resolution fields
-C 
       PARAMETER ( JPXTRO=800, JPXLAT=1601, JPXNIV=999 )
+C
 #else
+C 
+C     Setup low resolution parameters to save memory
 C
-C If neither LOWRES nor HIGHRES is activated, the platform type is used
-C
-#if  defined ( DEC ) || defined ( RS6K ) || defined ( HPPA ) || defined ( SUN )
       PARAMETER ( JPXTRO=215, JPXLAT=646, JPXNIV=200 )
-#else
-#if  defined ( SGI ) || defined ( LX86P ) || defined ( IA32 ) || defined ( IA64 ) || defined ( AMD64 )
-      PARAMETER ( JPXTRO=215, JPXLAT=646, JPXNIV=200 )
-#else
-C     SX4, VPP and CRAY IS DEFAULT
-      PARAMETER ( JPXTRO=800, JPXLAT=1601, JPXNIV=999 )
-#endif
-C
-#endif
-C
-#endif
 C
 #endif
 C

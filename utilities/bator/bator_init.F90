@@ -31,13 +31,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 USE YOMCST, ONLY : RPI, RD, RG
-USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB
+USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NRADAR
 USE YOMCMA, ONLY : NRESUPD, NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMVNMB, ONLY : NVNUMB
 
 implicit none
 REAL(KIND=JPRB) :: Z_VAL
-REAL(KIND=JPRB) :: Z_V99
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "bator_namelist.h"
@@ -51,7 +50,6 @@ NULOUT   = 6
 NULOBI   = 11
 NULFLN   = 13
 NULNAM   = 14
-!x NULFLI   = 15
 
 !--------PASSIF/ACTIF-------------------------------
 IPACTIF(:) = 0 
@@ -147,78 +145,113 @@ NCIFLG   =    5
 !    ref_stat(ji,5)=ref_stat(ji,2)/ref_stat(ji,4)*ROMEGA)
 !    ref_stat(ji,6)=REAL(NINT(ref_stat(ji,6)*0.0001)) * 10000.
 !-------------------------------------------------------------------
+ 
 REF_STAT( 1:19,1)=(/100000._JPRB, 95000._JPRB, 90000._JPRB, &
- & 85000._JPRB, 80000._JPRB, 70000._JPRB, 60000._JPRB, &
- & 50000._JPRB, 40000._JPRB, 30000._JPRB, 25000._JPRB, &
- & 20000._JPRB, 15000._JPRB, 10000._JPRB,  7000._JPRB, &
- & 5000._JPRB,  3000._JPRB,  2000._JPRB,  1000._JPRB /)  
+   & 85000._JPRB, 80000._JPRB, 70000._JPRB, 60000._JPRB, &
+   & 50000._JPRB, 40000._JPRB, 30000._JPRB, 25000._JPRB, &
+   & 20000._JPRB, 15000._JPRB, 10000._JPRB,  7000._JPRB, &
+   & 5000._JPRB,  3000._JPRB,  2000._JPRB,  1000._JPRB /)  
 REF_STAT( 1:19,2)=(/  78.45_JPRB,  80.41_JPRB,  84.34_JPRB, &
- & 88.26_JPRB,  92.18_JPRB,  97.09_JPRB, 112.78_JPRB, &
- & 125.53_JPRB, 141.22_JPRB, 160.83_JPRB, 173.58_JPRB, &
- & 188.29_JPRB, 221.63_JPRB, 245.17_JPRB, 268.70_JPRB, &
- & 294.20_JPRB, 323.62_JPRB, 348.14_JPRB, 392.27_JPRB /)  
+   & 88.26_JPRB,  92.18_JPRB,  97.09_JPRB, 112.78_JPRB, &
+   & 125.53_JPRB, 141.22_JPRB, 160.83_JPRB, 173.58_JPRB, &
+   & 188.29_JPRB, 221.63_JPRB, 245.17_JPRB, 268.70_JPRB, &
+   & 294.20_JPRB, 323.62_JPRB, 348.14_JPRB, 392.27_JPRB /)  
 REF_STAT( 1:19,3)=(/   1.90_JPRB,   1.80_JPRB,   1.70_JPRB, &
- & 1.60_JPRB,   1.50_JPRB,   1.40_JPRB,   1.40_JPRB, &
- & 1.40_JPRB,   1.40_JPRB,   1.50_JPRB,   1.60_JPRB, &
- & 1.70_JPRB,   1.80_JPRB,   1.90_JPRB,   2.00_JPRB,  &
- & 2.10_JPRB,   2.20_JPRB,   2.30_JPRB,   2.40_JPRB /)  
+   & 1.60_JPRB,   1.50_JPRB,   1.40_JPRB,   1.40_JPRB, &
+   & 1.40_JPRB,   1.40_JPRB,   1.50_JPRB,   1.60_JPRB, &
+   & 1.70_JPRB,   1.80_JPRB,   1.90_JPRB,   2.00_JPRB,  &
+   & 2.10_JPRB,   2.20_JPRB,   2.30_JPRB,   2.40_JPRB /)  
 REF_STAT( 1:19,4)=(/   2.50_JPRB,   2.50_JPRB,   2.50_JPRB, &
- & 2.60_JPRB,   2.70_JPRB,   2.80_JPRB,   3.20_JPRB, &
- & 3.50_JPRB,   3.90_JPRB,   4.20_JPRB,   4.40_JPRB, &
- & 4.60_JPRB,   4.60_JPRB,   4.60_JPRB,   4.60_JPRB,  &
- & 4.70_JPRB,   5.00_JPRB,   5.20_JPRB,   5.40_JPRB /)  
+   & 2.60_JPRB,   2.70_JPRB,   2.80_JPRB,   3.20_JPRB, &
+   & 3.50_JPRB,   3.90_JPRB,   4.20_JPRB,   4.40_JPRB, &
+   & 4.60_JPRB,   4.60_JPRB,   4.60_JPRB,   4.60_JPRB,  &
+   & 4.70_JPRB,   5.00_JPRB,   5.20_JPRB,   5.40_JPRB /)  
 REF_STAT( 1:19,5)=(/  24.17_JPRB,  20.64_JPRB,  16.74_JPRB, &
- & 13.54_JPRB,  10.91_JPRB,   8.57_JPRB,   6.35_JPRB, &
- & 5.13_JPRB,   4.05_JPRB,   3.58_JPRB,   3.50_JPRB, &
- & 3.36_JPRB,   2.72_JPRB,   2.47_JPRB,   2.28_JPRB,  &
- & 2.10_JPRB,   1.90_JPRB,   1.80_JPRB,   1.54_JPRB /)  
+   & 13.54_JPRB,  10.91_JPRB,   8.57_JPRB,   6.35_JPRB, &
+   & 5.13_JPRB,   4.05_JPRB,   3.58_JPRB,   3.50_JPRB, &
+   & 3.36_JPRB,   2.72_JPRB,   2.47_JPRB,   2.28_JPRB,  &
+   & 2.10_JPRB,   1.90_JPRB,   1.80_JPRB,   1.54_JPRB /)  
 REF_STAT( 1:19,6)=(/ 430000_JPRB, 440000_JPRB, 460000_JPRB, &
- & 470000_JPRB, 470000_JPRB, 480000_JPRB, 480000_JPRB, &
- & 490000_JPRB, 500000_JPRB, 530000_JPRB, 540000_JPRB, &
- & 560000_JPRB, 660000_JPRB, 730000_JPRB, 800000_JPRB,  &
- & 860000_JPRB, 890000_JPRB, 920000_JPRB,1000000_JPRB /)  
+   & 470000_JPRB, 470000_JPRB, 480000_JPRB, 480000_JPRB, &
+   & 490000_JPRB, 500000_JPRB, 530000_JPRB, 540000_JPRB, &
+   & 560000_JPRB, 660000_JPRB, 730000_JPRB, 800000_JPRB,  &
+   & 860000_JPRB, 890000_JPRB, 920000_JPRB,1000000_JPRB /)  
 
-Z_V99 = 9999.99_JPRB
-ECTERO(:,:,:,:) = Z_V99
+ECTERO(:,:,:,:) = RABSO
 Z_VAL=8.0_JPRB * RG
-ECTERO(NSYNOP,1,1:5,1)=(/Z_VAL,1.4_JPRB,2.0_JPRB,0.1_JPRB,1.5_JPRB /)   ! synop
-ECTERO(NSYNOP,2,1:5,1)=(/Z_VAL,1.4_JPRB,3.0_JPRB,0.1_JPRB,1.5_JPRB /)   ! ship
-ECTERO(NDRIBU,1,1:5,1)=(/Z_VAL,1.4_JPRB,3.0_JPRB,Z_V99,1.5_JPRB /)        ! buoy
-ECTERO(NSATOB,1,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB          ! Meteosat
-ECTERO(NSATOB,2,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB          ! Goes
-ECTERO(NSATOB,3,3,1:19)=REF_STAT(1:19,4)*1.3_JPRB          ! sat. japonais
-ECTERO(NSATOB,4,3,1:19)=REF_STAT(1:19,4)*1.4_JPRB          ! sat. indien
-ECTERO(NSATOB,5,3,1:19)=REF_STAT(1:19,4)*1.5_JPRB          ! autre
-ECTERO(NAIREP,1,3, 1:19)=(/ 2.5_JPRB, 2.5_JPRB, 2.5_JPRB, 2.6_JPRB,   &! airep vent
- & 2.7_JPRB, 2.8_JPRB, 3.2_JPRB, 3.4_JPRB, 3.8_JPRB, 4.0_JPRB, &
- & 4.1_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.3_JPRB, &
- & 4.6_JPRB, 4.8_JPRB, 5.0_JPRB /)  
-ECTERO(NAIREP,1,2, 1:19)=(/ 1.9_JPRB, 1.8_JPRB, 1.7_JPRB, 1.6_JPRB,   &! airep tempe
+! ECTERO(iotp, istp, ivnm, niveau)   istp=1,2 pour synop   1 à 5 pour satob  cf ecrerrstat
+! SYNOP : variables initialisées 1, 11, 39, 41, 42, 58, 80, 92 - non init. 7, 91
+ECTERO(NSYNOP,:,1,1)=Z_VAL                                         ! géopotentiel    itsp=1 ou 2 (ship)
+ECTERO(NSYNOP,:,39,1)=1.4_JPRB                                     ! températures    itsp=1 ou 2 (ship)
+ECTERO(NSYNOP,1,41:42,1)=2.0_JPRB                                  ! vents  itsp=1
+ECTERO(NSYNOP,2,41:42,1)=3.0_JPRB                                  ! vents  itsp=2 (ship)
+ECTERO(NSYNOP,:,58,1)=0.1_JPRB                                     ! humidité        itsp=1 ou 2 (ship)
+ECTERO(NSYNOP,:,80,1)=0.1_JPRB ; ECTERO(NSYNOP,:,92,1)=0.1_JPRB    ! RR, q neige     itsp=1 ou 2 (ship)
+ECTERO(NSYNOP,:,11,1)=1.5_JPRB                                     ! Ts  itsp=1 ou 2 (ship)
+
+! AIREP : variables initialisées 2, 3, 4
+ECTERO(NAIREP,1,2,1:19)=(/ 1.9_JPRB, 1.8_JPRB, 1.7_JPRB, 1.6_JPRB, &    ! airep tempe
  & 1.5_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.5_JPRB,  &
  & 1.6_JPRB, 1.7_JPRB, 1.8_JPRB, 1.9_JPRB, 2.0_JPRB, 2.1_JPRB, &
  & 2.2_JPRB, 2.3_JPRB, 2.4_JPRB /)  
 ECTERO(NAIREP,1,2,1:19) = ECTERO(NAIREP,1,2,1:19) / 1.1_JPRB
-ECTERO(NTEMP,1,3, 1:19) =(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.4_JPRB,   &! temp vent
- & 2.5_JPRB, 2.5_JPRB, 2.8_JPRB, 3.0_JPRB, 3.3_JPRB, 3.6_JPRB, &
- & 3.7_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.9_JPRB, &
- & 4.1_JPRB, 4.3_JPRB, 4.5_JPRB /)  
-ECTERO(NTEMP,1,2, 1:19 )=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB,   &! temp tempe
- & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
- & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
- & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)  
-ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) / 1.2_JPRB
-ECTERO(NTEMP,1,1, 1:19)=(/  8.0_JPRB,  8.2_JPRB,  8.6_JPRB,           &! temp geop
+ECTERO(NAIREP,1,3,1:19)=(/ 2.5_JPRB, 2.5_JPRB, 2.5_JPRB, 2.6_JPRB, &  ! airep vent
+ & 2.7_JPRB, 2.8_JPRB, 3.2_JPRB, 3.4_JPRB, 3.8_JPRB, 4.0_JPRB, &
+ & 4.1_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.3_JPRB, &
+ & 4.6_JPRB, 4.8_JPRB, 5.0_JPRB /) 
+ECTERO(NAIREP,1,4,1:19) = ECTERO(NAIREP,1,3,1:19)
+
+! NSATOB : variables initialisées 3, 4
+ECTERO(NSATOB,1,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB  ! Meteosat
+ECTERO(NSATOB,2,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB  ! Goes
+ECTERO(NSATOB,3,3,1:19)=REF_STAT(1:19,4)*1.3_JPRB  ! sat. japonais
+ECTERO(NSATOB,4,3,1:19)=REF_STAT(1:19,4)*1.4_JPRB  ! sat. indien
+ECTERO(NSATOB,5,3,1:19)=REF_STAT(1:19,4)*1.5_JPRB  ! autre
+ECTERO(NSATOB,:,4,1:19)=ECTERO(NSATOB,:,3,1:19)
+
+! DRIBU (buoy) : variables initialisées 1, 11, 39, 41, 42
+ECTERO(NDRIBU,1,1,1)=Z_VAL                                       ! geopotentiel    buoy
+ECTERO(NDRIBU,1,39,1)=1.4_JPRB                                   ! température
+ECTERO(NDRIBU,1,41:42,1)=3.0_JPRB                                ! vents
+ECTERO(NDRIBU,1,11,1)=1.5_JPRB                                   ! Ts
+
+! TEMP : variables initialisées 1, 2, 3, 4, 11, 29, 39, 41, 42, 58   non initialisé : 7, 11
+ECTERO(NTEMP,1,1,1:19)=(/  8.0_JPRB,  8.2_JPRB,  8.6_JPRB, &            ! geopotentiel
  & 9.0_JPRB,  9.4_JPRB,  9.9_JPRB, 11.4_JPRB, 12.7_JPRB, &
  & 14.0_JPRB, 16.0_JPRB, 15.7_JPRB, 17.2_JPRB, 20.1_JPRB, &
  & 22.0_JPRB, 24.4_JPRB, 27.0_JPRB, 30.0_JPRB, 31.5_JPRB, &
  & 36.0_JPRB /)  
-ECTERO(NTEMP,1,1,1:JPNVS)=ECTERO(NTEMP,1,1,1:JPNVS)*RG
-ECTERO(NTEMP,1,4,1:JPNVS) = 0.12_JPRB                           ! temp hum relative
-ECTERO(NPILOT,1,3,1:JPNVS) = ECTERO(NTEMP,1,3,1:JPNVS)     ! pilot
-ECTERO(NPAOB,1,1,1) =  8.0 * RG                            ! cyclone sur NPABCD
-ECTERO(NPAOB,1,1,2) = 12.0 * RG
-ECTERO(NPAOB,1,1,3) = 16.0 * RG
-ECTERO(NPAOB,1,1,4) = 20.0 * RG
+ECTERO(NTEMP,1,1,:)=ECTERO(NTEMP,1,1,:)*RG
+ECTERO(NTEMP,1,2,1:19)=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB, &    ! tempes
+ & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
+ & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
+ & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)  
+ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) / 1.2_JPRB
+ECTERO(NTEMP,1,39,1:19) = ECTERO(NTEMP,1,2,1:19)
+ECTERO(NTEMP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.4_JPRB, &  ! vents
+ & 2.5_JPRB, 2.5_JPRB, 2.8_JPRB, 3.0_JPRB, 3.3_JPRB, 3.6_JPRB, &
+ & 3.7_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.9_JPRB, &
+ & 4.1_JPRB, 4.3_JPRB, 4.5_JPRB /)  
+ECTERO(NTEMP,1,4,1:19) = ECTERO(NTEMP,1,3,1:19)
+ECTERO(NTEMP,1,41,1:19) = ECTERO(NTEMP,1,3,1:19)
+ECTERO(NTEMP,1,42,1:19) = ECTERO(NTEMP,1,3,1:19)
+ECTERO(NTEMP,1,29,:) = 0.12_JPRB                           ! temp hum relative
+ECTERO(NTEMP,1,58,:) = 0.12_JPRB                           ! temp hum relative
+
+! PILOT : variables initialisées 3, 4, 41, 42
+ECTERO(NPILOT,1,3,:) = ECTERO(NTEMP,1,3,:)     ! vents
+ECTERO(NPILOT,1,4,:) = ECTERO(NPILOT,1,3,:)
+ECTERO(NPILOT,1,41,:) = ECTERO(NTEMP,1,3,:)   
+ECTERO(NPILOT,1,42,:) = ECTERO(NTEMP,1,3,:)   
+
+! PAOB : variable initialisée 1
+ECTERO(NPAOB,1,1,1) = 12.0 * RG   ! cyclone sur NPABCD
+ECTERO(NPAOB,1,1,2) = 20.0 * RG
+ECTERO(NPAOB,1,1,3) = 32.0 * RG
+ECTERO(NPAOB,1,1,4) = 40.0 * RG
+
+! RADAR : 
+ECTERO(NRADAR,1,192,:) = 1.5_JPRB
 
 ! init des tableaux pointeurs, compteurs de donnees
 !-------------------------------------------------------------------
@@ -227,8 +260,10 @@ INBOTP(:) = 0    ! nb d'obs par type d'obs
 !--------NAMELIST ----------------------------------
 ! initialisation namelist
 
-! lecture des namelist
+! lecture des namelists
 LLPRINT=.false.
+L_AIRSBT_VISNIR=.false. ; L_AIRSBT_WCH=.false.
+NFREQ_SEV=5
 open (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
 read (NULNAM,NADIRS,ERR=902,END=903)
 901 continue

@@ -17,16 +17,8 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & PR,PS,&
  & PUF,PVF,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,POUT,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,POUT,&
  & CDLOCK)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDPHY , ONLY : NVEXTRDYN
-USE YOMGEM , ONLY : VBH
-USE YOMCT0   , ONLY : NCONF
-USE YOMCVER  , ONLY : LSVTSM
 
 #ifdef DOC
 !**** *ELARMES - semi-LAgrangian scheme:
@@ -164,6 +156,7 @@ USE YOMCVER  , ONLY : LSVTSM
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
+!          PVINTDS - Vertical interpolation distances for spline.
 !          POUT    - equal to 1 if O is out of the C+I zone, zero elsewhere.
 
 !        INPUT-TEST:
@@ -227,13 +220,22 @@ USE YOMCVER  , ONLY : LSVTSM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. Zaaboul   : Dec 2003 correct shape and size for zuseless1/2
 !        A. Bogatchev : 06-Oct-2004 Phasing CY29
+!        F. Vana      : Nov-2004 one more field for spline + cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMGEM , ONLY : VBH
+USE YOMCT0   , ONLY : NCONF
+USE YOMCVER  , ONLY : LSVTSM
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -318,12 +320,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMA,KFLEV,1:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDS(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT:
-!   (apparent "INOUT" but actually "output" for PR and PS).
-! * INPUT-TEST:
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IHVI
@@ -337,7 +336,6 @@ INTEGER(KIND=JPIM) :: JITER
 INTEGER(KIND=JPIM) :: JLEV
 INTEGER(KIND=JPIM) :: JROF
 INTEGER(KIND=JPIM) :: IL0A (KPROMA,KFLEV,0:3)
-
 
 LOGICAL :: LLINTV
 
@@ -361,6 +359,8 @@ REAL(KIND=JPRB)  :: ZSINCO(KPROMA,KFLEV)
 REAL(KIND=JPRB)  :: ZCOPHI(KPROMA,KFLEV)
 REAL(KIND=JPRB)  :: ZPLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "larcina.intfb.h"
@@ -505,7 +505,7 @@ IF(LSVTSM) THEN
    & PLON,PLAT,PR,PS,&
    & PUF,PVF,ZWF,ZWFASM,&
    & IL0A,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
    & ZUSELESS1,ZUSELESS2,&
    & 'LARCINA')  
   CALL LAISMOA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
@@ -570,8 +570,10 @@ DO JITER=1,KITER
           PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
           PSINCO(JROF,JLEV) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
         ELSE
-          PCOSCO(JROF,JLEV) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
-          PSINCO(JROF,JLEV) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
+          PCOSCO(JROF,JLEV) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ &
+	   & + ZINDX*(1.0_JPRB-ZINEZ)
+          PSINCO(JROF,JLEV) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ &
+	   & + ZINDY*(1.0_JPRB-ZINEZ)
         ENDIF
 
 !       * computations on a vertical.
@@ -647,8 +649,10 @@ DO JITER=1,KITER
           PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
           PSINCO(JROF,JLEV) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
         ELSE
-          PCOSCO(JROF,JLEV) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
-          PSINCO(JROF,JLEV) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
+          PCOSCO(JROF,JLEV) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ &
+	   & + ZINDX*(1.0_JPRB-ZINEZ)
+          PSINCO(JROF,JLEV) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ &
+	   & + ZINDY*(1.0_JPRB-ZINEZ)
         ENDIF
         IF(JITER == KITER) THEN
 !         * save (zpu,zpv) in (puf,pvf) with a rotation equal to identity
@@ -712,7 +716,7 @@ DO JITER=1,KITER
      & PR,PS,&
      & PUF,PVF,ZWF,ZWFSM,&
      & KL0,KLH0,PDLO,&
-     & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+     & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
      & ZUSELESS1,ZUSELESS2,&
      & 'LARCINA')  
 

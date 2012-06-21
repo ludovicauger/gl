@@ -61,6 +61,7 @@ SUBROUTINE SUEGEO1(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !        C. Fischer & J.D. Gril 02-04-16 : Improve new EGGX calls
 !        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
 !        R. El Khatib : 04-08-06 Initialize RNLGINC
+!    S. Ivatek-Sahdan : 04-12-03 Initialization of ERPK for LAT-LON e923
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -416,6 +417,7 @@ IF (LMAP) THEN
     ELAT2 = ELATC+REAL(NDGUXG-NDGUNG,JPRB)*EDELY*0.5_JPRB
     IF (ELON1 < -RPI) ELON1=ELON1+2.0_JPRB*RPI
     IF (ELON2 >  RPI) ELON2=ELON2-2.0_JPRB*RPI
+    ERPK = -9.0_JPRB
     DO JGL = NDGUNG,NDGUXG
       DO JLON = NDLUNG,NDLUXG
         PGELAM(JLON,JGL) = ELON1+REAL(JLON-NDLUNG,JPRB)*EDELX

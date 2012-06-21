@@ -8,14 +8,14 @@ USE YOMPHY   , ONLY : LMPHYS
 USE YOMARG   , ONLY : UTSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX    
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,&
- & NSTTYP   ,RSTRET   ,NGPTOT   ,VP00
+ & NSTTYP   ,RSTRET   ,NGPTOT   ,VP00     ,RNLGINC
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LAPRXPK  ,LTWOTL   ,&
  & LNHDYN   ,LELAM    ,LRPLANE  ,LSITRIC  ,&
  & NSTOP    ,LRUBC    ,LVERCOR  ,&
  & LPC_OLD  ,LPC_NESC ,LPC_FULL ,N2DINI
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYNA  , ONLY : LSLHD    ,LGWADV
+USE YOMDYNA  , ONLY : LSLHD    ,LGWADV   ,LRDBBC
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
  & SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,&
  & SIB      ,SIMO     ,SIMI     ,SIVP     ,&
@@ -23,10 +23,15 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
  & NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,&
  & NSVDLAG  ,NITMP    ,NSITER   ,NSREFDH  ,&
  & NDLNPR   ,TSTEP    ,TDT      ,REPS1    ,&
- & REPS2    ,REPSP1   ,LNEWHD   ,RRDXTAU  ,RDAMPDIV ,&
- & REXPDH   ,HDIRVOR  ,HDIRDIV  ,&
+ & REPS2    ,REPSP1   ,LNEWHD   ,RRDXTAU  ,&
+ & LREPHD   ,REXPDH   ,HDIRVOR  ,HDIRDIV  ,&
  & HDIRT    ,HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,&
  & HDIRSP   ,HDTIME_STRHD,&
+ & HRDIRVOR ,HRDIRDIV ,HRDIRT   ,HRDIRQ   ,HRDIRO3  ,&
+ & HRDIRPD  ,HRDIRVD  ,HRDIRSP  ,&
+ & HDSRDIV  ,HDSRVOR  ,HDSRVD   ,HRDSRDIV ,HRDSRVOR ,HRDSRVD ,&
+ & RDAMPDIV ,RDAMPVOR ,RDAMPT   ,RDAMPQ   ,RDAMPSP  ,&
+ & RDAMPVD  ,RDAMPPD  ,RDAMPO3  ,&
  & BETADT   ,REFGEO   ,SIPR     ,&
  & SITR     ,SITRA    ,SITIME   ,SIRPRG   ,SIRPRN   ,&
  & FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,VNORM    ,&
@@ -37,17 +42,19 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
  & LIMPF    ,LQMW     ,LQMHW    ,LQMT     ,&
  & LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,LQMHQ    ,&
  & LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,LQMVD    ,&
- & LQMHVD   ,L2TLFF   ,LFREINF  ,NRUBC    ,&
+ & LQMHVD   ,LRSPLINE_W, LRSPLINE_T, LRSPLINE_SPD,&
+ & LRSPLINE_SVD, LRSPLINE_P, LRSPLINE_O3, LRSPLINE_Q,&
+ & LRSPLINE_V,L2TLFF   ,LFREINF  ,NRUBC    ,&
  & LHVO3    ,LSETTLS  ,LELTRA   ,&
  & RTEMRB   ,RHYDR0   ,&
  & NCURRENT_ITER,&
  & LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF,&
  & VCAK     ,VCTR     ,VCPR     ,LADVFW,&
  & RW2TLFF  ,LVERAVE_HLUV,&
- & SLHDA0   ,SLHDA    ,SLHDB    ,SLHDAB0  ,SLHDAB   ,SLHDD0   ,&
+ & SLHDA0   ,SLHDA    ,SLHDB    ,SLHDD0   ,&
  & ALPHINT  ,GAMMAX0  ,GAMMAX   ,SLHDKMAX ,LSTRHD   ,LSIDG    ,&
  & RDAMPHDS ,SDRED    ,&
- & REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,RDAMPDIVS,&
+ & REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,RDAMPDIVS,RDAMPVORS,RDAMPVDS ,&
  & LPC_XIDT 
 USE YOMCST   , ONLY : RG       ,RD       
 USE YOMJG    , ONLY : LJBENER  ,SIBI
@@ -276,6 +283,8 @@ USE YOMCT3    ,ONLY : LRECALL_SUHDF_IN_CNT4
 !       R. El Khatib : 04-09-30 : No SL features for YCPF/YSPF (diagnostic
 !          fields !)
 !        M.Hortal      01-Dec-2003 LSVTSM: Stratospheric vertical velocity smoothed
+!   29-Nov-2004 F. Vana  - new setup for diffusions (SLHD and spec)
+!                        - new setup for GFL interpolation
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -313,11 +322,13 @@ LOGICAL :: LLN2HYD
 LOGICAL :: LL2DPLANE
 LOGICAL :: LLT9,LLADVO3,LLPT
 LOGICAL :: LLSTRSG ! .T. => spherical stretched geometry.
+LOGICAL :: LL_NOVSPLIP,LL_NOHV
 
 REAL(KIND=JPRB) :: ZDET, ZEPS,&
- & ZSUM, ZTES, ZSLHDP1, ZSLHDP2, ZLXY, ZTSTEP  
+ & ZSUM, ZTES, ZSLHDP1, ZSLHDP2, ZSLHDP3, ZLXY, ZTSTEP, ZNOTUSED
+REAL(KIND=JPRB) :: SLHDD00
 
-CHARACTER(LEN=10) :: CLSLINT
+CHARACTER(LEN=12) :: CLSLINT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -339,6 +350,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspgm.intfb.h"
 #include "susta.intfb.h"
 #include "sutstep.intfb.h"
+#include "sucslint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -352,6 +364,7 @@ IF (LHOOK) CALL DR_HOOK('SUDYN',0,ZHOOK_HANDLE)
 
 !*       1.    Set default values.
 !              -------------------
+ZNOTUSED=-9999._JPRB
 
 ZDET=0._JPRB
 IER=0
@@ -483,20 +496,61 @@ IF(LECMWF) THEN
   LNEWHD=.FALSE.
   REXPDH=4._JPRB
   FRANDH=0._JPRB
-  RRDXTAU=20.8_JPRB
+  RRDXTAU=57.32_JPRB
   RDAMPDIV= 1._JPRB
-  IF(.NOT.LSLAG) RDAMPDIV=2.5_JPRB
-  RDAMPDIVS= 1._JPRB
+  RDAMPVOR= 1._JPRB
+  RDAMPT=1._JPRB
+  RDAMPQ=1._JPRB
+  RDAMPSP=0._JPRB
+  RDAMPO3=0._JPRB
+  RDAMPVD=0._JPRB
+  RDAMPPD=0._JPRB
+  IF(.NOT.LSLAG) THEN
+    RRDXTAU=143.3_JPRB
+    RDAMPVOR=2.5_JPRB
+    RDAMPT  =2.5_JPRB
+    RDAMPQ  =2.5_JPRB
+  ENDIF
+  RDAMPDIVS= 0._JPRB
+  RDAMPVORS= 0._JPRB
+  RDAMPVDS = 0._JPRB
   RDAMPHDS=1.5_JPRB
 ELSE
   LNEWHD=.FALSE.
   REXPDH=4._JPRB
   FRANDH=0._JPRB
   RRDXTAU=123._JPRB
-  RDAMPDIV= 5._JPRB
-  RDAMPDIVS= 1._JPRB
+  RDAMPDIV= 1._JPRB
+  RDAMPVOR= 5._JPRB
+  RDAMPT=5._JPRB
+  RDAMPQ=5._JPRB
+  RDAMPSP=0._JPRB
+  RDAMPO3=0._JPRB
+  IF(LNHDYN) THEN
+    RDAMPVD=1._JPRB
+    RDAMPPD=5._JPRB
+    RDAMPVDS=1._JPRB
+  ELSE
+    RDAMPVD=0._JPRB
+    RDAMPPD=0._JPRB
+    RDAMPVDS=0._JPRB
+  ENDIF
+  RDAMPDIVS= 0._JPRB
+  RDAMPVORS= 0._JPRB
   RDAMPHDS=1.5_JPRB
 ENDIF
+
+LREPHD=.TRUE.
+
+! Security for new HD setting through namelist 
+HDIRVOR= ZNOTUSED
+HDIRDIV= ZNOTUSED
+HDIRT  = ZNOTUSED
+HDIRQ  = ZNOTUSED
+HDIRO3 = ZNOTUSED
+HDIRSP = ZNOTUSED
+HDIRPD = ZNOTUSED
+HDIRVD = ZNOTUSED
 
 SLEVDH=1._JPRB
 SLEVDH2=0.01_JPRB
@@ -696,6 +750,22 @@ LQMVD = .FALSE.
 LQMHVD= .FALSE.
 LHVO3 = .FALSE.
 
+LRSPLINE_W   = .FALSE.
+LRSPLINE_T   = .FALSE.
+LRSPLINE_SPD = .FALSE.
+LRSPLINE_SVD = .FALSE.
+LRSPLINE_P   = .FALSE.
+LRSPLINE_O3  = .FALSE.
+LRSPLINE_Q   = .FALSE.
+LRSPLINE_V   = .FALSE.
+
+IF(LSLHD) THEN
+  LRSPLINE_W   = .TRUE.
+  LRSPLINE_T   = .TRUE.
+  LRSPLINE_Q   = .TRUE.
+! Option LRSPLINE_P=.T. is currently a bit inconsistent
+ENDIF
+
 ZTES=0._JPRB
 
 NCURRENT_ITER=0
@@ -809,23 +879,32 @@ NVSEPL=2
 
 !*       1.11 Semi Lagrangian diffusion (SLHD)
 
-SLHDA0  =  20._JPRB
+SLHDA0  =  0.1_JPRB
 SLHDB   =  4.0_JPRB
-SLHDAB0 =  5._JPRB
 SLHDD0  =  0.0001_JPRB
 SLHDKMAX=  1.0_JPRB
-ALPHINT =  0.2_JPRB
+ALPHINT =  0.15_JPRB
 GAMMAX0 =  0.15_JPRB
 
 REXPDHS =  6.0_JPRB
 SLEVDHS=0.25_JPRB
 SLEVDHS2=0.01_JPRB
 
-SDRED=0.85_JPRB
+SDRED=1._JPRB
+
+IF(LSLHD) THEN
+  RDAMPHDS= 1.5_JPRB - RNLGINC * 0.5_JPRB
+  RDAMPDIVS= 1._JPRB
+  RDAMPVORS= 5._JPRB
+  IF (LNHDYN) RDAMPVDS = 1._JPRB
+  RDAMPQ= 0._JPRB
+ENDIF
 
 ! The two following ones are local in SUDYN and are also present in NAMDYN.
 ZSLHDP1=3._JPRB
 ZSLHDP2=0.0_JPRB
+ZSLHDP3=2._JPRB/3._JPRB
+SLHDD00 =  0.0001_JPRB
 
 IF (LECMWF.AND.(.NOT.LNEWHD)) CALL SUHDIR
 
@@ -889,7 +968,69 @@ IF (NSREFDH == NSMAX) THEN
   SLEVDHS2=SLEVDHS
 ENDIF
 
-IF ((LECMWF.AND.LNEWHD).OR.(.NOT.LECMWF)) CALL SUHDIR
+!      HD setup - the new way 
+
+IF ((LECMWF .AND. LNEWHD) .OR. (.NOT. LECMWF)) THEN
+  IF((HDIRVOR /= ZNOTUSED).OR.(HDIRDIV /= ZNOTUSED) .OR. &
+   & (HDIRT   /= ZNOTUSED).OR.(HDIRQ   /= ZNOTUSED) .OR. &
+   & (HDIRO3  /= ZNOTUSED).OR.(HDIRSP  /= ZNOTUSED) .OR. &
+   & (HDIRVD  /= ZNOTUSED).OR.(HDIRPD  /= ZNOTUSED)) THEN
+    WRITE(KULOUT,*) &
+     & 'SUDYN WARNING: The spectral diffusion in this case ', &
+     & 'is not any more driven by namelist parameters HDIR[x] !!! ', &
+     & 'Please remove them from your namelist and use new set-up.'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
+  CALL SUHDIR
+ELSE
+  IF(HDIRVOR /= 0._JPRB) THEN
+    HRDIRVOR = 1._JPRB/HDIRVOR
+  ELSE
+    HRDIRVOR = 0._JPRB
+  ENDIF
+  IF(HDIRDIV /= 0._JPRB) THEN
+    HRDIRDIV = 1._JPRB/HDIRDIV
+  ELSE
+    HRDIRDIV = 0._JPRB
+  ENDIF
+  IF(HDIRT   /= 0._JPRB) THEN
+    HRDIRT   = 1._JPRB/HDIRT  
+  ELSE
+    HRDIRT   = 0._JPRB
+  ENDIF
+  IF(HDIRQ   /= 0._JPRB) THEN
+    HRDIRQ   = 1._JPRB/HDIRQ  
+  ELSE
+    HRDIRQ   = 0._JPRB
+  ENDIF
+  IF(HDIRO3  /= 0._JPRB) THEN
+    HRDIRO3  = 1._JPRB/HDIRO3 
+  ELSE
+    HRDIRO3  = 0._JPRB
+  ENDIF
+  IF(HDIRSP  /= 0._JPRB) THEN
+    HRDIRSP  = 1._JPRB/HDIRSP 
+  ELSE
+    HRDIRSP  = 0._JPRB
+  ENDIF
+  IF(HDIRVD  /= 0._JPRB) THEN
+    HRDIRVD  = 1._JPRB/HDIRVD 
+  ELSE
+    HRDIRVD  = 0._JPRB
+  ENDIF
+  IF(HDIRPD  /= 0._JPRB) THEN
+    HRDIRPD  = 1._JPRB/HDIRPD 
+  ELSE
+    HRDIRPD  = 0._JPRB
+  ENDIF
+  ! for the time being, no SLHD in this case
+  HDSRDIV=0._JPRB
+  HDSRVOR=0._JPRB
+  HDSRVD =0._JPRB
+  HRDSRDIV=0._JPRB
+  HRDSRVOR=0._JPRB
+  HRDSRVD =0._JPRB
+ENDIF
 
 IF (NCONF/100 == 1 .AND. LJCDFI) THEN
   IF (TSTEP /= RTDFI .OR. NSTOP /= 2*NSTDFI) THEN
@@ -1213,6 +1354,7 @@ IF ( (SLEVDH2 > SLEVDH) .OR. (SLEVDHS2 > SLEVDHS) ) THEN
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 
+
 !      Check SLHD:
 
 IF (LSLHD) THEN
@@ -1246,6 +1388,11 @@ IF (LSLHD) THEN
      & 'SUDYN WARNING!: SLHDKMAX bigger than 1. should cause',&
      & ' unpredictable consequences!'  
   ENDIF
+  IF (.NOT.LELAM .AND. LNHDYN .AND. (RDAMPVDS /= 0._JPRB)) THEN
+    WRITE(KULOUT,*) &
+     & 'SUDYN WARNING!: When LNHDYN and SLHD are TRUE on sphere',&
+     & 'the supporting diffusion of SVD is not coded yet!'
+  ENDIF
 ENDIF
 
 ! * Use SLHD with vertical Hermite cubic interpolations?
@@ -1265,6 +1412,33 @@ IF (LSLHD.AND.LVSPLIP) THEN
   WRITE(KULOUT,*) 'LVSPLIP must be reset to .F.'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
+
+!        Check spline interpolation:
+
+!* Note: Splines are not yet coded for 2D interpolation:
+!        Options LRSPLINE_P and LRSPLINE_SVD with LRDBBC
+!        are not allowed.
+IF (LRSPLINE_P) THEN
+  WRITE(KULOUT,*) &
+   & 'SUDYN WARNING: option LRSPLINE_P=T,',&
+   & 'is not fully consistent (2D part of continuity eq.',&
+   & 'are not coded for spline yet.'
+  WRITE(KULOUT,*) &
+   & 'Turn LRSPLINE_P to .FALSE. or comment this warning.',&
+   & 'In such case then do not complain about the results'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+IF (LRSPLINE_SVD .AND. LRDBBC .AND. LNHDYN) THEN
+  WRITE(KULOUT,*) &
+   & 'SUDYN WARNING: The BBC computation od SVD',&
+   & 'is not yet fully consistent with the SVD advection',&
+   & 'when LRSPLINE_SVD=.T.'
+  WRITE(KULOUT,*) 'Better to switch LRSPLINE_SVD=.F. in',&
+   & 'this case.'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+
 
 !     ------------------------------------------------------------------
 
@@ -1312,9 +1486,19 @@ WRITE(UNIT=KULOUT,FMT='('' REPSM1  = '',E14.8 &
  & ,'' REPSP1  = '',E14.8)')&
  & REPSM1,REPSM2,REPSP1  
 WRITE(UNIT=KULOUT,FMT='('' LNEWHD  = '',L2 &
- & ,'' RRDXTAU = '',E14.8 &
+ & '' LREPHD = '',L2,'' RRDXTAU = '',E14.8)')&
+ & LNEWHD,LREPHD,RRDXTAU
+WRITE(UNIT=KULOUT,FMT='('' RDAMPVOR = '',E14.8 &
  & ,'' RDAMPDIV = '',E14.8)')&
- & LNEWHD,RRDXTAU,RDAMPDIV
+ & RDAMPVOR,RDAMPDIV  
+WRITE(UNIT=KULOUT,FMT='('' RDAMPT   = '',E14.8 &
+ & ,'' RDAMPQ   = '',E14.8)')&
+ & RDAMPT,RDAMPQ  
+WRITE(UNIT=KULOUT,FMT='(A,E14.8)') ' RDAMPO3 = ', RDAMPO3
+WRITE(UNIT=KULOUT,FMT='('' RDAMPPD  = '',E14.8 &
+ & ,'' RDAMPVD  = '',E14.8)')&
+ & RDAMPPD,RDAMPVD  
+WRITE(UNIT=KULOUT,FMT='('' RDAMPSP  = '',E14.8)') RDAMPSP  
 WRITE(UNIT=KULOUT,FMT='('' HDIRVOR = '',E14.8 &
  & ,'' HDIRDIV = '',E14.8)')&
  & HDIRVOR,HDIRDIV  
@@ -1361,6 +1545,13 @@ WRITE(UNIT=KULOUT,FMT='('' LQMP = '',L2 &
 WRITE(UNIT=KULOUT,FMT='('' LQMPD = '',L2 &
  & ,'' LQMHPD  = '',L2,'' LQMVD  = '',L2,'' LQMHVD  = '',L2)')&
  & LQMPD,LQMHPD,LQMVD,LQMHVD  
+WRITE(UNIT=KULOUT,FMT='('' LRSPLINE_W = '',L2 &
+ & ,'' LRSPLINE_T  = '',L2,'' LRSPLINE_SPD  = '',L2 &
+ & ,'' LRSPLINE_SVD  = '',L2,'' LRSPLINE_P  = '',L2)')&
+ & LRSPLINE_W,LRSPLINE_T,LRSPLINE_SPD,LRSPLINE_SVD,LRSPLINE_P
+WRITE(UNIT=KULOUT,FMT='('' LRSPLINE_Q = '',L2 &
+ & ,'' LRSPLINE_O3  = '',L2,'' LRSPLINE_V  = '',L2)')&
+ & LRSPLINE_Q,LRSPLINE_O3,LRSPLINE_V
 WRITE(UNIT=KULOUT,FMT='('' LHVO3 = '',L2)') LHVO3
 WRITE(UNIT=KULOUT,FMT='('' VNORM  = '',F6.3)') VNORM
 WRITE(UNIT=KULOUT &
@@ -1406,8 +1597,7 @@ IF (LSLHD) THEN
   WRITE(KULOUT,*) 'SUDYN: variables controlling SLHD scheme.'
   WRITE(UNIT=KULOUT,FMT='('' SLHDA0  = '',E10.4)') SLHDA0
   WRITE(UNIT=KULOUT,FMT='('' SLHDB   = '',E10.4)') SLHDB
-  WRITE(UNIT=KULOUT,FMT='('' SLHDAB0 = '',E10.4)') SLHDAB
-  WRITE(UNIT=KULOUT,FMT='('' SLHDD0  = '',E10.4)') SLHDD0
+  WRITE(UNIT=KULOUT,FMT='('' SLHDD00 = '',E10.4)') SLHDD00
   WRITE(UNIT=KULOUT,FMT='('' ALPHINT = '',E10.4)') ALPHINT
   WRITE(UNIT=KULOUT,FMT='('' GAMMAX0 = '',E10.4)') GAMMAX0
   WRITE(UNIT=KULOUT,FMT='('' SLHDKMAX= '',E10.4)') SLHDKMAX
@@ -1417,6 +1607,8 @@ IF (LSLHD) THEN
    & SLEVDHS,SLEVDHS2
   WRITE(UNIT=KULOUT,FMT='('' SDRED   = '',E14.8)') SDRED
   WRITE(UNIT=KULOUT,FMT='('' RDAMPDIVS= '',E14.8)') RDAMPDIVS
+  WRITE(UNIT=KULOUT,FMT='('' RDAMPVORS= '',E14.8)') RDAMPVORS
+  WRITE(UNIT=KULOUT,FMT='('' RDAMPVDS= '',E14.8)') RDAMPVDS
   WRITE(UNIT=KULOUT,FMT='('' RDAMPHDS = '',E14.8)') RDAMPHDS
 ENDIF
 
@@ -1592,20 +1784,22 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
 
     ! rescaling of SLHDA with respect to the generalised (horizontal)
     !  smallest wavenumber times sqrt(2.)
+    ! and computing of SLHDD0 with respect of mesh-size (after Leith(1969))
     IF (LLSTRSG) THEN
       ZLXY=52349.828_JPRB  ! reference mesh-size at the high resolution pole
       SLHDA =SLHDA0 * ( ZLXY*RSTRET / SLHDP )**(ZSLHDP1+SLHDB*ZSLHDP2)
-      SLHDAB=SLHDAB0* ( ZLXY*RSTRET / SLHDP )**(ZSLHDP1+SLHDB*ZSLHDP2)
+      SLHDD0=SLHDD00 * ( ZLXY*RSTRET / SLHDP )**(ZSLHDP3)
     ELSE
       ZLXY=52349.828_JPRB  ! reference mesh-size at a location where M=1
       SLHDA =SLHDA0 * ( ZLXY / SLHDP )**(ZSLHDP1+SLHDB*ZSLHDP2)
-      SLHDAB=SLHDAB0* ( ZLXY / SLHDP )**(ZSLHDP1+SLHDB*ZSLHDP2)
+      SLHDD0=SLHDD00 *  ( ZLXY / SLHDP )**(ZSLHDP3)
     ENDIF
 
     ! rescaling of GAMMAX with respect to the timestep:
     CALL SUTSTEP(ZTSTEP)
     GAMMAX=GAMMAX0*(TSTEP/ZTSTEP)
     GAMMAX=MAX(0.0_JPRB,MIN(1.0_JPRB,GAMMAX))
+
 
   ENDIF
 
@@ -1641,35 +1835,13 @@ ENDIF
 
 LLT9 = (.NOT. LTWOTL) .OR. LPC_FULL
 
+LL_NOVSPLIP=.FALSE.
+LL_NOHV=.FALSE.
+
 ! Ozone
+
 IF(YO3%LACTIVE) THEN
-  IF(LSLHD) THEN
-    IF(LQMV) THEN
-      CLSLINT='LAITSLDQM '
-    ELSEIF (LQMHV) THEN
-      CLSLINT='LAITSLDQMH'
-    ELSE
-      CLSLINT='LAITSLD   '
-    ENDIF
-  ELSEIF(LVSPLIP) THEN
-    CLSLINT='LAITVSPCQM'
-  ELSEIF(LHVO3) THEN
-    IF(LQMV) THEN
-      CLSLINT='LAIHVTQM  '
-    ELSEIF(LQMHV) THEN
-      CLSLINT='LAIHVTQMH '
-    ELSE
-      CLSLINT='LAIHVT    '
-    ENDIF
-  ELSE
-    IF(LQMV) THEN
-      CLSLINT='LAITQM    '
-    ELSEIF(LQMHV) THEN
-      CLSLINT='LAITQMH   '
-    ELSE
-      CLSLINT='LAITRI    '
-    ENDIF
-  ENDIF
+  CALL SUCSLINT(LSLHD,LRSPLINE_O3,LVSPLIP,LHVO3,LQMV,LQMHV,CLSLINT)
   LLADVO3=LSLAG
   LLPT = LPC_FULL .AND. LMPHYS .AND. YO3_NL%LPT
   CALL SET_GFL_ATTR(YO3,LDADV=LLADVO3,LDT9=LLT9,LDSLP=LSLPHY,LDPT=LLPT,&
@@ -1679,24 +1851,9 @@ ENDIF
 ! * Specific humidity:
 !   Remarks: vertical Hermite cubic interpolations are not yet coded for q;
 !            vertical spline cubic interpolations are not yet coded for q.
-IF(LSLHD) THEN
-  IF(LQMQ) THEN
-    CLSLINT='LAITSLDQM '
-  ELSEIF(LQMHQ) THEN
-    CLSLINT='LAITSLDQMH'
-  ELSE
-    CLSLINT='LAITSLD   '
-  ENDIF
-ELSE
-  IF(LQMQ) THEN
-    CLSLINT='LAITQM    '
-  ELSEIF(LQMHQ) THEN
-    CLSLINT='LAITQMH   '
-  ELSE
-    CLSLINT='LAITRI    '
-  ENDIF
-ENDIF
+
 IF(YQ%LACTIVE) THEN
+  CALL SUCSLINT(LSLHD,LRSPLINE_Q,LL_NOVSPLIP,LL_NOHV,LQMQ,LQMHQ,CLSLINT)
   LLPT = LPC_FULL .AND. LMPHYS .AND. YQ_NL%LPT
   CALL SET_GFL_ATTR(YQ,LDADV=.TRUE.,LDT9=LLT9,LDSLP=LSLPHY,LDPT=LLPT,&
    & LDCOUPLING=YQ_NL%LCOUPLING,CDSLINT=CLSLINT)  
@@ -1705,23 +1862,9 @@ ENDIF
 ! * Liquid water, ice, cloud fraction:
 !   Remarks: vertical Hermite cubic interpol. are not yet coded for ql,qi,qa;
 !            vertical spline cubic interpol. are not yet coded for ql,qi,qa.
-IF(LSLHD) THEN
-  IF(LQMV) THEN
-    CLSLINT='LAITSLDQM '
-  ELSEIF(LQMHV) THEN
-    CLSLINT='LAITSLDQMH'
-  ELSE
-    CLSLINT='LAITSLD   '
-  ENDIF
-ELSE
-  IF(LQMV) THEN
-    CLSLINT='LAITQM    '
-  ELSEIF(LQMHV) THEN
-    CLSLINT='LAITQMH   '
-  ELSE
-    CLSLINT='LAITRI    '
-  ENDIF
-ENDIF
+
+CALL SUCSLINT(LSLHD,LRSPLINE_V,LL_NOVSPLIP,LL_NOHV,LQMV,LQMHV,CLSLINT)
+
 IF(YA%LACTIVE) THEN
   LLPT = LPC_FULL .AND. LMPHYS .AND. YA_NL%LPT
   CALL SET_GFL_ATTR(YA,LDADV=LADVAMV,LDT9=LLT9,LDSLP=LSLPHY,LDPT=LLPT,&
@@ -1737,6 +1880,10 @@ IF(YI%LACTIVE) THEN
   CALL SET_GFL_ATTR(YI,LDADV=LADVAMV,LDT9=LLT9,LDSLP=LSLPHY,LDPT=LLPT,&
    & LDCOUPLING=YI_NL%LCOUPLING,CDSLINT=CLSLINT)  
 ENDIF
+
+! * Snow, Rain, Graupels, TKE:
+!   Remarks: vertical Hermite cubic interpol. are not yet coded;
+!            vertical spline cubic interpol. are not yet coded.
 IF(YS%LACTIVE) THEN
   CALL SET_GFL_ATTR(YS,LDADV=LADVAMV,LDT9=LLT9,LDSLP=LSLPHY,&
    & LDCOUPLING=YS_NL%LCOUPLING,CDSLINT=CLSLINT)
@@ -1753,6 +1900,7 @@ IF(YTKE%LACTIVE) THEN
   CALL SET_GFL_ATTR(YTKE,LDADV=LADVAMV,LDT9=LLT9,LDSLP=LSLPHY,&
    &LDCOUPLING=YTKE_NL%LCOUPLING,CDSLINT=CLSLINT)
 ENDIF
+
 IF(YCPF%LACTIVE) THEN
 ! Notice : this field is not supposed to be pronostic !
   LLPT = LPC_FULL .AND. LMPHYS .AND. YCPF_NL%LPT
@@ -1770,23 +1918,9 @@ ENDIF
 ! * Other GFL variables:
 !   Remarks: vertical Hermite cubic interpol. are not yet coded;
 !            vertical spline cubic interpol. are not yet coded.
-IF(LSLHD) THEN
-  IF(LQMV) THEN
-    CLSLINT='LAITSLDQM '
-  ELSEIF(LQMHV) THEN
-    CLSLINT='LAITSLDQMH'
-  ELSE
-    CLSLINT='LAITSLD   '
-  ENDIF
-ELSE
-  IF(LQMV) THEN
-    CLSLINT='LAITQM    '
-  ELSEIF(LQMHV) THEN
-    CLSLINT='LAITQMH   '
-  ELSE
-    CLSLINT='LAITRI    '
-  ENDIF
-ENDIF
+
+CALL SUCSLINT(LSLHD,LRSPLINE_V,LL_NOVSPLIP,LL_NOHV,LQMV,LQMHV,CLSLINT)
+
 DO JGFL=1,NGFL_EXT
   LLPT = LPC_FULL .AND. LMPHYS .AND. YEXT_NL(JGFL)%LPT
   CALL SET_GFL_ATTR(YEXT(JGFL),LDADV=.TRUE.,LDT9=LLT9,LDSLP=LSLPHY,LDPT=LLPT,&

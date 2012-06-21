@@ -52,8 +52,9 @@ USE YOMLUN   , ONLY : NULOUT
 !     --------------
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
-!                        CAUTION : scaling should be checked in this case!           
+!                        CAUTION : scaling should be checked in this case!
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+! S. Ivatek-Sahdan: 04-11-30 Cleaning GOTO pre29
 
 #endif
                           
@@ -86,7 +87,7 @@ INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES, INIV, &
 
 LOGICAL :: LLIMST, LLDATA, LLOPEN
 
-REAL(KIND=JPRB) :: ZEPS, ZSCALE, ZURBN
+REAL(KIND=JPRB) :: ZSCALE, ZURBN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -103,8 +104,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        -------------------
 
 IF (LHOOK) CALL DR_HOOK('EINCLIR',0,ZHOOK_HANDLE)
-ZEPS=1.E-10_JPRB
-ZSCALE=100._JPRB
+ZSCALE=1._JPRB
 ZURBN=5.E-3_JPRB
 
 !     Grids.
@@ -191,130 +191,125 @@ LLDATA= LLDATA .AND. (IOS == 0) .AND. .NOT.LLOPEN
 
 IF (LLDATA) THEN
   OPEN(UNIT=11,FILE='aero_GL',FORM=CLFORM)
-  GO TO 300
-ELSE
-  GO TO 400
-ENDIF
 
 !     ------------------------------------------------------------------
 !*
 !     3. READ AND INTERPOLATE DATA.
 !        --------------------------
 
-300   CONTINUE
-WRITE(NULOUT,'('' EINCLIR : AEROSOL FIELDS INTERPOLATED'')')
+  WRITE(NULOUT,'('' EINCLIR : AEROSOL FIELDS INTERPOLATED'')')
 
 !     Allocate temporary space
 
-ALLOCATE ( ZFLD(IDATX,IDATY) )
-ALLOCATE ( ZZLA(NDATY) )
-ALLOCATE ( ZZLO(NDATX) )
-ALLOCATE ( ZRES(ITFING) )
+  ALLOCATE ( ZFLD(IDATX,IDATY) )
+  ALLOCATE ( ZZLA(NDATY) )
+  ALLOCATE ( ZZLO(NDATX) )
+  ALLOCATE ( ZRES(ITFING) )
 
 !     Read file header
 
-READ(11,9901) ZZLA
-READ(11,9901) ZZLO
-9901 FORMAT(5F15.4)
+  READ(11,9901) ZZLA
+  READ(11,9901) ZZLO
+  9901 FORMAT(5F15.4)
 
 !     Loop on fields
 
-DO JF=1,JPNCH
+  DO JF=1,JPNCH
 
-  ZFLD(:,:)=0.0_JPRB
-  ZRES(:)=0.0_JPRB
+    ZFLD(:,:)=0.0_JPRB
+    ZRES(:)=0.0_JPRB
 
 !     Read data
 
-  DO JJ=JPBY+1,JPBY+NDATY
-    READ (11,9902) (ZFLD(J,JJ),J=JPBX+1,JPBX+NDATX)
-  ENDDO
+    DO JJ=JPBY+NDATY,JPBY+1,-1
+      READ (11,9902) (ZFLD(J,JJ),J=JPBX+1,JPBX+NDATX)
+    ENDDO
 
 !     Horizontal interpolation (12 points)
 
-  IFLD=1
-  CALL EINTER2(ZFLD,IDATY,IDATX,IFLD,ZRES,IYFING,IXFING,ITFING,&
-   & EDELX,EDELY,NPINT,ICO,NULOUT)  
+    IFLD=1
+    CALL EINTER2(ZFLD,IDATY,IDATX,IFLD,ZRES,IYFING,IXFING,ITFING,&
+     & EDELX,EDELY,NPINT,ICO,NULOUT)  
 
 !     Copy and scale interpolated data
 
-  DO J=1,ITFING
-    ZS(J,JF)=ZRES(J)/ZSCALE
-  ENDDO
+    DO J=1,ITFING
+      ZS(J,JF)=MAX(0.0_JPRB,ZRES(J)/ZSCALE)
+    ENDDO
 
-ENDDO
-9902 FORMAT(12F6.2)
+  ENDDO
+  9902 FORMAT(12F10.6)
 
 !     Deallocate temporary space
 
-DEALLOCATE ( ZRES )
-DEALLOCATE ( ZFLD )
-DEALLOCATE ( ZZLA )
-DEALLOCATE ( ZZLO )
+  DEALLOCATE ( ZRES )
+  DEALLOCATE ( ZFLD )
+  DEALLOCATE ( ZZLA )
+  DEALLOCATE ( ZZLO )
 
 !     Close input file
 
-CLOSE(11)
-GO TO 500
+  CLOSE(11)
+
+ELSE
 
 !     ------------------------------------------------------------------
 !*
-!     4. COMPUTE FIELDS.
+!     4. COMPUTE FIELDS
 !        ---------------
 
-400   CONTINUE
-WRITE(NULOUT,'('' EINCLIR : AEROSOL FIELDS COMPUTED'')')
+  WRITE(NULOUT,'('' EINCLIR : AEROSOL FIELDS COMPUTED'')')
 
 !     Allocate temporary space
 
-ALLOCATE ( ZDUM(ITFING) )
-ALLOCATE ( ZURB(ITFING) )
-ALLOCATE ( ZVGX(ITFING) )
-ALLOCATE ( ZITP(ITFING) )
-ALLOCATE ( ZALB(ITFING) )
+  ALLOCATE ( ZDUM(ITFING) )
+  ALLOCATE ( ZURB(ITFING) )
+  ALLOCATE ( ZVGX(ITFING) )
+  ALLOCATE ( ZITP(ITFING) )
+  ALLOCATE ( ZALB(ITFING) )
 
 !     Read surface characteristics
 
-CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.URBANIS',ZURB,NULOUT)
-CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.VEG.MAX',ZVGX,NULOUT)
-CALL ELECI(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZITP,NULOUT)
-CALL ELECI(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB,NULOUT)
+  CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.URBANIS',ZURB,NULOUT)
+  CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.VEG.MAX',ZVGX,NULOUT)
+  CALL ELECI(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZITP,NULOUT)
+  CALL ELECI(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB,NULOUT)
 
 !     Compute and smooth aerosols distribution
 
-DO J=1,ITFING
-  ZDUM(J)=0.
-  ITP=NINT(ZITP(J))
-  IF (ZURB(J) > ZURBN) &
-   & ZS(J,3)=1.0_JPRB  
-  IF ((ITP == NTPMER .OR. ITP == NTPLAC) .AND. ZALB(J) < SALBB) &
-   & ZS(J,1)= 1.0_JPRB  
-  IF (ITP /= NTPMER .AND. ITP /= NTPLAC .AND. ITP /= NTPGLA) &
-   & ZS(J,2)= 1.0_JPRB  
-  IF (ITP == NTPDES .AND. ZVGX(J) < SVEG ) &
-   & ZS(J,4)= 1.0_JPRB   
-ENDDO
-
-DO JF=1,JPNCH
-  DO J=1,ILISSE(JF)
-    CALL ELISLAP(ZS(1,JF),IYFING,IXFING,ITFING,ZDUM,SMASK,ZPORT(JF))
+  DO J=1,ITFING
+    ZDUM(J)=0.
+    ITP=NINT(ZITP(J))
+    IF (ZURB(J) > ZURBN) &
+     & ZS(J,3)=1.0_JPRB
+    IF ((ITP == NTPMER .OR. ITP == NTPLAC) .AND. ZALB(J) < SALBB) &
+     & ZS(J,1)= 1.0_JPRB  
+    IF (ITP /= NTPMER .AND. ITP /= NTPLAC .AND. ITP /= NTPGLA) &
+     & ZS(J,2)= 1.0_JPRB  
+    IF (ITP == NTPDES .AND. ZVGX(J) < SVEG ) &
+     & ZS(J,4)= 1.0_JPRB   
   ENDDO
-ENDDO     
+
+  DO JF=1,JPNCH
+    DO J=1,ILISSE(JF)
+      CALL ELISLAP(ZS(1,JF),IYFING,IXFING,ITFING,ZDUM,SMASK,ZPORT(JF))
+    ENDDO
+  ENDDO     
 
 !     Deallocate temporary space
 
-DEALLOCATE ( ZDUM )
-DEALLOCATE ( ZURB )
-DEALLOCATE ( ZVGX )
-DEALLOCATE ( ZITP )
-DEALLOCATE ( ZALB )
+  DEALLOCATE ( ZDUM )
+  DEALLOCATE ( ZURB )
+  DEALLOCATE ( ZVGX )
+  DEALLOCATE ( ZITP )
+  DEALLOCATE ( ZALB )
+
+ENDIF
 
 !     ------------------------------------------------------------------
 !*
 !     5. WRITE FIELDS.
 !        -------------
-
-500  CONTINUE
 
 !     Biperiodize and write fields
 

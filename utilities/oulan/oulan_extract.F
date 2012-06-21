@@ -877,9 +877,6 @@
                   ZLATNP  = ZLATN - (JAMSUB-1)*45.
                   ZLATSP  = ZLATNP - 44.999999
                   IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
-                  IF ( NINIT.EQ.0 )
-     &              OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                    POSITION='APPEND',STATUS='UNKNOWN')
                   CALL EXT_TOVSAMSUB(CL_CODPRO,INBTAMSUBE,INBTAMSUBP,
      &                               CLTYPM,INBWAG,ZLATNP,ZLATSP,
      &                               ZLONO,ZLONE,IPLEIN(N_TOVSAMSUB))
@@ -887,7 +884,6 @@
                     INBTAMSUB = INBTAMSUB + INBTAMSUBP
                     INBOBS    = INBOBS + INBTAMSUBP
                   ENDIF
-                  IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
                 ENDDO
               ENDIF
  
@@ -924,9 +920,6 @@
                   ZLATNP  = ZLATN - (JAMSUB-1)*90.
                   ZLATSP  = ZLATNP - 89.999999
                   IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
-                  IF ( NINIT.EQ.0 )
-     &              OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                    POSITION='APPEND',STATUS='UNKNOWN')
                   CALL EXT_TOVSAMSUB(CL_CODPRO,INBTAMSUBE,INBTAMSUBP,
      &                               CLTYPM,INBWAG,ZLATNP,ZLATSP,
      &                               ZLONO,ZLONE,IPLEIN(N_TOVSAMSUB))
@@ -934,7 +927,6 @@
                     INBTAMSUB = INBTAMSUB + INBTAMSUBP
                     INBOBS    = INBOBS + INBTAMSUBP
                   ENDIF
-                  IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
                 ENDDO
               ENDIF
  
@@ -1229,12 +1221,16 @@
       ENDIF
 
       IF ( NINIT .EQ. 0 ) THEN
-         OPEN (NULRFD,FILE='REFDATA',FORM='FORMATTED',POSITION='APPEND',
-     &         STATUS='UNKNOWN')
-         WRITE(NULRFD,319) CNAMEOBSOUL,'OBSOUL  ',NDATE,NRESO,INBOBS,
-     &                     INBWAG,'5',IB200,CDATDEB(2),CDATFIN(2),
-     &                     (CLTYPGEN(IG),IG=1,13)
-         CLOSE(NULRFD)
+        OPEN (NULRFD,FILE='REFDATA',FORM='FORMATTED',POSITION='APPEND',
+     &        STATUS='UNKNOWN')
+        WRITE(NULRFD,319) CNAMEOBSOUL,'OBSOUL  ',NDATE,NRESO,INBOBS,
+     &                    INBWAG,'5',IB200,CDATDEB(2),CDATFIN(2),
+     &                    (CLTYPGEN(IG),IG=1,13)
+        CLOSE(NULRFD)
+        IF ( INBOBS .EQ. 0 ) THEN
+          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
+          CLOSE (NULOBI,STATUS='DELETE')
+        ENDIF
       ENDIF
 
 !-----------------------------------------------------------------------

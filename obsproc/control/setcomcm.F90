@@ -69,7 +69,7 @@ NMXVPL  =        7
 
 !*          1.5   MAX. NO. OF OBS. TYPES
 
-NMXOTP  =       10
+NMXOTP  =       15
 
 !*          1.6   MAX. NO. OF OBS. CODE TYPES
 
