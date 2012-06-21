@@ -1,5 +1,5 @@
 SUBROUTINE FPOSHOR(KPCT,KGL1,KBUFP1,KDGSA,KDGEN,PBUF1,KAFPB,&
- &KFLDFPB,KFPB1,KDYN,KPHY,KSTALAT,CDCONF,KBUFP2,PBUF2,KFPB2)
+ &KFLDFPB,KFPB1,KDYN,KPHY,KSTALAT,CDCONF)
 
 
 #include "tsmbkind.h"
@@ -11,7 +11,9 @@ USE YOMSC2   , ONLY : NFPWIDE
 USE YOMFPSC2 , ONLY : NFPBSR   ,NFPROMAL
 USE YOMFPSC2B, ONLY : NFPINT   ,NFPSTAP
 USE YOMFPIOS , ONLY : NPCKFFPR ,NEXPBFPR ,NPCKFFPW ,NEXPBFPW ,&
-           &NPCKFFPD ,NEXPBFPD ,NPCKFFPP ,NEXPBFPP 
+           &NPCKFFPD ,NEXPBFPD ,NPCKFFPP ,NEXPBFPP ,&
+           &NPCKFFPW ,NEXPBFPW ,NPCKFFPD ,NEXPBFPD ,&
+           &NPCKFFPP ,NEXPBFPP ,NPCKFFPA ,NEXPBFPA
 USE YOMWFPB  , ONLY : NLENWFPBL,WFPBUF   ,NSTAWFPB
 USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,MILOS    ,&
            &MILONN   ,MILOSS   ,MWSTD    ,MWLSM    ,MWSTD4   ,MWLSM4   ,&
@@ -21,19 +23,21 @@ USE YOMRFPDS , ONLY : NRFPOS   ,MFPGMO   ,MFPGNXO  ,MFPGNYO  ,MFPFISO
 USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
 USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
 USE YOMFPC   , ONLY : NFPCLI   ,NFPDOM   ,NFPINDYN ,NFPINPHY
-USE PTRFPB2  , ONLY : NFPVT0   ,MATS0    ,MATSI    ,MAFIS
 USE YOMCT0   , ONLY : LMESSP   ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NFPEXT   ,NFRSTLOFF
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNAM3DS  ,CNAM2DS
+USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS
 USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB  ,NSPAFP   ,&
             &NSPDFP   ,NGT0FPB  ,NAUX3FP  ,NGT03FP
 USE PTRFP4   , ONLY : NFLDFPP  ,NFLDFPD
-USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO   ,LFPOSBUF
+USE PTRFPB2  , ONLY : NFPVT0   ,CFPVT0
+USE YOMFPG   , ONLY : LFPOSHOR ,LFPOSBUF
 USE YOMFPEZO , ONLY : NSTAFPAUX,NLENAUXFPBL, GFPAUXBUF
-USE YOMFPIOE , ONLY : NPCKFFP2          ,NEXPBFP2
+USE YOMFPIOE , ONLY : NPCKFFP2,NEXPBFP2
+USE YOMAFPDS , ONLY : NAFPOS
+USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
 
 #ifdef DOC
 
@@ -51,7 +55,7 @@ USE YOMFPIOE , ONLY : NPCKFFP2          ,NEXPBFP2
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!     Variables KBUFP1,KBUFP2 are used only if not distributed memory.
+!     KBUFP1 used only if not distributed memory.
 
 !     All dummy arguments are input ones.
 
@@ -70,12 +74,10 @@ USE YOMFPIOE , ONLY : NPCKFFP2          ,NEXPBFP2
 !     KPHY   : number of physical fields in buffer
 !     KSTALAT: start adress of each latitude in rows
 !     CDCONF : configuration of work
-!     KBUFP2 : pointer of each packet in buffer 2
-!              Used only if not distributed memory.
-!     PBUF2  : buffer 2 which contain the auxillary surface fields to 
-!              interpolate
-!     KFPB2  : number of packets in buffer 2
-!              KFPB2 is necessary equal to 1 if distributed memory.
+!              A <=> horizontal interpolations of vertically interpolated fields
+!              P <=> horizontal interpolations of surface physical fields & fluxes
+!              I <=> horizontal interpolations of model fields
+!              G <=> horizontal interpolations of auxilary surface gridpoint fields
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -86,7 +88,7 @@ USE YOMFPIOE , ONLY : NPCKFFP2          ,NEXPBFP2
 
 !     EXTERNALS.
 !     ----------
-!        Calls SC2RDG,SC2WRG,FPSURF,FPINTDYN,FPINTPHY,FPGEO,FPVERT.
+!        Calls SC2RDGFP,SC2WRGFP,FPINTDYN,FPINTPHY,FPGEO.
 
 !     REFERENCE.
 !     ----------
@@ -120,6 +122,9 @@ USE YOMFPIOE , ONLY : NPCKFFP2          ,NEXPBFP2
 !             - debugging bilinear interpolation
 !             - new treatment of the Lakes in Fullpos
 !             - Search of the nearst point, instead of the interpolation.
+!        R. El Khatib : 00-07-28 Specific configuration 'G' for auxcilary fields
+!        R. El Khatib : 00-07-28 Vertical part moved in "lagged" part
+!        R. El Khatib : 00-08-18 derived types
 !     ------------------------------------------------------------------
 #endif
 
@@ -133,14 +138,12 @@ IMPLICIT NONE
 CHARACTER*1,INTENT(IN) :: CDCONF
 !     * scalar integers:
 INTEGER_M,INTENT(IN) :: KPCT,KDGSA,KDGEN,KAFPB,KFLDFPB
-INTEGER_M,INTENT(IN) :: KFPB1,KDYN,KPHY,KFPB2,KGL1
+INTEGER_M,INTENT(IN) :: KFPB1,KDYN,KPHY,KGL1
 !     * control variables used only if LMESSP=.F.
 INTEGER_M,INTENT(IN) :: KBUFP1(KDGSA:KDGEN)
 INTEGER_M,INTENT(IN) :: KSTALAT(KDGSA:KDGEN)
-INTEGER_M,INTENT(IN) :: KBUFP2(KDGSA:KDGEN)
 !     * buffers to be interpolated:
 REAL_B,INTENT(IN) :: PBUF1(KAFPB*KFLDFPB*KFPB1)
-REAL_B,INTENT(IN) :: PBUF2(KAFPB*NFPVT0*KFPB2)
 
 !     LOCAL:
 !     * weights and indexes:
@@ -156,13 +159,11 @@ INTEGER_M :: ICLAC(NFPROMAL)
 REAL_B :: ZRFP   (NFPROMAL,NRFPOS)
 REAL_B :: ZNORDM(NFPROMAL),ZNORDL(NFPROMAL),Z1SGM2(NFPROMAL)
 !     * auxilary surface fields:
-REAL_B, ALLOCATABLE :: ZAUX(:,:)
+REAL_B :: ZAUX(NFPROMAL,NFPVT0)
 !     * output fields:
 REAL_B, ALLOCATABLE :: ZROW(:,:)
 !     * working arrays:
-INTEGER_M :: IL1(NFPROMAL,NFPWIDE+1), IL2(NFPROMAL,NFPWIDE+1)
-
-REAL_B :: ZDUMM(NFPROMAL,1)
+INTEGER_M :: IL1(NFPROMAL,NFPWIDE+1)
 
 !     Handling horizontal interpolations of physical fields : 
 !     LLCLI=.T. if the field is overwritten by the climatology
@@ -191,7 +192,8 @@ INTEGER_M :: IAUX3, IDIM1N, IDIM1X, IDIM2N, IDIM2X, IEND, IFPWIDEP, IWSTDP,&
              &ISPA3, ISPD, IST, IWLSM, IWSTD, IFPWIDE, JBSR, JFLD, JFP
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLAUX, LLBUF1, LLBUF2
+LOGICAL :: LLAUX    ! auxilary row at disposal
+LOGICAL :: LLSUBROW ! At least one subrow exist => computation starts
 
 
 INTERFACE
@@ -204,9 +206,9 @@ END INTERFACE
 !*       1. PREPARATIONS AND ALLOCATIONS.
 !           -----------------------------
 
-LLBUF1=NFPBSR(KPCT) >= 1
+LLSUBROW=NFPBSR(KPCT) >= 1
 
-IF (LLBUF1) THEN
+IF (LLSUBROW) THEN
 
 !       Size of a field in input buffers
   IFLDSIZB=KAFPB*KFPB1
@@ -269,9 +271,13 @@ IF (LLBUF1) THEN
   IWSTDP=MAX(1,IWSTDP)
 
 !       Dimensions, descriptors and allocations for buffer 1 : 
-  IF (CDCONF == 'A'.OR.CDCONF == 'Z'.OR.CDCONF == 'E') THEN
+  IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 !         Dimensions : 
-    IFLDROW=NFPDYNB
+    IF (CDCONF == 'A') THEN
+      IFLDROW=NFPDYNB
+    ELSE
+      IFLDROW=NAFPOS
+    ENDIF
     IFIELDS=KDYN
 !         Descriptors :
     ALLOCATE(CLP(IFIELDS))
@@ -297,13 +303,22 @@ IF (LLBUF1) THEN
        &JFLD <= ISPA3+ISPD+ISPA2+IAUX3)) THEN
 !             3D field
         LL3D(JFLD)=.TRUE.
-        CLD(JFLD)=CNAM3DS(NFLDFPD(JFLD))
       ELSE
 !             2D field
         LL3D(JFLD)=.FALSE.
-        CLP(JFLD)=CNAM2DS(NFLDFPD(JFLD))
       ENDIF
     ENDDO
+  ELSEIF (CDCONF == 'G') THEN
+!         Dimensions :
+    IFLDROW=NFPVT0
+    IFIELDS=NFPVT0
+    ALLOCATE(LL3D(IFIELDS))
+    ALLOCATE(IDER(IFIELDS))
+    LL3D(:)=.FALSE.
+    IDER(:)=1
+    ALLOCATE(CLP(IFIELDS))
+    ALLOCATE(CLD(IFIELDS))
+    CLP(1:IFIELDS)=CFPVT0(1:IFIELDS)
   ELSE
 !         Dimensions : 
     IFLDROW=NFPPHYB
@@ -336,14 +351,8 @@ IF (LLBUF1) THEN
   ALLOCATE(LLINT (IFIELDS))
   ALLOCATE(IHINTS(IFIELDS))
 
-!       Allocations & dimensions for buffer 2
-  LLBUF2=CDCONF /= 'A'.AND.NFPVT0 > 0
-  IF (LLBUF2) THEN
-    ALLOCATE(ZAUX(NFPROMAL,NFPVT0))
-    IF (LALLOPR) THEN
-      WRITE(NULOUT,9990) 'ZAUX     ',SIZE(ZAUX),SHAPE(ZAUX)
-    ENDIF
-  ENDIF
+  LLAUX = CDCONF=='P' .AND. NFPVT0 > 0
+
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -423,24 +432,18 @@ DO JBSR=1,NFPBSR(KPCT)
 
   ENDIF
 
-!        2.3 COMPUTE OUTPUT POINTS
+!        2.3 READ AUXILARY FIELDS
 
-!        2.3.1 INTERPOLATIONS FOR FIELDS OF AUXILARY BUFFER
+  IF (LLAUX) THEN
 
-  IF (LLBUF2) THEN
-
-    CALL FPSCAW(NFRSTLOFF,&
-     &LMESSP,NPROMA,NFPROMAL,IST,IEND,KDGSA,KDGEN,&
-     &IDIM1N,IDIM1X,IDIM2N,IDIM2X,&
-     &NDLUN,NDLUX,NDGUN,NDGUX,&
-     &NFPVT0,KSTALAT,NFPEXT,KBUFP2,NFPWIDE,KGL1,&
-     &ILONN,ILON,ILOS,ILOSS,ILA,IL2,IFPCT)
-
-    CALL FPSURF(IST,IEND,NFPROMAL,ZAUX,NFPVT0,NFPVT0,ZRFP,NRFPOS,&
-     &KAFPB,ZWFP(1,IWSTD),ZWFP(1,IWLSM),ZWFP(1,IWSTDP),PBUF2,IL2,ICLAC,&
-     &NFPVT0,IFLDSIZB,IFPWIDEP,IFPWIDE)
-
+    CALL SC2RDGFP(NFPROMAL,IFPCT,NFPVT0,1,GFPAUXBUF,&
+     &NLENAUXFPBL,NSTAFPAUX(IFPCT),1,IST,IEND,NPCKFFP2,&
+     &NEXPBFP2,ZAUX)
+  
   ENDIF
+
+
+!        2.3 COMPUTE OUTPUT POINTS
 
 
 !        2.3.2 INTERPOLATIONS FOR FIELDS OF FPBUF1.
@@ -452,21 +455,21 @@ DO JBSR=1,NFPBSR(KPCT)
    &KFLDFPB,KSTALAT,NFPEXT,KBUFP1,NFPWIDE,KGL1,&
    &ILONN,ILON,ILOS,ILOSS,ILA,IL1,IFPCT)
 
-  IF (CDCONF == 'A'.OR.CDCONF == 'Z'.OR.CDCONF == 'E') THEN
+  IF (IFIELDS > 0 .AND. (CDCONF == 'A'.OR.CDCONF == 'I')) THEN
 
     IF (LFPOSHOR) THEN
 
 !           Interpolate fields :  
       CALL FPINTDYN(IFIELDS,KAFPB,IST,IEND,ZROW,ZWFP(1,IWSTD),&
        &PBUF1,IL1,IFLDROW,NFPROMAL,KFLDFPB,IFLDSIZB,IBOX,IFPWIDE,&
-       &LL3D,CLD,CLP,IDER)
+       &LL3D,NFLDFPD,IDER)
 
 !           Corrections afer interpolations : 
-      CALL FPCORDYN(IFIELDS,IST,IEND,ZROW,IFLDROW,NFPROMAL,LL3D,CLD,CLP)
+      CALL FPCORDYN(IFIELDS,IST,IEND,ZROW,IFLDROW,NFPROMAL,LL3D,NFLDFPD)
 
 !           Go to output geometry : 
       CALL FPGEO(IST,IEND,NFPROMAL,ZNORDL,ZNORDM,Z1SGM2,&
-       &IFIELDS,ZROW,IFLDROW,CDCONF,LL3D,CLP,CLD)
+       &IFIELDS,ZROW,IFLDROW,CDCONF,LL3D,CLP,NFLDFPD)
 
     ELSE
 
@@ -478,31 +481,17 @@ DO JBSR=1,NFPBSR(KPCT)
 
     ENDIF
 
-    IF (CDCONF == 'Z'.OR.CDCONF == 'E') THEN
-!           Pbl displacement before lagged vertical pp.
-      IF (LMPHYS.OR.LEPHYS) THEN
-        IF (NFPCLI == 0) THEN
-          CALL FPVERT(CDCONF,IST,IEND,IFPCT,ZAUX(1,MATS0),&
-           &ZAUX(1,MATSI),ZDUMM,ZROW)
-        ELSE
-          CALL FPVERT(CDCONF,IST,IEND,IFPCT,ZAUX(1,MATS0),&
-           &ZAUX(1,MATSI),ZRFP(1,MFPFISO),ZROW)
-        ENDIF
-      ELSE
-        IF (NFPCLI == 0) THEN
-          CALL FPVERT(CDCONF,IST,IEND,IFPCT,ZDUMM,ZDUMM,ZDUMM,ZROW)
-        ELSE
-          CALL FPVERT(CDCONF,IST,IEND,IFPCT,ZDUMM,ZDUMM,ZRFP(1,MFPFISO),ZROW)
-        ENDIF
-      ENDIF
+    IF (CDCONF == 'I') THEN
+!     Store intermediate results
+      CALL SC2WRGFP(NFPROMAL,IFPCT,IFLDROW,1,AFPBUF,NLENAFPBL,&
+       &NSTAAFPB(IFPCT),1,IST,IEND,NPCKFFPA,NEXPBFPA,ZROW)
     ELSE
-!           Write out results
-      CALL SC2WRGFP(NFPROMAL,IFPCT,IFLDROW,1,GDFPBUF,&
-       &NLENDFPBL,NSTADFPB(IFPCT),1,IST,IEND,NPCKFFPD,&
-       &NEXPBFPD,ZROW)
+!     Write out results
+      CALL SC2WRGFP(NFPROMAL,IFPCT,IFLDROW,1,GDFPBUF,NLENDFPBL,&
+       &NSTADFPB(IFPCT),1,IST,IEND,NPCKFFPD,NEXPBFPD,ZROW)
     ENDIF
 
-  ELSE
+  ELSEIF(IFIELDS > 0) THEN
 
     LLCLI (:)=.FALSE.
     LLNIL (:)=.FALSE.
@@ -532,7 +521,6 @@ DO JBSR=1,NFPBSR(KPCT)
 
 !         Corrections after interpolations or climatology usage : 
     IF (LFPOSHOR.OR.NFPCLI > 0) THEN
-      LLAUX=.TRUE.
       CALL FPCORPHY(IST,IEND,NFPROMAL,IFIELDS,IFLDROW,ZROW,NFPVT0,&
        &ZAUX,ICLAC,NRFPOS,ZRFP,CLP,LLAUX)
     ENDIF
@@ -540,7 +528,7 @@ DO JBSR=1,NFPBSR(KPCT)
 !         Go to output geometry
     IF (LFPOSHOR) THEN
       CALL FPGEO(IST,IEND,NFPROMAL,ZNORDL,ZNORDM,Z1SGM2,&
-       &IFIELDS,ZROW,IFLDROW,CDCONF,LL3D,CLP,CLD)
+       &IFIELDS,ZROW,IFLDROW,CDCONF,LL3D,CLP,NFLDFPD)
     ENDIF
 
 !         Check that all fields have been computed once and only once : 
@@ -561,14 +549,16 @@ DO JBSR=1,NFPBSR(KPCT)
       ENDIF
     ENDDO
 
-!         Write out results
+    IF (CDCONF == 'G') THEN
+!     Store auxilary results
+    CALL SC2WRGFP(NFPROMAL,IFPCT,NFPVT0,1,GFPAUXBUF,&
+     &NLENAUXFPBL,NSTAFPAUX(IFPCT),1,IST,IEND,NPCKFFP2,&
+     &NEXPBFP2,ZROW)
+    ELSE 
+!     Write out results
     CALL SC2WRGFP(NFPROMAL,IFPCT,IFLDROW,1,GPFPBUF,&
      &NLENPFPBL,NSTAPFPB(IFPCT),1,IST,IEND,NPCKFFPP,&
      &NEXPBFPP,ZROW)
-    IF (LFPEZO.AND.LLBUF2) THEN
-      CALL SC2WRGFP(NFPROMAL,IFPCT,NFPVT0,1,GFPAUXBUF,&
-       &NLENAUXFPBL,NSTAFPAUX(IFPCT),1,IST,IEND,NPCKFFP2,&
-       &NEXPBFP2,ZAUX)
     ENDIF
 
   ENDIF
@@ -580,7 +570,7 @@ ENDDO
 !*       3. DEALLOCATIONS.
 !           --------------
 
-IF (LLBUF1) THEN
+IF (LLSUBROW) THEN
   DEALLOCATE(ZROW)
   IF (LALLOPR) THEN
     WRITE(NULOUT,9991) 'ZROW     '
@@ -593,12 +583,6 @@ IF (LLBUF1) THEN
   DEALLOCATE(IDER)
   DEALLOCATE(CLP)
   DEALLOCATE(CLD)
-  IF (LLBUF2) THEN
-    DEALLOCATE(ZAUX)
-    IF (LALLOPR) THEN
-      WRITE(NULOUT,9991) 'ZAUX     '
-    ENDIF
-  ENDIF
 ENDIF
 
 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')

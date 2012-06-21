@@ -36,7 +36,7 @@ SAVE
 ! LXBAS  = .T.   ===> U,V,T,Q,PHI AT LOWEST FULL LEVEL (TIME T)
 ! LXSOIL = .T.   ===> SOIL FLUXES
 ! LXICV = .T.    ===> INDEXES OF CONVECTION (CAPE & MOCON)
-! LXCLP = .T.    ===> Height (in geopotential) of PBL
+! LXCLP = .T.    ===> Height (in meters) of PBL
 ! LXGST = .T.    ===> Gusts as FF
 ! LXTGST = .T.   ===> Gusts as U & V
 

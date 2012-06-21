@@ -129,6 +129,7 @@ USE YOMMP    , ONLY : NSLEXT   ,NFRSTLOFF
 !        Modifications: 17.01. 1995: by Radmila: phasing with cy13
 !                                                optimization of calcul
 !                       22.11.96 M. EL ABED phasing with cy15t4
+!        Modified 10-11-00 by I. GOSPODINOV: phasing with cy23
 !     ------------------------------------------------------------------
 #endif
 
@@ -251,6 +252,8 @@ IF (KWIS == 101) THEN
       IF(ILEV < IFLVM2.AND.&
        &(PLEV(JROF,JLEV)-PVETAF(ILEV+2)) > _ZERO_) ILEV=ILEV+1
 
+      KLEV(JROF,JLEV)=ILEV
+
       PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-PVETAF(ILEV+1))/&
        &(PVETAF(ILEV+2)-PVETAF(ILEV+1))
 
@@ -289,6 +292,9 @@ IF (KWIS == 102) THEN
       ILEVV =KVAUTF(INT(PLEV(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
        &(PLEV(JROF,JLEV)-PVETAF(ILEVV+2)) > _ZERO_) ILEVV=ILEVV+1
+
+      KLEV(JROF,JLEV)=ILEVV
+
       PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-PVETAF(ILEVV+1))/&
        &(PVETAF(ILEVV+2)-PVETAF(ILEVV+1))
 

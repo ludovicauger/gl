@@ -2,13 +2,11 @@ SUBROUTINE SUEFPBIP(LDBUF2,LDBIP,KFIELDS)
 
 #include "tsmbkind.h"
 
-USE PTRFPB2  , ONLY : MATS0    ,MAHS0    ,MATSI    ,MAFIS &
-           &,MASDO    ,MADOU    ,MADOV    ,MAACT    ,NFPVT0
+USE PTRFPB2  , ONLY : CFPVT0   ,NFPVT0
 USE PTRFP4   , ONLY : NFLDFPP
 USE YOMDIM   , ONLY : NFPPHYB
 USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
-USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNFIS &
-             &,CNLSM  ,CNRDST   ,CNSDOG   ,CNST
+USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS
 USE YOMRFPDS , ONLY : NRFPOS
 USE YOMFPC   , ONLY : NFPCLI
 
@@ -55,6 +53,8 @@ USE YOMFPC   , ONLY : NFPCLI
 !     --------------
 !        Original : 99-02-17 from G. Radnoti (FPEZO2H)
 !    Ryad El Khatib 00-04-13 - IKIND for fpnilphy
+!    Ryad El Khatib 00-08-23 - CFPVT0
+!    R. El Khatib : 00-08-18 derived type
 !     ------------------------------------------------------------------
 #endif
 
@@ -88,39 +88,7 @@ IF (.NOT.LDBUF2) THEN
     ENDIF
   ENDDO
 ELSE
-  CLNAME(:)=' '
-  IF (MAFIS > 0) THEN
-!         Interpolated orography
-    CLNAME(MAFIS)=CNFIS
-  ENDIF
-  IF (MATS0 > 0) THEN
-!         Surface temperature
-    CLNAME(MATS0)=CNST
-  ENDIF
-  IF (MATSI > 0) THEN
-!         Interpolated surface temperature
-    CLNAME(MATSI)=CNRDST
-  ENDIF
-  IF (MAHS0 > 0) THEN
-!         Relative surface moisture
-    CLNAME(MAHS0)='SURFHUMI.RELATIV'
-  ENDIF
-  IF (MASDO > 0) THEN
-!         Standard deviation of orography (times g)
-    CLNAME(MASDO)=CNSDOG
-  ENDIF
-  IF (MADOU > 0) THEN
-!         First component of vector anisotropy
-    CLNAME(MADOU)='SURF.U.ANISO.DIR'
-  ENDIF
-  IF (MADOV > 0) THEN
-!         Second component of vector anisotropy
-    CLNAME(MADOV)='SURF.V.ANISO.DIR'
-  ENDIF
-  IF (MAACT > 0) THEN
-!         Land-sea mask
-    CLNAME(MAACT)=CNLSM
-  ENDIF
+  CLNAME(1:KFIELDS)=CFPVT0(1:KFIELDS)
 ENDIF
 
 !*       2.    SETUP DUMMY COMPUTATION ROWS

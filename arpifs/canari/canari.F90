@@ -10,9 +10,9 @@ SUBROUTINE CANARI
 !                           2 : historique analyse (stat)
 !  Algorithme :
 !  ----------
-!    - chargement de l'ebauche en memoire centrale
+!    - mise a jour si necessaire de l'ebauche (incremental)
 !    - initialisation des statistiques liees a l'ebauche
-!    - chargement des observations en memoire centrale
+!    - initialisation parametres relatifs aux observations
 !    - calcul des residus observes ou initialises
 !    - controle de la qualite des observations
 !    - analyse Ps, UVT, Hu, T2m, H2m, V1m, PR, CS, SST, CD
@@ -22,7 +22,6 @@ SUBROUTINE CANARI
 !      sur l'utilisation des observations
 !    - alimentation fichier historique analyse
 !    - calcul des residus analyses
-!    - recopie du fichier d'observations
 !---------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -30,23 +29,21 @@ SUBROUTINE CANARI
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCMA   , ONLY : LECFIO
-USE YOMCMBDY , ONLY : NCMOMN   ,NCMOMF
+USE YOMDB    , ONLY : MDBOMN   ,MDBOMF
 USE YOMCT0   , ONLY : NTASKS   ,LELAM    ,LCASIG   ,LMESSP   ,NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS   ,NULERR
-USE YOMCMDDR , ONLY : NCD1NUP
-USE YOMOBA   , ONLY : MOBDD1
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
 USE QAPABL   , ONLY : JP3KSE
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
-USE QACTEX   , ONLY : LAEINC   ,LAEOBS   ,LAEOMF   , &
-                    & LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
-                    & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
-                    & LAEICS   ,LAECDS   ,LAESTA   ,LAEWIO   ,LAERFO   ,&
-                    & NAEINC
+USE QACTEX   , ONLY : LAEINC   ,LAEOBS   ,LAEOMF   ,&
+                     &LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
+                     &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
+                     &LAEICS   ,LAECDS   ,LAESTA   ,LAEWIO   ,LAERFO   ,&
+                     &NAEINC
 USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,          &
-                    & LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,&
-                    & NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO
+                     &LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,&
+                     &NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QACVEG   , ONLY : LISSEW
 
@@ -74,12 +71,28 @@ LOGICAL :: LLANA
 !               x = 8 transformee de Legendre directe
 
 !---------------------------------------------------------------------------
-!  - 1 -  Initialisation des statistiques liees a l'ebauche
-!         -------------------------------------------------
+!  - 1 -  Mise a jour de l'ebauche si mode incremental
+!         --------------------------------------------
 
 IF ( LAEINC ) THEN
+
+  CALL DATE_AND_TIME (CLDAT,CLTIM)
+  ZXCPU = second()
+  WRITE(NULERR,'(A2,A1,A2,A1,A2,A27)') CLTIM(1:2),':',CLTIM(3:4), &
+       &':',CLTIM(5:6),'         Debut maj ebauche '
+
   CALL RDFPINC
+
+  CALL DATE_AND_TIME (CLDAT,CLTIM)
+  WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A17)') CLTIM(1:2),':', &
+       &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin maj ebauche '
+
+  CALL FLUSH(NULOUT)
 ENDIF
+
+!---------------------------------------------------------------------------
+!  - 2 -  Initialisation des statistiques liees a l'ebauche
+!         -------------------------------------------------
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
 ZXCPU = second()
@@ -97,21 +110,21 @@ WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A19)') CLTIM(1:2),':', &
 CALL FLUSH(NULOUT)
 
 !---------------------------------------------------------------------------
-!  - 2 -  Chargement des observations en memoire centrale
-!         -----------------------------------------------
+!  - 3 -  Initialisations supplementaires sur les observations
+!         ----------------------------------------------------
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
 ZXCPU = second()
-WRITE(NULERR,'(A2,A1,A2,A1,A2,A30)') CLTIM(1:2),':',CLTIM(3:4), &
-     &':',CLTIM(5:6),'         Debut charg. des obs.'
+WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4), &
+     &':',CLTIM(5:6),'         Initialisations sur obs.'
 
+CALL CASINO
 CALL CAMELO
-CALL CAFFAR
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
-WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A25)') CLTIM(1:2),':', &
+WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A29)') CLTIM(1:2),':', &
      &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU, &
-     &' Fin chargement des obs. '
+     &' Fin initialisation sur obs. '
 
 IF ( LAVOLO ) THEN
   CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
@@ -121,16 +134,17 @@ ENDIF
 CALL FLUSH(NULOUT)
 
 !---------------------------------------------------------------------------
-!  - 3 -  Initialisations necessaires aux differentes analyses
+!  - 4 -  Initialisations necessaires aux differentes analyses
 !         ----------------------------------------------------
 
-!  - 3.2 -  Initialisation des tableaux de calculs des statistiques imprimees
+!  - 4.1 -  Initialisation des tableaux de calculs des statistiques imprimees
 
 CALL CA0DGU
 
-!  - 3.3 -  Lecture increments pour lissage champs de surface
+!  - 4.2 -  Lecture increments pour lissage champs de surface
 
 IF ( LAEICS ) THEN
+  CALL CAVEGI
   CALL UPDTIM (0,_ZERO_,_ZERO_,.FALSE.)
   IF ( LISSEW ) THEN
     IF ( LMESSP ) THEN
@@ -141,38 +155,29 @@ IF ( LAEICS ) THEN
   ENDIF
 ENDIF
 
-!  - 3.4 -  Fabrication du champ de rappel climatologique de SST
+!  - 4.3 -  Fabrication du champ de rappel climatologique de SST
 
 CALL CACLSST
 
 !---------------------------------------------------------------------------
-!  - 4 -  Premier calcul des residus (avec toutes les interpolations)
+!  - 5 -  Premier calcul des residus (avec toutes les interpolations)
 !         -----------------------------------------------------------
 
-ICMOMF = NCMOMF
 IF ( LAEOMF ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
        &':',CLTIM(5:6),'         1er calcul des residus '
 
-  IF ( NAEINC == 2 ) THEN
-    NCMOMF = NCMOMN
-  ENDIF
-  NRESECR = NCMOMF
+  NRESECR = 1
+  IF ( NAEINC == 2 ) NRESECR = 2
 
   LRESCPL = .TRUE.
   LCASIG  = .TRUE.
 
   CALL CADAVR
 
-! mise a jour des obs en copie sur d'autres processeurs et des obs de mon halo
-  IF ( LMESSP .AND. NPROC > 1 .AND. LECFIO ) CALL CAUPDO(1)
-
-  IF ( NAEINC == 1 ) THEN
-    MOBDD1(NCD1NUP) = 0
-    CALL CAIFC1
-  ENDIF
+  IF ( NAEINC == 1 ) CALL CAIFC1
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A24)') CLTIM(1:2),':', &
@@ -187,7 +192,7 @@ IF ( LAEOMF ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 5 -  Allocation tableaux de travail pour checking et analyse.
+!  - 6 -  Allocation tableaux de travail pour checking et analyse.
 !         -------------------------------------------------------
 
 LLANA = LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR. &
@@ -210,10 +215,10 @@ IF ( LAECHK .OR. LLANA ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 6 -  Controle de la qualite des observations
+!  - 7 -  Controle de la qualite des observations
 !         ---------------------------------------
 
-!  - 6.1 -  Controle de coherence spatiale
+!  - 7.1 -  Controle de coherence spatiale
 
 IF ( LAECHK ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -221,9 +226,9 @@ IF ( LAECHK ) THEN
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
        &':',CLTIM(5:6),'         Debut controle qualite '
 
-  WRITE (NULOUT,602)
+  WRITE (NULOUT,702)
   CALL CAVODK
-  WRITE (NULOUT,603)
+  WRITE (NULOUT,703)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A22)') CLTIM(1:2),':', &
@@ -231,18 +236,14 @@ IF ( LAECHK ) THEN
        &' Fin controle qualite '
 
 ELSE
-  WRITE (NULOUT,601)
+  WRITE (NULOUT,701)
 ENDIF
 
-!  - 6.2 -  Synthese des codes qualite
+!  - 7.2 -  Synthese des codes qualite
 
 CALL CANTIK
 
-!  - 6.3 -  Mise a jour des obs si necessaire
-
-IF ( LMESSP .AND. NPROC > 1 .AND. LECFIO .AND. LLANA ) CALL CAUPDO(3)
-
-!  - 6.4 -  Impressions
+!  - 7.3 -  Impressions
 
 IF ( LAVOCQ ) THEN
   CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
@@ -251,20 +252,20 @@ ENDIF
 
 CALL FLUSH(NULOUT)
 
-601 FORMAT(/,/,3X,'**********************************',/, &
+701 FORMAT(/,/,3X,'**********************************',/, &
           &    3X,'*   pas de controle de qualite   *',/, &
           &    3X,'**********************************')
 
-602 FORMAT(/,/,3X,'************************************',/, &
+702 FORMAT(/,/,3X,'************************************',/, &
           &    3X,'*   debut du controle de qualite   *',/, &
           &    3X,'************************************',/)
 
-603 FORMAT(/,3X,'**********************************',/, &
+703 FORMAT(/,3X,'**********************************',/, &
           &  3X,'*   fin du controle de qualite   *',/, &
           &  3X,'**********************************')
 
 !---------------------------------------------------------------------------
-!  - 7 -  Analyses
+!  - 8 -  Analyses
 !         --------
 
 IF ( LLANA ) THEN
@@ -273,7 +274,7 @@ IF ( LLANA ) THEN
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4), &
        &':',CLTIM(5:6),'         Debut analyses '
 
-  WRITE (NULOUT,701)
+  WRITE (NULOUT,801)
   ALLOCATE(RCATSL(NPROMA,NFLEVG,NTASKS))
   WRITE(NULOUT,9990) 'RCATSL    ', SIZE(RCATSL ), SHAPE(RCATSL )
   ALLOCATE(RCARES(NPROMA,NFLEVG,NTASKS))
@@ -292,16 +293,6 @@ IF ( LLANA ) THEN
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A18)') CLTIM(1:2),':', &
        &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin analyses !!! '
 
-! Les obs de mon halo ont peut etre ete utilisees et modifiees (NCMFLG)
-! il faut faire la mise a jour sur les processeurs qui les possedent.
-! Reciproquement, les obs que possede mon proc (hormis le halo) ont peut
-! etre ete touchees par d'autres proc: il faut en faire la mise a jour.
-! De meme, le tableau MUTILW doit etre mis a jour en prenant en compte
-! le nb de fois que les obs de mon halo ont ete utilisees pour mes analyses
-! et en le reportant vers le MUTILW du proc qui possede ces obs.
-
-  IF ( LMESSP .AND. NPROC > 1 .AND. LECFIO ) CALL CAUPDO(2)
-
   WRITE(NULOUT,*) '     '
   CALL CAIDGU
 
@@ -312,7 +303,7 @@ IF ( LLANA ) THEN
 
   CALL FLUSH(NULOUT)
 
-  WRITE (NULOUT,702)
+  WRITE (NULOUT,802)
   DEALLOCATE(RCATSL)
   DEALLOCATE(RCARES)
   DEALLOCATE(RCASIG)
@@ -322,16 +313,16 @@ IF (ALLOCATED(NINSELG)) DEALLOCATE(NINSELG)
 IF (ALLOCATED(NIASELG)) DEALLOCATE(NIASELG)
 IF (ALLOCATED(RZDSELG)) DEALLOCATE(RZDSELG)
 
-701 FORMAT(/,3X,'**********************',/, &
+801 FORMAT(/,3X,'**********************',/, &
           &  3X,'*   debut analyses   *',/, &
           &  3X,'**********************',/)
 
-702 FORMAT(3X,'********************',/, &
+802 FORMAT(3X,'********************',/, &
           &3X,'*   fin analyses   *',/, &
           &3X,'********************',/)
 
 !---------------------------------------------------------------------------
-!  - 8 -  Ecriture du fichier analyse
+!  - 9 -  Ecriture du fichier analyse
 !         ---------------------------
 
 IF ( LAEWIO ) THEN
@@ -343,9 +334,9 @@ ELSE
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 9 -  Statistiques sur l'utilisation des observations
-!         et gestion des ecart-types d'erreur d'analyse
-!         -----------------------------------------------
+!  - 10 -  Statistiques sur l'utilisation des observations
+!          et gestion des ecart-types d'erreur d'analyse
+!          -----------------------------------------------
 
 IF ( LLANA ) THEN
   CALL CAVIAR(4)
@@ -367,7 +358,7 @@ IF ( LAESTA ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 10 -  Gestion des increments de lissage des champs de surface
+!  - 11 -  Gestion des increments de lissage des champs de surface
 !          -------------------------------------------------------
 
 IF ( LAEICS .AND. LISSEW ) THEN
@@ -379,7 +370,7 @@ IF ( LAEICS .AND. LISSEW ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 11 -  Second calcul des residus 
+!  - 12 -  Second calcul des residus 
 !          -------------------------
 
 IF ( LAEOMN ) THEN
@@ -388,7 +379,7 @@ IF ( LAEOMN ) THEN
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
        &':',CLTIM(5:6),'         Debut residus analyses '
 
-  NRESECR = NCMOMN
+  NRESECR = 2
   LRESCPL = .NOT.LAEOMF
   LCASIG  = .NOT.LAEOMF
   CALL CADAVR
@@ -401,7 +392,7 @@ IF ( LAEOMN ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 12 -  Visualisation des obs. en fin d'analyse
+!  - 13 -  Visualisation des obs. en fin d'analyse
 !          ---------------------------------------
 
 IF ( LAVISO ) THEN
@@ -409,14 +400,6 @@ IF ( LAVISO ) THEN
               & NBPLVO , NBSTVO , NINDVO )
   CALL FLUSH(NULOUT)
 ENDIF
-
-!---------------------------------------------------------------------------
-!  - 13 -  Recopie des tableaux d'observations
-!          -----------------------------------
-
-NCMOMF=ICMOMF
-IF ( LAERFO .AND. LAEOBS .AND. LECFIO ) CALL CARCFO
-CALL FLUSH(NULOUT)
 
 !---------------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

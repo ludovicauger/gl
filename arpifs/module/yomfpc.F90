@@ -96,12 +96,6 @@ SAVE
 !     LFPCFR  : .TRUE. if pp of cloud fraction is reqested
 !     LFPO3   : .TRUE. if pp of ozone mixing ratio is requested
 
-!     LFPGPQ : .TRUE. to compute gridpoint humidity rather than spectral
-!     LFPGPL : .TRUE. to compute gridpoint liquid water rather than spectral
-!     LFPGPI : .TRUE. to compute gridpoint ice rather than spectral
-!     LFPGPA : .TRUE. to compute gridpoint cloud fraction rather than spectral
-!     LFPGPO3: .TRUE. to compute gridpoint ozone rather than spectral
-
 !     LFPLOSP: .TRUE. = Fill Ps array with Ps or Log(Ps), according to NLOSP ; 
 !                       Fill Log(Ps) array always with Log(Ps)
 !              .FALSE.= Fill Ps array always with Ps ;
@@ -174,7 +168,11 @@ SAVE
 !               .T. => month of the file
 !     NFPINCR : Bogussing indicator ; =0 for no bogussing ; =1 for bogussing
 !     LFPLAKE : .T. to overwrite created lakes or islands by climatology data.
-!     NFPWIDMAX : Max. width for interpolation buffers
+!     NFPCAPE : Kind of computation for CAPE & CIN : 
+!               1 => from bottom model layer
+!               2 => from the most unstable layer
+!               3 => from mto standart height (2 meters) as recomputed values
+!               4 => from mto standart height (2 meters) out of fluxes (for analysis)
 
 CHARACTER*(JPOSDIR) CFPDIR
 CHARACTER*5 CFPFMT
@@ -245,6 +243,7 @@ INTEGER_M :: NFPLNPR
 INTEGER_M :: NFPINCR
 INTEGER_M :: NFPINDYN
 INTEGER_M :: NFPINPHY
+INTEGER_M :: NFPCAPE
 REAL_B :: WSXI
 REAL_B :: WDXI
 REAL_B :: WSXO
@@ -283,13 +282,7 @@ LOGICAL LFPWAT
 LOGICAL LFPICE
 LOGICAL LFPCFR
 LOGICAL LFPO3
-LOGICAL LFPGPQ
-LOGICAL LFPGPL
-LOGICAL LFPGPI
-LOGICAL LFPGPA
-LOGICAL LFPGPO3
 LOGICAL LFPRUBC
-INTEGER_M :: NFPWIDMAX
 LOGICAL LFPLOSP
 LOGICAL LFPRH100
 LOGICAL LFPLAKE

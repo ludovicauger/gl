@@ -1,9 +1,9 @@
 SUBROUTINE CANCER
 !-----------------------------------------------------------------------
-!  DK CANCER : Verification des residus et ecriture des flags
-!  ---------
+!   CANCER : Verification des residus et ecriture des flags
+!   ------
 !  auteur        :  P. Moll 06/91
-!  modifications :  VC 07/93, Ph.C 11/93, VC 04/94, Ph.C 03/96
+!  modifications :  VC 07/93, Ph.C 11/93, VC 04/94, Ph.C 03/96, FT 09/00
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -11,23 +11,21 @@ SUBROUTINE CANCER
 USE PARDIMO  , ONLY : JPNOTP
 USE PARCMA   , ONLY : JPMXVAR
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
-USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI
-USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,&
-            &NCMBRIL  ,NCMOTP   ,NCMNLV   ,NCMLAT   ,NCMALT   ,&
-            &NCMTLA   ,NCMSTD
-USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMPPP   ,NCMPRL   ,&
-            &NCMFOE   ,NCMFGE   ,NCMFGC1  ,NCMRBPIO ,NCMRBOE
+USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBODY   ,MOBHDR   ,ROBODY   ,&
+                     &MDBOTP   ,MDBTLA   ,MDBLAT   ,MDBALT   ,MDBFGE   ,&
+                     &MDBPPP   ,MDBVNM   ,MDBPRL   ,MDBRBPIO ,MDBRBOE  ,&
+                     &MDBFLG   ,MDBFOE   ,MDBFGC1  ,MDBOMF   ,MDBOMN
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : NSYNOP
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QALORI   , ONLY : QCAOBS
 USE QACOST   , ONLY : QPOVZ
 USE QAMCOK   , ONLY : RCOEFK
 USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,&
-            &NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
+                     &NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
 USE QAVARA   , ONLY : NVXINV   ,NVMXINV
 USE YOMMP    , ONLY : MYPROC
 
@@ -39,6 +37,7 @@ INTEGER_M :: INBCLL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
 INTEGER_M :: INBCLG(JPMXVAR,JPNOTP,0:25)
 INTEGER_M :: ITOT (JPMXVAR,JPNOTP), IREJL(JPMXVAR,JPNOTP,0:1)
 INTEGER_M :: IREJG(JPMXVAR,JPNOTP,0:1)
+INTEGER_M :: INLV(NOBTOT),ITY(NOBTOT)
 REAL_B ::    ZSTRET(2)
 REAL_B ::    ZMREL (JPMXVAR,JPNOTP,2), ZMREG (JPMXVAR,JPNOTP,2)
 LOGICAL LLTYP(JPNOTP)
@@ -46,22 +45,18 @@ CHARACTER*32 CLNOM(JPMXVAR)
 INTEGER_M , DIMENSION(:,:), ALLOCATABLE :: ICODW
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADO, IADW, IADWB, IADWEC, IBAD, IBPCEBA,&
-             &IBPFINA, ICMBLN, ICMHLN, ICQF, ICQF1, ICQF1O, &
-             &ICQF2, ICQF2O, ICQF3, ICQF4, ICQFB, IDIM, &
-             &IFLAG, IFLG, IFLGB, IFLGEC, IFLGLNB, IFLGLU, &
-             &IHALO, ILEN, ILENF, ILFW, ILN, ILRIW, INLV, &
-             &INM, INMB, INMS, INOW, IRG, IRLN, ISTD, ITASK, &
-             &ITY, IVNM, IVNMB, IVNMEC, IWAG, IXNLV, J, &
-             &JJ, JNM, JO, JOBS, JTY, JW, JWB
+INTEGER_M :: IADW, IADWB, IADWEC, IBAD, IBODY, INBODY, IBPCEBA, IRET, INFO, &
+            &IBPFINA, ICQF, ICQF1, ICQF1O, &
+            &ICQF2, ICQF2O, ICQF3, ICQF4, ICQFB, IDIM, &
+            &IFLAG, IFLG, IFLGB, IFLGEC, IFLGLNB, IFLGLU, &
+            &ILEN, ILENF, ILN, INM, INMB, INMS, INOW, IRG, ITASK, &
+            &IVNM, IVNMB, IVNMEC, IWAG, IXNLV, IRESECR, &
+            &JJ, JNM, JOBS, JTY, JW, JWB
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB,&
-          &ZPRES, ZPRESB, ZPRH, ZPRM, ZRES, ZRG, ZSIGG, &
-          &ZSIGO
+         &ZPRES, ZPRESB, ZPRH, ZPRM, ZRES, ZRG, ZSIGG, ZSIGO
 
-
-#include "fcobs.h"
 #include "qastat.h"
 #include "qabitu.h"
 
@@ -104,13 +99,26 @@ LLTYP(:) = .FALSE.
 ! On n'est pas en multi-taches, donc ITASK doit valoir 1.
 ITASK = 1
 
+CALL NGETDB('CANCER', 0, IRET, INFO, 0, -1, -1, -1, -1, -1)
+
+IF (IRET /= NOBTOT) THEN
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM NGETDB'')')
+  WRITE(NULERR,*)' Expecting ',NOBTOT,', but got =',IRET
+  CALL ABORTDB('CANCER', 'INCONSISTENCIES FROM NGETDB', IRET)
+ENDIF
+
+IF (NRESECR == 1) THEN
+  IRESECR=MDBOMF
+ELSE
+  IRESECR=MDBOMN
+ENDIF
+
 !  dimensionnement de ICODW
-IXNLV = 1
-DO JO=1,NOBTOT
-  IADO  = MOBPNT(JO)
-  INLV  = INTREA(ROBSAR(IADO+NCMNLV))
-  IXNLV = MAX( INLV , IXNLV )
+DO JOBS = 1,NOBTOT
+  INLV(JOBS) = MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
+  ITY(JOBS) = MOBHDR(JOBS,MDBOTP)
 ENDDO
+IXNLV = MAXVAL(INLV(1:NOBTOT))
 
 ALLOCATE (ICODW(NOBTOT,IXNLV))
 ICODW(:,:) = 0
@@ -123,52 +131,40 @@ ICODW(:,:) = 0
 
 DO JOBS = 1 , NOBTOT
 
-  IADO = MOBPNT(JOBS)
-  IF ( LELAM .AND. ROBSAR(IADO+NCMTLA) == RMDI ) CYCLE
+  IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
 
-!  retrait du halo nec dans le cas distribue
-  IF ( LMESSP.AND.(NPROC > 1) ) THEN
-    ISTD = INTREA(ROBSAR(IADO+NCMSTD))
-    IHALO = KBITLU(ISTD,9,1)
-    IF (IHALO == 1) CYCLE
-  ENDIF
-
-  IRLN      = INTREA(ROBSAR(IADO+NCMRLN))
-  ITY       = INTREA(ROBSAR(IADO+NCMOTP))
-  ILFW      = INTREA(ROBSAR(IADO+NCMBFL))
-  ILRIW     = INTREA(ROBSAR(IADO+NCMBRIL))
-  ICMHLN    = INTREA(ROBSAR(IADO+NCMHLN))
-  ICMBLN    = INTREA(ROBSAR(IADO+NCMBLN))
-  ZALT      = ROBSAR(IADO+NCMALT)
-  ZLAT      = ROBSAR(IADO+NCMLAT)
+  ZALT      = ROBHDR(JOBS,MDBALT)
+  ZLAT      = ROBHDR(JOBS,MDBLAT)
   ZSTRET(1) = QCAOBS(1,JOBS)
   ZSTRET(2) = QCAOBS(2,JOBS)
   INOW      = 0
 
 !  - 2.2 -  Boucle sur les wagons
 
-  DO JW = IADO+ICMHLN , IADO+IRLN-1 , ICMBLN
+  INBODY = MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
+  DO JW = 1,INBODY
 
+    IBODY = MLNKH2B(JOBS)+(JW-1)
     IWAG  = IWAG + 1
     INOW  = INOW + 1
-    ZSIGG = ROBSAR(JW+NCMFGE)
-    ZPRH  = ROBSAR(JW+NCMPPP)
+    ZSIGG = ROBODY(IBODY,MDBFGE)
+    ZPRH  = ROBODY(IBODY,MDBPPP)
     ZPRM  = ZPRH
 
-!  recuperation du residu (NCMOMF ou NCMOMN)
+!  recuperation du residu (MDBOMF ou MDBOMN)
 !  -----------------------------------------
-    ZRES  = ROBSAR(JW+NRESECR)
-    IVNM  = INTREA(ROBSAR(JW+NCMVNM))
+    ZRES  = ROBODY(IBODY,IRESECR)
+    IVNM  = MOBODY(IBODY,MDBVNM)
     INM   = NVMXINV(IVNM)
     IF ( INM < 0.OR. INM > JPMXVAR ) CALL ABOR1('CANCER')
     INMS  = NVXINV(IVNM)
     IBAD  = 0
     IF (IVNM == NVNUMB( 1).OR.IVNM == NVNUMB( 2).OR.&
-     &IVNM == NVNUMB(56).OR.IVNM == NVNUMB(57)) ICODW(JOBS,INOW)=1
+       &IVNM == NVNUMB(56).OR.IVNM == NVNUMB(57)) ICODW(JOBS,INOW)=1
 
 !  elimination des parametres visiblement mauvais
 !  ----------------------------------------------
-    IF (ITY == NSYNOP .AND. ZALT > 8807._JPRB) IBAD = 1
+    IF (ITY(JOBS) == NSYNOP .AND. ZALT > 8807._JPRB) IBAD = 1
     IF (ABS(ZRES) >= 99999._JPRB) IBAD = 1
 
 !  traitement d'une donnee de couche
@@ -176,11 +172,11 @@ DO JOBS = 1 , NOBTOT
     IF ( IVNM == NVNUMB(4) .OR. IVNM == NVNUMB(58) ) THEN
 
       IF ( IVNM == NVNUMB(4) ) THEN
-        ZPRB = EXP( ROBSAR(JW+NCMPRL) )
+        ZPRB = EXP( ROBODY(IBODY,MDBPRL) )
         ZPRM = LOG( (ZPRB+ZPRH)*_HALF_ )
       ELSEIF ( IVNM == NVNUMB(58) ) THEN
-        ZPRB = ROBSAR(JW+NCMPRL)
-        ZPRM = ROBSAR(JW+ILFW+ILRIW+NCMRBPIO)
+        ZPRB = ROBODY(IBODY,MDBPRL)
+        ZPRM = ROBODY(IBODY,MDBRBPIO)
       ENDIF
 
       CALL CAINSU(ZLAT,ZPRM,ZSTRET,1,ITASK)
@@ -193,18 +189,18 @@ DO JOBS = 1 , NOBTOT
         ZCORVE = _ONE_/(_ONE_+ZKZ*LOG(ZPRB/ZPRH)**2)
 
         IF ( IVNM == NVNUMB(4) ) THEN
-          ZSIGG = SQRT(ROBSAR(JW+NCMFGE)**2 +&
-           &ROBSAR(JW+ILFW+ILRIW+NCMRBOE)**2 -&
-           &_TWO_*ROBSAR(JW+NCMFGE)*&
-           &ROBSAR(JW+ILFW+ILRIW+NCMRBOE)*ZCORVE)
+          ZSIGG = SQRT(ROBODY(IBODY,MDBFGE)**2 +&
+                      &ROBODY(IBODY,MDBRBOE)**2 -&
+                      &_TWO_*ROBODY(IBODY,MDBFGE)*&
+                      &ROBODY(IBODY,MDBRBOE)*ZCORVE)
         ELSEIF ( IVNM == NVNUMB(58) ) THEN
           IF ( LRESCPL ) THEN
-            ROBSAR(JW+NCMFGE) = _HALF_ *&
-             &SQRT(ROBSAR(JW+NCMFGE)**2 +&
-             &ROBSAR(JW+ILFW+ILRIW+NCMRBOE)**2 +&
-             &_TWO_*ROBSAR(JW+NCMFGE)*&
-             &ROBSAR(JW+ILFW+ILRIW+NCMRBOE)*ZCORVE)
-            ZSIGG = ROBSAR(JW+NCMFGE)
+            ROBODY(IBODY,MDBFGE) = _HALF_ *&
+                            &SQRT(ROBODY(IBODY,MDBFGE)**2 +&
+                                 &ROBODY(IBODY,MDBRBOE)**2 +&
+                                 &_TWO_*ROBODY(IBODY,MDBFGE)*&
+                                 &ROBODY(IBODY,MDBRBOE)*ZCORVE)
+            ZSIGG = ROBODY(IBODY,MDBFGE)
           ENDIF
         ENDIF
       ENDIF
@@ -213,31 +209,31 @@ DO JOBS = 1 , NOBTOT
 
 !  recherche des parametres sur liste noire
 !  ----------------------------------------
-    IFLG = INTREA(ROBSAR(JW+NCMFLG))
+    IFLG = ROBODY(IBODY,MDBFLG)
     IFLGLNB = KBITLU(IFLG,NCLNIN,ILEN)
 
 !  repartition des observations par classe
 !  ---------------------------------------
     IF ( IBAD == 0 ) THEN
-      ZSIGO = ROBSAR(JW+NCMFOE)
+      ZSIGO = ROBODY(IBODY,MDBFOE)
       ZDEN2 = ZSIGO**2 + ZSIGG**2
       ZRG = ABS(ZRES) / SQRT(ZDEN2)
       IF ( IFLGLNB == 1 ) THEN
         IRG = 25
       ELSE
         IRG = MIN(22,INT(5._JPRB*ZRG))
-        ZMREL(INM,ITY,1) = ZMREL(INM,ITY,1) + ZRES
-        ZMREL(INM,ITY,2) = ZMREL(INM,ITY,2) + ZRES**2
+        ZMREL(INM,ITY(JOBS),1) = ZMREL(INM,ITY(JOBS),1) + ZRES
+        ZMREL(INM,ITY(JOBS),2) = ZMREL(INM,ITY(JOBS),2) + ZRES**2
       ENDIF
     ELSE
       ZRG = _ZERO_
       IRG = 23 + IFLGLNB
     ENDIF
 
-    INBCLL(INM,ITY,IRG) = INBCLL(INM,ITY,IRG) + 1
+    INBCLL(INM,ITY(JOBS),IRG) = INBCLL(INM,ITY(JOBS),IRG) + 1
 
-    IF ( ZRG >= RCOEFK(ITY,INMS) )&
-     &IREJL(INM,ITY,IFLGLNB) = IREJL(INM,ITY,IFLGLNB)+1
+    IF ( ZRG >= RCOEFK(ITY(JOBS),INMS) )&
+     &IREJL(INM,ITY(JOBS),IFLGLNB) = IREJL(INM,ITY(JOBS),IFLGLNB)+1
 
 !  ecriture des flags de rejet
 !  ---------------------------
@@ -255,10 +251,10 @@ DO JOBS = 1 , NOBTOT
       IF ( IBAD /= 0 ) THEN
         IBPCEBA = NCQEIN
         IBPFINA = NCQFIN
-      ELSEIF ( ZRG >= RCOEFK(ITY,INMS) ) THEN
+      ELSEIF ( ZRG >= RCOEFK(ITY(JOBS),INMS) ) THEN
         IBPCEBA = NCQEPI
         IBPFINA = NCQFPI
-      ELSEIF ( ZRG >= 0.7_JPRB*RCOEFK(ITY,INMS) ) THEN
+      ELSEIF ( ZRG >= 0.7_JPRB*RCOEFK(ITY(JOBS),INMS) ) THEN
         IBPCEBA = NCQEPC
         IBPFINA = NCQFCO
       ELSE
@@ -272,8 +268,8 @@ DO JOBS = 1 , NOBTOT
       IFLG  = KBIT1OU0(IFLG,IFLAG,IBPCEBA)
       IFLG  = KBIT1OU0(IFLG,IFLAG,IBPFINA)
 
-      ROBSAR(JW+NCMFLG)  = REAINT(IFLG)
-      ROBSAR(JW+NCMFGC1) = ZRG
+      MOBODY(IBODY,MDBFLG)  = IFLG
+      ROBODY(IBODY,MDBFGC1) = ZRG
     ENDIF
 
   ENDDO
@@ -305,36 +301,23 @@ IF ( .NOT.LRESCPL ) GOTO 400
 !       -------------------------------------------------
 
 DO JOBS = 1 , NOBTOT
-  IADO   = MOBPNT(JOBS)
-  IF ( LELAM .AND. ROBSAR(IADO+NCMTLA) == RMDI ) CYCLE
+  IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
 
-!  Retrait du halo nec dans le cas distribue
-  IF ( LMESSP.AND.(NPROC > 1) ) THEN
-    ISTD = INTREA(ROBSAR(IADO+NCMSTD))
-    IHALO = KBITLU(ISTD,9,1)
-    IF (IHALO == 1) CYCLE
-  ENDIF
-
-  ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
-  ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
-  ITY    = INTREA(ROBSAR(IADO+NCMOTP))
-  INLV   = INTREA(ROBSAR(IADO+NCMNLV))
-
-  DO JW = 1 , INLV-1
+  DO JW = 1 , INLV(JOBS)-1
     IF ( ICODW(JOBS,JW) == 0 ) CYCLE
-    IADW  = IADO + ICMHLN + (JW-1)*ICMBLN
-    IFLG  = INTREA(ROBSAR(IADW+NCMFLG))
+    IADW  = MLNKH2B(JOBS)+(JW-1)
+    IFLG  = MOBODY(IADW,MDBFLG)
     ICQF  = KBITLU(IFLG,1,ILENF)
-    ZPRES = ROBSAR(IADW+NCMPPP)
+    ZPRES = ROBODY(IADW,MDBPPP)
 
-    DO JWB = JW+1 , INLV
+    DO JWB = JW+1 , INLV(JOBS)
       IF ( ICODW(JOBS,JWB) == 0 ) CYCLE
-      IADWB  = IADO + ICMHLN + (JWB-1)*ICMBLN
-      ZPRESB = ROBSAR(IADWB+NCMPPP)
+      IADWB  = MLNKH2B(JOBS)+(JWB-1)
+      ZPRESB = ROBODY(IADWB,MDBPPP)
 
       IF ( ZPRES == ZPRESB ) THEN
-        IVNMB = INTREA(ROBSAR(IADWB+NCMVNM))
-        IFLGB = INTREA(ROBSAR(IADWB+NCMFLG))
+        IVNMB = MOBODY(IADWB,MDBVNM)
+        IFLGB = MOBODY(IADWB,MDBFLG)
         ICQFB = KBITLU(IFLG,1,ILENF)
         IF ( ICQF == ICQFB ) THEN
           CYCLE
@@ -359,11 +342,11 @@ DO JOBS = 1 , NOBTOT
         IFLGEC = KBIT1OU0(IFLGEC,ICQF2,2)
         IFLGEC = KBIT1OU0(IFLGEC,ICQF3,3)
         IFLGEC = KBIT1OU0(IFLGEC,ICQF4,4)
-        ROBSAR(IADWEC+NCMFLG) = REAINT(IFLGEC)
+        MOBODY(IADWEC,MDBFLG) = IFLGEC
         IF ( ICQF1O+ICQF2O == 0 ) THEN
           IFLGLNB = KBITLU(IFLGB,NCLNIN,ILEN)
           INMB    = NVMXINV(IVNMEC)
-          IREJL(INMB,ITY,IFLGLNB) = IREJL(INMB,ITY,IFLGLNB) + 1
+          IREJL(INMB,ITY(JOBS),IFLGLNB) = IREJL(INMB,ITY(JOBS),IFLGLNB) + 1
         ENDIF
       ENDIF
     ENDDO
@@ -392,7 +375,7 @@ IF (MYPROC == 1) THEN
     DO JNM = 1 , JPMXVAR
       IF ( ITOT(JNM,JTY ) == 0) CYCLE
       WRITE (NULOUT,'(A32,/)') CLNOM(JNM)
-      WRITE (NULOUT,421) (REAL(J,JPRB)/100._JPRB, J=20,440,20)
+      WRITE (NULOUT,421) (REAL(JJ,JPRB)/100._JPRB, JJ=20,440,20)
       WRITE (NULOUT,420) (INBCLG(JNM,JTY,JJ), JJ=0,21)
       WRITE (NULOUT,421) (100._JPRB*REAL(INBCLG(JNM,JTY,JJ),JPRB)/&
        &MAX(_ONE_,REAL(ICUMCL(JNM,JTY,22),JPRB)), JJ=0,21)
@@ -434,23 +417,31 @@ IF (MYPROC == 1) THEN
   ENDDO
 
   WRITE (NULOUT,416)
-  call flush(nulout)
+  CALL FLUSH(NULOUT)
 
 ENDIF
 
 DEALLOCATE(ICODW)
 
-!  formats
-!  -------
+!-----------------------------------------------------------------------
+!  - 5 - Mise a jour ODB.
+!        ---------------
+
+CALL NPUTDB('CANCER', 0, IRET, INFO, 0)
+
+!-----------------------------------------------------------------------
+!  - 6 - Formats.
+!        -------
+
 411 FORMAT(/,'   ******************************************',/,&
-         &'   * Impression des diagnostics des residus *',/,&
-         &'   ******************************************',//,&
-         &' nombre total de wagons : ',I8,/)
+          &'   * Impression des diagnostics des residus *',/,&
+          &'   ******************************************',//,&
+          &' nombre total de wagons : ',I8,/)
 412 FORMAT(/,12X,'Type d''observations numero ',I2,/)
 413 FORMAT(1X)
 414 FORMAT(/,' Statistiques supplementaires ',/,1X,28('-'))
 416 FORMAT(/' Fin de l''impression des statistiques supplementaires',&
-       &' de CANCER ',/,1X,62('-'),//)
+          &' de CANCER ',/,1X,62('-'),//)
 417 FORMAT(2X,A32,A11,F8.3,A9,F8.3,A2,I5.5,A1)
 419 FORMAT(1X,A,I4,A,F5.1,A,I4,A,F5.1,A,I4,A,I4,A,I4,A,F5.1,A)
 420 FORMAT(22(1X,I5))

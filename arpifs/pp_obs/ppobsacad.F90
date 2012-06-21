@@ -58,10 +58,12 @@ SUBROUTINE PPOBSACAD(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PZ0SC,&
 !     F.Bouyssel  98-11-25 : Simplified ro run with PREINTS
 !     P.Moll      99-08-03 : implementation in cy21t1  
 !     P. Moll     99/10/15 : Put Apache and ACHMT in cy22 (for MF)
+!     W.Sadiki    00/11/10 : modif pour appels odb
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
+USE YOMDB    , ONLY : MOBHDR   ,MDB_abnob_AT_index
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LCANARI
@@ -70,7 +72,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 USE YOMMVO   , ONLY : LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
                      &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ
 USE YOMOBA   , ONLY : MAPOMM
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET 
 USE YOMCTOBS , ONLY : ECLSMA   ,ECVEGE   ,ECARG    ,ECSAB    ,ECHV     ,ECZ0H
 USE YOMGEM   , ONLY : VC       ,VDELB
 USE YOMPHY1  , ONLY : EWFC     ,GWFC
@@ -186,7 +188,7 @@ LLDZ0H= LSOLV .AND. NVCLIV >= 8
 ! Calculs preliminaires pour le schema sol-vegetation (WFC,HV)
 IF ( LSOLV ) THEN
   DO JROF = 1 , ILEN
-    IABNOB = MABNOB(JROF,KSET)
+    IABNOB = MOBHDR(JROF,MDB_abnob_AT_index)
     ZARG(JROF) = ECARG(IABNOB)
     ZHV5(JROF)  = ECHV (IABNOB)
     IF (LLDZ0H) ZZ0H(JROF) = ECZ0H(IABNOB)

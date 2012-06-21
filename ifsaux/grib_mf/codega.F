@@ -1438,20 +1438,23 @@ C
 C     START OF PACKED DATA
 C
       ISTPA=19+IREP*4
-      IRESTE=MOD (IOFF+40+IREP*32,KNBIT)
 C
-      IF (IRESTE.NE.0) THEN
+C Removing of the padding (06 sept 2000, not correct and useless)
 C
-        IF ( MOD (KNBIT,KBITS).EQ.0 .AND. MOD (IRESTE,8).EQ.0 .AND.
-     S       MOD (KBITS,IRESTE).NE.0 ) THEN
-C
-C        Packed data will start on a word boundary,
-C     and each packed data will be into a single word.
-C
-          ISTPA=ISTPA+IRESTE/8
-        ENDIF
-C
-      ENDIF
+C      IRESTE=MOD (IOFF+40+IREP*32,KNBIT)
+CC
+C      IF (IRESTE.NE.0) THEN
+CC
+C        IF ( MOD (KNBIT,KBITS).EQ.0 .AND. MOD (IRESTE,8).EQ.0 .AND.
+C     S       MOD (KBITS,IRESTE).NE.0 ) THEN
+CC
+CC        Packed data will start on a word boundary,
+CC     and each packed data will be into a single word.
+CC
+C          ISTPA=ISTPA+IRESTE/8
+C        ENDIF
+CC
+C      ENDIF
 C
       ILSTPA=ISTPA
       CALL SBYTE_MF (KGRIB(KWORD),ILSTPA,IOFF,16)

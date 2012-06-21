@@ -105,7 +105,7 @@ USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,&
             &         MLNKH2B  ,&
             &         MDBOTP   ,MDBOCH   ,MDBSID   ,MDBLAT   ,&
             &         MDBRST   ,MDBREV1  ,MDBVNM   ,MDBVCO   ,&
-            &         MDBESQN  ,MDBPPP   ,MDBVAR   ,MDBOMF   ,&
+            &         MDBPPP   ,MDBVAR   ,MDBOMF   ,&
             &         MDBFOE   ,MDBFGE   ,MDBDSTA  ,MDBDEV1  ,&
             &         MDBFLG   ,MDB_abnob_AT_index
 

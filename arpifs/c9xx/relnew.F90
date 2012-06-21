@@ -7,7 +7,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
            &NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NFLEV    ,&
            &NSMAX    ,NSEFRE   ,NSPEC2
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NQUAD    ,LELAM
+USE YOMCT0   , ONLY : NQUAD    ,LELAM    ,LMESSP
 USE YOMCST   , ONLY : RG
 USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,&
            &VBH      ,NBDYSZ   ,NSTTYP   ,NHTYP    ,RMUCEN   ,&
@@ -70,6 +70,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !        no polar values and have their non polar values in elements
 !        1 to NGPTOTG.
 !     Modified by D. Giard     : 99-06-11 Cleaning, land-sea mask conversion
+!     Modified by D. Giard     : 00-09-15 message passing
 
 #endif
 
@@ -90,7 +91,7 @@ REAL_B :: ZRNM(NSPEC2),ZW(NDLON*(NDGL+2))
 CHARACTER*16 CLNOMC
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IARI, IARP, IDEB, IINF, ILONG, ILONGS, IMES,&
+INTEGER_M :: IARI, IARP, ID, IDEB, IINF, ILONG, ILONGS, IMES,&
              &INDEX1, INDEX2, INDIC, INUM, IPOSEX, IPOSEXS, &
              &IREP, IREPS, J, JJ, JS, JX, JY
 
@@ -100,6 +101,13 @@ LOGICAL :: LLFICP, LLNOTF, LLNOTFS
 !     LOCAL REAL SCALARS
 REAL_B :: ZEPS
 
+
+
+IF (LMESSP) THEN
+  ID= 1
+ELSE
+  ID= 0
+ENDIF
 
 IREP= 0
 INUM= 7
@@ -125,8 +133,8 @@ ELSE
 ! ARPEGE
   IINF=-1
   CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,NDLON,&
-   &NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
-   &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
+            &NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
+            &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
   IF (LLFICP) IDEB= NLOEN(1)
 ENDIF
 
@@ -156,7 +164,7 @@ IF (LELAM) THEN
       DO JY=NDGUN,NDGUX
         DO JX=NDLUN,NDLUX
           INDIC= INDIC+1
-          PZR(INDIC)= XREV(JX+NSTAGP(JY))
+          PZR(INDIC)= XREV(JX+NSTAGP(JY)-ID)
         ENDDO
       ENDDO
     ENDIF
@@ -198,7 +206,7 @@ ELSE
       DO JJ=1,NDGL
         DO J=1,NLOEN(JJ)
           INDIC=INDIC+1
-          PZR(INDIC)=XREV(J+NSTAGP(JJ))
+          PZR(INDIC)=XREV(J+NSTAGP(JJ)-ID)
         ENDDO
       ENDDO
     ENDIF
@@ -210,7 +218,7 @@ ELSE
     DO JJ=1,NDGL
       DO J=1,NLOEN(JJ)
         INDIC= INDIC+1
-        XREV(J+NSTAGP(JJ))= PZR(INDIC)
+        XREV(J+NSTAGP(JJ)-ID)= PZR(INDIC)
       ENDDO
     ENDDO
     CALL REESPE(1,1,ZRNM,XREV)
@@ -222,7 +230,7 @@ ELSE
     DO JJ=1,NDGL
       DO J=1,NLOEN(JJ)
         INDIC= INDIC+1
-        PZR(INDIC)= XREV(J+NSTAGP(JJ))
+        PZR(INDIC)= XREV(J+NSTAGP(JJ)-ID)
       ENDDO
     ENDDO
   ENDIF

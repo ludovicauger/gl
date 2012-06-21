@@ -19,6 +19,7 @@ USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,MDBREV1  ,&
 
 IMPLICIT NONE
 
+INTEGER_M :: IRET, INFO
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KO2N
@@ -26,7 +27,7 @@ INTEGER_M :: KO2N
 INTEGER_M ::   I84210(0:8)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADO, IADW, ICLN, ICLNCO, ICQE, ICQECO,&
+INTEGER_M :: ICLN, ICLNCO, ICQE, ICQECO,&
              &ICQF, ICQFCO, ICQK, ICQKCO, ICQV, ICQVCO, &
              &IDBLE, IDEV1, IDSTA, IDSTA1, IDSTA2, IDSTA3, &
              &IDSTA4, IFLG, INCLN, INCQE, INCQF, &
@@ -59,29 +60,30 @@ ENDIF
 
 !-----------------------------------------------------------------------
 
+IRET=0
+INFO=0
+CALL NGETDB('FLAGO',0,IRET,INFO,0,-1,-1,-1,-1,-1)
+
 !  - 1 -  For each observation
 !         --------------------
 
 DO JO=1,NOBTOT
-  IADO  = JO
 
-
-  IREV1 = MOBHDR(IADO,MDBREV1)
-  IRBLE = MOBHDR(IADO,MDBRBLE)
+  IREV1 = MOBHDR(JO,MDBREV1)
+  IRBLE = MOBHDR(JO,MDBRBLE)
 
 !-----------------------------------------------------------------------
 
 !  - 2 -  For each variable
 !         -----------------
 
-  DO JW= MLNKH2B(IADO),MLNKH2B(IADO+1)-1
-    IADW  = JW
+  DO JW= MLNKH2B(JO),MLNKH2B(JO+1)-1
 
 !  - 2.1 -  analysis flag (MDBFLG)
 !           ----------------------
 
     IF ( KO2N == 1 ) THEN
-      IFLG  = MOBODY(IADW,MDBFLG)
+      IFLG  = MOBODY(JW,MDBFLG)
       ICQF  = KBITLU(IFLG,ICQFCO,4)
       ICQE  = KBITLU(IFLG,ICQECO,4)
       ICQK  = KBITLU(IFLG,ICQKCO,4)
@@ -98,9 +100,9 @@ DO JO=1,NOBTOT
       IFLG  = KBITEC(IFLG,INCQK,ICQKCO)
       IFLG  = KBITEC(IFLG,INCQV,ICQVCO)
       IFLG  = KBITEC(IFLG,INCLN,ICLNCO)
-      MOBODY(IADW,MDBFLG) = IFLG
+      MOBODY(JW,MDBFLG) = IFLG
     ELSE
-      IDSTA  = MOBODY(IADW,MDBDSTA)
+      IDSTA  = MOBODY(JW,MDBDSTA)
       IDSTA1 = KBITLU(IDSTA,1,1)
       IDSTA2 = KBITLU(IDSTA,2,1)
       IDSTA3 = KBITLU(IDSTA,3,1)
@@ -117,20 +119,22 @@ DO JO=1,NOBTOT
           IFLG = KBIT1OU0(IFLG,1,1)
         ENDIF
       ENDIF
-      MOBODY(IADW,MDBFLG) = IFLG
+      MOBODY(JW,MDBFLG) = IFLG
     ENDIF
 
 !  - 2.2 -  data event first part flag (MDBDEV1)
 !           ------------------------------------
 
-    IDEV1 = MOBODY(IADW,MDBDEV1)
+    IDEV1 = MOBODY(JW,MDBDEV1)
 
 !  - 2.3 -  data black-list event (MDBDBLE)
 !           -------------------------------
 
-    IDBLE = MOBODY(IADW,MDBDBLE)
+    IDBLE = MOBODY(JW,MDBDBLE)
   ENDDO
 ENDDO
+
+CALL NPUTDB('FLAGO',0,IRET,INFO,0)
 
 !-----------------------------------------------------------------------
 

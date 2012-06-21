@@ -63,7 +63,7 @@ USE YOMOBSET , ONLY : MLNSET   ,MMXBDY
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LTARGDROP
-USE YOMDB    , ONLY : MOBODY   ,ROBODY   ,MDBESQN  ,MDBFGC1  ,&
+USE YOMDB    , ONLY : MOBODY   ,ROBODY   ,MDBFGC1  ,&
             &         MDBFGC2  ,MDBIOM0  ,MDBFLG   ,MDBDSTA  ,&
             &         MDBDEV1  ,MLNKH2B  ,MDBONM             ,&
             &         MOBHDR   ,MDB_abnob_AT_index

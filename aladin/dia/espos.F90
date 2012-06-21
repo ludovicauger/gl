@@ -3,7 +3,7 @@ SUBROUTINE ESPOS(KM)
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNZ      ,CNT      ,CNR      ,CNMSL
+USE YOMAFN   , ONLY : TFP_Z    ,TFP_T    ,TFP_HU   ,TFP_MSL
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX
 USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
@@ -55,6 +55,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 !        Checked  : 95-06-11  F90-LD
 !        Modified : 96-02-16 Andras Horanyi, reordering of spectral arrays
 !      R. El Khatib 99-12-06 Protections for 2D model
+!      R. El Khatib : 00-08-18 derived type
 !     ------------------------------------------------------------------
 #endif
 
@@ -97,13 +98,13 @@ ENDIF
 
 DO JFLD=1,NSPAFP
   IF (JFLD <= NSPAFP-(NGT0FPB-NGT03FP)) THEN
-    IF(CNAM3DS(NFLDAFP(JFLD)) == CNZ) THEN
+    IF(NFLDAFP(JFLD) == TFP_Z%ICOD) THEN
       LLBEL=LFPBEG
       IF (LFPBEG) ZB=-_HALF_*RFPBEG
-    ELSEIF (CNAM3DS(NFLDAFP(JFLD)) == CNT) THEN
+    ELSEIF (NFLDAFP(JFLD) == TFP_T%ICOD) THEN
       LLBEL=LFPBET
       IF (LFPBET) ZB=-_HALF_*RFPBET
-    ELSEIF (CNAM3DS(NFLDAFP(JFLD)) == CNR) THEN
+    ELSEIF (NFLDAFP(JFLD) == TFP_HU%ICOD) THEN
       LLBEL=LFPBEH
       IF (LFPBEH) ZB=-_HALF_*RFPBEH
     ELSE
@@ -111,7 +112,7 @@ DO JFLD=1,NSPAFP
       IF (LFPBEL) ZB=-_HALF_*RFPBEL
     ENDIF
   ELSE
-    IF (CNAM2DS(NFLDAFP(JFLD)) == CNMSL) THEN
+    IF (NFLDAFP(JFLD) == TFP_MSL%ICOD) THEN
       LLBEL=LFPBEP
       IF (LFPBEP) ZB=-_HALF_*RFPBEP
     ELSE

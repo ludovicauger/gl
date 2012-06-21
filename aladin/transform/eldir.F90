@@ -47,17 +47,17 @@ SUBROUTINE ELDIR(CDCONF,KWORK,KM,KMLOC,PLPBUF,KLENB,PBUF)
 !     Modifications.
 !     --------------
 !        Original : 91-12-06
-!        Modified  : 96-05-20  Patrick Le Moigne: rewrite transforms
+!        Modified : 96-05-20  Patrick Le Moigne: rewrite transforms
 !                              according to Arpege.
+!        Modified : 00-01-11 R.Mladek: removal of Cray IO-scheme 
+!                                      (phasing with CY23T1)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NG3D1N   ,NLED2    ,NLED5
 USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
-USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
 USE YEMDIM   , ONLY : NDGLSUR
-USE YOMCT0   , ONLY : LIOFOU1
 USE YOMFP4   , ONLY : NGT1FP
 
 
@@ -76,7 +76,7 @@ REAL_B :: ZWORK(KWORK)
 REAL_B :: ZFFT(NLED2,NDGLSUR)
 REAL_B :: ZVODI(NLED5,NDGLSUR)
 REAL_B :: PBUF(KLENB,NDGLG)
-REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: PLPBUF(1,1)
 
 CHARACTER*1 CDCONF
 
@@ -98,7 +98,7 @@ ZVODI=_ZERO_
 !*       1.    PREPARE WORK ARRAYS
 !              -------------------
 
-CALL EPRFI(CDCONF,KM,KMLOC,LIOFOU1,ZFFT,KLENB,PBUF)
+CALL EPRFI(CDCONF,KM,KMLOC,.FALSE.,ZFFT,KLENB,PBUF)
 
 !     ------------------------------------------------------------------
 

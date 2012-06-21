@@ -30,6 +30,7 @@ SUBROUTINE SUB5TO3
 !     --------------
 !        ORIGINAL : 96-10-10
 !        E. Holm  : 97-12-01 Ozone included
+!        C. Fischer:00-06-20 add mean wind for LAM
 
 
 #include "tsmbkind.h"
@@ -40,6 +41,8 @@ USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,&
             &SP5VOR   ,SP5DIV   ,SPT      ,SPQ      ,SPO3     ,&
             &SP5T     ,SP5Q     ,SP5O3
 USE YOMJG    , ONLY : LNOQ
+USE YEMSP    , ONLY : SPA1     ,SP5A1
+USE YOMCT0   , ONLY : LELAM
 
 
 IMPLICIT NONE
@@ -64,6 +67,8 @@ ENDIF
 IF(NPSP == 1) THEN
   SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) - SP5A2(:,1:NFD2D)
 ENDIF
+
+IF (LELAM) SPA1(:,:) = SPA1(:,:) - SP5A1(:,:)
 
 !     ------------------------------------------------------------------
 

@@ -75,6 +75,7 @@ USE YOMSC2   , ONLY : NLATPBF
 !    R. El Khatib : 99-12-28 remove poles rows
 !        Modified : 00-04-24 A.Bogatchev, J.Vivoda, call mpe for nproc>1 only
 !        Modified : 00-05-26 E.Sevault introduction of LMPOFF
+!    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 #endif
 
@@ -100,6 +101,8 @@ INTEGER_M :: IEND, IERR, IFLDPTR, IGL1, IGL2, ILEN, ILRECV,&
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLPROC1
 
+LOGICAL :: LLCOM
+INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 INTERFACE
 #include "extgpf.h"
@@ -185,9 +188,12 @@ ELSE
 
   ELSE
 
-!          * Fetch data ZREAL in GPPBUF. Polar values are computed in EXTGPF.
+!          * Fetch data ZREAL in GPPBUF.
 
-    CALL EXTGPF(1,GPPBUF,NFLDPTP,ISTAF,ZREAL)
+    LLCOM=.FALSE.
+    IDIMG=NGPTOTG
+    INFL=1
+    CALL EXTGPF(1,GPPBUF,NFLDPTP,ISTAF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
 
 !         First and last rows in ZREAL : 
     IGL1=1

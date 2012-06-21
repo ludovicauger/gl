@@ -20,7 +20,7 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
             &LTNEBR   ,LTNEBT   ,LTOZONE  ,LTPLUIE  ,LTPLUIS  ,&
             &LTRANEB  ,LTRADIN  ,LTSOL    ,LTSUP    ,LTTQSAT  ,&
             &LTVEG    ,LRAYLU   ,LRAYPL   ,LFGELS   ,LCVLIS   ,&
-            &LCVCAS
+            &LCVCAS   ,LVGSN
 USE YOEPHY   , ONLY : LEPHYS    ,LEAERO   ,&
             &LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
             &LEOZOC   ,LEQNGT   ,LERADC   ,LERADI   ,LERADS   ,&
@@ -120,6 +120,7 @@ USE YOMRCOEF , ONLY : LRCOEF    ,LTLADDIA ,LGLOBRAD
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified by J.M. Piriou  : 99-06-18 LCVLIS and LCVCAS
 !        Modified by J.M. Piriou  : 99-07-07 Introduce reproductibility in physics (NPHYREP).
+!        Modified by D. Giard     : 00-10-25 LVGSN (snow and vegetation)
 !     ------------------------------------------------------------------
 #endif
 
@@ -194,6 +195,7 @@ LSUCV=.FALSE.
 LSUST=.FALSE.
 LTHERMO=.FALSE.
 LVDIF=.FALSE.
+LVGSN=.FALSE.
 
 LTCOEFK=.FALSE.
 LTCVIMP=.FALSE.
@@ -589,13 +591,13 @@ WRITE(UNIT=KULOUT,FMT='('' LANALYS = '',L5,'' LCVRA = '',L5 &
      &,'' LVDIF = '',L5,'' LNEBCO = '',L5,'' LNEBT = '',L5,/&
      &,'' LRRMES = '',L5,'' LOZONE = '',L5,'' LNEBR = '',L5,/&
      &,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/&
-     &,'' LFGELS = '',L5,/&
+     &,'' LFGELS = '',L5,'' LVGSN ='',L5,/&
      &,'' LNEBN = '',L5,'' LSTRAS = '',L5,'' LSUCV = '',L5,/&
      &,'' LSUST   = '',L5,'' LGWDC  = '',L5,'' LRAYFM = '',L5 &
      &,'' LRAYFM15= '',L5,'' LRAYLU  = '',L5,'' LRAYPL = '',L5 &
      &)')&
  &LANALYS,LCVRA,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
- &LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LFGELS,&
+ &LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LFGELS,LVGSN,&
  &LNEBN,LSTRAS,LSUCV,LSUST,LGWDC,&
  &LRAYFM,LRAYFM15,LRAYLU,LRAYPL
 WRITE(UNIT=KULOUT,FMT='('' LTNEBR = '',L5,'' LTCOEFK = '',L5 &

@@ -4,7 +4,7 @@ SUBROUTINE SU4FPOS(LDPLPP,LDPLPP9,LDAGHIS,KTIME)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,&
+USE YOMAFN   , ONLY : TFP_DYNDS ,CNAMPDS  ,CNAMCDS  ,&
             &CNAMXDS  ,NBITPDS  ,NBITCDS  ,NBITXDS
 USE YOMFPC   , ONLY : CFPDOM   ,RFP3P    ,RFP3H    ,RFP3TH   ,&
             &RFP3PV   ,NRFP3S   ,NFPDOM   ,NFPPHY   ,NFPCFU   ,&
@@ -70,6 +70,7 @@ USE YOMCT0   , ONLY : NPRINTLEV
 !    R. El Khatib : 98-04-10 : simplifications
 !    D.Dent        :99-05-06 More flexible FULL-POS post-processing options
 !    D.Dent        :00-01-10 put prints under LTRACEFP switch
+!    R. El Khatib : 00-08-18 derived types
 !     ------------------------------------------------------------------
 #endif
 
@@ -248,7 +249,7 @@ IF (LTRACEFP .AND. NPRINTLEV == 2) THEN
           ILEV=NINT(RFP3P(NPFP(JLEV,JFLD))-100000._JPRB)
         ENDIF
         WRITE(NULOUT,FMT='(''P'',I3.3,A12,''/'',10(1X,A7))')&
-         &ILEV,CNAM3DS(NCPFP(JFLD)),&
+         &ILEV,TFP_DYNDS(NCPFP(JFLD))%CLNAME(1:12),&
          &(CFPDOM(NIPFP(JD,JLEV,JFLD)),JD=1,NAFPP(JLEV,JFLD))
       ENDDO
     ENDDO
@@ -256,7 +257,7 @@ IF (LTRACEFP .AND. NPRINTLEV == 2) THEN
 !        Post-processing on H levels :
     CL(1:1)='H'
     DO JFLD=1,NTFPH
-      CL(5:)=CNAM3DS(NCHFP(JFLD))
+      CL(5:)=TFP_DYNDS(NCHFP(JFLD))%CLNAME(1:12)
       DO JLEV=1,NOFPH(JFLD)
         WRITE(UNIT=CL(2:4),FMT='(I3.3)') NINT(RFP3H(NHFP(JLEV,JFLD)))
         WRITE(NULOUT,FMT='(A16,''/'',10(1X,A7))')&
@@ -266,7 +267,7 @@ IF (LTRACEFP .AND. NPRINTLEV == 2) THEN
 
     CL(1:1)='T'
     DO JFLD=1,NTFPTH
-      CL(5:)=CNAM3DS(NCTFP(JFLD))
+      CL(5:)=TFP_DYNDS(NCTFP(JFLD))%CLNAME(1:12)
       DO JLEV=1,NOFPTH(JFLD)
         WRITE(UNIT=CL(2:4),FMT='(I3.3)') NINT(RFP3TH(NTFP(JLEV,JFLD)))
         WRITE(NULOUT,FMT='(A16,''/'',10(1X,A7))')&
@@ -277,7 +278,7 @@ IF (LTRACEFP .AND. NPRINTLEV == 2) THEN
 !        Post-processing on PV levels :
     CL(1:1)='V'
     DO JFLD=1,NTFPPV
-      CL(6:)=CNAM3DS(NCVFP(JFLD))
+      CL(6:)=TFP_DYNDS(NCVFP(JFLD))%CLNAME(1:12)
       DO JLEV=1,NOFPPV(JFLD)
         ILEV=NINT(RFP3PV(NVFP(JLEV,JFLD))*1.E+09_JPRB)
         WRITE(UNIT=CL(2:5),FMT='(I4.4)') ILEV
@@ -290,7 +291,7 @@ IF (LTRACEFP .AND. NPRINTLEV == 2) THEN
     DO JFLD=1,NTFPS
       DO JLEV=1,NOFPS(JFLD)
         WRITE(NULOUT,FMT='(''S'',I3.3,A12,''/'',10(1X,A7))')&
-         &NRFP3S(NSFP(JLEV,JFLD)),CNAM3DS(NCSFP(JFLD)),&
+         &NRFP3S(NSFP(JLEV,JFLD)),TFP_DYNDS(NCSFP(JFLD))%CLNAME(1:12),&
          &(CFPDOM(NISFP(JD,JLEV,JFLD)),JD=1,NAFPS(JLEV,JFLD))
       ENDDO
     ENDDO
@@ -298,7 +299,7 @@ IF (LTRACEFP .AND. NPRINTLEV == 2) THEN
 !        Post-processing on 2D fields :
     DO JFLD=1,NOFP2F
       WRITE(NULOUT,FMT='(A16,''/'',10(1X,A7))')&
-       &CNAM2DS(NC2FP(JFLD)),(CFPDOM(NI2FP(JD,JFLD)),&
+       &TFP_DYNDS(NC2FP(JFLD))%CLNAME,(CFPDOM(NI2FP(JD,JFLD)),&
        &JD=1,NOFP2A(JFLD))
     ENDDO
 

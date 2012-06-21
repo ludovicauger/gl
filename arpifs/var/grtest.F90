@@ -55,6 +55,8 @@ SUBROUTINE GRTEST(SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX,KOUT)
 !                              do the test even if gradJ=0
 !  00-01-27 Y.Tremolet : Compute initial point inside the subroutine,
 !                        Deallocate arrays at the end.
+!  00-11-10 W.Sadiki   : ajouter condition (IBEST /= -1) lorsque (IBEST <= ITEST-2)
+!                        dans le test qualite du gradient.
 !-----------------------------------------------------------------------------
 #include "tsmbkind.h"
 
@@ -310,7 +312,8 @@ ELSE
         WRITE(KOUT,*) 'GRTEST SAYS: THE GRADIENT IS EXCELLENT.'
       ENDIF
     ENDIF
-    IF(IBEST <= ITEST-2)THEN
+!    IF(IBEST <= ITEST-2)THEN
+    IF((IBEST /= -1).AND.(IBEST <= ITEST-2))THEN
       ZTC10=ABS(ZFABUF(IBEST)-ZF0-ZABUF(IBEST)*ZDF0)/ZABUF(IBEST)
       ZTC12=ABS(ZFABUF(IBEST+2)-ZF0-ZABUF(IBEST+2)*ZDF0)/ZABUF(IBEST+2)
       IF(ZTC10/ZABUF(IBEST) <=  1.1_JPRB*ZTC12/ZABUF(IBEST+2) )THEN

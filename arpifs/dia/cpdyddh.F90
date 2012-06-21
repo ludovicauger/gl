@@ -1,99 +1,293 @@
-SUBROUTINE CPDYDDH (KPROMA,KSTART,KPROF,KFLEV,KPASS,&
+!OCL  NOEVAL
+SUBROUTINE CPDYDDH (&
 !     INPUT .
+   &KPROMA,KPROMVC,KSTART,KPROF,KFLEV,KPASS,&
    &KVDHGO, KVDHJ,&
+   &LDVERCOR,&
+   &PVCRSSAF,PVCRSSAFL,PVCRSSAFM,PVCRSSAH,PVCASRSF,PVCASRSH,&
+   &PVCWF,PVCMUSF,&
    &PSLAT, PCLAT, PLON,&
-   &PNORDL, PNORDM, PRCORI,&
+   &PNORDL, PNORDM, PRCORI, PRCORIC,&
    &PRATATH,PRATATX,&
-   &PDELP, PRR, PRTGR, PSGRTL, PSGRTM,&
-   &PCP, PAPHI, PAPHIF, PVVEL, PSDIV,&
+   &PDELP, PRDELP, PRR, PRTGR, PSGRTL, PSGRTM,&
+   &PCP, PAPHI, PAPHIF, PAPHIFL, PAPHIFM, PVVEL, PSDIV,&
    &PDIV, PDIVDP, PU, PV, PT, PQV, PKENE,&
    &PVOR, PUL, PVL,&
    &PTL, PTM, PQVL, PQVM,&
    &PRTL, PRTM, PORL, PORM, PLNPR,&
    &PSPL, PSPM, PAPRSF, PAPRS,&
    &PEVEL, POMEGA, PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
-   &PEE, PQVS, PTSFC, PRH, PNEB,&
-   &PQL,PQN,PQLL,PQLM,PQNL,PQNM,PPASS,&
+   &PQVS, PTSFC, PRH, PNEB,&
+   &PQL,PQN,PQLL,PQLM,PQNL,PQNM,PASS,&
 !     OUTPUT .
-   &PUZ, PVM, PDHCV, PENTRA, PENTRV)
+   &PUZ, PVM, PDHCV, PENTRA, PENTRV,&
+!     INPUT-TEST .
+   &CDLOCK)
 !---------------------------------------------------------------------------
 !**** *CPDYDDH*  - CALCUL DES VARIABLES ET FLUX/TENDANCES DYNAMIQUES
-!                  DIAGNOSTICS PAR DOMAINES HORIZONTAUX
+!                  DIAGNOSTICS PAR DOMAINES HORIZONTAUX (DDH)
+!
+!                  COMPUTATION OF VARIABLES AND FLUX/DYNAMICAL TENDENCIES
+!                  HORIZONTAL DOMAINS DIAGNOSTICS ("DDH" PACKAGE)
 !---------------------------------------------------------------------------
-!     BUT
-!     ---
-!       CALCULS DYNAMIQUES POUR LES DIAGNOSTIQUES DDH
-!       PRINCIPALEMENT, CALCULS DES VARIABLES DDH AZTMOSPHERIQUES
-!       A L INSTANT COURANT
-!       CALCULS DES DIVERGENCES DES FLUX HORIZONTAUX
-!       CALCULS DES FLUX VERTICAUX
-!       TERME DE CONVERSION ADIABATIQUE
+!     BUT/ PURPOSE:
+!     -------------
 
-!       TRAITEMENT DES CONDITIONS AUX LIMITES ET AUTRES MODIFICATIONS
-!       INDUITES PAR LA NON CONSERVATION DE LA MASSE SI
-!                        NDPSFI = 1
-!       (VITESSES VERTICALES PEVEL ET PVVEL SUPPOSEES MODIFIEES PAR
-!                        CPATY)
+!     Fait les calculs dynamiques pour   |  Does dynamical calculations for
+!     les diagnostics "DDH".             |  the DDH package.
+!     Principalement, fait le calcul     |  Does principally the computation
+!     des variables DDH atmospheriques   |  of DDH atmospheric variables at
+!     a l'instant courant.               |  the current instant.
+!
+!     Pour une variable X, on part de    |  For a variable X, one starts from
+!     la forme flux de l'equation        |  the flux form of its temporal
+!     d'evolution temporelle de X, qui   |  evolution equation, which evaluates
+!     consiste a evaluer le membre de    |  the RHS of the equation of
+!     droite de l'equation de            |
+!             " (1/g) d ( (rs**2/a**2) (d prehyd / d eta) X) / dt ".
+!
+!     Ce membre de droite fait           |  This RHS involves not only some
+!     intervenir, outre des              |  physical contributions (not
+!     contributions physiques (pas       |  computed here but in CPPHDDH),
+!     traitees ici mais dans CPPHDDH),   |  but also the following dynamical
+!     les contributions dynamiques       |  contributions:
+!     suivantes:                         |
+!     - les divergences des flux         |  - horizontal fluxes divergences.
+!       horizontaux.                     |
+!     - les divergences des flux         |  - vertical fluxes divergences
+!       verticaux (ce qui est stocke ici |    (what is stored are actually
+!       ce sont les flux verticaux).     |    vertical fluxes).
+!     - les tendances adiabatiques       |  - adiabatic Lagrangian tendencies
+!       lagrangiennes "DX/Dt"            |    "DX/Dt".
+!     - les termes correctifs en         |  - correction terms containing
+!       "d(rs/a)/dt" et "d(rs/a)/d eta"  |    "d(rs/a)/dt" and "d(rs/a)/d eta"
+!       lies a l'abandon d'hypothese de  |    due to the relaxation of thin
+!       couche mince (qui pour des       |    layer hypothesis (for conveniency
+!       raisons de commodite sont        |    they are added to the horizontal
+!       regroupes avec les divergences   |    fluxes divergences).
+!       des flux horizontaux.            |
+!     - les termes lies a "delta m=1"    |  - "delta m=1" additional terms
+!       (les vitesses verticales PEVEL   |    (vertical velocities PEVEL and
+!       PVVEL sont supposees avoir ete   |    PVVEL are assumed to have been
+!       modifiees par la routine         |    modified in routine CPMVVPS).
+!       CPMVVPS).                        |
+!     Il faut remarquer que ces          |  It has to be noticed that these
+!     diagnostics sont pleinement        |  diagnostics are fully consistent
+!     coherents avec une formulation     |  with an Eulerian discretisation
+!     eulerienne des equations avec      |  of equations with an explicit
+!     traitement explicite pour le terme |  treatment of Coriolis term.
+!     de Coriolis. Les divergences de    |  Flux divergences related to
+!     flux liees a la diffusion          |  horizontal diffusion and semi-
+!     horizontale et a la correction de  |  implicit scheme corrections are
+!     semi-implicite ne sont pas         |  not available here.
+!     disponibles ici.                   |
+!
+!     Les variables X traitees ici:      |  Variables diagnosed are:
+!      * X = 1 (cf. eq de continuite)    |  * X = 1 (cf. continuity eqn)
+!      * X = q                           |  * X = q
+!      * X = vec(V), traitee dans un     |  * X = vec(V), in a local repere
+!        repere local lie aux lat-lon    |    defined by the true geographical
+!        geographiques.                  |    lat-lon coordinates.
+!      * X = 0.5*vec(V)*vec(V)           |  * X = 0.5*vec(V)*vec(V)
+!        (energie cinetique)             |    (kinetic energy)
+!      * X = cp*T                        |  * X = cp*T
+!      * X = cp*T +gz +0.5*vec(V)*vec(V) |  * X = cp*T +gz +0.5*vec(V)*vec(V)
+!        (enthalpie)                     |    (enthalpy)
+!      * X = ql (eau liquide)            |  * X = ql (liquid water)
+!      * X = qi (glace)                  |  * X = qi (ice)
+!      * X = MT (moment cinetique)       |  * X = MT (kinetic momentum)
+!               MT = vec(r) wedge ( vec(Omega) wedge vec(r) + vec(V) )
+!        traitee dans un repere fixe     |    in a fixed equatorial repere.
+!        equatorial.                     |
+!        (vec(r) = rs vec(k))            |    (vec(r) = rs vec(k))
+!      * X = S (entropie)                |  * X = S (entropy)
+!     Les tendances lagrangiennes        |  Lagrangian adiabatic tendencies
+!     adiabatiques "(DX/Dt)_adiab"       |  "(DX/Dt)_adiab" are assumed to be
+!     sont supposees etre nulles pour    |  zero for the following variables:
+!     les variables suivantes:           |
+!      * X = 1 (cf. eq de continuite)    |  * X = 1 (cf. continuity eqn)
+!      * X = q                           |  * X = q
+!      * X = cp*T +gz +0.5*vec(V)*vec(V) |  * X = cp*T +gz +0.5*vec(V)*vec(V)
+!        (enthalpie)                     |    (enthalpy)
+!      * X = ql (eau liquide)            |  * X = ql (liquid water)
+!      * X = qi (glace)                  |  * X = qi (ice)
+!      * X = S (entropie)                |  * X = S (entropy)
+!     Pour l'energie cinetique,          |  For kinetic energy,
+!     "(D (0.5*vec(V)*vec(V))/Dt)_adiab" |  "(D (0.5*vec(V)*vec(V))/Dt)_adiab"
+!     est calcule par:                   |  is computed as:
+!     "vec(V)*(D vec(V))/Dt)_adiab"      |  "vec(V)*(D vec(V))/Dt)_adiab"
+!     Pour l'equation du vent et de      |  For wind and kinetic energy
+!     l'energie cinetique la friction    |  equations, Rayleigh friction is
+!     de Rayleigh est ici ignoree.       |  omitted here.
+!
+!     Surveiller le positionnement des   |  Check fields positions with the
+!     champs au moyen de l'indicateur    |  index integer "IDHCV".
+!     "IDHCV".
 
-!     ** SURVEILLER LE POSITIONNEMENT DES CHAMPS AU MOYEN
-!        DE L INDICATEUR
-!                          IDHCV
+!     Remarques supplementaires:         |  Additional remarks:
+!
+!     L'abandon d'hypothese de couche    |  The thin layer hypothesis
+!     mince conduit a adopter les        |  relaxation leads to use the
+!     conventions suivantes pour les     |  following conventions for vertical
+!     flux verticaux: ce qu'on stocke    |  fluxes: what is actually stored in
+!     dans les tableaux contenant les    |  arrays containing "fluxes" are
+!     flux ce sont des quantites         |  some additive quantities (for
+!     extensives (par exemple une masse  |  example a water vapor mass) by
+!     de vapeur d'eau) par unite de      |  "pseudo-surface
+!     "pseudo-surface                    |  Delta x_a * Delta y_a" unit.
+!     Delta x_a * Delta y_a", la pseudo- |  The pseudo-surface is equal to the 
+!     surface etant egale a la vraie     |  true surface on the pressure layer
+!     surface sur le niveau de pression  |  where the pseudo-radius "rs" is
+!     ou le pseudo-rayon "rs" vaut       |  equal to the mean radius "a".
+!     exactement le rayon moyen "a". Ce  |  Thus stored fluxes are not the
+!     ne sont donc pas les vrais flux    |  exact fluxes (which have to be 
+!     (qui eux devraient etre calcules   |  rescaled by the true surface
+!     par rapport a la vraie surface     |
+!           "S = Delta x Delta y = (rs/a)**2 Delta x_a * Delta y_a")
+!     mais ces pseudo-flux ont           |  but these pseudo-fluxes have the
+!     l'avantage de rester des quantites |  advantage to be still additive
+!     additives (contrairement aux vrais |  quantities (contrary to the 
+!     flux), donc en particulier on peut |  "true fluxes"). In particular one
+!     prendre la difference de deux      |  can take the difference of two
+!     pseudo-flux a deux niveaux         |  "pseudo-fluxes" at two different
+!     differents pour calculer la        |  interlayers to compute the 
+!     divergence verticale de flux (et   |  vertical divergence of fluxes
+!     donc la tendance), ou additionner  |  (and also the tendency), or add
+!     les pseudo-flux pour calculer un   |  "pseudo-fluxes" to compute a mean
+!     flux moyen sur une grande surface. |  flux on a bigger surface.
+!     C'est cette convention qui         |  This choice reduces at the minimum
+!     minimise les modifications a       |  the "thin layer hypothesis
+!     apporter dans les DDH (et aussi la |  relaxation" modifications to bring
+!     physique) vis a vis de l'abandon   |  to the DDH (and also physics) code.
+!     d'hypothese de couche mince.       |  For conveniency these
+!     Par abus de langage on appellera   |  "pseudo-fluxes" will still be 
+!     "flux" ces pseudo-flux.            |  called "fluxes".
+!
+!     Le codage des termes sous          |  Code for terms under "delta m=1"
+!     "delta m=1" semble douteux, le RHS |  seem suspicious, the RHS of
+!     de l'equation de membre de gauche  |  equation, the LHS of which is
+!             " (1/g) d ( (rs**2/a**2) (d prehyd / d eta) X) / dt ".
+!     fait apparaitre "- X d Fp / d eta".|  yields the term "- X d Fp / d eta".
+!     La forme discretisee devrait donc  |  Its discretised form then sould
+!     faire apparaitre 0 si NDPSFI=0 et  |  yield "0" if NDPSFI=0 and
+!     "-X[l] (Fp[lbar]-Fp[lbar-1])"      |  "-X[l] (Fp[lbar]-Fp[lbar-1])"
+!     si NDPSFI=1. L'abandon d'hypothese |  if NDPSFI=1. Relaxation of thin
+!     de couche mince ne touche pas a ce |  layer hypothesis does not modify
+!     terme.                             |  this term.
+!
+!     Le code n'est pas disponible pour  |  Code is currently not available
+!     le moment pour le modele non       |  for non-hydrostatic model.
+!     hydrostatique.                     |
+!
+!     Notations:                         |  Notations:
+!     * prehyd: pression hydrostatique.  |  * prehyd: hydrostatic pressure.
+!     * prehyds: pression hydrostatique  |  * prehyds: surface hydrostatic
+!       de surface.                      |    pressure.
+!     * rssavnabla: operateur gradient   |  * rssavnabla: is the semi-reduced
+!       horizontal semi-reduit           |    "horizontal gradient" operator:
+!                  (rssavnabla X = (rs/a) vnabla X = M vnabla' X).
+!     * (theta,lambda) sont les          |  * (theta,lambda) are the
+!       coordonnees geographiques        |    geographical lat-lon coordinates
+!       lat-lon du point.                |    of the grid-point.
+!
 
-!     ARGUMENTS D ENTREE
-!     ------------------
-!      KPROMA : DIMENSION HORIZONTALE
-!      KSTART : DEBUT DE LA BOUCLE HORIZONTALE
-!      KPROF  : FIN   DE LA BOUCLE HORIZONTALE
-!      KFLEV  : DIMENSION VERTICALE, NB DE NIVEAUX
-!      PDHCV  : TABLEAUX DE RESULTAT INITIALISE A 0.
-!      KVDHGO = 1 SI LE POINT DE CONTROLE EST DANS LE PLAN EN COURS
-!      KVDHJ  : INDICE DU POINT DE CONTROLE
-!              KVDHGO, KVDHJ UTILES SOUS LHDVRF SEULEMENT
+!     ARGUMENTS D ENTREE / INPUT
+!     --------------------------
 
-!      PSLAT, PCLAT : SINUS RESP. COSINUS OF LATITUDE ON THE REAL SPHERE
-!      PLON   : LONGITUDE ON THE REAL SPHERE
-!      PNORDL, PNORDM : DIRECTION DU NORD GEOGRAPHIQUE
-!      PRATATH: 2.*TAN(LATITUDE)/RA
-!      PRATATX: the curvature term for the U equation (0 in ARPEGE)
-!      PDELP  : EPAISSEUR PRESSION DE CHAQUE COUCHE
-!      PAPRSF : FULL LEVEL PRESSURE
-!      PAPRS  : HALF LEVEL PRESSURE
-!      PRR    : CONSTANTE DE GAZ DE L AIR HUMIDE
-!      PRTGR  : FACTEUR DE CALCUL DU TERME DE PRESSION ET DE CONVERSION
-!      PSGRTL, PSGRTM : FORCE DE PRESSION/GEOPOTENTIEL (COMPSTES COVARIANTE)
-!      PCP    : CHALEUR MASSIQUE DE L AIR HUMIDE
-!      PAPHI   : GEOPOTENTIEL AUX INTERCOUCHES
-!      PAPHIF  : GEOPOTENTIEL AUX NIVEAUX
-!      PVVEL  : (OMEGA/P) MODIFIE PAR PRECIPITATIONS
-!      PSDIV  : INTEGRALE DU SOMMET VERS CHAQUE INTERCOUCHE DE DIV(V DELTAP)
-!      PDIV   : DIVERGENCE
-!      PDIVDP : DIVERGENCE.(V X DELTA P)
-!      PU     : VENT U (COMPSTE CONTRAVARIANTE)
-!      PV     : VENT V (COMPSTE CONTRAVARIANTE)
-!      PT     : TEMPERATURE T
-!      PQV    : CONTENU SPECIFIQUE EN VAPEUR D EAU
-!      PKENE  : ENERGIE CINETIQUE (PHYSIQUE)
-!      PVOR   : VORTICITY
-!      PUL, PVL : ZONAL GRADIENT OF VELOCITY
-!      PTL     ,PTM   : COMPSTE COVARIANTES, GRADIENT DE TEMPERATURE
-!      PQVL   ,PQVM   : COMPSTE COVARIANTES, GRADIENT D HUMIDITE SPECI.
-!      PSPL   ,PSPM   : COMSPTE COVARIANTES, GRADIENT DE P SOL
-!      PRTL, PRTM : GRADIENT OF (R*T)
-!      PORL, PORM : GRADIENT OF OROGRAPHY
-!      PLNPR  : LOG(PAPRS(JLEV)/PAPRS(JLEV-1)) (POUR L'HYDROSTATIQUE).
-!      PEVEL  : VITESSE ETAPOINT*DP CORRIGEE DE L ECHANGE DE MASSE
-!      POMEGA : VITESSE VERTICALE COORD. PRESSION
-!      PFPLCL ,PFPLCN ,PFPLSL ,PFPLSN : FLUX DE PRECIPITATIONS
-!      PEE    : FLUX TURBULENT DE VAPEUR D EAU A LA SURFACE
-!      PQVS   : CONTENU SPECIFIQUE EN VAPEUR D EAU DE LA SURFACE
-!      PTSFC  : TEMPERATURE DU SOL
-!      PRH    : HUMIDITE RELATIVE.
-!      PQL    : EAU LIQUIDE.
-!      PQN    : EAU NEIGEUSE.
-!      PQLL   ,PQLM   : COMPSTE COVARIANTES, GRADIENT D'EAU LIQUIDE.
-!      PQNL   ,PQNM   : COMPSTE COVARIANTES, GRADIENT D'EAU NEIGEUSE.
-!      PPASS  : VARIABLES PASSIVES.
-!      PNEB   : NEBULOSITE TOTALE LOCALE.
+!      KPROMA         : horizontal dimension.
+!      KPROMVC        : horizontal dimension for arrays used only if "lvercor=T"
+!      KSTART         : start of work.
+!      KPROF          : working length.
+!      KFLEV          : number of levels.
+!      KPASS          : number of passive scalars.
+!      KVDHGO         : = 1 if the control point is in the current plan.
+!      KVDHJ          : control point index.
+!      LDVERCOR       : .T./.F.: thin layer hypothesis relaxed/applied.
+
+!      PVCRSSAF       : "rs/a" on layers.
+!      PVCRSSAFL      : zonal component of "rssavnabla rs/a" on layers.
+!      PVCRSSAFM      : meridian component of "rssavnabla rs/a" on layers.
+!      PVCRSSAH       : "rs/a" on interlayers.
+!      PVCASRSF       : "a/rs" on layers.
+!      PVCASRSH       : "a/rs" on interlayers.
+!      PVCWF          : " W = (D rs/Dt) " on layers.
+!      PVCMUSF        : " mu_s " on layers.
+!      PSLAT, PCLAT   : sine "sin(theta)" and cosine "cos(theta)" of
+!                       geographical latitude.
+!      PLON           : geographical longitude "lambda".
+!      PNORDL, PNORDM : components of the unit vector directed towards the
+!                       true North pole.
+!      PRCORI         : Coriolis parameter " f = 2 Omega sin(theta) ".
+!      PRCORIC        : " 2 Omega cos(theta) ".
+!      PRATATH        : the curvature term for the V equation. Is equal to
+!                       " 2 tan(theta_bne) / a " ("theta_bne" is the latitude
+!                       of the tilted unstretched sphere associated to the
+!                       computational sphere) for spherical geometry.
+!      PRATATX        : the curvature term for the U equation.
+!                       Is equal to zero for spherical geometry.
+!      PDELP          : "Delta prehyd" on layers.
+!      PRDELP         : "1/(Delta prehyd)" on layers.
+!      PRR            : moist air constant "R" on layers.
+!      PRTGR          : scalar ratio of vectors "(rssavnabla prehyd)/prehyd"
+!                       and "rssavnabla prehyds" (computed in GPXYB) on layers.
+!      PSGRTL, PSGRTM : components of the semi-reduced pressure gradient term,
+!                       on layers.
+!      PCP            : moist air calorific capacity at constant pressure "cp",
+!                       on layers.
+!      PAPHI          : geopotential height "gz" on interlayers.
+!      PAPHIF         : geopotential height "gz" on layers.
+!      PAPHIFL        : zonal component of " rssavnabla (gz) " on layers.
+!      PAPHIFM        : meridian component of " rssavnabla (gz) " on layers.
+!      PVVEL          : "omega/prehyd" on layers, including the "lrubc" and
+!                       "delta m=1" effects. 
+!      PSDIV          : vertical integral of divergence without
+!                       "lrubc" and "delta m=1" contributions, on interlayers.
+!      PDIV           : semi-reduced divergence "(rs/a) D = M**2 D' " on layers.
+!      PDIVDP         : "rssavnabla( (rs/a) * vec(V) * (Delta prehyd) )"
+!                       on layers.
+!      PU             : U-component of the horizontal wind (contravariant comp.)
+!                       on layers.
+!      PV             : V-component of the horizontal wind (contravariant comp.)
+!                       on layers.
+!      PT             : temperature "T" on layers.
+!      PQV            : vapour specific humidity "q" on layers. 
+!      PKENE          : kinetic energy on layers.
+!      PVOR           : semi-reduced vorticity "(rs/a) zeta = M**2 zeta' "
+!                       on layers.
+!      PUL, PVL       : "rssavnabla U" and "rssavnabla V" on layers. 
+!      PTL, PTM       : components of the semi-reduced gradient of temperature
+!                       "rssavnabla T" on layers.
+!      PQVL, PQVM     : components of the semi-reduced gradient of vapour
+!                       specific humidity "rssavnabla q" on layers.
+!      PRTL, PRTM     : components of the semi-reduced gradient "rssavnabla RT"
+!                       of "RT" on layers.
+!      PORL, PORM     : components of the semi-reduced gradient
+!                       "rssavnabla Phi_s" of orography. 
+!      PLNPR          : term "delta" on layers
+!                       (= logarithm of ratio of pressure if "ndlnpr=0")
+!      PSPL, PSPM     : components of the semi-reduced gradient
+!                       "rssavnabla prehyds" of surface hydrostatic pressure.
+!      PAPRS          : hydrostatic pressure on interlayers.
+!      PAPRSF         : hydrostatic pressure on layers.
+!      PEVEL          : "etapt d prehyd/d eta" on interlayers,
+!                       including the "lrubc" and "delta m=1" effects.
+!      POMEGA         : "omega" on layers, including the "lrubc" and
+!                       "delta m=1" effects.
+!      PFPLCL         : convective liquid rainfall flux, on interlayers.
+!      PFPLCN         : convective solid rainfall flux, on interlayers.
+!      PFPLSL         : stratiform liquid rainfall flux, on interlayers.
+!      PFPLSN         : stratiform solid rainfall flux, on interlayers.
+!      PQVS           : surface vapour specific humidity "q[surf]".
+!      PTSFC          : surface temperature "T[surf]".
+!      PRH            : relative humidity "RH" on layers.
+!      PNEB           : cloud fraction "q_a" on layers.
+!      PQL            : liquid water "q_l" on layers.
+!      PQN            : ice water "q_i" on layers.
+!      PQLL ,PQLM     : components of the semi-reduced gradient of liquid
+!                       water "rssavnabla q_l" on layers.
+!      PQNL ,PQNM     : components of the semi-reduced gradient of ice
+!                       water "rssavnabla q_i" on layers.
+!      PASS           : passive scalars on layers.
 
 !     ARGUMENTS IMPLICITES
 !     --------------------
@@ -109,13 +303,21 @@ SUBROUTINE CPDYDDH (KPROMA,KSTART,KPROF,KFLEV,KPASS,&
 !     AUTRES ENTREES
 !     --------------
 
-!     SORTIES
-!     -------
-!       DANS PDHCV, VARIABLES ET FLUX/TENDANCES DYNAMIQUES INSTANTANEES
-!       PUZ : VENT ZONAL VRAI (PHYSIQUE, GEOGRAPHIQUE)
-!       PVM : VENT MERIDIEN VRAI (PHYSIQUE, GEOGRAPHIQUE)
-!       PENTRA : SPECIFIC ENTROPY OF DRY AIR
-!       PENTRV : SPECIFIC ENTROPY OF WATER VAPOUR
+!     SORTIES / OUTPUT
+!     ----------------
+!       PUZ, PVM      : horizontal wind components in a geographical local
+!                       repere (i.e. the unit vector vec(j) is directed towards
+!                       the true North pole).
+!       PDHCV         : result array containing flux divergences and fluxes.
+!                       Entering this routine this array is assumed to be
+!                       pre-initialised with zeros.
+!       PENTRA        : specific entropy of dry air "Sd", on layers.
+!       PENTRV        : specific entropy of water vapour "Sv", on layers.
+
+!     INPUT-TEST
+!     ----------
+!       CDLOCK        : contains the name of the current subroutine;
+!                       is used to check the number of dummy arguments.
 
 !     ORIGINAL
 !     --------
@@ -134,6 +336,9 @@ SUBROUTINE CPDYDDH (KPROMA,KSTART,KPROF,KFLEV,KPASS,&
 !     94-03-22, J.M. Piriou: suppression du terme flux d'enthalpie
 !               precipitations, dans le cas masse variable (NDPSFI=1).
 !     Modified 94-06-20 by M.Hamrud : upper air grid-point file
+!     00-08-08, K. YESSAD: relaxation of thin layer hypothesis.
+!     00-08-08, K. YESSAD: cleanings (dummy arguments, correct false comments)
+!     00-08-08, K. YESSAD: bug correction for "delta m=1".
 !     ------------------------------------------------------------------
 
 
@@ -157,50 +362,104 @@ USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDPAS
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPASS
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-INTEGER_M :: KVDHGO
-INTEGER_M :: KVDHJ
+! * INPUT
+!   DUMMY INTEGER SCALARS
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KPROMVC
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
+INTEGER_M,INTENT(IN) :: KPASS
+INTEGER_M,INTENT(IN) :: KVDHGO
+INTEGER_M,INTENT(IN) :: KVDHJ
+!   DUMMY LOGICAL SCALARS
+LOGICAL,INTENT(IN)   :: LDVERCOR
+!   DUMMY REAL ARRAYS
+REAL_B,INTENT(IN)    :: PVCRSSAF(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)    :: PVCRSSAFL(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)    :: PVCRSSAFM(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)    :: PVCRSSAH(KPROMVC,0:KFLEV)
+REAL_B,INTENT(IN)    :: PVCASRSF(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)    :: PVCASRSH(KPROMVC,0:KFLEV)
+REAL_B,INTENT(IN)    :: PVCWF(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)    :: PVCMUSF(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)    :: PSLAT(KPROMA)
+REAL_B,INTENT(IN)    :: PCLAT(KPROMA)
+REAL_B,INTENT(IN)    :: PLON(KPROMA)
+REAL_B,INTENT(IN)    :: PNORDL(KPROMA)
+REAL_B,INTENT(IN)    :: PNORDM(KPROMA)
+REAL_B,INTENT(IN)    :: PRCORI(KPROMA)
+REAL_B,INTENT(IN)    :: PRCORIC(KPROMA)
+REAL_B,INTENT(IN)    :: PRATATH(KPROMA)
+REAL_B,INTENT(IN)    :: PRATATX(KPROMA)
+REAL_B,INTENT(IN)    :: PDELP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PRDELP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PRR(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PRTGR(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PSGRTL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PSGRTM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PCP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PAPHI(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN)    :: PAPHIF(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PAPHIFL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PAPHIFM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PVVEL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PSDIV(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN)    :: PDIV(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PDIVDP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PU(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PV(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PT(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQV(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PKENE(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PVOR(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PUL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PVL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PTL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PTM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQVL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQVM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PRTL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PRTM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PORL(KPROMA)
+REAL_B,INTENT(IN)    :: PORM(KPROMA)
+REAL_B,INTENT(IN)    :: PLNPR(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PSPL(KPROMA)
+REAL_B,INTENT(IN)    :: PSPM(KPROMA)
+REAL_B,INTENT(IN)    :: PAPRSF(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PAPRS(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN)    :: PEVEL(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN)    :: POMEGA(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PFPLCL(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN)    :: PFPLCN(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN)    :: PFPLSL(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN)    :: PFPLSN(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN)    :: PQVS(KPROMA)
+REAL_B,INTENT(IN)    :: PTSFC(KPROMA)
+REAL_B,INTENT(IN)    :: PRH(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PNEB(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQN(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQLL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQLM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQNL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PQNM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PASS(KPROMA,KFLEV,KPASS)
 
+! * OUTPUT
+!   DUMMY REAL ARRAYS
+REAL_B,INTENT(OUT)   :: PUZ(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)   :: PVM(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PDHCV(KPROMA,0:KFLEV,NDHCVSU)
+REAL_B,INTENT(OUT)   :: PENTRA(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)   :: PENTRV(KPROMA,KFLEV)
 
+! * INPUT-TEST
+CHARACTER*7,INTENT(IN) :: CDLOCK
 
 !     ------------------------------------------------------------------
 
-REAL_B :: PDHCV(KPROMA,0:KFLEV,NDHCVSU)
-REAL_B :: PSLAT(KPROMA),PCLAT(KPROMA),PLON(KPROMA)
-REAL_B :: PNORDL(KPROMA), PNORDM(KPROMA)
-REAL_B :: PRCORI(KPROMA)
-REAL_B :: PRATATH(KPROMA),PRATATX(KPROMA)
-REAL_B :: PAPRSF(KPROMA,KFLEV), PAPRS(KPROMA,0:KFLEV)
-REAL_B :: PDELP(KPROMA,KFLEV), PRR(KPROMA,KFLEV)
-REAL_B :: PRTGR(KPROMA,KFLEV)
-REAL_B :: PSGRTL(KPROMA,KFLEV), PSGRTM(KPROMA,KFLEV)
-REAL_B :: PCP(KPROMA,KFLEV), PVVEL(KPROMA,KFLEV)
-REAL_B :: PAPHI(KPROMA,0:KFLEV), PAPHIF(KPROMA,KFLEV)
-REAL_B :: PSDIV(KPROMA,0:KFLEV)
-REAL_B :: PDIV(KPROMA,KFLEV), PDIVDP(KPROMA,KFLEV)
-REAL_B :: PU(KPROMA,KFLEV), PV(KPROMA,KFLEV)
-REAL_B :: PT(KPROMA,KFLEV), PQV(KPROMA,KFLEV)
-REAL_B :: PKENE(KPROMA,KFLEV)
-REAL_B :: PVOR(KPROMA,KFLEV), PUL(KPROMA,KFLEV), PVL(KPROMA,KFLEV)
-REAL_B :: PTL(KPROMA,KFLEV), PTM(KPROMA,KFLEV)
-REAL_B :: PQVL(KPROMA,KFLEV), PQVM(KPROMA,KFLEV)
-REAL_B :: PRTL(KPROMA,KFLEV), PRTM(KPROMA,KFLEV)
-REAL_B :: PORL(KPROMA), PORM(KPROMA), PLNPR(KPROMA,KFLEV)
-REAL_B :: PSPL(KPROMA), PSPM(KPROMA)
-REAL_B :: PQVS(KPROMA), PEE(KPROMA), PTSFC(KPROMA)
-REAL_B :: PEVEL(KPROMA,0:KFLEV)
-REAL_B :: POMEGA(KPROMA,KFLEV)
-REAL_B :: PFPLCL(KPROMA,0:KFLEV), PFPLCN(KPROMA,0:KFLEV)
-REAL_B :: PFPLSL(KPROMA,0:KFLEV), PFPLSN(KPROMA,0:KFLEV)
-REAL_B :: PRH(KPROMA,KFLEV), PNEB(KPROMA,KFLEV)
-REAL_B :: PUZ(KPROMA,KFLEV), PVM(KPROMA,KFLEV)
-REAL_B :: PENTRA(KPROMA,KFLEV), PENTRV(KPROMA,KFLEV)
-
+! * LOCAL REAL ARRAYS
 REAL_B :: ZCPT(KPROMA,KFLEV)
 REAL_B :: ZGKEU(KPROMA,KFLEV), ZGKEV(KPROMA,KFLEV)
 REAL_B :: ZSLON(KPROMA), ZCLON(KPROMA)
@@ -212,27 +471,40 @@ REAL_B :: ZFPTOT(KPROMA,0:KFLEV)
 REAL_B :: ZDELLT(KPROMA,0:KFLEV)
 REAL_B :: ZENTR(KPROMA,KFLEV)
 REAL_B :: ZENTRL(KPROMA,0:KFLEV), ZENTRS(KPROMA,0:KFLEV)
+REAL_B :: ZVCS(KPROMA,KFLEV)
+REAL_B :: ZDELPREV(KPROMA,KFLEV)
+REAL_B :: ZRHSK(KPROMA,KFLEV)
+REAL_B :: ZRHSME(KPROMA)
+REAL_B :: ZRHSU(KPROMA,KFLEV)
+REAL_B :: ZRHSV(KPROMA,KFLEV)
+REAL_B :: ZRHSZO(KPROMA)
+REAL_B :: ZRS2SA2EVELH(KPROMA,0:KFLEV)
+REAL_B :: ZRS2SA2TEPH(KPROMA,0:KFLEV)
+REAL_B :: ZRSF(KPROMA,KFLEV)
+REAL_B :: ZRSSADELP(KPROMA,KFLEV)
 
-REAL_B :: PQL(KPROMA,KFLEV),PQN(KPROMA,KFLEV)
-REAL_B :: PQLL(KPROMA,KFLEV),PQLM(KPROMA,KFLEV)
-REAL_B :: PQNL(KPROMA,KFLEV),PQNM(KPROMA,KFLEV)
-REAL_B :: PPASS(KPROMA,KFLEV,KPASS)
+! * LOCAL INTEGER SCALARS
+INTEGER_M :: IDHCV, JJPASS, JLEV, JROF
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDHCV, ILEV0, ILEV2, JJPASS, JLEV, JROF
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZADPHI, ZADVLNT, ZADVP, ZADVQL, ZADVQN, ZADVQV,&
-          &ZADVT, ZCVMCD, ZDPREM, ZDPREZ, ZDPSFI, ZENTRA, &
+! * LOCAL REAL SCALARS
+REAL_B :: ZADPHI, ZADVHORRSSA2F, ZADVLNT, ZADVP, ZADVQL, ZADVQN, ZADVQV, &
+          &ZADVT, ZADVVERRSSA2F, ZCVMCD, ZDIVDP, &
+          &ZDIVPHYFLU1, ZDIVVERFLU1, ZDPREM, ZDPREZ, ZDPSFI, ZENTRA, &
           &ZENTRA0, ZENTRA00, ZENTRAS, ZENTRL0, ZENTRL00, &
           &ZENTRS0, ZENTRS00, ZENTRV, ZENTRV0, ZENTRV00, &
           &ZENTRVS, ZLTBOT, ZLTHL, ZLTTOP, ZORMER, ZORZON, &
-          &ZPFIS2, ZPREV, ZPREVS, ZQTHRES, ZRTGL, ZRTGM, &
-          &ZUS2RG, ZUSRG
-
+          &ZPFIS2, ZPREV, ZPREVS, ZQTHRES, &
+          &ZTENDEULRSSA2F, ZTENDLAGRSSA2F, ZTERM1, ZTERM2, &
+          &ZUSA, ZUS2RG, ZUSRG
 
 !     ------------------------------------------------------------------
-!*    0.- INITIALISATIONS DE SECURITE.
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'CPDYDDH') CALL ABOR1('CPDYDDH: BAD NUMBER OF ARGUMENTS!')
+
+!     ------------------------------------------------------------------
+!*    0.- INITIALISATIONS DE SECURITE / SAFETY SET-UP.
 !         AFIN DE CONTOURNER LE MESSAGE DE WARNING PRODUIT PAR
 !         LE LOGICIEL DE CONTROLE DES INITIALISATIONS DE VARIABLES
 !         EN CAS DE VARIABLES INITIALISEES A L'INTERIEUR DE
@@ -244,14 +516,61 @@ ZENTRV0=_ZERO_
 ZQTHRES=_ZERO_
 IDHCV=0
 
-!     ------------------------------------------------------------------
-!*    1.- CALCUL DES VARIABLES DYNAMIQUES
+! * Calcul du pseudo-rayon "rs" sur les couches.
+!   Computation of pseudo-radius "rs" on layers.
 
+IF (LDVERCOR) THEN
+  ZRSF(KSTART:KPROF,1:KFLEV)=RA*PVCRSSAF(KSTART:KPROF,1:KFLEV)
+ELSE
+  ZRSF(KSTART:KPROF,1:KFLEV)=RA
+ENDIF
+
+! * Calcul des epaisseurs de pression hydrostatique virtuelle sur les couches:
+!   Computation of virtual hydrostatic pressure depths on layers:
+!   "Delta prehydv = (rs**2/a**2) Delta prehyd".
+
+IF (LDVERCOR) THEN
+  ZDELPREV(KSTART:KPROF,1:KFLEV)=&
+   & PVCRSSAF(KSTART:KPROF,1:KFLEV)*PVCRSSAF(KSTART:KPROF,1:KFLEV)*&
+   & PDELP(KSTART:KPROF,1:KFLEV)
+ELSE
+  ZDELPREV(KSTART:KPROF,1:KFLEV)=PDELP(KSTART:KPROF,1:KFLEV)
+ENDIF
+
+! * Variable intermediaire contenant / intermediate variable containing:
+!   "(rs/a) Delta prehyd".
+
+IF (LDVERCOR) THEN
+  ZRSSADELP(KSTART:KPROF,1:KFLEV)=PVCRSSAF(KSTART:KPROF,1:KFLEV)*&
+   & PDELP(KSTART:KPROF,1:KFLEV)
+ELSE
+  ZRSSADELP(KSTART:KPROF,1:KFLEV)=PDELP(KSTART:KPROF,1:KFLEV)
+ENDIF
+
+! * Variable intermediaire contenant / intermediate variable containing:
+!   " (rs**2/a**2)_[lbar] (etapt d prehyd/d eta)_[lbar] " 
+IF (LDVERCOR) THEN
+  ZRS2SA2EVELH(KSTART:KPROF,0:KFLEV)=&
+   & PVCRSSAH(KSTART:KPROF,0:KFLEV)*PVCRSSAH(KSTART:KPROF,0:KFLEV)*&
+   & PEVEL(KSTART:KPROF,0:KFLEV)
+ELSE
+  ZRS2SA2EVELH(KSTART:KPROF,0:KFLEV)=PEVEL(KSTART:KPROF,0:KFLEV)
+ENDIF
+
+
+!     ------------------------------------------------------------------
+!*    1.- CALCUL DES VARIABLES DYNAMIQUES / DYNAMICAL VARIABLES COMPUTATIONS.
+
+ZUSA=_ONE_/RA
 ZUSRG = _ONE_/RG
 ZCVMCD = RCPV - RCPD
 ZDPSFI = REAL(NDPSFI,JPRB)
 
-!     CALCUL DES VENTS ZONAL ET MERIDIEN VRAIS, GEOGRAPHIQUES
+! * Calcul des composantes du vent geographique dans un repere local lie au
+!   vrai pole nord.
+!   Computation of geographical wind components in a local repere, the ordinate
+!   of which is directed towards the true North pole.
+
 IF ( LHDHKS .OR. LHDMCI .OR. LHDENT ) THEN
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
@@ -260,11 +579,14 @@ IF ( LHDHKS .OR. LHDMCI .OR. LHDENT ) THEN
     ENDDO
   ENDDO
 ENDIF
+
+! * Calcul du gradient horizontal "semi-reduit" de l'energie cinetique.
+!   Computation of the "semi-reduced" horizontal gradient of kinetic energy.
+
 IF ( LHDHKS ) THEN
   IF ( LSLAG ) THEN
     DO JLEV = 1, KFLEV
       DO JROF=KSTART,KPROF
-!     GRADIENT OF KINETIC ENERGY
         ZGKEU(JROF,JLEV) = _ZERO_
         ZGKEV(JROF,JLEV) = _ZERO_
       ENDDO
@@ -284,6 +606,10 @@ IF ( LHDHKS ) THEN
     ENDDO
   ENDIF
 ENDIF
+
+! * Calcul de "cp T" sur les couches.
+!   Computation of "cp T" on layers.
+
 IF ( LHDHKS ) THEN
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
@@ -291,6 +617,24 @@ IF ( LHDHKS ) THEN
     ENDDO
   ENDDO
 ENDIF
+
+! * Calculs relatifs a l'entropie.
+!    On calcule d'abord des entropies de reference (variables ZENTR..00
+!    et ZENTR..0) puis on calcule:
+!    - l'entropie de l'air sec (PENTRA).
+!    - l'entropie de la vapeur d'eau (PENTRV).
+!    - l'entropie de l'air humide (ZENTR).
+!    - l'entropie de l'eau liquide (ZENTRL).
+!    - l'entropie de la glace (ZENTRS).
+!   Computations involving entropy.
+!    One first computes some reference entropies ((variables ZENTR..00
+!    and ZENTR..0), one then computes:
+!    - dry air entropy (PENTRA).
+!    - water vapour entropy (PENTRV).
+!    - moist air entropy (ZENTR).
+!    - liquid water entropy (ZENTRL).
+!    - solid water entropy (ZENTRS).
+
 IF ( LHDENT ) THEN
   DO JLEV = 2, KFLEV-1
     DO JROF=KSTART,KPROF
@@ -303,7 +647,7 @@ IF ( LHDENT ) THEN
     ZDELLT(JROF,KFLEV) = - (_HALF_*PT(JROF,KFLEV-1)-PTSFC(JROF)) /&
      &PT(JROF,KFLEV) - _HALF_
   ENDDO
-!     THE REFERENCE SPECIFIC ENTROPIES
+! * THE REFERENCE SPECIFIC ENTROPIES
   ZENTRA00 = 6775._JPRB
   ZENTRV00 = 10320._JPRB
   ZENTRL00 = 3517._JPRB
@@ -312,9 +656,9 @@ IF ( LHDENT ) THEN
   ZENTRV0 = -RCPV*LOG(RTT)+RV*LOG(RATM)+ZENTRV00
   ZENTRL0 = -RCW*LOG(RTT)+ZENTRL00
   ZENTRS0 = -RCS*LOG(RTT)+ZENTRS00
-!      THE THRESHOLD VALUE AVOIDING NEGATIVE HUMIDITY
+! * THE THRESHOLD VALUE AVOIDING NEGATIVE HUMIDITY
   ZQTHRES = 1.E-12_JPRB
-!     CALCULATION OF THE SPECIFIC ENTROPIES
+! * CALCULATION OF THE SPECIFIC ENTROPIES
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
       ZPREV = MAX(ZQTHRES,PQV(JROF,JLEV))*RV*PAPRSF(JROF,JLEV)/PRR(JROF,JLEV)
@@ -341,6 +685,7 @@ IF ( LHDENT ) THEN
     ZENTRS(JROF,0) = RCS*ZLTBOT + ZENTRS0
     ZENTRS(JROF,KFLEV) = RCS*ZLTBOT + ZENTRS0
   ENDDO
+! * TOTAL FLUX OF PRECIPITATIONS
   DO JLEV=0, KFLEV
     DO JROF=KSTART,KPROF
       ZFPTOT(JROF,JLEV) = PFPLCL(JROF,JLEV) + PFPLCN(JROF,JLEV) +&
@@ -349,6 +694,13 @@ IF ( LHDENT ) THEN
   ENDDO
 ENDIF
 
+! * Calcul des trois composantes M1, M2 et M3 du moment angulaire,
+!   puis des composantes de "rssavnabla (RT)" dans un repere local lie au
+!   vrai pole nord.
+!   Computation of the three components M1, M2 et M3 of angular moment,
+!   then computation of the components of "rssavnabla (RT)" in a local repere,
+!   the ordinate of which is directed towards the true North pole.
+
 IF ( LHDMCI ) THEN
   DO JROF=KSTART,KPROF
     ZSLON(JROF) = SIN(PLON(JROF)+ROMEGA*(RSTATI-NSSSSS))
@@ -356,13 +708,14 @@ IF ( LHDMCI ) THEN
   ENDDO
   DO JLEV=1, KFLEV
     DO JROF=KSTART,KPROF
-      ZM1(JROF,JLEV) = RA*( PVM(JROF,JLEV)*ZSLON(JROF)&
-       &-(PUZ(JROF,JLEV)+RA*ROMEGA*PCLAT(JROF))*&
+      ZM1(JROF,JLEV) = ZRSF(JROF,JLEV)*( PVM(JROF,JLEV)*ZSLON(JROF)&
+       &-(PUZ(JROF,JLEV)+ZRSF(JROF,JLEV)*ROMEGA*PCLAT(JROF))*&
        &PSLAT(JROF)*ZCLON(JROF) )
-      ZM2(JROF,JLEV) = RA*( -PVM(JROF,JLEV)*ZCLON(JROF)&
-       &-(PUZ(JROF,JLEV)+RA*ROMEGA*PCLAT(JROF))*&
+      ZM2(JROF,JLEV) = ZRSF(JROF,JLEV)*( -PVM(JROF,JLEV)*ZCLON(JROF)&
+       &-(PUZ(JROF,JLEV)+ZRSF(JROF,JLEV)*ROMEGA*PCLAT(JROF))*&
        &PSLAT(JROF)*ZSLON(JROF) )
-      ZM3(JROF,JLEV) = RA*(PUZ(JROF,JLEV)+RA*ROMEGA*PCLAT(JROF))*PCLAT(JROF)
+      ZM3(JROF,JLEV) = ZRSF(JROF,JLEV)*(PUZ(JROF,JLEV)&
+       &+ZRSF(JROF,JLEV)*ROMEGA*PCLAT(JROF))*PCLAT(JROF)
       ZRTZON(JROF,JLEV) = PNORDM(JROF)*PRTL(JROF,JLEV) -&
        &PNORDL(JROF)*PRTM(JROF,JLEV)
       ZRTMER(JROF,JLEV) = PNORDL(JROF)*PRTL(JROF,JLEV) +&
@@ -371,47 +724,54 @@ IF ( LHDMCI ) THEN
   ENDDO
 ENDIF
 
+! * Calcul de "(rs**2/a**2) (Delta prehyd) X" sur les couches, pour
+!   X = 1; (-1/g); q; Ugeo; Vgeo; (U**2+V**2)/2; cp*T; g*z; RH; ql; qi; qa;
+!   omega; M1; M2; M3; S.
+!   Computation of "(rs**2/a**2) (Delta prehyd) X" on layers, for
+!   X = 1; (-1/g); q; Ugeo; Vgeo; (U**2+V**2)/2; cp*T; g*z; RH; ql; qi; qa;
+!   omega; M1; M2; M3; S.
+
 IF ( LHDHKS ) THEN
   IDHCV=0
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
 !     VPP
-      PDHCV(JROF,JLEV,IDHCV+1) = PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+1) = ZDELPREV(JROF,JLEV)
 !     VQV
-      PDHCV(JROF,JLEV,IDHCV+2) = PQV(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+2) = PQV(JROF,JLEV)*ZDELPREV(JROF,JLEV)
 !     VUU
-      PDHCV(JROF,JLEV,IDHCV+3) = PUZ(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+3) = PUZ(JROF,JLEV)*ZDELPREV(JROF,JLEV)
 !     VVV
-      PDHCV(JROF,JLEV,IDHCV+4) = PVM(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+4) = PVM(JROF,JLEV)*ZDELPREV(JROF,JLEV)
 !     VKK
-      PDHCV(JROF,JLEV,IDHCV+5) = PKENE(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+5) = PKENE(JROF,JLEV)*ZDELPREV(JROF,JLEV)
 !     VCT
-      PDHCV(JROF,JLEV,IDHCV+6) = ZCPT(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+6) = ZCPT(JROF,JLEV)*ZDELPREV(JROF,JLEV)
 !     VEP
-      PDHCV(JROF,JLEV,IDHCV+7) = PAPHIF(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+7) = PAPHIF(JROF,JLEV)*ZDELPREV(JROF,JLEV)
 !     VHR
-      PDHCV(JROF,JLEV,IDHCV+8) = PRH(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+8) = PRH(JROF,JLEV)*ZDELPREV(JROF,JLEV)
       IF(LHDQLN) THEN
-!           VQL
-        PDHCV(JROF,JLEV,IDHCV+9) = PQL(JROF,JLEV)*PDELP(JROF,JLEV)
-!           VQN
-        PDHCV(JROF,JLEV,IDHCV+10) = PQN(JROF,JLEV)*PDELP(JROF,JLEV)
+!       VQL
+        PDHCV(JROF,JLEV,IDHCV+9) = PQL(JROF,JLEV)*ZDELPREV(JROF,JLEV)
+!       VQN
+        PDHCV(JROF,JLEV,IDHCV+10) = PQN(JROF,JLEV)*ZDELPREV(JROF,JLEV)
       ENDIF
 !     VNT
       PDHCV(JROF,JLEV,IDHCV+9+NHDQLNVA+NHDPASVA)&
-       &=PNEB(JROF,JLEV)*PDELP(JROF,JLEV)
+       &=PNEB(JROF,JLEV)*ZDELPREV(JROF,JLEV)
 !     VOM
       PDHCV(JROF,JLEV,IDHCV+10+NHDQLNVA+NHDPASVA)&
-       &=POMEGA(JROF,JLEV)*PDELP(JROF,JLEV)
+       &=POMEGA(JROF,JLEV)*ZDELPREV(JROF,JLEV)
     ENDDO
   ENDDO
   IF(LHDPAS) THEN
-!           VXX
+!   VXX
     DO JJPASS=1,KPASS
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
           PDHCV(JROF,JLEV,IDHCV+9+NHDQLNVA+JJPASS-1)&
-           &=PPASS(JROF,JLEV,JJPASS)*PDELP(JROF,JLEV)
+           &=PASS(JROF,JLEV,JJPASS)*ZDELPREV(JROF,JLEV)
         ENDDO
       ENDDO
     ENDDO
@@ -423,11 +783,11 @@ IF ( LHDMCI ) THEN
   DO JLEV=1, KFLEV
     DO JROF=KSTART,KPROF
 !     VA1
-      PDHCV(JROF,JLEV,IDHCV+1) = ZM1(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+1) = ZM1(JROF,JLEV)*ZDELPREV(JROF,JLEV)
 !     VA2
-      PDHCV(JROF,JLEV,IDHCV+2) = ZM2(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+2) = ZM2(JROF,JLEV)*ZDELPREV(JROF,JLEV)
 !     VA3
-      PDHCV(JROF,JLEV,IDHCV+3) = ZM3(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+3) = ZM3(JROF,JLEV)*ZDELPREV(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
@@ -437,17 +797,20 @@ IF ( LHDENT ) THEN
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
 !     VSS
-      PDHCV(JROF,JLEV,IDHCV+1) = ZENTR(JROF,JLEV)*PDELP(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+1) = ZENTR(JROF,JLEV)*ZDELPREV(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
 
 
 !     ------------------------------------------------------------------
-!*    2.- CALCUL DES TENDANCES DYNAMIQUES
+!*    2.- CALCUL DES TENDANCES DYNAMIQUES / DYNAMICAL TENDENCIES COMPUTATIONS
 
-!     CALCUL UTILE:
-!     FLUX DE PRECIPITATIONS TOTALES
+! 2.1/
+! * Calcul du flux total de precipitations "Fp" sur les intercouches
+!   pour traiter le cas "delta m=1".
+! * Computation of the total rainfall flux "Fp" on interlayers
+!   to treat the case "delta m=1".
 
 IF(NDPSFI == 1)THEN
   DO JLEV = 0, KFLEV
@@ -465,125 +828,441 @@ ELSE
   ENDDO
 ENDIF
 
+! 2.2/
+! * Variable intermediaire contenant:
+!   zero si on applique l'hypothese de couche mince.
+!   (d prehyd/d eta)*(d(rs**2/a**2)/dt)-(d prehyd/dt)*(d(rs**2/a**2)/d eta)
+!   sinon.
+! * Intermediate variable containing:
+!   zero if thin layer hypothesis is applied.
+!   (d prehyd/d eta)*(d(rs**2/a**2)/dt)-(d prehyd/dt)*(d(rs**2/a**2)/d eta)
+!   if thin layer hypothesis is relaxed.
+
+IF (LDVERCOR) THEN
+! jlev=1
+  DO JROF=KSTART,KPROF
+!   (D (rs**2/a**2)/Dt)_[l=1]
+    ZTENDLAGRSSA2F=_TWO_*ZUSA*PVCRSSAF(JROF,1)*PVCWF(JROF,1)
+!   (vec(V) . vnabla (rs**2/a**2))_[l=1]
+    ZADVHORRSSA2F=_TWO_*(PU(JROF,1)*PVCRSSAFL(JROF,1)&
+     & +PV(JROF,1)*PVCRSSAFM(JROF,1))
+!   (etapt (d(rs**2/a**2)/d eta))_[l=1]
+    ZADVVERRSSA2F=PVCRSSAF(JROF,1)*PRDELP(JROF,1)*&
+     & (PEVEL(JROF,1)*(PVCRSSAF(JROF,2)-PVCRSSAF(JROF,1))&
+     & +_TWO_*PEVEL(JROF,0)*(PVCRSSAF(JROF,1)-PVCRSSAH(JROF,0)))
+!   (d (rs**2/a**2)/dt)_[l=1]
+    ZTENDEULRSSA2F=ZTENDLAGRSSA2F-ZADVHORRSSA2F-ZADVVERRSSA2F
+!   (Delta prehyd)_[l=1] * (d (rs**2/a**2)/dt)_[l=1]
+    ZTERM1=PDELP(JROF,1)*ZTENDEULRSSA2F
+!   (rssavnabla ((rs/a)*vec(V)*(Delta prehyd)))_[l=1]
+    ZDIVDP=PDIVDP(1,1)
+!   ((rs**2/a**2) (etapt d prehyd/d eta))_[lbar=1] -
+!   ((rs**2/a**2) (etapt d prehyd/d eta))_[top]
+    ZDIVVERFLU1=PVCRSSAH(1,1)*PVCRSSAH(1,1)*PEVEL(1,1)&
+     & -PVCRSSAH(1,0)*PVCRSSAH(1,0)*PEVEL(JROF,0)
+!   g (Fp)_[lbar=1] - g (Fp)_[top] if ndpsfi=1.
+    ZDIVPHYFLU1=RG*ZFPSUM(JROF,1)
+!   ( (d prehyd/dt) (rs**2/a**2) )_[lbar=1].
+    ZRS2SA2TEPH(JROF,0)=_ZERO_
+    ZRS2SA2TEPH(JROF,1)=-ZDIVDP-ZDIVVERFLU1-ZDIVPHYFLU1
+!   ( (d prehyd/dt) Delta (rs**2/a**2) )_[l=1].
+    ZTERM2=ZRS2SA2TEPH(JROF,1)*(_ONE_&
+     & -PVCRSSAF(JROF,1)*PVCRSSAF(JROF,1)*PVCASRSH(JROF,1)*PVCASRSH(JROF,1))
+!   (Delta prehyd)_[l=1] * (d (rs**2/a**2)/dt)_[l=1]
+!   - ( (d prehyd/dt) Delta (rs**2/a**2) )_[l=1].
+    ZVCS(JROF,1)=ZTERM1-ZTERM2
+  ENDDO
+! jlev=2 a L-1
+  DO JLEV=2,KFLEV-1
+    DO JROF=KSTART,KPROF
+!     (D (rs**2/a**2)/Dt)_[l]
+      ZTENDLAGRSSA2F=_TWO_*ZUSA*PVCRSSAF(JROF,JLEV)*PVCWF(JROF,JLEV)
+!     (vec(V) . vnabla (rs**2/a**2))_[l]
+      ZADVHORRSSA2F=_TWO_*(PU(JROF,JLEV)*PVCRSSAFL(JROF,JLEV)&
+       & +PV(JROF,JLEV)*PVCRSSAFM(JROF,JLEV))
+!     (etapt (d(rs**2/a**2)/d eta))_[l]
+      ZADVVERRSSA2F=PVCRSSAF(JROF,JLEV)*PRDELP(JROF,JLEV)*&
+       & (PEVEL(JROF,JLEV)*(PVCRSSAF(JROF,JLEV+1)-PVCRSSAF(JROF,JLEV))&
+       & +PEVEL(JROF,JLEV-1)*(PVCRSSAF(JROF,JLEV)-PVCRSSAF(JROF,JLEV-1)))
+!     (d (rs**2/a**2)/dt)_[l]
+      ZTENDEULRSSA2F=ZTENDLAGRSSA2F-ZADVHORRSSA2F-ZADVVERRSSA2F
+!     (Delta prehyd)_[l] * (d (rs**2/a**2)/dt)_[l]
+      ZTERM1=PDELP(JROF,JLEV)*ZTENDEULRSSA2F
+!     (rssavnabla ((rs/a)*vec(V)*(Delta prehyd)))_[l]
+      ZDIVDP=PDIVDP(JROF,JLEV)
+!     ((rs**2/a**2) (etapt d prehyd/d eta))_[lbar] -
+!     ((rs**2/a**2) (etapt d prehyd/d eta))_[lbar-1]
+      ZDIVVERFLU1=PVCRSSAH(JROF,JLEV)*PVCRSSAH(JROF,JLEV)*PEVEL(JROF,JLEV)&
+       & -PVCRSSAH(JROF,JLEV-1)*PVCRSSAH(JROF,JLEV-1)*PEVEL(JROF,JLEV-1)
+!     g (Fp)_[lbar] - g (Fp)_[lbar-1] if ndpsfi=1.
+      ZDIVPHYFLU1=RG*(ZFPSUM(JROF,JLEV)-ZFPSUM(JROF,JLEV-1))
+!     ( (d prehyd/dt) (rs**2/a**2) )_[lbar].
+      ZRS2SA2TEPH(JROF,JLEV)=-ZDIVDP-ZDIVVERFLU1-ZDIVPHYFLU1
+!     ( (d prehyd/dt) Delta (rs**2/a**2) )_[l].
+      ZTERM2=ZRS2SA2TEPH(JROF,JLEV)*(_ONE_&
+       & -PVCRSSAF(JROF,JLEV)*PVCRSSAF(JROF,JLEV)&
+       & *PVCASRSH(JROF,JLEV)*PVCASRSH(JROF,JLEV))&
+       & -ZRS2SA2TEPH(JROF,JLEV-1)*(_ONE_&
+       & -PVCRSSAF(JROF,JLEV)*PVCRSSAF(JROF,JLEV)&
+       & *PVCASRSH(JROF,JLEV-1)*PVCASRSH(JROF,JLEV-1))
+!     (Delta prehyd)_[l] * (d (rs**2/a**2)/dt)_[l]
+!     - ( (d prehyd/dt) Delta (rs**2/a**2) )_[l].
+      ZVCS(JROF,JLEV)=ZTERM1-ZTERM2
+    ENDDO
+  ENDDO
+! jlev=L
+  DO JROF=KSTART,KPROF
+!   (D (rs**2/a**2)/Dt)_[l=L]
+    ZTENDLAGRSSA2F=_TWO_*ZUSA*PVCRSSAF(JROF,KFLEV)*PVCWF(JROF,KFLEV)
+!   (vec(V) . vnabla (rs**2/a**2))_[l=L]
+    ZADVHORRSSA2F=_TWO_*(PU(JROF,KFLEV)*PVCRSSAFL(JROF,KFLEV)&
+     & +PV(JROF,KFLEV)*PVCRSSAFM(JROF,KFLEV))
+!   (etapt (d(rs**2/a**2)/d eta))_[l=L]
+    ZADVVERRSSA2F=PVCRSSAF(JROF,KFLEV)*PRDELP(JROF,KFLEV)*&
+     & (_TWO_*PEVEL(JROF,KFLEV)*(PVCRSSAH(JROF,KFLEV)-PVCRSSAF(JROF,KFLEV))&
+     & +PEVEL(JROF,KFLEV-1)*(PVCRSSAF(JROF,KFLEV)-PVCRSSAF(JROF,KFLEV-1)))
+!   (d (rs**2/a**2)/dt)_[l=L]
+    ZTENDEULRSSA2F=ZTENDLAGRSSA2F-ZADVHORRSSA2F-ZADVVERRSSA2F
+!   (Delta prehyd)_[l=L] * (d (rs**2/a**2)/dt)_[l=L]
+    ZTERM1=PDELP(JROF,KFLEV)*ZTENDEULRSSA2F
+!   (rssavnabla ((rs/a)*vec(V)*(Delta prehyd)))_[l=L]
+    ZDIVDP=PDIVDP(JROF,KFLEV)
+!   ((rs**2/a**2) (etapt d prehyd/d eta))_[surf] -
+!   ((rs**2/a**2) (etapt d prehyd/d eta))_[lbar=L-1]
+    ZDIVVERFLU1=PVCRSSAH(JROF,KFLEV)*PVCRSSAH(JROF,KFLEV)*PEVEL(JROF,KFLEV)&
+     & -PVCRSSAH(JROF,KFLEV-1)*PVCRSSAH(JROF,KFLEV-1)*PEVEL(JROF,KFLEV-1)
+!   g (Fp)_[surf] - g (Fp)_[lbar=L-1] if ndpsfi=1.
+    ZDIVPHYFLU1=RG*(ZFPSUM(JROF,KFLEV)-ZFPSUM(JROF,KFLEV-1))
+!   ( (d prehyd/dt) (rs**2/a**2) )_[surf].
+    ZRS2SA2TEPH(JROF,KFLEV)=-ZDIVDP-ZDIVVERFLU1-ZDIVPHYFLU1
+!   ( (d prehyd/dt) Delta (rs**2/a**2) )_[l=L].
+    ZTERM2=ZRS2SA2TEPH(JROF,KFLEV)*(_ONE_&
+     & -PVCRSSAF(JROF,KFLEV)*PVCRSSAF(JROF,KFLEV)&
+     & *PVCASRSH(JROF,KFLEV)*PVCASRSH(JROF,KFLEV))&
+     & -ZRS2SA2TEPH(JROF,KFLEV-1)*(_ONE_&
+     & -PVCRSSAF(JROF,KFLEV)*PVCRSSAF(JROF,KFLEV)&
+     & *PVCASRSH(JROF,KFLEV-1)*PVCASRSH(JROF,KFLEV-1))
+!   (Delta prehyd)_[l=L] * (d (rs**2/a**2)/dt)_[l=L]
+!   - ( (d prehyd/dt) Delta (rs**2/a**2) )_[l=L].
+    ZVCS(JROF,KFLEV)=ZTERM1-ZTERM2
+  ENDDO
+ELSE
+  ZVCS(KSTART:KPROF,1:KFLEV)=_ZERO_
+ENDIF
+
+! 2.3/
+! * Calcul de " - (1/g) rssavnabla { (rs/a) vec(V) X (Delta prehyd) } "
+!   sur les couches, pour X = 1; q; Ugeo; Vgeo; (U**2+V**2)/2; cp*T; g*z;
+!   ql; qi; M1; M2; M3; S.
+!   Calcul de " - (1/g) (rs**2/a**2) (Delta prehyd) (DX/Dt)_adiab "
+!   sur les couches, pour X = Ugeo; Vgeo; 0.5*(U**2+V**2), cp*T; M1; M2; M3.
+!   Remarque en cas d'abandon d'hypothese de couche mince: les termes
+!   supplementaires " - (1/g) X (d prehyd/d t) (d (rs**2/a**2)/d eta) "
+!   et " (1/g) X (d prehyd/d eta) (d (rs**2/a**2)/d t) "
+!   ne sont pas diagnostiques separement mais ajoutes au terme
+!   " - (1/g) rssavnabla { (rs/a) vec(V) X (Delta prehyd) } ".
+! * Computation of " - (1/g) rssavnabla { (rs/a) vec(V) X (Delta prehyd) } "
+!   on layers, for X = 1; q; Ugeo; Vgeo; (U**2+V**2)/2; cp*T; g*z;
+!   ql; qi; M1; M2; M3; S.
+!   Computation of " - (1/g) (rs**2/a**2) (Delta prehyd) (DX/Dt)_adiab "
+!   on layers, for X = Ugeo; Vgeo; 0.5*(U**2+V**2); cp*T; M1; M2; M3.
+!   Remark for relaxation of thin layer hypothesis: additional terms
+!   " - (1/g) X (d prehyd/d t) (d (rs**2/a**2)/d eta) "
+!   and " (1/g) X (d prehyd/d eta) (d (rs**2/a**2)/d t) "
+!   are not diagnosed separately but added to the term
+!   " - (1/g) rssavnabla { (rs/a) vec(V) X (Delta prehyd) } ".
+
+! 2.3.1/
+! -- Variables "X" autres que "M1", "M2", "M3" et "S".
+!    Variables "X" other than "M1", "M2", "M3" and "S".
+
 IF ( LHDHKS ) THEN
   IDHCV=NDHVV
+
+! 2.3.1.1/
+! RHS de l'equation du vent horizontal.
+! RHS for horizontal wind equation.
+
+  ZRHSU(KSTART:KPROF,1:KFLEV)=_ZERO_
+  ZRHSV(KSTART:KPROF,1:KFLEV)=_ZERO_
+
+! 2.3.1.1.a/ terme de gradient de pression / pressure gradient term.
+
+  IF (LDVERCOR) THEN
+    ZRHSU(KSTART:KPROF,1:KFLEV)=ZRHSU(KSTART:KPROF,1:KFLEV) &
+     & -PVCASRSF(KSTART:KPROF,1:KFLEV)*PSGRTL(KSTART:KPROF,1:KFLEV)
+    ZRHSV(KSTART:KPROF,1:KFLEV)=ZRHSV(KSTART:KPROF,1:KFLEV) &
+     & -PVCASRSF(KSTART:KPROF,1:KFLEV)*PSGRTM(KSTART:KPROF,1:KFLEV)
+  ELSE
+    ZRHSU(KSTART:KPROF,1:KFLEV)=ZRHSU(KSTART:KPROF,1:KFLEV) &
+     & -PSGRTL(KSTART:KPROF,1:KFLEV)
+    ZRHSV(KSTART:KPROF,1:KFLEV)=ZRHSV(KSTART:KPROF,1:KFLEV) &
+     & -PSGRTM(KSTART:KPROF,1:KFLEV)
+  ENDIF
+
+! 2.3.1.1.b/ "- 2 vec(Omega) wedge W vec(k)" ("ldvercor=T" seulement/only).
+
+  IF (LDVERCOR) THEN
+    DO JLEV = 1, KFLEV
+      ZRHSU(KSTART:KPROF,JLEV)=ZRHSU(KSTART:KPROF,JLEV) &
+       & -PNORDM(KSTART:KPROF)* &
+       & PRCORIC(KSTART:KPROF)*PVCWF(KSTART:KPROF,JLEV)
+      ZRHSV(KSTART:KPROF,JLEV)=ZRHSV(KSTART:KPROF,JLEV) &
+       & +PNORDL(KSTART:KPROF)* &
+       & PRCORIC(KSTART:KPROF)*PVCWF(KSTART:KPROF,JLEV)
+    ENDDO
+  ENDIF
+
+! 2.3.1.1.c/ "- (W/rs) vec(V)" ("ldvercor=T"+"lslag=F" seulement/only).
+
+  IF (LDVERCOR.AND.(.NOT.LSLAG)) THEN
+    ZRHSU(KSTART:KPROF,1:KFLEV)=ZRHSU(KSTART:KPROF,1:KFLEV) &
+     & -ZUSA*PVCASRSF(KSTART:KPROF,1:KFLEV)*PVCWF(KSTART:KPROF,1:KFLEV) &
+     & *PU(KSTART:KPROF,1:KFLEV)
+    ZRHSV(KSTART:KPROF,1:KFLEV)=ZRHSV(KSTART:KPROF,1:KFLEV) &
+     & -ZUSA*PVCASRSF(KSTART:KPROF,1:KFLEV)*PVCWF(KSTART:KPROF,1:KFLEV) &
+     & *PV(KSTART:KPROF,1:KFLEV)
+  ENDIF
+
+! 2.3.1.1.d/ Passer dans un repere local dont l'ordonnee pointe vers le vrai PN.
+!            Convert to a local repere, the ordinate of which is directed to PN.
+
+  DO JLEV = 1, KFLEV
+    ZRHSZO(KSTART:KPROF)=PNORDM(KSTART:KPROF)*ZRHSU(KSTART:KPROF,JLEV)&
+     & -PNORDL(KSTART:KPROF)*ZRHSV(KSTART:KPROF,JLEV)
+    ZRHSME(KSTART:KPROF)=PNORDL(KSTART:KPROF)*ZRHSU(KSTART:KPROF,JLEV)&
+     & +PNORDM(KSTART:KPROF)*ZRHSV(KSTART:KPROF,JLEV)
+    ZRHSU(KSTART:KPROF,JLEV)=ZRHSZO(KSTART:KPROF)
+    ZRHSV(KSTART:KPROF,JLEV)=ZRHSME(KSTART:KPROF)
+  ENDDO
+
+! 2.3.1.1.e/ ajouter/add "- 2 vec(Omega) wedge vec(V)"
+
+  DO JLEV = 1, KFLEV
+    ZRHSU(KSTART:KPROF,JLEV)=ZRHSU(KSTART:KPROF,JLEV) &
+     & +PRCORI(KSTART:KPROF)*PVM(KSTART:KPROF,JLEV)
+    ZRHSV(KSTART:KPROF,JLEV)=ZRHSV(KSTART:KPROF,JLEV) &
+     & -PRCORI(KSTART:KPROF)*PUZ(KSTART:KPROF,JLEV)
+  ENDDO
+
+! 2.3.1.2/
+! RHS de l'equation de l'energie cinetique.
+! RHS for kinetic energy equation.
+
+  ZRHSK(KSTART:KPROF,1:KFLEV)=_ZERO_
+
+! 2.3.1.2.a/ terme de gradient de pression / pressure gradient term.
+
+  IF (LDVERCOR) THEN
+    ZRHSK(KSTART:KPROF,1:KFLEV)=ZRHSK(KSTART:KPROF,1:KFLEV) &
+     & +PVCASRSF(KSTART:KPROF,1:KFLEV)* &
+     & (-PU(KSTART:KPROF,1:KFLEV)*PSGRTL(KSTART:KPROF,1:KFLEV) &
+     & -PV(KSTART:KPROF,1:KFLEV)*PSGRTM(KSTART:KPROF,1:KFLEV))
+  ELSE
+    ZRHSK(KSTART:KPROF,1:KFLEV)=ZRHSK(KSTART:KPROF,1:KFLEV) &
+     & -PU(KSTART:KPROF,1:KFLEV)*PSGRTL(KSTART:KPROF,1:KFLEV) &
+     & -PV(KSTART:KPROF,1:KFLEV)*PSGRTM(KSTART:KPROF,1:KFLEV)
+  ENDIF
+
+! 2.3.1.2.b/ "g W mu_s" ("ldvercor=T" seulement/only).
+
+  IF (LDVERCOR) THEN
+    ZRHSK(KSTART:KPROF,1:KFLEV)=ZRHSK(KSTART:KPROF,1:KFLEV) &
+     & +RG*PVCWF(KSTART:KPROF,1:KFLEV)*PVCMUSF(KSTART:KPROF,1:KFLEV)
+  ENDIF
+
+! 2.3.1.3/
+! Le calcul et stockage des divergences de flux.
+! Computation and storage of flux divergences.
+
+! 2.3.1.3.a/ "X"=1.
+
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
 !     TPPDIVFLUHOR
-      PDHCV(JROF,JLEV,IDHCV+1) = -PDIVDP(JROF,JLEV)*ZUSRG
+      PDHCV(JROF,JLEV,IDHCV+1) = ZUSRG*(ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))
+    ENDDO
+  ENDDO
+
+! 2.3.1.3.b/ "X"=q.
+
+  DO JLEV = 1, KFLEV
+    DO JROF=KSTART,KPROF
 !     TQVDIVFLUHOR
       IF(LGRAQ) THEN
         ZADVQV =  PU(JROF,JLEV)*PQVL(JROF,JLEV)+PV(JROF,JLEV)*PQVM(JROF,JLEV)
       ELSE
         ZADVQV = _ZERO_
       ENDIF
-      PDHCV(JROF,JLEV,IDHCV+2) = -( PQV(JROF,JLEV)*&
-       &PDIVDP(JROF,JLEV) + PDELP(JROF,JLEV)*ZADVQV )*ZUSRG
-!     TUUDIVFLUHOR
-      PDHCV(JROF,JLEV,IDHCV+3) = - ( PUZ(JROF,JLEV)*&
-       &PDIVDP(JROF,JLEV) + PDELP(JROF,JLEV) *&
-       &(PNORDM(JROF)*ZGKEU(JROF,JLEV)-PNORDL(JROF)*ZGKEV(JROF,&
-       &JLEV)))&
-       &* ZUSRG
-!     TVVDIVFLUHOR
-      PDHCV(JROF,JLEV,IDHCV+4) = - ( PVM(JROF,JLEV)*&
-       &PDIVDP(JROF,JLEV) + PDELP(JROF,JLEV) *&
-       &(PNORDL(JROF)*ZGKEU(JROF,JLEV)+PNORDM(JROF)*ZGKEV(JROF,&
-       &JLEV)))&
-       &* ZUSRG
-!     TUUFFVGADPSG
-      PDHCV(JROF,JLEV,IDHCV+5) = PDELP(JROF,JLEV)*ZUSRG*&
-       &(PRCORI(JROF)*PVM(JROF,JLEV) -&
-       &(PNORDM(JROF)*PSGRTL(JROF,JLEV)&
-       &- PNORDL(JROF)*PSGRTM(JROF,JLEV)))
-!     TUUFFVGADPSG
-      PDHCV(JROF,JLEV,IDHCV+6) = -PDELP(JROF,JLEV)*ZUSRG*&
-       &(PRCORI(JROF)*PUZ(JROF,JLEV) +&
-       &(PNORDL(JROF)*PSGRTL(JROF,JLEV)&
-       &+ PNORDM(JROF)*PSGRTM(JROF,JLEV)))
-!     TKKDIVFLUHOR
-      PDHCV(JROF,JLEV,IDHCV+7) = - ( PKENE(JROF,JLEV)*&
-       &PDIVDP(JROF,JLEV) + PDELP(JROF,JLEV)*&
-       &(ZGKEU(JROF,JLEV)*PU(JROF,JLEV)+&
-       &ZGKEV(JROF,JLEV)*PV(JROF,JLEV)) ) * ZUSRG
-!     TKKCONVERSI1
-      PDHCV(JROF,JLEV,IDHCV+8) = -PDELP(JROF,JLEV)*ZUSRG*&
-       &(PU(JROF,JLEV)*PSGRTL(JROF,JLEV) + PV(JROF,JLEV)*&
-       &PSGRTM(JROF,JLEV) )
-!     TCTDIVFLUHOR
-      ZADVT =  PU(JROF,JLEV)*PTL(JROF,JLEV) +PV(JROF,JLEV)*PTM(JROF,JLEV)
-      PDHCV(JROF,JLEV,IDHCV+9) = -( ZCPT(JROF,JLEV)*&
-       &PDIVDP(JROF,JLEV) + PDELP(JROF,JLEV)*(PCP(JROF,JLEV)*&
-       &ZADVT + PT(JROF,JLEV)*ZCVMCD*ZADVQV) )*ZUSRG
+      PDHCV(JROF,JLEV,IDHCV+2) = ZUSRG*(PQV(JROF,JLEV)*&
+       & (ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))-ZRSSADELP(JROF,JLEV)*ZADVQV)
     ENDDO
   ENDDO
+
+! 2.3.1.3.c/ "X"=vec(V).
+
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
+!     TUUDIVFLUHOR
+      PDHCV(JROF,JLEV,IDHCV+3) = ZUSRG*(PUZ(JROF,JLEV)*&
+       & (ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))-ZRSSADELP(JROF,JLEV)*&
+       & (PNORDM(JROF)*ZGKEU(JROF,JLEV)-PNORDL(JROF)*ZGKEV(JROF,JLEV)))
+!     TVVDIVFLUHOR
+      PDHCV(JROF,JLEV,IDHCV+4) = ZUSRG*(PVM(JROF,JLEV)*&
+       & (ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))-ZRSSADELP(JROF,JLEV)*&
+       & (PNORDL(JROF)*ZGKEU(JROF,JLEV)+PNORDM(JROF)*ZGKEV(JROF,JLEV)))
+!     TUUFFVGADPSG
+      PDHCV(JROF,JLEV,IDHCV+5) = ZDELPREV(JROF,JLEV)*ZUSRG*ZRHSU(JROF,JLEV)
+!     TUUFFVGADPSG
+      PDHCV(JROF,JLEV,IDHCV+6) = ZDELPREV(JROF,JLEV)*ZUSRG*ZRHSV(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+! 2.3.1.3.d/ "X"= 0.5 (U**2+V**2).
+
+  DO JLEV = 1, KFLEV
+    DO JROF=KSTART,KPROF
+!     TKKDIVFLUHOR
+      PDHCV(JROF,JLEV,IDHCV+7) = ZUSRG*(PKENE(JROF,JLEV)*&
+       & (ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))-ZRSSADELP(JROF,JLEV)*&
+       & (ZGKEU(JROF,JLEV)*PU(JROF,JLEV)+ZGKEV(JROF,JLEV)*PV(JROF,JLEV)))
+!     TKKCONVERSI1
+      PDHCV(JROF,JLEV,IDHCV+8) = ZDELPREV(JROF,JLEV)*ZUSRG*ZRHSK(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+! 2.3.1.3.e/ "X"= cp*T.
+
+  DO JLEV = 1, KFLEV
+    DO JROF=KSTART,KPROF
+!     TCTDIVFLUHOR
+      IF(LGRAQ) THEN
+        ZADVQV =  PU(JROF,JLEV)*PQVL(JROF,JLEV)+PV(JROF,JLEV)*PQVM(JROF,JLEV)
+      ELSE
+        ZADVQV = _ZERO_
+      ENDIF
+      ZADVT =  PU(JROF,JLEV)*PTL(JROF,JLEV) +PV(JROF,JLEV)*PTM(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+9) = ZUSRG*(ZCPT(JROF,JLEV)*&
+       & (ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))-ZRSSADELP(JROF,JLEV)*&
+       & (PCP(JROF,JLEV)*ZADVT+PT(JROF,JLEV)*ZCVMCD*ZADVQV))
 !     TCTCONVERSI2
-      PDHCV(JROF,JLEV,IDHCV+10) = (PRR(JROF,JLEV)*PT(JROF,JLEV))*&
-       &PDELP(JROF,JLEV)*PVVEL(JROF,JLEV)*ZUSRG
-!     TCTCONVERSI3
-      IF(NDPSFI == 1) THEN
-        ILEV0=MAX(1,JLEV-1)
-        ILEV2=MIN(KFLEV,JLEV+1)
+      PDHCV(JROF,JLEV,IDHCV+10) = ZDELPREV(JROF,JLEV)*ZUSRG*&
+       &PRR(JROF,JLEV)*PT(JROF,JLEV)*PVVEL(JROF,JLEV)
+    ENDDO
+  ENDDO
+  IF(NDPSFI == 1) THEN
+    DO JLEV = 2, KFLEV-1
+      DO JROF=KSTART,KPROF
+!       TCTCONVERSI3 for layers 2 to L-1 if "ndpsfi=1".
         PDHCV(JROF,JLEV,IDHCV+11) =&
          &_HALF_*(ZFPSUM(JROF,JLEV)+ZFPSUM(JROF,JLEV-1))&
          &*(PAPHI(JROF,JLEV)-PAPHI(JROF,JLEV-1)&
-         &+_HALF_*(PKENE(JROF,ILEV2)-PKENE(JROF,ILEV0)))
-      ELSE
+         &+_HALF_*(PKENE(JROF,JLEV+1)-PKENE(JROF,JLEV-1)))
+      ENDDO
+    ENDDO
+    DO JROF=KSTART,KPROF
+!     TCTCONVERSI3 for layer l=1 if "ndpsfi=1".
+      PDHCV(JROF,1,IDHCV+11) =_HALF_*ZFPSUM(JROF,1)&
+       &*(PAPHI(JROF,1)-PAPHI(JROF,0)&
+       &+PKENE(JROF,2)-PKENE(JROF,1))
+!     TCTCONVERSI3 for layer l=L if "ndpsfi=1".
+      PDHCV(JROF,KFLEV,IDHCV+11) =&
+       &_HALF_*(ZFPSUM(JROF,KFLEV)+ZFPSUM(JROF,KFLEV-1))&
+       &*(PAPHI(JROF,KFLEV)-PAPHI(JROF,KFLEV-1)&
+       &-_TWO_*PKENE(JROF,KFLEV))
+    ENDDO
+  ELSE
+    DO JLEV = 1, KFLEV
+      DO JROF=KSTART,KPROF
+!       TCTCONVERSI3 if "ndpsfi=0".
         PDHCV(JROF,JLEV,IDHCV+11) = _ZERO_
-      ENDIF
+      ENDDO
+    ENDDO
+  ENDIF
+
+! 2.3.1.3.f/ "X"= gz.
+
+  DO JLEV = 1, KFLEV
+    DO JROF=KSTART,KPROF
 !     TEPDIVFLUHOR
-!        PARTIE GRADIENT DE PRESSION DE LA FORCE DE PRESSION/GEOPOTENTIUEL
-      ZRTGL = (PRR(JROF,JLEV)*PT(JROF,JLEV)*PRTGR(JROF,JLEV))*PSPL(JROF)
-      ZRTGM = (PRR(JROF,JLEV)*PT(JROF,JLEV)*PRTGR(JROF,JLEV))*PSPM(JROF)
-      ZADPHI =  PU(JROF,JLEV)*(PSGRTL(JROF,JLEV)-&
-       &ZRTGL) + PV(JROF,JLEV)*(PSGRTM(JROF,JLEV)-ZRTGM)
-      PDHCV(JROF,JLEV,IDHCV+12) = -( PAPHIF(JROF,JLEV)*&
-       &PDIVDP(JROF,JLEV) + PDELP(JROF,JLEV)*ZADPHI )*ZUSRG
+!     On suppose que c'est "cp*T + gz + 0.5*(U**2+V**2)" qui est la
+!     quantite energetique conservee, donc on a besoin de calculer la
+!     divergence des flux horizontaux et le gradient horizontal de "gz".
+!     One assumes that the energetic quantity which is conserved is
+!     "cp*T + gz + 0.5*(U**2+V**2)", so one has to compute the
+!     horizontal flux divergence and the horizontal gradient of "gz".
+      ZADPHI=PU(JROF,JLEV)*PAPHIFL(JROF,JLEV)+PV(JROF,JLEV)*PAPHIFM(JROF,JLEV)
+      PDHCV(JROF,JLEV,IDHCV+12) = ZUSRG*(PAPHIF(JROF,JLEV)*&
+       & (ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))-ZRSSADELP(JROF,JLEV)*ZADPHI)
+    ENDDO
+  ENDDO
+
+! 2.3.1.3.g/ "X"= 1 (addendum).
+
+  DO JLEV = 1, KFLEV
+    DO JROF=KSTART,KPROF
 !     PPP
-      PDHCV(JROF,JLEV,IDHCV+13) = PDELP(JROF,JLEV) * ZUSRG
-      IF(LHDQLN) THEN
-!           TQLDIVFLUHOR
+      PDHCV(JROF,JLEV,IDHCV+13) = ZDELPREV(JROF,JLEV)*ZUSRG
+    ENDDO
+  ENDDO
+
+! 2.3.1.3.h/ "X"= ql.
+
+  IF(LHDQLN) THEN
+    DO JLEV = 1, KFLEV
+      DO JROF=KSTART,KPROF
+!       TQLDIVFLUHOR
         IF(LSPL.AND.LGRAQ) THEN
           ZADVQL =  PU(JROF,JLEV)*PQLL(JROF,JLEV)+&
            &PV(JROF,JLEV)*PQLM(JROF,JLEV)
         ELSE
           ZADVQL=_ZERO_
         ENDIF
-        PDHCV(JROF,JLEV,IDHCV+14) = -( PQL(JROF,JLEV)*&
-         &PDIVDP(JROF,JLEV) + PDELP(JROF,JLEV)*ZADVQL )*ZUSRG
-!           TQNDIVFLUHOR
+        PDHCV(JROF,JLEV,IDHCV+14) = ZUSRG*(PQL(JROF,JLEV)*&
+         &(ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))-ZRSSADELP(JROF,JLEV)*ZADVQL)
+      ENDDO
+    ENDDO
+  ENDIF
+
+! 2.3.1.3.h/ "X"= qi.
+
+  IF(LHDQLN) THEN
+    DO JLEV = 1, KFLEV
+      DO JROF=KSTART,KPROF
+!       TQNDIVFLUHOR
         IF(LSPI.AND.LGRAQ) THEN
           ZADVQN =  PU(JROF,JLEV)*PQNL(JROF,JLEV)+&
            &PV(JROF,JLEV)*PQNM(JROF,JLEV)
         ELSE
           ZADVQN=_ZERO_
         ENDIF
-        PDHCV(JROF,JLEV,IDHCV+15) = -( PQN(JROF,JLEV)*&
-         &PDIVDP(JROF,JLEV) + PDELP(JROF,JLEV)*ZADVQN )*ZUSRG
-      ENDIF
+        PDHCV(JROF,JLEV,IDHCV+15) = ZUSRG*(PQN(JROF,JLEV)*&
+         & (ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))-ZRSSADELP(JROF,JLEV)*ZADVQN)
+      ENDDO
     ENDDO
-  ENDDO
-  DO JROF=KSTART,KPROF
-    IF(NDPSFI == 1) THEN
-!     TCTCONVERSI3 SOMMET
-      PDHCV(JROF,1,IDHCV+11) =_HALF_*ZFPSUM(JROF,1)&
-       &*(PAPHI(JROF,1)-PAPHI(JROF,0)&
-       &+PKENE(JROF,2)-PKENE(JROF,1))
-!     TCTCONVERSI3 SURFACE
-      PDHCV(JROF,KFLEV,IDHCV+11) =&
-       &_HALF_*(ZFPSUM(JROF,KFLEV)+ZFPSUM(JROF,KFLEV-1))&
-       &*(PAPHI(JROF,KFLEV)-PAPHI(JROF,KFLEV-1)&
-       &-_TWO_*PKENE(JROF,KFLEV))
-    ELSE
-      PDHCV(JROF,1,IDHCV+11) = _ZERO_
-      PDHCV(JROF,KFLEV,IDHCV+11) = _ZERO_
-    ENDIF
-  ENDDO
+  ENDIF
+
 ENDIF
 
+! 2.3.2/
+! -- Variables "X" = "M1", "M2", "M3".
+!    Variables "X" = "M1", "M2", "M3".
+
 IF ( LHDMCI ) THEN
+
+! * Remarque: partie non remise a jour vis a vis de l'abandon d'hypothese
+!   de couche mince (code peu comprehensible et semblant eloigne des
+!   equations, et peu d'utilisateurs declares).
+!   Avec l'hypothese de couche mince on devrait voir code:
+!    [D vec(MT) / Dt]_adiab = a * ( vec(V) wedge ( vec(Omega) wedge vec(k) )
+!    - vec(k) wedge ( vec(Omega) wedge vec(V) ) )
+!    + a vec(k) * ( - vnabla Phi - RT * (vnabla prehyd / prehyd) )
+!   L'abandon d'hypothese de couche mince conduit a l'expression:
+!    [D vec(MT) / Dt]_adiab = rs * ( vec(V) wedge ( vec(Omega) wedge vec(k) )
+!    - vec(k) wedge ( vec(Omega) wedge vec(V) ) )
+!    + rs vec(k) * (- vnabla Phi - (RT + mu_s Rd Ts) * (vnabla prehyd / prehyd))
+! * Remark: code not updated for relaxation of thin layer hypothesis.
+
   IDHCV=NDHVV+NDHAHKD
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
@@ -627,8 +1306,12 @@ IF ( LHDMCI ) THEN
   ENDDO
 ENDIF
 
+! 2.3.3/
+! -- Variable "X" = "S".
+
 IF ( LHDENT ) THEN
   IDHCV=NDHVV+NDHAHKD+NDHAMCD
+
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
 !     HORIZONTAL DIVERGENCE OF ENTROPY
@@ -641,157 +1324,202 @@ IF ( LHDENT ) THEN
        &PV(JROF,JLEV)*PTM(JROF,JLEV))/PT(JROF,JLEV)
       ZADVP = PRTGR(JROF,JLEV)*(PU(JROF,JLEV)*PSPL(JROF) +&
        &PV(JROF,JLEV)*PSPM(JROF))
-      PDHCV(JROF,JLEV,IDHCV+1)= -(ZENTR(JROF,JLEV)*PDIVDP(JROF,&
-       &JLEV)+&
-       &PDELP(JROF,JLEV)*((PENTRV(JROF,JLEV)-PENTRA(JROF,JLEV))*&
-       &ZADVQV + PCP(JROF,JLEV)*ZADVLNT - PRR(JROF,JLEV)*ZADVP ) )&
-       &* ZUSRG
-!     TENDENCY OF ENTROPY DUE TO TRANSPORT OF ENERGY BY PRECIPITATION
-      PDHCV(JROF,JLEV,IDHCV+2) = (_ONE_-ZDPSFI) *&
-       &( PENTRA(JROF,JLEV)*(ZFPTOT(JROF,JLEV)-ZFPTOT(JROF,JLEV-&
-       &1)) +&
-       &RCPD*_HALF_*ZDELLT(JROF,JLEV)*&
-       &(ZFPTOT(JROF,JLEV)+ZFPTOT(JROF,JLEV-1)) ) -&
-       &ZDPSFI * (ZFPTOT(JROF,JLEV)+ZFPTOT(JROF,JLEV-1)) *&
-       &(PAPHI(JROF,JLEV)-PAPHI(JROF,JLEV-1))/(_TWO_*PT(JROF,JLEV))
+      PDHCV(JROF,JLEV,IDHCV+1)= ZUSRG*(ZENTR(JROF,JLEV)*&
+       & (ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))&
+       & -ZRSSADELP(JROF,JLEV)*((PENTRV(JROF,JLEV)-PENTRA(JROF,JLEV))*&
+       & ZADVQV+PCP(JROF,JLEV)*ZADVLNT-PRR(JROF,JLEV)*ZADVP))
     ENDDO
   ENDDO
+
+! TENDENCY OF ENTROPY DUE TO TRANSPORT OF ENERGY BY PRECIPITATION
+  IF (NDPSFI == 1) THEN
+    DO JLEV = 1, KFLEV
+      DO JROF=KSTART,KPROF
+        PDHCV(JROF,JLEV,IDHCV+2) = &
+         &-(ZFPTOT(JROF,JLEV)+ZFPTOT(JROF,JLEV-1)) *&
+         &(PAPHI(JROF,JLEV)-PAPHI(JROF,JLEV-1))/(_TWO_*PT(JROF,JLEV))
+      ENDDO
+    ENDDO
+  ELSE
+    DO JLEV = 1, KFLEV
+      DO JROF=KSTART,KPROF
+        PDHCV(JROF,JLEV,IDHCV+2) = &
+         &( PENTRA(JROF,JLEV)*(ZFPTOT(JROF,JLEV)-ZFPTOT(JROF,JLEV-1))&
+         &+ RCPD*_HALF_*ZDELLT(JROF,JLEV)*&
+         &(ZFPTOT(JROF,JLEV)+ZFPTOT(JROF,JLEV-1)) )
+      ENDDO
+    ENDDO
+  ENDIF
+
 ENDIF
 
 
 !     ------------------------------------------------------------------
-!*    3.- CALCUL DES FLUX DYNAMIQUES
+!*    3.- CALCUL DES FLUX VERTICAUX DYNAMIQUES
+!         DYNAMICAL VERTICAL FLUXES COMPUTATIONS
+
+! * Calcul de " (1/g) X (rs**2/a**2) etapt (d prehyd / d eta) "
+!   sur les intercouches, pour X = 1; q; Ugeo; Vgeo; (U**2+V**2)/2; cp*T;
+!   ql; qi; M1; M2; M3; S.
+!   Computation of " (1/g) X (rs**2/a**2) etapt (d prehyd / d eta) "
+!   on interlayers, for X = 1; q; Ugeo; Vgeo; (U**2+V**2)/2; cp*T;
+!   ql; qi; M1; M2; M3; S.
+
+
+! 3.1/
+! -- Variables "X" autres que "M1", "M2", "M3" et "S".
+!    Variables "X" other than "M1", "M2", "M3" and "S".
 
 IF ( LHDHKS ) THEN
   IDHCV=NDHVV + NDHAVD
 
-!     CONDITION A LA LIMITE INFERIEURE
+! * CONDITION A LA LIMITE INFERIEURE / BOTTOM BOUNDARY CONDITION
+
+!   Hypotheses faites ici / Assumptions for bottom values:
+!   (U,V)_[bottom]=(U,V)_[l=L]
+!   T_[bottom]=T_[surf]; cp_[bottom]=cpd+(cpv-cpd)*q_[surf]
+!   q_[bottom]=q_[surf]; ql_[bottom]=ql_[l=L]; qi_[bottom]=qi_[l=L]
 
   DO JROF=KSTART,KPROF
-!     FPPFLUVERTDYN
-    PDHCV(JROF,KFLEV,IDHCV+1) = PEVEL(JROF,KFLEV)*ZUSRG
-!     FQVFLUVERTDYN
-    PDHCV(JROF,KFLEV,IDHCV+2) = PEVEL(JROF,KFLEV)*PQVS(JROF)*ZUSRG
-!     FUUFLUVERTDYN
-!     FVVFLUVERTDYN
-!     FUUFLUDUAPLUI
-!     FVVFLUDUAPLUI
+!   FPPFLUVERTDYN
+    PDHCV(JROF,KFLEV,IDHCV+1) = ZRS2SA2EVELH(JROF,KFLEV)*ZUSRG
+!   FQVFLUVERTDYN
+    PDHCV(JROF,KFLEV,IDHCV+2) = ZRS2SA2EVELH(JROF,KFLEV)*PQVS(JROF)*ZUSRG
+!   FUUFLUVERTDYN
     PDHCV(JROF,KFLEV,IDHCV+3) = _ZERO_
+!   FVVFLUVERTDYN
     PDHCV(JROF,KFLEV,IDHCV+4) = _ZERO_
+!   FUUFLUDUAPLUI
     PDHCV(JROF,KFLEV,IDHCV+5) = _ZERO_
+!   FVVFLUDUAPLUI
     PDHCV(JROF,KFLEV,IDHCV+6) = _ZERO_
-!     FKKFLUVERTDYN
-!     FKKFLUDUAPLUI
+!   FKKFLUVERTDYN
     PDHCV(JROF,KFLEV,IDHCV+7) = _ZERO_
+!   FKKFLUDUAPLUI
     PDHCV(JROF,KFLEV,IDHCV+8) = _ZERO_
-!     FCTFLUVERTDYN
-    PDHCV(JROF,KFLEV,IDHCV+9) = PEVEL(JROF,KFLEV)*&
+!   FCTFLUVERTDYN
+    PDHCV(JROF,KFLEV,IDHCV+9) = ZRS2SA2EVELH(JROF,KFLEV)*&
      &(RCPD + ZCVMCD*PQVS(JROF))*PTSFC(JROF)*ZUSRG
-!     FEPCONVERSIFL
+!   FEPCONVERSIFL
     PDHCV(JROF,KFLEV,IDHCV+10) = - PAPHI(JROF,KFLEV)*PSDIV(JROF,KFLEV)*ZUSRG
     IF(LHDQLN) THEN
-!           FQLFLUVERTDYN
+!     FQLFLUVERTDYN
       PDHCV(JROF,KFLEV,IDHCV+11) = _ZERO_
-!           FQNFLUVERTDYN
+!     FQNFLUVERTDYN
       PDHCV(JROF,KFLEV,IDHCV+12) = _ZERO_
     ENDIF
   ENDDO
 
-!     NIVEAUX NORMAUX
+! * INTERNIVEAUX NORMAUX / HALF LEVELS
 
   ZUS2RG = _HALF_*ZUSRG
   ZPFIS2 = _HALF_*ZDPSFI
   DO JLEV = 1, KFLEV-1
     DO JROF=KSTART,KPROF
 !     FPPFLUVERTDYN
-      PDHCV(JROF,JLEV,IDHCV+1) = PEVEL(JROF,JLEV)*ZUSRG
+      PDHCV(JROF,JLEV,IDHCV+1) = ZRS2SA2EVELH(JROF,JLEV)*ZUSRG
 !     FQVFLUVERTDYN
       PDHCV(JROF,JLEV,IDHCV+2) = ZUS2RG*( PQV(JROF,JLEV)+&
-       &PQV(JROF,JLEV+1) )*PEVEL(JROF,JLEV)
+       &PQV(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)
 !     FUUFLUVERTDYN
-!     FVVFLUVERTDYN
       PDHCV(JROF,JLEV,IDHCV+3) = ZUS2RG*( PUZ(JROF,JLEV)+&
-       &PUZ(JROF,JLEV+1) )*PEVEL(JROF,JLEV)
+       &PUZ(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)
+!     FVVFLUVERTDYN
       PDHCV(JROF,JLEV,IDHCV+4) = ZUS2RG*( PVM(JROF,JLEV)+&
-       &PVM(JROF,JLEV+1) )*PEVEL(JROF,JLEV)
+       &PVM(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)
 !     FUUFLUDUAPLUI
-!     FVVFLUDUAPLUI
       PDHCV(JROF,JLEV,IDHCV+5) = ZPFIS2*( PUZ(JROF,JLEV)+&
        &PUZ(JROF,JLEV+1) )*ZFPSUM(JROF,JLEV)
+!     FVVFLUDUAPLUI
       PDHCV(JROF,JLEV,IDHCV+6) = ZPFIS2*( PVM(JROF,JLEV)+&
        &PVM(JROF,JLEV+1) )*ZFPSUM(JROF,JLEV)
 !     FKKFLUVERTDYN
       PDHCV(JROF,JLEV,IDHCV+7) = ZUS2RG*( PKENE(JROF,JLEV)+&
-       &PKENE(JROF,JLEV+1) )*PEVEL(JROF,JLEV)
+       &PKENE(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)
 !     FKKFLUDUAPLUI
       PDHCV(JROF,JLEV,IDHCV+8) = ZPFIS2*( PKENE(JROF,JLEV)+&
        &PKENE(JROF,JLEV+1) )*ZFPSUM(JROF,JLEV)
 !     FCTFLUVERTDYN
       PDHCV(JROF,JLEV,IDHCV+9) = ZUS2RG*( ZCPT(JROF,JLEV)+&
-       &ZCPT(JROF,JLEV+1) )*PEVEL(JROF,JLEV)
+       &ZCPT(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)
 !     FEPCONVERSIFL
       PDHCV(JROF,JLEV,IDHCV+10) = -PAPHI(JROF,JLEV)*PSDIV(JROF,JLEV)*ZUSRG
       IF(LHDQLN) THEN
-!           FQLFLUVERTDYN
+!       FQLFLUVERTDYN
         PDHCV(JROF,JLEV,IDHCV+11) = ZUS2RG*( PQL(JROF,JLEV)+&
-         &PQL(JROF,JLEV+1) )*PEVEL(JROF,JLEV)
-!           FQNFLUVERTDYN
+         &PQL(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)
+!       FQNFLUVERTDYN
         PDHCV(JROF,JLEV,IDHCV+12) = ZUS2RG*( PQN(JROF,JLEV)+&
-         &PQN(JROF,JLEV+1) )*PEVEL(JROF,JLEV)
+         &PQN(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)
       ENDIF
     ENDDO
   ENDDO
 
-!     CONDITION A LA LIMITE SUPERIEURE (SEMI-IMPOSEE POUR GAGNER DU TEMPS)
+! * CONDITION A LA LIMITE SUPERIEURE (SEMI-IMPOSEE POUR GAGNER DU TEMPS)
+!   TOP BOUNDARY CONDITION
+
+!   Hypotheses faites ici / Assumptions for top values:
+!   (U,V)_[top]=(U,V)_[l=1]
+!   T_[top]=T_[l=1]; q_[top]=q_[l=1]; ql_[top]=ql_[l=1]; qi_[top]=qi_[l=1]
 
   DO JROF=KSTART,KPROF
-!     FPPFLUVERTDYN
-    PDHCV(JROF,0,IDHCV+1) = PEVEL(JROF,0)*ZUSRG
-!     AUTRES FLUX VERTICAUX AU SOMMET
-!     FQVFLUVERTDYN
+!   FPPFLUVERTDYN
+    PDHCV(JROF,0,IDHCV+1) = ZRS2SA2EVELH(JROF,0)*ZUSRG
+!   AUTRES FLUX VERTICAUX AU SOMMET
+!   FQVFLUVERTDYN
     PDHCV(JROF,0,IDHCV+2) = _ZERO_
-!     FUUFLUVERTDYN
-!     FVVFLUVERTDYN
+!   FUUFLUVERTDYN
     PDHCV(JROF,0,IDHCV+3) = _ZERO_
+!   FVVFLUVERTDYN
     PDHCV(JROF,0,IDHCV+4) = _ZERO_
-!     FUUFLUDUAPLUI
-!     FVVFLUDUAPLUI
+!   FUUFLUDUAPLUI
     PDHCV(JROF,0,IDHCV+5) = _ZERO_
+!   FVVFLUDUAPLUI
     PDHCV(JROF,0,IDHCV+6) = _ZERO_
-!     FKKFLUVERTDYN
+!   FKKFLUVERTDYN
     PDHCV(JROF,0,IDHCV+7) = _ZERO_
-!     FKKFLUDUAPLUI
+!   FKKFLUDUAPLUI
     PDHCV(JROF,0,IDHCV+8) = _ZERO_
-!     FCTFLUVERTDYN
+!   FCTFLUVERTDYN
     PDHCV(JROF,0,IDHCV+9) = _ZERO_
-!     FEPCONVERSIFL
+!   FEPCONVERSIFL
     PDHCV(JROF,0,IDHCV+10) = -PAPHI(JROF,0)*PSDIV(JROF,0)*ZUSRG
     IF(LHDQLN) THEN
-!           FQLFLUVERTDYN
+!     FQLFLUVERTDYN
       PDHCV(JROF,0,IDHCV+11) = _ZERO_
-!           FQNFLUVERTDYN
+!     FQNFLUVERTDYN
       PDHCV(JROF,0,IDHCV+12) = _ZERO_
     ENDIF
   ENDDO
 ENDIF
 
+! 3.2/
+! -- Variables "X" = "M1", "M2", "M3".
+!    Variables "X" = "M1", "M2", "M3".
+
 IF ( LHDMCI ) THEN
   IDHCV=NDHVV+NDHAVD+NDHBHKD
 
-!     BOTTOM BOUNDARY CONDITION
+! * Remarque: partie non remise a jour vis a vis de l'abandon d'hypothese
+!   de couche mince (code peu comprehensible et semblant eloigne des
+!   equations, et peu d'utilisateurs declares).
+! * Remark: code not updated for relaxation of thin layer hypothesis.
+
+! * CONDITION A LA LIMITE INFERIEURE / BOTTOM BOUNDARY CONDITION
+
   DO JROF=KSTART,KPROF
-!     FA1FLUVERTDYN
+!   FA1FLUVERTDYN
     PDHCV(JROF,KFLEV,IDHCV+1) = - ZUSRG*RA**2 *ROMEGA*&
      &PSLAT(JROF)*PCLAT(JROF)*ZCLON(JROF)*PEVEL(JROF,KFLEV)
-!     FA2FLUVERTDYN
+!   FA2FLUVERTDYN
     PDHCV(JROF,KFLEV,IDHCV+2) = - ZUSRG*RA**2 *ROMEGA*&
      &PSLAT(JROF)*PCLAT(JROF)*ZSLON(JROF)*PEVEL(JROF,KFLEV)
-!     FA3FLUVERTDYN
+!   FA3FLUVERTDYN
     PDHCV(JROF,KFLEV,IDHCV+3) =   ZUSRG*RA**2 *ROMEGA*&
      &PCLAT(JROF)*PCLAT(JROF)*PEVEL(JROF,KFLEV)
-!     FA1GRAV
-!     FA2GRAV
-!     FA3GRAV
+!   FA1GRAV
+!   FA2GRAV
+!   FA3GRAV
     ZORZON = PNORDM(JROF)*PORL(JROF)-PNORDL(JROF)*PORM(JROF)
     ZORMER = PNORDL(JROF)*PORL(JROF)+PNORDM(JROF)*PORM(JROF)
     ZPHILZ(JROF) = ZORZON
@@ -801,9 +1529,9 @@ IF ( LHDMCI ) THEN
     PDHCV(JROF,KFLEV,IDHCV+5) = ZUSRG*RA*PAPRS(JROF,KFLEV)*&
      &(-ZORMER*ZCLON(JROF)-ZORZON*ZSLON(JROF)*PSLAT(JROF))
     PDHCV(JROF,KFLEV,IDHCV+6) = ZUSRG*RA*PAPRS(JROF,KFLEV)*ZORZON*PCLAT(JROF)
-!     FA1FLUDUAPLUI
-!     FA2FLUDUAPLUI
-!     FA3FLUDUAPLUI
+!   FA1FLUDUAPLUI
+!   FA2FLUDUAPLUI
+!   FA3FLUDUAPLUI
     PDHCV(JROF,KFLEV,IDHCV+7) = -RA**2 *ROMEGA*ZFPSUM(JROF,KFLEV)*&
      &PSLAT(JROF)*PCLAT(JROF)*ZCLON(JROF)
     PDHCV(JROF,KFLEV,IDHCV+8) = -RA**2 *ROMEGA*ZFPSUM(JROF,KFLEV)*&
@@ -812,7 +1540,8 @@ IF ( LHDMCI ) THEN
      &PCLAT(JROF)*PCLAT(JROF)
   ENDDO
 
-!     HALF LEVELS
+! * INTERNIVEAUX NORMAUX / HALF LEVELS
+
   DO JLEV = KFLEV-1, 1, -1
     DO JROF=KSTART,KPROF
       ZUS2RG = _HALF_*ZUSRG
@@ -850,7 +1579,12 @@ IF ( LHDMCI ) THEN
     ENDDO
   ENDDO
 
-!     TOP BOUNDARY CONDITION
+! * CONDITION A LA LIMITE SUPERIEURE (SEMI-IMPOSEE POUR GAGNER DU TEMPS)
+!   TOP BOUNDARY CONDITION
+
+!   Hypotheses faites ici / Assumptions for top values:
+!   (M1,M2,M3)_[top]=(M1,M2,M3)_[l=1]
+
   DO JROF=KSTART,KPROF
     PDHCV(JROF,0,IDHCV+1) = _ZERO_
     PDHCV(JROF,0,IDHCV+2) = _ZERO_
@@ -864,58 +1598,70 @@ IF ( LHDMCI ) THEN
   ENDDO
 ENDIF
 
+! 3.3/
+! -- Variable "X" = "S".
+
 IF ( LHDENT ) THEN
   IDHCV=NDHVV+NDHAVD+NDHBHKD+NDHBMCD
 
-!     BOTTOM BOUNDARY CONDITION
+! * CONDITION A LA LIMITE INFERIEURE / BOTTOM BOUNDARY CONDITION
+
+!   Hypotheses faites ici / Assumptions for bottom values:
+!   S_[bottom]=S_[surf]=Sd_[surf]+(Sv_[surf]-Sd_[surf])*q_[surf]
+
   DO JROF=KSTART,KPROF
-!     FSSFLUVERTDYN
+!   FSSFLUVERTDYN
     ZPREVS = MAX(ZQTHRES,PQVS(JROF))&
      &*RV*PAPRS(JROF,KFLEV)/(RD+(RV-RD)*PQVS(JROF))
     ZENTRAS = RCPD*LOG(PTSFC(JROF))-RD*LOG(PAPRS(JROF,KFLEV)-ZPREVS)+ZENTRA0
     ZENTRVS = RCPV*LOG(PTSFC(JROF))-RV*LOG(ZPREVS)+ZENTRV0
-    PDHCV(JROF,KFLEV,IDHCV+1) = ZUSRG*PEVEL(JROF,KFLEV)*&
+    PDHCV(JROF,KFLEV,IDHCV+1) = ZUSRG*ZRS2SA2EVELH(JROF,KFLEV)*&
      &(ZENTRAS+(ZENTRVS-ZENTRAS)*PQVS(JROF))
-!     FSSPRECISS
+!   FSSPRECISS
     PDHCV(JROF,KFLEV,IDHCV+2) =&
      &ZENTRL(JROF,KFLEV)*(PFPLCL(JROF,KFLEV)+PFPLSL(JROF,KFLEV)) +&
      &ZENTRS(JROF,KFLEV)*(PFPLCN(JROF,KFLEV)+PFPLSN(JROF,KFLEV))
   ENDDO
-!     HALF LEVELS
+
+! * INTERNIVEAUX NORMAUX / HALF LEVELS
+
   ZUS2RG = _HALF_*ZUSRG
   DO JLEV = 1, KFLEV-1
     DO JROF=KSTART,KPROF
 !     FSSFLUVERTDYN
       PDHCV(JROF,JLEV,IDHCV+1) = ZUS2RG*(ZENTR(JROF,JLEV)+&
-       &ZENTR(JROF,JLEV+1))*PEVEL(JROF,JLEV)
+       &ZENTR(JROF,JLEV+1))*ZRS2SA2EVELH(JROF,JLEV)
 !     FSSPRECISS
       PDHCV(JROF,JLEV,IDHCV+2) =&
        &ZENTRL(JROF,JLEV)*(PFPLCL(JROF,JLEV)+PFPLSL(JROF,JLEV)) +&
        &ZENTRS(JROF,JLEV)*(PFPLCN(JROF,JLEV)+PFPLSN(JROF,JLEV))
     ENDDO
   ENDDO
-!     TOP BOUNDARY CONDITION
+
+! * CONDITION A LA LIMITE SUPERIEURE (SEMI-IMPOSEE POUR GAGNER DU TEMPS)
+!   TOP BOUNDARY CONDITION
+
+!   Hypotheses faites ici / Assumptions for top values:
+!   S_[top]=S_[l=1]
+
   DO JROF=KSTART,KPROF
-!     FSSFLUVERTDYN
+!   FSSFLUVERTDYN
     PDHCV(JROF,0,IDHCV+1) = _ZERO_
-!     FSSPRECISS
+!   FSSPRECISS
     PDHCV(JROF,0,IDHCV+2) = _ZERO_
   ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
 !*    4.- VERIFICATION/MAINTENANCE EVENTUELLE
+!         ADDITIONAL CHECK
 
 IF ( LHDVRF ) THEN
   IF ( KVDHGO == 1 ) THEN
-
-!           RELEVE D UNE VARIABLE (CODE A MODIFIER AU BESOIN)
-    CALL CPVRDH (KPROMA,0, KFLEV, PDHCV(1,0,2),'VAR',2,KVDHGO,KVDHJ)
-
-!           RELEVE D UNE TENDANCE/FLUX
-!           CALL CPVRDH (KPROMA,
-!    W       1, KFLEV, PDIVDP,
-!    W       'TEN',-2,KVDHGO,KVDHJ)
+!   * RELEVE D UNE VARIABLE (CODE A MODIFIER AU BESOIN)
+    CALL CPVRDH (KPROMA,0,KFLEV,PDHCV(1,0,2),'VAR',2,KVDHGO,KVDHJ)
+!   * RELEVE D UNE TENDANCE/FLUX
+!   CALL CPVRDH (KPROMA,1,KFLEV,PDIVDP,'TEN',-2,KVDHGO,KVDHJ)
   ENDIF
 ENDIF
 

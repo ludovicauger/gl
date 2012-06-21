@@ -9,7 +9,7 @@ USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPCT0 , ONLY : FPINCR   ,NFPCT0
 USE YEMFPG   , ONLY : NFPLOC
 USE YOMFPG   , ONLY : NFPRGPG
-USE YOMAFN   , ONLY : CNSP
+USE YOMAFN   , ONLY : TFP_SP
 
 !**** *EXARP*  - extraction of arpege background data to which post-processed
 !                data are to be added/substracted
@@ -62,6 +62,7 @@ USE YOMAFN   , ONLY : CNSP
 !     Modifications.
 !     --------------
 !        ORIGINAL : 99-01-15
+!    R. El Khatib : 00-08-18 derived type
 !     ------------------------------------------------------------------
 
 
@@ -146,7 +147,7 @@ DO JD=1,NFPDOM
     CALL FACILE(IREP,IULFP(JD),CDPREF(JFLD),KLEV(JFLD),&
      &CDSUFF(JFLD),ZFIELD(INDEX,JFLD),LLCOSP)
     IF (ABS(NFPCT0) == 2) THEN
-      IF (CDPREF(JFLD)(1:4)//CDSUFF(JFLD)(1:12) == CNSP) THEN
+      IF (CDPREF(JFLD)(1:4)//CDSUFF(JFLD)(1:12) == TFP_SP%CLNAME) THEN
 !             Background file is expected to contain true surface pressure !
         ZMEAN=RSUM(KDIMG(JD),ZFIELD(INDEX,JFLD)/REAL(KDIMG(JD),JPRB))
         IF (ZMEAN <= PPLNP) THEN

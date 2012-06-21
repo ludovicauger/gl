@@ -374,11 +374,12 @@ IF(LTRACEFP) THEN
   WRITE(NULOUT,'(5(1X,''('',I4,2I6,'')''))')&
      &(IFPCT,NFPINT(IFPCT,1),NFPINT(IFPCT,2),IFPCT=1,NFPTBSRL)
   IF (LTRACEFP .AND. NPRINTLEV == 2) THEN
-    DO JFPCT=1,NFPTBSRL
-      WRITE(NULOUT,'('' JFP NFPSORT(JFP,'',I4,'')'')') JFPCT
-      WRITE(NULOUT,'(18I7)') &
-       &(JFP,NFPSORT(JFP,JFPCT),JFP=NFPINT(JFPCT,1),NFPINT(JFPCT,2))
-    ENDDO
+! Quite long and useless
+!   DO JFPCT=1,NFPTBSRL
+!     WRITE(NULOUT,'('' JFP NFPSORT(JFP,'',I4,'')'')') JFPCT
+!     WRITE(NULOUT,'(18I7)') &
+!      &(JFP,NFPSORT(JFP,JFPCT),JFP=NFPINT(JFPCT,1),NFPINT(JFPCT,2))
+!   ENDDO
   ENDIF
 ENDIF
 ! -------------------------------------------------------------------

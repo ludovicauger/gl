@@ -43,16 +43,16 @@ SUBROUTINE LDFOU2(CDCONF,KM,PAIA,PSIA)
 !                    instead of u,v->vor,div
 !        MPP Group: 95-10-01 Message Passing option added
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
+!        R. El Khatib 00-10-23 Fullpos derived types
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
+USE PARFPOS  , ONLY : JPOSDYN
 USE YOMDIM   , ONLY : NDGNH    ,NFLEVL   ,NLED1    ,NLED2
 USE YOMLEG   , ONLY : RACTHE
 USE YOMGEM   , ONLY : NDGLU
-USE YOMFPC   , ONLY : LFPUVDZ  ,LFPUVKP
-USE YOMFP4   , ONLY : NGT1FP   ,NGT0FPB  ,NGT03FP
-USE YOMVPOS  , ONLY : NLEVUMOM ,NLEVDIVE ,NLEVPSI  ,NLEVABSV ,NLEVVORT ,LFIT3
+USE YOMVPOS  , ONLY : QFPTYPE
 
 
 IMPLICIT NONE
@@ -66,7 +66,7 @@ REAL_B :: PSIA(NLED2,0:NLED1),   PAIA(NLED2,0:NLED1)
 CHARACTER*1 CDCONF
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I3FPLED, IABS, IDIV, IPSI, ISL, IVOR, IWIND, J, JGL
+INTEGER_M :: ISL, J, JGL, JF, IOFF
 
 
 !     ------------------------------------------------------------------
@@ -86,63 +86,22 @@ IF (CDCONF == 'A'.OR.CDCONF == 'B'.OR.CDCONF == 'C'.OR.CDCONF == 'T') THEN
     ENDDO
   ENDDO
 
-!*       1.2      POST-PROCESSED U AND V
+!*       1.2      POST-PROCESSED FIELDS REPRESENTED AS (U,V)
 
-ELSEIF (CDCONF == 'P'.AND.LFIT3) THEN
+ELSEIF (CDCONF == 'P') THEN
 
-!       Post-processing of Wind :
-  IF (NLEVUMOM > 0) THEN
-    IWIND=0
-    DO JGL=ISL,NDGNH
-      DO J=1,4*NLEVUMOM
-        PAIA(IWIND+J,JGL)=PAIA(IWIND+J,JGL)*RACTHE(JGL)
-        PSIA(IWIND+J,JGL)=PSIA(IWIND+J,JGL)*RACTHE(JGL)
+  DO JF=1,JPOSDYN
+    IF ( QFPTYPE%ILED(JF) > 0) THEN
+      IOFF=2*(QFPTYPE%IGT1(JF)-1)
+      DO JGL=ISL,NDGNH
+        DO J=1+IOFF,2*QFPTYPE%ISKP(JF)*QFPTYPE%ILEV(JF)+IOFF
+          PAIA(J,JGL)=PAIA(J,JGL)*RACTHE(JGL)
+          PSIA(J,JGL)=PSIA(J,JGL)*RACTHE(JGL)
+        ENDDO        
       ENDDO
-    ENDDO
-  ENDIF
-!       Post-processing Stream function/Potential velocity
-  IF (LFPUVKP.AND.NLEVPSI > 0) THEN
-    IPSI=4*NLEVUMOM
-    DO JGL=ISL,NDGNH
-      DO J=1,4*NLEVPSI
-        PAIA(IPSI+J,JGL)=PAIA(IPSI+J,JGL)*RACTHE(JGL)
-        PSIA(IPSI+J,JGL)=PSIA(IPSI+J,JGL)*RACTHE(JGL)
-      ENDDO
-    ENDDO
-  ENDIF
-
-  I3FPLED=2*(NGT1FP-NGT0FPB+NGT03FP)
-
-!       Post-processing Divergence
-  IF (LFPUVDZ.AND.NLEVDIVE > 0) THEN
-    IDIV=I3FPLED-4*NLEVDIVE
-    DO JGL=ISL,NDGNH
-      DO J=1,4*NLEVDIVE
-        PAIA(IDIV+J,JGL)=PAIA(IDIV+J,JGL)*RACTHE(JGL)
-        PSIA(IDIV+J,JGL)=PSIA(IDIV+J,JGL)*RACTHE(JGL)
-      ENDDO
-    ENDDO
-  ENDIF
-!       Post-processing Relative Vorticity
-  IF (LFPUVDZ.AND.NLEVVORT > 0) THEN
-    IVOR=I3FPLED-4*NLEVDIVE-4*NLEVVORT
-    DO JGL=ISL,NDGNH
-      DO J=1,4*NLEVVORT
-        PAIA(IVOR+J,JGL)=PAIA(IVOR+J,JGL)*RACTHE(JGL)
-        PSIA(IVOR+J,JGL)=PSIA(IVOR+J,JGL)*RACTHE(JGL)
-      ENDDO
-    ENDDO
-  ENDIF
-!       Post-processing Absolute Vorticity
-  IF (LFPUVDZ.AND.NLEVABSV > 0) THEN
-    IABS=I3FPLED-4*NLEVDIVE-4*NLEVVORT-4*NLEVABSV
-    DO JGL=ISL,NDGNH
-      DO J=1,4*NLEVABSV
-        PAIA(IABS+J,JGL)=PAIA(IABS+J,JGL)*RACTHE(JGL)
-        PSIA(IABS+J,JGL)=PSIA(IABS+J,JGL)*RACTHE(JGL)
-      ENDDO
-    ENDDO
-  ENDIF
+    ENDIF
+  ENDDO
+ 
 ENDIF
 
 !     ------------------------------------------------------------------

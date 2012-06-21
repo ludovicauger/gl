@@ -88,6 +88,8 @@ USE PTRSPOR  , ONLY : XRNM
 !      D. Giard 99-06-11 : corrections for keys LNORO/LNLSM
 !                          smoothing of z0 before read of a new mask
 !      P.Marguinaud,Y.Moudden 99-06-22 : modified envelope (INIRP) 
+!      D. Giard 00-09-26 : control of urbanisation fraction
+!      D. Giard 00-10-19 : new interface to LISLAP
 !     ------------------------------------------------------------------
 
 #endif
@@ -114,7 +116,7 @@ INTEGER_M :: I8, IARI, IARP, IBCSP, IBPDG, ICO, IFLD,&
 LOGICAL :: LLCOSP, LLFIT, LLIMST, LLKEEP
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z, Z1, Z2, ZCM, ZCV, ZDENV, ZEPS, ZMENV, ZSURF
+REAL_B :: Z, Z1, Z2, ZCM, ZCV, ZDENV, ZEPS, ZMENV, ZPOZ, ZSURF
 
 
 !     ------------------------------------------------------------------
@@ -123,6 +125,9 @@ REAL_B :: Z, Z1, Z2, ZCM, ZCV, ZDENV, ZEPS, ZMENV, ZSURF
 !        ------------------------------------------
 
 ZEPS=1.E-6_JPRB
+
+! Characteristic length for smoothing z0
+ZPOZ=4000._JPRB
 
 !     1.1 Dimensions for data and interpolation.
 
@@ -311,7 +316,7 @@ ENDDO
 CALL INTER1(NDGL,NDLON,NDATY,NDATX,IFLD,NPINT,ILENE,ILEND &
  &,ICO,INJQ,INIQ,NLOEN(1),ILENT,ZS(1,6),ZVA,ZSLA,ZSLO,ZCLO)
 
-!   3 orographycal and urbanisation roughness length (part three)
+!   3 orographical and urbanisation roughness length (part three)
 
 DO JJ=1,NDATY
   READ(35,REC=JJ) CLARRAY
@@ -455,9 +460,15 @@ DO JJ=1,NDGL
   ZBO(JJ)=REAL(INSIGN,JPRB)*ASIN(RMU(INDICE))
 ENDDO
 
+DO J=1,ILENE
+  ZS(J,6)=LOG(ZS(J,6))
+ENDDO
 DO J=1,NFLIS
   CALL LISLAP(ZS(1,6),NLOEN(1),NDGL,NDLON,ILENE,ZLONG,ZBO,FACDI,&
-   &ZS(1,1),SMASK)
+             &ZS(1,1),SMASK,ZPOZ)
+ENDDO
+DO J=1,ILENE
+  ZS(J,6)=EXP(ZS(J,6))
 ENDDO
 
 IF (LNORO) THEN
@@ -485,7 +496,8 @@ DO J=1,ILENE
   ZS(J,2)=RG*ZS(J,2)
   ZS(J,3)=RG*ZS(J,3)
   ZS(J,6)=RG*ZS(J,6)
-  ZS(J,7)=_ONE_-ZS(J,7)
+  ZS(J,7)=MAX(_ZERO_,MIN(_ONE_,_ONE_-ZS(J,7)))
+  ZS(J,8)=MAX(_ZERO_,MIN(ZS(J,7),ZS(J,8)))
 ENDDO
 DO J=1,NSEFRE
   XRNM(J)=RG*XRNM(J)

@@ -61,7 +61,7 @@ INTEGER_M :: MXFTR   ! FLUX DE TRANSPIRATION                     (si LSOLV)
 INTEGER_M :: MXRUISL ! RUISSELLEMENT DU RESERVOIR D'INTERCEPTION (si LSOLV)
 INTEGER_M :: MXCAPE  ! Convective available potential energy
 INTEGER_M :: MXMOCON ! Moinsture convergence
-INTEGER_M :: MXGCLP  ! Height (as a geopotential) of the PBL out of the model
+INTEGER_M :: MXCLPH  ! Height (in meters) of the PBL out of the model
 INTEGER_M :: MXGUST  ! Gusts out of the model
 INTEGER_M :: MXUGST  ! U-momentum of gusts out of the model
 INTEGER_M :: MXVGST  ! V-momentum of gusts out of the model

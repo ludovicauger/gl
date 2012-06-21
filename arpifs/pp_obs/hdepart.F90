@@ -40,7 +40,7 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KCDTYP_TOVS,&
 
 USE YOMVAR   , ONLY : NDIAG    ,NUPTRA
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1   ,NCONF
+USE YOMCT0   , ONLY : LCANARI  ,LOBSREF  ,LOBSC1   ,NCONF
 USE YOMANCS  , ONLY : RMDI
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMVNMB  , ONLY : NVNUMB
@@ -48,6 +48,7 @@ USE YOMCOCTP , ONLY : NGTHRB
 USE YOMDB    , ONLY : ROBODY   ,MDBVAR   ,MDBOMN   ,MDBOMF   ,&
             &         MDBFOE   ,MDBIFC1  ,MDBIFC2  ,MDBIOMN  ,&
             &         MDBTORB  ,MLNKH2B
+USE QALBAR   , ONLY : NRESECR
 
 IMPLICIT NONE
 
@@ -57,21 +58,34 @@ INTEGER_M, INTENT(IN) :: KVNM(KDOBS,KDBDY)
 REAL_B, INTENT(INOUT) :: PHOFX(KDOBS,KDBDY)
 
 INTEGER_M :: JOBS,JBODY
-INTEGER_M :: IIVNM,IBODY
+INTEGER_M :: IIVNM,IBODY,IRESECR
 REAL_B :: ZOBSV,ZOBSE,ZBIAS,ZDEP
 
-#include "fcobs.h"
+!     ------------------------------------------------------------------
+!*       0.       Define which departure type to implement
+!                 ----------------------------------------
+
+IF (LCANARI) THEN
+  IF (NRESECR == 1) THEN
+    IRESECR=MDBOMF
+  ELSE
+    IRESECR=MDBOMN
+  ENDIF
+ELSE
+  IRESECR=MDBOMN
+ENDIF
 
 !     ------------------------------------------------------------------
-!*
-!        1.       Departures (obs-model)
+!*       1.       Departures (obs-model)
 !                 ----------------------
 
 !*          1.1   Loop the data
+
 DO JBODY=1,KMXBDY
 
 !*          1.2   Loop the observations
 !*                THIS LOOP VECTORIZES (on Fujitsu)
+
 !OCL NOVREC
   DO JOBS=1,KLEN
     IF(JBODY > KCMBDY(JOBS)) CYCLE
@@ -82,6 +96,7 @@ DO JBODY=1,KMXBDY
 
 !*          1.2.1 Pick up observed value, bias and obs error
 !                 As well as VarQC parameters
+
     ZOBSV=ROBODY(IBODY,MDBVAR)
     ZOBSE=ROBODY(IBODY,MDBFOE)
     IF(LOBSTL) THEN
@@ -97,10 +112,12 @@ DO JBODY=1,KMXBDY
     ELSE
 
 !*          1.2.2 Compute departure. Correct for bias
+
       ZDEP=ZOBSV-PHOFX(JOBS,JBODY)-ZBIAS
 
 !*          1.2.3 For the incremental case, set ZDEP to
 !                 (y-H(xb)-Hs(xs)+Hs(xsb))
+
       IF(NCONF == 131 .AND. .NOT.LOBSREF) THEN
         IF(LOBSTL) THEN
           ZDEP = ZDEP-ZOBSV+ROBODY(IBODY,MDBIFC1(NUPTRA+1))
@@ -112,11 +129,13 @@ DO JBODY=1,KMXBDY
     ENDIF
 
 !*          1.2.4 Current departure
-    ROBODY(IBODY,MDBOMN)=ZDEP
+
+    ROBODY(IBODY,IRESECR)=ZDEP
 
 !*          1.2.5 High resolution departure
 !                 If NUPTRA=0 save FG-departure. For TOVS radiances this has
 !                 been done immediately after 1D-Var.
+
     IF(LOBSC1) THEN
       IF(NUPTRA /= NRESUPD) THEN
         ROBODY(IBODY,MDBIFC1(NUPTRA+1))=ZDEP
@@ -128,15 +147,18 @@ DO JBODY=1,KMXBDY
       ENDIF
 
 !*          1.2.6 Departure from low resolution trajectory.
+
     ELSEIF(LOBSREF) THEN
       ROBODY(IBODY,MDBIFC2(NUPTRA+1))=ZDEP
 
 !*          1.2.7 Departure from low resolution analysis
+
     ELSEIF(NDIAG /= 0 .AND. NCONF == 131) THEN
       ROBODY(IBODY,MDBIOMN(NUPTRA+1))=ZDEP
     ENDIF
 
 !*          1.2.8 Redefine phofx as normalized departure
+
     IF(ZDEP == RMDI .OR. ZOBSE == RMDI) THEN
       PHOFX(JOBS,JBODY)=RMDI
     ELSE
@@ -147,6 +169,5 @@ DO JBODY=1,KMXBDY
 ENDDO
 
 !     ------------------------------------------------------------------
-
 RETURN
 END SUBROUTINE HDEPART

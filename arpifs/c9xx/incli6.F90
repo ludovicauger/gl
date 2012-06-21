@@ -11,11 +11,10 @@ USE YOMPHY   , ONLY : LSOLV
 USE YOMCST   , ONLY : RG       ,RTT
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
-            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
-            &VP00
+           &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-            &NTPGLA   ,SMASK    ,SMANQ    ,STR      ,SWR      ,&
-            &SALBB    ,SALBM    ,SEMIB    ,SEMIM
+           &NTPGLA   ,SMASK    ,SMANQ    ,STR      ,SWR      ,&
+           &SALBB    ,SALBM    ,SEMIB    ,SEMIM
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
 
@@ -31,7 +30,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !    -climatological mean soil temperature
 !    -climatological surface moisture
 !    -climatological soil moisture
-!    -an empirically estimated equivalent water depth snow climatology
+!    -an equivalent water depth snow climatology
 
 !**   INTERFACE.
 !     ----------
@@ -70,6 +69,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !       - Call to POLADD and write poles on FA files is still made.
 !      D. Giard  24/08/1998 : suppression of pole points (no pole written). 
 !    R. El Khatib : 99-12-28 remove poles rows
+!      D. Giard  26/09/2000 : correction of snow according to temperature
 
 #endif
 
@@ -111,7 +111,7 @@ INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IINF, ILENE,&
              &IREP, IZ, J, JJ
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCOSP, LLIMST, LLLST, LLOP, LLPOLE, LLRE,&
+LOGICAL :: LLCOSP, LLIMST, LLOP, LLPOLE, LLRE,&
            &LLSN, LLST, LLTM, LLTP, LLTS, LLWP, LLWS
 
 !     LOCAL REAL SCALARS
@@ -200,7 +200,7 @@ LLTS=.FALSE.
 LLOP=.FALSE.
 IOS= 0
 INQUIRE(FILE='tsl_GL',IOSTAT=IOS,EXIST=LLTS,OPENED=LLOP)
-LLLST= LLTS .AND. (IOS == 0) .AND. .NOT.LLOP
+LLTS= LLTS .AND. (IOS == 0) .AND. .NOT.LLOP
 !  Mean Land Surface Temperature
 LLTP=.FALSE.
 LLOP=.FALSE.
@@ -772,14 +772,9 @@ IF (LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN) THEN
       IF (LLTP.AND..NOT.LLTS) ZTS(J)=ZTP(J)
       IF (LLWP.AND..NOT.LLWS) ZWS(J)=ZWP(J)
 !  Control of snow against temperature and moisture
-      IF (LLSN) THEN
-        IF ((ZSN(J) > ZEPS).AND..NOT.LLTS) ZTS(J)=MIN(ZTS(J),ZTR)
-        IF ((ZSN(J) > ZEPS).AND..NOT.LLTP) ZTP(J)=MIN(ZTP(J),ZTR)
-      ELSE
-        IF ((ZTS(J) > ZTR).AND.LLTS) ZSN(J)=_ZERO_
-        IF ((ZTP(J) > ZTR).AND.LLTP) ZSN(J)=_ZERO_
-        IF ((ZWP(J) < SWR).AND.LLWP) ZSN(J)=_ZERO_
-      ENDIF
+      IF ((ZTS(J) > ZTR).AND.LLTS) ZSN(J)=_ZERO_
+      IF ((ZTP(J) > ZTR).AND.LLTP) ZSN(J)=_ZERO_
+      IF ((ZWP(J) < SWR).AND.LLWP) ZSN(J)=_ZERO_
 !  Control for ice cap
       IF (NINT(ZIV(J)) == NTPGLA) THEN
         ZWS(J)= _ONE_
@@ -813,8 +808,8 @@ CALL FAIENC(IREP,INUM,'PROF',INIV,'TEMPERATURE ',ZTP,LLCOSP)
 CALL FAIENC(IREP,INUM,'SURF',INIV,'PROP.RMAX.EA',ZWS,LLCOSP)
 CALL FAIENC(IREP,INUM,'PROF',INIV,'PROP.RMAX.EA',ZWP,LLCOSP)
 CALL FAIENC(IREP,INUM,'SURF',INIV,'RESERV.NEIGE',ZSN,LLCOSP)
-IF (LLTP)CALL FAIENC(IREP,INUM,'RELA',INIV,'TEMPERATURE ',ZTP,LLCOSP)
-IF (LLWP)CALL FAIENC(IREP,INUM,'RELA',INIV,'PROP.RMAX.EA',ZWP,LLCOSP)
+IF (LLTP) CALL FAIENC(IREP,INUM,'RELA',INIV,'TEMPERATURE ',ZTP,LLCOSP)
+IF (LLWP) CALL FAIENC(IREP,INUM,'RELA',INIV,'PROP.RMAX.EA',ZWP,LLCOSP)
 
 !     5.3 Control and close ARPEGE file
 

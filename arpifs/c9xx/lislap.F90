@@ -1,4 +1,5 @@
-SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM)
+SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM,&
+                 &PORTEE)
 
 !**** *LISLAP*
 
@@ -8,12 +9,12 @@ SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM)
 !       Spatial smoothing of a field by adding the laplacian times a constant
 !     factor. This enables to deal with the inhomogeneity of the grid point
 !     density. This routine may be called several times to increase smoothing.
-!     In the present version, the logarithm of the field is smoothed.
+!     In the initial version, the logarithm of the field was smoothed.
 
 !**   INTERFACE.
 !     ----------
 
-!     *CALL* *LISLAP*(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM)
+!     *CALL* *LISLAP* (...)
 
 !       *P*           - Field to be smoothed (input/output)
 !       *KINIP*       - Number of longitudes per latitude
@@ -25,6 +26,7 @@ SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM)
 !       *PFAC*        - Stretching factor
 !       *POCE*        - Fraction of ocean
 !       *PSPCM*       - Threshold used to define ocean on the gaussian grid
+!       *PORTEE*      - Characteristic length of smoothing
 
 !     METHOD.
 !     -------
@@ -50,6 +52,9 @@ SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM)
 !        Michel Deque 15 JUL 91 :suppression of the last rotation and
 !                    security on the weights (limitation to 0.25)
 !        Ryad el Khatib 26 Mars 93 : value of ZPCO increased to 15000.
+!        L. Gerard       5/06/1997 : value of ZPC0 decreased to 4000 for LAM
+!        D. Giard       19/10/2000 : LOG conversion outside of LISLAP 
+!                                    characteristic length as argument
 
 
 #include "tsmbkind.h"
@@ -57,10 +62,10 @@ SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM)
 USE YOMCST   , ONLY : RPI      ,RA
 
 
-!     ZPCO = Characteristic length of the smoothing : if the mesh size is DX,
+!     PORTEE = Characteristic length of the smoothing : if the mesh size is DX,
 !     the smoothing consists approximately of weighting the grid-point value
-!     by 1-4*(ZPCO/DX)**2 , and the average of the neighbouring points by
-!     4*(ZPCO/DX)**2 . The choice of ZPCO must lead to positive values of the
+!     by 1-4*(PORTEE/DX)**2 , and the average of the neighbouring points by
+!     4*(PORTEE/DX)**2 . The choice of PORTEE must lead to positive values of the
 !     former weight , its minimum value being about .25, so that in the high
 !     density area the smoothing acts as the previous 9-point smoothing.
 !     However the weights are maintained to positive values even when DX becomes
@@ -71,59 +76,48 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KLATG
-INTEGER_M :: KLONG
-INTEGER_M :: KPDG
+INTEGER_M :: KLATG, KLONG, KPDG
 
 !     DUMMY REAL SCALARS
-REAL_B :: PFAC
-REAL_B :: PSPCM
+REAL_B :: PFAC, PSPCM, PORTEE
 
-REAL_B :: P(KPDG),ZWORK(KPDG),PCOS(KLATG),PLAT(KLATG),POCE(KPDG)
+REAL_B :: P(KPDG),PCOS(KLATG),PLAT(KLATG),POCE(KPDG)
+REAL_B :: ZWORK(KPDG)
 INTEGER_M :: KINIP(KLATG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IIM1, IINN, IINNP1, IINS, IINSP1, IIP1, IK1,&
              &IK2, IK3, IKM1, IKP1, ILONN, ILONS, IND11, &
-             &IND12, IND21, IND22, IND23, IND31, IND32, &
-             &JI, JK
+             &IND12, IND21, IND22, IND23, IND31, IND32, JI, JK
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCOSR2, ZDELTA, ZDX, ZDYN, ZDYS, ZPCO, ZSF,&
+REAL_B :: ZCOSR2, ZDELTA, ZDX, ZDYN, ZDYS, ZSF,&
           &ZW1, ZW11, ZW12, ZW2, ZW21, ZW22, ZW23, ZW3, &
           &ZW31, ZW32, ZWMAX, ZXIN, ZXIS, ZXN, ZXS
-
 
 !     ------------------------------------------------------------------
 !*
 !     1.  SET INITIAL VALUES
 !         ------------------
 
+ZCOSR2=(PORTEE/RA)**2
 
-
-!     Radius of the earth
-ZPCO=4000._JPRB
-!      ZPCO=15000.
-ZCOSR2=(ZPCO/RA)**2
-
-!     Working array = LOG(initial field)
 DO JK=1,KPDG
-  ZWORK(JK)=LOG(P(JK))
+  ZWORK(JK)=P(JK)
 ENDDO
+
 IK1=0
 IK2=0
 IK3=0
 
 !     ------------------------------------------------------------------
 !*
-!     2. CALCULATION OF THE LAPLACIAN : LOOP OVER THE LATITUDES
-!        ------------------------------------------------------
-
+!     2. CALCULATION OF THE LAPLACIAN
+!        ----------------------------
 
 DO JK=1,KLATG
 
 !     2.1 Latitude dependent terms
-
 
   ILONN=0
   ILONS=0
@@ -167,12 +161,12 @@ DO JK=1,KLATG
 !         P21       P22       P23             W . E
 !               P31                P32          S
 
-!      Weights used to calculate the Laplacian
+!     Weights used to calculate the Laplacian
   ZW1=_TWO_/ZDYN/(ZDYN+ZDYS)
   ZW2=_ONE_/ZDX/ZDX
   ZW3=_TWO_/ZDYS/(ZDYN+ZDYS)
 
-!     ZSF = Local stretching factor
+!     Local stretching factor
   ZSF=(((PFAC**2+1)+(PFAC**2-1)*SIN(PLAT(JK)))*_HALF_/PFAC)**2
 
 !     Security on the weights
@@ -182,7 +176,6 @@ DO JK=1,KLATG
   ZW3=MIN(ZW3,ZWMAX)
 
 !     2.2 Loop over the longitudes
-
 
   DO JI=1,KINIP(JK)
 
@@ -235,14 +228,6 @@ DO JK=1,KLATG
 ENDDO
 
 !     ------------------------------------------------------------------
-!*
-!     3   RETURN TO ACTUAL UNITS
-!         ----------------------
-
-
-DO JK=1,KPDG
-  P(JK)=EXP(P(JK))
-ENDDO
 
 RETURN
 END SUBROUTINE LISLAP

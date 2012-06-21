@@ -46,8 +46,9 @@ SAVE
 ! MFPLAIO  : field pointer for output climatological leaf area index
 ! MFPZ0HO  : field pointer for output climatological roughness length for heat * g
 ! MFPBSRO  : field pointer for output climatological Z0 of orography (times g)
-! MFPBAALO : field pointer for output climatological bareground albedo
-
+! MFPBAALO : field pointer for output climatological bareground albedo (old)
+! MFPALSO  : field pointer for output climatological bare-ground albedo
+! MFPALVO  : field pointer for output climatological vegetation albedo
 
 CHARACTER*16 CFPVSO(JPOSVSO)
 INTEGER_M :: NFPVSO
@@ -80,6 +81,8 @@ INTEGER_M :: MFPLAIO
 INTEGER_M :: MFPZ0HO
 INTEGER_M :: MFPBSRO
 INTEGER_M :: MFPBAALO
+INTEGER_M :: MFPALSO
+INTEGER_M :: MFPALVO
 
 !     ------------------------------------------------------------------
 END MODULE YOMRFPDS

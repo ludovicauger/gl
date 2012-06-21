@@ -55,7 +55,7 @@ USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMCOSJO , ONLY : RBGQC    ,RBGQC_RAD1C,NVAR
 USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,&
             &         MDBOTP   ,MDBOCH   ,MDBLAT   ,MDBLON   ,&
-            &         MDBSSIA  ,MDBVNM   ,MDBVCO   ,MDBESQN  ,&
+            &         MDBSSIA  ,MDBVNM   ,MDBVCO             ,&
             &         MDBPPP   ,MDBVAR   ,MDBOMF   ,MDBFOE   ,&
             &         MDBFGE   ,MDBDEV1  ,MDBFLG
 

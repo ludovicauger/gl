@@ -39,6 +39,7 @@ SUBROUTINE ESTRCPL(KST,KEND,KSTC,KENDC,KSTGLO,KPCT,PE3Y)
 !        Original : March 1996
 !        Modified : May   1997: by R. Bubnova: adaptation to lmessp=.T.
 !                 : June  1998: by P. Le Moigne: call to sc2rdg and sc2wrg
+!                 : October 2000 by C. Fischer: gridpoint_buffer type for CY23
 !     ------------------------------------------------------------------
 
 !        Modifications.
@@ -48,8 +49,8 @@ SUBROUTINE ESTRCPL(KST,KEND,KSTC,KENDC,KSTGLO,KPCT,PE3Y)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,NFGPNH
-USE YEMIOS   , ONLY : NIOGPNH  ,NPCKFGN  ,NEXPBGN
-USE YEMGNHB  , ONLY : NLENGNB  ,GPNHBUF  ,NSTAGNB
+USE YEMIOS   , ONLY : NPCKFGN  ,NEXPBGN
+USE YEMGNHB  , ONLY : GPNHBUF
 
 
 IMPLICIT NONE
@@ -74,7 +75,6 @@ REAL_B :: ZGPNH(NPROMA,NFGPNH)
 INTEGER_M :: IGPNH, JLEV, JROF
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLIOGPN
 
 
 INTERFACE
@@ -86,11 +86,8 @@ END INTERFACE
 !     1. Read in GPNH buffer
 
 IGPNH= 1
-LLIOGPN = .FALSE.
 
-CALL SC2RDG(NPROMA,KPCT,NFGPNH,NIOGPNH,NDGSA &
- &,GPNHBUF,NLENGNB,NSTAGNB(KPCT),KSTGLO,LLIOGPN &
- &,KSTC,KENDC,NPCKFGN,NEXPBGN,ZGPNH(1,IGPNH))
+CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,ZGPNH(1,IGPNH))
 
 !     ------------------------------------------------------------------
 
@@ -110,9 +107,7 @@ ENDDO
 
 !     3. Write out GPNH
 
-CALL SC2WRG(NPROMA,KPCT,NFGPNH,NIOGPNH,NDGSA &
- &,GPNHBUF,NLENGNB,NSTAGNB(KPCT),KSTGLO,LLIOGPN &
- &,KSTC,KENDC,NPCKFGN,NEXPBGN,ZGPNH(1,IGPNH))
+CALL SC2WRG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,ZGPNH(1,IGPNH))
 
 !     ------------------------------------------------------------------
 

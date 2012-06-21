@@ -1,5 +1,5 @@
-SUBROUTINE HPOSLAG(KGL1,KGL2,KFPB1,KFPB2,KFLDFPB,&
-                   &KDYN,KPHY,KAFPB1,CDCONF,KFPVT0,PFPBUF1,PFPBUF2)
+SUBROUTINE HPOSLAG(KGL1,KGL2,KFPB1,KFLDFPB,&
+                   &KDYN,KPHY,KAFPB1,CDCONF,PFPBUF1)
 
 
 #include "tsmbkind.h"
@@ -7,8 +7,8 @@ SUBROUTINE HPOSLAG(KGL1,KGL2,KFPB1,KFPB2,KFLDFPB,&
 USE YOMCT0   , ONLY : LMLTSK   ,LMESSP
 USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDGUN    ,NDGUX    ,&
             &NDGSAFPH ,NDGENFPH
-USE YOMSC2   , ONLY : NSTABUF  ,NBFPFP1  ,NBFPFP2  ,NLATPBF  ,&
-            &NFPB1EV  ,NFPB2EV  ,NFPWIDE  ,NLOCKFP1 ,NLOCKFP2
+USE YOMSC2   , ONLY : NSTABUF  ,NBFPFP1  ,NLATPBF  ,&
+            &NFPB1EV  ,NFPWIDE  ,NLOCKFP1
 USE YOMMP    , ONLY : NFPOFF
 
 #ifdef DOC
@@ -28,8 +28,8 @@ USE YOMMP    , ONLY : NFPOFF
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!          Variables KFPB1,KFPB2,KFLDFPB,KDYN,KPHY,CDCONF,KFPVT0 are DM-global.
-!          Variables KGL1,KGL2,KAFPB1,PFPBUF1,PFPBUF2 are DM-local.
+!          Variables KFPB1,KFLDFPB,KDYN,KPHY,CDCONF are DM-global.
+!          Variables KGL1,KGL2,KAFPB1,PFPBUF1 are DM-local.
 
 !          All dummy arguments are input variables.
 
@@ -37,17 +37,12 @@ USE YOMMP    , ONLY : NFPOFF
 !          KGL2   : last latitude of computation
 !          KFPB1  : number of packets in buffer 1
 !                   KFPB1 is necessary equal to 1 if distributed memory.
-!          KFPB2  : number of packets in buffer 2
-!                   KFPB2 is necessary equal to 1 if distributed memory.
 !          KFLDFPB: number of fields in the output post-processing buffer
 !          KDYN   : number of input dynamic fields
 !          KPHY   : number of input physical fields
 !          KAFPB1 : horizontal dimension of a field in the buffer
 !          CDCONF : configuration of work
-!          KFPVT0 : number of auxilary surface fields
 !          PFPBUF1: interpolation buffer containing the fields to interpolate  
-!          PFPBUF2: interpolation buffer containing auxillary surface fields 
-!                   to interpolate           
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -76,11 +71,12 @@ USE YOMMP    , ONLY : NFPOFF
 !     --------------
 !        ORIGINAL : 94-04-08
 !        Modified FEB 1997 by K. YESSAD:
-!          - PFPBUF1 and PFPBUF2 dimensioned with KAFPB1, remove KPROMH.
+!          - PFPBUF1 dimensioned with KAFPB1, remove KPROMH.
 !          - parallelisation of FULL-POS.
 !        K.YESSAD : (AUGUST 1997):
 !          - cleaning for cy18: corrections of false comments.
 !        R. El Khatib 98-10-08 Remove useless KSTGLO, replace by KGL1, case NFPWIDE=0
+!        R. El Khatib 00-07-28 specific configuration 'G' for buffer 2
 !     ------------------------------------------------------------------
 #endif
 
@@ -94,15 +90,13 @@ INTEGER_M, EXTERNAL :: MFINDBUF
 
 
 !     DUMMY (INPUT):
-INTEGER_M,INTENT(IN) :: KGL1,KGL2,KFPB1,KFPB2
-INTEGER_M,INTENT(IN) :: KFLDFPB,KDYN,KPHY,KAFPB1,KFPVT0
+INTEGER_M,INTENT(IN) :: KGL1,KGL2,KFPB1
+INTEGER_M,INTENT(IN) :: KFLDFPB,KDYN,KPHY,KAFPB1
 CHARACTER*1,INTENT(IN) :: CDCONF
 REAL_B,INTENT(IN) :: PFPBUF1(KAFPB1,KFLDFPB,KFPB1)
-REAL_B,INTENT(IN) :: PFPBUF2(KAFPB1,KFPVT0,KFPB2)
 !     LOCAL:
 !     IBUFP1  : pointer of each packet in PFPBUF1
-!     IBUFP2  : pointer of each packet in PFPBUF2
-INTEGER_M :: IBUFP1(NDGSAG:NDGENG), IBUFP2(NDGSAG:NDGENG)
+INTEGER_M :: IBUFP1(NDGSAG:NDGENG)
 INTEGER_M :: ISTALAT(NDGSAFPH:NDGENFPH)
 !     IPCT    : packet pointer of the working task
 INTEGER_M :: IPCT
@@ -128,7 +122,7 @@ ENDDO
 
 !*       1. BUFFER POINTER
 !           --------------
-!           Computation of IBUFP1 and IBUFP2 (useless if LMESSP=.T.).
+!           Computation of IBUFP1 (useless if LMESSP=.T.).
 
 IF (.NOT.LMESSP) THEN
   IF (NFPWIDE == 0) THEN
@@ -147,15 +141,6 @@ IF (.NOT.LMESSP) THEN
     IPCTR=NLATPBF(JGL)
     IBUFP1(JGL)=MFINDBUF(IPCTR,NBFPFP1,KFPB1)
   ENDDO
-  IF (CDCONF /= 'A'.AND.KFPVT0 > 0) THEN
-    DO JGL=NDGSAG,NDGENG
-      IBUFP2(JGL)=0
-    ENDDO
-    DO JGL=IGLST,IGLEN
-      IPCTR=NLATPBF(JGL)
-      IBUFP2(JGL)=MFINDBUF(IPCTR,NBFPFP2,KFPB2)
-    ENDDO
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -166,7 +151,7 @@ ENDIF
 IPCT=NLATPBF(KGL1)
 CALL FPOSHOR(IPCT,KGL1,IBUFP1,NDGSAFPH,NDGENFPH,PFPBUF1,KAFPB1,&
              &KFLDFPB,KFPB1,&
-             &KDYN,KPHY,ISTALAT,CDCONF,IBUFP2,PFPBUF2,KFPB2)
+             &KDYN,KPHY,ISTALAT,CDCONF)
 
 !     ------------------------------------------------------------------
 
@@ -178,12 +163,6 @@ IF (.NOT.LMESSP) THEN
     IPCTR=NLATPBF(JGL)
     IDONE=MDONEBUF(IPCTR,NBFPFP1,KFPB1,NLOCKFP1,NFPB1EV,LMLTSK)
   ENDDO
-  IF (CDCONF /= 'A'.AND.KFPVT0 > 0) THEN
-    DO JGL=IGLST,IGLEN
-      IPCTR=NLATPBF(JGL)
-      IDONE=MDONEBUF(IPCTR,NBFPFP2,KFPB2,NLOCKFP2,NFPB2EV,LMLTSK)
-    ENDDO
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

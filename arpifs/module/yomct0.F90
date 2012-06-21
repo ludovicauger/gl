@@ -163,6 +163,7 @@ SAVE
 !             add a residual horizontal advection from 'O' (first position
 !             of the origin point where interpolations are done) to 'ON'
 !             (refined computation of the origin point).
+! LVERCOR   : .T./.F.: thin layer hypothesis relaxed/applied.
 
 ! ----- vertical discretisation, vertical boundaries:
 ! LAPRXPK   : way of computing full-levels pressures in primitive equation
@@ -368,6 +369,7 @@ LOGICAL LRFRIC
 LOGICAL LVENIN
 LOGICAL LCUD
 LOGICAL LRADVTORO
+LOGICAL LVERCOR
 LOGICAL LAPRXPK
 LOGICAL LREGETA
 LOGICAL LRUBC

@@ -9,13 +9,14 @@ USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFPASS   ,&
             &NSMAX    ,NMSMAX  ,LGPO3    ,LGPL     ,LGPI     ,LGPA
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,&
-            &NSTTYP   ,RSTRET   ,NGPTOT   ,NBDYSZ
+            &NSTTYP   ,RSTRET   ,NGPTOT   ,NBDYSZ   ,VP00
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR    ,LSLAG    ,&
             &LAPRXPK  ,LTWOTL   ,LVENIN   ,LNHDYN   ,LSIMOB   ,&
             &LELAM    ,LRPLANE  ,LSIDG    ,LCUD     ,LMESSP   ,&
             &LSITRIC  ,NSTOP    ,LFPOS    ,LFPART2  ,LRUBC    ,&
-            &NPRINTLEV,LALLOPR  ,LRADVTORO,LRDAORG  ,LFULLIMP
+            &NPRINTLEV,LALLOPR  ,LRADVTORO,LRDAORG  ,LFULLIMP ,&
+            &LVERCOR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,&
@@ -43,7 +44,8 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &LQMHVD   ,LEVGO    ,L2TLFF   ,LFREINF  ,NRUBC    ,&
             &LHVSV    ,LHVO3    ,LSETTLS  ,LELTRA   ,LCUTRA   ,&
             &RTEMRB   ,VMAXTORO ,VCFLTORO ,RWTORO   ,RHYDR0   ,&
-            &LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER, NCURRENT_ITER
+            &LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER, NCURRENT_ITER,&
+            &VCAK     ,VCTR     ,VCPR     ,LADVFW
 USE YOMFIMP  , ONLY : BCOR     ,BCOR_VERT,BCOR_HORIZ
 USE YOMCST   , ONLY : RG       ,R        ,RD       ,RA       ,RPI
 USE YOMJG    , ONLY : LJBENER  ,SIBI
@@ -237,6 +239,8 @@ USE YEMGEO   , ONLY : ELX      ,ELY
 !            passive scalars.
 !        K. YESSAD : 99-11-17: VMAXTORO expression for ALADIN.
 !        M. SZCZECH : 00-04-18: new variables for thermodynamic ozon.
+!        D. Giard : 00-07-10 : control of NSITER
+!        K. YESSAD:  00-08-07: relaxation of thin layer hypothesis.
 
 !     ------------------------------------------------------------------
 
@@ -811,6 +815,17 @@ ENDIF
 VCFLTORO=0.5_JPRB
 RWTORO=1._JPRB
 
+VCPR=VP00
+IF (LVERCOR) THEN
+  VCAK=1._JPRB
+  VCTR=288.15_JPRB
+  LADVFW=(LADVF.OR.LIMPF)
+ELSE
+  VCAK=0._JPRB
+  VCTR=0._JPRB
+  LADVFW=.FALSE.
+ENDIF
+
 !*       1.7 Physical fields for animation.
 
 IF (LMOVPH) THEN
@@ -1155,6 +1170,22 @@ IF (.NOT.LEVGO) THEN
   RCMSLP0=0._JPRB
 ENDIF
 
+IF (NSITER < 0) THEN
+  CALL ABOR1('SUDYN: NEGATIVE NSITER NOT ALLOWED')
+ELSE IF (NSITER > 0 .AND. .NOT.(LFULLIMP.OR.LNHDYN.OR.LRUBC)) THEN
+  CALL ABOR1('SUDYN: NSITER > 0 ONLY FOR LFULLIMP OR LNHDYN OR LRUBC')
+ENDIF
+
+! Check consistency of "VCAK", "VCTR" and LADVFW with "LVERCOR".
+! LVERCOR = .TRUE.  ==> no additional change.
+! LVERCOR = .FALSE. ==> VCAK and VCTR are reset to zero.
+!                       LADVFW is reset to .FALSE.
+IF (.NOT.LVERCOR) THEN
+  VCAK=0._JPRB
+  VCTR=0._JPRB
+  LADVFW=.FALSE.
+ENDIF
+
 !*       2.4   INITIALIZE STANDARD ATMOSPHERE.
 
 CALL SUSTA
@@ -1296,6 +1327,10 @@ WRITE(UNIT=KULOUT,FMT='('' NRUBC = '',I1)') NRUBC
 WRITE(UNIT=KULOUT,FMT='('' VCFLTORO ='',E14.8)') VCFLTORO
 WRITE(UNIT=KULOUT,FMT='('' RWTORO ='',E14.8)') RWTORO
 WRITE(UNIT=KULOUT,FMT='('' Definite value of LRADVTORO = '',L2)')LRADVTORO
+WRITE(UNIT=KULOUT,FMT='('' VCPR ='',E14.8)') VCPR
+WRITE(UNIT=KULOUT,FMT='('' VCAK ='',E14.8)') VCAK
+WRITE(UNIT=KULOUT,FMT='('' VCTR ='',E14.8)') VCTR
+WRITE(UNIT=KULOUT,FMT='('' LADVFW = '',L2)') LADVFW
 
 !     ------------------------------------------------------------------
 

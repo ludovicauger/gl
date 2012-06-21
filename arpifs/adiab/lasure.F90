@@ -128,7 +128,8 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !         - declare all dummy arguments
 !        Clive Temperton 99-08-16 : remove redundant LVADL
 !        K. YESSAD 99-11-18: remove useless dummy arguments.
-!        Modified April 2000 by Malgorzata Szczech: computation of "ldadvo3".
+!        Modified Apr 2000 by M. Szczech: computation of "ldadvo3".
+!        Modified Oct 2000 by M. Szczech: no LDADVAMV test for ozon.
 !     ------------------------------------------------------------------
 #endif
 
@@ -230,8 +231,8 @@ LDADVO3 = .FALSE.
 LDADVL = .FALSE.
 LDADVI = .FALSE.
 LDADVA = .FALSE.
+IF(LDSPO3.OR.LDGPO3) LDADVO3 = .TRUE.
 IF (LDADVAMV) THEN
-  IF(LDSPO3.OR.LDGPO3) LDADVO3 = .TRUE.
   IF(LDSPL.OR.LDGPL) LDADVL = .TRUE.
   IF(LDSPI.OR.LDGPI) LDADVI = .TRUE.
   IF(LDSPA.OR.LDGPA) LDADVA = .TRUE.

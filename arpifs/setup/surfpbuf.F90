@@ -255,9 +255,16 @@ DO JSLBR=NDGSAL,NSLBR
     IEND=NFPINT(IFPCT,2)
 
     DO JFLD=1,NRFPOS
-      DO JFP=IST,IEND
-        ZFP(JFP,JFLD)=ZFIELD(NFPSORT(JFP,IFPCT),JFLD)
-      ENDDO
+      IF (LMESSP) THEN
+        DO JFP=IST,IEND
+          ZFP(JFP,JFLD)=ZFIELD(NFPSORT(JFP,IFPCT),JFLD)
+        ENDDO
+      ELSE
+!       Temporary fix to initialize useless extra-points inside row
+        DO JFP=IST,IEND
+          ZFP(JFP,JFLD)=ZFIELD(MAX(1,NFPSORT(JFP,IFPCT)),JFLD)
+        ENDDO
+      ENDIF
       DO JFP=IEND+1,NFPROMAL
         ZFP(JFP,JFLD)=_ZERO_
       ENDDO

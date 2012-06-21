@@ -52,6 +52,7 @@ SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PZ0SC,&
 !     F.Bouyssel  98-11-25 : Simplified ro run with PREINTS
 !     P.Moll      99-08-03 : implementation in cy21t1  
 !     P. Moll     99/10/15 : Put Apache and ACHMT in cy22 (for MF)
+!    R. El Khatib 00-08-21 : Turbulent gusts out of ACHMT
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -114,6 +115,7 @@ REAL_B :: ZRS(KDLEN),                   ZSTAB(KDLEN)
 REAL_B :: ZTCLS(KDLEN),                 ZUCLS(KDLEN)
 REAL_B :: ZVCLS(KDLEN),                 ZVEG(KDLEN)
 REAL_B :: ZXDROV(KDLEN),                ZXHROV(KDLEN)
+REAL_B :: ZURAF(KDLEN),                 ZVRAF(KDLEN)
 REAL_B :: ZPCLS(KDLEN),                 ZWSI(KDLEN)
 
 REAL_B :: ZRHMAX,ZRHMIN,ZINCR(KDLEN),ZZARG,ZEPS
@@ -194,7 +196,8 @@ CALL ACHMT(1,ILEN,KDLEN,0,NFLEVG,&
            &LLDCLS,LLDHMT,LLDZ0H,&
            &ZNBVNO,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
            &ZGZ0,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,&
-           &ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZPCLS,ZVEG,ZXDROV,ZXHROV,'ACHMT  ')
+           &ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZPCLS,ZVEG,ZXDROV,ZXHROV,ZURAF,ZVRAF,&
+           &'ACHMT  ')
 
 !**---------------------------------------------------------------------
 !**  - 3 - Stockage/initialisation des champs diagnostics

@@ -1,7 +1,6 @@
-SUBROUTINE FPEZONE(LDBIP,KFIELDS,KFLDST,LDIO,KIO,KBLIO,KIOBFR,&
-                   &PBIBUF,KLENBUF,KSTABUF,KPCK,KEXP,LDEIO,KEIO,&
-                   &KEBLIO,KEIOBFR,PEBUF,KLENEBUF,KSTAEBUF,KEPCK,&
-                   &KEEXP)
+SUBROUTINE FPEZONE(LDBIP,KFIELDS,KFLDST,&
+                   &PBIBUF,KLENBUF,KSTABUF,KPCK,KEXP,&
+                   &PEBUF,KLENEBUF,KSTAEBUF,KEPCK,KEEXP)
 
 #include "tsmbkind.h"
 
@@ -24,9 +23,9 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 
 !**    Interface.
 !      ----------
-!      *CALL* *FPEZONE(LDBIP,KFIELDS,KFLDST,LDIO,KIO,KBLIO,KIOBFR,
-!                      KIOBFR,PBIBUF,KLENBUF,KSTABUF,KPCK,KEXP,LDEIO,KEIO,
-!                      KEBLIO,KEIOBFR,PEBUF,KLENEBUF,KSTAEBUF,KEPCK,
+!      *CALL* *FPEZONE(LDBIP,KFIELDS,KFLDST,
+!                      PBIBUF,KLENBUF,KSTABUF,KPCK,KEXP,
+!                      PEBUF,KLENEBUF,KSTAEBUF,KEPCK,
 !                      KEEXP)
 
 !      Explicit arguments :
@@ -34,19 +33,11 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 !        LDBIP   : logical array: TRUE if the given field is to be biperiodicized
 !        KFIELDS : total number of fields in buffer/workfile
 !        KFLDST  : number of fields to be extracted from buffer/workfile
-!        LDIO    : .TRUE. for I/O scheme on biperiodicisation data
-!        KIO     : workfile number for biperiodicisation buffer if I/O
-!        KBLIO   : buffer length for biperiodicisation workfile
-!        KIOBFR  : number of buffers for biperiodicisation workfile
 !        PBIBUF  : biperiodicisation buffer
 !        KLENBUF : length of biperiodicisation buffer
 !        KSTABUF : starting address of rows in biperiodicisation buffer
 !        KPCK    : packing factor for biperiodicisation data
 !        KEXP    : number of bits used for expone,t when packing biperiodicisation data
-!        LDEIO   : .TRUE. for I/O scheme on E-zone data
-!        KEIO    : workfile number for E-zone buffer if I/O
-!        KEBLIO  : buffer length for E-zone workfile
-!        KEIOBFR : number of buffers for E-zone workfile
 !        PEBUF   : E-zone buffer
 !        KLENEBUF: length of E-zone buffer
 !        KSTAEBUF: starting address of rows in E-zone buffer
@@ -67,6 +58,7 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 !        Original : 98-09-29
 !        R. El Khatib 99-02-03 new interface to EXTFPF ; reunification SM/DM ;
 !                              symetry EXTFPEZO/INCFPEZO.
+!        R. Randriamampianina Remove all *IO* 
 !     -------------------------------------------------------------
 #endif
 
@@ -74,9 +66,9 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 IMPLICIT NONE
 INTEGER_M,   INTENT(IN)  :: KFIELDS, KFLDST, KLENBUF, KLENEBUF
 INTEGER_M,   INTENT(IN)  :: KSTABUF(NFPTBSRL), KSTAEBUF(NFPEBLKS)
-INTEGER_M,   INTENT(IN)  :: KIO, KBLIO, KIOBFR, KPCK, KEXP
-INTEGER_M,   INTENT(IN)  :: KEIO, KEBLIO, KEIOBFR, KEPCK, KEEXP
-LOGICAL,   INTENT(IN)  :: LDIO, LDEIO, LDBIP(KFLDST)
+INTEGER_M,   INTENT(IN)  :: KPCK, KEXP
+INTEGER_M,   INTENT(IN)  :: KEPCK, KEEXP
+LOGICAL,   INTENT(IN)  :: LDBIP(KFLDST)
 REAL_B,      INTENT(IN)  :: PBIBUF(KLENBUF)
 REAL_B,      INTENT(OUT) :: PEBUF(KLENEBUF)
 
@@ -150,7 +142,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
 !*       2.3 EXTRACT CORE AND DISTRIBUTE IT TO PROCESSOR COMPUTING E-ZONE
 
-  CALL EXTFPF(INFG,INFL,KFIELDS,KIO,KIOBFR,KBLIO,LDIO,PBIBUF,&
+  CALL EXTFPF(INFG,INFL,KFIELDS,PBIBUF,&
    &KLENBUF,KSTABUF,IBFA,KPCK,KEXP,ZREAL,IZVAL,INFD,IFLDOFF)
 
 !*       2.4 "E-ZONE" PROCESSORS BIPERIODICISE THEN EXTRACT GLOBAL E-ZONE
@@ -200,7 +192,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
 !*      2.5 GO FROM FIELD-DISTRIBUTED E-ZONE TO E-ZONE-DISTRIBUTED FIELDS
 
-  CALL INCFPEZO(INFG,INFL,KFIELDS,KEIO,KEIOBFR,KEBLIO,LDEIO,PEBUF,&
+  CALL INCFPEZO(INFG,INFL,KFIELDS,PEBUF,&
    &KLENEBUF,KSTAEBUF,IBFA,KEPCK,KEEXP,ZFIELDEG,INFD,IFLDOFF)
 
   DEALLOCATE(ZFIELDEG)

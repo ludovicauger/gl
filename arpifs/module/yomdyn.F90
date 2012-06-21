@@ -331,6 +331,14 @@ SAVE
 ! RCUDWL  : weights to compute zonal derivatives in CUD-5 interpolations.
 ! RCUDWM  : weights to compute meridian derivatives in CUD-5 interpolations.
 
+!=========== RELAXATION OF THIN LAYER HYPOTHESIS ==============================
+! (for more details about "rs", "Ts" see routines gpvcrs.F90 and gpvcts.F90)
+
+! VCPR    : reference pressure (the pressure layer where "rs=a")
+! VCTR    : reference temperature (VCTR=Ts(pressure=VCPR))
+! VCAK    : coefficient alpha_K used in tha analytic formula of "Ts".
+! LADVFW  : as LADVF but for term "-2 Omega vec W k".
+
 !     -------------------------------------------------------------------------
 
 REAL_B :: TSTEP
@@ -514,6 +522,11 @@ LOGICAL LADVAMV
 
 REAL_B,ALLOCATABLE:: RCUDWL(:)
 REAL_B,ALLOCATABLE:: RCUDWM(:,:)
+
+REAL_B :: VCPR
+REAL_B :: VCTR
+REAL_B :: VCAK
+LOGICAL :: LADVFW
 
 !     ------------------------------------------------------------------
 END MODULE YOMDYN

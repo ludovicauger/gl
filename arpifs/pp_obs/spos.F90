@@ -4,7 +4,7 @@ SUBROUTINE SPOS(KM,KSTA,KEND)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LMESSP
-USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNZ      ,CNT      ,CNR      ,CNMSL
+USE YOMAFN   , ONLY : TFP_Z    ,TFP_T    ,TFP_HU   ,TFP_MSL
 USE YOMDIM   , ONLY : NSMAX    ,NPMAX    ,NCMAX    ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
 USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
@@ -64,6 +64,7 @@ USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,NFPWID   ,&
 !        ORIGINAL : 94-04-08
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 97-06-09 K. YESSAD  - A-parallelisation, F90 rewriting.
+!        R. El Khatib : 00-08-18 derived types
 !     ------------------------------------------------------------------
 #endif
 
@@ -224,13 +225,13 @@ ENDIF
 
 DO JFLD=1,NSPAFP
   IF (JFLD <= NSPAFP-(NGT0FPB-NGT03FP)) THEN
-    IF (CNAM3DS(NFLDAFP(JFLD)) == CNZ) THEN
+    IF (NFLDAFP(JFLD) == TFP_Z%ICOD) THEN
       LLBEL=LFPBEG
       IF (LFPBEG) ZB=-_HALF_*RFPBEG/REAL(NSMAX**2,JPRB)
-    ELSEIF (CNAM3DS(NFLDAFP(JFLD)) == CNT) THEN
+    ELSEIF (NFLDAFP(JFLD) == TFP_T%ICOD) THEN
       LLBEL=LFPBET
       IF (LFPBET) ZB=-_HALF_*RFPBET/REAL(NSMAX**2,JPRB)
-    ELSEIF (CNAM3DS(NFLDAFP(JFLD)) == CNR) THEN
+    ELSEIF (NFLDAFP(JFLD) == TFP_HU%ICOD) THEN
       LLBEL=LFPBEH
       IF (LFPBEH) ZB=-_HALF_*RFPBEH/REAL(NSMAX**2,JPRB)
     ELSE
@@ -238,7 +239,7 @@ DO JFLD=1,NSPAFP
       IF (LFPBEL) ZB=-_HALF_*RFPBEL/REAL(NSMAX**2,JPRB)
     ENDIF
   ELSE
-    IF (CNAM2DS(NFLDAFP(JFLD)) == CNMSL) THEN
+    IF (NFLDAFP(JFLD) == TFP_MSL%ICOD) THEN
       LLBEL=LFPBEP
       IF (LFPBEP) ZB=-_HALF_*RFPBEP/REAL(NSMAX**2,JPRB)
     ELSE

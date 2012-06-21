@@ -45,6 +45,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,NLSTLAT
 !                                     KFILE = 1 the CFNGSH file is read
 !                                     KFILE = 2 the CFNRF  file is read
 !                                     KFILE = 5 the CFNPL  file is read
+!                                     KFILE = 8 the CFANS  file is read
 !                             KDEB  - first latitude to be read from file
 !                             KFIN  - last latitude to be read from file
 !                             KGP   - dimension for PFIELD
@@ -79,6 +80,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,NLSTLAT
 !         - removal of LRPOLE in YOMCT0 and in 'CALL CHIEN'.
 !         - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !        D. Giard     : 98-09-07 KFILE=8 for ALADIN
+!        D. Giard     : 00-07-11 KFILE=8 as temporary file in finalisation
 !     ------------------------------------------------------------------
 #endif
 
@@ -149,6 +151,9 @@ IF (MYPROC <= NSTRIN) THEN
     ELSEIF (KFILE == 5) THEN
       IUNTIN = NPPPSH
       CLFNISH=CFNPL
+    ELSEIF (KFILE == 8) THEN
+      IUNTIN = NTIDE
+      CLFNISH=CFANS
     ELSE
       WRITE(*,'('' SUGRIDF - INVALID ARGUMENT, KFILE='',I3)')KFILE
       CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
@@ -169,7 +174,7 @@ IF (MYPROC <= NSTRIN) THEN
         IUNTIN = NBIAS
         CLFNISH=CFNBS
       ELSEIF (KFILE == 8) THEN
-!  Surface analysis
+!  Surface analysis or finalisation
         IUNTIN = NTIDE
         CLFNISH=CFANS
       ELSE

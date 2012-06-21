@@ -35,19 +35,19 @@ SUBROUTINE ESPECRT
 !     Modifications.
 !     --------------
 !        Original : 95-02-20
+!        Modified : 00-11-07 R. Randriamampianina Optional communications in extgpf
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LIOGPUA  ,LMESSP
+USE YOMCT0   , ONLY : LMESSP, NPROC
 USE YOMSP    , ONLY : SPT      ,SPQ      ,SPW      ,SPS
 USE YOMGEM   , ONLY : NGPTOTG  ,NLOEN
 USE YOMDIM   , ONLY : NDGL     ,NDGSAG   ,NDGENG   ,NDLON    ,&
-            &NDLSM    ,NFLEVG   ,NFGPUA   ,NFLSUR   ,LGPQ     ,&
+            &NDLSM    ,NFLEVG   ,NFLSUR   ,LGPQ     ,&
             &LGPL     ,LGPI     ,LSPL     ,LSPI
 USE YOMCST   , ONLY : RD
-USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU
-USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
+USE YOMGPUAB , ONLY : GPUABUF
 
 
 IMPLICIT NONE
@@ -60,6 +60,8 @@ INTEGER_M :: IFLDPT(1)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBF, IFLP, INF, IROF, JGL, JLEV, JLON
+INTEGER_M :: INFL, IZVAL, INFD(NPROC), IFLDOFF(NPROC)
+LOGICAL :: LLCOM
 
 !     ------------------------------------------------------------------
 
@@ -79,10 +81,12 @@ ELSE
     IF(LGPQ) THEN
       INF=1
       IBF=1
+      INFL=1
+      IZVAL=NGPTOTG
+      LLCOM=.FALSE.
       IFLDPT(1)=IFLP+JLEV
-      CALL EXTGPF(INF,NFGPUA,NIOGPUA,1,1,LIOGPUA,&
-       &GPUABUF,NLENGUB,NSTAGUB,IFLDPT,IBF,&
-       &NPCKFGU,NEXPBGU,ZREAL)
+      CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL,INFL,IZVAL&
+       &,INFD,IFLDOFF,LLCOM)
       IROF=NLOEN(1)
       DO JGL=1,NDGL
         DO JLON=1,NLOEN(JGL)
@@ -97,10 +101,12 @@ ELSE
     IF(LGPL) THEN
       INF=1
       IBF=1
+      INFL=1
+      IZVAL=NGPTOTG
+      LLCOM=.FALSE.
       IFLDPT(1)=IFLP+JLEV
-      CALL EXTGPF(INF,NFGPUA,NIOGPUA,1,1,LIOGPUA,&
-       &GPUABUF,NLENGUB,NSTAGUB,IFLDPT,IBF,&
-       &NPCKFGU,NEXPBGU,ZREAL)
+      CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL,INFL,IZVAL&
+       &,INFD,IFLDOFF,LLCOM)
       IROF=NLOEN(1)
       DO JGL=1,NDGL
         DO JLON=1,NLOEN(JGL)
@@ -115,10 +121,12 @@ ELSE
     IF(LGPI) THEN
       INF=1
       IBF=1
+      INFL=1
+      IZVAL=NGPTOTG
+      LLCOM=.FALSE.
       IFLDPT(1)=IFLP+JLEV
-      CALL EXTGPF(INF,NFGPUA,NIOGPUA,1,1,LIOGPUA,&
-       &GPUABUF,NLENGUB,NSTAGUB,IFLDPT,IBF,&
-       &NPCKFGU,NEXPBGU,ZREAL)
+      CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL,INFL,IZVAL&
+       &,INFD,IFLDOFF,LLCOM)
       IROF=NLOEN(1)
       DO JGL=1,NDGL
         DO JLON=1,NLOEN(JGL)

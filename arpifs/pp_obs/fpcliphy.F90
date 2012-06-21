@@ -6,12 +6,12 @@ SUBROUTINE FPCLIPHY(KFIELDS,KST,KEND,PROW,KFLDROW,KFPROMA,LDCLI,&
 USE YOMRFPDS , ONLY : MFPLSMO  ,MFPFISO  ,MFPALBO  ,MFPEMIO  ,&
             &MFPIVEGO ,MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,&
             &MFPDEVO  ,MFPVEGO  ,MFPGZ0O  ,MFPANIO  ,MFPDIRO  ,&
-            &MFPLAIO  ,MFPZ0HO  ,MFPBSRO  ,MFPBAALO
+            &MFPLAIO  ,MFPZ0HO  ,MFPBSRO  ,MFPBAALO ,MFPALSO  ,MFPALVO
 USE YOMAFN   , ONLY : CNLSM    ,CNGFIS   ,CNAL     ,&
             &CNEMIS   ,CNVEG    ,CNRSMIN  ,CNARG    ,CNSAB    ,&
             &CND2     ,CNSDOG   ,CNIVEG   ,CNSR     ,CNACOT   ,&
-            &CNPADOU  ,CNPADOV  ,&
-            &CNDPAT   ,CNLAI    ,CNZ0H    ,CNBSR    ,CNBAAL
+            &CNPADOU  ,CNPADOV  ,CNDPAT   ,CNLAI    ,CNZ0H    ,&
+            &CNBSR    ,CNBAAL   ,CNALS    ,CNALV
 
 #ifdef DOC
 
@@ -71,6 +71,7 @@ USE YOMAFN   , ONLY : CNLSM    ,CNGFIS   ,CNAL     ,&
 !     --------------
 !        ORIGINAL : 98-09-03 (partially from FPINTPHY)
 !        R. El Khatib 00-04-05 Replace hard-coded names
+!        D. Giard     00-10-25 Albedos of bare ground and vegetation
 !     ------------------------------------------------------------------
 #endif
 
@@ -154,8 +155,14 @@ DO JFLD=1,KFIELDS
 !         Roughness length of bare surface, times g
     PROW(KST:KEND,JFLD)=PCLI(KST:KEND,MFPBSRO)
   ELSEIF(CDNAME(JFLD) == CNBAAL.AND.MFPBAALO > 0) THEN
-!         Bareground albedo
+!         Bareground albedo (old)
     PROW(KST:KEND,JFLD)=PCLI(KST:KEND,MFPBAALO)
+  ELSEIF(CDNAME(JFLD) == CNALS.AND.MFPALSO > 0) THEN
+!         Albedo of bare ground
+    PROW(KST:KEND,JFLD)=PCLI(KST:KEND,MFPALSO)
+  ELSEIF(CDNAME(JFLD) == CNALV.AND.MFPALVO > 0) THEN
+!         Albedo of vegetation
+    PROW(KST:KEND,JFLD)=PCLI(KST:KEND,MFPALVO)
   ELSEIF (CDNAME(JFLD) == CNPADOU.AND.&
    &(MFPANIO > 0.AND.MFPDIRO > 0.AND.MFPDEVO > 0)) THEN
 !         first component of vector

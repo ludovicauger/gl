@@ -133,7 +133,8 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !           95-02-13:   by Radmila Bubnova (NH variables)
 !    R. El Khatib : 97-06-02  3 NH fields
 !    R. El Khatib : 98-09-01 Remove unused arg. PTS00 from AVAL
-!!    R. El Khatib : 98-12-11 Cleanup pp of liquid water
+!    R. El Khatib : 98-12-11 Cleanup pp of liquid water
+!    R. El Khatib : 00-08-16 VEINE replaced by FPPS - PPLETA - FPVIEW
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -217,6 +218,8 @@ REAL_B ::    PPR2H(KPROMA,KOPLEV,0:1)
 
 REAL_B ::    ZALFAF(KPROMA,KOPLEV), ZALFAH(KPROMA,KOPLEV,0:1)
 
+REAL_B :: ZXLEV(KOPLEV)
+
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IPROF, ISTART, JLEV, JROF
 
@@ -278,14 +281,30 @@ CALL GPRCP(KPROMA,ISTART,IPROF,KLEV,PQ1(1,1),PQI1(1,1),PQL1(1,1)&
 !*       2.    COMPUTE PRESSURES IN SYSTEM 2 AND WEIGHTS ALPHA.
 !              ------------------------------------------------
 
+!*       2.1 Output surface pressure
 
-CALL VEINE(KPROMA,ISTART,IPROF,KLEV,KOPLEV,LDNIVP,&
-           &ZPRESH,ZPRESF,ZLNPR,ZALPH,PVAH1,PVBH1,ZR,&
-           &PT1,PQ1,PORO1,PTS1,PTS00,PEPS2,&
-           &PEPR2F,PPR2H,PVAH2,PVBH2,PORO2,&
-           &ZALFAF,ZALFAH,PDPBLC,LDWHALF)
+CALL FPPS(KPROMA,ISTART,IPROF,1,PORO1,PORO2,PT1(1,1),PQ1(1,1),PQI1(1,1),&
+ &PQL1(1,1),PEPS1,PTS1,PEPS2)
 
+!*       2.2 Ouput eta levels
 
+IF (.NOT.LDNIVP) THEN
+  DO JLEV=1,KOPLEV
+    ZXLEV(JLEV)=REAL(JLEV,JPRB)
+  ENDDO
+  CALL PPLETA(KPROMA,ISTART,IPROF,KOPLEV,KOPLEV,ZXLEV,PVAH2,PVBH2,&
+   &PEPS2,PEPR2F,PPR2H(1,1,1),PPR2H(1,1,0))
+ENDIF
+
+!*      2.3 Weights
+
+CALL FPVIEW(KPROMA,ISTART,IPROF,KOPLEV,PEPS1,PEPS2,PEPR2F,PDPBLC,ZALFAF)
+IF (LDWHALF) THEN
+  DO JLEV=0,1
+    CALL FPVIEW(KPROMA,ISTART,IPROF,KOPLEV,PEPS1,PEPS2,PPR2H(1,1,JLEV),PDPBLC,&
+   &ZALFAH(1,1,JLEV))
+  ENDDO
+ENDIF
 
 !     -----------------------------------------------------------------
 

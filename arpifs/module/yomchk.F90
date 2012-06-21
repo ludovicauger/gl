@@ -44,7 +44,7 @@ SAVE
 !                   diagnostic sur ps et non ln(ps)
 
 ! At each time-step, NLENCHK values are stored.
-! NGRPO and NCHKTEND are dimensioning constants used for tend. diagnostics
+! NCHKTEND is a dimensioning constant used for tendency diagnostics
 
 INTEGER_M, PARAMETER :: JPGPCHK=100
 INTEGER_M, PARAMETER :: JPFLDCHK=125
@@ -60,7 +60,6 @@ INTEGER_M :: NFRQCHK
 INTEGER_M :: NFLDCHK
 INTEGER_M :: NGPCHK
 INTEGER_M :: NLENCHK
-INTEGER_M :: NGRPO
 INTEGER_M :: NCHKTEND
 !***********************************************************
 END MODULE YOMCHK

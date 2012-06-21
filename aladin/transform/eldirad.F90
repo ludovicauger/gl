@@ -49,14 +49,14 @@ SUBROUTINE ELDIRAD(CDCONF,KWORK,KM,KMLOC,PLPBUF,KLENB,PBUF)
 !        Original : 95-07-27
 !        Modified : 96-08-12 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on ELDIR)
+!        Modified : 00-01-11 R.Mladek: removal of Cray IO-scheme 
+!                                      (phasing with CY23T1)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NG3D1N   ,NLED2    ,NLED5
-USE YOMCT0   , ONLY : LIOFOU1
 USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
-USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
 USE YEMDIM   , ONLY : NDGLSUR
 USE YOMFP4   , ONLY : NGT1FP
 
@@ -76,7 +76,7 @@ REAL_B :: ZWORK(KWORK)
 REAL_B :: ZFFT(NLED2,NDGLSUR)
 REAL_B :: ZVODI(NLED5,NDGLSUR)
 REAL_B :: PBUF(KLENB,NDGLG)
-REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: PLPBUF(1,1)
 
 CHARACTER*1 CDCONF
 
@@ -141,7 +141,7 @@ CALL EFDIRAD(KM,IFC,ZFFT,NLED2,ZWORK,KWORK)
 !*       1.    PREPARE WORK ARRAYS
 !              -------------------
 
-CALL EPRFIAD(CDCONF,KM,KMLOC,LIOFOU1,ZFFT,KLENB,PBUF)
+CALL EPRFIAD(CDCONF,KM,KMLOC,.FALSE.,ZFFT,KLENB,PBUF)
 
 !     ------------------------------------------------------------------
 

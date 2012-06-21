@@ -6,8 +6,6 @@ SUBROUTINE EASREAD(CDCONF,LDIO,KM,KMLOC,KSTAB,PFFT,&
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NFTHER   ,NFPASS   ,&
             &NLEI2    ,LVOR     ,LGRAQ    ,LADER
 USE YEMDIM   , ONLY : NDGLSUR
-USE YOMIOS   , ONLY : NTABITB  ,NTABITD  ,NTABITB5 ,NTABITD5 ,&
-            &NTABITP  ,NIOFOU1  ,NBLFOU   ,NIOFOU15
 USE YOMFP4   , ONLY : NGT0FPB
 USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 
@@ -28,7 +26,6 @@ USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 !        Explicit arguments :
 !        --------------------
 !                              CDCONF : configuration of work
-!                              LDIO   : IO scheme or not
 !                              KM     : global zonal wavenumber
 !                              KMLOC  : local zonal wavenumber
 !                              KSTAB  : start addresses in Fourier buffer
@@ -64,7 +61,8 @@ USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 !        Modified : 96-08-12 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on EASRE)
 !                   99-05-10 C. Fischer: debug e401 for Message Passing
-
+!        Modified : 00-01-11 R.Mladek: removal of Cray IO-scheme 
+!                                      (phasing with CY23T1)
 !     ------------------------------------------------------------------
 #endif
 
@@ -103,34 +101,6 @@ LOGICAL :: LLDERR
 INTERFACE
 #include "easrebad.h"
 END INTERFACE
-
-!     ------------------------------------------------------------------
-
-LLDERR=LLE(CDCONF,'F')
-
-!*       3.   WRITE OUT BUFFER.
-!             -----------------
-IF(LDIO) THEN
-  IF(.NOT.LDTRAJ) THEN
-    ITBLEN=NBLFOU*NDGLG
-    IF(LADER.AND.LLDERR) THEN
-      CALL MIOCREAD(NIOFOU1,NTABITD(1,KM),ITBLEN,PBUF)
-    ELSEIF (CDCONF == 'P') THEN
-      CALL MIOCREAD(NIOFOU1,NTABITP(1,KM),ITBLEN,PBUF)
-    ELSE
-      CALL MIOCREAD(NIOFOU1,NTABITB(1,KM),ITBLEN,PBUF)
-    ENDIF
-  ELSE
-    ITBLEN=NBLFOU*NDGLG
-    IF(LADER.AND.LLDERR) THEN
-      CALL MIOCREAD(NIOFOU15,NTABITD5(1,KM),ITBLEN,PBUF)
-    ELSE
-      CALL MIOCREAD(NIOFOU15,NTABITB5(1,KM),ITBLEN,PBUF)
-    ENDIF
-  ENDIF
-ENDIF
-
-!     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
 

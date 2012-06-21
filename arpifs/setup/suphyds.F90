@@ -112,6 +112,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        E. Bazile    : 99-02-12 Surface Soil freezing (LFGELS).
 !        J. Teixeira  : 99-03-26 Surface tiling
 !        A.Beljaars   : 00-03-06 New fields:TSRC,TTRC,SSRC,STRC,ES,SMLT,10FG,LSPF
+!        D. Giard     : 00-10-25 Albedos for vegetation and bare-ground
 !     ------------------------------------------------------------------
 #endif
 
@@ -426,7 +427,9 @@ IF(LMPHYS .AND. LSOLV) THEN
   CVCLIV(5) = 'SURFEPAIS.SOL   '
   CVCLIV(6) = 'SURFIND.FOLIAIRE'
   CVCLIV(7) = 'SURFRES.EVAPOTRA'
-  IF (NVCLIV >= 8) CVCLIV(8) = 'SURFGZ0.THERM   '
+  IF (NVCLIV >=  8) CVCLIV( 8) = 'SURFGZ0.THERM   '
+  IF (NVCLIV >=  9) CVCLIV( 9) = 'SURFALBEDO.SOLNU'
+  IF (NVCLIV >= 10) CVCLIV(10) = 'SURFALBEDO.VEG  '
 ENDIF
 
 IF (LCANARI) THEN

@@ -44,6 +44,7 @@ SUBROUTINE SUPHY3(KULOUT)
 !        Ajout des nuages de glace : 92-04, L. Labbe.
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified 97-04-17 J.M. Piriou: radiative coefficients default values, and new QSUSX default.
+!        Modified 2000-08 R. Randriamampianina, J.F. Geleyn et J.M. Piriou: change infra-red interaction between layers (GIREC*).
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -57,7 +58,8 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
             &EODSI    ,EODSN    ,EODTA    ,EODTI    ,EODTN    ,&
             &EORAY    ,GCD4     ,GCE4     ,QCO2     ,QLIMI    ,&
             &QLIP0    ,QSUSX    ,RII0     ,USAA     ,USAI     ,&
-            &USAN     ,USBA     ,USBI     ,USBN
+            &USAN     ,USBA     ,USBI     ,USBN     ,&
+            &GIREC1   ,GIREC2   ,GIREC3   ,GIREC4
 
 
 IMPLICIT NONE
@@ -116,6 +118,10 @@ GCC(5)=.1734E-11_JPRB
 GCC(6)=.1225E-16_JPRB
 GCD4=.3608E-69_JPRB
 GCE4=.7563E+04_JPRB
+GIREC1=_ZERO_
+GIREC2=_ZERO_
+GIREC3=_ZERO_
+GIREC4=_ZERO_
 QCO2=.5366E-03_JPRB
 QLIMI=15000._JPRB
 QLIP0=8.E+06_JPRB
@@ -225,11 +231,14 @@ WRITE(UNIT=KULOUT,FMT='('' BSFSA = '',E10.4,'' BSFSI = '',E10.4 &
    &,'' USBA = '',E10.4,/,'' USBI = '',E10.4,'' USBN = '',E10.4,/&
    &,'' VDP(5,6) = '',5E12.5,/,5(12X,5E12.5,/)&
    &,'' VNP(5,6) = '',5E12.5,/,5(12X,5E12.5,/)&
-   &,'' QLIMI = '',E10.4,'' QSUSX = '',E10.4)')&
+   &,'' QLIMI = '',E10.4,'' QSUSX = '',E10.4 &
+   &,'' GIREC1 = '',E10.4,'' GIREC2 = '',E10.4,'' GIREC3 = '',E10.4 &
+   &,'' GIREC4 = '',E10.4 &
+   &)')&
  &BSFSA,BSFSI,BSFSN,BSFTA,BSFTI,BSFTN,EARRT,EOASA,EOASI,EOASN,&
  &EOATA,EOATI,EOATN,EODSA,EODSI,EODSN,EODTA,EODTI,EODTN,EORAY,&
  &GCA,GCB,GCC,GCD4,GCE4,QCO2,QLIP0,USAA,USAI,USAN,USBA,USBI,USBN,&
- &VDP,VNP,QLIMI,QSUSX
+ &VDP,VNP,QLIMI,QSUSX,GIREC1,GIREC2,GIREC3,GIREC4
 
 !     ------------------------------------------------------------------
 

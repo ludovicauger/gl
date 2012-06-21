@@ -4,14 +4,14 @@ SUBROUTINE SUFA
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMFA    , ONLY : NBITPG   ,NBITCS   ,NSTRON   ,NPULAP
+USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP
 
 #ifdef DOC
 
 !**** *SUFA*  - Initialize characteristics for GRIB packing
 !               in FA files (to do before FA files opening)
 !               Sous-programme de definition de quelques caracteristiques
-!               du compactage GRIB dans les fichiers FA (a faire avant
+!               du compactage GRIB dans les fichiers FA (a appeler avant
 !               l'ouverture des fichiers FA)
 
 !     PURPOSE.
@@ -53,7 +53,7 @@ USE YOMFA    , ONLY : NBITPG   ,NBITCS   ,NSTRON   ,NPULAP
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 99-07-27
-!        Modified by 
+!        Modified by D. Paradis 00-08-03: NVGRIB variable introduction
 !     ------------------------------------------------------------------
 #endif
 
@@ -62,7 +62,6 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: INGRIB
 INTEGER_M :: IDMOPL
 
 #include "namfa.h"
@@ -82,7 +81,7 @@ ELSE
 !        1.2 FAVORI gives implicit options of GRIB packing
 !                   donne les options implicites du codage GRIB
 
-CALL FAVORI (INGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL)
+CALL FAVORI (NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL)
 
 
 !     ------------------------------------------------------------------
@@ -94,8 +93,9 @@ CALL POSNAM(NULNAM,'NAMFA')
 READ(NULNAM,NAMFA)
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMFA'')')
 WRITE(UNIT=NULOUT,FMT=&
-&     '(''   NBITPG ='',I3,''   NBITCS ='',I3,''   NSTRON ='',I4,&
-&       ''   NPULAP ='',I2,/)') NBITPG, NBITCS, NSTRON, NPULAP
+&     '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
+&       ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
+&     NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP
 
 
 !     ------------------------------------------------------------------
@@ -103,7 +103,7 @@ WRITE(UNIT=NULOUT,FMT=&
 !*       3. Control and set up of GRIB packing parameters
 !           ---------------------------------------------
 
-CALL FAGIOT ( INGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL )
+CALL FAGIOT ( NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL )
 
 !     ------------------------------------------------------------------
 

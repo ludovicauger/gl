@@ -31,7 +31,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     METHOD
 !     ------
 
-!     This routine calculates 6 monthly fields :
+!     This routine calculates 8 monthly fields :
 !     - fraction of vegetation cover (1)
 !     - g*cinetic roughness length   (2)
 !     - albedo                       (3)
@@ -39,6 +39,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     - minimum surface resistance   (5)
 !     - g*thermal roughness length   (6)
 !     - g*cinetic roughness length : contribution from vegetation (7)
+!     - albedo : contribution from vegetation                     (8)
 !     The target grid is a Gaussian grid with rotation of the pole and "Schmidt"
 !     stretching as well as -if asked- reduction of the number of grid points
 !     towards the pole of the final representation.
@@ -92,13 +93,17 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !       - Call to POLADD and write poles on FA files is still made.
 !     D. Giard 98-08-24 suppression of pole points (no pole written on file).
 !     D. Giard 99-07-02 defaults for desertic areas
+!     D. Giard 00-09-26 combining log(z0*) instead of z0*
+!                       albedo of vegetation saved in clim file
+!                       adjusting urbanisation to vegetation in part 2
 
 #endif
 
 IMPLICIT NONE
 
 #ifdef DOC
-! JPNVAR + 2: number of fields to be derived (monthly surface characteristics)
+! JPNVAR    : number of input datasets
+! JPNVAR + 3: number of fields to be derived (monthly surface characteristics)
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
 #endif
@@ -112,14 +117,14 @@ PARAMETER(JPNVAR=5,JPBX=2,JPBY=2)
 
 
 REAL_B :: ZVEG(NDATX,NDATY),ZZ0V(NDATX,NDATY),ZALV(NDATX,NDATY)&
-    &,ZLAI(NDATX,NDATY),ZRSM(NDATX,NDATY)
-REAL_B :: ZRES(NDGL*NDLON,-2:JPNVAR+2)
+        &,ZLAI(NDATX,NDATY),ZRSM(NDATX,NDATY)
+REAL_B :: ZRES(NDGL*NDLON,-2:JPNVAR+3)
 REAL_B :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNVAR,2),ZLSR(NDGL*NDLON)&
-    &,ZCMP(NDGL*NDLON,JPNVAR,2),ZCMS(NDGL*NDLON,JPNVAR,2)&
-    &,ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)&
-    &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
+        &,ZCMP(NDGL*NDLON,JPNVAR,2),ZCMS(NDGL*NDLON,JPNVAR,2)&
+        &,ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)&
+        &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
 REAL_B ,ALLOCATABLE :: ZAUX(:)
-CHARACTER CLPREF(-2:JPNVAR+2)*8,CLSUFF(-2:JPNVAR+2)*12
+CHARACTER CLPREF(-2:JPNVAR+3)*8,CLSUFF(-2:JPNVAR+3)*12
 CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
 
 !     LOCAL INTEGER SCALARS
@@ -131,7 +136,7 @@ INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
 LOGICAL :: LLCOSP, LLIMST, LLNOVEG, LLPOLE
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z0, ZA, ZEPS, ZL, ZR, ZU, ZV, ZVI
+REAL_B :: Z0D, Z0U, Z0V, ZA, ZEPS, ZFZ, ZL, ZR, ZU, ZV, ZVI
 
 
 !     ------------------------------------------------------------------
@@ -162,6 +167,12 @@ ENDIF
 
 ILENE=0
 CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
+
+!     1.4 Miscellaneous.
+
+ZFZ= SFCZ0*RG
+Z0U= LOG(SZZ0U)
+Z0D= LOG(SZZ0D)
 
 !     ------------------------------------------------------------------
 
@@ -375,20 +386,20 @@ DO J=1,ILENE
   ZVI= MAX(_ZERO_,MIN(_ONE_,ZV))
   ZV= MIN(ZRES(J,1),ZVI*ZRES(J,-1))
 
-!  Roughness length
+!  Log of roughness length
   IF (ZCMP(J,2,2) <= SMANQ) THEN
-    Z0= ZCMS(J,2,2)
+    Z0V= ZCMS(J,2,2)
   ELSE
-    Z0= ZCMP(J,2,2)
+    Z0V= ZCMP(J,2,2)
   ENDIF
-  Z0= EXP(Z0)
+
 !  Albedo
   IF (ZCMP(J,3,2) <= SMANQ) THEN
     ZA= ZCMS(J,3,2)
   ELSE
     ZA= ZCMP(J,3,2)
   ENDIF
-  ZA= MAX(_ZERO_,ZA)
+  ZA= MIN(SALBX,MAX(SALBN,ZA))
 
 !  Leaf area index
   IF (ZCMP(J,4,2) <= SMANQ) THEN
@@ -416,30 +427,33 @@ DO J=1,ILENE
     ZRES(J,5)= SRSMX
     ZRES(J,6)= ZRES(J,2)
     ZRES(J,7)= _ZERO_
+    ZRES(J,8)= SALBN
   ELSE
 
 !  Correct if vegetation cover is not significant
     IF ((IV == NTPGLA).OR.(ZVI < SVEG)) THEN
-      ZV= _ZERO_
-      Z0= SZZ0D
-      ZA= SALBD
-      ZL= _ZERO_
-      ZR= SRSMD
+      ZV = _ZERO_
+      Z0V= SZZ0D
+      ZA = SALBN
+      ZL = _ZERO_
+      ZR = SRSMD
     ENDIF
 
-!  Residual roughness length :
+!  Roughness length :
 !  contributions from vegetation, urban areas and desert ; scaling
-    ZU= MAX(_ZERO_,MIN(_ONE_-ZV,ZRES(J,-2)))
-    Z0= SFCZ0*RG*( ZV*Z0 + ZU*SZZ0U + (_ONE_-ZU-ZV)*SZZ0D )
+    ZU = ZRES(J,-2)
+    Z0V= ZV*Z0V + ZU*Z0U + (_ONE_-ZU-ZV)*Z0D
+    Z0V= ZFZ*EXP(Z0V)
 
 !  Final values
     ZRES(J,1)= ZV
-    ZRES(J,2)= SQRT(ZRES(J,2)**2 + Z0**2)
+    ZRES(J,2)= SQRT(ZRES(J,2)**2 + Z0V**2)
     ZRES(J,3)= MIN(SALBX,MAX(SALBN,(_ONE_-ZV)*ZRES(J,3)+ZV*ZA))
     ZRES(J,4)= ZL
     ZRES(J,5)= MIN(SRSMX,MAX(SRSMN,ZR))
     ZRES(J,6)= ZRES(J,2)*STHER
-    ZRES(J,7)= Z0
+    ZRES(J,7)= Z0V
+    ZRES(J,8)= ZA
   ENDIF
 
 ENDDO
@@ -447,19 +461,21 @@ ENDDO
 !     ------------------------------------------------------------------
 
 !     4. WRITING FIELDS IN ARPEGE FILE, THEN CHECKING.
-!     -----------
+!     ------------------------------------------------
 
 
 CLPREF(4)='SURF    '
 CLPREF(5)='SURF    '
 CLPREF(6)='SURF    '
 CLPREF(7)='SURF    '
+CLPREF(8)='SURF    '
 CLSUFF(4)='IND.FOLIAIRE'
 CLSUFF(5)='RESI.STO.MIN'
 CLSUFF(6)='GZ0.THERM   '
 CLSUFF(7)='Z0VEG.FOIS.G'
+CLSUFF(8)='ALBEDO.VEG  '
 
-DO J=1,JPNVAR+2
+DO J=1,JPNVAR+3
   CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),LLCOSP)
 ENDDO
 

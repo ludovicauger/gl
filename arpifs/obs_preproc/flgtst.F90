@@ -59,7 +59,7 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
 USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,MDBOTP   ,&
             &         MDBOCH   ,MDBRST   ,MDBREV1  ,MDBVNM   ,&
-            &         MDBESQN  ,MDBTELID ,MDBPILID ,MDBFLG   ,&
+            &         MDBTELID ,MDBPILID ,MDBFLG   ,&
             &         MDBDSTA  ,MDBDEV1
 USE YOMLUN   , ONLY : NULOUT
 

@@ -44,6 +44,7 @@ SUBROUTINE WRPLPPG(CDCONF)
 !        Modified : 99-05-07 D.Dent       (remove scaling for relative humidity)
 !    R. El Khatib : 99-12-28 remove poles rows
 !        Modified : 00-02-16 T.Stockdale  (seasonal stream in fdb)
+!    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -114,6 +115,8 @@ INTEGER_M :: IBF, IBSET, ICODE, ICOUNT, ID1, IDAY, IDD,&
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDIV, LLGEOP, LLMSLP, LLRHUM, LLSHUM, LLTEMP, LLVOR, LLVWND
 
+LOGICAL :: LLCOM
+INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 #include "fcttim.h"
 
@@ -623,7 +626,11 @@ IF (LGPUA) THEN
         IBF = JF
         IEF = JF
         INF = 1
-        CALL EXTGPF(INF,GAUXBUF,IFLDPTU,IBF,ZREAL)
+        LLCOM=.FALSE.
+        IDIMG=NDLON*NDGL
+        INFL=1
+        CALL EXTGPF(INF,GAUXBUF,IFLDPTU,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,&
+         &LLCOM)
       ENDIF
 
       CALL OSNDGPF(ZREAL,IGRIBCD,ILEVEL,ISENDU(JF))

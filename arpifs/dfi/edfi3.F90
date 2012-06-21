@@ -5,17 +5,19 @@ SUBROUTINE EDFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NFD2D    ,&
-            &NFLSUR   ,NSPEC2   ,NS3D
+           &NFLSUR   ,NSPEC2   ,NS3D
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : NOPGMR   ,LTWOTL   ,LELAM    ,&
-            &LSIDG    ,LNHDYN   ,LRUBC
+USE YOMCT0   , ONLY : NOPGMR   ,LTWOTL   ,LELAM    ,LSIDG    ,LOBSC1, &
+	   &NSTOP 
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,&
+           &NCURRENT_ITER ,LSIMPLE_ITER ,LSIMPLE_LAST
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMZDI   , ONLY : LZDIFF
 USE YOMFHD   , ONLY : LFGPHD
+USE YOMINI   , ONLY : LSCRINI
 
 #ifdef DOC
 
@@ -53,11 +55,12 @@ USE YOMFHD   , ONLY : LFGPHD
 !     ----------
 !       EREAST  : resets astronomical constants after each integration session
 !       EDIGFIL : executes one accumulation step on arrays
-!       UPDTIM , ECRADFR
+!       UPDTIM
 !       SUEHEL , SUHEG
 !       SUHDU , SUFGPHD
 !       STEPO , ELSRW
 !       ZODIF0
+!       OBSV , UPDOBS
 !       USER_CLOCK
 
 !     Reference.
@@ -86,6 +89,8 @@ USE YOMFHD   , ONLY : LFGPHD
 !        D. Giard : 98-08-27 : modifications for finalisation
 !        C.Temperton : 99-08-16 : removed redundant RKROMA
 !        M.Hamrud : 99-07-25 : Remove Matsuno
+!        D. Giard : 00-07-07 : predictor-corrector scheme; update
+!        D. Giard : 00-07-11 : screening for finalisation
 !     ------------------------------------------------------------------
 #endif
 
@@ -110,10 +115,10 @@ REAL_B :: PTSTEP
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDEC, ISIGN, ISTART, ISTEP, ISTOP, JSITER, JST, JSTEP
+INTEGER_M :: IACTIM, IDEC, ISIGN, ISTART, ISTEP, ISTOP, JSITER, JST, JSTEP
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLWRITE
+LOGICAL :: LLWRITE, LLOBSC1, LLSLOT
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZT1, ZT2
@@ -124,7 +129,7 @@ INTERFACE
 END INTERFACE
 
 REAL_B :: PSPA3(NFLSUR,NSPEC2,NS3D),PSPA2(NSPEC2,NFD2D),PSPA1(NFLEVL,2)
-CHARACTER CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL4*1, CL9*1, CLWR*9
+CHARACTER CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL1*1, CL4*1, CL6*1, CL9*1
 
 !* 1.  Set up for different DFI sessions
 !      ---------------------------------
@@ -140,7 +145,8 @@ CLCONF(8:8)='A'
 ! CLCONF(9:9)='A' if horizontal diffusion required, 'I' else
 
 LLWRITE=.FALSE.
-CLWR='A00000000'
+LLOBSC1=.FALSE.
+IACTIM=1
 
 !                              *********************************
 !        1.1   DFI session:    *        BACKWARD               *
@@ -204,6 +210,7 @@ ELSEIF (KDFI == 4) THEN
     CLCONF(9:9)='I'
   ENDIF
   LLWRITE=.TRUE.
+  LLOBSC1=LOBSC1 .AND. LSCRINI
 !                              *********************************
 !        1.5   DFI session:    *   ONE STEP FORWARD FOR MDDFI  *
 !                              *********************************
@@ -239,14 +246,16 @@ ELSE
 ENDIF
 IF (LDIFH) CLCONF(9:9)='A'
 
+CL1=CLCONF(1:1)
 CL4=CLCONF(4:4)
+CL6=CLCONF(6:6)
 CL9=CLCONF(9:9)
 IF (CL9 == 'A') THEN
   LFGPHD = .TRUE.
 ELSEIF (CL9 == 'I') THEN
   LFGPHD = .FALSE.
 ELSE
-  CALL ABOR1(' UNKNOWN CHOICE FOR SPECTRAL COMPUT. IN EDFI3 !')
+  CALL ABOR1(' UNKNOWN CHOICE FOR HORIZONTAL DIFFUSION IN EDFI3')
 ENDIF
 
 CALL EREAST(KDFI,KDIGLST,KNINDAT,KNSSSSS,IDEC)
@@ -259,7 +268,10 @@ IF (LZDIFF) CALL ZODIF0(NFLEVG,1,NDGL)
 
 NSTAR2=ISTART
 NSTOP2=ISTOP
+IF (LLOBSC1) NSTOP =ISTOP
+
 DO JSTEP=ISTART,ISTOP
+
   CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
 !        2.1  Filter accumulation if necessary
@@ -315,27 +327,61 @@ DO JSTEP=ISTART,ISTOP
 
 !       Reset YOMCT3
   NSTEP=JSTEP
-!       Non-hydrostatic time-step
-  IF ((LNHDYN.OR.LRUBC) .AND. NSITER > 0) THEN
-    CLCONF(9:9)='N'
+
+! Write fields at half the time-span for finalisation
+  IF (LLWRITE.AND.NSTEP == IDEC) THEN
+    CLCONF(1:1)='A'
+  ELSE
+    CLCONF(1:1)=CL1
+  ENDIF
+
+! Prepare screening
+  IF (LLOBSC1) THEN
+    LLSLOT=.FALSE.
+    CALL CHKOBTIM(LLSLOT,IACTIM)
+    IF(LLSLOT) THEN
+      CLCONF(6:6)='V'
+    ELSE
+      CLCONF(6:6)=CL6
+    ENDIF
+  ENDIF
+
+! Non-hydrostatic or RUBC or predictor-corrector time-step
+  IF (NSITER > 0) THEN
+
+    NCURRENT_ITER=0
+    CLCONF(9:9)='T'
     CALL STEPO(CLCONF)
-    DO JSITER=1,NSITER
-      CLCONF(4:4)='N'
-      IF (JSITER < NSITER) THEN
-        CLCONF(9:9)='Y'
+    CLCONF(1:1)=CL1
+    CLCONF(6:6)=CL6
+
+    DO JSITER=1,NSITER-1
+      NCURRENT_ITER=JSITER
+      IF (LSIMPLE_ITER) THEN
+        CLCONF(4:4)='S'
+        CLCONF(9:9)='S'
       ELSE
-        CLCONF(9:9)=CL9
+        CLCONF(4:4)='T'
+        CLCONF(9:9)='T'
       ENDIF
       CALL STEPO(CLCONF)
     ENDDO
-    CLCONF(4:4)=CL4
+
+    NCURRENT_ITER=NSITER
+    IF (LSIMPLE_LAST) THEN
+      CLCONF(4:4)='S'
+    ELSE
+      CLCONF(4:4)='T'
+    ENDIF
     CLCONF(9:9)=CL9
+    CALL STEPO(CLCONF)
+    CLCONF(4:4)=CL4
+
+! Ordinary time step
   ELSE
-!       Ordinary time step
+    NCURRENT_ITER=0
     CALL STEPO(CLCONF)
   ENDIF
-!       Writing fields at half the time-span for finalisation
-  IF (LLWRITE.AND.NSTEP == IDEC) CALL STEPO(CLWR)
 
 !        2.6  Printings
 
@@ -377,6 +423,14 @@ ENDDO
 
 !* 3.  Reset YOMCT3
 !      ------------
+
+! Last call for screening
+IF (LLOBSC1) THEN
+  CLCONF='0AA00V000'
+  WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSV    '',A9)') NSTEP,CLCONF
+  CALL OBSV('DI')
+  CALL UPDOBS(1)
+ENDIF
 
 NSTEP=0
 

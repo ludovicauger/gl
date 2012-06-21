@@ -36,7 +36,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,&
             &LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,&
             &LREFGEN  ,LNEWFFT  ,LCASIG   ,LRUBC    ,LFAST    ,&
             &LVSLWBC  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
-            &LRADVTORO,LFULLIMP
+            &LRADVTORO,LFULLIMP ,LVERCOR
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
@@ -131,6 +131,7 @@ USE YEMCT0   , ONLY : NFRLSG
 !        M. Charron :  99-02-01 non-hydrostatic
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 00-08-07 by K. YESSAD: relaxation of thin layer hypothesis.
 !     ------------------------------------------------------------------
 #endif
 
@@ -139,7 +140,7 @@ IMPLICIT NONE
 
 INTEGER_M :: KULOUT
 INTEGER_M :: J,ICONF
-LOGICAL LL2D
+LOGICAL LL2D,LLVERCOR
 REAL_B :: ZEPS,ZUNIT
 #include "namct0.h"
 
@@ -587,6 +588,7 @@ LWRTCFOU=.FALSE.
 LRFOUTCNORM=.FALSE.
 LRGPTCNORM=.FALSE.
 LCASIG=.FALSE.
+LVERCOR=.FALSE.
 
 !      ----------------------------------------------------------------
 !*       2.    Modifies default values.
@@ -815,6 +817,39 @@ IF (LVSLWBC.AND..NOT.(LSLAG)) THEN
   WRITE (KULOUT,*) 'SUCT0: LVSLWBC is done only ','for SL mode.'
   CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
+
+! * reset "lvercor" to .false. in a 2D model.
+IF (LVERCOR.AND.LL2D) THEN
+  LLVERCOR=.FALSE.
+ELSE
+  LLVERCOR=LVERCOR
+ENDIF
+LVERCOR=LLVERCOR
+
+! * provisionally, reset "lvercor" to .false. if "nconf>1" (not yet coded).
+IF (LVERCOR.AND.(NCONF /= 1)) THEN
+  LLVERCOR=.FALSE.
+ELSE
+  LLVERCOR=LVERCOR
+ENDIF
+LVERCOR=LLVERCOR
+
+! * provisionally, reset "lvercor" to .false. if SL scheme (not yet coded).
+IF (LVERCOR.AND.LSLAG) THEN
+  LLVERCOR=.FALSE.
+ELSE
+  LLVERCOR=LVERCOR
+ENDIF
+LVERCOR=LLVERCOR
+
+! * provisionally, reset "lvercor" to .false. if NH model (not yet coded).
+IF (LVERCOR.AND.LNHDYN) THEN
+  LLVERCOR=.FALSE.
+ELSE
+  LLVERCOR=LVERCOR
+ENDIF
+LVERCOR=LLVERCOR
+
 !      -----------------------------------------------------------
 !*       3.    Print final values.
 !              ------------------
@@ -931,6 +966,7 @@ IF (LELAM) THEN
     WRITE(UNIT=KULOUT,FMT='('' NI1  = '',I2)') NI1
   ENDIF
 ENDIF
+WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LVERCOR = ',LVERCOR
 
 !     ------------------------------------------------------------------
 RETURN

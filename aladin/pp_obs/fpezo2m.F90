@@ -1,4 +1,4 @@
-SUBROUTINE FPEZO2M(CDCONF,LDLAG,PBUF,KLENBUF,KBLOCKS,LDIO,KIO,&
+SUBROUTINE FPEZO2M(CDCONF,LDLAG,PBUF,KLENBUF,KBLOCKS,&
                    &KPCK,KEXP,KSTABUF)
 
 #include "tsmbkind.h"
@@ -15,7 +15,7 @@ USE YOMMUL   , ONLY : MLAT
 
 !**      Interface.
 !        ----------
-!        *CALL* *FPEZO2M(CDCONF,LDLAG,PBUF,KLENBUF,KBLOCKS,LDIO,KIO,KPCK,KEXP,KSTABUF)
+!        *CALL* *FPEZO2M(CDCONF,LDLAG,PBUF,KLENBUF,KBLOCKS,KPCK,KEXP,KSTABUF)
 
 !        Explicit arguments :
 !        ------------------
@@ -26,8 +26,6 @@ USE YOMMUL   , ONLY : MLAT
 !                   LDLAG=.TRUE.<=> 2ndary E-zone buffer (input)
 !          KLENBUF: buffer length          "
 !          KBLOCKS: number of blocks
-!          LDIO   : .TRUE. if I/O scheme on biperiodicisation/2ndary E-zone data
-!          KIO    : workfile unit number for biperiodicisation/2ndary E-zone data
 !          KPCK   : packing factor for biperiodicisation/2ndary E-zone data
 !          KEXP   : number of bits for expnt when packing biperiodicisation/2ndary E-zone data
 !          KSTABUF: start adress of blocks in biperiodicisation/2ndary E-zone buffer
@@ -45,6 +43,7 @@ USE YOMMUL   , ONLY : MLAT
 !     --------------
 !        Original : 98-09-29
 !    R. El Khatib : 99-02-18 cleanups
+!    R. Randriamampianina 00-11-02 remove two arguments KIO and LDIO
 !     ------------------------------------------------------------------
 #endif
 
@@ -54,8 +53,8 @@ IMPLICIT NONE
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER_M, EXTERNAL :: INCINT
 
-LOGICAL,   INTENT(IN)    :: LDLAG, LDIO
-INTEGER_M,   INTENT(IN)    :: KLENBUF, KBLOCKS, KPCK, KEXP, KIO
+LOGICAL,   INTENT(IN)    :: LDLAG
+INTEGER_M,   INTENT(IN)    :: KLENBUF, KBLOCKS, KPCK, KEXP
 INTEGER_M,   INTENT(IN)    :: KSTABUF(KBLOCKS)
 CHARACTER, INTENT(IN)    :: CDCONF*1
 REAL_B,      INTENT(INOUT) :: PBUF(KLENBUF)
@@ -72,9 +71,9 @@ IBLOCK=0
 DO WHILE (IBLOCK < KBLOCKS)
   IBLOCK=INCINT(MLAT,1)
   IF (.NOT.LDLAG) THEN
-    CALL EPOS(IBLOCK,CDCONF,PBUF,KLENBUF,KIO,KPCK,KEXP,LDIO,KSTABUF(IBLOCK))
+    CALL EPOS(IBLOCK,CDCONF,PBUF,KLENBUF,KPCK,KEXP,KSTABUF(IBLOCK))
   ELSE
-    CALL ENDEPOS(IBLOCK,CDCONF,PBUF,KLENBUF,KIO,KPCK,KEXP,LDIO,&
+    CALL ENDEPOS(IBLOCK,CDCONF,PBUF,KLENBUF,KPCK,KEXP,&
      &KSTABUF(IBLOCK))
   ENDIF
 ENDDO

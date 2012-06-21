@@ -15,9 +15,9 @@ USE YOMDYN   , ONLY : SITLAF   ,SIDPHI
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,NBSETLEV ,&
            &NBSETSP  ,MYSETW
 USE YOMMPG   , ONLY : NPOSSP
-USE YOMAFN   , ONLY : CNSP     ,CNFIS    ,CNT      ,CNQ      ,CNW      ,&
-           &CNS      ,CNSCVA   ,CNPSI    ,CNKHI    ,CNPD     ,CNVD     ,&
-           &CNO3MX
+USE YOMAFN   , ONLY : TFP_SP   ,TFP_FIS  ,TFP_T    ,TFP_Q    ,TFP_W    ,&
+           &TFP_S    ,TFP_SCVA ,TFP_PSI  ,TFP_KHI  ,TFP_PD   ,TFP_VD   ,&
+           &TFP_O3MX
 
 #ifdef DOC
 
@@ -72,6 +72,8 @@ USE YOMAFN   , ONLY : CNSP     ,CNFIS    ,CNT      ,CNQ      ,CNW      ,&
 !        Original : 99-04-23 (replacement of suspecasm/dm)
 !    R. El Khatib : 00-02-17 Prints for blending
 !        Modified by M. SZCZECH : 00-04-18: spectral thermodynamic ozon.
+!        Modified by M. SZCZECH : 00-10-04: additional test for ozon 
+!      R. El Khatib : 00-08-18 derived type
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -118,7 +120,7 @@ INTEGER_M :: IDATEF(11)
 LOGICAL   :: LLCOSP = .TRUE.
 LOGICAL   :: LLFILE_TO_MODEL = .TRUE.
 LOGICAL   :: LLINOR, LLSPOR
-CHARACTER*12 :: CLU, CLV, CLO3
+CHARACTER*12 :: CLU, CLV
 CHARACTER*16 :: CLFIS
 
 INTEGER_M,    ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVDIS(:) 
@@ -138,8 +140,8 @@ END INTERFACE
 ! Temporarily fix : 
 ! the name 'SPECSURFGEOPOTENTIEL' is hard-coded because : 
 ! PROGRIB cannot read any field named 'SPECSURFGEOPOTENTIEL',
-! so the name in namelist CNFIS is changed for PROGRIB to 
-! 'INTSURFGEOPOTENTIEL' ; but then CNFIS cannot be used here.
+! so the name in namelist TFP_FIS is changed for PROGRIB to 
+! 'INTSURFGEOPOTENTIEL' ; but then TFP_FIS cannot be used here.
 CLFIS='SPECSURFGEOPOTEN'
 
 
@@ -228,10 +230,10 @@ IF (IFLDSPG > 0) THEN
       CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
     ELSE
       IPT=IPT+1
-      CLPREF(IPT)=CNSP(1:4)
+      CLPREF(IPT)=TFP_SP%CLNAME(1:4)
       ILEVG (IPT)=0
       ILEVL (IPT)=0
-      CLSUFF(IPT)=CNSP(5:)
+      CLSUFF(IPT)=TFP_SP%CLNAME(5:)
       IVSET (IPT)=NBSETSP
     ENDIF
     IF (NS3D > 0) THEN
@@ -249,8 +251,8 @@ IF (IFLDSPG > 0) THEN
           CLSUFF(IPT+1:IPT+NFLEVG)=CLU
           CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=CLV
         ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=CNPSI
-          CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=CNKHI
+          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_PSI%CLNAME(1:12)
+          CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=TFP_KHI%CLNAME(1:12)
         ENDIF
         IPT=IPT+2*NFLEVG
       ENDIF
@@ -258,7 +260,7 @@ IF (IFLDSPG > 0) THEN
       IF (IPT+NFLEVG > IFLDSPG) THEN
         CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
       ELSE
-        CLSUFF(IPT+1:IPT+NFLEVG)=CNT
+        CLSUFF(IPT+1:IPT+NFLEVG)=TFP_T%CLNAME(1:12)
         IPT=IPT+NFLEVG
       ENDIF
   !   Humidity :
@@ -266,7 +268,7 @@ IF (IFLDSPG > 0) THEN
         IF (IPT+NFLEVG > IFLDSPG) THEN
           CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
         ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=CNQ
+          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_Q%CLNAME(1:12)
           IPT=IPT+NFLEVG
         ENDIF
       ENDIF
@@ -275,7 +277,7 @@ IF (IFLDSPG > 0) THEN
         IF (IPT+NFLEVG > IFLDSPG) THEN
           CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
         ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=CNW
+          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_W%CLNAME(1:12)
           IPT=IPT+NFLEVG
         ENDIF
       ENDIF
@@ -284,7 +286,7 @@ IF (IFLDSPG > 0) THEN
         IF (IPT+NFLEVG > IFLDSPG) THEN
           CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
         ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=CNS
+          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_S%CLNAME(1:12)
           IPT=IPT+NFLEVG
         ENDIF
       ENDIF
@@ -293,8 +295,8 @@ IF (IFLDSPG > 0) THEN
         IF (IPT+2*NFLEVG > IFLDSPG) THEN
           CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
         ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=CNPD
-          CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=CNVD
+          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_PD%CLNAME(1:12)
+          CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=TFP_VD%CLNAME(1:12)
           IPT=IPT+2*NFLEVG
         ENDIF
       ENDIF
@@ -303,7 +305,7 @@ IF (IFLDSPG > 0) THEN
         IF (IPT+NFLEVG > IFLDSPG) THEN
           CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
         ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=CNSCVA(JVAR)
+          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_SCVA(JVAR)%CLNAME(1:12)
           IPT=IPT+NFLEVG
         ENDIF
       ENDDO
@@ -312,7 +314,7 @@ IF (IFLDSPG > 0) THEN
         IF (IPT+NFLEVG > IFLDSPG) THEN
           CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
         ELSE
-          CLSUFF(IPT+1:IPT+NFLEVG)=CNO3MX
+          CLSUFF(IPT+1:IPT+NFLEVG)=TFP_O3MX%CLNAME(1:12)
           IPT=IPT+NFLEVG
         ENDIF
       ENDIF
@@ -441,7 +443,7 @@ IF (IFLDSPG > 0) THEN
               DO JSP=1,NSPEC2
                 PSPOR(JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNSP (5:)) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_SP%CLNAME(5:)) THEN
 !             Surface pressure :
               DO JSP=1,NSPEC2
                 PSPSP(JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
@@ -456,51 +458,51 @@ IF (IFLDSPG > 0) THEN
               DO JSP=1,NSPEC2
                 ZSPV(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNPSI    ) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_PSI%CLNAME(1:12)) THEN
 !             Psi : 
               DO JSP=1,NSPEC2
                 PSPDIV(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)*&
                  &RLAPDI(NVALUE(JSP))
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNKHI    ) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_KHI%CLNAME(1:12)) THEN
 !             Khi :
               DO JSP=1,NSPEC2
                 PSPVOR(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)*&
                  &RLAPDI(NVALUE(JSP))
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNT      ) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_T%CLNAME(1:12)) THEN
 !             Temperature :
               DO JSP=1,NSPEC2
                 PSPT(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNQ      ) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_Q%CLNAME(1:12)) THEN
 !             Humidity :
               DO JSP=1,NSPEC2
                 PSPQ(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNW      ) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_W%CLNAME(1:12)) THEN
 !             Liquid water :
               DO JSP=1,NSPEC2
                 PSPW(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNS      ) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_S%CLNAME(1:12)) THEN
 !             Ice :
               DO JSP=1,NSPEC2
                 PSPS(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNPD     ) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_PD%CLNAME(1:12)) THEN
 !             NH Pressure departure :
               DO JSP=1,NSPEC2
                 PSPSPD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)/&
                  &SITLAF(ILEVG(IFLDG))
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNVD     ) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_VD%CLNAME(1:12)) THEN
 !             NH vertical divergence :
               DO JSP=1,NSPEC2
                 PSPSVD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)/&
                  &SIDPHI(ILEVG(IFLDG))
               ENDDO
-            ELSEIF (CLSUFF(IFLDG) == CNO3MX   ) THEN
+            ELSEIF (CLSUFF(IFLDG) == TFP_O3MX%CLNAME(1:12) .AND. LSPO3) THEN
 !             Ozone :
               DO JSP=1,NSPEC2
                 PSPO3(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
@@ -508,7 +510,7 @@ IF (IFLDSPG > 0) THEN
             ELSE
 !             Passive scalars :
               DO JVAR=1,NFPASS
-                IF (CLSUFF(IFLDG) == CNSCVA(JVAR)) THEN
+                IF (CLSUFF(IFLDG) == TFP_SCVA(JVAR)%CLNAME(1:12)) THEN
                   DO JSP=1,NSPEC2
                     PSPSV(ILEVL(IFLDG),JSP,JVAR)=ZSPBUF(JSP+ISPOFF,JFLD)
                   ENDDO

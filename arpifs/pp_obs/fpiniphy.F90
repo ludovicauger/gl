@@ -11,7 +11,7 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFGETRL ,&
             &MVFITM   ,MVFVEG   ,MVFVRLAN ,MVFVRLDI ,MVPTPC   ,&
             &MVXWSC   ,MVVIVEG  ,MVVRSMIN ,MVVARG   ,MVVSAB   ,&
             &MVVD2    ,MVVLAI   ,MVVZ0H   ,MVFZ0RLF ,&
-            &MVFALBSF ,MVVHV
+            &MVFALBSF ,MVVHV    ,MVVALS   ,MVVALV
 USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNSSW    ,&
             &CNDSW    ,CNCSSW   ,CNCDSW   ,CNSD     ,CNSR     ,&
             &CNAL     ,CNEMIS   ,CNSDOG   ,CNVEG    ,CNACOT   ,&
@@ -19,7 +19,7 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNSSW    ,&
             &CND2     ,CNLAI    ,CNZ0H    ,CNALSN   ,CNSNDE   ,&
             &CNBSR    ,CNBAAL   ,CNHV     ,CNIC     ,CNFDSW   ,&
             &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
-            &CNFSSW   ,CNBV
+            &CNFSSW   ,CNBV     ,CNALS    ,CNALV
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY
 USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL    ,LFGELS
 USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS     ,NVCAN     ,NVXTR2
@@ -69,6 +69,7 @@ USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS     ,NVCAN     ,NVXTR2
 !        Modified : 99-05-06 D.Dent       (allow budget values)
 !        Modified : 00-03-28 R. El Khatib (surf. rel. moisture, anysotropy 
 !                   momentum, RMS of geopotential)
+!        Modified : 00-10-25 D. Giard (Albedos for bare ground & vegetation)
 !     ------------------------------------------------------------------
 #endif
 
@@ -112,12 +113,14 @@ DO JFLD=1,NFPPHY
    &.OR.(CFPPHY(JFLD) == CNRSMIN.AND.MVVRSMIN == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNARG  .AND.MVVARG   == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNSAB  .AND.MVVSAB   == KINDEF)&
-   &.OR.(CFPPHY(JFLD) == CND2.AND.MVVD2    == KINDEF)&
+   &.OR.(CFPPHY(JFLD) == CND2   .AND.MVVD2    == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNLAI  .AND.MVVLAI   == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNZ0H  .AND.MVVZ0H   == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNHV   .AND.MVVHV    == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNBSR  .AND.MVFZ0RLF == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNBAAL .AND.MVFALBSF == KINDEF)&
+   &.OR.(CFPPHY(JFLD) == CNALS  .AND.MVVALS   == KINDEF)&
+   &.OR.(CFPPHY(JFLD) == CNALV  .AND.MVVALV   == KINDEF)&
    &.OR.(CFPPHY(JFLD) == CNPADOU.AND.&
    &(MVFVRLAN == KINDEF .OR. MVFVRLDI == KINDEF .OR. MVFGETRL == KINDEF))&
    &.OR.(CFPPHY(JFLD) == CNPADOV.AND.&

@@ -55,7 +55,7 @@ USE YOMDIM   , ONLY : NSPEC2
 USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
             &NEDLST   ,GT3BUF   ,SP3UBC  ,GT3GRD
 USE YEMDYN   , ONLY : NEFRCL
-USE YEMCT0   , ONLY : LQCPL    ,LEIOLS   ,LRDLSG    ,RLSDX
+USE YEMCT0   , ONLY : LQCPL    ,LRDLSG    ,RLSDX
 USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS
 USE YOMCT0   , ONLY : NCONF
 USE YOMDYN   , ONLY : TSTEP
@@ -96,15 +96,7 @@ REAL_B :: ZINC, ZWB0, ZWB1, ZWB2
 !     1.     PREPARATIONS
 !            ------------
 
-!     1.1 IO scheme
-!         ---------
-
-IF (LEIOLS) THEN
-  WRITE(NULOUT,*) 'LEIOLS=.TRUE. : NOT IMPLEMENTED'
-  CALL ABOR1('ESC2R : ABOR1 CALLED')
-ENDIF
-
-!     1.2 Size of a coupling dataset
+!     1.1 Size of a coupling dataset
 !         --------------------------
 
 IF (LDGP) THEN
@@ -115,7 +107,7 @@ ELSE
   ISTART=1
 ENDIF
 
-!     1.3 Adresses of the coupling datasets
+!     1.2 Adresses of the coupling datasets
 !         ---------------------------------
 
 IF (LQCPL) THEN
@@ -132,7 +124,7 @@ ELSE
   ENDIF
 ENDIF
 
-!     1.4 Time management
+!     1.3 Time management
 !         ---------------
 
 IF ( NCONF /= 701 ) THEN

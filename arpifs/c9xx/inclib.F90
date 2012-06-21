@@ -4,18 +4,14 @@ SUBROUTINE INCLIB
 #include "tsmbkind.h"
 
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
-            &NFLEV    ,NSMAX    ,NSEFRE   ,NSPEC2   ,LOZSP
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEV    ,NSMAX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NQUAD
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
-            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
-            &VP00     ,NSTAGP
-USE YOMLAP   , ONLY : NSPINDX
+           &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 USE YOMSTA   , ONLY : STPRE
 USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
-USE PTRSPOR  , ONLY : XRNM     ,XREV
 
 #ifdef DOC
 !**** *INCLIB*
@@ -24,7 +20,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !     --------
 
 !      Interpolation of the fields used in the linear photochemical
-!      parameterization od ozone
+!      parameterization of ozone
 
 !**   INTERFACE.
 !     ----------
@@ -42,13 +38,12 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !     EXTERNALS.
 !     ----------
 
-!     FAITOU
+!     GEO923
 !     CHIEN
 !     INTER8
 !     INTRV2
-!     FAIENC
-!     LFILAF
-!     FAIRME
+!     ABOR1
+!     FA-LFI package (FAITOU,FAIENC,LFILAF,FAIRME)
 
 !     AUTHORS.
 !     --------
@@ -69,6 +64,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !           (assumed to be F).
 !         - Call to POLADD and write poles on FA files is still made.
 !        modified by D. Giard 98-12-08 (YOMCLI instead of PARAMETER)
+!        modified by D. Giard 00-09-12 (no storing as spectral fields)
 
 #endif
 
@@ -99,17 +95,15 @@ PARAMETER(JPNIV=26,JPNCH=7,JPBX=2,JPBY=2,JPNMOI=12,JPLEV=100)
 REAL_B,ALLOCATABLE :: ZFLD (:,:,:),ZPD(:,:,:),ZAUX(:,:)
 REAL_B :: ZC(NDGL*NDLON,JPNIV),ZP(NDGL*NDLON,JPNIV),ZS(NDGL*NDLON,NFLEV)
 REAL_B :: ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)&
-    &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
-REAL_B :: ZRNM(NSPEC2),ZSCALE(JPNCH)
+    &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL),ZSCALE(JPNCH)
 
 CHARACTER CLSUFF(JPNCH)*20,CLNOMC*16,CLNOMF*14,CLCOM*2
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IARI, IARP, ICH, ICO, IDATX, IDATY, IINF,&
-             &ILCOM, ILEND, ILENE, ILENT, IMES, INDIC, &
-             &INDIK, INIQ, INJQ, INSOUR, INUM, IPLAT, IPLON, &
-             &IPNCH, IPNIV, IREP, IZ, JC, JCH, JI, JJ, &
-             &JL, JMOIS, JSP
+             &ILCOM, ILEND, ILENE, ILENT, IMES, INIQ, INJQ, &
+             &INSOUR, INUM, IPLAT, IPLON, IPNCH, IPNIV, IREP, &
+             &IZ, JC, JCH, JI, JJ, JL, JMOIS
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLIMST, LLPOLE
@@ -149,7 +143,7 @@ DO JC=1,JPNCH
   IF (JC == 7)                       ZSCALE(JC)=.1_JPRB*RNAVO/RMD
 ENDDO
 
-LLCOSP=LOZSP
+LLCOSP= .FALSE.
 
 !     ARPEGE files.
 
@@ -217,7 +211,7 @@ DO JMOIS=1,JPNMOI
     ENDIF
 
 !     Read pressure levels (the same for all fields and months).
-    ALLOCATE ( ZAUX (NDATY,JPNIV))
+    ALLOCATE ( ZAUX (NDATY,JPNIV) )
     READ (INSOUR) ZAUX
 
     IF (JCH == 1.AND.JMOIS == 1) THEN
@@ -267,15 +261,13 @@ DO JMOIS=1,JPNMOI
 !     Interpolation of pressure levels (only once).
     IF (JCH == 1.AND.JMOIS == 1) THEN
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,IPNIV,NPINT,ILENE,&
-       &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZP,ZPD,&
-       &ZSLA,ZSLO,ZCLO)
+                 &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZP,ZPD,ZSLA,ZSLO,ZCLO)
     ENDIF
 
 !     Horizontal interpolation (4 points).
 
     CALL INTER8(NDGL,NDLON,IDATY,IDATX,IPNIV,NPINT,ILENE,&
-     &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZC,ZFLD,&
-     &ZSLA,ZSLO,ZCLO)
+               &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZC,ZFLD,ZSLA,ZSLO,ZCLO)
 
 !     Vertical interpolation (linear in pressure).
 
@@ -286,34 +278,11 @@ DO JMOIS=1,JPNMOI
 !     5. WRITE FIELDS.
 !        -------------
 
-    IF (LOZSP) THEN
-
-!     Spectral transform if required.
-      DO JL=1,NFLEV
-        INDIK=0
-        DO JJ=1,NDGL
-          DO JI=1,NLOEN(JJ)
-            INDIC=INDIK+JI
-            XREV(JI+NSTAGP(JJ))=ZS(INDIC,JL)
-          ENDDO
-          INDIK=INDIK+NLOEN(JJ)
-        ENDDO
-        CALL REESPE(1,1,ZRNM,XREV)
-        DO JSP=1,NSEFRE
-          XRNM(JSP)=ZRNM(NSPINDX(JSP))
-        ENDDO
 
 !     Write on Arpege file.
-        CALL FAIENC(IREP,INUM,'S',JL,CLSUFF(JCH),XRNM,LLCOSP)
-      ENDDO
-
-    ELSE
-
-!     Write on Arpege file.
-      DO JL=1,NFLEV
-        CALL FAIENC(IREP,INUM,'S',JL,CLSUFF(JCH),ZS(1,JL),LLCOSP)
-      ENDDO
-    ENDIF
+    DO JL=1,NFLEV
+      CALL FAIENC(IREP,INUM,'S',JL,CLSUFF(JCH),ZS(1,JL),LLCOSP)
+    ENDDO
 
   ENDDO
 !     End of loop over fields.

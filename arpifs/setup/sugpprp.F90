@@ -62,7 +62,7 @@ USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVCLIP   ,MVCLIV   ,&
             &MVXSAB   ,MVXD2    ,MVREMTC  ,MVRTRSC  ,&
             &MVXPWP   ,MVXORO   ,MVXTPC   ,MVXWPC   ,MVTEND   ,&
             &MVFCVL   ,MVFCVH   ,MVFTVL   ,MVFTVH   ,&
-            &MVFCI    ,MVDBLH   ,MVDSUND  ,&
+            &MVFCI    ,MVDBLH   ,MVDSUND  ,MVVALS   ,MVVALV   ,&
             &MVDEWSSTL,MVDNSSSTL,MVDSSHFTL,MVDETL   ,MVDSKTTL ,&
             &MVDTTRC  ,MVDTSRC  ,MVDSTRC  ,MVDSSRC  ,&
             &MVDES    ,MVDSMLT  ,MVD10FG  ,MVDLSPF
@@ -78,7 +78,7 @@ USE PTRGPD5  , ONLY : MGPD5    ,MVARSF5  ,MVCLIP5  ,MVCLIV5  ,&
             &MVGICFR5 ,MVGSOUP5 ,MVGIRUP5 ,MVGCHSS5 ,MVGEVAP5 ,&
             &MVGTAUX5 ,MVGTAUY5 ,MVUST5   ,MVUSM5   ,MVURM5   ,&
             &MVUSD5   ,MVREMTD5 ,MVREMTU5 ,MVRTRSW5 ,MVRCLFR5 ,&
-            &MVRCLLW5 ,MVRCLIW5 ,&
+            &MVRCLLW5 ,MVRCLIW5 ,MVVALS5  ,MVVALV5  ,&
             &MVFCVL5  ,MVFCVH5  ,MVFTVL5  ,MVFTVH5  ,MVFCI5   
 
 #ifdef DOC
@@ -133,6 +133,7 @@ USE PTRGPD5  , ONLY : MGPD5    ,MVARSF5  ,MVCLIP5  ,MVCLIV5  ,&
 !        Modified 98-09-01 by N. Wedi: split physics
 !        Modified 99-03-26 by J. Teixeira: Surface tiling
 !        Modified 00-03-06 by A. Beljaars: PP of TTRC,TSRC,STRC,SSRC,ES,SMLT,10FG,LSPF
+!        Modified 00-10-25 by D. Giard: two more fields in VCLIV
 !     ------------------------------------------------------------------
 #endif
 
@@ -601,6 +602,20 @@ ELSE
   MVVZ0H  = INDEF
 ENDIF
 MVVZ0H5  = MVVZ0H  +I5DIFF
+IF(NVCLIV >= 9) THEN
+  MVVALS  = IPTR
+  IPTR    = IPTR+1
+ELSE
+  MVVALS  = INDEF
+ENDIF
+MVVALS5  = MVVALS  +I5DIFF
+IF(NVCLIV >= 10) THEN
+  MVVALV  = IPTR
+  IPTR    = IPTR+1
+ELSE
+  MVVALV  = INDEF
+ENDIF
+MVVALV5  = MVVALV  +I5DIFF
 
 !*    2.4    VCLIN
 
@@ -1194,10 +1209,10 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
    &I8)')  MVCLIP,MVPTPC,MVPWPC
   WRITE(I,'('' MVCLIV  ='',I8,'' MVVIVEG ='',I8,'' MVVRSMIN='',I8,&
    &/,'' MVVARG  ='',I8,'' MVVSAB  ='',I8,'' MVVD2   ='',I8,&
-   &/,'' MVVLAI  ='',I8,'' MVVHV   ='',I8,'' MVVZ0H  ='',I8)&
-   &')&
+   &/,'' MVVLAI  ='',I8,'' MVVHV   ='',I8,'' MVVZ0H  ='',I8,&
+   &/,'' MVVALS  ='',I8,'' MVVALV  ='',I8)')&
    &MVCLIV,MVVIVEG,MVVRSMIN,MVVARG,MVVSAB,MVVD2,MVVLAI,MVVHV,&
-   &MVVZ0H
+   &MVVZ0H,MVVALS,MVVALV
   WRITE(I,'('' MVCLIN  ='',I8,'' MVNTOP  ='',I8,'' MVNBAS  ='',I8,&
    &'' MVNACPR ='',I8,'' MVNNEBH ='',I8)')&
    &MVCLIN,MVNTOP,MVNBAS,MVNACPR,MVNNEBH

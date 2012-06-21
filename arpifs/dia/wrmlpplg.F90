@@ -50,6 +50,7 @@ SUBROUTINE WRMLPPLG(CDCONF)
 !       Modified : 96-10-09 F. Rabier (add timestep in PP of increments)
 !       Modified : 97-10-14 G. Mozdzynski (support mpi-io)
 !    R. El Khatib : 99-12-28 remove poles rows
+!    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -141,6 +142,9 @@ LOGICAL :: LLZGP
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZD1, ZD2, ZD3, ZD4, ZSCALE
+
+LOGICAL :: LLCOM
+INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 #include "fcttim.h"
 
@@ -586,7 +590,10 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
         IBF = JF
         IEF = JF
         INF = 1
-        CALL EXTGPF(INF,GPPBUF,IFLDPT,IBF,ZREAL)
+        LLCOM=.FALSE.
+        IDIMG=NGPTOTG
+        INFL=1
+        CALL EXTGPF(INF,GPPBUF,IFLDPT,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
       ENDIF
 
 !*       4.2   SCALINGS FOR ECMWF MARS ARCHIVING
@@ -802,7 +809,11 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
           IBF = JF
           IEF = JF
           INF = 1
-          CALL EXTGPF(INF,GPPBUF,IFLDPT,IBF,ZREAL)
+          LLCOM=.FALSE.
+          IDIMG=NGPTOTG
+          INFL=1
+          CALL EXTGPF(INF,GPPBUF,IFLDPT,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,&
+           &LLCOM)
         ENDIF
 
         CALL OSNDGPF(ZREAL,IGRIBCD,ILEV,IGRIBIOEX(2,JF))

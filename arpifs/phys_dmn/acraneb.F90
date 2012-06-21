@@ -127,6 +127,7 @@ SUBROUTINE ACRANEB ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        99-04, Moon radiation - J.M. Piriou.
 !        99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
+!        2000-08, Change infra-red interaction between layers (GIREC*). - R. Randriamampianina, J.F. Geleyn et J.M. Piriou.
 
 !-----------------------------------------------------------------------
 
@@ -141,7 +142,9 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
             &BSFTI    ,BSFTN    ,EARRT    ,EOASA    ,EOASI    ,&
             &EOASN    ,EOATA    ,EOATI    ,EOATN    ,EODSA    ,&
             &EODSI    ,EODSN    ,EODTA    ,EODTI    ,EODTN    ,&
-            &EORAY    ,GCD4     ,GCE4     ,RII0     ,USAA     ,&
+            &EORAY    ,GCD4     ,GCE4     ,&
+            &GIREC1   ,GIREC2   ,GIREC3   ,GIREC4,&
+            &RII0     ,USAA     ,&
             &USAI     ,USAN     ,USBA     ,USBI     ,USBN
 USE YOMRIP   , ONLY : RIP0LU
 
@@ -211,7 +214,8 @@ REAL_B :: ZAL, ZALP, ZARGLI, ZDUC, ZDUH, ZDUO, ZEARRT,&
           &ZTAU, ZTD1, ZTD2, ZTD3, ZTD4, ZTD5, ZTD6, &
           &ZTD7, ZTDETA, ZTDS1, ZTDS2, ZTDS3, ZTI, ZTUS1, &
           &ZWSC, ZWSH, ZWSO, ZWTC, ZWTH, ZWTO, ZSOLLEV, ZT_DEB, ZT_FIN, &
-          &ZLON_CT,ZLAT_CT,ZLON_LU,ZLAT_LU,ZLON_SO,ZLAT_SO
+          &ZLON_CT,ZLAT_CT,ZLON_LU,ZLAT_LU,ZLON_SO,ZLAT_SO, &
+          &ZASC,ZDES,ZTES,ZEPSEXC
 
 
 
@@ -817,7 +821,12 @@ DO JLEV=KLEV,KTDIA,-1
      &+ZWTO*(VNP(2,6)+ZWTO*(VNP(3,6)+ZWTO*(VNP(4,6)+ZWTO &
      &*VNP(5,6)))))))/(_ONE_+ZWTO*(VDP(1,6)+ZWTO*(VDP(2,6)+ZWTO &
      &*(VDP(3,6)+ZWTO*(VDP(4,6)+ZWTO*VDP(5,6))))))
-    ZUEOT(JLON,JLEV)=MIN(ZDEOT(JLON,JLEV),ZEOT(JLON)-ZEOTO(JLON))
+    ZASC=ZDEOT(JLON,JLEV)
+    ZDES=ZEOT(JLON)-ZEOTO(JLON)
+    ZTES=MAX(_ZERO_,SIGN(_ONE_,ZASC-ZDES))
+    ZEPSEXC=(GIREC1+ZTES*GIREC3) &
+     &*(MIN(ZASC,ZDES)/MAX(ZASC,ZDES))**(GIREC2+ZTES*GIREC4)
+    ZUEOT(JLON,JLEV)=MAX(ZASC,ZDES)*(MIN(ZASC,ZDES)/MAX(ZASC,ZDES))**(_ONE_-ZEPSEXC)
   ENDDO
 ENDDO
 
@@ -883,7 +892,8 @@ DO JLON=KIDIA,KFDIA
    &+ZWTO*(VNP(2,6)+ZWTO*(VNP(3,6)+ZWTO*(VNP(4,6)+ZWTO &
    &*VNP(5,6)))))))/(_ONE_+ZWTO*(VDP(1,6)+ZWTO*(VDP(2,6)+ZWTO &
    &*(VDP(3,6)+ZWTO*(VDP(4,6)+ZWTO*VDP(5,6))))))
-  ZUETS(JLON)=MIN(ZEOTS(JLON),ZEOT(JLON)-ZEOTO(JLON))
+  ZEPSEXC=(GIREC1+GIREC3)*((ZEOT(JLON)-ZEOTO(JLON))/ZEOTS(JLON))**(GIREC2+GIREC4)
+  ZUETS(JLON)=ZEOTS(JLON)*((ZEOT(JLON)-ZEOTO(JLON))/ZEOTS(JLON))**(_ONE_-ZEPSEXC)
 ENDDO
 
 !*

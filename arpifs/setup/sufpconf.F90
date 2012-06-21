@@ -45,6 +45,7 @@ SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,CDFMT)
 !     --------------
 !        ORIGINAL : 94-04-08
 !        R. El Khatib 98-08-14 Simplify scan controls
+!        R. El Khatib 00-07-31 Simplify scan controls
 !     ------------------------------------------------------------------
 #endif
 
@@ -90,8 +91,8 @@ ELSEIF (KSCAN == 2) THEN
     CDLFP='0'
   ELSE
     CDVFP='M'
-    CDHFP='Z'
-    CDLFP='L'
+    CDHFP='I'
+    CDLFP='Z'
   ENDIF
   CDWFP='U'
 ELSEIF (KSCAN == 3) THEN
@@ -115,15 +116,15 @@ ELSEIF (KSCAN == 4) THEN
   CDLFP='0'
   CDWFP='M'
 ELSEIF (KSCAN == 5) THEN
-!        Post-processing on model levels :
+!        Post-processing on eta levels :
   IF (CDFMT == 'MODEL') THEN
     CDVFP='S'
     CDHFP='0'
     CDLFP='0'
   ELSE
     CDVFP='M'
-    CDHFP='E'
-    CDLFP='Y'
+    CDHFP='I'
+    CDLFP='E'
   ENDIF
   CDWFP='Z'
 ELSE

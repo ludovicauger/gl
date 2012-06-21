@@ -59,6 +59,7 @@ USE YOMFPC   , ONLY : LTRACEFP
 !        Original : 98-10-05 from sufpg
 !        R. El Khatib 99-02-05 Get rid of LMESSP ; KNUMD
 !        D.Dent       00-01-10 test on NPRTRV /= 1
+!        R. El Khatib 00-10-20 map factor distributed unconditionnaly for vertical calculations
 !     ------------------------------------------------------------------
 #endif
 
@@ -156,19 +157,19 @@ ENDIF
 IF (LDFPBUF) THEN
   ALLOCATE(RFPLA(NFPRGPL))
   ALLOCATE(RFPLO(NFPRGPL))
-  ALLOCATE(RFPGM(NFPRGPL))
   ALLOCATE(RFPNORX(NFPRGPL))
   ALLOCATE(RFPNORY(NFPRGPL))
 ENDIF
+ALLOCATE(RFPGM(NFPRGPL))
 ALLOCATE(NFPNUMD(NFPRGPL))
 IF (LALLOPR) THEN
   IF (LDFPBUF) THEN
     WRITE(NULOUT,9990) 'RFPLA   ',SIZE(RFPLA),SHAPE(RFPLA)
     WRITE(NULOUT,9990) 'RFPLO   ',SIZE(RFPLO),SHAPE(RFPLO)
-    WRITE(NULOUT,9990) 'RFPGM   ',SIZE(RFPGM),SHAPE(RFPGM)
     WRITE(NULOUT,9990) 'RFPNORX ',SIZE(RFPNORX),SHAPE(RFPNORX)
     WRITE(NULOUT,9990) 'RFPNORY ',SIZE(RFPNORY),SHAPE(RFPNORY)
   ENDIF
+  WRITE(NULOUT,9990) 'RFPGM   ',SIZE(RFPGM),SHAPE(RFPGM)
   WRITE(NULOUT,9990) 'NFPNUMD ',SIZE(NFPNUMD),SHAPE(NFPNUMD)
 ENDIF
 IF (NFPRGPL > 0) THEN
@@ -177,10 +178,10 @@ IF (NFPRGPL > 0) THEN
     IF (LDFPBUF) THEN
       RFPLA  (:)=PLA  (:)
       RFPLO  (:)=PLO  (:)
-      RFPGM  (:)=PGM  (:)
       RFPNORX(:)=PNORX(:)
       RFPNORY(:)=PNORY(:)
     ENDIF
+    RFPGM  (:)=PGM  (:)
     NFPNUMD(:)=KNUMD(:)
   ELSE
 !         Actual distribution
@@ -191,10 +192,10 @@ IF (NFPRGPL > 0) THEN
         IF (LDFPBUF) THEN
           RFPLA(IPL)=PLA(JJPG)
           RFPLO(IPL)=PLO(JJPG)
-          RFPGM(IPL)=PGM(JJPG)
           RFPNORX(IPL)=PNORX(JJPG)
           RFPNORY(IPL)=PNORY(JJPG)
         ENDIF
+        RFPGM(IPL)=PGM(JJPG)
         NFPNUMD(IPL)=KNUMD(JJPG)
       ENDIF
     ENDDO

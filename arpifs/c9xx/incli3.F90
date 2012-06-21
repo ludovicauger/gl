@@ -144,7 +144,7 @@ REAL_B :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNFLD)&
     &,ZCMP(NDGL*NDLON,JPNFLD),ZTSHT(NCSS+1)&
     &,ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)&
     &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
-INTEGER_M :: IDATEF(11)
+INTEGER_M :: IDATEF(11),INIVL(0:NCSS+JPNC)
 CHARACTER CLPREF(NCSS+JPNC)*8,CLSUFF(NCSS+JPNC)*12 &
          &,CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
 
@@ -203,7 +203,7 @@ IF (LLNEW) THEN
 !  Relaxation fields are usually useless -> copy of the first layer in soil
 !  Standard version of ISBA : NCSS=1
 !   1 -> ICS     : surface and deep soil temperature
-!   ICS+1, ICS+2 : surface and deep soil moisture, snow
+!   ICS+1, ICS+2 : surface and deep soil moisture
 !   ICS+3        : snow
 !   ICS+4, ICS+5 : relaxation temperature and moisture (usually unused)
 ! ICS=NCSS+1 IWR=ICS+1 ISN=IWR+2
@@ -356,8 +356,7 @@ IF (LLTYP) THEN
    &'' MODIFICATION OF SNOW COVER ACCORDING TO ICE CAP,'',&
    &'' OF ALBEDO AND EMISSIVITY ACCORDING TO SEA-ICE'')')
 ELSE
-  WRITE(NULOUT,'('' INCLI3 : '',&
-   &'' LAND USE TYPE, ALBEDO AND EMISSIVITY NOT AVAILABLE'')')
+  WRITE(NULOUT,'('' INCLI3 : LAND USE TYPE NOT AVAILABLE'')')
 ENDIF
 
 !  Close file
@@ -526,6 +525,9 @@ ENDDO
 
 !     5.2 Name of records
 
+DO J=1,IPNF-2
+  INIVL(J)=1
+ENDDO
 CLPREF(1    )='SURF    '
 CLPREF(2    )='PROF    '
 CLSUFF(1    )='TEMPERATURE '
@@ -551,10 +553,13 @@ ELSE
   CLSUFF(3    )='TEMPERATURE '
   CLSUFF(IWR+2)='PROP.RMAX.EA'
 ENDIF
+
 CLPREF(IPNF-1)='SURF    '
 CLSUFF(IPNF-1)='ALBEDO      '
+INIVL (IPNF-1)=0
 CLPREF(IPNF  )='SURF    '
 CLSUFF(IPNF  )='EMISSIVITE  '
+INIVL (IPNF  )=0
 
 !     5.3 Final writing on ARPEGE files as results.
 
@@ -570,11 +575,12 @@ DO JMOIS=1,12
   WRITE(UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
   IDATEF(2)=JMOIS
   CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,IMES,&
-   &IARP,IARI,CLNOMC)
+              &IARP,IARI,CLNOMC)
   CALL FANDAR(IREP,INUM,IDATEF)
   DO JF=1,IFLD
     IFL=IFL+1
-    CALL FAIENC(IREP,INUM,CLPREF(JF),INIV,CLSUFF(JF),ZS(1,IFL),LLCOSP)
+    CALL FAIENC(IREP,INUM,CLPREF(JF),INIVL(JF),CLSUFF(JF),ZS(1,IFL),&
+                &LLCOSP)
   ENDDO
   IFL=IFL+IPNF-IFLD
   IF (JMOIS == 1) THEN

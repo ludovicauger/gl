@@ -237,7 +237,6 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     LLDIAB  = .TRUE.
     IF(JSTEP <= IDIGLST) THEN
       CALL EDIGFIL(JSTEP, IDIGLST, RACCSPA3, RACCSPA2, RACCSPA1, LLDIAB)
-      WRITE(NULOUT,FMT='(//,8X,"EDIGFIL called at timestep",3X,I2)')JSTEP
     ENDIF
 
 !     .  Store current model state if t corresponds to the mid-point interval of the
@@ -359,7 +358,6 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     LFDBOP=LLFDBOP
     NOUTTYPE=IOUTTYPE
     LTWANA=.FALSE.
-    LLPLPP=.FALSE.
   ELSE
     LLPLPP=.FALSE.
   ENDIF

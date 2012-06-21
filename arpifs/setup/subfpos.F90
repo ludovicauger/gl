@@ -23,11 +23,10 @@ USE YOMSC2   , ONLY : NFPB1    ,NFPWIDE
 !            FILE-HANDLING PARAMETERS
 !        INITIALIZE MODULES YOMSC2/YOMFPSC2/YOMFPSC2B WHICH CONTAIN THE CONTROL ARRAYS
 !            FOR HORIZONTAL POST-PROCESSING ROWS
-!        INITIALIZE MODULES YOMRFPDS, YOMWFPDS, YOMAFPDS, PTRFPB2 WHICH CONTAIN
+!        INITIALIZE MODULES YOMRFPDS, YOMWFPDS, PTRFPB2 WHICH CONTAIN
 !            RESPECTIVELY THE DESCRIPTORS OF BUFFERS/WORKFILE OF 
 !            - CLIMATOLOGY & GEOMETRY
 !            - WEIGHTS AND INDEXES
-!            - INPUT FIELDS FOR APACHE
 !            - AUXILARY FIELDS FOR HORIZONTAL POST-PROCESSING
 !        INITIALIZE MODULE YOMFPIOS WHICH CONTAINS THE PARAMETERS FOR
 !            IO SCHEME ON POST-PROCESSING BUFFERS
@@ -67,6 +66,7 @@ USE YOMSC2   , ONLY : NFPB1    ,NFPWIDE
 !        R. El Khatib  : 99-04-22 NFPVT0 moved inside from SU0YOMB
 !        R. El Khatib  : 99-08-06 SUFPG moved from SU0YOMB ; initialization 
 !                        of fullpos-related variables of YOMSC2 in SUFPWIDE
+!        R. El Khatib  : 00-07-31 Remove SUAFPDS
 !     ------------------------------------------------------------------
 #endif
 
@@ -100,12 +100,11 @@ IF (LFPOS) THEN
 
   CALL SUFPSC2
 
-!*       5. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMAFPDS, YOMFPTR2
-!           --------------------------------------------------------
+!*       5. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMFPTR2
+!           ----------------------------------------------
 
   CALL SURFPDS
   CALL SUWFPDS
-  CALL SUAFPDS
   CALL SUFPTR2
 
 !*       6. INITIALIZE MODULE YOMFPIOS & BUFFER CONTROL ARRAYS

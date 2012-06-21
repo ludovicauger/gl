@@ -4,7 +4,7 @@ SUBROUTINE INCLI7
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEV    ,NSMAX
-USE YOMCT0   , ONLY : NQUAD
+USE YOMCT0   , ONLY : NQUAD    ,LMESSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMPHY1  , ONLY : TMERGL
@@ -86,7 +86,9 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
 !     AUTHORS
 !     -------
 
-!     D. Giard 00-01-31  from EINCLI7
+!     D. Giard    00-01-31  from EINCLI7
+!     D. Giard    00-09-15  message passing
+!     S. Kertesz  00-04-26  bug in height correction
 
 !     MODIFICATIONS
 !     -------------
@@ -117,9 +119,9 @@ REAL_B ,ALLOCATABLE :: ZAUX(:)
 CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, I1LA, I1LO, I2LA, I2LO, IARI, IARP, IC, IDLA, IDLO,&
-             &IDPS, IINF, IITP, ILAT, ILON, IM, IMES, INIV, INUM, IOS,&
-             &IREP, IT, ITPL, ITSL, IZ, IZ0V, J, JJ, JLA, JLO, JT
+INTEGER_M :: I, I1LA, I1LO, I2LA, I2LO, IA, IARI, IARP, IC, ID, IDLA, &
+             &IDLO, IDPS, IINF, IITP, ILAT, ILON, IM, IMES, INIV, INUM, &
+             &IOS, IREP, IT, ITPL, ITSL, IZ, IZ0V, J, JJ, JLA, JLO, JT
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLDPS, LLIMST, LLITP, LLMSK, LLOPEN,&
@@ -141,6 +143,12 @@ ZDL= 180._JPRB/REAL(NDGL,JPRB)
 ZEPS= 1.E-10_JPRB
 ZGST= RDTDZ1/RG
 ZLIS= _ONE_/REAL(NPINT,JPRB)
+
+IF (LMESSP) THEN
+  ID= 1
+ELSE
+  ID= 0
+ENDIF
 
 !     1.2 Type of data files
 
@@ -406,7 +414,10 @@ IM=0
 IT=0
 DO JJ=1,NDGL
   DO J=1,NLOEN(JJ)
+!  Addresses
     I=I+1
+    IA=J+NSTAGP(JJ)-ID
+
 !  Only water points are considered here :        
     IF (ZITM1(I) > SMASK) GO TO 410
     IT=IT+1
@@ -423,8 +434,8 @@ DO JJ=1,NDGL
 !  NPINT (1 by default), i.e. decreasing ZLIS.
 
 !  Check the latitude
-    ZZDL=ZDL/GM(J+NSTAGP(JJ))
-    ZLAT= GELAT(J+NSTAGP(JJ))*ZCV
+    ZZDL= ZDL/GM(IA)
+    ZLAT= GELAT(IA)*ZCV
     ILAT= NINT((ELATNE-ZLAT)/EDLAT)+1
     ZDLA= ZLIS*ZZDL/EDLAT
     IDLA= INT(ZDLA)
@@ -433,9 +444,9 @@ DO JJ=1,NDGL
     I2LA= MIN(NDATY,ILAT+IDLA)
 
 !  Check the longitude
-    ZLON= GELAM(J+NSTAGP(JJ))*ZCV
+    ZLON= GELAM(IA)*ZCV
     ILON= NINT((ZLON-ELONSW)/EDLON)+1
-    ZDLO= ZLIS*ZZDL/EDLON/COS(GELAT(J+NSTAGP(JJ)))
+    ZDLO= ZLIS*ZZDL/EDLON/COS(GELAT(IA))
     IDLO= MIN(INT(ZDLO),NDATX/4)
     I1LO= MOD(ILON-IDLO-1+2*NGLOBX,NGLOBX)+1
     I2LO= MOD(ILON+IDLO-1+2*NGLOBX,NGLOBX)+1
@@ -498,8 +509,8 @@ DO JJ=1,NDGL
 !  Superficial and mean temperature (with height correction)
     IF (LLTPL.AND..NOT.LLTSL) ZTSL=ZTPL
     IF (LLTSL.AND..NOT.LLTPL) ZTPL=ZTSL
-    ZTSL= ZTSL + ZGST*ZREL1(I)
-    ZTPL= ZTPL + ZGST*ZREL1(I)
+    ZTSL= ZTSL + ZMSK*ZGST*ZREL1(I)
+    ZTPL= ZTPL + ZMSK*ZGST*ZREL1(I)
     ZTSL1(I)= (ZW1*ZTSL + ZW2*ZTSL1(I))*ITSL + ZTSL1(I)*(1-ITSL)
     ZTPL1(I)= (ZW1*ZTPL + ZW2*ZTPL1(I))*ITPL + ZTPL1(I)*(1-ITPL)
 !  Soil depth

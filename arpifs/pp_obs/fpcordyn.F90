@@ -1,9 +1,9 @@
-SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,LD3D,CD3,CD2)
+SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,LD3D,KFPCOD)
 
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : CNR      ,CNSP     ,CNSU3    ,CNLNSP   ,CNO3MX
+USE YOMAFN   , ONLY : TFP_HU     ,TFP_SP     ,TFP_PJET   ,TFP_LNSP   ,TFP_O3MX
 USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100
 USE YOMDYN   , ONLY : NLOSP
 
@@ -31,8 +31,7 @@ USE YOMDYN   , ONLY : NLOSP
 !         KFLDROW  : number of fields in row.
 !         KFPROMA  : length of the output row.
 !         LD3D     : .TRUE. if the field is 3D ; else 2D
-!         CD3      : name of 3D field
-!         CD2      : name of 2D field
+!         KFPCOD   : internal code number of fields
 !        INPUT/OUTPUT:
 !         PROW     : fields rows to correct.
 
@@ -62,6 +61,7 @@ USE YOMDYN   , ONLY : NLOSP
 !        ORIGINAL : 98-09-02 from FPINTDYN
 !    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
 !    R. El Khatib : 99-12-02 Control of O3
+!    R. El Khatib : 00-08-18 derived types
 !     ------------------------------------------------------------------
 #endif
 
@@ -69,10 +69,10 @@ USE YOMDYN   , ONLY : NLOSP
 IMPLICIT NONE
 
 
-INTEGER_M, INTENT(IN)   :: KFIELDS, KGPST, KGPEND
-INTEGER_M, INTENT(IN)   :: KFLDROW, KFPROMA
+INTEGER_M, INTENT(IN) :: KFIELDS, KGPST, KGPEND
+INTEGER_M, INTENT(IN) :: KFLDROW, KFPROMA
 LOGICAL, INTENT(IN)   :: LD3D(KFIELDS)
-CHARACTER, INTENT(IN) :: CD2(KFIELDS)*16, CD3(KFIELDS)*12
+INTEGER_M, INTENT(IN) :: KFPCOD(KFLDROW)
 
 REAL_B,    INTENT(INOUT) :: PROW(KFPROMA,KFLDROW)
 
@@ -87,7 +87,7 @@ INTEGER_M :: ICOR, JFLD, JI
 DO JFLD=1,KFIELDS
 
   IF (LD3D(JFLD)) THEN
-    IF (CD3(JFLD) == CNR) THEN
+    IF (KFPCOD(JFLD) == TFP_HU%ICOD) THEN
       ZMIN(KGPST:KGPEND)=_ZERO_
       IF (LFPRH100) THEN
 !       0. < Relative moisture < 100.
@@ -97,7 +97,7 @@ DO JFLD=1,KFIELDS
         ZMAX(KGPST:KGPEND)=_ONE_
       ENDIF 
       ICOR=6
-    ELSEIF (CD3(JFLD) == CNO3MX) THEN
+    ELSEIF (KFPCOD(JFLD) == TFP_O3MX%ICOD) THEN
 !     Ozone > 0.
       ZMIN(KGPST:KGPEND)=_ZERO_
       ICOR=4
@@ -105,7 +105,7 @@ DO JFLD=1,KFIELDS
       ICOR=0
     ENDIF
   ELSE
-    IF (CD2(JFLD) == CNSP) THEN
+    IF (KFPCOD(JFLD) == TFP_SP%ICOD) THEN
 !     After interpolation of log(Ps) for better consistency with PHIs,
 !     Recover Ps or keep Log(Ps) : 
       IF (.NOT.LFPLOSP .OR. NLOSP == 1) THEN
@@ -114,7 +114,7 @@ DO JFLD=1,KFIELDS
         ENDDO
       ENDIF
       ICOR=0
-    ELSEIF(CD2(JFLD) == CNLNSP) THEN
+    ELSEIF(KFPCOD(JFLD) == TFP_LNSP%ICOD) THEN
 !     After interpolation of log(Ps) for better consistency with PHIs,
 !     Keep Log(Ps) or recover Ps :
       IF (.NOT.LFPLOSP .AND. NLOSP == 1) THEN
@@ -123,7 +123,7 @@ DO JFLD=1,KFIELDS
         ENDDO
       ENDIF
       ICOR=0
-    ELSEIF(CD2(JFLD) == CNSU3) THEN
+    ELSEIF(KFPCOD(JFLD) == TFP_PJET%ICOD) THEN
 !           Jet pressure > 0.
       ZMIN(KGPST:KGPEND)=_ZERO_
       ICOR=4

@@ -1,46 +1,169 @@
-SUBROUTINE GPGRP  (KPROMA,KSTART,KPROF ,KFLEV,PVC   ,PVBH &
-                  &,PRT   ,PRTL  ,PRTM  ,PREL ,PREM &
-                  &,PRPRE ,PRPP  ,PLNPR ,PALPH,POROGL,POROGM &
+!OCL  NOEVAL
+SUBROUTINE GPGRP  (LDNEWGRP,LDVERCOR &
+                  &,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PVC,PVBH &
+                  &,PRT,PRTL,PRTM,PREL,PREM &
+                  &,PRPRE,PRPP,PLNPR,PLNPRL,PLNPRM,PALPH,PALPHPLL,PALPHPLM &
+                  &,POROGL,POROGM &
+                  &,PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM &
                   &,PSGRTL,PSGRTM &
+                  &,CDLOCK &
                   &)
 
 
 #include "tsmbkind.h"
 
+USE YOMCST   , ONLY : RD
 USE YOMDYN   , ONLY : NDLNPR
 
 #ifdef DOC
-!**** *GPGRP* - Computation of the pressure force
+!**** *GPGRP* - Computation of the pressure gradient force term used in the
+!               RHS of the horizontal wind equation in the hydrostatic model.
+!               This term is computed on model layers.
 
 !     Purpose.
 !     --------
-!               Computaion of the pressure force
+!
+!     1/ Thin layer hypothesis:
+!
+!        Expression of this term is:
+!
+!         vnabla Phi_s
+!         + vnabla {int[prehyd'=prehyds to prehyd] (-RT/prehyd') d prehyd'}
+!         + RT (vnabla prehyd)/prehyd
+!
+!        where: 
+!         - "vnabla" is the horizontal gradient operator.
+!         - "Phi_s = g z[surf]" is the surface orography.
+!         - "prehyd" is the hydrostatic pressure.
+!         - "prehyds" is the surface hydrostatic pressure.
+!         - "R" is the air constant (including water contribution).
+!         - "T" is the temperature.
+!
+!        Discretisation of the pressure gradient term on layer "l" writes:
+!
+!        vnabla Phi_s
+!        + sum[k=L to k=l+1] (vnabla(RT))[k] delta[k]
+!        + sum[k=L to k=l+1] (RT)[k] (vnabla(delta))[k]
+!        + (vnabla(RT))[l] alpha[l]
+!        + (RT)[l] ((vnabla(alpha))[l] + (vnabla(prehyd)/prehyd)[l])
+!
+!        "alpha[l]" and "delta[l]" are computed in routine "gpxyb" and
+!        have discretisations depending on the integer variable "NDLNPR".
+!
+!        The option "ldnewgrp=.false." computes in a hidden way
+!        the intermediate quantities
+!        "(vnabla(alpha))[k] + (vnabla(prehyd)/prehyd)[k]"
+!        and "(vnabla(delta))[k]".
+!        The option "ldnewgrp=.true." uses the quantities
+!        "(vnabla(alpha))[k] + (vnabla(prehyd)/prehyd)[k]"
+!        and "(vnabla(delta))[k]" pre-computed in "GPGRXYB".
+!        These quantities have discretisations depending on the integer
+!        variable "NDLNPR".
+!
+!     2/ No thin layer hypothesis:
+!
+!        New quantities have been introduced.
+!        - "rs" is a pesudo-radius which only depends on the hydrostatic
+!          pressure. It is generally different from the mean Earh radius "a"
+!          excepted for a reference pressure. Its expression involves a
+!          reference profile of temperature "Ts" which depends only on the
+!          hydrostatic pressure.
+!          "rs" is computed and described in routine "GPVCRS".
+!          "Ts" is computed and described in routine "GPVCTS".
+!        - Taking account of the vertical contribution of Coriolis term
+!          it introduces new "mu_s" terms.
+!          "mu_s" is computed and described in routine "GPVCMUS".
+!
+!        Consequences:
+!        - the geographic horizontal gradient "vnabla" is replaced by a
+!          semi-reduced horizontal gradient "rssavnabla", with the
+!          relationship:
+!           rssavnabla X = (rs/a) vnabla X = M vnabla' X
+!          where "M" is the mapping factor and "vnabla'" is the reduced
+!          gradient available at the end of the spectral transforms.
+!        - this routine computes the semi-reduced "pressure gradient term"
+!          and the final multiplication by (a/rs) necessary to obtain the
+!          geographical "pressure gradient term" will be done in the
+!          parts of code using it (routines computing the RHS of equations)
+!        - there are additional "mu_s" terms in the pressure gradient term.
+!
+!        Expression of this term is now:
+!
+!         rssavnabla Phi_s
+!         + rssavnabla {int[prehyd'=prehyds to prehyd] (-RT/prehyd') d prehyd'}
+!         + rssavnabla {int[prehyd'=prehyds to prehyd]
+!           (-mu_s Rd Ts/prehyd') d prehyd'}
+!         + RT (rssavnabla prehyd)/prehyd
+!         + mu_s Rd Ts (rssavnabla prehyd)/prehyd
+!
+!        Expression:
+!         Phi_s + {int[prehyd'=prehyds to prehyd] (-RT/prehyd') d prehyd'}
+!         + {int[prehyd'=prehyds to prehyd] (-mu_s Rd Ts/prehyd') d prehyd'}
+!        defines the total geopotential "Phi" (which is now different from "gz")
+!
+!        Discretisation of the "RT" terms is he same as with the thin layer
+!        hypothesis (replace "vnabla" by "rssavnabla").
+!
+!        Discretisation of the sum of "mu_s" terms on layer "l" follows:
+!
+!          sum[k=L to k=l+1] Rd mu_s (rssavnabla(Ts))[k] delta[k]
+!        + sum[k=L to k=l+1] Rd Ts (rssavnabla(mu_s))[k] delta[k]
+!        + sum[k=L to k=l+1] Rd mu_s[k] Ts[k] (rssavnabla(delta))[k]
+!        + Rd mu_s (rssavnabla(Ts))[l] alpha[l]
+!        + Rd Ts (rssavnabla(mu_s))[l] alpha[l]
+!        + Rd mu_s[l] Ts[l] ((vnabla(alpha))[l] + (vnabla(prehyd)/prehyd)[l])
+!
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPGRP(...
+!        *CALL* *GPGRP(...)
 
 !        Explicit arguments :
 !        --------------------
-!     KPROMA                 :  horizontal dimension
-!     KSTART                 :  start of work
-!     KPROF                  :  working length
-!     KFLEV                  :  number of levels
-!     PVC            (KFLEV) :  VA(J)*VB(J-1)-VA(J-1)*VB(J)
-!     PVBH         (0:KFLEV) :  VB
-!     PRT   (KPROMA,  KFLEV) :  R(air)*temperature
-!     PRTL  (KPROMA,  KFLEV) :  zonal component of GRAD(RT)
-!     PRTM  (KPROMA,  KFLEV) :  meridional component of GRAD(RT)
-!     PREL  (KPROMA)         :  zonal gradient of surface pressure
-!     PREM  (KPROMA)         :  meridional gradient of surface pressure
-!     PRPRE (KPROMA   KFLEV) :  1./ Pl
-!     PRPP  (KPROMA   KFLEV) :  1./ Pl.Pl-1
-!     PLNPR (KPROMA   KFLEV) :  Log of Pl/Pl-1
-!     PALPH (KPROMA   KFLEV) :  alpha l
-!     POROGL(KPROMA)         :  zonal gradient of orography
-!     POROGM(KPROMA)         :  meridional gradient of orography
-!     PSGRTL(KPROMA,  KFLEV) :  zonal comp. of pressure gradient force
-!     PSGRTM(KPROMA,  KFLEV) :  meridional comp. of pressure gradient force
+!         * INPUT:
+!           LDNEWGRP     : .F./.T.: old/new code to compute (psgrtl,psgrtm)
+!           LDVERCOR     : .T./.F.: thin layer hypothesis relaxed/applied
+!           KPROMA       : horizontal dimension
+!           KPROMVC      : hor. dimension for arrays used only if "lvercor=T".
+!           KSTART       : start of work
+!           KPROF        : working length
+!           KFLEV        : number of levels
+!           PVC          : A[lbar]*B[lbar-1] - A[lbar-1]*B[lbar]
+!           PVBH         : B[lbar] on interlayers
+!           PRT          : "R(air)*temperature" on layers
+!           PRTL         : zonal component of "rssavnabla (RT)" on layers
+!           PRTM         : meridian component of "rssavnabla (RT)" on layers
+!           PREL         : zonal component of "rssavnabla prehyds"
+!           PREM         : meridian component of "rssavnabla prehyds"
+!           PRPRE        : 1./(prehyd[lbar]) (on interlayers) 
+!           PRPP         : 1./((prehyd[lbar])*(prehyd[lbar-1]))
+!           PLNPR        : "delta" on layers (is equal to
+!                          "log(prehyd[lbar]/prehyd[lbar-1])" if "ndlnpr=0")
+!           PLNPRL       : zonal component of "rssavnabla delta" on layers
+!           PLNPRM       : meridian component of "rssavnabla delta" on layers
+!           PALPH        : "alpha" on layers
+!           PALPHPLL     : zonal component of "rssavnabla (alpha + log prehyd)"
+!                          on layers
+!           PALPHPLM     : meridian component "rssavnabla (alpha + log prehyd)"
+!                          on layers
+!           POROGL       : zonal component of "rssavnabla(surf orography)"
+!           POROGM       : meridian component of "rssavnabla(surf orography)"
+!           PVCTSF       : reference temperature "Ts" on layers
+!           PVCTSFL      : zonal component of "rssavnabla Ts" on layers
+!           PVCTSFM      : meridian component of "rssavnabla Ts" on layers
+!           PVCMUSF      : "mu_s" on layers
+!           PVCMUSFL     : zonal component of "rssavnabla mu_s", on layers
+!           PVCMUSFM     : meridian component of "rssavnabla mu_s", on layers
+!
+!         * OUTPUT:
+!           PSGRTL       : zonal comp. of pressure (semi-reduced)
+!                          gradient force
+!           PSGRTM       : meridian comp. of pressure (semi-reduced)
+!                          gradient force
+!
+!         * INPUT-TEST:
+!           CDLOCK       : contains the name of the current subroutine;
+!                          is used to check the number of dummy arguments.
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -51,12 +174,6 @@ USE YOMDYN   , ONLY : NDLNPR
 
 !     Externals.    None.
 !     ----------
-
-!     Local variables :
-!     -----------------
-
-!          ZGPHL(KFLEV)     : GRAD(PHI) zonal component
-!          ZGPHM(KFLEV)     : GRAD(PHI) meridional component
 
 !     Reference.
 !     ----------
@@ -71,46 +188,84 @@ USE YOMDYN   , ONLY : NDLNPR
 !        Original : 91-11-01
 !        Modified : 94-10-11 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
+!        Modified by K. YESSAD (AUGUST 2000):
+!         - correct false or ambiguous comments.
+!         - add comments.
+!         - relaxation of thin layer hypothesis.
+!         - new way of coding to isolate the quantities
+!           "rssavnabla alpha + log prehyd" and "rssavnabla delta" which
+!           are the only ones depending on "ndlnpr".
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
+! * INPUT
+LOGICAL,INTENT(IN)    :: LDNEWGRP
+LOGICAL,INTENT(IN)    :: LDVERCOR
+INTEGER_M,INTENT(IN)  :: KPROMA
+INTEGER_M,INTENT(IN)  :: KPROMVC
+INTEGER_M,INTENT(IN)  :: KSTART
+INTEGER_M,INTENT(IN)  :: KPROF
+INTEGER_M,INTENT(IN)  :: KFLEV
+REAL_B,INTENT(IN)     :: PVC(KFLEV)
+REAL_B,INTENT(IN)     :: PVBH(0:KFLEV)
+REAL_B,INTENT(IN)     :: PRT(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRTL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRTM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PREL(KPROMA)
+REAL_B,INTENT(IN)     :: PREM(KPROMA)
+REAL_B,INTENT(IN)     :: PRPRE(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRPP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PLNPR(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PLNPRL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PLNPRM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PALPH(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PALPHPLL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PALPHPLM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: POROGL(KPROMA)
+REAL_B,INTENT(IN)     :: POROGM(KPROMA)
+REAL_B,INTENT(IN)     :: PVCTSF(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)     :: PVCTSFL(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)     :: PVCTSFM(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)     :: PVCMUSF(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)     :: PVCMUSFL(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)     :: PVCMUSFM(KPROMVC,KFLEV)
 
+! * OUTPUT
+REAL_B,INTENT(OUT)    :: PSGRTL(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PSGRTM(KPROMA,KFLEV)
 
-
-
-REAL_B :: PVC          (KFLEV), PVBH         (0:KFLEV)
-REAL_B :: PRT   (KPROMA,KFLEV)
-REAL_B :: PRTL  (KPROMA,KFLEV), PRTM  (KPROMA,  KFLEV)
-REAL_B :: PREL  (KPROMA)      , PREM  (KPROMA)
-REAL_B :: PRPRE (KPROMA,KFLEV), PRPP  (KPROMA,  KFLEV)
-REAL_B :: PLNPR (KPROMA,KFLEV), PALPH (KPROMA,  KFLEV)
-REAL_B :: POROGL(KPROMA)      , POROGM(KPROMA)
-
-REAL_B :: PSGRTL(KPROMA,KFLEV), PSGRTM(KPROMA,  KFLEV)
+! * INPUT-TEST
+CHARACTER*5,INTENT(IN) :: CDLOCK
 
 !     ------------------------------------------------------------------
 
+! * LOCAL REAL ARRAYS
 REAL_B :: ZGPHL(KPROMA,KFLEV), ZGPHM(KPROMA,KFLEV)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS
 REAL_B :: ZGT, ZRDELP, ZRT
-
+REAL_B :: ZVCRDMUSTSF, ZVCRDMUSTSFL, ZVCRDMUSTSFM
 
 !     ------------------------------------------------------------------
 
-!*       1.    SUMMATION OF GRAD(PHI)
-!              ----------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'GPGRP') CALL ABOR1('GPGRP: BAD NUMBER OF ARGUMENTS!')
+
+!     ------------------------------------------------------------------
+
+!*       1.    SUMMATION OF GRAD(PHI) AND FINAL TERM COMPUTATION
+!              -------------------------------------------------
+
+!     Old way of computing, code currently valid only for "lvercor=F".
+
+IF (.NOT.LDNEWGRP) THEN
 
 DO JROF=KSTART,KPROF
   ZGPHL(JROF,KFLEV)=POROGL(JROF)
@@ -148,11 +303,6 @@ ELSEIF(NDLNPR == 1) THEN
 
 ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       2.    FINAL TERM COMPUTATION
-!              ----------------------
-
 IF(NDLNPR == 0) THEN
 
   DO JLEV=1,KFLEV
@@ -180,6 +330,112 @@ ELSEIF(NDLNPR == 1) THEN
   ENDDO
 
 ENDIF
+
+ENDIF ! end case (ldnewgrp=false).
+
+!     ------------------------------------------------------------------
+
+!*       2.    SUMMATION OF GRAD(PHI) AND FINAL TERM COMPUTATION
+!              -------------------------------------------------
+
+!     New way of computing. Contrary to the case "ldnewgrp=false"
+!     we try to isolate the calculation of "rssavnabla alpha" and
+!     "rssavnabla alpha + log prehyd" on layers, because that mades the code
+!     more readable and this is actually the only part of the code which 
+!     depends on "ndlnpr".
+!     Calculation of "rssavnabla alpha" and "rssavnabla alpha + log prehyd"
+!     on layers has been moved in "gpgrxyb".
+!     This new way of coding normally gives the same results for "ndlnpr=0".
+!     Code is provided for "ldvercor=false" and "ldvercor=true".
+
+IF (LDNEWGRP) THEN
+
+!*    2.1 Calculation of "rssavnabla Phi" on interlayers.
+!         ("delta" and "rssavnabla delta" terms contributions.
+
+DO JROF=KSTART,KPROF
+  ZGPHL(JROF,KFLEV)=POROGL(JROF)
+  ZGPHM(JROF,KFLEV)=POROGM(JROF)
+ENDDO
+
+IF (LDVERCOR) THEN
+
+  DO JLEV=KFLEV,2,-1
+    DO JROF=KSTART,KPROF
+      ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
+      ZVCRDMUSTSFL=RD*(&
+       & PVCTSF(JROF,JLEV)*PVCMUSFL(JROF,JLEV) &
+       & +PVCMUSF(JROF,JLEV)*PVCTSFL(JROF,JLEV))
+      ZVCRDMUSTSFM=RD*(&
+       & PVCTSF(JROF,JLEV)*PVCMUSFM(JROF,JLEV) &
+       & +PVCMUSF(JROF,JLEV)*PVCTSFM(JROF,JLEV))
+      ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
+       & +PLNPR(JROF,JLEV)*(ZVCRDMUSTSFL+PRTL(JROF,JLEV))&
+       & +PLNPRL(JROF,JLEV)*(ZVCRDMUSTSF+PRT(JROF,JLEV))
+      ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
+       & +PLNPR(JROF,JLEV)*(ZVCRDMUSTSFM+PRTM(JROF,JLEV))&
+       & +PLNPRM(JROF,JLEV)*(ZVCRDMUSTSF+PRT(JROF,JLEV))
+    ENDDO
+  ENDDO
+
+ELSE
+
+  DO JLEV=KFLEV,2,-1
+    DO JROF=KSTART,KPROF
+      ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
+       & +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+       & +PLNPRL(JROF,JLEV)*PRT(JROF,JLEV)
+      ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
+       & +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+       & +PLNPRM(JROF,JLEV)*PRT(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+ENDIF
+
+!*    2.2 Calculation of the "RT" terms in the pressure gradient term:
+!         "alpha" and "rssavnabla alpha + log prehyd" terms contributions.
+
+!     This part of code is common for "ldvercor=false" and "ldvercor=true"
+
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
+    PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)&
+     & +PALPH(JROF,JLEV)*PRTL(JROF,JLEV)&
+     & +PALPHPLL(JROF,JLEV)*PRT(JROF,JLEV)
+    PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)&
+     & +PALPH(JROF,JLEV)*PRTM(JROF,JLEV)&
+     & +PALPHPLM(JROF,JLEV)*PRT(JROF,JLEV)
+  ENDDO
+ENDDO
+
+!*    2.3 Calculation of the "mu_s Rd Ts" terms,
+!         add them to (PSGRTL,PSGRTM) if "ldvercor=true".
+!         "alpha" and "rssavnabla alpha + log prehyd" terms contributions.
+
+IF (LDVERCOR) THEN
+
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
+      ZVCRDMUSTSFL=RD*(&
+       & PVCTSF(JROF,JLEV)*PVCMUSFL(JROF,JLEV) &
+       & +PVCMUSF(JROF,JLEV)*PVCTSFL(JROF,JLEV))
+      ZVCRDMUSTSFM=RD*(&
+       & PVCTSF(JROF,JLEV)*PVCMUSFM(JROF,JLEV) &
+       & +PVCMUSF(JROF,JLEV)*PVCTSFM(JROF,JLEV))
+      PSGRTL(JROF,JLEV)= PSGRTL(JROF,JLEV)&
+       & +PALPH(JROF,JLEV)*ZVCRDMUSTSFL&
+       & +PALPHPLL(JROF,JLEV)*ZVCRDMUSTSF
+      PSGRTM(JROF,JLEV)= PSGRTM(JROF,JLEV)&
+       & +PALPH(JROF,JLEV)*ZVCRDMUSTSFM&
+       & +PALPHPLM(JROF,JLEV)*ZVCRDMUSTSF
+    ENDDO
+  ENDDO
+
+ENDIF
+
+ENDIF ! end case (ldnewgrp=true).
 
 !     ------------------------------------------------------------------
 

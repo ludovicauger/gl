@@ -58,48 +58,47 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
-            &NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT
+                     &NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT
 USE YOMGLOBS , ONLY : MAXSENDOBS,MAXRECVOBS,NOBSSEND ,NSTASEND ,&
-            &NTYPSEND ,NOBSRECV ,NSTARECV ,NLOCRECV
+                     &NTYPSEND ,NOBSRECV ,NSTARECV ,NLOCRECV
 USE YOMECTAB , ONLY : NTSLOTNO
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC    ,NCOMBFLEN
 USE YOMMPI   , ONLY : MREALT
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMTAG   , ONLY : MTAGOBSEQ
 USE QARBUR   , ONLY : EMMH     ,EMMZ     ,EMMST     ,&
-            &EMMSN    ,EMMT2    ,EMMH2    ,EMMV1
-USE YOMMVO   , ONLY :&
-            &GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,&
-            &GOMCLW   ,GOMCIW   ,GOMCC    ,&
-            &GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,GOMO35   ,&
-            &GOMCLW5  ,GOMCIW5  ,GOMCC5   ,&
-            &GOSP     ,GOSTS    ,&
-            &GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,&
-            &GOSP5    ,GOSTS5   ,&
-            &GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
-            &GSMU     ,GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,&
-            &GSMCLW   ,GSMCIW   ,GSMCC    ,&
-            &GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,GSMO35   ,&
-            &GSMCLW5  ,GSMCIW5  ,GSMCC5   ,&
-            &GSSP     ,GSSTS    ,GSSWS    ,&
-            &GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,GSSVL    ,&
-            &GSSP5    ,GSSTS5   ,GSSWS5   ,&
-            &GSSSN5   ,GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,&
-            &GSCU     ,GSCV     ,GSCT     ,GSCQ     ,&
-            &GSCPS    ,GSCTS    ,GSCZ0    ,&
-            &GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,&
-            &GSCPS5   ,GSCTS5   ,GSCZ05   ,&
-            &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,&
-            &LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
-            &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3   ,&
-            &LGSMCLW  ,LGSMCIW  ,LGSMCC
+                     &EMMSN    ,EMMT2    ,EMMH2    ,EMMV1
+USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,&
+                     &GOMCLW   ,GOMCIW   ,GOMCC    ,&
+                     &GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,GOMO35   ,&
+                     &GOMCLW5  ,GOMCIW5  ,GOMCC5   ,&
+                     &GOSP     ,GOSTS    ,&
+                     &GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,&
+                     &GOSP5    ,GOSTS5   ,&
+                     &GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
+                     &GSMU     ,GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,&
+                     &GSMCLW   ,GSMCIW   ,GSMCC    ,&
+                     &GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,GSMO35   ,&
+                     &GSMCLW5  ,GSMCIW5  ,GSMCC5   ,&
+                     &GSSP     ,GSSTS    ,GSSWS    ,&
+                     &GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,GSSVL    ,&
+                     &GSSP5    ,GSSTS5   ,GSSWS5   ,&
+                     &GSSSN5   ,GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,&
+                     &GSCU     ,GSCV     ,GSCT     ,GSCQ     ,&
+                     &GSCPS    ,GSCTS    ,GSCZ0    ,&
+                     &GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,&
+                     &GSCPS5   ,GSCTS5   ,GSCZ05   ,&
+                     &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,&
+                     &LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
+                     &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3   ,&
+                     &LGSMCLW  ,LGSMCIW  ,LGSMCC
 
 USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,&
-           &ECOROG   ,ECVEGE   ,&
-           &ECCI     ,ECCVH    ,ECCVL    ,ECTVH    ,ECTVL    ,&
-           &ECPRWA   ,ECPRSN   ,ECARG    ,&
-           &ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
-           &ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
+                     &ECOROG   ,ECVEGE   ,&
+                     &ECCI     ,ECCVH    ,ECCVL    ,ECTVH    ,ECTVL    ,&
+                     &ECPRWA   ,ECPRSN   ,ECARG    ,&
+                     &ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
+                     &ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
 
 
 IMPLICIT NONE
@@ -108,8 +107,6 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KPROMB
 INTEGER_M :: KPROMBMP
-
-
 
 INTEGER_M, INTENT(IN) ::  KOBTYP  (KPROMBMP)
 INTEGER_M, INTENT(IN) ::  KOBNUM  (KPROMBMP)
@@ -167,13 +164,13 @@ REAL_B,ALLOCATABLE :: ZBUFR(:) ! Receive buffer
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBP, IBUFLENR, IBUFLENS, IERR, ILEN, ILREC,&
-             &INUM, INUMA, IOBS, IOBSL, IOCC, IOCIW, IOCLW, &
-             &IOFF, IOFFR, IOFFS, IOFFTS, ION, IOO3, IOQ, &
-             &IOT, IOU, IOV, IRECV, IRECVID, ISCC, ISCIW, &
-             &ISCLW, ISEND, ISN, ISO3, ISQ, IST, ISU, ISV, &
-             &ITAG, ITS, ITYP, J, JLEV, JOBS, JROC, IOBSSEND, &
-             &IOBSRECV, ITAGSIGN, IBUFLENP, ISS, IMAXSLEN, &
-             &ISTS, ITAGR, ILRECV, IRECVR
+            &INUM, INUMA, IOBS, IOBSL, IOCC, IOCIW, IOCLW, &
+            &IOFF, IOFFR, IOFFS, IOFFTS, ION, IOO3, IOQ, &
+            &IOT, IOU, IOV, IRECV, IRECVID, ISCC, ISCIW, &
+            &ISCLW, ISEND, ISN, ISO3, ISQ, IST, ISU, ISV, &
+            &ITAG, ITS, ITYP, J, JLEV, JOBS, JROC, IOBSSEND, &
+            &IOBSRECV, ITAGSIGN, IBUFLENP, ISS, IMAXSLEN, &
+            &ISTS, ITAGR, ILRECV, IRECVR
              
 !     LOCAL INTEGER ARRAYS
 INTEGER_M, DIMENSION(NPROC) ::  ISTARTS,IENDS
@@ -188,16 +185,14 @@ LOGICAL LLWAIT, LLEXIST, LLALLRECV
 !     LOCAL LOGICAL ARRAYS
 LOGICAL  LLRECV(NPROC),LLSEND(NPROC)
 
-
 !    -------------------------------------------------------------------
-!*       0.  SETUPS.
-!            -------
+!*       1.  SETUPS.
+!            ------
 
 ISTARTS(:)=0
 ISTARTR(:)=0
 IENDS(:)=0
 IENDR(:)=0
-      
 
 IOU  =0
 IOV  =IOU
@@ -235,89 +230,6 @@ IF(LGSMCIW) ISCC =ISCIW+1
 ISN  =ISCC
 IF(LGSMCC)  ISN  =ISCC+1
 
-!    -------------------------------------------------------------------
-!*       1.  CANARI RESIZING.
-!            ---------------
-
-! We have to resize arrays in QARBUR and in YOMCTOBS to take into account
-! the obs of the halo which have been added after the first allocation
-! of these arrays.
-
-IF ( LCANARI .AND. NPROC > 1 ) THEN
-  DEALLOCATE(ECOROG)
-  ALLOCATE(ECOROG(NOBTOT))
-  ECOROG(:) = _ZERO_
-  DEALLOCATE(ECCORI)
-  ALLOCATE(ECCORI(NOBTOT))
-  ECCORI(:) = _ZERO_
-  DEALLOCATE(ECALBE)
-  ALLOCATE(ECALBE(NOBTOT))
-  ECALBE(:) = _ZERO_
-  DEALLOCATE(ECEMIS)
-  ALLOCATE(ECEMIS(NOBTOT))
-  ECEMIS(:) = _ZERO_
-  DEALLOCATE(ECLSMA)
-  ALLOCATE(ECLSMA(NOBTOT))
-  ECLSMA(:) = _ZERO_
-  DEALLOCATE(ECVEGE)
-  ALLOCATE(ECVEGE(NOBTOT))
-  ECVEGE(:) = _ZERO_
-  DEALLOCATE(ECDL)
-  ALLOCATE(ECDL(NOBTOT))
-  ECDL(:) = _ZERO_
-  DEALLOCATE(ECDM)
-  ALLOCATE(ECDM(NOBTOT))
-  ECDM(:) = _ZERO_
-  IF (LCASIG) THEN
-    DEALLOCATE(EMMZ)
-    ALLOCATE(EMMZ(NFLEVG,NOBTOT))
-    EMMZ(:,:) = _ZERO_
-    DEALLOCATE(EMMH)
-    ALLOCATE(EMMH(NFLEVG,NOBTOT))
-    EMMH(:,:) = _ZERO_
-    DEALLOCATE(EMMST)
-    ALLOCATE(EMMST(NOBTOT))
-    EMMST(:) = _ZERO_
-    DEALLOCATE(EMMSN)
-    ALLOCATE(EMMSN(NOBTOT))
-    EMMSN(:) =_ZERO_ 
-    DEALLOCATE(EMMT2)
-    ALLOCATE(EMMT2(NOBTOT))
-    EMMT2(:) =_ZERO_ 
-    DEALLOCATE(EMMH2)
-    ALLOCATE(EMMH2(NOBTOT))
-    EMMH2(:) =_ZERO_ 
-    DEALLOCATE(EMMV1)
-    ALLOCATE(EMMV1(NOBTOT))
-    EMMV1(:) =_ZERO_ 
-  ENDIF
-  DEALLOCATE(ECPRWA)
-  ALLOCATE(ECPRWA(NOBTOT))
-  ECPRWA(:) = _ZERO_
-  DEALLOCATE(ECPRSN)
-  ALLOCATE(ECPRSN(NOBTOT))
-  ECPRSN(:) = _ZERO_
-  DEALLOCATE(ECCLITS)
-  ALLOCATE(ECCLITS(NOBTOT))
-  ECCLITS(:) = _ZERO_
-  DEALLOCATE(ECCLISN)
-  ALLOCATE(ECCLISN(NOBTOT))
-  ECCLISN(:) = _ZERO_
-  IF (LSOLV) THEN
-    DEALLOCATE(ECARG)
-    ALLOCATE(ECARG(NOBTOT))
-    ECARG(:) = _ZERO_
-    DEALLOCATE(ECSAB)
-    ALLOCATE(ECSAB(NOBTOT))
-    ECSAB(:) = _ZERO_
-    DEALLOCATE(ECHV)
-    ALLOCATE(ECHV(NOBTOT))
-    ECHV(:) = _ZERO_
-    DEALLOCATE(ECZ0H)
-    ALLOCATE(ECZ0H(NOBTOT))
-    ECZ0H(:) = _ZERO_
-  ENDIF
-ENDIF
 IF (.NOT.LCANARI.AND.LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL).AND.NSTEP.EQ.0) THEN
   IF(ALLOCATED(ECARG)) ECARG(:) = _ZERO_
   IF(ALLOCATED(ECSAB)) ECSAB(:) = _ZERO_
@@ -364,13 +276,13 @@ IBUFLENR = IBUFLENP*IOBSRECV
 ALLOCATE(ZBUFR(IBUFLENR))
 IMAXSLEN = NCOMBFLEN/MAX(NPROC-1,1)
 
-
 !    -------------------------------------------------------------------
-!*       1.  SEND OBS.EQ. TO  OTHER PROCESSORS.
+!*       2.  SEND OBS.EQ. TO  OTHER PROCESSORS.
 !            ----------------------------------
 
 IBP = 0
 PROCESSOR_LOOP1:DO JROC=1,NPROC-1
+
 !*        2.1  SEND
 
   ISEND = MOD(MYPROC+JROC-1,NPROC)+1
@@ -510,7 +422,6 @@ PROCESSOR_LOOP1:DO JROC=1,NPROC-1
         IBP = IBP+4
       ENDIF
     ENDDO
-
 
 !*        2.1.2 SEND MESSAGE
 
@@ -761,8 +672,6 @@ DO
     ENDIF
   ENDDO
 
-               
-                                            
 !*         3.2  RECEIVE MESSAGE
 
   LLEXIST = .FALSE.

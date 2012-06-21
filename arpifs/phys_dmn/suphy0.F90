@@ -64,6 +64,9 @@ SUBROUTINE SUPHY0(KULOUT)
 !        Modified by J.M. Piriou: 99-01-04 (introduce GCVADS, GCVBETA)
 !        Modified by J.M. Piriou: 99-06-18 (introduce GCVPSI, GCVALFA, USURICL AND USURICE.
 !                                 Change default value for GDDEVA).
+!        Modified by J.M. Piriou: 2000-08-23 (new use of the Richardson critical number (USURID)).
+!        Modified by J.M. Piriou: 2000-08-23 (cloud core buoyancy as a fraction of an undilute plume (GCVNU)).
+!        Modified by J.M. Piriou: 2000-10-06 (exponent USURIDE).
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -88,11 +91,11 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,&
             &SSEVV    ,SXNBCO   ,TCA      ,TCT      ,TCW      ,&
             &TENTR    ,TENTRX   ,TDDGP    ,TUDGP    ,TURB     ,&
             &TVF      ,&
-            &UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,USURICE  ,&
-            &USURICL  ,VCHRNK   ,&
+            &UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,USURID   ,USURIDE   ,&
+            &USURICE  ,USURICL  ,VCHRNK   ,&
             &VKARMN   ,VZ0CM    ,XNBMAX   ,LSUDW    ,LSUPR    ,&
             &RICRLM   ,XBLM     ,XMINLM   ,&
-            &XMAXLM   ,XWSALM   ,XWSBLM
+            &XMAXLM   ,XWSALM   ,XWSBLM   ,GCVNU
 
 
 IMPLICIT NONE
@@ -129,7 +132,8 @@ GCOMOD=1._JPRB
 GCVADS=0._JPRB
 GCVALFA=0._JPRB
 GCVBETA=0._JPRB
-GCVPSI=0._JPRB
+GCVNU=_ZERO_
+GCVPSI=_ZERO_
 GDDEVA=0.25_JPRB
 GDDSDE=0.5_JPRB
 GRCVPP=1._JPRB
@@ -191,6 +195,8 @@ UHDIFV=2.5E-04_JPRB
 USDMLT=1.25E+04_JPRB
 USUPRC=0._JPRB
 USURIC=0.5_JPRB
+USURID=_ZERO_
+USURIDE=_ONE_
 USURICE=0._JPRB
 USURICL=1._JPRB
 VCHRNK=0.021_JPRB
@@ -281,9 +287,10 @@ WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E10.4,'' USURIC = '',E10.4 &
  &,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XMINLM,XMAXLM
 WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
  &,'' GCVALFA= '',E10.4,'' GCVPSI = '',E10.4 &
- &,'' USURICL= '',E10.4,'' USURICE= '',E10.4 &
+ &,'' USURICL= '',E10.4,'' USURICE= '',E10.4,/ &
+ &,'' USURID= '',E10.4,'' USURIDE= '',E10.4,'' GCVNU= '',E10.4 &
      &)')&
- &XWSALM,XWSBLM,GCVALFA,GCVPSI,USURICL,USURICE
+ &XWSALM,XWSBLM,GCVALFA,GCVPSI,USURICL,USURICE,USURID,USURIDE,GCVNU
 
 !     ------------------------------------------------------------------
 

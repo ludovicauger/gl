@@ -19,7 +19,6 @@ SUBROUTINE CHAOBSIO
 
 #include "tsmbkind.h"
 
-USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT0   , ONLY : LMESSP
 USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
 USE YOMCUN   , ONLY : CMAFILES ,NCMA_IO
@@ -57,13 +56,7 @@ DO JFILE = 1 , 26
   ENDIF
 ENDDO
 
-IF(LECMWF) THEN
-!--  NCMA_IO=2
-!-- ODB
   NCMA_IO=3
-ELSE
-  NCMA_IO=1
-ENDIF
 !     ------------------------------------------------------------------
 
 !        2.    Print OBS. I/O.

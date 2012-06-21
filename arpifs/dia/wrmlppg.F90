@@ -53,6 +53,7 @@ SUBROUTINE WRMLPPG(CDCONF)
 !    R. El Khatib : 99-12-28 remove poles rows
 !       Modified : 00-02-16 T. Stockdale (seasonal stream)
 !       Modified : 99-03-26 P. Viterbo (surface tiling)
+!    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -166,6 +167,9 @@ LOGICAL :: LLDAT, LLWRITETIDAL, LLWRSURF
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZSCALE, ZZSCALE, ZD1, ZD2, ZD3, ZD4
+
+LOGICAL :: LLCOM
+INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 #include "fcttim.h"
 
@@ -813,7 +817,11 @@ IF ( LLWRSURF ) THEN
           IBF = JF
           IEF = JF
           INF = 1
-          CALL EXTGPF(INF,GPPBUF,IFLDPT,IBF,ZREAL)
+          LLCOM=.FALSE.
+          IDIMG=NGPTOTG
+          INFL=1
+          CALL EXTGPF(INF,GPPBUF,IFLDPT,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,&
+           &LLCOM)
         ENDIF
       ENDIF
 
@@ -1079,7 +1087,11 @@ IF (LGPUA) THEN
         IBF = JF
         IEF = JF
         INF = 1
-        CALL EXTGPF(INF,GPUABUF,IFLDPTU,IBF,ZREAL)
+        LLCOM=.FALSE.
+        IDIMG=NGPTOTG
+        INFL=1
+        CALL EXTGPF(INF,GPUABUF,IFLDPTU,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,&
+         &LLCOM)
       ENDIF
 
       CALL OSNDGPF(ZREAL,IGRIBCD,ILEVEL,ISENDU(JF))

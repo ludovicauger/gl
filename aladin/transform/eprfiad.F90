@@ -28,7 +28,7 @@ SUBROUTINE EPRFIAD(CDCONF,KM,KMLOC,LDIO,PFFT,KLENB,PBUF)
 !     Method.
 !     -------
 
-!     Externals.   MIOCWRIT   - MIO package complex write routine
+!     Externals.
 !     ----------   EPRFIBAD   - basic interface routine
 
 !     Reference.
@@ -43,6 +43,7 @@ SUBROUTINE EPRFIAD(CDCONF,KM,KMLOC,LDIO,PFFT,KLENB,PBUF)
 !     --------------
 !         Modified: 96-08-12 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on EPRFI)
+!         Modified: 00-11-14 C. Fischer remove Cray IO features
 
 !     ------------------------------------------------------------------
 
@@ -53,8 +54,6 @@ USE YOMCT0   , ONLY : LMESSP   ,NPRTRW
 USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
 USE YEMDIM   , ONLY : NDGLSUR
 USE YOMGT0B  , ONLY : GT0BUF   ,NSTAGT0B ,NSTAGT1B
-USE YOMIOS   , ONLY : NTABDTCA ,NTABDTCB ,NTABDTCC ,NTABDTCP ,&
-            &NIOFOU1  ,NBLFOU
 USE YOMFP4   , ONLY : NGT1FP
 USE YOMMP    , ONLY : NPSP
 USE YOMGTXB  , ONLY : GTXBUF
@@ -79,7 +78,7 @@ REAL_B :: PBUF(KLENB,NDGLG)
 CHARACTER*1 CDCONF
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLDS, ITBLEN, IVARS
+INTEGER_M :: IFLDS, IVARS
 
 
 INTERFACE
@@ -121,18 +120,11 @@ ENDIF
 !*    1.    READ IN BUFFER (AD)
 !           -------------------
 IF(LDIO) THEN
-  ITBLEN=NBLFOU*NDGLG
-  IF (CDCONF == 'A' .OR. CDCONF == 'T' .OR. CDCONF == 'G') THEN
-    CALL MIOCWRIT(NIOFOU1,NTABDTCA(1,KM),ITBLEN,PBUF)
-  ELSEIF(CDCONF == 'B') THEN
-    CALL MIOCWRIT(NIOFOU1,NTABDTCB(1,KM),ITBLEN,PBUF)
-  ELSEIF(CDCONF == 'C') THEN
-    CALL MIOCWRIT(NIOFOU1,NTABDTCC(1,KM),ITBLEN,PBUF)
-  ELSEIF(CDCONF == 'P') THEN
-    CALL MIOCWRIT(NIOFOU1,NTABDTCP(1,KM),ITBLEN,PBUF)
-  ELSE
-    CALL ABOR1(' EPRFIAD - UNKNOWN CONFIGURATION ')
-  ENDIF
+  CALL ABOR1(' EPRFIAD - LIO NOMORE SUPPORTED ')
+ENDIF
+IF (.NOT.(CDCONF == 'A' .OR. CDCONF == 'T' .OR. CDCONF == 'G' .OR.&
+ &CDCONF == 'B' .OR. CDCONF == 'C' .OR. CDCONF == 'P')) THEN
+  CALL ABOR1(' EPRFIAD - UNKNOWN CONFIGURATION ')
 ENDIF
 
 !     ------------------------------------------------------------------

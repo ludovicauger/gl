@@ -17,9 +17,9 @@ USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,&
             &CNCTHD   ,CNCSSH   ,CNCSLH   ,CNCLHE   ,CNCLHS   ,&
             &CNCE     ,CNCS     ,CNCQTO   ,CNCTO3   ,CNCTME   ,&
             &CNPCAAG  ,CNPCAPG  ,CNCTSOC  ,CNCTTHC  ,CNCCAPE  ,&
-            &CNCMOCO  ,CNXCAPE  ,CNXMOCO  ,CNXPBLG  ,CNXGUST  ,&
+            &CNCMOCO  ,CNXCAPE  ,CNXMOCO  ,CNXCLPH  ,CNXGUST  ,&
             &CNXUGST  ,CNXVGST  ,CNPFSU   ,&
-            &CNCICE   ,CNCLI    ,CNFIS 
+            &CNCICE   ,CNCLI    ,TFP_FIS 
 USE YOMFPC   , ONLY : NFPINPHY
 USE YOMSC2   , ONLY : NFPWIDE
 
@@ -184,7 +184,7 @@ DO JF=1,KFIELDS
   ENDDO
   IF (CDNAM(JF) == CNGFIS.OR.CDNAM(JF) == CNSDOG.OR.&
    &CDNAM(JF) == CNPCAAG .OR. CDNAM(JF) == CNPCAPG .OR.&
-   &CDNAM(JF) == CNLSM .OR.CDNAM(JF) == CNFIS) THEN
+   &CDNAM(JF) == CNLSM .OR.CDNAM(JF) == TFP_FIS%CLNAME) THEN
 !           Orography ("output" or "interpolated"), Std. dev. of 
 !           orography, Land-sea mask, Forecasted RMS of geopotential,
 !           Analysed RMS of geopotential : 
@@ -223,7 +223,7 @@ DO JF=1,KFIELDS
     LLLSM(JF)=.FALSE.
   ELSEIF (CDNAM(JF) == CNCCAPE .OR. CDNAM(JF) == CNCMOCO .OR. &
    &CDNAM(JF) == CNXCAPE .OR. CDNAM(JF) == CNXMOCO .OR. &
-   &CDNAM(JF) == CNXPBLG .OR. CDNAM(JF) == CNXGUST .OR. &
+   &CDNAM(JF) == CNXCLPH .OR. CDNAM(JF) == CNXGUST .OR. &
    &CDNAM(JF) == CNXUGST .OR. CDNAM(JF) == CNXVGST ) THEN
 !            Convection indexes and PBL diagnostics :
     LLLSM(JF)=.FALSE. 

@@ -47,6 +47,7 @@ USE YOMFPC   , ONLY : LFIT2D   ,LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS
 !        ORIGINAL : 94-04-08
 !        Modified : 96-02-07 R. El Khatib (remove unuseful fit in internal conf. 'M')
 !        R. El Khatib 98-08-14 Simplify scan controls
+!        R. El Khatib 00-07-31 Simplify scan controls
 !     ------------------------------------------------------------------
 #endif
 
@@ -90,7 +91,7 @@ ELSEIF (CDCONF == 'S') THEN
 !        Vertical post-processing only on eta levels :
   LDFIT3=LFITS
   LDFIT2=LFIT2D
-ELSEIF (CDCONF == 'L'.OR.CDCONF == 'Y') THEN
+ELSEIF (CDCONF == 'Z'.OR.CDCONF == 'E') THEN
 !        Horizontal post-processing first on h or eta levels
   LDFIT3=.FALSE.
   LDFIT2=.FALSE.

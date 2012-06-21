@@ -1,10 +1,10 @@
 SUBROUTINE FPINTDYN(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PW,PBUF,&
- &KL0,KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KBOX,KW,LD3D,CD3,CD2,KDER)
+ &KL0,KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KBOX,KW,LD3D,KFPCOD,KDER)
 
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : CNSU3
+USE YOMAFN   , ONLY : TFP_PJET
 USE YOMFPC   , ONLY : NFPINDYN
 USE YOMSC2   , ONLY : NFPWIDE
 
@@ -42,8 +42,7 @@ USE YOMSC2   , ONLY : NFPWIDE
 !                    KW=3 : 12 points interpolations
 !                    KW=1 : 4 points or nearest point interpolation
 !         LD3D     : .TRUE. if the field is 3D ; else 2D
-!         CD3      : name of 3D field
-!         CD2      : name of 2D field
+!         KFPCOD   : Internal code number of fields
 !         KDER     : Number of "boxes" for each field
 !        OUTPUT:
 !         PROW     : interpolated fields.
@@ -81,6 +80,7 @@ USE YOMSC2   , ONLY : NFPWIDE
 !        J. Boutahar: 2000-03-01:
 !             - new treatment of the Lakes in Fullpos
 !             - Search of the nearst point, instead of the interpolation.
+!    R. El Khatib : 00-08-18 derived types
 !     -----------------------------------------------------------------------
 #endif
 
@@ -94,7 +94,7 @@ INTEGER_M, INTENT(IN) :: KBOX(KFPROMA), KDER(KFIELDS)
 INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
 LOGICAL, INTENT(IN) :: LD3D(KFIELDS)
-CHARACTER, INTENT(IN) :: CD2(KFIELDS)*16, CD3(KFIELDS)*12
+INTEGER_M, INTENT(IN) :: KFPCOD(KFLDROW)
 
 REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 
@@ -123,7 +123,7 @@ LLMONO(:)=.FALSE.
 LLMISS(:)=.FALSE.
 DO JFLD=1,KFIELDS
   IF (.NOT.LD3D(JFLD)) THEN
-    IF (CD2(JFLD) == CNSU3) THEN
+    IF (KFPCOD(JFLD) == TFP_PJET%ICOD) THEN
 !           Special case for ICAO jet :
       LLMISS(JFLD)=.TRUE.
     ENDIF

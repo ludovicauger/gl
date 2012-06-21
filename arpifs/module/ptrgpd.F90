@@ -97,6 +97,8 @@ SAVE
 ! VVLAI   - leaf area index                         (DMN)
 ! VVHV    - resistance to evapotranspiration        (DMN)
 ! VVZ0H   - gravity * roughness length for heat     (DMN)
+! VVALS   - albedo of bare ground                   (DMN)
+! VVALV   - albedo of vegetation                    (DMN)
 
 ! VNTOP   - index of convective cloud top           (ECMWF)
 ! VNBAS   - index of convective cloud base          (ECMWF)
@@ -234,6 +236,8 @@ SAVE
 !     REAL VVLAI  (NPROMA)
 !     REAL VVHV   (NPROMA)
 !     REAL VVZ0H  (NPROMA)
+!     REAL VVALS  (NPROMA)
+!     REAL VVALV  (NPROMA)
 
 !     REAL VNTOP  (NPROMA)
 !     REAL VNBAS  (NPROMA)
@@ -359,6 +363,8 @@ INTEGER_M :: MVVD2
 INTEGER_M :: MVVLAI
 INTEGER_M :: MVVHV
 INTEGER_M :: MVVZ0H
+INTEGER_M :: MVVALS
+INTEGER_M :: MVVALV
 INTEGER_M :: MVPTPC
 INTEGER_M :: MVPWPC
 INTEGER_M :: MVNTOP

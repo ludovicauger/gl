@@ -59,7 +59,7 @@ USE YOMDIM   , ONLY : NSPEC2
 USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
             &NEDLST   ,GT3BUF   ,SP3UBC
 USE YEMDYN   , ONLY : NEFRCL
-USE YEMCT0   , ONLY : LQCPL    ,NDD01    ,LEIOLS
+USE YEMCT0   , ONLY : LQCPL    ,NDD01
 USE YEMCT3   , ONLY : LESWLS
 
 
@@ -98,15 +98,7 @@ REAL_B :: Z00, ZFRCL, ZRVFRCL, ZRVSQFRCL, ZSQFRCL
 !     1.     PREPARATIONS
 !            ------------
 
-!     1.1 IO scheme
-!         ---------
-
-IF (LEIOLS) THEN
-  WRITE(NULOUT,*) 'LEIOLS=.TRUE. : NOT IMPLEMENTED'
-  CALL ABOR1('EPAK3W : ABOR1 CALLED')
-ENDIF
-
-!     1.2 Size of a coupling dataset
+!     1.1 Size of a coupling dataset
 !         --------------------------
 
 IF (LDGP) THEN
@@ -117,7 +109,7 @@ ELSE
   ISTART=1
 ENDIF
 
-!     1.3 Adresses of the coupling datasets + intermediate variables
+!     1.2 Adresses of the coupling datasets + intermediate variables
 !         ----------------------------------------------------------
 
 IF (LQCPL) THEN

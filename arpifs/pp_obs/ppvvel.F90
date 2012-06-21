@@ -135,19 +135,34 @@ REAL_B :: ZPSDVBC(KPROMA,0:KFLEV)
 REAL_B :: ZDIVDP(KPROMA,KFLEV)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ISLCT, JL, JLEV, JLEVP
+INTEGER_M :: IPROMVC, ISLCT, JL, JLEV, JLEVP
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLVERCOR
+
+!     LOCAL REAL SCALARS
+! * useless dummy arguments if "lvercor=.f.":
+REAL_B :: ZVCRSSAF,ZVCRSSAH,ZVCASRSF,ZVCASRSH,ZVCRSSAFL,ZVCRSSAFM
 
 !     ------------------------------------------------------------------
 
 !*       1.    POST-PROCESS VERTICAL VELOCITY OMEGA
 !              ------------------------------------
 
+! --- Relaxation of thin layer hypothesis not yet coded ----------------------
+LLVERCOR=.FALSE.
+IPROMVC=1
+! ----------------------------------------------------------------------------
 
 !*       1.1   COMPUTE OMEGA/P ON FULL MODEL LEVELS.
 
-CALL GPCTY (KPROMA,KSTART,KPROF,KFLEV,VDELB,VBH,PUF(1,1),PVF(1,1),&
+CALL GPCTY (LLVERCOR,&
+            &KPROMA,IPROMVC,KSTART,KPROF,KFLEV,VDELB,VBH,PUF(1,1),PVF(1,1),&
             &PDIVF,PEVT0,LDRUBC,PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
-            &PSPL,PSPM,ZEVEL,ZVVEL(1,1),ZPSDIV,ZPSDVBC,ZDIVDP)
+            &PSPL,PSPM,&
+            &ZVCRSSAF,ZVCRSSAH,ZVCASRSF,ZVCASRSH,ZVCRSSAFL,ZVCRSSAFM,&
+            &ZEVEL,ZVVEL(1,1),ZPSDIV,ZPSDVBC,ZDIVDP,&
+            &'GPCTY')
 
 !*       1.2   COMPUTE OMEGA ON FULL LEVELS .
 

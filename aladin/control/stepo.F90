@@ -7,7 +7,7 @@ USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE PARDIM   , ONLY : JPMXLE
 USE YOMDIM   , ONLY : NDGL     ,NFGPUA   ,NFLSUR   ,NSPEC2   ,&
             &NSAUX    ,NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPDYNB  ,&
-            &NFLEVL
+            &NFPAUXB  ,NFLEVL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
@@ -22,14 +22,17 @@ USE YOMLDDH  , ONLY : LSDDH    ,LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,&
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
 USE YOMSP    , ONLY : SPA3     ,SPAUX
 USE YOMFPC   , ONLY : CFPFMT
-USE YOMFP4   , ONLY : NDYNFPB
+USE YOMFP4   , ONLY : NDYNFPB  ,NAUXFPB
 USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF
 USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF
 USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
-USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF
+USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMTEND  , ONLY : NTNDPNT
 USE YOMOMPDIST , ONLY : LOMPDIST
+USE YOMIOS   , ONLY : NPCKFGX  ,NEXPBGX
+USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
+                             & ALLOCATE_GRIDPOINT_BUFFER,  &
+                             & DEALLOCATE_GRIDPOINT_BUFFER
 USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 
 #ifdef DOC
@@ -71,10 +74,6 @@ USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 !                   OBSM     - comparison to observations
 !                   LTDIRH   - direct Legendre transform
 !                   SPCH     - spectral space computations.
-!                   MIOBUFR  - MIO IO package routine
-!                   MIOSREC  - MIO IO package routine
-!                   MIOCREC  - MIO IO package routine
-!                   MIOPRTAB - MIO IO package routine
 !                   SCAN2H   - interface for IO scan 2
 !                   SUALSPA  - allocate spectral array
 !                   WRSPEC   - write out spectral arrays
@@ -106,8 +105,6 @@ USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 !        BILL HECKLEY : 90-11-20 GRID POINT PROCESSING OF JG
 !        Implantation sorties diagnostics DDH, A.Joly, 1/91
 !        Mats Hamrud  : 91-04-01 IO scheme introduced
-!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                            Use of MIOLIB for IO on forecast error files
 !        R. El Khatib : 92-09-16 calls to REMARK2 during integration moved
 !                            to CNT4
 !        J.N. Thepaut : 92-11-26 new buffer for observations.
@@ -129,6 +126,8 @@ USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 !        Modified     : 98-06-08 P. LeMoigne  - Phasing with CY19 of Arpege/Ifs
 !        R. El Khatib : 99-01-27 unconditional allocation of GDFPBUF
 !        A. Horanyi   : 99-06-23 correcting conditions for calling OBSV in SM 
+!        R. El Khatib : 00-04-10 GDFPBUF allocated here only if SM
+!        R. El Khatib : 00-07-31 reorganize fullpos conf. (5:5)
 !     ------------------------------------------------------------------
 #endif
 
@@ -198,8 +197,8 @@ ENDIF
 LLVPP=(CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
   &.OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
   &.OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
-  &.OR.(CDCONF(5:5) == 'Y').OR.(CDCONF(5:5) == 'L')
-LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')
+  &.OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')
+LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I')
 LLFGAT=(NCONF == 1).AND.(NSTOP <= 1).AND.(NTSLOTNO > 1).AND.LOBSC1
 
 !     ------------------------------------------------------------------
@@ -258,8 +257,6 @@ ENDIF
 
 IF(CDCONF(3:7) /= '00000') THEN
 
-  NTNDPNT=0
-
   IF(ALLOCATED(SPBFP)) THEN
     DEALLOCATE(SPBFP)
     IF (LALLOPR) WRITE(NULOUT,9991) 'SPBFP    '
@@ -275,16 +272,15 @@ IF(CDCONF(3:7) /= '00000') THEN
   ENDIF
 
   IF (LLVPP) THEN
-    IF (NLENAUXB > 0.AND..NOT.ALLOCATED(GAUXBUF)) THEN
-      ALLOCATE(GAUXBUF(NLENAUXB))
-      IF (LALLOPR) WRITE(NULOUT,9990) 'GAUXBUF  ',&
-       &SIZE(GAUXBUF),SHAPE(GAUXBUF)
-    ENDIF
-    IF (CDCONF(5:5) == 'L'.OR.CDCONF(5:5) == 'Y') THEN
+    IF (.NOT.ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
+      CALL ALLOCATE_GRIDPOINT_BUFFER ('GAUXBUF',GAUXBUF,NFPAUXB,&
+                                    & NPCKFGX,NEXPBGX)
+  ENDIF
+    IF (CDCONF(5:5) == 'Z'.OR.CDCONF(5:5) == 'E') THEN
       IF (NFPDYNB < NDYNFPB) THEN
         CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
       ENDIF
-      IF (.NOT.ALLOCATED(GDFPBUF)) THEN
+      IF ((.NOT.ALLOCATED(GDFPBUF)).AND.(.NOT.LMESSP)) THEN
         ALLOCATE(GDFPBUF(NLENDFPBL))
         IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
          &SIZE(GDFPBUF),SHAPE(GDFPBUF)
@@ -295,12 +291,12 @@ IF(CDCONF(3:7) /= '00000') THEN
     IF (NFPDYNB < NDYNFPB) THEN
       CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
     ENDIF
-    IF (.NOT.ALLOCATED(GDFPBUF)) THEN
+    IF ((.NOT.ALLOCATED(GDFPBUF)).AND.(.NOT.LMESSP)) THEN
       ALLOCATE(GDFPBUF(NLENDFPBL))
       IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
        &SIZE(GDFPBUF),SHAPE(GDFPBUF)
     ENDIF
-    IF (CDCONF(5:5) == 'Z'.OR.CDCONF(5:5) == 'E') THEN
+    IF (CDCONF(5:5) == 'I') THEN
       IF (NLENAFPBL > 0.AND..NOT.ALLOCATED(AFPBUF)) THEN
         ALLOCATE(AFPBUF(NLENAFPBL))
         IF (LALLOPR) WRITE(NULOUT,9990) 'AFPBUF   ',&
@@ -311,11 +307,11 @@ IF(CDCONF(3:7) /= '00000') THEN
 
   CALL SCAN2H(CDCONF)
 
-  IF (LLHFP.AND.ALLOCATED(GAUXBUF)) THEN
-    DEALLOCATE(GAUXBUF)
+  IF (LLHFP.AND.ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
+    CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
     IF (LALLOPR) WRITE(NULOUT,9991) 'GAUXBUF  '
   ENDIF
-  IF (CDCONF(5:5) == 'L'.OR.CDCONF(5:5) == 'Y') THEN
+  IF (CDCONF(5:5) == 'Z'.OR.CDCONF(5:5) == 'E') THEN
     IF (NLENAFPBL > 0) THEN
       DEALLOCATE(AFPBUF)
       IF (LALLOPR) WRITE(NULOUT,9991) 'AFPBUF  '
@@ -367,6 +363,7 @@ ENDIF
 
 IF (CDCONF(4:4) /= '0') THEN
 
+IF(.NOT.LFULLIMP)THEN
   IF (NCONF == 1.AND.CDCONF(4:4) /= 'E'.AND.CDCONF(4:4) /= 'M'&
    &.AND.CDCONF(4:4) /= 'X')&
    &THEN
@@ -378,7 +375,17 @@ IF (CDCONF(4:4) /= '0') THEN
       CALL CPCUVDH
     ENDIF
   ENDIF
-
+ELSE
+  IF (NCONF == 1.AND.CDCONF(4:4) == 'T') THEN
+    CALL ZODIA
+    IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
+      CALL POSDDH
+    ENDIF
+    IF ( LSDDH .AND. LHDVRF ) THEN
+      CALL CPCUVDH
+    ENDIF
+  ENDIF
+ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -423,9 +430,6 @@ ENDIF
 IF(CDCONF(9:9) /= '0')THEN
   IF (CFPFMT /= 'MODEL') THEN
     IF ((CDCONF(9:9) == 'P').AND.(NFPSPD > 0)) THEN
-!           IF (LFPFIL) THEN
-!             CALL FPFILTER
-!           ENDIF
       IF (NFPSPB > 0.AND..NOT.ALLOCATED(SPBFP)) THEN
         ALLOCATE(SPBFP(NFPSPB,NSPEC2))
         IF (LALLOPR) WRITE(NULOUT,9990) 'SPBFP    ',SIZE(SPBFP),SHAPE(SPBFP)

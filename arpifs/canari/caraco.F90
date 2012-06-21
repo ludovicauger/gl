@@ -1,313 +1,70 @@
 SUBROUTINE CARACO
 !--------------------------------------------------------------------
-!   CARACO : Rangement des observations d'un meme type par boite
-!   ------   et tri des wagons dans un train par ordre de pression
-!            decroissante
-
-!  auteur        : Ph. Caille  04/90
-!  modifications : Ph. Caille  05/93  passage du FOC au CMAFOC
-!                  Ph. Caille  03/96  passage du CMAFOC au CMAFOC
-!                  FT          07/98  reperage ancien/nouvel ordre
-!                  R. Ajjaji   06/98  Changement de la dimension NMXWAG 
+!   CARACO : mise a jour donnees sur observations
+!   ------
+!   auteur : Ph. Caille  04/90
+!   modifs : Ph. Caille  05/93  passage du FOC au CMAFOC
+!            Ph. Caille  03/96  passage du CMAFOC au CMAFOC
+!            FT          07/98  reperage ancien/nouvel ordre
+!            R. Ajjaji   06/98  Changement de la dimension NMXWAG 
+!            F. Taillefer 08/00   passage CMAFOC --> ODB
 !--------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE PARDIMO  , ONLY : JPNOTP
-USE YOMCT0   , ONLY : LMESSP   ,NPROC    ,LELAM
-USE YOMDIMO  , ONLY : NOBTOT   ,NMXWAG   ,NOBTOV   ,NOBNTV
-USE YOMANCS  , ONLY : RMDI
-USE YOMGLOBS , ONLY : NOBTOTP  ,NSTAGLOBS
-USE YOMMP    , ONLY : MYPROC
-USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MOBPNT   ,MAPOMM   ,&
-            &MUTILW   ,MPROTP   ,MNBOTP
-USE YOMCMDDR , ONLY : NCD1RM
-USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMONM   ,NCMOTP   ,&
-            &NCMNLV   ,NCMBOX   ,NCMLAT   ,NCMLON   ,NCMSTD  ,&
-            &NCMTLA
-USE YOMCMBDY , ONLY : NCMESQN  ,NCMPPP
-USE YOMCOCTP , ONLY : NSATEM   ,NRARAD
-USE YOMDIMHA , ONLY : NOBSTOTHA2
-USE QARBUR   , ONLY : MORDCA   ,MTYPCA
-USE QABOIT   , ONLY : MPROBO   ,MNBOBO
-
-#ifdef DOC
-!  But : Calcul pour chaque observation du numero de la boite
-!  ---   geographique qui la contient, puis reagencement du tableau
-!        MOBPNT de maniere a ce que l'on puisse acceder par une
-!        lecture sequentielle de MOBPNT  aux observations boite par
-!        boite. Sont egalement calcules pour chaque boite geographique
-!        le numero d'ordre de la premiere observation et le nombre
-!        d'observations contenues. Enfin pour chaque observation
-!        les parametres observes sont classes par ordre de pression
-!        decroissante.
-!        Alimentation egalement de 2 tableaux qui permettent en mode
-!        "message passing" de reperer les observations par rapport
-!        a leur ordre initial (en tenant compte du halo bien sur !).
-
-!  Les differents tris sont faits grace au sous-programme ORDERS.
-
-!  Sequence d'appel     : CALL CARACO
-!  ----------------
-!  Sous-programme amont : CAMELO
-!  --------------------
-!  Sous-programmes aval : CABOTU - ORDERS
-!  --------------------
-!  COMMON utilises      : PARDIMO  YOMDIMO  YOMCT0  YOMANCS
-!  ---------------        YOMOBA  YOMCMDDR  YOMCMHDR  YOMCMBDY
-!                         YOMCOCTP  YOMMP  YOMDIMHA
-!                         QARBUR  QABOIT
-!--------------------------------------------------------------------
-#endif
+USE YOMCT0   , ONLY : LELAM    ,LRPLANE
+USE YOMDIMO  , ONLY : NOBTOT
+USE YOMOBA   , ONLY : MNBOTP
+USE YOMDB    , ONLY : MOBHDR   ,ROBHDR   ,MDBLAT   ,MDBLON   ,MDBBOX   ,&
+                     &MDBOTP   ,MDBTLA
+USE YOMGEM   , ONLY : RSTRET   ,RC2P1    ,RC2M1
+USE QALORI   , ONLY : QCAOBS   ,RCALPH
 
 
 IMPLICIT NONE
-INTEGER_M ::  IOBPNT(NOBTOT),INDEX1(NOBTOT)
-INTEGER_B ::  ISUITE(1,NOBTOT),IWORK(65536)
-INTEGER_B ::  IMAPOMM,IOTP,IVAL,ICOEF
-INTEGER_B, DIMENSION(:,:), ALLOCATABLE :: IGUANE
-INTEGER_M, DIMENSION(:), ALLOCATABLE :: INDEX2,IMORCA
-REAL_B,    DIMENSION(:), ALLOCATABLE :: ZOBS
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IABOX, IADB, IADO, IADW, IBOX, ICMBLN, ICMHLN,&
-             &IDBO, IFNO, IHALO, IKEYL, IMODE, INBWAG, &
-             &INDIC, INDNTV, INDOBS, INDTOV, INIVOP, INOTOT, &
-             &INOWT, INUBAV, INUMBO, IOBTOT, IRADSIZ, IRECL, &
-             &ISTD, ITYPO, IVG, J0, J1, J2, JO, JTO, JW
+INTEGER_M :: IABOX, IOTP, JO
 
-
-#include "fcobs.h"
-#include "qabitu.h"
+!     LOCAL REAL SCALARS
+REAL_B :: ZGM, ZMUDEN, ZRMU, ZUS2C
 
 !--------------------------------------------------------------------
-!  - 1 -  Calcul des numeros de boite pour chaque observation
-!         ---------------------------------------------------
+!  - 1 -  Initialisations
+!         ---------------
+
+ZUS2C = _ZERO_
+IF ( .NOT. LRPLANE ) ZUS2C = _ONE_ / (_TWO_*RSTRET)
+IF ( LELAM ) ZGM = 3.5_JPRB
+
+!--------------------------------------------------------------------
+!  - 2 -  Boucle sur les observations
+!         ---------------------------
 
 DO JO = 1 , NOBTOT
-  IADO  = MOBPNT(JO)
+
+!  - 2.1 -  calcul des numeros de boite pour chaque observation
+
   IABOX = 0
-  CALL CABOTU (ROBSAR(IADO+NCMLAT),ROBSAR(IADO+NCMLON),IABOX)
-  ROBSAR(IADO+NCMBOX) = REAINT(IABOX)
-ENDDO
+  CALL CABOTU (ROBHDR(JO,MDBLAT),ROBHDR(JO,MDBLON),IABOX)
+  MOBHDR(JO,MDBBOX) = IABOX
 
-!--------------------------------------------------------------------
-!  - 2 -  Tri des observations
-!         --------------------
+!  - 2.2 -  alimentation tableau MNBOTP (nb obs par type - version locale)
 
-! Allocation tableaux speciaux de "reperage"
-IF (.NOT.LMESSP) NOBSTOTHA2=0
-IOBTOT=NOBTOT-NOBSTOTHA2
-ALLOCATE(IMORCA(NOBTOT))
-ALLOCATE(MORDCA(IOBTOT))
-ALLOCATE(MTYPCA(IOBTOT))
-
-! Le tri est fait par types croissants d'obs. et par numeros croissants
-! de boites geographiques
-
-DO JO = 1 , NOBTOT
-  IADO = MOBPNT(JO)
-  IOTP = INTREA(ROBSAR(IADO+NCMOTP))
-  IBOX = INTREA(ROBSAR(IADO+NCMBOX))
-  ISUITE(1,JO) = JO + IBOX*100000 + IOTP*100000000
-  IF (JO <= IOBTOT) MTYPCA(JO)=IOTP
-ENDDO
-
-IMODE   = 0
-IRECL   = 1
-IKEYL   = 8
-IRADSIZ = 2
-
-CALL ORDERS(IMODE,IWORK,ISUITE,INDEX1,NOBTOT,IRECL,IKEYL,IRADSIZ)
-
-!--------------------------------------------------------------------
-!  - 3 -  Reagencement du tableau MOBPNT
-!         ------------------------------
-
-IVAL = 100000
-
-DO JO = 1 , NOBTOT
-  IOBPNT(JO) = MOBPNT( MOD( ISUITE(1,INDEX1(JO)) , IVAL ) )
-ENDDO
-DO JO = 1 , NOBTOT
-  MOBPNT(JO) = IOBPNT(JO)
-ENDDO
-
-!--------------------------------------------------------------------
-!  - 4 -  Pour chaque type d'obs. positionnement premiere obs.
-!         et nombre d'obs.
-!         ----------------------------------------------------
-
-ITYPO = 0
-
-DO JO = 1 , NOBTOT
-  IADO = MOBPNT(JO)
-  IOTP = INTREA(ROBSAR(IADO+NCMOTP))
-  IF ( IOTP /= ITYPO ) THEN
-    ITYPO         = IOTP
-    MPROTP(ITYPO) = JO - 1
-  ENDIF
+  IOTP = MOBHDR(JO,MDBOTP)
   MNBOTP(IOTP) = MNBOTP(IOTP) + 1
-ENDDO
 
-NOBTOV = MNBOTP(NSATEM) + MNBOTP(NRARAD)
-NOBNTV = NOBTOT - NOBTOV
+!  - 2.3 -  remplissage QCAOBS
 
-!--------------------------------------------------------------------
-!  - 5 -  Pour chaque boite, nombre d'obs. et quantieme 1ere obs.
-!         -------------------------------------------------------
-
-DO JTO = 1 , JPNOTP
-  INOTOT = 0
-  INUBAV = 0
-  IF  ( MNBOTP(JTO) == 0 ) CYCLE
-
-  IF ( JTO > 1 ) THEN
-    DO JO = 1 , JTO-1
-      INOTOT = INOTOT + MNBOTP(JO)
-    ENDDO
+  IF ( .NOT. LELAM ) THEN
+    ZRMU   = SIN(ROBHDR(JO,MDBTLA))
+    ZMUDEN = RC2P1 + ZRMU * RC2M1
+    ZGM    = ZMUDEN * ZUS2C
   ENDIF
-
-  DO JO = 1 , MNBOTP(JTO)
-    INUMBO = INTREA(ROBSAR(MOBPNT(MPROTP(JTO)+JO)+NCMBOX))
-    IF ( INUMBO /= INUBAV ) MPROBO(INUMBO,JTO) = INOTOT + JO
-    MNBOBO(INUMBO,JTO) = MNBOBO(INUMBO,JTO) + 1
-    INUBAV = INUMBO
-  ENDDO
+  QCAOBS(2,JO) = EXP( RCALPH * (_ONE_/ZGM - ZGM) )
+  QCAOBS(1,JO) = QCAOBS(2,JO)**2
 
 ENDDO
-
-!--------------------------------------------------------------------
-!  - 6 -  Tri des wagons par ordre de pression decroissante
-!         -------------------------------------------------
-
-IVG = 1
-IF ( IVG == 1 ) GOTO 700
-
-ICOEF = 10**3
-
-ALLOCATE(ZOBS(MOBDD1(NCD1RM)))
-ALLOCATE(INDEX2(MOBDD1(NCD1RM)))
-ALLOCATE(IGUANE(1,MOBDD1(NCD1RM)))
-
-DO JTO = 1 , JPNOTP
-  IF ( MNBOTP(JTO) == 0 ) CYCLE
-
-  DO J0 = 1 , MNBOTP(JTO)
-    IADO   = MOBPNT(MPROTP(JTO)+J0)
-    ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
-    ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
-    INBWAG = INTREA(ROBSAR(IADO+NCMNLV))
-    IADB   = IADO + ICMHLN
-
-    DO J1 = 1 , INBWAG
-      INIVOP = (J1-1)*ICMBLN + NCMPPP
-      IF ( ROBSAR(IADB+INIVOP) == RMDI ) THEN
-        IGUANE(1,J1) = ICOEF + J1
-      ELSE
-        IGUANE(1,J1) = NINT(ROBSAR(IADB+INIVOP))*ICOEF + J1
-      ENDIF
-    ENDDO
-
-    IMODE   = 0
-    IRECL   = 1
-    IKEYL   = 8
-    IRADSIZ = 2
-
-    CALL ORDERS(IMODE,IWORK,IGUANE,INDEX2,INBWAG,IRECL,IKEYL,IRADSIZ)
-
-    DO J1 = INBWAG , 1 , -1
-      INDIC = (MOD( IGUANE(1,INDEX2(J1)) , ICOEF )-1)*ICMBLN
-      IDBO  = (INBWAG-J1) * ICMBLN
-      DO J2 = 1 , ICMBLN
-        ZOBS(IDBO+J2) = ROBSAR(IADB+INDIC+J2)
-      ENDDO
-    ENDDO
-
-    DO J1=1,INBWAG
-      IDBO = (J1-1) * ICMBLN
-      IFNO = IADB + IDBO
-      DO J2 = 1 , ICMBLN
-        ROBSAR(IFNO+J2) = ZOBS(IDBO+J2)
-      ENDDO
-    ENDDO
-
-  ENDDO
-
-ENDDO
-
-DEALLOCATE(ZOBS)
-DEALLOCATE(IGUANE,INDEX2)
-
-!--------------------------------------------------------------------
-!  - 7 -  Initialisations du tableau MAPOMM et des pointeurs NCMONM
-!         et NCMESQN, puis allocation et initialisation de MUTILW
-!         ---------------------------------------------------------
-
-700 CONTINUE
-
-INDTOV = 0
-INDNTV = 0
-INOWT  = 0
-
-! Dans le cas du distribue avec plus de 1 proc, il faut redimensionner
-! MAPOMM pour prendre en compte le halo qui a ete rajoute apres
-! l'allocation de MAPOMM dans sualobs.
-IF ( LMESSP .AND. NPROC > 1 .AND. NOBTOT > 0 ) THEN
-  IF (ALLOCATED(MAPOMM)) DEALLOCATE(MAPOMM)
-  ALLOCATE(MAPOMM(NOBTOT))
-  MAPOMM(:) = 0
-ENDIF
-
-DO JO = 1 , NOBTOT
-  IADO   = MOBPNT(JO)
-  ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
-  ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
-  INDOBS = INTREA(ROBSAR(IADO+NCMOTP))
-  INBWAG = INTREA(ROBSAR(IADO+NCMNLV))
-  DO JW = 1 , INBWAG
-    IADW  = IADO + ICMHLN + (JW-1)*ICMBLN
-    INOWT = INOWT + 1
-    ROBSAR(IADW+NCMESQN) = REAINT(INOWT)
-  ENDDO
-
-! Retrait des obs appartenant au halo dans le cas distribue
-! sur plusieurs processeurs.
-  IF ( LMESSP .AND. NPROC > 1 ) THEN
-    ISTD = INTREA(ROBSAR(IADO+NCMSTD))
-    IHALO = KBITLU(ISTD,9,1)
-    IF (IHALO == 1) CYCLE
-  ENDIF
-
-  IF ( INDOBS == NSATEM .OR. INDOBS == NRARAD ) THEN
-    INDTOV     = INDTOV + 1
-    MAPOMM(JO) = INDTOV
-  ELSE
-    INDNTV     = INDNTV + 1
-    MAPOMM(JO) = INDNTV
-  ENDIF
-  IMAPOMM = MAPOMM(JO)
-  ROBSAR(IADO+NCMONM) = 1000000*IMAPOMM + JO
-ENDDO
-
-NMXWAG = INOWT
-ALLOCATE( MUTILW(NMXWAG) )
-MUTILW(:) = 0
-
-!--------------------------------------------------------------------
-!  - 8 -  Alimentation tableau de reperage ancien/nouvel ordre
-!         ----------------------------------------------------
-
-DO J1 = 1 , NOBTOT
-  DO J2 = 1 , NOBTOT
-    IF (INDEX1(J2) == J1) THEN
-      IMORCA(J1)=J2
-      EXIT
-    ENDIF
-  ENDDO
-ENDDO
-! Suppression des obs du halo
-MORDCA(1:IOBTOT)=IMORCA(1:IOBTOT)
 
 !--------------------------------------------------------------------
 RETURN

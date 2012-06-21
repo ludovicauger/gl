@@ -1,55 +1,38 @@
 SUBROUTINE CAIFC1
 !--------------------------------------------------------------------
-!  DK CAIFC1 : Initialisation de NCMIFC1(1) a partir de NCMOMF
-!  ---------   
-!  auteur        : Ph. Caille  12/96
-!  modifications : 
+!   CAIFC1 : Initialisation de NCMIFC1(1) a partir de NCMOMF
+!   ------   
+!  auteur        : Ph. Caille    12/96
+!  modifications : F. Taillefer  09/00  passage CMAFOC --> ODB
 !--------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
-USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,NCMNLV
-USE YOMCMBDY , ONLY : NCMOMF   ,NCMIFC1
+USE YOMOBA   , ONLY : MOBDD1
+USE YOMDB    , ONLY : ROBODY   ,MLNKH2B  ,MDBOMF   ,MDBIFC1
+USE YOMCMDDR , ONLY : NCD1NUP
 
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADO, IADW, ICMBFL, ICMBLN, ICMBRIL, ICMHLN, INLV, JO, JW
-
-
-#ifdef DOC
-
-!  Sequence d'appel     : CALL CAIFC1
-!  ----------------
-!  Arguments d'entree   : tout est dans les COMMON
-!  ------------------
-!  Arguments de sortie  : tout est dans les COMMON
-!  -------------------
-!  Sous-programme amont : CANARI
-!  --------------------
-!--------------------------------------------------------------------
-#endif
-
-#include "fcobs.h"
+INTEGER_M :: IBODY, INFO, INLV, IRET, JO, JW
 
 !--------------------------------------------------------------------
 
-DO JO=1,NOBTOT
-  IADO    = MOBPNT(JO)
-  ICMHLN  = INTREA(ROBSAR(IADO+NCMHLN))
-  ICMBLN  = INTREA(ROBSAR(IADO+NCMBLN))
-  ICMBFL  = INTREA(ROBSAR(IADO+NCMBFL))
-  ICMBRIL = INTREA(ROBSAR(IADO+NCMBRIL))
-  INLV    = INTREA(ROBSAR(IADO+NCMNLV))
+MOBDD1(NCD1NUP) = 0
 
+CALL NGETDB('CAIFC1', 0, IRET, INFO, 0, -1, -1, -1, -1, -1)
+
+DO JO = 1,NOBTOT
+  INLV = MLNKH2B(JO+1)-MLNKH2B(JO)
   DO JW=1,INLV
-    IADW = IADO + ICMHLN + (JW-1)*ICMBLN
-    ROBSAR(IADW+ICMBFL+ICMBRIL+NCMIFC1(1)) = ROBSAR(IADW+NCMOMF)
+    IBODY = MLNKH2B(JO)+JW-1
+    ROBODY(IBODY,MDBIFC1(1)) = ROBODY(IBODY,MDBOMF)
   ENDDO
-
 ENDDO
+
+CALL NPUTDB('CAIFC1', 0, IRET, INFO, 0)
 
 !--------------------------------------------------------------------
 

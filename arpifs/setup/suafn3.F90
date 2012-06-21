@@ -3,88 +3,10 @@ SUBROUTINE SUAFN3
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOS3DF  ,JPOS2DF  ,JPOSPHY  ,JPOSSCVA ,JPOSVX2  ,JPOSFSU
+USE PARFPOS  , ONLY : JPOSPHY  ,JPOSSCVA ,JPOSVX2  ,JPOSFSU, JPOSDYN
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
-            &CNQ      ,CNR      ,CNVV     ,CNVOR    ,CNDIV    ,&
-            &CNPSI    ,CNKHI    ,CNW      ,CNS      ,CNTH     ,&
-            &CNTPW    ,CNCLF    ,CNWND    ,CNETH    ,CNABS    ,&
-            &CNSTD    ,CNPV     ,CNWPV    ,CNSCVA   ,CNSHD    ,&
-            &CNP      ,CNPD     ,CNVD     ,CNVW     ,&
-            &CNUA1    ,CNUA2    ,CNUA3    ,CNSP     ,&
-            &CNMSL    ,CNFIS    ,CNGM     ,CNFOL    ,CNSU1    ,&
-            &CNSU2    ,CNSU3    ,CNSU4    ,CNSU5    ,CNWWS    ,&
-            &CNLNSP   ,CNLSM    ,&
-            &CNGFIS   ,CNST     ,CNDST    ,CNRDST   ,CNSSW    ,&
-            &CNDSW    ,CNRDSW   ,CNCSSW   ,CNCDSW   ,CNSD     ,&
-            &CNSR     ,CNBSR    ,CNAL     ,CNEMIS   ,CNSDOG   ,&
-            &CNVEG    ,CNLAN    ,CNACOT   ,CNDPAT   ,CNIVEG   ,&
-            &CNRSMIN  ,CNARG    ,CNSAB    ,CND2     ,CNLAI    ,&
-            &CNHV     ,CNZ0H    ,CNIC     ,CNALSN   ,CNSNDE   ,&
-            &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
-            &CNPVX2   ,CNPFSU   ,&
-            &CNBAAL   ,CNCLSP   ,&
-            &CNCCP    ,CNCLSS   ,CNCCSF   ,CNCUSS   ,CNCVSS   ,&
-            &CNCSSH   ,CNCSLH   ,CNCTSP   ,CNCTCC   ,CNCBLD   ,&
-            &CNCSSR   ,CNCSMR   ,CNCSTR   ,CNCTSR   ,CNCTTR   ,CNCCCC   ,&
-            &CNCHCC   ,CNCMCC   ,CNCLCC   ,CNCUGW   ,CNCVGW   ,&
-            &CNCE     ,CNCS     ,CNCLHE   ,CNCLHS   ,CNCC     ,&
-            &CNCWS    ,CNCSNS   ,CNCQTO   ,CNCTO3   ,CNCTME   ,&
-            &CNCICE   ,CNCLI    ,CNCCVU   ,CNCCVV   ,CNCCVQ   ,&
-            &CNCCVS   ,CNCTUQ   ,CNCTUS   ,CNCSOC   ,CNCTHC   ,&
-            &CNCSOP   ,CNCTOP   ,CNCSOD   ,CNCTHD   ,CNCFON   ,&
-            &CNCCHS   ,CNCEAS   ,CNCSRU   ,CNCDRU   ,CNCIRU   ,&
-            &CNCTSOC  ,CNCTTHC  ,CNCCAPE  ,CNCMOCO  ,&
-            &CNCETP   ,CNCTP    ,CNXTCC   ,CNX10U   ,CNX10V   ,&
-            &CNX2T    ,CNX2SH   ,CNX2RH   ,CNXCCC   ,CNXHCC   ,&
-            &CNXMCC   ,CNXLCC   ,CNXX2T   ,CNXN2T   ,CNXC     ,&
-            &CNXCVU   ,CNXCVV   ,CNXCVQ   ,CNXCVS   ,CNXTUU   ,&
-            &CNXTUV   ,CNXTUQ   ,CNXTUS   ,CNXGDU   ,CNXGDV   ,&
-            &CNXLSP   ,CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,&
-            &CNXSTR   ,CNXTSR   ,CNXTTR   ,CNFDSW   ,CNFSSW   ,&
-            &CNX10FF  ,CNXCAPE  ,CNXMOCO  ,CNXPBLG  ,CNXGUST  ,&
-            &CNXUGST  ,CNXVGST  ,&
-            &CNO3MX   ,MNAM3DS  ,MNAM2DS  ,MNAMPDS  ,&
-            &NBZ      ,NBT      ,NBU      ,NBV      ,&
-            &NBQ      ,NBR      ,NBS      ,NBVV     ,NBVOR    ,&
-            &NBDIV    ,NBTH     ,NBPSI    ,NBKHI    ,NBW      ,&
-            &NBTPW    ,NBCLF    ,NBWND    ,NBETH    ,NBABS    ,&
-            &NBSTD    ,NBSHD    ,NBPV     ,NBWPV    ,NBSCVA   ,&
-            &NBP      ,NBPD     ,NBVD     ,NBVW     ,&
-            &NBUA1    ,NBUA2    ,NBUA3    ,NBSP     ,&
-            &NBMSL    ,NBFIS    ,NBGM     ,NBFOL    ,NBSU1    ,&
-            &NBSU2    ,NBSU3    ,NBSU4    ,NBSU5    ,NBWWS    ,&
-            &NBLNSP   ,NBLSM    ,&
-            &NBGFIS   ,NBST     ,NBDST    ,NBRDST   ,NBSSW    ,&
-            &NBDSW    ,NBRDSW   ,NBCSSW   ,NBCDSW   ,NBSD     ,&
-            &NBSR     ,NBBSR    ,NBAL     ,NBEMIS   ,NBSDOG   ,&
-            &NBVEG    ,NBLAN    ,NBACOT   ,NBDPAT   ,NBIVEG   ,&
-            &NBRSMIN  ,NBARG    ,NBSAB    ,NBD2     ,NBLAI    ,&
-            &NBHV     ,NBZ0H    ,NBIC     ,NBALSN   ,NBSNDE   ,&
-            &NBPSRHU  ,NBPADOU  ,NBPADOV  ,NBPCAAG  ,NBPCAPG  ,&
-            &NBVX2    ,NBFSU    ,&
-            &NBBAAL   ,NBCLSP   ,&
-            &NBCCP    ,NBCLSS   ,NBCCSF   ,NBCUSS   ,NBCVSS   ,&
-            &NBCSSH   ,NBCSLH   ,NBCTSP   ,NBCTCC   ,NBCBLD   ,&
-            &NBCSSR   ,NBCSMR   ,NBCSTR   ,NBCTSR   ,NBCTTR   ,NBCCCC   ,&
-            &NBCHCC   ,NBCMCC   ,NBCLCC   ,NBCUGW   ,NBCVGW   ,&
-            &NBCE     ,NBCS     ,NBCLHE   ,NBCLHS   ,NBCC     ,&
-            &NBCWS    ,NBCSNS   ,NBCQTO   ,NBCTO3   ,NBCTME   ,&
-            &NBCICE   ,NBCLI    ,NBCCVU   ,NBCCVV   ,NBCCVQ   ,&
-            &NBCCVS   ,NBCTUQ   ,NBCTUS   ,NBCSOC   ,NBCTHC   ,&
-            &NBCSOP   ,NBCTOP   ,NBCSOD   ,NBCTHD   ,NBCFON   ,&
-            &NBCCHS   ,NBCEAS   ,NBCSRU   ,NBCDRU   ,NBCIRU   ,&
-            &NBCTSOC  ,NBCTTHC  ,NBCCAPE  ,NBCMOCO  ,&
-            &NBCETP   ,NBCTP    ,NBXTCC   ,NBX10U   ,NBX10V   ,&
-            &NBX2T    ,NBX2SH   ,NBX2RH   ,NBXCCC   ,NBXHCC   ,&
-            &NBXMCC   ,NBXLCC   ,NBXX2T   ,NBXN2T   ,NBXC     ,&
-            &NBXCVU   ,NBXCVV   ,NBXCVQ   ,NBXCVS   ,NBXTUU   ,&
-            &NBXTUV   ,NBXTUQ   ,NBXTUS   ,NBXGDU   ,NBXGDV   ,&
-            &NBXLSP   ,NBXCP    ,NBXLSS   ,NBXCSF   ,NBXSSR   ,&
-            &NBXSTR   ,NBXTSR   ,NBXTTR   ,NBFDSW   ,NBFSSW   ,&
-            &NBX10FF  ,NBXCAPE  ,NBXMOCO  ,NBXPBLG  ,NBXGUST  ,&
-            &NBXUGST  ,NBXVGST  ,&
-            &NBO3MX
+USE YOMAFN
+USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef DOC
 
@@ -131,6 +53,8 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
 !          - print variables in the same order as they are computed in
 !            suafn1.f90 and suafn2.f90.
 !      R. El Khatib : 00-03-22 Support for new phys. fields
+!        D. Giard : 00-10-25 Albedos for bare ground and vegetation
+!      R. El Khatib : 00-08-18 derived type for dynamic fields
 !     ------------------------------------------------------------------
 #endif
 
@@ -139,7 +63,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I,J,JVAR
+INTEGER_M :: I,J,JVAR, ILIMIT, IERR
 
 
 !     ------------------------------------------------------------------
@@ -148,146 +72,116 @@ INTEGER_M :: I,J,JVAR
 !           ----------------------
 
 WRITE(UNIT=NULOUT,FMT='('' MODULE YOMAFN'')')
+
 WRITE(UNIT=NULOUT,FMT='(/,'' UPPER AIR FIELDS FROM DYNAMIC :'')')
 
-I=JPOSSCVA
-DO JVAR=1,I
-  WRITE(UNIT=NULOUT,FMT=&
-   &'(1X,A42,1X,I2,'' : CNSCVA = '',A12,4X,''   NBSCVA = '',I2)')&
-   &'Passive scalar nr',JVAR,CNSCVA(JVAR),NBSCVA(JVAR)
+WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '',&
+ &1X,''    %CLNAME     '',1X,''%IGRIB'',1X,''%IBITS'',1X,''%INTER'',&
+ &1X,''%IORDR'',1X,''%LLGP'',1X,''%ICOD'',1X,''%CLNIL'')')
+
+ILIMIT=3
+I=NULOUT
+WRITE(I,9) '             Geopotential','TFP_Z   ',TFP_Z
+WRITE(I,9) '              Temperature','TFP_T   ',TFP_T
+WRITE(I,9) '       U-momentum of wind','TFP_U   ',TFP_U
+WRITE(I,9) '       V-momentum of wind','TFP_V   ',TFP_V
+WRITE(I,9) '        Specific humidity','TFP_Q   ',TFP_Q
+WRITE(I,9) '        Relative humidity','TFP_HU  ',TFP_HU
+WRITE(I,9) '        Vertical velocity','TFP_VV  ',TFP_VV
+WRITE(I,9) '                Vorticity','TFP_VOR ',TFP_VOR
+WRITE(I,9) '               Divergence','TFP_DIV ',TFP_DIV
+WRITE(I,9) '       velocity potential','TFP_PSI ',TFP_PSI
+WRITE(I,9) '          Stream function','TFP_KHI ',TFP_KHI
+WRITE(I,9) ' atmospheric liquid water','TFP_W   ',TFP_W
+WRITE(I,9) '  atmospheric solid water','TFP_S   ',TFP_S
+WRITE(I,9) '    Potential temperature','TFP_TH  ',TFP_TH
+WRITE(I,9) 'Wet bulb pot. temperature','TFP_THPW',TFP_THPW
+WRITE(I,9) '           cloud fraction','TFP_CLF ',TFP_CLF
+WRITE(I,9) '                    ozone','TFP_O3MX',TFP_O3MX
+WRITE(I,9) '            Wind velocity','TFP_WND ',TFP_WND
+WRITE(I,9) '  Equiv. pot. temperature','TFP_ETH ',TFP_ETH
+WRITE(I,9) '       Absolute Vorticity','TFP_ABS ',TFP_ABS
+WRITE(I,9) '   Stretching Deformation','TFP_STD ',TFP_STD
+WRITE(I,9) '      Potential Vorticity','TFP_PV  ',TFP_PV
+WRITE(I,9) '     Shearing Deformation','TFP_SHD ',TFP_SHD
+WRITE(I,9) '                 Pressure','TFP_P   ',TFP_P
+WRITE(I,9) '       Pressure Departure','TFP_PD  ',TFP_PD
+WRITE(I,9) '     Montgomery potential','TFP_MG  ',TFP_MG
+WRITE(I,9) 'Pseudo Vertic. Divergence','TFP_VD  ',TFP_VD
+WRITE(I,9) 'True Vertical NH Velocity','TFP_VW  ',TFP_VW
+DO JVAR=1,JPOSSCVA
+  WRITE(I,8) '     Passive scalar nr ',JVAR,'TFP_SCVA(',&
+   &JVAR,')',TFP_SCVA(JVAR)  
+  IF (JVAR == ILIMIT) THEN
+    WRITE(I,7) '(truncated list - ',JPOSSCVA,' variables)'
+    EXIT
+  ENDIF    
+ENDDO
+DO JVAR=1,JPOSVX2
+  WRITE(I,8) 'Free upper air field n ',JVAR,'TFP_FUA(',&
+   &JVAR,')',TFP_FUA(JVAR) 
+  IF (JVAR == ILIMIT) THEN
+    WRITE(I,7) '(truncated list - ',JPOSVX2,' variables)'
+    EXIT
+  ENDIF    
 ENDDO
 
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNZ    = '',A12,4X,''   NBZ    = '',I2)')&
- &'Geopotential',CNZ,NBZ
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNT    = '',A12,4X,''   NBT    = '',I2)')&
- &'Temperature',CNT,NBT
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNU    = '',A12,4X,''   NBU    = '',I2)')&
- &'U-momentum of wind',CNU,NBU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNV    = '',A12,4X,''   NBV    = '',I2)')&
- &'V-momentum of wind',CNV,NBV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNQ    = '',A12,4X,''   NBQ    = '',I2)')&
- &'Specific humidity',CNQ,NBQ
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNR    = '',A12,4X,''   NBR    = '',I2)')&
- &'Relative humidity',CNR,NBR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNS    = '',A12,4X,''   NBS    = '',I2)')&
- &'atmospheric solid water',CNS,NBS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNVV   = '',A12,4X,''   NBVV   = '',I2)')&
- &'Vertical velocity',CNVV,NBVV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNVOR  = '',A12,4X,''   NBVOR  = '',I2)')&
- &'Vorticity',CNVOR,NBVOR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNDIV  = '',A12,4X,''   NBDIV  = '',I2)')&
- &'Divergence',CNDIV,NBDIV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNTH   = '',A12,4X,''   NBTH   = '',I2)')&
- &'Potential temperature',CNTH,NBTH
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNPSI  = '',A12,4X,''   NBPSI  = '',I2)')&
- &'velocity potential',CNPSI,NBPSI
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNKHI  = '',A12,4X,''   NBKHI  = '',I2)')&
- &'Stream function',CNKHI,NBKHI
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNW    = '',A12,4X,''   NBW    = '',I2)')&
- &'atmospheric liquid water',CNW,NBW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNTPW  = '',A12,4X,''   NBTPW  = '',I2)')&
- &'theta prime w',CNTPW,NBTPW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCLF  = '',A12,4X,''   NBCLF  = '',I2)')&
- &'cloud fraction',CNCLF,NBCLF
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNO3MX = '',A12,4X,''   NBO3MX = '',I2)')&
- &'ozone',CNO3MX,NBO3MX
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNWND  = '',A12,4X,''   NBWND  = '',I2)')&
- &'Wind velocity',CNWND,NBWND
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNETH  = '',A12,4X,''   NBETH  = '',I2)')&
- &'Equivalent potential temperature',CNETH,NBETH
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNABS  = '',A12,4X,''   NBABS  = '',I2)')&
- &'Absolute Vorticity',CNABS,NBABS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSTD  = '',A12,4X,''   NBSTD  = '',I2)')&
- &'Stretching Deformation',CNSTD,NBSTD
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSHD  = '',A12,4X,''   NBSHD  = '',I2)')&
- &'Shearing Deformation',CNSHD,NBSHD
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNPV   = '',A12,4X,''   NBPV   = '',I2)')&
- &'Potential Vorticity',CNPV,NBPV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNWPV  = '',A12,4X,''   NBWPV  = '',I2)')&
- &'Wet Potential Vorticity',CNWPV,NBWPV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNP    = '',A12,4X,''   NBP    = '',I2)')&
- &'Pressure',CNP,NBP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNPD   = '',A12,4X,''   NBPD   = '',I2)')&
- &'Rescaled Pressure Departure',CNPD,NBPD
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNVD   = '',A12,4X,''   NBVD   = '',I2)')&
- &'Rescaled Pseudo Vertical Divergence',CNVD,NBVD
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNVW   = '',A12,4X,''   NBVW   = '',I2)')&
- &'True Vertical NH Velocity',CNVW,NBVW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNUA1  = '',A12,4X,''   NBUA1  = '',I2)')&
- &'Free upper air field nr 1',CNUA1,NBUA1
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNUA2  = '',A12,4X,''   NBUA2  = '',I2)')&
- &'Free upper air field nr 2',CNUA2,NBUA2
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNUA3  = '',A12,4X,''   NBUA3  = '',I2)')&
- &'Free upper air field nr 3',CNUA3,NBUA3
-
 WRITE(UNIT=NULOUT,FMT='(/,'' SURFACE FIELDS FROM DYNAMIC :'')')
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSP   = '',A16,''   NBSP   = '',I2)')&
- &'Surface pressure',CNSP,NBSP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNMSL  = '',A16,''   NBMSL  = '',I2)')&
- &'Mean sea level pressure',CNMSL,NBMSL
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNFIS  = '',A16,''   NBFIS  = '',I2)')&
- &'Spectral Surface geopotential',CNFIS,NBFIS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNGM   = '',A16,''   NBGM   = '',I2)')&
- &'Map factor',CNGM,NBGM
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNFOL  = '',A16,''   NBFOL  = '',I2)')&
- &'Tropopause Folding Indicator',CNFOL,NBFOL
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSU1  = '',A16,''   NBSU1  = '',I2)')&
- &'U-momentum of ICAO jet',CNSU1,NBSU1
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSU2  = '',A16,''   NBSU2  = '',I2)')&
- &'V-momentum of ICAO jet',CNSU2,NBSU2
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSU3  = '',A16,''   NBSU3  = '',I2)')&
- &'ICAO jet pressure',CNSU3,NBSU3
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSU4  = '',A16,''   NBSU4  = '',I2)')&
- &'ICAO Tropopause pressure',CNSU4,NBSU4
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSU5  = '',A16,''   NBSU5  = '',I2)')&
- &'ICAO Tropopause temperature',CNSU5,NBSU5
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNWWS  = '',A16,''   NBWWS  = '',I2)')&
- &'Surface NH Vertical Velocity',CNWWS,NBWWS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNLNSP = '',A16,''   NBLNSP = '',I2)')&
- &'Logarithm of Surface pressure',CNLNSP,NBLNSP
+
+WRITE(I,9) '         Surface pressure','TFP_SP  ',TFP_SP
+WRITE(I,9) '  Mean sea level pressure','TFP_MSL ',TFP_MSL
+WRITE(I,9) '     Surface geopotential','TFP_FIS ',TFP_FIS
+WRITE(I,9) '               Map factor','TFP_GM  ',TFP_GM
+WRITE(I,9) ' Tropo. Folding Indicator','TFP_FOL ',TFP_FOL
+WRITE(I,9) '   U-momentum of ICAO jet','TFP_UJET',TFP_UJET
+WRITE(I,9) '   V-momentum of ICAO jet','TFP_VJET',TFP_VJET
+WRITE(I,9) '        ICAO jet pressure','TFP_PJET',TFP_PJET
+WRITE(I,9) ' ICAO Tropopause pressure','TFP_PCAO',TFP_PCAO
+WRITE(I,9) '  ICAO Tropo. temperature','TFP_TCAP',TFP_TCAO
+WRITE(I,9) 'Surface Vertical Velocity','TFP_WWS ',TFP_WWS
+WRITE(I,9) ' Log. of Surface pressure','TFP_LNSP',TFP_LNSP
+WRITE(I,9) '                    U cls','TFP_UCLS',TFP_UCLS
+WRITE(I,9) '                    V cls','TFP_VCLS',TFP_VCLS
+WRITE(I,9) '                    T cls','TFP_TCLS',TFP_TCLS
+WRITE(I,9) '                    Q cls','TFP_QCLS',TFP_QCLS
+WRITE(I,9) '                   HU cls','TFP_RCLS',TFP_RCLS
+WRITE(I,9) '       module of wind cls','TFP_FCLS',TFP_FCLS
+WRITE(I,9) ' Maxi. temperature in cls','TFP_TX  ',TFP_TX
+WRITE(I,9) ' Mini. temperature in cls','TFP_TN  ',TFP_TN
+WRITE(I,9) '                     CAPE','TFP_CAPE',TFP_CAPE
+WRITE(I,9) '                     CIEN','TFP_CIEN',TFP_CIEN
+WRITE(I,9) '                    MOCON','TFP_MOCO',TFP_MOCO
+WRITE(I,9) '       Total water vapour','TFP_TWV ',TFP_TWV
+WRITE(I,9) '                  U gusts','TFP_UGST',TFP_UGST
+WRITE(I,9) '                  V gusts','TFP_VGST',TFP_VGST
+WRITE(I,9) '          module of gusts','TFP_FGST',TFP_FGST
+WRITE(I,9) '        Height of the PBL','TFP_HCLP',TFP_HCLP
+DO JVAR=1,JPOSFSU
+  WRITE(I,8) ' Free surface field nr ',JVAR,'TFP_FSU(',&
+   &JVAR,')',TFP_FSU(JVAR)  
+  IF (JVAR == ILIMIT) THEN
+    WRITE(I,7) '(truncated list - ',JPOSFSU,' variables)'
+    EXIT
+  ENDIF    
+ENDDO
+
+! Now we should control that all the FA names are differents
+IF (.NOT.LECMWF) THEN
+  IERR=0
+  DO J=1,JPOSDYN
+    DO JVAR=J+1,JPOSDYN
+      IF ((TFP_DYNDS(J)%CLNAME /= ' ') .AND. &
+       &(TFP_DYNDS(J)%CLNAME==TFP_DYNDS(JVAR)%CLNAME)) THEN
+        IERR=IERR+1
+        WRITE(NULOUT,*) 'SAME *FA* NAME DETECTED FOR TFP_*%ICOD = ',&
+         &J, ' AND ',JVAR
+      ENDIF
+    ENDDO
+  ENDDO
+  IF (IERR /= 0) THEN
+    CALL ABOR1('SUAFN3 : ABOR1 CALLED')
+  ENDIF
+ENDIF
 
 WRITE(UNIT=NULOUT,FMT='(/,'' SURFACE FIELDS FROM PHYSIC :'')')
 WRITE(UNIT=NULOUT,FMT=&
@@ -388,6 +282,12 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNBAAL = '',A16,''   NBBAAL = '',I2)')&
  &'Surface albedo for non snowed areas',CNBAAL,NBBAAL
 WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNALS  = '',A16,''   NBALS  = '',I2)')&
+ &'Surface albedo for bare ground',CNALS,NBALS
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNALV  = '',A16,''   NBALV  = '',I2)')&
+ &'Surface albedo for vegetation',CNALV,NBALV
+WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNFDSW = '',A16,''   NBFDSW = '',I2)')&
  &'Frozen deep soil wetness',CNFDSW,NBFDSW
 WRITE(UNIT=NULOUT,FMT=&
@@ -410,12 +310,12 @@ WRITE(UNIT=NULOUT,FMT=&
  &'Forecasted RMS of geopotential (out of CANARI)',CNPCAPG,NBPCAPG
 DO JVAR=1,JPOSVX2
   WRITE(UNIT=NULOUT,FMT=&
-   &'(1X,A42,1X,I2,'' : CNPVX2 = '',A16,4X,''    NBVX2 = '',I2)')&
+   &'(1X,A42,1X,I2,'' : CNPVX2 = '',A16,''    NBVX2 = '',I2)')&
    &'Extra field nr',JVAR,CNPVX2(JVAR),NBVX2(JVAR)
 ENDDO
 DO JVAR=1,JPOSFSU
   WRITE(UNIT=NULOUT,FMT=&
-   &'(1X,A42,1X,I2,'' : CNPFSU = '',A16,4X,''    NBFSU = '',I2)')&
+   &'(1X,A42,1X,I2,'' : CNPFSU = '',A16,''    NBFSU = '',I2)')&
    &'Free field nr',JVAR,CNPFSU(JVAR),NBFSU(JVAR)
 ENDDO
 
@@ -699,8 +599,8 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXMOCO= '',A16,''   NBXMOCO= '',I2)')&
  &'MOCON out of the model',CNXMOCO,NBXMOCO
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXPBLG= '',A16,''   NBXPBLG= '',I2)')&
- &'Height (as a geopotential) of the PBL out of the model',CNXPBLG,NBXPBLG
+ &'(1X,A45,'' : CNXCLPH= '',A16,''   NBXCLPH= '',I2)')&
+ &'Height (in meters) of the PBL out of the model',CNXCLPH,NBXCLPH
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXGUST= '',A16,''   NBXGUST= '',I2)')&
  &'Gusts out of the model',CNXGUST,NBXGUST
@@ -712,9 +612,13 @@ WRITE(UNIT=NULOUT,FMT=&
  &'V-momentum of gusts out of the model',CNXVGST,NBXVGST
 
 
-WRITE(UNIT=NULOUT,FMT='(5('' ('',I5,'')''))')(MNAM3DS(J), J=1,JPOS3DF)
-WRITE(UNIT=NULOUT,FMT='(4('' ('',I5,'')''))')(MNAM2DS(J),J=1,JPOS2DF)
 WRITE(UNIT=NULOUT,FMT='(4('' ('',I5,'')''))')(MNAMPDS(J),J=1,JPOSPHY)
+
+9 FORMAT(1X,A25,' : ',A12,1X,A16,1X,I6,3X,I2,5X,I2,6X,I1,5X,L1,4X,I3,2X,A10,&
+ &1X,I1)
+8 FORMAT(1X,A23,I2.2,' : ',A9,I2.2,A1,1X,A16,1X,I6,3X,I2,5X,I2,6X,I1,5X,L1,&
+ &4X,I3,2X,A10,1X,I1)
+7 FORMAT(29X,A18,I2,A11)
 
 RETURN
 END SUBROUTINE SUAFN3

@@ -252,7 +252,7 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !                        LAINORAD (for improved vectorization in LARCINAD)
 !                                           - also added NVSEP.
 !        Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL. 
-
+!        Modified Oct 2000 by M. Szczech: no LADVAMV test for ozon 
 !     ------------------------------------------------------------------
 #endif
 
@@ -617,7 +617,7 @@ ZLEV6  (KSTART:KPROF,:)=ZLEV5  (KSTART:KPROF,:,NITMP)
 ICUDO=0
 IHVIO=0
 LLHVSV=.FALSE.
-LLADVO3=LADVAMV.AND.(LGPO3.OR.LSPO3)
+LLADVO3=LGPO3.OR.LSPO3
 LLADVL=.FALSE.
 LLADVI=.FALSE.
 LLADVA=.FALSE.

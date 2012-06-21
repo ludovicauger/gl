@@ -10,7 +10,7 @@ SUBROUTINE CAMELO
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDIMO  , ONLY : NOBTOT
 USE QACTEX   , ONLY : LAEOBS
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
 #ifdef DOC
 !  Sequence d'appel : CALL CAMELO
@@ -19,74 +19,94 @@ USE YOMLUN   , ONLY : NULOUT
 !  --------------------   
 !  Sous-programmes aval : 
 !  --------------------   
-!     CASTRO : selection des observations
-!     CARACO : tri des observations
 !     CABIYO : initialisation des ecarts-types d'erreur d'obs.
-!     CALICO : saisie des ecarts-types d'erreur d'obs.
+!     NGETDB : recuperation observations
+!     CARACO : mise a jour informations sur les observations
+!     CALICO : saisie des ecarts-types d'erreur d'obs et mise a jour
+!              informations supplementaires sur les parametres observes
+!     NPUTDB : mise a jour base des observations
 !     CAPITO : impressions recapitulatives
 
 !  COMMON utilises : YOMCMA - YOMLUN - YOMDIMO - QACTEX
 !  ---------------    
-!  Modifications : Ph. Caille  05/93  passage du FOC au CMAFOC
-!  -------------   Ph. Caille  03/96  passage du CMAFOC au CMAFOC
+!  Modifications : Ph. Caille   05/93  passage du FOC au CMAFOC
+!  -------------   Ph. Caille   03/96  passage du CMAFOC au CMAFOC
+!                  F. Taillefer 08/00  passage du CMAFOC a ODB
 !------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER_M :: INFO, IRET
+
+!--------------------------------------------------------------------
 
 IF ( .NOT. LAEOBS .OR. .NOT. LECFIO ) NOBTOT = 0
-IF ( .NOT. LAEOBS ) GOTO 600
-WRITE (NULOUT,701)
-IF ( .NOT. LECFIO ) GOTO 500
+IF ( .NOT. LAEOBS ) THEN
+  WRITE (NULOUT,501)
+  GOTO 400
+ENDIF
+WRITE (NULOUT,502)
+IF ( .NOT. LECFIO ) GOTO 300
 
 !--------------------------------------------------------------------
-!  - 1 -  Selection des observations
-!         --------------------------
-
-CALL CASTRO
-
-!--------------------------------------------------------------------
-!  - 2 -  Tri des observations
-!         --------------------
-
-CALL CARACO
-
-!--------------------------------------------------------------------
-!  - 3 -  Initialisation des ecarts-types d'erreurs d'observation
+!  - 1 -  Initialisation des ecarts-types d'erreurs d'observation
 !         -------------------------------------------------------
 
 CALL CABIYO
 
 !--------------------------------------------------------------------
-!  - 4 -  Saisie des ecarts-types d'erreurs d'observation
-!         -----------------------------------------------
+!  - 2 -  Saisie informations supplementaires
+!         -----------------------------------
+
+!  - 2.1 -  recuperation des observations en memoire
+
+CALL NGETDB('CAMELO',0,IRET,INFO,0,-1,-1,-1,-1,-1)
+IF (IRET==0) GOTO 400
+IF (IRET/=NOBTOT) THEN
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM NGETDB'')')
+  WRITE(NULERR,*)'  Expecting IOBTOT=',NOBTOT,', but got =',IRET
+  CALL ABORTDB('CAMELO','INCONSISTENCIES FROM NGETDB',IRET)
+ENDIF
+
+!  - 2.2 -  mise a jour donnees sur observations
+
+CALL CARACO
+
+!  - 2.3 -  saisie ecart-types d'erreur d'obs (+ autres donnees parametres)
 
 CALL CALICO
 
+!  - 2.4 -  mise a jour base de donnees
+
+CALL NPUTDB('CAMELO',0,IRET,INFO,0)
+
 !--------------------------------------------------------------------
-!  - 5 -  Impressions recapitulatives
+!  - 3 -  Impressions recapitulatives
 !         ---------------------------
 
-500 CONTINUE
+300 CONTINUE
 
-CALL CAPITO( NULOUT , LAEOBS )
+CALL CAPITO( NULOUT )
 
-WRITE (NULOUT,702)
+WRITE (NULOUT,503)
 
 !------------------------------------------------------------------
-!  - 6 -  Vidage du buffer de sortie
+!  - 4 -  Vidage du buffer de sortie
 !         --------------------------
 
-600 CONTINUE
+400 CONTINUE
 
 CALL FLUSH( NULOUT )
 
 !------------------------------------------------------------------
-!  - 7 -  Formats
+!  - 5 -  Formats
 !         -------
 
-701 FORMAT(///,'            *******************************',&
+501 FORMAT(/,8X,64('*'),/,8X,'*   La lecture des observations n''est',&
+       &' pas demandee   *',/,8X,64('*'),//)
+
+502 FORMAT(///,'            *******************************',&
        &'*************************************************',&
        &'************',/,12X,'*',90(' '),'*',/,'          ',&
        &'  *      C H A R G E M E N T   D E S   O B S    E',&
@@ -94,7 +114,8 @@ CALL FLUSH( NULOUT )
        &12X,'*',90(' '),'*',/,'            ***************',&
        &'*************************************************',&
        &'****************************',//)
-702 FORMAT(//,'            *******************************',&
+
+503 FORMAT(//,'            *******************************',&
        &'*************************************************',&
        &'************',/,12X,'*',90(' '),'*',/,'          ',&
        &'  *                                F I N   D E   ',&

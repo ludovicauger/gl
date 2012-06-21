@@ -29,7 +29,7 @@
       ! Maximum number of subtypes used per series
       INTEGER, PARAMETER :: JPTSUBTYPE_USED = 3
       ! Maximum number of channels used per series and subtype
-      INTEGER, PARAMETER :: JPTCHAN_USED = 25
+      INTEGER, PARAMETER :: JPTCHAN_USED = 33
 
       INTEGER, PARAMETER :: JPTTYPS = 3    ! Number of (cloud) processing types
       INTEGER, PARAMETER :: JPTLNPF = 141  ! Length of RT model input vector
@@ -44,7 +44,7 @@
       INTEGER, PARAMETER :: JPRED   = 8    ! Maximum number of bias predictors+1
       INTEGER, PARAMETER :: JBAND   = 18   ! Max number of scan bands
       INTEGER, PARAMETER :: JPSCAN  = 30   ! Max number of scan positions
-      INTEGER, PARAMETER :: N1DIN   = 110  ! Length of 1DVAR input vector(data)
+      INTEGER, PARAMETER :: N1DIN   = 130  ! Length of 1DVAR input vector(data)
       INTEGER, PARAMETER :: N1DOUT  = 450  ! Length of 1DVAR output vector
       INTEGER, PARAMETER :: IOFS    = JPRTLEV*3 ! Offset to surface values
 

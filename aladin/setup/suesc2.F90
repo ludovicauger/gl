@@ -33,7 +33,8 @@ SUBROUTINE SUESC2
 !     --------------
 !        Original : 92-07-02
 !        Modified : 99-03-30 R. El Khatib SP3UBC
-!        Modified : 00-01-05 C. Fischer modify default initialization for NSTAGNB
+!        Modified : 00-01-05 C. Fischer modify default initialization for nstagnb
+!        Modified : 00-10-23 C. Fischer change GPNHBUF to gridpoint_buffer type
 !     ------------------------------------------------------------------
 
 
@@ -45,16 +46,18 @@ USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NFLEVG   ,NFGPNH   ,&
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NG3D3    ,NG2D3    ,LECOBI
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LNHDYN   ,LMESSP   ,&
             &NPRINTLEV,LALLOPR
-USE YEMCT0   , ONLY : LEIOLS   ,LQCPL
+USE YEMCT0   , ONLY : LQCPL
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
-USE YEMIOS   , ONLY : NPCKFGN
+USE YEMIOS   , ONLY : NPCKFGN  ,NEXPBGN
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NSLBR
 USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
             &NLENGT3B ,NEDLST   ,GT3BUF   ,NSP3UBC  ,SP3UBC
-USE YEMGNHB  , ONLY : NLENGNB  ,GPNHBUF  ,NSTAGNB
+USE YEMGNHB  , ONLY : GPNHBUF
 USE YOMINI   , ONLY : NEINI
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
 USE YOMDYN   , ONLY : NRUBC
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer ,&
+                             & ALLOCATE_GRIDPOINT_BUFFER
 
 
 IMPLICIT NONE
@@ -220,11 +223,7 @@ ENDDO
 NEDLST=ISUMMEN
 
 IF (NSTOP > 0.OR.NEINI /= 0.OR.(LECOBI.AND.NCONF == 701)) THEN
-  IF (LEIOLS) THEN
-    NLENGT3B=1
-  ELSE
-    NLENGT3B=ISUMMEN*IFLDS3B
-  ENDIF
+  NLENGT3B=ISUMMEN*IFLDS3B
 ELSE
   NLENGT3B=1
 ENDIF
@@ -237,7 +236,7 @@ ENDIF
 
 !     4. NON HYDROSTATIC GRID POINT BUFFER
 !        ---------------------------------
-!cf nota bene: the NSTAGNB pointer is set from NDGSAG to NDGUXG in shared memory
+!cf nota bene: the nstagnb pointer is set from NDGSAG to NDGUXG in shared memory
 !   but only for NDGSAL = 1 in distributed memory. and this is general for all
 !   these pointer arrays (see suallo for NSTAGT0B etc...). it works because
 !   scan2mdm successively writes and reads chuncks of NPROMA size into the
@@ -245,32 +244,9 @@ ENDIF
 !   starting address is needed for each processor.
 
 IF (LNHDYN.AND.(NSTOP > 0.OR.NEINI /= 0)) THEN
-  NSTAGNB(:) = -999
-  IF (LMESSP) THEN
-    ISUMMEN=NGPTOT
-    DO JJPCT = NDGSAL,NSLBR
-      NSTAGNB(JJPCT) = 0
-    ENDDO
-  ELSE
-    ISUMMEN = 0
-    DO JJPCT = NDGSAL,NSLBR
-      NSTAGNB(JJPCT) = ISUMMEN * NFGPNH
-      IGL1 = NSLBCT(1,JJPCT)
-      IGL2 = NSLBCT(2,JJPCT)
-      IST = NSTABUF(IGL1) + 1
-      IEND = NSTABUF(IGL2) + NLOEN(IGL2)
-      ILEN = IEND - IST + 1
-      ILEN = (ILEN + NPCKFGN - 1)/NPCKFGN
-      ISUMMEN = ISUMMEN + ILEN
-    ENDDO
-  ENDIF
-  NLENGNB = ISUMMEN * NFGPNH
+  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,NFGPNH,NPCKFGN,NEXPBGN)
 ELSE
-  NLENGNB = 1
-ENDIF
-ALLOCATE(GPNHBUF(NLENGNB))
-IF (LLP) THEN
-  WRITE(NULOUT,9990) 'GPNHBUF  ',SIZE(GPNHBUF  ),SHAPE(GPNHBUF  )
+  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,0,NPCKFGN,NEXPBGN)
 ENDIF
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

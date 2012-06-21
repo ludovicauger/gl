@@ -4,10 +4,10 @@ SUBROUTINE SUEINI
 #include "tsmbkind.h"
 
 USE YOMARG   , ONLY : NARGS
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LADJORO  ,LOBSC1   ,LELAM
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LADJORO  ,LOBSC1   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER
+USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER  ,LSCRINI
 
 #ifdef DOC
 
@@ -55,6 +55,8 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER
 !      D. Giard     : 97-06-27 call to SUENMI suppressed
 !      D. Giard     : 98-09-16 change set-up through command line (no nmi)
 !      D. Giard     : 99-07-19 LINITER moved from YOMNMIA to YOMINI
+!      D. Giard     : 00-07-11 NSTOP reset to 0 in EDFI2 for bias
+!                              screening during digital filter finalisation
 !     -------------------------------------------------------------------------
 #endif
 
@@ -71,6 +73,7 @@ NEINI=0
 LBIAS=.FALSE.
 LINCR=.FALSE.
 LINITER=.FALSE.
+LSCRINI=.FALSE.
 
 !        1.2 Modify default values according to LECMWF
 
@@ -99,7 +102,6 @@ IF (NEINI /= 2.AND.NEINI /= 4) THEN
 ENDIF
 IF (LBIAS) THEN
   LINCR= .FALSE.
-  NSTOP= 0
 ENDIF
 
 !*      3. PRINT FINAL VALUES AND WARNING

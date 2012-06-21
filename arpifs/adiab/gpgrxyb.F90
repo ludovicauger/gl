@@ -1,0 +1,220 @@
+SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,PVC,PVBH &
+                  &,PREL,PREM,PRDELP,PRPRE,PRPP,PLNPR,PALPH,PRTGR &
+                  &,PLNPRL,PLNPRM,PALPHL,PALPHM,PALPHPLL,PALPHPLM &
+                  &,CDLOCK &
+                  &)
+
+#include "tsmbkind.h"
+
+USE YOMDYN   , ONLY : NDLNPR
+
+#ifdef DOC
+!**** *GPGRXYB* - Complement to routine "GPXYB".
+!                 Computation of the horizontal gradient of quantities
+!                 "alpha" and "delta" on model layers.
+
+!     Purpose.
+!     --------
+!
+!     "alpha" and "delta" are computed on model layers in routine "GPXYB",
+!     but not their horizontal gradient. So this routine provides the
+!     horizontal gradients on layers. Quantity
+!     "(rssavnabla(alpha)) + (rssavnabla(prehyd)/prehyd)" is also provided
+!     separately (its "NDLNPR=0" expression is simpler than the expressions
+!     of "rssavnabla(alpha)" and "rssavnabla(prehyd)/prehyd").
+!     Discretisation depends on variable "NDLNPR".
+!
+!     For NDLNPR=0 discretisations are:
+!
+!      (rssavnabla(delta))[l] =
+!      - (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])/(prehyd[lbar]*prehyd[lbar-1])
+!      * (rssavnabla prehyds)
+!
+!      (rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l] =
+!      B[lbar]/prehyd[lbar] * (rssavnabla prehyds)
+!
+!      Quantity "(rssavnabla(alpha))[l]" is computed by substracting
+!      "(rssavnabla(prehyd)/prehyd)[l]" from
+!      "(rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l]"
+!
+!     For NDLNPR=1 discretisations are:
+!
+!      (rssavnabla(delta))[l] =
+!      - delta[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])
+!      * (1/sqrt(prehyd[lbar]*prehyd[lbar-1])) * (1/(delta prehyd[l]))
+!      * (rssavnabla prehyds)
+!
+!      (rssavnabla(alpha))[l] =
+!      - alpha[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])
+!      * (1/sqrt(prehyd[lbar]*prehyd[lbar-1])) * (1/(delta prehyd[l]))
+!      * (rssavnabla prehyds)
+!
+!      (rssavnabla(prehyd)/prehyd)[l] = prtgr[l] * (rssavnabla prehyds)
+!      where "prtgr[l]" is computed in routine "gpxyb" as:
+!      prtgr[l] = { (delta B)[l]
+!      + delta[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])/(delta prehyd[l]) }
+!      * { 1/(delta prehyd[l]) }
+!
+!      In this case "(rssavnabla(alpha))[l]" is computed prior to
+!      "(rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l]"
+!
+!     Notations:
+!      - "rssavnabla" is the semi-reduced horizontal gradient operator.
+!        (rssavnabla X = (rs/a) vnabla X = M vnabla' X)
+!      - "prehyd" is the hydrostatic pressure.
+!      - "prehyds" is the surface hydrostatic pressure.
+!
+
+!**   Interface.
+!     ----------
+!        *CALL* *GPGRXYB(...)
+
+!        Explicit arguments :
+!        --------------------
+!         * INPUT:
+!           KPROMA       : horizontal dimension
+!           KD           : start of work
+!           KF           : working length
+!           KFLEV        : number of levels
+!           PVC          : A[lbar]*B[lbar-1] - A[lbar-1]*B[lbar]
+!           PVBH         : B[lbar] on interlayers
+!           PREL         : zonal component of "rssavnabla prehyds"
+!           PREM         : meridian component of "rssavnabla prehyds"
+!           PRDELP       : 1./( prehyd[lbar] - prehyd[lbar-1] )
+!           PRPRE        : 1./(prehyd[lbar]) (on interlayers) 
+!           PRPP         : 1./((prehyd[lbar])*(prehyd[lbar-1]))
+!           PLNPR        : "delta" on layers (is equal to
+!                          "log(prehyd[lbar]/prehyd[lbar-1])" if "ndlnpr=0")
+!           PALPH        : "alpha" on layers
+!           PRTGR        : scalar ratio of vectors "(rssavnabla prehyd)/prehyd"
+!                          and "rssavnabla prehyds" (computed in GPXYB).
+!
+!         * OUTPUT:
+!           PLNPRL       : zonal component of "rssavnabla(delta)" on layers
+!           PLNPRM       : meridian component of "rssavnabla(delta)" on layers
+!           PALPHL       : zonal component of "rssavnabla(alpha)" on layers
+!           PALPHM       : meridian component of "rssavnabla(alpha)" on layers
+!           PALPHPLL     : zonal component of "rssavnabla (alpha + log prehyd)"
+!                          on layers
+!           PALPHPLM     : meridian component "rssavnabla (alpha + log prehyd)"
+!                          on layers
+!
+!         * INPUT-TEST:
+!           CDLOCK       : contains the name of the current subroutine;
+!                          is used to check the number of dummy arguments.
+
+!        Implicit arguments :   None.
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.    None.
+!     ----------
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        K. YESSAD
+
+!     Modifications.
+!     --------------
+!        Original : 00-08-11
+!     ------------------------------------------------------------------
+#endif
+
+IMPLICIT NONE
+
+
+! * INPUT
+INTEGER_M,INTENT(IN)  :: KPROMA
+INTEGER_M,INTENT(IN)  :: KD
+INTEGER_M,INTENT(IN)  :: KF
+INTEGER_M,INTENT(IN)  :: KFLEV
+REAL_B,INTENT(IN)     :: PVC(KFLEV)
+REAL_B,INTENT(IN)     :: PVBH(0:KFLEV)
+REAL_B,INTENT(IN)     :: PREL(KPROMA)
+REAL_B,INTENT(IN)     :: PREM(KPROMA)
+REAL_B,INTENT(IN)     :: PRDELP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRPRE(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRPP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PLNPR(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PALPH(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRTGR(KPROMA,KFLEV)
+
+! * OUTPUT
+REAL_B,INTENT(OUT)    :: PLNPRL(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PLNPRM(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PALPHL(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PALPHM(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PALPHPLL(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PALPHPLM(KPROMA,KFLEV)
+
+! * INPUT-TEST
+CHARACTER*7,INTENT(IN) :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS
+REAL_B :: ZCOEFA(KPROMA), ZCOEFAPL(KPROMA), ZCOEFD(KPROMA)
+
+! * LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'GPGRXYB') CALL ABOR1('GPGRXYB: BAD NUMBER OF ARGUMENTS!')
+
+!     ------------------------------------------------------------------
+
+!*    1/ Calculation of "rssavnabla delta" on layers.
+
+IF(NDLNPR == 0) THEN
+  DO JLEV=1,KFLEV
+    ZCOEFD(KD:KF)=-PVC(JLEV)*PRPP(KD:KF,JLEV)
+    PLNPRL(KD:KF,JLEV)=ZCOEFD(KD:KF)*PREL(KD:KF)
+    PLNPRM(KD:KF,JLEV)=ZCOEFD(KD:KF)*PREM(KD:KF)
+  ENDDO
+ELSEIF(NDLNPR == 1) THEN
+  DO JLEV=1,KFLEV
+    ZCOEFD(KD:KF)=-PVC(JLEV)*PLNPR(KD:KF,JLEV)*PRPRE(KD:KF,JLEV)&
+     & *PRDELP(KD:KF,JLEV)
+    PLNPRL(KD:KF,JLEV)=ZCOEFD(KD:KF)*PREL(KD:KF)
+    PLNPRM(KD:KF,JLEV)=ZCOEFD(KD:KF)*PREM(KD:KF)
+  ENDDO
+ENDIF
+
+!*    2/ Calculation of "rssavnabla (alpha + log prehyd)" on layers
+!        discretised as "rssavnabla alpha + (rssavnabla prehyd) / prehyd ",
+!        and calculation of "rssavnabla alpha" on layers.
+
+IF(NDLNPR == 0) THEN
+  DO JLEV=1,KFLEV
+    ZCOEFAPL(KD:KF)=PVBH(JLEV)*PRPRE(KD:KF,JLEV)
+    PALPHPLL(KD:KF,JLEV)=ZCOEFAPL(KD:KF)*PREL(KD:KF)
+    PALPHPLM(KD:KF,JLEV)=ZCOEFAPL(KD:KF)*PREM(KD:KF)
+    ZCOEFA(KD:KF)=ZCOEFAPL(KD:KF)-PRTGR(KD:KF,JLEV)
+    PALPHL(KD:KF,JLEV)=ZCOEFA(KD:KF)*PREL(KD:KF)
+    PALPHM(KD:KF,JLEV)=ZCOEFA(KD:KF)*PREM(KD:KF)
+  ENDDO
+ELSEIF(NDLNPR == 1) THEN
+  DO JLEV=1,KFLEV
+    ZCOEFA(KD:KF)=-PVC(JLEV)*PALPH(KD:KF,JLEV)*PRPRE(KD:KF,JLEV)&
+     & *PRDELP(KD:KF,JLEV)
+    PALPHL(KD:KF,JLEV)=ZCOEFA(KD:KF)*PREL(KD:KF)
+    PALPHM(KD:KF,JLEV)=ZCOEFA(KD:KF)*PREM(KD:KF)
+    ZCOEFAPL(KD:KF)=ZCOEFA(KD:KF)+PRTGR(KD:KF,JLEV)
+    PALPHPLL(KD:KF,JLEV)=ZCOEFAPL(KD:KF)*PREL(KD:KF)
+    PALPHPLM(KD:KF,JLEV)=ZCOEFAPL(KD:KF)*PREM(KD:KF)
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE GPGRXYB

@@ -47,7 +47,8 @@ SUBROUTINE EREESPE(KFLSUR,KFLEV,PSPEC,PREEL)
 !        C. FISCHER : 98-01-07 add array ZBLOCKS
 !        L. Gerard: 98-12-04 NPRTRW  ,NPRTRV, MYSETV
 !        J. Jerman: 99-11-11 Merge of DM/SM version 
-
+!        Modified : 00-01-11 R.Mladek: removal of Cray IO-scheme 
+!                                      (phasing with CY23T1)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -254,7 +255,7 @@ IF (LMESSP) THEN
   ENDDO
 ELSE
   DO JM=0,NMSMAX
-    ZFFT(1:NDGLSUR,1:KFLEV*2)=_ZERO_
+    ZFFT(1:2*KFLEV,1:NDGLSUR)=_ZERO_
     IMD=2*JM
     IGD=1
     CALL EPRFIB0(KFLEV,JM,PREEL,ZFFT,IGTAGP)

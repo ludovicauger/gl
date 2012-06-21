@@ -14,9 +14,6 @@ SAVE
 
 !*    Control variables for the job - constant within job
 
-!========== TECHNICAL SWITCH   ======================
-! LEIOLS   : .TRUE. IF IO ON LATERAL BOUNDARY FIELDS
-
 !========== ALADIN SWITCH   =========================
 !   NLAM   : INTEGER SWITCH FOR ALADIN
 !             1  -- IF LELAM=.TRUE.
@@ -105,7 +102,6 @@ INTEGER_M :: NFRLSG
 INTEGER_M :: NECRILSG
 INTEGER_M :: N1LSG
 
-LOGICAL LEIOLS
 LOGICAL LQCPL
 
 INTEGER_M :: NECOAD

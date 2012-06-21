@@ -1,17 +1,17 @@
-SUBROUTINE CAPITO( KUNIT , LDONAO )
+SUBROUTINE CAPITO( KUNIT )
 !****----------------------------------------------------------------
-!**** CAPITO : Impressions d'informations  sur le chargement  des
-!**** ------   observations en memoire centrale
+!****  CAPITO : Impressions d'informations sur les observations
+!****  ------
 !****----------------------------------------------------------------
 !
 !  Called by CAMELO
 !
 !  Modifications :  - LG 03/00 rms for snow added
+!                   - FT 08/00 CMAFOC --> ODB
 !
-!  Arguments d'entree :
-!  ------------------
+!  Argument d'entree :
+!  -----------------
 !    KUNIT  : unite logique du fichier pour les impressions
-!    LDONAO : logique indiquant si le chargement des obs. a ete demande
 !
 !  COMMON utilises    :   QAOBEX   - QAETEO   - QABOIT   - QACTDO
 !  ---------------        YOMCST   - YOMLUN   - YOMCMDDR - YOMOBA
@@ -20,31 +20,25 @@ SUBROUTINE CAPITO( KUNIT , LDONAO )
 
 #include "tsmbkind.h"
 
-USE PARDIMO  , ONLY : JPNOTP   ,JPXTIM      ,JPXSOBT  ,&
-            &JPXVAR   ,JPXAREA
+USE PARDIMO  , ONLY : JPNOTP   ,JPXTIM   ,JPXSOBT  ,JPXVAR   ,JPXAREA
 USE PARCMA   , ONLY : JPMXVAR
 USE QAPASS   , ONLY : JPNVS
 USE QAPABO   , ONLY : JPBDLO   ,JPBNLA   ,JPBNLO   ,JPBNBT
-USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN,   &
-            &NACTIM   ,NMXSOBT  ,NMXAREA  ,&
-            &NMXWAG   ,NMXSET   ,NMXLEN   ,NOBTOV   ,NOBNTV
+USE YOMDIMO  , ONLY : NOBTOT   ,NMXSOBT  ,NMXAREA  ,&
+                     &NMXSET   ,NMXLEN   ,NOBTOV   ,NOBNTV
 USE YOMCST   , ONLY : RG
 USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
-USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MPROTP   ,MNBOTP   ,MOBPNT
-USE YOMCMHDR , ONLY : NCMOTP   ,NCMSTD
+USE YOMOBA   , ONLY : MOBDD1   ,MNBOTP
 USE YOMCMDDR , ONLY : NCD1OT   ,NCD1OD
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
-            &NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,&
-            &NRARAD
-USE QABOIT   , ONLY : MNBOBO
+USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
+                     &NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,NRARAD
 USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
 USE QACTDO   , ONLY : LADSY1   ,LADSY2   ,LADSY3   ,LADSY4   ,&
-            &LADAI1   ,LADAI2   ,LADAI3   ,LADSB1   ,LADSB2   ,&
-            &LADSB3   ,LADSB4   ,LADSB5   ,LADDR1   ,LADDR2   ,&
-            &LADDR3   ,LADDR4   ,LADTP1   ,LADTP2   ,LADPL1   ,&
-            &LADPL2   ,LADST1   ,LADST2   ,LADST3   ,LADPB1   ,&
-            &LADSC1   ,LADRA1
-USE QAOBEX   , ONLY : MNBOTL   ,NOEXLN
+                     &LADAI1   ,LADAI2   ,LADAI3   ,LADSB1   ,LADSB2   ,&
+                     &LADSB3   ,LADSB4   ,LADSB5   ,LADDR1   ,LADDR2   ,&
+                     &LADDR3   ,LADDR4   ,LADTP1   ,LADTP2   ,LADPL1   ,&
+                     &LADPL2   ,LADST1   ,LADST2   ,LADST3   ,LADPB1   ,&
+                     &LADSC1   ,LADRA1
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE QAREF    , ONLY : REF_STAT
 USE YOMCT0   , ONLY : NPROC
@@ -54,25 +48,22 @@ USE YOMTAG   , ONLY : MTAGCOST
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KUNIT
 
-LOGICAL   LDONAO,LLMPTO(JPNOTP)
+LOGICAL LLMPTO(JPNOTP)
 CHARACTER CLAQUE(JPNOTP)*16,CLONE(JPNOTP)*16,CLADAT*11
-INTEGER_M ::   INDJLO(JPBNLO)
-INTEGER_M ::   ZNBOTL(JPNOTP),ZNBOTP(JPNOTP),ZPROTP(JPNOTP)
-REAL_B :: ZCOMSEND(3*JPNOTP)
-REAL_B :: ZCOMRECV(3*JPNOTP)
+
+INTEGER_M :: INDJLO(JPBNLO),ZNBOTP(JPNOTP)
+REAL_B :: ZCOMSEND(JPNOTP),ZCOMRECV(JPNOTP)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADO, IAN, IBUFRECV, IBUFSEND, IERR, IHALO,&
-             &IHEURE, IJOUR, ILREC, IMINUT, IMOIS, IOTP, &
-             &IRECV, IRECVID, ISEND, ISTD, ISZFDP, ITAG, &
-             &ITAGR, J, J0, J1, JB, JO, JROC
+INTEGER_M :: IAN, IBUFRECV, IBUFSEND, IERR, &
+            &IHEURE, IJOUR, ILREC, IMINUT, IMOIS, &
+            &IRECV, IRECVID, ISEND, ISZFDP, ITAG, &
+            &ITAGR, J, J0, J1, JB, JROC
 
 #include "qabitu.h"
-#include "fcobs.h"
 
 !--------------------------------------------------------------------
 
@@ -80,45 +71,25 @@ IBUFSEND = SIZE(ZCOMSEND)
 IBUFRECV = SIZE(ZCOMRECV)
 ISZFDP = JPNOTP
 
-ZNBOTL(:) = MNBOTL(:)
 ZNBOTP(:) = MNBOTP(:)
-ZPROTP(:) = _ZERO_
-
-DO JO = 1 , NOBTOT
-  IADO = MOBPNT(JO)
-  IOTP = INTREA(ROBSAR(IADO+NCMOTP))
-  ISTD = INTREA(ROBSAR(IADO+NCMSTD))
-  IHALO = KBITLU(ISTD,9,1)
-  IF (IHALO /= 1) ZPROTP(IOTP) = ZPROTP(IOTP) + 1
-ENDDO
 
 IF (NPROC > 1) THEN
   ITAG = MTAGCOST
-  ZCOMSEND(1:ISZFDP) = ZNBOTL(:)
-  ZCOMSEND(ISZFDP+1:2*ISZFDP) = ZNBOTP(:)
-  ZCOMSEND(2*ISZFDP+1:3*ISZFDP) = ZPROTP(:)
-  DO JROC=1,NPROC-1+NCOSTLAG
-
+  ZCOMSEND(:) = ZNBOTP(:)
+  DO JROC = 1,NPROC-1+NCOSTLAG
     IF (JROC < NPROC) THEN
       ISEND = MYSENDG(JROC)
       CALL MPE_SEND(ZCOMSEND,IBUFSEND,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
       IF(IERR < 0) CALL ABOR1(' CAPITO : ERROR IN MPE_SEND')
     ENDIF
-
     IF (JROC > NCOSTLAG) THEN
       IRECV = MYRECVG(JROC)
       CALL MPE_RECV(ZCOMRECV,IBUFRECV,MREALT,NPRCIDS(IRECV),&
-       &ITAG,0,0,0,ILREC,IRECVID,ITAGR,IERR)
+                   &ITAG,0,0,0,ILREC,IRECVID,ITAGR,IERR)
       IF(IERR < 0) CALL ABOR1(' CAPITO : ERROR IN MPE_RECV')
-
-      IF (ILREC /= 3*JPNOTP)&
-       &CALL ABOR1 &
-       &('CAPITO : RECEIVED MESSAGE HAS WRONG LENGTH')
-
-      ZNBOTL(:) = ZNBOTL(:) + ZCOMRECV(1:ISZFDP)
-      ZNBOTP(:) = ZNBOTP(:) + ZCOMRECV(ISZFDP+1:2*ISZFDP)
-      ZPROTP(:) = ZPROTP(:) + ZCOMRECV(2*ISZFDP+1:3*ISZFDP)
-
+      IF (ILREC /= JPNOTP)&
+           & CALL ABOR1 ('CAPITO : RECEIVED MESSAGE HAS WRONG LENGTH')
+      ZNBOTP(:) = ZNBOTP(:) + ZCOMRECV(:)
     ENDIF
   ENDDO
 ENDIF
@@ -218,21 +189,14 @@ WRITE (CLADAT(2:9),'(I8)') MOBDD1(NCD1OD)
 WRITE (CLADAT(10:11),'(I2)') MOBDD1(NCD1OT)/10000
 IF ( CLADAT(10:10) == ' ' ) CLADAT(10:10) = '0'
 
-IF ( LDONAO ) THEN
-  WRITE (KUNIT,1101) IJOUR,IMOIS,IAN,IHEURE,IMINUT
-  WRITE (KUNIT,1103) CLADAT
-  WRITE (KUNIT,1108)
-  WRITE (KUNIT,1107) ZPROTP
-  WRITE (KUNIT,1104) ZNBOTL
-  WRITE (KUNIT,1105) ZNBOTP
-ELSE
-  WRITE (KUNIT,1109)
-ENDIF
+WRITE (KUNIT,1101) IJOUR,IMOIS,IAN,IHEURE,IMINUT
+WRITE (KUNIT,1103) CLADAT
+WRITE (KUNIT,1108)
+WRITE (KUNIT,1107) ZNBOTP
 
-WRITE (KUNIT,1110) NMXOTP,JPNOTP,NOBTOT,NOBSLN,NACTIM,JPXTIM
+WRITE (KUNIT,1110) NMXOTP,JPNOTP,NOBTOT
 WRITE (KUNIT,1111) NMXSOBT,JPXSOBT,NMXVAR,JPXVAR,NMXAREA,JPXAREA
-WRITE (KUNIT,1112) NMXWAG,NMXSET,NMXLEN,NOEXLN,NOBTOV,NOBNTV
-WRITE (KUNIT,1112) NMXWAG,NMXSET,NMXLEN,NOEXLN,NOBTOV,NOBNTV
+WRITE (KUNIT,1112) NMXSET,NMXLEN,NOBTOV,NOBNTV
 
 !--------------------------------------------------------------------
 !  - 2 -  IMPRESSION DES ECART-TYPES D'ERREUR D'OBSERVATION.
@@ -246,12 +210,12 @@ IF ( LLMPTO(NSYNOP) ) THEN
   WRITE (KUNIT,1211)
   WRITE (KUNIT,1201)
   WRITE (KUNIT,1212)ECTERO(NSYNOP,1,1,1)/RG,&
-   &ECTERO(NSYNOP,1,2,1),ECTERO(NSYNOP,1,3,1),&
-   &ECTERO(NSYNOP,1,4,1),&   
-   &ECTERO(NSYNOP,1,6,1)
+                   &ECTERO(NSYNOP,1,2,1),ECTERO(NSYNOP,1,3,1),&
+                   &ECTERO(NSYNOP,1,4,1),&   
+                   &ECTERO(NSYNOP,1,6,1)
   WRITE (KUNIT,1213)ECTERO(NSYNOP,2,1,1)/RG,&
-   &ECTERO(NSYNOP,2,2,1),ECTERO(NSYNOP,2,3,1),&
-   &ECTERO(NSYNOP,2,4,1),ECTERO(NSYNOP,2,5,1)
+                   &ECTERO(NSYNOP,2,2,1),ECTERO(NSYNOP,2,3,1),&
+                   &ECTERO(NSYNOP,2,4,1),ECTERO(NSYNOP,2,5,1)
 ENDIF
 
 !  - 2.2 -  pour la categorie NAIREP
@@ -278,7 +242,7 @@ ENDIF
 IF ( LLMPTO(NDRIBU) ) THEN
   WRITE (KUNIT,1241)
   WRITE (KUNIT,1242)ECTERO(NDRIBU,1,1,1)/RG,ECTERO(NDRIBU,1,2,1),&
-   &ECTERO(NDRIBU,1,3,1),   ECTERO(NDRIBU,1,5,1)
+                   &ECTERO(NDRIBU,1,3,1),   ECTERO(NDRIBU,1,5,1)
 ENDIF
 
 !  - 2.5 -  pour la categorie NTEMP
@@ -306,7 +270,7 @@ IF ( LLMPTO(NSATEM) ) THEN
   J0 = JPNVS*(JPNVS-1)/2 + 1
   DO JB = JPNVS-1 , 1 , -1
     WRITE (KUNIT,'(I5,19(F4.0))') NINT(REF_STAT(JB,1)*.01_JPRB),&
-     &(ETEOST(J0-J1)/RG,J1=1,JPNVS-JB)
+                                &(ETEOST(J0-J1)/RG,J1=1,JPNVS-JB)
     J0 = J0 - JPNVS + JB
   ENDDO
   WRITE (KUNIT,1274) (ETEOHU(J1),J1=1,3)
@@ -329,18 +293,10 @@ ENDIF
 1108 FORMAT(/,24X,'SY-SH',5X,'AIREP',5X,'SATOB',5X,'DRIBU',5X,' TEMP',&
        &5X,'PILOT',5X,'SATEM',5X,'PAOB ',5X,'SCAT.',5X,' RAD.',/)
 1107 FORMAT(' Nombre d''obs. lues ',10(1X,I9))
-1104 FORMAT(' Nombre d''obs lu+hal',10(1X,I9))
-1105 FORMAT(' Nombre d''obs ch+hal',10(1X,I9))
-1109 FORMAT(/,8X,64('*'),/,8X,'*   La lecture des observations n''es',&
-       &'t pas demandee   *',/,8X,64('*'),//)
 1110 FORMAT(//,' Nombre maximum de types d''observations          ',&
 &'                    NMXOTP   ',I10,'       JPNOTP   ',I10,/,&
-&' Nombre effectif d''observations dans ROBSAR                ',&
-&'          NOBTOT   ',I10,/,&
-&' Longueur effective du tableau ROBSAR                       ',&
-&'         NOBSLN   ',I10,/,&
-&' Nombre de fourchettes temporelles                          ',&
-&'         NACTIM   ',I10,'       JPXTIM   ',I10,/)
+&' Nombre effectif d''observations                            ',&
+&'          NOBTOT   ',I10,/)
 1111 FORMAT(' Nombre maximum de sous types d''observations        ',&
 &'                 NMXSOBT  ',I10,'       JPXSOBT  ',I10,/,&
 &' Nombre maximum de variables                                ',&
@@ -348,16 +304,13 @@ ENDIF
 &' Nombre maximum de zones                                    ',&
 &'         NMXAREA  ',I10,'       JPXAREA  ',I10)
 1112 FORMAT(&
-&'         NMXWAG   ',I10,/,&
 &' Nombre maximum de paquets d''observations                  ',&
 &'          NMXSET   ',I10,/,&
 &' Longueur maximale d''un paquet d''observations             ',&
 &'           NMXLEN   ',I10,/,&
-&' Longueur maximale possible du tableau ROLL                 ',&
-&'         NOEXLN   ',I10,/,&
-&' Nombre effectif de TOVS dans ROBSAR                        ',&
+&' Nombre effectif de TOVS                                    ',&
 &'         NOBTOV   ',I10,/,&
-&' Nombre effectif d''observations non TOVS dans ROBSAR       ',&
+&' Nombre effectif d''observations non TOVS                   ',&
 &'          NOBNTV   ',I10)
 
 1200 FORMAT(//,38X,53('*'),/,38X,'*   ECARTS-TYPES D''ERREURS D''OBS',&
@@ -413,6 +366,7 @@ ENDIF
 1271 FORMAT(/,'  Messages SATEM  (NSATEM)',/,'  -------------- ')
 1274 FORMAT(/,'      humidite    1000/700 700/500 500/300 ',&
            &/,'                 ',3(F8.2,2X))
+
 !--------------------------------------------------------------------
 RETURN
 END SUBROUTINE CAPITO

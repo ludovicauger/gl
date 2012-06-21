@@ -1,4 +1,4 @@
-SUBROUTINE EXTFPEZO(KNFG,KNFL,KFIELDS,KIOGP,KIOBFGP,KBLIOGP,LDIO,&
+SUBROUTINE EXTFPEZO(KNFG,KNFL,KFIELDS,&
                     &PGPBUF,KLENGPB,KSTAGPB,KSTAF,KPCKF,KEXPB,&
                     &PREALG,KNFD,KFLDOFF)
 
@@ -34,10 +34,6 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 !          KNFG     - number of fields to be extracted from buffer/work file
 !          KNFL     - number of extracted fields going to local processor
 !          KFIELDS  - total number of fields in buffer/work file
-!          KIOGP    - MIO file reference number
-!          KIOBFGP  - number of buffers for IO
-!          KBLIOGP  - buffer length for IO
-!          LDIO     - .TRUE. for real IO
 !          PGPBUF   - memory buffer ( used in case of no real IO)
 !          KLENGPB  - length of memory buffer
 !          KSTAGPB  - start adresses in memory buffer.
@@ -59,7 +55,7 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 
 !     EXTERNALS.
 !     ----------
-!      Calls SC2RDG, MIOBUFR, MIOSREC.
+!      Calls SC2RDGFP.
 
 !     REFERENCE.
 !     ----------
@@ -74,6 +70,7 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 !     MODIFICATIONS.
 !     --------------
 !       R. El Khatib 99-01-28 Contigus distribution + simplifications
+!       R. Randriamampianina 00-11-02 Remove all *IO* 
 !     -----------------------------------------------------------------
 #endif
 
@@ -81,9 +78,8 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 IMPLICIT NONE
 
 
-LOGICAL, INTENT(IN)  :: LDIO
 INTEGER_M, INTENT(IN)  :: KNFL, KNFG, KFIELDS, KSTAF
-INTEGER_M, INTENT(IN)  :: KIOGP, KIOBFGP, KBLIOGP, KPCKF, KEXPB
+INTEGER_M, INTENT(IN)  :: KPCKF, KEXPB
 INTEGER_M, INTENT(IN)  :: KLENGPB, KSTAGPB(NFPEBLKS)
 INTEGER_M, INTENT(IN)  :: KFLDOFF(NPROC), KNFD(NPROC)
 REAL_B,    INTENT(IN)  :: PGPBUF(KLENGPB)
@@ -108,19 +104,15 @@ REAL_B :: ZDUM
 
 
 INTERFACE
-#include "sc2rdg.h"
+#include "sc2rdgfp.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
 
 !*       1. INFORMATION ON WORKFILE
 !           -----------------------
-IF(LDIO) THEN
-  IREADS=0
-  CALL MIOBUFR(KIOGP,KIOBFGP,ZDUM,ZDUM,KBLIOGP)
-  CALL MIOSREC(KIOGP,IREADS,0,NFPEBLKS,0,0)
-ENDIF
 
+!  removed 
 
 !*       2. COPY FROM LOCAL NFPROMEL FORMAT TO LOCAL FIELD FORMAT
 !           -----------------------------------------------------
@@ -133,8 +125,8 @@ DO JEL=1,NFPEL,NFPROMEL
   IST=1
   IEND=MIN(NFPROMEL,NFPEL-JEL+1)
 
-  CALL SC2RDG(NFPROMEL,IEBLK,KFIELDS,KIOGP,ISTBLK,PGPBUF,&
-   &KLENGPB,KSTAGPB(IEBLK),1,LDIO,IST,IEND,KPCKF,KEXPB,ZEFP)
+  CALL SC2RDGFP(NFPROMEL,IEBLK,KFIELDS,ISTBLK,PGPBUF,&
+   &KLENGPB,KSTAGPB(IEBLK),1,IST,IEND,KPCKF,KEXPB,ZEFP)
 
   DO JFLD=1,KNFG
     IFLD=JFLD+KSTAF-1

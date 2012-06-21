@@ -20,10 +20,12 @@ SAVE
 !     LINCR :    INCREMENTAL INITIALIZATION ( -> Xi-Z , Z=Yi-Ya )
 
 !     LINITER :  TRUE during initialization, FALSE else (internal switch)
+!     LSCRINI :  TRUE if screening prepared in digital filter finalisation
 
 INTEGER_M :: NEINI
 LOGICAL LBIAS
 LOGICAL LINCR
 LOGICAL LINITER
+LOGICAL LSCRINI
 
 END MODULE YOMINI

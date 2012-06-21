@@ -39,9 +39,14 @@ SUBROUTINE GANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 
 !     E. Cordoneanu and M. Deque 92-02-15
 
+!     MODIFICATIONS.
+!     --------------
+
+!     D. Giard   00-09-15  message passing
 
 #include "tsmbkind.h"
 
+USE YOMCT0   , ONLY : LMESSP
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NDGL
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NSTTYP
@@ -59,12 +64,17 @@ INTEGER_M :: KPDG
 REAL_B :: P1(KPDG),P2(KPDG),P3(KPDG),PGAMA(KPDG),PTHETA(KPDG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IPT, J, JI, JJ
+INTEGER_M :: ID, IPT, J, JI, JJ
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, ZGAMA, ZPHI, ZZ
 
 
+IF (LMESSP) THEN
+  ID=1
+ELSE
+  ID=0
+ENDIF
 
 !     PROCESSING
 !     ---------
@@ -90,7 +100,8 @@ DO J=1,KPDG
     PGAMA(J)=MIN(_ONE_,MAX(_ZERO_,(P1(J)+P2(J)-ZZ)/ZGAMA))
   ENDIF
 ENDDO
-IF(NSTTYP == 2) THEN
+
+IF (NSTTYP == 2) THEN
 
 !     Orientation with respect to the model grid
 
@@ -98,14 +109,15 @@ IF(NSTTYP == 2) THEN
   DO JJ=1,NDGL
     DO JI=1,NLOEN(JJ)
       IPT=IPT+1
-      IF (GNORDM(JI+NSTAGP(JJ)) == _ZERO_) THEN
+      IF (GNORDM(JI+NSTAGP(JJ)-ID) == _ZERO_) THEN
         ZPHI=RPI*_HALF_
       ELSE
-        ZPHI=-ATAN(GNORDL(JI+NSTAGP(JJ))/GNORDM(JI+NSTAGP(JJ)))
+        ZPHI=-ATAN(GNORDL(JI+NSTAGP(JJ)-ID)/GNORDM(JI+NSTAGP(JJ)-ID))
       ENDIF
       PTHETA(IPT)=PTHETA(IPT)+ZPHI
     ENDDO
   ENDDO
 ENDIF
+
 RETURN
 END SUBROUTINE GANISO

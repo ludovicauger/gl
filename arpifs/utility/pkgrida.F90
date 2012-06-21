@@ -67,6 +67,7 @@ USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 !        Modified : 98-12-31 R. El Khatib Additive arguments to NEWFA
 !        Modified : 99-07-21 R. El Khatib less arguments to NEWFA
 !    R. El Khatib : 99-12-28 remove poles rows
+!    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 #endif
 
@@ -89,6 +90,8 @@ INTEGER_M :: IBF, ICHUNKS, IEF, IEND, IFIELDS,&
              &IMAXFL, INF, IPCT, IREP, IST, JCH, JF, JKGLO, &
              &JROF
 
+LOGICAL :: LLCOM
+INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 !     IASPIO(j): Processor number which packs fields #j
 !     IFIELDS  : Number of fields packed by MYPROC
@@ -215,7 +218,10 @@ ELSE
     IBF=(JCH-1)*IMAXFL+1
     IEF=MIN(JCH*IMAXFL,KFIELDG)
     INF=IEF-IBF+1
-    CALL EXTGPF(INF,PGPBUF,KFLDPTP,IBF,ZREELG)
+    LLCOM=.FALSE.
+    IDIMG=NGPTOT
+    INFL=IMAXFL
+    CALL EXTGPF(INF,PGPBUF,KFLDPTP,IBF,ZREELG,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
     DO JF=1,INF
       CALL FAIENC(IREP,NSCRTCH,'SURF',0,'FIELD',ZREELG(1,JF),.FALSE.)
       CALL FACILE(IREP,NSCRTCH,'SURF',0,'FIELD',ZREELG(1,JF),.FALSE.)

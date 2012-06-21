@@ -1,15 +1,14 @@
 SUBROUTINE FPGEO(KST,KEND,KFPROMA,PGNXO,PGNYO,PGMO,KFIELDS,PROW,&
-                 &KFLDROW,CDCONF,LD3D,CD2,CD3)
+                 &KFLDROW,CDCONF,LD3D,CD2,KFPCOD)
 
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : CNU      ,CNV      ,CNVOR    ,CNDIV    ,&
-            &CNABS    ,CNSTD    ,CNSHD    ,CNSU1    ,CNSU2    ,&
-            &CNCUSS   ,CNCVSS   ,CNCUGW   ,CNCVGW   ,CNCCVU   ,&
-            &CNCCVV   ,CNX10U   ,CNX10V   ,CNXCVU   ,CNXCVV   ,&
-            &CNXUGST  ,CNXVGST  ,CNPADOU  ,CNPADOV  ,&
-            &CNXTUU   ,CNXTUV   ,CNXGDU   ,CNXGDV
+USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_VOR  ,TFP_DIV  ,TFP_ABS  ,&
+           &TFP_STD  ,TFP_SHD  ,TFP_UJET ,TFP_VJET ,CNCUSS   ,CNCVSS   ,&
+           &CNCUGW   ,CNCVGW   ,CNCCVU   ,CNCCVV   ,CNX10U   ,CNX10V   ,&
+           &CNXCVU   ,CNXCVV   ,CNXUGST  ,CNXVGST  ,CNPADOU  ,CNPADOV  ,&
+           &CNXTUU   ,CNXTUV   ,CNXGDU   ,CNXGDV
 
 #ifdef DOC
 
@@ -36,8 +35,8 @@ USE YOMAFN   , ONLY : CNU      ,CNV      ,CNVOR    ,CNDIV    ,&
 !     KFLDROW: max. number of fields in row
 !     CDCONF : configuration of work
 !     LD3D   : .TRUE. if the field is 3D ; else 2D
-!     CD2    : name of 2D field
-!     CD3    : name of 3D field
+!     CD2    : name of 2D field for physics
+!     KFPCOD : internal code of fields for dynamics for the moment
 !       INPUT/OUTPUT : 
 !     PROW   : modified output row
 
@@ -65,6 +64,8 @@ USE YOMAFN   , ONLY : CNU      ,CNV      ,CNVOR    ,CNDIV    ,&
 !        ORIGINAL : 94-04-08
 !        R. El Khatib : 98-09-18 CDCONF rather than KFIELDS/KFIELDS
 !        R. El Khatib : Support for gusts ; remove bottom level wind ; no hard-coded names
+!        R. El Khatib : 00-08-07 conf 'G' for auxilary surface fields
+!        R. El Khatib : 00-08-18 derived types
 !     ------------------------------------------------------------------
 #endif
 
@@ -76,7 +77,8 @@ INTEGER_M,   INTENT(IN) :: KST, KEND, KFPROMA, KFIELDS, KFLDROW
 REAL_B,      INTENT(IN) :: PGNXO(KFPROMA), PGNYO(KFPROMA)
 REAL_B,      INTENT(IN) :: PGMO(KFPROMA)
 LOGICAL,   INTENT(IN) :: LD3D(KFIELDS)
-CHARACTER, INTENT(IN) :: CD2(KFIELDS)*16, CD3(KFIELDS)*12,CDCONF
+CHARACTER, INTENT(IN) :: CD2(KFIELDS)*16, CDCONF
+INTEGER_M, INTENT(IN) :: KFPCOD(KFLDROW)
 
 REAL_B,   INTENT(INOUT) :: PROW(KFPROMA,KFLDROW)
 
@@ -98,7 +100,7 @@ INTEGER_M :: IJETU, IJETV, ILEVJET, ILEVWND, IU, IU10,&
 ZROW(KST:KEND,1:KFIELDS)=PROW(KST:KEND,1:KFIELDS)
 
 
-IF (CDCONF /= 'P') THEN
+IF (CDCONF /= 'P'.AND. CDCONF /='G') THEN
 
 !*       2. DYNAMICS
 !           --------
@@ -110,15 +112,15 @@ IF (CDCONF /= 'P') THEN
   IJETV=0
   DO JF=1,KFIELDS
     IF (LD3D(JF)) THEN
-      IF (CD3(JF) == CNU) THEN
+      IF (KFPCOD(JF) == TFP_U%ICOD) THEN
         IWNDU=IWNDU+1
-      ELSEIF(CD3(JF) == CNV) THEN
+      ELSEIF(KFPCOD(JF) == TFP_V%ICOD) THEN
         IWNDV=IWNDV+1
       ENDIF
     ELSE
-      IF(CD2(JF) == CNSU1) THEN
+      IF(KFPCOD(JF) == TFP_UJET%ICOD) THEN
         IJETU=IJETU+1
-      ELSEIF(CD2(JF) == CNSU2) THEN
+      ELSEIF(KFPCOD(JF) == TFP_VJET%ICOD) THEN
         IJETV=IJETV+1
       ENDIF
     ENDIF
@@ -137,28 +139,30 @@ IF (CDCONF /= 'P') THEN
 !       Loop to modify fields : 
   DO JF=1,KFIELDS
     IF (LD3D(JF)) THEN
-      IF ((CD3(JF) == CNSTD).OR.(CD3(JF) == CNSHD).OR.&
-       &(CD3(JF) == CNVOR).OR.(CD3(JF) == CNDIV).OR.&
-       &(CD3(JF) == CNABS)) THEN
+      IF ((KFPCOD(JF) == TFP_STD%ICOD).OR.&
+       &(KFPCOD(JF) == TFP_SHD%ICOD).OR.&
+       &(KFPCOD(JF) == TFP_VOR%ICOD).OR.&
+       &(KFPCOD(JF) == TFP_DIV%ICOD).OR.&
+       &(KFPCOD(JF) == TFP_ABS%ICOD)) THEN
         PROW(KST:KEND,JF)=ZROW(KST:KEND,JF)*PGMO(KST:KEND)
-      ELSEIF (CD3(JF) == CNU) THEN
+      ELSEIF (KFPCOD(JF) == TFP_U%ICOD) THEN
         IU=JF
         IV=JF+ILEVWND
         PROW(KST:KEND,JF)=ZROW(KST:KEND,IU)*PGNYO(KST:KEND)&
          &+ZROW(KST:KEND,IV)*PGNXO(KST:KEND)
-      ELSEIF (CD3(JF) == CNV) THEN
+      ELSEIF (KFPCOD(JF) == TFP_V%ICOD) THEN
         IV=JF
         IU=JF-ILEVWND
         PROW(KST:KEND,JF)=ZROW(KST:KEND,IV)*PGNYO(KST:KEND)&
          &-ZROW(KST:KEND,IU)*PGNXO(KST:KEND)
       ENDIF
     ELSE
-      IF (CD2(JF) == CNSU1) THEN
+      IF (KFPCOD(JF) == TFP_UJET%ICOD) THEN
         IU=JF
         IV=JF+ILEVJET
         PROW(KST:KEND,JF)=ZROW(KST:KEND,IU)*PGNYO(KST:KEND)&
          &+ZROW(KST:KEND,IV)*PGNXO(KST:KEND)
-      ELSEIF (CD2(JF) == CNSU2) THEN
+      ELSEIF (KFPCOD(JF) == TFP_VJET%ICOD) THEN
         IV=JF
         IU=JF-ILEVJET
         PROW(KST:KEND,JF)=ZROW(KST:KEND,IV)*PGNYO(KST:KEND)&

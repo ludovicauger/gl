@@ -7,8 +7,6 @@ USE YOMCT0   , ONLY : LRUBC
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NFTHER   ,NFPASS   ,&
            &NLEI2    ,LVOR     ,LGRAQ    ,LADER
 USE YEMDIM   , ONLY : NDGLSUR
-USE YOMIOS   , ONLY : NTABITB  ,NTABITD  ,NTABITB5 ,NTABITD5 ,&
-           &NTABITP
 USE YOMFP4   , ONLY : NGT0FPB
 USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 
@@ -26,8 +24,7 @@ USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 !       *CALL* *EASRE(...)
 
 !        Explicit arguments :  CDCONF - configuration of work
-!        --------------------  LDIO - IO scheme or not
-!                              KM - zonal wavenumber
+!        --------------------  KM - zonal wavenumber
 !                              KSTAB - start adresses in Fourier buffer
 !                              PFFT - Fourier field for
 !                              zonal wavenumber KM (basic

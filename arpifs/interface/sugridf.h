@@ -21,7 +21,7 @@ USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
             &NFLDPTP
 USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,&
             &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
-            &MVVHV    ,MVVZ0H
+            &MVVHV    ,MVVZ0H   ,MVVALV
 USE QACLIM   , ONLY : LCLIM
 
 #ifdef DOC
@@ -95,6 +95,7 @@ USE QACLIM   , ONLY : LCLIM
 !                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
 !      00-02-16 R. El Khatib Unification of SUGRCLIASM-DM with SUCACLIASM-DM 
 !                            => new unified subroutine = SUGRCLIA
+!                   00-10-25  DG (albedo of vegetation)
 !     ----------------------------------------------------------------------
 #endif
 

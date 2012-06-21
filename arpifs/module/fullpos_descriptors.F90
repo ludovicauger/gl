@@ -1,0 +1,195 @@
+MODULE FULLPOS_TYPES
+
+!     Purpose.
+!     --------
+!        FULLPOS_TYPES defines the types used for the post-processing control :
+!        "fullpos_descriptor", giving : 
+!         - the ARPEGE field name,
+!         - the GRIB code,
+!         - the number of bits for packing before writing out to file,
+!         - the kind of horizontal interpolation (quadratic, bilinear, nearest point)
+!         - the horizontal derivative order of the field 
+!           (0=scalar, 1=vector, 2=horizontal derivative on vector quantity)
+!           (9=scalar quantity computed from horizontal derivatives)
+!         - the horizontal representation : gridpoint (T) or spectral (F)
+!         - an INTERNAL code number to localize a specific field among all fields
+!         - the INTERNAL list of STEPO(5:5) configurations not working for this field
+!         - an INTERNAL code number telling whether or not the field is primitive 
+!           or not for the post-processing, and if so : whether it is a suface field or not.
+!         ... and much, much more later on !?
+!         "fullpos_request", giving :
+!         - whether or not the computation is requested
+!         - whether the field is a 2D field (.T.) or a 3D field (.F.)
+!         - whether or not the field is to be fitted (1) or not (0)
+!         - whether the field should be dilated on the the max. resolution
+!           spectral space (1) or not (0)
+!         - the number of extra fields to be reserved for the vertical interpolation
+!         - the number of extra fields to be reserved for the direct spectral transforms
+!         - the number of extra fields to be reserved for the inverse spectral transforms
+!         - the number of vertical levels
+!         - the vertical levels pointers
+!         - the number of subdomains for each level
+!         - the subdomains pointers for each level
+!         - the data array pointers for gridpoint fields (GAUX)
+!         - the data array pointers for fields to be spectrally fitted (GT1)
+!         - the data array pointers for horizontally interpolated fields (DYNFP)
+!        
+!           
+!     Author.
+!     -------
+!        Ryad El Khatib *METEO-FRANCE* thanks to Mike Fisher *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 2000-08-18
+
+!     ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+SAVE
+
+PRIVATE
+PUBLIC fullpos_descriptor,&
+     & TFP_SETUP,&
+     & CTRL_TFP,&
+     & fullpos_request,&
+     & ALLOCATE_FULLPOS_REQUEST,&
+     & DEALLOCATE_FULLPOS_REQUEST,&
+     & ALLOCATED_FULLPOS_REQUEST
+
+TYPE fullpos_descriptor 
+  CHARACTER(LEN=16) :: CLNAME
+  INTEGER_M :: IGRIB
+  INTEGER_M :: IBITS
+  INTEGER_M :: INTER
+  INTEGER_M :: IORDR
+  LOGICAL   :: LLGP
+  INTEGER_M :: ICOD
+  CHARACTER(LEN=10) :: CLNIL
+  INTEGER_M :: ILMOD
+END TYPE fullpos_descriptor
+
+TYPE fullpos_request
+  LOGICAL,   POINTER :: LL(:)
+  LOGICAL,   POINTER :: LLSRF(:)
+  INTEGER_M, POINTER :: IFIT(:)
+  INTEGER_M, POINTER :: IDIL(:)
+  INTEGER_M, POINTER :: ISKP(:)
+  INTEGER_M, POINTER :: ILED(:)
+  INTEGER_M, POINTER :: ILEI(:)
+  INTEGER_M, POINTER :: ILEV(:)
+  INTEGER_M, POINTER :: ILVP(:,:)
+  INTEGER_M, POINTER :: IDOM(:,:)
+  INTEGER_M, POINTER :: IDMP(:,:,:)
+  INTEGER_M, POINTER :: IGPX(:)
+  INTEGER_M, POINTER :: IGT1(:)
+  INTEGER_M, POINTER :: IGFP(:)
+END TYPE fullpos_request
+
+!-----------------------------------------------------------------------
+
+CONTAINS
+
+  TYPE(fullpos_descriptor) FUNCTION TFP_SETUP(CDNAME,KGRIB,KBITS,KNTER,LDGP)
+
+    CHARACTER(LEN=16) :: CDNAME
+    INTEGER_M :: KGRIB
+    INTEGER_M :: KBITS
+    INTEGER_M :: KNTER
+    LOGICAL :: LDGP
+
+    TFP_SETUP%CLNAME=CDNAME
+    TFP_SETUP%IGRIB=KGRIB
+    TFP_SETUP%IBITS=KBITS
+    TFP_SETUP%INTER=KNTER
+    TFP_SETUP%IORDR=999
+    TFP_SETUP%LLGP=LDGP
+    TFP_SETUP%ICOD=999
+    TFP_SETUP%CLNIL=' '
+    TFP_SETUP%ILMOD=0
+
+  END FUNCTION TFP_SETUP
+
+  SUBROUTINE CTRL_TFP(PTYPE,KCOD,KORDR,CDNIL)
+
+    TYPE(fullpos_descriptor) :: PTYPE
+    INTEGER_M :: KCOD
+    INTEGER_M :: KORDR
+    CHARACTER(LEN=*) CDNIL
+
+    PTYPE%IORDR=KORDR
+    PTYPE%ICOD=KCOD
+    PTYPE%CLNIL=CDNIL
+
+  END SUBROUTINE CTRL_TFP
+
+  SUBROUTINE ALLOCATE_FULLPOS_REQUEST(PTYPE,KDOM,KLEV,KDIM)
+
+  TYPE(fullpos_request) :: PTYPE
+  INTEGER_M, INTENT(IN) :: KLEV, KDOM, KDIM 
+
+! KDOM : number of subdomains
+! KLEV : number of levels
+! KDIM : number of fields
+
+  ALLOCATE(PTYPE%LL(KDIM))
+  ALLOCATE(PTYPE%LLSRF(KDIM))
+  ALLOCATE(PTYPE%IFIT(KDIM))
+  ALLOCATE(PTYPE%IDIL(KDIM))
+  ALLOCATE(PTYPE%ISKP(KDIM))
+  ALLOCATE(PTYPE%ILED(KDIM))
+  ALLOCATE(PTYPE%ILEI(KDIM))
+  ALLOCATE(PTYPE%ILEV(KDIM))
+  ALLOCATE(PTYPE%ILVP(KLEV,KDIM))
+  ALLOCATE(PTYPE%IDOM(KLEV,KDIM))
+  ALLOCATE(PTYPE%IDMP(KDOM,KLEV,KDIM))
+  ALLOCATE(PTYPE%IGPX(KDIM))
+  ALLOCATE(PTYPE%IGT1(KDIM))
+  ALLOCATE(PTYPE%IGFP(KDIM))
+
+  END SUBROUTINE ALLOCATE_FULLPOS_REQUEST
+
+  SUBROUTINE DEALLOCATE_FULLPOS_REQUEST(PTYPE)
+
+  TYPE(fullpos_request) :: PTYPE
+
+  DEALLOCATE(PTYPE%LL)
+  DEALLOCATE(PTYPE%LLSRF)
+  DEALLOCATE(PTYPE%IFIT)
+  DEALLOCATE(PTYPE%IDIL)
+  DEALLOCATE(PTYPE%ISKP)
+  DEALLOCATE(PTYPE%ILED)
+  DEALLOCATE(PTYPE%ILEI)
+  DEALLOCATE(PTYPE%ILEV)
+  DEALLOCATE(PTYPE%ILVP)
+  DEALLOCATE(PTYPE%IDOM)
+  DEALLOCATE(PTYPE%IDMP)
+  DEALLOCATE(PTYPE%IGPX)
+  DEALLOCATE(PTYPE%IGT1)
+  DEALLOCATE(PTYPE%IGFP)
+
+  END SUBROUTINE DEALLOCATE_FULLPOS_REQUEST
+
+  LOGICAL FUNCTION ALLOCATED_FULLPOS_REQUEST(PTYPE)
+
+    TYPE(fullpos_request) :: PTYPE 
+    ALLOCATED_FULLPOS_REQUEST = &
+     &ASSOCIATED(PTYPE%LL  ).AND.&
+     &ASSOCIATED(PTYPE%LLSRF).AND.&
+     &ASSOCIATED(PTYPE%IFIT).AND.&
+     &ASSOCIATED(PTYPE%IDIL).AND.&
+     &ASSOCIATED(PTYPE%ISKP).AND.&
+     &ASSOCIATED(PTYPE%ILED).AND.&
+     &ASSOCIATED(PTYPE%ILEI).AND.&
+     &ASSOCIATED(PTYPE%ILEV).AND.&
+     &ASSOCIATED(PTYPE%ILVP).AND.&
+     &ASSOCIATED(PTYPE%IDOM).AND.&
+     &ASSOCIATED(PTYPE%IDMP).AND.&
+     &ASSOCIATED(PTYPE%IGPX).AND.&
+     &ASSOCIATED(PTYPE%IGT1).AND.&
+     &ASSOCIATED(PTYPE%IGFP)
+
+  END FUNCTION ALLOCATED_FULLPOS_REQUEST
+END MODULE FULLPOS_TYPES

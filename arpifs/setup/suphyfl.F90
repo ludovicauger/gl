@@ -37,6 +37,7 @@ SUBROUTINE SUPHYFL
 !     --------------
 !        Original : 90-11-24
 !        Ajout PHYFLGE and PHYFLGM : 15-06-91
+!        D. Giard : 25-10-00 two more fields
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -87,7 +88,7 @@ USE PHYFLGM  , ONLY : NAEDES   ,NAELAN   ,NAESEA   ,NAEURB   ,&
             &NSGST    ,NSNS     ,NSTAB    ,NTP      ,NTS      ,&
             &NTW      ,NVEG0    ,NVEGS    ,NVRLAN   ,NVRLDI   ,&
             &NWFC     ,NWL      ,NWLMX    ,NWP      ,NWPMX    ,&
-            &NWS      ,NWSEQ    ,NWSMX    ,NWWILT
+            &NWS      ,NWSEQ    ,NWSMX    ,NWWILT   ,NALS     ,NALV
 
 
 IMPLICIT NONE
@@ -234,6 +235,8 @@ NKTROV=0
 NKUROV=0
 NLAI=0
 NLSCPE=0
+NALS=0
+NALV=0
 
 !     REMARK : THE TWO FOLLOWING VARIABLES CORRESPOND TO THE SAME ARRAY
 !     BUT WITH INITIALIZATION IN TWO DIFFERENT ROUTINES (ACCOEFK -OR

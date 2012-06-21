@@ -37,9 +37,8 @@ USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGNH    ,NDGSUR   ,&
             &LOZSP    ,&
             &LGPQIN   ,LCLDPIN  ,NFPXLEV  ,NFPGT1   ,NFPAUXB  ,&
             &NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPGT0B  ,NFPPHYB  ,&
-            &NFPDYNB  ,NFPAVEC  ,NFPBVEC  ,NFPASCA  ,NFPBSCA  ,&
-            &NFPLEI   ,NFPLED   ,NUNDEFLD ,&
-            &LOPTPROMA
+            &NFPDYNB  ,NFPLEI   ,NFPLED   ,NUNDEFLD ,&
+            &LOPTPROMA,NPROMVC
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMDGC5  , ONLY : NG52C
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
@@ -49,7 +48,8 @@ USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NOPGMR   ,NPRTRV   ,&
             &LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,LOBSC1   ,&
             &LOBSREF  ,LSIMOB   ,LELAM    ,LCUD     ,&
             &LMESSP   ,LRETC    ,LWRTC    ,LRUBC    ,LVSLWBC  ,&
-            &LRETCFOU ,LWRTCFOU ,LRADVTORO,LRDAORG  ,LFULLIMP
+            &LRETCFOU ,LWRTCFOU ,LRADVTORO,LRDAORG  ,LFULLIMP ,&
+            &LVERCOR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,NTIDL    ,NFILTN   ,&
             &NOPTDIA  ,NXTIDE   ,LNMIRQ   ,LNMIDB   ,LEXTIDE  ,&
@@ -70,13 +70,11 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,&
             &NVCAN
 USE YOMVAR   , ONLY : LJC      ,LAVCGL
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
-            &LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC11   ,LMCC12   ,&
-            &LMCC13   ,LMCC13M  ,LMCC14   ,LMCC15   ,LMCC16   ,&
-            &LMCC17   ,LMCC18   ,LMCC19   ,LMCC20   ,LN923    ,&
-            &NOACOMM
+           &LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,&
+           &LN923    ,NOACOMM
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,&
             &LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,&
-            &LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LFGELS
+            &LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LFGELS   ,LVGSN
 USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
             &JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,&
             &JPCSN    ,JPCXP    ,JPCSS    ,JPVSF    ,JPVCLIP  ,&
@@ -88,6 +86,7 @@ USE PARFPOS  , ONLY : JPOSSCVA
 USE YOMFPC   , ONLY : NFPPHY   ,NFPCFU   ,NFPXFU   ,NFP3P    ,&
             &NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,NFPCLI
 USE YOMFPG   , ONLY : NFPMAX
+USE YOMAFPDS , ONLY : NAFPOS
 USE YOMVRTL  , ONLY : L131TL
 USE YOMVFP   , ONLY : LREFFP
 USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
@@ -275,7 +274,12 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
 !      Modified NOV 1999 by K. YESSAD:
 !       - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !         'nrlatx', 'nindlat' and 'rdllat' become useless.
-!    R. El Khatib : 00-01-28 Fix to enable in-line fullpos + any initialisation witout integration.
+!      R. El Khatib : 00-01-28 Fix to enable in-line fullpos + any initialisation witout integration.
+!      Modified by K. YESSAD : 00-08-21 relaxation of thin layer hypothesis.
+!    R. El Khatib : 00-0-31 NAFPOS initialization moved from SUAFPDS.
+!      Modified by D. Giard     : 00-09-12 cleaning old 923
+!      Modified by D. Giard     : 00-09-25 bugfix for 923-DM (NFAUX)
+!      Modified by D. Giard     : 00-10-25 Snow & Vegetation (NVCLIV=10,LVGSN)
 !     ------------------------------------------------------------------
 #endif
 
@@ -674,6 +678,7 @@ ELSE
       NVSF=10
       NVSG=3
     ENDIF
+    IF (LVGSN) NVCLIV=10
   ENDIF
 ENDIF
 
@@ -1100,6 +1105,10 @@ ELSE
   CALL ABOR1('SUDIM')
 ENDIF
 
+IF (LMESSP .AND. NCONF == 923) THEN
+  NFAUX=1
+ENDIF
+
 ! dimensioning of surface field array to include total ozone
 IF(LGPO3) NVDIAG=NVDIAG+1
 ! inclusion of ozone observations 
@@ -1199,6 +1208,9 @@ IF (LSOLV.AND.NCONF /= 923) THEN
     IF(.NOT.LSOLV .OR. .NOT.LNEIGE ) THEN
       CALL ABOR1('SUDIM: LSNV INCONSISTENT WITH LSOLV OR LNEIGE')
     ENDIF
+  ENDIF
+  IF (LVGSN.AND.(NVCLIV < 10)) THEN
+    CALL ABOR1('SUDIM: LVGSN INCONSISTENT WITH NVCLIV  ')
   ENDIF
 ENDIF
 IF (NTSSG > 0.AND..NOT.LMCC01)THEN
@@ -1526,6 +1538,11 @@ IF(LNHDYN) THEN
 ELSE
   NPROMNH=1
 ENDIF
+IF(LVERCOR) THEN
+  NPROMVC=NPROMA
+ELSE
+  NPROMVC=1
+ENDIF
 NDLSM=NDLSUR-1
 !     RESTORE THE NAMELIST WILL "NPROMA=NPROMB"
 IF(LLAEQB)NPROMB=NPROMA
@@ -1538,11 +1555,11 @@ WRITE(UNIT=NULOUT,FMT='('' NDGL  ='',I6,'' NDGNH ='',I6,&
         &'' NDLUX ='',I6,/,&
         &'' NPROMA='',I6,'' NPROMP='',I6,'' NPROMM='',I6,&
         &'' NPROME='',I6,'' NPROMV='',I6,'' NPROMNH='',I6,/,&
-        &'' NPROMB='',I6,'' NPROMC='',I6 &
+        &'' NPROMB='',I6,'' NPROMC='',I6,'' NPROMVC='',I6 &
  &)')&
  &NDGL  ,NDGNH ,NDGSUR,NDGSA ,NDGEN ,NDLON ,NDSUR1,NDLSUR,NDLSM,&
  &NDGUN ,NDGUX ,NDLUN ,NDLUX ,NPROMA,NPROMP,NPROMM,NPROME,NPROMV,&
- &NPROMNH,NPROMB,NPROMC
+ &NPROMNH,NPROMB,NPROMC,NPROMVC
 
 !     define global variables
 
@@ -1734,8 +1751,7 @@ ENDIF
 NFPXLEV=MAX(NFP3P,NFP3H,NFP3TH,NFP3PV,NFP3S,NFLEVG)
 NFPPHYB=NFPPHY+NFPCFU+NFPXFU
 CALL SUFPDIM(NFPGT1,NFPAUXB,NFPSPA,NFPSPD,NFPSPB,NFPGT0B,NFPDYNB,&
-            &NFPAVEC,NFPBVEC,NFPASCA,NFPBSCA,NFPLEI,NFPLED,&
-            &NFPXLEV)
+            &NFPLEI,NFPLED,NAFPOS,NFPXLEV)
 
 IF (.NOT.LFPOS) THEN
 ! ****   TEMPORARY FIX *****
@@ -1748,16 +1764,12 @@ IF (.NOT.LFPOS) THEN
 ENDIF
 
 WRITE(UNIT=NULOUT,FMT='('' FULL-POS DIMENSIONING'')')
-WRITE(UNIT=NULOUT,FMT='('' NFPGT1 = '',I4 &
-     &,'' NFPAUXB = '',I4,'' NFPSPA = '',I4,'' NFPSPD = '',I4 &
-     &,'' NFPSPB = '',I4,'' NFPGT0B = '',I4,'' NFPDYNB = '',I4 &
-     &,'' NFPPHYB= '',I4)')&
-   &NFPGT1,NFPAUXB,NFPSPA,NFPSPD,NFPSPB,NFPGT0B,NFPDYNB,NFPPHYB
-WRITE(UNIT=NULOUT,FMT='('' NFPAVEC = '',I4 &
-     &,'' NFPBVEC = '',I4,'' NFPASCA = '',I4 &
-     &,'' NFPBSCA = '',I4,'' NFPLEI = '',I4,'' NFPLED = '',I4,&
-      &'' NFPXLEV = '',I4)')&
-   &NFPAVEC,NFPBVEC,NFPASCA,NFPBSCA,NFPLEI,NFPLED,NFPXLEV
+WRITE(UNIT=NULOUT,FMT='('' NFPGT1  = '',I4,'' NFPAUXB = '',I4,&
+    &'' NFPSPA  = '',I4,'' NFPSPD  = '',I4,'' NFPSPB  = '',I4,&
+    &'' NFPGT0B = '',I4,'' NFPDYNB = '',I4,'' NFPPHYB = '',I4,&
+    &'' NFPLEI  = '',I4,'' NFPLED  = '',I4,'' NAFPOS  = '',I4,'' NFPXLEV = '',&
+    &I4)') NFPGT1,NFPAUXB,NFPSPA,NFPSPD,NFPSPB,NFPGT0B,NFPDYNB,NFPPHYB,NFPLEI,&
+    &NFPLED,NAFPOS,NFPXLEV
 
 !     ------------------------------------------------------------------
 !*       5. Initialize grid point array dimensioning.

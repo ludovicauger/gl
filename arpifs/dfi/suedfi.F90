@@ -57,6 +57,7 @@ USE YOMVAR   , ONLY : LJCDFI
 !     D. Giard     : 98-08-27 Set-up through command line
 !     D. Giard     : 99-07-20 Set-up through command line for 4d-var
 !     D. Giard     : 99-10-22 Dolph window (from P. Gauthier)
+!     D. Giard     : 00-07-11 NSTOP reset to 0 in EDFI2 for finalisation
 !     Y. Tremolet  : 00-03-20 Removed test on NEINI (pb if LJCDFI)
 !     ------------------------------------------------------------------
 #endif
@@ -234,9 +235,8 @@ IF (NEDFI == 6) THEN
     ID= INT(NSTDFI*RTDFI)
   ENDIF
   WRITE(NULOUT,'('' FILTERED FIELDS VALID AT INITIAL DATE +'',I6,''s'')') ID
-  IF (.NOT.(LBIAS .OR. LINCR .OR. NCONF/100 == 1)) THEN
-    NSTOP = 0
-    WRITE(UNIT=NULOUT,FMT='('' NSTOP RESET TO 0 !!'')')
+  IF (NCONF/100 /= 1) THEN
+    WRITE(UNIT=NULOUT,FMT='('' NSTOP RESET TO 0, UNLESS HARDLY ANY DELAY'')')
   ENDIF
 ENDIF
 IF (NEDFI == 7)WRITE(NULOUT,'('' BACKWARD+FORWARD DFI FOR INITIAL FIELDS'')')
@@ -325,14 +325,6 @@ IF (NEDFI == 0.AND. NSTDFIA /= NSTDFI)&
   &WRITE(NULOUT,'('' ADIAB. WEIGHTS :'',/,(10E11.3E2))')&
   &(HWOPFA(J),J=1,2*NSTDFIA+1)
 WRITE(NULOUT,'('' '')')
-
-WRITE(NULOUT,'('' At the end of SUEDFI '')')
-WRITE(NULOUT,*)'NEINI=',NEINI,'LBIAS=',LBIAS,'LINCR=',LINCR,'LJCDFI=',LJCDFI
-WRITE(NULOUT,*)'NTPDFI=',NTPDFI,'NORDFI=',NORDFI,'NEDFI=',NEDFI,&
-              &'NSTDFI=',NSTDFI,'NSTDFIA=',NSTDFIA
-WRITE(NULOUT,*)'TAUS=',TAUS,'TAUP=',TAUP,'TAUC=',TAUC,&
-              &'RTDFI=',RTDFI,'RTDFIA=',RTDFIA
-WRITE(NULOUT,*)'LRECURS=',LRECURS,'LADIFH=',LADIFH
 
 RETURN
 END SUBROUTINE SUEDFI

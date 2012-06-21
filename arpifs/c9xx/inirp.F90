@@ -7,6 +7,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSEFRE   ,NSPEC2   ,NSMAX
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
 USE YOMLAP   , ONLY : NSPINDX  ,NASN0
 USE PTRSPOR  , ONLY : XENM     ,XPDE
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *INIRP*
@@ -34,6 +35,7 @@ USE PTRSPOR  , ONLY : XENM     ,XPDE
 !     --------------
 !     D. Giard  99-07-21 impact of grid type
 !     D. Giard  99-11-17 new spectral transforms
+!     D. Giard  00-09-15 message passing
 
 #endif
 
@@ -46,13 +48,19 @@ INTEGER_M :: KPDG
 REAL_B :: PREL(KPDG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INDIC, J, JJ, JM, JN, JS
+INTEGER_M :: ID, INDIC, J, JJ, JM, JN, JS
 
 !     LOCAL REAL ARRAYS
 REAL_B :: ZXENM(NSPEC2), ZREL(NBDYSZ)
 REAL_B :: ZGRID
 
 !     ------------------------------------------------------------------
+
+IF (LMESSP) THEN
+  ID= 1
+ELSE
+  ID= 0
+ENDIF
 
 IF (LNEWORO3) THEN
 
@@ -76,7 +84,7 @@ IF (LNEWORO3 .OR. NDIAOR >= 1 ) THEN
   DO JJ=1,NDGL
     DO J=1,NLOEN(JJ)
       INDIC=INDIC+1
-      ZREL(J+NSTAGP(JJ))=PREL(INDIC)
+      ZREL(J+NSTAGP(JJ)-ID)=PREL(INDIC)
     ENDDO
   ENDDO
   

@@ -1,4 +1,4 @@
-SUBROUTINE INCFPEZO(KNFG,KNFL,KFIELDS,KIOGP,KIOBFGP,KBLIOGP,LDIO,&
+SUBROUTINE INCFPEZO(KNFG,KNFL,KFIELDS,&
                     &PGPBUF,KLENGPB,KSTAGPB,KSTAF,KPCKF,KEXPB,&
                     &PREALG,KNFD,KFLDOFF)
 
@@ -31,10 +31,6 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 !          KNFG     - number of fields to be extracted from buffer/work file
 !          KNFL     - number of extracted fields going to local processor
 !          KFIELDS  - total number of fields in buffer/work file
-!          KIOGP    - MIO file reference number
-!          KIOBFGP  - number of buffers for IO
-!          KBLIOGP  - buffer length for IO
-!          LDIO     - .TRUE. for real IO
 !          KLENGPB  - length of memory buffer
 !          KSTAGPB  - start adresses in memory buffer.
 !          KSTAF    - first field to be extracted
@@ -56,7 +52,7 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 
 !     EXTERNALS.
 !     ----------
-!      Calls SC2RDG, MIOBUFR, MIOSREC.
+!      Calls SC2RDGFP, SC2WRGFP, MIOBUFR, MIOSREC.
 
 !     REFERENCE.
 !     ----------
@@ -71,6 +67,7 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 !     MODIFICATIONS.
 !     --------------
 !       R. El Khatib 99-02-16 Symetry with EXTFPEZO
+!       R. Randriamampianina 00-11-02 remove all *IO*  
 !     -----------------------------------------------------------------
 #endif
 
@@ -78,9 +75,8 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 IMPLICIT NONE
 
 
-LOGICAL, INTENT(IN)  :: LDIO
 INTEGER_M, INTENT(IN)  :: KNFL, KNFG, KFIELDS, KSTAF
-INTEGER_M, INTENT(IN)  :: KIOGP, KIOBFGP, KBLIOGP, KPCKF, KEXPB
+INTEGER_M, INTENT(IN)  :: KPCKF, KEXPB
 INTEGER_M, INTENT(IN)  :: KLENGPB, KSTAGPB(NFPEBLKS)
 INTEGER_M, INTENT(IN)  :: KFLDOFF(NPROC), KNFD(NPROC)
 REAL_B,    INTENT(IN)  :: PREALG(NFPEG,KNFL)
@@ -105,8 +101,8 @@ REAL_B :: ZDUM
 
 
 INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
+#include "sc2rdgfp.h"
+#include "sc2wrgfp.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
@@ -139,12 +135,7 @@ ENDIF
 !*       2. INFORMATION ON WORKFILE
 !           -----------------------
 
-IF(LDIO) THEN
-  IREADS=0
-  CALL MIOBUFR(KIOGP,KIOBFGP,ZDUM,ZDUM,KBLIOGP)
-  CALL MIOSREC(KIOGP,IREADS,0,NFPEBLKS,0,0)
-ENDIF
-
+!  removed
 
 !*       3. COPY FROM FIELD FORMAT TO LOCAL NFPROMEL FORMAT
 !           ------------------------------------------------
@@ -159,8 +150,8 @@ DO JEL=1,NFPEL,NFPROMEL
 
   IF (KFIELDS /= KNFG) THEN
 !         Read the fields that will not be overwritten
-    CALL SC2RDG(NFPROMEL,IEBLK,KFIELDS,KIOGP,ISTBLK,PGPBUF,&
-     &KLENGPB,KSTAGPB(IEBLK),1,LDIO,IST,IEND,KPCKF,KEXPB,ZEFP)
+    CALL SC2RDGFP(NFPROMEL,IEBLK,KFIELDS,ISTBLK,PGPBUF,&
+     &KLENGPB,KSTAGPB(IEBLK),1,IST,IEND,KPCKF,KEXPB,ZEFP)
   ENDIF
 
   DO JFLD=1,KNFG
@@ -170,8 +161,8 @@ DO JEL=1,NFPEL,NFPROMEL
     ENDDO
   ENDDO
 
-  CALL SC2WRG(NFPROMEL,IEBLK,KFIELDS,KIOGP,ISTBLK,PGPBUF,&
-   &KLENGPB,KSTAGPB(IEBLK),1,LDIO,IST,IEND,KPCKF,KEXPB,ZEFP)
+  CALL SC2WRGFP(NFPROMEL,IEBLK,KFIELDS,ISTBLK,PGPBUF,&
+   &KLENGPB,KSTAGPB(IEBLK),1,IST,IEND,KPCKF,KEXPB,ZEFP)
 
 ENDDO
 

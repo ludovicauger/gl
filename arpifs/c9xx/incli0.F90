@@ -3,15 +3,11 @@ SUBROUTINE INCLI0
 
 #include "tsmbkind.h"
 
-USE PARCLI   , ONLY : JPNAV
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : LELAM
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
 USE YOMPHY   , ONLY : LSOLV
-USE YOMMCC   , ONLY : N923     ,LMCC11   ,LMCC12   ,LMCC13   ,&
-           &LMCC13M  ,LMCC14   ,LMCC15   ,LMCC16   ,LMCC17   ,&
-           &LMCC18   ,LMCC19   ,LMCC20   ,LN923
+USE YOMMCC   , ONLY : N923     ,LMCC12   ,LMCC19   ,LN923
 USE YOMGEM   , ONLY : NSTAGP   ,RSTRET
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMCST   , ONLY : RPI
@@ -20,14 +16,6 @@ USE YOMCLA   , ONLY : NPNPP    ,NFLIS    ,NLISSR   ,FACZ0    ,&
            &HDIM     ,HMIN     ,XINCOC   ,QPOWER   ,QCONST   ,&
            &LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,&
            &LNEWORO3 ,FENVA    ,FENVP    ,NDIAOR
-USE YOMCLB   , ONLY : NPNPPB
-USE YOMCLC   , ONLY : NPNPPC
-USE YOMCLS   , ONLY : NPNPPS   ,NUVERS   ,XPCRIT
-USE YOMCLT   , ONLY : NPNPPT
-USE YOMCLP   , ONLY : NPNPPP
-USE YOMCLO   , ONLY : NPNPPO
-USE YOMCLR   , ONLY : NPNPPR
-USE YOMCLW   , ONLY : NPNPPW
 USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
            &NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
            &ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
@@ -56,18 +44,8 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !     ----------
 
 !      ALCLIA
-!      INCLIA , EINCLIA , INCLIE
 !      INCLIB , EINCLIB
-!      INCLIC
-!      INCLICM
-!      INCLIS
-!      INCLIT
-!      INCLIP
-!      INCLIO
-!      INCLIR
-!      INCLIS , INCLIS2
-!      INRESS2
-!      INCLIW
+!      INCLIR , EINCLIR
 !      INTER0 , EINTER0
 !      INCLI1 , EINCLI1
 !      INCLI2 , EINCLI2
@@ -112,6 +90,9 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      D. Giard     : 99-07-21 controls for modified envelope
 !      S. Kertesz   : 99-12-16 (E)INCLI7
 !      R. El Khatib : 00-06-29 Remove old conf. 923
+!      D. Giard     : 00-09-12 Restore INCLIR, further cleanings
+!                              Suppress spectral ozone coefficients 
+!                     00-09-15 Message passing
 
 #endif
 
@@ -120,21 +101,13 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDINT, IPINT, IX, J
+INTEGER_M :: ID, IDINT, IPINT, IX, J
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCV, ZEPS, ZLATN, ZLATS, ZLONE, ZLONW, ZX
 
 
 #include "namcla.h"
-#include "namclb.h"
-#include "namclc.h"
-#include "namcls.h"
-#include "namclt.h"
-#include "namclp.h"
-#include "namclo.h"
-#include "namclr.h"
-#include "namclw.h"
 #include "namcli.h"
 
 !     ------------------------------------------------------------------
@@ -142,6 +115,14 @@ REAL_B :: ZCV, ZEPS, ZLATN, ZLATS, ZLONE, ZLONW, ZX
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+!        1.0 Check message passing options
+
+IF ( LMESSP .AND. NPROC > 1 ) CALL ABOR1(' ONLY ONE PROC. FOR 923 !')
+IF (LMESSP) THEN
+  ID= 1
+ELSE
+  ID= 0
+ENDIF
 
 !        1.1 Set implicit default values
 
@@ -204,42 +185,6 @@ FENVA   = 0._JPRB
 !  NDIAOR : 0 none, 1 simple, 2 expensive 
 NDIAOR  = 0
 
-!*** Set values for *COMMON* *YOMCLB*
-!  NPNPPB: Size of the box for interpolation (odd, at least RSTRET*JPLAT/NDGL)
-NPNPPB = 1
-
-!*** Set values for *COMMON* *YOMCLC*
-!  NPNPPC: Size of the box for interpolation (odd, at least RSTRET*JPLHS/NDGL)
-NPNPPC = 7
-
-!*** Set values for *COMMON* *YOMCLS*
-!  NPNPPS: Size of the box for interpolation (odd, at least RSTRET*JPLAT/NDGL)
-NPNPPS = 3
-!  XPCRIT: Pressure above which there is not information in the analysis
-XPCRIT = _ZERO_
-!  NUVERS: Number of the version used
-NUVERS = 1
-
-!*** Set values for *COMMON* *YOMCLT*
-!  NPNPPT: Size of the box for interpolation (odd, at least RSTRET*JPLAT/NDGL)
-NPNPPT = 7
-
-!*** Set values for *COMMON* *YOMCLP*
-!  NPNPPP: Size of the box for interpolation (odd, at least RSTRET*JPLAT/NDGL)
-NPNPPP = 11
-
-!*** Set values for *COMMON* *YOMCLO*
-!  NPNPPO: Size of the box for interpolation (odd, at least RSTRET*JPLAT/NDGL)
-NPNPPO = 7
-
-!*** Set values for *COMMON* *YOMCLR*
-!  NPNPPR: Size of the box for interpolation (odd, at least RSTRET*JPLAT/NDGL)
-NPNPPR = 1
-
-!*** Set values for *COMMON* *YOMCLW*
-!  NPNPPW: Size of the box for interpolation (odd, at least RSTRET*JPLAT/NDGL)
-NPNPPW = 3
-
 !*** Set values for *COMMON* *YOMCLI* 
 !  NPINT  : size of the interpolation box ; >= minimum computed by (E)INTER0
 !  LIEEE  : if ieee format is used
@@ -276,314 +221,241 @@ SWR=0.02_JPRB
 NSLICE=1
 IF (.NOT.LSOLV) SVEG = 0._JPRB
 
-!        1.2 Modify default values according to LECMWF and YOMMCC
-
-
-!*** Old 923 - YOMCLA
-IF (LMCC11.AND. (.NOT.LECMWF)) THEN
-  IF (LELAM) THEN
-    CALL EINTER0(2*JPNAV,JPNAV,NPNPP)
-  ELSE
-    CALL INTER0(NDGL,NDLON,JPNAV,2*JPNAV,RSTRET,NPNPP)
-    IF (ABS(RSTRET-_ONE_) > ZEPS) THEN
-      FENVN=1.414_JPRB
-      FACE=6._JPRB
-    ENDIF
-  ENDIF
-ENDIF
+!        1.2 Modify default values according to YOMMCC
 
 !*** New 923 - YOMCLI
-IF (LN923.OR. LMCC12) THEN
-  IF (LMCC12) THEN
-    LIEEE =.TRUE.
-    NDATX =  2
-    NDATY = 64
-  ELSEIF (N923  ==  1) THEN
-    LIEEE =.TRUE.
-    NDATX = 8640
-    NDATY = 4320
-  ELSEIF (N923  ==  2) THEN
-    IF (LSOLV) THEN
-      LIEEE =.TRUE.
-      NDATX = 360
-      NDATY = 180
-    ELSE
-      LIEEE =.FALSE.
-      NDATX = 432
-      NDATY = 216
-    ENDIF
-  ELSEIF (N923  ==  3) THEN
-    LIEEE =.TRUE.
-    NDATX = 432
-    NDATY = 216
-  ELSEIF (N923  ==  4) THEN
+IF (LMCC12) THEN
+  LIEEE =.TRUE.
+  NDATX =  2
+  NDATY = 64
+ELSEIF (LMCC19) THEN
+  LIEEE =.FALSE.
+  NDATX = 64
+  NDATY = 32
+ELSEIF (N923  ==  1) THEN
+  LIEEE =.TRUE.
+  NDATX = 8640
+  NDATY = 4320
+ELSEIF (N923  ==  2) THEN
+  IF (LSOLV) THEN
     LIEEE =.TRUE.
     NDATX = 360
     NDATY = 180
-  ELSEIF (N923  ==  6) THEN
-    LIEEE =.TRUE.
-    NDATX = 240
-    NDATY = 120
+  ELSE
+    LIEEE =.FALSE.
+    NDATX = 432
+    NDATY = 216
   ENDIF
+ELSEIF (N923  ==  3) THEN
+  LIEEE =.TRUE.
+  NDATX = 432
+  NDATY = 216
+ELSEIF (N923  ==  4) THEN
+  LIEEE =.TRUE.
+  NDATX = 360
+  NDATY = 180
+ELSEIF (N923  ==  6) THEN
+  LIEEE =.TRUE.
+  NDATX = 240
+  NDATY = 120
+ENDIF
+NGLOBX = NDATX
+NGLOBY = NDATY
+EDLON = 360._JPRB/REAL(NDATX,JPRB)
+EDLAT = 180._JPRB/REAL(NDATY,JPRB)
+IF (LELAM) THEN
+  CALL EINTER0(NGLOBX,NGLOBY,NPINT)
+ELSE
+  CALL INTER0(NDGL,NDLON,NGLOBY,NGLOBX,RSTRET,NPINT)
+ENDIF
+IF (N923  ==  5) THEN
+  LGLOBE=.FALSE.
+  LIEEE =.TRUE.
+  NPINT = 1
+  NDATX = 860
+  NDATY = 420
+  ELONSW = -25.0_JPRB
+  ELATSW =  30.0_JPRB
+  EDLON = 0.1_JPRB
+  EDLAT = 0.1_JPRB
+  ELONNE = ELONSW + EDLON*NDATX
+  ELATNE = ELATSW + EDLAT*NDATY
+  NGLOBX = NINT(360._JPRB/EDLON)
+  NGLOBY = NINT(180._JPRB/EDLAT)
+ENDIF
+
+!        1.3 Read namelists and modify YOMCLI accordingly
+
+CALL POSNAM(NULNAM,'NAMCLI')
+READ(NULNAM,NAMCLI)
+
+!*** Miscellaneous
+STR=MAX(_ZERO_,STR)
+SWR=MAX(_ZERO_,MIN(_ONE_,SWR))
+
+!*** Resolution
+NDATX= MAX(NDATX,1)
+NDATY= MAX(NDATY,1)
+!  Global dataset (described by NDAT-X/Y)
+IF (LGLOBE) THEN
   NGLOBX = NDATX
   NGLOBY = NDATY
   EDLON = 360._JPRB/REAL(NDATX,JPRB)
   EDLAT = 180._JPRB/REAL(NDATY,JPRB)
-  IF (LELAM) THEN
-    CALL EINTER0(NGLOBX,NGLOBY,NPINT)
-  ELSE
-    CALL INTER0(NDGL,NDLON,NGLOBY,NGLOBX,RSTRET,NPINT)
-  ENDIF
-  IF (N923  ==  5) THEN
-    LGLOBE=.FALSE.
-    LIEEE =.TRUE.
-    NPINT = 1
-    NDATX = 860
-    NDATY = 420
-    ELONSW = -25.0_JPRB
-    ELATSW =  30.0_JPRB
-    EDLON = 0.1_JPRB
-    EDLAT = 0.1_JPRB
-    ELONNE = ELONSW + EDLON*NDATX
-    ELATNE = ELATSW + EDLAT*NDATY
-    NGLOBX = NINT(360._JPRB/EDLON)
-    NGLOBY = NINT(180._JPRB/EDLAT)
-  ENDIF
-ENDIF
-
-!        1.3 Read namelists (old 923)
-
-IF(LMCC11)THEN
-  CALL POSNAM(NULNAM,'NAMCLA')
-  READ(NULNAM,NAMCLA)
-  WRITE (UNIT=NULOUT,FMT='('' COMMON YOMCLA''/&
-   &'' NPNPP'',I3,'' FACZ0'',F6.3,'' FENVN'',F6.3,&
-   &'' FENVS'',F6.3,'' FACE'',F6.3,'' NFLIS'',I2/&
-   &'' LNEWORO '',L2,'' QMAX '',F6.1,'' QMIN'',F6.1,'' HDIM''&
-   &,F6.2,'' HMIN'',F6.0/&
-   &'' COMMON YOMCL2''/'' LNORO '',L2,'' XINCOC '',F8.3/&
-   &'' COMMON YOMCL3''/'' LNEWORO2 '',L2,'' QPOWER '',F6.3,&
-   &'' QCONST '',F6.3/&
-   &'' COMMON YEMFIT''/'' LKEYF '',L2/&
-   &'' COMMON YOMCL4''/'' LNLSM '',L2)')&
-   &NPNPP,FACZ0,FENVN,FENVS,FACE,NFLIS &
-   &,LNEWORO,QMAX,QMIN,HDIM,HMIN,LNORO,XINCOC &
-   &,LNEWORO2,QPOWER,QCONST &
-   &,LKEYF,LNLSM
-ENDIF
-IF(LMCC13)THEN
-  CALL POSNAM(NULNAM,'NAMCLC')
-  READ(NULNAM,NAMCLC)
-  WRITE (UNIT=NULOUT,FMT='('' COMMON YOMCLC''/'' NPNPP'',I3)')NPNPPC
-ENDIF
-IF(LMCC14.OR.LMCC15)THEN
-  CALL POSNAM(NULNAM,'NAMCLS')
-  READ(NULNAM,NAMCLS)
-  WRITE (UNIT=NULOUT,FMT='('' COMMON YOMCLS''/&
-   &'' NPNPPS'',I3,'' XPCRIT'',F10.0,'' NUVERS'',I2)')&
-   &NPNPPS,XPCRIT,NUVERS
-ENDIF
-IF(LMCC16)THEN
-  CALL POSNAM(NULNAM,'NAMCLT')
-  READ(NULNAM,NAMCLT)
-  WRITE (UNIT=NULOUT,FMT='('' COMMON YOMCLT''/'' NPNPP'',I3)')NPNPPT
-ENDIF
-IF(LMCC17)THEN
-  CALL POSNAM(NULNAM,'NAMCLP')
-  READ(NULNAM,NAMCLP)
-  WRITE (UNIT=NULOUT,FMT='('' COMMON YOMCLP''/'' NPNPP'',I3)')NPNPPP
-ENDIF
-IF(LMCC18)THEN
-  CALL POSNAM(NULNAM,'NAMCLO')
-  READ(NULNAM,NAMCLO)
-  WRITE (UNIT=NULOUT,FMT='('' COMMON YOMCLO''/'' NPNPO'',I3)')NPNPPO
-ENDIF
-IF(LMCC19)THEN
-  CALL POSNAM(NULNAM,'NAMCLR')
-  READ(NULNAM,NAMCLR)
-  WRITE (UNIT=NULOUT,FMT='('' COMMON YOMCLR''/'' NPNPR'',I3)')NPNPPR
-ENDIF
-IF(LMCC20)THEN
-  CALL POSNAM(NULNAM,'NAMCLW')
-  READ(NULNAM,NAMCLW)
-  WRITE (UNIT=NULOUT,FMT='('' COMMON YOMCLW''/'' NPNPPW'',I3)')NPNPPW
-ENDIF
-
-!        1.4 Read namelists (new 923) and modify YOMCLI accordingly
-
-IF (LN923.OR. LMCC12) THEN
-
-  CALL POSNAM(NULNAM,'NAMCLI')
-  READ(NULNAM,NAMCLI)
-
-!*** Miscellaneous
-  STR=MAX(_ZERO_,STR)
-  SWR=MAX(_ZERO_,MIN(_ONE_,SWR))
-
-!*** Resolution
-  NDATX= MAX(NDATX,1)
-  NDATY= MAX(NDATY,1)
-!  Global dataset (described by NDAT-X/Y)
-  IF (LGLOBE) THEN
-    NGLOBX = NDATX
-    NGLOBY = NDATY
-    EDLON = 360._JPRB/REAL(NDATX,JPRB)
-    EDLAT = 180._JPRB/REAL(NDATY,JPRB)
-    ELONSW =   _ZERO_
-    ELATSW = -90._JPRB
-    ELONNE = 360._JPRB
-    ELATNE =  90._JPRB
+  ELONSW =   _ZERO_
+  ELATSW = -90._JPRB
+  ELONNE = 360._JPRB
+  ELATNE =  90._JPRB
 !  Local dataset (described by NDAT-X/Y, ELON-SW/NE, ELAT-SW/NE)
-  ELSE
-    EDLON = (ELONNE-ELONSW)/REAL(NDATX,JPRB)
-    EDLAT = (ELATNE-ELATSW)/REAL(NDATY,JPRB)
-    IF (EDLON <= ZEPS .OR. EDLAT <= ZEPS)&
-     &CALL ABOR1(' PROBLEM WITH LOCAL DATASET CORNERS')
-    IF (EDLON >= 360._JPRB .AND. EDLAT >= 180._JPRB)&
-     &CALL ABOR1(' GLOBAL DATASET DECLARED AS LOCAL ?')
-    NGLOBX = NINT(360._JPRB/EDLON)
-    NGLOBY = NINT(180._JPRB/EDLAT)
-  ENDIF
+ELSE
+  EDLON = (ELONNE-ELONSW)/REAL(NDATX,JPRB)
+  EDLAT = (ELATNE-ELATSW)/REAL(NDATY,JPRB)
+  IF (EDLON <= ZEPS .OR. EDLAT <= ZEPS)&
+   &CALL ABOR1(' PROBLEM WITH LOCAL DATASET CORNERS')
+  IF (EDLON >= 360._JPRB .AND. EDLAT >= 180._JPRB)&
+   &CALL ABOR1(' GLOBAL DATASET DECLARED AS LOCAL ?')
+  NGLOBX = NINT(360._JPRB/EDLON)
+  NGLOBY = NINT(180._JPRB/EDLAT)
+ENDIF
 
 !*** Interpolation box
-  IF (N923 == 5 .OR. N923 == 7) THEN
+IF (N923 == 5 .OR. N923 == 7) THEN
 ! Control in parts 5 or 7
-    NPINT = MIN(2,MAX(1,NPINT))
-  ELSE
-! Size for parts 1, 2, 3, 4, 6
+  NPINT = MIN(2,MAX(1,NPINT))
+ELSE
+! Size for parts 1, 2, 3, 4, 6 and old options B and R
 !  Minimum size, as a function of model geometry and data resolution
-    IPINT = 1
-    IF (LELAM) THEN
-      CALL EINTER0(NGLOBX,NGLOBY,IPINT)
-    ELSE
-      CALL INTER0(NDGL,NDLON,NGLOBY,NGLOBX,RSTRET,IPINT)
-    ENDIF
-!  Control (NPINT must be odd and at least IPINT)
-    NPINT = (NPINT/2)*2+1
-    NPINT = MAX(IPINT,NPINT)
+  IPINT = 1
+  IF (LELAM) THEN
+    CALL EINTER0(NGLOBX,NGLOBY,IPINT)
+  ELSE
+    CALL INTER0(NDGL,NDLON,NGLOBY,NGLOBX,RSTRET,IPINT)
   ENDIF
+!  Control (NPINT must be odd and at least IPINT)
+  NPINT = (NPINT/2)*2+1
+  NPINT = MAX(IPINT,NPINT)
+ENDIF
 
 !*** Control of boundaries
 !  ALADIN
-  IF (LELAM .AND. .NOT.LGLOBE) THEN
-    IDINT= NPINT/2
-    ZCV = 180._JPRB/RPI
+IF (LELAM .AND. .NOT.LGLOBE) THEN
+  IDINT= NPINT/2
+  ZCV = 180._JPRB/RPI
 !  Latitude boundary
-    ZLATN = _ZERO_
-    ZLATS = RPI
-    DO J=NDLUN,NDLUX
-      ZLATN = MAX(ZLATN,(GELAT(J+NSTAGP(NDGUX))))
-      ZLATS = MIN(ZLATS,(GELAT(J+NSTAGP(NDGUN))))
-    ENDDO
-    ZLATN = ZLATN*ZCV + (IDINT+1)*EDLAT
-    ZLATS = ZLATS*ZCV - (IDINT+1)*EDLAT
-    IF (N923 == 5 .OR. N923 == 7) THEN
-      IF (ELATSW  >=  ZLATN) THEN
-        WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
-         &'' ELATSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELATSW,ZLATN
-        RETURN
-      ENDIF
-      IF (ELATNE  <=  ZLATS) THEN
-        WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
-         &'' ELATNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELATNE,ZLATS
-        RETURN
-      ENDIF
-    ELSE
-      IF (ELATSW  >  ZLATS) THEN
-        WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
-         &'' ELATSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELATSW,ZLATS
-        CALL ABOR1('INCLI0')
-      ENDIF
-      IF (ELATNE  <  ZLATN) THEN
-        WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
-         &'' ELATNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELATNE,ZLATN
-        CALL ABOR1('INCLI0')
-      ENDIF
+  ZLATN = _ZERO_
+  ZLATS = RPI
+  DO J=NDLUN,NDLUX
+    ZLATN = MAX(ZLATN, GELAT(J+NSTAGP(NDGUX)-ID) )
+    ZLATS = MIN(ZLATS, GELAT(J+NSTAGP(NDGUN)-ID) )
+  ENDDO
+  ZLATN = ZLATN*ZCV + (IDINT+1)*EDLAT
+  ZLATS = ZLATS*ZCV - (IDINT+1)*EDLAT
+  IF (N923 == 5 .OR. N923 == 7) THEN
+    IF (ELATSW  >=  ZLATN) THEN
+      WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
+       &'' ELATSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELATSW,ZLATN
+      RETURN
     ENDIF
+    IF (ELATNE  <=  ZLATS) THEN
+      WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
+       &'' ELATNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELATNE,ZLATS
+      RETURN
+    ENDIF
+  ELSE
+    IF (ELATSW  >  ZLATS) THEN
+      WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
+       &'' ELATSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELATSW,ZLATS
+      CALL ABOR1('INCLI0')
+    ENDIF
+    IF (ELATNE  <  ZLATN) THEN
+      WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
+       &'' ELATNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELATNE,ZLATN
+      CALL ABOR1('INCLI0')
+    ENDIF
+  ENDIF
 !  Longitude boundary
-    ZX = _ONE_/MAX(ZEPS, SIN(RPI-MAX(ABS(ZLATN),ABS(ZLATS))/ZCV))
-    IX = MIN(NGLOBX/4,INT(ZX))
-    ZLONW = GELAM(    1+NSTAGP(NDGUX))*ZCV
-    ZLONE = GELAM(NDLUX+NSTAGP(NDGUX))*ZCV
-    ZLONW = ZLONW-(_ONE_-SIGN(_ONE_,180._JPRB-ZLONW))*180._JPRB
-    ZLONE = ZLONE-(_ONE_-SIGN(_ONE_,180._JPRB-ZLONE))*180._JPRB
-    ZLONW = ZLONW - (IX+IDINT)*EDLON
-    ZLONE = ZLONE + (IX+IDINT)*EDLON
-    IF (N923 == 5 .OR. N923 == 7) THEN
-      IF (ELONSW  >=  ZLONE) THEN
-        WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
-         &'' ELONSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELONSW,ZLONE
-        RETURN
-      ENDIF
-      IF (ELONNE  <=  ZLONW) THEN
-        WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
-         &'' ELONNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELONNE,ZLONW
-        RETURN
-      ENDIF
-    ELSE
-      IF (ELONSW  >  ZLONW) THEN
-        WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
-         &'' ELONSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELONSW,ZLONW
-        CALL ABOR1('INCLI0')
-      ENDIF
-      IF (ELONNE  <  ZLONE) THEN
-        WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
-         &'' ELONNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELONNE,ZLONE
-        CALL ABOR1('INCLI0')
-      ENDIF
+  ZX = _ONE_/MAX(ZEPS, SIN(RPI-MAX(ABS(ZLATN),ABS(ZLATS))/ZCV))
+  IX = MIN(NGLOBX/4,INT(ZX))
+  ZLONW = GELAM(    1+NSTAGP(NDGUX)-ID)*ZCV
+  ZLONE = GELAM(NDLUX+NSTAGP(NDGUX)-ID)*ZCV
+  ZLONW = ZLONW-(_ONE_-SIGN(_ONE_,180._JPRB-ZLONW))*180._JPRB
+  ZLONE = ZLONE-(_ONE_-SIGN(_ONE_,180._JPRB-ZLONE))*180._JPRB
+  ZLONW = ZLONW - (IX+IDINT)*EDLON
+  ZLONE = ZLONE + (IX+IDINT)*EDLON
+  IF (N923 == 5 .OR. N923 == 7) THEN
+    IF (ELONSW  >=  ZLONE) THEN
+      WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
+       &'' ELONSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELONSW,ZLONE
+      RETURN
     ENDIF
-  ENDIF
-!  ARPEGE
-  IF (.NOT.LELAM .AND. .NOT.LGLOBE .AND. N923 /= 5 .AND. N923 /= 7) THEN
-    CALL ABOR1(' GLOBAL DATASETS REQUIRED')
-  ENDIF
-
-!*** Listing
-!  Dataset description
-  WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLI''/&
-   &'' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,&
-   &'' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,&
-   &'' SVEG ='',F5.2,'' SFCZ0 ='',F5.2,&
-   &'' STR ='',F3.0,''K  SWR ='',F3.2,&
-   &'' NSLICE ='',I4)')&
-   &LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,SVEG,SFCZ0,STR,SWR,&
-   &NSLICE
-  IF (.NOT.LGLOBE) THEN
-    WRITE(UNIT=NULOUT,FMT='(&
-     &'' ELATSW (dg)='',F8.2,'' ELONSW (dg)='',F8.2,&
-     &'' ELATNE (dg)='',F8.2,'' ELONNE (dg)='',F8.2,&
-     &'' NGLOBX='',I5,'' NGLOBY='',I5)')&
-     &ELATSW,ELONSW,ELATNE,ELONNE,NGLOBX,NGLOBY
-  ENDIF
-!  Topography description (if required)
-  IF (N923 == 1) THEN
-    IF (ABS(RSTRET-_ONE_) > ZEPS .AND. .NOT.LELAM) THEN
-      FENVN=1.414_JPRB
-      FACE=6._JPRB
+    IF (ELONNE  <=  ZLONW) THEN
+      WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
+       &'' ELONNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELONNE,ZLONW
+      RETURN
     ENDIF
-    CALL POSNAM(NULNAM,'NAMCLA')
-    READ(NULNAM,NAMCLA)
-    WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLA''/&
-     &'' NPNPP'',I3,'' FACZ0'',F6.3,'' FENVN'',F6.3,&
-     &'' FENVS'',F6.3,'' FACE'',F6.3,'' NFLIS'',I2/&
-     &'' LNORO '',L2,'' LNLSM '',L2,'' XINCOC '',F8.3/&
-     &'' LNEWORO '',L2,'' QMAX '',F6.1,'' QMIN'',F6.1,&
-     &'' HDIM'',F6.2,'' HMIN'',F6.0/&
-     &'' LNEWORO2 '',L2,'' QPOWER '',F6.3,'' QCONST '',F6.3/&
-     &'' LNEWORO3 '',L2,'' FENVA '',F6.3,'' FENVP '',F6.3/&
-     &'' NDIAOR'',I2,'' LKEYF '',L2//)')&
-     &NPNPP,FACZ0,FENVN,FENVS,FACE,NFLIS,LNORO,LNLSM,XINCOC,&
-     &LNEWORO,QMAX,QMIN,HDIM,HMIN,LNEWORO2,QPOWER,QCONST,&
-     &LNEWORO3,FENVA,FENVP,NDIAOR,LKEYF
-    IF (LNEWORO3 .AND. (FENVN+FENVS) <= ZEPS) THEN
-      CALL ABOR1(' MODIFIED ENVELOPE REQUIRES AN ENVELOPE !')
+  ELSE
+    IF (ELONSW  >  ZLONW) THEN
+      WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
+       &'' ELONSW ='',F8.2,'' >'',F8.2,'' (dg)'')') ELONSW,ZLONW
+      CALL ABOR1('INCLI0')
+    ENDIF
+    IF (ELONNE  <  ZLONE) THEN
+      WRITE(UNIT=NULOUT,FMT='(''BAD POSITION OF DATASET :'',&
+       &'' ELONNE ='',F8.2,'' <'',F8.2,'' (dg)'')') ELONNE,ZLONE
+      CALL ABOR1('INCLI0')
     ENDIF
   ENDIF
 ENDIF
+!  ARPEGE
+IF (.NOT.LELAM .AND. .NOT.LGLOBE .AND. N923 /= 5 .AND. N923 /= 7) THEN
+  CALL ABOR1(' GLOBAL DATASETS REQUIRED')
+ENDIF
 
-!*       1.5   MEMORY ALLOCATION
+!*** Listing
+!  Dataset description
+WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLI''/&
+ &'' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,&
+ &'' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,&
+ &'' SVEG ='',F5.2,'' SFCZ0 ='',F5.2,&
+ &'' STR ='',F3.0,''K  SWR ='',F3.2,&
+ &'' NSLICE ='',I4)')&
+ &LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,SVEG,SFCZ0,STR,SWR,&
+ &NSLICE
+IF (.NOT.LGLOBE) THEN
+  WRITE(UNIT=NULOUT,FMT='(&
+   &'' ELATSW (dg)='',F8.2,'' ELONSW (dg)='',F8.2,&
+   &'' ELATNE (dg)='',F8.2,'' ELONNE (dg)='',F8.2,&
+   &'' NGLOBX='',I5,'' NGLOBY='',I5)')&
+   &ELATSW,ELONSW,ELATNE,ELONNE,NGLOBX,NGLOBY
+ENDIF
+!  Topography description (if required)
+IF (N923 == 1) THEN
+  IF (ABS(RSTRET-_ONE_) > ZEPS .AND. .NOT.LELAM) THEN
+    FENVN=1.414_JPRB
+    FACE=6._JPRB
+  ENDIF
+  CALL POSNAM(NULNAM,'NAMCLA')
+  READ(NULNAM,NAMCLA)
+  WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLA''/&
+   &'' FACZ0'',F6.3,'' FENVN'',F6.3,'' FENVS'',F6.3,&
+   &'' FACE'',F6.3,'' NFLIS'',I2,'' NLISSR'',I2/&
+   &'' LNORO '',L2,'' LNLSM '',L2,'' XINCOC '',F8.3/&
+   &'' LNEWORO '',L2,'' QMAX '',F6.1,'' QMIN'',F6.1,&
+   &'' HDIM'',F6.2,'' HMIN'',F6.0/&
+   &'' LNEWORO2 '',L2,'' QPOWER '',F6.3,'' QCONST '',F6.3/&
+   &'' LNEWORO3 '',L2,'' FENVA '',F6.3,'' FENVP '',F6.3/&
+   &'' NDIAOR'',I2,'' LKEYF '',L2//)')&
+   &FACZ0,FENVN,FENVS,FACE,NFLIS,NLISSR,LNORO,LNLSM,XINCOC,&
+   &LNEWORO,QMAX,QMIN,HDIM,HMIN,LNEWORO2,QPOWER,QCONST,&
+   &LNEWORO3,FENVA,FENVP,NDIAOR,LKEYF
+  IF (LNEWORO3 .AND. (FENVN+FENVS) <= ZEPS) THEN
+    CALL ABOR1(' MODIFIED ENVELOPE REQUIRES AN ENVELOPE !')
+  ENDIF
+ENDIF
 
-IF ( LMCC11.OR. (LN923.AND.N923 == 1) .OR. LMCC12 ) THEN
+!*       1.4   MEMORY ALLOCATION
+
+IF ( LN923 .AND. N923 == 1 ) THEN
   CALL ALCLIA
 ENDIF
 
@@ -655,8 +527,23 @@ IF (LN923) THEN
 !*       2.2   OLD C923
 
 ELSE
-
-  CALL ABOR1('SORRY : NO MORE OLD CONF. 923 !')
+!  OZONE PARAMETERIZATION
+  IF (LMCC12) THEN
+    IF (LELAM) THEN
+      CALL EINCLIB
+    ELSE
+      CALL INCLIB
+    ENDIF
+!  AEROSOLS
+  ELSE IF (LMCC19) THEN
+    IF (LELAM) THEN
+      CALL EINCLIR
+    ELSE
+      CALL INCLIR
+    ENDIF
+  ELSE
+    CALL ABOR1('SORRY : NO MORE OLD CONF. 923 !')
+  ENDIF
 
 ENDIF
 

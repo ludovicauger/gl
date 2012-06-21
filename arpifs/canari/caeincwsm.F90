@@ -7,6 +7,7 @@ SUBROUTINE CAEINCWSM
 !****                                    et d'humidite
 !****                 F.Taillefer 02/98 Utilisation GPPBUF
 !****              R. El Khatib : 99-12-28 remove poles rows
+!    R. El Khatib : 00-11-03 Optional communications in extgpf
 !****--------------------------------------------------------------------------
 !  BUT : ECRITURE DES INCREMENTS PRECEDENTS DE CONTENU EN EAU DU SOL
 !  ---   
@@ -28,7 +29,7 @@ SUBROUTINE CAEINCWSM
 USE YOMDIM   , ONLY : NDGL     ,NDLON
 USE YOMLUN   , ONLY : NULOUT
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT0   , ONLY : CNMEXP
+USE YOMCT0   , ONLY : CNMEXP   ,NPROC
 USE YOMOP    , ONLY : CNMCA
 USE YOMDPHY  , ONLY : NGP      ,NVCAN
 USE YOMGPPB  , ONLY : GPPBUF
@@ -51,6 +52,8 @@ INTEGER_M :: IARI, IARP, IBUF, IFLD, ILEC, IND, IREP, ISBA, IUNIT, J, JD
 !     LOCAL REAL SCALARS
 REAL_B :: RDAY
 
+LOGICAL :: LLCOM
+INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 #include "fcttim.h"
 
@@ -109,7 +112,10 @@ CALL FANDAR(IREP,IUNIT,IDATEF)
 
 !*    3.1.  extraction des champs necessaires du buffer general
 
-CALL EXTGPF(IFLD,GPPBUF,NFLDPTP,IBUF,ZREAL)
+LLCOM=.FALSE.
+IDIMG=NGPTOTG
+INFL=5
+CALL EXTGPF(IFLD,GPPBUF,NFLDPTP,IBUF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
 
 !*    3.2.  boucle sur les reseaux
 

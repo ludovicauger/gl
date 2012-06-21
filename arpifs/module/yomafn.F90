@@ -2,115 +2,106 @@ MODULE YOMAFN
 
 #include "tsmbkind.h"
 
-USE PARFPOS
+USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU,&
+           &JPOSCFU, JPOSXFU
+USE FULLPOS_TYPES, ONLY : fullpos_descriptor
 
 
 IMPLICIT NONE
 
 SAVE
 
-!     ------------------------------------------------------------
+!     -----------------------------------------------
 
-!*                                    Fields descriptors
-!-----------------------------------------------------------------
-!          !  ARPEGE/ALADIN !  ECMWF   ! Number of  ! Number of  !
-!          !  Fields names  ! gribcode ! GP bits in ! SP bits in !
-!          !                !          !   FULLPOS  !   FULLPOS  !
-!          !                !          !   outputs  !   outputs  !
-!          !                !          !            !            !
-!-----------------------------------------------------------------
-!    3D    ! CNAM3DS,C1NAM3 ! MNAM3DS  !   NBIT3DS  !   NCSP3DS  !
-! dynamic  ! CNAM3DS,C1NAM3 ! MNAM3DS  !   NBIT3DS  !   NCSP3DS  !
-!-----------------------------------------------------------------
-!    2D    ! CNAM2DS,C1NAM2 ! MNAM2DS  !   NBIT2DS  !   NCSP2DS  !
-! dynamic  ! CNAM2DS,C1NAM2 ! MNAM2DS  !   NBIT2DS  !   NCSP2DS  !
-!-----------------------------------------------------------------
-!          ! CNAMPDS,C1NAMP ! MNAMPDS  !   NBITPDS  !            !
-! physical ! CNAMPDS,C1NAMP ! MNAMPDS  !   NBITPDS  !            !
-!-----------------------------------------------------------------
-!   CFU    ! CNAMCDS,C1NAMC ! MNAMCDS  !   NBITCDS  !            !
-! fluxes   ! CNAMCDS,C1NAMC ! MNAMCDS  !   NBITCDS  !            !
-!-----------------------------------------------------------------
-!   XFU    ! CNAMXDS,C1NAMX ! MNAMXDS  !   NBITXDS  !            !
-! fluxes   ! CNAMXDS,C1NAMX ! MNAMXDS  !   NBITXDS  !            !
-!-----------------------------------------------------------------
+!*                Fields descriptors
+!----------------------------------------------------
+!          !  ARPEGE/ALADIN !  ECMWF   ! Number of  !
+!          !  Fields names  ! gribcode ! GP bits in !
+!          !                !          !   FULLPOS  !
+!          !                !          !   outputs  !
+!          !                !          !            !
+!----------------------------------------------------
+!          ! CNAMPDS,C1NAMP ! MNAMPDS  !   NBITPDS  !
+! physical ! CNAMPDS,C1NAMP ! MNAMPDS  !   NBITPDS  !
+!----------------------------------------------------
+!   CFU    ! CNAMCDS,C1NAMC ! MNAMCDS  !   NBITCDS  !
+! fluxes   ! CNAMCDS,C1NAMC ! MNAMCDS  !   NBITCDS  !
+!----------------------------------------------------
+!   XFU    ! CNAMXDS,C1NAMX ! MNAMXDS  !   NBITXDS  !
+! fluxes   ! CNAMXDS,C1NAMX ! MNAMXDS  !   NBITXDS  !
+!----------------------------------------------------
+
+!  All fields for dynamics : 
+
+TYPE(fullpos_descriptor) :: TFP_DYNDS(JPOSDYN)
 
 
-!     3D dynamic :
+!  Individual 3D dynamic :
 
-CHARACTER*12 CNAM3DS(JPOS3DF)
-CHARACTER*(12*JPOS3DF) C1NAM3
-INTEGER_M :: NBIT3DS(JPOS3DF),NCSP3DS(JPOS3DF),MNAM3DS(JPOS3DF)
-
-CHARACTER*12 CNZ    ; INTEGER :: NBZ   ,NSZ    !Geopotential
-CHARACTER*12 CNT    ; INTEGER :: NBT   ,NST    !Temperature
-CHARACTER*12 CNU    ; INTEGER :: NBU   ,NSU    !U-momentum
-CHARACTER*12 CNV    ; INTEGER :: NBV   ,NSV    !V-momentum
-CHARACTER*12 CNQ    ; INTEGER :: NBQ   ,NSQ    !Specific Humidity
-CHARACTER*12 CNR    ; INTEGER :: NBR   ,NSR    !Relative Humidity
-CHARACTER*12 CNVV   ; INTEGER :: NBS   ,NSS    !atmospheric solid water
-CHARACTER*12 CNVOR  ; INTEGER :: NBVV  ,NSVV   !Vertical velocity
-CHARACTER*12 CNDIV  ; INTEGER :: NBVOR ,NSVOR  !Vorticity
-CHARACTER*12 CNPSI  ; INTEGER :: NBDIV ,NSDIV  !Divergence
-CHARACTER*12 CNKHI  ; INTEGER :: NBTH  ,NSTH   !Potential temperature
-CHARACTER*12 CNW    ; INTEGER :: NBPSI ,NSPSI  !Potential velocity
-CHARACTER*12 CNS    ; INTEGER :: NBKHI ,NSKHI  !Stream function
-CHARACTER*12 CNTH   ; INTEGER :: NBW   ,NSW    !atmospheric liquid water
-CHARACTER*12 CNTPW  ; INTEGER :: NBTPW ,NSTPW  !theta'w
-CHARACTER*12 CNCLF  ; INTEGER :: NBCLF ,NSCLF  !cloud fraction
-CHARACTER*12 CNO3MX ; INTEGER :: NBO3MX,NSO3MX !ozone mixing ratio
-CHARACTER*12 CNWND  ; INTEGER :: NBWND ,NSWND  !Wind velocity
-CHARACTER*12 CNETH  ; INTEGER :: NBETH ,NSETH  !Equivalent potential temperature
-CHARACTER*12 CNABS  ; INTEGER :: NBABS ,NSABS  !Absolute Vorticity
-CHARACTER*12 CNSTD  ; INTEGER :: NBSTD ,NSSTD  !Stretching Deformation
-CHARACTER*12 CNPV   ; INTEGER :: NBSHD ,NSSHD  !Shearing Deformation
-CHARACTER*12 CNWPV  ; INTEGER :: NBPV  ,NSPV   !Potential Vorticity
-CHARACTER*12 CNSHD  ; INTEGER :: NBWPV ,NSWPV  !Wet Potential Vorticity
-CHARACTER*12 CNP    ; INTEGER :: NBP   ,NSP    !Pressure
-CHARACTER*12 CNPD   ; INTEGER :: NBPD  ,NSPD   !Pressure departure (NH)
-CHARACTER*12 CNVD   ; INTEGER :: NBVD  ,NSVD   !Vertical Divergence (NH)
-CHARACTER*12 CNVW   ; INTEGER :: NBVW  ,NSVW   !true vertical velocity w (NH)
-CHARACTER*12 CNMG   ; INTEGER :: NBMG  ,NSMG   !Montgomery geopotential
-CHARACTER*12 CNUA1  ; INTEGER :: NBUA1 ,NSUA1  !Free upper air field nr 1
-CHARACTER*12 CNUA2  ; INTEGER :: NBUA2 ,NSUA2  !Free upper air field nr 2
-CHARACTER*12 CNUA3  ; INTEGER :: NBUA3 ,NSUA3  !Free upper air field nr 3
-CHARACTER*12 CNUA4  ; INTEGER :: NBUA4 ,NSUA4  !Free upper air field nr 4
-CHARACTER*12 CNUA5  ; INTEGER :: NBUA5 ,NSUA5  !Free upper air field nr 5
-CHARACTER*12 CNUA6  ; INTEGER :: NBUA6 ,NSUA6  !Free upper air field nr 6
-CHARACTER*12 CNUA7  ; INTEGER :: NBUA7 ,NSUA7  !Free upper air field nr 7
-CHARACTER*12 CNUA8  ; INTEGER :: NBUA8 ,NSUA8  !Free upper air field nr 8
-CHARACTER*12 CNUA9  ; INTEGER :: NBUA9 ,NSUA9  !Free upper air field nr 9
-CHARACTER*12 CNUA10 ; INTEGER :: NBUA10,NSUA10 !Free upper air field nr 10
-CHARACTER*12 CNUA11 ; INTEGER :: NBUA11,NSUA11 !Free upper air field nr 11
-CHARACTER*12 CNUA12 ; INTEGER :: NBUA12,NSUA12 !Free upper air field nr 12
-CHARACTER*12 CNUA13 ; INTEGER :: NBUA13,NSUA13 !Free upper air field nr 13
-CHARACTER*12 CNUA14 ; INTEGER :: NBUA14,NSUA14 !Free upper air field nr 14
-CHARACTER*12 CNUA15 ; INTEGER :: NBUA15,NSUA15 !Free upper air field nr 15
-CHARACTER*12 CNUA16 ; INTEGER :: NBUA16,NSUA16 !Free upper air field nr 16
-CHARACTER*12 CNSCVA(JPOSSCVA)
-INTEGER_M :: NBSCVA(JPOSSCVA),NSSCVA(JPOSSCVA)      !Passive scalars
+TYPE(fullpos_descriptor) :: TFP_Z     !Geopotential
+TYPE(fullpos_descriptor) :: TFP_T     !Temperature
+TYPE(fullpos_descriptor) :: TFP_U     !U-momentum
+TYPE(fullpos_descriptor) :: TFP_V     !V-momentum
+TYPE(fullpos_descriptor) :: TFP_Q     !Specific Humidity
+TYPE(fullpos_descriptor) :: TFP_HU    !Relative Humidity
+TYPE(fullpos_descriptor) :: TFP_VV    !Vertical velocity
+TYPE(fullpos_descriptor) :: TFP_VOR   !Vorticity
+TYPE(fullpos_descriptor) :: TFP_DIV   !Divergence
+TYPE(fullpos_descriptor) :: TFP_PSI   !Velocity potential
+TYPE(fullpos_descriptor) :: TFP_KHI   !Stream function
+TYPE(fullpos_descriptor) :: TFP_W     !atmospheric liquid water
+TYPE(fullpos_descriptor) :: TFP_S     !atmospheric solid water
+TYPE(fullpos_descriptor) :: TFP_TH    !Potential temperature
+TYPE(fullpos_descriptor) :: TFP_THPW  !wet bulb potential temperature
+TYPE(fullpos_descriptor) :: TFP_CLF   !cloud fraction
+TYPE(fullpos_descriptor) :: TFP_O3MX  !ozone mixing ratio
+TYPE(fullpos_descriptor) :: TFP_WND   !Wind velocity
+TYPE(fullpos_descriptor) :: TFP_ETH   !Equivalent potential temperature
+TYPE(fullpos_descriptor) :: TFP_ABS   !Absolute Vorticity
+TYPE(fullpos_descriptor) :: TFP_STD   !Stretching Deformation
+TYPE(fullpos_descriptor) :: TFP_PV    !Potential Vorticity
+TYPE(fullpos_descriptor) :: TFP_SHD   !Shearing Deformation
+TYPE(fullpos_descriptor) :: TFP_P     !Pressure
+TYPE(fullpos_descriptor) :: TFP_MG    !Montgomery geopotential
+TYPE(fullpos_descriptor) :: TFP_PD    !Pressure departure (NH)
+TYPE(fullpos_descriptor) :: TFP_VD    !Vertical Divergence (NH)
+TYPE(fullpos_descriptor) :: TFP_VW    !true vertical velocity w (NH)
+TYPE(fullpos_descriptor) :: TFP_FUA(JPOSVX2)  !Free upper air fields
+TYPE(fullpos_descriptor) :: TFP_SCVA(JPOSSCVA) !Passive scalars
 
 
 
-!     2D dynamic :
+! Individual 2D dynamic :
 
-CHARACTER*16 CNAM2DS(JPOS2DF)
-CHARACTER*(16*JPOS2DF) C1NAM2
-INTEGER_M :: NBIT2DS(JPOS2DF),NCSP2DS(JPOS2DF),MNAM2DS(JPOS2DF)
-
-CHARACTER*16 CNSP   ; INTEGER :: NBSP  ,NSSP   !Surface pressure
-CHARACTER*16 CNMSL  ; INTEGER :: NBMSL ,NSMSL  !Mean sea level pressure
-CHARACTER*16 CNFIS  ; INTEGER :: NBFIS ,NSFIS  !Spectral Surface geopotential
-CHARACTER*16 CNGM   ; INTEGER :: NBGM  ,NSGM   !Map factor
-CHARACTER*16 CNFOL  ; INTEGER :: NBFOL ,NSFOL  !Tropopause Folding Indicator
-CHARACTER*16 CNSU1  ; INTEGER :: NBSU1 ,NSSU1  !Free surface field nr 1
-CHARACTER*16 CNSU2  ; INTEGER :: NBSU2 ,NSSU2  !Free surface field nr 2
-CHARACTER*16 CNSU3  ; INTEGER :: NBSU3 ,NSSU3  !Free surface field nr 3
-CHARACTER*16 CNSU4  ; INTEGER :: NBSU4 ,NSSU4  !Free surface field nr 4
-CHARACTER*16 CNSU5  ; INTEGER :: NBSU5 ,NSSU5  !Free surface field nr 5
-CHARACTER*16 CNWWS  ; INTEGER :: NBWWS ,NSWWS  !Surface vertical velocity (NH)
-CHARACTER*16 CNLNSP ; INTEGER :: NBLNSP,NSLNSP !Log of surface pressure
-
+TYPE(fullpos_descriptor) :: TFP_SP    !Surface pressure
+TYPE(fullpos_descriptor) :: TFP_MSL   !Mean sea level pressure
+TYPE(fullpos_descriptor) :: TFP_FIS   !Spectral Surface geopotential
+TYPE(fullpos_descriptor) :: TFP_GM    !Map factor
+TYPE(fullpos_descriptor) :: TFP_FOL   !Tropopause Folding Indicator
+TYPE(fullpos_descriptor) :: TFP_WWS   !Surface vertical velocity (NH)
+TYPE(fullpos_descriptor) :: TFP_LNSP  !Log of surface pressure
+TYPE(fullpos_descriptor) :: TFP_UCLS  !U cls
+TYPE(fullpos_descriptor) :: TFP_VCLS  !V cls
+TYPE(fullpos_descriptor) :: TFP_TCLS  !T cls
+TYPE(fullpos_descriptor) :: TFP_QCLS  !Q cls
+TYPE(fullpos_descriptor) :: TFP_RCLS  !HU cls
+TYPE(fullpos_descriptor) :: TFP_FCLS  !module of wind cls
+TYPE(fullpos_descriptor) :: TFP_TX    !maxi temperature
+TYPE(fullpos_descriptor) :: TFP_TN    !mini temperature
+TYPE(fullpos_descriptor) :: TFP_CAPE  !CAPE
+TYPE(fullpos_descriptor) :: TFP_CIEN  !CIEN
+TYPE(fullpos_descriptor) :: TFP_MOCO  !MOCON
+TYPE(fullpos_descriptor) :: TFP_TWV   !Total water vapour
+TYPE(fullpos_descriptor) :: TFP_UGST  !U gusts
+TYPE(fullpos_descriptor) :: TFP_VGST  !V gusts
+TYPE(fullpos_descriptor) :: TFP_FGST  !module of gusts
+TYPE(fullpos_descriptor) :: TFP_HCLP  !Height of the PBL
+TYPE(fullpos_descriptor) :: TFP_UJET  !ICAO jet U
+TYPE(fullpos_descriptor) :: TFP_VJET  !ICAO jet V
+TYPE(fullpos_descriptor) :: TFP_PJET  !ICAO jet pressure
+TYPE(fullpos_descriptor) :: TFP_TCAO  !ICAO tropopause temperature
+TYPE(fullpos_descriptor) :: TFP_PCAO  !ICAO tropopause pressure
+TYPE(fullpos_descriptor) :: TFP_FSU(JPOSFSU) !Free surface field
 
 
 !     Physics :
@@ -152,7 +143,9 @@ CHARACTER*16 CNZ0H   ; INTEGER :: NBZ0H   !Roughness length for heat (times g)
 CHARACTER*16 CNIC    ; INTEGER :: NBIC    !Interception content
 CHARACTER*16 CNALSN  ; INTEGER :: NBALSN  !Surface snow albedo
 CHARACTER*16 CNSNDE  ; INTEGER :: NBSNDE  !Surface snow density
-CHARACTER*16 CNBAAL  ; INTEGER :: NBBAAL  !Albedo of the bare surface
+CHARACTER*16 CNBAAL  ; INTEGER :: NBBAAL  !Albedo of the bare surface (old)
+CHARACTER*16 CNALS   ; INTEGER :: NBALS   !Albedo of bare ground
+CHARACTER*16 CNALV   ; INTEGER :: NBALV   !Albedo of vegetation
 CHARACTER*16 CNPSRHU ; INTEGER :: NBPSRHU !Surface relative moisture
 CHARACTER*16 CNPADOU ; INTEGER :: NBPADOU !U-component of vector anisotropy
 CHARACTER*16 CNPADOV ; INTEGER :: NBPADOV !V-component of vector anisotropy
@@ -351,7 +344,7 @@ CHARACTER*16 CNXTSR  ; INTEGER :: NBXTSR  !Top Solar radiation
 CHARACTER*16 CNXTTR  ; INTEGER :: NBXTTR  !Top Thermal radiation
 CHARACTER*16 CNXCAPE ; INTEGER :: NBXCAPE !CAPE out of the model
 CHARACTER*16 CNXMOCO ; INTEGER :: NBXMOCO !MOCON out of the model
-CHARACTER*16 CNXPBLG ; INTEGER :: NBXPBLG !Height (as a geopotential) of the PBL out of the model
+CHARACTER*16 CNXCLPH ; INTEGER :: NBXCLPH !Height (in meters) of the PBL out of the model
 CHARACTER*16 CNXGUST ; INTEGER :: NBXGUST !Gusts out of the model
 CHARACTER*16 CNXUGST ; INTEGER :: NBXUGST !U-momentum of gusts out of the model
 CHARACTER*16 CNXVGST ; INTEGER :: NBXVGST !V-momentum of gusts out of the model

@@ -63,7 +63,9 @@ SUBROUTINE EWRMLPPSM(CDCONF)
 !        Modified : 98-05-13 C. Fischer add SV writing if NCONF=601
 !        Modified : 98-03-31 R. El Khatib Replace ESPVDUV+ESPEREE/EREESPE by EVDUVGEO
 !        Modified : 98-09-10 C. Fischer: change name of passive tracers
-!        Modified : 00-07-11 D. Giard : temporary file 8 for finalisation
+!        Modified : 00-11-07 R. Randriamampianina Optional communications in extgpf
+!        Modified : 00-11-10 S. Ivatek-Sahdan change call EWRMLPPDM with call
+!                               WRMLPPADM, merge Aladin and Arpege subroutine
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -72,7 +74,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,NFTHER   ,&
             &NFPASS   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,&
             &LSPQ     ,LSPL     ,LSPI     ,NSEFRE
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
+USE YOMDPHY  , ONLY : NGPP     ,NVOC     ,NVSO     ,&
             &NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,&
             &NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,&
             &NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,&
@@ -81,11 +83,11 @@ USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NGPTOTG   ,NLOEN    ,NBDYSZ   ,NSTAGP
 USE YOMGC    , ONLY : GM
 USE YOMLAP   , ONLY : NSPINDX
-USE YOMCT0   , ONLY : NCONF    ,LIOGPP   ,LSPRT    ,LNHDYN   ,&
-            &LFBDAP   ,LMESSP   ,LCANARI  ,LRPLANE
+USE YOMCT0   , ONLY : NCONF    ,LSPRT    ,LNHDYN   ,&
+            &LFBDAP   ,LMESSP   ,LCANARI  ,LRPLANE, NPROC
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNGR    ,CFNHWF   ,&
-            &LINC     ,NLPATH   ,CFANS
+            &LINC     ,NLPATH
 USE YOMXFU   , ONLY : LXFU
 USE YOMCFU   , ONLY : LCUMFU
 USE YOMMCC   , ONLY : LMCC01
@@ -94,15 +96,14 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSV     ,SPSP     ,SPOR
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,TSTEP
-USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
-USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
-USE YOMPHY   , ONLY : LSOLV
+USE YOMGPPB  , ONLY : GPPBUF
+USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
+USE YOEPHY   , ONLY : LEPHYS
 USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
             &CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,&
             &CVARSF   ,CVCLIP   ,CVCLIV   ,CVDIAG   ,CCANRI   ,&
             &NFLDPTP
 USE YOMVAR   , ONLY : NSIM4D   ,LTWGRA   ,LTWLCZ
-USE YOMINI   , ONLY : LINITER
 
 
 IMPLICIT NONE
@@ -130,7 +131,9 @@ INTEGER_M :: IBF, ICHUNKS, IDMOPL, IEF, IFCAN, IFIELD,&
              &INIMES, IPTS, IPUILA, IREP, ISEC, ISPD, ISTRON, &
              &ISVD, JC, JCH, JGL, JJ, JLEV, JLON, JSE, &
              &JSP, JV, JVAR
-
+INTEGER_M :: INFL, IZVAL, INFD(NPROC), IFLDOFF(NPROC)
+!    LOCAL LOGICAL
+LOGICAL :: LLCOM
 
 #include "fcttim.h"
 INTERFACE
@@ -143,7 +146,7 @@ END INTERFACE
 !              ------------
 
 IF (LMESSP) THEN
-  CALL EWRMLPPDM(CDCONF)
+  CALL WRMLPPADM(CDCONF)
   RETURN
 ENDIF
 
@@ -192,15 +195,6 @@ ELSEIF (LTWLCZ) THEN
   INBARI = 0
   CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFSV,'UNKNOWN',&
    &.TRUE.,.TRUE.,INIMES,INBARP,INBARI,CNMCA)
-
-ELSEIF (LINITER) THEN
-
-  CLFNSH = CFANS
-  INBARP = NGPP + NFLEV * NS3D + NS2D
-  INIMES = 0
-  INBARI = 0
-  CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFNSH,'UNKNOWN',&
-   &.TRUE.,.TRUE., INIMES,INBARP,INBARI,CNMCA)
 
 ELSE
 
@@ -273,9 +267,9 @@ CALL FANDAR(IREP,NTRJSH,IDATEF)
 !*       2.    grid-point fields
 !              -----------------
 
-! GP fields are not written in a SV file
+! GP fields are not written in a SV file and in an adiabatic run
 
-IF (NCONF /= 601) THEN
+IF (NCONF /= 601 .AND. (LMPHYS.OR.LEPHYS)) THEN
 
 !*       2.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
 
@@ -294,9 +288,10 @@ IF (NCONF /= 601) THEN
     IBF=(JCH-1)*IFLDSCH+1
     IEF=MIN(JCH*IFLDSCH,IFIELDST)
     INF=IEF-IBF+1
-    CALL EXTGPF(INF,NGP,NIOGPP,NIOBFGP,NBLIOGP,LIOGPP,&
-     &GPPBUF,NLENGPPB,NSTAGPPB,NFLDPTP,IBF,&
-     &NPCKFGP,NEXPBGP,ZREAL)
+    LLCOM=.FALSE.
+    INFL=JPMAXFL
+    IZVAL=NGPTOTG
+    CALL EXTGPF(INF,GPPBUF,NFLDPTP,IBF,ZREAL,INFL,IZVAL,INFD,IFLDOFF,LLCOM)
 
 
 !*       2.2   WRITE PRONOSTIC GRID POINT FIELDS

@@ -43,8 +43,9 @@ USE YOMSCC   , ONLY : RMIND_TOV,   RFIND_TOV,&
                     & RMIND_SATOB, RFIND_SATOB,&
                     & RMIND_SATAM, RFIND_SATAM,    RMIND_GEO
 USE YOMCOCTP , ONLY : NSATEM,   NSSMI,    NGTHRB,   NGTHR1,&
-                    & NGTHR2,   NSATOB,   NSTB87,   NSCATT
+                    & NGTHR2,   NSATOB,   NSTB87,   NSCATT,   NSTMCD
 USE YOMVNMB  , ONLY : NVNUMB
+USE YOMOBS   , ONLY : LMFSCREEN
 
 IMPLICIT NONE
 
@@ -313,8 +314,48 @@ CALL NPUTDB('THINN',6,IRET,INFO,0)
 
 !     ------------------------------------------------------------------
 
+!        2.       THINNING OF ACTIVE SATEM/STMCD DATA
+!                 -------------------------------------
+
+!*          2.0   INFORM
+
+8 CONTINUE
+IF (LMFSCREEN) THEN
+
+  WRITE(NULOUT,'(''     THINN_7; THINNING SATEM/STMCD DATA '')')
+  WRITE(NULOUT,'(''     ALL SETS'')')
+
+!           2.1   INITIALIZE DB (GLOBAL; STMCD=86)
+
+  IRET = 0
+  CALL NGETDB('THINN',7,IRET,INFO,0,&
+               -1, KTSLOT, -1, -1, -1)
+  IF(IRET == 0) THEN
+    WRITE(NULOUT,'(''     NO STMCD REPORTS AVAILABLE '')')
+    GO TO 9
+  ELSE
+    WRITE(NULOUT,'(''     STMCD REPORTS FOUND: '',I10)') IRET
+  ENDIF
+  ILEN = IRET
+
+!*
+!           2.2   ENSURE A MINIMUM DISTANCE 50KM, THEN FINAL (250km) THINNING
+
+  CALL THINNER(ILEN,RMIND_TOV,'STMCD',NSATEM,NSTMCD,0,0)
+  CALL THINNER(ILEN,RFIND_TOV,'STMCD',NSATEM,NSTMCD,0,0)
+
+!           2.3   PUT THE DB AWAY
+
+  CALL NPUTDB('THINN',7,IRET,INFO,0)
+
+ENDIF
+
+
+!*
+!     ------------------------------------------------------------------
+
 !        7.       RETURN
 !                 ------
-8 CONTINUE
+9 CONTINUE
 RETURN
 END SUBROUTINE THINN

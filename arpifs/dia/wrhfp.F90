@@ -4,7 +4,7 @@ SUBROUTINE WRHFP(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LMESSP   ,NPROC
+USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB  ,NFPAUXB
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
 USE YOMFPC   , ONLY : CFPIDEN  ,NFPDOM   ,NFPGRIB  ,LFPNORM  ,&
@@ -18,7 +18,6 @@ USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPOP  , ONLY : CFPCA
 USE YOMMP    , ONLY : MYPROC ,NSTROUT
-USE YOMFPSC2 , ONLY : NFPROMAL ,NFPTBSRL
 USE YOMFPCT0 , ONLY : NFPCT0
 
 #ifdef DOC
@@ -70,6 +69,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !                   wrhfpsm/dm & wrsfpsm/dm
 !    R. El Khatib : change arg. to PREPACKA and GATHFLNM +Fix.
 !    R. El Khatib : 00-03-03 Fixes on IO handling for bogussing
+!    R. El Khatib : 00-11-02 Proper merge with extgpf
 !     ------------------------------------------------------------------
 #endif
 
@@ -102,6 +102,7 @@ CHARACTER*1,INTENT(IN) :: CDCONF
 !     LLOPEN : file to be opened
 !     LLCLOSE: file to be close
 !     LLBOGUS: "bogussing" active
+!     LLCOM  : included communications in extgpf, na !
 !     IBFA   : Absolute first field to be extracted
 !     IEFA   : Absolute last  field to be extracted
 !     INFG   : total number of fields in the current chunk
@@ -158,17 +159,17 @@ CHARACTER(LEN=8),ALLOCATABLE :: CLP(:)
 CHARACTER(LEN=12),ALLOCATABLE :: CLSUFF(:)
 INTEGER_M,  ALLOCATABLE :: ILEV(:), INBIT(:)
 
-INTEGER_M :: ISTAAUXB(NFPTBSRL)
+INTEGER_M :: IFLDPT(NFPAUXB)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBFA, ICHUNKS, IEFA, IFIELDST, IFLDSCH, INBARP,&
              &INFG, INFL, INIMES, IOFFL, IOUTPROC, IP, &
-             &IREP, ITAG, IZVAL, JCH, JD, JFLD, JKGLO, &
+             &IREP, ITAG, IZVAL, JCH, JD, JFLD, &
              &JROC, IDTIME, IFILE, ILEN, IERR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLLAST, LLOPEN, LLCLOSE, LLBOGUS, LLEXIST
-LOGICAL :: LLCOSP, LLDYN, LLIMST, LLFICP
+LOGICAL :: LLCOSP, LLDYN, LLIMST, LLFICP, LLCOM
 
 INTERFACE
 #include "extgpf.h"
@@ -189,6 +190,8 @@ IZVAL=0
 DO JD=1,NFPDOM
   IZVAL=IZVAL+ISIZPK(JD)
 ENDDO
+
+LLCOM=.TRUE.
 
 !     Maximum size of fields chunks : 
 IFLDSCH=NFPXFLD
@@ -229,20 +232,10 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
   IF    (LLDYN) THEN
     IF (CFPFMT == 'MODEL') THEN
-! temporaryly
-!mf The following is almost certainly wrong...
-      IF (LMESSP) THEN
-        DO JKGLO=1,NFPTBSRL
-          ISTAAUXB(JKGLO)=NFPROMAL*NFPAUXB*(JKGLO-1)
-        ENDDO
-        CALL EXTGPF (INFG,GAUXBUF,ISTAAUXB,IBFA,ZREAL)
-      ELSE
-        DO JKGLO=1,NFPTBSRL
-          ISTAAUXB(JKGLO)=NFPROMAL*NFPAUXB*(JKGLO-1)
-        ENDDO
-        CALL EXTGPF (INFG,GAUXBUF,ISTAAUXB,IBFA,ZREAL)
-      ENDIF
-! temporaryly ; next version will use a modified subroutine EXTGPF, usable for DM
+      DO JFLD=1,NFPAUXB
+        IFLDPT(JFLD)=JFLD
+      ENDDO
+      CALL EXTGPF(INFG,GAUXBUF,IFLDPT,IBFA,ZREAL,INFL,IZVAL,INFD,IFLDOFF,LLCOM)
     ELSE
       CALL EXTFPF(INFG,INFL,NFPDYNB,&
        &GDFPBUF,NLENDFPBL,NSTADFPB,IBFA,NPCKFFPD,&
@@ -471,7 +464,6 @@ ENDIF
 
 ENDDO CHUNKS_LOOP
 !     -----------------
-
 
 RETURN
 END SUBROUTINE WRHFP

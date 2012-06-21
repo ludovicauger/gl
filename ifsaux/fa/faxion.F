@@ -1,6 +1,7 @@
       SUBROUTINE FAXION ( PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX,
      S                    KNBITS, LDARPE, PEPSIL, PCHAMS, PECART,
-     S                    KECART, LDMLAM, KNOZPA, KSTROF )
+     S                    KECART, LDMLAM, KNOZPA, KSTROF, KTRONC,
+     S                    KXLOPA )
 #include "facom0.h"
 C****
 C        Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -25,6 +26,8 @@ C                LDMLAM (Entree) ==> Vrai si fichier aladin
 C    (Tableau)   KNOZPA (Entree) ==> Nombre d'onde zonal maxi par parallele;
 C                                    (du pole nord vers l'equateur seulement)
 C                KSTROF (Entree) ==> Sous-troncature non compactee EFFECTIVE (coef. spectraux)
+C                KTRONC (Entree) ==> Troncature (NS pour Aladin)
+C                KXLOPA (Entree) ==> Nombre maximum de longitudes par cercle de latitudes
 C
 C     Modifications
 C     -------------
@@ -35,12 +38,20 @@ C    -Le critere a minimiser est mis sous la forme de fonctions
 C    -Pour le cas LDARPE=.TRUE., utilisation des memes gardes-fous
 C     que dans CODEGA.
 C
+C  Septem. 2000, D. Paradis, SCEM/TTI/DEV:
+C
+C    -Ajustement de la puissance Dolby pour des nb d'onde (JN)
+C     uniquement inferieurs a MIN(MTRONC(),(NXLOPA()-1)/3): on
+C     s'affranchit de l'influence des grands nb d'onde sur des
+C     grilles lineaires pour le choix du Dolby.
+C
 #include "precision.h"
 C
 #include "facomp.h"
 #include "facom1.h"
 C
       INTEGER KPUISS, KDIMNC, KLCHAM, KNBITS, KECART, KSTROF
+      INTEGER KTRONC, KXLOPA
 C
       INTEGER KNOZPA (JPXIND)
 C
@@ -49,9 +60,9 @@ C
 C
       LOGICAL LDARPE, LDMLAM
 C
-      INTEGER JN, JIND, ISCALE, ITRONC, J, INDICE, IPUISX, IOFF, IM
+      INTEGER JN, JIND, ISCALE, J, INDICE, IPUISX, IOFF, IM
       INTEGER INDLAP, IRAPOR, IPUISR, IMLIM, IEXP, IMANT, IPUIS2, ISCALX
-      INTEGER IZZZZZ, IDEB, IFIN
+      INTEGER IZZZZZ, IDEB, IFIN, ITRDOL, ILCHADO
 C
       REAL (KIND=JPDBLR) ZREFER, ZDIFFR, ZCOMPA, ZAUXI1, ZAUXI2, ZS
       REAL (KIND=JPDBLR) ZYPR, ZYP0, ZCRITR, ZCRIT0, ZCOEFF, ZEPSIL
@@ -130,19 +141,26 @@ C
 C
       ENDIF
 C
-      IF (LDMLAM) THEN
-        ITRONC=KNOZPA(1)
+C  Calcul de la borne superieure de la plage des nb d'onde
+C  servant pour l'ajustement du Dolby (borne inferieure=KSTROF)
+C  valable uniquement dans le cas Arpege pour ne pas prendre
+C  en compte les coeff spectraux relatifs aux nb d'onde non
+C  quadratiques (grille lineaire).
+C
+      IF (LDARPE.AND..NOT.LDMLAM) THEN
+          ITRDOL = MIN ( KTRONC , (KXLOPA-1)/3 )
+          ILCHADO = (ITRDOL+1)**2
       ENDIF
 C
       IF (KPUISS.EQ.0) THEN
 C
         IF (LDMLAM) THEN 
-          DO 1010 JN=0,ITRONC
+          DO 1010 JN=0,KTRONC
           DO 1010 JIND=KNOZPA(2*JN+3),KNOZPA(2*JN+4)
           PCHAMS(JIND)=ZCRIT0(JIND)
  1010     CONTINUE
         ELSE
-          DO 101 J=KDIMNC+1,KLCHAM
+          DO 101 J=KDIMNC+1,ILCHADO
           PCHAMS(J)=ZCRIT0(J)
   101     CONTINUE
         ENDIF
@@ -163,7 +181,7 @@ C     par ZCOEFF par une multiplication par XLAP2D(J,IPUISX,1-INDICE).
 C     Il y aurait gain en calcul, mais reference memoire supplementaire.
 C
           IF (LDMLAM) THEN
-            DO 1020 JN=1,ITRONC
+            DO 1020 JN=1,KTRONC
             DO 1020 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
             IOFF=JIND-KNOZPA(2*JN+3)
             IM=IOFF/4 
@@ -172,7 +190,7 @@ C
             PCHAMS(JIND)=ZCRITR(JIND)
  1020       CONTINUE
           ELSE
-            DO 102 J=KDIMNC+1,KLCHAM
+            DO 102 J=KDIMNC+1,ILCHADO
             ZCOEFF=XLAP2D(J,IPUISX,INDICE)
             PCHAMS(J)=ZCRITR(J)
   102       CONTINUE
@@ -184,7 +202,7 @@ C
           IF (IPUISX.EQ.2*IPUIS2) THEN
 C
             IF (LDMLAM) THEN
-              DO 1030 JN=1,ITRONC
+              DO 1030 JN=1,KTRONC
               DO 1030 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
               IOFF=JIND-KNOZPA(2*JN+3)
               IM=IOFF/4 
@@ -193,7 +211,7 @@ C
               PCHAMS(JIND)=ZCRITR(JIND)
  1030         CONTINUE
             ELSE
-              DO 103 J=KDIMNC+1,KLCHAM
+              DO 103 J=KDIMNC+1,ILCHADO
               ZCOEFF=XLAP2D(J,IPUIS2,INDICE)**2
               PCHAMS(J)=ZCRITR(J)
   103         CONTINUE
@@ -202,7 +220,7 @@ C
           ELSE
 C
           IF (LDMLAM) THEN
-             DO 1040 JN=1,ITRONC
+             DO 1040 JN=1,KTRONC
              DO 1040 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
               IOFF=JIND-KNOZPA(2*JN+3)
               IM=IOFF/4 
@@ -212,7 +230,7 @@ C
               PCHAMS(JIND)=ZCRITR(JIND)
  1040         CONTINUE
           ELSE
-              DO 104 J=KDIMNC+1,KLCHAM
+              DO 104 J=KDIMNC+1,ILCHADO
               ZCOEFF=XLAP2D(J,JPUILA,INDICE)
      S             *XLAP2D(J,IPUISX-JPUILA,INDICE)
               PCHAMS(J)=ZCRITR(J)
@@ -228,7 +246,7 @@ C
           IF (IPUISX.EQ.IRAPOR*IPUISR) THEN
 C
             IF (LDMLAM) THEN
-              DO 1050 JN=1,ITRONC
+              DO 1050 JN=1,KTRONC
               DO 1050 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
               IOFF=JIND-KNOZPA(2*JN+3)
               IM=IOFF/4 
@@ -237,7 +255,7 @@ C
               PCHAMS(JIND)=ZCRITR(JIND)
  1050         CONTINUE
             ELSE
-              DO 105 J=KDIMNC+1,KLCHAM
+              DO 105 J=KDIMNC+1,ILCHADO
               ZCOEFF=XLAP2D(J,IPUISR,INDICE)**IRAPOR
               PCHAMS(J)=ZCRITR(J)
   105         CONTINUE
@@ -246,7 +264,7 @@ C
           ELSE
 C
            IF (LDMLAM) THEN
-              DO 1060 JN=1,ITRONC
+              DO 1060 JN=1,KTRONC
               DO 1060 JIND=KNOZPA(2*JN+3)+4,KNOZPA(2*JN+4)
               IOFF=JIND-KNOZPA(2*JN+3)
               IM=IOFF/4 
@@ -256,7 +274,7 @@ C
               PCHAMS(JIND)=ZCRITR(JIND)
  1060         CONTINUE
            ELSE
-              DO 106 J=KDIMNC+1,KLCHAM
+              DO 106 J=KDIMNC+1,ILCHADO
               ZCOEFF=XLAP2D(J,JPUILA,INDICE)**(IRAPOR-1)
      S            *XLAP2D(J,IPUISX-JPUILA*(IRAPOR-1),INDICE)
               PCHAMS(J)=ZCRITR(J)
@@ -271,7 +289,7 @@ C
 C
       IF (LDMLAM) THEN
         PECART=-1.
-        DO 1070 JN=1,ITRONC
+        DO 1070 JN=1,KTRONC
         IMLIM=KSTROF-JN
         IDEB=MAX(KNOZPA(2*JN+3)+4,KNOZPA(2*JN+3)+4*(IMLIM)+4)
         IFIN=KNOZPA(2*JN+4)
@@ -284,13 +302,14 @@ C
 C
  1070   CONTINUE
       ELSE
-        KECART=KDIMNC+ISAMAX (KLCHAM-KDIMNC,PCHAMS(KDIMNC+1),1)
+        KECART=KDIMNC+ISAMAX (ILCHADO-KDIMNC,PCHAMS(KDIMNC+1),1)
         PECART=ABS (PCHAMS(KECART))
       ENDIF
 C
       IF (LFAMOP) THEN
         PRINT *,'FAXION: KPUISS=', KPUISS,', KDIMNC=',KDIMNC,
-     S          ', KLCHAM=', KLCHAM, ', PMIN=', PMIN, ', PMAX=', PMAX
+     S          ', KLCHAM=', KLCHAM, ', ITRDOL=', ITRDOL, ', ILCHADO=',
+     S          ILCHADO, ', PMIN=', PMIN, ', PMAX=', PMAX
         PRINT *,'FAXION: PECART=', PECART, ', KECART=', KECART
         PRINT *,'FAXION: PCHAME/PCHAMS=', PCHAME(KECART), PCHAMS(KECART)
       ENDIF

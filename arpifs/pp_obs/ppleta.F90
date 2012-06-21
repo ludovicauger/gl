@@ -1,18 +1,17 @@
-SUBROUTINE PPLETA(KPROMA,KSTART,KPROF,KOPLEV,PXLEV,PSPT0,PPRES,&
-                  &PLNPRES,KLOSP,PPH)
+SUBROUTINE PPLETA(KPROMA,KST,KND,KLEV,KOPLEV,PXLEV,PVAH,PVBH,PS,&
+ &PRESF,PRESHB,PRESHT)
 
 
 #include "tsmbkind.h"
 
-USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
-
 #ifdef DOC
 
-!**** *PPLETA*  - COMPUTE THE PRESSURES OF POST-PROCESSING ETA LEVELS
+!**** *PPLETA*  - FULL-POS upper air pressure post-processing from eta system
 
 !     PURPOSE.
 !     --------
-!        COMPUTE THE PRESSURES OF POST-PROCESSING ETA LEVELS
+!        To compute upper air pressures from a given vertical hybrid system 
+!         and the surface pressure.
 
 !**   INTERFACE.
 !     ----------
@@ -20,23 +19,21 @@ USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!             KPROMA      : horizontal dimension.                     (INPUT)
-!             KSTART      : start of work.                            (INPUT)
-!             KPROF       : depth of work.                            (INPUT)
-!             KOPLEV      : number of output eta levels               (INPUT)
-!             PXLEV       : output eta levels                         (INPUT)
-!             PSPT0       : surface pressure                          (INPUT)
-!             PPRES       : pressures of the ETA levels               (OUTPUT)
-!             PLNPRES     : Ln-pressures of the ETA levels            (OUTPUT)
-!             KLOSP       : =0 if PSPT0 is in Ln ; =1 otherwise       (INPUT)
-!             PPH         : pressures of the ETA half levels          (OUTPUT)
-!                           (.,.,0) : top half level
-!                           (.,.,1) : bottom half level
+!        KPROMA  : horizontal dimension
+!        KST     : start of work
+!        KND     : depth of work
+!        KLEV    : total number of levels in eta system     
+!        KOPLEV  : numer of levels among all eta system
+!        PXLEV   : indexes of output levels (as a real array)
+!        PVAH    : function *A*                       
+!        PVBH    : function *B*                       
+!        PS      : output surface pressure
+!        PRESF   : full level pressures
+!        PRESHB  : true half level pressures (on bottom full levels) 
+!        PRESHT  : pseudo - half level pressures (on top full levels) 
 
-
-!       IMPLICIT ARGUMENTS
-!       ------------------
-!             YOMFPG
+!        IMPLICIT ARGUMENTS
+!        ------------------
 
 !     METHOD.
 !     -------
@@ -56,74 +53,58 @@ USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
+!    R. El Khatib : 00-08-11 partial merge with FPPS 
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
+INTEGER_M, INTENT(IN)  :: KPROMA, KST, KND
+INTEGER_M, INTENT(IN)  :: KLEV, KOPLEV
+REAL_B,    INTENT(IN)  :: PVAH(0:KLEV), PVBH(0:KLEV)
+REAL_B,    INTENT(IN)  :: PS(KPROMA), PXLEV(KOPLEV)
+REAL_B,    INTENT(OUT) :: PRESF(KPROMA,KOPLEV)
+REAL_B,    INTENT(OUT) :: PRESHB(KPROMA,KOPLEV),PRESHT(KPROMA,KOPLEV)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLOSP
-INTEGER_M :: KOPLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
+REAL_B :: ZDELP (KPROMA,KLEV), ZRDELP(KPROMA,KLEV), ZRPP  (KPROMA,KLEV)
+REAL_B :: ZLNPR (KPROMA,KLEV), ZALPH (KPROMA,KLEV), ZRPRE (KPROMA,KLEV)
+REAL_B :: ZRTGR (KPROMA,KLEV), ZPRESF(KPROMA,KLEV)
+REAL_B :: ZPRESH(KPROMA,0:KLEV)
+REAL_B :: ZVDELB(KLEV), ZVC(KLEV)
 
+INTEGER_M :: JL
+INTEGER_M :: IPTRLEV(KOPLEV) ! IPTRLEV : absolute indexes of levels
 
-
-REAL_B :: PSPT0(KPROMA), PPRES(KPROMA,KOPLEV), PLNPRES(KPROMA,KOPLEV)
-REAL_B :: PXLEV(KOPLEV), PPH(KPROMA,KOPLEV,0:1)
-
-!     ZPRESH, ZPRESF : HALF LEVEL, FULL LEVEL PRESSURES IN OUTPUT SYSTEM
-
-REAL_B :: ZPRESH(KPROMA,0:NFPLEV),  ZPRESF (KPROMA,NFPLEV)
-REAL_B :: ZVDELB(NFPLEV), ZVC(NFPLEV)
-REAL_B :: ZDELP (KPROMA,NFPLEV), ZRDELP(KPROMA,NFPLEV)
-REAL_B :: ZLNPR (KPROMA,NFPLEV), ZALPH (KPROMA,NFPLEV)
-REAL_B :: ZRTGR (KPROMA,NFPLEV), ZRPRE (KPROMA,NFPLEV)
-REAL_B :: ZRPP  (KPROMA,NFPLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEVM, JL, JLEV, JLEVP, JROF
+!------------------------------------------------------------------------
 
 
-!     ------------------------------------------------------------------
-
-!*       1.    COMPUTE PRESSURES IN OUTPUT ETA SYSTEM
-!              --------------------------------------
+!*       1.    COMPUTE OUTPUT PRESSURE LEVELS
+!              ------------------------------
 
 
-IF (KLOSP == 0) THEN
-  DO JROF=KSTART,KPROF
-    ZPRESH(JROF,NFPLEV)=EXP(PSPT0(JROF))
-  ENDDO
-ELSE
-  DO JROF=KSTART,KPROF
-    ZPRESH(JROF,NFPLEV)=PSPT0(JROF)
-  ENDDO
-ENDIF
-DO JLEV=1,NFPLEV
-  ZVDELB(JLEV)=FPVBH(JLEV)-FPVBH(JLEV-1)
-  ZVC(JLEV)=FPVALH(JLEV)*FPVBH(JLEV-1)-FPVALH(JLEV-1)*FPVBH(JLEV)
+!        1.1   PRESSURES OF OUTPUT ETA SYSTEM
+
+DO JL=1,KLEV
+  ZVC(JL)=PVAH(JL)*PVBH(JL-1)-PVAH(JL-1)*PVBH(JL)
+  ZVDELB(JL)=PVBH(JL)-PVBH(JL-1)
 ENDDO
-CALL GPPREH(KPROMA,KSTART,KPROF,NFPLEV,FPVALH,FPVBH,ZPRESH)
-CALL GPXYB(KPROMA,KSTART,KPROF,NFPLEV,ZVDELB,ZVC,ZPRESH,&
-           &ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP)
-CALL GPPREF(KPROMA,KSTART,KPROF,NFPLEV,FPVALH,FPVBH,ZALPH,ZPRESH,ZPRESF)
+ZPRESH(KST:KND,KLEV) = PS(KST:KND)
+CALL GPPREH(KPROMA,KST,KND,KLEV,PVAH,PVBH,ZPRESH)
+CALL GPXYB(KPROMA,KST,KND,KLEV,ZVDELB,ZVC,ZPRESH,ZDELP,ZRDELP,ZLNPR,ZALPH,&
+ &ZRTGR,ZRPRE,ZRPP)
+CALL GPPREF(KPROMA,KST,KND,KLEV,PVAH,PVBH,ZALPH,ZPRESH,ZPRESF)
 
-!*       2.    SELECT OUTPUT ETA LEVELS
-!              ------------------------
+!        1.2   SELECT EFFECTIVE OUTPUT UPPER AIR PRESSURES
 
-DO JLEVP=1,KOPLEV
-  ILEVM=INT(PXLEV(JLEVP))
-  DO JL=KSTART,KPROF
-    PPRES(JL,JLEVP)=ZPRESF(JL,ILEVM)
-    PLNPRES(JL,JLEVP)=LOG(ZPRESF(JL,ILEVM))
-    PPH(JL,JLEVP,1)=ZPRESH(JL,ILEVM)
-    PPH(JL,JLEVP,0)=ZPRESH(JL,ILEVM-1)
-  ENDDO
+DO JL=1,KOPLEV
+  IPTRLEV(JL)=INT(PXLEV(JL),JPIM)
+  PRESF (KST:KND,JL)=ZPRESF(KST:KND,IPTRLEV(JL))
+  PRESHB(KST:KND,JL)=ZPRESH(KST:KND,IPTRLEV(JL))
+  PRESHT(KST:KND,JL)=ZPRESH(KST:KND,IPTRLEV(JL)-1)
 ENDDO
+
+!------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE PPLETA

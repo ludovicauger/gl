@@ -63,6 +63,8 @@ SAVE
 ! NPROMM : working dimension for DMN   physics computations
 ! NPROMV : working dimension for variational gridpoint fields
 ! NPROMNH: working dimension for non hydrostatic
+! NPROMVC: working dimension for some additional grid-point arrays
+!          used only when "lvercor=.T.".
 ! NGPBLKS: number of grid point blocks, i.e. the number of calls
 !          to cpg and cpglag per scan2mdm call.It is only used in
 !          DM version and defined as (NGPTOT-1)/NPROMA+1
@@ -394,6 +396,8 @@ INTEGER_M :: NPROMP
 INTEGER_M :: NPROME
 INTEGER_M :: NPROMM
 INTEGER_M :: NPROMV
+INTEGER_M :: NPROMNH
+INTEGER_M :: NPROMVC
 INTEGER_M :: NVARMAX
 INTEGER_M :: NMSMAX
 INTEGER_M :: NSMAX
@@ -456,7 +460,6 @@ INTEGER_M :: NUMP
 INTEGER_M :: NUMXP
 INTEGER_M :: NUMCP
 INTEGER_M :: NUMTP
-INTEGER_M :: NPROMNH
 INTEGER_M :: NGPBLKS
 INTEGER_M :: NSTALB
 INTEGER_M :: NSTAUB

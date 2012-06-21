@@ -83,7 +83,6 @@ USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,&
            &ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
            &ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN  ,&
            &ECCVH    ,ECCVL    ,ECTVH    ,ECTVL    ,ECCI
-USE QAOBEX   , ONLY : MOXPNT   ,MOPOSI
 USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    , EMMSN   ,&
             &EMMT2    ,EMMH2    ,EMMV1 
 USE YOMPHY   , ONLY : LSOLV
@@ -99,7 +98,6 @@ INTEGER_M :: IU
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
-
 
 !    -------------------------------------------------------------------
 !*          1.   OBS ARRAYS AND ITS RELATED TABLES
@@ -137,13 +135,6 @@ ENDIF
 IF(.NOT.LMESSP) THEN
   ALLOCATE(MPROMOBS(NDGSA:NDGEN))
   IF(LLP)WRITE(IU,9) 'MPROMOBS ',SIZE(MPROMOBS ),SHAPE(MPROMOBS )
-ENDIF
-
-IF ( LCANARI .AND. NOBTOT > 0 ) THEN
-  ALLOCATE(MOXPNT(NOBTOT))
-  IF(LLP)WRITE(IU,9) 'MOXPNT   ',SIZE(MOXPNT   ),SHAPE(MOXPNT   )
-  ALLOCATE(MOPOSI(NOBTOT))
-  IF(LLP)WRITE(IU,9) 'MOPOSI   ',SIZE(MOPOSI   ),SHAPE(MOPOSI   )
 ENDIF
 
 !    -------------------------------------------------------------------

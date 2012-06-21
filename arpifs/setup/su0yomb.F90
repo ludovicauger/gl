@@ -131,6 +131,7 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        R. El Khatib  : 99-08-06 SUFPG moved inside SUBFPOS
 !        R. El Khatib  : 99-11-10 SUSC2 => SUSC2A + SUSC2B
 !        C. Temperton  : 00-04-12 SUPHY etc. avoided for shallow water model
+!        D. Giard      : 00-09-15 SUSC2A/B called by configuration 923
 !     ------------------------------------------------------------------
 #endif
 
@@ -302,7 +303,7 @@ WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
 
 !*    Initialize buffers for gridpoint scanning
-IF (NCONF /= 926.AND.NCONF /= 923.AND.NCONF /= 951.AND.NCONF /= 952) THEN
+IF (NCONF /= 926.AND.NCONF /= 951.AND.NCONF /= 952) THEN
   WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
   CALL SUSC2A
   CALL SUSC2B

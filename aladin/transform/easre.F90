@@ -7,8 +7,6 @@ USE YOMCT0   , ONLY : LRUBC
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NFTHER   ,NFPASS   ,&
             &NLEI2    ,LVOR     ,LGRAQ    ,LADER
 USE YEMDIM   , ONLY : NDGLSUR
-USE YOMIOS   , ONLY : NTABITB  ,NTABITD  ,NTABITB5 ,NTABITD5 ,&
-            &NTABITP  ,NIOFOU1  ,NBLFOU   ,NIOFOU15
 USE YOMFP4   , ONLY : NGT0FPB
 USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 
@@ -26,8 +24,7 @@ USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 !       *CALL* *EASRE(...)
 
 !        Explicit arguments :  CDCONF - configuration of work
-!        --------------------  LDIO - IO scheme or not
-!                              KM - zonal wavenumber
+!        --------------------  KM - zonal wavenumber
 !                              KSTAB - start adresses in Fourier buffer
 !                              PFFT - Fourier field for
 !                              zonal wavenumber KM (basic
@@ -65,6 +62,8 @@ USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 !        Modified : 94-04-06 R. El Khatib Full-POS implementation
 !        Modified : 96-05-20  Patrick Le Moigne: rewrite transforms
 !                              according to Arpege.
+!        Modified : 00-01-11 R.Mladek: removal of Cray IO-scheme 
+!                                      (phasing with CY23T1)
 !     ------------------------------------------------------------------
 #endif
 
@@ -156,30 +155,6 @@ ELSE
   ENDIF
   IFLDS=NGT0FPB
   CALL EASREB(LDIO,IFLDS,KSTAB,KLENB,KLENGPB,KM,KMLOC,PFFT,IU,NLEI2,PGPB,PBUF)
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3.   WRITE OUT BUFFER.
-!             -----------------
-IF(LDIO) THEN
-  IF(.NOT.LDTRAJ) THEN
-    ITBLEN=NBLFOU*NDGLG
-    IF(LADER.AND.LLDERR) THEN
-      CALL MIOCWRIT(NIOFOU1,NTABITD(1,KM),ITBLEN,PBUF)
-    ELSEIF (CDCONF == 'P') THEN
-      CALL MIOCWRIT(NIOFOU1,NTABITP(1,KM),ITBLEN,PBUF)
-    ELSE
-      CALL MIOCWRIT(NIOFOU1,NTABITB(1,KM),ITBLEN,PBUF)
-    ENDIF
-  ELSE
-    ITBLEN=NBLFOU*NDGLG
-    IF(LADER.AND.LLDERR) THEN
-      CALL MIOCWRIT(NIOFOU15,NTABITD5(1,KM),ITBLEN,PBUF)
-    ELSE
-      CALL MIOCWRIT(NIOFOU15,NTABITB5(1,KM),ITBLEN,PBUF)
-    ENDIF
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

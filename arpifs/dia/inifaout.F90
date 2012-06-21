@@ -26,6 +26,7 @@ SUBROUTINE INIFAOUT(KINC,CDCONF)
 !       Modified  99-10-20  R. El Khatib : use suppdate
 !        C. Fischer:99-05-19 debug ltwlcz key for nconf=601
 !        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
+!        D. Giard : 00-07-11 new temporary file for finalisation
 !     ------------------------------------------------------------------
 
 
@@ -34,11 +35,10 @@ SUBROUTINE INIFAOUT(KINC,CDCONF)
 USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNRF    ,CFNAN    ,&
-            &CFNGR    ,CFNHWF   ,CFNDEP   ,CFNBS    ,LINC     ,&
-            &NLPATH   ,NBGOUT   ,NBSOUT
+           &CFNGR    ,CFNHWF   ,CFNDEP   ,CFANS    ,LINC     ,&
+           &NLPATH   ,NBGOUT   ,NBSOUT
 USE YOMDIM   , ONLY : NFLEVG   ,NS3D     ,NS2D
-USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LTWANA   ,&
-            &LTWGRA   ,LTWLCZ
+USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LTWANA   ,LTWGRA   ,LTWLCZ
 USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,LELAM    ,LOUTPUT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCT1   , ONLY : LRFILAF
@@ -174,8 +174,8 @@ ELSEIF (LTWLCZ) THEN
 
 ELSEIF (LINITER) THEN
 
-  CLFCFIC=CFNBS
-  INBARP = NGPP
+  CLFCFIC= CFANS
+  INBARP = NGPP + NFLEVG * NS3D + NS2D
   INIMES = 0
   INBARI = 0
 

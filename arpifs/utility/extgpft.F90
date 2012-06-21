@@ -6,6 +6,7 @@ USE YOMDIM   , ONLY : NDGSA
 USE YOMSC2   , ONLY : NSLBR
 USE YOMGEM   , ONLY : NGPTOTG
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+USE YOMCT0   , ONLY : NPROC
 
 
 #ifdef DOC
@@ -51,6 +52,7 @@ USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 !        Original : 92-10-01
 !        M.Hamrud : 95-10-15 Interface block
 !    R. El Khatib : 99-12-28 remove poles rows
+!    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 #endif
 
@@ -69,6 +71,8 @@ REAL_B   ,INTENT(OUT)   :: PREAL(NGPTOTG,KMFIELDS)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFIELDS
 
+LOGICAL :: LLCOM
+INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 
 INTERFACE
@@ -88,7 +92,10 @@ KFLDM=MOD(KFLD-1,KMFIELDS)+1
 !        1.2   GET MORE FIELDS FROM WORK FILE.
 IF(KFLDM == 1) THEN
   IFIELDS=MIN(PGPBUF%IFIELDS-KFLD+1,KMFIELDS)
-  CALL EXTGPF(IFIELDS,PGPBUF,KFLDPTP,KFLD,PREAL)
+  LLCOM=.FALSE.
+  IDIMG=NGPTOTG
+  INFL=KMFIELDS
+  CALL EXTGPF(IFIELDS,PGPBUF,KFLDPTP,KFLD,PREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -48,7 +48,7 @@ LOGICAL LDNEW
 SMASK= _HALF_
 !  Value for missing data + 1
 SMANQ=-9998._JPRB
-!  Land-use types for sea and ice-cap
+!  Land-use types for sea, ice-cap, desert, lakes
 NTPMER= 1
 NTPGLA= 2
 NTPDES= 3
@@ -61,7 +61,7 @@ SZZ0U= 2.500_JPRB
 SZZ0D= 0.001_JPRB
 !  Ration of thermal to kinetic roughness length
 STHER= 0.10_JPRB
-!  Albedo : minimum, maximum, sea, ice-cap, sea-ice
+!  Albedo : minimum, maximum, sea, ice-cap, sea-ice, desert
 IF (LDNEW) THEN
   SALBN= 0.05_JPRB
   SALBX= 0.80_JPRB
@@ -73,26 +73,26 @@ SALBM= 0.07_JPRB
 SALBG= 0.75_JPRB
 SALBB= 0.65_JPRB
 SALBD= 0.10_JPRB
-!  Emissivity : minimum, maximum, sea, ice-cap, sea-ice
+!  Emissivity : minimum, maximum, sea, ice-cap, sea-ice, desert
 SEMIN= 0.90_JPRB
 SEMIX= 1.00_JPRB
 SEMIM= 0.96_JPRB
 SEMIG= 0.98_JPRB
 SEMIB= 0.97_JPRB
 SEMID= 0.943_JPRB
-!  Soil depth : minimum, maximum
+!  Soil depth : minimum, maximum, desert
 SDEPN= 0.10_JPRB
 SDEPX= 8.00_JPRB
 SDEPD= 0.10_JPRB
-!  Percentage of clay : minimum, maximum
+!  Percentage of clay : minimum, maximum, desert
 SARGN=  3._JPRB
 SARGX= 58._JPRB
 SARGD=  3._JPRB
-!  Percentage of sand : minimum, maximum
+!  Percentage of sand : minimum, maximum, desert
 SSABN=  6._JPRB
 SSABX= 92._JPRB
 SSABD= 92._JPRB
-!  Minimum surface resistance : minimum, maximum
+!  Minimum surface resistance : minimum, maximum, desert
 SRSMX=5000._JPRB
 SRSMN=   _ONE_
 SRSMD=5000._JPRB

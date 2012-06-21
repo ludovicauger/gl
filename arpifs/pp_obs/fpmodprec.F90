@@ -88,6 +88,7 @@ USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 !           1 to NGPTOTG.
 !        R. El Khatib 98-12-15 : cleanups
 !    R. El Khatib : 99-12-28 remove poles rows
+!    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 #endif
 
@@ -131,6 +132,9 @@ INTEGER_M :: IADD, IB, IB1, IB1Y, IBF, ICHUNKS, IDIM1N,&
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZRATIO
+
+LOGICAL :: LLCOM
+INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 
 !     INBTOPG: number of neighbour points on top for each latitude (global array)
@@ -353,7 +357,10 @@ ELSE
     ALLOCATE(ZREAL(NGPTOTG,INF))
     ALLOCATE(ZREEL(NGPTOT,INF))
 
-    CALL EXTGPF(INF,PGPBUF,KFLDPTP,IBF,ZREAL)
+    LLCOM=.FALSE.
+    IDIMG=NGPTOTG
+    INFL=INF
+    CALL EXTGPF(INF,PGPBUF,KFLDPTP,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
 
     ALLOCATE(ZDATAI(NPROMA,INF,IFPB1))
 

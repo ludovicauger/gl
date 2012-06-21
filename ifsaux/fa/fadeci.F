@@ -134,13 +134,31 @@ C
      S               ZFOHYB(1),2,KVALCO(IDECAL+1),JPXCHA-IDECAL,
      S               INDECO,IJLENV,IJLENF,ICPACK,IPUILA,IERR,
      S               KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
+C
+C  Controle de l'adequation entre nb de valeurs attendues/lues
+C
+          IF (IJLENF.LT.IILCHAM) THEN
+            KREP=-93
+            IF (LFAMOP) THEN
+              PRINT *, 'FADECI: erreur !!! Nbre de valeurs decodees = ',
+     S                 IJLENF,' et nbre de valeurs attendues = ',IILCHAM
+            ENDIF
+            GOTO 1001
+          ELSEIF (IJLENF.GT.IILCHAM) THEN
+            KREP=-94
+            IF (LFAMOP) THEN
+              PRINT *, 'FADECI: erreur !!! Nbre de valeurs decodees = ',
+     S                 IJLENF,' et nbre de valeurs attendues = ',IILCHAM
+            ENDIF
+            IF (LLMOER(KREP,KRANG)) GOTO 1001
+          ENDIF
           IIND=0
           DO 320 JTRON=1,ITRONC      
           ILOW=2+2*JTRON+1
           IADD=4*(IVALC4+1-JTRON)
           IF (IADD.LE.0) IADD=4  
           DO 320 J=NOZPAR(ILOW,IRANGC)+IADD,NOZPAR(ILOW+1,IRANGC)
-	  IIND=IIND+1        
+          IIND=IIND+1        
           KCHAMP(J)=ICHAUX(IIND)
  320      CONTINUE          
         ELSE                         
@@ -148,6 +166,24 @@ C
      S               ZFOHYB(1),2,KVALCO(IDECAL+1),JPXCHA-IDECAL,
      S               INDECO,IJLENV,IJLENF,ICPACK,IPUILA,IERR,
      S               KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
+C
+C  Controle de l'adequation entre nb de valeurs attendues/lues
+C
+          IF (IJLENF.LT.ILCHAM) THEN
+            KREP=-93
+            IF (LFAMOP) THEN
+              PRINT *, 'FADECI: erreur !!! Nbre de valeurs decodees = ',
+     S                 IJLENF,' et nbre de valeurs attendues = ',ILCHAM
+            ENDIF
+            GOTO 1001
+          ELSEIF (IJLENF.GT.ILCHAM) THEN
+            KREP=-94
+            IF (LFAMOP) THEN
+              PRINT *, 'FADECI: erreur !!! Nbre de valeurs decodees = ',
+     S                 IJLENF,' et nbre de valeurs attendues = ',ILCHAM
+            ENDIF
+            IF (LLMOER(KREP,KRANG)) GOTO 1001
+          ENDIF
         ENDIF
 C
         IF (IERR.EQ.-2) THEN
@@ -205,18 +241,18 @@ C-----------------------------------------------------------------------
 C        (et non fournis par DECOGA) stockes en fin d'article.
 C
             IF (LLMLAM) THEN
-	       IIND=0
-	       DO 3201 JTRON=0,ITRONC
-	       IL=2+2*JTRON+1
-	       ILOW=NOZPAR(IL,IRANGC)
-	       IF (JTRON.EQ.0) THEN
-	          IHIGH=NOZPAR(IL+1,IRANGC)
-	       ELSE
-	          IHIGH=ILOW+4*(ICPACK+1-JTRON)-1
-	          IF (IHIGH.LE.ILOW) IHIGH=ILOW+3
-	       ENDIF     
-	       DO 3201 J=ILOW,IHIGH
-	       IIND=IIND+1
+       	       IIND=0
+               DO 3201 JTRON=0,ITRONC
+               IL=2+2*JTRON+1
+               ILOW=NOZPAR(IL,IRANGC)
+               IF (JTRON.EQ.0) THEN
+                  IHIGH=NOZPAR(IL+1,IRANGC)
+               ELSE
+                  IHIGH=ILOW+4*(ICPACK+1-JTRON)-1
+                  IF (IHIGH.LE.ILOW) IHIGH=ILOW+3
+               ENDIF     
+               DO 3201 J=ILOW,IHIGH
+               IIND=IIND+1
                KCHAMP(J)=KVALCO(IDECAL+INDECO+IIND)
  3201          CONTINUE         
             ELSE

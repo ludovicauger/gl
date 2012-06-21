@@ -44,6 +44,7 @@ SUBROUTINE SPECRTSM(KDIR)
 !         - ZREAL does not contain any longer polar value, non polar values
 !           are stored from elements 1 to NGPTOTG of ZREAL.
 !    R. El Khatib : 99-12-28 remove poles rows
+!    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -55,7 +56,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFGPUA   ,&
             &LSPL     ,LSPI
 USE YOMCST   , ONLY : RD
 USE YOMGPUAB , ONLY : GPUABUF
-
+USE YOMCT0   , ONLY : NPROC
 
 IMPLICIT NONE
 
@@ -76,6 +77,8 @@ INTEGER_M :: IFLDPT(1)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBF, IFLP, INF, IROF, JGL, JLEV, JLON
 
+LOGICAL :: LLCOM
+INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 INTERFACE
 #include "extgpf.h"
@@ -94,7 +97,10 @@ DO JLEV=1,NFLEVG
     INF=1
     IBF=1
     IFLDPT(1)=IFLP+JLEV
-    CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL)
+    LLCOM=.FALSE.
+    IDIMG=NGPTOTG
+    INFL=1
+    CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
     IROF=0
     DO JGL=1,NDGL
       DO JLON=1,NLOEN(JGL)
@@ -113,7 +119,10 @@ DO JLEV=1,NFLEVG
     INF=1
     IBF=1
     IFLDPT(1)=IFLP+JLEV
-    CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL)
+    LLCOM=.FALSE.
+    IDIMG=NGPTOTG
+    INFL=1
+    CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
     IROF=0
     DO JGL=1,NDGL
       DO JLON=1,NLOEN(JGL)
@@ -129,7 +138,10 @@ DO JLEV=1,NFLEVG
     INF=1
     IBF=1
     IFLDPT(1)=IFLP+JLEV
-    CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL)
+    LLCOM=.FALSE.
+    IDIMG=NGPTOTG
+    INFL=1
+    CALL EXTGPF(INF,GPUABUF,IFLDPT,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
     IROF=0
     DO JGL=1,NDGL
       DO JLON=1,NLOEN(JGL)

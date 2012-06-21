@@ -244,7 +244,7 @@ USE YOMPHY   , ONLY : LMPHYS
 !        Original : 99/07/13
 !        Modified 00-02-07 by C. Temperton: removed redundant use of PDP0
 !                                           when NVLAG=3 (contained zero!)
-
+!        Modified Oct 2000 by M. Szczech: no LADVAMV test for ozon.
 !     ------------------------------------------------------------------
 #endif
 
@@ -512,7 +512,7 @@ ENDDO
 !              ZSV0,ZO3Z9,ZLZ9,ZIZ9,ZAZ9
 !              are not used in this call of LARMES or ELARMES.
 
-LLADVO3=LADVAMV.AND.(LGPO3.OR.LSPO3)
+LLADVO3=LGPO3.OR.LSPO3
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 IF (LRPLANE) THEN    !!! T/L NOT DONE !!!
 

@@ -8,7 +8,7 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
 !       Spatial smoothing of a field by adding the laplacian times a constant
 !     factor. This enables to deal with the inhomogeneity of the grid point
 !     density. This routine may be called several times to increase smoothing.
-!     In the present version, the logarithm of the field is smoothed.
+!     In the initial version, the logarithm of the field was smoothed.
 
 !**   INTERFACE.
 !     ----------
@@ -32,8 +32,8 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
 
 !     PORTEE = Characteristic length of the smoothing : if the mesh size is DX,
 !     the smoothing consists approximately of weighting the grid-point value
-!     by 1-4*(ZPCO/DX)**2 , and the average of the neighbouring points by
-!     4*(ZPCO/DX)**2 . The choice of ZPCO must lead to positive values of the
+!     by 1-4*(PORTEE/DX)**2 , and the average of the neighbouring points by
+!     4*(PORTEE/DX)**2 . The choice of PORTEE must lead to positive values of the
 !     former weight , its minimum value being about .25, so that in the high
 !     density area the smoothing acts as the previous 9-point smoothing.
 

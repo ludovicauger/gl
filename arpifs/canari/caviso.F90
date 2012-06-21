@@ -1,96 +1,61 @@
 SUBROUTINE CAVISO( KSY , KAI , KSB , KDR , KTP , KPL , KST , KOD )
 !-----------------------------------------------------------------------
-!     CAVISO : Visualisation des observations
-!     ------
-!   auteur       : Ph. Caille   01/92
-!   modification : Ph. Caille   04/96  passage du CMAFOC au CMAFOC
+!   CAVISO : Visualisation des observations
+!   ------
+!     auteur       : Ph. Caille   01/92
+!     modification : Ph. Caille   04/96  passage du CMAFOC au CMAFOC
+!                    F. Taillefer 09/00  passage du CMAFOC a ODB (CY23)
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
+USE YOMCT0   , ONLY : LELAM
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES
 USE YOMCST   , ONLY : RG
+USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MPROTP   ,MNBOTP
-USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,&
-            &NCMONM   ,NCMOTP   ,NCMOCH   ,NCMDAT   ,NCMETM   ,&
-            &NCMNLV   ,NCMBOX   ,NCMSID   ,NCMSID2  ,NCMSID3  ,&
-            &NCMSID4  ,NCMSID5  ,NCMSID6  ,NCMSID7  ,NCMSID8  ,&
-            &NCMLAT   ,NCMLON   ,NCMALT   ,NCMTLA   ,NCMSTD
-USE YOMCMBDY , ONLY : NCMVNM   ,NCMRDFL  ,NCMFLG   ,NCMPPP   ,&
-            &NCMPRL   ,NCMVAR   ,NCMOMN   ,NCMOMF   ,NCMFOE   ,&
-            &NCMFGE   ,NCMFGC1  ,NCMFGC2  ,NCMRBPIO
+USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
+                     &MDBLON   ,MDBLAT   ,MDBTLA   ,MDBALT   ,MDBOCH   ,&
+                     &MDBOTP   ,MDBDAT   ,MDBETM   ,MDBBOX   ,MDBSID   ,&
+                     &MDBVNM   ,MDBRDFL  ,MDBFLG   ,MDBPPP   ,MDBPRL   ,&
+                     &MDBRBPIO ,MDBVAR   ,MDBFGE   ,MDBFOE   ,MDBOMF   ,&
+                     &MDBOMN   ,MDBFGC1  ,MDBFGC2  ,MDBONM
+USE YOMOBA   , ONLY : MNBOTP
 USE YOMCOCTP , ONLY : NAIREP   ,NSATOB   ,NSATEM
 USE YOMVNMB  , ONLY : NVNUMB
 USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NDBPAACQ ,NDBPAAU  ,&
-            &NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
-            &NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
-            &NCQKPI   ,NCQKIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,&
-            &NCLNIN   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
-            &NCUH2M   ,NCUV10   ,NCURR    ,NCUSST
+                     &NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
+                     &NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
+                     &NCQKPI   ,NCQKIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,&
+                     &NCLNIN   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
+                     &NCUH2M   ,NCUV10   ,NCURR    ,NCUSST
 
-#ifdef DOC
-!  But : visualisation des tableaux d'observations
-!  ---
-!  Sequence d'appel     : CALL CAVISO( KSY , KAI , KSB , KDR , KTP
-!  ----------------                    KPL , KST , KOD )
-!  Arguments d'entree   :
-!  ------------------
-!    K..    : nombre d'observations du type considere a imprimer
-!    KOD    : = 0 impression de l'observation telle qu'elle
-!               1 impression apres modification de certaines unites
-
-!  Arguments de sortie  : impressions
-!  -------------------
-!  Sous-programme amont : a la demande
-!  --------------------
-!  Sous-programmes aval :
-!  --------------------
-!  COMMON utilises      : QAPADO
-!  ---------------        YOMOBA  YOMCST  YOMLUN  YOMCT0
-!                         YOMCMHDR  YOMCMBDY  YOMNVMB
-!  Algorithme :
-!  ----------
-!  Modifications :
-!  -------------
-!--------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KAI
-INTEGER_M :: KDR
-INTEGER_M :: KOD
-INTEGER_M :: KPL
-INTEGER_M :: KSB
-INTEGER_M :: KST
-INTEGER_M :: KSY
-INTEGER_M :: KTP
-
+INTEGER_M :: KAI, KDR, KOD, KPL, KSB, KST, KSY, KTP
 
 CHARACTER CLINDIC*8,CLOCOT*132,CLEBLAN*132
 CHARACTER CLWAG1*3,CLWAG2*4,CLWAG3*19,CLWAG4*8,CLWAG5(3)*9
 CHARACTER CLWAG6(3)*10,CLWAG7(2)*7,CLWAG8(2)*10
-INTEGER_M ::   IOBS(JPNOTP),ISID(8),ICQW(16),ICQU(8)
-REAL_B ::      ZVAL(10)
+INTEGER_M :: IOBS(JPNOTP),ICQW(16),ICQU(8)
+REAL_B :: ZVAL(10)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAD, IADW, IADWB, IBOX, ICMLBO, ICMLET, ICQ,&
-             &ID, IDAT, IETM, IFLG, IHALO, IINT, IIVNM, &
-             &ILNBFL, ILNBRIL, IMSV, INBWAG, INLV, IOCH, &
-             &IONM, IOTP, IPHV, IRDFL, ISTD, ISYN, ITPM, &
-             &IVNM, IZON, J, J1, J2, J3, JCQ, JSID, JVAL
+INTEGER_M :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, IINT, &
+            &IRET, INFO, IMSV, INBWAG, INLV, IOCH, &
+            &IONM, IOTP, IPHV, IRDFL, ISTD, ISYN, ITPM, &
+            &IVNM, IZON, J1, J2, J3, JCQ, JVAL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZLAT, ZLON, ZRG, ZMULTI, ZONM
 
-
-#include "fcobs.h"
 #include "qabitu.h"
+
+!-----------------------------------------------------------------------
 
 CLEBLAN(  1: 40) = '                                        '
 CLEBLAN( 41: 80) = '                                        '
@@ -113,74 +78,58 @@ IF ( KOD == 1 ) ZRG = RG
 
 WRITE (NULOUT,201)
 
+CALL NGETDB('CAVISO', 0, IRET, INFO, 0, -1, -1, -1, -1, -1)
+
 !-----------------------------------------------------------------------
 !  - 1 -  Impressions
 !         -----------
 
-DO J=1,JPNOTP
-  IF ( IOBS(J) < 0.OR. IOBS(J) > MNBOTP(J) )IOBS(J) = MNBOTP(J)
+DO J1=1,JPNOTP
+  IF (IOBS(J1)<0 .OR. IOBS(J1)>MNBOTP(J1)) IOBS(J1) = MNBOTP(J1)
 ENDDO
 
 !  boucle sur les types d'observations
-DO J1=1,JPNOTP
+DO J1 = 1,JPNOTP
   IF ( IOBS(J1) == 0 ) CYCLE
   WRITE (NULOUT,202) J1
 
 !  boucle sur les observations
-  DO J2=1,IOBS(J1)
-    CLINDIC       = '99999999'
-    IAD           = MOBPNT(MPROTP(J1)+J2)
-    IF (LELAM.AND.ROBSAR(IAD+NCMTLA) == RMDI) CYCLE
-! Dans le cas du distribue avec plus de 1 proc, on fait attention
-! a ne pas prendre en compte les obs du halo:
-    IF (LMESSP.AND.(NPROC > 1)) THEN
-      ISTD = INTREA(ROBSAR(IAD+NCMSTD))
-      IHALO = KBITLU(ISTD,9,1)
-      IF (IHALO == 1) CYCLE
-    ENDIF
-    ICMLET        = INT(ROBSAR(IAD+NCMHLN))
-    ICMLBO        = INT(ROBSAR(IAD+NCMBLN))
-    ILNBFL        = INT(ROBSAR(IAD+NCMBFL))
-    ILNBRIL       = INT(ROBSAR(IAD+NCMBRIL))
-    INBWAG        = INT(ROBSAR(IAD+NCMNLV))
-    ISID(1)       = INT(ROBSAR(IAD+NCMSID))
-    ISID(2)       = INT(ROBSAR(IAD+NCMSID2))
-    ISID(3)       = INT(ROBSAR(IAD+NCMSID3))
-    ISID(4)       = INT(ROBSAR(IAD+NCMSID4))
-    ISID(5)       = INT(ROBSAR(IAD+NCMSID5))
-    ISID(6)       = INT(ROBSAR(IAD+NCMSID6))
-    ISID(7)       = INT(ROBSAR(IAD+NCMSID7))
-    ISID(8)       = INT(ROBSAR(IAD+NCMSID8))
+  IN=0
+  DO J2 = 1,NOBTOT
+    IF (IN >= IOBS(J1)) CYCLE
+    IN = IN+1
+    IOTP = MOBHDR(J2,MDBOTP)
+    IF (IOTP /= J1) CYCLE
 
-    DO JSID=1,8
-      CLINDIC(JSID:JSID) = CHAR( ISID(JSID) )
-    ENDDO
+    CLINDIC = '99999999'
+
+    IF (LELAM.AND.ROBHDR(J2,MDBTLA) == RMDI) CYCLE
+
+    INBWAG = MLNKH2B(J2+1)-MLNKH2B(J2)
+
+    CLINDIC = TRANSFER(ROBHDR(J2,MDBSID),CLINDIC)
 
     CLOCOT = CLEBLAN
 
 !  impression de la locomotive
     CLOCOT(1:5)  = 'Loco '
 
-!   IONM = INT(ROBSAR(IAD+NCMONM))
-
-    IF ( ROBSAR(IAD+NCMONM).EQ.RMDI .OR. &
-       & ROBSAR(IAD+NCMONM).EQ.FLOAT(NMDI) ) THEN
+    IF ( MOBHDR(J2,MDBONM).EQ.RMDI .OR. &
+       & MOBHDR(J2,MDBONM).EQ.FLOAT(NMDI) ) THEN
       CLOCOT(6:16) = '     ---   '
     ELSE
-      ZONM = MOD( ROBSAR(IAD+NCMONM) , ZMULTI )
+      ZONM = MOD( ROBHDR(J2,MDBONM) , ZMULTI )
       IONM = INT(ZONM)
       WRITE (CLOCOT(6:16),'(I11)') IONM
     ENDIF
 
-    IBOX = INT(ROBSAR(IAD+NCMBOX))
+    IBOX = MOBHDR(J2,MDBBOX)
 
     IF ( IBOX == NMDI ) THEN
       CLOCOT(17:20) = ' ---'
     ELSE
       WRITE (CLOCOT(17:20),'(I4)') IBOX
     ENDIF
-
-    IOTP = INT(ROBSAR(IAD+NCMOTP))
 
     IF ( IOTP == NMDI ) THEN
       CLOCOT(21:24) = ' ---'
@@ -189,7 +138,7 @@ DO J1=1,JPNOTP
     ENDIF
 
     CLOCOT(25:37) = '             '
-    IOCH = INT(ROBSAR(IAD+NCMOCH))
+    IOCH = MOBHDR(J2,MDBOCH)
 
     IF ( IOCH /= NMDI ) THEN
       ITPM = KBITLU(IOCH,1,10)
@@ -211,21 +160,21 @@ DO J1=1,JPNOTP
       WRITE (CLOCOT(26:26),'(I1)') IZON
     ENDIF
 
-    IF ( ROBSAR(IAD+NCMLAT) == RMDI ) THEN
+    IF ( ROBHDR(J2,MDBLAT) == RMDI ) THEN
       CLOCOT(37:43) = '  ---  '
     ELSE
-      ZLAT = ROBSAR(IAD+NCMLAT) * RDEGREES
+      ZLAT = ROBHDR(J2,MDBLAT) * RDEGREES
       WRITE (CLOCOT(37:43),'(F7.2)') ZLAT
     ENDIF
 
-    IF ( ROBSAR(IAD+NCMLON) == RMDI ) THEN
+    IF ( ROBHDR(J2,MDBLON) == RMDI ) THEN
       CLOCOT(44:51) = '   ---  '
     ELSE
-      ZLON = ROBSAR(IAD+NCMLON) * RDEGREES
+      ZLON = ROBHDR(J2,MDBLON) * RDEGREES
       WRITE (CLOCOT(44:51),'(F8.2)') ZLON
     ENDIF
 
-    IDAT = INT(ROBSAR(IAD+NCMDAT))
+    IDAT = MOBHDR(J2,MDBDAT)
 
     IF ( IDAT == NMDI ) THEN
       CLOCOT(52:60) = '   ---   '
@@ -233,7 +182,7 @@ DO J1=1,JPNOTP
       WRITE (CLOCOT(52:60),'(I9)') IDAT
     ENDIF
 
-    IETM = INT(ROBSAR(IAD+NCMETM))
+    IETM = MOBHDR(J2,MDBETM)
 
     IF ( IETM == NMDI ) THEN
       CLOCOT(61:67) = '   --- '
@@ -247,13 +196,13 @@ DO J1=1,JPNOTP
       CLOCOT(69:76) = CLINDIC
     ENDIF
 
-    IF ( ROBSAR(IAD+NCMALT) == RMDI ) THEN
+    IF ( ROBHDR(J2,MDBALT) == RMDI ) THEN
       CLOCOT(77:82) = '  --- '
     ELSE
-      WRITE (CLOCOT(77:82),'(F6.0)') ROBSAR(IAD+NCMALT)
+      WRITE (CLOCOT(77:82),'(F6.0)') ROBHDR(J2,MDBALT)
     ENDIF
 
-    INLV = INT(ROBSAR(IAD+NCMNLV))
+    INLV = INBWAG
 
     IF ( INLV == NMDI ) THEN
       CLOCOT(83:86) = ' ---'
@@ -266,6 +215,8 @@ DO J1=1,JPNOTP
 
 !  impression des wagons
     DO J3 = 1 , INBWAG
+      IBODY = MLNKH2B(J2)+J3-1
+
       CLWAG1 = ' - '
       CLWAG2 = ' -- '
       CLWAG3 = ' --   --   --   -- '
@@ -277,30 +228,25 @@ DO J1=1,JPNOTP
       ICQU   = -1
       ICQW   = -1
 
-      IADW   = IAD + ICMLET + (J3-1)*ICMLBO
-      IIVNM  = INT(ROBSAR(IADW+NCMVNM))
-      IADWB  = IADW + ILNBFL + ILNBRIL
+      IVNM     = MOBODY(IBODY,MDBVNM)
+      IRDFL    = MOBODY(IBODY,MDBRDFL)
+      IFLG     = MOBODY(IBODY,MDBFLG)
+      ZVAL( 1) = ROBODY(IBODY,MDBPPP)
+      ZVAL( 2) = ROBODY(IBODY,MDBPRL)
+      ZVAL( 3) = ROBODY(IBODY,MDBRBPIO)
+      ZVAL( 4) = ROBODY(IBODY,MDBVAR)
+      ZVAL( 5) = ROBODY(IBODY,MDBOMF)
+      ZVAL( 6) = ROBODY(IBODY,MDBOMN)
+      ZVAL( 7) = ROBODY(IBODY,MDBFOE)
+      ZVAL( 8) = ROBODY(IBODY,MDBFGE)
+      ZVAL( 9) = ROBODY(IBODY,MDBFGC1)
+      ZVAL(10) = ROBODY(IBODY,MDBFGC2)
 
-      IVNM     = INT(ROBSAR(IADW+NCMVNM))
-!               IVCO     = INT(ROBSAR(IADW+NCMVCO))
-      IRDFL    = INT(ROBSAR(IADW+NCMRDFL))
-      IFLG     = INT(ROBSAR(IADW+NCMFLG))
-      ZVAL( 1) = ROBSAR(IADW+NCMPPP)
-      ZVAL( 2) = ROBSAR(IADW+NCMPRL)
-      ZVAL( 3) = ROBSAR(IADWB+NCMRBPIO)
-      ZVAL( 4) = ROBSAR(IADW+NCMVAR)
-      ZVAL( 5) = ROBSAR(IADW+NCMOMF)
-      ZVAL( 6) = ROBSAR(IADW+NCMOMN)
-      ZVAL( 7) = ROBSAR(IADW+NCMFOE)
-      ZVAL( 8) = ROBSAR(IADW+NCMFGE)
-      ZVAL( 9) = ROBSAR(IADW+NCMFGC1)
-      ZVAL(10) = ROBSAR(IADW+NCMFGC2)
-
-      IF ( IIVNM == NVNUMB(3) .OR. IIVNM == NVNUMB(4) ) THEN
-        IF ( ROBSAR(IADW+NCMOMF) /= RMDI ) ZVAL(5) = ROBSAR(IADW+NCMOMF) / RG
-        IF ( ROBSAR(IADW+NCMOMN) /= RMDI ) ZVAL(6) = ROBSAR(IADW+NCMOMN) / RG
-        IF ( ROBSAR(IADW+NCMFOE) /= RMDI ) ZVAL(7) = ROBSAR(IADW+NCMFOE) / RG
-        IF ( ROBSAR(IADW+NCMFGE) /= RMDI ) ZVAL(8) = ROBSAR(IADW+NCMFGE) / RG
+      IF ( IVNM == NVNUMB(3) .OR. IVNM == NVNUMB(4) ) THEN
+        IF ( ZVAL(5) /= RMDI ) ZVAL(5) = ZVAL(5) / RG
+        IF ( ZVAL(6) /= RMDI ) ZVAL(6) = ZVAL(6) / RG
+        IF ( ZVAL(7) /= RMDI ) ZVAL(7) = ZVAL(7) / RG
+        IF ( ZVAL(8) /= RMDI ) ZVAL(8) = ZVAL(8) / RG
       ENDIF
 
       IF ( IVNM == NMDI ) THEN
@@ -387,7 +333,7 @@ DO J1=1,JPNOTP
       IF ( ZVAL(10) /= RMDI ) WRITE (CLWAG8(2),'(F10.2)') ZVAL(10)
 
       WRITE (NULOUT,205) CLWAG1,CLWAG2,CLWAG3,CLWAG4,&
-       &CLWAG5,CLWAG6,CLWAG7,CLWAG8
+                        &CLWAG5,CLWAG6,CLWAG7,CLWAG8
 
     ENDDO
 
@@ -397,6 +343,8 @@ DO J1=1,JPNOTP
 ENDDO
 
 WRITE (NULOUT,206)
+
+CALL NPUTDB('CAVISO', 0, IRET, INFO, 0)
 
 !--------------------------------------------------------------------------
 !  - 2 -  Formats

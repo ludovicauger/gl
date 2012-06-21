@@ -3,45 +3,48 @@ SUBROUTINE WRMLPPADM(CDCONF)
 
 #include "tsmbkind.h"
 
-USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
-USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LOBSC1, LOUTPUT, &
-                    & LFBDAP   ,LCANARI  ,LRPLANE
+USE YEMCT0   , ONLY : NGRSP
+USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOEPHY   , ONLY : LEPHYS
+USE YOMCFU   , ONLY : LCUMFU
+USE YOMCT0   , ONLY : LCANARI  ,LELAM    ,LFBDAP   ,LMESSP   ,LNHDYN   ,&
+                    & LOBSC1   ,LOUTPUT  ,LRPLANE  ,LSPRT    ,NCONF
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,          &
-                    & NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,&
-                    & NSPEC2G  ,NSPEC2   ,LGPUA    ,LSPQ     ,LSPL     ,&
-                    & LSPI     ,NSEFRE   ,NFGPUA   ,LSPO3
+USE YOMDIM   , ONLY : LGPUA    ,LSPI     ,LSPL     ,LSPO3    ,LSPQ     ,&
+                    & NDGENL   ,NDGLG    ,NDGSAL   ,NDLON    ,NFGPUA   ,&
+                    & NFLEVG   ,NFLEVL   ,NFLSUR   ,NFPASS   ,NFTHER   ,&
+                    & NGPBLKS  ,NPROMA   ,NSEFRE   ,NSPEC2   ,NSPEC2G
+USE YOMDPHY  , ONLY : NCOC     ,NCSN     ,NCSS     ,NCSV     ,NCWV     ,&
+                    & NCXP     ,NGP      ,NGPP     ,NVCAN    ,NVCLIP   ,&
+                    & NVCLIV   ,NVDIAG   ,NVEG     ,NVOC     ,NVRS     ,&
+                    & NVSC     ,NVSF     ,NVSG     ,NVSO     ,NVWV     ,&
+                    & NVXP     ,NVXP2
+USE YOMDYN   , ONLY : NLOSP    ,SIDELP   ,SIDPHI   ,SITLAF
 USE YOMGC    , ONLY : GM
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,          &
-                    & NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVXP2    ,&
-                    & NCOC     ,NCSS     ,NCSV     ,NCSN     ,NVSF     ,&
-                    & NVCLIP   ,NVCLIV   ,NVDIAG   ,NVCAN
-USE YOMLAP   , ONLY : NVALUE   ,RLAPDI   ,RLAPIN
-USE YOMVV1   , ONLY : VVP00
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSPD    ,          &
-                    & SPSVD    ,SPSV     ,SPSP     ,SP5SP    ,SPOR
-USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,MYSETW   ,                    &
-                    & NPTRLL   ,MYLEVS   ,NSTA     ,NONL     ,NBSETSP  ,&
-                    & NPTRFLOFF,NSTROUT
-USE YOMMPG   , ONLY : NPOSSP
-USE YOMDYN   , ONLY : SIDELP   ,SITLAF   ,SIDPHI   ,NLOSP
-USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
-USE YOEPHY   , ONLY : LEPHYS
-USE YOMOP    , ONLY : NASPIO   ,NAGDIO   ,MAXFIELD ,NBGOUT   ,          &
-                    & NBSOUT   ,CFNHWF
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NBDYSZ   ,NGPTOTG
-USE YOMVAR   , ONLY : LTWGRA
+USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT   ,NGPTOTG  ,NSTAGP
 USE YOMGPPB  , ONLY : GPPBUF
-USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,          &
-                    & CSNOWG   ,CRESVR   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
-                    & CVDIAG   ,CCANRI   ,NFLDPTP
-USE YOMPPC   , ONLY : LRMLP    ,LRSUP
-USE YOMXFU   , ONLY : LXFU
-USE YOMCFU   , ONLY : LCUMFU
+USE YOMIOS   , ONLY : NEXPBGP
+USE YOMLAP   , ONLY : NVALUE   ,RLAPDI   ,RLAPIN
+USE YOMLUN   , ONLY : NTRJSH   ,NULHWF   ,NULOUT
 USE YOMMCC   , ONLY : LMCC01
+USE YOMMP    , ONLY : MYLEVS   ,MYPROC   ,MYSETV   ,MYSETW   ,NBSETSP  ,&
+                    & NONL     ,NPTRFLOFF,NPTRLL   ,NSTA     ,NSTROUT
+USE YOMAFN   , ONLY : TFP_SCVA
+USE YOMMPG   , ONLY : NPOSSP
+USE YOMOP    , ONLY : CFNHWF   ,MAXFIELD ,NAGDIO   ,NASPIO   ,NBGOUT   ,&
+                    & NBSOUT
+USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
+USE YOMPHYDS , ONLY : CCANRI   ,CEXTRP   ,COCEAN   ,CRESVR   ,CSNOWC   ,&
+                    & CSNOWG   ,CSOILB   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
+                    & CVDIAG   ,CVEGET   ,CWAVES   ,CXTRP2   ,NFLDPTP
+USE YOMPPC   , ONLY : LRMLP    ,LRSUP
 USE YOMSENS  , ONLY : LGRVOL
-USE YOMINI   , ONLY : LINITER
+USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPHV     ,SPOR     ,SPSP     ,&
+                    & SPSPD    ,SPSV     ,SPSVD    ,SPVOR
+USE YOMVAR   , ONLY : LTWGRA
+USE YOMVV1   , ONLY : VVP00
+USE YOMXFU   , ONLY : LXFU
 
 #ifdef DOC
 
@@ -81,198 +84,283 @@ USE YOMINI   , ONLY : LINITER
 !        Original 96-02-05 (From WRMLPP)
 !        Modified 98-04-06  R. El Khatib No packing for surface geopotential
 !        Modified 98-02-13 R. El Khatib DIWRSPE -> DIWRSPE+SPREORD
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        Modified 98-08-10 by K. YESSAD Removal of LRPOLE option.
 !         - removal of argument .FALSE. in 'CALL SPEREE'.
 !         - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
-!        Modified 98-09-07 D. Giard (save grid-point fields - finalisation)
-!        Modified 98-09-10 C. Fischer change name of passive tracers
-!        Modified 99-07-20 M.Hamrud  remove options
+!        Modified 98-09-07 D. Giard Save grid-point fields - finalisation
+!        Modified 98-09-10 C. Fischer Change name of passive tracers
+!        Modified 99-07-20 M. Hamrud  Remove options
 !        Modified 99-07-06 A. Peuch Add ozone
-!        Modified 99-07-19 D. Giard (LINITER moved from YOMNMIA to YOMINI)
-!        Ryad El Khatib 99-07-29 Fix CFNHWF vs NSTROUT
-!    R. El Khatib : 99-12-28 remove poles rows
-!     ------------------------------------------------------------------
+!        Modified 99-07-19 D. Giard LINITER moved from YOMNMIA to YOMINI
+!        Modified 99-07-29 R. El Khatib Fix CFNHWF vs NSTROUT
+!        Modified 99-12-28 R. El Khatib Remove poles rows
+!        Modified 00-07-11 D. Giard Spectral fields written during finalisation
+!        Modified 00-08-01 A. Peuch Name of scalar variables
+!        Modified 00-11-04 S. Ivatek-Sahdan Merge with EWRMLPPDM + cleaning
+!     -------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-CHARACTER*1 CDCONF
-CHARACTER CLFFIC*20,CLR1*5
-CHARACTER CLR2*4
-CHARACTER CLASS*19
-CHARACTER CLINC*4
-CHARACTER*16 CLPARA(MAXFIELD)
-CHARACTER*8  CLTYP(MAXFIELD)
-INTEGER_M ::      ILEV(MAXFIELD)
-CHARACTER*16 CLHER(NFTHER)
+CHARACTER(LEN=1) :: CDCONF
+CHARACTER(LEN=4) :: CLINC
+CHARACTER(LEN=8) :: CLTYP(MAXFIELD)
+CHARACTER(LEN=16) :: CLHER(NFTHER)
+CHARACTER(LEN=16) :: CLLNOM
+CHARACTER(LEN=16) :: CLPARA(MAXFIELD)
+
+CHARACTER(LEN=16), ALLOCATABLE :: CLNOMA(:)
+
+
+INTEGER_M :: ILEV(MAXFIELD)
+
+INTEGER_M, ALLOCATABLE :: ILNOMA(:)
+INTEGER_M, ALLOCATABLE :: ILONGD(:)
+
+
+REAL_B :: ZDATA(NSEFRE)
+REAL_B :: ZGDSP(NBDYSZ),ZGDSP5(NBDYSZ)
+REAL_B :: ZSPECBUF(NSPEC2)
+REAL_B :: ZSPECG(NSPEC2G,2+NFLEVG*(2+NFPASS+NFTHER))
+REAL_B :: ZSPU(NFLSUR,NSPEC2),ZSPV(NFLSUR,NSPEC2)
+
 REAL_B, ALLOCATABLE :: ZREALBUF(:,:)
 REAL_B, ALLOCATABLE :: ZREALG(:,:)
 REAL_B, ALLOCATABLE :: ZVALCO(:,:)
-INTEGER_M, ALLOCATABLE :: ILNOMA(:)
-INTEGER_M, ALLOCATABLE :: ILONGD(:)
-CHARACTER, ALLOCATABLE :: CLNOMA(:)*(16)
-CHARACTER*(16) CLLNOM
-CHARACTER*(16) CLLNOM1
-CHARACTER CLLNOM2*(16)
-CHARACTER CLLNOM3*(16)
-REAL_B :: ZZVALCO(NGPTOTG+2)
-REAL_B :: ZSPECBUF(NSPEC2)
-REAL_B :: ZSPECG(NSPEC2G,2+NFLEVG*(2+NFPASS+NFTHER))
-REAL_B :: ZGDSP(NBDYSZ),ZGDSP5(NBDYSZ)
-REAL_B :: ZDATA(NSEFRE)
-REAL_B, ALLOCATABLE :: ZGP(:,:)
+REAL_B, ALLOCATABLE :: ZZVALCO(:)
+
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBF, ICHUNKS, IDIMG, IDMOPL, IEF, IEND, IFCAN, &
+INTEGER_M :: IBF, ICHUNKS, IDIMG, IDMOPL, IEF, IEND, IFCAN,&
              &IFIELD, IFIELDST, IFIELM, IFIELM1, IFISBA, &
              &IFL, IFLD, IFLDSCH, IFTHER, II, IINC, IINDEX, &
              &IJUMP, IMAXFL, IMAXFLSGP, INBCSP, INBPDG, &
              &IND, INF, INGRIB, INGRIG, INUMG, INUML, INUMTOT, &
-             &IOPROC, IPCT, IPUILA, IREP, IROF, ISKIP, &
-             &IST, ISTRON, J, JC, JCH, JDIM, JF, JFLD, &
-             &JGL, JJ, JLEV, JLEVG, JLON, JNM, JNUMG, JSP, &
-             &JV, JVAR
+             &IOPROC, IPUILA, IREP, IROF, ISKIP, &
+             &ISPD, IST, ISTRON, ISVD, IVALCO, &
+             &J, JC, JCH, JDIM, JF, JFLD, JGL, JJ, JLEV, &
+             &JLEVG, JLON, JNM, JNUMG, JSE, JSP, JV, JVAR
+
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZWGHT
 
 !     ------------------------------------------------------------------
-!*       1.    PREPARATIONS.
-!              ------------
+!*       1.   PREPARATIONS.
+!             -------------
 
-IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG
-IMAXFLSGP=IMAXFL+2+NFLEVG*(2+NFPASS+NFTHER)+3
-ALLOCATE (ZREALBUF(NGPTOT,IMAXFL))
-ALLOCATE (ZREALG(NGPTOTG,IMAXFL))
-ALLOCATE (ZVALCO(NGPTOTG+2,IMAXFLSGP))
-ALLOCATE (ILNOMA(IMAXFLSGP))
-ALLOCATE (ILONGD(IMAXFLSGP))
-ALLOCATE (CLNOMA(IMAXFLSGP))
+ INUMG=0
+ INUML=0
+ IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG
+ IMAXFLSGP=IMAXFL+2+NFLEVG*(2+NFPASS+NFTHER)+3
+ IVALCO = MAX(NGPTOTG+2,NSEFRE+2)
+ JDIM=2+NGPTOTG
 
-IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM NSTEP=',NSTEP
+ ALLOCATE (CLNOMA(IMAXFLSGP))
+ ALLOCATE (ILNOMA(IMAXFLSGP))
+ ALLOCATE (ILONGD(IMAXFLSGP))
+ ALLOCATE (ZREALBUF(NGPTOT,IMAXFL))
 
-CALL SUARPIO(2)
+ IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM NSTEP=',NSTEP
 
-CALL INIFAOUT(IINC,CDCONF)
+ CALL SUARPIO(2)
 
-INUML=0
-INUMG=0
-CLNOMA=""
-ZVALCO=_ZERO_
-JDIM=2+NGPTOTG
+ CALL INIFAOUT(IINC,CDCONF)
+
+ ALLOCATE (ZREALG(NGPTOTG,IMAXFL))
+ ALLOCATE (ZVALCO(IVALCO,IMAXFLSGP))
+ ALLOCATE (ZZVALCO(IVALCO))
+
+ CLNOMA=""
+ ZDATA(:)=_ZERO_
+ ZREALG(:,:)=_ZERO_
+ ZREALBUF(:,:)=_ZERO_
+ ZVALCO=_ZERO_
+
 
 !     ------------------------------------------------------------
-!*       2.    SEND SPECTRAL DATA ON MODEL LEVELS.
-!              ----------------------------------
+!*       2.     SEND SPECTRAL DATA ON MODEL LEVELS.
+!               -----------------------------------
 
-IF(LRMLP.AND.(.NOT.LINITER).AND.&
-   &(CDCONF == 'A').OR.(CDCONF == 'F').OR.&
-   &(CDCONF == 'D').OR.(CDCONF == 'J')) THEN
+IF(LRMLP.AND.&
+ &(CDCONF == 'A').OR.(CDCONF == 'F').OR.&
+ &(CDCONF == 'D').OR.(CDCONF == 'J')) THEN
 
-!*       2.2   CODE AND SEND OUT VORTICITY.
+  IF(LELAM) THEN
 
-  IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : VORTICITY'
-  INUML=INUMG+NPTRLL(MYSETV)-1
-  DO JLEV=1,NFLEVL
-    JLEVG=NPTRLL(MYSETV)+JLEV-1
-    INUML=INUML+1
-    IF(.NOT.LTWGRA)THEN
-      DO JNM=1,NSPEC2
-        ZSPECBUF(JNM)=SPVOR(JLEV,JNM)*RLAPIN(NVALUE(JNM))
-      ENDDO
-    ELSE
-!          Write gradient w.r.t input variables
-      ZWGHT=_ONE_
-      IF(LGRVOL) ZWGHT=_ONE_/SIDELP(MYLEVS(JLEV))
-      DO JNM=1,NSPEC2
-        ZSPECBUF(JNM)=SPVOR(JLEV,JNM)*RLAPDI(NVALUE(JNM))*ZWGHT
-      ENDDO
-    ENDIF
-!  Send spectral fields
-    IF (NASPIO(1,INUML) /= MYPROC) THEN
-      IOPROC=NASPIO(1,INUML)
-      CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
-    ELSE
-      IND=1
-      DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
-        ZSPECG(JSP,INUML)=ZSPECBUF(IND)
-        IND=IND+1
-      ENDDO
-    ENDIF
-  ENDDO
+!*    2.1   ALADIN PASSAGE AU VENT PHYSIQUE
 
-  DO JLEV=1,NFLEVG
-    INUMG=INUMG+1
-    CLTYP(INUMG)='S       '
-    CLPARA(INUMG)='FONC.COURANT    '
-    ILEV(INUMG)=JLEV
-  ENDDO
+    CALL EVDUVGEO(NFLSUR,NFLEVL,SPVOR,SPDIV,SPUB,SPVB,ZSPU,ZSPV)
 
-!*       2.3   CODE AND SEND OUT DIVERGENCE.
-
-  IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : DIVERGENCE'
-  INUML=INUMG+NPTRLL(MYSETV)-1
-  DO JLEV=1,NFLEVL
-    JLEVG=NPTRLL(MYSETV)+JLEV-1
-    INUML=INUML+1
-    IF(.NOT.LTWGRA)THEN
-      DO JNM=1,NSPEC2
-        ZSPECBUF(JNM)=SPDIV(JLEV,JNM)*RLAPIN(NVALUE(JNM))
-      ENDDO
-    ELSE
-!          Write gradient w.r.t input variables
-      ZWGHT=_ONE_
-      IF(LGRVOL) ZWGHT=_ONE_/SIDELP(MYLEVS(JLEV))
-      DO JNM=1,NSPEC2
-        ZSPECBUF(JNM)=SPDIV(JLEV,JNM)*RLAPDI(NVALUE(JNM))*ZWGHT
-      ENDDO
-    ENDIF
-!  Send spectral fields
-    IF (NASPIO(1,INUML) /= MYPROC) THEN
-      IOPROC=NASPIO(1,INUML)
-      CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
-    ELSE
-      IND=1
-      DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
-        ZSPECG(JSP,INUML)=ZSPECBUF(IND)
-        IND=IND+1
-      ENDDO
-    ENDIF
-  ENDDO
-
-  DO JLEV=1,NFLEVG
-    INUMG=INUMG+1
-    CLTYP(INUMG)='S       '
-    CLPARA(INUMG)='POT.VITESSE     '
-    ILEV(INUMG)=JLEV
-  ENDDO
-
-!*    2.4   CODE AND SEND OUT THERMODYNAMIC VARIABLES.
-
-  IF(LNHDYN) THEN
+    IF(LOUTPUT) WRITE(NULOUT,*) 'ALA WRMLPPADM : COMPOSANTE U DU VENT'
+    INUML=INUMG+NPTRLL(MYSETV)-1
     DO JLEV=1,NFLEVL
-      IF(.NOT.LTWGRA)THEN
-        DO JJ=1,NSPEC2
-          SPSPD(JLEV,JJ)=SPSPD(JLEV,JJ)*SITLAF(JLEV)
-          SPSVD(JLEV,JJ)=SPSVD(JLEV,JJ)*SIDPHI(JLEV)
-        ENDDO
+      JLEVG=NPTRLL(MYSETV)+JLEV-1
+      INUML=INUML+1
+      DO JSE=1,NSPEC2
+        ZSPECBUF(JSE) = ZSPU(JLEV,JSE)
+      ENDDO
+!  Send spectral fields
+      IF (NASPIO(1,INUML) /= MYPROC) THEN
+        IOPROC=NASPIO(1,INUML)
+        CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
       ELSE
-!             Write radient w.r.t input variables
-        ZWGHT=_ONE_
-        IF(LGRVOL) ZWGHT=_ONE_/SIDELP(MYLEVS(JLEV))
-        DO JJ=1,NSPEC2
-          SPSPD(JLEV,JJ)=SPSPD(JLEV,JJ)/SITLAF(JLEV)*ZWGHT
-          SPSVD(JLEV,JJ)=SPSVD(JLEV,JJ)/SIDPHI(JLEV)*ZWGHT
+        IND=1
+        DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
+          ZSPECG(JSP,INUML)=ZSPECBUF(IND)
+          IND=IND+1
         ENDDO
       ENDIF
     ENDDO
-  ENDIF
+    DO JLEV=1,NFLEVG
+      INUMG=INUMG+1
+      CLTYP(INUMG)='S       '
+      CLPARA(INUMG)='WIND.U.PHYS     '
+      ILEV(INUMG)=JLEV
+    ENDDO
+
+    IF(LOUTPUT) WRITE(NULOUT,*) 'ALA WRMLPPADM : COMPOSANTE V DU VENT'
+    INUML=INUMG+NPTRLL(MYSETV)-1
+    DO JLEV=1,NFLEVL
+      JLEVG=NPTRLL(MYSETV)+JLEV-1
+      INUML=INUML+1
+      DO JSE=1,NSPEC2
+        ZSPECBUF(JSE) = ZSPV(JLEV,JSE)
+      ENDDO
+!  Send spectral fields
+      IF (NASPIO(1,INUML) /= MYPROC) THEN
+        IOPROC=NASPIO(1,INUML)
+        CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
+      ELSE
+        IND=1
+        DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
+          ZSPECG(JSP,INUML)=ZSPECBUF(IND)
+          IND=IND+1
+        ENDDO
+      ENDIF
+    ENDDO
+
+    DO JLEV=1,NFLEVG
+      INUMG=INUMG+1
+      CLTYP(INUMG)='S       '
+      CLPARA(INUMG)='WIND.V.PHYS     '
+      ILEV(INUMG)=JLEV
+    ENDDO
+
+! END  ALADIN WIND u & v
+
+  ELSE
+
+!*       2.2   ARPEGE CODE AND SEND OUT VORTICITY.
+
+    IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : VORTICITY'
+    INUML=INUMG+NPTRLL(MYSETV)-1
+    DO JLEV=1,NFLEVL
+      JLEVG=NPTRLL(MYSETV)+JLEV-1
+      INUML=INUML+1
+      IF(.NOT.LTWGRA)THEN
+        DO JNM=1,NSPEC2
+          ZSPECBUF(JNM)=SPVOR(JLEV,JNM)*RLAPIN(NVALUE(JNM))
+        ENDDO
+      ELSE
+!          Write gradient w.r.t input variables
+        ZWGHT=_ONE_
+        IF(LGRVOL) ZWGHT=_ONE_/SIDELP(MYLEVS(JLEV))
+        DO JNM=1,NSPEC2
+          ZSPECBUF(JNM)=SPVOR(JLEV,JNM)*RLAPDI(NVALUE(JNM))*ZWGHT
+        ENDDO
+      ENDIF
+!  Send spectral fields
+      IF (NASPIO(1,INUML) /= MYPROC) THEN
+        IOPROC=NASPIO(1,INUML)
+        CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
+      ELSE
+        IND=1
+        DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
+          ZSPECG(JSP,INUML)=ZSPECBUF(IND)
+          IND=IND+1
+        ENDDO
+      ENDIF
+    ENDDO
+
+    DO JLEV=1,NFLEVG
+      INUMG=INUMG+1
+      CLTYP(INUMG)='S       '
+      CLPARA(INUMG)='FONC.COURANT    '
+      ILEV(INUMG)=JLEV
+    ENDDO
+
+!*       2.3  ARPEGE CODE AND SEND OUT DIVERGENCE.
+
+    IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : DIVERGENCE'
+    INUML=INUMG+NPTRLL(MYSETV)-1
+    DO JLEV=1,NFLEVL
+      JLEVG=NPTRLL(MYSETV)+JLEV-1
+      INUML=INUML+1
+      IF(.NOT.LTWGRA)THEN
+        DO JNM=1,NSPEC2
+          ZSPECBUF(JNM)=SPDIV(JLEV,JNM)*RLAPIN(NVALUE(JNM))
+        ENDDO
+      ELSE
+!          Write gradient w.r.t input variables
+        ZWGHT=_ONE_
+        IF(LGRVOL) ZWGHT=_ONE_/SIDELP(MYLEVS(JLEV))
+        DO JNM=1,NSPEC2
+          ZSPECBUF(JNM)=SPDIV(JLEV,JNM)*RLAPDI(NVALUE(JNM))*ZWGHT
+        ENDDO
+      ENDIF
+!  Send spectral fields
+      IF (NASPIO(1,INUML) /= MYPROC) THEN
+        IOPROC=NASPIO(1,INUML)
+        CALL DIWRSPE(IOPROC,INUML,0,JLEVG,NSPEC2,ZSPECBUF)
+      ELSE
+        IND=1
+        DO JSP=NPOSSP(MYSETW),NPOSSP(MYSETW+1)-1
+          ZSPECG(JSP,INUML)=ZSPECBUF(IND)
+          IND=IND+1
+        ENDDO
+      ENDIF
+    ENDDO
+
+    DO JLEV=1,NFLEVG
+      INUMG=INUMG+1
+      CLTYP(INUMG)='S       '
+      CLPARA(INUMG)='POT.VITESSE     '
+      ILEV(INUMG)=JLEV
+    ENDDO
+
+ENDIF !  IF(LELAM) ARPEGE VORTICITY, DIVERGENCE, POT.VITESSE
+
+!*    2.4   CODE AND SEND OUT THERMODYNAMIC VARIABLES.
+
+  IF(.NOT.LELAM) THEN
+    IF(LNHDYN) THEN
+      DO JLEV=1,NFLEVL
+        IF(.NOT.LTWGRA)THEN
+          DO JJ=1,NSPEC2
+            SPSPD(JLEV,JJ)=SPSPD(JLEV,JJ)*SITLAF(JLEV)
+            SPSVD(JLEV,JJ)=SPSVD(JLEV,JJ)*SIDPHI(JLEV)
+          ENDDO
+        ELSE
+!             Write radient w.r.t input variables
+          ZWGHT=_ONE_
+          IF(LGRVOL) ZWGHT=_ONE_/SIDELP(MYLEVS(JLEV))
+          DO JJ=1,NSPEC2
+            SPSPD(JLEV,JJ)=SPSPD(JLEV,JJ)/SITLAF(JLEV)*ZWGHT
+            SPSVD(JLEV,JJ)=SPSVD(JLEV,JJ)/SIDPHI(JLEV)*ZWGHT
+          ENDDO
+        ENDIF
+      ENDDO
+    ENDIF ! (LNHDYN)
+  ENDIF ! (.NOT.LELAM)
 
   IFTHER=0
   IF (NFTHER >= 1) THEN
-    IFTHER=IFTHER+1
-    CLHER(IFTHER)='TEMPERATURE     '
+    IF ((.NOT.LELAM).OR.(LELAM.AND.(.NOT.LSPRT))) THEN
+      IFTHER=IFTHER+1
+      CLHER(IFTHER)='TEMPERATURE     '
+    ENDIF ! ((.NOT.LELAM).OR.(LELAM.AND.(.NOT.LSPRT)))
     IF (LSPQ) THEN
       IFTHER=IFTHER+1
       CLHER(IFTHER)='HUMI.SPECIFIQUE '
@@ -292,15 +380,17 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
     IF (LNHDYN) THEN
       IFTHER=IFTHER+1
       CLHER(IFTHER)='PRESS.DEPARTURE '
+      ISPD=IFTHER
       IFTHER=IFTHER+1
       CLHER(IFTHER)='VERTIC.DIVERGENC'
-    ENDIF
+      ISVD=IFTHER
+    ENDIF ! (LNHDYN)
     IF (IFTHER < NFTHER) THEN
       DO JVAR=IFTHER+1,NFTHER
-        WRITE(UNIT=CLHER(IFTHER),FMT='(''THERMODY'',I4.4)') JVAR
+        WRITE(UNIT=CLHER(JVAR),FMT='(''THERMODY'',I4.4)') JVAR
       ENDDO
     ENDIF
-  ENDIF
+  ENDIF ! IF (NFTHER >= 1)
 
   DO JVAR=1,NFTHER
 
@@ -309,11 +399,32 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
     DO JLEV=1,NFLEVL
       JLEVG=NPTRLL(MYSETV)+JLEV-1
       INUML=INUML+1
-      ZWGHT=_ONE_
-      IF(LTWGRA.AND.LGRVOL) ZWGHT=_ONE_/SIDELP(MYLEVS(JLEV))
-      DO JSP=1,NSPEC2
-        ZSPECBUF(JSP)=SPHV(JLEV,JSP,JVAR)*ZWGHT
-      ENDDO
+
+      IF(LNHDYN) THEN
+        IF(JVAR == ISPD) THEN
+          DO JJ=1,NSPEC2
+            ZSPECBUF(JJ)=SPHV(JLEV,JJ,JVAR)*SITLAF(JLEV)
+          ENDDO
+        ELSEIF(JVAR == ISVD) THEN
+          DO JJ=1,NSPEC2
+            ZSPECBUF(JJ)=SPHV(JLEV,JJ,JVAR)*SIDPHI(JLEV)
+          ENDDO
+        ELSE
+          DO JJ=1,NSPEC2
+            ZSPECBUF(JJ)=SPHV(JLEV,JJ,JVAR)
+          ENDDO
+        ENDIF
+
+      ELSE
+
+        ZWGHT=_ONE_
+        IF(LTWGRA.AND.LGRVOL) ZWGHT=_ONE_/SIDELP(MYLEVS(JLEV))
+        DO JJ=1,NSPEC2
+          ZSPECBUF(JJ)=SPHV(JLEV,JJ,JVAR)*ZWGHT
+        ENDDO
+
+      ENDIF ! (LNHDYN)
+
 !  Send spectral fields
       IF (NASPIO(1,INUML) /= MYPROC) THEN
         IOPROC=NASPIO(1,INUML)
@@ -334,17 +445,19 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
       ILEV(INUMG)=JLEV
     ENDDO
 
-  ENDDO   ! JVAR
+  ENDDO  ! JVAR
 
-!*       2.5   CODE AND SEND OUT SURFACE PRESSURE.
+!*       2.5  CODE AND SEND OUT SURFACE PRESSURE.
 
   IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : SURFACE PRESSURE'
+  IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : S. PRESS., MYSETV= ',MYSETV
+  IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : S. PRESS., NBSETSP= ',NBSETSP
 
   IF (MYSETV == NBSETSP) THEN
 
     ZSPECBUF(1:NSPEC2)=SPSP(1:NSPEC2)
 
-    IF(LTWGRA.AND.(NLOSP /= 1))THEN
+    IF (LTWGRA.AND.(NLOSP /= 1).AND.(.NOT.LELAM)) THEN
 !           Write gradient w.r.t. surface pressure
 !           dJ/dps=dJ/(ps.dLogps)
       WRITE(NULOUT,*) ' CONVERTING GRAD/LOGSP INTO GRAD/SP'
@@ -363,7 +476,8 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
             ZGDSP5(IROF)=LOG(VVP00)
           ENDDO
         ENDDO
-      ENDIF
+      ENDIF ! (NCONF/100 /= 1)
+
       DO JGL=NDGSAL,NDGENL
         IROF=NSTAGP(JGL)
         DO JLON=NSTA(NPTRFLOFF+JGL,MYSETV),NSTA(NPTRFLOFF+JGL,&
@@ -373,7 +487,8 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
         ENDDO
       ENDDO
       CALL REESPE(1,1,ZSPECBUF,ZGDSP)
-    ENDIF
+    ENDIF ! (LTWGRA.AND.(NLOSP /= 1).AND.(.NOT.LELAM))
+
 !  Send spectral fields
     INUML=INUML+1
     IF (NASPIO(1,INUML) /= MYPROC) THEN
@@ -385,16 +500,16 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
         ZSPECG(JSP,INUML)=ZSPECBUF(IND)
         IND=IND+1
       ENDDO
-    ENDIF
+    ENDIF ! (NASPIO(1,INUML) /= MYPROC)
 
-  ENDIF   ! MYSETV == NBSETSP
+  ENDIF ! (MYSETV == NBSETSP)
 
   INUMG=INUMG+1
   CLTYP(INUMG)='SURF    '
   CLPARA(INUMG)='PRESSION        '
   ILEV(INUMG)=0
 
-!*       2.6   CODE AND SEND OUT OROGRAPHY.
+!*       2.6  CODE AND SEND OUT OROGRAPHY.
 
   IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : OROGRAPHY'
   INUML=INUMG+1
@@ -416,12 +531,11 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
   CLPARA(INUMG)='GEOPOTENTIEL'
   ILEV(INUMG)=0
 
-!*       2.7   CODE AND SEND OUT SCALAR VARIABLES.
+!*       2.7  CODE AND SEND OUT SCALAR VARIABLES.
 
   DO JVAR=1,NFPASS
 
     IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM : SCALAR  ',JVAR
-    WRITE(UNIT=CLASS,FMT='(''#'',I3.3,''.SCALAR '')') JVAR
     INUML=INUMG+NPTRLL(MYSETV)-1
     DO JLEV=1,NFLEVL
       JLEVG=NPTRLL(MYSETV)+JLEV-1
@@ -447,7 +561,7 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
     DO JLEV=1,NFLEVG
       INUMG=INUMG+1
       CLTYP(INUMG)='S       '
-      CLPARA(INUMG)=CLASS
+      CLPARA(INUMG)=TFP_SCVA(JVAR)%CLNAME(1:12)
       ILEV(INUMG)=JLEV
     ENDDO
 
@@ -455,31 +569,29 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
 
   NBSOUT=INUMG   ! used in diwrgrid and wrdisfa
 
-ENDIF   ! LRMLP.AND. ...
+ENDIF   !  (LRMLP.AND. .....
+
 
 !     ------------------------------------------------------------
-!*       4.0   SEND OUT GRID POINT FIELDS.
-!              --------------------------
+!*       3.    SEND OUT GRID POINT FIELDS.
+!              ---------------------------
 
-IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.&
-          &(CDCONF == 'A'.OR.CDCONF == 'F'.OR.&
-          &CDCONF == 'P'.OR.CDCONF == 'X')&
-         &.OR.LOBSC1 &
-         &.OR.NCONF == 151 &
-         &.OR.NCONF == 131.OR.NCONF == 101) THEN
-  ALLOCATE (ZGP(NPROMA,MAX(NGP,NFGPUA)))
+IF(LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.(CDCONF == 'A'.OR.&
+ &CDCONF == 'F'.OR.CDCONF == 'P'.OR.CDCONF == 'X').OR.&
+ &LOBSC1.OR.NCONF == 151.OR.NCONF == 131.OR.NCONF == 101) THEN
 
-!*       4.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
+!*       3.1    COPY FROM NPROMA FORMAT TO FIELD FORMAT
 
-  IFIELDST=IMAXFL
   IFLDSCH=IMAXFL
-  ICHUNKS=1
-
   IJUMP=MIN(NGPTOT,NPROMA)
-
+  IFIELDST=IMAXFL
   IDIMG=NGPTOTG
 
-  IPCT=1
+  IF (LMESSP) THEN
+    ICHUNKS=1
+  ELSE
+    ICHUNKS=(IFIELDST-1)/IFLDSCH+1
+  ENDIF ! (LMESSP)
 
   DO JCH=1,ICHUNKS
 
@@ -503,7 +615,7 @@ IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.&
       ENDDO
     ENDDO
 
-!*       4.3   SEND PROGNOSTIC FIELDS
+!*       3.2   SEND PROGNOSTIC FIELDS
 
     IFIELD=0
     IFIELM1=0
@@ -653,19 +765,92 @@ IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.&
         ENDIF
       ENDIF
     ENDDO
-    IFIELM1=IFIELM1+NVXP2
+
+    DO JC=1,NCWV
+      DO JV=1,NVWV
+        IFIELD=IFIELD+1
+        IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
+          IFIELM=IFIELD-IBF+1
+          IF(CWAVES(JC,JV) /= '                ') THEN
+            INUMG=INUMG+1
+            CLTYP(INUMG)=CWAVES(JC,JV)(1:4)
+            CLPARA(INUMG)=CWAVES(JC,JV)(5:)
+            ILEV(INUMG)=0
+            JNUMG=INUMG-NBSOUT
+!  Send grid point field
+            IF (NAGDIO(1,JNUMG) /= MYPROC) THEN
+              IOPROC=NAGDIO(1,JNUMG)
+              CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+            ELSE
+              DO J=1,NGPTOT
+                ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
+              ENDDO
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDDO
+
+    DO JC=1,NCXP
+      DO JV=1,NVXP
+        IFIELD=IFIELD+1
+        IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
+          IFIELM=IFIELD-IBF+1
+          IF(CEXTRP(JC,JV) /= '                ') THEN
+            INUMG=INUMG+1
+            CLTYP(INUMG)=CEXTRP(JC,JV)(1:4)
+            CLPARA(INUMG)=CEXTRP(JC,JV)(5:)
+            ILEV(INUMG)=0
+            JNUMG=INUMG-NBSOUT
+!  Send grid point field
+            IF (NAGDIO(1,JNUMG) /= MYPROC) THEN
+              IOPROC=NAGDIO(1,JNUMG)
+              CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+            ELSE
+              DO J=1,NGPTOT
+                ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
+              ENDDO
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDDO
+
+    DO JV=1,NVXP2
+      IFIELD=IFIELD+1
+      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
+        IFIELM=IFIELD-IBF+1
+        IF(CXTRP2(JV) /= '                ') THEN
+          INUMG=INUMG+1
+          CLTYP(INUMG)=CXTRP2(JV)(1:4)
+          CLPARA(INUMG)=CXTRP2(JV)(5:)
+          ILEV(INUMG)=0
+          JNUMG=INUMG-NBSOUT
+!  Send grid point field
+          IF (NAGDIO(1,JNUMG) /= MYPROC) THEN
+            IOPROC=NAGDIO(1,JNUMG)
+            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+          ELSE
+            DO J=1,NGPTOT
+              ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
+            ENDDO
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDDO
 
     IF (LCANARI.AND.LSOLV) THEN
       IFISBA=5
     ELSE
       IFISBA=0
     ENDIF
+
     IFCAN=NVCAN-IFISBA
     DO JC=1,IFCAN
       IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
         IF(CCANRI(JC) /= '                ') THEN
           IF(CCANRI(JC) /= 'SURFANALYSISMASK'.AND. &
-            &CCANRI(JC) /= 'SURFSST.CLIM.   '     ) THEN
+           &CCANRI(JC) /= 'SURFSST.CLIM.   '     ) THEN
             INUMG=INUMG+1
             IFIELD=IFIELD+1
             IFIELM=IFIELD-IBF+1+IFIELM1
@@ -675,8 +860,8 @@ IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.&
             JNUMG=INUMG-NBSOUT
             IF (LRPLANE) THEN
               IF (CCANRI(JC) == 'CLSVENT.ZONAL   '.OR. &
-                & CCANRI(JC) == 'CLSVENT.MERIDIEN'    ) &
-              & ZREALBUF(:,IFIELM)=ZREALBUF(:,IFIELM)*GM(:)
+               & CCANRI(JC) == 'CLSVENT.MERIDIEN'    ) &
+               & ZREALBUF(:,IFIELM)=ZREALBUF(:,IFIELM)*GM(:)
             ENDIF
 !  Send grid point field
             IF (NAGDIO(1,JNUMG) /= MYPROC) THEN
@@ -695,7 +880,7 @@ IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.&
     ENDDO
     IFIELM1=IFIELM1+IFISBA
 
-!*       4.4   SEND CLIMATOLOGICAL FIELDS
+!*       3.3   SEND CLIMATOLOGICAL FIELDS
 
     DO JV=1,NVSF
       IFIELD=IFIELD+1
@@ -791,22 +976,29 @@ IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.&
 
   ENDDO
 
-  IF (ALLOCATED(ZGP)) DEALLOCATE(ZGP)
-
 ELSE
-  WRITE(UNIT=NULOUT,FMT='(A)')' WARNING !!!!!! SURFACE FIELDS NOT WRITTEN '
-ENDIF   ! LRSUP.AND. ...
+
+  WRITE(UNIT=NULOUT,FMT='(A)')'!!!! SURFACE FIELDS NOT WRITTEN'
+
+ENDIF   ! IF(LRSUP.AND.(LMPHYS.OR.LEPHYS) ...
+
 
 NBGOUT=JNUMG   ! used in diwrgrid and wrdisfa
-
 INUMTOT=NBSOUT+NBGOUT
+
 
 ! RECEPTION ET ECRITURE DES CHAMPS
 
 IF (MYPROC <= NSTROUT) THEN
   CALL FAVEUR(IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
   INGRIG=0
+
+  IF(LELAM.AND.(NGRSP==0))THEN
+     INGRIB=NGRSP
+     CALL FAGOTE(IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+  ENDIF
 ENDIF
+
 DO IFLD=1,NBSOUT
   IF (NASPIO(1,IFLD) == MYPROC) THEN
 !  Recv spectral field and write it
@@ -840,7 +1032,6 @@ IF (MYPROC == 1) THEN
     ZZVALCO=_ZERO_
     ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
     CALL FAISAN (IREP,NTRJSH,CLLNOM(1:ILNOMA(IFL)),ZZVALCO,ILONGD(IFL))
-!jfe &                 ZVALCO(1,IFL),ILONGD(IFL))
   ENDDO
 ENDIF
 
@@ -871,34 +1062,41 @@ IF (MYPROC == 1) THEN
     ZZVALCO=_ZERO_
     ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
     CALL FAISAN (IREP,NTRJSH,CLLNOM(1:ILNOMA(IFL)),ZZVALCO,ILONGD(IFL))
-!jfe &                 ZVALCO(1,IFL),ILONGD(IFL))
   ENDDO
 ENDIF
 
 DEALLOCATE (ZVALCO)
+DEALLOCATE (ZZVALCO)
 DEALLOCATE (ILNOMA)
 DEALLOCATE (ILONGD)
 DEALLOCATE (CLNOMA)
+
+IF (ALLOCATED(ZREALBUF)) DEALLOCATE(ZREALBUF)
+IF (ALLOCATED(ZREALG)) DEALLOCATE(ZREALG)
+
 !      -----------------------------------------------------------
-!*       5.    WRITE OUT UPPER AIR GRID POINT FIELDS.
-!              -------------------------------------
+!*       4.    WRITE OUT UPPER AIR GRID POINT FIELDS.
+!              --------------------------------------
 
-IF (LGPUA) THEN
+ IF (LGPUA) THEN
   CALL ABOR1('WRMLPPADM : LGPUA NOT YET IMPLEMENTED ')
-ENDIF
+ ENDIF
 
+
+!
 !     ------------------------------------------------------------------
-!*       7.    WRITE INSTANTANEOUS DIAGNOSTICS.
-!              -------------------------------
+!*       5.    WRITE INSTANTANEOUS DIAGNOSTICS.
+!              --------------------------------
 
 IF (LXFU.AND.LFBDAP.AND.&
     &(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'X')) THEN
   CALL WRXFUDM(NTRJSH)
 ENDIF
 
+
 !     ------------------------------------------------------------------
-!*       8.    WRITE CUMULATED DIAGNOSTICS.
-!              ---------------------------
+!*       6.    WRITE CUMULATED DIAGNOSTICS.
+!              ----------------------------
 
 IF (LCUMFU.AND.LFBDAP.AND.&
     &(((CDCONF == 'A'.OR.CDCONF == 'F').AND.(NSTEP > 0)).OR.&
@@ -908,13 +1106,14 @@ ENDIF
 
 
 !     ------------------------------------------------------------------
-!*       10.    CLOSE FILES
+!*       7.    CLOSE FILES.
 !              ------------
+
 IF (MYPROC <= NSTROUT) THEN
   IF (MYPROC == 1) THEN
     IF (LRFILAF) THEN
       CALL LFILAF(IREP,NTRJSH,.FALSE.)
-    ENDIF 
+    ENDIF
     CALL FAIRME(IREP,NTRJSH,'KEEP')
     IF ((NSTEP >= 0).AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.&
      &CDCONF == 'P'.OR.CDCONF == 'X')) THEN
@@ -923,14 +1122,11 @@ IF (MYPROC <= NSTROUT) THEN
       WRITE(CLINC,'(I4.4)') IINC
       WRITE(NULHWF,'(A4)') CLINC
       CLOSE(UNIT=NULHWF,STATUS='KEEP')
-    ENDIF   
+    ENDIF
   ELSE
     CALL FAIRME(IREP,NTRJSH,'DELETE')
   ENDIF
 ENDIF
-
-DEALLOCATE (ZREALBUF)
-DEALLOCATE (ZREALG)
 
 !     ------------------------------------------------------------------
 

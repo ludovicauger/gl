@@ -64,6 +64,9 @@ REAL_B,    INTENT(OUT) :: PNORM(KDIM1), PAVE
 !*       1.    Computes norm.
 !              --------------
 
+#ifdef SX4
+!CDIR NOVECTOR
+#endif
 PNORM(1:KLEVXG)=SUM(PMFG(1:KLEVXG,:),DIM=2)
 IF (.NOT.LDKINER) THEN
   PNORM(1:KLEVXG)=SQRT(PNORM(1:KLEVXG))

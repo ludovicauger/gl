@@ -64,6 +64,7 @@ USE YOMGEM   , ONLY : NGPTOTG
 !        98-09-10  G. Radnoti (call SUFPEZO and SUEFPG2 for ezone computations)
 !        98-10-01  R. El Khatib (LLSAME, LFPEZO, SUEFPG3, SUMPFPOS)
 !        Modified : 98-12-17  R. El Khatib (Case aladin to arpege)
+!        00-10-24  R. El Khatib (biperiodicisation of map factor if lelam+.not.lfposbuf)
 !     ------------------------------------------------------------------
 #endif
 
@@ -85,7 +86,7 @@ INTEGER_M, ALLOCATABLE :: IFPNUMD(:)
 INTEGER_M :: IFPRGP, IPTR, JDOM
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLSAME
+LOGICAL :: LLSAME, LLAMBUF
 
 
 !-----------------------------------------------------------------------
@@ -141,8 +142,9 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
 !*       6. EXTENSION ZONE : SETUP & DISTRIBUTION
 !           -------------------------------------
 
-  IF (LFPEZO) THEN
-    CALL SUFPEZO(ZFPGM,ZFPNORX,ZFPNORY)
+  LLAMBUF=LELAM.AND..NOT.LFPOSBUF
+  IF (LFPEZO.OR.LLAMBUF) THEN
+    CALL SUFPEZO(LLAMBUF,ZFPGM,ZFPNORX,ZFPNORY)
   ENDIF
 
 

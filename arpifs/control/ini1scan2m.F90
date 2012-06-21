@@ -33,6 +33,7 @@ SUBROUTINE INI1SCAN2M(CDCONF,KCONF,LDDERR,LD2D,LDVFP,LDHFP,LDJGNR)
 !     Modifications.
 !     --------------
 !        Original - 97-05-05
+!        R. El Khatib 00-07-31 Reorganize fullpos conf(5:5)
 
 
 #include "tsmbkind.h"
@@ -70,11 +71,10 @@ LD2D = KCONF/100 == 2.OR. KCONF/10 == 12.OR.&
 LDVFP =  (CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
      &.OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
      &.OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
-     &.OR.(CDCONF(5:5) == 'Y').OR.(CDCONF(5:5) == 'L')
+     &.OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')
 
-LDHFP =  (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'Z')&
-     &.OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C')&
-     &.OR.(CDCONF(5:5) == 'X').OR.(CDCONF(5:5) == 'E')
+LDHFP =  (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I').OR.(CDCONF(5:5) == 'G')&
+    &.OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C').OR.(CDCONF(5:5) == 'X')
 
 LDJGNR = CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B' .OR.&
          &CDCONF(6:6) == 'G' .OR.&

@@ -6,10 +6,11 @@ SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,PROW,KFLDROW,KFPROMA,LDNIL,&
 USE PTRFPB2  , ONLY : MASDO    ,MADOU    ,MADOV
 USE YOMRFPDS , ONLY : MFPANIO  ,MFPDIRO  ,MFPBSRO  ,MFPBAALO ,&
             &MFPIVEGO ,MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,&
-            &MFPLAIO  ,MFPZ0HO
+            &MFPLAIO  ,MFPZ0HO  ,MFPALSO  ,MFPALVO
 USE YOMAFN   , ONLY : CNHV     ,CNIC     ,CNACOT   ,&
             &CNDPAT   ,CNRSMIN  ,CNARG    ,CNSAB    ,CND2     ,&
-            &CNIVEG   ,CNLAI    ,CNZ0H    ,CNBSR    ,CNBAAL
+            &CNIVEG   ,CNLAI    ,CNZ0H    ,CNBSR    ,CNBAAL   ,&
+            &CNALS    ,CNALV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFPG   , ONLY : LFPOSHOR
 
@@ -76,6 +77,7 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !                            when there have been no interpolations before
 !      R. El Khatib 00-04-11 Enable pseudo-interpolations for ISBA clim. fields
 !                            (ie: option "nearest point")
+!        D. Giard   00-10-25 Two more fields for ISBA
 !     ------------------------------------------------------------------
 #endif
 
@@ -179,7 +181,17 @@ DO JFLD=1,KFIELDS
      &A16)') CDNAME(JFLD)
     IERR=IERR+1
   ELSEIF(CDNAME(JFLD) == CNBAAL.AND.MFPBAALO <= 0 .AND.LLPOSHOR) THEN
-!         Bareground albedo
+!         Bareground albedo (old)
+    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
+     &A16)') CDNAME(JFLD)
+    IERR=IERR+1
+  ELSEIF(CDNAME(JFLD) == CNALS.AND.MFPALSO <= 0 .AND.LLPOSHOR) THEN
+!         Albedo of bare ground
+    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
+     &A16)') CDNAME(JFLD)
+    IERR=IERR+1
+  ELSEIF(CDNAME(JFLD) == CNALV.AND.MFPALVO <= 0 .AND.LLPOSHOR) THEN
+!         Albedo of vegetation
     WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
      &A16)') CDNAME(JFLD)
     IERR=IERR+1

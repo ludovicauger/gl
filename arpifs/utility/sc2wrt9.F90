@@ -338,6 +338,10 @@ ELSE
   CALL FILLB(IWORDS,PSPT9M(KSTA),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
 ENDIF
 
+IF (IFIELDS > 0) THEN
+  GT9BUF%LFILLED=.TRUE.
+ENDIF
+
 !     ------------------------------------------------------------------
 
 RETURN

@@ -44,11 +44,13 @@ SUBROUTINE SURINC
 !        M. Fisher:    96-08-01 Make I/O optional
 !        A. Horanyi:   92-11-03 3DVAR ALADIN
 !        M. Torki  :   99-04-16 Option to use Multi-incremental
+!        A. Peuch  :   00-08-21 Introduction of LO3FILT,O3NLMINO3 and O3NLCURV
 !     --------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NSMAX   ,NSEFRE
+USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NSMAX   ,NSEFRE   ,&
+            &LSPO3
 USE YOMDPHY  , ONLY : NGPP     ,NVPD
 USE YOMLAP   , ONLY : NATLM0
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
@@ -56,7 +58,8 @@ USE YOMSC2   , ONLY : NSLBR
 USE YOMCT0   , ONLY : LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMRINC  , ONLY : NTLMAX   ,NTLEFRE  ,NTLPEC2G  ,NTLPLEN  ,&
-            &LNEGHYP  ,QNLMINQ  ,QNLCURV
+            &LNEGHYP, QNLMINQ  ,QNLCURV   ,LO3FILT  ,&
+            &O3NLMINO3,O3NLCURV
 
 USE YOMVAR   , ONLY : LMULTINC
 
@@ -81,6 +84,12 @@ ENDIF
 LNEGHYP=.FALSE.
 QNLMINQ=1.0E-7_JPRB
 QNLCURV=2.0E+6_JPRB
+LO3FILT=.FALSE.
+IF (.NOT.LECMWF .AND. LSPO3) THEN
+  LO3FILT=.TRUE.
+ENDIF
+O3NLMINO3=1.0E-9_JPRB
+O3NLCURV=50.0E+6_JPRB
 
 !     AT THE MOMENT DEFINE MAX LENGTH FOR SURFACE FIELDS
 

@@ -6,8 +6,6 @@ SUBROUTINE EASREAD(CDCONF,LDIO,KM,KMLOC,KSTAB,PFFT,&
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NFTHER   ,NFPASS   ,&
            &NLEI2    ,LVOR     ,LGRAQ    ,LADER
 USE YEMDIM   , ONLY : NDGLSUR
-USE YOMIOS   , ONLY : NTABITB  ,NTABITD  ,NTABITB5 ,NTABITD5 ,&
-           &NTABITP
 USE YOMFP4   , ONLY : NGT0FPB
 USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 
@@ -28,7 +26,6 @@ USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 !        Explicit arguments :
 !        --------------------
 !                              CDCONF : configuration of work
-!                              LDIO   : IO scheme or not
 !                              KM     : zonal wavenumber
 !                              KSTAB  : start addresses in Fourier buffer
 !                              PFFT   : Fourier field for zonal wavenumber

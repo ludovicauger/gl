@@ -43,6 +43,7 @@ SUBROUTINE SUECT0(KULOUT)
 !        Modified : 98-11-20 C. Fischer: coupling in TL/AD models
 !        Modified : 99-03-17 C. Fischer: initialize switch lwrelsg
 !        Modified : 00-04-05 C. Soci: read/write lsg, remove lwrelsg 
+!        Modified : 00-10-24 M. Szczech: remove leiols
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -51,7 +52,7 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN
 USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,&
             &NBICOP   ,NBICPD   ,NBICVD   ,NECRIPL  ,NGRSP    ,&
-            &LEIOLS   ,LQCPL    ,NECOAD   ,NECOTL   ,LE0COTA  ,&
+            &LQCPL    ,NECOAD   ,NECOTL   ,LE0COTA  ,&
             &LEREADINI,JPLSGT   ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
             &RLSDX    ,NECRILSG ,LRDLSG
 
@@ -70,7 +71,6 @@ INTEGER_M :: KULOUT, J
 !              -------------------
 
 
-LEIOLS=.FALSE.
 NLAM=1
 NBICOU = 1
 NBICOT = 1
@@ -114,7 +114,6 @@ READ(NULNAM,NEMCT0)
 
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YEMCT0 '')')
-WRITE(UNIT=KULOUT,FMT='('' LEIOLS = '',L2)') LEIOLS
 WRITE(UNIT=KULOUT,FMT='('' NLAM   = '',I6)') NLAM
 WRITE(KULOUT,*) ' == COUPLING SWITCHES == '
 WRITE(KULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,&

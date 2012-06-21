@@ -1,45 +1,140 @@
-SUBROUTINE GPPVO(KPROMA,KSTART,KPROF,KFLEV &
-                &,PRESF,PRDELP,PKAP,PRCORI &
-                &,PVOR,PU,PV,PT,PTM,PTL,PSP,PSPM,PSPL,PVO,PTETA)
+!OCL  NOEVAL
+SUBROUTINE GPPVO(LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV &
+                &,PRESF,PRDELP,PKAP,PRCORI,PRCORIC &
+                &,PVCRSSAF,PVCASRSF &
+                &,PVOR,PU,PV,PT,PTM,PTL,PSP,PSPM,PSPL,PVO,PTETA &
+                &,CDLOCK)
 
 !**** *GPPVO* - COMPUTES POTENTIAL VORTICITY AND POTENTIAL TEMPERATURE.
 
 !     PURPOSE.
 !     --------
-!           COMPUTES POTENTIAL VORTICITY AND POTENTIAL TEMPERATURE
+!
+!      Computes potential temperature and potential vorticity on model layers
+!      (full levels).
+!      Computes the horizontal derivatives of the potential temperature,
+!      and the absolute vorticity as intermediate variables.
+!
+!      Potential temperature "pteta" is defined by:
+!
+!       pteta = T (prehyd / 100000Pa)**(R/cp)
+!
+!      where:
+!      - "T" is the temperature
+!      - "prehyd" is the hydrostatic pressure
+!      - "R" is the air constant (including moisture effects)
+!      - "cp" is the constant pressure calorific capacity for moist air.
+!
+!      Discretisation on layer "l" of "pteta" follows:
+!
+!       pteta[l] = T[l] ( prehyd[l] / 100000Pa )**( R[l] / cp[l] )
+!
+!      Discretisation on layer "l" of "rssavnabla pteta" follows
+!      (horizontal derivatives of (R/cp) are assumed to be negligible):
+!
+!       (rssavnabla pteta)[l] = pteta[l] * 
+!       { (rssavnabla T)[l] / T[l]
+!       + ( R[l] / cp[l] ) ( rssavnabla prehyd / prehyd )[l] }
+!
+!      Remark: the current code for ( rssavnabla prehyd / prehyd )[l] in part 2
+!      gives a discretisation which is not consistent with the one used
+!      elsewhere in the code (gradient pressure term, omega/prehyd)
+!      which has normally to use the array 'prtgr' computed in 'gpxyb'
+!      ( prtgr*(pspl;pspm) yields the good discretisation of vector
+!      ( rssavnabla prehyd / prehyd ) on layers ). This has to changed in
+!      the future.
+!
+!      Absolute vorticity "zeta_abs" is defined by:
+!       zeta_abs = zeta + f
+!      where "zeta" is the (geographic) relative vorticity and "f" is the
+!      Coriolis parameter.
+!      When relaxing the thin layer hypothetis this routine actually
+!      enters the semi-reduced relative vorticity
+!       (rs/a) zeta = M**2 zeta'
+!      and the code computes the geographic quantity "zeta_abs" on layers,
+!      which has be to coded as:
+!       zeta_abs[l] = (a/rs)[l] { ((rs/a) zeta)[l] } + f
+!      using the input data "(a/rs)[l]", "((rs/a) zeta)[l]" and "f"
+!      ("rs" is the pseudo-radius and "a" is the mean Earth radius).
+!
+!      Potential vorticity "PV" is defined by:
+!
+!       PV = (a/rs)**2 g ( d ((rs/a)V) / d prehyd ) (rssavnabla pteta).vec(i)
+!          - (a/rs)**2 g ( d ((rs/a)U) / d prehyd ) (rssavnabla pteta).vec(j)
+!          + 2 Omega cos(theta) (a/rs) (rssavnabla pteta).vec(j)
+!          - g zeta_abs ( d pteta / d prehyd )
+!
+!      where:
+!       - "g" is the gravitation constant.
+!       - "U,V" are the components of the horizontal wind. 
+!       - "(vec(i),vec(j))" are the unit vectors of the local repere.
+!       - "Omega" is the angular velocity of the Earth rotation.
+!       - "theta" is the geographic latitude.
+!
+!      When the thin layer hypothesis is applied, (a/rs) and (rs/a) become 1,
+!      and the "2 Omega cos(theta)" term disappears.
+!
+!      "PV" is discretised on layers.
+!      Vertical derivatives ( d X / d prehyd ) are discretised on layer "l" 
+!      as follows (X = (rs/a)U; (rs/a)V or "pteta"):
+!       ( d X / d prehyd )[l] = 0.5 (X[l+1]-X[l-1])/(Delta prehyd)[l]
+!       ( d X / d prehyd )[l=1] = (X[l=2]-X[l=1])/(Delta prehyd)[l=1]
+!       ( d X / d prehyd )[l=L] = (X[l=L]-X[l=L-1])/(Delta prehyd)[l=L]
+!      For X = (rs/a)U and (rs/a)V the choice which has been done is to
+!      directly discretise vertically them, and not to compute separately
+!      vertical derivatives for "U", "V" and "rs", using the relation
+!       (d rs / d prehyd)= (Rd Ts)/(g prehyd)
+!      (see routine "gpvcrs" for more explanation) and giving another
+!      possible but less simple method to implement.
+!      The other quantities involved in the RHS of "PV" expression are 
+!      available as "layer" quantities (input data or intermediate data
+!      computed in the parts 1 and 2 of this subroutine).
+!
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *GPPVO(KPROMA,KSTART,KPROF,KFLEV
-!                     ,PRESF,PRDELP,PKAP,PRCORI
-!                     ,PVOR,PU,PV,PT,PTM,PTL,PSP,PSPM,PSPL,PVO,PTETA)
+!        *CALL* *GPPVO(...)
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
+!        * INPUT:
+!          LDVERCOR        : .T./.F.: thin layer hypothesis relaxed/applied
+!          KPROMA          : horizontal dimensioning
+!          KPROMVC         : hor. dimension for arrays used only if "lvercor=T".
+!          KSTART to KPROF : depth of work
+!          KFLEV           : number of levels
+!          PRESF           : hydrostatic pressure "prehyd" on full levels
+!          PRDELP          : 1/[Delta prehyd] on full levels
+!          PKAP            : "kappa=R/cp" on full levels
+!                            (previously computed by GPRCP)
+!          PRCORI          : Coriolis parameter "f=2 Omega sin(theta)"
+!          PRCORIC         : "2 Omega cos(theta)"
+!          PVCRSSAF        : "rs/a" on full levels
+!          PVCASRSF        : "a/rs" on full levels
+!          PVOR            : semi-reduced relative vorticity
+!                            "(rs/a) zeta = (M**2 zeta')" on full levels
+!          PU              : U-component of the horizontal wind, on full levels
+!          PV              : V-component of the horizontal wind, on full levels
+!          PT              : temperature on full levels
+!          PTM             : merid grad of temperature "(rssavnabla T).vec(j)"
+!                            on full levels
+!          PTL             : zonal grad of temperature "(rssavnabla T).vec(i)"
+!                            on full levels
+!          PSP             : surface hydrostatic pressure "prehyds"
+!          PSPM            : meridian gradient of surface hydrostatic pressure
+!                            "(rssavnabla prehyds).vec(j)"
+!          PSPL            : zonal gradient of surface hydrostatic pressure
+!                            "(rssavnabla prehyds).vec(i)"
 
-!         KPROMA                - HORIZONTAL DIMENSIONING           (INPUT)
-!         KSTART to KPROF       - DEPTH OF WORK                     (INPUT)
-!         KFLEV                 - NUMBER OF LEVELS                  (INPUT)
-!         PRESF(KPROMA,KFLEV)   - PRESSURE ON FULL LEVELS
-!                                 PREVIOUSLY COMPUTED BY GPPRE      (INPUT)
-!         PRDELP(KPROMA,KFLEV)  - 1./DELTA P ON FULL LEVELS,
-!                                 PREVIOUSLY COMPUTED BY GPXYB      (INPUT)
-!         PKAP(KPROMA,KFLEV)    - KAPPA, PREV. COMPUTED BY GPRCP    (INPUT)
-!         PRCORI(KPROMA,KFLEV)  - CORIOLIS                          (INPUT)
-!         PVOR(KPROMA,KFLEV)    - VORTICITY                         (INPUT)
-!         PU(KPROMA,KFLEV)      - U COMPONENT OF THE WIND           (INPUT)
-!         PV(KPROMA,KFLEV)      - V COMPONENT OF THE WIND           (INPUT)
-!         PT(KPROMA,KFLEV)      - TEMPERATURE                       (INPUT)
-!         PTM(KPROMA,KFLEV)     - N.S GRADIENT OF TEMPERATURE       (INPUT)
-!         PTL(KPROMA,KFLEV)     - E.O GRADIENT OF TEMPERATURE       (INPUT)
-!         PSP(KPROMA)           - SURFACE PRESSURE                  (INPUT)
-!         PSPM(KPROMA)          - N.S GRADIENT OF SURFACE PRESSURE  (INPUT)
-!         PSPL(KPROMA)          - E.O GRADIENT OF SURFACE PRESSURE  (INPUT)
+!        * OUTPUT:
+!          PVO             : geographic potential vorticity "PV" on full levels
+!          PTETA           : potential temperature "pteta" on full levels
 
-!         PVO(KPROMA,KFLEV)     - POTENTIAL VORTICITY               (OUTPUT)
-!         PTETA(KPROMA,KFLEV)   - POTENTIAL TEMPERATURE             (OUTPUT)
+!        * INPUT:
+!          CDLOCK          : contains the name of the current subroutine;
+!                            is used to check the number of dummy arguments.
 
-!        IMPLICIT ARGUMENTS :  CONSTANTS FROM YOMCST,PARDIM,YOMDIM,YOMGEM.
+!        IMPLICIT ARGUMENTS :  CONSTANTS FROM YOMCST,YOMGEM.
 !        --------------------
 
 !     METHOD.
@@ -49,7 +144,7 @@ SUBROUTINE GPPVO(KPROMA,KSTART,KPROF,KFLEV &
 !     EXTERNALS.
 !     ----------
 !       None.
-!       Called by CPG.
+!       Called by CPG and POS.
 
 !     REFERENCE.
 !     ----------
@@ -63,6 +158,9 @@ SUBROUTINE GPPVO(KPROMA,KSTART,KPROF,KFLEV &
 !     --------------
 !        ORIGINAL : 88-02-04
 !        Modified by K. YESSAD (METEO-FRANCE CNRM/GMAP) 03/03/92.
+!        Modification by K. YESSAD (AUGUST 2000):
+!         - relaxation of thin layer hypothesis.
+!         - correction of some false or ambiguous comments, add comments.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -74,41 +172,52 @@ USE YOMGEM   , ONLY : VBH
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
+! * INPUT:
+LOGICAL,INTENT(IN)    :: LDVERCOR
+INTEGER_M,INTENT(IN)  :: KPROMA
+INTEGER_M,INTENT(IN)  :: KPROMVC
+INTEGER_M,INTENT(IN)  :: KSTART
+INTEGER_M,INTENT(IN)  :: KPROF
+INTEGER_M,INTENT(IN)  :: KFLEV
+REAL_B,INTENT(IN)     :: PRESF(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRDELP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PKAP(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRCORI(KPROMA)
+REAL_B,INTENT(IN)     :: PRCORIC(KPROMA)
+REAL_B,INTENT(IN)     :: PVCRSSAF(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)     :: PVCASRSF(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)     :: PVOR(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PU(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PV(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PT(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PTM(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PTL(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PSP(KPROMA)
+REAL_B,INTENT(IN)     :: PSPM(KPROMA)
+REAL_B,INTENT(IN)     :: PSPL(KPROMA)
+! * OUTPUT:
+REAL_B,INTENT(OUT)    :: PVO(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)    :: PTETA(KPROMA,KFLEV)
 
+! * INPUT-TEST
+CHARACTER*5,INTENT(IN) :: CDLOCK
 
-!     INPUT:
-REAL_B :: PRESF(KPROMA,KFLEV)
-REAL_B :: PRDELP(KPROMA,KFLEV)
-REAL_B :: PKAP(KPROMA,KFLEV)
-REAL_B :: PRCORI(KPROMA)
-REAL_B :: PVOR(KPROMA,KFLEV)
-REAL_B :: PU(KPROMA,KFLEV)
-REAL_B :: PV(KPROMA,KFLEV)
-REAL_B :: PT(KPROMA,KFLEV)
-REAL_B :: PTM(KPROMA,KFLEV)
-REAL_B :: PTL(KPROMA,KFLEV)
-REAL_B :: PSP(KPROMA)
-REAL_B :: PSPM(KPROMA)
-REAL_B :: PSPL(KPROMA)
-!     OUTPUT:
-REAL_B :: PVO(KPROMA,KFLEV)
-REAL_B :: PTETA(KPROMA,KFLEV)
-!     LOCAL:
+! * LOCAL REAL ARRAYS
 REAL_B :: ZTETAL(KPROMA,KFLEV),ZTETAM(KPROMA,KFLEV)
 REAL_B :: ZPRESL(KPROMA,KFLEV),ZPRESM(KPROMA,KFLEV)
 REAL_B :: ZUZ(KPROMA,KFLEV),ZVZ(KPROMA,KFLEV),ZTETAZ(KPROMA,KFLEV)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS
 REAL_B :: ZGS2, ZGS2DP, ZGSDPB, ZGSDPT, ZKSPRES, ZUSPT, ZUSRATM, ZVBF
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'GPPVO') CALL ABOR1('GPPVO: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -148,40 +257,88 @@ ENDDO
 !              ----------------------------
 
 !     --- LEVELS 2 TO KFLEV-1 ----
+
 ZGS2 = RG*_HALF_
-DO JLEV=2,KFLEV-1
-  DO JROF=KSTART,KPROF
-    ZGS2DP=ZGS2*PRDELP(JROF,JLEV)
-    ZUZ   (JROF,JLEV)=(PU   (JROF,JLEV+1)-PU   (JROF,JLEV-1))*ZGS2DP
-    ZVZ   (JROF,JLEV)=(PV   (JROF,JLEV+1)-PV   (JROF,JLEV-1))*ZGS2DP
-    ZTETAZ(JROF,JLEV)=(PTETA(JROF,JLEV+1)-PTETA(JROF,JLEV-1))*ZGS2DP
+
+IF (LDVERCOR) THEN
+  DO JLEV=2,KFLEV-1
+    DO JROF=KSTART,KPROF
+      ZGS2DP=ZGS2*PRDELP(JROF,JLEV)
+      ZUZ(JROF,JLEV)=(PVCRSSAF(JROF,JLEV+1)*PU(JROF,JLEV+1)&
+       & -PVCRSSAF(JROF,JLEV-1)*PU(JROF,JLEV-1))*ZGS2DP
+      ZVZ(JROF,JLEV)=(PVCRSSAF(JROF,JLEV+1)*PV(JROF,JLEV+1)&
+       & -PVCRSSAF(JROF,JLEV-1)*PV(JROF,JLEV-1))*ZGS2DP
+      ZTETAZ(JROF,JLEV)=(PTETA(JROF,JLEV+1)-PTETA(JROF,JLEV-1))*ZGS2DP
+    ENDDO
   ENDDO
-ENDDO
+ELSE
+  DO JLEV=2,KFLEV-1
+    DO JROF=KSTART,KPROF
+      ZGS2DP=ZGS2*PRDELP(JROF,JLEV)
+      ZUZ   (JROF,JLEV)=(PU   (JROF,JLEV+1)-PU   (JROF,JLEV-1))*ZGS2DP
+      ZVZ   (JROF,JLEV)=(PV   (JROF,JLEV+1)-PV   (JROF,JLEV-1))*ZGS2DP
+      ZTETAZ(JROF,JLEV)=(PTETA(JROF,JLEV+1)-PTETA(JROF,JLEV-1))*ZGS2DP
+    ENDDO
+  ENDDO
+ENDIF
+
 !     --- LEVELS 1 AND KFLEV ----
-DO JROF=KSTART,KPROF
-  ZGSDPT=RG*PRDELP(JROF,1)
-  ZUZ   (JROF,1)=(PU   (JROF,2)-PU   (JROF,1))*ZGSDPT
-  ZVZ   (JROF,1)=(PV   (JROF,2)-PV   (JROF,1))*ZGSDPT
-  ZTETAZ(JROF,1)=(PTETA(JROF,2)-PTETA(JROF,1))*ZGSDPT
-  ZGSDPB=RG*PRDELP(JROF,KFLEV)
-  ZUZ   (JROF,KFLEV)=(PU   (JROF,KFLEV)-PU   (JROF,KFLEV-1))*ZGSDPB
-  ZVZ   (JROF,KFLEV)=(PV   (JROF,KFLEV)-PV   (JROF,KFLEV-1))*ZGSDPB
-  ZTETAZ(JROF,KFLEV)=(PTETA(JROF,KFLEV)-PTETA(JROF,KFLEV-1))*ZGSDPB
-ENDDO
+
+IF (LDVERCOR) THEN
+  DO JROF=KSTART,KPROF
+    ZGSDPT=RG*PRDELP(JROF,1)
+    ZUZ(JROF,1)=(PVCRSSAF(JROF,2)*PU(JROF,2)&
+     & -PVCRSSAF(JROF,1)*PU(JROF,1))*ZGSDPT
+    ZVZ(JROF,1)=(PVCRSSAF(JROF,2)*PV(JROF,2)&
+     & -PVCRSSAF(JROF,1)*PV(JROF,1))*ZGSDPT
+    ZTETAZ(JROF,1)=(PTETA(JROF,2)-PTETA(JROF,1))*ZGSDPT
+    ZGSDPB=RG*PRDELP(JROF,KFLEV)
+    ZUZ(JROF,KFLEV)=(PVCRSSAF(JROF,KFLEV)*PU(JROF,KFLEV)&
+     & -PVCRSSAF(JROF,KFLEV-1)*PU(JROF,KFLEV-1))*ZGSDPB
+    ZVZ(JROF,KFLEV)=(PVCRSSAF(JROF,KFLEV)*PV(JROF,KFLEV)&
+     & -PVCRSSAF(JROF,KFLEV-1)*PV(JROF,KFLEV-1))*ZGSDPB
+    ZTETAZ(JROF,KFLEV)=(PTETA(JROF,KFLEV)-PTETA(JROF,KFLEV-1))*ZGSDPB
+  ENDDO
+ELSE
+  DO JROF=KSTART,KPROF
+    ZGSDPT=RG*PRDELP(JROF,1)
+    ZUZ   (JROF,1)=(PU   (JROF,2)-PU   (JROF,1))*ZGSDPT
+    ZVZ   (JROF,1)=(PV   (JROF,2)-PV   (JROF,1))*ZGSDPT
+    ZTETAZ(JROF,1)=(PTETA(JROF,2)-PTETA(JROF,1))*ZGSDPT
+    ZGSDPB=RG*PRDELP(JROF,KFLEV)
+    ZUZ   (JROF,KFLEV)=(PU   (JROF,KFLEV)-PU   (JROF,KFLEV-1))*ZGSDPB
+    ZVZ   (JROF,KFLEV)=(PV   (JROF,KFLEV)-PV   (JROF,KFLEV-1))*ZGSDPB
+    ZTETAZ(JROF,KFLEV)=(PTETA(JROF,KFLEV)-PTETA(JROF,KFLEV-1))*ZGSDPB
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       4.    COMPUTES POTENTIAL VORTICITY.
 !              -----------------------------
 
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PVO(JROF,JLEV)=&
-     &-(PVOR(JROF,JLEV)+PRCORI(JROF))*ZTETAZ(JROF,JLEV)&
-     &+ZVZ(JROF,JLEV)*ZTETAL(JROF,JLEV)&
-     &-ZUZ(JROF,JLEV)*ZTETAM(JROF,JLEV)
+IF (LDVERCOR) THEN
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PVO(JROF,JLEV)=&
+       & -(PVCASRSF(JROF,JLEV)*PVOR(JROF,JLEV)+PRCORI(JROF))*ZTETAZ(JROF,JLEV)&
+       & +PVCASRSF(JROF,JLEV)*PVCASRSF(JROF,JLEV)&
+       & *ZVZ(JROF,JLEV)*ZTETAL(JROF,JLEV)&
+       & -PVCASRSF(JROF,JLEV)*PVCASRSF(JROF,JLEV)&
+       & *ZUZ(JROF,JLEV)*ZTETAM(JROF,JLEV)&
+       & +PRCORIC(JROF)*PVCASRSF(JROF,JLEV)*ZTETAM(JROF,JLEV)
+    ENDDO
   ENDDO
-ENDDO
+ELSE
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PVO(JROF,JLEV)=&
+       &-(PVOR(JROF,JLEV)+PRCORI(JROF))*ZTETAZ(JROF,JLEV)&
+       &+ZVZ(JROF,JLEV)*ZTETAL(JROF,JLEV)&
+       &-ZUZ(JROF,JLEV)*ZTETAM(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

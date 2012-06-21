@@ -151,6 +151,7 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        R. El Khatib  : 99-04-22 NFPVT0 moved inside SUBFPOS ; SUFPG after SUOPH
 !        R. El Khatib  : 99-08-06 SUFPG moved inside SUBFPOS
 !        J. Jerman     : split of SUSC2 to SUSC2A and SUSC2B
+!        C. Temperton  : 00-04-12 SUPHY etc. avoided for shallow water model
 !        D. Giard      : 00-09-15 SUSC2A/B called by configuration 923
 !     ------------------------------------------------------------------
 #endif
@@ -170,15 +171,26 @@ CHARACTER*35 CLINE
 INTEGER_M :: ICONF, IFACTD, IFACTR, INIMES
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLIMST
+LOGICAL :: LLIMST, LLSHW, LLVEQ, LLGRW, LL2D
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZLATI
 
 !     ------------------------------------------------------------------
+
 CLINE='----------------------------------'
 
 ICONF=NCONF/100
+
+LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
+  &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
+  &NCONF == 821
+LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
+  &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
+LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
+  &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
+LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
+
 !*    Initialize physics fields descriptors
 WRITE(NULOUT,*) '---- Set up physics fields descript.s',CLINE
 CALL SUPHYDS
@@ -353,14 +365,14 @@ ENDIF
 WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
 IF (LELAM) CALL SUEDYN
+IF (.NOT.LL2D) THEN
 !*    Initialize Physics
-WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
-IF(NFLEVG >= 1) THEN
+  WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
   CALL SUPHY(NULOUT)
-ENDIF
 !*    Initialize special keys for the climate version
-WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
-CALL SUMCC(NULOUT)
+  WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
+  CALL SUMCC(NULOUT)
+ENDIF
 
 !*    Initialize GRIB coding parameters
 WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE

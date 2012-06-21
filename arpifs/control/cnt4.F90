@@ -30,7 +30,7 @@ USE YOMPPC   , ONLY : NO2DGGL  ,LOPPCNT
 USE YOMPPW   , ONLY : NFMP3E
 USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
-USE YOMINI   , ONLY : NEINI
+USE YOMINI   , ONLY : NEINI    ,LSCRINI
 USE YOMFPC   , ONLY : LFPBACK
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
@@ -48,6 +48,7 @@ USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP, GTF, GT1F, SLBUF1
 USE YOMGT0B  , ONLY : GT0BUF
 USE YOMGTXB  , ONLY : GTXBUF
+USE PTRFPB2  , ONLY : NFPVT0
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL   ,LFINDVSEP
 
 #ifdef DOC
@@ -129,8 +130,11 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL   ,LFINDVSEP
 !        M. Zitouni : 99-02-15 ECHKEVOSM/ECHKEVODM
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        R. El Khatib : 99-03-09 Simplify fullpos control
+!        D. Giard : 00-07-11 screening during digital filter finalisation
+!        R. El Khatib : 00-07-27 fullpos aux. gp fields computed once for all in gridfpos
 !        C. Temperton 00-02-10: NVSEP (used in adjoint of semi-Lagrangian)
 !        C. Temperton 00-06-15: NVSEP -> NVSEPC,NVSEPL.
+!        D. Giard : 00-08-24 unification of echkevo
 #endif
 !     ------------------------------------------------------------------
 
@@ -155,7 +159,7 @@ LOGICAL :: LL2D, LLAGHIS, LLAGPHY, LLCFU, LLCOLA,&
            &LLMLPPLG, LLMLPPLO, LLNOPPFIL, LLOVER, LLPISP, &
            &LLPLPP, LLPLPP9, LLRQCFU, LLRQXFU, LLSLOT, &
            &LLSPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
-           &LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLFPOS
+           &LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLFPOS, LLOBSC1
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
@@ -245,6 +249,7 @@ LLWRRE = .FALSE.
 LLWRRC = .FALSE.
 LLWRRW = .FALSE.
 LLSTRC = .NOT. LWCOU
+LLOBSC1= LOBSC1 .AND. .NOT.LSCRINI
 
 !*       1.1   Initialize accumulation of zonal diagnostics.
 !              ---------------------------------------------
@@ -477,19 +482,13 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 !*       3.64  Gridpoint evolution diagnostics
 
   LLECH= MOD( NINT(JSTEP*TSTEP) , NFRQCHK )  == 0
-  IF (LECHKEVO.AND.LLECH) THEN
-    IF (LMESSP) THEN
-      CALL ECHKEVODM(JSTEP,TSTEP)
-    ELSE
-      CALL ECHKEVOSM(JSTEP,TSTEP)
-    ENDIF
-  ENDIF
+  IF (LECHKEVO.AND.LLECH) CALL ECHKEVO(JSTEP,TSTEP)
 
 !*       3.65  Not-lagged Full-post-processing on physics and fluxes
 
 
   IF (LFPOS.AND.NFPCT0 >= 1.AND.LLPLPP.AND..NOT.LLAGHIS) THEN
-    IF(NPHYFPB+NCFUFPB+NXFUFPB > 0) THEN
+    IF(NPHYFPB+NCFUFPB+NXFUFPB+NFPVT0 > 0) THEN
       NDYNFPL=0
       CALL GRIDFPOS (LLPLPP,LLPLPP,LLRQCFU,LLRQXFU,NCFUFPB,&
        &NPHYFPB,NXFUFPB,.FALSE.)
@@ -644,9 +643,9 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     CLCONF(5:5)='0'
     CLCONF(6:6)='0'
 
-!*       3.7.5 Comparison to observations when LOBSC1 or LOBSREF.
+!*       3.7.5 Comparison to observations when LLOBSC1 or LOBSREF.
 
-    IF(LOBSC1.OR.LOBSREF) THEN
+    IF(LLOBSC1.OR.LOBSREF) THEN
       LLSLOT=.FALSE.
       CALL CHKOBTIM(LLSLOT,IACTIM)
       IF(LLSLOT) THEN
@@ -734,7 +733,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
         CLCONF(4:4)='A'
       ENDIF
     ELSE
-      IF ((LOBSC1.OR.LOBSREF).AND.(JSTEP /= ISTOPL)) THEN
+      IF ((LLOBSC1.OR.LOBSREF).AND.(JSTEP /= ISTOPL)) THEN
         CLCONF(2:2)='A'
         CLCONF(3:3)='A'
       ELSE
@@ -747,9 +746,9 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     CLCONF(5:5)='0'
     CLCONF(6:6)='0'
 
-!*       3.8.5 Comparison to observations when LOBSC1 or LOBSREF.
+!*       3.8.5 Comparison to observations when LLOBSC1 or LOBSREF.
 
-    IF(LOBSC1.OR.LOBSREF) THEN
+    IF(LLOBSC1.OR.LOBSREF) THEN
       LLSLOT=.FALSE.
       CALL CHKOBTIM(LLSLOT,IACTIM)
       IF(LLSLOT) THEN
@@ -839,7 +838,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   IF (LFPOS.AND.NFPCT0 >= 1) THEN
     IF( ((LLPLPP.OR.LLPLPP9).AND.LLAGHIS).OR.&
      &(      LLPLPP       .AND.LLAGPHY)    ) THEN 
-      IF(NPHYFPB+NCFUFPB+NXFUFPB > 0) THEN
+      IF(NPHYFPB+NCFUFPB+NXFUFPB+NFPVT0 > 0) THEN
         NDYNFPL=0
         IF( LAGPHY ) THEN
           LLPLPP9=.TRUE.
@@ -1006,15 +1005,14 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     NCURRENT_ITER=NSITER
 
     IF(LSIMPLE_LAST)THEN
-      CLCONF(1:9)='0AAS00AAS'
+      CLCONF(1:9)='0AAS00AAA'
     ELSE
-      CLCONF(1:9)='0AAT00AAT'
+      CLCONF(1:9)='0AAT00AAA'
     ENDIF
 
     CALL SPNORM(0)
     CALL FLUSH(NULOUT)
     CALL STEPO(CLCONF)
-
   ENDIF
 
   CALL USER_CLOCK(PTOTAL_CP=ZT2)
@@ -1033,7 +1031,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   WRITE (UNIT=NULOUT, FMT='(A42)') CLDAYF
 ENDDO        ! End of main loop over time steps
 
-IF (LMESSP .AND. ((LOBSC1.AND.LOBS) .OR. &
+IF (LMESSP .AND. ((LLOBSC1.AND.LOBS) .OR. &
    ( ((NCONF == 131).AND.LOBSREF) .AND. &
      .NOT.(LOBSREF.AND.L131TL.AND.LOBSTL) ) )     ) THEN
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)

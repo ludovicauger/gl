@@ -45,6 +45,9 @@ SUBROUTINE SUPHY2(KULOUT)
 !        Modified by P. Marquet   : 97-02-18 Value of VETAF=VAH/VP00+VBH.
 !        Modified by J.M. Piriou  : 97-04-17 XMULAF default value.
 !        Modified by E. Bazile    : 98-03-10 Introduce XMUCVPP.
+!        Modified by W. Owcarz    : 2000-03-27 Set a default value for TSPHY
+!        Modified by R. EL Khatib : 00-06-13 RIPBLC
+!        Modified by R. EL Khatib : 00-08-21 Turbulent gusts setup
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -55,7 +58,10 @@ USE YOMGEM   , ONLY : VALH     ,VBH
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,&
                       &XMULAF   ,HCLP     ,HTCLS    ,&
-                      &HVCLS    ,HTSHM    ,HTSML
+                      &RIPBLC   ,&
+                      &LRAFTUR  ,GZ0RAF   ,FACRAF   ,&
+                      &HVCLS    ,HTSHM    ,HTSML    ,&
+		      &TSPHY
 
 
 IMPLICIT NONE
@@ -89,6 +95,11 @@ HTCLS=2._JPRB
 HVCLS=10._JPRB
 HTSHM=0.450_JPRB
 HTSML=0.785_JPRB
+TSPHY=1._JPRB
+RIPBLC=0.5_JPRB
+LRAFTUR=.FALSE.
+GZ0RAF=10.0_JPRB
+FACRAF=15.0_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
@@ -134,11 +145,15 @@ WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY2 '')')
 WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
      &,/,'' HTCLS = '',E10.4 &
      &,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/&
+     &,'' RIPBLC  = '',F8.4 &
+     &,'' LRAFTUR = '',L2,'' GZ0RAF = '',E10.4,'' FACRAF = '',E10.4 &
      &,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4 &
      &,'' NTSML = '',I3 &
      &)')&
  &XMUCVPP,XMULAF,&
  &HTCLS,HVCLS,HCLP,&
+ &RIPBLC,&
+ &LRAFTUR,GZ0RAF,FACRAF,&
  &HTSHM,NTSHM,HTSML,NTSML
 
 !     ------------------------------------------------------------------

@@ -21,7 +21,7 @@ USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
             &NFLDPTP
 USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,&
             &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
-            &MVVHV    ,MVVZ0H
+            &MVVHV    ,MVVZ0H   ,MVVALV
 USE QACLIM   , ONLY : LCLIM
 
 #ifdef DOC
@@ -45,6 +45,7 @@ USE QACLIM   , ONLY : LCLIM
 !               KFILE = 4 the CFNGG  file is read
 !               KFILE = 5 the CFNPL  file is read
 !               KFILE = 6 a climat. file is read
+!               KFILE = 8 the CFANS  file is read
 
 !        Implicit arguments :
 !        --------------------
@@ -95,6 +96,7 @@ USE QACLIM   , ONLY : LCLIM
 !                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
 !      00-02-16 R. El Khatib Unification of SUGRCLIASM-DM with SUCACLIASM-DM 
 !                            => new unified subroutine = SUGRCLIA
+!                   00-10-25  DG (albedo of vegetation)
 !     ----------------------------------------------------------------------
 #endif
 
@@ -429,6 +431,9 @@ IF (.NOT.LMESSP) THEN
 ! VCLIV : VVZ0H   g*thermal roughness length
             IF (NVCLIV >= 8) ZGPP(IROF,MVVZ0H  )=&
              &ZFIELD(NSTAGP(JGL)+JLON,MVVZ0H  -MVARSF+1)
+! VCLIV : VVALV   albedo of vegetation
+            IF (NVCLIV >= 10) ZGPP(IROF,MVVALV  )=&
+             &ZFIELD(NSTAGP(JGL)+JLON,MVVALV  -MVARSF+1)
           ENDDO
         ENDDO
       ENDIF
@@ -487,6 +492,9 @@ ELSE
 ! VCLIV : VVZ0H   g*thermal roughness length
         IF (NVCLIV >= 8)&
          &ZGPP(JL,MVVZ0H) = ZFIELD(JSTGLO+JL-1,MVVZ0H  -MVARSF+1) 
+! VCLIV : VVALV   albedo of vegetation
+         IF (NVCLIV >= 10)&
+         &ZGPP(JL,MVVALV) = ZFIELD(JSTGLO+JL-1,MVVALV  -MVARSF+1) 
       ENDDO
     ENDIF
 

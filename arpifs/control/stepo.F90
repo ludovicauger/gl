@@ -122,6 +122,8 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !        R. El Khatib : 98-01-29 subroutine PRESPFPOS ; cleanup fpos in-line
 !        R. El Khatib : 99-01-27 unconditional allocation of GDFPBUF
 !        A. Horanyi   : 99-06-23 correcting conditions for calling OBSV in SM
+!        R. El Khatib : 00-04-10 GDFPBUF allocated here only if SM
+!        R. El Khatib : 00-07-31 reorganize fullpos conf. (5:5)
 !     ------------------------------------------------------------------
 #endif
 
@@ -191,8 +193,8 @@ ENDIF
 LLVPP=(CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
   &.OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
   &.OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
-  &.OR.(CDCONF(5:5) == 'Y').OR.(CDCONF(5:5) == 'L')
-LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')
+  &.OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')
+LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I')
 LLFGAT=(NCONF == 1).AND.(NSTOP <= 1).AND.(NTSLOTNO > 1).AND.LOBSC1
 
 !     ------------------------------------------------------------------
@@ -266,11 +268,11 @@ IF(CDCONF(3:7) /= '00000') THEN
       CALL ALLOCATE_GRIDPOINT_BUFFER ('GAUXBUF',GAUXBUF,NFPAUXB,&
                                     & NPCKFGX,NEXPBGX)
     ENDIF
-    IF (CDCONF(5:5) == 'L'.OR.CDCONF(5:5) == 'Y') THEN
+    IF (CDCONF(5:5) == 'Z'.OR.CDCONF(5:5) == 'E') THEN
       IF (NFPDYNB < NDYNFPB) THEN
         CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
       ENDIF
-      IF (.NOT.ALLOCATED(GDFPBUF)) THEN
+      IF ((.NOT.ALLOCATED(GDFPBUF)).AND.(.NOT.LMESSP)) THEN
         ALLOCATE(GDFPBUF(NLENDFPBL))
         IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
          &SIZE(GDFPBUF),SHAPE(GDFPBUF)
@@ -281,12 +283,12 @@ IF(CDCONF(3:7) /= '00000') THEN
     IF (NFPDYNB < NDYNFPB) THEN
       CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
     ENDIF
-    IF (.NOT.ALLOCATED(GDFPBUF)) THEN
+    IF ((.NOT.ALLOCATED(GDFPBUF)).AND.(.NOT.LMESSP)) THEN
       ALLOCATE(GDFPBUF(NLENDFPBL))
       IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
        &SIZE(GDFPBUF),SHAPE(GDFPBUF)
     ENDIF
-    IF (CDCONF(5:5) == 'Z'.OR.CDCONF(5:5) == 'E') THEN
+    IF (CDCONF(5:5) == 'I') THEN
       IF (NLENAFPBL > 0.AND..NOT.ALLOCATED(AFPBUF)) THEN
         ALLOCATE(AFPBUF(NLENAFPBL))
         IF (LALLOPR) WRITE(NULOUT,9990) 'AFPBUF   ',&
@@ -301,7 +303,7 @@ IF(CDCONF(3:7) /= '00000') THEN
     CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
     IF (LALLOPR) WRITE(NULOUT,9991) 'GAUXBUF  '
   ENDIF
-  IF (CDCONF(5:5) == 'L'.OR.CDCONF(5:5) == 'Y') THEN
+  IF (CDCONF(5:5) == 'Z'.OR.CDCONF(5:5) == 'E') THEN
     IF (NLENAFPBL > 0) THEN
       DEALLOCATE(AFPBUF)
       IF (LALLOPR) WRITE(NULOUT,9991) 'AFPBUF  '
@@ -416,9 +418,6 @@ ENDIF
 IF(CDCONF(9:9) /= '0')THEN
   IF (CFPFMT /= 'MODEL') THEN
     IF ((CDCONF(9:9) == 'P').AND.(NFPSPD > 0)) THEN
-!           IF (LFPFIL) THEN
-!             CALL FPFILTER
-!           ENDIF
       IF (NFPSPB > 0.AND..NOT.ALLOCATED(SPBFP)) THEN
         ALLOCATE(SPBFP(NFPSPB,NSPEC2))
         IF (LALLOPR) WRITE(NULOUT,9990) 'SPBFP    ',SIZE(SPBFP),SHAPE(SPBFP)
@@ -432,12 +431,6 @@ IF(CDCONF(9:9) /= '0')THEN
     DEALLOCATE (SPDFP)
     IF (LALLOPR) WRITE(NULOUT,9991) 'SPDFP    '
   ENDIF
-!       IF (CFPFMT.NE.'MODEL') THEN
-!         IF ((CDCONF(9:9).EQ.'P').AND.(NFPSPD.GT.0).AND.LFPFIL) THEN
-!           DEALLOCATE(RFPMAT)
-!           IF (LALLOPR) WRITE(NULOUT,9991) 'RFPMAT   '
-!         ENDIF
-!       ENDIF
 ENDIF
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

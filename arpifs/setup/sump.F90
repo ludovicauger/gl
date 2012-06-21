@@ -49,6 +49,7 @@ SUBROUTINE SUMP
 !                            Splitting of SUMPLAT into SUMPLAT and SUMPLATF
 !                            Removal of unused options NPHASE, LBIDIR, LAPPLE
 !        Modified : 00-04-11 C Fischer Put back ndlunl/ndluxl/ndgunl from yomdim
+!        Modified : 00-09-05 K. YESSAD: relaxation of thin layer hypothesis.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -78,7 +79,7 @@ USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGL     ,NDGLG    ,&
             &NDGUNL   ,NDGUXL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
             &NDLUXG   ,NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,&
             &NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
-            &NXPEC    ,NUMXP    ,&
+            &NXPEC    ,NUMXP    ,NPROMVC  ,&
             &LOPTPROMA
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,MYMS
@@ -576,6 +577,10 @@ IF (LOPTPROMA) THEN
   IF( NPROMNH > 1)THEN
     NPROMNH=NPROMA
     IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMNH OPTIMISED =",I6)') NPROMNH
+  ENDIF
+  IF( NPROMVC > 1)THEN
+    NPROMVC=NPROMA
+    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMVC OPTIMISED =",I6)') NPROMVC
   ENDIF
   CALL FLUSH(NULOUT)
 ENDIF

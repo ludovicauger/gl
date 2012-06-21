@@ -1,28 +1,27 @@
-SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPOS,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,KBRD)
+SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
 !**   MODIFICATIONS
 !     -------------
 !     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
+!     F. Taillefer    00/09/10 : CMAFOC --> ODB
 !   
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA   ,RD
-USE YOMCMA   , ONLY : NMXNVO
-USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
 USE YOMCTOBS , ONLY : ECCORI
-USE YOMOBSET , ONLY : MLNSET   ,MABNOB
-USE YOMCMHDR , ONLY : NCMBFL   ,NCMBRIL  ,NCMONM   ,NCMLAT
-USE YOMCMBDY , ONLY : NCMVNM
+USE YOMOBSET , ONLY : MLNSET
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMANCS  , ONLY : RMDI
+USE YOMDB    , ONLY : MOBHDR   ,ROBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
+                     &MDBVNM   ,MDBLAT   ,MDB_abnob_AT_index
 USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS
 USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    ,&
-            &EMMT2   ,EMMH2    ,EMMSN    ,EMMV1
+                     &EMMT2    ,EMMH2    ,EMMSN    ,EMMV1
 USE QACOST   , ONLY : QPOHZ    ,QRNU     ,QPOVZ
 
 
@@ -30,51 +29,39 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KBRD
 INTEGER_M :: KCMXXX
 INTEGER_M :: KSET,KDLEN,KDBDY,KMXCOUNT
-
-
-
-#include "fcobs.h"
 
 !   PRESF5 :  FULL LEVEL PRESSURE VALUES AT OBS POINTS OF SET KSET
 !   PRES   :  PRESSURE LEVELS OF OBS
 
 REAL_B :: PRESF5(KDLEN,NFLEV) , PRES(KDLEN,KMXCOUNT)
 
-!   KPOS   :  LOCATION OF A GIVEN OBS IN THE ARRAY OBSAR
 !   KCOUNT :  NUMBER OF OBS TO TREAT IN A GIVEN SET
 
-INTEGER_M, DIMENSION(KDLEN,KDBDY) :: KPOS,KPNLV
+INTEGER_M, DIMENSION(KDLEN,KDBDY) :: KPNLV
 INTEGER_M :: KCOUNT(KDLEN)
 
-!   LOCAL ARRAYS
-
+!     LOCAL ARRAYS
 REAL_B :: ZPHI(0:NFLEV) , ZHUM(0:NFLEV) , ZSTRET (2)
 
-INTEGER_B :: IONM , IVAL
-
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IABNOB, IADO, ICMXXX, IGPTSK, ILFW, ILRIW,&
-             &INDICE, INUMB, IPB, ITASK, JJPB, JLEV, JOBS,&
-             &JWAG, IPOS, IPOSP1
+INTEGER_M :: IABNOB, IBODY, ICMXXX, IGPTSK, &
+            &INUMB, IPB, ITASK, JJPB, JLEV, JOBS, JWAG
 
 !     LOCAL REAL SCALARS
-REAL_B :: PKZ1, PRESLOG, ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI, ZSST
-REAL_B :: ZT2, ZSN, ZH2, ZV1
+REAL_B :: PKZ1, PRESLOG, ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI
+REAL_B :: ZSST, ZT2, ZSN, ZH2, ZV1
 
 #include "qavari.h"
 
 IGPTSK = 0
 ZQVAL  = RMDI
 ICMXXX = KCMXXX
-IVAL   = 1000000
 
 !-----------------------------------------------------------------------
-!  - 1 -  Interpolation verticale du guess aux points d'obS.
+!  - 1 -  Interpolation verticale du guess aux points d'obs.
 !         --------------------------------------------------
-
 
 IF ( .NOT. LRESCPL ) RETURN
 
@@ -83,23 +70,16 @@ CALL TSKVAL(ITASK,IGPTSK)
 !  - 1.1 -  boucle sur les obs.
 
 DO JOBS = 1 , MLNSET(KSET)
-  IABNOB    = MABNOB(JOBS,KSET)
+  IABNOB    = MOBHDR(JOBS,MDB_abnob_AT_index)
   ZRCORI    = MAX( ABS(ECCORI(IABNOB)) , ROMEGA )
-  IADO      = MOBPNT(IABNOB)
-  ILFW      = INTREA(ROBSAR(IADO+NCMBFL))
-  ILRIW     = INTREA(ROBSAR(IADO+NCMBRIL))
-  ZLAT      = ROBSAR(IADO+NCMLAT)
-  IONM      = ROBSAR(IADO+NCMONM)
-  INDICE    = MOD( IONM , IVAL )
-  ZSTRET(1) = QCAOBS(1,INDICE)
-  ZSTRET(2) = QCAOBS(2,INDICE)
-  IF ( KBRD == 1 ) ICMXXX = ILFW + ILRIW + KCMXXX
+  ZLAT      = ROBHDR(JOBS,MDBLAT)
+  ZSTRET(1) = QCAOBS(1,IABNOB)
+  ZSTRET(2) = QCAOBS(2,IABNOB)
 
 !  - 1.2 -  boucle sur les wagons
 
   DO JWAG = 1 , KCOUNT(JOBS)
-    IPOS = KPOS(JOBS,KPNLV(JOBS,JWAG))
-    IPOSP1 = KPOS(JOBS,KPNLV(JOBS,JWAG)+1)
+    IBODY = MLNKH2B(JOBS)+KPNLV(JOBS,JWAG)-1
     PRESLOG = LOG(PRES(JOBS,JWAG))
     CALL CAINSU(ZLAT,PRESLOG,ZSTRET,1,IGPTSK)
     ZKZ  = QPOVZ(1,IGPTSK)
@@ -121,10 +101,8 @@ DO JOBS = 1 , MLNSET(KSET)
     ENDIF
 
 !  on remplit les verticales d'erreur de hu et de phi
-!  et la valeur d'erreur de sst
+!  et des champs de surface
 !  --------------------------------------------------
-
-    IABNOB = MABNOB(JOBS,KSET)
 
     DO JLEV = 1 , NFLEV
       ZHUM(JLEV) = EMMH(JLEV,IABNOB)
@@ -137,7 +115,7 @@ DO JOBS = 1 , MLNSET(KSET)
     ZH2   = EMMH2(IABNOB)
     ZV1   = EMMV1(IABNOB)
 
-    INUMB = INTREA(ROBSAR(IPOS+NCMVNM))
+    INUMB = MOBODY(IBODY,MDBVNM)
 
 !   on ne veut pas de Q et de pwc pour le moment
 
@@ -158,7 +136,7 @@ DO JOBS = 1 , MLNSET(KSET)
       ELSE
 !  cas normal : on interpole l'humidite lineairement en log(p)
         ZA    = (ZHUM(IPB-1)-ZHUM(IPB))/&
-         &LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))
+                            &LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))
         ZB    = ZHUM(IPB)-ZA*LOG(PRESF5(JOBS,IPB))
         ZQVAL = ZA*LOG(PRES(JOBS,JWAG)) + ZB
       ENDIF
@@ -179,39 +157,39 @@ DO JOBS = 1 , MLNSET(KSET)
       ELSE
 ! cas normal : on interpole le geopotentiel lineairement en log(p)
         ZA    = (ZPHI(IPB-1)-ZPHI(IPB))/&
-         &LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))
+                            &LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))
         ZB    = ZPHI(IPB)-ZA*LOG(PRESF5(JOBS,IPB))
         ZQVAL = ZA*LOG(PRES(JOBS,JWAG)) + ZB
       ENDIF
 
     ENDIF
 
-!  calcul et saisie de la valeur finale dans ROBSAR
+!  calcul et saisie de la valeur finale dans ROBODY
 !  ------------------------------------------------
     IF ( INUMB == NVNUMB( 5) ) THEN
-      ROBSAR(IPOS+ICMXXX) = ZQVAL
+      ROBODY(IBODY,ICMXXX) = ZQVAL
     ELSEIF ( INUMB == NVNUMB( 1)) THEN
-      ROBSAR(IPOS+ICMXXX) =FSIGU(ZQVAL/ZRCORI,ZA2,ZNU2)
-      ROBSAR(IPOSP1+ICMXXX) = ROBSAR(IPOS+ICMXXX)
+      ROBODY(IBODY,ICMXXX) = FSIGU(ZQVAL/ZRCORI,ZA2,ZNU2)
+      ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
     ELSEIF ( INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4)  ) THEN
-      ROBSAR(IPOS+ICMXXX) = ZQVAL
+      ROBODY(IBODY,ICMXXX) = ZQVAL
     ELSEIF ( INUMB == NVNUMB( 8)) THEN
-      ROBSAR(IPOS+ICMXXX) = FSIGT(ZQVAL/RD,ZKZ)
+      ROBODY(IBODY,ICMXXX) = FSIGT(ZQVAL/RD,ZKZ)
     ELSEIF ( INUMB == NVNUMB(12)) THEN
-      ROBSAR(IPOS+ICMXXX) = ZSST
+      ROBODY(IBODY,ICMXXX) = ZSST
     ELSEIF ( INUMB == NVNUMB(25) .OR. INUMB == NVNUMB(34) .OR.&
             &INUMB == NVNUMB(46)                          ) THEN
-      ROBSAR(IPOS+ICMXXX) = ZSN
+      ROBODY(IBODY,ICMXXX) = ZSN
     ELSEIF ( INUMB == NVNUMB( 7)) THEN
-      ROBSAR(IPOS+ICMXXX) = ZH2
+      ROBODY(IBODY,ICMXXX) = ZH2
     ELSEIF ( INUMB == NVNUMB(10)) THEN
-      ROBSAR(IPOS+ICMXXX) = ZT2
+      ROBODY(IBODY,ICMXXX) = ZT2
     ELSEIF ( INUMB == NVNUMB(56)) THEN
-      ROBSAR(IPOS+ICMXXX) = ZV1
-      ROBSAR(IPOSP1+ICMXXX) = ROBSAR(IPOS+ICMXXX)
+      ROBODY(IBODY,ICMXXX) = ZV1
+      ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
     ELSEIF ( INUMB == NVNUMB(62)) THEN
-      ROBSAR(IPOS+ICMXXX) = ZV1
-      ROBSAR(IPOSP1+ICMXXX) = ROBSAR(IPOS+ICMXXX)
+      ROBODY(IBODY,ICMXXX) = ZV1
+      ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
     ELSE
       WRITE(NULOUT,FMT='('' Erreur dans CALVER '')')
       CALL ABOR1('CALVER')

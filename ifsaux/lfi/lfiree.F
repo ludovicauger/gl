@@ -705,7 +705,7 @@ C
       IF (LMISOP.OR.LLFATA) THEN
         INIMES=2
         CLNSPR='LFIREE'
-        WRITE (UNIT=CLMESS,FMT='(''ARGUMENTS='',I4,'','',I2,'','''''',
+        WRITE (UNIT=CLMESS,FMT='(''ARGUMENTS='',I4,'','',I3,'','''''',
      S         A,'''''','',I7,'','',I4,'','',I4,'','',I7,'','',I4,'','',
      S         I4,'','',I9,'','',SP,I2,SS,'','',I7,'','',I2)')
      S  KREP,KRANG,CDNOMA,KLONG,KRPIEX,KARTEX,KLONEX,
