@@ -22,6 +22,7 @@ METAPS
 %include <qsub.h>
 # QSUB -lT 100
 # QSUB -lt 100
+# QSUB -lM 100mb
 
 
 %include <step1.h>
@@ -37,7 +38,7 @@ cd $TMPDIR
 #  Fetch/make the subspace(s) for the tropical SVs
 #========================================================================
 
-if [[ ${SVMODE} = EPS ]]; then
+if [[ ${EPSSVTCSUB:=0} -eq 1 ]]; then
   #
   # tidy up
   #
@@ -64,30 +65,6 @@ if [[ ${SVMODE} = EPS ]]; then
 
     jtc=$(( jtc + 1 ))
   done
-elif [[ ${SVMODE} = EuroTEPS ]]; then
-  YYYYMM=$(echo $BASETIME | cut -c 1-6)
-  DDHH=$(echo $BASETIME | cut -c 7-10)
-  if [[ $OD_MODE = true ]]; then
-    echo "to be decided how to get svifs from mc suite, call 2604."
-    exit 1
-  else
-    teps_subsp_path=${EPSSVPATH}
-    if [[ $teps_subsp_path = default ]]; then
-      teps_subsp_path=$FDBASE
-    fi
-    lcheck=`echo $teps_subsp_path | grep emos || echo none`
-    if [ $lcheck != none ] ; then
-      svadd=/$(substring $BASETIME 1 6)/$(substring $BASETIME 7 10)
-    else
-      svadd=/$BASETIME
-    fi
-    ecp -o ec:$teps_subsp_path$svadd/svifs $WDIR/svifs_lowres || exit 1
-  fi
-  spint -i $WDIR/svifs_lowres -o $WDIR/svifs_eu_subspace -r $EPSSVRES
-
-else
-  echo "SVMODE ${SVMODE} is not known here."
-  exit 1
 fi
 
 

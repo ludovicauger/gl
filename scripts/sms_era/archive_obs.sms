@@ -19,6 +19,7 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 100
+# QSUB -lM 250Mb 
 
 cd $TMPDIR
 

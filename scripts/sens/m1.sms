@@ -19,8 +19,11 @@ NOTICE
   task name is used
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
 #  QSUB -lT  1000
+#  QSUB -lM  600Mb
+#  QSUB -lV  100Mb
+#  QSUB -ls  100Mb
+#  QSUB -lP  1
 
 %include <step1.h>
 %include <config.h>
@@ -30,84 +33,56 @@ NOTICE
 %include <tmpdir.h>
 
 #=======================================================================
-set -a
 
-FSFAMILY=%FSFAMILY%
 fcstep=%SENSFCSTEP%
 rftype=%RFTYPE%
 rfstep=%RFSTEP%
-
-set +a
-#=======================================================================
-# Change WDIR to store the forecast-error file
-#=======================================================================
-datefcr=$(newdate $BASETIME +3)
-WDIRFCERR=${WORK}${stream}/${datefcr}/${FSFAMILY}$SUBFSFAMILY
 
 #=======================================================================
 # Get the initialisations files
 #=======================================================================
 
-date=$(newdate $BASETIME +$PERIOD)
-dateback=$(newdate $date -$PERIOD_4D)
-rfdate=$(newdate $date +$((fcstep-3)))
+hour=$(substring $BASETIME 9 10)
+date=$(substring $BASETIME 1 8)
 
-# define dates for SG from analysis
-hour=$(substring $date 9 10)
-date=$(substring $date 1 8)
-STEP=$(( $SENSFCSTEP -3 ))
-
-# define dates reference analysis
+rfdate=$(newdate $BASETIME $fcstep)
 rfhour=$(substring $rfdate 9 10)
 rfdate=$(substring $rfdate 1 8)
 
-# define dates for SG from background
-hourback=$(substring $dateback 9 10)
-dateback=$(substring $dateback 1 8)
-STEPBACK=$(( $STEP + 12 ))
+# get the actual forecast state (always an fc starting today):
 
-fnameu=$WDIRFCERR/adj${SENSADJRES}h${rfstep}
-fnameu2=$WDIRFCERR/adj2${SENSADJRES}h${rfstep}
+fnameu=$WDIR/adj${SENSADJRES}h%SENSADJSTEP%
 
 mars <<EOF
   retrieve,type=fc,levtype=ml,
   levelist=1/to/$INILEVELS,
   date=$date,time=$hour,
-  step=$STEP,param=lnsp/vo/d/t,resol=$SENSADJRES,
-  expver=$INIEXPVER,class=$INICLASS,
-  fieldset=fc
+  step=%SENSADJSTEP%,param=lnsp/vo/d/t,resol=$SENSADJRES,target="$fnameu",
+  expver=$INIEXPVER,class=$INICLASS
+  end
+EOF
 
-  retrieve,type=fc,levtype=ml,
-  levelist=1/to/$INILEVELS,
-  date=$dateback,time=$hourback,
-  step=$STEPBACK,param=lnsp/vo/d/t,resol=$SENSADJRES,
-  expver=$INIEXPVER,class=$INICLASS,
-  fieldset=fcback
+cat $WDIR/shmlq$SENSADJRES >> $fnameu
 
+# get the reference state to verify the above forecast
+# (a more recent forecast or an analysis)
+# we pretend there is no humidity forecast error
+
+fnameu=$WDIR/adj${SENSADJRES}h${rfstep}
+expver=$INIEXPVER
+
+mars <<EOF
   retrieve,type=$rftype,levtype=ml,
   levelist=1/to/$INILEVELS,
   date=$rfdate,time=$rfhour,
-  step=$rfstep,param=lnsp/vo/d/t,resol=$SENSADJRES,
-  expver=$INIEXPVER,class=$INICLASS,
-  stream=$INISTREAM,
-  fieldset=an
-
-  compute,formula = "fc - an",
-  fieldset = forecasterror
-  write,fieldset = forecasterror,
-  target="$fnameu"
-
-  compute,formula = "fcback - an",
-  fieldset = forecasterrorback
-  write,fieldset = forecasterrorback,
-  target="$fnameu2"
+  step=$rfstep,param=lnsp/vo/d/t,resol=$SENSADJRES,target="$fnameu",
+  expver=$expver,class=$INICLASS
+  end
 EOF
 
+cat $WDIR/shmlq$SENSADJRES >> $fnameu 
 
-cat $WDIRFCERR/shmlq$SENSADJRES >> $fnameu
-cat $WDIRFCERR/shmlq$SENSADJRES >> $fnameu2
-
-
+# consistent with mklinks
 rm -f $WDIR/stabal96.cv
 rm -f $WDIR/stabal96.bal
 if [[ $SENSADJRES -eq 21 ]] ; then

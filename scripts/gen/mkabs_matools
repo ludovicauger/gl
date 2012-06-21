@@ -1,5 +1,5 @@
 :
-#mkabs_matools      version:  20081022
+#mkabs_matools      version:  20040216
 #=============================================
 #
 #    Script mkabs_matools                                                     
@@ -43,8 +43,8 @@ for image in interpo ma_vinterp ma_rhtoq ma_replacefields ; do
     libextra=""
   fi
 
-  if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
-    if [[ $ARCH = ibm_power* ]] ; then
+  if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power4 ]] ; then
       LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
       ld=`echo $LD | cut -c3-`
     else
@@ -53,7 +53,7 @@ for image in interpo ma_vinterp ma_rhtoq ma_replacefields ; do
     fi
 
     $ld $LDRFLG -o ${BINS}/$exe $image.o \
-        -L$LIBS  -lprepdata $libextra -lemos -lmpi_serial -L/usr/pmapi/lib -lpmapi \
+        -L$LIBS  -lprepdata $libextra  -lec -lemos -lmpi_serial -L/usr/pmapi/lib -lpmapi \
         -bloadmap:${LOGS}/$image.loadmap \
         -bmap:${LOGS}/$image.loadmap
 

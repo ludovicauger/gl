@@ -106,6 +106,7 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET,KHORIZ)
 !     R. El Khatib & NEC 01-Aug-2006 Vectorization
 !     C. Payan        2006/03/23 : status passive for bodies not used (if .not.lecmwf)
 !     D. Tan          2007/03/02 : Add HLoS wind, azimuth retrieved from Aux(1)@body
+!     V. Guidard      07/08/16 : Modify Call RADTRTL & RADTRK (after A. Collard)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -284,6 +285,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),&
  & ZTQOPP5(:,:,:),ZTS5_REF(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZEMIS(:,:), ZEMIS5(:,:),ZRCH(:,:)
+
+! LLACTIVE : Mask for non-passive data
 LOGICAL, ALLOCATABLE         :: LLACTIVE(:,:)
 
 !   ZORDIF  : Difference (orography model) minus (orography observation)
@@ -749,7 +752,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
 !*          4.6.1 Upper air operators
   IF( (CLV(JVNM) == 'U' .AND. .NOT.LL_MEAN_UV)  .OR.                       &
-     & CLV(JVNM) == 'HLS'.OR.&
      & CLV(JVNM) == 'T'  .OR. CLV(JVNM) == 'H'  .OR. CLV(JVNM) == 'FF' .OR.&
      & CLV(JVNM) == 'LH' .OR. CLV(JVNM) == 'PWC'.OR. CLV(JVNM) == 'Q'  .OR.&
      & CLV(JVNM) == 'Z'  .OR. CLV(JVNM) == 'DZ' .OR. CLV(JVNM) == 'TO3'.OR.&

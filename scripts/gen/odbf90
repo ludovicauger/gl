@@ -1,5 +1,5 @@
 :
-#odbf90        version:  20081022
+#odbf90        version:  20040513
 set  -euxv
 
 #
@@ -19,6 +19,8 @@ if [[ $# -lt 1 ]] ; then
   exit 1
 fi
 
+ECLIB=${ECLIB:=-lec}
+
 netcdflib=""
 if [[ -f /usr/local/apps/netcdf/lib/libnetcdf.a ]] ; then
   netcdflib="-L/usr/local/apps/netcdf/lib -lnetcdf"
@@ -27,14 +29,14 @@ fi
 odbglue="_odb_glue.o"
 [[ -f $odbglue ]] || odbglue=""
 
-dummylib="$netcdflib -lifsaux -lodbdummy"
+dummylib="$netcdflib -lifsaux -lodbdummy $ECLIB"
 if [[ "$ARCH" = "sgimips" ]] ; then
 #  dummylib="$dummylib -lodb -lgen"
   dummylib="-lodb $dummylib -lgen -lmpi_serial"
 elif [[ "$ARCH" = "sgimips_openmp" ]] ; then
 #  dummylib="$dummylib -lodb -lgen"
   dummylib="-mp -MP:dsm=OFF:old_mp=ON:open_mp=ON -lodb $dummylib -lgen -lmpi_serial"
-elif [[ "$ARCH" = @(rs6000|ibm_power*) ]] ; then
+elif [[ "$ARCH" = @(rs6000|ibm_power4) ]] ; then
   dummylib="$dummylib -lessl"
   check_mp=$(basename $0 | sed 's/.*\(mp\)$/\1/')
   if [[ "$check_mp" = mp ]] ; then
@@ -44,7 +46,7 @@ elif [[ "$ARCH" = @(rs6000|ibm_power*) ]] ; then
   if [[ "$check_mp" != mpxlf ]] ; then
     dummylib="$dummylib -lmpi_serial"
   fi
-  if [[ $ARCH = ibm_power* ]] ; then
+  if [[ $ARCH = ibm_power4 ]] ; then
     LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000"
   else
     LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"

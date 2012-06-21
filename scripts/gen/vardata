@@ -1,5 +1,5 @@
 :
-#vardata              version:  20100628
+#vardata              version:  20040816
 set  -euxv
 
 #=======================================================================
@@ -19,58 +19,96 @@ set  -euxv
 #=======================================================================
 set  +v
 
-%include <var_include>
+#=======================================================================
+#   If the blacklist has changed since the previous cycle, the IFS
+#   absolute binary must be remade
+#=======================================================================
+
+bl_changed=no
+prevtime=$(newdate  $BASETIME  -$PERIOD_4D)
+oldwdir=$(NEWWDIR -$PERIOD_4D)
+CHECK_DIR $oldwdir
+
+if [[ ${BLACK_DS} = ops ]] ; then
+  [[ -f $oldwdir/bl_data_sel ]]  ||  \
+               get_ds_black  -d $prevtime  -f $oldwdir/bl_data_sel
+  [[ -f $WDIR/bl_data_sel ]]     ||  \
+               get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel
+
+  diff  $WDIR/bl_data_sel  $oldwdir/bl_data_sel  ||  bl_changed=yes
+fi
+
+if [[ ${BLACK_MM} = ops ]] ; then
+  [[ -f $oldwdir/monthly_bl_mon_monit.b ]]  ||  \
+               get_mm_black  -d $prevtime  -f $oldwdir/monthly_bl_mon_monit.b
+  [[ -f $WDIR/monthly_bl_mon_monit.b ]]     ||  \
+               get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b
+
+  diff  $WDIR/monthly_bl_mon_monit.b  $oldwdir/monthly_bl_mon_monit.b  || \
+        bl_changed=yes
+fi
+
+if [[ $FSFAMILY != "/sv" ]] ; then
+  if [[ ${bl_changed} = yes ]] ; then
+    echo "Blacklist changed"
+    mkabs_black
+    mkabs_an
+    mkabs_ssa
+  else
+    cp $oldwdir/Blacklist $WDIR/Blacklist || :
+  fi
+fi
 
 #=======================================================================
 #   Prepare the high resolution input fields. Define the date, hour, 
 #   step and type of the input data.
 #=======================================================================
 
-npes=${NPES:-1}
-if [[ $WINDOW_LENGTH_4D -gt $PERIOD_4D && \
-      $(newdate $BASETIME -$WINDOW_OFFSET_4D) -gt $INITIME ]] ; then
-  #--- overlapping windows: take the 4v state at the end of the latest
-  #--- non-overlapping window.
-  type=4v
-  hinc=$((WINDOW_OFFSET_4D+WINDOW_LENGTH_4D))
-  step=$WINDOW_LENGTH_4D
-else
-  #--- non-overlapping windows: take a short forecast from
-  #--- the latest synoptic time of the preceding analysis cycle
-  type=fc
-  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
-    if [[ $REINITIALIZE = true  &&  $REINI_NOT_ED = true ]] ; then
-      hinc=$REINIOFFSET
-      step=$(( hinc - WINDOW_OFFSET_4D ))
-    else
-      hinc=$PERIOD
-      while [[ $hinc -le $WINDOW_OFFSET_4D ]] ; do
-         hinc=$(( hinc + PERIOD ))
-      done
-  
-      step=$((hinc - $WINDOW_OFFSET_4D))
-    fi
+type=fc
+if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+  if [[ $REINITIALIZE = true  &&  $REINI_NOT_ED = true ]] ; then
+    hinc=$REINIOFFSET
+    step=$(( hinc - WINDOW_OFFSET_4D ))
   else
-    hinc=$PERIOD
-    step=$PERIOD
+    hinc=$PERIOD_4D
+    step=$(( hinc - WINDOW_OFFSET_4D ))
+    while [[ $step -gt $PERIOD ]] ; do
+      hinc=$(( hinc - PERIOD ))
+      step=$(( step - PERIOD ))
+    done
   fi
+
+  # If the start of the 4d window is before the initial step of the forecast
+  # then use the appropriate "an" or "4v" fields from the preceding analysis.
+  # Type "an" will be available at the start of the 4d window if
+  # WINDOW_OFFSET_4D is a multiple of PERIOD, and will have been produced by
+  # the preceding cycle (rather than an earlier one) if $WINDOW_LENGTH_4D is
+  # less than or equal to 2*PERIOD_4D.
+
+  if [[ $step -lt 0 ]] ; then
+    type=4v
+    step=$PERIOD_4D
+    hinc=$(( PERIOD_4D + WINDOW_OFFSET_4D ))
+
+    if [[ $(( WINDOW_OFFSET_4D %% PERIOD)) -eq 0 && \
+          $WINDOW_LENGTH_4D -le $(( 2 * PERIOD_4D)) ]] ; then
+      type=an
+      hinc=$(( hinc - step ))
+      step=0
+    fi
+  fi
+else
+  hinc=$PERIOD
+  step=$PERIOD
 fi
 
 if [[ $LOZONE = true ]] ; then
-  o3type="grid"
+  o3type="both"
   o3ml="/o3"
 else
   o3type="none"
   o3ml=""
 fi
-
-if [[ $LTRAJHR = true  &&  $LFSOBS = false ]] ; then
-  qtype=grid
-else
-  qtype=both
-fi
-
-member=%MEMBER:0%
 
 startdate=$( newdate  $BASETIME  -$hinc )
 date=$( echo $startdate | cut -c1-8 )
@@ -78,13 +116,13 @@ hour=$( echo $startdate | cut -c9-10 )
 
 getgrb  -t $type  -d $date  -h $hour  -p $step  \
         -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc  \
-        -u $WDIR/reftrajggml  -q $qtype -o ${o3type} -m $member
+        -u $WDIR/reftrajggml  -q both -o ${o3type}
 
-if [[ $IFSMODE = 3d_fgat ]] || [[ $IFSMODE = 4d_inc && $LPROPTL = true ]]; then
+if [[ $IFSMODE = 3d_fgat ]] ; then
   step_fgat=$(( step + WINDOW_OFFSET_4D ))
   getgrb  -t $type  -d $date  -h $hour  -p $step_fgat  \
-          -s $WDIR/reftrajshml_fgat  -g $WDIR/reftrajggsfc_fgat \
-          -u $WDIR/reftrajggml_fgat  -q $qtype -o ${o3type} -m $member
+          -s $WDIR/reftrajshml_fgat  -g $WDIR/reftrajggsfc_fgat  \
+          -u $WDIR/reftrajggml_fgat  -q both -o ${o3type}
 fi
 
 #==================================================
@@ -92,421 +130,78 @@ fi
 #==================================================
 
 if [[ "$WAVE" = "yes" ]] ; then
-  wave_getgrb -t $type  -d $date  -h $hour  -p $step  -m $member
-fi
-
-smsevent hires
-
-#=======================================================================
-#   Define file paths for VARBC and emissivity
-#=======================================================================
-
-if [[ $LVARBC = true || $LEMISKF = true ]] ; then
-  if [[ $REINITIALIZE = true ]] ; then
-    hincvb=$REINIPERIOD_4D
-  else
-    hincvb=$PERIOD_4D
-  fi
-  oldfsbvb=$(NEWFSBDIR -$hincvb)
-  oldwdirvb=$(NEWWDIR  -$hincvb)
-
-  if [[ $STREAM = SCDA ]]; then
-    hincem=$((hincvb + 12 ))
-    oldfsbem=$(NEWFSBDIR -$hincem)
-    oldwdirem=$(NEWWDIR  -$hincem)
-  else
-    oldfsbem=$oldfsbvb
-    oldwdirem=$oldwdirvb
-  fi
-
-  if [[ $REINITIALIZE = true ]] ; then
-    if [[ $REINICLASS = $CLASS ]] ; then
-      if [[ $OD_MODE = true ]] ; then
-        if [[ $STREAM = DA  &&  $REINISTREAM = DCDA ]] ; then
-          oldwdirvb=$(echo $oldwdirvb | sed -e "s/$EXPVER/DCDA\/$EXPVER/" )
-        elif [[ $STREAM = SCDA  &&  $REINISTREAM = DA ]] ; then
-          oldwdirem=$(echo $oldwdirem | sed -e "s/$EXPVER/DCDA\/$EXPVER/" )
-        elif [[ $STREAM != $REINISTREAM ]] ; then
-          echo "The combination of STREAM=$STREAM and REINISTREAM=$REINISTREAM"
-          echo "is not recognised"
-          exit 1
-        fi
-      else
-        if [[ $STREAM = DA  &&  $REINISTREAM = DCDA ]] ; then  
-          oldwdirvb=$(echo $oldwdirvb | sed -e "s/$EXPVER/$EXPVER\/DCDA/" )
-          oldfsbvb=$(echo $oldfsbvb   | sed -e "s/$EXPVER/$EXPVER\/DCDA/" )
-        elif [[ $STREAM != $REINISTREAM ]] ; then
-          echo "The combination of STREAM=$STREAM and REINISTREAM=$REINISTREAM"
-          echo "is not recognised"
-          exit 1
-        fi
-      fi
-
-      if [[ $STREAM != SCDA ]] ; then
-        oldwdirem=$oldwdirvb
-        oldfsbem=$oldfsbvb
-      fi
-
-      if [[ $EXPVER != $REINIEXPVER ]] ; then
-        oldwdirvb=$(echo $oldwdirvb | sed -e "s/$EXPVER/$REINIEXPVER/" )
-        oldwdirem=$(echo $oldwdirem | sed -e "s/$EXPVER/$REINIEXPVER/" )
-        oldfsbvb=$(echo $oldfsbvb | sed -e "s/$EXPVER/$REINIEXPVER/" )
-        oldfsbem=$(echo $oldfsbem | sed -e "s/$EXPVER/$REINIEXPVER/" )
-      fi
-    else
-      if [[ $REINICLASS = od ]] ; then
-        prevcy=$( newdate $BASETIME -$REINIPERIOD_4D )
-        yyyymm=$( substring $prevcy 1 6 )
-        ddhh=$( substring $prevcy 7 10 )
-        oldfsbvb=$FSOROOT/$REINIEXPVER/$yyyymm/$ddhh
-        oldfsbem=$oldfsbvb
-      fi
-    fi
-  fi
-
-  if [[ $ENDANENS -gt 0 ]] ; then
-    oldwdirvb=$( dirname $oldwdirvb )/control
-    oldwdirem=$( dirname $oldwdirem )/control
-  fi
+  wave_getgrb -t $type  -d $date  -h $hour  -p $step  
 fi
 
 #=======================================================================
-#   Attempt a warm restart of the variational bias correction (except  
-#   for a forced coldstart):
+#   Prepare the low resolution background fields for the minimization
+#   and the error processing.  NB q is needed as a spectral field.
 #
-#   If an ASCII file with variational bias parameters does not exist
-#   in the previous cycle's delayed cut-off stream working directory,
-#   then look for it on ecfs. If it doesn't exist there either, then
-#   ifstraj will be forced to initiate a cold start.
+#   If fullpos is used, interpolate in a separate multi-processed task.
 #=======================================================================
 
-if [[ $LVARBC = true ]] ; then
-  if [[ $VARBC_PATH = coldstart && $BASETIME -eq $INITIME ]] ; then
-    echo 'Coldstart: do not attempt a warm restart'
-  else  
-    if [[ -f $oldwdirvb/VARBC.cycle ]] ; then
-      cp $oldwdirvb/VARBC.cycle $WDIR/VARBC.cycle.prev
-    elif [[ $OD_MODE = true ]] ; then
-      # In operations should always work from a valid VARBC.cycle file
-      # which can be upto a few days old.
-      # try to get from backup host
-      temp_oldwdirvb=$(echo $oldwdirvb | sed -e "s+${STHOST}+${STHOST_BKUP}+g")
-      ecrcp -r $SCHOST_BKUP:$temp_oldwdirvb/VARBC.cycle \
-               $WDIR/VARBC.cycle.prev  || echo "Not on backup host"
-    fi
+if [[ $FPOSINC = false ]] ; then
 
-    if [[ ! -f $WDIR/VARBC.cycle.prev ]] ; then
-      ecp -o ec:$oldfsbvb/VARBC.cycle $WDIR/VARBC.cycle.prev  ||  exit 1
-    fi
-    [[ $NSUBWIN4D -gt 0 ]] && mv $WDIR/VARBC.cycle.prev $WDIR/../VARBC.cycle.prev
-  fi
-fi
+  # use fast_sgint for interpolation. Set flags for full or linear grid.
+  gflag=""
+  [[ $GTYPE = "_full" ]] && gflag="-t f"
 
-#=======================================================================
-#   Attempt a warm restart of the emissivity atlas (except  
-#   for a forced coldstart):
-#
-#   If a file with an emissivity atlas does not exist
-#   in the previous cycle's delayed cut-off stream working directory,
-#   then look for it on ecfs. If it doesn't exist there either, then
-#   ifstraj will be forced to initiate a cold start.
-#=======================================================================
-
-if [[ $LEMISKF = true ]] ; then
-  if [[ $BASETIME -eq $INITIME ]] && \
-     [[ $EMISKF_PATH = coldstart  ||  $INIEMISKF = false ]] ; then
-    echo 'Coldstart: do not attempt a warm restart'
-  else  
-    if [[ -f $oldwdirem/emiskf.cycle.tar ]] ; then
-      cp $oldwdirem/emiskf.cycle.tar $WDIR/emiskf.cycle.prev.tar
-    elif [[ $OD_MODE = true ]] ; then
-      # In operations should always work from a valid emiskf.cycle file
-      # which can be upto a few days old.
-      # try to get from backup host
-      temp_oldwdirem=$(echo $oldwdirem | sed -e "s+${STHOST}+${STHOST_BKUP}+g")
-      ecrcp -r $SCHOST_BKUP:$temp_oldwdirem/emiskf.cycle.tar  \
-               $WDIR/emiskf.cycle.prev.tar ||  \
-              echo "emiskf.cycle.tar not on backup host"
-    fi
-
-    # check if file now exists
-    if [[ ! -f $WDIR/emiskf.cycle.prev.tar ]] ; then
-      ecp -o ec:$oldfsbem/emiskf.cycle.tar $oldwdirem/emiskf.cycle.tar || exit 1
-      cp $oldwdirem/emiskf.cycle.tar $WDIR/emiskf.cycle.prev.tar
-    fi
-    [[ $NSUBWIN4D -gt 0 ]] && mv $WDIR/emiskf.cycle.prev.tar  \
-                               $WDIR/../emiskf.cycle.prev
-  fi
-fi
-
-#=======================================================================
-#   Radiosonde bias correction scheme
-#=======================================================================
-
-if [[ $LUSE_RSTRHBIAS = true ]] ; then
-  thisdir=$(pwd)
-
-  typeset -RZ2 month_2_fetch_from
-  month_2_fetch_from=`substring $BASETIME 5 6`
-  year_2_fetch_from=`substring $BASETIME 1 4`
-  if [[ $month_2_fetch_from -eq 01 ]] ; then
-    month_2_fetch_from=12
-    year_2_fetch_from=$(( year_2_fetch_from - 1 ))
+  if [[ $FSFAMILY = "/sv" ]] ; then
+    list="$RESOLSV"
   else
-    month_2_fetch_from=$(( month_2_fetch_from - 1 ))
+    uptraj=0
+    list=$(while [[ $uptraj -lt $MXUP_TRAJ ]] ; do
+             eval echo '$'RESOLINC_$uptraj
+             uptraj=$((uptraj + 1))
+             [[ $uptraj -eq $MXUP_TRAJ  &&  $IFSMODE = 3d_fgat ]] && \
+                echo $RESOLFCE
+           done | sort -n | uniq)
   fi
-  yyyymm=${year_2_fetch_from}${month_2_fetch_from}
-  T_ncap7=12
-  RH_ncap7=16
-  trh_ncap7=T${T_ncap7}_RH${RH_ncap7}
 
-  CHECK_DIR $WBASE/rstrhbias/$yyyymm
-  cd $WBASE/rstrhbias/$yyyymm
-
-  if [[ ! -s COUNTRYRSTRHBIAS.tar ]] ; then
-    \rm -rf COUNTRYRSTRHBIAS
-    if [[ $LCALC_RSTRHBIAS = true ]] ; then
-      Ecp  -o  ec:$FWBASE/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar COUNTRYRSTRHBIAS.tar
+  for resol in $list ; do
+    if [[ $resol -eq $RESOL ]] ; then
+      cp  $WDIR/reftrajshml  $WDIR/backgroundshml_$resol
+      cp  $WDIR/reftrajggsfc $WDIR/backgroundggsfc_$resol
     else
-      cp $XDATA/rstrhbias/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar COUNTRYRSTRHBIAS.tar
-    fi
-    tar xvf COUNTRYRSTRHBIAS.tar
-  fi
-
-  if [[ ! -s SONDETYPERSTRHBIAS.tar ]] ; then
-    \rm -rf SONDETYPERSTRHBIAS
-    if [[ $LCALC_RSTRHBIAS = true ]] ; then
-      Ecp  -o  ec:$FWBASE/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar SONDETYPERSTRHBIAS.tar
-    else
-      cp $XDATA/rstrhbias/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar SONDETYPERSTRHBIAS.tar
-    fi
-    tar xvf SONDETYPERSTRHBIAS.tar
-  fi
-  cd $thisdir
-fi
-
-#==========================================================
-#   Reinitialized or monitor-only runs should get mars
-#  fields from their parent experiment (see also getgrb)
-#==========================================================
-if [[ $REINITIALIZE = true ]] ; then
-  expver=$REINIEXPVER
-  class=$REINICLASS
-  stream=$REINISTREAM
-else
-  expver=$EXPVER
-  class=$CLASS
-  stream=$STREAM
-fi
-
-#==========================================================
-#               forecast sensitivity to observations
-#==========================================================
-
-if [[ $LFSOBS = true ]] ; then
-
-  datesg=$(newdate $BASETIME -3)
-  hoursg=$(substring $datesg 9 10)
-  datesg=$(substring $datesg 1 8)
-
-      mars   << EOF
-        retrieve,
-         type=sg,
-         iteration=0,
-         diagnostic=2,
-         step=0,
-         repres=sh,
-         levtype=ml,
-         resol=${RESOLINC_0},
-         level=1/to/$LEVELS,
-         param=152/130/133/138/155,
-         date=$datesg,
-         time=$hoursg,
-         expver=$expver,
-         stream=sens,class=$class,
-         fieldset=sgback
-
-        retrieve,
-         type=sg,
-         iteration=0,
-         diagnostic=1,
-         step=0,
-         repres=sh,
-         levtype=ml,
-         resol=${RESOLINC_0},
-         level=1/to/$LEVELS,
-         param=152/130/133/138/155,
-         date=$datesg,
-         time=$hoursg,
-         expver=$expver,
-         stream=sens,class=$class,
-         fieldset=sgan
-
-         compute,formula = "sgback + sgan",
-         fieldset=sgthirdorder
-
-         write,fieldset=sgthirdorder,
-         target="SG${datesg}${hoursg}"
-EOF
-  pwd
-  rm -f sensgrad ${WDIR}/sensgrad
-  cp SG${datesg}${hoursg} ${WDIR}/sensgrad
-
-fi
+      fast_sgint  -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc  \
+                  -S $WDIR/backgroundshml_$resol         \
+                  -G $WDIR/backgroundggsfc_$resol        \
+                  -r $resol  $gflag
 
 #=======================================================================
-#   Get model error from previous cycle
+#  For coupled wave model, add a charnock field to backgroundggsfc and
+#  backgroundggsfc_fce, if fast_sgint was used
 #=======================================================================
 
-if [[ $LWEAK4DVAR = true && $LEDFAMILY != true  \
-                         && $STREAM != SCDA ]] ; then
-  cd $WDIR
+      if [[ $WAVE = yes ]] ; then
+        export MARS_PACK_BITS=16
 
-  rm -f req_file spmoderr_bg_*
-  startdate=$(newdate $BASETIME  -$WINDOW_OFFSET_4D)
-  prev_date=$(newdate $startdate -$PERIOD_4D)
-# prev_date=$(newdate $startdate -$WINDOW_LENGTH_4D) ??? 
-  date_4v=$( echo $prev_date | cut -c1-8  )
-  time_4v=$( echo $prev_date | cut -c9-10 )
-
-  if [[ $NTYPE_MODERR = @(1|4) ]] ; then
-    if [[ $LINITCV = true ]] ; then
-      estep=$WINDOW_MODERR
-    else
-      estep=0
-    fi
-#   Needs more logic here in case of overlapping windows... YT
-  else
-    if [[ $NTYPE_MODERR = 5 ]] ; then
-#     initial time:
-      typeset -RZ2 idim=1
-      estep=$PERIOD_4D
-      icomp=1
-      while [[ $icomp -le $NCOMP_MODERR ]] ; do
-          cat  >>req_file  << EOF
-            retrieve,
-              type=me,
-              repres=sh,
-              levtype=ml,
-              level=1/to/$LEVELS,
-              param=130/138/155/${ggme}152,
-              date=$date_4v,
-              time=$time_4v,
-              step=$estep,
-              number=$icomp,
-              target=spmoderr_bg_ini_$idim,
-              stream=$stream,class=$class,expver=$expver
-EOF
-
-          icomp=$((icomp + 1))
-          idim=$((idim + 1))
-        done
-#     model error times:
-      typeset -RZ2 idim=1
-      estep=$(( PERIOD_4D + WINDOW_MODERR ))
-      estep_last=$WINDOW_LENGTH_4D
-      while [[ $estep -lt $estep_last ]] ; do
-        icomp=1
-        while [[ $icomp -le $NCOMP_MODERR ]] ; do
-          cat  >>req_file  << EOF
-            retrieve,
-              type=me,
-              repres=sh,
-              levtype=ml,
-              level=1/to/$LEVELS,
-              param=130/138/155/${ggme}152,
-              date=$date_4v,
-              time=$time_4v,
-              step=$estep,
-              number=$icomp,
-              target=spmoderr_bg_$idim,
-              stream=$stream,class=$class,expver=$expver
-EOF
-
-          icomp=$((icomp + 1))
-          idim=$((idim + 1))
-        done
-        estep=$(( estep + WINDOW_MODERR ))
-      done
-      if [[ $BASETIME -gt $INITIME ]] ; then
-        mars < req_file
-      fi
-    else
-      if [[ $LFGMODERR = true ]] ; then
-        estep=0
-
-        typeset -RZ2 idim=1
-        while [[ $estep -lt $WINDOW_LENGTH_4D ]] ; do
-          icomp=1
-          while [[ $icomp -le $NCOMP_MODERR ]] ; do
-            cat  >>req_file  << EOF
-              retrieve,
-                type=me,
-                repres=sh,
-                levtype=ml,
-                level=1/to/$LEVELS,
-                param=130/138/155/${ggme}152,
-                date=$date_4v,
-                time=$time_4v,
-                step=$estep,
-                number=$icomp,
-                target=spmoderr_bg_$idim,
-                stream=$stream,class=$class,expver=$expver
-EOF
+        mars  <<EOFF
+          read,
+            source="$WDIR/backgroundggsfc_$resol",
+            param=stl1,
+            fieldset=f1
+          compute,
+            fieldset=f2,
+            FORMULA="0*f1+0.018"
+          write,
+            fieldset=f2,
+            target="_charnock"
+EOFF
   
-            icomp=$((icomp + 1))
-            idim=$((idim + 1))
-          done
-          estep=$(( estep + WINDOW_MODERR ))
-        done
-  
-        mars < req_file
+        cat >nam_chhea <<EOF
+ &USHEAD
+          IUSEC1(6)=148
+ /
+EOF
+
+        modify_grib  -n nam_chhea  -i _charnock  -o grib_out
+        cat grib_out $WDIR/backgroundggsfc_$resol > tempfile
+        mv tempfile $WDIR/backgroundggsfc_$resol
+        rm _charnock grib_out
       fi
     fi
-  fi
-
-fi
-
-#=======================================================================
-#  Get background perturbation from previous cycle for EDA
-#=======================================================================
-
-if [[ $member -gt 0  &&  $LBGPERT = true  &&  $BASETIME -gt $INITIME ]]
-then
-  typeset -RZ3 mmm=$member
-  oldwdir=$( NEWWDIR  -$PERIOD_4D )
-  prevtime=$( newdate $BASETIME -$PERIOD_4D )
-  oldfsdir=$( echo $FSDIR | sed -e "s/$BASETIME/$prevtime/" )
-  if [[ -f $oldwdir/MB${EXPVER}${mmm} ]] ; then
-    cp $oldwdir/MB${EXPVER}${mmm} $WDIR/vardir/ICMSH${EXPVER}ANIN
-  else
-    ecp -o $oldfsdir/MB${EXPVER}${mmm} $WDIR/vardir/ICMSH${EXPVER}ANIN
-  fi
-
-  if [[ -f $oldwdir/UA${EXPVER}${mmm} ]] ; then
-    cp $oldwdir/UA${EXPVER}${mmm} $WDIR/vardir/ICMGG${EXPVER}ANIUA
-  else
-    ecp -o $oldfsdir/UA${EXPVER}${mmm} $WDIR/vardir/ICMGG${EXPVER}ANIUA
-  fi
-fi
-
-#=======================================================================
-#  For an identical twin experiment, fetch the "truth ODB"
-#=======================================================================
-
-if [[ $LTWINEXP = true ]] ; then
-  truthpath=$(echo $FSDIR | sed -e "s/$EXPVER/$TRUTHEXP/" )
-  thisdir=$(pwd)
-  cd $WDIR
-
-  for ecmadir in ECMA* ; do
-    [[ -d $ecmadir ]] && rm -rf $ecmadir
   done
-
-  ecp -o ec:$truthpath/ECMA.truth.tar $WDIR
-  tar xvf ECMA.truth.tar
-  [[ -f $WDIR/mergeodb_done_ECMA ]] || exit 1
-  cd $thisdir
 fi
 
 exit

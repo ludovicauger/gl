@@ -1,13 +1,11 @@
 CCPATHIFS     := $(CCRD)/ifs
 CCPATHSATRAD  := $(CCRD)/satrad
 CCPATHIFSAUX  := $(CCRD)/ifsaux
-CCPATHODB     := $(CCRD)/odb
-AUTOPROMOTE   := no
 
-VPATH         := $(CCPATHSATRAD)/module $(CCPATHSATRAD)/interface $(CCPATHIFS)/module $(CCPATHIFS)/namelist $(CCPATHIFSAUX)/module \
-$(CCPATHODB)/module $(CCPATHODB)/interface $(CCPATHODB)/include $(CCPATHIFSAUX)/include
+VPATH         := $(CCPATHSATRAD)/module $(CCPATHIFS)/module $(CCPATHIFSAUX)/module \
+$(CCPATHIFSAUX)/include
 
-PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
-$(FMODROOT)/$(CYCLE)/satrad $(FMODROOT)/$(CYCLE)/odb
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
+$(FMODROOT)/$(CYCLE)/satrad
 
 CCEXCLUDE_FILES := yomlun.F90

@@ -11,6 +11,7 @@ NOTICE
 %end
 %include <qsub.h>
 # QSUB -lT 300
+# QSUB -lM 100Mb
 
 %include <step1.h>
 %include <config.h>
@@ -44,8 +45,10 @@ verb,
 
   level=1/to/60,
   param=152/130/135/138/155,
+  archive@resol=$SENSFCRES,
   pass="runda"
 verb,
+  archive@resol=80,
   repres=gg,
   param=133/246/247/248
 

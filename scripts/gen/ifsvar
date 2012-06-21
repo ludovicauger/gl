@@ -1,5 +1,5 @@
 :
-#ifsvar               version:  20100621
+#ifsvar               version:  20040613
 set  -euxv
 
 #=======================================================================
@@ -18,8 +18,6 @@ set  -euxv
 #
 #=======================================================================
 set  +v
-
-%include <var_include>
 
 USAGE="$0 -u uptraj -m mode"
 
@@ -59,101 +57,57 @@ if [[ "$mode" != @(traj|min) ]] ; then
 fi
 
 #=======================================================================
-# Need to run odbprune ?
-#=======================================================================
-
-odbprune_db=none
-if [[ ${ODB_IO_BACKUP_ENABLE:=0} -eq 0  &&  $uptraj -ne 999 ]] ; then
-  if [[ $LVERIFY_SCREEN = true ]] ; then
-    fintraj=ECMA
-  else
-    fintraj=CCMA
-  fi
-  if [[ "$mode" = "traj" && $uptraj -eq $MXUP_TRAJ ]] ; then
-    odbprune_db=$fintraj
-  elif [[ "$mode" = "min" && $uptraj -ge 0 ]] ; then
-    odbprune_db=CCMA
-  elif [[ "$mode" = "traj" && $uptraj -gt 0 ]] ; then
-    odbprune_db=CCMA
-  fi
-fi
-
-#=======================================================================
-# No. of pools (and MPI-tasks after traj0) in CCMA
-#=======================================================================
-
-export NPES_AN=%NPES_AN%
-export NPES_CCMA=%NPES_CCMA%
-
-#=======================================================================
-# Switch off FDB signals. Clean FDB
+# Switch off FDB signals. Clean FDB.
 #=======================================================================
 
 export FDB_SIGNALS=no
-SUBTRAJ=%subtraj:0%
-
-member=%MEMBER:0%
-if [[ $ENDANENS -gt 0 ]] ; then
-  fdbnumber="-N $member"
-else
-  fdbnumber=""
-fi
-
 if [[ $uptraj -eq 0  || $uptraj -eq $MXUP_TRAJ ]]  &&  \
    [[ $mode = traj ]] ; then
-    
   window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
   hour_inc=0
   while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
     hour_inc=$((hour_inc-PERIOD))
   done
 
-  if [[ $LFSOBS != true && $SUBTRAJ -le 1 ]] ; then
-    while [[ $hour_inc -lt $window_end_4d ]] ; do
-      an_cycle=$(newdate $BASETIME $hour_inc)
-      an_date=$(substring $an_cycle 1 8)
-      an_hour=$(substring $an_cycle 9 10)
+  while [[ $hour_inc -lt $window_end_4d ]] ; do
+    an_cycle=$(newdate $BASETIME $hour_inc)
+    an_date=$(substring $an_cycle 1 8)
+    an_hour=$(substring $an_cycle 9 10)
 
-      if [[ $WAVE = yes ]] ; then
-        if [[ $uptraj -eq 0  ||  $IFSMODE = 4d_* ]] ; then
-          rmfdb.sh  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
-                    -D $an_date  -T ${an_hour}00 $fdbnumber -t an
-        fi
+    if [[ $uptraj -eq 0 ]] ; then
+      rmfdb  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
+             -D $an_date  -T ${an_hour}00  -t an
+    fi
+
+    if [[ $WAVE = yes ]] ; then
+      if [[ $uptraj -eq 0  ||  $IFSMODE = 4d_* ]] ; then
+        rmfdb  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
+               -D $an_date  -T ${an_hour}00  -t an
       fi
-      hour_inc=$(( hour_inc + PERIOD ))
-    done
-  fi
+    fi
+    hour_inc=$(( hour_inc + PERIOD ))
+  done
 
-  if [[ $SUBTRAJ -gt 1 ]] ; then
-    isubwin=$(( SUBTRAJ - 1 ))
-    winoffset=$(( isubwin * WINDOW_LENGTH_4D ))
-    SUBTIME=$(newdate $BASETIME -$winoffset)
-  else
-    SUBTIME=$BASETIME
-  fi
-
-  base_4v=$(newdate $SUBTIME -$WINDOW_OFFSET_4D)
+  base_4v=$(newdate $BASETIME -$WINDOW_OFFSET_4D)
   date_4v=$(substring $base_4v 1 8)
   hour_4v=$(substring $base_4v 9 10)
 
-  if [[ $LFSOBS != true  &&  $uptraj -eq 0 ]] ; then
-    if [[ $SUBTRAJ -le 1 ]] ; then
-      rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
-                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t ea
+  if [[ $uptraj -eq 0 ]] ; then
+    rmfdb  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
+           -D $date_4v  -T ${hour_4v}00  -t ea
 
-      rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
-                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t ef
-    fi
+    rmfdb  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
+           -D $date_4v  -T ${hour_4v}00  -t ef
 
     if [[ $IFSMODE = 4d_* ]] ; then
-      rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
-                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v
+      rmfdb  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
+             -D $date_4v  -T ${hour_4v}00  -t 4v
     fi
-  fi 
-    
+  fi
+
   if [[ $WAVE = yes  &&  $IFSMODE = 4d_* ]] ; then
-    rmfdb.sh  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER \
-              -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v
+    rmfdb  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER \
+           -D $date_4v  -T ${hour_4v}00  -t 4v
   fi
 fi
 
@@ -168,7 +122,7 @@ export EC_PROFILE_HEAP=1  # Enabled
 #   Link constant files
 #=======================================================================
 
-varconsts -m $mode -u $uptraj 
+varconsts
 
 #=======================================================================
 # Calculate NPROCA and NPROCB from NPROC
@@ -179,8 +133,6 @@ kproc=$NPROC
 . kproctoab
 export NPROCA=$ka
 export NPROCB=$kb
-
-export USE_SMT=true
 
 #=======================================================================
 
@@ -199,13 +151,6 @@ tables="* except /bufr/"
 export ODB_CONSIDER_TABLES="$tables"
 
 #=======================================================================
-# Silence Dr.Hook
-#=======================================================================
-
-export DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
-export DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
-
-#=======================================================================
 #   Trajectory (but not final trajectory)
 #=======================================================================
 
@@ -215,16 +160,8 @@ if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
   if [[ $uptraj -eq 0 && $ODB_MERGEODB_DIRECT -eq 1 ]] ; then
     export ODB_ECMA_CREATE_POOLMASK=1
     export ODB_ECMA_POOLMASK_FILE=$WDIR/poolmask.ECMA
-    # Note: The following fails on Cray XT4 (but the double-negation works)
-    # [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
-    [[ ! -f $ODB_ECMA_POOLMASK_FILE ]] || rm -f $ODB_ECMA_POOLMASK_FILE
+    [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
     if [[ -f $WDIR/ECMA.simulobs/ECMA.dd ]] ; then
-      export SIMULOBS=1
-    elif [[ -f $WDIR/ECMA.aeolus_md_nadir/ECMA.dd ]] ; then
-      echo "ifsvar: aeolus_md_nadir found"
-      export SIMULOBS=1
-    elif [[ -f $WDIR/ECMA.aeolus_md_offnadir/ECMA.dd ]] ; then
-      echo "ifsvar: aeolus_md_offnadir found"
       export SIMULOBS=1
     else
       export SIMULOBS=0
@@ -235,12 +172,14 @@ if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
     rm -f $WDIR/create_ccma_done
   fi
 
-  if [[ $uptraj -eq 0 ]] ; then
-    if [[ $LTWINEXP = false ]] ; then
-      mergeodb
-    fi
+  if [[ $LTESTINC = true && $uptraj -eq 0 ]] ; then
+    [[ -d TEST4DINC ]] && rm -rf TEST4DINC
+    mkdir TEST4DINC
+  fi
 
-    if [[ -f $WDIR/mergeodb_done_ECMA ]] ; then
+  if [[ $uptraj -eq 0 && $MKCMARPL = true ]] ; then
+    mergeodb
+    if [[ -f $WDIR/mergeodb_done ]] ; then
       ODB_MERGEODB_DIRECT=0
     fi
   fi
@@ -248,28 +187,18 @@ if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
   if [[ $uptraj -eq 0 && $ODB_CCMA_CREATE_DIRECT -eq 1 ]] ; then
     export ODB_CCMA_CREATE_POOLMASK=1
     export ODB_CCMA_POOLMASK_FILE=$WDIR/poolmask.CCMA
-    [[ ! -f $ODB_CCMA_POOLMASK_FILE ]] || rm -f $ODB_CCMA_POOLMASK_FILE
+    [[ -f $ODB_CCMA_POOLMASK_FILE ]] && rm -f $ODB_CCMA_POOLMASK_FILE
   fi
 
   ifstraj  -u $uptraj
-  
-  ### Second screening for VarBC coldstart ###
-  if [[ $LVARBC = true && $VARBC_PATH = coldstart && $NCS_CONFIG -eq 2 && $uptraj -eq 0 && $BASETIME -eq $INITIME ]] ; then
-    if [[ $member -gt 0 ]] ; then
-      copyodb
-    else
-      restartodb   
-    fi
-    ifstraj  -u $uptraj -r true
-  fi
-  
+
   if [[ $PROFILE -gt 0 ]] ; then
     ifsgmon traj.$uptraj
   fi
 
   if [[ $uptraj -eq 0 ]] ; then
-    if [[ $ODB_MERGEODB_DIRECT -eq 1 ]] ; then
-      echo "MERGEODB via IFSTRAJ_0 finished at $(date)" > $WDIR/mergeodb_done_ECMA
+    if [[ $ODB_MERGEODB_DIRECT -eq 1 && $MKCMARPL = true ]] ; then
+      echo "MERGEODB via IFSTRAJ_0 finished at $(date)" > $WDIR/mergeodb_done
     fi
     if [[ $ODB_CCMA_CREATE_DIRECT -eq 1 ]] ; then
       echo "CREATE/CCMA via IFSTRAJ_0 finished at $(date)" > $WDIR/create_ccma_done
@@ -277,29 +206,11 @@ if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
   fi
 
 #=======================================================================
-#   Save "truth" for twin experiment
-#=======================================================================
-
-  if [[ $LTWINTRUTH = true && $uptraj -eq 0 ]] ; then
-    thisdir=$(pwd)
-    cd $WDIR
-
-    ecmadirs=""
-    for ecmadir in ECMA*
-    do
-      [[ ! -d $ecmadir ]] || ecmadirs="$ecmadirs $ecmadir"
-    done
-
-    tar cvf ECMA.truth.tar $ecmadirs mergeodb_done_ECMA
-    cd $thisdir
-  fi
-
-#=======================================================================
 #   Create CCMA-database from ECMA-database 
 #=======================================================================
 
   if [[ $uptraj -eq 0 ]] ; then
-    create_ccma $NPES_CCMA
+    create_ccma $NPES_AN
 
     #-- Get latest Blacklist-file into CCMA-dir
     if [[ -f $WDIR/Blacklist ]] ; then
@@ -347,6 +258,7 @@ EOF
     done
     rm -f $perlfile || :
   fi
+
 fi
 
 #=======================================================================
@@ -355,8 +267,10 @@ fi
 
 if [[ $mode = min ]] ; then
   export ODB_IO_LOCK=0 # ODB's I/O-locking turned *OFF* for r/w
-  if [[ $uptraj -eq $UPTRAJ_FCE  &&  $LFSOBS = false ]] ; then
+  if [[ $uptraj -eq $UPTRAJ_FCE ]] ; then
     mode="fce"
+  else
+    mode="min"
   fi
 
   if [[ $IFSMODE = 3d_fgat ]] ; then
@@ -374,65 +288,56 @@ if [[ $mode = min ]] ; then
   if [[ $uptraj -eq 0  &&  $IFSMODE = 3d_fgat ]] ; then
     ifsmin  -m min  -u $uptraj
   fi
-fi 
 
-#=======================================================================
-#   Late trajectory restart runs
-#=======================================================================
-
-if [[ $mode = traj  &&  $uptraj -eq 999 ]] ; then
-  if [[ $IFSMODE = 4d_* ]] ; then
-    if [[ $SUBTRAJ -le 1 ]] ; then
-      hh=0
-      while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ; do
-        ifstraj -u 999 -s $((WINDOW_OFFSET_4D-hh))
-        hh=$((hh+PERIOD))
-      done
-
-      hh=$PERIOD
-      while [[ $hh -lt $((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)) ]] ; do
-        ifstraj -u 999 -s $((WINDOW_OFFSET_4D+hh))
-        hh=$((hh+PERIOD))
-      done
-    fi
-  fi
 fi
 
 #=======================================================================
 #   Final trajectory
+#
+#   Late trajectory restart runs
 #=======================================================================
 
 if [[ $mode = traj  &&  $uptraj -eq $MXUP_TRAJ ]] ; then
+  if [[ $IFSMODE = 4d_* ]] ; then
+    hh=0
+    while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ; do
+      ifstraj -u 999 -s $((WINDOW_OFFSET_4D-hh))
+      hh=$((hh+PERIOD))
+    done
+
+    hh=$PERIOD
+    while [[ $hh -lt $((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)) ]] ; do
+      ifstraj -u 999 -s $((WINDOW_OFFSET_4D+hh))
+      hh=$((hh+PERIOD))
+    done
+  
+    smsevent  finaltraj
+    late4d=true
+  else
+    late4d=false
+  fi
+
   ifstraj  -u ${MXUP_TRAJ}
-  [[ $SUBTRAJ -le 1 ]]  && smsevent finalwave
+  [[ $late4d = false ]]  &&  smsevent  finaltraj
+  smsevent  finalwave
+
+  if [[ $LTESTINC = true ]] ; then
+    rm -f $WDIR/test4dinc.tar
+    tar -cf $WDIR/test4dinc.tar TEST4DINC/*
+  fi
 
   if [[ $PROFILE -gt 0 ]] ; then
     ifsgmon traj.$uptraj
   fi
-fi
 
-#=======================================================================
-# Run odbprune (run-time should be neglible)
-#=======================================================================
-
-if [[ "$odbprune_db" = "CCMA" ]] ; then
-  odbprune -i $WDIR/CCMA
-elif [[ "$odbprune_db" = "ECMA" ]] ; then
-  thisdir=$(pwd)
-  cd $WDIR
-  errfile=errfile.$$
-  \rm -f $errfile
-  for d in ECMA.*
-  do
-    if [[ -d $d && -f $d/ECMA.dd ]] ; then
-      odbprune -i $d || touch $errfile &
-    fi
-  done
-  wait
-  if [[ -f $errfile ]] ; then
-    echo "***Error: odbprune failed for one or more ECMA-database under $WDIR" 
+  if [[ $LMODERR = true ]] ; then
+    rm -f $WDIR/moderr.tar $WDIR/spmoderror
+    tar -cf $WDIR/moderr.tar spmoderr0*
+    typeset -RZ2 um1
+    um1=$(( MXUP_TRAJ - 1 ))
+    cp spmoderr$um1 $WDIR/spmoderror
   fi
-  cd $thisdir
+
 fi
 
 exit

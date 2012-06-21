@@ -1,5 +1,5 @@
 :
-#restartodb       version:  20081017
+#restartodb       version:  20030623
 set -euxv
 
 #=======================================================================
@@ -10,6 +10,7 @@ set -euxv
 #     Purpose     : Recreate ECMA database from existing ECMA-tarfiles.
 #     -------       No need to rerun makeodb, if these tar-files present.
 #                   Resets mergeodb-done status to false.
+#                   Only valid for MKCMARPL = true
 #                               
 #     Usage       : restartodb
 #     -----                  
@@ -20,7 +21,7 @@ set -euxv
 #=======================================================================
 set +v 
 
-rm -f $WDIR/mergeodb_done_ECMA
+rm -f $WDIR/mergeodb_done
 
 cd $WDIR
 
@@ -36,10 +37,9 @@ do
     mv $d old_$d
     eval "rm -rf old_$d $subproc"
   fi
-  tarfile=$d.tar.do_not_use.just_for_restart
-  if [[ -f $tarfile ]] ; then
-    echo "Processing tarfile $tarfile"
-    tar xf $tarfile
+  if [[ -f $d.tar ]] ; then
+    echo "Processing tarfile $d.tar"
+    tar xf $d.tar
   fi
 done
 wait

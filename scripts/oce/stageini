@@ -1,0 +1,84 @@
+:
+#stageini               version:  20011221
+set  -euxv
+
+#=======================================================================
+#
+#     Script getini
+#     -------------
+#
+#     Purpose     : Fetch data for first data assimilation cycle
+#     -------
+#
+#     Usage       : getini
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : getmars  - fetch variable fields from MARS
+#     ---------     getres   - determine resolution of GRIB data
+#                   makedb   - write GRIB data to FDB
+#                   getgrbe  - get error fields from MARS
+#
+#
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   Define dates
+#   date_3dvar - operational introduction of 3DVAR
+#   date_13r4  - operational introduction of mean orography
+#   date_fj    - operations on Fujitsu (ie model level errors available)
+#   date_couple- operational introduction of coupled wave model
+#   datesp     - operational archive of spectral orography since
+#=======================================================================
+
+
+
+date_3dvar=1996013000
+date_13r4=1995040300
+date_fj=1996091800
+date_couple=1998062900
+datesp=1994082300
+
+ifstype=$( echo $IFSMODE | cut -c1-2 )
+iniorig=${INIORIG:-mars}
+inistep=${INISTEP:-0}
+ifrf=${IFRF:-no}
+
+if [[ $STREAM = SCDA ]] ; then
+  nstream=1026
+elif [[ $STREAM = MAED ]] ; then
+  nstream=1037
+else
+  nstream=1025
+fi
+
+
+tideflag=
+#=======================================================================
+# restart files used ...
+#=======================================================================
+
+
+if [ $iniorig = mars ] ; then
+#=======================================================================
+#   Fetch variable fields from MARS
+#=======================================================================
+
+  if [[ $INITYPE = 4v ]] ; then
+    initype=an
+  else
+    initype=$INITYPE
+  fi
+
+  stagemars  -c $INICLASS  -t $initype  -x $INIEXPVER  -v $INILEVELS  \
+           -s $WDIR/inishml  -g _iniggsfc  -u $WDIR/iniggml  -l  $tideflag \
+           -S $inistep  -r $INISTREAM
+
+fi
+
+exit
+

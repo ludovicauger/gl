@@ -20,7 +20,7 @@ SUBROUTINE RADTRTL(PZENANG,KSAT,KSENSOR,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !**   *CALL* * RADTRTL( )*  (FROM TOVCLR)
 !     WHERE PZENANG: Satellite Zenith Angle
 !           KTIMOB : Time (Not used)
-!           KSAT   : NOAA-sateliite id
+!           KSAT   : NOAA-satellite id
 !           KSENSOR: Sensor id
 !           KNCH   : Number of channels to be computed
 !           PRCH   : List of channels to be computed
@@ -46,6 +46,7 @@ SUBROUTINE RADTRTL(PZENANG,KSAT,KSENSOR,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !     Roger Saunders : 980821 - Changes for RTTOV5 interface
 !*    ------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        V. Guidard    23-Feb-2007 Add arg KSENSOR and add IASI (after A.Collard)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -55,8 +56,8 @@ USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
  & NPNAV    ,NPTNAV    ,NPNSAV   ,NPNSSV   ,NPNCV        
 USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,QMAXRT,&
  & O3MINRT ,O3MAXRT ,CO2MINRT ,CO2MAXRT ,NJPPF ,NJPNSAT ,RADPRE     ,& 
- & N2OMINRT  ,N2OMAXRT  ,CH4MINRT  ,CH4MAXRT, MSENSOR_AIRS, MSENSOR_IASI, &
- & AIRSCHAN_BACK, IASICHAN_BACK
+ & N2OMINRT  ,N2OMAXRT  ,CH4MINRT  ,CH4MAXRT, &
+ & MSENSOR_AIRS, MSENSOR_IASI, AIRSCHAN_BACK, IASICHAN_BACK
 USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOM_YGFL , ONLY : NGHG
@@ -328,10 +329,10 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   ! Reset channel numbers to the values in the reduced set initialised in 
   ! RTTVI
   SELECT CASE (KSENSOR)
-     CASE (MSENSOR_AIRS)
-        ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+     !CASE (MSENSOR_AIRS)
+     !   ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
      CASE (MSENSOR_IASI)
-        ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
+         ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
   END SELECT
   IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
        & CALL ABOR1('Error in channel subsetting for RTTOV')

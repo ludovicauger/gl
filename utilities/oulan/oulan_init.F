@@ -2,6 +2,7 @@
 
 !-------------------------------------------------------------------
 ! Modifications
+!    12/06/2007 :F Guillaume : extraction PAOB pour Aladin Reunion
 !-------------------------------------------------------------------
 
 !  - 0 -  Declaration et initialisations des variables
@@ -203,6 +204,7 @@
       N_TOVSAMSUB   = 35
 !      N_GEORAD      = 36
       N_GPSSOL      = 37
+      N_PAOBREU     = 38
 
       CDTPMBDM      = '          '
 
@@ -243,6 +245,7 @@
       CDTPMBDM(35)  = 'TOVSAMSUB '
 !      CDTPMBDM(36)  = 'GEORAD    '
       CDTPMBDM(37)  = 'GPSSOL    '
+      CDTPMBDM(38)  = 'PAOB      '
 
 !--------------------------------------------------------------------
 
@@ -411,6 +414,7 @@
 !      LQUIKSCAT          = .FALSE.
 !      LGEORAD            = .FALSE.
       LGPSSOL            = .FALSE.
+      LPAOB_REU          = .FALSE.
 
       LSSMIECH           = .TRUE.
       NSSMISAUT          = 4
@@ -669,6 +673,7 @@
       NBAIRSBT        = 0
 !      NBGEORAD        = 0
       NBGPSSOL        = 0
+      NBPAOBREU       = 0
 
 !--------------------------------------------------------------------
  

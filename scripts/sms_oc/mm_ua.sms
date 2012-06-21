@@ -10,7 +10,6 @@ EXTERNALS
 
 %end
 %include <qsub.h>
-%include <step1.h>
 
 %include <config.h>
 %include <rcp.h>
@@ -18,12 +17,10 @@ EXTERNALS
 %include <setup.h>
 %include <ocean.h>
 %include <setup_oc.h>
-%include <chunk.h>
 %include <tmpdir.h>
 
-%include <mars.h>
-
-FCLENGTH=$FCSTOP
+export FCCHUNK=%FCCHUNK%
+export FCLENGTH=%FCLENGTH%
 
 cat > mm_create_ua <<\EOF_mm_create_ua
 %include <mm_create_ua>
@@ -36,5 +33,3 @@ cd ..
 \rm -r $TMPDIR
 
 %include <endt.h>
-%include <step2.h>
-

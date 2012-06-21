@@ -101,87 +101,85 @@ NPES=%NPES%
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
-MXUP_TRAJ=%MXUP_TRAJ%
 set +a
 
-dbname=ECMA
-fbnew2old=%FBNEW2OLD%
-cd $WDIR
+if [[ $MKCMARPL = false ]] ; then
+  feedback
+else
+  dbname=ECMA
+  fbnew2old=%FBNEW2OLD%
+  cd $WDIR
 
-matchup
+  matchup
 
-tasklist=""
-[[ %LCONV%  -eq 1 ]] && tasklist="$tasklist conv"
-[[ %LSATOB% -eq 1 ]] && tasklist="$tasklist satob"
-[[ %LREO3%  -eq 1 ]] && tasklist="$tasklist reo3"
-[[ %LAEOLUS%  -eq 1 ]] && tasklist="$tasklist aeolus" # Not yet activated
-[[ %LSSMI%  -eq 1 ]] && tasklist="$tasklist ssmi"
-[[ %LHIRS%  -eq 1 ]] && tasklist="$tasklist hirs"
-[[ %LMSU%   -eq 1 ]] && tasklist="$tasklist msu"
-[[ %LSSU%   -eq 1 ]] && tasklist="$tasklist ssu"
-[[ %LAMSUA% -eq 1 ]] && tasklist="$tasklist amsua"
-[[ %LAMSUB% -eq 1 ]] && tasklist="$tasklist amsub"
-[[ %LMHS%   -eq 1 ]] && tasklist="$tasklist mhs"
-[[ %LGEOS%  -eq 1 ]] && tasklist="$tasklist geos"
-[[ %LSCAT%  -eq 1 ]] && tasklist="$tasklist scatt"
-[[ %LAIRS%  -eq 1 ]] && tasklist="$tasklist airs"
-[[ %LVTPR1% -eq 1 ]] && tasklist="$tasklist vtpr1"
-[[ %LVTPR2% -eq 1 ]] && tasklist="$tasklist vtpr2"
+  tasklist=""
+  [[ %LCONV%  -eq 1 ]] && tasklist="$tasklist conv"
+  [[ %LSATOB% -eq 1 ]] && tasklist="$tasklist satob"
+  [[ %LREO3%  -eq 1 ]] && tasklist="$tasklist reo3"
+  [[ %LSSMI%  -eq 1 ]] && tasklist="$tasklist ssmi"
+  [[ %LHIRS%  -eq 1 ]] && tasklist="$tasklist hirs"
+  [[ %LMSU%   -eq 1 ]] && tasklist="$tasklist msu"
+  [[ %LSSU%   -eq 1 ]] && tasklist="$tasklist ssu"
+  [[ %LAMSUA% -eq 1 ]] && tasklist="$tasklist amsua"
+  [[ %LAMSUB% -eq 1 ]] && tasklist="$tasklist amsub"
+  [[ %LGEOS%  -eq 1 ]] && tasklist="$tasklist geos"
+  [[ %LSCAT%  -eq 1 ]] && tasklist="$tasklist scatt"
+  [[ %LAIRS%  -eq 1 ]] && tasklist="$tasklist airs"
+  [[ %LVTPR1% -eq 1 ]] && tasklist="$tasklist vtpr1"
+  [[ %LVTPR2% -eq 1 ]] && tasklist="$tasklist vtpr2"
 
-excl_satob="-E 82 -E 83 -E 87"
-incl_satob="-I 82 -I 83 -I 87"
-atovs="-I 54 -I 55"
-scatt="-I 122 -I 137 -I 139"
-airs="-I 57"
-reo3="-I 206"
-geos="-I 89"
-ssmi_rad1c="-I 55"
+  excl_satob="-E 82 -E 83 -E 87"
+  incl_satob="-I 82 -I 83 -I 87"
+  atovs="-I 54 -I 55"
+  scatt="-I 122 -I 137"
+  airs="-I 57"
+  reo3="-I 206"
+  geos="-I 89"
+  ssmi_rad1c="-I 55"
 
-for task in $tasklist
-do
-  subtypes=""; except=""
+  for task in $tasklist
+  do
+    subtypes=""; except=""
 
-  if [[ $task = hirs  ]] ; then
-    sensor=0 ; subtypes="$atovs"
-  elif [[ $task = msu   ]] ; then
-    sensor=1 ; subtypes="$atovs"
-  elif [[ $task = ssu   ]] ; then
-    sensor=2 ; subtypes="$atovs"
-  elif [[ $task = amsua ]] ; then
-    sensor=3 ; subtypes="$atovs"
-  elif [[ $task = amsub ]] ; then
-    sensor=4 ; subtypes="$atovs"
-  elif [[ $task = mhs   ]] ; then
-    sensor=11 ; subtypes="$atovs"
-  elif [[ $task = vtpr1 ]] ; then
-    sensor=7 ; subtypes="$atovs"
-  elif [[ $task = vtpr2 ]] ; then
-    sensor=8 ; subtypes="$atovs"
-  elif [[ $task = ssmi  ]] ; then
-    sensor=6 ; subtypes="$ssmi_rad1c";
-  elif [[ $task = airs  ]] ; then
-    sensor=11 ; subtypes="$airs"
-  elif [[ $task = reo3 ]] ; then
-                subtypes="$reo3"
-  elif [[ $task = aeolus ]] ; then
-                subtypes="$aeolus"
-  elif [[ $task = satob ]] ; then
-                subtypes="$incl_satob"
-  elif [[ $task = geos ]] ; then
-                subtypes="$geos"
-  elif [[ $task = scatt ]] ; then
-                subtypes="$scatt"
-  elif [[ $task = conv ]] ; then
-                                       except="$excl_satob"
-  fi
+    if [[ $task = hirs  ]] ; then
+      sensor=0 ; subtypes="$atovs"
+    elif [[ $task = msu   ]] ; then
+      sensor=1 ; subtypes="$atovs"
+    elif [[ $task = ssu   ]] ; then
+      sensor=2 ; subtypes="$atovs"
+    elif [[ $task = amsua ]] ; then
+      sensor=3 ; subtypes="$atovs"
+    elif [[ $task = amsub ]] ; then
+      sensor=4 ; subtypes="$atovs"
+    elif [[ $task = vtpr1 ]] ; then
+      sensor=7 ; subtypes="$atovs"
+    elif [[ $task = vtpr2 ]] ; then
+      sensor=8 ; subtypes="$atovs"
+    elif [[ $task = ssmi  ]] ; then
+      sensor=6 ; subtypes="$ssmi_rad1c";
+    elif [[ $task = airs  ]] ; then
+      sensor=11 ; subtypes="$airs"
+    elif [[ $task = reo3 ]] ; then
+                  subtypes="$reo3"
+    elif [[ $task = satob ]] ; then
+                  subtypes="$incl_satob"
+    elif [[ $task = geos ]] ; then
+                  subtypes="$geos"
+    elif [[ $task = scatt ]] ; then
+                  subtypes="$scatt"
+    elif [[ $task = conv ]] ; then
+                                         except="$excl_satob"
+    fi
 
-  odb2bufr -l $dbname -t $task -f $fbnew2old $subtypes $except
-done
+    odb2bufr -l $dbname -t $task -f $fbnew2old $subtypes $except
+  done
 
-[[ $fbnew2old -eq 1 ]] && mergebufr
+  [[ $fbnew2old -eq 1 ]] && mergebufr
 
 #-- yet to be tested : Re-creation of CCMA from the final ECMA
-create_ccma
+  create_ccma
+
+fi
 
 cd ..
 rm -r $TMPDIR

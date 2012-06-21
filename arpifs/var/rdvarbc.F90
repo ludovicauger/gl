@@ -1,33 +1,33 @@
 SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
 !-----------------------------------------------------------------------
 !   RDVARBC - Read file with variational bias parameter information
-!
+
 !   Purpose.
 !   --------
 !   Cycling of variational bias parameter information 
-!
+
 !   Interface.
 !   ----------
 !   CALL rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
-!
+
 !   Input arguments:
 !      cdfname   - file name
 !      kmxngroup - maximum number of parameter groups
-!
+
 !   Output arguments:
 !      ydvarbc   - variational bias parameter data table
 !      kngroup   - number of parameter groups
 !      knparam   - number of bias parameters
-!
+
 !   Implicit input:
 !      MPREDXCNT  - predictor sample counts
 !      APREDMEAN  - predictor means
 !      APREDXCOV  - predictor covariances
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19

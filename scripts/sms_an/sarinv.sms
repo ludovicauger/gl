@@ -38,9 +38,10 @@
 %end
 
 %include <qsub.h>
-%include <qsub_parserial.h>
 # QSUB -lT 1700
 # QSUB -lt 1700
+# QSUB -lM 700Mb
+# QSUB -lPv 1
 
 [[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
 cd $TMPDIR

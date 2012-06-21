@@ -1,0 +1,30 @@
+%manual
+DESCRIPTION
+
+  crackFeedback - Crack feedback BUFR files
+
+%end
+%include <qsub.h>
+# QSUB -lT 500
+# QSUB -lM 100Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cd $TMPDIR
+
+cat  >$TMPDIR/crackFeedback  <<\_eof_crackFeedback
+%include <crackFeedback>
+_eof_crackFeedback
+
+chmod u+x $TMPDIR/*
+
+crackFeedback
+
+%include <endt.h>

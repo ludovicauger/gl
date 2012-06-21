@@ -1,6 +1,6 @@
 
 :
-#plotFlux               version:  20060920
+#plotFlux               version:  20040820
 set  -euxv
 
 #=======================================================================
@@ -8,7 +8,7 @@ set  -euxv
 #     Script plotFlux
 #     --------------------
 #                         
-#     Purpose     : Maps of monthly mean Flux accumulations
+#     Purpose     : Maps of monthly mean Fluxes
 #     -------              
 #                               
 #     Usage       : plotFlux
@@ -19,699 +19,221 @@ set  -euxv
 #                                                                
 #=======================================================================
 
-use doublemagics
+use newmagics
 
-PRNT=.true.
-PRNT=.false.
 
-BINDIR=/era/work/monthly/bin
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+export XLFRTEOPTS=NAMELIST=old
+
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
+
+BINDIR=/era/data/bin/MonthlySuite
 GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
-PIXDIR=$ERAPRODUCTS/$EXPVER/pix
-CHECK_DIR $PIXDIR
-PIXDIR=$ERAPRODUCTS/$EXPVER/pix/accu
+PIXDIR=$ERAPRODUCTS/$EXPVER/endmonth/WebMaps/$YYYY$MM
 CHECK_DIR $PIXDIR
 
-LSFILE=/era/work/erp/land_sea_mask_N80
+ln -sf $ERAPRODUCTS/$EXPVER/endmonth/WebMaps $ERAPRODUCTS/$EXPVER/plotFlux
 
-eomdate=$( newdate  $BASETIME  -24 )
-  YYYY=$( substring  $eomdate  1  4 )
-    MM=$( substring  $eomdate  5  6 )
-    LL=12
-
-#  clean up:
-if [[ $MM -eq "01" ]] ; then
-  rm -f $PIXDIR/*gz || true
-else
-  rm -f $PIXDIR/*$YYYY$MM*gz || true
-fi
-
-# flux_mm43 /6h and flux_mm71 /24h, 
+# flux_moda /24h, 
 ENSCA=1.1574072E-5
 STSCA=1.1574072E-3
 RASCA=1000.
 
-cat > nageo << @@
+cat >   nageo << end_of_nageo
  &napix 
-        lulog=6,print=$PRNT,printio=.false.,
-        ps_file='ps.ps',wkstn='ps_artwork',
-        colcoast='BROWN',thicoast=2,levtype=001,
-        label1="ERA-Interim. $EXPVER  monthly/daily accumulation. +${LL}h.",
-        expA='$EXPVER',direcA='$GRBDIR',filtypA='accu_mdfa',levtype=001,
-        yearAb=$YYYY,yearAe=$YYYY,monthAb=$MM,monthAe=$MM,
-        dayA=01,hourA=00,fclenA=$LL,typeA=09,streamA=1075,validA=.false.,
-        nhsh(1)='AI',clon(1)=000.,legend(1)='ON',
-        nhsh(2)='PS',polscal(2)=80.,
-        nproj=2,isolin='ON','ON','ON','ON',conlab='OFF',
-        shade='ON',hilo='ON',hilorad=50.,hilosize=0.30,hilofor='(i3)',
-@@
+        label1='ERA-40 monthly/daily mean (+12h to +24h)  $YYYY $MM',
+        lulog=6,print=.f.,printio=.f.,
+        wkstn='ps_oa_c',ps_file='ps.ps',
+        ls_file='/era/work/erp/land_sea_mask_N80',
+        filenameA='$GRBDIR/${EXPVER}_flux_moda_$YYYY$MM',
+        streamA=1071,typeA=09,resolA=80,validA=.true.,
+        yearAb=$YYYY,monthAb=$MM,dayAb=01,hourAb=12,fclenA=24,
+        thicoast=2,colcoast='BROWN',
+        nproj=1,isolin(1)='ON',isolin(2)='ON',
+        nhsh(1)='AI',clon(1)=10.,
+        zercon=.f.,shade='ON',hilo='ON',hilorad=30.,hilosize=0.3, 
+end_of_nageo
 
-cat > napix_SF << @@
-        label2='snowfall',
-        parA=144,levA=000,scaA=$RASCA,legtext='mm/day',
-	nclp=11,clockwp=.f.,nclm=00,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
+cat > napix_SSHF << end_of_napix
+        label2='Surface sensible heat flux. W/m^2',
+        parA=146,levA=000,scaA=${ENSCA},
+        nclp=8,clockwp=.t.,nclm=8,clockwm=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+        conlisp=  10.,  30.,  60., 100., 150.,200.,300.,500.,
+        conlism=-500.,-300.,-200.,-150.,-100.,-60.,-30.,-10.,
+ &end
+end_of_napix
+
+cat > napix_SLHF << end_of_napix
+        label2='Surface latent heat flux.  W/m^2',
+        parA=147,levA=000,scaA=${ENSCA},
+        nclp=8,clockwp=.t.,nclm=8,clockwm=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+        conlisp=  10.,  30.,  60., 100., 150.,200.,300.,500.,
+        conlism=-500.,-300.,-200.,-150.,-100.,-60.,-30.,-10.,
+ &end
+end_of_napix
+
+cat > napix_SSR << end_of_napix
+        label2='Surface solar radiation.  W/m^2',
+        parA=176,levA=000,scaA=${ENSCA},
+        nclp=8,clockwp=.t.,nclm=0,clockwm=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+        conlisp=  10.,  30.,  60., 100., 150.,200.,300.,500.,
+        conlism=-500.,-300.,-200.,-150.,-100.,-60.,-30.,-10.,
+ &end
+end_of_napix
+
+cat > napix_SSRC << end_of_napix
+        parA=210,levA=000,scaA=${ENSCA},
+        label2='Surface net solar radiation clear sky  W/m^2', 
+        nclp=8,clockwp=.t.,nclm=0,clockwm=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+        conlisp=  10.,  30.,  60., 100., 150.,200.,300.,500.,
+        conlism=-500.,-300.,-200.,-150.,-100.,-60.,-30.,-10.,
+ &end
+end_of_napix
+
+cat > napix_STR << end_of_napix
+        label2='Surface thermal radiation.',isolin(1)='ON',
+        parA=177,levA=000,scaA=${ENSCA},
+        nclp=0,clockwp=.t.,nclm=8,clockwm=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+        conlisp=  10.,  30.,  60., 100., 150.,200.,300.,500.,
+        conlism=-500.,-300.,-200.,-150.,-100.,-60.,-30.,-10.,
+ &end
+end_of_napix
+
+cat > napix_STRC << end_of_napix
+        parA=211,levA=000,scaA=${ENSCA},
+        label2='Surface net thermal radiation, clear sky. W/m^2', 
+        nclp=0,clockwp=.t.,nclm=8,clockwm=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+        conlisp=  10.,  30.,  60., 100., 150.,200.,300.,500.,
+        conlism=-500.,-300.,-200.,-150.,-100.,-60.,-30.,-10.,
+ &end
+end_of_napix
+
+cat > napix_NetS << end_of_napix
+        label2='Net surface energy exchange.  W/m^2',
+        parA=118,levA=000,scaA=${ENSCA},
+        nclp=8,clockwp=.t.,nclm=8,clockwm=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+        conlisp=  10.,  30.,  60., 100., 150.,200.,300.,500.,
+        conlism=-500.,-300.,-200.,-150.,-100.,-60.,-30.,-10.,
+ &end
+end_of_napix
+
+cat > napix_TTR << end_of_napix
+        label2='Outgoing longwave radiation.  W/m^2',
+        parA=179,levA=000,scaA=-${ENSCA},
+        nclp=18,clockwp=.t.,
+        conlisp=050.,100.,120.,140.,160.,170.,180.,190.,200.,210.,
+                220.,240.,260.,280.,300.,320.,350.,400.,
+        hslminp='BLUE',hslmaxp='RED',
+ &end
+end_of_napix
+
+cat > napix_NetT << end_of_napix
+        label2='Top of atmosphere net energy balance.  W/m^2',
+        parA=119,levA=000,scaA=${ENSCA},
+        nclp=8,clockwp=.t.,nclm=8,clockwm=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+        conlisp=  10.,  30.,  60., 100., 150.,200.,300.,500.,
+        conlism=-500.,-300.,-200.,-150.,-100.,-60.,-30.,-10.,
+ &end
+end_of_napix
+
+cat > napix_Stress << end_of_napix
+        label2='Surface turbulent stress. 1/100 Pa',
+        parA=180,levA=000,scaA=${STSCA},lsmask=80,
+        nclp=12,clockwp=.f.,isolin(1)='OFF',nhsh(1)='AI',
+        conlisp=5.,8.,11.,14.,17.,20.,23.,26.,29.,32.,35.,40.,
         hslminp='YELLOW',hslmaxp='MAGENTA',
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=50.,arrthi=1,
  &end
-@@
-cat > napix_CP << @@
-        label2='convective precipitation',legtext='mm/day',
-        parA=143,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=00,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        hslminp='YELLOW',hslmaxp='MAGENTA',
- &end
-@@
+end_of_napix
 
-cat > napix_LSP << @@
-        label2='Stratiform precipitation',legtext='mm/day',
-	parA=142,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=00,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        hslminp='YELLOW',hslmaxp='MAGENTA',
- &end
-@@
-
-cat > napix_TP << @@
-        label2='total precipitation',legtext='mm/day ',
-        parA=228,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=00,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        hslminp='YELLOW',hslmaxp='MAGENTA',
- &end
-@@
-
-cat > napix_P-E << @@
-        label2='precipitation - evaporation',legtext='mm/day',
-        parA=262,levA=000,scaA=$RASCA,isolin='OFF',
-	nclp=11,clockwp=.f.,nclm=08,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='GREEN',hslmaxp='BLUE',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-
-cat > napix_E << @@
-        label2='evaporation',legtext='mm/day',
-        parA=182,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-25.,-20.,-16.,-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='GREEN',hslmaxp='BLUE',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-
-cat > napix_RO << @@
-        label2='residual runoff',legtext='mm/day'
-        parA=205,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=00,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        hslminp='YELLOW',hslmaxp='MAGENTA',
- &end
-@@
-
-cat > napix_SSHF << @@
-        label2='sensible heat turbulent flux',legtext='W/m#262',
-        parA=146,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_SLHF << @@
-        label2='latent heat turbulent flux',legtext='W/m#262',
-        parA=147,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_SSR << @@
-        label2='surface solar radiation (net)',legtext='W/m#262',
-        parA=176,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_SSRD << @@
-        label2='surface solar radiation (downward)',legtext='W/m#262',
-        parA=169,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_SSRC << @@
-        label2='surface solar radiation (clear column)',legtext='W/m#262',
-        parA=210,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_STR << @@
-        label2='surface thermal radiation (net)',legtext='W/m#262',
-        parA=177,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
-        conlisp=  10.,  20.,  30.,  40., 50.,
- &end
-@@
-
-cat > napix_STRD << @@
-        label2='surface thermal radiation (downward)',legtext='W/m#262',
-        parA=175,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
-  &end
-@@
-
-cat > napix_STRC << @@
-        label2='surface thermal radiation (clear column)',legtext='W/m#262',
-        parA=211,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_NetS << @@
-        label2='net surface energy exchange',legtext='W/m#262',
-        parA=118,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_TSR << @@
-        label2='top-of-atmosphere solar radiation (net)',legtext='W/m#262',
-        parA=178,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_TSRC << @@
-        label2='top-of-atmosphere solar radiation (clear column)',legtext='W/m#262',
-        parA=208,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
-                 170.,190.,210.,230.,250.,270.,300.,350.,400.,500.,
- &end
-@@
-
-cat > napix_TTR << @@
-        label2='top-of-atmosphere thermal radiation (net) ''OLR'' ',legtext='W/m#262',
-        parA=179,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_OLR << @@
-        label2='top-of-atmosphere thermal radiation (net) ''OLR'' ',legtext='W/m#262',
-        parA=179,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=17,clockwm=.f.,nclp=00,clockwp=.t.,
-        hslminm='RED',hslmaxm='BLUE',
-        conlism=-400.,-350.,-300.,-280.,-260.,-240.,-220.,-200.,-190.,-180.,-170.,-160.,-150.,-140.,-130.,-120.,-100.,
- &end
-@@
-
-cat > napix_TTRC << @@
-        label2='top-of-atmosphere thermal radiation (clear column)',legtext='W/m#262',
-        parA=209,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_NetT << @@
-        label2='Top-of-atmosphere radiative energy balance ',legtext='W/m#262',
-        parA=119,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_TNCF << @@
-        label2='top-of-atmosphere radiative net cloud forcing ',legtext='W/m#262',
-        parA=318,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_TLCF << @@
-        label2='top-of-atmosphere thermal radiative cloud forcing ',legtext='W/m#262',
-        parA=319,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_TSCF << @@
-        label2='top-of-atmosphere solar radiative cloud forcing ',legtext='W/m#262',
-        parA=320,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=15,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='GREEN',
-        conlisp=  10.,  20.,  30.,  50.,  70.,  90., 110., 130., 150.,200.,250.,300.,350.,400.,500.,
-        conlism=-500.,-400.,-350.,-300.,-250.,-200.,-150.,-130.,-110.,-90.,-70.,-50.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_SLCF << @@
-        label2='surface thermal radiative cloud forcing ',legtext='W/m#262',
-        parA=321,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=00,clockwm=.t.,nclp=10,clockwp=.t.,
-        hslminp='GREEN',hslmaxp='RED',
-        conlisp=05.,10.,20.,30.,40.,50.,60.,70.,80.,90.,100.,110.,130.,150.,
- &end
-@@
-
-cat > napix_SSCF << @@
-        label2='surface solar radiative cloud forcing ',legtext='W/m#262',
-        parA=322,levA=000,scaA=$ENSCA,scaB=$ENSCA,
-        nclm=15,clockwm=.t.,nclp=00,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='RED',hslmaxm='GREEN',
-        conlism=-200.,-150.,-130.,-110.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,-05.,
- &end
-@@
-cat > napix_Stress << @@
-        label2='surface turbulent stress. ',legtext='1/100 Pa.'
-        parA=180,levA=000,scaA=$STSCA,lsmask=80,
-        nclp=14,clockwp=.f.,isolin='OFF',
-        conlisp=5.,8.,11.,14.,17.,20.,23.,26.,29.,32.,35.,40.,50.,80.,
-        hslminp='WHITE',hslmaxp='BLUE',
-        lvect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=50.,arrthi=1,
- &end
-@@
-
-cat > napix_MAGSS << @@
-        label2='Magnitude of surface turbulent stress.',legtext='1/100 Pa',
-        parA=048,levA=000,scaA=$STSCA,hilofor='(i4)',
-        nclp=15,clockwp=.f.,isolin='OFF','OFF',
-        conlisp=5.,8.,11.,14.,17.,20.,23.,26.,29.,32.,35.,40.,50.,80.,150.,
-        hslminp='YELLOW',hslmaxp='ORANGE',
- &end
-@@
-
-
-cat > napix_BLD << @@
-        label2='Boundary layer dissipation. ',legtext='W/m#262',
-        parA=145,levA=000,scaA=$ENSCA,
-        nclp=12,clockwp=.f.,
-        conlisp=1.0,2.0,3.0,4.0,5.0,6.0,7.0,9.0,11.0,13.0,15.0,20.0,
+cat > napix_BLD << end_of_napix
+        label2='Boundary layer dissipation.  W/m^2',
+        parA=145,levA=000,scaA=${ENSCA},units=' W/m**2',
+        nclp=8,clockwp=.f.,
+        conlisp=1.0,2.0,3.0,5.0,8.0,12.,15.,30.,
         hslminp='YELLOW',hslmaxp='RED',
  &end
-@@
+end_of_napix
 
-cat > napix_GWD << @@
-        label2='Gravity wave dissipation.  ',legtext='W/m#262',
-        parA=197,levA=000,scaA=$ENSCA,isolin='OFF',
+cat > napix_GWD << end_of_napix
+        label2='Gravity wave dissipation.  W/m^2',isolin(1)='OFF',
+        parA=197,levA=000,scaA=${ENSCA},
         nclp=12,clockwp=.f.,
         conlisp=0.1,0.2,0.4,0.7,1.0,1.5,2.0,3.0,5.0,10.,30.,50.,
         hslminp='YELLOW',hslmaxp='RED',
  &end
-@@
+end_of_napix
 
-for PAR in TP LSP CP SF RO P-E SSHF SLHF SSR STR NetS OLR TSR NetT Stress MAGSS BLD GWD
-do
-  cat nageo napix_$PAR > napix
-  cat napix
-
-  $BINDIR/eramap_75 < napix
-  PSFILE=${PAR}_$YYYY$MM
-  chmod 644 ps*.ps
-  mv ps_AI.ps $PIXDIR/${PSFILE}_AI.ps
-  mv ps_PS.ps $PIXDIR/${PSFILE}_PS.ps
-  gzip $PIXDIR/${PSFILE}_??.ps
-  echo $PIXDIR/${PSFILE}_??.ps.gz 'is ready.'
-done
-
-tar cvf zzz $PIXDIR/*$YYYY$MM*.ps.gz
-emv -o zzz ec:$FSROOT/$EXPVER/ps/maps/accu/maps_$YYYY$MM.ps.gz.tar
-echo ec:$FSROOT/$EXPVER/ps/maps/accu/maps_$YYYY$MM.ps.gz.tar  'written to ECFS'
-rm na*
-
-
-#-------------------------------------------------------------------------
-#   also differences to era40
-EXA=$EXPVER
-EXB=0001
-GDRA=$GRBDIR
-GDRB=/era/work/monthly/mean/$EXB/accu
-
-cat > nageo << End_of_nageo
- &napix 
-        lulog=6,print=$PRNT,printio=$PRNT,
-        ps_file='ps.ps',wkstn='ps_artwork',
-        colcoast='BROWN',thicoast=2,
-        label2="Interim $EXA  $YYYY$MM  +${LL}h",
-        label3="differences to"
-        label4="ERA40  $YYYY$MM +${LL}h",
-        expA='$EXA',direcA='$GDRA',filtypA='accu_mdfa',streamA=1075,
-        yearAb=$YYYY,yearAe=$YYYY,monthAb=$MM,monthAe=$MM,
-        dayA=01,hourA=00,fclenA=$LL,typeA=09,validA=.false.,
-        expB='$EXB',direcB='$GDRB',filtypB='accu_mdfa',streamB=1075,
-        yearBb=$YYYY,yearBe=$YYYY,monthBb=$MM,monthBe=$MM,
-        dayB=01,hourB=12,fclenB=$LL,typeB=09,levtype=001,validB=.true.
-        nhsh(1)='AI',clon(1)=000.,legend(1)='ON',
-        nhsh(2)='PS',polscal(2)=80.,
-        nproj=2,isolin='ON','ON','ON','ON',conlab='OFF',
-        shade='ON',hilo='ON',hilorad=50.,hilosize=0.30,hilofor='(i3)',
-End_of_nageo
-
-cat > napix_SSHF << @@
-        label1='Surface sensible heat flux. ',legtext='W/m#262',
-        parA=146,levA=000,scaA=$ENSCA,
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_SLHF << @@
-        label1='Surface latent heat flux. ',legtext='W/m#262',
-        parA=147,levA=000,scaA=$ENSCA,
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_SSR << @@
-        label1='Surface solar radiation. ',legtext='W/m#262',
-        parA=176,levA=000,scaA=$ENSCA,
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_SSRC << @@
-        parA=210,levA=000,scaA=$ENSCA,
-        label1='Surface net solar radiation clear sky ',legtext='W/m#262', 
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_SSRD << @@
-        parA=169,levA=000,scaA=$ENSCA,
-        label1='Surface downward solar radiation  ',legtext='W/m#262', 
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_STR << @@
-        label1='Surface net thermal radiation.',legtext='W/m#262',
-        parA=177,levA=000,scaA=$ENSCA,
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_STRC << @@
-        parA=211,levA=000,scaA=$ENSCA,
-        label1='Surface net thermal radiation, clear sky.',legtext='W/m#262', 
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_STRD << @@
-        parA=175,levA=000,scaA=$ENSCA,
-        label1='Surface  downward thermal radiation, clear sky.',legtext='W/m#262', 
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_NetS << @@
-        label1='Net surface energy exchange.  ',legtext='W/m#262',
-        parA=118,levA=000,scaA=$ENSCA,
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_TSR << @@
-        label1='Top-of-atmosphere net solar radiation.  ',legtext='W/m#262',
-        parA=179,levA=000,scaA=$ENSCA,
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_OLR << @@
-        label1='top-of-atmosphere thermal radiation (net) ''OLR'' ',legtext='W/m#262',
-        parA=179,levA=000,scaA=$ENSCA,
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
-  &end
-@@
-
-cat > napix_NetT << @@
-        label1='Top of atmosphere net energy balance.  ',legtext='W/m#262',
-        parA=119,levA=000,scaA=$ENSCA,
-        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='MAGENTA',hslmaxm='GREEN',
-        conlisp=  10.,  20., 30., 40., 50., 60., 70., 80., 90.,100.,250.,
-        conlism=-250.,-100.,-90.,-80.,-70.,-60.,-50.,-40.,-30.,-20.,-10.,
- &end
-@@
-
-cat > napix_Stress << @@
-        label1='Surface turbulent stress. ',legtext='0.01 Pa.',
-        parA=180,levA=000,scaA=$STSCA,
-        nclp=12,clockwp=.f.,isolin(1)='OFF',isolin(2)='OFF',
-        conlisp=1.,2.,3.,4.,5.,6.,7.,8.,9.,10.,12.,20.,
+cat > napix_SF << end_of_napix
+        label2='Snowfall. mm/day',nhsh(1)='PS',polscal(1)=70.,
+        parA=144,levA=000,scaA=${RASCA},isolin(1)='OFF',
+        nclp=10,clockwp=.f.,
+        conlisp=0.1,0.2,0.4,0.7,1.0,1.5,2.0,3.0,4.0,5.0,
         hslminp='YELLOW',hslmaxp='MAGENTA',
-        lvect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=50.,arrthi=1,
  &end
-@@
+end_of_napix
 
-cat > napix_MAGSS << @@
-        label1='Magnitude of surface turbulent stress  ',legtext='0.01 Pa',
-        parA=048,levA=000,scaA=$STSCA,isolin(1)='OFF',isolin(2)='OFF',
-        nclp=11,clockwp=.t.,nclm=11,clockwm=.t.,
-        conlisp=  1.,  3.,  5.,  7., 10., 15., 20.,25.,30.,40.,50.,
-        conlism=-50.,-40.,-30.,-25.,-20.,-15.,-10.,-7.,-5.,-3.,-1.,
+cat > napix_TP << end_of_napix
+        label2='Total precipitation. mm/day',
+        parA=228,levA=000,scaA=${RASCA},isolin(1)='OFF',
+        nclp=14,clockwp=.f.,
+        conlisp=0.2,0.5,1.0,1.5,2.0,3.0,4.0,5.0,7.0,10.,14.,20.,30.,50.,
+        hslminp='YELLOW',hslmaxp='MAGENTA',
+ &end
+end_of_napix
+
+cat > napix_E-P << end_of_napix
+        label2='Evaporation minus precipitation. mm/day',
+        parA=62,levA=000,scaA=${RASCA},isolin(1)='OFF',
+        nclp=9,clockwp=.t.,nclm=9,clockwm=.t.,
+        conlisp= 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10., 30.,
+        conlism=-30.,-10.,-7.0,-5.0,-4.0,-3.0,-2.0,-1.5,-1.0,
         hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='CYAN',
+        hslminm='BLUE',hslmaxm='GREEN',
  &end
-@@
+end_of_napix
 
-
-cat > napix_BLD << @@
-        label1='Boundary layer dissipation.  ',legtext='W/m#262',
-        parA=145,levA=000,scaA=$ENSCA,
-        nclp=11,clockwp=.t.,nclm=11,clockwm=.t.,
-        conlisp=  1.,  3.,  5.,  7., 10., 15., 20.,25.,30.,40.,50.,
-        conlism=-50.,-40.,-30.,-25.,-20.,-15.,-10.,-7.,-5.,-3.,-1.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='CYAN',
+cat > napix_RO << end_of_napix
+        label2='Residual runoff. mm/day'
+        parA=205,levA=000,scaA=${RASCA},isolin(1)='OFF',
+        nclp=14,clockwp=.f.,
+        conlisp=0.2,0.5,1.0,1.5,2.0,3.0,4.0,5.0,7.0,10.,14.,20.,30.,50.,
+        hslminp='YELLOW',hslmaxp='MAGENTA',
  &end
-@@
+end_of_napix
 
-cat > napix_GWD << @@
-        label1='Gravity wave dissipation.  ',legtext='W/m#262',
-        parA=197,levA=000,scaA=$ENSCA,
-        nclp=11,clockwp=.t.,nclm=11,clockwm=.t.,
-        conlisp=  1.,  3.,  5.,  7., 10., 15., 20.,25.,30.,40.,50.,
-        conlism=-50.,-40.,-30.,-25.,-20.,-15.,-10.,-7.,-5.,-3.,-1.,
-        hslminp='YELLOW',hslmaxp='RED',
-        hslminm='BLUE',hslmaxm='CYAN',
- &end
-@@
-
-cat > napix_SF << @@
-        label1='Snowfall ',legtext='mm/day',
-        parA=144,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-25.,-20.,-16.,-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='CYAN',hslmaxp='MAGENTA',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-cat > napix_CP << @@
-        label1='convective precipitation ',legtext='mm/day',
-        parA=143,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-25.,-20.,-16.,-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='CYAN',hslmaxp='MAGENTA',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-
-cat > napix_LSP << @@
-        label1='stratiform precipitation ',legtext='mm/day',
-	parA=142,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-25.,-20.,-16.,-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='CYAN',hslmaxp='MAGENTA',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-
-
-cat > napix_TP << @@
-        label1='total precipitation ',legtext='mm/day',
-        parA=228,levA=000,scaA=$RASCA,isolin(1)='OFF',
-        parB=228,levB=000,scaB=$RASCA,legtext='mm/day',
-	nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-25.,-20.,-16.,-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='CYAN',hslmaxp='MAGENTA',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-
-cat > napix_P-E << @@
-        label1='precipitation - evaporation ',legtext='mm/day',
-        parA=262,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-25.,-20.,-16.,-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='CYAN',hslmaxp='MAGENTA',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-
-cat > napix_E-P << @@
-        label1='Evaporation - Precipitation ',legtext='mm/day',
-        parA=262,levA=000,scaA=-$RASCA,isolin(1)='OFF',
-	nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-25.,-20.,-16.,-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='CYAN',hslmaxp='MAGENTA',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-
-cat > napix_E << @@
-        label1='Evaporation ',legtext='mm/day',
-        parA=182,levA=000,scaA=$RASCA,
-	nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-25.,-20.,-16.,-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='CYAN',hslmaxp='MAGENTA',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-
-cat > napix_RO << @@
-        label1='Residual runoff ',legtext='mm/day'
-        parA=205,levA=000,scaA=$RASCA,isolin='OFF',
-	nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
-        conlisp= 0.2, 1.0, 2.0, 3.0, 5.0, 7.0, 10., 13., 16., 20., 25.,
-        conlism=-25.,-20.,-16.,-13.,-10.,-7.0,-5.0,-3.0,-2.0,-1.0,-0.2,
-        hslminp='CYAN',hslmaxp='MAGENTA',
-        hslminm='RED',hslmaxm='YELLOW',
- &end
-@@
-
-for PAR in SSHF SLHF SSR STR NetS OLR TSR NetT TP LSP CP SF E RO P-E Stress MAGSS BLD
+# Deleted BLD
+for PAR in SSHF SLHF SSR SSRC STR STRC NetS TTR NetT \
+           TP SF RO E-P Stress GWD
 do
   cat nageo napix_$PAR > napix
-  $BINDIR/eramap_75 < napix
-  PSFILE=${PAR}_diff_$YYYY$MM
-  chmod 644 ps*.ps
-  mv ps_AI.ps $PIXDIR/${PSFILE}_AI.ps
-  mv ps_PS.ps $PIXDIR/${PSFILE}_PS.ps
-  gzip $PIXDIR/${PSFILE}_??.ps
-  echo $PIXDIR/${PSFILE}_??.ps.gz 'is ready.'
+  $BINDIR/eramap_on_IBM.x < napix
+  mv ps.ps $PIXDIR/$PAR.ps
+  rm napix napix_$PAR
 done
 
-tar cvf zzz $PIXDIR/*$YYYY$MM*.ps.gz
-emv -o zzz ec:$FSROOT/$EXPVER/ps/maps/accu/diff_$YYYY$MM.ps.gz.tar
-echo ec:$FSROOT/$EXPVER/ps/maps/accu/diff_$YYYY$MM.ps.gz.tar  'written to ECFS'
-rm na*
+rm -f na*
 
+# finally tar all .ps-files and save them in ecfs.
+tar cvf zzz $PIXDIR/$PAR.ps
+emv -o zzz ec:$FDBASE/monitor/$YYYY/WebMaps_$YYYY$MM.ps.tar
 exit

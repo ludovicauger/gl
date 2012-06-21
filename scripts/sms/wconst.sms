@@ -13,24 +13,16 @@ DESCRIPTION
 
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
-# QSUB -lT 1500
+# QSUB -lT 200
+# QSUB -lM 200Mb
+# QSUB -lPv 1
 
 %include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
-%include <eps.h>
 %include <setup.h>
 %include <tmpdir.h>
-
-WAMRESOL=${WAMRESOL:-0}
-WAMNFRE=${WAMNFRE:-0}
-WAMNANG=${WAMNANG:-0}
-
-export WAMRESOL=%WAMRESOL:$WAMRESOL%
-export WAMNFRE=%WAMNFRE:$WAMNFRE%
-export WAMNANG=%WAMNANG:$WAMNANG%
 
 #========================================================================
 #  Define scripts

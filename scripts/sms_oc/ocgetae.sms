@@ -1,0 +1,78 @@
+%manual
+  get the analysis error estimate
+%end
+
+%include <qsub.h>
+# QSUB -lt 1000
+# QSUB -lM 200Mb
+#=========================================================================
+##.AUTHOR  N. Wedi 
+##.DATE    05/05/96
+#=========================================================================
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cat > getdata << \_eof_getdata
+%include <getdata>
+_eof_getdata
+
+chmod u+x getdata
+
+cd $WDIR
+
+era40end=2002083100
+
+if [[ $BASETIME -le $era40end ]] ; then
+  inidate=$(newdate $BASETIME -3 | cut -c 1-8)
+  inihour=$(newdate $BASETIME -3 | cut -c 9-10)
+  eaclass=e4
+  eaexpver=0018
+else
+  inidate=$(newdate $BASETIME -9 | cut -c 1-8)
+  inihour=$(newdate $BASETIME -9 | cut -c 9-10)
+  eaclass=od
+  eaexpver=1
+fi
+
+#================================================================
+# 1. Get analysis error estimate
+#================================================================
+
+[ -f marsaner ] && /bin/rm marsaner || true
+
+if [ ! -n "$EPSROTPATH" ] ; then
+
+  mars << EOF
+    RETRIEVE, TARGET="marsaner",
+      TYPE     = EA,
+      CLASS    = $eaclass,
+      LEVTYPE  = ML,
+      LEVELIST = 30/34/39/44/49,
+      REPRES   = GG,
+      DATE     = ${inidate},
+      TIME     = ${inihour},
+      EXPVER   = $eaexpver,
+      PARAM    = 130/131/132,
+      AREA     = G,
+      GRID     = 6/6.
+EOF
+
+fi
+
+sv_opt=
+rt_opt=
+if [ -n "$EPSSVPATH" ] ; then
+  sv_opt="-s $EPSSVPATH"
+else
+  sv_opt="-s default"
+fi
+[ -n "$EPSROTPATH" ] && rt_opt="-m $EPSROTPATH"
+getdata $sv_opt $rt_opt
+
+%include <endt.h>
+%include <step2.h>

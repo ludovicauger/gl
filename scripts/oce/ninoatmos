@@ -1,5 +1,5 @@
 :
-#ninoatmos               version: 20091231
+#ninoatmos               version: 20010514
 set -euxv
 
 #=======================================================================
@@ -7,10 +7,10 @@ set -euxv
 #     Script ninoatmos
 #     ----------------
 #
+#     Purpose     : calculate monthly mean nino values, and write them
+#     -------       into the seasonal data base.
+#                   Process atmos data, retrieved on a 2 x 2 deg grid.
 #
-#     Purpose     : calculate monthly mean atmosphere fields,
-#     -------       and write them into the seasonal data base.
-
 #
 #     Usage       : ninoatmos
 #     -----
@@ -18,32 +18,28 @@ set -euxv
 #     Parameters  : 
 #     ----------    
 #
-#     Externals   : $OCUTILS/ninoavg.exe
+#     Externals   : $OCUTILS/nsec_atmos.s
 #     ---------
 #
 #=======================================================================
-set  +v
+set  +e
 
-# MARS retrieval of following fields as monthly means:
+# MARS retrieval of following fields:
 #
 # 165  10m u wind
 # 166  10m v wind
-# 180  taux
-# 181  tauy
 # 164  total cloud cover
 # 176  sfc solar
 # 146  sensible
 # 147  latent
 # 177  sfc thermal
 # 151  mslp
-# 228  Total precip
+# 228  Total precip (in fcmm stream)
 #
 # Nino indices for the following fields:
 #
 # 165  10m u wind
 # 166  10m v wind
-# 180  taux
-# 181  tauy
 # 164  total cloud cover
 # 176  sfc solar
 # 147  latent heat flux
@@ -55,60 +51,100 @@ set  +v
 #   0. Set up the housekeeping details
 #   ----------------------------------
 
-paramretlist=34/146/147/151/164/165/166/176/177/180/181/228
-paramoutlist="34 147 151 164 165 166 176 180 181 228 156"
+paramlist=146/147/151/164/165/166/176/177/228
 
-fcpert=$OCFCPERT
+
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+fccount=0
+fcpertlist=""
+fcpertret=""
+while (( fccount < FCTOTAL )) ; do
+  fcpert=$(( fccount * OCTOTAL + ocnum ))
+  fcpertlist="${fcpertlist} $fcpert"
+  fcpertret="${fcpertret}/$fcpert"
+  ((fccount = fccount+1))
+done
+fcpertret=${fcpertret#/}
+echo $fcpertret
+echo $fcpertlist
 
 #
-# Create monlist (all complete months between FCSTART and FCSTOP)
+# Build monlist, based on chunkstart and chunkstop
+# Exit quietly if no monthly mean files are required
+# Always process the whole forecast length, even for multiple chunks
 #
+
+chunkstart=0
+chunkstop=$FCLENGTH
 
 year=$(substring $BASETIME 1 4)
 month=$(substring $BASETIME 5 6)
-starttime=$(newdate $BASETIME $FCSTART)
-endtime=$(newdate $BASETIME $FCSTOP)
-endyear=$(substring $endtime 1 4)
+day=$(substring $BASETIME 7 8)
 
-if (( FCSTOP < 672 )) ; then
-  echo "Forecast is too short to create monthly means"
-  echo "No ninoatmos files created"
+starttime=$(newdate $BASETIME $chunkstart)
+startyear=$(substring $starttime 1 4)
+startmonth=$(substring $starttime 5 6)
+startday=$(substring $starttime 7 8)
+endtime=$(newdate $BASETIME $chunkstop)
+endmonth=$(substring $endtime 5 6)
+endyear=$(substring $endtime 1 4)
+if (( day == 1 )) ; then
+ if (( endmonth == month )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
 %include <endt.h>
+ fi
+else
+ (( endyear > year )) && (( endmonth = endmonth+12 ))
+ if (( endmonth - month < 2 )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
+%include <endt.h>
+ fi
+fi
+
+# mcount is the number of the FOLLOWING month
+if (( day == 1 )) ; then
+  mcount=2
+else
+  mcount=1
 fi
 
 typeset -Z2 mon1
-typeset -Z2 mon2
-monlist=""
-mcount=1
 mon1=$month
 yr1=$year
-
-while (( yr1 <= endyear )) ; do
+while [[ $yr1$mon1 < $startyear$startmonth ]] ; do
+  (( mon1 = mon1 + 1 ))
   if (( mon1 > 12 )) ; then
      (( mon1 = mon1-12 ))
      (( yr1  = yr1 + 1 ))
   fi
-  (( mon2 = mon1 + 1 ))
-  (( yr2 = yr1  ))
-  if (( mon2 > 12 )) ; then
-     (( mon2 = mon2-12 ))
-     (( yr2  = yr2 + 1 ))
-  fi
-  if [[ ${yr1}${mon1}0100 -ge $starttime ]] ; then
-    [[ $endtime > ${yr2}${mon2}0000 ]] && monlist=${monlist}/$mcount
-  fi
+  (( mcount = mcount+1 )) ; (( mcount > 999 )) && exit 1
+done
+
+if (( day == 1 )) ; then
+  monlist=$((mcount - 1))
+  mcountend=$((mcount - 1))
+else
+  monlist=""
+fi
+
+while (( yr1 <= endyear )) ; do
   (( mon1 = mon1 + 1 ))
+  if (( mon1 > 12 )) ; then
+     (( mon1 = mon1-12 ))
+     (( yr1  = yr1 + 1 ))
+  fi
+  looptime=${yr1}${mon1}9900
+  (( endtime > looptime )) && monlist=${monlist}/$mcount
+  (( endtime > looptime )) && mcountend=$mcount
   (( mcount = mcount+1 )) ; (( mcount > 999 )) && exit 1
 done
 
 monlist=${monlist#/}
-
-if [[ $monlist = "" ]] ; then
-  echo "Forecast appears to be too short to create monthly means"
-  echo "Could be right, but just to be on the safe side ...."
-  exit 1
-fi
-
 echo "monlist is " $monlist
 
 FREQOUT=monthly
@@ -116,9 +152,16 @@ if [[ $FREQOUT = "monthly" ]] ; then
   MONA=true
   DAYI=false
 fi
+if [[ $FREQOUT = "daily" ]] ; then
+  MONA=false
+  DAYI=true
+fi
 
 type=fc
 
+
+# Land-sea mask
+cp $OCUTILS/lsm.era40.2.0 lsm
 
 #
 # Check and create directories in odb (new style)
@@ -130,87 +173,115 @@ type=fc
   echo "Aborting ..."
   exit 1
 }
+if [[ $ARCH = "linux" ]] ; then
+ echo "substring not supported"
+ exit 1
+fi
 
 mars_date=$(substring $BASETIME 1 8)
+
 monstart=$(substring $BASETIME 5 6)
 yearstart=$(substring $BASETIME 1 4)
-
 typeset -Z2 mon
-typeset -Z5 step
 
 step=0
 year=$yearstart
 mon=$monstart
 jadd=0
-target=ATMOS
-mmstream=msmm
+typeset -Z5 step
+
+if [ $MONA = true ] ; then
+product=tacc
+target=HAVG
+fi
+if [ $DAYI = true ] ; then
+mcountend=31
+product=inst
+target=HAVG
+fi
 
 # First we retrieve all fields for this BASETIME into a file
 # (this is a single tape mount)
 
 mars << EOF
    retrieve,
-     stream  = $mmstream,
-     origin  = $ORIGIN,
+     stream  = sfmm,
      system  = $OCSYSTEM,
      method  = $OCMETHOD,
-     number  = $fcpert,
+     number  = $fcpertret,
      class   = $CLASS,
      type    = fcmean,
      levtype = sfc,
      expver  = $EXPVER,
      time    = 00,
      date    = $mars_date,
-     param   = $paramretlist,
+     param   = $paramlist,
      fcmonth = ${monlist},
-     grid    = AV,
-     target  = "ALL_$BASETIME"
+     grid    = 2.0/2.0,
+     target  = ALL_${target}_$BASETIME
 EOF
 
 
+# Then we loop, and use mars to extract the individual data files
+
+# Loop over (up to) 5 ensemble members
+
+for pert in $fcpertlist ; do
 
 typeset -Z2 system method
 typeset -Z3 number
-typeset -Z3 param
 system=$OCSYSTEM
-number=$fcpert
+number=$pert
 method=$OCMETHOD
+
+for field in nino ; do
+    [ -d ${OCODBROOT}/$field/$EXPVER ] || mkdir ${OCODBROOT}/$field/$EXPVER
+    if [[ $type = cf ]] ; then
+       mkdir -p ${OCODBROOT}/$field/$EXPVER/s$system/m$method/cf
+    else
+       mkdir -p ${OCODBROOT}/$field/$EXPVER/s$system/m$method/fc/$number
+    fi
+done
 
 # Loop over parameters; with special treatment for net surface heat flux
 
-for param in $paramoutlist ; do
+for PARAM in 164 165 166 176 177 228 151 156 ; do
 
-if [ $param -ne "156" ] ; then
+if [ $PARAM -ne "156" ] ; then
+mcount=1
+while ((mcount <= $mcountend)) ;  do
   mars << EOF
    retrieve,
-     source  = ALL_$BASETIME,
-     stream  = $mmstream,
-     origin  = $ORIGIN,
+     source  = ALL_${target}_$BASETIME,
+     stream  = sfmm,
      system  = $OCSYSTEM,
      method  = $OCMETHOD,
-     number  = $fcpert,
+     number  = $pert,
      class   = $CLASS,
      type    = fcmean,
      levtype = sfc,
      expver  = $EXPVER,
      time    = 00,
      date    = $mars_date,
-     param   = $param,
-     fcmonth = $monlist,
-     grid    = AV,
-     target  = "ATMOS${param}"
+     param   = $PARAM,
+     fcmonth = ${mcount},
+     grid    = 2.0/2.0,
+     target  = ${target}sst${mcount}
 EOF
+  ((mcount = mcount + 1))
+done
 
 else
 
+mcount=1
+while ((mcount <= $mcountend)) ;  do
   mars << EOF
    retrieve,
-     source  = ALL_$BASETIME,
-     stream  = $mmstream,
-     origin  = $ORIGIN,
+     source  = ALL_${target}_$BASETIME,
+     stream  = sfmm,
      system  = $OCSYSTEM,
      method  = $OCMETHOD,
-     number  = $fcpert,
+     number  = $pert,
      class   = $CLASS,
      type    = fcmean,
      levtype = sfc,
@@ -218,8 +289,8 @@ else
      time    = 00,
      date    = $mars_date,
      param   = 176,
-     fcmonth = $monlist,
-     grid    = AV,
+     fcmonth = ${mcount},
+     grid    = 2.0/2.0,
      fieldset= solar
    retrieve,
      param=177,
@@ -234,38 +305,107 @@ else
      formula = "sensible + latent + solar + thermal ", fieldset = netflux
    write,
      fieldset = netflux,
-     target  = "ATMOS156"
+     target  = ${target}sst${mcount}
 EOF
-
-  grib_set  -s gribTablesVersionNo=151,parameter=$param  \
-            ATMOS$param  ATMOS${param}_m
-  mv ATMOS${param}_m ATMOS$param
+cat >nam_chhea << EOF
+ &USHEAD
+    IUSEC1(1)=151,
+    IUSEC1(6)=$PARAM,
+/
+EOF
+  ~rdx/bin/$ARCH/25r4/modify_grib -i ${target}sst${mcount} -o ${target}sst${mcount}_m -n  nam_chhea
+  mv ${target}sst${mcount}_m ${target}sst${mcount}
+  ((mcount = mcount + 1))
+done
 
 fi
 
-  if [[ $param -eq 34 ]] ; then
-    mv ATMOS$param sst_mask
-  else
+end='/'
+[ $ARCH = sgimips ] && end='&end'
 
-    mv ATMOS$param nino_indata
-
-cat > namctl <<\EOF
-&NAMCTL
-  CMASKFILE='sst_mask'
-/
+cat > regions.nml << EOF
+ &area carea='NINO12'
+ $end
+ &area carea='NINO3'
+ $end
+ &area carea='NINO34'
+ $end
+ &area carea='NINO4'
+ $end
+ &area carea='EQ1'
+ $end
+ &area carea='EQ2'
+ $end
+ &area carea='EQ3'
+ $end
+ &area carea='EQPAC'
+ $end
+ &area carea='EQIND'
+ $end
+ &area carea='EQATL'
+ $end
+ &area carea='GLOBAL'
+ $end
+ &area carea='NSTRPAC'
+ $end
+ &area carea='SSTRPAC'
+ $end
+ &area carea='NPAC'
+ $end
+ &area carea='TRPAC'
+ $end
+ &area carea='NATL'
+ $end
+ &area carea='TRATL'
+ $end
+ &area carea='NSTRATL'
+ $end
+ &area carea='SSTRATL'
+ $end
+ &area carea='NEATL'
+ $end
+ &area carea='NWATL'
+ $end
+ &area carea='ATL1'
+ $end
+ &area carea='ATL2'
+ $end
+ &area carea='ATL3'
+ $end
+ &area carea='IND1'
+ $end
+ &area carea='IND2'
+ $end
+ &area carea='IND3'
+ $end
+ &area carea='T0N95W'
+ $end
+ &area carea='T0N110W'
+ $end
+ &area carea='T0N140W'
+ $end
+ &area carea='T0N170W'
+ $end
+ &area carea='T0N180E'
+ $end
+ &area carea='T0N165E'
+ $end
+ &area carea='x'
+ $end
 EOF
-    $OCUTILS/ninoavg.exe < namctl
+if [[ $type = cf ]] ; then
+  $OCUTILS/nsec_atmos.s -f "` ls HAVGsst*`" -c $PARAM -e $EXPVER -d ${mars_date} \
+    -r regions.nml -m $MONA  \
+    -s "$OCODBROOT/nino/$EXPVER/s$system/m$method/cf" \
+    -v $DAYI
+else
+  $OCUTILS/nsec_atmos.s -f "` ls HAVGsst*`" -c $PARAM -e $EXPVER -d ${mars_date} \
+    -r regions.nml -m $MONA  \
+    -s "$OCODBROOT/nino/$EXPVER/s$system/m$method/fc/$number" \
+    -v $DAYI
+fi
 
-    outdir=$OCODBROOT/nino/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number
-    [[ ! -d $outdir ]] && mkdir -p $outdir
-
-    mv nino_outdata $outdir/$EXPVER${mars_date}_${param}amona
-    rm -f nino_indata
-
-  fi
+\rm -f HAVGsst*
 
 done    # end loop on param
- 
-ls -l
-rm -f ALL*
-
+done    # end loop on fcpertlist

@@ -1,14 +1,7 @@
 :
-#plotTimeSeries                version:  20050512
+#plotTimeSeries                version:  20000223
 
-set -aeux
-
-. plot_functions 
-
-
-if [  $1 = "day" ] ; then
-   plot_interval || exit 0
-fi
+set -ax
 
 #
 #
@@ -28,13 +21,12 @@ if [  $1 = "day" ] ; then
   P=1
   COBT="'AL'"
 elif [ $1 = "month" ] ; then
-#  P=$2
-  P=2
+  P=$2
+  [[ $# -eq 2 ]] || P=2
   if [ P -eq 1 ] ; then
      COBT="'AL'"
   else
-     #COBT="'00','06','12','18','AL'"
-     COBT="'AL'"
+     COBT="'00','06','12','18','AL'"
   fi
 elif [ $1 = "year" ] ; then
   P=2

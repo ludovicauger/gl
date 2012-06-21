@@ -69,13 +69,14 @@ SUBROUTINE SURAD
 !     V. C. Bechtold : 30-09-05 Add NOAA-18 and ozone seviri sensor from METEOSAT-8 (msg)
 !     T. Auligne     : 10-01-07 No reading of old bias files if running VarBC 
 !     Rossana Dragani: 200701   Add OMI on AURA
+!     V. Guidard     : 23-02-07 Add IASI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDIMO  , ONLY : JPXVAR
-USE YOMCT0   , ONLY : LSCREEN
+USE YOMCT0   , ONLY : LSCREEN  ,LELAM
 USE YOMVAR   , ONLY : LBGOBS   ,LVARBC
 USE YOMVARBC , ONLY : YVARBC   ,NOBGROUP
 USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
@@ -515,7 +516,8 @@ IF (LVARBC) THEN
   !*    1.3.5 Bias parameter estimation: handle cold start for
   !           variational bias parameters
   IF (lscreen) CALL CSVARBC
-ELSE 
+ENDIF
+IF ((LELAM).OR.(.NOT. LVARBC)) THEN
   !*    1.3 Call of suadvar which is the routine setting up the
   !*        constants for the radiative transfer code and calls
   !*        to routines to set satellite specific parameters

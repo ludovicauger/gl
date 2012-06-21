@@ -1,5 +1,5 @@
 :
-#mkabs_mctools      version:  20100114
+#mkabs_mctools      version:  20040818
 #=============================================
 #
 #    Script mkabs_mctools                                                     
@@ -29,10 +29,9 @@ set -v
 #=============================================
 set +v
 
-for image in add_pert sv_lin_combi gen_sv_coeff aev_norm \
-         find_target_area epsrdbufr decode_track \
-         te_norm sv_gram_schmidt sv_poc \
-         svsp2gp svgp2sp ; do
+for image in comp_rotpert comp_combslb comp_rotmat comp_add_p2c \
+         find_target_area epsrdbufr \
+         te_norm sv_gram_schmidt sv_poc; do
   ar xv $LIBS/libprepdata.a $image.o
 
   exe=$image
@@ -40,27 +39,25 @@ for image in add_pert sv_lin_combi gen_sv_coeff aev_norm \
     exe=bufrpr.exe
   fi
 
-  if [[ "$image" = @(aev_norm|svsp2gp|svgp2sp) ]] ; then
-    libtrans="  -ltrans"
+  if [[ "$image" = @(comp_rotpert|find_target_area) ]] ; then
+    libifsaux="-lifsaux $LIBHPM"
   else
-    libtrans=""
-  fi 
+    libifsaux=""
+  fi
 
-  libifsaux="-lifsaux -lalgor $LIBHPM -lessl -lodbdummy"
-
-  if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
-    if [[ $ARCH = ibm_power* ]] ; then
+  if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power4 ]] ; then
       LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
       ld=`echo $LD | cut -c3-`
     else
       LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
-      ld=`echo $LD | cut -c3-`
+      ld=$LD
     fi
 
 
     $ld $LDRFLG -o ${BINS}/$exe $image.o \
-        -L$LIBS  -lprepdata $GRIB_API_LIB -lemos $libifsaux $libtrans \
-        -lmpi_serial -bloadmap:${LOGS}/$image.loadmap \
+        -L$LIBS  -lprepdata -lec -lemos $libifsaux \
+        -bloadmap:${LOGS}/$image.loadmap \
         -bmap:${LOGS}/$image.loadmap
 
   else
@@ -73,14 +70,7 @@ for image in add_pert sv_lin_combi gen_sv_coeff aev_norm \
   chmod 755 ${BINS}/$exe
 done
 
-#
-# Interpo
-#
-
-  ar xv $LIBS/libifsaux.a getopt.o
-  ar xv $LIBS/libprepdata.a interpo.o
-  lflags=""
-  xlf90_r $lflags interpo.o getopt.o -o ${BINS}/interpo -L$LIBS -lemos $GRIB_API_LIB
+ls -lat
 
 exit
 

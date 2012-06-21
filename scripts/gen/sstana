@@ -1,5 +1,5 @@
 :
-#sstana               version:  20100512
+#sstana               version:  20040817
 set  -euxv
 
 #=======================================================================
@@ -19,17 +19,10 @@ set  -euxv
 #=======================================================================
 set  +v
 
-if [[ $CLASS = od ]] ; then
+if [[ $CLASS = od  &&  $EXPVER = @(0001|0002) ]] ; then
   operational_run=true
 else
   operational_run=false
-fi
-
-typeset -l grib_stream
-if [[ $STREAM = DA ]] ; then
-  grib_stream=oper
-else
-  grib_stream=$STREAM
 fi
 
 date_ssmi=1994111900
@@ -62,18 +55,12 @@ else
   fi
 fi
 
-#=======================================================================
-#  Ensemble data assimilation
-#=======================================================================
-
-member=%MEMBER:0%
-endamembers=$(( ENDANENS + 1 ))
-if [[ $ENDANENS -gt 0 ]] ; then
-  numstr="number=$member,"
-  endaparm="perturbationNumber=$member,numberOfForecastsInEnsemble=$endamembers,"
+if [[ $STREAM = SCDA ]] ; then
+  nstream=1026
+elif [[ $STREAM = DCDA ]] ; then
+  nstream=1028
 else
-  numstr=""
-  endaparm=""
+  nstream=1025
 fi
 
 #=======================================================================
@@ -115,9 +102,6 @@ while [[ $slot  -le  $time_slots ]] ; do
   antime=$( newdate  $fcbase  $stepfc )
   hinc=$(datediff -h $antime $BASETIME)
   wdir=$( NEWWDIR  $hinc )
-  if [[ $ENDANENS -gt 0 ]] ; then
-    wdir=$( dirname $wdir )
-  fi
 
 #========================================================================
 # Retrieve Gaussian Grid SST First Guess and persistence analysis.
@@ -128,9 +112,9 @@ while [[ $slot  -le  $time_slots ]] ; do
   pdate=$( substring  $perstime  1  8 )
   phour=$( substring  $perstime  9 10 )
   if [[ $OBPATH = era15 ]] ; then
-    pers_list="$z/$lsm"
+    pers_list="z/lsm"
   else
-    pers_list=$sst
+    pers_list=sst
   fi
 
   if [[ $slot -eq 1 ]] ; then
@@ -146,43 +130,122 @@ while [[ $slot  -le  $time_slots ]] ; do
   mars << EOF
     retrieve,
       class=$class,expver=$expver,stream=$stream,
-      levtype=sfc,repres=gg,$numstr
+      levtype=sfc,repres=gg,
       date=$datefg,time=$hourfg,step=$stepfc,type=fc,
-      param=$ci/$sst,target="fgsst".
+      param=ci/sst,target="fgsst".
 EOF
 
   mars << EOF
     retrieve,
       class=$classp,expver=$expverp,stream=$streamp,
-      levtype=sfc,repres=gg,$numstr
+      levtype=sfc,repres=gg,
       date=$pdate,time=$phour,step=0,type=an,
       param=$pers_list,target="previous".
 EOF
 
 #========================================================================
-# Retrieve OSTIA SST and sea ice concentration
+#  This part is not done for the re-analysis....
+#
+#  Fetch SSMI ice concentration data.
+#  For the operational suite, look for the files online.
+#  For dates from 1997/3/7 onwards, use the tar files of operationally
+#  used data.
+#  For dates from 1996/2/28 to 1997/3/6, fetch the data from MARS.
+#  For dates from 1994/11/19 to 1996/2/27, fetch the data from ECFS.
+#  Only use individual files which are at least 5500000 bytes long.
+#  Continue searching back in time for up to 10 days until at least 
+#  14336000 bytes have been found.
 #========================================================================
 
-# In case of missing data you wish that lostia continues to be true
-# for a number of days.
-# That logic is to be controlled in fetchobs, i.e., it should return
-# an (old) ostia file for a desired number of days, so that lostia
-# will still be true for that period.
+  if [[ $OBPATH != era40 && $antime -lt $date_sst_05 ]] ; then
+    i=1
+    ssmi_size=0
 
-  rm -f ostia
-  if [[ $LOSTIA = true ]] ; then
-    ln  -sf $wdir/ostia ostia
-    if [[ -s ostia ]] ; then
-      lostia=".true."
+    if [[ $operational_run = true  ||  \
+         ($antime -lt $date_tar  &&  $antime -ge $date_ssmi) ]] ; then
+      start_ice=$( newdate  $antime  -24 )
+      end_ice=$( newdate  $antime  -240 )
+      loop_date=$start_ice
+
+      while [[ $loop_date -ge $end_ice  &&  \
+               $ssmi_size -lt $min_ssmi_size ]] ; do
+        xdat=$(substring $loop_date 1 8)
+        if [[ $operational_run = true ]] ; then
+          odir=$OROOT/0001/${xdat}00/an
+          if [[ -s $odir/ssmi ]] ; then
+            cp  $odir/ssmi  b$i
+          fi
+        elif [[ $loop_date  -ge  $date_mars ]] ; then
+          set +e
+          sat=1
+          while [[ $sat -le $numsat ]] ; do
+            mars << EOF
+              retrieve,
+                type=ob,obstype=ssmi,stream=oper,time=0000,range=1439,
+                ident=${satid[$sat]},target="_ssmi",date=$xdat.
+EOF
+            sat=$(( sat + 1 ))
+            cat  _ssmi  >>b$i
+            rm   _ssmi
+          done
+          set -e
+        else
+          yyyymm=$( substring  $loop_date  1  6 )
+          dd=$( substring  $loop_date  7  8 )
+          ecp  ec:/oparch/ssmi/$yyyymm/$dd/ssmi  b$i  ||  :
+        fi
+  
+        if [[ -s b$i ]] ; then
+          size=$( ls -l b$i | awk '{print $5}' )
+          if [[ $size -gt $min_file ]] ; then
+            ssmi_size=$(( ssmi_size + size ))
+            echo  $xdat  >>day_list
+            i=$(( i + 1 ))
+          else
+            echo SSM/I FILE for day $xdat is not valid
+            rm  -f  b$i
+          fi
+        else
+          echo SSM/I FILE for day $xdat does not exist
+        fi
+  
+        loop_date=$(newdate ${loop_date} -24)
+      done
+
+      if [[ $operational_run = true  &&  $ssmi_size -ge $min_ssmi_size ]] ; then
+        tar -cf _ssmi.tar b* day_list
+        cp  _ssmi.tar  $wdir/ssmi.tar
+      fi
+
+    elif [[ $antime -ge $date_tar ]] ; then
+      if [[ -s $wdir/ssmi.tar ]] ; then
+        tar -xvf $wdir/ssmi.tar
+        ssmi_size=$min_ssmi_size
+        i=1
+        for file in b* ; do
+          i=$((i + 1))
+        done
+      fi
+    fi
+
+#========================================================================
+# If not enough data has been found, use climatology.
+#========================================================================
+
+    if [[ $ssmi_size -ge $min_ssmi_size ]] ; then
+      nssmi_dates=$(( i - 1 ))
+      lssmidata=".true."
     else
-      lostia=".false."
+      nssmi_dates=0
+      lssmidata=".false."
     fi
   else
-      lostia=".false."
+    nssmi_dates=0
+    lssmidata=".false."
   fi
 
 #========================================================================
-# Retrieve NMC SST and NMC land sea mask at 0.5 deg (and ice, for ERA40)
+# Retrieve NMC SST (and ice, for ERA40)
 #========================================================================
 
   rm -f cfnmc
@@ -195,73 +258,11 @@ EOF
 
   rm -f icenmc
   ln  -sf $wdir/icenmc  icenmc
-
   if [[ -s icenmc ]] ; then
     licenmc=".true."
   else
     licenmc=".false."
   fi
-
-if [[ $ENDANENS -gt 0 && $member -gt 0 ]] ; then
-
-  #========================================================================
-  # Perturb SST NMC (adapted from Frederic Vitart's script pert_sst.res
-  # 26r3 version from FV and Magdalena Alonso-Balmaseda
-  # Code kept in prepdata
-  #========================================================================
-  
-  #output files (fort.90,--fort.90+nlcpert)
-  #input files in units 11 and 12 (bag with pers pert, io-2dvar pert).FILE1/2
-  #input       in unit  70 with index of perturbations (fort.70)
-  #input       in unit   7 with ocean lat/long (fort.7)
-  #input       in unit   5 with namelist
-  #ITEMS in namelist
-  # BASETIME (yyyymmddhh)
-  # ANPERT   (anlisys pert): pointer to independent SST pert
-  # NLC=number of linear combinations with SST perts (1,2 or 4)
-  # FILE1=name of file with source 1 of perturbations (persistence)
-  # FILE2=name of file with source 2 of perturbations (io-2dvar)
-  
-  FILE1=`echo FILE1=\'${DATA}/sst/sst_pers.pert?\'`
-  FILE2=`echo FILE2=\'${DATA}/sst/sst_err.pert?\'`
-  FINDX=`echo FINDX=\'${DATA}/sst/sst_indx.pert\'`
-  
-  # Read grid definition for sst perturbations from GRIB file.
-  # At the moment (May 2010) this is the 0.5/0.5 nmc sst grid. Remember to 
-  # modify this if the resolution of the sst perturbations changes.
-  ln  -sf ${XDATA}/sst/sst_pert_grid sst_pert_grid
-  
-  $BINS/pertsst <<EOF
-  &SST_CHOICE
-  EXPVER='none',
-  BASETIME=$BASETIME,
-  FCPERT=$(( 200 + 2 * member )),
-  FCTOT=100,
-  ${FILE1},
-  ${FILE2},
-  ${FINDX}
-  /
-EOF
-  
-  lpertsst=.true.
-else
-  lpertsst=.false.
-fi # ENDA perturbation of SST ends here
-
-#========================================================================
-# Retrieve SMHI baltic sea ice concentration
-#========================================================================
-
-  rm -f baltic_ci
-  ln  -sf $wdir/baltic_ci baltic_ci
-  if [[ -s baltic_ci ]] ; then
-    lbaltice=".true."
-  else
-    lbaltice=".false."
-  fi
-
-# Do not use Baltic sea ice whenever OSTIA is available
-  [[ $lostia = ".true." ]] && lbaltice=".false."
 
 #========================================================================
 # Retrieve SST/ICE CLIMATOLOGY 1x1 and OROGRAPHY 1x1 and LSM 0.5x0.5
@@ -273,34 +274,12 @@ fi # ENDA perturbation of SST ends here
   done
 
 #========================================================================
-# Retrieve ocean current
-#========================================================================
-
-  if [[ $LECURR = true ]] ; then
-     rm -f occur
-     ln  -sf $wdir/occur occur
-  fi
-
-#========================================================================
 # Get land/sea mask, orography and lakes from climate
 #========================================================================
 
   rm -f lsmoro clake
-  rm -f nmc_cice_lsm
   ln  -sf ${DATA}/climate/${RESOL}${GTYPE}/lsmoro   lsmoro  
   ln  -sf ${DATA}/climate/${RESOL}${GTYPE}/clake    clake
-
-  if [[ $antime -ge $date_sst_05 ]] ; then
-    if [[ $OBPATH != era40 ]] ; then
-      ln  -sf ${DATA}/sst/nmc_cice_lsm  nmc_cice_lsm
-    fi
-  fi
-
-  if [[ -s nmc_cice_lsm ]] ; then
-    luse_nmc_lsm=".true."
-  else
-    luse_nmc_lsm=".false."
-  fi
 
 #========================================================================
 # Generate namelist
@@ -309,32 +288,30 @@ fi # ENDA perturbation of SST ends here
   andate=$( substring  $antime  1  8 )
   anhour=$( substring  $antime  9 10 )
 
-  cltype=$GRIBCLASS
+  if [[ $CLASS = od ]] ; then
+    cltype=1
+  elif [[ $CLASS = e4 ]] ; then
+    cltype=5
+  else
+    cltype=$GRIBCLASS
+  fi
 
 #========================================================================
 # lfgcheck - compare number of ice points in first guess and analysis.
 # Switch check off for 2001/05/09 18Z, when the new NCEP 0.5 x 0.5
 # sea surface temperature and sea ice fields were first introduced.
-# In operations, the first guess check is enabled (lfgcheck=".true.").
-# If the threshold for the fg check is exceeded by not more than 0.3 percent, 
-# the SST analysis has to be restarted:
-# - Set the lfgcheck to false, if you trust the SSM/I data and want to use
-# the new analysis. 
-# - In case of erroneous SSMI data, the first guess should be used
-# through setting lusefgci to true. lfgcheck remains true. 
-# If the threshold is exceeded by more than 0.3 percent SSM/I problems are 
-# likely and the first guess is used automatically.
 #========================================================================
 
   if [[ $operational_run = true ]] ; then
-    lfgcheck=%LFGCHECK:".true."%
+      lfgcheck=".true."
   else
-    lfgcheck=".true."
+    if [[ $BASETIME = $INITIME ]] ; then
+      lfgcheck=".false."
+    else 
+      lfgcheck=".true."
+    fi
   fi
-  [[ $member -gt 0 ]] && lfgcheck=.false.
   [[ $date_sst_05 = @($antime|$perstime) ]]  &&  lfgcheck=".false."
-
-  lusefgci=%LUSEFGCI:".false."%
 
   cat > NAMLIS << EOF
     &NAMSSA
@@ -345,15 +322,11 @@ fi # ENDA perturbation of SST ends here
       NANTYPE=2,
       CNMEXP='$EXPVER',
       C_orography='lsmoro',
+      LSSMIDATA=$lssmidata,
       LSSTNMC  =$lsstnmc,
-      LFGCHECK=$lfgcheck,
+      NSSMIDATES=$nssmi_dates,
+      LFGCHECK1=$lfgcheck,
       LICENMC  =$licenmc,
-      LUSEFG_CI=$lusefgci,
-      LBALTICE  =$lbaltice,
-      FG_CHECK_THRESH = 0.30,
-      FG_CHECK_WRONG = 0.40,
-      LUSE_NMC_LSM =$luse_nmc_lsm,
-      LOSTIA =$lostia,
 /
 EOF
 
@@ -366,7 +339,7 @@ EOF
   ln  -sf previous  PERSISTENCE
 
   abort=no
-  run_parallel ${BINS}/surf_anal/abssa \>stdo.lst 2\>stderr.lst || abort=yes
+  run_parallel ${BINS}/snow/abssa \>stdo.lst 2\>stderr.lst || abort=yes
  
   set +e
   cat  logfile.1
@@ -381,36 +354,21 @@ EOF
   fi
   rm  -f  logfile.1 stdo.lst stderr.lst
   rm  -f  b* day_list
-
-# Copy the interpolated 'raw' sst/ci files to wdir to allow diagnostics
-  filelist="fgsst sst_ostia_gg ice_ostia_gg sst_nmc_gg ice_nmc_gg"
-  for grib_file in $filelist ; do
-      [[ -s $grib_file ]] && cp $grib_file $wdir/$grib_file
-  done
-
   [[ $abort = yes ]]  &&  exit 1 
-
-#========================================================================
-# Do ocean current analysis
-#========================================================================
-
-  if [[ $LECURR = true ]] ; then
-
-#   interpolate native ocean grid onto the grid as it used for SST
-    cinterpol -i occur -o FDB_OUTPUT_tmp -t FDB_OUTPUT
-    cat FDB_OUTPUT_tmp >> FDB_OUTPUT
-    rm  -f FDB_OUTPUT_tmp
-
-  fi
 
 #========================================================================
 #  Write to FDB
 #========================================================================
 
-  grib_set  -s ${endaparm}\
-               stream=$grib_stream,type=an  FDB_OUTPUT  new_output
+  cat >nam_chhea <<EOF
+   &USHEAD
+    IUSEC1(40)=$nstream,
+   /
+EOF
 
-  grib2fdb  -f new_output
+  modify_grib -n nam_chhea -i FDB_OUTPUT -o new_output
+
+  makedb -t an -v $EXPVER -c $CLASS new_output
 
   slot=$(( slot + 1 ))
 done

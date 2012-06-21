@@ -21,8 +21,10 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 200
+# QSUB -lM 200Mb 
 
-%include <step1.h>
+cd $TMPDIR
+
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -46,4 +48,3 @@ chmod u+x $TMPDIR/mkabs_mctools
 mkabs_mctools
 
 %include <endt.h>
-%include <step2.h>

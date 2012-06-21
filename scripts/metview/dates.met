@@ -128,13 +128,13 @@ for iloop=1 to nloop do
     # now set up the mm_start arrays
     #
 
-    date1=date(inidate[iloop,nens[iloop]]+100)
-    date2=date(inidate[iloop,1]-100)+flen/24
+    date1=date(inidate[iloop,nens[iloop]])
+    date2=date(inidate[iloop,1])+flen/24
 
     iyy=year(date1)
     yy2=year(date2)
-    imm=month(date1)
-    mm2=month(date2)
+    imm=month(date1)+1
+    mm2=month(date2)-1
 
     yy_start=nil
     mm_start=nil

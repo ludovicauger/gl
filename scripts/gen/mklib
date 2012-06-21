@@ -1,0 +1,273 @@
+
+#!/bin/ksh
+#mklib        version:   20040816
+#=======================================================================
+#
+#    Script mklib
+#    ------------------
+#    create library from clearcase view, requires pre-setup of view
+#    
+#    Usage : mklib -v view -p project -r cycle [-t task] [-n] [-l] [-e]
+#
+#    Parameters :  
+#    ----------    -v view
+#                  -p project
+#                  -r cycle
+#                  -h buildarch
+#                  [-t task]
+#                  [-u use_statement]
+#                  [-n num_parallel_tasks]
+#                  [-l] native compilation
+#                  [-e] don't compile, just prepare/extract
+#    Externals :
+#    ----------     
+#
+#                2002/01/01 Nils Wedi, rewrite
+#=============================================
+set -ex
+
+echo start $0
+
+errflg=0
+count=0
+view=""
+project=none
+XROOT=${XROOT:-/home/rd/rdx}
+parallel=$PARALLEL
+native=no
+extract=no
+buildarch=$SCHOST
+cycle=$IFS_CYCLE
+use_opt=""
+subdir="."
+task=""
+
+USAGE1="Usage : mklib -v view -p project -r cycle -h buildarch [-t task] [-u use] [-n num_parallel_tasks] [-l] [-e] [-d subdir]"
+
+while getopts v:p:r:n:h:u:d:t:le option
+do
+   case $option in
+    p) project=$OPTARG;;
+    r) cycle=$OPTARG;;
+    t) task=$OPTARG;;
+    v) view=$OPTARG;;
+    n) parallel=$OPTARG;;
+    e) extract=yes;;
+    l) native=yes;;
+    h) buildarch=$OPTARG;;
+    u) use_opt=$OPTARG;;
+    d) subdir=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+if [ "$project" = "none" ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+[[ "$task" = "" ]] && task="$project"
+
+if [ $native = no ] ; then
+#===================================================
+#Set view and execute make with cross/server compile
+#===================================================
+  ccrd=${CCRD}/${project}
+  if [ ! -d $ccrd ] ; then
+    ccrd=${CCSHARE}/${project}
+  fi
+
+  path=`pwd`
+  exec="env -i"
+  addon1=`echo $PATH | cut -d: -f1`
+  addon2=`echo $PATH | cut -d: -f2`
+  REDUCED_PATH=$addon1:$addon2:$REDUCED_PATH
+
+  if [ "$use_opt" != "" ] ; then
+    use_opt="USE=$use_opt"
+  fi
+
+cat > $path/local_setup <<EOF
+#!/bin/ksh
+set -ex
+all="make-src-r depend all"
+add="tar"
+nat=false
+
+if [[ $extract = yes ]] ; then
+  add=""
+  nat=true
+  /bin/rm -f $SCRATCH/$EXPVER/$buildarch/lib${task}.tar
+fi
+
+if [[ "$project" = odb && "$task" = odbsqlcompiler ]] ; then
+  all=""
+  if [[ \$nat = true ]] ; then
+    if [[ $extract = yes ]] ; then
+      add="clean-r dotmake build"
+    else
+      add="build"
+    fi
+  else
+    add="buildar makeabs"
+  fi
+elif [[ "$project" = reanal ]] ; then # for now before bin-files are properly there
+  all=""
+  if [[ \$nat = true ]] ; then
+    if [[ $extract = yes ]] ; then
+      add="dotmake build"
+    else
+      add="build"
+    fi
+  else
+    add="buildtar"
+  fi
+elif [[ "$project" = obstat ]] ; then # for now before bin-files are properly there
+  all=""
+  if [[ \$nat = true ]] ; then
+    if [[ $extract = yes ]] ; then
+      add="dotmake build"
+    else
+      add="build"
+    fi
+  else
+    add="buildtar"
+  fi
+fi
+
+if [[ "$task" = odbsqlcompiler ]] ; then
+  yacclex=yes
+else
+  yacclex=no
+fi
+
+mkdir -p -m 755 $SCRATCH/$EXPVER/$buildarch
+
+# Create interfaces for modified IFS routines
+if [[ "$project" = ifs ]] ; then
+  /bin/rm -f $SCRATCH/$EXPVER/$buildarch/includes.tar
+  /bin/rm -f $SCRATCH/$EXPVER/$buildarch/*.intfb.h
+  branch=\`cleartool catcs -tag $view |grep mkbranch|cut -c 10- |head -1 |awk '{print \$3}'\`
+  list=\`cleartool find ${ccrd} -type f -follow -ver "brtype(\$branch)" -nxname -print\`
+  list=\`echo \$list | perl -pe 's/\n/ /g'\`
+
+  export LOC_INTFBDIR="$SCRATCH/$EXPVER/$buildarch"
+  export INTFBDIR="/vol/rdx_dir/include/$cycle/$project"
+  make_intfbl.1.pl \$list
+  check_inc_intfb.pl \$list
+  old=\`pwd\`
+  cd $SCRATCH/$EXPVER
+  ls $buildarch/*.intfb.h 1>/dev/null 2>&1 && tar -cvf $SCRATCH/$EXPVER/$buildarch/includes.tar $buildarch/*.intfb.h || true
+  cd \$old
+fi
+
+$exec PATH=$REDUCED_PATH XLIB=$XLIB EXPVER=$EXPVER SCRATCH=$SCRATCH \
+      PARALLEL=$PARALLEL BINS=$BINS F90_DEBUG=$F90_DEBUG \
+      gmake -S BUILDARCH=$buildarch $use_opt PROJECT=$project TASK=$task NATIVE=\$nat YACCLEX=\$yacclex \$all \$add
+EOF
+
+  chmod u+x $path/local_setup
+
+  cleartool setview -exec "cd $ccrd/$subdir ; $path/local_setup" $view
+
+else
+#===================================================
+# native compilation
+# (requires MKROOT-setup on SCHOST, no need for std links-job)
+#===================================================
+  cd $LIBS || exit 1
+  mkdir -p -m 755 $LIBS/${project}
+  mkdir -p -m 755 $LIBS/$buildarch
+  if [ "$subdir" = "." ] ; then
+    /bin/rm -f $LIBS/lib${task}.a
+    cp $XLIB/lib${task}.a $LIBS || {
+	echo "***Warning: Could not locate prebuilt library file '$XLIB/lib${task}.a'"
+    }
+    chmod 775 $LIBS/lib${task}.a 1>/dev/null 2>&1 || true
+  fi
+  ecrsh --connect-timeout=60 ${WSHOST} -c '[ -d $SCRATCH/$EXPVER ] || exit 1'
+  /bin/rm -f ./lib${task}.tar || true
+  ecrcp --connect-timeout=60 ${WSHOST}:$SCRATCH/${EXPVER}/$buildarch/lib${task}.tar ./lib${task}.tar || true
+  tar -xvf ./lib${task}.tar || true
+  if [ "${task}" = "ifs" ] ; then
+    /bin/rm -f ./includes.tar
+    ecrcp --connect-timeout=60 ${WSHOST}:$SCRATCH/$EXPVER/$buildarch/includes.tar ./includes.tar || true
+    if [ -f ./includes.tar ] ; then
+      tar -xvf ./includes.tar || true
+    fi
+  fi
+  cd $LIBS/${project}/${subdir} || exit 1
+  if [ ! -d $LIBS/scripts ] ; then
+    /bin/rm -f ./make.tar
+    ecrcp --connect-timeout=60 ${WSHOST}:$SCRATCH/$EXPVER/make.tar ./make.tar
+    tar -xvf ./make.tar
+  fi
+  /bin/rm -f $LIBS/Makefile.setup.${buildarch}.${task}
+#===================================================
+#  add prepIFS overrides here, gmake syntax
+#===================================================
+  cat > $LIBS/Makefile.setup.${buildarch}.${task} <<EOF
+#    AUTOVPATH := true
+#    AUTOROOT  := $LIBS
+
+    CCRD := $LIBS
+
+    LIB  := $LIBS/lib${task}.a
+    LIBA := $LIBS/lib${task}.a
+    CYCLE := $cycle
+    WAMRESOL := ${WAMRESOL:-global150}
+
+#    CC := $CC
+#    FC := $FC
+EOF
+
+#===================================================
+#  add any user overrides here, since this is the last include,
+#  gmake syntax
+#===================================================
+  cat >> $LIBS/Makefile.setup.$EXPVER <<EOF++
+#  user additions ...
+EOF++
+
+  if [[ "$project" = odb && "$task" = odbsqlcompiler ]] ; then
+    add="clean-r buildar makeabs"
+  elif [[ "$project" = reanal ]] ; then # for now before bin-files are properly there
+    add="buildloc"
+  elif [[ "$project" = obstat ]] ; then # for now before bin-files are properly there
+    add="buildar"
+  else
+    add="all lib"
+  fi
+
+  if [[ "$task" = odbsqlcompiler ]] ; then
+    yacclex=yes
+  else
+    yacclex=no
+  fi
+
+  if [[ $ARCH = sgimips ]] ; then
+    PATH=$BINS:$PATH
+    gmake -f $LIBS/scripts/build/Makefile -S TMP=$LIBS XMAKE=$LIBS/scripts/build BUILDARCH=$buildarch \
+      PROJECT=$project TASK=$task YACCLEX=$yacclex make-r
+    gmake -f $LIBS/scripts/build/Makefile -S TMP=$LIBS XMAKE=$LIBS/scripts/build BUILDARCH=$buildarch \
+      PROJECT=$project TASK=$task YACCLEX=$yacclex depend
+    gmake -f $LIBS/scripts/build/Makefile -S TMP=$LIBS XMAKE=$LIBS/scripts/build BUILDARCH=$buildarch \
+      PROJECT=$project TASK=$task F90_DEBUG=$F90_DEBUG NATIVE=false BINS=$BINS YACCLEX=$yacclex $add
+  else
+    REDUCED_PATH=$BINS:$REDUCED_PATH
+    env -i PATH=$REDUCED_PATH EXPVER=$EXPVER SCRATCH=$SCRATCH PARALLEL=$PARALLEL TMP=$LIBS XMAKE=$LIBS/scripts/build \
+      gmake -f $LIBS/scripts/build/Makefile -S BUILDARCH=$buildarch \
+        PROJECT=$project TASK=$task YACCLEX=$yacclex make-r
+    env -i PATH=$REDUCED_PATH EXPVER=$EXPVER SCRATCH=$SCRATCH PARALLEL=$PARALLEL TMP=$LIBS XMAKE=$LIBS/scripts/build \
+      gmake -f $LIBS/scripts/build/Makefile -S BUILDARCH=$buildarch \
+        PROJECT=$project TASK=$task YACCLEX=$yacclex depend
+    env -i PATH=$REDUCED_PATH EXPVER=$EXPVER SCRATCH=$SCRATCH PARALLEL=$PARALLEL TMP=$LIBS XMAKE=$LIBS/scripts/build \
+      gmake -f $LIBS/scripts/build/Makefile -S BUILDARCH=$buildarch \
+        PROJECT=$project TASK=$task F90_DEBUG=$F90_DEBUG NATIVE=false BINS=$BINS YACCLEX=$yacclex $add
+  fi
+
+fi

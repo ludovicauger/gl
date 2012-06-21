@@ -62,6 +62,8 @@ set run_back_first_month       8
 
 #
 
+alias IOPEF edit QUEUE $IOPE        # Where the FDB files are
+alias IOPED edit QUEUE $IOPE        # Where the VFL files are
 alias IOPOC edit QUEUE ocean        # queue for ocean analysis
 alias PARALLEL  edit QUEUE $QUEUE
 alias QDEFAULT  edit QUEUE $DEFQUEUE
@@ -247,7 +249,7 @@ define of { # name nprt dloop dlooptot
       endif
     endif
 
-    task runhope ; IOPOC
+    task model ; IOPOC
 
 #      limit_model
       if(inassim) then
@@ -261,10 +263,10 @@ define of { # name nprt dloop dlooptot
 
 
    task saveoce
-    trigger runhope==complete
+    trigger model==complete
 
    task logfiles ; onlog
-      trigger runhope==complete and saveoce==complete and \
+      trigger model==complete and saveoce==complete and \
               linkoce==complete and $fluxname==complete 
 
   endfamily
@@ -324,6 +326,7 @@ define make { # name
   set name $1
 
   family make
+    IOPED
     makecomplete
     case name
       in ( assim ) do
@@ -371,6 +374,7 @@ define make { # name
     endfamily
 
     family make
+      IOPED
       makecomplete
       trigger ../make == complete
 

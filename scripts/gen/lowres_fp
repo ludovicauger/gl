@@ -1,5 +1,5 @@
 :
-#lowres_fp            version:  20091007
+#lowres_fp            version:  20021204
 set  -euxv
 
 #=======================================================================
@@ -7,8 +7,8 @@ set  -euxv
 #     Script lowres_fp
 #     ----------------
 #
-#     Purpose     : Prepare the low resolution background fields for
-#     -------       the minimization and the error processing
+#     Purpose     : Use fullpos to prepare the low resolution background
+#     -------       fields for the minimization and the error processing
 #
 #     Usage       : lowres_fp
 #     -----
@@ -20,15 +20,9 @@ set  -euxv
 set  +v
 
 #=======================================================================
-#   Fix grib header (fullpos resets the time range to zero)
+#   Fix grib header with modify_grib (fullpos resets the time range to
+#   zero)
 #=======================================================================
-
-typeset -l grib_stream
-if [[ $STREAM = DA ]] ; then
-  grib_stream=oper
-else
-  grib_stream=$STREAM
-fi
 
 if [[ $IFSMODE = 4d_inc  ||  $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
   bgdate=$(newdate $BASETIME -$WINDOW_OFFSET_4D)
@@ -36,20 +30,43 @@ else
   bgdate=$BASETIME
 fi
 
-date=$( echo $bgdate | cut  -c1-8)
+year=$( echo $bgdate | cut  -c3-4)
+month=$(echo $bgdate | cut  -c5-6)
+day=$(  echo $bgdate | cut  -c7-8)
 hour=$( echo $bgdate | cut  -c9-10)
+cent=$( echo $bgdate | cut  -c1-2)
+
+if [[ $year -eq 0 ]] ; then
+  year=100
+else
+  cent=$((cent+1))
+fi
+
+cat  >nam_chhea  <<EOF
+ &USHEAD
+   IUSEC1(10)=$year,
+   IUSEC1(11)=$month,
+   IUSEC1(12)=$day,
+   IUSEC1(13)=$hour,
+   IUSEC1(16)=0,
+   IUSEC1(21)=$cent
+ /
+EOF
 
 #=======================================================================
 #   Prepare the low resolution background fields for the minimization
 #   and the error processing.  NB q is needed as a spectral field.
+#   
+#   Because there is no adjoint of the semi-Lagrangian scheme, an
+#   Eulerian scheme is used for the trajectory. So the low resolution
+#   fields have to be on a quadratic grid, even if the high resolution
+#   fields are on a linear grid.
 #=======================================================================
 
 if [[ $NPES -gt 1 ]] ; then
   pe_flag="-p $NPES"
-  gpa="-P $NPES"
 else
   pe_flag=
-  gpa=
 fi
 
 cp ${XDATA}/ifs/rtable* .
@@ -69,160 +86,33 @@ else
          done | sort -n | uniq)
 fi
 
-if [[ $FPOSINC = false ]] ; then
-  lingr=
-  gflag=
-  dflag=
-  [[ $GTYPE = @(l_2|_2) ]] && lingr="-l"
-  [[ $GTYPE = "_full" ]]  && gflag="-t f"
-  [[ $RESOL -gt 799 ]]     && dflag="-D"
-
-  gptosp -g $WDIR/reftrajggsfc -S spsfc $lingr $dflag -f -1 $gpa 1>gptosp_out 2>&1 || \
-    { cat gptosp_out ; exit 1 ; }
-
-  # Do not go to spectral space for ocean currents 
-  if [[ ${LECURR:=false} = true ]] ; then
-     [[ -f gpcur_in ]] && rm -f gpcurr_in
-     for par in $ucurr $vcurr ; do
-         grib_copy -w param=$par $WDIR/reftrajggsfc gpcurr
-         cat gpcurr >> gpcurr_in
-         rm -f gpcurr
-     done
-  fi
-
-fi
-
 for resjob in $list ; do
   gtype="_2"
-  lingr=''
-  if [[ $resjob = @(95|159|255|319|399|511|639|799|1279) ]] ; then
-    gtype="l_2"
-    lingr='-l'
-  fi
+  [[ $resjob = @(95|159|255) ]] && gtype="l_2"
   [[ $resjob = 21 ]] && gtype="_full"
-
   if [[ $FPOSINC = true ]] ; then
-    inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS   \
+    inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS \
              -t $GTYPE -q -v $pe_flag  -T $gtype \
-             -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc  \
+             -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc \
              -u $WDIR/reftrajggml \
              -S grib_in  -G $WDIR/backgroundggsfc_$resjob \
-             -U $WDIR/backgroundggml_$resjob -a
+             -U $WDIR/backgroundggml_$resjob
     if [[ -f no_inter_required ]] ; then
       rm -f grib_in $WDIR/backgroundggsfc_$resjob $WDIR/backgroundggml_$resjob
       ln -s $WDIR/reftrajshml  grib_in
       ln -s $WDIR/reftrajggsfc $WDIR/backgroundggsfc_$resjob
       ln -s $WDIR/reftrajggml  $WDIR/backgroundggml_$resjob
     fi
-    grib_set  -s date=$date,hour=$hour,step=0  \
-              grib_in  $WDIR/backgroundshml_$resjob
+    modify_grib -n nam_chhea -i grib_in -o $WDIR/backgroundshml_$resjob
   else
-
-    if [[ $resjob -eq $RESOL ]] ; then
-      cp  $WDIR/reftrajshml  $WDIR/backgroundshml_$resjob
-      cp  $WDIR/reftrajggsfc $WDIR/backgroundggsfc_$resjob
-      cp  $WDIR/reftrajggml  $WDIR/backgroundggml_$resjob
-      if [[ $IFSMODE = 4d_inc && $LPROPTL = true ]] ; then
-         cp  $WDIR/reftrajshml_fgat  $WDIR/backgroundshml_fgat_$resjob
-      fi
-    else
-      if [[ $resjob -lt $FILTERRESOL ]] ; then
-        filterfactor=1
-        filterexponent=2
-      else
-        filterfactor=$FILTERFACTOR
-        filterexponent=$FILTEREXPONENT
-      fi
-      fast_sgint  -s $WDIR/reftrajshml  -g spsfc          \
-                  -S $WDIR/backgroundshml_$resjob         \
-                  -G $WDIR/backgroundggsfc_$resjob        \
-                  -r $resjob  -f $filterfactor -e $filterexponent $gflag $gpa
-
-      if [[ ${LECURR:=false} = true ]] ; then
-         cinterpol -i gpcurr_in -o gpcurr_out -t $WDIR/backgroundggsfc_$resjob
-         cat gpcurr_out >> $WDIR/backgroundggsfc_$resjob
-         rm -f gpcurr_out
-      fi
-
-      if [[ $IFSMODE = 4d_inc && $LPROPTL = true ]] ; then
-         fast_sgint  -s $WDIR/reftrajshml_fgat  -g spsfc       \
-                  -S $WDIR/backgroundshml_fgat_$resjob         \
-                  -G $WDIR/backgroundggsfc_fgat_$resjob        \
-                  -r $resjob -f $filterfactor -e $filterexponent $gflag $gpa
-
-         if [[ ${LECURR:=false} = true ]] ; then
-            cinterpol -i gpcurr_in -o gpcurr_out -t $WDIR/backgroundggsfc_fgat_$resjob
-            cat gpcurr_out >> $WDIR/backgroundggsfc_fgat_$resjob
-            rm -f gpcurr_out
-         fi
-      fi
-
-#=======================================================================
-#  For coupled wave model, add a charnock field to backgroundggsfc and
-#  backgroundggsfc_fce, if fast_sgint was used
-#=======================================================================
-
-      if [[ $WAVE = yes ]] ; then
-        export MARS_PACK_BITS=16
-
-        mars  <<EOFF
-          read,
-            source="$WDIR/backgroundggsfc_$resjob",
-            param=stl1,
-            fieldset=f1
-          compute,
-            fieldset=f2,
-            FORMULA="0*f1+0.018"
-          write,
-            fieldset=f2,
-            target="_charnock"
-EOFF
-
-        grib_set  -s short_name=chnk  _charnock  grib_out
-        cat grib_out $WDIR/backgroundggsfc_$resjob > tempfile
-        mv tempfile $WDIR/backgroundggsfc_$resjob
-        rm _charnock grib_out
-      fi
-
-#=======================================================================
-#   Fix GRIB headers for model level, gaussian grid background file
-#=======================================================================
-
-      if [[ $FPOSCLD = false  &&  $LTRAJHR = true ]] ; then
-        grib_set  -s date=$date,hour=$hour,stepInHours=0,type=fc,\
-                     class=$CLASS,stream=$grib_stream,expver:s=$EXPVER \
-                  $XDATA/an/main_gg/ggml_T${resjob}${GTYPE}_L${LEVELS} \
-                  $WDIR/backgroundggml_$resjob
-      fi
-
-#=======================================================================
-#   FullPos for gaussian grid model level fields
-#=======================================================================
-
-      if [[ $FPOSCLD = true ]] ; then
-        inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS \
-                 -t $GTYPE -q -v $pe_flag -T $gtype         \
-                 -s $WDIR/reftrajshml -g $WDIR/reftrajggsfc \
-                 -u $WDIR/reftrajggml -U $WDIR/backgroundggml_$resjob -a
-        if [[ -f no_inter_required ]] ; then
-          rm -f $WDIR/backgroundggml_$resjob
-          ln -s $WDIR/reftrajggml $WDIR/backgroundggml_$resjob
-        fi
-
-        if [[ $LTRAJHR = false && $LGPINNER = true ]] ; then
-
-          type='-t r'
-          [[ $gtype = "_full" ]] && type='-t f'
-
-          rm -f $WDIR/gggq $WDIR/gggo3
-          sptogp -s $WDIR/backgroundshml_$resjob -G $WDIR/gggq $type \
-                 -p $XDATA/ifs -f 133
-          sptogp -s $WDIR/backgroundshml_$resjob -G $WDIR/gggo3 $type \
-                 -p $XDATA/ifs -f 203
-          cat $WDIR/backgroundggml_$resjob $WDIR/gggq $WDIR/gggo3 > $WDIR/ggg
-          mv $WDIR/ggg $WDIR/backgroundggml_$resjob
-          rm -f $WDIR/gggq $WDIR/gggo3 $WDIR/fort.10
-        fi
+    if [[ $FPOSCLD = true ]] ; then
+      inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS \
+               -t $GTYPE -q -v $pe_flag -T $gtype \
+               -s $WDIR/reftrajshml -g $WDIR/reftrajggsfc \
+               -u $WDIR/reftrajggml -U $WDIR/backgroundggml_$resjob
+      if [[ -f no_inter_required ]] ; then
+        rm -f $WDIR/backgroundggml_$resjob
+        ln -s $WDIR/reftrajggml $WDIR/backgroundggml_$resjob
       fi
     fi
   fi

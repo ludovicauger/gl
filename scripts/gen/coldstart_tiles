@@ -1,5 +1,5 @@
 :
-#coldstart_tiles        version:  20081106
+#coldstart_tiles        version:  20011221
 ########################################################################
 #
 #    Script coldstart_tiles
@@ -70,12 +70,10 @@ fi
 #
 # Get all fields unchanged from non-tiles to tiles
 partiles="/tvh/tvl/cvh/cvl"
-# Get new albedo fields
-modisalb="/aluvp/alnip/aluvd/alnid"
 cat > bar <<EOF
  read,source="$gginit_in",
  param=z/lsm/al/stl1/sd/stl2/stl3/src/stl4/skt/chnk/sr/lsrh/
-       sdfor/slt/sdor/slor/anor/isor${partiles}${modisalb},
+       sdor/slor/anor/isor${partiles},
  target="$gginit_out"
 EOF
 mars bar
@@ -122,56 +120,146 @@ EOF
 mars bar
 
 # Massage, or arbitrarily create, the other fields
+#ci
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=31,
+ /
+EOF
 
-grib_set  -s short_name=ci  fooci  _outci
+modify_grib  -n nam_chhea  -i fooci  -o _outci
 cat  $gginit_out  _outci  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=tsn  footsn  _outtsn
+#tsn
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=238,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i footsn  -o _outtsn
 cat  $gginit_out  _outtsn  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=asn  fooasn  _outasn
+#asn
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=32,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i fooasn  -o _outasn
 cat  $gginit_out  _outasn  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=rsn  foorsn  _outrsn
+#rsn
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=33,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i foorsn  -o _outrsn
 cat  $gginit_out  _outrsn  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=sstk  foosst  _outsst
+#sst
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=34,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i foosst  -o _outsst
 cat  $gginit_out  _outsst  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=istl1  foostl1  _outstl1
+#istl1
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=35,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i foostl1  -o _outstl1
 cat  $gginit_out  _outstl1  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=istl2  foostl2  _outstl2
+#istl2
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=36,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i foostl2  -o _outstl2
 cat  $gginit_out  _outstl2  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=istl3  foostl3  _outstl3
+#istl3
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=37,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i foostl3  -o _outstl3
 cat  $gginit_out  _outstl3  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=istl4  foostl4  _outstl4
+#istl4
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=38,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i foostl4  -o _outstl4
 cat  $gginit_out  _outstl4  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=swvl1  fooswv1  _outswv1
+#swv1
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=39,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i fooswv1  -o _outswv1
 cat  $gginit_out  _outswv1  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=swvl2  fooswv2  _outswv2
+#swv2
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=40,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i fooswv2  -o _outswv2
 cat  $gginit_out  _outswv2  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=swvl3  fooswv3  _outswv3
+#swv3
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=41,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i fooswv3  -o _outswv3
 cat  $gginit_out  _outswv3  >_tempfile
 mv  _tempfile     $gginit_out
 
-grib_set  -s short_name=swvl4  fooswv4  _outswv4
+#swv4
+cat > nam_chhea <<EOF
+ &USHEAD
+  IUSEC1(6)=42,
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i fooswv4  -o _outswv4
 cat  $gginit_out  _outswv4  >_tempfile
 mv  _tempfile     $gginit_out
 

@@ -1,0 +1,97 @@
+%manual
+  creates NENS initial conditions for current ensemble
+%end
+
+%include <qsub.h>
+# QSUB -lT 1000
+# QSUB -lt 1000
+# QSUB -lM 600Mb
+#=========================================================================
+##.AUTHOR  N. Wedi 
+##.DATE    05/05/96
+#=========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+PATH=$PATH:/home/rd/rdx/bin/${IFS_CYCLE}/mc
+
+cd $WDIR
+
+
+[ -s ICMSH${EXPVER}L${EPSSVLEV} ] || ln -s shml${EPSFCRES} ICMSH${EXPVER}L${EPSSVLEV}
+[ -s ICMSH${EXPVER}INIT ] || ln -s shml${EPSFCRES} ICMSH${EXPVER}INIT
+[ -s ICMGG${EXPVER}INIT ] || ln -s ggsfc${EPSFCRES} ICMGG${EXPVER}INIT
+
+
+#=====================================================
+#
+# 1. Run comp_combslb 
+#    to expand perturbations from (NRESI,NLEVI) to (NRESO,NLEVI),
+#    and to add ln(ps) to perturbation ln(ps) for 
+#    vertical interpolation of perturbations:
+#    - output:- $NENS+1 files $W_PERT_HILO_ROOT$JENS 
+#      with perturbation and ln(ps_unperturbed)+ln(ps)
+#
+#=====================================================
+simpl_opt=""
+[ $EPSSIMPL -gt 0 ] && simpl_opt="-s"
+
+comp_combslb -i ICMSH${EXPVER}L${EPSSVLEV} -m rpert \
+        -o phl -e $EPSNENS -r $EPSSVRES -l $EPSSVLEV \
+        -q $EPSFCRES $simpl_opt       
+
+ls -ltr
+#=====================================================
+#
+# 2. Vertical interpolation of the NENS+1 perturbation 
+#    spectral files from (NRESO,NLEVI) to (NRESO,NLEVO) 
+#
+#=====================================================
+jens=0
+while [ ${jens} -le ${EPSNENS} ]
+do
+  if [ ${EPSSVLEV} -ne ${EPSFCLEV} ] ; then
+
+    iniua_opt=
+    [ -f ICMGG${EXPVER}INIUA ] && iniua_opt="-z ICMGG${EXPVER}INIUA"
+    inter_fp -i $EPSFCRES -n $EPSFCLEV -r $EPSFCRES -l $EPSSVLEV \
+       -x ./phl${jens} -y ICMGG${EXPVER}INIT \
+       ${iniua_opt} -g $GTYPE -o $GTYPE
+
+    mv ./SHPF${EXPVER}INIT ./phh${jens}
+  else 
+    mv ./phl${jens} ./phh${jens}
+  fi
+  jens=`expr ${jens} + 1`
+done
+
+#=====================================================
+#
+# 3. Run comp_add_p2c to add the perturbation 
+#    upper air fields with resolution (EPSFCRES,EPSFCLEV) to the 
+#    unperturbed upper air fields with resolution (EPSFCRES,EPSFCLEV)
+#    - output:- EPSMEMBERS files with perturbed upper air fields;
+#             - EPSMEMBERS files with perturbed surface fields;
+#
+#    delivers output files in directory specified with -o dir :
+#
+#    pua${EXPVER}${jens}
+#    psu${EXPVER}${jens}
+#
+#=====================================================
+
+comp_add_p2c -i ICMSH${EXPVER}INIT -g ICMGG${EXPVER}INIT \
+             -m rpert -e $EPSNENS -q $EPSFCRES -h $EPSFCLEV \
+             -r $EPSSVRES -l $EPSSVLEV -p ./phh \
+             -x $EXPVER -o $WDIR $simpl_opt
+
+ls -ltr $WDIR
+/bin/rm -f phh* || true
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>

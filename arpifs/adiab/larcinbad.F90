@@ -200,8 +200,9 @@ SUBROUTINE LARCINBAD(KASLB1,KPROMA,KSTGLO,&
 !      F. Vana 06/12/12: - LDPLANE=.T. (special treatment for LVECADIN=.T.)
 !                        - NEC-SX optimization
 !      Modified 19-Mar-2007 K. Yessad: reorder according to LARCINB.
-!      F. Vana 17-Jul-2007 - cleaning + further optimization for NEC (vect.)
+!      F. Vana 17-Jul-2007 - cleaning
 !      E.Holm      07/06/27: Option to advect without wind increments (LADV5)
+!      NEC      11-Dec-2007 Optimizations
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM     ,JPRB
@@ -346,7 +347,7 @@ INTEGER(KIND=JPIM) :: ISIGN(KFLDSLB1)
 INTEGER(KIND=JPIM) :: IENOUGH, IHOR, ISEP, &
  & ITLAG, IVLAG, IWIS, IWLAG, JLEV, &
  & JROF, INCA, JINC, JFLD, JGFL,&
- & ILEVELS,ISTART,ISTOP,IOFF, JSTAR, IPOI, IPROF
+ & ILEVELS,ISTART,ISTOP,IOFF, JSTAR, IPOI
 
 LOGICAL         :: LLADV5
 
@@ -364,8 +365,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: IMAP12(:,:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: IMAP32(:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZDEPI, ZPIS2
-
-!     ------------------------------------------------------------------
+INTEGER(KIND=JPIM) :: IERR
 
 #include "abor1.intfb.h"
 #include "laiddi_init.intfb.h"
@@ -429,15 +429,15 @@ ZPIS2=0.5_JPRB*RPI
 
 IHOR=0    !!! for revised application of LAIDDITLAD
 
+IERR=0
 DO JFLD=1,KFLDSLB1
-  IF(     RPARSL1(JFLD) ==  1.0_JPRB )THEN
-    ISIGN(JFLD)=1
-  ELSEIF( RPARSL1(JFLD) == -1.0_JPRB )THEN
-    ISIGN(JFLD)=2
+  IF( ABS(RPARSL1(JFLD)) ==  1.0_JPRB )THEN
+    ISIGN(JFLD)=INT(1.5_JPRB - 0.5_JPRB * RPARSL1(JFLD))
   ELSE
-    CALL ABOR1("LARCINBAD: RPARSL1 invalid sign")
+    IERR=IERR+1
   ENDIF
 ENDDO
+IF (IERR > 0) CALL ABOR1('LARCINBAD: RPARSL1 INVALID SIGN')
 
 ! * I[X]LAG:
 IVLAG=KXLAG(1)
@@ -877,12 +877,7 @@ IF (LVECADIN) THEN
     CALL ABOR1('LARCINBAD: KDIM /= INCA')
   ENDIF
   
-  ! Following loop is manually unrolled by factor 2 which
-  ! results in like 10% of additional performance improvement.
-  IPROF=(KPROF-KSTART+1)/2
-  IPROF=IPROF*2 + KSTART-1
-
-  DO JROF=KSTART,IPROF,2
+  DO JROF=KSTART,KPROF
     ISTOP=0
     DO JLEV=1,ISEP
       ILEVELS=(KFLEV-JLEV)/ISEP + 1
@@ -893,33 +888,16 @@ IF (LVECADIN) THEN
 #elif defined(NECSX)
 !CDIR VWORK=STACK
 !CDIR VWORKSZ=4M
+!CDIR UNROLL=4
 !CDIR NODEP
+!CDIR GTHREORDER
+!CDIR VOVERTAKE(PSLBUF1)
 #endif
       DO JINC=ISTART,ISTOP
-        PSLBUF1(INC(JINC,JROF  ))=PSLBUF1(INC(JINC,JROF  ))+ZINC(JINC,JROF  )  
-        PSLBUF1(INC(JINC,JROF+1))=PSLBUF1(INC(JINC,JROF+1))+ZINC(JINC,JROF+1)
+        PSLBUF1(INC(JINC,JROF))=PSLBUF1(INC(JINC,JROF))+ZINC(JINC,JROF)  
       ENDDO
     ENDDO
   ENDDO
-
-  IF (IPROF < KPROF) THEN
-    ISTOP=0
-    DO JLEV=1,ISEP
-      ILEVELS=(KFLEV-JLEV)/ISEP + 1
-      ISTART=ISTOP+1
-      ISTOP=ISTART+ILEVELS*INCA-1
-#if defined(VPP)
-!OCL NOVREC
-#elif defined(NECSX)
-!CDIR VWORK=STACK
-!CDIR VWORKSZ=4M
-!CDIR NODEP
-#endif
-      DO JINC=ISTART,ISTOP
-        PSLBUF1(INC(JINC,KPROF))=PSLBUF1(INC(JINC,KPROF))+ZINC(JINC,KPROF)  
-      ENDDO
-    ENDDO
-  ENDIF
 
 ENDIF
 

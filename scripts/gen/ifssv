@@ -1,5 +1,5 @@
 :
-#ifssv                version:  20041208
+#ifssv                version:  20030623
 set  -euxv
 
 #=======================================================================
@@ -10,48 +10,20 @@ set  -euxv
 #     Purpose     : Control singular vector calculation for the SKF
 #     -------
 #
-#     Usage       : ifssv -u uptraj
+#     Usage       : ifssv
 #     -----
 #
-#     parameters  : -u uptraj  - trajectory update number
+#     Parameters  : none
 #     ----------
 #
 #=======================================================================
 set  +v
 
-USAGE="$0 -u uptraj"
-
-errflg=0
-uptraj=
-
-while getopts u: option
-do
-  case $option in
-    u) uptraj=$OPTARG;;
-   \?) errflg=1;;
-  esac
-done
-
-#=======================================================================
-#   Check parameters
-#=======================================================================
-
-if [[ $errflg -ne 0 ]] ; then
-  echo $USAGE >&2
-  exit 1
-fi
-
-if [[ "$uptraj" = "" ]] ; then
-  echo $USAGE >&2
-  echo "-u uptraj, trajectory update number, must be supplied"
-  exit 2
-fi
-
 #=======================================================================
 #   Link constant files
 #=======================================================================
 
-varconsts -u $uptraj
+varconsts
 
 #=======================================================================
 # Calculate NPROCA and NPROCB from NPROC

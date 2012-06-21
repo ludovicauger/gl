@@ -46,6 +46,7 @@ SUBROUTINE RAD1CIN(KTSP ,&
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
+!        V.Guidard     23-Feb-2007 Add IASI (after A.Collard)
 
 !-----------------------------------------------------------------------
 
@@ -448,7 +449,7 @@ T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
     ENDIF
 
     IF (ISENSOR /= MSENSOR_AIRS .AND. ISENSOR /= MSENSOR_IASI) THEN 
-         ! All, but AIRS and IASI : re-create channel numbers ;-(
+         ! All, but AIRS and IASI: re-create channel numbers ;-(
       IF(ICHAIN /= ICHAOUT) THEN
         ZTTPRES = ICHAOUT
       ENDIF

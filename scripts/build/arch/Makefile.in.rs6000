@@ -34,10 +34,10 @@ FMODUP   = no
 
 FMODROOT = /vol/rdx_dir/rs6000/module/$(USE)
 INCLROOT = /vol/rdx_dir/include
-ADDVPATH = /usr/lpp/ppe.poe/include/thread /usr/local/apps/netcdf-3.4/include $(TMPMOD)
+ADDVPATH = /usr/lpp/ppe.poe/include/thread /usr/local/apps/netcdf-3.4/include
 
 CPPFLAGS = -WF,-DRS6K -WF,-DBLAS
-CPPCLAGS = -DRS6K -DBLAS -DHAS_XMOTIF -DHAS_LAPACK
+CPPCLAGS = -DRS6K -DBLAS -DHAS_XMOTIF
 CPPDEFPROJ    := -WF,-DF90 -WF,-DPARAL -WF,-DNONCRAYF -WF,-D__COMPILED_ON__=\\\'${COMPILE_TIME}\\\'
 
 CCFLAGS =  -qarch=pwr3 -qmaxmem=-1 -g

@@ -67,6 +67,8 @@ chmod u+x $TMPDIR/*
 #  Link the absolute for model (IFS configuration 1)
 #========================================================================
 
+CHECK_DIR $DATA/an
+
 %include <tmpdir.h>
 
 ln -s $WDIR/* .
@@ -75,7 +77,6 @@ export NPES=%NPES%
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
-MXUP_TRAJ=%MXUP_TRAJ%
 set +a
 
 if [[ $IFSMODE = hybrid_4d3d ]] ; then

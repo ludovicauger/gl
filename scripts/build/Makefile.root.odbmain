@@ -1,21 +1,21 @@
 CCPATHODB     := $(CCRD)/odb
 CCPATHIFS     := $(CCRD)/ifs
+CCPATHOBSORT  := $(CCRD)/obsort
 CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHOBSPROC := $(CCRD)/obsproc
 
-CCINCLUDE     := include interface module tools \
-pandor/module pandor/include pandor/namelist
+CCINCLUDE     := tools
 
-CCEXCLUDE_FILES := $(wildcard [a-z]*.F* *.f90 *.F*.*)
+CCEXCLUDE_FILES := $(wildcard [a-z]*.F* *.f90)
 
 VPATH := $(CCPATHIFSAUX)/include $(CCPATHIFS)/common $(CCPATHODB)/include \
 $(CCPATHODB)/interface \
-$(CCPATHODB)/pandor/include \
-$(CCPATHODB)/pandor/namelist \
 $(CCPATHIFSAUX)/module $(CCPATHIFS)/module \
-$(CCPATHODB)/module $(CCPATHODB)/compiler \
-$(CCPATHODB)/pandor/module
+$(CCPATHOBSPROC)/module $(CCPATHOBSORT)/module \
+$(CCPATHODB)/module
 
 PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
+$(FMODROOT)/$(CYCLE)/obsproc $(FMODROOT)/$(CYCLE)/obsort \
 $(FMODROOT)/$(CYCLE)/odb
 
 

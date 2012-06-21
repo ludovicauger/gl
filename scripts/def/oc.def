@@ -28,8 +28,6 @@ set acan_lag         $ACAN_LAG
 set run_assim_of     $OCRUNASSIMAC
 set run_control_of   $OCRUNCTRLAC
 set an_end_day `newdate -D $AN_END_DAY -1`
-set EPS_USE_ICP 0
-
 
 echo "an_chunk "$an_chunk "run_daily_an "$run_daily_an
  if (an_chunk lt 0) then
@@ -58,8 +56,6 @@ echo "fc_interval "$fc_interval "run_daily_fc "$run_daily_fc
  endif
 echo "fc_interval "$fc_interval "run_daily_fc "$run_daily_fc
 
-#for diagnostics
- set an_chunkm1	     `echo $an_chunk-1 | bc`
 
 #derived from variables in expver_sms_def
 
@@ -89,20 +85,18 @@ edit OCCONTROLTOTAL $COCTOTAL
 # Mainly for operations. Not needed here. Just kept for easy merging
 #
 set EXTRACT_OBS   0                 # 1 for operations only
-set run_back                   $RUNHINDCAST
+set run_back         0
 set run_back_first_month       8
 
-limit PIC 6
+
 
 #
 
+alias IOPEF edit QUEUE $IOPE        # Where the FDB files are
+alias IOPED edit QUEUE $IOPE        # Where the VFL files are
 alias IOPOC edit QUEUE ocean        # queue for ocean analysis
 alias PARALLEL  edit QUEUE $QUEUE
 alias QDEFAULT  edit QUEUE $DEFQUEUE
-
-alias USEICP echo \> /dev/null
-if ( EPS_USE_ICP || ( OCEPS == 0 && OCUSESV == 0) ) then alias USEICP defstatus complete ; endif
-
 
 alias WAVEOK echo \> /dev/null
 if( !WAVE ) then alias WAVEOK defstatus complete ; endif
@@ -178,7 +172,6 @@ define joblimsv {
   edit MEM $MEM_SV
   edit MRF $MRF_SV
   edit NPES $NPES_SV
-  edit THREADS $THREADS_SV
   edit CPUTIME $CPUTIME_SV
   edit STACK $STACK_SV
   PARALLEL
@@ -288,7 +281,7 @@ define an { # name nprt
         defstatus complete
       endif
 
-    task runhope ; IOPOC
+    task model ; IOPOC
      echo "      task model tname "$tname
 #      limit_model
       if(inassim) then
@@ -301,9 +294,16 @@ define an { # name nprt
                    addforce==complete
       endif
 
+    task saveoce ; IOPED
+      trigger model==complete
+      if (inassim) then
+        edit RUNFC $run_assim_fc
+      else
+        edit RUNFC $run_control_fc
+      endif
 
     task logfiles ; onlog
-      trigger runhope==complete  and\
+      trigger model==complete and saveoce==complete and\
               addforce==complete and ../linkoce==complete
 
   endfamily
@@ -395,10 +395,10 @@ define of { # name nprt dloop dlooptot
 
          trigger ( (../make==complete) and \
                  ( (./an:YMD gt ./ofdate$dloop:YMD ) or \
-                 ((./an:YMD eq ./ofdate$dloop:YMD) and (./an/runhope==complete))\
-                 or  (./an==complete)) \
-                and ((../../control/control$nprt/ofdate$dloop:YMD \
-                                            gt ./ofdate$dloop:YMD )  or \
+             ((./an:YMD eq ./ofdate$dloop:YMD) and (./an/saveoce==complete))\
+          or  (./an==complete)) \
+     and ((../../control/control$nprt/ofdate$dloop:YMD \
+                       gt ./ofdate$dloop:YMD )  or \
        ((../../control/control$nprt/ofdate$dloop:YMD eq ./ofdate$dloop:YMD) \
       and (../../control/control$nprt/ofdate$dloop/addforce==complete)) or\
           (../../control/control$nprt/ofdate$dloop==complete)))
@@ -420,7 +420,7 @@ define of { # name nprt dloop dlooptot
 
         trigger (../make==complete and \
                  (( ./an:YMD gt ./ofdate$dloop:YMD ) or \
-             (./an:YMD eq ./ofdate$dloop:YMD and ./an/runhope==complete) or\
+             (./an:YMD eq ./ofdate$dloop:YMD and ./an/saveoce==complete) or\
              (./an==complete)) )
       endif
 
@@ -436,14 +436,14 @@ define of { # name nprt dloop dlooptot
         defstatus complete
       endif
 
-    task runhope ; IOPOC
+    task model ; IOPOC
 
 #      limit_model
        trigger   linkoce==complete and addforce==complete
 
 
    task saveoce
-    trigger runhope==complete
+    trigger model==complete
 
      if(inassim) then
         edit RUNFC $run_assim_fc
@@ -452,7 +452,7 @@ define of { # name nprt dloop dlooptot
      endif
 
     task logfiles ; onlog
-      trigger runhope==complete and saveoce==complete and \
+      trigger model==complete and saveoce==complete and \
               addforce==complete and linkoce==complete
 
   endfamily
@@ -540,10 +540,11 @@ define ansave { # name nprt
 	family archive 
 #        limit_mars
          trigger ((../an:YMD gt ../ansave:YMD ) or \
-             (../an:YMD eq ../ansave:YMD and ../an/runhope == complete ))
+             (../an:YMD eq ../ansave:YMD and ../an/saveoce == complete ))
+#		onws
 
-        task preparcoce 
-          onws
+		task preparcoce 
+                onws
 
         task arcan
           trigger (./preparcoce == complete)
@@ -564,37 +565,11 @@ define ansave { # name nprt
 	endfamily
 
         family process
-         trigger ((../an:YMD gt ../ansave:YMD ) or \
-             (../an:YMD eq ../ansave:YMD and ../an/runhope == complete ))
-         if ( MEMBERSTATE ) then
-            task saveoce ; onsc $LOGROOT
-         else
+           defstatus complete 
+#           trigger (./archive == complete)
            onws
-
-           if ((an_chunk gt 0) and (!run_daily_an)) then
-             task mavg
-             task interp ; trigger mavg==complete
-             task nsec ;trigger mavg == complete
-             task fxsec
-             task transp ; trigger nsec==complete
-
-             family verif_monthly
-	           repeat integer CHNK 0 $an_chunkm1
-    	       edit VERIFCHUNK $CHNK
-               task verif_getobs;wsverify
-    	       task verif_tem  ;trigger verif_getobs == complete;wsverify
-    	       task verif_sal  ;trigger verif_getobs == complete;wsverify
-    	       task verif_clean;trigger (verif_tem == complete and \
-                                 verif_sal == complete) ; wsverify
-
-    	     endfamily
-             task save_mavg ; trigger transp == complete and interp==complete
-           endif	
-
-           task stat 
-           task saveoce   ; onsc $LOGROOT
-              trigger stat == complete 
-         endif   #endif memberstate
+           task mavg
+           task nsec ; trigger mavg == complete
         endfamily
 
     task ocanclean ; trigger ( ./process == complete and ./archive == complete)
@@ -645,89 +620,6 @@ define plotan { #name
       trigger snapshot==complete 
   endfamily
 }
-
-define clim { #name
-  local name ens_list
-  set name $1
-
-    case name
-      in ( control ) do 
-        echo in control: clim
-        set ens_list "$CTRLIST"
-      endin
-      in ( assim ) do
-        echo in assim: clim
-        set ens_list "$ANLIST"
-      endin
-    endcase
- set andnum " "
- set allan " "
- loop num  ( $ens_list ) do
-  set allan "$allan $andnum (( $name$num==complete )) "
-  set andnum "and"
- endloop
-         echo "clim: allan is "$allan
-       
-       family clim ; wsverify
-          trigger $allan
-       task clim_H
-       task clim_Hadd
-       task clim_Z 
-       task clim_M 
-       task ninoclean
-       task logfiles ; onlog
-        trigger clim_H==complete  and clim_Hadd==complete and  /
-                clim_Z==complete and clim_M==complete and/
-                ninoclean==complete
-  endfamily
-}
-echo after defining clim
-
-define clim_fc { #name dloop dlooptot
-  local name ens_list
-  set name $1
-  set dloop $2
-  set dlooptot $3
-
-    case name
-      in ( control ) do 
-        echo in control: clim_fc $CTRLIST
-        set ens_list "$CTRLIST"
-      endin
-      in ( assim ) do
-        echo in assim: clim_fc "$ANLIST"
-        set ens_list "$ANLIST"
-      endin
-    endcase
- set andnum " "
- set allan " "
- loop num  ( $ens_list ) do
-  set allan "$allan $andnum (( $name$num==complete )) "
-  set andnum "and"
- endloop
-         echo "clim: allan is "$allan
-       
-
-       family clim_fc$dloop ;wsverify
-          DELTAMM=$fc_interval*($dlooptot)
-          echo DELTAMM is $DELTAMM
-          edit DELTAMM $DELTAMM
-          mmoffset=($dloop - 1)*fc_interval
-          set YMD `add_mm $FC_START_DAY $mmoffset`
-          edit YMD $YMD
-          echo in clim_fc$dloop
-          echo fc_interval is $fc_interval
-          echo mmoffset is $mmoffset
-          echo YMD is $YMD
-
-          defstatus complete
-          trigger $allan
-       task clim_fc_H
-       task clim_fc_Z ;trigger clim_fc_H==complete
-       task clim_fc_M ;trigger clim_fc_Z==complete
-       endfamily
-}
-echo after defining clim_fc
  
 define fc { # name nprt dloop dlooptot
   local name nprt dloop dlooptot fclist
@@ -763,11 +655,7 @@ define fc { # name nprt dloop dlooptot
     if(!run_daily_fc) then
       echo "" > /dev/null
       if(run_back) then
-        if( OCSUITENO eq 2 ) then
-           repeat enumerated YMD `datelist -start $FC_START_DAY -end $FC_END_DAY -m $fc_interval -first $dloop -stride $dlooptot`
-        else
-           repeat enumerated YMD `datelist -start $FC_START_DAY -end $FC_END_DAY -m 1 -fmonth $run_back_first_month`
-        endif
+        repeat enumerated YMD `datelist -start $FC_START_DAY -end $FC_END_DAY -m 1 -fmonth $run_back_first_month`
       else
         repeat enumerated YMD `datelist -start $FC_START_DAY -end $FC_END_DAY -m $fc_interval -first $dloop -stride $dlooptot`
       endif
@@ -791,15 +679,13 @@ define fc { # name nprt dloop dlooptot
          in (assim) do
            if  ( run_assim_an || run_assim_of ) ; then
              set tan "an"
-             set tansave "ansave/process"
              if ( run_assim_of ) ;then
                set tan ofdate$dloop
-               set tansave ofdate$dloop
              endif
              trigger (../make/getcouple==complete and \
                ((./$tan:YMD gt ./fcdate$dloop:YMD ) or \
                 (./$tan:YMD eq ./fcdate$dloop:YMD and\
-                               ./$tansave/saveoce==complete) or\
+                                ./$tan/saveoce==complete) or\
                 (./$tan==complete)) $inipert
            else
                 trigger (../make/getcouple==complete $inipert
@@ -808,15 +694,13 @@ define fc { # name nprt dloop dlooptot
          in (control) do
            if  ( run_control_an || run_control_of ) ; then
              set tan "an"
-             set tansave "ansave/process"
              if ( run_control_of ) ;then
                set tan ofdate$dloop
-               set tansave ofdate$dloop
              endif
               trigger (../make/getcouple==complete and \
                ((./$tan:YMD gt ./fcdate$dloop:YMD ) or \
                 (./$tan:YMD eq ./fcdate$dloop:YMD and\
-                               ./$tansave/saveoce==complete) or\
+                                ./$tan/saveoce==complete) or\
                 (./$tan==complete)) $inipert
            else
                 trigger (../make/getcouple==complete $inipert
@@ -843,9 +727,9 @@ define fc { # name nprt dloop dlooptot
 
     echo "      before OCEPS"
 
-    if (OCEPS || OCUSESV) then
+    if (OCEPS) then
 
-      family eps_sv ; USEICP
+      family eps_sv
         if (nprt) then
           defstatus complete
         endif
@@ -861,14 +745,14 @@ define fc { # name nprt dloop dlooptot
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
-            edit MEMBER 0
+            edit EPSSVNUM $EPSSVNUM
             joblimsv
             trigger inidata==complete
           task svsh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
-            edit MEMBER 0
+            edit EPSSVNUM $EPSSVNUM
             joblimsv
             trigger inidata==complete
           task svsave ; trigger svsh==complete and svnh==complete
@@ -882,35 +766,32 @@ define fc { # name nprt dloop dlooptot
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
-            edit MEMBER 0
+            edit EPSSVNUM $EPSSVNUM
             joblimsv
             trigger inidata==complete
           task svsh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
-            edit MEMBER 0
+            edit EPSSVNUM $EPSSVNUM
             joblimsv
             trigger inidata==complete
           task targets 
             edit FCLENGTH $EPSEVOTIME
             joblimsv
             trigger svsh==complete
-          task subspace
-            edit FCLENGTH $EPSEVOTIME
-            trigger svnh==complete and svsh==complete and targets==complete
           task sv1
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB true
             edit EPSTROP 1
-            edit MEMBER 1
+            edit EPSSVNUM 1
             joblimsv
-            trigger targets==complete and subspace==complete
+            trigger targets==complete
           task sv2
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB true
             edit EPSTROP 1
-            edit MEMBER 2
+            edit EPSSVNUM 2
             joblimsv
             trigger sv1==complete and targets==complete
           task sv3
@@ -919,30 +800,16 @@ define fc { # name nprt dloop dlooptot
             trigger sv2==complete and targets==complete
             edit EPSSVDIAB true
             edit EPSTROP 1
-            edit MEMBER 3
+            edit EPSSVNUM 3
           task sv4
             edit FCLENGTH $EPSEVOTIME
             joblimsv
             trigger sv3==complete and targets==complete
             edit EPSSVDIAB true
             edit EPSTROP 1
-            edit MEMBER 4
-         task sv5
-            edit FCLENGTH $EPSEVOTIME
-            joblimsv
-            trigger sv4==complete and targets==complete and subspace==complete
-            edit EPSSVDIAB true
-            edit EPSTROP 1
-            edit MEMBER 5
-          task sv6
-            edit FCLENGTH $EPSEVOTIME
-            joblimsv
-            trigger sv5==complete and targets==complete and subspace==complete
-            edit EPSSVDIAB true
-            edit EPSTROP 1
-            edit MEMBER 6
+            edit EPSSVNUM 4
           task svsave
-            trigger_loop sv1 sv2 sv3 sv4 sv5 sv6
+            trigger_loop sv1 sv2 sv3 sv4
         endfamily # svini
         task logfiles ; onlog ; trigger svini==complete
       endfamily
@@ -953,51 +820,24 @@ define fc { # name nprt dloop dlooptot
         else
           set inieps "../eps_pert==complete"
         endif
-        task getae ; USEICP
+        task ocgetae
             trigger ../eps_sv==complete
             edit EPSSVDIAB true
             edit EPSTROP 1
-        task getsvs ; USEICP
-            edit MEM $MEM_BIG_SERIAL
-            trigger getae==complete
-            edit EPSSVDIAB true
-            edit EPSTROP 1
-        task ocrot ; USEICP
+        task rot
            if ( EPSLROT ) then defstatus complete; endif
-           trigger getsvs==complete
+           trigger ocgetae==complete
           edit EPSSVDIAB true
           edit EPSTROP 1
-        task geticp
-            trigger ../getini==complete
-            if ( !EPS_USE_ICP) then defstatus complete; endif
-     family pert_ic
-        inlimit PIC
-        trigger geticp== complete and ocrot == complete \
-        and ../inidata == complete 
-        edit EPSTROP $EPSTROP
-        edit EPSFCLEV $EPSFCLEV_A
-        edit EPSFCRES $EPSFCRES_A
-          for set 0 $EPSNENS ; do
-        if( set < 10 )then
-          set fam 00$set
-        else
-          echo
-          if( set < 100 )then
-            set fam 0$set
-          else
-            set fam $set
-         endif
-        endif
-        family $fam
-          edit MEMBER $set
-
-          task pertinic
-            edit MEM $MEM_BIG_SERIAL
-        endfamily
-          endfor
-        endfamily #pert_ic
-       task logfiles ; onlog
-           trigger pert_ic == complete
+        task ocpertinic
+           trigger rot==complete and ocgetae==complete and ../inidata==complete
+          edit EPSSVDIAB true
+          edit EPSTROP 1
+        task oceps_save
+           if ( EPSLROT ) then defstatus complete; endif
+           trigger ocpertinic==complete
+        task logfiles ; onlog
+           trigger oceps_save==complete and ocpertinic==complete
       endfamily
 
     endif # run_eps
@@ -1017,7 +857,7 @@ define fc { # name nprt dloop dlooptot
       endif
       if ( INIWAVE ) then defstatus complete; endif
       joblim_wav
-      if (OCEPS || OCUSESV) then
+      if (OCEPS) then
         trigger inidata==complete and ocwavini==complete and eps_pert==complete
      else
         trigger inidata==complete and ocwavini==complete
@@ -1043,7 +883,7 @@ define fc { # name nprt dloop dlooptot
       edit FCCHUNK 1
     endif
 
-    if (OCEPS || OCUSESV) then
+    if (OCEPS) then
       set epstrigger "and $inieps )"
     else
       set epstrigger " )"
@@ -1077,17 +917,8 @@ define fc { # name nprt dloop dlooptot
 
       meter step -1 $FCLENGTH $FCLENGTH
       joblimfc
-
-      if( OCSUITENO eq 2 ) then
-         task extrafields ; trigger cpmodel==complete
-         task wm_sfc     ; trigger extrafields==complete
-         task wm_ua    ; trigger wm_sfc==complete
-         task saveoce   ; trigger wm_ua==complete
-         task savecp    ; trigger saveoce==complete
-      else
-         task saveoce   ; trigger cpmodel==complete
-         task savecp    ; trigger saveoce==complete
-      endif
+    task saveoce   ; trigger cpmodel==complete ; IOPED
+    task savecp    ; trigger saveoce==complete ; IOPED
 
   endfamily    # end of family fcgroupN
 
@@ -1168,18 +999,13 @@ define fc { # name nprt dloop dlooptot
   endif
   set archive_trigger "$archive_trigger )"
   loop fcgroup ( $fclist ) do
-   if ( OCSUITENO eq 2 ) then
-     set archive_trigger "$archive_trigger and  \
-          "$tlevel"../fcdate$dloop/$dlevel$fcgroup/wm_ua==complete"
-   else
-     set archive_trigger "$archive_trigger and  \
-          "$tlevel"../fcdate$dloop/$dlevel$fcgroup/cpmodel==complete"
-   endif
+    set archive_trigger "$archive_trigger and  \
+         "$tlevel"../fcdate$dloop/$dlevel$fcgroup/cpmodel==complete"
   endloop
   set archive_trigger "$archive_trigger )"
 
 
-    family archive
+    family archive ; IOPEF
 #      limit_mars
       echo "      "family archive
       trigger $archive_trigger
@@ -1192,40 +1018,15 @@ define fc { # name nprt dloop dlooptot
          trigger (./preparcoce == complete)
          event fdb
          label files ""
+
       task ocpl
          trigger arcfc:fdb==set or arcfc==complete 
          event fdb
          label files ""
-      if(LRMLP)then
-         task ocml
-            trigger ocpl:fdb==set or ocpl==complete
-            event fdb
-            label files ""
       task ocsfc
-            trigger ocml:fdb==set
-            event fdb
-            label files ""
-      else
-         task ocsfc
          trigger ocpl:fdb==set
          event fdb
          label files ""
-      endif
-      if( OCSUITENO eq 2 ) then
-         task wm_sfc_arc
-            trigger ocsfc==complete
-            event fdb
-            label files ""
-         task wm_ua_arc
-            trigger wm_sfc_arc==complete
-            event fdb
-            label files ""
-      endif
-      family icp  ; USEICP
-            trigger ./ocpl == complete
-            edit ARCHTYPE icp
-            task icp_arc ; event fdb
-      endfamily
     endfamily
 
 # End of family chunk, unless in multiyear suite
@@ -1253,9 +1054,29 @@ define fc { # name nprt dloop dlooptot
 #        limit_mars
 #        limit_ws
 
-        task nino_atmos    ; trigger mm_ua==complete
-        task nino_oc ; trigger nino_atmos==complete
+        task nino_atmos ; trigger mm_ua==complete
 #        limit_ws
+
+      endif
+      if( OCSUITENO eq 2 ) then
+        task wm_sfc     ; trigger ../${dlevel2}archive==complete
+#        limit_mars
+#        limit_ws
+
+        task wm_ua      ; trigger wm_sfc==complete
+#        limit_mars
+#        limit_ws
+
+
+        task ensm       ; trigger wm_ua==complete
+#        limit_mars
+#        limit_ws
+
+
+        task reord      ; trigger ensm==complete
+#        limit_mars
+#        limit_ws
+
 
       endif
 
@@ -1281,16 +1102,16 @@ define fc { # name nprt dloop dlooptot
       endif
 
       if( OCSUITENO eq 1 ) then
-        task tcyc ; trigger ../../${dlevel2}archive==complete
-           limit_ws
+       task tcyc ; trigger ../mm_ua==complete and ../../${dlevel2}archive==complete
+#          limit_ws
       endif
       if( OCSUITENO eq 2 ) then
-        task tcyc ; trigger ../../${dlevel2}archive==complete
-           limit_ws
+       task tcyc ; trigger ../wm_ua==complete and ../../${dlevel2}archive==complete
+#          limit_ws
       endif
 # No tropical cyclones for OCSUITENO=3 (multiyear)
 
-      task ocfcclean ; onsc  $LOGROOT
+      task ocfcclean ; onsc  $LOGROOT ; IOPEF
       if( OCSUITENO eq 3 ) then
         if( FCCHUNKTOT gt 1 ) then
           set chunkcheck "../../../../fcdate$dloop/chunk:FCCHUNK gt ../../../chunk:FCCHUNK"
@@ -1330,7 +1151,7 @@ define fc { # name nprt dloop dlooptot
   task ocflush
     trigger $flushtrig
 
-  task occlean
+  task occlean ; IOPEF
     trigger ocflush==complete
 
   task logfiles ; onlog
@@ -1356,6 +1177,7 @@ define make { # name
   set name $1
 
   family make
+    IOPED
     makecomplete
     case name
       in ( control ) do
@@ -1420,6 +1242,7 @@ define make { # name
     endfamily
 
     family make
+      IOPED
       makecomplete
       trigger ../make == complete
 
@@ -1443,15 +1266,12 @@ define make { # name
          trigger ./oclinks==complete
       task tools ; trigger datalinks==complete ; onws
         defstatus complete   #for rd only
-      task prepdata
-        trigger tools==complete
-      task mc_tools ; trigger prepdata==complete
   
       family couple
         trigger datalinks==complete
         if(!run_control_fc && !run_assim_fc)then defstatus complete ; endif
   
-        task ifs     ; trigger ../oclinks==complete
+        task ifs     ; trigger ../oclinks==complete ;IOPED
         task oasis
         task wamabs  ; QDEFAULT ; WAVEOK
       endfamily
@@ -1459,7 +1279,6 @@ define make { # name
       family const
         if(!run_control_fc && !run_assim_fc)then defstatus complete ; endif
         task wconst ; trigger ../couple/wamabs==complete ; WAVEOK
-          edit MEM $MEM_BIG_SERIAL
       endfamily
       task logfiles ; onlog
         trigger ocsetup==complete and oclinks==complete and tools==complete and couple==complete and \
@@ -1500,7 +1319,6 @@ define make { # name
   
               an       control $num 
               ansave   control $num 
-
             endif
             if(run_control_of) then
               echo "in run_control_of"
@@ -1522,24 +1340,9 @@ define make { # name
           echo "oooooooooooooooooooooooooooooo"
         endloop
 
-      if(run_control_an) then
-        if ( MEMBERSTATE ) then
-          echo "nothing to do"
-        else
-          clim      control
-        endif
-      endif
-      if (run_control_fc) then
-        echo clim_fc maybe
-        if ( MEMBERSTATE ) then
-         echo "nothing to do"
-        else
-         echo clim_fc control $FCDLOOP_TOTAL
-         for dloopnum 1 $FCDLOOP_TOTAL do
-           clim_fc      control $dloopnum $FCDLOOP_TOTAL
-         endfor
-        endif
-      endif
+#      if(run_control_an) then
+#       plotan    control
+#      endif
  
       endfamily
 
@@ -1556,8 +1359,6 @@ define make { # name
         trigger make==complete
         echo family assim
         edit FSFAMILY assim
-        edit RUNHINDCAST $RUNHINDCAST
-        edit HC_REFDATE $HC_REFDATE
         make assim
   
         loop num  ( $ANLIST ) do
@@ -1575,7 +1376,6 @@ define make { # name
   
               an   assim $num 
               ansave   assim $num 
-
             endif
             if(run_assim_of) then
               echo "in run_assim_of"
@@ -1597,30 +1397,15 @@ define make { # name
       echo "ooooooooooooooooooooooo"
         endloop
 
-     if(run_assim_an) then
-       if ( MEMBERSTATE ) then
-         echo "nothing to do"
-       else
-         clim assim
-       endif
-     endif
-     if (run_assim_fc) then
-        if ( MEMBERSTATE ) then
-         echo "nothing to do"
-        else
-         echo clim_fc assim $FCDLOOP_TOTAL
-         for dloopnum 1 $FCDLOOP_TOTAL do
-           clim_fc      assim $dloopnum $FCDLOOP_TOTAL
-         endfor
-        endif
-      endif
-      endfamily
-
-      endif  
       echo "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++"
       echo " the main suit has been played "
       echo "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++"
+#     if(run_assim_an) then
+#       plotan assim
+#     endif
+      endfamily
 
+      endif  
   #
   # diagnostics: it assumes that only plots for family assim are produced
   #

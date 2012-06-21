@@ -373,7 +373,9 @@ subset : do jscan=1,nbscan
   enddo
 
   kobs = kobs +1
-  CLSID(kobs) = "     0"//trim(csatid)  ! 71:MSG1 - 72:MSG2
+
+  CLSID(kobs)(1:6) = "     0"               ! 71:MSG1 - 72:MSG2
+  CLSID(kobs)(7:8) = trim(adjustl(csatid))  ! 71:MSG1 - 72:MSG2
 
   ZENT(kobs,NCIOTP) = 7               ! Observation type (SATEM)
   ZENT(kobs,NCIRFL) = 11111

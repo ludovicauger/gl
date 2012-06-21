@@ -21,11 +21,10 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 200
+# QSUB -lM 200Mb 
 
 cd $TMPDIR
 
-
-%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -35,15 +34,11 @@ cd $TMPDIR
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
-%include <create_odbglue>
-_eof_create_odbglue
-
 cat  >$TMPDIR/mkabs_satrad    <<\_eof_mkabs_satrad
 %include <mkabs_satrad>
 _eof_mkabs_satrad
 
-chmod u+x $TMPDIR/*
+chmod u+x $TMPDIR/mkabs_satrad
 
 
 #========================================================================
@@ -53,4 +48,3 @@ chmod u+x $TMPDIR/*
 mkabs_satrad
 
 %include <endt.h>
-%include <step2.h>

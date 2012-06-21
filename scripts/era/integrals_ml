@@ -1,5 +1,5 @@
 :
-#integrals_ml                version:  20020920
+#integrals_ml                version:  20010917
 set  -euxv
 
 #=======================================================================
@@ -26,9 +26,9 @@ export PPDIR=/var/tmp/mars/ppdir/sgimips6
 #=======================================================================
 #   Determine year, month and experiment
 #=======================================================================
-eomdate=$( newdate  $BASETIME  -24 )
-  YYYY=$( substring  $eomdate  1  4 )
-    MM=$( substring  $eomdate  5  6 )
+
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
 
 #======================================================================
 #   Some directories and environment variables

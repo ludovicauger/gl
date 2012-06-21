@@ -1,109 +1,92 @@
 :
-#wave_setup    version:  20100525
+#wave_setup    version:  20030611
 set -exuv
 #======================================================================
-#
-#     Script wave_setup
-#     -----------------
-#
+#                                                               
+#     Script wave_setup                                         
+#     -----------------                                         
+#                                                               
 #     Purpose     : Setup of the wave model grid and input files
-#     -------
-#
-#     Usage       : wave_setup
-#     -----
-#
-#     Parameters  : None
-#     ----------
-#
-#  PETER JANSSEN     KNMI/ECMWF       FEB  1992
-#  PETER JANSSEN     ECMWF            FEB  1997
-#  Bjorn Hansen      ECMWF            May  1997
-#  Bjorn Hansen      ECMWF            July 1997
+#     -------                                                   
+#                                                               
+#     Usage       : wave_setup                                  
+#     -----                                                     
+#                                                               
+#     Parameters  : None                                        
+#     ----------                                                
+#                                                               
+#  PETER JANSSEN     KNMI/ECMWF       FEB  1992                
+#  PETER JANSSEN     ECMWF            FEB  1997                
+#  Bjorn Hansen      ECMWF            May  1997                
+#  Bjorn Hansen      ECMWF            July 1997                
 #  Jean  Bidlot      ECMWF            August 1997
 #  Jean  Bidlot      ECMWF            November 1997
-#  Jean  Bidlot      ECMWF            February : use namelist
+#  Jean  Bidlot      ECMWF            February : use namelist 
 #  Saleh Abdalla     ECMWF            Nov 2001: LGUST & LADEN ADDED
-#
+#                                                              
 #======================================================================
 
 set +v
 pwd
-
-%include <wave_find_stream>
-typeset -fx wave_find_stream
-
-%include <wave_setgflag>
-typeset -fx wave_setgflag
-
-%include <wave_set_tstep>
-typeset -fx wave_set_tstep
-
 
 #======================================================================
 #   1.  Define local variables
 #======================================================================
 
 LOCEAN=${LOCEAN:=false}
-# variable controlling the introduction of the new levtype for the waves 
-wamnewlvtp=${WAMNEWLVTP:=false}
 
-# get the wave model stream and the grib table number
-run_stream=${STREAM:=da}
-wave_find_stream $run_stream
-if [[ $wamnewlvtp = true ]] ; then
-  wamstream=$run_stream
-else
-  wamstream=$wamstream
+if [[ $LOCEAN = true ]] ; then
+  if [[ $OCSUITE = "monthly" ]] ; then
+    WAMSTREAM=1095
+  fi
 fi
-nlocgrb=$nlocgrb
-
-
-# reference date for monthly forecast hindcast
-irefdate=${HC_REFDATE:=0}
 
 xidw=$EXPVER
 
 typeset -Z7 ppfreq=$PPFRQ
-clotsu=H
 
-# get ensemble parameters
-if [[ $FSFAMILY = @("/assim"|"/control"|"/longrange") ]] ; then
-  nsysnb=$OCSYSTEM
-  nmetnb=$OCMETHOD
-  typeset -Z3 nensfnb=$OCFCPERT
-  if [[ $nlocgrb = 23 ]] ; then
-     typeset -Z3 ntotens=$OCFCTOTAL
-  else
-     typeset -Z3 ntotens=0
-  fi
-elif [ $FSFAMILY = @("/mc"|"/refc") ] ; then
+if [ $FSFAMILY = "/mc" ] ; then
+  # get ensemble parameters
   typeset -Z3 nensfnb=$EPSMEMBER
   typeset -Z3 ntotens=$EPSMEMBERS
-  nsysnb=-1
-  nmetnb=-1
 else
   typeset -Z3 nensfnb=0
   typeset -Z3 ntotens=0
-  nsysnb=-1
-  nmetnb=-1
 fi
-
 
 ls -asl
 
-rm -f wam_namelist wam_grid_tables_* wam_subgrid
-rm -f sfcwindin cdwavein uwavein specwavein
+# remove fort's from previous runs 
+
+rm -f fort.26 fort.27 fort.29 fort.31
+rm -f sfctempin sfcwindin cdwavein uwavein specwavein
+
 
 #======================================================================
 #
-#   3.  Create input namelist file for coupled run.
+#   2.  Link sstdata file.
 #
 #======================================================================
+
+ln -s ${ADIR}/SSTDATA${BASETIME} sfctempin 
+
+#======================================================================
+#
+#   3.  Create WAMINPUT file for coupled run.
+#
+#======================================================================
+%include <wave_setgflag>
+typeset -fx wave_setgflag
+
 iassi=0
-begindate=${BASETIME}0000
-enddate=00000000000000
-cdatef=${BASETIME}0000
-cdater=00000000000000
+idelpro=900
+idelwi=$idelpro
+idelwo=$idelpro
+idelt=900
+begindate=${BASETIME}00
+enddate=000000000000
+cdatef=${BASETIME}00
+cdater=000000000000
 lwcou=T
 lfdbioout=T
 itest=0
@@ -119,33 +102,12 @@ storage_path=$WDIR
 lgust=T
 laden=T
 
-llwswave=F
-llwdwave=F
-
-llsource=T
-
-laqua=${LAQUA:=false}
-if [[ $laqua = true ]] ; then
-  lnsestart=T
-else
-  lnsestart=F
-fi
-
 # number of chunks for the grid point index or number of threads if openMP
 nwam_blks=32
 
 # model decomposition
 ll1d=F
 
-# flag to use IFS grib header information (on in coupled runs)
-lgrhdifs=F
-
-# new levtype flag
-if [[ $wamnewlvtp = true ]] ; then
-  lnewlvtp=T
-else
-  lnewlvtp=F
-fi
 
 param=${WAMFCPARAM}
 typeset -i iflg
@@ -158,18 +120,37 @@ do
 done
 set -x
 
-if [[ $nlocgrb = 18 ]] ; then
+if [[ $FSFAMILY = @("/assim"|"/control") ]] ; then
+  nsysnb=$OCSYSTEM
+  nmetnb=$OCMETHOD
+  typeset -Z3 nensfnb=$OCFCPERT
+  if [[ $OCFCPERT -eq 0 && $OCEPS = "yes" ]] ; then
+   typeset -Z3 ntotens=1
+  else
+   typeset -Z3 ntotens=0
+  fi
+else
+  nsysnb=-1
+  nmetnb=-1
+fi
+
+manncep=0
+manmfr=0
+mandwd=0
+manukm=0
+inimacons=0
+nlocgrb=1
+oc_stream=${OC_STREAM:=none}
+if [[ $oc_stream = 'seas' || $oc_stream = 'mofc' ]] ; then
+  nlocgrb=15
+fi
+if [[ "$STREAM" = "MAED" || "$STREAM" = "MAWV" ]] ; then
   manncep=$MANNCEP
   manmfr=$MANMFR
   mandwd=$MANDWD
   manukm=$MANUKM
   inimacons=$INIMACONS
-else
-  manncep=0
-  manmfr=0
-  mandwd=0
-  manukm=0
-  inimacons=0
+  nlocgrb=18
 fi
 
 #
@@ -177,78 +158,45 @@ fi
 #
 
 idelres=6
-if [[ $CLASS = od && $STREAM != @(MMSF|SEAS|MNFC|MNFH|MOFC) ]] ; then
+if [[ $CLASS = od && $STREAM != SEAS && $STREAM != MOFC ]] ; then
   cdates=$(newdate $BASETIME 120)
-  cdates=${cdates}0000
+  cdates=${cdates}00
   irest=1
 else
   idelres=240
-  cdates=00000000000000
+  cdates=000000000000
   irest=0
 fi
 cfdbsf=$FDB_ROOT
 cfdb2dsp=$FDB_ROOT
 
-lecurr=${LECURR:=false}
-
-
-wave_set_tstep $WAMRESOL $lecurr
-
-ishallow=$ishallow
-idelpro=$idelpro
-idelt=$idelt
-licerun=$licerun
-irefra=$irefra
-
-laqua=${LAQUA:=false}
-if [[ $laqua = true ]] ; then
-# no sea ice on aqua planet and deep water
-  licerun=F
-  ishallow=1
+if [[ $WAMRESOL = global36 ]] ; then
+    ishallow=0
+elif [[ $WAMRESOL = global50 ]] ; then
+    ishallow=0
+elif [[ $WAMRESOL = global100 ]] ; then
+    ishallow=0
+elif [[ $WAMRESOL = global150 ]] ; then
+    ishallow=1
+elif [[ $WAMRESOL = global300 ]] ; then
+    ishallow=1
+elif [[ $WAMRESOL = global511 ]] ; then
+    ishallow=0
+else
+    print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+    print - "$0: ERROR -  EXIT"
+    exit
 fi
 
-if (( TSTEP %% idelt != 0 )) ; then          # double percent to pass through SMS
-  echo "Wave model timestep needs adjusting"
-  (( nwtstep = TSTEP/idelt + 1 ))
-  (( idelt = TSTEP/nwtstep ))
-  if (( idelt * nwtstep != TSTEP )) ; then
-    echo "Problem in setting wave model timestep"
-    exit 1
-  fi
-  idelpro=$idelt
-  echo "New wave timestep is " $idelt
-fi
 
-cdatecura=$begindate
-idelcur=0
-
-lfdb=T
-fflag[17]=F,
-pflag[1]=F,
-pflag[3]=F,
-pflag[6]=F,
-pflag[7]=F,
-pflag[8]=F,
-pflag[10]=F,
-pflag[25]=F,
-swampwind=18.45
-swampwind2=0.
-dtnewwind=0.
-lturn90=F
-
-idelwi=$idelpro
-idelwo=$idelpro
-
-
-namelist_file=wam_namelist_coupled_${nensfnb}
-cat > ${WDIR}/${namelist_file} <<EOF
+cat > ${ADIR}/WAMINPUT_CPLD_${nensfnb} <<EOF
 %include <wam_input>
 EOF
 
-chmod g+w ${WDIR}/${namelist_file} || true
-chgrp ifs ${WDIR}/${namelist_file} || true
+chmod g+w ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
+chgrp ifs ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
 
-ln -s  ${WDIR}/${namelist_file} wam_namelist 
+ln -s  ${ADIR}/WAMINPUT_CPLD_${nensfnb} fort.26
 
 #======================================================================
 #
@@ -256,7 +204,7 @@ ln -s  ${WDIR}/${namelist_file} wam_namelist
 #
 #======================================================================
 
-ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables
+ln -s $DATA/$WAMRESOL/gridglou fort.29
 
 #======================================================================
 #
@@ -264,10 +212,7 @@ ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables
 #
 #======================================================================
 
-for ip in 0 1 2
-do
-  ln -s $DATA/$WAMRESOL/wam_subgrid_${ip}_${WAMNFRE}_${WAMNANG} wam_subgrid_${ip} 
-done
+ln -s $DATA/$WAMRESOL/ubufglou fort.31
 
 #======================================================================
 #
@@ -275,16 +220,14 @@ done
 #
 #======================================================================
 
-for file in sfcwindin cdwavein specwavein
-do
-  rm -f $file
-  ln -s ${WDIR}/wam_${file} ${file}
-done
-file=uwavein
-rm -f $file
-if [[ -r $WDIR/wam_${file} ]] ; then
-  ln -s ${WDIR}/wam_${file} ${file}
+ln -s ${WDIR}/SGS${BASETIME} specwavein
+ln -s ${ADIR}/CD${BASETIME} cdwavein
+
+if [[ -r $ADIR/UWAVE${BASETIME} ]] ; then
+  ln -s $ADIR/UWAVE${BASETIME} uwavein
 fi
+
+ln -s $ADIR/WIND${BASETIME} sfcwindin
 
 #======================================================================
 #

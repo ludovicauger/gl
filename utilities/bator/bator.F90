@@ -220,9 +220,9 @@ if (nproc > 1) then
   else
     call MPL_SEND(INBOBS,kdest=1,ktag=211)
   endif
-endif
-if ((myproc ==1 ).and.(nbobstot <= 0)) then
-  write(NULOUT,805) ; STOP
+  if ((myproc ==1 ).and.(nbobstot <= 0)) then
+    write(NULOUT,802) ; STOP
+  endif
 endif
 
 if (INBOBS > 0) then

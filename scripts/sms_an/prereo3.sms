@@ -24,9 +24,10 @@ METAPS
 
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
 # QSUB -lT 1600
 # QSUB -lt 1590
+# QSUB -lM 1024Mb 
+# QSUB -lPv 1
 
 %include <step1.h>
 
@@ -49,10 +50,6 @@ _eof_prereo3
 cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
-
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
-%include <gems_setup>
-_eof_gems_setup
 
 chmod u+x $TMPDIR/*
 

@@ -1,5 +1,5 @@
 :
-#ifstraj              version:  20100518
+#ifstraj              version:  20040826
 set  -euxv
 
 #=======================================================================
@@ -10,31 +10,26 @@ set  -euxv
 #     Purpose     : Run trajectory
 #     -------
 #
-#     Usage       : ifstraj  -u uptraj [-s step] [-r rerun]
+#     Usage       : ifstraj  -u uptraj [-s step]
 #     -----
 #
 #     Parameters  : -u uptraj  - trajectory update number
 #     ----------    -s step    - step (in hours - LATE4DSTART only)
-#                   -r rerun   - rerun screening for VarBC coldstart (option2)
 #
 #=======================================================================
 set  +v
-
-%include <var_include>
 
 USAGE="$0 -u uptraj [-s late4dstep]"
 
 errflg=0
 uptraj=
 late4dstep=999
-rerun=false
 
-while getopts u:s:r: option
+while getopts u:s: option
 do
   case $option in
     u) uptraj=$OPTARG;;
     s) late4dstep=$OPTARG;;
-    r) rerun=$OPTARG;;
    \?) errflg=1;;
   esac
 done
@@ -61,41 +56,6 @@ if [[ $uptraj -eq 999 && $late4dstep -eq 999 ]] ; then
 fi
 
 #=======================================================================
-#   Settings for ADM-Aeolus (DWL HLoS) processing
-#=======================================================================
-
-laeolus_l2bp=".false."
-laeolus_amd=".false."
-if [[ $uptraj -eq 0 ]]; then
-  laeolus_l2bp=".$LAEOLUS."
-  laeolus_amd=".true."
-fi
-
-#=======================================================================
-#   Adjust time step for new linearized moist physics if needed
-#=======================================================================
-
-tstep=$TSTEP
-if [[ $LNMPHYS = true ]]; then
-  tstep_new=$tstep
-  i=0
-  while [[ $i -le $MXUP_TRAJ ]] ; do
-    if [[ $i -lt $MXUP_TRAJ ]] ; then
-      eval tstep_tmp='$'TSTEP_INC_$i
-    else
-      eval tstep_tmp='$'TSTEP_INC_$((MXUP_TRAJ - 1))
-    fi
-    if [[ $(( tstep_tmp %% TSTEP )) -ne 0 ]]; then
-      tstep_new=$(( tstep_tmp / ( 1 + tstep_tmp / TSTEP ) ))
-    fi 
-    if [[ $tstep_new -lt $tstep ]]; then
-      tstep=$tstep_new
-    fi
-    i=$((i + 1))
-  done
-fi
-
-#=======================================================================
 #   Define dates for thinning changes
 #=======================================================================
 
@@ -108,66 +68,49 @@ date_80km_WVcloud_AMV=2002121000
 date_ers2_cmod5=2003082118
 
 #=======================================================================
-#   Model errors
+# Architecture-dependent parameters
 #=======================================================================
 
-if [[ $LWEAK4DVAR = true  && $LEDFAMILY != true && \
-      $STREAM != SCDA     &&  $NSUBWIN4D -le 0 ]] ; then
-  if [[ $uptraj -eq 0 ]] ; then
-    if [[ $LFGMODERR = true ]] ; then
-      LMODERR=true
-    else
-      LMODERR=false
-    fi
-  elif [[ $uptraj -le $MXUP_TRAJ ]] ; then
-    LMODERR=true
-  else    # late4dstart
-    LMODERR=false
-  fi
-else
-  LMODERR=false
-fi
-
-if [[ $NSUBWIN4D -gt 0 ]] ; then
-  bgdir=$WDIR/..
-else
-  bgdir=$WDIR
-fi
+nprtrw=$NPROCA
+nprtrv=$NPROCB
 
 #=======================================================================
 #   Except on first trajectory, go from low to high resolution.
 #   Interpolation is done by the IFS using spint method in suspecg.
 #=======================================================================
 
-LRDINC=${LINITCV}
-typeset -RZ2 cuptra=$uptraj
-typeset -RZ2 um1
-
-typeset  -RZ2  hh
+typeset  -RZ2  um1
 if [[ $uptraj -gt 0 && $uptraj -le $MXUP_TRAJ ]] ; then
+  
   # save low-res grib analysis at initial time and give it to IFS.
   um1=$(( uptraj - 1 ))
-  hh=0
+  if [[ $IFSMODE = 4d_* ]] ; then
+    cnmexp=$EXPVER
+  else
+    cnmexp=VA$um1
+  fi
+
+  rm -f $WDIR/spinlr${um1}
+  cp MI${cnmexp}999+000000 $WDIR/spinlr${um1}
+  if [[ $LARCHINCR = true ]] ; then
+    makedb  -t 4i  -v $EXPVER  -c $CLASS  MI${cnmexp}999+000000
+  fi
 
   rm -f ICMSH${EXPVER}ANIN
   rm -f ICMGG${EXPVER}ANIUA
-  if [[ $LRDINC = true ]] ; then
-    ln -s $WDIR/spinlr${um1} ICMSH${EXPVER}ANIN
-    [[ $LGPINNER = true ]] && \
-     ln -s $WDIR/gginlr${um1} ICMGG${EXPVER}ANIUA
-  fi
+  ln -s $WDIR/spinlr${um1} ICMSH${EXPVER}ANIN
 
 elif [[ $uptraj -eq 999 ]] ; then
-# Always read an increment in mode 999
-  [[ $LINITCV = true || $LWEAK4DVAR = true ]] && LRDINC="true"
 
-  # save low-res grib analysis at initial time and give it to IFS.
+  # save low-res grib analysis at restart time and give it to IFS.
   um1=$(( MXUP_TRAJ - 1 ))
-  hh=$late4dstep
-  rm -f ICMSH${EXPVER}ANIN ICMGG${EXPVER}ANIUA
-  ln -s $WDIR/spinlr${um1}_$hh ICMSH${EXPVER}ANIN
-  [[ $LGPINNER = true ]] && \
-   ln -s $WDIR/gginlr${um1}_$hh ICMGG${EXPVER}ANIUA
+  typeset  -RZ2 hh=$late4dstep
+  rm -f $WDIR/spinlr${um1}late4dstart
+  cp MI${EXPVER}999+00${hh}00 $WDIR/spinlr${um1}late4dstart
+
+  rm -f ICMSH${EXPVER}ANIN
+  rm -f ICMGG${EXPVER}ANIUA
+  ln -s $WDIR/spinlr${um1}late4dstart ICMSH${EXPVER}ANIN
 
 fi
 
@@ -176,31 +119,46 @@ fi
 #=======================================================================
 
 rm  -f  ICMSH${EXPVER}INIT  ICMGG${EXPVER}INIT  ICMGG${EXPVER}INIUA
-rm  -f  ICMSH${EXPVER}BGHR  ICMGG${EXPVER}BGHR  ICMGG${EXPVER}BGHRUA
 if [[ $uptraj -eq ${MXUP_TRAJ} && $IFSMODE = 3d_fgat ]] ; then
   ln  -s $WDIR/reftrajshml_fgat   ICMSH${EXPVER}INIT
   ln  -s $WDIR/reftrajggsfc_fgat  ICMGG${EXPVER}INIT
   ln  -s $WDIR/reftrajggml_fgat   ICMGG${EXPVER}INIUA
-  ln  -s $WDIR/reftrajshml_fgat   ICMSH${EXPVER}BGHR
-  ln  -s $WDIR/reftrajggsfc_fgat  ICMGG${EXPVER}BGHR
-  ln  -s $WDIR/reftrajggml_fgat   ICMGG${EXPVER}BGHRUA
-elif [[ $uptraj -le 1 ]] || \
-     [[ $uptraj -le $MXUP_TRAJ && $LMODERR = true && $NTYPE_MODERR = 4 ]] ; then
-  # fetch the initial (4v trajectory == background) and background
-  ln  -s $WDIR/reftrajshml       ICMSH${EXPVER}INIT
-  ln  -s $WDIR/reftrajggsfc      ICMGG${EXPVER}INIT
-  ln  -s $WDIR/reftrajggml       ICMGG${EXPVER}INIUA
-  ln  -s $WDIR/reftrajshml       ICMSH${EXPVER}BGHR
-  ln  -s $WDIR/reftrajggsfc      ICMGG${EXPVER}BGHR
-  ln  -s $WDIR/reftrajggml       ICMGG${EXPVER}BGHRUA
+elif [[ $uptraj -le 1 ]] ; then
+  # the 1st trajectory run starts from the background.
+  # the 2nd starts from the background and adds an increment to it.
+  ln  -s $WDIR/reftrajshml   ICMSH${EXPVER}INIT
+  ln  -s $WDIR/reftrajggsfc  ICMGG${EXPVER}INIT
+  ln  -s $WDIR/reftrajggml   ICMGG${EXPVER}INIUA
 else
-  # fetch the previous 4v trajectory and the background
-  ln  -s $WDIR/traj4v_shml_${um1}_${hh}   ICMSH${EXPVER}INIT
-  ln  -s $WDIR/traj4v_ggsfc_${um1}_${hh}  ICMGG${EXPVER}INIT
-  ln  -s $WDIR/traj4v_ggml_${um1}_${hh}   ICMGG${EXPVER}INIUA
-  ln  -s $WDIR/traj4v_shml_00_${hh}       ICMSH${EXPVER}BGHR
-  ln  -s $WDIR/traj4v_ggsfc_00_${hh}      ICMGG${EXPVER}BGHR
-  ln  -s $WDIR/traj4v_ggml_00_${hh}       ICMGG${EXPVER}BGHRUA
+  # from the 3rd update onwards, fetch the previous 4v trajectory,
+  # the IFS will add an increment to it.
+  if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]] && \
+     [[ $FSFAMILY != "/sv" || $HESSTYPE = 4d ]] ; then
+    startdate=$(newdate  $BASETIME  -$WINDOW_OFFSET_4D)
+    date=`echo $startdate | cut -c1-8`
+    hour=`echo $startdate | cut -c9-10`
+    step=0
+    [[ $uptraj -eq 999 ]] && step=$late4dstep
+    type=4v
+  else
+    date=`echo $BASETIME | cut -c1-8`
+    hour=`echo $BASETIME | cut -c9-10`
+    type=an
+    step=0
+  fi
+  if [[ $LOZONE = true ]] ; then
+    o3type="both"
+  else
+    o3type="none"
+  fi
+  if [[ $ARCH = ibm_power4 ]] ; then
+    gptosp4=true
+  else
+    gptosp4=false
+  fi
+  getgrb  -t $type  -d $date  -h $hour  -p $step        \
+          -s ICMSH${EXPVER}INIT  -g ICMGG${EXPVER}INIT  \
+          -u ICMGG${EXPVER}INIUA -o ${o3type} -a $gptosp4
 fi
 
 if [[ $uptraj -lt $MXUP_TRAJ ]] ; then
@@ -208,83 +166,6 @@ if [[ $uptraj -lt $MXUP_TRAJ ]] ; then
   itra=$uptraj
   [[ -d TRAJHR${itra} ]] && rm -rf TRAJHR${itra}
   mkdir TRAJHR${itra}
-fi
-
-#=======================================================================
-#   Setup GEMS script and namelist variables
-#=======================================================================
-
-. gems_setup
-
-if [[ $LAERO = true ]] ; then
-  naerosfc=${naerosfc}
-  aerosfc=${aero_sfc_nam}
-  naerosfcextra=0
-  aerosfcextra=""
-  naeroml_extra=${naeroml_extra}
-  aeroml_extra=${aeroml_extra_nam}
-  nuvml_extra=${nuvml_extra}
-  uvml_extra=${uvml_extra_nam}
-else 
-  naerosfc=0
-  aerosfc=""
-  aero=""
-  naerosfcextra=0
-  aerosfcextra=""
-  naeroml_extra=0
-  aeroml_extra=""
-  nuvml_extra=0
-  uvml_extra=""
-fi
-
-
-
-#=======================================================================
-#   Input CO2 Flux data
-#=======================================================================
-
-if [[ $lco2diu = true ]] ; then
-  rm  -f  CO2CLIM${EXPVER}INIT
-  ln -s $WDIR/CO2CLIM${EXPVER}INIT_$RESOL CO2CLIM${EXPVER}INIT
-fi
-
-#==================================================================
-# During the first trajectory run the background state is written out in a similar
-# format to the trajectories. This is done for all subsequent inner loop resolutions.
-#==================================================================
-
-if [[ $uptraj -eq 0 ]] ; then
-  rm -rf TRAJBG??
-  typeset -RZ2 uptr2
-  uptr2=0
-  while [[ $uptr2 -lt $MXUP_TRAJ ]] ; do
-    mkdir TRAJBG${uptr2}
-    uptr2=$((uptr2 + 1))
-  done
-fi
-
-#=======================================================================
-#   Initialise variational bias correction file
-#=======================================================================
-
-# This is to allow cold start of VarBC but it is dangerous if a file is lost...
-if [[ $LVARBC = true ]] ; then
-  rm -f VARBC.cycle
-  if [[ $uptraj -eq 0 ]] ; then
-    [[ -f $bgdir/VARBC.cycle.prev ]] && cp $bgdir/VARBC.cycle.prev VARBC.cycle
-  elif [[ $uptraj -gt 0 && $uptraj -le $MXUP_TRAJ ]] ; then
-    cp $bgdir/VARBC.cycle_min_$(( uptraj - 1 )) VARBC.cycle
-  fi
-fi
-
-#=======================================================================
-#   Unpack emissivity atlas from previous cycle into work directory
-#=======================================================================
-
-if [[ $LEMISKF = true && $uptraj -eq 0 ]] ; then
-  rm -f emiskf.cycle.tar
-  rm -rf emiskf.cycle
-  [[ -f $bgdir/emiskf.cycle.prev.tar ]] && tar -x -f $bgdir/emiskf.cycle.prev.tar
 fi
 
 #=======================================================================
@@ -297,47 +178,27 @@ ln  -s $WDIR/errgrib errgrib
 #=======================================================================
 #   Model errors
 #=======================================================================
-nperiod_4dvar=""
-l_not_first=""
+
 if [[ $LMODERR = true ]] ; then
-  if [[ $NTYPE_MODERR = 5 ]] ; then
-    nperiod_4dvar="NPERIOD_4DVAR=$PERIOD_4D"
-    if [[ $BASETIME -eq $INITIME ]] ; then
-      l_not_first="L_WARM_START_MODERR=.FALSE.,"
-    fi
-  fi
   if [[ $uptraj -eq 0 ]] ; then
-    if [[ $NTYPE_MODERR = @(2|3) ]] ; then
-      typeset -RZ2 comp=1
-      while [[ $comp -le $NDIM_MODERR ]] ; do
-        rm -f spmoderrfg${cuptra}${comp}
-        ln -s $WDIR/spmoderr_bg_${comp} spmoderrfg${cuptra}${comp}
-        comp=$((comp + 1))
-      done
+    rm -f spmoderror
+    if [[ -f $OLDWDIR/spmoderror ]] ; then
+      ln -s $OLDWDIR/spmoderror spmoderror
+      eval res_err='$'RESOLINC_$MXUP_TRAJ
+    else
+      eval res_err=0
     fi
-    if [[ $NTYPE_MODERR = 5 ]] ; then
-      typeset -RZ2 comp=1
-      while [[ $comp -le $NCOMP_MODERR ]] ; do
-        rm -f spmoderr_bg_ini_${comp} spmoderrfg99${comp}
-        ln -s $WDIR/spmoderr_bg_ini_${comp} spmoderr_bg_ini_${comp}
-        ln -s $WDIR/spmoderr_bg_${comp} spmoderrfg99${comp}
-        comp=$((comp + 1))
-      done
-    fi
-  elif [[ $uptraj -le $MXUP_TRAJ ]] ; then
-    typeset -RZ2 comp=1
-    while [[ $comp -le $NDIM_MODERR ]] ; do
-      if [[ $NTYPE_MODERR = @(1|5) ]] ; then
-        rm -f spmoderrfg${um1}${comp} spmoderrin${um1}${comp} spmoderrfg${cuptra}${comp}
-        ln -s $WDIR/spmoderrfg${um1}${comp} spmoderrfg${um1}${comp}
-        ln -s $WDIR/spmoderrin${um1}${comp} spmoderrin${um1}${comp}
-      else
-        rm -f spmoderrfg${cuptra}${comp}
-        ln -s $WDIR/spmoderrin${um1}${comp} spmoderrfg${cuptra}${comp}
-      fi
-      comp=$((comp + 1))
-    done
+    lmoderr="LMODERR=.true.,"
+  elif [[ $uptraj -gt 0 && $uptraj -le $MXUP_TRAJ ]] ; then
+    eval res_err='$'RESOLINC_$(($uptraj - 1))
+    lmoderr="LMODERR=.true.,"
+  else
+    res_err=0
+    lmoderr="LMODERR=.false.,"
   fi
+else
+  res_err=0
+  lmoderr="LMODERR=.false.,"
 fi
 
 #=======================================================================
@@ -347,21 +208,20 @@ l3dvarmkodb=.false.
 n4dminmkodb=0
 ntbmarmkodb=0
 ntfmarmkodb=0
+if [[ "${MKCMARPL}" = "true" ]] ; then
 #-- Reset l3dvarmkodb and n4dminmkodb
-if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
-   [[ $IFSMODE = 4d_skf && $FSFAMILY = "/sv" && $HESSTYPE != 4d ]] ; then
-  l3dvarmkodb=.true.
-  mhalf_period=$(( PERIOD * 30 ))
-  ntbmarmkodb=$(( 1 - mhalf_period ))
-  ntfmarmkodb=${mhalf_period}
-else
-  if [[ $NSUBWIN4D -gt 0 ]] ; then
-    n4dminmkodb=$(( NSUBWIN4D * WINDOW_LENGTH_4D * 60 ))
+  if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
+     [[ $IFSMODE = 4d_skf && $FSFAMILY = "/sv" && $HESSTYPE != 4d ]] ; then
+    l3dvarmkodb=.true.
+    mhalf_period=$(( PERIOD * 30 ))
+    ntbmarmkodb=$(( 1 - mhalf_period ))
+    ntfmarmkodb=${mhalf_period}
   else
-  n4dminmkodb=$(( WINDOW_LENGTH_4D * 60 ))
+#   n4dminmkodb=$(( PERIOD_4D * 60 ))
+    n4dminmkodb=$(( WINDOW_LENGTH_4D * 60 ))
+    ntfmarmkodb=$(( (WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)*60 ))
+    ntbmarmkodb=$(( ntfmarmkodb - PERIOD_4D*60 ))
   fi
-  ntfmarmkodb=$(( (WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)*60 ))
-  ntbmarmkodb=$(( ntfmarmkodb - n4dminmkodb ))
 fi
 
 #=======================================================================
@@ -386,7 +246,7 @@ export ODB_SRCPATH_$dbname=$dbdir
 if [[ $dbname = ECMA ]] ; then
   export ODB_DATAPATH_ECMA=$dbdir
   #-- Activate poolmasking for faster SQL/data scans
-  export ODB_POOLMASKING=${ODB_POOLMASKING:=0}
+  [[ $MKCMARPL = true ]] && ODB_IGNORE_POOLMASKING=0 
 else
   export ODB_DATAPATH_CCMA=$dbdir
 fi
@@ -395,14 +255,21 @@ if [[ $uptraj = 0 ]] ; then
   ifsmode=`echo $IFSMODE | cut -c1-2`
   if [[ "$ifsmode" = "4d" || $IFSMODE = 3d_fgat  ]] ; then
     tslotmin=$(( $TSLOTSEC / 60 ))
-    n4dmin=$n4dminmkodb
+    n4dmin=$(( PERIOD_4D * 60 ))
     tslots=$(( n4dmin / tslotmin + 1 ))
   else
     tslots=1
   fi
 
-  right_margin=$ntfmarmkodb
-  left_margin=$ntbmarmkodb
+  mhalf_period=$(( PERIOD * 30 ))
+  if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
+     [[ $IFSMODE = 4d_skf && $FSFAMILY = "/sv" && $HESSTYPE != 4d ]] ; then
+    left_margin=$(( 1 - mhalf_period ))
+    right_margin=${mhalf_period}
+  else
+    right_margin=$(( 60*(WINDOW_LENGTH_4D - WINDOW_OFFSET_4D) ))
+    left_margin=$(( right_margin - 60*PERIOD_4D ))
+  fi
 
   export ODB_CCMA_TSLOTS=$tslots
   export ODB_CCMA_LEFT_MARGIN=$left_margin
@@ -411,46 +278,14 @@ fi
 
 if [[ $uptraj = 0 && $ODB_CCMA_CREATE_DIRECT -eq 1 ]] ; then
 #-- For CCMA-database creation directly from within the Screening-job
-  current_pwd=`pwd`
-  ccma_dbdir=$WDIR/CCMA.obs
-  [[ -d $ccma_dbdir ]] || mkdir -p $ccma_dbdir
-  export ODB_SRCPATH_CCMA=$ccma_dbdir
-  export ODB_DATAPATH_CCMA=$ccma_dbdir
-  create_ioassign -l CCMA -d $ccma_dbdir -n $NPES
-  cat $ccma_dbdir/CCMA.IOASSIGN > $IOASSIGN
-  cp $IOASSIGN $ccma_dbdir
-  cd $ccma_dbdir
-  run_parallel $BINS/create_odb.x CCMA $NPES_AN
-  ls -lrt $ccma_dbdir
 
-  cd $current_pwd
-  ccma_dbdir=$WDIR/CCMA.grid
-  [[ -d $ccma_dbdir ]] || mkdir -p $ccma_dbdir
-  export ODB_SRCPATH_CCMA=$ccma_dbdir
-  export ODB_DATAPATH_CCMA=$ccma_dbdir
-  create_ioassign -l CCMA -d $ccma_dbdir -n $NPES
-  cat $ccma_dbdir/CCMA.IOASSIGN > $IOASSIGN
-  cp $IOASSIGN $ccma_dbdir
-  cd $ccma_dbdir
-  run_parallel $BINS/create_odb.x CCMA $NPES_AN
-  ls -lrt $ccma_dbdir
-
-  cd $current_pwd
   ccma_dbdir=$WDIR/CCMA
   [[ -d $ccma_dbdir ]] || mkdir -p $ccma_dbdir
-  export ODB_SRCPATH_CCMA=$ccma_dbdir
-  export ODB_DATAPATH_CCMA=$ccma_dbdir
-  mergeodb -l CCMA -t obs -t grid
-  ls -lrt $ccma_dbdir
-  cat $dbdir/$dbname.IOASSIGN $ccma_dbdir/CCMA.IOASSIGN > $IOASSIGN
 
-elif [[ $uptraj -eq ${MXUP_TRAJ} ]] ; then
-# last trajectory - perform matchup incore
-  export ODB_MATCHUP_DIRECT=1
-  export ODB_REVMATCHUP_DIRECT=1
-  ccma_dbdir=$WDIR/CCMA
   export ODB_SRCPATH_CCMA=$ccma_dbdir
   export ODB_DATAPATH_CCMA=$ccma_dbdir
+
+  create_ioassign -l CCMA -d $ccma_dbdir -n $NPES
   cat $dbdir/$dbname.IOASSIGN $ccma_dbdir/CCMA.IOASSIGN > $IOASSIGN
 else
   cp $dbdir/$dbname.IOASSIGN $IOASSIGN
@@ -460,7 +295,7 @@ export ODB_TRACE_PROC=0     # Tracing off
 #export ODB_TRACE_PROC=1    # Tracing on for PE#1 only (huge output)
 #export ODB_TRACE_PROC=-1   # Tracing on for all PEs (excessive output)
 
-if [[ $ARCH = ibm_power* ]] ; then
+if [[ $ARCH = ibm_power4 ]] ; then
   export ODB_MPEXCHANGE2_PACKMAX=4000000 # ODB exchange buffer size
 fi
 
@@ -474,50 +309,7 @@ fi
 
 rm -f $WDIR/${mode}_${uptraj}.* || :
 
-#=======================================================================
-#   Radiosonde bias correction scheme
-#=======================================================================
-
-if [[ $uptraj = 0 ]] ; then
-  if [[ $LUSE_RSTBIAS = true || $LUSE_RSTRHBIAS = true ]] ; then
-    if [[ $LUSE_RSTBIAS = true ]] ; then
-      export ODB_SRCPATH_RSTBIAS=$DATA/an/RSTBIAS
-      export ODB_DATAPATH_RSTBIAS=$DATA/an/RSTBIAS
-      cat $DATA/an/RSTBIAS/RSTBIAS.IOASSIGN >> $IOASSIGN
-    fi
-
-    if [[ $LUSE_RSTRHBIAS = true ]] ; then
-      typeset -RZ2 month_2_fetch_from
-      month_2_fetch_from=`substring $BASETIME 5 6`
-      year_2_fetch_from=`substring $BASETIME 1 4`
-      if [[ $month_2_fetch_from -eq 01 ]] ; then 
-        month_2_fetch_from=12
-        year_2_fetch_from=$(( year_2_fetch_from - 1 ))
-      else
-        month_2_fetch_from=$(( month_2_fetch_from - 1 ))
-      fi
-      yyyymm=${year_2_fetch_from}${month_2_fetch_from}
-
-      export ODB_SRCPATH_COUNTRYRSTRHBIAS=$WBASE/rstrhbias/$yyyymm/COUNTRYRSTRHBIAS
-      export ODB_DATAPATH_COUNTRYRSTRHBIAS=$WBASE/rstrhbias/$yyyymm/COUNTRYRSTRHBIAS
-      cat $WBASE/rstrhbias/$yyyymm/COUNTRYRSTRHBIAS/COUNTRYRSTRHBIAS.IOASSIGN >> $IOASSIGN
-
-      export ODB_SRCPATH_SONDETYPERSTRHBIAS=$WBASE/rstrhbias/$yyyymm/SONDETYPERSTRHBIAS
-      export ODB_DATAPATH_SONDETYPERSTRHBIAS=$WBASE/rstrhbias/$yyyymm/SONDETYPERSTRHBIAS
-      cat $WBASE/rstrhbias/$yyyymm/SONDETYPERSTRHBIAS/SONDETYPERSTRHBIAS.IOASSIGN >> $IOASSIGN
-    fi
-  fi
-fi
-
 echo "IOASSIGN to be used : $IOASSIGN"
-
-if [[ $ERA_MODE = true ]] ; then
-  lrstbias_odb=false
-else
-  lrstbias_odb=true
-fi
-
-export ODB_IO_GRPSIZE=$(grpsize $ODB_CMA)
 
 printenv | sort | grep ODB
 
@@ -542,68 +334,50 @@ fi
 
 export DR_HOOK_PROFILE=$WDIR/drhook.${mode}_${uptraj}
 
-if [[ $EC_FILL_NANS = true ]] ; then
-  nundef="NUNDEFLD=1,"
-else
-  nundef=""
-fi
-
 #=======================================================================
-#   Scatterometer table, bias correction files and namelist variables
+#   Namelist for obsort, called from screening when creating ccma
 #=======================================================================
 
 if [[ $uptraj = 0 ]] ; then
-  rm  -f fort.36 ers_s0.cor ers_sp.cor  ascat_s0.cor ascat_sp.cor
+  rm -f NAMOBSORT_2
+  ln -s $WDIR/NAMOBSORT_2 NAMOBSORT_2
+fi
+
+#=======================================================================
+#   Scatterometer table and bias correction files
+#=======================================================================
+
+if [[ $uptraj = 0 ]] ; then
+  rm  -f fort.36 fort.37 fort.38
   ln  -s $DATA/an/cmod.table.ieee  fort.36
   if [[ $OBPATH = era40 || $BASETIME -ge $date_ers2_cmod5 ]] ; then
-    ln  -s $WDIR/ers_sigma0.cor     ers_s0.cor
-    ln  -s $WDIR/ers_speed.cor      ers_sp.cor
+    ln  -s $WDIR/ers_sigma0.cor     fort.37
+    ln  -s $WDIR/ers_speed.cor      fort.38
   else
-    ln  -s $DATA/an/sigma0.cor      ers_s0.cor
-    ln  -s $DATA/an/speed.cor       ers_sp.cor
+    ln  -s $DATA/an/sigma0.cor      fort.37
+    ln  -s $DATA/an/speed.cor       fort.38
   fi
-  ln  -s $WDIR/ascat_sigma0.cor     ascat_s0.cor
-  ln  -s $WDIR/ascat_speed.cor      ascat_sp.cor
 fi
 ersbias=1
 [[ $BASETIME  -ge $date_ers2_cmod5 ]]  &&  ersbias=3
 [[ $OBPATH = era40 ]]  &&  ersbias=3
 
-nscawsolmax=4
-lqscatazi=.true.
-loscatazi=.true.
-
-
-#=======================================================================
-#   Link ASCAT soil moisture calibration files
-#=======================================================================
-
-if [[ $uptraj = 0 && $LASCATSM = true ]] ; then
-
-  rm -f ascatsm
-
-  if [[ $LEVGEN = true ]] ; then
-     ln -s   $DATA/climate/${RESOL}${GTYPE}/ascatsm_htessel ascatsm
-  else
-     ln -s   $DATA/climate/${RESOL}${GTYPE}/ascatsm ascatsm
-  fi
-
-fi
-
 #=======================================================================
 #   R/S temperature bias correction tables
 #=======================================================================
 
+if [[ $OBPATH = era40 ]] ; then
+    lstobias=.true.
+else
+    lstobias=.false.
+fi
+
 if [[ $uptraj = 0 ]] ; then
   rm  -f table1 table2 table3
   ln  -s $DATA/an/rs_bias_T_table1  table1
-  if [[ $OBPATH = era40 || $RSTBIAS_TS = true ]] ; then
+  if [[ $OBPATH = era40 ]] ; then
+    getbias  -m rst    -o $WDIR/rs_bias_T_table2
     ln  -s $WDIR/rs_bias_T_table2   table2
-
-    if [[ $RSTBIAS_TS = true ]] ; then
-      rm -f table4
-      ln  -f -s $DATA/an/rs_bias_T_table4  table4
-    fi
   else
     ln  -s $DATA/an/rs_bias_T_table2  table2
   fi
@@ -611,87 +385,14 @@ if [[ $uptraj = 0 ]] ; then
 fi
 
 #=======================================================================
-#   Identical twin experiment
+#   Generate namelist
 #=======================================================================
-
-l_mkcmarpl=.true.
 
 if [[ $uptraj = 0 ]] ; then
   lscreen=.true.
-  lscreen_openmp=.true.
-#-- Set the following to .false. if you don't want
-#   MKCMARPL to be OpenMP-parallel over timeslots (see suobs.F90)
-  lmkcmarpl_openmp=.false.
-  if [[ $LTWINEXP = true ]] ; then
-    l_screen_call=.false.
-    l_split_screen=.true.
-    l_mkcmarpl=.false.
-  else
-    l_screen_call=.true.
-    l_split_screen=.false.
-  fi
-#
-# if SYNOP Z obs error to be inflated at Hretr level
-#
-  l_obs_err_increase_Hretr=.true.
-#
-# if you want only mkcmarpl run set l_mkcmarpl_o=.true. and l_swap_out=.true.
-#
-  l_mkcmarpl_o=.false.
-  l_swap_out=.false.
-
 else
   lscreen=.false.
-  lscreen_openmp=.false.
-  lmkcmarpl_openmp=.false.
-  l_screen_call=.false.
-  l_split_screen=.false.
-  l_obs_err_increase_Hretr=.false.
-  l_mkcmarpl_o=.false.
-  l_swap_out=.false.
 fi
-
-# First guess check options for Aeolus HLoS observations (Doppler wind lidar)
-nnhlsfgopt=2 # 1 # 2 # 3
-if [[ $nnhlsfgopt = 3 ]] ; then
-  zzhlsfgopt=2.0
-else
-  zzhlsfgopt=2.5 # -1.0
-fi
-nhlsfgopt=""
-zhlsfgopt=""
-if [[ $uptraj = 0 ]] ; then
-  if [[ $nnhlsfgopt != 1 ]] ; then
-    nhlsfgopt="NHLSFGOPT=$nnhlsfgopt,"
-    if [[ $zzhlsfgopt -gt 0 ]] ; then
-      zhlsfgopt="ZHLSFGOPT=$zzhlsfgopt,"
-    fi
-  fi
-fi
-
-#=======================================================================
-#   Ensemble data assimilation parameters
-#=======================================================================
-
-member=%MEMBER:0%
-endamembers=$(( ENDANENS + 1 ))
-
-lspsdt=.false.
-lperturb=.false.
-lreabvec=""
-if [[ $ENDANENS -gt 0  && $member -gt 0 ]] ; then
-  lspsdt=.true.
-  if [[ $uptraj = 0 ]] ; then
-    lperturb=.true.
-    if [[ $LBGPERT = true  &&  $BASETIME -gt $INITIME ]] ; then
-      lreabvec="LREABVEC=.true."
-    fi
-  fi
-fi
-
-#=======================================================================
-#   Generate namelist
-#=======================================================================
 
 if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]]  && \
    [[ $FSFAMILY != "/sv"  || $HESSTYPE = 4d ]]   || \
@@ -701,7 +402,7 @@ if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]]  && \
     nstop=1
   else
     ctype=4v
-    nstop=$(( WINDOW_LENGTH_4D * 3600 / $tstep ))
+    nstop=$(( WINDOW_LENGTH_4D * 3600 / TSTEP ))
   fi
   lscre4d=.true.
 else
@@ -712,12 +413,6 @@ else
     nstop=1
   fi
   lscre4d=.false.
-fi
-
-if [[ $uptraj = 0 || $uptraj -eq $MXUP_TRAJ ]] ; then
-  ljcdfi="LJCDFI=.true.,"
-else
-  ljcdfi="LJCDFI=.false.,"
 fi
 
 if [[ $uptraj -gt 0  &&  $IFSMODE = 4d_* ]] ; then
@@ -789,7 +484,7 @@ else
 fi
 
 noutput=1
-# [[ ${SMSTRYNO:-0} -gt 1  &&  $OD_MODE = true ]]  &&  noutput=2
+[[ ${SMSTRYNO:-0} -gt 1  &&  $CLASS = od ]]  &&  noutput=2
 
 if [[ $FSFAMILY = "/sv" ]] ; then
   lfdbop=.false.
@@ -824,7 +519,7 @@ if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]] ; then
   penultimate_traj=$((MXUP_TRAJ -1))
   [[ $penultimate_traj -ge 0 ]] || penultimate_traj=0
 
-  if [[ $uptraj -eq 0 || $uptraj -eq $penultimate_traj ]] ; then
+  if [[ $uptraj -eq $penultimate_traj ]] ; then
 
     # === Postprocessing at step 0 and at restart times ===
 
@@ -837,13 +532,21 @@ if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]] ; then
     done
     if [[ $ppstep -ne 0 ]]; then
       nbposts=$(( nbposts + 1 ))
-      ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
+      ppsteplist=${ppsteplist}$(( ppstep * 3600 / TSTEP ))","
     fi
     while [[ $ppstep -lt $WINDOW_LENGTH_4D ]] ; do
       nbposts=$(( nbposts + 1 ))
       ppstep=$(( ppstep + ( PERIOD / 2 ) ))
-      ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
+      ppsteplist=${ppsteplist}$(( ppstep * 3600 / TSTEP ))","
     done
+
+  elif [[ $uptraj -eq 0 ]] ; then
+
+    # === No postprocessing in first trajectory, it is done by forecast job ===
+
+    lfdbop=.false.
+    nbposts=1
+    ppsteplist=$bigstep
 
   elif [[ $uptraj -eq ${MXUP_TRAJ} ]] ; then
 
@@ -858,12 +561,12 @@ if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]] ; then
     done
     if [[ $ppstep -ne 0 ]]; then
       nbposts=$(( nbposts + 1 ))
-      ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
+      ppsteplist=${ppsteplist}$(( ppstep * 3600 / TSTEP ))","
     fi
     while [[ $ppstep -lt $WINDOW_LENGTH_4D ]] ; do
       nbposts=$(( nbposts + 1 ))
       ppstep=$(( ppstep + ( PERIOD / 2 ) ))
-      ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
+      ppsteplist=${ppsteplist}$(( ppstep * 3600 / TSTEP ))","
     done
 
   else
@@ -898,7 +601,7 @@ fi
 #   be called.
 #=======================================================================
 
-#tstep=$TSTEP
+tstep=$TSTEP
 wamnstpw=$WAMNSTPW
 nuptra=$(( uptraj - 1 ))
 lobs=""
@@ -918,90 +621,42 @@ fi
 #=======================================================================
 # Interpolating trajectory for minimization
 #=======================================================================
-
-if [[ $uptraj -lt $MXUP_TRAJ ]] ; then
-  eval res_inc='$'RESOLINC_$uptraj
-  eval tstep_inc='$'TSTEP_INC_$uptraj
-else
-  eval res_inc='$'RESOLINC_$((MXUP_TRAJ - 1))
-  eval tstep_inc='$'TSTEP_INC_$((MXUP_TRAJ - 1))
-fi
-
 if [[ $LTRAJHR = true && $uptraj -lt $MXUP_TRAJ ]] ; then
-  ltrajhr=".true."
-  tstep_tra=$tstep_inc
+  eval ts_inc='$'TSTEP_INC_$uptraj
+  ltrajhr="LTRAJHR=.true.,"
+  tstep_tra=3600
+  [[ $ts_inc -ge 3600.0 ]] && tstep_tra=$ts_inc
 else
-  ltrajhr=".false."
+  ltrajhr=""
   tstep_tra=-1
 fi
 
+if [[ $uptraj -lt $MXUP_TRAJ ]] ; then
+  eval res_inc='$'RESOLINC_$uptraj
+else
+  eval res_inc='$'RESOLINC_$((MXUP_TRAJ - 1))
+fi
+
 #=======================================================================
-#   Low res GRIB files for trajectory (only reads headers for grid def)
+#   Low res GRIB files for trajectory (headers)
 #=======================================================================
-if [[ $LTRAJHR = true ]] ; then
+if [[ $LTRAJHR = true || $LTESTINC = true ]] ; then
   rm -f lowres_gg
   rm -f main_gg
-  rm -f backgr_gg??
-  if [[ $uptraj -lt $MXUP_TRAJ ]] ; then
-    ln -s $bgdir/backgroundggsfc_$res_inc lowres_gg
-    ln -s $bgdir/backgroundggml_$res_inc  main_gg
-  fi
-  # Background state only written during the first trajectory run
-  if [[ $uptraj -eq 0 ]] ; then
-    typeset -RZ2 uptr2
-    uptr=0
-    while [[ $uptr -lt $MXUP_TRAJ ]] ; do
-      uptr2=$uptr
-      eval res_backgr='$'RESOLINC_$uptr
-      ln -s $bgdir/backgroundggml_$res_backgr backgr_gg$uptr2
-      uptr=$((uptr + 1))
-    done
+  if [[ $uptraj -le $MXUP_TRAJ ]] ; then
+    ln -s $WDIR/backgroundggsfc_$res_inc lowres_gg
+    ln -s $WDIR/backgroundggml_$res_inc main_gg
   fi
 fi
 
 #=======================================================================
-#   4D-Var tests
+# Run TL test
 #=======================================================================
-LSETDEP=${LSETDEP:-false}
-
-if [[ $LTESTINC = true && $uptraj -le $MXUP_TRAJ ]] ; then
-  ltestinc=".true."
-  steptest=10800.0
-  if [[ $uptraj -eq 0 ]] ; then
-    [[ ! -d TEST4DINC ]] || rm -rf TEST4DINC
-    rm -f test4dinc_gg
-    mkdir TEST4DINC
-    RESTEST=255
-    [[ $RESTEST -le $RESOL ]] || RESTEST=$RESOL
-    ln -s $XDATA/$IFS_CYCLE/climate/${RESTEST}${GTYPE}/lsmoro test4dinc_gg
-  fi
+if [[ $LTESTINC = true ]] && \
+   [[ $uptraj = $((MXUP_TRAJ - 1)) || $uptraj = $MXUP_TRAJ ]] ; then
+  ltestinc=.true.
 else
-  ltestinc=".false."
-  steptest=0.0
-fi
-
-if [[ $LGPINNER = true ]] ; then
-   ninterptraj=3
-   ninterpincr=1
-   lspint=".false."
-else
-   ninterptraj=3
-   ninterpincr=1
-   lspint=".true."
-fi
-[[ $LFSOBS = true ]] && lspint=".false."
-
-if [[ $LTWINTRUTH = true && $uptraj -eq 0 ]] ; then
-  ltwintruth=".true."
-else
-  ltwintruth=".false."
-fi
-
-if [[ $LSETDEP = true && $uptraj -eq 0 ]] ; then
-  ltwintruth=".true."
-  depart="TWINDEPART=1.0,"
-else
-  depart=""
+  ltestinc=.false.
 fi
 
 #=======================================================================
@@ -1012,14 +667,10 @@ if [[ "$WAVE" = "yes" ]] ; then
   lwcou=".true."
   nstpw=$wamnstpw
 
-  if [[ $WAMRESOL = global25 ]] ; then
-     rsoutw="-78.00"
-     rnortw="81.00"
-     rdegrew="0.25"
-  elif [[ $WAMRESOL = global36 ]] ; then
-     rsoutw="-78.12"
-     rnortw="81.00"
-     rdegrew="0.36"
+  if [[ $WAMRESOL = global36 ]] ; then
+     rsoutw="-78.12,"
+     rnortw="81.00,"
+     rdegrew="0.36,"
   elif [[ $WAMRESOL = global50 ]] ; then
      rsoutw="-81.00"
      rnortw="81.00"
@@ -1037,9 +688,9 @@ if [[ "$WAVE" = "yes" ]] ; then
      rnortw="81.00"
      rdegrew="3.0"
   elif [[ $WAMRESOL = global511 ]] ; then
-     rsoutw="-89.731"
-     rnortw="89.731"
-     rdegrew="0.3514"
+     rsoutw="-89.731,"
+     rnortw="89.731,"
+     rdegrew="0.3514,"
   else
      print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
      print - "$0: ERROR -  EXIT"
@@ -1076,87 +727,32 @@ if [[ $((nxmax+5)) -gt $RESOL ]] ; then
   nlex="NLEX=$nlex,"
 fi
 
+nproma=1023
+nproma_r=511
 nfldout=0
+nproma=-24
+nproma_r=-24
 
 ncombflen=$(echo "($MBX_SIZE * 0.9)/8" | bc)
 
-lhbiasc=.false.
-if [[ $LUSE_RSTRHBIAS = true ]] ; then
-  l_new_t_bias=true
-  l_new_rh_bias=true
-  lbiascv=.false.
-  ltbiasc=.false.
-else
-  l_new_t_bias=false
-  l_new_rh_bias=false
-  lbiascv=.${RSTBIAS}.
-  ltbiasc=.true.
-fi
-
-#=======================================================================
-# Set parameters for Coupled GRG runs 
-#=======================================================================
-
-ldiff_grg='true'
-lconv_grg='true'
-ctm=""
-if [[ $LCOUPLO4 = true ]] ; then 
-  ctm="TOY"
-  ldiff_grg=$LDIFF_GRG 
-  lconv_grg=$LCONV_GRG
-  if [[ $CTM_MODEL = "mozart" ]] ; then
-    ctm="MOZ" 
-  fi
-  if [[ $CTM_MODEL = "tm5" ]] ; then
-    ctm="TM5" 
-  fi
-  if [[ $CTM_MODEL = "mocage" ]] ; then
-    ctm="MOC" 
-  fi
-fi
-
-# set nspecresmin to $RESOL+1 (used for limiting maximum value of NPRTRW)
-nspecresmin=$((RESOL+1))
-
-LCOUPLO4_s=$LCOUPLO4
-if [[ $nstop = 1 ]] ; then
-  LCOUPLO4_s=false
-fi 
 cat  >namlisttraj  <<EOF
  &NAEPHY
-   LEMWAVE=$LRAIN4D,
    LERAIN=$LRAIN1D,
    LWCOU=${lwcou},
    LWCOU2W=${lwcou2w},
-   LWCUR=${LECURR},
    NSTPW=${nstpw},
    RSOUTW=${rsoutw},
    RNORTW=${rnortw},
    RDEGREW=${rdegrew},
    LEO3CH=$LOZONECH,
-   LVDFTRAC=.true.,
-   LMFTRAC=.true.,
-   LECO2DIU=${lco2diu},
-   $(echo $gems_co2_flux_setup | perl -pe 's/!/\n/g')
-   LECURR=${LECURR},
  /
  &NAERAD
+   NRPROMA=${nproma_r},
    NRADFR=-1,
-   LSRTM=.true.,
-   NMcICA=2,
-   LCCNL=.true.,
-   LCCNO=.true.,
-   NICEOPT=3,
-   NLIQOPT=2,
-   NRADIP=3,
-   NRADLP=2,
  /
  &NAMCT0
    LFPOS=.true.,
    LSCREEN=$lscreen,
-   LSCREEN_OPENMP=$lscreen_openmp,
-   L_SCREEN_CALL=$l_screen_call,
-   L_SPLIT_SCREEN=$l_split_screen,
    NFRHIS=1,
    NFRPOS=1,
    NPOSTS(0)=$nbposts,
@@ -1166,41 +762,32 @@ cat  >namlisttraj  <<EOF
    CFCLASS='$CLASS',
    LSPRT=.true.,
    NFRSDI=1,
-   NINTERPTRAJ=$ninterptraj,
-   NINTERPINCR=$ninterpincr,
    $lobs
-   LRFRIC=.true.,
+   LRFRIC=.false.,
  /
  &NAMDIM
-   $nundef
    NXMAX=$nxmax,
- /
- &NAMDIMO
-   L_TASKOB_USE_SORTED_TIMES=.false.,
-   L_TASKOBTL_USE_SORTED_TIMES=.false.,
-   L_TASKOBAD_USE_SORTED_TIMES=.false.,
+   NPROMA=$nproma,
+   LGSMO3=$LOZONE,
+   LGSMCLW=$lscreen,
+   LGSMCIW=$lscreen,
+   LGSMCC=$lscreen,
  /
  &NAMGFL
    YO3_NL%%LSP=false,
    YO3_NL%%LGP=$LOZONE,
-   LFIRE=$lfire,
-   $(echo $gems_ghg  | perl -pe 's/!/\n/g')
-   $(echo $gems_grg  | perl -pe 's/!/\n/g')
-   $(echo $gems_aero | perl -pe 's/!/\n/g')
-   $(echo $gems_trac | perl -pe 's/!/\n/g')
- /
- &NAMGOM
-   LGOMUA(7,5)=$LOZONE,
-   LGOMUA(7,6)=$lscreen,
-   LGOMUA(7,7)=$lscreen,
-   LGOMUA(7,8)=$lscreen,
  /
  &NAMJO
    LVARQCG=$lvarqcg,
-   LHUBERMINQCG=$lvarqcg,
    LQVARQC=$lqvarqc,
    LQSCATT=.false.,
-   LTC=.false.,
+   RBGQC_RAD1C(6,1,3)=$ssmi_fgchk_limit,
+   RBGQC_RAD1C(6,2,3)=$ssmi_fgchk_limit,
+   RBGQC_RAD1C(6,3,3)=$ssmi_fgchk_limit,
+   RBGQC_RAD1C(6,4,3)=$ssmi_fgchk_limit,
+   RBGQC_RAD1C(6,5,3)=$ssmi_fgchk_limit,
+   RBGQC_RAD1C(6,6,3)=$ssmi_fgchk_limit,
+   RBGQC_RAD1C(6,7,3)=$ssmi_fgchk_limit,
  /
  &NAMMKODB
    LCHSHIP=.true.,
@@ -1216,27 +803,19 @@ cat  >namlisttraj  <<EOF
      LCD086=.true.,
    LOPAOB=.true.,
    LSCATT=.true.,
-   LASCATSM=${LASCATSM}
    LTOTREM=.false.,
    LAMRDBQC=.false.,
-   LODBDDRMOD=$l_mkcmarpl,
+   LNOPROC=.true.,
+   LMKCMARPLRUN=.${MKCMARPL}.,
+   LODBDDRMOD=.${MKCMARPL}.,
    LODBDDRMODF=.false.,
    LODBDDRMODS=.true.,
    L3DVAR=$l3dvarmkodb,
    N4DMIN=$n4dminmkodb,
    NTBMAR=$ntbmarmkodb,
    NTFMAR=$ntfmarmkodb,
-   LSTOBIAS=.true.,
-   LBIASCV=$lbiascv,
-   LTBIASC=$ltbiasc,
-   LHBIASC=$lhbiasc,
-   L_NEW_T_BIAS=.${l_new_t_bias}.,
-   L_NEW_RH_BIAS=.${l_new_rh_bias}.,
+   LSTOBIAS=$lstobias,
    NBIASCOR=$ersbias,
-   L_LAND_PS_BIAS=${LUSE_PSBIAS},
-   L_SHIP_PS_BIAS=${LUSE_PSBIAS},
-   L_METAR_PS_BIAS=${LUSE_PSBIAS},
-   L_DRIBU_PS_BIAS=${LUSE_PSBIAS},
  /
  &NAMNMI
    LRSPSL=.false.,
@@ -1245,54 +824,30 @@ cat  >namlisttraj  <<EOF
    $nfiltm
  /
  &NAMOBS
-   LMKCMARPL=$l_mkcmarpl,
-   LMKCMARPLO=$l_mkcmarpl_o,
-   LMKCMARPL_OPENMP=$lmkcmarpl_openmp,
-   LRPLSWAPOUT=$l_swap_out,
-   L_OBS_ERR_INCREASE_Hretr=.false.,
+   LMKCMARPL=.${MKCMARPL}.,
+   LRPLSWAPOUT=.false.,
    LTEMPPILOT_NO_SQ=.false.,
    LAIREPS_DUP_NO_SQ=.false.,
-   LRSTBIAS_ODB=$lrstbias_odb,
-   LSCATT_NEUTRAL=$LSCATT_NEUTRAL,
-   LVDFTRAJ=$LSCATT_NEUTRAL,
  /
  &NAMPAR0
    NOUTPUT=$noutput,
    NPRGPNS=$NPROCA,
    NPRGPEW=$NPROCB,
-   NSPECRESMIN=$nspecresmin,
+   NPRTRW=$nprtrw,
+   NPRTRV=$nprtrv,
    MP_TYPE=$MPP_TYPE,
    MBX_SIZE=$MBX_SIZE,
    LSTATS=.true.,
-   LBARRIER_STATS=false,
-   NPRNT_STATS=$NPES,
    LSYNCSTATS=.false.,
-   LCOUPLO4=.$LCOUPLO4_s.,
-     /
-&NAMCOUPLO4
-   LCOUPLO4_CTM=.$LCOUPLO4_CTM.,
-   LOUT_SPC=.$LOUT_SPC.,
-   LOUT_FLUX=.$LOUT_FLUX.,
-   LGLOBALGP=.$LGLOBALGP.,
-   LGLOBALSP=.$LGLOBALSP.,
-   NFRCOUPLO4=$NFRCOUPLO4,
-   MPROCGPG=$MPROCGPG,
-   MPROCSPG=$MPROCSPG,
-   CTM='$ctm',
-   LDIFF_GRG=$ldiff_grg,
-   LCONV_GRG=$lconv_grg,
-   LDIA_GRG=.false.,
  /
  &NAMPAR1
    LSPLIT=.true.,
+   NFLDOUT=$nfldout,
    NCOMBFLEN=$ncombflen,
  /
  &NAMSCC
    LTARGDROP=.true.,
    LSCRE4D=$lscre4d,
-   LPERTURB=$lperturb,
-   NAENSEMBLE=$endamembers,
-   NAEMEMBER=$member,
    $lsigl
    $rfind_tov
    $rfind_satob
@@ -1305,71 +860,36 @@ cat  >namlisttraj  <<EOF
    RFIND_RAD1C(0)=$rfind_rad1c_0,
    RMIND_RAD1C(3)=$rmind_rad1c_3,
    RFIND_RAD1C(3)=$rfind_rad1c_3,
-   NSCAWSOLMAX=$nscawsolmax,
-   LQSCATAZI=$lqscatazi,
-   LOSCATAZI=$loscatazi,
  /
- &NAMSPSDT
-   LSPSDT=$lspsdt,
+ &NAMSSMI
+   LSSMITHI=.false.,
  /
  &NAMVAR
    NUPTRA=$nuptra,
    MUPTRA=$MXUP_TRAJ,
-   LREPRO4DVAR=.${LREPRO4DVAR}.,
    LBGOBS=.false.,
-   LAEOLUSL2BP=${laeolus_l2bp},
-   LAEOLUSAMD=${laeolus_amd},
    LAMV_REASSIGN_PASSIVE=.${LAMV_REASSIGN}.,
-   LCO2=${LCO2},
-   LCO2ANER=${LCO2ANER},
    LREO3_BCOR=.${LREO3_BCOR}.,
-   LCH4_BCOR=.true.,
-   LREADGPTRAJ=$LGPINNER,
-   LVARBC=$LVARBC,
-   LTRAJHR=$ltrajhr,
-   FILTERFACTOR=$FILTERFACTOR,
-   FILTEREXPO=$FILTEREXPONENT,
-   FILTERRESOL=$FILTERRESOL,
-   LMODERR=.${LMODERR}.,
-   LINITCV=.${LRDINC}.,
-   LUSEJCDFI=.false.,
-   $ljcdfi
+   $ltrajhr
+   $lmoderr
    $l3dfgat
-   $lreabvec
- /
- &NAMVARBC_RAD
-   LBC_RAD=.true.,
-   YCONFIG(3,14)%%nparam=0,
- /
- &NAMVARBC_ALLSKY
-   LBC_ALLSKY=.${LRAIN4D}.,
-   YCONFIG(3,14)%%nparam=0,
  /
  &NAMDYN
    NSMAX_TRAJ=$res_inc,
    TSTEP_TRAJ=$tstep_tra,
-   NSMAX_BACKGR00=$RESOLINC_0,
-   NSMAX_BACKGR01=$RESOLINC_1,
-   NSMAX_BACKGR02=$RESOLINC_2,
  /
  &NAMMODERR
-   NTYPE_MODERR=${NTYPE_MODERR},
-   WEAK4D_INTERV=${WINDOW_MODERR},
-   NORDER_MODERR=${NORDER_MODERR},
-   $nperiod_4dvar
-   $l_not_first
+   LMODFORC=.true.,
+   LMODBIAS=.false.,
+   NSERRIN=$res_err,
  /
  &NAMTESTVAR
    LTESTINC=$ltestinc,
-   TSTEP_TESTINC=$steptest,
-   TSTEP_TESTBGN=$tstep_inc,
-   TSTOP_TESTBGN=0.0,
-   LTWINTRUTH=$ltwintruth,
-   LTWINEXP=.${LTWINEXP}.,
-   $depart
+   NSMAX_TESTINC=$res_inc,
+   TIME_TESTINC=3.,
  /
  &NAMVFP
-   LSPINT=$lspint,
+   LSPINT=.true.,
  /
  &NAMDMSP
    ISATDM(1,1) = 240,241,242,243,244,245,246,247,248
@@ -1378,49 +898,24 @@ cat  >namlisttraj  <<EOF
  &NAMTCWV
    KMODEDV=$kmodedv,
  /
- &NAMRES
-   NFRRES=1000000
- /
 EOF
 
 if [[ $OBPATH = era40 ]] ; then
   cat  >> namlisttraj  <<EOF
-    &NAMSATS
-      YLSATID_TABLE(:)%%ibufrid   = 702,703,704,705,708,706,707,
-                                 200,201,202,203,204
-      YLSATID_TABLE(:)%%irtseries =   1,  1,  1,  1,  1,  1,  1,
-                                   1,  1,  1,  1,  1 
-      YLSATID_TABLE(:)%%irtid     =   1,  2,  3,  4,  5,  6,  7,
-                                   8,  9, 10, 11, 12
+    &NAMTOVS
+      ISATTV(1,1)=702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,0,0,0,0,0,0,
+      ISATTV(1,2)=1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,0,0,0,0,0,0,
     /
 EOF
 else
   cat  >> namlisttraj  <<EOF
-    &NAMSATS
-      YLSATID_TABLE(:)%%ibufrid   = 902,903,904,905,906,907,908,909,910,911,
-                                 201,202
-      YLSATID_TABLE(:)%%irtseries =   1,  1,  1,  1,  1,  1,  1,  1,  1,  1,
-                                   1,  1 
-      YLSATID_TABLE(:)%%irtid     =   6,  7,  8,  9, 10, 11, 12, 13, 14, 15,
-                                  11, 12
+    &NAMTOVS
+     ISATTV(1,1)=902,903,904,905,906,907,908,909,910,911,201,202,206,205,207,208,209,210,222,0,0,
+     ISATTV(1,2)=6,7,8,9,10,11,12,13,14,15,11,12,14,15,16,17,18,19,20,0,0,
+     LCLD_RTCALC(11)=.TRUE.
     /
 EOF
 fi
-
-# Set switches for land emissivity estimation for AMSU-A, AMSU-B, and MHS.
-# IFS defaults are .False. for LATLAS_AMSU, LDYN_AMSU, and LSKIN_AMSU.
-case $AMSU_LAND in
-  Atlas) emis_conf="LATLAS_AMSU=.True.";;
-  Dynamic_emis) emis_conf="LDYN_AMSU=.True.";;
-  Dynamic_tskin) emis_conf="LSKIN_AMSU=.True.";;
-  *) emis_conf="";;
-esac;
-
-cat  >> namlisttraj  <<EOF
-&NAMEMIS_CONF
-$emis_conf
-/
-EOF
 
 # ERA-40 definitions
 # 701 NOAA?
@@ -1436,8 +931,8 @@ EOF
 # 202 NOAA10
 # 203 NOAA11
 # 204 NOAA12
-# 205 NOAA14
-# 206 NOAA15
+# 205 NOAA14 (NB 205=NOAA15 for ops)
+# 206 NOAA15 (NB 206=NOAA14 for ops)
 # 207 NOAA16
 
 #=======================================================================
@@ -1446,39 +941,23 @@ EOF
 # od also want q on pressure levels.
 #=======================================================================
 
-if [[ $LECURR = true ]] ; then
-  ocurr="151131,151132,"
-else
-  ocurr=""
-fi
-
-if [[ $LSEKF = true ]] ; then
-  iswvl4=""
-else
-  iswvl4="42,"
-fi
-
+nfpphy=60
 if [[ $uptraj -eq 999 ]] ; then
   ssalist=""
+  nfpphy=$(( nfpphy - 13 ))
 elif [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]] && \
      [[ $FSFAMILY != "/sv"  || $HESSTYPE = 4d ]]  || \
      [[ $IFSMODE = 3d_fgat && $uptraj = 0 ]] ; then
-  ssalist="31,33,34,39,40,41,${iswvl4}${ocurr}139,141,167,168,170,183,238,"
+  ssalist="31,33,34,39,40,41,139,141,167,168,170,183,238,"
 else
+  nfpphy=$(( nfpphy - 13 ))
   ssalist=""
-fi
-
-if [[ $uptraj -eq 999 ]] ; then
-  acclist=""
-  ifsf=""
-else
-  acclist="8,9,44,45,57,58,59,142,143,169,175,176,195,196,197,205,"
-  ifsf="228131,228132,244,245,"
 fi
 
 if [[ $WAVE = yes ]] ; then
   charnock="148,"
 else
+  nfpphy=$(( nfpphy - 1 ))
   charnock=""
 fi
 
@@ -1488,8 +967,8 @@ else
   stratlev="   700.,   500.,   300.,   200.,   100.,"
 fi
 
-if [[ $ERA_MODE = true ]] ; then
-  p76list="77500., 70000."
+if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
+  p76list="77500., 70000., 60000."
   nfp2df=4
   ps="134,"
 else
@@ -1498,97 +977,35 @@ else
   ps=""
 fi
 
-nfp3dfs=8
-
-# Add prognostic rain and snow (RMF)
-nfp3dfs=$((nfp3dfs + 2)) 
-
-if [[ $LGRG = true ]] ; then
-  ngrgpl=${ngrg}
-  grgpl=${grg_nam}
+if [[ $CLASS = @(od|e4)  ||  $LMAPSOP = true ]] ; then
+  nfp3dfp=9
+  mfp3dfp="060,129,130,133,135,138,155,157,203,"
 else
-  ngrgpl=0
-  grgpl=""
+  nfp3dfp=6
+  mfp3dfp="129,130,135,138,155,157,"
 fi
-
-if [[ $LGHG = true ]] ; then
-  nghgpl=${nghg}
-  ghgpl=${ghg_nam}
-else
-  nghgpl=0
-  ghgpl=""
-fi
-
-if [[ $LTRAC = true ]] ; then
-  ntracpl=$ntrac
-  tracpl=${trac_nam}
-else
-  ntracpl=0
-  tracpl=""
-fi
-
-nfp3dfp=$(( 9 + ngrgpl + nghgpl ))
-mfp3dfp="060,129,130,133,135,138,155,157,203,$grgpl$ghgpl"
-etadot="077,"
-nfp3dfs=$((nfp3dfs + 1))
 [[ $uptraj -lt $MXUP_TRAJ ]] && nfp3dfp=0
 
 if [[ $LOZONE = true ]] ; then
+  nfpphy=$(( nfpphy + 1 ))
+  nfp3dfs=9
   o3sfc="206,"
   o3="203,"
   nro3=1
 else
+  nfp3dfs=8
   o3sfc=""
   o3=""
   nro3=0
 fi
-nfp3dfs=$((nfp3dfs + nro3))
-
-if [[ $LGHG = true ]] ; then
-  nfp3dfs=$(( nfp3dfs + nghg + nch4 ))
-  ghgsfc=${ghg_sfc_nam}
-  ghgtc=${ghg_tc_nam}
-  ghg=${ghg_nam}${lrch4_nam}
-  ghg_li=${ghg_nam}
-else
-  nfp3dfs=$nfp3dfs
-  ghgsfc=""
-  ghgtc=""
-  ghg=""
-  ghg_li=""
-fi
-if [[ $LGRG = true ]] ; then
-  nfp3dfs=$(( nfp3dfs + ngrg ))
-  grgtc=${grg_tc_nam}
-  grg=${grg_nam}
-else
-  nfp3dfs=$nfp3dfs
-  grgtc=""
-  grg=""
-fi
-if [[ $LTRAC = true ]] ; then
-  nfp3dfs=$(( nfp3dfs + ntrac ))
-  tractc=${trac_tc_nam}
-  trac=${trac_nam}
-else
-  tractc=""
-  trac=""
-fi
-if [[ $LAERO = true ]] ; then
-  nfp3dfs=$(( nfp3dfs + naero + naeroml_extra + nuvml_extra ))
-  aero=${aero_nam}
-else
-  nfp3dfs=$nfp3dfs
-  aero=""
-fi
 
 if [[ $LISENTRPP = true  &&  \
      ($uptraj -eq $MXUP_TRAJ || $uptraj -eq 999 ) ]] ; then
-  nfp3dfv=$(( 6 + nro3 + nghg + ngrg + naero + naeroml_extra + nuvml_extra ))
-  mfp3dfv="MFP3DFV=3,54,129,131,132,133,$o3$ghg_li$grg$aero${aeroml_extra}${uvml_extra}"
-  nfp3dft=$(( 6 + nro3 + nghg + ngrg + naero  + naeroml_extra + nuvml_extra))
-  mfp3dft="MFP3DFT=53,54,60,133,138,155,$o3$ghg_li$grg$aero${aeroml_extra}${uvml_extra}"
-  rfp3th="RFP3TH=265,275,285,300,315,320,330,350,370,395,430,475,530,600,700,850,"
+  nfp3dfv=$(( 6 + nro3 ))
+  mfp3dfv="MFP3DFV=3,54,129,131,132,133,$o3"
+  nfp3dft=$(( 6 + nro3 ))
+  mfp3dft="MFP3DFT=53,54,60,133,138,155,$o3"
+  rfp3th="RFP3TH=265,275,285,300,315,330,350,370,395,430,475,530,600,700,850,"
 else
   nfp3dfv=0
   mfp3dfv=""
@@ -1597,40 +1014,28 @@ else
   rfp3th=""
 fi
 
-lai=" 66,67,"
-wind100="228246,228247,"
-if [[ $LSEKF = true ]] ; then
-  iswlv4="42,"
-else
-  iswlv4=""
-fi
-
-mfpphy="15, 16, 17, 18, 27, 28, 29, 30, 32, 35, 36, 37, 38,\
-        ${iswlv4}43,${acclist}${lai} 74,128,129,134,136,137,\
-        ${ssalist}${charnock}${ifsf}151,\
-        160,161,162,163,164,165,166,172,\
-        173,174,186,187,188,198,${wind100}\
-        ${o3sfc}234,235,236,${ghgsfc}${ghgtc}${grgtc}${aerosfc}${aerosfcextra}${tractc}"
-
-nfpphy=`echo ${mfpphy}|sed -e s/,/' '/g|wc -w`
-
 cat  >>namlisttraj  <<EOF
   &NAMFPC
     CFPFMT='MODEL',
     NFP3DFS=${nfp3dfs},
-    MFP3DFS=75,76,130,133,135,138,155,${etadot}${o3}246,247,248,${ghg}${grg}${aero}${aeroml_extra}${uvml_extra}${trac}
+    MFP3DFS=130,133,135,138,155,${o3}246,247,248,
     NRFP3S=-99,
     NFP2DF=$nfp2df,
     MFP2DF=129,${ps}151,152,
     LFITP =true,
     NFP3DFP=$nfp3dfp,
     MFP3DFP=$mfp3dfp
-    RFP3P=100000., 95000., 92500., 90000., 85000., 80000.,
-       ${p76list}, 60000., 50000., 40000., 30000., 25000.,
-           20000., 15000., 10000.,  7000.,  5000.,  3000.,
-            2000.,  1000.,${stratlev}
-    NFPPHY=${nfpphy},
-    MFPPHY=${mfpphy}
+    RFP3P=100000., 92500., 85000., ${p76list}, 50000.,
+           40000., 30000., 25000., 20000., 15000.,
+           10000.,  7000.,  5000.,  3000.,  2000.,
+            1000.,${stratlev}
+    NFPPHY=$nfpphy,
+    MFPPHY= 27, 28, 29, 30, 32, 35, 36, 37, 38,
+            42, 44, 45, 57, 58, 59,128,129,136,137,
+             ${ssalist}142,143,${charnock}151,
+           160,161,162,163,164,165,166,169,172,
+           173,174,175,176,186,187,188,195,196,197,198,
+           205,${o3sfc}234,235,236,
     LFITV=false,
     NFP3DFV=$nfp3dfv,
     $mfp3dfv
@@ -1654,89 +1059,13 @@ elif [[ $STREAM = DCDA ]] ; then
     NSTREAM=1028,
   /
 EOF
-elif [[ $STREAM = ENDA ]] ; then
-  cat >> namlisttraj << EOF
-  &NAMGRIB
-    NSTREAM=1030,
-    NLOCGRB=1,
-    NENSFNB=$member,
-    NTOTENS=$endamembers,
-  /
-EOF
 fi
 
-#=======================================================================
-#  Activate regularization in CLOUDSTTL/AD for 1D-Var rain
-#  Activate full simplified physics
-#=======================================================================
-
-if [[ $LRAIN1D = true ]] || [[ $LRAIN4D = true ]] ;  then
-  lraind=true
-else   
-   lraind=false
-fi
-
-if [[ $uptraj -eq 0  &&  $lraind = true ]] ; then
-  lregcl=.true.
-else
-  lregcl=.false.
-fi
-if [[ $LTRAJHR = true && $uptraj -ge $NMINSIMPHY && $uptraj -lt $MXUP_TRAJ ]] ; then
-  letrajp=.true.
-else
-  letrajp=.false.
-fi
-cat  >>namlisttraj  <<EOF
-  &NAMTRAJP
-    LREGCL=$lregcl,
-    LETRAJP=$letrajp,
-  /
-EOF
-
-if [[ $LRAIN1D = true ]] ; then
-  cat  >>namlisttraj  <<EOF
-    &NAMONEDVAR
-      lerain_anerr=true,
-      lerain_lintest=false,
-      lerain_adjtest=false,
-      lerain_lb=true,
-      lerain_clearsky=false,
-      rlimit_rr=1.0E-04,
-      rlimit_sf=0.3,
-      rlimit_an_dep=1.0,
-      rlimit_inc=0.3,
-      rlimit_ls=0.01,
-      rlimit_lat_1dv=0.866,
-      rlimit_sd_1dv=10000.0,
-      n_satsens=6,
-      isat_id = 246, 247, 248, 249, 282, 784,  
-      isens_id = 6, 6, 6, 10, 9, 17,
-      zenangle = 53.1, 53.1, 53.1, 53.1, 53.1, 55.2,
-      istream1d_id = 1, 1, 1, 2, 1, 1,
-      stream1d_num = 2,
-      stream1d_mode = 1, 0, 
-      rconvergence=0.01,
-      repsg_max=0.1,
-      rlimit_err=50.0,
-      ran_err= 0.3,  
-      rsig_uv10=2.0,	
-    /	   
-EOF
-fi
-
-if [[ $LRAIN4D = true ]] ; then
-  cat  >>namlisttraj  <<EOF
-    &NAMMWAVE
-      rlimit_sd=1.0E12,
-      rlimit_lat=0.866,
-      rlimit_ts=0.001,
-      rlimit_tp=0.001,
-      rlimit_obs_err=50,
-      rsplit_obs_err=1.0,
-      ldmwave_test=.false., 
-      ldmwave_sens=.false., 
-      ldmwave_land=.false.
-    /	   
+if [[ $LTRAJHR = true && $uptraj -ge $NMINSIMPHY ]] ; then
+ cat  >>namlisttraj  <<EOF
+ &NAMTRAJP
+   LETRAJP=.true.,
+ /
 EOF
 fi
 
@@ -1747,76 +1076,44 @@ cat namlisttraj
 rm  -f  fort.4
 ln  -s namlisttraj  fort.4
 
-
-#=======================================================================
-# coupled run setup 
-#=======================================================================
-if [[ $LCOUPLO4 = true ]] ; then 
- rm -f  *.xml
- rm -f  *job
- rm -f  system.conf
- rm -f *.nml
- rm -f mz3.106.dat
- cp $WDIR/mz3.106.dat .
- cp $WDIR/*.xml .
- cp $WDIR/sim.params.nml .
- cp $WDIR/*job .
- cp $WDIR/system.conf .
-
- mkdir hist || true
- mkdir rest || true
-
- get_exe -f ifsMASTER
- echo ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
-                 -e $EXPVER -c 2  -a sli >> ifsjob
-
-# differnt output option for last trajectory
- if [[ $uptraj = $MXUP_TRAJ ]] ; then
-  rm -f MOZ_INPUT.nml 
-  cp $WDIR/MOZ_INPUT_lstr.nml MOZ_INPUT.nml
- else
- cp $WDIR/MOZ_INPUT.nml .
- fi 
-
- if [[ $nstop = 1 ]] ; then
-  if [[ $late4dstep = 3 ]] ; then
-    rm -f MOZ_INPUT.nml 
-    rm -f ctmjob
-    cp  $WDIR/ctmjob_uc ctmjob
-  elif [[ $late4dstep = 9 ]] ; then
-    cp  $WDIR/ctmjob_uc ctmjob
-  fi
- fi
-fi
 #=======================================================================
 #   wave model setup
 #=======================================================================
 
 if [[ "$WAVE" = "yes" ]] ; then
-  rm -f wam_namelist
-  ln -s  ${WDIR}/wam_namelist_4d_${uptraj} wam_namelist 
+  rm -f fort.26
+  if [[ $uptraj -eq ${MXUP_TRAJ} || $IFSMODE = 3d_fgat ]] ; then
+     ln -s  ${ADIR}/WAMINPUT_4D_CPLD_LAST fort.26
+  else
+     ln -s  ${ADIR}/WAMINPUT_4D_CPLD_ALL_BUT_LAST fort.26
+  fi
 fi
 
 #=======================================================================
 #   If you want to watch ifs.stat, put it on $ADIR
 #=======================================================================
 
-rm -f ifs.stat
+rm -f ifs.stat ifs.disp
 if [[ ${MRFSDIR:-no} != no ]] ; then
   ln -s ${MRFSDIR}/ifs.stat .
+  ln -s ${MRFSDIR}/ifs.disp .
 fi
 
 #=======================================================================
-#   Execute trajectory.
+#   Execute trajectory. 
 #=======================================================================
 
-banner ${mode}_${uptraj} || :
+banner ${mode}_${uptraj}
+
+if [[ $STREAM = DCDA ]] ; then
+  bpath=$(dirname $BINS)/$STREAM/bin
+else
+  bpath=$BINS
+fi
 
 rm  -f  NODE* stdo.lst stderr.lst
-
-get_exe -f ifsMASTER
-run_parallel ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
-             -e $EXPVER -c 2  -a sli  2>stderr.lst >stdo.lst  ||  {
+run_parallel $bpath/ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
+                -e $EXPVER -c 2  -a sli  2>stderr.lst >stdo.lst  ||  {
 
   set +e
   ls  -ltr
@@ -1826,12 +1123,12 @@ run_parallel ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
   cat  ifs.stat
   cat  $WDIR/${mode}_${uptraj}.*
   set -e
-
+    
   exit  1
 }
 
 set +e
-cat  NODE*
+cat  NODE*  
 cat  stdo.lst
 cat  stderr.lst
 cat  ifs.stat
@@ -1866,22 +1163,6 @@ if [[ -f NODE.001_01 && -d $WDIR/$dbname ]] ; then
 fi
 
 #=======================================================================
-#   Save variational bias parameter info
-#=======================================================================
-
-if [[ $LVARBC = true && $uptraj -lt $MXUP_TRAJ ]] ; then
-  mv VARBC.cycle $WDIR/VARBC.cycle_traj_${uptraj}
-fi
-
-if [[ $LVARBC = true && $uptraj = $MXUP_TRAJ ]] ; then
-  if [[ $member -gt 0 ]] ; then
-    rm VARBC.cycle*
-  else
-    mv VARBC.cycle $WDIR
-  fi
-fi
-
-#=======================================================================
 #   Save compressed CMA
 #=======================================================================
 
@@ -1889,28 +1170,16 @@ rm  errgrib  fort.4
 
 [[ -f $IOASSIGN ]] && mv $IOASSIGN $WDIR/.
 
-# For managing CCMAs in the case of re-running parts of the minimisation:
-touch ifstraj_updated_ccma
-
 #=======================================================================
 #   Save SAR wave spectra
 #=======================================================================
 
-sat_sar=${SAT_SAR:=envisat}
 if [[ $WAMSAR = yes ]] ; then
   if [[ $WAMSARASS = true ]] ; then
-    if [[ $sat_sar = envisat ]] ; then
-      fname="INA"
-    else
-      fname="INV"
-    fi
+    fname=INV
     suffix=""
   else
-    if [[ $sat_sar = envisat ]] ; then
-      fname=COA
-    else
-      fname=COS
-    fi
+    fname=COS
     if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
       suffix=4v
     else
@@ -1935,46 +1204,9 @@ if [[ $WAMSAR = yes ]] ; then
 
     if [[ $WAMSARASS = false ]] ; then
       [ -f COS${date}an ] &&  mv COS${date}an $WDIR/COS${date}AN
-      [ -f COA${date}an ] &&  mv COA${date}an $WDIR/COS${date}AN
     fi
     current_dtg=$(newdate $current_dtg  +$PERIOD)
   done
-fi
-
-#=======================================================================
-# Save Model Error
-#=======================================================================
-
-if [[ $LMODERR = true && $NTYPE_MODERR = @(1|5) && LFSOBS = false ]] ; then
-  if [[ $uptraj -le $MXUP_TRAJ ]] ; then
-    rm -f $WDIR/spmoderrfg${cuptra}*
-    typeset -RZ2 comp=1
-    while [[ $comp -le $NDIM_MODERR ]] ; do
-      mv spmoderrfg${cuptra}${comp} $WDIR/spmoderrfg${cuptra}${comp}
-      if [[ $uptraj -eq $MXUP_TRAJ ]] ; then
-        grib2fdb  -f $WDIR/spmoderrfg${cuptra}${comp}
-      fi
-      comp=$((comp + 1))
-    done
-    if [[ $uptraj -eq $MXUP_TRAJ && $NTYPE_MODERR = 5 ]] ; then
-      typeset -RZ2 comp=1
-      while [[ $comp -le $NCOMP_MODERR ]] ; do
-        mv spmoderrfg_ininext_${cuptra}${comp} $WDIR/spmoderrfg_ininext_${cuptra}${comp}
-        grib2fdb  -f $WDIR/spmoderrfg_ininext_${cuptra}${comp}
-        comp=$((comp + 1))
-      done
-    fi
-  fi
-fi
-
-# Put Mocage restart files to $DATA 
-if [[  $LCOUPLO4 = true && $CTM_MODEL = mocage ]] ; then  
-   start_dtg=$(newdate  $BASETIME  -$WINDOW_OFFSET_4D)
-   rm -f ./HMGLOB22+$start_dtg 
-   for icf in ./HMGLOB22*
-     do
-      mv  $icf $DATA
-     done
 fi
 
 exit

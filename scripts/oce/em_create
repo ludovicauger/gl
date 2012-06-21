@@ -1,5 +1,5 @@
 :
-#em_create             version: 20041215
+#em_create             version: 20030604
 set -euxv
 
 #=======================================================================
@@ -24,12 +24,25 @@ set -euxv
 #=======================================================================
 set  +v
 
+if [[ "%USE_FDB_RETRIEVE:true%" = true ]] ; then
+  database="%SCHOST% FDB seasonal"
+else
+  database="%MARS_DB%"
+fi
+
 #
 #   0. Set up the housekeeping details
 #   ----------------------------------
 #
 
-FCCHUNK=%FCCHUNK%
+[[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+#if (( fcnum != 0 )) ; then
+#  echo "Monthly means are created by fc0"
+#  echo "This task should not have been executed"
+#  exit 1
+#fi
 
 numiter=1
 stepcount=0
@@ -42,59 +55,88 @@ while (( stepcount < $FCLENGTH )) ; do
   steplist1="${steplist1} $stepcount"
 done
 
+ ((fccount = FCTOTAL-1))
 
 
-refdate=""
-LDATE=$(substring $BASETIME 1 8)
-MMDD=$(substring $BASETIME 5 8)
-((NTOTAL=FCTOTAL-1))
-
-NENS=$NTOTAL
-
-CLIMDATE1=0
-CLIMDATE2=0
-if [[ $FDB_STREAM = 'mnfh' ]] ; then
-  refdate="REFDATE=$HC_REFDATE,"
-  LDATE=$(~emos/bin/mf_hindcasts $HC_REFDATE | tr ' ' '/')
-  CLIMYEAR1=%CLIMYEAR1:$MARS_DATE%
-  CLIMYEAR2=%CLIMYEAR2:$MARS_DATE%
-  ((NENS=FCTOTAL*(CLIMYEAR2-CLIMYEAR1+1)-1))
-  MMDD=$(substring $HC_REFDATE 5 8)
-  CLIMDATE1=${CLIMYEAR1}${MMDD}
-  CLIMDATE2=${CLIMYEAR2}${MMDD}
+hour=$(substring $BASETIME 9 10)
+if (( hour != 0 )) ; then
+  echo "Monthly means only available for forecasts starting at 0z"
+  exit 1
 fi
 
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+day=$(substring $BASETIME 7 8)
+endtime=$(newdate $BASETIME $FCLENGTH)
+endmonth=$(substring $endtime 5 6)
+endyear=$(substring $endtime 1 4)
 
-pwd
 
-#     1. retrieve  Geopotential Height and Temperature
-#     -------------------------------------------------
+monlist=1
+echo "monlist is " $monlist
 
+
+#     1.  Pressure level fields (SH and GG)
+#     -------------------------------------
+
+
+if [[ "$OCEPS" = "no" ]] ; then
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    level   = 1000,
+    PARAM   = Z,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=0/TO/$FCLENGTH/BY/12, GRID=AV,GRID=80,
+    TARGET="control",ACC=24
+    RETRIEVE,
+      PARAM=Z,LEVELIST=500,ACC=24
+    RETRIEVE,
+      PARAM=T,LEVELIST=850,ACC=16
+    RETRIEVE,
+      PARAM=T,LEVELIST=500,ACC=16
+    RETRIEVE,
+      PARAM=Z,LEVTYPE=PL,LEVELIST=1000,
+      number  = 1/to/$fccount,
+      TYPE=FC,
+      TARGET="ensemble0",ACC=24
+    RETRIEVE,
+      PARAM=Z,LEVELIST=500,ACC=24
+    RETRIEVE,
+      PARAM=T,LEVELIST=850,ACC=16
+    RETRIEVE,
+      PARAM=T,LEVELIST=500,ACC=16
+    END
+EOF
+fi
+
+if [[ "$OCEPS" = "yes" ]] ; then
 #    database=%MARS_DB%,
 mars << EOF
   RETRIEVE,
-    database=$MARS_RETR_DB,
     CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
     stream  = $OC_STREAM,
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
     number  = 0,
     level   = 1000,
-    origin = ecmf,
-    $refdate
     PARAM   = Z,
-    DATE=${LDATE}, TIME=00,
+    DATE=${year}${month}${day}, TIME=00,
     STEP=0/TO/$FCLENGTH/BY/12, GRID=AV,GRID=80,
-    TARGET="[STEP].ensemble0.Z1000",ACC=24
+    TARGET="control",ACC=24
     RETRIEVE,
-      PARAM=Z,LEVELIST=500,TARGET="[STEP].ensemble0.Z500",ACC=24
+      PARAM=Z,LEVELIST=500,ACC=24
     RETRIEVE,
-      PARAM=T,LEVELIST=850,TARGET="[STEP].ensemble0.T850",ACC=16
+      PARAM=T,LEVELIST=850,ACC=16
     RETRIEVE,
-      PARAM=T,LEVELIST=500,TARGET="[STEP].ensemble0.T500",ACC=16
+      PARAM=T,LEVELIST=500,ACC=16
     RETRIEVE,
       PARAM=Z,LEVTYPE=PL,LEVELIST=1000,
-      number  = 1/to/$NTOTAL,
+      number  = 1/to/$fccount,
       TYPE=FC,
       TARGET="[STEP].ensemble0.Z1000",ACC=24
     RETRIEVE,
@@ -108,6 +150,8 @@ mars << EOF
       TARGET="[STEP].ensemble0.T500"
     END
 EOF
+
+fi
 
 cat `ls -1 *.ensemble0.Z1000| sort -n` > all.ensemble.Z1000
 rm -f *ensemble0.Z1000
@@ -129,30 +173,23 @@ rm -f ensemble.2 all.ensemble.T500
 
 cat > dirs << EOF
  &CLIN
-  nens=$NENS,
+  nens=$fccount,
   ntim=$numiter
   istout=$steplist,
   iparam=129,130,
   ilevlst(1,1)=1000,
   ilevlst(2,1)=500,
   ilevlst(1,2)=850,
-  ilevlst(2,2)=500,
-  CLIM=$CLIMDATE1,$CLIMDATE2
- /
+  ilevlst(2,2)=500 /
 EOF
 
-$OCUTILS/ensms_new < dirs
+$OCUTILS/ensms < dirs
 
 rm -f ensemble
 rm -f  control
 
 pwd
 ls -la
-
-
-if [[ $FDB_STREAM = 'mnfh' ]] ; then
-LDATE=off
-fi
 
 mars << EOF
 RETRIEVE,
@@ -166,13 +203,11 @@ RETRIEVE,
     system     = $OCSYSTEM,
     method     = $OCMETHOD,
     time       = 00,
-    date       = $LDATE,
+    date       = ${year}${month}${day},
     level      = 1000,
     param      = Z,
     number     = 0,
     source     = "means",
-    origin     = ecmf,
-    $refdate
     TARGET     = "means.0"
 RETRIEVE,
     level      = 850,
@@ -186,11 +221,8 @@ EOF
 
 mars << EOF
 ARCHIVE,
-    $MARS_DIRECTIVES
     class      = $CLASS,
     type       = em,
-    origin     = ecmf,
-    $refdate
     stream     = $OC_STREAM,
     system     = $OCSYSTEM,
     method     = $OCMETHOD,
@@ -199,7 +231,7 @@ ARCHIVE,
     levtype    = pl,
     expver     = $EXPVER,
     time       = 00,
-    date       = ${LDATE},
+    date       = ${year}${month}${day},
     level      = 1000,
     param      = Z,
     number     = 0,
@@ -207,7 +239,6 @@ ARCHIVE,
 EOF
 mars << EOF
 ARCHIVE,
-    $MARS_DIRECTIVES
     class      = $CLASS,
     type       = em,
     stream     = $OC_STREAM,
@@ -215,12 +246,10 @@ ARCHIVE,
     method     = $OCMETHOD,
     step       = 0/TO/$FCLENGTH,
     repres     = ll,
-    origin     = ecmf,
-    $refdate
     levtype    = pl,
     expver     = $EXPVER,
     time       = 00,
-    date       = ${LDATE},
+    date       = ${year}${month}${day},
     level      = 850,
     param      = T,
     number     = 0,
@@ -228,7 +257,6 @@ ARCHIVE,
 EOF
 mars << EOF
 ARCHIVE,
-    $MARS_DIRECTIVES
     class      = $CLASS,
     type       = em,
     stream     = $OC_STREAM,
@@ -236,17 +264,16 @@ ARCHIVE,
     method     = $OCMETHOD,
     step       = 0/TO/$FCLENGTH,
     repres     = ll,
-    origin     = ecmf,
-    $refdate
     levtype    = pl,
     expver     = $EXPVER,
     time       = 00,
-    date       = ${LDATE},
+    date       = ${year}${month}${day},
     level      = 500,
     param      = Z/T,
     number     = 0,
     source     = "means.2"
 EOF
+
 
 mars << EOF
 RETRIEVE,
@@ -257,12 +284,10 @@ RETRIEVE,
     method     = $OCMETHOD,
     step       = 0/TO/$FCLENGTH,
     repres     = ll,
-    origin     = ecmf,
-    $refdate
     levtype    = pl,
     expver     = $EXPVER,
     time       = 00,
-    date       = ${LDATE},
+    date       = ${year}${month}${day},
     level      = 1000,
     param      = Z,
     number     = 0,
@@ -281,20 +306,17 @@ EOF
 mars << EOF
 
 ARCHIVE,
-    $MARS_DIRECTIVES
     class      = $CLASS,
     type       = es,
     stream     = $OC_STREAM,
     system     = $OCSYSTEM,
     method     = $OCMETHOD,
     step       = 0/TO/$FCLENGTH,
-    origin     = ecmf,
-    $refdate
     repres     = ll,
     levtype    = pl,
     expver     = $EXPVER,
     time       = 00,
-    date       = ${LDATE},
+    date       = ${year}${month}${day},
     level      = 1000,
     param      = Z,
     number     = 0,
@@ -302,7 +324,6 @@ ARCHIVE,
 EOF
 mars << EOF
 ARCHIVE,
-    $MARS_DIRECTIVES
     class      = $CLASS,
     type       = es,
     stream     = $OC_STREAM,
@@ -310,12 +331,10 @@ ARCHIVE,
     method     = $OCMETHOD,
     step       = 0/TO/$FCLENGTH,
     repres     = ll,
-    origin     = ecmf,
-    $refdate
     levtype    = pl,
     expver     = $EXPVER,
     time       = 00,
-    date       = ${LDATE},
+    date       = ${year}${month}${day},
     level      = 850,
     param      = T,
     number     = 0,
@@ -323,20 +342,17 @@ ARCHIVE,
 EOF
 mars << EOF
 ARCHIVE,
-    $MARS_DIRECTIVES
     class      = $CLASS,
     type       = es,
     stream     = $OC_STREAM,
     system     = $OCSYSTEM,
     method     = $OCMETHOD,
     step       = 0/TO/$FCLENGTH,
-    origin     = ecmf,
-    $refdate
     repres     = ll,
     levtype    = pl,
     expver     = $EXPVER,
     time       = 00,
-    date       = ${LDATE},
+    date       = ${year}${month}${day},
     level      = 500,
     param      = Z/T,
     number     = 0,

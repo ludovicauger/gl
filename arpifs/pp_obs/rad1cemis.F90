@@ -54,6 +54,7 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,&
 ! N Bormann      17/02/06 : METOP
 ! N Bormann      15/08/06 : Update LWP regressions for TMI, AMSRE, SSMIS
 !                           use bias corrected radiances in these regressions
+! V Guidard      23/02/07 : Add IASI (after A Collard)
 ! A Collard      07/11/06 : Add IASI
 ! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies        
 

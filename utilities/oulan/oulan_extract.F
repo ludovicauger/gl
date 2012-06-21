@@ -7,6 +7,7 @@
 !                :- changement dans les extractions par morceaux pour le
 !                   type TOVSHIRS uniquement.
 !                 - si longitude_W > longitude_E alors on passe par 180
+!    12/06/2007 :F Guillaume : extraction PAOB pour Aladin Reunion
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
       PARAMETER ( JP_MAX_MES = 50   , JP_MAX_NB_SAT = 4  )
@@ -71,6 +72,7 @@
       INBTAMSUB     = 0
       INBAIRSBT     = 0
       INBGPSSOL     = 0
+      INBPAOBREU    = 0
 
       INBWAG        = 0
 
@@ -98,10 +100,14 @@
         OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
         WRITE (NULOBI,*) NDATE,NRESO
         CLOSE (NULOBI)
+        IF (LPAOB_REU) THEN
+          OPEN (NULOBI,FILE='PAOBREU',FORM='FORMATTED',STATUS='UNKNOWN')
+          WRITE (NULOBI,*) NDATE,NRESO
+          CLOSE (NULOBI)
+        ENDIF
         OPEN (NULRFD,FILE='REFDATA',FORM='FORMATTED',STATUS='UNKNOWN')
         CLOSE (NULRFD)
       ENDIF
-
       IF ( L_GEOPOINTS ) THEN
         OPEN (NULGEO,FILE='GEOPOINTS',FORM='FORMATTED',STATUS='UNKNOWN')
         WRITE (NULGEO,101)
@@ -816,14 +822,14 @@
 
 ! donnees LANNION
 
-              IF ( L_THIRS_LANNION ) THEN
+              IF ( L_THIRS_LANNION .AND. 
+     &           (ZLATNP.GT.0. .OR. ZLATSP.LT.90.)) THEN
                 CL_CODPRO  = '211'
                 ZLATNP     = ZLATN
                 ZLATSP     = ZLATS
                 ZLONOP     = ZLONO
                 ZLONEP     = ZLONE
                 INBTHIRSE  = MIN( NBTOVSHIRS , 500000 )
-                IF ( ZLATNP.LE.0. .OR. ZLATSP.GE.90. ) CYCLE
                 IF ( ZLATSP.LT.  0.   ) ZLATSP = 0.
 !                IF ( ZLONOP.LT.-70.   ) ZLONOP = -70.
 !                IF ( ZLONEP.GT. 50.   ) ZLONEP =  50.
@@ -1204,6 +1210,21 @@
             ENDIF
 
 
+!  Extraction des donnees PAOB REUNION
+!  -----------------------------------
+
+            IF ( LPAOB_REU .AND. NBPAOBREU.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='PAOBREU',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'CYCLONE   '
+               CALL EXT_PAOBREU(NBPAOBREU,INBPAOBREU,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_PAOBREU))
+!               IF ( INBPAOBREU.GT.0 ) INBOBS = INBOBS + INBPAOBREU
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+
 !  Extraction des donnees TOVSMSU
 !  ------------------------------
 
@@ -1339,7 +1360,8 @@
      &  WRITE (CLNOEC(43),'(I6)') INBERS1UWI
       IF ( LAIRSBT ) WRITE (CLNOEC(44),'(I6)') INBAIRSBT
       IF ( LGPSSOL ) WRITE (CLNOEC(45),'(I6)') INBGPSSOL
-      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(46),'(I6)') INBOBS
+      IF ( LPAOB_REU ) WRITE (CLNOEC(46),'(I6)') INBPAOBREU
+      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(47),'(I6)') INBOBS
 
       WRITE (NULOUT,302)
       DO J=1,JP_MAX_MES
@@ -1347,8 +1369,8 @@
       ENDDO
       WRITE (NULOUT,302)
       WRITE (NULOUT,301) (CLNOEC(J),J=1,11),
-     &                   (CLNOEC(J),J=12,39),(CLNOEC(J),J=43,46)
-
+     &                   (CLNOEC(J),J=12,39),(CLNOEC(J),J=43,47)
+      WRITE (NULOUT,305) INBPAOBREU
 !-----------------------------------------------------------------------
 !  Impression du fichier refdata
 !
@@ -1427,11 +1449,14 @@
      &  A6,'  SSMICE     : ',A6,/,' TOVSHIRS   : ',A6,'  TOVSMSU    : '
      &  ,A6,'  TOVSAMSUA  : ',A6,'  TOVSAMSUB  : ',A6,3X,A6,/,
      &  ' CYCLONE    : ',A6,67X,A6,/,' ERS1UWI    : ',A6,
-     &  '  AIRSBT     : ',A6,/,' GPSSOL     : ',A6,//,
-     &  ' nombre total d''observations transferees : ',A6,/)
+     &  '  AIRSBT     : ',A6,/,' GPSSOL     : ',A6,
+     &  '  PAOB_REU   : ',A6,//,
+     &  ' nombre total d''observations transferees dans OBSOUL: ',A6)
  302  FORMAT(/)
  303  FORMAT(' ATTENTION : le nombre de messages demandes (',I6,') ',
      &       'est atteint pour le type ',A10)
+ 305  FORMAT(' nombre d''observations transferees dans PAOBREU: ',
+     & '     ',I6,/)
  319  FORMAT(A8,1X,A8,1X,A16,1X,I8,1X,I2,1X,I8,1X,I9,1X,A,1X,I4,1X,
      &       2(A14,1X),13(A6))
 

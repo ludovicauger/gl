@@ -1,51 +1,195 @@
 %manual
 
-  temp - Archive of forecast probability
+Description - Compute forecast probabilities (850hPa temperature anomaly)
 
-%include <marsman.h>
+        . Retrieve perturbed forecasts from MARS;
+        . Compute probabilities;
+        . Write to FDB.
+
+Output :  Fields written to FDB
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPPS
+
+  There is a related task, /mc/make/cluster, to re-build the program
+  NOTICE that that job builds many programs at the same time.
+
 %end
 %include <qsub.h>
-# QSUB -lT 100
+# QSUB -lT 1000
+# QSUB -lM 400Mb
 
-%include <step1.h>
 %include <config.h>
+%include <rcp.h>
 %include <trap.h>
 %include <setup.h>
 
-%include <mars.h>
+cd $MRFSDIR
+TMPDIR=$MRFSDIR
 
-STEPS=12/24/36/48/60/72/84/96/108/120/132/144/156/168/180/192/204/216/228/240
+export FDB_CONFIG_MODE=standalone
+export YYYYMMDD=$(substring $BASETIME 1 8)
+task=$TASK
 
-marsgen $mars_check <<@ > marsshell
+#==========================================================================
+#  backup = no     do not use disk
+#           yes    copy the mars target files to/from disk
+#==========================================================================
 
-verb,
-	fdb_retrieve@database=$MARS_RETR_DB,
-	archive@database=%MARS_DB%,
-	ibm_retrieve@database=%MARS_DB%,
-	ibm_retrieve@use=infrequent,
+backup=yes
 
-	step         = $STEPS,
+#==========================================================================
+#     Forecast Probability - 850hPa Temperature Anomaly
+#==========================================================================
 
-	class        = $CLASS,
-	date         = $MARS_DATE,
-	stream       = enfo,
-	time         = $EMOS_BASE,
-	repres       = gg,
-	number       = 1/2/3/4,
-	type         = fp,
-	levtype      = pl,
-	param        = tap,
-	levelist     = 850,
-	archive@pass ="RUNDA",
-	expver       = $EMOS_VERSION
+fcday5=`newdate ${BASETIME} +120`
+FCDAY5=`substring $fcday5 3 8`
+DD5=`substring $FCDAY5 5 6 `
+ 
+if [ $DD5 -le 15 ]
+then
+     M2=`substring $fcday5 5 6 `
+     fctemp=`newdate $fcday5 -480`
+     M1=`substring $fctemp 5 6 ` 
+else
+     M1=`substring $fcday5 5 6 `
+     fctemp=`newdate $fcday5 +480`
+     M2=`substring $fctemp 5 6 ` 
+fi
 
-verb,
-	step=0607/0810/0610,
-	number       = 1/2
+for i in 1 2 ; do
+  eval MM=\$M$i
+  case $MM in
+    01) month=JAN ;;
+    02) month=FEB ;;
+    03) month=MAR ;;
+    04) month=APR ;;
+    05) month=MAY ;;
+    06) month=JUN ;;
+    07) month=JUL ;;
+    08) month=AUG ;;
+    09) month=SEP ;;
+    10) month=OCT ;;
+    11) month=NOV ;;
+    12) month=DEC ;;
+  esac
 
-@
+  eval MM$i=$month
+done
 
-. marsshell
+echo $MM1 $MM2
+
+# Daily probabilities
+cat > dirs1 << EOF
+1
+10
+0
+0
+$YYYYMMDD
+$FCDAY5
+$M1
+$M2
+EOF
+
+# Day 6 to 10
+cat > dirs2 << EOF
+2
+1
+5
+9
+$YYYYMMDD
+$FCDAY5
+$M1
+$M2
+EOF
+
+# Day 6 and 7
+cat > dirs3 << EOF
+2
+1
+5
+6
+$YYYYMMDD
+$FCDAY5
+$M1
+$M2
+EOF
+
+# Day 8 to 10
+cat > dirs4 << EOF
+2
+1
+7
+9
+$YYYYMMDD
+$FCDAY5
+$M1
+$M2
+EOF
+
+
+if [[ $backup = yes ]] ; then
+  if [[ -f $WDIR/$task.control && -f $WDIR/$task.ensemble ]] ; then
+    cp $WDIR/$task.control  control
+    cp $WDIR/$task.ensemble ensemble
+  fi
+fi
+
+if [[ ! -f control || ! -f ensemble ]] ; then
+  mars << EOF
+    RETRIEVE,
+      PARAM=T,LEVTYPE=PL,LEVELIST=850,
+      DATE=$YYYYMMDD,TIME=12,STEP=0/12/24/36/48/60/72/84/96/108/120/
+      132/144/156/168/180/192/204/216/228/240,
+      CLASS=$CLASS,TYPE=CF,STREAM=EF,EXPVER=$EXPVER,REPRES=SH,GRID=1.5/1.5,
+      ENSEMBLE=0,
+      TARGET="control"
+    RETRIEVE,
+      TYPE=PF,STREAM=EF,
+      ENSEMBLE=1/to/$EPSNENS,
+      TARGET="ensemble"
+    END
+EOF
+
+  if [[ $backup = yes ]] ; then
+    cp control  $WDIR/$task.control
+    cp ensemble $WDIR/$task.ensemble
+  fi
+fi
+
+
+if [[ $backup = yes && -f $WDIR/$task.climatology ]] ; then
+  cp $WDIR/$task.climatology climatology
+fi
+
+if [[ ! -f climatology ]] ; then
+  mars << EOF
+    RETRIEVE,
+      PARAM=T,LEVTYPE=PL,LEVELIST=850,
+      DATE=$MM1,TIME=12,STEP=0,
+      CLASS=OD,TYPE=CL,STREAM=MO,EXPVER=01,REPRES=SH,GRID=1.5/1.5,
+      TARGET="climatology"
+    RETRIEVE,
+      DATE=$MM2 
+    END
+EOF
+
+  if [[ $backup = yes ]] ; then
+    cp climatology $WDIR/$task.climatology
+  fi
+fi
+
+ls -la
+df -k . | true
+
+for i in 1 2 3 4 ; do
+  protem < dirs$i
+  rm -f probs
+  ls -la
+  df -k . | true
+done
 
 %include <endt.h>
-%include <step2.h>

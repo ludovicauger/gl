@@ -14,6 +14,7 @@ DESCRIPTION
 %end
 %include <qsub.h>
 # QSUB -lT 300
+# QSUB -lM 200Mb 
 
 cd $TMPDIR
 

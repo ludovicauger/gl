@@ -1,5 +1,5 @@
 :
-#mknam          version:  20060919
+#mknam          version:  940609
 #=============================================
 #
 #    Script mknam     
@@ -157,7 +157,7 @@ if [ $tstonly =  no ] ; then
     /bin/rm ocectl_fcast namcouple_fcast || true
   fi
 fi
-ls -al || true
+ls -al
 /bin/rm  ifsnam1 $ADIR/ifsnam_test $ADIR/ifsnam_fcast namres $namgri namvv1 namvv2 || true
 echo '\f' 
 

@@ -1,5 +1,5 @@
 :
-#pregeos        version:  20100617
+#pregeos        version:  20040205
 set -euxv
 
 #=======================================================================
@@ -46,25 +46,13 @@ fi
 rm  -f  $WDIR/GEOSIO*
 
 #=======================================================================
-#   Set dates from which GOES, METEOSAT and MTSAT data are used
+#   Set date from which GOES 12 data are used
 #=======================================================================
 
-date_goes08_in=2001102400        # goes east
-date_goes08_out=2003040718        # replaced by goes12
-date_goes09_in=2003051200        # goes Japan
-date_goes09_out=2006061812       
-date_goes10_in=2001102400        # goes west
-date_goes11_in=2006062712
-date_goes12_in=2003040712
-date_goes13_in=2008081300       # date goes-13 test data on ecfs
-date_met5_in=1996071500         # first Meteosat CSRs on MARS
-date_met5_out=2007021400         # end of Met-5 mission 
-date_met7_in=1997090100         # launch of Met-7 
-date_met8_in=2003110100
-date_met8oper=2004012800
-date_met9_in=2006061812
-date_mtsat1_in=2006092812
-date_mtsat2_in=2010061512
+date_goes12=2003040718
+date_goes09=2003051200
+date_msg=2003110100
+date_msgoper=2004012800
 
 #=======================================================================
 # pre-screening control parameters
@@ -89,299 +77,220 @@ if [[ $OBPATH = era40 ]] ; then
   thingoes=2.               # use less data for monitoring in ERA40
   thinmtp=-1.               # use less data for monitoring in ERA40
   thinmsg=1.                # use less data for monitoring in ERA40
-  thinmtsat=2.                # use less data for monitoring in ERA40
 elif [[ $LREDUCOB = true ]] ; then
   thingoes=-9.
-  thinmtsat=-9.
   thinmtp=1.
   thinmsg=1.
 else
   thingoes=0.5
-  thinmtsat=-1
   thinmtp=-1.
   thinmsg=0.5
 fi
 
-met5=52
-met7=54
-if [[ $BASETIME -ge $date_met8oper ]] ; then
-  met8=55
+if [[ $BASETIME -ge $date_goes12 ]] ; then
+  goeseast=256
 else
-  met8=71
+  goeseast=252
 fi
-met9=56
-goes08=252
-goes09=253
-goes10=254
-goes11=255
-goes12=256
-goes13=257
-mtsat1=171
-mtsat2=172
 
+if [[ $BASETIME -ge $date_msgoper ]] ; then
+  msgeuro=55
+else
+  msgeuro=71
+fi
+
+goesjapan=253
+goeswest=254
+metindia=52
+meteuro=54
 maxmsg=120000
 maxmeteo=30000
 maxgoes=50000
-maxgoes09=75000
-maxmtsat=120000
+maxgoesjapan=75000
 tbwvgoes=74
 tbwvmeteo=66
 tbwvmsg=129
-tbwvmtsat=113
 maxtbwv=350
 mintbwv=150
 goesqc=32
 mtpqc=32
 msgqc=0
-mtsatqc=33
 maxsatzen=70
 minsatzen=0
 satzengoes=14
 satzenmet=14
 satzenmsg=17
-satzenmtsat=17
 
-# set satellite counter to zero
-satnum=0
-[[ -f geos_prescreen_input2 ]] && rm -f geos_prescreen_input2
-touch geos_prescreen_input2
+if [[ $BASETIME -ge $date_msg ]] ; then
 
-
-# MET9
-if [[ $BASETIME -ge $date_met9_in ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$met9
-$thinmsg
-$maxmsg
-$msgqc
-2
-$tbwvmsg
-$maxtbwv
-$mintbwv
-$satzenmsg
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# MET8
-if [[ $BASETIME -ge $date_met8_in ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$met8
-$thinmsg
-$maxmsg
-$msgqc
-2
-$tbwvmsg
-$maxtbwv
-$mintbwv
-$satzenmsg
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# MET7
-if [[ $BASETIME -ge $date_met7_in ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$met7
-$thinmtp
-$maxmeteo
-$mtpqc
-2
-$tbwvmeteo
-$maxtbwv
-$mintbwv
-$satzenmet
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# MET5
-if [[ $BASETIME -ge $date_met5_in && $BASETIME -lt $date_met5_out ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$met5
-$thinmtp
-$maxmeteo
-$mtpqc
-2
-$tbwvmeteo
-$maxtbwv
-$mintbwv
-$satzenmet
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# GOES13
-if [[ $BASETIME -ge $date_goes13_in ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$goes13
-$thingoes
-$maxgoes
-$goesqc
-2
-$tbwvgoes
-$maxtbwv
-$mintbwv
-$satzengoes
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# GOES12
-if [[ $BASETIME -ge $date_goes12_in ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$goes12
-$thingoes
-$maxgoes
-$goesqc
-2
-$tbwvgoes
-$maxtbwv
-$mintbwv
-$satzengoes
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# GOES11
-if [[ $BASETIME -ge $date_goes11_in ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$goes11
-$thingoes
-$maxgoes
-$goesqc
-2
-$tbwvgoes
-$maxtbwv
-$mintbwv
-$satzengoes
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# GOES10
-if [[ $BASETIME -ge $date_goes10_in ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$goes10
-$thingoes
-$maxgoes
-$goesqc
-2
-$tbwvgoes
-$maxtbwv
-$mintbwv
-$satzengoes
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# GOES09
-if [[ $BASETIME -ge $date_goes09_in && $BASETIME -lt $date_goes09_out ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$goes09
-$thingoes
-$maxgoes09
-$goesqc
-2
-$tbwvgoes
-$maxtbwv
-$mintbwv
-$satzengoes
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# GOES08
-if [[ $BASETIME -ge $date_goes08_in && $BASETIME -lt $date_goes08_out ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$goes08
-$thingoes
-$maxgoes
-$goesqc
-2
-$tbwvgoes
-$maxtbwv
-$mintbwv
-$satzengoes
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# MTSAT-1R
-if [[ $BASETIME -ge $date_mtsat1_in ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$mtsat1
-$thinmtsat
-$maxmtsat
-$mtsatqc
-2
-$tbwvmtsat
-$maxtbwv
-$mintbwv
-$satzenmtsat
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-# MTSAT-2
-if [[ $BASETIME -ge $date_mtsat2_in ]] ; then
-satnum=$((satnum + 1))
- cat  >> geos_prescreen_input2  <<EOF
-$mtsat2
-$thinmtsat
-$maxmtsat
-$mtsatqc
-2
-$tbwvmtsat
-$maxtbwv
-$mintbwv
-$satzenmtsat
-$maxsatzen
-$minsatzen
-EOF
-fi
-
-#=======================================================================
-#   Now we know how many satellites there should be
-#=======================================================================
-
- cat  > geos_prescreen_input  <<EOF
+cat  > geos_prescreen_input  <<EOF
 bufr.full
 bufr.screened
-$satnum
+6
+$goesjapan
+$thingoes
+$maxgoesjapan
+$goesqc
+2
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$satzengoes
+$maxsatzen
+$minsatzen
+$goeseast
+$thingoes
+$maxgoes
+$goesqc
+2
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$satzengoes
+$maxsatzen
+$minsatzen
+$goeswest
+$thingoes
+$maxgoes
+$goesqc
+2
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$satzengoes
+$maxsatzen
+$minsatzen
+$metindia
+$thinmtp
+$maxmeteo
+$mtpqc
+2
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+$satzenmet
+$maxsatzen
+$minsatzen
+$meteuro
+$thinmtp
+$maxmeteo
+$mtpqc
+2
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+$satzenmet
+$maxsatzen
+$minsatzen
+$msgeuro
+$thinmsg
+$maxmsg
+$msgqc
+2
+$tbwvmsg
+$maxtbwv
+$mintbwv
+$satzenmsg
+$maxsatzen
+$minsatzen
 EOF
 
- cat geos_prescreen_input2 >> geos_prescreen_input
+elif [[ $BASETIME -ge $date_goes09 ]] ; then
 
+cat  > geos_prescreen_input  <<EOF
+bufr.full
+bufr.screened
+5
+$goesjapan
+$thingoes
+$maxgoesjapan
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$goeseast
+$thingoes
+$maxgoes
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$goeswest
+$thingoes
+$maxgoes
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$metindia
+$thinmtp
+$maxmeteo
+$mtpqc
+1
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+$meteuro
+$thinmtp
+$maxmeteo
+$mtpqc
+1
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+EOF
+
+else
+
+cat  > geos_prescreen_input  <<EOF
+bufr.full
+bufr.screened
+4
+$goeseast
+$thingoes
+$maxgoes
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$goeswest
+$thingoes
+$maxgoes
+$goesqc
+1
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$metindia
+$thinmtp
+$maxmeteo
+$mtpqc
+1
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+$meteuro
+$thinmtp
+$maxmeteo
+$mtpqc
+1
+$tbwvmeteo
+$maxtbwv
+$mintbwv
+EOF
+
+fi
 
 #=======================================================================
 #   Loop over 6 hour time slots
 #=======================================================================
 
 obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
 
 half_period=$(( PERIOD / 2 ))
 slots_end=$half_period
@@ -416,7 +325,6 @@ do
 #=======================================================================
 
   if [[ -s $wdir/grad ]] ; then
-
     if [[ $area != G ]] ; then
       cp  $wdir/grad  grad_globe
       bufr_filter  -i grad_globe  -o bufr.full  -r filter_request

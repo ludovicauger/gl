@@ -20,7 +20,7 @@
 
 troot=${TROOT:-nothing}
 wroot=${WROOT:-nothing}
-if [[ $CLASS != @(rd|od|er|e4|ei) ]] ; then
+if [[ $CLASS != @(rd|od|er|e4) ]] ; then
   troot=${troot}/%SUITE%
   wroot=${wroot}/%SUITE%
 fi
@@ -28,49 +28,35 @@ fi
 [[ -n $LOGROOT ]] && rsh $SCHOST -n "/bin/rm -rf $LOGROOT/%SUITE%/%FAMILY%"
 [[ -n $troot ]] && rsh $SCHOST -n "/bin/rm -rf ${troot}/log/%SUITE%/%FAMILY%"
 
-#==========================================================================
-#     Remove FWS fileset
-#==========================================================================
-
-FWS_ROOT=${FWS_ROOT:=""}
-if [[ -n $FWS_ROOT && ${FWS_ROOT#/fws} != $FWS_ROOT ]]; then
-  fws delete -e $EXPVER -c $CLASS -o $OWNER -l -s -b
-fi
-
-#=============================================
-# perforce sync new client
-#=============================================
-%include <perforce.h>
-
-EXPVER=${EXPVER:?" EXPVER not defined"}
-clients=`$P4_COMMAND clients | grep $EXPVER | awk '{print $2}' || true`
-for cname in $clients ; do
-  $Q2_COMMAND unsync_client -d -c $cname || true
-done
-
 %include <config.h>
 
 #==========================================================================
+#    Clean up clearcase if necessary
+#==========================================================================
+cleartool lsview -s ${USER}_BUILD_${EXPVER} 1>/dev/null 2>&1 && {
+  cleartool endview -server ${USER}_BUILD_${EXPVER} || true
+  sleep 10
+  cleartool rmview -tag ${USER}_BUILD_${EXPVER}
+} || true
+cleartool lsview -s ${USER}_BUILD_${EXPVER}ws 1>/dev/null 2>&1 && {
+  cleartool endview -server ${USER}_BUILD_${EXPVER}ws || true
+  sleep 10
+  cleartool rmview -tag ${USER}_BUILD_${EXPVER}ws
+} || true
+#==========================================================================
 #    Clean up directory of scripts etc. in workstation/server
 #==========================================================================
-#fuser -k %LOGDIR%/%SUITE%/%FAMILY%/* || true
-
 /bin/rm -rf %SMSHOME%/%SUITE%/%FAMILY%
 /bin/rm -rf %SMSHOME%/%SUITE%/%FAMILY%_setup
 /bin/rm -rf %SMSOUT%/%SUITE%/%FAMILY%
 /bin/rm -rf %LOGDIR%/%SUITE%/%FAMILY%
-/bin/rm -rf $PSDIR/$EXPVER"*"
 /bin/rm -rf $BASE $WORK
-bbase=${BBASE:-nothing}
-if [[ "$bbase" != "nothing"  ]]; then
-   /bin/rm -rf $BBASE
-fi
+/bin/rm -rf $PSDIR/$EXPVER"*"
 
 SATROOT=${SATROOT:=$WORK}
 /bin/rm -rf $SATROOT/$EXPVER
 
-ERA_MODE=${ERA_MODE:=false}
-if [[ $ERA_MODE = true ]] ; then
+if [[ $CLASS = e4 ]] ; then
   /bin/rm -rf $LOGS
 fi
 
@@ -92,10 +78,10 @@ set SMS_PROG $sms_prog
 login %SMSNODE% %USER% 1 ; ERROR
 suites -s %SUITE%
 NO_UPDATE=1
-cancel -y -f /%SUITE%/%FAMILY%_setup
 cancel -y -f /%SUITE%/%FAMILY%
 exit
 
 EOF
 
 trap 0 ; exit
+

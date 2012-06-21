@@ -1,18 +1,16 @@
 #
 # Creates list of table names found in ODB data layout (ddl) file
 #
-# sami saarinen (ecmwf), 2002
+# copyleft (cl) sami saarinen (ecmwf), 2002
 #
 
-$odbase   = $ENV{ODBASE}   || "";
-$cpp      = $ENV{CPP}      || "/lib/cpp -P" ;
-#$cpp     = $ENV{CPP}      || "cc -E" ;
-$cppflags = $ENV{CPPFLAGS} || "-DECMWF" ;
-
+$odbase  = $ENV{ODBASE} || "";
+$cpp     = $ENV{CPP} || "/lib/cpp" ;
+#$cpp     = $ENV{CPP} || "cc -E" ;
 
 foreach $file ( @ARGV ) {
-    open FILE,"$cpp $cppflags $file 2>/dev/null |"
-	or die "Unable to '$cpp $cppflags $file'";
+    open FILE,"$cpp $file|"
+	or die "Unable to '$cpp $file'";
     @in = <FILE>;
     close FILE;
 

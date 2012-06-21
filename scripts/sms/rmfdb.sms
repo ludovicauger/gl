@@ -9,41 +9,27 @@ DESCRIPTION
 %include <qsub.h>
 # QSUB -lT 220
 # QSUB -lt 200
+# QSUB -lM 50Mb
 
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
 
-%include <wave_find_stream>
-typeset -fx wave_find_stream
-
 #=======================================================================
 #  Remove old FDB directories, unless archiving has been switched off
 #=======================================================================
 
 if [[ $DO_ARCHIVE = yes ]] ; then
-  back=$(( WINDOW_LENGTH_4D + 40 ))
-  if [[ $NSPLIT4DWIN -gt 0 ]] ; then
-    back=$(( back + WINDOW_LENGTH_4D*NSPLIT4DWIN ))
-  fi
-  old=$(newdate $BASETIME -$back)
+  old=$(newdate $BASETIME -42)
   old=$(substring $old 1 8)
-
-  back_4v=$(( WINDOW_LENGTH_4D + 23 ))
-  if [[ $NSPLIT4DWIN -gt 0 ]] ; then
-    back_4v=$(( back_4v + WINDOW_LENGTH_4D*NSPLIT4DWIN ))
-  fi
+  back_4v=$(( PERIOD_4D + 23 ))
   old_4v=$(newdate $BASETIME -$back_4v)
   old_4v=$(substring $old_4v 1 8)
 
-  # get the wave model stream
-  wave_find_stream $FDB_STREAM
-  fdb_wstream=$wamstream
-
-  if [[ $ARCH = ibm_power* ]] ; then
+  if [[ $ARCH = ibm_power4 ]] ; then
     rmfdb -R $FDB_ROOT -c $CLASS -s $FDB_STREAM -d g -v $EXPVER -D $old  || :
-    rmfdb -R $FDB_ROOT -c $CLASS -s $fdb_wstream -d g -v $EXPVER -D $old  || :
+    rmfdb -R $FDB_ROOT -c $CLASS -s $FDB_WSTREAM -d g -v $EXPVER -D $old  || :
     rmfdb -R $FDB_ROOT -c $CLASS -s $FDB_STREAM -d g -v $EXPVER -D $old_4v  || :
   else
     rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old}

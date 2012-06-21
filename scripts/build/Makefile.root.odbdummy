@@ -1,18 +1,20 @@
 CCPATHODB     := $(CCRD)/odb
 CCPATHIFS     := $(CCRD)/ifs
+CCPATHOBSORT  := $(CCRD)/obsort
 CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHOBSPROC := $(CCRD)/obsproc
 
-CCINCLUDE     := include interface module lib
+CCINCLUDE     := lib
 
-CCEXCLUDE_FILES := $(wildcard [a-z]*.F* [a-z]*.c *.F*.* *.f90 *.c.*)
+CCEXCLUDE_FILES := $(wildcard [a-z]*.F* [a-z]*.c)
 
 VPATH := $(CCPATHIFSAUX)/include $(CCPATHIFS)/common $(CCPATHODB)/include \
 $(CCPATHODB)/interface \
 $(CCPATHIFSAUX)/module $(CCPATHIFS)/module \
-$(CCPATHODB)/module $(CCPATHODB)/compiler\
-
-PRECOMVPATH = \
+$(CCPATHOBSPROC)/module $(CCPATHOBSORT)/module \
+$(CCPATHODB)/module \
 $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
+$(FMODROOT)/$(CYCLE)/obsproc $(FMODROOT)/$(CYCLE)/obsort \
 $(FMODROOT)/$(CYCLE)/odb
 
 

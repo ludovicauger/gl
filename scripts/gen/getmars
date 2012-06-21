@@ -1,5 +1,5 @@
 :
-#getmars        version:  20100625
+#getmars        version:  20040602
 #=====================================================
 #                                                                     
 #    Script getmars                                                    
@@ -9,7 +9,7 @@
 #                                                                     
 #    Usage  :        getmars -c class -t type [-x expver] [-s outspec] 
 #    -----                   [-g outsfc] [-u outupp] [-l] [-S step]
-#                            [-v input_levels] [-r stream] [-n number]
+#                            [-v input_levels] [-r stream]
 #                                                                      
 #    Externals:                                                       
 #    ---------     mars                                               
@@ -19,17 +19,7 @@
 set -eux
 
 USAGE1="$0 -c class [-t type] [-x expver] [-s outspec] [-g outsfc] [-u outupp]"
-USAGE2="  [-l] [-S step] [-v input_levels] [-r stream] [-n number]"
-
-#=======================================================================
-#   Setup MACC script and namelist variables
-#=======================================================================
-
-. gems_setup
-
-#=======================================================================
-
-
+USAGE2="  [-l] [-S step] [-v input_levels] [-r stream]"
 errflg=0
 stream=DA
 class=none
@@ -41,13 +31,8 @@ outsfc=SFCGRIB
 outupp=UPPGRIB
 step=0
 levels=$LEVELS
-number=0
 INIOFFSET=${INIOFFSET:=0}
 INIPERIOD_4D=${INIPERIOD_4D:=6}
-INIRAINSNOW=${INIRAINSNOW:=false}
-INIENDA=${INIENDA:=false}
-WAVEENDA=${WAVEENDA:=false}
-LFSOBS=${LFSOBS:=false}
 
 date4v12h=20000912
 dateIFS=19940301
@@ -64,7 +49,7 @@ fi
 inidate=$(echo $BASETIME | cut -c 1-8)
 inihour=$(echo $BASETIME | cut -c 9-10)
 
-while getopts c:x:t:s:g:u:S:v:r:n:b:l option
+while getopts c:x:t:s:g:u:S:v:r:l option
 do
    case $option in
     S) step=$OPTARG;;
@@ -75,7 +60,6 @@ do
     g) outsfc=$OPTARG;;
     u) outupp=$OPTARG;;
     v) levels=$OPTARG;;
-    n) number=$OPTARG;;
     l) clouds=true;;
     r) stream=$OPTARG;;
    \?) errflg=1;;
@@ -100,13 +84,13 @@ fi
 
 if [[ $type = none ]] ; then
   echo "TYPE not specified"
-  [[ $class = @(od|rd|e4|ei|er) ]] && type=an
+  [[ $class = @(od|rd|e4|er) ]] && type=an
   echo "TYPE set to $type"
 fi
 
 if [[ $expver = none ]] ; then
   echo "EXPVER not specified"
-  [[ $class = @(od|e4|ei|er) ]] && expver=1
+  [[ $class = @(od|e4|er) ]] && expver=1
   if [ $class = rd ] ; then 
     echo $USAGE1 >&2
     exit 3
@@ -121,10 +105,6 @@ fi
 
 if [[ $type = fc ]] ; then
   fcstep=$step
-elif [[ $type = pf ]] ; then
-  fcstep=$step
-elif [[ $type = cf ]] ; then
-  fcstep=$step
 else
   fcstep=$INIPERIOD_4D
 fi
@@ -132,62 +112,7 @@ fi
 fcdate=$(newdate $BASETIME -$fcstep | cut -c 1-8)
 fchour=$(newdate $BASETIME -$fcstep | cut -c 9-10)
 
-# In EDA-EPS, if INIDATEENDA is set to a date (different from the unset) then the ensemble
-# of analysis from INIDATEENDA is used (R Buizza 2008-09-05)
-
-numstr=""
-[[ $stream = enda ]] && numstr=",number=$number"
-
-if [[ $INIENDA = true ]] ; then
-  if [[ $INISTREAM = "enda" ]] ; then
-    if [[ $INIYYYYENDA != unset ]] ; then
-      iyyyy=$INIYYYYENDA
-    else
-      iyyyy=`echo $BASETIME | cut -c 1-4`
-    fi
-    if [[ $INIMMENDA != unset ]] ; then
-      imm=$INIMMENDA
-    else
-      imm=`echo $BASETIME | cut -c 5-6`
-    fi
-    if [[ $INIDDENDA != unset ]] ; then
-      idd=$INIDDENDA
-    else
-      idd=`echo $BASETIME | cut -c 7-8`
-    fi
-    if [[ $INIHHENDA != unset ]] ; then
-      ihh=$INIHHENDA
-    else
-      ihh=`echo $BASETIME | cut -c 9-10`
-    fi
-    inidateenda=$iyyyy$imm$idd$ihh
-    if [[ $INIHHSHIFTENDA != unset ]] ; then
-      inidateenda=$(newdate $inidateenda $INIHHSHIFTENDA)
-    fi
-    fcdate=$(newdate $inidateenda -$fcstep | cut -c 1-8)
-    fchour=$(newdate $inidateenda -$fcstep | cut -c 9-10)
-
-    if [[ $WAVEENDA = false ]] ; then
-      WAVE=no
-    elif [[ $WAVEENDA = true ]] ; then
-      WAVE=yes
-    fi
-    export WAVE=%WAVE:$WAVE%
-  fi
-  numstr=",number=$number"
-fi
-
-if [[ $INISTREAM = "ENDA" ]] ; then
-  numstr=",number=$number"
-fi
-
 if [[ $type = fc ]] ; then
-  inidate=$fcdate
-  inihour=$fchour
-elif [[ $type = pf ]] ; then
-  inidate=$fcdate
-  inihour=$fchour
-elif [[ $type = cf ]] ; then
   inidate=$fcdate
   inihour=$fchour
 fi
@@ -204,41 +129,11 @@ if [ $class = rd ] ; then
 fi
 
 if [[ $INIOZONE = true ]] ; then
-  o3ml="/$o3"
-  o3sfc="/206.128"
+  o3ml="/o3"
+  o3sfc="/206"
 else
   o3ml=""
   o3sfc=""
-fi
-
-if [[ $LGHG = true && $INIGHG = true ]] ; then
-  ghgml=${ghg_ml}
-else
-  ghgml=""
-fi
-
-if [[ $LGRG = true && $INIGRG = true ]] ; then
-  grgml=${grg_ml}
-else
-  grgml=""
-fi
-
-if [[ $LAERO = true && $INIAERO = true ]] ; then
-  aeroml=${aero_ml}
-else
-  aeroml=""
-fi
-
-if [[ $LTRAC = true && $INITRAC = true ]] ; then
-  tracml=${trac_ml}
-else
-  tracml=""
-fi
-
-if [[ $INIRAINSNOW = true ]] ; then
-  crainsnowml="${crwc}/${cswc}/"
-else
-  crainsnowml=""
 fi
 
 set -v
@@ -261,7 +156,7 @@ else
 #=======================================================================
 
   if [[ "$INIWAVE" = "yes" && "$WAVE" = "yes" ]] ; then
-    charnock="/$chnk"
+    charnock="/chnk"
   else
     charnock=""
   fi
@@ -286,36 +181,20 @@ else
     if [[ $class = od && $type = an && $inidate -ge $datebugci_start && \
           $inidate -le $datebugci_end ]] ; then
       bug_ci=true
-      tilsfc="/$tsn/$asn/$rsn/$istl1/$istl2/$istl3/$istl4/$swvl1/$swvl2/$swvl3/$swvl4"
+      tilsfc="/tsn/asn/rsn/istl1/istl2/istl3/istl4/swvl1/swvl2/swvl3/swvl4"
     else
-      tilsfc="/$ci/$tsn/$asn/$rsn/$sst/$istl1/$istl2/$istl3/$istl4/$swvl1/$swvl2/$swvl3/$swvl4"
+      tilsfc="/ci/tsn/asn/rsn/sst/istl1/istl2/istl3/istl4/swvl1/swvl2/swvl3/swvl4"
     fi
   else
-    tilsfc="/$swl1/$swl2/$swl3/$swl4/$asq"
-  fi
-
-  stepsfc=$step
-  inidatesfc=$inidate
-  inihoursfc=$inihour
-
-  if [[ $INIENDA = true ]] ; then
-    if [[ $type = pf ]] ; then
-      if [[ $step -eq 0 ]] ; then
-# NB: since sfc fields are not available at t=0, to be able to test the impact of EDA-based sfc pert
-#     +6h fcs from 6 hour before are used
-        stepsfc=6
-        inidatesfc=$(newdate $BASETIME -$stepsfc | cut -c 1-8)
-        inihoursfc=$(newdate $BASETIME -$stepsfc | cut -c 9-10)
-      fi
-    fi
+    tilsfc="/swl1/swl2/swl3/swl4/asq"
   fi
 
   cat  >dirmars  << **EOF**
-    retrieve,type=$type,levtype=sfc,levelist=off,repres=gg,date=$inidatesfc,
-      resol=av,class=$class,stream=$stream,area=g,time=$inihoursfc,step=$stepsfc,
-      expver=$expver,target="${outsfc}"${numstr},
-      param=$stl1/$sd/$stl2/$stl3/$src/
-            $stl4/$skt${charnock}${o3sfc}${tilsfc}
+    retrieve,type=$type,levtype=sfc,levelist=off,repres=gg,date=$inidate,
+      resol=av,class=$class,stream=$stream,area=g,time=$inihour,step=$step,
+      expver=$expver,target="${outsfc}",
+      param=stl1/sd/stl2/stl3/src/
+            stl4/skt${charnock}${o3sfc}${tilsfc}
 **EOF**
 
 fi
@@ -330,30 +209,21 @@ set +v
 
 if [ $inidate -ge $date13 ] ; then 
   echo "GET spectral INITIAL DATA and gridpoint q (and o3) .... "
-  if [[ $LFSOBS = true  &&  $IFSMODE = fc ]] ; then
-    atype=4v
-  else
-    atype=${INITYPEZ:-an}
-  fi
-  echo "GET the spectral orography in INPUT resolution from mars ..."
-  echo "type=$atype, step=0 irrespective of type , step "
-  ret_oro="retrieve, type=$atype,levelist=1,step=0,param=$z,resol=av,target=\"${outspec}\",repres=sh"
-
-# Modification required for VAREPS generation of modelB ICs (RB)
-
-  if [[ $type = pf || $type = cf ]] ; then
-    echo "VAREPS: GET the spectral orography from forecast ..."
-    ret_oro="retrieve, param=$z,step=0"
+  ret_oro=""
+  if [ $type != fg ] ; then
+    echo "GET the spectral orography in INPUT resolution from mars ..."
+    echo "type=an, step=0 irrespective of type , step "
+    ret_oro="retrieve, type=an,levelist=1,step=0,param=z,resol=av,target=\"${outspec}\",repres=sh"
   fi
 
   cat >> dirmars << **EOF**
     retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
-    step=$step,param=$lnsp/$t/$vo/$d,resol=av,target="${outspec}",repres=sh, 
+    step=$step,param=lnsp/t/vo/d,resol=av,target="${outspec}",repres=sh, 
     expver=$expver,class=$class
     ${ret_oro}
     retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
-    step=$step,param=$q${o3ml}${ghgml}${grgml}${aeroml}${tracml},resol=av,target="${outupp}",repres=gg, 
-    expver=$expver,class=$class,stream=${stream}${numstr}
+    step=$step,param=q${o3ml},resol=av,target="${outupp}",repres=gg, 
+    expver=$expver,class=$class,stream=$stream
 **EOF**
 
   if [[ $clouds = true ]] ; then
@@ -378,8 +248,8 @@ if [ $inidate -ge $date13 ] ; then
       retrieve,
        type=$cloudtype,levtype=ml,levelist=1/TO/$levels,
        date=$clouddate,time=$cloudhour,step=$cloudstep,
-       param=${crainsnowml}$clwc/$ciwc/$cc,resol=av,target="uppcld",repres=gg, 
-       expver=$expver,class=$class,stream=${stream}${numstr}
+       param=clwc/ciwc/cc,resol=av,target="uppcld",repres=gg, 
+       expver=$expver,class=$class,stream=$stream
 **EOF**
   fi
 else    
@@ -387,15 +257,15 @@ else
     echo "GET spectral INITIAL DATA and spectral q ,no cloud fields !!"
     cat >> dirmars << **EOF**
       retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
-      step=$step,param=$z/$lnsp/$t/$q/$vo/$d,resol=av,target="${outspec}",repres=sh, 
-      expver=$expver,class=$class,stream=${stream}${numstr}
+      step=$step,param=z/lnsp/t/q/vo/d,resol=av,target="${outspec}",repres=sh, 
+      expver=$expver,class=$class,stream=$stream
 **EOF**
   else
     echo "GET spectral INITIAL DATA and spectral q, no clouds, no sporog !!"
     cat >> dirmars << **EOF**
       retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
-      step=$step,param=$lnsp/$t/$q/$vo/$d,resol=av,target="${outspec}",repres=sh,
-      expver=$expver,class=$class,stream=${stream}${numstr}
+      step=$step,param=lnsp/t/q/vo/d,resol=av,target="${outspec}",repres=sh,
+      expver=$expver,class=$class,stream=$stream
 **EOF**
   fi 
 fi
@@ -425,11 +295,11 @@ if [[ $bug_ci = true ]] ; then
       class=$class,expver=$expver,stream=$stream,resol=av,area=g,
       date=$inidate,time=$inihour,step=$step,type=$type,
       levtype=sfc,levelist=off,repres=gg,
-      param=$sst,fieldset=sst
+      param=sst,fieldset=sst
     retrieve,
-      param=$ci,fieldset=ci
+      param=ci,fieldset=ci
     retrieve,
-      param=$sd,fieldset=sd
+      param=sd,fieldset=sd
     compute,
       fieldset=sst_fudge,formula="0*sd+sst"
     write,
@@ -440,8 +310,21 @@ if [[ $bug_ci = true ]] ; then
       fieldset=ci_fudge,target="ci_fudge"
 EOF
 
-  grib_set  -s short_name=ci  ci_fudge  ci_corrected
-  grib_set  -s short_name=sstk  sst_fudge  sst_corrected
+  cat >nam_chhea <<EOF
+    &USHEAD
+      IUSEC1(6)=031,
+    /
+EOF
+
+  modify_grib  -n nam_chhea  -i ci_fudge -o ci_corrected
+
+  cat >nam_chhea <<EOF
+    &USHEAD
+      IUSEC1(6)=034,
+    /
+EOF
+
+  modify_grib  -n nam_chhea  -i sst_fudge -o sst_corrected
 
   cat ci_corrected  sst_corrected ${outsfc} > _outsfc
   mv _outsfc ${outsfc}
@@ -459,8 +342,17 @@ fi
 
 if [[ $type = @(fg|fc) ]] || \
    [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
-  date=$( echo  $BASETIME  |  cut  -c1-8 )
-  hour=$( echo  $BASETIME  |  cut  -c9-10)
+  year=`echo  $BASETIME  |  cut  -c3-4`
+  cent=`echo  $BASETIME  |  cut  -c1-2`
+  month=`echo  $BASETIME  |  cut  -c5-6`
+  day=`echo  $BASETIME  |  cut  -c7-8`
+  hour=`echo  $BASETIME  |  cut  -c9-10`
+
+  if [[ $year -eq 0 ]] ; then
+    year=100
+  else
+    cent=$((cent+1))
+  fi
 
   if [[ $type = @(fg|fc) ]] ; then
     iusec16="IUSEC1(16)=0,"
@@ -470,22 +362,31 @@ if [[ $type = @(fg|fc) ]] || \
     iusec17=""
   fi
 
+  cat  >nam_chhea  <<EOF
+ &USHEAD
+   IUSEC1(10)=$year,
+   IUSEC1(11)=$month,
+   IUSEC1(12)=$day,
+   IUSEC1(13)=$hour,
+   IUSEC1(21)=$cent,
+   $iusec16
+   $iusec17
+ /
+EOF
+
   mv $outsfc $outsfc.tmp
-  grib_set  -s date=$date,hour=$hour,step=0  $outsfc.tmp  $outsfc
+  modify_grib  -n nam_chhea  -i $outsfc.tmp  -o $outsfc
   rm -f $outsfc.tmp
 
   mv $outspec $outspec.tmp
-  grib_set  -s date=$date,hour=$hour,step=0  $outspec.tmp  $outspec
+  modify_grib  -n nam_chhea  -i $outspec.tmp  -o $outspec
   rm -f $outspec.tmp
 
   if [ -f $outupp ] ; then
     mv $outupp $outupp.tmp
-    grib_set  -s date=$date,hour=$hour,step=0  $outupp.tmp  $outupp
+    modify_grib  -n nam_chhea  -i $outupp.tmp  -o $outupp
     rm -f $outupp.tmp
   fi
 fi
-
-LMACC=${LMACC:=false}
-[[ $LMACC = true ]] && getinigems
 
 echo "finished getmars"

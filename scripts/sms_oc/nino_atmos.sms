@@ -1,12 +1,12 @@
 %manual
 
-  nino_atmos - calculate atmos nino indices from coupled forecast
+  nino_atmos - create nino-type monthly mean indices of selected atmospheric fields
 
-CONSOLE:
+  T Stockdale,  07.10.2003
 
-EXTERNALS: 
+EXTERNALS 
 
-     $OCUTILS/nsec_atmos.s
+  $OCUTILS/nsec_atmos.s
 
 %end
 %include <qsub.h>
@@ -18,16 +18,19 @@ EXTERNALS:
 %include <setup.h>
 %include <ocean.h>
 %include <setup_oc.h>
-%include <chunk.h>
 %include <tmpdir.h>
 
-cat > ninoatmos << \EOF_ninoatmos
+export FCCHUNK=%FCCHUNK% 
+export FCLENGTH=%FCLENGTH%
+
+
+cat > ninoatmos <<\EOF_ninoatmos
 %include <ninoatmos>
 EOF_ninoatmos
 
 chmod u+x ninoatmos
+ninoatmos
 
-. ./ninoatmos
 
 cd ..
 \rm -r $TMPDIR

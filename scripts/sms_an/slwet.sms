@@ -21,6 +21,7 @@ METAPPS
 %include <qsub.h>
 # QSUB -lT 200
 # QSUB -lt 200
+# QSUB -lM 400mb
 
 %include <step1.h>
 
@@ -30,8 +31,6 @@ cd $TMPDIR
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-
-%include <grib_def.h>
 
 #========================================================================
 #  Define scripts

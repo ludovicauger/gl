@@ -33,6 +33,7 @@ SUBROUTINE BGOBS(CDCONF,KLEN,KSAT,KCH,KNRCH,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        G. Desroziers 16-Mar-2006  Do not call surface observation operators if LCACHMT=.F.
 !        D. Salmond    24-Apr-2007  Switch loop order for optimisation
+!        V. Guidard    16-Aug-2007  Modify call to RADTRTL
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

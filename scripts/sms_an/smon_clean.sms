@@ -12,6 +12,7 @@ DEPENDS ON
 %include <qsub.h>
 
 # QSUB -lT 1000
+# QSUB -lM 200Mb
 
 %include <step1.h>
 

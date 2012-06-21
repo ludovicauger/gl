@@ -1024,10 +1024,10 @@ iret=0
 
 ! rejet si  5% < nebulosite < 100%
     cover=values((j-1)*kel+1367) ! cloud cover (total)
-    if ( (cover > 5).and.(cover < 100) ) then
-      iterr(3)=iterr(3)+1 
-      cycle subset
-    endif
+!   if ( (cover > 5).and.(cover < 100) ) then
+!     iterr(3)=iterr(3)+1 
+!     cycle subset
+!   endif
 
 ! ----->> recuperation et test du Field Of View
     if (values((j-1)*kel+37) /= RABSI ) then
@@ -1105,11 +1105,11 @@ iret=0
       endif
       ZWAGON(kw,5)=ifl
 ! rejet si  Tb(914) <= 270 K
-      if ( (nint(ZWAGON(kw,2)) == 914).and.(ZWAGON(kw,4) <= 270.) ) then
-        iterr(6)=iterr(6)+1 
-        kobs=kobs-1 ; kw=iw0
-        cycle subset
-      endif
+!     if ( (nint(ZWAGON(kw,2)) == 914).and.(ZWAGON(kw,4) <= 270.) ) then
+!       iterr(6)=iterr(6)+1 
+!       kobs=kobs-1 ; kw=iw0
+!       cycle subset
+!     endif
     enddo wagons
 
   enddo subset
@@ -1631,16 +1631,18 @@ iret=0
     ilev=0
 !Qscat bodies, in short:
 !(ddamb,ffamb)=(111,112) ,(uamb,vamb)=(125,124)
-!   if(llmkcmarpl), we need at the maximum 4*((111,112),(125,124))
+!   if(llmkcmarpl), we need exactly 4*((111,112),(125,124))
 !   else at the maximum 4*(125,124)
     inc=5
     wagons : do jc=1,nmxwind
       zu=RABSI ;zv=RABSI             ! reste a RABSI si llmkcmarpl ;initialisation dans screening
       zff=values((j-1)*kel+20+(jc*inc))
-      if((zff<0._jprb).or.(zff>200._jprb)) cycle wagons
       zdd=values((j-1)*kel+22+(jc*inc))
-      if((zdd<0._jprb).or.(zdd>360._jprb)) cycle wagons
-      if(.not.llmkcmarpl) call uvcom(zdd,zff,zu,zv)
+      if(.not.llmkcmarpl) then
+         if((zff<0._jprb).or.(zff>200._jprb)) cycle wagons
+         if((zdd<0._jprb).or.(zdd>360._jprb)) cycle wagons
+         call uvcom(zdd,zff,zu,zv)
+      endif
       if(llmkcmarpl) then
          kw=kw+1 ; ilev=ilev+2
          ZWAGON(kw,1)=111
@@ -1714,6 +1716,7 @@ END SUBROUTINE bator_lbufr_qscat
 ! Poli. Modified on 15/03/2007. Added QC checks on ref, hght, temp, geop hght
 ! Poli. Modified on 18/04/2007. Remove bending angle observations equal to 0.
 ! Poli. Modified on 18/04/2007. Removed print * instructions
+! Poli. Modified on 11/12/2007. Throw out profiles with confidence < 100%
 !========================================================================
 
 SUBROUTINE bator_lbufr_gpsro(nomfic,kobs,kw)
@@ -1727,12 +1730,14 @@ INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, jg, jf, jd, je, &
                     & nblevels, nblevels_bending, nblevels_refrac, nbfreqs, &
                     & nblevels_temperature
 INTEGER(KIND=JPIM), PARAMETER :: nmxlevels=300 ! nb max de niveaux par obs
-INTEGER(KIND=JPIM) :: j0, j1, jinc, iobs0, iobs00, iterr(22), &
+INTEGER(KIND=JPIM) :: j0, j1, jinc, iobs0, iobs00, iterr(27), &
                     & isoundingid, j2, nulbufr
 INTEGER(KIND=JPIB) :: iw0, iw00, jw, jw0, nw0
 INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE:: jc_pointer_obs,jc_pointer_wagon
 REAL(KIND=JPRB) :: vlat_prof, vlon_prof, vlat, vlon, fmean
 LOGICAL         :: llignore_tpd,ll_applyqc1,ll_applyqc2,ll_applyqc3
+LOGICAL         :: ll_bad_confidence, ll_bad_product, ll_bad_exph_proc, &
+                 & ll_bad_bend_proc, ll_bkg_product
 ! ll_applyqc1: if set, retains only data with z_start < 10 km
 ! ll_applyqc2: if set, retains only data with dn/dz_minabove > -50 km-1
 !                              and dn/dz < -0.001 and dn/dz/=0
@@ -1792,12 +1797,32 @@ iret=0
 
   subset : do j=1,ksup(6)
 
+    ! QC: remove the following:
+    ! - profiles with per cent confidence < 100%
+    ! - profiles marked as bad (either at top level, or during 
+    !   bending angle processing, or during excess phase processing)
+    ! - profiles which are in fact "background"
+    ll_bad_confidence=values((j-1)*kel+14) <= 99.9
+    ll_bad_product   =ibits(int(values((j-1)*kel+13)),15,1) == 1
+    ll_bad_exph_proc =ibits(int(values((j-1)*kel+13)),12,1) == 1
+    ll_bad_bend_proc =ibits(int(values((j-1)*kel+13)),11,1) == 1
+    ll_bkg_product   =ibits(int(values((j-1)*kel+13)), 1,1) == 1
+    IF (ll_bad_confidence) iterr(23)=iterr(23)+1
+    IF (ll_bad_product   ) iterr(24)=iterr(24)+1
+    IF (ll_bad_exph_proc ) iterr(25)=iterr(25)+1
+    IF (ll_bad_bend_proc ) iterr(26)=iterr(26)+1
+    IF (ll_bkg_product   ) iterr(27)=iterr(27)+1
+    IF (ll_bad_confidence .or. ll_bad_product .or. ll_bad_exph_proc .or. &
+      & ll_bad_bend_proc  .or. ll_bkg_product) THEN
+       cycle subset
+    ENDIF
+
     ! get and QC nblevels_bending
     nblevels_bending=INT(values((j-1)*kel+38))
     nblevels=MIN(nblevels_bending,nmxlevels)
-    if (nblevels .eq. nmxlevels) &
+    if (nblevels == nmxlevels) &
      & iterr(3)=iterr(3)+(nblevels_bending-nmxlevels)
-    if (nblevels .lt. 1) then
+    if (nblevels < 1) then
        iterr(10)=iterr(10)+1
        cycle subset
     endif
@@ -1843,7 +1868,7 @@ iret=0
       nbfreqs=INT(values((j-1)*kel+j0+42))
       jinc=nbfreqs*7+4
 
-      if (jc.gt.nblevels) then
+      if (jc > nblevels) then
          j0=j0+jinc
          cycle levels
       endif
@@ -1872,10 +1897,10 @@ iret=0
       ZENTSUP(kobs,1)=values((j-1)*kel+35)  ! rayon de courbure
       ZENTSUP(kobs,5)=values((j-1)*kel+37)  ! geoid height above
                                             ! WGS-84 ellipsoid
-      if (ZENTSUP(kobs,1) .lt.  6250.E3_JPRB .or. &
-        & ZENTSUP(kobs,1) .gt.  6450.E3_JPRB .or. &
-        & ZENTSUP(kobs,5) .lt. -200._JPRB    .or. &
-        & ZENTSUP(kobs,5) .gt.  200._JPRB) then
+      if (ZENTSUP(kobs,1) < 6250.E3_JPRB .or. &
+        & ZENTSUP(kobs,1) > 6450.E3_JPRB .or. &
+        & ZENTSUP(kobs,5) < -200._JPRB .or. &
+        & ZENTSUP(kobs,5) >  200._JPRB) then
         iterr(6)=iterr(6)+1
         kobs=kobs-1
         j0=j0+jinc
@@ -1904,7 +1929,7 @@ iret=0
       ZENTSUP(kobs,2)=values((j-1)*kel+41+j0)  ! azimuth
 
       ! QC nbfreqs
-      if (nbfreqs .lt. 1) then
+      if (nbfreqs < 1) then
          iterr(11)=iterr(11)+1
          kobs=kobs-1
          j0=j0+jinc
@@ -1956,17 +1981,17 @@ iret=0
     enddo levels
 
     ! get refractivity and height profiles
-    if (kw .gt. iw00) then
+    if (kw > iw00) then
 
        j1=38+j0
 
        ! get and QC nblevels_refrac
        nblevels_refrac=INT(values((j-1)*kel+j1+1))
-       if (nblevels_refrac .lt. 1) then
+       if (nblevels_refrac < 1) then
           iterr(12)=iterr(12)+1
           cycle subset
        endif
-       if (nblevels_refrac .ne. nblevels_bending) then
+       if (nblevels_refrac /= nblevels_bending) then
           iterr(13)=iterr(13)+1
           cycle subset
        endif
@@ -1977,7 +2002,7 @@ iret=0
           ! find level number for wagon number kw
           jd=jc_pointer_obs(jw-iw00)
           je=jc_pointer_wagon(jw-iw00)
-          if (jd .ne. je) then
+          if (jd /= je) then
              write (NULOUT,806) 'jc_pointer_obs and jc_pointer_wagon do not match -- check BUFR data'
              !print *,'jc_pointer_obs',jd
              !print *,'jc_pointer_wagon',je
@@ -2095,11 +2120,11 @@ iret=0
 
        ! get and QC nblevels_temperature
        nblevels_temperature=INT(values((j-1)*kel+j2+1))
-       if (nblevels_temperature .lt. 1) then
+       if (nblevels_temperature < 1) then
           iterr(18)=iterr(18)+1
           cycle subset
        endif
-       if (nblevels_temperature .ne. nblevels_bending) then
+       if (nblevels_temperature > nblevels_bending) then
           iterr(19)=iterr(19)+1
           cycle subset
        endif
@@ -2178,13 +2203,23 @@ if (iterr(17)>0) write(NULOUT,805) &
 if (iterr(18)>0) write(NULOUT,804) &
  & 'Profiles with nblevels_temp<1: ', iterr(18)
 if (iterr(19)>0) write(NULOUT,804) &
- & 'Profiles with nlev_b /= nlevt: ', iterr(19)
+ & 'Profiles with nlev_b <  nlevt: ', iterr(19)
 if (iterr(20)>0) write(NULOUT,805) &
  & 'Level with missing ref or hgt: ', iterr(20)
 if (iterr(21)>0) write(NULOUT,805) &
  & 'Level with missing temperatur: ', iterr(21)
 if (iterr(22)>0) write(NULOUT,805) &
  & 'Level with missing geopot hgt: ', iterr(22)
+if (iterr(23)>0) write(NULOUT,805) &
+ & 'Profiles with confidence<=99.9%', iterr(23)
+if (iterr(24)>0) write(NULOUT,805) &
+ & 'Profiles marked as bad product ', iterr(24)
+if (iterr(25)>0) write(NULOUT,805) &
+ & 'Profiles with bad excess. proc.', iterr(25)
+if (iterr(26)>0) write(NULOUT,805) &
+ & 'Profiles with bad bend ang proc', iterr(26)
+if (iterr(27)>0) write(NULOUT,805) &
+ & 'Profiles which are bkg product ', iterr(27)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GPSRO',1,ZHOOK_HANDLE)
@@ -2551,7 +2586,7 @@ iret=0
       cycle subset
     endif
 ! controle date
-    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values((j-1)*kel+19:(j-1)*kel+24)) == 0) then
+    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values(j*kel+19:j*kel+24)) == 0) then
       call bator_verifdate(int(values(j*kel+19:j*kel+24)),iret)
       if (iret /= 0) then
         iterr(1)=iterr(1)+1 
@@ -2798,7 +2833,7 @@ iret=0
       cycle subset
     endif
 ! controle date
-    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values((j-1)*kel+7:(j-1)*kel+12)) == 0) then
+    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values(j*kel+7:j*kel+12)) == 0) then
       call bator_verifdate(int(values(j*kel+7:j*kel+12)),iret)
       if (iret /= 0) then
         iterr(1)=iterr(1)+1 

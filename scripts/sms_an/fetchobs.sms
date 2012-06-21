@@ -9,6 +9,7 @@ DESCRIPTION
 %end
 %include <qsub.h>
 # QSUB -lT 800
+# QSUB -lM 200Mb
 # @ user_priority = %PRIORITY%
 
 [[ $ARCH = rs6000 ]]  && TMPDIR=$SCRATCHDIR
@@ -30,10 +31,6 @@ _eof_fetchobs
 cat  >$TMPDIR/fetchgoes  <<\_eof_fetchgoes
 %include <fetchgoes>
 _eof_fetchgoes
-
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
-%include <gems_setup>
-_eof_gems_setup
 
 chmod u+x $TMPDIR/*
 

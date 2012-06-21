@@ -1,4 +1,4 @@
-:
+#! /bin/ksh
 set -e
 
 ARCH=${ARCH:-rs6000}

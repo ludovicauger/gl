@@ -1,5 +1,5 @@
 :
-#mkabs_fc          version:  20100622
+#mkabs_fc          version:  20040601
 #=============================================
 #
 #    Script mkabs_fc                                                     
@@ -7,7 +7,7 @@
 #                                                                      
 #      make IFS absolute NCONF=1
 #                                                                
-#    Usage  :   mkabs_fc
+#    Usage  :   mkabs_fc [-n for non-parallel build]
 #    -----                        
 #                                                                      
 #    Parameters: None                                                 
@@ -19,6 +19,23 @@
 #=============================================
 set -ex
 
+USAGE1="$0 [-n]"
+nonp=""
+errflg=0
+
+while getopts n option
+do
+   case $option in
+   n)  nonp="np";; 
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
 set -v
 #=============================================
 #
@@ -27,61 +44,69 @@ set -v
 #=============================================
 set +v
 
-# IBM OASIS3 setup.
-
-if [[ ${LCOUPLO3:-false} = true ]] ; then
-  PSMILE=$XROOT/oasis3/prism_2-5/prism/ibm_power4
-  CHAN=MPI1
-  PSMILELIBS="-L${PSMILE}/lib -lanaisg -lanaism -lclim.${CHAN} -lpsmile.${CHAN} -lfscint \
-   -lmpp_io -lscrip -L${PSMILE}/lib/oasis3 -loasis3.${CHAN} -L$LIBS -lnetcdf32"
-  oasis3libs="-loasis3 $PSMILELIBS"
-else
-  oasis3libs=""
-fi
-
-ar -xv $LIBS/libifs.a master.o
-if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
-  if [[ $ARCH = ibm_power* ]] ; then
-    LDRFLG="-b64 -bbigtoc -bmaxstack:0x800000000 -qsmp=omp"
+for ptype in p $nonp
+do
+  if [ $ptype = np ] ; then
+    psuffix="np"
+    pmpi="-lmpi_serial"
+    ploadopt=""
   else
-    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+    psuffix=""
+    pmpi=-lmpi
+    ploadopt=",-P"
   fi
 
-  if [[ $ARCH = ibm_power* && $MEMORY_DEBUGGING = true ]]; then
-    MEMORYSCAPE_LIBPATH=/usr/local/apps/toolworks/totalview.$TOTALVIEW_VERSION/rs6000/lib
-    MEMSCAPE="$MEMORYSCAPE_LIBPATH/aix_malloctype64_5.o -L$MEMORYSCAPE_LIBPATH"
+  if [ $WAVE = yes ] ; then
+    wavelib="-lwam"
   else
-    MEMSCAPE=""
+    wavelib=""
   fi
 
-  $LD $LDRFLG -o ${BINS}/ifsMASTER_$BASETIME master.o $MEMSCAPE \
-      -L$LIBS -lifs -lsurf -ltrans -lwam -lsatrad \
-              $oasis3libs -lifs -lifsaux -lalgor -lifs -lodbport -lodb \
-              -laeolus \
-              -L /usr/lib/mass -lmass -lmassvp6 \
-              $GRIB_API_LIB -lemos -lessl -lnag -llapack \
-              -lifsio -ldummy -lblas $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.ifs \
-      -bmap:${LOGS}/load.map
+  ar -xv $LIBS/libifs.a master.o
 
-  if [[ $PROFILE -gt 0 ]] ; then
-    $LD $LDRFLG -pg -o ${BINS}/ifsMASTER_$BASETIME.pg master.o $MEMSCAPE \
-      -L$LIBS -lifs -ltrans -lwam -lsatrad \
-              $oasis3libs -lifs -lifsaux -lalgor -lifs -lodbport -lodb \
-              -laeolus \
-              -L /usr/lib/mass -lmass -lmassvp6 \
-              $GRIB_API_LIB -lemos -lessl -lnag -llapack \
-              -lifsio -ldummy -lblas $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.ifs \
-      -bmap:${LOGS}/load.map
+  if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power4 ]] ; then
+      LDRFLG="-b64 -bbigtoc -bmaxstack:0x800000000 -qsmp=omp"
+    else
+      LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+    fi
+
+    if [[ $ptype = np ]] ; then
+      ld=`echo $LD | cut -c3-`
+    else
+      ld=${LD}
+    fi
+
+    $ld $LDRFLG -o ${BINS}/ifsMASTER$psuffix master.o \
+        -L$LIBS -lifs -lsurf -ltrans $wavelib -lobsort -lobsproc \
+                -lsatrad -lifs -lifsaux -lifs -lodb \
+                -L /usr/local/lib/mass -lmass -lmassvp4 \
+                -lec -lemos -lessl -lnag -llapack \
+                -lifsio -ldummy -lblas $LIBHPM -lodbdummy \
+        -bloadmap:${LOGS}/load.map.ifs \
+        -bmap:${LOGS}/load.map
+
+    if [[ $PROFILE -gt 0 ]] ; then
+      $ld $LDRFLG -pg -o ${BINS}/ifsMASTER$psuffix.pg master.o \
+        -L$LIBS -lifs -ltrans $wavelib -lobsort -lobsproc \
+                -lsatrad -lifs -lifsaux -lifs -lodb \
+                -L /usr/local/lib/mass -lmass -lmassvp4 \
+                -lec -lemos -lessl -lnag -llapack \
+                -lifsio -ldummy -lblas $LIBHPM -lodbdummy \
+        -bloadmap:${LOGS}/load.map.ifs \
+        -bmap:${LOGS}/load.map
+    fi
+
+  else
+    echo "unknown architecture $ARCH"
+    exit 1
   fi
 
-else
-  echo "unknown architecture $ARCH"
-  exit 1
-fi
 
-cat  ${LOGS}/load.map || true
+  if [[ "$psuffix" = "" ]] ; then
+    cat  ${LOGS}/load.map || true
+  fi
+done
 
 ls -ltr
 /bin/rm *.o || true

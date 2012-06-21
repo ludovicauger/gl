@@ -36,6 +36,7 @@ SUBROUTINE RTSETUP
 !     N Bormann      : 060217 - METOP (except IASI)
 !     A Collard      : 061109 - Add IASI.  Allow setup of a subset of channels
 !     C O'Dell       : 150107 - Multiple Sensors for 1D-Var
+!     V Guidard      : 070223 - Add IASI (after A Collard)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,14 +50,14 @@ USE YOMLUN   , ONLY : NULERR   ,NULOUT   ,NULRAD
 USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,QMAXRT  ,&
  & O3MINRT  ,O3MAXRT  ,NJPPF    ,NJPNSAT ,CO2MINRT  ,CO2MAXRT  ,&
  & O3CLRT   ,NVALCHAN,RADPRE  ,SATGRP_TABLE  ,&
- & CO2BGE_S, CO2CLRT_S, CO2BGE_T, CO2CLRT_T, &
+ & CO2BGE_S, CO2CLRT_S, CO2BGE_T, CO2CLRT_T ,&
  & MSENSOR_AIRS, MSENSOR_IASI, M__NumAIRSChans, M__NumIASIChans, &
  & AIRSCHAN, IASICHAN, AIRSCHAN_BACK, IASICHAN_BACK
 USE YOEPHY   , ONLY : LERAIN , LEMWAVE
 USE YOMMP    , ONLY : MYPROC
 USE YOM_YGFL, ONLY : JPGHG, NGHG
 USE YOMANCS, ONLY  : NMDI 
-USE GEMS_PROFILES
+USE YOMANCS, ONLY  : NMDI 
 
 IMPLICIT NONE
 
@@ -78,12 +79,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "mwave_setup.intfb.h"
 #include "onedvar_setup.intfb.h"
-#include "sunne.intfb.h"
+! #include "sunne.intfb.h"
 
 !*     1.  LOAD RT COEFFICIENTS
 
 IF (LHOOK) CALL DR_HOOK('RTSETUP',0,ZHOOK_HANDLE)
-
 IERR = 0
 IIU1=NULRAD
 
@@ -104,13 +104,13 @@ IVALCHAN(:,:)=0
 ! Restrict initialised channels for kilochannel sounders:
 DO I=1,ISATGRP_DIM
   SELECT CASE (SATGRP_TABLE(I)%sensor)
-  CASE (MSENSOR_AIRS)
-     INUMCHS(I) = M__NumAIRSChans
-     IVALCHAN(1:M__NumAIRSChans,I) = AIRSCHAN(1:M__NumAIRSChans)
-     AIRSCHAN_BACK(:) = -NMDI
-     DO ICH = 1, M__NumAIRSChans
-        AIRSCHAN_BACK(AIRSCHAN(ICH)) = ICH
-     ENDDO
+  !CASE (MSENSOR_AIRS)
+  !  INUMCHS(I) = M__NumAIRSChans
+  !   IVALCHAN(1:M__NumAIRSChans,I) = AIRSCHAN(1:M__NumAIRSChans)
+  !   AIRSCHAN_BACK(:) = -NMDI
+  !   DO ICH = 1, M__NumAIRSChans
+  !      AIRSCHAN_BACK(AIRSCHAN(ICH)) = ICH
+  !   ENDDO
   CASE (MSENSOR_IASI)
      INUMCHS(I) = M__NumIASIChans
      IVALCHAN(1:M__NumIASIChans,I) = IASICHAN(1:M__NumIASIChans)
@@ -129,6 +129,8 @@ CALL RTTVI(NPROC,MYPROC,IERR,IPPF,IPNSAT,IPLEV,IPCH,IPCHUS, &
  & ZCO2MINRT,ZCO2MAXRT,ZN2OMINRT,ZN2OMAXRT,ZCOMINRT,ZCOMAXRT,ZCH4MINRT,ZCH4MAXRT, &
  & IVALCHAN,IIU1,LCO2)  
 
+! Reset IPCH to the maximum number of channels that have been initialised
+IPCH=MAX(8461,MAXVAL(INUMCHS(:)))
 NMXTCHU=IPCH
 
 IF (IERR /= 0) THEN
@@ -215,13 +217,14 @@ NPNSSV = IPNSSV
 NPNCV = IPNCV
 WRITE(NULOUT,*)' RTSETUP ', &
  & IPCH,IPNSAT,IPPF,IPNSAV,IPNSSV,IPNCV   
-
+CALL FLUSH(NULOUT)
 ! The following two lines appear to be pointless - commented out for now ADC
 !xxx if (IPCH < 40)IPCH = 40
 !xxx if (IPNSAT < 50 ) IPNSAT = 50
 
 NVALCHAN(1:IPCH,1:IPNSAT) = IVALCHAN(1:IPCH,1:IPNSAT)
 DEALLOCATE(IVALCHAN)
+
 !*     3.  OTHER ASSIGN STATEMENTS *NOT* USING OUTPUT FROM RTTVI.F
 
 ! -- OZONE climatology for RT-model. (R.Saunders).
@@ -239,7 +242,7 @@ O3CLRT=(/&
  & 0.443969E-07_JPRB, 0.419678E-07_JPRB, 0.409984E-07_JPRB /)  
 
 ! -- Setup for Neural Network Bias Correction (AIRS)
-CALL SUNNE
+! CALL SUNNE
 
 ! -- CO2 climatology for RT-model. (R.Engelen).
 IF(LCO2) THEN

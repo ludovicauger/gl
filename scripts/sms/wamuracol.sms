@@ -4,16 +4,6 @@ Title:          Collocate altimeter wave and wind observations
 %end
 
 %include <qsub.h>
-%include <qsub_parserial.h>
-# QSUB -lT 2000
-
-#=========================================================================
-##.AUTHOR J. Bidlot 3/3/2006 
-#=========================================================================
-#  Define environment variables and export them.
-#==========================================================================
-
-%include <qsub.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -21,46 +11,12 @@ Title:          Collocate altimeter wave and wind observations
 
 %include <tmpdir.h>
 
-# collocation scripts
-cat > wave_altcol << \++end++
-%include <wave_altcol>
-++end++
-chmod u+x wave_altcol
-
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
 
 #==========================================================================
 
-# model data characteritics:
-############################
-# wave model :
-expver_wave=$EXPVER
-class_wave=$CLASS
-stream_wave=wave
-
-if [[ "$WAMALT" = "yes" ]] ; then
-  # COLLOCATE THE ANALYSIS
-  ######################## 
-  type=an
-
-  #starts the collocation from the first analysis time
-  ####################################################
-  start_yyyymmddhh=$(newdate $BASETIME -$WAMANLEN)
-  start_yyyymmddhh=$(newdate $start_yyyymmddhh +6)
-  end_yyyymmddhh=$BASETIME
-
-  wave_altcol -t $type \
-              -d $start_yyyymmddhh -e $end_yyyymmddhh \
-              -x $expver_wave -c $class_wave -s $stream_wave
-
-
-  # COLLOCATE THE FIRST GUESS 
-  ######################## 
-  type=fg
-
-  wave_altcol -t $type \
-              -d $start_yyyymmddhh -e $end_yyyymmddhh \
-              -x $expver_wave -c $class_wave -s $stream_wave
-fi
+echo 'obviously not ready yet !!!!'
 
 %include <endt.h>
 

@@ -13,37 +13,16 @@ DESCRIPTION
 
 CONSOLE
 
-  when aborting as part of od:/mc/main, try a rerun,
-    then callout.
-
-    Related to a identified problem in od:eda suite,
-    od:/mc:ENDANENS can be reduced to the number of completing
-    eda member, or set to 0 if we prefer to run the original
-    sv mode. In such case /mc/main/CC/eda/get/NN may be forced
-    complete, in concord with od:/eda suite.
-
-  in all cases: Do NOT set the task complete.
+  Do NOT set the task complete.
      
-METAPPS 
+METAPS 
 
-  Family ma : 
-
-  This task usually fails due to corrupted data files.
-  On task output, determine the corrupted data files ORIGIN from the
-  mars retrieval command.
-  On supercomputer, in directory /ma_fdb, rename the corresponding file, and its 
-  index, to be checked later.
-  Then execute /ma/init/ma_generate that will set to complete the 
-  corresponding center family (missing data for dwd, ukm, ncep, 
-  or mfr).
-  Execute getini task.
-
-  Family mc :
-
+  ?
 %end
 %include <qsub.h>
 # QSUB -lT 200
 # QSUB -lt 200
+# QSUB -lM 300mb
 # @ user_priority = %PRIORITY%
 
 %include <step1.h>
@@ -54,8 +33,6 @@ cd $TMPDIR
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-
-%include <grib_def.h>
 
 #========================================================================
 #  Define scripts
@@ -97,30 +74,11 @@ cat  >$TMPDIR/ma_get_ana <<\_eof_ma_get_ana
 %include <ma_get_ana>
 _eof_ma_get_ana
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
-%include <gems_setup>
-_eof_gems_setup
-
-cat  >$TMPDIR/getinigems  <<\_eof_getinigems
-%include <getinigems>
-_eof_getinigems
-
 chmod u+x $TMPDIR/*
 
 #========================================================================
 #  Fetch the initial data for a data assimilation cycle
 #========================================================================
-
-set -a
-
-LWEAK4DVAR=${LWEAK4DVAR:=false}
-LEMISKF=${LEMISKF:=false}
-
-IFSMODE=%IFSMODE:$IFSMODE%
-LWEAK4DVAR=%LWEAK4DVAR:$LWEAK4DVAR%
-LEMISKF=%LEMISKF:$LEMISKF%
-
-set +a
 
 getini
 

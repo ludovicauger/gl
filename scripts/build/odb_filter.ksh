@@ -1,6 +1,6 @@
-:
+#!/bin/ksh
 #
-# Usage: odb_filter.ksh database_name {s|o} cppflags object or source file(s)
+# Usage: odb_src_filter.ksh database_name [s|o] object or source file(s)
 #
 # The purpose is two-fold:
 #
@@ -28,11 +28,10 @@ export MKROOT
 
 list=""
 
-if [[ $# -ge 4 ]] ; then
+if [[ $# -ge 3 ]] ; then
   db=$1
   mode=$2
-  cppflags=$3
-  shift 3
+  shift 2
   if [[ $mode = s ]] ; then
     sql_files=$(echo $* | perl -pe 's/\s+/\n/g;' | egrep -v $db | perl -ne 'print if (/\.sql$/)')
     if [[ "$sql_files" != "" ]] ; then
@@ -48,15 +47,14 @@ if [[ $# -ge 4 ]] ; then
     else
       list="$*"
     fi
-  elif [[ $mode = o && -f $db.ddl ]] ; then
+  elif [[ $mode = o ]] && [[ -f $db.ddl ]] ; then
     f=$(echo $* | perl -pe 's/\s+/\n/g;' | egrep '^'"$db"'.o$' | sort -u | head -1)
     if [[ "$f" = "$db.o" ]] ; then
       export ODBASE=$db
-      export CPPFLAGS=$cppflags
       tblobj=$(perl -w $MKROOT/perl/odb_filter_tables.pl $db.ddl| perl -pe 's/(\S+)\s+/$1.o /g')
-      list="$db.o $tblobj ${db}_Sstatic.o $*"
+      list="$* ${db}_Sstatic.o $tblobj"
     else
-      list="$* ${db}_Sstatic.o" # ${db}_Sstatic.o must come AFTER the $*
+      list="$* ${db}_Sstatic.o"
     fi
   else
     list="$*"

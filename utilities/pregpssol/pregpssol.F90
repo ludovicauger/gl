@@ -58,7 +58,7 @@ PROGRAM PREGPSSOL
   logical :: ll_ALADIN, ll_timediff
 
   ! in the list of pre-selected stations
-  integer(KIND=JPIM), parameter :: nmaxs=5000,nmax=30000
+  integer(KIND=JPIM), parameter :: nmaxs=5000,nmax=60000
   integer(KIND=JPIM) :: ns
   character(len=8),  dimension(nmaxs)          :: statids
   real   (KIND=JPRB),dimension(nmaxs)          :: lats,lons,alts,dts, &

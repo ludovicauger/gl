@@ -1,0 +1,141 @@
+#!/bin/ksh
+#runfcx_oceatm         version:  960715
+#=============================================
+#
+#     Script runfcx_oceatm
+#     --------------------
+#
+#       Run IFS in configuration number 1,
+#        coupled to ocean model
+#
+#     Usage       : runfcx_oceatm
+#     -----
+#
+#=============================================
+set -ex
+
+date
+
+cat fort.4
+
+fu06bf=0;export fu06bf
+fu91bf=0;export fu91bf
+fu20bf=0;export fu20bf
+
+fu09=ocectl   ;export fu09
+
+cat ocectl
+cat namcouple
+
+#  These 4 links are needed because we maintain old prepifs naming
+#  convention, at least for the time being.
+#
+[ -f $WDIR/grids ] || ln -s $WDIR/grids_$EXPVER  $WDIR/grids
+[ -f $WDIR/masks ] || ln -s $WDIR/masks_$EXPVER  $WDIR/masks
+[ -f $WDIR/areas ] || ln -s $WDIR/areas_$EXPVER  $WDIR/areas
+[ -f $WDIR/maskr ] || ln -s $WDIR/maskr_$EXPVER  $WDIR/maskr
+[ -f $WDIR/gweights ] || ln -s $WDIR/gweights_$EXPVER  $WDIR/gweights
+
+[ -f $WDIR/couple ] || ln -s $BINS/couple $WDIR/couple
+[ -f $WDIR/ocean  ] || ln -s $BINS/ocean  $WDIR/ocean
+[ -f $WDIR/ifsMASTER ] || ln -s $BINS/ifsMASTER $WDIR/ifsMASTER
+
+# Tidy up pipe files
+
+/bin/rm Preadm01 || true
+/bin/rm Pwritm01 || true
+/bin/rm Preadm02 || true
+/bin/rm Pwritm02 || true
+
+/etc/mknod Preadm01 p
+/etc/mknod Pwritm01 p
+/etc/mknod Preadm02 p
+/etc/mknod Pwritm02 p
+
+/bin/rm ICEATMOS ICEOCEAN || true
+/bin/rm SSTATMOS SSTOCEAN || true
+/bin/rm QNET_ATM QNET_OCE || true
+/bin/rm QSOL_ATM QSOL_OCE || true
+/bin/rm TAUX_ATM TAUX_OCE || true
+/bin/rm TAUY_ATM TAUY_OCE || true
+/bin/rm PMEV_ATM PMEV_OCE || true
+
+#  Tidy up SIPC file
+
+rm -f DUMMY_SIPC  || true
+
+/bin/rm stdo.lst || true
+/bin/rm stderr.lst || true
+/bin/rm oceout || true
+/bin/rm cplout || true
+/bin/rm anaisout || true
+
+if [ ${ARCH} = fujitsu ] ; then
+  touch core
+  chmod -w core
+
+  failflag=false
+
+  parallel=`file ifsMASTER | awk '/Parallel/ {print 1}'`
+
+  if [ "$parallel" = "1" ]
+  then
+    couple 2> stderr.cpl &
+    ocean 2> stderr.oce &
+    ifsMASTER -v ecmwf -e $EXPVER > stdo.lst 2> stderr.lst || failflag=true
+    [ $failflag = true ] || wait
+    cat stderr.cpl
+    cat stderr.oce
+  else
+    MPE_SERIAL=yes ; export MPE_SERIAL
+    launch couple ifsMASTER ocean $EXPVER > stdo.lst 2> stderr.lst || failflag=true
+  fi
+
+  if [ $failflag = true ] ; then
+    mv core $ADIR || true
+    fot < NODE.001_01 || true
+    cat stderr.01 || true
+    cat stdo.lst || true
+    cat stderr.lst || true
+    cat ifs.stat || true
+    ls -al $WDIR || true
+
+    cat cplout  || true
+    cat oceout  || true
+    ls -l
+    exit 1
+  fi
+
+  [ -f NODE.001_01 ] && fot < NODE.001_01
+  [ -f stderr.01 ] && cat stderr.01
+  [ -f stdo.lst ] && cat stdo.lst
+  [ -f stderr.lst ] && cat stderr.lst
+  [ -f ./ifs.stat ] && cat ./ifs.stat
+  /bin/rm stdo.lst stderr.lst ifs.stat ifs.disp NODE.001_01 fort.* core || true
+  ls -al $WDIR
+
+  [ -f cplout ] && cat cplout
+  [ -f oceout ] && cat oceout
+
+else
+   echo "unknown architecture"
+fi
+ls -al
+
+set +x
+echo '                *************************** '
+echo '                                            '
+echo '                 NORMAL END TO THE FORECAST '
+echo '                                            '
+echo '                *************************** '
+set -x
+
+
+set -v
+#=============================================
+#
+#  RUN FORECAST FINISHED
+#
+#=============================================
+set +v
+

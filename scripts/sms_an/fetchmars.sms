@@ -7,6 +7,7 @@ DESCRIPTION
 %end
 %include <qsub.h>
 # QSUB -lT 200
+# QSUB -lM 150Mb
 # @ user_priority = %PRIORITY%
 
 %include <step1.h>

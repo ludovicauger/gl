@@ -1,1 +1,16 @@
-Makefile.root.bl
+YACCLEX       := yes
+
+CCPATHBL      := $(CCRD)/bl
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+
+CCEXCLUDE     := compiler/__saved_c_codes__
+CCINCLUDE     := include compiler library
+
+TASKLIST := bl95
+
+VPATH         := $(CCPATHBL)/include $(CCPATHIFSAUX)/include \
+$(CCPATHIFSAUX)/module $(CCPATHIFS)/module
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs
+

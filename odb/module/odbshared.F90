@@ -94,7 +94,7 @@ INTEGER(KIND=JPIM), parameter :: def_maxhandle = 10
 INTEGER(KIND=JPIM)            :: maxhandle = 0
 
 !--   Determine the leading dimension calculation method
-#ifdef VPP
+#if defined(VPP) || defined(NECSX)
 !-- Vector machines
 INTEGER(KIND=JPIM), parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
 #else

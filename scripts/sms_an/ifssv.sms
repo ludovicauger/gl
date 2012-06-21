@@ -76,6 +76,12 @@ _eof_run_parallel
 
 chmod u+x $TMPDIR/*
 
+CHECK_DIR $DATA/an
+CHECK_DIR $DATA/sat
+CHECK_DIR $DATA/ifs
+CHECK_DIR $ADIR
+CHECK_DIR $OLDADIR
+
 rm -f $DATA/ifs/*
 ln -sf $XDATA/ifs/*  $DATA/ifs
 

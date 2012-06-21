@@ -55,6 +55,8 @@ SUBROUTINE DEFRUN
 !     06-11-01 Andrew Collard : Add IASI
 !     06-12-01 Andrew Collard: Define AIRS/IASI cloud detection parameters here
 !     06-03-24 David Tan: Introduce Aeolus (Doppler Wind Lidar)
+!     07-02-23 Vincent Guidard: Add IASI (after Andrew Collard)
+!     07-10-04 Samuel Westrelin - activate variational QC for PAOB wind
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,6 +87,7 @@ USE YOMCOSJO , ONLY : NOTVAR   ,NITERQC  ,&
  & NVAR_FF  ,NVAR_RAD ,NVAR_APD ,NVAR_RO  ,NVAR_AOD, NVAR_LRA ,&
  & NVAR_GHG,NVAR_GRG, NVAR_RFL , NVAR_DOW, &
  & NVAR_COD, NVAR_RAO, NVAR_RFA, NVAR_ODA ,WSCAT5_FAC
+
 USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D  ,RMIND_TOV,RFIND_TOV,&
  & RMIND_SSMI,RFIND_SSMI_PWC,RFIND_SSMI_WSP,&
  & RMIND_SATOB,RFIND_SATOB,RFIND_AIREP,RMIND_SATAM,&
@@ -100,7 +103,7 @@ USE YOMTVRAD , ONLY : MSENSOR_METEOSAT,MSENSOR_HIRS,MSENSOR_MSU,&
  & MSENSOR_SSU,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI,MSENSOR_SSMIS,&
  & MSENSOR_AMSRE,MSENSOR_TMI,MSENSOR_MHS, &
  & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_GOESIMG, &
- & MSENSOR_AIRS,MSENSOR_IASI,&
+ & MSENSOR_AIRS,MSENSOR_IASI, &
  & MSENSOR_MSG,MSENSOR_MSG_HR,MSENSOR_MTSATIMG, MSENSOR_VISSR, &
  & M__NumAIRSChans, IASICHAN
 USE YOMCOCTP , ONLY : NSYNOP ,NAIREP  ,NSATOB  ,NDRIBU          &
@@ -129,13 +132,11 @@ IMPLICIT NONE
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM), EXTERNAL :: IYMD2CD
 
-#include "cloud_detect_setup.intfb.h"
 #include "namobs.h"
 #include "namjo.h"
 #include "namscc.h"
 #include "nammkodb.h"
 #include "namts.h"
-#include "read_iasichans.intfb.h"
 
 !     VARQC Statement Functions to obtain A-Parameter from
 !     dimension-less rejection limit (ZREJLIM from namelist), AND L.
@@ -159,7 +160,9 @@ RAW_VARQC(ZREJLIM,ZL)=1.0_JPRB-SQRT(1.0_JPRB-1.0_JPRB/((RSQRT2PI/(2.0_JPRB*ZL))*
  & 3._JPRB *EXP(ZREJLIM*ZREJLIM/2.0_JPRB)+1.0_JPRB))  
 
 #include "abor1.intfb.h"
+#include "cloud_detect_setup.intfb.h"
 #include "posnam.intfb.h"
+#include "read_iasichans.intfb.h"
 #include "suemis_conf.intfb.h"
 #include "tslvstst.intfb.h"
 
@@ -716,8 +719,10 @@ IOMASTER=1
      IF (IERR == 1) CALL ABOR1('SUVARBC: Problem reading IASICHANS')
   ENDIF
 
-  ROERR_RAD1C(MSENSOR_IASI,:)=10.00_JPRB
+  ROERR_RAD1C(MSENSOR_IASI,:)=2.00_JPRB
+  ROERR_RAD1C(MSENSOR_IASI,193:426)=0.50_JPRB 
 !open and read file containing IASI obs errors
+  if (LECMWF) then
   IOMASTER=1
   IF(MYPROC == IOMASTER) THEN
     INIU1=NULUSR3
@@ -740,6 +745,7 @@ IOMASTER=1
     ITAG=5555
     CALL MPL_BROADCAST(ROERR_RAD1C(MSENSOR_IASI,:),KROOT=IOMASTER,KTAG=ITAG,&
      & CDSTRING='DEFRUN:')
+  ENDIF
   ENDIF
 
   RLQC_RAD1C(:,:)=5.0_JPRB
@@ -838,6 +844,19 @@ LVARQC(NVAR_PS,NPAOB) = .TRUE.
 RAQC  (NVAR_PS,NPAOB) = 0.1_JPRB
 RLQC  (NVAR_PS,NPAOB) = 5.0_JPRB
 RBGQC (NVAR_PS,NPAOB,1:3) = (/12.25_JPRB,25.0_JPRB,36.0_JPRB/)*0.7_JPRB
+
+!* Wind upper-air
+LVARQC(NVAR_U,NPAOB) = .TRUE.
+RAQC  (NVAR_U,NPAOB) = 0.00006_JPRB
+RLQC  (NVAR_U,NPAOB) = 5.0_JPRB
+RBGQC (NVAR_U,NPAOB,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
+
+!* Wind surface
+LVARQC(NVAR_U10,NPAOB) = .TRUE.
+RAQC  (NVAR_U10,NPAOB) = 0.00001_JPRB
+RLQC  (NVAR_U10,NPAOB) = 5.0_JPRB
+RBGQC (NVAR_U10,NPAOB,1:3) = (/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
+
 
 !*          1.8.9 SCAT
 
@@ -1218,6 +1237,10 @@ IOBTYP = 8
 DO JCT = 1 , JPMXOCT
   NMKCMVSE(  3,JCT,IOBTYP) = 1
   NMKCMVSE(47,JCT,IOBTYP) = 1
+  NMKCMVSE(  1,JCT,IOBTYP) = 1
+  NMKCMVSE( 56,JCT,IOBTYP) = 1
+  NMKCMVSE(  2,JCT,IOBTYP) = 1
+  NMKCMVSE( 57,JCT,IOBTYP) = 1
 ENDDO
 
 !*          1.12.9 SCATT.
@@ -1303,7 +1326,6 @@ L_LAND_PS_BIAS  = .FALSE.
 L_SHIP_PS_BIAS  = .FALSE.
 L_METAR_PS_BIAS = .FALSE.
 L_DRIBU_PS_BIAS = .FALSE.
-L_SCAT_BIASSIG    = .TRUE.
 L_SCAT_BIASSIG    = .TRUE.
 L_OBS_ERR_INCREASE_Hretr = .FALSE.
 
@@ -1741,6 +1763,10 @@ WRITE(NULOUT,&
 !!$DO JOTP=1,JPMXOTP
 !!$   WRITE(NULOUT,FMT=CLFMT_LMKCMARPL)JOTP,LMKCMARPL(:,JOTP)
 !!$ENDDO
+WRITE(CLFMT_LMKCMARPL,FMT="('( ''LMKCMARPL(1:',I2,',''I2'') = ''',I2,'L2)')")JPMXOCT,JPMXOCT
+DO JOTP=1,JPMXOTP
+   WRITE(NULOUT,FMT=CLFMT_LMKCMARPL)JOTP,LMKCMARPL(:,JOTP)
+ENDDO
 
 WRITE(NULOUT,'('' NAMELIST NAMSCC '')')
 WRITE(NULOUT,&

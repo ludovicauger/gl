@@ -27,7 +27,6 @@ METAPS
 %end
 %include <qsub.h>
 %include <qsub_job.h>
-# @ user_priority = %PRIORITY%
 
 %include <step1.h>
 %include <config.h>
@@ -39,9 +38,17 @@ METAPS
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/create_flist  <<\_eof_create_flist
+%include <create_flist>
+_eof_create_flist
+
 cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
 %include <create_ioassign>
 _eof_create_ioassign
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
 
 cat  >$TMPDIR/odb2bufr  <<\_eof_odb2bufr
 %include <odb2bufr>
@@ -51,11 +58,17 @@ cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
+cat  >$TMPDIR/unpackodb  <<\_eof_unpackodb
+%include <unpackodb>
+_eof_unpackodb
+
 chmod u+x $TMPDIR/*
 
 #========================================================================
 #  Link the absolute for model (IFS configuration 1)
 #========================================================================
+
+CHECK_DIR $DATA/an
 
 %include <tmpdir.h>
 
@@ -64,7 +77,6 @@ NPES=%NPES%
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
-MXUP_TRAJ=%MXUP_TRAJ%
 
 if [[ $IFSMODE = early_delivery ]] ; then
   IFSMODE=4d_inc

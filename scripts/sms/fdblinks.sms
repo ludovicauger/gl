@@ -20,6 +20,7 @@ HISTORY
 %end
 %include <qsub.h>
 # QSUB -lT 100
+# QSUB -lM 150Mb
 
 %include <config.h>
 %include <rcp.h>

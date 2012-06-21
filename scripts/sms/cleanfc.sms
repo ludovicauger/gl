@@ -22,6 +22,7 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 200
+# QSUB -lM 10Mw
 
 %include <config.h>
 %include <rcp.h>

@@ -25,9 +25,10 @@ METAPS
 
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
 # QSUB -lT 4000
 # QSUB -lt 3990
+# QSUB -lM 1000Mb 
+# QSUB -lPv 1
 
 %include <step1.h>
 
@@ -46,10 +47,6 @@ cd $TMPDIR
 cat  >$TMPDIR/prescat  <<\_eof_prescat
 %include <prescat>
 _eof_prescat
-
-cat  >$TMPDIR/getbias  <<\_eof_getbias
-%include <getbias>
-_eof_getbias
 
 chmod u+x $TMPDIR/*
 

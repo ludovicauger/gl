@@ -1,6 +1,6 @@
 :
-#tctrackbb            version:  20070109
-set -euxv
+#tctrackbb            version:  20040824
+set -exv
 #=======================================================================
 #
 #     Script tctrackbb
@@ -21,17 +21,12 @@ set -euxv
 #=======================================================================
 set +v
 
-date_tc_tracks_in_mars=2004092812
-
 ##requires that the following variables are set in config.h
 #BASETIME=2003091412
-#DELTAHH_TC_TRACKS=12     # previous ensemble
-#EPSSV_TOPT=48            # optimization time
+#DELTAHH_TC_TRACKS=12   # previous ensemble
+#EPSSV_TOPT=48 # optimization time
 #TC_TRACKS_PATH=/emos/tc/0001
 #TC_TRACKS_PATH=/moz/tcnew/0001
-#TC_TRACKS_FROM_MARS=true # otherwise from ecfs
-#TC_TRACKS_EXPVER=0001    # experiment version for mars retrieval
-#TC_TRACKS_CLASS=od       #              class for mars retrieval
 ##
 
 BASETIME_TC_TRACKS=$(newdate $BASETIME -${DELTAHH_TC_TRACKS} )
@@ -40,7 +35,7 @@ yyyymm_tc=$(echo $BASETIME_TC_TRACKS | cut -c 1-6 )
 ddhh_tc=$(  echo $BASETIME_TC_TRACKS | cut -c 7-10 )
 dd_tc=$(  echo $BASETIME_TC_TRACKS | cut -c 7-8 )
 yyyymmddhh_tc=${yyyymm_tc}${ddhh_tc}
-hh_tc=$(  echo $BASETIME_TC_TRACKS | cut -c 9-10 )
+
 
 ##
 # define awk script
@@ -51,19 +46,14 @@ awkscript=awk.$$.script
 rm -f $awkscript
 cat>$awkscript<<\EOF
 BEGIN {nmem=0; 
+   stepini=1+deltahh_tc_tracks/deltahh
+   stepevo=stepini+topt/deltahh 
   latinimin=90; latinimax=-90; loninimin=180; loninimax=-180
   latevomin=90; latevomax=-90; lonevomin=180; lonevomax=-180
 }
 
-/member:/ {
-  getline
-  increment=$2
-  getline
+/number of steps:/ {
   nstep=$4
-  if (nstep <= 1) { stepevo=9999 } else {
-    stepini=1+deltahh_tc_tracks/increment
-    stepevo=stepini+topt/increment 
-  }
   if (nstep >= stepevo) {
     nmem++
     #
@@ -162,150 +152,20 @@ EOF
 #
 # get tracks
 #
-if [[ $TC_TRACKS_FROM_MARS = true && \
-      $yyyymmddhh_tc -ge $date_tc_tracks_in_mars ]]; then
-
-  cat > mars.txt <<EOFM
-RETRIEVE,
-    CLASS      = ${TC_TRACKS_CLASS},
-    TYPE       = TF,
-    STREAM     = EF,
-    EXPVER     = ${TC_TRACKS_EXPVER},
-    REPRES     = BU,
-    OBSTYPE    = 32,
-    DATE       = ${yyyymm_tc}${dd_tc},
-    TIME       = ${hh_tc}00,
-    DOMAIN     = G,
-    TARGET     = "tc_track_enfo.bufr",
-    DUPLICATES = KEEP,
-    PROCESS    = LOCAL,
-    DATABASE   = %SCHOST% fdb
-
-RETRIEVE,
-    STREAM     = DA,
-    TARGET     = "tc_track_oper.bufr"
-EOFM
-
-  mars < mars.txt || touch mars.nok
-
-  if [[ -f mars.nok ]] ; then
-
-    if [[ $OD_MODE = true ]] && [[ $EXPVER = 0001 ]] ; then
-
-      cat > mars.txt  <<EOFM
-RETRIEVE,
-    CLASS      = ${TC_TRACKS_CLASS},
-    TYPE       = TF,
-    STREAM     = EF,
-    EXPVER     = ${TC_TRACKS_EXPVER},
-    REPRES     = BU,
-    OBSTYPE    = 32,
-    DATE       = ${yyyymm_tc}${dd_tc},
-    TIME       = ${hh_tc}00,
-    DOMAIN     = G,
-    TARGET     = "tc_track_enfo.bufr",
-    DUPLICATES = KEEP,
-    PROCESS    = LOCAL,
-    DATABASE   = %SCHOST_BKUP:$SCHOST% fdb
-
-RETRIEVE,
-    STREAM     = DA,
-    TARGET     = "tc_track_oper.bufr"
-EOFM
-
-      mars < mars.txt || :
-
-    else 
-    # OD_MODE=false or EXPVER != 0001 (od esuite, rd)
-
-      cat > mars.txt <<EOFM
-RETRIEVE,
-    CLASS      = ${TC_TRACKS_CLASS},
-    TYPE       = TF,
-    STREAM     = EF,
-    EXPVER     = ${TC_TRACKS_EXPVER},
-    REPRES     = BU,
-    OBSTYPE    = 32,
-    DATE       = ${yyyymm_tc}${dd_tc},
-    TIME       = ${hh_tc}00,
-    DOMAIN     = G,
-    TARGET     = "tc_track_enfo.bufr",
-    DUPLICATES = KEEP,
-    PROCESS    = LOCAL,
-    EXPECT     = any
-
-RETRIEVE,
-    STREAM     = DA,
-    TARGET     = "tc_track_oper.bufr",
-    EXPECT     = any
-
-EOFM
-
-      mars < mars.txt
-    fi
-  fi # -f mars.nok
-  
-  if [[ -s tc_track_enfo.bufr && -s tc_track_oper.bufr ]]; then
-    decode_track -i tc_track_enfo.bufr -o tracks_enfo
-    decode_track -i tc_track_oper.bufr -o tracks_oper
-
-    #
-    # generate lat/lon files to match up oper/enfo tracks for
-    #   the same TC
-    #
-    for t in oper enfo; do
-      for f in tracks_${t}*.fm; do
-	olatlon=olatlon_$f
-	sed -ne '/obs lat/,/obs lon/p' $f > $olatlon
-      done
-    done
-    head olatlon_*.fm
-    #
-    # match up oper/enfo tracks 
-    # 
-    for f in tracks_oper*.fm; do
-      ef_track='UNDEFINED'
-      for g in tracks_enfo*.fm; do
-	olatlon_f=olatlon_$f
-	olatlon_g=olatlon_$g
-        if cmp -s $olatlon_f $olatlon_g ; then
-          ef_track=$g
-        fi      
-      done
-      if [[ $ef_track = UNDEFINED ]]; then
-        echo 'There is a problem with inconsistent tracking information in '
-        echo "$f and tracks_enfo*.fm"
-        echo 'aborting now!'
-        exit 1
-      fi
-      tttrack=$(echo $ef_track | sed -e 's+tracks_enfo+tracks_all+')
-      cp $ef_track $tttrack
-      sed -ne '/member/,$p' $f >> $tttrack
-    done
-
-    tartracks=$( ls ./tracks_all*.fm )
-    cat $tartracks
-  else
-    tartracks=""
-  fi
+if [[ $TC_TRACKS_PATH = '/moz/tcnew/0001' ]]; then
+  TRACKFILE=$TC_TRACKS_PATH/${yyyymm_tc}${dd_tc}/${yyyymmddhh_tc}.tar 
 else
-  if [[ $TC_TRACKS_PATH = '/moz/tcnew/0001' ]]; then
-    TRACKFILE=$TC_TRACKS_PATH/${yyyymm_tc}${dd_tc}/${yyyymmddhh_tc}.tar 
-  else
-    TRACKFILE=$TC_TRACKS_PATH/${yyyymm_tc}/${ddhh_tc}/${yyyymmddhh_tc}.tar
-  fi
-
-  if els ec:$TRACKFILE ; then
-    ecp -o ec:$TRACKFILE tracks.tar
-    tartracks=$(tar tvf tracks.tar | grep '.*\.fm'| awk  '{print $NF}')
-
-    tar xvf tracks.tar $tartracks
-    rm -f tracks.tar
-    cat $tartracks
-  else
-    tartracks=""
-  fi
+  TRACKFILE=$TC_TRACKS_PATH/${yyyymm_tc}/${ddhh_tc}/${yyyymmddhh_tc}.tar
 fi
+
+if els ec:$TRACKFILE ; then
+  ecp -o ec:$TRACKFILE tracks.tar
+  tartracks=$(tar tvf tracks.tar | grep '.*\.fm'| awk  '{print $NF}')
+
+  tar xvf tracks.tar $tartracks
+  rm -f tracks.tar
+fi
+
 #
 # determine bounding boxes
 #
@@ -314,11 +174,12 @@ ntcs=$(echo $tartracks | wc -w)
 echo $ntcs > tc_bb
 
 for fmfile in $tartracks; do
+  ntcs=$(( ntcs + 1 ))
   bbfile=$(echo $fmfile |sed -e 's+.*/tracks+bb+')
-  tcid=$(grep 'TC identifier:' $fmfile  | awk '{print $3}')
+  tcid=$(echo $bbfile | cut -f 2 -d '_')
   echo $tcid >$bbfile
-
-  awk -f $awkscript  -v topt=$EPSSV_TOPT \
+  dhh=$(grep increment $fmfile| head -1 | awk '{print $2}')
+  awk -f $awkscript -v deltahh=$dhh -v topt=$EPSSV_TOPT \
          -v deltahh_tc_tracks=$DELTAHH_TC_TRACKS $fmfile >>$bbfile
 
   cat $bbfile >> tc_bb

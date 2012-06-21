@@ -24,9 +24,10 @@ METAPS
 
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
 # QSUB -lT 1600
 # QSUB -lt 1590
+# QSUB -lM 1024Mb 
+# QSUB -lPv 1
 
 %include <step1.h>
 

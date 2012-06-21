@@ -51,7 +51,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
   INTEGER(KIND=JPIM), PARAMETER :: jpgoesim = 4      ! Max. no. of goes imager channels
   INTEGER(KIND=JPIM), PARAMETER :: jpgoessnd = 18    ! Max. no. of goes sounder channels
 ! INTEGER_M, PARAMETER :: jpchus = 228      ! Max. no. of channels used tovs
-  INTEGER(KIND=JPIM), PARAMETER :: jpchus = 8461     ! Max. no. of channels used tovs
+  INTEGER(KIND=JPIM), PARAMETER :: jpchus = 8461      ! Max. no. of channels used tovs
 ! INTEGER_M, PARAMETER :: jpchus = 47       ! Max. no. of channels used tovs
   INTEGER(KIND=JPIM), PARAMETER :: jpchpf = jppf*jpchus ! Max no. of profs * chans used
   INTEGER(KIND=JPIM), PARAMETER :: jpcofm = 15       ! Mixed gas coeffs (max

@@ -19,8 +19,8 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 100
+# QSUB -lM 250Mb 
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
 
 %include <step1.h>
 

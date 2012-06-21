@@ -1,7 +1,7 @@
 :
 set  -euxv
 
-#multi_ana_init      version:  20081022
+#multi_ana_init      version:  20030318
 #================================================================
 #                                                                     
 #                                                                      
@@ -129,7 +129,7 @@ if [[ $STREAM = MAED ]] ; then
 fi
 
 gptosp4=""
-if [[ $ARCH = ibm_power* ]] ; then
+if [[ $ARCH = ibm_power4 ]] ; then
   gptosp4="-P 4"
     export MPL_MBX_SIZE=200000000
     export MP_WAIT_MODE=poll
@@ -137,6 +137,9 @@ if [[ $ARCH = ibm_power* ]] ; then
     export MP_SHARED_MEMORY=yes
     export MP_ADAPTER_USE=shared
     export MP_PROCS=4
+    export MP_HOSTFILE=$XDATA/hosts.getgrb
+    export LOADLBATCH=no
+    export MP_EUILIB=ip
 fi
 
 # loop over all analyses
@@ -205,15 +208,6 @@ if [ $NANAPL -gt 0 ] ; then
 #=====================================
   ECPLSHFILE=$MADIRIN/ecplsh_ana_${ANA_DATE}
   ECPLGGFILE=$MADIRIN/ecplgg_ana_${ANA_DATE}
-
-# The following environment variables are required to run serial programmes
-# that call libtrans
-
-  if [[ $ARCH = ibm_power* ]] ; then
-    export XLSMPOPTS="parthds=1"
-    export OMP_NUM_THREADS=1
-  fi
-
   /bin/rm -f ma_datains ma_dataing
 # interpolate spectral fields to output gaussian grid
 #  sptogp -s $ECPLSHFILE -G ma_datains -l $gptosp4
@@ -236,7 +230,12 @@ EOF1
 # extract other centre pressure level data 
 #=========================================
 
-# grib_set turns section 3 off
+# set namelist for modify_grib (section 3 off)
+cat  >nam_chheamdi  <<EOFMDI
+&USHEAD
+  IUSEC1(5)=128
+/
+EOFMDI
 
 # loop over all analyses
   for ANA_CENTRE in $CENTRES 
@@ -248,7 +247,7 @@ EOF1
       echo "MAFILEIN = $MAFILEIN"
       ls -al $MAFILEIN
 
-      grib_set  -s bitmapPresent=0  $MAFILEIN  ${MAFILEIN}mdi
+      modify_grib -i $MAFILEIN -o ${MAFILEIN}mdi -n nam_chheamdi -d
       MAFILEIN=${MAFILEIN}mdi
       echo "MAFILEIN = $MAFILEIN"
       ls -al $MAFILEIN
@@ -329,7 +328,7 @@ EOF1
 #    /bin/rm -f ma_diff_ml_T
     cat ma_diff_ml_U ma_diff_ml_V > ma_diff_ml_UV
 #    /bin/rm -f ma_diff_ml_U ma_diff_ml_V 
-    uvtovod -i ma_diff_ml_UV -o ma_diff_sp_VOD -l $gptosp4
+    uvtovod -i ma_diff_ml_UV -o ma_diff_sp_VOD -l
 #    /bin/rm -f ma_diff_ml_UV
 
 fi # end of pressure level perturbation 
@@ -442,14 +441,22 @@ if [[ $STREAM = MAED ]] ; then
     origin=78
   fi
 
-  grib_set  -s setLocalDefinition=1,localDefinitionNumber=18,dataOrigin=$origin  \
-            _outggsfc_2  grib_out
+  cat  >nam_chhea  <<EOF
+ &USHEAD
+   IUSEC1(37)=18,
+   IUSEC1(44)=$origin,
+ /
+EOF
+
+  modify_grib -i _outggsfc_2 -o grib_out -n nam_chhea -d
   mv grib_out _outggsfc_2
 fi
 
 mv ma_init_mamlsh _outshml_1
 mv ma_init_mamlgg _outggml_1
 
+#  /bin/rm -f ma_init*
+ 
 echo "finished $0"
 echo "========================================"
 ls -l

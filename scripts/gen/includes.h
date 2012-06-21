@@ -32,15 +32,15 @@ CCSCRIPTS=/home/rd/rdx/bin/ccscripts
 PATH=$TMPDIR:$CCSCRIPTS:/home/rd/rdx/bin:/usr/atria/bin:$PATH
 export PATH
 # list of compile projects
-PROJECTS="ifsaux trans ifs wam odb satrad ssa scat bl obstat surf prepdata"
+PROJECTS="ifsaux trans ifs wam odb obsproc obsort satrad ssa scat bl obstat surf prepdata"
 # list of all used projects
-CCPROJECTS="ifsaux trans ifs wam satrad ssa scat scripts odb obstat bl surf prepdata"
+CCPROJECTS="ifsaux trans ifs wam obsproc obsort satrad ssa scat scripts odb obstat bl surf prepdata"
 #list of ws-projects
 WSPROJECTS="obstat"
 #list of odb sub projects
 ODBPROJECTS="CCMA ECMA ECMASCR PREODB odbdummy odbmain odbport bl95"
 # list of all projects made by make_new_cycle
-MK_SELECTED_PROJECTS="ifsaux trans ifs wam odb satrad ssa scat bl prepdata surf"
+MK_SELECTED_PROJECTS="ifsaux trans ifs wam odb obsproc obsort satrad ssa scat bl prepdata surf"
 
 CCTEST=${CCTEST:-false}
 

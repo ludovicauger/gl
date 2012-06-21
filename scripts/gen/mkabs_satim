@@ -1,5 +1,5 @@
 :
-#mkabs_satim        version:   20080828
+#mkabs_satim        version:   20040421
 set  -euxv
 
 #=======================================================================
@@ -15,13 +15,10 @@ LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto"
 
 ld=$(echo "$LD" | sed 's/mpxlf/xlf/')
 
-#  !!! Temporary fix - hard code EMOS_CYCLE=000280 !!!
-
 ar xv $LIBS/libsatrad.a gensatim.o
 $ld $LDRFLG gensatim.o -o $BINS/gensatim \
-    /home/ma/emos/lib/$EMOS_CYCLE/libemos.R32.D64.I32.a  \
     -L$LIBS -lsatrad -lifs -lifsaux -lessl -lmpi_serial \
-            -lodbdummy -ldummy \
+            -lec32 -lemos32 -lodbdummy -ldummy \
     -bloadmap:${LOGS}/load.map.satim \
     -bmap:${LOGS}/load.map.satim
 

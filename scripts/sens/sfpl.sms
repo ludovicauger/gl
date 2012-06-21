@@ -11,6 +11,7 @@ NOTICE
 %end
 %include <qsub.h>
 # QSUB -lT 200
+# QSUB -lM 100Mb
 
 %include <step1.h>
 %include <config.h>
@@ -42,10 +43,12 @@ verb,
   time=$MARS_HOUR,
   level=1000/925/850/700/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1,
   param=129/130/135/138/155/157,
+  archive@resol=$SENSFCRES,
   pass="runda"
 
 verb,
   repres=gg,
+  archive@resol=80,
   param=133
   
 EOF

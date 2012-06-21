@@ -47,7 +47,7 @@ SUBROUTINE ERSIN  (KSCATP,&
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        H.Hersbach    20-Dec-2006 complete revision
 !        C. Payan      18-Jun-2007 CY32T0 MDB_INSTTYPE_AT_HDR (producter
-!        code at Meteo-France), set to NMDI (in OBINSTP) only if initial value is 0
+!        code at Meteo-France), set to NMDI (in OBINSTP) only if initial value is 0 
 
 !-----------------------------------------------------------------------
 

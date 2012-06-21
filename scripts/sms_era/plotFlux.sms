@@ -1,7 +1,7 @@
 %manual
 DESCRIPTION
 
-  plotFlux - Plot monthly mean and departure from ERA40 flux fields
+  plotFlux - Plot monthly mean and departure from ERA15 flux fields
 
 DEPENDS ON
 
@@ -25,30 +25,12 @@ cat  >$TMPDIR/plotFlux  <<\_eof_plotFlux
 %include <plotFlux>
 _eof_plotFlux
 
-
 chmod u+x $TMPDIR/*
 
 #========================================================================
-#  Plot monthly mean and departure from ERA40 flux fields
+#  Plot monthly mean and departure from ERA15 flux fields
 #========================================================================
 
 plotFlux
-
-#======================================================================
-# Create VMR files that define the web pages for these plots
-#=======================================================================
-
-WEBPACKAGE=$EXPVER
-eomdate=$( newdate  $BASETIME  -24 )
-MONPERIOD=$( substring  $eomdate  1  4 )
-VMRDIR=${WROOT}/${EXPVER}/web
-FOLDER=monthly_map_flx_2D_${MONPERIOD}.vmr
-PIXDIR=${WROOT}/${EXPVER}/pix/accu
-
-export WEBPACKAGE
-export MONPERIOD
-export PIXDIR
-
-create_vmr.pl $BINS $FOLDER monthly $VMRDIR 'Monthly means'
 
 %include <endt.h>

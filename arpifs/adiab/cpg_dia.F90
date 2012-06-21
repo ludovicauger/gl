@@ -331,6 +331,8 @@ USE YOMOML   , ONLY : OML_MY_THREAD
 !   16-Mar-2007 T. Kovacic  DDH surface arrays to zero for AROME. 
 !   31-May-2007 T.Kovacic:  New arguments PFCQRNG, PFCQSNG, PFEPFP, PFCMPCQ, 
 !                           PFCMPSN, PFCMPSL.
+!   04-Dec-2007 F. Bouyssel Bug correction on PQICE,PQLI to have full (stra+conv)
+!                           3D radiative clouds in XFU and CFU diagnostics
 ! End Modifications
 !------------------------------------------------------------------------------
 

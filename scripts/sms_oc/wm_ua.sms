@@ -1,36 +1,15 @@
 %manual
 
-  wm_ua - write weekly means of upper air fields into MARS.
+  wm_ua   - write weekly means of upper air fields into MARS.
 
-  F. Vitart     05.05.01
+  F. Vitart ,  05.05.01
 
 EXTERNALS 
 
   $OCUTILS/wmcalc.exe
 
-CONSOLE 
-
-  Inform Metapps next working day in /mofc/hc0 or /mofc/hc2
-
-  Immediate call out for Metapps Analyst in /mc or /mofc/00 suites
-
-METAPPS
-
-  On 20080328, this task works in /emos_data by default 
-  setting WM_UA_USE_TMP to 1 with Xcdp will make it work in $TMPDIR
-  running 51 task simultaneously led to file system overload
-  so it may be better to run it in chunks of 26 task maximum
-
-  load can be displayed : 
-  http://hpczms.ecmwf.int/perl/actdist
-
 %end
 %include <qsub.h>
-# QSUB -lT 200
-# QSUB -lM 2000Mb
-# QSUB -lh 1
-# QSUB -lPv 1
-
 %include <step1.h>
 
 %include <config.h>
@@ -39,27 +18,35 @@ METAPPS
 %include <setup.h>
 %include <ocean.h>
 %include <setup_oc.h>
-%include <grib_def.h>
 %include <tmpdir.h>
 
-%include <mars.h>
+MOFC_PROCESS=$WROOT/data/%SUITE%_process
 
-if [[ $OCSUITE = "vareps" ]] ; then
-cat > wm_create_ua <<\EOF_wm_create_ua
-%include <wm_create_veps_ua>
-EOF_wm_create_ua
+[[ -d "$MOFC_PROCESS" ]] || mkdir -p $MOFC_PROCESS
+cd $MOFC_PROCESS
+
+if [[ %FAMILY1% = process ]] ; then
+[[ -d "%TASK%_%OCGROUP%" ]] && /bin/rm -rf %TASK%_%OCGROUP% || true
+mofc_process="${MOFC_PROCESS}/%TASK%_%OCGROUP%"
 else
+[[ -d "%FAMILY1%_%OCGROUP%" ]] && /bin/rm -rf %FAMILY1%_%OCGROUP% || true
+mofc_process="${MOFC_PROCESS}/%FAMILY1%_%OCGROUP%"
+fi
+
+[[ -d "$mofc_process" ]] || mkdir -p $mofc_process
+
+cd $mofc_process
+
+
 cat > wm_create_ua <<\EOF_wm_create_ua
 %include <wm_create_ua>
 EOF_wm_create_ua
-fi
 
-cat > gaussgr <<\EOF_gaussgr
-%include <gaussgr>
-EOF_gaussgr
-
-chmod u+x wm_create_ua gaussgr
+chmod u+x wm_create_ua
 wm_create_ua
+
+cd ..
+/bin/rm -rf $mofc_process
 
 
 %include <endt.h>

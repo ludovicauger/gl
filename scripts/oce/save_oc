@@ -1,0 +1,124 @@
+#!/bin/ksh
+#save_oc      version:  961029
+#=============================================
+#
+#    Script save_oc
+#    --------------
+#
+#      save ocean output files to ecfs
+#      save coupled restart files, if requested
+#      (adapted from saveoce)
+#
+#    Usage       : save_oc [-r]
+#    -----
+#
+#    Parameters :
+#    ----------
+#
+#    [-r] :  flag to save restart files
+#
+#=============================================
+set -ex
+echo start $0
+
+set -v
+#=============================================
+#
+#  1.0 setup
+#
+#=============================================
+set +v
+
+ocoutput=$FSOCE/output/$EXPVER/$BASETIME
+
+inidate=`echo $BASETIME | cut -c 3-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+
+USAGE1="$0 [-r] "
+saver=false
+errflg=0
+
+while getopts r option
+do
+   case $option in
+   r)  saver=true;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+set -v
+#=============================================
+#
+#  2.0 Archive output files
+#
+#=============================================
+set +v
+
+ocfail=false
+
+ar -qv arHOPF  HOPF${EXPVER}* || true
+
+chunk=1
+prev=0
+while [ $chunk -gt $prev ]
+do
+   prev=$chunk
+   els $ocoutput/HOPF${EXPVER}.${chunk} && (( chunk = chunk + 1 ))
+done
+ecp -o arHOPF ec:$ocoutput/HOPF${EXPVER}.${chunk} || ocfail=true
+
+
+hopelst=`ls HOPE${EXPVER}*` || true
+hacclst=`ls HACC${EXPVER}*` || true
+htimlst=`ls HTIM${EXPVER}*` || true
+hinilst=`ls HINI${EXPVER}*` || true
+
+for file in $hopelst; do
+ ecp -o $file ec:$ocoutput/$file || ocfail=true
+done
+for file in $hacclst; do
+ ecp -o $file ec:$ocoutput/$file || ocfail=true
+done
+for file in $htimlst; do
+ ecp -o $file ec:$ocoutput/$file || ocfail=true
+done
+for file in $hinilst; do
+ ecp -o $file ec:$ocoutput/$file || ocfail=true
+done
+
+
+set -v
+#=============================================
+#
+#  3.0 Save restart files (if requested)
+#
+#=============================================
+set +v
+
+if [ $saver = true ]; then
+  find RESTART* sstocean DEPATL* ICE* POL* SURSAL* SURTEM* areas_$EXPVER \
+    grids_$EXPVER masks_$EXPVER maskr_$EXPVER gweights_$EXPVER -print | \
+    vfl_cpio -oLv > indata_r4 || ocfail=true
+# ecp -o indata_r4 ec:${FSDATA}/${EXPVER}${inidate}${inihour}r3 || ocfail=true
+  PUT indata_r4 || ocfail=true
+fi
+
+set -v
+#=============================================
+#
+#  4.0 Finish
+#
+#=============================================
+set +v
+
+if [ $ocfail = true ]; then
+ echo "Error in saving ocean output and/or restart files"
+ exit 1
+fi
+
+echo "Ocean output successfully saved in ecfs"

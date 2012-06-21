@@ -121,7 +121,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 
 !      ENDIF
- 
+
         SELECT CASE(KSERIES(ISERIES))
         CASE (1)
 !         IF(IERRC.NE.999)WRITE(NULOUT,*)('TOVS BIAS FILE DATES ')
@@ -168,7 +168,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
         IF (KSUBTYPE(ISERIES,ISUBTYPE) == 3) THEN  ! level-1c
           ISCAN = NINT(P1DIN(13))
           KSCPOS = ISCAN
-          IF ((ISCAN > 90) .OR. (ISCAN < 1)) THEN
+          ! IF ((ISCAN > 90) .OR. (ISCAN < 1)) THEN
+          IF ((ISCAN > 120) .OR. (ISCAN < 1)) THEN ! VG push the limits for IASI
             WRITE(NULOUT,*)&
             'UNRECOGNIZED LEVEL-1C SCAN POSITION: ISCAN ', ISCAN
             CALL ABOR1('TOVCODE: LEVEL-1C SCAN PROBLEM')

@@ -19,12 +19,6 @@
 %include <setup.h>
 %include <tmpdir.h>
 
-#  *** Temporary fix ****
-if [[ $EMOS_CYCLE -eq 000351 ]] ; then
-  EMOS_CYCLE=000320
-fi
-#  *** Temporary fix ****
-
 inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
 fclength=%FCLENGTH%
@@ -41,13 +35,7 @@ cat > ./wave_scoplot << \++end++
 
 chmod u+x wave_verify wave_scoplot
 
-NOW_DATE=$( date "+%%Y%%m%%d" )
-datediff=$( datediff $NOW_DATE $inidate )
-(( days_required = (fclength/24) + 1 ))
-
-if [[ $datediff -lt $days_required ]]; then
-  echo "Skipping scores plotting .... not enough operational data to verify against yet"
-elif [ $fclength -ge 360 ] ; then
+if [ $fclength -ge 360 ] ; then
   echo "Skipping scores plotting ....fclen >= 360 "
 else
   if [ $SCOR = 'yes' ] ; then 

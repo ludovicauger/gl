@@ -44,6 +44,8 @@ typedef   signed char           Sint8;
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec
+#elif defined(NECSX)
+#pragma cdir options -pvctl,nodep
 static const int Sint16_limit = 1; /* To prevent generating non-vectorizable constructs */
 static const int Sint8_limit  = 1; /* To prevent generating non-vectorizable constructs */
 #elif defined(NECSX)

@@ -1,33 +1,33 @@
 SUBROUTINE suvarbc
 !-----------------------------------------------------------------------
 !   SUVARBC - Set up variational bias correction of observations
-!
+
 !   Purpose. 
 !   --------
 !   Definition of bias groups and bias models; cycling of bias parameters
 !   and group definitions; setup of change-of-variable routines for the
 !   bias parameter section of the control vector.
-!
+
 !   Interface.
 !   ----------
 !   CALL SUVARBC ()
-!
+
 !   Implicit input:  
 !      YVARBC
 !      other contents of MODULE yomvarbc
 !      NAMELIST namvarbc
-!
+
 !   Implicit output: 
 !      YVARBC
-!
+
 !   Externals.
 !   ----------
 !   DSYTRD, DSTEQR from LAPACK
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
@@ -59,7 +59,7 @@ USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, &
                    & LBC_RAD1C, LBC_PRED_RAD1C, &
                    & LBC_HIRS, LBC_MSU, LBC_SSU, &
                    & LBC_AMSUA, LBC_AMSUB, LBC_MHS, LBC_SSMI, &
-                   & LBC_METEOSAT, LBC_GOESIMG, LBC_AIRS, &
+                   & LBC_METEOSAT, LBC_GOESIMG, LBC_AIRS, LBC_IASI, &
                    & LBC_MSG     , LBC_MTSATIMG, LBC_FY2, &
                    & LBC_SSMIS, LBC_AMSRE, LBC_TMI, LBC_IASI, &
                    & LCOLDSTART, LCS_STRICT, LCS, NCS_CONFIG, &
@@ -227,6 +227,9 @@ lbc_pred_rad1c(msensor_AIRS    , 325:914,  (/1,2,  5,6/)) = .false.
 lbc_pred_rad1c(msensor_IASI    , 380:1180, (/1,2,  5,6/)) = .false.
 lbc_pred_rad1c(msensor_IASI    , 1820:2200,(/1,2,  5,6/)) = .false.
 lbc_pred_rad1c(msensor_MHS     , 2, (/1,2,  5,6/)) = .false.
+lbc_pred_rad1c(msensor_AIRS    , 325:914,  (/1,2,  5,6/)) = .false.
+lbc_pred_rad1c(msensor_IASI    , 380:1180, (/1,2,  5,6/)) = .false.
+lbc_pred_rad1c(msensor_IASI    , 1820:2200,(/1,2,  5,6/)) = .false.
 lbc_pred_rad1c(msensor_SSMIS   , 2, (/1,2,  5,6/)) = .false.
 
 ! default cold-start configuration:
@@ -273,7 +276,7 @@ DO j = 1, SIZE(LBC_RAD1C,2)
   LBC_RAD1C(msensor_AIRS,    j) = LBC_AIRS     .AND. &
    & ANY(LBC_PRED_RAD1C(msensor_AIRS,    j,:))  
   LBC_RAD1C(msensor_IASI,    j) = LBC_IASI     .AND. &
-   & ANY(LBC_PRED_RAD1C(msensor_IASI,    j,:))  
+   & ANY(LBC_PRED_RAD1C(msensor_IASI,    j,:))
   LBC_RAD1C(msensor_SSMIS,   j) = LBC_SSMIS    .AND. &
    & ANY(LBC_PRED_RAD1C(msensor_SSMIS,   j,:))  
   LBC_RAD1C(msensor_AMSRE,   j) = LBC_AMSRE    .AND. &
@@ -718,11 +721,11 @@ IF(.NOT.LREPRO4DVAR)THEN
     ENDDO
   ENDDO
 ELSE
-!   
+   
 ! For bit reproducible sum we do sum's in 64-bit integers - to guard
 ! against integer overflow we check in reals first. The reals have
 ! been scaled by 10**6 before summing.
-!
+
   isfoesq = 0
   ZMAX=2*(1024_JPIB**6-1)
   DO jg = 1, NOBGROUP

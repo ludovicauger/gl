@@ -1,5 +1,5 @@
 :
-#wm_create_ua             version: 20041215
+#wm_create_ua             version: 20030612
 set -euxv
 
 #=======================================================================
@@ -29,11 +29,6 @@ set  +v
 #   ----------------------------------
 #
 
-IREFDATE=0
-if [[ $OC_STREAM = 'mnfh' ]] ; then
-   IREFDATE=$HC_REFDATE
-fi
-
 [[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
 [[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
 
@@ -48,27 +43,9 @@ IWEND3=25
 IWBEG4=26
 IWEND4=32
 
-if [[ $OC_STREAM = 'mnfh' ]] ; then
-  WEEKLY_STREAM=mfhm
-  WAVE_STREAM=mfhw
-  WAVE_WEEKLY_STREAM=mhwm
-fi
-if [[ $OC_STREAM = 'mnfc' ]] ; then
-  WEEKLY_STREAM=mnfm
-  WAVE_STREAM=mnfw
-  WAVE_WEEKLY_STREAM=mfwm
-fi
-
-mars_origin=""
-mars_refdate=""
-if [[ $OC_STREAM = 'mnfh' ]] ; then
-mars_origin="ORIGINE=ECMWF,"
-mars_refdate="REFDATE=$HC_REFDATE,"
-fi
-if [[ $OC_STREAM = 'mnfc' ]] ; then
-mars_origin="ORIGINE=ECMWF,"
-fi
-
+WEEKLY_STREAM=mofm
+WAVE_STREAM=wamf
+WAVE_WEEKLY_STREAM=wmfm
 
 fccount=%FIRST_PERT:0%
 fcpertlist=""
@@ -137,7 +114,8 @@ monlist=1
 echo "monlist is " $monlist
 
 
-pert=$OCFCPERT
+for pert in $fcpertlist
+do
 
 TYPE=FC
 if [[ "$OCEPS" = "yes" ]] ; then
@@ -162,8 +140,6 @@ mars << EOF
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step12 ,
     GRID=AV,
-    $mars_origin
-    $mars_refdate
     TARGET="fcdata"
 EOF
 
@@ -173,13 +149,12 @@ for iweek in $weeklist; do
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
-$OCUTILS/wmcalc_new.exe  << EOF
+$OCUTILS/wmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
 
@@ -199,8 +174,6 @@ mars << EOF
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step12 ,
     GRID=AV,
-    $mars_origin
-    $mars_refdate
     TARGET="fcdata"
 EOF
 
@@ -210,13 +183,12 @@ for iweek in $weeklist; do
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
-$OCUTILS/wmcalc_new.exe  << EOF
+$OCUTILS/wmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
 
@@ -224,14 +196,54 @@ mv fcmmean fcmmean_gg${iweek}
 
 done
 
-cat fcmmean_sh* fcmmean_gg* > fcmmean_pres
+cat fcmmean_sh* fcmmean_gg* >> fcmmean_$pert
 
-ls -l fcmmean_pres
+\rm fcmmean_sh* fcmmean_gg*
+
+done
+
+
+marspertlist=""
+for pert in $fcpertlist
+do
+  cat fcmmean_$pert >> fcmmean
+  marspertlist=${marspertlist}/$pert
+done
+\rm fcmmean_*
+marspertlist=${marspertlist#/}
+
+
+FCPERIOD=
+for iweek in $weeklist
+do
+eval IWBEG=\$IWBEG${iweek}
+eval IWEND=\$IWEND${iweek}
+FCPERIOD=$FCPERIOD/$IWBEG-$IWEND
+done
+FCPERIOD=${FCPERIOD#/}
+
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PL,
+    stream  = $WEEKLY_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    level   = 1000/925/850/700/500/200,
+    PARAM=129/138/155/133,
+    DATE=${year}${month}${day}, TIME=00,
+    FCPERIOD=$FCPERIOD,
+    SOURCE="fcmmean"
+EOF
+
+ls -l fcmmean
 
 #
 #     2.  Pressure level fields (extra levels for T)
 #     ----------------------------------------------
 
+for pert in $fcpertlist
+do
 TYPE=FC
 if [[ "$OCEPS" = "yes" ]] ; then
    if [[ $pert = 0 ]] ; then
@@ -251,8 +263,6 @@ mars << EOF
     PARAM   = 130,
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step12 ,
-    $mars_origin
-    $mars_refdate
     GRID=AV,
     TARGET="fcdata"
 EOF
@@ -261,24 +271,50 @@ for iweek in $weeklist; do
 
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
-$OCUTILS/wmcalc_new.exe  << EOF
+
+$OCUTILS/wmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
-mv fcmmean fcmmean_temp_${iweek}
+mv fcmmean fcmmean_$pert${iweek}
 
 done
 
-cat fcmmean_temp_* > fcmmean_temp
-#
-#     2.1  Stream function  level fields
-#     ----------------------------------------------
+done
 
+for pert in $fcpertlist ; do
+  for iweek in 1 2 3 4 ; do
+    cat fcmmean_$pert${iweek} >> fcmmean
+  done
+done
+\rm fcmmean_*
+
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
+    stream  = $WEEKLY_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    level   = 1000/925/850/700/500/400/300/200,
+    PARAM=130,
+    DATE=${year}${month}${day}, TIME=00,
+    FCPERIOD=$FCPERIOD,
+    SOURCE="fcmmean"
+EOF
+
+ls -l fcmmean
+
+#
+#     3.  Isentropic level fields
+#     ---------------------------
+
+for pert in $fcpertlist
+do
 TYPE=FC
 if [[ "$OCEPS" = "yes" ]] ; then
    if [[ $pert = 0 ]] ; then
@@ -286,47 +322,6 @@ if [[ "$OCEPS" = "yes" ]] ; then
   fi
 fi
 
-
-mars << EOF
-  RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
-    stream  = $OC_STREAM,
-    system  = $OCSYSTEM,
-    method  = $OCMETHOD,
-    number  = $pert,
-    level   = 200,
-    PARAM   = 001/002,
-    DATE=${year}${month}${day}, TIME=00,
-    STEP=$step12 ,
-    $mars_origin
-    $mars_refdate
-    GRID=AV,
-    TARGET="fcdata"
-EOF
-
-for iweek in $weeklist; do
-
-eval IWBEG=\$IWBEG${iweek}
-eval IWEND=\$IWEND${iweek}
-
-$OCUTILS/wmcalc_new.exe  << EOF
- &NAMCTL
-  NACCFLAG=0
-  NINTERVAL=12
-  IWBEG=$IWBEG
-  IWEND=$IWEND
-  IREFDATE=$IREFDATE
- /
-EOF
-mv fcmmean fcmmean_stream_${iweek}
-
-done
-
-cat fcmmean_stream_* > fcmmean_stream
-
-#
-#     3.  Isentropic level fields
-#     ---------------------------
 
 mars << EOF
   RETRIEVE,
@@ -339,8 +334,6 @@ mars << EOF
     PARAM   = 60,
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step12 ,
-    $mars_origin
-    $mars_refdate
     GRID=AV,
     TARGET="fcdata"
 EOF
@@ -350,25 +343,53 @@ for iweek in $weeklist; do
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
-$OCUTILS/wmcalc_new.exe  << EOF
+$OCUTILS/wmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
-mv fcmmean fcmmean_tlev_${iweek}
+mv fcmmean fcmmean_$pert${iweek}
 
 done
 
-cat fcmmean_tlev_* > fcmmean_tlev
+done
 
+for pert in $fcpertlist ; do
+  for iweek in 1 2 3 4 ; do
+    cat fcmmean_$pert${iweek} >> fcmmean
+  done
+done
+\rm fcmmean_*
+
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PT, REPRES=GG,
+    stream  = $WEEKLY_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    level   = 315/330,
+    PARAM   = 60,
+    DATE=${year}${month}${day}, TIME=00,
+    FCPERIOD=$FCPERIOD,
+    SOURCE="fcmmean"
+EOF
 
 #
 #     3.  POTENTIAL TEMPERATURE
 #     ---------------------------
+
+for pert in $fcpertlist
+do
+TYPE=FC
+if [[ "$OCEPS" = "yes" ]] ; then
+   if [[ $pert = 0 ]] ; then
+    TYPE=CF
+  fi
+fi
 
 
 mars << EOF
@@ -382,8 +403,6 @@ mars << EOF
     PARAM   = 03,
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step12 ,
-    $mars_origin
-    $mars_refdate
     GRID=AV,
     TARGET="fcdata"
 EOF
@@ -393,22 +412,39 @@ for iweek in $weeklist; do
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
-$OCUTILS/wmcalc_new.exe  << EOF
+$OCUTILS/wmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
-mv fcmmean fcmmean_isen_${iweek}
+mv fcmmean fcmmean_$pert${iweek}
+
 done
-cat fcmmean_isen_* > fcmmean_isen
+done
 
-cat fcmmean_pres  fcmmean_temp fcmmean_tlev fcmmean_stream fcmmean_isen > fcmmean
+for pert in $fcpertlist ; do
+  for iweek in 1 2 3 4 ; do
+    cat fcmmean_$pert${iweek} >> fcmmean
+  done
+done
+\rm fcmmean_*
 
-makedb fcmmean
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PV, REPRES=GG,
+    stream  = $WEEKLY_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    level   = 2000,
+    PARAM   = 03,
+    DATE=${year}${month}${day}, TIME=00,
+    FCPERIOD=$FCPERIOD,
+    SOURCE="fcmmean"
+EOF
 
 pwd
 ls -la

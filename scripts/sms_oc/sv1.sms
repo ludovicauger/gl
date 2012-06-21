@@ -1,41 +1,57 @@
 %manual
 DESCRIPTION
 
-  model - Run SV computation (IFS configuration 601) 
+  model - calculate singular vectors
 
-DEPENDENT ON  
+DEPENDENT ON
+
+  getfcdata
 
 CONSOLE
 
   If no clue, call metaps immediately
-     
+
 METAPS
+
+  Under construction
+
+  There are no restart files to save for a moment
 
 %end
 %include <qsub.h>
 %include <qsub_job.h>
-# @ user_priority = %PRIORITY:50%
-
 %include <step1.h>
-
 %include <config.h>
-%include <ocean.h>
 %include <rcp.h>
 %include <trap.h>
-%include <eps.h>
 %include <setup.h>
+%include <ocean.h>
+
+export FDB_CONFIG_MODE=async
 
 #========================================================================
 #  Define scripts
 #========================================================================
 
-cat  > $TMPDIR/get_exe  <<\_eof_get_exe
-%include <get_exe>
-_eof_get_exe
+cat   >$TMPDIR/getddh  <<\_eof_getddh
+%include <getddh>
+_eof_getddh
 
-cat  > $TMPDIR/modelsv  <<\_eof_model
-%include <modelsv>
+
+cat  > $TMPDIR/model  <<\_eof_model
+%include <model>
 _eof_model
+
+
+if [ $FSFAMILY = "/fc" ] ; then
+cat  >$TMPDIR/wave_setup_an <<\_eof_wave_setup
+%include <wave_setup_an>
+_eof_wave_setup
+else
+cat  >$TMPDIR/wave_setup_an <<\_eof_wave_setup
+%include <wave_setup>
+_eof_wave_setup
+fi
 
 cat  >$TMPDIR/run_parallel <<\_eof_run_parallel
 %include <run_parallel>
@@ -43,18 +59,26 @@ _eof_run_parallel
 
 chmod u+x $TMPDIR/*
 
+#-----------------------------------------------------------------------
+#  Default values for the script
+#-----------------------------------------------------------------------
+
+export  FCLENGTH=%FCLENGTH%
+export NPES=%NPES%
+EPSSVNUM=%EPSSVNUM%
+TSTEP=$TSTEP_SV
+
 #========================================================================
 #  Run forecast model
 #========================================================================
 
 %include <tmpdir.h>
 
-export NPES=%NPES%
+model
 
-FCLENGTH=%FCLENGTH%
-set +a
-
-modelsv
+cd $WDIR
+ls -l $TMPDIR
+\rm -r $TMPDIR || true
 
 %include <endt.h>
 %include <step2.h>

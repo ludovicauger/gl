@@ -1,0 +1,296 @@
+:
+#seismograms                version:  20040820
+set  +euxv
+
+#=======================================================================
+#
+#     Script seismograms  
+#     ---------------------- 
+#                         
+#     Purpose     : 'Seismograms' of analysis increments. 
+#                    Pressure levels and Surface. 
+#     -------              
+#                               
+#     Usage       : seismograms 
+#     -----                    
+#                                            
+#     Parameters  : none
+#
+#                                                                
+#=======================================================================
+
+
+# Suite Environment Year, Month
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
+
+SKIP=yes
+if [ $SKIP = 'yes' ]
+then
+  echo 'this task is skipped.'
+  exit
+fi
+MoS=/era/data/bin/MonthlySuite
+DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
+PxD=$ERAPRODUCTS/$EXPVER/endmonth/plots/an_incr_seismo
+mkdir $ERAPRODUCTS/$EXPVER/endmonth/plots/an_incr_seismo || true
+
+ls -lrt ${DaD}/plev_anincr_${EXPVER}_*
+i=0
+for file in `ls rt ${DaD}/plev_anincr_${EXPVER}_??????.tim | tail -15`
+do
+ i=`expr $i + 1`
+ TIM_[i]=$file
+done
+
+for PAR in 129 130 157 203 032
+do
+echo 'Doing ' $PAR
+# default scaling
+SCA=1.0
+SUB=0.0
+YAI=1.0
+YCI=1.0
+if [ $PAR = '129' ]
+# special scaling
+then
+ LEVLIST='850 500 250 100 050 030 010 005 001'
+ SCA=0.10197
+ YAI=4.
+ YCI=4.
+ SRT=' gpm.'
+ FILAB='Geopotential'
+elif [ $PAR = '130' ]
+then
+ LEVLIST='850 500 250 100 050 030 010 005 001'
+ SUB=273.16
+ YAI=0.1
+ YCI=0.1
+ SRT=' C.'
+ FILAB='Temperature'
+elif [ $PAR = '157' ]
+then
+ LEVLIST='925 850 500 250 100 050'
+ SRT=' %%'
+ FILAB='RelHum'
+elif [ $PAR = '203' ]
+then
+ LEVLIST='050 030 010 005 001'
+ SCA=1.e07
+ SRT=' 1o**7'
+ FILAB='Ozone' 
+elif [ $PAR = '031' ]
+then
+ LEVLIST='850 500 250 100 010 005'
+ SRT=' degr.'
+ FILAB='WindDir' 
+elif [ $PAR = '032' ]
+then
+ LEVLIST='850 500 250 100 010 005'
+ YAI=0.5
+ YCI=0.5
+ SRT=' m/s'
+ FILAB='WindSpeed' 
+fi
+
+for LVL in $LEVLIST
+do
+echo 'LVL=' $LVL
+ cat > namlis << End_of_Input
+ &namopix
+        lulog=6,print=.f.,
+        asciifil( 1)='${TIM_[1]}',
+        asciifil( 2)='${TIM_[2]}',
+        asciifil( 3)='${TIM_[3]}',
+        asciifil( 4)='${TIM_[4]}',
+        asciifil( 5)='${TIM_[5]}',
+        asciifil( 6)='${TIM_[6]}',
+        asciifil( 7)='${TIM_[7]}',
+        asciifil( 8)='${TIM_[8]}',
+        asciifil( 9)='${TIM_[9]}',
+        asciifil(10)='${TIM_[10]}',
+        asciifil(11)='${TIM_[11]}',
+        asciifil(12)='${TIM_[12]}',
+        asciifil(13)='${TIM_[13]}',
+        asciifil(14)='${TIM_[14]}',
+        asciifil(15)='${TIM_[15]}',
+        device='PNG',wkstn='ps_vax_c',freq=4,variant='anincr',
+        latlim=1,2,3,4,regind=10,
+        pixpar=$PAR,pixlev=$LVL,sort='${SRT}',
+        skal=${SCA},sub=${SUB},yaint=${YAI},ycint=${YCI},
+ &end
+End_of_Input
+#cat namlis
+$MoS/seismo.x < namlis
+
+mv png.1.png ${PxD}/${FILAB}_${LVL}hPa_Glob.png
+mv png.2.png ${PxD}/${FILAB}_${LVL}hPa_NHem.png
+mv png.3.png ${PxD}/${FILAB}_${LVL}hPa_Trop.png
+mv png.4.png ${PxD}/${FILAB}_${LVL}hPa_SHem.png
+chmod 755 ${PxD}/${FILAB}_${LVL}hPa_????.png
+done
+done
+
+# And now the surface
+#--------------------
+i=0
+for file in `ls rt ${DaD}/surf_anincr_${EXPVER}_??????.tim | tail -15`
+do
+ i=`expr $i + 1`
+ echo "file: " $file
+ TIM_[i]=$file
+ echo ${TIM_[i]} 
+done
+
+for PAR in 039 045 046 137 139L 139O 141 151 167L 167O 168L 168O 206
+do
+
+PPA=$PAR
+SCA=1.0
+SUB=0.0
+YAI=0.1
+YCI=0.1
+if   [ $PAR = '039' ]
+then
+ LIM=1,2,3,4
+ REG=11
+ SCA=100.0
+ SRT=' %%'
+ FILAB='SoilWet'
+elif [ $PAR = '045' ]
+then
+ REG=12
+ SRT=' Degr.'
+ FILAB='10mDir_Sea'
+elif [ $PAR = '046' ]
+then
+ LIM=1,2,3,4
+ REG=12
+ SRT=' m/sec'
+ FILAB='10mSpeed_Sea'
+elif [ $PAR = '137' ]
+then
+ REG=10
+ SRT=' kg/m**2'
+ FILAB='PWC'
+elif [ $PAR = '139L' ]
+then
+ REG=11
+ SUB=273.16
+ YAI=1.
+ YCI=0.2
+ SRT=' C.'
+ FILAB='SoilTemp'
+ PPA=139
+elif [ $PAR = '139O' ]
+then
+ REG=12
+ SUB=273.16
+ YAI=1.
+ YCI=0.2
+ SRT=' C.'
+ FILAB='SST'
+ PPA=139
+elif [ $PAR = '141' ]
+then
+ REG=11
+ SCA=1000.
+ YAI=1.
+ YCI=0.2
+ SRT=' kg/m**2'
+ FILAB='SnowEqv'
+elif [ $PAR = '151' ]
+then
+ REG=10
+ SCA=0.01
+ YAI=0.5
+ YCI=0.1
+ SRT=' hPa'
+ FILAB='P_msl'
+elif [ $PAR = '167L' ]
+then
+ REG=11
+ SUB=273.16
+ YAI=1.
+ YCI=0.2
+ SRT=' C.'
+ FILAB='2m_Temp_Land'
+ PPA=167
+elif [ $PAR = '167O' ]
+then
+ REG=12
+ SUB=273.16
+ YAI=1.
+ YCI=0.2
+ SRT=' C.'
+ FILAB='2m_Temp_Sea'
+ PPA=167
+elif [ $PAR = '168L' ]
+then
+ REG=11
+ SUB=273.16
+ YAI=1.
+ YCI=0.2
+ SRT=' C.'
+ FILAB='2m_Dewp_Land'
+ PPA=168
+elif [ $PAR = '168O' ]
+then
+ REG=12
+ SUB=273.16
+ YAI=1.
+ YCI=0.2
+ SRT=' C.'
+ FILAB='2m_Dewp_Sea'
+ PPA=168
+elif [ $PAR = '206' ]
+then
+ REG=10
+ YAI=5.
+ YCI=1.
+ SRT=' Dobson'
+ FILAB='Total_Ozone'
+fi
+
+ cat > namlis << End_of_Input
+ &namopix
+        lulog=6,print=.f.,
+        asciifil( 1)='${TIM_[1]}',
+        asciifil( 2)='${TIM_[2]}',
+        asciifil( 3)='${TIM_[3]}',
+        asciifil( 4)='${TIM_[4]}',
+        asciifil( 5)='${TIM_[5]}',
+        asciifil( 6)='${TIM_[6]}',
+        asciifil( 7)='${TIM_[7]}',
+        asciifil( 8)='${TIM_[8]}',
+        asciifil( 9)='${TIM_[9]}',
+        asciifil(10)='${TIM_[10]}',
+        asciifil(11)='${TIM_[11]}',
+        asciifil(12)='${TIM_[12]}',
+        asciifil(13)='${TIM_[13]}',
+        asciifil(14)='${TIM_[14]}',
+        asciifil(15)='${TIM_[15]}',
+        device='PNG',wkstn='ps_vax_c',
+        freq=4,variant='anincr',
+        latlim=1,2,3,4,regind=${REG},
+        pixpar=$PPA,pixlev=000,sort='${SRT}',
+        skal=${SCA},sub=${SUB},yaint=${YAI},ycint=${YCI},
+ &end
+End_of_Input
+
+  cat namlis
+  $MoS/seismo.x < namlis
+  mv png.1.png ${PxD}/${FILAB}_Glob.png
+  mv png.2.png ${PxD}/${FILAB}_NHem.png
+  mv png.3.png ${PxD}/${FILAB}_Trop.png
+  mv png.4.png ${PxD}/${FILAB}_SHem.png
+  chmod 755 ${PxD}/${FILAB}_????.png
+done
+
+
+#update web pages
+
+rsh eras@hades /home/ma/eras/bin/era40_www_pics_updates.sh ${PxD} $EXPVER \
+|| { echo "ERROR - Updating of web repository failed " ; exit 1 ;}
+
+exit

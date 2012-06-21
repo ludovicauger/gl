@@ -186,7 +186,6 @@ foreach $myfile (@mybinfiles)  {
   @ulines = ();
   $pline='';
   foreach $line (@lines) {
-    next if ($line =~ /\.intfb\.h$/);
     if($line ne $pline) {
       push(@ulines,$line);
     }

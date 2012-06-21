@@ -1,5 +1,5 @@
 :
-#prescat        version:  20091105
+#prescat        version:  20040428
 set -euxv
 
 #=======================================================================
@@ -34,21 +34,9 @@ set -euxv
 #                               test fails
 #                   qscat_bufr- adds Reports Data Base (RDB) information
 #                               to 50 km QuikSCAT BUFR messages
-#                   ascat_filter_bufr
-#                             - filter for messages with
-#                               resolution of 25 km
-#                   oscat_filter
-#                             - average slices into wind-vector cells
-#                             - perform 50km wind retrieval
 #                                                                
 #=======================================================================
 set +v 
-
-#=======================================================================
-#  Set number of threads to 1 (otherwise defaults to > 1)
-#=======================================================================
-
-export OMP_NUM_THREADS=1
 
 #=======================================================================
 #   Dates of:
@@ -66,14 +54,10 @@ date_filter_bufr=2010123100
 #   Links to data files necessary for wind retrieval
 #=======================================================================
 
-ln  -s $DATA/scat/qscat1.table       qscat1.table   # QuikSCAT   GMF
-ln  -s $DATA/scat/qscat1.table       oscat2.table   # Oceansat-2 GMF
+ln  -s $DATA/scat/qscat1.table       qscat1.table
 ln  -s $DATA/scat/nscat2.table       nscat2.table
 ln  -s $DATA/scat/nscat2.noise       nscat2.noise
 ln  -s $DATA/scat/mle_norm.dat       mle_norm.dat
-
-QSCAT_SPCOR=false
-[[ $QSCAT_SPCOR == true ]] && getbias -m qscatsp -o qscat_speed.cor
 
 #=======================================================================
 #   Define the geographical area for which observations are required
@@ -84,12 +68,12 @@ if [[ $(echo "$OBNLAT - 90.00"  |bc) != 0 ]] || \
    [[ $(echo "$OBWLON + 180.00" |bc) != 0 ]] || \
    [[ $(echo "$OBELON - 180.00" |bc) != 0 ]] ; then
   area="${OBNLAT}/${OBWLON}/${OBSLAT}/${OBELON}"
+  printf "AREA    4 %%14s %%14s %%14s %%14s\n" \
+         $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request
 else
   area=G
 fi
 
-printf "AREA    4 %%14s %%14s %%14s %%14s\n" \
-       $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request
 printf "IDEN    1 1" > filter_ers1
 printf "IDEN    1 2" > filter_ers2
 
@@ -104,7 +88,7 @@ rm  -f  $WDIR/SCATIO*
 #=======================================================================
 
 obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
 
 half_period=$(( PERIOD / 2 ))
 slots_end=$half_period
@@ -155,6 +139,11 @@ do
       mv escat_latest_edition escat
     fi
 
+    if [[ $area != G ]] ; then
+      mv  escat escat_globe
+      bufr_filter  -i escat_globe  -o escat  -r filter_request
+    fi
+
     #=======================================================================
     #   Filter out redundant identical reports received by two ground stations
     #   This is done seperately for ERS-1 and ERS-2 
@@ -166,9 +155,7 @@ do
     bufr_filter  -i escat  -o escat_ers2 -r filter_ers2
     timesort  -i escat_ers2  -o escatsort_ers2
 
-    cat escatsort_ers1 escatsort_ers2 > escat_globe
-    bufr_filter  -i escat_globe  -o escatsort  -r filter_request
-
+    cat escatsort_ers1 escatsort_ers2 > escatsort
   fi
 
 #=======================================================================
@@ -178,60 +165,25 @@ do
   if [[ -s $wdir/qscat ]] ; then
     cp  $wdir/qscat qscat
 
-    qs_options=""
-    [[ $LSCATT_NEUTRAL == true ]] && qs_options=${qs_options}" -w neutral"
-    [[ $QSCAT_SPCOR    == true ]] && qs_options=${qs_options}" -b qscat_speed.cor"
-
     qscat_filter_bufr25km  -i qscat           -o qscat_filtered
-    qscat25to50km          -i qscat_filtered  -o qscat50km $qs_options
+    qscat25to50km          -i qscat_filtered  -o qscat50km 
     dcone_qc               -i qscat50km       -o qscat50km.gqc
     bufr_qscat             -i qscat50km.gqc   -o qscat50km_RDBkey_added
 
-    mv  qscat50km_RDBkey_added qscat_globe
-    bufr_filter  -i qscat_globe -o qscat50km_RDBkey_added -r filter_request
+    if [[ $area != G ]] ; then
+      mv  qscat50km_RDBkey_added qscat_globe
+      bufr_filter  -i qscat_globe -o qscat50km_RDBkey_added -r filter_request
+    fi
   fi
 
 #=======================================================================
-#   Process Oceansat-2 scatterometer data
-#=======================================================================
-
-  if [[ -s $wdir/oscat ]] ; then
-    cp  $wdir/oscat oscat
-
-    nmaxobs=20000000
-    oscat_filter           -i oscat           -o oscat_filtered -n $nmaxobs
-    bufr_qscat             -i oscat_filtered  -o oscat50km_RDBkey_added
-
-    mv  oscat50km_RDBkey_added oscat_globe
-    bufr_filter  -i oscat_globe -o oscat50km_RDBkey_added -r filter_request
-  fi
-
-#=======================================================================
-#   Process ASCAT scatterometer data
+#   Collect data from all scatterometers
 #=======================================================================
  
-  if [[ -s $wdir/ascat ]] ; then
-    cp  $wdir/ascat ascat_unfiltered
-
-#   -r: filter for 25km resolution, i.e., get rid of any 12.5 km messages
-#   -a: select number of ambiguous wind solutions to be retained in BUFR
-
-    ascat_bufr_filter  -i ascat_unfiltered  -o ascat_globe -r 25000 -a 8
-    [[ -s ascat_unfiltered  ]] && rm -f ascat_unfiltered
-
-    bufr_filter  -i ascat_globe  -o ascatf  -r filter_request
-  fi
-
-#=======================================================================
-#   Collect data from all scatterometers in one file scat
-#=======================================================================
- 
-  [[ -s scat ]]         &&  rm -f scat
-  [[ -s escat ]]        &&  cat escatsort               > scat
+  rm -f scat
+  [[ -s escat ]]        &&  cat escatsort               >>scat
   [[ -s $wdir/nscat ]]  &&  cat $wdir/nscat             >>scat
   [[ -s qscat ]]        &&  cat qscat50km_RDBkey_added  >>scat
-  [[ -s oscat ]]        &&  cat oscat50km_RDBkey_added  >>scat
-  [[ -s ascatf ]]       &&  cat ascatf                  >>scat
       
 #=======================================================================
 #   Move scatterometer data from MRFS to working directory

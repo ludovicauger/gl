@@ -1,5 +1,5 @@
 :
-#wm_create_sfc            version: 20041215
+#wm_create_sfc            version: 20030604
 set -euxv
 
 #=======================================================================
@@ -28,18 +28,12 @@ set  +v
 #   ----------------------------------
 #
 
-IREFDATE=0
-if [[ $OC_STREAM = 'mnfh' ]] ; then
-   IREFDATE=$HC_REFDATE
-fi
-
 [[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
 [[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
 
 weeklist="1 2 3 4"
 
 IWBEG1=5
-IWEND1=11
 IWEND1=11
 IWBEG2=12
 IWEND2=18
@@ -48,17 +42,9 @@ IWEND3=25
 IWBEG4=26
 IWEND4=32
 
-
-if [[ $OC_STREAM = 'mnfh' ]] ; then
-  WEEKLY_STREAM=mfhm
-  WAVE_STREAM=mfhw
-  WAVE_WEEKLY_STREAM=mhwm
-fi
-if [[ $OC_STREAM = 'mnfc' ]] ; then
-  WEEKLY_STREAM=mnfm
-  WAVE_STREAM=mnfw
-  WAVE_WEEKLY_STREAM=mfwm
-fi
+WEEKLY_STREAM=mofm
+WAVE_STREAM=wamf
+WAVE_WEEKLY_STREAM=wmfm
 
 fccount=%FIRST_PERT:0%
 fcpertlist=""
@@ -124,25 +110,14 @@ fi
 monlist=1
 echo "monlist is " $monlist
 
-pert=$OCFCPERT
-
+for pert in $fcpertlist
+do
 TYPE=FC
 if [[ "$OCEPS" = "yes" && $OCGROUP = "an0" ]] ; then
    if [[ $pert = 0 ]] ; then
     TYPE=CF
   fi
 fi
-
-mars_origin=""
-mars_refdate=""
-if [[ $OC_STREAM = 'mnfh' ]] ; then
-mars_origin="ORIGINE=ECMWF,"
-mars_refdate="REFDATE=$HC_REFDATE,"
-fi
-if [[ $OC_STREAM = 'mnfc' ]] ; then
-mars_origin="ORIGINE=ECMWF,"
-fi
-
 
 #
 #  1. Retrieve and calculate monthly means for accumulated fields
@@ -160,8 +135,6 @@ mars  << EOF
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step24 ,
     GRID=AV,
-    $mars_origin
-    $mars_refdate
     TARGET="fcdata"
 EOF
 
@@ -171,13 +144,12 @@ for iweek in $weeklist; do
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
-$OCUTILS/wmcalc_new.exe << EOF
+$OCUTILS/wmcalc.exe << EOF
  &NAMCTL
   NACCFLAG=1
   NINTERVAL=24
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
 
@@ -204,8 +176,6 @@ mars << EOF
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step6 ,
     GRID=AV,
-    $mars_origin
-    $mars_refdate
     TARGET="fcdata"
 EOF
 
@@ -214,13 +184,12 @@ for iweek in $weeklist; do
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
-$OCUTILS/wmcalc_new.exe << EOF
+$OCUTILS/wmcalc.exe << EOF
  &NAMCTL
   NACCFLAG=1
   NINTERVAL=6
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
 
@@ -245,12 +214,10 @@ mars << EOF
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
     number  = $pert,
-    PARAM=40/41/42/141/170,
+    PARAM=40/41/42/141/170/201/202,
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step24 ,
     GRID=AV,
-    $mars_origin
-    $mars_refdate
     TARGET="fcdata"
 EOF
 
@@ -259,13 +226,12 @@ for iweek in $weeklist; do
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
-$OCUTILS/wmcalc_new.exe  << EOF
+$OCUTILS/wmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=24
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
 
@@ -279,6 +245,7 @@ done
 
 #
 #     2b.  Surface fields (12h)
+#     -------------------------
 
 mars << EOF
   RETRIEVE,
@@ -291,8 +258,6 @@ mars << EOF
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step12 ,
     GRID=AV,
-    $mars_origin
-    $mars_refdate
     TARGET="fcdata"
 EOF
 
@@ -302,13 +267,12 @@ for iweek in $weeklist; do
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
-$OCUTILS/wmcalc_new.exe  << EOF
+$OCUTILS/wmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
 
@@ -331,12 +295,10 @@ mars << EOF
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
     number  = $pert,
-    PARAM=31/39/49/78/79/136/137/139/159/164/165/166/167/168/201/202,
+    PARAM=39/49/139/159/165/166/167/168,
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step6 ,
     GRID=AV,
-    $mars_origin
-    $mars_refdate
     TARGET="fcdata"
 EOF
 
@@ -346,15 +308,15 @@ eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
 
-$OCUTILS/wmcalc_new.exe  << EOF
+$OCUTILS/wmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=6
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
+
 mv fcmmean fcmmean_6h${iweek}
 mv fcmmax  fcmmax_6h${iweek}
 mv fcmmin  fcmmin_6h${iweek}
@@ -363,42 +325,105 @@ mv fcmsd   fcmsd_6h${iweek}
 done
 /bin/rm -f fcdata || true
 
-#  3. Insert monthly means for surface fields into fdb
+#
+#     2d.  Surface fields (3h)
+#     -------------------------
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM=164,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=$step3 ,
+    GRID=AV,
+    TARGET="fcdata"
+EOF
+
+for iweek in $weeklist; do
+
+eval IWBEG=\$IWBEG${iweek}
+eval IWEND=\$IWEND${iweek}
+
+$OCUTILS/wmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=3
+  IWBEG=$IWBEG
+  IWEND=$IWEND
+ /
+EOF
+
+mv fcmmean fcmmean_3h${iweek}
+mv fcmmax  fcmmax_3h${iweek}
+mv fcmmin  fcmmin_3h${iweek}
+mv fcmsd   fcmsd_3h${iweek}
+
+done
+/bin/rm -f fcdata || true
+
+
+#  3. Archive monthly means for surface fields
 #  -------------------------------------------
 
-cat fcmmean_24h* fcmmean_12h* fcmmean_6h* fcmmean_acc* >> fcmmean
-cat fcmmax_24h*  fcmmax_12h*  fcmmax_6h* fcmmax_acc*  >> fcmmax
-cat fcmmin_24h*  fcmmin_12h*  fcmmin_6h* fcmmin_acc*  >> fcmmin
-cat fcmsd_24h*   fcmsd_12h*   fcmsd_6h* fcmsd_acc*   >> fcmsd
-rm -f  fcm*24h* fcm*12h* fcm*6h* fcm*acc*
+cat fcmmean_24h* fcmmean_12h* fcmmean_6h* fcmmean_3h* fcmmean_acc* >> fcmmean_$pert
+cat fcmmax_24h*  fcmmax_12h*  fcmmax_6h*  fcmmax_3h* fcmmax_acc*  >> fcmmax_$pert
+cat fcmmin_24h*  fcmmin_12h*  fcmmin_6h*  fcmmin_3h* fcmmin_acc*  >> fcmmin_$pert
+cat fcmsd_24h*   fcmsd_12h*   fcmsd_6h*   fcmsd_3h*  fcmsd_acc*   >> fcmsd_$pert
+\rm fcm*24h* fcm*12h* fcm*6h* fcm*3h* fcm*acc*
 
-# clean fdb: rmfdb not yet available
-
-fname=:${MARS_HOUR}00:${OCFCPERT}:*:${OCMETHOD}
-
-if [[ $OC_STREAM = 'mnfh' ]] ; then
-\rm -r $FDB_ROOT/:${CLASS}:${WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:${HC_REFDATE}*/*:fcmean${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:${HC_REFDATE}*/*:fcmax${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:${HC_REFDATE}*/*:fcmin${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:${HC_REFDATE}*/*:fcstdev${fname}* || true
-else
-\rm -r $FDB_ROOT/:${CLASS}:${WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:*/*:fcmean${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:*/*:fcmax${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:*/*:fcmin${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:*/*:fcstdev${fname}* || true
-fi
+done
 
 
-makedb fcmmean
-makedb fcmmax
-makedb fcmmin
-makedb fcmsd
+marspertlist=""
+for pert in $fcpertlist
+do
+  cat fcmmean_$pert >> fcmmean
+  cat fcmmax_$pert  >> fcmmax
+  cat fcmmin_$pert  >> fcmmin
+  cat fcmsd_$pert   >> fcmsd
+  marspertlist=${marspertlist}/$pert
+done
+marspertlist=${marspertlist#/}
+
+FCPERIOD=
+for iweek in $weeklist
+do
+eval IWBEG=\$IWBEG${iweek}
+eval IWEND=\$IWEND${iweek}
+FCPERIOD=$FCPERIOD/$IWBEG-$IWEND
+done
+FCPERIOD=${FCPERIOD#/}
 
 
-rm -f fcmmean
-rm -f fcmmax
-rm -f fcmmin
-rm -f fcmsd
+mars  << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $WEEKLY_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    PARAM=39/40/41/42/49/139/141/159/170/201/202/151/164/165/166/207/167/168/
+          142/143/228/144/146/147/169/175/176/177/178/179/180/181/182/189,
+    DATE=${year}${month}${day}, TIME=00,
+    FCPERIOD=$FCPERIOD,
+    SOURCE="fcmmean"
+  ARCHIVE,
+    TYPE=FCMAX,
+    SOURCE="fcmmax"
+  ARCHIVE,
+    TYPE=FCSTDEV,
+    SOURCE="fcmsd"
+  ARCHIVE,
+    TYPE=FCMIN,
+    PARAM=39/40/41/42/49/139/141/159/170/201/202/151/164/165/166/207/167/168/
+          146/147/169/175/176/177/178/179/180/181/182/189,
+    SOURCE="fcmmin"
+EOF
+
 
 
 #
@@ -408,6 +433,8 @@ rm -f fcmsd
 
 if [[ "$WAVE" = "yes" ]] ; then
 
+for pert in $fcpertlist
+do
 TYPE=FC
 if [[ "$OCEPS" = "yes" && $OCGROUP = "an0" ]] ; then
    if [[ $pert = 0 ]] ; then
@@ -427,76 +454,63 @@ mars << EOF
     DATE=${year}${month}${day}, TIME=00,
     STEP=$step24 ,
     GRID=AV,
-    $mars_origin
-    $mars_refdate
     TARGET="fcdata"
 EOF
 
 for iweek in $weeklist
 do
-
 eval IWBEG=\$IWBEG${iweek}
 eval IWEND=\$IWEND${iweek}
 
-$OCUTILS/wmcalc_new.exe  << EOF
+$OCUTILS/wmcalc.exe  << EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=24
   IWBEG=$IWBEG
   IWEND=$IWEND
-  IREFDATE=$IREFDATE
  /
 EOF
 
-mv fcmmean fcmmeanw_${iweek}
-mv fcmmax  fcmmaxw_${iweek}
-mv fcmmin  fcmminw_${iweek}
-mv fcmsd   fcmsdw_${iweek}
+mv fcmmean fcmmean_${pert}w${iweek}
+mv fcmmax  fcmmax_${pert}w${iweek}
+mv fcmmin  fcmmin_${pert}w${iweek}
+mv fcmsd   fcmsd_${pert}w${iweek}
 
 done
+done
 
-cat fcmmeanw* >> fcmmean
-cat fcmmaxw*  >> fcmmax
-cat fcmminw*  >> fcmmin
-cat fcmsdw*   >> fcmsd
 
-rm -f fcmmean_w*
-rm -f fcmmax_w*
-rm -f fcmmin_w*
-rm -f fcmsd_w*
+for pert in $fcpertlist
+do
+  cat fcmmean_${pert}w* >> fcmmean
+  cat fcmmax_${pert}w*  >> fcmmax
+  cat fcmmin_${pert}w*  >> fcmmin
+  cat fcmsd_${pert}w*   >> fcmsd
+done
 
-# clean fdb: rmfdb not yet available
 
-fname=:${MARS_HOUR}00:${OCFCPERT}:*:${OCMETHOD}
-
-if [[ $OC_STREAM = 'mnfh' ]] ; then
-\rm -r $FDB_ROOT/:${CLASS}:${WAVE_WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:${HC_REFDATE}*/*:fcmean${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WAVE_WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:${HC_REFDATE}*/*:fcmax${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WAVE_WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:${HC_REFDATE}*/*:fcmin${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WAVE_WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:${HC_REFDATE}*/*:fcstdev${fname}* || true
-else
-\rm -r $FDB_ROOT/:${CLASS}:${WAVE_WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:*/*:fcmean${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WAVE_WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:*/*:fcmax${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WAVE_WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:*/*:fcmin${fname}* || true
-\rm -r $FDB_ROOT/:${CLASS}:${WAVE_WEEKLY_STREAM}:g:${EXPVER}:${MARS_DATE}:*/*:fcstdev${fname}* || true
-fi
-
-pwd
-
-ls -l fcmmean
-ls -l fcmmax
-ls -l fcmmin
-ls -l fcmsd
-
-makedb fcmmean
-makedb fcmmax
-makedb fcmmin
-makedb fcmsd
-
-rm -f fcmmean
-rm -f fcmmax
-rm -f fcmmin
-rm -f fcmsd
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=LL,
+    stream  = $WAVE_WEEKLY_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    level   = off,
+    PARAM   = 229/231/232/233/245,
+    DATE=${year}${month}${day}, TIME=00,
+    FCPERIOD=$FCPERIOD,
+    SOURCE="fcmmean"
+  ARCHIVE,
+    TYPE=FCMAX,
+    SOURCE="fcmmax"
+  ARCHIVE,
+    TYPE=FCMIN,
+    SOURCE="fcmmin"
+  ARCHIVE,
+    TYPE=FCSTDEV,
+    SOURCE="fcmsd"
+EOF
 
 fi
 

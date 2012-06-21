@@ -82,7 +82,7 @@ if (( FCCHUNKTOT > 1 )) ; then
          vfl_cpio -oLv >> indata_r1_$FCCHUNK
   fi
 
-  find srf${Days}0000 -print | \
+  find tmrf${Days}0000 srf${Days}0000 surf${Days}0000 guarf${Days}0000 -print | \
        vfl_cpio -oLv > $WDIR/indata_r2_$FCCHUNK
 
   [ -f $LIBS/libifs.a ] && ln -s $LIBS/libifs.a indata_r3 || true

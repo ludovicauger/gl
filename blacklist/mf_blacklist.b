@@ -29,8 +29,12 @@ const satem = 7;
 const paob = 8;
 const scatt = 9;
 const limb = 10;
+const iasi = 16;
 
 ! CODTYP :
+const avion = 141;
+const amdar = 145;
+const acars = 146;
 const satem500 = 86;
 const satem250 = 186;
 const rad1c = 210;
@@ -301,6 +305,10 @@ if (OBSTYP = airep) then
     if (PRESS < 50) then fail(CONSTANT); endif;
     if (PRESS > MODPS) then fail(CONSTANT); endif;
 
+    if ( CODTYP in (avion, amdar, acars) ) then
+       if (VARIAB = rh) then fail(CONSTANT); endif;
+    endif;
+
 endif;
 
 !--------------------- TEMP CONSTANT DATA SELECTION -------------------------
@@ -347,12 +355,22 @@ if (OBSTYP = pilot) then
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
     endif;
 
+    if VARIAB in (u, v) then
+       if (CODTYP = am_profiler) then
+          if (PRESS < 250.) then fail(CONSTANT); endif;
+       endif;
+       if (CODTYP = eu_profiler) then
+          if (PRESS < 250.) or (PRESS > 850.) then fail(CONSTANT); endif;
+       endif;
+    endif;
+
 endif;
 
 !--------------------- SCAT CONSTANT DATA SELECTION -----------------
 
 if (OBSTYP = scatt) then
 
+    if (STATID) notin ("     002","     004","     281") then fail (CONSTANT); endif;
     if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
     if (RLSMASK > scattland) then fail(CONSTANT); endif;
 
@@ -361,6 +379,8 @@ endif;
 !------------- SATELLITES RADIANCES/RETRIEVALS DATA SELECTION -------------
 
 if (OBSTYP = satem) then
+
+   if (INSTRM = 254) and (STATID in ("     206","     207","     208")) then fail(CONSTANT); endif;
 
    if (VARIAB = rawbt) then
      if (SENSOR = ssmi_sensor) then
@@ -402,6 +422,8 @@ if (OBSTYP = satem) then
 
     if (SENSOR = ssmi_sensor) then
 
+        if (STATID in ("     247","     248")) then fail(CONSTANT); endif;
+
         if (RLSMASK >= 0.1) then fail(CONSTANT); endif;   ! terre
        
     endif;       ! SENSOR = SSMI
@@ -411,19 +433,26 @@ if (OBSTYP = satem) then
 
     if (SENSOR = airs) then
 
-!      if (PRESS >= 204) then
-!         if (RLSMASK >= 0.1) then fail(CONSTANT); endif;  ! terre
-          if (RLSMASK < 0.1) then  ! mer
-            if (MODTS < 271.45) then fail(CONSTANT); endif;  ! seaice
-            if (SPECIFIC < -0.6) or (SPECIFIC > 3.5) then fail(CONSTANT); endif;
-          endif;
-!       endif;
+        if (RLSMASK > 0.1) then
+          if (PRESS > 201) then fail(CONSTANT); endif;
+        else
+          if (MODTS < 271.45) or (SPECIFIC < -0.6) or (SPECIFIC > 3.5) then ! test nuageux de base
+                 fail(CONSTANT); endif;
+        endif;
 
-    endif;       ! SENSOR = AIRS
+       if (FOV > 80) then fail(CONSTANT); endif;
+       if (FOV < 10) then fail(CONSTANT); endif;
+
+       if (PRESS notin (7,15,20,21,22,27,28,40,52,69,92,93,98,99,104,105,110,111,116,117)) then fail(CONSTANT); endif;
+
+    endif;       ! SENSOR = AIRS 
 
 !      HIRS selection -----------------------------------------------------
 
     if (SENSOR = hirs) then
+
+        if (STATID in ("     208")) and (INSTRM = 211) then fail(CONSTANT); endif;
+        if  STATID in ("     207","     004")           then fail(CONSTANT); endif;
 
         if PRESS in (1,2,3,8,9,10,13) or (PRESS >=16) then fail(CONSTANT); endif;
 
@@ -493,8 +522,8 @@ if (OBSTYP = satem) then
             endif;      ! AREA5
         endif;
         
-        if PRESS in (11,12) and (FG_DEPARTURE < -3.) then fail(EXPERIMENTAL); endif;
-        if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(EXPERIMENTAL); endif;
+        if PRESS in (11,12) and (FG_DEPARTURE < -3.) then fail(CONSTANT); endif;
+        if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(CONSTANT); endif;
 
 
     endif;       ! SENSOR = HIRS
@@ -502,6 +531,11 @@ if (OBSTYP = satem) then
 !       AMSU-A selection -------------------------------------------------------
 
     if (SENSOR = amsua) then
+
+        if (STATID = "     206") and (PRESS in (6,11))    then fail(CONSTANT); endif;
+        if (STATID = "     207") and (PRESS in (5,6,7,8)) then fail(CONSTANT); endif;
+        if (STATID = "     222") and (PRESS in (7))       then fail(CONSTANT); endif;
+        if (STATID = "     004") and (PRESS in (13))      then fail(CONSTANT); endif;
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
 
@@ -558,10 +592,12 @@ if (OBSTYP = satob) then
 !  For satellites with different channels in the same spectral region
 !     RETR_TYP (comp_method@satob) are fixed by satellites in odb/bufr2odb/satofreq.F90
 
+!  Blacklist by satellites
+    if (STATID) notin ("     054","     055","     056","     171","     254","     255","     256","     783","     784") then  
+                fail(CONSTANT); 
+    endif;
+
 !  Blacklist channels by satellites
-!  It is better to use LISTE_LOC in BATOR for blacklisting a satellite
-!  recommandation de D.P.  rien dans LISTE_LOC en dehors de l'option "E"
-    if (STATID = "     052") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     055") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     056") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     171") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
@@ -571,29 +607,39 @@ if (OBSTYP = satob) then
     if (STATID = "     783") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (STATID = "     784") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
 
+! Geographical blacklist by satellites
+    if (STATID) in ("     054") and (abs(LAT)>50. or LON<7. or LON>107.) then fail(CONSTANT); endif;
+    if (STATID) in ("     055") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     056") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     171") and (abs(LAT)>50. or (LON>-170. and LON<90.)) then fail(CONSTANT); endif;
+    if (STATID) in ("     254") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
+    if (STATID) in ("     255") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
+    if (STATID) in ("     256") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
+
+! Others
     if STATID  in ("     783", "     784") then  !  vents modis
         if (RLSMASK > 0.1) then
-            if (PRESS > 700) then fail(CONSTANT); endif;
+            if (PRESS > 700.) then fail(CONSTANT); endif;
         else
-            if (RETR_TYP = wvmw) and (PRESS > 700) then fail(CONSTANT); endif;
-            if (RETR_TYP = ir) and (PRESS > 850) then fail(CONSTANT); endif;
+            if (RETR_TYP = wvmw) and (PRESS > 700.) then fail(CONSTANT); endif;
+            if (RETR_TYP = ir) and (PRESS > 850.) then fail(CONSTANT); endif;
         endif;
     else                                         !  vents geostationnaires
         if (CODTYP = 90) then                      !  vents geowinds: QI-blacklist
             if (QI_1<85 or QI_1>100) then fail(MONTHLY); endif;
-            if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700) then fail(MONTHLY); endif;
+            if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700.) then fail(MONTHLY); endif;
             if RETR_TYP IN (wvcl,wvcl1,wvcl2,wvcl3)  then
-                if (PRESS >  400) then fail(MONTHLY); endif;
-                if (PRESS <= 400) and (abs(LAT) < 20) and (QI_1 < 90) then
+                if (PRESS >  400.) then fail(MONTHLY); endif;
+                if (PRESS <= 400.) and (abs(LAT) < 20.) and (QI_1 < 90) then
                     fail(MONTHLY); endif;
             endif;
-            if (RLSMASK > satobland) and (PRESS > 700) then fail(MONTHLY); endif;
-            if (abs(LAT) >= 20) and (PRESS < 800) and (PRESS >= 350) then
+            if (RLSMASK > satobland) and (PRESS > 700.) then fail(MONTHLY); endif;
+            if (abs(LAT) >= 20.) and (PRESS < 800.) and (PRESS >= 350.) then
                 fail(MONTHLY); endif;
         endif;
                                                     ! geowinds + satobs
-        if (RLSMASK > satobland) and (LAT > 30) then fail(EXPERIMENTAL); endif;
-        if (LAT > 30) and (LON >- 100) and (LON < -55) then fail(EXPERIMENTAL); endif;
+        if (RLSMASK > satobland) and (LAT > 30.) then fail(CONSTANT); endif;
+        if (LAT > 30.) and (LON >- 100.) and (LON < -55.) then fail(CONSTANT); endif;
     endif;
 
 endif;  ! SATOB
@@ -627,6 +673,20 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
        fail(CONSTANT);
    endif;
 
+   if (PRESS_RL <= 1000.) or (PRESS_RL >= 18000.) then
+       fail(CONSTANT);
+   endif;
+
 endif;  ! GPSRO
+
+!------------------ IASI  selection ------------------------------------------
+
+    if (SENSOR = iasi) then
+
+       if (PRESS >= 0) then
+             fail(CONSTANT);
+       endif;
+
+    endif;       ! SENSOR = IASI
 
 !===========================================================================

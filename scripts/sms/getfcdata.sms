@@ -23,12 +23,13 @@ METAPS
 
   The reason to run 2 separate tasks ( getdate and model ) to
   generate the initial data is to reserve the resources the
-  model needs only for the time of its execution.
+  model needs only for the time of it's execution.
 
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
 # QSUB -lT 500
+# QSUB -lM 990Mb
+# QSUB -lP 1
 
 %include <step1.h>
 
@@ -39,8 +40,6 @@ cd $TMPDIR
 %include <trap.h>
 %include <setup.h>
 
-%include <grib_def.h>
-
 #========================================================================
 #  Define scripts
 #========================================================================
@@ -49,34 +48,17 @@ cat  >$TMPDIR/getgrb  <<\_eof_getgrb
 %include <getgrb>
 _eof_getgrb
 
-cat  >$TMPDIR/getgrbme  <<\_eof_getgrbme
-%include <getgrbme>
-_eof_getgrbme
-
 cat  >$TMPDIR/wave_getgrb <<\_eof_wave_getgrb
 %include <wave_getgrb>
 _eof_wave_getgrb
 
+cat  >$TMPDIR/wave_getalt <<\_eof_wave_getalt
+%include <wave_getalt>
+_eof_wave_getalt
+
 cat  >$TMPDIR/wave_getrst <<\_eof_wave_getrst
 %include <wave_getrst>
 _eof_wave_getrst
-
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
-%include <gems_setup>
-_eof_gems_setup
-
-cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
-%include <getghgsfc>
-_eof_getghgsfc
-
-cat  >$TMPDIR/get_fire_emis  <<\_eof_get_fire_emis
-%include <get_fire_emis>
-_eof_get_fire_emis
-
-cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
-%include <get_gems_surface>
-_eof_get_gems_surface
-
 
 chmod u+x $TMPDIR/*
 
@@ -85,17 +67,16 @@ chmod u+x $TMPDIR/*
 #========================================================================
 
 opt_q=""
-INISPQ=${INISPQ:=no}
 [[ "$INISPQ" = "yes" ]] && opt_q="-q both"
 
-getgrb -t an -s anshml -g anggsfc -u anggml $opt_q -m %MEMBER:0%
+getgrb -t an -s anshml -g anggsfc -u anggml $opt_q
 
 #========================================================================
-#    Retrieve initial data for ocean waves and sea ice fraction or sst
+#    Retrieve initial data for ocean waves and sst
 #========================================================================
 
 if [[ "$WAVE" = "yes" ]] ; then
-  wave_getgrb -m %MEMBER:0%
+  wave_getgrb
 fi
 
 #========================================================================
@@ -112,32 +93,17 @@ for i in 0 1 2 ; do
   cp $TMPDIR/${filename[$i]} ${ifsname[$i]}
 done
 
-#========================================================================
-#  Model Error data
-#========================================================================
-if [[ $LWEAK4DVAR = true  && $LEDFAMILY != true \
-                          && $STREAM != SCDA ]] ; then
-  if [[ $LMODERRFC = true || $FAMILY != */fclong ]] ; then
-    if [[ $NTYPE_MODERR = 2 ]] ; then
-      getgrbme
-    fi
-  fi
-fi
-
 ls -lR
 #========================================================================
 #  Save the files to ecfs if requested
 #========================================================================
 
-if [[ $OD_MODE != true ]] ; then
-  SAVINI=${SAVINI:=""}
-  if [[ -n "$SAVINI" ]] ; then
-    oldt=""
-    [ -f oldtide ] && oldt=oldtide
-    tar -cvf IFSINIT.tar ICM*INI* $oldt
-    ecp -o IFSINIT.tar ec:$SAVINI
-    /bin/rm -f IFSINIT.tar
-  fi
+if [ -n "$SAVINI" ] ; then
+  oldt=""
+  [ -f oldtide ] && oldt=oldtide
+  tar -cvf IFSINIT.tar ICM*INI* $oldt
+  ecp -o IFSINIT.tar ec:$SAVINI
+  /bin/rm -f IFSINIT.tar
 fi
 
 %include <endt.h>

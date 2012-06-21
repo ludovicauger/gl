@@ -18,12 +18,9 @@ METAPS
   ?
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
 # QSUB -lT 500
-# @ user_priority = %PRIORITY%
-# @ ec_archive = yes
-
-%include <step1.h>
+# QSUB -lM 150Mb 
+# QSUB -lPv 1
 
 %include <config.h>
 %include <rcp.h>
@@ -51,4 +48,3 @@ chmod u+x $TMPDIR/*
 wave_save
 
 %include <endt.h>
-%include <step2.h>

@@ -74,6 +74,7 @@ else
 fi
 
 enddate=${start_date}00
+sstdate=$start_date
 
 #======================================================================
 #
@@ -82,7 +83,7 @@ enddate=${start_date}00
 #
 #======================================================================
 
-rm -f fort.[1478] cdwavein uwavein || true
+rm -f fort.[1478] sfcwindin sfctempin cdwavein uwavein || true
 
 iassi=0
 ppfreq=${WAMCOLDLENGTH}
@@ -136,6 +137,47 @@ fi
 #   3. Get initial data
 #
 #======================================================================
+
+#======================================================================
+#   a. Read ICE (SST) file.
+#======================================================================
+
+icedate=$(substring $BASETIME 1 8)
+icehour=$(substring $BASETIME 9 10)
+
+if [[ $INICI = true ]] ; then
+  iceparam=CI
+else
+  iceparam=ST
+fi
+
+if [[ $lstand_alone = no ]] ; then
+  # coupled run
+  class=$INICLASS
+  expver=$INIEXPVER
+  stream=$INISTREAM
+else
+  # stand alone
+  class=${INIWDCLASS:=$INICLASS}
+  expver=${INIWDEXPVER:=$INIEXPVER}
+  stream=${INIWDSTREAM:=$INISTREAM}
+fi
+
+mars <<-EOF
+    $verb,LEVTYPE=SFC,TYPE=AN,
+    CLASS=$class,
+    EXPVER=$expver,
+    STREAM=$stream,
+    LEVEL=OFF,
+    PARAM=${iceparam},
+    REPRES=GG,
+    STEP=0,
+    TIME=$icehour,
+    DATE=${icedate},
+    TARGET="sfctempin"
+    EOF
+
+
 
 #======================================================================
 #   b. get restart files for the wave model
@@ -192,13 +234,6 @@ else
     expver=${INIWDEXPVER:=$INIEXPVER}
     stream=${INIWDSTREAM:=$INISTREAM}
   fi
-
-  if [[ $INICI = true ]] ; then
-    param=10U/10V/CI
-  else
-    param=10U/10V/ST
-  fi
-
   mars <<-EOF
     $verb,
     LEVTYPE=SFC,
@@ -207,7 +242,7 @@ else
     CLASS=$class,
     EXPVER=$expver,
     LEVEL=OFF,
-    PARAM=$param,
+    PARAM=165/166,
     REPRES=GG,
     STEP=0,
     TIME=$hour,

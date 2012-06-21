@@ -29,9 +29,10 @@ METAPS
 
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
 # QSUB -lT %CPUTIME%
 # QSUB -lt %CPUTIME%
+# QSUB -lM 800Mb 
+# QSUB -lPv 1
 
 [[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
 cd $TMPDIR
@@ -54,6 +55,7 @@ chmod u+x $TMPDIR/*
 
 #========================================================================
 #  Single processor part of observation preparation, level 1c
+#  -- for MKCMARPL true/1 only
 #========================================================================
 
 set -a

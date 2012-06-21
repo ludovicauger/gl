@@ -1,5 +1,5 @@
 :
-#biasTable                version:  20060920
+#biasTable                version:  20040820
 set  -euxv
 
 #=======================================================================
@@ -22,7 +22,6 @@ set  -euxv
 #
 #
 #                 : 2000.10.11 Kazutoshi Onogi and Niko Sokka
-#                 : 2006       Ulf Andrae splitted statistics in 00 and 12
 #                                                                
 #=======================================================================
 #
@@ -31,33 +30,20 @@ set  -euxv
 #   Experiment identifier and external directories
 #======================================================================
  
-TABLE=$ERAPRODUCTS/$EXPVER/rsbias_table
+TABLE=/era/data/eras/biascor/tab
+
 PSDIR=$ERAPRODUCTS/$EXPVER/rsbias
 
 CHECK_DIR $PSDIR
 CHECK_DIR $PSDIR/latest
-
-DO_GROUP=TRUE
-
-if [ $RSTBIAS_TS = true ] ; then
- LHOMO=T
- NHOUR=2
- MYHOURS="00 12"
-else
- LHOMO=F
- NHOUR=1
- MYHOURS="AL"
-fi
-
 
 #=======================================================================
 #   Four digit year and two digit month 
 #=======================================================================
 #
 
-eomdate=$( newdate  $BASETIME  -24 )
-YYYY=$( substring  $eomdate  1  4 )
-  MM=$( substring  $eomdate  5  6 )
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
 
 #
 #=======================================================================
@@ -68,77 +54,29 @@ cd $RASTA || exit
 
 rm -f fort.*
 
-
 #
 ln -sf $TABLE/stgroup.t fort.1
 ln -sf $TABLE/country.t fort.2
-ln -sf $TABLE/biascor.t biascor.t
 
 ln -sf $RASTA/fbconv_month.1 fort.150
 ln -sf $RASTA/fbconv_month.2 fort.151
+
+ln -sf $RASTA/outstat_${YYYY}_$MM fort.10
 
 #
 export TRAP_FPE="ALL=TRACE,ABORT"
 #
 cat > namelist << EOF
- &ELEM IMEL=12001,ISOL=5,IOCR=0                      &END
+ &ELEM IMEL=12001,ISOL=5,IOCR=0                     &END
  &ITEM KBIA=1,KRMS=1,KSTD=1,KNUM=1                   &END
- &MONI CSNMON='47401xxx',CEXP='$EXPVER',LGRP=F,LHOMO=$LHOMO,NHOUR=$NHOUR &END
+ &MONI CSNMON='47401xxx',CEXP='$EXPVER',LGRP=.TRUE.  &END
  &QCFL KFFL=1, KFFG=1, KFDP=1, KFVQ=1, KFBL=1        &END
  &VPLT MLP=1, NGRAPH=4, NPNEW=1200                   &END 
 EOF
 #
-/home/ma/eras/rsbin/vrtprfl < namelist || exit
-
-if [ $NHOUR -eq 2 ] ; then
-   mv fort.9  outstat_00_${YYYY}_${MM}
-   mv fort.10 outstat_12_${YYYY}_${MM}
-else
-   mv fort.10 outstat_AL_${YYYY}_${MM}
-fi
-
-#=======================================================================
-# Create groups according to country.t
-#=======================================================================
-#
-for MYHOUR in $MYHOURS ; do
-
-if [ $DO_GROUP ] ; then
-
-   rm -f fort.*
-
-   OUTDIR=latest_${MYHOUR}
-   [[ -s $OUTDIR ]] || mkdir $OUTDIR
-
-   ln -s $TABLE/country.t fort.10
-
-   I=12
-   for F in $( ls -1r outstat_${MYHOUR}_????_?? ) ; do
-
-     [[ -s $F ]] || break || true
-     LYYY=$( substring  $F  12  15 )
-       LM=$( substring  $F  17  18 )
-
-     ln -sf $F                fort.11
-     ln -sf $OUTDIR/outstat_${MYHOUR}_$I fort.12
-
-     /home/ma/eras/rsbin/revise_groups || exit
-
-     I=$( expr $I - 1 )
-
-     [[ $I -eq 0 ]] && break || true
-
-   done
-
-
-else
-
-   OUTDIR=$RASTA
-   [[ -s $OUTDIR ]] || mkdir $OUTDIR
-
-fi
-
-
+vrtprfl < namelist || exit
+mv ps verticalprofiles_${YYYY}_$MM.ps           || exit
+gzip -f verticalprofiles_${YYYY}_$MM.ps         || exit
 
 #=======================================================================
 # biasfit 
@@ -148,16 +86,15 @@ fi
 rm -f fort.* 
 #
 UNIT=150
-for OUT in $( ls -1r $OUTDIR/outstat_${MYHOUR}_* ) ; do
+for OUT in $( ls -rt $RASTA/outstat_${YYYY}_?? ) ; do
   UNIT=$( expr $UNIT + 1 )
-  [[ -s $OUT ]] || break || true
-  ln -s $OUT fort.$UNIT
-  [[ $UNIT -eq 162 ]] && break || true
-
+  ln -s  $OUT fort.$UNIT
 done
 
-ln -s $TABLE/switctl.t                            fort.12
-ln -s $RASTA/T_correct_${MYHOUR}_${LYYY}${LM}0100 fort.14
+ln -s $TABLE/switctl.t fort.12
+ln -s $RASTA/corswit.t fort.13
+ln -s $RASTA/corcand_${YYYY}_$MM.t fort.14
+ln -s $RASTA/corshft.t fort.15
 
 #
 export TRAP_FPE="ALL=TRACE,ABORT"
@@ -170,17 +107,9 @@ cat > namelist << EOF
 EOF
 #
 
-/home/ma/eras/rsbin/biasfit < namelist || exit
+biasfit < namelist || exit
 
-mv *.ps $PSDIR/latest_${MYHOUR}/.
-
-# Create the vmr file
-
-export ERAPRODUCTS EXPVER YYYY MYHOUR
-rsbias.pl
-
-done
-
-
+mv *.ps $PSDIR/latest/.
+cp $RASTA/outstat_${YYYY}_$MM $PSDIR/latest_outstat
 #
 exit

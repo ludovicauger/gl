@@ -1,5 +1,5 @@
 :
-#cleanodb       version:  20100112
+#cleanodb       version:  20030724
 set -euxv
 
 #=======================================================================
@@ -43,10 +43,10 @@ if [[ $FSFAMILY = "/sv" ]] ; then
     if [[ $LATOVS = true ]] ; then
       cp ${andir}/atov $WDIR/.  || :
       if [[ $LAIRS = true ]] ; then
-        sat_instrument="airs hirs msu ssu iras mwts mwhs amsua amsub mhs vtpr1 vtpr2"
+        sat_instrument="airs hirs msu ssu amsua amsub vtpr1 vtpr2"
         cp ${andir}/atovairs $WDIR/.  || :
       else
-        sat_instrument="hirs msu ssu iras mwts mwhs amsua amsub mhs vtpr1 vtpr2"
+        sat_instrument="hirs msu ssu amsua amsub vtpr1 vtpr2"
       fi
       for isat_sensor in ${sat_instrument} ; do
         cp ${andir}/pre_screen_input.${isat_sensor} $WDIR/.  || :
@@ -54,20 +54,8 @@ if [[ $FSFAMILY = "/sv" ]] ; then
         cp ${andir}/ATOVIO${jop}.${isat_sensor}     $WDIR/.  || :
       done
     fi
-    if [[ $LMWRI = true ]] ; then
-      cp ${andir}/MWRIIO${jop} $WDIR/.  || :
-    fi
-    if [[ $LSSMI = true ]] ; then
+    if [[ $LSSMI = '.true.' ]] ; then
       cp ${andir}/SSMIIO${jop} $WDIR/.  || :
-    fi
-    if [[ $LSSMIS = true ]] ; then
-      cp ${andir}/SMISIO${jop} $WDIR/.  || :
-    fi
-    if [[ $LAMSRE = true ]] ; then
-      cp ${andir}/AMSRIO${jop} $WDIR/.  || :
-    fi
-    if [[ $LTMI = true ]] ; then
-      cp ${andir}/TMIIIO${jop} $WDIR/.  || :
     fi
     if [[ $LSCAT  = '.true.' ]] ; then
       cp ${andir}/SCATIO${jop} $WDIR/.  || :
@@ -78,10 +66,6 @@ if [[ $FSFAMILY = "/sv" ]] ; then
     if [[ $LREO3 = true ]] ; then
       cp ${andir}/REO3IO${jop} $WDIR/.  || :
     fi
-    if [[ $LGPSRO = true ]] ; then
-      cp ${andir}/GPSRIO${jop} $WDIR/.  || :
-    fi
-   
     iobs_Pack=$(( $iobs_Pack + 1 ))
     jop=${iobs_Pack}
   done
@@ -95,7 +79,7 @@ ls -ltr
 #=======================================================================
 subproc="&"
 
-rm -f $WDIR/mergeodb_done*
+rm -f $WDIR/mergeodb_done
 rm -f $WDIR/create_ccma_done
 
 for d in ECMA CCMA ECMA.*
@@ -121,7 +105,7 @@ set -xv
 ifsmode=$(echo $IFSMODE | cut -c1-2)
 if [[ "$ifsmode" = "4d" || $IFSMODE = 3d_fgat  ]] ; then
   tslotmin=$(( $TSLOTSEC / 60 ))
-  n4dmin=$(( WINDOW_LENGTH_4D * 60 ))
+  n4dmin=$(( PERIOD_4D * 60 ))
   tslots=$(( n4dmin / tslotmin + 1 ))
 else
   tslots=1
@@ -134,7 +118,7 @@ if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
   right_margin=${mhalf_period}
 else
   right_margin=$(( 60*(WINDOW_LENGTH_4D - WINDOW_OFFSET_4D) ))
-  left_margin=$(( right_margin - 60*WINDOW_LENGTH_4D ))
+  left_margin=$(( right_margin - 60*PERIOD_4D ))
 fi
 
 rsec=$((right_margin * 60))

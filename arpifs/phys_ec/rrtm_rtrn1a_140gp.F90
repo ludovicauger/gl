@@ -10,6 +10,7 @@ SUBROUTINE RRTM_RTRN1A_140GP (KIDIA,KFDIA,KLEV,K_ISTART,K_IEND,K_ICLDLYR,P_CLDFR
 !     Bug-fix by JJMorcrette, ECMWF, 0005 (extrapolation T<160K)
 !     Speed-up by D. Salmond, ECMWF, 000515
 !        NEC           25-Oct-2007 Optimisations
+!        D. Salmond    11-Dec-2007 Optimizations
 
 !-* This program calculates the upward fluxes, downward fluxes,
 !   and heating rates for an arbitrary atmosphere.  The input to
@@ -41,7 +42,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: K_ICLDLYR(KIDIA:KFDIA,JPLAY) ! Cloud indicat
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_CLDFRAC(KIDIA:KFDIA,JPLAY) ! Cloud fraction
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TAUCLD(KIDIA:KFDIA,JPLAY,JPBAND) ! Spectral optical thickness
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ABSS1(KIDIA:KFDIA,JPGPT,JPLAY) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_OD(KIDIA:KFDIA,JPGPT,JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_OD(JPGPT,JPLAY,KIDIA:KFDIA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TAUSF1(KIDIA:KFDIA,JPGPT,JPLAY) 
 REAL(KIND=JPRB)                  :: P_CLFNET(KIDIA:KFDIA,0:JPLAY) ! Argument NOT used
 REAL(KIND=JPRB)                  :: P_CLHTR(KIDIA:KFDIA,0:JPLAY) ! Argument NOT used
@@ -64,7 +65,7 @@ INTEGER(KIND=JPIM)               :: K_IREFLECT(KIDIA:KFDIA) ! Argument NOT used
 !- from SURFACE             
 INTEGER(KIND=JPIM) :: INDLAY(KIDIA:KFDIA,JPLAY),INDLEV(KIDIA:KFDIA,0:JPLAY)
 
-REAL(KIND=JPRB) :: Z_BBU1(KIDIA:KFDIA,JPGPT*JPLAY),Z_BBUTOT1(KIDIA:KFDIA,JPGPT*JPLAY)
+REAL(KIND=JPRB) :: Z_BBU1(JPGPT*JPLAY,KIDIA:KFDIA),Z_BBUTOT1(JPGPT*JPLAY,KIDIA:KFDIA)
 REAL(KIND=JPRB) :: Z_TLAYFRAC(KIDIA:KFDIA,JPLAY),Z_TLEVFRAC(KIDIA:KFDIA,0:JPLAY)
 REAL(KIND=JPRB) :: Z_BGLEV(JPGPT)
 !-- DS_000515
@@ -72,15 +73,15 @@ REAL(KIND=JPRB) :: Z_PLVL(KIDIA:KFDIA,JPBAND+1,0:JPLAY),Z_PLAY(KIDIA:KFDIA,JPBAN
 REAL(KIND=JPRB) :: Z_WTNUM = 0.5_JPRB
 !-- DS_000515
 REAL(KIND=JPRB) :: Z_ODCLDNW(JPGPT,JPLAY)
-REAL(KIND=JPRB) :: Z_SEMIS(KIDIA:KFDIA,JPGPT),Z_RADUEMIT(KIDIA:KFDIA,JPGPT)
+REAL(KIND=JPRB) :: Z_SEMIS(JPGPT,KIDIA:KFDIA),Z_RADUEMIT(JPGPT,KIDIA:KFDIA)
 
-REAL(KIND=JPRB) :: Z_RADCLRU1(KIDIA:KFDIA,JPGPT) ,Z_RADCLRD1(KIDIA:KFDIA,JPGPT)
-REAL(KIND=JPRB) :: Z_RADLU1(KIDIA:KFDIA,JPGPT)   ,Z_RADLD1(KIDIA:KFDIA,JPGPT)
+REAL(KIND=JPRB) :: Z_RADCLRU1(JPGPT,KIDIA:KFDIA) ,Z_RADCLRD1(JPGPT,KIDIA:KFDIA)
+REAL(KIND=JPRB) :: Z_RADLU1(JPGPT,KIDIA:KFDIA)   ,Z_RADLD1(JPGPT,KIDIA:KFDIA)
 !-- DS_000515
 REAL(KIND=JPRB) :: Z_TRNCLD(KIDIA:KFDIA,JPLAY,JPBAND+1)
 !-- DS_000515
 REAL(KIND=JPRB) :: Z_ABSCLDNW(JPGPT,JPLAY)
-REAL(KIND=JPRB) :: Z_ATOT1(KIDIA:KFDIA,JPGPT*JPLAY)
+REAL(KIND=JPRB) :: Z_ATOT1(JPGPT*JPLAY,KIDIA:KFDIA)
 
 REAL(KIND=JPRB) :: Z_SURFEMIS(KIDIA:KFDIA,JPBAND),Z_PLNKEMIT(KIDIA:KFDIA,JPBAND)
 
@@ -103,14 +104,14 @@ INTEGER(KIND=JPIM) :: ISTCLD(KIDIA:KFDIA,jplay+1),ISTCLDD(KIDIA:KFDIA,0:jplay)
 INTEGER(KIND=JPIM) :: JBAND, ICLDDN, IENT, INDBOUND(KIDIA:KFDIA), INDEX, JI, JLEV, I_NBI, ILEV
 INTEGER(KIND=JPIM) :: JLON
 
-REAL(KIND=JPRB) :: Z_BBD, Z_BBDTOT, Z_BGLAY, Z_CLDSRC, Z_DBDTLAY(KIDIA:KFDIA), Z_DBDTLEV(KIDIA:KFDIA),&
+REAL(KIND=JPRB) :: Z_BBD, Z_BBDTOT, Z_BGLAY, Z_CLDSRC, Z_DBDTLAY, Z_DBDTLEV,&
  & Z_DELBGDN, Z_DELBGUP, Z_FACTOT1, &
- & Z_FMAX(KIDIA:KFDIA), Z_FMIN(KIDIA:KFDIA), Z_GASSRC, Z_ODSM, Z_PLANKBND(KIDIA:KFDIA), &
- & Z_RADCLD(KIDIA:KFDIA), Z_RADD(KIDIA:KFDIA), Z_RADMOD, Z_RAT1(KIDIA:KFDIA), Z_RAT2(KIDIA:KFDIA), Z_SUMPL(KIDIA:KFDIA), &
- & Z_SUMPLEM(KIDIA:KFDIA), Z_TBNDFRAC(KIDIA:KFDIA), Z_TRNS, Z_TTOT, ZEXTAU(KIDIA:KFDIA)  
+ & Z_FMAX, Z_FMIN, Z_GASSRC, Z_ODSM, Z_PLANKBND, &
+ & Z_RADCLD, Z_RADD, Z_RADMOD, Z_RAT1(KIDIA:KFDIA), Z_RAT2(KIDIA:KFDIA), Z_SUMPL(KIDIA:KFDIA), &
+ & Z_SUMPLEM(KIDIA:KFDIA), Z_TBNDFRAC(KIDIA:KFDIA), Z_TRNS, Z_TTOT, ZEXTAU  
 REAL(KIND=JPRB) :: Z_URAD1_(KIDIA:KFDIA,KLEV), Z_URADCL1_(KIDIA:KFDIA,KLEV)
 REAL(KIND=JPRB) :: Z_URADCL1__(KIDIA:KFDIA), Z_URAD1__(KIDIA:KFDIA)
-REAL(KIND=JPRB) :: Z_DRAD1__(KIDIA:KFDIA,KLEV), Z_DRADCL1__(KIDIA:KFDIA,KLEV)
+REAL(KIND=JPRB) :: Z_DRAD1__, Z_DRADCL1__
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------
@@ -207,10 +208,10 @@ ENDDO
   
 Z_URAD1_ = 0.0_JPRB
 Z_URADCL1_ = 0.0_JPRB
-P_TOTUFLUC = 0.0_JPRB
-P_TOTDFLUC = 0.0_JPRB
-P_TOTUFLUX = 0.0_JPRB
-P_TOTDFLUX = 0.0_JPRB
+!P_TOTUFLUC = 0.0_JPRB
+P_TOTDFLUC(:,KLEV) = 0.0_JPRB
+!P_TOTUFLUX = 0.0_JPRB
+P_TOTDFLUX(:,KLEV) = 0.0_JPRB
 Z_FACCLD1D = 0.0_JPRB
 Z_FACCLD2D = 0.0_JPRB
 Z_FACCLR1D = 0.0_JPRB
@@ -243,8 +244,6 @@ DO JLEV = 0, KLEV
 ENDDO
 
 DO JLON = KIDIA, KFDIA
-  Z_URAD1__  (JLON) = 0.0_JPRB
-  Z_URADCL1__(JLON) = 0.0_JPRB
   Z_RAT1(JLON) = 0.0_JPRB
   Z_RAT2(JLON) = 0.0_JPRB
   !_end_jjm 991209
@@ -301,13 +300,13 @@ DO JLEV = 1, KLEV
              & (1.0_JPRB-P_CLDFRAC(JLON,JLEV))  
           ENDIF   
         ELSE
-          Z_FMAX(JLON) = MAX(P_CLDFRAC(JLON,JLEV),P_CLDFRAC(JLON,JLEV-1))
+          Z_FMAX = MAX(P_CLDFRAC(JLON,JLEV),P_CLDFRAC(JLON,JLEV-1))
           !mji
-          IF (P_CLDFRAC(JLON,JLEV+1)  >  Z_FMAX(JLON)) THEN
+          IF (P_CLDFRAC(JLON,JLEV+1)  >  Z_FMAX) THEN
             Z_FACCLR1(JLON,JLEV+1) = Z_RAT2(JLON)
-            Z_FACCLR2(JLON,JLEV+1) = (P_CLDFRAC(JLON,JLEV+1)-Z_FMAX(JLON))/(1.0_JPRB-Z_FMAX(JLON))
+            Z_FACCLR2(JLON,JLEV+1) = (P_CLDFRAC(JLON,JLEV+1)-Z_FMAX)/(1.0_JPRB-Z_FMAX)
             !mji          
-          ELSEIF (P_CLDFRAC(JLON,JLEV+1) < Z_FMAX(JLON)) THEN
+          ELSEIF (P_CLDFRAC(JLON,JLEV+1) < Z_FMAX) THEN
             Z_FACCLR1(JLON,JLEV+1) = (P_CLDFRAC(JLON,JLEV+1)-P_CLDFRAC(JLON,JLEV))/&
              & (P_CLDFRAC(JLON,JLEV-1)-P_CLDFRAC(JLON,JLEV))  
             Z_FACCLR2(JLON,JLEV+1) = 0.0_JPRB
@@ -329,13 +328,13 @@ DO JLEV = 1, KLEV
           Z_FACCLD1(JLON,JLEV+1) = 0.0_JPRB
           Z_FACCLD2(JLON,JLEV+1) = (P_CLDFRAC(JLON,JLEV)-P_CLDFRAC(JLON,JLEV+1))/P_CLDFRAC(JLON,JLEV)
         ELSE
-          Z_FMIN(JLON) = MIN(P_CLDFRAC(JLON,JLEV),P_CLDFRAC(JLON,JLEV-1))
-          IF (P_CLDFRAC(JLON,JLEV+1)  <=  Z_FMIN(JLON)) THEN
+          Z_FMIN = MIN(P_CLDFRAC(JLON,JLEV),P_CLDFRAC(JLON,JLEV-1))
+          IF (P_CLDFRAC(JLON,JLEV+1)  <=  Z_FMIN) THEN
             Z_FACCLD1(JLON,JLEV+1) = Z_RAT1(JLON)
-            Z_FACCLD2(JLON,JLEV+1) = (Z_FMIN(JLON)-P_CLDFRAC(JLON,JLEV+1))/Z_FMIN(JLON)
+            Z_FACCLD2(JLON,JLEV+1) = (Z_FMIN-P_CLDFRAC(JLON,JLEV+1))/Z_FMIN
           ELSE
             Z_FACCLD1(JLON,JLEV+1) = (P_CLDFRAC(JLON,JLEV)-P_CLDFRAC(JLON,JLEV+1))/&
-             & (P_CLDFRAC(JLON,JLEV)-Z_FMIN(JLON))  
+             & (P_CLDFRAC(JLON,JLEV)-Z_FMIN)  
             Z_FACCLD2(JLON,JLEV+1) = 0.0_JPRB
           ENDIF
         ENDIF
@@ -388,13 +387,13 @@ DO JLEV = KLEV, 2, -1
              & (1.0_JPRB-P_CLDFRAC(JLON,JLEV))  
           ENDIF
         ELSE
-          Z_FMAX(JLON) = MAX(P_CLDFRAC(JLON,JLEV),P_CLDFRAC(JLON,JLEV+1))
+          Z_FMAX = MAX(P_CLDFRAC(JLON,JLEV),P_CLDFRAC(JLON,JLEV+1))
           !mji
-          IF (P_CLDFRAC(JLON,JLEV-1)  >  Z_FMAX(JLON)) THEN
+          IF (P_CLDFRAC(JLON,JLEV-1)  >  Z_FMAX) THEN
             Z_FACCLR1D(JLON,JLEV-1) = Z_RAT2(JLON)
-            Z_FACCLR2D(JLON,JLEV-1) = (P_CLDFRAC(JLON,JLEV-1)-Z_FMAX(JLON))/(1.0_JPRB-Z_FMAX(JLON))
+            Z_FACCLR2D(JLON,JLEV-1) = (P_CLDFRAC(JLON,JLEV-1)-Z_FMAX)/(1.0_JPRB-Z_FMAX)
             !mji
-          ELSEIF (P_CLDFRAC(JLON,JLEV-1) < Z_FMAX(JLON)) THEN
+          ELSEIF (P_CLDFRAC(JLON,JLEV-1) < Z_FMAX) THEN
             Z_FACCLR1D(JLON,JLEV-1) = (P_CLDFRAC(JLON,JLEV-1)-P_CLDFRAC(JLON,JLEV))/&
              & (P_CLDFRAC(JLON,JLEV+1)-P_CLDFRAC(JLON,JLEV))  
             Z_FACCLR2D(JLON,JLEV-1) = 0.0_JPRB
@@ -416,13 +415,13 @@ DO JLEV = KLEV, 2, -1
           Z_FACCLD1D(JLON,JLEV-1) = 0.0_JPRB
           Z_FACCLD2D(JLON,JLEV-1) = (P_CLDFRAC(JLON,JLEV)-P_CLDFRAC(JLON,JLEV-1))/P_CLDFRAC(JLON,JLEV)
         ELSE
-          Z_FMIN(JLON) = MIN(P_CLDFRAC(JLON,JLEV),P_CLDFRAC(JLON,JLEV+1))
-          IF (P_CLDFRAC(JLON,JLEV-1)  <=  Z_FMIN(JLON)) THEN
+          Z_FMIN = MIN(P_CLDFRAC(JLON,JLEV),P_CLDFRAC(JLON,JLEV+1))
+          IF (P_CLDFRAC(JLON,JLEV-1)  <=  Z_FMIN) THEN
             Z_FACCLD1D(JLON,JLEV-1) = Z_RAT1(JLON)
-            Z_FACCLD2D(JLON,JLEV-1) = (Z_FMIN(JLON)-P_CLDFRAC(JLON,JLEV-1))/Z_FMIN(JLON)
+            Z_FACCLD2D(JLON,JLEV-1) = (Z_FMIN-P_CLDFRAC(JLON,JLEV-1))/Z_FMIN
           ELSE
             Z_FACCLD1D(JLON,JLEV-1) = (P_CLDFRAC(JLON,JLEV)-P_CLDFRAC(JLON,JLEV-1))/&
-             & (P_CLDFRAC(JLON,JLEV)-Z_FMIN(JLON))  
+             & (P_CLDFRAC(JLON,JLEV)-Z_FMIN)  
             Z_FACCLD2D(JLON,JLEV-1) = 0.0_JPRB
           ENDIF
         ENDIF
@@ -465,17 +464,17 @@ ENDDO
 
 DO JBAND = K_ISTART, K_IEND
   DO JLON = KIDIA, KFDIA
-    Z_DBDTLEV(JLON) = TOTPLNK(INDBOUND(JLON)+1,JBAND)-TOTPLNK(INDBOUND(JLON),JBAND)
-    Z_PLANKBND(JLON) = DELWAVE(JBAND) * (TOTPLNK(INDBOUND(JLON),JBAND) + Z_TBNDFRAC(JLON) * Z_DBDTLEV(JLON))
-    Z_DBDTLEV(JLON) = TOTPLNK(INDLEV(JLON,0)+1,JBAND) -TOTPLNK(INDLEV(JLON,0),JBAND)
+    Z_DBDTLEV = TOTPLNK(INDBOUND(JLON)+1,JBAND)-TOTPLNK(INDBOUND(JLON),JBAND)
+    Z_PLANKBND = DELWAVE(JBAND) * (TOTPLNK(INDBOUND(JLON),JBAND) + Z_TBNDFRAC(JLON) * Z_DBDTLEV)
+    Z_DBDTLEV = TOTPLNK(INDLEV(JLON,0)+1,JBAND) -TOTPLNK(INDLEV(JLON,0),JBAND)
     !-- DS_000515
     Z_PLVL(JLON,JBAND,0) = DELWAVE(JBAND)&
-     & * (TOTPLNK(INDLEV(JLON,0),JBAND) + Z_TLEVFRAC(JLON,0)*Z_DBDTLEV(JLON))  
+     & * (TOTPLNK(INDLEV(JLON,0),JBAND) + Z_TLEVFRAC(JLON,0)*Z_DBDTLEV)  
 
     Z_SURFEMIS(JLON,JBAND) = P_SEMISS(JLON,JBAND)
-    Z_PLNKEMIT(JLON,JBAND) = Z_SURFEMIS(JLON,JBAND) * Z_PLANKBND(JLON)
+    Z_PLNKEMIT(JLON,JBAND) = Z_SURFEMIS(JLON,JBAND) * Z_PLANKBND
     Z_SUMPLEM(JLON)  = Z_SUMPLEM(JLON) + Z_PLNKEMIT(JLON,JBAND)
-    Z_SUMPL(JLON)    = Z_SUMPL(JLON)   + Z_PLANKBND(JLON)
+    Z_SUMPL(JLON)    = Z_SUMPL(JLON)   + Z_PLANKBND
     !--DS
   ENDDO
 ENDDO
@@ -489,16 +488,16 @@ DO JLEV = 1, KLEV
       !- Calculate the integrated Planck functions for at the
       !  level and layer temperatures.
       !  Compute cloud transmittance for cloudy layers.
-      Z_DBDTLEV(JLON) = TOTPLNK(INDLEV(JLON,JLEV)+1,JBAND) - TOTPLNK(INDLEV(JLON,JLEV),JBAND)
-      Z_DBDTLAY(JLON) = TOTPLNK(INDLAY(JLON,JLEV)+1,JBAND) - TOTPLNK(INDLAY(JLON,JLEV),JBAND)
+      Z_DBDTLEV = TOTPLNK(INDLEV(JLON,JLEV)+1,JBAND) - TOTPLNK(INDLEV(JLON,JLEV),JBAND)
+      Z_DBDTLAY = TOTPLNK(INDLAY(JLON,JLEV)+1,JBAND) - TOTPLNK(INDLAY(JLON,JLEV),JBAND)
       !-- DS_000515
       Z_PLAY(JLON,JBAND,JLEV) = DELWAVE(JBAND)&
-       & *(TOTPLNK(INDLAY(JLON,JLEV),JBAND)+Z_TLAYFRAC(JLON,JLEV)*Z_DBDTLAY(JLON))  
+       & *(TOTPLNK(INDLAY(JLON,JLEV),JBAND)+Z_TLAYFRAC(JLON,JLEV)*Z_DBDTLAY)  
       Z_PLVL(JLON,JBAND,JLEV) = DELWAVE(JBAND)&
-       & *(TOTPLNK(INDLEV(JLON,JLEV),JBAND)+Z_TLEVFRAC(JLON,JLEV)*Z_DBDTLEV(JLON))  
+       & *(TOTPLNK(INDLEV(JLON,JLEV),JBAND)+Z_TLEVFRAC(JLON,JLEV)*Z_DBDTLEV)  
       IF (K_ICLDLYR(JLON,JLEV) > 0) THEN
-        ZEXTAU(JLON) = MIN( P_TAUCLD(JLON,JLEV,JBAND), 200._JPRB)
-        Z_TRNCLD(JLON,JLEV,JBAND) = EXP( -ZEXTAU(JLON) )
+        ZEXTAU = MIN( P_TAUCLD(JLON,JLEV,JBAND), 200._JPRB)
+        Z_TRNCLD(JLON,JLEV,JBAND) = EXP( -ZEXTAU )
       ENDIF
       !-- DS_000515
     ENDDO
@@ -540,12 +539,11 @@ DO JLON = KIDIA, KFDIA
 
   !- Initialize for radiative transfer.
   DO JI = 1, JPGPT
-    Z_RADCLRD1(JLON,JI) = 0.0_JPRB
-    Z_RADLD1(JLON,JI)   = 0.0_JPRB
+    Z_RADCLRD1(JI,JLON) = 0.0_JPRB
+    Z_RADLD1(JI,JLON)   = 0.0_JPRB
     I_NBI = NGB(JI)
-    Z_SEMIS(JLON,JI) = Z_SURFEMIS(JLON,I_NBI)
-    Z_RADUEMIT(JLON,JI) = PFRAC(JLON,JI,1) * Z_PLNKEMIT(JLON,I_NBI)
-    !-- DS_000515
+    Z_SEMIS(JI,JLON) = Z_SURFEMIS(JLON,I_NBI)
+    Z_RADUEMIT(JI,JLON) = PFRAC(JLON,JI,1) * Z_PLNKEMIT(JLON,I_NBI)
     Z_BGLEV(JI) = PFRAC(JLON,JI,KLEV) * Z_PLVL(JLON,I_NBI,KLEV)
   ENDDO
 
@@ -555,14 +553,15 @@ DO JLON = KIDIA, KFDIA
 
   ICLDDN = 0
   DO JLEV = KLEV, 1, -1
-    Z_DRAD1__(JLON,JLEV)   = 0.0_JPRB
-    Z_DRADCL1__(JLON,JLEV) = 0.0_JPRB
+    Z_DRAD1__  = 0.0_JPRB
+    Z_DRADCL1__ = 0.0_JPRB
     IENT = JPGPT * (JLEV-1)
 
     IF (K_ICLDLYR(JLON,JLEV) == 1) THEN
 
       !  *** Cloudy layer
       ICLDDN = 1
+        IF (ISTCLDD(JLON,JLEV)  ==  1) THEN
       DO JI = 1, JPGPT
         INDEX = IENT + JI
         !--DS            
@@ -570,30 +569,28 @@ DO JLON = KIDIA, KFDIA
         Z_BGLAY = PFRAC(JLON,JI,JLEV) * Z_PLAY(JLON,NGB(JI),JLEV)
         !----            
         Z_DELBGUP     = Z_BGLEV(JI) - Z_BGLAY
-        Z_BBU1(JLON,INDEX) = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGUP
+        Z_BBU1(INDEX,JLON) = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGUP
         !--DS            
         Z_BGLEV(JI) = PFRAC(JLON,JI,JLEV) * Z_PLVL(JLON,NGB(JI),JLEV-1)
         !----            
         Z_DELBGDN = Z_BGLEV(JI) - Z_BGLAY
         Z_BBD = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGDN
         !- total-sky downward flux          
-        Z_ODSM = P_OD(JLON,JI,JLEV) + Z_ODCLDNW(JI,JLEV)
+        Z_ODSM = P_OD(JI,JLEV,JLON) + Z_ODCLDNW(JI,JLEV)
         Z_FACTOT1 = Z_ODSM / (BPADE + Z_ODSM)
-        Z_BBUTOT1(JLON,INDEX) = Z_BGLAY + Z_FACTOT1 * Z_DELBGUP
-        Z_ATOT1(JLON,INDEX) = P_ABSS1(JLON,INDEX,1) + Z_ABSCLDNW(JI,JLEV)&
+        Z_BBUTOT1(INDEX,JLON) = Z_BGLAY + Z_FACTOT1 * Z_DELBGUP
+        Z_ATOT1(INDEX,JLON) = P_ABSS1(JLON,INDEX,1) + Z_ABSCLDNW(JI,JLEV)&
          & - P_ABSS1(JLON,INDEX,1) * Z_ABSCLDNW(JI,JLEV)  
         Z_BBDTOT = Z_BGLAY + Z_FACTOT1 * Z_DELBGDN
         Z_GASSRC = Z_BBD * P_ABSS1(JLON,INDEX,1)
         !***
-        IF (ISTCLDD(JLON,JLEV)  ==  1) THEN
-          Z_CLDRADD(JI) = P_CLDFRAC(JLON,JLEV) * Z_RADLD1(JLON,JI)
-          Z_CLRRADD(JI) = Z_RADLD1(JLON,JI) - Z_CLDRADD(JI)
+          Z_CLDRADD(JI) = P_CLDFRAC(JLON,JLEV) * Z_RADLD1(JI,JLON)
+          Z_CLRRADD(JI) = Z_RADLD1(JI,JLON) - Z_CLDRADD(JI)
           Z_OLDCLD(JI) = Z_CLDRADD(JI)
           Z_OLDCLR(JI) = Z_CLRRADD(JI)
           Z_RAD(JI) = 0.0_JPRB
-        ENDIF
-        Z_TTOT = 1.0_JPRB - Z_ATOT1(JLON,INDEX)
-        Z_CLDSRC = Z_BBDTOT * Z_ATOT1(JLON,INDEX)
+        Z_TTOT = 1.0_JPRB - Z_ATOT1(INDEX,JLON)
+        Z_CLDSRC = Z_BBDTOT * Z_ATOT1(INDEX,JLON)
       
         ! Separate RT equations for clear and cloudy streams      
         Z_CLDRADD(JI) = Z_CLDRADD(JI) * Z_TTOT + P_CLDFRAC(JLON,JLEV) * Z_CLDSRC
@@ -601,12 +598,72 @@ DO JLON = KIDIA, KFDIA
          & (1.0_JPRB - P_CLDFRAC(JLON,JLEV)) * Z_GASSRC  
 
         !  Total sky downward radiance
-        Z_RADLD1(JLON,JI) = Z_CLDRADD(JI) + Z_CLRRADD(JI)
-        Z_DRAD1__(JLON,JLEV) = Z_DRAD1__(JLON,JLEV) + Z_RADLD1(JLON,JI)
+        Z_RADLD1(JI,JLON) = Z_CLDRADD(JI) + Z_CLRRADD(JI)
+        Z_DRAD1__ = Z_DRAD1__ + Z_RADLD1(JI,JLON)
       
         !  Clear-sky downward radiance          
-        Z_RADCLRD1(JLON,JI) = Z_RADCLRD1(JLON,JI)+(Z_BBD-Z_RADCLRD1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
-        Z_DRADCL1__(JLON,JLEV) = Z_DRADCL1__(JLON,JLEV) + Z_RADCLRD1(JLON,JI)
+        Z_RADCLRD1(JI,JLON) = Z_RADCLRD1(JI,JLON)+(Z_BBD-Z_RADCLRD1(JI,JLON))*P_ABSS1(JLON,INDEX,1)
+        Z_DRADCL1__ = Z_DRADCL1__ + Z_RADCLRD1(JI,JLON)
+
+        !* Code to account for maximum/random overlap:
+        !   Performs RT on the radiance most recently switched between clear and
+        !   cloudy streams
+        Z_RADMOD = Z_RAD(JI) * (Z_FACCLR1D(JLON,JLEV-1) * (1.0_JPRB-P_ABSS1(JLON,INDEX,1)) +&
+         & Z_FACCLD1D(JLON,JLEV-1) *  Z_TTOT) - &
+         & Z_FACCMB1D(JLON,JLEV-1) * Z_GASSRC + &
+         & Z_FACCMB2D(JLON,JLEV-1) * Z_CLDSRC  
+       
+        !   Computes what the clear and cloudy streams would have been had no
+        !   radiance been switched       
+        Z_OLDCLD(JI) = Z_CLDRADD(JI) - Z_RADMOD
+        Z_OLDCLR(JI) = Z_CLRRADD(JI) + Z_RADMOD
+      
+        !   Computes the radiance to be switched between clear and cloudy.      
+        Z_RAD(JI) = -Z_RADMOD + Z_FACCLR2D(JLON,JLEV-1)*Z_OLDCLR(JI) -&
+         & Z_FACCLD2D(JLON,JLEV-1)*Z_OLDCLD(JI)  
+        Z_CLDRADD(JI) = Z_CLDRADD(JI) + Z_RAD(JI)
+        Z_CLRRADD(JI) = Z_CLRRADD(JI) - Z_RAD(JI)
+        !***
+
+      ENDDO
+        ELSE
+      DO JI = 1, JPGPT
+        INDEX = IENT + JI
+        !--DS            
+        !            NBI = NGB(JI)
+        Z_BGLAY = PFRAC(JLON,JI,JLEV) * Z_PLAY(JLON,NGB(JI),JLEV)
+        !----            
+        Z_DELBGUP     = Z_BGLEV(JI) - Z_BGLAY
+        Z_BBU1(INDEX,JLON) = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGUP
+        !--DS            
+        Z_BGLEV(JI) = PFRAC(JLON,JI,JLEV) * Z_PLVL(JLON,NGB(JI),JLEV-1)
+        !----            
+        Z_DELBGDN = Z_BGLEV(JI) - Z_BGLAY
+        Z_BBD = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGDN
+        !- total-sky downward flux          
+        Z_ODSM = P_OD(JI,JLEV,JLON) + Z_ODCLDNW(JI,JLEV)
+        Z_FACTOT1 = Z_ODSM / (BPADE + Z_ODSM)
+        Z_BBUTOT1(INDEX,JLON) = Z_BGLAY + Z_FACTOT1 * Z_DELBGUP
+        Z_ATOT1(INDEX,JLON) = P_ABSS1(JLON,INDEX,1) + Z_ABSCLDNW(JI,JLEV)&
+         & - P_ABSS1(JLON,INDEX,1) * Z_ABSCLDNW(JI,JLEV)  
+        Z_BBDTOT = Z_BGLAY + Z_FACTOT1 * Z_DELBGDN
+        Z_GASSRC = Z_BBD * P_ABSS1(JLON,INDEX,1)
+        !***
+        Z_TTOT = 1.0_JPRB - Z_ATOT1(INDEX,JLON)
+        Z_CLDSRC = Z_BBDTOT * Z_ATOT1(INDEX,JLON)
+      
+        ! Separate RT equations for clear and cloudy streams      
+        Z_CLDRADD(JI) = Z_CLDRADD(JI) * Z_TTOT + P_CLDFRAC(JLON,JLEV) * Z_CLDSRC
+        Z_CLRRADD(JI) = Z_CLRRADD(JI) * (1.0_JPRB-P_ABSS1(JLON,INDEX,1)) +&
+         & (1.0_JPRB - P_CLDFRAC(JLON,JLEV)) * Z_GASSRC  
+
+        !  Total sky downward radiance
+        Z_RADLD1(JI,JLON) = Z_CLDRADD(JI) + Z_CLRRADD(JI)
+        Z_DRAD1__ = Z_DRAD1__ + Z_RADLD1(JI,JLON)
+      
+        !  Clear-sky downward radiance          
+        Z_RADCLRD1(JI,JLON) = Z_RADCLRD1(JI,JLON)+(Z_BBD-Z_RADCLRD1(JI,JLON))*P_ABSS1(JLON,INDEX,1)
+        Z_DRADCL1__ = Z_DRADCL1__ + Z_RADCLRD1(JI,JLON)
 
         !* Code to account for maximum/random overlap:
         !   Performs RT on the radiance most recently switched between clear and
@@ -630,6 +687,8 @@ DO JLON = KIDIA, KFDIA
 
       ENDDO
 
+        ENDIF
+
     ELSE
 
       !  *** Clear layer
@@ -644,7 +703,7 @@ DO JLON = KIDIA, KFDIA
           Z_BGLAY = PFRAC(JLON,JI,JLEV) * Z_PLAY(JLON,NGB(JI),JLEV)
           !----            
           Z_DELBGUP     = Z_BGLEV(JI) - Z_BGLAY
-          Z_BBU1(JLON,INDEX) = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGUP
+          Z_BBU1(INDEX,JLON) = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGUP
           !--DS            
           Z_BGLEV(JI) = PFRAC(JLON,JI,JLEV) * Z_PLVL(JLON,NGB(JI),JLEV-1)
           !----                      
@@ -652,14 +711,14 @@ DO JLON = KIDIA, KFDIA
           Z_BBD = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGDN
         
           !- total-sky downward radiance
-          Z_RADLD1(JLON,JI) = Z_RADLD1(JLON,JI)+(Z_BBD-Z_RADLD1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
-          Z_DRAD1__(JLON,JLEV) = Z_DRAD1__(JLON,JLEV) + Z_RADLD1(JLON,JI)
+          Z_RADLD1(JI,JLON) = Z_RADLD1(JI,JLON)+(Z_BBD-Z_RADLD1(JI,JLON))*P_ABSS1(JLON,INDEX,1)
+          Z_DRAD1__ = Z_DRAD1__ + Z_RADLD1(JI,JLON)
         
           !- clear-sky downward radiance
           !-  Set clear sky stream to total sky stream as long as layers
           !-  remain clear.  Streams diverge when a cloud is reached.
-          Z_RADCLRD1(JLON,JI) = Z_RADCLRD1(JLON,JI)+(Z_BBD-Z_RADCLRD1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
-          Z_DRADCL1__(JLON,JLEV) = Z_DRADCL1__(JLON,JLEV) + Z_RADCLRD1(JLON,JI)
+          Z_RADCLRD1(JI,JLON) = Z_RADCLRD1(JI,JLON)+(Z_BBD-Z_RADCLRD1(JI,JLON))*P_ABSS1(JLON,INDEX,1)
+          Z_DRADCL1__ = Z_DRADCL1__ + Z_RADCLRD1(JI,JLON)
         ENDDO
             
       ELSE
@@ -671,32 +730,36 @@ DO JLON = KIDIA, KFDIA
           Z_BGLAY = PFRAC(JLON,JI,JLEV) * Z_PLAY(JLON,NGB(JI),JLEV)
           !----            
           Z_DELBGUP     = Z_BGLEV(JI) - Z_BGLAY
-          Z_BBU1(JLON,INDEX) = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGUP
+          Z_BBU1(INDEX,JLON) = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGUP
           !--DS            
           Z_BGLEV(JI) = PFRAC(JLON,JI,JLEV) * Z_PLVL(JLON,NGB(JI),JLEV-1)
           !----                      
           Z_DELBGDN = Z_BGLEV(JI) - Z_BGLAY
           Z_BBD = Z_BGLAY + P_TAUSF1(JLON,INDEX,1) * Z_DELBGDN
           !- total-sky downward flux          
-          Z_RADLD1(JLON,JI) = Z_RADLD1(JLON,JI)+(Z_BBD-Z_RADLD1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
-          Z_DRAD1__(JLON,JLEV) = Z_DRAD1__(JLON,JLEV) + Z_RADLD1(JLON,JI)
+          Z_RADLD1(JI,JLON) = Z_RADLD1(JI,JLON)+(Z_BBD-Z_RADLD1(JI,JLON))*P_ABSS1(JLON,INDEX,1)
+          Z_DRAD1__ = Z_DRAD1__ + Z_RADLD1(JI,JLON)
           !- clear-sky downward flux          
           !-  Set clear sky stream to total sky stream as long as layers
           !-  remain clear.  Streams diverge when a cloud is reached.
-          Z_RADCLRD1(JLON,JI) = Z_RADLD1(JLON,JI)
+          Z_RADCLRD1(JI,JLON) = Z_RADLD1(JI,JLON)
         ENDDO
-        Z_DRADCL1__(JLON,JLEV) = Z_DRAD1__(JLON,JLEV)
+        Z_DRADCL1__ = Z_DRAD1__
       ENDIF
     
     ENDIF
 
-    P_TOTDFLUC(JLON,JLEV-1) = Z_DRADCL1__(JLON,JLEV) * Z_WTNUM
-    P_TOTDFLUX(JLON,JLEV-1) = Z_DRAD1__(JLON,JLEV)   * Z_WTNUM
+    P_TOTDFLUC(JLON,JLEV-1) = Z_DRADCL1__ * Z_WTNUM
+    P_TOTDFLUX(JLON,JLEV-1) = Z_DRAD1__   * Z_WTNUM
 
   ENDDO
 ENDDO
 
 
+DO JLON = KIDIA, KFDIA
+  Z_URAD1__(JLON) = 0.0_JPRB
+  Z_URADCL1__(JLON) = 0.0_JPRB
+ENDDO
 !cdir novector
 DO JLON = KIDIA, KFDIA
   DO JI = 1, JPGPT
@@ -711,21 +774,20 @@ DO JLON = KIDIA, KFDIA
     !- Lambertian reflection.
     ! Clear-sky radiance
     !    RADCLD = _TWO_ * (RADCLRD1(JI) * WTNUM(1) )
-    Z_RADCLD(JLON) = Z_RADCLRD1(JLON,JI)
-    Z_RADCLRU1(JLON,JI) = Z_RADUEMIT(JLON,JI) + (1.0_JPRB - Z_SEMIS(JLON,JI)) * Z_RADCLD(JLON)
-    Z_URADCL1__(JLON) = Z_URADCL1__(JLON) + Z_RADCLRU1(JLON,JI)
+    Z_RADCLD = Z_RADCLRD1(JI,JLON)
+    Z_RADCLRU1(JI,JLON) = Z_RADUEMIT(JI,JLON) + (1.0_JPRB - Z_SEMIS(JI,JLON)) * Z_RADCLD
+    Z_URADCL1__(JLON) = Z_URADCL1__(JLON) + Z_RADCLRU1(JI,JLON)
 
     ! Total sky radiance
     !    RADD = _TWO_ * (RADLD1(JI) * WTNUM(1) )
-    Z_RADD(JLON) = Z_RADLD1(JLON,JI)
-    Z_RADLU1(JLON,JI) = Z_RADUEMIT(JLON,JI) + (1.0_JPRB - Z_SEMIS(JLON,JI)) * Z_RADD(JLON)
-    Z_URAD1__(JLON) = Z_URAD1__(JLON) + Z_RADLU1(JLON,JI)
+    Z_RADD = Z_RADLD1(JI,JLON)
+    Z_RADLU1(JI,JLON) = Z_RADUEMIT(JI,JLON) + (1.0_JPRB - Z_SEMIS(JI,JLON)) * Z_RADD
+    Z_URAD1__(JLON) = Z_URAD1__(JLON)+ Z_RADLU1(JI,JLON)
   ENDDO
 ENDDO
-
 DO JLON = KIDIA, KFDIA
   P_TOTUFLUC(JLON,0) = Z_WTNUM * Z_URADCL1__(JLON)
-  P_TOTUFLUX(JLON,0) = Z_WTNUM * Z_URAD1__  (JLON)
+  P_TOTUFLUX(JLON,0) = Z_WTNUM * Z_URAD1__(JLON)
 ENDDO
 
 
@@ -750,28 +812,26 @@ ENDDO
 DO JLON = KIDIA, KFDIA
   DO JLEV = 1, KLEV
     IENT = JPGPT * (JLEV-1)
-    DO JI = 1, JPGPT
-
-      INDEX = IENT + JI
       ! Check flag for cloud in current layer
       IF (K_ICLDLYR(JLON,JLEV) == 1) THEN
 
+        IF (ISTCLD(JLON,JLEV)  ==  1) THEN
+    DO JI = 1, JPGPT
+      INDEX = IENT + JI
       !- *** Cloudy layer
         !- total-sky upward flux          
-        Z_GASSRC = Z_BBU1(JLON,INDEX) * P_ABSS1(JLON,INDEX,1)
+        Z_GASSRC = Z_BBU1(INDEX,JLON) * P_ABSS1(JLON,INDEX,1)
 
         !- If first cloudy layer in sequence, split up radiance into clear and
         !    cloudy streams depending on cloud fraction
-        IF (ISTCLD(JLON,JLEV)  ==  1) THEN
-          Z_CLDRADU(JI) = P_CLDFRAC(JLON,JLEV) * Z_RADLU1(JLON,JI)
-          Z_CLRRADU(JI) = Z_RADLU1(JLON,JI) - Z_CLDRADU(JI)
+          Z_CLDRADU(JI) = P_CLDFRAC(JLON,JLEV) * Z_RADLU1(JI,JLON)
+          Z_CLRRADU(JI) = Z_RADLU1(JI,JLON) - Z_CLDRADU(JI)
           Z_OLDCLD(JI) = Z_CLDRADU(JI)
           Z_OLDCLR(JI) = Z_CLRRADU(JI)
           Z_RAD(JI) = 0.0_JPRB
-        ENDIF
-        Z_TTOT = 1.0_JPRB - Z_ATOT1(JLON,INDEX)
+        Z_TTOT = 1.0_JPRB - Z_ATOT1(INDEX,JLON)
         Z_TRNS = 1.0_JPRB - P_ABSS1(JLON,INDEX,1)
-        Z_CLDSRC = Z_BBUTOT1(JLON,INDEX) * Z_ATOT1(JLON,INDEX)
+        Z_CLDSRC = Z_BBUTOT1(INDEX,JLON) * Z_ATOT1(INDEX,JLON)
 
         !- Separate RT equations for clear and cloudy streams      
         Z_CLDRADU(JI) = Z_CLDRADU(JI) * Z_TTOT + P_CLDFRAC(JLON,JLEV) * Z_CLDSRC
@@ -779,13 +839,13 @@ DO JLON = KIDIA, KFDIA
         !***
 
         !- total sky upward flux
-        Z_RADLU1(JLON,JI) = Z_CLDRADU(JI) + Z_CLRRADU(JI)
-        Z_URAD1_(JLON,JLEV) = Z_URAD1_(JLON,JLEV) + Z_RADLU1(JLON,JI)
+        Z_RADLU1(JI,JLON) = Z_CLDRADU(JI) + Z_CLRRADU(JI)
+        Z_URAD1_(JLON,JLEV) = Z_URAD1_(JLON,JLEV) + Z_RADLU1(JI,JLON)
       
         !- clear-sky upward flux
-        Z_RADCLRU1(JLON,JI) = Z_RADCLRU1(JLON,JI) + (Z_BBU1(JLON,INDEX)-Z_RADCLRU1(JLON,JI))&
+        Z_RADCLRU1(JI,JLON) = Z_RADCLRU1(JI,JLON) + (Z_BBU1(INDEX,JLON)-Z_RADCLRU1(JI,JLON))&
          & *P_ABSS1(JLON,INDEX,1)  
-        Z_URADCL1_(JLON,JLEV) = Z_URADCL1_(JLON,JLEV) + Z_RADCLRU1(JLON,JI)
+        Z_URADCL1_(JLON,JLEV) = Z_URADCL1_(JLON,JLEV) + Z_RADCLRU1(JI,JLON)
 
         !* Code to account for maximum/random overlap:
         !   Performs RT on the radiance most recently switched between clear and
@@ -807,25 +867,76 @@ DO JLON = KIDIA, KFDIA
         Z_CLRRADU(JI) = Z_CLRRADU(JI) - Z_RAD(JI)
         !***
 
+    ENDDO
       ELSE
+    DO JI = 1, JPGPT
+      INDEX = IENT + JI
+      !- *** Cloudy layer
+        !- total-sky upward flux          
+        Z_GASSRC = Z_BBU1(INDEX,JLON) * P_ABSS1(JLON,INDEX,1)
+
+        !- If first cloudy layer in sequence, split up radiance into clear and
+        !    cloudy streams depending on cloud fraction
+        Z_TTOT = 1.0_JPRB - Z_ATOT1(INDEX,JLON)
+        Z_TRNS = 1.0_JPRB - P_ABSS1(JLON,INDEX,1)
+        Z_CLDSRC = Z_BBUTOT1(INDEX,JLON) * Z_ATOT1(INDEX,JLON)
+
+        !- Separate RT equations for clear and cloudy streams      
+        Z_CLDRADU(JI) = Z_CLDRADU(JI) * Z_TTOT + P_CLDFRAC(JLON,JLEV) * Z_CLDSRC
+        Z_CLRRADU(JI) = Z_CLRRADU(JI) * Z_TRNS +(1.0_JPRB - P_CLDFRAC(JLON,JLEV)) * Z_GASSRC
+        !***
+
+        !- total sky upward flux
+        Z_RADLU1(JI,JLON) = Z_CLDRADU(JI) + Z_CLRRADU(JI)
+        Z_URAD1_(JLON,JLEV) = Z_URAD1_(JLON,JLEV) + Z_RADLU1(JI,JLON)
+      
+        !- clear-sky upward flux
+        Z_RADCLRU1(JI,JLON) = Z_RADCLRU1(JI,JLON) + (Z_BBU1(INDEX,JLON)-Z_RADCLRU1(JI,JLON))&
+         & *P_ABSS1(JLON,INDEX,1)  
+        Z_URADCL1_(JLON,JLEV) = Z_URADCL1_(JLON,JLEV) + Z_RADCLRU1(JI,JLON)
+
+        !* Code to account for maximum/random overlap:
+        !   Performs RT on the radiance most recently switched between clear and
+        !   cloudy streams
+        Z_RADMOD = Z_RAD(JI) * (Z_FACCLR1(JLON,JLEV+1) * Z_TRNS +&
+         & Z_FACCLD1(JLON,JLEV+1) *  Z_TTOT) - &
+         & Z_FACCMB1(JLON,JLEV+1) * Z_GASSRC + &
+         & Z_FACCMB2(JLON,JLEV+1) * Z_CLDSRC  
+       
+        !   Computes what the clear and cloudy streams would have been had no
+        !   radiance been switched       
+        Z_OLDCLD(JI) = Z_CLDRADU(JI) - Z_RADMOD
+        Z_OLDCLR(JI) = Z_CLRRADU(JI) + Z_RADMOD
+      
+        !   Computes the radiance to be switched between clear and cloudy.      
+        Z_RAD(JI) = -Z_RADMOD + Z_FACCLR2(JLON,JLEV+1)*Z_OLDCLR(JI) -&
+         & Z_FACCLD2(JLON,JLEV+1)*Z_OLDCLD(JI)  
+        Z_CLDRADU(JI) = Z_CLDRADU(JI) + Z_RAD(JI)
+        Z_CLRRADU(JI) = Z_CLRRADU(JI) - Z_RAD(JI)
+        !***
+
+    ENDDO
+      ENDIF
+      ELSE
+    DO JI = 1, JPGPT
+      INDEX = IENT + JI
 
         !- *** Clear layer
         !- total-sky upward flux          
-        Z_RADLU1(JLON,JI) = &
-       &Z_RADLU1(JLON,JI)+(Z_BBU1(JLON,INDEX)-Z_RADLU1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
+        Z_RADLU1(JI,JLON) = &
+       &Z_RADLU1(JI,JLON)+(Z_BBU1(INDEX,JLON)-Z_RADLU1(JI,JLON))*P_ABSS1(JLON,INDEX,1)
         Z_URAD1_(JLON,JLEV) = &
-       &Z_URAD1_(JLON,JLEV) + Z_RADLU1(JLON,JI)
+       &Z_URAD1_(JLON,JLEV) + Z_RADLU1(JI,JLON)
         !- clear-sky upward flux
         !   Upward clear and total sky streams must be separate because surface
         !   reflectance is different for each.
-        Z_RADCLRU1(JLON,JI) = &
-       &Z_RADCLRU1(JLON,JI)+(Z_BBU1(JLON,INDEX)-Z_RADCLRU1(JLON,JI))*P_ABSS1(JLON,INDEX,1)
+        Z_RADCLRU1(JI,JLON) = &
+       &Z_RADCLRU1(JI,JLON)+(Z_BBU1(INDEX,JLON)-Z_RADCLRU1(JI,JLON))*P_ABSS1(JLON,INDEX,1)
         Z_URADCL1_(JLON,JLEV) = &
-       &Z_URADCL1_(JLON,JLEV) + Z_RADCLRU1(JLON,JI)
-
+       &Z_URADCL1_(JLON,JLEV) + Z_RADCLRU1(JI,JLON)
+  ENDDO
       ENDIF
     ENDDO
-  ENDDO
 ENDDO
 
 DO JLEV = 1, KLEV

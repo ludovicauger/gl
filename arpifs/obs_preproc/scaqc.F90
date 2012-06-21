@@ -287,7 +287,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
     IF(IRSTA(2) == 1.OR.IRSTA(3) == 1.OR.IRSTA(4) == 1) CYCLE OBS_LOOP1
   ENDIF
 
-!*          1.4  Across-wise Thinning
+!*          1.4  Across-wise Thinning and some other controls (to reorder later)
 
   IF(CD_MODE == 'ERS') THEN
 ! In case NTHINSCA=4:

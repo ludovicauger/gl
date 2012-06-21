@@ -46,6 +46,7 @@ SUBROUTINE RADTRK(PZENANG,KSAT,KSENSOR,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !     Roger Saunders : 980821 - Changes for RTTOV5 interface
 !*    ------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        V.Guidard     23-Feb-2007 Add arg KSENSOR & add IASI
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -277,8 +278,8 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   SELECT CASE (KSENSOR)
      CASE (MSENSOR_AIRS)
         ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
-     CASE (MSENSOR_IASI)
-        ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
+     !CASE (MSENSOR_IASI)
+     !  ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
   END SELECT
   IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
        & CALL ABOR1('Error in channel subsetting for RTTOV')

@@ -1,5 +1,5 @@
 :
-#wave_getgrb version:  20091020
+#wave_getgrb version:  20040512
 set -exuv
 ########################################################################
 #                                                                      #
@@ -11,9 +11,7 @@ set -exuv
 #                                                                      #
 #     Usage       : wave_getgrb [-c class]  [-x expver]  [-t type]     #
 #     -----                     [-d date]   [-h hour]    [-p step]     #
-#                               [-r stream] [-m number]                #
-#                               [-R wamresol] [-F wamnfre] [-N wamnang]
-#                               [-i ]
+#                               [-r stream]                            #
 #                                                                      #
 #     Parameters  : -c class   - default $CLASS                        #
 #     ----------    -x expver  - default $EXPVER                       #
@@ -22,16 +20,6 @@ set -exuv
 #                   -h hour    - hh (default $BASETIME(9:10))          #
 #                   -p step    - default 0                             #
 #                   -r stream  - default $STREAM                       #
-#                   -m number  - EPS ensemble number (default 0)
-#                   -R wamresol - wam model resolution (default $WAMRESOL)
-#                   -F wamnfre - wam model number of frequencies (default $WAMNFRE)
-#                   -N wamnfre - wam model number of directions (default $WAMNANG)
-#                   -i         - performs mars request with appropriate 
-#                                wave model initial conditions.
-#                                Spatial and/or spectral interpolation
-#                                will be performed if required.
-#                                Change to the grib headers will be made.
-#
 #                                                                      #
 #     Environment :                                                    #
 #                                                                      #
@@ -45,8 +33,7 @@ set -exuv
 set +v
 
 USAGE1="$0  [-c class]  [-x expver]  [-t type]  [-d date]  [-h hour]"
-USAGE2="    [-p step]   [-r stream] [-m epsmember]"
-USAGE3="    [-R wamresol] [-F wamnfre] [-N wamnang] [-i]" 
+USAGE2="    [-p step]   [-r stream]"
 
 errflg=0
 class=$CLASS
@@ -56,13 +43,8 @@ type=an
 date=`echo $BASETIME | cut -c 1-8`
 hour=`echo $BASETIME | cut -c 9-10`
 step=0
-wamresol=$WAMRESOL
-wamnfre=$WAMNFRE
-wamnang=$WAMNANG
-member=0
-lprocspec=no
 
-while getopts c:x:t:d:h:p:r:m:R:F:N:i option
+while getopts c:x:t:d:h:p:r: option
 do
   case $option in
     c) class=$OPTARG;;
@@ -72,11 +54,6 @@ do
     d) date=$OPTARG;;
     h) hour=$OPTARG;;
     p) step=$OPTARG;;
-    m) member=$OPTARG;;
-    R) wamresol=$OPTARG;;
-    F) wamnfre=$OPTARG;;
-    N) wamnang=$OPTARG;;
-    i) lprocspec=yes;;
    \?) errflg=1;;
   esac
 done
@@ -88,7 +65,6 @@ done
 if [[ $errflg -ne 0 ]] ; then
   echo $USAGE1 >&2
   echo $USAGE2 >&2
-  echo $USAGE3 >&2
   exit 1
 fi
 
@@ -108,17 +84,6 @@ if [[ "$stream" = "MAED" ]] ; then
 fi
 
 #=======================================================================
-#  PARAMETER needed for Hindcasts
-#=======================================================================
-
-refdate=""
-ldate=$date
-if [[ "$stream" = "ENFH" ]] ; then
-  refdate="refdate=$date,"
-  ldate=$HC_REFDATE
-fi
-
-#=======================================================================
 #
 #   Alphabetic expver must be surrounded by quotes
 #
@@ -130,16 +95,25 @@ else
   fnamedate=${date}${hour}
 fi
 
-ENDANENS=${ENDANENS:=0}
-numstr=""
-if [[ $type = @(pf|cv) || $ENDANENS -gt 0 ]] ; then
-  numstr="number=$member,"
-fi
+#======================================================================
+#
+#   2.  Get sstdata file.
+#
+#======================================================================
 
-prospecstr=""
-if [[ $lprocspec = yes ]] ; then
-  prospecstr=" -i "
-fi
+mars << EOF
+  RETRIEVE,LEVTYPE=SFC,TYPE=${type},
+  STREAM=$stream,
+  CLASS=${class},
+  EXPVER=${expver},
+  LEVEL=OFF,
+  PARAM=CI,
+  REPRES=GG,ORIGIN=$origin,
+  STEP=${step},
+  TIME=${hour},
+  DATE=${date},
+  TARGET="${ADIR}/SSTDATA${fnamedate}"
+EOF
 
 #
 #======================================================================
@@ -150,6 +124,6 @@ fi
 #
 #======================================================================
 
-wave_getrst -c $class -x $expver -r $stream -t $type -d $date -h $hour -p $step \
-            -m $member -R $wamresol -F $wamnfre -N $wamnang $prospecstr 
+wave_getrst -c $class -x $expver -r $stream -t $type -d $date -h $hour -p $step
+
 exit

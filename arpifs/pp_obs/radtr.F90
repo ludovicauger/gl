@@ -47,6 +47,7 @@ SUBROUTINE RADTR(PZENANG,KSAT,KSENSOR,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !                             correct dimensions of ztau,zradov for new RTTOV 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 cleaning AL29
+!        V.Guidard     23-Feb-2007 Add arg KSENSOR (after A.Collard)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,8 +58,8 @@ USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
  & NPNAV    ,NPTNAV    ,NPNSAV   ,NPNSSV   ,NPNCV   
 USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,QMAXRT   ,&
  & O3MINRT  ,O3MAXRT  ,CO2MINRT  ,CO2MAXRT  ,NJPPF    ,NJPNSAT  ,RADPRE    ,& 
- & N2OMINRT  ,N2OMAXRT  ,CH4MINRT  ,CH4MAXRT, MSENSOR_AIRS, MSENSOR_IASI, &
- & AIRSCHAN_BACK, IASICHAN_BACK
+ & N2OMINRT  ,N2OMAXRT  ,CH4MINRT  ,CH4MAXRT, &
+ & MSENSOR_AIRS, MSENSOR_IASI, AIRSCHAN_BACK, IASICHAN_BACK
 USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOM_YGFL , ONLY : NGHG
@@ -122,6 +123,8 @@ IF (LHOOK) CALL DR_HOOK('RADTR',0,ZHOOK_HANDLE)
 LL_LCLOUD = .FALSE.
 !*    1.0  Number of packets
 !*    ------------------------------------------------------------------
+
+WRITE(NULERR,*) 'RADTR- KSENSOR=',KSENSOR
 
 IPACK=KPROF/NJPPF+1
 IFIN=MOD(KPROF,NJPPF)
@@ -278,10 +281,10 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   ! Reset channel numbers to the values in the reduced set initialised in 
   ! RTTVI
   SELECT CASE (KSENSOR)
-     CASE (MSENSOR_AIRS)
-        ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+     !CASE (MSENSOR_AIRS)
+     !   ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
      CASE (MSENSOR_IASI)
-        ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
+         ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
   END SELECT
   IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
        & CALL ABOR1('Error in channel subsetting for RTTOV')

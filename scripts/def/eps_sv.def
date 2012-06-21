@@ -30,13 +30,6 @@ endif
 #========================================================================
 #  Settings and derived variables
 #========================================================================
-edit INIEXPVER $INIEXPVER
-edit INICLASS  $INICLASS
-edit INISTREAM $INISTREAM
-edit INITYPE   $INITYPE
-edit INISTEP   $INISTEP
-edit ININUMBER 0
-
 
 set fetch_priority 40
 set store_priority 45
@@ -53,6 +46,7 @@ set store_priority 45
 
         alias PARALLEL  edit QUEUE $QUEUE
         alias QDEFAULT  edit QUEUE $DEFQUEUE
+        alias IOPED     edit QUEUE $IOPE
 
         edit FSFAMILY mc
         edit ARCHTYPE mc
@@ -81,7 +75,6 @@ set store_priority 45
       family bins
         trigger datalinks==complete
         task ifs ; EPSFCOK
-        task prepdata
         task ma_tools ; EPSFCOK ; MAOK
         task mc_tools ; EPSFCOK
       endfamily
@@ -90,13 +83,13 @@ set store_priority 45
     endfamily
 
     family sv
-
+      edit EPSSVTCSUB $EPSSVTCSUB
       family inigroup
         define rcmd { repeat string YMD \$DATES1 }
         rcmd
         trigger (inigroup:YMD lt ( main:YMD + 3 ))
 
-        task getini ; trigger ../../make/bins/prepdata==complete ; DATAOK ; QNORM
+        task getini ; trigger ../../make/datalinks==complete ; DATAOK ; QNORM
           edit PRIORITY $fetch_priority
           if( EPSTRIG ) then
             time $EPSTRIGTIME
@@ -105,201 +98,87 @@ set store_priority 45
                                   (/$OWNER/$EXPVER/eps_fc/make == complete or \
                                    /$OWNER/$EXPVER/eps_fc/make == unknown ) ; DATAOK ; IFRFOK
           interpol
-        task icsave
-          trigger inidata_sv == complete
         task logfiles ; onlog
           trigger getini == complete and inidata_sv == complete
       endfamily
 
-      case SVMODE
-        in ( EPS ) do
-        family main
-          edit SVMODE $SVMODE
-          define rcmd { repeat string YMD \$DATES1 }
-          rcmd
-          trigger (( inigroup:YMD gt main:YMD ) or \
-              ( inigroup == complete or inigroup == unknown ))
-            family nh
-              edit SUBFSFAMILY /nh
-              edit SVREGION et
-              edit TLMODE $TLMODE_ET
-              edit SVNUM 1
-              task sv
-                edit FCLENGTH $FCLENGTH
-                event i
-                joblimsv
-              task svsave
-                trigger sv == complete
-            endfamily
-            family sh
-              edit SUBFSFAMILY /sh
-              edit SVREGION et
-              edit TLMODE $TLMODE_ET
-              edit SVNUM 2
-              task sv
-                edit FCLENGTH $FCLENGTH
-                event i
-                joblimsv
-              task svsave
-                trigger sv == complete
-            endfamily
-            task targets
+      if ( EPSSVOP ) then
+	family main
+	  define rcmd { repeat string YMD \$DATES1 }
+	  rcmd
+	  trigger (( inigroup:YMD gt main:YMD ) or \
+		  ( inigroup == complete or inigroup == unknown ))
+	    task svnh
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+              edit EPSTROP 0
+	      joblimsv
+	    task svsh
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+              edit EPSTROP 0
+	      joblimsv
+	    task targets
               trigger ../../make/bins/mc_tools == complete
             task subspace
-              trigger (nh/sv:i or nh/sv==complete) and \
-                      (sh/sv:i or sh/sv==complete) and \
-                      (targets==complete)
+              trigger svnh == complete and svsh == complete and targets == complete
             loop itc ( 1 2 3 4 5 6 ) do
-              family tc$itc
-                trigger targets==complete and subspace == complete
-              edit SUBFSFAMILY /tc$itc
-              edit SVREGION tc
-              edit TLMODE $TLMODE_TC
-              edit SVNUM $itc
-              task sv
-                edit FCLENGTH $FCLENGTH
-                event i
-                joblimsv
-              task svsave
-                trigger sv == complete
-              endfamily 
+	      task sv$itc
+  	        edit FCLENGTH $FCLENGTH
+	        edit MEMBER $itc
+                edit EPSTROP 1
+	        joblimsv
+	        trigger targets==complete and subspace == complete
             endloop
-          task logfiles ; onlog
-            trigger_loop nh sh tc1 tc2 tc3 tc4 tc5 tc6
 
-        endfamily
-        endin
-        #
-        #
-        #
-        in ( EuroTEPS ) do
-        family main
-          edit SVMODE $SVMODE
-          define rcmd { repeat string YMD \$DATES1 }
-          rcmd
-          trigger (( inigroup:YMD gt main:YMD ) or \
-              ( inigroup == complete or inigroup == unknown ))
-            task subspace
+	  task logfiles ; onlog
+	    trigger svnh == complete and svsh == complete and sv1 == complete and sv2 == complete and sv3 == complete and sv4 == complete and sv5 == complete and sv6 == complete
 
-            loop ieu ( 1 2 3 ) do
-              family eu$ieu
-                trigger subspace == complete
-              edit SUBFSFAMILY /eu$ieu
-              edit SVREGION europe
-              edit TLMODE $TLMODE_ET
-              edit SVNUM $ieu
-              task sv
-                edit FCLENGTH $FCLENGTH
-                joblimsv
-              task svsave
-                trigger sv == complete
-              endfamily 
+	endfamily
+      else  
+	family main
+	  define rcmd { repeat string YMD \$DATES1 }
+	  rcmd
+	  trigger (( inigroup:YMD gt main:YMD ) or \
+		  ( inigroup == complete or inigroup == unknown ))
+	  if ( EPSTROP ) then
+	    task svnh
+	    defstatus complete
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+	      joblimsv
+	    task targets
+              trigger ../../make/bins/mc_tools == complete
+            loop itc ( 1 2 3 4 5 6 ) do
+	      task sv$itc
+		edit FCLENGTH $FCLENGTH
+		edit MEMBER $itc
+		joblimsv
+		trigger targets==complete
             endloop
-          task logfiles ; onlog
-            trigger_loop eu1 eu2 eu3
-
-        endfamily
-        endin
-        in ( TL ) do
-        family main
-          edit SVMODE $SVMODE
-          define rcmd { repeat string YMD \$DATES1 }
-          rcmd
-          trigger (( inigroup:YMD gt main:YMD ) or \
-              ( inigroup == complete or inigroup == unknown ))
-            set trig_list ""
-            for jmode 1 $NTLMODES ; do
-              set jmodestr `printf %2.2i $jmode`
-              set fam tl$jmodestr
-              set trig_list "$trig_list $fam"
-              family $fam
-                edit SUBFSFAMILY /$fam
-                edit SVREGION global
-                case jmode
-                  in ( 1 ) do
-                    edit TLMODE $TLMODE1
-                  endin
-                  in ( 2 ) do
-                    edit TLMODE $TLMODE2
-                  endin
-                  in ( 3 ) do
-                    edit TLMODE $TLMODE3
-                  endin
-                  in ( 4 ) do
-                    edit TLMODE $TLMODE4
-                  endin
-                  in ( 5 ) do
-                    edit TLMODE $TLMODE5
-                  endin
-                  in ( 6 ) do
-                    edit TLMODE $TLMODE6
-                  endin
-                  in ( 7 ) do
-                    edit TLMODE $TLMODE7
-                  endin
-                  in ( 8 ) do
-                    edit TLMODE $TLMODE8
-                  endin
-                  in ( 9 ) do
-                    edit TLMODE $TLMODE9
-                  endin
-                  in ( 10 ) do
-                    edit TLMODE $TLMODE10
-                  endin
-                  in ( 11 ) do
-                    edit TLMODE $TLMODE11
-                  endin
-                  in ( 12 ) do
-                    edit TLMODE $TLMODE12
-                  endin
-                  in ( 13 ) do
-                    edit TLMODE $TLMODE13
-                  endin
-                  in ( 14 ) do
-                    edit TLMODE $TLMODE14
-                  endin
-                  in ( 15 ) do
-                    edit TLMODE $TLMODE15
-                  endin
-                  in ( 16 ) do
-                    edit TLMODE $TLMODE16
-                  endin
-                  in ( 17 ) do
-                    edit TLMODE $TLMODE17
-                  endin
-                  in ( 18 ) do
-                    edit TLMODE $TLMODE18
-                  endin
-                  in ( 19 ) do
-                    edit TLMODE $TLMODE19
-                  endin
-                  in ( 20 ) do
-                    edit TLMODE $TLMODE20
-                  endin
-                endcase
-                task sv
-                  edit FCLENGTH $FCLENGTH
-                  edit SVNUM 1
-                  joblimsv
-                task svsave
-                  trigger sv == complete
-              endfamily
-            endfor
-          task logfiles ; onlog
-            trigger_loop $trig_list
-
-        endfamily
-        endin
-      endcase
+	  else
+	    task svnh
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+	      joblimsv
+	  endif
+	  task logfiles ; onlog
+	    if ( EPSTROP ) then
+	      trigger svnh == complete and sv1==complete and sv2==complete and sv3==complete and sv4==complete and sv5 == complete and sv6 == complete
+	    else
+	      trigger svnh == complete
+	    endif
+ 	endfamily
+      endif
 
       family lag
         define rcmd { repeat string YMD \$DATES1 }
         rcmd
         trigger (( main:YMD gt lag:YMD ) or \
                 ( main == complete or main == unknown ))
-        #task svsave
-        task clean
-          #trigger ./svsave == complete
+        task svsave
+        task clean ; IOPED
+          trigger ./svsave == complete
         task logfiles ; onlog
          trigger clean == complete
       endfamily

@@ -1,5 +1,5 @@
 :
-#libsgen              version:  20091231
+#libsgen              version:  20040628
 set  -exv
 
 #=======================================================================
@@ -22,7 +22,6 @@ set  -exv
 #               970516 include libwam, Bjorn Hansen
 #               970908 workstation build
 #               001106 handle ODB's multilibrary case separately (S.Saarinen)
-#               060522 include libaeolus, David Tan
 #=======================================================================
 set  +v
 
@@ -41,51 +40,78 @@ errflg=0
 #   workstation
 #=======================================================================
 
-[[ $ARCH != linux ]]  &&  typeset  -u  PROJECT
+typeset  -u  PROJECT
 
 scws_match=0
 native=$NATIVE
 buildarch=%SCHOST%
 if [ $TASK = linksws ] ; then
-  if [[ $LERA40_PREODB = true  &&  $ARCH != $SCHOST ]] ; then
-    project_list="ifsaux algor ifs obstat reanal"
+  if [[ $CLASS = e4  &&  $ARCH != $SCHOST ]] ; then
+    project_list="ifsaux ifs obsproc obsort obstat satrad reanal"
     also_db="PREODB"
   else
     also_db=""
-    project_list="ifsaux algor obstat reanal aeolus"
+    project_list="ifsaux obstat satrad"
   fi
   buildarch=%WSHOST%
 #-- when supercomputer is the same as workstation (like leda vs. leda),
 #   then project_list should be reduced to a bare minimum, since
 #   the main links has already performed all the necessary library massage
   if [[ %SCHOST% = %WSHOST% ]] ; then
-    project_list="obstat"
+    project_list="obstat satrad"
     scws_match=1
   fi
   native=false
 else
-  project_list="ifsaux algor ifs wam satrad ssa scat surf trans bl95 obstat prepdata aeolus oasis3"
+  project_list="ifsaux ifs wam obsproc obsort satrad ssa scat surf trans bl95 obstat prepdata"
 fi
 
 for project in ${project_list} ; do
 
   PROJECT=$project
-  [[ $ARCH = linux ]]  &&  PROJECT=$(echo $PROJECT | tr "[a-z]" "[A-Z]")
 
   build_lib=no
-  if [[ -f $LIBS/lib${project}.a ]] ; then
+
+  ecrsh --connect-timeout=60 ${WSHOST} -c '[ -d $SCRATCH/$EXPVER ] || exit 1'
+  ecrcp --connect-timeout=60 ${WSHOST}:$SCRATCH/${EXPVER}/$buildarch/lib${project}.tar $LIBS/lib${project}.tar || true
+  if [[ -f $LIBS/lib${project}.tar ]] ; then
     build_lib=yes
   fi
 
   if [[ $build_lib = no ]] ; then
+
     /bin/rm  -f  $LIBS/lib${project}.a
     ln  -s  $XLIB/lib${project}.a  $LIBS/lib${project}.a
-    if [[ $project = wam && $USE_BUGFIX_LIBWAM != "" ]] ; then
+    if [[ $project = wam && $USE_BUGFIX_LIBWAM != "" ]] then
       /bin/rm  -f  $LIBS/lib${project}.a
       ln  -s  $XLIB/lib${USE_BUGFIX_LIBWAM}.a  $LIBS/lib${project}.a
     fi
-  fi
 
+  else
+
+    if [[ $native = false ]] ; then
+      if [[ ${MAKE_LIBS} = yes  ||  ! -f $LIBS/lib${project}.a ]] ; then
+        cp  $XLIB/lib${project}.a  _lib${project}.a
+        if [[ -f $LIBS/lib${project}.tar ]] ; then
+          tar -xvf $LIBS/lib${project}.tar
+          chmod u+w _lib${project}.a
+          ar  -rv  _lib${project}.a  *.o
+        else
+          echo "WARNING: user library not found on $SCRATCH trying control connection ..."
+          ecrsh --connect-timeout=60 ${WSHOST} -c 'echo "connection works"'
+        fi
+        /bin/rm  -f  $LIBS/lib${project}.a
+        cp  _lib${project}.a  $LIBS/lib${project}.a
+        /bin/rm  -f _lib${project}.a *.o
+      else
+        set +x
+        print - "Remark from $0:\
+  	  lib${project}.a exists and is NOT MADE AGAIN because \$MAKE_LIBS is not set to yes"
+        set -x
+      fi
+    fi
+
+  fi
 done
 
 #-- ODB
@@ -105,13 +131,18 @@ if [[ $project = odb ]] ; then
         lib_list="$also_db"
       fi
     else
-      lib_list="odb odbport odbdummy odbmain odbsqlcompiler CCMA ECMA $also_db"
+      if [[ $MKCMARPL = false ]] ; then
+        lib_list="odb odbport odbdummy odbmain CCMA ECMA ECMASCR $also_db"
+      else
+        lib_list="odb odbport odbdummy odbmain CCMA ECMA         $also_db"
+      fi
     fi
 
     for lib in $lib_list
     do
       build_lib=no
-      if [[ -f $LIBS/lib${lib}.a ]] ; then
+      ecrcp --connect-timeout=60 ${WSHOST}:$SCRATCH/${EXPVER}/$buildarch/lib${lib}.tar $LIBS/lib${lib}.tar || true
+      if [[ -f $LIBS/lib${lib}.tar ]] || [[ $view != "" ]] ; then
         build_lib=yes
       fi
 
@@ -126,6 +157,32 @@ if [[ $project = odb ]] ; then
           ln  -s  $XLIB/PREODB.IOASSIGN  $LIBS/PREODB.IOASSIGN
           ln  -s  $XLIB/PREODB.ddl_      $LIBS/PREODB.ddl_
           ln  -s  $XLIB/PREODB.h         $LIBS/PREODB.h
+        fi
+
+      else
+
+        if [[ $native = false ]] ; then
+          if [[ ${MAKE_LIBS} = yes  ||  ! -f $LIBS/lib${lib}.a ]] ; then
+            cp  $XLIB/lib${lib}.a  _lib${lib}.a
+            if [[ -f $LIBS/lib${lib}.tar ]] ; then
+              tar -xvf $LIBS/lib${lib}.tar
+              chmod u+w _lib${lib}.a
+              ar  -rv  _lib${lib}.a  *.o || {
+                echo "WARNING: No new/modified object files found for ODB's _lib${lib}.a"
+              }
+            else
+              echo "WARNING: user library not found on $SCRATCH trying control connection ..."
+              ecrsh --connect-timeout=60 ${WSHOST} -c 'echo "connection works"'
+            fi
+            /bin/rm  -f  $LIBS/lib${lib}.a
+            cp  _lib${lib}.a  $LIBS/lib${lib}.a
+            /bin/rm  -f _lib${lib}.a *.o
+          else
+            set +x
+            print - "Remark from $0:\
+	      lib${lib}.a exists and is NOT MADE AGAIN because \$MAKE_LIBS is not set to yes"
+            set -x
+          fi
         fi
 
       fi

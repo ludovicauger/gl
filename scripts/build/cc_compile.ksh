@@ -1,4 +1,5 @@
-:
+#!/bin/ksh
+
 set -e
 
 cc_compile=$(echo $1 | perl -pe 's/\s+/ /g')
@@ -30,11 +31,6 @@ function func_cc {
   [[ $# -lt 1 ]] && return   # no file(s) supplied
 
   if [[ $dir != . ]] ; then
-  
-    if [[ -d $dir ]]; then
-      rm -rf $dir
-    fi
-    
     mkdir $dir || {
       echo "***Error: Cannot create tempdir '$(pwd)/$dir'"
       touch $cc_compile_error

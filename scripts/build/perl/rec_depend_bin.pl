@@ -16,8 +16,7 @@ foreach ( @PATH ) {
 #  s:^($root/([^/])+)\S+$:$1/bin:;
   s:^$root/([^/]+)\S+$:$dependroot/$1:;
   $base=$_;
-#  opendir(DIR,$_) || die("Can't open $_");
-  opendir(DIR,$_) || next;
+  opendir(DIR,$_) || die("Can't open $_");
   @bindirs=readdir(DIR);
   closedir(DIR);
   foreach my $bindir ( @bindirs ) {

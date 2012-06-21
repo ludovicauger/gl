@@ -1,5 +1,5 @@
 :
-#anpl                 version:  20100630
+#anpl                 version:  20040826
 set  -euxv
 
 #=======================================================================
@@ -19,30 +19,10 @@ set  -euxv
 #=======================================================================
 set  +v
 
-%include <var_include>
-
 LANONLY=${LANONLY:=false}
 LAR_4V_EF=${LAR_4V_EF:=true}
 ifstype=$( substring $IFSMODE 1 2 )
 archive_period=$(( PERIOD/2 ))
-
-[[ $NSUBWIN4D -gt 1 ]] && LAR_4V_EF=false
-
-#=======================================================================
-#   Setup GEMS script and namelist variables
-#=======================================================================
-
-. gems_setup
-
-#=======================================================================
-#   Ensemble data assimilation
-#=======================================================================
-
-if [[ $ENDANENS -gt 0 ]] ; then
-  numstr="number=0/to/$ENDANENS,"
-else
-  numstr=""
-fi
 
 #=======================================================================
 # Forecast pressure level spectral fields
@@ -54,39 +34,19 @@ else
   stratlevpl="/7/5/3/2/1"
 fi
 
-if [[ $ERA_MODE = true ]] ; then
+if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
   p76list="/775/700/600"
 else
-  p76list="/700/600"
+  p76list="/700"
 fi
 
-if [[ ($OD_MODE = true || $ERA_MODE = true)  &&  $LOZONE = true ]] ; then
+if [[ ($CLASS = @(od|e4) || $LMAPSOP = true)  &&  $LOZONE = true ]] ; then
   o3pl="/203"
 else
   o3pl=""
 fi
 
-if [[ $LGHG = true ]] ; then
-  ghgpl="${ghg_pl}"
-else
-  ghgpl=""
-fi
-
-if [[ $LGRG = true ]] ; then
-  grgpl="${grg_pl}"
-else
-  grgpl=""
-fi
-
-if [[ $LTRAC = true ]] ; then
-  tracpl="${trac_pl}"
-else
-  tracpl=""
-fi
-
-shlist="129/130/135/138/155/157"
-
-if [[ $LANONLY != true && $LSKIPSFCAN != true ]] ; then
+if [[ $LANONLY != true ]] ; then
   analincr=0
   length2end=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
 
@@ -99,52 +59,42 @@ if [[ $LANONLY != true && $LSKIPSFCAN != true ]] ; then
   datefc=$( substring  $fcdate  1  8 )
   timefc=$( substring  $fcdate  9 10 )
 
-  if [[ $STREAM = DCDA || $LVAR_ONE_OBS = true ]] ; then
-    range=$(( PERIOD_4D + archive_period ))
-  else
-    range=$PERIOD_4D
-  fi
-
   fstep=$archive_period
   step=$archive_period
-  while [[ $step -lt $range ]] ; do
+  while [[ $step -lt $PERIOD_4D ]] ; do
     step=$(( step + archive_period ))
     fstep=$fstep/$step
   done
 
-  if [[ $STREAM = DCDA  &&  $FCDCDA -gt $range ]] ; then
-    while [[ $step -lt $FCDCDA ]] ; do
-      step=$(( step + PERIOD ))
-      fstep=$fstep/$step
-    done
-  fi
-
-  if [[ $OD_MODE = true || $ERA_MODE = true || $FAMILY = */make/* || \
-        $FAMILY = */inicond/* || $FCLENGTH -le $PERIOD_4D || $analincr -gt 0 ]] ; then
-    if [[ $OD_MODE = true || $ERA_MODE = true || $LMACC = true ]] ; then
-      gglist="/060/133${o3pl}${ghgpl}${grgpl}${tracpl}"
-    else
-      gglist=""
-    fi
-
+  if [[ $CLASS = @(od|e4) || $LMAPSOP = true || $FAMILY = */make/* || \
+        $FCLENGTH -le $PERIOD_4D ]] ; then
     cat  > gen_file  << EOF
       verb,
         $MARS_DIRECTIVES
         archive@disp=$MARS_DISP,
+        archive@resol=$RESOL,
         class=$CLASS,
         stream=$STREAM,
+        repres=sh,
         levtype=pressure levels,
         expver=$EXPVER,
-        level=1000/950/925/900/850/800${p76list}/500/400/300/250/200/150/100/70/50/30/
+        level=1000/925/850${p76list}/500/400/300/250/200/150/100/70/50/30/
               20/10${stratlevpl},
-        param=${shlist}${gglist},
+        param=129/130/135/138/155/157,
         pass="runda",
-        type=forecast,$numstr
+        type=forecast,
         date=$datefc,
         time=$timefc,
         step=$fstep
 EOF
 
+    if [[ $CLASS = @(od|e4) || $LMAPSOP = true ]] ; then
+      cat >>gen_file  << EOF
+        verb,
+          param=060/133${o3pl},
+          repres=gg
+EOF
+    fi
   fi
 fi
 
@@ -152,37 +102,18 @@ fi
 # Type = analysis
 #========================================================================
 
-if [[ $FAMILY != */make/*  &&  $FAMILY != */inicond/* ]] ; then
+if [[ $FAMILY != */make/* ]] ; then
   window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
   hour_inc=0
   while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
       hour_inc=$((hour_inc-PERIOD))
   done
 
-  if [[ $OD_MODE = true || $ERA_MODE = true || $LMACC = true ]] ; then
-    gglist="/060/133${o3pl}${ghgpl}${grgpl}${tracpl}"
-  else
-    gglist=""
-  fi
 
   while [[ $hour_inc -lt $window_end_4d ]] ; do
     an_cycle=$( newdate $BASETIME $hour_inc )
     an_date=$( substring $an_cycle 1 8 )
     an_time=$( substring $an_cycle 9 10 )
-    hour_list=$an_time
-
-    hour_inc=$(( hour_inc + PERIOD ))
-    while [[ $hour_inc -lt $window_end_4d ]] ; do
-      an_cycle2=$( newdate $BASETIME $hour_inc )
-      an_date2=$( substring $an_cycle2 1 8 )
-      if [[ $an_date2 -eq $an_date ]] ; then
-        an_time2=$( substring $an_cycle2 9 10 )
-        hour_list=${hour_list}/$an_time2
-        hour_inc=$(( hour_inc + PERIOD ))
-      else
-        break
-      fi
-    done
 
     cat  >> gen_file  << EOF
 *
@@ -191,19 +122,29 @@ if [[ $FAMILY != */make/*  &&  $FAMILY != */inicond/* ]] ; then
       verb,
         $MARS_DIRECTIVES
         archive@disp=$MARS_DISP,
+        archive@resol=$RESOL,
         class=$CLASS,
         expver=$EXPVER,
         stream=$STREAM,
         levtype=pressure levels,
-        level=1000/950/925/900/850/800${p76list}/500/400/300/250/200/150/100/70/50/30/
+        level=1000/925/850${p76list}/500/400/300/250/200/150/100/70/50/30/
               20/10${stratlevpl},
-        param=${shlist}${gglist},
+        param=129/130/135/138/155/157,
         pass="runda",
-        type=analysis,$numstr
+        repres=sh,
+        type=analysis,
         date=$an_date,
-        time=$hour_list,
+        time=$an_time,
         step=00
 EOF
+
+    if [[ $CLASS = @(od|e4) || $LMAPSOP = true ]] ; then
+      cat >>gen_file  << EOF
+        verb,
+          param=060/133${o3pl},
+          repres=gg
+EOF
+    fi
 
     hour_inc=$(( hour_inc + PERIOD ))
   done
@@ -214,40 +155,41 @@ fi
 #========================================================================
 
 if [[ $LAR_4V_EF = true ]] ; then
-  if [[ $ifstype = @(4d|ea)  &&  \
-       ($FAMILY != */make/*  &&  $FAMILY != */inicond/*) ]] ; then
+  if [[ $ifstype = @(4d|ea)  &&  $FAMILY != */make/* ]] ; then
     base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
     date_4v=$( substring $base_4v 1 8 )
     time_4v=$( substring $base_4v 9 10 )
     step_4v=0
 
-    if [[ $OD_MODE = true || $LVAR_ONE_OBS = true ]] ; then
+    if [[ $CLASS = od  ||  $LMAPSOP = true ]] ; then
       half_period=$(( PERIOD /2 ))
       step_slot=$half_period
-      while [[ $step_slot -le $WINDOW_LENGTH_4D ]] ; do
+      while [[ $step_slot -lt $WINDOW_LENGTH_4D ]] ; do
         step_4v=${step_4v}/${step_slot}
         step_slot=$(( step_slot + half_period ))
       done
     fi
   
-    if [[ $OD_MODE = true ]] ; then
-      gglist="/133${o3pl}${ghgpl}"
-    else
-      gglist=""
-    fi
-
     cat  >>gen_file  << EOF
 *
 *    4v
 *
       verb,
-        type=4v,$numstr
-        param=${shlist}${gglist},
+        type=4v,
+        repres=sh,
+        param=129/130/135/138/155/157,
         date=$date_4v,
         time=$time_4v,
         step=$step_4v
 EOF
 
+    if [[ $CLASS = od  ||  $LMAPSOP = true ]] ; then
+      cat  >>gen_file  << EOF
+        verb,
+          repres=gg,
+          param=133${o3pl}
+EOF
+    fi
   fi
 fi
 

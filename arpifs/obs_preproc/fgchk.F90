@@ -50,6 +50,7 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     22-08-06 S Healy Modify the fg error for GPSRO.  
 !     R. El Khatib & NEC 01-Aug-2006 Optimization (initialize a saved ZFGERR
 !       only at first call)
+!     16-08-07 V. Guidard - Add IASI (after A Collard)
 !     09-10-07 T. Montmerle - BgQC for Doppler winds
 !     -------------------------------------------------------------------------
 
@@ -72,7 +73,7 @@ USE YOMDB
 USE YOMDIMO  , ONLY : NMXTCH
 USE YOMTVRAD , ONLY : MXSENSOR,MSENSOR_HIRS,MSENSOR_AMSUA,MSENSOR_AMSUB, &
                     & MSENSOR_MSG,MSENSOR_MSG_HR,MSENSOR_METEOSAT,MSENSOR_AIRS,&
-                    & MSENSOR_MHS
+                    & MSENSOR_MHS,MSENSOR_IASI
 USE YOM_YGFL , ONLY : JPGRG
 
 !     -------------------------------------------------------------------------
@@ -139,6 +140,7 @@ IF(ICDTYP == NGTHRB .AND..NOT.LECMWF) THEN
   ZFGERR(MSENSOR_AIRS,257:1500)   =1.0_JPRB
   ZFGERR(MSENSOR_AIRS,1501:1852)  =1.2_JPRB
   ZFGERR(MSENSOR_AIRS,1853:NMXTCH)=0.9_JPRB
+  ZFGERR(MSENSOR_IASI,1:NMXTCH) = 1.0_JPRB
   ZFGERR(MSENSOR_METEOSAT,1:2)=(/2.0_JPRB,1.0_JPRB /)
   ZFGERR(MSENSOR_MSG_HR,1:8)=(/0.25_JPRB,1.05_JPRB,1.05_JPRB,0.25_JPRB, &
                          &     0.25_JPRB,0.25_JPRB,0.25_JPRB,0.25_JPRB /)
@@ -176,6 +178,8 @@ ZFGE = ROBODY(KBODY,MDBFGE)         ! FIRST GUESS ERROR
 ZFG  = Z - ZDEP                     ! FIRST GUESS VALUE
 IVCO = ROBODY(KBODY,MDBVCO)         ! VERTICAL COORDINATE TYPE
 ZPPP = ROBODY(KBODY,MDBPPP)         ! VERTICAL COORDINATE
+
+IF (ISENSOR == MSENSOR_IASI) ZFOE = 5.0_JPRB
 
 IF(ICDTYP == NGTHRB .AND. .NOT. LECMWF ) THEN
   IF(ZFGERR(ISENSOR,NINT(ZPPP)) /= RMDI) THEN

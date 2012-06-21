@@ -1,0 +1,33 @@
+%manual
+
+Description:  Monitor ERA40 products on intranet
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#============================================================
+# Define scripts
+#============================================================
+
+cat >$TMPDIR/web_monitor <<\_eof_web_monitor
+%include <web_monitor>
+_eof_web_monitor
+
+chmod u+x $TMPDIR/*
+
+#============================================================
+# Web monitor
+#============================================================
+
+MYTASK=`echo $TASK | sed -e 's/web_//'`
+web_monitor $MYTASK || exit
+
+#============================================================
+
+%include <endt.h>

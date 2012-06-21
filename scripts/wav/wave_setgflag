@@ -1,7 +1,6 @@
 wave_setgflag ()
 {
-  #wave_setgflag version:  20100114
-%include <set_traps.h>
+  #wave_setgflag version:  20030610
   set -eu
   set +x
   ########################################################################
@@ -12,7 +11,7 @@ wave_setgflag ()
   #     Purpose     : sets gflag for use in wam_input                    #
   #     -------       from the definition given in $param                #
   #                                                                      #
-  #     Usage       : wave_setgflag $param                               #
+  #     Usage       : wave_getalt $param                                 #
   #     -----                                                            #
   #                                                                      #
   ########################################################################
@@ -20,7 +19,7 @@ wave_setgflag ()
   param=$1
 
   #maximum length of gflag
-  nbgflagmax=43
+  nbgflagmax=36
 
   typeset -i iflg 
   iflg=0
@@ -39,8 +38,6 @@ wave_setgflag ()
       gflag[2]=T
     elif [[ $par -eq 232 ]] ; then
       gflag[3]=T
-    elif [[ $par -eq 249 ]] ; then
-      gflag[5]=T
     elif [[ $par -eq 231 ]] ; then
       gflag[6]=T
     elif [[ $par -eq 233 ]] ; then
@@ -91,21 +88,6 @@ wave_setgflag ()
       gflag[35]=T
     elif [[ $par -eq 254 ]] ; then
       gflag[36]=T
-    elif [[ $par -eq 219 ]] ; then
-      gflag[37]=T
-    elif [[ $par -eq 218 ]] ; then
-      gflag[38]=T
-    elif [[ $par -eq 217 ]] ; then
-      gflag[39]=T
-    elif [[ $par -eq 215 ]] ; then
-      gflag[40]=T
-    elif [[ $par -eq 216 ]] ; then
-      gflag[41]=T
-    elif [[ $par -eq 131 ]] ; then
-      gflag[42]=T
-    elif [[ $par -eq 132 ]] ; then
-      gflag[43]=T
-
   # !! if more gflag also increase nbgflagmax accordingly (see above)
     elif [[ $par -ne 000 ]] ; then
       set -x
@@ -128,5 +110,4 @@ wave_setgflag ()
   #  End of wave_setgflag 
   #
   #======================================================================
-  set -e; trap 0; return 0 ##### reset trap
 }

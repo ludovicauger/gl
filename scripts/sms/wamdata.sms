@@ -1,0 +1,71 @@
+%manual
+NAME
+
+  inidata - initialise wave model
+
+DEPENDS ON
+
+  make 
+
+DESCRIPTION
+
+  Initialise wave model
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 1500
+# QSUB -lt 1500
+# QSUB -lM 700Mb
+# QSUB -lPv 1
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/wave_getalt  <<\_eof_wave_getalt
+%include <wave_getalt>
+_eof_wave_getalt
+
+cat  >$TMPDIR/wave_getsda  <<\_eof_wave_getsda
+%include <wave_getsda>
+_eof_wave_getsda
+
+cat  >$TMPDIR/wave_getsar  <<\_eof_wave_getsar
+%include <wave_getsar>
+_eof_wave_getsar
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Initialisation for wave model
+#========================================================================
+wclass=${INIWDCLASS:=$INICLASS}
+wexpver=${INIWDEXPVER:=$INIEXPVER}
+
+if [[ $INIWAVE = "yes" && $WAMANLEN -le 0 ]] ; then
+  wave_getsda -d $BASETIME -c $INICLASS -x $INIEXPVER -k $wclass -q $wexpver -a $WAMANLEN -f $WAMFCLEN
+else
+  wave_getsda -d $BASETIME -k $wclass -q $wexpver -a $WAMANLEN -f $WAMFCLEN
+fi
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

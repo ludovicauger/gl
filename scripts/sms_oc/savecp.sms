@@ -15,7 +15,7 @@ CONSOLE
 %end
 %include <qsub.h>
 # QSUB -lt 1000
-
+# QSUB -lM 200Mb
 %include <step1.h>
 
 %include <config.h>

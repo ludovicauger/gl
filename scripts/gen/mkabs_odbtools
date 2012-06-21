@@ -1,5 +1,5 @@
 :
-#mkabs_odbtools        version:  20100624
+#mkabs_odbtools        version:  20040401
 set  -euxv
 
 #=======================================================================
@@ -21,20 +21,22 @@ set  +v
 
 CHECK_DIR $LOGS
 
-dblibs="-lCCMA -lECMA"
-create_odbglue CCMA ECMA
+if [[ $MKCMARPL = false ]] ; then
+  dblibs="-lCCMA -lECMA -lECMASCR"
+  create_odbglue CCMA ECMA ECMASCR
+else
+  dblibs="-lCCMA -lECMA"
+  create_odbglue CCMA ECMA
+fi
 odbglue=_odb_glue.o
-
-XLDUM="xldummy.o abor1.o"
 
 #-- Create odbtools-executable (covers to_odb, to_ecma & shuffle executables)
 
-ar -xv $LIBS/libodbmain.a Odbtools.o Mrfscopy.o $XLDUM Adjust_seqnos.o Revert_seqnos.o \
-                          Create_odb.o Adjust_distribid.o Fc_sens_obs.o Fc_sens_grid.o
+ar -xv $LIBS/libodbmain.a Odbtools.o Mrfscopy.o xldummy.o
 
-if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
 
-  if [[ $ARCH = ibm_power* ]] ; then
+  if [[ $ARCH = ibm_power4 ]] ; then
     LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
   else
     LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
@@ -42,46 +44,16 @@ if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
 
   $LD $LDRFLG -o ${BINS}/odbtools.x Odbtools.o $odbglue \
       -L$LIBS -lodbport -lodb $dblibs \
-              -lifs -lifs -lifsaux -lodb -lifsaux \
-              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
+              -lifs -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
+              -lec -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
       -bloadmap:${LOGS}/load.map.odbtools \
       -bmap:${LOGS}/load.map.odbtools || exit 1
 
-  $LD $LDRFLG -o ${BINS}/adjust_seqnos.x Adjust_seqnos.o $odbglue \
-      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
-              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.adjust_seqnos \
-      -bmap:${LOGS}/load.map.adjust_seqnos || exit 1
-
-  $LD $LDRFLG -o ${BINS}/revert_seqnos.x Revert_seqnos.o $odbglue \
-      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
-              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.revert_seqnos \
-      -bmap:${LOGS}/load.map.revert_seqnos || exit 1
-
-  $LD $LDRFLG -o ${BINS}/fc_sens_obs.x Fc_sens_obs.o $odbglue \
-      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
-              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.fc_sens_obs \
-      -bmap:${LOGS}/load.map.fc_sens_obs || exit 1
-
-  $LD $LDRFLG -o ${BINS}/fc_sens_grid.x Fc_sens_grid.o $odbglue \
-      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
-              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.fc_sens_grid \
-      -bmap:${LOGS}/load.map.fc_sens_grid || exit 1
-
-  $LD $LDRFLG -o ${BINS}/create_odb.x Create_odb.o $odbglue \
-      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
-              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.create_odb \
-      -bmap:${LOGS}/load.map.create_odb || exit 1
-
-  $LD $LDRFLG -o ${BINS}/adjust_distribid.x Adjust_distribid.o $odbglue \
-      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
-              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.adjust_distribid \
-      -bmap:${LOGS}/load.map.adjust_distribid || exit 1
+  $LD $LDRFLG -o ${BINS}/mrfs2disk Mrfscopy.o \
+      -L$LIBS -lodb -lifs -lifsaux -lodbdummy \
+              -lec -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.mrfs2disk \
+      -bmap:${LOGS}/load.map.mrfs2disk || exit 1
 
 else
   echo "invalid architecture $ARCH"
@@ -92,12 +64,6 @@ fi
 
 cat ${LOGS}/load.map.odbtools
 cat ${LOGS}/load.map.mrfs2disk
-cat ${LOGS}/load.map.adjust_seqnos
-cat ${LOGS}/load.map.revert_seqnos
-cat ${LOGS}/load.map.fc_sens_obs
-cat ${LOGS}/load.map.fc_sens_grid
-cat ${LOGS}/load.map.create_odb
-cat ${LOGS}/load.map.adjust_distribid
 
 for x in to_odb to_ecma shuffle
 do
@@ -108,7 +74,7 @@ done
 # Other tools line ioassign, dd2ddl, ... (C main programs)
 #=======================================================================
 
-odbutils="hcat qtar numproducts conv_le2be dd2ddl ioassign pcma_main dcagen"
+odbutils="hcat qtar numproducts conv_le2be dd2ddl ioassign mr2d_create mr2d_split pcma_main dcagen"
 objs=$(echo $odbutils | perl -pe 's/(\w+)/$1.o/g;')
 
 ar -xv $LIBS/libodbmain.a $objs
@@ -126,7 +92,7 @@ do
     aout=$t
   fi
 
-  $LDCC -o $BINS/$aout $t.o $XLDUM -L$LIBS -lodb -lifsaux $LIBHPM -lodbdummy -lm \
+  $LDCC -o $BINS/$aout $t.o xldummy.o -L$LIBS -lodb -lifsaux $LIBHPM -lodbdummy -lm \
         -bloadmap:${LOGS}/load.map.$t \
         -bmap:${LOGS}/load.map.$t || exit 1
 
@@ -139,5 +105,30 @@ done
 
 (cd $BINS ; pwd ; ls -ltr)
 
-exit
+#=======================================================================
+#  Specific for ERA40 project only (serial executables)
+#=======================================================================
 
+if [[ $OBPATH = era40 ]] ; then
+  if [[ $ARCH = $SCHOST ]] ; then 
+    objs="Sourcelist.o"
+  else
+    objs="Fetchdupl.o Excludebufr.o Sourcelist.o"
+  fi
+
+  ar -xv $LIBS/libodbmain.a $objs
+
+  for o in $objs ; do
+    obj=$(basename $o .o)
+    $LD $LDRFLG -o ${BINS}/$obj.x $o \
+        -L$LIBS -lodbport -lodb $dblibs \
+                -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
+                -lec -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
+        -bloadmap:${LOGS}/load.map.odbtools.$o \
+        -bmap:${LOGS}/load.map.odbtools.$o || exit 1
+  done
+fi
+
+ls  -lat
+
+exit

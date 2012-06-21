@@ -74,6 +74,7 @@
 !       12/10/2006   rectification pour cobel (inversion)
 !       26/01/2007 rajout champs arome ( flux,refectivite,eau nuage..)
 !       06/08/2007 rajout champ mocage ( dust  sec humide)
+!       30/01/2008 rajout grele stress (AROME test numero Modele),Humidite (niveau modele)
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -427,6 +428,9 @@
 	  ELSEIF(CDSUFF.EQ.'TENS.TURB.ZO') THEN
 !				tension TURB ZONAL regroupement
                  KSEC1(6)=9999130
+                 IF(KSEC1(3).EQ.204.OR.KSEC1(3).EQ.209.OR.
+     &              KSEC1(3).EQ.210.OR.KSEC1(3).EQ.213) KSEC1(6)=130
+!                              pas de regroupement pour AROME
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -443,6 +447,9 @@
 	  ELSEIF(CDSUFF.EQ.'TENS.TURB.ME') THEN
 !				tension TURB MERIDIEN regroupement
                  KSEC1(6)=9999131
+                 IF(KSEC1(3).EQ.204.OR.KSEC1(3).EQ.209.OR.
+     &              KSEC1(3).EQ.210.OR.KSEC1(3).EQ.213) KSEC1(6)=131
+!                              pas de regroupement pour AROME
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -1078,6 +1085,11 @@
                KSEC1(6)=93
                KSEC1(1)=159
                KFCC=12
+          ELSEIF(CDSUFF.EQ.'HAIL') THEN
+!         grele
+               KSEC1(6)=100
+               KSEC1(1)=159
+               KFCC=12
 	  ELSE
 !      			Autres
 	  KSEC1(6)=-999
@@ -1343,6 +1355,11 @@
                KSEC1(6)=93
                KSEC1(1)=159
                KFCC=12
+          ELSEIF(CDSUFF.EQ.'HAIL') THEN
+!         grele
+               KSEC1(6)=100
+               KSEC1(1)=159
+               KFCC=12
 	  ELSE          	  
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -1539,7 +1556,7 @@
 !				  Humidite specifique
            KSEC1(6)=51
            KFCC=12
-          ELSEIF(CDSUFF.EQ.'HUMI_RELAT') THEN
+          ELSEIF(CDSUFF.EQ.'HUMI_RELATIV') THEN
 !			humidite relative
           KSEC1(6)=52
           KFCC=12
@@ -1729,6 +1746,11 @@
                KSEC1(6)=38
                KSEC1(1)=159
                KFCC=16
+          ELSEIF(CDSUFF.EQ.'HAIL') THEN
+!         grele
+               KSEC1(6)=100
+               KSEC1(1)=159
+               KFCC=12
           ELSE
 !        Autres champs non referencee
          WRITE(*,*)' Champs sans reference grib ', CDNOMA

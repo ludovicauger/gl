@@ -7,8 +7,8 @@ Model levels
 %include <qsub.h>
 # QSUB -lT 320
 # QSUB -lt 300
+# QSUB -lM 200Mb
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
 
 %include <step1.h>
 

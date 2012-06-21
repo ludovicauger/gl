@@ -914,7 +914,9 @@ if (inlv > 0) then
     if (iotp == NSCATT) then
       do jw=1,inlv
         iwagon=iwagon+1
+!x	if ((ZDATAWAG(jw0+jw,1) == NVNUMB(61)).or.(ZDATAWAG(jw0+jw,1) == NVNUMB(62))) then
           SATBODY(iwagon,MDBSCRES)  = ZDATAWAG(jw0+jw, 3)  ! invresid@scatt_body
+!x        elseif (ZDATAWAG(jw0+jw,1) == NVNUMB(53)) then
           SATBODY(iwagon,MDB_MPC_AT_SCATT_BODY) = ZDATAWAG(jw0+jw,4)  ! mpc@scatt_body
           SATBODY(iwagon,MDBSCBAA)  = ZDATAWAG(jw0+jw,5)  ! azimuth@scatt_body
           SATBODY(iwagon,MDBSCBIA)  = ZDATAWAG(jw0+jw,6)  ! incidence@scatt_body
@@ -922,10 +924,12 @@ if (inlv > 0) then
           SATBODY(iwagon,MDBSCKPQ)  = ZDATAWAG(jw0+jw,8)  ! kp_qf@scatt_body
           SATBODY(iwagon,MDBSCS0Q)  = ZDATAWAG(jw0+jw,9)  ! sigma0_qf@scatt_body
           SATBODY(iwagon,MDBSCLFR)  = ZDATAWAG(jw0+jw,10)  ! land_fraction@scatt_body
+!x        elseif (ZDATAWAG(jw0+jw,1) == NVNUMB(89)) then
           SATBODY(iwagon,MDBSCSMS)  = ZDATAWAG(jw0+jw,11)  ! soilmoist_sd@scatt_body
   !       SATBODY(iwagon,MDBSCSM)   = ZDATAWAG(jw0+jw,??)  ! sigma0_sm@scatt_body (dB)
           SATBODY(iwagon,MDBSCSMC)  = ZDATAWAG(jw0+jw,12)  ! soilmoist_cf@scatt_body
           SATBODY(iwagon,MDBSCSMP)  = ZDATAWAG(jw0+jw,13)  ! soilmoist_pf@scatt_body        
+!x        endif
       enddo
     endif
     jw0=jw0+inlv
@@ -1123,7 +1127,7 @@ boucle_obs : do j=1,ITNBOPO(kpool)
          & (log(zpress)-zlogp(inivo+1))*ECTERO(iotp,istp,iovnm,inivo) )  
       endif
 ! DOPPLER WIND
-    elseif ((iotp == NRADAR).and.(iovnm == NVNUMB(93))) then
+    elseif ((iotp == NRADAR).and.(iovnm == NVNUMB(91))) then
       ROBODY(iwagon,MDBOER) = 2._JPRB/250000._JPRB*ZDATAWAG(iwagon,4) + 1._JPRB
 ! RADAR RETRIEVAL RELATIVE HUMIDITY
     elseif ((iotp == NRADAR).and.(iovnm == NVNUMB(5))) then

@@ -1,5 +1,5 @@
 :
-#run_fp         version:  20060919
+#run_fp         version:  20000503
 #=============================================
 #     Script run_fp  
 #     -------------  
@@ -14,26 +14,25 @@ date
 
 cat fort.4
 
-get_exe -f ifsMASTER
-run_parallel ifsMASTER -v ecmwf -e $EXPVER -t1. -ft0 -aeul \
+run_parallel ${BINS}/ifsMASTER -v ecmwf -e $EXPVER -t1. -ft0 -aeul \
                         2>stderr.lst >stdo.lst || \
   {
   cat NODE.001_01 || true
   cat stdo.lst || true
   cat stderr.lst || true
   cat ifs.stat || true
-  ls -al || true
-  ls -al $WDIR || true
-  /bin/rm stdo.lst stderr.lst ifs.stat NODE.001_01 fort.* ncf927 core || true
+  ls -al
+  ls -al $WDIR
+  /bin/rm stdo.lst stderr.lst ifs.stat ifs.disp NODE.001_01 fort.* ncf927 core || true
   exit 1
   }
   cat NODE.001_01 || true
   cat stdo.lst || true
   cat stderr.lst || true
   cat ifs.stat || true
-  ls -al || true
-  ls -al $WDIR || true
-  /bin/rm stdo.lst stderr.lst ifs.stat NODE.001_01 fort.* ncf927 core || true
+  ls -al
+  ls -al $WDIR
+  /bin/rm stdo.lst stderr.lst ifs.stat ifs.disp NODE.001_01 fort.* ncf927 core || true
 
 set -xv
 #=============================================
@@ -43,4 +42,4 @@ set -xv
 #=============================================
 set +v
 pwd
-ls -al || true
+ls -al

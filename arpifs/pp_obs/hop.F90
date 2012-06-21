@@ -113,6 +113,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !     R. El Khatib & NEC 01-Aug-2006 Vectorization
 !     D. Tan          07/03/02 : Add HLoS wind, azimuth retrieved from Aux(1)@body
 !     P. Poli         07/03/07 : Extra outputs for GPSRO obs operator at MF
+!     V. Guidard      07/08/16 : Modify Call RADTR (after A. Collard)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -386,7 +387,7 @@ ENDDO
 !      -------------------------------------------------
 !*          0.0  inicialization of new fields for radar
 !                should be removed when new GOMS are ready: removed now
-!
+
 !ZCSWF5(:,:)=0.0_JPRB
 !ZCGWF5(:,:)=0.0_JPRB
 !      -------------------------------------------------
@@ -1027,7 +1028,9 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
         DO JOBS = 1,ILEN
           IF (JNLV>ICOUNT(JOBS)) CYCLE
           IBODY = MLNKH2B(JOBS) + (IPNLV(JOBS,JNLV)-1)
+          IF (ROBODY(IBODY,MDBTORB) == RMDI) THEN
           ROBODY(IBODY,MDBTORB) = ZXPPB(JOBS,JNLV,1)
+          END IF
         ENDDO
       ENDDO
       DEALLOCATE(ZXPPB, ZOMF)

@@ -1,16 +1,16 @@
 MODULE YOMVARBC
 !-----------------------------------------------------------------------
 !   YOMVARBC - Module for variational bias correction
-!
+
 !   Purpose. 
 !   --------
 !   Define data structures and parameters to support
 !   variational bias correction
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
@@ -53,7 +53,7 @@ END TYPE type_varbc
 
 TYPE(type_varbc), ALLOCATABLE :: YVARBC(:)
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 100000 ! maximum number of bias groups
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 10000 ! maximum number of bias groups
 INTEGER(KIND=JPIM), PARAMETER :: NBINS = 200  ! maximum number of bins for histograms
 REAL(KIND=JPRB)   , PARAMETER :: AOMF  = 10.  ! maximum absolute value for FG departure 
 REAL(KIND=JPRB)               :: ZBIN  = 2*AOMF / NBINS

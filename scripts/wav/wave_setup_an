@@ -1,5 +1,5 @@
 :
-#wave_setup_an    version:  20100525
+#wave_setup_an    version:  20040818
 set -exuv
 ########################################################################
 #                                                                      #
@@ -7,7 +7,7 @@ set -exuv
 #     -------------------                                              #
 #                                                                      #
 #     Purpose     : Setup of the wave model grid and input files       #
-#     -------       for forecast runs in an or mc family.              #
+#     -------       for forecast runs in an or mc family.
 #                                                                      #
 #     Usage       : wave_setup_an                                      #
 #     -----                                                            #
@@ -20,141 +20,96 @@ set -exuv
 #  JEAN BIDLOT       ECMWF            MAY  1997                        #
 #  JEAN BIDLOT       ECMWF            NOV  1997                        #
 #  JEAN BIDLOT       ECMWF            JUL  1999                        #
-#  JEAN BIDLOT       ECMWF            MARCH 2000: merge wave_setup and #
-#                                                       wave_setup_an  #
+#  JEAN BIDLOT       ECMWF            MARCH 2000: merge wave_setup and
+#                                                       wave_setup_an
 ########################################################################
 set +v
 pwd
-
-%include <wave_find_stream>
-typeset -fx wave_find_stream
-
-%include <wave_setgflag>
-typeset -fx wave_setgflag
-
-
-%include <wave_set_tstep>
-typeset -fx wave_set_tstep
-
 
 #======================================================================
 #   1.  Define control variables (some are used in the input namelist)
 #======================================================================
 
-# variable controlling the introduction of the new levtype for the waves 
-wamnewlvtp=${WAMNEWLVTP:=false}
-EPSMEMBER=${EPSMEMBER:=0}
-
-# change in BASETIME for vareps configuration
-export EPSINISTEP_PREVIOUS=${EPSINISTEP_PREVIOUS:-%EPSINISTEP_PREVIOUS:0%}
-
-actual_basetime=$(newdate $BASETIME $EPSINISTEP_PREVIOUS)
-
-#Ensemble data assimilation parameters
-ENDANENS=${ENDANENS:=0}
-member=%MEMBER:0%
-endamembers=$(( ENDANENS + 1 ))
-
 period=${PERIOD:=6}
-begindate=${actual_basetime}0000
+begindate=${BASETIME}00
 
 if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]] ; then
-  if [[ $WINDOW_OFFSET_4D -gt $PERIOD ]] ; then
-    hinc=$(( PERIOD_4D - WINDOW_OFFSET_4D ))
-  else
-     hinc=$(( PERIOD - WINDOW_OFFSET_4D ))
-  fi
-  cdater=$(newdate $actual_basetime $hinc )
-  cdater=${cdater}0000
+  cdater=$(newdate $BASETIME $WINDOW_OFFSET_4D )
+  cdater=${cdater}00
   cdates=$cdater
 
-  if [[ $FCLENGTH -gt 6 && $OD_MODE = true ]] ; then
-    cdates=$(newdate $actual_basetime 120)
-    cdates=${cdates}0000
+  if [[ $FCLENGTH -gt 6 && $CLASS = od ]] ; then
+    cdates=$(newdate $BASETIME 120)
+    cdates=${cdates}00
   fi
-  enddate=${actual_basetime}0000
+  enddate=${BASETIME}00
 else
-  enddate=$(newdate $actual_basetime $period)
-  enddate=${enddate}0000
+  enddate=$(newdate $BASETIME $period)
+  enddate=${enddate}00
   cdater=$enddate
   cdates=$cdater
 fi
 
-rm -f wam_namelist wam_grid_tables wam_subgrid_*
-rm -f sfcwindin cdwavein uwavein specwavein 
+rm -f fort.26 fort.29 fort.31
+rm -f sfctempin sfcwindin cdwavein uwavein specwavein 
 
 #======================================================================
 #
-#   3.  Create input namelist file for coupled run.
+#   2.  Get sstdata file.
 #
 #======================================================================
 
-# get the wave model stream and the grib table number
-run_stream=${OC_STREAM:=${STREAM:=da}}
-wave_find_stream $run_stream
-if [[ $wamnewlvtp = true ]] ; then
-  wamstream=$run_stream
-else
-  wamstream=$wamstream
-fi
-nlocgrb=$nlocgrb
+ln -sf ${ADIR}/SSTDATA${BASETIME} sfctempin 
+
+#======================================================================
+#
+#   3.  Create WAMINPUT file for coupled run.
+#
+#======================================================================
+%include <wave_setgflag>
+typeset -fx wave_setgflag
 
 xidw=$EXPVER
 iassi=0
+idelpro=900
+idelt=900
+idelwi=$idelpro
+idelwo=$idelpro
 cdatef=$begindate
+ppfreq=$PERIOD
 lwcou=T
 idelres=6
-clotsu=H
-
-ppfreq=$PPFRQ
-if [[ $FSFAMILY = @("/mc"|"/refc"|"/assim") ]] ; then
+if [[ $FSFAMILY = "/mc" ]] ; then
   # get ensemble parameters
   typeset -Z3 nensfnb=$EPSMEMBER
   typeset -Z3 ntotens=$EPSMEMBERS
 # In mc don't produce wave spectra
   irest=0
-# VAREPS - Force this to 1 only to save all fields to start model B or C
-  epsnlegs=${EPSNLEGS:=0}
-  epsleg=%EPSLEG:0%
-  epstype=%EPSTYPE:unset%
-#####  if [[ $epsnlegs -gt 1  && $epsleg -lt $epsnlegs ]] ; then
-  if [[ $epsnlegs -gt 1 && $epstype != "cv"  ]] ; then
-    irest=1
-    cdater=$(newdate $actual_basetime $EPSINISTEP)
-    cdater=${cdater}"0000"
-    cdates="00000000000000"
-  fi
 elif [[ $STREAM = @(MAED|MAWV) ]] ; then
   typeset -Z3 nensfnb=0
   typeset -Z3 ntotens=0
   # if multi-analysis do not produce wave spectra
   irest=0
-elif [[ $STREAM = ENDA ]] ; then
-  # get ensemble parameters
-  typeset -Z3 nensfnb=$member
-  typeset -Z3 ntotens=$endamembers
-  irest=1
 else
   typeset -Z3 nensfnb=0
   typeset -Z3 ntotens=0
   irest=1
 fi
 
-if [[ $nlocgrb = 18 ]] ; then
+manncep=0
+manmfr=0
+mandwd=0
+manukm=0
+inimacons=0
+nlocgrb=1
+if [[ "$STREAM" = "MAED" || "$STREAM" = "MAWV" ]] ; then
   manncep=$MANNCEP
   manmfr=$MANMFR
   mandwd=$MANDWD
   manukm=$MANUKM
   inimacons=$INIMACONS
-else
-  manncep=0
-  manmfr=0
-  mandwd=0
-  manukm=0
-  inimacons=0
+  nlocgrb=18
 fi
-
-irefdate=${HC_REFDATE:=0}
 lfdbioout=T
 itest=0
 lnocdin=F
@@ -183,134 +138,72 @@ nmetnb=-1
 lgust=T
 laden=T
 
-llwswave=F
-llwdwave=F
-
-llsource=T
-
-lnsestart=F
-
 # number of chunks for the grid point index or number of threads if openMP
 nwam_blks=32
 
 # model decomposition
 ll1d=F
 
-# flag to use IFS grib header information (in coupled runs)
-# VAREPS will use that flag
-epsinistep=${EPSINISTEP:=0}
-if [ $epsinistep != 0 ] ; then
-  lgrhdifs=T
-else
-  lgrhdifs=F
-fi
 
-# new levtype flag
-if [[ $wamnewlvtp = true ]] ; then
-  lnewlvtp=T
-else
-  lnewlvtp=F
-fi
-
-lecurr=${LECURR:=false}
-
-wave_set_tstep $WAMRESOL $lecurr
-
-laqua=${LAQUA:=false}
-if [[ $laqua = true ]] ; then
-# aqua planet is deep water
+if [[ $WAMRESOL = global36 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global50 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global100 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global150 ]] ; then
   ishallow=1
+elif [[ $WAMRESOL = global300 ]] ; then
+  ishallow=1
+elif [[ $WAMRESOL = global511 ]] ; then
+  ishallow=0
+else
+    print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+    print - "$0: ERROR -  EXIT"
+    exit 1
 fi
-
-ishallow=$ishallow
-idelpro=$idelpro
-idelt=$idelt
-licerun=$licerun
-irefra=$irefra
-
-cdatecura=$begindate
-idelcur=0
-
-idelwi=$idelpro
-idelwo=$idelpro
 
 cfdbsf=$FDB_ROOT
 cfdb2dsp=$FDB_ROOT
 
-lfdb=T
-fflag[17]=F,
-pflag[1]=F,
-pflag[3]=F,
-pflag[6]=F,
-pflag[7]=F,
-pflag[8]=F,
-pflag[10]=F,
-pflag[25]=F,
-swampwind=18.45
-swampwind2=0.
-dtnewwind=0.
-lturn90=F
-
-namelist_file=wam_namelist_coupled_${nensfnb}
-cat > ${WDIR}/${namelist_file} <<EOF
+cat > ${ADIR}/WAMINPUT_CPLD_${nensfnb} <<EOF
 %include <wam_input>
 EOF
 
-if [[ $FCLENGTH -gt $PERIOD_4D && $OD_MODE = true ]] ; then
-
-  if [[ %EPSLEG:1% = 1 ]] ; then
-    step_by=3
-  else	
-    step_by=6
-  fi
-
-  if [[ $EPSMEMBER != 0 && $FSFAMILY = @("/mc"|"/assim"|"/refc") ]] ; then
-    lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
-    outdate=$( newdate  $actual_basetime  +$step_by )
+if [[ $FCLENGTH -gt $PERIOD_4D && $CLASS = od ]] ; then
+  if [[ $EPSMEMBER != 0 && $FSFAMILY = @("/mc"|"/assim") ]] ; then
+    lastdate=$( newdate  $BASETIME  +$FCLENGTH )
+    outdate=$( newdate  $BASETIME  +6 )
     until  [[ $outdate -gt $lastdate ]] ; do
-      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
-      outdate=$( newdate  $outdate  +$step_by )
-    done
-  elif [[ $EPSMEMBER = 0 && $FSFAMILY = @("/mc"|"/assim") ]] ; then
-    lastdate=$( newdate  $actual_basetime  +144 ) ; # 3HPP up to step 144
-    outdate=$( newdate  $actual_basetime  +$step_by )
-    until  [[ $outdate -gt $lastdate ]] ; do
-      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
-      outdate=$( newdate  $outdate  +$step_by )
-    done
-
-    lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
-    outdate=$( newdate  $actual_basetime  +150 )
-    until  [[ $outdate -gt $lastdate ]] ; do
-      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
       outdate=$( newdate  $outdate  +6 )
     done
   elif [[ $STREAM = SCDA ]] ; then
-    lastdate=$( newdate  $actual_basetime  +144 )
-    outdate=$( newdate  $actual_basetime  +3 )
+    lastdate=$( newdate  $BASETIME  +102 )
+    outdate=$( newdate  $BASETIME  +3 )
     until  [[ $outdate -gt $lastdate ]] ; do
-      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
       outdate=$( newdate  $outdate  +3 )
     done
 
-    lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
-    outdate=$( newdate  $actual_basetime  +150 )
+    lastdate=$( newdate  $BASETIME  +$FCLENGTH )
+    outdate=$( newdate  $BASETIME  +108 )
     until  [[ $outdate -gt $lastdate ]] ; do
-      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
       outdate=$( newdate  $outdate  +6 )
     done
   else
-    lastdate=$( newdate  $actual_basetime  +144 )
-    outdate=$( newdate  $actual_basetime  +3 )
+    lastdate=$( newdate  $BASETIME  +72 )
+    outdate=$( newdate  $BASETIME  +3 )
     until  [[ $outdate -gt $lastdate ]] ; do
-      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
       outdate=$( newdate  $outdate  +3 )
     done
 
-    lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
-    outdate=$( newdate  $actual_basetime  +150 )
+    lastdate=$( newdate  $BASETIME  +$FCLENGTH )
+    outdate=$( newdate  $BASETIME  +78 )
     until  [[ $outdate -gt $lastdate ]] ; do
-      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
       outdate=$( newdate  $outdate  +6 )
     done
   fi
@@ -318,37 +211,34 @@ if [[ $FCLENGTH -gt $PERIOD_4D && $OD_MODE = true ]] ; then
 else
   # output time list for integrated parameters
   # first at cdater 
-  echo '&NAOT CLOUT="'${cdater}'" /' >> ${WDIR}/${namelist_file}
+  echo '&NAOT CLOUT="'${cdater}'" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
   # then every ppfreq hrs until the end of forecast
-  lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
-  outdate=$( newdate  $actual_basetime  +$ppfreq )
+  lastdate=$( newdate  $BASETIME  +$FCLENGTH )
+  outdate=$( newdate  $BASETIME  +$ppfreq )
   until  [[ $outdate -gt $lastdate ]] ; do
-    echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+    echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
     outdate=$( newdate  $outdate  +$ppfreq )
   done
 fi
 #
 # output time list for wave spectra
 # at cdater
-echo '&NAOS CLSOUT="'${cdater}'" /' >> ${WDIR}/${namelist_file}
-
+echo '&NAOS CLSOUT="'${cdater}'" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
 # for operational forecasts until t+120 by step of 6
-if [[ $FSFAMILY != @("/mc"|"/assim") ]] ; then
-  if [[ $FCLENGTH -gt 6 && $OD_MODE = true ]] ; then
-    lastdate=$( newdate  $actual_basetime  +120 )
-    outdate=$( newdate  $actual_basetime  +6 )
-    until  [[ $outdate -gt lastdate ]]
-    do
-      echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
-      outdate=$( newdate  $outdate +6 )
-    done
-  fi
+if [[ $FCLENGTH -gt 6 && $CLASS = od ]] ; then
+  lastdate=$( newdate  $BASETIME  +120 )
+  outdate=$( newdate  $BASETIME  +6 )
+  until  [[ $outdate -gt lastdate ]]
+  do
+    echo '&NAOS CLSOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+    outdate=$( newdate  $outdate +6 )
+  done
 fi
 
-chmod g+w ${WDIR}/${namelist_file}
-chgrp ifs ${WDIR}/${namelist_file}
+chmod g+w ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
+chgrp ifs ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
 
-ln -s  ${WDIR}/${namelist_file} wam_namelist
+ln -s  ${ADIR}/WAMINPUT_CPLD_${nensfnb} fort.26
 
 
 #======================================================================
@@ -357,18 +247,15 @@ ln -s  ${WDIR}/${namelist_file} wam_namelist
 #
 #======================================================================
 
-ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables
+ln -s $DATA/$WAMRESOL/gridglou fort.29
 
 #======================================================================
 #
-#  5.  General sub grid information
+#  6.  Common UBUF.
 #
 #======================================================================
 
-for ip in 0 1 2
-do
-  ln -s $DATA/$WAMRESOL/wam_subgrid_${ip}_${WAMNFRE}_${WAMNANG} wam_subgrid_${ip} 
-done
+ln -s $DATA/$WAMRESOL/ubufglou fort.31
 
 #======================================================================
 #
@@ -376,16 +263,12 @@ done
 #
 #======================================================================
 
-for file in sfcwindin cdwavein specwavein
-do
-  rm -f $file
-  ln -s ${WDIR}/wam_${file} ${file}
-done
-file=uwavein
-rm -f $file
-if [[ -r $WDIR/wam_${file} ]] ; then
-  ln -s ${WDIR}/wam_${file} ${file}
+ln -s ${WDIR}/SGS${BASETIME} specwavein
+ln -s $ADIR/CD${BASETIME} cdwavein
+if [[ -r $ADIR/UWAVE${BASETIME} ]] ; then
+  ln -s $ADIR/UWAVE${BASETIME} uwavein
 fi
+ln -s $ADIR/WIND${BASETIME} sfcwindin
 
 #======================================================================
 #

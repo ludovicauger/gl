@@ -93,24 +93,8 @@ ifndef MKDEPEND
   MKDEPEND := false
 endif
 
-ifndef MKDEPENDBINPATHROOT
-  MKDEPENDBINPATHROOT := $(TMP)/$(PROJECT)/bin
-endif
-
 ifndef MKDEPENDBINPATH
-  MKDEPENDBINPATH := $(MKDEPENDBINPATHROOT)/$(TASK)
-endif
-
-ifndef DO_FORWARD_DEPEND
-  DO_FORWARD_DEPEND := true
-endif
-
-ifndef FOR_SCM
-  FOR_SCM := 0
-endif
-
-ifndef ALLSRCFILE
-  ALLSRCFILE := $(TMP)/allsrc.info
+  MKDEPENDBINPATH := $(TMP)/$(PROJECT)/bin/$(TASK)
 endif
 
 # --------------------------------------------------------------------
@@ -121,6 +105,7 @@ TASK     := $(PROJECT)
 TASKLIST := $(PROJECT)
 SUBTASK  := $(TASK)
 
+SHELL    := /bin/ksh
 PWD      := $(shell pwd)
 CURRENT_DIR := $(shell basename $(PWD))
 COMPILE_TIME :=$(shell date| tr ' ' '_')
@@ -175,18 +160,11 @@ YACCLEX  := no
 YACCLEX_LIBS := -ll -ly -lm
 
 ODB_FILTER := no
-ODBSQL 	    := $(shell \whence odb98.x || echo "/bin/echo")
-# ECMWF
-ODBSQLCPPFLAGS := -UCANARI -DECMWF
-#ODBSQLCPPFLAGS := -UCANARI
-# and in MeteoFrance (probably) :
-#ODBSQLCPPFLAGS := -DCANARI -UECMWF
-ODBSQLFLAGS := -V -O3 -C $(ODBSQLCPPFLAGS)
+ODBSQL 	    := $(shell \whence odb98.x || echo "odb98.x")
+ODBSQLFLAGS := -V -O3 -C
 ODBASE      := $(TASK)
 ODB_COMPILE_DDL := $(ODBSQL) $(ODBSQLFLAGS) -c -I . -l $(ODBASE)
-# -S -s removed, since *_Sstatic.c is created only once
-#ODB_COMPILE_SQL := $(ODB_COMPILE_DDL) -i -w -S -s 
-ODB_COMPILE_SQL := $(ODB_COMPILE_DDL) -i -w
+ODB_COMPILE_SQL := $(ODB_COMPILE_DDL) -i -w -S -s
 
 CC_COMPILE = $(CC) $(CCFLAGS) $(INCDEPC) $(CPPCLAGS) $(CCPPDEFPROJ)
 
@@ -228,10 +206,7 @@ ifndef MKTOPLOC
   MKTOPLOC := $(MKROOT)/Makefile.root.$(TASK)
 endif
 
-ifdef PROJECT
-  include $(MKTOPLOC)
-endif
-
+include $(MKTOPLOC)
 -include Makefile.$(MKLOC)
 -include Makefile.$(MKLOC).$(BUILDARCH)
 -include Makefile.$(MKLOC).src.$(TASK)
@@ -262,16 +237,12 @@ MKTARC := $(TAR) $(TARFLAGSC) $(LIB)
 MKLIBU := $(AR) $(ARFLAGSU) $(LIBA)
 MKLIBC := $(AR) $(ARFLAGSC) $(LIBA)
 
-ifndef ALLPROJECTS
-  ALLPROJECTS := $(shell cd $(CCRD) ; ls */Makefile 2>/dev/null | cut -f1 -d"/" )
-endif
-
 # --------------------------------------------------------------------
 # --- Set subdirs
 # --------------------------------------------------------------------
 
 ifndef SUBDIRS
-  SUBDIRS  := $(shell \ls -p | grep -v Makefile 2>/dev/null | sed -n -e 's/bin\///p' -e 's/\///p' -e 's/\@//p' )
+  SUBDIRS  := $(shell \ls -p 2>/dev/null | sed -n -e 's/bin\///p' -e 's/\///p' -e 's/\@//p' )
 endif
 
 # --------------------------------------------------------------------
@@ -296,13 +267,7 @@ endif
 
 # pre-compiled modules, cycle + project are added from makefile.root
 # . path is included because of re-make of .h includes
-ifeq ($(FOR_SCM),1)
-  CCPATHSCM := $(CCRD)/scmec
-  SCMVPATH  := $(CCPATHSCM)/module $(CCPATHSCM)/dummy $(CCPATHSCM)/include
-  VPATH := . $(SCMVPATH) $(VPATH) $(ADDVPATH) $(PRECOMVPATH)
-else
-  VPATH := . $(VPATH) $(ADDVPATH) $(PRECOMVPATH)
-endif
+VPATH := . $(VPATH) $(ADDVPATH) $(PRECOMVPATH)
 
 # --------------------------------------------------------------------
 # --- Create sources and objects lists
@@ -322,8 +287,8 @@ SRC := $(filter-out $(CCEXCLUDE_FILES), $(SRC))
 ALLSRC := $(filter-out $(CCEXCLUDE_FILES), $(ALLSRC))
 
 ifeq ($(ODB_FILTER),yes)
-  SRC    := $(shell $(MKROOT)/odb_filter.ksh "$(ODBASE)" s "$(ODBSQLCPPFLAGS)" $(SRC))
-  ALLSRC := $(shell $(MKROOT)/odb_filter.ksh "$(ODBASE)" s "$(ODBSQLCPPFLAGS)" $(ALLSRC))
+  SRC    := $(shell $(MKROOT)/odb_filter.ksh "$(ODBASE)" s $(SRC))
+  ALLSRC := $(shell $(MKROOT)/odb_filter.ksh "$(ODBASE)" s $(ALLSRC))
 endif
 
 ifndef DOTH
@@ -343,8 +308,8 @@ ifndef ALLOBJS
 endif
 
 ifeq ($(ODB_FILTER),yes)
-  OBJS    := $(shell $(MKROOT)/odb_filter.ksh "$(ODBASE)" o "$(ODBSQLCPPFLAGS)" $(OBJS))
-  ALLOBJS := $(shell $(MKROOT)/odb_filter.ksh "$(ODBASE)" o "$(ODBSQLCPPFLAGS)" $(ALLOBJS))
+  OBJS    := $(shell $(MKROOT)/odb_filter.ksh "$(ODBASE)" o $(OBJS))
+  ALLOBJS := $(shell $(MKROOT)/odb_filter.ksh "$(ODBASE)" o $(ALLOBJS))
 endif
 
 ifndef HOBJS
@@ -374,10 +339,6 @@ ifndef INCBOTH
   endif
 endif
 
-ifndef PROJECT_TASKLIST
-  PROJECT_TASKLIST := $(foreach task, $(TASKLIST), $(PROJECT):$(task))
-endif
-
 # --------------------------------------------------------------------
 # --- Prevent suspicious exports to any (perl/ksh) sub-processes
 # --------------------------------------------------------------------
@@ -396,7 +357,7 @@ MAKEOPTS := -S $(MAKEOPTS)
 
 export FMODEXT FMODUP MKROOT CCEXCLUDE PATH EXPVER SCRATCH BUILDARCH NATIVE
 export CCINCLUDE ODBASE YACCLEX CPP TASK
-export CCSHARE CCRD MKDEPENDBINPATH
+export CCSHARE CCRD
 
 # --------------------------------------------------------------------
 # --- Define command macros, general function definitions
@@ -405,14 +366,14 @@ export CCSHARE CCRD MKDEPENDBINPATH
 #  adds dir/file into a tar file including any local compilation additions for later compilation
 define prep-comp
  if [ $(MKDEPEND) = "true" ] ; then \
-  ( $(SHELL) $(MKROOT)/make_depend.ksh -c $< -o $@ -T $(TASK) -P $(PROJECT) -p $(MKDEPENDBINPATH) -r $(CCRD) -R $(CCSHARE) -v "$(VPATH)" $? ) ;\
+  ( $(MKROOT)/make_depend.ksh -c $< -o $@ -T $(TASK) -P $(PROJECT) -p $(MKDEPENDBINPATH) -r $(CCRD) -R $(CCSHARE) -v "$(VPATH)" $? ) ;\
  else \
-  ( $(SHELL) $(MKROOT)/prep_comp.ksh -r $(CCRD) -R $(INCLROOT)/$(CYCLE)/$(PROJECT) -l "$(LIB)" -c $< -o $@ ) ;\
+  ( $(MKROOT)/prep_comp.ksh -r $(CCRD) -R $(INCLROOT)/$(CYCLE)/$(PROJECT) -l "$(LIB)" -c $< -o $@ ) ;\
  fi
 endef
 
 define prep-comp-all
-  ( $(SHELL) $(MKROOT)/prep_comp.ksh -r $(CCRD) -R $(CCSHARE) -l "$(LIB)" $? )
+  ( $(MKROOT)/prep_comp.ksh -r $(CCRD) -R $(CCSHARE) -l "$(LIB)" $? )
 endef
 
 # decide on free or fixed format
@@ -445,11 +406,11 @@ endef
 # --------------------------------------------------------------------
 
 define cc-comp
-  ( $(SHELL) $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $<  || { exit 1; } )
+  ( $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $<  || { exit 1; } )
 endef
 
 define f90-comp-free
-    \rm -f $(*F).o $(*F).$(FMODEXT) `echo $(*F)|tr a-z A-Z`.$(FMODEXT);\
+    \rm -f $(*F).o $(*F).$(FMODEXT) ;\
     \echo $(FC) $(F90FREE) $(FF90SUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< ;\
     $(FC) $(F90FREE) $(FF90SUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
     [ -f $(TMPMOD)/$(*F).$(FMODEXT) ] && ( \mv -f $(TMPMOD)/$(*F).$(FMODEXT) $(dir $<) ) ;\
@@ -459,7 +420,7 @@ define f90-comp-free
 endef
 
 define f90-comp-freeauto
-    \rm -f $(*F).o $(*F).$(FMODEXT) `echo $(*F)|tr a-z A-Z`.$(FMODEXT);\
+    \rm -f $(*F).o $(*F).$(FMODEXT) ;\
     \echo $(FC) $(F90FREE) $(F90AUTO) $(FF90SUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< ;\
     $(FC) $(F90FREE) $(F90AUTO) $(FF90SUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
     [ -f $(TMPMOD)/$(*F).$(FMODEXT) ] && ( \mv -f $(TMPMOD)/$(*F).$(FMODEXT) $(dir $<) ) ;\
@@ -469,7 +430,7 @@ define f90-comp-freeauto
 endef
 
 define f-comp-fixed
-    \rm -f $(*F).o $(*F).$(FMODEXT) `echo $(*F)|tr a-z A-Z`.$(FMODEXT);\
+    \rm -f $(*F).o $(*F).$(FMODEXT) ;\
     \echo $(FC) $(F90FIXED) $(FFSUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< ;\
     $(FC) $(F90FIXED) $(FFSUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
     [ -f $(TMPMOD)/$(*F).$(FMODEXT) ] && ( \mv -f $(TMPMOD)/$(*F).$(FMODEXT) $(dir $<) ) ;\
@@ -478,7 +439,7 @@ define f-comp-fixed
 endef
 
 define f-comp-fixedauto
-    \rm -f $(*F).o $(*F).$(FMODEXT) `echo $(*F)|tr a-z A-Z`.$(FMODEXT);\
+    \rm -f $(*F).o $(*F).$(FMODEXT) ;\
     \echo $(FC) $(F90FIXED) $(F90AUTO) $(FFSUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< ;\
     $(FC) $(F90FIXED) $(F90AUTO) $(FFSUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
     [ -f $(TMPMOD)/$(*F).$(FMODEXT) ] && ( \mv -f $(TMPMOD)/$(*F).$(FMODEXT) $(dir $<) ) ;\
@@ -487,9 +448,7 @@ define f-comp-fixedauto
 endef
 
 define h-comp
-   ( \cat $(dir $<)/$(*F).h 2>/dev/null | \cksum 1> $(*F).ok 2>/dev/null ) && \
-   ( ( $(DIFF) $(*F).ok $(dir $<)/$(*F).ok 1>/dev/null 2>&1 ) || \
-   ( \mv -f $(*F).ok $(dir $<) ) )
+   \touch $(*F).ok 1>/dev/null 2>&1 && ( ( $(DIFF) $(*F).ok $(dir $<)/$(*F).ok 1>/dev/null 2>&1 ) || ( \mv -f $(*F).ok $(dir $<) ) )
 endef
 
 define mkdir-save-c-codes
@@ -507,8 +466,8 @@ define ddlu-comp
   \echo $(ODB_COMPILE_DDL) -c $<;\
         $(ODB_COMPILE_DDL) -c $< 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
   \rm -f $(ODBASE)*.o $(ODBASE)*.c $(*F).list ;\
-  $(SHELL) $(MKROOT)/odb_create_static_stubb.ksh $(ODBASE) [a-z]*.sql ;\
-  $(SHELL) $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(ODBASE)_Sstatic.c || { exit 1; } ;\
+  $(MKROOT)/odb_create_static_stubb.ksh $(ODBASE) ;\
+  $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(ODBASE)_Sstatic.c || { exit 1; } ;\
   \cp $(ODBASE).h $(ODBASE).ddl_ $(ODBASE)_Sstatic.c __saved_c_codes__ 2>/dev/null || :
 endef
 
@@ -522,7 +481,7 @@ define ddl-comp
   $(DIFF) $(ODBASE).ddl_ Saved_$(ODBASE).ddl_ && \mv Saved_$(ODBASE).ddl_ $(ODBASE).ddl_ || : ;\
   $(DIFF) $(ODBASE).h    Saved_$(ODBASE).h    && \mv Saved_$(ODBASE).h    $(ODBASE).h    || : ;\
   \rm -f Saved_$(ODBASE).* ;\
-  $(SHELL) $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(ODBASE).c $(ODBASE)_T_*.c || { exit 1; } ;\
+  $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(ODBASE).c $(ODBASE)_T_*.c || { exit 1; } ;\
   $(call save-c-codes,$(ODBASE).c $(ODBASE)_T_*.c) ;\
   \cp $(ODBASE).h $(ODBASE).ddl_ __saved_c_codes__ 2>/dev/null || :
 endef
@@ -533,14 +492,11 @@ define sql-comp
   \echo $(ODB_COMPILE_SQL) $$f ;\
         $(ODB_COMPILE_SQL) $$f 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
   \rm -f $(*F).o $(*F).list ;\
-  $(SHELL) $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(*F).c || { exit 1; } ;\
+  $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(*F).c || { exit 1; } ;\
   $(call save-c-codes,$(*F).c) ;\
-  if [[ ! -f $(ODBASE)_Sstatic.c ]] ; then \
-    $(SHELL) $(MKROOT)/odb_create_static_stubb.ksh $(ODBASE) [a-z]*.sql ;\
-    \rm -f $(ODBASE)_Sstatic.o ;\
-    $(SHELL) $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(ODBASE)_Sstatic.c || { exit 1; } ;\
-    \cp $(ODBASE)_Sstatic.c __saved_c_codes__ 2>/dev/null || : ;\
-  fi
+  \rm -f $(ODBASE)_Sstatic.o ;\
+  $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(ODBASE)_Sstatic.c || { exit 1; } ;\
+  \cp $(ODBASE)_Sstatic.c __saved_c_codes__ 2>/dev/null || :
 endef
 
 define yacc-comp
@@ -550,7 +506,7 @@ define yacc-comp
   \ls -l y.tab.c y.tab.h || { echo "Fundamental files y.tab.c and/or y.tab.h were generated"; exit 1 ; } ;\
   \echo mv y.tab.c $(*F).c ;\
   \mv y.tab.c $(*F).c 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
-  $(SHELL) $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(*F).c || { exit 1; } ;\
+  $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(*F).c || { exit 1; } ;\
   $(call save-c-codes,$(*F).c)
 endef
 
@@ -560,7 +516,7 @@ define lex-comp
         $(LEX) $< 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
   \echo mv lex.yy.c $(*F).c ;\
   \mv lex.yy.c $(*F).c 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
-  $(SHELL) $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(*F).c || { exit 1; } ;\
+  $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $(*F).c || { exit 1; } ;\
   $(call save-c-codes,$(*F).c)
 endef
 
@@ -569,7 +525,7 @@ endef
 # --------------------------------------------------------------------
 
 # targets without associated file with the same name
-.PHONY: info make-src make make-r all allloc allloc_c all_c infoloc build buildloc buildloc_c depend alldepend alldependency dependency clean-depend tar lib tarloc arloc buildtar buildar buildtarloc buildarloc tasklist objsrcinfo alldependanal dependanal do_nothing 
+.PHONY: info make-src make make-r all allloc allloc_c all_c infoloc build buildloc buildloc_c depend alldepend alldependency dependency clean-depend tar lib tarloc arloc buildtar buildar buildtarloc buildarloc tasklist objsrcinfo
 
 # all SRC objects compiled + dependencies in current level and below
 all:	
@@ -651,15 +607,16 @@ buildarloc: $(ALLOBJS) $(TARGETS)
 
 # setup make environment
 make:
-	@echo "Creating links to $(MKROOT)/Makefile for PROJECT=\"$(PROJECT)\" TASK=\"$(TASK)\" "
+	@echo "Running 'make' ..."
 	@perl -w $(MKROOT)/perl/findbr.pl . "( \ln -s $(MKROOT)/Makefile . 2>/dev/null || : ; ) || { echo \"error in $@ \" ; exit 1 ; }" || { echo \"error in $(MAKE) ... $@\" ; exit 1 ; }
 
 make-r: make
+	@echo "make-r: up-to-date"
 
 # find all SRC targets to be recompiled, interaction with clearcase
 make-src:
 	@echo "Running 'make-src' ..."
-	@$(SHELL) $(MKROOT)/findbin_mk.ksh -T $(TASK) -t $(TMPMOD) -d $(DROOT)/$(CYCLE) -r $(CCRD) -e "$(CCEXCLUDE_FILES)" $(VPATH) > Makefile.$(MKLOC).src.$(TASK) || { echo "error in $@ " ; exit 1 ; }
+	@$(MKROOT)/findbin_mk.ksh -t $(TMPMOD) -d $(DROOT)/$(CYCLE) -r $(CCRD) -e "$(CCEXCLUDE_FILES)" $(VPATH) > Makefile.$(MKLOC).src.$(TASK) || { echo "error in $@ " ; exit 1 ; }
 
 make-src-r:
 	@echo "Running make-src-r"
@@ -710,49 +667,27 @@ alldepend:
 	@echo alldepend: checked
 
 alldependency: $(ALLSRC) $(DOTH)
-	@echo "Running 'alldependency' for PROJECT=\"$(PROJECT)\" TASK=\"$(TASK)\" in $(PWD)"
+	@echo "Running 'alldependency' ..."
 	@if [ "$<" != "" ] ; then \
 	  echo "update dependencies for $< etc. ..." ;\
-	 ( perl -w $(MKROOT)/perl/depend.pl $? ) || { echo \"error in $(MAKE) ... $@ \" ; exit 1 ; } ;\
-	 ( export VPATH="$(VPATH)" ; perl -w $(MKROOT)/perl/depend_casefix.pl $? ) || { echo \"error in $(MAKE) ... $@ \" ; exit 1 ; } ;\
+	  ( perl -w $(MKROOT)/perl/depend.pl $? ) || { echo \"error in $(MAKE) ... $@ \" ; exit 1 ; } ;\
 	fi
 
 dependency: $(SRC) $(DOTH)
-	@echo "Running 'dependency' for PROJECT=\"$(PROJECT)\" TASK=\"$(TASK)\" in $(PWD)"
+	@echo "Running 'dependency' ..."
 	@if [ "$<" != "" ] ; then \
 	  echo "update dependencies for $< etc. ..." ;\
-	  ( perl -w $(MKROOT)/perl/dependanal.pl  -vpath "$(VPATH)" -project $(PROJECT) -task $(TASK) -forward_depend false $? ) || { echo \"error in $(MAKE) ... $@ \" ; exit 1 ; } ;\
+	  ( perl -w $(MKROOT)/perl/depend.pl $? ) || { echo \"error in $(MAKE) ... $@ \" ; exit 1 ; } ;\
 	fi
-	@echo "dependency : Complete"
 
 recdepend:
 	@echo "Running 'recdepend' ..."
 	@perl -w $(MKROOT)/perl/recursive_bins.pl -r $(CCRD) -b $(MKDEPENDBINPATH) $(VPATH) || { echo \"error in $(MAKE) ... $@ \" ; exit 1 ; }
-	@echo "recdepend : Complete"
-
-# Following 4 rules used for creating forward dependencies
-alldependanal: $(ALLSRCFILE)
-	@echo "Running 'alldependanal' for PROJECT=\"$(PROJECT)\" TASK=\"$(TASK)\" in $(PWD)"
-	@perl -w $(MKROOT)/perl/findbr.pl . "$(MAKE) $(MAKEOPTS) dependanal || { echo \"error in $@ \" ; exit 1 ; }" || { echo \"error in $(MAKE) ... $@\" ; exit 1 ; }
-	@echo "alldependanal : Complete"
-	
-dependanal: $(ALLSRC) $(DOTH)
-	@echo "Running 'dependanal' for PROJECT=\"$(PROJECT)\" TASK=\"$(TASK)\" in $(PWD)"
-	@if [ "$<" != "" ]; then \
-	  ( perl -w $(MKROOT)/perl/dependanal.pl -vpath "$(VPATH)" -project $(PROJECT) -task $(TASK) -forward_depend $(DO_FORWARD_DEPEND) -bin_path ${MKDEPENDBINPATH} $? ) || { echo \"error in $(MAKE) ... $@ \" ; exit 1 ; } ;\
-	fi
-	@echo "dependanal : Complete"
-	
-recdependall:
-	@echo "Running 'recdependall' ..."
-	@echo "  PROJECT_TASKLIST = $(PROJECT_TASKLIST)"
-	@perl -w $(MKROOT)/perl/recdepend.pl -projtasklist "$(PROJECT_TASKLIST)" -root $(TMP) || { echo \"error in $(MAKE) ... $@ \" ; exit 1 ; }
-	@echo "recdependall : Complete"	
 
 # Cleaning targets
 clean:
 	@echo "Running 'clean' ..."
-	-\rm -f *.o *.ok *.list *.ddl_ *.$(FMODEXT) $(LIB) $(LIBA) $(ALLSRCFILE)
+	-\rm -f *.o *.ok *.list *.ddl_ *.$(FMODEXT) $(LIB) $(LIBA)
 
 clean-r:
 	@echo "Running 'clean-r' ..."
@@ -792,47 +727,6 @@ linkabs: $(ABS)
 	@echo "ABS=$(ABS)"
 	@echo "BUILD_ABS=$(BUILD_ABS)"
 	$(foreach file,$?,$(BUILD_ABS))
-
-# --------------------------------------------------------------------
-# Rules to build info file
-# Info file describes all the projects/tasks and their files for compilation
-# and is required by the dependency analysis steps (alldependanal etc.)
-# --------------------------------------------------------------------
-
-genallsrcfile:  $(ALLSRCFILE)
-
-$(ALLSRCFILE):
-	@echo "Creating source information file : $(ALLSRCFILE)"
-	@-\rm -f $(ALLSRCFILE)
-	@\cd $(CCRD)
-	@echo "ROOTDIR:$(CCRD)" >> $(ALLSRCFILE)
-	@echo "ALLPROJECTS:$(ALLPROJECTS)" >> $(ALLSRCFILE)
-	@for project in $(ALLPROJECTS); do \
-	   \cd $(CCRD)/$$project ;\
-	   if [ -f Makefile ]; then \
-             $(MAKE) $(MAKEOPTS) PROJECT=$$project AddSrcForProject ;\
-	   fi ;\
-	 done
-	@echo "Completed creation of source information file"
-
-AddSrcForProject:
-	@echo "AddSrcForProject (PROJECT=$(PROJECT))"
-	@\cd $(CCRD)/$(PROJECT)
-	@echo "VPATH:$(PROJECT):$(VPATH)" >> $(ALLSRCFILE)
-	@echo "TASKLIST:$(PROJECT):$(TASKLIST)" >> $(ALLSRCFILE)
-	@for task in $(TASKLIST); do \
-	  $(MAKE) $(MAKEOPTS) TASK=$$task AddSrcForTask ;\
-	done
-	@echo "Completed AddSrcForProject (PROJECT=$(PROJECT))"
-	
-AddSrcForTask:
-	@echo "ODBASE:$(PROJECT):$(TASK):$(ODBASE)" >> $(ALLSRCFILE)
-	@perl -w $(MKROOT)/perl/findbr.pl . "$(MAKE) $(MAKEOPTS) AddSrcForTaskDir || { echo \"error in $@ \" ; exit 1 ; }" || { echo \"error in $(MAKE) ... $@\" ; exit 1 ; }
-	
-AddSrcForTaskDir:
-	@if [ "$(ALLSRC)$(DOTH)" != "" ]; then \
-	  echo "ALLFILES:$(PROJECT):$(TASK):`pwd`:$(ALLSRC) $(DOTH)" >> $(ALLSRCFILE); \
-	fi
 
 # --------------------------------------------------------------------
 # Do nothing (also known as "foo") dependency

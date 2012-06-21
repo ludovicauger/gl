@@ -27,23 +27,13 @@ METAPS
 %include <trap.h>
 %include <setup.h>
 
-%include <grib_def.h>
-
 #========================================================================
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/fast_sgint  <<\_eof_fast_sgint
-%include <fast_sgint>
-_eof_fast_sgint
-
 cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
 %include <gaussgr>
 _eof_gaussgr
-
-cat  >$TMPDIR/get_exe  <<\_eof_get_exe
-%include <get_exe>
-_eof_get_exe
 
 cat  >$TMPDIR/inter_fp  <<\_eof_inter_fp
 %include <inter_fp>
@@ -65,18 +55,6 @@ cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
-%include <gems_setup>
-_eof_gems_setup
-
-cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
-%include <getghgsfc>
-_eof_getghgsfc
-
-cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
-%include <get_gems_surface>
-_eof_get_gems_surface
-
 chmod u+x $TMPDIR/*
 
 export NPES=%NPES%
@@ -92,7 +70,6 @@ WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
 if [[ $IFSMODE = early_delivery ]] ; then
   IFSMODE=4d_inc
 fi
-MXUP_TRAJ=%MXUP_TRAJ%
 set +a
 
 lowres_fp

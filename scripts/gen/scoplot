@@ -1,5 +1,5 @@
 :
-#scoplot        version:  20100716
+#scoplot        version:  20040331
 #================================================================
 #
 #    Script scoplot   
@@ -178,7 +178,7 @@ set +v
 
 plotname=${expver1}_${expver2}_scores
 
-lpr -Pps_oa -U $OWNER -J $plotname ps || {
+lpr -Pps_oa -C $OWNER -J $plotname ps || {
   echo "ERROR creating hardcopy output ..."
   cd $TROOT
   /bin/rm -rf $TMPDIR || true

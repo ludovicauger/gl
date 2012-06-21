@@ -1,5 +1,5 @@
 :
-#satimsim         version:  20100715
+#satimsim         version:  20030811
 set -euxv
 
 #=======================================================================
@@ -10,15 +10,11 @@ set -euxv
 #     Purpose     : Satellite image simulation
 #     -------              
 #                               
-#     Usage       : satimsim -i $fcstep -m $satim_mode -w $WMOID
+#     Usage       : satimsim
 #     -----                    
 #                                            
-#     Parameters  : -i fcstep - initial image time
-#     ----------    -m satim_mode - 1 for mars retrieval
-#                                   2 for simulated image production 
-#                                   3 for flushing of directories
-#                                   0 for all
-#                   -w wmoid  - satellite id
+#     Parameters  : none
+#     ----------
 #
 #     Externals   : gaussgr
 #     --------- 
@@ -26,430 +22,84 @@ set -euxv
 #=======================================================================
 set +v 
 
-USAGE="$0 -i fcstep -m satim_mode -w wmoid"
-
-fcstep=
-errflg=0
-WMOID=
-satim_mode=
-
-while getopts i:m:w:  option
-do
-  case $option in
-    i) fcstep=$OPTARG;;
-    m) satim_mode=$OPTARG;;
-    w) WMOID=$OPTARG;;
-   \?) errflg=1;;
-  esac
-done
-
-
-#=======================================================================
-# Check input parameters
-#=======================================================================
-
-if [[ $errflg -ne 0 ]] ; then
-  echo $USAGE >&2
-  exit 1
-fi
-
-if [[ "$fcstep" = "" ]] ; then
-  echo $USAGE >&2
-  echo "-i fcstep, forecast image time must be supplied"
-  exit 2
-fi
-
-if [[ "$satim_mode" = "" ]] ; then
-   satim_mode=0
-fi
-
-if [[ "$WMOID" = "" ]] && [[ "$satim_mode" -eq 0 || "$satim_mode" -eq 2 ]] ; then
-  echo "-w wmoid, a satellite ID must be supplied"
-  exit 5
-fi
-
-set -a
-set -x
-
 cd $TMPDIR
+
 /bin/rm -f gribsim*
+
+# model data characteristics
+grid_m=$( gaussgr -r $RESOL -g $GTYPE )      # definition of reduced gaussian grid
+if [[ $GTYPE = "_full" ]] ; then
+  gtype_m=regular
+else
+  gtype_m=reduced
+fi
+date_m=$(substring $BASETIME 1 8)            # Date of model data (MARS variable)
+time_m=$(substring $BASETIME 9 10)           # Date of model data (MARS variable)    
+
+#=======================================================================
+# End job parameters
+#=======================================================================
+
 if [[ ! -s $BINS/gensatim ]] ; then
   exit 1
 fi
 
-SATIMDIR=$WDIR/satimsim
-ICLOUD=1                 # Cloud profile: 0 => no cloud
-                         #                1 => experiment cloud profile
+rm -f gribimg
+ln -s $XDATA/sat/sim_satimg_grib gribimg
+[[ -f gribimg ]]  ||  exit 1
 
-#####################################################
-if [[ satim_mode -eq 1 ]] ; then  
-#####################################################
+rm -f rt_coef_meteosat_newpred.dat
+ln -s $XDATA/sat/rt_coef_meteosat_newpred rt_coef_meteosat_newpred.dat
+[[ -f rt_coef_meteosat_newpred.dat ]]  ||  exit 1
 
-   #=======================================================================
-   # model fields retrievals
-   #=======================================================================
+#create ecfs directory
+ecfs_dir="ec:$FSROOT/$EXPVER/sim_satimg/$(substring $BASETIME 1 6)/$(substring $BASETIME 7 10)"
+emkdir -p -m 755 $ecfs_dir || true
 
-   o3par="/$o3"
-   if [[ $ICLOUD -eq 1 ]] ; then
-     cloudpar="/$cc/$clwc/$ciwc"
-   else
-     cloudpar=""
-   fi
+step_m=$SATIMSTART
+until [ $step_m -gt $SATIMEND ]; do
 
-   # model data characteristics
-   grid_m=$( gaussgr -r $RESOL -g $GTYPE )      # definition of reduced gaussian grid
-   if [[ $GTYPE = "_full" ]] ; then
-     gtype_m=regular
-   else
-     gtype_m=reduced
-   fi
-
-   date_m=$(substring $BASETIME 1 8)            # Date of model data (MARS variable)
-   time_m=$(substring $BASETIME 9 10)           # Date of model data (MARS variable)    
-   step_m=$fcstep
-
-   cat > marsreq << EOF
+  mars << EOF
     retrieve,
-       date=$date_m,type=fc,step=$fcstep,time=$time_m,
+       date=$date_m,type=fc,step=$step_m,time=$time_m,
        class=$CLASS,expver=$EXPVER,
        repres=gg,grid=$grid_m,gaussian=$gtype_m,
        target="gribfld",
        levtype=ml,levelist=1/to/$LEVELS,
-       param=$t/$q${o3par}${cloudpar},
+       param=t/q/o3/cc/clwc/ciwc,
        expect=any
     retrieve,
-       param=$lnsp,levelist=1
+       param=lnsp,levelist=1
     retrieve,
-       param=$lsm,levtype='sfc',levelist='off'
+       param=lsm,levtype='sfc',levelist='off'
     retrieve,
-       param=$skt/$u10/$v10/$t2/$d2/$swvl1
+       param=skt/10u/10v/2t/2d/swvl1
 EOF
 
-   mars marsreq
-   /bin/rm -f marsreq
-   [[ !  -d $SATIMDIR ]] && mkdir -p -m 755 $SATIMDIR  
-   [[ !  -d $SATIMDIR/${fcstep} ]] && mkdir -p -m 755 $SATIMDIR/${fcstep}  
-   mv gribfld $SATIMDIR/${fcstep}
+  if [[ -s gribfld ]] ; then
 
-################
-fi #end mode=1 #
-################
+    echo $LEVELS | $BINS/gensatim
+    #put data into ECFS:
+    emv -o gribsim1 ${ecfs_dir}/gribsim1_${step_m}
+    echmod 644 ${ecfs_dir}/gribsim1_${step_m}
+    emv -o gribsim2 ${ecfs_dir}/gribsim2_${step_m}
+    echmod 644 ${ecfs_dir}/gribsim2_${step_m}
+    /bin/rm -f gribfld
 
-#####################################################
-if [[ satim_mode -eq 2 ]] ; then  
-#####################################################
+  else
 
-   #=======================================================================
-   # directory and file handling
-   #=======================================================================
+    echo '***************************************'
+    echo 'DATA NOT AVAILABLE FOR STEP '$step_m
+    echo 'CHECK POST-PROCESSING OF FORECAST FIELDS'
+    echo '***************************************'
 
-   rm -f rt_coef_meteosat_newpred.dat
-   ln -s $XDATA/sat/rt_coef_meteosat_newpred rt_coef_meteosat_newpred.dat
-   [[ -f rt_coef_meteosat_newpred.dat ]]  ||  exit 1
+  fi
 
-   rm -f rtcoef* sccldcoef*
-   ln  -s $DATA/sat/rttov/rtcoef* .
-   ln  -s $DATA/sat/rttov/sccldcoef* .
+  step_m=$(( step_m + SATIMSTEP ))
 
-   ln -s $SATIMDIR/${fcstep}/gribfld .
-   if [[ ! -s gribfld ]] ; then
-     echo '***************************************'
-     echo 'DATA NOT AVAILABLE FOR STEP '$fcstep
-     echo 'CHECK POST-PROCESSING OF FORECAST FIELDS'
-     echo 'This may be found in the script /ccvobs/scripts/gen/model '
-     echo '***************************************'
-     exit 1
-   fi
-
-
-   #=======================================================================
-   # satellite information
-   #=======================================================================
-   # Satellite WMO ID: 54 => Met-7 
-   #                  255 => GOES-11
-   #                  256 => GOES-12
-   #                   56 => Met-9
-   #                  171 => MTSAT-1R
-   MSGMODE=0                #full or quarter of disk for MSG 
-
-
-   if [[ $WMOID -eq 54 ]] ; then
-      PLATID=3
-      SATID=7
-      INSTID=20
-      WMOINSTID=205
-      TOTCHAN=2
-      SIMCHAN=2
-      set -A CHAN      1  2
-      set -A GRIBCHAN  1  2
-      XPIX=2500
-      XEDIA=2417
-      if [[ $BASETIME -le 2006060100 ]] ; then
-        SATLONG=0.0  
-      else
-        SATLONG=57.5     #relocation over India
-      fi    
-      SATMODE=0
-   elif [[ $WMOID -eq 52 ]] ; then
-      PLATID=3
-      SATID=5
-      INSTID=20
-      WMOINSTID=205
-      TOTCHAN=2
-      SIMCHAN=2
-      set -A CHAN      1  2
-      set -A GRIBCHAN  1  2
-      XPIX=2500
-      XEDIA=2417
-      if [[ $BASETIME -le 1998011400 ]] ; then
-        SATLONG=0.0  
-      else
-        SATLONG=63     #relocation over India
-      fi    
-      SATMODE=0
-   elif [[ $WMOID -eq 256 ]] ; then
-      PLATID=4
-      SATID=12
-      INSTID=22
-      WMOINSTID=615
-      TOTCHAN=4
-      SIMCHAN=2
-      set -A CHAN      2  3
-      set -A GRIBCHAN  3  4
-      XPIX=1250
-      XEDIA=1208
-      SATLONG=-75.0
-      SATMODE=0
-   elif [[ $WMOID -eq 255 ]] ; then
-      PLATID=4
-      SATID=11
-      INSTID=22
-      WMOINSTID=615
-      TOTCHAN=4
-      SIMCHAN=2
-      set -A CHAN      2  3  
-      set -A GRIBCHAN  3  4  
-      XPIX=1250
-      XEDIA=1208
-      SATLONG=-135.0
-      SATMODE=0
-   elif [[ $WMOID -eq 254 ]] ; then
-      PLATID=4
-      SATID=10
-      INSTID=22
-      WMOINSTID=615
-      TOTCHAN=4
-      SIMCHAN=2
-      set -A CHAN      2  4
-      set -A GRIBCHAN  3  5
-      XPIX=1250
-      XEDIA=1208
-      SATLONG=-135.0
-      SATMODE=0
-   elif [[ $WMOID -eq 253 ]] ; then
-      PLATID=4
-      SATID=9
-      INSTID=22
-      WMOINSTID=615
-      TOTCHAN=4
-      SIMCHAN=2
-      set -A CHAN      2  4
-      set -A GRIBCHAN  3  5
-      XPIX=1250
-      XEDIA=1208
-      SATLONG=155.0
-      SATMODE=0
-   elif [[ $WMOID -eq 55 ]] ; then
-      PLATID=3                 # equivalent to platid 12 and satid 2      
-      SATID=8                  # related to name of rttov coeff file
-      INSTID=21                # (rtcoef_meteosat_8_seviri.dat=rtcoef_msg_1_seviri.dat)
-      WMOINSTID=207
-      TOTCHAN=8
-      SIMCHAN=3
-      set -A CHAN      2  3  6
-      set -A GRIBCHAN  5  6  9
-      XPIX=1856
-      SATLONG=3.4
-      SATMODE=$MSGMODE
-      if [[ SATMODE -eq 0 ]] ; then
-        XEDIA=1806
-      else
-        XEDIA=3612
-      fi
-   elif [[ $WMOID -eq 56 ]] ; then
-      PLATID=3                      
-      SATID=9			  
-      INSTID=21			 
-      WMOINSTID=207
-      TOTCHAN=8
-      SIMCHAN=3
-      set -A CHAN      2  3  6
-      set -A GRIBCHAN  5  6  9
-      XPIX=1856
-      if [[ $BASETIME -le 2006080100 ]] ; then
-        SATLONG=-6.5  
-      else
-        SATLONG=0               
-      fi     
-      SATMODE=$MSGMODE
-      if [[ SATMODE -eq 0 ]] ; then
-        XEDIA=1806
-      else
-        XEDIA=3612
-      fi
-   elif [[ $WMOID -eq 171 ]] ; then
-      PLATID=15
-      SATID=1
-      INSTID=24
-      WMOINSTID=294
-      TOTCHAN=4
-      SIMCHAN=2
-      set -A CHAN      1  3  
-      set -A GRIBCHAN  2  4    
-      XPIX=1250
-      XEDIA=1186
-      SATLONG=140.2                    # the right value
-      SATMODE=0
-   else
-      echo 'Undefined satellite!'
-      exit 1
-   fi
-
-   YPIX=$XPIX
-   YEDIA=$XEDIA
-   set +a
-
-
-   #=======================================================================
-   # prepare input files and run gensatim
-   #=======================================================================
-   
-   # Image variables
-   IMG_TYPE=Cloud           # Type of image: 'cloud' for cloudy,
-                            #                'clear' for clear sky
-
-
-   if [[ $SATMODE -eq 0 ]] ; then # One single disk image
-
-     cat > gensatim.inp << EOF
-      &Inputs
-        NModel_Levs = $LEVELS
-        Image_Type = "$IMG_TYPE"
-        SatID = $WMOID
-        InstID = $WMOINSTID
-        Sat_Long = $SATLONG
-        XPixels = $XPIX
-        YPixels = $YPIX
-        XEarth_Dia = $XEDIA
-        YEarth_Dia = $YEDIA
-        ICloud = $ICLOUD
-        RT_Plat_ID = $PLATID
-        RT_Sat_ID = $SATID
-        RT_Inst_ID = $INSTID
-        NumChan=$TOTCHAN
-        SimChan=$SIMCHAN
-        MODE=$SATMODE
-        Channel_File="channel_list_file"
-      /
-EOF
-
-      echo $SIMCHAN > channel_list_file
-
-      chan_num=1
-      until [ $chan_num -gt $SIMCHAN ]; do
-      cat >> channel_list_file << EOF
-     ${CHAN[${chan_num}-1]}     ${GRIBCHAN[${chan_num}-1]}
-EOF
-         chan_num=$(( chan_num+1 ))
-      done
-
-      cat gensatim.inp
-      cat channel_list_file
-
-
-      $BINS/gensatim < gensatim.inp
-      rm -f channel_list_file
-
-      chan_num=1
-      until [ $chan_num -gt $SIMCHAN ]; do
-        mv gribsim$chan_num gribsim${GRIBCHAN[${chan_num}-1]}_${fcstep}_${WMOID}_${SATMODE}
-        grib2fdb -f gribsim${GRIBCHAN[${chan_num}-1]}_${fcstep}_${WMOID}_${SATMODE}
-        chan_num=$(( chan_num+1 ))
-      done
-      /bin/rm -f gensatim.inp
-
-
-   else # Four quarter disk images
-
-      SATMODE=1
-
-      until [ $SATMODE -gt 4 ]; do
-
-      cat > gensatim.inp << EOF
-       &Inputs
-        NModel_Levs = $LEVELS
-        Image_Type = "$IMG_TYPE"
-        SatID = $WMOID
-        InstID = $WMOINSTID
-        Sat_Long = $SATLONG
-        XPixels = $XPIX
-        YPixels = $YPIX
-        XEarth_Dia = $XEDIA
-        YEarth_Dia = $YEDIA
-        ICloud = $ICLOUD
-        RT_Plat_ID = $PLATID
-        RT_Sat_ID = $SATID
-        RT_Inst_ID = $INSTID
-        NumChan=$TOTCHAN
-        SimChan=$SIMCHAN
-        MODE=$SATMODE
-        Channel_File="channel_list_file"
-       /
-EOF
-
-        echo $SIMCHAN > channel_list_file
-
-        chan_num=1
-        until [ $chan_num -gt $SIMCHAN ]; do
-        cat >> channel_list_file << EOF
-     ${CHAN[${chan_num}-1]}     ${GRIBCHAN[${chan_num}-1]}
-EOF
-          chan_num=$(( chan_num+1 ))
-        done
-
-        cat gensatim.inp
-        cat channel_list_file
-
-        $BINS/gensatim < gensatim.inp
-        rm -f channel_list_file
-        chan_num=1
-        until [ $chan_num -gt $SIMCHAN ]; do
-          mv gribsim$chan_num gribsim${GRIBCHAN[${chan_num}-1]}_${fcstep}_${WMOID}_${SATMODE}
-          grib2fdb -f gribsim${GRIBCHAN[${chan_num}-1]}_${fcstep}_${WMOID}_${SATMODE}
-          chan_num=$(( chan_num+1 ))
-        done
-
-        SATMODE=$(( SATMODE + 1 ))
-      done
-
-      /bin/rm -f gensatim.inp
-
-   fi
-
-################
-fi #end mode=2 #
-################
-
-#####################################################
-if [[ satim_mode -eq 3 ]] ; then  
-#####################################################
+done
 
 #clean up
-/bin/rm -rf $SATIMDIR/${fcstep}
-/bin/rm -f rt_coef_meteosat_newpred.dat gribsim* rtcoef*
-
-################
-fi #end mode=3 #
-################
+/bin/rm -f gribimg rt_coef_meteosat_newpred.dat gribsim*
 
 exit

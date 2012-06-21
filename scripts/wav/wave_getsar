@@ -1,5 +1,5 @@
 :
-#wave_getsar version:  20091008
+#wave_getsar version:  20030610
 set -eux
 ########################################################################
 #                                                                      #
@@ -26,17 +26,15 @@ set -eux
 #wave_getsar
 set +v
 
-USAGE="$0  -t begindate [-s sat_sar ] [-w]"
+USAGE="$0  -t begindate [-w]"
 
 errflg=0
 begindate=$BASETIME
 lspeciwdir=no
-sat_sar=ers
 
-while getopts s:t:w option
+while getopts t:w option
 do
   case $option in
-    s) sat_sar=$OPTARG;;
     t) begindate=$OPTARG;;
     w) lspeciwdir=yes;;
    \?) errflg=1;;
@@ -58,30 +56,8 @@ if [[ "$begindate" = "" ]] ; then
   exit 2
 fi
 
-if [[ "$sat_sar" = "ers" ]] ; then
-  uwapre=uwapre
-  wavescat=wavescat
-  UWA=UWA
-  COL=COL
-  SAR=SAR
-  SMC=SMC
-  performance=performance
-elif [[ "$sat_sar" = "envisat" ]] ; then
-  uwapre=wvspre
-  wavescat=wavesar
-  UWA=WVS
-  COL=COA
-  SAR=ASA
-  SMC=AMC
-  performance=performance_asar
-else
-  echo "ERROR in $0 - satellite $sat_sar is not known."
-  echo "              Known satellites are: ers and envisat"
-  exit 3
-fi
-
 period=${PERIOD:=6}
-oroot=${OROOT:=/hpcd/emos_data}
+oroot=${OROOT:=/hpcb/emos_data}
 fsoroot=${FSOROOT:=/emos}
 basever=${BASEVER:=0001}
 
@@ -99,21 +75,11 @@ date_block_wave=1996090100
 #  General grid information.
 #======================================================================
 
-rm -f GRID wam_grid_tables PARWAM 
+rm -f GRID fort.7 PARWAM
 
-ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} GRID
-ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables
-ln -s $DATA/$WAMRESOL/wam_parwam_${WAMNFRE}_${WAMNANG}   PARWAM
-
-#======================================================================
-#  Performance data
-#======================================================================
-
-if [[ ! -f  $DATA/wave/${STREAM}/${performance} ]] ; then
-  [[ -d $DATA/wave/${STREAM} ]] ||  mkdir $DATA/wave/${STREAM}
-  ecp ec:$DHSWAVE/${performance} $DATA/wave/${STREAM}/${performance} || \
-    touch $DATA/wave/${STREAM}/${performance}
-fi
+ln -s $DATA/$WAMRESOL/gridglou GRID
+ln -s $DATA/$WAMRESOL/gridglou fort.7
+ln -s $DATA/$WAMRESOL/PARWAM PARWAM
 
 #=======================================================================
 # GET RAW SAR DATA
@@ -128,45 +94,38 @@ else
   wdir=$(NEWWDIR  $hinc)
 fi
 
-[[ -d $wdir/wave ]] || mkdir $wdir/wave
-
-rm -f ${UWA}${anadate}
+rm -f UWA${anadate}
 
 if [[ $begindate -lt $date_block_wave ]] ; then
-  if [[ -s $wdir/$wavescat ]] ; then
-    unblock $wdir/$wavescat ${UWA}${anadate}
+  if [[ -s $wdir/wavescat ]] ; then
+    unblock $wdir/wavescat UWA${anadate}
   else
-    touch ${UWA}${anadate}
+    touch UWA${anadate}
   fi
 else
-  ln -s $wdir/${wavescat} ${UWA}${anadate}
+  ln -s $wdir/wavescat UWA${anadate}
 fi
+
 
 #=======================================================================
 # PROCESS SAR DATA
 #=======================================================================
 
 if [[ $CLASS = od ]] ; then
-  recipient="emos map wab "${OWNER}
+  recipient="emos map maf wab"
 else
   recipient=$OWNER
 fi
 
 rm  -f wave_data_blacklist
-if [[ -f $XDATA/${IFS_CYCLE}/wave/blackwave ]] ; then
-  ln  -s $XDATA/${IFS_CYCLE}/wave/blackwave  wave_data_blacklist
-else
-  echo "ERROR: wave blacklist file was not found:"
-  echo "         $XDATA/${IFS_CYCLE}/wave/blackwave"
-  exit 1
-fi
+ln  -s $XDATA/wave/blackwave  wave_data_blacklist
 [[ -f wave_data_blacklist ]]  ||  exit 1
 
-${uwapre} -f ${UWA}${anadate} || {
-  rm -f ${COL}* ${SAR}* ${SMC}*
-  createf -d ${anadate} -f ${COL}
-  createf -d ${anadate} -f ${SAR}
-  createf -d ${anadate} -f ${SMC}
+uwapre -f UWA${anadate} || {
+  rm -f COL* SAR* SMC*
+  createf -d ${anadate} -f COL
+  createf -d ${anadate} -f SAR
+  createf -d ${anadate} -f SMC
 
   mailx -s "wave_getsar failure" $recipient <<EOF
     Look at $SMSNAME
@@ -175,21 +134,20 @@ EOF
 
 }
 
-mv ${SAR}${anadate} $WDIR/wave/${SAR}$anadate
+mv SAR${anadate} $WDIR/SAR$anadate
 
 wamanlen=${WAMANLEN:=-1}
 wamfclen=${WAMFCLEN:=-1}
 
 if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
   if [[ "$WAMSAR" = "yes" && "$WAMSARASS" = "true" ]] ; then
-    mv ${SMC}${anadate} $WDIR/wave/${SMC}$anadate
+    mv SMC${anadate} $WDIR/SMC$anadate
   else
-    mv ${COL}${anadate} $WDIR/wave/${COL}$anadate
+    mv COL${anadate} $WDIR/COL$anadate
   fi
-
 else
   if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
-    mv ${SMC}${anadate} $WDIR/wave/${SMC}$anadate
+    mv SMC${anadate} $WDIR/SMC$anadate
   fi
 fi
 

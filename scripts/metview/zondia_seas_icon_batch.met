@@ -3,9 +3,15 @@
 # zonal mean plots for climate runs - batch version
 #
 # Martin Koehler & Thomas Jung
-#
-# Update 28-10-2008 P Bechtold: replace getksec2 by grib_get_long
 #--------------------------------------------------------------#
+
+# for AIX:
+#extern avgtime "/home/pa/pao/metview/Metview/Macros/aix/avgtime"
+# for linux:
+#extern avgtime "/home/pa/pao/metview/Metview/Macros/linux/avgtime"
+# real time compilation:
+extern avgtime "avgtime"
+
 
 # Using the new visualisation module 
   plotter(2) 
@@ -36,11 +42,7 @@
   lev_type   = x[7]    # level type (ml=model levels, pl=pressure levels)
   nlev       = x[8]    # number of levels (e.g. 60 or 91)
   stat       = x[9]    # statistic ("avg" or "std")
-  res        = x[10]   # lat/lon resolution for plots
-  eratext    = x[11]   # ERA title in plots ERA40 or ERAI
 
-  grid=[res,res]
-  ERATEXT=eratext
 
 # Period
 
@@ -48,11 +50,6 @@
   years        = 1987                  #  -"-
   month_start  = 5                     #  -"-
 
-# ERA ONLY AVAILABLE ON 60 LEVELS - 
-# CRASH OUT IF L<>60 AND ERA40 ML PLOT
-  if exid[1] = "ERA40" and nlev = 91 and lev_type='ml' then
-    return
-  end if
 
 # Misc
 
@@ -116,16 +113,16 @@
    # ... variables available on model levels by default          physical process tendencies
     if plot_modus  = "Average Difference" then                 # T,vdf T,cu  T,cld q,vdf    q,cu     q,cld    qli,vdf  qli,cld   fc,vdf fc,cld       
       param      = ["T" ,"U","V","W"  ,"Q" ,"CC","CLWC" ,"CIWC" ]#,86   ,84   ,90   ,87      ,85      ,91      ,88      ,98       ,89    ,80     ]
-      cint_param = [0.5 ,1  ,0.2,0.002,0.2 ,1   ,1      ,0.5    ]#,0.2  ,0.1  ,0.2  ,0.1     ,0.1     ,0.1     ,0.05    ,0.05     ,10    ,10     ]
+      cint_param = [0.5 ,1  ,0.2,0.002,0.2 ,1   ,2      ,2      ]#,0.2  ,0.1  ,0.2  ,0.1     ,0.1     ,0.1     ,0.05    ,0.05     ,10    ,10     ]
       cmin_param = cint_param 	                                                                   
-      cmax_param = [10  ,10 ,2  ,0.05 ,2   ,20  ,10     ,5      ]#,2    ,1    ,2    ,2       ,2       ,1       ,0.5     ,0.5      ,100   ,100    ]
+      cmax_param = [10  ,10 ,2  ,0.05 ,2   ,20  ,20     ,20     ]#,2    ,1    ,2    ,2       ,2       ,1       ,0.5     ,0.5      ,100   ,100    ]
       scale      = [1   ,1  ,1  ,1    ,1000,100 ,1000000,1000000]#,86400,86400,86400,86400000,86400000,86400000,86400000,86400000,8640000,8640000]
     else                                                                                                                                             
-      param      = ["T" ,"U","V","W"  ,"Q" ,"CC","CLWC" ,"CIWC" ,"75"   ,"76"]#,86   ,84   ,90   ,87      ,85      ,91      ,88      ,98       ,89    ,80     ]
-      cint_param = [2   ,2  ,0.5,0.005,2   ,5   ,5      ,2      ,2      ,2   ]#,1    ,0.5  ,0.2  ,0.5     ,0.5     ,0.1     ,0.1     ,0.1      ,10    ,10     ]
-      cmin_param = [220 ,2  ,0.5,0.005,2   ,5   ,5      ,2      ,2      ,2   ]#,-8   ,-5   ,-2   ,0.5     ,-5      ,-1      ,-1      ,-1       ,-100  ,-100   ]
-      cmax_param = [300 ,40 ,5  ,0.1  ,20  ,100 ,60     ,30     ,30     ,30  ]#,8    ,5    ,3    ,5       ,1       ,1       ,1       ,1        ,100   ,100    ]
-      scale      = [1   ,1  ,1  ,1    ,1000,100 ,1000000,1000000,1000000,1000000]#,86400,86400,86400,86400000,86400000,86400000,86400000,86400000,8640000,8640000]
+      param      = ["T" ,"U","V","W"  ,"Q" ,"CC","CLWC" ,"CIWC" ]#,86   ,84   ,90   ,87      ,85      ,91      ,88      ,98       ,89    ,80     ]
+      cint_param = [2   ,2  ,0.5,0.005,2   ,5   ,10     ,5      ]#,1    ,0.5  ,0.2  ,0.5     ,0.5     ,0.1     ,0.1     ,0.1      ,10    ,10     ]
+      cmin_param = [220 ,2  ,0.5,0.005,2   ,5   ,10     ,5      ]#,-8   ,-5   ,-2   ,0.5     ,-5      ,-1      ,-1      ,-1       ,-100  ,-100   ]
+      cmax_param = [300 ,40 ,5  ,0.1  ,20  ,100 ,60     ,30     ]#,8    ,5    ,3    ,5       ,1       ,1       ,1       ,1        ,100   ,100    ]
+      scale      = [1   ,1  ,1  ,1    ,1000,100 ,1000000,1000000]#,86400,86400,86400,86400000,86400000,86400000,86400000,86400000,8640000,8640000]
     end if
 
   end if
@@ -356,62 +353,55 @@
       source   :  control_filename,
       levtype  :  lev_type,
       levelist :  levels,
-      parameter:  param[iparam],
-      grid: grid
+      parameter:  param[iparam]
     )
 
 # -- read data headers (GRIB); dimensions are needed
-    nlon_con= grib_get_long(control[1],"numberOfPointsAlongAParallel")
-    nlat_con= grib_get_long(control[1],"numberOfPointsAlongAMeridian")
+    gridid=getksec2(control[1],1)
+    nlon_con=getksec2(control[1],2)
+    nlat_con=getksec2(control[1],3)
     nlev=count(levels)
     ntime=count(control)/nlev
     npar=1
 
-# -- calculate average
-    avg_con=nil
-    for k=1 to count(levels) do
-      mcon=read(data:control,levelist:levels[k])
-      avg_con=avg_con&mean(mcon)*scale[iparam]
-    end for
+# -- check whether data are in grid point space
+    if gridid <> 0 then
+      fail("@E Control data have to be on lat/lon grid. MACRO STOPPED!!")
+    end if
 
+# -- calculate average
     if statistic = "Average" then
-#     avg_con=avgtime(scale[iparam]*control+offset[iparam],nlon_con,nlat_con,npar,nlev,ntime)
+      avg_con=avgtime(scale[iparam]*control+offset[iparam],nlon_con,nlat_con,npar,nlev,ntime)
     else
 #        isig = "None"
       avg_con=stdtime(scale[iparam]*control+offset[iparam],nlon_con,nlat_con,npar,nlev,ntime)
     end if
-# --- for ERA INterim on ecfs revert back to slow Metview average as avgtime assumes certain order
-#     of fields
-
 
 # -- read data and determine average for forecast
     forecast=read(
       source   :  forecast_filename,
       levtype  :  lev_type,
       levelist :  levels,
-      parameter:  param[iparam],
-      grid: grid
+      parameter:  param[iparam]
     )
 
-# RMF Section to add snow to iwc
-#    if param[iparam] = "CIWC" then
-#      fcsnow=read(
-#        source   :  forecast_filename,
-#        levtype  :  lev_type,
-#        levelist :  levels,
-#        parameter:  76,
-#        grid: grid
-#      )
-# RMF20090721 Don't add snow into cross section plots
-#      forecast = forecast + fcsnow
-#     end if
-    
 # -- read data headers (GRIB); dimensions are needed
-    nlon_for= grib_get_long(forecast[1],"numberOfPointsAlongAParallel")
-    nlat_for= grib_get_long(forecast[1],"numberOfPointsAlongAMeridian")
+    gridid=getksec2(forecast[1],1)
+    nlon_for=getksec2(forecast[1],2)
+    nlat_for=getksec2(forecast[1],3)
     nlev=count(levels)
     ntime=count(forecast)/nlev
     npar=1
+
+# -- check whether data are in grid point space
+    if gridid <> 0 then
+      fail("@E Forecast data have to be on lat/lon grid. MACRO STOPPED!!")
+    end if
+
+# -- check whether grid for control and forecast are equal
+    if nlat_con <> nlat_for or nlon_con <> nlon_for then
+      fail("@E Forecast and control grids don't match. MACRO STOPPED!!")
+    end if
 
 # -- calculate average
     if statistic = "Average" then
@@ -490,5 +480,3 @@
   include "zondia-seas_def_display_layout"
 
 #dmk end execute   # end of execute handler
-
-include "avgtime.f90"

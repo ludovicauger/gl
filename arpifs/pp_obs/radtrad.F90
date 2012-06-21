@@ -47,6 +47,8 @@ SUBROUTINE RADTRAD(PZENANG,KSAT,KSENSOR,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !     Roger Saunders 980821 : Changes for RTTOV5 interfACE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 cleaning AL29
+!        V.Guidard     23-Feb-2007 Add arg KSENSOR (after A.Collard)
+!     NEC         11-Dec-2007 Optimizations
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -271,7 +273,9 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 !*    2.5  Indices of TOVS channels and profiles
 !*         Construct input array containing grad(J)-radiance
 !*         Perform radiative transfer calculations, adjoint.
-
+!!
+!!
+!!
   ICHPF=0
   PF_LOOP_RI: DO JJPF=1,IEND
     INCH(JJPF)=KNCH(JJPF+IDONE)
@@ -297,8 +301,8 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   ! Reset channel numbers to the values in the reduced set initialised in 
   ! RTTVI
   SELECT CASE (KSENSOR)
-     CASE (MSENSOR_AIRS)
-        ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+    ! CASE (MSENSOR_AIRS)
+    !    ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
      CASE (MSENSOR_IASI)
         ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
   END SELECT
@@ -327,22 +331,24 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
 !*    2.6  T/Q/O3 gradient
 
-  DO JF=1,3
-    DO JLEV=1,NLSAT
-      DO JJPF=1,IEND
-        IF(ANY(IFAIL(JJPF,:) >= 20))CYCLE
-        ZX5=PTQOSAT5(JJPF+IDONE,JLEV,JF)
-        IF(ZX5 > ZMAXRT(JLEV,JF)) THEN
-!         Do nothing
-        ELSEIF(ZX5 < ZMINRT(JLEV,JF)) THEN
-!         Do nothing
-        ELSE
-          PTQOSAT(JJPF+IDONE,JLEV,JF)=PTQOSAT(JJPF+IDONE,JLEV,JF)&
-           & +ZPROF(JLEV,JF,JJPF)  
-        ENDIF
+  DO JJPF=1,IEND
+    IF(ANY(IFAIL(JJPF,:) < 20)) THEN
+      DO JF=1,3
+        DO JLEV=1,NLSAT
+          ZX5=PTQOSAT5(JJPF+IDONE,JLEV,JF)
+          IF(ZX5 > ZMAXRT(JLEV,JF)) THEN
+!           Do nothing
+          ELSEIF(ZX5 < ZMINRT(JLEV,JF)) THEN
+!           Do nothing
+          ELSE
+            PTQOSAT(JJPF+IDONE,JLEV,JF)=PTQOSAT(JJPF+IDONE,JLEV,JF)&
+             & +ZPROF(JLEV,JF,JJPF)
+          ENDIF
+        ENDDO
       ENDDO
-    ENDDO
+    ENDIF
   ENDDO
+
   IF(NGHG > 0) THEN
     DO JF=1,NGEMS
       DO JLEV=1,NLSAT

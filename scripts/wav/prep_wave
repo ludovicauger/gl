@@ -1,5 +1,5 @@
 :
-#prep_wave      version:  20100430
+#prep_wave      version:  20040812
 #======================================================================
 #                                                                   
 #     Script prep_wave                                              
@@ -23,7 +23,6 @@
 #  Nils Wedi      June 1997 cleaning
 #  Jean Bidlot    August 1997 necessary modifications to run in prepan
 #                 July 1999 add option to run medite25
-#  Roberto Buizza Oct 2008 necessary mods to run EDA-EPS
 #======================================================================
 set +v
 USAGE1="    [-f]"
@@ -46,55 +45,9 @@ if [[ $errflg -ne 0 ]] ; then
   exit 1
 fi
 
-%include <wave_find_stream>
-typeset -fx wave_find_stream
-
-%include <wave_setgflag>
-typeset -fx wave_setgflag
-
-%include <wave_set_tstep>
-typeset -fx wave_set_tstep
-
 set -eux
 pwd
 ls -l
-
-# variable controlling the introduction of the new levtype for the waves 
-wamnewlvtp=${WAMNEWLVTP:=false}
-
-# variable setting the advection only experiment
-wamadvonly=${WAMADVONLY:=false}
-
-basetime=$BASETIME
-if [[ ${INIENDA:=false} = true ]] ; then
-  if [[ $INISTREAM = "enda" ]] ; then
-    if [[ $INIYYYYENDA != unset ]] ; then
-      iyyyy=$INIYYYYENDA
-    else
-      iyyyy=`echo $BASETIME | cut -c 1-4`
-    fi
-    if [[ $INIMMENDA != unset ]] ; then
-      imm=$INIMMENDA
-    else
-      imm=`echo $BASETIME | cut -c 5-6`
-    fi
-    if [[ $INIDDENDA != unset ]] ; then
-      idd=$INIDDENDA
-    else
-      idd=`echo $BASETIME | cut -c 7-8`
-    fi
-    if [[ $INIHHENDA != unset ]] ; then
-      ihh=$INIHHENDA
-    else
-      ihh=`echo $BASETIME | cut -c 9-10`
-    fi
-    inidateenda=$iyyyy$imm$idd$ihh
-    if [[ $INIHHSHIFTENDA != unset ]] ; then
-      inidateenda=$(newdate $inidateenda $INIHHSHIFTENDA)
-    fi
-    basetime=$inidateenda
-  fi
-fi
 
 #======================================================================
 # 1.  Define experiment number and begin and enddate of the coldstart
@@ -105,73 +58,135 @@ xidw=$EXPVER
 wamanlen=${WAMANLEN:=-1}
 wamfclen=${WAMFCLEN:=-1}
 if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
-  start_date=$basetime
+  start_date=$BASETIME
   lstand_alone=no
 else
-  start_date=$(newdate $basetime -$WAMANLEN)
+  start_date=$(newdate $BASETIME -$WAMANLEN)
   lstand_alone=yes
 fi
 
 if [[ "$INIWAVE" = "yes" ]] ; then
-  bdate=${start_date}
+  begindate=${start_date}00
 else
-  bdate=$(newdate $start_date -$WAMCOLDLENGTH)
+  begindate=$(newdate $start_date -$WAMCOLDLENGTH)
+  begindate=${begindate}00
 fi
-begindate=${bdate}0000
 
-cdatef=${start_date}0000
-enddate=${start_date}0000
+enddate=${start_date}00
+sstdate=$start_date
 
-rm -f wam_grid_tables wam_subgrid_* sfcwindin cdwavein uwavein wind_forcing_time_series 
+#======================================================================
+#
+# 2. Make sure constant files exist (also for the test run later.
+#    and directory where data will be kept
+#
+#======================================================================
 
-# get the wave model stream and the grib table number
-if [[ $wamnewlvtp = true ]] ; then
-  if [[ $lstand_alone = no ]] ; then
-    run_stream=${FDB_STREAM:=${STREAM:=da}}
-  else
-    run_stream=wavm
-  fi
+rm -f fort.[1478] sfcwindin sfctempin cdwavein uwavein 
+
+iassi=0
+ppfreq=${WAMCOLDLENGTH}
+idelres=${WAMCOLDLENGTH}
+cdater=${enddate}
+cdatef=${enddate}
+cdates=000000000000
+lwcou=F
+nensfnb=0
+ntotens=0
+idelpro=900
+idelt=900
+idelwo=21600
+idelwi=21600
+irest=1
+itest=0
+
+manncep=0
+manmfr=0
+mandwd=0
+manukm=0
+inimacons=0
+nlocgrb=1
+if [[ "$STREAM" = "MAED" || "$STREAM" = "MAWV" ]] ; then
+  manncep=$MANNCEP
+  manmfr=$MANMFR
+  mandwd=$MANDWD
+  manukm=$MANUKM
+  inimacons=$INIMACONS
+  nlocgrb=18
+fi
+
+if [[ $WAMRESOL = global36 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global50 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global100 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global150 ]] ; then
+  ishallow=1
+elif [[ $WAMRESOL = global300 ]] ; then
+  ishallow=1
+elif [[ $WAMRESOL = global511 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = medite25 ]] ; then
+  ishallow=0
 else
-  run_stream=${FDB_STREAM:=${STREAM:=da}}
+  print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+  print - "$0: ERROR -  EXIT"
+  exit 1
 fi
-
-typeset -l grib_stream=$run_stream
-[[ $grib_stream = da ]] && grib_stream=oper
-
-numstr=""
-if [[ $INISTREAM = ENDA  &&  ${INIENDANENS:=0} -gt 0 ]] ; then
-  numstr="-m %MEMBER:=0%"
-fi
-
+  
 #======================================================================
 #
 #   3. Get initial data
 #
 #======================================================================
+
+#======================================================================
+#   a. Read ICE (SST) file.
+#======================================================================
+
+icedate=$(substring $BASETIME 1 8)
+icehour=$(substring $BASETIME 9 10)
+
+if [[ $INICI = true ]] ; then
+  iceparam=CI
+else
+  iceparam=ST
+fi
+
 if [[ $lstand_alone = no ]] ; then
   # coupled run
   class=$INICLASS
   expver=$INIEXPVER
   stream=$INISTREAM
-  number=${ININUMBER:=0}
-  wclass=$INICLASS
-  wexpver=$INIEXPVER
-  arg_wstream=""
 else
   # stand alone
   class=${INIWDCLASS:=$INICLASS}
   expver=${INIWDEXPVER:=$INIEXPVER}
-  stream=${INIWDSTREAM:=da}
-  number=${ININUMBER:=0}
-  wclass=$INICLASS
-  wexpver=$INIEXPVER
-  arg_wstream="-s ${INISTREAM:=wave}"
+  stream=${INIWDSTREAM:=$INISTREAM}
 fi
 
+mars <<-EOF
+	RETRIEVE,LEVTYPE=SFC,TYPE=AN,
+	CLASS=$class,
+	EXPVER=$expver,
+    STREAM=$stream,
+	LEVEL=OFF,
+	PARAM=${iceparam},
+	REPRES=GG,
+	STEP=0,
+	TIME=$icehour,
+	DATE=${icedate},
+	TARGET="sfctempin"
+	EOF
+
+mv sfctempin ${ADIR}/SSTDATA${sstdate}
+
+#======================================================================
+#   b. get restart files for the wave model 
+#======================================================================
+
 if [[ "$INIWAVE" = "yes" ]] ; then
-  #======================================================================
-  #   3a. get restart files for the wave model 
-  #======================================================================
 
   date=$(substring $start_date 1 8)
   hour=$(substring $start_date 9 10)
@@ -183,10 +198,9 @@ if [[ "$INIWAVE" = "yes" ]] ; then
     wvexparg="-x $WVINIEXPVER"
   fi
   if [[ $lfdbioout_prewam = T ]] ; then 
-    wave_getrst -d $date -h $hour -c $wclass $wvexparg -r $stream  \
-                $arg_wstream -i -f $numstr
+    wave_getrst -d $date -h $hour $wvexparg -i -f 
   else
-    wave_getrst -d $date -h $hour -c $wclass $wvexparg -r $stream $arg_wstream -i
+    wave_getrst -d $date -h $hour $wvexparg -i
   fi
 
 else
@@ -195,223 +209,44 @@ else
   #====================================================================
 
   # General grid information and model constants.
-  ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables 
+  ln -s $DATA/$WAMRESOL/gridglou fort.7
+
   # Common UBUF.
-  for ip in 0 1 2
-  do
-    ln -s $DATA/$WAMRESOL/wam_subgrid_${ip}_${WAMNFRE}_${WAMNANG} wam_subgrid_${ip} 
-  done
+  ln -s $DATA/$WAMRESOL/ubufglou fort.8
 
-  #=====================================================================
-  #   3b.1 create mars request for forcing fields.
-  #   Winds are unlikely to exist before start time of experiment
-  #   $INIEXPVER, so take them from od or e4 instead (see below).
-  #=====================================================================
+  #======================================================================
+  #   3b.1 create WAMINFO file.
+  #   Surface winds are unlikely to exist before start time of experiment
+  #   $INIEXPVER, so take them from od instead.
+  #======================================================================
+  typeset -Z7 anal_period
+  ((anal_period = WAMCOLDLENGTH * 3600 ))
 
-  if [[ $bdate -lt 1957090100 ]] ; then
-   set +vx
-   print - " "
-   print - "##############################################################"
-   print - "# There are no winds to run the cold start !!!"
-   print - "# You can try to start without a cold start by "
-   print - "# either setting WAMCOLDLENGTH to 0 and rerun,"
-   print - "# or "
-   print - "# resubmit your experiment with INIWAVE=yes, PROVIDED "
-   print - "# there are analysis wave data available from the archive "
-   print - "# for INIEXPVER = "${wexpver}
-   print - "# for INICLASS  = "${wclass}
-   print - "# and for date and time = "${bdate}
-   print - "##############################################################"
-   print - " "
-   exit 3
-   set -vx
-  elif [[ $bdate -lt 1989010100 ]] ; then
-    cclass=e4
-    cexpver=1
-    cstream=da
-  elif [[ $bdate -lt 2001010100 ]] ; then
-    # ERA-interim is better than operation up to beginning of 21st century.
-    cclass=ei
-    cexpver=1
-    cstream=da
-  else
-    cclass=od
-    cexpver=1
-#   from which date data are available as stream dcda
-#   (they are still available as stream da but only for 00 and 12Z)
-#   with the exception of the monthly suite which in real time runs
-#   before the last dcda data are available.
-    oc_stream=${FDB_STREAM:=none}
-    date_dcda=2004062900
-    if [[ $bdate -ge $date_dcda && $oc_stream != 'mnfc' ]] ; then
-      cstream=dcda
-    else
-      cstream=da
-    fi
-  fi
+  cat > ${ADIR}/WAMINFO_CLDSTA <<-EOF
+	RUN MODEL FROM $begindate TO $enddate
+	PARAM=10U/10V, CLASS=od,
+	REPRES=GG,
+	ANALYSIS PERIOD = $anal_period
+	FORECAST PERIOD = 0000000000
+	WIND TIME STEP IN SECONDS = 021600
+	PLOT FROM 198612141200 TO 198612141200
+	ASSIMILATION NO
+	NEW FORECAST YES
+	STATUS STORM1= UNFINISHED
+	STATUS STORM2= UNFINISHED
+	STATUS STORM3= UNFINISHED
+	DATE FOR OUTPUT OF BOTH RESTART FILES = 000000000000
+	LAST DATE FOR SPECTRA FILE OUTPUT = 000000000000
+	EOF
 
-  if [[ $INICI = true ]] ; then
-    param=10U/10V/CI
-  else
-    param=10U/10V/ST
-  fi
-
-  # analysis, every step_an hours
-  type_an=an
-  step_an=6
-  ((step_an_sec = step_an * 3600 ))
-
-  # Flag to use wind speed from wave model parameter 245 (not used in cold start)
-  llwswave=F
-  # Flag to use wind direction from wave model parameter 249 (not used in cold start)
-  llwdwave=F
-  # Flags for Gustiness and Air Density (not used in cold start)
-  laden=F
-  lgust=F
-
-  # prepare dates for request(s)
-  start_yyyymmdd=`substring $bdate 1 8`
-  start_hh=`substring $bdate 9 10`
-  end_yyyymmdd=`substring $start_date 1 8`
-  end_hh=`substring $start_date 9 10`
-
-  ((end_hour_an = 24 - step_an))
-
-  sdate=${start_yyyymmdd}00
-  sdate_p1=`newdate $sdate +24`
-  sdate_p1=`substring $sdate_p1 1 8`
-  edate=${end_yyyymmdd}00
-  edate_m1=`newdate $edate -24`
-  edate_m1=`substring $edate_m1 1 8`
-
-
-  if [[ $start_yyyymmdd -eq $end_yyyymmdd ]] ; then
-    time_an=${start_hh}/to/${end_hh}/by/${step_an}
-  else
-    time_an=${start_hh}/to/${end_hour_an}/by/${step_an}
-  fi
-
-  # prepare mars request
-  cat > retrieval_atm_part <<EOF
-    RETRIEVE,
-    LEVTYPE=SFC,
-    TYPE=${type_an},
-    STREAM=${cstream},
-    CLASS=${cclass},
-    EXPVER=${cexpver},
-    LEVEL=OFF,
-    PARAM=${param},
-    REPRES=GG,
-    STEP=0,
-    TIME=${time_an},
-    DATE=${start_yyyymmdd},
-    TARGET="atm_part"
-EOF
-  if [[ $sdate_p1 -lt $end_yyyymmdd ]] ; then
-    cat >> retrieval_atm_part <<EOF
-      RETRIEVE,
-      DATE= ${sdate_p1}/to/${edate_m1}/by/1,
-      TIME=00/to/${end_hour_an}/by/${step_an}
-EOF
-  fi
-  if [[ $edate_m1 -ge $start_yyyymmdd ]] ; then
-    cat >> retrieval_atm_part <<EOF
-      RETRIEVE,
-      DATE=${end_yyyymmdd},
-      TIME=00/to/${end_hh}/by/${step_an}
-EOF
-  fi
-
-# Specify model run characteristics
-
-  if [[ $WAMRESOL = onegrdpt || $WAMRESOL = swamp ]] ; then
-    ppfreq=3600
-    clotsu=S
-    iassi=0
-    irest=0
-    idelwo=3600
-    idelwi=3600
-    idelres=${ppfreq}
-  else
-    clotsu=H
-    if [[ $WAMCOLDLENGTH -ne 0 ]] ; then
-      ppfreq=${WAMCOLDLENGTH}
-      iassi=0
-    else
-    # force WAM to output the input
-      ppfreq=6
-      iassi=1
-    fi
-    irest=1
-    idelwo=$step_an_sec
-    idelwi=$step_an_sec
-    idelres=${WAMCOLDLENGTH}
-  fi
-  cdater=$cdatef
-  cdates=00000000000000
-  lwcou=F
-  nensfnb=0
-  ntotens=0
-
-  itest=0
-
-  manncep=0
-  manmfr=0
-  mandwd=0
-  manukm=0
-  inimacons=0
-
-
-  wave_find_stream $run_stream
-  if [[ $wamnewlvtp = true ]] ; then
-    wamstream=$run_stream
-  else
-    wamstream=$wamstream
-  fi
-  nlocgrb=$nlocgrb
-
-  if [[ $nlocgrb = 18 ]] ; then
-    manncep=$MANNCEP
-    manmfr=$MANMFR
-    mandwd=$MANDWD
-    manukm=$MANUKM
-    inimacons=$INIMACONS
-  fi
-
-  # cold start is done without currents !!
-  lecurr=false
-
-  wave_set_tstep $WAMRESOL $lecurr
-
-  laqua=${LAQUA:=false}
-  if [[ $laqua = true ]] ; then
-  # no sea ice on aqua planet and deep water
-    licerun=F
-    ishallo=1
-  fi
-
-  ishallow=$ishallow
-  idelpro=$idelpro
-  idelt=$idelt
-  licerun=$licerun
-  irefra=$irefra
-  cdatecura=00000000000000
-  idelcur=0
+  rm  -f  fort.4
+  ln -s ${ADIR}/WAMINFO_CLDSTA  fort.4
 
   #======================================================================
   #   3b.2 Fetch PREINFO file.
   #======================================================================
 
-  if [[ $WAMRESOL = onegrdpt || $WAMRESOL = swamp ]] ; then
-    # initial condition from fetch without wind field
-    opti=0
-  elif [[ $wamadvonly = true ]] ; then
-    # advection only from swell systems as initial conditions
-    opti=3
-  else
-    opti=1
-  fi
-
+  opti=1
   lgribin=F
   lfdbioout=F
   storage_path=$WDIR
@@ -420,55 +255,18 @@ EOF
   # (used by both preset_input and wam_input)
   nwam_blks=32
 
-### wind definition for single grid point runs
-###############################################
-  swampwind=10.
-  swampwind2=0.
-  dtnewwind=0.
-  lturn90=F
-
-  if [[ $WAMRESOL = standrewbay ]] ; then
-#   when fetch is set to 0. then 0.5 delphi is used instead !
-    fetch=0.0
-    fmax=1.0
-  else
-    fetch=30000.0
-    fmax=0.35
-  fi
-
     cat >PREINFO <<-EOF
 %include <preset_input>
 	EOF
 
   #======================================================================
-  #   3.b.3  create input namelist file.
+  #   3.b.3  Fetch WAMINPUT file.
   #======================================================================
+%include <wave_setgflag>
+  set -fx wave_setgflag
 
   # output from cold start always goes to FDB
-  if [[ $WAMRESOL = onegrdpt || $WAMRESOL = swamp ]] ; then
-    # output does not go to FDB
-    lfdbioout=F
-    lfdb=F
-    fflag[17]=T,
-    pflag[1]=T,
-    pflag[3]=T,
-    pflag[6]=T,
-    pflag[7]=T,
-    pflag[8]=T,
-    pflag[10]=T,
-    pflag[25]=T,
-  else
-    lfdbioout=T
-    lfdb=T
-    fflag[17]=F,
-    pflag[1]=F,
-    pflag[3]=F,
-    pflag[6]=F,
-    pflag[7]=F,
-    pflag[8]=F,
-    pflag[10]=F,
-    pflag[25]=F,
-  fi
+  lfdbioout=T
   storage_path=$WDIR
   cfdbsf=$FDB_ROOT
   cfdb2dsp=$FDB_ROOT
@@ -497,35 +295,16 @@ EOF
   done
   set -x
 
+  # Flags for Gustiness and Air Density
+  lgust=F
+  laden=F
+
   # model decomposition
   ll1d=F
 
-  # reference date for monthly forecast hindcast
-  irefdate=${HC_REFDATE:=0}
-
-  # flag to use IFS grib header information (on in coupled runs)
-  lgrhdifs=F
-
-  # new levtype flag
-  if [[ $wamnewlvtp = true ]] ; then
-    lnewlvtp=T
-  else
-    lnewlvtp=F
-  fi
-
-  # advection only 
-  if [[ $wamadvonly = true ]] ; then
-    llsource=F
-  else
-    llsource=T
-  fi
-
-  lnsestart=F
-
-  cat > ${WDIR}/wam_namelist_cold_start <<-EOF
+  cat > ${ADIR}/WAMINPUT_CLDSTA <<-EOF
 %include <wam_input>
 	EOF
-  chmod 777 ${WDIR}/wam_namelist_cold_start
 
   #=======================================================================
   #
@@ -533,23 +312,40 @@ EOF
   #
   #=======================================================================
 
-  if [[ $WAMRESOL != onegrdpt && $WAMRESOL != swamp ]] ; then
-     mars retrieval_atm_part || {
-        ls -lsa
-        echo "\n\n\t\tMARS FAILED\n\n"
-        echo "\n\n\t\t$0 ABORTS\n\n"
-        exit 7
-      }
+  if [ ! -a ${ADIR}/WINDS_CLDSTA ] ; then
 
-    if [[ ! -r atm_part ]] ; then
-      print - "$0: ERROR - Failed to retrieve atmospheric part of the data "
-      exit 1
-    else
-      mv atm_part ${WDIR}/wam_winds_cldsta
-    fi
+  #=====================================================================
+  #   3.b.4.a Initial surface winds. GETINPTB creates appropriate mars cards
+  #=====================================================================
 
-    ln -s ${WDIR}/wam_winds_cldsta sfcwindin 
+    getinptb || {
+      ls -lsa
+      echo "\n\n\t\tGETINPT FAILED\n\n"
+      echo "\n\n\t\t$0  ABORTS\n\n"
+      exit 6
+    }
+
+    echo "\n\n\t\tSTART MARS\n\n"
+
+  #=====================================================================
+  #   3.b.4.b MARS retrieval.
+  #=====================================================================
+
+    rm  -f fort.80
+
+    mars fort.22 || {
+      ls -lsa
+      echo "\n\n\t\tMARS FAILED\n\n"
+      echo "\n\n\t\t$0 ABORTS\n\n"
+      exit 7
+    }
+
+    mv fort.80 ${ADIR}/WINDS_CLDSTA
+    /bin/rm fort.22
+
   fi
+
+  ln -s ${ADIR}/WINDS_CLDSTA sfcwindin 
 
   #=======================================================================
   #   3.b.4.c Create initial conditions for WAM using preset.
@@ -567,83 +363,86 @@ EOF
   # (ie at the end of the cold start) and put it in FDB
   # =====================================================
 
-  if [[ $WAMRESOL != onegrdpt && $WAMRESOL != swamp ]] ; then
+  windfilename=WIND${enddate}00
 
-    windfilename=wam_sfcwindin
+  date=$(substring $start_date 1 8)
+  hour=$(substring $start_date 9 10)
+  if [[ $lstand_alone = no ]] ; then
+    # coupled run
+    class=$INICLASS
+    expver=$INIEXPVER
+    stream=$INISTREAM
+  else
+    # stand alone
+    class=${INIWDCLASS:=$INICLASS}
+    expver=${INIWDEXPVER:=$INIEXPVER}
+    stream=${INIWDSTREAM:=$INISTREAM}
+  fi
+  mars <<-EOF
+	RETRIEVE,
+	LEVTYPE=SFC,
+	TYPE=an,
+	STREAM=$stream,
+	CLASS=$class,
+	EXPVER=$expver,
+	LEVEL=OFF,
+	PARAM=165/166,
+	REPRES=GG,
+	STEP=0,
+	TIME=$hour,
+	DATE=$date,
+	TARGET="wind_for_fcrun"
+	EOF
 
-    date=$(substring $start_date 1 8)
-    hour=$(substring $start_date 9 10)
-    if [[ $lstand_alone = no ]] ; then
-      # coupled run
-      class=$INICLASS
-      expver=$INIEXPVER
-      stream=$INISTREAM
-      number=${ININUMBER:=0}
-    else
-      # stand alone
-      class=${INIWDCLASS:=$INICLASS}
-      expver=${INIWDEXPVER:=$INIEXPVER}
-      stream=${INIWDSTREAM:=da}
-      number=${ININUMBER:=0}
-    fi
+  #   Change grib headers to EXPVER and CLASS
+  if [[ $CLASS = od ]] ; then
+    cltype=1
+  else
+    cltype=$GRIBCLASS
+  fi
 
-    if [[ $INISTREAM = ENDA ]] ; then
-      numstr="NUMBER=$number,"
-    else
-      numstr=""
-    fi
+  oc_stream=${OC_STREAM:=none}
+  nstream=1025
+  [[ $oc_stream = 'seas' ]] && nstream=1090
+  [[ $oc_stream = 'mofc' ]] && nstream=1093
+  [[ $STREAM = SCDA ]] && nstream=1026
+  [[ $STREAM = DCDA ]] && nstream=1028
 
-    if [[ $INICI = true ]] ; then
-      param=10U/10V/CI
-    else
-      param=10U/10V/ST
-    fi
-
-    $MARS_CMD <<EOF
-	  RETRIEVE,
-	  LEVTYPE=SFC,
-	  TYPE=an,
-	  STREAM=$stream,
-	  CLASS=$class,
-	  EXPVER=$expver,
-	  LEVEL=OFF,
-	  PARAM=$param,
-	  REPRES=GG,
-	  STEP=0,
-	  TIME=$hour,
-	  DATE=$date,$numstr
-	  TARGET="wind_for_fcrun"
+  if [[ $oc_stream = 'seas' || $oc_stream = 'mofc' ]] ;then
+    cat  >nam_chhea  <<EOF
+      &USHEAD
+        IUSEC1(37)=15
+        IUSEC1(38)=$cltype,
+        IUSEC1(40)=$nstream,
+        CNMEXP='$EXPVER',
+        IUSEC1(42)=0,
+        IUSEC1(43)=0,
+        IUSEC1(44)=$OCSYSTEM,
+        IUSEC1(45)=$OCMETHOD,
+      /
 EOF
 
-    #   Change grib headers to EXPVER and CLASS
-    
-    if [[ $nlocgrb = @(15|23) ]] ; then
-      oc_stream=${FDB_STREAM:=none}
-      if [[ $oc_stream = mnfh ]] ; then
-        grib_set  -s class=$CLASS,stream=$grib_stream,expver:s=$EXPVER,\
-                     localDefinitionNumber=$nlocgrb,number=0,\
-                     numberOfForecastsInEnsemble=0,system=$OCSYSTEM,\
-                     method=$OCMETHOD,refdate=$irefdate  \
-                  wind_for_fcrun  grib_out
-      else
-        grib_set  -s class=$CLASS,stream=$grib_stream,expver:s=$EXPVER,\
-                     localDefinitionNumber=$nlocgrb,number=0,\
-                     numberOfForecastsInEnsemble=0,system=$OCSYSTEM,\
-                     method=$OCMETHOD  wind_for_fcrun  grib_out
-      fi
-      grib2fdb  -f grib_out
+    modify_grib -i wind_for_fcrun  -o grib_out  -n nam_chhea -d
+    makedb -s $oc_stream  -v $EXPVER  -c $CLASS  grib_out
 
-    else
-      grib_set  -s class=$CLASS,stream=$grib_stream,expver:s=$EXPVER \
-                wind_for_fcrun  grib_out
-      grib2fdb  -f grib_out
+  else
+  
+    cat  >nam_chhea  <<EOF
+      &USHEAD
+        IUSEC1(38)=$cltype,
+        IUSEC1(40)=$nstream,
+        CNMEXP='$EXPVER',
+      /
+EOF
 
-    fi
-    mv grib_out $WDIR/$windfilename
+    modify_grib -i wind_for_fcrun  -o grib_out  -n nam_chhea
+    makedb  -v $EXPVER  -c $CLASS  grib_out
 
   fi
 
-  rm -f wam_grid_tables wam_subgrid_*
+  mv grib_out $ADIR/$windfilename
+
+  rm  -f fort.12 fort.15 fort.4 fort.7 fort.8
 fi
 ls -lsa
 

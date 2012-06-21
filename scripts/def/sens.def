@@ -75,6 +75,7 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
 
 alias PARALLEL  edit QUEUE $QUEUE
 alias QDEFAULT  edit QUEUE $DEFQUEUE
+alias IOPED     edit QUEUE $IOPE
 
 extern /$OWNER/$EXPVER/an/main:YMD
 extern /$OWNER/$EXPVER/an/main
@@ -97,6 +98,7 @@ edit NPROCB   $NPROCB
         }
 
 	define joblimarch {
+          IOPED
 	  edit SMSTRIES 1
 	  edit MEM_ARCH $MEM_ARCH
 	  edit CPUTIME_ARCH $CPUTIME_ARCH
@@ -123,14 +125,12 @@ edit NPROCB   $NPROCB
       trigger setup==complete
     family bins
       trigger datalinks==complete
-      task ifs
-      task prepdata
+      task ifs     ; IOPED
       task wamabs  ; QDEFAULT ; WAVEOK
       task ma_tools ; MAOK
     endfamily
     family const
       task wconst ; trigger ../bins/wamabs==complete ; WAVEOK
-        edit MEM $MEM_BIG_SERIAL
     endfamily
     task logfiles
       onlog
@@ -179,7 +179,7 @@ edit NPROCB   $NPROCB
         task inidata_adj5
           interpol
       endif
-      task m1
+      task m1 ; IOPED
         edit SENSFCSTEP  $SENSFCSTEP
         edit RFTYPE $SENSREFTYPE
         edit RFSTEP $SENSREFSTEP
@@ -249,7 +249,6 @@ edit NPROCB   $NPROCB
       task inidata ; edit DELTA_DAY $SENSDELTA_DAY
         interpol
       task wavini ; trigger ../../make/const/wconst==complete ; DATAOK ; QNORM
-        edit MEM $MEM_BIG_SERIAL
         if ( !WAVE ) then defstatus complete; endif
         edit PRIORITY $fetch_priority
         wavsc_ini
@@ -289,7 +288,6 @@ edit NPROCB   $NPROCB
       endif
       if (SENSFORCE) then
         task transJ9
-          edit MEM $MEM_BIG_SERIAL
           trigger ../adjoint/J9==complete and ../../make == complete and inidata == complete
           edit DELTA_DAY $SENSDELTA_DAY
         task fcJ9      ; PARALLEL
@@ -323,12 +321,9 @@ edit NPROCB   $NPROCB
       task sg ; event fdb
 
       task ml ; event fdb ; MLOK
-        edit MEM $MEM_BIG_SERIAL
       task pl ; event fdb ; PLOK
-        edit MEM $MEM_BIG_SERIAL
 	trigger ./ml == complete
       task sfc ; event fdb ; SFCOK
-        edit MEM $MEM_BIG_SERIAL
         trigger ./pl == complete
       task pt ; event fdb ; PTOK
         trigger ./sfc == complete

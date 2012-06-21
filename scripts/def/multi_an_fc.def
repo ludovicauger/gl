@@ -1,0 +1,401 @@
+# family multi_an_fc
+#========================================================================
+#  Define aliases for general data handling
+#========================================================================
+
+set hour $INIHOUR
+if (hour lt 10) then  set hour 0$hour ; endif
+
+if(MAKE_IDATA)then
+  alias DATAOK defstatus queued
+else
+  alias DATAOK defstatus complete
+endif
+
+if( IFRF ) then
+  alias IFRFOK defstatus complete
+else
+  alias IFRFOK defstatus queued
+endif
+
+if( LSST && !IFRF )then
+  alias SSTOK defstatus queued
+else
+  alias SSTOK defstatus complete
+endif
+
+if( SCOR ) then
+  alias SCORESOK defstatus queued
+else
+  alias SCORESOK defstatus complete
+endif
+
+if( !COUPLED ) then
+  alias ASSIMOK defstatus queued
+else
+  alias ASSIMOK defstatus complete
+endif
+#========================================================================
+#  Define aliases for the initial data and archive tasks
+#========================================================================
+
+if(DO_ARCHIVE)then
+  alias ARCHOK defstatus queued
+  if(MAKE_IDATA)then
+    alias ARCHINI defstatus queued
+  else
+    alias ARCHINI defstatus complete
+  endif
+else
+  alias ARCHOK  defstatus complete
+  alias ARCHINI defstatus complete
+endif
+
+if(LRMLP)then
+  alias MLOK defstatus queued
+else
+  alias MLOK defstatus complete
+endif
+
+if(LRPLP)then
+  alias PLOK defstatus queued
+else
+  alias PLOK defstatus complete
+endif
+
+if(LRPTP)then
+  alias PTOK defstatus queued
+else
+  alias PTOK defstatus complete
+endif
+
+if(LRPVP)then
+  alias PVOK defstatus queued
+else
+  alias PVOK defstatus complete
+endif
+
+if(LRSUP)then
+  alias SFCOK defstatus queued
+else
+  alias SFCOK defstatus complete
+endif
+
+if(LRHLP)then
+  alias HLOK defstatus queued
+else
+  alias HLOK defstatus complete
+endif
+
+if(LMEAN)then
+  alias MEANOK defstatus queued
+else
+  alias MEANOK defstatus complete
+endif
+
+alias WAVEOK echo \> /dev/null
+if( !WAVE ) then alias WAVEOK defstatus complete ; endif
+
+alias BIASOK echo \> /dev/null
+if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
+
+
+        extern /$OWNER/$EXPVER/an/lag:YMD
+        extern /$OWNER/$EXPVER/an/lag
+        extern /$OWNER/$EXPVER/an/lag/$hour
+        extern /$OWNER/$EXPVER/an/make/setup
+
+        alias PARALLEL  edit QUEUE $QUEUE
+        alias QDEFAULT  edit QUEUE $DEFQUEUE
+        alias IOPED     edit QUEUE $IOPE
+
+        edit FSFAMILY gfc
+        edit HOUR     ""
+        edit NPROCA   $NPROCA
+        edit NPROCB   $NPROCB
+
+        define joblimfc {
+          edit MEM $MEM_FC
+          edit MRF $MRF_FC
+          edit NPES $NPES_FC
+          edit CPUTIME $CPUTIME_FC
+          edit STACK $STACK_FC
+        }
+
+	define joblimarch {
+          IOPED
+	  edit SMSTRIES 1
+	  edit MEM_ARCH $MEM_ARCH
+	  edit CPUTIME_ARCH $CPUTIME_ARCH
+	}
+
+   onsc $LOGROOT
+
+   family make
+      edit YMD $INIBEGINDATE
+      edit HOUR $INIBEGINHOUR
+      trigger ../make == complete and \
+        (/$OWNER/$EXPVER/an/make/setup == complete or /$OWNER/$EXPVER/an/make/setup == unknown)
+      task setup  ; QDEFAULT
+      family bins
+        trigger ../../make/links==complete and ./setup==complete
+        task ifs ; ASSIMOK
+        task wamabs  ; QDEFAULT ; ASSIMOK ; WAVEOK
+      endfamily
+
+      family const
+        task datalinks ; trigger ../setup == complete
+        task wconst ; trigger ../bins/wamabs==complete ; ASSIMOK ; WAVEOK
+        task stagesst ; trigger ../setup == complete and ../../inigroup1/getini == complete ; onws ; SSTOK
+        task getsst ; trigger stagesst == complete ; QNORM ; SSTOK
+      endfamily
+
+      task logfiles
+        onws
+        trigger bins == complete and const == complete and setup == complete
+    endfamily
+
+    family inigroup
+            define rcmd { repeat string YMD \$DATES1 }
+            rcmd
+            trigger (inigroup:YMD lt ( fcgroup:YMD + 3 )) and \
+                    ( (inigroup:YMD eq (/$OWNER/$EXPVER/an/lag:YMD + $SHIFTTRIGGER) and \
+                        (/$OWNER/$EXPVER/an/lag/$hour == complete) ) or \
+                      (inigroup:YMD lt (/$OWNER/$EXPVER/an/lag:YMD + $SHIFTTRIGGER)) or \
+                      /$OWNER/$EXPVER/an/lag == unknown or \
+                      /$OWNER/$EXPVER/an/lag == complete )
+
+	    task ma_generate ; trigger ../make/setup==complete ; DATAOK ; QNORM
+            task getini ; trigger ../make/setup==complete and ma_generate==complete ; DATAOK ; QNORM
+            task wavini ; trigger ../make/const/wconst==complete ; DATAOK ; QNORM
+	      if ( !WAVE ) then defstatus complete; endif
+              wavsc_ini
+            task wcold ; DATAOK ; PARALLEL ; WAVEOK
+	      if ( INIWAVE ) then defstatus complete; endif
+              wavsc
+              trigger inidata==complete and wavini==complete
+            task logfiles
+              onws
+              trigger wcold == complete and \
+                      wavini == complete and inidata == complete and \
+                      getini == complete and getfcdata == complete
+    endfamily
+
+    family fcgroup
+            define rcmd { repeat string YMD \$DATES1 }
+            rcmd
+            trigger ( (( fcgroup:YMD le ( lag:YMD + 1 ) ) or \
+                       lag == complete ) and \
+                      (( inigroup:YMD gt fcgroup:YMD ) or \
+                       inigroup == complete ) )
+      family mfr
+            task inidata ; trigger ../make/bins/ifs==complete and ../inigroup/getini==complete and \
+                           ../make/const/getsst == complete; DATAOK ; IFRFOK
+            task getfcdata ; trigger inidata == complete and \
+              ../inigroup/wavini == complete and ../inigroup/wcold == complete ; DATAOK ; QNORM
+              interpol
+            task model ; PARALLEL
+              joblimfc
+              edit FCLENGTH $FCLENGTH
+              meter step $BRF $FCLENGTH
+              trigger ../make == complete and ../../make == complete and inidata==complete
+            task save
+              edit SMSTRIES 2
+              trigger model == complete
+            task logfiles
+              onws
+              trigger save == complete and model == complete
+      endfamily
+      family ncep
+            task inidata ; trigger ../make/bins/ifs==complete and ../inigroup/getini==complete and \
+                           ../make/const/getsst == complete; DATAOK ; IFRFOK
+            task getfcdata ; trigger inidata == complete and \
+              ../inigroup/wavini == complete and ../inigroup/wcold == complete ; DATAOK ; QNORM
+              interpol
+            task model ; PARALLEL
+              joblimfc
+              edit FCLENGTH $FCLENGTH
+              meter step $BRF $FCLENGTH
+              trigger ../make == complete and ../../make == complete and inidata==complete
+            task save
+              edit SMSTRIES 2
+              trigger model == complete
+            task logfiles
+              onws
+              trigger save == complete and model == complete
+      endfamily
+      family dwd
+            task inidata ; trigger ../make/bins/ifs==complete and ../inigroup/getini==complete and \
+                           ../make/const/getsst == complete; DATAOK ; IFRFOK
+            task getfcdata ; trigger inidata == complete and \
+              ../inigroup/wavini == complete and ../inigroup/wcold == complete ; DATAOK ; QNORM
+              interpol
+            task model ; PARALLEL
+              joblimfc
+              edit FCLENGTH $FCLENGTH
+              meter step $BRF $FCLENGTH
+              trigger ../make == complete and ../../make == complete and inidata==complete
+            task save
+              edit SMSTRIES 2
+              trigger model == complete
+            task logfiles
+              onws
+              trigger save == complete and model == complete
+      endfamily
+      family ukm
+            task inidata ; trigger ../make/bins/ifs==complete and ../inigroup/getini==complete and \
+                           ../make/const/getsst == complete; DATAOK ; IFRFOK
+            task getfcdata ; trigger inidata == complete and \
+              ../inigroup/wavini == complete and ../inigroup/wcold == complete ; DATAOK ; QNORM
+              interpol
+            task model ; PARALLEL
+              joblimfc
+              edit FCLENGTH $FCLENGTH
+              meter step $BRF $FCLENGTH
+              trigger ../make == complete and ../../make == complete and inidata==complete
+            task save
+              edit SMSTRIES 2
+              trigger model == complete
+            task logfiles
+              onws
+              trigger save == complete and model == complete
+      endfamily
+      family consensus
+            task inidata ; trigger ../make/bins/ifs==complete and ../inigroup/getini==complete and \
+                           ../make/const/getsst == complete; DATAOK ; IFRFOK
+            task getfcdata ; trigger inidata == complete and \
+              ../inigroup/wavini == complete and ../inigroup/wcold == complete ; DATAOK ; QNORM
+              interpol
+            task model ; PARALLEL
+              joblimfc
+              edit FCLENGTH $FCLENGTH
+              meter step $BRF $FCLENGTH
+              trigger ../make == complete and ../../make == complete and inidata==complete
+            task save
+              edit SMSTRIES 2
+              trigger model == complete
+            task logfiles
+              onws
+              trigger save == complete and model == complete
+      endfamily
+    endfamily
+
+    family lag
+      define rcmd { repeat string YMD \$DATES1 }
+      rcmd
+      edit FCLENGTH $FCLENGTH
+
+      family mfr
+         trigger lag:YMD lt fcgroup:YMD or \
+           ( fcgroup/mfr/model == complete and fcgroup:YMD eq lag:YMD )
+         family archive ; ARCHOK
+           joblimarch 
+           edit ARCHTYPE fc
+	    task ml ; event fdb ; MLOK
+     	    task pl ; event fdb ; PLOK
+	      trigger ./ml == complete
+            task sfc ; event fdb ; SFCOK
+              trigger ./pl == complete
+            task pt ; event fdb ; PTOK
+              trigger ./sfc == complete
+            task pv ; event fdb ; PVOK
+              trigger ./pt == complete
+            task hl ; HLOK
+              trigger ./pv == complete 
+         endfamily
+       endfamily
+      family ncep
+         trigger lag:YMD lt fcgroup:YMD or \
+           ( fcgroup/ncep/model == complete and fcgroup:YMD eq lag:YMD )
+         family archive ; ARCHOK
+           joblimarch 
+           edit ARCHTYPE fc
+	    task ml ; event fdb ; MLOK
+     	    task pl ; event fdb ; PLOK
+	      trigger ./ml == complete
+            task sfc ; event fdb ; SFCOK
+              trigger ./pl == complete
+            task pt ; event fdb ; PTOK
+              trigger ./sfc == complete
+            task pv ; event fdb ; PVOK
+              trigger ./pt == complete
+            task hl ; HLOK
+              trigger ./pv == complete 
+         endfamily
+       endfamily
+      family dwd
+         trigger lag:YMD lt fcgroup:YMD or \
+           ( fcgroup/dwd/model == complete and fcgroup:YMD eq lag:YMD )
+         family archive ; ARCHOK
+           joblimarch 
+           edit ARCHTYPE fc
+	    task ml ; event fdb ; MLOK
+     	    task pl ; event fdb ; PLOK
+	      trigger ./ml == complete
+            task sfc ; event fdb ; SFCOK
+              trigger ./pl == complete
+            task pt ; event fdb ; PTOK
+              trigger ./sfc == complete
+            task pv ; event fdb ; PVOK
+              trigger ./pt == complete
+            task hl ; HLOK
+              trigger ./pv == complete 
+         endfamily
+       endfamily
+      family ukm
+         trigger lag:YMD lt fcgroup:YMD or \
+           ( fcgroup/ukm/model == complete and fcgroup:YMD eq lag:YMD )
+         family archive ; ARCHOK
+           joblimarch 
+           edit ARCHTYPE fc
+	    task ml ; event fdb ; MLOK
+     	    task pl ; event fdb ; PLOK
+	      trigger ./ml == complete
+            task sfc ; event fdb ; SFCOK
+              trigger ./pl == complete
+            task pt ; event fdb ; PTOK
+              trigger ./sfc == complete
+            task pv ; event fdb ; PVOK
+              trigger ./pt == complete
+            task hl ; HLOK
+              trigger ./pv == complete 
+         endfamily
+       endfamily
+      family consensus
+         trigger lag:YMD lt fcgroup:YMD or \
+           ( fcgroup/consensus/model == complete and fcgroup:YMD eq lag:YMD )
+         family archive ; ARCHOK
+           joblimarch 
+           edit ARCHTYPE fc
+	    task ml ; event fdb ; MLOK
+     	    task pl ; event fdb ; PLOK
+	      trigger ./ml == complete
+            task sfc ; event fdb ; SFCOK
+              trigger ./pl == complete
+            task pt ; event fdb ; PTOK
+              trigger ./sfc == complete
+            task pv ; event fdb ; PVOK
+              trigger ./pt == complete
+            task hl ; HLOK
+              trigger ./pv == complete 
+         endfamily
+       endfamily
+
+       family clean
+         edit ARCHTYPE fc
+         trigger ./archive == complete
+         task flush ; ARCHOK
+           onws
+         task clean
+	   joblimarch ; QNORM
+       endfamily
+    
+       task logfiles
+         onws
+         trigger clean == complete
+
+    endfamily # lag
+    
+    endfor # set of parallel forecasts
+
+endfamily

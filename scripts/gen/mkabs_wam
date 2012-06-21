@@ -1,5 +1,5 @@
 :
-#mkabs_wam      version:  20090318
+#mkabs_wam      version:  20040812
 #=============================================
 #
 #    Script mkabs_wam                                                     
@@ -49,28 +49,22 @@ set -v
 #=============================================
 set +v
 
-for image in chief preproc preset rfl4wam \
+for image in chief preproc preset getinptb rfl4wam \
 intwaminput convert_grbspec write_mpdecomp create_wam_bathymetry
 do
   ar xv $LIBS/libwam.a $image.o
 
-  if [[ ${ARCH} = @(ibm_power*|rs6000) ]] ; then
-    if [[ $ARCH = ibm_power* ]] ; then
+  if [[ ${ARCH} = @(ibm_power4|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power4 ]] ; then
       LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
     else
       LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
     fi
 
-    if [[ $ARCH = ibm_power6 ]] ; then
-      lmassvp=lmassvp6
-    else
-      lmassvp=lmassvp5
-    fi
-
     $LD -o ${BINS}/$image $LDRFLG $image.o \
-        -L$LIBS -lwam -lifs -lifsaux -ldummy -lodbdummy -lessl \
-        -L /usr/lib/mass -lmass -$lmassvp \
-        -lemos -lnag \
+        -L$LIBS -lwam -lifs -lifsaux -ldummy -lodbdummy \
+        -L /usr/local/lib/mass -lmass -lmassvp4 \
+        -lec -lemos -lnag \
         -llapack -lifsio -lifsaux -lessl -lblas \
         -bloadmap:${LOGS}/$image.loadmap \
         -bmap:${LOGS}/$image.loadmap
@@ -86,21 +80,20 @@ done
 #          Used
 # sarinvm: sarinv
 # endeinv: to bufferize sar-data in sarinv
-# uwapre:  vardata (to pre=process SAR level 1b)
-# wvspre:  vardata (to pre-process ASAR level 1b)
-# urapre:  vardata (to pre=process altimeter data)
+# uwapre:  vardata
+# urapre:  vardata
 # enderac: to bufferize alt-data in vardata
 # createf: to create empty files if no data files exists
 #
 
-for image in sarinvm endeinv uwapre wvspre urapre enderac createf randomiseafa altcol bsdcol ; do
+for image in sarinvm endeinv uwapre urapre enderac createf randomiseafa ; do
   lib=""
   if [[ $image = sarinvm ]] ; then lib=-lnag ; fi
 
   ar xv $LIBS/libwam.a $image.o
 
   $LD -o ${BINS}/$image $LDRFLG $image.o \
-      -L$LIBS -lwam -lifsaux -lemos -lodbdummy -lessl $lib \
+      -L$LIBS -lwam -lec -lemos  $lib \
       -bloadmap:${LOGS}/$image.loadmap \
       -bmap:${LOGS}/$image.loadmap
 

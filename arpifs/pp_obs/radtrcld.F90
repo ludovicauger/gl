@@ -60,6 +60,7 @@ SUBROUTINE RADTRCLD(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,KSENSOR,&
 !        O.Spaniel     Oct-2004 cleaning AL29
 !        P.Poli        Oct-2004 cleaning call to RTTOV
 !        S.Kobayashi   Nov-2006 Output surface emissivity
+!        V.Guidard     23-Feb-2007 Add IASI (after A.Collard)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -72,11 +73,11 @@ USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
 USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,QMAXRT   ,&
  & O3MINRT  ,O3MAXRT  ,CO2MINRT  ,CO2MAXRT  ,NJPPF    ,NJPNSAT  ,RADPRE   ,&
  & N2OMINRT  ,N2OMAXRT  ,CH4MINRT  ,CH4MAXRT   ,&
- & MSENSOR_HIRS, MSENSOR_VTPR1, MSENSOR_VTPR2, MSENSOR_AIRS, &
- & MSENSOR_IASI, AIRSCHAN_BACK, IASICHAN_BACK
+ & MSENSOR_HIRS,MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_VTPR1, MSENSOR_VTPR2  ,&
+ & AIRSCHAN_BACK, IASICHAN_BACK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOM_YGFL , ONLY : NGHG
+USE YOMANCS  , ONLY : RMDI, NMDI
 USE GEMS_PROFILES
 
 IMPLICIT NONE
@@ -336,7 +337,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ENDIF
   ENDDO PF_LOOP_S
 
-!*   2.4   Perform radtiative transfer calculations
+!*   2.4   Perform radiative transfer calculations
 
   IF (LECMWF) THEN
      ! Reset channel numbers to the values in the reduced set initialised in 

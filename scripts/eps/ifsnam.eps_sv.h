@@ -11,6 +11,7 @@ LECUMF2=true,
 LSPHLC=true,
 /
 &NAERAD
+NRINT=4,
 NRPROMA=${eps_nrproma},
 NOZOCL=1,
 LEPO3RA=false,
@@ -54,6 +55,7 @@ NOUTPUT=1,
 /
 &NAMDYN
 LFREIN=false,
+LADVAMV=false,
 LQMW=false,
 LQMHW=false,
 LQMHT=false,
@@ -61,12 +63,15 @@ LQMP=false,
 LQMQ=false,
 /
 &NAMNMI
-LNMIRQ=false,
+LNMIRQ=true,
 LASSI=true,
 LRSPSL=false,
 /
 &NAMVAR
 LTOVSCV=false,
+/
+&NAMINI
+NEINI=1,
 /
 &NAMGRIB
 NLOCGRB=9,
@@ -98,6 +103,7 @@ NMASSCONS=0,
 /
 &NAMDIM
 NPROMA=${eps_nproma},
+LCLDPIN=true,
 /
 &NAMGFL
 YQ_NL%%LSP=true,
@@ -105,9 +111,6 @@ YQ_NL%%LGP=false,
 YI_NL%%LGP=true,
 YL_NL%%LGP=true,
 YA_NL%%LGP=true,
-YL_NL%%LADV=false,
-YI_NL%%LADV=false,
-YA_NL%%LADV=false,
 YO3_NL%%LGP=false,
 YQ_NL%%LGPINGP=false,
 /

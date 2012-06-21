@@ -1,5 +1,5 @@
-:
-#mkabs_reanal       version:   20090415
+#!/bin/ksh
+#mkabs_reanal       version:   20040820
 #=======================================================================
 #
 #    Script mkabs_reanal
@@ -13,27 +13,15 @@ set -eux
 #  Compile ERA specific binaries
 # 
 
-if [[ $ARCH = linux ]] ; then
-  LDRFLG="-tp k8-32"
-else
-  LDRFLG=""
-  LD=xlC_r
-fi
-map=""
+LDRFLG=""
+LD=xlC_r
  
-if [[ $ERA_MODE = true ]] ; then
-  list="revise_groups fdb2sta biasfit vrtprfl fdb2imf seqgraf obstat_timeseries plot_an_incr monanin monthly_mean"
-else
-  list="obstat_timeseries"
-fi
-
-for name in $list ; do
+for name in fdb2sta biasfit vrtprfl fdb2imf seqgraf \
+            obstat_timeseries plot_an_incr monanin \
+            monthly_mean monthly_flux eramap; do
 
   ar xv $LIBS/libreanal.a ${name}.o
-  if [[ $ARCH = ibm_power* ]] ; then
-    map="-bloadmap:${LOGS}/load.map.$name"
-  fi
-  $LD $LDRFLG ${name}.o -o $BINS/$name $map \
+  $LD $LDRFLG ${name}.o -o $BINS/$name -bloadmap:${LOGS}/load.map.$name \
       -L$LIBS -lreanal -lnag $MAGLIB $EMOSLIB $ECLIB || exit 1
   rm -f ${name}.o
 

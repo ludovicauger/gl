@@ -1,5 +1,5 @@
 :
-#simulobs2odb       version:  20081017
+#simulobs2odb       version:  20030723
 set -euxv
 
 #=======================================================================
@@ -10,70 +10,55 @@ set -euxv
 #     Purpose     : Create ODB from the given text files
 #                               
 #     Usage       : simulobs2odb  [-l dbname] [-t task] 
-#     -----                   [-p path] [-i file] [-s npools]
+#     -----                   [-i file] [-s npools]
 #                             [-d thinf] [-S sensor]
-#                             [-r rebalance] [-x perl]
+#                             [-r rebalance]
 #                                            
 #     Parameters  : -l dbname - database name (default = 'ECMA')
 #     ----------    -t task   - database task(s) to be merged.
-#                   -p path   - path to input text file(s)
 #                   -i file   - input text file(s) (supplied for each files)
 #                   -s npools - number of pools to be created
 #                   -d thinf  - thinning factor (for satellite data)
 #                   -S sensor - sensor id (default=-1 i.e. ignore)
 #                   -r 0/1    - rebalance obs after (say) thinning (def=0)
-#                   -x alternate perl executable (default=perl5 or if not available perl)
 #
-#============================================================================
+#=======================================================================
 set +v 
 
-rm -f $WDIR/mergeodb_done*
+rm -f $WDIR/mergeodb_done
 
 export PBIO_BUFSIZE=4000000
 
-USAGE="$0 [-l dbname] [-t task] [-p path] [-i file] [-s npools] \
-[-d thinf] [-S sensor] [-r 0/1] [-x perl_executable]"
+USAGE="$0 [-l dbname] [-t task] [-i file] [-s npools] \
+[-d thinf] [-S sensor] [-r 0/1]"
 
 errflg=0
 dbname=ECMA
 task=
-pp=
 input="%SIMULATED_INPUT%"
 npools=0
 thinning=1
 sensor=-1
 rebalance=0
-perl=perl5
 
-while getopts l:t:p:i:n:s:d:S:r:x:  option
+while getopts l:t:i:s:d:S:r:  option
 do
   case $option in
     l) dbname=$OPTARG;;
     t) task=$OPTARG;;
-    p) pp=$OPTARG;;
     i) input="${input}$OPTARG ";;
-    n|s) npools=$OPTARG;;
+    s) npools=$OPTARG;;
     d) thinning=$OPTARG;;
     S) sensor=$OPTARG;;
     r) rebalance=$OPTARG;;
-    x) perl=$OPTARG;;
    \?) errflg=1;;
   esac
 done
-
-if [[ "$pp" = "" ]] ; then
-  input_path=
-else
-  input_path=${pp}/
-  echo "Input path is " ${input_path}
-fi
 
 if [[ "$input" = "" ]] ; then
   echo "***Warning: No input files supplied => assuming no simulated observations"
   exit 1
 fi
-
-perl=$((whence "$perl" 2>/dev/null || echo "perl") | tail -1)
 
 #=======================================================================
 #   Check parameters
@@ -103,7 +88,7 @@ set +x
 
 function get_filesize {
   [[ $# -lt 1 ]] && echo 0
-  echo $(echo $1 | $perl -ne 'chomp; $a=(-s $_); $a=0 if (!$a); print $a;')
+  echo $(echo $1 | perl -ne 'chomp; $a=(-s $_); $a=0 if (!$a); print $a;')
 }
 
 function print_output {
@@ -134,6 +119,7 @@ function print_output {
 [[ $npools -lt $NPES ]] && npools=$NPES
 
 echo "simulobs2odb dbname=$dbname task=$task input=$input npools=$npools thinning=$thinning sensor=$sensor"
+
 thisdir=$(pwd)
 
 cd $WDIR || exit 1
@@ -141,79 +127,32 @@ cd $WDIR || exit 1
 rm -f $dbname.$task.tar
 [[ -d $dbname.$task ]] && rm -rf $dbname.$task
 mkdir $dbname.$task
-dbdir=$WDIR/$dbname.$task
 
-cd $dbdir || exit 1
-
-filelist=""
-#-- Any %%-signs in $input -files ? (like %%d --> to be replaced with pool-id)
-rc=0
-echo "$input" | grep '%%' || rc=$?
-if [[ $rc -eq 0 ]] ; then
-  #-- Yes, there are %%-signs --> "unroll"-then
-  newinput=""
-  pc=""
-  for f in $input
-  do
-    rc=0
-    echo "$f" | grep '%%' || rc=$?
-    if [[ $rc -eq 0 ]] ; then
-      for ff in $(echo "$f $npools" | awk '{for (j=1;j<=$2;j++) printf($1"\n",j);}')
-      do
-        if [[ -f $ff ]] ; then
-          newinput="$newinput $ff"
-        fi
-      done
-    else
-      newinput="$newinput $f"
-    fi
-  done
-  input=$newinput
-fi
+cd $dbname.$task || exit 1
 
 #=======================================================================
 # Check, massage and prepare input files
 #=======================================================================
 
-maxpoolno=$npools
 errflg=0
 tmp_filelist=""
-for ff in $input
+prep_input=""
+for f in $input
 do
-  f=${input_path}$ff
   if [[ -f $f ]] ; then
     tmp=$(basename $f).$$.__
-    prefix=$dbdir/$tmp
-    rm -f $prefix $prefix.extra $prefix.out
-    (cat $f; echo ""; echo "") | $perl -w $TRUE_TMPDIR/simulobs.pl $prefix || {
-      rc=$?
-      echo "***Error: $TRUE_TMPDIR/simulobs.pl on file '$f' failed. Error code = $rc"
+    perl -w $TRUE_TMPDIR/simulobs.pl < $f > $tmp || {
       errflg=1
     }
-    if [[ -f $prefix.extra && -f $prefix.out ]] ; then
-      cat $prefix.extra $prefix.out > $prefix
-      rm -f $prefix.extra $prefix.out
-      poolno=$(egrep -i '#/poolno=' $prefix | $perl -pe 's|^\s*#/poolno=\s*(\d+)\s*.*|$1|')
-      if [[ "$poolno" != "" ]] ; then
-         if [[ $poolno -gt $maxpoolno ]] ; then
-           maxpoolno=$poolno
-         fi
-      fi
-      tmp_filelist="$tmp_filelist$tmp "
-    fi
-  else
-    echo "***Error: Unable to locate input file '$f'"
-    errflg=1
+    prep_input="${prep_input}-i $tmp "
+    tmp_filelist="$tmp_filelist$tmp "
   fi
 done
 
 if [[ $errflg -ne 0 ]] ; then
-  echo "***Error: Error(s) input file(s) or file(s) not found"
+  echo "***Error: Input file(s) failed the syntax test"
   exit 1
 fi
-
-npools=$maxpoolno
-export ODB_IOASSIGN_MAXPROC=$npools
 
 #=======================================================================
 
@@ -260,33 +199,23 @@ done
 # Enable/Disable heap allocation profiling
 #=======================================================================
 
-#export EC_PROFILE_HEAP=1  # Enabled
-export EC_PROFILE_HEAP=0  # Disabled
+export EC_PROFILE_HEAP=1  # Enabled
+#export EC_PROFILE_HEAP=0  # Disabled
 
 #=======================================================================
 
 stdout=$WDIR/simulobs2odb.out.$task
 cat /dev/null > $stdout
 
-export ODB_IO_GRPSIZE=$(grpsize $dbname $npools)
+export ODB_IO_GRPSIZE=${ODB_IO_GRPSIZE:=$npools}
 
 #  export ODB_MEMORY_ALLOC_STANDARD=0
 #  export ODB_MEMORY_CUSHION=0
 #  export ODB_MEMORY_TRACE=100000
 set -x
-banner Simulobs2odb || :
+banner Simulobs2odb
 set +x
 pwd 
-
-tmpfl=tmp.$$
-cat /dev/null > $tmpfl
-cnt=0
-for f in $tmp_filelist
-do
-  echo "$f" >> $tmpfl
-  ((cnt+=1))
-done
-
 export ODB_TRACE_PROC=0
 #  export ODB_TRACE_PROC=1
 #  export ODB_TRACE_PROC=-1
@@ -294,13 +223,12 @@ export ODB_TRACE_PROC=0
 #  export ODB_TRACE_FLUSH_FREQ=1
 set -x
 rc=0
-run_parallel ${BINS}/simulobs2odb.x$PG -c $cnt -f $tmpfl -s $npools -d $thinning -l $dbname -n \
+run_parallel ${BINS}/simulobs2odb.x$PG $prep_input -s $npools -d $thinning -l $dbname -n \
    >>$stdout 2>&1 || {
    rc=$?
    set +x
-   echo "***Error: simulobs2odb.x$PG -c $cnt -f $tmpfl -s $npools -d $thinning -l $dbname -n"
+   echo "***Error: simulobs2odb.x$PG $prep_input -s $npools -d $thinning -l $dbname -n"
    print_output $stdout
-   rm -f $tmpfl
    set -x
    exit $rc
 }
@@ -309,7 +237,6 @@ set +x
 print_output $stdout
 
 rm -f $tmp_filelist
-rm -f $tmpfl
 
 #--------------- Create restart tarfile out for this ECMA ---------------
 
@@ -317,7 +244,7 @@ if [[ $dbname = ECMA ]] ; then
   set -xv
   cd $WDIR
   dir=$dbname.$task
-  tarfile=$dir.tar.do_not_use.just_for_restart
+  tarfile=$dir.tar
   tar cf $tarfile $dir
   pwd
   ls -ld $tarfile $dir

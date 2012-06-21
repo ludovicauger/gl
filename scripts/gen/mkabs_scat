@@ -1,5 +1,5 @@
 :
-#mkabs_scat      version:  20100525
+#mkabs_scat      version:  20030411
 #=============================================
 #
 #    Script mkabs_scat                                                     
@@ -29,30 +29,18 @@ set -v
 #=============================================
 set +v
 
-cat > tmp.f <<'EOF'
-     subroutine mpi_comm_create(MPI_COMM_WORLD,IGROUP,KCOMM,IER)
-!      call abor1('mpi_comm_create should never be called')
-      KCOMM = MPI_COMM_WORLD
-      IER=0
-      return
-      end
-EOF
-
-for image in qsca_split bufr_qscat qscat_filter_bufr25km \
-    qscat25to50km dcone_qc timesort ascat_bufr_filter oscat_filter comp_cmodtabs ; do
+for image in qsca_split bufr_qscat qscat_filter_bufr25km qscat25to50km dcone_qc timesort ; do
   ar xv $LIBS/libscat.a $image.o
 
-  if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
-    if [[ $ARCH = ibm_power* ]] ; then
+  if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power4 ]] ; then
       LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
     else
       LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
     fi
 
-    ld=${LD#mp}  # create single processor executables
-
-    $ld $LDRFLG -o ${BINS}/an/$image $image.o \
-        -L$LIBS  -lscat -lifsaux -lalgor -lemos -lessl -lmpi_serial -ldummy \
+    $LD $LDRFLG -o ${BINS}/an/$image $image.o \
+        -L$LIBS  -lscat -lifsaux -lec -lemos -lessl -lmpi -ldummy \
                  -lblas -lodbdummy \
         -bloadmap:${LOGS}/$image.loadmap \
         -bmap:${LOGS}/$image.loadmap

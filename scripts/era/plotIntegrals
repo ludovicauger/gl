@@ -1,5 +1,5 @@
 :
-#plotIntegrals                version:  20060920
+#plotIntegrals                version:  20040820
 set  -euxv
 
 #=======================================================================
@@ -26,9 +26,8 @@ export PPPDIR=/var/tmp/mars/ppdir/sgimips6
 #   Some directories and environment variables
 #======================================================================
 
-eomdate=$( newdate  $BASETIME  -24 )
-YYYY=$( substring  $eomdate  1  4 )
-  MM=$( substring  $eomdate  5  6 )
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
 
 SKIP=yes
 if [ $SKIP = 'yes' ]

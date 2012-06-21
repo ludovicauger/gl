@@ -20,8 +20,10 @@ METAPS
   ?
 %end
 %include <qsub.h>
-%include <qsub_job.h>
-# @ ec_smt = no
+# QSUB -lT 1200
+# QSUB -lt 1200
+# QSUB -lM 1752Mb
+# QSUB -lP 1
 
 %include <step1.h>
 
@@ -31,8 +33,6 @@ cd $TMPDIR
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-
-%include <grib_def.h>
 
 export NPES=1
 

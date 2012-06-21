@@ -1,4 +1,4 @@
-:
+#! /bin/ksh
 #(C) Nils Wedi 20/05/2001
 # filter out only the relevant subdirectories
 

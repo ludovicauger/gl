@@ -4,7 +4,7 @@
 
 %include <qsub.h>
 # QSUB -lt 9000
-%include <step1.h>
+# QSUB -lM %MEM_ARCH%Mb
 #=========================================================================
 #=========================================================================
 
@@ -12,16 +12,12 @@
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <mars.h>
 
 if [[ $ARCH = rs6000 ]] ; then
   fdbprefix="$SCHOST"
 else
   fdbprefix=""
 fi
-
-# variable controlling the introduction of the new levtype for the waves
-wamnewlvtp=${WAMNEWLVTP:=false}
 
 #========================================================================= 
 # Do the archiving in MARS
@@ -40,11 +36,7 @@ chmod u+x archive_wave
   start_date=$(newdate $end_an_date -$WAMANLEN)
   end_date=$(newdate $end_an_date +$WAMFCLEN)
 
-  if [[ $wamnewlvtp = true ]] ; then
-    stream=wavm
-  else
-    stream=wave
-  fi
+  stream=wave
 
   if [[ $WAMRESOL = medite25 ]] ; then
     domain=m
@@ -53,31 +45,29 @@ chmod u+x archive_wave
   fi
 
 # initial analysis fields
-# we need this to be separate as the fields 246, 247, 248 are not archived at this initial point
   type=an
   yyyymmddhh=$start_date
   yyyymmdd=$(substring $start_date 1 8)
+  hh=$(substring $start_date 9 10)
 
   if [[ $end_an_date -gt $start_date ]] ; then
     archive_wave -t $type -s $stream -d $yyyymmddhh
   fi
 
 # subsequent analysis and first guess
-  if [[ $PPFRQ -gt 6 ]] ; then
-    cycle_inc=$PPFRQ
-  else
-   # Analysis only produced every 6hrs or less often
-    cycle_inc=6
-  fi
-  yyyymmddhh=$(newdate $yyyymmddhh +$cycle_inc)
-  type=an
-  archive_wave -t $type -s $stream -d $yyyymmddhh -2 $end_an_date -c $cycle_inc
+  yyyymmddhh=$(newdate $yyyymmddhh +$PPFRQ)
+  until [ $yyyymmddhh -gt $end_an_date ]
+  do
+    type=an
+    archive_wave -t $type -s $stream -d $yyyymmddhh
 
-  if [[ "$WAMALT" = "yes" || "$WAMSARASS" = "true" ]] ; then
-    type=fg
-    archive_wave -t $type -s $stream -d $yyyymmddhh -2 $end_an_date -c $cycle_inc
-  fi
+    if [[ "$WAMALT" = "yes" || "$WAMSARASS" = "true" ]] ; then
+      type=fg
+      archive_wave -t $type -s $stream -d $yyyymmddhh
+    fi
 
+    yyyymmddhh=$(newdate $yyyymmddhh +$PPFRQ)
+  done
 
 # forecast
   if [[ $end_an_date -lt $end_date ]] ; then
@@ -88,4 +78,3 @@ chmod u+x archive_wave
 
 
 %include <endt.h>
-%include <step2.h>

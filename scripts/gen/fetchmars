@@ -1,5 +1,5 @@
 :
-#fetchmars        version:  20091028
+#fetchmars        version:  20030507
 set -euxv
 
 #=======================================================================
@@ -31,7 +31,7 @@ date_sst2x2=1997040800
 #=======================================================================
 
 obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
 
 half_period=$(( PERIOD / 2 ))
 slots_end=$half_period
@@ -62,10 +62,7 @@ i=1
 while [[ $i -le $no6htsl ]]
 do
   wdir=`NEWWDIR  $hinc`
-  if [[ $ENDANENS -gt 0 ]] ; then
-    wdir=$( dirname $wdir )
-  fi
-  sst_wdir=$( dirname $wdir )/surf_anal
+  sst_wdir=$( dirname $wdir )/sst
   CHECK_DIR $sst_wdir
 
 #=======================================================================
@@ -74,8 +71,7 @@ do
 #        NCEP 2x2 field for really ancient dates
 #=======================================================================
 
-  if [[ $OBPATH != era40 ]] || \
-   ( [[ $OBPATH = era40 ]] && [[ $yyyymmddhh -ge 2002010100 ]] ) ; then
+  if [[ $OBPATH != era40 ]] ; then
     xdat=$yyyymmdd
     if [[ $yyyymmddhh -ge $date_sst_05 ]] ; then
 
@@ -129,28 +125,6 @@ EOF
         param=139,
         target="$sst_wdir/cfnmc"
 EOF
-  fi
-
-#=======================================================================
-#   Fetch ocean current data
-#=======================================================================
-
-  if [[ ${LECURR:=false} = true ]] ; then
-    sst_wdir=$( dirname $wdir )/sst
-    CHECK_DIR $sst_wdir
-    rm -f $sst_wdir/occur
-
-    mars  <<EOF
-      retrieve,
-        date=$yyyymmdd,time=00,step=0,
-        class=od,expver=0001,type=an,
-        stream=OCEA,system=3,
-        levtype=dp,method=1,number=0,
-        section=h,levelist=5,product=inst,
-        param=131/132,
-        target="$sst_wdir/occur"
-EOF
-
   fi
 
 #=======================================================================

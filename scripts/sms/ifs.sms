@@ -14,6 +14,7 @@ DESCRIPTION
 %end
 %include <qsub.h>
 # QSUB -lT 300
+# QSUB -lM 200Mb 
 
 %include <step1.h>
 
@@ -23,23 +24,14 @@ cd $TMPDIR
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <perforce.h>
 
 #========================================================================
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
-%include <create_ioassign>
-_eof_create_ioassign
-
 cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
 %include <create_odbglue>
 _eof_create_odbglue
-
-cat  >$TMPDIR/create_static_stubb  <<\_eof_create_static_stubb
-%include <create_static_stubb>
-_eof_create_static_stubb
 
 cat  >$TMPDIR/mkabs_an  <<\_eof_mkabs_an
 %include <mkabs_an>
@@ -48,18 +40,6 @@ _eof_mkabs_an
 cat  > $TMPDIR/mkabs_fc << \_eof_mkabs_fc
 %include <mkabs_fc>
 _eof_mkabs_fc
-
-cat  >$TMPDIR/newodb  <<\_eof_newodb
-%include <newodb>
-_eof_newodb
-
-cat  >$TMPDIR/odbclean  <<\_eof_odbclean
-%include <odbclean>
-_eof_odbclean
-
-cat  >$TMPDIR/odbcomp  <<\_eof_odbcomp
-%include <odbcomp>
-_eof_odbcomp
 
 chmod u+x $TMPDIR/*
 
@@ -71,7 +51,6 @@ if [[ $FSFAMILY = "/an" ]] ; then
   mkabs_an
   if [[ $IFSMODE = early_delivery ]] ; then
     STREAM=DA
-    cp $BINS/DCDA/C_code.o $BINS/C_code.o
     mkabs_an
   fi
 else

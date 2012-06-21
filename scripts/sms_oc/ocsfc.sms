@@ -8,6 +8,7 @@ Acts on all forecasts in the local group.
 %end
 %include <qsub.h>
 # QSUB -lT 6000
+# QSUB -lM 1000Mb
 
 %include <step1.h>
 
@@ -19,10 +20,6 @@ Acts on all forecasts in the local group.
 %include <setup_oc.h>
 
 %include <mars.h>
-
-%include <wave_find_stream>
-typeset -fx wave_find_stream
-
 
 if [[ $CLASS = 'rd' ]] ;then
  if [[ `hostname|cut -c1-3` = vpp ]] ; then
@@ -116,16 +113,11 @@ fcpertlist=${fcpertlist#/}
 echo $fcpertlist
 
 stream=seas
+wavestream=WASF
 if [[ $OCSUITE = "monthly" ]] ; then
-  if [[ $RUNHINDCAST = 0 ]] ; then
-     stream=mnfc
-  else
-     stream=mnfh
-  fi
+stream=mofc
+wavestream=WAMF
 fi
-# get the corresponding wave model stream 
-wave_find_stream $stream
-wavestream=$wamstream
 
 if [[ $OCEPS = "yes" ]] && [[ ${OCGROUP} = 'an0' ]] ; then
   fccount=1
@@ -177,6 +169,7 @@ if [[ $OCSUITE = "monthly" ]] ; then
   steps24="${fclength24}/TO/${fclength2}/BY/24"
   steps12="${fclength12}/TO/${fclength2}/BY/12"
   steps6="${fclength6}/TO/${fclength2}/BY/6"
+  steps3="${fclength3}/TO/${fclength2}/BY/3"
 
 else
 
@@ -198,9 +191,11 @@ else
   outt=$(( (chunkstart)/3 + 1 ))
   if [[ $OCSUITE = 'monthly' ]] ; then
     outt=0
+    steps3=$((outt * 3))
     steps6=$((outt * 6))
     steps12=$((outt * 12))
   else
+    steps3=$((outt * 3))
     steps6=""
     steps12=""
   fi
@@ -210,28 +205,25 @@ else
     step=$((outt * 3))
     s6=$((step %% 6))
     s12=$((step %% 12))
+    steps3="$steps3/$step"
     [[ $s6  = 0 ]] && steps6="$steps6/$step"
     [[ $s12 = 0 ]] && steps12="$steps12/$step"
   done
   steps6=${steps6#/}
   steps12=${steps12#/}
+  [[ $OCSUITE = 'monthly' ]] && echo $steps3
   echo $steps6
   echo $steps12
   set -x
 
 fi
 
-refdate=""
-if [[ $OC_STREAM = 'mnfh' ]] ; then
-   refdate="refdate = $HC_REFDATE,"
-fi
 
 if [[ $OCSUITE = 'monthly' ]] ; then
 if [[ ${OCGROUP} = 'an0' ]] && [[ $FCTOTAL = 1 ]] && [[ $OCEPS = "yes" ]] ;
 then
 echo "No type fc"
 else
-
 cat > marsgen_input << EOF
 verb,
   $MARS_DIRECTIVES
@@ -239,8 +231,6 @@ verb,
   system  = $OCSYSTEM,
   method  = $OCMETHOD,
   number  = $fcpertlist,
-  $refdate
-  origin  = ecmf,
   step      = $steps24,
   class     = $CLASS,
   type      = forecast,
@@ -251,14 +241,19 @@ verb,
   date      = $MARS_DATE,
   level     = off,
   param     = 40/41/42/141/146/147/169/170/175/176/
-              177/178/179/180/181/182,
+              177/178/179/180/181/182/189/201/202,
   pass      ="runda"
 verb,
+  step      = $steps3,
+  param     = 164
+verb,
   step      = $steps6,
-  param     = 31/39/49/78/79/136/137/139/142/143/144/151/159/164/165/166/167/
-              168/189/201/202/228
+  param     = 39/49/139/142/143/144/159/165/166/167/
+              168
+verb,
+  step     = $steps12,
+  param    = 151
 EOF
-
 marsgen $mars_check < marsgen_input > marsshell
   . marsshell
 /bin/rm -f marsubk.* || true
@@ -271,13 +266,10 @@ if [[ $OCEPS = "yes" ]] && [[ $OCGROUP = "an0" ]]  ; then
 
 cat > marsgen_input1 << EOF
 verb,
-  $MARS_DIRECTIVES
   stream  = $stream,
   system  = $OCSYSTEM,
   method  = $OCMETHOD,
   number  = 0,
-  $refdate
-  origin  = ecmf,
   step      = $steps24,
   class     = $CLASS,
   type      = cf,
@@ -288,18 +280,22 @@ verb,
   date      = $MARS_DATE,
   level     = off,
   param     = 40/41/42/141/146/147/169/170/175/176/
-              177/178/179/180/181/182,
+              177/178/179/180/181/182/189/201/202,
   pass      ="runda"
 verb,
+  step      = $steps3,
+  param     = 164
+verb,
   step      = $steps6,
-  param     = 31/39/49/78/79/136/137/139/142/143/144/151/159/164/165/166/167/
-              168/189/201/202/228
+  param     = 39/49/139/142/143/144/159/165/166/167/
+              168
+verb,
+  step     = $steps12,
+  param    = 151
 verb,
   step     = 0/24,
   param    = 129/172/173/174
 EOF
-
-
 marsgen $mars_check < marsgen_input1 > marsshell
   . marsshell
 /bin/rm -f marsubk.* || true
@@ -326,7 +322,7 @@ verb,
   time      = 00,
   date      = $MARS_DATE,
   level     = off,
-  param     = 39/40/41/42/49/78/79/136/137/139/141/142/143/144/146/147/169/
+  param     = 39/40/41/42/49/139/141/142/143/144/146/147/169/
               170/175/176/177/178/179/180/181/182/189/201/202,
   pass      ="runda"
 verb,
@@ -364,7 +360,7 @@ verb,
   time      = 00,
   date      = $MARS_DATE,
   level     = off,
-  param     = 39/40/41/42/78/79/136/137/139/141/144/146/147/169/
+  param     = 31/39/40/41/42/136/137/139/141/144/146/147/169/
               170/175/176/177/178/180/181/182/205/208/209/243,
   pass      ="runda"
 verb,
@@ -387,17 +383,6 @@ fi
 
 # archiving of wave model fields
 
-mars_refdate=""
-mars_origin=""
-
-if  [[ $OC_STREAM = 'mnfh' ]] ; then
-  mars_refdate="refdate = $HC_REFDATE,"
-  mars_origin="origin  = ecmf,"
-fi
-if  [[ $OC_STREAM = 'mnfc' ]] ; then
-  mars_origin="origin  = ecmf,"
-fi
-
 if [[ ${OCGROUP} = 'an0' ]] && [[ $FCTOTAL = 1 ]] && [[ $OCEPS = "yes" ]] ; then
 echo "no type fc for wave model"
 else
@@ -415,11 +400,9 @@ cat > marsgen_input << EOF
     levtype   = surface,
     expver    = $EXPVER,
     time      = 00,
-    $mars_refdate
-    $mars_origin
     date      = $MARS_DATE,
     level     = off,
-    param     = $WAMFCPARAM,
+    param     = 229/230/231/232/233/245,
     pass      ="runda"
 EOF
 
@@ -428,13 +411,10 @@ marsgen $mars_check < marsgen_input > marsshell
 /bin/rm -f marsubk.* || true
 /bin/rm -f marsblk.* || true
 /bin/rm -f marsret.* || true
-ls -l
-fi
 
 if [[ $OCEPS = "yes" ]] && [[ $OCGROUP = "an0" ]] ; then
 cat > marsgen_input << EOF
   verb,
-    $MARS_DIRECTIVES
     stream  = $wavestream,
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
@@ -443,14 +423,12 @@ cat > marsgen_input << EOF
     class     = $CLASS,
     type      = cf,
     repres    = ll,
-    $mars_refdate
-    $mars_origin
     levtype   = surface,
     expver    = $EXPVER,
     time      = 00,
     date      = $MARS_DATE,
     level     = off,
-    param     = $WAMFCPARAM,
+    param     = 229/230/231/232/233/245,
     pass      ="runda"
 EOF
 marsgen $mars_check < marsgen_input > marsshell
@@ -458,6 +436,7 @@ marsgen $mars_check < marsgen_input > marsshell
 /bin/rm -f marsubk.* || true
 /bin/rm -f marsblk.* || true
 /bin/rm -f marsret.* || true
+fi
 fi
 
 pwd

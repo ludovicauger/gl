@@ -1,5 +1,5 @@
 :
-#getsst        version:  20091230
+#getsst        version:  20010611
 #=============================================
 #
 #    Script getsst                                                     
@@ -213,21 +213,10 @@ set +v
       iceflag="-i create"
     fi
 
-    cat $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alb \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_aluvp \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_aluvd \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alnip \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alnid \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_lail \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_laih \
-        > albedo_lai.merge
-
-
     intsst -s $DATA/sstgrib -z $DATA/zlsmgrib \
            -g $DATA/ICMGG${EXPVER}INIT \
-           -a albedo_lai.merge \
+           -a $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alb \
            -o ICMCL${EXPVER}INIT  $iceflag
-
   fi
 fi
 

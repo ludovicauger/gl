@@ -98,6 +98,7 @@ SUBROUTINE HOPAD(KDLEN,KDBDY,KSET,KHORIZ)
 !     D. Salmond      06/01/08 : 4D-Var rain assimilation
 !     T. Auligne      06/12/07 : Do not compute RT for passive radiances
 !     R. El Khatib & NEC 01-Aug-2006 Vectorization
+!     V. Guidard      07/02/23 : Modify Call RADTRAD (after A. Collard)
 !     D. Tan          07/03/02 : Add HLoS wind, azimuth retrieved from Aux(1)@body
 !     ------------------------------------------------------------------
 
@@ -1085,7 +1086,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
         ENDDO
       ENDDO
     ELSE    
-    ! Do not compute TL/AD of the radiative transfer for passive data !
+    ! Do not compute TL/AD of the radiative transfert for passive data !
       ICOUNTA(:) = 0                                                   !
       DO JNLV=1,IMXCOUNT                                               !
         DO JOBS=1,ILEN                                                 !
@@ -1104,7 +1105,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
         ENDDO                                                          !
       ENDDO                                                            !
     !------------------------------------------------------------------!
-      
+
       CALL RADTRAD(ZZEANG,ICOEF,ISENSOR,IMXCOUNT,ICOUNTA,ZVPOBS,KDLEN,ILEN,&
        & ZTQOPP, YLGEMSPROF, ZPS, ZTS,      ZT2M, ZQ2M ,&
        & ZUF (1,NFLEVG),ZVF (1,NFLEVG),ZEM,&

@@ -21,6 +21,7 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 200
+# QSUB -lM 200Mb 
 
 %include <step1.h>
 
@@ -29,11 +30,6 @@ cd $TMPDIR
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
-
-#=============================================
-# perforce sync new client
-#=============================================
-%include <perforce.h>
 
 # On ERA40 second workstation run, reset compiler variables
 
@@ -67,10 +63,6 @@ _eof_mkabs_b2otools
 cat  >$TMPDIR/newodb  <<\_eof_newodb
 %include <newodb>
 _eof_newodb
-
-cat  >$TMPDIR/odbclean  <<\_eof_odbclean
-%include <odbclean>
-_eof_odbclean
 
 cat  >$TMPDIR/odbcomp  <<\_eof_odbcomp
 %include <odbcomp>

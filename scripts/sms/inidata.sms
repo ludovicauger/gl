@@ -32,41 +32,13 @@ METAPS
 %include <trap.h>
 %include <setup.h>
 
-%include <grib_def.h>
-
-#
-# VAREPS Definitions
-#
-EPSFCRES=${EPSFCRES:-0}
-EPSFCLEV=${EPSFCLEV:-0}
-export EPSFCRES=%EPSFCRES:$EPSFCRES%
-export EPSFCLEV=%EPSFCLEV:$EPSFCLEV%
-export INITYPE=%INITYPE:${INITYPE:=an}%
-export INISTREAM=%INISTREAM:${INISTREAM:=oper}%
-
-if [[ $INISTREAM = enda ]] ; then
-  if [[ $WAVEENDA = true ]] ; then
-    wave=yes
-  else
-    wave=no
-  fi
-  export WAVE=%WAVE:$wave%
-fi
- 
-set -a
-
-FSFAMILY=%FSFAMILY%
-
-set +a
-
-
 #========================================================================
 #  Define scripts
 #========================================================================
 
 export MOFCSV=%MOFCSV:false%
 
-if [[ %FSFAMILY% = @(mc|refc) || $MOFCSV = true ]] ; then
+if [[ %FSFAMILY% = mc || $MOFCSV = true ]] ; then
   cat  >$TMPDIR/mkidta  <<\_eof_mkidta
 %include <mkidta_eps>
 _eof_mkidta
@@ -76,7 +48,7 @@ elif [[ %FSFAMILY% = sens ]] ; then
 %include <mkidta_sens>
 _eof_mkidta
 
-elif [[ %FSFAMILY% = @(ocean|assim|control|longrange) ]] ; then
+elif [[ %FSFAMILY% = @(ocean|assim|control) ]] ; then
   cat  >$TMPDIR/mkidta  <<\_eof_mkidta
 %include <mkidta_ocean>
 _eof_mkidta
@@ -91,10 +63,6 @@ fi
 cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
 %include <gaussgr>
 _eof_gaussgr
-
-cat  >$TMPDIR/get_exe  <<\_eof_get_exe
-%include <get_exe>
-_eof_get_exe
 
 cat  >$TMPDIR/inter_fp  <<\_eof_inter_fp
 %include <inter_fp>
@@ -124,26 +92,13 @@ cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
-%include <gems_setup>
-_eof_gems_setup
-
-cat  >$TMPDIR/smrescale  <<\_eof_smrescale
-%include <smrescale>
-_eof_smrescale
-
 chmod u+x $TMPDIR/*
 
 %include <tmpdir.h>
 
-if [[ $OD_MODE = true ]] ; then
-  export NPES=%ININPES:0%
-else
-  export NPES=%NPES:0%
-fi
-
+export NPES=%NPES%
 
 mkidta
 
 %include <endt.h>
-%include <step2.h>
+%include <step1.h>

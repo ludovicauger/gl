@@ -503,7 +503,7 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
          WRITE(NULOUT,*) 'Sensor ',M__Sensor,' Band ',J,' has',&
 &          N__Band_Size(J),' Cloud Detection Channels :'
          WRITE(NULOUT,*) N__Bands(1:N__Band_Size(J),J)
-      ENDIF
+      END IF
    ENDDO
       
    ALLOCATE( S__Cloud_Detect_Setup(J__SENSOR) % N__Window_Width(N__Num_Bands) )

@@ -1,4 +1,4 @@
-:
+#!/bin/ksh
 #
 # Generates database specific static stubb file from
 # the given SQL filenames
@@ -36,7 +36,7 @@ for sql in $sql_files
 do
   if [[ -f "$sql" ]] ; then
 #    s=$(basename $sql .sql)
-    viewnames=$(perl -ne 'print "\L$1\n" if(/^\s*CREATE\s*VIEW\s+(\S+)/i);' $sql |\
+    viewnames=$(perl -ne 'print "\L$1\n" if(/^\s*CREATE\s*VIEW\s+(.*?)\s+AS/i);' $sql |\
                 perl -pe 's/(\w+)\s*\[\s*(-?\d+)\s*\].*/$1_$2/; s/-/_/g;')
     for s in $viewnames
     do
